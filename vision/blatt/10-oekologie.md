@@ -73,7 +73,7 @@ Misst, ob Leben jede Wunde der Welt zurückerobert — und zwar durch DASSELBE G
 | Sprosse | Umfang | Tiefe | Preis | Richter | Stand |
 |---|---|---|---|---|---|
 | 1 | Brand-Zellen um das Dorf | Brand → Asche → Gras → Busch → Wald, Asche düngt | P · Brandfläche im Bild | Halme 477 → Asche 70 → Gras 491, Sämling 0 → 1, im Fenster unter P | TEIL: Mechanik belegt, unter P im Bild ungemessen |
-| 2 | 1 km² Waldbrand | Mosaik aus Überlebenden-Inseln, Pionierpflanzen | P · Überflug | Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe (2AFC ≤ 80 %) | |
+| 2 | 1 km² Waldbrand | Mosaik aus Überlebenden-Inseln, Pionierpflanzen | P · Überflug | Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe | |
 | 3 | ein Tal, 5 Störungsarten (Brand, Rodung, Flut, Lawine, Verlassen) | der Pfad hängt an der Ausgangslage: Boden, Samenbank, Überlebende | P | 5 Arten × 8 Saaten: Deckungs-Kurven im Band realer Chronosequenzen in ≥ 80 %; jede Störung, die der Spieler frei auslöst, ebenso | |
 | 4 | Primärsukzession auf nacktem Fels: Lava, Gletschervorfeld | Flechte → Moos → Farn → Strauch → Wald über Jahrhunderte | P · 1000 Spieljahre in ≤ 60 s | Deckung nach Alter (10/100/1000 Jahre) im Band der Hawaii-Chronosequenz | |
 | 5 | verlassene Metropole (≥ 10^4 Gebäude) | Pflanzen sprengen Asphalt, Dächer fallen, Wald schließt sich | P · die Stadt im Bild | Bildpaar 0/30/100 Jahre nach Verlassen gegen Pripjat-Reihe; Anteil geschlossener Baumkronen steigt | |

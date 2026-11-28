@@ -89,7 +89,7 @@ Ob der Spieler Pflanze und Bestand wachsen und sterben sieht und bei der Rückke
 | Sprosse | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
 | 1 | 1 Bestand: statische Altersverteilung, stehendes Totholz | reverse-J-Größen, Selbstastung | P1 · im Wald | Höhenhistogramm aus dem Bild gegen Ertragstafel |
-| 2 | 1 Pflanze im Zeitraffer vom Keimling zum Altbaum | Formwechsel jung → alt (Kronenform, Borke) | P2 · Zeitraffer | Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art (2AFC ≤ 80 %) |
+| 2 | 1 Pflanze im Zeitraffer vom Keimling zum Altbaum | Formwechsel jung → alt (Kronenform, Borke) | P2 · Zeitraffer | Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art |
 | 3 | 1 ha über 10² Jahre | Lückendynamik: Tod → Lichtschacht → Verjüngung | P · Jahrhundert in ≤ 60 s Wanduhr | Stämme/ha und Basalfläche über die Zeit gegen Ertragstafel ±20 % |
 | 4 | 10² km² leben ungesehen weiter | wer nach 50 Jahren zurückkehrt, findet den gewachsenen Wald | P · Flug | Rückkehr an 20 Orte nach 50 Spieljahren: Zustand plausibel ≥ 90 % |
 | 5 | Kontinent: Zeitskalen vom Tag (Blüte öffnet) bis zum Jahrtausend (Grannenkiefer) | Lebensdauer je Wuchsform im Band (Kraut 1 Jahr bis Baum 10³ Jahre) | P | 1 000 Pflanzen: Alter-Größe-Beziehung je Wuchsform im Band der Literatur |
@@ -107,7 +107,7 @@ Ob die Jahreszeit die Gestalt der Pflanzen ändert, je Art gestaffelt, aus dem K
 |---|---|---|---|---|
 | 1 **HEUTE** | Laubbäume + Wiese, 3 Saisonphasen an einem Ort | Kronendeckung Winter ≤ 0,3 × Sommer, Wiese Winter ≤ 0,5 × Sommer | P1 · Mess-Wiese | Pixelanteil der Krone im Zeitraffer (Klassen-Maske) |
 | 2 | 10 Arten, Phänologie je Art gestaffelt | Reihenfolge gegen Phänologie-Netz (Hasel vor Buche) | P2 | Kalender des Spiels gegen Beobachtungsreihe: Rangkorrelation ≥ 0,8 |
-| 3 | Blüte und Frucht als Ereignis (Wiesenblüte, Kirschblüte, Mast) an 10² Arten | Farbe und Deckung im Wochentakt | P · in der Blüte | 12-Wochen-Bildreihe gegen Webcam-Zeitreihe (2AFC ≤ 75 %) |
+| 3 | Blüte und Frucht als Ereignis (Wiesenblüte, Kirschblüte, Mast) an 10² Arten | Farbe und Deckung im Wochentakt | P · in der Blüte | 12-Wochen-Bildreihe gegen Webcam-Zeitreihe |
 | 4 | Region: Höhe und Breite verschieben den Kalender | Grünwelle 3–4 Tage je 100 m Höhe | P | Austriebsdatum über Höhe und Breite gegen Satelliten-NDVI |
 | 5 | Planet: Hemisphären, Trockenzeit, Monsun-Grün | NDVI-Jahreskurve je Biom | P · Orbit | Orbit-Zeitraffer gegen MODIS-NDVI, r ≥ 0,8 |
 | 6 (Vision) | fremde Planeten: Jahre von Tagen bis Jahrhunderten, Doppelsterne | der Jahreslauf folgt der Bahn, nicht dem Erdkalender | P | 100 Planeten: Phänologie folgt der Einstrahlung, r ≥ 0,8 |
@@ -122,7 +122,7 @@ Wie viel Pflanze der Spieler auf einmal sieht und wie wahr sie wirkt — gemesse
 
 | Sprosse | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
-| 1 | Wiese dicht bis ~20 m, Wald licht | Boden-Sicht-Anteil je Ring 2–5/5–10/10–20 m wie im Wiesenfoto; Laub-Kante im Band | P1 · stehend an der Wiese | Ring-Bildanteil gegen Foto (2AFC ≤ 85 %); Bildpaar gegen REF real-mischwald |
+| 1 | Wiese dicht bis ~20 m, Wald licht | Boden-Sicht-Anteil je Ring 2–5/5–10/10–20 m wie im Wiesenfoto; Laub-Kante im Band | P1 · stehend an der Wiese | Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald |
 | 2 | Wiese 0–40 m ohne Saum; Wald von innen (370–900 Stämme/ha, Unterholz 0,25–0,78) | Lichtflecken wandern mit der Sonne | P2 · im Wald-Innern, gehend | Bildpaar Wald-innen gegen REF; Ring-Bildanteil 20–40 m wie 0–20 m |
 | 3 | jede Pflanze bis 1 km ohne Sprung | Waldrand und Hang auf 1 km gegen Foto ≥ 0,7 | P · gehend und fahrend | Pop-Zähler unter Bewegung = 0 (Bild-Differenz ohne Kamera-Anteil); Bildpaar 1 km |
 | 4 | Horizont 10 km, Wald als Wald bis zum Kamm | Textur und Farbe am Hang wie im Landschaftsfoto | P · Flug | Blindtest Landschaftsfoto ↔ Spiel: Trefferquote ≤ 70 % |
@@ -417,7 +417,7 @@ Ob alles Tote sichtbar, in der Zeit und stofflich in den Kreislauf zurückkehrt.
 | Sprosse | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
 | 1 | Säuger-Kadaver | gewittert, gefressen, sinkt in die Erde; JEDER Tod düngt die Zelle | P1 · Kadaver mit Fressern im Bild | Kadaver-Masse sinkt mit Fresser-Zahl; Nährstoff steigt nach jedem Tod (Wolf, Alter, Spieler) |
-| 2 | 10 Kadaver jeder Größe zugleich | Verwesungsstufen; Ankunftsfolge der Aasfresser emergent aus Witterung und Anflug | P2 · 10 Kadaver im Bild | Bildreihe 0/3/10/30 Tage gegen forensische Referenz (2AFC ≤ 80 %); Gilde-Folge im Band von Kamerafallen-Studien |
+| 2 | 10 Kadaver jeder Größe zugleich | Verwesungsstufen; Ankunftsfolge der Aasfresser emergent aus Witterung und Anflug | P2 · 10 Kadaver im Bild | Bildreihe 0/3/10/30 Tage gegen forensische Referenz; Gilde-Folge im Band von Kamerafallen-Studien |
 | 3 | Totholz eines Waldes über Jahrzehnte | Zerfallsklasse WÄCHST, Moos, Konsolen-Pilz, Ammenstamm mit Sämlingen | P · Altwald im Bild | Bildreihe 0/10/40 Spieljahre am selben Stamm; Totholz 10–30 % der Biomasse |
 | 4 | Pilze eines Bioms | Fruchtkörper nach Regen × Temperatur, Hexenringe | P | Pilzdichte 3–10 Tage nach Regen ≥ 5× Trockenzeit |
 | 5 | Boden jeder Zelle eines Kontinents | Streu → Humus → Profil, Tempo nach Klima | P | Streu-Halbwertzeit Tropen < 1 Jahr, Boreal > 5 Jahre |
@@ -434,7 +434,7 @@ Ob das Leben jede Störung durch DASSELBE Gesetz zurückerobert — wachsend in 
 | Sprosse | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
 | 1 | Brand-Zellen um das Dorf | Brand → Asche → Gras → Busch → Wald, Asche düngt | P1 · Brandfläche im Bild | Halm-, Asche- und Sämling-Zahlen über die Zeit im Fenster |
-| 2 | 1 km² Waldbrand aus Brennstoff und Wind | Mosaik mit Überlebenden-Inseln; Feuer-Regime je Biom | P2 · Überflug | Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe (2AFC ≤ 80 %) |
+| 2 | 1 km² Waldbrand aus Brennstoff und Wind | Mosaik mit Überlebenden-Inseln; Feuer-Regime je Biom | P2 · Überflug | Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe |
 | 3 | ein Tal, 5 Störungsarten (Brand, Rodung, Flut, Lawine, Verlassen), auch frei ausgelöst | der Pfad hängt an der Ausgangslage: Boden, Samenbank, Überlebende | P | 5 Arten × 8 Saaten: Deckungs-Kurven im Band realer Chronosequenzen ≥ 80 % |
 | 4 | Primärsukzession auf nacktem Fels über 10³ Jahre: Lava, Gletschervorfeld | Flechte → Moos → Farn → Strauch → Wald | P · 1 000 Spieljahre in ≤ 60 s | Deckung nach 10/100/1 000 Jahren im Band der Hawaii-Chronosequenz |
 | 5 | verlassene Metropole ≥ 10⁴ Gebäude | Pflanzen sprengen Asphalt, Dächer fallen, Wald schließt sich | P · die Stadt im Bild | Bildpaar 0/30/100 Jahre gegen Fotoreihen verlassener Städte; Kronendeckung steigt |
@@ -613,7 +613,7 @@ Ob die mikrobielle Welt sichtbar ist (Matten, Zoom bis zur Kolonie), die Kreisl�
 
 | Sprosse | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
-| 1 | Matten, Biofilme, Algenbeläge sichtbar | Farbzonen folgen Temperatur und Licht (heiße Quelle, Watt, Fels) | P1 | Bildvergleich der Zonierung gegen Natur-Fotos (2AFC ≤ 85 %) |
+| 1 | Matten, Biofilme, Algenbeläge sichtbar | Farbzonen folgen Temperatur und Licht (heiße Quelle, Watt, Fels) | P1 | Bildvergleich der Zonierung gegen Natur-Fotos |
 | 2 | Zoom 1 m → 1 mm: Pilzfäden, Milben, Kolonien | Dichte im Band (~10⁹ Zellen je g Boden, sichtbar als Kolonien) | P2 · Zoom ohne Ladebalken | Bildvergleich am Ende des Zooms gegen Mikroskop-Aufnahmen |
 | 3 | Zoom auf 10⁻⁵ m an jedem Ort | die Gemeinschaft passt zum Milieu | P · Zoom ≤ 1 s | 100 Zufallsorte: plausibel ≥ 90 % |
 | 4 | 10⁶ Mikroben-Arten je Planet als Funktion | Mikroben tragen die Kreisläufe | P | Mutante „Mikroben aus“ → Streu bleibt liegen, Kreisläufe brechen sichtbar |

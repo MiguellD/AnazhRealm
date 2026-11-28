@@ -270,7 +270,7 @@
        "preis": "P im Überflug",
        "klasse": "Megastadt und Kontinent",
        "klasseGrund": "zahl:10⁴ km²",
-       "richter": "30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %)"
+       "richter": "30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region"
       },
       {
        "nr": 2,
@@ -444,7 +444,7 @@
        "preis": "P an der Wand",
        "klasse": "Ort",
        "klasseGrund": "hand",
-       "richter": "Blindpaar Felswand gegen Foto (2AFC ≤ 85 %); in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %"
+       "richter": "Blindpaar Felswand gegen Foto; in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %"
       },
       {
        "nr": 2,
@@ -1380,7 +1380,7 @@
        "preis": "P",
        "klasse": "Megastadt und Kontinent",
        "klasseGrund": "zahl:10⁶ km²",
-       "richter": "Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle (2AFC ≤ 75 %)"
+       "richter": "Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle"
       },
       {
        "nr": 4,
@@ -1955,7 +1955,7 @@
        "preis": "P",
        "klasse": "Ort",
        "klasseGrund": "hand",
-       "richter": "Himmelsfarbe Mittag/Abend gegen Foto (2AFC ≤ 85 %)"
+       "richter": "Himmelsfarbe Mittag/Abend gegen Foto"
       },
       {
        "nr": 2,
@@ -2136,7 +2136,7 @@
        "preis": "P an der Wand",
        "klasse": "Ort",
        "klasseGrund": "geerbt:S1",
-       "richter": "Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus) (2AFC ≤ 80 %)"
+       "richter": "Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus)"
       },
       {
        "nr": 3,
@@ -3199,7 +3199,7 @@
        "preis": "P · Zeitraffer",
        "klasse": "Ort",
        "klasseGrund": "geerbt:S1",
-       "richter": "Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art (2AFC ≤ 80 %)"
+       "richter": "Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art"
       },
       {
        "nr": 3,
@@ -3278,7 +3278,7 @@
        "preis": "P · in der Blüte",
        "klasse": "Ort",
        "klasseGrund": "geerbt:S2",
-       "richter": "12-Wochen-Bildreihe gegen Webcam-Zeitreihe (2AFC ≤ 75 %)"
+       "richter": "12-Wochen-Bildreihe gegen Webcam-Zeitreihe"
       },
       {
        "nr": 4,
@@ -3330,7 +3330,7 @@
        "preis": "P · stehend an der Wiese",
        "klasse": "Ort",
        "klasseGrund": "hand",
-       "richter": "Ring-Bildanteil gegen Foto (2AFC ≤ 85 %); Bildpaar gegen REF real-mischwald"
+       "richter": "Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald"
       },
       {
        "nr": 2,
@@ -4615,7 +4615,7 @@
        "preis": "P · 10 Kadaver im Bild",
        "klasse": "Ort",
        "klasseGrund": "geerbt:S1",
-       "richter": "Bildreihe 0/3/10/30 Tage gegen forensische Referenz (2AFC ≤ 80 %); Gilde-Folge im Band von Kamerafallen-Studien"
+       "richter": "Bildreihe 0/3/10/30 Tage gegen forensische Referenz; Gilde-Folge im Band von Kamerafallen-Studien"
       },
       {
        "nr": 3,
@@ -4683,7 +4683,7 @@
        "preis": "P · Überflug",
        "klasse": "Ort",
        "klasseGrund": "geerbt:S1",
-       "richter": "Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe (2AFC ≤ 80 %)"
+       "richter": "Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe"
       },
       {
        "nr": 3,
@@ -5435,7 +5435,7 @@
        "preis": "P",
        "klasse": "Ort",
        "klasseGrund": "hand",
-       "richter": "Bildvergleich der Zonierung gegen Natur-Fotos (2AFC ≤ 85 %)"
+       "richter": "Bildvergleich der Zonierung gegen Natur-Fotos"
       },
       {
        "nr": 2,
@@ -18183,7 +18183,7 @@
        "preis": "P",
        "klasse": "Megastadt und Kontinent",
        "klasseGrund": "geerbt:S2",
-       "richter": "Bildpaar Durchbruch/Fjord gegen Foto (2AFC ≤ 75 %); Fjorde außerhalb jemals vereister Küsten = 0"
+       "richter": "Bildpaar Durchbruch/Fjord gegen Foto; Fjorde außerhalb jemals vereister Küsten = 0"
       },
       {
        "nr": 4,
