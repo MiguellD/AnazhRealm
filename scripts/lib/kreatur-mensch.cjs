@@ -109,6 +109,7 @@ async function menschBuehnen() {
                     akten.push({
                         ...kurz(b),
                         spur: (globalThis.__spur || []).filter((e) => e.wer === `${b.rolle} #${b.heim}`).slice(-40), // SPUR-TEMP
+                        wahlSpur: (globalThis.__wahl || []).filter((e) => e.wer === b.rolle).slice(-12), // SPUR-TEMP
                         wegUm: b.weg ? b.weg.slice(Math.max(0, b.wi - 2), b.wi + 3).map((q) => [e1(q.x), e1(q.z), q._um ? "um" : ""]) : null,
                         linie: b.linie ? [e1(b.linie.x), e1(b.linie.z)] : null,
                         um: liste.filter((o) => o !== b && !o.drinnen && o.leib && ab(o.leib.position, { x, z }) < 3).map(kurz),
@@ -379,9 +380,9 @@ async function menschBuehnen() {
                   ]
                 : [
                       ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
-                      // (wer wartet, geht für die Zeit des Vorrangs noch: der mit Vorrang geht durch den Wartenden, die Wache hält
-                      // beide — der Stand vor dem Gesetz `_bewohnerGeachtet`, kind #304883 vor wohnhaus #651003 um 8,7 Uhr)
-                      ["bewohner-stadt-wartet", "_bewohnerGeachtet", () => (o, vor) => !(o.weg && vor), 7],
+                      // (wer wartet, steht nicht: der mit Vorrang geht durch den Wartenden, kein Umweg kennt ihn, die Wache hält
+                      // beide — der Stand vor dem Gesetz `_bewohnerSteht`, kind #431015 vor wohnhaus #431015 um 15,7 Uhr)
+                      ["bewohner-stadt-wartet", "_bewohnerSteht", () => (o) => !o.weg, 13],
                       ["bewohner-stadt-blind", "_bewohnerWand"],
                       // (der Händler geht mittags heim: das Soll der Stunde nennt seinen Stand vor der Tür)
                       ["bewohner-stand-leer", "_bewohnerSoll", (alt) => (b, h) => ((s) => (b.rolle === "haendler" ? { ...s, ziel: b.orte.heim } : s))(alt.call(r, b, h))], // prettier-ignore

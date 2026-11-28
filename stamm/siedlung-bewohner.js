@@ -4288,7 +4288,7 @@ class AnazhRealm_siedlung_bewohner {
         if (fort && Math.hypot(x0 - fort.x, z0 - fort.z) < window.__koerperCore.SCHRECK_GESETZ.gefahrM)
             lenk = { vx: fort.ux * b.tempo, vz: fort.uz * b.tempo };
         const bewegt = this._bewohnerSchritt(b, dtW, lenk);
-        if (+b.heim === 304883 || +b.heim === 651003) { const SPUR = (globalThis.__spur ||= []); SPUR.push({ wer: `${b.rolle} #${b.heim}`, h: +(this.state.timeOfDay * 24).toFixed(4), von: [+x0.toFixed(3), +z0.toFixed(3)], nach: [+g.position.x.toFixed(3), +g.position.z.toFixed(3)], lenk: lenk && [+(lenk.vx||0).toFixed(2), +(lenk.vz||0).toFixed(2), !!lenk.weg], wi: b.wi, n: b.weg && b.weg.length, q: b.weg && b.weg[b.wi] && [+b.weg[b.wi].x.toFixed(2), +b.weg[b.wi].z.toFixed(2)], rueck: +(b.rueck||0).toFixed(2), dtW: +dtW.toFixed(3), frist: b.frist && b.frist.c ? [+b.frist.c.vx.toFixed(2), +b.frist.c.vz.toFixed(2), !!b.frist.weg] : b.frist ? 'null-c' : null }); if (SPUR.length > 4000) SPUR.splice(0, 1000); } // SPUR-TEMP
+        if (+b.heim === 431015) { const SPUR = (globalThis.__spur ||= []); SPUR.push({ wer: `${b.rolle} #${b.heim}`, h: +(this.state.timeOfDay * 24).toFixed(4), von: [+x0.toFixed(3), +z0.toFixed(3)], nach: [+g.position.x.toFixed(3), +g.position.z.toFixed(3)], lenk: lenk && [+(lenk.vx||0).toFixed(2), +(lenk.vz||0).toFixed(2), !!lenk.weg], wi: b.wi, n: b.weg && b.weg.length, q: b.weg && b.weg[b.wi] && [+b.weg[b.wi].x.toFixed(2), +b.weg[b.wi].z.toFixed(2)], rueck: +(b.rueck||0).toFixed(2), dtW: +dtW.toFixed(3), frist: b.frist && b.frist.c ? [+b.frist.c.vx.toFixed(2), +b.frist.c.vz.toFixed(2), !!b.frist.weg] : b.frist ? 'null-c' : null }); if (SPUR.length > 4000) SPUR.splice(0, 1000); } // SPUR-TEMP
         b.vx = (g.position.x - x0) / dt;
         b.vz = (g.position.z - z0) / dt;
         if (weg0 && (b.weg === weg0 || !b.weg)) b.gegangen = (b.gegangen || 0) + rest0 - (b.wegRest || 0);
@@ -4432,7 +4432,7 @@ class AnazhRealm_siedlung_bewohner {
         // keiner den Fahrer an seinem Stand um Platz, und wer zwischen ihm und einer Laterne ging, stand für immer (Kreatur-Linse
         // bewohner, das Start-Dorf im Saum am Siedlungsrand: wohnhaus #601540 um 7,11 Uhr, 0,72 m neben fahrer #952, die Laterne
         // 0,68 m — 1 Steckenbleiber; mit heim2-w13-verkehr-heil dieselbe Enge als Wiederkehr #431794 um 6,57 Uhr 5,65 m → 1,31 m)
-        if (um && !um.spieler && !um.kR && this._bewohnerPlatz(S, um, p, q, b)) return halte({ vx: 0, vz: 0 });
+        if (um && !um.spieler && !um.kR && !um.weg && this._bewohnerPlatz(S, um, p, q, b)) return halte({ vx: 0, vz: 0 });
         // die Nachbarn als Zahlen, EINMAL je Wahl gelesen (die Lage zu ihm, ihr Tempo, die Kapseln): die Zeit liest die
         // Geachteten (der Stehende und der Gehende mit Vorrang), die Wache die Nächsten (näher als die Kapseln und ein Schritt)
         const nN = nb.length;
@@ -4549,6 +4549,7 @@ class AnazhRealm_siedlung_bewohner {
         // zunfthaus #508675 um 7,51 Uhr 1,3 m vor der Laterne am Platz, 18 m vor seinem Ziel — der Schritt in jede der zwölf
         // Richtungen ließ die Sehne im Mast, der Weg zur Linie war frei).
         wahl.sort((x, y) => x.st - y.st);
+        if (+b.heim === 431015) { const D = (globalThis.__wahl ||= []); D.push({ wer: b.rolle, h: +(this.state.timeOfDay * 24).toFixed(4), dt: +dt.toFixed(2), nb: nb.map((o) => [o.rolle, +(o.leib.position.x - p.x).toFixed(2), +(o.leib.position.z - p.z).toFixed(2), +(o.vx || 0).toFixed(2), +(o.vz || 0).toFixed(2)]), gea: geachtet.length, nae: naechste.length, n: wahl.length, top: wahl.slice(0, 8).map((c) => { const nach = { x: p.x + c.vx * dt, z: p.z + c.vz * dt }; return [+c.vx.toFixed(2), +c.vz.toFixed(2), +c.st.toFixed(2), this._bewohnerWand(p, nach) ? "W" : this._bewohnerLinie(b, nach.x, nach.z) === q && this._bewohnerWand(nach, q) ? "Q" : "."]; }) }); if (D.length > 400) D.splice(0, 100); } // SPUR-TEMP
         for (const c of wahl.slice(0, BW.ausweichWahl)) {
             const nach = { x: p.x + c.vx * dt, z: p.z + c.vz * dt };
             if (this._bewohnerWand(p, nach)) continue;
@@ -4560,17 +4561,25 @@ class AnazhRealm_siedlung_bewohner {
         return halte({ vx: 0, vz: 0 });
     }
 
-    // WEN DIE ZEIT ACHTET (`_bewohnerAusweichen`, das Muster der Menge): den Stehenden und den Gehenden mit Vorrang — der
-    // Gehende ohne ihn weicht selbst. WER WARTET, STEHT: ein Gehender, der in diesem Takt nicht geht (sein Tempo 0 — er wartet
-    // vor einem anderen, `halte` 0/0), ist für den mit Vorrang ein Stehender, um den er geht. Bis hier ging der mit Vorrang durch
-    // ihn hindurch, als wiche er, und die Wache hielt beide: in der Stadt des main e80f9c5d stand wohnhaus #651003 ab 8,715 Uhr
-    // 0,72 m vor kind #304883 still (Weg 33/40, Wahl 0/0), das Kind pendelte ±0,16 m je Takt auf ihn zu und zurück (Weg 20/48,
-    // rueck 16 → 19 s) — 2 Steckenbleiber, frei rundum in jeder der zwölf Richtungen. `vor`: der Rückstand des Fragenden liegt
-    // über dem des anderen (bei gleichem der höhere Same).
-    _bewohnerGeachtet(o, vor) {
-        return !(o.weg && vor && (o.vx || o.vz));
+    // WER STEHT (`_bewohnerAusweichen`, das Muster der Menge): wer keinen Weg hat — und WER WARTET: ein Gehender, der in diesem
+    // Takt nicht geht (sein Tempo 0, er wartet vor einem anderen, `halte` 0/0). Zwei Leser, EINE Regel: die Zeit achtet den
+    // Stehenden auch ohne Vorrang (`_bewohnerGeachtet`), und um den ersten Stehenden auf dem Bein führt der Umweg (`_bewohnerUm`)
+    // — beiseite (`_bewohnerPlatz`) tritt nur, wer keinen Weg hat: der Platz nähme dem Gehenden seinen Weg (am Start-Dorf traten
+    // 102 Gehende auf einen Punkt beiseite, in den Weg des nächsten, und standen).
+    // Bis hier stand nur, wer keinen Weg hatte: der mit Vorrang ging durch den Wartenden hindurch, als wiche er, die Wache hielt
+    // beide, und kein Umweg kannte ihn — in der Stadt des main e80f9c5d stand wohnhaus #651003 ab 8,715 Uhr 0,72 m vor kind
+    // #304883 still (Weg 33/40, Wahl 0/0), das Kind pendelte ±0,16 m je Takt auf ihn zu und zurück (Weg 20/48, rueck 16 → 19 s);
+    // mit der Zeit allein pendelte kind #431015 um 15,7 Uhr im Takt der Ferne (1,6 s) 0,96 m vor wohnhaus #431015 hin und her —
+    // je 2 Steckenbleiber, frei rundum in jeder der zwölf Richtungen.
+    _bewohnerSteht(o) {
+        return !o.weg || !(o.vx || o.vz);
     }
 
+    // WEN DIE ZEIT ACHTET: den Stehenden (`_bewohnerSteht`) und den Gehenden mit Vorrang — der Gehende ohne ihn weicht selbst.
+    // `vor`: der Rückstand des Fragenden liegt über dem des anderen (bei gleichem der höhere Same).
+    _bewohnerGeachtet(o, vor) {
+        return !vor || this._bewohnerSteht(o);
+    }
 
     // UM DEN STEHENDEN (mensch.K3 Staffel 2, `_bewohnerAusweichen`): der erste Stehende `nb` auf dem Bein p → q (vor q, näher
     // als `K` an ihm) — der Punkt neben ihm (`K` + `umRandM` quer zum Bein, die Seite des Beins zuerst), von dem beide Beine
@@ -4581,7 +4590,7 @@ class AnazhRealm_siedlung_bewohner {
         const hl = Math.hypot(q.x - p.x, q.z - p.z);
         const [hx, hz] = [(q.x - p.x) / hl, (q.z - p.z) / hl];
         const steht = nb
-            .filter((o) => !o.weg)
+            .filter((o) => this._bewohnerSteht(o))
             .map((o) => {
                 const [rx, rz] = [o.leib.position.x - p.x, o.leib.position.z - p.z];
                 return { o, vor: rx * hx + rz * hz, quer: rz * hx - rx * hz };
