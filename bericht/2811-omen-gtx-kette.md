@@ -1,4 +1,4 @@
-# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 18:18:38
+# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 19:29:26
 
 Kopf main e80f9c5d (kunst#1 am b56b51f0), pm jeweils jüngster Kopf (vr2 holeStand). Akte NUR bei Richter GRÜN + Preis GRÜN geschoben (vr2 --akte).
 Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700 Zeichen) und die Akte-Kurzzeile. Werkzeug: sk/kette/{front,packe,blatt}.cjs.
@@ -22,6 +22,7 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - k05: archiv#2 „Deckel der Leiter riss nach 50,006 s … der Spieler stand 9087 m daneben und kam nicht zurück (/umstellen …)“, danach schloss die Seite („Session closed“) → lebensraeume#2 und bild#1 OFFEN, Slot-Ende; beide als k05b neu eingereiht.
 - k05b: lebensraeume#2 hing ZUM ZWEITEN MAL nach „die Welt vor …: 27 s“ bis Slot-Ende → ÜBERSPRUNGEN; bild#1 allein als k05c neu eingereiht.
 - k09: huelle#1 und innen#3 ROT (R11, Bild gelegt), dann fahrzeug.lenker#1 nach „Ort stadt-voll vor …: 11 s“ ohne Zeile bis Slot-Ende (exit 124) — einmal gestorben, nicht wiederholt.
+- k05c: leben.wasser.bild#1 allein hing nach „die Welt vor …: 27.2 s“ bis Slot-Ende (exit 124); mit k05 (Seite geschlossen) zweimal ohne Urteil → ÜBERSPRUNGEN.
 
 ## Gefahrene Plätze
 
@@ -134,16 +135,39 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 ### k05c — START 17:50:54 · Grenze 17:58:09 · k05c exit 124 nach 1202 s · Kopf b146c43c · pm b146c43c
 - (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG der Grund der Welt: 86 Größen in 0 s“ · „SITZUNG die Welt vor karte2.leben.wasser.bild#1: 27.2 s (830 Takte, 81 Chunks)“
 
+### k11 — START 18:19:33 · Grenze 18:26:06 · k11 exit 0 nach 464 s · Kopf b31bf575 · pm b31bf575
+- OFFEN karte2.leben.pflanzen.arten#1 · der Deckel der Leiter riss nach 39,014 s, ehe gattungProzent, herbar der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 39,014 s, ehe gattungProzent, herbar der Sprosse stand · der Deckel der Leiter 39 s) · Täter: @@PUNKTE@@ PROBE 160.4 s · Exit 0 · Sitzung · ungemessen, `run --offen` misst neu
+- ROT  karte2.leben.pflanzen.lebenslauf#2 · S2 jahreMitFormwechsel 0 Jahre gegen Soll ≥ 150 Jahre ✗ · auge: Pose {"ort":"wiese","px":-280.4,"py":29.709378991776923,"pz":-1045.6,"lx":-298.8138155444311,"ly":29.709378991776923,"lz":-1053.4058565894886} · Vorbild Fotoreihe derselben Art (Prüfer-Satz R11) · Bild C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-pflanzen-lebenslauf-s2.png — R11 Prüfer („Bildreihe gegen Fotoreihe derselben Art“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: die Pflanze wechselt ihre Form über 150 Jahre nicht — ihr Alter ist die Schicht des Bestands (phyto-core fo …
+  - KARTE2 keine Akte leben.pflanzen.arten S 1 (karte2.leben.pflanzen.arten#1): der Richter fehlt in der Station: R11 Prüfer: „Blindtest … Gattung; Herbar-Bildpaar“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bi …
+  - KARTE2 keine Akte leben.pflanzen.lebenslauf S 2 (karte2.leben.pflanzen.lebenslauf#2): der Richter fehlt in der Station: R11 Prüfer: „Bildreihe gegen Fotoreihe derselben Art“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.c …
+- ROT  karte2.mensch.zeit.spanne#1 · S1 auge: Bild karte2.mensch.zeit.spanne_1-S1-1300.png an Pose genesis: vier Orte (Same 7, 12 Häuser) der Jahre 1300/1600/1800/1950, je die Kamera 70 m vor ihrer Mitte, 22 m über dem Grund, Blick auf die Mitte gegen Vorbild datierte Ansichten derselben Stadt zu vier Zeiten (Merian-Stich um 1640, Ansichten um 1800, Fotos um 1900 und 1950) — die Folge der vier Bilder · 1300 mittelalter 15 Häuser → karte2.mensch.zeit.spanne_1-S1-1300.png · 1600 hanse 13 Häuser → karte2.mensch.zeit.spanne_1-S1-1600.png · 1800 barock 13 Häuser → karte2.mensch.zeit.spanne_1-S1-1800.png · 1950 moderne 15 Häuser → karte2.mensch.zeit.spanne_1-S1-1950.png (die Folge blind zu ordnen) — …
+  - KARTE2 keine Akte mensch.zeit.spanne S 1 (karte2.mensch.zeit.spanne#1): der Richter fehlt in der Station: R11 Prüfer: „Blind-Datierung“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern dieser Station; die …
+
+### k12 — START 18:35:17 · Grenze 18:41:54 · k12 exit 0 nach 320 s · Kopf 41deac18 · pm 41deac18
+- ROT  karte2.leben.pflanzen.jahreslauf#3 · S3 wochen 52 Wochen gegen Soll ≥ 12 Wochen ✓ · auge: Pose {"ort":"wiese","px":-280.4,"py":29.709375,"pz":-1045.6,"lx":-298.8138155444311,"ly":29.709375,"lz":-1053.4058565894886} · Vorbild Webcam-Zeitreihe derselben Lage (Prüfer-Satz R11) · Bild C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-pflanzen-jahreslauf-s3.png — R11 Prüfer („12-Wochen-Bildreihe gegen Webcam-Zeitreihe“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: Blüte und Frucht an 10² Arten: die Präsenz je Art liest nur die Wärme des Orts am Meer (stamm/bild-himmel.js _saisonPraesenz  …
+- ROT  karte2.leben.pflanzen.dichte#1 · S1 ringAbstand ungemessen gegen Soll gegen die Referenz (der Richter nennt keine Schwelle) ✗ · auge: Pose {"ort":"wiese","px":-280.4,"py":29.709375,"pz":-1045.6,"lx":-298.8138155444311,"ly":29.709375,"lz":-1053.4058565894886} · Vorbild Wiesenfoto (Ring-Bildanteil 2–5/5–10/10–20 m) und REF real-mischwald (Prüfer-Satz R11) · Bild C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-pflanzen-dichte-s1.png — R11 Prüfer („Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Sitzung · Exit 0 · 2.72 min (Zwilling von karte2.lebe …
+- OFFEN karte2.leben.pflanzen.kraft#3 · der Deckel der Leiter riss nach 19,011 s, ehe rueckstellS der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S3 der Deckel der Leiter riss nach 19,011 s, ehe rueckstellS der Sprosse stand · der Deckel der Leiter 19 s) · Täter: @@PUNKTE@@ PROBE 161.8 s · Exit 0 · Sitzung · ungemessen, `run --offen` misst neu
+  - KARTE2 keine Akte leben.pflanzen.jahreslauf S 3 (karte2.leben.pflanzen.jahreslauf#3): der Richter fehlt in der Station: R11 Prüfer: „12-Wochen-Bildreihe gegen Webcam-Zeitreihe“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefe …
+  - KARTE2 keine Akte leben.pflanzen.dichte S 1 (karte2.leben.pflanzen.dichte#1): der Richter fehlt in der Station: R11 Prüfer: „Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pru …
+  - KARTE2 keine Akte leben.pflanzen.kraft S 3 (karte2.leben.pflanzen.kraft#3): der Richter fehlt in der Station: R11 Prüfer: „Bildreihe Durchgang gegen Video derselben Lage“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) …
+
+### k13 — START 18:48:26 · Grenze 18:59:01 · k13 exit 0 nach 611 s · Kopf 1757a53b · pm 1757a53b
+- ROT  karte2.leben.oeko.zerfall#2 · S2 kadaverTage 0 Tage gegen Soll ≥ 30 Tage ✗ · auge: Pose {"ort":"wiese"} · Vorbild Bildreihe 0/3/10/30 Tage gegen eine forensische Referenz; Gilde-Folge gegen Kamerafallen-Studien (Prüfer-Satz R11) · Bild fehlt (/bild: {"ms":3223,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — R11 Prüfer („Bildreihe gegen forensische Referenz“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: keine Verwesungsstufen und keine Gilde-Folge — der Kadaver trägt Fleisch und sinkt nach 0 Spieltagen; Aasfresser nur die Säuger (fox, wolf, bear) · Sitzung · Exit 0 · 1.77 min
+- ROT  karte2.leben.oeko.sukzession#2 · S2 jahre 25 Spieljahre gegen Soll ≥ 25 Spieljahre ✓ · auge: Pose {"ort":"wiese"} · Vorbild Yellowstone-1988-Fotoreihe nach 1/5/25 Jahren (Prüfer-Satz R11) · Bild fehlt (/bild: {"ms":3112,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — R11 Prüfer („gegen die Yellowstone-1988-Fotoreihe“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: 1 km² Waldbrand mit Überlebenden-Inseln — die Folge lebt je 16-m-Zelle (faellen, ernten, abbauen, brand, lava, riss, bauen, abriss, bestellen, aas); der Wald steht nach 6–45 Spieljahren wieder · Sitzung · Exit 0 · 1.77 mi …
+  - KARTE2 keine Akte leben.oeko.zerfall S 2 (karte2.leben.oeko.zerfall#2): der Richter fehlt in der Station: R11 Prüfer: „Bildreihe gegen forensische Referenz“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bilder …
+  - KARTE2 keine Akte leben.oeko.sukzession S 2 (karte2.leben.oeko.sukzession#2): der Richter fehlt in der Station: R11 Prüfer: „gegen die Yellowstone-1988-Fotoreihe“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den  …
+- ROT  karte2.leben.kopplung.leben-formt-planet#2 · S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term) · Sitzung · Exit 2 · 5.38 min
+  - Akte leben.kopplung.leben-formt-planet.2.e80f9c5d-gtx.json: Richter ROT · Preis FEHLT
+
+### k14 — START 19:10:55 · Grenze 19:16:56 · (läuft / kein Exit) · pm cf83ddea
+- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG der Grund der Welt: 86 Größen in 0 s“ · „SITZUNG die Welt vor karte2.planet.geologie.vulkan#1: 26.5 s (779 Takte, 81 Chunks)“
+
 ## Summe
 
-Urteils-Zeilen: GRÜN 0 · ROT 26 · OFFEN/UNGEMESSEN 7 · Slots mit Schub: keiner
+Urteils-Zeilen: GRÜN 0 · ROT 33 · OFFEN/UNGEMESSEN 9 · Slots mit Schub: keiner
 
 ## Offen (nicht gefahren, Reihenfolge der Reihe)
 
-- k11 am e80f9c5d: karte2.mensch.zeit.spanne#1,karte2.leben.pflanzen.arten#1,karte2.leben.pflanzen.lebenslauf#2
-- k12 am e80f9c5d: karte2.leben.pflanzen.jahreslauf#3,karte2.leben.pflanzen.dichte#1,karte2.leben.pflanzen.kraft#3
-- k13 am e80f9c5d: karte2.leben.oeko.zerfall#2,karte2.leben.oeko.sukzession#2,karte2.leben.kopplung.leben-formt-planet#2
-- k14 am e80f9c5d: karte2.leben.kopplung.stadt-im-netz#2,karte2.planet.geologie.vulkan#1
 - k15 am e80f9c5d: karte2.planet.geologie.unterwelt#1,karte2.planet.geologie.lagerstaette#1
 - k16 am e80f9c5d: karte2.planet.relief.formschatz#1,karte2.planet.wetter.lagen#3
 - k17 am e80f9c5d: karte2.planet.wetter.wolken#1,karte2.planet.wetter.vorhersage#2
