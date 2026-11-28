@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T23:04:05.438Z",
+ "zeit": "2026-11-28T23:05:35.025Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -11812,6 +11812,76 @@
    },
    "zeit": "2026-11-28T23:04:05.438Z",
    "abdruck": "c70803c2a383",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.schrift#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.23,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Grabsteine: der Kirchhof der Stadt trägt nur seine Lose (fachwerk-core STADT_GRAMMATIK kirchhof), keine Tafel mit Schrift (gemessen 32 < 500) (gemessen 32, Soll 500 Grabsteine) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4dcf9cce28b8",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 13.3,
+   "fremd": {
+    "s": 15.2,
+    "takte": 7,
+    "fremdS": 8.45,
+    "kerne": 0.555,
+    "fensterKerne": 0.692,
+    "namen": [
+     [
+      "Explorer.EXE",
+      2.59
+     ],
+     [
+      "OneDrive.Sync.Service.exe silentConfig",
+      1.64
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.77
+     ]
+    ],
+    "dienerS": 4.61,
+    "diener": [
+     [
+      "System",
+      2.33
+     ],
+     [
+      "dwm.exe",
+      1.5
+     ]
+    ],
+    "geraetS": 7,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.69
+     ],
+     [
+      "svchost.exe",
+      1.44
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.8
+     ]
+    ],
+    "eigenS": 26.88,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T23:05:35.025Z",
+   "abdruck": "e76d32cda1db",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
