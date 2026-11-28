@@ -22,7 +22,7 @@ L.perspektive("pflanzen", (() => {
     const KR_ID = "leben.pflanzen.kraft";
     const PFAD_WALD = ["stamm/vegetation-*.js", "phyto-core.js", "voxel-worker.js", "stamm/studio-bruecke.js", "scripts/werkbank.cjs"];
     const PFAD_PLANET = ["planet-core.js", "voxel-worker.js", "stamm/gelaende-chunks.js", "gelaende-core.js", "phyto-core.js", "stamm/vegetation-*.js", "scripts/werkbank.cjs"];
-    // DER RICHTER OHNE ZAHL (lebenslauf S1, jahreslauf S4, dichte S1, kraft S3, S4): K.soll kann ihn nicht fassen (keine Zahl im Wort) —
+    // DER RICHTER OHNE ZAHL (lebenslauf S1, jahreslauf S4, kraft S3, S4; dichte S1 trägt seit 29.11. „(2AFC ≤ 85 %)“ über K.soll): K.soll kann ihn nicht fassen (keine Zahl im Wort) —
     // das Soll steht wörtlich, sein Vergleich „gegen“ die Referenz hält NIE (kein GRÜN ohne Schwelle; das Blatt nennt es `unklar`),
     // die Sprosse urteilt über den Prüfer-Satz (R6/R11: ein Urteil ohne Maß ist das Blindpaar) und trägt darum ein Auge
     const ohneZahl = (id, nr, wort, key, einheit) => {
@@ -963,13 +963,13 @@ L.perspektive("pflanzen", (() => {
                     },
                     2: {
                         u: { auge: { ort: "wiese" } },
-                        soll: [K.soll(LL_ID, 2, "Bildreihe 0/10/50/150 Jahre", { key: "jahreMitFormwechsel", rel: "≥", zahl: 150, einheit: "Jahre" })],
+                        soll: [K.soll(LL_ID, 2, "Bildreihe 0/10/50/150 Jahre", { key: "jahreMitFormwechsel", rel: "≥", zahl: 150, einheit: "Jahre" }), K.soll(LL_ID, 2, "2AFC ≤ 80 %", { key: "afcProzent", einheit: "%" })],
                         auge: { pose: "dieselbe Pflanze nach 0/10/50/150 Jahren der Welt-Uhr (Ego, 8 m)", vorbild: "Fotoreihe derselben Art (Prüfer-Satz R11)" },
                         taeter: "phyto-core.js forestSchicht (das Alter ist die Schicht, keine Uhr)",
                         nicht: "die Pflanze altert nicht",
                         leser: "phyto-core.js:3631 planForestCell — kein Eingang für die Zeit der Welt (spielZeit)",
-                        gruen: { werte: { jahreMitFormwechsel: 150 }, zeuge: { baeume: 300, jahre: 150, gleich: false } },
-                        attrappen: [{ name: "die Bildreihe ohne Zeitreise", roh: { werte: { jahreMitFormwechsel: 150 }, zeuge: { baeume: 300, jahre: 0 } } }],
+                        gruen: { werte: { jahreMitFormwechsel: 150, afcProzent: 75 }, zeuge: { baeume: 300, jahre: 150, gleich: false } },
+                        attrappen: [{ name: "die Bildreihe ohne Zeitreise", roh: { werte: { jahreMitFormwechsel: 150, afcProzent: 75 }, zeuge: { baeume: 300, jahre: 0 } } }],
                     },
                     3: {
                         u: {},
@@ -1218,13 +1218,13 @@ L.perspektive("pflanzen", (() => {
                     },
                     3: {
                         u: { auge: { ort: "wiese" } },
-                        soll: [K.soll(J_ID, 3, "12-Wochen-Bildreihe", { key: "wochen", rel: "≥", einheit: "Wochen" })],
+                        soll: [K.soll(J_ID, 3, "12-Wochen-Bildreihe", { key: "wochen", rel: "≥", einheit: "Wochen" }), K.soll(J_ID, 3, "2AFC ≤ 75 %", { key: "afcProzent", einheit: "%" })],
                         auge: { pose: "die Mess-Wiese, Ego, je Woche ein Bild über 12 Wochen der Blüte", vorbild: "Webcam-Zeitreihe derselben Lage (Prüfer-Satz R11)" },
                         taeter: "stamm/bild-himmel.js _saisonPraesenz (EINE Blüh-Kurve, keine Frucht)",
                         nicht: "Blüte und Frucht als Ereignis an 10² Arten",
                         leser: "stamm/bild-himmel.js:882 _saisonPraesenz — keine Blüte je Art, kein Leser für Frucht und Mast",
-                        gruen: { werte: { wochen: 52 }, zeuge: { wochen: 52, sommerLaub: 1, winterLaub: 0.06, arten: 5 } },
-                        attrappen: [{ name: "12 Wochen ohne Jahr", roh: { werte: { wochen: 52 }, zeuge: { wochen: 0 } } }],
+                        gruen: { werte: { wochen: 52, afcProzent: 70 }, zeuge: { wochen: 52, sommerLaub: 1, winterLaub: 0.06, arten: 5 } },
+                        attrappen: [{ name: "12 Wochen ohne Jahr", roh: { werte: { wochen: 52, afcProzent: 70 }, zeuge: { wochen: 0 } } }],
                     },
                     4: {
                         u: { auge: { ort: "wiese" } },
@@ -1373,12 +1373,11 @@ L.perspektive("pflanzen", (() => {
                 sprossen: {
                     1: {
                         u: { auge: { ort: "wiese" } },
-                        soll: [ohneZahl(D_ID, 1, "Ring-Bildanteil gegen Foto", "ringAbstand")],
+                        soll: [K.soll(D_ID, 1, "2AFC ≤ 85 %", { key: "afcProzent", einheit: "%" })],
                         auge: { pose: "stehend an der Mess-Wiese, Ego", vorbild: "Wiesenfoto (Ring-Bildanteil 2–5/5–10/10–20 m) und REF real-mischwald (Prüfer-Satz R11)" },
                         taeter: "stamm/vegetation-wiese.js (die Nah-Wiese und ihr Saum)",
-                        unklar: "der Richter nennt keine Schwelle — Vorschlag: Ring-Bildanteil je Ring 2–5/5–10/10–20 m ±10 % gegen das Wiesenfoto, Bildpaar gegen REF ≤ 70 % (2AFC).",
-                        gruen: { werte: { ringAbstand: 0.05 }, zeuge: { pflanzen: 300, fernsteM: 400, bilder: 60 } },
-                        attrappen: [{ name: "der Ring ohne Bestand", roh: { werte: { ringAbstand: 0.05 }, zeuge: { pflanzen: 0 } } }],
+                        gruen: { werte: { afcProzent: 80 }, zeuge: { pflanzen: 300, fernsteM: 400, bilder: 60 } },
+                        attrappen: [{ name: "der Ring ohne Bestand", roh: { werte: { afcProzent: 80 }, zeuge: { pflanzen: 0 } } }],
                     },
                     2: {
                         u: { auge: { ort: "wiese" } },
@@ -6207,13 +6206,13 @@ L.perspektive("oeko", (() => {
                     },
                     2: {
                         u: { auge: { ort: "wiese" } },
-                        soll: [K.soll(ZE, 2, "Bildreihe 0/3/10/30 Tage", { key: "kadaverTage", rel: "≥", zahl: 30, einheit: "Tage" })],
+                        soll: [K.soll(ZE, 2, "Bildreihe 0/3/10/30 Tage", { key: "kadaverTage", rel: "≥", zahl: 30, einheit: "Tage" }), K.soll(ZE, 2, "2AFC ≤ 80 %", { key: "afcProzent", einheit: "%" })],
                         auge: { pose: "Ego vor 10 Kadavern jeder Größe (heute: die Wiese)", vorbild: "Bildreihe 0/3/10/30 Tage gegen eine forensische Referenz; Gilde-Folge gegen Kamerafallen-Studien (Prüfer-Satz R11)" },
                         taeter: "stamm/kreatur-leben.js _tickLeichname (keine Verwesungsstufe)",
                         nicht: "keine Verwesungsstufen, keine Gilde-Folge",
                         leser: "stamm/kreatur-leben.js:3179 _tickLeichname — kennt Fleisch und Sinken, keine Verwesungsstufe; kein Vogel, kein Insekt am Aas",
-                        gruen: gut({ kadaverTage: 32, aasGilden: 4 }, 10),
-                        attrappen: [{ name: "30 Tage behauptet ohne Kadaver", roh: flach({ kadaverTage: 32, aasGilden: 4 }) }],
+                        gruen: gut({ kadaverTage: 32, aasGilden: 4, afcProzent: 75 }, 10),
+                        attrappen: [{ name: "30 Tage behauptet ohne Kadaver", roh: flach({ kadaverTage: 32, aasGilden: 4, afcProzent: 75 }) }],
                     },
                     3: {
                         u: { auge: { ort: "wiese" } },
@@ -6398,13 +6397,13 @@ L.perspektive("oeko", (() => {
                     },
                     2: {
                         u: { auge: { ort: "wiese" } },
-                        soll: [K.soll(SU, 2, "Bildpaar nach 1/5/25 Spieljahren", { key: "jahre", rel: "≥", zahl: 25, einheit: "Spieljahre" })],
+                        soll: [K.soll(SU, 2, "Bildpaar nach 1/5/25 Spieljahren", { key: "jahre", rel: "≥", zahl: 25, einheit: "Spieljahre" }), K.soll(SU, 2, "2AFC ≤ 80 %", { key: "afcProzent", einheit: "%" })],
                         auge: { pose: "Überflug über der Brandfläche (heute: Ego an der Wiese)", vorbild: "Yellowstone-1988-Fotoreihe nach 1/5/25 Jahren (Prüfer-Satz R11)" },
                         taeter: "stamm/feld-brand.js _brandEntfachen (kein Flächenbrand mit Inseln in der Folge)",
                         nicht: "kein 1-km²-Brand mit Überlebenden-Inseln",
                         leser: "stamm/vegetation-wiese.js:2120 _sukzession — EINE Rampe je Zelle, kein Feuer-Regime je Biom, keine Überlebenden",
-                        gruen: gut({ jahre: 25, waldNach1: 0, waldNach5: 0.25, waldNach25: 0.75 }, 16),
-                        attrappen: [{ name: "Yellowstone-Reihe ohne Lauf", roh: flach({ jahre: 25, waldNach1: 0, waldNach5: 0.25, waldNach25: 0.75 }) }],
+                        gruen: gut({ jahre: 25, waldNach1: 0, waldNach5: 0.25, waldNach25: 0.75, afcProzent: 75 }, 16),
+                        attrappen: [{ name: "Yellowstone-Reihe ohne Lauf", roh: flach({ jahre: 25, waldNach1: 0, waldNach5: 0.25, waldNach25: 0.75, afcProzent: 75 }) }],
                     },
                     3: {
                         u: { waldJahre: [10, 100] },
@@ -8335,14 +8334,13 @@ L.perspektive("evolution", (() => {
                 },
                 sprossen: {
                     1: S({
-                        soll: [ohneZahl(MI, 1, "Bildvergleich der Zonierung gegen Natur-Fotos", "zonierung"), K.soll(MI, 1, "Bildvergleich der Zonierung", { key: "matten", rel: "≥", zahl: 1, refQuelle: "eine sichtbare Matte (Umfang: „Matten, Biofilme, Algenbeläge sichtbar“)" })],
-                        werte: { matten: 3 },
+                        soll: [K.soll(MI, 1, "2AFC ≤ 85 %", { key: "afcProzent", einheit: "%" }), K.soll(MI, 1, "Bildvergleich der Zonierung", { key: "matten", rel: "≥", zahl: 1, refQuelle: "eine sichtbare Matte (Umfang: „Matten, Biofilme, Algenbeläge sichtbar“)" })],
+                        werte: { afcProzent: 80, matten: 3 },
                         zeuge: { min: 20, was: "Orte am Spieler", streu: true },
                         auge: { pose: "Ego an der Wiese (keine heiße Quelle, kein Watt erzeugbar)", vorbild: "Natur-Fotos der Zonierung (heiße Quelle, Watt, Fels), Prüfer-Satz R11" },
                         taeter: "gelaende-core.js / stamm/feld-leben.js (kein mikrobielles Leben)",
                         nicht: "keine Matten",
                         leser: "stamm/feld-leben.js:3079 LIFE_FIELD — ein Feld des Lebens ohne Mikroben; kein Leser einer Matte im Gelände",
-                        unklar: "der Richter nennt keine Schwelle — Vorschlag: Panel-2AFC gegen Natur-Fotos ≤ 70 %",
                     }),
                     2: S({
                         soll: [ohneZahl(MI, 2, "Bildvergleich am Ende des Zooms gegen Mikroskop-Aufnahmen", "zoomBild"), K.soll(MI, 2, "Bildvergleich am Ende des Zooms", { key: "zoomMinMm", rel: "≤", zahl: 1, quelleFeld: "umfang", quelleWort: "1 mm", einheit: "mm" })],

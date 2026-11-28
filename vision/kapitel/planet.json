@@ -13,7 +13,7 @@
      "umfang": "Region 10⁴ km²",
      "tiefe": "Gebirge liegen in Gürteln, Gräben an Rissen — die Gestalt hat eine Ursache",
      "preis": "P im Überflug",
-     "richter": "30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region"
+     "richter": "30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %)"
     },
     {
      "nr": 2,
@@ -151,7 +151,7 @@
      "umfang": "jede Felswand trägt ihre Verformung",
      "tiefe": "gefaltet, gekippt, versetzt nach der Geschichte des Orts",
      "preis": "P an der Wand",
-     "richter": "Blindpaar Felswand gegen Foto; in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %"
+     "richter": "Blindpaar Felswand gegen Foto (2AFC ≤ 85 %); in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %"
     },
     {
      "nr": 2,
@@ -947,7 +947,7 @@
      "umfang": "Meereis 10⁶ km²",
      "tiefe": "Packeis, Schollen, Rinnen; Fläche folgt der Saison",
      "preis": "P",
-     "richter": "Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle"
+     "richter": "Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle (2AFC ≤ 75 %)"
     },
     {
      "nr": 4,
@@ -1404,7 +1404,7 @@
      "umfang": "1 Atmosphäre (Erde), parametrisch",
      "tiefe": "Rayleigh, Aerosol, Ozon",
      "preis": "P",
-     "richter": "Himmelsfarbe Mittag/Abend gegen Foto"
+     "richter": "Himmelsfarbe Mittag/Abend gegen Foto (2AFC ≤ 85 %)"
     },
     {
      "nr": 2,
@@ -1610,7 +1610,7 @@
      "umfang": "Schichten mit Gesteinsart, 1 Wand",
      "tiefe": "Farbe und Korn je Lage aus dem Ablagerungsmilieu",
      "preis": "P an der Wand",
-     "richter": "Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus)"
+     "richter": "Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus) (2AFC ≤ 80 %)"
     },
     {
      "nr": 3,
@@ -2627,7 +2627,7 @@
      "umfang": "Täler, Canyons, Fjorde",
      "tiefe": "antezedente Durchbrüche, Fjorde nur wo Eis war",
      "preis": "P",
-     "richter": "Bildpaar Durchbruch/Fjord gegen Foto; Fjorde außerhalb jemals vereister Küsten = 0"
+     "richter": "Bildpaar Durchbruch/Fjord gegen Foto (2AFC ≤ 75 %); Fjorde außerhalb jemals vereister Küsten = 0"
     },
     {
      "nr": 4,

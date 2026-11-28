@@ -3,27 +3,27 @@
   "karte": "vision/meisterkarte-2.json",
   "klasse": "meisterkarte-quelle/punkte/stationen/auge-klasse.cjs",
   "tafel": "vision/richter-tafel.json",
-  "gebucht": 126
+  "gebucht": 162
  },
  "summe": {
   "sprossen": 367,
-  "P": 198,
+  "P": 199,
   "K": 27,
-  "wort": 142,
-  "front": 60,
-  "frontOhneFremdeDatei": 20
+  "wort": 141,
+  "front": 66,
+  "frontOhneFremdeDatei": 21
  },
  "arten": {
   "2afc": {
    "sprossen": 156,
-   "front": 25,
+   "front": 30,
    "P": 96,
    "K": 0,
    "wort": 60,
    "laufSpiel": 3,
    "laufFremd": 153,
    "laufLiteratur": 0,
-   "ohneSchwelle": 46,
+   "ohneSchwelle": 34,
    "massOffen": 3,
    "medium": {
     "bild": 133,
@@ -35,9 +35,9 @@
   "ordnen": {
    "sprossen": 105,
    "front": 32,
-   "P": 65,
+   "P": 66,
    "K": 0,
-   "wort": 40,
+   "wort": 39,
    "laufSpiel": 103,
    "laufFremd": 2,
    "laufLiteratur": 0,
@@ -95,7 +95,7 @@
   },
   "skala": {
    "sprossen": 60,
-   "front": 5,
+   "front": 6,
    "P": 33,
    "K": 0,
    "wort": 27,
@@ -228,6 +228,17 @@
    "teil": "Prüfer sagt aus Gesten Freund/Feind/fremd ≥ 0,7"
   },
   {
+   "id": "mensch.zeit.erleben#2",
+   "art": "skala",
+   "station": "karte2.mensch.zeit.erleben#2",
+   "schwelle": "≥ 90 %",
+   "stumpf": "gruen",
+   "lauf": 5,
+   "bis": 6,
+   "von": 6,
+   "teil": "Fluchtwege sinnvoll ≥ 90 % blind"
+  },
+  {
    "id": "mensch.zeit.spanne#1",
    "art": "ordnen",
    "station": "karte2.mensch.zeit.spanne#1",
@@ -354,14 +365,16 @@
    "id": "planet.geologie.platten#1",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Blindpaar Schummerung gegen reale Region",
+   "teil": "Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.85,
+    "wort": "≤ 85 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.geologie.platten#1",
    "leiterHeute": 0,
@@ -514,14 +527,16 @@
    "id": "planet.geologie.gebirge#1",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Blindpaar Felswand gegen Foto",
+   "teil": "Blindpaar Felswand gegen Foto (2AFC ≤ 85 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.85,
+    "wort": "≤ 85 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.geologie.gebirge#1",
    "leiterHeute": 0,
@@ -1008,14 +1023,16 @@
    "id": "planet.wasser.eis#3",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Blindpaar Scholle",
+   "teil": "Blindpaar Scholle (2AFC ≤ 75 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.75,
+    "wort": "≤ 75 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.wasser.eis#3",
    "leiterHeute": 2,
@@ -1116,9 +1133,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.wetter.lagen#3",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 7,
-   "front": false
+   "front": true
   },
   {
    "id": "planet.wetter.lagen#6",
@@ -1136,7 +1153,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.wetter.lagen#6",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 7,
    "front": false
   },
@@ -1252,7 +1269,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.wetter.extreme#5",
-   "leiterHeute": 0,
+   "leiterHeute": 3,
    "leiterSprossen": 6,
    "front": false
   },
@@ -1272,7 +1289,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.wetter.extreme#6",
-   "leiterHeute": 0,
+   "leiterHeute": 3,
    "leiterSprossen": 6,
    "front": false
   },
@@ -1297,15 +1314,17 @@
    "id": "planet.wetter.fremde-atmosphaeren#1",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Himmelsfarbe Mittag/Abend gegen Foto",
+   "teil": "Himmelsfarbe Mittag/Abend gegen Foto (2AFC ≤ 85 %)",
    "hand": "Himmelsfarbe gegen Foto",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.85,
+    "wort": "≤ 85 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.wetter.fremde-atmosphaeren#1",
    "leiterHeute": 0,
@@ -1372,14 +1391,16 @@
    "id": "planet.zeit.archiv#2",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus)",
+   "teil": "Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus) (2AFC ≤ 80 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.8,
+    "wort": "≤ 80 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.zeit.archiv#2",
    "leiterHeute": 1,
@@ -1689,7 +1710,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.leben.pflanzen.biome#6",
-   "leiterHeute": 1,
+   "leiterHeute": 3,
    "leiterSprossen": 6,
    "front": false
   },
@@ -1697,14 +1718,16 @@
    "id": "leben.pflanzen.lebenslauf#2",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art",
+   "teil": "Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art (2AFC ≤ 80 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.8,
+    "wort": "≤ 80 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.leben.pflanzen.lebenslauf#2",
    "leiterHeute": 1,
@@ -1731,14 +1754,16 @@
    "id": "leben.pflanzen.jahreslauf#3",
    "klasse": "P",
    "art": "2afc",
-   "teil": "12-Wochen-Bildreihe gegen Webcam-Zeitreihe",
+   "teil": "12-Wochen-Bildreihe gegen Webcam-Zeitreihe (2AFC ≤ 75 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.75,
+    "wort": "≤ 75 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.leben.pflanzen.jahreslauf#3",
    "leiterHeute": 2,
@@ -1765,14 +1790,16 @@
    "id": "leben.pflanzen.dichte#1",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Ring-Bildanteil gegen Foto",
+   "teil": "Ring-Bildanteil gegen Foto (2AFC ≤ 85 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.85,
+    "wort": "≤ 85 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.leben.pflanzen.dichte#1",
    "leiterHeute": 0,
@@ -1831,9 +1858,9 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.leben.pflanzen.kraft#3",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 6,
-   "front": false
+   "front": true
   },
   {
    "id": "leben.pflanzen.kraft#4",
@@ -1847,7 +1874,7 @@
     "grund": "Band realer Daten: urteilt die Station an der Zahl, sobald das Band mit Quelle liegt"
    },
    "station": "karte2.leben.pflanzen.kraft#4",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 6,
    "front": false
   },
@@ -1867,7 +1894,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.leben.pflanzen.kraft#5",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 6,
    "front": false
   },
@@ -2364,14 +2391,16 @@
    "id": "leben.oeko.zerfall#2",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Bildreihe 0/3/10/30 Tage gegen forensische Referenz",
+   "teil": "Bildreihe 0/3/10/30 Tage gegen forensische Referenz (2AFC ≤ 80 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.8,
+    "wort": "≤ 80 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.leben.oeko.zerfall#2",
    "leiterHeute": 1,
@@ -2382,14 +2411,16 @@
    "id": "leben.oeko.sukzession#2",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe",
+   "teil": "Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe (2AFC ≤ 80 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.8,
+    "wort": "≤ 80 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.leben.oeko.sukzession#2",
    "leiterHeute": 1,
@@ -2571,14 +2602,16 @@
    "id": "leben.evolution.mikroben#1",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Bildvergleich der Zonierung gegen Natur-Fotos",
+   "teil": "Bildvergleich der Zonierung gegen Natur-Fotos (2AFC ≤ 85 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.85,
+    "wort": "≤ 85 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.leben.evolution.mikroben#1",
    "leiterHeute": 0,
@@ -3165,7 +3198,7 @@
   },
   {
    "id": "mensch.sport.kunst#1",
-   "klasse": "wort",
+   "klasse": "P",
    "art": "ordnen",
    "teil": "Blindtest Anfänger ↔ Meister ≥ 80 %",
    "hand": "Anfänger und Meister werden unterschieden",
@@ -4087,9 +4120,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.nahrung.erdbau#3",
-   "leiterHeute": 0,
+   "leiterHeute": 2,
    "leiterSprossen": 7,
-   "front": false
+   "front": true
   },
   {
    "id": "mensch.nahrung.erdbau#6",
@@ -4107,7 +4140,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.nahrung.erdbau#6",
-   "leiterHeute": 0,
+   "leiterHeute": 2,
    "leiterSprossen": 7,
    "front": false
   },
@@ -4304,9 +4337,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.kultur.sprache#5",
-   "leiterHeute": 0,
+   "leiterHeute": 4,
    "leiterSprossen": 7,
-   "front": false
+   "front": true
   },
   {
    "id": "mensch.kultur.schrift#3",
@@ -4721,9 +4754,9 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.zeit.erleben#2",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
-   "front": false
+   "front": true
   },
   {
    "id": "mensch.zeit.erde#1",
@@ -5820,9 +5853,9 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.erleben.bild.nacht#2",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
-   "front": false
+   "front": true
   },
   {
    "id": "erleben.bild.nacht#4",
@@ -5838,7 +5871,7 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.erleben.bild.nacht#4",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -6151,7 +6184,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.same.physik.fluid#5",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -6172,7 +6205,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.same.physik.flug#6",
-   "leiterHeute": 0,
+   "leiterHeute": 3,
    "leiterSprossen": 6,
    "front": false
   },
@@ -6833,17 +6866,19 @@
    "id": "planet.kopplung.gegenwart#3",
    "klasse": "P",
    "art": "2afc",
-   "teil": "Bildpaar Durchbruch/Fjord gegen Foto",
+   "teil": "Bildpaar Durchbruch/Fjord gegen Foto (2AFC ≤ 75 %)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.75,
+    "wort": "≤ 75 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.kopplung.gegenwart#3",
-   "leiterHeute": 2,
+   "leiterHeute": 3,
    "leiterSprossen": 6,
    "glieder": true,
    "front": true
@@ -6942,7 +6977,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.kopplung.leib#4",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "glieder": true,
    "front": true
@@ -6963,7 +6998,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.kopplung.leib#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "glieder": true,
    "front": true
@@ -7024,7 +7059,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.kopplung.kultur#1",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "glieder": true,
    "front": true
@@ -7045,7 +7080,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.kopplung.kultur#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "glieder": true,
    "front": true
@@ -7066,7 +7101,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.kopplung.kultur#7",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "glieder": true,
    "front": true
@@ -7244,7 +7279,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.same.kopplung.aufwaerts#7",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },

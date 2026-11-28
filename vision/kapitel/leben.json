@@ -145,7 +145,7 @@
           "umfang": "1 Pflanze im Zeitraffer vom Keimling zum Altbaum",
           "tiefe": "Formwechsel jung → alt (Kronenform, Borke)",
           "preis": "P2 · Zeitraffer",
-          "richter": "Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art"
+          "richter": "Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art (2AFC ≤ 80 %)"
         },
         {
           "nr": 3,
@@ -210,7 +210,7 @@
           "umfang": "Blüte und Frucht als Ereignis (Wiesenblüte, Kirschblüte, Mast) an 10² Arten",
           "tiefe": "Farbe und Deckung im Wochentakt",
           "preis": "P · in der Blüte",
-          "richter": "12-Wochen-Bildreihe gegen Webcam-Zeitreihe"
+          "richter": "12-Wochen-Bildreihe gegen Webcam-Zeitreihe (2AFC ≤ 75 %)"
         },
         {
           "nr": 4,
@@ -254,7 +254,7 @@
           "umfang": "Wiese dicht bis ~20 m, Wald licht",
           "tiefe": "Boden-Sicht-Anteil je Ring 2–5/5–10/10–20 m wie im Wiesenfoto; Laub-Kante im Band",
           "preis": "P1 · stehend an der Wiese",
-          "richter": "Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald"
+          "richter": "Ring-Bildanteil gegen Foto (2AFC ≤ 85 %); Bildpaar gegen REF real-mischwald"
         },
         {
           "nr": 2,
@@ -1322,7 +1322,7 @@
           "umfang": "10 Kadaver jeder Größe zugleich",
           "tiefe": "Verwesungsstufen; Ankunftsfolge der Aasfresser emergent aus Witterung und Anflug",
           "preis": "P2 · 10 Kadaver im Bild",
-          "richter": "Bildreihe 0/3/10/30 Tage gegen forensische Referenz; Gilde-Folge im Band von Kamerafallen-Studien"
+          "richter": "Bildreihe 0/3/10/30 Tage gegen forensische Referenz (2AFC ≤ 80 %); Gilde-Folge im Band von Kamerafallen-Studien"
         },
         {
           "nr": 3,
@@ -1380,7 +1380,7 @@
           "umfang": "1 km² Waldbrand aus Brennstoff und Wind",
           "tiefe": "Mosaik mit Überlebenden-Inseln; Feuer-Regime je Biom",
           "preis": "P2 · Überflug",
-          "richter": "Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe"
+          "richter": "Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe (2AFC ≤ 80 %)"
         },
         {
           "nr": 3,
@@ -2011,7 +2011,7 @@
           "umfang": "Matten, Biofilme, Algenbeläge sichtbar",
           "tiefe": "Farbzonen folgen Temperatur und Licht (heiße Quelle, Watt, Fels)",
           "preis": "P1",
-          "richter": "Bildvergleich der Zonierung gegen Natur-Fotos"
+          "richter": "Bildvergleich der Zonierung gegen Natur-Fotos (2AFC ≤ 85 %)"
         },
         {
           "nr": 2,
