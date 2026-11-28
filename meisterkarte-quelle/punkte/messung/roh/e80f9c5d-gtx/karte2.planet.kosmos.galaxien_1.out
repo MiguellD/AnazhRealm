@@ -1,0 +1,15 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 1.1 s · Galaxien S1: Fächer 13/13 Adressen (12 Saaten + 1) in 1023 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {"saat":8,"ort":null,"zeit":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Te
+@@ 1.1 s · planet.kosmos.galaxien S1 leser {"art":"leser","fehlt":"welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (g
+@@ 1.1 s · Galaxien der Sitzung: {"galax":0,"band":0.276,"n":9474}
+@@ 1.1 s · planet.kosmos.galaxien S2 umfang {"art":"umfang","erzeugt":0,"was":"die Welt zeigt 0 Galaxien: 0 Galaxien-Körper in der Szene, das Sternfeld (9474 Punkte) ohne Band (höchstens 0.276 in ±10° um einen Großkreis, gleichverteilt ≈ 0,17)","t":1.1}
+@@ 1.1 s · planet.kosmos.galaxien S3 umfang {"art":"umfang","erzeugt":0,"was":"die Welt zeigt 0 Galaxien: 0 Galaxien-Körper in der Szene, das Sternfeld (9474 Punkte) ohne Band (höchstens 0.276 in ±10° um einen Großkreis, gleichverteilt ≈ 0,17)","t":1.1}
+@@ 1.1 s · planet.kosmos.galaxien S4 umfang {"art":"umfang","erzeugt":0,"was":"die Welt zeigt 0 Galaxien: 0 Galaxien-Körper in der Szene, das Sternfeld (9474 Punkte) ohne Band (höchstens 0.276 in ±10° um einen Großkreis, gleichverteilt ≈ 0,17)","t":1.1}
+@@ 1.1 s · planet.kosmos.galaxien S5 leser {"art":"leser","fehlt":"Umfang nicht erzeugbar (der Umfang „Zeitreise bis zum ersten Licht“ trägt keine Zahl): die Reise in die Zeit (stamm/feld-leben.js:1277 zeitMa) reicht bis −4 Ga, nicht bis −13,8 Ga, und der Himmel 
+@@ 1.1 s · planet.kosmos.galaxien S6 umfang {"art":"umfang","erzeugt":0,"was":"die Welt zeigt 0 Galaxien: 0 Galaxien-Körper in der Szene, das Sternfeld (9474 Punkte) ohne Band (höchstens 0.276 in ±10° um einen Großkreis, gleichverteilt ≈ 0,17)","t":1.1}
+@@ 1.1 s · planet.kosmos.galaxien S7 leser {"art":"leser","fehlt":"Umfang nicht erzeugbar (der Umfang „die ferne Zukunft des Alls“ trägt keine Zahl): die Reise in die Zeit (stamm/feld-leben.js:1277) reicht bis +1 Ga, nicht +5 Ga — die Welt zeigt 0 Galaxien: 0 Gal
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
