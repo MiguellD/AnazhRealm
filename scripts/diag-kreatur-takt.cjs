@@ -46,6 +46,7 @@ const DAUER_S = {
     mahl: 89,
     // (witterung-windab: headless an der Cloud-Maschine, samt dem Täter — 17 s Uhr der Lauf, die Probe unter 1 s)
     witterung: 1,
+    windwahl: 60,
     rudel: 7,
     querhang: 13,
     ferngang: 1,
