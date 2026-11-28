@@ -9346,7 +9346,7 @@
   },
   "karte2.erleben.sinne.gesehen": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ abweichung_orange_gruen_pct 2,1 (Soll ≤ 15) an 54b89949 gtx · gehalten: S2 · GRÜN ✅ distanz_minus_pct 40,4 (Soll ≥ 30) an 54b89949 gtx · gehalten: S3 · GRÜN ✅ unterschied_pct 77,1 (Soll ≥ 30) an 2da17e2e gtx — offen: karte2.erleben.sinne.gesehen#1 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#2 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#3 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.gesehen#5 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.gesehen#6 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ abweichung_orange_gruen_pct 2,1 (Soll ≤ 15) an 54b89949 gtx · gehalten: S2 · GRÜN ✅ distanz_minus_pct 40,4 (Soll ≥ 30) an 54b89949 gtx · gehalten: S3 · GRÜN ✅ unterschied_pct 77,1 (Soll ≥ 30) an 2da17e2e gtx — offen: karte2.erleben.sinne.gesehen#1 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#2 radeon: ungemessen (R10) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.erleben.sinne.gesehen#3 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#4 gtx: ROT: S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1) an e80f9c5d · karte2.erleben.sinne.gesehen#5 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.gesehen#6 radeon: ungemessen (R10) · karte2.erleben.sinne.gesehen#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.gesehen#1",
@@ -9419,10 +9419,10 @@
      "id": "karte2.erleben.sinne.gesehen#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S4 · ROT Umfang nicht erzeugbar: die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion (verlangt 20 Saaten, die Welt erzeugte 1)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.sinne.gesehen#5",
@@ -26372,7 +26372,7 @@
   },
   "karte2.mensch.zukunft.leib": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.leib#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#1 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.leib#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.zukunft.leib#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.leib#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.leib#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zukunft.leib#1",
@@ -26388,10 +26388,10 @@
      "id": "karte2.mensch.zukunft.leib#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EIN Bewohner mit Ersatzglied: keiner der 1357 Bewohner trägt eines (gemessen 0, Soll 1 Bewohner mit Ersatzglied) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -26506,7 +26506,7 @@
   },
   "karte2.mensch.zukunft.maschinenwesen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.maschinenwesen#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#1 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.maschinenwesen#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.zukunft.maschinenwesen#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.maschinenwesen#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.maschinenwesen#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zukunft.maschinenwesen#1",
@@ -26522,10 +26522,10 @@
      "id": "karte2.mensch.zukunft.maschinenwesen#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 409,
+  "konsum": 412,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3248
+  "ohne": 3245
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T22:00:20.630Z",
+ "zeit": "2026-11-28T22:06:36.718Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
