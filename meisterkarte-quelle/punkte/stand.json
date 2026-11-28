@@ -9229,7 +9229,7 @@
   },
   "karte2.erleben.sinne.geruch": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ suchzeit_faktor_aus 3,2 (Soll ≥ 3) · ✅ suchzeit_faktor_wind 3,2 (Soll ≥ 3) an 54b89949 gtx — offen: karte2.erleben.sinne.geruch#1 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#3 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#4 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#5 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#6 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ suchzeit_faktor_aus 3,2 (Soll ≥ 3) · ✅ suchzeit_faktor_wind 3,2 (Soll ≥ 3) an 54b89949 gtx — offen: karte2.erleben.sinne.geruch#1 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 gtx: ROT: S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers an e80f9c5d · karte2.erleben.sinne.geruch#3 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#4 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#5 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#6 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.geruch#1",
@@ -9265,10 +9265,10 @@
      "id": "karte2.erleben.sinne.geruch#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.sinne.geruch#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 375,
+  "konsum": 376,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3282
+  "ohne": 3281
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T19:11:37.209Z",
+ "zeit": "2026-11-28T19:18:35.311Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
