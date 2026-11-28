@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T21:38:52.598Z",
+ "zeit": "2026-11-28T21:56:19.126Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10552,6 +10552,359 @@
    "bahn": "sitzung",
    "zwilling": "karte2.leben.tiere.arten#1",
    "modus": "session"
+  },
+  "karte2.planet.wasser.seegang#1": {
+   "gruen": false,
+   "zahl": "S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht",
+   "exit": 0,
+   "minuten": 2.47,
+   "grund": "ROT: S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht",
+   "gpu": "nvidia/pascal",
+   "konsum": "ked038bdd89be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kd484c41761a8",
+   "s": 147.8,
+   "fremd": {
+    "s": 150,
+    "takte": 68,
+    "fremdS": 58.03,
+    "kerne": 0.387,
+    "fensterKerne": 0.739,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      11.03
+     ],
+     [
+      "Explorer.EXE",
+      8.03
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.13
+     ]
+    ],
+    "dienerS": 45.48,
+    "diener": [
+     [
+      "System",
+      18.17
+     ],
+     [
+      "dwm.exe",
+      16.08
+     ]
+    ],
+    "geraetS": 78.13,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      48.17
+     ],
+     [
+      "svchost.exe",
+      26.27
+     ],
+     [
+      "SearchIndexer.exe",
+      1.44
+     ]
+    ],
+    "eigenS": 524.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:42:31.309Z",
+   "abdruck": "080b7e34d592",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.wasser.gezeiten#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond)",
+   "exit": 0,
+   "minuten": 2.47,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ked038bdd89be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kd484c41761a8",
+   "s": 147.8,
+   "fremd": {
+    "s": 150,
+    "takte": 68,
+    "fremdS": 58.03,
+    "kerne": 0.387,
+    "fensterKerne": 0.739,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      11.03
+     ],
+     [
+      "Explorer.EXE",
+      8.03
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.13
+     ]
+    ],
+    "dienerS": 45.48,
+    "diener": [
+     [
+      "System",
+      18.17
+     ],
+     [
+      "dwm.exe",
+      16.08
+     ]
+    ],
+    "geraetS": 78.13,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      48.17
+     ],
+     [
+      "svchost.exe",
+      26.27
+     ],
+     [
+      "SearchIndexer.exe",
+      1.44
+     ]
+    ],
+    "eigenS": 524.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:42:31.309Z",
+   "abdruck": "faadfce2d2fb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.wasser.seegang#1",
+   "modus": "session"
+  },
+  "karte2.planet.wasser.stroemung#2": {
+   "gruen": false,
+   "zahl": "S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)",
+   "exit": 0,
+   "minuten": 2.47,
+   "grund": "ROT: S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ked038bdd89be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kd484c41761a8",
+   "s": 147.8,
+   "fremd": {
+    "s": 150,
+    "takte": 68,
+    "fremdS": 58.03,
+    "kerne": 0.387,
+    "fensterKerne": 0.739,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      11.03
+     ],
+     [
+      "Explorer.EXE",
+      8.03
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.13
+     ]
+    ],
+    "dienerS": 45.48,
+    "diener": [
+     [
+      "System",
+      18.17
+     ],
+     [
+      "dwm.exe",
+      16.08
+     ]
+    ],
+    "geraetS": 78.13,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      48.17
+     ],
+     [
+      "svchost.exe",
+      26.27
+     ],
+     [
+      "SearchIndexer.exe",
+      1.44
+     ]
+    ],
+    "eigenS": 524.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:42:31.309Z",
+   "abdruck": "9d4ed31789f4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.wasser.seegang#1",
+   "modus": "session"
+  },
+  "karte2.planet.wasser.kreislauf#2": {
+   "gruen": false,
+   "zahl": "S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät)",
+   "exit": 0,
+   "minuten": 2.47,
+   "grund": "ROT: S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ked038bdd89be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kd484c41761a8",
+   "s": 147.8,
+   "fremd": {
+    "s": 150,
+    "takte": 68,
+    "fremdS": 58.03,
+    "kerne": 0.387,
+    "fensterKerne": 0.739,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      11.03
+     ],
+     [
+      "Explorer.EXE",
+      8.03
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.13
+     ]
+    ],
+    "dienerS": 45.48,
+    "diener": [
+     [
+      "System",
+      18.17
+     ],
+     [
+      "dwm.exe",
+      16.08
+     ]
+    ],
+    "geraetS": 78.13,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      48.17
+     ],
+     [
+      "svchost.exe",
+      26.27
+     ],
+     [
+      "SearchIndexer.exe",
+      1.44
+     ]
+    ],
+    "eigenS": 524.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:42:31.309Z",
+   "abdruck": "daf0affda2eb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.wasser.seegang#1",
+   "modus": "session"
+  },
+  "karte2.mensch.zukunft.medien#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.18,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k037717809c18",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 10.2,
+   "fremd": {
+    "s": 13.1,
+    "takte": 6,
+    "fremdS": 2.95,
+    "kerne": 0.225,
+    "fensterKerne": 0.218,
+    "namen": [
+     [
+      "git.exe",
+      0.7
+     ],
+     [
+      "Explorer.EXE",
+      0.66
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.34
+     ]
+    ],
+    "dienerS": 2.22,
+    "diener": [
+     [
+      "System",
+      1.09
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.73
+     ]
+    ],
+    "geraetS": 12.72,
+    "geraet": [
+     [
+      "SearchIndexer.exe",
+      5.88
+     ],
+     [
+      "MsMpEng.exe",
+      3.42
+     ],
+     [
+      "SearchProtocolHost.exe",
+      2.75
+     ]
+    ],
+    "eigenS": 40.02,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:56:19.126Z",
+   "abdruck": "bfc05d4ffb43",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -10629,7 +10982,8 @@
   "k2db4eec9a7e2": "bVXbbqNADP2XPG6XmmsZRurDpFRqVlsp/QQPeICGQDRDwiqr/fcVEGiA+g1xbB8fH8PfzQmTA2b0+GnqasM3PzY/NwYvZBnSF9KPn2bDN1HiuORxMQQIIV46WKKLU2OgLCSgrDA/knXWDRXlY9KnqSe0A8mhfRXZHkDBFeJWTPEqnp+XZUpJaW01qGgsYpMXMOJL4NlkKMnCs+ob38Ay9B2WcOiDxeI9hltk/fMuhi18Qt/+Y9VdYpXOJ3CcCJ/C2+AfS3xaIDVWWVRm7O+kYaRsPjaF9n2Vo7G1rkh5SfqWRMxxfDmS3natOrkWiao8GzNrxrw0cBkHiJbYjEyR5I110rWkatQmckMH+bZdzZ2dzpa6Z4RSIpNLzXOkKiM942B7iXpyOPxhy6IHPJJGq8L8Bo1sL3TllzYA8LbmUvbE+xYjcd9jLnNmid0y4dIJnIpZ7MdlD6EmuyUTJFvbziR5oY9zuZRPru3x32uKJseUtHWoTTOhPQp9Ww5G2cWDwfZsu8z8Gm7cISKyO8MAA/G20tLUqmlRk5WdzqNpfArCgAuxW4EbPB4nWh5Db7lI03RGv6fhRioIfA7wMBzMeujhLKwrFSVNvk1CL1oWv2g8WigzXSg1bl4GiYq+M2pLZWPJum5GHp5tJwGHEKr7Ze/7Ne7u9hxnH35TbtvXJc++Yq2b6YuA0vN9rrKYATC1RBe6sVpM8hEeepLI452/FtAr6ZIymsmmHAfdlEOrBp5XJsQ+vJ2+epgZ9rra6rWgTtDKnM2oaIK+DPg3K2hJHyRWh+nsMPUC/ksIsX0X+9kJvL5kg+1jMT8ZuPTvzXHA70QsRMzUrdGJEjjpWhXdVxByPJscy+brt/DvPw==",
   "k7e7e7428012b": "bVXRbqMwEPyXPF6PLmAoxlIfnFKpka6n9BPWsAYaApFNwimn+/cTJKQBum+IWc8ws2v+rg6Y7jCnx0/b1Cux+rH6ubJ4IseSOZF5/LQrsYpTzycm5KVASvnSw1JTHloLVakAVY3FnpyjaamsHtOhTT+hGyoB3avMtwAazpB0z8/z1kpR1jgtahobXWIhJzEHHm2Oihw86oHsClZR4PFUwFA8ke8JXCsfnjcJrOETZocprLOpWs+L8SkSstu8SPkxV5mVSK1TlbUdeb0sirUrRjLo3hc9BjvnjFRUZK5NxD0vUKPYdW9nb82sUVdHaydknGWhzwVAPMfmZMu0aJ2DaRTVoyexH3ko1ku388PR0feKUCnkau51gVTnZCYaXJbqJ0/AHz4/dId7MujUWFyhscsiX315AwBvSy3VIHygGIUHjPvcmzT2IcKpNziTk9qOIV9Kd+OL9AbJ5YLUpkVp9lO7dEC+y8SvpURbYEbG2TW2vaEZRYGrLtuwSeCiha/nnV8fN2aIiPxuYICDfFt4aRvddmjIyQ/HcWgCCqNQSLlZgFvc72+yGEc2D9K2/aDfy/BjHYaBAHi4LMryoy9r4ZyprOg2t2nE4vnhJ4N7B1VuSq3H5FWY6vi7Qe2oah3VNO2og7luGgpgUN+H/XuIcXOXc5J/BG217l6n8W/kXPfA0Jj2djOgYkEgdJ5wAK7n6NK0TodpMcIjpoiY6OdtBj2TqSiniY3a89DPBHT6ovvMpdxG16tAP0wG+LxI+VxSb3Btj3Z0OMVAheKbSDoyO4X17raGmLFwGL/1u9xOPHl9yfs1gNOUHwBOUr5Iaffbq3eJlAnXV6IDpXAwjS77WxEKPNoCq/brl/DvPw==",
   "k3d19046361c7": "bVXRbqMwEPyXPF6PGjAUY6kPTqjUnK5S+glrWAMJgciGcMrp/v0EBBqg+0Y0652dGTt/NxeIT5Di89FU5YZvfmx+bgxc0TKor6ifj2bDN2HsuEi5GIoIIXYdLNb5pTakyCUBWUJ2RqvRNebFc9y3qRewfclJ+ybSAyGK3EjUiqnexOvr8phCYlJZNSgcD7GR+gz5EtiYFCRa0Kh+8B0sA89hMSd9sUh8ROReaf+9j8iWHEk//nM1XUKZzDdwnBBegvvin0t8kgPWVpGXZpzvJEGobD4OJe3HqkdDa90AswL1vQmZ43hyJL3tRnVyLRpV0RgzG8Zo4ruMExIusSmaPM5q66IrieWoTegGDvBtu9o7vTSWemQEUgKTS80zwDJFPeNg01i9OJz8YctDT3BGDVYJ2R0a2jRw5Zc2hJD3NZeiJ96PGIl7lLnMmTV2ZpJrJ3AiZnUYzR5KTXGLJ0i6jp2Js1yf53IpD12b8t9riiaDBLV1qkw9oSkGni2HoOyjIWAHtl12fi03eggA7CEwhBHxvtLSVKpuQaOVXpoxNB76gc+F2K/ANZzPEy3KgC6NNHUX9Ecabqh83+OEPA0XZr30cC2sG+YFTrmNAxryXeQtwVcNZwtkqnOlRvelH6vwu7C2WNSWrKp65EJtO/Y5CUj5aPiht3L/4HXUul5dbNv48ce+1Nrifkql6+mlAEk9j6s0YoQwtUTnurZaiLMRHlCJSHmXuwX0hrrAFGdyKscBN+GkVQP3IxPiENyfBPU0C/Jt5fYtx07o0jRmVDoGT/r8G2ta1CcJ5Wm6jpBQn/8SQmw/xGEmytvO6a5Df20WJT53QpjzgN+LSIiIqXZ47y4Yk4uuVN69jiSDxmRQ1F9/F//+Aw==",
-  "k302a8d786ba1": "bVXRbqMwEPyXPLbnLgQoxlIfnNJTc7pI7SesYW1oCEQ2Kaec7t9PJCEN0H3iYdY7npk1fxd7zLZo6OHDNfVCLO4WPxYOP4k5sp9kHz7cQiySzF9SIOS5QEr53MMyW+5bB3mJhrUlWWawNg/ZqeXuBlCVClDVWOyIHWxLZXUB6Uf0IiWge5HmDUDDEdJOXutFPj1Nj6kU5Q1rUdNwiEdBxElMgQdnUBHDgz4NvoBVHPo8E3AqnspNCpcyAFzKdQor+AC5kVB0s+kK63x8A99P8DEWsltLKd+n+LxEallV1m6Y7+dxoj0xDIVuM+ux2LEjUlGRvTQR9/1QDaRXvTS9XJNGXR2cGw3jQR4tuQBIplhDrsyKlu1to6getEmWsY9iNb+32R+YvmWESiFXU80LpNqQHXHwgkw/+gL+8OmhW9yRRVZjcYEmXhAv1Zc2APA651KdiJ9GDMTDgC+5P2rszYXPXuBcjuptMPtc+hq37Aox89i5rCjtbiyXDmnpBeL3nKIrMCfLto1rr+iA4tBT5xVap3DmwlfTzq/LDR4iIr8JDHCQrzMtXaPbDi0xsz8MoQkpiiMh5XoGbnG3u9IKOAZTI13bB/2WxjLRURQKgPvzwswvfV4LdqSyomtuszhIxHMaTsGfFncMlbGl1oP7Ksp08l1YO6pappqmHbgEnpdFvST1reFvJyvXN16n5j3c/JTmZRyBtZR6bvFpSmPb60uBKghDoU3KAbieokvbsg6zYoDHgSIKvsv5kWxFhkZyat/HZS6gy27YhsPH/SjIx/mJJfVC1+7gBqUzDFUkvrGmI7tVWG+v64h5EIlfUsrVRr6NhXk253VIJUzqtBZu+zrGn9+7PWWwt40u+9cRCjy4Aqv263/y7z8="
+  "k302a8d786ba1": "bVXRbqMwEPyXPLbnLgQoxlIfnNJTc7pI7SesYW1oCEQ2Kaec7t9PJCEN0H3iYdY7npk1fxd7zLZo6OHDNfVCLO4WPxYOP4k5sp9kHz7cQiySzF9SIOS5QEr53MMyW+5bB3mJhrUlWWawNg/ZqeXuBlCVClDVWOyIHWxLZXUB6Uf0IiWge5HmDUDDEdJOXutFPj1Nj6kU5Q1rUdNwiEdBxElMgQdnUBHDgz4NvoBVHPo8E3AqnspNCpcyAFzKdQor+AC5kVB0s+kK63x8A99P8DEWsltLKd+n+LxEallV1m6Y7+dxoj0xDIVuM+ux2LEjUlGRvTQR9/1QDaRXvTS9XJNGXR2cGw3jQR4tuQBIplhDrsyKlu1to6getEmWsY9iNb+32R+YvmWESiFXU80LpNqQHXHwgkw/+gL+8OmhW9yRRVZjcYEmXhAv1Zc2APA651KdiJ9GDMTDgC+5P2rszYXPXuBcjuptMPtc+hq37Aox89i5rCjtbiyXDmnpBeL3nKIrMCfLto1rr+iA4tBT5xVap3DmwlfTzq/LDR4iIr8JDHCQrzMtXaPbDi0xsz8MoQkpiiMh5XoGbnG3u9IKOAZTI13bB/2WxjLRURQKgPvzwswvfV4LdqSyomtuszhIxHMaTsGfFncMlbGl1oP7Ksp08l1YO6pappqmHbgEnpdFvST1reFvJyvXN16n5j3c/JTmZRyBtZR6bvFpSmPb60uBKghDoU3KAbieokvbsg6zYoDHgSIKvsv5kWxFhkZyat/HZS6gy27YhsPH/SjIx/mJJfVC1+7gBqUzDFUkvrGmI7tVWG+v64h5EIlfUsrVRr6NhXk253VIJUzqtBZu+zrGn9+7PWWwt40u+9cRCjy4Aqv263/y7z8=",
+  "ked038bdd89be": "bVXRbqMwEPyXPF6PGjAUY6kPTqnUnK5S+glrswYSApEN5ZTT/fsJEmiA7hvRrHd2Znfzd3MGdYQMHw+2rjZ882Pzc2PhEx2L5hPN48Fu+CZWno+Uiw/Rx14I8dLDlCnOjSVlIQnICvITOq1psCgf1ZCmn8ANJSfdq8j2hGhyIUknpngVz8/LZ0qJae00oHF8xEUaMuRLYGszkOhAq4fCN7CMAo8pToZgiXhPyC2y4XuXkC05kP73vFtVl1Cl8w48L4aniItuJ4T4WOLTArBxyqKyY30vjWLt8rEo6d5XOQY65wKYl2huScg8L5Aj6W0vTS/XIlGXrbWzYoymoc84IfESm6EtVN44Z1NLrEZtYj/ygG/XfWfn1tH3jEBKYHKpeQ5YZWhmHFyq9JPHyR+2fPQIJzTgVJDfoLFLI19+aUMIeVtzKQfiQ4mReECZz7xZYm8m+ewFTsUs9qPZ19DTuKkJkq3Hzqq8MKe5XDpA36X895qizSFF4xxr20xoilHgSj4U2CXkyoVtl5lfzY0eAgC7GxjCiHhbaWlr3XRg0MnO7Tg0AYZRyIXYrcANnE4TLcqALo20TT/o9zT8WIdhwAl5uC7MuunrWjgXLEqc5lZFNOYvSbAEfxo4OSAzU2g9ui9DpePvhrXDsnFkXTcjF+q6Kuwlqe4N3w9W7u68TrKPoCm33et8BHZC6LXFQ5XaNNOlAEmDgOssYYQwvUQXpnE6UPkIj6hEpLyfuwX0gqbEDGdyas8DP+Wk01fuBybEPrqdBP0wG+TLyu1Lgb3QlW3tqLSCQIb8G2s6NEcJ1XFaR0hpyH8JIbbvw6G+O7cvWb8Ow9osYlgL+7C/6ZcIkTDdXe/dGRU5m1oX/XUkObQ2h7L5+rv49x8="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -12723,69 +13077,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.planet.wasser.seegang#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T21:38:06.555Z",
-   "abdruck": "080b7e34d592",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15300@mx0wvajd"
-  },
-  "karte2.planet.wasser.gezeiten#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T21:38:06.555Z",
-   "abdruck": "faadfce2d2fb",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.wasser.seegang#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15300@mx0wvajd"
-  },
-  "karte2.planet.wasser.stroemung#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T21:38:06.555Z",
-   "abdruck": "9d4ed31789f4",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.wasser.seegang#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15300@mx0wvajd"
-  },
-  "karte2.planet.wasser.kreislauf#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T21:38:06.555Z",
-   "abdruck": "daf0affda2eb",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.wasser.seegang#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15300@mx0wvajd"
   },
   "karte2.same.gedaechtnis.alter#1": {
    "gruen": false,
