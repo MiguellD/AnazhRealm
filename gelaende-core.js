@@ -1999,7 +1999,7 @@
     // Hub hängt am Spiegel und am Lauf: ein ebener Abschnitt hebt sich eben, und stromab steigt kein Spiegel durch die Schmelze —
     // der Hub fällt mit der Höhe höchstens 0,2 m je Meter (die Linie der Schmelze rampt über 0,09 K, 0,8 m Höhe). Ohne Stempel
     // (`pegelLauf` null) ist die Tafel die der Schmelze allein, Hub für Hub.
-    const PEGEL = Object.freeze({ spende: 0.0009, unter: 40, ueber: 300, dy: 1, stufe: 0.01, regen: 0.24, bfi: 0.7 });
+    const PEGEL = Object.freeze({ spende: 0.0009, unter: 40, ueber: 300, dy: 1, stufe: 0.01, regen: 0.24, bfi: 0.75 });
     // DIE KURVENZAHL DES ABFLUSSES (die Eichung, planet.wetter.extreme#1; USDA SCS NEH-4 Kap. 10, TR-55 1986): vom Regen P (mm)
     // einer Strecke fließt Q = (P − Ia)²/(P − Ia + S) ab, S = 25 400/CN − 254 mm, der Anfangsverlust Ia = `ia`·S; der Anteil des
     // Regens, der JETZT abfließt, ist dQ/dP = 1 − (S/(P − Ia + S))² (0 bis Ia). Die Wiese CN 58 (TR-55 Tafel 2-2c, Meadow,
@@ -2117,8 +2117,10 @@
     // der Fläche — die Wiese, oder mit `pegelBrand` gemischt die Brandfläche) im Bett `bett` (`pegelBett`), bezogen auf den
     // BASISABFLUSS g des Flusses: Q/Q_g = B + r·F/g, q = s·(Q/Q_g − 1) — der trockene Fluss (B = 1, F = 0) steht im geschnitzten
     // Bett (Hub 0), der Regen hebt ihn. g trägt im Klima seiner Welt den Anteil `bfi` des Mittels (der Base-Flow-Index, das
-    // Mittel des Grunds durch das Mittel des Flusses; Beck et al. 2013 über 3 394 Einzugsgebiete: 0,7 hält das Mittel im Bett,
-    // 1/bfi < (1 + Krone/tf)^(5/3)): g = max(s, r·F̄·bfi/(1 − bfi))
+    // Mittel des Grunds durch das Mittel des Flusses; Beck et al. 2013 über 3 394 Einzugsgebiete), 0,75: das Mittel 1/bfi = 1,33
+    // bleibt unter bordvoll (1 + Krone/tf)^(5/3) = 1,62 mit Raum für die Lage — bordvoll steht ein Fluss 0,4–24 Tage im Jahr
+    // (Segura & Pitlick 2010: 0,1–6,6 % der Zeit), Wiederkehr 1,5 a (Leopold et al. 1964); mit 0,7 stand am Block der Lage (F̄ 0,042
+    // → 0,035) der Median auf der Krone, 23,3 % der Zeit darüber: g = max(s, r·F̄·bfi/(1 − bfi))
     // — derselbe Regen, der schnell abfließt, speist den Grund; die Erd-Spende s allein trüge im Klima der Welt 8 % des Mittels,
     // und der Fluss stünde dauernd an der Krone. Ohne schnellen Abfluss im Klima (F̄ = 0) byte-gleich s·(B − 1) + r·F. Die Krone
     // trägt bankvoll das (1 + Krone/tf)^(5/3)-Fache des Grunds.
@@ -5001,9 +5003,23 @@
         return glatt(MOOS.nass[0], MOOS.nass[1], m) * glatt(0.15, 0.7, ny);
     }
     // Der Fleck des Mooses (λ `lm`: der Sims `FELS.moosLambda`, die Erde `MOOS.lambda`): wo das Netz ihn trägt (`tm`), sonst sein
-    // Mittel — Fels und Erde teilen die Form.
+    // Mittel — Fels und Erde teilen die Form. DAS MITTEL IST DAS MITTEL SEINES GESETZES (`moosFleckMittel`): der Erwartungswert von
+    // glatt(0,45, 0,7, wert3) an 65 536 gestreuten Punkten des Rauschens (die Folge R3), einmal gerechnet am selben
+    // Hash — nie eine Zahl daneben. Bis 28.11. stand 0,32 fest, das Gesetz trägt 0,358 (eine Million Punkte, ± 0,0004): die Masche,
+    // die den Fleck nicht trägt, lag 11 % unter der Nähe. Ein Gitter mit festen Schritten traf 0,367 (es tastet das Rauschen in
+    // Mustern); die Linse gate:hoehlen-sicht (q) misst das Fern-Mittel gegen das Nah-Mittel an 16 384 Punkten je λ.
+    let MOOS_FLECK_MITTEL = 0;
+    function moosFleckMittel() {
+        if (MOOS_FLECK_MITTEL > 0) return MOOS_FLECK_MITTEL;
+        // die Folge R3 (Roberts 2018: k · (1/φ₃, 1/φ₃², 1/φ₃³) mod 1, φ₃ die Plastik-Zahl) — gestreut ohne Gitter, ohne Generator
+        const p = 1.2207440846057596;
+        let s = 0;
+        for (let k = 0; k < 65536; k++)
+            s += glatt(0.45, 0.7, wert3(((0.5 + k / p) % 1) * 4096, ((0.5 + k / (p * p)) % 1) * 64, ((0.5 + k / (p * p * p)) % 1) * 4096, FELS_SAAT ^ 0xa3));
+        return (MOOS_FLECK_MITTEL = s / 65536);
+    }
     function moosFleck(x, y, z, tm, lm) {
-        return (tm > 0 ? tm * glatt(0.45, 0.7, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * 0.32;
+        return (tm > 0 ? tm * glatt(0.45, 0.7, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * moosFleckMittel();
     }
     // Das Mittel des Stoffs (die Ferne, wo kein Netz eine Bank trägt): ein senkrechter Fels unter dem Himmel.
     function felsMittel(B, feucht) {
@@ -9643,6 +9659,7 @@
         anschnittErde: anschnittErde,
         felsAnschnitt: felsAnschnitt,
         moosDeckung: moosDeckung,
+        moosFleck: moosFleck, // Leser: gate:hoehlen-sicht (q) — das Fern-Mittel gegen das Nah-Mittel
         hangSchuttAnteil: hangSchuttAnteil,
         hangSchutt: hangSchutt,
         SCHUTT_FAECHER: SCHUTT_FAECHER,
