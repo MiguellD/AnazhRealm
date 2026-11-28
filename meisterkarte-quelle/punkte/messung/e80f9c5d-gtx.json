@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T21:30:24.363Z",
+ "zeit": "2026-11-28T21:38:06.743Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10057,6 +10057,147 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.kopplung.leben-formt-planet#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term)",
+   "exit": 2,
+   "minuten": 5.41,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k3d19046361c7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 324.2,
+   "fremd": {
+    "s": 326.4,
+    "takte": 147,
+    "fremdS": 90.47,
+    "kerne": 0.277,
+    "fensterKerne": 0.709,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      16.7
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      10.14
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w221641-s x listen/kandidat-gtx-e80f9c5d-w221641-s.t",
+      9
+     ]
+    ],
+    "dienerS": 73.05,
+    "diener": [
+     [
+      "System",
+      35.42
+     ],
+     [
+      "WmiPrvSE.exe",
+      13.55
+     ]
+    ],
+    "geraetS": 142.41,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      96.69
+     ],
+     [
+      "svchost.exe",
+      42.98
+     ],
+     [
+      "SearchIndexer.exe",
+      1.14
+     ]
+    ],
+    "eigenS": 610.39,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:32:39.559Z",
+   "abdruck": "2eb2e876fa94",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.kopplung.evolution-planet#1": {
+   "gruen": false,
+   "zahl": "S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-evo-s1.png · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse)",
+   "exit": 2,
+   "minuten": 5.41,
+   "grund": "ROT: S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-evo-s1.png · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k3d19046361c7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 324.2,
+   "fremd": {
+    "s": 326.4,
+    "takte": 147,
+    "fremdS": 90.47,
+    "kerne": 0.277,
+    "fensterKerne": 0.709,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      16.7
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      10.14
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w221641-s x listen/kandidat-gtx-e80f9c5d-w221641-s.t",
+      9
+     ]
+    ],
+    "dienerS": 73.05,
+    "diener": [
+     [
+      "System",
+      35.42
+     ],
+     [
+      "WmiPrvSE.exe",
+      13.55
+     ]
+    ],
+    "geraetS": 142.41,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      96.69
+     ],
+     [
+      "svchost.exe",
+      42.98
+     ],
+     [
+      "SearchIndexer.exe",
+      1.14
+     ]
+    ],
+    "eigenS": 610.39,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:32:39.559Z",
+   "abdruck": "440a49966365",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.kopplung.leben-formt-planet#2",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -10132,7 +10273,8 @@
   "ka9f4204ad8f4": "bVXRjpswEPyXPLblFgIcxtI9OMepF6mpcp+whjVwIRDZECqq/nsFCUmA2xeEMusdz8ySv6sTxgdM6enTVOWKr76tfqwMnskypM+knz7Niq/C2FmTy8WlQAjx2sNinZ9qA0UuAWWJ2ZGsRteUF0/x0Kae0fYlh/ZNpHsABR1E7cvLvLWQlFRWjYrGRptcnxGfAxuToiQLGzUMu4Jl4Dks5jAUi8Qugmulw/s2gg18wuwwiWUyZes4IT4H10t+zFkmOVJtFXlpxrlOEoTK5uMwaHeLHo2t1SFlBelrEzHH8eRIdtOP6qWZNaqiMWYyjLmJv2YcIJxjUzJ5nNXWSVeSylGTcB04yDdLtdNTY6lHRiglMjnXOkMqU9ITDrYbq2eHwx82P/SAR9JolZhdoaHtBmt51wYA3pdcioH4MGIk7rlszZxJY28inHuBEzGp/WjypVQ7/hDfIKlYDDVxluvjVC7l0dp2+a8lRZNhQto6VKa+oV0KPFtegrKN4MKFbead98uNHiIiewgMMBDvCy1NpeoWNVnpqRlD45Ef+FyI7QJc4/F4o+UydOdGmroP+iONdah83+MA3y+Lsrz0ZS2sjvKCbrmNAzecH37WeLRQpjpXanRe+rEKvwpqS0VtyaqqRx6ubcc+hw7KR7N/DzZuH3yO0g+vLjbt25zncGKl69uXAKXreVylEQNgao7OdW21GGcjPHAlkcv7fM2gHemCUprIphwH1wmHVl14dkyIfXBdffV9Ethu4WqXUy9oaRozKhqjJ33+hQUt6YPE8nBbO0xcf4jbZif2kxV4e03vsX+obXQenrufF/xWREJETF0HnSiGk65U3n8FIcPGZFjU97+Af/8B",
   "k45716dc98546": "bVXRjpswEPyXPLblFgIcxtI9OMepF6mpcp+whjVwIRDZECqq/nsFCUmA2xeEMusdz8ySv6sTxgdM6enTVOWKr76tfqwMnskypM+knz7Niq/C2FmTy8WlQAjx2sNinZ9qA0UuAWWJ2ZGsRteUF0/x0Kae0fYlh/ZNpHsABR1E7cvLvLWQlFRWjYrGRptcnxGfAxuToiQLGzUMu4Jl4Dks5jAUi8Qugmulw/s2gg18wuwwiWUyZes4IT4H10t+zFkmOVJtFXlpxrlOEoTK5uMwaHeLHo2t1SFlBelrEzHH8eRIdtOP6qWZNaqiMWYyjLmJv2YcIJxjUzJ5nNXWSVeSylGTcB04yDdLtdNTY6lHRiglMjnXOkMqU9ITDrYbq2eHwx82P/SAR9JolZhdoaHtBmt51wYA3pdcioH4MGIk7rlszZxJY28inHuBEzGp/WjypVQ7/hDfIKlYDDVxluvjVC7l0dp2+a8lRZNhQto6VKa+oV0KPFtegrKN4MKFbead98uNHiIiewgMMBDvCy1NpeoWNVnpqRlD45Ef+FyI7QJc4/F4o+UydOdGmroP+iONdah83+MA3y+Lsrz0ZS2sjvKCbrmNAzecH37WeLRQpjpXanRe+rEKvwpqS0VtyaqqRx6ubcc+hw7KR7N/DzZuH3yO0g+vLjbt25zncGKl69uXAKXreVylEQNgao7OdW21GGcjPHAlkcv7fM2gHemCUprIphwH1wmHVl14dkyIfXBdffV9Ethu4WqXUy9oaRozKhqjJ33+hQUt6YPE8nBbO0xcf4jbZif2kxV4exX32D/UNjoPz93PC34rIiEipq6DThTDSVcq77+CkGFjMizq+1/Av/8=",
   "k2db4eec9a7e2": "bVXbbqNADP2XPG6XmmsZRurDpFRqVlsp/QQPeICGQDRDwiqr/fcVEGiA+g1xbB8fH8PfzQmTA2b0+GnqasM3PzY/NwYvZBnSF9KPn2bDN1HiuORxMQQIIV46WKKLU2OgLCSgrDA/knXWDRXlY9KnqSe0A8mhfRXZHkDBFeJWTPEqnp+XZUpJaW01qGgsYpMXMOJL4NlkKMnCs+ob38Ay9B2WcOiDxeI9hltk/fMuhi18Qt/+Y9VdYpXOJ3CcCJ/C2+AfS3xaIDVWWVRm7O+kYaRsPjaF9n2Vo7G1rkh5SfqWRMxxfDmS3natOrkWiao8GzNrxrw0cBkHiJbYjEyR5I110rWkatQmckMH+bZdzZ2dzpa6Z4RSIpNLzXOkKiM942B7iXpyOPxhy6IHPJJGq8L8Bo1sL3TllzYA8LbmUvbE+xYjcd9jLnNmid0y4dIJnIpZ7MdlD6EmuyUTJFvbziR5oY9zuZRPru3x32uKJseUtHWoTTOhPQp9Ww5G2cWDwfZsu8z8Gm7cISKyO8MAA/G20tLUqmlRk5WdzqNpfArCgAuxW4EbPB4nWh5Db7lI03RGv6fhRioIfA7wMBzMeujhLKwrFSVNvk1CL1oWv2g8WigzXSg1bl4GiYq+M2pLZWPJum5GHp5tJwGHEKr7Ze/7Ne7u9hxnH35TbtvXJc++Yq2b6YuA0vN9rrKYATC1RBe6sVpM8hEeepLI452/FtAr6ZIymsmmHAfdlEOrBp5XJsQ+vJ2+epgZ9rra6rWgTtDKnM2oaIK+DPg3K2hJHyRWh+nsMPUC/ksIsX0X+9kJvL5kg+1jMT8ZuPTvzXHA70QsRMzUrdGJEjjpWhXdVxByPJscy+brt/DvPw==",
-  "k7e7e7428012b": "bVXRbqMwEPyXPF6PLmAoxlIfnFKpka6n9BPWsAYaApFNwimn+/cTJKQBum+IWc8ws2v+rg6Y7jCnx0/b1Cux+rH6ubJ4IseSOZF5/LQrsYpTzycm5KVASvnSw1JTHloLVakAVY3FnpyjaamsHtOhTT+hGyoB3avMtwAazpB0z8/z1kpR1jgtahobXWIhJzEHHm2Oihw86oHsClZR4PFUwFA8ke8JXCsfnjcJrOETZocprLOpWs+L8SkSstu8SPkxV5mVSK1TlbUdeb0sirUrRjLo3hc9BjvnjFRUZK5NxD0vUKPYdW9nb82sUVdHaydknGWhzwVAPMfmZMu0aJ2DaRTVoyexH3ko1ku388PR0feKUCnkau51gVTnZCYaXJbqJ0/AHz4/dId7MujUWFyhscsiX315AwBvSy3VIHygGIUHjPvcmzT2IcKpNziTk9qOIV9Kd+OL9AbJ5YLUpkVp9lO7dEC+y8SvpURbYEbG2TW2vaEZRYGrLtuwSeCiha/nnV8fN2aIiPxuYICDfFt4aRvddmjIyQ/HcWgCCqNQSLlZgFvc72+yGEc2D9K2/aDfy/BjHYaBAHi4LMryoy9r4ZyprOg2t2nE4vnhJ4N7B1VuSq3H5FWY6vi7Qe2oah3VNO2og7luGgpgUN+H/XuIcXOXc5J/BG217l6n8W/kXPfA0Jj2djOgYkEgdJ5wAK7n6NK0TodpMcIjpoiY6OdtBj2TqSiniY3a89DPBHT6ovvMpdxG16tAP0wG+LxI+VxSb3Btj3Z0OMVAheKbSDoyO4X17raGmLFwGL/1u9xOPHl9yfs1gNOUHwBOUr5Iaffbq3eJlAnXV6IDpXAwjS77WxEKPNoCq/brl/DvPw=="
+  "k7e7e7428012b": "bVXRbqMwEPyXPF6PLmAoxlIfnFKpka6n9BPWsAYaApFNwimn+/cTJKQBum+IWc8ws2v+rg6Y7jCnx0/b1Cux+rH6ubJ4IseSOZF5/LQrsYpTzycm5KVASvnSw1JTHloLVakAVY3FnpyjaamsHtOhTT+hGyoB3avMtwAazpB0z8/z1kpR1jgtahobXWIhJzEHHm2Oihw86oHsClZR4PFUwFA8ke8JXCsfnjcJrOETZocprLOpWs+L8SkSstu8SPkxV5mVSK1TlbUdeb0sirUrRjLo3hc9BjvnjFRUZK5NxD0vUKPYdW9nb82sUVdHaydknGWhzwVAPMfmZMu0aJ2DaRTVoyexH3ko1ku388PR0feKUCnkau51gVTnZCYaXJbqJ0/AHz4/dId7MujUWFyhscsiX315AwBvSy3VIHygGIUHjPvcmzT2IcKpNziTk9qOIV9Kd+OL9AbJ5YLUpkVp9lO7dEC+y8SvpURbYEbG2TW2vaEZRYGrLtuwSeCiha/nnV8fN2aIiPxuYICDfFt4aRvddmjIyQ/HcWgCCqNQSLlZgFvc72+yGEc2D9K2/aDfy/BjHYaBAHi4LMryoy9r4ZyprOg2t2nE4vnhJ4N7B1VuSq3H5FWY6vi7Qe2oah3VNO2og7luGgpgUN+H/XuIcXOXc5J/BG217l6n8W/kXPfA0Jj2djOgYkEgdJ5wAK7n6NK0TodpMcIjpoiY6OdtBj2TqSiniY3a89DPBHT6ovvMpdxG16tAP0wG+LxI+VxSb3Btj3Z0OMVAheKbSDoyO4X17raGmLFwGL/1u9xOPHl9yfs1gNOUHwBOUr5Iaffbq3eJlAnXV6IDpXAwjS77WxEKPNoCq/brl/DvPw==",
+  "k3d19046361c7": "bVXRbqMwEPyXPF6PGjAUY6kPTqjUnK5S+glrWAMJgciGcMrp/v0EBBqg+0Y0652dGTt/NxeIT5Di89FU5YZvfmx+bgxc0TKor6ifj2bDN2HsuEi5GIoIIXYdLNb5pTakyCUBWUJ2RqvRNebFc9y3qRewfclJ+ybSAyGK3EjUiqnexOvr8phCYlJZNSgcD7GR+gz5EtiYFCRa0Kh+8B0sA89hMSd9sUh8ROReaf+9j8iWHEk//nM1XUKZzDdwnBBegvvin0t8kgPWVpGXZpzvJEGobD4OJe3HqkdDa90AswL1vQmZ43hyJL3tRnVyLRpV0RgzG8Zo4ruMExIusSmaPM5q66IrieWoTegGDvBtu9o7vTSWemQEUgKTS80zwDJFPeNg01i9OJz8YctDT3BGDVYJ2R0a2jRw5Zc2hJD3NZeiJ96PGIl7lLnMmTV2ZpJrJ3AiZnUYzR5KTXGLJ0i6jp2Js1yf53IpD12b8t9riiaDBLV1qkw9oSkGni2HoOyjIWAHtl12fi03eggA7CEwhBHxvtLSVKpuQaOVXpoxNB76gc+F2K/ANZzPEy3KgC6NNHUX9Ecabqh83+OEPA0XZr30cC2sG+YFTrmNAxryXeQtwVcNZwtkqnOlRvelH6vwu7C2WNSWrKp65EJtO/Y5CUj5aPiht3L/4HXUul5dbNv48ce+1Nrifkql6+mlAEk9j6s0YoQwtUTnurZaiLMRHlCJSHmXuwX0hrrAFGdyKscBN+GkVQP3IxPiENyfBPU0C/Jt5fYtx07o0jRmVDoGT/r8G2ta1CcJ5Wm6jpBQn/8SQmw/xGEmytvO6a5Df20WJT53QpjzgN+LSIiIqXZ47y4Yk4uuVN69jiSDxmRQ1F9/F//+Aw=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -12226,194 +12368,667 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.tiere.arten#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.523Z",
+   "abdruck": "ce0bc926e9db",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.leben.tiere.bewegung#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.523Z",
+   "abdruck": "d7a19f805b66",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.leben.tiere.verhalten#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.523Z",
+   "abdruck": "fd098225a65f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.leben.tiere.wanderung#3": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.523Z",
+   "abdruck": "6c97848721f0",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.leben.tiere.mensch#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.523Z",
+   "abdruck": "0899b4b75875",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.planet.wasser.seegang#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.555Z",
+   "abdruck": "080b7e34d592",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.planet.wasser.gezeiten#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.555Z",
+   "abdruck": "faadfce2d2fb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.wasser.seegang#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.planet.wasser.stroemung#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.555Z",
+   "abdruck": "9d4ed31789f4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.wasser.seegang#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.planet.wasser.kreislauf#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.555Z",
+   "abdruck": "daf0affda2eb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.wasser.seegang#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.gedaechtnis.alter#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.617Z",
+   "abdruck": "c727e42b3f0d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.preis.eingabe#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.648Z",
+   "abdruck": "efc887d0020e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.massstab.sprung#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.681Z",
+   "abdruck": "7f54477500db",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.kopplung.aufwaerts#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.710Z",
+   "abdruck": "5882a89dda03",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.kopplung.stoerung#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.710Z",
+   "abdruck": "36a1d8a71dc9",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.aufwaerts#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.kopplung.kaskade#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.710Z",
+   "abdruck": "49c2226fd959",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.aufwaerts#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.kopplung.zeitreise#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 560 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.710Z",
+   "abdruck": "c383013e8b63",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.aufwaerts#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
+  },
+  "karte2.same.preis.ankunft#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T21:38:06.743Z",
+   "abdruck": "624782505670",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "15300@mx0wvajd"
   }
  },
  "sitzung": {
-  "start": "2026-11-28T13:50:24.589Z",
-  "ordner": "sitzung-20261128-145024",
+  "start": "2026-11-28T21:17:19.574Z",
+  "ordner": "sitzung-20261128-221719",
   "port": 7804,
-  "warten": 0.02,
-  "bootS": 7.3,
-  "grundstellungS": [],
-  "proben": 1,
+  "warten": 0.06,
+  "bootS": 6.8,
+  "grundstellungS": [
+   0.1,
+   0.1
+  ],
+  "proben": 9,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
+  "offen": [
+   "karte2.leben.tiere.arten#1",
+   "karte2.leben.tiere.bewegung#2",
+   "karte2.leben.tiere.verhalten#2",
+   "karte2.leben.tiere.wanderung#3",
+   "karte2.leben.tiere.mensch#2",
+   "karte2.planet.wasser.seegang#1",
+   "karte2.planet.wasser.gezeiten#2",
+   "karte2.planet.wasser.stroemung#2",
+   "karte2.planet.wasser.kreislauf#2",
+   "karte2.same.gedaechtnis.alter#1",
+   "karte2.same.preis.eingabe#2",
+   "karte2.same.massstab.sprung#1",
+   "karte2.same.kopplung.aufwaerts#2",
+   "karte2.same.kopplung.stoerung#3",
+   "karte2.same.kopplung.kaskade#3",
+   "karte2.same.kopplung.zeitreise#3",
+   "karte2.same.preis.ankunft#2"
+  ],
   "orte": [
    {
     "ort": null,
-    "vor": "karte2.leben.wasser.bild#1",
-    "s": 29.5,
+    "vor": "karte2.erleben.schoepfen.gespraech#1",
+    "s": 27.6,
     "takte": 830,
     "chunks": 81,
     "nach": null
+   },
+   {
+    "ort": null,
+    "vor": "karte2.planet.kosmos.sterne#1",
+    "s": 17.4,
+    "takte": 658,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.leben.kopplung.leben-formt-planet#2",
+    "s": 16.4,
+    "takte": 640,
+    "chunks": 81,
+    "nach": "der Grundstellung"
    }
   ],
   "wegeTueren": [],
-  "felder": [
-   {
-    "probe": "karte2.leben.wasser.bild#1",
-    "weg": [
-     "__rafferEnde",
-     "__rafferKurz",
-     "__ortZeit",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr",
-     "__abbruchEpoche"
-    ]
-   }
-  ],
-  "wirt": [
-   {
-    "probe": "karte2.leben.wasser.bild#1",
-    "anders": [
-     "r._bildZeit",
-     "r._gameLoopTick",
-     "r._wolkenZeit",
-     "r._loopFixedStep",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r.state.weather",
-     "window.luma709",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__weltOrte",
-     "window.__weltOrt",
-     "window.__strecke",
-     "window.__raffer",
-     "window.__rafferRest",
-     "window.__wasserOrte",
-     "window.__wasserLeser",
-     "window.__wasserLeib",
-     "window.__wasserEis",
-     "window.__wasserMutation",
-     "window.__wasserKarte",
-     "window.__wasserLaeufe",
-     "window.__wasserTreibt",
-     "window.__wasserHoehle",
-     "window.__wasserWagen",
-     "window.__wasserSichtNetz",
-     "window.__wasserFlora",
-     "window.__wasserSee",
-     "window.__wasserQuelle",
-     "window.__wasserQuellTeil",
-     "window.__wasserBach",
-     "window.__wasserBank",
-     "window.__wasserFluss",
-     "window.__wasserKroneVon",
-     "window.__wasserUfer",
-     "window.__wasserStrom",
-     "window.__wasserFlussNah",
-     "window.__wasserGraben",
-     "window.__wasserDamm",
-     "window.__wasserUferFarbe",
-     "window.__wasserKoerper",
-     "window.__wasserBild",
-     "window.__wasserSpiegel",
-     "window.__wasserSeeAm",
-     "window.__wasserLicht",
-     "window.__wasserRegen",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._gameLoopTick": "getauscht: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._loopFixedStep": "neu: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.luma709": "getauscht: (u, i = 0) => 0.2126 * u[i] + 0.7152 * u[i + 1] + 0.0722 * u[i + 2]",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__weltOrte": "getauscht: function weltOrte(art, opts) { const o = opts || {}; const [mx, mz] = o.mitte ||",
-     "window.__weltOrt": "getauscht: function weltOrt(art, opts) { return window.__weltOrte(art, Object.assign({}, op",
-     "window.__strecke": "getauscht: function strecke(mitte, ringe, stufeMax = Infinity, querMax = Infinity, naechste",
-     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
-     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
-     "window.__wasserOrte": "neu: async function wasserOrte(o = {}) { const G = window.__gelaendeCore; const mitte",
-     "window.__wasserLeser": "neu: async function wasserLeser(o = {}) { if (!st.hydrosphere || !st.hydrosphere.read",
-     "window.__wasserLeib": "neu: function wasserLeib() { const [r, A] = [window.anazhRealm, window.anazhRealm.con",
-     "window.__wasserEis": "neu: async function wasserEis(o = {}) { const A = AnazhRealm; const FUSS = A.PLAYER_F",
-     "window.__wasserMutation": "neu: async function wasserMutation(o = {}) { const A = AnazhRealm; const [RHO, TIEF] ",
-     "window.__wasserKarte": "neu: async function wasserKarte(o) { const [orte, zufall] = [[], window.__phytoCore.m",
-     "window.__wasserLaeufe": "neu: async function wasserLaeufe() { const [G, L] = [window.__gelaendeCore, r._gelaen",
-     "window.__wasserTreibt": "neu: async function wasserTreibt(o) { const [r, A] = [window.anazhRealm, window.anazh",
-     "window.__wasserHoehle": "neu: async function wasserHoehle(o = {}) { const A = AnazhRealm; const cfg = r._voxel",
-     "window.__wasserWagen": "neu: async function wasserWagen(o = {}) { const ziel = o.see || (await window.__wasse",
-     "window.__wasserSichtNetz": "neu: function wasserSichtNetz() { const cfg = r._voxelChunkConfig(0); const span = cf",
-     "window.__wasserFlora": "neu: function wasserFlora(o = {}) { const sicht = o.sicht || window.__wasserSichtNetz",
-     "window.__wasserSee": "neu: async function wasserSee(o = {}) { const f = o.fenster || (await window.__wasser",
-     "window.__wasserQuelle": "neu: async function wasserQuelle(o = {}) { if (!st.hydrosphere || !st.hydrosphere.rea",
-     "window.__wasserQuellTeil": "neu: function wasserQuellTeil(p, n) { const h = (Math.imul(Math.round(p.x * 4), 73856",
-     "window.__wasserBach": "neu: async function wasserBach(o = {}) { const R = wasserRund(2); const bachOrt = Num",
-     "window.__wasserBank": "neu: async function wasserBank(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
-     "window.__wasserFluss": "neu: function wasserFluss() { const h = st.hydrosphere; if (!h || !h.ready || !Array.",
-     "window.__wasserKroneVon": "neu: function __wasserKroneVon(r, p) { const A = r.constructor; const HC = A.HYDROSPH",
-     "window.__wasserUfer": "neu: async function wasserUfer(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
-     "window.__wasserStrom": "neu: async function wasserStrom(ort, hoehe) { const zurueck = [leihe(st, { postProces",
-     "window.__wasserFlussNah": "neu: function __wasserFlussNah(r, x, z) { const st = r.state; const fluesse = []; for",
-     "window.__wasserGraben": "neu: async function wasserGraben(o = {}) { const K = AnazhRealm.NAH_WIESE.kachel; con",
-     "window.__wasserDamm": "neu: async function wasserDamm(o = {}) { const f2 = wasserRund(2); const S = (q) => r",
-     "window.__wasserUferFarbe": "neu: async function wasserUferFarbe(o = {}) { const h = st.hydrosphere; if (!h || !h.",
-     "window.__wasserKoerper": "neu: async function wasserKoerper(o = {}) { const A = AnazhRealm; const DT = A.FIXED_",
-     "window.__wasserBild": "neu: async function wasserBild(o = {}) { const T = window.THREE; const renderer = st.",
-     "window.__wasserSpiegel": "neu: async function wasserSpiegel() { const T = window.THREE; const st = r.state; con",
-     "window.__wasserSeeAm": "neu: function __wasserSeeAm(r, ziel) { const st = r.state; const h = r._hydroFor(ziel",
-     "window.__wasserLicht": "neu: async function wasserLicht(o = {}) { if (!st.renderer || st.renderer._isHeadless",
-     "window.__wasserRegen": "neu: async function wasserRegen(o = {}) { const T = window.THREE; const renderer = st",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     201.3,
-     294.7
-    ],
-    "ungemessen": null
-   }
-  ],
   "messHalt": [
    {
-    "probe": "karte2.leben.wasser.bild#1",
+    "probe": "karte2.erleben.schoepfen.gespraech#1",
     "halt": -1000000000,
     "zurueck": 0
    },
    {
-    "probe": "karte2.leben.wasser.bild#1",
+    "probe": "karte2.erleben.schoepfen.gespraech#1",
     "gehalten": [
-     "skala"
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.schoepfen.teilen#2",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.erleben.schoepfen.teilen#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.schoepfen.schutz#2",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.erleben.schoepfen.schutz#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.sinn.takt#2",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.erleben.sinn.takt#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.sinn.sog#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.erleben.sinn.sog#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.sinn.staunen#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.erleben.sinn.staunen#1",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.same.physik.flug#4",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.same.physik.flug#4",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.planet.kosmos.sterne#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.planet.kosmos.sterne#1",
+    "gehalten": [
+     "tiere"
     ],
     "offen": []
    }
   ],
-  "ciBlicke": 2,
+  "wirt": [
+   {
+    "probe": "karte2.erleben.schoepfen.teilen#2",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny"
+    },
+    "haelt": [],
+    "heap": [
+     234.6,
+     234.7
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.schoepfen.schutz#2",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }"
+    },
+    "haelt": [],
+    "heap": [
+     238.6,
+     238.7
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.sinn.takt#2",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }"
+    },
+    "haelt": [],
+    "heap": [
+     238.3,
+     238.3
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.sinn.sog#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }"
+    },
+    "haelt": [],
+    "heap": [
+     240.5,
+     240.5
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.sinn.staunen#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }"
+    },
+    "haelt": [],
+    "heap": [
+     240.4,
+     240.6
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.same.physik.flug#4",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     240.2,
+     280.3
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.planet.kosmos.sterne#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     265.7,
+     289.7
+    ],
+    "ungemessen": null
+   }
+  ],
+  "felder": [
+   {
+    "probe": "karte2.erleben.sinn.staunen#1",
+    "weg": [
+     "__nahSpeicher",
+     "__imSchuss",
+     "__letzteSpiegel"
+    ]
+   },
+   {
+    "probe": "karte2.same.physik.flug#4",
+    "weg": [
+     "__ortZeit"
+    ]
+   },
+   {
+    "probe": "karte2.planet.kosmos.sterne#1",
+    "weg": [
+     "__ortZeit"
+    ]
+   }
+  ],
+  "felderBlind": [
+   {
+    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp"
+   }
+  ],
+  "wirtBlind": [
+   {
+    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp"
+   }
+  ],
+  "zeichnerBlind": [
+   {
+    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp"
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr vor karte2.leben.tiere.arten#1: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c — offen: karte2.leben.tiere.arten#1, karte2.leben.tiere.bewegung#2, karte2.leben.tiere.verhalten#2, karte2.leben.tiere.wanderung#3, karte2.leben.tiere.mensch#2, karte2.planet.wasser.seegang#1, karte2.planet.wasser.gezeiten#2, karte2.planet.wasser.stroemung#2, karte2.planet.wasser.kreislauf#2, karte2.same.gedaechtnis.alter#1, karte2.same.preis.eingabe#2, karte2.same.massstab.sprung#1, karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.stoerung#3, karte2.same.kopplung.kaskade#3, karte2.same.kopplung.zeitreise#3, karte2.same.preis.ankunft#2",
+  "ciBlicke": 10,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 0,
-   "frameP95": null,
-   "taktP95": null,
-   "vramMax": null,
+   "bilder": 23325,
+   "frameP95": 25.08,
+   "taktP95": 12.09,
+   "vramMax": 141.1,
    "seiten": 1,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.leben.wasser.bild#1",
-     "m": 8978,
+     "probe": "karte2.same.physik.flug#4",
+     "m": 1083,
      "ringVor": 4,
-     "ringMin": -1
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.planet.kosmos.sterne#1",
+     "m": 1083,
+     "ringVor": 4,
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+     "m": 340,
+     "ringVor": 4,
+     "ringMin": 0
     }
    ],
-   "zapfen": 1813,
-   "luecken": 0,
-   "letzteLuecke": null
+   "zapfen": 987,
+   "luecken": 36,
+   "letzteLuecke": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp"
   },
-  "fahrtS": 1830.8,
-  "minuten": 30.66
+  "fahrtS": 1239.6,
+  "minuten": 20.84
  }
 }

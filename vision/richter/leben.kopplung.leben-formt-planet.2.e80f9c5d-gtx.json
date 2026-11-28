@@ -1,0 +1,88 @@
+{
+ "leiter": "leben.kopplung.leben-formt-planet",
+ "sprosse": 2,
+ "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+ "datum": "2026-11-28T21:38:06.335Z",
+ "soll": "Gegenlauf: Erosion gerodet ≥ 5× bewaldet, Rutschung sichtbar",
+ "station": "karte2.leben.kopplung.leben-formt-planet#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-28T21:32:39.559Z",
+     "bis": "2026-11-28T21:38:06.335Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.064,
+     "fEin": 1.064,
+     "fAlle": 1.038,
+     "vor": {
+      "ein": 95.2,
+      "alle": 229.4,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.1,
+       "soll": 3,
+       "reihe": [
+        0.91,
+        0.95,
+        0.16,
+        0.14,
+        0.04,
+        0.09
+       ]
+      }
+     },
+     "nach": {
+      "ein": 87.1,
+      "alle": 198.9,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.1,
+       "soll": 3,
+       "reihe": [
+        0.91,
+        0.95,
+        0.16,
+        0.14,
+        0.04,
+        0.09
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 89.5,
+      "alle": 220.9,
+      "n": 1206,
+      "von": "2026-11-28"
+     },
+     "nachGruendung": {
+      "f": 1.064,
+      "ein": 95.2,
+      "alle": 229.4,
+      "fahrten": 1,
+      "s": 0.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "fehler": "Connection closed."
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
