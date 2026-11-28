@@ -1,4 +1,4 @@
-# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 17:08:12
+# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 18:18:38
 
 Kopf main e80f9c5d (kunst#1 am b56b51f0), pm jeweils jüngster Kopf (vr2 holeStand). Akte NUR bei Richter GRÜN + Preis GRÜN geschoben (vr2 --akte).
 Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700 Zeichen) und die Akte-Kurzzeile. Werkzeug: sk/kette/{front,packe,blatt}.cjs.
@@ -20,6 +20,8 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - bedarf#1: Vorprüfung am ungelandeten Kopf 88bc3c51 (Lauf a, ohne Akte), Zeile wörtlich unten.
 - k02 gebirge#1 (Lücke): wie platten — nach „die Welt vor …: 27.9 s“ keine Zeile bis Slot-Ende (exit 124); einmal gestorben, nicht wiederholt (Zeit), gleiche Klasse „hängende Probe, Leine tötet nicht“.
 - k05: archiv#2 „Deckel der Leiter riss nach 50,006 s … der Spieler stand 9087 m daneben und kam nicht zurück (/umstellen …)“, danach schloss die Seite („Session closed“) → lebensraeume#2 und bild#1 OFFEN, Slot-Ende; beide als k05b neu eingereiht.
+- k05b: lebensraeume#2 hing ZUM ZWEITEN MAL nach „die Welt vor …: 27 s“ bis Slot-Ende → ÜBERSPRUNGEN; bild#1 allein als k05c neu eingereiht.
+- k09: huelle#1 und innen#3 ROT (R11, Bild gelegt), dann fahrzeug.lenker#1 nach „Ort stadt-voll vor …: 11 s“ ohne Zeile bis Slot-Ende (exit 124) — einmal gestorben, nicht wiederholt.
 
 ## Gefahrene Plätze
 
@@ -114,16 +116,30 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - ROT  karte2.mensch.stadt.messlatte#1 · S1 auge: Bild karte2.mensch.stadt.messlatte_1-S1-rot.png an Pose stadt-voll, 102 m der Straße nächst dem Spieler (gasse): Auge 1,7 m am Anfang, Blick längs der Straße {"px":661.91,"py":61.52,"pz":439.47,"lx":619.95,"ly":61.52,"lz":438.87}, Mittag gegen Vorbild dieselbe Kameralage im Vergleichstitel (100 m Straße, Tag): das Panel wählt unser Bild ≥ 20 %, die vier Zählungen an beiden · die vier Zählungen an 102 m: Fassaden 12, Läden (Gewerbe) 0, Menschen 1, Wagen 0 · Abnahme ABNAHME ROT [Vordergrund 49.1 % näher als 8 m (der halbe Ziel-Abstand): bauSatz 49.1 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 41.96 m · Luma 95 σ 56.4 schwarz 0.4 % wei …
   - KARTE2 keine Akte mensch.stadt.messlatte S 1 (karte2.mensch.stadt.messlatte#1): der Richter fehlt in der Station: R11 Prüfer: „Blindpaar … das Panel wählt unser Bild“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an  …
 
-### k09 — START 17:02:05 · Grenze - · (läuft / kein Exit) · pm ?
-- (keine a.out gefunden — Slot ohne Lauf a oder noch offen)
+### k09 — START 17:02:05 · Grenze 17:11:11 · k09 exit 124 nach 1201 s · Kopf adfa953f · pm adfa953f
+- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „KARTE2 keine Akte mensch.bau.innen S 3 (karte2.mensch.bau.innen#3): der Richter fehlt in der Station: R11 Prüfer: „200 Räume blind klassifiziert“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vi …“ · „SITZUNG Ort stadt-voll vor karte2.mensch.fahrzeug.lenker#1: 11 s (257 Takte, 98 Chunks, nach der Wanderung von karte2.mensch.bau.innen#3)“
+- ROT  karte2.mensch.bau.huelle#1 · S1 auge: Bild karte2.mensch.bau.huelle_1-S1.png an Pose dorf: 10 m vor der Tür von haus_russisch, Auge 1,7 m, Blick auf die Hausmitte gegen Vorbild Foto eines Hauses derselben Kultur bei 10 m (alemannisches Fachwerkhaus, Freilichtmuseum Vogtsbauernhof): Paarvergleich, „Foto“ ≥ 5 % · 1 Haus haus_russisch — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal · Sitzung · Exit 0 · 1.6 min
+  - KARTE2 keine Akte mensch.bau.huelle S 1 (karte2.mensch.bau.huelle#1): der Richter fehlt in der Station: R11 Prüfer: „Paarvergleich Spiel ↔ Foto: „Foto““ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern di …
+- ROT  karte2.mensch.bau.innen#3 · S3 auge: Bild karte2.mensch.bau.innen_3-S3-rot.png an Pose stadt-voll: in der Tür von gasthaus (haus_provenzalisch), Auge 1,4 m, Blick 7 m ins Haus gegen Vorbild Fotos realer Innenräume einer Werkstatt, eines Ladens, einer Schenke (Freilichtmuseum Hessenpark): 200 Räume blind klassifiziert · 124 Werk-Bauten — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal · Sitzung · Exit 0 · 0.6 min
+  - KARTE2 keine Akte mensch.bau.innen S 3 (karte2.mensch.bau.innen#3): der Richter fehlt in der Station: R11 Prüfer: „200 Räume blind klassifiziert“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern dieser St …
+
+### k10 — START 17:32:37 · Grenze 17:42:09 · k10 exit 0 nach 451 s · Kopf cb699264 · pm cb699264
+- ROT  karte2.mensch.macht.stand#1 · S1 auge: Bild karte2.mensch.macht.stand_1-S1-rot.png an Pose stadt-voll: das reichste und das ärmste Wohnhaus binnen 12 m, die Kamera 30 m quer über ihrer Mitte, 18 m hoch gegen Vorbild archäologische Hausflächen einer mittelalterlichen Stadt (Kohler et al. 2017, Gini der Hausflächen) und ein reales Paar Patrizierhaus/Kleinhaus (Lübeck, Mengstraße) · Gini der Wohnfläche 0.234 über 245 Wohnbauten; das Paar 702 m² (wohnturm) / 171 m² (wohnhaus) — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal · Sitzung · Exit 0 · 0.65 min
+  - KARTE2 keine Akte mensch.macht.stand S 1 (karte2.mensch.macht.stand#1): der Richter fehlt in der Station: R11 Prüfer: „arm/reich erkannt“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern dieser Station; d …
+- OFFEN karte2.mensch.kultur.sprache#5 · die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable ["redeZeuge (werkbank/eval/redeZeuge.js:28:32)","at #evaluate (C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\AnazhRealm-mess\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\ExecutionCont · Sitzung · ungemessen, `run --offen` misst neu
+  - KARTE2 keine Akte mensch.kultur.sprache S 5 (karte2.mensch.kultur.sprache#5): die Station ist ungemessen: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne i
+- OFFEN karte2.mensch.kultur.verstaendigung#1 · die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50.7 s · S1 warf: /eval ohne Antwort binnen 40 s · Sitzung · ungemessen, `run --offen` misst neu
+  - KARTE2 keine Akte mensch.kultur.verstaendigung S 1 (karte2.mensch.kultur.verstaendigung#1): die Station ist ungemessen: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50.7 s · S1 warf: /eval ohne Antwort binnen 40 s
+
+### k05c — START 17:50:54 · Grenze 17:58:09 · k05c exit 124 nach 1202 s · Kopf b146c43c · pm b146c43c
+- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG der Grund der Welt: 86 Größen in 0 s“ · „SITZUNG die Welt vor karte2.leben.wasser.bild#1: 27.2 s (830 Takte, 81 Chunks)“
 
 ## Summe
 
-Urteils-Zeilen: GRÜN 0 · ROT 23 · OFFEN/UNGEMESSEN 5 · Slots mit Schub: keiner
+Urteils-Zeilen: GRÜN 0 · ROT 26 · OFFEN/UNGEMESSEN 7 · Slots mit Schub: keiner
 
 ## Offen (nicht gefahren, Reihenfolge der Reihe)
 
-- k10 am e80f9c5d: karte2.mensch.macht.stand#1,karte2.mensch.kultur.sprache#5,karte2.mensch.kultur.verstaendigung#1
 - k11 am e80f9c5d: karte2.mensch.zeit.spanne#1,karte2.leben.pflanzen.arten#1,karte2.leben.pflanzen.lebenslauf#2
 - k12 am e80f9c5d: karte2.leben.pflanzen.jahreslauf#3,karte2.leben.pflanzen.dichte#1,karte2.leben.pflanzen.kraft#3
 - k13 am e80f9c5d: karte2.leben.oeko.zerfall#2,karte2.leben.oeko.sukzession#2,karte2.leben.kopplung.leben-formt-planet#2
