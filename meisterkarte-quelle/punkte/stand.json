@@ -37126,7 +37126,7 @@
   },
   "karte2.same.preis.takt": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.takt#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +15) — zuletzt an 2d6a0447: Last: Referenz f 1,705 (Faden 1,705 · alle Kerne 1,262; vor 143,4/329,9 ms, nach 143,3/297,6 ms, Ruhe 84,1/261,4 ms seit 2026-11-17) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir= · karte2.same.preis.takt#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +13) — zuletzt an 1feab29c: Last: Referenz f 2,078 (Faden 2,078 · alle Kerne 1,302; vor 187/289,2 ms, nach 136,4/299,3 ms, Ruhe 90/229,8 ms seit 2026-11-22) · fremd: sh.exe dienst-omen/landung-dienst.sh --selbsttest 35,1 CPU-s · · karte2.same.preis.takt#2 radeon: ungemessen (R10) · karte2.same.preis.takt#2 gtx: ungemessen (R10) · karte2.same.preis.takt#3 radeon: ungemessen (R10) · karte2.same.preis.takt#3 gtx: ungemessen (R10) · karte2.same.preis.takt#4 radeon: ungemessen (R10) · karte2.same.preis.takt#4 gtx: ungemessen (R10) · karte2.same.preis.takt#5 radeon: ungemessen (R10) · karte2.same.preis.takt#5 gtx: ungemessen (R10) · karte2.same.preis.takt#6 radeon: ungemessen (R10) · karte2.same.preis.takt#6 gtx: ungemessen (R10) · karte2.same.preis.takt#7 radeon: ungemessen (R10) · karte2.same.preis.takt#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.takt#1 radeon: Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +15) — zuletzt an 2d6a0447: Last: Referenz f 1,705 (Faden 1,705 · alle Kerne 1,262; vor 143,4/329,9 ms, nach 143,3/297,6 ms, Ruhe 84,1/261,4 ms seit 2026-11-17) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir= · karte2.same.preis.takt#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +13) — zuletzt an e80f9c5d: Last: Referenz f 1,528 (Faden 1,142 · alle Kerne 1,528; vor 95,3/287,3 ms, nach 101,9/337 ms, Ruhe 89,2/220,5 ms seit 2026-11-27) · fremd: bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; · karte2.same.preis.takt#2 radeon: ungemessen (R10) · karte2.same.preis.takt#2 gtx: ungemessen (R10) · karte2.same.preis.takt#3 radeon: ungemessen (R10) · karte2.same.preis.takt#3 gtx: ungemessen (R10) · karte2.same.preis.takt#4 radeon: ungemessen (R10) · karte2.same.preis.takt#4 gtx: ungemessen (R10) · karte2.same.preis.takt#5 radeon: ungemessen (R10) · karte2.same.preis.takt#5 gtx: ungemessen (R10) · karte2.same.preis.takt#6 radeon: ungemessen (R10) · karte2.same.preis.takt#6 gtx: ungemessen (R10) · karte2.same.preis.takt#7 radeon: ungemessen (R10) · karte2.same.preis.takt#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.preis.takt#1",
@@ -37145,7 +37145,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +13) — zuletzt an 1feab29c: Last: Referenz f 2,078 (Faden 2,078 · alle Kerne 1,302; vor 187/289,2 ms, nach 136,4/299,3 ms, Ruhe 90/229,8 ms seit 2026-11-22) · fremd: sh.exe dienst-omen/landung-dienst.sh --selbsttest 35,1 CPU-s ·",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +13) — zuletzt an e80f9c5d: Last: Referenz f 1,528 (Faden 1,142 · alle Kerne 1,528; vor 95,3/287,3 ms, nach 101,9/337 ms, Ruhe 89,2/220,5 ms seit 2026-11-27) · fremd: bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\";",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37595,7 +37595,7 @@
   "ohne": 3327
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T12:57:33.819Z",
+ "zeit": "2026-11-28T13:24:21.409Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
