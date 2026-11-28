@@ -3468,11 +3468,18 @@ async function kreaturProben(r, T, opts) {
                         o.n++;
                         let hetze = false;
                         let k = 0;
+                        const WW0 = r._kreaturWindWahl(beute);
+                        const mx = woelfe.reduce((q, c) => q + c.position.x, 0) / 4 - ort.x, mz = woelfe.reduce((q, c) => q + c.position.z, 0) / 4 - ort.z;
+                        const D = { cos: rund((mx * WW0.x + mz * WW0.z) / Math.hypot(mx, mz), 2), k: rund(WW0.k, 2), fluchtS: null, dFlucht: null, hetzeS: null };
+                        (o.je || (o.je = [])).push(D);
                         for (; k < 5400; k++) {
                             ruhigSpieler();
                             takt(dt);
+                            if (D.fluchtS === null && beute.userData._motionZustand === "flucht") [D.fluchtS, D.dFlucht] = [rund(k * dt, 1), rund(Math.min(...woelfe.map((c) => ab(c.position, beute.position))), 1)];
+                            if (D.hetzeS === null && woelfe.some((c) => c.userData._motionZustand === "hetzen")) D.hetzeS = rund(k * dt, 1);
                             if (woelfe.some((c) => c.userData._motionZustand === "hetzen")) hetze = true;
                             if (s.leichname.includes(beute)) {
+                                D.riss = rund(k * dt, 1);
                                 o.risse++;
                                 o.rissS.push(rund(k * dt, 1));
                                 break;
@@ -3486,10 +3493,26 @@ async function kreaturProben(r, T, opts) {
                 }
                 return o;
             };
-            const mit = lauf(false);
-            const ohne = lauf(true);
+            // DER WIND DES TAGS: beide Läufe im Wind eines bewölkten Tags (das Wort des Spielers „bewölkt“, `_setWeather` ohne
+            // Übergang; in Nasen-Höhe 1,5–5 m/s an der Mess-Wiese, k ≈ 0,8 × windWahl) — in der Windstille des sonnigen Tags
+            // (0,2–1,2 m/s) trägt die Fahne nach allen Seiten, und die Wind-Wahl hat keine Seite (k 0)
+            const wetterAlt = s.weather;
+            const wort = opts?.wetter || "cloudy";
+            const setze = (w) => {
+                s.weatherEffectTime = 0;
+                r._setWeather(w, "human");
+                window.__uebergangFaellt(r);
+            };
+            let mit, ohne;
+            try {
+                setze(wort);
+                mit = lauf(false);
+                ohne = lauf(true);
+            } finally {
+                setze(wetterAlt);
+            }
             const [um, uo] = [mit.n - mit.risse, ohne.n - ohne.risse];
-            return { mit, ohne, faktor: uo > 0 ? rund(um / uo, 2) : um > 0 ? Infinity : null };
+            return { wetter: wort, mit, ohne, faktor: uo > 0 ? rund(um / uo, 2) : um > 0 ? Infinity : null };
         });
         return { lage, jagd };
     });

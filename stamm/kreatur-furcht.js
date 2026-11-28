@@ -95,6 +95,14 @@ class AnazhRealm_kreatur_furcht {
             if (fluchtM < 0) fluchtM = this._kreaturFluchtDistanzM(creature);
             // das Auge wird nur gefragt, wo es zählt: in der Fluchtdistanz (die Kosten folgen der Nähe, nie dem Bestand)
             let sicht = !hetzt ? sichtPirsch : d < fluchtM ? Math.min(fluchtM, this._kreaturSiehtM(creature, j)) : 0;
+            // DAS AUGE WACHT WINDAB (wahrnehmung#2, `_kreaturWindWahl`): die Beute, die ihre Lage gegen den Wind wählt, deckt das Luv
+            // mit der Nase und wacht mit den Augen über die Seite, die ihr der Wind nicht zuträgt — aus der der Jäger ihre Fahne
+            // wittert: ein pirschender Jäger windab fällt ihr bis zu k · cosθ des Wegs vom Pirsch-Rand zu ihrem Auge früher auf
+            if (!hetzt && d < fluchtM) {
+                const WW = this._kreaturWindWahl(creature);
+                const c = WW.k > 0 && d > 1e-6 ? ((j.position.x - creature.position.x) * WW.x + (j.position.z - creature.position.z) * WW.z) / d : 0; // prettier-ignore
+                if (c > 0) sicht += WW.k * c * Math.max(0, Math.min(fluchtM, this._kreaturSiehtM(creature, j)) - sichtPirsch);
+            }
             // die Nase ebenso nur in der Fluchtdistanz, und nur, wo das Auge ihn nicht schon hat (Lehre 25: billige Filter zuerst)
             if (!(d < sicht) && d < fluchtM) {
                 quelle[0].x = j.position.x;

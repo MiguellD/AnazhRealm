@@ -15,10 +15,12 @@ Station: `meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js` (Perspektive
 
 ## Gemessen
 - lage: 0 → 15 Wind-Rufe, gedreht 0 → 0,258 m (Rauschen 0) — grün am Nachbau.
-- jagd: 5/16 ↔ 5/16 (Faktor 1,0) — ROT, der nächste Hebel: die Beute wacht windab (die Seite, die ihr die Nase nicht trägt).
+- jagd (Gegenlauf unter Wolken-Wind, 16 Jagden): mit ↔ ohne Wind-Wahl 13/16 ↔ 8/16 überleben (3 ↔ 8 Risse), Faktor 1,63 — grün; der Hebel ist die Wacht windab: das Rudel, das aus der Fahne pirscht, wird auf 25 m bemerkt.
+- Windstille (sonnig, u < σ): k = 0, die Beute ist windblind wie vorher — ehrlich, die Fahne trägt dann keine Richtung.
 
 ## Offen
-- `karte2.erleben.kopplung.wahrnehmung#2` · ROT · Überleben-Faktor 1,0 (Soll ≥ 1,5); die Station selbst misst keinen `ueberlebenFaktor` (Kandidat folgt unter `cloud-post/wind-wahl-station/`).
+- Die Station misst keinen `ueberlebenFaktor` (Kandidat folgt unter `cloud-post/wind-wahl-station/`).
+- Nachbar-Proben jagdkreis · rudel · witterung · furcht · herde am Kopf: Lauf folgt (der erste blieb im Boot NATIV stehen, Container neu gestartet).
 
 Weitermachen: `node scripts/diag-kreatur-takt.cjs --proben windwahl`
 
