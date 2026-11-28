@@ -3111,3 +3111,4 @@ omen-gtx-gtx-e80f9c5d-w215759-s-1-e80f9c5d ROT 0 GRÜN / 2 ROT / 0 UNGEMESSEN ·
 2026-11-28 23:08 RUNDE 50 ALARM gtx: PLATTE 8.4 GB frei (< 10 GB) — die Landung wird angehalten, weiter ab 15 GB, Löschen entscheidet der Schöpfer — laeuft 173/231, Station karte2.erleben.sinne.gesehen#4, Kopf e80f9c5d; die Runde setzt an derselben Station fort — gesehen von platte-dienst
 2026-11-28 23:09 PLATTE 8.4 GB — angehalten (C: frei < 10 GB; die Landungs-Schleife steht, weiter erst ab 15 GB; Löschen entscheidet der Schöpfer)
 2026-11-28 23:11 PLATTE 16.6 GB — weiter (ab 15 GB; die Landungs-Schleife startet neu und nimmt ihre Liste auf)
+2026-11-28 23:12 RUNDE 50 ALARM gtx: OMEN: 6 Messungen ungepusht seit 03:37 — laeuft 173/231, Station karte2.erleben.sinne.gesehen#4, Kopf e80f9c5d; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
