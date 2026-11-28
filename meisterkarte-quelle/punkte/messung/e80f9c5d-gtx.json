@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T21:01:47.478Z",
+ "zeit": "2026-11-28T21:03:38.719Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9422,6 +9422,76 @@
    },
    "zeit": "2026-11-28T21:01:47.478Z",
    "abdruck": "1ea4ce47cee4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.massstab.physik#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Umfang nicht erzeugbar: 1228 Werke binnen 120 m spannen 0.72 Größenordnungen (2.3 m baum_birke bis 12.2 m baum_mammut) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,72)",
+   "exit": 0,
+   "minuten": 0.42,
+   "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: 1228 Werke binnen 120 m spannen 0.72 Größenordnungen (2.3 m baum_birke bis 12.2 m baum_mammut) (verlangt 3 Größenordnungen der Werke an der Pose, die Welt erzeugte 0,72)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k9a39fa4afe89",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 24.9,
+   "fremd": {
+    "s": 26.7,
+    "takte": 12,
+    "fremdS": 16.8,
+    "kerne": 0.629,
+    "fensterKerne": 0.809,
+    "namen": [
+     [
+      "Explorer.EXE",
+      4.36
+     ],
+     [
+      "git read-tree b8270cc4507dbe9747cdcbbf9d1c13db81404810",
+      1.55
+     ],
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      1.39
+     ]
+    ],
+    "dienerS": 10.53,
+    "diener": [
+     [
+      "System",
+      6.41
+     ],
+     [
+      "dwm.exe",
+      1.86
+     ]
+    ],
+    "geraetS": 16.75,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      10.3
+     ],
+     [
+      "svchost.exe",
+      3.95
+     ],
+     [
+      "SearchIndexer.exe",
+      1.08
+     ]
+    ],
+    "eigenS": 115.27,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:03:38.719Z",
+   "abdruck": "2fa73c6e5c41",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
