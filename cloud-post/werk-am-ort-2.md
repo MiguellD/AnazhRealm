@@ -95,6 +95,22 @@ Seite der Fahrbahn → `wer`).
   langsamer machen, ist nicht gemessen (derselbe Lauf am Baum von main steht aus).
   Je Lauf gemessen: seuche Grund 124 s, je Täter 88 s (die Rechnung des Ausbruchs ≈ 0,2 s — der Rest ist die Stadt um den Lauf);
   zielplan je Täter 29–35 s (sein Tag an fünf Stunden); der Wechsel in die frische Welt 12 s.
+- Folge, Stand 22:2x (WIP am Zweig, nicht im Kopf 4): `bleibt` — die Stadt kehrt zwischen Grund und Täter derselben Stadt-Probe
+  nicht heim (die Heimkehr ließ die Liste fallen, jeder Täter wartete 82–113 s auf jeden Leib): seuche 304 → 128 s, schreck
+  342 → 213 s. Die stehende Stadt hob einen Welt-Bruch: `_bewohnerGehen` teilte durch einen Takt ohne Zeit (0 ÷ 0 → `tempoTag`
+  NaN → Leib in NaN → Tritt „NaN,NaN" → „Trampelpfad: NaN ist kein Varint"; Täter benannt: Rathaus #619833 in schreck). Schnitt
+  an der Wurzel: ein Takt ohne Zeit teilt nie durch sie (`mehr`, `vx`/`vz` in `_bewohnerGehen`; der Takt selbst bleibt — er
+  schließt den Weg an seinem Ende, ein früher Ausstieg ließ ihn offen). Darunter stand ein zweiter Bruch, den der NaN verdeckte:
+  der Erschrockene (`fort`), dessen Ausweichen das besetzte Ende erreichte, las im Schritt den Punkt hinter dem Ende und warf vor
+  dem Schluss des Wegs — jeder Takt neu (wohnhaus #440491, 7 von 7, 12 Loop-Würfe). Schnitt im Schritt: ohne Punkt kein Erreichen,
+  der Schluss schließt. schreck+seuche Selbst-Test GRÜN, EXIT 0, 0 Würfe: seuche 88 s (DAUER 310), schreck 238 s (DAUER 297).
+  werkort · mengebild · zielplan mit `bleibt` Selbst-Test GRÜN, EXIT 0, 0 Würfe (12 Täter): 424 → 228, 380 → 155, 330 → 105 s.
+  `DAUER_S` neu: Summe 3 958 → 3 006 s (−24 %); die vier Teile im Plan 878 (bewohner allein) · 710 · 709 · 709 (drei Teile
+  trügen 1 002 je Teil — `check.yml` bleibt bis zum Heil-Zug unberührt, also vier). Die vier Teile mit Stoppuhr (--selftest,
+  Container): 892 · 741 · 764 · 731 s, jeder GRÜN, EXIT 0, 0 Würfe, 166 Täter beim Namen (Kopf 4: 974 · 1 049 · 954 · 981; Summe
+  3 958 → 3 128 s, −21 %). Teil 3 lief zum Teil neben `check:statik` von Kopf 5 — die Zahl steht so, sie liegt weit unter 1 150.
+  bewohner (878 s, ein Lauf) ist jetzt der Engpass. Die `ci-zeiten.json`-Zeilen der Teile bleiben die von Kopf 4 (geschaetzt,
+  größer), bis die CI misst. main b56b51f0 in den Zweig gemischt (die zwei Dateien des Schreibers wie Kopf 5).
 
 ## Heap an der GTX 1060 (Koordinator 18:04)
 
@@ -117,7 +133,44 @@ Seite der Fahrbahn → `wer`).
   kein Leib im Boden; die Abnahme nennt bewohner 7,3 % (Soll ≥ 1,0 %).
 - Der Kopf fährt im Bündel 2 `buendel-abend` (Koordinator 15:39); kein neuer Vorprüf-Kopf vor der Landung. Offen: bild#2 und
   bevoelkerung#2 am Rumpf der Station (Gerät), der Stations-Kandidat seuche#2 (Vor-Richter GTX 1050/1060).
-- Wartezimmer: Post bis 19:12 gelesen; Kopf 2 setzt der Koordinator (`werk-am-ort-2-kopf2`, main 948f68ee + 2f3f96c8), kein
-  eigener Vorprüf-Kopf vor dem Urteil seiner Batterie. Der Zweig trägt main 948f68ee vereint.
+- Wartezimmer: Post bis 20:59 gelesen; Kopf 4 steht: `werk-am-ort-2-kopf4` f28b9679 (EIN Elter main b3740dd5, Baum = der Zweig
+  df008c95, Probe-Ruf wie Kopf 3, `[ci voll]`). Der Zweig trägt main b3740dd5 vereint. Post bis 22:11 gelesen (der Heil-Zug
+  `frist-puls`): `check.yml`, `ci-zeiten.json`, `ci-zeiten.cjs` fasse ich bis zu seiner Landung nicht an; der Probe-Ruf ohne
+  Leerzeichen nach den Kommas — Kopf 4 f28b9679 trägt sie noch (geschoben vor der Regel, Ruf wie Kopf 3); ich lasse ihn stehen, ein
+  Kopf mit demselben Baum und dem Ruf ohne Leerzeichen kostet einen Schub, auf Zuruf.
+- Post 23:45 gelesen (Kopf 4: eigene Probe GRÜN, PROBE-TAG OK, Konflikt mit dem Heil-Kopf `w28-frist-puls-1`, Batterie
+  abgebrochen — nicht neu angestoßen). Kopf 5 GEPROBT gegen den Heil-Kopf fe05c3bb (Arbeitsbaum, nicht geschoben): Kopf 4
+  gemischt, an `check.yml` und `ci-zeiten.json` der Stand des Heil-Kopfs + MEINE Struktur (`--teil=k/4`, Schritt „Teil 4“, die
+  vier Stoppuhr-Zeilen 974 · 1 049 · 954 · 981, `gate:kreatur-takt` 3958), der Schreiber `verteile` neu gefahren (93 Schritte, 18
+  Gruppen, schwerste 21,0 min, Puls-Frist 16 aus `pulsFristMin`; keine `timeout-minutes`-Zeile von mir), `gate:ci-deckung` GRÜN.
+  Kopf 5 folgt auf dem neuen main, sobald die Post an alle ihn nennt: dasselbe Rezept, `check:statik` ganz, Ruf ohne Leerzeichen.
+  Die Folge-Arbeit (`bleibt`, die zwei Welt-Brüche, `DAUER_S` neu) fährt NICHT in Kopf 5.
+- **Kopf 5 steht: `werk-am-ort-2-kopf5` 2b129915** (EIN Elter main 23b593ac V18.546.459; Ruf ohne Leerzeichen, `[ci voll]`).
+  Die 17 Dateien von Kopf 4, jede außer den zwei des Schreibers byte-gleich im Diff; an `check.yml`/`ci-zeiten.json` der Heil-Kopf +
+  die vier Teile, Schreiber neu (Teile in 11 · 8 · 12 · 10, schwerste Gruppe 21,0 min, Puls-Frist 16; keine Frist von mir).
+  `check:statik` GRÜN 596 s · `gate:ci-deckung` GRÜN 25 s · `gate:welt-boot` GRÜN 83 s · `gate:fachwerk-contract` GRÜN 119 s ·
+  format · lint GRÜN. merge-tree gegen main 23b593ac, w28-sprache-dialekt-2b und w28-wurf-mit-luft-3 (z812) sauber. Probe-Ruf
+  von Hand gegen die Tafel gehalten (`zug.sh` liegt in keinem Zweig), derselbe Ruf wie Kopf 4.
+- Kopf 5 an der Landung geprüft: z812 schrieb `stamm/siedlung-bewohner.js` und das Golden `siedlung.json` neu — der Baum
+  Kopf 5 + main b56b51f0 (merge-tree, 547ab67f) liest `gate:settlement` GRÜN (1 013 s, Selbsttest und Kanal). Gegen main
+  27d2f60e (z813) mischen Kopf 5 und der Zweig sauber; z813 fasst Linse, `DAUER_S`, `check.yml` und `ci-zeiten.json` nicht an.
 
-Karte 2 gebucht 149 von 1 718. Status ZWISCHENSTAND.
+## SICHERUNG 28.11. (Auftrag 00:57: mensch.macht.stand#1 · mensch.zeit.spanne#1) — Stations-Kandidat im Ordner `werk-am-ort-2-station/`
+
+- **Geschnitten:** `kandidat.diff` (drei Dateien gegen punkte-maschine e3b87d3b) + `BEGRUENDUNG-stand-spanne.txt`.
+  stand#1: S1 misst die Gestalt der Zehntel vor dem Bild (Geschosse, Höhe der stehenden Gestalt, Programm, wohl; AUC ≥ 0,8, sonst
+  Leser). spanne#1: VIER trägt die Gestalt je Ort, S1 verlangt vier verschiedene Orte und kein Haus nach dem Jahr, sonst Leser;
+  NEUES Fach „mensch.zeit.spanne#1“ (Blind-Datierung, 4 Orte × 8 Richtungen × 2 Uhren, Klasse = Jahr des Akts).
+- **Letzte Zahl (headless, Werkbank swiftshader):** stand#1 S1 trennt — Geschosse 2–3 ↔ 4–6 (AUC 1), Höhe 9,11 ↔ 13,71 m (AUC 1),
+  wohl 0,91 ↔ 1,2 (AUC 0,97), arm 19 · reich 33 mit Gestalt; Fächer 110 Posen (arm 21 · reich 89). spanne#1 S1 ROT: 3 von 4 Orten
+  verschieden, Fächer 32 Basis-Posen (8 je Jahr). Fächer-Selbsttest am pm-Kopf: Basis 20 GRÜN · 0 ROT ↔ Kandidat 21 GRÜN · 0 ROT.
+- **Rote Zeilen wörtlich (S1 spanne#1, headless):** „das Jahr des Akts stellt nicht seinen Ort: gleiche Gestalt 1800 ≡ 1600 · Häuser
+  nach dem Jahr 1300: 12 Häuser jünger (Baujahre 1183–1412), 1600: 4 Häuser jünger (Baujahre 1256–1702)“.
+- **Nächster Schritt:** die Wurzel von spanne#1 schneiden — `spawnSettlement` (stamm/siedlung-ort.js:1353) übergibt das Jahr des
+  Akts als Schnitt `jahr` an den Export (gemessen: vier Orte, 0 jüngere Häuser); dabei bricht die Erwartung WW1 in
+  `scripts/diag-settlement.cjs` (Akt 1935 = moderne Stadt mit Turm und tshirt), weil `epocheBei` (fachwerk-core.js:5673) die Epoche
+  liest, deren Spanne bis t ENDETE — das Gesetz des Akts und `epocheBei` gehören in EINEN Schnitt, Richter gate:settlement (WW) und
+  danach der Prüfer. Der Prüfer-Lauf beider Fächer braucht das Gerät (OMEN); Prozent UNGEMESSEN.
+- Kopf 5 (`werk-am-ort-2-kopf5` 2b129915) wartet im Zug; main 27d2f60e mischt sauber. Keine Batterie gestartet.
+
+Karte 2 gebucht 156 von 1 718. Status ZWISCHENSTAND.
