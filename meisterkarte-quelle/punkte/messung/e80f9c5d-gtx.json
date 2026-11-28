@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T21:27:57.554Z",
+ "zeit": "2026-11-28T21:30:24.363Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9984,6 +9984,76 @@
    },
    "zeit": "2026-11-28T21:27:57.554Z",
    "abdruck": "526c3a02bb98",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.sterne#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: die Sonne trägt kein Alter: e0(staerke) (welt-licht.js:691) ohne Epoche; die Reise in die Zeit (stamm/feld-leben.js:1278) reicht bis +1 Ga, nicht +5 Ga, und erbt den Himmel der Heimat (stamm/netz-portal.js:701)",
+   "exit": 0,
+   "minuten": 0.32,
+   "grund": "ROT: S1 · ROT Leser fehlt: die Sonne trägt kein Alter: e0(staerke) (welt-licht.js:691) ohne Epoche; die Reise in die Zeit (stamm/feld-leben.js:1278) reicht bis +1 Ga, nicht +5 Ga, und erbt den Himmel der Heimat (stamm/netz-portal.js:701)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k7e7e7428012b",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 18.9,
+   "fremd": {
+    "s": 22.3,
+    "takte": 10,
+    "fremdS": 9.02,
+    "kerne": 0.405,
+    "fensterKerne": 0.513,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      1.52
+     ],
+     [
+      "Explorer.EXE",
+      1.47
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w221641-s x listen/kandidat-gtx-e80f9c5d-w221641-s.t",
+      0.69
+     ]
+    ],
+    "dienerS": 6.48,
+    "diener": [
+     [
+      "System",
+      3.02
+     ],
+     [
+      "dwm.exe",
+      1.81
+     ]
+    ],
+    "geraetS": 14.11,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      9.69
+     ],
+     [
+      "svchost.exe",
+      3.91
+     ],
+     [
+      "SearchIndexer.exe",
+      0.3
+     ]
+    ],
+    "eigenS": 79.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:30:24.363Z",
+   "abdruck": "b46ba396300d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
