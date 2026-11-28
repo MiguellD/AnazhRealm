@@ -28908,7 +28908,7 @@
   },
   "karte2.planet.kosmos.eigengesetz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.eigengesetz#1 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#1 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#2 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#3 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#4 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#5 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#6 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#7 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.eigengesetz#1 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#1 gtx: ROT: S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere) an e80f9c5d · karte2.planet.kosmos.eigengesetz#2 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#3 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#4 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#5 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#6 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#7 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.eigengesetz#1",
@@ -28924,10 +28924,10 @@
      "id": "karte2.planet.kosmos.eigengesetz#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -36732,7 +36732,7 @@
   },
   "karte2.same.preis.bytes": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 4 Kalt-Boots, roh je Boot 32.11 MB · 32.11 MB · 32.11 MB · 32.11 MB (max 32.11 MB, Soll ≤ 50.00 MB), am größten 16.85 MB Draht, 179 Anfragen, bis zur Kontrolle 32.11 MB, 25 Ziele (24 Worker), am schwersten /fachwerk-core.js?v=18.546.317 0.98 MB | /fachwerk-core.js?v=18.546.317 0.98 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker · Boot 3 worker+worker · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, roh je Boot 32.65 MB · 32.65 MB · 32.65 MB · 32.65 MB (max 32.65 MB, Soll ≤ 50.00 MB), am größten 17.13 MB Draht, 183 Anfragen, bis zur Kontrolle 32.65 MB, 23 Ziele (22 Worker), am schwersten /fachwerk-core.js?v=18.546.339 1.04 MB | /fachwerk-core.js?v=18.546.339 1.04 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker+worker · Boot 3 worker · Boot 4 worker · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.bytes#2 radeon: ungemessen (R10) · karte2.same.preis.bytes#2 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#3 radeon: ungemessen (R10) · karte2.same.preis.bytes#3 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#4 radeon: ungemessen (R10) · karte2.same.preis.bytes#4 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#5 radeon: ungemessen (R10) · karte2.same.preis.bytes#5 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#6 radeon: ungemessen (R10) · karte2.same.preis.bytes#6 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#7 radeon: ungemessen (R10) · karte2.same.preis.bytes#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 4 Kalt-Boots, roh je Boot 32.11 MB · 32.11 MB · 32.11 MB · 32.11 MB (max 32.11 MB, Soll ≤ 50.00 MB), am größten 16.85 MB Draht, 179 Anfragen, bis zur Kontrolle 32.11 MB, 25 Ziele (24 Worker), am schwersten /fachwerk-core.js?v=18.546.317 0.98 MB | /fachwerk-core.js?v=18.546.317 0.98 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker · Boot 3 worker+worker · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, roh je Boot 32.65 MB · 32.65 MB · 32.65 MB · 32.65 MB (max 32.65 MB, Soll ≤ 50.00 MB), am größten 17.13 MB Draht, 183 Anfragen, bis zur Kontrolle 32.65 MB, 23 Ziele (22 Worker), am schwersten /fachwerk-core.js?v=18.546.339 1.04 MB | /fachwerk-core.js?v=18.546.339 1.04 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker+worker · Boot 3 worker · Boot 4 worker · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.bytes#2 radeon: ungemessen (R10) · karte2.same.preis.bytes#2 gtx: ROT: S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot an e80f9c5d · karte2.same.preis.bytes#3 radeon: ungemessen (R10) · karte2.same.preis.bytes#3 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#4 radeon: ungemessen (R10) · karte2.same.preis.bytes#4 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#5 radeon: ungemessen (R10) · karte2.same.preis.bytes#5 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#6 radeon: ungemessen (R10) · karte2.same.preis.bytes#6 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#7 radeon: ungemessen (R10) · karte2.same.preis.bytes#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.bytes#1",
@@ -36769,10 +36769,10 @@
      "id": "karte2.same.preis.bytes#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot",
+     "r6": "konsum"
     },
     {
      "id": "karte2.same.preis.bytes#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 376,
+  "konsum": 378,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3281
+  "ohne": 3279
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T19:18:35.311Z",
+ "zeit": "2026-11-28T19:30:15.573Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
