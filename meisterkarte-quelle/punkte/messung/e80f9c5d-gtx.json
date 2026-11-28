@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T16:35:13.924Z",
+ "zeit": "2026-11-28T16:54:20.514Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -7608,6 +7608,76 @@
    "bahn": "sitzung",
    "zwilling": "karte2.leben.oeko.dynamik#2",
    "modus": "session"
+  },
+  "karte2.same.physik.reaktion#3": {
+   "gruen": false,
+   "zahl": "S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste",
+   "exit": 0,
+   "minuten": 1.31,
+   "grund": "ROT: S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste",
+   "gpu": "nvidia/pascal",
+   "konsum": "keaa5bbd4aadf",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 77.8,
+   "fremd": {
+    "s": 79.6,
+    "takte": 36,
+    "fremdS": 26.98,
+    "kerne": 0.339,
+    "fensterKerne": 0.457,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      4.7
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.13
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w175022-s x listen/kandidat-gtx-e80f9c5d-w175022-s.t",
+      2.38
+     ]
+    ],
+    "dienerS": 27.23,
+    "diener": [
+     [
+      "dwm.exe",
+      11.36
+     ],
+     [
+      "System",
+      10.39
+     ]
+    ],
+    "geraetS": 40.83,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      28.63
+     ],
+     [
+      "svchost.exe",
+      11
+     ],
+     [
+      "SearchIndexer.exe",
+      0.5
+     ]
+    ],
+    "eigenS": 261.02,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T16:51:44.550Z",
+   "abdruck": "a296b99725ef",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -7659,7 +7729,8 @@
   "k969a91c72619": "bVXRcpswEPwXPzYlBxYEoZk8yCaTeNp0nE84wQmwMXgkHDru9N87YOMY6L3h2btb7a7kP4sjJnvM6HFn62ohFt8W3xcWP8mxZD7JPO7sQiyixFsSE/JDdgVSynUHS0xxbCyUhQJUFeYHck6moaJ8TPo2/YRuoAS0LzLbAmg4Q9zKW63l8/N0TKkorZ0GNQ1DXGIBJzEFnmyGihw86X7xFaxC3+OJgL54LN9juFbWf29iWMEOJsMUVumYuedF+BQK2W7WUn5MWaYFUuOURWWHvV4aRtoVwzJo32c9BlvnjJSXZK5NxD3PVwPZVSdJJ9OkUZcna0fLOEuDJRcA0RSbkS2SvHGOplZUDZpEy9BDsWpnamfHk6PvGaFSyNVU6xypysiMOLgs0U+egN98OnSPBzLoVJhfoZHLwqX60gYA3uZcyp54v2Ig7jO+5N6osTPxInAqR7UdTL6UvsUsuUGyedxskhfmMJZL+7R0mfg5p2hzTMk4+9o2NzSj0HeV6BdsYrhw4atp59fhBg8Rkd8FBjjIt5mWttZNi4ac7HgaQuNTEAZCys0M3ODhcKPFOLKpkbbpgn5PYxnpIPAFwMNV1tmhL9fCOVNR0i23ScgisY79KfjT4MFBlZlC68F9FSQ6+l9YWyobR9V1M3BhrpsEAhhU94b/6q3c3HkdZx9+U67al3EEfsiVnlvcb6lNc3shUDHfF7qNOQDXU3RhGqfFJB/gIVNETHS5m0DPZErKaCSn9jxcpgJafeF+5lJuw+uToB9GQT7P3D4X1Ald2ZMdlE7QV8ElJddEb8ZHbMnsFVb727XElHXpiDPF5Xakz8vu2F0L+OQw+r2P7VrK99ftdUMsZcx1K1+7RUdK4GhqXXSvJOR4sjmWzdffxd9/",
   "k56175b2b269a": "bVXRbptAEPwXP7YlCxyE46Q8nONUcVVLzifswR4QY7DusKlc9d8rcCAGsk+WPLs7NzNr/12dMDlgRg/vtq5WYvVt9WNl8UKOJXMh8/BuV2IVJ55PTMhbgZTyuYMlpjg1FspCAaoK8yM5Z9NQUT4kfZt+RDdUAtoXme0BNFxh08qxXuTT03xMqSitnQY1DUNcYiEnMQeebYaKHDzrfvEHWEWBxxMBffGN3G3gozIALuV2A2t4h37922K7wiqdvsDzYnyMhGy3fcMMnxZIjVMWlR32e2kUa1cMS6HdLXoMts4VKS/JfDQR97xADaTXHbdOrlmjLs/WTpZxloY+FwDxHJuRLZK8cU6mVlQN2sR+5KFYt4t3Z6ezo+8ZoVLI1VzzHKnKyEw4uCzRj56AP3w+9IBHMuhUmH9AY5dFvvrUBgBel1zKnni/YiAeMO5zb9LYmQuXTuBUTmo/mH0rPcYtGSHZMnY2yQtznMqlA/JdJn4vKdocUzLOobbNiGYUBa66Xch2cwvYnq/nnZ+PGzxERH4XGOAgXxda2lo3LRpystN5CE1AYRQKKbcLcIPH40iLcWRzI23TBf2ehh/rMAwEwPfbwSwffTsL50pFSWNuk4jF8+EXg0cHVWYKrQfnVZjo+KugtlQ2jqrrZuDBXDcJOzmqe7P3vY3bO5832Vuw+ymzl6n9Wznn3W+oTTP+QqBiQSB0tuEAXM/RhWmcFpN8gEdMEbGv8n0lU1JGExm156GfCmiTO6bB8OH7JMDX5cSCOoEre7aDwgkGKhRfWNKSOSisDuMZYspC8UtKud7J/VSU56w7g/5cpnXpvz4cXrvBJ0rgZGpddL+CkOPZ5lg2n38L//4D",
   "k86d996920d91": "bVXRjpswEPyXPPbKLQQ4jKV7cI6rmqqRcp+whjWQEEA2hCpV/72ChFyA2yekzHrHM7PO31WN8RFTej6Yqlzx1bfV95XBM1mG9Jn088Gs+CqMnTW5XFwLhBBvPSzWed0YKHIJKEvMTmS1uqG8eI6HNvWCti85dO8i3QMouEDUiXu9i9fX+TGFpKSyGlQ0HmKT6zPic2BrUpRkYauGwTewDDyHxRyGYpHYRXCrFIAJsY1gAwcQIhJZt5gusUymN3CcEF8CLrqtEOJjjk9ypMYq8tKM850kCJXNx6HQ7RY9GjvrgpQVpG9NxBzHkyPpTS9NL9esURWtMZNhzE38NeMA4RybksnjrLFqXUkqR23CdeAg3yzvndatpR4ZoZTI5FzzDKlMSU842G6sXhwOf9j80COeSKNVYnaDhrYbrOWnNgDwc8mlGIgPI0binsvWzJk09ubCuRc4EZPaj2ZfS93jFt8h6TJ2Js5yfZrKpTxa2y7/vaRoMkxIW8fKNHe0S4Fny+uGbCO4cmGbeefn5UYPEZE9BAYYiJ8LLU2lmg41WWndjqHxyA98LsR2AW7wdLrTchm6cyNN0wf9kcY6VL7vcYCn68IsL31dC+tCeUH33MaBG/K3SMzBZ40nC2Wqc6VG96Ufq/CrsHZUNJasqmbk4tp27PeSlI+G7wcrtw9eR+mHt/shuvdpBLYLOsOESjf3VwKl63lcpREDYGqOznVjdRhnIzxwJZHL+8zNoBfSBaU0kVI5Dq4TDl38wNQbP54mIb4snL7k1ItcmtaMKsfoSZ9/YUtH+iixPN5XERPX57+EEJud2E9FOdT9KgwrM63z8LN5muGvb11NMdS6Unn/MkKGrcmwaD7/Kv79Bw==",
-  "k04239a1d2ed0": "bVVdb6MwEPwvebweXT6LsdQHJ1RqTlcp/QlrWAMJgcgm4ZTT/fcTJNAA3TekWe94Zrz8XZ0wOWBGz3tTVyu++rH6uTJ4IcuQvpB+3psVX0WJ45LHxafoaieE2HSwRBenxkBZSEBZYX4k66wbKsrnpG9TL2gHkkP7JrIdgIIrxK0Y6028vs6PKSWltdWgouEQm7yAEZ8DzyZDSRaeVT/4Dpah77CEQ18sFh8x3Cvrv7cxrGEP4kNA3i6mS6zS6Q0cJ8KXkIt2K4T4nOPTAqmxyqIyw3wnDSNl82EotB+LHo2tdUXKS9L3JmKO48uB9LqTppNr1qjKszGTYcxLA5dxgGiOzcgUSd5YJ11LqgZtIjd0kK+X985OZ0s9MkIpkcm55jlSlZGecLC9RL04HP6w+aEHPJJGq8L8Do1sL3TllzYA8L7kUvbE+xEDcd9jLnMmjZ2ZcOkETsWkdoPZt1Jj3JIRki1jZ5K80MepXMon1/b47yVFk2NK2jrUphnRHoW+LXk/YBvDjQtbzzu/Ljd4iIjsITDAQLwvtDS1alrUZGWn8xAan4Iw4EJsF+AGj8eRlsfQmxtpmi7ojzTcSAWBzwGebg9meenbs7CuVJQ05jYJvYhvYn8Ovmg8WigzXSg1uC+DREXfhbWlsrFkXTcDF8+2k6CTpHo0fNdbuX3wOs4+/aZct2/TCGyFUEuL+ym1bsZNgdLzfa6ymAEwNUcXurFaTPIBHnqSyONd7mbQK+mSMprIqRwH3ZRDq27c90yIXXhfCeppEuTrwu1rQZ3QlTmbQekEfRnwb6xpSR8kVofxOWLqBfyXEGL90S/qh3W7ybrnADtYlBAbkZnj7q5fLETMVHvbdydK4KRrVXTbEXI8mxzL5ut38e8/"
+  "k04239a1d2ed0": "bVVdb6MwEPwvebweXT6LsdQHJ1RqTlcp/QlrWAMJgcgm4ZTT/fcTJNAA3TekWe94Zrz8XZ0wOWBGz3tTVyu++rH6uTJ4IcuQvpB+3psVX0WJ45LHxafoaieE2HSwRBenxkBZSEBZYX4k66wbKsrnpG9TL2gHkkP7JrIdgIIrxK0Y6028vs6PKSWltdWgouEQm7yAEZ8DzyZDSRaeVT/4Dpah77CEQ18sFh8x3Cvrv7cxrGEP4kNA3i6mS6zS6Q0cJ8KXkIt2K4T4nOPTAqmxyqIyw3wnDSNl82EotB+LHo2tdUXKS9L3JmKO48uB9LqTppNr1qjKszGTYcxLA5dxgGiOzcgUSd5YJ11LqgZtIjd0kK+X985OZ0s9MkIpkcm55jlSlZGecLC9RL04HP6w+aEHPJJGq8L8Do1sL3TllzYA8L7kUvbE+xEDcd9jLnMmjZ2ZcOkETsWkdoPZt1Jj3JIRki1jZ5K80MepXMon1/b47yVFk2NK2jrUphnRHoW+LXk/YBvDjQtbzzu/Ljd4iIjsITDAQLwvtDS1alrUZGWn8xAan4Iw4EJsF+AGj8eRlsfQmxtpmi7ojzTcSAWBzwGebg9meenbs7CuVJQ05jYJvYhvYn8Ovmg8WigzXSg1uC+DREXfhbWlsrFkXTcDF8+2k6CTpHo0fNdbuX3wOs4+/aZct2/TCGyFUEuL+ym1bsZNgdLzfa6ymAEwNUcXurFaTPIBHnqSyONd7mbQK+mSMprIqRwH3ZRDq27c90yIXXhfCeppEuTrwu1rQZ3QlTmbQekEfRnwb6xpSR8kVofxOWLqBfyXEGL90S/qh3W7ybrnADtYlBAbkZnj7q5fLETMVHvbdydK4KRrVXTbEXI8mxzL5ut38e8/",
+  "keaa5bbd4aadf": "bVXRbptAEPwXP7YlCxyE46Q8nE2qWKqr5BP2YA+IMVh3YCpX/fcKOzgGsk9IzN7OzczC39UR0z3m9PBum3olVt9WP1YWT+RYMicyD+92JVZx6vnEhLwWSCk3Ayw15bG1UJUKUNVYHMjpTEtl9ZBe2vQjuqES0D/L/BVAwxmS/ulp3lopyhqnRU1jo0ss5CTmwM7mqMjBTl+GfYBVFHg8FXApnshdAh+VA3Aptwms4R1mhymssylbz4vxMRKy326kfJuzzEqk1qnK2o5zvSyKtSvGYdDvFj0Ge+eMVFRkPpqIe16gRrLrQc5BmlmjrjprJ8M4y0KfC4B4js3JlmnROkfTKKpHTWI/8lCsl2rnx87R94xQKeRqrnWBVOdkJhxclupHT8AfPj90jwcy6NRYfEBjl0W++tQGAF6WXKoL8cuIkXjAuM+9SeNgKpwGgTM5qdfR5GvpfnyR3iC5XAy1aVGaw1QuHZDvMvFrSdEWmJFx9o1tb2hGUeCq6zZsE7hy4et55+flRg8Rkd8FBjjIl4WWttFtj4ac/NiNoQkojEIh5XYBbvFwuNFiHNncSNsOQb+n4cc6DAMB8P26KMtLX9fCOVNZ0S23acRisUmCOfhk8OCgyk2p9ei+ClMdfxXWnqrWUU3TjlyY66ahAAb1veG/L1Zu77xO8rdg91Pmz9MIbOWczmVCY9rb1wEVCwKh+4QDcD1Hl6Z1ekyLER4xRcS+yviZTEU5TaTUnod+JqBP75gG48P3SYjPyxNLGkSubWdHlVMMVCi+sKUns1dY72+riBkLLxFc7+TrVJRNPqwCnDhMtUpOUm6k3D2/DAcfKYWjaXQ5fAmhwM4WWLWfv4F//wE="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -9484,6 +9555,70 @@
    "ungemessen": true,
    "zeit": "2026-11-28T16:07:59.691Z",
    "abdruck": "6805cdf2a85c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.spieler.nichtleib#1": {
+   "gruen": false,
+   "zahl": "Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 1.81,
+   "grund": "Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 108.1,
+   "fremd": {
+    "s": 110.4,
+    "takte": 50,
+    "fremdS": 44.89,
+    "kerne": 0.406,
+    "fensterKerne": 0.802,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      5.64
+     ],
+     [
+      "Explorer.EXE",
+      4.86
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.22
+     ]
+    ],
+    "dienerS": 25.2,
+    "diener": [
+     [
+      "System",
+      12.14
+     ],
+     [
+      "WmiPrvSE.exe",
+      5.16
+     ]
+    ],
+    "geraetS": 57.25,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      38.86
+     ],
+     [
+      "svchost.exe",
+      15.91
+     ],
+     [
+      "SearchIndexer.exe",
+      0.91
+     ]
+    ],
+    "eigenS": 390.94,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T16:54:20.514Z",
+   "abdruck": "7c0f22b17a79",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
