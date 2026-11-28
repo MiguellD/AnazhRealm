@@ -19372,7 +19372,7 @@
   },
   "karte2.mensch.leib.gesicht": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.gesicht#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +17) — zuletzt an 5b36f69a: Frist der Probe 54 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 54 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier · karte2.mensch.leib.gesicht#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +17) · karte2.mensch.leib.gesicht#2 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#2 gtx: ungemessen (R10) · karte2.mensch.leib.gesicht#3 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#4 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#4 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#5 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#6 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.gesicht#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +17) — zuletzt an 5b36f69a: Frist der Probe 54 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@PUNKTE@@ FRIST 54 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier · karte2.mensch.leib.gesicht#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +17) — zuletzt an e80f9c5d: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 52.1 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.gesicht#2 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#2 gtx: ungemessen (R10) · karte2.mensch.leib.gesicht#3 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#4 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#4 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#5 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#6 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.leib.gesicht#1",
@@ -19391,7 +19391,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +17)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +17) — zuletzt an e80f9c5d: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 52.1 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -27951,7 +27951,7 @@
   },
   "karte2.planet.kopplung.bahn-klima": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.858 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.84 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.23 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.416 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.574 m (Soll ≥ 100) · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.859 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.841 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.285 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.242 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.629 m (Soll ≥ 100) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S3 rLaskar 0,978 gegen Soll ≥ 0,7 ✓ · Zeuge: die Welt geändert an 45bad33f gtx — offen: karte2.planet.kopplung.bahn-klima#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#4 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.bahn-klima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.858 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.84 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.23 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.416 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.574 m (Soll ≥ 100) · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.859 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.841 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.285 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.242 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.629 m (Soll ≥ 100) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S3 rLaskar 0,978 gegen Soll ≥ 0,7 ✓ · Zeuge: die Welt geändert an 45bad33f gtx — offen: karte2.planet.kopplung.bahn-klima#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#4 gtx: ROT: S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite) an e80f9c5d · karte2.planet.kopplung.bahn-klima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.bahn-klima#1",
@@ -28022,10 +28022,10 @@
      "id": "karte2.planet.kopplung.bahn-klima#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.bahn-klima#5",
@@ -28067,7 +28067,7 @@
   },
   "karte2.planet.kopplung.ereignis-spur": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.ereignis-spur#1 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.ereignis-spur#2 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#3 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#4 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#5 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#6 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.ereignis-spur#1 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#1 gtx: ROT: S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge) an e80f9c5d · karte2.planet.kopplung.ereignis-spur#2 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#3 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#4 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#5 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#6 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.ereignis-spur#1",
@@ -28083,10 +28083,10 @@
      "id": "karte2.planet.kopplung.ereignis-spur#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28183,7 +28183,7 @@
   },
   "karte2.planet.kopplung.gegenwart": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 ursacheProzent 100 % gegen Soll = 100 % ✓ · Zeuge: die Welt geändert an 45bad33f gtx · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab radeon · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab gtx · gehalten: S6 ohneUrsache 0 gegen Soll = 0 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.gegenwart#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.gegenwart#3 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#3 gtx: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.gegenwart#5 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#5 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.gegenwart#6 radeon: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 ursacheProzent 100 % gegen Soll = 100 % ✓ · Zeuge: die Welt geändert an 45bad33f gtx · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab radeon · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab gtx · gehalten: S6 ohneUrsache 0 gegen Soll = 0 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.gegenwart#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.gegenwart#3 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#3 gtx: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 gtx: ROT: S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief) an e80f9c5d · karte2.planet.kopplung.gegenwart#5 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#5 gtx: ROT: S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort) an e80f9c5d · karte2.planet.kopplung.gegenwart#6 radeon: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.gegenwart#1",
@@ -28254,10 +28254,10 @@
      "id": "karte2.planet.kopplung.gegenwart#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.gegenwart#5",
@@ -28272,10 +28272,10 @@
      "id": "karte2.planet.kopplung.gegenwart#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.gegenwart#6",
@@ -28299,7 +28299,7 @@
   },
   "karte2.planet.kopplung.kaskade": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.kaskade#1 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.kaskade#2 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#6 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.kaskade#1 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#1 gtx: ROT: S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße) an e80f9c5d · karte2.planet.kopplung.kaskade#2 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#6 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.kaskade#1",
@@ -28315,10 +28315,10 @@
      "id": "karte2.planet.kopplung.kaskade#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28433,7 +28433,7 @@
   },
   "karte2.planet.kopplung.land-meer-luft": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S4 dT 6,921 K gegen Soll ≥ 5 K ✓ · Zeuge: die Welt geändert an 2da17e2e gtx — offen: karte2.planet.kopplung.land-meer-luft#1 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.land-meer-luft#2 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.land-meer-luft#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#4 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#5 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#5 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.land-meer-luft#6 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#6 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
+   "beleg": "Maschine: gehalten: S4 dT 6,921 K gegen Soll ≥ 5 K ✓ · Zeuge: die Welt geändert an 2da17e2e gtx — offen: karte2.planet.kopplung.land-meer-luft#1 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#1 gtx: ROT: S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag an e80f9c5d · karte2.planet.kopplung.land-meer-luft#2 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#2 gtx: ROT: S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten) an e80f9c5d · karte2.planet.kopplung.land-meer-luft#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#4 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#5 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#5 gtx: ROT: S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a) an e80f9c5d · karte2.planet.kopplung.land-meer-luft#6 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#6 gtx: ROT: S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR an e80f9c5d",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.land-meer-luft#1",
@@ -28449,10 +28449,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28468,10 +28468,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.land-meer-luft#3",
@@ -28522,10 +28522,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.land-meer-luft#6",
@@ -28540,16 +28540,16 @@
      "id": "karte2.planet.kopplung.land-meer-luft#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
+     "r6": "konsum"
     }
    ]
   },
   "karte2.planet.kopplung.siedlungslage": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.siedlungslage#1 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#2 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#3 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#3 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#4 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#4 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#5 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#5 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#6 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#6 gtx: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.siedlungslage#1 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#1 gtx: ROT: S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser) an e80f9c5d · karte2.planet.kopplung.siedlungslage#2 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein) an e80f9c5d · karte2.planet.kopplung.siedlungslage#3 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#3 gtx: ROT: S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste) an e80f9c5d · karte2.planet.kopplung.siedlungslage#4 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#4 gtx: ROT: S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz) an e80f9c5d · karte2.planet.kopplung.siedlungslage#5 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#5 gtx: ROT: S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein) an e80f9c5d · karte2.planet.kopplung.siedlungslage#6 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#6 gtx: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.siedlungslage#1",
@@ -28565,10 +28565,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28584,10 +28584,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#3",
@@ -28602,10 +28602,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#4",
@@ -28620,10 +28620,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#5",
@@ -28638,10 +28638,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#6",
@@ -28683,7 +28683,7 @@
   },
   "karte2.planet.kopplung.stadtklima": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 abweichungGrad 1,976 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert an 38194f83 gtx — offen: karte2.planet.kopplung.stadtklima#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#2 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.stadtklima#3 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 abweichungGrad 1,976 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert an 38194f83 gtx — offen: karte2.planet.kopplung.stadtklima#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#2 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe) an e80f9c5d · karte2.planet.kopplung.stadtklima#3 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.stadtklima#1",
@@ -28718,10 +28718,10 @@
      "id": "karte2.planet.kopplung.stadtklima#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.stadtklima#3",
@@ -28799,7 +28799,7 @@
   },
   "karte2.planet.kopplung.wetter-welt": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.143 (0.0463/0.3233, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG GRUEN (licht.K5) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.144 (0.0465/0.3229, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG ROT (licht.K5) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S2 streuungGrad 0 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: {\"ms\":4322,\"fehler\":\"ABNAHME ROT [Vordergrund 28.1 % näher als 8 m (der h) an e1a54023 gtx · gehalten: S3 lumaVerh 0,717 gegen Soll 0,5–0,8 ✓ · rPfuetze 0,676 gegen Soll ≥ 0,5 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.wetter-welt#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#4 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#4 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.wetter-welt#5 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#5 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN · karte2.planet.kopplung.wetter-welt#6 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#6 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
+   "beleg": "Maschine: gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.143 (0.0463/0.3233, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG GRUEN (licht.K5) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.144 (0.0465/0.3229, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG ROT (licht.K5) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S2 streuungGrad 0 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: {\"ms\":4322,\"fehler\":\"ABNAHME ROT [Vordergrund 28.1 % näher als 8 m (der h) an e1a54023 gtx · gehalten: S3 lumaVerh 0,717 gegen Soll 0,5–0,8 ✓ · rPfuetze 0,676 gegen Soll ≥ 0,5 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.wetter-welt#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#4 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#4 gtx: ROT: S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters) an e80f9c5d · karte2.planet.kopplung.wetter-welt#5 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#5 gtx: ROT: S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter) an e80f9c5d · karte2.planet.kopplung.wetter-welt#6 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#6 gtx: ROT: S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee) an e80f9c5d",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.wetter-welt#1",
@@ -28870,10 +28870,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.wetter-welt#5",
@@ -28888,10 +28888,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.wetter-welt#6",
@@ -28906,10 +28906,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
+     "r6": "konsum"
     }
    ]
   },
@@ -37460,7 +37460,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 313,
+  "konsum": 331,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37592,10 +37592,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3345
+  "ohne": 3327
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T12:40:56.710Z",
+ "zeit": "2026-11-28T12:57:33.819Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
