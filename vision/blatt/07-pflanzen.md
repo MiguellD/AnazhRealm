@@ -68,7 +68,7 @@ Ob der Spieler Pflanze, Bestand und Landschaft wachsen, sterben und nachwachsen 
 |---|---|---|---|---|---|
 | 1 | Laubbäume + Wiese, drei Saisonphasen an einem Ort | Kronendeckung Winter ≤ 0,3 × Sommer, Wiese Winter ≤ 0,5 × Sommer | P | Zeitraffer-Pixelanteil der Krone (gemessen 0,037 Radeon / 0,113 GTX) | HEUTE |
 | 2 | Phänologie je Art gestaffelt | Reihenfolge gegen Phänologie-Netz (Hasel vor Buche) | P | Kalender des Spiels gegen Beobachtungsreihe: Rangkorrelation ≥ 0,8 | |
-| 3 | Blüte und Frucht als Ereignis (Wiesenblüte, Kirschblüte, Mast) | Farbe/Deckung im Wochentakt gegen Foto | P in der Blüte | 12-Wochen-Bildreihe gegen Webcam-Zeitreihe | |
+| 3 | Blüte und Frucht als Ereignis (Wiesenblüte, Kirschblüte, Mast) | Farbe/Deckung im Wochentakt gegen Foto | P in der Blüte | 12-Wochen-Bildreihe gegen Webcam-Zeitreihe (2AFC ≤ 75 %) | |
 | 4 | Phänologie aus Klima: Höhe und Breite verschieben den Kalender | Grünwelle 3–4 Tage je 100 m Höhe | P | Austriebsdatum über Höhe/Breite gegen Satelliten-NDVI | |
 | 5 | Planet: Hemisphären, Trockenzeit, Monsun-Grün | NDVI-Jahreskurve je Biom | P im Orbit | Orbit-Zeitraffer gegen MODIS-NDVI, r ≥ 0,8 | |
 | 6 (Vision) | fremde Planeten: Jahre von Tagen bis Jahrhunderten, Doppelsterne | Jahreslauf folgt der Bahn, nicht dem Erdkalender | P | 100 Planeten: Phänologie folgt Einstrahlung (r ≥ 0,8) | |
@@ -79,7 +79,7 @@ Wie viel Pflanze der Spieler auf einmal sieht und wie wahr sie wirkt, vom Halm v
 
 | Sprosse | Umfang | Tiefe | Preis | Richter (misst das Ergebnis) | Stand |
 |---|---|---|---|---|---|
-| 1 | Wiese dicht bis ~20 m, Wald licht | Boden-Sicht-Anteil je Ring 2–5/5–10/10–20 m wie im Wiesenfoto | P stehend an der Wiese | Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald | HEUTE: P GRÜN (GTX p95 16,8 ms), Tiefe ROT (Saum springt, Wald 24 Stämme/ha, Laub-Kante 0,2635 > 0,22) |
+| 1 | Wiese dicht bis ~20 m, Wald licht | Boden-Sicht-Anteil je Ring 2–5/5–10/10–20 m wie im Wiesenfoto | P stehend an der Wiese | Ring-Bildanteil gegen Foto (2AFC ≤ 85 %); Bildpaar gegen REF real-mischwald | HEUTE: P GRÜN (GTX p95 16,8 ms), Tiefe ROT (Saum springt, Wald 24 Stämme/ha, Laub-Kante 0,2635 > 0,22) |
 | 2 | Wiese 0–40 m ohne Saum; Wald von innen (370–900 Stämme/ha, Unterholz 0,25–0,78) | Lichtflecken wandern mit der Sonne | P im Wald-Innern, beide Geräte, gehend | Bildpaar Wald-innen gegen REF; Ring-Bildanteil 20–40 m wie 0–20 m | |
 | 3 | jede Pflanze bis 1 km ohne Sprung | Waldrand und Hang auf 1 km gegen Foto ≥ 0,7 | P gehend und fahrend | Pop-Zähler unter Bewegung = 0 (Bild-Differenz ohne Kamera-Anteil); Bildpaar 1 km | |
 | 4 | Horizont 10 km, Wald als Wald bis zum Kamm | Textur und Farbe am Hang gegen Landschaftsfoto | P im Flug | Blindtest Landschaftsfoto ↔ Spiel ≤ 70 % Trefferrate | |

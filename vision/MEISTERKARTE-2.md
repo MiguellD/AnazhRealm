@@ -82,9 +82,9 @@ Ein Planet, der sich selbst gebaut hat: Platten, die driften, Vulkane, deren Mag
 
 | Kriterium | Die Vision (oberste Sprosse) | HEUTE | Nächste Sprosse · ihr Richter |
 |---|---|---|---|
-| **Gestalt aus Platten — Kugel, Kontinente, Drift**<br>`planet.geologie.platten` | 10⁶ Saaten von 0,01 bis 10 Erdmassen — Erd-, Deckel-, Venus-, Io- und Eiswelten folgen aus Masse, Wärme und Wasser | **0 / 9** — Stand 0: ebene Welt, Großform aus drei glatten Rausch-Feldern (gelaende-core.js:361-391), Kontinentalität ohne Ursache; Grep 14.11. ohne Treffer für… | S1: Region 10⁴ km² · *30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region* |
+| **Gestalt aus Platten — Kugel, Kontinente, Drift**<br>`planet.geologie.platten` | 10⁶ Saaten von 0,01 bis 10 Erdmassen — Erd-, Deckel-, Venus-, Io- und Eiswelten folgen aus Masse, Wärme und Wasser | **0 / 9** — Stand 0: ebene Welt, Großform aus drei glatten Rausch-Feldern (gelaende-core.js:361-391), Kontinentalität ohne Ursache; Grep 14.11. ohne Treffer für… | S1: Region 10⁴ km² · *30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %)* |
 | **Vulkanismus — Magma, das fließt und Land macht**<br>`planet.geologie.vulkan` | Äonen und fremde Welten — Magma-Ozean erstarrt, Flutbasalte, Io-Welten, Kryovulkane; Vulkanhöhe wächst mit sinkender Schwere | **0 / 7** — Mechanik von Sprosse 1 steht: Lava als Tat-Decke mit Newton-Abkühlung (gelaende-core.js:1787-1831), Bild im Spiel ungemessen. Bild-Preis in der Szene… | S1: Lava als Decke einer Zelle · *Kruste bildet sich und die Glut verlischt im Bild nach der Abkühlkurve gemessener Laven ±30 %; Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)* |
-| **Gebirge und Bruch — Orogenese, Verwerfung, Beben**<br>`planet.geologie.gebirge` | jede Saat, 10³ Welten — Gipfelhöhe folgt der Schwere | **0 / 7** — Stand 0: keine Faltung, keine Verwerfung, kein Beben (Grep 14.11.); das Schicht-Gesetz T5 (gelaende-core.js:374-375) zählt bei planet.zeit.archiv. | S1: jede Felswand trägt ihre Verformung · *Blindpaar Felswand gegen Foto; in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %* |
+| **Gebirge und Bruch — Orogenese, Verwerfung, Beben**<br>`planet.geologie.gebirge` | jede Saat, 10³ Welten — Gipfelhöhe folgt der Schwere | **0 / 7** — Stand 0: keine Faltung, keine Verwerfung, kein Beben (Grep 14.11.); das Schicht-Gesetz T5 (gelaende-core.js:374-375) zählt bei planet.zeit.archiv. | S1: jede Felswand trägt ihre Verformung · *Blindpaar Felswand gegen Foto (2AFC ≤ 85 %); in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %* |
 | **Die Unterwelt — Höhle, Karst, Röhre**<br>`planet.geologie.unterwelt` | jede Welt — Lavaröhren weiter bei kleiner Schwere, Eishöhlen, Methan-Karst | **0 / 6** — Mechanik von Sprosse 1 steht im Kern: Rauschfelder Wurm/Kaverne/Halle (gelaende-core.js:6843-6865), Mündungs-Gesetz (gelaende-core.js:2800-2806, 5… | S1: Höhlen-Feld bis ~28 m unter Basis, Mündung im Fels · *Mündungen je km² an 3 Saaten im Band; Mund im Bild an ≥ 90 % im Fels* |
 | **Gestein und Lagerstätte — die Kraft, Funde vorherzusagen**<br>`planet.geologie.lagerstaette` | fremde Chemie jeder Saat, 10³ Welten — andere Elementverteilung, andere Lagerstätten | **0 / 6** — Stand 0: die Fels-Genese-Achse liegt im Kern (foundry-core.js:5204 rockPhenotype), wählt aber nur die Sorte eines Brockens; kein Leser bindet sie an… | S1: Gestein je Ort aus seiner Genese · *Jury trennt drei Genesen ≥ 80 %; Genese passt zur Geschichte des Orts ≥ 85 %* |
 | **Das Innere spricht — Feld, Wärme, Schalen**<br>`planet.geologie.inneres` | fremde Innere, 10³ Welten — feldlose Welten, Mehrpol-Felder, Monde ohne Kern | **0 / 6** — Stand 0: kein Magnetfeld, kein Wärmefluss, kein Schnitt (Grep 14.11.). | S1: Kompass auf einem Dipol-Planeten, 20 Orte · *Inklination ≤ 5° gegen Dipol an 20 Orten; Deklination ändert sich mit dem Ort* |
@@ -104,7 +104,7 @@ Ein Planet, der sich selbst gebaut hat: Platten, die driften, Vulkane, deren Mag
 | **Klimazonen und Jahreszeiten**<br>`planet.wetter.klimazonen` | 10⁶ Planeten-Klimata — plausibel ohne Erd-Parameter | **0 / 7** — Mechanik von Sprosse 1 steht: EIN Klima 18/−4 °C, 0,11 K/m (gelaende-core.js:1285-1305), wetter.K4 1/2. Bild-Preis in der Szene des Richters an beide… | S1: 1 Klima, Höhe gestaucht · *Temperatur am Meer 18/−4 °C, Schneegrenze folgt der Saison* |
 | **Extreme und Wiederkehr**<br>`planet.wetter.extreme` | Katastrophe in der Megastadt, 10⁵ sichtbare Dinge — Hurrikan landet, Sandsturm verschluckt die Stadt | **0 / 6** — Stand 0: keine Extreme jenseits des Sturm-Worts. | S1: Flut über Tage, ein Fluss · *nach 100 mm Starkregen: Überflutung ≥ Aue, Bildpaar* |
 | **Der lesbare Himmel — bis an die Grenze des Chaos**<br>`planet.wetter.vorhersage` | 10 Welten — Vorhersagegrenze folgt der Dynamik der Welt | **0 / 6** — Stand 0: das Wetter ist drei Sinus-Wellen, ohne Vorlauf und ohne Chaos. | S1: Stunden · *100 Regenbeginne: Bedeckung stieg in den 60 min davor aus der Windrichtung in ≥ 70 %* |
-| **Fremde Atmosphären — dasselbe Gesetz, andere Welten**<br>`planet.wetter.fremde-atmosphaeren` | 10⁶ Planeten, ein Sonnensystem in Reise — jede Saat eine geschlossene Atmosphäre, Wetter läuft während der Reise | **0 / 7** — Mechanik von Sprosse 1 steht: ATMO_GESETZ nach Hillaire (foundry-core.js:283-308); die Fremdwelt „ferne“ tauscht nur die Rayleigh-Tiefe, gesetzt stat… | S1: 1 Atmosphäre (Erde), parametrisch · *Himmelsfarbe Mittag/Abend gegen Foto* |
+| **Fremde Atmosphären — dasselbe Gesetz, andere Welten**<br>`planet.wetter.fremde-atmosphaeren` | 10⁶ Planeten, ein Sonnensystem in Reise — jede Saat eine geschlossene Atmosphäre, Wetter läuft während der Reise | **0 / 7** — Mechanik von Sprosse 1 steht: ATMO_GESETZ nach Hillaire (foundry-core.js:283-308); die Fremdwelt „ferne“ tauscht nur die Rayleigh-Tiefe, gesetzt stat… | S1: 1 Atmosphäre (Erde), parametrisch · *Himmelsfarbe Mittag/Abend gegen Foto (2AFC ≤ 85 %)* |
 | **Klima, Eis und Meeresspiegel über die Äonen**<br>`planet.zeit.klimageschichte` | jede Epoche jedes Planeten, nahtlos — Klimageschichte konsistent mit der Geologie | **0 / 9** — Stand 0: das Jahr wiederholt sich ohne Drift; Meeresspiegel fest bei Basis − 3 m. | S1: 10² Jahre · *+100 a bei +2 °C: Schneegrenze +300 m ±30 %; Küste wandert um Δh/Strandneigung ±25 %* |
 | **Die Welt als Archiv — Schicht, Wand, lesbare Geschichte**<br>`planet.zeit.archiv` | jede Säule jeder Welt über 4,5 Ga — ein Gesteinsgedächtnis, das sich liest wie ein Feldbuch | **0 / 8** — Mechanik von Sprosse 1 steht: Schicht-Gesetz T5 Pediment → Schutthang → Kliff (gelaende-core.js:374-375, schichtMass :1028), nicht mit eigenem Auge b… | S1: Schicht als Form im Tafelland · *Kliff 60–85° und Schutthang im Bild an Tafelland-Saaten* |
 | **Die echte Erde — erkannt und vermessen**<br>`planet.erde.gestalt` | jeder Ort, den ein Mensch Heimat nennt — „das ist mein Tal, meine Straße“ | **0 / 6** — Stand 0: es gibt keine Erd-Saat (siehe same.kopplung.erdsaat). | S1: EINE Region der Erde, 10⁴ km² (ein Golf mit Vulkan) · *Küstenlinie gegen das Höhenmodell: mittlerer Lagefehler ≤ 5 km; Ortskundige wählen die Region aus 10 Kandidaten an 3 Ego-Bildern ≥ 70 %* |
@@ -139,7 +139,7 @@ Millionen Arten aus EINEM Wachstums- und EINEM Bauplan-Gesetz, jede mit Stammbau
 | **Biome folgen aus Klima, Boden und Licht**<br>`leben.pflanzen.biome` | jeder Planet jeder Saat — ≥ 30 % der fremden Biome ohne irdisches Gegenstück und doch als Lebensraum gelesen | **0 / 6** — Waldgrenze unter dem Sommer-Schnee und Feuchte-Arten GRÜN, aber die Palme folgt dem Rauschen `lebendig` (stamm/feld-leben.js) statt Wärme: ROT an Spr… | S1: ein Klima; Mosaik Wald ↔ Lichtung ↔ Ufer ↔ Gipfel · *Bild am Gipfel baumfrei; Stichprobe: Uferarten am Wasser ≥ 90 %, Wärme-Arten außerhalb der Wärme 0* |
 | **Keimen, Wachsen, Altern, Sterben — auch ungesehen**<br>`leben.pflanzen.lebenslauf` | jede Pflanze jedes Planeten, auch ungesehen — Zustand an jedem Ort ist eine Funktion der Zeit, nie ein Speicherstand | **0 / 6** — reverse-J-Größen und Selbstastung stehen als statischer Parameter (phyto-core.js:2899); Verjüngung nur im Labor („Host has no pass“); der Ertragstafe… | S1: 1 Bestand: statische Altersverteilung, stehendes Totholz · *Höhenhistogramm aus dem Bild gegen Ertragstafel* |
 | **Der Jahreslauf: Austrieb, Blüte, Frucht, Laubfall**<br>`leben.pflanzen.jahreslauf` | fremde Planeten: Jahre von Tagen bis Jahrhunderten, Doppelsterne — der Jahreslauf folgt der Bahn, nicht dem Erdkalender | **0 / 6** · Kern 1 — Alte Vegetation K5 2/2 im echten Bild: Krone Winter 0,037 × Sommer (Radeon), 0,113 (GTX); Wiese niedriger; Mess-Wiese, GTX stehend p95 16,8 ms. | S1: Laubbäume + Wiese, 3 Saisonphasen an einem Ort · *Pixelanteil der Krone im Zeitraffer (Klassen-Maske)* |
-| **Dichte und Ferne: vom Halm am Stiefel bis zum Orbit**<br>`leben.pflanzen.dichte` | Planet vom Orbit bis zum Halm, ~10¹⁴ Individuen — Orbitbild gegen Satellit, Nahbild gegen Foto | **0 / 6** — P an der Wiese GRÜN (GTX p95 16,8 ms), Tiefe ROT: Saum springt (alte Vegetation K1 0/2), Wald 24 Stämme/ha gegen 370–900, Unterholz 0,029 gegen 0,25–… | S1: Wiese dicht bis ~20 m, Wald licht · *Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald* |
+| **Dichte und Ferne: vom Halm am Stiefel bis zum Orbit**<br>`leben.pflanzen.dichte` | Planet vom Orbit bis zum Halm, ~10¹⁴ Individuen — Orbitbild gegen Satellit, Nahbild gegen Foto | **0 / 6** — P an der Wiese GRÜN (GTX p95 16,8 ms), Tiefe ROT: Saum springt (alte Vegetation K1 0/2), Wald 24 Stämme/ha gegen 370–900, Unterholz 0,029 gegen 0,25–… | S1: Wiese dicht bis ~20 m, Wald licht · *Ring-Bildanteil gegen Foto (2AFC ≤ 85 %); Bildpaar gegen REF real-mischwald* |
 | **Pflanze unter Wind, Last und Berührung**<br>`leben.pflanzen.kraft` | jede Pflanze im Blick antwortet auf jede Kraft, Orbit bis Halm, unter fremder Schwere und Luftdichte — Biegung skaliert mit Last, g und Dichte | **0 / 6** · Kern 1 — Alte Vegetation K2 1/2: die Böe nah (0–15 m) an einem Gerät als zeitliche Luma-Varianz über dem Rausch-Boden mit Böen-Laufzeit; Staffel 2 (bis 300 m… | S1: Böe nah 0–15 m · *zeitliche Luma-Varianz über dem Rausch-Boden mit Böen-Laufzeit* |
 | **Tierarten aus dem Samen — Land, Luft und Wasser**<br>`leben.tiere.arten` | jeder Same eine eigene Fauna ohne Decke; fremde Baupläne aus fremder Schwere, Atmosphäre und Chemie — fremde Art folgt aus ihrer Welt | **0 / 8** — ≈ 8 Leib-Typen von Hand: Wolf, Fuchs, Bär, Hirsch aus fünf Dials (tetrapoda-core.js:62), Singvogel, Star, Bachforelle als Oktaeder, Hummel als Doppel… | S1: ≈ 10 Leib-Typen von Hand in Land, Luft, Wasser · *Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)* |
 | **Leib und Fortbewegung über Masse-Dekaden und Medien**<br>`leben.tiere.bewegung` | fremde Schwere 0,1–5 g, dünne bis dichte Atmosphären, Flüssigkeiten jenseits Wasser — Gang ∝ √(g·L); Flug nur, wo Dichte und g ihn tragen | **0 / 8** — Gang aus Froude für 4 Säuger, Schlupf max 0,011 in 25 Läufen — headless (alte Tiere K3), am Gerät halb; der Fisch pendelt als starrer Leib 2,5 Hz (te… | S1: 1 Bauplan, 4 Gattungen, 10–300 kg, laufen · *Fußgleiten und Gangwechsel aus der Third-Aufnahme im Fenster* |
@@ -166,7 +166,7 @@ Millionen Arten aus EINEM Wachstums- und EINEM Bauplan-Gesetz, jede mit Stammbau
 | **Bauplan-Raum: wie fremd und vielfältig die Körper werden**<br>`leben.evolution.bauplan` | Millionen Körperformen, keine zwei gleich, mehr Disparität als die Erde — jedes Wesen liest als gewachsen, auch das nie Gesehene | **0 / 6** — 4 Säuger-Gestalten über 5 Dials, gemischt per Gauß-Gewicht (ART_GESTALT, tetrapoda-core.js:3826), dazu je ein Gesetz für Vogel, Fisch, Bestäuber — di… | S1: Volumen ×10 gegen heute · *1 000 Zufalls-Genome: Bewegungs-Anteil ≥ 95 %* |
 | **Dieselbe Evolution unter fremdem Stern, Schwere und Chemie**<br>`leben.evolution.fremde-physik` | unbegrenzte Welten bis zu Gasriesen-Schwebern — jede Welt mit eigener Geschichte des Lebens, keine eine umgefärbte Erde | **0 / 7** — ein Planet, g fest, eine Sonne. | S1: g 0,3–3 · *Regression aus 50 Saaten je g aus Bildern: Steigung im Band der Statik* |
 | **Bis zur Zivilisation: Verhalten, Kultur, fremde Personen**<br>`leben.evolution.zivilisation` | Milliarden nicht-menschlicher Personen je Planet, Städte jenseits 10⁷ Einwohnern, je Planet eigene Kultur — unterscheidbar und erklärt aus Körper, Sinnen und Geschichte | **0 / 7** — Temperament je Gattung von Hand, Verhalten als Daten, nicht vererbt; die „Evolution“ in stamm/feld-nexus.js mutiert DSL-Programme der KI, nicht Leben. | S1: Verhalten erblich · *Fluchtdistanz Eltern ↔ Kind korreliert; Räuberdruck macht scheuer, Gegenlauf* |
-| **Mikroben und Ursprung: die unsichtbare Mehrheit**<br>`leben.evolution.mikroben` | bis 10¹² Mikroben-Arten je Planet, jeder Zoom-Ort jedes Planeten — unsichtbare Mehrheit, sichtbar auf Zuruf | **0 / 6** — kein mikrobielles Leben (0 Treffer). | S1: Matten, Biofilme, Algenbeläge sichtbar · *Bildvergleich der Zonierung gegen Natur-Fotos* |
+| **Mikroben und Ursprung: die unsichtbare Mehrheit**<br>`leben.evolution.mikroben` | bis 10¹² Mikroben-Arten je Planet, jeder Zoom-Ort jedes Planeten — unsichtbare Mehrheit, sichtbar auf Zuruf | **0 / 6** — kein mikrobielles Leben (0 Treffer). | S1: Matten, Biofilme, Algenbeläge sichtbar · *Bildvergleich der Zonierung gegen Natur-Fotos (2AFC ≤ 85 %)* |
 | **Die Spur: das Leben im Gestein lesen**<br>`leben.evolution.fossil` | jeder Ort jedes Planeten — was gegraben wird, lebt am Zeitpunkt der Schicht in identischer Gestalt | **0 / 6** — keine Fossilien. | S1: Fossil an der Fundstelle · *100 Funde: Anteil im Baum des Samens = 100 %* |
 
 ## 4 · Mensch und Zivilisation — 0 von 569 Sprossen (0,0 %), 84 Leitern, im Kern 5
@@ -408,7 +408,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
-| 1 | Region 10⁴ km² | Gebirge liegen in Gürteln, Gräben an Rissen — die Gestalt hat eine Ursache | P im Überflug | 30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region |
+| 1 | Region 10⁴ km² | Gebirge liegen in Gürteln, Gräben an Rissen — die Gestalt hat eine Ursache | P im Überflug | 30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %) |
 | 2 | Kontinent 10⁶ km² | bimodale Hypsometrie, Schelf, Tiefseegraben | P im Überflug | 100 Saaten: Höhenhistogramm mit zwei Gipfeln im Abstand 3–6 km in ≥ 90 % |
 | 3 | Kugel von Mondgröße 4·10⁷ km², Orbit bis Boden ohne Ladebild | Horizont krümmt sich, Gürtel umspannen die Kugel | P im ganzen Abstieg | Horizont-Senkung im Bild = acos(R/(R+h)) ±0,1° bei 1, 10, 100 km; Blindpaar Orbitbild gegen Relief-Globus |
 | 4 | erdgroß 5·10⁸ km² | Hypsometrie wie die Erde, Rücken und Inselbögen bilden EIN Netz, Hochgebirge an Konvergenz | P an 100 Zufallsorten | 100 erdähnliche Saaten: KS ≤ 0,1 gegen Erd-Hypsometrie und geschlossenes Rücken-Netz in ≥ 80 %; Gipfel > 2 km an Konvergenz ≥ 90 % |
@@ -448,7 +448,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
-| 1 | jede Felswand trägt ihre Verformung | gefaltet, gekippt, versetzt nach der Geschichte des Orts | P an der Wand | Blindpaar Felswand gegen Foto; in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 % |
+| 1 | jede Felswand trägt ihre Verformung | gefaltet, gekippt, versetzt nach der Geschichte des Orts | P an der Wand | Blindpaar Felswand gegen Foto (2AFC ≤ 85 %); in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 % |
 | 2 | ein Orogen 10⁵ km² | Kammhöhe, Breite, Isostasie | P im Überflug | Hypsometrie des Orogens gegen Alpen-/Himalaya-Profil ≤ 20 % |
 | 3 | Beben einer Region über ein Spieljahr, fühlbar | Gutenberg-Richter, Herd an Verwerfungen | P im Beben, in der Stadt | b-Wert 0,8–1,2; ≥ 90 % der Epizentren an Verwerfungen; Boden und Häuser bewegen sich mit der Magnitude |
 | 4 | Bruch formt bleibend | Versatz wächst mit der Magnitude, Hangrutsch | P im Ereignis | nach M7: Geländestufe 1–5 m, Rutschungen an steilen Hängen; Blindpaar gegen Feldfoto |
@@ -684,7 +684,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 |---|---|---|---|---|
 | 1 | Schnee einer Region | Decke kommt und geht mit Saison und Höhe, trägt und gibt nach | P im Schneefall | Schneegrenze gegen Nullgrad-Höhe ±150 m an 10 Posen × 4 Jahreszeiten; Fuß sinkt ≥ 5 cm |
 | 2 | Seen frieren zu | Eis wächst mit Frost, Salz senkt den Gefrierpunkt, trägt erst ab tragender Dicke | P | Spieler geht bei Frost auf dem See, bricht bei Tauwetter ein; Einsetzen gegen Frostgrad-Summe ±20 % |
-| 3 | Meereis 10⁶ km² | Packeis, Schollen, Rinnen; Fläche folgt der Saison | P | Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle |
+| 3 | Meereis 10⁶ km² | Packeis, Schollen, Rinnen; Fläche folgt der Saison | P | Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle (2AFC ≤ 75 %) |
 | 4 | Gletscher | fließt, schneller wo dick und steil; Spalten, Gletschertor | P, Zeitsprung ≤ 5 s | Fließgeschwindigkeit 10–200 m/a; Spalten quer zur Zugspannung ±20° |
 | 5 | Eiskappe und Schelfeis | Eisberg kalbt, treibt, schmilzt | P beim Kalben | Kalbungs-Ereignis im Bild; Eisberg treibt ≥ 100 km in 1 Spieljahr |
 | 6 | Eisschild 10⁶–10⁷ km², 3 km dick | Eis bindet Meer, Kruste sinkt ein und federt nach | P, Zeitsprung ≤ 5 s | ΔV_Eis / A_Ozean = Δh ±5 % |
@@ -836,7 +836,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
-| 1 | 1 Atmosphäre (Erde), parametrisch | Rayleigh, Aerosol, Ozon | P | Himmelsfarbe Mittag/Abend gegen Foto |
+| 1 | 1 Atmosphäre (Erde), parametrisch | Rayleigh, Aerosol, Ozon | P | Himmelsfarbe Mittag/Abend gegen Foto (2AFC ≤ 85 %) |
 | 2 | Gas, Druck, Stern als Zufallsparameter | Himmelsfarbe folgt aus ihnen | P | Mars-Parameter: blaue Dämmerung, butterfarbener Tag gegen Rover-Fotos; Titan: oranger Dunst gegen Huygens, Farbton ±10° |
 | 3 | 10³ Welten: was eine Welt hält | Atmosphäre aus Fluchtgeschwindigkeit und Einstrahlung | P | 1 000 Welten: Atmosphäre gegen die Zahnle-Catling-Grenze richtig eingeordnet ≥ 90 % |
 | 4 | Zirkulation aus Rotation | Zahl der Zellen folgt der Rotation | P | Rotation ×0,1 / ×1 / ×5: Bänder je Halbkugel 1 / 3 / ≥ 4 im Orbitbild |
@@ -879,7 +879,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
 | 1 | Schicht als Form im Tafelland | harte und weiche Bank: Kliff, Schutthang am Ruhewinkel | P am Kliff | Kliff 60–85° und Schutthang im Bild an Tafelland-Saaten |
-| 2 | Schichten mit Gesteinsart, 1 Wand | Farbe und Korn je Lage aus dem Ablagerungsmilieu | P an der Wand | Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus) |
+| 2 | Schichten mit Gesteinsart, 1 Wand | Farbe und Korn je Lage aus dem Ablagerungsmilieu | P an der Wand | Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus) (2AFC ≤ 80 %) |
 | 3 | Schichten mit Alter, 10⁴ a am Ort | Absetzrate, Warven; Grenzen setzen sich stetig fort | P beim Graben | Grabung 3 m: Lagen = Ablagerungs-Episoden der bereisten Geschichte ±10 %; Grenzen stetig über ≥ 100 m |
 | 4 | Diskordanz, Faltung, Verwerfung, 10³ Säulen | Lücken, wo Erosion fraß | P | 1 000 Zufallssäulen: jede Lücke = eine Hebungs- oder Abtragsphase der Geschichte (100 %) |
 | 5 | jede Säule bis 10 km, 10⁸ a | marin wo Meer war, Evaporit wo Wüste, Kohle wo Sumpf | P beim Bohren, Ergebnis ≤ 1 s | Zeitreise an den Ort → Milieu; Bohrung → Gestein der Lage jenes Alters stimmt ≥ 95 % |
@@ -1134,7 +1134,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
 | 1 | 1 Bestand: statische Altersverteilung, stehendes Totholz | reverse-J-Größen, Selbstastung | P · im Wald | Höhenhistogramm aus dem Bild gegen Ertragstafel |
-| 2 | 1 Pflanze im Zeitraffer vom Keimling zum Altbaum | Formwechsel jung → alt (Kronenform, Borke) | P · Zeitraffer | Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art |
+| 2 | 1 Pflanze im Zeitraffer vom Keimling zum Altbaum | Formwechsel jung → alt (Kronenform, Borke) | P · Zeitraffer | Bildreihe 0/10/50/150 Jahre gegen Fotoreihe derselben Art (2AFC ≤ 80 %) |
 | 3 | 1 ha über 10² Jahre | Lückendynamik: Tod → Lichtschacht → Verjüngung | P · Jahrhundert in ≤ 60 s Wanduhr | Stämme/ha und Basalfläche über die Zeit gegen Ertragstafel ±20 % |
 | 4 | 10² km² leben ungesehen weiter | wer nach 50 Jahren zurückkehrt, findet den gewachsenen Wald | P · Flug | Rückkehr an 20 Orte nach 50 Spieljahren: Stammzahl, Höhen und Totholz im Band der Ertragstafel für 50 Jahre später (±20 %) an ≥ 90 % |
 | 5 | Kontinent: Zeitskalen vom Tag (Blüte öffnet) bis zum Jahrtausend (Grannenkiefer) | Lebensdauer je Wuchsform im Band (Kraut 1 Jahr bis Baum 10³ Jahre) | P | 1 000 Pflanzen: Alter-Größe-Beziehung je Wuchsform im Band der Literatur |
@@ -1154,7 +1154,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 |---|---|---|---|---|
 | 1 ◐ | Laubbäume + Wiese, 3 Saisonphasen an einem Ort | Kronendeckung Winter ≤ 0,3 × Sommer, Wiese Winter ≤ 0,5 × Sommer | P · Mess-Wiese | Pixelanteil der Krone im Zeitraffer (Klassen-Maske) |
 | 2 | 10 Arten, Phänologie je Art gestaffelt | Reihenfolge gegen Phänologie-Netz (Hasel vor Buche) | P | Kalender des Spiels gegen Beobachtungsreihe: Rangkorrelation ≥ 0,8 |
-| 3 | Blüte und Frucht als Ereignis (Wiesenblüte, Kirschblüte, Mast) an 10² Arten | Farbe und Deckung im Wochentakt | P · in der Blüte | 12-Wochen-Bildreihe gegen Webcam-Zeitreihe |
+| 3 | Blüte und Frucht als Ereignis (Wiesenblüte, Kirschblüte, Mast) an 10² Arten | Farbe und Deckung im Wochentakt | P · in der Blüte | 12-Wochen-Bildreihe gegen Webcam-Zeitreihe (2AFC ≤ 75 %) |
 | 4 | Region: Höhe und Breite verschieben den Kalender | Grünwelle 3–4 Tage je 100 m Höhe | P | Austriebsdatum über Höhe und Breite gegen Satelliten-NDVI |
 | 5 | Planet: Hemisphären, Trockenzeit, Monsun-Grün | NDVI-Jahreskurve je Biom | P · Orbit | Orbit-Zeitraffer gegen MODIS-NDVI, r ≥ 0,8 |
 | 6 | fremde Planeten: Jahre von Tagen bis Jahrhunderten, Doppelsterne | der Jahreslauf folgt der Bahn, nicht dem Erdkalender | P | 100 Planeten: Phänologie folgt der Einstrahlung, r ≥ 0,8 |
@@ -1171,7 +1171,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
-| 1 | Wiese dicht bis ~20 m, Wald licht | Boden-Sicht-Anteil je Ring 2–5/5–10/10–20 m wie im Wiesenfoto; Laub-Kante im Band | P · stehend an der Wiese | Ring-Bildanteil gegen Foto; Bildpaar gegen REF real-mischwald |
+| 1 | Wiese dicht bis ~20 m, Wald licht | Boden-Sicht-Anteil je Ring 2–5/5–10/10–20 m wie im Wiesenfoto; Laub-Kante im Band | P · stehend an der Wiese | Ring-Bildanteil gegen Foto (2AFC ≤ 85 %); Bildpaar gegen REF real-mischwald |
 | 2 | Wiese 0–40 m ohne Saum; Wald von innen (370–900 Stämme/ha, Unterholz 0,25–0,78) | Lichtflecken wandern mit der Sonne | P · im Wald-Innern, gehend | Bildpaar Wald-innen gegen REF; Ring-Bildanteil 20–40 m wie 0–20 m |
 | 3 | jede Pflanze bis 1 km ohne Sprung | Waldrand und Hang auf 1 km gegen Foto ≥ 0,7 | P · gehend und fahrend | Pop-Zähler unter Bewegung = 0 (Bild-Differenz ohne Kamera-Anteil); Bildpaar 1 km |
 | 4 | Horizont 10 km, Wald als Wald bis zum Kamm | Textur und Farbe am Hang wie im Landschaftsfoto | P · Flug | Blindtest Landschaftsfoto ↔ Spiel: Trefferquote ≤ 70 % |
@@ -1498,7 +1498,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
 | 1 | Säuger-Kadaver | gewittert, gefressen, sinkt in die Erde; JEDER Tod düngt die Zelle | P · Kadaver mit Fressern im Bild | Kadaver-Masse sinkt mit Fresser-Zahl; Nährstoff steigt nach jedem Tod (Wolf, Alter, Spieler) |
-| 2 | 10 Kadaver jeder Größe zugleich | Verwesungsstufen; Ankunftsfolge der Aasfresser emergent aus Witterung und Anflug | P · 10 Kadaver im Bild | Bildreihe 0/3/10/30 Tage gegen forensische Referenz; Gilde-Folge im Band von Kamerafallen-Studien |
+| 2 | 10 Kadaver jeder Größe zugleich | Verwesungsstufen; Ankunftsfolge der Aasfresser emergent aus Witterung und Anflug | P · 10 Kadaver im Bild | Bildreihe 0/3/10/30 Tage gegen forensische Referenz (2AFC ≤ 80 %); Gilde-Folge im Band von Kamerafallen-Studien |
 | 3 | Totholz eines Waldes über Jahrzehnte | Zerfallsklasse WÄCHST, Moos, Konsolen-Pilz, Ammenstamm mit Sämlingen | P · Altwald im Bild | Bildreihe 0/10/40 Spieljahre am selben Stamm; Totholz 10–30 % der Biomasse |
 | 4 | Pilze eines Bioms | Fruchtkörper nach Regen × Temperatur, Hexenringe | P | Pilzdichte 3–10 Tage nach Regen ≥ 5× Trockenzeit |
 | 5 | Boden jeder Zelle eines Kontinents | Streu → Humus → Profil, Tempo nach Klima | P | Streu-Halbwertzeit Tropen < 1 Jahr, Boreal > 5 Jahre |
@@ -1517,7 +1517,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
 | 1 | Brand-Zellen um das Dorf | Brand → Asche → Gras → Busch → Wald, Asche düngt | P · Brandfläche im Bild | Halm-, Asche- und Sämling-Zahlen über die Zeit im Fenster |
-| 2 | 1 km² Waldbrand aus Brennstoff und Wind | Mosaik mit Überlebenden-Inseln; Feuer-Regime je Biom | P · Überflug | Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe |
+| 2 | 1 km² Waldbrand aus Brennstoff und Wind | Mosaik mit Überlebenden-Inseln; Feuer-Regime je Biom | P · Überflug | Bildpaar nach 1/5/25 Spieljahren gegen die Yellowstone-1988-Fotoreihe (2AFC ≤ 80 %) |
 | 3 | ein Tal, 5 Störungsarten (Brand, Rodung, Flut, Lawine, Verlassen), auch frei ausgelöst | der Pfad hängt an der Ausgangslage: Boden, Samenbank, Überlebende | P | 5 Arten × 8 Saaten: Deckungs-Kurven im Band realer Chronosequenzen ≥ 80 % |
 | 4 | Primärsukzession auf nacktem Fels über 10³ Jahre: Lava, Gletschervorfeld | Flechte → Moos → Farn → Strauch → Wald | P · 1 000 Spieljahre in ≤ 60 s | Deckung nach 10/100/1 000 Jahren im Band der Hawaii-Chronosequenz |
 | 5 | verlassene Metropole ≥ 10⁴ Gebäude | Pflanzen sprengen Asphalt, Dächer fallen, Wald schließt sich | P · die Stadt im Bild | Bildpaar 0/30/100 Jahre gegen Fotoreihen verlassener Städte; Kronendeckung steigt |
@@ -1704,7 +1704,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 
 | Nr | Umfang | Tiefe | Preis | Richter |
 |---|---|---|---|---|
-| 1 | Matten, Biofilme, Algenbeläge sichtbar | Farbzonen folgen Temperatur und Licht (heiße Quelle, Watt, Fels) | P | Bildvergleich der Zonierung gegen Natur-Fotos |
+| 1 | Matten, Biofilme, Algenbeläge sichtbar | Farbzonen folgen Temperatur und Licht (heiße Quelle, Watt, Fels) | P | Bildvergleich der Zonierung gegen Natur-Fotos (2AFC ≤ 85 %) |
 | 2 | Zoom 1 m → 1 mm: Pilzfäden, Milben, Kolonien | Dichte im Band (~10⁹ Zellen je g Boden, sichtbar als Kolonien) | P · Zoom ohne Ladebalken | Bildvergleich am Ende des Zooms gegen Mikroskop-Aufnahmen |
 | 3 | Zoom auf 10⁻⁵ m an jedem Ort | die Gemeinschaft passt zum Milieu | P · Zoom ≤ 1 s | 100 Zufallsorte: 2AFC Zoom-Bild gegen Lichtmikroskopie desselben Lebensraums ≤ 75 %; Formen passen zum Lebensraum (Teich, Boden, Darm) ≥ 90 % |
 | 4 | 10⁶ Mikroben-Arten je Planet als Funktion | Mikroben tragen die Kreisläufe | P | Mutante „Mikroben aus“ → Streu bleibt liegen, Kreisläufe brechen sichtbar |
@@ -4870,7 +4870,7 @@ Nichts steht allein: der Vulkan formt die Küste, die Küste die Stadt, die Stad
 |---|---|---|---|---|
 | 1 | Relikte, 10³ an 10 Saaten | Findling, Moräne, Strandterrasse nur wo Eis oder Meer war | P | 1 000 Relikte: Ursache in der Geschichte des Orts = 100 % |
 | 2 | Gebirge und Becken | jede Kette ihr Zusammenstoß, jedes Becken seine Absenkung | P | 100 Saaten: Gipfel > 2 km an einer jemals konvergenten Grenze ≥ 95 % |
-| 3 | Täler, Canyons, Fjorde | antezedente Durchbrüche, Fjorde nur wo Eis war | P | Bildpaar Durchbruch/Fjord gegen Foto; Fjorde außerhalb jemals vereister Küsten = 0 |
+| 3 | Täler, Canyons, Fjorde | antezedente Durchbrüche, Fjorde nur wo Eis war | P | Bildpaar Durchbruch/Fjord gegen Foto (2AFC ≤ 75 %); Fjorde außerhalb jemals vereister Küsten = 0 |
 | 4 | Küsten | Rias, ertrunkene Täler, gehobene Strände aus der Meeresspiegel-Geschichte | P | 100 Saaten: Rias nur an überfluteten Flusstälern ≥ 95 %; Strandterrassen auf Höhen früherer Stände ±10 m |
 | 5 | Erd-Saat, 10³ Orte | Zeitreise vorwärts endet im Ankunftsbild | P | 1 000 Orte: Zustand(x, 0) aus der Zeit-Funktion = Ankunftsbild (Bildpaar) |
 | 6 | jede Welt | kein Gesetz der Landform neben der Geschichte | P | 1 000 Zufallsorte jeder Welt: Merkmale ohne Ursache = 0 |
