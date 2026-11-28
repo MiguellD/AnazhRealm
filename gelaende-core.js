@@ -106,6 +106,7 @@
                 // Die Regler des Gelände-Studios (LANDFORM_REGLER) reisen im Wildnis-Term — fehlt einer, gilt sein def.
                 const w = { art: "wildnis" };
                 for (const r of LANDFORM_REGLER) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
+                for (const r of ORT_GEOLOGIE) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
                 if (t.gross !== undefined) w.gross = grossNormal(t.gross, nein);
                 return w;
             }
@@ -459,13 +460,16 @@
         { id: "pedimentWinkel", gruppe: "kliffs", einheit: "°", min: 0.5, max: 7, step: 0.5, def: 2.5, law: "Neigung des Pediments" },
         { id: "schichtDicke", gruppe: "kliffs", einheit: "m", min: 8, max: 60, step: 1, def: 26, law: "Mächtigkeit einer Schicht" },
         { id: "hartAnteil", gruppe: "kliffs", einheit: "1", min: 0.3, max: 0.7, step: 0.05, def: 0.55, law: "Anteil der harten (kliffbildenden) Lage" },
-        // DIE FALTUNG (Karte 2 planet.geologie.gebirge#1): 0 = flach lagernde Bänke (die Heimat, das Kraton), 1 = die Schenkel der
-        // Falten fallen bis `FALTUNG.grad` — planetOrt setzt sie aus der Gebirgs-Stärke, der Fels-Stoff liest sie (`felsGeologie`).
-        { id: "faltung", gruppe: "kliffs", einheit: "1", min: 0, max: 1, step: 0.05, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
         // RAUHEIT
         { id: "rinnen", gruppe: "rauheit", einheit: "1", min: 0, max: 1.5, step: 0.05, def: 1, law: "Rinnen-Netz (Ebene 2) — Einschnitt" },
         { id: "detail", gruppe: "rauheit", einheit: "1", min: 0, max: 1, step: 0.05, def: 0.6, law: "hang-begrenztes Detail" },
     ]);
+    // DIE GEOLOGIE DES ORTS im Wildnis-Term (Karte 2 planet.geologie.gebirge#1) — Felder, die der Fels-Stoff liest und keine Landform:
+    // die Faltung der Bänke (0 = flach lagernd wie die Heimat und das Kraton, 1 = die Schenkel fallen bis `FALTUNG.grad`). Kein Regler
+    // des Gelände-Studios: sie ändert keine Höhe, und ihre Farbe trägt nur ein Fuß ≤ 4 m (am Fuß 1 m |Δ| 0,018 je Kanal, ab 4 m 0) —
+    // die Karte des Studios (30 m) sähe sie nie (gate:gelaende-studio „TOT“). planetOrt setzt sie aus der Gebirgs-Stärke, `ortErbgut`
+    // trägt sie, `erbgutNormal` klemmt sie, `felsGeologie` liest sie.
+    const ORT_GEOLOGIE = Object.freeze([{ id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" }]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
     // bei Basis − 3), E → RELIEF m (E tief = Gebirge).
     const OFFSET_KNOTEN = Object.freeze([
@@ -4321,8 +4325,10 @@
         let G = _felsGeoMemo.get(L.erbgut);
         if (G) return G;
         const P = landformRegler(L);
+        const t0 = L.erbgut.terme && L.erbgut.terme[0];
+        const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
         const m = Math.hypot(P.streichC, P.streichS);
-        if (!(P.faltung > 0) && !(m > 0)) G = FELS_GEO_HEIMAT;
+        if (!(faltung > 0) && !(m > 0)) G = FELS_GEO_HEIMAT;
         else {
             const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
             const k = TAU / FALTUNG.lambda;
@@ -4330,7 +4336,7 @@
                 te: FELS_TE,
                 cs: Math.cos(fall),
                 sn: Math.sin(fall),
-                amp: Math.tan((P.faltung * FALTUNG.grad * Math.PI) / 180) / k,
+                amp: Math.tan((faltung * FALTUNG.grad * Math.PI) / 180) / k,
                 k,
             });
         }
@@ -7258,7 +7264,8 @@
         if (![-1, 0, 1].includes(d.eis.zeit)) nein(`Δ eis.zeit ${d.eis.zeit} (−1, 0 oder 1)`);
         if (!d.wildnis || typeof d.wildnis !== "object") nein("Δ wildnis fehlt");
         for (const id of Object.keys(d.wildnis)) {
-            if (!LANDFORM_REGLER.some((r) => r.id === id)) nein(`Δ des unbekannten Reglers „${id}"`);
+            if (!LANDFORM_REGLER.some((r) => r.id === id) && !ORT_GEOLOGIE.some((r) => r.id === id))
+                nein(`Δ des unbekannten Reglers „${id}"`);
             if (!Number.isFinite(d.wildnis[id])) nein(`Δ wildnis.${id} ist keine Zahl`);
         }
         const H = ortGesetz(null);
@@ -7363,6 +7370,16 @@
             const dr = reglerDelta[r.id];
             if (dr !== undefined && !Number.isFinite(dr)) throw new Error(`ortErbgut: Δ ${r.id} ist keine Zahl`);
             const v = dr === undefined ? h : h + dr;
+            t[r.id] = Math.min(r.max, Math.max(r.min, v));
+        }
+        for (const r of ORT_GEOLOGIE) {
+            const dr = reglerDelta[r.id];
+            if (dr === undefined) {
+                if (w[r.id] !== undefined) t[r.id] = w[r.id];
+                continue;
+            }
+            if (!Number.isFinite(dr)) throw new Error(`ortErbgut: Δ ${r.id} ist keine Zahl`);
+            const v = (w[r.id] !== undefined ? w[r.id] : r.def) + dr;
             t[r.id] = Math.min(r.max, Math.max(r.min, v));
         }
         if (gross !== undefined) t.gross = gross;
@@ -9817,6 +9834,7 @@
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
         LANDFORM_REGLER: LANDFORM_REGLER,
+        ORT_GEOLOGIE: ORT_GEOLOGIE,
         OFFSET_KNOTEN: OFFSET_KNOTEN,
         RELIEF_KNOTEN: RELIEF_KNOTEN,
         NETZ_KANTE: NETZ_KANTE,

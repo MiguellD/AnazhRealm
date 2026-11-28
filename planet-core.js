@@ -3139,7 +3139,8 @@
       // DIE FALTUNG (Karte 2 planet.geologie.gebirge#1): die Bänke falten, wo die Kruste gestaucht wurde — orogenStaerke trägt das aktive
       // Gebirge UND das Gedächtnis der Nähte (eine Falte bleibt gefaltet, wenn das Gebirge erlischt); ab 400 m Gebirgs-Hub (st 0,08) die
       // volle Faltung, unter 50 m (st 0,01) keine. Der Kraton ohne Orogen trägt 0: flach lagernde Tafel wie die Heimat.
-      faltung: klemm(reglerZeile(og, 'faltung'), glatt(0.01, 0.08, st)),
+      // Kein Regler der Landform: das Feld der Geologie des Orts (gelaende-core ORT_GEOLOGIE, 0 … 1 — glatt trägt den Rand selbst).
+      faltung: glatt(0.01, 0.08, st),
     };
     o.krusteAlterMa = schAlter;   // das Alter der Scholle — der Kraton der Station gebirge#1 (> 1 500 Ma, wie `tafel`)
     // das Meer der Zeit: das Becken (meerKm, 10-Ma-Fächer) und das Eis der Bahn (planetKlimaGlobal meerGlazialM, Erd-Meter) — beide in der
