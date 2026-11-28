@@ -277,11 +277,14 @@ async function stadtStand(o) {
         const jeSame = new Map();
         for (const e of st.architectures || [])
             if (e && e.position) jeSame.set(e.seed >>> 0, [...(jeSame.get(e.seed >>> 0) || []), e]);
-        const m = { soll: s.nH, kacheln: 0, mitPlan: 0, wach: 0, plan: 0, haus: 0, huelle: 0, steht: 0, leer: [], ohneOrt: F && F.ohneOrt ? F.ohneOrt.size : -1, offen: 0, flug: !!(F && F.flug) }; // prettier-ignore
+        const m = { soll: s.nH, kacheln: 0, mitPlan: 0, wach: 0, plan: 0, haus: 0, huelle: 0, steht: 0, leer: [], ohneOrt: F && F.ohneOrt ? F.ohneOrt.size : -1, ohneOrtKachel: 0, ohneOrtH: 0, offen: 0, flug: F && F.flug ? F.flug.size : 0 }; // prettier-ignore
         for (let k = -s.ringe; k <= s.ringe; k++)
             for (let i = -s.ringe; i <= s.ringe; i++) {
                 const key = !i && !k ? s.key : s.cx + i + "," + (s.cz + k);
-                if (!(i || k) || r._viertelInfo(s.cx + i, s.cz + k)) m.kacheln++;
+                const vi = i || k ? r._viertelInfo(s.cx + i, s.cz + k) : null;
+                if (!(i || k) || vi) m.kacheln++;
+                // die Kachel, deren Platz keinen Ort trägt (`_zellOrt` null: Wasser, Hang): ihre Häuser stehen nie — die Zahl reist
+                if (vi && F && F.ohneOrt && F.ohneOrt.has(key)) [m.ohneOrtKachel, m.ohneOrtH] = [m.ohneOrtKachel + 1, m.ohneOrtH + (vi.nH | 0)]; // prettier-ignore
                 const q = B.get(key);
                 if (!q && (i || k) && r._zellOrtMemo && !r._zellOrtMemo.M.has(key)) m.offen++; // ihr Ort steht noch aus (Wasser bestellt)
                 if (!q || !q.plan || !Array.isArray(q.plan.slots)) continue;
@@ -331,7 +334,7 @@ function standUrteil(m) {
         v.push(`die Stadt steht nur in ihrem Kern: ${m.leer.length} Kacheln mit Plan ohne Bau und Hülle [${m.leer.slice(0, 8).join(" ")}]`); // prettier-ignore
     if (m.mitPlan <= 9 && m.kacheln > 9) v.push(`die Ferne trägt keinen Plan: ${m.mitPlan} von ${m.kacheln} Kacheln`);
     // DER UMFANG: das Wort steht ganz (Σ nH seiner Kacheln) — halb gebaut heißt halb, mit Zahl
-    if (!(m.steht >= m.soll)) v.push(`die Stadt steht mit ${m.steht} von ${m.soll} Häusern (${m.mitPlan} von ${m.kacheln} Kacheln mit Plan)`); // prettier-ignore
+    if (!(m.steht >= m.soll)) v.push(`die Stadt steht mit ${m.steht} von ${m.soll} Häusern (${m.mitPlan} von ${m.kacheln} Kacheln mit Plan${m.ohneOrtKachel ? `, ${m.ohneOrtKachel} ohne Ort mit ${m.ohneOrtH} Häusern` : ""})`); // prettier-ignore
     return v;
 }
 function standSelbsttest(taeterFaelle) {
