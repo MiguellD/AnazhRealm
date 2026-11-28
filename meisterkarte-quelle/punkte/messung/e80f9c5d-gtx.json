@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T22:20:15.621Z",
+ "zeit": "2026-11-28T22:22:19.363Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -11392,6 +11392,76 @@
    },
    "zeit": "2026-11-28T22:20:15.621Z",
    "abdruck": "a26aade3487f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.galaxien#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 1023 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät)",
+   "exit": 0,
+   "minuten": 0.04,
+   "grund": "ROT: S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 1023 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k51fbab8084a7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 2.4,
+   "fremd": {
+    "s": 4.6,
+    "takte": 2,
+    "fremdS": 12.28,
+    "kerne": 2.642,
+    "fensterKerne": 2.642,
+    "namen": [
+     [
+      "chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-8736-profil-W5zTZ5 --no-pr",
+      4.59
+     ],
+     [
+      "CompatTelRunner.exe",
+      3.02
+     ],
+     [
+      "Explorer.EXE",
+      1.16
+     ]
+    ],
+    "dienerS": 3.78,
+    "diener": [
+     [
+      "System",
+      2.78
+     ],
+     [
+      "dwm.exe",
+      0.69
+     ]
+    ],
+    "geraetS": 7.72,
+    "geraet": [
+     [
+      "SearchIndexer.exe",
+      4.17
+     ],
+     [
+      "MsMpEng.exe",
+      1.97
+     ],
+     [
+      "svchost.exe",
+      1.5
+     ]
+    ],
+    "eigenS": 8.13,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T22:22:19.363Z",
+   "abdruck": "25c171ed29ef",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
