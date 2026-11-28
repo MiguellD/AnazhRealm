@@ -4288,6 +4288,7 @@ class AnazhRealm_siedlung_bewohner {
         if (fort && Math.hypot(x0 - fort.x, z0 - fort.z) < window.__koerperCore.SCHRECK_GESETZ.gefahrM)
             lenk = { vx: fort.ux * b.tempo, vz: fort.uz * b.tempo };
         const bewegt = this._bewohnerSchritt(b, dtW, lenk);
+        if (+b.heim === 304883 || +b.heim === 651003) { const SPUR = (globalThis.__spur ||= []); SPUR.push({ wer: `${b.rolle} #${b.heim}`, h: +(this.state.timeOfDay * 24).toFixed(4), von: [+x0.toFixed(3), +z0.toFixed(3)], nach: [+g.position.x.toFixed(3), +g.position.z.toFixed(3)], lenk: lenk && [+(lenk.vx||0).toFixed(2), +(lenk.vz||0).toFixed(2), !!lenk.weg], wi: b.wi, n: b.weg && b.weg.length, q: b.weg && b.weg[b.wi] && [+b.weg[b.wi].x.toFixed(2), +b.weg[b.wi].z.toFixed(2)], rueck: +(b.rueck||0).toFixed(2), dtW: +dtW.toFixed(3), frist: b.frist && b.frist.c ? [+b.frist.c.vx.toFixed(2), +b.frist.c.vz.toFixed(2), !!b.frist.weg] : b.frist ? 'null-c' : null }); if (SPUR.length > 4000) SPUR.splice(0, 1000); } // SPUR-TEMP
         b.vx = (g.position.x - x0) / dt;
         b.vz = (g.position.z - z0) / dt;
         if (weg0 && (b.weg === weg0 || !b.weg)) b.gegangen = (b.gegangen || 0) + rest0 - (b.wegRest || 0);
@@ -4452,7 +4453,7 @@ class AnazhRealm_siedlung_bewohner {
             // gleich weit ist gleich weit — das Rauschen der Uhr (je 1e-14 m) ist kein Rückstand: dann geht der höhere Same vor
             // (bis heil-wackler entschied es zwischen zwei Pünktlichen, und wer wich, hing an der Laufzeit der Seite)
             const vor = Math.abs(rb - ro) < 1e-6 ? o.same < b.same : rb > ro;
-            if (!(o.weg && vor)) geachtet.push(i);
+            if (this._bewohnerGeachtet(o, vor)) geachtet.push(i);
             if (r2 < ((o.kR || K) + v * dt) ** 2) naechste.push(i);
         }
         // DIE WACHE: der Schritt mit (cx, cz) endet in keiner Kapsel (wer schon zu nah ist, entfernt sich) — sonst der, in
@@ -4558,6 +4559,18 @@ class AnazhRealm_siedlung_bewohner {
         }
         return halte({ vx: 0, vz: 0 });
     }
+
+    // WEN DIE ZEIT ACHTET (`_bewohnerAusweichen`, das Muster der Menge): den Stehenden und den Gehenden mit Vorrang — der
+    // Gehende ohne ihn weicht selbst. WER WARTET, STEHT: ein Gehender, der in diesem Takt nicht geht (sein Tempo 0 — er wartet
+    // vor einem anderen, `halte` 0/0), ist für den mit Vorrang ein Stehender, um den er geht. Bis hier ging der mit Vorrang durch
+    // ihn hindurch, als wiche er, und die Wache hielt beide: in der Stadt des main e80f9c5d stand wohnhaus #651003 ab 8,715 Uhr
+    // 0,72 m vor kind #304883 still (Weg 33/40, Wahl 0/0), das Kind pendelte ±0,16 m je Takt auf ihn zu und zurück (Weg 20/48,
+    // rueck 16 → 19 s) — 2 Steckenbleiber, frei rundum in jeder der zwölf Richtungen. `vor`: der Rückstand des Fragenden liegt
+    // über dem des anderen (bei gleichem der höhere Same).
+    _bewohnerGeachtet(o, vor) {
+        return !(o.weg && vor && (o.vx || o.vz));
+    }
+
 
     // UM DEN STEHENDEN (mensch.K3 Staffel 2, `_bewohnerAusweichen`): der erste Stehende `nb` auf dem Bein p → q (vor q, näher
     // als `K` an ihm) — der Punkt neben ihm (`K` + `umRandM` quer zum Bein, die Seite des Beins zuerst), von dem beide Beine

@@ -108,6 +108,7 @@ async function menschBuehnen() {
                     r._blockerNahe(x, z, 3, -Infinity, bau);
                     akten.push({
                         ...kurz(b),
+                        spur: (globalThis.__spur || []).filter((e) => e.wer === `${b.rolle} #${b.heim}`).slice(-40), // SPUR-TEMP
                         wegUm: b.weg ? b.weg.slice(Math.max(0, b.wi - 2), b.wi + 3).map((q) => [e1(q.x), e1(q.z), q._um ? "um" : ""]) : null,
                         linie: b.linie ? [e1(b.linie.x), e1(b.linie.z)] : null,
                         um: liste.filter((o) => o !== b && !o.drinnen && o.leib && ab(o.leib.position, { x, z }) < 3).map(kurz),
@@ -378,6 +379,9 @@ async function menschBuehnen() {
                   ]
                 : [
                       ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
+                      // (wer wartet, geht für die Zeit des Vorrangs noch: der mit Vorrang geht durch den Wartenden, die Wache hält
+                      // beide — der Stand vor dem Gesetz `_bewohnerGeachtet`, kind #304883 vor wohnhaus #651003 um 8,7 Uhr)
+                      ["bewohner-stadt-wartet", "_bewohnerGeachtet", () => (o, vor) => !(o.weg && vor), 7],
                       ["bewohner-stadt-blind", "_bewohnerWand"],
                       // (der Händler geht mittags heim: das Soll der Stunde nennt seinen Stand vor der Tür)
                       ["bewohner-stand-leer", "_bewohnerSoll", (alt) => (b, h) => ((s) => (b.rolle === "haendler" ? { ...s, ziel: b.orte.heim } : s))(alt.call(r, b, h))], // prettier-ignore
@@ -400,8 +404,10 @@ async function menschBuehnen() {
                           };
                       }, 19.5],
                       // (die Frage findet nie einen Knoten frei: jeder Ort ohne Anschluss und ohne Ausweg, um 7 Uhr der Morgengang —
-                      // die Strecke meldet ihn je Bewohner und Ort; zuletzt: das Netz merkt den leeren Ausweg)
-                      ["bewohner-ohne-weg", "_bewohnerAnschluss", () => () => -1, 7],
+                      // die Strecke meldet ihn je Bewohner und Ort; zuletzt: das Netz merkt den leeren Ausweg). Der Bruch gilt ab der
+                      // Geburt: die Pfade, die das gesunde Netz maß und jeder Mensch merkte (`_bewohnerPfadM`), maß es nie — bis hier
+                      // ging jeder seinen gemerkten Pfad an der Strecke vorbei, der Täter blieb ohne Zeile (main e80f9c5d: 0 Zeilen)
+                      ["bewohner-ohne-weg", "_bewohnerAnschluss", () => (S.liste.forEach((b) => (b.pfadM = null)), () => -1), 7], // prettier-ignore
                   ];
             for (const [t, ueber, mit = () => () => null, uhr = 5] of taeter ? T : [[]]) {
                 const [ab, M] = [[], voll ? ringMesser(S.liste) : wegeMesser(S.liste, taeter ? undefined : buchAb)];
@@ -1316,8 +1322,19 @@ async function menschBuehnen() {
             return spirale(um.x + 5 - P0.x, um.z - P0.z, 4, 1.5, (x, z) => {
                 if (!offen(x, z)) return null;
                 const t = neben(x, z);
-                // die Zeugen vor ihm in der Liste weichen zuerst und belegen ihren Ort (`_bewohnerZeuge`, in derselben Reihe)
+                // DIE ZEUGEN VOR IHM WEICHEN ZUERST und belegen ihren Ort — in der Reihe ihres Schrecks (kollektiv#2,
+                // `_bewohnerSchreckTakt`): wer die Tat binnen der Gefahr-Distanz sieht (`_bewohnerSchreckSieht`), erschrickt nach seiner
+                // Reaktionszeit (koerper `schreckZeit`) im ersten Takt, dessen Uhr sie erreicht, im selben Takt in der Reihe der Liste;
+                // die Wache weicht nie (sie naht). Bis hier galt die Reihe der Liste über zeugeM (das Gesetz vor kollektiv#2: alle im Takt
+                // der Tat) — im Start-Dorf des main e80f9c5d sagte sie für kind/kind #16036 −65,4/−188,7, das Gesetz gab −44,8/−192,1
                 const B = new Set(belegt);
+                const g2 = r._bewohnerSchreckSieht() ** 2;
+                const tickVon = (o) => {
+                    const tz = window.__koerperCore.schreckZeit(o.same);
+                    let [n, u] = [1, dt];
+                    while (u < tz) [n, u] = [n + 1, u + dt];
+                    return n;
+                };
                 // (wie `_bewohnerWeichen`: sein altes Weichen fällt, bevor er sein Soll liest — die Frage stellt es danach zurück)
                 const weichOrt = (o) => {
                     const alt = o.weichen;
@@ -1328,9 +1345,13 @@ async function menschBuehnen() {
                         o.weichen = alt;
                     }
                 };
-                for (const o of S.liste) {
-                    if (o === k) break;
-                    if (!o.leib || o.drinnen || o.amSteuer || o.ankunft || !o.ziel || ab(o.leib.position, t) ** 2 >= A.BEWOHNER.zeugeM ** 2) continue; // prettier-ignore
+                const nK = tickVon(k);
+                const vor = S.liste
+                    .map((o, i) => ({ o, i, n: tickVon(o) }))
+                    .filter(({ o }) => o !== k && o.leib && !o.drinnen && !o.amSteuer && !o.ankunft && o.ziel && !o.waffe && ab(o.leib.position, t) ** 2 < g2) // prettier-ignore
+                    .filter(({ i, n }) => n < nK || (n === nK && i < S.liste.indexOf(k)))
+                    .sort((a, c) => a.n - c.n || a.i - c.i);
+                for (const { o } of vor) {
                     const V = weichOrt(o);
                     if (V) B.add(V.ort);
                 }
@@ -2044,9 +2065,13 @@ async function menschBuehnen() {
         if (!taeter) return lauf();
         const sicht = {};
         for (const [t, [name, fn]] of Object.entries({
-            // die Kette trägt keinen Kontakt außer Haus (der Tag ohne Ort): der Ausbruch bleibt in den Häusern seiner Einschleppungen
-            "kontakt-leer": ["_bewohnerSeucheKontakte", (f) => function () {
-                return f.apply(this, arguments).map((k) => ({ geht: [], liegt: k.liegt }));
+            // die Kette trägt keinen Kontakt außer Haus (der Tag ohne Ort): der Ausbruch bleibt in den Häusern seiner Einschleppungen —
+            // am Krankenbett nur, wer im selben Haus wohnt (`heim`). Bis hier blieb `liegt` ganz: der Kranke hält seinen Tag draußen
+            // vor dem eigenen Haus (koerper `tagesPlan` krank: heim, drinnen false), und wer dort vorbeiging, blieb sein Kontakt —
+            // in der Stadt des main e80f9c5d trug das 238 von 1 357 (R0 1,56), der Täter fiel am R0 statt am Ausbruch
+            "kontakt-leer": ["_bewohnerSeucheKontakte", (f) => function (S) {
+                const L = (S && S.liste) || [];
+                return f.apply(this, arguments).map((k, i) => ({ geht: [], liegt: k.liegt.filter(([j]) => L[j] && L[i] && L[j].heim === L[i].heim) })); // prettier-ignore
             }], // prettier-ignore
             // der Satz liest die Seuche nicht (das Gesetz vor werk-am-ort-2: krank nur der Wurf der Woche)
             "seuche-ungelesen": ["_bewohnerSeucheKrank", () => () => false],
@@ -2297,6 +2322,7 @@ module.exports = {
             ["bewohner-wiederkehr", /Wiederkehr nach 1 h Abwesenheit: [1-9]/],
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],
             ["bewohner-stadt-rempeln", /Berührung: [1-9]/],
+            ["bewohner-stadt-wartet", /Stadt: Wege [^\n]*?, [1-9]\d* Steckenbleiber \([^#)]+ #\d+ um [\d.]+ Uhr bei/],
             ["bewohner-tuer", /Stadt: nicht über die Tür: [1-9]\d* von \d+ \([^·]*drinnen soll true, [\d.]+ m von seiner Tür/],
             ["bewohner-ohne-weg", /Stadt: ohne Weg: [1-9]\d* Bruch-Zeilen „erreicht keinen Weg frei“ im Buch des Melders \(\d+×; [^#]+ #\d+ — der Ort/], // prettier-ignore
         ],
