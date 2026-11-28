@@ -1,0 +1,13 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 23.4 s · Gesehen (das Auge der Art an der Pose): {"saat":"anazh-realm-seed","bew":366,"sied":5,"luftM":20632,"hirsch":{"taxon":"cervidae","achseMm":17.5,"cpd":5.7},"hirsche":3,"boden":[0.071,0.101,0.017],"gruen":[0.05,0.527,0.05],"kanteM":0.98,"orangeM":449.5,"gruenM":439.9,"dSorange":32.4,"dSgruen":30.9,"weissSchneeM":98.2,"orangeSchneeM":460.3,"menschOrangeM":3786.7,"menschGruenM":3462.5,"wolf":{"taxon":"canidae","achseMm":27.2,"cpd":8.7},"fell":[0.261,0.155,0.104],"beuteKanteM":0.79,"orte":96,"boeden":21,"tarn":{"dS":6.1,"dSmensch":6.2,"wolfM":244.9,"menschM":1480.1,"boden":[0.161,0.133,0.103],"ort":[-219.4,-1135.6]},"offen":{"dS":18.2,"dSmensch":18.5,"wolfM":415.8,"menschM":2361.6,"boden":[0.057,0.084,0.01],"ort":[-296.5,-1048.6]},"hier":{"boden":[0.064,0.092,0.013],"dS":16.1,"dSmensch":16.6,"wolfM":392.7,"menschM":2256.6},"kam":[-286.6424874629502,29.284863894467666,-1046.935322731572,-304.2442891663039,29.125634236657685,-1050.7005022486487]}
+@@ 23.4 s · erleben.sinne.gesehen S1 gemessen {"art":"gemessen","werte":{"abweichung_orange_gruen_pct":2.2,"orange_m":449.5,"gruen_m":439.9,"weiss_schnee_m":98.2,"orange_schnee_m":460.3,"mensch_orange_m":3786.7,"mensch_gruen_m":3462.5},"welt":{"hirsche":3,"entdeckt_
+@@ 23.4 s · erleben.sinne.gesehen S2 gemessen {"art":"gemessen","werte":{"distanz_minus_pct":41.1,"getarnt_m":244.9,"offen_m":415.8,"ds_getarnt":6.1,"ds_offen":18.2,"mensch_getarnt_m":1480.1,"mensch_offen_m":2361.6},"welt":{"boeden":21,"entdeckt_m":415.8},"taeter":n
+@@ 31.6 s · erleben.sinne.gesehen S3 gemessen {"art":"gemessen","werte":{"unterschied_pct":82.6,"wolf_m":392.7,"mensch_m":2256.6,"ds_wolf":16.1,"ds_mensch":16.6,"getarnt_wolf_m":244.9,"getarnt_mensch_m":1480.1},"welt":{"jaeger_augen":2,"entdeckt_m":392.7},"taeter":n
+@@ 31.6 s · erleben.sinne.gesehen S4 umfang {"art":"umfang","erzeugt":1,"was":"die Sitzung hält EINE Saat (anazh-realm-seed) — 20 Saaten verlangt; keine Färbung entsteht durch Selektion","t":31.6}
+@@ 31.6 s · erleben.sinne.gesehen S5 leser {"art":"leser","fehlt":"Bewohner tarnen sich nicht: das Auge des Wilds liest nur den Spieler und den hetzenden Jäger (stamm/kreatur-furcht.js `_kreaturSiehtM`), nie einen Bewohner — die Tracht kennt keine Jagd- neben der
+@@ 31.6 s · erleben.sinne.gesehen S6 umfang {"art":"umfang","erzeugt":1,"was":"die Sitzung hält EINEN Planeten (Saat anazh-realm-seed) — 20 Planeten verlangt, kein fremder Stern","t":31.6}
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
