@@ -1,0 +1,8 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 13.3 s · am Messort stadt-voll (ego) nach 13.3 s, 316 Takte, Anlauf stand
+@@ 13.4 s · Gestalt: Kulturen der Stadt {"provenzalisch":152,"italienisch":147,"marokkanisch":4,"gotisch":4} · alle Orte 4 · Gesetz 32 · Häuser 307
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
