@@ -61,9 +61,9 @@ Zeuge 3 ohne Lesung · Richter ROT an drei Saaten („Blickziel verdeckt“ von 
 
 ## Kopf 2 (auf main bbb97563; die Batterie lief am gemischten 9885e7c4, am bbb97563 erneut: Verträge, statik, kampf, welt-boot) — die sechs roten Schritte von Kopf 1, je vorher → nachher (lokal, swiftshader, je mit Selbsttest)
 
-**Front-Sprosse des nächsten Kopfs (Post 04:46):** `karte2.erleben.sinn.entdeckung#1` (Fach in `vision/pruefer/faecher.cjs`, Station liest das
-Prüfer-Urteil, Zeile P in `stationen/auge-klasse.cjs`, Sätze in `vision/pruefer/quellen.json`, Basis punkte-maschine 5e895684), danach
-`karte2.planet.erde.gestalt#1`; `wegfindung#1` bucht, sobald ihre Station an der GPU fährt.
+**Front-Sprosse des nächsten Kopfs (Post 04:46):** `karte2.erleben.sinn.entdeckung#1` — Fach, Leser des Prüfer-Urteils, Zeile P
+der Auge-Klasse und die Sätze leben im Zweig `punkte-maschine` (Basis damals 5e895684); danach `karte2.planet.erde.gestalt#1`;
+`wegfindung#1` bucht, sobald ihre Station an der GPU fährt.
 
 Der Kopf steht im Zweig `landmarken-9-2`: `landmarken-9` trägt Kopf 1 (dd490d1e auf main 948f68ee), ein glatter Commit auf dem
 heutigen main ist dort kein Fast-Forward, und force ist verboten.
@@ -121,6 +121,7 @@ Die lokalen Rötungen licht S0 und tag „3601 Takte“ sind an der GPU grün: d
 | Schritt | vorher | nachher | Schnitt |
 |---|---|---|---|
 | gate:stand-takt DRUCK-SOLL Staub (Soll ≤ 4 507) | 8 666 Einheiten, `_bodenFlaeche` 6 144 Rufe an 384 Ballen | 4 058, GRÜN | `_bodenSichtAt` (stamm/gelaende-boden.js): je Ecke EIN Gang über die Karten, `_bodenFlaeche` legt die Fläche jeder Karte in `E4[q][Ecke]` — vier Rufe je Zelle wie vor Kopf 2, derselbe Leser |
+| gate:wasser-leben G LEER (CI voll 14/18 am Kopf 2, Job 140851393174: eigenes Rot, keine Frist) | Graben 1 m: 0 Büschel neben dem Hieb (main 3) | 3 · Graben 3 m 81; die ganze Wand lokal nur K10 LEER, am main e80f9c5d in derselben Werkbank gleich rot | scripts/lib/wasser-linse.cjs `wasserGraben`: die Nah-Wiese wählt ihre Kacheln im Fächer des Blicks, die Probe erbte die Gier der Ankunft (Kopf 2: der Blick auf die Landmarke) — der Spieler blickt jetzt ins Land, wo die Wiese wächst (zum Wasser 0, stromauf 0, stromab 3, ins Land 3 · 81); jede Kachel trug an Kopf und main dieselben Büschel |
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
@@ -134,7 +135,7 @@ vorige in der Zuordnung (nie im Blatt), die Station trägt `richtung`, die Zensu
 |---|---|---|
 | Fach-Selbsttest | 21 / 0 | 22 GRÜN · 0 ROT |
 | Prüfer-Selbsttest | 35 GRÜN · 1 ROT | 42 GRÜN · 1 ROT (das ROT „Zensus am Stand“ geerbt: zensus.json am pm bucht 126 gegen 162) |
-| Wand `punkte.cjs liste` | ROT nur gelaende.K2#1/#2 (Wand HAKEN) | dieselben zwei, sonst nichts · 29 s |
+| Wand `liste` der Punkte-Maschine | ROT nur gelaende.K2#1/#2 (Wand HAKEN) | dieselben zwei, sonst nichts · 29 s |
 
 Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald/ort-fels am Gerät, kein Kristall-Satz (Commons-Geoden sind Handstücke).
 
