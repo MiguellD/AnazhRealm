@@ -29158,7 +29158,7 @@
   },
   "karte2.planet.kosmos.galaxien": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.galaxien#1 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#1 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#2 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#3 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#4 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#5 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#6 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#7 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.galaxien#1 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#1 gtx: ROT: S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 1023 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät) an e80f9c5d · karte2.planet.kosmos.galaxien#2 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#3 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#4 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#5 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#6 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#7 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.galaxien#1",
@@ -29174,10 +29174,10 @@
      "id": "karte2.planet.kosmos.galaxien#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 1023 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 1023 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -32586,7 +32586,7 @@
   },
   "karte2.same.entfaltung.akte": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.akte#2 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#3 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#4 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#5 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#6 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#7 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#8 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.akte#2 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#2 gtx: ROT: S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0) an e80f9c5d · karte2.same.entfaltung.akte#3 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#4 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#5 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#6 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#7 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.akte#8 radeon: ungemessen (R10) · karte2.same.entfaltung.akte#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.akte#2",
@@ -32601,10 +32601,10 @@
      "id": "karte2.same.entfaltung.akte#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Taten des Spielers (0 Edits, 0 Werke) — 10³ Edits und die Ankunft ohne sie (ein zweiter Neustart) trägt die Minute der Leiter nicht (verlangt 1000 Edits eines Spielers, die Welt erzeugte 0)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.same.entfaltung.akte#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 416,
+  "konsum": 418,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3241
+  "ohne": 3239
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T22:26:22.984Z",
+ "zeit": "2026-11-28T22:33:54.502Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
