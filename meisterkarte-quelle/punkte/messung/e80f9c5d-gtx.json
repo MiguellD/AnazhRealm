@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T14:24:23.977Z",
+ "zeit": "2026-11-28T14:50:24.927Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -4992,6 +4992,928 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.kopplung.leib#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: keine Planeten-Saat antwortet (der Fächer maß an keiner Adresse: 181 von 200 warfen (ALTER: die Epoche ohne Jahr (fail-closed))) · Fächer 0/200 Adressen (200 Saaten) in 30119 ms · Leser stamm/siedlung-bewohner.js:422 _bewohnerGenome · Gesetz stamm/koerper-leib · saaten 0 gegen Soll ≥ 200 ✗ · r ungemessen gegen Soll ≥ 0,7 ✗ · Täter: stamm/koerper-leib.js:49 _rollHumanoidGenome (skinTone aus dem Samen, keine Breite) · gemessen vor dem Wurf der Leiter nach 83,772 s: /eval: {\"ms\":244,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/ko",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: keine Planeten-Saat antwortet (der Fächer maß an keiner Adresse: 181 von 200 warfen (ALTER: die Epoche ohne Jahr (fail-closed))) · Fächer 0/200 Adressen (200 Saaten) in 30119 ms · Leser stamm/siedlung-bewohner.js:422 _bewohnerGenome · Gesetz stamm/koerper-leib · saaten 0 gegen Soll ≥ 200 ✗ · r ungemessen gegen Soll ≥ 0,7 ✗ · Täter: stamm/koerper-leib.js:49 _rollHumanoidGenome (skinTone aus dem Samen, keine Breite) · gemessen vor dem Wurf der Leiter nach 83,772 s: /eval: {\"ms\":244,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/ko",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "476ddd565061",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.leib#3": {
+   "gruen": false,
+   "zahl": "S3 stoffProzent 0 % gegen Soll ≥ 100 % ✗ · Täter: fachwerk-core.js DORF (kleidung = Schnitt der Epoche, kein Stoff aus Feld/Herde/Handel) · gemessen vor dem Wurf der Leiter nach 83,772 s: /eval: {\"ms\":244,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/ko",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S3 stoffProzent 0 % gegen Soll ≥ 100 % ✗ · Täter: fachwerk-core.js DORF (kleidung = Schnitt der Epoche, kein Stoff aus Feld/Herde/Handel) · gemessen vor dem Wurf der Leiter nach 83,772 s: /eval: {\"ms\":244,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/ko",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "852397ad75ca",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.leib#5": {
+   "gruen": false,
+   "zahl": "S5 die Messung der Leiter warf nach 83,772 s: /eval: {\"ms\":244,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.466:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v=1 · Täter: stamm/koerper-leib.js _rollHumanoidGenome (kh aus dem Samen, kein Jahr)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S5 die Messung der Leiter warf nach 83,772 s: /eval: {\"ms\":244,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.466:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v=1 · Täter: stamm/koerper-leib.js _rollHumanoidGenome (kh aus dem Samen, kein Jahr)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "2094568c8ad8",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.sport#1": {
+   "gruen": false,
+   "zahl": "S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "69a67619ca3c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.sport#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: kein Eis: unter 1178 Adressen kein Akt „Eis“ (koerper-core.js:5630 tagesPlan kennt schlaf · morgen · besuch · arbeit · spiel · mittag · abend; die Temperatur, stamm/bild-himmel.js:3063 _temperaturAt, hat im Tag keinen Leser) · Regen 107 → 0 Partien · Fächer 11 · regenRueckgangProzent 100 % gegen Soll ≥ 50 % ✓ · eisMaxC ungemessen gegen Soll < 0 °C ✗ · Täter: koerper-core.js:5630 tagesPlan (kein Eis, keine Temperatur)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: kein Eis: unter 1178 Adressen kein Akt „Eis“ (koerper-core.js:5630 tagesPlan kennt schlaf · morgen · besuch · arbeit · spiel · mittag · abend; die Temperatur, stamm/bild-himmel.js:3063 _temperaturAt, hat im Tag keinen Leser) · Regen 107 → 0 Partien · Fächer 11 · regenRueckgangProzent 100 % gegen Soll ≥ 50 % ✓ · eisMaxC ungemessen gegen Soll < 0 °C ✗ · Täter: koerper-core.js:5630 tagesPlan (kein Eis, keine Temperatur)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "cf4e5984b898",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.sport#3": {
+   "gruen": false,
+   "zahl": "S3 saaten 65 gegen Soll ≥ 200 ✗ · cramersV 0 gegen Soll ≥ 0,3 ✗ · Täter: fachwerk-core.js DORF (keine Sportstätte, kein Boden)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S3 saaten 65 gegen Soll ≥ 200 ✗ · cramersV 0 gegen Soll ≥ 0,3 ✗ · Täter: fachwerk-core.js DORF (keine Sportstätte, kein Boden)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "f40014558ebb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.sport#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Stadion und kein Spieltag: 0 Stadien unter 65 Plänen der Zellen (fachwerk-core.js DORF kennt keine Sportstätte; die Arena der Breite steht nur am Genesis-Ort, fachwerk-core.js:12865, als Fläche) und kein Spieltag im Verkehr (stamm/siedlung-verkehr.js:27 _ · verkehrPlusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: fachwerk-core.js DORF (kein Stadion), stamm/siedlung-verkehr.js (kein Spieltag)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Stadion und kein Spieltag: 0 Stadien unter 65 Plänen der Zellen (fachwerk-core.js DORF kennt keine Sportstätte; die Arena der Breite steht nur am Genesis-Ort, fachwerk-core.js:12865, als Fläche) und kein Spieltag im Verkehr (stamm/siedlung-verkehr.js:27 _ · verkehrPlusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: fachwerk-core.js DORF (kein Stadion), stamm/siedlung-verkehr.js (kein Spieltag)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "a9689922bb7c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.leben#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest weder Ernte noch Scheune (koe · umzugProzent ungemessen gegen Soll ≥ 10 % ✗ · tagGeaendertProzent ungemessen gegen Soll ≥ 10 % ✗ · umzugOhneProzent 0 % gegen Soll < 10 % ✓ · nennenAnteil ungemessen gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-bewohner.js (keine Not, kein Gedächtnis eines Ereignisses)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest weder Ernte noch Scheune (koe · umzugProzent ungemessen gegen Soll ≥ 10 % ✗ · tagGeaendertProzent ungemessen gegen Soll ≥ 10 % ✗ · umzugOhneProzent 0 % gegen Soll < 10 % ✓ · nennenAnteil ungemessen gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-bewohner.js (keine Not, kein Gedächtnis eines Ereignisses)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "d5f591a07540",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.kultur#3": {
+   "gruen": false,
+   "zahl": "S3 Umfang nicht erzeugbar: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-core.js:5630 tagesPlan), kein Ereignis der Saat am Himmel oder in der Ernte · festeProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: koerper-core.js tagesPlan (kein Fest, kein Kalender)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S3 Umfang nicht erzeugbar: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-core.js:5630 tagesPlan), kein Ereignis der Saat am Himmel oder in der Ernte · festeProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: koerper-core.js tagesPlan (kein Fest, kein Kalender)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "559f603239a4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.kultur#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Gebirge verschiebbar und keine Sprachgrenze am Gelände: 32 von 32 Zellen tragen einen heiligen Bau aus der Tafel ihres Samens, nie aus dem Gelände · grenzeFolgt ungemessen gegen Soll > 0 ✗ · mutante ungemessen gegen Soll = 0 ✗ · angepasstProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js DORF (kein Gelände, keine Sprachgrenze)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Gebirge verschiebbar und keine Sprachgrenze am Gelände: 32 von 32 Zellen tragen einen heiligen Bau aus der Tafel ihres Samens, nie aus dem Gelände · grenzeFolgt ungemessen gegen Soll > 0 ✗ · mutante ungemessen gegen Soll = 0 ✗ · angepasstProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js DORF (kein Gelände, keine Sprachgrenze)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "72b430a44628",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.kultur#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: keine Kaskade Vulkan → Kultur: der Plan liest kein Gelände und keinen Ausbruch (fachwerk-core.js:5183 DORF), kein Mythos, keine Sprachgrenze · andersZahl ungemessen gegen Soll ≥ 4 ✗ · mutante ungemessen gegen Soll = 0 ✗ · Täter: fachwerk-core.js DORF (keine Kaskade Geologie → Kultur)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: keine Kaskade Vulkan → Kultur: der Plan liest kein Gelände und keinen Ausbruch (fachwerk-core.js:5183 DORF), kein Mythos, keine Sprachgrenze · andersZahl ungemessen gegen Soll ≥ 4 ✗ · mutante ungemessen gegen Soll = 0 ✗ · Täter: fachwerk-core.js DORF (keine Kaskade Geologie → Kultur)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "dacaa3805d41",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.kreislauf#1": {
+   "gruen": false,
+   "zahl": "S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "e5d8ebc8fbc5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
+  },
+  "karte2.mensch.kopplung.antwort#2": {
+   "gruen": false,
+   "zahl": "S2 die Messung der Leiter warf nach 23,621 s: /eval: {\"ms\":23617,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.466:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v · Täter: stamm/siedlung-ort.js _autoSettlementCellInfo (keine Erreichbarkeit)",
+   "exit": 0,
+   "minuten": 3.28,
+   "grund": "ROT: S2 die Messung der Leiter warf nach 23,621 s: /eval: {\"ms\":23617,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.466:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v · Täter: stamm/siedlung-ort.js _autoSettlementCellInfo (keine Erreichbarkeit)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c324eb8af0d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 196.1,
+   "fremd": {
+    "s": 197.5,
+    "takte": 90,
+    "fremdS": 54.11,
+    "kerne": 0.274,
+    "fensterKerne": 0.413,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.97
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w154900-s x listen/kandidat-gtx-e80f9c5d-w154900-s.t",
+      5.27
+     ]
+    ],
+    "dienerS": 35.63,
+    "diener": [
+     [
+      "System",
+      16.86
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.59
+     ]
+    ],
+    "geraetS": 85.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      62.2
+     ],
+     [
+      "svchost.exe",
+      20.56
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 493.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T14:50:24.927Z",
+   "abdruck": "1ae49a0e9b97",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -5035,7 +5957,8 @@
   "kaa7b89d93c49": "hVVdj5swEPwveWxLDRgOY6kPznFVUjVS7q2va7MGLgQimxxVqv73CnJwfJxUPyV3s97ZmVnnzybDErBK0VG1wa8vdsM3YaoeNOXil9gJIcSz+N8J5l/b592j+PZt82VzAXWCrLu2rjZ886n7UwkVNtNuyk+l4mQ8dPx0bJOAEPY92OlAtP2NFl7RsWhe0dzLY+X5SPlbayKEeOxgyhSXxpKykARkBfkZnatpsCi/qr5MP4AbSk7aJ5EdCdHkRpL2fYSnO//ZNaXEtHYa0Dhc4iINGfIl8GozkOjAVfeN38AyCjw2zMkScUiGMTNCmBD7hGzJCxEHQfJ21V1Clc4n8LwYHiIu2n3n0RKfFoCNUxaVHfp7aRRr913n9rCqMdA6N8C8RPNWhMzzAjmQ3nbSdHItCnV5tXbWjNE09BknJF5iM7SFyhvnYmqJ1aBN7Ece8O167uxydfSUEUgJTC41zwGrDM2Mg0uVfvA4+c2Wl57gjAacCvI3aOzSyJeTDBKyW3Mpe+J9i4F4QJnPvFlhZy557QRO52txHMy+Hz3GTY2QbB07q/LCnOdy6QB9l/Kfa4o2hxSNc6ptM6IpRoEr7xuyT8idC9suK9+HGzwEADYJDGFE7FZa2lo3LRh0sst1CE2AYRRyIfYrcAPn80iLMqBLI23TBX1Kw491GAackM/3hVkPfV8L54ZFiWNuVURj/pgES/CrgbMDMjOF1oP7MlQ6/iisLZaNI+u6GbhQ11VhJ0k1NfzYW7mfeJ1kz8Hhu2if5hHYC6HXFvddatOMLwVIGgRcZwkjhOklujCN04LKB3hEJSLlXe4W0BuaEjOcyak9D/yUk1ZN2A4PePJ5FuTbyu1bgZ3Qlb3aQWkFgQz5B9a0aE4SqtO4jpDSkP8QQmwP4jgX5uXSrUO/NosjxKPI7HmBv793F1REQl6REnzXDaY/M/3/LqbWRfdykhyuNoeyeYf8/Qc=",
   "ke87295bdcf9b": "bVVdb6MwEPwvebweXcBQjKU+OB9SI11O7U9YwxpoCEQ2Caec7r+fICEN0H1DzO4MM2vzd3HEZI8ZPX/aulqIxY/Fz4XFMzmWzJnM86ddiEWceD4xIT9kVyClXHWwxBTHxkJZKEBVYX4g52QaKsrnpG/TL+iGSkC7kdk7gIYLrNvX12lrqSitnQY1DY0usZCTmAJPNkNFDp50T3YDqyjweCKgL76WuzXcKuuft2tYwidMhims0rFaz4vxJRKy3a6k/JiqTAukximLyg68XhrF2hUDGbS7WY/B1rkg5SWZWxNxzwvUIHbZ2dlZM2nU5cnaERlnaehzARBPsRnZIskb52hqRdXgSexHHorl3O3seHL0oyJUCrmaep0jVRmZkQaXJfrFE/CHT4fu8UAGnQrzGzR2WeSrL28A4G2upeyF9xSD8IBxn3ujxi5EOHcGp3JU70PI19Lt8CK5QzI5I7VJXpjD2C4dkO8y8Wsu0eaYknH2tW3uaEZR4CrRE2zXcNXCl9POr48bMkRE/rAwwEG+zby0tW5aNORkx9OwNAGFUSik3M7ADR4Od1mMI5sGaZtu0R9l+LEOw0AAPF0Pyvyjr8fCuVBR0n1vk4jF0+FngwcHVWYKrYfkVZjo+LtFbalsHFXXzaCDuW4SCmBQPYb9u49x+5DzOvsImnLZbsbxb+VUd89Qm+Z+M6BiQSB0tuYAXE/RhWmcFpN8gEdMEbHv9vtCpqSMRjZqz0M/FdDqq+4Ll/I9ul0F+mm0wJf5xII6gyt7soPDCQYqFN9E0pLZK6z292OIKQv79Vvu5PvIk80q644BnDmMvVqfpVxJudu8PfjK9Y3oSAkcTa2L7laEHE82x7L5+iX8+w8=",
   "kdbb9efad9966": "bVXRcpswEPwXPzYlBwiC0Ewe5JA2nqk7ySec4ATYGDwSNh13+u8dbOMYyL2yp1vt7om/iz2mW8zpcWObeiEW3xbfFxaP5FgyRzKPG7sQizj1fGJCXgqklC89LDXlvrVQlQpQ1VjsyDmYlsrqMT236Sd0QyWge5X5O4CGEyTd8/O0tVKUNU6LmoZGl1jISUyBB5ujIgcP+jzsClZR4PFUwLl4ItcJXCsH4FKuEljCBiaHKayzMVvPi/EpErJbSSk/piyzEql1qrK2w1wvi2LtimEYdOtZj8HOOSEVFZlrE3HPC9RAdtnL2UszadTVwdrRMM6y0OcCIJ5ic7JlWrTO3jSK6kGT2I88FMu52vn+4Oh7RqgUcjXVukCqczIjDi5L9ZMn4A+fHrrFHRl0aiyu0Nhlka8+tQGAtzmX6kz8PGIgHjDuc2/U2JsKx17gTI7qfTD5UrobPqQ3SC5nQ21alGY3lksH5LtM/JpTtAVmZJxtY9sbmlEUuOqyDasELlz4ctr5ebnBQ0Tkd4EBDvJtpqVtdNuhISffH4bQBBRGoZByNQO3uNvdaDGObGqkbfug39PwYx2GgQB4uCzK/NKXtXBOVFZ0y20asVi8JHIKPhrcOahyU2o9uK/CVMdfhbWjqnVU07QDF+a6aSiAQX1v+O+zlas7r5P8I1j/kN3rOAKrGZ3zhMa0t9cBFQsCofOEA3A9RZemdTpMiwEeMUXERJ+5CfREpqKcRlJqz0M/E9BdE5f0SYiuz4F+GIX4NHP6VFIvcm0PdlA5xUCF4gtbOjJbhfX2toqYsfAcweVavo9F2ez7VYAjh7FWyVHKFynXP0f45PrW7SmFvWl02b+MUODBFli1n7+Ff/8B",
-  "kc39085d26cf9": "bVXRbptAEPwXP7YlCxyE46Q8nEOqWKqr5BP2YA+IMVh3YCpX/fcK2zgGsk9Int0dZmbx39UB0x3m9PBhm3olVt9WP1YWj+RYMkcyDx92JVZx6vnEhLwUSCmfB1hqykNroSoVoKqx2JPTmZbK6iE9t+lHdEMloH+R+RuAhhMk/dPTvLVSlDVOi5rGRpdYyEnMgZ3NUZGDnT4vu4JVFHg8FXAunshtAtfKAbiUmwTW8AGzYQrrbMrW82J8jITsN1LK9znLrERqnaqs7bjXy6JYu2JcBv120WOwd05IRUXm2kTc8wI1kl0Pcg7SzBp11Vk7WcZZFvpcAMRzbE62TIvWOZhGUT1qEvuRh2K9VDs/dI6+Z4RKIVdzrQukOicz4eCyVD96Av7w+dAd7smgU2NxhcYui3z1qQ0AvC65VGfi5xUj8YBxn3uTxsFUOA4CZ3JSb6PJl9L9+EN6g+RysdSmRWn2U7l0QL7LxK8lRVtgRsbZNba9oRlFgasu17BJ4MKFr+edny83eoiI/C4wwEG+LrS0jW57NOTkh24MTUBhFAopNwtwi/v9jRbjyOZG2nYI+j0NP9ZhGAiA75dDWb705SycE5UV3XKbRiyeDz8a3DuoclNqPTqvwlTHXwW1p6p1VNO0Iw/mumkogEF9b/bvs42bO5+T/D3Y/pT5y9T+jZzzPm9oTHv7MqBiQSB0nnAArufo0rROj2kxwiOmiNhX+T6RqSiniYza89DPBPTpHdNgfPg+CfBpObGkQeDadnZUOMVAheILS3oyO4X17naGmLHwHL/1Vr7dKZJL+ZwPZwBHDlOtkqPcyERuX16HwQdK4WAaXQ5fQSiwswVW7edfwL//"
+  "kc39085d26cf9": "bVXRbptAEPwXP7YlCxyE46Q8nEOqWKqr5BP2YA+IMVh3YCpX/fcK2zgGsk9Int0dZmbx39UB0x3m9PBhm3olVt9WP1YWj+RYMkcyDx92JVZx6vnEhLwUSCmfB1hqykNroSoVoKqx2JPTmZbK6iE9t+lHdEMloH+R+RuAhhMk/dPTvLVSlDVOi5rGRpdYyEnMgZ3NUZGDnT4vu4JVFHg8FXAunshtAtfKAbiUmwTW8AGzYQrrbMrW82J8jITsN1LK9znLrERqnaqs7bjXy6JYu2JcBv120WOwd05IRUXm2kTc8wI1kl0Pcg7SzBp11Vk7WcZZFvpcAMRzbE62TIvWOZhGUT1qEvuRh2K9VDs/dI6+Z4RKIVdzrQukOicz4eCyVD96Av7w+dAd7smgU2NxhcYui3z1qQ0AvC65VGfi5xUj8YBxn3uTxsFUOA4CZ3JSb6PJl9L9+EN6g+RysdSmRWn2U7l0QL7LxK8lRVtgRsbZNba9oRlFgasu17BJ4MKFr+edny83eoiI/C4wwEG+LrS0jW57NOTkh24MTUBhFAopNwtwi/v9jRbjyOZG2nYI+j0NP9ZhGAiA75dDWb705SycE5UV3XKbRiyeDz8a3DuoclNqPTqvwlTHXwW1p6p1VNO0Iw/mumkogEF9b/bvs42bO5+T/D3Y/pT5y9T+jZzzPm9oTHv7MqBiQSB0nnAArufo0rROj2kxwiOmiNhX+T6RqSiniYza89DPBPTpHdNgfPg+CfBpObGkQeDadnZUOMVAheILS3oyO4X17naGmLHwHL/1Vr7dKZJL+ZwPZwBHDlOtkqPcyERuX16HwQdK4WAaXQ5fQSiwswVW7edfwL//",
+  "k0c324eb8af0d": "bVVdb6MwEPwvebw7unwWY6kPTumpOV2k9iesYQ00BCIbwimn++8nSKABuk88zHrHM7Pm7+aEyQEzevgwdbXhm2+bHxuDZ7IM6TPphw+z4ZsocVzyuLgWCCGee1iii1NjoCwkoKwwP5LV6oaK8iEZ2tQj2oHk0L2I7A1AwQXiTkz1Ip6elseUktLaalDReIhNXsCIL4GtyVCSha0aBt/AMvQdlnAYisViH8OtMgAmxC6GLXyA2AvIu9V0iVU6v4HjRPgYctHthBDvS3xaIDVWWVRmnO+kYaRsPg6Fbr/q0dhZF6S8JH1rIuY4vhxJb3tperkWjapsjZkNY14auIwDREtsRqZI8sY66VpSNWoTuaGDfLu+d3ZqLXXPCKVEJpea50hVRnrGwfYS9ehw+MOWhx7wSBqtCvMbNLK90JWf2gDA65pLORAfRozEfY+5zJk19ubCuRc4FbN6G82+lprilkyQbB07k+SFPs7lUj65tsd/rymaHFPS1qE2zYT2KPRted2QXQxXLmy77Py83OghIrK7wAAD8brS0tSq6VCTlZ3aMTQ+BWHAhditwA0ejxMtj6G3NNI0fdDvabiRCgKfA3y/Lsz60te1sC5UlDTlNgm9iD/H/hJ81ni0UGa6UGp0XwaJir4Ka0dlY8m6bkYunm0nQS9JdW/422Dl7s7rOHv39z9F9jKPwE4ItbZ4mFLrZnopUHq+z1UWMwCmluhCN1aHST7CQ08SeV/l/EK6pIxmcirHQTfl0CV3bP3x4/ssyJf1iQX1QlemNaPSCfoy4F9Y05E+SKwO0zpi6gX8lxBiuxdvc2Ges34dhrVZ1LAW5vA6x1/fuxMlcNK1KvrXEXJsTY5l8/m7+Pcf"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
