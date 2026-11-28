@@ -1,0 +1,33 @@
+Kandidat der Station karte2.erleben.kopplung.wahrnehmung#2 (Cloud-Bahn wind-wahl) — ZWISCHENSTAND
+Basis: origin/punkte-maschine f096a319, meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js (S2 ≈ Z. 5405–5545).
+Diff: k2-zusammenspiel.diff in diesem Verzeichnis. Nie auf punkte-maschine geschoben.
+
+WARUM
+Der Richter der Sprosse heißt „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב, das Soll ist K.soll(..., { key: "ueberlebenFaktor" }).
+Die Station füllt roh[2].werte aber NIE mit ueberlebenFaktor; sie misst nur die Lage (lageWindM, die rote Zeile). Damit kann
+die Sprosse auf keinem Kopf grün werden, auch wenn die Welt den Richter trägt — die Station misst den Richter nicht.
+
+WAS DER KANDIDAT TUT (additiv, an S2)
+- JAGD_AN über den Fächer (stationen/faecher.js): die Jagden der Station #1 (g2.js witterungJagd — vier Wölfe 25 m um ein Kitz,
+  verbunden, der Spieler 150 m fern, ≤ 5 400 Schritte = 90 s Kreatur-Takt) an 16 Orten um den Spieler × zwei Läufe:
+  „mit“ (das Gesetz, tetrapoda VERHALTEN.furcht.windWahl) und „ohne“ (derselbe EINE Regler 0 im Memo des Verhaltens-Gesetzes,
+  wie scentRangeM 0 den Gegenlauf der Witterung in g2.js trägt). Kein Flag, kein Zwilling.
+- Beide Läufe im Wind eines bewölkten Tags (das Wort des Spielers „cloudy“, ohne Übergang, im finally zurück). Grund mit Zahl:
+  an der Mess-Wiese trägt der sonnige Tag in Nasen-Höhe (1 m) 0,24–1,16 m/s, der bewölkte 1,48–5,24 m/s; die Fahne ist
+  σ = √(0,5² + (0,176·u)²) breit — in der Windstille (u ≤ σ) trägt sie nach allen Seiten, die Lage gegen sie hat keine Seite.
+- ueberlebenFaktor = lebenMit / lebenOhne, nur wenn beide Läufe ≥ 16 gleiche Jagden zählen, windWahl im Gegenlauf 0 und im Lauf > 0.
+- Zeuge zusätzlich: jagden ≥ 16, risseOhne ≥ 2 (ein Gegenlauf ohne Risse hat keine Zähne). Zwei neue Attrappen (ohne Jagd;
+  ohne Risse im Gegenlauf) stehen ROT, das Grün-Beispiel trägt die neuen Felder.
+- Auf main e80f9c5d (ohne _kreaturWindWahl, ohne Regler) meldet JAGD_AN „fehlt: kein Regler furcht.windWahl im
+  Verhaltens-Gesetz“ — der Täter beim Namen.
+
+GEMESSEN (Nachbau in der Kreatur-Linse, Probe windwahl, scripts/lib/kreatur-proben.cjs, headless Null-Renderer)
+- main e80f9c5d: lage 0 Wind-Rufe, gedreht 0 m; Gegenlauf 5/16 ↔ 5/16 überleben, Faktor 1,0.
+- wind-wahl: lage gedreht 0,258 m (Rauschen 0); Gegenlauf unter Wolken-Wind 13/16 ↔ 8/16 überleben (3 ↔ 8 Risse), Faktor 1,63.
+
+KOSTEN
+32 Adressen × ≤ 5 400 Schritte; die Linse maß ≈ 19 s für beide Läufe; die Frist ms 45 000.
+
+STATION NICHT GEFAHREN: die Station läuft in der Sitzung der Werkbank (punkte.cjs fahreSitzung, PUNKTE_SITZUNG_LOG, Port+20000)
+am Spiel-Baum des Zweigs punkte-maschine — diese Cloud-Bahn trägt die Sitzung nicht und holt den Zweig nicht (Auftrag: Stationen
+einzeln über die rohe Adresse). Der Nachbau (Probe windwahl) ist der Richter, bis der Koordinator den Kandidaten fährt.

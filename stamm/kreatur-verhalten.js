@@ -3009,20 +3009,23 @@ class AnazhRealm_kreatur_verhalten {
                             this._kreaturZustandStempel(creature, "flucht");
                             // DIE FLUCHT IST DER SPRINT DER GESTALT (Welle LF, STEUER sprintTempo): ein Fluchttier galoppiert
                             // davon (vorher ein Trab, 1,6 × Schlendern — jede Hetze holte es ein, jeder Mensch auch)
-                            // DER FLUCHTWEG QUER AUS DER FAHNE (wahrnehmung#2, `_kreaturWindWahl`): steht die Bedrohung windab — in der
-                            // Fahne der Beute, aus der der Jäger sie wittert —, dreht die Flucht um m = k · cos zur Seite des Winds, die
-                            // vom Jäger fortführt; die Fahne ist schmal (halber Winkel asin(σ/u)), quer verliert er sie
-                            let [ax, az] = fd > 1e-6 ? [fx / fd, fz / fd] : [0, 0];
+                            // DER FLUCHTWEG QUER AUS DER FAHNE (wahrnehmung#2, `_kreaturWindWahl`): die Beute, die ihre Lage gewählt hat,
+                            // kennt den Wind — steht die Bedrohung windab, in der Fahne, aus der der Jäger sie wittert, dreht die Flucht um
+                            // m = k · cos zur Seite des Winds, die vom Jäger fortführt; die Fahne ist schmal (halber Winkel asin(σ/u)),
+                            // quer verliert er sie. Die Flucht bricht die Lage: die Rast im Wind beginnt danach neu
+                            const fv = fd > 1e-6 ? this._kreaturSprint(creature, hueftL) / fd : 0;
+                            direction.set(fx * fv, 0, fz * fv);
                             const WW = this._kreaturWindWahl(creature);
-                            const m = WW.k * Math.max(0, -(ax * WW.x + az * WW.z));
+                            const m = fd > 1e-6 ? WW.k * WW.lage * Math.max(0, -(fx * WW.x + fz * WW.z) / fd) : 0;
                             if (m > 0) {
-                                const q = -WW.z * ax + WW.x * az < 0 ? -1 : 1;
-                                [ax, az] = [ax * (1 - m) - WW.z * q * m, az * (1 - m) + WW.x * q * m];
-                                const l = Math.hypot(ax, az) || 1;
-                                [ax, az] = [ax / l, az / l];
+                                const q = -WW.z * fx + WW.x * fz < 0 ? -1 : 1;
+                                const [ax, az] = [
+                                    (fx / fd) * (1 - m) - WW.z * q * m,
+                                    (fz / fd) * (1 - m) + WW.x * q * m,
+                                ];
+                                const l = (Math.hypot(ax, az) || 1) / (fv * fd);
+                                direction.set(ax / l, 0, az / l);
                             }
-                            const fv = fd > 1e-6 ? this._kreaturSprint(creature, hueftL) : 0;
-                            direction.set(ax * fv, 0, az * fv);
                         } else {
                             this._kreaturZustandStempel(creature, null);
                             // V18.472 (C2) — die EINE Wander-Quelle (Charakter statt Rauschen); wer sich fürchtet, ruht und äst

@@ -3388,9 +3388,10 @@ async function kreaturProben(r, T, opts) {
     // den Jäger führt (`_scentAt` am EINEN Wind `_windAt`), liest die Beute: (A) die Lage am Takt wie die Station (das Kitz allein
     // an 5 Orten um den Spieler × drei Läufe — der Wind, derselbe Wind = das Rauschen, der gedrehte Wind über die Hülle `_windAt`,
     // die jeden Ruf zählt; je Lauf 300 Schritte): der Takt liest den Wind, und gedreht steht das Kitz anders als im Rauschen.
-    // (B) der Gegenlauf am Riss: Jagden des Rudels (vier Wölfe 25 m um ein Kitz, verbunden, der Spieler 150 m fern — die Jagden der
-    // Station wahrnehmung#1, `witterungJagd`) mit der Wind-Wahl des Gesetzes und dieselben Jagden mit furcht.windWahl 0 (der EINE
-    // Regler im Memo des Verhaltens-Gesetzes, wie scentRangeM 0 den Gegenlauf der Witterung trägt); gezählt die Überlebenden ──
+    // (B) der Gegenlauf am Riss: Jagden des Rudels (vier Wölfe um ein Kitz, verbunden, der Spieler 150 m fern — die Jagden der
+    // Station wahrnehmung#1, `witterungJagd`; das Kitz rastet zuerst allein, dann steht das Rudel im Anlauf) mit der Wind-Wahl des
+    // Gesetzes und dieselben Jagden mit furcht.windWahl 0 (der EINE Regler im Memo des Verhaltens-Gesetzes, wie scentRangeM 0 den
+    // Gegenlauf der Witterung trägt); gezählt die Überlebenden ──
     await buehne("windwahl", async (restore) => {
         r.setGameMode("pfad");
         ruhigSpieler();
@@ -3401,7 +3402,24 @@ async function kreaturProben(r, T, opts) {
             restore.push(() => (A._verhaltenGesetzMemo = V0));
         }
         const dt = 1 / 60;
-        const lage = await teil("lage", () => {
+        // DER WIND DES TAGS: beide Teile im Wind eines bewölkten Tags (das Wort des Spielers „bewölkt“, `_setWeather` ohne Übergang;
+        // in Nasen-Höhe 1,5–5 m/s an der Mess-Wiese) — im sonnigen Tag (0,2–1,2 m/s) weht leiser Zug unter dem fühlbaren Wind
+        // (furcht.windWahlFuehlMS, Beaufort 2), die Beute hat keine Seite zu wählen (k 0)
+        const imWind = (fn) => {
+            const alt = s.weather;
+            const setze = (w) => {
+                s.weatherEffectTime = 0;
+                r._setWeather(w, "human");
+                window.__uebergangFaellt(r);
+            };
+            try {
+                setze(opts?.wetter || "cloudy");
+                return Object.assign({ wetter: s.weather }, fn());
+            } finally {
+                setze(alt);
+            }
+        };
+        const lage = await teil("lage", () => imWind(() => {
             const ab = [];
             const W = { dreh: false, rufe: 0 };
             decke(
@@ -3438,14 +3456,18 @@ async function kreaturProben(r, T, opts) {
             }
             const mittel = (f) => rund(L.reduce((q, x) => q + x[f], 0) / L.length, 3);
             return { laeufe: L.length * 3, windRufe: W.rufe, lageWindM: mittel("windM"), lageRauschM: mittel("rauschM"), je: L };
-        });
+        }));
         await stelle({ lage }, "lage");
         const jagd = await teil("jagd", () => {
-            const N = opts?.jagden || 16;
+            const N = opts?.jagden || 48;
+            const RAST_S = 1.5 * A._verhaltenGesetz().furcht.windWahlLageS || 0; // die Lage steht nach ihrer Rast (furcht.windWahlLageS)
+            // DER ANLAUF: das Rudel steht in der Witterung der Beute (0,9 × jagd.scentRangeM), aber vor seiner Pirsch — dort zahlt
+            // sich die Lage aus (das Auge, das windab wacht, die Flucht quer aus der Fahne); im Hetz-Ring entscheidet der Sprint
+            const ANLAUF_M = 0.9 * A._verhaltenGesetz().jagd.scentRangeM;
             const lauf = (gegen) => {
                 const V = A._verhaltenGesetzMemo;
                 if (gegen) A._verhaltenGesetzMemo = Object.assign({}, V, { furcht: Object.assign({}, V.furcht, { windWahl: 0 }) });
-                const o = { gegen, windWahl: A._verhaltenGesetz().furcht.windWahl ?? null, n: 0, jagden: 0, risse: 0, rissS: [] };
+                const o = { gegen, windWahl: A._verhaltenGesetz().furcht.windWahl ?? null, k: 0, n: 0, jagden: 0, risse: 0, rissS: [] };
                 try {
                     for (let i = 0; i < N; i++) {
                         leer(1);
@@ -3457,29 +3479,29 @@ async function kreaturProben(r, T, opts) {
                         pm.set(ort.x + 150, r._voxelSurfaceY(ort.x + 150, ort.z + 20) + 1.8, ort.z + 20);
                         const beute = tier(ort, "wesen", 0.6);
                         ruhig(beute);
+                        // DIE RAST VOR DER JAGD: das Kitz allein, RAST_S Kreatur-Zeit — es wählt seine Lage (mit Wind-Wahl) oder steht
+                        // windblind (ohne); dann das Rudel ANLAUF_M um den Ort, an dem es steht
+                        for (let k = 0; k < RAST_S / dt; k++) {
+                            ruhigSpieler();
+                            takt(dt);
+                        }
+                        const b0 = beute.position;
                         const woelfe = [];
                         for (let j = 0; j < 4; j++) {
                             const a = Math.PI + (j - 1.5) * 0.5 + i * 0.7;
-                            const [x, z] = [ort.x + Math.cos(a) * 25, ort.z + Math.sin(a) * 25];
+                            const [x, z] = [b0.x + Math.cos(a) * ANLAUF_M, b0.z + Math.sin(a) * ANLAUF_M];
                             woelfe.push(tier({ x, y: r._voxelSurfaceY(x, z), z }, "wolf"));
                         }
                         woelfe.forEach(ruhig);
                         r._kreaturVerbinden(woelfe);
                         o.n++;
                         let hetze = false;
-                        let k = 0;
-                        const WW0 = r._kreaturWindWahl(beute);
-                        const mx = woelfe.reduce((q, c) => q + c.position.x, 0) / 4 - ort.x, mz = woelfe.reduce((q, c) => q + c.position.z, 0) / 4 - ort.z;
-                        const D = { cos: rund((mx * WW0.x + mz * WW0.z) / Math.hypot(mx, mz), 2), k: rund(WW0.k, 2), fluchtS: null, dFlucht: null, hetzeS: null };
-                        (o.je || (o.je = [])).push(D);
-                        for (; k < 5400; k++) {
+                        o.k += r._kreaturWindWahl(beute).k / N;
+                        for (let k = 0; k < 5400; k++) {
                             ruhigSpieler();
                             takt(dt);
-                            if (D.fluchtS === null && beute.userData._motionZustand === "flucht") [D.fluchtS, D.dFlucht] = [rund(k * dt, 1), rund(Math.min(...woelfe.map((c) => ab(c.position, beute.position))), 1)];
-                            if (D.hetzeS === null && woelfe.some((c) => c.userData._motionZustand === "hetzen")) D.hetzeS = rund(k * dt, 1);
                             if (woelfe.some((c) => c.userData._motionZustand === "hetzen")) hetze = true;
                             if (s.leichname.includes(beute)) {
-                                D.riss = rund(k * dt, 1);
                                 o.risse++;
                                 o.rissS.push(rund(k * dt, 1));
                                 break;
@@ -3491,28 +3513,12 @@ async function kreaturProben(r, T, opts) {
                     A._verhaltenGesetzMemo = V;
                     leer(1);
                 }
+                o.k = rund(o.k, 2);
                 return o;
             };
-            // DER WIND DES TAGS: beide Läufe im Wind eines bewölkten Tags (das Wort des Spielers „bewölkt“, `_setWeather` ohne
-            // Übergang; in Nasen-Höhe 1,5–5 m/s an der Mess-Wiese, k ≈ 0,8 × windWahl) — in der Windstille des sonnigen Tags
-            // (0,2–1,2 m/s) trägt die Fahne nach allen Seiten, und die Wind-Wahl hat keine Seite (k 0)
-            const wetterAlt = s.weather;
-            const wort = opts?.wetter || "cloudy";
-            const setze = (w) => {
-                s.weatherEffectTime = 0;
-                r._setWeather(w, "human");
-                window.__uebergangFaellt(r);
-            };
-            let mit, ohne;
-            try {
-                setze(wort);
-                mit = lauf(false);
-                ohne = lauf(true);
-            } finally {
-                setze(wetterAlt);
-            }
+            const { mit, ohne } = imWind(() => ({ mit: lauf(false), ohne: lauf(true) }));
             const [um, uo] = [mit.n - mit.risse, ohne.n - ohne.risse];
-            return { wetter: wort, mit, ohne, faktor: uo > 0 ? rund(um / uo, 2) : um > 0 ? Infinity : null };
+            return { wetter: opts?.wetter || "cloudy", mit, ohne, faktor: uo > 0 ? rund(um / uo, 2) : um > 0 ? Infinity : null };
         });
         return { lage, jagd };
     });
