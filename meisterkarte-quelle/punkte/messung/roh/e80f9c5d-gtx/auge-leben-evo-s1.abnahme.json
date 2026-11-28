@@ -66,13 +66,13 @@
  "bild": {
   "w": 1920,
   "h": 1080,
-  "mittel": 89.8,
+  "mittel": 89.9,
   "sigma": 31.6,
   "schwarz": 0,
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 116.62 m · Luma 89.8 σ 31.6 schwarz 0.0 % weiß 0.0 % · Stand 18.546.466 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal",
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 116.62 m · Luma 89.9 σ 31.6 schwarz 0.0 % weiß 0.0 % · Stand 18.546.466 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal",
  "rot": [],
  "urteil": "GRÜN"
 }

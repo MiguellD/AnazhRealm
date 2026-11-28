@@ -1,0 +1,12 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@PUNKTE@@ ZEIT dorf 4.1 s
+@@PUNKTE@@ ZEIT leben.kopplung.leben-formt-planet 36.4 s
+@@PUNKTE@@ ZEIT leben.kopplung.evolution-planet 58.0 s
+@@PUNKTE@@ ZEIT leben.kopplung.stadt-im-netz 317.8 s
+@@PUNKTE@@ FEHLER Error: /eval: {"ms":0,"fehler":"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\09dd2d6a-63a6-4c4a-a39a-19e7f9952610.dmp","stapel":["at stirb (C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\AnazhRealm-mess\\.claude\\worktrees\\punkte-gtx\\scripts\\lib\\welt-boot.cjs:1455:15)","at Timeout._onTimeout (C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\AnazhRealm-mess\\.c |     at H.ruf (eval at <anonymous> ([eval]:1:1), <anonymous>:12:70) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async H.seite (eval at
+@@PUNKTE@@ PROBE 317.8 s · Exit 2
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
