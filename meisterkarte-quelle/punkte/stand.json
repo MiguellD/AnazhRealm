@@ -5663,7 +5663,7 @@
   },
   "karte2.erleben.klang.ereignis": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.ereignis#3 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#4 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#5 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#6 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#7 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.ereignis#3 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#3 gtx: ROT: S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus an e80f9c5d · karte2.erleben.klang.ereignis#4 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#5 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#6 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#7 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.klang.ereignis#3",
@@ -5678,10 +5678,10 @@
      "id": "karte2.erleben.klang.ereignis#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.klang.ereignis#4",
@@ -32718,7 +32718,7 @@
   },
   "karte2.same.entfaltung.gleichheit": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: ROT: S1 · ROT Leser fehlt: Horizont-Linie G2 ↔ G3 an gleicher Pose: die Probe fährt an einem Gerät, kein Leser legt die Linie je Gerät in die Akte und vergleicht sie über Radeon ↔ GTX — Haken vision/buche-2.cjs:261 (je Standardgerät der Sprosse: der Fingerabdruck des Geräts an fester Pose neben dem des anderen, desselben Kopfs) an e80f9c5d · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.gleichheit#1",
@@ -32734,10 +32734,10 @@
      "id": "karte2.same.entfaltung.gleichheit#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Horizont-Linie G2 ↔ G3 an gleicher Pose: die Probe fährt an einem Gerät, kein Leser legt die Linie je Gerät in die Akte und vergleicht sie über Radeon ↔ GTX — Haken vision/buche-2.cjs:261 (je Standardgerät der Sprosse: der Fingerabdruck des Geräts an fester Pose neben dem des anderen, desselben Kopfs)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: Horizont-Linie G2 ↔ G3 an gleicher Pose: die Probe fährt an einem Gerät, kein Leser legt die Linie je Gerät in die Akte und vergleicht sie über Radeon ↔ GTX — Haken vision/buche-2.cjs:261 (je Standardgerät der Sprosse: der Fingerabdruck des Geräts an fester Pose neben dem des anderen, desselben Kopfs)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 370,
+  "konsum": 372,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3288
+  "ohne": 3286
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T18:01:04.460Z",
+ "zeit": "2026-11-28T18:17:38.211Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
