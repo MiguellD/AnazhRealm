@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T20:44:14.485Z",
+ "zeit": "2026-11-28T21:01:47.478Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9352,6 +9352,76 @@
    },
    "zeit": "2026-11-28T20:44:14.485Z",
    "abdruck": "21db706045e1",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.geist.absicht#3": {
+   "gruen": false,
+   "zahl": "S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.21,
+   "grund": "ROT: S3 ROT: Umfang nicht erzeugbar: 10⁴ Bewohner über einen Sprung von 10 J: die Welt trägt 1357 Bewohner in 1 Siedlungen (die Stadt 1357), keiner trägt ein Ziel (gemessen 1357, Soll 10000 Bewohner) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k037717809c18",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 12,
+   "fremd": {
+    "s": 15.3,
+    "takte": 7,
+    "fremdS": 5.91,
+    "kerne": 0.387,
+    "fensterKerne": 0.394,
+    "namen": [
+     [
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w215759-s x listen/kandidat-gtx-e80f9c5d-w215759-s.t",
+      1.61
+     ],
+     [
+      "Explorer.EXE",
+      1.05
+     ],
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      0.94
+     ]
+    ],
+    "dienerS": 3.05,
+    "diener": [
+     [
+      "System",
+      1.5
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.77
+     ]
+    ],
+    "geraetS": 6.05,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      4.06
+     ],
+     [
+      "svchost.exe",
+      1.63
+     ],
+     [
+      "SearchIndexer.exe",
+      0.19
+     ]
+    ],
+    "eigenS": 42.69,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:01:47.478Z",
+   "abdruck": "1ea4ce47cee4",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
