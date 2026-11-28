@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 12 s · am Messort stadt-voll (ego) nach 12.0 s, 279 Takte, Anlauf stand
+@@ 37.8 s · Spiel an stadt-voll um 18.56 Uhr (Tag 0): 62 Gäste des Treffs, Feld {"L":25,"B":10} · 40 Tage: 20 Läufe (78 Läufer, ρ 0.7485) · 127 Gänge (der Stärkere 0.8346) · 100 Partien (5654 Züge, 0 regelwidrig) · jetzt 24 Zuschauer, 23 mit Blick am Geschehen
+@@ 57.1 s · am Messort genesis (ego) nach 19.3 s, 650 Takte
+@@ 57.1 s · Sport am Genesis-Ort: 0 Bewohner · Akte jetzt {} · um 15 Uhr {} · Sport-Akte 0/0 · Arena {"x":236.504319,"z":108.007903,"r":32.26840560052511} · Geräte 0
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
