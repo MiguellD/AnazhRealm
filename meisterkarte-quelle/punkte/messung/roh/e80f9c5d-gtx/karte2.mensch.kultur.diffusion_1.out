@@ -1,0 +1,8 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 11.1 s · am Messort stadt-voll (ego) nach 11.1 s, 285 Takte, Anlauf stand
+@@ 11.2 s · Diffusion: 5 Orte, Regionen binnen 2 km 2, Paar {"paar":1,"regionen":2,"d":651,"orte":["Lusi","Bänmun"],"grenze":0,"abseits":0.029411764705882353}
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
