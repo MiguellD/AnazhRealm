@@ -1,0 +1,1274 @@
+{
+ "plan": "karte2.planet.kosmos.welten#1",
+ "adapter": "[linse-gpu] nvidia/pascal",
+ "schritte": {
+  "fenster": {
+   "exit": 0,
+   "json": {
+    "ms": 5,
+    "fenster": [
+     1920,
+     1080
+    ],
+    "takte": 0
+   },
+   "rest": "{\n \"ms\": 5,\n \"fenster\": [\n  1920,\n  1080\n ],\n \"takte\": 0\n}\n"
+  },
+  "umstellen": {
+   "exit": 0,
+   "json": {
+    "ms": 2701,
+    "ort": "wiese",
+    "sicht": "ego",
+    "pose": null,
+    "welt": null,
+    "spieler": [
+     -280.4,
+     -1045.6
+    ],
+    "wiese": {
+     "messung": {
+      "x": -280.4,
+      "z": -1045.6,
+      "y": 27.48,
+      "hang": 1.81,
+      "rauh": 0.14,
+      "nass": 0,
+      "krone": 0.033,
+      "baeume": 3,
+      "kranz": 0.496,
+      "imBlick": 0,
+      "horizont": 2.6,
+      "blick": [
+       -289.6,
+       -1049.5
+      ],
+      "gras": 1
+     },
+     "befunde": []
+    },
+    "takte": 235,
+    "steht": true,
+    "chunks": 81,
+    "gier": -1.9717,
+    "dorfZug": false,
+    "ortTakt": [],
+    "dorfSchwebt": null,
+    "anlauf": null,
+    "auge": null
+   },
+   "rest": "{\n \"ms\": 2701,\n \"ort\": \"wiese\",\n \"sicht\": \"ego\",\n \"pose\": null,\n \"welt\": null,\n \"spieler\": [\n  -280.4,\n  -1045.6\n ],\n \"wiese\": {\n  \"messung\": {\n   \"x\": -280.4,\n   \"z\": -1045.6,\n   \"y\": 27.48,\n   \"hang\": 1.81,\n   \"rauh\": 0.14,\n   \"nass\": 0,\n   \"krone\": 0.033,\n   \"baeume\": 3,\n   \"kranz\": 0.496,\n   \"imBlick\": 0,\n   \"horizont\": 2.6,\n   \"blick\": [\n    -289.6,\n    -1049.5\n   ],\n   \"gras\": 1\n  },\n  \"befunde\": []\n },\n \"takte\": 235,\n \"steht\": true,\n \"chunks\": 81,\n \"gier\": -1.9717,\n \"dorfZug\": false,\n \"ortTakt\": [],\n \"dorfSchwebt\": null,\n \"anlauf\": null,\n \"auge\": null\n}\n"
+  },
+  "kugel-heim": {
+   "exit": 0,
+   "json": {
+    "ms": 8359,
+    "ergebnis": {
+     "ende": "ok",
+     "stand": {
+      "version": "18.546.466",
+      "uhr": 0.5,
+      "wetter": "sunny",
+      "saison": "summer"
+     },
+     "puffer": [
+      1920,
+      1080
+     ],
+     "u8len": 8294400,
+     "kurve": 5,
+     "belicht": 1.8744,
+     "csm": true,
+     "dlWirft": true,
+     "kaskaden": 3,
+     "sonne": [
+      0,
+      0.827,
+      -0.562
+     ],
+     "sonnenHoeheGrad": 55.8,
+     "spieler": [
+      -280.4,
+      28.1,
+      -1045.6
+     ],
+     "auge": [
+      -289.61,
+      33.76,
+      -1044
+     ],
+     "kugeln": [
+      {
+       "name": "W-sonne",
+       "alb": 0.8,
+       "c": [
+        -286.61,
+        28.16,
+        -1049.5
+       ],
+       "scheibe": null
+      },
+      {
+       "name": "G-sonne",
+       "alb": 0.18,
+       "c": [
+        -288.61,
+        28.2,
+        -1049.5
+       ],
+       "scheibe": null
+      },
+      {
+       "name": "G-schatten",
+       "alb": 0.18,
+       "c": [
+        -290.61,
+        28.25,
+        -1049.5
+       ],
+       "scheibe": [
+        -290.61,
+        33.21,
+        -1052.87
+       ]
+      },
+      {
+       "name": "W-schatten",
+       "alb": 0.8,
+       "c": [
+        -292.61,
+        28.32,
+        -1049.5
+       ],
+       "scheibe": [
+        -292.61,
+        33.28,
+        -1052.87
+       ]
+      }
+     ],
+     "ortSuche": 1,
+     "ort": [
+      -289.6,
+      28.1,
+      -1049.5
+     ],
+     "varianten": [
+      {
+       "tag": "A-welt",
+       "dlIntensitaet": 6.739
+      },
+      {
+       "tag": "B-ohneEmpfang",
+       "dlIntensitaet": 6.739
+      },
+      {
+       "tag": "C-ohneSonne",
+       "dlIntensitaet": 0
+      }
+     ],
+     "dlIntensitaet": 6.739,
+     "schuesse": [
+      {
+       "W-sonne": {
+        "px": 17108,
+        "clip": 0,
+        "mitte": [
+         1402,
+         547
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.384,
+         "n": 1474,
+         "sRGB": 214
+        },
+        "sonne": {
+         "Y": 0.4719,
+         "n": 201
+        },
+        "abgewandt": {
+         "Y": 0.0421,
+         "n": 1541
+        },
+        "profilNS": {
+         "-0.8": "0.0408/519",
+         "-0.6": "0.0409/1256",
+         "-0.4": "0.0423/1741",
+         "-0.2": "0.0461/2086",
+         "0.0": "0.0536/2304",
+         "0.2": "0.1209/2416",
+         "0.4": "0.2045/2388",
+         "0.6": "0.2827/2212",
+         "0.8": "0.3775/1737",
+         "1.0": "0.4617/449"
+        }
+       },
+       "G-sonne": {
+        "px": 16240,
+        "clip": 0,
+        "mitte": [
+         1108,
+         543
+        ],
+        "rPx": 73,
+        "oben": {
+         "Y": 0.1089,
+         "n": 1489,
+         "sRGB": 112
+        },
+        "sonne": {
+         "Y": 0.12,
+         "n": 199
+        },
+        "abgewandt": {
+         "Y": 0.011,
+         "n": 1586
+        },
+        "profilNS": {
+         "-0.8": "0.0113/459",
+         "-0.6": "0.0111/1167",
+         "-0.4": "0.011/1647",
+         "-0.2": "0.0122/1977",
+         "0.0": "0.0138/2194",
+         "0.2": "0.0309/2297",
+         "0.4": "0.0517/2283",
+         "0.6": "0.0729/2098",
+         "0.8": "0.1041/1681",
+         "1.0": "0.1182/437"
+        }
+       },
+       "G-schatten": {
+        "px": 16406,
+        "clip": 0,
+        "mitte": [
+         811,
+         537
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.0221,
+         "n": 1493,
+         "sRGB": 34
+        },
+        "sonne": {
+         "Y": 0.0255,
+         "n": 196
+        },
+        "abgewandt": {
+         "Y": 0.011,
+         "n": 1614
+        },
+        "profilNS": {
+         "-0.8": "0.0115/488",
+         "-0.6": "0.0113/1189",
+         "-0.4": "0.0112/1674",
+         "-0.2": "0.0122/1989",
+         "0.0": "0.0132/2223",
+         "0.2": "0.0136/2321",
+         "0.4": "0.0156/2298",
+         "0.6": "0.0176/2116",
+         "0.8": "0.0224/1676",
+         "1.0": "0.0248/432"
+        }
+       },
+       "W-schatten": {
+        "px": 17657,
+        "clip": 0,
+        "mitte": [
+         511,
+         530
+        ],
+        "rPx": 70,
+        "oben": {
+         "Y": 0.079,
+         "n": 1505,
+         "sRGB": 94
+        },
+        "sonne": {
+         "Y": 0.0958,
+         "n": 178
+        },
+        "abgewandt": {
+         "Y": 0.043,
+         "n": 1612
+        },
+        "profilNS": {
+         "-0.8": "0.0403/573",
+         "-0.6": "0.0411/1338",
+         "-0.4": "0.0432/1830",
+         "-0.2": "0.0478/2173",
+         "0.0": "0.0509/2383",
+         "0.2": "0.0539/2500",
+         "0.4": "0.0593/2447",
+         "0.6": "0.0656/2228",
+         "0.8": "0.0793/1766",
+         "1.0": "0.0929/419"
+        }
+       }
+      },
+      {
+       "W-sonne": {
+        "px": 17108,
+        "clip": 0,
+        "mitte": [
+         1402,
+         547
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.3842,
+         "n": 1474,
+         "sRGB": 214
+        },
+        "sonne": {
+         "Y": 0.4719,
+         "n": 201
+        },
+        "abgewandt": {
+         "Y": 0.0426,
+         "n": 1541
+        },
+        "profilNS": {
+         "-0.8": "0.0421/519",
+         "-0.6": "0.0419/1256",
+         "-0.4": "0.0431/1741",
+         "-0.2": "0.0469/2086",
+         "0.0": "0.054/2304",
+         "0.2": "0.1213/2416",
+         "0.4": "0.2048/2388",
+         "0.6": "0.2829/2212",
+         "0.8": "0.3772/1737",
+         "1.0": "0.4617/449"
+        }
+       },
+       "G-sonne": {
+        "px": 16240,
+        "clip": 0,
+        "mitte": [
+         1108,
+         543
+        ],
+        "rPx": 73,
+        "oben": {
+         "Y": 0.1089,
+         "n": 1489,
+         "sRGB": 112
+        },
+        "sonne": {
+         "Y": 0.12,
+         "n": 199
+        },
+        "abgewandt": {
+         "Y": 0.0111,
+         "n": 1586
+        },
+        "profilNS": {
+         "-0.8": "0.0118/459",
+         "-0.6": "0.0113/1167",
+         "-0.4": "0.0115/1647",
+         "-0.2": "0.0122/1977",
+         "0.0": "0.014/2194",
+         "0.2": "0.0309/2297",
+         "0.4": "0.0517/2283",
+         "0.6": "0.0729/2098",
+         "0.8": "0.1041/1681",
+         "1.0": "0.1182/437"
+        }
+       },
+       "G-schatten": {
+        "px": 16406,
+        "clip": 0,
+        "mitte": [
+         811,
+         537
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.1113,
+         "n": 1493,
+         "sRGB": 113
+        },
+        "sonne": {
+         "Y": 0.1196,
+         "n": 196
+        },
+        "abgewandt": {
+         "Y": 0.0116,
+         "n": 1614
+        },
+        "profilNS": {
+         "-0.8": "0.0118/488",
+         "-0.6": "0.0115/1189",
+         "-0.4": "0.0117/1674",
+         "-0.2": "0.0124/1989",
+         "0.0": "0.014/2223",
+         "0.2": "0.0314/2321",
+         "0.4": "0.0526/2298",
+         "0.6": "0.0733/2116",
+         "0.8": "0.1058/1676",
+         "1.0": "0.1178/432"
+        }
+       },
+       "W-schatten": {
+        "px": 17657,
+        "clip": 0,
+        "mitte": [
+         511,
+         530
+        ],
+        "rPx": 70,
+        "oben": {
+         "Y": 0.3961,
+         "n": 1505,
+         "sRGB": 217
+        },
+        "sonne": {
+         "Y": 0.4869,
+         "n": 178
+        },
+        "abgewandt": {
+         "Y": 0.0439,
+         "n": 1612
+        },
+        "profilNS": {
+         "-0.8": "0.0416/573",
+         "-0.6": "0.0422/1338",
+         "-0.4": "0.0442/1830",
+         "-0.2": "0.0483/2173",
+         "0.0": "0.0555/2383",
+         "0.2": "0.1244/2500",
+         "0.4": "0.2094/2447",
+         "0.6": "0.2807/2228",
+         "0.8": "0.3886/1766",
+         "1.0": "0.4722/419"
+        }
+       }
+      },
+      {
+       "W-sonne": {
+        "px": 17108,
+        "clip": 0,
+        "mitte": [
+         1402,
+         547
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.2356,
+         "n": 1474,
+         "sRGB": 172
+        },
+        "sonne": {
+         "Y": 0.283,
+         "n": 201
+        },
+        "abgewandt": {
+         "Y": 0.0868,
+         "n": 1541
+        },
+        "profilNS": {
+         "-0.8": "0.0647/519",
+         "-0.6": "0.0736/1256",
+         "-0.4": "0.0866/1741",
+         "-0.2": "0.1012/2086",
+         "0.0": "0.1227/2304",
+         "0.2": "0.1404/2416",
+         "0.4": "0.1663/2388",
+         "0.6": "0.1915/2212",
+         "0.8": "0.2351/1737",
+         "1.0": "0.2768/449"
+        }
+       },
+       "G-sonne": {
+        "px": 16240,
+        "clip": 0,
+        "mitte": [
+         1108,
+         543
+        ],
+        "rPx": 73,
+        "oben": {
+         "Y": 0.067,
+         "n": 1489,
+         "sRGB": 84
+        },
+        "sonne": {
+         "Y": 0.0779,
+         "n": 199
+        },
+        "abgewandt": {
+         "Y": 0.0247,
+         "n": 1586
+        },
+        "profilNS": {
+         "-0.8": "0.0213/459",
+         "-0.6": "0.0224/1167",
+         "-0.4": "0.0249/1647",
+         "-0.2": "0.0294/1977",
+         "0.0": "0.0333/2194",
+         "0.2": "0.0369/2297",
+         "0.4": "0.0435/2283",
+         "0.6": "0.0518/2098",
+         "0.8": "0.067/1681",
+         "1.0": "0.0763/437"
+        }
+       },
+       "G-schatten": {
+        "px": 16406,
+        "clip": 0,
+        "mitte": [
+         811,
+         537
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.0682,
+         "n": 1493,
+         "sRGB": 85
+        },
+        "sonne": {
+         "Y": 0.0776,
+         "n": 196
+        },
+        "abgewandt": {
+         "Y": 0.0249,
+         "n": 1614
+        },
+        "profilNS": {
+         "-0.8": "0.0213/488",
+         "-0.6": "0.0229/1189",
+         "-0.4": "0.0252/1674",
+         "-0.2": "0.0297/1989",
+         "0.0": "0.0338/2223",
+         "0.2": "0.0378/2321",
+         "0.4": "0.0444/2298",
+         "0.6": "0.0522/2116",
+         "0.8": "0.0681/1676",
+         "1.0": "0.0754/432"
+        }
+       },
+       "W-schatten": {
+        "px": 17657,
+        "clip": 0,
+        "mitte": [
+         511,
+         530
+        ],
+        "rPx": 70,
+        "oben": {
+         "Y": 0.2415,
+         "n": 1505,
+         "sRGB": 174
+        },
+        "sonne": {
+         "Y": 0.2896,
+         "n": 178
+        },
+        "abgewandt": {
+         "Y": 0.0889,
+         "n": 1612
+        },
+        "profilNS": {
+         "-0.8": "0.0622/573",
+         "-0.6": "0.0745/1338",
+         "-0.4": "0.0886/1830",
+         "-0.2": "0.1088/2173",
+         "0.0": "0.1264/2383",
+         "0.2": "0.1442/2500",
+         "0.4": "0.17/2447",
+         "0.6": "0.1915/2228",
+         "0.8": "0.2392/1766",
+         "1.0": "0.2827/419"
+        }
+       }
+      }
+     ],
+     "bilanz": {
+      "verhaeltnisG_oben": 4.928,
+      "verhaeltnisW_oben": 4.861,
+      "schattenAnteilG": 0.2029,
+      "schattenAnteilW": 0.2057,
+      "eigeneKugel_sonneZuAbgewandtG": 10.909,
+      "weissZuGrau_oben_sonne": 3.526,
+      "weissZuGrau_oben_schatten": 3.575,
+      "scheibeVerdecktHimmel": 0.0175
+     },
+     "bilder": [
+      {
+       "name": "kugel-voll"
+      },
+      {
+       "name": "kugel-reihe",
+       "crop": [
+        363,
+        308,
+        1187,
+        387
+       ]
+      },
+      {
+       "name": "kugel-reihe-B",
+       "crop": [
+        363,
+        308,
+        1187,
+        387
+       ]
+      }
+     ]
+    }
+   },
+   "rest": "mk1oxY9pfUb++KsTZ61fhlZFchonYsN8Rx+0NTOREfHwkJhWOInpeMrTTnsP+bwfhznAcjHbGZvS+rloT7zYMBccnr3TqlP2MYilRJM7MFjoU7NREB7OJE845nePOviZBNO2LBZeWvQRz7QnA8VT5xUhg1r3ykIQ+qH6J7+0Gl/NWyyNS2TUxKPZE8tHMFlKVShCzQtcihcZg4cQ4lJNDqMNMF4GXPl0vS0giSB5lKXX3qfOZLLLrtsnXHMx0AFfEuXOZxm76+VBxo2hAKHHJm/0e3ryqlxF4/zDXrqjxxJFAIWtxxzNNPZ5VPMh0Tmz8w2LFk5hhiHjuwwIuH0dS5awAeFEjiWjrVVdFusH4cSy1GJr9o6wO7zgRZZ1wsOdrt7Pe3jN02GAbzAhtpzx/TmnXd0lENMNRjTYqe8JsfcdKXXcDPnGBUhUM5ZmxkK2kJFSSBbl6iu7BaIKhdPFEApRJtMyKCaytyzdNboG6lED4ETMqGeTz/bYz1gXoCEJhmvlodBUOH8EE+JvBjQcJbkE7S3JmN9+T2CCfA4kunVBjw915bspKJ/aK96ZXtkrVViGPCqSlUjtSPkSqb7TtQt0xY+18Ydt1uPe/C+6se3HAfr3UOpyTwjNNNX3/6gatvBZ5c4oKV4QrEJrMI4xmGvIw7RjAfDUeXjpmqoe++/Px8DWN3Lv3uJg4KR4nao5gJOEJmIGC0A8QARVgRU4/FFBz53q8ARlIzBqFSW8GsypCgTE60qebGUTp9Rfe6cChRxsPqWcg7bwDb+AIMZgNOrDFPlA48dhApZt5CQTAceG2oQHwAkUJBKtRqOPGJuxLKxDXdJ4zj5aiwbwPqXpVe/HMjs1Oqm52csU2Fjy6vHW4wjsUO/h588qpMnp1Xgz/ylG8yBoWztjDsrGk4/IPMxX37zhoSPWVo+posP3K8V3OQcaq7FEsumbJ0PmQ9pmiilIgH/E6cjRoIuG9OEY4RZDWWzCw+NUqggDZnxuQrefdXONzAmR4NjyoNt/DG+btza0V/9+6/ppcuZPDoDVAV+PXCSLRn/xz/aMLFR9trcKZQVIsb0HMD4ym+UdqhHJ5sfVbLyfyHZWAPi4KSFt/GukvmYCilg3njqnAvQiVRgq6YTyJGtgcNRr6IBlqrcg/9eudl0FRpUp3t1ltu7wVWJCssJ4cf9zUatG4nlRQYLyN3ck/tKt1WdjWXwjGK+2oo94gCvlt7YGkgAHedgaJZL8AIbNhm/+MpNOeKlhROT+CWLc0YadHPlxExGh/Fpvv1iGMivDVUQH5stVTYIDpNVzv52pH0ZwdaHYWQ6LlyoHBjIQU9e9rdaDHePeGPApWSJX9vf6stwFHQyvK4MlA+k/x8AAAD//6SDQJcAAAAGSURBVAMAFS6VRnD/PdMAAAAASUVORK5CYII=\",\n    \"crop\": [\n     363,\n     308,\n     1187,\n     387\n    ]\n   }\n  ]\n }\n}\n"
+  },
+  "zenit-heim": {
+   "exit": 0,
+   "json": {
+    "ms": 1207,
+    "ergebnis": {
+     "ende": "ok",
+     "welt": "96cb8b88-c521-459a-9bad-84a6af6612c6",
+     "uhr": 0.5,
+     "wetter": "sunny",
+     "frei": true,
+     "treffer": 0,
+     "n": 20736,
+     "rgb": [
+      0.15293,
+      0.19462,
+      0.26636
+     ],
+     "blauRot": 1.7417,
+     "rayleighTiefe": [
+      0.044,
+      0.1,
+      0.23
+     ]
+    }
+   },
+   "rest": "{\n \"ms\": 1207,\n \"ergebnis\": {\n  \"ende\": \"ok\",\n  \"welt\": \"96cb8b88-c521-459a-9bad-84a6af6612c6\",\n  \"uhr\": 0.5,\n  \"wetter\": \"sunny\",\n  \"frei\": true,\n  \"treffer\": 0,\n  \"n\": 20736,\n  \"rgb\": [\n   0.15293,\n   0.19462,\n   0.26636\n  ],\n  \"blauRot\": 1.7417,\n  \"rayleighTiefe\": [\n   0.044,\n   0.1,\n   0.23\n  ]\n }\n}\n"
+  },
+  "tor": {
+   "exit": 0,
+   "json": {
+    "ms": 15400,
+    "ergebnis": {
+     "ok": true,
+     "a": "96cb8b88-c521-459a-9bad-84a6af6612c6",
+     "b": "2d4670bb-a40c-43e1-9da7-a08d83eefd76",
+     "geboren": true,
+     "weltbild": true,
+     "s": 15.4,
+     "schwere": -3.71,
+     "rayleighTiefe": [
+      0.13,
+      0.085,
+      0.05
+     ]
+    }
+   },
+   "rest": "{\n \"ms\": 15400,\n \"ergebnis\": {\n  \"ok\": true,\n  \"a\": \"96cb8b88-c521-459a-9bad-84a6af6612c6\",\n  \"b\": \"2d4670bb-a40c-43e1-9da7-a08d83eefd76\",\n  \"geboren\": true,\n  \"weltbild\": true,\n  \"s\": 15.4,\n  \"schwere\": -3.71,\n  \"rayleighTiefe\": [\n   0.13,\n   0.085,\n   0.05\n  ]\n }\n}\n"
+  },
+  "kugel-ferne": {
+   "exit": 0,
+   "json": {
+    "ms": 6583,
+    "ergebnis": {
+     "ende": "ok",
+     "stand": {
+      "version": "18.546.466",
+      "uhr": 0.5,
+      "wetter": "sunny",
+      "saison": "summer"
+     },
+     "puffer": [
+      1920,
+      1080
+     ],
+     "u8len": 8294400,
+     "kurve": 5,
+     "belicht": 1.896,
+     "csm": true,
+     "dlWirft": true,
+     "kaskaden": 3,
+     "sonne": [
+      0,
+      0.871,
+      0.492
+     ],
+     "sonnenHoeheGrad": 60.5,
+     "spieler": [
+      0,
+      72.1,
+      0
+     ],
+     "auge": [
+      0,
+      77.58,
+      4.5
+     ],
+     "kugeln": [
+      {
+       "name": "W-sonne",
+       "alb": 0.8,
+       "c": [
+        -3,
+        72.08,
+        10
+       ],
+       "scheibe": null
+      },
+      {
+       "name": "G-sonne",
+       "alb": 0.18,
+       "c": [
+        -1,
+        72.08,
+        10
+       ],
+       "scheibe": null
+      },
+      {
+       "name": "G-schatten",
+       "alb": 0.18,
+       "c": [
+        1,
+        72.08,
+        10
+       ],
+       "scheibe": [
+        1,
+        77.31,
+        12.95
+       ]
+      },
+      {
+       "name": "W-schatten",
+       "alb": 0.8,
+       "c": [
+        3,
+        72.08,
+        10
+       ],
+       "scheibe": [
+        3,
+        77.31,
+        12.95
+       ]
+      }
+     ],
+     "ortSuche": 1,
+     "ort": [
+      0,
+      72.1,
+      10
+     ],
+     "varianten": [
+      {
+       "tag": "A-welt",
+       "dlIntensitaet": 6.28
+      },
+      {
+       "tag": "B-ohneEmpfang",
+       "dlIntensitaet": 6.28
+      },
+      {
+       "tag": "C-ohneSonne",
+       "dlIntensitaet": 0
+      }
+     ],
+     "dlIntensitaet": 6.28,
+     "schuesse": [
+      {
+       "W-sonne": {
+        "px": 17476,
+        "clip": 0,
+        "mitte": [
+         1407,
+         540
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.3898,
+         "n": 1494,
+         "sRGB": 217
+        },
+        "sonne": {
+         "Y": 0.4161,
+         "n": 325
+        },
+        "abgewandt": {
+         "Y": 0.0505,
+         "n": 1018
+        },
+        "profilNS": {
+         "-0.8": "0.0468/339",
+         "-0.6": "0.0492/1100",
+         "-0.4": "0.0504/1623",
+         "-0.2": "0.0501/2026",
+         "0.0": "0.0542/2320",
+         "0.2": "0.1221/2483",
+         "0.4": "0.1922/2517",
+         "0.6": "0.2763/2402",
+         "0.8": "0.3734/2026",
+         "1.0": "0.4133/640"
+        }
+       },
+       "G-sonne": {
+        "px": 16430,
+        "clip": 0,
+        "mitte": [
+         1109,
+         540
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.1088,
+         "n": 1491,
+         "sRGB": 113
+        },
+        "sonne": {
+         "Y": 0.1154,
+         "n": 330
+        },
+        "abgewandt": {
+         "Y": 0.0132,
+         "n": 1033
+        },
+        "profilNS": {
+         "-0.8": "0.0131/274",
+         "-0.6": "0.0131/988",
+         "-0.4": "0.0133/1500",
+         "-0.2": "0.0131/1884",
+         "0.0": "0.0141/2178",
+         "0.2": "0.0316/2345",
+         "0.4": "0.0499/2386",
+         "0.6": "0.0729/2290",
+         "0.8": "0.1007/1949",
+         "1.0": "0.1155/636"
+        }
+       },
+       "G-schatten": {
+        "px": 16430,
+        "clip": 0,
+        "mitte": [
+         811,
+         540
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.0222,
+         "n": 1491,
+         "sRGB": 28
+        },
+        "sonne": {
+         "Y": 0.0252,
+         "n": 330
+        },
+        "abgewandt": {
+         "Y": 0.0133,
+         "n": 1033
+        },
+        "profilNS": {
+         "-0.8": "0.0131/274",
+         "-0.6": "0.0131/988",
+         "-0.4": "0.0135/1500",
+         "-0.2": "0.0133/1884",
+         "0.0": "0.0135/2178",
+         "0.2": "0.0144/2345",
+         "0.4": "0.0154/2386",
+         "0.6": "0.0177/2290",
+         "0.8": "0.0215/1949",
+         "1.0": "0.0249/636"
+        }
+       },
+       "W-schatten": {
+        "px": 17476,
+        "clip": 0,
+        "mitte": [
+         513,
+         540
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.0765,
+         "n": 1494,
+         "sRGB": 91
+        },
+        "sonne": {
+         "Y": 0.0814,
+         "n": 325
+        },
+        "abgewandt": {
+         "Y": 0.051,
+         "n": 1018
+        },
+        "profilNS": {
+         "-0.8": "0.0482/339",
+         "-0.6": "0.0496/1100",
+         "-0.4": "0.0513/1623",
+         "-0.2": "0.0502/2026",
+         "0.0": "0.0509/2320",
+         "0.2": "0.0537/2483",
+         "0.4": "0.058/2517",
+         "0.6": "0.0649/2402",
+         "0.8": "0.0752/2026",
+         "1.0": "0.0803/640"
+        }
+       }
+      },
+      {
+       "W-sonne": {
+        "px": 17476,
+        "clip": 0,
+        "mitte": [
+         1407,
+         540
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.3898,
+         "n": 1494,
+         "sRGB": 217
+        },
+        "sonne": {
+         "Y": 0.4161,
+         "n": 325
+        },
+        "abgewandt": {
+         "Y": 0.0524,
+         "n": 1018
+        },
+        "profilNS": {
+         "-0.8": "0.0492/339",
+         "-0.6": "0.0515/1100",
+         "-0.4": "0.0524/1623",
+         "-0.2": "0.0517/2026",
+         "0.0": "0.0556/2320",
+         "0.2": "0.123/2483",
+         "0.4": "0.1927/2517",
+         "0.6": "0.2774/2402",
+         "0.8": "0.3734/2026",
+         "1.0": "0.4133/640"
+        }
+       },
+       "G-sonne": {
+        "px": 16430,
+        "clip": 0,
+        "mitte": [
+         1109,
+         540
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.1088,
+         "n": 1491,
+         "sRGB": 113
+        },
+        "sonne": {
+         "Y": 0.1154,
+         "n": 330
+        },
+        "abgewandt": {
+         "Y": 0.0135,
+         "n": 1033
+        },
+        "profilNS": {
+         "-0.8": "0.0138/274",
+         "-0.6": "0.0138/988",
+         "-0.4": "0.0136/1500",
+         "-0.2": "0.0134/1884",
+         "0.0": "0.0145/2178",
+         "0.2": "0.0318/2345",
+         "0.4": "0.05/2386",
+         "0.6": "0.0729/2290",
+         "0.8": "0.1007/1949",
+         "1.0": "0.1155/636"
+        }
+       },
+       "G-schatten": {
+        "px": 16430,
+        "clip": 0,
+        "mitte": [
+         811,
+         540
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.1138,
+         "n": 1491,
+         "sRGB": 116
+        },
+        "sonne": {
+         "Y": 0.119,
+         "n": 330
+        },
+        "abgewandt": {
+         "Y": 0.0138,
+         "n": 1033
+        },
+        "profilNS": {
+         "-0.8": "0.0137/274",
+         "-0.6": "0.0137/988",
+         "-0.4": "0.0139/1500",
+         "-0.2": "0.0136/1884",
+         "0.0": "0.0149/2178",
+         "0.2": "0.0324/2345",
+         "0.4": "0.0509/2386",
+         "0.6": "0.0745/2290",
+         "0.8": "0.1025/1949",
+         "1.0": "0.119/636"
+        }
+       },
+       "W-schatten": {
+        "px": 17476,
+        "clip": 0,
+        "mitte": [
+         513,
+         540
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.4011,
+         "n": 1494,
+         "sRGB": 220
+        },
+        "sonne": {
+         "Y": 0.4253,
+         "n": 325
+        },
+        "abgewandt": {
+         "Y": 0.0529,
+         "n": 1018
+        },
+        "profilNS": {
+         "-0.8": "0.0509/339",
+         "-0.6": "0.0518/1100",
+         "-0.4": "0.0534/1623",
+         "-0.2": "0.0517/2026",
+         "0.0": "0.0565/2320",
+         "0.2": "0.1241/2483",
+         "0.4": "0.197/2517",
+         "0.6": "0.2879/2402",
+         "0.8": "0.3782/2026",
+         "1.0": "0.4215/640"
+        }
+       }
+      },
+      {
+       "W-sonne": {
+        "px": 17476,
+        "clip": 0,
+        "mitte": [
+         1407,
+         540
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.242,
+         "n": 1494,
+         "sRGB": 173
+        },
+        "sonne": {
+         "Y": 0.2561,
+         "n": 325
+        },
+        "abgewandt": {
+         "Y": 0.1041,
+         "n": 1018
+        },
+        "profilNS": {
+         "-0.8": "0.0708/339",
+         "-0.6": "0.0831/1100",
+         "-0.4": "0.0991/1623",
+         "-0.2": "0.1125/2026",
+         "0.0": "0.1257/2320",
+         "0.2": "0.1424/2483",
+         "0.4": "0.1628/2517",
+         "0.6": "0.193/2402",
+         "0.8": "0.2344/2026",
+         "1.0": "0.2559/640"
+        }
+       },
+       "G-sonne": {
+        "px": 16430,
+        "clip": 0,
+        "mitte": [
+         1109,
+         540
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.0695,
+         "n": 1491,
+         "sRGB": 85
+        },
+        "sonne": {
+         "Y": 0.0787,
+         "n": 330
+        },
+        "abgewandt": {
+         "Y": 0.0289,
+         "n": 1033
+        },
+        "profilNS": {
+         "-0.8": "0.0234/274",
+         "-0.6": "0.0252/988",
+         "-0.4": "0.0285/1500",
+         "-0.2": "0.0312/1884",
+         "0.0": "0.0347/2178",
+         "0.2": "0.0394/2345",
+         "0.4": "0.0447/2386",
+         "0.6": "0.0532/2290",
+         "0.8": "0.0669/1949",
+         "1.0": "0.0776/636"
+        }
+       },
+       "G-schatten": {
+        "px": 16430,
+        "clip": 0,
+        "mitte": [
+         811,
+         540
+        ],
+        "rPx": 74,
+        "oben": {
+         "Y": 0.0719,
+         "n": 1491,
+         "sRGB": 87
+        },
+        "sonne": {
+         "Y": 0.0814,
+         "n": 330
+        },
+        "abgewandt": {
+         "Y": 0.0292,
+         "n": 1033
+        },
+        "profilNS": {
+         "-0.8": "0.0235/274",
+         "-0.6": "0.0259/988",
+         "-0.4": "0.029/1500",
+         "-0.2": "0.0317/1884",
+         "0.0": "0.0353/2178",
+         "0.2": "0.0398/2345",
+         "0.4": "0.0455/2386",
+         "0.6": "0.055/2290",
+         "0.8": "0.0682/1949",
+         "1.0": "0.0803/636"
+        }
+       },
+       "W-schatten": {
+        "px": 17476,
+        "clip": 0,
+        "mitte": [
+         513,
+         540
+        ],
+        "rPx": 69,
+        "oben": {
+         "Y": 0.2484,
+         "n": 1494,
+         "sRGB": 175
+        },
+        "sonne": {
+         "Y": 0.2618,
+         "n": 325
+        },
+        "abgewandt": {
+         "Y": 0.1054,
+         "n": 1018
+        },
+        "profilNS": {
+         "-0.8": "0.0729/339",
+         "-0.6": "0.0848/1100",
+         "-0.4": "0.1008/1623",
+         "-0.2": "0.1122/2026",
+         "0.0": "0.1269/2320",
+         "0.2": "0.1438/2483",
+         "0.4": "0.167/2517",
+         "0.6": "0.2006/2402",
+         "0.8": "0.2396/2026",
+         "1.0": "0.259/640"
+        }
+       }
+      }
+     ],
+     "bilanz": {
+      "verhaeltnisG_oben": 4.901,
+      "verhaeltnisW_oben": 5.095,
+      "schattenAnteilG": 0.204,
+      "schattenAnteilW": 0.1963,
+      "eigeneKugel_sonneZuAbgewandtG": 8.742,
+      "weissZuGrau_oben_sonne": 3.583,
+      "weissZuGrau_oben_schatten": 3.446,
+      "scheibeVerdecktHimmel": 0.0184
+     },
+     "bilder": [
+      {
+       "name": "kugel-voll"
+      },
+      {
+       "name": "kugel-reihe",
+       "crop": [
+        365,
+        318,
+        1190,
+        370
+       ]
+      },
+      {
+       "name": "kugel-reihe-B",
+       "crop": [
+        365,
+        318,
+        1190,
+        370
+       ]
+      }
+     ]
+    }
+   },
+   "rest": "PakUh4dccemuXM1zZ5uK3Xok8Pt7NyiGhzITy2CmGeuWdM7XLa00qHsrqfodFRUUg3xaUf/aNiUx04jFio7LOfwPSTI+cmejnwNBmS8xa/tILdUm52QzX2LPyVz3OBKfBpFi0GqiHV0aPqvaSh0h368l7JGDEVpotXQJMzkXF6N0IuNjeJYSa2qQVqowzpcRt5Qyfo8NAJ6XmZLw2XtIV4KsbJIjXn8AMewOAa41jhNG4zxdvv2hrrq69j8SN95qSW7LInjRFU+Nokf7sAc2VfdeX3x1Tu0SB86f0zzaaYchLYGFOQV1pcS5BavLRn+LofjsvDwWWp/0FMFP3dg2Cwz2XFoCh+hqi5zd7OMmP9SfboupwieDmS//ht1VcAR/gQCejrczjXgUtWUbbTt4229kqnGqDNLM+ox4YqU2jCX9af3fS8DJyxqcTFWQjzLQVDgw0ZjmEgzo1gjbGF2Nj3W2HNaXyVLZXoqMDQqEBmPD22m63aSMPfqhk0l40fmuzYQXl9+c9tKmsmaRj2Udw73sGEhh0/vHM5qfX9eG50J7fVj/LYbYAxvSanTs7d0fDLWBAEYlIrN9pH0am9S64MGMQiKnE8L9sMFcu1gg1t7+7q+s4tGHHyWXCgewDOsg8C2v8eZA47y23zIu0Yyeq1GBR6d7N8SDMDQP8rX+znrgrRQr+mpxRnrQVZPEskDRgKf4Sl5WTKdPXR+QXGa0X9aZ06clXNO337xBX3xuef0vdd+AG8BVXgZvKUcWxtvjx27oG10laPTSpria6UKfHw4Iq4yYkRsfu3WliLWQTMjU1NMTfUt7tJvT8c+OsBPH+swVOYPFGVq3fcLMnrmpx5blNDZ2d4K8sBw6BsSXy/WU7EFN3SiMfBg+Q8tEDNofXHNCS2rNlO3Ycxcp9fw8130cUic3rh3oNx7pWGPnKhSzdRkjrcnGmrU6rJ5Qze4ZawFHAwd5xSMx9Avabmd6NRcQwkXFqHNSRE6dc7JOTfmnYNoHx9gqAxJkJuKwSMiTV5jmekO7Ud1b2LBg2ce5ErwM9O36RZ0MjxWtrTR68CN1HaVkDuwOghEKuGnhJdSqE3HGg0dcEtsNn1q+ZzOTS9qqT2telYNejT8kgO3l/F0Z7Onf/KH9/Qvvrqu21xIOfw5wb42X6PIKc1qqjanOTelst8HPj6pYydbge9gWxphg7d0sDfU+r183Ad/pkejYf05F3vvPzevJ0/MKmUdtQFvre3q1m4XeE9CNzQaLEPHdT9uMxw5PtakX6nxFMFXjE1i9mBOwg68FcmpwjlmaW5SD186oQ9euagnWX+qSpG9lOmzQJlQU9EvOA8zv8LcgpCEnKniYqj+izcgbFCWkcOUyfL/BQAA//+95Mw4AAAABklEQVQDADVivCqpD1TRAAAAAElFTkSuQmCC\",\n    \"crop\": [\n     365,\n     318,\n     1190,\n     370\n    ]\n   }\n  ]\n }\n}\n"
+  },
+  "zenit-ferne": {
+   "exit": 0,
+   "json": {
+    "ms": 1708,
+    "ergebnis": {
+     "ende": "ok",
+     "welt": "2d4670bb-a40c-43e1-9da7-a08d83eefd76",
+     "uhr": 0.5,
+     "wetter": "sunny",
+     "frei": true,
+     "treffer": 0,
+     "n": 20736,
+     "rgb": [
+      0.21953,
+      0.23455,
+      0.27889
+     ],
+     "blauRot": 1.2704,
+     "rayleighTiefe": [
+      0.13,
+      0.085,
+      0.05
+     ]
+    }
+   },
+   "rest": "{\n \"ms\": 1708,\n \"ergebnis\": {\n  \"ende\": \"ok\",\n  \"welt\": \"2d4670bb-a40c-43e1-9da7-a08d83eefd76\",\n  \"uhr\": 0.5,\n  \"wetter\": \"sunny\",\n  \"frei\": true,\n  \"treffer\": 0,\n  \"n\": 20736,\n  \"rgb\": [\n   0.21953,\n   0.23455,\n   0.27889\n  ],\n  \"blauRot\": 1.2704,\n  \"rayleighTiefe\": [\n   0.13,\n   0.085,\n   0.05\n  ]\n }\n}\n"
+  },
+  "heim": {
+   "exit": 0,
+   "json": {
+    "ms": 7668,
+    "ergebnis": {
+     "ok": true,
+     "hier": "96cb8b88-c521-459a-9bad-84a6af6612c6"
+    }
+   },
+   "rest": "{\n \"ms\": 7668,\n \"ergebnis\": {\n  \"ok\": true,\n  \"hier\": \"96cb8b88-c521-459a-9bad-84a6af6612c6\"\n }\n}\n"
+  }
+ },
+ "dateien": {}
+}
