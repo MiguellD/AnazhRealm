@@ -29042,7 +29042,7 @@
   },
   "karte2.planet.kosmos.ereignisse": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.ereignisse#1 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#1 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#2 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#3 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#4 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#5 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#6 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.ereignisse#1 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#1 gtx: ROT: S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 657 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0) an e80f9c5d · karte2.planet.kosmos.ereignisse#2 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#3 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#4 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#5 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#6 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.ereignisse#1",
@@ -29058,10 +29058,10 @@
      "id": "karte2.planet.kosmos.ereignisse#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 657 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 657 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -29444,7 +29444,7 @@
   },
   "karte2.planet.kosmos.kunstwelten": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.kunstwelten#1 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#1 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#2 gtx: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.kunstwelten#1 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#1 gtx: ROT: S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0) an e80f9c5d · karte2.planet.kosmos.kunstwelten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#2 gtx: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.kunstwelten#1",
@@ -29460,10 +29460,10 @@
      "id": "karte2.planet.kosmos.kunstwelten#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 414,
+  "konsum": 416,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3243
+  "ohne": 3241
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T22:20:06.762Z",
+ "zeit": "2026-11-28T22:26:22.984Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
