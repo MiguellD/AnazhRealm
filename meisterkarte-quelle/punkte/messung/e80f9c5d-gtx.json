@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T19:08:42.422Z",
+ "zeit": "2026-11-28T19:22:03.828Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -8582,6 +8582,76 @@
    },
    "zeit": "2026-11-28T19:08:42.422Z",
    "abdruck": "05cd10c05770",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.eigengesetz#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere)",
+   "exit": 0,
+   "minuten": 0.39,
+   "grund": "ROT: S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4f409c591b42",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 22.4,
+   "fremd": {
+    "s": 24.7,
+    "takte": 11,
+    "fremdS": 9.44,
+    "kerne": 0.382,
+    "fensterKerne": 0.447,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.42
+     ],
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      1.41
+     ],
+     [
+      "Explorer.EXE",
+      1.17
+     ]
+    ],
+    "dienerS": 7.03,
+    "diener": [
+     [
+      "System",
+      3.14
+     ],
+     [
+      "dwm.exe",
+      1.83
+     ]
+    ],
+    "geraetS": 15.33,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      10.95
+     ],
+     [
+      "svchost.exe",
+      3.8
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 119.13,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T19:22:03.828Z",
+   "abdruck": "743a8c1cb440",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
