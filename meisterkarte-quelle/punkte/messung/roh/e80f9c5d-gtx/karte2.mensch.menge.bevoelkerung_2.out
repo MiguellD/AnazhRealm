@@ -1,0 +1,9 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 10.7 s · am Messort stadt-voll (ego) nach 10.7 s, 315 Takte, Anlauf stand
+@@ 30.5 s · S2 17 von 20 ± 2 m angetroffen um 10.01 Uhr
+@@ 66 s · S3 warf: /eval ohne Antwort binnen 36 s
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
