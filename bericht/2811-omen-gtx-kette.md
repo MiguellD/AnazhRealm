@@ -1,4 +1,4 @@
-# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 21:38:15
+# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 22:34:54
 
 Kopf main e80f9c5d (kunst#1 am b56b51f0), pm jeweils jüngster Kopf (vr2 holeStand). Akte NUR bei Richter GRÜN + Preis GRÜN geschoben (vr2 --akte).
 Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700 Zeichen) und die Akte-Kurzzeile. Werkzeug: sk/kette/{front,packe,blatt}.cjs.
@@ -203,70 +203,36 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - ROT  karte2.same.kopplung.erdsaat#1 · S1 ausbrueche 0 gegen Soll ≥ 1 ✗ · auge: Pose {"ort":"wiese"} · Vorbild Relief-Modell des Golfs von Neapel mit dem Vesuv (SRTM 30 m / TINITALY) — Blindpaar R11 · Bild fehlt (/bild: {"ms":3211,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — Korpus fehlt (Relief-Modell der Erd-Region für „Bildvergleich gegen Relief-Modell“ (ohne Schwelle, R6)): die Station behauptet kein GRÜN · Umfang nicht erzeugbar: keine Erd-Saat mit Schlüssel (R4) — der Planet liest nur den Samen „erde“ (planet-core planetPlan); am Vesuv antwortet der Faden über 10 Zeiten eines Jahrhunderts mit 0 Ausbrüchen (Gegenort 0), Höhe -4 …
   - KARTE2 keine Akte same.kopplung.erdsaat S 1 (karte2.same.kopplung.erdsaat#1): der Richter fehlt in der Station: Korpus fehlt: Relief-Modell der Erd-Region für „Bildvergleich gegen Relief-Modell“ (ohne Schwelle, R6) — sein Manifest steht noch nicht eingefroren in vision/pruefer/quellen.json (R11); bi …
 
+### k22 — START 21:39:29 · Grenze 21:48:37 · k22 exit 0 nach 514 s · Kopf b8270cc4 · pm b8270cc4
+- ROT  karte2.erleben.schoepfen.gespraech#1 · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler (die Werkbank, kein Neuling am Gerät) — 20 Neulinge ab 10 Jahren verlangt (R11) (verlangt 20 Neulinge ab 10 Jahren, die Welt erzeugte 1) · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.schoepfen.gespraech.1.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- ROT  karte2.erleben.schoepfen.teilen#2 · S2 · ROT Umfang nicht erzeugbar: kein fremdes Gerät in der Sitzung (state.p2p.peers 0) — B mit leerem Speicher fehlt (verlangt 1 Bauplan auf einem fremden Gerät (Peer, frisches Profil), die Welt erzeugte 0) · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.schoepfen.teilen.2.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- ROT  karte2.erleben.schoepfen.schutz#2 · S2 · ROT Umfang nicht erzeugbar: der feindliche Korpus trägt 7 Injektionen (spec/abnahme/ki-feind-korpus.json, je Träger eine: bauplan, quelle, bibliothek, portal, kreatur, faehigkeit, welt) — ≥ 100 verlangt (verlangt 100 Injektionen im feindlichen Korpus, die Welt erzeugte 7) · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.schoepfen.schutz.2.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- OFFEN karte2.erleben.schoepfen.satz#1 · Last: Referenz f 1,726 (Faden 1,479 · alle Kerne 1,726; vor 91,8/247,1 ms, nach 132,4/381,5 ms, Ruhe 89,5/221 ms seit 2026-11-27) · fremd: Explorer.EXE 0,7 CPU-s · bash.exe -c echo \ [linse-gpu] rdna-3/"; echo "S $2 >> "$1/"; while [ -n "$4 ] && [ ! -e " 0,6 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 0,3 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 2,3 CPU-s · svchost.exe 0,7 CPU-s · SearchIndexer.exe 0,3 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT Umfang nicht erzeugbar: der LLM-Lauf fehlt: llm.fehler.aus (Anbieter anthropic, an false, Schlüssel false; sta …
+  - KARTE2 keine Akte erleben.schoepfen.satz S 1 (karte2.erleben.schoepfen.satz#1): die Station ist ungemessen: Last: Referenz f 1,726 (Faden 1,479 · alle Kerne 1,726; vor 91,8/247,1 ms, nach 132,4/381,5 ms, Ruhe 89,5/221 ms seit 2026-11-27) · fremd: Explorer.EXE 0,7 CPU-
+- ROT  karte2.erleben.schoepfen.gesetz#1 · S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.schoepfen.gesetz.1.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+
+### k23 — START 21:58:32 · Grenze 22:07:43 · k23 exit 0 nach 497 s · Kopf 51d33ee4 · pm 51d33ee4
+- ROT  karte2.erleben.sinn.takt#2 · S2 · ROT Umfang nicht erzeugbar: die Leiter spielt 0 s — 1 h Spielgang verlangt (die Welt-Uhr der Sitzung 21 s) (verlangt 1 h Spielgang, die Welt erzeugte 0) · Sitzung · Exit 0 · 0.02 min
+  - Akte erleben.sinn.takt.2.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- ROT  karte2.erleben.sinn.sog#1 · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 fremde Spieler (state.p2p.peers) neben der Werkbank — 12 blinde Neulinge verlangt (verlangt 12 blinde Neulinge, die Welt erzeugte 0) · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.sinn.sog.1.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- ROT  karte2.erleben.sinn.staunen#1 · S1 · ROT Umfang nicht erzeugbar: die Leiter steht 0 s an einem Ort, 0 fremde Spieler, kein blinder; im Umkreis 150 m trägt die Welt 9 verschiedene Dinge (7 Arten der Natur, 0 Bau-Arten, 2 Arten der Wesen) (verlangt 30 min an EINEM Ort, die Welt erzeugte 0) · Sitzung · Exit 0 · 0.04 min
+  - Akte erleben.sinn.staunen.1.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- ROT  karte2.erleben.sinn.legenden#1 · S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 10 Zeilen (Deckel 200, {"genesis":1,"ritual":2,"architecture":1,"creatures":1,"growth":2,"loss":3}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 10) · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.sinn.legenden.1.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- OFFEN karte2.erleben.sinne.hoeren#1 · die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht · Sitzung · ungemessen, `run --offen` misst neu
+  - KARTE2 keine Akte erleben.sinne.hoeren S 1 (karte2.erleben.sinne.hoeren#1): die Station ist ungemessen: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erle
+
 ## Summe
 
-Urteils-Zeilen: GRÜN 0 · ROT 45 · OFFEN/UNGEMESSEN 10 · Slots mit Schub: keiner
+Urteils-Zeilen: GRÜN 0 · ROT 53 · OFFEN/UNGEMESSEN 12 · Slots mit Schub: keiner
 
 ## Offen (nicht gefahren, Reihenfolge der Reihe)
 
-- k22 am e80f9c5d: karte2.erleben.schoepfen.satz#1,karte2.erleben.schoepfen.gesetz#1,karte2.erleben.schoepfen.gespraech#1,karte2.erleben.schoepfen.teilen#2,karte2.erleben.schoepfen.schutz#2
-- k23 am e80f9c5d: karte2.erleben.sinn.legenden#1,karte2.erleben.sinn.takt#2,karte2.erleben.sinn.sog#1,karte2.erleben.sinn.staunen#1,karte2.erleben.sinne.hoeren#1
-- k24 am e80f9c5d: karte2.erleben.sinne.feld#1,karte2.erleben.sinne.genom#1,karte2.erleben.klang.landschaft#2,karte2.same.physik.verformung#2,karte2.same.entfaltung.gleichheit#1
-- k25 am e80f9c5d: karte2.same.entfaltung.reise#1,karte2.same.massstab.physik#2,karte2.same.gedaechtnis.pfad#2,karte2.same.preis.zugang#2,karte2.planet.kosmos.sternhimmel#2
-- k26 am e80f9c5d: karte2.planet.kosmos.sterne#1,karte2.planet.kosmos.systeme#2,karte2.planet.kosmos.ereignisse#1,karte2.planet.kosmos.eigengesetz#1,karte2.planet.kosmos.kunstwelten#1
-- k27 am e80f9c5d: karte2.planet.kosmos.galaxien#1,karte2.erleben.spieler.rolle#2,karte2.erleben.sinne.gesehen#4,karte2.erleben.bild.kamera#1,karte2.same.physik.flug#4
-- k28 am e80f9c5d: karte2.erleben.sinn.ziele#2,karte2.erleben.sinne.sicht#1,karte2.erleben.klang.raum#2,karte2.erleben.klang.getuemmel#1,karte2.same.preis.bytes#2
-- k29 am e80f9c5d: karte2.same.massstab.spanne#2,karte2.same.gedaechtnis.schicht#1,karte2.erleben.spieler.zeit#2,karte2.erleben.spieler.nichtleib#1,karte2.erleben.schoepfen.hebel#1
-- k30 am e80f9c5d: karte2.erleben.sinn.tod#3,karte2.erleben.sinne.geruch#2,karte2.erleben.sinne.signale#2,karte2.erleben.bild.himmel#1,karte2.erleben.klang.ereignis#3
-- k31 am e80f9c5d: karte2.same.physik.koerper#1,karte2.same.physik.tragen#2,karte2.same.physik.fluid#2,karte2.same.physik.reaktion#3,karte2.same.entfaltung.abwesenheit#1
-- k32 am e80f9c5d: karte2.same.entfaltung.akte#2,karte2.same.massstab.sprung#1,karte2.same.preis.takt#1,karte2.same.preis.eingabe#2,karte2.same.preis.speicher#1
-- k33 am e80f9c5d: karte2.leben.wasser.netz#2,karte2.leben.wasser.rhythmen#2,karte2.mensch.leib.gesicht#1
-- k34 am e80f9c5d: karte2.mensch.leib.stoff#1,karte2.mensch.leib.spur#1,karte2.mensch.sport.regeln#2
-- k35 am e80f9c5d: karte2.mensch.sport.koerper#2,karte2.mensch.sport.mannschaft#2,karte2.mensch.sport.arena#2
-- k36 am e80f9c5d: karte2.mensch.geist.tag#2,karte2.mensch.geist.absicht#3,karte2.mensch.menge.bevoelkerung#2
-- k37 am e80f9c5d: karte2.mensch.menge.dichte#3,karte2.mensch.menge.rhythmus#3,karte2.mensch.menge.kollektiv#2
-- k38 am e80f9c5d: karte2.mensch.stadt.vertikal#2,karte2.mensch.stadt.siedlungsnetz#2,karte2.mensch.stadt.habitat#1
-- k39 am e80f9c5d: karte2.mensch.netz.gestalt#1,karte2.mensch.netz.massenverkehr#1,karte2.mensch.netz.stoffwechsel#1
-- k40 am e80f9c5d: karte2.mensch.fahrzeug.medium#3,karte2.mensch.fahrzeug.form#3,karte2.mensch.fahrzeug.gestalt#1
-- k41 am e80f9c5d: karte2.mensch.fahrzeug.maschine#2,karte2.mensch.nahrung.flur#2,karte2.mensch.nahrung.strom#2
-- k42 am e80f9c5d: karte2.mensch.nahrung.hand#3,karte2.mensch.nahrung.jenseits#1,karte2.mensch.wirtschaft.stoffstrom#1
-- k43 am e80f9c5d: karte2.mensch.wirtschaft.beruf#2,karte2.mensch.wirtschaft.markt#2,karte2.mensch.wirtschaft.handel#2
-- k44 am e80f9c5d: karte2.mensch.wirtschaft.technik#2,karte2.mensch.wirtschaft.energie#2,karte2.mensch.macht.wehrbau#4
-- k45 am e80f9c5d: karte2.mensch.macht.krieg#2,karte2.mensch.kultur.schrift#2,karte2.mensch.kultur.glaube#1
-- k46 am e80f9c5d: karte2.mensch.kultur.gestalt#1,karte2.mensch.kultur.diffusion#1,karte2.mensch.kultur.wissen#1
-- k47 am e80f9c5d: karte2.mensch.kultur.bildkunst#2,karte2.mensch.kultur.erzaehlkunst#1,karte2.mensch.kultur.strassenleben#1
-- k48 am e80f9c5d: karte2.mensch.zeit.erde#1,karte2.mensch.zukunft.technik#1,karte2.mensch.zukunft.medien#1
-- k49 am e80f9c5d: karte2.mensch.zukunft.maschinenwesen#1,karte2.mensch.zukunft.leib#1,karte2.leben.pflanzen.biome#4
-- k50 am e80f9c5d: karte2.leben.oeko.dynamik#2,karte2.leben.oeko.stoffe#2,karte2.leben.kopplung.evolution-planet#1
-- k51 am e80f9c5d: karte2.planet.geologie.inneres#1,karte2.planet.geologie.einschlag#1
-- k52 am e80f9c5d: karte2.planet.relief.wandel#1,karte2.planet.wetter.klimazonen#2
-- k53 am e80f9c5d: karte2.leben.tiere.arten#1,karte2.leben.tiere.bewegung#2
-- k54 am e80f9c5d: karte2.leben.tiere.verhalten#2,karte2.leben.tiere.wanderung#3
-- k55 am e80f9c5d: karte2.leben.tiere.mensch#2,karte2.planet.wasser.gezeiten#2
-- k56 am e80f9c5d: karte2.planet.wasser.stroemung#2,karte2.planet.wasser.kreislauf#2
-- k57 am e80f9c5d: karte2.mensch.kopplung.leib#2,karte2.mensch.kopplung.sport#1
-- k58 am e80f9c5d: karte2.mensch.kopplung.leben#2,karte2.mensch.kopplung.antwort#2
-- k59 am e80f9c5d: karte2.mensch.kopplung.kultur#2,karte2.mensch.kopplung.kreislauf#1
-- k60 am e80f9c5d: karte2.leben.evolution.stammbaum#1
-- k61 am e80f9c5d: karte2.leben.evolution.erbe#2
-- k62 am e80f9c5d: karte2.leben.evolution.muster#1
-- k63 am e80f9c5d: karte2.leben.evolution.bauplan#1
-- k64 am e80f9c5d: karte2.leben.evolution.zivilisation#2
-- k65 am e80f9c5d: karte2.leben.evolution.fossil#1
-- k66 am e80f9c5d: karte2.planet.kopplung.siedlungslage#1
-- k67 am e80f9c5d: karte2.planet.kopplung.bahn-klima#4
-- k68 am e80f9c5d: karte2.planet.kopplung.wetter-welt#4
-- k69 am e80f9c5d: karte2.planet.kopplung.stadtklima#2
-- k70 am e80f9c5d: karte2.planet.kopplung.kaskade#1
-- k71 am e80f9c5d: karte2.planet.kopplung.ereignis-spur#1
-- k72 am e80f9c5d: karte2.planet.kopplung.gegenwart#4
-- k73 am e80f9c5d: karte2.erleben.kopplung.emergenz#1
-- k74 am e80f9c5d: karte2.erleben.kopplung.klang#1
-- k75 am e80f9c5d: karte2.erleben.kopplung.geteilter-sinn#1
-- k76 am e80f9c5d: karte2.erleben.kopplung.ein-ereignis#2
-- k77 am e80f9c5d: karte2.erleben.kopplung.epoche-ganz#1
-- k78 am e80f9c5d: karte2.same.kopplung.aufwaerts#2
-- k79 am e80f9c5d: karte2.same.kopplung.kaskade#3
-- k80 am e80f9c5d: karte2.same.kopplung.zeitreise#3
+- (Reihe leer)
 
 Liste der Front-Sprossen (Klasse L Lücke · O ohne GTX-Akte · R rote GTX-Akte älter als bbb97563 · N rot am/nach bbb97563 · G grün): sk/kette/front.txt, gebaut 10:15 aus vision/meisterkarte-2.json (nr = heute + 1) und vision/richter.
