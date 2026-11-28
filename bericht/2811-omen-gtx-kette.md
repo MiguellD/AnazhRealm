@@ -1,4 +1,4 @@
-# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 14:18:54
+# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 15:15:22
 
 Kopf main e80f9c5d (kunst#1 am b56b51f0), pm jeweils jüngster Kopf (vr2 holeStand). Akte NUR bei Richter GRÜN + Preis GRÜN geschoben (vr2 --akte).
 Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700 Zeichen) und die Akte-Kurzzeile. Werkzeug: sk/kette/{front,packe,blatt}.cjs.
@@ -18,6 +18,8 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - NEUE KLASSE nach dem Lebenszeichen-Schnitt: platten#1 (pm d8cc1dd5) und stoerung#3 (pm d6d4f556) liefen nach „die Welt vor …: 27 s“ je ≈ 19 min OHNE eine weitere Zeile bis zum Slot-Ende (exit 124) — ihr Deckel (212 s bzw. 395 s Σ) feuerte nicht mehr: die Welt schreitet (Lebenszeichen), die Probe steht. Die Leine tötet jetzt eine hängende Probe nicht mehr. Beide zum zweiten Mal an Deckel/Stille/Slot-Ende gestorben → nach Regel ÜBERSPRUNGEN (platten#1: 27.11. Deckel 327 s Stille, 28.11. Slot-Ende; stoerung#3: z819 Slot-Ende, stoerunga Slot-Ende).
 - lebenszyklus#2 (ohne Akte, Klasse P): jungProzent 7,143 % gegen Soll ≥ 10 %; „n Tiere des Bestands“ nennt die Zeile NICHT; dazu „Umfang nicht erzeugbar: kein Leib wächst: klein und groß tragen dieselbe Gestalt (Höhe/Länge 0.924 ↔ 0.924)“; Panel ungemessen (Bild: kein nahWiese 0,0 %).
 - bedarf#1: Vorprüfung am ungelandeten Kopf 88bc3c51 (Lauf a, ohne Akte), Zeile wörtlich unten.
+- k02 gebirge#1 (Lücke): wie platten — nach „die Welt vor …: 27.9 s“ keine Zeile bis Slot-Ende (exit 124); einmal gestorben, nicht wiederholt (Zeit), gleiche Klasse „hängende Probe, Leine tötet nicht“.
+- k05: archiv#2 „Deckel der Leiter riss nach 50,006 s … der Spieler stand 9087 m daneben und kam nicht zurück (/umstellen …)“, danach schloss die Seite („Session closed“) → lebensraeume#2 und bild#1 OFFEN, Slot-Ende; beide als k05b neu eingereiht.
 
 ## Gefahrene Plätze
 
@@ -78,12 +80,19 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - OFFEN karte2.same.physik.feuer#2 · Last: Referenz f 1,276 (Faden 1,276 · alle Kerne 1,262; vor 113,8/278,5 ms, nach 94,4/250,6 ms, Ruhe 89,2/220,6 ms seit 2026-11-17) · fremd: Explorer.EXE 1,4 CPU-s · bash.exe -c echo \ [linse-gpu] rdna-3/"; echo "S $2 >> "$1/"; while [ -n "$4 ] && [ ! -e " 1,4 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,4 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 7,3 CPU-s · svchost.exe 2,4 CPU-s · SearchIndexer.exe 0,4 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stam …
   - KARTE2 keine Akte same.physik.feuer S 2 (karte2.same.physik.feuer#2): die Station ist ungemessen: Last: Referenz f 1,276 (Faden 1,276 · alle Kerne 1,262; vor 113,8/278,5 ms, nach 94,4/250,6 ms, Ruhe 89,2/220,6 ms seit 2026-11-17) · fremd: Explorer.EXE 1,4 CP
 
-### k05 — START 14:15:14 · Grenze - · (läuft / kein Exit) · pm ?
+### k05 — START 14:15:14 · Grenze 14:28:51 · k05 exit 124 nach 1202 s · Kopf f77af8c0 · pm f77af8c0
+- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG der Grund der Welt: 86 Größen in 0 s“ · „SITZUNG die Welt vor karte2.leben.wasser.lebensraeume#2: 28.1 s (781 Takte, 81 Chunks)“
+- OFFEN karte2.planet.zeit.archiv#2 · der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand · der Deckel der Leiter 50 s) · Täter: @@PUNKTE@@ FEHLER Error: der Stand der Sitzung: der Spieler stand 9087 m daneben und kam nicht zurück (/umstellen: {"ms":72533,"fehler":"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\dc2a42b8-1f7b-424f-ad3c-30ff45b1c2b1.dmp","stapel":["at stirb  · Sitzung · ungemessen, `run --offen` misst neu
+  - KARTE2 keine Akte planet.zeit.archiv S 2 (karte2.planet.zeit.archiv#2): der Richter fehlt in der Station: R11 Prüfer: „Bildvergleich gegen Fotos des Colorado-Plateaus“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an …
+- OFFEN karte2.leben.wasser.lebensraeume#2 · die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {"ms":0,"fehler":"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.","stapel":["at CdpCDPSession.send (C:\\Users\\micha\\Desktop\\AnazhRealm-OM)) — offen, UNGEMESSEN · Sitzung · ungemessen, `run --offen` misst neu
+- OFFEN karte2.leben.wasser.bild#1 · die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {"ms":0,"fehler":"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.","stapel":["at CdpCDPSession.send (C:\\Users\\micha\\Desktop\\AnazhRealm-OM)) — offen, UNGEMESSEN · Sitzung · ungemessen, `run --offen` misst neu
+
+### k05b — START 14:50:16 · Grenze - · (läuft / kein Exit) · pm ?
 - (keine a.out gefunden — Slot ohne Lauf a oder noch offen)
 
 ## Summe
 
-Urteils-Zeilen: GRÜN 0 · ROT 14 · OFFEN/UNGEMESSEN 2 · Slots mit Schub: keiner
+Urteils-Zeilen: GRÜN 0 · ROT 14 · OFFEN/UNGEMESSEN 5 · Slots mit Schub: keiner
 
 ## Offen (nicht gefahren, Reihenfolge der Reihe)
 
