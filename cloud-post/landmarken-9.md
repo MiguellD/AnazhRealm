@@ -1,6 +1,7 @@
 # landmarken-9 — dritte Sitzung der Bahn Landmarken (Stand-Blatt)
 
-Sprosse: `karte2.erleben.spieler.wegfindung#1`. Status ZWISCHENSTAND. Karte 2 gebucht 153 von 1 718.
+Sprossen: `karte2.erleben.spieler.wegfindung#1` (Kopf 1–2) · `karte2.erleben.sinn.entdeckung#1` (Kandidat zu Kopf 3). Status ZWISCHENSTAND.
+Karte 2 gebucht 162 von 1 718 (meisterkarte-2.json am punkte-maschine 43919e90).
 
 ## Heimgeholt
 
@@ -115,13 +116,27 @@ Faden der Ankunft an der teuersten Saat 5 305 → 2 752 ms; die Saaten fahren ge
 
 Die lokalen Rötungen licht S0 und tag „3601 Takte“ sind an der GPU grün: die Werkbank in der Wolke, nicht der Kopf.
 
+## Kopf 3 (main e80f9c5d hineingeholt, 0 Konflikte) — die rote Zeile der Batterie und der Stations-Kandidat
+
+| Schritt | vorher | nachher | Schnitt |
+|---|---|---|---|
+| gate:stand-takt DRUCK-SOLL Staub (Soll ≤ 4 507) | 8 666 Einheiten, `_bodenFlaeche` 6 144 Rufe an 384 Ballen | 4 058, GRÜN | `_bodenSichtAt` (stamm/gelaende-boden.js): je Ecke EIN Gang über die Karten, `_bodenFlaeche` legt die Fläche jeder Karte in `E4[q][Ecke]` — vier Rufe je Zelle wie vor Kopf 2, derselbe Leser |
+
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
-Gegen punkte-maschine e20826e1, 129 + / 1 − in drei Dateien; verträgt sich mit dem wegfindung-Kandidaten (beide glatt, node --check grün).
-Station: feldFn (k2-erleben.js:2353) sammelt die Orte des Auges aus `worldFieldAt` (Ringe 200–1 200 m × 16 Richtungen, Pose 25 m vor dem
-Ort); am dorf Wald 21 · Fels 28 · Kristall 21, Glut 26, nass 0 → 70 Posen in 13 ms. Fach: Selbsttest 21 GRÜN · 0 ROT, Mutant ohne
-Kristall 20 / 1. Sätze ort-wald (240 Dateien) · ort-fels (40, knapp am Soll); Kristall ohne Foto-Band (Commons-Geoden sind Handstücke).
-Offen: der Lauf am Gerät (Bild + Prüfer-Urteil) und das Holen der Sätze am Gerät.
+Gegen punkte-maschine 43919e90, 7 Dateien, 239 + / 29 −; verträgt sich mit dem wegfindung-Kandidaten (beide glatt, node --check grün).
+Die Wurzel: die Zensus-Zeile stand als Art `spieler` mit Maß null („≥ 1 Ort“ im Null-Muster) — kein Leser urteilte. Der Schnitt: das Maß
+`anzahl` im Prüfer (`wegZaehlen`: ein Ort zählt, wenn der Prüfer ihn UND den vorigen desselben Wegs richtig benennt und die Klassen sich
+unterscheiden; GRÜN nur bei Treffer ≥ 0,8), der Weg der 10 min im Fach aus dem Gehtempo des Leibs (`r.state.speed` × 600 s), Stelle und
+vorige in der Zuordnung (nie im Blatt), die Station trägt `richtung`, die Zensus-Zeile wird `ordnen` mit Schwelle „≥ 1 Ort“.
+
+| Probe | Basis | Kandidat |
+|---|---|---|
+| Fach-Selbsttest | 21 / 0 | 22 GRÜN · 0 ROT |
+| Prüfer-Selbsttest | 35 GRÜN · 1 ROT | 42 GRÜN · 1 ROT (das ROT „Zensus am Stand“ geerbt: zensus.json am pm bucht 126 gegen 162) |
+| Wand `punkte.cjs liste` | ROT nur gelaende.K2#1/#2 (Wand HAKEN) | dieselben zwei, sonst nichts · 29 s |
+
+Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald/ort-fels am Gerät, kein Kristall-Satz (Commons-Geoden sind Handstücke).
 
 ## Ehrlich offen (mit Datei und Zeile)
 
