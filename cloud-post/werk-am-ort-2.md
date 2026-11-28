@@ -1,5 +1,10 @@
 # werk-am-ort-2 — Stand-Blatt (ZWISCHENSTAND)
 
+## 28.11. Heimholer (neue Sitzung) — Kopf 7 im Bau
+
+- Basis: `werk-am-ort-2-k6` bc0d3aff + main e80f9c5d (merge-tree glatt, 0 Konflikte) + der WIP-Stand 8c66469c (Stations-Kandidat stand#1 · spanne#1, `-s ours`, nur cloud-post).
+- Täter-Zahl fährt: `node scripts/diag-kreatur-takt.cjs --proben bewohner,seuche,begegnung --selftest` am vereinten Baum.
+
 Zweig `werk-am-ort-2` = Baum von Kopf 5 (`werk-am-ort-kopf5` cecf1d71) vereint mit `origin/main` eef726c (V18.546.450). EIN Konflikt
 in `stamm/siedlung-bewohner.js`: main gab `_bewohnerStrecke` das Wort `wer` (die Zeile ohne Weg nennt den Bewohner), Kopf 5 zog den
 Pfad aus `_bewohnerWeg` nach `_bewohnerPfad` — jetzt der Pfad von Kopf 5, der Ruf trägt `wer` (`_bewohnerPfad` → `b`, die andere
