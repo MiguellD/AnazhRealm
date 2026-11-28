@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T22:14:21.397Z",
+ "zeit": "2026-11-28T22:20:15.621Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -11252,6 +11252,146 @@
    },
    "zeit": "2026-11-28T22:14:21.397Z",
    "abdruck": "bf60df013f60",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.ereignisse#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 657 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0)",
+   "exit": 0,
+   "minuten": 0.03,
+   "grund": "ROT: S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 657 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k9a39fa4afe89",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 1.7,
+   "fremd": {
+    "s": 4.4,
+    "takte": 2,
+    "fremdS": 2.98,
+    "kerne": 0.682,
+    "fensterKerne": 0.682,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.72
+     ],
+     [
+      "Explorer.EXE",
+      0.63
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.44
+     ]
+    ],
+    "dienerS": 1.14,
+    "diener": [
+     [
+      "System",
+      0.58
+     ],
+     [
+      "dwm.exe",
+      0.31
+     ]
+    ],
+    "geraetS": 9.83,
+    "geraet": [
+     [
+      "SearchIndexer.exe",
+      6.63
+     ],
+     [
+      "SearchProtocolHost.exe",
+      1.69
+     ],
+     [
+      "MsMpEng.exe",
+      1.25
+     ]
+    ],
+    "eigenS": 9.44,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T22:17:10.245Z",
+   "abdruck": "0346e1a14480",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.kunstwelten#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0)",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "ROT: S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k51fbab8084a7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 1.1,
+   "fremd": {
+    "s": 4.4,
+    "takte": 2,
+    "fremdS": 3.86,
+    "kerne": 0.876,
+    "fensterKerne": 0.876,
+    "namen": [
+     [
+      "RuntimeBroker.exe -Embedding",
+      1.64
+     ],
+     [
+      "nvcontainer.exe -f NVIDIA/NvContainerUser%d.log -d C:\\Program Files\\NVIDIA Corporation\\NvC",
+      0.34
+     ],
+     [
+      "backgroundTaskHost.exe -ServerName:App.AppXmtcan0h2tfbfy7k9kn8…",
+      0.33
+     ]
+    ],
+    "dienerS": 1.83,
+    "diener": [
+     [
+      "System",
+      1.28
+     ],
+     [
+      "dwm.exe",
+      0.27
+     ]
+    ],
+    "geraetS": 14.11,
+    "geraet": [
+     [
+      "SearchIndexer.exe",
+      6.72
+     ],
+     [
+      "MsMpEng.exe",
+      4.81
+     ],
+     [
+      "SearchProtocolHost.exe",
+      2.11
+     ]
+    ],
+    "eigenS": 9.33,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T22:20:15.621Z",
+   "abdruck": "a26aade3487f",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
