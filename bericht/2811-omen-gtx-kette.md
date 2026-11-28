@@ -1,4 +1,4 @@
-# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 20:33:52
+# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 21:38:15
 
 Kopf main e80f9c5d (kunst#1 am b56b51f0), pm jeweils jüngster Kopf (vr2 holeStand). Akte NUR bei Richter GRÜN + Preis GRÜN geschoben (vr2 --akte).
 Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700 Zeichen) und die Akte-Kurzzeile. Werkzeug: sk/kette/{front,packe,blatt}.cjs.
@@ -179,18 +179,36 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
   - KARTE2 keine Akte planet.wetter.wolken S 1 (karte2.planet.wetter.wolken#1): der Richter fehlt in der Station: R11 Prüfer: „Zeitraffer gegen Zeitraffer-Film realer Schichtwolken (2AFC)“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefe …
   - KARTE2 keine Akte planet.wetter.vorhersage S 2 (karte2.planet.wetter.vorhersage#2): der Richter fehlt in der Station: Korpus fehlt: das eingefrorene Bildmodell, das NUR den Himmel sieht (Regen in 12 h) — sein Manifest steht noch nicht eingefroren in vision/pruefer/quellen.json (R11); bis dahin GRÜN  …
 
-### k18 — START 20:33:10 · Grenze - · (läuft / kein Exit) · pm ?
-- (keine a.out gefunden — Slot ohne Lauf a oder noch offen)
+### k18 — START 20:33:10 · Grenze 20:37:58 · k18 exit 0 nach 408 s · Kopf 82715e24 · pm 82715e24
+- ROT  karte2.planet.wasser.eis#3 · S3 winterJeSommer ungemessen gegen Soll 2,5 ± 30 % ✗ · auge: Pose {"px":436.368,"py":-0.805,"pz":10676.978,"lx":452.131,"ly":-3,"lz":11062.656} · Vorbild Foto einer Scholle im Packeis (Blindpaar, Prüfer-Satz R11) · Bild fehlt (/bild: {"ms":18726,"fehler":"ABNAHME ROT [Ziel Blickziel verdeckt von Boden-Schicht in 1.65 m] · beweis · Sicht 0.0 % · ) — R11 Prüfer („Blindpaar Scholle“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: Meereis 10⁶ km² nicht erzeugbar: das Meer der Welt ist eine Bucht von 1.84 km² (Eis im Winter 0 %, im Sommer 0 % ihrer Punkte); keine Scholle, keine Rinne · Sitzung · Exit 0 · 2.39 min
+  - KARTE2 keine Akte planet.wasser.eis S 3 (karte2.planet.wasser.eis#3): der Richter fehlt in der Station: R11 Prüfer: „Blindpaar Scholle“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern dieser Station; die …
+- ROT  karte2.planet.wetter.fremde-atmosphaeren#1 · S1 himmelHue ungemessen gegen Soll gegen die Referenz (der Richter nennt keine Schwelle) ° ✗ · auge: Pose {"ort":"wiese"} · Vorbild Himmelsfotos Mittag/Abend (klarer Tag, gemäßigte Breite) · Bild fehlt (/bild: {"ms":3717,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — R11 Prüfer („Himmelsfarbe … gegen Foto (ohne Schwelle, R6)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Sitzung · Exit 0 · 1.57 min
+  - KARTE2 keine Akte planet.wetter.fremde-atmosphaeren S 1 (karte2.planet.wetter.fremde-atmosphaeren#1): der Richter fehlt in der Station: R11 Prüfer: „Himmelsfarbe … gegen Foto (ohne Schwelle, R6)“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vi …
+
+### k19 — START 20:46:18 · Grenze 20:53:52 · k19 exit 0 nach 493 s · Kopf 44520642 · pm 44520642
+- ROT  karte2.leben.evolution.zeitreise#1 · S1 panel ungemessen gegen Soll ≥ 0,8 ✗ · hinZurueckGleich 1 gegen Soll = 1 ✓ · auge: Pose {"ort":"wiese"} · Vorbild Panel ordnet Bildpaare Gegenwart/Epoche ≥ 0,8 (Prüfer-Satz R11) · Bild fehlt (/bild: {"ms":3979,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — R11 Prüfer („Panel ordnet Bildpaare“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: Flora und Fauna der Epoche sind die von heute: die Antwort des Fadens trägt 1 Felder der Fauna, der Wuchs 47 Bild(er) über 10 Epochen; die Konsole reist nur in ganzen Ma (10⁴ Jahre nicht erreichbar) · Sitzu …
+  - KARTE2 keine Akte leben.evolution.zeitreise S 1 (karte2.leben.evolution.zeitreise#1): der Richter fehlt in der Station: R11 Prüfer: „Panel ordnet Bildpaare“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bilder …
+- ROT  karte2.planet.wasser.tiefsee#2 · S2 blindProzent ungemessen gegen Soll ≥ 60 % ✗ · rippelJeOrbital ungemessen gegen Soll 1 ± 30 % ✗ · posen ungemessen gegen Soll ≥ 50 ✗ · auge: Pose {"px":452.1306396572513,"py":-5.4,"pz":11062.656483931496,"lx":472.1306396572513,"ly":-7.4,"lz":11062.656483931496} · Vorbild Taucherfotos im Küstenmeer 0–40 m (Prüfer-Satz R11) · Bild fehlt (/bild: {"ms":13163,"fehler":"ABNAHME ROT [bild.sigma 0.2 < 4] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20.1 ) — R11 Prüfer („Blindtest gegen Taucherfotos“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: keine Sandrippel: kein Leser legt Rippel nach dem Wellen-O …
+  - KARTE2 keine Akte planet.wasser.tiefsee S 2 (karte2.planet.wasser.tiefsee#2): der Richter fehlt in der Station: R11 Prüfer: „Blindtest gegen Taucherfotos“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern  …
+
+### k20 — START 21:03:43 · Grenze 21:12:44 · k20 exit 0 nach 353 s · Kopf 128aafdf · pm 128aafdf
+- ROT  karte2.leben.evolution.mikroben#1 · S1 zonierung ungemessen gegen Soll gegen die Referenz (der Richter nennt keine Schwelle) ✗ · matten 0 gegen Soll ≥ 1 ✗ · auge: Pose {"ort":"wiese"} · Vorbild Natur-Fotos der Zonierung (heiße Quelle, Watt, Fels), Prüfer-Satz R11 · Bild fehlt (/bild: {"ms":3148,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — R11 Prüfer („Bildvergleich der Zonierung gegen Natur-Fotos“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: kein mikrobielles Leben: 0 Treffer unter 1635 Objekten der Szene · Sitzung · Exit 0 · 3.1 min
+  - KARTE2 keine Akte leben.evolution.mikroben S 1 (karte2.leben.evolution.mikroben#1): der Richter fehlt in der Station: R11 Prüfer: „Bildvergleich der Zonierung gegen Natur-Fotos“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruef …
+
+### k21 — START 21:19:53 · Grenze 21:28:30 · k21 exit 0 nach 545 s · Kopf 22e13bcc · pm 22e13bcc
+- ROT  karte2.erleben.spieler.gemeinsam#1 · S1 · ROT Umfang nicht erzeugbar: die Sitzung trägt 1 Spieler: den eigenen Leib und 0 Peers (state.p2p.peers, stamm/dirigent-kern.js:541; p2p an false, verbunden false) (verlangt 2 Spieler der Sitzung (echte Geräte), die Welt erzeugte 1) · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.spieler.gemeinsam.1.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- ROT  karte2.erleben.spieler.forscher#1 · S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne) · Sitzung · Exit 0 · 0.01 min
+  - Akte erleben.spieler.forscher.1.e80f9c5d-gtx.json: Richter ROT · Preis GRÜN:
+- ROT  karte2.same.kopplung.erdsaat#1 · S1 ausbrueche 0 gegen Soll ≥ 1 ✗ · auge: Pose {"ort":"wiese"} · Vorbild Relief-Modell des Golfs von Neapel mit dem Vesuv (SRTM 30 m / TINITALY) — Blindpaar R11 · Bild fehlt (/bild: {"ms":3211,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — Korpus fehlt (Relief-Modell der Erd-Region für „Bildvergleich gegen Relief-Modell“ (ohne Schwelle, R6)): die Station behauptet kein GRÜN · Umfang nicht erzeugbar: keine Erd-Saat mit Schlüssel (R4) — der Planet liest nur den Samen „erde“ (planet-core planetPlan); am Vesuv antwortet der Faden über 10 Zeiten eines Jahrhunderts mit 0 Ausbrüchen (Gegenort 0), Höhe -4 …
+  - KARTE2 keine Akte same.kopplung.erdsaat S 1 (karte2.same.kopplung.erdsaat#1): der Richter fehlt in der Station: Korpus fehlt: Relief-Modell der Erd-Region für „Bildvergleich gegen Relief-Modell“ (ohne Schwelle, R6) — sein Manifest steht noch nicht eingefroren in vision/pruefer/quellen.json (R11); bi …
 
 ## Summe
 
-Urteils-Zeilen: GRÜN 0 · ROT 37 · OFFEN/UNGEMESSEN 10 · Slots mit Schub: keiner
+Urteils-Zeilen: GRÜN 0 · ROT 45 · OFFEN/UNGEMESSEN 10 · Slots mit Schub: keiner
 
 ## Offen (nicht gefahren, Reihenfolge der Reihe)
 
-- k19 am e80f9c5d: karte2.planet.wasser.tiefsee#2,karte2.leben.evolution.zeitreise#1
-- k20 am e80f9c5d: karte2.leben.evolution.mikroben#1
-- k21 am e80f9c5d: karte2.same.kopplung.erdsaat#1,karte2.erleben.spieler.gemeinsam#1,karte2.erleben.spieler.forscher#1
 - k22 am e80f9c5d: karte2.erleben.schoepfen.satz#1,karte2.erleben.schoepfen.gesetz#1,karte2.erleben.schoepfen.gespraech#1,karte2.erleben.schoepfen.teilen#2,karte2.erleben.schoepfen.schutz#2
 - k23 am e80f9c5d: karte2.erleben.sinn.legenden#1,karte2.erleben.sinn.takt#2,karte2.erleben.sinn.sog#1,karte2.erleben.sinn.staunen#1,karte2.erleben.sinne.hoeren#1
 - k24 am e80f9c5d: karte2.erleben.sinne.feld#1,karte2.erleben.sinne.genom#1,karte2.erleben.klang.landschaft#2,karte2.same.physik.verformung#2,karte2.same.entfaltung.gleichheit#1
