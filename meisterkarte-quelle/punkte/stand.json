@@ -4919,7 +4919,7 @@
   },
   "karte2.erleben.bild.ferne": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.ferne#1 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#2 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#3 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#4 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#5 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#6 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#7 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#8 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#8 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#9 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.ferne#1 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#1 gtx: ROT: S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_soll je Kanal gegen Koschmieder liest luftTiefe (scripts/lib/licht-linsen.cjs:2364) am Hügel, nie an 12 Posen in den 60 s der Leiter (verlangt 0,2 km Sicht, die Welt erzeugte 40) an e80f9c5d · karte2.erleben.bild.ferne#2 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#3 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#4 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#5 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#6 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#7 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#8 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#8 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#9 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.ferne#1",
@@ -4935,10 +4935,10 @@
      "id": "karte2.erleben.bild.ferne#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_soll je Kanal gegen Koschmieder liest luftTiefe (scripts/lib/licht-linsen.cjs:2364) am Hügel, nie an 12 Posen in den 60 s der Leiter (verlangt 0,2 km Sicht, die Welt erzeugte 40) · gemessen vor dem Abbruch: Frist der Probe 64 s gerissen",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_soll je Kanal gegen Koschmieder liest luftTiefe (scripts/lib/licht-linsen.cjs:2364) am Hügel, nie an 12 Posen in den 60 s der Leiter (verlangt 0,2 km Sicht, die Welt erzeugte 40)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 369,
+  "konsum": 370,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3289
+  "ohne": 3288
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T17:54:42.683Z",
+ "zeit": "2026-11-28T18:01:04.460Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
