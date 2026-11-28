@@ -52,27 +52,27 @@
  },
  "pose": {
   "kamera": [
-   0,
-   92.405,
-   0
+   -280.4,
+   29.709,
+   -1045.6
   ],
   "blick": [
+   -0.92069,
    0,
-   0,
-   1
+   -0.39029
   ]
  },
  "seitenfehler": 0,
  "bild": {
   "w": 1920,
   "h": 1080,
-  "mittel": 79.8,
-  "sigma": 27.5,
+  "mittel": 97.2,
+  "sigma": 36.4,
   "schwarz": 0,
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 79.8 σ 27.5 schwarz 0.0 % weiß 0.0 % · Stand 18.546.466 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 0.0 % (≥ 15.0 %) h 106° Luma 113",
+ "zeile": "ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 97.2 σ 36.4 schwarz 0.0 % weiß 0.0 % · Stand 18.546.466 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 0.0 % (≥ 15.0 %)",
  "rot": [],
  "inhalt": {
   "rot": [
@@ -81,7 +81,7 @@
     "grund": "kein nahWiese im Bild: 0.0 % < 15.0 %"
    }
   ],
-  "zeile": "Inhalt nahWiese 0.0 % (≥ 15.0 %) h 106° Luma 113"
+  "zeile": "Inhalt nahWiese 0.0 % (≥ 15.0 %)"
  },
  "urteil": "ROT",
  "klasse": {
@@ -90,31 +90,22 @@
   "rauschen": {
    "anteil": 0,
    "pixel": 0,
-   "max": 0
+   "max": 4
   },
   "misch": 0,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 527,
-   "wechsel": 728430
+   "ms": 988,
+   "wechsel": 951683
   },
   "rinde": null,
   "toene": [
-   "nahWiese:Lf=255/80/80"
+   "nahWiese:L1=255/80/80",
+   "nahWiese:L2=80/255/80"
   ],
-  "klassen": {
-   "nahWiese:Lf": {
-    "objekte": 2,
-    "pixel": 94,
-    "farbe": [
-     0.17848,
-     0.18184,
-     0.03212
-    ]
-   }
-  },
+  "klassen": {},
   "abstand": null,
   "gesicht": null,
   "maske": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-sukzession-s2-rot.maske.png"
