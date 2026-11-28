@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T12:50:16.035Z",
+ "zeit": "2026-11-28T12:51:42.204Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -3575,6 +3575,1283 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.planet.kopplung.siedlungslage#1": {
+   "gruen": false,
+   "zahl": "S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "3bfd1426a39e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.siedlungslage#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "f3bba189ac74",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.siedlungslage#3": {
+   "gruen": false,
+   "zahl": "S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "8dd1ab2fd102",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.siedlungslage#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "869a19c3cfe7",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.siedlungslage#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "da2c80deb5ff",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.land-meer-luft#1": {
+   "gruen": false,
+   "zahl": "S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "49a8664cddaf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.land-meer-luft#2": {
+   "gruen": false,
+   "zahl": "S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "6e68727eea48",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.land-meer-luft#5": {
+   "gruen": false,
+   "zahl": "S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "6f30ee59390f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.land-meer-luft#6": {
+   "gruen": false,
+   "zahl": "S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "00157163e9e6",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.bahn-klima#4": {
+   "gruen": false,
+   "zahl": "S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "860f07b97d53",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.wetter-welt#4": {
+   "gruen": false,
+   "zahl": "S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "aefbadc2bb56",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.wetter-welt#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "1abca64c6d56",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.wetter-welt#6": {
+   "gruen": false,
+   "zahl": "S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "4b8793909196",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.stadtklima#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "e05eb2d85bd0",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.kaskade#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "1b847b9a070b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.ereignis-spur#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "f4d42ed04f5b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.gegenwart#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "6d4eb81048be",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
+  },
+  "karte2.planet.kopplung.gegenwart#5": {
+   "gruen": false,
+   "zahl": "S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
+   "exit": 0,
+   "minuten": 2.48,
+   "grund": "ROT: S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kaa7b89d93c49",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 148.1,
+   "fremd": {
+    "s": 150.1,
+    "takte": 67,
+    "fremdS": 55.69,
+    "kerne": 0.371,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.88
+     ],
+     [
+      "Explorer.EXE",
+      7.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.45
+     ]
+    ],
+    "dienerS": 38.17,
+    "diener": [
+     [
+      "System",
+      18.91
+     ],
+     [
+      "dwm.exe",
+      8.78
+     ]
+    ],
+    "geraetS": 79.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.14
+     ],
+     [
+      "svchost.exe",
+      22.25
+     ],
+     [
+      "SearchIndexer.exe",
+      1.41
+     ]
+    ],
+    "eigenS": 573.16,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T12:51:42.204Z",
+   "abdruck": "01d46cd5a845",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -3614,7 +4891,8 @@
   "k4f409c591b42": "bVXRbptAEPwXP7YlCxyE46Q8nE2qWKqr5BP2YA+IMVh3YCpX/fcKOzgGsk9Int0dZmbx39UR0z3m9PBum3olVt9WP1YWT+RYMicyD+92JVZx6vnEhLwWSCk3Ayw15bG1UJUKUNVYHMjpTEtl9ZBe2vQjuqES0D/L/BVAwxmS/ulp3lopyhqnRU1jo0ss5CTmwM7mqMjBTl+WfYBVFHg8FXApnshdAh+VA3Aptwms4R1mwxTW2ZSt58X4GAnZbzdSvs1ZZiVS61Rlbce9XhbF2hXjMuh3ix6DvXNGKioyH03EPS9QI9n1IOcgzaxRV521k2WcZaHPBUA8x+Zky7RonaNpFNWjJrEfeSjWS7XzY+foe0aoFHI117pAqnMyEw4uS/WjJ+APnw/d44EMOjUWH9DYZZGvPrUBgJcll+pC/LJiJB4w7nNv0jiYCqdB4ExO6nU0+Vq6H39Ib5BcLpbatCjNYSqXDsh3mfi1pGgLzMg4+8a2NzSjKHDV9Rq2CVy58PW88/PlRg8Rkd8FBjjIl4WWttFtj4ac/NiNoQkojEIh5XYBbvFwuNFiHNncSNsOQb+n4cc6DAMB8P16KMuXvp6Fc6ayoltu04jF8+EngwcHVW5KrUfnVZjq+Kug9lS1jmqaduTBXDcNBTCo783+fbFxe+dzkr8Fu58yf57av5Vz3pcNjWlvXwZULAiEzhMOwPUcXZrW6TEtRnjEFBH7Kt9nMhXlNJFRex76mYA+vWMajA/fJwE+LyeWNAhc286OCqcYqFB8YUlPZq+w3t/OEDMWXuK33snXqSibfDgDOHGYapWcpNxIuXt+GQYfKYWjaXQ5fAWhwM4WWLWffwH//gM=",
   "k3551207346a1": "bVVdb6MwEPwvebw7unwWY6kPTumpOV2l9CesYQ0kBJAN5ZTT/fcTSaABuk88zHpnZ8bm76bB5IgZPRxMXW345tvmx8bgB1mG9Afph4PZ8E2UOC55XLyLoUAI8TzAEl00rYGykICywvxEVqdbKsqH5NKmHtEOJIf+RWR7AAVniHsx1Yt4eloeU0pKa6tFReMhNnkBI74EdiZDSRZ26jL4Bpah77CEw6VYLN5iuFUGwITYxbCFA1zGv6+mS6zS+QaOE+FjyMWtYYFPC6TWKovKjPOdNIyUzceh0L+tejT21hkpL0nfmog5ji9H0tth1CDXolGVnTGzYcxLA5dxgGiJzcgUSd5aja4lVaM2kRs6yLf9au+s6Sx1zwilRCaXmudIVUZ6xsH2EvXocPjDloce8UQarQrzGzSyvdCVn9oAwOuaS3khfhkxEvc95jJn1jiYexU4FbPaj2ZfS01xSyZIto6dSfJCn+ZyKZ9c2+O/1xRNjilp61ibdkJ7FPq2vAZlF18DtmfbZefncqOHiMjuAgMMxOtKS1OrtkdNVtZ0Y2h8CsKAC7FbgVs8nSZaHkNvaaRph6Df03AjFQQ+B/h+k3W19PVaWGcqSppym4RexJ9jfwn+0HiyUGa6UGp0XwaJir4Ka09la8m6bkcunm0nAYcQqnvD9xcrd3dex9m7//ZT9C9iWWpt8WVKrdvppUDp+T5XWcwAmFqiC91aPSb5CA89SeTxIXcL6Jl0SRnN5FSOg27KoU/u2Prjx/dZkM8rt88FDUJXpjOj0gn6MuBfWNOTPkqsjtN1xNQL+C8hxPZN7O8kyYQ4NMN1gD2sSuxELMxpP1fx+t41lECja1UMryPk2Jkcy/bzd/HvPw==",
   "k61f222991ce4": "dVXbjptADP2XPLZlzXUZRurDJGy1kZoq+wke8AAbAtEMhCpV/72ChGyArZ+i5Ng+Pj6e/FmdMDlgRk/vpq5WfPVl9W1l8EyWIX0m/fRuVnwVJY5LHhfXACHEpoclujg1BtICM+uAR9JoldjKp2RI+rKA1KRPpC3TYJV+AioLCSgrzI9ktbqhoryB1DPageTQvYhsD6DgAnH3/fs8tZSU1laDisZEm7yAEZ8DW5OhJAtbNTS7gWXoOyzhMASLxS6GW2QATIhtDGt4h1kxiVU6Zes4ET6HXHTbjRBvc5ZpgdRYZVGZsa+ThpGy+dgMut0iR2NnXZDykvQtiZjj+HIku+7X0kszS1Rla8ykGfPSwGUcIJpjMzJFkjfWSdeSqlGTyA0d5Oul2tmptdQjI5QSmZxrnSNVGekJB9tL1LPD4TcT/ws4A+y7l3nTm8kqzG+lItsLXfmhHQC8LrmWw2ADhXEw32MucyaJ/dL7vtClUzL70QTXUN34Q3KHZGLR1CR5oY9TOZVPru3xn0uKJseUtHWoTXNHexT6trxe3TaGKxe2nmd+DDfuGBHZg6GAgXhli461ajrUZGWndjSVT0EYcCG2C3CDx+OdlsfQmy96OOoJDTdSQeBzgK/XQ1oOfT0b60JFSXdfJ6EX8U3sz8FnjUcLZaYLpcbtyyBR0Wdm7tCYmeswiWz/ebbxeTAQ+3jyzScPTUdlY8m6bsZBPdtOAg4eVI+ZvwafbB+MFGdv/u6HyF6m/toKoZb+GbrUurk/Tyg93+eqixkAU3N0oRurwyQf4aEnibz+yOaFL6RLymgijnIcdFMOXfLA1h8/fJ0ocllWLKjfYmVaM64xQV8G/JO9d6QPEqvD/S3A1AsGj693Yj8VZpP1twZnBlO9YnDFRojdy2tf+EQJnHStiv4phhxbk2PZfPyf/f0H",
-  "k0c605c5c8f0c": "dVXRbqMwEPyXPF6PLsRQjKU+OKG6Rrqc2k9YwxpoCEQ2Caec7t9PkJAG6O0byqxnPLPr/FkcMNlhRo8ftq4WYvFt8X1h8USOJXMi8/hhF2IRJd6SmJDvsqs3KeW6gyWmODQWykIBqgrzPTlH01BRPiZ9m35CN1AC2heZvQFoOEPcPj9PW0tFae00qGlodIkFnMQUeLQZKnLwqHuyK1iFvscTAX3xWG5juFbWf29iWMEHTA5TWKVjtZ4X4VMoZLtZS/k+VZkWSI1TFpUdeL00jLQrBjJot7Meg61zRspLMtcm4p7nq0HsqrOzs2bSqMujtSMyztJgyQVANMVmZIskb5yDqRVVgyfRMvRQrOZuZ4ejo+8VoVLI1dTrHKnKyIw0uCzRT56A31z+r+DEp/p2uCeDToX59ZjIZeFSffoGAK9znWV/qZ5+uJTP+JJ7o8YuYDh15qdjIW/DAFxKt8MPyQ2SyRmpTfLC7MdWap+WLhM/5xJtjikZZ1fb5oZmFPquEj3BJoaLFr6adn5ebsgXEfndMAEH+cpnjLVuWjTkZIfjMFA+BWEgpNzMwA3u9zdZjCObhmybbgnuZSwjHQS+AHi4LNH80peVcc5UlHSb6SRk0fTwk8G9gyozhdZD8ipIdPTVELdUNo6q62bQwVw3CQQwqO7D/tXHuLnLOc7e/aZctS/j+DdyqrtnqE1zezVQMd8XOos5ANdTdGEap8UkH+AhU0RMdPM2gZ7JlJTRyEbtebhMBbT6ovuDS/kWXp8J/TAa4PMs5XNBncGVPdrB4QR9FYgvImnJ7BRWu9uKYsqCfvxW2/6h/qyXddatQbeiY6/ikyvXUm5/3OFjrq9EB0rgYGpddC8m5Hi0OZbN59/F338="
+  "k0c605c5c8f0c": "dVXRbqMwEPyXPF6PLsRQjKU+OKG6Rrqc2k9YwxpoCEQ2Caec7t9PkJAG6O0byqxnPLPr/FkcMNlhRo8ftq4WYvFt8X1h8USOJXMi8/hhF2IRJd6SmJDvsqs3KeW6gyWmODQWykIBqgrzPTlH01BRPiZ9m35CN1AC2heZvQFoOEPcPj9PW0tFae00qGlodIkFnMQUeLQZKnLwqHuyK1iFvscTAX3xWG5juFbWf29iWMEHTA5TWKVjtZ4X4VMoZLtZS/k+VZkWSI1TFpUdeL00jLQrBjJot7Meg61zRspLMtcm4p7nq0HsqrOzs2bSqMujtSMyztJgyQVANMVmZIskb5yDqRVVgyfRMvRQrOZuZ4ejo+8VoVLI1dTrHKnKyIw0uCzRT56A31z+r+DEp/p2uCeDToX59ZjIZeFSffoGAK9znWV/qZ5+uJTP+JJ7o8YuYDh15qdjIW/DAFxKt8MPyQ2SyRmpTfLC7MdWap+WLhM/5xJtjikZZ1fb5oZmFPquEj3BJoaLFr6adn5ebsgXEfndMAEH+cpnjLVuWjTkZIfjMFA+BWEgpNzMwA3u9zdZjCObhmybbgnuZSwjHQS+AHi4LNH80peVcc5UlHSb6SRk0fTwk8G9gyozhdZD8ipIdPTVELdUNo6q62bQwVw3CQQwqO7D/tXHuLnLOc7e/aZctS/j+DdyqrtnqE1zezVQMd8XOos5ANdTdGEap8UkH+AhU0RMdPM2gZ7JlJTRyEbtebhMBbT6ovuDS/kWXp8J/TAa4PMs5XNBncGVPdrB4QR9FYgvImnJ7BRWu9uKYsqCfvxW2/6h/qyXddatQbeiY6/ikyvXUm5/3OFjrq9EB0rgYGpddC8m5Hi0OZbN59/F338=",
+  "kaa7b89d93c49": "hVVdj5swEPwveWxLDRgOY6kPznFVUjVS7q2va7MGLgQimxxVqv73CnJwfJxUPyV3s97ZmVnnzybDErBK0VG1wa8vdsM3YaoeNOXil9gJIcSz+N8J5l/b592j+PZt82VzAXWCrLu2rjZ886n7UwkVNtNuyk+l4mQ8dPx0bJOAEPY92OlAtP2NFl7RsWhe0dzLY+X5SPlbayKEeOxgyhSXxpKykARkBfkZnatpsCi/qr5MP4AbSk7aJ5EdCdHkRpL2fYSnO//ZNaXEtHYa0Dhc4iINGfIl8GozkOjAVfeN38AyCjw2zMkScUiGMTNCmBD7hGzJCxEHQfJ21V1Clc4n8LwYHiIu2n3n0RKfFoCNUxaVHfp7aRRr913n9rCqMdA6N8C8RPNWhMzzAjmQ3nbSdHItCnV5tXbWjNE09BknJF5iM7SFyhvnYmqJ1aBN7Ece8O167uxydfSUEUgJTC41zwGrDM2Mg0uVfvA4+c2Wl57gjAacCvI3aOzSyJeTDBKyW3Mpe+J9i4F4QJnPvFlhZy557QRO52txHMy+Hz3GTY2QbB07q/LCnOdy6QB9l/Kfa4o2hxSNc6ptM6IpRoEr7xuyT8idC9suK9+HGzwEADYJDGFE7FZa2lo3LRh0sst1CE2AYRRyIfYrcAPn80iLMqBLI23TBX1Kw491GAackM/3hVkPfV8L54ZFiWNuVURj/pgES/CrgbMDMjOF1oP7MlQ6/iisLZaNI+u6GbhQ11VhJ0k1NfzYW7mfeJ1kz8Hhu2if5hHYC6HXFvddatOMLwVIGgRcZwkjhOklujCN04LKB3hEJSLlXe4W0BuaEjOcyak9D/yUk1ZN2A4PePJ5FuTbyu1bgZ3Qlb3aQWkFgQz5B9a0aE4SqtO4jpDSkP8QQmwP4jgX5uXSrUO/NosjxKPI7HmBv793F1REQl6REnzXDaY/M/3/LqbWRfdykhyuNoeyeYf8/Qc="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -4740,293 +6018,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.planet.kopplung.siedlungslage#1": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "3bfd1426a39e",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.siedlungslage#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "f3bba189ac74",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.siedlungslage#3": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "8dd1ab2fd102",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.siedlungslage#4": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "869a19c3cfe7",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.siedlungslage#5": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "da2c80deb5ff",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.land-meer-luft#1": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "49a8664cddaf",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.land-meer-luft#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "6e68727eea48",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.land-meer-luft#5": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "6f30ee59390f",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.land-meer-luft#6": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "00157163e9e6",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.bahn-klima#4": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "860f07b97d53",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.wetter-welt#4": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "aefbadc2bb56",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.wetter-welt#5": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "1abca64c6d56",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.wetter-welt#6": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "4b8793909196",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.stadtklima#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "e05eb2d85bd0",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.kaskade#1": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "1b847b9a070b",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.ereignis-spur#1": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "f4d42ed04f5b",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.gegenwart#4": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "6d4eb81048be",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
-  },
-  "karte2.planet.kopplung.gegenwart#5": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 36 s unter dem Grund-Deckel 516 s von karte2.planet.kopplung.siedlungslage#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-28T08:57:39.110Z",
-   "abdruck": "01d46cd5a845",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17520@mx05e57c"
   },
   "karte2.same.gedaechtnis.pfad#2": {
    "gruen": false,
