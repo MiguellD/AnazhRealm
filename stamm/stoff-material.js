@@ -350,13 +350,34 @@ class AnazhRealm_stoff_material {
     // zur selben Bild-Uhr — dasselbe Objekt, kein Neubau je Frage (die Leser schreiben es nie).
     _windDirAt(tSec) {
         const saat = AnazhRealm._saatJe(this);
-        const M = this._windDirMerk || (this._windDirMerk = { t: NaN, saat: null, d: null });
-        if (M.t !== tSec || M.saat !== saat) {
-            M.d = globalThis.__phytoCore.windRichtung(saat, tSec);
+        const wind = this._windOrt();
+        const M = this._windDirMerk || (this._windDirMerk = { t: NaN, saat: null, wind: null, d: null });
+        if (M.t !== tSec || M.saat !== saat || M.wind !== wind) {
+            M.d = globalThis.__phytoCore.windRichtung(saat, wind, tSec);
             M.t = tSec;
             M.saat = saat;
+            M.wind = wind;
         }
         return M.d;
+    }
+
+    // DER WIND DES ORTS (Karte 2 planet.wetter.lagen#4): der EINE Zugang jedes Wind-Lesers der Welt zum Wind des Planeten —
+    // der Anker der Heimat (`_windAnker`, die Antwort des Planet-Fadens mit der Sonne, `_sonnenAnkerFragen`) plus das Δ des
+    // Orts einer Reise (`_gelaende().ort.wetter` windX/windZ/front; die Heimat: null) → phyto-core `windAmOrt` { x, z, front }.
+    // Vor der Antwort des Ankers weht der Wind der Bühne (phyto-core `BUEHNE_WIND`, wie die Sonne am Ort der Bühne steht,
+    // `BUEHNE_BAHN`); die Ankunft wartet auf den Anker (Term „licht“). EIN Objekt je Anker und Ort (die Leser fragen je Bild
+    // hunderte Male und schreiben es nie). Leser: `_windDirAt` (Gras, Krone, Wasser, Rauch, Tuch, Ohr, Nase), das Wetter am
+    // Ort (`_wetterAmOrt`, `_wetterFeldAm`), der Zug der Wolken (`_wolkenWind`), die Wärme der Lage (`_luftmasseWaerme`), die
+    // Wetterseite des Alters (`_alterWind`).
+    _windOrt() {
+        const A = this._windAnker;
+        if (!A) return globalThis.__phytoCore.BUEHNE_WIND;
+        const d = this._gelaende().ort.wetter;
+        const M = this._windOrtMerk;
+        if (M && M.anker === A && M.delta === d) return M.wind;
+        const wind = Object.freeze(globalThis.__phytoCore.windAmOrt(A, d));
+        this._windOrtMerk = { anker: A, delta: d, wind };
+        return wind;
     }
 
     // DER EINE WIND AM ORT (wetter.K5) — jeder Wind-Leser der Welt liest ihn (Gras und Krone über die Uniforms, Wasser,

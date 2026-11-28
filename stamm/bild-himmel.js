@@ -1675,6 +1675,13 @@ class AnazhRealm_bild_himmel {
             (a) => {
                 if (this._sonnenAnkerFrage !== frage) return;
                 const t = frage.teil;
+                // der Wind der Heimat reist in derselben Antwort (Karte 2 planet.wetter.lagen#4): der Wind des Planeten am Anker,
+                // die Reise trägt ihr Δ im Ort (`_windOrt`) — ohne ihn bricht die Frage beim Namen, und die Sonne bleibt am Ort der
+                // Bühne (der Term „licht“ bleibt offen, der Deckel der Ankunft nennt ihn)
+                const w = a.wind;
+                if (!(w && Number.isFinite(w.x) && Number.isFinite(w.z) && Number.isFinite(w.front)))
+                    return this._bruchMelden("WIND: der Anker des Planeten trägt den Wind { x, z, front } nicht");
+                this._windAnker = Object.freeze({ x: w.x, z: w.z, front: w.front });
                 this._sonnenAnker = {
                     breite: t ? (t.breite * Math.PI) / 180 : a.breite,
                     koerper: { neigungRad: a.neigungRad, drehsinn: a.drehsinn, radiusKm: a.radiusKm },
@@ -3237,6 +3244,7 @@ class AnazhRealm_bild_himmel {
         // die Verteilung des Orts (Reise): das Δ der Tafel `ortGesetz` (die Heimat: null — die Stufen der Heimat)
         const zeile = globalThis.__phytoCore.wetterAt(
             AnazhRealm._saatVon(wm),
+            this._windOrt(),
             x,
             z,
             t,
@@ -3311,6 +3319,7 @@ class AnazhRealm_bild_himmel {
         }
         return globalThis.__phytoCore.wetterFeldAm(
             AnazhRealm._saatVon(st.worldMeta || {}),
+            this._windOrt(),
             x,
             z,
             t,
@@ -3331,8 +3340,9 @@ class AnazhRealm_bild_himmel {
         const P = globalThis.__phytoCore;
         const saat = AnazhRealm._saatJe(this);
         const [s0, v] = [this._wolkenSaat(), P.WIND_FELD.front.zugMS];
-        const d = P.windRichtung(saat, tW - s0);
-        const w = P.windWeg(saat, -s0, tW - s0);
+        const wind = this._windOrt();
+        const d = P.windRichtung(saat, wind, tW - s0);
+        const w = P.windWeg(saat, wind, -s0, tW - s0);
         return { ms: [d.x * v, d.z * v], weg: [w.x * v, w.z * v] };
     }
 
@@ -3371,7 +3381,7 @@ class AnazhRealm_bild_himmel {
             W = P.WETTER_LAGE.block.waerme,
             tau = traegTage > 0 ? traegTage * this._kalender().normS : 0;
         return (
-            P.lageWaerme(AnazhRealm._saatVon(this.state.worldMeta || {}), x, z, this.state.spielZeit) /
+            P.lageWaerme(AnazhRealm._saatVon(this.state.worldMeta || {}), this._windOrt(), x, z, this.state.spielZeit) /
             (1 + tau / W.aufS)
         );
     }

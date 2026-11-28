@@ -582,6 +582,21 @@ async function jahrLaubArten(praesenz) {
 // Bis same.kopplung.terraform#1 glich EIN Faktor der Region das Lee aus und der Kern trug das Wort ohne Relief: am alten Kern
 // PAAR bis 1,4 und RELIEF IM EINGRIFF 0 (main 4c9e6aab, `ortRot`). Leser: `ortRot`.
 const ORT_BILANZ = { median: 0.05, band: 0.1, anteil: 0.85, sprung: 0.2, paar: 1e-9, reliefHier: 0.5 };
+// DER WIND DER PROBEN (Karte 2 planet.wetter.lagen#4): phyto-core liest den Wind des Orts { x, z, front }. Die Proben der Lage
+// messen am Wind des Planeten am Anker der Heimat (anazh-realm-seed, −50,5°: die Zone der Westwinde, front 1 — die Drehung der
+// Lage ganz), dieselbe Rechnung wie der Planet-Faden (voxel-worker `planetAnker`) am reinen Kern; die Proben der Kern-Ebene
+// (Saat o1–o6, BÜHNE) am Wind der Bühne (phyto-core `BUEHNE_WIND`); die Welt an ihrem eigenen (`_windOrt`).
+let _windHeimat = null;
+function windHeimat() {
+    if (_windHeimat) return _windHeimat;
+    const [G, Pl] = [kernGepflanzt("gelaende-core.js", "__gelaendeCore", null), kernGepflanzt("planet-core.js", "__planetCore", null)];
+    const plan = Pl.planetPlan("anazh-realm-seed", Pl.PLANET_ERDE),
+        og = G.ortGesetz(),
+        A = Pl.planetAnker(plan, 0, og);
+    const w = Pl.planetOrt(Pl.planetScheibe(plan, 0), A.breite, A.laenge, og).wetter;
+    if (w.front !== 1) throw new Error(`windHeimat: der Anker der Heimat steht nicht in der Zone der Westwinde (front ${w.front})`);
+    return (_windHeimat = Object.freeze({ x: w.windX, z: w.windZ, front: w.front }));
+}
 function ortMessung(P) {
     const W = P.WETTER_ORT;
     const K = ["fog", "sun", "grey", "wind", "rain"];
@@ -589,16 +604,17 @@ function ortMessung(P) {
     for (const saat of ["anazh-realm-seed", "o1"])
         for (let k = 0; k < 24; k++) {
             const t = k * 1733.7 - 4000;
-            const [a, b, r] = [P.windWeg(saat, 0, t - 0.01), P.windWeg(saat, 0, t + 0.01), P.windRichtung(saat, t)];
+            const wi = saat === "o1" ? P.BUEHNE_WIND : windHeimat();
+            const [a, b, r] = [P.windWeg(saat, wi, 0, t - 0.01), P.windWeg(saat, wi, 0, t + 0.01), P.windRichtung(saat, wi, t)];
             weg = Math.max(weg, Math.abs((b.x - a.x) / 0.02 - r.x), Math.abs((b.z - a.z) / 0.02 - r.z));
         }
     let gleich = true;
     let sprung = 0;
     for (let i = 0; i < 300; i++) {
         const [x, z, t] = [((i * 7919) % 40000) - 20000, ((i * 104729) % 40000) - 20000, i * 37];
-        const a = P.wetterFeldAm("o1", x, z, t);
-        if (JSON.stringify(a) !== JSON.stringify(P.wetterFeldAm("o1", x, z, t))) gleich = false;
-        const b = P.wetterFeldAm("o1", x + 10, z, t);
+        const a = P.wetterFeldAm("o1", P.BUEHNE_WIND, x, z, t);
+        if (JSON.stringify(a) !== JSON.stringify(P.wetterFeldAm("o1", P.BUEHNE_WIND, x, z, t))) gleich = false;
+        const b = P.wetterFeldAm("o1", P.BUEHNE_WIND, x + 10, z, t);
         for (const c of K) sprung = Math.max(sprung, Math.abs(a[c] - b[c]));
     }
     const feld = { fog: 0.4, sun: 0.55, grey: 0.6, wind: 0.35, rain: 0.6 };
@@ -608,23 +624,23 @@ function ortMessung(P) {
     for (const saat of ["o1", "o2", "o3", "o4", "o5", "o6"])
         for (const t of [0, 900, 1800, 2700]) {
             const H = { x: 1000, z: -500, feld }; // BÜHNE: ein Punkt der Kern-Ebene (Saat o1–o6 ohne Welt), kein Welt-Ort
-            const g = P.windGrund(saat);
+            const g = P.windGrund(saat, P.BUEHNE_WIND);
             const [lx, lz] = [g.x * W.leeM, g.z * W.leeM];
-            const [np, nq] = [P.wetterFeldAm(saat, H.x, H.z, t).rain, P.wetterFeldAm(saat, H.x + lx, H.z + lz, t).rain];
+            const [np, nq] = [P.wetterFeldAm(saat, P.BUEHNE_WIND, H.x, H.z, t).rain, P.wetterFeldAm(saat, P.BUEHNE_WIND, H.x + lx, H.z + lz, t).rain];
             if (nq < feld.rain - np) trocken++;
-            hier = Math.max(hier, Math.abs(P.wetterFeldAm(saat, H.x, H.z, t, null, { hier: H }).rain - feld.rain));
+            hier = Math.max(hier, Math.abs(P.wetterFeldAm(saat, P.BUEHNE_WIND, H.x, H.z, t, null, { hier: H }).rain - feld.rain));
             const R = W.hierM[1];
             let [mit, ohne, mitAlle, ohneAlle] = [0, 0, 0, 0];
             for (let dx = -R; dx <= R; dx += 400)
                 for (let dz = -R; dz <= R; dz += 400) {
                     if (dx * dx + dz * dz > R * R) continue;
                     const [px, pz] = [H.x + dx, H.z + dz];
-                    const m = [P.wetterFeldAm(saat, px, pz, t, null, { hier: H }).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t, null, { hier: H }).rain]; // prettier-ignore
-                    const o = [P.wetterFeldAm(saat, px, pz, t).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t).rain];
+                    const m = [P.wetterFeldAm(saat, P.BUEHNE_WIND, px, pz, t, null, { hier: H }).rain, P.wetterFeldAm(saat, P.BUEHNE_WIND, px + lx, pz + lz, t, null, { hier: H }).rain]; // prettier-ignore
+                    const o = [P.wetterFeldAm(saat, P.BUEHNE_WIND, px, pz, t).rain, P.wetterFeldAm(saat, P.BUEHNE_WIND, px + lx, pz + lz, t).rain];
                     mitAlle += m[0] + m[1];
                     ohneAlle += o[0] + o[1];
-                    const mh = [P.wetterFeldAm(saat, px, pz, t, null, { hier: H, hoehe: huegel }).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t, null, { hier: H, hoehe: huegel }).rain]; // prettier-ignore
-                    const oh = [P.wetterFeldAm(saat, px, pz, t, null, { hoehe: huegel }).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t, null, { hoehe: huegel }).rain]; // prettier-ignore
+                    const mh = [P.wetterFeldAm(saat, P.BUEHNE_WIND, px, pz, t, null, { hier: H, hoehe: huegel }).rain, P.wetterFeldAm(saat, P.BUEHNE_WIND, px + lx, pz + lz, t, null, { hier: H, hoehe: huegel }).rain]; // prettier-ignore
+                    const oh = [P.wetterFeldAm(saat, P.BUEHNE_WIND, px, pz, t, null, { hoehe: huegel }).rain, P.wetterFeldAm(saat, P.BUEHNE_WIND, px + lx, pz + lz, t, null, { hoehe: huegel }).rain]; // prettier-ignore
                     // das Paar hält, wo das Lee den Zug trägt (sein Regen mit dem Eingriff liegt in (0, 1), keine Grenze erreicht)
                     for (const [a, b] of [[m, o], [mh, oh]])
                         if (a[1] > 1e-12 && a[1] < 1 - 1e-12) {
@@ -639,17 +655,17 @@ function ortMessung(P) {
         }
     bilanz.sort(aufsteigend); // der EINE Vergleich und der EINE Rang der Boot-Lib (`aufsteigend`, `rang`: Node global)
     saeule.sort(aufsteigend);
-    const gr = P.windGrund("o1");
+    const gr = P.windGrund("o1", P.BUEHNE_WIND);
     const hang = (s) => (x, z) => s * 0.05 * (x * gr.x + z * gr.z);
     const E0 = { x: 0, z: 0, feld: Object.assign({}, feld, { rain: 0.5 }) };
     let [luv, flach, lee, luvH, flachH, leeH] = [0, 0, 0, 0, 0, 0];
     for (let t = 0; t < 3600; t += 120) {
-        flach += P.wetterFeldAm("o1", 0, 0, t).rain;
-        luv += P.wetterFeldAm("o1", 0, 0, t, null, { hoehe: hang(1) }).rain;
-        lee += P.wetterFeldAm("o1", 0, 0, t, null, { hoehe: hang(-1) }).rain;
-        flachH += P.wetterFeldAm("o1", 0, 0, t, null, { hier: E0 }).rain;
-        luvH += P.wetterFeldAm("o1", 0, 0, t, null, { hier: E0, hoehe: hang(1) }).rain;
-        leeH += P.wetterFeldAm("o1", 0, 0, t, null, { hier: E0, hoehe: hang(-1) }).rain;
+        flach += P.wetterFeldAm("o1", P.BUEHNE_WIND, 0, 0, t).rain;
+        luv += P.wetterFeldAm("o1", P.BUEHNE_WIND, 0, 0, t, null, { hoehe: hang(1) }).rain;
+        lee += P.wetterFeldAm("o1", P.BUEHNE_WIND, 0, 0, t, null, { hoehe: hang(-1) }).rain;
+        flachH += P.wetterFeldAm("o1", P.BUEHNE_WIND, 0, 0, t, null, { hier: E0 }).rain;
+        luvH += P.wetterFeldAm("o1", P.BUEHNE_WIND, 0, 0, t, null, { hier: E0, hoehe: hang(1) }).rain;
+        leeH += P.wetterFeldAm("o1", P.BUEHNE_WIND, 0, 0, t, null, { hier: E0, hoehe: hang(-1) }).rain;
     }
     const r3 = (v) => Math.round(v * 1000) / 1000;
     return {
@@ -699,7 +715,7 @@ function ortRot(O) {
 // Leser: `kammRot`.
 async function kammProbe() {
     const P = globalThis.__phytoCore;
-    const g = P.windGrund(AnazhRealm._saatVon(st.worldMeta || {}));
+    const g = P.windGrund(AnazhRealm._saatVon(st.worldMeta || {}), window.anazhRealm._windOrt());
     const sM = P.WETTER_ORT.relief.schrittM;
     const C = { x: pm.position.x - g.x * 400, z: pm.position.z - g.z * 400 };
     const L = { x: C.x + g.x * sM, z: C.z + g.z * sM };
@@ -972,7 +988,7 @@ function durchzugMessung(P) {
     const D = { passagen: 0, stimmt: 0, abfolge: 0, drehung: 0, druck: 0, fall: 0, dreh: [], beginn: [] };
     for (let k = 0; k < DURCHZUG.saaten; k++) {
         const saat = "wetter-s" + k;
-        const W = Array.from({ length: DURCHZUG.takte }, (_, i) => P.wetterAt(saat, 0, 0, i * Z).zeile);
+        const W = Array.from({ length: DURCHZUG.takte }, (_, i) => P.wetterAt(saat, windHeimat(), 0, 0, i * Z).zeile);
         let on = -1;
         for (let i = 6; i < DURCHZUG.takte - 10 && on < 0; i++) if (nass(W[i]) && !nass(W[i - 1])) on = i;
         if (on < 0) continue;
@@ -982,9 +998,9 @@ function durchzugMessung(P) {
         while (e < W.length && nass(W[e])) e++;
         const schauer = W.slice(e, e + 5).some(nass);
         const anstieg = grau(vor[4]) >= grau("bewoelkt") - 1e-9 && vor.slice(0, 4).some((z) => grau(z) < grau(vor[4]));
-        let d = peil(P.windRichtung(saat, (on + 3) * Z)) - peil(P.windRichtung(saat, (on - 3) * Z));
+        let d = peil(P.windRichtung(saat, windHeimat(), (on + 3) * Z)) - peil(P.windRichtung(saat, windHeimat(), (on - 3) * Z));
         d -= 360 * Math.round(d / 360);
-        const [p0, p1] = [(on - 3) * Z, on * Z].map((t) => P.wetterAt(saat, 0, 0, t).druck);
+        const [p0, p1] = [(on - 3) * Z, on * Z].map((t) => P.wetterAt(saat, windHeimat(), 0, 0, t).druck);
         const druck = Number.isFinite(p0) && Number.isFinite(p1);
         D.dreh.push(d);
         D.beginn.push(on);
@@ -1060,7 +1076,7 @@ function starkMessung(P) {
             let lauf = 0,
                 m = 0;
             for (let i = y * STARK.jeJahr; i < (y + 1) * STARK.jeJahr; i++) {
-                const mm = mmJe(P.wetterAt(saat, 0, 0, i * Z).zeile);
+                const mm = mmJe(P.wetterAt(saat, windHeimat(), 0, 0, i * Z).zeile);
                 lauf = mm > 0 ? lauf + mm : 0;
                 if (lauf > m) m = lauf;
             }
@@ -1131,7 +1147,7 @@ function hitzeMessung(P, G) {
             bi = 0,
             cur = 0;
         for (let i = 0; i < HITZE.takte; i++)
-            if (P.wetterAt(saat, 0, 0, i * HITZE.Z).zeile === "klar") {
+            if (P.wetterAt(saat, windHeimat(), 0, 0, i * HITZE.Z).zeile === "klar") {
                 cur++;
                 if (cur > best) (best = cur), (bi = i - cur + 1);
             } else cur = 0;
@@ -1139,11 +1155,11 @@ function hitzeMessung(P, G) {
     };
     const H = lauf(HITZE.heimat),
         W = [];
-    for (let i = 0; i < HITZE.takte; i++) W.push(P.lageWaerme(HITZE.heimat, 0, 0, i * HITZE.Z));
+    for (let i = 0; i < HITZE.takte; i++) W.push(P.lageWaerme(HITZE.heimat, windHeimat(), 0, 0, i * HITZE.Z));
     const mittel = (a) => a.reduce((s, v) => s + v, 0) / a.length;
     let schritt = 0;
-    for (let i = 1, v0 = P.lageWaerme(HITZE.heimat, 0, 0, 0); i <= (HITZE.takte * HITZE.Z) / HITZE.schrittS; i++) {
-        const v = P.lageWaerme(HITZE.heimat, 0, 0, i * HITZE.schrittS);
+    for (let i = 1, v0 = P.lageWaerme(HITZE.heimat, windHeimat(), 0, 0, 0); i <= (HITZE.takte * HITZE.Z) / HITZE.schrittS; i++) {
+        const v = P.lageWaerme(HITZE.heimat, windHeimat(), 0, 0, i * HITZE.schrittS);
         schritt = Math.max(schritt, Math.abs(v - v0));
         v0 = v;
     }
@@ -1279,7 +1295,7 @@ function lmlMessung(P, W, og) {
         if (!je.has(k)) {
             let n = 0;
             for (let i = 0; i < 200; i++) {
-                const z = W.wetterAt("anazh-realm-seed", 0, 0, i * 97.3, d).zeile;
+                const z = W.wetterAt("anazh-realm-seed", windHeimat(), 0, 0, i * 97.3, d).zeile;
                 if (zeile === "nebel" ? z === "nebel" : z === "regen" || z === "sturm") n++;
             }
             je.set(k, n / 200);
@@ -1395,7 +1411,7 @@ function lmlSelbsttest() {
     // das Δ ohne Nebel ist kein Wetter: der Kern wirft beim Namen, nie still 0
     let wurf = "";
     try {
-        W.wetterAt("anazh-realm-seed", 0, 0, 10, { regenQuote: 0, sturmQuote: 0 });
+        W.wetterAt("anazh-realm-seed", windHeimat(), 0, 0, 10, { regenQuote: 0, sturmQuote: 0 });
     } catch (e) {
         wurf = String(e.message);
     }
@@ -1781,7 +1797,7 @@ function probe(o) {
     ];
     const P = globalThis.__phytoCore;
     const zug = (saat, d) => {
-        const g = P.windGrund(saat);
+        const g = P.windGrund(saat, r._windOrt());
         [wm.seed, pm.x, pm.z] = [saat, x0 + d * g.x, y0 + d * g.z];
         r._weltUhrNeu(0); // je Lauf eine neue Welt-Uhr, bestellt bei der Welt
         window.__wetterSetzen("sunny");

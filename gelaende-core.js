@@ -7053,7 +7053,7 @@
     const ORT_FELDER = Object.freeze({
         klima: Object.freeze(["sommer", "winter", "tagAmp", "sommerPhase", "spendeVerh"]),
         meer: Object.freeze(["waterLevelM"]),
-        wetter: Object.freeze(["regenQuote", "sturmQuote", "nebelQuote"]),
+        wetter: Object.freeze(["regenQuote", "sturmQuote", "nebelQuote", "windX", "windZ", "front"]),
         wuchs: Object.freeze(["decke", "wald"]),
         eis: Object.freeze(["zeit"]),
     });
@@ -7295,7 +7295,14 @@
                 spendeVerh: k.spendeVerh,
                 schneeBandM: linie(ohneBand) - linie(H),
                 eis: Math.min(1, Math.max(0, H.eis + d.eis.zeit)),
-                wetter: Object.freeze({ regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote, nebelQuote: d.wetter.nebelQuote }),
+                wetter: Object.freeze({
+                    regenQuote: d.wetter.regenQuote,
+                    sturmQuote: d.wetter.sturmQuote,
+                    nebelQuote: d.wetter.nebelQuote,
+                    windX: d.wetter.windX,
+                    windZ: d.wetter.windZ,
+                    front: d.wetter.front,
+                }),
                 wuchs: ortWuchs(klimaHeute, teil.zeitMa, d.wuchs),
                 siedlung: ortSiedlung(teil.zeitMa, ortWuchs(klimaHeute, teil.zeitMa, d.wuchs), false),
                 reglerDelta: Object.freeze(Object.assign({}, d.wildnis)),

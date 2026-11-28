@@ -3409,7 +3409,7 @@ function updateWorld(dt) {
         // Auge, im Zeitraffer x30 (eine Front von 6,6 km zieht in 20 s vorbei): ihre Zeile ist das Ziel, die Kanaele gleiten
         // wie bei der Preset-Wahl. Bis wetter.K1 drifteten hier drei eigene Sinus um das Preset.
         _wxUhr += dt * 30;
-        WWEATHER = window.__phytoCore.wetterAt("labor:" + SEED, camera.position.x, camera.position.z, _wxUhr).zeile;
+        WWEATHER = window.__phytoCore.wetterAt("labor:" + SEED, window.__phytoCore.BUEHNE_WIND, camera.position.x, camera.position.z, _wxUhr).zeile;
         _wxBase = _wxPick(WWEATHER);
     }
     wxFogT = _wxBase.fog;
