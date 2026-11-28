@@ -5875,7 +5875,7 @@
   },
   "karte2.erleben.klang.landschaft": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: ✅ Wind r 0.65 bei Lag 0 (n 104, CV Bild 0.29 / Ohr 0.63, Klang an) · ✅ Zensus: Wiese wind -36.3 · vogel -42 dB aus 13 Leibern (13 gezeichnet) · fahrend wind -36.3 · Dorf glut -27.2 · Feuer auf Armlänge glut -15.2 an 105c9bd3 radeon · gehalten: ✅ Wind r 0.85 bei Lag 0 (n 104, CV Bild 0.30 / Ohr 0.49, Klang an) · ✅ Zensus: Wiese wind -36.3 · vogel -42.1 dB aus 13 Leibern (13 gezeichnet) · fahrend wind -36.3 · Dorf glut -27.2 · Feuer auf Armlänge glut -15.2 an e4e3f363 gtx — offen: karte2.erleben.klang.landschaft#2 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#2 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#3 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#4 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#5 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#6 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#7 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#7 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#8 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: ✅ Wind r 0.65 bei Lag 0 (n 104, CV Bild 0.29 / Ohr 0.63, Klang an) · ✅ Zensus: Wiese wind -36.3 · vogel -42 dB aus 13 Leibern (13 gezeichnet) · fahrend wind -36.3 · Dorf glut -27.2 · Feuer auf Armlänge glut -15.2 an 105c9bd3 radeon · gehalten: ✅ Wind r 0.85 bei Lag 0 (n 104, CV Bild 0.30 / Ohr 0.49, Klang an) · ✅ Zensus: Wiese wind -36.3 · vogel -42.1 dB aus 13 Leibern (13 gezeichnet) · fahrend wind -36.3 · Dorf glut -27.2 · Feuer auf Armlänge glut -15.2 an e4e3f363 gtx — offen: karte2.erleben.klang.landschaft#2 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#2 gtx: ROT: S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0) an e80f9c5d · karte2.erleben.klang.landschaft#3 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#4 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#5 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#6 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#7 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#7 gtx: Station seit der Messung geändert · karte2.erleben.klang.landschaft#8 radeon: ungemessen (R10) · karte2.erleben.klang.landschaft#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.klang.landschaft#1",
@@ -5912,10 +5912,10 @@
      "id": "karte2.erleben.klang.landschaft#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Sitzung trägt 0 Wagen des Verkehrs (`_verkehrWagen`, stamm/siedlung-verkehr.js:634) — 20 verlangt; 5 Biome × Tag/Nacht × Regen liegen jenseits einer Leiter von 60 s (verlangt 20 Wagen, die Welt erzeugte 0)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.klang.landschaft#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 412,
+  "konsum": 413,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3245
+  "ohne": 3244
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T22:06:36.718Z",
+ "zeit": "2026-11-28T22:12:57.632Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],

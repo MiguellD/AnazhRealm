@@ -205,10 +205,10 @@
    "summe": {
     "kriterien": 26,
     "sprossen": 180,
-    "heute": 12,
+    "heute": 14,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 5.7,
+    "anteilHeute": 6.6,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -1867,7 +1867,7 @@
        "richter": "p95 ≤ 33 ms über die Durchfahrt; Blindtest ≤ 60 %"
       }
      ],
-     "heute": 1,
+     "heute": 3,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Stand 0: keine Extreme jenseits des Sturm-Worts.",
@@ -20099,11 +20099,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 160,
+  "heute": 162,
   "davonKopplungen": 33,
   "kern": 0,
   "kernDazu": 0,
-  "anteilHeute": 8.2,
+  "anteilHeute": 8.4,
   "anteilKern": 0,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20113,7 +20113,7 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 76,
+  "beide": 78,
   "nachwache": 84
  },
  "zusammengelegt": [
