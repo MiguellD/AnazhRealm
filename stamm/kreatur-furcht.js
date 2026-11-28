@@ -113,6 +113,31 @@ class AnazhRealm_kreatur_furcht {
         return NAT.combatFearWariness;
     }
 
+    // DIE WIND-WAHL DER BEUTE (Karte 2 erleben.kopplung.wahrnehmung#2, tetrapoda VERHALTEN.furcht.windWahl): der Wind, den ihre
+    // Fahne trägt — DERSELBE wie die Witterung des Jägers (`_rauchWindAt` in Nasen-Höhe SCENT.hoeheM auf der Sim-Uhr, `_scentAt`) —
+    // als Richtung windab (x, z) und das Gewicht k = windWahl × (1 − σ/u), σ = √(σ0² + (i·u)²) die Breite der Fahne: in der
+    // Windstille (u ≤ σ) trägt die Fahne nach allen Seiten, es gibt keine Lage gegen sie (k 0); im starken Wind 1 − √(i² + …) ≈
+    // 0,82 × windWahl. Leser: der Kurs des Wanderns (`_creatureCharacterWander`: sie äst gegen den Wind) und der Fluchtweg
+    // (`updateCreatures`: quer aus der Fahne, in der der Jäger steht). Nur die Beute (nicht wild); ein Jäger liest den Wind an
+    // seiner Nase (`_creatureScentHuntDir`). Gemerkt je Leib und Sim-Zeit — EIN Ruf je Takt und Leib.
+    _kreaturWindWahl(creature) {
+        const ud = creature.userData;
+        const t = this.state._simZeit;
+        const W = ud._windWahl || (ud._windWahl = { t: NaN, x: 0, z: 0, k: 0 });
+        if (W.t === t) return W;
+        W.t = t;
+        const g = AnazhRealm._verhaltenGesetz().furcht.windWahl;
+        if (!(g > 0) || this._creatureTemperament(creature) === "wild") return ((W.k = 0), W);
+        const S = AnazhRealm.SCENT;
+        const w = this._rauchWindAt(creature.position.x, creature.position.z, t, S.hoeheM, null, this._windWahlAus || (this._windWahlAus = {})); // prettier-ignore
+        const u = Math.max(0, w.ms);
+        const n = Math.hypot(w.x, w.z);
+        const sig = Math.hypot(S.meanderMS, S.turbulenz * u);
+        W.k = n > 1e-9 && u > sig ? g * (1 - sig / u) : 0;
+        [W.x, W.z] = n > 1e-9 ? [w.x / n, w.z / n] : [0, 0];
+        return W;
+    }
+
     // Die nächste glühende Zelle des Brands in der Fluchtdistanz des Tiers (`_kreaturFluchtDistanzM`, das Maß seiner Gattung am
     // Erbe — die Glut sieht jedes Auge weit, geflohen wird sie wie der Mensch; `_brandGlutUm`: die Blöcke des letzten Schritts,
     // dieselben Zellen, die Licht, Rauch und Ohr lesen) → ihr Ort und der Flucht-Radius in `von`; ob eine glüht. Ohne Brand

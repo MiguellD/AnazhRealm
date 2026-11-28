@@ -3384,6 +3384,116 @@ async function kreaturProben(r, T, opts) {
         return { gesetz, rudel, beute, suche };
     });
 
+    // ── windwahl (Karte 2 erleben.kopplung.wahrnehmung#2, wind-wahl): DIE BEUTE WÄHLT IHRE LAGE GEGEN DEN WIND — dieselbe Fahne, die
+    // den Jäger führt (`_scentAt` am EINEN Wind `_windAt`), liest die Beute: (A) die Lage am Takt wie die Station (das Kitz allein
+    // an 5 Orten um den Spieler × drei Läufe — der Wind, derselbe Wind = das Rauschen, der gedrehte Wind über die Hülle `_windAt`,
+    // die jeden Ruf zählt; je Lauf 300 Schritte): der Takt liest den Wind, und gedreht steht das Kitz anders als im Rauschen.
+    // (B) der Gegenlauf am Riss: Jagden des Rudels (vier Wölfe 25 m um ein Kitz, verbunden, der Spieler 150 m fern — die Jagden der
+    // Station wahrnehmung#1, `witterungJagd`) mit der Wind-Wahl des Gesetzes und dieselben Jagden mit furcht.windWahl 0 (der EINE
+    // Regler im Memo des Verhaltens-Gesetzes, wie scentRangeM 0 den Gegenlauf der Witterung trägt); gezählt die Überlebenden ──
+    await buehne("windwahl", async (restore) => {
+        r.setGameMode("pfad");
+        ruhigSpieler();
+        const V0 = A._verhaltenGesetzMemo || (A._verhaltenGesetz(), A._verhaltenGesetzMemo);
+        // DER ALTE WEG als Täter: die Beute ohne Wind-Wahl (der Regler 0 im Gesetz, wie bis wind-wahl)
+        if (taeter === "windwahl-aus") {
+            A._verhaltenGesetzMemo = Object.assign({}, V0, { furcht: Object.assign({}, V0.furcht, { windWahl: 0 }) });
+            restore.push(() => (A._verhaltenGesetzMemo = V0));
+        }
+        const dt = 1 / 60;
+        const lage = await teil("lage", () => {
+            const ab = [];
+            const W = { dreh: false, rufe: 0 };
+            decke(
+                "_windAt",
+                (alt) =>
+                    function () {
+                        W.rufe++;
+                        const w = alt.apply(this, arguments);
+                        return W.dreh ? Object.assign({}, w, { x: -w.x, z: -w.z }) : w;
+                    },
+                ab
+            );
+            const L = [];
+            try {
+                for (const [dx, dz] of [[40, 25], [-35, 30], [30, -40], [-45, -20], [60, 0]]) { // prettier-ignore
+                    const je = {};
+                    for (const k of ["wind", "rausch", "dreh"]) {
+                        leer(1);
+                        W.dreh = k === "dreh";
+                        s.creatureAnimationTime = 100;
+                        r._creatureAiFrame = 0;
+                        const [x, z] = [P0.x + dx, P0.z + dz];
+                        const kz = tier({ x, y: r._voxelSurfaceY(x, z), z }, "wesen", 0.6);
+                        ruhig(kz);
+                        for (let i = 0; i < 300; i++) takt(dt);
+                        je[k] = { p: [kz.position.x, kz.position.z], weg: rund(Math.hypot(kz.position.x - x, kz.position.z - z), 2), taetig: kz.userData._taetigkeit || null }; // prettier-ignore
+                    }
+                    const d = (a, b) => rund(Math.hypot(je[a].p[0] - je[b].p[0], je[a].p[1] - je[b].p[1]), 3);
+                    L.push({ ort: [dx, dz], windM: d("wind", "dreh"), rauschM: d("wind", "rausch"), weg: je.wind.weg, taetig: je.wind.taetig });
+                }
+            } finally {
+                for (const f of ab.reverse()) f();
+                leer(1);
+            }
+            const mittel = (f) => rund(L.reduce((q, x) => q + x[f], 0) / L.length, 3);
+            return { laeufe: L.length * 3, windRufe: W.rufe, lageWindM: mittel("windM"), lageRauschM: mittel("rauschM"), je: L };
+        });
+        await stelle({ lage }, "lage");
+        const jagd = await teil("jagd", () => {
+            const N = opts?.jagden || 16;
+            const lauf = (gegen) => {
+                const V = A._verhaltenGesetzMemo;
+                if (gegen) A._verhaltenGesetzMemo = Object.assign({}, V, { furcht: Object.assign({}, V.furcht, { windWahl: 0 }) });
+                const o = { gegen, windWahl: A._verhaltenGesetz().furcht.windWahl ?? null, n: 0, jagden: 0, risse: 0, rissS: [] };
+                try {
+                    for (let i = 0; i < N; i++) {
+                        leer(1);
+                        s.creatureAnimationTime = 100;
+                        r._creatureAiFrame = 0;
+                        s.emotionField = undefined;
+                        const w = (TAU * i) / N;
+                        const ort = frei(-60 + Math.cos(w) * 80, 40 + Math.sin(w) * 80, 25) || land(-60, 40);
+                        pm.set(ort.x + 150, r._voxelSurfaceY(ort.x + 150, ort.z + 20) + 1.8, ort.z + 20);
+                        const beute = tier(ort, "wesen", 0.6);
+                        ruhig(beute);
+                        const woelfe = [];
+                        for (let j = 0; j < 4; j++) {
+                            const a = Math.PI + (j - 1.5) * 0.5 + i * 0.7;
+                            const [x, z] = [ort.x + Math.cos(a) * 25, ort.z + Math.sin(a) * 25];
+                            woelfe.push(tier({ x, y: r._voxelSurfaceY(x, z), z }, "wolf"));
+                        }
+                        woelfe.forEach(ruhig);
+                        r._kreaturVerbinden(woelfe);
+                        o.n++;
+                        let hetze = false;
+                        let k = 0;
+                        for (; k < 5400; k++) {
+                            ruhigSpieler();
+                            takt(dt);
+                            if (woelfe.some((c) => c.userData._motionZustand === "hetzen")) hetze = true;
+                            if (s.leichname.includes(beute)) {
+                                o.risse++;
+                                o.rissS.push(rund(k * dt, 1));
+                                break;
+                            }
+                        }
+                        if (hetze) o.jagden++;
+                    }
+                } finally {
+                    A._verhaltenGesetzMemo = V;
+                    leer(1);
+                }
+                return o;
+            };
+            const mit = lauf(false);
+            const ohne = lauf(true);
+            const [um, uo] = [mit.n - mit.risse, ohne.n - ohne.risse];
+            return { mit, ohne, faktor: uo > 0 ? rund(um / uo, 2) : um > 0 ? Infinity : null };
+        });
+        return { lage, jagd };
+    });
+
     // ── rudel: DER SPIELER IST BEUTE im Wolfsrevier (oekologie.K4) — ein Rudel aus dem Wurf (`_kreaturWurf`, die Leine am
     // Wurf-Ort), der stehende Spieler 45 m vom Wurf-Ort (in der Witterung scentRangeM; die Neugier liest das Auge der Art);
     // höchstens 10 Spielminuten am echten Takt, davor je 2 s Frieden und leerer Anker. Die Ereignisse in Sekunden der Kreatur-Uhr: die
@@ -4251,6 +4361,7 @@ const PROBEN = [
     "jagdkreis",
     "mahl",
     "witterung",
+    "windwahl",
     "rudel",
     "querhang",
     "ferngang",
@@ -4628,6 +4739,26 @@ function urteil(name, z) {
             );
             const jagdSpieler = Object.keys(L).filter((k) => L[k].spieler > 0);
             soll(!jagdSpieler.length, `der Wolf jagt den Spieler statt das Reh: ${jagdSpieler.join(", ")}`);
+        }
+    }
+    if (name === "windwahl") {
+        // DIE BEUTE WÄHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2): der Takt liest den Wind, gedreht steht
+        // das Kitz anders als im Rauschen zweier gleicher Läufe, und mit der Wind-Wahl überlebt es ≥ 1,5× so oft wie ohne
+        const L = z.lage;
+        soll(!!L, "die Lage fehlt");
+        if (L)
+            soll(
+                L.windRufe > 0 && L.lageWindM > L.lageRauschM + 0.05,
+                `die Beute wählt keine Lage gegen den Wind: der Kreatur-Takt rief _windAt in ${L.laeufe} × 300 Schritten an 5 Orten ${L.windRufe}×; mit gedrehtem Wind steht das Kitz nach 5 s im Mittel ${L.lageWindM} m anders, im Rauschen ${L.lageRauschM} m (Soll > Rauschen + 0,05 m)`
+            );
+        const J = z.jagd;
+        soll(!!J, "die Jagd fehlt");
+        if (J) {
+            const q = (x) => `${x.n - x.risse}/${x.n} überleben (${x.risse} Risse, ${x.jagden} Jagden mit Hetze)`;
+            soll(
+                J.mit.n >= 16 && J.ohne.n === J.mit.n && J.mit.windWahl > 0 && J.ohne.windWahl === 0 && J.faktor >= 1.5 && J.ohne.risse >= 2,
+                `die Beute überlebt ohne Wind-Wahl wie mit ihr: mit Wind-Wahl ${J.mit.windWahl}: ${q(J.mit)} · ohne (${J.ohne.windWahl}): ${q(J.ohne)} · Faktor ${J.faktor} (Soll ≥ 1,5, der Gegenlauf reißt ≥ 2)`
+            );
         }
     }
     if (name === "jagdkreis" || name === "mahl") {
