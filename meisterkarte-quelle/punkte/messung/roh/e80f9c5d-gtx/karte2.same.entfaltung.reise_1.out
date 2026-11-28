@@ -352,15 +352,15 @@ return (async function leiterRahmen(H, P, lauf) {
                 L.preisPose("wiese", "ego");
             }); }); 7804 C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\karte2.same.entfaltung.reise_1.json 45
 [linse-gpu] nvidia/pascal
-@@ 0.1 s · Gesetz: schnellstes Fahrzeug supersport 245 km/h · Planet R 6371 km, 2πR 40030 km, Höhen-Abstand dort ↔ hier 12.70 m
+@@ 0.1 s · Gesetz: schnellstes Fahrzeug supersport 245 km/h · Planet R 6371 km, 2πR 40030 km, Höhen-Abstand dort ↔ hier 72.38 m
 @@ 0.1 s · same.entfaltung.reise S1 leser {"art":"leser","fehlt":"Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerle
 @@ 0.1 s · same.entfaltung.reise S2 leser {"art":"leser","fehlt":"Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerle
-@@ 0.2 s · same.entfaltung.reise S3 leser {"art":"leser","fehlt":"Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerle
-@@ 0.2 s · same.entfaltung.reise S4 umfang {"art":"umfang","erzeugt":245,"was":"kein Flug-Gesetz: das schnellste Fahrzeug des Gesetzes (supersport, vehicle-core exportDrive) fährt 245 km/h","t":0.2}
-@@ 0.2 s · same.entfaltung.reise S5 umfang {"art":"umfang","erzeugt":0,"was":"die Reise schließt sich nie: 2πR = 40030 km östlich trägt der Boden eine andere Höhe (Δ 12.7 m) — Spiel-(x, z) ist eine Ebene, planetFlaeche (planet-core.js:2256) hat keinen Leser im Sp
-@@ 0.2 s · same.entfaltung.reise S6 umfang {"art":"umfang","erzeugt":0,"was":"kein Mond mit Landeort: die Welt trägt 1 Himmelskörper (den Planeten des Samens anazh-realm-seed)","t":0.2}
-@@ 0.2 s · same.entfaltung.reise S7 umfang {"art":"umfang","erzeugt":0,"was":"kein zweiter Planet: die Welt trägt 1 Himmelskörper — keine Bahn, kein Flug zwischen Planeten","t":0.2}
-@@ 0.2 s · same.entfaltung.reise S8 umfang {"art":"umfang","erzeugt":1,"was":"die Welt trägt 1 Landeort-Körper (Samen anazh-realm-seed) — keine Sterne als Ziele","t":0.2}
+@@ 0.1 s · same.entfaltung.reise S3 leser {"art":"leser","fehlt":"Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerle
+@@ 0.1 s · same.entfaltung.reise S4 umfang {"art":"umfang","erzeugt":245,"was":"kein Flug-Gesetz: das schnellste Fahrzeug des Gesetzes (supersport, vehicle-core exportDrive) fährt 245 km/h","t":0.1}
+@@ 0.1 s · same.entfaltung.reise S5 umfang {"art":"umfang","erzeugt":0,"was":"die Reise schließt sich nie: 2πR = 40030 km östlich trägt der Boden eine andere Höhe (Δ 72.4 m) — Spiel-(x, z) ist eine Ebene, planetFlaeche (planet-core.js:2256) hat keinen Leser im Sp
+@@ 0.1 s · same.entfaltung.reise S6 umfang {"art":"umfang","erzeugt":0,"was":"kein Mond mit Landeort: die Welt trägt 1 Himmelskörper (den Planeten des Samens anazh-realm-seed)","t":0.1}
+@@ 0.1 s · same.entfaltung.reise S7 umfang {"art":"umfang","erzeugt":0,"was":"kein zweiter Planet: die Welt trägt 1 Himmelskörper — keine Bahn, kein Flug zwischen Planeten","t":0.1}
+@@ 0.1 s · same.entfaltung.reise S8 umfang {"art":"umfang","erzeugt":1,"was":"die Welt trägt 1 Landeort-Körper (Samen anazh-realm-seed) — keine Sterne als Ziele","t":0.1}
 
 --- gpu-zeuge ---
 [linse-gpu] nvidia/pascal
