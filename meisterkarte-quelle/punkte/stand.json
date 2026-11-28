@@ -8861,7 +8861,7 @@
   },
   "karte2.erleben.sinn.ziele": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.ziele#1 radeon: Konsum seit der Messung geändert (R6: klang-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +18) · karte2.erleben.sinn.ziele#1 gtx: Konsum seit der Messung geändert (R6: klang-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +18) · karte2.erleben.sinn.ziele#2 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#2 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#3 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.ziele#1 radeon: Konsum seit der Messung geändert (R6: klang-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +18) · karte2.erleben.sinn.ziele#1 gtx: Konsum seit der Messung geändert (R6: klang-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +18) · karte2.erleben.sinn.ziele#2 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#2 gtx: ROT: S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`) an e80f9c5d · karte2.erleben.sinn.ziele#3 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.ziele#1",
@@ -8898,10 +8898,10 @@
      "id": "karte2.erleben.sinn.ziele#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.sinn.ziele#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 365,
+  "konsum": 366,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3293
+  "ohne": 3292
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T17:24:56.339Z",
+ "zeit": "2026-11-28T17:31:31.480Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
