@@ -3518,10 +3518,13 @@ class AnazhRealm_stoff_material {
                 amp: _geoU((g) => g.amp),
                 k: _geoU((g) => g.k),
             };
+            // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
+            // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
+            // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
-                .Fn(([x, y, z, w]) => {
-                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _geo);
+                .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
+                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
                     return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
                 })
                 .setLayout({
@@ -3532,9 +3535,17 @@ class AnazhRealm_stoff_material {
                         { name: "y", type: "float" },
                         { name: "z", type: "float" },
                         { name: "w", type: "float" },
+                        { name: "te", type: "float" },
+                        { name: "cs", type: "float" },
+                        { name: "sn", type: "float" },
+                        { name: "amp", type: "float" },
+                        { name: "k", type: "float" },
                     ],
                 });
-            const _feinV = AnazhRealm._zweigTSL(_T)(_felsFn(wp.x, wp.y, wp.z, _welle), _gate);
+            const _feinV = AnazhRealm._zweigTSL(_T)(
+                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
+                _gate
+            );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
             const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
             const _rockCol = _felsGrund.mul(_fein);
