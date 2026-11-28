@@ -7244,7 +7244,7 @@
   },
   "karte2.erleben.schoepfen.gesetz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gesetz#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#1 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gesetz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gesetz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gesetz#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#1 gtx: ROT: S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s an e80f9c5d · karte2.erleben.schoepfen.gesetz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gesetz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.gesetz#1",
@@ -7260,10 +7260,10 @@
      "id": "karte2.erleben.schoepfen.gesetz#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -27810,7 +27810,7 @@
   },
   "karte2.planet.geologie.vulkan": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.vulkan#1 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#1 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#2 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#2 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#3 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#4 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#4 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#5 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#6 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#7 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.vulkan#1 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#1 gtx: ROT: S1 tKrusteS 1778,279 gegen Soll 5,93e+5 ± 30 % ✗ · afcProzent ungemessen gegen Soll ≤ 85 % ✗ · auge: Pose {\"px\":0,\"py\":95,\"pz\":12,\"lx\":0,\"ly\":88,\"lz\":0} · Vorbild Lava-Fotos (Kīlauea, USGS HVO), 2AFC ≤ 85 %, Prüfer-Satz R11 · Bild fehlt (/bild: {\"ms\":3928,\"fehler\":\"DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: Fege-Takt nahWiese 0/1) — R11 Prüfer („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN an e80f9c5d · karte2.planet.geologie.vulkan#2 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#2 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#3 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#4 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#4 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#5 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#6 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#7 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.geologie.vulkan#1",
@@ -27826,10 +27826,10 @@
      "id": "karte2.planet.geologie.vulkan#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true,
+     "zahl": "S1 tKrusteS 1778,279 gegen Soll 5,93e+5 ± 30 % ✗ · afcProzent ungemessen gegen Soll ≤ 85 % ✗ · auge: Pose {\"px\":0,\"py\":95,\"pz\":12,\"lx\":0,\"ly\":88,\"lz\":0} · Vorbild Lava-Fotos (Kīlauea, USGS HVO), 2AFC ≤ 85 %, Prüfer-Satz R11 · Bild fehlt (/bild: {\"ms\":3928,\"fehler\":\"DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: Fege-Takt nahWiese 0/1) — R11 Prüfer („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · gemessen vor dem Abbruch: Deckel 985 s gerissen (der Anteil der Fahrt, mit Lebenszeichen)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 tKrusteS 1778,279 gegen Soll 5,93e+5 ± 30 % ✗ · afcProzent ungemessen gegen Soll ≤ 85 % ✗ · auge: Pose {\"px\":0,\"py\":95,\"pz\":12,\"lx\":0,\"ly\":88,\"lz\":0} · Vorbild Lava-Fotos (Kīlauea, USGS HVO), 2AFC ≤ 85 %, Prüfer-Satz R11 · Bild fehlt (/bild: {\"ms\":3928,\"fehler\":\"DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: Fege-Takt nahWiese 0/1) — R11 Prüfer („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN",
+     "r6": "naehe",
      "beide": true
     },
     {
@@ -32870,7 +32870,7 @@
   },
   "karte2.same.entfaltung.reise": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.reise#1 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#1 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#2 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#3 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#4 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#5 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#6 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#7 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#8 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.reise#1 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#1 gtx: ROT: S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild an e80f9c5d · karte2.same.entfaltung.reise#2 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#3 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#4 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#5 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#6 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#7 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#8 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.reise#1",
@@ -32886,10 +32886,10 @@
      "id": "karte2.same.entfaltung.reise#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 372,
+  "konsum": 374,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37574,6 +37574,7 @@
    "ultiversum.K4#2 headless",
    "ultiversum.K5#1 headless",
    "ultiversum.K5#2 headless",
+   "karte2.planet.geologie.vulkan#1 gtx",
    "karte2.planet.zeit.klimageschichte#1 gtx",
    "karte2.same.kopplung.ereignis#2 radeon",
    "karte2.same.kopplung.ereignis#2 gtx",
@@ -37585,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3286
+  "ohne": 3283
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T18:17:38.211Z",
+ "zeit": "2026-11-28T18:44:35.083Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
