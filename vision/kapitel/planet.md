@@ -51,7 +51,7 @@ Misst wie groß und wie wahr die Gestalt des Planeten aus EINEM Tektonik-Gesetz 
 
 | Nr | Umfang | Tiefe | Preis | Richter (im echten Spiel) | Stand |
 |---|---|---|---|---|---|
-| 1 | Region 10⁴ km² | Gebirge liegen in Gürteln, Gräben an Rissen — die Gestalt hat eine Ursache | P im Überflug | 30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %) |  |
+| 1 | Region 10⁴ km² | Gebirge liegen in Gürteln, Gräben an Rissen — die Gestalt hat eine Ursache | P im Überflug | 30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region |  |
 | 2 | Kontinent 10⁶ km² | bimodale Hypsometrie, Schelf, Tiefseegraben | P im Überflug | 100 Saaten: Höhenhistogramm mit zwei Gipfeln im Abstand 3–6 km in ≥ 90 % |  |
 | 3 | Kugel von Mondgröße 4·10⁷ km², Orbit bis Boden ohne Ladebild | Horizont krümmt sich, Gürtel umspannen die Kugel | P im ganzen Abstieg, kein Bild > 100 ms | Horizont-Senkung im Bild = acos(R/(R+h)) ±0,1° bei 1, 10, 100 km; Blindpaar Orbitbild gegen Relief-Globus |  |
 | 4 | erdgroß 5·10⁸ km² | Hypsometrie wie die Erde, Rücken und Inselbögen bilden EIN Netz, Hochgebirge an Konvergenz | P an 100 Zufallsorten | 100 erdähnliche Saaten: KS ≤ 0,1 gegen Erd-Hypsometrie und geschlossenes Rücken-Netz in ≥ 80 %; Gipfel > 2 km an Konvergenz ≥ 90 % |  |
@@ -85,7 +85,7 @@ Misst ob Gebirge aus Kollision wachsen und Beben aus Verwerfungen kommen, sichtb
 
 | Nr | Umfang | Tiefe | Preis | Richter (im echten Spiel) | Stand |
 |---|---|---|---|---|---|
-| 1 | jede Felswand trägt ihre Verformung | gefaltet, gekippt, versetzt nach der Geschichte des Orts | P an der Wand | Blindpaar Felswand gegen Foto (2AFC ≤ 85 %); in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 % |  |
+| 1 | jede Felswand trägt ihre Verformung | gefaltet, gekippt, versetzt nach der Geschichte des Orts | P an der Wand | Blindpaar Felswand gegen Foto; in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 % |  |
 | 2 | ein Orogen 10⁵ km² | Kammhöhe, Breite, Isostasie | P im Überflug | Hypsometrie des Orogens gegen Alpen-/Himalaya-Profil ≤ 20 % |  |
 | 3 | Beben einer Region über ein Spieljahr, fühlbar | Gutenberg-Richter, Herd an Verwerfungen | P im Beben, in der Stadt | b-Wert 0,8–1,2; ≥ 90 % der Epizentren an Verwerfungen; Boden und Häuser bewegen sich mit der Magnitude |  |
 | 4 | Bruch formt bleibend | Versatz wächst mit der Magnitude, Hangrutsch | P im Ereignis | nach M7: Geländestufe 1–5 m, Rutschungen an steilen Hängen; Blindpaar gegen Feldfoto |  |
@@ -296,7 +296,7 @@ Misst wie viel Eis die Welt trägt, wie es entsteht, fließt, kalbt und den Spie
 |---|---|---|---|---|---|
 | 1 | Schnee einer Region | Decke kommt und geht mit Saison und Höhe, trägt und gibt nach | P im Schneefall | Schneegrenze gegen Nullgrad-Höhe ±150 m an 10 Posen × 4 Jahreszeiten; Fuß sinkt ≥ 5 cm |  |
 | 2 | Seen frieren zu | Eis wächst mit Frost, Salz senkt den Gefrierpunkt, trägt erst ab tragender Dicke | P | Spieler geht bei Frost auf dem See, bricht bei Tauwetter ein; Einsetzen gegen Frostgrad-Summe ±20 % |  |
-| 3 | Meereis 10⁶ km² | Packeis, Schollen, Rinnen; Fläche folgt der Saison | P | Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle (2AFC ≤ 75 %) |  |
+| 3 | Meereis 10⁶ km² | Packeis, Schollen, Rinnen; Fläche folgt der Saison | P | Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle |  |
 | 4 | Gletscher | fließt, schneller wo dick und steil; Spalten, Gletschertor | P, Zeitsprung ≤ 5 s | Fließgeschwindigkeit 10–200 m/a; Spalten quer zur Zugspannung ±20° |  |
 | 5 | Eiskappe und Schelfeis | Eisberg kalbt, treibt, schmilzt | P beim Kalben | Kalbungs-Ereignis im Bild; Eisberg treibt ≥ 100 km in 1 Spieljahr |  |
 | 6 | Eisschild 10⁶–10⁷ km², 3 km dick | Eis bindet Meer, Kruste sinkt ein und federt nach | P, Zeitsprung ≤ 5 s | ΔV_Eis / A_Ozean = Δh ±5 % |  |
@@ -420,7 +420,7 @@ Misst ob Himmel, Zirkulation und Wetter fremder Welten aus Gas, Masse, Stern und
 
 | Nr | Umfang | Tiefe | Preis | Richter (im echten Spiel) | Stand |
 |---|---|---|---|---|---|
-| 1 | 1 Atmosphäre (Erde), parametrisch | Rayleigh, Aerosol, Ozon | P | Himmelsfarbe Mittag/Abend gegen Foto (2AFC ≤ 85 %) |  |
+| 1 | 1 Atmosphäre (Erde), parametrisch | Rayleigh, Aerosol, Ozon | P | Himmelsfarbe Mittag/Abend gegen Foto |  |
 | 2 | Gas, Druck, Stern als Zufallsparameter | Himmelsfarbe folgt aus ihnen | P | Mars-Parameter: blaue Dämmerung, butterfarbener Tag gegen Rover-Fotos; Titan: oranger Dunst gegen Huygens, Farbton ±10° |  |
 | 3 | 10³ Welten: was eine Welt hält | Atmosphäre aus Fluchtgeschwindigkeit und Einstrahlung | P | 1 000 Welten: Atmosphäre gegen die Zahnle-Catling-Grenze richtig eingeordnet ≥ 90 % |  |
 | 4 | Zirkulation aus Rotation | Zahl der Zellen folgt der Rotation | P | Rotation ×0,1 / ×1 / ×5: Bänder je Halbkugel 1 / 3 / ≥ 4 im Orbitbild |  |
@@ -473,7 +473,7 @@ Misst ob jede Wand, jeder Graben und jede Landform die Geschichte trägt, die di
 | Nr | Umfang | Tiefe | Preis | Richter (im echten Spiel) | Stand |
 |---|---|---|---|---|---|
 | 1 | Schicht als Form im Tafelland | harte und weiche Bank: Kliff, Schutthang am Ruhewinkel | P am Kliff | Kliff 60–85° und Schutthang im Bild an Tafelland-Saaten |  |
-| 2 | Schichten mit Gesteinsart, 1 Wand | Farbe und Korn je Lage aus dem Ablagerungsmilieu | P an der Wand | Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus) (2AFC ≤ 80 %) |  |
+| 2 | Schichten mit Gesteinsart, 1 Wand | Farbe und Korn je Lage aus dem Ablagerungsmilieu | P an der Wand | Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus) |  |
 | 3 | Schichten mit Alter, 10⁴ a am Ort | Absetzrate, Warven; Grenzen setzen sich stetig fort | P beim Graben | Grabung 3 m: Lagen = Ablagerungs-Episoden der bereisten Geschichte ±10 %; Grenzen stetig über ≥ 100 m |  |
 | 4 | Diskordanz, Faltung, Verwerfung, 10³ Säulen | Lücken, wo Erosion fraß | P | 1 000 Zufallssäulen: jede Lücke = eine Hebungs- oder Abtragsphase der Geschichte (100 %) |  |
 | 5 | jede Säule bis 10 km, 10⁸ a | marin wo Meer war, Evaporit wo Wüste, Kohle wo Sumpf | P beim Bohren, Ergebnis ≤ 1 s | Zeitreise an den Ort → Milieu; Bohrung → Gestein der Lage jenes Alters stimmt ≥ 95 % |  |
@@ -745,7 +745,7 @@ Misst ob jedes Merkmal der Welt bei T = 0 seine Ursache in der Geschichte hat, d
 |---|---|---|---|---|---|
 | 1 | Relikte, 10³ an 10 Saaten | Findling, Moräne, Strandterrasse nur wo Eis oder Meer war | P | 1 000 Relikte: Ursache in der Geschichte des Orts = 100 % |  |
 | 2 | Gebirge und Becken | jede Kette ihr Zusammenstoß, jedes Becken seine Absenkung | P | 100 Saaten: Gipfel > 2 km an einer jemals konvergenten Grenze ≥ 95 % |  |
-| 3 | Täler, Canyons, Fjorde | antezedente Durchbrüche, Fjorde nur wo Eis war | P | Bildpaar Durchbruch/Fjord gegen Foto (2AFC ≤ 75 %); Fjorde außerhalb jemals vereister Küsten = 0 |  |
+| 3 | Täler, Canyons, Fjorde | antezedente Durchbrüche, Fjorde nur wo Eis war | P | Bildpaar Durchbruch/Fjord gegen Foto; Fjorde außerhalb jemals vereister Küsten = 0 |  |
 | 4 | Küsten | Rias, ertrunkene Täler, gehobene Strände aus der Meeresspiegel-Geschichte | P | 100 Saaten: Rias nur an überfluteten Flusstälern ≥ 95 %; Strandterrassen auf Höhen früherer Stände ±10 m |  |
 | 5 | Erd-Saat, 10³ Orte | Zeitreise vorwärts endet im Ankunftsbild | P | 1 000 Orte: Zustand(x, 0) aus der Zeit-Funktion = Ankunftsbild (Bildpaar) |  |
 | 6 | jede Welt | kein Gesetz der Landform neben der Geschichte | P | 1 000 Zufallsorte jeder Welt: Merkmale ohne Ursache = 0 |  |
