@@ -1,4 +1,4 @@
-# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 15:15:22
+# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 16:11:51
 
 Kopf main e80f9c5d (kunst#1 am b56b51f0), pm jeweils jüngster Kopf (vr2 holeStand). Akte NUR bei Richter GRÜN + Preis GRÜN geschoben (vr2 --akte).
 Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700 Zeichen) und die Akte-Kurzzeile. Werkzeug: sk/kette/{front,packe,blatt}.cjs.
@@ -87,17 +87,26 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - OFFEN karte2.leben.wasser.lebensraeume#2 · die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {"ms":0,"fehler":"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.","stapel":["at CdpCDPSession.send (C:\\Users\\micha\\Desktop\\AnazhRealm-OM)) — offen, UNGEMESSEN · Sitzung · ungemessen, `run --offen` misst neu
 - OFFEN karte2.leben.wasser.bild#1 · die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {"ms":0,"fehler":"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.","stapel":["at CdpCDPSession.send (C:\\Users\\micha\\Desktop\\AnazhRealm-OM)) — offen, UNGEMESSEN · Sitzung · ungemessen, `run --offen` misst neu
 
-### k05b — START 14:50:16 · Grenze - · (läuft / kein Exit) · pm ?
+### k05b — START 14:50:16 · Grenze 15:28:18 · k05b exit 124 nach 1201 s · Kopf 7d405457 · pm 7d405457
+- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG der Grund der Welt: 86 Größen in 0.1 s“ · „SITZUNG die Welt vor karte2.leben.wasser.lebensraeume#2: 27 s (779 Takte, 81 Chunks)“
+
+### k06 — START 15:49:39 · Grenze 16:02:28 · k06 exit 0 nach 395 s · Kopf 8462fcf2 · pm 8462fcf2
+- ROT  karte2.mensch.leib.verschieden#1 · S1 auge: Bild karte2.mensch.leib.verschieden_1-S1.png an Pose stadt-voll am Markt: 2 m hinter dem nächsten Bewohner draußen, Augenhöhe 1,6 m, Blick auf die Mitte der zehn nächsten gegen Vorbild Foto von 10 Passanten auf einem Marktplatz aus 2 m: keine zwei gleich (Prüfer findet 0 gleiche Paare) · Gestalten unter den 10 nächsten: 6 · Paare unter 1 px unter ihnen: 0 — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal · Sitzung · Exit 0 · 0.36 min
+  - KARTE2 keine Akte mensch.leib.verschieden S 1 (karte2.mensch.leib.verschieden#1): der Richter fehlt in der Station: R11 Prüfer: „Prüfer findet 0 gleiche Paare“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bil …
+- ROT  karte2.mensch.leib.tracht#1 · S1 auge: Bild karte2.mensch.leib.tracht_1-S1.png an Pose stadt-voll am Markt: 2 m hinter dem nächsten Bewohner, Blick auf die Mitte der zehn nächsten gegen Vorbild historische Platz-Bilder je Epoche (20 Saaten: Prüfer ordnet Epoche ± 1 Jh. ≥ 0,7) · d:7@836,438 1238 poncho/pants/boot (4 Farben, 1357 Leute) · 5,3 1332 pullover/pants/boot (5 Farben, 0 Leute) · 1,3 1560 pullover/pants/boot (5 Farben, 0 Leute) · 2,-1 1552 poncho/pants/boot (5 Farben, 0 Leute) · 4,-1 1875 pullover/pants/boot (5 Farben, 0 Leute) — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal · Sitzung · Exit 0 · 0.43 min
+  - KARTE2 keine Akte mensch.leib.tracht S 1 (karte2.mensch.leib.tracht#1): der Richter fehlt in der Station: R11 Prüfer: „Prüfer ordnet Epoche“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern dieser Station …
+- ROT  karte2.mensch.leib.ausdruck#1 · S1 auge: Bild karte2.mensch.leib.ausdruck_1-S1.png an Pose stadt-voll: haendler im Akt arbeit (pwalk/geselle): Arbeit, 3,5 m seitlich, 17:15 Uhr gegen Vorbild Silhouetten realer Menschen bei Arbeit, Müdigkeit, Furcht (Prüfer errät Akt/Gemüt ≥ 60 %) · zur Stunde des Feierabends 17.25/17.5/17.75/18 Uhr draußen: Arbeit 835 · Müde 2074 · Furcht 0 · andere {"spiel:joy":182,"besuch:showcase":772,"arbeit:idle":99,"zuschauen:joy":18,"brett:brett":7,"streife:idle":9} · drinnen 1432 · Winkel (Grad: Rumpf/Leib/Kopf/Ellbogen) {"pwalk":{"rumpf":2.9,"leib":2. — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal · Sitzung · Exit 0 · 0.7 min
+  - KARTE2 keine Akte mensch.leib.ausdruck S 1 (karte2.mensch.leib.ausdruck#1): der Richter fehlt in der Station: R11 Prüfer: „Prüfer errät Akt/Gemüt“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) an den Bildern dieser S …
+
+### k07 — START 16:10:22 · Grenze - · (läuft / kein Exit) · pm ?
 - (keine a.out gefunden — Slot ohne Lauf a oder noch offen)
 
 ## Summe
 
-Urteils-Zeilen: GRÜN 0 · ROT 14 · OFFEN/UNGEMESSEN 5 · Slots mit Schub: keiner
+Urteils-Zeilen: GRÜN 0 · ROT 17 · OFFEN/UNGEMESSEN 5 · Slots mit Schub: keiner
 
 ## Offen (nicht gefahren, Reihenfolge der Reihe)
 
-- k06 am e80f9c5d: karte2.mensch.leib.verschieden#1,karte2.mensch.leib.tracht#1,karte2.mensch.leib.ausdruck#1
-- k07 am e80f9c5d: karte2.mensch.geist.netz#2,karte2.mensch.geist.generationen#2,karte2.mensch.geist.innenleben#1
 - k08 am e80f9c5d: karte2.mensch.stadt.groesse#1,karte2.mensch.stadt.breite#1,karte2.mensch.stadt.messlatte#1
 - k09 am e80f9c5d: karte2.mensch.bau.huelle#1,karte2.mensch.bau.innen#3,karte2.mensch.fahrzeug.lenker#1
 - k10 am e80f9c5d: karte2.mensch.macht.stand#1,karte2.mensch.kultur.sprache#5,karte2.mensch.kultur.verstaendigung#1
