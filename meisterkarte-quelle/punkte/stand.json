@@ -14981,7 +14981,7 @@
   },
   "karte2.leben.wasser.bild": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.bild#1 radeon: ungemessen (R10) — zuletzt an e80f9c5d: Deckel 303 s gerissen (der Anteil der Fahrt, mit Lebenszeichen) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 54.9 s) · karte2.leben.wasser.bild#1 gtx: ungemessen (R10) — zuletzt an e80f9c5d: Deckel 387 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.3 s) · karte2.leben.wasser.bild#2 radeon: ungemessen (R10) · karte2.leben.wasser.bild#2 gtx: ungemessen (R10) · karte2.leben.wasser.bild#3 radeon: ungemessen (R10) · karte2.leben.wasser.bild#3 gtx: ungemessen (R10) · karte2.leben.wasser.bild#4 radeon: ungemessen (R10) · karte2.leben.wasser.bild#4 gtx: ungemessen (R10) · karte2.leben.wasser.bild#5 radeon: ungemessen (R10) · karte2.leben.wasser.bild#5 gtx: ungemessen (R10) · karte2.leben.wasser.bild#6 radeon: ungemessen (R10) · karte2.leben.wasser.bild#6 gtx: ungemessen (R10) · karte2.leben.wasser.bild#7 radeon: ungemessen (R10) · karte2.leben.wasser.bild#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.bild#1 radeon: ungemessen (R10) — zuletzt an e80f9c5d: Deckel 303 s gerissen (der Anteil der Fahrt, mit Lebenszeichen) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 54.9 s) · karte2.leben.wasser.bild#1 gtx: ungemessen (R10) — zuletzt an e80f9c5d: Deckel 1761 s gerissen (der Anteil der Fahrt, mit Lebenszeichen) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.6 s) · karte2.leben.wasser.bild#2 radeon: ungemessen (R10) · karte2.leben.wasser.bild#2 gtx: ungemessen (R10) · karte2.leben.wasser.bild#3 radeon: ungemessen (R10) · karte2.leben.wasser.bild#3 gtx: ungemessen (R10) · karte2.leben.wasser.bild#4 radeon: ungemessen (R10) · karte2.leben.wasser.bild#4 gtx: ungemessen (R10) · karte2.leben.wasser.bild#5 radeon: ungemessen (R10) · karte2.leben.wasser.bild#5 gtx: ungemessen (R10) · karte2.leben.wasser.bild#6 radeon: ungemessen (R10) · karte2.leben.wasser.bild#6 gtx: ungemessen (R10) · karte2.leben.wasser.bild#7 radeon: ungemessen (R10) · karte2.leben.wasser.bild#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.bild#1",
@@ -14999,7 +14999,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an e80f9c5d: Deckel 387 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.3 s)",
+     "grund": "ungemessen (R10) — zuletzt an e80f9c5d: Deckel 1761 s gerissen (der Anteil der Fahrt, mit Lebenszeichen) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.6 s)",
      "ungemessen": true,
      "beide": true
     },
@@ -15115,7 +15115,7 @@
   },
   "karte2.leben.wasser.lebensraeume": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.lebensraeume#2 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#2 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#3 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#3 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#4 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#4 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#5 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#5 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#6 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#6 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#7 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.lebensraeume#2 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#2 gtx: ungemessen (R10) — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {\"ms\":0,\"fehler\":\"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.\" · karte2.leben.wasser.lebensraeume#3 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#3 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#4 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#4 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#5 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#5 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#6 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#6 gtx: ungemessen (R10) · karte2.leben.wasser.lebensraeume#7 radeon: ungemessen (R10) · karte2.leben.wasser.lebensraeume#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.lebensraeume#2",
@@ -15132,7 +15132,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10)",
+     "grund": "ungemessen (R10) — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {\"ms\":0,\"fehler\":\"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.\"",
      "ungemessen": true
     },
     {
@@ -32135,7 +32135,7 @@
   },
   "karte2.planet.zeit.archiv": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 kliffGrad 62,319 ° gegen Soll 60–85 ° ✓ · Zeuge: ≥ 3 Tafelland-Saaten mit Kliff und Schutthang im Raster · gemessen vor dem Wurf der Leiter nach 25,016 s: der Deckel der Leiter 25 s an f0a89f7e radeon · gehalten: S1 kliffGrad 62,319 ° gegen Soll 60–85 ° ✓ · Zeuge: ≥ 3 Tafelland-Saaten mit Kliff und Schutthang im Raster · gemessen vor dem Wurf der Leiter nach 25,018 s: der Deckel der Leiter 25 s an 5b36f69a gtx — offen: karte2.planet.zeit.archiv#2 radeon: ungemessen (R10) · karte2.planet.zeit.archiv#2 gtx: ungemessen (R10) · karte2.planet.zeit.archiv#3 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#3 gtx: Station seit der Messung geändert · karte2.planet.zeit.archiv#4 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#4 gtx: Station seit der Messung geändert · karte2.planet.zeit.archiv#5 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#5 gtx: Station seit der Messung geändert · karte2.planet.zeit.archiv#6 radeon: ungemessen (R10) · karte2.planet.zeit.archiv#6 gtx: ungemessen (R10) · karte2.planet.zeit.archiv#7 radeon: ungemessen (R10) · karte2.planet.zeit.archiv#7 gtx: ungemessen (R10) · karte2.planet.zeit.archiv#8 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 kliffGrad 62,319 ° gegen Soll 60–85 ° ✓ · Zeuge: ≥ 3 Tafelland-Saaten mit Kliff und Schutthang im Raster · gemessen vor dem Wurf der Leiter nach 25,016 s: der Deckel der Leiter 25 s an f0a89f7e radeon · gehalten: S1 kliffGrad 62,319 ° gegen Soll 60–85 ° ✓ · Zeuge: ≥ 3 Tafelland-Saaten mit Kliff und Schutthang im Raster · gemessen vor dem Wurf der Leiter nach 25,018 s: der Deckel der Leiter 25 s an 5b36f69a gtx — offen: karte2.planet.zeit.archiv#2 radeon: ungemessen (R10) · karte2.planet.zeit.archiv#2 gtx: ungemessen (R10) — zuletzt an e80f9c5d: der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand · karte2.planet.zeit.archiv#3 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#3 gtx: Station seit der Messung geändert · karte2.planet.zeit.archiv#4 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#4 gtx: Station seit der Messung geändert · karte2.planet.zeit.archiv#5 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#5 gtx: Station seit der Messung geändert · karte2.planet.zeit.archiv#6 radeon: ungemessen (R10) · karte2.planet.zeit.archiv#6 gtx: ungemessen (R10) · karte2.planet.zeit.archiv#7 radeon: ungemessen (R10) · karte2.planet.zeit.archiv#7 gtx: ungemessen (R10) · karte2.planet.zeit.archiv#8 radeon: Station seit der Messung geändert · karte2.planet.zeit.archiv#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.zeit.archiv#1",
@@ -32172,7 +32172,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10)",
+     "grund": "ungemessen (R10) — zuletzt an e80f9c5d: der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand",
      "ungemessen": true
     },
     {
@@ -37594,7 +37594,7 @@
   "ohne": 3327
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T13:30:44.803Z",
+ "zeit": "2026-11-28T14:22:28.341Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
