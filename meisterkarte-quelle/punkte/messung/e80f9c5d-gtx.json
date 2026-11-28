@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T20:08:38.445Z",
+ "zeit": "2026-11-28T20:20:45.676Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9072,6 +9072,76 @@
    },
    "zeit": "2026-11-28T20:08:38.445Z",
    "abdruck": "f73aac4cbd35",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.zeit.erde#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.05,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: kein Schlüssel der Erde: Augusta Raurica 100 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Köln 1300 → „Flelfgraus“ (mitteleuropa, mittelalter, mittelalterlich/alemannisch/fraenkisch/georgian) · Wien 1860 → „Flelfgraus“ (mitteleuropa, gruenderzeit, vik (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4f409c591b42",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 1.8,
+   "fremd": {
+    "s": 6.6,
+    "takte": 3,
+    "fremdS": 5.09,
+    "kerne": 0.768,
+    "fensterKerne": 0.768,
+    "namen": [
+     [
+      "git.exe",
+      1.61
+     ],
+     [
+      "Explorer.EXE",
+      0.91
+     ],
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      0.83
+     ]
+    ],
+    "dienerS": 2.14,
+    "diener": [
+     [
+      "System",
+      1.3
+     ],
+     [
+      "dwm.exe",
+      0.36
+     ]
+    ],
+    "geraetS": 4.63,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.88
+     ],
+     [
+      "svchost.exe",
+      1.52
+     ],
+     [
+      "SearchIndexer.exe",
+      0.11
+     ]
+    ],
+    "eigenS": 17,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T20:20:45.676Z",
+   "abdruck": "b02d51c7bb0b",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
