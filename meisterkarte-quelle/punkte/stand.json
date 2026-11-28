@@ -33565,7 +33565,7 @@
   },
   "karte2.same.gedaechtnis.schicht": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.gedaechtnis.schicht#1 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 77 s von karte2.same.gedaechtnis.schicht#1) — offen, UNGEMESSEN · karte2.same.gedaechtnis.schicht#2 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#2 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#3 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#3 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#4 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#4 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#5 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#5 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#6 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.gedaechtnis.schicht#1 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#1 gtx: ROT: S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrappe: tiefe_m 0 < 1 (Tiefe der gegrabenen Grube (m)) — die Welt änderte sich nicht · schichten 1 statt ≥ 3 · gemessen unter dem Umfang (verlangt 1 Grube, die Welt erzeugte 0) an e80f9c5d · karte2.same.gedaechtnis.schicht#2 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#2 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#3 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#3 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#4 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#4 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#5 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#5 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#6 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.gedaechtnis.schicht#1",
@@ -33581,10 +33581,10 @@
      "id": "karte2.same.gedaechtnis.schicht#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 77 s von karte2.same.gedaechtnis.schicht#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrappe: tiefe_m 0 < 1 (Tiefe der gegrabenen Grube (m)) — die Welt änderte sich nicht · schichten 1 statt ≥ 3 · gemessen unter dem Umfang (verlangt 1 Grube, die Welt erzeugte 0)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrappe: tiefe_m 0 < 1 (Tiefe der gegrabenen Grube (m)) — die Welt änderte sich nicht · schichten 1 statt ≥ 3 · gemessen unter dem Umfang (verlangt 1 Grube, die Welt erzeugte 0)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37460,7 +37460,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 312,
+  "konsum": 313,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37592,10 +37592,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3346
+  "ohne": 3345
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T12:34:34.390Z",
+ "zeit": "2026-11-28T12:40:56.710Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
