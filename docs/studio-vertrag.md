@@ -1080,12 +1080,14 @@ sie), die Bett-Tiefe `flussTiefe` und das Wasser-Band `hydroBand`. DER FELS-STOF
 des Felsens `FELS` mit seiner Saat `FELS_SAAT` — `felsStoff` (der Welt-Boden je Chunk im Worker), `felsStoffPunkt` (w28-pop-treue: derselbe Stoff an EINEM Punkt der obersten Fläche — der Wurf der Nah-Wiese liest sein Grün am Gesetz statt am Netz einer Stufe), `felsNetz` (die Gestalten),
 `felsBasis`, `felsFarbe`, `felsKruemmung`, `felsLage`, `felsMittel`/`felsMittelWerte` (die Ferne), `felsFein` (der
 Detail-Term des Shaders) mit seiner Welle `felsWelle` (K17-3: der Shader liest sie EINMAL im Rausch-Atlas und reicht sie
-in die Fels-Funktion), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke), der Schutt
+in die Fels-Funktion), die Geologie der Lage `felsGeologie` (Karte 2 planet.geologie.gebirge#1: Streichen und `FALTUNG` der Bänke aus den
+Reglern `streichC`/`streichS` und dem Feld der Geologie `faltung` im Wildnis-Term — `ORT_GEOLOGIE`, kein Regler des Studios: ihre Farbe trägt nur ein Fuß ≤ 4 m; `FELS_GEO_HEIMAT` die flach lagernde Heimat, bit-gleich) mit ihrem Einfallen `felsEinfall`, der Groß-Term des Orts `grossTerm` (Entscheid 28.11., Karte 2 planet.geologie.platten#1: das Feld der Planeten-Höhe im Wildnis-Term `gross` auf der Grundhöhe K, die Sohle der Ebene 0 steigt mit; `GROSS_FENSTER` die Naht des lokalen Rahmens — innen exakt 0, die Rampe C¹; ohne Feld dieselben Bytes), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke), der Schutt
 `schuttKorn`/`schuttMittel`, die Decke des Bodens nach Steile, Feuchte, Licht und Klima (karte2.planet.relief.boden#1): der Schutt
 am Steilen `HANG_SCHUTT`/`HANG_SCHUTT_ST`/`hangSchuttAnteil`/`hangSchutt` (Flecken, deren Mittel die Kurve der Steile ist; die Ferne
 liest `HANG_SCHUTT_ST` im Boden-Shader) und der Fächer unter der Wand `SCHUTT_FAECHER`/`schuttFaecher` (der Schatten 27,5° ihrer
 Krone, Evans & Hungr 1993; Leser `felsStoff` und `felsStoffPunkt`), das Moos `MOOS`/`moosKlima`/`moosDeckung` (Feuchte des Bodens oder de Martonne des Orts,
-der Nordhang hält das Wasser; Fels und Erde aus EINEM Gesetz) und die Erde in der Farbe ihres Klimas `ERDE_KLIMA`/`ortErde` (Humus
+der Nordhang hält das Wasser; Fels und Erde aus EINEM Gesetz) und sein Fleck `moosFleck` (wo die Masche ihn nicht trägt, das Mittel
+seines Gesetzes; Linse `gate:hoehlen-sicht` (q)) und die Erde in der Farbe ihres Klimas `ERDE_KLIMA`/`ortErde` (Humus
 nach Jenny, Hämatit nach Schwertmann, relativ zur Heimat — Leser `_bodenFarbeAt` und der Worker `bodenFarbe`; die
 Wege und der Acker offen), der Anschnitt des Erdbaus als Unterboden `felsAnschnitt`/`anschnittErde` (Bw 10YR 4/4 über der Erde des Orts, der
 Grundton trägt sie: `felsBasis(…, erde)`; Linse `gate:hoehlen-sicht` (o)/(p)), die Himmels-Sicht der Höhle `HIMMELS_SICHT`/`himmelsSicht`, die Mulde des Bodens `MULDE`/`muldeEcken`
@@ -1190,7 +1192,7 @@ Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE BRÜCKE ZUM ORT: de
 davor keinen Ort fand — eine Saat mit Ort bei 512 behält ihn bitgleich; Richter: Zeile anker.jede-saat), die Würfel-Karte um ihn `planetFlaeche`/`planetKarteVon`, der Ort als Differenz zum Anker `planetOrt` (am Anker
 jedes Feld +0, Spende und Wuchs als Verhältnis 1; DER JAHRESZEITEN-VERTRAG: „Sommer“ ist die wärmere Jahreszeit und trägt ihre
 Phase, das Δ des Jahres-Gangs wird zur selben Zeit des Jahres genommen — Heimat + Δ hält Sommer ≥ Winter an jedem Ort, die Phase
-reist als 0 oder 0,5; Richter: `scripts/diag-planet.cjs`, Zeile ort.jahreszeit) und derselbe Boden zu einer anderen Zeit `planetOrtDerZeit`; die Eis-Zeit des Orts `ortEisZeit` (polwärts der Eisgrenze in einer der `EIS_ZEITEN` des Quartärs, als Δ `eis.zeit` im Ort, Leser: der Findling); der Nachklang über Schlüsselbilder `NACHKLANG_MA`.
+reist als 0 oder 0,5; Richter: `scripts/diag-planet.cjs`, Zeile ort.jahreszeit) und derselbe Boden zu einer anderen Zeit `planetOrtDerZeit`; das Feld des Groß-Terms um den Ort `planetGrossFeld` (Gitter `GROSS` — Schritt, halbe Breite, Fuß in km —, in Spiel-Metern der Stauchung des Orts gegen seine Mitte, einmal bei der Geburt im Faden: der Auftrag `planet-ort` mit `gross`; Leser: gelaende-core `grossTerm`); die Eis-Zeit des Orts `ortEisZeit` (polwärts der Eisgrenze in einer der `EIS_ZEITEN` des Quartärs, als Δ `eis.zeit` im Ort, Leser: der Findling); der Nachklang über Schlüsselbilder `NACHKLANG_MA`.
 Die Bytes sind Gesetz: die eigene Mathe `planetMathe`, der Hash `planetHash` und der zählerbasierte Zufall `planetZufall` —
 der Richter (`scripts/diag-planet.cjs --bytes`) hält den SHA je `VERSION`; `_intern` reicht ihm die Terme. Der Planet lebt nur
 im Faden: die Quelle der Fäden lädt ihn spät (`FADEN_QUELLE.spaet`), der Auftrag `planet-anker` des voxel-worker rechnet nach
