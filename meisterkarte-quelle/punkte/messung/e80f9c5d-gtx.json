@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T16:51:44.550Z",
+ "zeit": "2026-11-28T16:54:20.514Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9555,6 +9555,70 @@
    "ungemessen": true,
    "zeit": "2026-11-28T16:07:59.691Z",
    "abdruck": "6805cdf2a85c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.spieler.nichtleib#1": {
+   "gruen": false,
+   "zahl": "Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 1.81,
+   "grund": "Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 108.1,
+   "fremd": {
+    "s": 110.4,
+    "takte": 50,
+    "fremdS": 44.89,
+    "kerne": 0.406,
+    "fensterKerne": 0.802,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      5.64
+     ],
+     [
+      "Explorer.EXE",
+      4.86
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.22
+     ]
+    ],
+    "dienerS": 25.2,
+    "diener": [
+     [
+      "System",
+      12.14
+     ],
+     [
+      "WmiPrvSE.exe",
+      5.16
+     ]
+    ],
+    "geraetS": 57.25,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      38.86
+     ],
+     [
+      "svchost.exe",
+      15.91
+     ],
+     [
+      "SearchIndexer.exe",
+      0.91
+     ]
+    ],
+    "eigenS": 390.94,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T16:54:20.514Z",
+   "abdruck": "7c0f22b17a79",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
