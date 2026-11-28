@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T15:18:21.020Z",
+ "zeit": "2026-11-28T15:38:51.377Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -7044,6 +7044,76 @@
    },
    "zeit": "2026-11-28T15:18:21.020Z",
    "abdruck": "7708a6049c4e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.sport.mannschaft#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: fehlender Leser: kein 5 gegen 5: keine Mannschaft, kein Ball, kein Pass (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.93,
+   "grund": "ROT: S2 ROT: fehlender Leser: kein 5 gegen 5: keine Mannschaft, kein Ball, kein Pass (koerper-core.js:5135) · gemessen 0 · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k862c414a9718",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 54.6,
+   "fremd": {
+    "s": 57.4,
+    "takte": 26,
+    "fremdS": 18.38,
+    "kerne": 0.32,
+    "fensterKerne": 0.526,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      4.72
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.38
+     ],
+     [
+      "Explorer.EXE",
+      1.72
+     ]
+    ],
+    "dienerS": 15.02,
+    "diener": [
+     [
+      "System",
+      5.94
+     ],
+     [
+      "dwm.exe",
+      4.61
+     ]
+    ],
+    "geraetS": 27.45,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      19.25
+     ],
+     [
+      "svchost.exe",
+      7.38
+     ],
+     [
+      "SearchIndexer.exe",
+      0.39
+     ]
+    ],
+    "eigenS": 160.73,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T15:38:51.377Z",
+   "abdruck": "22eaf3ef39fc",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
