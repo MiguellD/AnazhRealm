@@ -9696,7 +9696,7 @@
   },
   "karte2.erleben.sinne.signale": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ anteil_zweite_hand 0,8 (Soll ≥ 0,7) an 9d4319c0 gtx — offen: karte2.erleben.sinne.signale#1 radeon: Station seit der Messung geändert — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.erleben.sinne.signale#2 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#3 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#4 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#5 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#6 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ anteil_zweite_hand 0,8 (Soll ≥ 0,7) an 9d4319c0 gtx — offen: karte2.erleben.sinne.signale#1 radeon: Station seit der Messung geändert — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.erleben.sinne.signale#2 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#2 gtx: ROT: S2 · ROT Leser fehlt: kein Bienentanz und keine Reviermarke: kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN, stamm/kreatur-verhalten.js:190 — die Nase liest nur Leiber) an e80f9c5d · karte2.erleben.sinne.signale#3 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#4 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#5 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#6 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.signale#1",
@@ -9732,10 +9732,10 @@
      "id": "karte2.erleben.sinne.signale#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Leser fehlt: kein Bienentanz und keine Reviermarke: kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN, stamm/kreatur-verhalten.js:190 — die Nase liest nur Leiber)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Leser fehlt: kein Bienentanz und keine Reviermarke: kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN, stamm/kreatur-verhalten.js:190 — die Nase liest nur Leiber)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.sinne.signale#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 378,
+  "konsum": 379,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3279
+  "ohne": 3278
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T19:36:48.822Z",
+ "zeit": "2026-11-28T19:43:35.011Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
