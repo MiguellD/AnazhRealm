@@ -1196,16 +1196,18 @@
     }
     // DAS JAHR DER SÄULE → { chl, h } je Tag (Float64Array, Tag 0 = das lokale Frühlings-Äquinoktium, `seasonPhase` 0), `mittel`
     // das Jahresmittel des Chlorophylls. Die Breite |φ| (die Phase ist lokal: beide Halbkugeln blühen in ihrem Frühjahr), `neigung` die
-    // Schiefe des Planeten (rad), `tiefeM` die Säule, `zufuhr` Auftrieb + Mündung (1/d). Der Speicher hält die FUNKTION je Klasse
+    // Schiefe des Planeten (rad), `tiefeM` die Säule, `zufuhr` Auftrieb + Mündung (1/d), `g` die Schwere der Welt (m/s², der Auftrieb
+    // der Konvektion B = g·α·Q/ρc_p — je Welt ihr Gesetz). Der Speicher hält die FUNKTION je Klasse
     // (½°, 5 % Tiefe, 0,005/d), nie ein Feld der Welt.
-    function planktonJahr(breite, neigung, tiefeM, zufuhr) {
+    function planktonJahr(breite, neigung, tiefeM, zufuhr, g) {
         const P = PLANKTON_GESETZ;
         if (!(tiefeM > 0)) throw new Error("gelaende-core planktonJahr: keine Säule (tiefeM)");
+        if (!(g > 0)) throw new Error("gelaende-core planktonJahr: keine Schwere der Welt (g)");
         const bQ = Math.round((Math.abs(breite) * 180) / Math.PI / 0.5) * 0.5;
         const tQ = Math.exp(Math.round(Math.log(tiefeM) / 0.05) * 0.05);
         const zQ = Math.round((zufuhr || 0) / 0.005) * 0.005;
         const nQ = Math.round(neigung * 1e4) / 1e4;
-        const key = bQ + ":" + tQ.toFixed(3) + ":" + zQ + ":" + nQ;
+        const key = bQ + ":" + tQ.toFixed(3) + ":" + zQ + ":" + nQ + ":" + g;
         let J = _planktonMemo.get(key);
         if (J) return J;
         const phi = (bQ * Math.PI) / 180;
@@ -1226,7 +1228,7 @@
         for (let j = 0; j < P.jahre; j++)
             for (let t = 0; t < T; t++) {
                 const Q = Qs[t] - Qm;
-                const B = (9.81 * P.alpha * Math.abs(Q)) / P.rhoCp;
+                const B = (g * P.alpha * Math.abs(Q)) / P.rhoCp;
                 let h2 = h;
                 if (Q < 0) h2 = Math.sqrt(h * h + (2 * B * 86400) / P.n2);
                 else if (B > 0) {
@@ -1265,8 +1267,8 @@
         return J;
     }
     // DAS PLANKTON AM ORT JETZT → { chl (mg/m³), mld (m) }: die Säule am Tag der Phase (linear zwischen den Tagen)
-    function plankton(breite, neigung, phase, tiefeM, zufuhr) {
-        const J = planktonJahr(breite, neigung, tiefeM, zufuhr);
+    function plankton(breite, neigung, phase, tiefeM, zufuhr, g) {
+        const J = planktonJahr(breite, neigung, tiefeM, zufuhr, g);
         const T = PLANKTON_GESETZ.tage;
         const f = (((phase % 1) + 1) % 1) * T - 0.5;
         const i0 = (Math.floor(f) + T) % T;
@@ -1275,26 +1277,27 @@
         return { chl: J.chl[i0] * (1 - w) + J.chl[i1] * w, mld: J.h[i0] * (1 - w) + J.h[i1] * w, mittel: J.mittel };
     }
     // DAS PLANKTON DES GEWÄSSER-TYPS: die KLARHEIT des Typs ist sein Band (`GEWAESSER_OPTIK`, im Jahresmittel), das Gesetz trägt
-    // den Gang des Jahrs — chl = chlRef · chl(t)/chl̄; chlRef der Trophie-Index des Bands (Carlson 1977: TSI = 60 − 14,41 · ln SD,
-    // TSI = 9,81 · ln Chl + 30,6). Fließendes Wasser trägt kein Plankton (die Verweilzeit, Reynolds 1994): null.
-    function planktonTyp(art, breite, neigung, phase, tiefeM) {
+    // den Gang des Jahrs — chl = chlRef · chl(t)/chl̄; chlRef der Trophie-Index des Bands (Carlson 1977: TSI = 10 · (6 − ln SD/ln 2)
+    // = 10 · (6 − (2,04 − 0,68 · ln Chl)/ln 2)). Fließendes Wasser trägt kein Plankton (die Verweilzeit, Reynolds 1994): null.
+    function planktonTyp(art, breite, neigung, phase, tiefeM, g) {
         const r = planktonRef(art);
         if (!r) return null;
         const t = tiefeM > 0 ? tiefeM : PLANKTON_GESETZ.saeule[art];
-        const o = plankton(breite, neigung, phase, t, 0);
+        const o = plankton(breite, neigung, phase, t, 0, g);
         return (r * o.chl) / o.mittel;
     }
     function planktonRef(art) {
         const A = GEWAESSER_OPTIK.arten[art];
         if (!A || A.fliesst) return null;
         const sd = Math.sqrt(A.band[0] * A.band[1]);
-        return Math.exp((60 - 14.41 * Math.log(sd) - 30.6) / 9.81);
+        const tsi = 10 * (6 - Math.log(sd) / Math.LN2);
+        return Math.exp((2.04 - (6 - tsi / 10) * Math.LN2) / 0.68);
     }
     // DIE STREUSCHICHT AM ORT JETZT → { tiefeM, lichtUmol }: die Tiefe der Isolume E_iso unter dem Licht am Spiegel (`tag` 0..1,
     // 0,5 der Mittag) über K_d der Schicht (mld, chl) und K_w darunter, begrenzt von der Säule
-    function streuSchicht(breite, neigung, phase, tag, tiefeM, zufuhr) {
+    function streuSchicht(breite, neigung, phase, tag, tiefeM, zufuhr, g) {
         const P = PLANKTON_GESETZ;
-        const o = plankton(breite, neigung, phase, tiefeM, zufuhr);
+        const o = plankton(breite, neigung, phase, tiefeM, zufuhr, g);
         const phi = Math.abs(breite);
         const d = Math.asin(Math.sin(neigung) * Math.sin(2 * Math.PI * phase));
         const sh = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(2 * Math.PI * (tag - 0.5));

@@ -831,7 +831,14 @@ class AnazhRealm_wasser_hydro {
                 const bett = this._voxelSurfaceY(x, z);
                 saeule = this._koerperWasser(x, z, bett) - bett;
             }
-            const roh = K.planktonTyp(g.art, breite, neigung, p, saeule > 0.05 ? saeule : 0);
+            const roh = K.planktonTyp(
+                g.art,
+                breite,
+                neigung,
+                p,
+                saeule > 0.05 ? saeule : 0,
+                Math.abs(this.state.gravity)
+            );
             chl = Math.exp(Math.round(Math.log(Math.max(roh, 1e-3)) / 0.02) * 0.02);
         }
         const memo = this._wasserMediumMemo || (this._wasserMediumMemo = new Map());

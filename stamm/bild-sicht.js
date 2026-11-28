@@ -1578,7 +1578,10 @@ class AnazhRealm_bild_sicht {
         // Konstante: der See trug im Winter das Grün des Sommers.
         const koerperTyp = {};
         const typ = (art) =>
-            (koerperTyp[art] = [uniform(new THREE.Vector3(...this._wasserKoerperArt(art))), uniform(new THREE.Vector3(...this._wasserMedium(0, 0, art).kd))]);
+            (koerperTyp[art] = [
+                uniform(new THREE.Vector3(...this._wasserKoerperArt(art))),
+                uniform(new THREE.Vector3(...this._wasserMedium(0, 0, art).kd)),
+            ]);
         const [tSee, tLauf, tMeer] = ["see", "bach", "meer"].map(typ);
         const jeTyp = (i) => mix(mix(tSee[i], tLauf[i], riverness), tMeer[i], aWaveV.clamp(0.0, 1.0));
         const koerperAlbedo = jeTyp(0);

@@ -1307,9 +1307,17 @@ class AnazhRealm_feld_leben {
                                 return;
                             }
                             if (!o.land) {
+                                // das Plankton des Meers am Ort (der Planet-Faden, gelaende-core `planktonJahr`/`streuSchicht`):
+                                // der Monat der Blüte und der Hub der Streuschicht stehen im Satz
+                                const pl = o.plankton;
                                 append([
                                     "chat.befehl.reise.meer",
-                                    Object.assign(w, { kueste: this._reiseZahl(-o.kuesteKm, 0) }),
+                                    Object.assign(w, {
+                                        kueste: this._reiseZahl(-o.kuesteKm, 0),
+                                        bluete: this._reiseZahl(pl.bluetheMonat, 1),
+                                        dslTag: this._reiseZahl(pl.dslMittagM, 0),
+                                        dslNacht: this._reiseZahl(pl.dslNachtM, 0),
+                                    }),
                                 ]);
                                 return;
                             }
