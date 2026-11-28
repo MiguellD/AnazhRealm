@@ -26640,7 +26640,7 @@
   },
   "karte2.mensch.zukunft.medien": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.medien#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#1 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.zukunft.medien#1 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#1 gtx: ROT: S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.zukunft.medien#2 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#2 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#3 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#3 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#4 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#4 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#5 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#5 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#6 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#6 gtx: Station seit der Messung geändert · karte2.mensch.zukunft.medien#7 radeon: ungemessen (R10) · karte2.mensch.zukunft.medien#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zukunft.medien#1",
@@ -26656,10 +26656,10 @@
      "id": "karte2.mensch.zukunft.medien#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EINE Straße mit 10 Bildflächen: die Stadt trägt 68 (kein Schild, kein Schirm, keine Leuchtschrift) (gemessen 68, Soll 10 Bildflächen einer Straße (Schild, Schirm, Leuchtschrift)) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -30749,7 +30749,7 @@
   },
   "karte2.planet.wasser.gezeiten": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 periodeH 12,353 gegen Soll 12,42 ± 2 % ✓ · Zeuge: der Fächer: ≥ 200 Adressen an ≥ 5 Küsten über 25 Stunden (die Heimat unter ihrer Uhr), der Spiegel stieg und fiel, das W an 7e73426e gtx — offen: karte2.planet.wasser.gezeiten#1 radeon: Station seit der Messung geändert · karte2.planet.wasser.gezeiten#2 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a · karte2.planet.wasser.gezeiten#3 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#3 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 periodeH 12,353 gegen Soll 12,42 ± 2 % ✓ · Zeuge: der Fächer: ≥ 200 Adressen an ≥ 5 Küsten über 25 Stunden (die Heimat unter ihrer Uhr), der Spiegel stieg und fiel, das W an 7e73426e gtx — offen: karte2.planet.wasser.gezeiten#1 radeon: Station seit der Messung geändert · karte2.planet.wasser.gezeiten#2 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#2 gtx: ROT: S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond) an e80f9c5d · karte2.planet.wasser.gezeiten#3 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#3 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.gezeiten#1",
@@ -30784,10 +30784,10 @@
      "id": "karte2.planet.wasser.gezeiten#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.wasser.gezeiten#3",
@@ -30883,7 +30883,7 @@
   },
   "karte2.planet.wasser.kreislauf": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145509 → 381700 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.62 ↔ 1.033 Spielstunden (×1.67, Erd-Band 1.62–2.06; Schwerpunkt 1.236 ↔ 2.138) · Bilanz 0.971 / 0.993 (Soll 0,9–1,1; 3.8 ↔ 3.7 / 19.2 ↔ 19.1 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145491 → 381682 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.6 ↔ 1.073 Spielstunden (×1.79, Erd-Band 1.62–2.06; Schwerpunkt 1.152 ↔ 1.9) · Bilanz 1.004 / 0.977 (Soll 0,9–1,1; 3.8 ↔ 3.9 / 19.2 ↔ 18.8 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.planet.wasser.kreislauf#2 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a · karte2.planet.wasser.kreislauf#3 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#3 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145509 → 381700 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.62 ↔ 1.033 Spielstunden (×1.67, Erd-Band 1.62–2.06; Schwerpunkt 1.236 ↔ 2.138) · Bilanz 0.971 / 0.993 (Soll 0,9–1,1; 3.8 ↔ 3.7 / 19.2 ↔ 19.1 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145491 → 381682 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.6 ↔ 1.073 Spielstunden (×1.79, Erd-Band 1.62–2.06; Schwerpunkt 1.152 ↔ 1.9) · Bilanz 1.004 / 0.977 (Soll 0,9–1,1; 3.8 ↔ 3.9 / 19.2 ↔ 18.8 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.planet.wasser.kreislauf#2 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#2 gtx: ROT: S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät) an e80f9c5d · karte2.planet.wasser.kreislauf#3 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#3 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.kreislauf#1",
@@ -30918,10 +30918,10 @@
      "id": "karte2.planet.wasser.kreislauf#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a",
-     "ungemessen": true
+     "zahl": "S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.wasser.kreislauf#3",
@@ -30999,7 +30999,7 @@
   },
   "karte2.planet.wasser.seegang": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.seegang#1 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a · karte2.planet.wasser.seegang#2 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#2 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#3 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#3 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#4 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#4 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#5 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#5 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#6 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#6 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#7 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#7 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#8 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.seegang#1 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#1 gtx: ROT: S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht an e80f9c5d · karte2.planet.wasser.seegang#2 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#2 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#3 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#3 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#4 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#4 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#5 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#5 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#6 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#6 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#7 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#7 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#8 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.seegang#1",
@@ -31015,10 +31015,10 @@
      "id": "karte2.planet.wasser.seegang#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a",
-     "ungemessen": true,
+     "zahl": "S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -31151,7 +31151,7 @@
   },
   "karte2.planet.wasser.stroemung": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.stroemung#2 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a · karte2.planet.wasser.stroemung#3 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#3 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#4 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#4 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#5 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#5 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#6 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#6 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#7 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.stroemung#2 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#2 gtx: ROT: S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss) an e80f9c5d · karte2.planet.wasser.stroemung#3 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#3 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#4 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#4 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#5 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#5 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#6 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#6 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#7 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.stroemung#2",
@@ -31166,10 +31166,10 @@
      "id": "karte2.planet.wasser.stroemung#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\09dd2d6a-63a6-4c4a-a",
-     "ungemessen": true
+     "zahl": "S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.wasser.stroemung#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 404,
+  "konsum": 409,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3253
+  "ohne": 3248
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T21:54:00.364Z",
+ "zeit": "2026-11-28T22:00:20.630Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
