@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T21:56:19.126Z",
+ "zeit": "2026-11-28T21:57:47.796Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10902,6 +10902,76 @@
    },
    "zeit": "2026-11-28T21:56:19.126Z",
    "abdruck": "bfc05d4ffb43",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.zukunft.maschinenwesen#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.28,
+   "grund": "ROT: S1 ROT: Umfang nicht erzeugbar: EIN Arbeits-Roboter an EINER Aufgabe: die Welt trägt keinen Roboter (gemessen 0) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4dcf9cce28b8",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 16.3,
+   "fremd": {
+    "s": 17.9,
+    "takte": 8,
+    "fremdS": 37.2,
+    "kerne": 2.075,
+    "fensterKerne": 2.407,
+    "namen": [
+     [
+      "OneDrive.Sync.Service.exe silentConfig",
+      11.52
+     ],
+     [
+      "grep.exe -rl plattena --include=*.txt p3",
+      4.33
+     ],
+     [
+      "CompatTelRunner.exe",
+      4.05
+     ]
+    ],
+    "dienerS": 9.66,
+    "diener": [
+     [
+      "System",
+      7.03
+     ],
+     [
+      "dwm.exe",
+      1.2
+     ]
+    ],
+    "geraetS": 23.95,
+    "geraet": [
+     [
+      "SearchIndexer.exe",
+      11.47
+     ],
+     [
+      "MsMpEng.exe",
+      6.58
+     ],
+     [
+      "SearchProtocolHost.exe",
+      4.03
+     ]
+    ],
+    "eigenS": 31.19,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T21:57:47.796Z",
+   "abdruck": "4ded78b65574",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
