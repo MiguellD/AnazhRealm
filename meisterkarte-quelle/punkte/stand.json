@@ -18135,7 +18135,7 @@
   },
   "karte2.mensch.kultur.diffusion": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.diffusion#1 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#1 gtx: Station seit der Messung geändert · karte2.mensch.kultur.diffusion#2 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#2 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#3 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#3 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#4 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#4 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#5 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#5 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#6 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.diffusion#1 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#1 gtx: ROT: S1 ROT an Grenzstreifen gemischt 0 verfehlt ≥ 0.3 — Täter: die Wahl der Kultur je Haus (fachwerk-core REGION_HIST, der Vorrat der Region) · Grenzstreifen gemischt 0 (Soll ≥ 0.3) · abseits gemischt 0.029412 (Soll ≤ 0.05) · Umfang 2 (Soll ≥ 2 Kulturen an einer Grenze) · Paar Lusi ↔ Bänmun (651 m) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.kultur.diffusion#2 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#2 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#3 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#3 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#4 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#4 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#5 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#5 gtx: ungemessen (R10) · karte2.mensch.kultur.diffusion#6 radeon: ungemessen (R10) · karte2.mensch.kultur.diffusion#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.diffusion#1",
@@ -18151,10 +18151,10 @@
      "id": "karte2.mensch.kultur.diffusion#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Grenzstreifen gemischt 0 verfehlt ≥ 0.3 — Täter: die Wahl der Kultur je Haus (fachwerk-core REGION_HIST, der Vorrat der Region) · Grenzstreifen gemischt 0 (Soll ≥ 0.3) · abseits gemischt 0.029412 (Soll ≤ 0.05) · Umfang 2 (Soll ≥ 2 Kulturen an einer Grenze) · Paar Lusi ↔ Bänmun (651 m) · [linse-gpu] nvidia/pascal",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 ROT an Grenzstreifen gemischt 0 verfehlt ≥ 0.3 — Täter: die Wahl der Kultur je Haus (fachwerk-core REGION_HIST, der Vorrat der Region) · Grenzstreifen gemischt 0 (Soll ≥ 0.3) · abseits gemischt 0.029412 (Soll ≤ 0.05) · Umfang 2 (Soll ≥ 2 Kulturen an einer Grenze) · Paar Lusi ↔ Bänmun (651 m) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37452,7 +37452,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 420,
+  "konsum": 421,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3237
+  "ohne": 3236
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T23:08:30.806Z",
+ "zeit": "2026-11-28T23:18:25.614Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
