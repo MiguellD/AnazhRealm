@@ -1,4 +1,4 @@
-# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 19:29:26
+# OMEN GTX 1060 — Messkette 28.11. (Wort des Schöpfers: bis 23:00), Stand 28.11.2026, 20:33:52
 
 Kopf main e80f9c5d (kunst#1 am b56b51f0), pm jeweils jüngster Kopf (vr2 holeStand). Akte NUR bei Richter GRÜN + Preis GRÜN geschoben (vr2 --akte).
 Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700 Zeichen) und die Akte-Kurzzeile. Werkzeug: sk/kette/{front,packe,blatt}.cjs.
@@ -159,19 +159,35 @@ Je Slot: Exit/Sekunden, je Sprosse die Urteils-Zeile wörtlich (gekürzt auf 700
 - ROT  karte2.leben.kopplung.leben-formt-planet#2 · S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\Users\micha\Desktop\AnazhRealm-OMEN\n0611-pm\meisterkarte-quelle\punkte\messung\roh\e80f9c5d-gtx\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term) · Sitzung · Exit 2 · 5.38 min
   - Akte leben.kopplung.leben-formt-planet.2.e80f9c5d-gtx.json: Richter ROT · Preis FEHLT
 
-### k14 — START 19:10:55 · Grenze 19:16:56 · (läuft / kein Exit) · pm cf83ddea
-- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG der Grund der Welt: 86 Größen in 0 s“ · „SITZUNG die Welt vor karte2.planet.geologie.vulkan#1: 26.5 s (779 Takte, 81 Chunks)“
+### k14 — START 19:10:55 · Grenze 19:16:56 · k14 exit 124 nach 1202 s · Kopf cf83ddea · pm cf83ddea
+- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG Grundstellung vor karte2.leben.kopplung.stadt-im-netz#2: 5.1 s (im Spiel 188.3 ms, durch die Tür)“ · „SITZUNG die Welt vor karte2.leben.kopplung.stadt-im-netz#2: 21.6 s (711 Takte, 81 Chunks, nach der Tür)“
+- ROT  karte2.planet.geologie.vulkan#1 · S1 tKrusteS 1778,279 gegen Soll 5,93e+5 ± 30 % ✗ · afcProzent ungemessen gegen Soll ≤ 85 % ✗ · auge: Pose {"px":0,"py":95,"pz":12,"lx":0,"ly":88,"lz":0} · Vorbild Lava-Fotos (Kīlauea, USGS HVO), 2AFC ≤ 85 %, Prüfer-Satz R11 · Bild fehlt (/bild: {"ms":3928,"fehler":"DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: Fege-Takt nahWiese 0/1) — R11 Prüfer („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · gemessen vor dem Abbruch: Deckel 985 s gerissen (der Anteil der Fahrt, mit Lebenszeichen) · Sitzung · Exit 1 · 16.42 min
+  - KARTE2 keine Akte planet.geologie.vulkan S 1 (karte2.planet.geologie.vulkan#1): der Richter fehlt in der Station: R11 Prüfer: „Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefe …
+
+### k15 — START 19:38:27 · Grenze 19:44:59 · k15 exit 124 nach 1203 s · Kopf 1acb148a · pm 1acb148a
+- (Slot-Ende vor dem Urteil) letzte Zeilen von Lauf a: „SITZUNG der Grund der Welt: 86 Größen in 0 s“ · „SITZUNG die Welt vor karte2.planet.geologie.unterwelt#1: 26.8 s (792 Takte, 81 Chunks)“
+
+### k16 — START 20:06:17 · Grenze 20:12:49 · k16 exit 0 nach 424 s · Kopf 2ed043db · pm 2ed043db
+- OFFEN karte2.planet.relief.formschatz#1 · der Deckel der Leiter riss nach 77,015 s, ehe richtigProzent der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 77,015 s, ehe richtigProzent der Sprosse stand · der Deckel der Leiter 77 s) · Täter: @@PUNKTE@@ PROBE 175.5 s · Exit 0 · Sitzung · ungemessen, `run --offen` misst neu
+  - KARTE2 keine Akte planet.relief.formschatz S 1 (karte2.planet.relief.formschatz#1): der Richter fehlt in der Station: R11 Prüfer: „Blind-Klassifikation von Ego-Bildern“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) a …
+- ROT  karte2.planet.wetter.lagen#3 · S3 trefferProzent ungemessen gegen Soll ≤ 60 % ✗ · draufsichten ungemessen gegen Soll ≥ 20 ✗ · auge: Pose {"px":0,"py":900,"pz":0,"lx":0,"ly":0,"lz":40} · Vorbild Satellitenbilder eines Tiefs (EUMETSAT/GOES), Blindtest 20 Draufsichten ≤ 60 % · Bild fehlt (/bild: {"ms":3486,"fehler":"ABNAHME ROT [Ziel Blickziel verdeckt von Gelände in 811.92 m] · beweis · Sicht 0.0 % · Ziel ) — R11 Prüfer („Blindtest 20 Draufsichten gegen Satellitenbild“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Umfang nicht erzeugbar: keine Draufsicht 400 km (die Kamera reicht 8500 m) und kein Tief mit Lebenslauf: eine nasse Strecke dauert im Mittel 0.135 Spi …
+  - KARTE2 keine Akte planet.wetter.lagen S 3 (karte2.planet.wetter.lagen#3): der Richter fehlt in der Station: R11 Prüfer: „Blindtest 20 Draufsichten gegen Satellitenbild“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefer/pruefer.cjs) a …
+
+### k17 — START 20:21:18 · Grenze 20:27:51 · k17 exit 0 nach 243 s · Kopf be136deb · pm be136deb
+- ROT  karte2.planet.wetter.wolken#1 · S1 afcProzent ungemessen gegen Soll ≤ 85 % ✗ · schattenZugMs ungemessen gegen Soll 2–20 m/s ✗ · versatzProzent ungemessen gegen Soll ≤ 5 % ✗ · auge: Pose {"ort":"wiese"} · Vorbild Zeitraffer-Film realer Schichtwolken (Stratocumulus), 2AFC ≤ 85 % · Bild fehlt (/bild: {"ms":3309,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — R11 Prüfer („Zeitraffer gegen Zeitraffer-Film realer Schichtwolken (2AFC)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · Sitzung · Exit 0 · 1.46 min
+- ROT  karte2.planet.wetter.vorhersage#2 · S2 skillHimmel 0,256 gegen Soll ≥ 0,3 ✗ · auge: Pose {"ort":"wiese"} · Vorbild Bildmodell, das NUR den Himmel sieht (Himmelsfotos mit Regen 12 h später), Skill ≥ 0,3 · Bild fehlt (/bild: {"ms":3102,"fehler":"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel ) — Korpus fehlt (das eingefrorene Bildmodell, das NUR den Himmel sieht (Regen in 12 h)): die Station behauptet kein GRÜN · Sitzung · Exit 0 · 1.46 min (Zwilling von karte2.planet.wetter.wolken#1)
+  - KARTE2 keine Akte planet.wetter.wolken S 1 (karte2.planet.wetter.wolken#1): der Richter fehlt in der Station: R11 Prüfer: „Zeitraffer gegen Zeitraffer-Film realer Schichtwolken (2AFC)“ — das Urteil spricht der Blind-Prüfer (eingefrorenes Modell, geeicht an 200 Ankern ≥ 0,8, ≥ 40 Paare: vision/pruefe …
+  - KARTE2 keine Akte planet.wetter.vorhersage S 2 (karte2.planet.wetter.vorhersage#2): der Richter fehlt in der Station: Korpus fehlt: das eingefrorene Bildmodell, das NUR den Himmel sieht (Regen in 12 h) — sein Manifest steht noch nicht eingefroren in vision/pruefer/quellen.json (R11); bis dahin GRÜN  …
+
+### k18 — START 20:33:10 · Grenze - · (läuft / kein Exit) · pm ?
+- (keine a.out gefunden — Slot ohne Lauf a oder noch offen)
 
 ## Summe
 
-Urteils-Zeilen: GRÜN 0 · ROT 33 · OFFEN/UNGEMESSEN 9 · Slots mit Schub: keiner
+Urteils-Zeilen: GRÜN 0 · ROT 37 · OFFEN/UNGEMESSEN 10 · Slots mit Schub: keiner
 
 ## Offen (nicht gefahren, Reihenfolge der Reihe)
 
-- k15 am e80f9c5d: karte2.planet.geologie.unterwelt#1,karte2.planet.geologie.lagerstaette#1
-- k16 am e80f9c5d: karte2.planet.relief.formschatz#1,karte2.planet.wetter.lagen#3
-- k17 am e80f9c5d: karte2.planet.wetter.wolken#1,karte2.planet.wetter.vorhersage#2
-- k18 am e80f9c5d: karte2.planet.wetter.fremde-atmosphaeren#1,karte2.planet.wasser.eis#3
 - k19 am e80f9c5d: karte2.planet.wasser.tiefsee#2,karte2.leben.evolution.zeitreise#1
 - k20 am e80f9c5d: karte2.leben.evolution.mikroben#1
 - k21 am e80f9c5d: karte2.same.kopplung.erdsaat#1,karte2.erleben.spieler.gemeinsam#1,karte2.erleben.spieler.forscher#1
