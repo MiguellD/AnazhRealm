@@ -73,14 +73,17 @@ class AnazhRealm_gelaende_boden {
         // Rand-Streifen (K07, oben): er trägt je Ecke mit, wie bisher (die Klasse aller Karten fiel mit dem ersten Schnitt und
         // nahm die Fläche des Streifens — gate:kreatur-takt querhang: Stand-Schlupf des Wolfs 0,024 → 0,178). Trägt keine Karte
         // die ganze Zelle (die Stufen-Naht, w28-pop-treue), nimmt jede Ecke die oberste Fläche aller Karten.
+        // Die Lesung kostet dabei, was sie liest: je Ecke EIN Gang über die Karten (`_bodenFlaeche` legt die Fläche jeder Karte in
+        // `E4[q][Ecke]`) — vier Rufe je Zelle wie vor dem Schnitt; je Karte und Ecke ein eigener Ruf hob den Staub der Welle 4 058 →
+        // 8 666 Einheiten (gate:stand-takt DRUCK-SOLL ≤ 4 507, `_bodenFlaeche` 6 144 Rufe an 384 Ballen).
         const E4 = this._bodenEcken4 || (this._bodenEcken4 = [[], [], [], []]);
+        this._bodenFlaeche(n, gx, gz, lod, E4, 0);
+        this._bodenFlaeche(n, gx + 1, gz, lod, E4, 1);
+        this._bodenFlaeche(n, gx, gz + 1, lod, E4, 2);
+        this._bodenFlaeche(n, gx + 1, gz + 1, lod, E4, 3);
         let ganz = Infinity;
         for (let q = 0; q < n; q++) {
             const Y = E4[q];
-            Y[0] = this._bodenFlaeche(n, gx, gz, lod, q);
-            Y[1] = this._bodenFlaeche(n, gx + 1, gz, lod, q);
-            Y[2] = this._bodenFlaeche(n, gx, gz + 1, lod, q);
-            Y[3] = this._bodenFlaeche(n, gx + 1, gz + 1, lod, q);
             if (Y[0] > -Infinity && Y[1] > -Infinity && Y[2] > -Infinity && Y[3] > -Infinity)
                 ganz = Math.min(ganz, K[q].el);
         }
@@ -152,21 +155,24 @@ class AnazhRealm_gelaende_boden {
     // derselben oder einer feineren Stufe trägt den Punkt selbst (die Raster aller Stufen liegen ineinander: Schritt
     // 1,8 · 2^Stufe, Ursprung Chunk − Schritt, der Chunk ein Vielfaches), eine gröbere in ihrer Zelle (`_bodenKarteEcke`). Den
     // Geomorph ihrer Stufe (`_bodenStufeMisch`) fragt eine Karte beim ersten Punkt, den sie trägt.
-    // `nur` (optional): die Fläche EINER Karte der Lesung (ihr Index) — die Frage, ob sie die ganze Zelle trägt (`_bodenSichtAt`).
-    _bodenFlaeche(n, G, J, c, nur) {
+    // `je`, `ecke` (optional): im selben Gang die Fläche JEDER Karte am Punkt, `je[q][ecke]` (−Infinity, wo sie nicht trägt) — die
+    // Frage, ob eine Karte die ganze Zelle trägt (`_bodenSichtAt`).
+    _bodenFlaeche(n, G, J, c, je, ecke) {
         const K = this._bodenKarten;
         let y = -Infinity;
-        for (let q = nur === undefined ? 0 : nur; q < (nur === undefined ? n : nur + 1); q++) {
+        for (let q = 0; q < n; q++) {
             const k = K[q];
-            let v;
+            let v = -Infinity;
             if (k.el <= c) {
                 const f = 1 << (c - k.el);
                 const i = G * f + k.i0;
                 const j = J * f + k.j0;
-                if (i < 0 || j < 0 || i >= k.M || j >= k.M) continue;
-                if (k.st === undefined) k.st = this._bodenStufeMisch(k.E, k.ax, k.az, K.x, K.z, K.stufe);
-                v = k.st ? k.st(k.m, i + j * k.M) : k.m[i + j * k.M];
+                if (!(i < 0 || j < 0 || i >= k.M || j >= k.M)) {
+                    if (k.st === undefined) k.st = this._bodenStufeMisch(k.E, k.ax, k.az, K.x, K.z, K.stufe);
+                    v = k.st ? k.st(k.m, i + j * k.M) : k.m[i + j * k.M];
+                }
             } else v = this._bodenKarteEcke(k, n, G, J, c);
+            if (je) je[q][ecke] = v > -Infinity ? v : -Infinity;
             if (v > y) y = v;
         }
         return y;
