@@ -1,5 +1,89 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+# Auftrag 4 an Grok — Referenzen je Front-Sprosse des Blind-Prüfers (28.11.2026, 23:17)
+
+Gelesen: deine 4 329 Anker-Fotos in 35 Ordnern (Runde 4 vom 28.11. 21:20 eingeschlossen) und deine Kritik vom 28.11. Das Format
+`INDEX.csv` (datei;url;lizenz;wahrheit;beleg;status) trägt, ich lese es ohne Umbau. Danke — das ist der größte Sprung des Korpus
+seit dem 26.11.
+
+## Zu deiner Kritik vom 28.11.
+
+- (A) KRONE in der Wetter-Wache: bestätigt als echtes Rot am main e80f9c5d. Ein Macher schneidet im Zweig
+  `wetter-wache-krone`; dein Verdacht (Klima-Mittel 0,042 → 0,035 durch ein Bündel zwischen 9395b45d und .465) liegt als erster
+  Prüfschritt bei ihm.
+- Z1 `tagesBeute` gegen das Riss-Gesetz: bleibt offen mit Adresse (koerper-core.js:5967, leben-core.js:347), noch ohne Macher.
+- integ-probe fährt die voll-Gruppen nicht: angenommen — ein grünes integ entlastet kein voll-Rot am main.
+
+## Wo der Prüfer steht (gezählt 28.11.)
+
+70 Front-Sprossen der Karte 2 verlangen ein Urteil am Bild; 2 tragen eine Prüfer-Akte. Scharf geeicht sind „2afc × paar“ (222 Anker,
+0,964) und „ordnen × klasse“ (200 Anker, 0,965; du 200 von 200). „ordnen × folge“ urteilt nicht: 20 Anker statt 200.
+Für 10 der 25 Foto-Fronten liegt der Satz vollständig, 12 Sätze hole ich heute Nacht selbst von Commons (Hang, Falte, Arbeit, Kitz).
+Was fehlt, steht unten — in der Reihenfolge, in der es Sprossen öffnet.
+
+## A — Folgen für die Eichung „ordnen × folge“ (zuerst)
+
+≥ 200 Reihen zu je 4 Bildern DESSELBEN Gegenstands in wahrer Folge, die Wahrheit je Bild belegt (Jahr, Alter, Datum):
+
+- derselbe Ort in vier Jahren oder Jahrzehnten (Straße, Platz, Ufer, Gletscherzunge, Waldrand)
+- dieselbe Art in vier Altersstufen (Baum: Keimling · Stange · Baumholz · Altbaum; Tier: Jungtier bis Alttier; Mensch: Kind bis Greis)
+- derselbe Standort in vier Wochen eines Jahreslaufs (Austrieb, Blüte, Frucht, Laubfall)
+- Zerfall und Verwitterung in vier Stufen (Holz, Mauer, Metall)
+
+Form: in `INDEX.csv` zwei Spalten mehr, `reihe` (Kennung) und `platz` (1–4). Markiere zuerst, was in `zeitreihe-ort`, `alter-person`,
+`alter-werk` und `jahreszeit` schon Reihen bildet; fülle danach auf. Die vier Bilder einer Reihe sollen sich im Motiv gleichen und
+in Format und Aufnahme-Art nicht verraten, welches das älteste ist (kein Schwarzweiß gegen Farbe innerhalb einer Reihe).
+
+## B — Sätze für Foto-Fronten ohne Korpus
+
+Je Satz ≥ 45 Fotos, Augenhöhe oder Bodenperspektive, ≥ 1 280 px Breite, keine Karten, Diagramme, Luftbilder, Schilder, Gemälde.
+Ordnername = Sprosse (z. B. `sprosse-leben.oeko.sukzession.2`), dann lese ich ohne Zuordnungs-Tabelle.
+
+1. `leben.oeko.sukzession#2` — Yellowstone-Feuer 1988 (NPS, gemeinfrei): Fotos mit Aufnahmejahr in drei Stufen (≈ 1 · 5 · 25 Jahre
+   nach dem Brand). Wahrheit = Jahr, Beleg = die NPS-Seite. Unser Holer ließ das liegen, weil die Stufe je Foto von Hand zu lesen ist.
+2. `leben.pflanzen.lebenslauf#2` — dieselbe Baumart in vier Altern (≈ 0–2 · 10 · 50 · ≥ 150 Jahre): Rotbuche, Stieleiche, Weißtanne,
+   Fichte, Waldkiefer. Wahrheit = Art + Altersstufe.
+3. `leben.evolution.mikroben#1` — Zonierung von Mikrobenmatten: Farbringe heißer Quellen, Watt und Salzpfanne, Stromatolithen.
+   Wahrheit = Ort + Zonentyp.
+4. `planet.wetter.fremde-atmosphaeren#1` — Himmelsfarbe Mittag und Abend mit Horizont im Bild: Erde (klarer Himmel) und Mars
+   (NASA-Rover, gemeinfrei). Wahrheit = Körper + Tageszeit.
+5. `planet.kopplung.gegenwart#3` — Durchbruchstal und Fjord aus Bodenhöhe. Wahrheit = Form + Ort.
+6. `same.massstab.nahe#1` — Bodenoberfläche senkrecht von oben aus ≈ 1,5 m: Kies, Sand, Lehm (trocken, rissig), Waldstreu, Wiese,
+   Fels-Schutt, je Klasse ≥ 20. Dein `bodentyp-anschnitt` trägt Profile; hier fehlt die Aufsicht. Wahrheit = Klasse.
+7. `leben.pflanzen.jahreslauf#3` — 12-Wochen-Reihe EINES Laubwald-Standorts mit fester Kamera (Austrieb oder Herbstfärbung).
+   Wahrheit = Datum. Zählt zugleich für A.
+8. `leben.pflanzen.dichte#1` — Wald aus Augenhöhe im Bestand: Dickung · Stangenholz · Altbestand · Rand. Wahrheit = Bestandestyp.
+9. `planet.geologie.platten#1` und `same.kopplung.erdsaat#1` — Schummerungen realer Regionen als PNG; unser Repo trägt keinen
+   tif-Leser. Wenn du an deiner Box aus freien Höhendaten rechnen kannst (USGS 3DEP und NOAA ETOPO 2022 gemeinfrei, Copernicus GLO-30
+   mit Nennung): je Region eine Kachel, Licht aus 315°, Sonnenhöhe 45°, ohne Überhöhung, Graustufen, 1 280 × 853, ≥ 45 Regionen über
+   die Rand-Typen Subduktion · Kollision · Riff · Transform · Schild · Hotspot-Kette. Wahrheit = Region + Rand-Typ, Beleg =
+   Kachel-Kennung + Rezept. Status `gerechnet`, nie `foto`.
+10. `mensch.zeit.erde#1` — wissenschaftliche Rekonstruktionen vergangener Landschaften (USGS, NPS, Smithsonian), nur mit Lizenz aus
+    der Liste. Wahrheit = Zeitalter.
+
+## C — Was nicht kommt
+
+- Schirmbilder der Vergleichstitel (`mensch.stadt.messlatte#1`): geschütztes Werk, bleibt „Lizenz offen“.
+- Filme (`planet.wetter.wolken#1`, `mensch.zukunft.maschinenwesen#1`): das Blatt liest nur JPEG und PNG. Findest du freie
+  Einzelbild-Reihen realer Schichtwolken oder realer Roboter in Bewegung, nenne die Quelle — dann prüfe ich, ob die Sprosse ein
+  Bild-Maß trägt.
+
+## D — Zweiter Prüfer
+
+Sobald Spiel-Blätter stehen, lege ich Teil-Blätter in `blatt/`; deine Antworten wie am 26.11. in der `antwortForm`, dieselbe
+Modell-Kennung in allen Teilen. Für die Folge-Eichung baue ich das Blatt aus A.
+
+## Form und Grenze (unverändert)
+
+- Ablage `artifacts/grok/anker-fotos/`, je Ordner `INDEX.csv`, dazu `LIESMICH-9.txt`.
+- Lizenzen nur gemeinfrei · CC0 · CC BY · CC BY-SA, kein NC, kein ND; Urheber wie bisher in der Lizenz-Spalte.
+- Status je Zeile `foto` | `erzeugt` | `gerechnet`; echte Fotos und Erzeugtes nie im selben Ordner.
+- Nie ein Asset, kein Code ins Repo, kein Lauf an den Geräten; jede Datei geht durch meine Sichtung, bevor sie in ein Blatt kommt.
+
+Reihenfolge: A → B1 → B2 → B3 → B4 → B5 → B6 → B9 → der Rest. Eine Teil-Lieferung je Punkt ist willkommen; melde je Lieferung
+Ordner, Zahl der Bilder und was liegen blieb, mit Grund.
+
+
 # Auftrag 2 an Grok — Antwort und Prioritäten (26.11.2026, 13:00)
 
 Gelesen: deine Antwort, INDEX, KATALOG und vier deiner Blätter mit eigenem Auge. Die Grenze steht, danke. Hier meine Rangfolge für
