@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T17:51:15.965Z",
+ "zeit": "2026-11-28T18:13:27.403Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -8096,6 +8096,146 @@
    },
    "zeit": "2026-11-28T17:51:15.965Z",
    "abdruck": "e6c8c3ef6b5a",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.klang.ereignis#3": {
+   "gruen": false,
+   "zahl": "S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus",
+   "exit": 0,
+   "minuten": 0.41,
+   "grund": "ROT: S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4f409c591b42",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 23.4,
+   "fremd": {
+    "s": 26.9,
+    "takte": 12,
+    "fremdS": 11.72,
+    "kerne": 0.436,
+    "fensterKerne": 0.522,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      2.02
+     ],
+     [
+      "Explorer.EXE",
+      1.2
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.03
+     ]
+    ],
+    "dienerS": 7.23,
+    "diener": [
+     [
+      "System",
+      3.58
+     ],
+     [
+      "dwm.exe",
+      1.47
+     ]
+    ],
+    "geraetS": 14.73,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      10.45
+     ],
+     [
+      "svchost.exe",
+      3.64
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 128.53,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T18:11:46.389Z",
+   "abdruck": "0bf4d90feac7",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.gleichheit#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: Horizont-Linie G2 ↔ G3 an gleicher Pose: die Probe fährt an einem Gerät, kein Leser legt die Linie je Gerät in die Akte und vergleicht sie über Radeon ↔ GTX — Haken vision/buche-2.cjs:261 (je Standardgerät der Sprosse: der Fingerabdruck des Geräts an fester Pose neben dem des anderen, desselben Kopfs)",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "ROT: S1 · ROT Leser fehlt: Horizont-Linie G2 ↔ G3 an gleicher Pose: die Probe fährt an einem Gerät, kein Leser legt die Linie je Gerät in die Akte und vergleicht sie über Radeon ↔ GTX — Haken vision/buche-2.cjs:261 (je Standardgerät der Sprosse: der Fingerabdruck des Geräts an fester Pose neben dem des anderen, desselben Kopfs)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k9a39fa4afe89",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 1.1,
+   "fremd": {
+    "s": 2.3,
+    "takte": 1,
+    "fremdS": 1.02,
+    "kerne": 0.442,
+    "fensterKerne": 0.442,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.48
+     ],
+     [
+      "sh.exe dienst-omen/landung-dienst.sh",
+      0.31
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.08
+     ]
+    ],
+    "dienerS": 0.59,
+    "diener": [
+     [
+      "System",
+      0.28
+     ],
+     [
+      "dwm.exe",
+      0.14
+     ]
+    ],
+    "geraetS": 1.59,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      1.13
+     ],
+     [
+      "svchost.exe",
+      0.22
+     ],
+     [
+      "SearchIndexer.exe",
+      0.13
+     ]
+    ],
+    "eigenS": 5.41,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T18:13:27.403Z",
+   "abdruck": "7de0bf388c58",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
