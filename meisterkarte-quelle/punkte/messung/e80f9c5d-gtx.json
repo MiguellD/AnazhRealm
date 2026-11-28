@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T13:24:31.472Z",
+ "zeit": "2026-11-28T13:51:08.732Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -5291,61 +5291,61 @@
   "karte2.leben.wasser.bild#1": {
    "gruen": false,
    "ungemessen": true,
-   "zahl": "Deckel 387 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.3 s)",
+   "zahl": "Deckel 1761 s gerissen (der Anteil der Fahrt, mit Lebenszeichen) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.6 s)",
    "exit": 1,
-   "minuten": 6.45,
-   "grund": "Deckel 387 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.3 s)",
-   "s": 387.2,
+   "minuten": 29.35,
+   "grund": "Deckel 1761 s gerissen (der Anteil der Fahrt, mit Lebenszeichen) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 82.6 s)",
+   "s": 1761.1,
    "fremd": {
-    "s": 388.9,
-    "takte": 178,
-    "fremdS": 109.66,
-    "kerne": 0.282,
-    "fensterKerne": 0.572,
+    "s": 1764.1,
+    "takte": 805,
+    "fremdS": 532.66,
+    "kerne": 0.302,
+    "fensterKerne": 0.556,
     "namen": [
      [
       "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
-      20.55
+      109.41
      ],
      [
       "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
-      16.08
+      67.42
      ],
      [
-      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w071931 x listen/kandidat-gtx-e80f9c5d-w071931.txt",
-      11.13
+      "sh.exe n0611/kandidat.sh gtx-e80f9c5d-w144940 x listen/kandidat-gtx-e80f9c5d-w144940.txt",
+      48.94
      ]
     ],
-    "dienerS": 94.77,
+    "dienerS": 372.38,
     "diener": [
      [
-      "dwm.exe",
-      35.39
+      "System",
+      147.66
      ],
      [
-      "System",
-      34.48
+      "dwm.exe",
+      109.08
      ]
     ],
-    "geraetS": 182.19,
+    "geraetS": 836,
     "geraet": [
      [
       "MsMpEng.exe",
-      130.92
+      569.83
      ],
      [
       "svchost.exe",
-      45.34
+      240.89
      ],
      [
       "SearchIndexer.exe",
-      2.66
+      11.16
      ]
     ],
-    "eigenS": 1161.92,
+    "eigenS": 4922.81,
     "rechnerKerne": 12
    },
-   "zeit": "2026-11-28T08:04:31.181Z",
+   "zeit": "2026-11-28T13:51:08.732Z",
    "abdruck": "67a516002422",
    "port": 7804,
    "bahn": "sitzung",
@@ -6576,398 +6576,273 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.planet.zeit.archiv#2": {
+   "gruen": false,
+   "zahl": "der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand · der Deckel der Leiter 50 s) · Täter: @@PUNKTE@@ FEHLER Error: der Stand der Sitzung: der Spieler stand 9087 m daneben und kam nicht zurück (/umstellen: {\"ms\":72533,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dc2a42b8-1f7b-424f-ad3c-30ff45b1c2b1.dmp\",\"stapel\":[\"at stirb ",
+   "exit": 2,
+   "minuten": 2.85,
+   "grund": "der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Deckel der Leiter riss nach 50,006 s, ehe bildvergleich der Sprosse stand · der Deckel der Leiter 50 s) · Täter: @@PUNKTE@@ FEHLER Error: der Stand der Sitzung: der Spieler stand 9087 m daneben und kam nicht zurück (/umstellen: {\"ms\":72533,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dc2a42b8-1f7b-424f-ad3c-30ff45b1c2b1.dmp\",\"stapel\":[\"at stirb ",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 169.8,
+   "fremd": {
+    "s": 171.5,
+    "takte": 78,
+    "fremdS": 34.31,
+    "kerne": 0.2,
+    "fensterKerne": 0.328,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      7.77
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.72
+     ],
+     [
+      "Explorer.EXE",
+      2.94
+     ]
+    ],
+    "dienerS": 41.09,
+    "diener": [
+     [
+      "System",
+      20.28
+     ],
+     [
+      "dwm.exe",
+      8.48
+     ]
+    ],
+    "geraetS": 53.02,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      38.44
+     ],
+     [
+      "svchost.exe",
+      12.7
+     ],
+     [
+      "SearchIndexer.exe",
+      0.8
+     ]
+    ],
+    "eigenS": 397.2,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T13:29:49.353Z",
+   "abdruck": "23c5ab42d59e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.lebensraeume#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {\"ms\":0,\"fehler\":\"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.\",\"stapel\":[\"at CdpCDPSession.send (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OM)) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (die Welt antwortet nicht (/fenster: {\"ms\":0,\"fehler\":\"Protocol error (Emulation.setTouchEmulationEnabled): Session closed. Most likely the page has been closed.\",\"stapel\":[\"at CdpCDPSession.send (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OM)) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-28T13:32:41.017Z",
+   "abdruck": "d72710b234e5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "5004@mx0g56oi"
   }
  },
  "sitzung": {
-  "start": "2026-11-28T08:28:09.670Z",
-  "ordner": "sitzung-20261128-092809",
+  "start": "2026-11-28T13:50:24.589Z",
+  "ordner": "sitzung-20261128-145024",
   "port": 7804,
-  "warten": 0.03,
-  "bootS": 7.4,
-  "grundstellungS": [
-   12.1,
-   5.9
-  ],
-  "proben": 10,
+  "warten": 0.02,
+  "bootS": 7.3,
+  "grundstellungS": [],
+  "proben": 1,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
-  "offen": [
-   "karte2.mensch.menge.bild#2",
-   "karte2.mensch.menge.dichte#3",
-   "karte2.erleben.kopplung.bild#1",
-   "karte2.mensch.zeit.erleben#1",
-   "luftwasser.K4#1",
-   "karte2.mensch.sport.koerper#2",
-   "karte2.erleben.schoepfen.hebel#1",
-   "karte2.erleben.klang.getuemmel#1",
-   "karte2.same.physik.koerper#1",
-   "karte2.same.entfaltung.abwesenheit#1",
-   "karte2.mensch.bau.bauen#1",
-   "karte2.same.gedaechtnis.schicht#1",
-   "karte2.planet.kopplung.siedlungslage#1",
-   "karte2.planet.kopplung.siedlungslage#2",
-   "karte2.planet.kopplung.siedlungslage#3",
-   "karte2.planet.kopplung.siedlungslage#4",
-   "karte2.planet.kopplung.siedlungslage#5",
-   "karte2.planet.kopplung.land-meer-luft#1",
-   "karte2.planet.kopplung.land-meer-luft#2",
-   "karte2.planet.kopplung.land-meer-luft#5",
-   "karte2.planet.kopplung.land-meer-luft#6",
-   "karte2.planet.kopplung.bahn-klima#4",
-   "karte2.planet.kopplung.wetter-welt#4",
-   "karte2.planet.kopplung.wetter-welt#5",
-   "karte2.planet.kopplung.wetter-welt#6",
-   "karte2.planet.kopplung.stadtklima#2",
-   "karte2.planet.kopplung.kaskade#1",
-   "karte2.planet.kopplung.ereignis-spur#1",
-   "karte2.planet.kopplung.gegenwart#4",
-   "karte2.planet.kopplung.gegenwart#5"
-  ],
   "orte": [
    {
-    "ort": "stadt",
-    "vor": "karte2.mensch.sport.koennen#3",
-    "s": 103.5,
-    "takte": 1549,
-    "chunks": 98,
-    "nach": null
-   },
-   {
-    "ort": "stadt",
-    "vor": "karte2.mensch.sport.medium#1",
-    "s": 20.8,
-    "takte": 401,
-    "chunks": 98,
-    "nach": "der Wanderung von karte2.mensch.sport.koennen#3"
-   },
-   {
-    "ort": "wiese",
-    "vor": "karte2.erleben.bild.auge#1",
-    "s": 21.1,
-    "takte": 626,
-    "chunks": 81,
-    "nach": "der Wanderung von karte2.mensch.sport.medium#1"
-   },
-   {
-    "ort": "stadt-voll",
-    "vor": "karte2.mensch.sport.geistspiel#2",
-    "s": 139.1,
-    "takte": 1512,
+    "ort": null,
+    "vor": "karte2.leben.wasser.bild#1",
+    "s": 29.5,
+    "takte": 830,
     "chunks": 81,
     "nach": null
-   },
-   {
-    "ort": "stadt-voll",
-    "vor": "karte2.mensch.menge.seuche#2",
-    "s": 186,
-    "takte": 1483,
-    "chunks": 81,
-    "nach": "der Tür"
-   },
-   {
-    "ort": "stadt-voll",
-    "vor": "karte2.mensch.geist.tag#2",
-    "s": 166.3,
-    "takte": 1452,
-    "chunks": 81,
-    "nach": "der Tür"
    }
   ],
-  "wegeTueren": [
+  "wegeTueren": [],
+  "felder": [
    {
-    "vor": "karte2.mensch.geist.tag#2",
-    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [425.5,53.4,1072.3,817.4/2666] [660.2,284.5,992.9,577.1/4] …",
-    "s": 5.9
+    "probe": "karte2.leben.wasser.bild#1",
+    "weg": [
+     "__rafferEnde",
+     "__rafferKurz",
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
+     "__abbruchEpoche"
+    ]
    }
   ],
   "wirt": [
    {
-    "probe": "karte2.mensch.sport.koennen#3",
+    "probe": "karte2.leben.wasser.bild#1",
     "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     378.6,
-     401.6
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.sport.medium#1",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     465.8,
-     467.3
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.erleben.bild.auge#1",
-    "anders": [
+     "r._bildZeit",
+     "r._gameLoopTick",
+     "r._wolkenZeit",
+     "r._loopFixedStep",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather",
+     "window.luma709",
      "window.__wieseMessen",
      "window.__wieseUrteil",
+     "window.__weltOrte",
+     "window.__weltOrt",
+     "window.__strecke",
+     "window.__raffer",
+     "window.__rafferRest",
+     "window.__wasserOrte",
+     "window.__wasserLeser",
+     "window.__wasserLeib",
+     "window.__wasserEis",
+     "window.__wasserMutation",
+     "window.__wasserKarte",
+     "window.__wasserLaeufe",
+     "window.__wasserTreibt",
+     "window.__wasserHoehle",
+     "window.__wasserWagen",
+     "window.__wasserSichtNetz",
+     "window.__wasserFlora",
+     "window.__wasserSee",
+     "window.__wasserQuelle",
+     "window.__wasserQuellTeil",
+     "window.__wasserBach",
+     "window.__wasserBank",
+     "window.__wasserFluss",
+     "window.__wasserKroneVon",
+     "window.__wasserUfer",
+     "window.__wasserStrom",
+     "window.__wasserFlussNah",
+     "window.__wasserGraben",
+     "window.__wasserDamm",
+     "window.__wasserUferFarbe",
+     "window.__wasserKoerper",
+     "window.__wasserBild",
+     "window.__wasserSpiegel",
+     "window.__wasserSeeAm",
+     "window.__wasserLicht",
+     "window.__wasserRegen",
      "window.__ortSchritt"
     ],
     "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._gameLoopTick": "getauscht: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._loopFixedStep": "neu: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.luma709": "getauscht: (u, i = 0) => 0.2126 * u[i] + 0.7152 * u[i + 1] + 0.0722 * u[i + 2]",
      "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
      "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     "window.__weltOrte": "getauscht: function weltOrte(art, opts) { const o = opts || {}; const [mx, mz] = o.mitte ||",
+     "window.__weltOrt": "getauscht: function weltOrt(art, opts) { return window.__weltOrte(art, Object.assign({}, op",
+     "window.__strecke": "getauscht: function strecke(mitte, ringe, stufeMax = Infinity, querMax = Infinity, naechste",
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__wasserOrte": "neu: async function wasserOrte(o = {}) { const G = window.__gelaendeCore; const mitte",
+     "window.__wasserLeser": "neu: async function wasserLeser(o = {}) { if (!st.hydrosphere || !st.hydrosphere.read",
+     "window.__wasserLeib": "neu: function wasserLeib() { const [r, A] = [window.anazhRealm, window.anazhRealm.con",
+     "window.__wasserEis": "neu: async function wasserEis(o = {}) { const A = AnazhRealm; const FUSS = A.PLAYER_F",
+     "window.__wasserMutation": "neu: async function wasserMutation(o = {}) { const A = AnazhRealm; const [RHO, TIEF] ",
+     "window.__wasserKarte": "neu: async function wasserKarte(o) { const [orte, zufall] = [[], window.__phytoCore.m",
+     "window.__wasserLaeufe": "neu: async function wasserLaeufe() { const [G, L] = [window.__gelaendeCore, r._gelaen",
+     "window.__wasserTreibt": "neu: async function wasserTreibt(o) { const [r, A] = [window.anazhRealm, window.anazh",
+     "window.__wasserHoehle": "neu: async function wasserHoehle(o = {}) { const A = AnazhRealm; const cfg = r._voxel",
+     "window.__wasserWagen": "neu: async function wasserWagen(o = {}) { const ziel = o.see || (await window.__wasse",
+     "window.__wasserSichtNetz": "neu: function wasserSichtNetz() { const cfg = r._voxelChunkConfig(0); const span = cf",
+     "window.__wasserFlora": "neu: function wasserFlora(o = {}) { const sicht = o.sicht || window.__wasserSichtNetz",
+     "window.__wasserSee": "neu: async function wasserSee(o = {}) { const f = o.fenster || (await window.__wasser",
+     "window.__wasserQuelle": "neu: async function wasserQuelle(o = {}) { if (!st.hydrosphere || !st.hydrosphere.rea",
+     "window.__wasserQuellTeil": "neu: function wasserQuellTeil(p, n) { const h = (Math.imul(Math.round(p.x * 4), 73856",
+     "window.__wasserBach": "neu: async function wasserBach(o = {}) { const R = wasserRund(2); const bachOrt = Num",
+     "window.__wasserBank": "neu: async function wasserBank(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserFluss": "neu: function wasserFluss() { const h = st.hydrosphere; if (!h || !h.ready || !Array.",
+     "window.__wasserKroneVon": "neu: function __wasserKroneVon(r, p) { const A = r.constructor; const HC = A.HYDROSPH",
+     "window.__wasserUfer": "neu: async function wasserUfer(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserStrom": "neu: async function wasserStrom(ort, hoehe) { const zurueck = [leihe(st, { postProces",
+     "window.__wasserFlussNah": "neu: function __wasserFlussNah(r, x, z) { const st = r.state; const fluesse = []; for",
+     "window.__wasserGraben": "neu: async function wasserGraben(o = {}) { const K = AnazhRealm.NAH_WIESE.kachel; con",
+     "window.__wasserDamm": "neu: async function wasserDamm(o = {}) { const f2 = wasserRund(2); const S = (q) => r",
+     "window.__wasserUferFarbe": "neu: async function wasserUferFarbe(o = {}) { const h = st.hydrosphere; if (!h || !h.",
+     "window.__wasserKoerper": "neu: async function wasserKoerper(o = {}) { const A = AnazhRealm; const DT = A.FIXED_",
+     "window.__wasserBild": "neu: async function wasserBild(o = {}) { const T = window.THREE; const renderer = st.",
+     "window.__wasserSpiegel": "neu: async function wasserSpiegel() { const T = window.THREE; const st = r.state; con",
+     "window.__wasserSeeAm": "neu: function __wasserSeeAm(r, ziel) { const st = r.state; const h = r._hydroFor(ziel",
+     "window.__wasserLicht": "neu: async function wasserLicht(o = {}) { if (!st.renderer || st.renderer._isHeadless",
+     "window.__wasserRegen": "neu: async function wasserRegen(o = {}) { const T = window.THREE; const renderer = st",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     418,
-     419.3
+     201.3,
+     294.7
     ],
     "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.zeit.kausal#3",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     411.8,
-     412.5
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.zeit.palimpsest#2",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     412.9,
-     413.2
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.sport.geistspiel#2",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     586.9,
-     633.4
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.macht.grenze#2",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     573.7,
-     593.1
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.same.preis.speicher#1",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     578.5,
-     608.5
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.menge.seuche#2",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     483.4,
-     527.5
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.geist.tag#2",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     485.9,
-     522
-    ],
-    "ungemessen": null
-   }
-  ],
-  "wanderung": [
-   {
-    "probe": "karte2.mensch.sport.koennen#3",
-    "ort": "stadt",
-    "m": 148.88,
-    "dreh": 3.618
-   },
-   {
-    "probe": "karte2.mensch.sport.medium#1",
-    "ort": "stadt",
-    "m": 92.53,
-    "dreh": 2.983
-   },
-   {
-    "probe": "karte2.same.preis.speicher#1",
-    "ort": "stadt-voll",
-    "m": 2081.08,
-    "dreh": 0.342
    }
   ],
   "messHalt": [
    {
-    "probe": "karte2.mensch.sport.koennen#3",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
+    "probe": "karte2.leben.wasser.bild#1",
+    "halt": -1000000000,
+    "zurueck": 0
    },
    {
-    "probe": "karte2.mensch.sport.medium#1",
+    "probe": "karte2.leben.wasser.bild#1",
     "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.erleben.bild.auge#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.zeit.kausal#3",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.zeit.palimpsest#2",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.sport.geistspiel#2",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.macht.grenze#2",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.same.preis.speicher#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.menge.seuche#2",
-    "gehalten": [
-     "tiere"
+     "skala"
     ],
     "offen": []
    }
   ],
-  "unerklaert": [
-   {
-    "probe": "karte2.same.preis.speicher#1",
-    "wie": "orte +-3,-5 +-4,-4 · wege +5 [-761.7,-1188.2,-537.2,-1145.2/2] [-787,-1208.9,-508.4,-1122.6/94] [-795.5,-1022.9,-645.2,-831.7/2] … (-3,-5, -4,-4, netz:-3,-5, netz:-3,-5|-4,-4)"
-   }
-  ],
-  "ciBlicke": 11,
+  "ciBlicke": 2,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 15910,
-   "frameP95": 41.66,
-   "taktP95": 34.03,
-   "vramMax": 235.7,
-   "seiten": 3,
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 1,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.same.preis.speicher#1",
-     "m": 2135,
+     "probe": "karte2.leben.wasser.bild#1",
+     "m": 8978,
      "ringVor": 4,
      "ringMin": -1
     }
    ],
-   "zapfen": 1392,
-   "luecken": 29,
-   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+   "zapfen": 1813,
+   "luecken": 0,
+   "letzteLuecke": null
   },
-  "fahrtS": 1763.4,
-  "grund": "die Fahrt riss 1800 s am Grund-Deckel von karte2.mensch.menge.bild#2, karte2.mensch.menge.dichte#3, karte2.erleben.kopplung.bild#1, karte2.mensch.zeit.erleben#1, luftwasser.K4#1, karte2.mensch.sport.koerper#2, karte2.erleben.schoepfen.hebel#1, karte2.erleben.klang.getuemmel#1, karte2.same.physik.koerper#1, karte2.same.entfaltung.abwesenheit#1, karte2.mensch.bau.bauen#1, karte2.same.gedaechtnis.schicht#1, karte2.planet.kopplung.siedlungslage#1 — offen: karte2.mensch.menge.bild#2, karte2.mensch.menge.dichte#3, karte2.erleben.kopplung.bild#1, karte2.mensch.zeit.erleben#1, luftwasser.K4#1, karte2.mensch.sport.koerper#2, karte2.erleben.schoepfen.hebel#1, karte2.erleben.klang.getuemmel#1, karte2.same.physik.koerper#1, karte2.same.entfaltung.abwesenheit#1, karte2.mensch.bau.bauen#1, karte2.same.gedaechtnis.schicht#1, karte2.planet.kopplung.siedlungslage#1, karte2.planet.kopplung.siedlungslage#2, karte2.planet.kopplung.siedlungslage#3, karte2.planet.kopplung.siedlungslage#4, karte2.planet.kopplung.siedlungslage#5, karte2.planet.kopplung.land-meer-luft#1, karte2.planet.kopplung.land-meer-luft#2, karte2.planet.kopplung.land-meer-luft#5, karte2.planet.kopplung.land-meer-luft#6, karte2.planet.kopplung.bahn-klima#4, karte2.planet.kopplung.wetter-welt#4, karte2.planet.kopplung.wetter-welt#5, karte2.planet.kopplung.wetter-welt#6, karte2.planet.kopplung.stadtklima#2, karte2.planet.kopplung.kaskade#1, karte2.planet.kopplung.ereignis-spur#1, karte2.planet.kopplung.gegenwart#4, karte2.planet.kopplung.gegenwart#5",
-  "minuten": 29.54
+  "fahrtS": 1830.8,
+  "minuten": 30.66
  }
 }
