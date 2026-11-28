@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@PUNKTE@@ ZEIT planet.zeit.klimageschichte 39.1 s
+@@PUNKTE@@ ZEIT planet.zeit.archiv 89.4 s
+@@PUNKTE@@ FEHLER Error: der Stand der Sitzung: der Spieler stand 9087 m daneben und kam nicht zurück (/umstellen: {"ms":72533,"fehler":"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\dc2a42b8-1f7b-424f-ad3c-30ff45b1c2b1.dmp","stapel":["at stirb (C:) |     at probeRumpf (eval at seiteLauf (eval at <anonymous> ([eval]:1:1)), <anonymous>:507:18) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async seiteLauf (eval at <anonymous> ([eval]:1:1), <anonymous>:69:9)
+@@PUNKTE@@ PROBE 161.9 s · Exit 2
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
