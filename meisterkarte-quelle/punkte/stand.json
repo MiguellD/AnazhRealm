@@ -8997,7 +8997,7 @@
   },
   "karte2.erleben.sinne.feld": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.feld#1 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#1 gtx: Station seit der Messung geändert · karte2.erleben.sinne.feld#2 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.feld#3 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.feld#4 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#4 gtx: ungemessen (R10) · karte2.erleben.sinne.feld#5 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.feld#6 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.feld#1 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#1 gtx: ROT: S1 · ROT Leser fehlt: kein Dipolfeld: der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer — kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:9 planetPlan) an e80f9c5d · karte2.erleben.sinne.feld#2 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.feld#3 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.feld#4 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#4 gtx: ungemessen (R10) · karte2.erleben.sinne.feld#5 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.feld#6 radeon: ungemessen (R10) · karte2.erleben.sinne.feld#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.feld#1",
@@ -9013,10 +9013,10 @@
      "id": "karte2.erleben.sinne.feld#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: kein Dipolfeld: der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer — kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:9 planetPlan)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: kein Dipolfeld: der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer — kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:9 planetPlan)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -9464,7 +9464,7 @@
   },
   "karte2.erleben.sinne.hoeren": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.hoeren#1",
@@ -9482,7 +9482,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert",
+     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien",
      "ungemessen": true,
      "beide": true
     },
@@ -9580,7 +9580,7 @@
   },
   "karte2.erleben.sinne.sicht": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.sicht#1 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#1 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#2 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#3 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#4 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#5 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#6 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.sicht#1 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#1 gtx: ROT: S1 · ROT ❌ muster_nur_biene 0 (Soll ≥ 1) · ❌ kontrast 0 (Soll ≥ 0,2) — Täter: der Stoff der Blüte trägt kein UV-Albedo (0 von 12 Paaren, Stoff userData.uvAlbedo — Studio flower): das Bienen-Auge liest die Blüte über das Metamer ihres sRGB (tetrapoda augeFang), jedes Muster im Bienenbild steht auch im Menschenbild · muster_nur_biene 0 statt ≥ 1 · kontrast 0 statt ≥ 0,2 an e80f9c5d · karte2.erleben.sinne.sicht#2 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#3 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#4 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#5 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.sicht#6 radeon: ungemessen (R10) · karte2.erleben.sinne.sicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.sicht#1",
@@ -9596,10 +9596,10 @@
      "id": "karte2.erleben.sinne.sicht#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ❌ muster_nur_biene 0 (Soll ≥ 1) · ❌ kontrast 0 (Soll ≥ 0,2) — Täter: der Stoff der Blüte trägt kein UV-Albedo (0 von 12 Paaren, Stoff userData.uvAlbedo — Studio flower): das Bienen-Auge liest die Blüte über das Metamer ihres sRGB (tetrapoda augeFang), jedes Muster im Bienenbild steht auch im Menschenbild · muster_nur_biene 0 statt ≥ 1 · kontrast 0 statt ≥ 0,2",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT ❌ muster_nur_biene 0 (Soll ≥ 1) · ❌ kontrast 0 (Soll ≥ 0,2) — Täter: der Stoff der Blüte trägt kein UV-Albedo (0 von 12 Paaren, Stoff userData.uvAlbedo — Studio flower): das Bienen-Auge liest die Blüte über das Metamer ihres sRGB (tetrapoda augeFang), jedes Muster im Bienenbild steht auch im Menschenbild · muster_nur_biene 0 statt ≥ 1 · kontrast 0 statt ≥ 0,2",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 366,
+  "konsum": 368,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3292
+  "ohne": 3290
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T17:31:31.480Z",
+ "zeit": "2026-11-28T17:43:01.838Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
