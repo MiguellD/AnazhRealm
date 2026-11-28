@@ -1,0 +1,69 @@
+diff --git a/scripts/lib/welt-boot.cjs b/scripts/lib/welt-boot.cjs
+index a9337d8ed1..85baae07fd 100644
+--- a/scripts/lib/welt-boot.cjs
++++ b/scripts/lib/welt-boot.cjs
+@@ -438,25 +438,28 @@ async function gebautNach(e, { takt, fertig, bau, max, offen, warum } = {}) {
+ // DER EINE DECKEL jeder wartenden Schleife (`for (const weiter = window.__deckel(name, max, offen); weiter(); )`): er zählt einen
+ // Gang nur, wenn weder die Welt (`_weltOffen`) noch die Linse (`offen()`) offen hat, und wirft nach `max` (120) beim Namen —
+ // samt jeder Lücke des Weltbilds (`_weltbildFehlt`: nach dem Tausch am Ort stand das Licht des Orts nie, und der Deckel sagte
+-// nur „nichts mehr offen"); `offen === false`: jeder Gang zählt. Ein Offenes, das sich 3600 Gänge nicht rührt, wirft beim Namen.
++// nur „nichts mehr offen"); `offen === false`: jeder Gang zählt. Ein Offenes, das 3600 Gänge ohne Pause offen steht, wirft beim Namen —
++// gleich, WAS offen steht: DAS FLACKERN IST KEIN BAU (28.11., platten#1 an der GTX 1060 e80f9c5d: 16 min wartete der Schuss in
++// `__weltStehtWarten`, das Offene sprang je Takt chunkBau ↔ chunkBau+satzSchrumpft, und der Zähler begann bei jedem Wechsel neu —
++// die Welt stand nie, der Deckel feuerte nie). Ein Gang ohne Offenes setzt ihn zurück; die Akte nennt das Offene des letzten Gangs.
+ function deckel(name, max, offen) {
+     let n = 0,
+         k = 0,
+         still = 0,
+-        vor = "";
++        warAuf = false;
+     return () => {
+         const o = r?._weltOffen ? r._weltOffen() : { welt: 1 };
+         const auf = Object.values(o).some(Boolean);
+         const jetzt = JSON.stringify(o);
+-        still = auf && jetzt === vor ? still + 1 : 0;
+-        vor = jetzt;
++        still = auf && warAuf ? still + 1 : 0;
++        warAuf = auf;
+         if (still > 3600) {
+             // DER HALTER VORN (Fund 14.11., gate:kamera-leib:echt K6): steht das erste Weltbild nicht, wartet alles außer Blick auf
+             // es (Würfe, die Kacheln der Nah-Wiese und der Nah-Streu, die Fenster der Tore) — sein Satz steht VOR dem Zensus des
+             // Offenen. Die Akte nannte ihn erst hinter 600 Zeichen, die Probe-Post reicht je Zeile 600 („… · Wesen de").
+             const fehlt = r._weltbildFehlt && !(r.state && r.state._weltbildDa) ? r._weltbildFehlt() : null;
+             const halter = fehlt ? `das erste Weltbild fehlt: ${fehlt.join(" · ") || "keine Lücke im Blick"} · ` : "";
+-            throw new Error(`DIE WELT HÄNGT: ${name} nach ${n} Takten — ${halter}offen ${jetzt} ohne Bau-Ereignis · ${r._weltOffenAkte()}`);
++            throw new Error(`DIE WELT HÄNGT: ${name} nach ${n} Takten — ${halter}offen ${jetzt} seit ${still} Gängen ohne Pause · ${r._weltOffenAkte()}`);
+         }
+         if ((offen === false || (!auf && !(offen && offen()))) && ++k > (max || 120))
+             throw new Error(
+@@ -2486,6 +2489,19 @@ async function selbsttest() {
+         } catch (x) {
+             aus.haengt = x.message;
+         }
++        // FLACKERT: das Offene wechselt je Gang (1 ↔ 2 Karten, platten#1 chunkBau ↔ chunkBau+satzSchrumpft) und schließt nie — die
++        // Mutante (der Zähler neu bei jedem Wechsel) wartet ewig; der Gang endet hier spätestens nach 8000
++        let fl = 0;
++        const offenVor = r._weltOffen;
++        r._weltOffen = () => ({ foundry: 0, chunks: 0, wald: 0, karten: 1 + (fl++ % 2) });
++        try {
++            let g = 0;
++            for (const weiter = window.__deckel("flackert", 5); weiter() && g < 8000; g++);
++            aus.flackert = "kein Wurf nach 8000 Gängen";
++        } catch (x) {
++            aus.flackert = x.message;
++        }
++        r._weltOffen = offenVor;
+         r.offen = 0;
+         let still = 0;
+         r.state = { renderer: {}, perfRegulator: true };
+@@ -2938,6 +2954,10 @@ async function selbsttest() {
+             !!bau && /^DIE WELT HÄNGT: haenger nach 3601 Takten — das erste Weltbild fehlt: das Licht des Orts wird gemessen · offen .*"karten":1/.test(bau.haengt),
+             `Bau HÄNGT: ${bau ? bau.haengt : "kein Befund"}`,
+         ],
++        [
++            !!bau && /^DIE WELT HÄNGT: flackert nach 3601 Takten — .*seit 3601 Gängen ohne Pause/.test(bau.flackert || ""),
++            `Bau FLACKERT (das Offene wechselt je Gang): ${bau ? bau.flackert : "kein Befund"}`,
++        ],
+         [
+             !!bau && /DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(bau.gebrochen || "") && /nach [0-9] Takten/.test(bau.gebrochen || ""),
+             `Warten am gebrochenen Bau: ${bau ? bau.gebrochen : "kein Befund"}`,
