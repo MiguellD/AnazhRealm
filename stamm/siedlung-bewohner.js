@@ -4288,7 +4288,6 @@ class AnazhRealm_siedlung_bewohner {
         if (fort && Math.hypot(x0 - fort.x, z0 - fort.z) < window.__koerperCore.SCHRECK_GESETZ.gefahrM)
             lenk = { vx: fort.ux * b.tempo, vz: fort.uz * b.tempo };
         const bewegt = this._bewohnerSchritt(b, dtW, lenk);
-        if (+b.heim === 431015) { const SPUR = (globalThis.__spur ||= []); SPUR.push({ wer: `${b.rolle} #${b.heim}`, h: +(this.state.timeOfDay * 24).toFixed(4), von: [+x0.toFixed(3), +z0.toFixed(3)], nach: [+g.position.x.toFixed(3), +g.position.z.toFixed(3)], lenk: lenk && [+(lenk.vx||0).toFixed(2), +(lenk.vz||0).toFixed(2), !!lenk.weg], wi: b.wi, n: b.weg && b.weg.length, q: b.weg && b.weg[b.wi] && [+b.weg[b.wi].x.toFixed(2), +b.weg[b.wi].z.toFixed(2)], rueck: +(b.rueck||0).toFixed(2), dtW: +dtW.toFixed(3), frist: b.frist && b.frist.c ? [+b.frist.c.vx.toFixed(2), +b.frist.c.vz.toFixed(2), !!b.frist.weg] : b.frist ? 'null-c' : null }); if (SPUR.length > 4000) SPUR.splice(0, 1000); } // SPUR-TEMP
         b.vx = (g.position.x - x0) / dt;
         b.vz = (g.position.z - z0) / dt;
         if (weg0 && (b.weg === weg0 || !b.weg)) b.gegangen = (b.gegangen || 0) + rest0 - (b.wegRest || 0);
@@ -4432,7 +4431,8 @@ class AnazhRealm_siedlung_bewohner {
         // keiner den Fahrer an seinem Stand um Platz, und wer zwischen ihm und einer Laterne ging, stand für immer (Kreatur-Linse
         // bewohner, das Start-Dorf im Saum am Siedlungsrand: wohnhaus #601540 um 7,11 Uhr, 0,72 m neben fahrer #952, die Laterne
         // 0,68 m — 1 Steckenbleiber; mit heim2-w13-verkehr-heil dieselbe Enge als Wiederkehr #431794 um 6,57 Uhr 5,65 m → 1,31 m)
-        if (um && !um.spieler && !um.kR && !um.weg && this._bewohnerPlatz(S, um, p, q, b)) return halte({ vx: 0, vz: 0 });
+        if (um && !um.spieler && !um.kR && !um.weg && this._bewohnerPlatz(S, um, p, q, b))
+            return halte({ vx: 0, vz: 0 });
         // die Nachbarn als Zahlen, EINMAL je Wahl gelesen (die Lage zu ihm, ihr Tempo, die Kapseln): die Zeit liest die
         // Geachteten (der Stehende und der Gehende mit Vorrang), die Wache die Nächsten (näher als die Kapseln und ein Schritt)
         const nN = nb.length;
@@ -4549,16 +4549,31 @@ class AnazhRealm_siedlung_bewohner {
         // zunfthaus #508675 um 7,51 Uhr 1,3 m vor der Laterne am Platz, 18 m vor seinem Ziel — der Schritt in jede der zwölf
         // Richtungen ließ die Sehne im Mast, der Weg zur Linie war frei).
         wahl.sort((x, y) => x.st - y.st);
-        if (+b.heim === 431015) { const D = (globalThis.__wahl ||= []); D.push({ wer: b.rolle, h: +(this.state.timeOfDay * 24).toFixed(4), dt: +dt.toFixed(2), nb: nb.map((o) => [o.rolle, +(o.leib.position.x - p.x).toFixed(2), +(o.leib.position.z - p.z).toFixed(2), +(o.vx || 0).toFixed(2), +(o.vz || 0).toFixed(2)]), gea: geachtet.length, nae: naechste.length, n: wahl.length, top: wahl.slice(0, 8).map((c) => { const nach = { x: p.x + c.vx * dt, z: p.z + c.vz * dt }; return [+c.vx.toFixed(2), +c.vz.toFixed(2), +c.st.toFixed(2), this._bewohnerWand(p, nach) ? "W" : this._bewohnerLinie(b, nach.x, nach.z) === q && this._bewohnerWand(nach, q) ? "Q" : "."]; }) }); if (D.length > 400) D.splice(0, 100); } // SPUR-TEMP
-        for (const c of wahl.slice(0, BW.ausweichWahl)) {
+        const w = this._bewohnerWahl(b, p, q, wahl, dt, T);
+        if (w && w.zu) T = 0;
+        return halte(w ? w.c : { vx: 0, vz: 0 });
+    }
+
+    // DIE WAHL GEGEN DIE WAND (`_bewohnerAusweichen`): von den Tempi der Wahl, das beste zuerst (`wahl` sortiert), das erste, dessen
+    // Schritt keine Wand schneidet und dessen Bein von dort zum Punkt frei ist — gefragt nach dem Bein werden die `ausweichWahl`
+    // besten, deren SCHRITT frei ist: der Schritt in die Wand zählt nicht. `zu`: der Weg der Frist (`T` voraus, mit `aufholen`)
+    // schneidet eine Wand — die Frist fällt. null: keiner trägt, er wartet. Bis hier fragte die Wahl die sechs Besten, auch die
+    // in der Wand: wer 0,3 m vor einer Hauswand stand, deren Seite die Wahl vorzieht (rechts des Wegs), fand die sechs Besten in
+    // ihr und wartete, die freien Richtungen hinter ihnen fragte keiner — in der Stadt des main e80f9c5d stand wohnhaus #431015
+    // um 15,68 Uhr an der Fassade von haus_italienisch #91693, 22 Tempi frei von jedem Leib, die besten sechs in der Wand; vor
+    // ihm pendelte kind #431015 auf demselben Gehweg 0,96 m hin und her (2 Steckenbleiber).
+    _bewohnerWahl(b, p, q, wahl, dt, T) {
+        const BW = AnazhRealm.BEWOHNER;
+        let gefragt = 0;
+        for (const c of wahl) {
             const nach = { x: p.x + c.vx * dt, z: p.z + c.vz * dt };
             if (this._bewohnerWand(p, nach)) continue;
+            if (++gefragt > BW.ausweichWahl) break;
             if (this._bewohnerLinie(b, nach.x, nach.z) === q && this._bewohnerWand(nach, q)) continue;
             const fern = { x: p.x + c.vx * T * (1 + BW.aufholen), z: p.z + c.vz * T * (1 + BW.aufholen) };
-            if (T > 0 && (this._bewohnerWand(nach, fern) || this._bewohnerWand(fern, q))) T = 0;
-            return halte(c);
+            return { c, zu: T > 0 && (this._bewohnerWand(nach, fern) || this._bewohnerWand(fern, q)) };
         }
-        return halte({ vx: 0, vz: 0 });
+        return null;
     }
 
     // WER STEHT (`_bewohnerAusweichen`, das Muster der Menge): wer keinen Weg hat — und WER WARTET: ein Gehender, der in diesem
@@ -4568,9 +4583,8 @@ class AnazhRealm_siedlung_bewohner {
     // 102 Gehende auf einen Punkt beiseite, in den Weg des nächsten, und standen).
     // Bis hier stand nur, wer keinen Weg hatte: der mit Vorrang ging durch den Wartenden hindurch, als wiche er, die Wache hielt
     // beide, und kein Umweg kannte ihn — in der Stadt des main e80f9c5d stand wohnhaus #651003 ab 8,715 Uhr 0,72 m vor kind
-    // #304883 still (Weg 33/40, Wahl 0/0), das Kind pendelte ±0,16 m je Takt auf ihn zu und zurück (Weg 20/48, rueck 16 → 19 s);
-    // mit der Zeit allein pendelte kind #431015 um 15,7 Uhr im Takt der Ferne (1,6 s) 0,96 m vor wohnhaus #431015 hin und her —
-    // je 2 Steckenbleiber, frei rundum in jeder der zwölf Richtungen.
+    // #304883 still (Weg 33/40, Wahl 0/0), das Kind pendelte ±0,16 m je Takt auf ihn zu und zurück (Weg 20/48, rueck 16 → 19 s)
+    // — 2 Steckenbleiber, frei rundum in jeder der zwölf Richtungen.
     _bewohnerSteht(o) {
         return !o.weg || !(o.vx || o.vz);
     }
@@ -5597,7 +5611,7 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // aus ihm geht. DIE WEGE (mensch.K3): kopfM = der Scheitel des Leibs über der Sohle — so hoch reicht die Kapsel, die jeder
 // Stand und jedes Bein gegen das Blocker-Netz fragt (`_bewohnerWand`). DIE STADT (mensch.K3 Staffel 2): rasterM = die Zelle
 // des Rasters der Leiber · ausweichS = so weit voraus (Sekunden) sieht er die Berührung · ausweichRichtungen = so viele
-// Richtungen tastet er ab, die ausweichWahl besten fragt er nach der Wand (`_bewohnerAusweichen`) · tuerFreiM = so nah an
+// Richtungen tastet er ab, die ausweichWahl besten mit freiem Schritt fragt er nach dem Bein (`_bewohnerWahl`) · tuerFreiM = so nah an
 // der Tür steht keiner, wenn er aus ihr tritt · aufholen = so viel schneller (je Tempo) eilt, wer hinter seinem Tag ist (`_bewohnerGehen`) · gasseFreiM = so fern
 // von der Mitte jeder Gasse steht jeder Stand, gasseZelleM = die Zelle ihres Rasters (`amWeg`) · anschlussN = so viele Knoten fragt
 // der Anschluss eines Orts (`_bewohnerAnschluss`) · auswegM = so weit sucht ein Ort ohne freien Anschluss seinen Ausweg

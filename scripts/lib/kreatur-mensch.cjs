@@ -108,8 +108,6 @@ async function menschBuehnen() {
                     r._blockerNahe(x, z, 3, -Infinity, bau);
                     akten.push({
                         ...kurz(b),
-                        spur: (globalThis.__spur || []).filter((e) => e.wer === `${b.rolle} #${b.heim}`).slice(-40), // SPUR-TEMP
-                        wahlSpur: (globalThis.__wahl || []).filter((e) => e.wer === b.rolle).slice(-12), // SPUR-TEMP
                         wegUm: b.weg ? b.weg.slice(Math.max(0, b.wi - 2), b.wi + 3).map((q) => [e1(q.x), e1(q.z), q._um ? "um" : ""]) : null,
                         linie: b.linie ? [e1(b.linie.x), e1(b.linie.z)] : null,
                         um: liste.filter((o) => o !== b && !o.drinnen && o.leib && ab(o.leib.position, { x, z }) < 3).map(kurz),
@@ -381,8 +379,14 @@ async function menschBuehnen() {
                 : [
                       ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
                       // (wer wartet, steht nicht: der mit Vorrang geht durch den Wartenden, kein Umweg kennt ihn, die Wache hält
-                      // beide — der Stand vor dem Gesetz `_bewohnerSteht`, kind #431015 vor wohnhaus #431015 um 15,7 Uhr)
-                      ["bewohner-stadt-wartet", "_bewohnerSteht", () => (o) => !o.weg, 13],
+                      // beide — der Stand vor dem Gesetz `_bewohnerSteht`, kind #304883 vor wohnhaus #651003 um 8,76 Uhr; der Tag
+                      // von 5 Uhr an, vier Stunden: ab dem Sprung der Uhr auf 7, 13 oder 15,5 trafen sich die zwei nie)
+                      ["bewohner-stadt-wartet", "_bewohnerSteht", () => (o) => !o.weg, 5, 4],
+                      // (die Wahl fragt die sechs Besten, auch die in der Wand: wer an der Fassade steht, wartet — der Stand vor dem
+                      // Gesetz `_bewohnerWahl`, wohnhaus #431015 an haus_italienisch #91693 um 15,68 Uhr)
+                      ["bewohner-stadt-wandwahl", "_bewohnerWahl", (alt) => function (b, p, q, wahl, dt, T) {
+                          return alt.call(this, b, p, q, wahl.slice(0, A.BEWOHNER.ausweichWahl), dt, T);
+                      }, 15.5],
                       ["bewohner-stadt-blind", "_bewohnerWand"],
                       // (der Händler geht mittags heim: das Soll der Stunde nennt seinen Stand vor der Tür)
                       ["bewohner-stand-leer", "_bewohnerSoll", (alt) => (b, h) => ((s) => (b.rolle === "haendler" ? { ...s, ziel: b.orte.heim } : s))(alt.call(r, b, h))], // prettier-ignore
@@ -410,11 +414,11 @@ async function menschBuehnen() {
                       // ging jeder seinen gemerkten Pfad an der Strecke vorbei, der Täter blieb ohne Zeile (main e80f9c5d: 0 Zeilen)
                       ["bewohner-ohne-weg", "_bewohnerAnschluss", () => (S.liste.forEach((b) => (b.pfadM = null)), () => -1), 7], // prettier-ignore
                   ];
-            for (const [t, ueber, mit = () => () => null, uhr = 5] of taeter ? T : [[]]) {
+            for (const [t, ueber, mit = () => () => null, uhr = 5, stunden = 3] of taeter ? T : [[]]) {
                 const [ab, M] = [[], voll ? ringMesser(S.liste) : wegeMesser(S.liste, taeter ? undefined : buchAb)];
                 await uhrAuf(voll ? 7 : uhr, `bewohner: ${ort}`, da, 4 * nH);
                 if (ueber) decke(ueber, mit, ab);
-                for (let i = 0; i < (voll ? 600 : (taeter ? 30 : 240) * takte); i++) takt(voll ? 1 / 60 : DT, M);
+                for (let i = 0; i < (voll ? 600 : (taeter ? 10 * stunden : 240) * takte); i++) takt(voll ? 1 / 60 : DT, M);
                 sicht[t] = {
                     stadt: {
                         haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length,
@@ -2324,6 +2328,7 @@ module.exports = {
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],
             ["bewohner-stadt-rempeln", /Berührung: [1-9]/],
             ["bewohner-stadt-wartet", /Stadt: Wege [^\n]*?, [1-9]\d* Steckenbleiber \([^#)]+ #\d+ um [\d.]+ Uhr bei/],
+            ["bewohner-stadt-wandwahl", /Stadt: Wege [^\n]*?, [1-9]\d* Steckenbleiber \([^#)]+ #\d+ um [\d.]+ Uhr bei/],
             ["bewohner-tuer", /Stadt: nicht über die Tür: [1-9]\d* von \d+ \([^·]*drinnen soll true, [\d.]+ m von seiner Tür/],
             ["bewohner-ohne-weg", /Stadt: ohne Weg: [1-9]\d* Bruch-Zeilen „erreicht keinen Weg frei“ im Buch des Melders \(\d+×; [^#]+ #\d+ — der Ort/], // prettier-ignore
         ],
