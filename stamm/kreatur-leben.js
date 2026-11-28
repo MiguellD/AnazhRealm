@@ -1866,8 +1866,8 @@ class AnazhRealm_kreatur_leben {
         return this._landAt(x, z);
     }
 
-    // DER WURF (G4a): die Geburt wirft eine GRUPPE nach dem Gesetz des Kerns (tetrapoda VERHALTEN.herde.wurf): die Kopfzahl
-    // [min, max] der Gattung — das Rudel, die Herde, der Einzelgänger — und den Abstand der Geworfenen in Paar-Räumen. Der
+    // DER WURF (G4a): die Geburt wirft eine GRUPPE nach dem Gesetz des Kerns (tetrapoda HERDE_GESETZ): die Kopfzahl
+    // [min, max] der Gattung an der Offenheit des Wurf-Orts — das Rudel, die Herde, der Einzelgänger — und den Abstand der Geworfenen in Paar-Räumen. Der
     // erste steht am Ort, jeder weitere auf der Sonnenblumen-Spirale um ihn (Abstand × √k im Goldwinkel: keiner im Raum des
     // anderen, jeder im Fenster der Herde) — jeder nach dem Gesetz des Geburts-Orts: fern, außerhalb des Blicks, auf freiem
     // Grund; wo es nicht trägt, fehlt er. Alle teilen den Anker der Leine (den Wurf-Ort): die Gruppe bleibt beisammen.
@@ -1875,13 +1875,23 @@ class AnazhRealm_kreatur_leben {
     // einem Einzelort — Herden bildeten sich kaum, ein Rudel sah der Spieler nie (Fäden 16.10.: 25 %). Mit `tiere` (Tiere des
     // Bestands, `_bestandLeiber`) zeichnet der Wurf sie — ihre Seele, Größe und Zahl, kein Wurf der Kopfzahl, ihr Anker bleibt.
     // Liefert die Geborenen.
+    // DIE OFFENHEIT AM ORT (tetrapoda `offenheit`, die Lücke im Kronendach): aus der Bestandsdichte des Walds der Saat
+    // (`_forestStandDensity`, derselbe Leser wie die Boden-Klasse) — die Leser der Kopfzahl einer Gruppe
+    _offenheitAt(x, z) {
+        const LG = AnazhRealm._lebensraumGesetz();
+        return LG.offenheit(this._forestStandDensity(x, z), LG.L);
+    }
+
     _kreaturWurf(ort, seele, emotion, rng, platz, tiere = null) {
         const soul = tiere ? tiere[0].soul : this._pickCreatureSoulName(seele, rng);
         const geboren = [];
         if (!soul) return geboren;
         const W = AnazhRealm._verhaltenGesetz().herde.wurf;
-        const zeile = W[AnazhRealm.TETRAPODA_SOUL_MAP[soul]];
-        const kopf = tiere ? tiere.length : zeile ? zeile[0] + Math.floor(rng() * (zeile[1] - zeile[0] + 1)) : 1;
+        // DIE KOPFZAHL IST ART × LEBENSRAUM (tetrapoda HERDE_GESETZ, tiere.masse#1): die Spanne an der Offenheit des Wurf-Orts
+        const LH = AnazhRealm._lebensraumGesetz();
+        const offen = tiere ? 0 : this._offenheitAt(ort.x, ort.z);
+        const zeile = tiere ? null : LH.herdeSpanne(AnazhRealm.TETRAPODA_SOUL_MAP[soul], offen, LH.H);
+        const kopf = tiere ? tiere.length : LH.herdeKopf(AnazhRealm.TETRAPODA_SOUL_MAP[soul], offen, rng, LH.H);
         const n = Math.min(kopf, platz);
         // hält der Platz die kleinste Gruppe der Gattung nicht, fällt der Wurf (kein Rudel aus einem Wolf: der Deckel
         // schneidet nie die Gruppe, er lässt einem Einzelgänger den Platz — Werkbank 16.10.: „wolf 1" am Ende des Boot-Wurfs)
@@ -1961,7 +1971,7 @@ class AnazhRealm_kreatur_leben {
     // wirft der beste Ort, was sein Lebensraum trägt (die Frage der Lebensraum-Linse). Vorher warf je Takt nur der beste Ort —
     // EINE Gattung, die anderen warteten: ohne Wölfe blieb das Rotwild bei n/K ≈ 0,65 (Zeitraffer 27.10.), das Alter nahm, was
     // die gedrosselte Geburt brachte. Geboren wird in den BESTAND, nie ein Körper: die Gruppe der Gattung (die Kopfzahl aus
-    // herde.wurf) tritt mit dem Wurf-Ort als Anker ins Verzeichnis der Region, wer gezeichnet wird, wählt `_bestandVerkoerpern`
+    // HERDE_GESETZ an der Offenheit des Orts) tritt mit dem Wurf-Ort als Anker ins Verzeichnis der Region, wer gezeichnet wird, wählt `_bestandVerkoerpern`
     // nach der Kappe am Schirm (vorher warf die Geburt Körper, so viele, wie die Kappe ließ — die Kappe setzte den Bestand).
     // Liefert die Geborenen (Tiere des Bestands).
     _creatureNaturalBirth(
@@ -2024,9 +2034,13 @@ class AnazhRealm_kreatur_leben {
         const geboren = [];
         for (const best of wuerfe) {
             const g = AnazhRealm.TETRAPODA_SOUL_MAP[best.soul];
-            const zeile = AnazhRealm._verhaltenGesetz().herde.wurf[g];
-            const kopf = zeile ? zeile[0] + Math.floor(rng() * (zeile[1] - zeile[0] + 1)) : 1;
             const reife = this._bestandFreie(R).filter((t) => t.g === g && this._bestandReif(t));
+            // DIE KOPFZAHL: tritt eine GRÜNDER-Gruppe ein (keine reife Mutter), ist sie die Herde des Orts — Art × Offenheit des
+            // Kandidaten-Orts (tetrapoda HERDE_GESETZ, tiere.masse#1); gebären reife Mütter, ist sie die Zahl der Kinder des Takts
+            // und liest die Spalte wald (das alte Band: die Geburt aus Müttern ist ein Gesetz des Lebens, nicht der Herde —
+            // OFFEN in tier-herde 1, die Herde wächst durch sie in den Verband der Mutter)
+            const LH = AnazhRealm._lebensraumGesetz();
+            const kopf = LH.herdeKopf(g, reife.length ? 0 : this._offenheitAt(best.x, best.z), rng, LH.H);
             const wurf = [];
             for (let k = 0; k < kopf; k++) {
                 const id = L.indId(key, R.t, j++);
@@ -4086,7 +4100,10 @@ AnazhRealm._lebensraumGesetz = function () {
         ["lichtPhase", "ruhePegel", "aesung", "taetigkeit"].every((f) => typeof k[f] === "function") &&
         k.STOERUNG_GESETZ &&
         Number.isFinite(k.STOERUNG_GESETZ.reichM) &&
-        typeof k.stoerung === "function"
+        typeof k.stoerung === "function" &&
+        k.HERDE_GESETZ &&
+        k.HERDE_GESETZ.gattung &&
+        ["offenheit", "herdeSpanne", "herdeKopf"].every((f) => typeof k[f] === "function")
     ) {
         AnazhRealm._lebensraumMemo = Object.freeze({
             L,
@@ -4102,6 +4119,10 @@ AnazhRealm._lebensraumGesetz = function () {
             ruhePegel: k.ruhePegel,
             aesung: k.aesung,
             taetigkeit: k.taetigkeit,
+            H: k.HERDE_GESETZ,
+            offenheit: k.offenheit,
+            herdeSpanne: k.herdeSpanne,
+            herdeKopf: k.herdeKopf,
         });
         return AnazhRealm._lebensraumMemo;
     }
