@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T22:05:30.469Z",
+ "zeit": "2026-11-28T22:14:21.397Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -11182,6 +11182,76 @@
    },
    "zeit": "2026-11-28T22:05:30.469Z",
    "abdruck": "1b7287797948",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.systeme#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Umfang nicht erzeugbar: die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"gasriese\",\"gasriese\",\"gasriese\"] sind Punkte des Sternfelds (stamm/bild-himmel.js:312) (verlangt 3 Planeten im System, die Welt erzeugte 0)",
+   "exit": 0,
+   "minuten": 0.49,
+   "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"gasriese\",\"gasriese\",\"gasriese\"] sind Punkte des Sternfelds (stamm/bild-himmel.js:312) (verlangt 3 Planeten im System, die Welt erzeugte 0)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4f409c591b42",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 28.2,
+   "fremd": {
+    "s": 31.3,
+    "takte": 14,
+    "fremdS": 22.66,
+    "kerne": 0.724,
+    "fensterKerne": 1.08,
+    "namen": [
+     [
+      "OneDrive.Sync.Service.exe silentConfig",
+      5.63
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.5
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.33
+     ]
+    ],
+    "dienerS": 11.38,
+    "diener": [
+     [
+      "System",
+      5.61
+     ],
+     [
+      "dwm.exe",
+      3.86
+     ]
+    ],
+    "geraetS": 26.42,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      9.5
+     ],
+     [
+      "SearchIndexer.exe",
+      7.92
+     ],
+     [
+      "SearchProtocolHost.exe",
+      6.7
+     ]
+    ],
+    "eigenS": 143.08,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T22:14:21.397Z",
+   "abdruck": "bf60df013f60",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
