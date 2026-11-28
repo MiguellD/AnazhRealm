@@ -21259,7 +21259,7 @@
   },
   "karte2.mensch.menge.kollektiv": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 31 Zeugen, 31 in beiden Gängen · Abstand-Median vorher 5.77 m → nachher 13.02 m · Furcht 0 → 1 · third · [linse-gpu] nvidia/pascal an 1feab29c gtx — offen: karte2.mensch.menge.kollektiv#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, save-server.js +42) — zuletzt an 1feab29c: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.menge.kollektiv#2 radeon: ungemessen (R10) — zuletzt an 2d6a0447: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.frucht#1) — offen, UNGEMESSEN · karte2.mensch.menge.kollektiv#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/albedo-tafel.cjs +33) · karte2.mensch.menge.kollektiv#3 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#3 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#4 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#4 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#5 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#5 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: 31 Zeugen, 31 in beiden Gängen · Abstand-Median vorher 5.77 m → nachher 13.02 m · Furcht 0 → 1 · third · [linse-gpu] nvidia/pascal an 1feab29c gtx — offen: karte2.mensch.menge.kollektiv#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, save-server.js +42) — zuletzt an 1feab29c: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.menge.kollektiv#2 radeon: ungemessen (R10) — zuletzt an 2d6a0447: die Fahrt riss 1800 s (vor karte2.mensch.nahrung.frucht#1) — offen, UNGEMESSEN · karte2.mensch.menge.kollektiv#2 gtx: ROT: S2 ROT an Schreck-Front in m je s 999 verfehlt 3–8 — Täter: stamm/siedlung-bewohner.js _bewohnerZeuge: jeder Zeuge ≤ 25 m erinnert die Tat im selben Takt, kein Schreck wandert über Sicht und Klang · Schreck-Front in m je s 999 (Soll 3–8) · Anteil Zeugen auf der Flucht weg 0.96 (Soll ≥ 0.9) · Umfang 101 (Soll ≥ 100 Zeugen der Tat) · Tat true um 10 Uhr, reagiert 108 binnen 60 m (jenseits des Zeugen-Kreises 10), Gegenlauf ohne Tat weg 0.02, Furcht der Zeugen [0,1] · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.menge.kollektiv#3 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#3 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#4 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#4 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#5 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#5 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#6 gtx: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 radeon: ungemessen (R10) · karte2.mensch.menge.kollektiv#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.menge.kollektiv#1",
@@ -21296,10 +21296,9 @@
      "id": "karte2.mensch.menge.kollektiv#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/albedo-tafel.cjs +33)",
-     "ungemessen": true,
+     "zahl": "S2 ROT an Schreck-Front in m je s 999 verfehlt 3–8 — Täter: stamm/siedlung-bewohner.js _bewohnerZeuge: jeder Zeuge ≤ 25 m erinnert die Tat im selben Takt, kein Schreck wandert über Sicht und Klang · Schreck-Front in m je s 999 (Soll 3–8) · Anteil Zeugen auf der Flucht weg 0.96 (Soll ≥ 0.9) · Umfang 101 (Soll ≥ 100 Zeugen der Tat) · Tat true um 10 Uhr, reagiert 108 binnen 60 m (jenseits des Zeugen-Kreises 10), Gegenlauf ohne Tat weg 0.02, Furcht der Zeugen [0,1] · [linse-gpu] nvidia/pascal",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 ROT an Schreck-Front in m je s 999 verfehlt 3–8 — Täter: stamm/siedlung-bewohner.js _bewohnerZeuge: jeder Zeuge ≤ 25 m erinnert die Tat im selben Takt, kein Schreck wandert über Sicht und Klang · Schreck-Front in m je s 999 (Soll 3–8) · Anteil Zeugen auf der Flucht weg 0.96 (Soll ≥ 0.9) · Umfang 101 (Soll ≥ 100 Zeugen der Tat) · Tat true um 10 Uhr, reagiert 108 binnen 60 m (jenseits des Zeugen-Kreises 10), Gegenlauf ohne Tat weg 0.02, Furcht der Zeugen [0,1] · [linse-gpu] nvidia/pascal",
      "r6": "konsum"
     },
     {
@@ -37595,7 +37594,7 @@
   "ohne": 3327
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T13:24:21.409Z",
+ "zeit": "2026-11-28T13:30:44.803Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
