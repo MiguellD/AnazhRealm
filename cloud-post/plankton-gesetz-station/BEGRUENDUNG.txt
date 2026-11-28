@@ -1,0 +1,31 @@
+Stations-Kandidat der Bahn plankton-gesetz — meisterkarte-quelle/punkte/stationen/k2-leben.js (Diff: k2-leben.diff daneben)
+Basis des Diffs: die Datei am Zweig punkte-maschine, wie sie am 28.11. stand (roh gelesen, byte-gleich).
+
+WARUM die Station sich ändert
+- netz#2 („bluete“) las die Trübe des Sees an vier Jahreszeiten; die Welt trug ein Plankton ohne Zeit, darum schrieb die Station
+  immer `nicht` und nie `phaseAbwMonate`. Jetzt liest sie den EINEN Leser des Spiels, r._wasserMedium(0,0,"meer"), an 24 Phasen
+  des Jahrs (die Phase der Welt state.seasonPhase, zurückgestellt) und schreibt das Jahr des Meertyps (jahrMeer) und die Breite des
+  Sonnenankers. Die Node-Seite sucht das Maximum (parabolisch, zyklisch) und vergleicht es mit der Ozeanfarben-Zeitreihe.
+- rhythmen#2 („tag“) maß am Bach (Säule < 1 m) die Fischhöhe; dort gibt es keine Streuschicht. Jetzt fragt die Station planet-ort
+  (der Faden des Spiels, voxel-worker) entlang der Ankerbreite alle 30° Länge, bis fünf Meerespunkte antworten, und liest
+  plankton.dslMittagM / dslNachtM; hub = Mittel(Mittag − Mitternacht). Die Fischhöhe bleibt als Wert (fischHubM) stehen.
+- Zeuge: netz#2 antworten = Zahl der Phasen, streuung = Hub der Trübe; rhythmen#2 vor = −Tiefe Mittag, nach = −Tiefe Mitternacht.
+  `nicht` steht nur, wenn kein Wert kommt (der Kopf ohne Gesetz bleibt ROT beim Namen).
+
+DAS BAND (Ozeanfarben-Zeitreihe)
+- Dandonneau, Y., Vega, A., Loisel, H., du Penhoat, Y., Menkes, C. (2004): Oceanic Rossby waves acting as a “hay rake” for
+  ecosystem floating by-products, Science 305 — Saisonzyklus des SeaWiFS-Chlorophylls je Breite, in lokalen Monaten nach dem
+  Frühlings-Äquinoktium: N [[20, −2,14], [50, 1,81]] · S [[20, −2,27], [40, −1,25], [50, 2,76]]; linear zwischen den Stützen.
+- Streuschicht: Aksnes et al. 2017 / Klevjer et al. 2016 — Tagestiefe 200–1 000 m, nachts nahe der Oberfläche; Soll ≥ 200 m.
+
+DIE DREI WÄNDE
+1. node punkte.cjs liste: Basis e80f9c5d genau zwei ROT (gelaende.K2#1/#2 „Wand HAKEN“); Kopf mit Kandidat genau dieselben zwei ROT;
+   1 976 Stationen.
+2. Leiter ≤ 60 s: netz 1,9 s · rhythmen 2,0 s (Null-Renderer, eine Welt).
+3. Keine Auffächerung: jede Probe liest durch den Leser des Spiels (_wasserMedium, planet-ort), kein Nachbau des Gesetzes in der
+   Station.
+
+URTEIL (Null-Renderer, Mess-Teil mit Zeuge „cloud/null“)
+- karte2.leben.wasser.netz#2 · GRÜN · S2 phaseAbwMonate 0,26 Monate gegen Soll 0 ± 1 Monate
+- karte2.leben.wasser.rhythmen#2 · GRÜN · S2 hubM 559 m gegen Soll ≥ 200 m
+- wörtlich (ohne Gerät) beide ROT „S2 kein Zeuge der Karte im Lauf ([linse-gpu] fehlt)“.
