@@ -1993,13 +1993,13 @@ L.perspektive("planet", (() => {
                     },
                     3: {
                         u: {},
-                        soll: [K.soll(P, 3, "Fjorde außerhalb jemals vereister Küsten = 0", { key: "fjordeOhneEis" })],
+                        soll: [K.soll(P, 3, "2AFC ≤ 75 %", { key: "afcProzent", einheit: "%" }), K.soll(P, 3, "Fjorde außerhalb jemals vereister Küsten = 0", { key: "fjordeOhneEis" })],
                         auge: { pose: "ein Durchbruch und eine Fjord-Küste (heute: Wiese)", vorbild: "Bildpaar gegen ein Foto (Blindpaar R11)" },
                         taeter: "planet-core.js ortRoh (der Trog liest die Temperatur von heute, nie das Eis)",
                         leser: "planet-core.js:2734 — trog = glatt(16, −2, tJs) liest das Jahresmittel von heute, keine Eis-Geschichte",
                         zeuge: (roh) => ((roh.zeuge || {}).kuesten >= 50 && (roh.zeuge || {}).fjord > 0 ? null : "keine 50 Küsten oder kein Fjord gezählt (0 = 0 trägt nichts)"),
-                        gruen: { werte: { fjordeOhneEis: 0 }, zeuge: { kuesten: 300, fjord: 40 } },
-                        attrappen: [{ name: "0 Fjorde ohne Küsten", roh: { werte: { fjordeOhneEis: 0 }, zeuge: {} } }],
+                        gruen: { werte: { afcProzent: 70, fjordeOhneEis: 0 }, zeuge: { kuesten: 300, fjord: 40 } },
+                        attrappen: [{ name: "0 Fjorde ohne Küsten", roh: { werte: { afcProzent: 70, fjordeOhneEis: 0 }, zeuge: {} } }],
                     },
                     4: {
                         u: {},

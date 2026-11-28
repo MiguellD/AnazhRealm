@@ -1111,15 +1111,16 @@ L.perspektive("geologie", (() => {
                     K.soll(PL, 1, "30 Saaten", { key: "saaten", rel: "≥" }),
                     K.soll(PL, 1, "Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1", { key: "achseP30" }),
                     K.soll(PL, 1, "in ≥ 70 %", { key: "guertelProzent", einheit: "%" }),
+                    K.soll(PL, 1, "2AFC ≤ 85 %", { key: "afcProzent", einheit: "%" }),
                 ],
                 zeuge: zMin({ antworten: 3000, bergZellen: 30, komponenten: 5 }),
                 auge: { pose: "Überflug 1 800 m über dem Spawn, Blick nach Norden (die Schummerung der Region)", vorbild: "Schummerung einer realen Gebirgsregion 10⁴ km² (Copernicus DEM), Blindpaar R11" },
                 taeter: "planet-core.js planetPunktR (Orogen-Schablone der Ränder) über den Faden voxel-worker.js planetOrtAuftrag",
                 unklar: "„in ≥ 70 %“ gelesen wie die Linse diag-planet (guertel.lang): der Anteil der Gebirgsfläche > 2 km, der in Komponenten mit Achsen ≥ 4:1 liegt (Gitter 80 km, Komponenten ≥ 8 Zellen), über die Saaten gepoolt; die Achse geodätisch D²/A (die Erde durch diese Flut: 95,5 %, P30 6,11 — die Momente ließen sie mit 2,1 % fallen, Zeuge achseKovP30); eine Komponente über 1 000 gefragte Zellen geht mit ihrer verfolgten Teilform ein (Zeuge gedeckelt; der Deckel 350 kappte 77,7 % der Fläche zur Kugel um den Gipfel)",
-                gruen: gut({ saaten: 30, achseP30: 4.6, guertelProzent: 78 }, { antworten: 5070, bergZellen: 900, komponenten: 60 }),
+                gruen: gut({ saaten: 30, achseP30: 4.6, guertelProzent: 78, afcProzent: 80 }, { antworten: 5070, bergZellen: 900, komponenten: 60 }),
                 attrappen: [
-                    { name: "der Gürtel-Anteil als Zahl ohne Fenster des Fadens", roh: leer({ saaten: 30, achseP30: 4.6, guertelProzent: 78 }) },
-                    { name: "ein einziger Gipfel statt einer Fläche", roh: gut({ saaten: 30, achseP30: 4.6, guertelProzent: 78 }, { antworten: 5070, bergZellen: 1, komponenten: 1 }) },
+                    { name: "der Gürtel-Anteil als Zahl ohne Fenster des Fadens", roh: leer({ saaten: 30, achseP30: 4.6, guertelProzent: 78, afcProzent: 80 }) },
+                    { name: "ein einziger Gipfel statt einer Fläche", roh: gut({ saaten: 30, achseP30: 4.6, guertelProzent: 78, afcProzent: 80 }, { antworten: 5070, bergZellen: 1, komponenten: 1 }) },
                 ],
             },
             2: {
@@ -1636,15 +1637,15 @@ L.perspektive("geologie", (() => {
         sprossen: {
             1: {
                 u: { augeBis: 46, orte: 200, halb: 500, ms: 6000 },
-                soll: [K.soll(GE, 1, "in Kollisionszonen ≥ 80 % der Wände verformt", { key: "verformtProzent", einheit: "%" }), K.soll(GE, 1, "im alten Kraton ≤ 20 %", { key: "kratonProzent", einheit: "%" })],
+                soll: [K.soll(GE, 1, "2AFC ≤ 85 %", { key: "afcProzent", einheit: "%" }), K.soll(GE, 1, "in Kollisionszonen ≥ 80 % der Wände verformt", { key: "verformtProzent", einheit: "%" }), K.soll(GE, 1, "im alten Kraton ≤ 20 %", { key: "kratonProzent", einheit: "%" })],
                 zeuge: zMin({ antworten: 1000, waende: 20, zonen: 2, einfallStreuGrad: 0.5 }),
                 auge: { pose: "Ego 45 m über dem Spawn vor der nächsten Felswand, Blick auf sie", vorbild: "Fotos von Felswänden in Faltengebirgen und Kratonen (Feldfotos je Gestein), Blindpaar R11" },
                 taeter: "gelaende-core.js FELS (einfall/streichen: EIN Einfallen der Bänke)",
                 leser: "gelaende-core.js:3351 FELS.einfall/streichen sind Konstanten (0,07 rad), gelesen von gelaende-core.js:3417 FELS_TE — kein Leser setzt das Einfallen aus der Geschichte des Orts; voxel-worker.js:1446 planetOrtAuftrag gibt die Zone (planet-core.js:1860 orogenAktiv/orogenAlterMa) nicht weiter",
-                gruen: gut({ verformtProzent: 85, kratonProzent: 12 }, { antworten: 40000, waende: 300, zonen: 2, einfallStreuGrad: 18 }),
+                gruen: gut({ afcProzent: 80, verformtProzent: 85, kratonProzent: 12 }, { antworten: 40000, waende: 300, zonen: 2, einfallStreuGrad: 18 }),
                 attrappen: [
-                    { name: "die Wände als verformt gezählt, keine Wand gefragt", roh: leer({ verformtProzent: 85, kratonProzent: 12 }) },
-                    { name: "EIN Einfallen für jede Wand", roh: gut({ verformtProzent: 85, kratonProzent: 12 }, { antworten: 40000, waende: 300, einfallStreuGrad: 0 }) },
+                    { name: "die Wände als verformt gezählt, keine Wand gefragt", roh: leer({ afcProzent: 80, verformtProzent: 85, kratonProzent: 12 }) },
+                    { name: "EIN Einfallen für jede Wand", roh: gut({ afcProzent: 80, verformtProzent: 85, kratonProzent: 12 }, { antworten: 40000, waende: 300, einfallStreuGrad: 0 }) },
                 ],
             },
             2: {
@@ -4658,12 +4659,12 @@ return { meer, kalt, felder: Object.keys(a) };
             },
             3: {
                 u: { wochen: 53, punkte: 40 },
-                soll: [K.soll(EI, 3, "Verhältnis Winter/Sommer gegen Arktis ±30 %", { key: "winterJeSommer", ref: 2.5, refQuelle: "Erde: Arktis März 15,6 / September 6,3 Mio km² (NSIDC 1981–2010) = 2,5" })],
+                soll: [K.soll(EI, 3, "Verhältnis Winter/Sommer gegen Arktis ±30 %", { key: "winterJeSommer", ref: 2.5, refQuelle: "Erde: Arktis März 15,6 / September 6,3 Mio km² (NSIDC 1981–2010) = 2,5" }), K.soll(EI, 3, "2AFC ≤ 75 %", { key: "afcProzent", einheit: "%" })],
                 auge: { pose: "Ego am Ufer der Bucht im Winter, Blick über die tiefste Stelle", vorbild: "Foto einer Scholle im Packeis (Blindpaar, Prüfer-Satz R11)" },
                 taeter: "gelaende-core.js eisDicke (Meer-Eis der Bucht) — kein Meer von 10⁶ km²",
                 nicht: "Meereis 10⁶ km² nicht erzeugbar (eine Bucht)",
-                gruen: gut({ winterJeSommer: 2.6 }, {}),
-                attrappen: [{ name: "das Verhältnis der Arktis eingetragen", roh: leer({ winterJeSommer: 2.5 }) }],
+                gruen: gut({ winterJeSommer: 2.6, afcProzent: 70 }, {}),
+                attrappen: [{ name: "das Verhältnis der Arktis eingetragen", roh: leer({ winterJeSommer: 2.5, afcProzent: 70 }) }],
             },
             4: {
                 u: {},
@@ -5215,14 +5216,7 @@ L.perspektive("wetter", (() => {
         return null;
     };
     const leer = (werte) => ({ werte, zeuge: {} });
-    // DER RICHTER OHNE ZAHL (fremde-atmosphaeren S1 „Himmelsfarbe Mittag/Abend gegen Foto“): K.soll kann ihn nicht fassen (keine Zahl
-    // im Wort) — das Soll steht wörtlich, sein Vergleich „gegen“ die Referenz hält nie; die Sprosse urteilt über den Prüfer-Satz (Auge)
-    const ohneZahl = (id, nr, wort, key, einheit) => {
-        const r = K.sprosseVon(id, nr).richter;
-        if (!r.includes(wort)) throw new Error("Soll „" + wort + "“ steht nicht wörtlich im Richter " + id + " S" + nr);
-        if (K.zahlenIn(r).length) throw new Error(id + " S" + nr + ": der Richter trägt eine Zahl — das Soll gehört K.soll");
-        return { wort, key, rel: "gegen", a: "die Referenz (der Richter nennt keine Schwelle)", einheit: einheit || "" };
-    };
+    // fremde-atmosphaeren S1 trägt seit 29.11. „(2AFC ≤ 85 %)“ über K.soll wie relief.boden S1 (der Helfer ohneZahl fiel mit ihm)
 
     // ════════════════════════════════════════ LAGEN ════════════════════════════════════════
     const LA = "planet.wetter.lagen";
@@ -6741,13 +6735,12 @@ return { breiten, prof, meerOrte: a.filter((o) => !o.land).length, wid, version:
         sprossen: {
             1: {
                 u: { hoehen: [0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9, 1], ms: 3000 },
-                soll: [ohneZahl(FA, 1, "Himmelsfarbe Mittag/Abend gegen Foto", "himmelHue", "°")],
+                soll: [K.soll(FA, 1, "2AFC ≤ 85 %", { key: "afcProzent", einheit: "%" })],
                 auge: { pose: "Ego an der Mess-Wiese, Mittag und Abend (die Bühne setzt die Uhr)", vorbild: "Himmelsfotos Mittag/Abend (klarer Tag, gemäßigte Breite)" },
                 taeter: "Leser fehlt: welt-licht.js:1084 himmelSicht (die Himmelsfarbe nur auf der GPU) · foundry-core.js ATMO_GESETZ",
                 leser: "stamm/bild-himmel.js:1629 _atmoSonne (die Sonne, am Fächer) · welt-licht.js:1084 himmelSicht (der Himmel, TSL — kein CPU-Leser)",
-                unklar: "der Richter nennt keine Schwelle — Vorschlag: Farbton des Zenits mittags 205–225°, Abend am Horizont ±10° gegen das Foto",
-                gruen: { werte: { himmelHue: 215 }, zeuge: { welten: 2 } },
-                attrappen: [{ name: "Farbton ohne Bild", roh: leer({ himmelHue: 215 }) }],
+                gruen: { werte: { afcProzent: 80 }, zeuge: { welten: 2 } },
+                attrappen: [{ name: "das Blindpaar ohne Bild", roh: leer({ afcProzent: 80 }) }],
             },
             2: {
                 u: { welt: "ferne (ULTIVERSUM)" },
@@ -6859,13 +6852,7 @@ L.perspektive("zeit", (() => {
     };
     const gut = (werte, zeuge) => ({ werte, zeuge });
     const leer = (werte) => ({ werte, zeuge: {} });
-    // DER RICHTER OHNE ZAHL (archiv S2): K.soll fasst ihn nicht — das Wort steht wörtlich, der Vergleich „gegen“ hält nie
-    const ohneZahl = (id, nr, wort, key) => {
-        const r = K.sprosseVon(id, nr).richter;
-        if (!r.includes(wort)) throw new Error("Soll „" + wort + "“ steht nicht wörtlich im Richter " + id + " S" + nr);
-        if (K.zahlenIn(r).length) throw new Error(id + " S" + nr + ": der Richter trägt eine Zahl — das Soll gehört K.soll");
-        return { wort, key, rel: "gegen", a: "die Referenz (der Richter nennt keine Schwelle)", einheit: "" };
-    };
+    // archiv S2 trägt seit 29.11. „(2AFC ≤ 80 %)“ über K.soll wie relief.boden S1 (der Helfer ohneZahl fiel mit ihm)
 
     // ════════════════════════════════════════ KLIMAGESCHICHTE (S1–S9) ════════════════════════════════════════
     const klima = {
@@ -7366,14 +7353,13 @@ return { tafel, heimY: R3(y0), lagen3m: lg.size, stetigM: stetig, stetigVoll, gr
             },
             2: {
                 u: { tiefenM: 45, schrittM: 1.5, ms: 6000 },
-                soll: [ohneZahl(AR, 2, "Bildvergleich gegen Fotos des Colorado-Plateaus (Farbbänder, Rhythmus)", "bildvergleich")],
+                soll: [K.soll(AR, 2, "2AFC ≤ 80 %", { key: "afcProzent", einheit: "%" })],
                 auge: { pose: "Ego 150 m vor der Schichtstufe der Heimat", vorbild: "Fotos des Colorado-Plateaus (Farbbänder, Rhythmus), Prüfer-Satz R11" },
                 taeter: "gelaende-core.js:3855 felsFarbe (Bänke ohne Gesteinsart, EIN Grundton je Welt)",
                 nicht: "keine Gesteinsart je Lage",
                 leser: "voxel-worker.js:4178 felsStoff — die Farbe der Lage aus Paket und Bank (gelaende-core.js:3607 felsLageO) über EINEM Grundton (stamm/gelaende-boden.js:3142 FELS_STOFF.basis); kein Ablagerungsmilieu, kein Korn je Lage",
-                unklar: "der Richter nennt keine Zahl — Vorschlag: „Farbbänder je 10 m ≥ 3, Rhythmus-Periode ±30 % des Fotos, Blindpaar Fehler ≥ 35 %“",
-                gruen: gut({ bildvergleich: 1 }, {}),
-                attrappen: [{ name: "der Vergleich ohne Bild", roh: leer({ bildvergleich: 1 }) }],
+                gruen: gut({ afcProzent: 75 }, {}),
+                attrappen: [{ name: "der Vergleich ohne Bild", roh: leer({ afcProzent: 75 }) }],
             },
             3: {
                 u: { tiefeM: 3, strecke: 100 },
