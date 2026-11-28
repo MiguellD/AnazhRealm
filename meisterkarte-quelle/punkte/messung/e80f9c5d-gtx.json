@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T20:42:42.778Z",
+ "zeit": "2026-11-28T20:44:14.485Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9285,6 +9285,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.massstab.spanne#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 57 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21)",
+   "exit": 0,
+   "minuten": 0.56,
+   "grund": "ROT: S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 57 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k6366e695e446",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 32.9,
+   "fremd": {
+    "s": 35.9,
+    "takte": 16,
+    "fremdS": 22.94,
+    "kerne": 0.639,
+    "fensterKerne": 0.88,
+    "namen": [
+     [
+      "Explorer.EXE",
+      5.09
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx e80",
+      1.92
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.61
+     ]
+    ],
+    "dienerS": 10.39,
+    "diener": [
+     [
+      "System",
+      5.22
+     ],
+     [
+      "dwm.exe",
+      2.55
+     ]
+    ],
+    "geraetS": 23.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      14.31
+     ],
+     [
+      "svchost.exe",
+      5.66
+     ],
+     [
+      "SearchIndexer.exe",
+      2.33
+     ]
+    ],
+    "eigenS": 138.39,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T20:44:14.485Z",
+   "abdruck": "21db706045e1",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -9352,7 +9422,8 @@
   "kccace0222a60": "bVTRbqMwEPyXPN4dXcBQjKU+OKGnRrqc2k9YwxpoCEQ2hFNO9+8nkpIG6D5Z8uzueGbXf1dHTPeY08O7beqVWH1b/VhZPJFjyZzIPLzblVjFqecTE/IaIKXcDLDUlMfWQlUqQFVjcSCnMy2V1UN6SdOP6IZKQP8s81cADWdI+qeneWqlKGucFjWNiS6xkJOYAzuboyIHO31p9gFWUeDxVMAleCJ3CXxEDsCl3CawhneYFVNYZ1O2nhfjYyRkv91I+TZnmZVIrVOVtR37elkUa1eMzaDfLXIM9s4ZqajIfCQR97xAjWTXg5yDNLNEXXXWTppxloU+FwDxHJuTLdOidY6mUVSPmsR+5KFYL9XOj52j7xmhUsjVXOsCqc7JTDi4LNWPnoA/fF50jwcy6NRYfEBjl0W++tQGAF6WXKoL8UuLkXjAuM+9SeJgKpwGgTM5idfR5GvofrxIb5BcLpratCjNYSqXDsh3mfi1pGgLzMg4+8a2NzSjKHDVdRu2CVy58PU88/Nxo4eIyO8GBjjIl4WWttFtj4ac/NiNQxNQGIVCyu0C3OLhcKPFOLK5kbYdBv2ehh/rMAwEwPfroiwffV0L50xlRbe5TSMWz4ufDB4cVLkptR6dV2Gq468GtaeqdVTTtCMP5rppKIBBfW/274uN2zufk/wt2P2U+fPU/q2c8750aEx7+xlQsSAQOk84ANdzdGlap8e0GOERU0Tsq/k+k6kop4mM2vPQzwT06R3TYDx8nwzweVmxpEHg2nZ2VDjFQIXiC0t6MnuF9f62hpix8DJ+6518nYqyyYc1gBOHqVbJScqNlLvnl6HwkVLQaBRBi7ljSE9+/+H2aBpdDn8kFNjZAqv2E/LvPw==",
   "k253f53b29294": "bVXRbptAEPwXP7YlCxyE46Q8nONUcVVLzifswR4QY7DusKlc9d8rcCAGsk+WPLs7NzNr/12dMDlgRg/vtq5WYvVt9WNl8UKOJXMh8/BuV2IVJ55PTMhbgZTyuYMlpjg1FspCAaoK8yM5Z9NQUT4kfZt+RDdUAtoXme0BNFxh08qxXuTT03xMqSitnQY1DUNcYiEnMQeebYaKHDzrfvEHWEWBxxMBffGN3G3gozIALuV2A2t4h37922K7wiqdvsDzYnyMhGy3fcMMnxZIjVMWlR32e2kUa1cMS6HdLXoMts4VKS/JfDQR97xADaTXHbdOrlmjLs/WTpZxloY+FwDxHJuRLZK8cU6mVlQN2sR+5KFYt4t3Z6ezo+8ZoVLI1VzzHKnKyEw4uCzRj56AP3w+9IBHMuhUmH9AY5dFvvrUBgBel1zKnni/YiAeMO5zb9LYmQuXTuBUTmo/mH0rPcYtGSHZMnY2yQtznMqlA/JdJn4vKdocUzLOobbNiGYUBa66Xch2cwvYnq/nnZ+PGzxERH4XGOAgXxda2lo3LRpystN5CE1AYRQKKbcLcIPH40iLcWRzI23TBf2ehh/rMAwEwPfbwSwffTsL50pFSWNuk4jF8+EXg0cHVWYKrQfnVZjo+KugtlQ2jqrrZuDBXDcJOzmqe7P3vY3bO5832Vuw+ymzl6n9Wznn3W+oTTP+QqBiQSB0tuEAXM/RhWmcFpN8gEdMEbGv8n0lU1JGExm156GfCmiTO6bB8OH7JMDX5cSCOoEre7aDwgkGKhRfWNKSOSisDuMZYspC8UtKud7J/VSU56w7g/5cpnXpv7aH127wiRI4mVoX3a8g5Hi2OZbN59/Cv/8=",
   "kfe9400a8c94b": "bVXRbqMwEPyXPF6PLmAoxlIfnFKpka6n9BPWsAYaApFNwimn+/cTJKQBum/Is57xzNr8XR0w3WFOj5+2qVdi9WP1c2XxRI4lcyLz+GlXYhWnnk9MyA/Z11ZK+dLDUlMeWgtVqQBVjcWenKNpqawe06FNP6EbKgHdq8y3ABrOkHTPz/PWSlHWOC1qGhtdYiEnMQcebY6KHDzqgewKVlHg8VTAUDyR7wlcKx++Nwms4RNmmymss6laz4vxKRKy20gpP+YqsxKpdaqytiOvl0WxdsVIBt37osdg55yRiorMtYm45wVqFLvu7eytmTXq6mjthIyzLPS5AIjn2JxsmRatczCNonr0JPYjD8V66XZ+ODr6XhEqhVzNvS6Q6pzMRIPLUv3kCfjD55vucE8GnRqLKzR2WeSrL28A4G2ppRqEDxSj8IBxn3uTxj5EOPUGZ3JS2zHkS+luXEhvkFwuSG1alGY/tUsH5LtM/FpKtAVmZJxdY9sbmlEUuEoMBJsELlr4et75dbgxQ0TkdwMDHOTbwkvb6LZDQ05+OI5DE1AYhULKzQLc4n5/k8U4snmQtu0H/V6GH+swDATAw+WiLA99uRbOmcqKbnObRiyeb34yuHdQ5abUekxehamOvxvUjqrWUU3TjjqY66ahAAb1fdi/hxg3dzkn+UfQVuvudRr/Rs51DwyNaW8vAyoWBELnCQfgeo4uTet0mBYjPGKKiIl+3mbQM5mKcprYqD0P/UxApy+6z1zKbXR9CvTDZIDPi5TPJfUG1/ZoR4dTDFQovomkI7NTWO9u1xAzFg7jt34fHuOven3J+2sApyk/AJyGdbvfXr1LpEy4vhIdKIWDaXTZv4pQ4NEWWLVfv4R//wE=",
-  "k6171b7ade1ab": "bVXRjpswEPyXPLblFmI4jKV7cI5TL1JT5T5hDWvgQiCySahS9d8rSEgC3L4hZj3DzK75uzhgssOMnj5tXS3E4tvix8LiiRxL5kTm6dMuxCJKvCUxIT9kV1sp5WsHS0xxaCyUhQJUFeZ7co6moaJ8Svo2/YxuoAS0bzLbAmg4Q9y+vExbS0Vp7TSoaWh0iQWcxBR4tBkqcvCoe7IrWIW+xxMBffFYbmK4VtY/r2NYwSdMDlNYpWO1nhfhcyhku5ZSfkxVpgVS45RFZQdeLw0j7YqBDNrNrMdg65yR8pLMtYm45/lqELvq7OysmTTq8mjtiIyzNFhyARBNsRnZIskb52BqRdXgSbQMPRSrudvZ4ejoR0WoFHI19TpHqjIyIw0uS/SzJ+APnx66wz0ZdCrMr9DIZeFS3b0BgPe5lrIX3lMMwn3Gl9wbNXYhwqkzOJWj2g4hX0q3w4vkBsnkjNQmeWH2Y7u0T0uXiV9ziTbHlIyzq21zQzMKfVeJnmAdw0ULX0077x83ZIiI/GFggIN8n3lpa920aMjJDsdhaHwKwkBIuZ6BG9zvb7IYRzYN0jbdoD/KWEY6CHwB8P2yKPOPvqyFc6aipNvcJiGLpoefDO4dVJkptB6SV0Gio68GtaWycVRdN4MO5rpJIIBB9Rj27z7G9UPOcfbhN+WqfRvHv5ZT3T1DbZrbzYCK+b7QWcwBuJ6iC9M4LSb5AA+ZImKim7cJ9EympIxGNmrPw2UqoNUX3Wcu5Ta8XgX6+2iAz7OUzwV1Blf2aAeHE/RVIL6IpCWzU1jtbmuIKQv68Vtt+sv4Xm+vWbcGcOIw9io+Sfkq5ebn9updLGXM9ZXoQAkcTK2L7laEHI82x7K5/xL+/Qc="
+  "k6171b7ade1ab": "bVXRjpswEPyXPLblFmI4jKV7cI5TL1JT5T5hDWvgQiCySahS9d8rSEgC3L4hZj3DzK75uzhgssOMnj5tXS3E4tvix8LiiRxL5kTm6dMuxCJKvCUxIT9kV1sp5WsHS0xxaCyUhQJUFeZ7co6moaJ8Svo2/YxuoAS0bzLbAmg4Q9y+vExbS0Vp7TSoaWh0iQWcxBR4tBkqcvCoe7IrWIW+xxMBffFYbmK4VtY/r2NYwSdMDlNYpWO1nhfhcyhku5ZSfkxVpgVS45RFZQdeLw0j7YqBDNrNrMdg65yR8pLMtYm45/lqELvq7OysmTTq8mjtiIyzNFhyARBNsRnZIskb52BqRdXgSbQMPRSrudvZ4ejoR0WoFHI19TpHqjIyIw0uS/SzJ+APnx66wz0ZdCrMr9DIZeFS3b0BgPe5lrIX3lMMwn3Gl9wbNXYhwqkzOJWj2g4hX0q3w4vkBsnkjNQmeWH2Y7u0T0uXiV9ziTbHlIyzq21zQzMKfVeJnmAdw0ULX0077x83ZIiI/GFggIN8n3lpa920aMjJDsdhaHwKwkBIuZ6BG9zvb7IYRzYN0jbdoD/KWEY6CHwB8P2yKPOPvqyFc6aipNvcJiGLpoefDO4dVJkptB6SV0Gio68GtaWycVRdN4MO5rpJIIBB9Rj27z7G9UPOcfbhN+WqfRvHv5ZT3T1DbZrbzYCK+b7QWcwBuJ6iC9M4LSb5AA+ZImKim7cJ9EympIxGNmrPw2UqoNUX3Wcu5Ta8XgX6+2iAz7OUzwV1Blf2aAeHE/RVIL6IpCWzU1jtbmuIKQv68Vtt+sv4Xm+vWbcGcOIw9io+Sfkq5ebn9updLGXM9ZXoQAkcTK2L7laEHI82x7K5/xL+/Qc=",
+  "k6366e695e446": "bVXRjpswEPyXPLblFmI4jKV7cMKpF6mpcp+whjVwIRDZJFSp+u8VJOQC3L4hZj3DzK75uzhisseMnj5sXS3E4tvix8LimRxL5kzm6cMuxCJKvCUxId9lVzsp5bqDJaY4NhbKQgGqCvMDOSfTUFE+JX2bfkY3UALaV5ntADRcIG5fXqatpaK0dhrUNDS6xAJOYgo82QwVOXjSPdkNrELf44mAvngstzHcKuufNzGs4AMmhyms0rFaz4vwORSy3aylfJ+qTAukximLyg68XhpG2hUDGbTbWY/B1rkg5SWZWxNxz/PVIHbV2dlZM2nU5cnaERlnabDkAiCaYjOyRZI3ztHUiqrBk2gZeihWc7ez48nRj4pQKeRq6nWOVGVkRhpcluhnT8AfPj10jwcy6FSY36CRy8Kl+vQGAN7mWspeeE8xCPcZX3Jv1NiFCOfO4FSOajeEfC3dDi+SOySTM1Kb5IU5jO3SPi1dJn7NJdocUzLOvrbNHc0o9F0leoJNDFctfDXt/Py4IUNE5A8DAxzk28xLW+umRUNOdjwNQ+NTEAZCys0M3ODhcJfFOLJpkLbpBv1RxjLSQeALgO/XRZl/9HUtnAsVJd3nNglZND38bPDgoMpMofWQvAoSHX01qC2VjaPquhl0MNdNAgEMqsewf/cxbh5yjrN3vylX7es4/o2c6u4ZatPcbwZUzPeFzmIOwPUUXZjGaTHJB3jIFBET3bxNoBcyJWU0slF7Hi5TAa2+6v7gUu7C21Wgv48G+DJL+VJQZ3BlT3ZwOEFfBeKLSFoye4XV/r6GmLKgH7/Vtr+MP+t1nXVrAGcOY6/is5RrKbc/dzfvYiljrm9ER0rgaGpddLci5HiyOZbN5y/h338="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
