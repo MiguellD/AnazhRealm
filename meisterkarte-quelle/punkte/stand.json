@@ -9813,7 +9813,7 @@
   },
   "karte2.erleben.spieler.forscher": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.forscher#1 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#1 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.forscher#1 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#1 gtx: ROT: S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne) an e80f9c5d · karte2.erleben.spieler.forscher#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.forscher#1",
@@ -9829,10 +9829,10 @@
      "id": "karte2.erleben.spieler.forscher#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 364,
+  "konsum": 365,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3294
+  "ohne": 3293
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T16:58:03.369Z",
+ "zeit": "2026-11-28T17:24:56.339Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
