@@ -9113,7 +9113,7 @@
   },
   "karte2.erleben.sinne.genom": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.genom#1 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#1 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#2 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#3 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#4 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#5 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#6 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.genom#1 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#1 gtx: ROT: S1 · ROT ❌ anteil_im_band 0,5 (Soll ≥ 0,9) — Täter: Witterung EIN Radius 50 m für alle 4 Gattungen (tetrapoda VERHALTEN.jagd.scentRangeM — kein Nasen-Gesetz) · Attrappe: gegenlauf 0 < 1 (die Wariness des Hirschs vor dem Spieler ändert sich, wenn sein Auge blind ist (Gegenlauf)) — die Welt änderte sich nicht · anteil_im_band 0,5 statt ≥ 0,9 an e80f9c5d · karte2.erleben.sinne.genom#2 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#3 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#4 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#5 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.genom#6 radeon: ungemessen (R10) · karte2.erleben.sinne.genom#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.genom#1",
@@ -9129,10 +9129,10 @@
      "id": "karte2.erleben.sinne.genom#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ❌ anteil_im_band 0,5 (Soll ≥ 0,9) — Täter: Witterung EIN Radius 50 m für alle 4 Gattungen (tetrapoda VERHALTEN.jagd.scentRangeM — kein Nasen-Gesetz) · Attrappe: gegenlauf 0 < 1 (die Wariness des Hirschs vor dem Spieler ändert sich, wenn sein Auge blind ist (Gegenlauf)) — die Welt änderte sich nicht · anteil_im_band 0,5 statt ≥ 0,9",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT ❌ anteil_im_band 0,5 (Soll ≥ 0,9) — Täter: Witterung EIN Radius 50 m für alle 4 Gattungen (tetrapoda VERHALTEN.jagd.scentRangeM — kein Nasen-Gesetz) · Attrappe: gegenlauf 0 < 1 (die Wariness des Hirschs vor dem Spieler ändert sich, wenn sein Auge blind ist (Gegenlauf)) — die Welt änderte sich nicht · anteil_im_band 0,5 statt ≥ 0,9",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 368,
+  "konsum": 369,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3290
+  "ohne": 3289
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T17:43:01.838Z",
+ "zeit": "2026-11-28T17:54:42.683Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
