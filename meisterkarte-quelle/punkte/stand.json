@@ -29828,7 +29828,7 @@
   },
   "karte2.planet.kosmos.systeme": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.systeme#1 radeon: Station seit der Messung geändert · karte2.planet.kosmos.systeme#1 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#2 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#3 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#4 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#5 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#6 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#7 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.systeme#1 radeon: Station seit der Messung geändert · karte2.planet.kosmos.systeme#1 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#2 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#2 gtx: ROT: S2 · ROT Umfang nicht erzeugbar: die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"gasriese\",\"gasriese\",\"gasriese\"] sind Punkte des Sternfelds (stamm/bild-himmel.js:312) (verlangt 3 Planeten im System, die Welt erzeugte 0) an e80f9c5d · karte2.planet.kosmos.systeme#3 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#4 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#5 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#6 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.systeme#7 radeon: ungemessen (R10) · karte2.planet.kosmos.systeme#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.systeme#1",
@@ -29863,10 +29863,10 @@
      "id": "karte2.planet.kosmos.systeme#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Umfang nicht erzeugbar: die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"gasriese\",\"gasriese\",\"gasriese\"] sind Punkte des Sternfelds (stamm/bild-himmel.js:312) (verlangt 3 Planeten im System, die Welt erzeugte 0)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"gasriese\",\"gasriese\",\"gasriese\"] sind Punkte des Sternfelds (stamm/bild-himmel.js:312) (verlangt 3 Planeten im System, die Welt erzeugte 0)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kosmos.systeme#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 413,
+  "konsum": 414,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37586,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3244
+  "ohne": 3243
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T22:12:57.632Z",
+ "zeit": "2026-11-28T22:20:06.762Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
