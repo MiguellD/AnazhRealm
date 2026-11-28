@@ -88,7 +88,7 @@ Stand: unter Sprosse 1 (das Jahr wiederholt sich ohne Drift).
 
 | Sprosse | Umfang | Tiefe | Preis | Richter | Stand |
 |---|---|---|---|---|---|
-| 1 | 1 Atmosphäre (Erde), Streuung parametrisch | Rayleigh, Aerosol, Ozon | P0 | Himmelsfarbe Mittag/Abend gegen Foto (alt Licht) | HEUTE (nur Erde gezeigt) |
+| 1 | 1 Atmosphäre (Erde), Streuung parametrisch | Rayleigh, Aerosol, Ozon | P0 | Himmelsfarbe Mittag/Abend gegen Foto (2AFC ≤ 85 %) (alt Licht) | HEUTE (nur Erde gezeigt) |
 | 2 | Gas, Druck, Stern als Zufallsparameter, keine Vorlagen | Himmelsfarbe folgt aus ihnen | P0 | Mars-Parameter: blauer Sonnenuntergang, butterfarbener Tag gegen Rover-Fotos; Titan-Parameter: oranger Dunst gegen Huygens-Bild | |
 | 3 | Zirkulation aus Rotation | Zahl der Zellen folgt der Rotation | P0 | Rotation ×0,1 / ×1 / ×5: Bänder je Halbkugel 1 / 3 / ≥ 4, im Orbit-Bild zählbar | |
 | 4 | gebundene Planeten, dichte Atmosphären | Tag-Nacht-Grenze, Superrotation | P0 | Venus-Parameter: Wolkendecke umläuft ≈ 60× schneller als der Boden (Zeitraffer) | |
