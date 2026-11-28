@@ -12407,7 +12407,7 @@
   },
   "karte2.leben.oeko.dynamik": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 8 Saaten · hirsche 0.354 [0.16, 0.556] · jungwuchs -0.225 [-0.334, -0.113] · woelfe -0.428 [-0.597, -0.26] · mutante 0.579 [0.513, 0.65] · Mutante ROT · [linse-gpu] amd/rdna-3 an 7de938ab radeon — offen: karte2.leben.oeko.dynamik#1 gtx: Konsum seit der Messung geändert (R6: save-server.js, scripts/diag-kreatur-leben.cjs, scripts/diag-kreatur-takt.cjs +31) — zuletzt an f68dbf09: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: worldMeta.tagNull · wie {\"worldMeta.tagNull\":\"undefined → 0.49988861111111105\"}) — offen, UNGEMESSEN · karte2.leben.oeko.dynamik#2 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#2 gtx: Station seit der Messung geändert · karte2.leben.oeko.dynamik#3 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#3 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#4 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#4 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#5 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#5 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#6 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#6 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#7 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: 8 Saaten · hirsche 0.354 [0.16, 0.556] · jungwuchs -0.225 [-0.334, -0.113] · woelfe -0.428 [-0.597, -0.26] · mutante 0.579 [0.513, 0.65] · Mutante ROT · [linse-gpu] amd/rdna-3 an 7de938ab radeon — offen: karte2.leben.oeko.dynamik#1 gtx: Konsum seit der Messung geändert (R6: save-server.js, scripts/diag-kreatur-leben.cjs, scripts/diag-kreatur-takt.cjs +31) — zuletzt an f68dbf09: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: worldMeta.tagNull · wie {\"worldMeta.tagNull\":\"undefined → 0.49988861111111105\"}) — offen, UNGEMESSEN · karte2.leben.oeko.dynamik#2 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#2 gtx: ROT: S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-dynamik-s2.png · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Herde am Jungwuchs) an e80f9c5d · karte2.leben.oeko.dynamik#3 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#3 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#4 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#4 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#5 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#5 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#6 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#6 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#7 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.oeko.dynamik#1",
@@ -12444,10 +12444,10 @@
      "id": "karte2.leben.oeko.dynamik#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-dynamik-s2.png · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Herde am Jungwuchs)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-dynamik-s2.png · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Herde am Jungwuchs)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.leben.oeko.dynamik#3",
@@ -12793,7 +12793,7 @@
   },
   "karte2.leben.oeko.stoffe": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.oeko.stoffe#1 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#1 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#2 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#2 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#3 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#3 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#4 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#4 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#5 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#5 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#6 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#6 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#7 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.oeko.stoffe#1 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#1 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#2 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#2 gtx: ROT: S2 Umfang nicht erzeugbar: N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N · jahre 0 gegen Soll ≥ 5 ✗ · wuchsUnterschied ungemessen gegen Soll > 0 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-stoffe-s2.png · Täter: stamm/vegetation-wiese.js _naehrstoffAt (EIN Skalar, kein N und P) an e80f9c5d · karte2.leben.oeko.stoffe#3 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#3 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#4 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#4 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#5 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#5 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#6 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#6 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#7 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.oeko.stoffe#1",
@@ -12828,10 +12828,10 @@
      "id": "karte2.leben.oeko.stoffe#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N · jahre 0 gegen Soll ≥ 5 ✗ · wuchsUnterschied ungemessen gegen Soll > 0 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-stoffe-s2.png · Täter: stamm/vegetation-wiese.js _naehrstoffAt (EIN Skalar, kein N und P)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N · jahre 0 gegen Soll ≥ 5 ✗ · wuchsUnterschied ungemessen gegen Soll > 0 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-stoffe-s2.png · Täter: stamm/vegetation-wiese.js _naehrstoffAt (EIN Skalar, kein N und P)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.leben.oeko.stoffe#3",
@@ -15656,7 +15656,7 @@
   },
   "karte2.mensch.bau.huelle": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.bau.huelle#1 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#1 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#2 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#2 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#3 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#3 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#4 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#4 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#5 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#5 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#6 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.bau.huelle#1 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#1 gtx: ROT: S1 auge: Bild karte2.mensch.bau.huelle_1-S1.png an Pose dorf: 10 m vor der Tür von haus_russisch, Auge 1,7 m, Blick auf die Hausmitte gegen Vorbild Foto eines Hauses derselben Kultur bei 10 m (alemannisches Fachwerkhaus, Freilichtmuseum Vogtsbauernhof): Paarvergleich, „Foto“ ≥ 5 % · 1 Haus haus_russisch — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.bau.huelle#2 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#2 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#3 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#3 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#4 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#4 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#5 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#5 gtx: ungemessen (R10) · karte2.mensch.bau.huelle#6 radeon: ungemessen (R10) · karte2.mensch.bau.huelle#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.bau.huelle#1",
@@ -15672,10 +15672,10 @@
      "id": "karte2.mensch.bau.huelle#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true,
+     "zahl": "S1 auge: Bild karte2.mensch.bau.huelle_1-S1.png an Pose dorf: 10 m vor der Tür von haus_russisch, Auge 1,7 m, Blick auf die Hausmitte gegen Vorbild Foto eines Hauses derselben Kultur bei 10 m (alemannisches Fachwerkhaus, Freilichtmuseum Vogtsbauernhof): Paarvergleich, „Foto“ ≥ 5 % · 1 Haus haus_russisch — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 auge: Bild karte2.mensch.bau.huelle_1-S1.png an Pose dorf: 10 m vor der Tür von haus_russisch, Auge 1,7 m, Blick auf die Hausmitte gegen Vorbild Foto eines Hauses derselben Kultur bei 10 m (alemannisches Fachwerkhaus, Freilichtmuseum Vogtsbauernhof): Paarvergleich, „Foto“ ≥ 5 % · 1 Haus haus_russisch — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -15772,7 +15772,7 @@
   },
   "karte2.mensch.bau.innen": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 6 von 17 Gängen Tür → Keller → Dachboden ganz ohne Sprung > 0,3 m (Soll ≥ 1), Hub max 0.20 m (Soll ≤ 0,3), Sprung > 0,3 m 0 · ganz: haus_schwarzwald, haus_schwarzwald, haus_alpenchalet an f68dbf09 radeon · gehalten: 10 von 18 Gängen Tür → Keller → Dachboden ganz ohne Sprung > 0,3 m (Soll ≥ 1), Hub max 0.20 m (Soll ≤ 0,3), Sprung > 0,3 m 0 · ganz: haus_alpenchalet, haus_schwarzwald, haus_schwarzwald an 1feab29c gtx — offen: karte2.mensch.bau.innen#3 radeon: ungemessen (R10) · karte2.mensch.bau.innen#3 gtx: ungemessen (R10) · karte2.mensch.bau.innen#4 radeon: ungemessen (R10) · karte2.mensch.bau.innen#4 gtx: Station seit der Messung geändert · karte2.mensch.bau.innen#5 radeon: ungemessen (R10) · karte2.mensch.bau.innen#5 gtx: Station seit der Messung geändert · karte2.mensch.bau.innen#6 radeon: ungemessen (R10) · karte2.mensch.bau.innen#6 gtx: Station seit der Messung geändert · karte2.mensch.bau.innen#7 radeon: ungemessen (R10) · karte2.mensch.bau.innen#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 6 von 17 Gängen Tür → Keller → Dachboden ganz ohne Sprung > 0,3 m (Soll ≥ 1), Hub max 0.20 m (Soll ≤ 0,3), Sprung > 0,3 m 0 · ganz: haus_schwarzwald, haus_schwarzwald, haus_alpenchalet an f68dbf09 radeon · gehalten: 10 von 18 Gängen Tür → Keller → Dachboden ganz ohne Sprung > 0,3 m (Soll ≥ 1), Hub max 0.20 m (Soll ≤ 0,3), Sprung > 0,3 m 0 · ganz: haus_alpenchalet, haus_schwarzwald, haus_schwarzwald an 1feab29c gtx — offen: karte2.mensch.bau.innen#3 radeon: ungemessen (R10) · karte2.mensch.bau.innen#3 gtx: ROT: S3 auge: Bild karte2.mensch.bau.innen_3-S3-rot.png an Pose stadt-voll: in der Tür von gasthaus (haus_provenzalisch), Auge 1,4 m, Blick 7 m ins Haus gegen Vorbild Fotos realer Innenräume einer Werkstatt, eines Ladens, einer Schenke (Freilichtmuseum Hessenpark): 200 Räume blind klassifiziert · 124 Werk-Bauten — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.bau.innen#4 radeon: ungemessen (R10) · karte2.mensch.bau.innen#4 gtx: Station seit der Messung geändert · karte2.mensch.bau.innen#5 radeon: ungemessen (R10) · karte2.mensch.bau.innen#5 gtx: Station seit der Messung geändert · karte2.mensch.bau.innen#6 radeon: ungemessen (R10) · karte2.mensch.bau.innen#6 gtx: Station seit der Messung geändert · karte2.mensch.bau.innen#7 radeon: ungemessen (R10) · karte2.mensch.bau.innen#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.bau.innen#1",
@@ -15807,10 +15807,10 @@
      "id": "karte2.mensch.bau.innen#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true
+     "zahl": "S3 auge: Bild karte2.mensch.bau.innen_3-S3-rot.png an Pose stadt-voll: in der Tür von gasthaus (haus_provenzalisch), Auge 1,4 m, Blick 7 m ins Haus gegen Vorbild Fotos realer Innenräume einer Werkstatt, eines Ladens, einer Schenke (Freilichtmuseum Hessenpark): 200 Räume blind klassifiziert · 124 Werk-Bauten — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S3 auge: Bild karte2.mensch.bau.innen_3-S3-rot.png an Pose stadt-voll: in der Tür von gasthaus (haus_provenzalisch), Auge 1,4 m, Blick 7 m ins Haus gegen Vorbild Fotos realer Innenräume einer Werkstatt, eines Ladens, einer Schenke (Freilichtmuseum Hessenpark): 200 Räume blind klassifiziert · 124 Werk-Bauten — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.bau.innen#4",
@@ -36327,7 +36327,7 @@
   },
   "karte2.same.physik.verformung": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: klinge_flegel Schwung 0.392 m, Länge (längs) 0.328–0.328 m, v² 2.834 → 0.178 (Soll: das Gesetz im Buch, Schwung ≥ 0,05 m, Länge längs des Seils vom Anker ±2 %, v² letzte ≤ ½ erste Sekunde) · im Bild klinge_flegel 1 (Soll ≥ 0,9 der Takte, die Länge längs) · erster Griff klinge_flegel Gestalt nach 1 Takten/532 ms (leer 0, Part-Bau 0) (Soll: leer 0) · Schuss klinge_flegel Figur 283 px, Gestalt 648 px über dem Rauschen 0 (ohne Gestalt 0, Welt gehalten), Seil-Teile zu sehen 8/8 (Soll: Figur ≥ 180 px, Gestalt ≥ 200 px, jedes Seil-Teil zu sehen) · [linse-gpu] nvidia/pascal an 1857c808 gtx — offen: karte2.same.physik.verformung#1 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#3 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#3 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#4 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#4 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#5 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#5 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#6 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#6 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#7 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: klinge_flegel Schwung 0.392 m, Länge (längs) 0.328–0.328 m, v² 2.834 → 0.178 (Soll: das Gesetz im Buch, Schwung ≥ 0,05 m, Länge längs des Seils vom Anker ±2 %, v² letzte ≤ ½ erste Sekunde) · im Bild klinge_flegel 1 (Soll ≥ 0,9 der Takte, die Länge längs) · erster Griff klinge_flegel Gestalt nach 1 Takten/532 ms (leer 0, Part-Bau 0) (Soll: leer 0) · Schuss klinge_flegel Figur 283 px, Gestalt 648 px über dem Rauschen 0 (ohne Gestalt 0, Welt gehalten), Seil-Teile zu sehen 8/8 (Soll: Figur ≥ 180 px, Gestalt ≥ 200 px, jedes Seil-Teil zu sehen) · [linse-gpu] nvidia/pascal an 1857c808 gtx — offen: karte2.same.physik.verformung#1 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 gtx: ROT: S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs an e80f9c5d · karte2.same.physik.verformung#3 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#3 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#4 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#4 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#5 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#5 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#6 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#6 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#7 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.verformung#1",
@@ -36362,10 +36362,10 @@
      "id": "karte2.same.physik.verformung#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs",
+     "r6": "konsum"
     },
     {
      "id": "karte2.same.physik.verformung#3",
@@ -37453,7 +37453,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 358,
+  "konsum": 363,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37585,10 +37585,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3300
+  "ohne": 3295
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T16:14:06.631Z",
+ "zeit": "2026-11-28T16:41:08.215Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
