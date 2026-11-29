@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 61 Bilder · max 83.78 ms · 75.41 % > 33 ms · Fahrt 48 Bilder · max 142.28 ms · 97.92 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 75.41 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 142.28), 97.92 % > 33 ms an 0cff336f radeon · Gehen 171 Bilder · max 99.99 ms · 18.71 % > 33 ms · Fahrt 117 Bilder · max 191.62 ms · 66.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.71 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 191.62), 66.67 % > 33 ms an 0cff336f gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 108.3 ms · 14.94 % > 33 ms · Fahrt 3 Bilder · max 75.03 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.3), 14.94 % > 33 ms | Fahrt: blind (3 Bilder in 2.5 s), 100.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 0cff336f",
+   "beleg": "Maschine: Gehen 61 Bilder · max 83.78 ms · 75.41 % > 33 ms · Fahrt 48 Bilder · max 142.28 ms · 97.92 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 75.41 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 142.28), 97.92 % > 33 ms an 0cff336f radeon · Gehen 84 Bilder · max 83.36 ms · 21.43 % > 33 ms · Fahrt 40 Bilder · max 149.96 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.43 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 149.96), 90.00 % > 33 ms an 0cff336f gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx · profiband.K4#2 gtx: ROT: Gehen 84 Bilder · max 83.36 ms · 21.43 % > 33 ms · Fahrt 40 Bilder · max 149.96 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 21.43 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 149.96), 90.00 % > 33 ms an 0cff336f",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3017,9 +3017,9 @@
      "id": "profiband.K4#1",
      "geraet": "gtx",
      "gruen": true,
-     "zahl": "Gehen 171 Bilder · max 99.99 ms · 18.71 % > 33 ms · Fahrt 117 Bilder · max 191.62 ms · 66.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.71 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 191.62), 66.67 % > 33 ms",
+     "zahl": "Gehen 84 Bilder · max 83.36 ms · 21.43 % > 33 ms · Fahrt 40 Bilder · max 149.96 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.43 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 149.96), 90.00 % > 33 ms",
      "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
-     "grund": "GRÜN trotz Last: Referenz f 1,486 (Faden 1,486 · alle Kerne 1,435; vor 117,2/229,9 ms, nach 133/316 ms, Ruhe 89,5/220,2 ms seit 2026-11-17) · fremd: Explorer.EXE 1,4 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 1,1 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 11,7 CPU-s · svchost.exe 4,0 CPU-s · SearchIndexer.exe 0,4 CPU-s",
+     "grund": null,
      "r6": "konsum"
     },
     {
@@ -3036,9 +3036,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 87 Bilder · max 108.3 ms · 14.94 % > 33 ms · Fahrt 3 Bilder · max 75.03 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.3), 14.94 % > 33 ms | Fahrt: blind (3 Bilder in 2.5 s), 100.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
+     "zahl": "Gehen 84 Bilder · max 83.36 ms · 21.43 % > 33 ms · Fahrt 40 Bilder · max 149.96 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 21.43 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 149.96), 90.00 % > 33 ms",
      "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
-     "grund": "ROT: Gehen 87 Bilder · max 108.3 ms · 14.94 % > 33 ms · Fahrt 3 Bilder · max 75.03 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.3), 14.94 % > 33 ms | Fahrt: blind (3 Bilder in 2.5 s), 100.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
+     "grund": "ROT: Gehen 84 Bilder · max 83.36 ms · 21.43 % > 33 ms · Fahrt 40 Bilder · max 149.96 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 21.43 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 149.96), 90.00 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -36679,7 +36679,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9  · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9  · karte2.same.preis.ausdauer#1 gtx: ROT: Spielgang 1.54 min in 1 Seite(n), davon die Station 18.8 s in 1 Fenster(n) auf der Bahn (die Sitzung trug 58.6 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 239.6 → 333.8 MB: 61.2 MB/min (Soll ≤ 50) · Heap-Kurve 26 Punkte über 1.33 min, 245.5 → 346.2 MB (max 410.3), roh 74.61 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 239.6 → 333.8 MB: 61.2 MB/min > 50 an 0cff336f · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36695,10 +36695,9 @@
      "id": "karte2.same.preis.ausdauer#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "Spielgang 1.54 min in 1 Seite(n), davon die Station 18.8 s in 1 Fenster(n) auf der Bahn (die Sitzung trug 58.6 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 239.6 → 333.8 MB: 61.2 MB/min (Soll ≤ 50) · Heap-Kurve 26 Punkte über 1.33 min, 245.5 → 346.2 MB (max 410.3), roh 74.61 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 239.6 → 333.8 MB: 61.2 MB/min > 50",
+     "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
+     "grund": "ROT: Spielgang 1.54 min in 1 Seite(n), davon die Station 18.8 s in 1 Fenster(n) auf der Bahn (die Sitzung trug 58.6 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 239.6 → 333.8 MB: 61.2 MB/min (Soll ≤ 50) · Heap-Kurve 26 Punkte über 1.33 min, 245.5 → 346.2 MB (max 410.3), roh 74.61 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 239.6 → 333.8 MB: 61.2 MB/min > 50",
      "r6": "konsum",
      "beide": true
     },
@@ -37643,7 +37642,7 @@
   "ohne": 3336
  },
  "kopfVoll": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
- "zeit": "2026-11-29T15:39:07.048Z",
+ "zeit": "2026-11-29T15:45:06.235Z",
  "vorher": "0cff336f",
  "bilanz": {
   "gewinn": [],
