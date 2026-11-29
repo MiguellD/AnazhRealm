@@ -2,6 +2,12 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 12:42 (29.11.) — Herde-Auge am 0cff336f: KEINE Herde gesehen (Messort acker) · neuer Sicht-Befund Kronen-Schlieren
+
+- Radeon --echt, Ort acker, Mittag (S/auge-0cff-herde/, Skript S/auge-0cff-herde.cjs, 1 min): `r.state.creatures` trägt 14 Gruppen, die nächste 33 m (ein Bestäuber im Gras), die übrigen einzeln 119–280 m — keine Gruppe am Ort. Die Bühne hält die Tiere („Tiere gehalten“), nach 6 s Zugehen Abstand 16,2 m unverändert: das Weichen der Herde (tier-herde-3) ist an diesem Ort mit dieser Bühne NICHT zu sehen. Offen: Auge am Messort der Linse von tier-herde-3 mit laufender Welt (`bild --bewegung`), Bilder an den Schöpfer.
+- Sichtbar im Bild 3 (an den Schöpfer gesendet): graue halb-durchsichtige Schlieren um die Krone eines Laubbaums in ≈ 40 m (Fern-Stufe oder Überblendung) — Täter ohne Namen, kein Macher; dazu die Zacken-Büschel am Wegrand (Klasse des Kopfs auge-taeter).
+
+
 ### NACHTRAG 12:40 (29.11.) — Bündel heil-1 GESCHOBEN 12:32 (Lauf 46257743601) · Kopf auge-taeter ffca0c8d steht · Karte 2 = 167 von 1 718
 
 - **Bündel heil-1:** Statik am Bündel-Kopf Exit 0 (823 s), geschoben 12:32:37, Einzel-Batterien der Heiler abgebrochen (46255687189, 46254797488). Die Kette (Hintergrund bnbub0dge, Log S/heil/los.log) stempelt w28-buendel-heil-1 bei GRÜN; ein Neulauf nur an den benannten Rennen.
