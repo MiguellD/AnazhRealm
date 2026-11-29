@@ -1055,7 +1055,7 @@ class AnazhRealm_koerper_leib {
     // UND hier); der Stamm assembliert via _foundryBuildMesh und memoiert je Art+Dials+Stufe → jede
     // Kreatur ist ein Template-CLONE. _ofenKreaturDials: TETRAPODA_SOUL_MAP = welches Rezept,
     // TETRAPODA_DIAL_MAP = wie; tag-neutral (nur Längen/Positionen). null → Modul-bodyParts bleiben.
-    _ofenKreaturDials(recId, ovOpt) {
+    _ofenKreaturDials(recId, ovOpt, bs) {
         const core = typeof window !== "undefined" && window.__tetrapodaCore;
         if (!core || !core.GATTUNGEN || !core.GATTUNGEN[recId]) return null;
         const basis = core.GATTUNGEN[recId];
@@ -1068,6 +1068,10 @@ class AnazhRealm_koerper_leib {
         const gWelt = -this.state.gravity,
             gErde = -AnazhRealm.WELT_GESETZ_ERDE.schwere;
         if (gWelt !== gErde) dials.schwere = gWelt / gErde;
+        // DER WUCHS IM GUSS (leben.tiere.lebenszyklus#2): ein Leib der Größe `bs` trägt die Gestalt seiner Stufe (`_wuchsStufe`,
+        // tetrapoda `reife`: Läufe und Schädel des Jungtiers); der Alte trägt das Dial nicht — Schlüssel und Bytes bleiben
+        const wuchs = bs > 0 ? AnazhRealm._wuchsStufe(bs) : 1;
+        if (wuchs < 1) dials.reife = wuchs;
         // istDefault steuert den IDB-Pfad: nur die unveränderte Gattungs-Gestalt
         // darf die Platte lesen/schreiben (Regler-Unikate bleiben Unikate, W-A1).
         const istDefault = !ovOpt && JSON.stringify(dials) === JSON.stringify(Object.assign({}, basis));
@@ -1335,11 +1339,11 @@ class AnazhRealm_koerper_leib {
     // Das Art-Template (memo): warm aus dem Prefetch/IDB, kalt über den EINEN
     // Bäcker synchron (foundry-core auf der Stamm-Seite — ein Gesetz, zwei
     // Scheduler). null = LAUT beim Aufrufer (fail-closed, kein Ersatz-Körper).
-    _ofenKreaturTemplate(recId, ovOpt, lod, eigen) {
+    _ofenKreaturTemplate(recId, ovOpt, lod, eigen, bs) {
         const core = typeof window !== "undefined" && window.__tetrapodaCore;
-        const d = this._ofenKreaturDials(recId, ovOpt);
+        const d = this._ofenKreaturDials(recId, ovOpt, bs);
         if (!core || !d) return null;
-        return this._ofenVorlage(this._ofenKreaturKey(recId, d.dials, lod), eigen, () => {
+        const asm = this._ofenVorlage(this._ofenKreaturKey(recId, d.dials, lod), eigen, () => {
             try {
                 const BAKER = typeof globalThis !== "undefined" ? globalThis.BAKERS_BY_KIND : null;
                 if (!BAKER || typeof BAKER.kreatur !== "function") return null;
@@ -1357,6 +1361,9 @@ class AnazhRealm_koerper_leib {
                 return null;
             }
         });
+        // die Stufe des Wuchses ohne eigene Guss-Dials ist eine Vorlage der Gattung: fest im Memo (`_wuchsBereit`)
+        if (asm && asm.__ofen && !ovOpt && d.dials.reife < 1) asm.__ofen.fest = true;
+        return asm;
     }
     // DIE EIGENTÜMERSCHAFT DER OFEN-GÜSSE (Frost-Nachbesserung 08.10.) — der EINE Weg in das Memo `_tierOfenMemo`
     // (Kreatur- und Mensch-Ofen). Das Memo hält die Vorlagen, die ÜBERLEBEN (Welt-Spawns, Restore, Peers, Prefetch): ihre
@@ -2606,7 +2613,8 @@ class AnazhRealm_koerper_leib {
         // Kreatur ein CLONE (Geometrien + Materialien geteilt, ~1 ms — kein Spawn-Freeze). Custom-Namen
         // kanonisieren oben auf wesen. Kalter Kern → LAUT null, nie ein Ersatz-Körper.
         const recId = AnazhRealm.TETRAPODA_SOUL_MAP[soulKey];
-        const t0 = recId ? this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 0, !!(opts && opts.eigen)) : null;
+        const bs = opts && opts.bs; // die Größe des Leibs: die Stufe seines Wuchses (`_ofenKreaturDials`)
+        const t0 = recId ? this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 0, !!(opts && opts.eigen), bs) : null;
         if (t0 && t0.teile && t0.teile.wolf) {
             const parts2 = this._tetrapodaSoulParts(soulKey, opts && opts.dialsOv) || soul.bodyParts;
             const group2 = new THREE.Group();
@@ -2631,7 +2639,7 @@ class AnazhRealm_koerper_leib {
             group2.add(wrap2);
             // DIE GROBSTUFE aus DERSELBEN Pipe (lod 1, gelenkig): unter DEMSELBEN Wrap an die Knochen der feinen gebunden,
             // Wurf und Stufen-Grenze aus der Kern-Zeile (`_gelenkGestalt`); fehlt sie, gibt es kein Tier (fail-closed).
-            const t1 = this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 1, !!(opts && opts.eigen));
+            const t1 = this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 1, !!(opts && opts.eigen), bs);
             const gelenk = this._gelenkGestalt(window.__tetrapodaCore, "kreatur", wrap2, klon, teile, t1);
             if (!gelenk) {
                 this.log(`Kreatur „${soulKey}": ohne gelenkige Grobstufe kein Tier (fail-closed).`, "ERROR");
@@ -2641,6 +2649,7 @@ class AnazhRealm_koerper_leib {
             this._ofenVorlagenBinden(group2, [t0, t1]);
             group2.userData._soulParts = parts2;
             group2.userData._gelenk = gelenk;
+            group2.userData.wuchs = bs > 0 ? AnazhRealm._wuchsStufe(bs) : 1; // die Stufe, in der der Leib gegossen steht
             // die Hüft-Höhe der Gestalt in Metern (das Gang-Gesetz misst die Schritt-Länge an ihr)
             const beinL = (new THREE.Vector3().setFromMatrixPosition(t0.teile.legHL.matrixWorld).y - t0.minY) * f2;
             group2.userData._tierBaum = {

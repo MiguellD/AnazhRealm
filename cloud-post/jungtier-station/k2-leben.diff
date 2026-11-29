@@ -1,0 +1,16 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-leben.js	2026-11-29 13:36:50.010294044 +0000
++++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js	2026-11-29 13:36:58.951425888 +0000
+@@ -2821,7 +2821,12 @@
+                         // Generation ist das Mittel der Lebensdauern des nahen Bestands; ohne Tier des Bestands wirft die Probe beim Namen.
+                         const F = r._bestandRegionen().regionen;
+                         const nahT = [];
+-                        for (const k of r._bestandNah()) for (const t of (F[k] || { tiere: [] }).tiere) nahT.push(t);
++                        // die Herde des Gesetzes lebt im Gau (Leben C2b: Hirsch und Wolf im Revier des Gaus, `_gauRevier`) — gezählt wird
++                        // jedes Tier des Bestands am Ort, ob im Verzeichnis der Region (Fuchs, Bär) oder im Revier des Gaus (Rotwild, Wolf)
++                        for (const k of r._bestandNah()) {
++                            for (const t of (F[k] || { tiere: [] }).tiere) nahT.push(t);
++                            for (const t of (r._gauRevier(k) || { tiere: [] }).tiere) nahT.push(t);
++                        }
+                         if (!nahT.length) throw new Error("kein Tier des Bestands in den nahen Regionen (_bestandNah) — keine Lebensdauer, kein Jungtier");
+                         const maxS = nahT.reduce((x, t) => x + r._bestandErbe(t).tod, 0) / nahT.length;
+                         const istJung = (t) => {

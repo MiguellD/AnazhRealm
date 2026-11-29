@@ -63,9 +63,9 @@ const DAUER_S = {
     begegnung: 42,
     tiersatz: 8,
     furcht: 33,
-    lebensraum: 22,
+    lebensraum: 28,
     tagesbudget: 63,
-    kaskade: 605,
+    kaskade: 615, // mit dem Täter hunger-leichtest (jungtier Kopf 2, Cloud-Container, 29.11.: 615 s)
     folgen: 83,
     zielplan: 386,
     werkort: 480,
@@ -77,6 +77,7 @@ const DAUER_S = {
     muster: 131,
     gau: 44,
     zerfall: 2,
+    jungtier: 9,
 };
 const TEIL = teilAus(argv);
 const gewaehlt = (() => {

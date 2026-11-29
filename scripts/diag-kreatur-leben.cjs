@@ -343,7 +343,7 @@ async function lebenBuehnen() {
                 for (const g in b) Object.assign(b[g], { geburt: 1, tod: 0 });
                 return b;
             });
-        let halb = false;
+        let [halb, saatNun] = [false, 0];
         decke("worldFieldAt", (wfa) => (x, z) => {
             const f = wfa.call(r, x, z);
             return halb ? Object.assign({}, f, { lebendig: f.lebendig / 2 }) : f;
@@ -353,25 +353,33 @@ async function lebenBuehnen() {
             const w = alt.call(r, kg);
             return halb ? Object.assign({}, w, { feld: Object.assign({}, w.feld, { ha: w.feld.ha / 2 }) }) : w;
         });
-        const tod = { n: 0, trauer: 0, journal: 0, bestand: 0, leicht: 0, pLeicht: 0, kg: 0, kgSoll: 0 };
+        const tod = { n: 0, trauer: 0, journal: 0, bestand: 0, leicht: 0, pLeicht: 0, vLeicht: 0, kg: 0, kgSoll: 0, kgVar: 0 };
+        const gezogen = new Set(); // je Zug EINMAL: Saat, Nahrung, Takt und Opfer (die Szenarien ohneWolf und kappeHalb fahren dieselben Tiere)
         // DAS OPFER DES HUNGERS im Verzeichnis der Altlast (leben-erbe): wem die Reserve zuerst ausgeht — gezogen mit dem Risiko
         // 1/fastenRang seiner Masse unter den Freien seiner Gattung in seiner Region; gemessen gegen die Erwartung dieses Zugs je
         // Wahl (wie oft das Leichteste, welche Masse). Bis leben-erbe nahm der Hunger das Älteste, bis zur Heilung von leben-erbe
-        // immer genau das Leichteste (eine Auslese unendlicher Schärfe: ohne Wölfe lief die Größe davon).
+        // immer genau das Leichteste (eine Auslese unendlicher Schärfe: ohne Wölfe lief die Größe davon). Gemessen wird als z über die
+        // Streuung des Zugs (wie beim Riss), je Zug einmal: bis lebenszyklus#2 urteilte ein festes Band (±5 % der Masse, ±10 % des
+        // Leichtesten) über doppelt gezählte Züge — die Kälber der Setzzeit streuen die Masse, das Band stand bei 2σ (Kopf 2: −0,080
+        // bei σ 2,6 %, z −3,13 über die Doppel)
         const LK = A._lebenKern();
         decke("_bestandStirbt", (alt) => (R, t, ursache, ...rest) => {
-            const kand = ursache === "hunger" ? r._bestandFreie(R).filter((o) => o.g === t.g) : [];
+            const zug = `${saatNun}|${halb}|${R.t}|${t.id}`;
+            const kand = ursache === "hunger" && !gezogen.has(zug) && gezogen.add(zug) ? r._bestandFreie(R).filter((o) => o.g === t.g) : []; // prettier-ignore
             if (kand.length > 1) {
                 const m = kand.map((o) => r._bestandKg(o));
                 const w = m.map((x) => 1 / LK.fastenRang(x));
                 const W = w.reduce(addiere, 0);
                 const il = m.indexOf(Math.min(...m));
+                const [pl, eM] = [w[il] / W, m.reduce((q, x, i) => q + (x * w[i]) / W, 0)];
                 Object.assign(tod, {
                     bestand: tod.bestand + 1,
                     leicht: tod.leicht + (kand[il] === t),
-                    pLeicht: tod.pLeicht + w[il] / W,
+                    pLeicht: tod.pLeicht + pl,
+                    vLeicht: tod.vLeicht + pl * (1 - pl),
                     kg: tod.kg + r._bestandKg(t),
-                    kgSoll: tod.kgSoll + m.reduce((q, x, i) => q + (x * w[i]) / W, 0),
+                    kgSoll: tod.kgSoll + eM,
+                    kgVar: tod.kgVar + m.reduce((q, x, i) => q + ((x - eM) ** 2 * w[i]) / W, 0),
                 });
             }
             return alt.call(r, R, t, ursache, ...rest);
@@ -397,7 +405,7 @@ async function lebenBuehnen() {
             [s._creatureNetSeq, s.faunaLifecycle] = [1e4 * saat, { lastTick: 0 }];
             r._weltUhrNeu(0); // je Saat eine neue Welt-Uhr: bestellt bei der Welt (nur die Geburt stellt sie zurück)
             [s.lifeField, s.faunaBestand] = [];
-            halb = !!mitHalb;
+            [halb, saatNun] = [!!mitHalb, saat];
             const [n, ms, msGau, nah] = [[], [], [], r._bestandNah()];
             // leer gelesen AN DER UHR 0 (seit w27-tiere-sicht beginnt eine junge Region eine Stunde davor)
             for (const k of nah) r._bestandRegion(k, false).t = 0;
@@ -479,6 +487,9 @@ async function lebenBuehnen() {
         if (taeter === "bestand-kappe") decke("_creatureNaturalBirth", (alt) => (...a) => (s.creatures.length < s.maxCreatures ? alt.apply(r, a) : [])); // prettier-ignore
         // der Täter der Dichte (tiere.K5): das Revier auf dem Land von vor w27-tiere-sicht (Kachel 354 m)
         if (taeter === "bestand-duenn") decke("_bestandSeite", () => () => 354);
+        // der Täter des Hungers (bis zur Heilung von leben-erbe): er nimmt immer genau das Leichteste seiner Gattung
+        if (taeter === "hunger-leichtest")
+            decke("_bestandHungerOpfer", () => (tiere, g) => tiere.filter((t) => t.g === g).reduce((a, t) => (!a || r._bestandKg(t) < r._bestandKg(a) ? t : a), null)); // prettier-ignore
         // der Täter der jungen Welt: die Region beginnt ohne ihre Stunde (bis w27-tiere-sicht frühestens an der Welt-Uhr 0)
         if (taeter === "bestand-jung")
             aufraeumen.push(leihe(A, { BESTAND_REGION: { ...A.BESTAND_REGION, aufholS: 0 } }));
@@ -1274,6 +1285,8 @@ async function lebenBuehnen() {
                 // geboren wird in den Bestand der Region (oekologie.K2#2), gemessen am Leib seiner Zeichnung
                 const tiere = r._creatureNaturalBirth();
                 const j = s.worldJournal.entries[s.worldJournal.entries.length - 1];
+                // der Leib erscheint, wenn der Guss seiner Stufe steht (`_wuchsBereit`, der Weg der Zeichnung — nie kalt im Faden)
+                for (let w = 0; w < 400 && tiere.length && !r._wuchsBereit(tiere); w++) await sleep(25);
                 const neu = tiere.length ? r._bestandLeiber(tiere) : [];
                 if (!neu.length) continue;
                 z.geburten++;
@@ -2708,6 +2721,92 @@ async function lebenBuehnen() {
     // an den Ankern, und dieselbe Antwort ein zweites Mal düngt nicht. Kein Tod schreibt eine Tat (`worldMeta.taten`: ein
     // Welt-Prozess ist Funktion der Zeit, kein Eintrag im Stand des Spielers). Die Taten der Welt, ihr Index, das Feld der
     // Leichname und das Speichern ruhen in der Bühne.
+    // ── jungtier (leben.tiere.lebenszyklus#2): der Bestand trägt Jungtiere, die wachsen — (R) die Regionen um den Spieler von der
+    // Welt-Uhr 0 zwei Jahre der Lebenstafel bis in den Frühsommer (50 Takte, Phase 0,28 ≈ Mitte Juni): der Anteil der Jungtiere (die
+    // Klasse der Station: Alter < min(0,1 · Tod, Reife)) und der Geburtstag jedes Tiers in der Setzzeit seiner Gattung (tetrapoda
+    // `herde.setzzeit`, ± ein Takt); (G) der Gau derselben Regionen im Faden zur Welt-Zeit eines Takts (der Anfang) und nach zwei
+    // Jahren (die Geburt); (W) derselbe Hirsch als Kitz (bs 0,45) und alt (bs 1): die Hüft-Höhe der Gestalt (vor der Größe, `_tierBaum.beinL`) und
+    // Höhe ÷ Länge der Leib-Box (die Probe der Station). Bis lebenszyklus#2 gründete jede Region und jeder Gau nur Erwachsene, die
+    // Geburt fiel in jeden Takt, und der Leib wuchs nur isometrisch (Mess-Wiese: Jungtier 0 · Alttier 12) ──
+    await buehne("jungtier", async () => {
+        const [L0, SZ, B] = [A._lebenKern(), A._verhaltenGesetz().herde.setzzeit, A._bestandGesetz().B];
+        // die Täter: die Gründer der Region an der Reife · die Geburt ohne Setzzeit (Stamm und Faden) · der Gründer des Gaus
+        // erwachsen · der Guss ohne die Größe (isometrisch)
+        if (taeter === "jungtier-region")
+            decke("_creatureNaturalBirth", (alt) => function (...x) {
+                const g = alt.apply(this, x);
+                for (const t of g) if (t.m == null) t.alterS = this._bestandErbe(t).reif;
+                return g;
+            });
+        if (taeter === "jungtier-setzzeit")
+            aufraeumen.push(leihe(A, { _lebenKernMemo: Object.freeze(Object.assign({}, L0, { setzAnteil: (b, u0, u1) => (u1 - u0) / L0.jahrS() })) })); // prettier-ignore
+        const kern = [];
+        if (taeter === "jungtier-gau") kern.push(["TAFEL[g][1], rng(), rng(), anker ? t.reif : 0)", "TAFEL[g][1], rng(), rng(), t.reif)"]); // prettier-ignore
+        if (taeter === "jungtier-setzzeit") kern.push(["const setzT = setzAnteil(SETZ.beute, takt * TAKT_S, tS);", "const setzT = 1 / TJ;"]); // prettier-ignore
+        if (taeter === "jungtier-isometrisch") decke("_ofenKreaturDials", (alt) => function (recId, ov) { return alt.call(this, recId, ov); }); // prettier-ignore
+        const TAKTE = 50;
+        const jung = (t) => {
+            const E = r._bestandErbe(t);
+            return t.alterS < Math.min(0.1 * E.tod, E.reif);
+        };
+        // der Geburtstag im Fenster: die Phase der Geburt (Welt-Zeit − Alter) liegt in der Setzzeit der Gattung, ± ein Takt
+        const imFenster = (t, uhr) => {
+            const b = SZ[t.g];
+            if (!b) return false;
+            const p0 = L0.jahrPhase(uhr - t.alterS);
+            const [pa, w, d] = [(((b[0] - 60) / 365) % 1 + 1) % 1, (b[1] - b[0] + 1) / 365, B.taktS / L0.jahrS()];
+            return ((p0 - pa + d + 2) % 1) <= w + 2 * d;
+        };
+        const zaehle = (tiere, uhr) => {
+            const n = tiere.length;
+            const j = tiere.filter(jung).length;
+            const f = tiere.filter((t) => imFenster(t, uhr)).length;
+            return { n, jung: j, prozent: n ? rund((100 * j) / n, 1) : null, fenster: n ? rund(f / n, 3) : null };
+        };
+        const z = {};
+        // (R) die Regionen
+        const keys = await lebenRegionen();
+        // vier Saaten: je Lauf trägt eine Region eine Handvoll Tiere (Bär und Fuchs) — die Klasse braucht ihre Zahl
+        const tR = [];
+        let uhrR = 0;
+        for (const saat of [1, 2, 3, 4]) {
+            const l = lebenLauf(saat, keys, TAKTE);
+            for (const R of l.R) {
+                uhrR = R.t;
+                for (const t of R.tiere) if (!r._gauRolle(t.g)) tR.push(Object.assign({ uhr: R.t }, t));
+            }
+        }
+        const [grR, kiR] = [tR.filter((t) => t.m == null), tR.filter((t) => t.m != null)];
+        z.region = Object.assign(zaehle(tR, uhrR), { phase: rund(L0.jahrPhase(uhrR), 3), regionen: keys.length }); // prettier-ignore
+        z.gruender = zaehle(grR, uhrR);
+        z.kinder = zaehle(kiR, uhrR);
+        // (G) der Gau im Faden (dieselbe Saat, der Kern des Täters im Faden)
+        const zurueck = kern.length ? await fadenKern("leben-core.js", kern) : () => {};
+        const fahrt = gauFahrt(keys, 1e6 + 1);
+        const gauBei = async (takt) => {
+            await fahrt(takt);
+            const T = [];
+            for (const key of keys)
+                for (const g of [A.GAU.beute, A.GAU.jaeger]) T.push(...(r._bestandArt(key, g) || { tiere: [] }).tiere);
+            return zaehle(T, takt * B.taktS);
+        };
+        z.gauAnfang = await gauBei(1);
+        z.gauFrueh = await gauBei(TAKTE);
+        zurueck();
+        // (W) der Wuchs der Gestalt: derselbe Hirsch als Kitz und alt
+        const ort = land(30, 30);
+        const gestalt = (bs) => {
+            s.maxCreatures = Math.max(s.maxCreatures || 0, s.creatures.length + 2);
+            const c = tier(ort, "wesen", bs);
+            const g = new T.Box3().setFromObject(c).getSize(new T.Vector3());
+            const aus = { beinL: c.userData._tierBaum.beinL, form: g.y / Math.max(g.x, g.z), wuchs: c.userData.wuchs };
+            r.removeCreature(c);
+            return aus;
+        };
+        const [K, H] = [gestalt(0.45), gestalt(1)];
+        z.wuchs = { bein: rund(K.beinL / H.beinL, 3), form: rund(Math.abs(K.form / H.form - 1) * 100, 1), stufe: K.wuchs, alt: H.wuchs };
+        return z;
+    });
     await buehne("zerfall", async () => {
         const wm = s.worldMeta;
         aufraeumen.push(leihe(wm, { taten: [] }), leihe(s, { aasFeld: new Map() }), leihe(r, { _tatIdx: null, _sukzessionNeu: null, _nachwuchsFaellig: Infinity, _aasFrist: null })); // prettier-ignore
@@ -2766,7 +2865,11 @@ async function lebenBuehnen() {
             for (let i = 0; i < 100 && !r._bestandBereit(k0); i++) await sleep(50);
             const R = r._bestandRegion(k0, false);
             for (let k = 0; k < 360; k++) r._bestandSchritt(k0, R, true, []);
-            for (const t of r._bestandFreie(R).slice(0, 3 - tiere.length)) tiere.push([R, t]);
+            // je Tier eine eigene Zelle: der Nährstoff einer Zelle steht am Deckel, ein zweiter Tod am selben Anker (die Gruppe
+            // teilt ihn, seit lebenszyklus#2 auch Gründer und Kind) düngt dort nichts mehr — bis lebenszyklus#2 die ersten drei
+            for (const t of r._bestandFreie(R))
+                if (tiere.length < 3 && !tiere.some(([, o]) => r._lifeCellKey(o.x, o.z) === r._lifeCellKey(t.x, t.z)))
+                    tiere.push([R, t]);
             tal.push(k0);
         }
         const t1 = performance.now();
@@ -2850,12 +2953,28 @@ const GESETZ_LEER = 0.01;
 // Wolf 24 … 58 · Beute 11449 … 14135. Die Münzung vom 23.11. (Wolf 19 … 46, die Achse zog je Vektor zwei Normale aus dem Strom
 // des Gaus) stand einen Kern-Schnitt lang veraltet im Zweig: gemünzt wird NACH dem letzten Schnitt am Kern, am Feld des
 // Haupt-Fadens — der Faden-Lauf der CI und `--bestand-welt` an der Radeon gaben am 24.11. dieselben zwanzig Zahlen
+// Am 29.11. wieder gemünzt (lebenszyklus#2: Gründer im Alter des stehenden Bestands, Geburt und Wurf in der Setzzeit — die
+// Geburt liest die Dichte am Tief des Jahrs), das Feld gleich; vorher Wolf 24 … 64 · Beute 11451 … 14185. Am selben Tag wieder
+// gemünzt (lebenszyklus#2 Kopf 2: die Fraß-Schicht beginnt im Stand des Gründer-Fraßes, `gauAnfang` — sie stand leer), das Feld
+// gleich; vorher Wolf 20 … 92 · Beute 11207 … 16825
 const GAU_B4 = {
-    wolf: [24, 32, 43, 52, 53, 45, 59, 56, 68, 64],
-    reh: [11451, 11883, 14213, 13884, 13925, 14106, 14155, 14147, 14249, 14185],
+    wolf: [20, 49, 57, 78, 73, 78, 56, 62, 75, 89],
+    reh: [10338, 14809, 16429, 16611, 16805, 16905, 17089, 17061, 16948, 16987],
     feld: { land: 2240, zellen: 10884, kSumme: 33989 },
 };
 function lebenUrteil(name, z, soll) {
+    if (name === "jungtier") {
+        const [R, GR, KI, GA, GF, W] = [z.region, z.gruender, z.kinder, z.gauAnfang, z.gauFrueh, z.wuchs];
+        soll(R.n >= 20 && KI.n >= 5, `die Regionen tragen ${R.n} Tiere, ${KI.n} Kinder nach 50 Takten (vakuös, Soll ≥ 20 · ≥ 5)`); // prettier-ignore
+        soll(R.prozent >= 10, `die Region trägt im Frühsommer zu wenig Jungtiere: ${R.jung} von ${R.n} (${R.prozent} %, Phase ${R.phase}; Soll ≥ 10 %)`); // prettier-ignore
+        soll(GR.fenster >= 0.95, `die Region gründet nur Erwachsene: ${GR.fenster} der ${GR.n} Gründer mit dem Geburtstag in der Setzzeit ihrer Gattung (Soll ≥ 0,95)`); // prettier-ignore
+        soll(KI.fenster >= 0.95, `die Geburt der Region fällt nicht in die Setzzeit: ${KI.fenster} der ${KI.n} Kinder mit dem Geburtstag im Fenster ihrer Gattung (Soll ≥ 0,95)`); // prettier-ignore
+        soll(GA.n >= 10 && GA.fenster >= 0.95 && GA.prozent >= 10, `der Gau gründet nur Erwachsene: Jungtiere ${GA.jung} von ${GA.n} (${GA.prozent} %, Soll ≥ 10 %), ${GA.fenster} mit dem Geburtstag in der Setzzeit am Anfang (Soll ≥ 0,95)`); // prettier-ignore
+        soll(GF.n >= 10 && GF.prozent >= 10, `der Gau trägt im Frühsommer Jungtiere ${GF.jung} von ${GF.n} (${GF.prozent} %, Soll ≥ 10 %)`); // prettier-ignore
+        soll(GF.fenster >= 0.95, `die Geburt des Gaus fällt nicht in die Setzzeit: ${GF.fenster} der Tiere mit dem Geburtstag im Fenster nach zwei Jahren (Soll ≥ 0,95)`); // prettier-ignore
+        soll(W.stufe < 1 && W.alt === 1, `die Stufe des Wuchses fehlt am Leib: Kitz ${W.stufe}, Alt ${W.alt}`);
+        soll(W.bein >= 1.1 && W.form >= 5, `der Guss liest die Größe nicht, der Leib wächst isometrisch: Hüft-Höhe der Gestalt (vor der Größe) Kitz ÷ Alt ${W.bein} (Soll ≥ 1,1), Höhe ÷ Länge weicht ${W.form} % ab (Soll ≥ 5 %)`); // prettier-ignore
+    }
     if (name === "zerfall") {
         soll(z.tode.length >= 3, `nur ${z.tode.length} Tode der Altlast im Tal ${z.tal} (Soll je Ursache einer: Riss, Alter, Hunger)`);
         for (const d of z.tode) {
@@ -3080,30 +3199,35 @@ function lebenUrteil(name, z, soll) {
         );
         const T = z.hungertod;
         const [leichtRel, kgRel] = [T.leicht / Math.max(1e-9, T.pLeicht) - 1, T.kg / Math.max(1e-9, T.kgSoll) - 1];
+        const [leichtZ, kgZ] = [(T.leicht - T.pLeicht) / Math.sqrt(Math.max(1e-9, T.vLeicht)), (T.kg - T.kgSoll) / Math.sqrt(Math.max(1e-9, T.kgVar))]; // prettier-ignore
         soll(
             T.n >= 1 &&
                 T.trauer === T.n &&
                 T.journal === T.n &&
                 T.bestand >= 30 &&
-                Math.abs(leichtRel) <= 0.1 &&
-                Math.abs(kgRel) <= 0.05,
-            `der Hungertod nimmt nicht, wem die Reserve zuerst ausgeht (Risiko 1/fastenRang), trauert nicht oder schreibt kein Journal: ${T.bestand} Wahlen im Bestand (Soll ≥ 30), das Leichteste ${T.leicht}-mal gegen ${Math.round(T.pLeicht)} erwartet (${leichtRel.toFixed(3)}, Soll |·| ≤ 0,1), Masse ${kgRel.toFixed(3)} gegen die Erwartung (Soll |·| ≤ 0,05); gezeichnet ${T.n}, ${T.trauer} betrauert, ${T.journal} im Journal`
+                Math.abs(leichtZ) <= 3 &&
+                Math.abs(kgZ) <= 3,
+            `der Hungertod nimmt nicht, wem die Reserve zuerst ausgeht (Risiko 1/fastenRang), trauert nicht oder schreibt kein Journal: ${T.bestand} Wahlen im Bestand (Soll ≥ 30), das Leichteste ${T.leicht}-mal gegen ${Math.round(T.pLeicht)} erwartet (${leichtRel.toFixed(3)}, z ${leichtZ.toFixed(2)}), Masse ${kgRel.toFixed(3)} gegen die Erwartung (z ${kgZ.toFixed(2)}; Soll je |z| ≤ 3); gezeichnet ${T.n}, ${T.trauer} betrauert, ${T.journal} im Journal`
         );
         // AUSBRUCH UND AUSSTERBEN über der Rausch-Grenze (erbe-geburt): je Saat urteilt das Band [⅓×, 3×] nur über einen Bestand
         // ab 4 Köpfen; darunter ist das Verhältnis der Zufall weniger Leben (1,61 → 0,2 Bären ist ein Bär, der starb — an main
         // a615ab5d über 40 Saaten 1, am Kopf 3 solche Brüche, je 8er-Fenster mal ROT, mal grün, ohne dass eine Gattung sich
         // bewegte: Σe/Σa je Fenster Fuchs 0,88–1,32, Bär 0,95–1,72). Jede Gattung urteilt als Ensemble über alle Saaten
-        // (Σ Ende / Σ Anfang im Band), ein Bestand aus dem Nichts (Anfang < 1) bricht über 3 Köpfe aus. Das Aussterben urteilt
+        // (Σ Ende / Σ Anfang im Band), ein Bestand aus dem Nichts (Anfang < 1) bricht erst über dieselbe Rausch-Grenze aus (bis
+        // lebenszyklus#2 über 3 Köpfe — eine Unstetigkeit: 1,29 → 4,49 Füchse war Zufall, 0,88 → 3,08 ein Bruch; seit die Würfe in
+        // die Setzzeit fallen, trägt EINE Fuchs-Familie, Fähe und Wurf im Frühjahr, im Mittel dreier Jahre ≈ 3 Köpfe, das
+        // Ensemble Fuchs am main 19,4 → 24,1, am Kopf 20,5 → 24,9; der Ausbruch ohne Deckel bleibt rot, Täter bestand-deckel). Das Aussterben urteilt
         // die Gattung auch gegen ihren Gründer-Bestand (Takte 0–10, Σ über die Saaten): ein Rotwild, das schon VOR dem Anfang
         // einbricht, war dem Band blind (Täter kaskade-geburt, die Geburt des Gaus × ¼: 1,7 statt ~9 Köpfe am Anfang, 2,8 am Ende)
         const paare = z.saaten.flatMap((je, i) =>
             Object.entries(je).map(([g, [a, e, n0]]) => ({ wo: `Saat ${i + 1} ${g} ${a} → ${e}`, g, a, e, n0: n0 || 0 }))
         );
-        const band = (a, e) => (a >= 1 ? e >= a / 3 && e <= 3 * a : e <= 3);
+        const RAUSCH = 4; // die Rausch-Grenze in Köpfen
+        const band = (a, e) => (a >= 1 ? e >= a / 3 && e <= 3 * a : e < RAUSCH);
         const da = paare.filter((p) => p.a >= 1).length;
         const summe = paare.reduce((S, p) => ((S[p.g] = S[p.g] || [0, 0, 0]), (S[p.g][0] += p.a), (S[p.g][1] += p.e), (S[p.g][2] += p.n0), S), {}); // prettier-ignore
         const bruch = [
-            ...paare.filter((p) => (p.a >= 4 || p.a < 1) && !band(p.a, p.e)).map((p) => p.wo),
+            ...paare.filter((p) => (p.a >= RAUSCH || p.a < 1) && !band(p.a, p.e)).map((p) => p.wo),
             ...Object.entries(summe)
                 .filter(([, [a, e, n0]]) => !band(a, e) || e < n0 / 3)
                 .map(([g, [a, e, n0]]) => `${g} Σ ${a.toFixed(1)} → ${e.toFixed(1)} (Gründer ${n0.toFixed(1)})`),
@@ -3301,7 +3425,7 @@ function lebenUrteil(name, z, soll) {
 const lebenQuelle = lebenBuehnen.toString();
 module.exports = {
     BUEHNEN: `await (${lebenQuelle})();`,
-    PROBEN: ["furcht", "lebensraum", "tagesbudget", "kaskade", "folgen", "gehege", "erbe", "muster", "gau", "zerfall"],
+    PROBEN: ["furcht", "lebensraum", "tagesbudget", "kaskade", "folgen", "gehege", "erbe", "muster", "gau", "zerfall", "jungtier"],
     // die Probe mit EINEM Lauf im Selbsttest (alle Täter in ihm, das Urteil je Täter an seiner Sicht)
     EIN_LAUF: ["gau"],
     TAETER: {
@@ -3314,6 +3438,12 @@ module.exports = {
         erbe: [
             ["erbe-kind", /das Erbe reist nicht von den Eltern zum Kind \(kind\)/],
             ["scheu-gattung", /die Scheu reist nicht von den Eltern zum Kind/],
+        ],
+        jungtier: [
+            ["jungtier-region", /die Region gründet nur Erwachsene/],
+            ["jungtier-setzzeit", /die Geburt der Region fällt nicht in die Setzzeit[\s\S]*die Geburt des Gaus fällt nicht in die Setzzeit/],
+            ["jungtier-gau", /der Gau gründet nur Erwachsene/],
+            ["jungtier-isometrisch", /der Guss liest die Größe nicht[\s\S]*der Leib wächst isometrisch/],
         ],
         zerfall: [
             ["zerfall-aas", /der Tod \w+ düngt seine Zelle nicht[\s\S]*Gau-Tode ohne Aas/],
@@ -3358,6 +3488,7 @@ module.exports = {
             ["bestand-fern", /fern lebt keine Zahl/],
             ["bestand-duenn", /der Bestand ist dünn/],
             ["bestand-jung", /die junge Welt ist leer/],
+            ["hunger-leichtest", /der Hungertod nimmt nicht, wem die Reserve zuerst ausgeht/],
         ],
         folgen: [
             ["folgen", /das gebundene Tier folgt nicht/],
@@ -3701,14 +3832,18 @@ const LAUF4 = {
     // Rate der Art rückt nicht), der Riss wägt den Fang (`fangGewicht`); vorher Saat 1 Wolf 24 … 50 · Beute 11820 … 17690, Saat 2
     // Wolf 23 … 68 · Beute 11816 … 17401 (der erste Wurf des WIP zog die Scheu aus dem Strom des Takts und trug ihre Nische absolut:
     // Beute ≈ −4 %)
+    // am 29.11. neu gemünzt (lebenszyklus#2): die Gründer stehen im Alter des stehenden Bestands (`alterImBestand`), die Geburt
+    // der Beute fällt in die Setzzeit (`setzAnteil`), das Rudel wirft in ihr (`setzTag`). Die Geburt liest die Dichte am Tief des
+    // Jahrs vor dem Setzen: Beute im Gleichgewicht ~17 000 → ~20 400, Wolf ~70 → ~90 (der Gegenlauf `setzT = 1 / TJ` gibt Saat 1
+    // Beute 17 085 am Jahr 40); vorher Saat 1 Wolf 24 … 72 · Beute 11817 … 17356, Saat 2 Wolf 23 … 60 · Beute 11819 … 17560
     spur: {
         1: {
-            wolf: [24, 44, 53, 63, 87, 57, 73, 84, 68, 81, 72],
-            reh: [11817, 14697, 17002, 16762, 16755, 16539, 17154, 17175, 17170, 16999, 17356],
+            wolf: [20, 63, 87, 91, 84, 90, 73, 87, 101, 106, 92],
+            reh: [11551, 19044, 20453, 20343, 20356, 20448, 20838, 20630, 20665, 20382, 20801],
         },
         2: {
-            wolf: [23, 47, 65, 85, 80, 81, 58, 58, 66, 67, 60],
-            reh: [11819, 15154, 17077, 16570, 17036, 16679, 16915, 16588, 17029, 17422, 17560],
+            wolf: [20, 61, 66, 103, 82, 92, 80, 89, 108, 91, 84],
+            reh: [11556, 19138, 20952, 20430, 20480, 20462, 20343, 20502, 20573, 20303, 20466],
         },
     },
 };
@@ -3747,11 +3882,13 @@ function bestandTreiber(T, L, gesetz) {
             beute: {
                 M: M_ART.deer,
                 verband: T.herdeSpanne("deer", 0, T.HERDE_GESETZ), // die Spalte wald (HERDE_GESETZ): der Gau-Leser trägt kein offen(i)
+                setzzeit: T.VERHALTEN.herde.setzzeit.deer,
                 frassJeJahr: T.bestandFrass(DIET.deer, B) * TJ,
             },
             jaeger: {
                 M: M_ART.wolf,
                 verband: T.herdeSpanne("wolf", 0, T.HERDE_GESETZ),
+                setzzeit: T.VERHALTEN.herde.setzzeit.wolf,
                 beuteMasse: T.VERHALTEN.jagd.beuteMasse,
                 jagdKg: TG.jagdKg,
             },

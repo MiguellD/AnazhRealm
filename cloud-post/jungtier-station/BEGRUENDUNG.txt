@@ -1,0 +1,15 @@
+Kandidat der Bahn jungtier für meisterkarte-quelle/punkte/stationen/k2-leben.js (leben.tiere.lebenszyklus#2, Schlüssel jungProzent).
+
+Befund: die Probe zählt die Jungtiere nur im Verzeichnis der nahen Regionen (`_bestandRegionen().regionen[k].tiere`). Seit Leben C2b
+lebt die Herde des Gesetzes — Rotwild und Wolf — im Revier des Gaus (`_gauRevier(k).tiere`, stamm/kreatur-erbe.js), nicht dort. Der
+Richter sagt „Jungtiere ≥ 10 % einer Herde im Frühsommer“: gezählt werden heute an der Wiese nur Fuchs und Bär, die Herde nie.
+
+Gemessen am Kopf der Bahn (Null-Renderer, Mess-Wiese −280,4/−1045,6, Sommer, 88 s Spiel-Zeit, derselbe Leser, dieselbe Klasse
+alterS < min(0,1 · tod, reif)):
+  Region allein (die Station heute):  1 von 10 Jungtiere = 10,0 % (Fuchs 0 von 4, Bär 1 von 6)
+  Gau am selben Ort (die Herde):     10 von 26 Rotwild-Kälber = 38 %
+  zusammen (der Kandidat):          11 von 36 = 30,6 %
+
+Die Änderung: je naher Region auch das Revier ihres Gaus, derselbe Leser des Spiels (`_gauRevier`), dieselbe Klasse `istJung`;
+ein Revier, das der Faden noch nicht geantwortet hat, ist leer (null → keine Tiere), kein Ersatz. Kein neuer Leser, kein Fenster
+in Wanduhr.

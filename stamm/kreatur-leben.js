@@ -94,8 +94,15 @@ class AnazhRealm_kreatur_leben {
         // Tier des Bestands, das gehen darf (`_bestandWeicht`), als Zahl in sein Tier; die Obergrenze fällt nur, wenn keiner weichen
         // darf. Bis w5-studios-k1 sagte spawn_studio „die Welt trägt nicht mehr Kreaturen", sobald der Bestand die Plätze gezeichnet
         // hatte — an der OMEN prägte keine Gattung ein Werk (gate:praegung-welt (K): kreatur 0/5, Grund obergrenze, 147 von 152).
+        // Ein AKT (`opts.akt`, das Programm: `_dslWesenSetzen`) fällt an ihr nie, solange Leiber des Bestands sie tragen: steht keiner
+        // außer Blick, wartet ihr Platz — die Zeichnung zählt den Leib des Akts (`_bestandHaelt`: ohne Bestand) und gibt die Kappe
+        // zurück, sobald der Blick einen gehen lässt; über ihr stehen höchstens so viele Leiber, wie der Bestand zeichnet. Bis
+        // lebenszyklus#2 fiel der fünfte Wurf von „erschaffe fünf glückliche wesen" an der Herde mit Kälbern im Blick (V1-Pfad, 4 von 5).
         let weicht = null;
-        if (this.state.creatures.length >= this.state.maxCreatures && !(weicht = this._bestandWeicht()))
+        const traegt =
+            opts.akt === true &&
+            this.state.creatures.filter((c) => !c.userData._bestand).length < this.state.maxCreatures;
+        if (this.state.creatures.length >= this.state.maxCreatures && !(weicht = this._bestandWeicht()) && !traegt)
             return nein("obergrenze");
         // SPIELER-KLEMME: kein Wesen materialisiert IM Spieler — näher als CREATURE_SPAWN_CLEAR_M wird
         // radial auf den Ring geschoben (deckungsgleich → Goldwinkel über den Platz im Wurf, nie über die laufende Nummer).
@@ -119,7 +126,7 @@ class AnazhRealm_kreatur_leben {
         // die Kreatur wie GEGOSSEN wiederkehrt, auch wenn die aktuelle Übergabe inzwischen anders ist.
         // Frischer Spawn (kein dialsOv) liest die aktuelle Übergabe.
         const gussOv = opts.dialsOv && typeof opts.dialsOv === "object" ? opts.dialsOv : null;
-        const group = this._buildCreatureGroup(chosenSoul, gussOv ? { dialsOv: gussOv } : undefined);
+        const group = this._buildCreatureGroup(chosenSoul, { dialsOv: gussOv || undefined, bs: opts.bodySize });
         if (!group) return nein("gestalt");
         if (weicht) this._bestandEntkoerpern(weicht); // erst der gegossene Leib nimmt den Platz (eine Absage räumt keinen)
         group.position.set(x, y, z);
@@ -2007,11 +2014,24 @@ class AnazhRealm_kreatur_leben {
             if (!bester[g] || score > bester[g].score) bester[g] = c;
             if (!alle || score > alle.score) alle = c;
         }
+        // DIE SETZZEIT (leben.tiere.lebenszyklus#2): die Geburt je Takt der Bilanz fällt in das Fenster der Gattung (tetrapoda
+        // `herde.setzzeit`), ihre Zahl je Jahr bleibt: der Takt im Fenster trägt die Würfe von n = TJ · Anteil Takten (leben-core
+        // `setzAnteil`), je einer mit p (der letzte mit seinem Bruchteil) — Erwartung n · p, kein Deckel „höchstens ein Wurf“
+        const [L, SZ, BT] = [AnazhRealm._lebenKern(), AnazhRealm._verhaltenGesetz().herde.setzzeit, AnazhRealm._bestandGesetz().B.taktS]; // prettier-ignore
+        const TJ = L.jahrS() / BT;
+        const setz = (g) => {
+            if (!SZ[g]) throw new Error(`die Gattung ${g} trägt keine Setzzeit (tetrapoda herde.setzzeit)`);
+            return SZ[g];
+        };
         const wuerfe = !bilanz
             ? [alle].filter(Boolean)
-            : Object.keys(bilanz)
-                  .filter((g) => bilanz[g].geburt > 0 && bester[g] && rng() < bilanz[g].geburt)
-                  .map((g) => bester[g]);
+            : Object.keys(bilanz).flatMap((g) => {
+                  if (!(bilanz[g].geburt > 0 && bester[g])) return [];
+                  const nT = TJ * L.setzAnteil(setz(g), uhr - BT, uhr);
+                  const w = [];
+                  for (let i = 0; i < nT; i++) if (rng() < bilanz[g].geburt * Math.min(1, nT - i)) w.push(bester[g]);
+                  return w;
+              });
         // DIE GEBURT AUS MUTTER UND VATER (leben-erbe, das Gesetz des Lebens `__lebenCore`): je Kind eine Mutter, gezogen aus den
         // REIFEN ihrer Art in der Region (`_bestandReif`) nach ihrer Wurf-Rate (`wurfGewicht`: ihr Haushalt m^¾ je Kind q·m — die
         // große Mutter gebiert seltener, Fenchel); der Vater ist das reife Tier derselben Art mit dem kleinsten Abstand zur Mutter
@@ -2024,7 +2044,6 @@ class AnazhRealm_kreatur_leben {
         // eine Kennung ist Zustand). Bis leben-erbe zählte ein Zähler der Region die Kennung, und ein Wurf der Größe aus vier
         // Bändern gab erwachsene Tiere ohne Eltern, die lebenslang gleich groß blieben.
         const R = this._bestandRegion(key, false, 0, Infinity, null, uhr);
-        const L = AnazhRealm._lebenKern();
         const kopfId = key + ":" + R.t + ":";
         let j = 0;
         for (const t of R.tiere)
@@ -2068,7 +2087,11 @@ class AnazhRealm_kreatur_leben {
                 const [a, e] = [L.gruender(n(adr)), L.umwelt(n(adr))];
                 const t = { id, soul: best.soul, g, a, e, m: null, alterS: 0, x: best.x, z: best.z };
                 t.v = wurf.length ? wurf[0].id : id;
-                t.alterS = this._bestandErbe(t).reif;
+                // DER GRÜNDER STEHT IM ALTER DES STEHENDEN BESTANDS (lebenszyklus#2, leben-core `alterImBestand`): geboren in der
+                // Setzzeit, überlebt nach der Lebenstafel der Referenz-Beute (Kitz · ab einem Jahr, leben-core ZEIT_JAGD), der
+                // Anker der Gruppe reif — bis lebenszyklus#2 stand jeder an der Reife, die Region trug kein Jungtier
+                const [E, ZB] = [this._bestandErbe(t), L.zeitJagd().beute];
+                t.alterS = L.alterImBestand(uhr, setz(g), E.tod, ZB.ueberlebenKitz, ZB.ueberlebenAdult, adr(), adr(), wurf.length ? 0 : E.reif); // prettier-ignore
                 wurf.push(t);
             }
             R.tiere.push(...wurf);
@@ -2771,6 +2794,8 @@ class AnazhRealm_kreatur_leben {
         for (const G of reihe) {
             const fehlt = G.tiere.filter((t) => soll.has(t) && !t.leib);
             if (!fehlt.length || fehlt[0]._ohneOrt > st.spielZeit) continue;
+            // die Gruppe erscheint ganz: steht der Guss der Stufe eines Jungtiers noch im Werk, wartet sie (`_wuchsBereit`)
+            if (!this._wuchsBereit(fehlt)) continue;
             if (G.gehege) {
                 this._gehegeLeiber(fehlt, G.tiere, G.ankunft);
                 continue;
@@ -2780,14 +2805,21 @@ class AnazhRealm_kreatur_leben {
         }
         // DER LEIB WÄCHST MIT SEINEM TIER (leben-erbe): je Takt trägt jeder gezeichnete Leib das Alter seines Tiers und, weicht
         // die Größe seines Erbes zur Zeit (`_bestandBs`) um mehr als 2 % von der gezeichneten, diese Größe (`_kreaturGroesseSetzen`,
-        // der EINE Schreiber der Größe: Stats und Wunde gehen mit) — das Kalb wächst an seiner Mutter heran.
-        for (const c of st.creatures) {
+        // der EINE Schreiber der Größe: Stats und Wunde gehen mit) — das Kalb wächst an seiner Mutter heran. Wächst es in die nächste
+        // Stufe seiner Gestalt (`_wuchsStufe`, lebenszyklus#2), wird es außer Blick Zahl und kehrt in ihr gegossen wieder.
+        for (const c of st.creatures.slice()) {
             const t = c.userData._bestand;
             if (!t) continue;
             c.userData.alterS = t.alterS;
             const bs = this._bestandBs(t);
             if (!(Math.abs(bs / c.userData.bodySize - 1) <= AnazhRealm.LEIB_WUCHS_TOLERANZ))
                 this._kreaturGroesseSetzen(c, bs);
+            if (
+                AnazhRealm._wuchsStufe(bs) !== c.userData.wuchs &&
+                this._wuchsBereit([t]) &&
+                this._bestandAusserBlick(c)
+            )
+                this._bestandEntkoerpern(c);
         }
     }
     // WER BLEIBT GEZEICHNET (die EINE Frage der Zeichnung und des Weichens): ein Leib außerhalb des Bestands, einer im Riss (Opfer
@@ -2977,8 +3009,10 @@ class AnazhRealm_kreatur_leben {
         // zwischen zwei Takten zeichnet nur die Ankunft: die des Spielers (`_bestandAnkunftTakt`: das ganze Bild in diesem Ruf)
         // und die eines Geheges (`_gehegeKommtAn`: seine Tiere stehen im selben Bild)
         if (st.playerMesh) this._bestandAnkunftTakt();
+        // … und die eines Gusses des Wuchses (`_wuchsBereit`: die Stufe eines Jungtiers kam aus dem Werk)
+        const wuchs = this._wuchsKam === true && !(this._wuchsKam = false);
         if (st.spielZeit - (L.lastTick || 0) < B.taktS)
-            return void (this._gehegeKommtAn() && this._bestandVerkoerpern());
+            return void ((this._gehegeKommtAn() || wuchs) && this._bestandVerkoerpern());
         L.lastTick = st.spielZeit;
         this._bestandAdoptieren();
         // DIE OFFENEN RISSE (oekologie.K2): ein Leib, den ein Riss im Nah-Kreis seinem Jäger nannte (sein Tier starb im Gesetz),
