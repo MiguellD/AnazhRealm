@@ -78,3 +78,12 @@ ist das kanonische JSON byte-gleich (geprüft, Feld für Feld). Der Spieler am B
 Partie gebeugt, der Lidschlag des Lesers) statt den des Handwerks (`pwalk`); der Blick am Blindpaar der Station
 mensch.sport.kunst#1 trennte beide Künste vorher nicht. Derselbe Akt in v1: `recipes.json` (+ Manifest). Wächter:
 gate:koerper-kern L7 („drei Künste, drei Leiber“), gate:daten-contract (dieser Fingerabdruck).
+
+**Vertrags-Akt 29.11.2026 (tier-herde — DIE HERDE IST ART × LEBENSRAUM):** `tetrapoda-core.js` neu gemintet
+(`df020d46ff54…`, der Stand nach wind-wahl → `6cc5277c7a5f…`, klang- und koerper-core byte-gleich). Geändert sind genau 16 Felder in
+`PRESETS.<tier>.fx.verhalten` (wolf · fox · bear · deer): `herde.wurf.wolf` [3, 6], `herde.wurf.deer` [3, 7],
+`herde.wurf.fox` [1, 1] und `herde.wurf.bear` [1, 1] fielen; `herde.wurf.abstandRaum` bleibt. Ohne diese Felder ist das
+kanonische JSON byte-gleich (geprüft, Feld für Feld; `PARAMS_BY_KIND` unberührt). Die Kopfzahl der Herde ist
+`HERDE_GESETZ` (außerhalb der Rezepte): die Spanne der Art im Wald und im Offenen (Rotwild [3, 7] ↔ [10, 40], Jarman 1974),
+`herdeSpanne(gattung, offenheit)` dazwischen; die feste Wald-Spalte im Rezept war ihr Zwilling. Derselbe Akt in v1:
+`recipes.json` (+ Manifest). Wächter: gate:daten-contract (dieser Fingerabdruck), Station karte2.leben.tiere.masse#1.

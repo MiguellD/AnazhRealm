@@ -3968,6 +3968,9 @@
                 const E = erdbauNormal(splats);
                 return (x, z) => erdbauFlaeche(E, x, z);
             },
+            // DER ACKER, DER LIEGT (getreide-feld): trägt der Grund am Ort einen Acker (Mitte x, z · halbe Maße · Drehung)? Die
+            // Land-Klasse (`ackerHangTraegt`) über dem Gefälle des Naturbodens — fachwerk `ortPlan` rückt den Acker am Steilhang
+            ackerLiegt: (x, z, ex, ez, phi) => ackerHangTraegt(ackerGefaelle((a, b) => hoehe(L, a, b, true), x, z, ex, ez, phi)),
         };
     }
     // DIE LAGE EINER WELT OHNE WIRT (K10): Saat → die Lage, die der Wirt einer Welt ohne Erbgut trägt (die Eingangs-Welt
@@ -7481,6 +7484,28 @@
     // Leser: die Wahl der Dorf-Zelle und ihres Grunds (Stamm `_autoSettlementCellInfo`, `_autoSettlementSiteOk`), der Acker
     // (`_stlWegeBuild`), der Plan des Prüfplatzes (Stamm `_genesisPlanAn`, Faden `genesisPlan`).
     const ORT_SIEDLUNG = Object.freeze({ mensch: Object.freeze([-0.3, -0.012]), naehrt: 0.5 });
+    // DER ACKER AM HANG (getreide-feld, Karte 2 mensch.nahrung.frucht#1): über 18 % Gefälle ist Land kein Acker mehr (USDA-NRCS Land
+    // Capability: Klasse IV 14–18 %, darüber „unsuitable for cropland“) — die Land-Klasse des Grunds, kein Gesetz der Pflanze. Das
+    // Gefälle eines Ackers (tan) ist der Betrag der Ebene durch die Höhen an den vier Ecken seines Rechtecks (Mitte x, z · halbe Maße
+    // ex, ez · Drehung phi: welt = mitte + (u·c + v·s, −u·s + v·c), die Lage des Plans und des Wirts `_ackerWelt`) über `hoeheAt`.
+    // Leser: der Plan (`ortCtx.ackerLiegt` → fachwerk `ortPlan`: ein Acker am Steilhang rückt, wo der Hang trägt, sonst fällt er
+    // gezählt) — er allein; der Wirt urteilt nie ein zweites Mal (getreide-feld 8, gate:altlasten). Bis getreide-feld 5 stand das Maß in phyto-core (ACKER_GESETZ.hangMax): der Plan,
+    // der den Acker legt, kannte es nicht.
+    const ACKER_LAND = Object.freeze({ hangMax: 0.18 });
+    function ackerGefaelle(hoeheAt, x, z, ex, ez, phi) {
+        const c = Math.cos(phi || 0);
+        const s = Math.sin(phi || 0);
+        const h = [
+            [-ex, -ez],
+            [ex, -ez],
+            [-ex, ez],
+            [ex, ez],
+        ].map(([u, v]) => hoeheAt(x + u * c + v * s, z - u * s + v * c));
+        return Math.hypot((h[1] + h[3] - h[0] - h[2]) / (4 * ex), (h[2] + h[3] - h[0] - h[1]) / (4 * ez));
+    }
+    function ackerHangTraegt(gefaelle) {
+        return Number.isFinite(gefaelle) && gefaelle <= ACKER_LAND.hangMax;
+    }
     function ortSiedlung(zeitMa, wuchs, heimat) {
         return Object.freeze({
             bau: glatt(ORT_SIEDLUNG.mensch[0], ORT_SIEDLUNG.mensch[1], zeitMa) * wuchs.oase,
@@ -10117,6 +10142,9 @@
         ortSaat: ortSaat,
         ortSaatWahl: ortSaatWahl,
         ORT_SIEDLUNG: ORT_SIEDLUNG,
+        ACKER_LAND: ACKER_LAND, // getreide-feld — die Land-Klasse des Ackers (Gefälle ≤ hangMax)
+        ackerGefaelle: ackerGefaelle, // getreide-feld — das Gefälle eines Ackers über einer Höhe (Plan und Wirt)
+        ackerHangTraegt: ackerHangTraegt, // getreide-feld — trägt das Gefälle einen Acker?
         LANDUNG: LANDUNG,
         planNormal: planNormal,
         planErbgut: planErbgut,

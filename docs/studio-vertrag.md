@@ -1183,6 +1183,10 @@ DIE SIEDLUNG DES ORTS (`ortGesetz(teil).siedlung`, in der Heimat 1): `bau` (der 
 Dauer-Frost) liest die Wahl der Dorf-Zelle, `platz` (der Prüfplatz nur in der Heimat) der Plan des Genesis-Orts; ein Dorf steht,
 wo `ortKraut` in seinem Reich `ORT_SIEDLUNG.naehrt` trägt. DIE LANDUNG: `ortLandung` (Grund an der Ankunft im Makro-Gesetz),
 die Reihe der Ort-Saaten `ortSaat` und die Wahl der Geburt `ortSaatWahl` (`LANDUNG`).
+DER ACKER AM HANG (`ACKER_LAND`, die Land-Klasse USDA-NRCS: über `hangMax` 18 % kein Acker): das Gefälle eines gedrehten
+Ackers `ackerGefaelle` (die Ebene durch die Höhen seiner vier Ecken) und das Urteil `ackerHangTraegt` — gelesen vom Plan
+(`ortCtx.ackerLiegt` → fachwerk `ortPlan`: ein Acker am Steilhang rückt, wo der Hang trägt, sonst fällt er gezählt) — vom Plan
+allein, der Wirt urteilt den Hang nie ein zweites Mal.
 DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 Geladen vom Stamm (vor `stamm/`), vom Terrain-Labor (vor `foundry-core.js`), vom voxel-worker (`importScripts` mit `?v=`),
 vom Foundry-Worker und vom Makro-Worker des Studios. Es gibt keinen Spiegel: kein Leser rechnet eine dieser Formeln nach (die Boden-Farbe liest `schnee`, das Bild und der Körper `eisDicke`, der Feld-Zeichner und der Fern-Ring `hoehe`, die
