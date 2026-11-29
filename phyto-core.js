@@ -8121,9 +8121,6 @@
             halmBreiteM: 0.006,
             blattBreiteM: 0.014,
         }),
-        // DER HANG, DEN EIN PFLUG TRÄGT (Gefälle als tan): über 18 % ist Land kein Acker mehr (USDA-NRCS Land Capability:
-        // Klasse IV 14–18 %, darüber „unsuitable for cropland“) — dort liegt kein Acker, der Grund bleibt Wiese
-        hangMax: 0.18,
         saatPhase: 0,
     });
     // DER BESTAND DES ACKERS (rein): { pflanzenM2, halmeM2, reiheM, jeReiheM } — die Pflanzen und Halme je m² aus dem Gesetz
@@ -8138,10 +8135,8 @@
             jeReiheM: pflanzen * B.reiheM,
         };
     }
-    // TRÄGT DER HANG EINEN ACKER? `gefaelle` als tan (Höhe je waagrechtem Meter über dem Rechteck des Ackers)
-    function ackerHangTraegt(gefaelle) {
-        return Number.isFinite(gefaelle) && gefaelle <= ACKER_GESETZ.hangMax;
-    }
+    // DER HANG, DEN EIN PFLUG TRÄGT, ist die Land-Klasse des Grunds (gelaende-core `ACKER_LAND` · `ackerHangTraegt`): der Plan, der den
+    // Acker legt (fachwerk `ortPlan`), liest sie dort — bis getreide-feld 5 stand das Maß hier, wo der Plan es nicht sah
     // DER STAND DES ACKERS `tage` nach seiner Saat (rein): { tage, hoeheM, reife, deckung, stoppel, farbe (sRGB-Zahl) } — vor der
     // Saat (tage < 0) und nie bestellt: null (der Acker liegt brach, nur sein gemalter Grund)
     function ackerStand(tage) {
@@ -8673,7 +8668,6 @@
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)
         ackerTage: ackerTage, // acker-kette — die Tage seit der Saat des Dorfs zur Phase des Jahrs
         ackerBestand: ackerBestand, // getreide-feld — Pflanzen und Halme je m² aus Saat × Feldaufgang × Bestockung, die Drillreihe
-        ackerHangTraegt: ackerHangTraegt, // getreide-feld — trägt das Gefälle einen Acker (≤ hangMax)?
         WIND_GLSL: WIND_GLSL, // K19 — die GLSL-Algebra des Terms (Labor)
         LAUB_LICHT: LAUB_LICHT, // K19 — Durchlass des Blatts (tau = T/R je Laub/Nadel) und die Vorwärts-Keule
         laubDurchlass: laubDurchlass, // K19 — DER EINE Laub-Licht-Term über einer Algebra (Welt-Stoff, Labor-Shader, Linse)

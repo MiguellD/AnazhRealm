@@ -3041,37 +3041,20 @@ class AnazhRealm_siedlung_wege {
 
     // OB EIN ACKER LIEGT (das EINE Urteil des Wirts; Leser: das Register `_stlWegeBuild` und die Orte der Bewohner
     // `_bewohnerListe` → koerper `tagesOrte` feldLiegt): auf Land; DER ACKER FOLGT DEM HANG, DEN EIN PFLUG TRÄGT (getreide-feld,
-    // phyto `ackerHangTraegt`: das Gefälle der Ebene durch die vier Ecken — am Steilhang liegt kein Acker, sein Grund bleibt Wiese;
-    // bis hier lagen am Messort dorf 8 von 10 Äckern über 18 %, Median 42 %: das Korn stand als schmales Band am Steilhang, frucht#1
-    // R11 am e80f9c5d); DER ACKER TRÄGT DEN WUCHS DES ORTS (Reise, w28-reise-ort: gelaende-core `ortKraut` ≥ `ORT_SIEDLUNG.naehrt`,
-    // die Heimat 1): wo der Grund an seiner Mitte die Krautschicht nicht trägt (die Wüste fern vom Wasser), liegt kein Acker.
+    // gelaende-core `ackerHangTraegt` über `ackerGefaelle`, die Ebene durch die vier Ecken auf der gezeichneten Höhe — dieselbe
+    // Land-Klasse, mit der der Plan den Acker legt, fachwerk `ortPlan` über `ortCtx.ackerLiegt`; am Steilhang liegt kein Acker, sein
+    // Grund bleibt Wiese; bis getreide-feld lagen am Messort dorf 8 von 10 Äckern über 18 %, Median 42 %); DER ACKER TRÄGT DEN WUCHS DES
+    // ORTS (Reise, w28-reise-ort: gelaende-core `ortKraut` ≥ `ORT_SIEDLUNG.naehrt`, die Heimat 1): wo der Grund an seiner Mitte die
+    // Krautschicht nicht trägt (die Wüste fern vom Wasser), liegt kein Acker.
     _ackerLiegt(wx, wz, fd) {
         if (!this._landAt(wx, wz, 0.2)) return false;
-        if (!globalThis.__phytoCore.ackerHangTraegt(this._ackerGefaelle(wx, wz, fd.ex, fd.ez, fd.phi || 0)))
-            return false;
-        const WO = this._gelaende().ort.wuchs;
         const KG = globalThis.__gelaendeCore;
+        const g = KG.ackerGefaelle((x, z) => this.getTerrainHeightAt(x, z), wx, wz, fd.ex, fd.ez, fd.phi || 0);
+        if (!KG.ackerHangTraegt(g)) return false;
+        const WO = this._gelaende().ort.wuchs;
         if (WO.decke >= KG.ORT_SIEDLUNG.naehrt) return true;
         const wy = this.getTerrainHeightAt(wx, wz);
         return Number.isFinite(wy) && KG.ortKraut(WO, this._ortNass(wx, wz, wy)) >= KG.ORT_SIEDLUNG.naehrt;
-    }
-
-    // DAS GEFÄLLE EINES ACKERS (tan, rein über dem Gesetz der Höhe): die Ebene durch die Höhen an den vier Ecken seines Rechtecks
-    // (Mitte x, z · halbe Maße ex, ez · Drehung phi, dieselbe Lage wie `_ackerWelt`), ihr Betrag
-    _ackerGefaelle(x, z, ex, ez, phi) {
-        const a = { x, z, phi };
-        const h = [
-            [-ex, -ez],
-            [ex, -ez],
-            [-ex, ez],
-            [ex, ez],
-        ].map(([u, v]) => {
-            const [wx, wz] = AnazhRealm._ackerWelt(a, u, v);
-            return this.getTerrainHeightAt(wx, wz);
-        });
-        const gu = (h[1] + h[3] - h[0] - h[2]) / (4 * ex);
-        const gv = (h[2] + h[3] - h[0] - h[1]) / (4 * ez);
-        return Math.hypot(gu, gv);
     }
     // DER SCHLÜSSEL EINES ACKERS (das Register `state.aecker`, die Tat „bestellen"): seine Mitte auf den Meter
     static _ackerSchluessel(x, z) {

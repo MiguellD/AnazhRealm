@@ -1661,6 +1661,39 @@ function feldwegQuertUrteil(FC) {
 // je 0,5 m höchstens um das Gefälle des Gesetzes (`ORT_GESETZ.gefaelle` 12 % → 0,06 m). Bis K hatte jeder Weg an der
 // Kreuzung sein eigenes Profil, die letzte Trasse gewann: 0,15–0,67 m je 0,5 m (T 0,61 · X 0,67 · Knick 0,36 · Fort 0,36),
 // in der Metropole 60 Stellen, an denen jeder Wagen stand. `stoer` (Selbsttest) hebt die Fahrbahn des zweiten Wegs um 0,3 m.
+// DER ACKER LIEGT, WO DER HANG TRÄGT (getreide-feld, Karte 2 mensch.nahrung.frucht#1, fachwerk `ortPlan` Schritt 5): ein Grund, steil
+// westlich der Achse x = 0 (Gefälle 0,4), flach östlich; drei Äcker — A liegt schon (flach, bleibt byte-gleich), B am Steilhang mit
+// flachem Grund in Reichweite (rückt, liegt nach dem Gesetz der Land-Klasse und steht frei vom Weg, der ihm den nächsten Platz
+// sperrt), C tief im Steilhang (fällt, gezählt in `felderGefallen`). Leser: fachwerk `ortPlan` über `ctx.ackerLiegt` (gelaende-core
+// `ortCtx`), der Wirt `_ackerLiegt`.
+function ackerHangUrteil(FC, Gb) {
+    const hoeheAt = (x, z) => (x < 0 ? -x * 0.4 : 0) + z * 0.02;
+    const ctx = {
+        hoeheAt,
+        flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
+        ackerLiegt: (x, z, ex, ez, phi) => Gb.ackerHangTraegt(Gb.ackerGefaelle(hoeheAt, x, z, ex, ez, phi)),
+    };
+    const A = { cx: 30, cz: 30, phi: 0, ex: 6, ez: 4 };
+    const B = { cx: -6, cz: 0, phi: 0, ex: 6, ez: 4 };
+    const C = { cx: -80, cz: 0, phi: 0, ex: 6, ez: 4 };
+    // der Weg sperrt B den Platz 4 m östlich (cx −2: der Acker reicht bis x 4, der Weg läuft bei x 6 quer)
+    const roads = [{ w: 3, pts: [-40, -20, 0, 20, 40].map((z) => ({ x: 6, z })) }];
+    const v2 = FC.ortPlan({ slots: [], roads, laternen: [], felder: [A, B, C] }, { x: 0, z: 0 }, ctx); // BÜHNE: reines ortPlan-Fixture am Hang
+    const f = v2.felder || [];
+    const fehl = [];
+    const liegt = (q) => ctx.ackerLiegt(q.cx, q.cz, q.ex, q.ez, q.phi);
+    if (f.length !== 2) fehl.push(`${f.length} Äcker im Plan (Soll 2: A bleibt, B rückt, C fällt)`);
+    if (!f[0] || JSON.stringify(f[0]) !== JSON.stringify(A)) fehl.push(`der liegende Acker A blieb nicht byte-gleich (${JSON.stringify(f[0])})`);
+    const b = f[1];
+    if (!b) fehl.push("der Acker B am Hang fehlt");
+    else {
+        if (!liegt(b)) fehl.push(`der Acker B liegt am Hang ${Gb.ackerGefaelle(hoeheAt, b.cx, b.cz, b.ex, b.ez, b.phi).toFixed(2)} bei ${b.cx}/${b.cz}`);
+        if (FC.distPunktOBB && roads[0].pts.some((p) => FC.distPunktOBB(p.x, p.z, b) < roads[0].w / 2)) fehl.push(`der Acker B liegt auf dem Weg bei ${b.cx}/${b.cz}`);
+    }
+    if (v2.felderGefallen !== 1) fehl.push(`gefallen ${v2.felderGefallen} (Soll 1: C tief im Steilhang)`);
+    return { gruen: !fehl.length, wo: fehl.join(" · "), je: f.map((q) => [q.cx, q.cz]), gefallen: v2.felderGefallen };
+}
+
 function kreuzungsUrteil(FC, Gb, o = {}) {
     const lauf = (dx, dz, n, w, x0 = 0) => ({
         pts: Array.from({ length: n }, (_, i) => ({ x: x0 + dx * i * 3, z: dz * i * 3 })),
@@ -2173,6 +2206,19 @@ hauptLauf(async () => {
                 `Gesetz ${k0.max.toFixed(3)} · Mutante ${k1.max.toFixed(3)} (${k1.wo})`
             );
         }
+        // V-AH (getreide-feld): der Acker liegt, wo der Hang trägt — das Gesetz GRÜN, der Kern ohne den Schritt 5 (`ortPlan`: jeder
+        // Acker bleibt, wo das Layout ihn legte) ROT beim Namen
+        {
+            require(path.join(root, "gelaende-core.js"));
+            const ah = ackerHangUrteil(FC, globalThis.__gelaendeCore);
+            const m = kernMutante(kernText(), [["                if (liegt(f0)) {", "                if (true) {"]]);
+            const u = m.text ? ackerHangUrteil(kernAusText(m.text, "acker-bleibt"), globalThis.__gelaendeCore) : null;
+            check(
+                "Selbst-Test AH ACKER AM HANG: das Gesetz GRÜN · der Kern, der jeden Acker liegen lässt, wo das Layout ihn legte, ROT beim Namen",
+                ah.gruen && !!u && !u.gruen && /Äcker im Plan|am Hang/.test(u.wo),
+                `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
+            );
+        }
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz
         // GRÜN; ROT beim Namen ZIPF: gleich große Siedlungen, jede Stufe so groß wie die erste, ein Export ohne Graph, einer
         // ohne Mauer (Z1: keine Stadt), kein Rang
@@ -2478,6 +2524,16 @@ hauptLauf(async () => {
             SV.fehl.slice(0, 4).join(" · ")
         );
         if (process.argv.includes("--nur-z")) process.exit(errs.length ? 1 : 0);
+
+        console.log("=== TEIL AH: DER ACKER LIEGT, WO DER HANG TRÄGT (getreide-feld, mensch.nahrung.frucht#1) ===");
+        require(path.join(root, "gelaende-core.js"));
+        const AH = ackerHangUrteil(FC, globalThis.__gelaendeCore);
+        console.log("ACKER-HANG " + JSON.stringify({ je: AH.je, gefallen: AH.gefallen }));
+        check(
+            `AH1 ACKER AM HANG: der liegende Acker bleibt byte-gleich, der am Steilhang rückt auf tragenden Grund frei vom Weg, der tief im Hang fällt gezählt — ${AH.wo || "grün"}`,
+            AH.gruen
+        );
+        if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
 
         console.log("=== TEIL K: DIE KREUZUNG IST EINE FLÄCHE (Leiter mensch.netz.verkehr) ===");
         require(path.join(root, "gelaende-core.js"));

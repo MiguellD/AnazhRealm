@@ -26,6 +26,7 @@ const { urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
 require("../koerper-core.js");
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
 require("../phyto-core.js");
+require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
 require("../tetrapoda-core.js"); // die Froude-Einheit des Gangs (das Können, K3)
 require("../schmiede-core.js"); // das Stoff-Gesetz der Stoffstrom-Kette (Verhüttung, das Eisen des Werkzeugs, Teil D)
 const core = globalThis.__koerperCore;
@@ -745,11 +746,13 @@ function bestandUrteil(C0, mutante = null) {
 // voller Reife, nach der Ernte die Stoppel; `ackerTage` liegt in [0, Jahr). Täter (Selbsttest): „die Scheune erntet nicht" (der
 // Ruf legt nur den Verbrauch an), „die Ernte erzeugt Ware" (die Scheune bekommt, was das Werk nicht gab), „der Acker wächst nicht"
 // (der Stand bleibt flach), „der Bestand steht dünn" (67 Halme/m² auf 0,3-m-Kämmen, der Stand bis getreide-feld), „der Acker liegt
-// am Steilhang" (jedes Gefälle trägt). C4/C5 lesen phyto `ackerBestand` · `ackerHangTraegt`. Leser: der Wirt (`_scheuneAnlegen`,
+// am Steilhang" (jedes Gefälle trägt). C4 liest phyto `ackerBestand`, C5 die Land-Klasse gelaende-core `ackerHangTraegt` über
+// `ackerGefaelle` (dieselbe, mit der fachwerk `ortPlan` den Acker legt). Leser: der Wirt (`_scheuneAnlegen`,
 // `_scheuneFassen`, `_bestandBild`, `_ackerKoerperTakt`, `_ackerHalme`, das Register der Äcker in `_stlWegeBuild`).
 function ackerUrteil(C0, P0, mutante = null) {
     const C = Object.assign({}, C0);
     const P = Object.assign({}, P0);
+    const LK = Object.assign({}, globalThis.__gelaendeCore);
     if (mutante === "ohneErnte") C.scheuneFassen = (S, w, h) => (C0.bestandFassen(S, h), 0);
     if (mutante === "erzeugt")
         C.scheuneFassen = (S, werke, h) => {
@@ -760,7 +763,7 @@ function ackerUrteil(C0, P0, mutante = null) {
     if (mutante === "flach") P.ackerStand = (t) => Object.assign({}, P0.ackerStand(t), { hoeheM: 0 });
     // die Täter des Bestands: der alte Stand (je 0,3-m-Kamm 30 Blätter je 1,5 m: 67 Halme/m²) und der Acker an jedem Hang
     if (mutante === "duenn") P.ackerBestand = () => ({ pflanzenM2: 22, halmeM2: 30 / (0.3 * 1.5), reiheM: 0.3, jeReiheM: 22 * 0.3 });
-    if (mutante === "steil") P.ackerHangTraegt = () => true;
+    if (mutante === "steil") LK.ackerHangTraegt = () => true;
     if (mutante === "phantom") C.tagesOrte = (plan, steht, wild) => C0.tagesOrte(plan, steht, wild);
     const rot = [];
     const h0 = 3 * 24;
@@ -809,9 +812,12 @@ function ackerUrteil(C0, P0, mutante = null) {
     const BS = typeof P.ackerBestand === "function" ? P.ackerBestand() : null;
     if (!BS || !(BS.halmeM2 >= 500 && BS.halmeM2 <= 750) || !(BS.reiheM >= 0.1 && BS.reiheM <= 0.17))
         rot.push(`C4 der Bestand steht dünn: ${BS ? BS.halmeM2.toFixed(0) + " Halme/m² in Reihen zu " + BS.reiheM + " m" : "der Kern trägt keinen Bestand (phyto ackerBestand)"} (Band 500–750 Halme/m², Reihe 0,10–0,17 m)`);
-    // C5 DER HANG, DEN EIN PFLUG TRÄGT: 10 % trägt einen Acker, 42 % (der Median am Messort dorf bis getreide-feld) nicht
-    const hang = typeof P.ackerHangTraegt === "function" ? [P.ackerHangTraegt(0.1), P.ackerHangTraegt(0.42)] : null;
-    if (!hang || !hang[0] || hang[1]) rot.push(`C5 der Acker liegt am Steilhang: ${hang ? "10 % trägt " + hang[0] + ", 42 % trägt " + hang[1] : "der Kern trägt kein Hang-Maß (phyto ackerHangTraegt)"} (Soll: ≤ 18 % USDA-NRCS)`);
+    // C5 DER HANG, DEN EIN PFLUG TRÄGT: 10 % trägt einen Acker, 42 % (der Median am Messort dorf bis getreide-feld) nicht — gemessen
+    // als Gefälle (`ackerGefaelle`) eines gedrehten Ackers 12 × 8 m auf einer Ebene dieser Neigung
+    const ebene = (k) => (x, z) => 0.6 * k * x + 0.8 * k * z;
+    const hangAn = (k) => LK.ackerHangTraegt(LK.ackerGefaelle(ebene(k), 40, -20, 6, 4, 0.7));
+    const hang = typeof LK.ackerHangTraegt === "function" && typeof LK.ackerGefaelle === "function" ? [hangAn(0.1), hangAn(0.42)] : null;
+    if (!hang || !hang[0] || hang[1]) rot.push(`C5 der Acker liegt am Steilhang: ${hang ? "10 % trägt " + hang[0] + ", 42 % trägt " + hang[1] : "der Kern trägt kein Hang-Maß (gelaende-core ackerHangTraegt · ackerGefaelle)"} (Soll: ≤ 18 % USDA-NRCS)`);
     // C6 KEIN ACKER OHNE LAGE (getreide-feld): ein Acker, den der Wirt verwirft (`_ackerLiegt` → `feldLiegt`), ist kein Ort der
     // Bewohner — bis hier gingen sie zur Arbeit auf die 7 Äcker am Steilhang, die das Register nicht mehr malt
     const fo = C.tagesOrte({ slots: [], felder: [{ cx: 40, cz: 0, ex: 8, ez: 5 }, { cx: -40, cz: 0, ex: 8, ez: 5 }] }, null, null, (j) => j === 0);
