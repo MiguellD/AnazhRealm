@@ -14,7 +14,8 @@
 //                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`);
 //                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit). Ohne Browser:
 //                   B13 der Fisch folgt der Primärproduktion (Ryther, r ≥ 0,6 über 72 Säulen), B14 Lachs und Wal kommen in
-//                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster.
+//                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster, B15 das Größenspektrum vom Plankton
+//                   bis zum Wal fällt mit −1 ±0,2 (Sheldon, 72 Säulen), der Faden und der Satz der Reise lesen es.
 //   U (Q7-Gestalt)  die Ufer-Farbe quer zum Fluss springt nie, Worker und Main färben gleich; der Schilf-Bezug springt nie (U3).
 //   K10 · K11 · W2  die Decke über trockenen Höhlen (Spieler, Kamera, Tier, Wagen lesen dort kein Wasser); der Wagen watet,
 //                   das Boot treibt ohne Nicken mit dem Grund, auch im Rand-Streifen des Sees.
@@ -821,6 +822,22 @@ function planktonUrteil(quelle, kern) {
     return { v, aus };
 }
 
+// DER PLANET-FADEN IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js mit denselben Kernen —
+// der EINE Leser seiner Quelle für B13 und B15; `quelle` wandelt den Text (die Mutante des Fadens), `kern` den tetrapoda-Kern.
+// → der Scope mit `planktonAmOrt`, oder null ohne die Funktion
+function planktonFaden(quelle, kern) {
+    const WB = require("./lib/welt-boot.cjs");
+    const vw = (quelle || ((x) => x))(WB.ausDatei("voxel-worker.js"));
+    const i = vw.indexOf("function planktonAmOrt(");
+    if (i < 0) return null;
+    const sb = WB.fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+    sb.G = sb.__gelaendeCore;
+    sb.importScripts = () => {};
+    if (kern) sb.__tetrapodaCore = kern(sb.__tetrapodaCore);
+    require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
+    return sb;
+}
+
 // B13 DAS NETZ (karte2.leben.wasser.netz#3, ohne Browser): der Fisch folgt der Primärproduktion — gelaende-core `planktonJahr`
 // trägt die Produktion der Säule (`pp`, gC m⁻² a⁻¹), tetrapoda `fischNetz` führt sie über die Stufen der Provinz (Ryther 1969:
 // 50 · 100 · 300 gC → 5 · 3 · 1,5 Stufen zu 10 · 15 · 20 %) zum Schwarm und zum Räuber; über 72 Säulen (8 Breiten × 3 Tiefen ×
@@ -865,14 +882,9 @@ function netzUrteil(quelle, kern) {
     if (stammLib.fehlt("_fischNetzAt", /\.produktionTyp\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischNetzAt` liest die Produktion (`produktionTyp`) nicht");
     // der Planet-Faden IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js läuft mit denselben
     // Kernen; sein Schwarm ist das Netz der Produktion SEINER Säule (`ppGC`), und der Auftrieb trägt ≥ 100 × den offenen Ozean
-    const vw = (quelle || ((t) => t))(require("./lib/welt-boot.cjs").ausDatei("voxel-worker.js"));
-    const i = vw.indexOf("function planktonAmOrt(");
-    if (i < 0) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
+    const sb = planktonFaden(quelle);
+    if (!sb) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
     else {
-        const sb = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
-        sb.G = sb.__gelaendeCore;
-        sb.importScripts = () => {};
-        require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
         const K = { neigungRad: 0.4091, g: 9.80665 };
         const [o, a] = [0, 1].map((z) => sb.planktonAmOrt(0, K, 3682, z));
         const soll = (p) => sb.__tetrapodaCore.fischNetz(p.ppGC, sb.__tetrapodaCore.FISCH_GESETZ).schwarmG;
@@ -881,6 +893,69 @@ function netzUrteil(quelle, kern) {
         if (!(nah(o) && nah(a) && a.fisch.schwarmG >= 100 * o.fisch.schwarmG))
             v.push(`der Planet-Faden ohne Netz: \`planktonAmOrt\` sagt Schwarm ${aus.faden.offen} (offen) / ${aus.faden.auf} g/m² (Auftrieb) — nicht das Netz seiner Produktion ${o.ppGC} / ${a.ppGC} gC`);
     }
+    return { v, aus };
+}
+
+// B15 DAS GRÖSSENSPEKTRUM (karte2.leben.wasser.netz#4, ohne Browser): tetrapoda `fischSpektrum` trägt jede Säule mit Produktion
+// in Klassen vom Phytoplankton der Mischschicht (gelaende-core `planktonJahr` .phytoC) bis zum Wal; das normalisierte Biomasse-
+// Spektrum (Biomasse ÷ Breite der Klasse über der Masse, log-log) fällt an jeder der 72 Säulen mit −1 ±0,2 (Sheldon et al. 1972),
+// an der Stufe des Schwarms trägt es dessen Biomasse (`fischNetz` schwarmG); der Planet-Faden (`planktonAmOrt` → `spektrum`, im vm)
+// antwortet mit demselben Spektrum, der Satz der Reise auf das Meer liest es. `quelle` (ein Wandel von Stamm und Faden) die
+// Mutanten „der Faden ohne Spektrum“ und „der Satz ohne Spektrum“, `kern` „eine Größenklasse“ und „die Kette ohne Verlust“.
+// → die Abweichungen beim Namen
+function nbssSteigung(S) {
+    const q = Math.sqrt(S.ppmr);
+    const X = S.klassen.map(([m]) => Math.log10(m));
+    const Y = S.klassen.map(([m, b]) => Math.log10(b / (m * (q - 1 / q))));
+    const mx = X.reduce((a, x) => a + x, 0) / X.length;
+    const my = Y.reduce((a, x) => a + x, 0) / Y.length;
+    let [sxy, sxx] = [0, 0];
+    X.forEach((x, k) => ((sxy += (x - mx) * (Y[k] - my)), (sxx += (x - mx) ** 2)));
+    return sxx > 0 ? sxy / sxx : NaN;
+}
+function spektrumUrteil(quelle, kern) {
+    const K0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+    const G = K0.__gelaendeCore;
+    const T = kern ? kern(K0.__tetrapodaCore) : K0.__tetrapodaCore;
+    const v = [];
+    const F = T.FISCH_GESETZ;
+    if (typeof T.fischSpektrum !== "function" || !(F && F.spektrum))
+        return { v: ["tetrapoda-core trägt kein Spektrum (fischSpektrum / FISCH_GESETZ.spektrum fehlt) — eine Größenklasse im Wasser"] };
+    const RAD = Math.PI / 180;
+    const st = [];
+    let kurz = null;
+    for (const b of [0, 10, 20, 30, 40, 50, 60, 70])
+        for (const t of [100, 1000, 3682])
+            for (const z of [0, 0.5 / 30, 1 / 30]) {
+                const J = G.planktonJahr(b * RAD, 0.4091, t, z, 9.80665);
+                const S = J.pp > 0 ? T.fischSpektrum(J.pp, J.phytoC, F) : null;
+                if (!S) continue;
+                const k = S.klassen;
+                if (!kurz && !(k.length >= 4 && k[0][0] <= 1e-6 && k[k.length - 1][0] * Math.sqrt(S.ppmr) >= F.spektrum.walG)) kurz = { b, t, z, n: k.length, von: k[0][0], bis: k[k.length - 1][0] };
+                st.push(nbssSteigung(S));
+            }
+    const aus = { saeulen: st.length, min: Math.min(...st), max: Math.max(...st), median: rang(st.slice().sort(aufsteigend)) };
+    if (st.length < 50) v.push(`das Spektrum steht an ${st.length} von 72 Säulen (Soll ≥ 50)`);
+    if (kurz) v.push(`das Spektrum reicht nicht vom Plankton bis zum Wal: ${kurz.n} Klassen von ${kurz.von.toPrecision(2)} bis ${kurz.bis.toPrecision(2)} g (Breite ${kurz.b}°, Säule ${kurz.t} m)`);
+    const raus = st.filter((x) => !(Math.abs(x + 1) <= 0.2));
+    if (raus.length) v.push(`das Spektrum fällt nicht mit −1 ±0,2: an ${raus.length} von ${st.length} Säulen, Steigung ${aus.min.toFixed(3)} … ${aus.max.toFixed(3)} (Sheldon 1972)`);
+    // an der Stufe des Schwarms (der offene Ozean: 5 Stufen) trägt das Spektrum die Biomasse des Netzes
+    const J5 = G.planktonJahr(0, 0.4091, 100, 0, 9.80665);
+    const S5 = T.fischSpektrum(J5.pp, J5.phytoC, F);
+    const N5 = T.fischNetz(J5.pp, F);
+    if (S5 && Number.isInteger(N5.stufen) && S5.klassen[N5.stufen] && !(Math.abs(S5.klassen[N5.stufen][1] - N5.schwarmG) <= 0.01 * N5.schwarmG))
+        v.push(`das Spektrum ohne den Schwarm: Klasse ${N5.stufen} trägt ${S5.klassen[N5.stufen][1].toPrecision(3)} g/m², das Netz ${N5.schwarmG.toPrecision(3)}`);
+    // der Planet-Faden IM FADEN (vm, wie B13): `planktonAmOrt` antwortet mit dem Spektrum seiner Säule
+    const sb = planktonFaden(quelle, kern);
+    if (sb) {
+        const o = sb.planktonAmOrt(0.7, { neigungRad: 0.4091, g: 9.80665 }, 3682, 0);
+        const J = G.planktonJahr(0.7, 0.4091, 3682, 0, 9.80665);
+        const S = T.fischSpektrum(J.pp, J.phytoC, F);
+        const gleich = o.spektrum && S && o.spektrum.klassen.length === S.klassen.length && o.spektrum.klassen.every(([m, b], k) => Math.abs(m / S.klassen[k][0] - 1) < 1e-3 && Math.abs(b / S.klassen[k][1] - 1) < 1e-3);
+        aus.faden = o.spektrum ? o.spektrum.klassen.length : 0;
+        if (!gleich) v.push(`der Planet-Faden ohne Spektrum: \`planktonAmOrt\` antwortet mit ${o.spektrum ? o.spektrum.klassen.length + " Klassen" : "keinem"} (das Gesetz: ${S ? S.klassen.length : 0})`);
+    } else v.push("der Planet-Faden ohne Spektrum: voxel-worker trägt kein `planktonAmOrt`");
+    if (stammLib.fehlt("chatSystemPatterns", /pl\.spektrum\b/, quelle)) v.push("der Satz ohne Spektrum: die Reise auf das Meer liest `spektrum` nicht");
     return { v, aus };
 }
 
@@ -1416,6 +1491,20 @@ function selbsttest() {
         const ok = !p.v.length && m.v.some((x) => x.startsWith("der Lauf ohne Zug")) && f.v.some((x) => x.startsWith("kein Zug in seinem Monat")); // prettier-ignore
         console.log(`  ${ok ? "✅" : "❌"} B14 ZUG an der Quelle: ${p.v.join(" · ") || `Lachs im Monat ${p.aus.lachs} (Feld 6,7), Wal am Futtergrund ${p.aus.walPol} (3,3), in den Tropen ${p.aus.walTropen} (10,8)`} · Mutante Lauf ohne Zug → ${m.v.find((x) => x.startsWith("der Lauf ohne")) ? "ist ROT" : "blieb grün"} · Mutante Zug ohne Jahreszeit → ${f.v.find((x) => x.startsWith("kein Zug")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
         if (!ok) fehler.push("B14 ZUG: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
+    // B15 SPEKTRUM an der Quelle (ohne Browser): vom Plankton bis zum Wal, Steigung −1 ±0,2 an 72 Säulen, der Faden und der Satz
+    // lesen es — die Mutanten „eine Größenklasse“, „die Kette ohne Verlust“, „der Faden ohne Spektrum“, „der Satz ohne Spektrum“
+    {
+        const p = spektrumUrteil();
+        const eine = spektrumUrteil(null, (T) => Object.assign({}, T, { fischSpektrum: () => ({ klassen: [[300, 1]], ppmr: 10, zelleUm: 0 }) }));
+        const verlust = spektrumUrteil(null, (T) => Object.assign({}, T, { FISCH_GESETZ: Object.assign({}, T.FISCH_GESETZ, { netz: Object.assign({}, T.FISCH_GESETZ.netz, { provinzen: ((T.FISCH_GESETZ.netz || {}).provinzen || []).map((q) => [q[0], q[1], 1, q[3]]) }) }) })); // prettier-ignore
+        const faden = spektrumUrteil((t) => t.replace(/spektrum: S &&/g, "spektrum: null &&"));
+        const satz = spektrumUrteil((t) => t.replace(/pl\.spektrum\b/g, "pl.spektrumNie"));
+        const fiel = (u, w) => u.v.some((x) => x.startsWith(w));
+        const ok = !p.v.length && fiel(eine, "das Spektrum reicht nicht") && fiel(verlust, "das Spektrum fällt nicht") && fiel(faden, "der Planet-Faden ohne Spektrum") && fiel(satz, "der Satz ohne Spektrum"); // prettier-ignore
+        const m = (u, w) => (fiel(u, w) ? "ist ROT" : "blieb grün");
+        console.log(`  ${ok ? "✅" : "❌"} B15 SPEKTRUM an der Quelle: ${p.v.join(" · ") || `Steigung ${p.aus.min.toFixed(3)} … ${p.aus.max.toFixed(3)} (Median ${p.aus.median.toFixed(3)}) über ${p.aus.saeulen} Säulen, der Faden ${p.aus.faden} Klassen`} · Mutante eine Größenklasse → ${m(eine, "das Spektrum reicht nicht")} · Mutante Kette ohne Verlust → ${m(verlust, "das Spektrum fällt nicht")} · Mutante Faden ohne Spektrum → ${m(faden, "der Planet-Faden ohne Spektrum")} · Mutante Satz ohne Spektrum → ${m(satz, "der Satz ohne Spektrum")}`); // prettier-ignore
+        if (!ok) fehler.push("B15 SPEKTRUM: " + (p.v[0] || "eine Mutante fiel nicht"));
     }
     // N1 an der lebenden Quelle (ohne Browser, der Wirt in node): das Boot des Anlegers folgt dem Spiegel — und die Mutante fällt
     // beim Namen: der beim Bau eingefrorene Spiegel (die Lage des Boots fest)
