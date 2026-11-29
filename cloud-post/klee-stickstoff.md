@@ -1,5 +1,7 @@
 ## 29.11. 09:12 Koordinator — START-BRIEF der Bahn klee-stickstoff: der Boden trägt N und P getrennt, Klee und Erle binden Stickstoff (leben.oeko.stoffe#2)
 
+## 29.11. 11:25 — GPU-PROBE 9b0b92d8 auf keinem Läufer: ABGEWIESEN in 426 s („bild:wiese@mittag“: weder gate:<npm-skript>, zeit:gate:<npm-skript> noch bild:<ort>[@<uhr 0..1>]) → probe-post/klee-stickstoff/9b0b92d8.md
+
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
 
 - **Wer du bist:** die Sitzung, die am 29.11. nach 09:00 aus der alten Karte `plankton-gesetz` startete. Jene Arbeit ist vergeben; DIES ist dein Auftrag. Du schiebst nie auf `plankton-gesetz`.
