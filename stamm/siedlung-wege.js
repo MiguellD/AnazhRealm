@@ -2246,20 +2246,18 @@ class AnazhRealm_siedlung_wege {
                     }
                 }
         }
-        // JE WERK-FADEN EIN PLAN DER FERNE (stadt-zehntausend-2): die nächsten Kacheln ohne Plan melden sich (`_ortMelden`, der
-        // Export im Faden im EINEN Rang am Ort der Kachel: der nahe Wald und der Export des Erwachens gehen vor) — so viele im Flug,
-        // wie die Maschine Werk-Fäden trägt (`_foundryFaedenZahl`). Eine Kachel, deren Ort auf ihr Wasser wartet (`_zellOrt`
-        // undefined), hält die nächste nicht auf. Bis hier flog EIN Plan, und die nächste Kachel wartete, bis er stand: headless an
-        // „dorf 7 9310“ (Radeon-Laptop, Null-Welt) kam ab 42 s je 0,4–1,1 s EINE Kachel (Raster 0,2–0,4 s, Export 0,3–0,6 s), ≈ 107
-        // Häuser je Sekunde — 9 310 brauchten so 87 s, auch ohne jedes Warten davor.
+        // JEDE KACHEL OHNE PLAN BESTELLT IHN (stadt-zehntausend-5): die Kacheln ohne Plan melden sich (`_ortMelden`), die nächsten
+        // zuerst — die EINE Schlange der Foundry ordnet ihre Exporte nach der Dringlichkeit (`_foundryAuftragD2`: der Plan bringt
+        // seine Häuser an den Schirm), keine Kappe der Ferne hält sie zurück. Je Takt fragen höchstens zwei je Werk-Faden nach
+        // ihrem Ort (`_zellOrt`; eine offene Kachel bestellt ihr Wasser und hält die nächste nicht auf). Bis hier flogen so viele
+        // Pläne, wie die Maschine Werk-Fäden trägt (stadt-zehntausend-2), und jeder wartete in der Schlange hinter jedem näheren
+        // Körper: headless an „dorf 7 10000“ standen 4 Pläne 15–20 s hinter 86–115 Stufen 3, die Stadt 17–33 s bei 2 767 Häusern.
         // Das Band: die City Sample (Epic, Big_City_LLV der Matrix Awakens) streamt ihre Stadt in Zellen der World Partition, jedes
         // Gebäude aus 2–3 Akteuren mit Dutzenden instanzierter Teile (ISM; Unreal-Forum, Beobachtung, keine Doku) — hier EINE Instanz je Haus. Die Stelle der
         // Kachel ist ihr Platz im Raster (`_zellOrt`, offen solange ihr Wasser bestellt ist); trägt sie keinen Ort, steht sie leer.
-        const platz = this._foundryFaedenZahl() - F.flug.size;
-        if (platz > 0 && planNah.length) {
+        if (planNah.length) {
             planNah.sort((a, b) => a.d - b.d);
-            // je Takt höchstens zweimal so viele Fragen nach dem Ort, wie Plätze frei sind (eine offene Kachel bestellt ihr Wasser)
-            for (let j = 0, frei = platz; j < planNah.length && j < 2 * platz && frei > 0; j++) {
+            for (let j = 0, n = Math.min(planNah.length, 2 * this._foundryFaedenZahl()); j < n; j++) {
                 const { key, s, i, k } = planNah[j];
                 const info = this._viertelInfo(s.cx + i, s.cz + k);
                 const o = info ? this._zellOrt(key) : null;
@@ -2267,7 +2265,6 @@ class AnazhRealm_siedlung_wege {
                     if (o === null) F.ohneOrt.add(key);
                     continue;
                 }
-                frei--;
                 F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, { x: o.x, z: o.z }).finally(() => F.flug.delete(key))); // prettier-ignore
             }
         }

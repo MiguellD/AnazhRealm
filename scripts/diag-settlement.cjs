@@ -2311,7 +2311,7 @@ hauptLauf(async () => {
     }
     // ===== DIE BREITE DER STADT (siedlung, Staffel Breite): die Stadt des Messorts steht in der Welt, der Gang durch jede Gasse
     // zählt, was steht und im Bild ist (lib/stadt-proben.cjs) =====
-    // `--stadt [--wort "dorf 7 9310"] [--sek 60]` allein: DER STAND DER STADT — die Union ihrer Kacheln, Bau oder Hülle ihres Plans
+    // `--stadt [--wort "dorf 7 10000"] [--sek 60]` allein: DER STAND DER STADT — die Union ihrer Kacheln, Bau oder Hülle ihres Plans
     // (lib/stadt-proben.cjs `stadtStand`, die Zeile `STAND {…}`)
     if (process.argv.includes("--stadt")) {
         const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
