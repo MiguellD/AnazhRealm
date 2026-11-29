@@ -56,6 +56,12 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
   diag-planet und stand-takt, Kreatur-Proben zerfall · gau, gate:kampf-gefuehl, check:statik, lint, format, daten-contract.
 - Probe-Ruf: gate:stand-takt, gate:worker-dichte, bild:wiese@0.5.
 
+## Für die Stations-Tafel (Regel 22:17) — Pfad · Sprosse · Zahl
+- `cloud-post/klee-stickstoff-station/k2-leben.diff` (Zweig klee-stickstoff-wip) · leben.oeko.stoffe#2 · am main a14fef7d
+  wuchsUnterschied +0,050, jahre 5, naehrKanaele 2 (mit Kopf 4: +0,124) — BEGRUENDUNG.txt.
+- `cloud-post/klee-stickstoff-station/k2-leben-s3.diff` · leben.oeko.stoffe#3 · mit Kopf 4: cTropenwald 177,0 · cSteppe 6,0 t C/ha
+  — BEGRUENDUNG-s3.txt.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.

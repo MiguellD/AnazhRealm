@@ -23,3 +23,6 @@ cTropenwald 177,01 · cSteppe 5,99 t C/ha · 1,0 s — bit-gleich mit der Linse,
 
 Ehrlich offen: Savanne (Aw) liegt bei 70–104 t C/ha gegen IPCC 29, Tundra (ET) bei 19–38 gegen 6,3 — der Anteil des Walds
 (`pflanzenDeckung`) liest den Jahres-Niederschlag gegen die PET, nicht die Trockenzeit; der Boden-Kohlenstoff ist nicht gerechnet.
+
+VORHERSAGE AM GELANDETEN KOPF (Regel 29.11. 22:17): mit Kopf 4 (2b64af5e auf main a14fef7d) cTropenwald 177,0 · cSteppe 6,0
+t C/ha (antworten Af 50 + BS 112, land 759, ohne 0); am main a14fef7d ohne Kopf 4: `nicht` „planetOrt trägt keinen Kohlenstoff“.
