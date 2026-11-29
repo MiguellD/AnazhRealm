@@ -1,7 +1,7 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "gtx",
- "zeit": "2026-11-29T20:37:19.253Z",
+ "zeit": "2026-11-29T20:58:53.632Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1409,6 +1409,70 @@
    "ungemessen": true,
    "zeit": "2026-11-29T20:37:14.946Z",
    "abdruck": "603824216635",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.lenker#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 64.9 von 2500000000000 s in 8790 Takten, 170.8 s Wand (19.4 ms je Takt)",
+   "exit": 0,
+   "minuten": 3.03,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 64.9 von 2500000000000 s in 8790 Takten, 170.8 s Wand (19.4 ms je Takt)",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 181.1,
+   "fremd": {
+    "s": 184.5,
+    "takte": 86,
+    "fremdS": 28.72,
+    "kerne": 0.156,
+    "fensterKerne": 0.269,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.86
+     ],
+     [
+      "Explorer.EXE",
+      3.22
+     ],
+     [
+      "powershell -NoProfile -NonInteractive -Command $ErrorActionPreference='Stop'; [Console…",
+      2.09
+     ]
+    ],
+    "dienerS": 25.16,
+    "diener": [
+     [
+      "System",
+      12.16
+     ],
+     [
+      "WmiPrvSE.exe",
+      7.14
+     ]
+    ],
+    "geraetS": 56.39,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      33.58
+     ],
+     [
+      "svchost.exe",
+      20
+     ],
+     [
+      "SearchIndexer.exe",
+      1.13
+     ]
+    ],
+    "eigenS": 285.47,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T20:58:53.632Z",
+   "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
