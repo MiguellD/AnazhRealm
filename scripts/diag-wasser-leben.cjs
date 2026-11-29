@@ -822,6 +822,22 @@ function planktonUrteil(quelle, kern) {
     return { v, aus };
 }
 
+// DER PLANET-FADEN IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js mit denselben Kernen —
+// der EINE Leser seiner Quelle für B13 und B15; `quelle` wandelt den Text (die Mutante des Fadens), `kern` den tetrapoda-Kern.
+// → der Scope mit `planktonAmOrt`, oder null ohne die Funktion
+function planktonFaden(quelle, kern) {
+    const WB = require("./lib/welt-boot.cjs");
+    const vw = (quelle || ((x) => x))(WB.ausDatei("voxel-worker.js"));
+    const i = vw.indexOf("function planktonAmOrt(");
+    if (i < 0) return null;
+    const sb = WB.fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+    sb.G = sb.__gelaendeCore;
+    sb.importScripts = () => {};
+    if (kern) sb.__tetrapodaCore = kern(sb.__tetrapodaCore);
+    require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
+    return sb;
+}
+
 // B13 DAS NETZ (karte2.leben.wasser.netz#3, ohne Browser): der Fisch folgt der Primärproduktion — gelaende-core `planktonJahr`
 // trägt die Produktion der Säule (`pp`, gC m⁻² a⁻¹), tetrapoda `fischNetz` führt sie über die Stufen der Provinz (Ryther 1969:
 // 50 · 100 · 300 gC → 5 · 3 · 1,5 Stufen zu 10 · 15 · 20 %) zum Schwarm und zum Räuber; über 72 Säulen (8 Breiten × 3 Tiefen ×
@@ -866,14 +882,9 @@ function netzUrteil(quelle, kern) {
     if (stammLib.fehlt("_fischNetzAt", /\.produktionTyp\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischNetzAt` liest die Produktion (`produktionTyp`) nicht");
     // der Planet-Faden IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js läuft mit denselben
     // Kernen; sein Schwarm ist das Netz der Produktion SEINER Säule (`ppGC`), und der Auftrieb trägt ≥ 100 × den offenen Ozean
-    const vw = (quelle || ((t) => t))(require("./lib/welt-boot.cjs").ausDatei("voxel-worker.js"));
-    const i = vw.indexOf("function planktonAmOrt(");
-    if (i < 0) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
+    const sb = planktonFaden(quelle);
+    if (!sb) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
     else {
-        const sb = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
-        sb.G = sb.__gelaendeCore;
-        sb.importScripts = () => {};
-        require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
         const K = { neigungRad: 0.4091, g: 9.80665 };
         const [o, a] = [0, 1].map((z) => sb.planktonAmOrt(0, K, 3682, z));
         const soll = (p) => sb.__tetrapodaCore.fischNetz(p.ppGC, sb.__tetrapodaCore.FISCH_GESETZ).schwarmG;
@@ -935,14 +946,8 @@ function spektrumUrteil(quelle, kern) {
     if (S5 && Number.isInteger(N5.stufen) && S5.klassen[N5.stufen] && !(Math.abs(S5.klassen[N5.stufen][1] - N5.schwarmG) <= 0.01 * N5.schwarmG))
         v.push(`das Spektrum ohne den Schwarm: Klasse ${N5.stufen} trägt ${S5.klassen[N5.stufen][1].toPrecision(3)} g/m², das Netz ${N5.schwarmG.toPrecision(3)}`);
     // der Planet-Faden IM FADEN (vm, wie B13): `planktonAmOrt` antwortet mit dem Spektrum seiner Säule
-    const vw = (quelle || ((x) => x))(require("./lib/welt-boot.cjs").ausDatei("voxel-worker.js"));
-    const i = vw.indexOf("function planktonAmOrt(");
-    if (i >= 0) {
-        const sb = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
-        sb.G = sb.__gelaendeCore;
-        sb.importScripts = () => {};
-        if (kern) sb.__tetrapodaCore = kern(sb.__tetrapodaCore);
-        require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
+    const sb = planktonFaden(quelle, kern);
+    if (sb) {
         const o = sb.planktonAmOrt(0.7, { neigungRad: 0.4091, g: 9.80665 }, 3682, 0);
         const J = G.planktonJahr(0.7, 0.4091, 3682, 0, 9.80665);
         const S = T.fischSpektrum(J.pp, J.phytoC, F);

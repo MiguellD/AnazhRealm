@@ -1269,7 +1269,7 @@ async function kreaturProben(r, T, opts) {
 
     // ── herde-bild: DIE ISOLIERTE BÜHNE DER HERDE, das Messgerät (Wort des Schöpfers 19.11.: „Bewegungen schienen schwach, wenig
     // Tiere in der Kamera … nichts isoliert geprüft?“). Kein Zwilling: derselbe Wurf wie `herde` (`_kreaturWurf`, die volle Kopfzahl
-    // des Kerns — Hirsch 7, Wolf 6 —, gezogen, bis der Wurf sie trägt), derselbe Kreatur-Takt (`takt`: `tierPose`, `verbandZug`, der
+    // der Spalte wald des Kerns — Hirsch 7, Wolf 6 —, gezogen, bis der Wurf sie trägt), derselbe Kreatur-Takt (`takt`: `tierPose`, `verbandZug`, der
     // Satz), kein Tier gehalten (`__offen` tiere gegen den Halter der Werkbank), im Modus des Spiels (`pfad`: nur dort flieht das
     // Wild den Menschen, `_kreaturMenschFlucht`). DIE KAMERA H: fest 40 m quer zur Anker-Achse (x durch den Wurf-Ort), 1,6 m über dem
     // Grund, der Blick auf den Schwerpunkt des Verbands (das Muster `kamera.A` der Rampe s2-hang30); dort steht der Spieler, wie im
@@ -1295,7 +1295,10 @@ async function kreaturProben(r, T, opts) {
             const wolfArt = opts?.art === "wolf";
             const seele = wolfArt ? "wolf" : "wesen";
             const gattung = A.TETRAPODA_SOUL_MAP[seele];
-            const soll = A._verhaltenGesetz().herde.wurf[gattung][1];
+            // die Kopfzahl der Bühne: das Maximum der Spalte wald des Kerns (tetrapoda HERDE_GESETZ — Hirsch 7, Wolf 6); die Bühne misst
+            // den Gang, nie die Größe der Herde (die misst tiere.masse#1 am offenen Hang)
+            const LH = A._lebensraumGesetz();
+            const soll = LH.herdeSpanne(gattung, 0, LH.H)[1];
             const KAM_M = taeter === "herde-bild-fern" ? 140 : 40; // Täter: die alte Kamera, 140 m fern
             const ZUST = ["stehen", "aesen", "ziehen", "flucht"];
             const ZEIGT = A._lebensraumGesetz().E.zeigt;
@@ -4121,13 +4124,27 @@ async function kreaturProben(r, T, opts) {
     // Anker (stadt 30 Häuser, sonst 300), der Spieler am Rand ihres Platzes (die volle Stadt: an ihrem Ursprung am Markt), bis
     // jeder Bewohner seinen Leib trägt, in der stehenden Welt. Leser: die Proben bewohner (`stadtTag`) und zielplan.
     const stadtAm = async (ort, wo) => {
+        // die Stadt eines anderen Messorts steht in dieser Welt (`STADT_ORT`: der Lauf wechselt die Welt mit dem Messort) — ROT
+        // beim Namen, nie eine zweite Stadt in ihrem Grundriss
+        if (window.__stadtVon && window.__stadtVon !== ort)
+            return { fehler: `${wo}: die Stadt von ${window.__stadtVon} steht in dieser Welt — ${ort} lief ohne frische Welt` };
+        window.__stadtVon = ort;
         const voll = ort !== "stadt";
-        const o = (await (await fetch("spec/profiband/haushalt.json")).json()).messorte.find((m) => m.id === ort);
-        const [seed, [x, z], nH] = [Number(o.gruendung.wort.split(" ")[1]), o.gruendung.anker, voll ? 300 : 30];
+        const orte = (await (await fetch("spec/profiband/haushalt.json")).json()).messorte.filter((m) => m.gruendung);
+        const o = orte.find((m) => m.id === ort);
+        const same = (m) => Number(m.gruendung.wort.split(" ")[1]);
+        const [seed, [x, z], nH] = [same(o), o.gruendung.anker, voll ? 300 : 30];
+        // die Stadt DIESES Orts: Same gleich und ihr Ursprung näher an seinem Anker als an dem jedes anderen Orts mit demselben
+        // Samen (stadt und stadt-voll tragen beide Same 7, 174 m auseinander — ein Kreis von 200 m nahm die Stadt des anderen)
+        // (ort-zeichen gründet dieselbe Stadt wie stadt-voll: derselbe Anker ist dieselbe Stadt, nie eine fremde)
+        const fremd = orte
+            .filter((m) => same(m) === seed && Math.hypot(m.gruendung.anker[0] - x, m.gruendung.anker[1] - z) > 1)
+            .map((m) => m.gruendung.anker);
         const S0 = () =>
-            [...(r._bewohnerSiedlungen || new Map()).values()].find(
-                (q) => q.plan.seed === seed && Math.hypot(q.ox - x, q.oz - z) < 200
-            );
+            [...(r._bewohnerSiedlungen || new Map()).values()]
+                .filter((q) => q.plan.seed === seed && Math.hypot(q.ox - x, q.oz - z) < 200)
+                .filter((q) => fremd.every(([fx, fz]) => Math.hypot(q.ox - x, q.oz - z) < Math.hypot(q.ox - fx, q.oz - fz)))
+                .sort((a, b) => Math.hypot(a.ox - x, a.oz - z) - Math.hypot(b.ox - x, b.oz - z))[0];
         if (!S0()) await r.spawnSettlement({ seed, nH, position: { x, y: 0, z } });
         const S = S0();
         if (!S || !amPlatz(S.ox, S.oz, S.plan.platz))
@@ -5075,5 +5092,6 @@ module.exports = {
     TAETER: Object.assign(TAETER, LEBEN.TAETER, MENSCH.TAETER, { "zielplan@stadt-voll": LEBEN.TAETER.zielplan }),
     // die Probe mit EINEM Lauf im Selbsttest: alle ihre Täter in ihm, das Urteil je Täter an seiner Sicht (`sicht`)
     EIN_LAUF: [...MENSCH.EIN_LAUF, ...LEBEN.EIN_LAUF],
+    STADT_ORT: MENSCH.STADT_ORT,
     urteil,
 };

@@ -72,4 +72,13 @@ Funktion von Transfer-Effizienz und Räuber-Beute-Massenverhältnis (Sheldon 197
 - Nachher (Null-Renderer): `netz#4 · GRÜN · S4 steigung -0,939 gegen Soll -1 ± 0,2 ✓`; Linse B15 Steigung −1,176 … −0,869 über
   72 Säulen. Er geht als eigener Kopf auf main, sobald Kopf 1 gelandet ist (Kopf 1 bleibt in der Batterie unberührt).
 
+## Befund für den Koordinator: Kopf 1 gegen den neuen main 0cff336f (tier-herde-3)
+
+- `git merge-tree --write-tree origin/main 64a3f644`: **CONFLICT (content) in spec/stamm/modul-karte.json** — main änderte die
+  Zeile „Kreatur/leben“, Kopf 1 die Nachbarzeile „Kreatur/fauna“ (+ `_fischNetzAt`, `_fischZugAt`). Sonst glatt (gelaende-core,
+  tetrapoda-core, docs/studio-vertrag.md mischen automatisch).
+- Geheilt lokal: beide Zeilen genommen (die leben-Zeile von main, die fauna-Zeile von main + genau die zwei Namen); JSON gültig;
+  `npm run check:statik` ganz am gehobenen Kopf = 0. Den Kopf des Zweigs bewege ich NICHT, solange die Batterie an 64a3f644 hängt —
+  sagst du „heben“, schiebe ich den gehobenen Kopf 1 als neuen Vorprüf-Kopf.
+
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
