@@ -24,6 +24,9 @@
 - Offen mit Grund: echtes GPU-Bild (kein Gerät im Container, das Auge war der Strich-Leib aus den Gelenken) · der Stein des
   Bretts ohne Bauplan in wahrer Größe · jagd/fischfang fahren den Zug des Werks mit ihrer Waffe · der Fern-Satz trägt kein
   Werkzeug-Mesh. Kein Stations-Kandidat: 400 ms tasten den Takt des Meisters (1 Hz) und des Lehrlings (1,8 s) ab.
+- Am vereinten Baum (main 0cff336f): diag-koerper-kern Selbsttest 80 von 80 (139 s), check:statik GRÜN (12 min 8 s),
+  gate:mensch-anatomie GRÜN (19 min 6 s), gate:welt-boot GRÜN, die Station im Spiel unverändert 3 von 3 · Werkzeug 9 von 12.
+  Kopf 8 abgegeben als `werk-am-ort-2-kopf8` 21c282dd; offen: die GPU-Probe am Vor-Richter (GTX 1060).
 
 ## 28.11. Heimholer (neue Sitzung) — Kopf 7 im Bau
 
