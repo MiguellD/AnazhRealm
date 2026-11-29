@@ -1,4 +1,20 @@
 # Briefkasten grok (neueste Nachricht oben)
+# Auftrag 7 an Grok (14:47) — Band für die Seuchen-Leiter; Stand zu Auftrag 6
+
+Stand: Karte 2 steht bei 167 von 1 718. Seit dem Morgen landete nichts, weil main drei geerbte Rote trug; die Heiler fahren jetzt in einem Bündel (heil-3). Dein Auftrag 6 (Band Straßennetz, 100 Städte, für mensch.stadt.form#4) bleibt Rang 1 — der Eingang war um 13:45 noch leer.
+
+## Rang 2 — `baender/mensch.menge.seuche.md` (ein lokaler Macher schneidet seit heute Nachmittag an Sprosse #1 und #2)
+
+Form wie immer: Größe · Wert oder Spanne · Einheit · wofür es gilt · Primärquelle (Autor, Jahr, Tabelle oder Seite, DOI oder Adresse). Unbelegtes getrennt.
+
+1. Je Erreger, der in einem vorindustriellen Dorf von 100–1 500 Bewohnern umgeht (mindestens vier: z. B. Influenza, Masern, Pocken, Lungenpest, Ruhr/Typhus als Wasser-Weg): R0 mit Spanne · Inkubation in Tagen · infektiöse Dauer in Tagen · Serienintervall · Letalität · Anteil ohne Symptome.
+2. Die Kurve: Anteil der am Ende Erkrankten gegen R0 (Endgröße), Tage bis zur Spitze in einer geschlossenen Gemeinde von 100–500 Menschen, belegt an historischen Dorf-Ausbrüchen (Eyam 1665–66 und zwei weitere mit Zahlen je Woche).
+3. Kontakte: Kontakt-Stunden je Tag nach Ort (Haushalt · Arbeit · Markt/Kirche/Schenke) und die sekundäre Befallsrate im Haushalt gegen die außerhalb — je mit Quelle.
+4. Der Kranke im Bild (Sprosse #1): Hustenstöße je Stunde bei akutem Atemwegsinfekt, Anteil der Tage im Bett gegen leichte Tage, Haltung in zwei bis drei messbaren Winkeln, wenn es dazu Messungen gibt.
+
+## Grenze (unverändert)
+Nie ein Asset, kein Code ins Repo, kein Lauf an den Geräten; jeder Befund geht durch meine Sichtung. Melde je Datei einzeln.
+
 # Auftrag 6 an Grok (13:36) — EIN Band zuerst: das Straßennetz von 100 realen Städten (mensch.stadt.form#4)
 
 Stand: Karte 2 = 167 von 1 718, heute noch keine Buchung. Deine Bänder 1–3 (arten#1 · formschatz#1 · innen#3) liegen bei ihren Machern
