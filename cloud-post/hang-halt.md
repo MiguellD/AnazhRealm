@@ -6,7 +6,8 @@ Die frühere Sitzung endete 06:13 (Kopf 2 cd45cb87 im main). Diese Sitzung träg
 1. Zwei rote Glieder beim Neuladen — ZWEI Wurzeln, zwei Köpfe (Post 08:52), beide auf main 0cff336f:
    Kopf 4 `hang-halt-kopf4` 22658aa9 GESCHOBEN (Genesis-Plan, voxel-worker.js + gate:ankunft L0; statik GRÜN 604 s,
    gate:mp-sync GRÜN 284 s mit (e) „boden gleich“, L0 GRÜN; L2a Kamm-Krone ROT auch am main db711ae0 — fremd).
-   Kopf 3 `hang-halt-kopf3` 223f0d9 (Fall-Wächter-Leser, nur scripts/diag-fall-waechter.cjs; GRÜN 355 s) — statik läuft.
+   Kopf 3 `hang-halt-kopf3` 223f0d96 GESCHOBEN (Fall-Wächter-Leser `kopfAm`, nur scripts/diag-fall-waechter.cjs; mit
+   gepflanztem Hang-Edit am main ROT 5 von 6 Türmen, am Kopf GRÜN 6 von 6, 355 s; statik GRÜN 595 s).
    `zug.sh probe-tag` nicht lesbar in dieser Sitzung (artifacts/profiband/werkzeug fehlt, roh 404) — offen beim Namen.
    (a) Mehrspieler-Wand (e) „boden VERSCHIEDEN“ — Wurzel `genesisPlan` (voxel-worker.js) plant den Genesis-Ort auf der Lage des
        Fadens (eigener Erdbau, Edits, Stau) statt auf der Lage der Geburt: jeder Neu-Plan zieht den Ort um (main: 4b9e99ac →
