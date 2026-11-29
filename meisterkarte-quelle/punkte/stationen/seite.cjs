@@ -47,7 +47,7 @@ async function seiteLauf() {
         return a;
     };
     H.seite = async (code) => (await H.ruf("/eval", { code })).ergebnis;
-    H.schritt = (n) => console.log("@@PUNKTE@@ ZEIT " + n + " " + uhr() + " s");
+    H.schritt = (n, zu) => console.log("@@PUNKTE@@ ZEIT " + n + " " + uhr() + " s" + (zu ? " · " + zu : ""));
     H.quelle = (datei, namen, mit = {}, extra = "") => {
         const acorn = require(path.resolve("node_modules/acorn"));
         const t = fs.readFileSync(path.resolve(datei), "utf8");
