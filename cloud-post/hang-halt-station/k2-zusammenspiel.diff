@@ -1,99 +1,48 @@
-# Kandidat der Bahn hang-halt gegen origin/punkte-maschine 5d7aef80 (gehoben von 6a30d754: zurückgenommen; dazu die warme Welt des Sturms: die Rutschung ist ein Feld-Akt)
+# Kandidat der Bahn hang-halt gegen origin/punkte-maschine c9c4fbd0 (k2-zusammenspiel.js byte-gleich zur Spitze um 11:40 UTC): S2 — die Pose am Grund mit der Blick-Wahl, der Zeuge des Speichers
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
-index 744441d36..bfda95a81 100644
+index cea7814c1893195cf73ee46acd1e4c5aa80196e4..ac000c0153d85c09a8dc41189257f4a9184e5348 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
-@@ -2168,17 +2168,22 @@ L.perspektive("leben", (() => {
-                                 const z = pm.z + d * Math.sin((k * Math.PI) / 12);
-                                 if (r._bodenKlasseAt(x, z) !== "hang") continue;
-                                 const sd = r._forestStandDensity(x, z);
--                                if (sd >= LG.L.waldSd) { if (wald.length < a.n) wald.push([x, z, sd, "wald"]); }
--                                else if (sd < LG.L.randSd && offen.length < a.n) offen.push([x, z, sd, "offen"]);
-+                                // die Höhe VOR jedem Sturm am Ort (ort[4]): der Fächer fährt die Orte nacheinander, ein früherer Sturm darf keinen Abtrag verbergen
-+                                if (sd >= LG.L.waldSd) { if (wald.length < a.n) wald.push([x, z, sd, "wald", r._voxelSurfaceY(x, z)]); }
-+                                else if (sd < LG.L.randSd && offen.length < a.n) offen.push([x, z, sd, "offen", r._voxelSurfaceY(x, z)]);
-                             }
-                         // im Wechsel: reißt die Frist den Fächer, fehlt keiner der beiden Arme ganz
-                         const reihe = [];
-                         for (let i = 0; i < Math.max(wald.length, offen.length); i++) reihe.push(...[wald[i], offen[i]].filter(Boolean));
-                         return reihe;
+@@ -2414,6 +2414,18 @@ L.perspektive("leben", (() => {
+                         };
                      };
--                    // DAS GESETZ AN EINER ADRESSE (S2): die Höhe, die das Spiel am Hang liest (`_voxelSurfaceY`), vor und nach Takten des
--                    // Spiels im Starkregen (`__wetterSetzen("stormy")`, der EINE Kanal des Wetters; das Wort kehrt im finally zurück); die
--                    // Rutschung fragt die Fähigkeit der Welt, die abgegangenes Material trägt — fehlt sie, nennt die Adresse ihr Fehlen
-+                    // DAS GESETZ AN EINER ADRESSE (S2): die Höhe, die das Spiel am Hang liest (`_voxelSurfaceY`), vor (ort[4], vor jedem
-+                    // Sturm) und nach einem Starkregen von `mit.stunden` Welt-Stunden (`__wetterSetzen("stormy")`, der EINE Kanal des
-+                    // Wetters; das Wort kehrt im finally zurück). Das Fenster ist ein Gesetz-Maß, nie Wanduhr: der Regen der Stärke 1 trägt
-+                    // 10 mm/h, ein Hang sättigt in Stunden — 20 Takte waren 8 Spiel-Sekunden und 0,02 mm. Die Welt-Uhr geht in Schritten
-+                    // unter ihrem Sprung (`WELT_UHR_SPRUNG_S`: kein Bestand springt), je Schritt ein Takt, Vor- und Nachlauf `mit.takte`
-+                    // Takte (der Ring des Hangs steht, jede Zelle holt ihre Zeit ein). Die Rutschung fragt die Fähigkeit der Welt, die
-+                    // abgegangenes Material trägt — fehlt sie, nennt die Adresse ihr Fehlen
-                     const ABTRAG_AN = async (r, T, a, mit) => {
-                         const s = r.state;
-                         if (a.zeit.k === "rutschung") {
-@@ -2186,14 +2191,26 @@ L.perspektive("leben", (() => {
-                             if (!fn) return { fehlt: "kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen Wurzel-Term (_forestStandDensity), kein _rutschung" };
-                             return { rutschungM3: +r[fn](a.ort[0], a.ort[1]) || 0, wald: a.ort[3] === "wald" ? 1 : 0 };
-                         }
--                        const h0 = r._voxelSurfaceY(a.ort[0], a.ort[1]);
-+                        const h0 = Number.isFinite(a.ort[4]) ? a.ort[4] : r._voxelSurfaceY(a.ort[0], a.ort[1]);
-                         const w0 = s.weather;
-                         const uhr0 = s.spielZeit;
-+                        const schritt = Math.max(1, (r.constructor.WELT_UHR_SPRUNG_S || 60) - 1);
-+                        const ende = uhr0 + (mit.stunden * r._kalender().tagS) / 24;
-                         let t = performance.now();
-                         try {
-                             window.__wetterSetzen("stormy");
-+                            // DIE STATION FÜHRT DIE UHR VON HAND (wie der Brand am Entfachen, `_brandEntfachen`): die Rutschung ist ein Feld-Akt
-+                            // (`_hangTakt` → `_feldAkt` „hang“), am Eingang an der Reihe, wenn die nahen Regionen bis zu seinem Stempel
-+                            // stehen — im Spiel holen sie ihre Takte über die Bilder ein, hier rafft die Station die Zeit: die warme Welt
-+                            r._feldFolgeSteht = () => true;
-+                            for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
-+                            while (s.spielZeit < ende) {
-+                                r._weltUhrNimm(Math.min(ende, s.spielZeit + schritt));
-+                                r._gameLoopTick((t += 1000 / 60));
-+                            }
-                             for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
-                         } finally {
-+                            delete r._feldFolgeSteht;
-                             window.__wetterSetzen(w0);
-                         }
-                         const h1 = r._voxelSurfaceY(a.ort[0], a.ort[1]);
-@@ -2404,7 +2421,7 @@ L.perspektive("leben", (() => {
-                         const R2l = await FAECHER((c) => H.seite(c), {
-                             gesetz: { fn: ABTRAG_AN, export: "r._voxelSurfaceY nach r._gameLoopTick im Wetter „stormy“ (window.__wetterSetzen) · r._rutschung", leser: "stamm/gelaende-boden.js:316 (die Hydrosphäre füllt das Gelände — „keine Erosions-Simulation“) · gelaende-core.js hoehe" },
-                             adressen: { orte: orte2, zeiten: [{ k: "sturm" }, { k: "rutschung" }] },
--                            mit: { takte: U[2].takte },
-+                            mit: { takte: U[2].takte, stunden: U[2].stunden },
-                             ms: 12000,
-                             masse: {
-                                 erosionGerodetM: { wie: "mittel", feld: "dh", nur: (a) => a.zeit.k === "sturm" && a.ort[3] === "offen" },
-@@ -2422,14 +2439,16 @@ L.perspektive("leben", (() => {
-                         const w2l = R2l.werte;
-                         const ew = w2l.erosionBewaldetM;
-                         const eo = w2l.erosionGerodetM;
--                        const werte = { erosionGerodetM: eo, erosionBewaldetM: ew, hangPunkte: (w2l.nWald || 0) + (w2l.nOffen || 0), takte: U[2].takte };
--                        if (ew > 0 && Number.isFinite(eo)) werte.erosionVerhaeltnis = eo / ew;
-+                        const werte = { erosionGerodetM: eo, erosionBewaldetM: ew, hangPunkte: (w2l.nWald || 0) + (w2l.nOffen || 0), takte: U[2].takte, sturmH: U[2].stunden };
-+                        // das Verhältnis über der Auflösung der Höhe (1 mm): ein Wald, der nichts verliert, ist kein Nenner von null — der
-+                        // gerodete Hang muss trotzdem selbst abtragen (eo > 0)
-+                        if (ew >= 0 && eo > 0) werte.erosionVerhaeltnis = eo / Math.max(ew, 0.001);
+                     const aus = M.teil || {};
++                    // DER ZEUGE DES SPEICHERS (hang-halt 5, Koordinator 29.11. 07:50: die Station starb an der GTX 1060 zweimal am Renderer-OOM
++                    // „0xe0000008 (Speicher erschöpft)“): vor der ersten und nach der letzten Arbeit der Leiter je nach einer Pause von 5 s (die
++                    // Sammlung des Heaps läuft) der JS-Heap der Seite und was der Renderer hält (`renderer.info.memory`: Geometrien, Texturen),
++                    // dazu die Edits der Welt — der Vor-Richter des Preises ist Heap nach ≤ 1,15 × Heap vor. Die Pause zählt nicht in die
++                    // Frist der Leiter (M.t0 rückt um sie vor, wie um das Auge). Wirft der Zeuge, steht sein Wurf beim Namen in der Akte
++                    const speicher = async () => {
++                        const t = Date.now();
++                        const s = await H.seite("await new Promise((ok) => setTimeout(ok, 5000)); const R = r.state.renderer, m = R && R.info && R.info.memory; return { heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, geo: m ? m.geometries : null, tex: m ? m.textures : null, edits: (r.state.worldMeta.voxelEdits || []).length };").catch((e) => ({ warf: warf(e) }));
++                        M.t0 += Date.now() - t;
++                        return s;
++                    };
++                    const speicherVor = await speicher();
+                     // S2 AM FÄCHER (M4) — der Hang unter Starkregen: Hang-Orte bewaldet und offen (der Gegenlauf: die Wurzeln fehlen) × der
+                     // Sturm, dazu je Ort die Frage nach der Rutschung
+                     try {
+@@ -2445,8 +2457,11 @@ L.perspektive("leben", (() => {
+                         if (ew >= 0 && eo > 0) werte.erosionVerhaeltnis = eo / Math.max(ew, 0.001);
                          if (!R2l.fehlt) werte.rutschungM3 = w2l.rutschungM3;
                          const p0 = orte2.find((o) => o[3] === "offen") || orte2[0];
-                         const y0 = p0 ? await H.seite("return r._voxelSurfaceY(" + p0[0] + ", " + p0[1] + ");").catch(() => 0) : 0;
-                         const roh = { werte, zeuge: Object.assign(Z(werte.hangPunkte, w2l.sdSpanne, eo, ew), { akte: R2l.akte, wetterZurueck: w2l.zurueck }), auge: await A("leben-hang-s2", pose(p0 ? [p0[0] + 30, y0 + 25, p0[1] + 30, p0[0], y0, p0[1]] : null), { wetter: "stormy" }) };
+-                        const y0 = p0 ? await H.seite("return r._voxelSurfaceY(" + p0[0] + ", " + p0[1] + ");").catch(() => 0) : 0;
+-                        const roh = { werte, zeuge: Object.assign(Z(werte.hangPunkte, w2l.sdSpanne, eo, ew), { akte: R2l.akte, wetterZurueck: w2l.zurueck }), auge: await A("leben-hang-s2", pose(p0 ? [p0[0] + 30, y0 + 25, p0[1] + 30, p0[0], y0, p0[1]] : null), { wetter: "stormy" }) };
++                        // DIE POSE IST EINE FUNKTION DER WELT (07:27 GTX 1060 an 5d732aef: „ABNAHME ROT, Blickziel verdeckt von Rinde baum“): das
++                        // Auge 25 m über dem Grund, 30 m seitlich des offenen Hang-Punkts, das Ziel 0,5 m über seinem Grund (`M.amGrund`), und die
++                        // EINE Blick-Wahl der Aufnahme (`wahl` 42, ausgabe-aufnahme.cjs blickWahl: Azimut um Azimut, je Runde höher und näher, die
++                        // erste freie Sichtlinie auf das Ziel steht). Bis hier stand eine feste Pose mit `wahl` 0 (M.auge), die Rinde davor blieb
++                        const roh = { werte, zeuge: Object.assign(Z(werte.hangPunkte, w2l.sdSpanne, eo, ew), { akte: R2l.akte, wetterZurueck: w2l.zurueck }), auge: await A("leben-hang-s2", p0 ? M.amGrund(p0[0] + 30, p0[1] + 30, 25, p0[0], p0[1], 0.5) : pose(null), { wetter: "stormy" }) };
                          if (!(w2l.nWald >= 3 && w2l.nOffen >= 3)) roh.nicht = "nur " + (w2l.nWald || 0) + " bewaldete und " + (w2l.nOffen || 0) + " offene Hang-Punkte im Umkreis " + U[2].radius + " m";
--                        else if (!(eo > 0)) roh.nicht = "kein Abtrag unter Starkregen: Δh 0 m an " + werte.hangPunkte + " Hang-Orten nach je " + U[2].takte + " Takten Sturm (bewaldet " + ew + " m, offen " + eo + " m)" + (R2l.fehlt ? " — " + R2l.fehlt : "");
-+                        else if (!(eo > 0)) roh.nicht = "kein Abtrag unter Starkregen: Δh 0 m an " + werte.hangPunkte + " Hang-Orten nach je " + U[2].stunden + " h Sturm (bewaldet " + ew + " m, offen " + eo + " m)" + (R2l.fehlt ? " — " + R2l.fehlt : "");
+                         else if (!(eo > 0)) roh.nicht = "kein Abtrag unter Starkregen: Δh 0 m an " + werte.hangPunkte + " Hang-Orten nach je " + U[2].stunden + " h Sturm (bewaldet " + ew + " m, offen " + eo + " m)" + (R2l.fehlt ? " — " + R2l.fehlt : "");
                          aus[2] = roh;
-                     } catch (e) {
-                         aus[2] = { werte: {}, zeuge: {}, nicht: warf(e) };
-@@ -2524,7 +2543,7 @@ L.perspektive("leben", (() => {
+@@ -2539,6 +2554,9 @@ L.perspektive("leben", (() => {
+                         };
+                     }
+                     await schiess(24, 34);
++                    const speicherNach = await speicher();
++                    if (aus[2] && aus[2].zeuge)
++                        aus[2].zeuge.speicher = { vor: speicherVor, nach: speicherNach, faktor: speicherVor.heapMB > 0 && speicherNach.heapMB > 0 ? Math.round((1000 * speicherNach.heapMB) / speicherVor.heapMB) / 1000 : null };
+                     return { sprossen: aus };
                  },
                  sprossen: {
-                     2: {
--                        u: { radius: 400, n: 12, takte: 20 },
-+                        u: { radius: 400, n: 12, takte: 40, stunden: 12 },
-                         // ZAHL (auge-klasse.cjs): die Zahl urteilt, das Bild ist Beleg — die sichtbare Hälfte des Satzes ist ein eigenes Soll (ungemessen: ROT)
-                         soll: [K.soll(LF, 2, "Erosion gerodet ≥ 5× bewaldet", { key: "erosionVerhaeltnis", einheit: "×" }), K.soll(LF, 2, "Rutschung sichtbar", { key: "rutschungM3", rel: ">", zahl: 0, refQuelle: "der Richter: „Rutschung sichtbar“ — am gerodeten Hang ist Material abgegangen (abgerutschtes Volumen > 0 m³)", einheit: "m³" })],
-                         auge: { pose: "der offene Hang im Starkregen (stormy), 30 m seitlich und 25 m über dem Hangpunkt", vorbild: "Rutschung sichtbar am gerodeten, nicht am bewaldeten Hang (Prüfer-Satz R11, 2AFC gerodet ↔ bewaldet)" },

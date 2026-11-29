@@ -1,0 +1,25 @@
+Stations-Kandidat der Bahn regen-dach — karte2.erleben.kopplung.klang#1 (Diff gegen origin/punkte-maschine 1a6ef3b3,
+meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js, nur die Leiter KL, Sprosse 1, Fächer-Adressen des Dachs).
+
+WARUM: Die Station setzte je Adresse einen BAUSTIL ("alt", "modern", "huette", "stein", "glas", "klinker", "stroh") in jedes Feld der
+Lage, das /dach|stoff|stil/ trägt. Der Stoff des Dachs ist aber nicht der Stil: die EINE Quelle ist fachwerk `deckungVon(P)`
+(DECKUNG_GESETZ: reet · moenchnonne · biber · schiefer · schindel · hohlziegel · flach) — sieben Stile tragen fünf Deckungen, und der
+Ort wechselt die Deckung mit dem Klima (`ortDeckung`, `P.deckung`). Das Gesetz am Kopf regen-dach liest darum die Deckung:
+  fachwerk buildInstance → huelle.deckung = deckungVon(p)
+  stamm/klang.js _dachAmOhr → _umweltLageZwei.dach = { stoff, anteil }   (Raumwinkel der Decken über dem Ohr)
+  klang-core regenDach ← umweltMischung regen                           (Massengesetz + Härte je Stoff, Band Demanet u. a., ISO 10140)
+Ein Stil im Feld `dach` ist dort ein Bruch beim Namen (fail-closed, „steht nicht in UMWELT.stimmen.regen.dach.stoffe“) — nie ein
+stiller Grund. Die alte Station würde am Kopf also werfen statt zu messen.
+
+WAS SICH ÄNDERT (drei Stellen, sonst nichts):
+  1. die Adressen des Dachs: Object.keys(self.__fachwerkCore.DECKUNG_GESETZ) aus der Seite (der Leser des SPIELS, keine Liste in der Station);
+  2. die Adresse setzt L.dach = { stoff: a.ort, anteil: 1 } (das Ohr unter vollem Dach) und nennt „kein Dachstoff am Ohr“, wenn die
+     Lage kein Feld `dach` trägt — am main ff45017c bleibt die Sprosse damit ROT am alten Täter (vorher ROT ↔ nachher GRÜN);
+  3. der Satz `leser` nennt den neuen Weg.
+Richter, Soll (r ≥ 0,9 · dachKlaenge > 1), Zeuge, Attrappen und die Reihe der fünf Wetter (r Bild ↔ Pegel) bleiben byte-gleich.
+
+ABDRUCK: der Diff liegt nur im Leiter-Block KL (mess/OHR_AN k === 1 und sprossen[1].leser) — kein gemeinsamer Helfer des Moduls. Wechselt
+der Abdruck der Datei für alle 42 Stationen, ist das die Datei, nicht ihr Code; der Koordinator bündelt mit wind-wahl (wahrnehmung#2).
+
+ZAHL (node, am Kopf, die Mischung so wie die Station sie ruft): 7 Deckungen → 7 Regenklänge (vorher 1: −26,00 dB / 5 000 Hz);
+r Regenstärke ↔ Pegel je Deckung 1,000 (7 Stärken); die Reihe der Wetter bleibt am Abgriff (Bild = Deckkraft ∝ rain, Pegel ∝ rain).

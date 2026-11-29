@@ -1362,6 +1362,7 @@
         nTief: 15,
         zN: 100,
         chlJeN: 1.58,
+        cJeN: 6.625,
         // K_d(490) = 0,0166 + 0,0773 · Chl^0,6715 (Morel & Maritorena 2001); unter der Schicht klares Wasser K 0,033 (Aksnes 2017)
         kdW: 0.0166,
         kdChl: Object.freeze([0.0773, 0.6715]),
@@ -1392,7 +1393,9 @@
     // das Jahresmittel des Chlorophylls. Die Breite |φ| (die Phase ist lokal: beide Halbkugeln blühen in ihrem Frühjahr), `neigung` die
     // Schiefe des Planeten (rad), `tiefeM` die Säule, `zufuhr` Auftrieb + Mündung (1/d), `g` die Schwere der Welt (m/s², der Auftrieb
     // der Konvektion B = g·α·Q/ρc_p — je Welt ihr Gesetz). Der Speicher hält die FUNKTION je Klasse
-    // (½°, 5 % Tiefe, 0,005/d), nie ein Feld der Welt.
+    // (½°, 5 % Tiefe, 0,005/d), nie ein Feld der Welt. DIE PRIMÄRPRODUKTION (karte2.leben.wasser.netz#3): im selben Lauf die
+    // Aufnahme μ·P über die Schicht h im letzten Jahr, `pp` in gC m⁻² a⁻¹ (Redfield C:N 6,625 · 12 mg C je mmol) — die Größe,
+    // der der Fisch folgt (Ryther 1969: offener Ozean 50, Küste 100, Auftrieb 300 gC m⁻² a⁻¹); Leser: tetrapoda `fischNetz`.
     function planktonJahr(breite, neigung, tiefeM, zufuhr, g) {
         const P = PLANKTON_GESETZ;
         if (!(tiefeM > 0)) throw new Error("gelaende-core planktonJahr: keine Säule (tiefeM)");
@@ -1421,6 +1424,7 @@
             Ph = 0.1;
         const chl = new Float64Array(T);
         const hs = new Float64Array(T);
+        let pp = 0;
         for (let j = 0; j < P.jahre; j++)
             for (let t = 0; t < T; t++) {
                 const Q = Qs[t] - Qm;
@@ -1446,6 +1450,7 @@
                     const mu = P.muMax * (I / (I + P.ik)) * (N / (N + P.kN));
                     const m = (2 * mVerlust * I) / (I + P.ic) + P.m2 * Ph;
                     const dP = (mu - m) * Ph * dt;
+                    if (j === P.jahre - 1) pp += mu * Ph * dt * h;
                     const e = h < tQ ? P.export : 0;
                     N = Math.max(0, N + (-mu * Ph + (1 - e) * m * Ph) * dt + zQ * (P.nTief - N) * dt);
                     Ph = Math.max(1e-4, Ph + dP);
@@ -1457,7 +1462,7 @@
             }
         let mittel = 0;
         for (let t = 0; t < T; t++) mittel += chl[t];
-        J = Object.freeze({ chl, h: hs, mittel: mittel / T, tiefeM: tQ });
+        J = Object.freeze({ chl, h: hs, mittel: mittel / T, tiefeM: tQ, pp: (pp * P.cJeN * 12) / 1000 });
         if (_planktonMemo.size > 256) _planktonMemo.clear();
         _planktonMemo.set(key, J);
         return J;
@@ -1481,6 +1486,15 @@
         const t = tiefeM > 0 ? tiefeM : PLANKTON_GESETZ.saeule[art];
         const o = plankton(breite, neigung, phase, t, 0, g);
         return (r * o.chl) / o.mittel;
+    }
+    // DIE PRODUKTION DES GEWÄSSER-TYPS (gC m⁻² a⁻¹): dieselbe Säule wie `planktonTyp`, gehalten am Band des Typs (pp · chlRef/chl̄ —
+    // der Typ trägt seine Trophie, das Gesetz die Säule); fließendes Wasser: null. Leser: der Schwarm im stehenden Wasser (stamm
+    // `_fischZelle` → tetrapoda `fischNetz`).
+    function produktionTyp(art, breite, neigung, tiefeM, g) {
+        const r = planktonRef(art);
+        if (!r) return null;
+        const J = planktonJahr(breite, neigung, tiefeM > 0 ? tiefeM : PLANKTON_GESETZ.saeule[art], 0, g);
+        return (J.pp * r) / J.mittel;
     }
     function planktonRef(art) {
         const A = GEWAESSER_OPTIK.arten[art];
@@ -10210,6 +10224,7 @@
         planktonJahr: planktonJahr,
         plankton: plankton,
         planktonTyp: planktonTyp,
+        produktionTyp: produktionTyp,
         planktonRef: planktonRef,
         streuSchicht: streuSchicht,
         VERSION: VERSION,

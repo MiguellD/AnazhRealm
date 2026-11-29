@@ -29,6 +29,7 @@ require("../phyto-core.js");
 require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
 require("../tetrapoda-core.js"); // die Froude-Einheit des Gangs (das Können, K3)
 require("../schmiede-core.js"); // das Stoff-Gesetz der Stoffstrom-Kette (Verhüttung, das Eisen des Werkzeugs, Teil D)
+const RS = require("./lib/reihen-spektrum.cjs"); // der Leser der Reihen im Bild (C7, die Station frucht S1)
 const core = globalThis.__koerperCore;
 const { mulberry32 } = globalThis.__phytoCore; // der Test-Strom ist der Strom des Kerns
 
@@ -749,6 +750,7 @@ function bestandUrteil(C0, mutante = null) {
 // am Steilhang" (jedes Gefälle trägt). C4 liest phyto `ackerBestand`, C5 die Land-Klasse gelaende-core `ackerHangTraegt` über
 // `ackerGefaelle` (dieselbe, mit der fachwerk `ortPlan` den Acker legt). Leser: der Wirt (`_scheuneAnlegen`,
 // `_scheuneFassen`, `_bestandBild`, `_ackerKoerperTakt`, `_ackerHalme`, das Register der Äcker in `_stlWegeBuild`).
+let reihenGesehen = null;
 function ackerUrteil(C0, P0, mutante = null) {
     const C = Object.assign({}, C0);
     const P = Object.assign({}, P0);
@@ -818,12 +820,18 @@ function ackerUrteil(C0, P0, mutante = null) {
     const hangAn = (k) => LK.ackerHangTraegt(LK.ackerGefaelle(ebene(k), 40, -20, 6, 4, 0.7));
     const hang = typeof LK.ackerHangTraegt === "function" && typeof LK.ackerGefaelle === "function" ? [hangAn(0.1), hangAn(0.42)] : null;
     if (!hang || !hang[0] || hang[1]) rot.push(`C5 der Acker liegt am Steilhang: ${hang ? "10 % trägt " + hang[0] + ", 42 % trägt " + hang[1] : "der Kern trägt kein Hang-Maß (gelaende-core ackerHangTraegt · ackerGefaelle)"} (Soll: ≤ 18 % USDA-NRCS)`);
-    // C6 KEIN ACKER OHNE LAGE (getreide-feld): ein Acker, den der Wirt verwirft (`_ackerLiegt` → `feldLiegt`), ist kein Ort der
-    // Bewohner — bis hier gingen sie zur Arbeit auf die 7 Äcker am Steilhang, die das Register nicht mehr malt
+    // C6 KEIN ACKER OHNE LAGE (getreide-feld): ein Acker, den der Wirt verwirft (`_ackerLiegt` → `feldLiegt`: Land und Wuchs), ist
+    // kein Ort der Bewohner — bis Vorprüfung 4 gingen sie zur Arbeit auf die 7 Äcker am Steilhang, die das Register nicht malte
     const fo = C.tagesOrte({ slots: [], felder: [{ cx: 40, cz: 0, ex: 8, ez: 5 }, { cx: -40, cz: 0, ex: 8, ez: 5 }] }, null, null, (j) => j === 0);
     const fl = fo.filter((o) => o.art === "feld").map((o) => o.feld);
     if (fl.length !== 1 || fl[0] !== 0) rot.push(`C6 die Bewohner arbeiten auf einem Acker, der nicht liegt: Orte der Äcker [${fl.join(", ")}] (Soll [0]: der Wirt verwirft Acker 1)`);
-    return { rot, ernten: S.ernten, steigt: steigt.size, faellt: faellt.size, voll: C.bestandAm(S, he), hoch, buch, halmeM2: BS ? BS.halmeM2 : 0, reiheM: BS ? BS.reiheM : 0 };
+    // C7 DER LESER DER REIHEN TRENNT (getreide-feld, der Richter „Reihen im Bildspektrum ≥ 3σ“ der Station frucht S1): an Bildern in
+    // Perspektive (Reihen zum Fluchtpunkt, stark und schwach unter Rauschen) liest scripts/lib/reihen-spektrum.cjs z ≥ 3, an Rauschen
+    // und glatter Fläche z < 3 — das Urteil an diesen Bildern ist rein, es fährt einmal je Lauf. Täter „blind“: ein Leser, der überall
+    // Reihen sieht
+    const st = mutante === "blind" ? RS.selbsttest(() => ({ z: 99 }), true) : (reihenGesehen ??= RS.selbsttest(RS.reihenSpektrum, true));
+    if (!st.ok) rot.push(`C7 der Leser der Reihen trennt nicht: ${st.je.map(([n, z, soll]) => n + " z " + z + " (Soll " + (soll ? "≥" : "<") + " 3)").join(" · ")}`);
+    return { rot, ernten: S.ernten, steigt: steigt.size, faellt: faellt.size, voll: C.bestandAm(S, he), hoch, buch, halmeM2: BS ? BS.halmeM2 : 0, reiheM: BS ? BS.reiheM : 0, reihen: st.je };
 }
 
 // DAS KÖNNEN AUS DEM LEIB (mensch-zahlen, koerper `leibKoennen`; Meisterkarte 2 mensch.sport.koennen S1): K1 am Bezugs-Leib
@@ -1660,7 +1668,7 @@ if (SELBSTTEST) {
     const bestandTaeter = [["ohneHerstellung", "B2 der Bestand füllt sich ohne Herstellung"], ["ohneLadung", "B3 der Wagen fährt ohne Ladung"], ["erzeugt", "B1 der Tausch erzeugt Ware"]].map(([m, z]) => [bGut && bestandUrteil(core, m).rot.some((r) => r.startsWith(z)), z]);
     // die Acker-Kette: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const aGut = !ackerUrteil(core, globalThis.__phytoCore).rot.length;
-    const ackerTaeter = [["ohneErnte", "C1 die Scheune erntet nicht"], ["erzeugt", "C2 die Ernte erzeugt Ware"], ["flach", "C3 der Acker wächst nicht"], ["duenn", "C4 der Bestand steht dünn"], ["steil", "C5 der Acker liegt am Steilhang"], ["phantom", "C6 die Bewohner arbeiten auf einem Acker, der nicht liegt"]].map(([m, z]) => [aGut && ackerUrteil(core, globalThis.__phytoCore, m).rot.some((r) => r.startsWith(z)), z]);
+    const ackerTaeter = [["ohneErnte", "C1 die Scheune erntet nicht"], ["erzeugt", "C2 die Ernte erzeugt Ware"], ["flach", "C3 der Acker wächst nicht"], ["duenn", "C4 der Bestand steht dünn"], ["steil", "C5 der Acker liegt am Steilhang"], ["phantom", "C6 die Bewohner arbeiten auf einem Acker, der nicht liegt"], ["blind", "C7 der Leser der Reihen trennt nicht"]].map(([m, z]) => [aGut && ackerUrteil(core, globalThis.__phytoCore, m).rot.some((r) => r.startsWith(z)), z]);
     // das Können: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const kGut = !koennenUrteil(core).rot.length;
     const koennenTaeter = [["ohneKoennen", "K2 das Können folgt dem Muskel nicht"], ["ohneAlter", "K2 das Können folgt dem Alter nicht"], ["ohneMasse", "K2 das Können folgt der Masse nicht"], ["mitHoehe", "K3 die Höhe bleibt im Tempo"], ["bezugStart", "K5 der Median der Bevölkerung mit 30 J"]].map(([m, z]) => [kGut && koennenUrteil(core, m).rot.some((r) => r.startsWith(z)), z]);
@@ -1691,7 +1699,7 @@ if (SELBSTTEST) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle achtundsiebzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sechs Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle neunundsiebzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sieben Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);
@@ -1710,6 +1718,7 @@ const ak = typeof core.scheuneFassen === "function" && typeof globalThis.__phyto
     : { rot: ["C0 der Kern trägt keine Acker-Kette (koerper scheuneHalter/scheuneFassen, phyto ackerStand)"] };
 for (const z of ak.rot) st.rot.push("ACKER " + z + " — Täter: koerper scheuneFassen · tagesOrte · phyto ACKER_GESETZ");
 if (!ak.rot.length) console.log(`  ACKER Scheune: ${ak.ernten} Ernten in 5 Tagen, steigt an ${ak.steigt}, fällt an ${ak.faellt} Tagen, am Ende ${ak.voll.toFixed(2)} · Frucht bis ${ak.hoch.toFixed(2)} m · Bestand ${ak.halmeM2.toFixed(0)} Halme/m² in Reihen zu ${ak.reiheM} m`);
+if (!ak.rot.length) console.log(`  ACKER Reihen im Bild (C7, scripts/lib/reihen-spektrum.cjs): ${ak.reihen.map(([n, z]) => n + " z " + z).join(" · ")}`);
 const sk = stoffstromUrteil(core, globalThis.__schmiedeCore);
 for (const z of sk.rot) st.rot.push("STOFFSTROM " + z + " — Täter: koerper stoffstromHalter · stoffstromFassen · schmiede STOFFSTROM");
 if (!sk.rot.length) console.log(`  STOFFSTROM Halde ${sk.halde0.toFixed(1)} → ${sk.halde.toFixed(1)} kg in 7 Tagen (Erz ${sk.erz.toFixed(1)} kg, Ausbeute ${sk.ausbeute.toFixed(4)}, Eisen ${sk.eisen.toFixed(2)} kg) · ${sk.gegossen} Barren gegossen, ${sk.barren} am Ofen · ${sk.werkzeug} Werkzeuge zu je ${sk.werkzeugKg.toFixed(3)} kg Eisen, ${sk.haende} in der Hand · RENNOFEN ${sk.reisen} Ofenreisen, Kohle-Stapel ${sk.kohle0.toFixed(1)} → ${sk.kohleKg.toFixed(1)} kg (${sk.kohle.toFixed(1)} kg verbrannt, ${(sk.kohle * sk.mj).toFixed(0)} MJ, ${((sk.kohle * sk.mj) / Math.max(1e-9, sk.eisen)).toFixed(1)} MJ je kg Luppe), ${sk.kalt.toFixed(1)} h kalt · Gegenlauf ohne Kohle ${sk.gegen} Barren · HAND ${sk.hand.stuecke} Stücke in der Hand (Lehrling 0,55: ${sk.hand.lehrling} · Meister 1,4: ${sk.hand.meister}), Güte ${sk.hand.gL.toFixed(4)} ↔ ${sk.hand.gM.toFixed(4)}, R² Güte ↔ Hand ${sk.hand.r2.toFixed(3)}, Fehler der Hand ${sk.hand.band[0]} am Band der Guten · ${sk.hand.band[1].toFixed(4)} bei k 0,36`);

@@ -25,8 +25,9 @@ const {
     fehlerStapel,
     taeterFaelle,
 } = require("./lib/welt-boot.cjs");
-const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND } = require("./lib/stadt-proben.cjs"); // prettier-ignore
+const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
+const { raumFunktion, raumUrteil, raumSelbsttest } = require("./lib/raum-proben.cjs");
 const { losProben, huelleProben, wurfProben, brandwandProben, kernMutante, kernAusText } = require("./lib/los-proben.cjs");
 const {
     gassenGefaelle,
@@ -2327,6 +2328,7 @@ hauptLauf(async () => {
         check("Selbst-Test C2", !dorfZugAmOrt({ still: 1 }) && dorfZugAmOrt({ ohne: 1, still: 1 }));
         errs.push(...breiteSelbsttest(taeterFaelle, breiteRollen)); // die Breite der Stadt: der grüne Gang und seine Täter
         errs.push(...standSelbsttest(taeterFaelle)); // der Stand der Stadt: die Kachel mit Plan, an deren Losen nichts steht
+        errs.push(...planSelbsttest(taeterFaelle)); // der Plan im Faden: die Kachel über dem Budget beim Namen dessen, was sie trägt
         huelleProben(FC, check, { kernText: kernText(), golden: loseGolden, taeter: true }); // die Hülle vor dem Schnitt fällt beim Namen
         wurfProben(check, { kernText: kernText(), taeter: true }); // der EINE Strom der Lose (vor Welle SAMEN) fällt beim Los
         brandwandProben(FC, check, { kernText: kernText(), taeter: true }); // die Brandwand an dims (vor los-huelle-2) fällt beim Namen
@@ -2376,6 +2378,9 @@ hauptLauf(async () => {
                 v.slice(0, 2).join(" · ")
             );
         }
+        // Selbst-Test I (raum-funktion, mensch.bau.innen#3): der Flur zu, das Gerät fort, das Wohnprogramm für alle, die Nahstufe ohne
+        // Gerät, der Bau ohne Programm und das Wohnhaus mit Laden fallen je beim Namen (lib/raum-proben.cjs `raumSelbsttest`)
+        raumSelbsttest(FC, kernText(), check);
         selbsttestEnde(errs);
         process.exit(0);
     }
@@ -2383,9 +2388,19 @@ hauptLauf(async () => {
     // zählt, was steht und im Bild ist (lib/stadt-proben.cjs) =====
     // `--stadt [--wort "dorf 7 10000"] [--sek 60]` allein: DER STAND DER STADT — die Union ihrer Kacheln, Bau oder Hülle ihres Plans
     // (lib/stadt-proben.cjs `stadtStand`, die Zeile `STAND {…}`)
+    // `--plan` (auch vor `--stadt`): DER PLAN IM FADEN — die Kacheln der Großstadt in Node, s je Plan und der Mass-Bau darin
+    // (lib/stadt-proben.cjs `planKosten`, die Zeile `PLAN {…}`)
+    if (process.argv.includes("--plan") || process.argv.includes("--stadt")) {
+        const m = planKosten(FC);
+        const v = planUrteil(m);
+        check(`PLAN (grossstadt-ferne) die Kachel der Großstadt „dorf ${PLAN.samen} ${PLAN.nH}“ plant im Faden in ≤ ${PLAN.sollS} s: ${m.medianS} s je Plan (Median über ${m.kacheln}, max ${m.maxS} s), davon massBauExport ${m.massMedianS} s`, !v.length, v.join(" · ")); // prettier-ignore
+        console.log(`PLAN ${JSON.stringify(m)}`);
+        if (!process.argv.includes("--stadt")) process.exit(errs.length ? 1 : 0);
+    }
     if (process.argv.includes("--stadt")) {
         const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
-        const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)) };
+        const xz = (n) => (process.argv.includes(n) ? arg(n).split(",").map(Number) : null);
+        const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)), anker: xz("--anker"), spieler: xz("--spieler"), zeit: process.argv.includes("--zeit") }; // prettier-ignore
         const server = statikServer();
         const { browser, page } = await nullWelt(server, { port: Number(process.env.SETTLEMENT_PORT || 4436), frist: 900000 }); // prettier-ignore
         const m = await page.evaluate(stadtStand, o);
@@ -2421,6 +2436,16 @@ hauptLauf(async () => {
     // Teil J urteilt über das Gesetz und seine Mutanten: ohne Erbe bricht die Überdeckung, der Turm von 1455 (bis K4 die
     // Ring-Stadt) und ein Export ohne Tracht fallen beim Namen
     const [nur, ww] = [(t) => process.argv.includes("--nur-" + t), process.argv.includes("--nur-ww")];
+    // Teil I (`--nur-i` allein): DIE FUNKTION DES RAUMS (raum-funktion, mensch.bau.innen#3) — an stadt-voll zeigt jeder Werk-Bau aus
+    // der Tür-Pose der Station das Gerät seiner Funktion, jedes Wohnhaus bleibt im Wohnprogramm (lib/raum-proben.cjs)
+    if (nur("i") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !nur("f") && !ww)) {
+        console.log("=== TEIL I: DIE FUNKTION DES RAUMS (mensch.bau.innen#3, raum-funktion) ===");
+        const R = raumFunktion(FC);
+        console.log("RAUM " + JSON.stringify({ werk: R.werk, rollen: R.rollen, wohn: R.wohn, je: R.je }));
+        raumUrteil(R, check);
+        console.log(`  Teil I: ${(R.ms / 1000).toFixed(1)} s`);
+        if (nur("i")) wandEnde(errs, "DIE FUNKTION DES RAUMS (Teil I).");
+    }
     // Teil F (`--nur-f` allein): DAS WACHE GLAS IST EINE QUELLE — die Familie des Dorf-Lichts in Node (lib/ort-proben.cjs
     // `fensterLicht`: der Stamm im vm, die Häuser des Plans durch den EINEN Eintritt der Hülle, Mitternacht)
     if (nur("f") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !ww)) {

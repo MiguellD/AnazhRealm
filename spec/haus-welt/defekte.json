@@ -508,6 +508,20 @@
      "            if (false)\n                so.gefallen.push({"
     ]
    ]
+  ],
+  "schacht": [
+   [
+    "haus",
+    "W10 Schacht",
+    "W10 Spielgang"
+   ],
+   [
+    [
+     "/fachwerk-core.js",
+     "stairX0:wx0, stairX1:wx1, stairZ0:stZ0, stairZ1:wz1, ...(RP?",
+     "...(RP?"
+    ]
+   ]
   ]
  }
 }
