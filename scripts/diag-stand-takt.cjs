@@ -1749,17 +1749,20 @@ async function narbeSeite(MESS) {
                         for (const q of r._nahWieseKachelBueschel(tx, tz) || []) if (q.x >= x0 && q.x < x0 + cs && q.z >= z0 && q.z < z0 + cs) (n++, (h += q.s));
                 return n ? r3(h / n) : 0;
             };
+            // der Boden vor dem Schnitt trägt EINEN Nährstoff und keinen Klee (main ff45017c): dort liest die Linse den Skalar als N
+            // und kein P, und die Saat fällt aus — sie fällt ROT beim Namen statt an einem fehlenden Glied abzustürzen
             const PC = globalThis.__phytoCore;
             const bs = PC.bodenStoffe;
-            const kv = { S: r._bodenStoffeAt(...K2), W: r._wuchsAt(...K2), h: halme() };
-            const kt = r._kleeSaeen(...K2);
-            kt.h -= 5 * C._spieljahrStunden();
+            const stoffe = (x, z) => (r._bodenStoffeAt ? r._bodenStoffeAt(x, z) : { N: r._naehrstoffAt(x, z), P: NaN });
+            const kv = { S: stoffe(...K2), W: r._wuchsAt(...K2), h: halme() };
+            const kt = r._kleeSaeen ? r._kleeSaeen(...K2) : null;
+            if (kt) kt.h -= 5 * C._spieljahrStunden();
             r._tatIdx = null;
-            const kn = { S: r._bodenStoffeAt(...K2), W: r._wuchsAt(...K2), h: halme() };
-            PC.bodenStoffe = (q) => bs(Object.assign({}, q, { klee: -1, erle: 0 }));
-            const km = { N: r3(r._bodenStoffeAt(...K2).N), W: r3(r._wuchsAt(...K2)) };
-            PC.bodenStoffe = bs;
-            L.splice(L.indexOf(kt), 1);
+            const kn = { S: stoffe(...K2), W: r._wuchsAt(...K2), h: halme() };
+            if (bs) PC.bodenStoffe = (q) => bs(Object.assign({}, q, { klee: -1, erle: 0 }));
+            const km = { N: r3(stoffe(...K2).N), W: r3(r._wuchsAt(...K2)) };
+            if (bs) PC.bodenStoffe = bs;
+            if (kt) L.splice(L.indexOf(kt), 1);
             r._tatIdx = null;
             aus.k1 = { N0: r3(kv.S.N), N5: r3(kn.S.N), P: r3(kn.S.P), W0: r3(kv.W), W5: r3(kn.W), h0: kv.h, h5: kn.h, mutante: km };
         }
