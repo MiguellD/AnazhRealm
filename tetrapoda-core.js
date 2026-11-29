@@ -198,6 +198,21 @@
             fleeRadius: 14, // m — innerhalb davon flieht ein verschrecktes Wesen aktiv
             combatFearWariness: 1.5, // ein getroffenes Wesen ist garantiert ueber der Flucht-Schwelle
             fearSec: 5, // s — wie lange die Kampf-Furcht (fearUntil) anhaelt
+            // DIE BEUTE WAEHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2, wind-wahl, additiv): dieselbe Fahne,
+            // die den Jaeger fuehrt (_scentAt am EINEN Wind), liest die Beute — sie aest gegen den Wind (die Nase deckt, was vor ihr
+            // liegt, die Fahne ihres Leibs zieht hinter sie); steht ihre Lage (windWahlLageS), wacht ihr Auge, wo die Nase nicht
+            // traegt, und sie flieht quer aus ihrer Fahne, wo der Jaeger in ihr steht. windWahl ist das Gewicht der Zuege, getragen
+            // von der Schaerfe der Fahne (1 − σ/u: in der Windstille gibt es keine Seite);
+            // 0 = die windblinde Beute bis wind-wahl. Mech 1966 (Isle Royale): die Woelfe zogen gegen den Wind auf ihre Beute, die
+            // Elche merkten sie in 7 Jagden zuerst ueber den Geruch und verliessen den Ort.
+            windWahl: 0.5,
+            // DIE RAST DER LAGE (wind-wahl): so lange steht die Beute ohne Flucht im Wind mit Seite, bis ihr Auge die Seite windab
+            // bewacht, die ihr die Nase nicht traegt (der Anstieg linear; Flucht und Windstille beginnen sie neu) — die eben
+            // angekommene Beute hat keine Lage gewaehlt, ihr bleibt der Jaeger windab ungemerkt (die Witterung #1)
+            windWahlLageS: 30,
+            // DER FUEHLBARE WIND (Beaufort, WMO: Stufe 1 „leiser Zug" 0,3–1,5 m/s zeigt die Richtung nur im Rauch, keine Windfahne
+            // dreht sich; ab Stufe 2 „leichte Brise" 1,6 m/s fuehlt das Gesicht den Wind): darunter hat die Beute keine Seite zu waehlen
+            windWahlFuehlMS: 1.6,
         },
         temperament: {
             // DAS TEMPERAMENT DER GATTUNG (Welle LF 08.10., VERTRAGS-AKT): aus der Ernaehrung (Dial diet) und der EINEN
