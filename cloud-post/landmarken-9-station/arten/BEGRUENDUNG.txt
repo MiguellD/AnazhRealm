@@ -1,0 +1,34 @@
+STATIONS-KANDIDAT landmarken-9 — leben.pflanzen.arten#1 (Klasse P: der Blind-Prüfer urteilt ≥ 80 %; die Station stellt die
+Vorbedingung: Gattungs-Wand 0 im Bestand der Pose)
+
+BASIS
+- kandidat.diff gilt gegen punkte-maschine 42e6c623 (29.11.). Basis-Blob → Ergebnis-Blob:
+    meisterkarte-quelle/punkte/stationen/k2-leben.js  57102ca0 → cc7e71dd   (16 + / 2 −, node --check grün, git apply --check grün)
+- Der Kopf dazu: landmarken-9 7 eba4eebc (Elter main da8e1e70), fährt im Bündel heil-5.
+
+DIE WURZEL (Koordinator 09:38, Blind-Prüfer 21 von 60)
+- Die Art-Tafel der Welt (stamm/studio-bruecke.js STREU_NAMEN, der EINE Leser `_foundryPresetFor`) zeichnete baum_kiefer als
+  fichte und baum_erle als weide: das Bild zeigte keine eigene Gattung, die der Blind-Prüfer trennen konnte. Kopf 7 gibt jeder
+  Gattung ihre Gestalt; die Gattungs-Wand (gate:altlasten, scripts/diag-altlasten.cjs) hält es im Kopf. Die Station sah es bis
+  hier nicht: sie zählte Arten und Gestalten, nie, WELCHE Gestalt eine Art zeichnet.
+
+DER SCHNITT (eine Stelle, k2-leben.js, Sprosse 1 der Leiter leben.pflanzen.arten)
+1. Im Lauf der Seite (dieselbe Funktion, die den Bestand am Spieler zählt): je Baum-Art des Bestands (`baum_*` aus Bauten und
+   Streu-Zellen, derselbe Schlüssel `je`) die Gestalt des EINEN Lesers des Platzier-Pfads, `r._foundryPresetFor(sp)` — keine
+   eigene Tafel, keine Kopie der OFFEN-Zeilen der Wand. Eine Art, deren Gestalt nicht ihr eigener Name ist, heißt geliehen
+   („baum_kiefer → fichte“).
+2. Sprosse 1: werte `gattungenGeliehen` und `baumArtenImBestand`; ist eine geliehen, steht `nicht` mit jeder Art beim Namen und dem
+   Täter (STREU_NAMEN, `_foundryPresetFor`) — neben der bestehenden Vorbedingung „Bestand ≥ 10 Gestalten“. Kein neues Soll: das
+   Urteil „Gattung ≥ 80 %“ fällt weiter am Blind-Prüfer.
+
+KONSUM (gemessen, der Leser am lebenden Spiel-Objekt, Null-Welt nach __weltDa, alle 12 Baum-Arten der Art-Tafel)
+- main 0cff336f (vor Kopf 7): 4 geliehen — baum_erle → weide · baum_kiefer → fichte · baum_palme → weide · baum_zypresse → tanne.
+- Kopf 7: 2 geliehen — baum_palme → weide · baum_zypresse → tanne (beide offen benannt in GATTUNG_OFFEN der Wand, mit Grund).
+- Den Bestand der Pose selbst trägt die Null-Welt nicht (die Streu wächst dort nicht: 0 Zellen in 90 s); welche Arten im Bestand
+  der Mess-Wiese stehen, zählt der erste Lauf an der Werkbank. Steht dort eine Palme oder Zypresse, nennt die Station sie ROT beim
+  Namen — das ist die ehrliche Grenze von Kopf 7, kein Fehler des Lesers.
+
+EHRLICH OFFEN
+- Die Zypresse (L1-Deckung 0,61–0,64 gegen Band 0,8) und die Palme (kein Wuchsgesetz der Monokotyle) zeichnen fremde Gestalt.
+- Kiefer und Erle wachsen auf der Ertragskurve von Fichte und Weide (phyto-core FOREST_ERTRAG.art, OFFEN mit Quelle).
+- Gebucht wird nichts mit diesem Diff: die Sprosse bucht erst der Blind-Prüfer (≥ 80 %) an der Radeon.
