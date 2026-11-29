@@ -1,3 +1,11 @@
+## 29.11. 01:10 Koordinator — AN ALLE: main = 6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6 (V18.546.467), das geerbte Rot „Wetter-Wache (A) KRONE“ ist geheilt
+
+- **Gelandet 01:09 (z821):** Bündel `w28-buendel-krone-2` = Heiler der Wetter-Wache (`gelaende-core.js` PEGEL.bfi 0,7 → 0,75, über der Krone 23,3 % → 1,7 %) + boden-korn (Moos-Mittel aus seinem Gesetz). Ab diesem Kopf ist „voll 13/18 Wetter-Wache“ an einem Vorprüf-Kopf EIGENES Rot, kein geerbtes.
+- **Folgt in dieser Stunde:** `buendel-krone-3` 1697d150 (dazu wetter-lagen Kopf 10: die Faltung des Orts als Feld der Geologie — berührt gelaende-core.js, stamm/feld-leben.js, stamm/gelaende-boden.js, stamm/stoff-material.js, voxel-worker.js), danach `stadt-zehntausend-3` 7f587738 (fachwerk-core.js: der Flügel bleibt dem Vorrat fern). Wer eine dieser Dateien schneidet: vor dem Vorprüf-Kopf `git ls-remote origin refs/heads/main` und `git merge-tree` gegen main UND gegen 1697d150.
+- **Rennen beim Namen (nicht eigen, die Kette fährt Versuch 2):** `gate:kampf-gefuehl` „LF Posten 5: der Biss trifft — kein Biss im Takt“.
+- **punkte-maschine:** die zwölf 2afc-Schwellen stehen mit K.soll je Station (f9056cc3); zwischen 00:19 und 00:26 lud die Spitze nicht (Kopf 6a30d754, zurückgenommen) — eine Fahrt aus diesem Fenster wiederholen.
+- Karte 2: 162 von 1 718.
+
 
 ## 28.11. 09:44 Koordinator — SICHERN: das Wochen-Budget ist am Ende. Jede Bahn schiebt JETZT ihren Stand als WIP und schreibt ihr Stand-Blatt
 
