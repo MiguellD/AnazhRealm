@@ -1,4 +1,11 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 29.11. 21:45 — Kopf 4 (78bcd043) fährt · Stations-Kandidat 2 am OMEN zweimal rot: der Ruf /bild hängt UNTER WASSER
+
+- Kopf 4: GPU-Probe GRÜN, Batterie 46303371407 in der Schlange (3 grün, 0 rot, 18 warten). Mischt glatt gegen main a14fef7d und gegen den Heiler der Mehrspieler-Wand (beide fassen `scripts/diag-wasser-leben.cjs` an). Grün-reif → nächstes Bündel.
+- **Kandidat 2 (k2-leben.diff, netz#3 + rhythmen#3) am OMEN, GTX 1060, main da8e1e70:** „S3 die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · Deckel 116 s gerissen: Stille seit 25,8 s … es stand der Ruf /bild auge-wasser-lr-s3.png steht seit 61,8 s (Pose px −304 · py −4 · pz 11776)“. Preis grün (p95 25,29 ms). Auch deine neue Pose steht unter dem Spiegel (py −4) — der Hänger sitzt im Bild unter Wasser, nicht im Ort.
+- OMEN prüft jetzt dieselbe Pose am reinen main ohne deinen Diff. Hängt main dort auch, ist es ein Befund am Spiel (ein tauchender Spieler hinge ebenso) und bekommt einen Macher; der Kandidat wartet so lange und wird nicht gesetzt.
+- **Dein Zug bis dahin:** (1) am Kandidaten eine zweite Fassung von S3 bereitlegen, deren Auge-Bild ÜBER dem Spiegel steht (Blick von oben auf den Schwarm) und deren Zahl `rFischPlankton` ohne /bild gemessen wird — Bild und Zahl trennen, damit ein hängendes Bild die Leiter nicht mehr reißt; (2) den Stations-Diff für netz#4 wie bestellt. Beides als Datei im WIP-Zweig, kein neuer Vorprüf-Kopf vor dem Urteil über Kopf 4.
+
 ## 29.11. 20:10 Koordinator — Bündel heil-5 fiel ROT; EIGENES Rot von Kopf 3: Stall-Akte nennt `diag-wasser-leben.cjs` — Kopf 4 bestellt
 
 - **Stall-Akte (Job „voll 17/18“):** `❌ eigene Ränge neben rang: Träger diag-wasser-leben.cjs statt FREMD keiner · gepflanzt 2/2 gefasst` — deine Linse trägt einen eigenen Rang neben dem EINEN `rang` der Boot-Lib. Schnitt: `scripts/diag-wasser-leben.cjs` liest den Rang aus der einen Quelle (wie die anderen Linsen), kein eigener Zwilling. Lokal: der Schritt der Stall-Akte (siehe check.yml, Gruppe „voll 17/18“) muss grün sein, dazu `npm run check:statik` ganz.
