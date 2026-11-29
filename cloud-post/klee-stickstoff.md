@@ -19,6 +19,14 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
 - diag-daten-contract GRÜN (v7, kein Golden gewandert).
 - Linse: gate:stand-takt, Narbe-Seite, Marken K1-KLEE und MUTANTE-K1 (die Brand-Seite fährt keine CI und steht am main nicht: 1 814 Takte ohne Ruhe). Vorher am main ff45017c ROT: „K1-KLEE: … N 1 → 1, P null, Wuchs 0.75 → 0.75, Halm 1.045 → 1.045“. Nachher GRÜN: N 1 → 2,463, P 1,4, Wuchs 0,75 → 0,788, Halm 1,045 → 1,462, Mutante N 1 / W 0,75. Selbsttest mit 4 Tätern GRÜN; das Tor 260 s, probeUrteil GRÜN.
 
+## Kopf 3 — zwei eigene Glieder der Batterie von Kopf 2
+- Kreatur-Linse `zerfall`: die Erle-Zelle am Ufer trägt N ≥ 1,4 und stand am P-Deckel, der Leichnam gab nur N zurück — Hunger-Tod
+  Nährstoff 1,4 → 1,4. Schnitt in `bodenStoffe`: der Puls der Taten und Leichname trägt Biomasse und verschiebt N UND P um
+  denselben Betrag (Einheit beider Kanäle: die Aufnahme der Wiese bei N:P 10). Nachher 1,417 → 1,600, Gau je Kopf 0,0217 → 0,0304.
+- Kampf Q11 Sichel: die Nah-Wiese las den Puls jeder Ernte (−0,02 je Büschel, 3 h) als stehende Masse; nach dem Nachwachsen fehlten
+  Nachbar-Büschel. Schnitt: die stehende Narbe liest `_wieseNaehrAt` = min(Nstand, Pstand) desselben Rechners (eigener Grund +
+  Fixierer), der Wuchs der Narbe weiter den Puls (`_naehrstoffAt`).
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.

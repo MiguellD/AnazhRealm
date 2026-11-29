@@ -8415,6 +8415,10 @@
     // trägt N:P `npWiese`, die N-Limitierung endet an `npGrenze` (Koerselman & Meuleman 1996, J. Appl. Ecol. 33: N:P < 14
     // N-begrenzt, > 16 P-begrenzt) — P erlaubt dem N also das 1,4-fache des eigenen Grunds, bevor P begrenzt. Mit dem Alter
     // verarmt der Boden an P (Walker & Syers 1976, Geoderma 15) — heute trägt der Ort kein Boden-Alter (offen).
+    // DIE PULSE der Taten und Leichname (n0 − 1: Asche, Leichnam, Ernte, Fällen) tragen Biomasse — sie verschieben N UND P im
+    // Verhältnis ihrer Masse: in der Einheit beider Kanäle (die Aufnahme der Wiese bei N:P `npWiese`) um denselben Betrag; der
+    // Leichnam gibt dem P-begrenzten Boden am Ufer also P zurück. DIE STEHENDE NARBE (`Nstand`) wuchs aus dem dauernden Angebot
+    // (eigener Grund + Fixierer), nie aus dem Puls einer Stunde: die Ernte eines Büschels nimmt den Nachbarn nicht die Masse.
     // `stufen`: die Bindung des Klees steigt in Achteln (nur dort ändert sich ein Leser, die Wiese baut dort neu).
     var BODEN_STOFF_GESETZ = Object.freeze({
         wieseKgN: 80,
@@ -8433,7 +8437,7 @@
     }
     // DIE STOFFE AM ORT (rein): q = { n0 (das N der Taten und Leichname, 1 der eigene Grund), klee (Jahre seit der Saat, < 0 ohne),
     // erle (Anteil der Erle am Ort ∈ [0, 1]), sand (Anteil sandiger Bänke des Orts), sandHeimat (der der Heimat) } →
-    // { N, P, kleeN, erleN }.
+    // { N, P, kleeN, erleN, Nstand, Pstand } (die stehende Narbe liest das Minimum von Nstand und Pstand).
     function bodenStoffe(q) {
         var B = BODEN_STOFF_GESETZ;
         var kleeN = (kleeStufe(q.klee) * (B.klee.a * B.klee.dmKg + B.klee.b)) / B.wieseKgN;
@@ -8441,8 +8445,10 @@
         var pg = function (s) {
             return (1 - s) * B.gestein.ton + s * B.gestein.sand;
         };
-        var P = ((B.npGrenze / B.npWiese) * pg(q.sand)) / pg(q.sandHeimat);
-        return { N: q.n0 + kleeN + erleN, P: P, kleeN: kleeN, erleN: erleN };
+        var Pstand = ((B.npGrenze / B.npWiese) * pg(q.sand)) / pg(q.sandHeimat);
+        var Nstand = 1 + kleeN + erleN;
+        var puls = q.n0 - 1;
+        return { N: Nstand + puls, P: Pstand + puls, kleeN: kleeN, erleN: erleN, Nstand: Nstand, Pstand: Pstand };
     }
     const STREU_WURF = 9;
     function streuFelder(B, L) {
