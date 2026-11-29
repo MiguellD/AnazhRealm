@@ -4603,6 +4603,19 @@ L.perspektive("wasser", (() => {
                                     trueb.push([w, s.kameraUnterWasser ? R3(luft.U.beta.value) : null]);
                                 }
                             }
+                            // DAS JAHR DES MEERS (plankton-gesetz): das Chlorophyll des Typs „meer“ — der Leser des Wasser-Stoffs und
+                            // der Ferne (`_wasserMedium(0, 0, "meer")` → gelaende-core `planktonTyp`, die Säule des offenen Ozeans) —
+                            // in 24 Schritten der Phase des Jahrs (Monate nach dem lokalen Frühlings-Äquinoktium); die Breite der Welt
+                            s.autoSeason = false;
+                            const jahrMeer = [];
+                            for (let k = 0; k < 24; k++) {
+                                s.seasonPhase = (k + 0.5) / 24;
+                                r._applyDayNightToScene();
+                                const M = r._wasserMedium(0, 0, "meer");
+                                jahrMeer.push([R3(((k + 0.5) / 24) * 12), M.chl === null || M.chl === undefined ? null : R3(M.chl), R3(M.c[1])]);
+                            }
+                            aus.jahrMeer = jahrMeer;
+                            aus.breiteGrad = r._sonnenAnker ? R3((r._sonnenAnker.breite * 180) / Math.PI) : null;
                         } finally {
                             s.season = sa.season;
                             s.seasonPhase = sa.phase;
@@ -4647,6 +4660,30 @@ L.perspektive("wasser", (() => {
                         return aus;
                     };
                     const N = await seite(netz, { orte: 50 });
+                    // DIE PHASE DER BLÜTE gegen die Ozeanfarben-Zeitreihe: der Monat des Chlorophyll-Maximums nach dem lokalen
+                    // Frühlings-Äquinoktium (21.3. / 22.9.) je Breite aus Dandonneau et al. 2004 (Deep-Sea Res. II 51:303, SeaWiFS:
+                    // 20° N Januar → 50° N Mai; 20° S Juli, 40° S August, 50° S Dezember), linear über die Breite, jenseits gehalten
+                    const DANDONNEAU = { nord: [[20, -2.14], [50, 1.81]], sued: [[20, -2.27], [40, -1.25], [50, 2.76]] };
+                    const refMonat = (b) => {
+                        const Tf = b >= 0 ? DANDONNEAU.nord : DANDONNEAU.sued;
+                        const a = Math.abs(b);
+                        if (a <= Tf[0][0]) return Tf[0][1];
+                        for (let i = 1; i < Tf.length; i++) if (a <= Tf[i][0]) return Tf[i - 1][1] + ((a - Tf[i - 1][0]) / (Tf[i][0] - Tf[i - 1][0])) * (Tf[i][1] - Tf[i - 1][1]);
+                        return Tf[Tf.length - 1][1];
+                    };
+                    const jm = (N.jahrMeer || []).filter((x) => x[1] !== null);
+                    let bluete;
+                    if (jm.length >= 12 && N.breiteGrad !== null) {
+                        const v = jm.map((x) => x[1]);
+                        const n = v.length;
+                        const i = v.reduce((m, x, k) => (x > v[m] ? k : m), 0);
+                        const [a, b0, c] = [v[(i - 1 + n) % n], v[i], v[(i + 1) % n]];
+                        const d = a - 2 * b0 + c < 0 ? (0.5 * (a - c)) / (a - 2 * b0 + c) : 0;
+                        const monat = (((i + 0.5 + d) / n) * 12 + 12) % 12;
+                        const ref = refMonat(N.breiteGrad);
+                        const abw = Math.abs(((((monat - ref + 6) % 12) + 12) % 12) - 6);
+                        bluete = { monat: Math.round(monat * 100) / 100, ref: Math.round(ref * 100) / 100, abw: Math.round(abw * 100) / 100, chlMin: Math.min(...v), chlMax: Math.max(...v) };
+                    }
                     const tb = (N.trueb || []).map((x) => x[1]).filter((x) => x !== null);
                     const tMit = tb.length ? tb.reduce((q, x) => q + x, 0) / tb.length : 0;
                     const truebHub = tb.length && tMit > 0 ? Math.round(((Math.max(...tb) - Math.min(...tb)) / tMit) * 1000) / 1000 : undefined;
@@ -4664,11 +4701,15 @@ L.perspektive("wasser", (() => {
                                 zeuge: { antworten: N.fische, streuung: N.anteilStreu, vor: fl.vor, nach: fl.nach },
                             };
                         } else if (u.mass === "bluete") {
+                            // der Zeuge: die Antworten des Jahrs (24 Phasen des Meers) und die Streuung der Trübe, die die Kamera im See
+                            // liest (`luft.U.beta`, der Leser des Bilds) — die Phase misst das Feld, die Trübe den Konsum
                             roh = {
-                                werte: { truebeJahresHub: truebHub, jahreszeiten: tb.length },
-                                zeuge: { antworten: tb.length, streuung: truebHub || 0 },
-                                nicht: "kein Plankton-Feld: die Trübe des Sees ist über vier Jahreszeiten " + (N.trueb || []).map((x) => x[0] + " " + x[1]).join(", ") + " (WASSER_GESETZ.koerper.see fest) — keine Blüte",
+                                werte: bluete
+                                    ? { phaseAbwMonate: bluete.abw, bluetheMonat: bluete.monat, refMonat: bluete.ref, breiteGrad: N.breiteGrad, chlMin: bluete.chlMin, chlMax: bluete.chlMax, truebeJahresHub: truebHub }
+                                    : { truebeJahresHub: truebHub, jahreszeiten: tb.length },
+                                zeuge: { antworten: jm.length, streuung: truebHub || 0 },
                             };
+                            if (!bluete) roh.nicht = "kein Plankton-Feld: das Meer der Welt trägt über das Jahr kein Chlorophyll (" + jm.length + " Phasen), die Trübe des Sees ist über vier Jahreszeiten " + (N.trueb || []).map((x) => x[0] + " " + x[1]).join(", ");
                         } else if (u.mass === "kette") {
                             roh = {
                                 werte: { orte: d.length },
@@ -4717,11 +4758,11 @@ L.perspektive("wasser", (() => {
                     },
                     2: {
                         u: { mass: "bluete" },
-                        soll: [K.soll(NE, 2, "Phase der Blüte ±1 Monat", { key: "phaseAbwMonate", ref: 0, refQuelle: "Ozeanfarben-Zeitreihe (SeaWiFS-Klimatologie): Abweichung der Blüten-Phase 0 Monate", einheit: "Monate" })],
+                        soll: [K.soll(NE, 2, "Phase der Blüte ±1 Monat", { key: "phaseAbwMonate", ref: 0, refQuelle: "Ozeanfarben-Zeitreihe (SeaWiFS, Dandonneau et al. 2004, Deep-Sea Res. II 51:303): Monat des Chlorophyll-Maximums je Breite, Abweichung 0 Monate", einheit: "Monate" })],
                         zeuge: zeugeWelt(4),
-                        taeter: "foundry-core.js:152 WASSER_GESETZ.koerper (kein Plankton-Feld)",
+                        taeter: "gelaende-core.js PLANKTON_GESETZ (planktonJahr: Sverdrup-Säule)",
                         nicht: "kein Plankton-Feld",
-                        leser: "foundry-core.js:179 WASSER_GESETZ.koerper — Plankton nur als Wort zur Trübe des See-Körpers, kein Feld aus Licht × Nährstoff",
+                        leser: "stamm/wasser-hydro.js _wasserMedium → gelaende-core.js planktonTyp/gewaesserOptik(chl) — Trübe und Körper des Wassers je Phase des Jahrs",
                         gruen: gut({ phaseAbwMonate: 0.5 }, 4),
                         attrappen: [{ name: "Phase ohne Jahreszeit", roh: flach({ phaseAbwMonate: 0.5 }) }],
                     },
@@ -4842,11 +4883,27 @@ L.perspektive("wasser", (() => {
                         if (O.meer) for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) tief = Math.max(tief, wl - r._terrainMacroSurfaceY(O.meer[0] + i * 200, O.meer[1] + j * 200, false));
                         aus.tiefeM = R3(tief);
                         aus.standFelder = ["x", "y", "z", "u", "n"].length;
+                        // DIE STREUSCHICHT DES MEERS (plankton-gesetz): die Antwort des Planet-Fadens am Ort (`planet-ort` →
+                        // `plankton`, gelaende-core `streuSchicht`: die Isolume über der Säule des Orts) auf der Breite der Welt, je 30°
+                        // Länge, bis fünf Meeres-Punkte antworten — derselbe Wert, den der Satz der Reise auf das Meer sagt
+                        await r._fadenQuelle();
+                        const anker = await r._planetAnker("Satz");
+                        const bG = (anker.breite * 180) / Math.PI;
+                        const lG = (anker.laenge * 180) / Math.PI;
+                        aus.dsl = [];
+                        for (let i = 0; i < 12 && aus.dsl.length < 5; i++) {
+                            const o = await r._planetAuftrag({ type: "planet-ort", samen: r._planetSamen(), breite: R3(bG), laenge: R3((((lG + 30 * i + 540) % 360) + 360) % 360 - 180), zeitMa: 0 });
+                            if (!o.land && o.plankton) aus.dsl.push([o.laenge, o.plankton.dslMittagM, o.plankton.dslNachtM, o.plankton.tiefeM]);
+                        }
                         return aus;
                     };
                     const Z = await seite(takt, {});
                     const [mittag, nacht] = Z.tag || [];
-                    const hub = mittag && nacht && mittag.y !== null && nacht.y !== null ? Math.round(Math.abs(mittag.y - nacht.y) * 1000) / 1000 : undefined;
+                    const dsl = Z.dsl || [];
+                    const dslTag = dsl.length ? dsl.reduce((q, x) => q + x[1], 0) / dsl.length : undefined;
+                    const dslNacht = dsl.length ? dsl.reduce((q, x) => q + x[2], 0) / dsl.length : undefined;
+                    const hub = dsl.length ? Math.round((dslTag - dslNacht) * 1000) / 1000 : undefined;
+                    const fischHub = mittag && nacht && mittag.y !== null && nacht.y !== null ? Math.round(Math.abs(mittag.y - nacht.y) * 1000) / 1000 : undefined;
                     const jz = (Z.jahr || []).map((x) => x[1]);
                     const jm = jz.reduce((q, x) => q + x, 0) / Math.max(1, jz.length);
                     const jahrHub = jz.length && jm > 0 ? Math.round(((Math.max(...jz) - Math.min(...jz)) / jm) * 1000) / 1000 : undefined;
@@ -4855,11 +4912,13 @@ L.perspektive("wasser", (() => {
                         const u = U[nr];
                         let roh;
                         if (u.mass === "tag") {
+                            // der Zeuge: die Meeres-Punkte, die antworten, die Streuung der Sonne zwischen Mittag und Mitternacht, die
+                            // Tiefe der Schicht vor (Mittag) und nach (Mitternacht); die Fische am Bach stehen daneben (`fischHubM`)
                             roh = {
-                                werte: { hubM: hub, tiefeMaxM: Z.tiefeM },
-                                zeuge: { antworten: mittag && nacht ? Math.min(mittag.n, nacht.n) : 0, streuung: mittag && nacht ? Math.abs(mittag.sonne - nacht.sonne) : 0, vor: mittag && mittag.y, nach: nacht && nacht.y },
-                                nicht: "keine Vertikalwanderung: die Fische stehen mittags und mitternachts in derselben Höhe (" + (mittag && mittag.y) + " / " + (nacht && nacht.y) + " m, FISCH_GESETZ ohne Uhr), kein Zooplankton, das Meer der Welt ist " + Z.tiefeM + " m tief",
+                                werte: { hubM: hub, dslMittagM: dslTag, dslNachtM: dslNacht, fischHubM: fischHub, tiefeMaxM: Z.tiefeM },
+                                zeuge: { antworten: dsl.length, streuung: mittag && nacht ? Math.abs(mittag.sonne - nacht.sonne) : 0, vor: dsl.length ? -dslTag : undefined, nach: dsl.length ? -dslNacht : undefined },
                             };
+                            if (!dsl.length) roh.nicht = "keine Vertikalwanderung: kein Meeres-Punkt der Breite der Welt antwortet mit Plankton (planet-ort), die Fische stehen mittags und mitternachts bei " + (mittag && mittag.y) + " / " + (nacht && nacht.y) + " m";
                         } else if (u.mass === "jahr") {
                             roh = {
                                 werte: { bestandJahresHub: jahrHub, zuege: 0 },
@@ -4878,9 +4937,9 @@ L.perspektive("wasser", (() => {
                         u: { mass: "tag" },
                         soll: [K.soll(RH, 2, "Hub ≥ 200 m", { key: "hubM", einheit: "m" })],
                         zeuge: zeugeWelt(3, true),
-                        taeter: "tetrapoda-core.js FISCH_GESETZ (keine Uhr, kein Zooplankton)",
+                        taeter: "gelaende-core.js PLANKTON_GESETZ (streuSchicht: die Isolume)",
                         nicht: "keine Vertikalwanderung",
-                        leser: "stamm/kreatur-fauna.js:590 _fischTiefeY — die Höhe liest Bett und Spiegel, nie die Uhr",
+                        leser: "voxel-worker.js planetOrtAuftrag → plankton (gelaende-core streuSchicht) — der Satz der Reise auf das Meer",
                         gruen: { werte: { hubM: 320 }, zeuge: { antworten: 20, streuung: 1.2, vor: -150, nach: -470 } },
                         attrappen: [{ name: "Hub 320 m, Mittag = Mitternacht", roh: { werte: { hubM: 320 }, zeuge: { antworten: 20, streuung: 1.2, vor: -150, nach: -150 } } }],
                     },
