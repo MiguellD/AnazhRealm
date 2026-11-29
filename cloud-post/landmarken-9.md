@@ -164,10 +164,35 @@ jenseits, L1 3,1 bis 1 m), der Eigner trägt dort ein Loch; der Leser verlangte 
 trägt. Drei Klassen, ein Gesetz (der Saum setzt die eigene Zelle fort): `_bodenKarteSaum` (die gröbere Karte über ihre Kante, 12),
 `_bodenStufeMisch` (trägt nur ein Ende des Geomorphs, das nähere: w < ½ die Lage, sonst das Ziel — 11), `_bodenSichtAt` (trägt nur
 eine Ecke: die Ebene hinter ihr längs beider Achsen — 6). Gleicher Baum, gleicher Lauf vorher↔nachher: null 29 → 0 · Abweichung
-≥ 1 m 693 → 438 · über 25 cm 79 → 50 · K6 0 von 792 bleibt. Der Kopf 5 trägt es. 08:36-Auftrag: die Linse erzwingt jetzt ALLE 81 Stufen
-der vier Karten um die Ecke der Mitte (Leihe der EINEN Wahl `_voxelChunkLodFor`, der Strom tauscht auf dem Weg des Spiels): 81 von 81
-erreicht, 241 562 Punkte, 0 null, 86 s; Gegenprobe am Leser ohne Schnitt und Selbsttest laufen. voll 18/18 rot: (b) Tür (benanntes Rennen)
+≥ 1 m 693 → 438 · über 25 cm 79 → 50 · K6 0 von 792 bleibt. Der Kopf 5 trägt es. voll 18/18 rot: (b) Tür (benanntes Rennen)
 und (f) Peers pegel VERSCHIEDEN 24/738 (nicht meins).
+
+## Kopf 5 (auf main ff45017c — kampf-wind und mp-tuer darin) — K6b an der Wurzel: der Saum der Karte
+
+Die CI des Kopfs 4 maß K6b weiter ROT (29 null von 41 295, 42 Paare); die lokalen „0“ maßen eine leere Naht (Ring 2, 9 Paare — die
+Holz-Wahl gibt swiftshader „kienspan“). Lokal mit `anazhHolz=voll` (Ring 4 wie die CI) steht die CI-Zahl byte-gleich: 42 · 41 295 · 29.
+
+| Klasse (Wurzel, Datei:Zeile) | Ort (Stufen Eigner·x·z·Diag.) | Punkte |
+|---|---|---|
+| die gröbere Karte zeichnet über ihren letzten Rasterpunkt, keine Karte trägt die Ecke → ihre Zelle setzt sich fort (`_bodenKarteSaum` stamm/gelaende-boden.js:249, Ruf :241) | 192,8/−171,85 (1122): L2 4,−5 zeichnet bis 1,25 m jenseits seiner Kante, der L1-Eigner trägt ein Loch | 12 |
+| nur EIN Ende des Geomorphs trägt → das nähere (w < ½ Lage, sonst Ziel; `_bodenStufeMisch` :311) | 208,8/−170,95 (1122): L1 voll gemorpht (w = 1) zeichnet sein Ziel, die Lage-Karte leer | 11 |
+| die Zelle trägt nur EINE Ecke → die Ebene hinter ihr längs beider Achsen (`_bodenSichtAt` :134, dasselbe Gesetz wie zwei Ecken) | 173,75/85,8 (1100) und 208,8/−166,45 (1122): der Nachbar gleicher Stufe zeichnet 1 m in ein Loch des Eigners | 6 |
+
+Gemessen am selben Baum (Kopf 4 + Schnitt gegen Kopf 4), gleicher Lauf, Ring 4: **null 29 → 0** · Abweichung ≥ 1 m 693 → 438 · über
+25 cm 79 → 50 · über 5 cm 790 → 743 · Summe 26 701 → 24 939 cm · K6 Rand-Streifen 0 von 792 (max 7,1 cm) bleibt.
+DIE 81 STUFEN (Auftrag 08:36): K6b erzwingt jede Kombination der Stufen 0–2 an den vier Chunks um die Ecke der CI-Naht
+(`K6_KOMBI_ORT` 192,8/−171,85 in scripts/diag-koerper-stand.cjs; Leihe der EINEN Wahl `_voxelChunkLodFor`, `_weltRegt` weckt den
+Strom, der Takt tauscht die Stufe auf dem Weg des Spiels). Erreicht 81 von 81. Leser vor dem Schnitt: 222 null von 120 505 in 19 von 81
+Kombinationen (0020 … 0222 je 18, 1020 … 1222 je 6, 2110 6) — mit dem Schnitt: 0 null von 120 457, 81 von 81 (57 s). Die Gegenprobe an der
+Ecke der MITTE las auch der alte Leser in allen 81 ohne null (241 562 Punkte): die Klasse ist nicht die Kombination, sondern der Saum —
+darum steht die Linse an der Ecke, an der ein Netz über seine Kante in ein Loch des Eigners zeichnet. Der Verdacht „Takt-Reihenfolge
+unter 2 Kernen“ fällt: mit Ring 4 steht die CI-Zahl lokal byte-gleich, ohne Reihenfolge. Selbsttest „naht“: der Täter macht beide
+rot (K6 Leser an der Stufen-Naht + K6 Kombinationen der Stufen; er hält an der ersten roten Kombination).
+`git diff --stat` gegen die merge-base 91d79ae2: 58 Dateien, 12 neu, 46 geändert, 0 gelöscht — dieselben 58 wie Kopf 4 (alle aus
+landmarken-geologie-8/landmarken-9, keine fremde).
+Konflikt mit main: scripts/lib/kampf-proben.cjs (6 Stücke) — main (`windab`, kampf-wind) ist die EINE Quelle des Wolf-Platzes, mein
+`wolfAb` (Kopf 2) und mein zweites `wind`-Feld fallen (kein Zwilling). Goldens wie Kopf 4 (felsturm/felsbogen), daten-contract v7 und
+fachwerk-contract grün (113 s). Modul-Karte: `_bodenKarteSaum` in Gelaende/boden.
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
@@ -227,4 +252,13 @@ Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald
   Erde-Decke im 200-m-Gitter: S1 0,6 – 8,4 s je Saat in der Werkbank.
 - Mutant M2 des Kandidaten (S1 wählt die nächste freie) fällt an s1-3/4/7 nicht (die Marke der Ankunft ist dort auch die nächste).
 - Bilder-p95 und „frei im Bild“: erst die GTX misst sie.
+- DER RISS DER NETZE an der Naht L1 (voll gemorpht) über L2: bei 192,8/−171,85 zeichnet 1,35–2,55 m jenseits der Kante KEIN Netz
+  (das L2-Netz endet 1,25 m jenseits, das L1-Netz beginnt bei 2,7 m) — der Leser trägt dort nun die Ebene fort, das Bild zeigt den
+  Riss (ob die Naht-Netze `lodStitchMesh` ihn decken, misst `__gezeichnet` nicht: es liest nur `E.mesh`). Richter: gate:seam an der GPU.
+- Das Auge der Stufen in gate:koerper-stand steht beim Lesen von K6/K6b bei −280,4/−1 045,6 (`_stufeAugeTakt` stamm/gelaende-boden.js:3445,
+  gerufen aus stamm/gelaende-chunks.js:2947 — 1 518 Rufe, der letzte mit diesem Punkt), Spieler und Kamera stehen an 184/−34: die Linse
+  misst eine Welt, deren Stufen-Gewichte voll gemorpht sind (strenger als das Spiel nahe am Auge; dieselbe Lage am main).
 
+
+Geschoben: `landmarken-9-5` 98861fd5 (09:08 UTC) auf main ff45017c. Statik 705 s GRÜN · koerper-stand mit Selbsttest (Ring 4) GRÜN,
+16 von 16 Tätern rot, 1 161 s parallel zur Statik — der Lauf allein läuft nach.
