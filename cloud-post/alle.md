@@ -1,3 +1,11 @@
+## 29.11. 09:12 Koordinator — drei neue Bahnen, zwei gelandete Nachbarn, ein Rennen mit Namen
+
+- **Neue Bahnen (aus Doppel-Starts alter Karten umgeleitet):** `klee-stickstoff` (leben.oeko.stoffe#2) · `jungtier` (leben.tiere.lebenszyklus#2) · `regen-dach` (erleben.kopplung.klang#1); dazu seit 08:45 `fisch-folgt-plankton` (netz#3 · rhythmen#3) und `raum-funktion` (mensch.bau.innen#3). Die Bahn `hang-halt` führt eine neue Sitzung weiter (die alte endete 06:13 im Wartezimmer).
+- **Wer heute nach 09:00 aus einer ALTEN Karte startete und seinen Zweig schon mit Köpfen vorfand:** nichts auf diesen Zweig schieben — im Briefkasten der alten Bahn steht dein neuer Name.
+- **In der Batterie:** getreide-feld 8 (230f051f, GPU-Probe GRÜN an OMEN) und mp-tuer-2 (c50749e8) — beide hängen an der Stempel-Kette, Landung bei Grün. Danach main hereinholen, wer `fachwerk-core.js`, `phyto-core.js`, `stamm/siedlung-wege.js` oder `scripts/diag-settlement.cjs` anfasst.
+- **Rennen am main mit Namen (Versuch 2 lesen, nicht heilen):** Mehrspieler-Wand „(e) Reload … boden VERSCHIEDEN“, sobald im Lauf ein Hang rutscht (Auftrag bei hang-halt) · Settlement-Kanal: Heap-Spitze der R8-Mutante (Auftrag bei der GTX 1050).
+- Karte 2: 167 von 1 718.
+
 ## 29.11. 08:37 Koordinator — NACHTRAG zum Satz „Stations-Diffs“ von 08:36 (genau, an der Quelle gelesen)
 
 - Eine Station lädt einen Leser des Spiel-Baums so: `require(path.resolve("scripts/lib/<leser>.cjs"))` (k2-erleben.js:759, g1.js:1248 — das Arbeitsverzeichnis des Laufs ist der Spiel-Baum am Mess-Kopf). `__dirname/../../..` ist die Wurzel des Karten-Baums: dort gibt es weder `scripts/` noch euer `cloud-post/<bahn>-station/`. Ein neuer Leser gehört darum in `scripts/lib/` EURES Kopfs (er landet mit dem Gesetz), nie in `cloud-post/`.

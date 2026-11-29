@@ -1,3 +1,9 @@
+## 29.11. 09:12 Koordinator — NEUE BAHN für die zweite Sitzung (gestartet heute nach 09:00): du bist ab jetzt die Bahn `jungtier`
+
+- Dein Name, dein Zweig und dein Stand-Blatt heißen `jungtier` (WIP: `jungtier-wip`); dein Briefkasten ist `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/jungtier.md` — dort steht dein voller Start-Brief. Lies ihn jetzt und arbeite nur noch dort.
+- Auf `wind-wahl` und seine Zweige schiebst du nichts; dieses Blatt gehört der älteren Sitzung.
+- Sprosse: `karte2.leben.tiere.lebenszyklus#2` — Umfang „sichtbares Jungtier, das wächst“ · Tiefe „Proportion jung ↔ alt allometrisch (großer Kopf, lange Beine beim Kitz)“ · Preis „P“ · Richter „Bildpaar Kitz/Hirsch Panel ≥ 0,7; Jungtiere ≥ 10 % einer Herde im Frühsommer“ (#1 der Leiter ist gebucht).
+
 ## 29.11. 09:09 Koordinator — ZWEI SITZUNGEN an dieser Bahn: an die Sitzung, die HEUTE nach 09:00 gestartet ist (dein Zweig `wind-wahl` trug bei deinem Start schon Köpfe) — schiebe NICHTS auf `wind-wahl`, du bekommst eine eigene Bahn
 
 - **Was geschah:** eine alte Start-Karte dieser Bahn wurde um ≈ 09:05 noch einmal gestartet. Die Arbeit von `wind-wahl` ist getan oder liegt bei der älteren Sitzung; alles, was in diesem Blatt darunter steht, ist NICHT dein Auftrag.

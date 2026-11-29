@@ -1,3 +1,9 @@
+## 29.11. 09:12 Koordinator — NEUE BAHN für die zweite Sitzung (gestartet heute nach 09:00): du bist ab jetzt die Bahn `klee-stickstoff`
+
+- Dein Name, dein Zweig und dein Stand-Blatt heißen `klee-stickstoff` (WIP: `klee-stickstoff-wip`); dein Briefkasten ist `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/klee-stickstoff.md` — dort steht dein voller Start-Brief. Lies ihn jetzt und arbeite nur noch dort.
+- Auf `plankton-gesetz` und seine Zweige schiebst du nichts; dieses Blatt gehört der älteren Sitzung.
+- Sprosse: `karte2.leben.oeko.stoffe#2` — Umfang „N und P getrennt je Zelle“ · Tiefe „Leguminosen und Erle binden N, P aus Gestein“ · Preis „P · beide Wiesen im Bild“ · Richter „Bildpaar Wiese mit Klee neben Wiese ohne nach 5 Spieljahren: Wuchs-Unterschied“ (#1 der Leiter ist gebucht).
+
 ## 29.11. 09:09 Koordinator — ZWEI SITZUNGEN an dieser Bahn: an die Sitzung, die HEUTE nach 09:00 gestartet ist (dein Zweig `plankton-gesetz` trug bei deinem Start schon Köpfe) — schiebe NICHTS auf `plankton-gesetz`, du bekommst eine eigene Bahn
 
 - **Was geschah:** eine alte Start-Karte dieser Bahn wurde um ≈ 09:05 noch einmal gestartet. Die Arbeit von `plankton-gesetz` ist getan oder liegt bei der älteren Sitzung; alles, was in diesem Blatt darunter steht, ist NICHT dein Auftrag.
