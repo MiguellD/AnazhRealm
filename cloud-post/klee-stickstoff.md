@@ -1,0 +1,63 @@
+# Stand-Blatt klee-stickstoff — ZWISCHENSTAND
+
+Sprosse: karte2.leben.oeko.stoffe#2 (N und P getrennt je Zelle · Leguminosen und Erle binden N, P aus Gestein · Bildpaar Wiese mit Klee neben Wiese ohne nach 5 Spieljahren).
+
+## Täter-Zahl am main ff45017c (vorher)
+- `stamm/vegetation-wiese.js:2353` `_naehrstoffAt` gibt EINEN Skalar zurück (Taten + Leichname), kein N, kein P.
+- 0 Treffer „Klee|Trifolium“ in phyto-core.js, tetrapoda-core.js, vegetation-wiese.js, feld-leben.js — keine Leguminose bindet N.
+- `baum_erle` steht in phyto-core (Saum, Alnus glutinosa), liest keinen Stickstoff.
+- `_nahWieseKachelBueschel` (vegetation-wiese.js:128) liest den Nährstoff nicht: Wuchs-Unterschied der Wiese 0.
+- Station leben.oeko.stoffe (Zweig punkte-maschine) Sprosse 2: `jahre: 0` fest verdrahtet, keine Messung.
+
+## Plan des Schnitts
+EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum davon; der Klee als Tat der Welt (gesät, Uhr der Welt), die Erle am Ort aus dem Wald-Gesetz; die Nah-Wiese liest den Wuchs des Nährstoffs. Station-Kandidat unter cloud-post/klee-stickstoff-station/.
+
+## Gemessen (Werkbank, Mess-Wiese −280/−1046, Null-Renderer)
+- Station-1-Orte (8): N 1 · P 1,4 · Nährstoff 1 · Erle 0 — Sprosse #1 unberührt (Nährstoff bit-gleich 1).
+- Gegenlauf derselben Zelle, 8 Paare: Wuchs-Unterschied +0,0000 bei der Saat → +0,0500 nach 5 Spieljahren; N 1,000 → 2,462, P 1,40 begrenzt dann.
+- Geschlossene Wiese: 484 Büschel, Höhe 1,06 → 1,48; offene Zellen dichter (217 → 308).
+- diag-daten-contract GRÜN (v7, kein Golden gewandert).
+- Linse: gate:stand-takt, Narbe-Seite, Marken K1-KLEE und MUTANTE-K1 (die Brand-Seite fährt keine CI und steht am main nicht: 1 814 Takte ohne Ruhe). Vorher am main ff45017c ROT: „K1-KLEE: … N 1 → 1, P null, Wuchs 0.75 → 0.75, Halm 1.045 → 1.045“. Nachher GRÜN: N 1 → 2,463, P 1,4, Wuchs 0,75 → 0,788, Halm 1,045 → 1,462, Mutante N 1 / W 0,75. Selbsttest mit 4 Tätern GRÜN; das Tor 260 s, probeUrteil GRÜN.
+
+## Kopf 3 — zwei eigene Glieder der Batterie von Kopf 2
+- Kreatur-Linse `zerfall`: die Erle-Zelle am Ufer trägt N ≥ 1,4 und stand am P-Deckel, der Leichnam gab nur N zurück — Hunger-Tod
+  Nährstoff 1,4 → 1,4. Schnitt in `bodenStoffe`: der Puls der Taten und Leichname trägt Biomasse und verschiebt N UND P um
+  denselben Betrag (Einheit beider Kanäle: die Aufnahme der Wiese bei N:P 10). Nachher 1,417 → 1,600, Gau je Kopf 0,0217 → 0,0304.
+- Kampf Q11 Sichel: die Nah-Wiese las den Puls jeder Ernte (−0,02 je Büschel, 3 h) als stehende Masse; nach dem Nachwachsen fehlten
+  Nachbar-Büschel. Schnitt: die stehende Narbe liest `_wieseNaehrAt` = min(Nstand, Pstand) desselben Rechners (eigener Grund +
+  Fixierer), der Wuchs der Narbe weiter den Puls (`_naehrstoffAt`).
+
+## Sprosse #3 (WIP auf buendel-heil-3): Kohlenstoff der Pflanzen — Tropenwald ~200 t C, Steppe ~10 t
+- Täter vorher: planet-core `planetOrt` trägt keinen Kohlenstoff (Station: `cKanaele` 0, festes `nicht`).
+- Schnitt: planet-core `KOHLENSTOFF_GESETZ` · `pflanzenKohlenstoff` (Miami-Modell Lieth 1975 × Verweilzeit Gras 2 ↔ Wald 20 Jahre
+  nach Whittaker 1975 über den Wald-Anteil des Orts × C-Anteil 0,47 IPCC 2006); planetOrt trägt `kohlenstoff`, der Faden gibt ihn mit
+  `biom.koeppenName` zurück, der Satz der Reise nennt ihn („in den Pflanzen 227 t Kohlenstoff je Hektar“ an 0° N 120° O, Werkbank).
+- Linse: diag-planet `--anker` (gate:worker-dichte) Zeile ort.kohlenstoff — vorher ROT (759 Land-Orte ohne C), nachher Af 177,0 · BS 6,0
+  t C/ha; Selbsttest 2 Täter (Verweilzeit, C-Anteil) ROT beim Namen.
+- Kandidat: cloud-post/klee-stickstoff-station/k2-leben-s3.diff + BEGRUENDUNG-s3.txt; seine Seiten-Funktion `kohle` in der echten
+  Seite (Werkbank): 759 Land-Orte, 0 ohne C, cTropenwald 177,0 · cSteppe 6,0 t C/ha in 1,0 s.
+- Offen: Savanne 70–104 gegen IPCC 29, Tundra 19–38 gegen 6,3 (der Wald-Anteil liest keine Trockenzeit); Boden-C nicht gerechnet.
+
+## Eichung stoffe#2 am Band von Grok (cloud-post/baender/leben.oeko.stoffe.2.md, WIP auf main da8e1e70 + Kopf 3)
+- Täter vorher (Kopf 3 f5d37561): die Wiese mit Klee trägt nach 5 Spieljahren das 1,4-fache der Masse ohne — Jena (5. Jahr,
+  mit ↔ ohne Leguminosen) 3,0, je Artenzahl 1,6–3,3; der P-Deckel 1,4 (Koerselman N:P 14/10) und `naehrMax` 1,6 schnitten das N ab.
+- Schnitt (phyto-core `BODEN_STOFF_GESETZ`): `klee.dmKg` 3000 → 4320 (Jena 708 g/m² × Leguminosen-Anteil 61 %) → Nfix 158 kg N
+  (RAS Weißklee 147–176, OBE 60–160); EINE Decke `decke` = 1025/236 = 4,34 (die reichste Jena-Wiese, derselbe ungedüngte Grund)
+  statt P-Deckel 1,4 und `WUCHS.naehrMax` 1,6 — `bodenStoffe` endet an ihr, die Leser des Stamms lesen nur noch das Minimum.
+  Erle 53 kg bleibt (Band 40–85).
+- Linse: gate:stand-takt `--narbe`, neue Zeile K1-JENA (Masse der Zelle nachher ↔ vorher ∈ [1,6; 3,3]); vorher ROT „1.4-fache“,
+  nachher GRÜN 2,974 (N 1 → 2,974, P 4,343, Wuchs 0,75 → 0,843, Halm 1,045 → 3,106); Selbsttest 3 Täter (1,4 · 1 · 4,3).
+- Mitgefahren GRÜN: Kreatur-Probe zerfall (Hunger-Tod 1,417 → 1,616) · gau · gate:kampf-gefuehl (Q11 Sichel) · check:statik
+  (ohne Stand-Blatt) · lint · format.
+- Offen: die geschlossene Narbe legt die ganze Masse in die Höhe (Halm ×3) — Bild nicht gesehen (swiftshader stürzt).
+
+## Bild (für den Koordinator an der Radeon)
+Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
+Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.
+
+## Ehrlich offen
+- P hat kein Bodenalter (Walker & Syers 1976 zitiert, nicht gerechnet): in der Heimat konstant 1,4.
+- Klee ist nicht als eigene Pflanze gezeichnet — sichtbar ist der Wuchs der Wiese (Höhe/Dichte), nicht das Kleeblatt.
+- Die Station-Leiter im Karten-Baum nicht gefahren (punkte-maschine holen > 300 s); die Seiten-Funktion lief als Kopie.
+
+Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND

@@ -1613,12 +1613,35 @@ function milankovicZeile(Q) {
   return { ok: r >= MILANKOVIC.r && im(meer, MILANKOVIC.meer) && im(dT, MILANKOVIC.dT) && im(hoch, MILANKOVIC.hoch) && !!g41 && im(g41.ka, MILANKOVIC.g41) && !!g100 && im(g100.ka, MILANKOVIC.g100) && heute,
     wert: 'Bahn ↔ La2004 r(Juni 65° N) ' + f(r, 4) + ' (1 Ma je ka) · −21 ka Meer ' + f(meer, 2) + ' m, Mittel ' + f(dT, 2) + ' K · Hochstand (1 Ma) ' + f(hoch, 2) + ' m · Meer 3 Ma: ' + gp(g41) + ', ' + gp(g100) + ' · heute ' + (heute ? 'Meer 0, ε = Neigung, keine Präzession' : 'BEWEGT (Meer ' + G0.meerGlazialM + ', ε ' + G0.neigung + ', Präzession ' + G0.dPraez + ')') };
 }
+// DER KOHLENSTOFF DER PFLANZEN (Karte 2 leben.oeko.stoffe#3): planetOrt trägt ihn je Ort (planet-core `pflanzenKohlenstoff`, Miami-Modell
+// × Verweilzeit); gelesen an den Land-Orten der Heimat-Saat (Gitter 2,5° × 7,5°), der Median je Klima nach Köppen — Tropenwald ist das
+// Klima Af (immerfeucht tropisch), Steppe das Klima BS (BSh ∪ BSk, semiarid). Das Band reicht von der Vegetation der IPCC (2000, LULUCF
+// Tafel 1 nach WBGU 1998: Tropenwald 212 Gt C auf 1,76·10⁹ ha = 120, gemäßigtes Grasland 9 Gt C auf 1,25·10⁹ ha = 7,2 t C/ha) − 25 %
+// bis zum Wort der Karte (~200 · ~10) + 25 %. Leser im Spiel: der Satz der Reise (stamm `chat.befehl.reise.ziel`, Feld `kohle`).
+const KOHLE_BAND = Object.freeze({ Af: [90, 250], BS: [5.4, 12.5] });
+function kohlenstoffZeile(Q, og) {
+  const plan = planQ(Q, 'anazh-realm-seed'), S = Q.planetScheibe(plan, 0), RAD = Math.PI / 180, je = { Af: [], BS: [] };
+  let ohne = 0;
+  for (let b = -60; b <= 60; b += 2.5) for (let l = -180; l < 180; l += 7.5) {
+    const p = {}; Q.planetPunkt(S, b * RAD, l * RAD, 16, p); if (!(p.hoeheM > 0)) continue;
+    const o = Q.planetOrt(S, b * RAD, l * RAD, og, undefined, plan), c = o.kohlenstoff && o.kohlenstoff.pflanzeTHa;
+    if (!Number.isFinite(c)) { ohne++; continue; }
+    const k = Q.KOEPPEN[o.biom.koeppen];
+    if (k === 'Af') je.Af.push(c); else if (k === 'BSh' || k === 'BSk') je.BS.push(c);
+  }
+  const med = (L) => (L.length ? L.slice().sort((a, b) => a - b)[L.length >> 1] : NaN), f = (v) => (Number.isFinite(v) ? v.toFixed(1) : '—');
+  if (ohne) return { ok: false, wert: 'planetOrt trägt keinen Kohlenstoff an ' + ohne + ' Land-Orten (Kern ' + Q.VERSION + ') — Täter: planet-core.js planetOrt · pflanzenKohlenstoff' };
+  const t = med(je.Af), g = med(je.BS), im = (v, [a, z]) => v >= a && v <= z;
+  return { ok: im(t, KOHLE_BAND.Af) && im(g, KOHLE_BAND.BS),
+    wert: 'Pflanzen-C Median: Tropenwald (Af) ' + f(t) + ' t C/ha (' + je.Af.length + ' Orte) · Steppe (BS) ' + f(g) + ' (' + je.BS.length + ') — planet-core.js pflanzenKohlenstoff' };
+}
 function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--anker --selftest`: beide Täter fallen beim Namen
   const og = ortGesetz(), U = [], zeile = (name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle });
   if (!selbst) { const J = ankerJedeSaat(P, og); zeile('anker.jede-saat', J.ok, J.wert, '0 · 0 · 0 (B5, die Treppe)');
     const N = neigungZeile(P, og); zeile('ort.neigung', N.ok, N.wert, 'Neigung 0 ≤ 10 % der Erd-Spanne, ≠ Erde, Saat byte-gleich'); frageZeilen(zeile, og, false);
     const H = hadleyZeile(P); zeile('klima.hadley', H.ok, H.wert, '45°/23,44° in ×' + HADLEY_BAND[0].toFixed(4) + '…×' + HADLEY_BAND[1] + ' (Guendelman & Kaspi 2019 · Lindzen & Hou 1988), nie schmaler, nie mehr Zellen, Erde bit-gleich');
     const AE = ankerEis(P, og); zeile('anker.eis', AE.ok, AE.wert, '0 unter dem Eis, der Anker des Spiels bit-gleich (B5, die Stufe der Eis-Zeit)');
+    const KC = kohlenstoffZeile(P, og); zeile('ort.kohlenstoff', KC.ok, KC.wert, 'Median Tropenwald Af [90, 250] · Steppe BS [5,4; 12,5] t C/ha (IPCC 2000 120 · 7,2 − 25 % … Karte ~200 · ~10 + 25 %)');
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
     return U; }
   // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
@@ -1641,6 +1664,15 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('klima.milankovic feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const MK = milankovicZeile(QM); zeile('klima.milankovic feuert', !MK.ok, 'gepflanzt: ' + was + (MK.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + MK.wert);
+  }
+  // die Täter des Kohlenstoffs: der Wald verweilt wie das Gras (2 statt 20 Jahre), die Trockenmasse ist ganz Kohlenstoff (1 statt 0,47)
+  for (const [re, ersatz, marke, was] of [
+    [/verweilWald: 20,/, 'verweilWald: 2,', 'kohle-verweil', 'der Wald verweilt wie das Gras (2 statt 20 Jahre)'],
+    [/cAnteil: 0\.47 \}/, 'cAnteil: 1 }', 'kohle-anteil', 'die Trockenmasse ganz Kohlenstoff (1 statt 0,47)'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('ort.kohlenstoff feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const KC = kohlenstoffZeile(QM, og); zeile('ort.kohlenstoff feuert', !KC.ok, 'gepflanzt: ' + was + (KC.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + KC.wert);
   }
   // die Täter der Hadley-Kante: die Krümmung des Jahresmittels (der Kern vor dem Schnitt), die Zelle ohne Sonnwende, die Erde ohne Eichung
   for (const [re, ersatz, marke, was] of [
