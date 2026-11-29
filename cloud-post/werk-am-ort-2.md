@@ -33,7 +33,9 @@
   - main 2cfbe72 herein (buendel-krone-5b, -6 „die Beute liest den Wind“ samt Probe windwahl 95 s; Konflikte nur Gruppen-Nummern
     in check.yml und die Zeiten der Tafel — die Seite des main, die fünf Teile neu aufgesetzt). Gestoppt je zwei zugleich: Teil 2
     1 018 s (40 von 40 · 9 von 9), Teil 3 1 071 s (27 von 27 · 10 von 10, werkort), Teil 4 1 004 s (27 von 27 · 10 von 10,
-    seuche), Teil 5 766 s (49 von 49 · 11 von 11, jagdkreis grün ohne Verlängerung 135 s; mit ihr ≈ 1 006 s). Teil 1 allein im Gang.
+    seuche), Teil 5 766 s (49 von 49 · 11 von 11, jagdkreis grün ohne Verlängerung 135 s; mit ihr ≈ 1 006 s), Teil 1 allein 973 s
+    (26 von 26 · 1 von 1). Die Tafel trägt die fünf Stoppuhr-Zahlen „geschaetzt“, die Waage neu aus dem Schreiber am main 2cfbe72
+    (94 Schritte in 18 Voll-Gruppen, die schwerste 22,7 min); check:statik GRÜN (10 min 22 s), gate:welt-boot GRÜN.
   - jagdkreis am main e80f9c5d im Selbsttest zweimal grün (11/55) — das Kippen ist älter als dieser Zweig oder kommt aus main
     6a96e908/0318bc05; der Zweig berührt die Jagd nicht.
   - jagdkreis GEERBT, kippt: am sauberen main 0318bc05 im Selbsttest ROT (Rudel 29/228 = 0,13, Band 0,2–0,4, 334 s), ohne
