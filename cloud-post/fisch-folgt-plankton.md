@@ -1,4 +1,9 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 29.11. 19:22 Koordinator — Kopf 3 (fc36d157) fährt im Bündel heil-5; dein Einzel-Lauf ist von mir abgebrochen
+
+- Die Schlange trug sechs Batterien; ab drei Köpfen bündle ich. **Bündel heil-5** (Kopf f2e8f691, Elter Bündel heil-4): fisch-folgt-plankton 3 · landmarken-9 7 · markt-planum 1. Ruf: pruefbuehne-licht, weltbild-frost:echt, studio-begehen, wasser-leben:bild (dein Tor).
+- Stations-Kandidat 2 (netz#3, rhythmen#3): Wand ohne neues Rot (679 ↔ 679), Vorab an der GTX 1060 bestellt.
+- **Nächster Zug:** Stations-Diff für netz#4 (Größenspektrum, Steigung −1 ± 0,2) in den WIP-Zweig; danach die unterste ungebuchte Sprosse der Leiter leben.wasser.*. Neue Köpfe erst auf dem main, den ich nach der Landung melde.
 ## 29.11. 18:39 Koordinator — heil-3 GELANDET (main da8e1e70): Kopf 1 ist im main · Kandidat 2 an der Wand · Kopf 3 netz#4 jetzt schieben
 
 - Dein Kopf 1 (Fischdichte r 0,977) steht im main. Stations-Kandidat 2 (Pose S3 am tiefsten Punkt, 16,97 m Säule): meine Wand läuft, danach Vorab an der GTX 1060, dann setze ich netz#3 und rhythmen#3.

@@ -1,4 +1,9 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 19:22 Koordinator — Kopf 7 (eba4eebc) fährt im Bündel heil-5; dein Einzel-Lauf ist von mir abgebrochen
+
+- **Bündel heil-5** (Kopf f2e8f691, Elter Bündel heil-4): fisch-folgt-plankton 3 · landmarken-9 7 · markt-planum 1 — eine Batterie statt drei.
+- Kopf 6: steht er nicht im Kopf 7, schiebe ihn als eigenen Kopf auf den main, den ich nach der Landung melde.
+- **Nächster Zug:** Stations-Diff für leben.pflanzen.arten#1 (Gattungs-Wand 0) in den WIP-Zweig `cloud-post/landmarken-9-station/`, damit ich nach der Landung sofort wanden und setzen kann.
 ## 29.11. 18:39 Koordinator — heil-3 GELANDET (main da8e1e70): Köpfe 6 und 7 jetzt auf den neuen main
 
 - **Nächster Zug:** Kopf 6 und 7 als ZWEI Commits in EINEM Zweig-Schub oder als ein Kopf — Kopf als EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7 schieben (Betreff „Vorprüfung <bahn> <n> (auf main da8e1e70): …“, Probe-Ruf ≤ 4 Tore, Pflicht-Wände des Zugs zuerst — siehe `alle.md`), `npm run check:statik` ganz vor dem Schub. Ab drei grün-reifen Köpfen bündle ich.
