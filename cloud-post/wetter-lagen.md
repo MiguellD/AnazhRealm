@@ -1,5 +1,16 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 08:20 MEZ — ZWISCHENSTAND: K10 ist geerbt, nicht meins (die Zeile von 07:45 war falsch)
+
+- Berichtigung: „❌ K10 LEER: 8“ (gate:wasser-leben, trockene Höhlen am See, Soll ≥ 20) hat NICHT die Öffnung zur Wurzel. Gemessen
+  allein auf der ruhigen Maschine am main 2cfbe72f: „❌ K10 LEER: 8“ — proben 8 · unter 0 · neben 8, dieselbe Zeile wie am Kopf
+  (am Kopf mit Öffnung, ohne Öffnung, mit altem Fels-Schwellwert: jedes Mal 8). Derselbe See an beiden (1816 / −6168, Spiegel
+  0,93). Am See greift die Öffnung nie: dort ist ceilOffset −24, sie gilt nur für y > Boden − 16 UND y − 1,8 < Boden − 24.
+- In der CI am main 2cfbe72f (Job 141253000964, voll 14/18) stand „WASSER-LEBEN GRÜN“ — lokal liest dieselbe Probe weniger
+  geladene Höhlen-Spalten: geerbt, an der Umgebung, nicht am Diff. Der Kopf 13 trägt das in der Batterie als Gegenprobe.
+- Die Kette am Kopf (Kern fest): hoehlen-sicht EXIT 0 · stand-takt EXIT 0 · Insel-Linse GRÜN · daten-contract GRÜN; settlement →
+  worker-dichte → persistence --weg → wetter-wache → mp-sync → playtest:fast → fachwerk-contract laufen. Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 07:45 MEZ — ZWISCHENSTAND: Kopf 13 auf main 2cfbe72f, Wände laufen; die Öffnung auf die Mündung begrenzt, die Höhlen-Linse geschärft
 
 - Der Kopf sitzt auf 2cfbe72f (Werkzeug-Stufe, kein Spiel-Byte gegen 5d732aef). Gemessen am Kopf: check:statik EXIT 0 ·
