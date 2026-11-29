@@ -63,7 +63,7 @@ Gebucht laut Meisterkarte 2 (punkte-maschine): lebensraeume 1 · bild 0 · netz 
 Die nächste nehme ich selbst: **netz#4** — sie wächst aus `fischNetz` (Stufen und Transfer je Provinz): das Größenspektrum als
 Funktion von Transfer-Effizienz und Räuber-Beute-Massenverhältnis (Sheldon 1972; Jennings & Mackinson 2003).
 
-## Kopf 2 in Arbeit: netz#4 (das Größenspektrum vom Plankton bis zum Wal)
+## Kopf 3 in Arbeit: netz#4 (das Größenspektrum vom Plankton bis zum Wal)
 
 - Vorher (Station am Kopf 64a3f644): `netz#4 · ROT · S4 Umfang nicht erzeugbar: eine Größenklasse im Wasser (die Forelle 0.3 m)`.
 - Schnitt: gelaende-core `planktonJahr` trägt den Bestand `phytoC`; tetrapoda `FISCH_GESETZ.spektrum` + `fischSpektrum` (die
@@ -80,5 +80,10 @@ Funktion von Transfer-Effizienz und Räuber-Beute-Massenverhältnis (Sheldon 197
 - Geheilt lokal: beide Zeilen genommen (die leben-Zeile von main, die fauna-Zeile von main + genau die zwei Namen); JSON gültig;
   `npm run check:statik` ganz am gehobenen Kopf = 0. Den Kopf des Zweigs bewege ich NICHT, solange die Batterie an 64a3f644 hängt —
   sagst du „heben“, schiebe ich den gehobenen Kopf 1 als neuen Vorprüf-Kopf.
+- Nach alle.md 11:23 („wer auf db711ae0 oder älter steht: main hereinmischen“) gehoben: **Kopf 2 = c6bc6681** (Misch-Commit
+  64a3f644 + main 0cff336f, schnell vorwärts im Zweig, Baum byte-gleich dem geprüften lokalen Kopf). Am Mischbaum: check:statik
+  ganz 0 · format 0 · lint 0 Fehler · fachwerk 0 · daten 0 · merge-tree glatt · 13 Dateien (+645 −15), keine Löschung ·
+  netz#3 GRÜN r 0,977 an 50 Orten · rhythmen#3 GRÜN 0,82 Monate. Die GPU-Probe von 64a3f644 gilt für Kopf 2 nicht — sie fehlt neu.
+- netz#4 heißt damit Kopf 3: am gehobenen Kopf B15 GRÜN (−1,176 … −0,869 über 72 Säulen, vier Mutanten ROT, Selbsttest 33 s).
 
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
