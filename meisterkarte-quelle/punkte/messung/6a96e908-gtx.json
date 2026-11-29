@@ -1,7 +1,7 @@
 {
  "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
  "geraet": "gtx",
- "zeit": "2026-11-29T02:42:28.722Z",
+ "zeit": "2026-11-29T02:47:44.405Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1212,6 +1212,70 @@
    },
    "zeit": "2026-11-29T02:07:04.516Z",
    "abdruck": "5d0e67824753",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.verstaendigung#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 51 s · S1 warf: /eval ohne Antwort binnen 40 s",
+   "exit": 0,
+   "minuten": 0.85,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 51 s · S1 warf: /eval ohne Antwort binnen 40 s",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 51.1,
+   "fremd": {
+    "s": 53.9,
+    "takte": 25,
+    "fremdS": 20.48,
+    "kerne": 0.38,
+    "fensterKerne": 0.518,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.39
+     ],
+     [
+      "node.exe punkte.cjs selbsttest --ohne 3c",
+      2.28
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.95
+     ]
+    ],
+    "dienerS": 6.67,
+    "diener": [
+     [
+      "System",
+      3.06
+     ],
+     [
+      "WmiPrvSE.exe",
+      2.47
+     ]
+    ],
+    "geraetS": 25.06,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      13.41
+     ],
+     [
+      "svchost.exe",
+      10.94
+     ],
+     [
+      "SearchIndexer.exe",
+      0.39
+     ]
+    ],
+    "eigenS": 82.3,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T02:47:44.405Z",
+   "abdruck": "55183cc3768b",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
