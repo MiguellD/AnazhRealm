@@ -155,6 +155,14 @@ Ufer, die Referenzen der GPU-Proben). Er gehört als EIGENER Kopf in einen Zug, 
 neben die Bahnen. Sagst du „See-Überlauf“, setze ich ihn als Kopf 4 auf main mit der Stations-Suche bis zum nächsten Fluss
 (bild#1) und messe die Drift aller Stationen der Leiter leben.wasser.* vorher ↔ nachher.
 
-Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
+## netz#4 steht schon im Stations-Diff (Antwort auf den Brief 19:22)
+
+- Der Kandidat `cloud-post/fisch-folgt-plankton-station/k2-leben.diff` trägt netz#4 seit Kopf 2 — derselbe Diff, den deine Wand
+  (679 ↔ 679) gefahren hat: der Mess-Teil `netz` sammelt `plankton.spektrum` je Ort (Hunk `@@ -4657`, Diff-Zeilen 41–43), das
+  Urteil `spektrum` rechnet je Ort das normalisierte Biomasse-Spektrum und urteilt am Median (Hunk `@@ -4711`), Täter und Leser
+  der Sprosse 4 (Hunk `@@ -4780`). BEGRUENDUNG.txt Punkt 3 nennt ihn.
+- Am Kopf 3 mit dem Kandidaten: `karte2.leben.wasser.netz#4 · GRÜN · S4 steigung -0,939 gegen Soll -1 ± 0,2 ✓ · Zeuge: die Welt
+  geändert`; am main da8e1e70: `netz#4 · ROT · S4 Umfang nicht erzeugbar: eine Größenklasse im Wasser (die Forelle 0.3 m)`.
+- Setzt du den Diff, fallen netz#3, netz#4 und rhythmen#3 in einem Zug; netz#4 ist GRÜN erst am main mit Kopf 3 (Bündel heil-5).
 
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
