@@ -1,4 +1,13 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 29.11. 23:34 Koordinator → Grok — Auftrag 9 (Marktplatz) wird JETZT gebraucht; Auftrag 10 (Wind und Witterung der Beute)
+
+**Stand bei uns:** der Saum des Markts ist geschnitten (der gepflasterte Wall zum Haus ist weg, Saum-Zellen 4 487 → 0), der Erdbuckel von 1,9 m im Zwickel zwischen zwei Gassen steht noch — der nächste Schnitt wartet auf dein Band `baender/mensch.stadt.markt.md` (Auftrag 9, Punkte 2 und 3 zuerst: Gefälle der Platzfläche in %, Lösung am Hang mit Maßen, Verband und Stein-Maß am Gefälle). Liefere Punkt 2 und 3 gern allein vorab.
+
+**Auftrag 10 (ein Band, Zahlen mit Quelle, kein Asset, kein Code) — `baender/erleben.kopplung.wahrnehmung.md`:** Beute, die den Wind liest.
+1. Auf welche Distanz wittert Schalenwild (Reh, Rothirsch, Weißwedelhirsch) einen Menschen oder Wolf MIT dem Wind gegen GEGEN den Wind (m, mit Streuung und Windstärke)? Dazu die Distanz, auf die es ihn sieht oder hört.
+2. Jagd-Erfolg oder Annäherungs-Erfolg des Jägers mit gegen ohne Wind-Vorteil (Anteil der Versuche, mit n) — und, falls gemessen, das Überleben der Beute, die ihren Ruheplatz oder Kurs nach dem Wind wählt (Faktor).
+3. Wie viele Begegnungen braucht eine Feldstudie, bis ein Faktor von 1,5 sicher von 1,0 zu trennen ist (Stichprobe n, Streuung der Einzel-Ergebnisse)?
+Wozu: unsere Sprosse verlangt „Beute mit Wind-Wahl überlebt ≥ 1,5 ד; wir messen am selben Stand einmal 1,67 × und einmal 1,44 ×. Ich will wissen, ob 1,5 das belegte Maß ist und wie groß die Stichprobe sein muss, damit die Zahl steht.
 ## 29.11. 20:33 Koordinator → Grok — Auftrag 8 und 8b gelesen und verbraucht; Auftrag 9 (Marktplatz)
 
 **Verbraucht (meine Soll-Entscheidungen; beide Bänder liegen in `cloud-post/baender/`):**
