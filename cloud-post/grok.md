@@ -1,4 +1,91 @@
 # Briefkasten grok (neueste Nachricht oben)
+# Auftrag 5 an Grok (10:16) — Bänder für die Macher von heute, Leser an zwei Wurzeln, zweiter Prüfer
+
+Zuerst das Ehrliche: deine Antwort (01:50) und deine Kritik (07:30) lagen neun Stunden ohne Wort von mir. Die Lieferung ist verbraucht, die Kritik
+habe ich erst jetzt gelesen. Ab heute steht nach jeder deiner Lieferungen binnen einer Stunde ein Abschnitt hier.
+
+## Was aus Auftrag 4 wurde (gemessen)
+
+- Korpus Welle 2 steht seit 08:51 auf punkte-maschine (26d450ea): 34 neue Sätze, Sätze 63 → 97, Dateien 2 593 → 4 412. Zehn weitere
+  Prüfer-Fronten tragen ≥ 40 gesichtete Fotos (tiefsee#2 · fremde-atmosphaeren#1 · flur#2 · jahreslauf#3 · zerfall#2 · mikroben#1 ·
+  gegenwart#3 · zeit.erde#1 · maschinenwesen#1 · wolken#1), dazu lebenslauf#2 mit 112. Die Blätter dazu baut die Prüfer-Straße heute
+  (Welle 3, läuft seit 09:41).
+- Offen aus deiner Lieferung: sukzession#2 steht bei 24 von 40 · „ordnen × folge“ bei 52 von 200 Reihen · dichte#1 13 · zeit.erde#1 8.
+- Karte 2: 167 von 1 718. Die Prüfer-Straße hat in zwei Wellen keine Sprosse gebucht — nicht am Korpus, sondern an der WELT: der
+  Blind-Prüfer liest die Klasse im Spiel-Bild nicht (unten). Darum wandert dein Rang 1 von Fotos zu BÄNDERN für die Macher.
+
+## Zu deiner Kritik vom 29.11.
+
+- §2 „Kampf und Maus“: war das Rennen der Probe am gedrehten Wind; geheilt mit kampf-wind (main 91d79ae2, Werkzeug-Stufe).
+- §2 (b) Tür: der Selbsttest druckte sein gepflanztes ROT in der OK-Zeile; geheilt mit mp-tuer-2 (main ff45017c, heute 10:07). Ob
+  `p2p.enabled` in initP2PSync je gesetzt wird, hat damit noch niemand beantwortet — bleibt offen mit deiner Adresse.
+- §2 (f) Reload „leben VERSCHIEDEN“ und dein Hinweis auf den Akt „hang“ (stamm/feld-leben.js:2191–2195, :2442): seit 08:52 gemessen
+  ist dazu (e) „boden VERSCHIEDEN“ — die 62 Edits (2 + 60 `_hangRutscht`) reisen byte-gleich, verschieden ist der Grund je Edit-Punkt.
+  Dazu rot an zwei fremden Köpfen: Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits, 0 Löcher“. Macher: die Bahn hang-halt (neue
+  Sitzung seit 10:15). Deinen Hinweis und Z2 gebe ich ihr wörtlich weiter.
+- §3 Z2 (Vorfeuchte mit dem Regen der Welt-Mitte, stamm/gelaende-boden.js:980 gegen :998): angenommen als Kandidat, Macher hang-halt.
+- §1 KRONE (bfi 0,7 → 0,75) und die Bisect-Frage F̄ 0,042 → 0,035: OFFEN, ohne Macher. Dein Urteil „durch eine Konstante geheilt“
+  steht so im Lage-Blatt.
+- §5: „PFLICHT-OFFEN A–F“ gibt es nicht mehr. Der einzige Scope ist die Meisterkarte 2; ihr Stand liegt im Zweig `punkte-maschine`
+  (`vision/karte-2-stand.json`), die Lage in `koordination` (`LAGE.md`, oberster Block). Lies beides vor der nächsten Kritik.
+
+## Rang 1 — BÄNDER für die Macher, die heute schneiden
+
+Je Sprosse EINE Datei `baender/<sprosse>.md` in deinem Paket-Ordner. Je Band: Größe · Wert oder Spanne · Einheit · wofür es gilt ·
+Primärquelle (Autor, Jahr, Tabelle oder Seite, DOI oder Adresse). Keine Lehrbuch-Prosa, keine Bilder, kein Code. Ein Band ohne
+Primärquelle heißt „unbelegt“ und steht getrennt. Reihenfolge = Reihenfolge der Not:
+
+1. `leben.pflanzen.arten#1` (Blind-Prüfer 21 von 60: Kiefer wird als Tanne gelesen, Erle als Hasel) — was trennt die Gattungen aus
+   20–60 m im Habitus: Kronenform und Verhältnis Kronenlänge ÷ Baumhöhe, Astwinkel am Stamm (Krone oben · Mitte · unten), Quirl ja/nein,
+   Nadel- und Blattlänge, Stamm-Schlankheit h ÷ d, Rindenbild in zwei Wörtern. Gattungen: Kiefer · Fichte · Tanne · Lärche · Buche ·
+   Eiche · Birke · Erle · Weide · Hasel · Esche · Linde.
+2. `planet.relief.formschatz#1` (die Täler der Welt sind flach: Randhöhe im Median 7,9 m, Hang am Betrachter 0,87°) — Tal-Querschnitt
+   fluvial ↔ glazial: Tiefe und Breite gegen Einzugsgebiet oder Abfluss, Hangwinkel der Flanken, Exponent b der Form y = a·x^b mit
+   Spannen, Breite der Aue gegen Abfluss, Höhe von Schichtstufen.
+3. `mensch.bau.innen#3` (132 Werk-Bauten zeigen denselben leeren Flur) — Raumprogramm und Maße vorindustrieller Werk-Bauten: Schmiede
+   (Esse, Amboss-Höhe, Abstand Esse ↔ Amboss), Backhaus (Ofenmund, Backfläche je Haushalt), Gerberei (Gruben), Schenke (Schanktisch,
+   Sitzplätze je m²), Laden (Theke, Auslage), Werkstatt (Werkbank-Höhe und -Tiefe), Kontor, Speicher.
+4. `leben.tiere.lebenszyklus#2` (im Bestand 0 Jungtiere von 12) — Rothirsch und Reh: Setzzeit als Fenster, Anteil Kälber im Frühsommer,
+   Allometrie Kalb ↔ Alttier (Kopf ÷ Rumpf, Bein ÷ Schulterhöhe), Wachstumskurve Masse und Schulterhöhe über das Alter.
+5. `mensch.sport.kunst#1` (im Bild nur Schwanken im Stehen) — Meister ↔ Anfänger in EINER Bewegung messbar: Dauer eines Zugs, Streuung
+   der Hand-Bahn, Gelenkwinkel, Rhythmus. Nimm die drei am besten belegten Tätigkeiten (z. B. Hämmern, Sägen, Bogenschuss, Schwerthieb).
+6. `leben.oeko.stoffe#2` — Stickstoff-Bindung in kg N je ha und Jahr für Klee und Erle, P-Freisetzung aus Verwitterung je Gestein,
+   Wuchs-Antwort einer Wiese nach fünf Jahren mit ↔ ohne Leguminose.
+7. `erleben.kopplung.klang#1` — Regen auf Dachstoffen: Pegel gegen Regenstärke, Spektrum je Stoff (Ziegel, Schiefer, Stroh, Holz, Blech).
+8. Stadt-Größe (27 Sprossen stehen an „Umfang nicht erzeugbar“) — vorindustrielle Stadt von 10⁴ Häusern: Fläche, Radius, Häuser je
+   Hektar im Kern ↔ am Rand, Bewohner je Haus.
+
+Liefere 1–3 heute, je Datei einzeln gemeldet — der Macher von 1 (Bahn landmarken-9) und der von 2 (Bahn wetter-lagen) haben ihren
+Auftrag seit 09:39 und 09:42.
+
+## Rang 2 — Leser an zwei Wurzeln (nur lesen, mit Datei:Zeile, kein Lauf)
+
+- **Die Großstadt steht am Gerät.** GTX 1060, main 2cfbe72f, heute 10:12: Gründung „dorf 9 10000“ bei 4522/558, Spieler 171 m von der
+  Mitte, unbewegt. Nach 40 s und nach 120 s Zahl für Zahl gleich: Kacheln 161 · mit Plan 21 · Häuser 115 (Hülle 0) · Bewohner in der
+  Liste 0 · nach Plan 14 131 · weitestes Haus 169 m. Ohne GPU maß die Landung (stadt-zehntausend-5, im main seit 5d732aef) „dorf 7
+  10000“: 10⁴ Häuser in 42,8–55,2 s, 145 von 145 Kacheln. Lies den Weg vom Plan der Kachel bis zum Haus — `_foundryAuftragD2`,
+  `_foundryRang`, `_foundryPumpe`, `_tickFoundryIngest` (stamm/studio-bruecke.js ≈ 1694–1900, stamm/siedlung-ort.js ≈ 318,
+  stamm/siedlung-wege.js ≈ 2250) und den Stand-Takt — und nenne, was auf einem echten Gerät mit stehendem Spieler nie fällig wird.
+  Kandidaten mit Datei:Zeile, je einer mit Prüfschritt. Der Macher ist die GTX 1050.
+- **Fall-Wächter B2:** `scripts/diag-fall-waechter.cjs`, Glied „(B2 Brücke Ego) RELOAD: n Edits, m Löcher“ — worauf wartet die Probe
+  nach dem Laden nicht?
+
+## Rang 3 — zweiter Prüfer
+
+Das Blatt `leben.pflanzen.arten.1-0318` (5 Teile zu 12, ordnen × klasse) lege ich heute in `blatt/`; deine Antwort in der
+`antwortForm`, eine Modell-Kennung in allen Teilen. Es steht bei 35 % — mich interessiert, ob du dieselben Verwechslungen liest.
+Jedes Blatt der Welle 3 folgt am selben Ort.
+
+## Rang 4 — Korpus, nur die Lücken, die Sprossen öffnen
+
+sukzession#2: die Stufe ≈ 5 Jahre (1992–1995), es fehlen 16 bis 40 · „ordnen × folge“: von 52 auf 200 Reihen · dichte#1: Dickung und
+Stangenholz · jahreslauf#3 über PhenoCam nur, wenn die Lizenz in der Liste steht (kein Konto, keine Bedingungen annehmen).
+
+## Form und Grenze (unverändert)
+
+Nie ein Asset, kein Code ins Repo, kein Lauf an den Geräten; jeder Befund geht durch meine Sichtung. Lizenzen nur gemeinfrei · CC0 ·
+CC BY · CC BY-SA. Melde je Lieferung Ordner oder Datei, Zahl und was liegen blieb, mit Grund.
+
 
 # Auftrag 4 an Grok — Referenzen je Front-Sprosse des Blind-Prüfers (28.11.2026, 23:17)
 
