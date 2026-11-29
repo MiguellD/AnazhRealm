@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T11:16:17.869Z",
+ "zeit": "2026-11-29T12:06:42.464Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -2065,6 +2065,70 @@
    },
    "zeit": "2026-11-29T11:14:55.784Z",
    "abdruck": "08f546754b85",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.abwesenheit#1": {
+   "gruen": false,
+   "zahl": "Frist der Probe 353 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.entfaltung.abwesenheit) · Täter: @@ 350 s · same.entfaltung.abwesenheit S1 warf: /eval ohne Antwort binnen 251 s",
+   "exit": 3,
+   "minuten": 5.9,
+   "grund": "Frist der Probe 353 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.entfaltung.abwesenheit) · Täter: @@ 350 s · same.entfaltung.abwesenheit S1 warf: /eval ohne Antwort binnen 251 s",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 353.1,
+   "fremd": {
+    "s": 354.9,
+    "takte": 163,
+    "fremdS": 221.2,
+    "kerne": 0.623,
+    "fensterKerne": 2.039,
+    "namen": [
+     [
+      "node.exe punkte.cjs selbsttest --ohne 3c",
+      66.31
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      32.23
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      26.89
+     ]
+    ],
+    "dienerS": 73.3,
+    "diener": [
+     [
+      "System",
+      32.41
+     ],
+     [
+      "dwm.exe",
+      20
+     ]
+    ],
+    "geraetS": 151.17,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      101.75
+     ],
+     [
+      "svchost.exe",
+      44.58
+     ],
+     [
+      "SearchIndexer.exe",
+      2.06
+     ]
+    ],
+    "eigenS": 805.91,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T12:06:42.464Z",
+   "abdruck": "148f77bd11af",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
