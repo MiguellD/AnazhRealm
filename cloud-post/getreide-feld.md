@@ -46,7 +46,7 @@ gezeigt (Hang-Urteil „trägt nie“: wörtlich dasselbe Rot), am geheilten Bau
 Plan (fachwerk `ortPlan` Schritt 5, zählt `felderGefallen`), der Wirt urteilt Land und Wuchs. Linse gate:altlasten Zwillings-Wand
 „den Hang des Ackers urteilt der Plan“: ROT am Kopf 7 bei siedlung-wege.js:3065, Selbsttest feuert an der Täter-Form.
 
-Kopf 9 (Post 08:37): der Leser der Reihen zog in den Spiel-Baum (`scripts/lib/reihen-spektrum.cjs`, Selbsttest in gate:koerper-kern
+Kopf 8 230f051f gelandet (main db711ae0, V18.546.470, 29.11. 10:25). Kopf 9 auf db711ae0 gehoben (Post 08:37): der Leser der Reihen zog in den Spiel-Baum (`scripts/lib/reihen-spektrum.cjs`, Selbsttest in gate:koerper-kern
 C7, Täter „blind“), der Stations-Diff lädt ihn und `pngLesen` per `path.resolve`; S1 fährt am Stand der Bühne (Sommer, Tag 137, BBCH 89).
 Am PNG bild:acker@0.5: z 8,0 (GTX 1060 230f051f, GTX 1050 9b55dfa7) · 8,4 (Radeon 8f9ab78e). GPU-Probe 230f051f GRÜN 5/5.
 

@@ -2,9 +2,34 @@
 // scripts/lib/kampf-proben.cjs — die Seiten-Probe der Leben-Prüfung „Kampf“ (gate:kampf-gefuehl), am Domänen-Tag Kampf geteilt:
 // eine Seiten-Funktion, die scripts/diag-kampf-gefuehl.cjs per page.evaluate fährt.
 
+// DER JÄGER STEHT IN DER FAHNE SEINES ZIELS (kampf-wind): der Ort des Jägers ist eine Funktion der Welt — d m windab des
+// Ziels o, q m quer daneben, ihm zugewandt (`gier`); der Wind ist der EINE am Ziel, den die Witterung liest (`_rauchWindAt` in
+// der Nasen-Höhe SCENT.hoeheM auf der Sim-Uhr `_simZeit`, koerper-seele `_scentAt`). `luv` stellt ihn ebenso weit gegen den
+// Wind (der Gegen-Posten). Die Nase findet nur windab — gegen den Wind ist die Fahne 0, sobald u > σ —, und das Auge hält nur
+// ein Ziel, das schon gefunden ist: fest +z gestellt, stand der Wolf je nach Wind am Ort im Luv und jagte nie (Job
+// 141214631011: Zustände {"–":1500}, 0 Ansprünge, Spalt 0,196 m). Seiten-Funktion (sie liest `r` und `AnazhRealm` der Seite);
+// WELLE_L und K5_VOR bekommen sie als Argument. → { x, z, gier, ux, uz, ms, sigma }
+function JAEGER_WINDAB(o, d, q = 0, luv = false) {
+    const S = AnazhRealm.SCENT;
+    const W = r._rauchWindAt(o.x, o.z, r.state._simZeit, S.hoeheM, null, {});
+    const n = Math.hypot(W.x, W.z);
+    const k = luv ? -1 : 1;
+    const [ux, uz] = n > 1e-9 ? [(k * W.x) / n, (k * W.z) / n] : [0, k];
+    const ms = Math.max(0, W.ms);
+    return {
+        x: o.x + ux * d - uz * q,
+        z: o.z + uz * d + ux * q,
+        gier: Math.atan2(-ux, -uz),
+        ux,
+        uz,
+        ms: +ms.toFixed(2),
+        sigma: +Math.hypot(S.meanderMS, S.turbulenz * ms).toFixed(2),
+    };
+}
+
 // ── WELLE L — die Proben der Leben-Prüfung „Kampf" (Seiten-Funktion; läuft auf JEDEM Stand: fehlt eine Naht, misst
 // die Probe das Verhalten trotzdem — so ist die Linse auf dem alten Stand rot und benennt den Defekt) ──
-async function WELLE_L(ort) {
+async function WELLE_L(ort, windab) {
     const s = st,
         A = AnazhRealm,
         p = s.player,
@@ -2333,9 +2358,11 @@ async function WELLE_L(ort) {
                 r.setGameMode("pfad");
                 for (const c of tiere) if (c.parent) parke(c);
                 // (a) die Jagd auf den stehenden Spieler
-                const wolf = neu("wolf", P.x + 0.4, P.z + 6, 1);
+                // der Wolf 6 m windab des Spielers, 0,4 m quer (vorher fest +z: im Luv wittert er nie)
+                const JW = windab(P, 6, 0.4);
+                const wolf = neu("wolf", JW.x, JW.z, 1);
                 if (wolf) {
-                    wolf.rotation.set(0, Math.PI, 0);
+                    wolf.rotation.set(0, JW.gier, 0);
                     mitBiss.spieler = wolf;
                     // DIE LINSE DER JAGD (kampf-jagd-ort): bleibt jagd leer, nennt die Akte den Ort und den Lauf beim Namen — der Ort P
                     // und sein Weg vom Start, die Bauten beim Start, Wasser an Spieler und Wolf, die Zustände des Wolfs, der kleinste
@@ -2346,13 +2373,14 @@ async function WELLE_L(ort) {
                         start: [+savedT23.ort.x.toFixed(1), +savedT23.ort.z.toFixed(1)],
                         weg: +Math.hypot(P.x - savedT23.ort.x, P.z - savedT23.ort.z).toFixed(1),
                         bauten: s.architectures.length,
+                        wind: [JW.ms, JW.sigma],
                         wolfY0: +(wolf.position.y - r.getTerrainHeightAt(wolf.position.x, wolf.position.z)).toFixed(2),
                         wolfNass0: nass(wolf),
                         uhr: [+(s.spielZeit || 0).toFixed(1), +(s.timeOfDay || 0).toFixed(3)],
                         // die gezeichnete Boden-Karte (_standSicht, auf der die Gestalt steht) gegen das Gesetz an P und am Wolf
                         sicht: [
                             [P.x, P.z],
-                            [P.x + 0.4, P.z + 6],
+                            [JW.x, JW.z],
                         ].map(([x, z]) => {
                             const gy = r.getTerrainHeightAt(x, z);
                             return +(r._standSicht(x, z, gy, false) - gy).toFixed(2);
@@ -2388,6 +2416,29 @@ async function WELLE_L(ort) {
                     L.minUeber = +L.minUeber.toFixed(2);
                     mitBiss.spieler = null;
                     r.removeCreature(wolf);
+                }
+                // (a2) DER GEGEN-POSTEN (kampf-wind): derselbe Wolf 6 m im LUV des Spielers, 10 s — die Nase findet gegen den Wind
+                // nichts, sobald u > σ: dort ist „kein Zustand, kein Ansprung“ das Soll; in Windstille (u ≤ σ) trägt die Fahne
+                // rundum, er jagt. Das Gesetz in beide Richtungen: eine Witterung ohne Wind-Fahne macht diesen Posten ROT.
+                const LW = windab(P, 6, 0.4, true);
+                const wolfL = neu("wolf", LW.x, LW.z, 1);
+                if (wolfL) {
+                    wolfL.rotation.set(0, LW.gier, 0);
+                    mitBiss.spieler = wolfL;
+                    const n0 = bisse.jagd.length;
+                    const V = (bisse.luv = { wind: [LW.ms, LW.sigma], zustaende: {}, anspruenge: 0, bisse: 0, takte: 0 });
+                    let letzteL = null;
+                    for (let k = 0; k < 600; k++) {
+                        tickT23();
+                        const z0 = wolfL.userData._motionZustand || "–";
+                        V.zustaende[z0] = (V.zustaende[z0] || 0) + 1;
+                        const VA = wolfL.userData._verhaltenAktion;
+                        if (VA?.bissAkt && VA !== letzteL) ((letzteL = VA), V.anspruenge++);
+                        V.takte = k + 1;
+                    }
+                    V.bisse = bisse.jagd.splice(n0).length; // die Bisse des Luv-Wolfs zählen nicht zur Jagd von (a)
+                    mitBiss.spieler = null;
+                    r.removeCreature(wolfL);
                 }
                 // (b) der Beute-Biss: ein Wolf, das Kitz 1,5 m vor ihm (40 m vom Spieler — er jagt das Kitz, nicht ihn)
                 const jaeger = neu("wolf", P.x + 40, P.z + 40, 1);
@@ -2662,14 +2713,18 @@ async function WELLE_L(ort) {
                     // Sprung (das Kleinste zählt); die Gegenprobe waagrecht in der Weite des Ansprungs
                     {
                         const P0 = { x: P.x, y: P.y, z: P.z };
-                        const wolfS = neu("wolf", P.x + 0.4, P.z + 6, 1);
+                        const wolfS = neu("wolf", P.x, P.z, 1);
                         const trocken = (x, z) => {
                             wolfS.position.set(x, r.getTerrainHeightAt(x, z), z);
                             return r._kreaturSchwimmt(wolfS, r._creatureGroundY(wolfS)) === null;
                         };
+                        // der Wolf 6 m windab des Orts, den der Sims trägt (der Wind am Kandidaten, nie fest +z)
+                        let SW = null;
                         const ort = wolfS
                             ? ringe8([57, 70]).find(
-                                  ([ox, oz]) => trocken(P0.x + ox, P0.z + oz) && trocken(P0.x + ox + 0.4, P0.z + oz + 6)
+                                  ([ox, oz]) =>
+                                      trocken(P0.x + ox, P0.z + oz) &&
+                                      ((SW = windab({ x: P0.x + ox, z: P0.z + oz }, 6, 0.4)), trocken(SW.x, SW.z))
                               )
                             : null;
                         if (wolfS && ort) {
@@ -2677,8 +2732,8 @@ async function WELLE_L(ort) {
                             P.z = P0.z + ort[1];
                             P.y = r.getTerrainHeightAt(P.x, P.z) + A.PLAYER_FOOT_OFFSET + 3.5;
                             halte();
-                            wolfS.position.set(P.x + 0.4, r.getTerrainHeightAt(P.x + 0.4, P.z + 6), P.z + 6);
-                            wolfS.rotation.set(0, Math.PI, 0);
+                            wolfS.position.set(SW.x, r.getTerrainHeightAt(SW.x, SW.z), SW.z);
+                            wolfS.rotation.set(0, SW.gier, 0);
                             wolfS.userData._steuer = null;
                             let letzte = null,
                                 n = 0,
@@ -3273,7 +3328,7 @@ async function WELLE_L(ort) {
 // (`_genesisMitte`, die Mitte des Plans der Welt — fehlt sie, wirft die Probe); die Landung am Ort der Rückkehr, verwundet, und ein
 // Takt des Lebenszyklus lang (taktS Spiel-Zeit, auch ohne Bild-Schleife: an der Uhr des Stands zählte eine Wiederkehr ohne
 // Marke sein Intervall ein zweites Mal, `wiederkehr-alter`), dann `saveState`. `abdruck` ist K5_ABDRUCK.
-async function K5_VOR(abdruck) {
+async function K5_VOR(abdruck, windab) {
     const s = st,
         p = s.player,
         pm = s.playerMesh;
@@ -3335,7 +3390,8 @@ async function K5_VOR(abdruck) {
     r.assignCreatureTask(fuchs, "follow_player");
     K.vorTod = abdruck();
     const hpMax0 = ruhe(1e-4) / 1e-4;
-    const [wolf, seele] = [neu("wolf", 0.4, 6, Math.PI), p.soul];
+    const KW = windab(P, 6, 0.4); // der Wolf windab des Spielers (kampf-wind), nie fest +z
+    const [wolf, seele] = [neu("wolf", KW.x - P.x, KW.z - P.z, KW.gier), p.soul];
     for (let k = 0; k < 1200 && !(p.respawnGraceUntil > s.spielZeit); k++) takt(1 / 60);
     const [e, a] = [p.emotions, r._genesisMitte()];
     if (!a) throw new Error("K5: kein Genesis-Ort (der Plan der Welt)");
@@ -3523,4 +3579,4 @@ function K1_LABOR(lauf) {
     return { kg: m.M, edgeWinkel: m.edgeWinkel };
 }
 
-module.exports = { WELLE_L, K5_VOR, K5_ABDRUCK, K1_BILD, K1_LABOR };
+module.exports = { WELLE_L, K5_VOR, K5_ABDRUCK, K1_BILD, K1_LABOR, JAEGER_WINDAB };
