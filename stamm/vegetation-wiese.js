@@ -152,6 +152,14 @@ class AnazhRealm_vegetation_wiese {
         const gemaeht = this._geerntetIn("wiese:" + tx + "," + tz);
         const W = AnazhRealm._wortAlgebra();
         const M32 = globalThis.__samenCore.mulberry32; // der EINE Generator (Welle SAMEN), die Saat je Zelle
+        // der Nährstoff je 16-m-Zelle des Felds (EIN Wert je Zelle, gefragt einmal je Kachel und Zelle)
+        const naehrJe = new Map();
+        const naehr = (px, pz) => {
+            const k = this._lifeCellKey(px, pz);
+            let v = naehrJe.get(k);
+            if (v === undefined) naehrJe.set(k, (v = this._naehrstoffAt(px, pz)));
+            return v;
+        };
         for (let gj = Math.ceil(z0 / step); gj * step < z0 + NW.kachel; gj++) {
             for (let gi = Math.ceil(x0 / step); gi * step < x0 + NW.kachel; gi++) {
                 if (gemaeht.has(gi + "|" + gj)) continue;
@@ -185,9 +193,13 @@ class AnazhRealm_vegetation_wiese {
                 // ihrer Kante 0,67 — dort wächst die Narbe nach dem Labor-Gesetz auf 52 % bzw. 81 %
                 const L = licht(x, z);
                 const rk = cl((hang - GS.lo) / (GS.hi - GS.lo));
-                const p = GC(L, m, rk, Infinity).grass * wg;
+                // DER NÄHRSTOFF DER ZELLE (stoffe#2, `_naehrstoffAt`: das Minimum von N und P) trägt die Biomasse der Narbe: die
+                // Büschel stehen um ihn dichter und — die Masse ein Volumen — um seine Kubikwurzel höher; der eigene Grund (1) Bit
+                // für Bit wie bis hier, der Klee-Rasen dicht und hoch, die abgeerntete Zelle mager
+                const nv = naehr(x, z);
+                const p = GC(L, m, rk, Infinity).grass * wg * nv;
                 if (wurf >= p) continue;
-                const sb = sk * (m > 0.8 ? 1.45 : 1);
+                const sb = sk * (m > 0.8 ? 1.45 : 1) * (nv === 1 ? 1 : Math.cbrt(nv));
                 // der Kreis des Büschels vor dem Grund der Häuser (S4, `erdbauGrund`: jede Box des Körper-Satzes), sein
                 // Radius die Weite der gezeichneten Vorlagen
                 if (Gb.erdbauGrund(E, x, z, reich * sb)) continue;
@@ -2350,19 +2362,53 @@ class AnazhRealm_vegetation_wiese {
     // linear über ihre Dauer: der Boden mineralisiert nach). Jeder Peer und jeder Reload rechnet dasselbe (die Taten reisen).
     // Während der Index baut (`_tatIndex` misst den Wuchs jeder neuen Tat), zählen die Taten, die er schon trägt — die frühere
     // Tat nährt die spätere, nie umgekehrt.
+    // DER NÄHRSTOFF IST DAS MINIMUM VON N UND P (stoffe#2, Liebig): beide trägt der EINE Rechner `_bodenStoffeAt`; jeder Leser
+    // des Wuchses (Narbe, Asche, Nah-Wiese) liest diese Zahl, keiner rechnet einen eigenen Nährstoff.
     _naehrstoffAt(x, z) {
+        const S = this._bodenStoffeAt(x, z);
+        return Math.max(0, Math.min(AnazhRealm.WUCHS.naehrMax, S.N, S.P));
+    }
+
+    // DIE STOFFE DES BODENS am Ort (stoffe#2, phyto-core `bodenStoffe`): N und P getrennt, im Maß des eigenen Grunds. N ist das
+    // Angebot der Zelle: 1 + die Taten und Leichname wie bis hier (die Ernte trägt es davon, Asche und Leichnam geben es zurück)
+    // + die Bindung der FIXIERER — der Klee, den eine Hand in die Zelle säte (die Tat `klee`, ihre Bindung wächst mit den
+    // Spieljahren seit der Saat, die Uhr der Welt, `_weltStunde`), und die Erle am Wasser (`_erleAnteilAt`). P ist das Gestein
+    // des Orts (die Mischung seiner Bänke, gelaende-core `FELS`). Kein Feld je Zelle: jeder Peer und jeder Reload rechnet dasselbe
+    // aus Taten, Uhr und Gelände.
+    _bodenStoffeAt(x, z) {
         const J = this._tatIdx && this._tatIdx.baut ? this._tatIdx : this._tatIndex();
         const je = J.n ? J.je.get(this._lifeCellKey(x, z)) : null;
         const h = this._weltStunde();
         // die Leichname der Zelle (oeko.zerfall#1, `_aasNaehrAt`): ein Feld des Lebens, keine Tat
         let n = 1 + this._aasNaehrAt(x, z, h);
-        if (!je) return Math.max(0, Math.min(AnazhRealm.WUCHS.naehrMax, n));
-        const N = AnazhRealm.TAT_NARBE;
-        for (const a of je) {
-            const d = J.dauer.get(a);
-            if (N[a.tat].naehr && d) n += N[a.tat].naehr * Math.min(1, Math.max(0, 1 - (h - a.h) / d));
+        let klee = -1;
+        if (je) {
+            const N = AnazhRealm.TAT_NARBE;
+            for (const a of je) {
+                if (a.tat === "klee") klee = Math.max(klee, (h - a.h) / AnazhRealm._spieljahrStunden());
+                const d = J.dauer.get(a);
+                if (N[a.tat].naehr && d) n += N[a.tat].naehr * Math.min(1, Math.max(0, 1 - (h - a.h) / d));
+            }
         }
-        return Math.max(0, Math.min(AnazhRealm.WUCHS.naehrMax, n));
+        const sand = globalThis.__gelaendeCore.FELS.akzentAnteil;
+        return globalThis.__phytoCore.bodenStoffe({ n0: n, klee, erle: this._erleAnteilAt(x, z), sand, sandHeimat: sand });
+    }
+
+    // Die Stunden der Welt-Uhr in einem Spieljahr (der Kalender: `tagStunden` ÷ `jahreJeTag`).
+    static _spieljahrStunden() {
+        const K = AnazhRealm.WELT_GESETZ_ERDE.kalender;
+        return K.tagStunden / K.jahreJeTag;
+    }
+
+    // DER ANTEIL DER ERLE an der Zelle von (x, z) ∈ [0, 1] (stoffe#2): die Erle steht, wo der Wald steht (`_forestStandDensity`)
+    // und der Boden die Feuchte des Ufers trägt (phyto-core `FOREST_PACK.ufer` — dieselbe Schwelle, ab der das Wald-Gesetz die
+    // Erle setzt, Alnus glutinosa im Saum), voll am Wasser. Gelesen in der Mitte der 16-m-Zelle: EIN Wert je Zelle des Nährstoffs.
+    _erleAnteilAt(x, z) {
+        const cs = AnazhRealm.LIFE_FIELD.cell;
+        const [mx, mz] = [(Math.floor(x / cs) + 0.5) * cs, (Math.floor(z / cs) + 0.5) * cs];
+        const u = globalThis.__phytoCore.FOREST_PACK.ufer;
+        const f = Math.max(0, Math.min(1, (this._feuchteAt(mx, mz) - u) / (1 - u)));
+        return f > 0 ? f * Math.max(0, Math.min(1, this._forestStandDensity(mx, mz))) : 0;
     }
 
     // DIE SUKZESSION nach dem Brand (stoffe.K5#2): die Asche einer Tat `brand` trägt ihre Zelle durch die Folge Asche → Gras →
@@ -2374,7 +2420,13 @@ class AnazhRealm_vegetation_wiese {
     // den Sämling, der bis zur Heilung zum Baum wächst. Die Rampen sind in Stufen gezählt (Achtel, der Jungwuchs in den Stufen
     // seiner Gestalt `SUKZESSION.jugend`; `stufe` ihr Schlüssel): nur dort ändert sich ein Leser, und nur dort weckt der
     // Nachwuchs (`_sukzessionNaechste`).
+    // DIE ANSAAT DES KLEES (stoffe#2, die Tat `klee`) geht ihre Folge in den Spieljahren seit der Saat: `klee` die Stufe ihrer
+    // Bindung (phyto-core `kleeStufe`, Achtel) — an jeder Stufe baut die Wiese der Zelle neu (`_sukzessionMalen`).
     _sukzession(a, h = this._weltStunde()) {
+        if (a.tat === "klee") {
+            const k = globalThis.__phytoCore.kleeStufe((h - a.h) / AnazhRealm._spieljahrStunden());
+            return { s: k, klee: k, asche: 0, busch: 1, wald: 1, stubben: 1, stufe: "klee|" + k };
+        }
         const S = AnazhRealm.SUKZESSION;
         const d = this._tatIndex().dauer.get(a);
         const s = d ? Math.max(0, (h - a.h) / d) : 1;
@@ -2394,6 +2446,13 @@ class AnazhRealm_vegetation_wiese {
     // Die nächste Welt-Stunde, zu der sich die Sukzession einer Tat ändert (die nächste Stufen-Grenze einer ihrer Rampen),
     // sonst das Ende ihrer Narbe.
     _sukzessionNaechste(a) {
+        if (a.tat === "klee") {
+            // die nächste Achtel-Grenze der Bindung 1 − e^(−t/τ): t = −τ · ln(1 − k); die volle Bindung ändert sich nie mehr
+            const k = this._sukzession(a).klee;
+            const B = globalThis.__phytoCore.BODEN_STOFF_GESETZ;
+            if (k >= 1) return Infinity;
+            return a.h - B.klee.aufbauJahre * Math.log(1 - k) * AnazhRealm._spieljahrStunden() + 1e-6;
+        }
         const S = AnazhRealm.SUKZESSION;
         const d = this._tatIndex().dauer.get(a);
         if (!d || !Number.isFinite(d)) return Infinity;
@@ -2419,8 +2478,14 @@ class AnazhRealm_vegetation_wiese {
         if (st.get(a) === stufe) return false;
         st.set(a, stufe);
         this._tatWaldMalen(a);
-        if (a.tat !== "brand") return true;
         const cs = AnazhRealm.LIFE_FIELD.cell;
+        // der Klee: die Wiese seiner Zelle wächst im Nährstoff seiner Stufe (`_nahWieseKachelBueschel` liest ihn)
+        if (a.tat === "klee") {
+            const [kx, kz] = [Math.floor(a.x / cs) * cs, Math.floor(a.z / cs) * cs];
+            this._nahRingNeuIn(kx, kz, kx + cs, kz + cs);
+            return true;
+        }
+        if (a.tat !== "brand") return true;
         const [cx, cz] = [Math.floor(a.x / cs), Math.floor(a.z / cs)];
         if (!this._ascheMalen(cx, cz))
             this._nahRingNeuIn((cx - 0.5) * cs, (cz - 0.5) * cs, (cx + 1.5) * cs, (cz + 1.5) * cs);
@@ -2517,7 +2582,7 @@ class AnazhRealm_vegetation_wiese {
             naechste = Math.min(naechste, ende);
             // die Asche und der Stubben gehen ihre Sukzession (stoffe.K5#2): ihre Leser folgen der Stufe, der Nachwuchs wacht
             // zur nächsten
-            if (a.tat === "brand" || a.tat === "faellen") {
+            if (a.tat === "brand" || a.tat === "faellen" || a.tat === "klee") {
                 if (this._sukzessionMalen(a)) this._weltRegt();
                 naechste = Math.min(naechste, this._sukzessionNaechste(a));
             }
