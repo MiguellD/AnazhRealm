@@ -3188,3 +3188,4 @@ omen-gtx-gtx-6a96e908-w080751-1-6a96e908 ROT 0 GRÜN / 1 ROT / 0 UNGEMESSEN · R
 2026-11-29 08:16 landung Runde 51 am 6a96e908: misst 5 von 230 Stationen (vorn; 45 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
 2026-11-29 08:22 RUNDE 51 ALARM gtx: PLATTE 5.7 GB frei (< 10 GB) — die Landung wird angehalten, weiter ab 15 GB, Löschen entscheidet der Schöpfer — laeuft 45/230, Station karte2.same.physik.koerper#1, Kopf 6a96e908; die Runde setzt an derselben Station fort — gesehen von platte-dienst
 2026-11-29 08:22 PLATTE 5.7 GB — angehalten (C: frei < 10 GB; die Landungs-Schleife steht, weiter erst ab 15 GB; Löschen entscheidet der Schöpfer)
+2026-11-29 08:35 RUNDE 51 SPRUNG am 6a96e908 → Runde 52 am 91d79ae2 (gtx laeuft 45/230, radeon durch 50/50): Radeon durch 50/50 seit 03:05, main ist vier Landungen weiter (z822 bis z825: Faltung, Großstadt, Plankton, Herde, Wind-Wahl) — die Front misst am Gesetz von heute
