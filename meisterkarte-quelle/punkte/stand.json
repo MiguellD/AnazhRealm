@@ -3002,15 +3002,15 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 71 Bilder · max 75.31 ms · 61.97 % > 33 ms · Fahrt 47 Bilder · max 134.3 ms · 95.74 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 61.97 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 134.3), 95.74 % > 33 ms an 0cff336f radeon · Gehen 171 Bilder · max 99.99 ms · 18.71 % > 33 ms · Fahrt 117 Bilder · max 191.62 ms · 66.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.71 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 191.62), 66.67 % > 33 ms an 0cff336f gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: Last: Referenz f 1,609 (Faden 1,609 · alle Kerne 1,476; vor 115,7/320,6 ms, nach 134,2/380,8 ms, Ruhe 83,4/258 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 108.3 ms · 14.94 % > 33 ms · Fahrt 3 Bilder · max 75.03 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.3), 14.94 % > 33 ms | Fahrt: blind (3 Bilder in 2.5 s), 100.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 0cff336f",
+   "beleg": "Maschine: Gehen 61 Bilder · max 83.78 ms · 75.41 % > 33 ms · Fahrt 48 Bilder · max 142.28 ms · 97.92 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 75.41 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 142.28), 97.92 % > 33 ms an 0cff336f radeon · Gehen 171 Bilder · max 99.99 ms · 18.71 % > 33 ms · Fahrt 117 Bilder · max 191.62 ms · 66.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.71 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 191.62), 66.67 % > 33 ms an 0cff336f gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 108.3 ms · 14.94 % > 33 ms · Fahrt 3 Bilder · max 75.03 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.3), 14.94 % > 33 ms | Fahrt: blind (3 Bilder in 2.5 s), 100.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 0cff336f",
    "stationen": [
     {
      "id": "profiband.K4#1",
      "geraet": "radeon",
      "gruen": true,
-     "zahl": "Gehen 71 Bilder · max 75.31 ms · 61.97 % > 33 ms · Fahrt 47 Bilder · max 134.3 ms · 95.74 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 61.97 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 134.3), 95.74 % > 33 ms",
+     "zahl": "Gehen 61 Bilder · max 83.78 ms · 75.41 % > 33 ms · Fahrt 48 Bilder · max 142.28 ms · 97.92 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 75.41 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 142.28), 97.92 % > 33 ms",
      "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
-     "grund": "GRÜN trotz Last: Referenz f 1,379 (Faden 1,379 · alle Kerne 1,168; vor 115/301,3 ms, nach 100,7/255,8 ms, Ruhe 83,4/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 4,4 CPU-s · AutoCatHost.exe 4,1 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 3,2 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 23,0 CPU-s · svchost.exe 12,4 CPU-s · SearchIndexer.exe 5,4 CPU-s",
+     "grund": "GRÜN trotz Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 4,7 CPU-s · bash.exe -c source /c/Users/micha/.claude/shell-sna… rc= scratchpad/b2.log; do sleep 5; do 4,1 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 3,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 33,6 CPU-s · svchost.exe 20,6 CPU-s · SearchIndexer.exe 13,7 CPU-s",
      "r6": "konsum"
     },
     {
@@ -3028,7 +3028,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: Last: Referenz f 1,609 (Faden 1,609 · alle Kerne 1,476; vor 115,7/320,6 ms, nach 134,2/380,8 ms, Ruhe 83,4/258 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -19038,16 +19038,15 @@
   },
   "karte2.mensch.kultur.verstaendigung": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.verstaendigung#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/stadt-proben.cjs +8) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.kultur.verstaendigung#1 gtx: ungemessen (R10) — zuletzt an 91d79ae2: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50.9 s · S1 warf: /eval ohne Antwort binnen 40 s · karte2.mensch.kultur.verstaendigung#2 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#2 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.verstaendigung#1 radeon: ROT: S1 ROT an Gruß-Form trennbar 0.26087 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.26087 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.45, prov 0.417, prov 0.417, prov 0.367, prov 0.467, prov 0.567, ital 0.483, ital 0.55 · [linse-gpu] amd/rdna-3 an 0cff336f · karte2.mensch.kultur.verstaendigung#1 gtx: ungemessen (R10) — zuletzt an 91d79ae2: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50.9 s · S1 warf: /eval ohne Antwort binnen 40 s · karte2.mensch.kultur.verstaendigung#2 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#2 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.verstaendigung#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/stadt-proben.cjs +8) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Gruß-Form trennbar 0.26087 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.26087 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.45, prov 0.417, prov 0.417, prov 0.367, prov 0.467, prov 0.567, ital 0.483, ital 0.55 · [linse-gpu] amd/rdna-3",
+     "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
+     "grund": "ROT: S1 ROT an Gruß-Form trennbar 0.26087 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.26087 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.45, prov 0.417, prov 0.417, prov 0.367, prov 0.467, prov 0.567, ital 0.483, ital 0.55 · [linse-gpu] amd/rdna-3",
      "r6": "konsum",
      "beide": true
     },
@@ -20468,16 +20467,15 @@
   },
   "karte2.mensch.macht.recht": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.macht.recht#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +4) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.macht.recht#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +4) — zuletzt an 0cff336f: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\ · karte2.mensch.macht.recht#2 radeon: ungemessen (R10) · karte2.mensch.macht.recht#2 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#3 radeon: ungemessen (R10) · karte2.mensch.macht.recht#3 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#4 radeon: ungemessen (R10) · karte2.mensch.macht.recht#4 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#5 radeon: ungemessen (R10) · karte2.mensch.macht.recht#5 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#6 radeon: ungemessen (R10) · karte2.mensch.macht.recht#6 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#7 radeon: ungemessen (R10) · karte2.mensch.macht.recht#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.macht.recht#1 radeon: ROT: S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Taten in ihrer Sicht · [linse-gpu] amd/rdna-3 an 0cff336f · karte2.mensch.macht.recht#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +4) — zuletzt an 0cff336f: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\ · karte2.mensch.macht.recht#2 radeon: ungemessen (R10) · karte2.mensch.macht.recht#2 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#3 radeon: ungemessen (R10) · karte2.mensch.macht.recht#3 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#4 radeon: ungemessen (R10) · karte2.mensch.macht.recht#4 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#5 radeon: ungemessen (R10) · karte2.mensch.macht.recht#5 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#6 radeon: ungemessen (R10) · karte2.mensch.macht.recht#6 gtx: Station seit der Messung geändert · karte2.mensch.macht.recht#7 radeon: ungemessen (R10) · karte2.mensch.macht.recht#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.macht.recht#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/welt-boot.cjs +4) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Taten in ihrer Sicht · [linse-gpu] amd/rdna-3",
+     "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
+     "grund": "ROT: S1 ROT an Umfang 3 < 20 Regelbrüche in Sicht der Wache — Täter: stamm/siedlung-bewohner.js `_bewohnerZeuge`: die Wache weicht wie jeder Zeuge · Antwort der Wache 0 (Soll ≥ 0.8) · Umfang 3 (Soll ≥ 20 Regelbrüche in Sicht der Wache) · 6 Wächter in der Welt; 3 Taten in ihrer Sicht · [linse-gpu] amd/rdna-3",
      "r6": "konsum",
      "beide": true
     },
@@ -36682,7 +36680,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,609 (Faden 1,609 · alle Kerne 1,476; vor 115,7/320,6 ms, nach 134,2/380,8 ms, Ruhe 83,4/258 m · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\ · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9  · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +24) — zuletzt an 0cff336f: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\ · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36690,7 +36688,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,609 (Faden 1,609 · alle Kerne 1,476; vor 115,7/320,6 ms, nach 134,2/380,8 ms, Ruhe 83,4/258 m",
+     "grund": "Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,418 (Faden 1,418 · alle Kerne 1,17; vor 118,3/301,7 ms, nach 103,8/270,3 ms, Ruhe 83,4/257,9 ",
      "ungemessen": true,
      "beide": true
     },
@@ -37646,7 +37644,7 @@
   "ohne": 3336
  },
  "kopfVoll": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
- "zeit": "2026-11-29T15:26:53.167Z",
+ "zeit": "2026-11-29T15:33:02.402Z",
  "vorher": "0cff336f",
  "bilanz": {
   "gewinn": [],
