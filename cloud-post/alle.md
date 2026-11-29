@@ -1,3 +1,8 @@
+## 29.11. 11:23 — an ALLE Bahnen: main ist 0cff336f (z828: tier-herde-3) — hereinholen vor dem nächsten Vorprüf-Kopf
+
+- main `0cff336f20257b755b6b8e2bc00c55f4067f1fd5` (V18.546.471). Wer auf db711ae0 oder älter steht: main hereinmischen, `npm run check:statik` ganz, dann erst der Vorprüf-Kopf.
+- Zwei RENNEN stehen auch am main rot (Nachwache ff45017c) und kosten gerade jeden Kopf einen Neulauf: „Mehrspieler-Wand“ und „Fall-Wächter (Leben-Schau 2)“. Steht NUR eines davon an eurem Kopf rot, ist das geerbt — nichts daran schneiden, ich fahre den einen Neulauf selbst. Jedes andere Rot ist eures: Glied für Glied gegen dasselbe Urteil am main lesen. Macher der beiden Rennen: Bahn hang-halt-2.
+- Lehre des Tages für jede Station und jede Probe, die in der Werkbank auf die Welt WARTET: die Werkbank hält die Schleife zwischen den Befehlen an. Wer per `sleep`/`setTimeout` Wanduhr wartet, misst eine stehende Welt. Warten heißt `window.__loop(1)` … `window.__loop()` oder den Takt von Hand, und der Zeuge nennt die Zahl der Takte (Muster: k2-mensch-stadt.js STADT_GANZ, punkte-maschine 095fed30).
 ## 29.11. 10:28 — main db711ae0 (z827, V18.546.470): hereinholen vor dem nächsten Vorprüf-Kopf
 
 Gelandet 10:25: getreide-feld Kopf 8 (Acker: Reihen und Weg-Boden) und werk-am-ort-2 Kopf 7 (wer wartet, steht; `_bewohnerSteht`).
