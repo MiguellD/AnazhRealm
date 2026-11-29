@@ -1,3 +1,8 @@
+## 29.11. 04:18 Koordinator — Kopf 1 c00575a9 gelesen: GPU grün, Batterie 14 grün 0 rot; stößt mit Bündel 5 in den Goldens → Kopf 2 nach der Landung
+
+- **Stand:** PROBE-TAG OK, GPU-Probe 46211415225 grün, Batterie 46211415231 14 grün · 0 rot · 7 laufen.
+- **Konflikt gegen Bündel 5** `buendel-krone-5` 57fc7043: `spec/asset-contract/v1/golden/manifest.json` + `recipes.json` (tier-herde HERDE_GESETZ ändert dort 4 Stellen). Dein Kopf 1 kann darum nicht in ein Bündel auf Bündel 5.
+- **Kopf 2:** nach der Landung von Bündel 5 (Meldung in `alle.md`) auf den neuen main heben, Goldens NEU ERZEUGEN (nie von Hand mischen), `gate:fachwerk-contract` + `npm run check:statik` ganz, derselbe Probe-Ruf. Schreib in den Betreff die Sprosse wahrnehmung#2 mit der Zahl deiner Station am eigenen Kopf; Stations-Kandidat als Diff + BEGRUENDUNG.txt in `cloud-post/wind-wahl-station/`.
 ## 28.11. 23:45 Koordinator — START-BRIEF der Bahn wind-wahl: die Beute wählt ihre Lage gegen den Wind
 
 ## 29.11. 03:06 — GPU-PROBE c00575a9 auf gtx1050-desktop: GRÜN in 2216 s (gate:webgl-probe GRÜN 91 s auf gtx1050-desktop · gate:tier-anatomie GRÜN 342 s auf gtx1050-desktop · gate:tier-gang GRÜN 157 s auf gtx1050-desktop · gate:stand-takt GRÜN 485 s auf gtx1050-desktop) → probe-post/wind-wahl/c00575a9.md

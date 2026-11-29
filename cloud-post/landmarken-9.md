@@ -1,4 +1,11 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 04:18 Koordinator — Kopf 3 fde31ae7 gelesen: 18 von 21, drei rote Glieder; Kopf 4 auf main NACH Bündel 5
+
+- **Batterie 46209448038** (GPU-Probe grün): rot wörtlich —
+  1. voll 13/18 `gate:koerper-stand ROT (2)`: „K6 Leser im Rand-Streifen: 5 von 792 Punkten verfehlen den gezeichneten Boden um mehr als 25 cm (max 57.1 cm bei 224,44.05, Karten dort L1,L1,L0,L0, Mitte 184,-34) — Täter _standSicht/_bodenSichtAt“ · „K6 Leser an der Stufen-Naht: 29 von 40835 Punkten, an denen ein Netz zeichnet, antworten null (Stufen 1122, zuerst 192.8|-171.85)“ — das ist dein Feld (EIN Auge): lies es gegen main 6a96e908 (dort grün) und heile es als eigenes Rot.
+  2. voll 17/18 „Regler wirkt Teil 1“: „SELBST-TEST Leser (Membran · Ritt · Ohr): heil 110 · ohne Stempel 000 · blind 011 (Soll 111 · 000 · 011)“ — der heile Leser liest das Ohr nicht; gegen main lesen, eigenes Rot bis zum Gegenbeweis.
+  3. voll 1/18 `gate:mp-sync`: „(b) Tür: … kein Rejoin geplant (enabled=false) — Täter: _p2pScheduleReconnect / der close-Zweig lesen p2p.enabled, das initP2PSync nie setzt“ + „(f) Peers: … pegel VERSCHIEDEN“ — steht wörtlich auch an wetter-lagen-kopf12: Rennen am main, NICHT deins; die Wurzel geht an die GTX 1050.
+- **Kopf 4:** gegen Bündel 5 `buendel-krone-5` 57fc7043 stößt dein Kopf in `scripts/lib/kampf-proben.cjs` (die Linse T23 kampf-jagd-ort 95a59251 reitet dort) und in den Goldens `manifest.json` + `recipes.json` (tier-herde: 4 Stellen). Heb auf den main NACH der Landung von Bündel 5 (Meldung in `alle.md`), Goldens neu erzeugen statt von Hand mischen, `npm run check:statik` ganz, Probe-Ruf ≤ 4 Tore.
 
 ## 28.11. 04:46 Koordinator — Kopf 2 (5bfc76d4 auf main bbb97563) ist am Einlass: Probe-Ruf OK, 0 Konflikte gegen boden-korn 6 und Seegang 4, die Stempel-Kette `w28-landmarken-9-2` wartet auf Batterie und Probe
 

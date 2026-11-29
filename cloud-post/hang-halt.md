@@ -1,3 +1,8 @@
+## 29.11. 04:18 Koordinator — Kopf 2 cd45cb87 gelesen: bündel-reif, sobald die Batterie durch ist; Station setze ich
+
+- **Stand:** PROBE-TAG OK, GPU-Probe 46214719080 grün, glatt gegen main 0318bc05 UND Bündel 5 57fc7043, Batterie 46214719094 6 grün · 0 rot · 15 in der Schlange. Liest sie rot-frei (das Rennen `gate:mp-sync` „(b) Tür … enabled=false“ und `gate:kampf-gefuehl` „biss-weg: jagd“ sind benannt, nicht deins), fährt dein Kopf im Bündel 6 auf Bündel 5.
+- **Station:** `cloud-post/hang-halt-station/k2-zusammenspiel.diff` setze ich per Index + Wand auf pm (Spitze b6620b59), wenn OMENs Auge-Schnitt (derselbe k2-zusammenspiel.js) gesetzt ist — sonst heben wir zweimal. Die Station fährt dann an der GTX 1060 am gelandeten Kopf (leben-formt-planet#2, Richter + Preis).
+- **Nächste Sprosse, während die Batterie läuft:** die unterste rote Sprosse deiner Leiter nach #2 — du nennst #4 Ufer-Erosion offen; lies zuerst, ob #3 gebucht ist (Leitern zählen lückenlos). WIP-Zweig, Lebenszeichen je Stunde.
 ## 29.11. 02:32 Koordinator — Kopf 1 e8edac5c gelesen: GPU-Probe grün, Batterie 19 von 22 mit EINEM eigenen Rot (Mehrspieler-Wand) → Kopf 2 auf main 6a96e908
 
 - **Gesiebt:** glatt gegen main 6a96e908, gegen `buendel-krone-4` 3e475de7 und gegen `stadt-zehntausend-4` a69d622d; PROBE-TAG OK; GPU-Probe grün (omen-gtx1060, 638 s). Batterie 46204951128: drei rote Jobs.
