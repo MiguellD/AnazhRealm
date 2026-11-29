@@ -5481,7 +5481,7 @@
   },
   "karte2.erleben.bild.nacht": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: ROT: S2 · ROT ✅ bodenfleck_anteil 0,973 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,52 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.19 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.95 · p75 0.21 · p90 -0.59 · p99 4.65 — Belichtung k 4381, Mittelgrau bei 0.6611 cd/m² · gasse_dev_median 2,52 statt ≤ 0,5 an e80f9c5d · karte2.erleben.bild.nacht#2 gtx: ROT: S2 · ROT ✅ bodenfleck_anteil 0,947 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,49 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 3023 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.2 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.93 · p75 0.21 · p90 -0.6 · p99 4.05 — Belichtung k 4426, Mittelgrau bei 0.6544 cd/m² · gasse_dev_median 2,49 statt ≤ 0,5 an e80f9c5d · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: ROT: S2 · ROT ✅ bodenfleck_anteil 0,973 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,52 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.19 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.95 · p75 0.21 · p90 -0.59 · p99 4.65 — Belichtung k 4381, Mittelgrau bei 0.6611 cd/m² · gasse_dev_median 2,52 statt ≤ 0,5 an e80f9c5d · karte2.erleben.bild.nacht#2 gtx: ROT: S2 · ROT ✅ bodenfleck_anteil 0,921 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,49 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 3023 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.2 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.93 · p75 0.21 · p90 -0.6 · p99 4.05 — Belichtung k 4421, Mittelgrau bei 0.655 cd/m² · gasse_dev_median 2,49 statt ≤ 0,5 an 6a96e908 · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.nacht#1",
@@ -5516,9 +5516,9 @@
      "id": "karte2.erleben.bild.nacht#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 · ROT ✅ bodenfleck_anteil 0,947 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,49 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 3023 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.2 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.93 · p75 0.21 · p90 -0.6 · p99 4.05 — Belichtung k 4426, Mittelgrau bei 0.6544 cd/m² · gasse_dev_median 2,49 statt ≤ 0,5 · gemessen vor dem Abbruch: Messort: /fenster ohne Antwort binnen 30 s",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 0,947 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,49 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 3023 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.2 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.93 · p75 0.21 · p90 -0.6 · p99 4.05 — Belichtung k 4426, Mittelgrau bei 0.6544 cd/m² · gasse_dev_median 2,49 statt ≤ 0,5",
+     "zahl": "S2 · ROT ✅ bodenfleck_anteil 0,921 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,49 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 3023 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.2 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.93 · p75 0.21 · p90 -0.6 · p99 4.05 — Belichtung k 4421, Mittelgrau bei 0.655 cd/m² · gasse_dev_median 2,49 statt ≤ 0,5",
+     "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
+     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 0,921 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,49 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 3023 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.2 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.93 · p75 0.21 · p90 -0.6 · p99 4.05 — Belichtung k 4421, Mittelgrau bei 0.655 cd/m² · gasse_dev_median 2,49 statt ≤ 0,5",
      "r6": "konsum"
     },
     {
@@ -37537,7 +37537,7 @@
   "ohne": 3350
  },
  "kopfVoll": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
- "zeit": "2026-11-29T00:46:15.639Z",
+ "zeit": "2026-11-29T00:57:44.674Z",
  "vorher": "6a96e908",
  "bilanz": {
   "gewinn": [],
