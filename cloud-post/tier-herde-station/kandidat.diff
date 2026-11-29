@@ -1,0 +1,90 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/g2.js b/meisterkarte-quelle/punkte/stationen/g2.js
+index 00adabf31b..35038287ff 100644
+--- a/meisterkarte-quelle/punkte/stationen/g2.js
++++ b/meisterkarte-quelle/punkte/stationen/g2.js
+@@ -192,23 +192,38 @@ function herdeSzene(r, T, o) {
+     const wurfOrte = (x, z) => [[x, z], ...[8, 16].flatMap((R) => [...Array(8)].map((_, q) => [x + Math.cos((q * Math.PI) / 4) * R, z + Math.sin((q * Math.PI) / 4) * R]))];
+     const M = o.mitte ? { x: o.mitte[0], z: o.mitte[1] } : { x: pm.x, z: pm.z };
+     let hang = null;
+-    for (let ring = 0; ring < 50 && !hang; ring++)
+-        for (let q = 0, n = Math.max(1, ring * 6); q < n && !hang; q++) {
++    // DER OFFENSTE HANG (tiere.masse#1, „10 Glieder: Rudel, Kahlwild“): unter den Hängen, an denen der Wurf trägt, der mit der kleinsten
++    // Bestandsdichte des Walds der Saat (`_forestStandDensity`) — die große Herde steht im offenen Land; ihre Kopfzahl ist das Gesetz
++    // des Kerns, nie die Szene (bis tier-herde nahm die Szene den ersten Hang, gleich wie dicht der Wald stand)
++    // Die Dichte der Szene ist die größte an Hang, Auge (43 m quer) und Mitte der Sichtlinie — das Auge sieht die Herde durch das,
++    // was zwischen ihnen steht; die Seite des Auges ist die mit der kleineren (Kopf 0903eb51: die tiefere Seite stand hinter Eichenlaub,
++    // Vordergrund 49 % näher als 8 m). Die Suche geht über die 600 m (die Akte nennt suchMs; am Kopf 0903eb51 284 ms für 9 Ringe)
++    const offenGenug = () => hang && hang.bestand <= 0;
++    const tSuche = performance.now();
++    let ring = 0;
++    for (; ring < 50 && !offenGenug(); ring++)
++        for (let q = 0, n = Math.max(1, ring * 6); q < n && !(hang && hang.bestand <= 0); q++) {
+             const a = (q / n) * 2 * Math.PI;
+             const x = M.x + Math.cos(a) * ring * 12;
+             const z = M.z + Math.sin(a) * ring * 12;
+             if (!trocken(x, z) || !r._kreaturGrundFrei(x, z)) continue;
++            const sd = r._forestStandDensity(x, z);
++            if (hang && !(sd < hang.bestand)) continue;
+             const gx = (H(x + 4, z) - H(x - 4, z)) / 8;
+             const gz = (H(x, z + 4) - H(x, z - 4)) / 8;
+             const t = Math.hypot(gx, gz);
+             const grad = (Math.atan(t) * 180) / Math.PI;
+             if (!(grad >= 15 && grad <= 30)) continue;
+             const [ux, uz] = [gx / t, gz / t];
++            const [seite, dichte] = [1, -1]
++                .map((v) => [v, Math.max(sd, r._forestStandDensity(x - v * uz * 43, z + v * ux * 43), r._forestStandDensity(x - v * uz * 21.5, z + v * ux * 21.5))])
++                .sort((p, q) => p[1] - q[1])[0];
++            if (hang && !(dichte < hang.bestand)) continue;
+             let frei = true;
+             for (let d = -50; d <= 60 && frei; d += 5) frei = trocken(x + ux * d, z + uz * d) && r._kreaturGrundFrei(x + ux * d, z + uz * d);
+             if (!frei || (s.architectures || []).some((e) => e && e.position && Math.hypot(e.position.x - x, e.position.z - z) < 70)) continue;
+             const imRaum = lebt(x, z);
+-            if (wurfOrte(x, z).every(([px, pz]) => traegt(px, pz, imRaum))) hang = { x, z, ux, uz, neigung: +grad.toFixed(1), lebensraum: imRaum };
++            if (wurfOrte(x, z).every(([px, pz]) => traegt(px, pz, imRaum))) hang = { x, z, ux, uz, neigung: +grad.toFixed(1), lebensraum: imRaum, bestand: dichte, seite };
+         }
+     if (!hang) return { fehler: "kein trockener Hang 15–30° in 600 m um " + M.x.toFixed(0) + "/" + M.z.toFixed(0) + ", an dem der Wurf trägt (freier Grund, Lebensraum " + gattung + ")" };
+     // der Wurf wie in der Probe herde: der Spieler 140 m fort, sein Blick von ihm weg (der Wurf wirft nur fern und außer Blick)
+@@ -220,8 +235,10 @@ function herdeSzene(r, T, o) {
+     Z.max = s.maxCreatures;
+     Object.assign(s, { maxCreatures: 64, creatureAnimationTime: 100 });
+     r._faunaStroeme = null;
+-    Z.glieder = r._kreaturWurf({ x: hang.x, z: hang.z }, "wesen", "happy", r._faunaRng("verband"), 7);
+-    const lage = { x: +hang.x.toFixed(1), z: +hang.z.toFixed(1), neigung: hang.neigung, lebensraum: hang.lebensraum };
++    // DER PLATZ DES WURFS ist die Kappe der Szene (64), nie eine eigene Kopfzahl: die Größe der Herde ist das Gesetz des Kerns
++    // (tetrapoda HERDE_GESETZ, Art × Offenheit) — bis tier-herde deckelte die Szene mit 7 und maß ihren eigenen Platz
++    Z.glieder = r._kreaturWurf({ x: hang.x, z: hang.z }, "wesen", "happy", r._faunaRng("verband"), s.maxCreatures);
++    const lage = { x: +hang.x.toFixed(1), z: +hang.z.toFixed(1), neigung: hang.neigung, lebensraum: hang.lebensraum, bestand: +hang.bestand.toFixed(3), suchMs: Math.round(performance.now() - tSuche) };
+     if (Z.glieder.length < 3)
+         return { fehler: "der Wurf trägt " + Z.glieder.length + " Glied(er) am Hang " + lage.neigung + "° " + lage.x + "/" + lage.z + " — die Serie verlangt ≥ 3", hang: lage, wurf: Z.glieder.length };
+     // kein Tier der Welt wächst in das Bild nach
+@@ -247,8 +264,8 @@ function herdeSzene(r, T, o) {
+     // DER STANDORT des Blicks: 43 m quer zur Fall-Linie (der Flucht) auf der tieferen Seite, das Auge Ego — der Hang zeigt die
+     // Herde im Profil; die Blick-Wahl dreht von dort, bis jedes Glied frei steht
+     const m = mitte(lebend());
+-    const seiten = [1, -1].map((s) => ({ x: m.x - s * hang.uz * 43, z: m.z + s * hang.ux * 43 }));
+-    Z.auge = seiten.sort((a, b) => H(a.x, a.z) - H(b.x, b.z))[0];
++    // die Seite der Szene (die mit dem kleineren Wald zwischen Auge und Herde, oben)
++    Z.auge = { x: m.x - hang.seite * hang.uz * 43, z: m.z + hang.seite * hang.ux * 43 };
+     return Object.assign(pose(), { hang: lage, wurf: Z.glieder.length, fluchtBei: +d.toFixed(1) });
+ }
+ // DER PULK IM BILD (in der Seite, nach `bild --klasse ^tier`): die Teilung des Schusses (`__letzteTeilung`, werkbank) gegen die
+@@ -4809,7 +4826,7 @@ const stationen = [
+                 ? "ohne Ergebnis in {AUS}"
+                 : j.fehler || sz.fehler
+                   ? "ROT: " + (j.fehler || sz.fehler)
+-                  : (bild ? "GRÜN" : "ROT") + " am Hang " + (sz.hang ? sz.hang.neigung + "° " + sz.hang.x + "/" + sz.hang.z : "?") + ", Flucht bei " + sz.fluchtBei +
++                  : (bild ? "GRÜN" : "ROT") + " am Hang " + (sz.hang ? sz.hang.neigung + "° " + sz.hang.x + "/" + sz.hang.z + (sz.hang.bestand != null ? " (Wald " + sz.hang.bestand + ", Wurf " + sz.wurf + ", Suche " + sz.hang.suchMs + " ms)" : "") : "?") + ", Flucht bei " + sz.fluchtBei +
+                     " m: " + S.map((x) => x.abstand + " m " + x.fliehen + "/" + x.glieder + " fliehen" + (x.pulk ? ", " + x.pulk.sichtbar + " sichtbar, " + x.pulk.flecken +
+                     " Fleck(en) (" + x.pulk.pixel + " px)" : "") + (x.fehler ? " " + x.fehler : "")).join(" · ");
+             return {
+@@ -5294,8 +5311,8 @@ const stationen = [
+     // KARTE 2 leben.tiere.masse S1 (Umfang „10 Glieder: Rudel, Kahlwild“, Tiefe „Kohäsion wandernd ≥ 0,9, Flucht ≥ 0,8, Ausrichtung
+     // Φ ≥ 0,8“, Preis „P · Ego auf 40 m“; vorrat3-stationen-g2): der Zwilling von tiere.K1#2 (EIN Lauf herdeHang: die Probe herde am
+     // Kreatur-Takt und die drei Ego-Schüsse der fliehenden Herde am Hang, der erste 40–50 m) — das Urteil von tiere.K1#2 WÖRTLICH
+-    // (IM_FENSTER unten: Kohäsion, Φ, EIN Fleck je Schuss) und dazu der Umfang: in jedem Schuss ≥ 10 Glieder im Pulk. Der Wurf gibt
+-    // heute höchstens 7 (Kahlwild [3, 7], tetrapoda-core.js:289): bis zu jenem Schnitt im Kern ist die Station ROT „Glieder < 10“
++    // (IM_FENSTER unten: Kohäsion, Φ, EIN Fleck je Schuss) und dazu der Umfang: in jedem Schuss ≥ 10 Glieder im Pulk. Die Kopfzahl ist
++    // das Gesetz des Kerns (tetrapoda HERDE_GESETZ: Art × Offenheit, Rotwild wald [3, 7] ↔ offen [10, 40]) am offensten Hang der Szene
+     {
+         kriterium: "karte2.leben.tiere.masse",
+         karte2: true,

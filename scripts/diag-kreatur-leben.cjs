@@ -3856,13 +3856,13 @@ function bestandTreiber(T, L, gesetz) {
             },
             beute: {
                 M: M_ART.deer,
-                verband: T.VERHALTEN.herde.wurf.deer,
+                verband: T.herdeSpanne("deer", 0, T.HERDE_GESETZ), // die Spalte wald (HERDE_GESETZ): der Gau-Leser trägt kein offen(i)
                 setzzeit: T.VERHALTEN.herde.setzzeit.deer,
                 frassJeJahr: T.bestandFrass(DIET.deer, B) * TJ,
             },
             jaeger: {
                 M: M_ART.wolf,
-                verband: T.VERHALTEN.herde.wurf.wolf,
+                verband: T.herdeSpanne("wolf", 0, T.HERDE_GESETZ),
                 setzzeit: T.VERHALTEN.herde.setzzeit.wolf,
                 beuteMasse: T.VERHALTEN.jagd.beuteMasse,
                 jagdKg: TG.jagdKg,

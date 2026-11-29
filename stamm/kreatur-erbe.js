@@ -242,7 +242,8 @@ class AnazhRealm_kreatur_erbe {
     // DER WIRT DES BESTAND-KERNS (leben-core `bestand(wirt)`) als reine Zahlen aus den Quellen des Stamms: der Takt und das Revier
     // (tetrapoda BESTAND_GESETZ), das Feld (die Zellen der Region `BESTAND_REGION.zellen`², Zerfall und Klemme des Leben-Felds
     // `LIFE_FIELD`, K je Zelle aus Fläche `ha` und Kost `diet` — die Formel von `_kreaturBestand`), je Gattung die Masse des
-    // GUSSES (`_gattungKg`, E6), ihr Verband (VERHALTEN herde.wurf) und der Fraß; der Jäger dazu Beute-Masse und jagdKg.
+    // GUSSES (`_gattungKg`, E6), ihr Verband (tetrapoda HERDE_GESETZ an der Offenheit 0: die Spalte wald — der Gau-Leser `welt`
+    // trägt kein offen(i), OFFEN in tier-herde 1) und der Fraß; der Jäger dazu Beute-Masse und jagdKg.
     // `kg` (nur die Linse „Bestand = Gesetz“: die Masse von Lauf 4) ersetzt die Masse des Gusses.
     _gauWirt(kg) {
         if (!kg && this._gauWirtMemo) return this._gauWirtMemo;
@@ -253,6 +254,7 @@ class AnazhRealm_kreatur_erbe {
             AnazhRealm.LIFE_FIELD,
         ];
         const [B, L, zn] = [BG.B, AnazhRealm._lebenKern(), AnazhRealm.BESTAND_REGION.zellen];
+        const LH = AnazhRealm._lebensraumGesetz();
         const diet = this._bestandDiet();
         const seite = this._bestandSeite();
         const TJ = L.gesetz().refS / B.taktS / L.zeitJagd().jahreRef;
@@ -272,13 +274,13 @@ class AnazhRealm_kreatur_erbe {
             },
             beute: {
                 M: M[G.beute],
-                verband: V.herde.wurf[G.beute],
+                verband: LH.herdeSpanne(G.beute, 0, LH.H),
                 setzzeit: V.herde.setzzeit[G.beute],
                 frassJeJahr: BG.frass(diet[G.beute], B) * TJ,
             },
             jaeger: {
                 M: M[G.jaeger],
-                verband: V.herde.wurf[G.jaeger],
+                verband: LH.herdeSpanne(G.jaeger, 0, LH.H),
                 setzzeit: V.herde.setzzeit[G.jaeger],
                 beuteMasse: V.jagd.beuteMasse,
                 jagdKg: V.temperament.gattung.jagdKg,

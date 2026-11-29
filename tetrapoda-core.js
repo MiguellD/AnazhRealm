@@ -300,7 +300,7 @@
             // 20. April–31. Mai (Mech 1970, The Wolf; Mech & Boitani 2003), der Fuchs 10. März–30. April (Lloyd 1980, The Red
             // Fox), der Bär im Winterlager 10. Januar–28. Februar (Pasitschniak-Arts 1993, Mammalian Species 439)
             setzzeit: { deer: [140, 181], wolf: [110, 151], fox: [69, 120], bear: [10, 59] },
-            wurf: { wolf: [3, 6], deer: [3, 7], fox: [1, 1], bear: [1, 1], abstandRaum: 1.3 }, // DIE GEBURT WIRFT GRUPPEN (G4a 16.10., additiv): Kopfzahl [min, max] je Gattung — das Rudel 3–6 (Mech & Boitani 2003; zu viert jagt es am besten, MacNulty et al. 2014), das Kahlwild-Rudel 3–7 (Clutton-Brock et al. 1982), Fuchs und Baer einzeln; der Abstand der Geworfenen in Paar-Raeumen (ausserhalb des Raums, im Fenster fensterRaum)
+            wurf: { abstandRaum: 1.3 }, // DIE GEBURT WIRFT GRUPPEN (G4a 16.10.): der Abstand der Geworfenen in Paar-Raeumen (ausserhalb des Raums, im Fenster fensterRaum); die Kopfzahl ist Art × Lebensraum (HERDE_GESETZ, tiere.masse#1)
         },
         wasser: {
             tiefenScheuM: 1.5, // m — tiefer scheut das Wesen die Tiefe und strebt zum Ufer
@@ -2240,6 +2240,46 @@
     function lebensraum(gattung, klasse, L) {
         var g = L.gattung[gattung];
         return g && g[klasse] ? g[klasse] * (L.haeufigkeit[gattung] || 0) : 0;
+    }
+    // DIE GROESSE DER HERDE (leben.tiere.masse#1 · erbe#2, additiv — HERDE_GESETZ wohnt nicht in VERHALTEN; die Kopfzahl
+    // [min, max] je Gattung fiel dort aus herde.wurf, dort bleibt nur der Abstand der Geworfenen): die Kopfzahl einer Gruppe ist
+    // eine Funktion von ART und LEBENSRAUM, kein Wurf aus einem festen Band. Im offenen Land bilden Pflanzenfresser grosse
+    // Herden, im geschlossenen kleine (Jarman 1974, Behaviour 48: 215; phylogenetisch bestaetigt: „Social organization in ungulates:
+    // Revisiting Jarman's hypotheses“, J. Evol. Biol. 2021, doi 10.1111/jeb.13782); das Rotwild des Walds steht in kleinen Gruppen, das des offenen Hügellands in Gruppen bis 40 (The Mammal Society,
+    // Red Deer). Die OFFENHEIT eines Orts ist die Lücke im Kronendach: o = 1 − sd / waldSd (sd die Bestandsdichte des Walds
+    // am Ort, LEBENSRAUM_GESETZ.waldSd ihr Wald), auf [0, 1] geklemmt. Je Gattung zwei Spannen: wald (o = 0) und offen (o = 1),
+    // dazwischen linear, ganzzahlig gerundet; EIN Zug u ∈ [0, 1) waehlt die Kopfzahl gleichverteilt in der Spanne des Orts.
+    // Rotwild wald [3, 7] ist das Kahlwild-Rudel von Clutton-Brock et al. 1982 (das alte Band von herde.wurf), offen [10, 40]
+    // (die untere 10 ist eine Annahme des Gesetzes — „Rudel, Kahlwild“ der Karte, die obere die Mammal Society). Rudel,
+    // Fuchs und Baer haengen nicht am Kronendach (der Wolf jagt aus dem Wald, MacNulty et al. 2014: zu viert am besten):
+    // ihre beiden Spannen sind gleich. Die Tragfaehigkeit (die mittlere Gruppe waechst mit der Dichte^(2/3), Pépin & Gerard
+    // 2008, Anim. Behav. 75: 361) liest dieses Gesetz noch nicht.
+    var HERDE_GESETZ = Object.freeze({
+        gattung: Object.freeze({
+            deer: Object.freeze({ wald: Object.freeze([3, 7]), offen: Object.freeze([10, 40]) }),
+            wolf: Object.freeze({ wald: Object.freeze([3, 6]), offen: Object.freeze([3, 6]) }),
+            fox: Object.freeze({ wald: Object.freeze([1, 1]), offen: Object.freeze([1, 1]) }),
+            bear: Object.freeze({ wald: Object.freeze([1, 1]), offen: Object.freeze([1, 1]) }),
+        }),
+    });
+    // sd = die Bestandsdichte des Walds am Ort (0..1). Liefert die Offenheit o ∈ [0, 1].
+    function offenheit(sd, L) {
+        if (!Number.isFinite(sd)) throw new Error("offenheit: Bestandsdichte " + sd);
+        var o = 1 - sd / L.waldSd;
+        return o > 0 ? (o < 1 ? o : 1) : 0;
+    }
+    // Liefert die Spanne [min, max] der Kopfzahl der Gattung an der Offenheit o, null fuer eine Gattung ohne Zeile.
+    function herdeSpanne(gattung, o, H) {
+        var g = H.gattung[gattung];
+        if (!g) return null;
+        var q = o > 0 ? (o < 1 ? o : 1) : 0;
+        return [Math.round(g.wald[0] + (g.offen[0] - g.wald[0]) * q), Math.round(g.wald[1] + (g.offen[1] - g.wald[1]) * q)];
+    }
+    // zug = der Zufall des Wirts (eine Funktion → [0, 1)), gerufen genau einmal, wenn die Gattung eine Zeile traegt (ohne Zeile:
+    // ein Tier, kein Zug — der Strom des Wirts bleibt). Liefert die Kopfzahl der Gruppe.
+    function herdeKopf(gattung, o, zug, H) {
+        var s = herdeSpanne(gattung, o, H);
+        return s ? s[0] + Math.floor(zug() * (s[1] - s[0] + 1)) : 1;
     }
     // DIE STOERUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, additiv): ein gebautes Werk senkt das Leben um sich, abklingend mit
     // dem Abstand — die Zone des Einflusses menschlicher Bauten auf das Wild (Benitez-Lopez, Alkemade & Verweij 2010, Biol.
@@ -6039,6 +6079,10 @@
         bodenKlasse: bodenKlasse,
         bodenKlasseAm: bodenKlasseAm,
         lebensraum: lebensraum,
+        HERDE_GESETZ: HERDE_GESETZ,
+        offenheit: offenheit,
+        herdeSpanne: herdeSpanne,
+        herdeKopf: herdeKopf,
         STOERUNG_GESETZ: STOERUNG_GESETZ,
         stoerung: stoerung,
         lebensraumWahl: lebensraumWahl,
