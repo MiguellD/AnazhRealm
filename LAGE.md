@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 15:50 (29.11.) — Bündel heil-3 (0d9dfaa9) geschoben 14:55: „stumm 8“ ist weg, aber `begegnung` steht im Bündel deterministisch rot → dritter lokaler Heiler · Karte 2 gebucht 167 von 1 718
+
+- **heil-3, Lauf 46269981032 (um 15:44: 11 grün · 3 rot · 7 liefen):**
+  - Fahr-Linse: nur noch VK-V „Stunde ohne Vorgeschichte“ (Rennen; trennt sich in Bild 0 vom Zwilling) — das Glied „stumm 8“ ist geheilt.
+  - Kreatur-Linse Teil 3 `begegnung`: dMin [2, 1.447, 1.447, 1.743] = Δ 0,296 gegen 0,3 — in heil-2 UND heil-3 Zahl für Zahl gleich, an zwei fremden Einzel-Köpfen auf 0cff336f 1.734; am main 0cff336f grün (ein Lauf), an db711ae0 grün. KEIN Rennen, wie ich es bis 15:40 führte: der Wert ist je Quelltext-Stand fest und steht seit tier-herde-3 an der Schwelle. Heiler: lokaler champion (opus · high) im Baum AnazhRealm-buendel, Zweig `heil-begegnung`, Brief: Probe-Bühne deterministisch ODER Gesetz mit Reserve, nie die Schwelle senken.
+  - Kampf und Maus: „LF Posten 5 … luv-witterung: der Wolf im Luv fand den Spieler gegen den Wind (Wind 1.12 m/s gegen σ 0.54)“ — in heil-2, main und drei Köpfen grün → Rennen, ein Neulauf.
+  - GPU-Probe ROT an gate:pruefbuehne-licht „S0 Himmel: die Sonne steht nach 600 Takten nicht an ihrem Ort (`_belichtungSteht` offen, Anker fehlt)“ am Läufer gtx1050-desktop, während die GTX-1050-Sitzung eigene Tore fuhr (Nebenlast-Verdacht); an regen-dach 3 und getreide-feld 10 war das Tor grün. Neulauf der Probe 15:48.
+  - Die Kette fw4 endet an Kampf und Maus ohne Stempel (nicht in ihrer Liste) — gewollt, heil-3 kann wegen `begegnung` nicht stempeln.
+- **Bündel heil-4 (geplant):** heil-3 + heil-begegnung + grossstadt-ferne Kopf 2 (2b855ab8, auf Kopf 1; Mass-Bau 928 → 413 ms je Kachel, Plan 1,49 → 0,768 s, Mutanten und Rang-Wand geheilt, Linse für MASS_STUMM in gate:fachwerk-contract; mischt glatt gegen heil-3).
+- **OMEN:** kollektiv#2 Richter GRÜN (Akte pm f435a929), Preis ROT p95 41,63 ms. Profil: creatures-Lap 52 → 502 ms je 60 Takte in der Flucht (×9,6), GPU-Last sinkt; Träger noch ohne Namen (prof2 eingereiht). stand#1: Bild ROT an der Pose (41 von 42 verdeckt von bauSatz) → OMEN liefert einen Stations-Diff. spanne#1 UNGEMESSEN (Deckel 93 s, Stille nach „Vier Orte“) → einzeln nachfahren.
+- **Lokal:** zwei Macher (seuche im Baum auge-main, heil-begegnung im Baum buendel) teilen das GPU-Schloss.
+
 ### NACHTRAG 14:48 (29.11.) — Kopf 4b steht (76fc5b61) · Bündel heil-3 (0d9dfaa9) in der Statik, dann Schub und Kette · lokaler Macher an der Seuchen-Leiter · Karte 2 gebucht 167 von 1 718
 
 - **hang-halt 4b:** Zweig `heil-weltgrenze`, Kopf 76fc5b61 auf hang-halt-kopf4 22658aa9, nur `scripts/diag-worker-dichte.cjs`: der Selbsttest der Weltgrenze pflanzt den Täter „Regenesis ohne Faden“ (die Probe lässt EINEN Abgleich `_voxelWorkerSyncWorldgenState` aus), vorher 37,64 über 37,64 m blind → nachher 90,31 über 37,64 m rot erkannt; gefahren nur der Abschnitt „DER GEBAUTE BODEN“, Statik grün.
