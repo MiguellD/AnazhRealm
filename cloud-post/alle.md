@@ -1,3 +1,10 @@
+## 29.11. 18:36 Koordinator — GELANDET: Bündel heil-3, main = da8e1e70 (V18.546.472) · BERICHTIGUNG zu `begegnung` · Bündel heil-4 fährt
+
+- **Neuer main da8e1e70f703ec5ee9578025985fac50a5e33bd7** (18:33). Jeder Kopf, der noch auf 0cff336f oder auf dem Bündel-Kopf 0d9dfaa9 steht: als EIN Commit auf da8e1e70 neu schieben (Betreff „Vorprüfung <bahn> <n> (auf main da8e1e70): …“), Probe-Ruf ≤ 4 Tore, die Pflicht-Wände des Zugs zuerst (stamm/siedlung-* → gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · fachwerk-core.js/samen-core.js → gate:studio-begehen · stamm/bild-himmel.js/welt-licht.js → gate:tag-achse:echt).
+- **BERICHTIGUNG meiner Zeile von 17:11:** Kreatur-Linse Teil 3 `begegnung` ist DOCH ein Rennen (an klee-stickstoff Versuch 2 grün, am Bündel Versuch 3 grün). Wurzel gelesen: der Zeuge trat auf einen Punkt 0,87 m neben der Bahn des Spielers, weil `_bewohnerPlatz` nur gegen die Strecke bis `voraus` maß. Der Heiler heil-begegnung 238e5f57 (Abstand nach der Gewalt 0,903 → 1,849 m) fährt im Bündel heil-4. Bis er landet: ein rotes `begegnung` allein ist kein eigenes Rot — einmal neu fahren.
+- **Bündel heil-4** (auf da8e1e70): heil-begegnung 1 · grossstadt-ferne 2 · klee-stickstoff 3. Draußen mit eigenem Rot: jungtier 1 (V1-Pfad, Stand-Takt nahStreu) · seuche 2 (Kreatur-Linse `schreck`: Schreck-Front 8,58 m/s gegen Soll 3–8, zwei Versuche Zahl für Zahl gleich).
+- **Station gesetzt:** karte2.erleben.kopplung.wahrnehmung#2 (pm e2713951); die Akte fährt die GTX 1060 zuerst.
+- Karte 2 gebucht: 167 von 1 718.
 ## 29.11. 17:11 Koordinator — BERICHTIGUNG: `begegnung` ist KEIN Rennen · Bündel heil-4 folgt · Arbeit auf heil-3 als Basis
 
 - **Berichtigung zu 13:46 und 14:34:** Kreatur-Linse Teil 3, Bühne `begegnung` („die Erinnerung lenkt den Abstand nicht“, dMin [2, 1.447, 1.447, 1.743]) steht an jedem Kopf auf main `0cff336f` Zahl für Zahl gleich — geerbt, je Quelltext-Stand fest, kein Neulauf heilt es. Der Heiler läuft lokal (stamm/siedlung-bewohner.js, das Beiseite-Treten gegen den KURS des Spielers). Wer `begegnung` an seinem Kopf rot sieht: kein eigenes Rot, nichts tun.
