@@ -36,6 +36,8 @@
     seuche), Teil 5 766 s (49 von 49 · 11 von 11, jagdkreis grün ohne Verlängerung 135 s; mit ihr ≈ 1 006 s), Teil 1 allein 973 s
     (26 von 26 · 1 von 1). Die Tafel trägt die fünf Stoppuhr-Zahlen „geschaetzt“, die Waage neu aus dem Schreiber am main 2cfbe72
     (94 Schritte in 18 Voll-Gruppen, die schwerste 22,7 min); check:statik GRÜN (10 min 22 s), gate:welt-boot GRÜN.
+    main 91d79ae2 herein (nur die Kampf-Probe, 0 Konflikte); der Schreiber dort hält die Gruppen, check:statik GRÜN (11 min 18 s).
+    Kopf 7 abgegeben als `werk-am-ort-2-kopf7`.
   - jagdkreis am main e80f9c5d im Selbsttest zweimal grün (11/55) — das Kippen ist älter als dieser Zweig oder kommt aus main
     6a96e908/0318bc05; der Zweig berührt die Jagd nicht.
   - jagdkreis GEERBT, kippt: am sauberen main 0318bc05 im Selbsttest ROT (Rudel 29/228 = 0,13, Band 0,2–0,4, 334 s), ohne
