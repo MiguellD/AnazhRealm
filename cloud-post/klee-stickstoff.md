@@ -38,6 +38,19 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
   Seite (Werkbank): 759 Land-Orte, 0 ohne C, cTropenwald 177,0 · cSteppe 6,0 t C/ha in 1,0 s.
 - Offen: Savanne 70–104 gegen IPCC 29, Tundra 19–38 gegen 6,3 (der Wald-Anteil liest keine Trockenzeit); Boden-C nicht gerechnet.
 
+## Eichung stoffe#2 am Band von Grok (cloud-post/baender/leben.oeko.stoffe.2.md, WIP auf main da8e1e70 + Kopf 3)
+- Täter vorher (Kopf 3 f5d37561): die Wiese mit Klee trägt nach 5 Spieljahren das 1,4-fache der Masse ohne — Jena (5. Jahr,
+  mit ↔ ohne Leguminosen) 3,0, je Artenzahl 1,6–3,3; der P-Deckel 1,4 (Koerselman N:P 14/10) und `naehrMax` 1,6 schnitten das N ab.
+- Schnitt (phyto-core `BODEN_STOFF_GESETZ`): `klee.dmKg` 3000 → 4320 (Jena 708 g/m² × Leguminosen-Anteil 61 %) → Nfix 158 kg N
+  (RAS Weißklee 147–176, OBE 60–160); EINE Decke `decke` = 1025/236 = 4,34 (die reichste Jena-Wiese, derselbe ungedüngte Grund)
+  statt P-Deckel 1,4 und `WUCHS.naehrMax` 1,6 — `bodenStoffe` endet an ihr, die Leser des Stamms lesen nur noch das Minimum.
+  Erle 53 kg bleibt (Band 40–85).
+- Linse: gate:stand-takt `--narbe`, neue Zeile K1-JENA (Masse der Zelle nachher ↔ vorher ∈ [1,6; 3,3]); vorher ROT „1.4-fache“,
+  nachher GRÜN 2,974 (N 1 → 2,974, P 4,343, Wuchs 0,75 → 0,843, Halm 1,045 → 3,106); Selbsttest 3 Täter (1,4 · 1 · 4,3).
+- Mitgefahren GRÜN: Kreatur-Probe zerfall (Hunger-Tod 1,417 → 1,616) · gau · gate:kampf-gefuehl (Q11 Sichel) · check:statik
+  (ohne Stand-Blatt) · lint · format.
+- Offen: die geschlossene Narbe legt die ganze Masse in die Höhe (Halm ×3) — Bild nicht gesehen (swiftshader stürzt).
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.
