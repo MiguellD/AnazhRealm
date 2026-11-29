@@ -155,6 +155,23 @@ vorige in der Zuordnung (nie im Blatt), die Station trägt `richtung`, die Zensu
 
 Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald/ort-fels am Gerät, kein Kristall-Satz (Commons-Geoden sind Handstücke).
 
+## Antwort auf 04:53 — das Gras ab ≈ 40 m als grobe Dreiecke (Quelle gelesen am main 0318bc05, kein Schnitt in diesem Kopf)
+
+- **Die Stufe:** von der Übergabe `NAH_WIESE.radius` 10 m (stamm/daten.js:514) bis `fern.bis` 200 m zeichnet DIE FERNE die Studio-Stufe L2
+  (stamm/vegetation-wiese.js:1181, Stoff `_halmFerne` stamm/stoff-material.js:66). L2 = `HALM_STUFEN[2]` (foundry-core.js:3187): ein Drittel
+  der Füße (`anteil` 0,333), je Fuß EIN Dreieck auf der Sehne des Bogen-Blatts, Breite aus Fläche ÷ Dreiecke 121–133 mm, Höhe wie die Nähe (Spitze 0,74 m).
+- **Die Breite ist Gesetz bis 40,5 m, dahinter ein Deckel.** `_wieseFern` (stamm/vegetation-wiese.js:747) dünnt die Zahl ab Q = 16,2 m
+  (die Kappe (fuss/Q)³, `fuss` 13,8, daten.js:543) und gibt die Fläche dem Halm in die BREITE (`_wieseFernHalm` :767, breite = s²). Gerechnet
+  am Gesetz (Breite bei 127 mm): Q 25 m → 0,30 m · 30 m → 0,44 m · 40 m → 0,77 m — die Deckung hält bis hier genau die Lücke. Bei
+  Q = 40,5 m greift `skalaMax` 2,5 (daten.js:547, s² 6,25): die Halme bleiben 0,79 m breit × 0,74 m hoch, die Zahl fällt weiter mit Q⁻³ —
+  die Deckung sinkt auf 81 % (45 m) und 46 % (60 m) des Gesetzes. Das Bild: einzelne Dreiecke von ≈ 0,8 m auf offenem Grund — genau ab ≈ 40 m.
+- **Der hohe Blick (b, c):** Q = dist · (h/S)^⅓ (`_wieseFuss` :792) wächst mit der Höhe h des Auges über dem eigenen Boden — aus 38 m Höhe
+  oder vom Gipfel liegt fast die ganze Wiese hinter Q 40,5 m, schon im Vordergrund. Gras auf dem Fels (c) ist eine eigene Frage des Grunds
+  (`groundCover.grass` des Studios, `_wieseGrund`), nicht der Stufe.
+- **Die Sprosse:** `karte2.leben.pflanzen.dichte#2` („Wiese 0–40 m ohne Saum“, Richter „Ring-Bildanteil 20–40 m wie 0–20 m“), am Rand
+  #3 („jede Pflanze bis 1 km ohne Sprung“). Der Schnitt läge am Deckel (die Fläche jenseits 40,5 m in mehr Dreiecken statt in breiteren —
+  die Kosten am Schirm, Lehre 25), Richter das Profi-Band und das Bild an beiden Geräten.
+
 ## Ehrlich offen (mit Datei und Zeile)
 
 - koerper-stand K7 Aufbau (406 Büschel / 33 Pflanzen, Soll ≥ 1 000 / 500) und die blinden Selbsttests wiese/ring: am main b3740dd5
