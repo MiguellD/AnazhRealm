@@ -285,20 +285,35 @@ const KERN = (() => {
         // des Messorts, die Kamera stand auf NaN, und das Bild war schwarz (31ea3847-gtx: 31 Auge-Bilder „bild.schwarz 1 · Ziel
         // Blickziel nicht im Bild“, pose kamera [null,null,null]). Ohne px schießt das Auge an der Kamera des Spiels, wo der Spieler steht
         // (wie `--bewegung` in werkbank.cjs /bild); der Ort bleibt das Inhalts-Urteil der Abnahme
-        M.auge = async (name, pose, o = {}) => {
+        // DER DECKEL DES AUGES (`frist` { bis, grund }, 29.11.): `bis` die Uhr der Leiter (M.uhr, s), an der das Auge aufgibt — es BRICHT
+        // SEINEN RUF AB (AbortSignal → werkbankRuf; die Werkbank bricht /bild ab, wenn ihr Rufer geht) und antwortet { bild: null, grund }.
+        // Bis hier lief je Station ein Rennen M.auge ↔ Timer: der Timer gewann, der /bild lief weiter — platten#1 an der GTX 1060
+        // (e80f9c5d): der /bild von vulkan#1 stand 208 s in `__weltStehtWarten`, die Stichprobe der Probe fuhr daneben über denselben
+        // Faden, die Leine fiel an der Stille. Ein Auge, das aufgibt, lässt keinen Ruf zurück
+        // DIE POSE AM GRUND (29.11., vulkan#1 GTX 1060 main 6a96e908 3/3: Auge y 95 · Ziel y 88 als feste Zahlen, „Blickziel verdeckt von
+        // Gelände in 9.32 m“, Sicht 0,0 %): ein Auge am Grund ist eine Funktion des Geländes — Auge `auf` m über dem Grund an (x, z),
+        // Ziel `ziel` m über dem Grund an (lx, lz) (werkbank /bild „+h“ = r._voxelSurfaceY + h), dazu die EINE Blick-Wahl der Aufnahme
+        // (`wahl` 42 wie freiePose, g1.js: Azimut um Azimut die freie Sichtlinie auf das Ziel); nie eine feste Höhe
+        M.amGrund = (x, z, auf, lx, lz, ziel) => ({ px: x, py: "+" + auf, pz: z, lx, ly: "+" + ziel, lz, wahl: 42 });
+        M.auge = async (name, pose, o = {}, frist = null) => {
             const datei = require("path").join(require("path").dirname(H.aus), "auge-" + name + ".png");
             if (M.swift) return { bild: null, pose: JSON.stringify(pose), grund: "swiftshader: kein Schuss ohne Gerät (ungefahren am Gerät)" };
+            const ab = frist && Number.isFinite(Number(frist.bis)) ? new AbortController() : null;
+            const uhrAb = ab ? setTimeout(() => ab.abort(), Math.max(500, (Number(frist.bis) - M.uhr()) * 1000)) : null;
             try {
                 let p = pose || {};
                 if (!Number.isFinite(Number(p.px))) {
-                    const k = await H.seite("r._loopCamera(performance.now()); const c = r.state.camera; return [...c.position.toArray(), ...c.getWorldDirection(new T.Vector3()).multiplyScalar(20).add(c.position).toArray()];");
+                    const k = (await H.ruf("/eval", { code: "r._loopCamera(performance.now()); const c = r.state.camera; return [...c.position.toArray(), ...c.getWorldDirection(new T.Vector3()).multiplyScalar(20).add(c.position).toArray()];" }, ab && ab.signal)).ergebnis;
                     if (!Array.isArray(k) || k.length !== 6 || !k.every(Number.isFinite)) throw new Error("die Kamera des Spiels ist nicht lesbar: " + JSON.stringify(k).slice(0, 80));
                     p = Object.assign({}, p, { px: k[0], py: k[1], pz: k[2], lx: k[3], ly: k[4], lz: k[5] });
                 }
-                const b = await H.ruf("/bild", Object.assign({ w: 1920, h: 1080, wahl: 0, datei }, p, o));
+                const b = await H.ruf("/bild", Object.assign({ w: 1920, h: 1080, wahl: 0, datei }, p, o), ab && ab.signal);
                 return { bild: b.datei || datei, pose: JSON.stringify(p) };
             } catch (e) {
+                if (ab && ab.signal.aborted) return { bild: null, pose: JSON.stringify(pose), grund: (frist.grund || "kein Bild im Deckel des Auges") + " (der Ruf brach ab)" };
                 return { bild: null, pose: JSON.stringify(pose), grund: String((e && e.message) || e).slice(0, 200) };
+            } finally {
+                clearTimeout(uhrAb);
             }
         };
         // die Uhr der Leiter: Sekunden seit ihrem Start (die Messung teilt ihren Deckel selbst)
@@ -691,10 +706,7 @@ L.perspektive("geologie", (() => {
             };
             const saat = (i) => "erde-" + String(i + 1).padStart(2, "0");
             const auge = async (name, pose, bis) =>
-                Promise.race([
-                    M.auge(name, pose),
-                    new Promise((f) => setTimeout(() => f({ bild: null, pose: JSON.stringify(pose), grund: "kein Bild im Deckel der Leiter" }), Math.max(500, (bis - M.uhr()) * 1000))),
-                ]);
+                M.auge(name, pose, {}, { bis: bis, grund: "kein Bild im Deckel der Leiter" });
             const frage = (L, zeit) =>
                 H.seite("await r._fadenQuelle(); const L = " + JSON.stringify(L) + "; const a = await Promise.all(L.map((q) => r._planetAuftrag({ type: \"planet-ort\", samen: q[0], breite: Math.max(-89.99, Math.min(89.99, q[1])), laenge: ((q[2] + 540) % 360) - 180, zeitMa: " + zeit + " }))); " +
                     "return a.map((x) => [Math.round(x.hoeheM), Math.round(x.kuesteKm), x.version]);");
@@ -1295,10 +1307,7 @@ L.perspektive("geologie", (() => {
             const glut = [W1.glutAnfang, W1.glutEnde];
             const spanne = Number.isFinite(W1.tMax) && Number.isFinite(W1.tMin) ? W1.tMax - W1.tMin : null;
             const vulkanAmFaden = /vulkan/.test(v.ortSchl + "," + v.deltaSchl);
-            const bild = await Promise.race([
-                M.auge("geologie-vulkan", { px: 0, py: 95, pz: 12, lx: 0, ly: 88, lz: 0 }),
-                new Promise((f) => setTimeout(() => f({ bild: null, grund: "kein Bild im Deckel der Leiter" }), Math.max(500, (U[1].augeBis - M.uhr()) * 1000))),
-            ]);
+            const bild = await M.auge("geologie-vulkan", M.amGrund(0, 12, 6, 0, 0, 1.5), {}, { bis: U[1].augeBis, grund: "kein Bild im Deckel der Leiter" });
             const kein = "der Planet-Faden trägt keinen Vulkan (Antwort: " + v.ortSchl + " · delta " + v.deltaSchl + "), die Welt keinen Leser eines Ausbruchs (" + (v.vulkanLeser.join(", ") || "0 Methoden") + ")";
             return {
                 sprossen: {
@@ -1525,10 +1534,7 @@ L.perspektive("geologie", (() => {
             };
             // DAS BILD VOR DEM FÄCHER: 200 Lagen × 1 km² brauchen den Deckel der Leiter — geschossen danach, lag kein Bild mehr darin
             // (Nachtrag 01:09: „Bild fehlt (kein Bild im Deckel der Leiter)“); die Pose steht in der Heimat, die Lagen reisen nicht
-            const bild = await Promise.race([
-                M.auge("geologie-gebirge", { px: 0, py: 140, pz: 260, lx: 0, ly: 95, lz: 0 }),
-                new Promise((f) => setTimeout(() => f({ bild: null, grund: "kein Bild im Deckel der Leiter" }), Math.max(500, (U[1].augeBis - M.uhr()) * 1000))),
-            ]);
+            const bild = await M.auge("geologie-gebirge", M.amGrund(0, 260, 50, 0, 0, 5), {}, { bis: U[1].augeBis, grund: "kein Bild im Deckel der Leiter" });
             const RF = await FAECHER((c) => H.seite(c), {
                 gesetz: { fn: FELS_AN, export: "voxel-worker.js planetOrtAuftrag (die Zone: orogenAktiv · orogenStaerke · krusteAlterMa) · gelaende-core.js felsEinfall (das Einfallen der Lage)", leser: "gelaende-core.js felsGeologie (die Bänke im Fels-Stoff: Vertex felsStoff und Shader felsFein/felsWelle)" },
                 adressen: { orte: Array.from({ length: U[1].orte }, (_, j) => j) },
@@ -1814,10 +1820,7 @@ L.perspektive("geologie", (() => {
             );
             const W1 = RF.werte;
             const m = Object.assign(m0, { km2: W1.km2 || 0, n: W1.n || 0, kand: W1.kand || 0, spalten: W1.spalten || 0, fels: W1.fels || 0, hang: W1.hang || [], ms: RF.ms, saaten: W1.saaten || 0, akte: RF.akte.slice(0, 600) });
-            const bild = await Promise.race([
-                M.auge("geologie-unterwelt", { px: 0, py: 120, pz: 160, lx: 0, ly: 95, lz: 0 }),
-                new Promise((f) => setTimeout(() => f({ bild: null, grund: "kein Bild im Deckel der Leiter" }), Math.max(500, (u.augeBis - M.uhr()) * 1000))),
-            ]);
+            const bild = await M.auge("geologie-unterwelt", M.amGrund(0, 160, 30, 0, 0, 5), {}, { bis: u.augeBis, grund: "kein Bild im Deckel der Leiter" });
             const gestein = m.gestein.join(", ") || "keins";
             const karst = "kein lösliches Gestein: die Stoff-Tafel trägt an Gestein " + gestein + " (" + (m.loeslich.length ? m.loeslich.join(", ") : "kein Karbonat, kein Gips, kein Salz") + "); die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m";
             return {
@@ -1948,10 +1951,7 @@ L.perspektive("geologie", (() => {
                     "return { stoffe: N.length, gestein: N.filter((k) => /^(stein|fels|kalk|granit|basalt|marmor|schiefer|sandstein|gneis|tuff|obsidian)$/.test(k)), erz: N.filter((k) => /^(erz|kohle|salz|kupfer|gold|zinn|silber|eisen|quarz|mineral|kristall)/.test(k)), " +
                     "leser: L.filter((k) => /lagerst|prospekt|bohrung|bohrloch|abbau|bergbau|kohle|mineral|kristall|genese/i.test(k) || /^_erz|Erz(?![a-zäöü])/.test(k)), spalten: n, fels, felsFarbe: typeof G.felsFarbe === \"function\" };"
             );
-            const bild = await Promise.race([
-                M.auge("geologie-lagerstaette", { px: 0, py: 140, pz: 260, lx: 0, ly: 95, lz: 0 }),
-                new Promise((f) => setTimeout(() => f({ bild: null, grund: "kein Bild im Deckel der Leiter" }), Math.max(500, (U[1].augeBis - M.uhr()) * 1000))),
-            ]);
+            const bild = await M.auge("geologie-lagerstaette", M.amGrund(0, 260, 50, 0, 0, 5), {}, { bis: U[1].augeBis, grund: "kein Bild im Deckel der Leiter" });
             const gestein = g.gestein.join(", ") || "keins";
             const erz = g.erz.join(", ") || "keins";
             const kein = "die Stoff-Tafel trägt " + g.stoffe + " Stoffe, Gestein: " + gestein + ", Roh-Stoffe: " + erz + " (Bau-Stoffe ohne Fundort); " + (g.leser.length ? "Leser: " + g.leser.slice(0, 6).join(", ") : "0 Leser einer Lagerstätte, einer Bohrung, eines Abbaus oder eines Funds");
@@ -2101,10 +2101,7 @@ L.perspektive("geologie", (() => {
             const g = (i.T[4][1] - i.T[0][1]) / 0.1;
             const tiefe = i.sy - i.boden;
             const kein = (was, liste) => was + ": " + (liste.length ? liste.join(", ") : "0 Leser in der Welt") + " — der Faden antwortet mit " + i.ort;
-            const bild = await Promise.race([
-                M.auge("geologie-inneres", { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 }),
-                new Promise((f) => setTimeout(() => f({ bild: null, grund: "kein Bild im Deckel der Leiter" }), Math.max(500, (U[6].augeBis - M.uhr()) * 1000))),
-            ]);
+            const bild = await M.auge("geologie-inneres", { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 }, {}, { bis: U[6].augeBis, grund: "kein Bild im Deckel der Leiter" });
             return {
                 sprossen: {
                     1: s1,
@@ -2299,10 +2296,7 @@ L.perspektive("geologie", (() => {
                     "await r._fadenQuelle(); const o = await r._planetAuftrag({ type: \"planet-ort\", samen: r._planetSamen(), breite: 10, laenge: 20, zeitMa: 0 }); " +
                     "const G = globalThis.__gelaendeCore; return { leser: L.filter((n) => /krater|crater|einschlag|impakt|impact|meteor|asteroid|bolid/i.test(n)), kern: Object.keys(G).filter((n) => /krater|crater|einschlag|impakt/i.test(n)), ort: Object.keys(o).sort().join(\",\"), delta: Object.keys(o.delta.wildnis).sort().join(\",\") };"
             );
-            const bild = await Promise.race([
-                M.auge("geologie-einschlag", { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 }),
-                new Promise((f) => setTimeout(() => f({ bild: null, grund: "kein Bild im Deckel der Leiter" }), Math.max(500, (U[2].augeBis - M.uhr()) * 1000))),
-            ]);
+            const bild = await M.auge("geologie-einschlag", { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 }, {}, { bis: U[2].augeBis, grund: "kein Bild im Deckel der Leiter" });
             const kein = "kein Krater: " + (e.leser.length || e.kern.length ? "Leser " + e.leser.concat(e.kern).join(", ") : "0 Leser eines Einschlags in Welt und Gelände-Kern") + "; der Faden antwortet mit " + e.ort + " (wildnis " + e.delta + ") — die „Krater“ im Code sind Grab-Taten des Spielers";
             const je = {};
             for (const nr of [2, 3, 4, 5, 6, 7]) je[nr] = { werte: {}, zeuge: { antworten: 2, leser: e.leser.length + e.kern.length }, nicht: kein };

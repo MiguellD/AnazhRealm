@@ -37,8 +37,9 @@ async function seiteLauf() {
     const uhr = () => ((Date.now() - t0) / 1000).toFixed(1);
     // der Deckel des Laufs (punkte.cjs PUNKTE_PROBE_DECKEL_S: der EINE Deckel an der Leine, Grund oder Anteil der Fahrt), sonst {SEK}
     const H = { aus, port: Number(port), W, sek: Number(process.env.PUNKTE_PROBE_DECKEL_S) || Number(sek), WB, ende: [] };
-    H.ruf = async (weg, o) => {
-        const a = await WB.werkbankRuf(W, weg, o || {});
+    // `signal` (AbortSignal): bricht den Ruf ab — die Werkbank sieht ihren Rufer gehen und bricht ihre Arbeit ab (x-rufer traegt)
+    H.ruf = async (weg, o, signal) => {
+        const a = await WB.werkbankRuf(W, weg, o || {}, signal);
         // `fehler` als Zeichenkette ist das Versagen des Befehls, als Liste das Konsolen-Buch der Sitzung (werkbank.cjs endeMit,
         // wie g6 pbProbe und proben-welt tor.ruf): `/status` trägt das Buch immer, und `[]` ist wahr — seit `cdp` über /status
         // anschließt (1cf8cb0e), warf jede Probe mit Rahmen oder Bild „BILD ohne Seite“ (halten.K1#2: Labor ? kg β ?°, eb3cc7f3/95ba6fd6)

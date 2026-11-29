@@ -7453,7 +7453,7 @@ L.perspektive("same", (() => {
                 ungefahren: "Frame p95 mit ↔ ohne Brand urteilt nur das Gerät (headless ist die Zahl Mechanik auf swiftshader); die Bilder des Brands über dem Herd (S3, S4), des Himmels über der Lava (S6) und der Wiese (S7) schießt nur das Gerät",
                 mess: async function (H, U, M) {
                     const S = (fn, a) => H.seite("return await (" + String(fn) + ")(r, " + JSON.stringify(a || {}) + ");");
-                    const auge = (name, pose) => Promise.race([M.auge(name, pose), new Promise((ok) => setTimeout(() => ok({ bild: null, pose: JSON.stringify(pose), grund: "kein Bild in 10 s" }), 10000))]);
+                    const auge = (name, pose) => M.auge(name, pose, {}, { bis: M.uhr() + 10, grund: "kein Bild in 10 s" });
                     const brand = async (r, a) => {
                         const st = r.state;
                         const C = AnazhRealm;
@@ -7837,7 +7837,7 @@ L.perspektive("same", (() => {
                     };
                     const a = Object.assign({ samen: "erde", heute: 2025 }, U[1], U[2], U[3], U[4], U[5], U[6]);
                     const x = await H.seite("return await (" + String(seite) + ")(r, " + JSON.stringify(a) + ");");
-                    const bild = await Promise.race([M.auge("same-erdsaat-ort", { ort: "wiese" }), new Promise((ok) => setTimeout(() => ok({ bild: null, pose: "{\"ort\":\"wiese\"}", grund: "kein Bild in 10 s" }), 10000))]);
+                    const bild = await M.auge("same-erdsaat-ort", { ort: "wiese" }, {}, { bis: M.uhr() + 10, grund: "kein Bild in 10 s" });
                     const basis = { schluessel: x.schluessel, antworten: x.antworten, streuungM: x.streuungM, samen: "erde" };
                     const ohne = x.schluessel ? "" : "keine Erd-Saat mit Schlüssel (R4) — der Planet liest nur den Samen „erde“ (planet-core planetPlan); ";
                     const ausV = x.s1.reduce((s, q) => s + q[0], 0);
