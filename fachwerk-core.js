@@ -14868,14 +14868,30 @@
         // die Höhe des Platzes (Leiter mensch.netz.verkehr: die Hauptstraße am Markt der Metropole lief 2,5 m neben ihm auf ihrer eigenen
         // Höhe, die Platte überdeckte ihren Kern um 0,6 m — eine Stufe von 0,74 m quer durch die Fahrbahn, an der jeder Wagen
         // stand); mindestens 1 m um den Platz (der Weg, der ihn quert)
+        // DER SAUM DES PLATZES IST BODEN DES PLATZES (die Zonen `platzsaum`, `platzSaum`: der Belag bis an die Bauflucht): er liegt
+        // auf der Höhe des Platzes wie der Platz selbst, jeder Weg, der ihn quert, trägt sie (`imPlatz`). Ein Stadtplatz liegt als
+        // EIN Planum (ZTV Pflaster-StB / DIN 18318: Gefälle 2,5 %, Unebenheit unter der 4-m-Latte ≤ 1 cm). Bis hier war der Saum
+        // nur Belag: das Pflaster lag auf dem rohen Hang (stadt-voll: Saum −2,29 … +4,30 m gegen den Platz, 41 % der Fläche
+        // steiler als 5 %), die Gasse stieg als gepflasterte Klippe aus dem Markt.
+        var saumZonen =
+            platzY === null || !Array.isArray(plan.zonen)
+                ? []
+                : plan.zonen.filter(function (q) {
+                      return q && q.name === "platzsaum" && q.form === "kasten" && isFinite(q.cx) && isFinite(q.cz) && isFinite(q.ex) && isFinite(q.ez);
+                  });
+        var imKasten = function (q, x, z, rand) {
+            var c = Math.cos(q.phi || 0);
+            var s = Math.sin(q.phi || 0);
+            var dx = x - q.cx;
+            var dz = z - q.cz;
+            return Math.abs(dx * c - dz * s) <= q.ex + rand && Math.abs(dx * s + dz * c) <= q.ez + rand;
+        };
         var imPlatz = function (x, z, hw) {
             if (platzY === null) return false;
-            var c = Math.cos(pz.phi || 0);
-            var s = Math.sin(pz.phi || 0);
-            var dx = x - pz.cx;
-            var dz = z - pz.cz;
             var rand = Math.max(1, hw + O.saumM);
-            return Math.abs(dx * c - dz * s) <= pz.ex + rand && Math.abs(dx * s + dz * c) <= pz.ez + rand;
+            if (imKasten(pz, x, z, rand)) return true;
+            for (var si = 0; si < saumZonen.length; si++) if (imKasten(saumZonen[si], x, z, rand)) return true;
+            return false;
         };
         // 1a) DER TORPLATZ IST BODEN DER STADT (STADT_DICHTE.torplatz, die Zone `torplatz` des Plans; Leiter mensch.netz.verkehr): eine Platte
         // auf der Höhe, mit der seine Trasse ihn erreicht — die Trasse (ab VERKEHR_GESETZ.breiteM, sie endet an ihm) liegt längs
@@ -15658,6 +15674,11 @@
             var platzPl = { art: "platte", cx: r6(ox + pz.cx), cz: r6(oz + pz.cz), phi: r6(pz.phi || 0), ex: r6(pz.ex), ez: r6(pz.ez), y: platzY };
             wegSaeume.push(Object.assign({}, platzPl, { ex: r6(pz.ex + O.saumM), ez: r6(pz.ez + O.saumM) }));
             erdbau.push(platzPl);
+            // der Saum des Platzes (`saumZonen`): eine Platte auf seiner Höhe VOR den Grundrissen — das Haus an ihm behält seine
+            // Platte, die Kante zu ihm ist Stufe, nie Hang
+            saumZonen.forEach(function (q) {
+                wegSaeume.push({ art: "platte", cx: r6(ox + q.cx), cz: r6(oz + q.cz), phi: r6(q.phi || 0), ex: r6(q.ex), ez: r6(q.ez), y: platzY });
+            });
         }
         // die Platte jedes Torplatzes, dem seine Trasse die Höhe gab (samt Saum wie der Platz; ihr Kern unten in `aufWeg`)
         var torKerne = [];
