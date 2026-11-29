@@ -442,6 +442,7 @@
             m.renderOrder = 0;
             m.name = "";
             m.userData = {};
+            if (m.noDeform !== undefined) delete m.noDeform; // DER VORRAT TRÄGT KEINEN BAU WEITER (grossstadt-ferne): die Gruppe des Geländes (`gelaende`, `noDeform`) bog im nächsten Bau keinen Balken mehr — ext des gebogenen Hauses hing an den Bauten davor (bend 0,4: 1,93 m)
         }
         V.n++;
         return m;
@@ -612,7 +613,8 @@
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
   function tri(g,a,b,c,role){
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); if(_HG){ const m=massKiste(THREE,geo,mat(role)); g.add(m); return m; }   // die Mass-Hülle liest nur die Box der Ecken: keine Normale, kein Ton, die Kiste aus dem Vorrat (wie `beam`)
+      geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
     const e1=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]), e2=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]), e3=Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2]), em=Math.max(e1,e2,e3);
     const n=defSeg(em, Math.max(Math.hypot(b[1]-a[1],b[2]-a[2]),Math.hypot(c[1]-a[1],c[2]-a[2]),Math.hypot(c[1]-b[1],c[2]-b[2])), 0.9, 0.45, 16, Math.max(a[1],b[1],c[1]), Math.max(Math.abs(b[0]-a[0]),Math.abs(c[0]-a[0]),Math.abs(c[0]-b[0]))), P=[];   // FLÄCHE unterteilt → jeder Punkt durch deform, folgt dem Bogen wie der Frame
     const pt=(i,j)=>{ const u=i/n, v=j/n; return deform(a[0]+(b[0]-a[0])*u+(c[0]-a[0])*v, a[1]+(b[1]-a[1])*u+(c[1]-a[1])*v, a[2]+(b[2]-a[2])*u+(c[2]-a[2])*v); };
@@ -643,7 +645,7 @@
   // strich durch ihn (haus_alemannisch, der Gang der Linse: in 9 von 1 089 Bildern näher als 0,25 m am gezeichneten Flügel, kleinster
   // Abstand 0,010 m — an main wie am Kopf; die Linse traf ihn nur, wo ihre Stichprobe je 6. Bild auf eines der neun fiel). Sein
   // Leib ist die Hülle des Flügels vom Scharnier `L.position` zum freien Ende (dx, dz) über seine Höhe h, die Flügel-Stärke dazu.
-  function strahlFluegel(L,dx,dz,h){ const p=L.position, s=0.04; addStrahl(Math.min(p.x,p.x+dx)-s,p.y-h/2,Math.min(p.z,p.z+dz)-s,Math.max(p.x,p.x+dx)+s,p.y+h/2,Math.max(p.z,p.z+dz)+s); }
+  function strahlFluegel(q,dx,dz,h){ const p={x:q[0],y:q[1],z:q[2]}, s=0.04; addStrahl(Math.min(p.x,p.x+dx)-s,p.y-h/2,Math.min(p.z,p.z+dz)-s,Math.max(p.x,p.x+dx)+s,p.y+h/2,Math.max(p.z,p.z+dz)+s); }
   // der Strebe-Leib (`strut`: der Quader th × Länge × th, seine Y-Achse auf der Strecke) in n Stücken je ihre Hülle — die schräge
   // Wange und der Handlauf je Tritt eine Box, nie eine Box über den ganzen Lauf (die Spur darunter bliebe nie frei)
   function strahlStrut(x0,y0,z0,x1,y1,z1,th,n){ const d=Vc(x1-x0,y1-y0,z1-z0), len=d.length(); if(len<1e-4)return; d.multiplyScalar(1/len);
@@ -1391,7 +1393,9 @@
     for(const q of polys){ const n=q.length, A=q.map(p=>W(p[0],p[1],eb.w0)), B=q.map(p=>W(p[0],p[1],eb.w1)); for(const p of q){ mu+=p[0]; mv+=p[1]; k++; }
       for(let i=1;i<n-1;i++){ push(A[0],A[i+1],A[i]); push(B[0],B[i],B[i+1]); }
       for(let i=0;i<n;i++){ if(q.ohne&&q.ohne.indexOf(i)>=0)continue; const j=(i+1)%n; push(A[i],A[j],B[j]); push(A[i],B[j],B[i]); } }   // `ohne` am Polygon: die Seiten (Kante i → i+1), die vergraben liegen und darum nicht entstehen (Flächen-Stufe)
-    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals();
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+    if(_HG){ const m=massKiste(THREE,geo,mat(role)); if(merk)Object.assign(m.userData,merk); g.add(m); return m; }   // die Mass-Hülle: die Box der Ecken (wie `tri`)
+    geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; if(merk)Object.assign(m.userData,merk); g.add(m);
     const c=W(mu/k,mv/k,(eb.w0+eb.w1)/2); return tintWood(m,role,c[0],c[1],c[2]); }
   function bogenRahmen(g,cx,yS,cz,R,horiz,typ,role,o){   // BOGEN-GESETZ über jeder Öffnung (rund/spitz/hufeisen/stich) — dieselbe Kurve wie die Laube, ein Gesetz
@@ -1427,22 +1431,31 @@
     if(zw.length) prisma(g,zw,eb(dp-0.06),role,{zwickel:{bogen:B}});
     return B; }
   function fensterWuerfel(cx,cy,cz,horiz){ return fensterSchlaeft(P.seed,horiz?'z':'x',horiz?cz:cx,horiz?cx:cz,cy); }   // der EINE Würfel des Glases aus der Lage, an der der Bau das Fenster setzt
-  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY){ const schlaf=fensterWuerfel(cx,cy,cz,horiz); lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0))));   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
-    if(horiz){ beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap}); beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
-      beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr);              // Pfosten
-      const L=grp(); const inner=windowSash(w,h,true,fr,gl); inner.position.x=w/2; L.add(inner);
-      L.position.set(...deform(cx-w/2,cy,cz)); L.rotation.y=(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0); L.userData={window:true,openA:L.rotation.y}; g.add(L);
-      strahlFluegel(L,w*Math.cos(L.rotation.y),-w*Math.sin(L.rotation.y),h);
-    } else { beam(g,cx,cy+h/2+0.05,cz,0.18,0.1,w+0.2,fr); if(P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,cx,cy+h/2+0.12,cz,w*0.58,false,P.bogenTyp,fr,{art:'fenster',cap:_cap}); beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr);
-      beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr);
-      const L=grp(); const inner=windowSash(w,h,false,fr,gl); inner.position.z=w/2; L.add(inner);
-      L.position.set(...deform(cx,cy,cz-w/2)); L.rotation.y=(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+(DEF_bk>0?cx*DEF_bk:0); L.userData={window:true,openA:L.rotation.y}; g.add(L);
-      strahlFluegel(L,w*Math.sin(L.rotation.y),w*Math.cos(L.rotation.y),h); } }
+  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz); if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0))));   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
+    if(horiz){ if(R)beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap}); if(R)beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
+      if(R){ beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr); }              // Pfosten
+      const p=deform(cx-w/2,cy,cz), ry=(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0);
+      if(R){ const L=grp(); const inner=windowSash(w,h,true,fr,gl); inner.position.x=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
+      if(D)strahlFluegel(p,w*Math.cos(ry),-w*Math.sin(ry),h);
+    } else { if(R)beam(g,cx,cy+h/2+0.05,cz,0.18,0.1,w+0.2,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,cx,cy+h/2+0.12,cz,w*0.58,false,P.bogenTyp,fr,{art:'fenster',cap:_cap}); if(R)beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr);
+      if(R){ beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr); }
+      const p=deform(cx,cy,cz-w/2), ry=(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+(DEF_bk>0?cx*DEF_bk:0);
+      if(R){ const L=grp(); const inner=windowSash(w,h,false,fr,gl); inner.position.z=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
+      if(D)strahlFluegel(p,w*Math.sin(ry),w*Math.cos(ry),h); } }
   // DIE ÖFFNUNG IST KEIN KÖRPER (los-huelle): was eine Öffnung baut — Flügel, Rahmen, Bank, Bogen, Gitter, Türblatt und -stock —, trägt
   // die Marke `oeffnung`; die Hülle des Mass-Baus (`massBau`, die EINE Box, die das Los liest) überspringt sie. Bis hier maß die Box den
   // 0,62 rad offenen Flügel mit: ein zugestellter Flügel versetzte die Stadt 7/4750 um Median 90,9 m (p3/n1911/los/vergleich.log).
   function oeffnung(g,f){ const n=g.children.length, r=f(); for(let i=n;i<g.children.length;i++) g.children[i].userData.oeffnung=true; return r; }
-  function fensterAt(g,cx,cy,cz,w,h,horiz,capY){ return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY)); }
+  // DIE FENSTER-ZEILE DER MASS-HÜLLE (grossstadt-ferne): vom Rahmen einer Öffnung liest die Hülle des Mass-Baus nur die Reichweite in der Ebene
+  // (`koerperHuelle`: `reich` aus x und z ihrer Box, `ext` nie) — Fenster gleichen Maßes in derselben Wand-Ebene derselben Gruppe sind EIN Rahmen,
+  // längs der Wand verschoben, und die Welt-Box ist monoton im Versatz (wie die Ziegel einer Reihe, `eindeckenFlaeche`): Rahmen und Flügel
+  // tragen nur die beiden Enden der Zeile (`_flBau`, nach den Teilsystemen der Einheit); Licht, Strahl und Bogen trägt jedes Fenster.
+  // Gemessen an vier Kacheln von „dorf 7 10000“ (71 Fenster je Stadthaus): 1 819 → 1 079 Kisten je Mass-Bau, ext · reich · masse · fenster · raum byte-gleich
+  // über 4 960 Mass-Bauten (32 Haus-Rezepte × 31 Gestalten × 5 Samen) und den vollen Export der vier Kacheln.
+  const _FL=(_HG&&!P.flaechig&&!P.__nahtBasis)?new Map():null;   // die Basis eines Stapels nicht: die Naht liest ihre ganze Box (`stapelBau`, off = max.y), und die Höhe der Geschosse trägt im Mass-Bau das Fenster
+  function fensterAt(g,cx,cy,cz,w,h,horiz,capY){ if(_FL){ let Z=_FL.get(g); if(!Z)_FL.set(g,Z=new Map()); const k=(horiz?'z':'x')+(horiz?cz:cx)+'|'+w, c=horiz?cx:cz, f=Z.get(k), a=[cx,cy,cz,w,h,horiz,capY]; if(!f)Z.set(k,{lo:c,hi:c,A:a,B:a}); else { if(c<f.lo){ f.lo=c; f.A=a; } if(c>f.hi){ f.hi=c; f.B=a; } } }
+    return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined)); }
+  function _flBau(){ if(!_FL)return; _FL.forEach((Z,g)=>Z.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen')); })); _FL.clear(); }
   function fenster(){const g=grp(); if(ROUND)return g; WALLS.forEach(w=>{ if(!w.win||INNEN(w))return; const wd=winW(w),c=(w.lo+w.hi)/2; fensterAt(g,w.horiz?c:w.fixed,w.win.cy,w.horiz?w.fixed:c,wd,w.win.ch,w.horiz); });
     if(P.stil==='stein' && P.pitchDeg>=45) oeffnung(g,()=>{ WALLS.forEach(w=>{ if(!w.win||!w.horiz||w.fixed>0)return; if(w.win.cy < levels[0].top+0.3)return;   // ════ FRANZÖSISCHER BALKON (Juliette): schmiedeeiserne Brüstung vor OG-Vorderfenstern (Putz/Stein FR/IT) ════
       const c=(w.lo+w.hi)/2, wd=winW(w), zf=w.fixed, y0=w.win.cy-w.win.ch/2-0.05, rH=1.0, zr=zf-0.20, rW=wd+0.5;
@@ -2167,8 +2180,8 @@
     boeden:MK('boeden',boeden), innenwaende:MK('innenwaende',innenwaende), herd:MK('herd',herd), treppe:MK('treppe',treppe), tueren:MK('tueren',tueren), fenster:MK('fenster',fenster), moebel:MK('moebel',moebel),
     anbau:MK('anbau',anbau), fluegel:MK('fluegel',()=>{ try{ return fluegel(); }catch(e){ throw new Error('fachwerk: der Flügel bricht ('+P.grundriss+', W '+W+', D '+Dp+'): '+e.message); } }), balkon:MK('balkon',balkon), kuppel:MK('kuppel',kuppel), portikus:MK('portikus',portikus), hof:MK('hof',hof), dachAlt:MK('dachAlt',dachAlt), arkade:MK('arkade',arkade), turm:MK('turm',turm), zinnen:MK('zinnen',zinnen), veranda:MK('veranda',veranda), vorkragung:MK('vorkragung',vorkragung), pilotis:MK('pilotis',pilotis), terrasse:MK('terrasse',terrasse), rundbau:MK('rundbau',rundbau) });   // NUR-VOLLGATTER-GESETZ: JEDE Fabrik durch MK — 16 von 30 liefen am nur-Gate vorbei, DESTNUR/Aufsatz-Schlüssel waren drei Runden lang TOT (Eigendach- und Giebel-Fix griffen nie)
   const _s0=_s;                                                                                          // RNG-Schnappschuss vor Einheit A
-  const subsystems=_mkSubs();                                                                            // Einheit A
-  if(P.doppel){ _s=_s0; SHIFT=W; const B=_mkSubs(); SHIFT=0;                                             // Einheit B: identisch, Collision um +W (SHIFT), Geometrie um +W über Gruppen-Transform
+  const subsystems=_mkSubs(); _flBau();                                                                 // Einheit A
+  if(P.doppel){ _s=_s0; SHIFT=W; const B=_mkSubs(); _flBau(); SHIFT=0;                                             // Einheit B: identisch, Collision um +W (SHIFT), Geometrie um +W über Gruppen-Transform
     for(const k in B){ if(k==='gelaende')continue; if(subsystems[k]){ B[k].position.x=W; subsystems[k].add(B[k]); } }
     beam(subsystems.geruest, W/2, baseY+(eaveY-baseY)/2, 0, 0.34, eaveY-baseY, Dp-0.1, 'stein'); }       // BRANDWAND: massive geteilte Wand zwischen den Einheiten
   function bendPlan(){ if(!(P.bend>0) || typeof THREE==='undefined' || !THREE.Matrix4 || !THREE.Vector3) return;
@@ -3828,7 +3841,7 @@
   if(extraNur) hp=Object.assign({},hp,{nur:Object.assign({},hp.nur||{},extraNur)});                                                               // TURM-STAPEL-GESETZ: Türme sind gestapelte ECHTE builds
   const st=Math.max(1,hp.storeys||1);
   if(st<=11){ const H=HAUS(THREE,mat,hp), g0=H.build(flags); if(backe) backe(g0); return {g:g0, H, off:0, topH:null}; }
-  const pB=Object.assign({},hp,{storeys:11, dachTyp:'flach'});                                // STAPEL-NAHT-GESETZ: die Basis wird FLACH gedeckelt — ihr Dach ragte in den Aufsatz („kein sauberes Dach"); die KRONE (hp.dachTyp) trägt der Aufsatz oben
+  const pB=Object.assign({},hp,{storeys:11, dachTyp:'flach', __nahtBasis:true});                                // STAPEL-NAHT-GESETZ: die Basis wird FLACH gedeckelt — ihr Dach ragte in den Aufsatz („kein sauberes Dach"); die KRONE (hp.dachTyp) trägt der Aufsatz oben
   const pT=Object.assign({},hp,{storeys:st-11, turm:0, portikus:0, arkade:0,
     nur:Object.assign({},hp.nur||{}, {tueren:false, veranda:false, anbau:false, terrasse:false, pilotis:false, hof:false})});   // der Aufsatz ist KEIN Erdgeschoss: Türen/Veranden/Anbauten schwebten auf Nahthöhe („fliegende Eingänge")
   const base=HAUS(THREE,mat,pB), gB=base.build(flags);
