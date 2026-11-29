@@ -77,6 +77,33 @@ class AnazhRealm_kreatur_erbe {
     _bestandBs(t) {
         return Math.cbrt(this._bestandKg(t) / this._gattungKg(t.g));
     }
+    // DIE STUFE DES WUCHSES (leben.tiere.lebenszyklus#2): die Gestalt des Gusses folgt der Masse — tetrapoda `reife` = m/M̄, sein
+    // WUCHS_GESETZ trägt Läufe und Schädel des Jungtiers —, gerastert in der Größe bs auf WUCHS_RASTER: je Gattung drei Vorlagen
+    // des Jungtiers (bs 0,45 · 0,6 · 0,75), ab bs 0,825 die des Alten (1, der Guss ohne das Dial). Liefert m/M̄ der Stufe.
+    static _wuchsStufe(bs) {
+        const R = AnazhRealm.WUCHS_RASTER;
+        const s = Math.round(bs / R) * R;
+        return !(s < 0.9 - 1e-9) ? 1 : Math.round(Math.max(s, 3 * R) ** 3 * 1e6) / 1e6;
+    }
+    // STEHT DER GUSS DER STUFE JEDES TIERS? (der Wuchs gießt im Werk der Foundry, nie kalt im Haupt-Faden, Lehre 14) — die Vorlagen
+    // einer Stufe des Jungtiers (beide Stufen des Leibs) bestellt sie am Ort des Tiers; die Antwort weckt die Zeichnung
+    // (`_wuchsKam`). Die Kosten folgen dem Bild: gegossen wird die Stufe, die ein naher Leib trägt, nie die Welt.
+    _wuchsBereit(tiere) {
+        const memo = AnazhRealm._tierOfenMemo || (AnazhRealm._tierOfenMemo = new Map());
+        let bereit = true;
+        for (const t of tiere) {
+            const bs = this._bestandBs(t);
+            if (AnazhRealm._wuchsStufe(bs) === 1) continue;
+            const d = this._ofenKreaturDials(t.g, t.snap && t.snap.gussDials ? t.snap.gussDials : null, bs);
+            if (!d) continue; // keine Gattung des Ofens: der Guss sagt es laut (`_buildCreatureGroup`)
+            for (const lod of [0, 1]) {
+                if (memo.has(this._ofenKreaturKey(t.g, d.dials, lod))) continue;
+                bereit = false;
+                this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }).then(() => (this._wuchsKam = true));
+            }
+        }
+        return bereit;
+    }
     // DAS ERBE UND DAS ALTER EINES GEZEICHNETEN LEIBS OHNE HERKUNFT (die Annahme, `_bestandAdoptieren`): sein Leib ist gemessen,
     // seine Geschichte nicht. Ein ausgewachsener Leib (bs ≥ 1 − `LEIB_WUCHS_TOLERANZ`) trägt den Phänotyp P = ln(bs³) — der Boot-Leib
     // das Art-Mittel (P = 0), ein Leib nach dem Größen-Hauch seine Größe — und daraus Zuchtwert und Umwelt-Streuung als ihren
@@ -243,10 +270,16 @@ class AnazhRealm_kreatur_erbe {
                 ha: (seite / zn) ** 2 / 1e4,
                 diet: diet[G.beute],
             },
-            beute: { M: M[G.beute], verband: V.herde.wurf[G.beute], frassJeJahr: BG.frass(diet[G.beute], B) * TJ },
+            beute: {
+                M: M[G.beute],
+                verband: V.herde.wurf[G.beute],
+                setzzeit: V.herde.setzzeit[G.beute],
+                frassJeJahr: BG.frass(diet[G.beute], B) * TJ,
+            },
             jaeger: {
                 M: M[G.jaeger],
                 verband: V.herde.wurf[G.jaeger],
+                setzzeit: V.herde.setzzeit[G.jaeger],
                 beuteMasse: V.jagd.beuteMasse,
                 jagdKg: V.temperament.gattung.jagdKg,
             },
@@ -832,6 +865,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_kreatur_erbe]);
 // (`_kreaturGroesseSetzen`), sobald sie um mehr als diesen Anteil von der gezeichneten abweicht (je Takt, `_bestandVerkoerpern`);
 // eine Annahme (`_bestandErbeAusLeib`) liest einen Leib, der innerhalb dieser Toleranz ausgewachsen ist, als ausgewachsen.
 AnazhRealm.LEIB_WUCHS_TOLERANZ = 0.02;
+AnazhRealm.WUCHS_RASTER = 0.15; // die Stufe der Gestalt des Wuchses in der Größe bs (`_wuchsStufe`)
 // DER GAU (Leben C2a, `_gauAuftrag`): `n` × `n` Regionen je Gau; die Gattungen unter dem Gesetz der Zeit und der Jagd — `beute`
 // und `jaeger` (jede andere Gattung des Bestands steht unter der alten Bilanz je Region, bis ihr Gesetz steht).
 AnazhRealm.GAU = Object.freeze({ n: 48, beute: "deer", jaeger: "wolf" });

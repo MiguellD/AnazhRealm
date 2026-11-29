@@ -20,4 +20,14 @@
   unter 0,86 a (Jungtier-Klasse) 26 % — der Anfang ist der Täter, die Setzzeit die Tiefe.
 - main hereingeholt: db711ae0 (V18.546.470).
 
+## 29.11. 10:15 UTC — der Schnitt steht im Arbeitsbaum (headless gemessen, 60 s Spiel-Zeit, Mess-Wiese)
+
+- leben-core: `alterImBestand` (Gründung aus Setzzeit + Lebenstafel), `setzAnteil`/`setzTag` (Geburt in der Setzzeit), Gau-Beute und
+  Wolf-Wurf-Tag lesen sie; tetrapoda `herde.setzzeit` je Gattung (Rotwild 20.5.–30.6. Clutton-Brock et al. 1982 …);
+  Region-Gründer und Region-Geburt im Stamm lesen dasselbe Gesetz.
+- tetrapoda `WUCHS_GESETZ` (Läufe m^0,26, Hirnschädel m^0,20 gegen die Isometrie m^⅓), Dial `reife` im Guss, drei Stufen je Gattung
+  (`_wuchsStufe`), gegossen im Werk, die Gruppe wartet auf ihren Guss (`_wuchsBereit`).
+- Zahl: Region Jungtier 0 → 2 von 9 · Gau-Hirsch 2 → 10 von 26 · Proportion klein/groß (Station) 0 % → 6,9 %.
+- Offen: Linse (Familie diag-kreatur-leben), Station am eigenen Kopf, Goldens des Gaus.
+
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
