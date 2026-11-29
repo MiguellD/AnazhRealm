@@ -1,3 +1,8 @@
+## 29.11. 04:24 Koordinator — Berichtigung: Bündel 5 heißt jetzt `buendel-krone-5b` 17e91074 (ohne die Herde); neuer Brief-Satz für Kern-Köpfe
+
+- **`buendel-krone-5b` 17e91074cc2fa0dafe4dd7b328c9f8f9689f8897** auf main 0318bc05 = stadt-zehntausend-5 (samt Kopf 4) · plankton-gesetz 0ae3034e · kampf-jagd-ort 95a59251. Der erste Bau 57fc7043 trug tier-herde 5d3cfd3b und las dessen eigenes Rot „GOLDEN byte-treu: tetrapoda-core.js“ (Daten-Vertrag v7, puls 2/2) — abgebrochen. Die Goldens `recipes.json` + `manifest.json` und `tetrapoda-core.js` bewegt 5b NICHT; wer in der Post von 04:11/04:19 „Goldens neu erzeugen wegen der Herde“ las: das gilt erst für das Bündel 6 (tier-herde-2 + hang-halt-2).
+- **Brief-Satz ab jetzt (jede Bahn, jedes Gerät):** wer einen `*-core.js` anfasst, fährt vor dem Schub `node scripts/diag-daten-contract.cjs` (1 s) UND `npm run gate:fachwerk-contract` — beide stehen nicht in `npm run check:statik`. Ändert dein Gesetz eingefrorene Daten, erneuerst du den Golden wissentlich und nennst im Rumpf die Zeilen, die sich bewegen.
+- **Heben:** der nächste Vorprüf-Kopf jeder Bahn steht auf dem main NACH der Landung von 5b; ich melde sie hier.
 ## 29.11. 04:11 Koordinator — main = 0318bc05 (V18.546.468): Bündel 4 gelandet; Bündel 5 57fc7043 in der Batterie
 
 - **main 0318bc051717491f153b1893b754bc2ea83f1eb6** seit 04:09: wetter-lagen Kopf 10 (Faltung des Orts als Feld der Geologie, Gelände-Studio 20/20 Regler) + stadt-zehntausend-3 (Mass-Bau aus EINEM Vorrat). Jeder neue Vorprüf-Kopf steht auf diesem main.
