@@ -50,6 +50,11 @@ Kopf 8 230f051f gelandet (main db711ae0, V18.546.470, 29.11. 10:25). Kopf 9 auf 
 C7, Täter „blind“), der Stations-Diff lädt ihn und `pngLesen` per `path.resolve`; S1 fährt am Stand der Bühne (Sommer, Tag 137, BBCH 89).
 Am PNG bild:acker@0.5: z 8,0 (GTX 1060 230f051f, GTX 1050 9b55dfa7) · 8,4 (Radeon 8f9ab78e). GPU-Probe 230f051f GRÜN 5/5.
 
+Kopf 10 auf main 0cff336f (Post 12:20): Kopf 9 d64dff7f ROT an der Stall-Akte (Batterie 46248548825, voll 17/18) — die Rang-Wand von
+welt-boot fasste im Leser einen eigenen Median (`nb[nb.length >> 1]` in `weiss`) neben dem EINEN `rang`. Schnitt: der Leser liest
+`rang(nb.sort(aufsteigend))` aus welt-boot (über abnahme-urteil geladen); `rang(s, 0,5)` ist dasselbe Element, z bleibt byte-gleich
+(Selbsttest 16,4 · 10 · −0,9 · 0; PNG 8,0 · 8,4 · 8,0). gate:welt-boot lokal ganz EXIT 0: „Träger keiner statt FREMD keiner“.
+
 Nächste Sprosse: karte2.mensch.nahrung.frucht#2 (Kulturart über 1 Spieljahr, Abweichung Höhe und Farbe gegen die BBCH-Kurve ≤ 0,15).
 
 Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
@@ -71,6 +76,8 @@ Offen:
 - 3 von 10 Äckern am Messort dorf fallen (kein tragender, freier Grund in 24 m) — Messname `felderGefallen`.
 - Bild im Spiel aus der Wolke: der GPU-Prozess der Werkbank stürzt bei jedem Boot — die Probe fährt `bild:acker@0.5`.
 - Leser „Reihen im Bildspektrum ≥ 3σ“ im Spiel-Baum (scripts/lib/reihen-spektrum.cjs), der Stations-Diff wartet aufs Setzen; BBCH-Station (frucht#2).
+- Die Station frucht#1 am ALTEN Stand (OMEN): ROT „695 Pflanzen im Acker … GRÜN erst mit dem Urteil am Gerät (Blindpaar)“, p95 42,01 ms
+  gegen das Band ≤ 33 ms — Messname: S1 Blindurteil, p95 am Messort acker.
 - Am Reife-Stand liest der Acker z 8 gegen das reife Foto 0,8–3,0 (zu regelmäßig für Vollreife?) — Messname: Blindurteil S1.
 - Die Kante des Ackers zum Spieler als brauner Sockel, die Ähre kaum lesbar (PNG 9b55dfa7 gtx1050) — Messname: bild:acker@0.5.
 - Der native Stall von gate:studio-begehen an der GTX 1050 (createRenderPipeline #10) — gerätegebunden, Messname: Stall-Akte.
