@@ -377,11 +377,12 @@ async function menschBuehnen() {
                       ["bewohner-voll-leer", "_feldGrenzen", () => () => ({ erste: 3, grenzen: [] })],
                   ]
                 : [
-                      ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
                       // (wer wartet, steht nicht: der mit Vorrang geht durch den Wartenden, kein Umweg kennt ihn, die Wache hält
-                      // beide — der Stand vor dem Gesetz `_bewohnerSteht`, kind #304883 vor wohnhaus #651003 um 8,76 Uhr; der Tag
-                      // von 5 Uhr an, vier Stunden: ab dem Sprung der Uhr auf 7, 13 oder 15,5 trafen sich die zwei nie)
+                      // beide — der Stand vor dem Gesetz `_bewohnerSteht`, kind #304883 vor wohnhaus #651003 um 8,76 Uhr. ALS ERSTER
+                      // nach dem Tag des Grunds, von 5 Uhr an vier Stunden: hinter einem anderen Täter (rempeln: drei Stunden ohne
+                      // Ausweichen) oder ab dem Sprung der Uhr auf 7, 13 oder 15,5 trafen sich die zwei nie)
                       ["bewohner-stadt-wartet", "_bewohnerSteht", () => (o) => !o.weg, 5, 4],
+                      ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
                       // (die Wahl fragt die sechs Besten, auch die in der Wand: wer an der Fassade steht, wartet — der Stand vor dem
                       // Gesetz `_bewohnerWahl`, wohnhaus #431015 an haus_italienisch #91693 um 15,68 Uhr)
                       ["bewohner-stadt-wandwahl", "_bewohnerWahl", (alt) => function (b, p, q, wahl, dt, T) {
