@@ -1,0 +1,35 @@
+{
+ "art": "dauer",
+ "sekunden": 41.4,
+ "uhrS": 87,
+ "schritte": [
+  [
+   "ende",
+   "Fehler"
+  ]
+ ],
+ "offen": [],
+ "fehler": {
+  "dauer-ende": "/puffer: DIE PUFFER-LESUNG (draw-zaehler Auftrags-Puffer): Ax liegt nicht auf der GPU"
+ },
+ "strom": {
+  "bloecke": 141,
+  "bilder": 740,
+  "seiten": 1,
+  "fehler": 0,
+  "verloren": 0
+ },
+ "dauer": {
+  "anfang": true,
+  "ende": false,
+  "torbau": {
+   "bau": true,
+   "tor": true,
+   "heim": true
+  },
+  "nacht": {
+   "nacht": 1.194408333333321e-14,
+   "mittag": 0.5000000000000071
+  }
+ }
+}
