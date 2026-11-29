@@ -1,5 +1,30 @@
 # werk-am-ort-2 — Stand-Blatt (ZWISCHENSTAND)
 
+## 29.11. Kopf 8 — `karte2.mensch.sport.kunst#1`: die Kunst als Gesetz der Bewegung (Koordinator 09:38)
+
+- Befund der Prüfer-Straße an der Folge (5 Bilder, 400 ms): nur Schwanken im Stehen, kein Werkzeug, kein Zug. Die Wurzel: das Tun
+  der Kunst war der `hand`-Bogen des Gehens (sin² über Schulter und Ellbogen, Amplitude aus einem Hash) — kein Ausholen, kein
+  Ende, kein Gerät; die Stufe lebte nur im Takt.
+- Der Schnitt (koerper-core, EIN Chokepoint für nahen Leib und Fern-Satz): `STAND.kunstTun` (pwalk → werk, fight → stoss, brett →
+  setzen) und je Tun der Zug `zug: [Ausholen, Führen, Ende, Rückkehr]` mit `ziel` — `leibZugWert` fährt Ausholen als Glocke, das
+  Führen beschleunigt (q²), das Ende hält, die Rückkehr glättet (Petrič 2017: die Glocke des Hebens, die gestutzte des Schlags,
+  0,99 Hz). Das Können im Zug: `proximal`/`distal` (Fragaszy 2016: mit Übung mehr Handgelenk, weniger Schulter; Bril 2010: der
+  Könner hält die Energie gleich), die Korrektur `nach` (Meyer 1988: der erste Teilzug bleibt kurz, ein zweiter in halber Zeit),
+  `halt` der Kunst im Satz (die Deckung des Ringers, die Arme am Werk). `griff` dreht den Unterarm aus der Ruhe, damit das Blatt
+  auf dem Werk liegt.
+- Das Werkzeug des Werks: `leibAktWerkzeug("arbeit")` → `beil` (die Schmiede führt keinen Handhammer); `_stoffstromHand` legt es dem
+  Handwerker in die rechte Hand, `_animateHuman` zeigt es nur, solange sein Tun es führt. Ringen trägt kein Gerät (die Kunst ist
+  die Hand), das Brett hebt den Stein ohne eigenen Bauplan.
+- Linse L7 „Folge“ (diag-koerper-kern): je Kunst und Stufe an 20 Starts × 5 Bilder à 400 ms — eine Hand wandert ≥ 20 cm, am Werk
+  holt der Kopf des Beils ≥ 20 cm über die Hand aus und ruht ≤ 10 cm. NEU 20/20 in allen sechs Zeilen; ALT: Werk-Meister holt aus
+  0/20, Lehrlings-Hand 9/20, Ringer-Meister 0/20, Brett-Lehrling 0/20. Täter `zugAlsBogen` (der alte Bogen) und `ohneWerkzeug` ROT
+  an L7 beim Namen.
+- Im Spiel (stadt-voll, Null-Renderer, S1 der Station wörtlich): 3 von 3 Künsten trennen — handwerk Züge 21↔12 · CV .049↔.153 ·
+  Teile 1↔2 · Hüfte 7,07↔14,35 mrad; kampf 18↔11; brett 12↔6. Werkzeug in der Hand: 0 → 9 von 12 nahen Leibern.
+- Offen mit Grund: echtes GPU-Bild (kein Gerät im Container, das Auge war der Strich-Leib aus den Gelenken) · der Stein des
+  Bretts ohne Bauplan in wahrer Größe · jagd/fischfang fahren den Zug des Werks mit ihrer Waffe · der Fern-Satz trägt kein
+  Werkzeug-Mesh. Kein Stations-Kandidat: 400 ms tasten den Takt des Meisters (1 Hz) und des Lehrlings (1,8 s) ab.
+
 ## 28.11. Heimholer (neue Sitzung) — Kopf 7 im Bau
 
 - Basis: `werk-am-ort-2-k6` bc0d3aff + main e80f9c5d (merge-tree glatt, 0 Konflikte) + der WIP-Stand 8c66469c (Stations-Kandidat stand#1 · spanne#1, `-s ours`, nur cloud-post).
