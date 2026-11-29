@@ -13,14 +13,14 @@ Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am
 - Leser: der Äsungs-Kurs dreht zum Luv (`_creatureCharacterWander`); steht die Lage, wacht das Auge, wo die Nase nicht trägt (`_creatureWarinessEigen`), und die Flucht dreht quer aus der Fahne (`updateCreatures`).
 - Unter dem fühlbaren Wind (sonniger Tag, 0,2–1,2 m/s) ist die Beute bit-gleich zu main.
 
-## Gemessen (Kopf, bewölkter Tag)
-- lage: 0 → 30 Wind-Rufe, gedreht 0 → 0,469 m (Rauschen 0) — grün am Nachbau.
-- jagd (48 Jagden, Kitz rastet 45 s, Rudel im Anlauf 45 m): mit ↔ ohne Wind-Wahl 36/48 ↔ 29/48 überleben, 12 ↔ 19 Risse (−37 %), Faktor 1,24 — ROT (Soll ≥ 1,5; ohne überleben schon 60 %, 1,5× verlangt ≤ 4 Risse in 48).
+## Gemessen (Kopf auf main 6a96e908, bewölkter Tag)
+- lage: 0 → 30 Wind-Rufe, gedreht 0 → 0,755 m (Rauschen 0) — grün am Nachbau.
+- jagd (48 Jagden, Kitz rastet 45 s, Rudel im Anlauf 45 m): mit ↔ ohne Wind-Wahl 37/48 ↔ 27/48 überleben, 11 ↔ 21 Risse (−48 %), Faktor 1,37 — ROT (Soll ≥ 1,5; ohne überleben 56 %, 1,5× verlangt ≤ 7 Risse in 48). Auf e80f9c5d stand derselbe Kopf bei 1,24 (36/48 ↔ 29/48): die Welt von main verschob die Stichprobe.
 - Nachbarn grün: witterung (#1), jagdkreis (rudel 11/55 = main), rudel, furcht, herde.
-- Auf main 6a96e908 gehoben: check:statik ganz grün (553 s), format · lint · stamm:lint · fachwerk · daten grün; Linse kreatur-takt --selftest Teil 1/3 grün 997 s, 2/3 und 3/3 laufen.
+- Auf main 6a96e908 gehoben: check:statik ganz grün (553 s), format · lint · stamm:lint · fachwerk · daten grün; Linse kreatur-takt --selftest Teil 1/3 997 s · 2/3 1 079 s · 3/3 490 s, alle grün.
 
 ## Offen
-- `karte2.erleben.kopplung.wahrnehmung#2` · ROT · Überleben-Faktor 1,24 (Soll ≥ 1,5) — Probe `windwahl` Teil jagd.
+- `karte2.erleben.kopplung.wahrnehmung#2` · ROT · Überleben-Faktor 1,37 (Soll ≥ 1,5) — Probe `windwahl` Teil jagd.
 - Die Station misst keinen `ueberlebenFaktor` — Kandidat `cloud-post/wind-wahl-station/`.
 
 Weitermachen: `node scripts/diag-kreatur-takt.cjs --proben windwahl`
