@@ -10,7 +10,7 @@
   "uhr": 0.5,
   "bildUhr": 12.5,
   "tiereGehalten": true,
-  "weltTakte": 45,
+  "weltTakte": 211,
   "zeilen": 1080
  },
  "geraet": {
@@ -94,7 +94,7 @@
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 755,
+   "ms": 1234,
    "wechsel": 1161070
   },
   "rinde": null,

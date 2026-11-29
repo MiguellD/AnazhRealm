@@ -83,14 +83,14 @@
   "rauschen": {
    "anteil": 0,
    "pixel": 0,
-   "max": 0
+   "max": 1
   },
   "misch": 0,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 1235,
+   "ms": 992,
    "wechsel": 1165370
   },
   "rinde": null,
@@ -100,7 +100,7 @@
   "klassen": {
    "wasserSatz": {
     "objekte": 1,
-    "pixel": 239015
+    "pixel": 239013
    }
   },
   "abstand": null,

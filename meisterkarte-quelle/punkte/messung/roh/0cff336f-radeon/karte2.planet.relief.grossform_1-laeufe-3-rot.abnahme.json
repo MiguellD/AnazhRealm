@@ -10,7 +10,7 @@
   "uhr": 0.5,
   "bildUhr": 12.5,
   "tiereGehalten": true,
-  "weltTakte": 74,
+  "weltTakte": 224,
   "zeilen": 1080
  },
  "geraet": {
@@ -109,7 +109,7 @@
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 909,
+   "ms": 1411,
    "wechsel": 1153706
   },
   "rinde": null,
@@ -119,7 +119,7 @@
   "klassen": {
    "wasserSatz": {
     "objekte": 1,
-    "pixel": 2017
+    "pixel": 2016
    }
   },
   "abstand": null,
