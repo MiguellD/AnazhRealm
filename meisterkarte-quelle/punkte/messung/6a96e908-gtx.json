@@ -1,7 +1,7 @@
 {
  "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
  "geraet": "gtx",
- "zeit": "2026-11-29T05:42:24.232Z",
+ "zeit": "2026-11-29T05:56:01.081Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -3107,69 +3107,67 @@
   },
   "karte2.mensch.leib.gesicht#1": {
    "gruen": false,
-   "zahl": "Messort: /umstellen wiese: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht) — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: /umstellen wiese: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht) |     at K.messort (eval at <anonymous> ([eval]:1:1), <anonymous>:253:45) |     at process.processTicksAndRejections (node:internal/process/task — offen, UNGEMESSEN",
-   "exit": 2,
-   "minuten": 0.82,
-   "grund": "Messort: /umstellen wiese: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht) — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: /umstellen wiese: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht) |     at K.messort (eval at <anonymous> ([eval]:1:1), <anonymous>:253:45) |     at process.processTicksAndRejections (node:internal/process/task — offen, UNGEMESSEN",
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 47.1 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1537:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "exit": 0,
+   "minuten": 0.8,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 47.1 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1537:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
    "gpu": "nvidia/pascal",
    "ungemessen": true,
-   "s": 49,
+   "s": 47.2,
    "fremd": {
-    "s": 51.9,
-    "takte": 24,
-    "fremdS": 13.03,
-    "kerne": 0.251,
-    "fensterKerne": 0.364,
+    "s": 49.7,
+    "takte": 23,
+    "fremdS": 13.7,
+    "kerne": 0.276,
+    "fensterKerne": 0.39,
     "namen": [
      [
-      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
-      2.59
-     ],
-     [
-      "Explorer.EXE",
-      2.48
-     ],
-     [
       "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
-      1.34
+      2.92
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.53
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.2
      ]
     ],
-    "dienerS": 12.5,
+    "dienerS": 12.31,
     "diener": [
      [
-      "dwm.exe",
-      5.02
+      "System",
+      5.23
      ],
      [
-      "System",
-      4.89
+      "dwm.exe",
+      4.55
      ]
     ],
-    "geraetS": 20.36,
+    "geraetS": 15.64,
     "geraet": [
      [
       "MsMpEng.exe",
-      12.31
+      10.23
      ],
      [
       "svchost.exe",
-      7.06
+      4.61
      ],
      [
       "SearchIndexer.exe",
-      0.48
+      0.39
      ]
     ],
-    "eigenS": 149,
+    "eigenS": 161.3,
     "rechnerKerne": 12
    },
-   "zeit": "2026-11-29T05:41:03.961Z",
+   "zeit": "2026-11-29T05:56:01.081Z",
    "abdruck": "08f546754b85",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "14432@mx1efhql"
+   "modus": "session"
   },
   "karte2.same.preis.eingabe#2": {
    "gruen": false,
