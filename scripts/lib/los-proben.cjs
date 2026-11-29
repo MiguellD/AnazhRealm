@@ -80,8 +80,9 @@ const OEFFNUNG_MUTANTEN = {
         ["beam(g,bcx,baseY+doorH+0.0,Dp/2,bw2+0.32,0.14,0.24,'holz');", "beam(g,bcx,baseY+doorH+0.0,Dp/2,bw2+0.32,0.14,1.92,'holz');"],
     ],
     "Läden an (offen, 0,45 m vor der Wand)": [
-        ["beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr);", "beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx-w/2-0.12,cy,cz+(cz<0?-0.22:0.22),0.04,h,0.45,fr); beam(g,cx+w/2+0.12,cy,cz+(cz<0?-0.22:0.22),0.04,h,0.45,fr);"],
-        ["beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr);", "beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr); beam(g,cx+(cx<0?-0.22:0.22),cy,cz-w/2-0.12,0.45,h,0.04,fr); beam(g,cx+(cx<0?-0.22:0.22),cy,cz+w/2+0.12,0.45,h,0.04,fr);"],
+        // an der Fensterbank, nicht an den Pfosten: die Pfosten sind in der Mass-Hülle stumm (MASS_STUMM teil 'pfosten'), ein Laden an ihrem Text fiel mit ihnen (vakuös, H1 0 Häuser)
+        ["if(R)beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);", "if(R){ beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr); beam(g,cx-w/2-0.12,cy,cz+(cz<0?-0.22:0.22),0.04,h,0.45,fr); beam(g,cx+w/2+0.12,cy,cz+(cz<0?-0.22:0.22),0.04,h,0.45,fr); }"],
+        ["if(R)beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr);", "if(R){ beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr); beam(g,cx+(cx<0?-0.22:0.22),cy,cz-w/2-0.12,0.45,h,0.04,fr); beam(g,cx+(cx<0?-0.22:0.22),cy,cz+w/2+0.12,0.45,h,0.04,fr); }"],
     ],
 };
 // der Täter: die Hülle vor dem Schnitt (an main f68dbf09 `var bx = new THREE.Box3().setFromObject(mass.g);`) — die Box über den ganzen

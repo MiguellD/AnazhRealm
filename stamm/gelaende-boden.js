@@ -1027,7 +1027,13 @@ class AnazhRealm_gelaende_boden {
         const gz = this._terrainSaatY(c.x, c.z + e) - this._terrainSaatY(c.x, c.z - e);
         const gl = Math.hypot(gx, gz) || 1;
         const [fx, fz] = [-gx / gl, -gz / gl];
-        const flaeche = (x, z) => this._voxelSurfaceY(x, z);
+        // DIE FLÄCHE DER RUTSCHUNG ist eine Funktion von Saat, Gesetz und Edit-Karte (die Höhe der Saat `_terrainSaatY` unter den
+        // Edits am Ort, gelaende-core `editHoehe`) — auf jeder Seite und nach jedem Reload dieselbe, gleich, welchen Erdbau eines
+        // Orts und welche Hydro-Kachel die Seite beim Wirken schon trug. Bis heil-mp-akte las sie die Lage der Seite
+        // (`_voxelSurfaceY`): gate:mp-sync (e) „edits VERSCHIEDEN · boden VERSCHIEDEN“ bei gleicher Zahl der Edits (CI 2 von 3
+        // Läufen um main da8e1e70); eine Seite mit anderer Lage schrieb denselben Akt mit anderer Höhe (gate:wasser-leben R2)
+        const K = this._voxelEditKarte();
+        const flaeche = (x, z) => G.editHoehe(this._terrainSaatY(x, z), x, z, G.editsAm(K, x, z) || []);
         const abriss = [];
         const q = H.rutschSchritt;
         for (let i = -1; i <= 1; i++)
