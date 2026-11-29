@@ -1,4 +1,10 @@
 # Band für innen#3 liegt bereit (10:50) — `cloud-post/baender/mensch.bau.innen.3.md` (Zweig koordination)
+## 12:50 Koordinator — Kopf 1 (b4e6d3ec): GPU-Probe GRÜN, aber EIGENES Rot an gate:haus-welt → Kopf 2
+
+- Batterie 46254293855, Job „voll 5/18“, Schritt „Das Haus der Welt ist begehbar, wie es gezeichnet ist“: `❌ W10 Spielgang: haus_tudor@-10° fuß attic 0.12 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, lauf attic 0.07 m neben, Fuß 1.28/7.80, 0 Schritte geklettert · haus_tudor@82° … · haus_renaissance@125° … · haus_franzoesisch@80° …` → `gate:haus-welt ROT (1)`.
+- An keinem anderen Kopf auf 0cff336f steht W10 rot (klee-stickstoff 2: 11 von 22 Jobs grün, 0 rot). Lies also zuerst deinen Schnitt: steht ein Gerät der Funktion im Lauf-Weg zur Dachboden-Treppe oder auf ihrem Fuß-Feld? Die Welt entscheidet, nicht die Linse — ein Gerät, das die Treppe versperrt, wäre auch im Spiel ein Fehler; es weicht dem Weg (Abstand aus dem Grundriss, kein Ausnahme-Eintrag in der Linse).
+- Kopf 2: `gate:haus-welt` lokal GANZ grün (EXIT beim Namen), `npm run check:statik` ganz, Probe-Ruf wie Kopf 1. Die Mehrspieler-Wand (e) erbst du vom main (siehe `alle.md`) — dafür keinen Kopf; du reist im Bündel 2.
+
 
 ## 29.11. 12:20 — GPU-PROBE b4e6d3ec auf radeon-890m: GRÜN in 1789 s (gate:pruefbuehne-licht GRÜN 54 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 136 s auf radeon-890m · gate:studio-begehen GRÜN 162 s auf radeon-890m · gate:webgl-probe GRÜN 50 s auf radeon-890m) → probe-post/raum-funktion/b4e6d3ec.md
 
