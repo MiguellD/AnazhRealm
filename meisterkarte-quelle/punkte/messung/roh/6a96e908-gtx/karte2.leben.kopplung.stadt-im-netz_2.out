@@ -1,0 +1,12 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@PUNKTE@@ ZEIT dorf 4.0 s
+@@PUNKTE@@ ZEIT leben.kopplung.leben-formt-planet 41.0 s
+@@PUNKTE@@ ZEIT leben.kopplung.evolution-planet 65.6 s
+@@PUNKTE@@ ZEIT leben.kopplung.stadt-im-netz 323.6 s
+@@PUNKTE@@ FEHLER Error: /eval: {"ms":1,"fehler":"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\d652904f-09ec-4302-81c7-a69d5960eecd.dmp","stapel":["at stirb (C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\AnazhRealm-mess\\.claude\\worktrees\\punkte-gtx\\scripts\\lib\\welt-boot.cjs:1455:15)","at  |     at H.ruf (eval at <anonymous> ([eval]:1:1), <anonymous>:12:70) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async H.seite (eval at
+@@PUNKTE@@ PROBE 323.6 s · Exit 2
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
