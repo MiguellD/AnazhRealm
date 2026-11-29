@@ -67,3 +67,20 @@ EHRLICH
 - Gefahren am Null-Renderer der Cloud (eigener Harness: welt-boot statikServer + starteBrowser({art:"null"}) + nullRenderer,
   dieselbe `probe`-Funktion und dasselbe `urteil` der Station), nie in der Werkbank-Sitzung: deren GPU-Prozess (swiftshader im
   Container) stirbt 33 s nach dem Laden, `/fenster ohne Antwort binnen 30 s`. Die Akte eines Geräts fehlt.
+
+KANDIDAT 3 — DAS UFER STEHT, EHE ES GEZÄHLT WIRD (lebensraeume#2, die unterste ungebuchte Sprosse der Leiter lebensraeume)
+Vorher am Kopf: uferProzent ungemessen — `inventar` zählte die Nah-Streu der Ufer-Kacheln, während der Spieler am Spawn stand,
+1,16 km vom Bach: die Nah-Streu einer Kachel ist null, solange ihre Chunks keine Boden-Karte tragen (stamm/vegetation-wiese.js
+`_nahStreuKachel`) — gebaut 0 von 12 Ufer-Punkten.
+Schnitt: vor `r._nahStreuArten()` der EINE Weg der Wasser-Linse an den Ort, `window.__wasserStrom([O.bach.x, O.bach.z], 3)`
+(scripts/lib/wasser-linse.cjs:949) — kein eigener Strom, kein Sekunden-Fenster. Der Täter der Sprosse benennt nun die Wurzel der
+Welt statt des Fisch-Gesetzes: gelaende-core.js:9393 `flussAm` (die Kronen-Blende endet bei `krone = halfW + D / sN`, wo das Ufer den
+Spiegel erreicht; das Schilf-Band `ufer [-0,6 … 0,9]` der Zeile foundry-core.js:764 reicht darüber hinaus, die Bank trägt kein Schilf),
+Leser stamm/vegetation-wiese.js:1547 `_nahStreuBodenGewicht`. Kein Wert, kein Soll, kein `nicht` ändert sich.
+Gemessen am Null-Renderer (main da8e1e70): uferPunkte 0 → 12 · uferProzent ungemessen → 58,3 % (Soll ≥ 90 % ✗, ehrlich ROT) ·
+habitateMitEigenerFauna 3 · landImWasser 0; Leiter lebensraeume#2–7 44 s; `punkte.cjs liste` genau 2 ROT gelaende.K2#1/#2
+(1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2).
+OFFEN mit Grund: der Welt-Schnitt am Schilf. Ein Prototyp (Ufer-Band auf den gezeichneten Leib statt die Krone) hob das Schilf binnen
+96 m um den Bach 97 → 225 (andere Arten unverändert), machte aber die Linse U3 SCHILF-SPRUNG ROT (46 Sprünge > 0,1 zwischen
+2-cm-Nachbarn) — verworfen. Die Krone selbst zu weiten bewegt die Ufer-Farbe (U1/U3) JEDER Bahn — nicht ohne Wort des Koordinators.
+`klassifikatorProzent` bleibt ungemessen: ohne den eingefrorenen Klassifikator (R11) kein Maß.

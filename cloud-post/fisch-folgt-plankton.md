@@ -166,3 +166,11 @@ neben die Bahnen. Sagst du „See-Überlauf“, setze ich ihn als Kopf 4 auf mai
 - Setzt du den Diff, fallen netz#3, netz#4 und rhythmen#3 in einem Zug; netz#4 ist GRÜN erst am main mit Kopf 3 (Bündel heil-5).
 
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
+
+## Kandidat 3 im Stations-Diff: lebensraeume#2 — das Ufer steht, ehe es gezählt wird
+
+- Vorher: uferProzent ungemessen — die Ufer-Kacheln waren nie gebaut (gebaut 0 von 12; der Spieler stand 1,16 km vom Bach).
+- Schnitt (nur Station): vor dem Zählen der EINE Weg der Wasser-Linse an den Bach, `__wasserStrom` (scripts/lib/wasser-linse.cjs:949). Täter neu benannt: gelaende-core.js:9393 `flussAm` (Kronen-Blende), Leser stamm/vegetation-wiese.js:1547.
+- Gemessen: uferPunkte 0 → 12 · uferProzent ungemessen → 58,3 % (Soll ≥ 90 %, ehrlich ROT) · Leiter lebensraeume#2–7 44 s · die Liste der Punkte-Maschine genau 2 ROT gelaende.K2#1/#2.
+- Offen mit Grund: der Welt-Schnitt am Schilf — der Prototyp am gezeichneten Leib hob das Schilf 97 → 225, riss aber U3 SCHILF-SPRUNG (46 Sprünge); die Krone zu weiten bewegt die Ufer-Farbe jeder Bahn. Sagst du „Krone“, schneide ich ihn als eigenen Kopf mit U1/U3 voll.
+- ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
