@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 64 Bilder · max 83.69 ms · 68.75 % > 33 ms · Fahrt 51 Bilder · max 108.79 ms · 98.04 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 68.75 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 108.79), 98.04 % > 33 ms an 0cff336f radeon · gehalten: Gehen 84 Bilder · max 83.36 ms · 21.43 % > 33 ms · Fahrt 40 Bilder · max 149.96 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.43 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 149.96), 90.00 % > 33 ms an 0cff336f gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an 0cff336f: Last: Referenz f 1,341 (Faden 1,341 · alle Kerne 1,273; vor 111,6/328,2 ms, nach 104,2/309,7 ms, Ruhe 83,2/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +46) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
+   "beleg": "Maschine: gehalten: Gehen 64 Bilder · max 83.69 ms · 68.75 % > 33 ms · Fahrt 51 Bilder · max 108.79 ms · 98.04 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 68.75 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 108.79), 98.04 % > 33 ms an 0cff336f radeon · Gehen 175 Bilder · max 83.29 ms · 17.71 % > 33 ms · Fahrt 124 Bilder · max 133.33 ms · 55.65 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 17.71 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 133.33), 55.65 % > 33 ms an da8e1e70 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an 0cff336f: Last: Referenz f 1,341 (Faden 1,341 · alle Kerne 1,273; vor 111,6/328,2 ms, nach 104,2/309,7 ms, Ruhe 83,2/257,9 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +46) — zuletzt an da8e1e70: Last: Referenz f 1,305 (Faden 1,251 · alle Kerne 1,305; vor 111,6/251,5 ms, nach 105,4/286,6 ms, Ruhe 89,2/219,7 ms seit 2026-11-29) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 -",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3018,10 +3018,9 @@
      "id": "profiband.K4#1",
      "geraet": "gtx",
      "gruen": true,
-     "zahl": "Gehen 84 Bilder · max 83.36 ms · 21.43 % > 33 ms · Fahrt 40 Bilder · max 149.96 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.43 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 149.96), 90.00 % > 33 ms",
-     "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +46)",
-     "gehalten": true,
+     "zahl": "Gehen 175 Bilder · max 83.29 ms · 17.71 % > 33 ms · Fahrt 124 Bilder · max 133.33 ms · 55.65 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 17.71 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 133.33), 55.65 % > 33 ms",
+     "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+     "grund": "GRÜN trotz Last: Referenz f 1,305 (Faden 1,251 · alle Kerne 1,305; vor 111,6/251,5 ms, nach 105,4/286,6 ms, Ruhe 89,2/219,7 ms seit 2026-11-29) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 2,5 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 2,1 CPU-s · Explorer.EXE 1,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 10,0 CPU-s · svchost.exe 2,7 CPU-s · SearchIndexer.exe 0,3 CPU-s",
      "r6": "konsum"
     },
     {
@@ -3040,7 +3039,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +46) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +46) — zuletzt an da8e1e70: Last: Referenz f 1,305 (Faden 1,251 · alle Kerne 1,305; vor 111,6/251,5 ms, nach 105,4/286,6 ms, Ruhe 89,2/219,7 ms seit 2026-11-29) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 -",
      "ungemessen": true,
      "r6": "konsum"
     }
@@ -5488,7 +5487,7 @@
   },
   "karte2.erleben.bild.nacht": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9) · karte2.erleben.bild.nacht#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +9) · karte2.erleben.bild.nacht#2 gtx: ROT: S2 · ROT ✅ bodenfleck_anteil 0,949 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,33 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.28 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.03 · p75 0.15 · p90 -0.6 · p99 4.06 — Belichtung k 4462, Mittelgrau bei 0.6491 cd/m² · gasse_dev_median 2,33 statt ≤ 0,5 an da8e1e70 · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.nacht#1",
@@ -5524,10 +5523,9 @@
      "id": "karte2.erleben.bild.nacht#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S2 · ROT ✅ bodenfleck_anteil 0,949 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,33 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.28 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.03 · p75 0.15 · p90 -0.6 · p99 4.06 — Belichtung k 4462, Mittelgrau bei 0.6491 cd/m² · gasse_dev_median 2,33 statt ≤ 0,5 · gemessen vor dem Abbruch: Messort: /fenster ohne Antwort binnen 30 s",
+     "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 0,949 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,33 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.28 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.03 · p75 0.15 · p90 -0.6 · p99 4.06 — Belichtung k 4462, Mittelgrau bei 0.6491 cd/m² · gasse_dev_median 2,33 statt ≤ 0,5",
      "r6": "konsum"
     },
     {
@@ -37670,7 +37668,7 @@
   "ohne": 3331
  },
  "kopfVoll": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
- "zeit": "2026-11-29T18:47:39.753Z",
+ "zeit": "2026-11-29T19:07:20.166Z",
  "vorher": "da8e1e70",
  "bilanz": {
   "gewinn": [],
