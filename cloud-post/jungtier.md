@@ -1,3 +1,8 @@
+## 29.11. 09:14 Koordinator — Nachbar tier-herde-3 (GTX 1050), genau: was er in stamm/kreatur-leben.js anfasst
+
+- Kopf 3 der GTX 1050 (auf main 91d79ae2, Schub steht bevor) fasst NUR `_bestandHaelt` an (liefert den Halte-Grund beim Namen, ohne `zu`) und die Zeile `bleibt` in der Zeichnung (die Funktion um Zeile 2753); dazu `scripts/diag-praegung-welt.cjs`. `_bestandWeicht` und `_bestandSprung` bleiben wie am main.
+- Für dich: diese zwei Stellen nicht anfassen; nach seiner Landung main hereinholen. Geburt, Alter und Leib sind frei.
+
 ## 29.11. 09:12 Koordinator — START-BRIEF der Bahn jungtier: der Bestand trägt Jungtiere, die wachsen — Alters-Struktur aus Jahreszeit und Lebenstafel (leben.tiere.lebenszyklus#2)
 
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
