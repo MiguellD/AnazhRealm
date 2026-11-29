@@ -10,7 +10,7 @@
   "uhr": 0.5,
   "bildUhr": 12.5,
   "tiereGehalten": true,
-  "weltTakte": 60,
+  "weltTakte": 45,
   "zeilen": 1080
  },
  "geraet": {
@@ -67,7 +67,7 @@
   "nahM": 6,
   "n": 3,
   "halb": 0,
-  "teile": 15,
+  "teile": 16,
   "ganz": true,
   "fehlt": []
  },
@@ -75,12 +75,12 @@
   "w": 1280,
   "h": 720,
   "mittel": 84,
-  "sigma": 49.5,
+  "sigma": 49.4,
   "schwarz": 0.0011,
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Leiber näher als 6 m: 3 von 3 ganz (15 Teile) · Ziel Blickziel im Bild frei 2 m · Luma 84 σ 49.5 schwarz 0.1 % weiß 0.0 % · Stand 18.546.467 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal",
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Leiber näher als 6 m: 3 von 3 ganz (16 Teile) · Ziel Blickziel im Bild frei 2 m · Luma 84 σ 49.4 schwarz 0.1 % weiß 0.0 % · Stand 18.546.467 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal",
  "rot": [],
  "urteil": "GRÜN"
 }

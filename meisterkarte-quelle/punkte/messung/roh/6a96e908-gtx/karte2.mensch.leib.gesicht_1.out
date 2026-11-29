@@ -1,9 +1,9 @@
 $ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
 [linse-gpu] nvidia/pascal
-@@ 25.3 s · am Messort dorf (third) nach 25.3 s, 657 Takte
-@@ 25.3 s · Zensus dorf: 89 Bewohner · Alter [2.491008823277321,81.10115893327395] J. · im Gespräch (treff) 0
-@@PUNKTE@@ MESSORT /umstellen wiese: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht)
-@@ PROBE-FEHLER Error: /umstellen wiese: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht) |     at K.messort (eval at <anonymous> ([eval]:1:1), <anonymous>:253:45) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async eval (eval at <anonymous> ([eval]:1:1), <anonymous>:518:13) |     at async eval (eval at <anonymous> ([eval]:1:1), <anonymous>:496:5)
+@@ 24.2 s · am Messort dorf (third) nach 24.2 s, 627 Takte
+@@ 24.2 s · Zensus dorf: 89 Bewohner · Alter [2.491008823277321,81.10115893327395] J. · im Gespräch (treff) 0
+@@ 47.1 s · am Messort wiese (third) nach 19.7 s, 697 Takte
+@@ 47.1 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) ["at  ( at page.<computed> [as evaluate] (C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\AnazhRealm-mess\\.claude\\worktrees\\punkte-gtx\\scripts\\lib\\welt-boot.cjs:1537:102), <anonymous>:1:72)","at #evaluate (C:\\Users\\micha\\Desktop\\AnazhRea
 
 --- gpu-zeuge ---
 [linse-gpu] nvidia/pascal
