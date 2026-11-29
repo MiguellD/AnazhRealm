@@ -20,6 +20,17 @@
   - Selbsttest bewohner: **Täter 26 von 26 rot beim Namen · Grund 1 von 1** (933 s; Kopf 6: `bewohner-ohne-weg` rot ohne seine Zeile, der Grund rot mit 2 Steckenbleibern; neu `bewohner-stadt-wartet`, `bewohner-stadt-wandwahl`).
   - DAUER_S gemessen: bewohner 878 → 943, seuche 310 → 268, begegnung 54 → 53 — die vier Teile 988–989 s geplant, werkort Teil 3,
     seuche Teil 2 (check.yml unberührt).
+  - main 6a96e908 und 0318bc05 herein (0 Konflikte). Die vier Teile zugleich am main 6a96e908: 1 085 · 1 190 · 1 423 · 1 198 s —
+    DAUER_S neu aus genau diesem Lauf (bewohner 1 014, kaskade 581, werkort 497, mengebild 458, zielplan 386, jagdkreis 372, seuche
+    365, schreck 332 …), geplant 1 206 · 1 206 · 1 205 · 1 205 s zugleich, werkort Teil 3, seuche Teil 2.
+  - Gestoppt am main 0318bc05 (je zwei zugleich): Teil 1 1 229 s (65 von 65 · Grund 9 von 9, bewohner 1 040), Teil 2 1 207 s (41 von
+    41 · 11 von 11), Teil 3 961 s (38 von 38 · 11 von 11, jagdkreis 132 ohne Verlängerung). Die CI fährt dieselben Teile in
+    568–755 s (main 6a96e908, voll 9/10/12). Teil 1 und 4 allein im Gang.
+  - jagdkreis GEERBT, kippt: am sauberen main 0318bc05 im Selbsttest ROT (Rudel 29/228 = 0,13, Band 0,2–0,4, 334 s), ohne
+    Selbsttest grün an beiden Bäumen byte-gleich (11/55 = 0,20 — an der Kante); in Teil 3 am Baum dieses Zweigs zweimal ROT (33/231 =
+    0,14), einmal grün (11/55). Die CI des main las ihn grün. Kein Strich dieses Zweigs berührt die Jagd.
+  - gate:settlement: am main 6a96e908 in der CI ROT (Teil B, C-K5 „DER ZUG“, 7 Verletzungen); am Baum dieses Zweigs mit main
+    0318bc05 GRÜN (Exit 0, 1 139 s neben Teil 1).
 
 Zweig `werk-am-ort-2` = Baum von Kopf 5 (`werk-am-ort-kopf5` cecf1d71) vereint mit `origin/main` eef726c (V18.546.450). EIN Konflikt
 in `stamm/siedlung-bewohner.js`: main gab `_bewohnerStrecke` das Wort `wer` (die Zeile ohne Weg nennt den Bewohner), Kopf 5 zog den
