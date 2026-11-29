@@ -157,8 +157,14 @@ Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald
   „S0 Himmel … 1.16e-7 / 1.07e-7“ (68 s main, 76 s Kopf) · gate:tag-achse:echt „DIE WELT STEHT NICHT nach 3601 Takten“ (637 / 585 s) ·
   koerper-stand K7 Aufbau 415/33, blind wiese/ring, K8 streu wiese p95 3,3 cm (447 / 582 s). gate:weltbild-frost:echt startet hier
   nur unter xvfb und stand 27 min an der ersten Zeile — abgebrochen (eigene PID); Richter ist die GPU-Probe.
-- Der Riss 0,54 m zwischen L1 und L0 an 216/44,1 (`_bodenSichtAt`, stamm/gelaende-boden.js:20): der Leser steht jetzt auf der Karte, die
-  alle Ecken trägt; die Netze selbst klaffen dort weiter.
+- K6 an der Ankunft 184,-34 (streaming-abhängig, lokal rot in 4–7 von 10 Läufen, CI am Kopf 2 grün): die Karten sind an jeder Ecke =
+  ihr Netz (gemessen je Netz und Ecke), die NETZE klaffen. Im Eck-Quadrat [216, 216,45] × [43,65, 44,1] überdecken sich (4,0) L0 und
+  (4,1) L1 mit 0,54 m Höhen-Abstand (L1 82,073, L0 81,529 an 216/44,1); die Netze der Spalte 5 zeichnen dort nicht. Der Rand-Morph
+  (gelaende-core.js `bodenMorph` :5835 `closestPtTri`, :5973 „ein näheres Face gewann“) zieht jeden Rand-Vertex auf den nächsten Punkt
+  IM RAUM der groben Seite — auf geschichtetem Boden (Höhle 48–57 m unter dem Boden 81–83 m) springen Ziele um bis 2,7 m in x und
+  2,5 m in y, die getroffenen Dreiecke sind 2–6 m breit (L0-Schritt 0,45). Zweite Stelle 152/0,05: nur ein 1,8-m-Dreieck des L0 zeichnet,
+  die Ecke daneben trägt die Höhlen-Schicht 73,47. Kein Leser heilt das; der Schnitt ist der Morph im Kern (das Ziel auf der Fläche
+  DERSELBEN Schicht), mit gate:chunk-seam und der GPU als Richter — nicht in diesem Kopf.
 - Die Gesamt-Arbeit im Faden: p95 4 061 ms Wald-Faden je Ankunft (die Spirale × Wald, phyto-core `landmarkeAnkunft`:4521, voxel-worker
   `ankunftRechnen`:1780); die 7 Saaten ohne Marke kosten zusammen ~30,7 s Faden-Zeit, ehe „keine“ steht.
 - Die Aufzählung der Marken im Haupt-Faden ~45 ms je Ankunft (`_landmarkenDesChunks` stamm/vegetation-baum.js:2642, je Zelle
