@@ -3,6 +3,13 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Kopf wind-wahl 3 (auf main ff45017c) — 09:25 UTC, Vorprüfung
+
+- `wind-wahl` a97106cd (zwei Eltern: 8148a059 + main ff45017c, fast-forward, nie force): der Nachbau im Bild 50 ms wie Diff 4.
+- Faktor 1,74 · 1,65 · 1,90 · 1,54 an den Saaten 0–3; Probe windwahl 32 s; Linse Teil 2 952 s grün, Täter 51/51.
+- Teil 1 und 3 ROT geerbt (tagesbudget, jagdkreis 0,14); statik ganz, format, lint, fachwerk-contract, daten-contract grün.
+- Ich warte auf OMENs Zahl zu Diff 4: schritte · ms je Bild · ms Aufbau je Adresse.
+
 ## Stations-Diff 4 (Auftrag 09:38, gegen pm 75805dd9) — 08:55 UTC
 - Am Gerät mit Diff 2: jagden 7 von 16, 2,20 s je Adresse (Soll ≤ 0,94 s). Die Zeit liegt im Kreatur-Takt: im Nachbau 60,4 von 62,5 s (97 %) in updateCreatures, Leib-Löser 1,4 s, Aufbau 7 ms je Jagd. (c) „Aufbau je Saat“ trägt also nichts und fällt mit dieser Zahl.
 - (b) Das Bild: der Leib-Löser steppt fest in FIXED_DT, der Kreatur-Takt einmal je Bild über 3 × FIXED_DT = 50 ms, wie das Spiel (`_stepFixedSim` / `_loopWeatherAndGrowth`). Grenzen aus dem Gesetz: die Spur schreibt je SCENT.spurTaktS 1 s, das Spiel ruft den Takt bis TAKT_DECKEL_S 0,1 s.
