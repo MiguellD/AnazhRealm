@@ -123,7 +123,7 @@ Die lokalen Rötungen licht S0 und tag „3601 Takte“ sind an der GPU grün: d
 | gate:stand-takt DRUCK-SOLL Staub (Soll ≤ 4 507) | 8 666 Einheiten, `_bodenFlaeche` 6 144 Rufe an 384 Ballen | 4 058, GRÜN | `_bodenSichtAt` (stamm/gelaende-boden.js): je Ecke EIN Gang über die Karten, `_bodenFlaeche` legt die Fläche jeder Karte in `E4[q][Ecke]` — vier Rufe je Zelle wie vor Kopf 2, derselbe Leser |
 | gate:wasser-leben G LEER (CI voll 14/18 am Kopf 2, Job 140851393174: eigenes Rot, keine Frist) | Graben 1 m: 0 Büschel neben dem Hieb (main 3) | 3 · Graben 3 m 81; die ganze Wand lokal nur K10 LEER, am main e80f9c5d in derselben Werkbank gleich rot | scripts/lib/wasser-linse.cjs `wasserGraben`: die Nah-Wiese wählt ihre Kacheln im Fächer des Blicks, die Probe erbte die Gier der Ankunft (Kopf 2: der Blick auf die Landmarke) — der Spieler blickt jetzt ins Land, wo die Wiese wächst (zum Wasser 0, stromauf 0, stromab 3, ins Land 3 · 81); jede Kachel trug an Kopf und main dieselben Büschel |
 
-| gate:koerper-stand K6 Rand-Streifen + K6b Stufen-Naht an der Ankunft 184,-34 | Kopf 3: K6 5–6 von 792 in 4–7 von 10 Läufen · K6b 29 null (CI) | K6 0 von 792 · K6b 0 null in 6 von 6 (Probe-Baum) und 3 von 3 (Kopf-Baum) | scripts/diag-koerper-stand.cjs vor K6: der Spieler steht wieder an der Mitte, `__weltStehtNach(takt)` — K4/K5 setzten den Leib an Hang und Ebene, das Auge (`_lodAuge`, die Kamera) sprang mit, K6 maß ohne Einschwingen den Übergang: die Stufen-Gewichte folgen dem Auge im selben Takt (`_stufeAugeTakt`, stamm/gelaende-chunks.js:2947), die Stufe der Chunks erst dem Streaming — Reihe 0 noch L0 neben L1, beide mit f = 1 (Abstand 112,5 > L1 bis 100) — der Saum klafft 0,54 m. Grüne Läufe trugen dort schon L1. Der Leser ist unverändert |
+| gate:koerper-stand K6 Rand-Streifen + K6b Stufen-Naht an der Ankunft 184,-34 | Kopf 3: K6 5–6 von 792 in 4–7 von 10 Läufen · K6b 29 null (CI) | K6 0 von 792 (lokal 9 von 9, CI Kopf 4 46233903199) · K6b **weiter ROT in der CI: 29 null von 41 295 (42 Paare), 192,8/−171,85, Stufen 1122** — die lokalen „0 null“ maßen nur 9 Paare / 5 804–6 331 Punkte ohne L1/L2-Naht (Ring 2 statt 4): kein Beweis, die Aussage im Kopf-4-Betreff ist FALSCH | scripts/diag-koerper-stand.cjs vor K6: der Spieler steht wieder an der Mitte, `__weltStehtNach(takt)` — K4/K5 setzten den Leib an Hang und Ebene, das Auge (`_lodAuge`, die Kamera) sprang mit, K6 maß ohne Einschwingen den Übergang: die Stufen-Gewichte folgen dem Auge im selben Takt (`_stufeAugeTakt`, stamm/gelaende-chunks.js:2947), die Stufe der Chunks erst dem Streaming — Reihe 0 noch L0 neben L1, beide mit f = 1 (Abstand 112,5 > L1 bis 100) — der Saum klafft 0,54 m. Grüne Läufe trugen dort schon L1. Der Leser ist unverändert |
 
 Am Baum des Kopfs 3 (auf 6a96e908, lokal, je allein): check:statik GRÜN 559 s · gate:stand-takt GRÜN 237 s · gate:wasser-leben 399 s
 nur K10 LEER (am main in derselben Werkbank gleich rot) · Kreatur-Linse 1/3 GRÜN 1 024 s · 2/3 GRÜN 910 s · 3/3 1 011 s im Grund
@@ -143,7 +143,7 @@ GPU-Probe Kopf 3 (fde31ae7, Lauf 46209448003, omen-gtx1060, 01:05–01:17 UTC): 
 
 | Glied | Kopf 3 | Kopf 4 | Schnitt |
 |---|---|---|---|
-| gate:koerper-stand K6 + K6b (die rote Zeile der Batterie am Kopf 3) | K6 5–6 von 792 in 4–7 von 10 · K6b 29 null (CI) | 0 von 792 · 0 null in 9 von 9 Läufen | die Linse schwingt vor K6 an der Mitte ein (Zeile unten im Kopf 3) |
+| gate:koerper-stand K6 + K6b (die rote Zeile der Batterie am Kopf 3) | K6 5–6 von 792 in 4–7 von 10 · K6b 29 null (CI) | K6 0 von 792 (CI grün) · K6b 29 null bleibt (CI 42 Paare; lokal nur 9 Paare, keine L1/L2-Naht im Ring — die lokale „0“ ist leer) | die Linse schwingt vor K6 an der Mitte ein (Zeile unten im Kopf 3) |
 | Regler wirkt Teil 1 (Ohr heil 110) | ROT in der CI | Gegenbeweis: heil 111 lokal, kein Klang-Pfad im Diff | kein Schnitt — kein eigenes ROT |
 
 Vier Konflikte gegen main gelöst: scripts/lib/kampf-proben.cjs (die Jagd-Linse `jagdLage` des Bündels trägt jetzt den Ring `wolfAb` und
@@ -156,7 +156,11 @@ sind allein die Fels-Landmarken des Kopfs — recipes.json `felsturm`, `felsboge
 `zug.sh probe-tag` liegt nicht in diesem Container — der PROBE-TAG steht darum nicht im Kopf; ehrlich benannt.
 
 Geschoben: `landmarken-9-4` acabc0ab (06:32 UTC). GPU-Probe Kopf 4 (Lauf 46233903234, radeon-890m, 06:38–06:48 UTC): GRÜN —
-pruefbuehne-licht · weltbild-frost:echt · tag-achse:echt · studio-begehen. Der Code-Check (Lauf 46233903199) steht seit 06:32 in der Warteschlange.
+pruefbuehne-licht · weltbild-frost:echt · tag-achse:echt · studio-begehen. Code-Check (Lauf 46233903199): K6 GRÜN (0 von 792, max 7,1 cm) · **K6b ROT (eigenes Rot, nicht geheilt): 29 null von 41 295
+Punkten, 42 Paare, 192,8/−171,85 und 200,8/−171,85, Stufen 1122 (Eigner L1 · x L1 · z L2 · Diagonale L2), alle 4 Ecken der Zelle
+„ohne Karte“** — der Kopf-4-Betreff „K6b 29 → 0“ ist falsch: lokal stand im Ring keine L1/L2-Naht (9 Paare). Die Arbeit daran läuft
+(Leser an der L1/L2-Naht, `_bodenSichtAt` stamm/gelaende-boden.js:84–99 gegen 6a96e908). voll 18/18 rot: (b) Tür (benanntes Rennen)
+und (f) Peers pegel VERSCHIEDEN 24/738 (nicht meins).
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
