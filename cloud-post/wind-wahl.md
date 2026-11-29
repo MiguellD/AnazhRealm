@@ -19,6 +19,10 @@ Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am
 - Nachbarn grün: witterung (#1), jagdkreis (rudel 11/55 = main), rudel, furcht, herde.
 - Auf main 6a96e908 gehoben: check:statik ganz grün (553 s), format · lint · stamm:lint · fachwerk · daten grün; Linse kreatur-takt --selftest Teil 1/3 997 s · 2/3 1 079 s · 3/3 490 s, alle grün.
 
+## Kopf 2 (wartet auf die Landung von 5b 17e91074) — Vorlauf
+- Probebaum 5b 17e91074 + Kopf 1: sauber angewandt, Goldens byte-gleich (daten v7 grün); windwahl lage 30 Rufe 0,469 m, jagd 36/48 ↔ 29/48 (Risse 12 ↔ 19), Faktor 1,24 — ROT; witterung grün.
+- GEERBT ROT, nicht von hier: jagdkreis „rudel“ 29/228 = 0,127 (Band 0,2–0,4) — gleich an main 0318bc05 OHNE wind-wahl, an 5b ohne wind-wahl und an 5b mit wind-wahl (byte-gleich); zuletzt grün an 6a96e908 (11/55). Täter liegt zwischen 6a96e908 und 0318bc05 (Bündel 4); die Kreatur-Linse fällt damit an jedem Kopf auf dem neuen main. Das Jagd-Gesetz fasse ich nicht an (Auftrag).
+
 ## Offen
 - `karte2.erleben.kopplung.wahrnehmung#2` · ROT · Überleben-Faktor 1,37 (Soll ≥ 1,5) — Probe `windwahl` Teil jagd.
 - Die Station misst keinen `ueberlebenFaktor` — Kandidat `cloud-post/wind-wahl-station/`.
