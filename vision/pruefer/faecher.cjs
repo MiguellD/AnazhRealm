@@ -179,8 +179,11 @@ const SPROSSEN = {
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-mensch-bau.js:74",
         faecher: "jedes stehende Haus mit Tür des nächsten Orts × Tageszeit",
         mehr: {},
+        // AN DER POSE (e80f 29.11.: ohne `wahl: 0` wählte die Werkbank an 27 von 44 tragenden Bildern eine andere Kamera — Dachaufsicht
+        // aus ~10 m Höhe, einmal IM Haus; das Motiv „10 m vor der Tür, Auge 1,7 m“ stand dort nicht)
+        wahl: 0,
         // das Blickziel ist die Mitte des Hauses: seine eigene Wand davor IST das Motiv; Gelände, Laub oder Fels davor nicht
-        motiv: (a) => GRUEN(a) || /Blickziel verdeckt von (an Punkt \d+ )?bauSatz/.test(a),
+        motiv: (a) => AN_DER_POSE(a) && (GRUEN(a) || /Blickziel verdeckt von (an Punkt \d+ )?bauSatz/.test(a)),
         rumpf: () =>
             SAAT +
             "const s = r.state, pm = s.playerMesh.position, hh = (x, z) => r.getTerrainHeightAt(x, z), steht = new Map();" +
@@ -219,6 +222,8 @@ const SPROSSEN = {
         faecher: "jeder Acker × 4 Diagonalen, 10 Uhr",
         mehr: { uhr: 10 / 24 },
         uhren: [10 / 24],
+        wahl: 0,
+        motiv: (a) => AN_DER_POSE(a) && GRUEN(a),
         rumpf: () =>
             SAAT +
             "const Z = await (" + seiteVon("k2-mensch-nahrung.js", "mensch.nahrung.hand", "ZENSUS") + ")(r, T, {});" +
@@ -276,8 +281,9 @@ const SPROSSEN = {
         frage: "Welcher Raum ist das — wozu dient das Haus, in dessen Tür die Kamera steht?",
         je: 12,
         mehr: {},
+        wahl: 0,
         // die Kamera steht IN der Tür: die eigene Wand des Hauses (bauSatz) vor dem Blickziel ist das Motiv
-        motiv: (a) => GRUEN(a) || /Blickziel verdeckt von (an Punkt \d+ )?bauSatz/.test(a),
+        motiv: (a) => AN_DER_POSE(a) && (GRUEN(a) || /Blickziel verdeckt von (an Punkt \d+ )?bauSatz/.test(a)),
         rumpf: () =>
             SAAT +
             "const s = r.state, pm = s.playerMesh.position, steht = new Map(), gross = (t) => t.charAt(0).toUpperCase() + t.slice(1);" +
@@ -422,7 +428,9 @@ const SPROSSEN = {
         ordner: "mensch.leib.ausdruck.1-b1",
         uhren: [17.25 / 24],
         frage: "Was zeigt die Haltung des Menschen in der Bildmitte: arbeitet er, ist er müde vom Tag, oder fürchtet er sich?",
-        je: 22,
+        // je 33 (e80f 29.11.: je 22 × zwei Klassen = MAX 44 liess keine Reserve — jede Pose fährt EINMAL zu ihrer Uhr, 11 verdeckte von 44
+        // machten „33 von 40“, während das Gesetz 135 Posen stellte; der Fächer endet ohnehin bei MAX tragenden Bildern im Wechsel)
+        je: 33,
         mehr: {},
         wahl: 0,
         motiv: (a) => AN_DER_POSE(a) && GRUEN(a),
@@ -472,7 +480,8 @@ const SPROSSEN = {
         faecher: "20 Land-Saaten × 3 Stellen des größten Laufs (k2-planet.js:2691), Ego 8 m über der Sohle, Blick 60 m talauf, je Saat eine Reise",
         frage: "Welche Talform zeigt das Bild?",
         mehr: {},
-        motiv: GRUEN,
+        wahl: 0,
+        motiv: (a) => AN_DER_POSE(a) && GRUEN(a),
         rumpf: () => {
             const G = formschatzGesetz();
             return (
@@ -543,6 +552,8 @@ const SPROSSEN = {
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-planet.js:1228",
         faecher: "jede Adresse, an der das Gesetz der Welt Glut stellt",
         mehr: {},
+        wahl: 0,
+        motiv: (a) => AN_DER_POSE(a) && GRUEN(a),
         rumpf: () =>
             SAAT +
             "await r._fadenQuelle(); const o = await r._planetAuftrag({ type: 'planet-ort', samen: r._planetSamen(), breite: 10, laenge: 20, zeitMa: 0 });" +
@@ -841,7 +852,9 @@ function selbsttest() {
     const AU = seiteVon("k2-mensch-leib.js", "mensch.leib.ausdruck", "AUSDRUCK");
     t("Akt und Gemüt: die Klasse ist der Name, den der Leib steht (Wahl des Wirts), je Pose ihre Uhr, seitlich, ≥ 20 je Klasse", /_koerperMotionName\(false, \{ haltung: KC\.tagesHaltung\(s\.akt, b\.rolle, b\)/.test(AU) && /basis === "sad" && s\.akt === "abend" \? "Müde"/.test(AU) && /uhr: h \/ 24/.test(AU) && /Math\.cos\(y\) \* 3\.5/.test(AU) && /uhr: p\.uhr/.test(SPROSSEN["mensch.leib.ausdruck#1"].rumpf()) && SPROSSEN["mensch.leib.ausdruck#1"].je >= 20);
     t("die Felswand liest das Gesetz der Station: FELS_AN wörtlich (Zone und die steilsten Wände), die Klasse aus der Zone des Planet-Fadens, je Lage eine Reise", (() => { try { const g = SPROSSEN["planet.geologie.gebirge#1"].rumpf(); return /const FELS_AN = async \(r, T, a, mit\) =>/.test(g) && /w\.zone === 'kollision' \? 'gefaltet' : w\.zone === 'kraton' \? 'flach'/.test(g) && /reise: 'reise '/.test(g) && SPROSSEN["planet.geologie.gebirge#1"].je >= 20; } catch (e) { return false; } })());
-    t("jede Klassen-Sprosse trägt ihre Frage", Object.values(SPROSSEN).filter((d) => d.je).every((d) => /\?$/.test(d.frage || "")));
+    const ohneWahl = Object.keys(SPROSSEN).filter((k) => !(SPROSSEN[k].wahl === 0 || (SPROSSEN[k].mehr && SPROSSEN[k].mehr.wahl === 0)));
+    t("jede Sprosse schießt an der Pose des Gesetzes (`wahl: 0`: die Werkbank wählt keine andere Kamera)" + (ohneWahl.length ? " — ohne: " + ohneWahl.join(", ") : ""), !ohneWahl.length);
+    t("jede Klassen-Sprosse trägt ihre Frage",Object.values(SPROSSEN).filter((d) => d.je).every((d) => /\?$/.test(d.frage || "")));
     t("eine feste Uhr (Erntetag) fächert nur über Adressen", faechern(basis(12), [10 / 24], { uhr: 1 }).length === 12 && faechern(basis(12), [10 / 24], {})[0].mehr.uhr === 10 / 24);
     const png = Buffer.alloc(24);
     png.writeUInt32BE(0x89504e47, 0);
