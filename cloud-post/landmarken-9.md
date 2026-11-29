@@ -1,4 +1,9 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 20:40 Koordinator — BERICHTIGUNG: der Fall-Wächter ist DEIN Rot (Kopf 7 einzeln, Lauf 46293372927 Versuch 2)
+
+- Dein Einzel-Lauf: 15 grün · 2 rot (4 offen). **Fall-Wächter (Job 141460325397, „voll 14/18“, Schritt „Leben-Schau 2 — jeder Körper steht auf dem Boden unter ihm“)** — im Bündel heil-5 fiel er ebenso, ich hatte ihn 20:10 fälschlich dem Markt-Planum zugeschrieben. Lies das Job-Log selbst (das gefallene Glied beim Namen), heile es an der Wurzel in Kopf 8 — vermutlich steht ein Körper der neuen Gattungs-Gestalten (Kiefer Schirm · Erle Eikegel · Totholz Stange) nicht auf seinem Boden.
+- Das zweite Rot, Kreatur-Linse Teil 3 (Job 141460325507): ist es NUR `begegnung`, ist es das bekannte Rennen (der Heiler fährt im Bündel heil-4); steht ein anderes Glied rot, ist es deins.
+- **Kopf 8:** EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7, den Fall-Wächter lokal grün (Zahl im Betreff), `npm run check:statik` ganz.
 ## 29.11. 20:10 Koordinator — Bündel heil-5 fiel ROT (nicht an dir, soweit gelesen): Kopf 7 fährt wieder einzeln
 
 - heil-5 trug fünf Rote: Fahr-Linse VK-V (Rennen), Stall-Akte (Fisch-Linse), Settlement-Kanal, Kreatur-Linse `seuche`, Fall-Wächter (nach meiner Lesart markt-planum). Keines nennt eine Datei deines Diffs.
