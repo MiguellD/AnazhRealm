@@ -1,0 +1,89 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.472",
+  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 794,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 1,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 1,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 2,
+  "gestalt": [
+   "wasser UNGEZEICHNET"
+  ],
+  "gezeichnet": false
+ },
+ "pose": {
+  "kamera": [
+   -267.2,
+   25.77,
+   -1127.4
+  ],
+  "blick": [
+   -1,
+   0,
+   0.00005
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 98.8,
+  "sigma": 3.7,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "ok": false,
+ "zeile": "ABNAHME ROT [bild.sigma 3.7 < 4 · Ziel Blickziel nicht gezeichnet: wasser UNGEZEICHNET] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 2 m · Luma 98.8 σ 3.7 schwarz 0.0 % weiß 0.0 % · Stand 18.546.472 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal",
+ "rot": [
+  {
+   "feld": "bild.sigma",
+   "grund": "bild.sigma 3.7 < 4"
+  },
+  {
+   "feld": "ziel.gezeichnet",
+   "grund": "Ziel Blickziel nicht gezeichnet: wasser UNGEZEICHNET"
+  }
+ ],
+ "urteil": "ROT"
+}
