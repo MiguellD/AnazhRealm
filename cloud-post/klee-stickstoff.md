@@ -56,6 +56,11 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
   diag-planet und stand-takt, Kreatur-Proben zerfall · gau, gate:kampf-gefuehl, check:statik, lint, format, daten-contract.
 - Probe-Ruf: gate:stand-takt, gate:worker-dichte, bild:wiese@0.5.
 
+## Kopf 5 = 868001bd auf main a14fef7d (bestellt 23:32)
+- Eigenes Rot von Kopf 4 geschnitten: gate:welt-boot Rang-Wand „eigene Ränge neben rang: Träger diag-planet.cjs“ — der Median
+  der Kohlenstoff-Zeile liest jetzt den EINEN `rang` (welt-boot); vorher ROT, nachher „Träger keiner“; die Zahl bleibt 177,0 · 6,0.
+- Probe-Ruf ohne gate:worker-dichte (Cloud 508 s > 480 s): gate:stand-takt, bild:wiese@0.5. check:statik ganz GRÜN vor dem Schub.
+
 ## Für die Stations-Tafel (Regel 22:17) — Pfad · Sprosse · Zahl
 - `cloud-post/klee-stickstoff-station/k2-leben.diff` (Zweig klee-stickstoff-wip) · leben.oeko.stoffe#2 · am main a14fef7d
   wuchsUnterschied +0,050, jahre 5, naehrKanaele 2 (mit Kopf 4: +0,124) — BEGRUENDUNG.txt.
@@ -71,4 +76,4 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Klee ist nicht als eigene Pflanze gezeichnet — sichtbar ist der Wuchs der Wiese (Höhe/Dichte), nicht das Kleeblatt.
 - Die Station-Leiter im Karten-Baum nicht gefahren (punkte-maschine holen > 300 s); die Seiten-Funktion lief als Kopie.
 
-Karte 2 gebucht 168 von 1 718 · Status ZWISCHENSTAND
+Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND
