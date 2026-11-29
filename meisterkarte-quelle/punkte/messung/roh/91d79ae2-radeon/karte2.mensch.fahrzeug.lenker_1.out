@@ -1,0 +1,9 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] amd/rdna-3
+@@ 8.8 s · am Messort stadt-voll (ego) nach 8.8 s, 219 Takte, Anlauf stand
+@@ 48 s · Verkehr: {"n":21,"wagen":21,"fahrer":42,"kollisionen":0,"stillstand":0,"reisetempo":0.21115362975990437,"zeitluecke":2.31239609797405,"luecken":654,"stunden":0,"stundeS":2500000000000,"verkehrS":65,"spielS":226,"wandS":39.1,"msJeTakt":17.3,"takte":2260,"fehler":0,"wegM":2392}
+@@ 48 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 65 von 2500000000000 s in 2260 Takten, 39.1 s Wand (17.3 ms je Takt)
+
+--- gpu-zeuge ---
+[linse-gpu] amd/rdna-3
+[linse-gpu] amd/rdna-3
