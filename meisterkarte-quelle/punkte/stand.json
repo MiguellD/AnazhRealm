@@ -10082,7 +10082,7 @@
   },
   "karte2.erleben.spieler.hand": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.hand#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.spieler.hand#1 gtx: ungemessen (R10) — zuletzt an e80f9c5d: Last: Referenz f 1,503 (Faden 1,503 · alle Kerne 1,155; vor 134,1/254,8 ms, nach 88,5/231,2 ms, Ruhe 89,2/220,6 ms seit 2026-11-27) · fremd: Explorer.EXE 1,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdn · karte2.erleben.spieler.hand#2 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#2 gtx: ungemessen (R10) · karte2.erleben.spieler.hand#3 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.hand#4 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#4 gtx: ungemessen (R10) · karte2.erleben.spieler.hand#5 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.hand#6 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.hand#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.spieler.hand#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/gelaende-boden.js) — zuletzt an e80f9c5d: Last: Referenz f 1,503 (Faden 1,503 · alle Kerne 1,155; vor 134,1/254,8 ms, nach 88,5/231,2 ms, Ruhe 89,2/220,6 ms seit 2026-11-27) · fremd: Explorer.EXE 1,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdn · karte2.erleben.spieler.hand#2 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#2 gtx: ungemessen (R10) · karte2.erleben.spieler.hand#3 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.hand#4 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#4 gtx: ungemessen (R10) · karte2.erleben.spieler.hand#5 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.hand#6 radeon: ungemessen (R10) · karte2.erleben.spieler.hand#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.hand#1",
@@ -10100,8 +10100,9 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an e80f9c5d: Last: Referenz f 1,503 (Faden 1,503 · alle Kerne 1,155; vor 134,1/254,8 ms, nach 88,5/231,2 ms, Ruhe 89,2/220,6 ms seit 2026-11-27) · fremd: Explorer.EXE 1,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdn",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/gelaende-boden.js) — zuletzt an e80f9c5d: Last: Referenz f 1,503 (Faden 1,503 · alle Kerne 1,155; vor 134,1/254,8 ms, nach 88,5/231,2 ms, Ruhe 89,2/220,6 ms seit 2026-11-27) · fremd: Explorer.EXE 1,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdn",
      "ungemessen": true,
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -35479,7 +35480,7 @@
   },
   "karte2.same.physik.feuer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.physik.feuer#1 radeon: ungemessen (R10) · karte2.same.physik.feuer#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +21) · karte2.same.physik.feuer#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/stamm.cjs +14) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.physik.feuer#2 gtx: ungemessen (R10) — zuletzt an e80f9c5d: Last: Referenz f 1,298 (Faden 1,222 · alle Kerne 1,298; vor 109/232 ms, nach 104,3/286,3 ms, Ruhe 89,2/220,6 ms seit 2026-11-27) · fremd: bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\";  · karte2.same.physik.feuer#3 radeon: ungemessen (R10) · karte2.same.physik.feuer#3 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#4 radeon: ungemessen (R10) · karte2.same.physik.feuer#4 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#5 radeon: ungemessen (R10) · karte2.same.physik.feuer#5 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#6 radeon: ungemessen (R10) · karte2.same.physik.feuer#6 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#7 radeon: ungemessen (R10) · karte2.same.physik.feuer#7 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#8 radeon: ungemessen (R10) · karte2.same.physik.feuer#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.physik.feuer#1 radeon: ungemessen (R10) · karte2.same.physik.feuer#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/albedo-tafel.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/band-urteil.cjs +21) · karte2.same.physik.feuer#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/stamm.cjs +14) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.physik.feuer#2 gtx: ungemessen (R10) — zuletzt an 6a96e908: Last: Referenz f 1,347 (Faden 1,203 · alle Kerne 1,347; vor 107,8/297,5 ms, nach 95,2/258 ms, Ruhe 89,6/220,9 ms seit 2026-11-17) · fremd: Explorer.EXE 0,9 CPU-s · LightStudio-background.exe InvokerPR · karte2.same.physik.feuer#3 radeon: ungemessen (R10) · karte2.same.physik.feuer#3 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#4 radeon: ungemessen (R10) · karte2.same.physik.feuer#4 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#5 radeon: ungemessen (R10) · karte2.same.physik.feuer#5 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#6 radeon: ungemessen (R10) · karte2.same.physik.feuer#6 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#7 radeon: ungemessen (R10) · karte2.same.physik.feuer#7 gtx: Station seit der Messung geändert · karte2.same.physik.feuer#8 radeon: ungemessen (R10) · karte2.same.physik.feuer#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.feuer#1",
@@ -35518,7 +35519,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an e80f9c5d: Last: Referenz f 1,298 (Faden 1,222 · alle Kerne 1,298; vor 109/232 ms, nach 104,3/286,3 ms, Ruhe 89,2/220,6 ms seit 2026-11-27) · fremd: bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; ",
+     "grund": "ungemessen (R10) — zuletzt an 6a96e908: Last: Referenz f 1,347 (Faden 1,203 · alle Kerne 1,347; vor 107,8/297,5 ms, nach 95,2/258 ms, Ruhe 89,6/220,9 ms seit 2026-11-17) · fremd: Explorer.EXE 0,9 CPU-s · LightStudio-background.exe InvokerPR",
      "ungemessen": true
     },
     {
@@ -37519,7 +37520,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 323,
+  "konsum": 324,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37634,10 +37635,10 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3352
+  "ohne": 3351
  },
  "kopfVoll": "2cfbe72fc4d259444df8b69baf5c665a65d3be05",
- "zeit": "2026-11-29T06:38:56.435Z",
+ "zeit": "2026-11-29T06:50:16.787Z",
  "vorher": "2cfbe72f",
  "bilanz": {
   "gewinn": [],

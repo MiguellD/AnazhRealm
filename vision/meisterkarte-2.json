@@ -2985,10 +2985,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 223,
-    "heute": 24,
+    "heute": 26,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 12,
+    "anteilHeute": 13.7,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -4270,7 +4270,7 @@
        "richter": "100 fremde Saaten: Spektrum-Steigung −1 ±0,3; Leben nur, wo Energie fließt"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Fische folgen dem Pegel (0,335 → 0,363) und fliehen ≥ 3 m — headless; Plankton nur als Kommentar zur Trübe des See-Körpers (foundry-core.js:163), kein Feld.",
@@ -4340,7 +4340,7 @@
        "richter": "100 Planeten: Wanderung und Blüte folgen Einstrahlung und Gezeit r ≥ 0,8"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Sekunden: Schwanzschlag, Flucht, Heimkehr nach 8 s — headless, Preis nie gemessen; keine Tagesuhr für Fische.",
@@ -20099,11 +20099,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 165,
+  "heute": 167,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 8.5,
+  "anteilHeute": 8.7,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20114,7 +20114,7 @@
   },
   "gliederLeitern": 9,
   "beide": 78,
-  "nachwache": 87
+  "nachwache": 89
  },
  "zusammengelegt": [
   {
