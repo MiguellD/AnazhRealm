@@ -90,4 +90,15 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
 - GPU-Probe omen: GRÜN (Lauf 46214719080: probe gate:stand-takt · gate:webgl-probe success, post success); Code-Check 46214719094 in der Schlange.
 - main 0318bc05 (04:11) und Bündel 5 57fc7043: merge-tree von cd45cb87 gegen beide 0 Konflikte; Bündel 5 berührt keines von `_feldAkt` · `_feldTakt` · `_feldFolgeSteht` · `_hang*` · `_addVoxelEdit`.
 
+## Nächste Sprosse (Post 04:18): leben-formt-planet#3 „Biber staut, Aue entsteht, Wald stirbt im Stau“ — Täter-Zahl
+
+- Gebucht ist #1 (Punkt, 7de938ab); die Front steht an #2 (front-tafel); #3 ist NICHT gebucht (Leiter lückenlos → #3 vor #4).
+- Richter #3: R11 Blind-Prüfer (2AFC Bildpaar 0/10 Jahre, Wasserfläche und Totholz, richter-tafel „fehlt“); Zahl der Station S3:
+  Wasserfläche vor ↔ nach 10 Spieljahren am nächsten Fluss, `biberGattungen` im Buch.
+- Täter (gelesen): tetrapoda-core `GATTUNGEN` trägt wolf · fox · bear · deer — 0 Biber; `stauFelder` (gelaende-core:9209) liest
+  den Überlauf aus WERK und Feld-Boden, kein Tier; `_forestStandDensity` ist Funktion des Orts, kein Leser des Staus (kein Totholz).
+- Der Schnitt (drei Glieder, EINE Wurzel „das Tier baut ein Werk, das der Stau liest“): die Gattung Biber im Gesetzbuch (additiv,
+  Byte-Beweis Lehre 11) · der Damm des Bestands als Werk am Fluss-Abschnitt (derselbe Stau wie der Damm aus dem Verb, G6–G8) ·
+  der Bestand des Walds liest den Spiegel (Totholz im Stau). Stand: 0 von 3 Gliedern.
+
 Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
