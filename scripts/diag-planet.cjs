@@ -548,7 +548,7 @@ function saatZeit(samen) {
 function deltaNull(dl) { if (!dl || !dl.wildnis) return false; const z = (v) => Object.is(v, 0);
   return Object.values(dl.wildnis).every(z) && z(dl.meer.waterLevelM) && ['sommer', 'winter', 'tagAmp', 'sommerPhase'].every(f => z(dl.klima[f])) && dl.klima.spendeVerh === 1 &&
     !!dl.wuchs && dl.wuchs.decke === 1 && dl.wuchs.wald === 1 && !!dl.eis && z(dl.eis.zeit) &&
-    ['windX', 'windZ', 'regenQuote', 'sturmQuote', 'nebelQuote'].every(f => z(dl.wetter[f])); }
+    ['windX', 'windZ', 'front', 'regenQuote', 'sturmQuote', 'nebelQuote'].every(f => z(dl.wetter[f])); }
 // R3 zeit.reise: 256 Orte je Saat, t0 = 0 → t1 = −100 Ma mit planetOrtDerZeit; Kruste bleibt Kruste; hin und zurück (Kruste) ≤ 10⁻⁹ rad
 // (Sehne der Einheitsvektoren); wo die Rückreise eine andere Scholle findet (Überdeckung zweier Krusten), steht es beim Namen
 function zeitReise(plan, samen, Q = P) { const t0 = 0, t1 = -100, S1 = Q.planetScheibe(plan, t1), k = Q.planetHash('zeitreise|' + samen), o = {}, b = {}, q = {};
@@ -1283,7 +1283,7 @@ function selbsttest() {
     const sv = schrittVerhaeltnis(iouSchritte(mk, Wz, Hz)); zeile('zeit.schritt feuert', sv < 0.9, 'gepflanzt: Kontinent springt um 100 Pixel in einem Schritt → kleinster ÷ Median ' + sv.toFixed(3) + ' → ROT'); }
   { const Wi = 512, Hi = 256, mI0 = new Uint8Array(Wi * Hi), mI1 = new Uint8Array(Wi * Hi); for (let r2 = 100; r2 < 160; r2++) for (let i = 100; i < 200; i++) { mI0[r2 * Wi + i] = 1; mI1[r2 * Wi + i] = 1; } mI1[128 * Wi + 300] = 1;
     const dI = kuestenVersatz(mI1, mI0, Wi, Hi, 6371), gI = ohnePartnerNachGroesse(mI1, Wi, Hi, 6371, dI); zeile('zeit.insel teilt', gI.klein > 0 && gI.gross === 0, 'gepflanzt: Insel aus einem Pixel taucht auf → ohne Partner an Stücken ≥ 10⁴ km² ' + gI.gross + ' · darunter ' + gI.klein); }
-  { const dl = { wildnis: { land: 0 }, meer: { waterLevelM: 0 }, klima: { sommer: 0, winter: 0, tagAmp: 0, sommerPhase: 0, spendeVerh: 1 }, wetter: { windX: 0, windZ: 0, regenQuote: 0, sturmQuote: 0, nebelQuote: 0 }, wuchs: { decke: 1, wald: 1 }, eis: { zeit: 0 } };
+  { const dl = { wildnis: { land: 0 }, meer: { waterLevelM: 0 }, klima: { sommer: 0, winter: 0, tagAmp: 0, sommerPhase: 0, spendeVerh: 1 }, wetter: { windX: 0, windZ: 0, front: 0, regenQuote: 0, sturmQuote: 0, nebelQuote: 0 }, wuchs: { decke: 1, wald: 1 }, eis: { zeit: 0 } };
     const vorher = deltaNull(dl); dl.meer.waterLevelM = 1e-12; zeile('ort.delta.null feuert', vorher && !deltaNull(dl), 'gepflanzt: der Spiegel 10⁻¹² m neben dem des Ankers → ROT');
     // Reise, Welle 3: der Wuchs ist ein Verhältnis-Feld — gepflanzt: am Anker trägt der Wald 0,999 statt 1 → ROT
     dl.meer.waterLevelM = 0; const vorW = deltaNull(dl); dl.wuchs.wald = 0.999; zeile('ort.delta.wuchs feuert', vorW && !deltaNull(dl), 'gepflanzt: das Wald-Verhältnis am Anker 0,999 → ROT'); }
@@ -1466,8 +1466,15 @@ function neigungZeile(Q, og, ohneHeimat) {
 // keiner) und jede Antwort der 9 Saaten, deren Anker unter dem Eis lag und auf der Stufe der Eis-Zeit neu gesucht wird (12 420 = 9 × 1 380:
 // Klima, Wetter, Wuchs, Wildnis gegen den neuen Anker; Linse anker.eis). Höhe, Land, Kontinent und Meer stehen bit-gleich an 138 000,
 // die Gipfel-Suche 2 804 Gipfel, 99,0 % an konvergenter Grenze wie vorher. Ohne die Stufe stand die Eis-Zeit an 9 816 Antworten auf −1.
+// NEU EINGEFROREN mit dem Streichen des Orts (Karte 2 planet.geologie.platten#1, Zweig wetter-lagen): vorher b1545ac3 / 34fd43fc, nachher
+// 254ce1f7 / 23f9c8d9. Neu sind NUR die zwei Wildnis-Felder streichC · streichS (der Tensor des Streichens aus drei Hüllen-Punkten); jede
+// andere Zahl jeder Antwort steht bit-gleich (300 Orte ohne die zwei Felder: SHA 8b04f9bf alt = neu), die Relief-Punkte je Ort bleiben 2,00
+// (die Hülle 2,26 → 5,26), die Gipfel-Suche 2 804 Gipfel, 99,0 % an konvergenter Grenze wie vorher.
+// Neu eingefroren (Karte 2 planet.geologie.gebirge#1): 254ce1f7 / 23f9c8d9 → 45badbca / 218d7630. Neu sind NUR das Wildnis-Feld faltung
+// (glatt(0,01, 0,08, orogenStaerke)) und krusteAlterMa (das Alter der Scholle, das `tafel` schon las); ohne die zwei steht jede Antwort
+// bit-gleich (300 Orte: SHA c49f3460 alt = neu), keine Punkt-Frage mehr, die Gipfel-Suche 2 804 Gipfel, 99,0 % wie vorher.
 const FRAGE_SAATEN = 100, FRAGE_PUNKTE_JE_ORT = 2;
-const FRAGE_SHA = { alle: 'b1545ac3a13a6f9c4ee01693af8294730336f67a14aba6aec78a8ba289951080', erste: '34fd43fcf43764758175b3a9583913c9f45ab5e8b9166bdf03773b102484682d' };
+const FRAGE_SHA = { alle: '45badbca1f77d6e5168de48f8caa11c452a75932f7a3a3b65d93957c58c881c4', erste: '218d7630419ddb3384a6e678c69e5c143a144d5257f603baaccee68f3092c864' };
 const frageSaat = (i) => (i === 0 ? 'anazh-realm-seed' : 'zsp-' + (i - 1));
 const FRAGE_ORTE = (() => { const L = []; for (let b = -66; b <= 66; b += 6) for (let l = -180; l < 180; l += 6) L.push([b, l]); return L; })();
 // die Antwort des Fadens als Zahlen in fester Folge (wörtlich planetOrtAuftrag) — bit-genau gehasht, nie über JSON (−0, NaN)
@@ -1729,7 +1736,7 @@ function jahreszeit(Q, og, ortVon) { // ortVon (Selbsttest): der gepflanzte Tät
       const o = (ortVon || Q.planetOrt)(S, b * RAD, l * RAD, og), d = o.delta, wo = s + ' ' + b + '°/' + l + '°';
       // der Teil `ort`, wie ihn der Faden des Spiels reicht (voxel-worker `planetOrtAuftrag`)
       const teil = { samen: s, version: Q.VERSION, breite: b, laenge: l, zeitMa: 0, delta: { klima: { sommer: d.klima.sommer, winter: d.klima.winter, tagAmp: d.klima.tagAmp, sommerPhase: d.klima.sommerPhase, spendeVerh: d.klima.spendeVerh },
-        meer: { waterLevelM: d.meer.waterLevelM }, wetter: { regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote, nebelQuote: d.wetter.nebelQuote }, wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald }, eis: { zeit: d.eis.zeit }, wildnis: Object.assign({}, d.wildnis) } };
+        meer: { waterLevelM: d.meer.waterLevelM }, wetter: { regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote, nebelQuote: d.wetter.nebelQuote, windX: d.wetter.windX, windZ: d.wetter.windZ, front: d.wetter.front }, wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald }, eis: { zeit: d.eis.zeit }, wildnis: Object.assign({}, d.wildnis) } };
       let O; try { O = G.ortGesetz(teil); } catch (e) { F.bruch.push(wo + ' ' + e.message.split('\n')[0]); continue; }
       const K = O.klimaHeute, y = o.stauchung * p.hoeheM, tOrt = K.sommer - O.kuehlungKJeM * y, T = wo + ' Sommer ' + K.sommer.toFixed(1) + ' / Winter ' + K.winter.toFixed(1) + ' °C';
       if (K.sommer - K.winter < F.spanneMin) F.spanneMin = K.sommer - K.winter;

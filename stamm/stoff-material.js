@@ -350,13 +350,34 @@ class AnazhRealm_stoff_material {
     // zur selben Bild-Uhr — dasselbe Objekt, kein Neubau je Frage (die Leser schreiben es nie).
     _windDirAt(tSec) {
         const saat = AnazhRealm._saatJe(this);
-        const M = this._windDirMerk || (this._windDirMerk = { t: NaN, saat: null, d: null });
-        if (M.t !== tSec || M.saat !== saat) {
-            M.d = globalThis.__phytoCore.windRichtung(saat, tSec);
+        const wind = this._windOrt();
+        const M = this._windDirMerk || (this._windDirMerk = { t: NaN, saat: null, wind: null, d: null });
+        if (M.t !== tSec || M.saat !== saat || M.wind !== wind) {
+            M.d = globalThis.__phytoCore.windRichtung(saat, wind, tSec);
             M.t = tSec;
             M.saat = saat;
+            M.wind = wind;
         }
         return M.d;
+    }
+
+    // DER WIND DES ORTS (Karte 2 planet.wetter.lagen#4): der EINE Zugang jedes Wind-Lesers der Welt zum Wind des Planeten —
+    // der Anker der Heimat (`_windAnker`, die Antwort des Planet-Fadens mit der Sonne, `_sonnenAnkerFragen`) plus das Δ des
+    // Orts einer Reise (`_gelaende().ort.wetter` windX/windZ/front; die Heimat: null) → phyto-core `windAmOrt` { x, z, front }.
+    // Vor der Antwort des Ankers weht der Wind der Bühne (phyto-core `BUEHNE_WIND`, wie die Sonne am Ort der Bühne steht,
+    // `BUEHNE_BAHN`); die Ankunft wartet auf den Anker (Term „licht“). EIN Objekt je Anker und Ort (die Leser fragen je Bild
+    // hunderte Male und schreiben es nie). Leser: `_windDirAt` (Gras, Krone, Wasser, Rauch, Tuch, Ohr, Nase), das Wetter am
+    // Ort (`_wetterAmOrt`, `_wetterFeldAm`), der Zug der Wolken (`_wolkenWind`), die Wärme der Lage (`_luftmasseWaerme`), die
+    // Wetterseite des Alters (`_alterWind`).
+    _windOrt() {
+        const A = this._windAnker;
+        if (!A) return globalThis.__phytoCore.BUEHNE_WIND;
+        const d = this._gelaende().ort.wetter;
+        const M = this._windOrtMerk;
+        if (M && M.anker === A && M.delta === d) return M.wind;
+        const wind = Object.freeze(globalThis.__phytoCore.windAmOrt(A, d));
+        this._windOrtMerk = { anker: A, delta: d, wind };
+        return wind;
     }
 
     // DER EINE WIND AM ORT (wetter.K5) — jeder Wind-Leser der Welt liest ihn (Gras und Krone über die Uniforms, Wasser,
@@ -3504,10 +3525,27 @@ class AnazhRealm_stoff_material {
             // (`felsZufall`) — ausgeschrieben stand jede Ziehung 78-mal im Boden-Programm (96 050 → 149 521 Zeichen WGSL), und
             // swiftshader übersetzte sie vor dem ersten Bild. Die Welle liest der Graph (EINE Probe im Rausch-Atlas, `felsWelle`)
             // und reicht sie hinein; der Aufruf steht im Zweig (die Wiese zahlt ihn nicht).
-            const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z);
+            // DIE GEOLOGIE DER LAGE (Karte 2 planet.geologie.gebirge#1): Streichen, Einfallen und Faltung der Bänke sind Gesetz des
+            // Orts (gelaende-core `felsGeologie`) — fünf Uniforms, je Bild aus der Lage der Welt gelesen (gemerkt je Erbgut); der
+            // Vertex (`felsStoff`) liest dieselbe Geologie. Die Heimat trägt `FELS_GEO_HEIMAT` (Faltung 0: dieselbe Fläche).
+            const _geoU = (f) =>
+                _T
+                    .uniform(f(GK.felsGeologie(this._gelaende())))
+                    .onRenderUpdate(() => f(GK.felsGeologie(this._gelaende())));
+            const _geo = {
+                te: _geoU((g) => g.te),
+                cs: _geoU((g) => g.cs),
+                sn: _geoU((g) => g.sn),
+                amp: _geoU((g) => g.amp),
+                k: _geoU((g) => g.k),
+            };
+            // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
+            // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
+            // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
+            const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
-                .Fn(([x, y, z, w]) => {
-                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w);
+                .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
+                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
                     return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
                 })
                 .setLayout({
@@ -3518,9 +3556,17 @@ class AnazhRealm_stoff_material {
                         { name: "y", type: "float" },
                         { name: "z", type: "float" },
                         { name: "w", type: "float" },
+                        { name: "te", type: "float" },
+                        { name: "cs", type: "float" },
+                        { name: "sn", type: "float" },
+                        { name: "amp", type: "float" },
+                        { name: "k", type: "float" },
                     ],
                 });
-            const _feinV = AnazhRealm._zweigTSL(_T)(_felsFn(wp.x, wp.y, wp.z, _welle), _gate);
+            const _feinV = AnazhRealm._zweigTSL(_T)(
+                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
+                _gate
+            );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
             const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
             const _rockCol = _felsGrund.mul(_fein);

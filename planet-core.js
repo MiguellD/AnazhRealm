@@ -3025,7 +3025,7 @@
   // am Anker ist jedes Feld +0 (x − x) und das Verhältnis 1 — die Heimat bleibt byte-gleich ohne Bedingung. Kein Aufrufer rechnet Δ nach.
   // Die Jahres-Phase reist als Δ wie jede Größe (Reise K): 0, wo der Sommer des Orts in der Phase der Heimat liegt, sonst 0,5 — ein
   // Leser, der die absolute Phase läse, gäbe einer Heimat mit Süd-Anker den Sommer im Winter.
-  const ORT_DELTA_WETTER = ['windX', 'windZ', 'regenQuote', 'sturmQuote', 'nebelQuote'];
+  const ORT_DELTA_WETTER = ['windX', 'windZ', 'front', 'regenQuote', 'sturmQuote', 'nebelQuote'];
   // Reise, Welle 3: der Wuchs des Orts reist als Verhältnis zum Anker wie die Spende — am Anker genau 1 (x / x). Trägt der Anker
   // selbst nichts (0), fehlt das Maß: das Verhältnis ist 1, der Wuchs der Heimat gilt (immer endlich — der Ort reist als JSON).
   const ORT_WUCHS = ['decke', 'wald'];
@@ -3136,7 +3136,13 @@
       trog: klemm(rTr, glatt(16, -2, tJs)),
       ks: klemm(rKs, 3 + 12 * konv),
       tafel: klemm(rTa, glatt(400, 1500, _orP.randAbstandKm) * glatt(1500, 3500, schAlter)),
+      // DIE FALTUNG (Karte 2 planet.geologie.gebirge#1): die Bänke falten, wo die Kruste gestaucht wurde — orogenStaerke trägt das aktive
+      // Gebirge UND das Gedächtnis der Nähte (eine Falte bleibt gefaltet, wenn das Gebirge erlischt); ab 400 m Gebirgs-Hub (st 0,08) die
+      // volle Faltung, unter 50 m (st 0,01) keine. Der Kraton ohne Orogen trägt 0: flach lagernde Tafel wie die Heimat.
+      // Kein Regler der Landform: das Feld der Geologie des Orts (gelaende-core ORT_GEOLOGIE, 0 … 1 — glatt trägt den Rand selbst).
+      faltung: glatt(0.01, 0.08, st),
     };
+    o.krusteAlterMa = schAlter;   // das Alter der Scholle — der Kraton der Station gebirge#1 (> 1 500 Ma, wie `tafel`)
     // das Meer der Zeit: das Becken (meerKm, 10-Ma-Fächer) und das Eis der Bahn (planetKlimaGlobal meerGlazialM, Erd-Meter) — beide in der
     // Stauchung des Ort-Gesetzes; heute ist das Eis 0 (dieselben Bytes)
     const G = planetKlimaGlobal(plan, S.zeitMa);
@@ -3148,7 +3154,13 @@
       sommerPhase: sued === warmHoch ? (kh.sommerPhase + 0.5) % 1 : kh.sommerPhase, tagAmp: 0.5 * K.tagAmpC, tagGipfel: kh.tagGipfel, jahrTage: kp.jahrTage, spendeMm: K.abflussMm };
     const aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
     const wl = Math.sqrt(K.windOst * K.windOst + K.windNord * K.windNord);
+    // DIE FRONT DES ORTS (Karte 2 planet.wetter.lagen#4): der Anteil der Zyklonen-Familie der Polarfront (Bjerknes & Solberg 1922) —
+    // sie zieht in der Westwind-Zone (dieselbe Zone wie planetKlimaR `wwZ`: flach von 1,4·w bis 1,9·w, Rampen bis w und 2,3·w), im
+    // Passat und im polaren Ost-Wind keine. Leser: phyto-core `windSaat` (die Drehung der Lage am Ort, ψ ∝ front); der Wind des Orts
+    // reist wie jede Größe: der Anker trägt ihn der Heimat (voxel-worker `planetAnker`), die Reise ihr Δ (Ort − Anker).
+    const wz = G.zellBreite, front = glatt(wz, 1.4 * wz, aphi) * glatt(2.3 * wz, 1.9 * wz, aphi);
     o.wetter = { windX: wl > 1e-9 ? -K.windOst / wl : 0, windZ: wl > 1e-9 ? K.windNord / wl : 0,   // wohin der Wind weht, Spiel-(x Ost, z Süd)
+      front,
       regenQuote: K.niederschlagMm / (K.niederschlagMm + 900),   // gesetzt
       // klima-kontinent: der Sturm ist Wind UND Regen (WX_GESETZ sturm.rain 1) — sein Regen fällt nach demselben Relief wie der
       // Niederschlag (Sperre · Föhn · Hub, K.relief; ohne Anstieg luvwärts genau 1). Der Nebel ist der Anteil der regenfreien Zeit
@@ -3165,7 +3177,53 @@
       foerderKm3Ma: _orP.vulkanAktiv ? (_orP.vulkanArt === VULKAN_ART.hotspot ? 8 : 0.6) : 0 };   // dieselbe Regel wie planetVulkane
     o.rand = { art: _orP.randArt, abstandKm: _orP.randAbstandKm, rateCmA: _orP.randRateCmA };
     o.stauchung = sv;
+    streichenAmOrt(S, breite, laenge, reglerZeile(og, 'streichC'), o.wildnis);
     return o;
+  }
+  // DAS STREICHEN DES ORTS (Karte 2 planet.geologie.platten#1): der Gürtel streicht quer zum Gefälle seiner Gebirgs-Höhe (tGeb =
+  // max(Orogen, Gedächtnis)), gelesen an drei Punkten der Hülle (Schritt 30 km, Ost und Nord; die Hülle ist der Regenschatten-Leser,
+  // kein Relief-Punkt: ort.frage.punkte bleibt 2). Die Streckung m wächst mit dem Gefälle — die Flanke des Keils trägt die Falten
+  // (kritischer Keil, Davis, Suppe & Dahlen 1983: Oberflächen-Neigung 1–4° in Falten-Überschiebungs-Gürteln), der Kern mit Gefälle 0
+  // und das Kraton ohne Gebirge bleiben isotrop. 1 km je 100 km ⇒ m = 1 (gesetzt; geeicht am Band der realen Regionen, gelaende-core
+  // `grossform`). Der Tensor reist als m·(cos 2θ, sin 2θ) des Streichens, Spiel-x Ost, Spiel-z Süd.
+  const STREICHEN = Object.freeze({ schrittKm: 30, gefaelleJeStreckung: 0.01 });
+  const _stR = new Float64Array(3);
+  function gebirgeHuelle(S, breite, laenge) { planetRichtung(breite, laenge, _stR); punktKern(S, _stR[0], _stR[1], _stR[2], 400, true); return PK.tGeb; }
+  function streichenAmOrt(S, breite, laenge, zeile, wildnis) {
+    const d = STREICHEN.schrittKm, R = S.R, cb = Math.max(0.05, kcos(breite));
+    const h0 = gebirgeHuelle(S, breite, laenge), hO = gebirgeHuelle(S, breite, laenge + d / (R * cb)), hN = gebirgeHuelle(S, breite + d / R, laenge);
+    const gx = (hO - h0) / d, gz = -(hN - h0) / d, g2 = gx * gx + gz * gz;   // das Gefälle im Spiel-Rahmen (z Süd)
+    if (!(g2 > 0)) { wildnis.streichC = 0; wildnis.streichS = 0; return; }
+    const m = Math.min(zeile.max, Math.sqrt(g2) / STREICHEN.gefaelleJeStreckung);
+    // das Streichen steht senkrecht zum Gefälle: 2θ_t = 2θ_g + 180° ⇒ (cos, sin) wechseln das Vorzeichen
+    wildnis.streichC = -m * (gx * gx - gz * gz) / g2; wildnis.streichS = -m * 2 * gx * gz / g2;
+  }
+
+  // DER GROSS-TERM (Entscheid 28.11.: die Planeten-Höhe wird der Groß-Term der lokalen Welt — Karte 2 planet.geologie.platten#1 und
+  // gebirge#1 an EINER Wurzel): die Höhe des Planeten (planetPunktR, fuss 16 — dasselbe Band wie der Ort) auf einem Gitter um den Ort im
+  // Spiel-Rahmen (x Ost, z Süd; die winkeltreue Fläche 0 wie planetFlaeche: Richtung = auf + tan(x/R)·Ost + tan(z/R)·Süd), gegen die
+  // Mitte, in Spiel-Metern der Stauchung des Ort-Gesetzes (s_v · Erd-m — dieselbe Zahl, mit der das Meer des Orts reist). Gemessen
+  // (Saat anazh-realm-seed): Spanne der Region 100 × 100 km am Gebirgs-Kern 3,8–9,1 km Erd = 226–534 m Spiel; im Kreis 50 km um 51
+  // Land-Orte Hub über die Mitte P90 30 m, max 168 m, Senke P10 −109 m. Einmal je Geburt (65 × 65 Punkte zu 4 km = ±128 km; das Band
+  // ≥ 32 km trägt 8 Punkte je Welle), gelesen von gelaende-core `grossTerm` (bikubisch, C¹) — nie je Punkt im Takt. Die Werte auf
+  // 1 cm gerundet: das Feld reist als JSON, Wirt und Faden lesen dieselben Zahlen.
+  const GROSS = Object.freeze({ schrittKm: 4, halb: 32, fussKm: 16 });
+  const _grP = {};
+  function planetGrossFeld(S, breite, laenge, sv) {
+    pruefScheibe(S);
+    if (!(sv > 0) || !Number.isFinite(sv)) throw new Error('planetGrossFeld: die Stauchung des Ort-Gesetzes fehlt (' + sv + ') (K10)');
+    const R = S.R, sb = ksin(breite), cb = kcos(breite), sl = ksin(laenge), cl = kcos(laenge);
+    const ax = cb * cl, ay = sb, az = cb * sl, ox = -sl, oz = cl, sx = sb * cl, sy = -cb, sz = sb * sl;   // auf · Ost · Süd (= −Nord)
+    const n = 2 * GROSS.halb + 1, h = new Array(n * n), h0 = planetPunktR(S, ax, ay, az, GROSS.fussKm, _grP);
+    for (let j = 0; j < n; j++) {
+      const tv = tanK(((j - GROSS.halb) * GROSS.schrittKm) / R);
+      for (let i = 0; i < n; i++) {
+        const tu = tanK(((i - GROSS.halb) * GROSS.schrittKm) / R);
+        let x = ax + tu * ox + tv * sx, y = ay + tv * sy, z = az + tu * oz + tv * sz; const l = Math.sqrt(x * x + y * y + z * z); x /= l; y /= l; z /= l;
+        h[j * n + i] = Math.round((planetPunktR(S, x, y, z, GROSS.fussKm, _grP) - h0) * sv * 100) / 100;
+      }
+    }
+    return { schrittM: GROSS.schrittKm * 1000, n, h };
   }
 
   // G3.2 die Terme des zuletzt gerechneten Punkts (planetPunktR davor), für die Linse, die den Täter eines Sprungs nennt
@@ -3203,7 +3261,7 @@
     planetPlan, planetScheibe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    planetAnker, planetFlaeche, planetKarteVon, planetOrt, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
+    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
   });

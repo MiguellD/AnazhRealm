@@ -1499,6 +1499,10 @@ function planetAnker(msg) {
     // der Körper reist mit: die Sonnenbahn der Welt liest Schiefe und Drehsinn des Planeten, der Mond seinen Radius (die
     // Parallaxe, `_sonnenBahn`)
     const K = plan.koerper;
+    // DER WIND DER HEIMAT (Karte 2 planet.wetter.lagen#4): der Wind des Planeten am Anker — wohin er weht und der Anteil der Front
+    // (planet-core `planetOrt(...).wetter`), absolut; der Leser ist der Wind der Welt (`_windOrt` → phyto-core `windSaat`)
+    const og = G.ortGesetz();
+    const ow = P.planetOrt(P.planetScheibe(plan, 0), A.breite, A.laenge, og).wetter;
     return {
         samen: msg.samen,
         version: P.VERSION,
@@ -1508,6 +1512,7 @@ function planetAnker(msg) {
         neigungRad: K.neigungRad,
         drehsinn: K.drehsinn,
         radiusKm: K.radiusKm,
+        wind: { x: ow.windX, z: ow.windZ, front: ow.front },
     };
 }
 // DER ORT AUF DEM PLANETEN IM FADEN (Reise, Schnitt 3): EIN Auftrag für Ort UND Zeit — die Scheibe zur Zeit `zeitMa` (die Zeit ist
@@ -1537,6 +1542,15 @@ function planetOrtAuftrag(msg) {
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
         stauchung: o.stauchung,
+        // DIE ZONE DES ORTS (Karte 2 planet.geologie.gebirge#1): Kollision (das aktive Orogen) oder Kraton (alte Kruste ohne Orogen) —
+        // der Leser der Station misst daran das Einfallen der Wände (gelaende-core `felsEinfall`); dieselbe Probe wie `hoeheM`
+        orogenAktiv: p.orogenAktiv,
+        orogenAlterMa: p.orogenAlterMa,
+        orogenStaerke: p.orogenStaerke,
+        krusteAlterMa: o.krusteAlterMa,
+        // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
+        // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
+        ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
         delta: {
             klima: {
                 sommer: d.klima.sommer,
@@ -1550,6 +1564,11 @@ function planetOrtAuftrag(msg) {
                 regenQuote: d.wetter.regenQuote,
                 sturmQuote: d.wetter.sturmQuote,
                 nebelQuote: d.wetter.nebelQuote,
+                // DER WIND DES ORTS (Karte 2 planet.wetter.lagen#4): wohin der Planet weht und der Anteil der Front, als Δ zum Anker —
+                // der Leser bildet Anker + Δ (`_windOrt`); bis hier fiel er am Faden, kein Leser las den Wind des Planeten
+                windX: d.wetter.windX,
+                windZ: d.wetter.windZ,
+                front: d.wetter.front,
             },
             wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald },
             eis: { zeit: d.eis.zeit },
