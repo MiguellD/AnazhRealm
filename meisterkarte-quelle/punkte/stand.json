@@ -14979,7 +14979,7 @@
   },
   "karte2.leben.wasser.bild": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.bild#1 radeon: ungemessen (R10) — zuletzt an 91d79ae2: Deckel 75 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 55.4 s) · karte2.leben.wasser.bild#1 gtx: ungemessen (R10) — zuletzt an 91d79ae2: Deckel 116 s gerissen: Stille seit 26.6 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 81 · karte2.leben.wasser.bild#2 radeon: ungemessen (R10) · karte2.leben.wasser.bild#2 gtx: ungemessen (R10) · karte2.leben.wasser.bild#3 radeon: ungemessen (R10) · karte2.leben.wasser.bild#3 gtx: ungemessen (R10) · karte2.leben.wasser.bild#4 radeon: ungemessen (R10) · karte2.leben.wasser.bild#4 gtx: ungemessen (R10) · karte2.leben.wasser.bild#5 radeon: ungemessen (R10) · karte2.leben.wasser.bild#5 gtx: ungemessen (R10) · karte2.leben.wasser.bild#6 radeon: ungemessen (R10) · karte2.leben.wasser.bild#6 gtx: ungemessen (R10) · karte2.leben.wasser.bild#7 radeon: ungemessen (R10) · karte2.leben.wasser.bild#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.bild#1 radeon: ungemessen (R10) — zuletzt an 91d79ae2: Deckel 75 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 55.4 s) · karte2.leben.wasser.bild#1 gtx: ungemessen (R10) — zuletzt an 0cff336f: Deckel 116 s gerissen: Stille seit 25.2 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 81 · karte2.leben.wasser.bild#2 radeon: ungemessen (R10) · karte2.leben.wasser.bild#2 gtx: ungemessen (R10) · karte2.leben.wasser.bild#3 radeon: ungemessen (R10) · karte2.leben.wasser.bild#3 gtx: ungemessen (R10) · karte2.leben.wasser.bild#4 radeon: ungemessen (R10) · karte2.leben.wasser.bild#4 gtx: ungemessen (R10) · karte2.leben.wasser.bild#5 radeon: ungemessen (R10) · karte2.leben.wasser.bild#5 gtx: ungemessen (R10) · karte2.leben.wasser.bild#6 radeon: ungemessen (R10) · karte2.leben.wasser.bild#6 gtx: ungemessen (R10) · karte2.leben.wasser.bild#7 radeon: ungemessen (R10) · karte2.leben.wasser.bild#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.bild#1",
@@ -14997,7 +14997,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an 91d79ae2: Deckel 116 s gerissen: Stille seit 26.6 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 81",
+     "grund": "ungemessen (R10) — zuletzt an 0cff336f: Deckel 116 s gerissen: Stille seit 25.2 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 81",
      "ungemessen": true,
      "beide": true
     },
@@ -15227,7 +15227,7 @@
   },
   "karte2.leben.wasser.netz": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 fischHubJePegelHub 0,845 × Pegel-Hub gegen Soll ≥ 0,8 × Pegel-Hub ✓ · fluchtAbstandM 8,365 m gegen Soll ≥ 3 m ✓ · Zeuge: die Welt geändert an 2d6a0447 gtx — offen: karte2.leben.wasser.netz#1 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.netz#3 radeon: Linse seit der Messung geändert (R6: scripts/diag-kreatur-leben.cjs, scripts/lib/kreatur-mensch.cjs, scripts/lib/kreatur-proben.cjs +1) · karte2.leben.wasser.netz#3 gtx: ungemessen (R10) · karte2.leben.wasser.netz#4 radeon: ungemessen (R10) · karte2.leben.wasser.netz#4 gtx: ungemessen (R10) · karte2.leben.wasser.netz#5 radeon: ungemessen (R10) · karte2.leben.wasser.netz#5 gtx: ungemessen (R10) · karte2.leben.wasser.netz#6 radeon: ungemessen (R10) · karte2.leben.wasser.netz#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 fischHubJePegelHub 0,845 × Pegel-Hub gegen Soll ≥ 0,8 × Pegel-Hub ✓ · fluchtAbstandM 8,365 m gegen Soll ≥ 3 m ✓ · Zeuge: die Welt geändert an 2d6a0447 gtx — offen: karte2.leben.wasser.netz#1 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.netz#3 radeon: Linse seit der Messung geändert (R6: scripts/diag-kreatur-leben.cjs, scripts/lib/kreatur-mensch.cjs, scripts/lib/kreatur-proben.cjs +1) · karte2.leben.wasser.netz#3 gtx: ROT: S3 die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr) an 0cff336f · karte2.leben.wasser.netz#4 radeon: ungemessen (R10) · karte2.leben.wasser.netz#4 gtx: ungemessen (R10) · karte2.leben.wasser.netz#5 radeon: ungemessen (R10) · karte2.leben.wasser.netz#5 gtx: ungemessen (R10) · karte2.leben.wasser.netz#6 radeon: ungemessen (R10) · karte2.leben.wasser.netz#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.netz#1",
@@ -15281,10 +15281,10 @@
      "id": "karte2.leben.wasser.netz#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true
+     "zahl": "S3 die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 25.2 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 81.0 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+     "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
+     "grund": "ROT: S3 die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "r6": "naehe"
     },
     {
      "id": "karte2.leben.wasser.netz#4",
@@ -15344,7 +15344,7 @@
   },
   "karte2.leben.wasser.rhythmen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.rhythmen#2 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#3 radeon: Linse seit der Messung geändert (R6: scripts/diag-kreatur-leben.cjs, scripts/lib/kreatur-mensch.cjs, scripts/lib/kreatur-proben.cjs +1) · karte2.leben.wasser.rhythmen#3 gtx: ungemessen (R10) · karte2.leben.wasser.rhythmen#4 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#4 gtx: ungemessen (R10) · karte2.leben.wasser.rhythmen#5 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#5 gtx: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.rhythmen#2 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#3 radeon: Linse seit der Messung geändert (R6: scripts/diag-kreatur-leben.cjs, scripts/lib/kreatur-mensch.cjs, scripts/lib/kreatur-proben.cjs +1) · karte2.leben.wasser.rhythmen#3 gtx: ROT: S3 die Leiter leben.wasser.rhythmen ist im Lauf nicht gemessen (die Probe endete vor ihr) an 0cff336f · karte2.leben.wasser.rhythmen#4 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#4 gtx: ungemessen (R10) · karte2.leben.wasser.rhythmen#5 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#5 gtx: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.rhythmen#2",
@@ -15378,10 +15378,10 @@
      "id": "karte2.leben.wasser.rhythmen#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true
+     "zahl": "S3 die Leiter leben.wasser.rhythmen ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 25.2 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 81.0 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+     "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
+     "grund": "ROT: S3 die Leiter leben.wasser.rhythmen ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "r6": "naehe"
     },
     {
      "id": "karte2.leben.wasser.rhythmen#4",
@@ -37625,17 +37625,19 @@
    "ultiversum.K5#1 headless",
    "ultiversum.K5#2 headless",
    "karte2.leben.wasser.netz#3 radeon",
+   "karte2.leben.wasser.netz#3 gtx",
    "karte2.leben.wasser.rhythmen#3 radeon",
+   "karte2.leben.wasser.rhythmen#3 gtx",
    "karte2.same.kopplung.ereignis#2 gtx",
    "karte2.same.kopplung.gewalt#1 gtx",
    "karte2.same.kopplung.kohaerenz#1 gtx",
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3336
+  "ohne": 3334
  },
  "kopfVoll": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
- "zeit": "2026-11-29T17:03:35.553Z",
+ "zeit": "2026-11-29T17:10:12.191Z",
  "vorher": "0cff336f",
  "bilanz": {
   "gewinn": [],
