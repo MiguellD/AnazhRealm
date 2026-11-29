@@ -4105,9 +4105,23 @@ class AnazhRealm_siedlung_bewohner {
         return pts;
     }
 
+    // DER BODEN DES BEWOHNERS (Lehre 22, leib.K2): der Stand-Leser der Sicht (`_standSicht`) um seinen Träger — derselbe, auf
+    // dem der Fuß des Spielers (`_gaitBodenY`) und die Pfote des Tiers (`_kreaturFussBoden`) stehen: die Boden-Karte des
+    // gezeichneten Mesh im STAND_SICHT_BAND um den Träger, außerhalb das Gesetz am Punkt; ohne Karte (fern, ungebaut) und ohne
+    // Boden im Band das Gesetz unter dem Träger (`_koerperBodenUnter`). Bis hier las der Bewohner den Voxel-Grund allein:
+    // Surface-Nets auf 1,8 m zeichnet den Boden bis ±0,5 m neben dem Gesetz (Lehre 22), und in stadt-voll standen die Sohlen der
+    // Bewohner −53 … +19 cm im gezeichneten Pflaster (Augen-Befund 29.11.: bis zum Knie). Band nach Winter (1992, Phys Ther
+    // 72:45, Fuß-Bahn im Gang): die Zehe schwingt 1,29 ± 0,4 cm über dem Boden, der Stand liegt auf ihm — eine Sohle mehr als
+    // 5 cm neben dem gezeichneten Boden liegt außerhalb jedes Gangs (gate:kreatur-takt, Probe sohle). Leser: der Schritt
+    // (`_bewohnerSchritt`, Träger: die Sohle des letzten), die Geburt und die Ankunft (`_bewohnerStellen`, Träger: die Säule).
+    _bewohnerGrund(x, z, traeger) {
+        const k = this._standSicht(x, z, traeger, false);
+        return k !== traeger || this._bodenSichtAt(x, z) !== null ? k : this._koerperBodenUnter(x, traeger, z);
+    }
+
     // DER SCHRITT: der Leib geht `tempo · dt` Meter längs seines Wegs — oder mit dem Tempo des Ausweichens (`lenk`,
-    // `_bewohnerGehen`; nah am nächsten Punkt gilt der Punkt als erreicht) —, steht auf dem Boden jedes Körpers
-    // (`_koerperBodenUnter`, die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung), wendet sich mit der Wendegrenze des
+    // `_bewohnerGehen`; nah am nächsten Punkt gilt der Punkt als erreicht) —, steht auf dem gezeichneten Boden
+    // (`_bewohnerGrund`, die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung), wendet sich mit der Wendegrenze des
     // Steuer-Gesetzes zum Gang; am Ziel steht er (`da`), drinnen geht er ins Haus. Liefert, ob sich die Lage änderte.
     _bewohnerSchritt(b, dt, lenk = null) {
         const g = b.leib;
@@ -4147,8 +4161,8 @@ class AnazhRealm_siedlung_bewohner {
                 rest = 0;
             }
         }
-        // DER GRUND DES SCHRITTS (Lehre 22: Körper stehen auf dem Gesetz): der Boden unter dem Körper (`_koerperBodenUnter`, ab
-        // seiner Sohle — nie das Dach der Höhle; der Feld-Scan endet bis `BEWOHNER.sohleM` unter der Kante), je halben Meter
+        // DER GRUND DES SCHRITTS (Lehre 22: was auf dem Boden steht, steht auf dem gezeichneten): der Boden unter dem Leib
+        // (`_bewohnerGrund` um seine Sohle — die Karte im Band, sonst das Gesetz, nie das Dach der Höhle), je halben Meter
         // neu und je Schritt, wo eine Box des Blocker-Netzes in seine Reichweite kommt — dort urteilt die Wand an seiner Sohle;
         // die Stufe darauf trägt `_bewohnerTritt`. Bis mensch.K3 Staffel 2 trug auch dort der Grund des letzten halben Meters:
         // am Hang neben dem Sockel der Laterne #15942 stand der Gehende tiefer, als seine Wand ihn fragte. Es zählt die Box, nie
@@ -4170,7 +4184,7 @@ class AnazhRealm_siedlung_bewohner {
         const steht = b.wi >= pts.length || (x === g.position.x && z === g.position.z);
         const fern = !(b.grundH !== undefined && (x - b.grundX) ** 2 + (z - b.grundZ) ** 2 < halt * halt);
         if (box || fern || (steht && (x !== b.grundX || z !== b.grundZ))) {
-            const h0 = this._koerperBodenUnter(x, sohle, z);
+            const h0 = this._bewohnerGrund(x, z, sohle);
             const h = Number.isFinite(h0) ? h0 : sohle;
             const [dx, dz] = b.grundH === undefined ? [0, 0] : [x - b.grundX, z - b.grundZ];
             const k = box || steht || !(dx || dz) || dx * dx + dz * dz > 0.3 ? 0 : (h - b.grundH) / (dx * dx + dz * dz);

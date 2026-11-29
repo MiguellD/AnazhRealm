@@ -57,6 +57,7 @@ const DAUER_S = {
     todlage: 1,
     bewohner: 1013,
     begegnung: 42,
+    sohle: 29,
     tiersatz: 8,
     furcht: 33,
     lebensraum: 22,

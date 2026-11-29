@@ -119,10 +119,11 @@ class AnazhRealm_siedlung_menge {
         return this._gelenkGrenzen(S.gestalten[b.gestalt].mass.gelenk).grenzen[0].ab * (b.leib.scale.x || 1);
     }
 
-    // DER STAND DES LEIBS an (x, z): auf dem Boden jedes Körpers (Q4: die Fels-Grenze, nie das Dach), an der Tür auf ihrer
-    // Stufe (`_bewohnerTritt`) — die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung (Lehre 22). Leser: die Geburt, die Ankunft.
+    // DER STAND DES LEIBS an (x, z): auf dem gezeichneten Boden um den Boden jedes Körpers (`_bewohnerGrund`, Träger: Q4, die
+    // Fels-Grenze, nie das Dach), an der Tür auf ihrer Stufe (`_bewohnerTritt`) — die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung
+    // (Lehre 22). Leser: die Geburt, die Ankunft.
     _bewohnerStellen(b, g, x, z) {
-        const h0 = this._koerperBodenUnter(x, NaN, z);
+        const h0 = this._bewohnerGrund(x, z, this._koerperBodenUnter(x, NaN, z));
         const h = Number.isFinite(h0) ? this._bewohnerTritt(x, z, h0, h0) : 0;
         g.position.set(x, h + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse, z);
         [b.grundH, b.frist] = [undefined, null]; // der Grund des Schritts liest neu, er wählt neu
