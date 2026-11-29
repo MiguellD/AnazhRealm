@@ -443,8 +443,12 @@ const SPROSSEN = {
     "mensch.sport.kunst#1": {
         ort: "stadt-voll",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-mensch-sport.js:1134",
-        faecher: "jeder Bewohner der vollen Stadt im Akt einer Kunst um 10 Uhr draußen (Werk, Jagd, Fischfang, Zweikampf, Brett), 3 m vor ihm in seiner Blickrichtung, Augenhöhe 1,6 m, Blick auf 1,5 m, Klassen im Wechsel mit Reserve (bis 2 × je Posen je Klasse, höchstens je tragende Bilder je Klasse), 10 Uhr",
-        ordner: "mensch.sport.kunst.1-b2",
+        faecher: "jeder Bewohner der vollen Stadt im Akt einer Kunst um 10 Uhr draußen (Werk, Jagd, Fischfang, Zweikampf, Brett), 3 m vor ihm in seiner Blickrichtung, Augenhöhe 1,6 m, Blick auf 1,5 m, Klassen im Wechsel mit Reserve (bis 2 × je Posen je Klasse, höchstens je tragende Bilder je Klasse), 10 Uhr, je Pose eine Folge von 5 Bildern an derselben Kamera, 0,4 s Spiel dazwischen",
+        ordner: "mensch.sport.kunst.1-b3",
+        // die Station trennt Meister und Anfänger nur in der BEWEGUNG (k2-mensch-sport.js:1125: Züge, Streuung des Ausschlags,
+        // Teilbewegungen, Hüfte) — das Standbild trug sie nicht (29.11. am 0318bc05: 23 von 44, Schlagseite „Anfänger“ 35 von 44):
+        // je Pose eine Folge von 5 Bildern an derselben Kamera, 0,4 s Spiel zwischen je zweien (2 s, ein Zug der Kunst)
+        folge: { n: 5, ms: 400 },
         uhren: [10 / 24],
         frage: "Ist der Mensch in der Bildmitte ein Meister oder ein Anfänger seiner Kunst?",
         je: 22,
@@ -692,6 +696,8 @@ function pngMass(b) {
     return { breite: b.readUInt32BE(16), zeilen: b.readUInt32BE(20) };
 }
 const ordner = (s) => String(s).replace("#", ".");
+// der Takt zwischen zwei Bildern einer Folge: die Welt läuft ms Millisekunden im Loop des Spiels (`__loop`, scripts/werkbank.cjs:888), dann ruht sie
+const FOLGE_TAKT = (ms) => "__loop(true); try { await new Promise((ok) => setTimeout(ok, " + Math.round(+ms) + ")); } finally { __loop(false); } return true;";
 const nr = (i) => String(i + 1).padStart(2, "0");
 const sha256 = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
@@ -821,7 +827,7 @@ async function schiesse() {
             const s = stand();
             if (s.traegt >= max) break;
             if (s.A[i] || s.fest.has(P.basis) || voll(D, s.A, P)) continue;
-            if (Date.now() + 35000 > frist) {
+            if (Date.now() + 35000 * (D.folge ? D.folge.n : 1) > frist) {
                 frei = false;
                 break;
             }
@@ -881,7 +887,23 @@ async function schiesse() {
                     throw new Error(id + " Bild " + nr(i) + ": " + (m ? m.zeilen : 0) + " Zeilen < " + ZEILEN);
                 }
                 Object.assign(akte, { breite: m.breite, zeilen: m.zeilen, sha256: sha256(b), traegt: motiv(abnahme, P) });
-                if (!akte.traegt) fs.renameSync(datei, path.join(hier, "nicht", nr(i) + ".png"));
+                // DIE FOLGE (D.folge { n, ms }): trägt das erste Bild, schießt der Fächer an DERSELBEN Kamera n − 1 weitere, zwischen je
+                // zweien läuft die Welt ms Millisekunden (`__loop`, der Takt des Spiels) — das Blatt zeigt den Zug, nie ein Standbild
+                if (akte.traegt && D.folge) {
+                    akte.folge = [{ datei: path.basename(datei), sha256: akte.sha256 }];
+                    for (let k = 1; k < D.folge.n && akte.traegt; k++) {
+                        await evalSeite(port, FOLGE_TAKT(D.folge.ms), D.folge.ms + 30000);
+                        const dk = datei.replace(/\.png$/, "-" + (k + 1) + ".png"), rk = dk.replace(/\.png$/, "-rot.png");
+                        const ak = await ruf(port, "/bild", Object.assign({ datei: dk, w: 1280, h: 720 }, P.pose, P.mehr, D.wahl != null ? { wahl: D.wahl } : {}), 90000).catch((e) => ({ verbindung: e.message }));
+                        if (ak && ak.verbindung) throw new Error(id + " Bild " + nr(i) + " Folge " + (k + 1) + ": die Werkbank antwortet nicht (" + ak.verbindung + ")");
+                        const fk = [ak && ak.datei, dk, rk].find((f) => f && fs.existsSync(f)), bk = fk ? fs.readFileSync(fk) : null, mk = bk && pngMass(bk);
+                        if (fk && fk !== dk) fs.renameSync(fk, dk);
+                        const ok = !!mk && mk.zeilen >= ZEILEN && motiv(String(ak.abnahme || ak.fehler || "").slice(0, 300), P);
+                        if (bk) akte.folge.push({ datei: path.basename(dk), sha256: sha256(bk), abnahme: String(ak.abnahme || ak.fehler || "").slice(0, 200) });
+                        if (!ok) Object.assign(akte, { traegt: false, fehler: "Folge " + (k + 1) + " von " + D.folge.n + " trägt das Motiv nicht" });
+                    }
+                }
+                if (!akte.traegt) for (const f of [path.basename(datei)].concat((akte.folge || []).slice(1).map((x) => x.datei))) if (fs.existsSync(path.join(hier, "bild", f))) fs.renameSync(path.join(hier, "bild", f), path.join(hier, "nicht", f));
             }
             akte.sek = +((Date.now() - t) / 1000).toFixed(1);
             fs.writeFileSync(akteVon(i), JSON.stringify(akte, null, 1));
@@ -1022,6 +1044,10 @@ function selbsttest() {
     const V = QUER(quer((d) => Math.min(80, d / 8), (d) => Math.min(60, d / 8)), QUER_F), U = QUER(quer((d) => Math.min(60, (d / 160) ** 2 * 10), (d) => Math.min(70, (d / 160) ** 2 * 10)), QUER_F);
     const flach = QUER(quer(() => 0, () => -1), QUER_F), fsch = rumpf.startsWith("FEHLER") ? "" : SPROSSEN["planet.relief.formschatz#1"].rumpf();
     t("formschatz: die Pose steht quer zur Talachse auf der höheren Flanke in 0,5 × Randhöhe, der Blick auf die Gegenflanke; ohne Rand keine Pose", !!V && V.rand === 60 && V.pose.px === 240 && V.pose.py === 131.7 && V.pose.lx === -240 && V.pose.ly === 115 && V.pose.pz === 0 && !!U && U.pose.px < 0 && U.pose.lx > 0 && U.pose.py === 131.7 && flach === null && /QUER = function QUER\(w, F\)/.test(fsch) && /prof: mit\.abstaende\.map/.test(fsch) && !/w\.y \+ 8\)/.test(fsch));
+    // DIE FOLGE: Meister oder Anfänger trägt je Pose 5 Bilder an derselben Kamera, der Takt läuft den Loop des Spiels und hält ihn danach an
+    // (gültiger Seiten-Text); der Rumpf der Sprosse bleibt EINER (kein Zwilling), die Folge liegt in einem neuen Ordner
+    const KF = SPROSSEN["mensch.sport.kunst#1"], takt = FOLGE_TAKT(400);
+    t("die Folge: Meister oder Anfänger schießt je Pose 5 Bilder, 0,4 s Spiel dazwischen, der Loop läuft und ruht danach", !!KF.folge && KF.folge.n === 5 && KF.folge.ms === 400 && KF.ordner === "mensch.sport.kunst.1-b3" && /Folge von 5 Bildern/.test(KF.faecher) && /__loop\(true\)/.test(takt) && /finally \{ __loop\(false\); \}/.test(takt) && /setTimeout\(ok, 400\)/.test(takt) && (() => { try { new (Object.getPrototypeOf(async function () {}).constructor)(takt); return true; } catch { return false; } })() && Object.values(SPROSSEN).filter((d) => d.folge).length === 1);
     let wurf = "";
     try {
         seiteVon("k2-mensch-stadt.js", "mensch.stadt.groesse", "GIBTESNICHT");
