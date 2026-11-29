@@ -1582,6 +1582,11 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
     for (let i = 1; i < J.chl.length; i++) if (J.chl[i] > J.chl[iMax]) iMax = i;
     const tag = G.streuSchicht(breite, neigung, 0, 0.5, t, zufuhr, g);
     const nacht = G.streuSchicht(breite, neigung, 0, 0, t, zufuhr, g);
+    // DER FISCH FOLGT DER PRIMÄRPRODUKTION (karte2.leben.wasser.netz#3): das Netz des Orts aus der Produktion derselben Säule
+    // (tetrapoda `fischNetz`, Ryther 1969) — Stufen, Transfer, Schwarm und Räuber; der Satz der Reise nennt sie
+    if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
+    const T = self.__tetrapodaCore;
+    const N = T.fischNetz(J.pp, T.FISCH_GESETZ);
     return {
         bluetheMonat: Math.round(((iMax + 0.5) / J.chl.length) * 12 * 100) / 100,
         chlMax: Math.round(J.chl[iMax] * 1000) / 1000,
@@ -1590,6 +1595,13 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
         dslNachtM: Math.round(nacht.tiefeM),
         tiefeM: Math.round(t),
         zufuhr: Math.round(zufuhr * 1e4) / 1e4,
+        ppGC: Math.round(J.pp * 10) / 10,
+        fisch: {
+            stufen: Math.round(N.stufen * 100) / 100,
+            transfer: Math.round(N.transfer * 1000) / 1000,
+            schwarmG: Number(N.schwarmG.toPrecision(4)),
+            raeuberG: Number(N.raeuberG.toPrecision(4)),
+        },
     };
 }
 
