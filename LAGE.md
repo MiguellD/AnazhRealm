@@ -2,6 +2,14 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 09:14 (29.11.) — Karte 2 = 167 von 1 718 · der Schöpfer startete ALLE sechs Karten · OMEN-Platte in meiner Hand
+
+- **Wort des Schöpfers 09:05: „du entscheidest für den omen champ“.** OMEN: 9,6 GB Roh-Archive nach D:\anazh-archiv umgezogen (Zahl und Bytes gleich), C: 5,2 → 14,5 GB; aufgetragen 09:02/09:10: acht alte Kopf-Ordner umziehen, neu Holbares löschen (p3/messplatz/koord 7,4 · alte Bäume · Absturz-Abbilder) je mit Probe, Ziel ≥ 25 GB, Dauer-Regel im platte-dienst (Umzug vor dem Halt). Nie: Messungen, n0611-pm, .git, Runner. Die 20 GB von 08:16–08:22 bleiben ohne Namen (Verdacht Schattenkopien, ohne Admin nicht lesbar).
+- **Cloud-Bahnen jetzt (neun):** fisch-folgt-plankton (netz#3 · rhythmen#3, WIP 08:47) · raum-funktion (innen#3, WIP 09:02: 124 von 124 Werk-Bauten nur Wohnprogramm) · hang-halt (NEUE Sitzung führt weiter: OOM leben-formt-planet#2 → Reload-Boden → platten#1) · wind-wahl (alt, lebt) · getreide-feld (alt, lebt) · wetter-lagen · landmarken-9 · werk-am-ort-2 · dazu DREI aus Doppel-Starts umgeleitet (koordination 051e5213): **klee-stickstoff** (leben.oeko.stoffe#2) · **jungtier** (leben.tiere.lebenszyklus#2, der GTX 1050 abgenommen) · **regen-dach** (erleben.kopplung.klang#1). Binnen 45 min je Bahn den ersten WIP-Schub per `ls-remote` prüfen.
+- **Mein Bruch:** vier Karten lebender oder gelandeter Bahnen standen noch offen (kein `dismiss_task` nach ihrem ersten Schub) — Regel in Fach 1 CLOUD-BRIEF und in der Karte cloud-post.
+- **Stempel-Ketten laufen:** getreide-feld 8 (GPU-Probe GRÜN an OMEN 09:03) und mp-tuer-2 — Landung bei grüner Batterie; danach Auge am Messort acker.
+- **Prüfer-Straße Welle 2 läuft** (arten#1 Preis: Deckel der Leiter k2-leben.js:128 `sek: 25` reißt dreimal bei 25,0 s, ehe gattungProzent steht — Leiter zu eng für den Ort wiese; gebirge#1: der Deckel „zehn steilste Wände je Lage“ in FELS_AN k2-planet.js:1481 schneidet die Posen, kein Welt-Gesetz fehlt).
+
 ### NACHTRAG 08:54 (29.11.) — Karte 2 = 167 von 1 718 · z825 gelandet · Runde 52 · OMEN steht an der Platte · Prüfer-Straße: fünf Macher-Befunde, keine Buchung
 
 - **Karte:** 167 — seit 07:59 KEINE Buchung. Rate dieses Kontos 160 → 167 in 10 h (0,7 je Stunde) gegen 3,6 nötig. Ursache in Zahlen: von 239 Fronten stehen 96 an „Umfang nicht erzeugbar“, 62 an gemessenem ROT, 49 an „Leser fehlt“ — die Front braucht MACHER-Schnitte, nicht Läufe; dazu steht OMEN (der Bucher) seit 08:22 an der Platte. Handlung: jede Prüfer-Front bekommt ihren Macher mit Datei:Zeile (unten), Hand-Slots an OMEN laufen ohne Landung weiter, zwei Cloud-Karten warten auf den Klick des Schöpfers.
