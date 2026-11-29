@@ -331,6 +331,121 @@
         if (holz && klima.winter <= -3) return "schindel";
         return d;
     }
+    // DIE KISTEN DES MASS-BAUS (stadt-zehntausend-2): der Mass-Bau (`__nurMass`: `massBau`, `hausSolids`) liest von seinen ~2 300
+    // Boxen je Haus nur Box, Lage und Marke und wirft die Gruppe danach fort — er nimmt seine Meshes aus EINEM Vorrat, statt je Box
+    // ein Object3D zu bauen (r184: uuid aus vier Math.random, sechs defineProperty, zwei Matrix4 — 45 % des Exports, dazu 17 % GC;
+    // Node, 3 Kacheln von „dorf 7 9310“, 18,8 ms je Haus). Wer baut, merkt den Stand (`massKistenStand`) und gibt zurück, wenn er
+    // die Gruppe nicht mehr liest (`massKistenZurueck`) — eine Kiste dient erst nach der Rückgabe neu, nie zweimal in einem Bau.
+    // DIE RÜCKGABE BAUT AB: jede Gruppe, die eine zurückgegebene Kiste trug, steht danach leer — wer eine Gruppe des toten Baus
+    // hält, hält einen leeren Bau, nie einen fremden. DER FLÜGEL LEBT ÜBER DEN BAU HINAUS: ein Flügel (`userData.door`, `tueren()`),
+    // was unter ihm hängt und die Kette über ihm gehen nicht zurück — sein Leser hält ihn nach dem Bau (der Türblatt-Fang in
+    // gate:haus-fern T misst die Flügel der L1 an denen des Mass-Baus; kam der Flügel aus dem Vorrat, trug er im `hausSolids`
+    // desselben buildInstance einen anderen Teil des Hauses: L0 3 ≠ L1 4–6 Blätter in 32 Fällen).
+    var MASS_KISTEN = { T: null, mesh: { frei: [], n: 0 }, gruppe: { frei: [], n: 0 }, box: new Map(), boxen: 0 };
+    var MASS_BOXEN = 8192; // so viele Maße hält der Vorrat der Box-Geometrien (voll, fällt er ganz)
+    function massKistenStand() {
+        return [MASS_KISTEN.mesh.n, MASS_KISTEN.gruppe.n];
+    }
+    function massKistenZurueck(n) {
+        var K = MASS_KISTEN,
+            halt = null,
+            o,
+            i,
+            j,
+            V;
+        for (j = 0; j < 2; j++)
+            for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++)
+                if (V.frei[i].userData.door) for (o = V.frei[i]; o; o = o.parent) (halt || (halt = new Set())).add(o);
+        for (j = 0; j < 2; j++) {
+            for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++) {
+                var m = V.frei[i],
+                    g = m.parent,
+                    bleibt = false;
+                if (halt && !(bleibt = halt.has(m))) for (o = m; o && !bleibt; o = o.parent) bleibt = !!o.userData.door; // die Kette selbst, und was unter einem Flügel hängt
+                if (bleibt) V.frei[i] = null; // der Flügel und seine Kette behalten sich, der nächste Bau nimmt eine neue Kiste
+                else if (g) {
+                    if (!(halt && halt.has(g))) g.children.length = 0;
+                    m.parent = null;
+                }
+            }
+            V.n = n[j];
+        }
+        if (halt)
+            halt.forEach(function (h) {
+                // die Kette über dem Flügel trägt danach nur noch ihn, nie eine Kiste des nächsten Baus
+                if (!h.userData.door)
+                    h.children = h.children.filter(function (c) {
+                        return halt.has(c);
+                    });
+            });
+    }
+    function massKistenVon(T) {
+        var K = MASS_KISTEN;
+        if (K.T !== T) {
+            K.T = T;
+            K.mesh = { frei: [], n: 0 };
+            K.gruppe = { frei: [], n: 0 };
+            K.box = new Map();
+            K.boxen = 0;
+        }
+        return K;
+    }
+    // die Box-Geometrie eines Maßes, geteilt über jeden Mass-Bau (der Mass-Bau liest nur ihre Box; dieselben Float32-Ecken)
+    function massBox(T, lx, ly, lz) {
+        var K = massKistenVon(T),
+            a = K.box.get(lx),
+            b,
+            q;
+        if (!a) K.box.set(lx, (a = new Map()));
+        b = a.get(ly);
+        if (!b) a.set(ly, (b = new Map()));
+        q = b.get(lz);
+        if (!q) {
+            if (++K.boxen > MASS_BOXEN) {
+                K.box.clear();
+                K.boxen = 1;
+                K.box.set(lx, (a = new Map()));
+                a.set(ly, (b = new Map()));
+            }
+            b.set(lz, (q = new T.BoxGeometry(lx, ly, lz)));
+        }
+        return q;
+    }
+    // die Kiste frisch, wie `new THREE.Mesh(geo, mt)` (geo gesetzt) oder `new THREE.Group()` (geo null) sie stellt: Lage, Drehung,
+    // Maß, Matrizen, Marke, Name, Kinder
+    function massKiste(T, geo, mt) {
+        var V = massKistenVon(T)[geo ? "mesh" : "gruppe"];
+        var m = V.frei[V.n];
+        if (!m) V.frei[V.n] = m = geo ? new T.Mesh(geo, mt) : new T.Group();
+        else {
+            if (geo) {
+                m.geometry = geo;
+                m.material = mt;
+            }
+            m.parent = null;
+            m.children.length = 0;
+            m.position.set(0, 0, 0);
+            var dq = m.quaternion;
+            if (dq.x || dq.y || dq.z || dq.w !== 1) dq.set(0, 0, 0, 1); // die Drehung zieht die Euler-Lage nach (nur, wo eine stand)
+            m.scale.set(1, 1, 1);
+            m.up.set(0, 1, 0);
+            m.matrix.identity();
+            m.matrixWorld.identity();
+            m.matrixAutoUpdate = true;
+            m.matrixWorldAutoUpdate = true;
+            m.matrixWorldNeedsUpdate = false;
+            m.layers.mask = 1;
+            m.visible = true;
+            m.castShadow = false;
+            m.receiveShadow = false;
+            m.frustumCulled = true;
+            m.renderOrder = 0;
+            m.name = "";
+            m.userData = {};
+        }
+        V.n++;
+        return m;
+    }
     // prettier-ignore
     function HAUS(THREE, mat, PARAMS){
   const D2R=Math.PI/180, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -451,7 +566,7 @@
   const shaftHalf = (mainW+loftW)/2;                          // GESETZ: Schacht hält beide (ggf. nur eine) Spur nebeneinander, Breite daraus abgeleitet
   const fw  = Math.max(W*0.15, NORM.flur + shaftHalf + 0.06); // Flur-Halbbreite ABGELEITET: Lane = fw−Schacht/2 ≥ NORM.flur
 
-  const grp=()=>new THREE.Group();
+  const grp=()=>P.__nurMass?massKiste(THREE,null,null):new THREE.Group();   // der Mass-Bau nimmt seine Gruppen aus dem Vorrat (`massKiste`)
   let SHIFT=0;                                                                  // x-Versatz NUR für Collision (addSolid). Das Visuelle der 2. Einheit kommt über eine Gruppen-Transform → öffenbare Blätter bleiben am Scharnier
   const WOODSET={holz:1,blockholz:1,boden:1,moebel:1,lattung:1,stamm:1,nagel:1};   // reine Box-Rollen → Vertex-Tint sicher (Ziegel/Lehm nutzen poly(), bleiben aussen vor)
   function woodTint(x,y,z){ let h=(((x*131.7+y*57.2+z*97.3)*1000)|0); h=(h^(h>>>13))>>>0; h=(Math.imul(h,2246822519))>>>0; h=(h^(h>>>15))>>>0;   // deterministisches Patina-Feld je Brett — kein Zufall pro Frame
@@ -475,10 +590,10 @@
   // ════ EINHEITLICHES PRIMITIV · jeder Eckpunkt durch deform — die Box biegt wie der Ziegel, kein Sonderfall ════
   // ════ DIE MASS-HÜLLE (`__nurMass`, nur massBau): der Mass-Bau zählt nur seine Box (Box3.setFromObject = Vereinigung der Geometrie-Boxen unter der Welt-Matrix) — ungebogen teilt jede Box gleichen Maßes EINE Geometrie (gleiche Float32-Ecken ⇒ dieselbe Box), ohne Tint; die Ziegelreihe legt je Maß nur ihre Enden (eindeckenFlaeche). Der Export bleibt byte-gleich (gate:settlement), der Mass-Bau fällt ~6× ════
   const _HG=(P.__nurMass&&DEF_bk===0&&DEF_cv===0)?new Map():null;
-  function _hgBox(lx,ly,lz){ let a=_HG.get(lx); if(!a)_HG.set(lx,a=new Map()); let b=a.get(ly); if(!b)a.set(ly,b=new Map()); let q=b.get(lz); if(!q)b.set(lz,q=new THREE.BoxGeometry(lx,ly,lz)); return q; }
+  function _hgBox(lx,ly,lz){ return massBox(THREE,lx,ly,lz); }   // EINE Geometrie je Maß über jeden Mass-Bau (`massBox`)
   const _BF=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,7,3],[0,4,7],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]];
   function beam(g,cx,cy,cz,lx,ly,lz,role,rot){ const rx=(rot&&rot[0])||0, ry=(rot&&rot[1])||0, rz=(rot&&rot[2])||0;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=new THREE.Mesh(_HG?_hgBox(lx,ly,lz):new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=_HG?massKiste(THREE,_hgBox(lx,ly,lz),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
     const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, N=defSeg(Ln, Ln*defYZ(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)), 0.9, 0.4, 32, cy+Math.abs(rotE(1,0,0,rx,ry,rz)[1])*hx+Math.abs(rotE(0,1,0,rx,ry,rz)[1])*hy+Math.abs(rotE(0,0,1,rx,ry,rz)[1])*hz, Ln*Math.abs(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)[0])), P=[];
     const wc=(x,y,z)=>{ const r=rotE(x,y,z,rx,ry,rz); return deform(cx+r[0],cy+r[1],cz+r[2]); };
     for(let i=0;i<N;i++){ let c; if(useX){ const a=-hx+i*lx/N, q=-hx+(i+1)*lx/N; c=[wc(a,-hy,-hz),wc(q,-hy,-hz),wc(q,hy,-hz),wc(a,hy,-hz),wc(a,-hy,hz),wc(q,-hy,hz),wc(q,hy,hz),wc(a,hy,hz)]; } else { const a=-hz+i*lz/N, q=-hz+(i+1)*lz/N; c=[wc(-hx,-hy,a),wc(hx,-hy,a),wc(hx,hy,a),wc(-hx,hy,a),wc(-hx,-hy,q),wc(hx,-hy,q),wc(hx,hy,q),wc(-hx,hy,q)]; }
@@ -487,7 +602,7 @@
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,cx,cy,cz); }
   const Vc=(x,y,z)=>new THREE.Vector3(x,y,z);
   function strut(g,x0,y0,z0,x1,y1,z1,th,role){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=new THREE.Mesh(_HG?_hgBox(th,len,th):new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKiste(THREE,_hgBox(th,len,th),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
     const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx)), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
     let px=-uy,py=ux,pz=0, pl=Math.hypot(px,py,pz); if(pl<0.01){px=1;py=0;pz=0;pl=1;} px/=pl;py/=pl;pz/=pl;
     const qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
@@ -8080,6 +8195,7 @@
     //    (MASSNUR, LOD1F) einmal bauen, Hülle vermessen, sofort entsorgen.
     //    B trägt die Sonden-Identität (q am Ursprung, hofGap 2.5). ──
     function massBau(p) {
+        var kisten = massKistenStand();
         var mass = stapelBau(Object.assign({}, p, { nur: MASSNUR, __nurMass: true }), LOD1F);
         var bx = koerperHuelle(mass.g);
         var B = {
@@ -8112,6 +8228,7 @@
         mass.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
+        massKistenZurueck(kisten); // die Gruppe ist gelesen: ihre Kisten dienen dem nächsten Bau
         return B;
     }
 
@@ -8464,11 +8581,13 @@
         var hp = stufe0Param(p);
         hp.nur = Object.assign({}, SOLIDLOS, hp.nur);
         hp.__nurMass = true;
+        var kisten = massKistenStand();
         var st = stufe0Bau(hp);
         var z = { fest: solidZeile(st), strahl: solidZeile(st, "strahl") };
         st.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
+        massKistenZurueck(kisten);
         return z;
     }
     function buildStufe(p, stufe) {

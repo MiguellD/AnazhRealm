@@ -3035,6 +3035,9 @@ hauptLauf(async () => {
                           hoeheAt: () => 10,
                           flaeche: () => () => 10,
                           wasserAt: (x, z) => Math.hypot(x - o.cx, z - o.cz) < 1.0, // nur der Grund von Slot j ist nass
+                          // der Acker auf dem flachen Grund (gelaende-core: Gefälle 0 trägt), wie `ortCtx.ackerLiegt`
+                          ackerLiegt: (x, z, ex, ez, phi) =>
+                              globalThis.__gelaendeCore.ackerHangTraegt(globalThis.__gelaendeCore.ackerGefaelle(() => 10, x, z, ex, ez, phi)),
                       }
                   )
                 : null;
