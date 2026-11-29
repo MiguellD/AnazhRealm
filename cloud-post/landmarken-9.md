@@ -139,6 +139,14 @@ GPU-Probe Kopf 3 (fde31ae7, Lauf 46209448003, omen-gtx1060, 01:05–01:17 UTC): 
 | voll 13/18 gate:koerper-stand | K6 Rand-Streifen 5 von 792 (57,1 cm bei 224/44,05, L1,L1,L0,L0) · K6b Stufen-Naht 29 null (192,8/−171,85, Stufen 1122) | K6 rot in 4–7 von 10 Läufen | ECHT, streaming-abhängig, Wurzel gemessen: die Linse maß K6/K6b im Übergang nach dem Sprung des Auges (Zeile oben); geheilt am Einschwingen vor K6 — der Übergang selbst steht unten, Ehrlich offen |
 
 
+## Kopf 4 (wartet auf die Landung von Bündel 5 `buendel-krone-5b` 17e91074 auf main) — Vorschau am Baum 17e91074 + Stand
+
+Zwei Konflikte gelöst: scripts/lib/kampf-proben.cjs (die Jagd-Linse `jagdLage` des Bündels trägt jetzt den Ring `wolfAb` und den Wind;
+die Kopf-2-Spur `jagdSpur` fällt in sie) · spec/stamm/modul-karte.json (Studio/bruecke und Bild/sicht: die Vereinigung beider Seiten).
+Kern-Regel 04:24: `node scripts/diag-daten-contract.cjs` GRÜN 1 s · `npm run gate:fachwerk-contract` GRÜN 121 s · check:statik GRÜN 586 s
+(der erste Lauf fiel an der ZITAT-WAND über mein eigenes Zitat `gate:chunk-seam` — heißt `gate:seam`). Die Goldens bewegen sich nicht.
+`zug.sh probe-tag` liegt nicht in diesem Container — der PROBE-TAG steht darum nicht im Kopf; ehrlich benannt.
+
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
 Gegen punkte-maschine 43919e90, 7 Dateien, 239 + / 29 −; verträgt sich mit dem wegfindung-Kandidaten (beide glatt, node --check grün).
