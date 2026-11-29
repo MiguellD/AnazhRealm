@@ -72,28 +72,28 @@
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 82.1 σ 27 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Inhalt bodenSatz 45.5 % (≥ 5.0 %) Luma 68, fern-ring 12.0 % (≥ 2.0 %) Luma 60",
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 82.1 σ 27 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Inhalt bodenSatz 44.3 % (≥ 5.0 %) Luma 68, fern-ring 6.1 % (≥ 2.0 %) Luma 70",
  "rot": [],
  "inhalt": {
   "rot": [],
-  "zeile": "Inhalt bodenSatz 45.5 % (≥ 5.0 %) Luma 68, fern-ring 12.0 % (≥ 2.0 %) Luma 60"
+  "zeile": "Inhalt bodenSatz 44.3 % (≥ 5.0 %) Luma 68, fern-ring 6.1 % (≥ 2.0 %) Luma 70"
  },
  "urteil": "GRÜN",
  "klasse": {
   "ausdruck": "^bodenSatz([-_:].*)?$|^fern-ring([-_:].*)?$",
   "schwelle": 18,
   "rauschen": {
-   "anteil": 0.000004,
-   "pixel": 9,
-   "max": 85
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
   },
-  "misch": 276482,
+  "misch": 922093,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 1894,
-   "wechsel": 682707
+   "ms": 1695,
+   "wechsel": 686220
   },
   "rinde": null,
   "toene": [
@@ -103,20 +103,20 @@
   "klassen": {
    "bodenSatz": {
     "objekte": 1,
-    "pixel": 944081,
+    "pixel": 918082,
     "farbe": [
-     0.09359,
-     0.05157,
-     0.03118
+     0.09514,
+     0.05141,
+     0.03068
     ]
    },
    "fern-ring": {
     "objekte": 4,
-    "pixel": 248884,
+    "pixel": 127023,
     "farbe": [
-     0.03625,
-     0.05102,
-     0.02943
+     0.05167,
+     0.06556,
+     0.0429
     ]
    }
   },
