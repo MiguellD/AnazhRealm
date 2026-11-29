@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 06:46 (29.11.) — Bündel 6 fährt (z823), zwei Einzel-Stempel dahinter, platten#1-Fach gesetzt: die Welt zeigt über 10⁴ km² Putz statt Gebirge
+
+- **Karte 2: 165 von 1 718** (Trocken-Lauf am pm-Kandidaten 06:39). main unverändert 0318bc05 seit 04:09; Budget 06:45: Woche 25 % · Fable 17 % (≈ 3,1 % je Stunde seit 22:51).
+- **Zug:** `w28-buendel-krone-5b` d80c7530 (06:03) und `w28-buendel-krone-6` 2d2f2ed2 (06:11) gestempelt; **z823 fährt seit 06:30 Bündel 6** (enthält 5b: Stadt 5 · Plankton · kampf-jagd-ort · wind-wahl · hang-halt-2). Dahinter bereit: `w28-werkbank-abbruch` 835e03ad (06:34, OMEN: /bild-Abriss 20,9 → 0,1 s) · tier-herde-2 e3eaba7c (GTX 1050; GPU-Probe GRÜN, Batterie 46229614157 läuft, Kette bb7wvjk4y stempelt `w28-tier-herde-2`; Probe-Tag nach der Landung neu prüfen). KEIN Bündel 7 mit eigener Batterie — der Zug nimmt mehrere Stempel in eine Fahrt.
+- **Fehler von mir, zweimal (06:03 + 06:11):** `kette-kopf.sh` an Bündel-Köpfen legte `-s`-Zweige an und brach die Zwillinge ab → Neulauf von vier Läufen, ≈ 20 min. Regel im Gedächtnis: für Bündel und Einzel-Stempel nur `kette-vorfahr.sh`.
+- **platten#1 (Lücke) — Fach gesetzt, pm 8fdc18b9:** EIN Schummerer `vision/pruefer/schummer.cjs` für Spiel und reale Höhenraster (NOAA NCEI, 60 Regionen), Wand 1976 · 420 · fehlt 15 · Fehler 2. **Befund mit eigenem Auge + Zahl:** Relief P95−P5 139 m ↔ 1 104 m · Spektrum-Steigung β 0,19 ↔ 1,93 · Kohärenz 0,28 ↔ 0,55 · Talnetz 0 von 44 — der begehbare Boden trägt den Gürtel des Planet-Fadens nicht (Planet-Höhe 36 … 6 311 m ↔ Region −6 … 101 m). Bögen: `AnazhRealm-zuordnung/platten1/bogen-spiel.png` · `bogen-real.png` (an den Schöpfer gesendet). **Macher-Auftrag:** Post 06:43 an hang-halt (29b1b285) — Makro-Relief im EINEN Höhen-Leser, Vor-Richter im Kern.
+- **gebirge#1 (Lücke):** am main „Umfang nicht erzeugbar: gefaltet 7 von 20“ (3 von 200 Lagen mit Wand); Post an wetter-lagen 06:15; Patch der Prüfer-Straße `scratchpad/gebirge-wand-hoehe.patch` (FELS_AN: Wand ≥ 40° über ≥ 8 m, „Wand im Bild“) wartet auf die Zahl am 0318bc05 und das Heben auf 8fdc18b9 — dann setze ich per Index + Wand.
+- **Reise-Leck (Klasse):** die Seite stirbt mit „Speicher erschöpft“ nach 3–19 Reisen — heute 9 Abstürze an der Radeon. Auftrag an die GTX 1050 (06:45): 12 Reisen messen, Klasse beim Namen, Schnitt am EINEN Abbau-Pfad, Ziel Speicher nach Reise 12 ≤ 1,15 × nach Reise 2. OMEN ist davon frei für die Hand-Läufe.
+- **OMEN:** Auge zuerst — Entscheid A × TAKT (gtx 23,1 / 38,5 s), neuer Diff + Beweis 7 von 7 erwartet, dann setze ich einmal. Hand-Läufe nach der Landung in EINER Sitzung: stadt.form#2 (Lücke) · netz#2 · rhythmen#2 · leben-formt-planet#2 · wahrnehmung#2 · masse#1.
+- **Lokal zwei Arbeiter:** Prüfer-Straße a336bd08633328971 (Welle 2; bedarf#1 „22 von 40, Nachbar im Bildwinkel 201“ = nicht erzeugbar; weiter macht.stand#1 …) · NEU Korpus-Holer ad46366f0e02cbbd1 (sonnet · medium, ohne GPU): 16 von 25 2afc-Fronten ohne Foto-Korpus (b false) — holt + sichtet per `hole.cjs`, Patches `AnazhRealm-zuordnung/korpus2/welle-N.patch`, Stand `korpus2/STAND.md`; ich setze.
+- **Nach der Landung von z823 (Wache b1w2l1aq8):** `alle.md` mit dem neuen main · Stations-Kandidat `S/st3/kand-5b.txt` (k2-leben + k2-mensch-stadt) auf die pm-Spitze heben, Wand, Schub · `k2-zusammenspiel.diff` (hang-halt) · wind-wahl-Station aus `wind-wahl-wip` · OMEN „main + pm“ melden · den Bahnen wind-wahl und plankton-gesetz die nächste Sprosse (ihre WIP-Zweige schweigen seit 03:59 / 00:57 — bei Stille neue Karte).
+
 
 ### NACHTRAG 05:54 (29.11.) — drei Punkte gebucht (Karte 2: 165), der Deckel „f ≤ 1,1“ gefallen, Bündel 5b/6 im Neulauf
 
