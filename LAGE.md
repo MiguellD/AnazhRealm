@@ -2,6 +2,20 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 14:35 (29.11.) — Verkehrs-Heiler steht (04db38dd, stumm 8 → 0) · Bündel heil-2 gelesen: drei EIGENE Rote · zweiter lokaler Macher an hang-halt 4b · form#2 und seuche#2 ROT · Karte 2 gebucht 167 von 1 718
+
+- **Heiler Fahr-Linse:** Zweig `heil-verkehr-ohr`, Kopf 04db38dd auf 0cff336f. Täter gemessen: `_fahrtVerkehr` (stamm/klang.js ≈ 1364) wählte ab VERKEHR.ruheMs 0,05 m/s, die Stimme klingt ab FAHRT.abrollen.vMin 0,3 m/s — vier Kriechende hielten die Plätze, Wagen 12 fuhr mit 8,01 m/s stumm (Bilder 7864–7878). Die Lesung des Lesers (speed ↔ vlong) lag daneben. VK 10 Uhr stumm 8 → 0 von 17 899, Stimmen [0,4] → [1,4]; neues Glied „der Platz im Ohr ohne Stimme“ vorher 452 von 4 134 ROT → 0. Offen: kein Abdruck-Beweis (Werkbank ohne Schloss gestartet, Absturz), VK-V am Laptop vorher wie nachher rot. Mischt glatt gegen heil-2.
+- **Bündel heil-2 (291cfb36, Lauf 46264819437, Probe GRÜN):** rot an fünf Schritten, sechs Jobs liefen um 14:25 noch.
+  - geerbt: Fahr-Linse „stumm 8“ (Heiler oben).
+  - EIGEN grossstadt-ferne 1: Settlement-Kanal N5.7, zwei Mutanten aus `scripts/lib/los-proben.cjs` „greift 0×“ (Flügel zu · Fenster ohne Marke; Kern-Text am Kopf 95e5860f je 0×, am main je 1×) → GTX 1050 heilt in Kopf 2.
+  - EIGEN regen-dach 3: Satz-Wand (e) „WIEDERAUFBAU: 1 Szenen-Kinder kam (kein Wesen) — Mesh · 1 ging“ (Einzel-Kopf und Bündel gleich, main grün) → Kopf 4 bestellt (Post 53).
+  - EIGEN hang-halt 4: Gelände-Linse „Selbsttest-Weltgrenze … Rondell 37.64 m über Boden 37.64 m → blind“ — der Heiler macht den gepflanzten Täter unmöglich. Lokaler champion (opus · high) baut Kopf 4b, Zweig `heil-weltgrenze`, gestartet 14:33 (im Briefkasten hang-halt steht irrig 14:40).
+  - Rennen: Kreatur-Linse Teil 3 `begegnung` (dMin 1,447 ↔ 1,743).
+  - Mein Fehler: vor dem Abbruch der Einzel-Batterien habe ich die eigenen Linsen der Köpfe nicht gelesen (Lehre vom 26.11. 05:30) — grossstadt-ferne 1 und hang-halt 4 fielen deshalb erst im Bündel, ein Umlauf ≈ 40 min.
+- **Bündel heil-3 (geplant, fährt mit Kopf 4b):** hang-halt 4b · 3 · 5 · fisch-folgt-plankton 1 · wind-wahl 4 · auge-taeter 1 · getreide-feld 10 · raum-funktion 2 · heil-verkehr-ohr. Ohne grossstadt-ferne und regen-dach.
+- **OMEN (GTX 1060, main 0cff336f):** form#2 allein ROT 5 807 von 10⁴ @ 40 s (52 von 161 Kacheln mit Plan), Preis ROT p95 66,63 ms mit lebender Stadt, Heap 679 MB — neue Basis der GTX 1050. seuche#2 ROT „fehlender Leser: kein Erreger und keine Ansteckung: 43 von 1357 Bewohnern heute krank“ (Preis GRÜN 33,28 ms) — Macher-Befund OHNE Bahn. Offen beim Namen: der Frist-Satz erreicht das Urteil nicht (KEIN in k2-mensch.js, 544 Abdrücke) — nicht geschnitten. Weiter: kollektiv#2 → stand#1/spanne#1 → vier Vorab-Kandidaten am 291cfb36 → Macher-Auftrag form#4.
+- **GTX 1050:** grossstadt-ferne Kopf 2 lokal: Mass-Bau 928 → 471 ms je Kachel (Ziel ≤ 250), Meshes je Bau 1 019 → 379, Plan über acht Kacheln 10,5 → 6,2 s; bestellt: Mutanten heilen, Linse für MASS_STUMM, dann schieben.
+
 ### NACHTRAG 13:46 (29.11.) — Leser-Tabelle: main trägt DREI geerbte Rot, eines ohne Heiler · Heiler läuft lokal · Bündel heil-2 (zehn Köpfe, 291cfb36) ersetzt neun Einzel-Läufe · Karte 2 gebucht 167 von 1 718
 
 - **Ursache des Stillstands in Zahlen:** seit 07:59 keine Buchung, weil seit main db711ae0 (Landungen getreide-feld + werk-am-ort-2) KEIN Kopf grün werden kann. Tabelle des Lesers (Logs im Scratch `erb/`):
