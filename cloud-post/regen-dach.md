@@ -1,6 +1,6 @@
 # Stand regen-dach — ZWISCHENSTAND
 
-Sprosse: `karte2.erleben.kopplung.klang#1` (Regen auf jedem Dach nach dessen Stoff). Kopf 2 auf main 0cff336f (Kopf 1 0314bd70 auf db711ae0 gemischt).
+Sprosse: `karte2.erleben.kopplung.klang#1` (Regen auf jedem Dach nach dessen Stoff). Kopf 3 auf main 0cff336f (= Kopf 2 a31be4fc mit neuem Probe-Ruf; Kopf 1 0314bd70 auf db711ae0 gemischt).
 
 ## Täter-Zahl am main (vorher)
 - `klang-core.js` umweltMischung → regen liest nur `regen` und `deckung`; `stamm/klang.js` `_umweltLageZwei` trägt kein Feld des Dachs.
@@ -42,3 +42,11 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
 ## GPU-Probe Kopf 1 (0314bd70)
 ROT „ohne Urteil" am Läufer radeon-890m: der Job lief 10:22–10:33 ohne einen einzigen Schritt (kein Log, kein Artefakt) — er fiel vor
 dem ersten Schritt, am Start-Hook; klee-stickstoff 9b0b92d8 fiel im selben Fenster ebenso. Kein Tor hat geurteilt; Kopf 2 ruft dieselben vier.
+
+## GPU-Probe Kopf 2 (a31be4fc) und der Ruf von Kopf 3
+gate:klang-zensus urteilte GRÜN, riss aber den Deckel: 489 s gegen 480 s auf omen-gtx1060; fachwerk-contract, wetter-wache,
+pruefbuehne-licht und webgl-probe GRÜN. Das volle Tor fährt nach dem Zensus den Markt und damit (Da). Gemessen in der Cloud, einzeln
+nacheinander (fester Port 7452): `node scripts/diag-klang-zensus.cjs --selftest` am main 0cff336f **471 s**, an diesem Kopf **461 s**,
+beide EXIT 0 — (Da) kostet nichts Messbares, das Tor steht von sich aus am Deckel (ci-zeiten 479 s). Kopf 3 ruft darum nach dem Wort
+des Koordinators (12:20) ohne den Zensus; ein eigenes Tor für `--markt` fiele in [ci voll] doppelt mit gate:klang-zensus (der Markt
+liefe zweimal) und ist darum nicht gebaut.
