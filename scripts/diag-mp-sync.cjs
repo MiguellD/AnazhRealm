@@ -219,7 +219,10 @@ function abdruck(bauten, nahe) {
         .filter((a) => a && (a.tat === "bauen" || a.tat === "abriss"))
         .map((a) => a.tat + " " + a.id + " @" + a.stempel)
         .sort();
-    return { takt: st.faunaLifecycle.feldLetzt, edits, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    // DER HANG SCHREIBT MIT (leben-formt-planet#2): die Edits der Rutschungen dieser Seite (`_hangRutscht`, gewirkt als Feld-Akt
+    // „hang“) — ein Teil derselben Edit-Karte, im Abdruck gezählt, nie aus ihm gefiltert; die Bilanz des Gesprächs liest ihn
+    const hang = ((r._hangStand && r._hangStand.rutsche) || []).reduce((n, q) => n + q.edits.length, 0);
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -1113,11 +1116,8 @@ hauptLauf(async () => {
         // die drei Akte, bis B den Abdruck von A trägt (höchstens 8 s), dann der Nachlauf (eine zweite Anwendung landet danach)
         const werke = () => (st.architectures || []).filter((e) => e.werk).length;
         const akte = async () => {
-            const [vorA, nA, wB] = [
-                await bautenVon(pageA),
-                (await pageA.evaluate(abdruck, [])).edits.length,
-                await pageB.evaluate(werke),
-            ];
+            const A0 = await pageA.evaluate(abdruck, []);
+            const [vorA, nA, hA, wB] = [await bautenVon(pageA), A0.edits.length, A0.hang, await pageB.evaluate(werke)];
             for (const satz of ["voxel carve", "voxel fill", "bau mir ein haus", "pflege das land"]) await sage(satz);
             const a = (await bautenVon(pageA)).filter((id) => !vorA.includes(id));
             // B trägt so viele Edits wie A und je Bau von A ein neues Werk (das Ereignis, nie die Uhr)
@@ -1137,9 +1137,12 @@ hauptLauf(async () => {
             ).catch(() => {});
             await sleep(GRABEN_NACHLAUF_MS);
             const [A, B] = await moment(a);
+            // die Bilanz der Edits von A im Fenster: was das Gespräch schrieb, neben dem, was der Hang im selben Fenster schrieb
+            // (der Sturm von (f) steht am Ort: der Hang geht ab, auf beiden Seiten als derselbe Akt — (e) liest ihn im Abdruck mit)
             return {
                 a,
-                edits: A.edits.length - nA,
+                edits: A.edits.length - nA - (A.hang - hA),
+                hang: A.hang - hA,
                 A,
                 B,
                 gleich: gleichIn(A, B),
@@ -1151,7 +1154,7 @@ hauptLauf(async () => {
         check(
             "A gräbt, schüttet und baut per Chat (zwei Edits und ein Bau bei A)",
             g.edits === 2 && g.a.length === 1,
-            `${g.edits} Edits, Bauten ${g.a.join(",") || "—"}`
+            `${g.edits} Edits${g.hang ? ` (neben ${g.hang} Edits der Rutschungen im Sturm, \`_hangRutscht\`)` : ""}, Bauten ${g.a.join(",") || "—"}`
         );
         check(
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",

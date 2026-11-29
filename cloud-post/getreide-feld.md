@@ -26,6 +26,20 @@ Vorprüfung 5 (auf main 0318bc05, über Kopf 4 2b2ffd1b — Probe GRÜN radeon-8
 - Am Messort dorf (Werkbank, 3 000 Takte, gleich an Kopf 4 und 5): liegend 3 / 530 m² → 7 / 1 332 m²; 4 gerückt (4–26 m), 3
   gefallen (529 m²); der Acker des Messorts acker (−817/−1027, Gefälle 0,05) bleibt am Ort. Einzelne Lagen: Station-BEGRUENDUNG.
 
+Probe 9b55dfa7 (Kopf 5, auf main 0318bc05): omen-gtx1060 GRÜN in allen fünf Toren (studio-begehen 236 s, bild:acker@0.5 88 s);
+gtx1050-desktop bild:acker@0.5 GRÜN (siedlung-frucht 30,8 % des Bilds, Luma 79,6), studio-begehen ROT — nativer Stall in
+`gpu.createRenderPipeline` #10 (MeshBasicNodeMaterial_63, kein JS-Stapel), an der GTX 1060 und der Radeon (Kopf 4) grün. Der neue
+Plan-Schritt kostet nichts Messbares: `ortPlan` nH 18 / 60 / 300 = 424 / 114 / 1 040 ms ohne Suche, 364 / 119 / 949 ms mit ihr.
+Mein Auge am PNG der GTX 1050: geschlossene goldene Decke, Drillreihen laufen zum Fluchtpunkt, das Dorf dahinter; die Kante zum
+Spieler steht als brauner Sockel, die Ähren lesen sich kaum (Halme als gerade Striche).
+
+Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
+von fachwerk `ortPlan` — `var` hob ihn über die Feldweg-Funktion `gelegt` desselben Rumpfs; mit einem Fremd-Slot (`ctx.fest`) warf der
+Ort-Faden „gelegt is not a function“ (677×), die Ort-Wahl des Start-Dorfs kehrte nie zurück. Schnitt: Schritt 5 ist die eigene Funktion
+`aeckerAmHang(plan, ox, oz, ctx)` → { felder, gefallen } (kein Name teilt sich mehr mit dem Rumpf). Linse gate:settlement AH2 (derselbe
+Plan mit Fremd-Slot und Feldweg): ROT am Kopf 9b55dfa7 beim Namen „gelegt is not a function“, Mutante (die Täter-Form zurück) ROT, Gesetz
+GRÜN. diag-haus-welt am geheilten Baum: Teil 1/2 GRÜN 121 s (Start-Dorf 17/17, 26 Häuser), Teil 2/2 GRÜN 113 s.
+
 Gemessen am Messort dorf bis Kopf 4 (Plan 10 Äcker, 1 861 m²): main malt 10 / 1 861 m², der Kopf 3 / 530 m² (−72 %) — das Register legt die 7 am
 Steilhang NICHT neu, es lässt sie fallen. Tris an der Pose der Station (Acker −816,5/−1027,1): main siedlung-frucht 761 × 60 = 45 660,
 Kopf 727 × 424 = 308 248 (+ Kämme 4 566 → 2 262); Draw-Calls 2 → 2, kein Schatten-Pass. Die Kosten trägt der Kreis `nahM` 90 m ums Auge
@@ -38,4 +52,7 @@ Offen:
 - 3 von 10 Äckern am Messort dorf fallen (kein tragender, freier Grund in 24 m) — Messname `felderGefallen`.
 - Bild im Spiel aus der Wolke: der GPU-Prozess der Werkbank stürzt bei jedem Boot — die Probe fährt `bild:acker@0.5`.
 - Leser „Reihen im Bildspektrum ≥ 3σ“ als Kandidat (cloud-post/getreide-feld-station/), nicht in der Station; BBCH-Station (frucht#2).
+- Die Kante des Ackers zum Spieler als brauner Sockel, die Ähre kaum lesbar (PNG 9b55dfa7 gtx1050) — Messname: bild:acker@0.5.
+- Der native Stall von gate:studio-begehen an der GTX 1050 (createRenderPipeline #10) — gerätegebunden, Messname: Stall-Akte.
+- Heben auf den main nach der Landung von 5b (Post des Koordinators an alle, 29.11. 04:24), sobald gemeldet.
 - Tris am Messort acker 308 k → 529 k (der gerückte Acker −813/−1045 steht im Kreis ums Auge) gegen das Profi-Band p95 ≤ 33 ms an der GTX 1050: ungemessen.

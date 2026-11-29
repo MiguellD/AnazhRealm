@@ -6411,13 +6411,23 @@
     // Anderthalbfache seiner Reichweite `siedlungsReich` und 60 m, höchstens ~160 Punkte je Seite) — der Wirt füllt ihn aus dem
     // EINEN Gelände-Kern (gelaende-core `hoehenRaster`, im Ort-Faden), das Studio aus seiner Lage; `hoeheAusRaster` liest ihn
     // bilinear. Ein Lese-Punkt außerhalb zählt (`mass.aussen`, im Export `trasse.aussen`; die Linse verlangt 0).
-    function trasseRahmen(nH){ const R=1.5*siedlungsReich(SIEDLUNG, Math.max(1, isFinite(nH)?nH:SIEDLUNG.nHMin))+60, d=Math.max(4, Math.ceil(R/80)), m=Math.ceil(R/d);
+    // DIE KACHEL LIEST IHR QUADRAT (stadt-zehntausend-4, `kachel` = dp.kachel): ihre Lose und Gassen liegen in ihrer Zelle (jenseits
+    // jeder Kante ist `belegt`) — ihr Rahmen ist die Zelle und zwei Schritte, auf DENSELBEN Knoten wie der Rahmen ihrer Zahl (der
+    // Plan byte-gleich: Node, 144 von 144 Kacheln von „dorf 7 9310“; der Rand 0 m hielt 30 von 30, −20 m warf 5 von 12). Bis hier las
+    // sie den Rahmen einer Stadt ihrer Häuser-Zahl, 1,5 Reichweiten um ihre Mitte: 21 162 Punkte je Kachel statt 3 670, im EINEN Ort-Faden.
+    // Das Band: die World Partition (Epic, UE5) streamt jeden Akteur aus genau EINER Zelle ihres Rasters (Beispiel CellSize 51 200 cm).
+    function trasseRahmen(nH, kachel){ const R=1.5*siedlungsReich(SIEDLUNG, Math.max(1, isFinite(nH)?nH:SIEDLUNG.nHMin))+60, d=Math.max(4, Math.ceil(R/80)), m0=Math.ceil(R/d);
+      const m=kachel?Math.min(m0, Math.ceil(SIEDLUNG.cellM/2/d)+2):m0;
       return {x0:-m*d, z0:-m*d, d, n:2*m+1}; }
     // DER UMKREIS, IN DEM EIN PLAN DAS WASSER LIEST (`hoeheAusRaster` nass, die Stadt der Grammatik in `dorfLayout`): der Ring der
     // Stadt samt ihrer Ausfallstraße — 0 für das Dorf (sein Plan liest kein Wasser, der Ort-Faden rechnet keins). Ohne Zahl
     // die größte Klasse, die eine Epoche ohne Zahl nennt. Leser: der Wirt (`_foundryRequestSettlement` → voxel-worker `ort-raster`).
-    function wasserReich(nH){ const n=isFinite(nH)?nH:GROESSE_N.stadt, g=groesseVon(n);
-      if(g==='weiler'||g==='dorf') return 0;
+    // DIE KACHEL LIEST KEIN WASSER (stadt-zehntausend-4, `kachel` = dp.kachel): sie setzt ihre Lose auf ihr Netz, ohne Ring (`walled`
+    // fällt mit `plan.netz`, in `dorfLayout` ist sie keine `stadt`) — ihr Plan ist mit dem Wasser des Rasters und ohne es derselbe
+    // (Node, 144 Kacheln von „dorf 7 9310“, jede fünfte Zelle nass: 144 gleich); das Wasser urteilt je Haus (Wasser-Wand). Bis hier
+    // rechnete der Ort-Faden es je Kachel (25 Punkte je Zelle im Ring der Stadt ihrer Zahl) und wartete davor auf jede Hydro-Kachel.
+    function wasserReich(nH, kachel){ const n=isFinite(nH)?nH:GROESSE_N.stadt, g=groesseVon(n);
+      if(kachel||g==='weiler'||g==='dorf') return 0;
       return Math.min(195, 26+Math.sqrt(n)*8.4)+(g==='metropole'?230:g==='grossstadt'?110:70)+15; }
     function hoeheAusRaster(r){
       if(!r||!isFinite(r.x0)||!isFinite(r.z0)||!(r.d>0)||!(r.n>=2)||!r.h||r.h.length!==r.n*r.n)
@@ -14279,6 +14289,92 @@
         }
         return o;
     }
+    // DIE ÄCKER AUF DEM HANG (fachwerk `ortPlan` Schritt 5, getreide-feld) — eigene Funktion, eigener Gültigkeitsbereich: der Rumpf
+    // von `ortPlan` trägt Namen wie `gelegt` (die Feldwege um die Fremd-Slots), `strecke`, `frei`, `neu`; ein `var` dieses Schritts
+    // im Rumpf überschrieb `gelegt` — der Ort-Faden warf „gelegt is not a function“ und die Ort-Wahl des Start-Dorfs kehrte nie zurück.
+    // Rückgabe { felder, gefallen }: die Äcker, wie sie liegen (der liegende byte-gleich), und die Zahl der gefallenen.
+    function aeckerAmHang(plan, ox, oz, ctx) {
+        var O = ORT_GESETZ;
+        var r6 = function (v) {
+            return Math.round(v * 1e6) / 1e6;
+        };
+        var felder = plan.felder;
+        var felderGefallen = 0;
+        if (Array.isArray(plan.felder) && plan.felder.length) {
+            if (typeof ctx.ackerLiegt !== "function")
+                throw new Error("fachwerk ortPlan: der Plan trägt Äcker, ctx.ackerLiegt fehlt (gelaende-core ortCtx)");
+            var liegt = function (f) {
+                return ctx.ackerLiegt(ox + f.cx, oz + f.cz, f.ex, f.ez, f.phi || 0);
+            };
+            // die Hindernisse als Punkte mit Radius: Wege, Feldwege und Zäune je Meter ihrer Strecke, Brunnen, Stände, Hof-Bäume
+            var punkte = [];
+            var strecke = function (a, b, r) {
+                var n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)));
+                for (var t = 0; t <= n; t++) punkte.push({ x: a.x + ((b.x - a.x) * t) / n, z: a.z + ((b.z - a.z) * t) / n, r: r });
+            };
+            [plan.roads, plan.feldwege].forEach(function (L) {
+                (L || []).forEach(function (w) {
+                    var P = w.pts || [];
+                    for (var i = 0; i < P.length; i++) strecke(P[i], P[Math.min(i + 1, P.length - 1)], (w.w || 0) / 2 + O.ackerFreiM);
+                });
+            });
+            [plan.brunnen, plan.staende, plan.trees].forEach(function (L) {
+                (L || []).forEach(function (p) {
+                    if (p && isFinite(p.x) && isFinite(p.z)) punkte.push({ x: p.x, z: p.z, r: 1.5 + O.ackerFreiM });
+                });
+            });
+            (plan.fences || []).forEach(function (q) {
+                strecke({ x: q.x0, z: q.z0 }, { x: q.x1, z: q.z1 }, O.ackerFreiM);
+            });
+            var kaesten = plan.slots
+                .map(function (q) {
+                    return q.obb;
+                })
+                .filter(Boolean)
+                .concat(plan.platz && isFinite(plan.platz.ex) ? [plan.platz] : []);
+            var aeckerGelegt = [];
+            var frei = function (f, j) {
+                var i;
+                for (i = 0; i < kaesten.length; i++) if (obbSep(f, kaesten[i]) < O.ackerFreiM) return false;
+                for (i = 0; i < aeckerGelegt.length; i++) if (obbSep(f, aeckerGelegt[i]) < O.ackerFreiM) return false;
+                for (i = j + 1; i < plan.felder.length; i++) if (obbSep(f, plan.felder[i]) < O.ackerFreiM) return false;
+                for (i = 0; i < punkte.length; i++) {
+                    var p = punkte[i];
+                    if (!fernOBB(p.x, p.z, f, p.r) && distPunktOBB(p.x, p.z, f) < p.r) return false;
+                }
+                return true;
+            };
+            var schritte = [];
+            for (var su = -O.ackerWeitM; su <= O.ackerWeitM; su += O.ackerSchrittM)
+                for (var sv = -O.ackerWeitM; sv <= O.ackerWeitM; sv += O.ackerSchrittM)
+                    if (su || sv) schritte.push([su, sv]);
+            schritte.sort(function (a, b) {
+                return a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1]) || a[0] - b[0] || a[1] - b[1];
+            });
+            for (var fj = 0; fj < plan.felder.length; fj++) {
+                var f0 = plan.felder[fj];
+                if (liegt(f0)) {
+                    aeckerGelegt.push(f0);
+                    continue;
+                }
+                var cF = Math.cos(f0.phi || 0);
+                var sF = Math.sin(f0.phi || 0);
+                var r0 = Math.hypot(f0.cx, f0.cz);
+                var neu = null;
+                for (var k = 0; k < schritte.length && !neu; k++) {
+                    var u = schritte[k][0];
+                    var v = schritte[k][1];
+                    var f1 = Object.assign({}, f0, { cx: r6(f0.cx + u * cF + v * sF), cz: r6(f0.cz - u * sF + v * cF) });
+                    if (Math.hypot(f1.cx, f1.cz) < r0 || !frei(f1, fj) || !liegt(f1)) continue;
+                    neu = f1;
+                }
+                if (neu) aeckerGelegt.push(neu);
+                else felderGefallen++;
+            }
+            felder = aeckerGelegt;
+        }
+        return { felder: felder, gefallen: felderGefallen };
+    }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
         if (
@@ -15358,81 +15454,9 @@
         // Acker, jedem Weg und Feldweg, jedem Brunnen, Stand und Hof-Baum); sonst fällt er (`felderGefallen`). Ein Acker, der liegt,
         // bleibt byte-gleich. Bis hier legte das Layout die Äcker längs der Feldwege ohne Grund: am Messort dorf lagen 8 von 10 über
         // 18 % (Median 42 %), der Wirt verwarf sie (`_ackerLiegt`) — das Dorf trug 530 statt 1 861 m² Feld.
-        var felder = plan.felder;
-        var felderGefallen = 0;
-        if (Array.isArray(plan.felder) && plan.felder.length) {
-            if (typeof ctx.ackerLiegt !== "function")
-                throw new Error("fachwerk ortPlan: der Plan trägt Äcker, ctx.ackerLiegt fehlt (gelaende-core ortCtx)");
-            var liegt = function (f) {
-                return ctx.ackerLiegt(ox + f.cx, oz + f.cz, f.ex, f.ez, f.phi || 0);
-            };
-            // die Hindernisse als Punkte mit Radius: Wege, Feldwege und Zäune je Meter ihrer Strecke, Brunnen, Stände, Hof-Bäume
-            var punkte = [];
-            var strecke = function (a, b, r) {
-                var n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)));
-                for (var t = 0; t <= n; t++) punkte.push({ x: a.x + ((b.x - a.x) * t) / n, z: a.z + ((b.z - a.z) * t) / n, r: r });
-            };
-            [plan.roads, plan.feldwege].forEach(function (L) {
-                (L || []).forEach(function (w) {
-                    var P = w.pts || [];
-                    for (var i = 0; i < P.length; i++) strecke(P[i], P[Math.min(i + 1, P.length - 1)], (w.w || 0) / 2 + O.ackerFreiM);
-                });
-            });
-            [plan.brunnen, plan.staende, plan.trees].forEach(function (L) {
-                (L || []).forEach(function (p) {
-                    if (p && isFinite(p.x) && isFinite(p.z)) punkte.push({ x: p.x, z: p.z, r: 1.5 + O.ackerFreiM });
-                });
-            });
-            (plan.fences || []).forEach(function (q) {
-                strecke({ x: q.x0, z: q.z0 }, { x: q.x1, z: q.z1 }, O.ackerFreiM);
-            });
-            var kaesten = plan.slots
-                .map(function (q) {
-                    return q.obb;
-                })
-                .filter(Boolean)
-                .concat(plan.platz && isFinite(plan.platz.ex) ? [plan.platz] : []);
-            var gelegt = [];
-            var frei = function (f, j) {
-                var i;
-                for (i = 0; i < kaesten.length; i++) if (obbSep(f, kaesten[i]) < O.ackerFreiM) return false;
-                for (i = 0; i < gelegt.length; i++) if (obbSep(f, gelegt[i]) < O.ackerFreiM) return false;
-                for (i = j + 1; i < plan.felder.length; i++) if (obbSep(f, plan.felder[i]) < O.ackerFreiM) return false;
-                for (i = 0; i < punkte.length; i++) {
-                    var p = punkte[i];
-                    if (!fernOBB(p.x, p.z, f, p.r) && distPunktOBB(p.x, p.z, f) < p.r) return false;
-                }
-                return true;
-            };
-            var schritte = [];
-            for (var su = -O.ackerWeitM; su <= O.ackerWeitM; su += O.ackerSchrittM)
-                for (var sv = -O.ackerWeitM; sv <= O.ackerWeitM; sv += O.ackerSchrittM)
-                    if (su || sv) schritte.push([su, sv]);
-            schritte.sort(function (a, b) {
-                return a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1]) || a[0] - b[0] || a[1] - b[1];
-            });
-            for (var fj = 0; fj < plan.felder.length; fj++) {
-                var f0 = plan.felder[fj];
-                if (liegt(f0)) {
-                    gelegt.push(f0);
-                    continue;
-                }
-                var cF = Math.cos(f0.phi || 0);
-                var sF = Math.sin(f0.phi || 0);
-                var r0 = Math.hypot(f0.cx, f0.cz);
-                var neu = null;
-                for (var k = 0; k < schritte.length && !neu; k++) {
-                    var u = schritte[k][0];
-                    var v = schritte[k][1];
-                    var f1 = Object.assign({}, f0, { cx: r6(f0.cx + u * cF + v * sF), cz: r6(f0.cz - u * sF + v * cF) });
-                    if (Math.hypot(f1.cx, f1.cz) < r0 || !frei(f1, fj) || !liegt(f1)) continue;
-                    neu = f1;
-                }
-                if (neu) gelegt.push(neu);
-                else felderGefallen++;
-            }
-            felder = gelegt;
-        }
+        var acker = aeckerAmHang(plan, ox, oz, ctx);
+        var felder = acker.felder;
+        var felderGefallen = acker.gefallen;
         var v2 = Object.assign({}, plan, {
             version: 2,
             ort: { x: ox, z: oz },
