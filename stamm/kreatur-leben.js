@@ -2008,7 +2008,8 @@ class AnazhRealm_kreatur_leben {
             if (!alle || score > alle.score) alle = c;
         }
         // DIE SETZZEIT (leben.tiere.lebenszyklus#2): die Geburt je Takt der Bilanz fällt in das Fenster der Gattung (tetrapoda
-        // `herde.setzzeit`), ihre Zahl je Jahr bleibt — p' = 1 − (1 − p)^(TJ · Anteil des Takts), leben-core `setzAnteil`
+        // `herde.setzzeit`), ihre Zahl je Jahr bleibt: der Takt im Fenster trägt die Würfe von n = TJ · Anteil Takten (leben-core
+        // `setzAnteil`), je einer mit p (der letzte mit seinem Bruchteil) — Erwartung n · p, kein Deckel „höchstens ein Wurf“
         const [L, SZ, BT] = [AnazhRealm._lebenKern(), AnazhRealm._verhaltenGesetz().herde.setzzeit, AnazhRealm._bestandGesetz().B.taktS]; // prettier-ignore
         const TJ = L.jahrS() / BT;
         const setz = (g) => {
@@ -2017,14 +2018,13 @@ class AnazhRealm_kreatur_leben {
         };
         const wuerfe = !bilanz
             ? [alle].filter(Boolean)
-            : Object.keys(bilanz)
-                  .filter(
-                      (g) =>
-                          bilanz[g].geburt > 0 &&
-                          bester[g] &&
-                          rng() < 1 - Math.pow(1 - bilanz[g].geburt, TJ * L.setzAnteil(setz(g), uhr - BT, uhr))
-                  )
-                  .map((g) => bester[g]);
+            : Object.keys(bilanz).flatMap((g) => {
+                  if (!(bilanz[g].geburt > 0 && bester[g])) return [];
+                  const nT = TJ * L.setzAnteil(setz(g), uhr - BT, uhr);
+                  const w = [];
+                  for (let i = 0; i < nT; i++) if (rng() < bilanz[g].geburt * Math.min(1, nT - i)) w.push(bester[g]);
+                  return w;
+              });
         // DIE GEBURT AUS MUTTER UND VATER (leben-erbe, das Gesetz des Lebens `__lebenCore`): je Kind eine Mutter, gezogen aus den
         // REIFEN ihrer Art in der Region (`_bestandReif`) nach ihrer Wurf-Rate (`wurfGewicht`: ihr Haushalt m^¾ je Kind q·m — die
         // große Mutter gebiert seltener, Fenchel); der Vater ist das reife Tier derselben Art mit dem kleinsten Abstand zur Mutter
