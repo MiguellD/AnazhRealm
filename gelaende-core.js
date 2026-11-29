@@ -7474,8 +7474,8 @@
     // Capability: Klasse IV 14–18 %, darüber „unsuitable for cropland“) — die Land-Klasse des Grunds, kein Gesetz der Pflanze. Das
     // Gefälle eines Ackers (tan) ist der Betrag der Ebene durch die Höhen an den vier Ecken seines Rechtecks (Mitte x, z · halbe Maße
     // ex, ez · Drehung phi: welt = mitte + (u·c + v·s, −u·s + v·c), die Lage des Plans und des Wirts `_ackerWelt`) über `hoeheAt`.
-    // Leser: der Plan (`ortCtx.ackerLiegt` → fachwerk `ortPlan`: ein Acker am Steilhang rückt, wo der Hang trägt) und der Wirt
-    // (`_ackerLiegt` über der gezeichneten Höhe). Bis getreide-feld 5 stand das Maß in phyto-core (ACKER_GESETZ.hangMax): der Plan,
+    // Leser: der Plan (`ortCtx.ackerLiegt` → fachwerk `ortPlan`: ein Acker am Steilhang rückt, wo der Hang trägt, sonst fällt er
+    // gezählt) — er allein; der Wirt urteilt nie ein zweites Mal (getreide-feld 8, gate:altlasten). Bis getreide-feld 5 stand das Maß in phyto-core (ACKER_GESETZ.hangMax): der Plan,
     // der den Acker legt, kannte es nicht.
     const ACKER_LAND = Object.freeze({ hangMax: 0.18 });
     function ackerGefaelle(hoeheAt, x, z, ex, ez, phi) {

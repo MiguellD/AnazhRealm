@@ -2861,7 +2861,7 @@ class AnazhRealm_siedlung_wege {
             if (!fd || !Number.isFinite(fd.cx) || !Number.isFinite(fd.ex)) continue;
             const wx = origin.x + fd.cx;
             const wz = origin.z + fd.cz;
-            if (!this._ackerLiegt(wx, wz, fd)) continue;
+            if (!this._ackerLiegt(wx, wz)) continue;
             form({
                 typ: "kasten",
                 kanal: 1,
@@ -3053,17 +3053,15 @@ class AnazhRealm_siedlung_wege {
     }
 
     // OB EIN ACKER LIEGT (das EINE Urteil des Wirts; Leser: das Register `_stlWegeBuild` und die Orte der Bewohner
-    // `_bewohnerListe` → koerper `tagesOrte` feldLiegt): auf Land; DER ACKER FOLGT DEM HANG, DEN EIN PFLUG TRÄGT (getreide-feld,
-    // gelaende-core `ackerHangTraegt` über `ackerGefaelle`, die Ebene durch die vier Ecken auf der gezeichneten Höhe — dieselbe
-    // Land-Klasse, mit der der Plan den Acker legt, fachwerk `ortPlan` über `ortCtx.ackerLiegt`; am Steilhang liegt kein Acker, sein
-    // Grund bleibt Wiese; bis getreide-feld lagen am Messort dorf 8 von 10 Äckern über 18 %, Median 42 %); DER ACKER TRÄGT DEN WUCHS DES
-    // ORTS (Reise, w28-reise-ort: gelaende-core `ortKraut` ≥ `ORT_SIEDLUNG.naehrt`, die Heimat 1): wo der Grund an seiner Mitte die
-    // Krautschicht nicht trägt (die Wüste fern vom Wasser), liegt kein Acker.
-    _ackerLiegt(wx, wz, fd) {
+    // `_bewohnerListe` → koerper `tagesOrte` feldLiegt): auf Land; DER ACKER TRÄGT DEN WUCHS DES ORTS (Reise, w28-reise-ort:
+    // gelaende-core `ortKraut` ≥ `ORT_SIEDLUNG.naehrt`, die Heimat 1): wo der Grund an seiner Mitte die Krautschicht nicht trägt
+    // (die Wüste fern vom Wasser), liegt kein Acker. DEN HANG URTEILT DER PLAN, nie der Wirt (getreide-feld 8): fachwerk `ortPlan`
+    // legt jeden Acker der Welt, wo der Pflug trägt (`ortCtx.ackerLiegt`, gelaende-core `ACKER_LAND`), und zählt, was fällt
+    // (`felderGefallen`). Bis Kopf 7 urteilte der Wirt ein zweites Mal und verwarf still, was ein Plan ausdrücklich stellte
+    // (gate:weg-boden an der Welt der CI: „Acker 0 · Ecke 0“).
+    _ackerLiegt(wx, wz) {
         if (!this._landAt(wx, wz, 0.2)) return false;
         const KG = globalThis.__gelaendeCore;
-        const g = KG.ackerGefaelle((x, z) => this.getTerrainHeightAt(x, z), wx, wz, fd.ex, fd.ez, fd.phi || 0);
-        if (!KG.ackerHangTraegt(g)) return false;
         const WO = this._gelaende().ort.wuchs;
         if (WO.decke >= KG.ORT_SIEDLUNG.naehrt) return true;
         const wy = this.getTerrainHeightAt(wx, wz);

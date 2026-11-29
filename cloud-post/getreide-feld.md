@@ -33,6 +33,21 @@ Plan-Schritt kostet nichts Messbares: `ortPlan` nH 18 / 60 / 300 = 424 / 114 / 1
 Mein Auge am PNG der GTX 1050: geschlossene goldene Decke, Drillreihen laufen zum Fluchtpunkt, das Dorf dahinter; die Kante zum
 Spieler steht als brauner Sockel, die Ähren lesen sich kaum (Halme als gerade Striche).
 
+Kopf 7 802e80b2 (vom Koordinator geheilt, 29.11. 07:53): Kopf 6 8f9ab78e löschte zwei fremde Dateien (`spec/speicher-korpus/18.546.468.json.br`,
+`cloud-post/wetter-lagen-satz.txt`). Täter in meinem Gang: ein Zwischenbaum aus einem Hilfs-Index (`read-tree HEAD` + `add -u` über
+einem laufenden Merge) — `add -u` nimmt keine Datei auf, die der Merge neu brachte; Kopf 4 und Kopf 5 sind sauber (kein D gegen ihre
+Basis). Ab jetzt vor jedem Schub `git diff --name-status <main> <kopf>`: jede Datei außerhalb des Anspruchs ist ein Befund.
+GPU-Probe 8f9ab78e radeon-890m GRÜN 5/5 (bild:acker siedlung-frucht 30,8 %).
+
+Kopf 8 (auf Kopf 7 802e80b2, Post 08:15): Kopf 6/7 ROT an gate:weg-boden (Job 141253058744: „Acker 0 · Ecke 0“, die Wiese im Acker
+89/6 wie ohne ihn). Täter: das zweite Hang-Urteil im Wirt — `_ackerLiegt` (siedlung-wege, seit Kopf 4) verwarf still jeden Acker über
+18 %, auch den, den das Tor an seinem Probe-Ort ausdrücklich stellt (der Probe-Ort liegt in der Welt der CI am Hang). Lokal am Täter ROT
+gezeigt (Hang-Urteil „trägt nie“: wörtlich dasselbe Rot), am geheilten Baum unter derselben Mutante GRÜN. Schnitt: den Hang urteilt der
+Plan (fachwerk `ortPlan` Schritt 5, zählt `felderGefallen`), der Wirt urteilt Land und Wuchs. Linse gate:altlasten Zwillings-Wand
+„den Hang des Ackers urteilt der Plan“: ROT am Kopf 7 bei siedlung-wege.js:3065, Selbsttest feuert an der Täter-Form.
+
+Nächste Sprosse: karte2.mensch.nahrung.frucht#2 (Kulturart über 1 Spieljahr, Abweichung Höhe und Farbe gegen die BBCH-Kurve ≤ 0,15).
+
 Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
 von fachwerk `ortPlan` — `var` hob ihn über die Feldweg-Funktion `gelegt` desselben Rumpfs; mit einem Fremd-Slot (`ctx.fest`) warf der
 Ort-Faden „gelegt is not a function“ (677×), die Ort-Wahl des Start-Dorfs kehrte nie zurück. Schnitt: Schritt 5 ist die eigene Funktion
@@ -54,5 +69,4 @@ Offen:
 - Leser „Reihen im Bildspektrum ≥ 3σ“ als Kandidat (cloud-post/getreide-feld-station/), nicht in der Station; BBCH-Station (frucht#2).
 - Die Kante des Ackers zum Spieler als brauner Sockel, die Ähre kaum lesbar (PNG 9b55dfa7 gtx1050) — Messname: bild:acker@0.5.
 - Der native Stall von gate:studio-begehen an der GTX 1050 (createRenderPipeline #10) — gerätegebunden, Messname: Stall-Akte.
-- Heben auf den main nach der Landung von 5b (Post des Koordinators an alle, 29.11. 04:24), sobald gemeldet.
 - Tris am Messort acker 308 k → 529 k (der gerückte Acker −813/−1045 steht im Kreis ums Auge) gegen das Profi-Band p95 ≤ 33 ms an der GTX 1050: ungemessen.
