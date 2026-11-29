@@ -1,12 +1,14 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
-## 10:20 MEZ — formschatz#1 in Arbeit (ZWISCHENSTAND, Basis Kopf 13 80a3244)
+## 10:40 MEZ — formschatz#1 in Arbeit (ZWISCHENSTAND, Basis Kopf 13 80a3244)
 
-- **Gemessen vorher (Node, PROFIL_AN der Station nachgebaut, 20 Saaten × 3 Stellen):** 59 Profile (V 40 · Trog 19, wie die Prüfer-Straße); Hang auf halber Randhöhe (Rand = Maximum bis 1 280 m je Seite) V 7,1° · Trog 4,2°; im Gesetz W (Flanke) 580 m im Median bei Hülle − Sohle 50 m (V) · 21 m (Trog).
-- **Befund am Leser:** der Querschnitt der Station läuft im Median 63° schräg zur Normalen der Talachse (die Bahn-Tangente am Glied-Mittel ist die Mäander-Wende) — der „Querschnitt“ läuft zum großen Teil talab; quer zur Sehne steht der Hang ½ V 11,6° · Trog 6,5°.
-- **Wurzel im Gesetz:** die Flanke liegt in segmentNeu fest bei 0,36 Kanten, gleich wie tief der Einschnitt ist — 8 m über 580 m sind < 1°.
-- **Schnitt (läuft):** die Flanke der Ebene 0 ist der stationäre Hang des nichtlinearen Kriechens (Roering et al. 2007; Gl. 7 bei Hurst et al. 2012, JGR 117 F02017: D 0,0086 m²/a, Sc 0,80, ρs/ρr 0,5), der Abtrag E₀·U mit E₀ 54 m/Ma (Portenga & Bierman 2011): an der Station Hang ½ V 7,1 → 13,4° · Trog 4,2 → 26,7°, ≥ 10° an 37 von 59.
-- **Offen am Schnitt:** gate:gelaende-realismus Korridor (Flint θ mittelgebirge 0,79 · kueste 0,29; Senken kueste/alpha 1,11) · Band-Wand H1 kueste (der Watt-Ort hebt sich 0,61 → 2,17 m über das Meer).
+- **Gemessen vorher (Node, PROFIL_AN der Station nachgebaut, 20 Saaten × 3 Stellen):** 59 Profile (V 40 · Trog 19); Hang auf halber Randhöhe V 7,1° · Trog 4,2°; quer zur Sehne der Talachse V 11,6° · Trog 6,5°.
+- **Befund am Leser:** der Querschnitt der Station läuft im Median 63° schräg zur Normalen der Talachse (die Bahn-Tangente am Glied-Mittel) — er läuft zum großen Teil talab.
+- **Befund im Gesetz:** die Klasse „Trog“ an den 20 Saaten ist nicht der Trog des Gesetzes (trog-Gewicht 0, b 1,3) — das Gesetz hat keinen Eingang Vergletscherung; offen, benannt.
+- **Verworfen:** die Flanke als Kriech-Hang (W schmal, 13,4°/26,7°) — sie legt die ungeentwässerte Hülle frei (Senken alpha 0,56 → 0,99, H1 kueste bewegt).
+- **Schnitt 1, die Tiefe:** der Einschnitt eines Knotens der Ebene 0 ist das Gefälle seines Gerinnes vom Kopf (A₀ 0,1 km²) bis hier — Flint S = ks·U·A^−θ längs der Lauf-Länge nach Hack 1957: Hülle − Sohle V 50 → 74 m · Trog 21 → 60 m; quer zur Sehne Hang ½ V 11,0° · Trog 11,2°.
+- **Schnitt 2, die Rinne der Hang-Domäne:** die Sehne zweier Knoten der Ebene 2 über eine Flanke stach bis 70 m unter die Fläche (auch am main: beta kueste 34 m) — die Rinne bleibt zwischen den Knoten so tief unter der Fläche, wie sie an ihnen einschneidet. Senken > 1 m am 30-m-Raster: anazh tafelland 20 → 4 Zellen-Komponenten (main 10), beta kueste 23 → 1 (main 11), alpha kueste 0,99 → 0 je km².
+- **Offen am Schnitt:** gate:gelaende-realismus Flint θ anazh tafelland 0,888 (main 0,652; nur Schnitt 2: 0,617) · beta kueste 0,299 (Korridor ≥ 0,3) · Band-Wand H1 kueste · BODEN_GENERATION · die Kosten je Spalte.
 
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
 
