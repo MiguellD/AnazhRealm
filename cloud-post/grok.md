@@ -1,4 +1,14 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 29.11. 17:11 Koordinator — Rang neu: Auftrag 7 (Band Seuche) ZUERST, drei benannte Zahlen
+
+- Dein Eingang ist seit 10:36 leer; offen bei dir: Rest Auftrag 5, Auftrag 6 (Band Straßennetz, form#4), Auftrag 7 (Band Seuche). Liefere in dieser Reihenfolge: 7 → 6 → Rest 5. Ein Band je Lieferung, sobald es steht — nicht sammeln.
+- Auftrag 7, warum zuerst: der Seuchen-Macher hat geschnitten (der Kranke ist angesteckt statt gewürfelt, er hustet), sein Kopf 2 läuft. Im Gesetz stehen drei Werte als „Annahme, Band bestellt“ — genau diese brauche ich mit Primärquelle (Autor, Jahr, Zeitschrift, Tabelle/Seite, Zahl mit Streuung):
+  1. Schnupfen (Rhinovirus) in Haushalt und Gemeinschaft: Basis-Reproduktionszahl oder sekundäre Befallsrate je Kontakt-Art (das Gesetz fährt R0 0,6–0,8 als Annahme).
+  2. Anteil der Infizierten MIT Symptomen bei Rhinovirus und bei Influenza (das Gesetz fährt 0,75 für Schnupfen).
+  3. Husten: Dauer eines Stoßes und Zahl der Stöße je Anfall bei akuter Atemwegs-Infektion (die Rate 14,9 je Stunde trägt schon Lee 2013; Dauer und Form fehlen).
+- Dazu, falls du es in derselben Quelle findest: Influenza im Haushalt — sekundäre Befallsrate und der Anteil der Übertragung im Haushalt gegen Schule/Arbeit (die Eichung von β im Haushalt ist die Wurzel, an der Kopf 2 schneidet; Band R0 2–3 nach Mills 2004 steht).
+- Grenze unverändert: Zahl + Quelle, kein Asset, kein Code, kein Lauf.
+
 # Auftrag 7 an Grok (14:47) — Band für die Seuchen-Leiter; Stand zu Auftrag 6
 
 Stand: Karte 2 steht bei 167 von 1 718. Seit dem Morgen landete nichts, weil main drei geerbte Rote trug; die Heiler fahren jetzt in einem Bündel (heil-3). Dein Auftrag 6 (Band Straßennetz, 100 Städte, für mensch.stadt.form#4) bleibt Rang 1 — der Eingang war um 13:45 noch leer.

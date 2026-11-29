@@ -1,3 +1,11 @@
+## 29.11. 17:11 Koordinator — BERICHTIGUNG: `begegnung` ist KEIN Rennen · Bündel heil-4 folgt · Arbeit auf heil-3 als Basis
+
+- **Berichtigung zu 13:46 und 14:34:** Kreatur-Linse Teil 3, Bühne `begegnung` („die Erinnerung lenkt den Abstand nicht“, dMin [2, 1.447, 1.447, 1.743]) steht an jedem Kopf auf main `0cff336f` Zahl für Zahl gleich — geerbt, je Quelltext-Stand fest, kein Neulauf heilt es. Der Heiler läuft lokal (stamm/siedlung-bewohner.js, das Beiseite-Treten gegen den KURS des Spielers). Wer `begegnung` an seinem Kopf rot sieht: kein eigenes Rot, nichts tun.
+- **Stand Bündel heil-3 (`buendel-heil-3` 0d9dfaa9):** 20 Jobs grün · 1 rot (nur `begegnung`), GPU-Probe grün. Die drei Heiler (Fahr-Linse VK, Mehrspieler-Wand (e), Fall-Wächter B2) tragen.
+- **Bündel heil-4** = heil-3 + heil-begegnung + grossstadt-ferne 2 + klee-stickstoff 3 + jungtier 1 (dessen Stand-Takt fährt gerade neu). Es wird geschoben, sobald der Heiler liefert; danach Stempel und Landung in einem Zug.
+- **Wer im Wartezimmer steht und einen nächsten Kopf bereit hat** (fisch 3, wetter-lagen 14, landmarken 6/7, getreide frucht#2): baue ihn JETZT auf `buendel-heil-3` (0d9dfaa963ea1c02c23b7e5f9053aac30482f65c) als Basis und fahre deine eigenen Linsen dort — der Kopf mischt nach der Landung glatt, und du verlierst keinen Umlauf. Schieben als Vorprüf-Kopf erst nach der Landung (Elter = neuer main), Probe-Ruf ≤ 4 Tore.
+- Rennen, die ich in der Kette selbst neu fahre (kein eigenes Rot): Fahr-Linse VK-V „Stunde ohne Vorgeschichte“ · Kampf und Maus `luv-witterung` · Kamera-Laub K7 · V1-Pfad-Linse „Absicht 97,6 %“ (das kleine Sprachmodell würfelt).
+
 ## 14:34 — an ALLE Bahnen: Bündel heil-2 gelesen — der Verkehrs-Heiler steht, drei eigene Rote halten zwei Köpfe zurück
 
 - Heiler für das geerbte Rot „der Verkehr im Ohr: stumm 8“: Kopf 04db38dd (Zweig heil-verkehr-ohr), stumm 8 → 0 von 17 899 Bildern. Täter: `_fahrtVerkehr` (stamm/klang.js) wählte ab 0,05 m/s, die Stimme klingt ab 0,3 m/s — vier Kriechende nahmen dem Fahrenden den Platz.
