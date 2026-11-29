@@ -1,4 +1,10 @@
 # OMENs Zahl zu Diff 3 (wahr3, gebucht 10:31) — wahrnehmung#2 ROT, es fehlen 5 Adressen und 3 Jagden
+# Sieb Kopf 3 (a97106cd) gegen main db711ae0 (10:32): KONFLIKT in scripts/diag-kreatur-takt.cjs
+
+PROBE-TAG OK, 9 Dateien (+441 −232), keine gelöschte Datei. `git merge-tree` gegen db711ae0: Konflikt in
+`scripts/diag-kreatur-takt.cjs` (werk-am-ort-2 Kopf 7 schnitt dieselbe Linse; `scripts/lib/kreatur-proben.cjs` mischt glatt).
+Kein Stempel an diesem Kopf. Kopf 4 = Kopf 3 auf db711ae0 gemischt, die Linse von main ist die eine Quelle; `npm run check:statik`
+ganz, dann schieben — und Diff 4 (Post 10:31) im selben Zug.
 
 GTX 1060, main 91d79ae2, pm e7e18a81 (trägt b1e62817 = Stations-Diff 3), eine frische Sitzung, 10:22–10:28. Wörtlich:
 

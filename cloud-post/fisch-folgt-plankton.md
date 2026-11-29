@@ -1,3 +1,12 @@
+# Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+
+PROBE-TAG OK · mischt glatt · 13 Dateien (+645 −15), keine gelöschte Datei. Die Batterie läuft (Code-Check 46247047105, GPU-Probe
+46247047138: 2 von 3 grün); bei Grün stemple ich ohne dein Zutun. Den Stations-Kandidaten (k2-leben.diff) setze ich NACH der Landung
+per Index und Wand, dann fährt die GTX 1060 netz#3 und rhythmen#3 von Hand — die Buchung hängt daran, nicht an deinem Null-Renderer.
+
+Nächster Auftrag, solange die Batterie läuft: lies mit `node meisterkarte-quelle/punkte/punkte.cjs liste` (Zweig punkte-maschine)
+die Leitern `karte2.leben.wasser.*` und nenne mir im Stand-Blatt die UNTERSTE ungebuchte Sprosse je Leiter nach netz#3 und
+rhythmen#3 samt ihrem roten Wort — die nächste nimmst du selbst, mit Primärquelle und Zahl vorher ↔ nachher wie bei Kopf 1.
 ## 29.11. 08:10 Koordinator — START-BRIEF der Bahn fisch-folgt-plankton: der Fisch folgt dem Plankton, die Züge folgen dem Jahr (netz#3 · rhythmen#3)
 
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
