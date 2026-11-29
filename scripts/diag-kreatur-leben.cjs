@@ -3193,17 +3193,21 @@ function lebenUrteil(name, z, soll) {
         // ab 4 Köpfen; darunter ist das Verhältnis der Zufall weniger Leben (1,61 → 0,2 Bären ist ein Bär, der starb — an main
         // a615ab5d über 40 Saaten 1, am Kopf 3 solche Brüche, je 8er-Fenster mal ROT, mal grün, ohne dass eine Gattung sich
         // bewegte: Σe/Σa je Fenster Fuchs 0,88–1,32, Bär 0,95–1,72). Jede Gattung urteilt als Ensemble über alle Saaten
-        // (Σ Ende / Σ Anfang im Band), ein Bestand aus dem Nichts (Anfang < 1) bricht über 3 Köpfe aus. Das Aussterben urteilt
+        // (Σ Ende / Σ Anfang im Band), ein Bestand aus dem Nichts (Anfang < 1) bricht erst über dieselbe Rausch-Grenze aus (bis
+        // lebenszyklus#2 über 3 Köpfe — eine Unstetigkeit: 1,29 → 4,49 Füchse war Zufall, 0,88 → 3,08 ein Bruch; seit die Würfe in
+        // die Setzzeit fallen, trägt EINE Fuchs-Familie, Fähe und Wurf im Frühjahr, im Mittel dreier Jahre ≈ 3 Köpfe, das
+        // Ensemble Fuchs am main 19,4 → 24,1, am Kopf 20,5 → 24,9; der Ausbruch ohne Deckel bleibt rot, Täter bestand-deckel). Das Aussterben urteilt
         // die Gattung auch gegen ihren Gründer-Bestand (Takte 0–10, Σ über die Saaten): ein Rotwild, das schon VOR dem Anfang
         // einbricht, war dem Band blind (Täter kaskade-geburt, die Geburt des Gaus × ¼: 1,7 statt ~9 Köpfe am Anfang, 2,8 am Ende)
         const paare = z.saaten.flatMap((je, i) =>
             Object.entries(je).map(([g, [a, e, n0]]) => ({ wo: `Saat ${i + 1} ${g} ${a} → ${e}`, g, a, e, n0: n0 || 0 }))
         );
-        const band = (a, e) => (a >= 1 ? e >= a / 3 && e <= 3 * a : e <= 3);
+        const RAUSCH = 4; // die Rausch-Grenze in Köpfen
+        const band = (a, e) => (a >= 1 ? e >= a / 3 && e <= 3 * a : e < RAUSCH);
         const da = paare.filter((p) => p.a >= 1).length;
         const summe = paare.reduce((S, p) => ((S[p.g] = S[p.g] || [0, 0, 0]), (S[p.g][0] += p.a), (S[p.g][1] += p.e), (S[p.g][2] += p.n0), S), {}); // prettier-ignore
         const bruch = [
-            ...paare.filter((p) => (p.a >= 4 || p.a < 1) && !band(p.a, p.e)).map((p) => p.wo),
+            ...paare.filter((p) => (p.a >= RAUSCH || p.a < 1) && !band(p.a, p.e)).map((p) => p.wo),
             ...Object.entries(summe)
                 .filter(([, [a, e, n0]]) => !band(a, e) || e < n0 / 3)
                 .map(([g, [a, e, n0]]) => `${g} Σ ${a.toFixed(1)} → ${e.toFixed(1)} (Gründer ${n0.toFixed(1)})`),
