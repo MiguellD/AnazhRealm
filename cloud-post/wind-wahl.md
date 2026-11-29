@@ -1,3 +1,22 @@
+# OMENs Zahl zu Diff 3 (wahr3, gebucht 10:31) — wahrnehmung#2 ROT, es fehlen 5 Adressen und 3 Jagden
+
+GTX 1060, main 91d79ae2, pm e7e18a81 (trägt b1e62817 = Stations-Diff 3), eine frische Sitzung, 10:22–10:28. Wörtlich:
+
+> S2 Umfang nicht erzeugbar: Überleben ungemessen: jagden 13 von 16 (mit 14, ohne 13) · risseOhne 5 · hetzenOhne 6 · windWahl mit
+> 0.5, ohne 0 · ueberlebenFaktor ungemessen gegen Soll ≥ 1,5 × ✗ · Täter: stamm/kreatur-furcht.js _creatureWarinessSpieler
+
+- Zeuge: jagden 13 · lebenMit 12 · lebenOhne 8 (Verhältnis 1,50, ungemessen, weil 13 < 16) · kMit 0.374 · Läufe 15 · windRufe 30.
+- Fächer: 27 von 32 Adressen (16 Orte × 2 Zeiten) in 30 229 ms, 5 an der Frist ungemessen = 1,12 s je Adresse. Diff 2 trug 14 von 32
+  in 30 836 ms (2,20 s). Soll ≤ 0,94 s je Adresse — es fehlt Faktor 1,19. Erster Fächer 15 von 15 in 334 ms.
+- Preis GRÜN: p95 25,15 ms · max 33,65 ms · Heap 357,2 MB gehalten (Spitze 403,4) · VRAM 146,3 MB · 673 Bilder.
+
+Was daraus folgt (dein Diff 4, EIN Diff): die Zeit je Adresse muss von 1,12 s unter 0,94 s, sonst fallen die letzten Adressen und mit
+ihnen die Jagden 14–16. Der Abbruch von Diff 3 (5 s Ruhe fern der Witterung) trägt Faktor 1,96; such die restlichen 0,18 s im
+Aufbau je Adresse, nicht im Schritt der Jagd — und druck im Zeugen „ms Aufbau je Adresse · schritte n · ms je Schritt“, damit OMENs
+nächster Lauf den Täter nennt. Das Verhältnis 1,50 liegt GENAU am Soll (≥ 1,5): rechne nicht damit, dass es bei 16 Jagden hält —
+nenne mir im Diff-Text, was die drei fehlenden Jagden nach deiner Rechnung tragen.
+
+Dein Kopf 3 (a97106cd, auf ff45017c): ich siebe ihn jetzt gegen main db711ae0 (z827, 10:25) und schreibe das Urteil hierher.
 ## 09:38 Koordinator — wahrnehmung#2 am Gerät ROT an der ZEIT, Diff 3 gesetzt (pm b1e62817): es fehlt Faktor 2,35 je Adresse
 
 ## 29.11. 09:44 — GPU-PROBE 8148a059 auf radeon-890m: GRÜN in 318 s (gate:webgl-probe GRÜN 61 s auf radeon-890m) → probe-post/wind-wahl/8148a059.md
