@@ -331,6 +331,121 @@
         if (holz && klima.winter <= -3) return "schindel";
         return d;
     }
+    // DIE KISTEN DES MASS-BAUS (stadt-zehntausend-2): der Mass-Bau (`__nurMass`: `massBau`, `hausSolids`) liest von seinen ~2 300
+    // Boxen je Haus nur Box, Lage und Marke und wirft die Gruppe danach fort — er nimmt seine Meshes aus EINEM Vorrat, statt je Box
+    // ein Object3D zu bauen (r184: uuid aus vier Math.random, sechs defineProperty, zwei Matrix4 — 45 % des Exports, dazu 17 % GC;
+    // Node, 3 Kacheln von „dorf 7 9310“, 18,8 ms je Haus). Wer baut, merkt den Stand (`massKistenStand`) und gibt zurück, wenn er
+    // die Gruppe nicht mehr liest (`massKistenZurueck`) — eine Kiste dient erst nach der Rückgabe neu, nie zweimal in einem Bau.
+    // DIE RÜCKGABE BAUT AB: jede Gruppe, die eine zurückgegebene Kiste trug, steht danach leer — wer eine Gruppe des toten Baus
+    // hält, hält einen leeren Bau, nie einen fremden. DER FLÜGEL LEBT ÜBER DEN BAU HINAUS: ein Flügel (`userData.door`, `tueren()`),
+    // was unter ihm hängt und die Kette über ihm gehen nicht zurück — sein Leser hält ihn nach dem Bau (der Türblatt-Fang in
+    // gate:haus-fern T misst die Flügel der L1 an denen des Mass-Baus; kam der Flügel aus dem Vorrat, trug er im `hausSolids`
+    // desselben buildInstance einen anderen Teil des Hauses: L0 3 ≠ L1 4–6 Blätter in 32 Fällen).
+    var MASS_KISTEN = { T: null, mesh: { frei: [], n: 0 }, gruppe: { frei: [], n: 0 }, box: new Map(), boxen: 0 };
+    var MASS_BOXEN = 8192; // so viele Maße hält der Vorrat der Box-Geometrien (voll, fällt er ganz)
+    function massKistenStand() {
+        return [MASS_KISTEN.mesh.n, MASS_KISTEN.gruppe.n];
+    }
+    function massKistenZurueck(n) {
+        var K = MASS_KISTEN,
+            halt = null,
+            o,
+            i,
+            j,
+            V;
+        for (j = 0; j < 2; j++)
+            for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++)
+                if (V.frei[i].userData.door) for (o = V.frei[i]; o; o = o.parent) (halt || (halt = new Set())).add(o);
+        for (j = 0; j < 2; j++) {
+            for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++) {
+                var m = V.frei[i],
+                    g = m.parent,
+                    bleibt = false;
+                if (halt && !(bleibt = halt.has(m))) for (o = m; o && !bleibt; o = o.parent) bleibt = !!o.userData.door; // die Kette selbst, und was unter einem Flügel hängt
+                if (bleibt) V.frei[i] = null; // der Flügel und seine Kette behalten sich, der nächste Bau nimmt eine neue Kiste
+                else if (g) {
+                    if (!(halt && halt.has(g))) g.children.length = 0;
+                    m.parent = null;
+                }
+            }
+            V.n = n[j];
+        }
+        if (halt)
+            halt.forEach(function (h) {
+                // die Kette über dem Flügel trägt danach nur noch ihn, nie eine Kiste des nächsten Baus
+                if (!h.userData.door)
+                    h.children = h.children.filter(function (c) {
+                        return halt.has(c);
+                    });
+            });
+    }
+    function massKistenVon(T) {
+        var K = MASS_KISTEN;
+        if (K.T !== T) {
+            K.T = T;
+            K.mesh = { frei: [], n: 0 };
+            K.gruppe = { frei: [], n: 0 };
+            K.box = new Map();
+            K.boxen = 0;
+        }
+        return K;
+    }
+    // die Box-Geometrie eines Maßes, geteilt über jeden Mass-Bau (der Mass-Bau liest nur ihre Box; dieselben Float32-Ecken)
+    function massBox(T, lx, ly, lz) {
+        var K = massKistenVon(T),
+            a = K.box.get(lx),
+            b,
+            q;
+        if (!a) K.box.set(lx, (a = new Map()));
+        b = a.get(ly);
+        if (!b) a.set(ly, (b = new Map()));
+        q = b.get(lz);
+        if (!q) {
+            if (++K.boxen > MASS_BOXEN) {
+                K.box.clear();
+                K.boxen = 1;
+                K.box.set(lx, (a = new Map()));
+                a.set(ly, (b = new Map()));
+            }
+            b.set(lz, (q = new T.BoxGeometry(lx, ly, lz)));
+        }
+        return q;
+    }
+    // die Kiste frisch, wie `new THREE.Mesh(geo, mt)` (geo gesetzt) oder `new THREE.Group()` (geo null) sie stellt: Lage, Drehung,
+    // Maß, Matrizen, Marke, Name, Kinder
+    function massKiste(T, geo, mt) {
+        var V = massKistenVon(T)[geo ? "mesh" : "gruppe"];
+        var m = V.frei[V.n];
+        if (!m) V.frei[V.n] = m = geo ? new T.Mesh(geo, mt) : new T.Group();
+        else {
+            if (geo) {
+                m.geometry = geo;
+                m.material = mt;
+            }
+            m.parent = null;
+            m.children.length = 0;
+            m.position.set(0, 0, 0);
+            var dq = m.quaternion;
+            if (dq.x || dq.y || dq.z || dq.w !== 1) dq.set(0, 0, 0, 1); // die Drehung zieht die Euler-Lage nach (nur, wo eine stand)
+            m.scale.set(1, 1, 1);
+            m.up.set(0, 1, 0);
+            m.matrix.identity();
+            m.matrixWorld.identity();
+            m.matrixAutoUpdate = true;
+            m.matrixWorldAutoUpdate = true;
+            m.matrixWorldNeedsUpdate = false;
+            m.layers.mask = 1;
+            m.visible = true;
+            m.castShadow = false;
+            m.receiveShadow = false;
+            m.frustumCulled = true;
+            m.renderOrder = 0;
+            m.name = "";
+            m.userData = {};
+        }
+        V.n++;
+        return m;
+    }
     // prettier-ignore
     function HAUS(THREE, mat, PARAMS){
   const D2R=Math.PI/180, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -451,7 +566,7 @@
   const shaftHalf = (mainW+loftW)/2;                          // GESETZ: Schacht hält beide (ggf. nur eine) Spur nebeneinander, Breite daraus abgeleitet
   const fw  = Math.max(W*0.15, NORM.flur + shaftHalf + 0.06); // Flur-Halbbreite ABGELEITET: Lane = fw−Schacht/2 ≥ NORM.flur
 
-  const grp=()=>new THREE.Group();
+  const grp=()=>P.__nurMass?massKiste(THREE,null,null):new THREE.Group();   // der Mass-Bau nimmt seine Gruppen aus dem Vorrat (`massKiste`)
   let SHIFT=0;                                                                  // x-Versatz NUR für Collision (addSolid). Das Visuelle der 2. Einheit kommt über eine Gruppen-Transform → öffenbare Blätter bleiben am Scharnier
   const WOODSET={holz:1,blockholz:1,boden:1,moebel:1,lattung:1,stamm:1,nagel:1};   // reine Box-Rollen → Vertex-Tint sicher (Ziegel/Lehm nutzen poly(), bleiben aussen vor)
   function woodTint(x,y,z){ let h=(((x*131.7+y*57.2+z*97.3)*1000)|0); h=(h^(h>>>13))>>>0; h=(Math.imul(h,2246822519))>>>0; h=(h^(h>>>15))>>>0;   // deterministisches Patina-Feld je Brett — kein Zufall pro Frame
@@ -475,10 +590,10 @@
   // ════ EINHEITLICHES PRIMITIV · jeder Eckpunkt durch deform — die Box biegt wie der Ziegel, kein Sonderfall ════
   // ════ DIE MASS-HÜLLE (`__nurMass`, nur massBau): der Mass-Bau zählt nur seine Box (Box3.setFromObject = Vereinigung der Geometrie-Boxen unter der Welt-Matrix) — ungebogen teilt jede Box gleichen Maßes EINE Geometrie (gleiche Float32-Ecken ⇒ dieselbe Box), ohne Tint; die Ziegelreihe legt je Maß nur ihre Enden (eindeckenFlaeche). Der Export bleibt byte-gleich (gate:settlement), der Mass-Bau fällt ~6× ════
   const _HG=(P.__nurMass&&DEF_bk===0&&DEF_cv===0)?new Map():null;
-  function _hgBox(lx,ly,lz){ let a=_HG.get(lx); if(!a)_HG.set(lx,a=new Map()); let b=a.get(ly); if(!b)a.set(ly,b=new Map()); let q=b.get(lz); if(!q)b.set(lz,q=new THREE.BoxGeometry(lx,ly,lz)); return q; }
+  function _hgBox(lx,ly,lz){ return massBox(THREE,lx,ly,lz); }   // EINE Geometrie je Maß über jeden Mass-Bau (`massBox`)
   const _BF=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,7,3],[0,4,7],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]];
   function beam(g,cx,cy,cz,lx,ly,lz,role,rot){ const rx=(rot&&rot[0])||0, ry=(rot&&rot[1])||0, rz=(rot&&rot[2])||0;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=new THREE.Mesh(_HG?_hgBox(lx,ly,lz):new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=_HG?massKiste(THREE,_hgBox(lx,ly,lz),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
     const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, N=defSeg(Ln, Ln*defYZ(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)), 0.9, 0.4, 32, cy+Math.abs(rotE(1,0,0,rx,ry,rz)[1])*hx+Math.abs(rotE(0,1,0,rx,ry,rz)[1])*hy+Math.abs(rotE(0,0,1,rx,ry,rz)[1])*hz, Ln*Math.abs(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)[0])), P=[];
     const wc=(x,y,z)=>{ const r=rotE(x,y,z,rx,ry,rz); return deform(cx+r[0],cy+r[1],cz+r[2]); };
     for(let i=0;i<N;i++){ let c; if(useX){ const a=-hx+i*lx/N, q=-hx+(i+1)*lx/N; c=[wc(a,-hy,-hz),wc(q,-hy,-hz),wc(q,hy,-hz),wc(a,hy,-hz),wc(a,-hy,hz),wc(q,-hy,hz),wc(q,hy,hz),wc(a,hy,hz)]; } else { const a=-hz+i*lz/N, q=-hz+(i+1)*lz/N; c=[wc(-hx,-hy,a),wc(hx,-hy,a),wc(hx,hy,a),wc(-hx,hy,a),wc(-hx,-hy,q),wc(hx,-hy,q),wc(hx,hy,q),wc(-hx,hy,q)]; }
@@ -487,7 +602,7 @@
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,cx,cy,cz); }
   const Vc=(x,y,z)=>new THREE.Vector3(x,y,z);
   function strut(g,x0,y0,z0,x1,y1,z1,th,role){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=new THREE.Mesh(_HG?_hgBox(th,len,th):new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKiste(THREE,_hgBox(th,len,th),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
     const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx)), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
     let px=-uy,py=ux,pz=0, pl=Math.hypot(px,py,pz); if(pl<0.01){px=1;py=0;pz=0;pl=1;} px/=pl;py/=pl;pz/=pl;
     const qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
@@ -8080,6 +8195,7 @@
     //    (MASSNUR, LOD1F) einmal bauen, Hülle vermessen, sofort entsorgen.
     //    B trägt die Sonden-Identität (q am Ursprung, hofGap 2.5). ──
     function massBau(p) {
+        var kisten = massKistenStand();
         var mass = stapelBau(Object.assign({}, p, { nur: MASSNUR, __nurMass: true }), LOD1F);
         var bx = koerperHuelle(mass.g);
         var B = {
@@ -8112,6 +8228,7 @@
         mass.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
+        massKistenZurueck(kisten); // die Gruppe ist gelesen: ihre Kisten dienen dem nächsten Bau
         return B;
     }
 
@@ -8464,11 +8581,13 @@
         var hp = stufe0Param(p);
         hp.nur = Object.assign({}, SOLIDLOS, hp.nur);
         hp.__nurMass = true;
+        var kisten = massKistenStand();
         var st = stufe0Bau(hp);
         var z = { fest: solidZeile(st), strahl: solidZeile(st, "strahl") };
         st.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
+        massKistenZurueck(kisten);
         return z;
     }
     function buildStufe(p, stufe) {
@@ -13643,6 +13762,9 @@
         umM: 0.25, // so weit über den Saum seiner Gasse läuft der Umweg um einen Fremd-Slot (`ortPlan`, ctx.fest)
         kreuzungM: 10, // so weit reicht die Scheibe einer Kreuzung höchstens (zwei Arme unter spitzem Winkel, `ortPlan`)
         kreuzSinus: 0.34, // flacher als ~20° treffen sich zwei Arme nicht (sie laufen fort: ein Weg, der den anderen fortsetzt)
+        ackerSchrittM: 4, // der Schritt, in dem ein Acker am Steilhang rückt (längs und quer, `ortPlan` Schritt 5)
+        ackerWeitM: 24, // so weit rückt er höchstens (je Achse); weiter fällt er
+        ackerFreiM: 1, // so weit steht er frei von Grundriss, Platz, Acker, Weg, Zaun, Brunnen, Stand und Hof-Baum
     };
     // DER EINGANG eines Slots (K10-6 · K66, plan-lokal), den der Gang von der Gasse betritt: z haus-lokal, y seine Schwelle über dem
     // Boden des Hauses — die Haustür; beim HOF-Haus das Tor im Torriegel vor dem Hof (`hof`: zC = Front − Hof-Tiefe clamp(W, 5, 9),
@@ -15229,6 +15351,88 @@
                 var y1 = { y: yl === null ? r6(H(l.x, l.z)) : yl };
                 return Object.assign({}, l, l.wand ? { slot: neuSi[l.slot], y: y1.y } : y1);
             });
+        // 5) DIE ÄCKER AUF DEM HANG, DEN EIN PFLUG TRÄGT (getreide-feld, Karte 2 mensch.nahrung.frucht#1): jeder Acker des Plans,
+        // der am Grund des Orts nicht liegt (gelaende-core `ackerLiegt` über `ctx.ackerLiegt`: das Gefälle der Ebene durch seine vier
+        // Ecken ≤ `ACKER_LAND.hangMax`), rückt in seiner Lage — Schritte `ackerSchrittM` längs und quer bis `ackerWeitM`, der nächste
+        // zuerst, nie näher an die Mitte des Orts —, bis er liegt und frei steht (`ackerFreiM` zu jedem Grundriss, dem Platz, jedem
+        // Acker, jedem Weg und Feldweg, jedem Brunnen, Stand und Hof-Baum); sonst fällt er (`felderGefallen`). Ein Acker, der liegt,
+        // bleibt byte-gleich. Bis hier legte das Layout die Äcker längs der Feldwege ohne Grund: am Messort dorf lagen 8 von 10 über
+        // 18 % (Median 42 %), der Wirt verwarf sie (`_ackerLiegt`) — das Dorf trug 530 statt 1 861 m² Feld.
+        var felder = plan.felder;
+        var felderGefallen = 0;
+        if (Array.isArray(plan.felder) && plan.felder.length) {
+            if (typeof ctx.ackerLiegt !== "function")
+                throw new Error("fachwerk ortPlan: der Plan trägt Äcker, ctx.ackerLiegt fehlt (gelaende-core ortCtx)");
+            var liegt = function (f) {
+                return ctx.ackerLiegt(ox + f.cx, oz + f.cz, f.ex, f.ez, f.phi || 0);
+            };
+            // die Hindernisse als Punkte mit Radius: Wege, Feldwege und Zäune je Meter ihrer Strecke, Brunnen, Stände, Hof-Bäume
+            var punkte = [];
+            var strecke = function (a, b, r) {
+                var n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)));
+                for (var t = 0; t <= n; t++) punkte.push({ x: a.x + ((b.x - a.x) * t) / n, z: a.z + ((b.z - a.z) * t) / n, r: r });
+            };
+            [plan.roads, plan.feldwege].forEach(function (L) {
+                (L || []).forEach(function (w) {
+                    var P = w.pts || [];
+                    for (var i = 0; i < P.length; i++) strecke(P[i], P[Math.min(i + 1, P.length - 1)], (w.w || 0) / 2 + O.ackerFreiM);
+                });
+            });
+            [plan.brunnen, plan.staende, plan.trees].forEach(function (L) {
+                (L || []).forEach(function (p) {
+                    if (p && isFinite(p.x) && isFinite(p.z)) punkte.push({ x: p.x, z: p.z, r: 1.5 + O.ackerFreiM });
+                });
+            });
+            (plan.fences || []).forEach(function (q) {
+                strecke({ x: q.x0, z: q.z0 }, { x: q.x1, z: q.z1 }, O.ackerFreiM);
+            });
+            var kaesten = plan.slots
+                .map(function (q) {
+                    return q.obb;
+                })
+                .filter(Boolean)
+                .concat(plan.platz && isFinite(plan.platz.ex) ? [plan.platz] : []);
+            var gelegt = [];
+            var frei = function (f, j) {
+                var i;
+                for (i = 0; i < kaesten.length; i++) if (obbSep(f, kaesten[i]) < O.ackerFreiM) return false;
+                for (i = 0; i < gelegt.length; i++) if (obbSep(f, gelegt[i]) < O.ackerFreiM) return false;
+                for (i = j + 1; i < plan.felder.length; i++) if (obbSep(f, plan.felder[i]) < O.ackerFreiM) return false;
+                for (i = 0; i < punkte.length; i++) {
+                    var p = punkte[i];
+                    if (!fernOBB(p.x, p.z, f, p.r) && distPunktOBB(p.x, p.z, f) < p.r) return false;
+                }
+                return true;
+            };
+            var schritte = [];
+            for (var su = -O.ackerWeitM; su <= O.ackerWeitM; su += O.ackerSchrittM)
+                for (var sv = -O.ackerWeitM; sv <= O.ackerWeitM; sv += O.ackerSchrittM)
+                    if (su || sv) schritte.push([su, sv]);
+            schritte.sort(function (a, b) {
+                return a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1]) || a[0] - b[0] || a[1] - b[1];
+            });
+            for (var fj = 0; fj < plan.felder.length; fj++) {
+                var f0 = plan.felder[fj];
+                if (liegt(f0)) {
+                    gelegt.push(f0);
+                    continue;
+                }
+                var cF = Math.cos(f0.phi || 0);
+                var sF = Math.sin(f0.phi || 0);
+                var r0 = Math.hypot(f0.cx, f0.cz);
+                var neu = null;
+                for (var k = 0; k < schritte.length && !neu; k++) {
+                    var u = schritte[k][0];
+                    var v = schritte[k][1];
+                    var f1 = Object.assign({}, f0, { cx: r6(f0.cx + u * cF + v * sF), cz: r6(f0.cz - u * sF + v * cF) });
+                    if (Math.hypot(f1.cx, f1.cz) < r0 || !frei(f1, fj) || !liegt(f1)) continue;
+                    neu = f1;
+                }
+                if (neu) gelegt.push(neu);
+                else felderGefallen++;
+            }
+            felder = gelegt;
+        }
         var v2 = Object.assign({}, plan, {
             version: 2,
             ort: { x: ox, z: oz },
@@ -15255,6 +15459,9 @@
                 });
         // die Slots, die das Wasser nahm (der Leser zählt das Dorf ehrlich: geplant = stehend + im Wasser gefallen)
         if (wasserSlots) v2.wasserSlots = wasserSlots;
+        // die Äcker, die am Steilhang keinen Grund fanden (der Leser zählt das Feld ehrlich: geplant = gelegt + gefallen)
+        if (felder !== plan.felder) v2.felder = felder;
+        if (felderGefallen) v2.felderGefallen = felderGefallen;
         // der Torplatz trägt seine Höhe wie der Platz (`y`, absolut)
         if (torKerne.length)
             v2.zonen = plan.zonen.map(function (q) {
