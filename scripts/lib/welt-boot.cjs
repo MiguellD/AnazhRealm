@@ -438,25 +438,48 @@ async function gebautNach(e, { takt, fertig, bau, max, offen, warum } = {}) {
 // DER EINE DECKEL jeder wartenden Schleife (`for (const weiter = window.__deckel(name, max, offen); weiter(); )`): er zählt einen
 // Gang nur, wenn weder die Welt (`_weltOffen`) noch die Linse (`offen()`) offen hat, und wirft nach `max` (120) beim Namen —
 // samt jeder Lücke des Weltbilds (`_weltbildFehlt`: nach dem Tausch am Ort stand das Licht des Orts nie, und der Deckel sagte
-// nur „nichts mehr offen"); `offen === false`: jeder Gang zählt. Ein Offenes, das sich 3600 Gänge nicht rührt, wirft beim Namen.
-function deckel(name, max, offen) {
+// nur „nichts mehr offen"); `offen === false`: jeder Gang zählt.
+// DAS PLATEAU OHNE ABBAU wirft beim Namen — gemessen an FORTSCHRITT UND ZEIT, nie an einer Gang-Zahl allein (29.11.): der Zähler
+// beginnt nur neu, wenn das Offene leer wird oder seine Summe ein neues Minimum erreicht (die Arbeit schrumpft); der Wurf fällt erst
+// nach 3600 Gängen UND 600 s Wanduhr ohne neues Minimum. Vorher begann er bei JEDEM Wechsel des Offenen neu — platten#1 an der GTX
+// 1060 (e80f9c5d) flackerte 16 min zwischen zwei Ständen, und der Deckel feuerte nie; ein Zähler, der jeden Gang mit Offenem zählte
+// (welt-boot-deckel 1), riss dagegen in der CI die Verkehrs-Linse, deren Stadt rechtmäßig länger als 3600 Bilder abbaut (am main
+// 6a96e908 an der GTX: foundry 19 · chunks 4 · wald 772 · stau 1 → leer nach ≤ 600 Gängen, 71 s). `uhr` (ms): die Wanduhr, im
+// Selbsttest gestellt.
+// DER TOD DES RUFERS (werkbank-abbruch, 29.11.): der Deckel merkt die Epoche des Abbruchs (`seitenAbbruch`) bei seiner Geburt und
+// wirft beim nächsten Gang, sobald sie zählte — jede wartende Schleife endet so an IHREM nächsten Gang, gleich mit welchem Takt sie
+// geht. Bis hier traf der Abbruch nur einen Schlaf, der VOR ihm begann: der Ring im `umstellen` geht im `__werkTakt` (ohne
+// Epoche), sein Schlaf zwischen zwei Takten beginnt danach — ein /bild lief 20,9 s nach dem Tod seines Rufers weiter (GTX 1060)
+function deckel(name, max, offen, uhr) {
+    const e0 = globalThis.__abbruchEpoche;
+    const zeit = typeof uhr === "function" ? uhr : () => performance.now();
     let n = 0,
         k = 0,
         still = 0,
-        vor = "";
+        tief = Infinity,
+        tiefSeit = 0,
+        tiefStand = "";
     return () => {
+        if (globalThis.__abbruchEpoche !== e0) throw new Error(`ABGEBROCHEN: der Rufer ist fort (${name})`);
         const o = r?._weltOffen ? r._weltOffen() : { welt: 1 };
         const auf = Object.values(o).some(Boolean);
         const jetzt = JSON.stringify(o);
-        still = auf && jetzt === vor ? still + 1 : 0;
-        vor = jetzt;
-        if (still > 3600) {
+        const summe = Object.values(o).reduce((a, v) => a + (typeof v === "number" && Number.isFinite(v) ? v : v ? 1 : 0), 0);
+        const t = zeit();
+        if (!auf || summe < tief) {
+            still = 0;
+            tief = auf ? summe : Infinity;
+            tiefSeit = t;
+            tiefStand = jetzt;
+        } else still++;
+        if (still > 3600 && t - tiefSeit >= 600000) {
             // DER HALTER VORN (Fund 14.11., gate:kamera-leib:echt K6): steht das erste Weltbild nicht, wartet alles außer Blick auf
             // es (Würfe, die Kacheln der Nah-Wiese und der Nah-Streu, die Fenster der Tore) — sein Satz steht VOR dem Zensus des
             // Offenen. Die Akte nannte ihn erst hinter 600 Zeichen, die Probe-Post reicht je Zeile 600 („… · Wesen de").
             const fehlt = r._weltbildFehlt && !(r.state && r.state._weltbildDa) ? r._weltbildFehlt() : null;
             const halter = fehlt ? `das erste Weltbild fehlt: ${fehlt.join(" · ") || "keine Lücke im Blick"} · ` : "";
-            throw new Error(`DIE WELT HÄNGT: ${name} nach ${n} Takten — ${halter}offen ${jetzt} ohne Bau-Ereignis · ${r._weltOffenAkte()}`);
+            const arten = Object.keys(o).filter((x) => o[x]).join("+");
+            throw new Error(`DIE WELT HÄNGT: ${name} nach ${n} Takten — ${halter}offen ${jetzt} — ein Plateau ohne Abbau: ${arten} seit ${still} Gängen und ${Math.round((t - tiefSeit) / 1000)} s, das letzte Minimum ${tief} (${tiefStand}) · ${r._weltOffenAkte()}`);
         }
         if ((offen === false || (!auf && !(offen && offen()))) && ++k > (max || 120))
             throw new Error(
@@ -2481,10 +2504,43 @@ async function selbsttest() {
         );
         // HÄNGT: eine Karte bleibt offen und rührt sich nie
         r.offen = 1;
+        let uhrMs = 0;
+        const gestellt = (schritt) => () => (uhrMs += schritt);
         try {
-            for (const weiter = window.__deckel("haenger", 5); weiter(););
+            for (const weiter = window.__deckel("haenger", 5, undefined, gestellt(200)); weiter(););
         } catch (x) {
             aus.haengt = x.message;
+        }
+        // DIE DREI FÄLLE DES MASSES (Fortschritt + Zeit, die Uhr gestellt): ABBAU 19 → 0 über 8 000 Gänge, je Gang 1 s — kein Wurf;
+        // PLATEAU chunks 1 ↔ 2 — der Wurf beim Namen; LEER 100 Gänge ohne Offenes (Deckel 120) — kein Wurf
+        const offenVor = r._weltOffen;
+        const fall = (offenJe, gaenge, schritt) => {
+            let g = 0;
+            r._weltOffen = () => offenJe(g);
+            try {
+                for (const weiter = window.__deckel("mass", 120, undefined, gestellt(schritt)); g < gaenge && weiter(); g++);
+                return "kein Wurf nach " + g + " Gängen";
+            } catch (x) {
+                return x.message;
+            }
+        };
+        aus.abbau = fall((g) => ({ foundry: Math.max(0, 19 - Math.floor(g / 420)), chunks: 0, wald: 0, karten: 0 }), 8000, 1000);
+        aus.plateau = fall((g) => ({ foundry: 0, chunks: 1 + (g % 2), wald: 0, karten: 0 }), 8000, 200);
+        aus.leer = fall(() => ({ foundry: 0, chunks: 0, wald: 0, karten: 0 }), 100, 200);
+        r._weltOffen = offenVor;
+        // DER TOD DES RUFERS: die Epoche zählt zwischen zwei Gängen — der nächste Gang wirft beim Namen der Schleife
+        {
+            const e = globalThis.__abbruchEpoche;
+            const weiter = window.__deckel("der Ring", 120, false);
+            weiter();
+            globalThis.__abbruchEpoche = (e || 0) + 1;
+            try {
+                weiter();
+                aus.abbruch = "kein Wurf nach dem Tod";
+            } catch (x) {
+                aus.abbruch = x.message;
+            }
+            globalThis.__abbruchEpoche = e;
         }
         r.offen = 0;
         let still = 0;
@@ -2937,6 +2993,22 @@ async function selbsttest() {
             // der Halter (das fehlende erste Weltbild) steht VOR dem Zensus des Offenen
             !!bau && /^DIE WELT HÄNGT: haenger nach 3601 Takten — das erste Weltbild fehlt: das Licht des Orts wird gemessen · offen .*"karten":1/.test(bau.haengt),
             `Bau HÄNGT: ${bau ? bau.haengt : "kein Befund"}`,
+        ],
+        [
+            !!bau && bau.abbruch === "ABGEBROCHEN: der Rufer ist fort (der Ring)",
+            `Deckel am Tod des Rufers: ${bau ? bau.abbruch : "kein Befund"}`,
+        ],
+        [
+            !!bau && bau.abbau === "kein Wurf nach 8000 Gängen",
+            `Deckel ABBAU 19 → 0 über 8 000 Gänge (je Gang 1 s): ${bau ? bau.abbau : "kein Befund"}`,
+        ],
+        [
+            !!bau && /^DIE WELT HÄNGT: mass nach 3601 Takten — .*offen .* — ein Plateau ohne Abbau: chunks seit 3601 Gängen und 720 s, das letzte Minimum 1 \(\{"foundry":0,"chunks":1,/.test(bau.plateau || ""),
+            `Deckel PLATEAU chunks 1 ↔ 2: ${bau ? bau.plateau : "kein Befund"}`,
+        ],
+        [
+            !!bau && bau.leer === "kein Wurf nach 100 Gängen",
+            `Deckel LEER: ${bau ? bau.leer : "kein Befund"}`,
         ],
         [
             !!bau && /DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(bau.gebrochen || "") && /nach [0-9] Takten/.test(bau.gebrochen || ""),
