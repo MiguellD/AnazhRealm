@@ -48,4 +48,13 @@
 - Für den Koordinator (Bildpaar): Mess-Wiese −280,4/−1045,6, Blick Third auf die Rotwild-Herde aus ≈ 15 m, Mittag, Jahr-Phase
   0,28–0,40 (Mitte Juni bis Juli — vor Mitte Mai trägt die Herde nach Gesetz noch kein Kitz).
 
+## 29.11. 13:40 UTC — Vorprüf-Kopf gebaut (auf main 0cff336f)
+
+- Linse kreatur-takt mit Selbsttest, alle fünf Teile am Kopf: 959 · 953 · 1 058 · 928 · 692 s; rot nur `begegnung` (das benannte
+  Rennen 0,287 gegen 0,3, 13:46). Gefunden und geschnitten: die Bühne `zerfall` nimmt je Ursache ein Tier in eigener Zelle; die
+  Stufen des Wuchses stehen fest im Memo (Bühne lebensraum 17 → 283 → 28 s); die Kaskade urteilt den Bestand aus dem Nichts an der
+  Rausch-Grenze 4 (Fuchs-Ensemble main 19,4 → 24,1, Kopf 20,5 → 24,9).
+- Station (headless, derselbe Leser): Region 1 von 10 = 10,0 % an der Wiese — die Herde (Rotwild im Gau) liest sie nicht: 10 von 26
+  Kälber. Kandidat mit Begründung unter `cloud-post/jungtier-station/` (zusammen 11 von 36 = 30,6 %).
+
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
