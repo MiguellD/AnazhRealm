@@ -56,5 +56,12 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
 - Code-Check: kopf · puls 1/2 (check:statik 680 s) · puls 2/2 GRÜN; voll 1–18 in der Schlange.
 - merge-tree e8edac5c gegen main 6a96e908 und gegen buendel-krone-3 1697d150: 0 Konflikte.
 - Kandidat gehoben auf punkte-maschine 5d7aef80 (6a30d754 zurückgenommen): wendet sauber, liste Fehler 0, trocken EXIT 0.
+- voll am Kopf e8edac5c, drei Rot beim Namen:
+  - EIGEN `gate:mp-sync` (voll 1/18): „(e) Peers: der Abdruck der Schreib-Akte … — edits VERSCHIEDEN · bauten gleich · boden VERSCHIEDEN“
+    und „(e) Reload: … edits VERSCHIEDEN“ (A 26 Edits für zwei Edits und einen Bau). Wurzel: `_hangRutscht` schreibt direkt, jede
+    Seite aus ihrem Ring und ihrem Regen (`_wetterFeldAm` trägt den Eingriff des eigenen Spielers). Schnitt in Arbeit: die Rutschung
+    ist ein FELD-AKT (`_feldAkt` art „hang“, reist, wirkt in der EINEN Folge zur selben Welt-Zeit; das Wirken idempotent am Abriss).
+  - GEERBT `gate:wetter-wache` (voll 13/18): „(A) KRONE: … Median 0.2 m (Krone 0.2 m)“ — Kopf auf e80f9c5d, geheilt im main 6a96e908.
+  - RENNEN `gate:kampf-gefuehl` (voll 14/18): „LF Posten 5: der Biss trifft — biss-weg: jagd — kein Biss im Takt“ — nicht eigen (alle.md).
 
 Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
