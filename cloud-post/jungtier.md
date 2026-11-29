@@ -40,4 +40,12 @@
   sobald ein Wolf abwandert) — jetzt eigener Strom Art 3 je Herkunft-Rudel.
 - Offen: die Gau-Linsen (gau · erbe · muster), Station am eigenen Kopf, Goldens des Gaus, die Statik.
 
+## 29.11. 11:20 UTC — main 0cff336f hereingeholt, Statik grün, Fund der Kaskade
+
+- Lauf-4/B4 und Daten v7 wissentlich gemünzt (die Geburt liest die Dichte am Tief des Jahrs: Beute 17 000 → 20 400).
+- Fund der Linse kreatur-takt Teil 2 (kaskade, Täter `bestand-deckel` nicht mehr beim Namen): die Setzzeit der Region rechnete
+  `1 − (1 − p)^n` — „höchstens ein Wurf je Takt“, bei großem p fiel die Zahl je Jahr (Deckel: 26 → 3,7 Würfe). Jetzt n Takte × p.
+- Für den Koordinator (Bildpaar): Mess-Wiese −280,4/−1045,6, Blick Third auf die Rotwild-Herde aus ≈ 15 m, Mittag, Jahr-Phase
+  0,28–0,40 (Mitte Juni bis Juli — vor Mitte Mai trägt die Herde nach Gesetz noch kein Kitz).
+
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
