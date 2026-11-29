@@ -2472,16 +2472,22 @@ async function gebaut(page) {
             // DIE WELTGRENZE (erdbau-boeschung): der Erdbau der Welt davor fällt, bevor die Saat ihren Genesis-Plan bestellt —
             // eine neue Welt trägt nie den Grund der alten (`_weltMetaWechsel`). Bis hier blieb er: der Plan der Sweep-Saat las ihn
             // im Faden (`ortCtx.hoeheAt`), sein Rondell stand auf 90,31 m über 37,64 m (alpha) und 35,11 m (beta) Naturboden — ein
-            // Hügel von 53 m, den kein Boot baut. `altGrund`: die Regenesis des alten Gesetzes (der Selbsttest, `planGrund`).
-            const regenesis = async (saat, macro, altGrund) => {
-                if (!altGrund) {
-                    for (const k of Object.keys(s.worldMeta.erdbau || {})) r._erdbauOrtFaellt(k);
-                    delete s.worldMeta.genesisOrt;
-                }
+            // Hügel von 53 m, den kein Boot baut. Seit der Plan auf der Lage der Geburt rechnet (voxel-worker `genesisPlan`, hang-halt 4:
+            // ohne Erdbau, Edits, Stau des Fadens), erreicht der Grund der alten Welt den Plan nur noch über die Lage des Fadens
+            // selbst: `ohneFaden` — die Welt-Lage der neuen Saat erreicht den Faden nicht (`_voxelWorkerSyncWorldgenState` schweigt),
+            // er plant auf der Saat davor (der Selbsttest, `planGrund`; die Mutante lebt nur in der Probe, das Spiel trägt keinen Schalter).
+            const regenesis = async (saat, macro, ohneFaden) => {
+                for (const k of Object.keys(s.worldMeta.erdbau || {})) r._erdbauOrtFaellt(k);
+                delete s.worldMeta.genesisOrt;
                 s.worldMeta.seed = saat;
                 if (macro !== undefined) s.worldMeta.macro = macro;
                 else delete s.worldMeta.macro;
-                await r._worldgenComputeAndBuildHydrosphere();
+                if (ohneFaden) r._voxelWorkerSyncWorldgenState = () => {};
+                try {
+                    await r._worldgenComputeAndBuildHydrosphere();
+                } finally {
+                    if (ohneFaden) delete r._voxelWorkerSyncWorldgenState; // die Methode des Stamms (Prototyp) trägt wieder
+                }
             };
             // DER PLAN STEHT AUF SEINER WELT (die Linse der Weltgrenze): das Rondell des Genesis-Plans (die Platte an der Mitte
             // seines Orts) auf dem Boden seiner Saat ohne Erdbau (`_terrainSaatY`) — Abstand in m; ohne Plan null
@@ -2523,8 +2529,8 @@ async function gebaut(page) {
             let stoerung = null;
             let grenzeGestoert = null;
             if (selbst) {
-                // die Störung der Weltgrenze: die Regenesis des alten Gesetzes (der Erdbau der Boot-Saat bleibt) in die erste
-                // fremde Saat — der Plan der Linse MUSS dort auf fremdem Grund stehen; danach die Boot-Saat mit ihrer Grenze
+                // die Störung der Weltgrenze: die Regenesis in die erste fremde Saat, deren Lage den Faden nicht erreicht (er trägt
+                // die Boot-Saat) — der Plan der Linse MUSS dort auf fremdem Grund stehen; danach die Boot-Saat mit Faden
                 const fremd = saaten.find((x) => x !== bootSaat);
                 await regenesis(fremd, undefined, true);
                 grenzeGestoert = { seed: fremd, grund: planGrund() };
@@ -2573,7 +2579,7 @@ async function gebaut(page) {
             rot = true;
             console.log(
                 out.grund
-                    ? `  ⛔ DIE REGENESIS TRÄGT DEN GRUND DER WELT DAVOR: der Genesis-Plan der Saat ${out.seed} las den Erdbau der alten Welt im Faden (\`ortCtx.hoeheAt\`) — die Linse mäße einen Hügel, den kein Boot baut (\`regenesis\` ohne Weltgrenze)`
+                    ? `  ⛔ DIE REGENESIS TRÄGT DEN GRUND DER WELT DAVOR: der Genesis-Plan der Saat ${out.seed} rechnete im Faden nicht auf der Lage seiner Geburt (voxel-worker \`genesisPlan\`: Erdbau des Fadens in \`L\`, oder die Saat davor ohne \`_voxelWorkerSyncWorldgenState\`) — die Linse mäße einen Hügel, den kein Boot baut`
                     : `  ⛔ OHNE PLAN: die Saat ${out.seed} trägt keinen Genesis-Plan — die Weltgrenze bleibt ungemessen`
             );
         }
@@ -2609,7 +2615,7 @@ async function gebaut(page) {
         const g = grenzeGestoert;
         const grenzeSieht = !!g && !!g.grund && !aufSeinerWelt(g.grund);
         console.log(
-            `  Selbsttest-Weltgrenze (Regenesis ohne Grenze in ${g ? g.seed : "–"}): Rondell ${g && g.grund ? `${g.grund.y} m über Boden ${g.grund.boden} m` : "–"} → ${grenzeSieht ? "✅ rot erkannt" : "⛔ blind"}`
+            `  Selbsttest-Weltgrenze (Regenesis ohne Faden in ${g ? g.seed : "–"}): Rondell ${g && g.grund ? `${g.grund.y} m über Boden ${g.grund.boden} m` : "–"} → ${grenzeSieht ? "✅ rot erkannt" : "⛔ blind"}`
         );
         if (!grenzeSieht) rot = true;
     }

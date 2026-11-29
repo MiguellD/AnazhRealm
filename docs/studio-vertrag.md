@@ -1040,7 +1040,8 @@ Wassers, schmiede `STOFF_GESETZ.medium`; die Klarheit aus der Mitte seines Bands
 trägt das Medium unter und über dem Spiegel in Welt und Studio; mit `chl` das Phytoplankton, Bricaud 1998 · Loisel & Morel 1998),
 das Plankton `PLANKTON_GESETZ` (plankton-gesetz: die Sverdrup-Säule eines Jahrs `planktonJahr` aus Licht, Durchmischung und
 Nährstoff — die Blüte im Frühjahr, Siegel 2002 I_c 1,3 mol m⁻² d⁻¹, Dandonneau 2004 der Monat je Breite —, der Ort jetzt `plankton`,
-das Chlorophyll des Gewässer-Typs `planktonTyp` um sein Band `planktonRef` (Carlson 1977), die Streuschicht des Zooplanktons
+das Chlorophyll des Gewässer-Typs `planktonTyp` um sein Band `planktonRef` (Carlson 1977), die Primärproduktion der Säule `pp` und
+ihr Typ `produktionTyp` (fisch-folgt-plankton: Ryther 1969, der Fisch folgt ihr), die Streuschicht des Zooplanktons
 `streuSchicht` als Isolume, Aksnes 2017; Leser der Wirt `_wasserMedium` und der Planet-Faden `planet-ort`), der Mäander `MAEANDER`, das
 Schicht-Gesetz `schichtOrt`, der Höhlen-Mund `HOEHLEN_MUND`/`hoehlenMund`), die Schneegrenze `SCHNEE`/`schnee`, die
 Höhenstufe des Walds `waldStufe` (biome-hoehenstufen: die Höhe im Maß derselben Schneegrenze, phyto-core `forestStufe` liest sie), die

@@ -12,7 +12,9 @@
 //                   die nur ein Zweig rechnet (B7, das TSL-Leck); die offene See trägt Weißkappen nach dem Wind (B8: in der Flaute
 //                   keine, bei Wind 0,8 der Anteil des Gesetzes, Monahan) — die Kurve des Gesetzes trifft den Anteil an der Dünung
 //                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`);
-//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit).
+//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit). Ohne Browser:
+//                   B13 der Fisch folgt der Primärproduktion (Ryther, r ≥ 0,6 über 72 Säulen), B14 Lachs und Wal kommen in
+//                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster.
 //   U (Q7-Gestalt)  die Ufer-Farbe quer zum Fluss springt nie, Worker und Main färben gleich; der Schilf-Bezug springt nie (U3).
 //   K10 · K11 · W2  die Decke über trockenen Höhlen (Spieler, Kamera, Tier, Wagen lesen dort kein Wasser); der Wagen watet,
 //                   das Boot treibt ohne Nicken mit dem Grund, auch im Rand-Streifen des Sees.
@@ -819,6 +821,105 @@ function planktonUrteil(quelle, kern) {
     return { v, aus };
 }
 
+// B13 DAS NETZ (karte2.leben.wasser.netz#3, ohne Browser): der Fisch folgt der Primärproduktion — gelaende-core `planktonJahr`
+// trägt die Produktion der Säule (`pp`, gC m⁻² a⁻¹), tetrapoda `fischNetz` führt sie über die Stufen der Provinz (Ryther 1969:
+// 50 · 100 · 300 gC → 5 · 3 · 1,5 Stufen zu 10 · 15 · 20 %) zum Schwarm und zum Räuber; über 72 Säulen (8 Breiten × 3 Tiefen ×
+// 3 Auftriebe) korreliert log Schwarm mit log Produktion zu r ≥ 0,6 (Chassot et al. 2010), der Auftrieb trägt ≥ 100 × den Fisch
+// des offenen Ozeans; der Wirt liest es (`_fischZelle` → `_fischNetzAt` → `produktionTyp`), der Planet-Faden auch
+// (`planktonAmOrt` → `fischNetz`). `quelle` (ein Wandel des Stamms) die Mutante „der Schwarm ohne Netz“, `kern` (ein Wandel der
+// Kerne) die Mutante „ein Netz ohne Produktion“. → die Abweichungen beim Namen
+function netzUrteil(quelle, kern) {
+    const K0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+    const { G, T } = kern ? kern({ G: K0.__gelaendeCore, T: K0.__tetrapodaCore }) : { G: K0.__gelaendeCore, T: K0.__tetrapodaCore };
+    const v = [];
+    if (typeof T.fischNetz !== "function" || !(T.FISCH_GESETZ && T.FISCH_GESETZ.netz))
+        return { v: ["tetrapoda-core trägt kein Netz (fischNetz / FISCH_GESETZ.netz fehlt) — die Dichte ist der Wurf der Zelle"] };
+    const RAD = Math.PI / 180;
+    const J0 = G.planktonJahr(0, 0.4091, 3682, 0, 9.80665);
+    if (!(J0.pp > 0)) return { v: ["planktonJahr trägt keine Primärproduktion (pp) — der Fisch hat nichts, dem er folgt"] };
+    const F = T.FISCH_GESETZ;
+    for (const [pp, n, e] of [[50, 5, 0.1], [300, 1.5, 0.2]]) {
+        const N = T.fischNetz(pp, F);
+        if (!(Math.abs(N.stufen - n) < 1e-9 && Math.abs(N.transfer - e) < 1e-9)) v.push(`die Provinz bei ${pp} gC trägt ${N.stufen} Stufen zu ${N.transfer} (Ryther 1969: ${n} zu ${e})`);
+    }
+    const X = [];
+    const Y = [];
+    for (const b of [0, 10, 20, 30, 40, 50, 60, 70])
+        for (const t of [100, 1000, 3682])
+            for (const z of [0, 0.5 / 30, 1 / 30]) {
+                const J = G.planktonJahr(b * RAD, 0.4091, t, z, 9.80665);
+                const N = T.fischNetz(J.pp, F);
+                if (J.pp > 0 && N.schwarmG > 0) X.push(Math.log10(J.pp)), Y.push(Math.log10(N.schwarmG));
+            }
+    const m = (A) => A.reduce((q, x) => q + x, 0) / A.length;
+    const [mx, my] = [m(X), m(Y)];
+    let [sxy, sxx, syy] = [0, 0, 0];
+    X.forEach((x, k) => ((sxy += (x - mx) * (Y[k] - my)), (sxx += (x - mx) ** 2), (syy += (Y[k] - my) ** 2)));
+    const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+    const offen = T.fischNetz(G.planktonJahr(0, 0.4091, 3682, 0, 9.80665).pp, F).schwarmG;
+    const auf = T.fischNetz(G.planktonJahr(0, 0.4091, 3682, 1 / 30, 9.80665).pp, F).schwarmG;
+    const aus = { r: Math.round(r * 1000) / 1000, saeulen: X.length, offen, auf };
+    if (!(X.length >= 50 && r >= 0.6)) v.push(`der Schwarm folgt der Produktion nicht: r ${r.toFixed(3)} über ${X.length} Säulen (Soll ≥ 0,6 an ≥ 50)`);
+    if (!(auf >= 100 * offen)) v.push(`der Auftrieb trägt ${auf.toPrecision(3)} g/m² gegen ${offen.toPrecision(3)} im offenen Ozean (Soll ≥ 100 ×)`);
+    if (stammLib.fehlt("_fischZelle", /this\._fischNetzAt\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischZelle` liest `_fischNetzAt` nicht");
+    if (stammLib.fehlt("_fischNetzAt", /\.produktionTyp\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischNetzAt` liest die Produktion (`produktionTyp`) nicht");
+    // der Planet-Faden IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js läuft mit denselben
+    // Kernen; sein Schwarm ist das Netz der Produktion SEINER Säule (`ppGC`), und der Auftrieb trägt ≥ 100 × den offenen Ozean
+    const vw = (quelle || ((t) => t))(require("./lib/welt-boot.cjs").ausDatei("voxel-worker.js"));
+    const i = vw.indexOf("function planktonAmOrt(");
+    if (i < 0) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
+    else {
+        const sb = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+        sb.G = sb.__gelaendeCore;
+        sb.importScripts = () => {};
+        require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
+        const K = { neigungRad: 0.4091, g: 9.80665 };
+        const [o, a] = [0, 1].map((z) => sb.planktonAmOrt(0, K, 3682, z));
+        const soll = (p) => sb.__tetrapodaCore.fischNetz(p.ppGC, sb.__tetrapodaCore.FISCH_GESETZ).schwarmG;
+        const nah = (p) => p && p.fisch && Math.abs(p.fisch.schwarmG - soll(p)) <= 0.01 * soll(p) + 1e-9;
+        aus.faden = { offen: o.fisch && o.fisch.schwarmG, auf: a.fisch && a.fisch.schwarmG };
+        if (!(nah(o) && nah(a) && a.fisch.schwarmG >= 100 * o.fisch.schwarmG))
+            v.push(`der Planet-Faden ohne Netz: \`planktonAmOrt\` sagt Schwarm ${aus.faden.offen} (offen) / ${aus.faden.auf} g/m² (Auftrieb) — nicht das Netz seiner Produktion ${o.ppGC} / ${a.ppGC} gC`);
+    }
+    return { v, aus };
+}
+
+// B14 DIE ZÜGE (karte2.leben.wasser.rhythmen#3, ohne Browser, der Wirt in node): tetrapoda `fischZug` liest das Temperatur-Feld des
+// Wassers (gelaende-core `temperaturFeld` mit der Trägheit des Körpers, `wasserKoerper`) — der Lachs steigt, wenn der Lauf fallend
+// in sein Laich-Band tritt (10,6–12,8 °C, Bjornn & Reiser 1991), der Bartenwal frisst im warmen Halbjahr des Meers und zieht
+// 41 Tage in die Tropen (Noad & Cato 2007). Am Wirt (Heimat, ein Bach 0,5 m tief) liegt jede Ankunft ±1 Monat
+// am Feldkalender (Monate nach dem lokalen Frühlings-Äquinoktium): Rotlachs am Laichgrund Anfang–Mitte Oktober 6,7 (Quinn 2005),
+// Buckelwal am Futtergrund Dez.–Jan. 3,3 und an den Brutgründen im August 10,8 (Dawbin 1966) — der Bach des Tieflands 5 m über dem
+// Meer (die Kühlung der Höhe ist steil: 0,11 K je m, die Schneelinie der Heimat bei 140–185 m); im Fenster steht der Lachs-Leib im
+// Lauf (`_fischTakt` liest stand.lachs und `lachsMass`), der Satz der Reise auf das Meer nennt die Wale. `quelle` die Mutante „der
+// Lauf ohne Zug“, `kern` die Mutante „ein Zug ohne Jahreszeit“. → die Abweichungen beim Namen
+function zugUrteil(quelle, kern) {
+    const v = [];
+    const { r, G } = wasserWirt(null);
+    const W = require("./lib/welt-boot.cjs").fadenScope(["tetrapoda-core.js"]).__tetrapodaCore;
+    const T = kern ? kern(W) : W;
+    if (typeof T.fischZug !== "function" || !(T.FISCH_GESETZ && T.FISCH_GESETZ.zug)) return { v: ["tetrapoda-core trägt keinen Zug (fischZug / FISCH_GESETZ.zug fehlt) — jeder Bestand steht an seinem Anker"] };
+    const L = r._gelaende();
+    const stoff = r._wasserStoff();
+    const wl = r.state.waterLevel;
+    const yB = wl + 5;
+    const fluss = G.temperaturFeld(L, yB, G.wasserKoerper(L, yB, 0.5, stoff).traegTage);
+    const meer = G.temperaturFeld(L, wl, G.wasserKoerper(L, wl, G.EIS.meerSchicht, stoff).traegTage);
+    const Z = T.fischZug(fluss, meer, r._kalender().jahrTage, T.FISCH_GESETZ);
+    const an = { lachs: Z.lachs ? Z.lachs.an * 12 : NaN, walPol: Z.walPol * 12, walTropen: Z.walTropen * 12 };
+    const FELD = { lachs: 6.7, walPol: 3.3, walTropen: 10.8 };
+    const aus = {};
+    for (const k of Object.keys(FELD)) {
+        const abw = Number.isFinite(an[k]) ? Math.abs(((an[k] - FELD[k] + 18) % 12) - 6) : NaN;
+        aus[k] = Math.round(an[k] * 100) / 100;
+        if (!(abw <= 1)) v.push(`kein Zug in seinem Monat: ${k} kommt ${Number.isFinite(an[k]) ? "im Monat " + an[k].toFixed(2) : "nie"} gegen ${FELD[k]} des Feldkalenders (±1)`);
+    }
+    if (stammLib.fehlt("_fischZelle", /this\._fischZugAt\(/, quelle)) v.push("der Lauf ohne Zug: `_fischZelle` liest `_fischZugAt` nicht");
+    if (stammLib.fehlt("_fischTakt", /S\.lachs\b/, quelle)) v.push("der Lauf ohne Zug: `_fischTakt` zeichnet das Fenster des Lachses nicht");
+    if (stammLib.fehlt("chatSystemPatterns", /this\._fischZugAt\(/, quelle)) v.push("der Satz der Reise ohne Wale: der Befehl `reise` (`chatSystemPatterns`) liest `_fischZugAt` nicht");
+    return { v, aus };
+}
+
 // ── SELBSTTEST: ein grüner Befund bleibt grün, jeder Täter fällt beim Namen rot ──
 function selbsttest() {
     const gut = {
@@ -1292,6 +1393,29 @@ function selbsttest() {
         const ok = !p.v.length && m.v.some((x) => x.startsWith("der Wirt ohne Plankton")) && f.v.some((x) => x.startsWith("keine Blüte")) && w.v.some((x) => x.startsWith("das Gesetz wirft")); // prettier-ignore
         console.log(`  ${ok ? "✅" : "❌"} B12 PLANKTON an der Quelle: ${p.v.join(" · ") || `Blüte 50,5° S im Monat ${p.aus[-50.5].monat} (×${p.aus[-50.5].hub}), 50° N im Monat ${p.aus[50].monat}, Streuschicht-Hub ${p.aus.hubM} m`} · Mutante Wirt ohne Plankton → ${m.v.find((x) => x.startsWith("der Wirt")) ? "ist ROT" : "blieb grün"} · Mutante Jahr ohne Jahreszeit → ${f.v.find((x) => x.startsWith("keine Blüte")) ? "ist ROT" : "blieb grün"} · Mutante Wurf bei g = 0 → ${w.v.find((x) => x.startsWith("das Gesetz wirft")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
         if (!ok) fehler.push("B12 PLANKTON: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
+    // B13 NETZ an der Quelle (ohne Browser): der Schwarm folgt der Primärproduktion über die Provinzen Rythers, der Wirt und der
+    // Planet-Faden lesen das Netz — die Mutanten „der Schwarm ohne Netz“ (der Wirt liest den Bezug statt der Produktion) und „ein
+    // Netz ohne Produktion“ (fischNetz bei fester Produktion) fallen beim Namen
+    {
+        const p = netzUrteil();
+        const m = netzUrteil((t) => t.replace(/\.produktionTyp\(/g, ".planktonRef("));
+        const f = netzUrteil(null, ({ G, T }) => ({ G, T: Object.assign({}, T, { fischNetz: (pp, F) => T.fischNetz(pp > 0 ? 100 : 0, F) }) })); // prettier-ignore
+        const w = netzUrteil((t) => t.replace(/\.fischNetz\(J\.pp/g, ".fischNetz(100"));
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Schwarm ohne Netz")) && f.v.some((x) => x.startsWith("der Schwarm folgt")) && w.v.some((x) => x.startsWith("der Planet-Faden ohne Netz")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B13 NETZ an der Quelle: ${p.v.join(" · ") || `log Schwarm ↔ log Produktion r ${p.aus.r} über ${p.aus.saeulen} Säulen, Auftrieb ${p.aus.auf.toPrecision(3)} gegen offen ${p.aus.offen.toPrecision(3)} g/m², im Faden ${p.aus.faden.auf} gegen ${p.aus.faden.offen}`} · Mutante Schwarm ohne Netz → ${m.v.find((x) => x.startsWith("der Schwarm ohne")) ? "ist ROT" : "blieb grün"} · Mutante Netz ohne Produktion → ${f.v.find((x) => x.startsWith("der Schwarm folgt")) ? "ist ROT" : "blieb grün"} · Mutante Faden ohne Netz → ${w.v.find((x) => x.startsWith("der Planet-Faden ohne")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B13 NETZ: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
+    // B14 ZUG an der Quelle (ohne Browser, der Wirt in node): Lachs und Wal kommen in ihrem Monat ±1, der Lauf zeichnet das Fenster,
+    // der Satz der Reise nennt die Wale — die Mutanten „der Lauf ohne Zug“ und „ein Zug ohne Jahreszeit“ (das Feld ohne Welle)
+    // fallen beim Namen
+    {
+        const p = zugUrteil();
+        const m = zugUrteil((t) => t.replace(/S\.lachs/g, "S.lachsNie"));
+        const f = zugUrteil(null, (T) => Object.assign({}, T, { fischZug: (fl, me, j, F) => T.fischZug(fl && { ...fl, jahr: { amp: 0, gipfel: 0, spaet: 0 } }, { ...me, jahr: { amp: 0, gipfel: 0, spaet: 0 } }, j, F) })); // prettier-ignore
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Lauf ohne Zug")) && f.v.some((x) => x.startsWith("kein Zug in seinem Monat")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B14 ZUG an der Quelle: ${p.v.join(" · ") || `Lachs im Monat ${p.aus.lachs} (Feld 6,7), Wal am Futtergrund ${p.aus.walPol} (3,3), in den Tropen ${p.aus.walTropen} (10,8)`} · Mutante Lauf ohne Zug → ${m.v.find((x) => x.startsWith("der Lauf ohne")) ? "ist ROT" : "blieb grün"} · Mutante Zug ohne Jahreszeit → ${f.v.find((x) => x.startsWith("kein Zug")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B14 ZUG: " + (p.v[0] || "eine Mutante fiel nicht"));
     }
     // N1 an der lebenden Quelle (ohne Browser, der Wirt in node): das Boot des Anlegers folgt dem Spiegel — und die Mutante fällt
     // beim Namen: der beim Bau eingefrorene Spiegel (die Lage des Boots fest)
