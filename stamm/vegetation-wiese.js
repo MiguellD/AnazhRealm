@@ -157,7 +157,7 @@ class AnazhRealm_vegetation_wiese {
         const naehr = (px, pz) => {
             const k = this._lifeCellKey(px, pz);
             let v = naehrJe.get(k);
-            if (v === undefined) naehrJe.set(k, (v = this._naehrstoffAt(px, pz)));
+            if (v === undefined) naehrJe.set(k, (v = this._wieseNaehrAt(px, pz)));
             return v;
         };
         for (let gj = Math.ceil(z0 / step); gj * step < z0 + NW.kachel; gj++) {
@@ -193,7 +193,7 @@ class AnazhRealm_vegetation_wiese {
                 // ihrer Kante 0,67 — dort wächst die Narbe nach dem Labor-Gesetz auf 52 % bzw. 81 %
                 const L = licht(x, z);
                 const rk = cl((hang - GS.lo) / (GS.hi - GS.lo));
-                // DER NÄHRSTOFF DER ZELLE (stoffe#2, `_naehrstoffAt`: das Minimum von N und P) trägt die Biomasse der Narbe im
+                // DER NÄHRSTOFF DER ZELLE (stoffe#2, `_wieseNaehrAt`: das Minimum von N und P der stehenden Narbe) trägt die Biomasse der Narbe im
                 // Verhältnis nv — die Masse ist Deckung × Höhe: die Deckung wächst um nv, bis die Narbe schließt (p · nv ≥ 1), den
                 // Rest trägt die Höhe der Büschel (nv · min(1, p) / min(1, p · nv)). Der eigene Grund (1) Bit für Bit wie bis hier,
                 // der Klee-Rasen geschlossen und hoch, die abgeerntete Zelle licht
@@ -2370,6 +2370,14 @@ class AnazhRealm_vegetation_wiese {
     _naehrstoffAt(x, z) {
         const S = this._bodenStoffeAt(x, z);
         return Math.max(0, Math.min(AnazhRealm.WUCHS.naehrMax, S.N, S.P));
+    }
+
+    // DER NÄHRSTOFF DER STEHENDEN NARBE (stoffe#2, phyto-core `bodenStoffe`: Nstand, Pstand): das dauernde Angebot, aus dem die
+    // Wiese wuchs — der eigene Grund und die Fixierer, ohne den Puls der Taten einer Stunde (den liest der Wuchs der Narbe,
+    // `_naehrstoffAt`). Derselbe Rechner, dasselbe Minimum (Liebig).
+    _wieseNaehrAt(x, z) {
+        const S = this._bodenStoffeAt(x, z);
+        return Math.max(0, Math.min(AnazhRealm.WUCHS.naehrMax, S.Nstand, S.Pstand));
     }
 
     // DIE STOFFE DES BODENS am Ort (stoffe#2, phyto-core `bodenStoffe`): N und P getrennt, im Maß des eigenen Grunds. N ist das
