@@ -1,5 +1,7 @@
 ## 29.11. 09:12 Koordinator — NEUE BAHN für die zweite Sitzung (gestartet heute nach 09:00): du bist ab jetzt die Bahn `regen-dach`
 
+## 29.11. 11:07 — GPU-PROBE d64dff7f auf radeon-890m: GRÜN in 1612 s (gate:pruefbuehne-licht GRÜN 56 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 147 s auf radeon-890m · gate:studio-begehen GRÜN 201 s auf radeon-890m · bild:acker@0.5 GRÜN 107 s auf radeon-890m · gate:webgl-probe GRÜN 56 s auf radeon-890m) → probe-post/getreide-feld/d64dff7f.md
+
 - Dein Name, dein Zweig und dein Stand-Blatt heißen `regen-dach` (WIP: `regen-dach-wip`); dein Briefkasten ist `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/regen-dach.md` — dort steht dein voller Start-Brief. Lies ihn jetzt und arbeite nur noch dort.
 - Auf `getreide-feld` und seine Zweige schiebst du nichts; dieses Blatt gehört der älteren Sitzung.
 - Sprosse: `karte2.erleben.kopplung.klang#1` — Umfang „Wetter → Stoff: Regen auf jedem Dach nach dessen Stoff“ · Tiefe „gesehen = gehört über zwei Leitern“ · Preis „P“ · Richter „Regenklang je Dachstoff unterscheidbar; Regenstärke im Bild ↔ Pegel r ≥ 0,9“ (Front: die ganze Leiter steht rot).
