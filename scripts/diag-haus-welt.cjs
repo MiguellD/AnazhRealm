@@ -109,6 +109,8 @@ const BILD = process.argv.includes("--bild");
 //       der Selbsttest war blind, z397)
 //   zugreload: W9: die Wiederkehr nach dem Reload reiht die offenen Slots nicht ein
 //   verblassen: W9: das Verblassen nimmt nur den Eintrag
+//   schacht: W10: das Gesetzbuch trägt das Maß des Schachts nicht (`dims.stairX0/X1/Z0` — ein Kommentar mitten in der Zeile
+//       schluckte die Schlüssel, raum-funktion), der Gang um den Lauf zielte ins NaN
 const DEFEKTE = require("../spec/haus-welt/defekte.json").defekte;
 // EIN DEFEKT AM GLIED (`{ glied, basis }`, front-druckwelle): die Basis-Form tritt zur Laufzeit an die Stelle des Glieds — der
 // Server hängt sie an die Datei, die es trägt (`dateiVon`: der Name im Stamm, nie der Text seines Rumpfs), `basis` ist ein
@@ -606,6 +608,9 @@ async function proben(phasen) {
         const xm = (f) => (f.x0 + f.x1) / 2;
         const oben = (f) => f.zFoot + f.dir * (f.N * f.go + 0.4);
         const seite = (rechts) => (rechts ? dm.stairX1 + 0.6 : dm.stairX0 - 0.6);
+        // DER SCHACHT TRÄGT SEIN MASS (raum-funktion): der Gang um den Lauf liest `dims.stairX0/X1/Z0` des Gesetzbuchs — fehlt
+        // eines, zielte er ins NaN und meldete „0,12 m neben“ am Dachboden (ein Kommentar schluckte die Schlüssel der Zeile)
+        g.schacht = fls.length ? ["stairX0", "stairX1", "stairZ0"].filter((k) => !Number.isFinite(dm[k])) : [];
         const ziel = (name, lx, lz, soll) => {
             const w = welt(e, lx, lz);
             let kl = 0;
@@ -2125,6 +2130,11 @@ function urteil(o) {
         const wand = gang.filter((h) => !(h.gang.wand > 0.5));
         if (wand.length)
             f.push(`W10 Wand: ${wand.map((h) => h.typ + " " + h.gang.wand).join(" · ")} m geklettert (Soll > 0,5)`);
+        const schacht = gang.filter((h) => h.gang.schacht.length);
+        if (schacht.length)
+            f.push(
+                `W10 Schacht ohne Maß: ${schacht.map((h) => h.typ + " trägt dims." + h.gang.schacht.join("/") + " nicht").join(" · ")}`
+            );
         const zu = gang.filter((h) => h.gang.fehlt.length);
         if (zu.length)
             f.push(
