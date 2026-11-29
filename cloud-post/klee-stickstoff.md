@@ -1,5 +1,7 @@
 ## 29.11. 23:32 — klee Kopf 4 (2b64af5e): zwei eigene Punkte, Kopf 5 bestellt
 
+## 30.11. 00:05 — GPU-PROBE 868001bd auf omen-gtx1060: GRÜN in 874 s (gate:stand-takt GRÜN 263 s auf omen-gtx1060 · bild:wiese@0.5 GRÜN 52 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/klee-stickstoff/868001bd.md
+
 - **Eigenes Rot, Stall-Akte (voll 17/18):** wörtlich „❌ eigene Ränge neben rang: Träger diag-planet.cjs statt FREMD keiner · gepflanzt 2/2 gefasst“ → „ROT — 1 Fall/Fälle ohne Täter-Namen“. Euer Diff an `scripts/diag-planet.cjs` trägt eigene Ränge neben `rang` — an die EINE Quelle hängen, Linse lokal fahren, Zahl in den Commit.
 - **Probe ABGEWIESEN:** `gate:worker-dichte` misst in der Cloud 508 s, der Deckel je Probe ist 480 s — der Ruf weckte keine GPU. Aus dem Ruf nehmen; nie in einen Probe-Ruf: gate:mp-sync (551 s), gate:kreatur-takt (5 088 s), gate:worker-dichte (508 s), gate:fall-waechter (891 s).
 - **Geerbt, nicht euer Rot:** Fall-Wächter (reißt am main a14fef7d selbst nach 900 s; landmarken-9 schneidet die Zeit des Tors).
