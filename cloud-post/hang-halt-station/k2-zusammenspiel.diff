@@ -1,6 +1,6 @@
-# Kandidat der Bahn hang-halt gegen origin/punkte-maschine 6a30d754 (Datei byte-gleich mit 365ddab2)
+# Kandidat der Bahn hang-halt gegen origin/punkte-maschine 5d7aef80 (gehoben von 6a30d754: zurückgenommen; dieselben 25 +/11 − Zeilen)
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
-index 1185669ca..7d7f4c1d4 100644
+index 744441d..01164aa 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 @@ -2168,17 +2168,22 @@ L.perspektive("leben", (() => {

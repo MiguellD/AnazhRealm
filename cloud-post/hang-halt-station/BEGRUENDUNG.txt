@@ -1,5 +1,6 @@
 Stations-Kandidat der Bahn hang-halt — karte2.leben.kopplung.leben-formt-planet#2 (Leiter LF, S2)
-Basis: origin/punkte-maschine 6a30d754 (meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js byte-gleich mit 365ddab2)
+Basis: origin/punkte-maschine 5d7aef80 (gehoben von 6a30d754, zurückgenommen; dazwischen nur die 2AFC-Schwelle der Fjord-Station, Z. 1996–2002)
+Auf 5d7aef80 gefahren: `liste` mit Kandidat 1976 · 420 · fehlt 15 · Fehler 0; `run --trocken --nur …#2 --geraet radeon --sha e8edac5c` EXIT 0, Deckel 160 s.
 Diff: k2-zusammenspiel.diff (25 +, 11 −) — NIE auf punkte-maschine gepusht.
 
 WARUM DAS FENSTER FÄLLT

@@ -48,6 +48,13 @@ Linse: `diag-wasser-leben --selftest` Teil R (der Wirt in node, in check:statik,
 
 Messort fürs Bildpaar: Rutschung −68/−76 (Fuß −75/−70), Kamera 30 m seitlich, 25 m hoch (−48,5 · 110 · −53 → −70 · 84 · −73),
 Mittag, Wetter stormy; vorher ↔ nach 12 Welt-Stunden Sturm.
-Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 6a30d754 + BEGRUENDUNG.txt).
+Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5d7aef80 + BEGRUENDUNG.txt).
+
+## Wartezimmer (ab 00:08 UTC, Kopf e8edac5c)
+
+- GPU-Probe omen-gtx1060 GRÜN: gate:stand-takt 263 s · gate:webgl-probe 52 s (probe-post/hang-halt/e8edac5c.md).
+- Code-Check: kopf · puls 1/2 (check:statik 680 s) · puls 2/2 GRÜN; voll 1–18 in der Schlange.
+- merge-tree e8edac5c gegen main 6a96e908 und gegen buendel-krone-3 1697d150: 0 Konflikte.
+- Kandidat gehoben auf punkte-maschine 5d7aef80 (6a30d754 zurückgenommen): wendet sauber, liste Fehler 0, trocken EXIT 0.
 
 Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
