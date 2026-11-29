@@ -6411,13 +6411,23 @@
     // Anderthalbfache seiner Reichweite `siedlungsReich` und 60 m, höchstens ~160 Punkte je Seite) — der Wirt füllt ihn aus dem
     // EINEN Gelände-Kern (gelaende-core `hoehenRaster`, im Ort-Faden), das Studio aus seiner Lage; `hoeheAusRaster` liest ihn
     // bilinear. Ein Lese-Punkt außerhalb zählt (`mass.aussen`, im Export `trasse.aussen`; die Linse verlangt 0).
-    function trasseRahmen(nH){ const R=1.5*siedlungsReich(SIEDLUNG, Math.max(1, isFinite(nH)?nH:SIEDLUNG.nHMin))+60, d=Math.max(4, Math.ceil(R/80)), m=Math.ceil(R/d);
+    // DIE KACHEL LIEST IHR QUADRAT (stadt-zehntausend-4, `kachel` = dp.kachel): ihre Lose und Gassen liegen in ihrer Zelle (jenseits
+    // jeder Kante ist `belegt`) — ihr Rahmen ist die Zelle und zwei Schritte, auf DENSELBEN Knoten wie der Rahmen ihrer Zahl (der
+    // Plan byte-gleich: Node, 144 von 144 Kacheln von „dorf 7 9310“; der Rand 0 m hielt 30 von 30, −20 m warf 5 von 12). Bis hier las
+    // sie den Rahmen einer Stadt ihrer Häuser-Zahl, 1,5 Reichweiten um ihre Mitte: 21 162 Punkte je Kachel statt 3 670, im EINEN Ort-Faden.
+    // Das Band: die World Partition (Epic, UE5) streamt jeden Akteur aus genau EINER Zelle ihres Rasters (Beispiel CellSize 51 200 cm).
+    function trasseRahmen(nH, kachel){ const R=1.5*siedlungsReich(SIEDLUNG, Math.max(1, isFinite(nH)?nH:SIEDLUNG.nHMin))+60, d=Math.max(4, Math.ceil(R/80)), m0=Math.ceil(R/d);
+      const m=kachel?Math.min(m0, Math.ceil(SIEDLUNG.cellM/2/d)+2):m0;
       return {x0:-m*d, z0:-m*d, d, n:2*m+1}; }
     // DER UMKREIS, IN DEM EIN PLAN DAS WASSER LIEST (`hoeheAusRaster` nass, die Stadt der Grammatik in `dorfLayout`): der Ring der
     // Stadt samt ihrer Ausfallstraße — 0 für das Dorf (sein Plan liest kein Wasser, der Ort-Faden rechnet keins). Ohne Zahl
     // die größte Klasse, die eine Epoche ohne Zahl nennt. Leser: der Wirt (`_foundryRequestSettlement` → voxel-worker `ort-raster`).
-    function wasserReich(nH){ const n=isFinite(nH)?nH:GROESSE_N.stadt, g=groesseVon(n);
-      if(g==='weiler'||g==='dorf') return 0;
+    // DIE KACHEL LIEST KEIN WASSER (stadt-zehntausend-4, `kachel` = dp.kachel): sie setzt ihre Lose auf ihr Netz, ohne Ring (`walled`
+    // fällt mit `plan.netz`, in `dorfLayout` ist sie keine `stadt`) — ihr Plan ist mit dem Wasser des Rasters und ohne es derselbe
+    // (Node, 144 Kacheln von „dorf 7 9310“, jede fünfte Zelle nass: 144 gleich); das Wasser urteilt je Haus (Wasser-Wand). Bis hier
+    // rechnete der Ort-Faden es je Kachel (25 Punkte je Zelle im Ring der Stadt ihrer Zahl) und wartete davor auf jede Hydro-Kachel.
+    function wasserReich(nH, kachel){ const n=isFinite(nH)?nH:GROESSE_N.stadt, g=groesseVon(n);
+      if(kachel||g==='weiler'||g==='dorf') return 0;
       return Math.min(195, 26+Math.sqrt(n)*8.4)+(g==='metropole'?230:g==='grossstadt'?110:70)+15; }
     function hoeheAusRaster(r){
       if(!r||!isFinite(r.x0)||!isFinite(r.z0)||!(r.d>0)||!(r.n>=2)||!r.h||r.h.length!==r.n*r.n)

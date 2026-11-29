@@ -324,7 +324,7 @@ async function stadtStand(o) {
     const zehn = reihe.find(([, n]) => n >= 1e4);
     return { wort: o.wort, sek: o.sek, sekIst: +((performance.now() - t0) / 1e3).toFixed(1), ...m, zehntausendS: zehn ? zehn[0] : null, reihe, heapMB: Math.round(performance.memory ? performance.memory.usedJSHeapSize / 1048576 : -1) }; // prettier-ignore
 }
-const STAND = { wort: "dorf 7 9310", ort: "stadt-voll", sek: 60, jeS: 5 };
+const STAND = { wort: "dorf 7 10000", ort: "stadt-voll", sek: 60, jeS: 5 };
 // DAS URTEIL: jede Kachel mit Plan, an deren Losen nichts steht, beim Namen (leer = GRÜN); eine Stadt ohne Plan jenseits des Kerns
 // ist derselbe Täter (die Ferne bestellte keinen)
 function standUrteil(m) {

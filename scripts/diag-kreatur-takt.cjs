@@ -49,6 +49,7 @@ const DAUER_S = {
     jagdkreis: 372,
     mahl: 17,
     witterung: 1,
+    windwahl: 95,
     rudel: 11,
     querhang: 15,
     ferngang: 1,

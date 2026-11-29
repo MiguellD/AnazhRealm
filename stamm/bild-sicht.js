@@ -247,6 +247,21 @@ class AnazhRealm_bild_sicht {
         const M = this._wasserMedium(0, 0, art);
         return AnazhRealm._wasserKoerper({ wK: M.a, koerperStreu: M.bb }, this._wasserOptik().n);
     }
+    // DER TAKT DES KÖRPERS (plankton-gesetz): Körper und Durchlass je Typ im Wasser-Stoff folgen dem Medium des Typs jetzt (das
+    // Plankton der Phase des Jahrs) — geschrieben nur, wenn das Medium wechselt (das Medium ist je Klasse EIN Objekt). Rufer: die
+    // Tag-Nacht-Sprache (`_dayNightApplyLuft`).
+    _wasserTypTakt() {
+        const U = this.state.hydroSurfaceUniforms;
+        const T = U && U.koerperTyp;
+        if (!T) return;
+        for (const art of Object.keys(T)) {
+            const M = this._wasserMedium(0, 0, art);
+            if (T[art].medium === M) continue;
+            T[art].medium = M;
+            T[art][0].value.set(...this._wasserKoerperArt(art));
+            T[art][1].value.set(...M.kd);
+        }
+    }
 
     // DAS SPIEGEL-FELD (D10, der See spiegelt die Welt): n × n Zellen à texel m um das Auge aus dem GEBAUTEN Boden des Workers
     // (`spiegelFeldBacken`) — die Höhen (`tex`, RGBA-Halbfloat: die untere Fläche, Basis und Dach der Kronen-Schicht, ihre
@@ -1558,7 +1573,15 @@ class AnazhRealm_bild_sicht {
         // unter-wasser trug jedes Wasser über dem Spiegel die Look-Zahl `wK` (6,5/2,0/1,2) und b_b 0,1: ein Körper für alle.
         const fmag = length(aFlowV);
         const riverness = smoothstep(float(0.04), float(0.5), fmag);
-        const typ = (art) => [vec3(...this._wasserKoerperArt(art)), vec3(...this._wasserMedium(0, 0, art).kd)];
+        // DAS JAHR DES KÖRPERS (plankton-gesetz): Körper und Durchlass sind Uniforms — das Plankton des Typs wechselt mit der Phase
+        // des Jahrs (`_wasserTypTakt`: je Wechsel der Klasse des Mediums, nie je Bild); bis plankton-gesetz backte der Stoff sie als
+        // Konstante: der See trug im Winter das Grün des Sommers.
+        const koerperTyp = {};
+        const typ = (art) =>
+            (koerperTyp[art] = [
+                uniform(new THREE.Vector3(...this._wasserKoerperArt(art))),
+                uniform(new THREE.Vector3(...this._wasserMedium(0, 0, art).kd)),
+            ]);
         const [tSee, tLauf, tMeer] = ["see", "bach", "meer"].map(typ);
         const jeTyp = (i) => mix(mix(tSee[i], tLauf[i], riverness), tMeer[i], aWaveV.clamp(0.0, 1.0));
         const koerperAlbedo = jeTyp(0);
@@ -1711,6 +1734,7 @@ class AnazhRealm_bild_sicht {
             eisNull: uEisNull,
             eisVoll: uEisVoll,
             gezeit: uGezeit,
+            koerperTyp,
         };
         // UNIFORM-HEIMAT (Pflicht-Paar der Diät, die jeder Welt-Stoff bei seiner Erst-Zeichnung trägt): alle Takt-Uniforms
         // des Wassers sind geteilt → der Monitor darf auf die equals()-Bahn.

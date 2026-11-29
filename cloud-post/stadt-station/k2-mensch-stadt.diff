@@ -1,0 +1,133 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-stadt.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-stadt.js
+@@ -412,7 +412,68 @@
+     };
+ };
+ 
+-const PFAD = ["stamm/siedlung-*.js", "stamm/gelaende-kollision.js", "stamm/gelaende-boden.js", "fachwerk-core.js", "spec/profiband/haushalt.json", "scripts/lib/stadt-proben.cjs"];
++// DIE STADT ALS GANZES (mensch.stadt.form#2): das Wort o.wort gründet seine Stadt am Anker des Messorts o.ort (die Gründung von
++// stadt-voll, wie scripts/lib/stadt-proben.cjs `stadtStand`), nach o.sek s der Wanduhr zählt die Probe die Union ihrer Kacheln — ein
++// Haus steht, wo an seinem Slot der Bau der Welt mit seinem Samen steht ODER seine Hülle an seinem Los im Pool der Ferne
++// (`st.stadtFerne`: der Eintrag der Kachel trägt DENSELBEN Plan, `anH` zeichnet das Haus). Das Soll ist die Zahl des Worts (`soll`:
++// das Größen-Gesetz, fachwerk `stadtPlan`: die Summe der Kacheln ist die Zahl). Bis hier zählte die Leiter den gebauten Kern EINER
++// Siedlung (`STADT`: 141 Häuser an „dorf 7 10000“ — die Hülle der Ferne zählte nicht).
++const STADT_GANZ = async (r, T, o) => {
++    const st = r.state;
++    const sleep = (ms) => new Promise((f) => setTimeout(f, ms));
++    const [, seed, nH] = String(o.wort).split(" ").map(Number);
++    const ort = ((await (await fetch("spec/profiband/haushalt.json")).json()).messorte || []).find((q) => q.id === o.ort);
++    if (!ort || !ort.gruendung) return { fehler: "der Messort " + o.ort + " trägt keine Gründung" };
++    const [ax, az] = ort.gruendung.anker;
++    const y = r.getTerrainHeightAt(ax, az);
++    st.playerMesh.position.set(ax, Number.isFinite(y) ? y + 1 : st.playerMesh.position.y, az); // der Spieler steht am Anker (wie die Linse)
++    const t0 = performance.now();
++    await r.spawnSettlement({ seed, nH, position: { x: ax, y: 0, z: az } });
++    const stadt = () => r._staedte().find((s) => s.nH === nH && Math.hypot(s.x - ax, s.z - az) < 400);
++    const zaehle = () => {
++        const s = stadt();
++        if (!s) return null;
++        const [B, F] = [r._bewohnerSiedlungen || new Map(), st.stadtFerne];
++        const jeSame = new Map();
++        for (const e of st.architectures || []) if (e && e.position) jeSame.set(e.seed >>> 0, [...(jeSame.get(e.seed >>> 0) || []), e]);
++        const m = { soll: s.nH, kacheln: 0, mitPlan: 0, haus: 0, huelle: 0, steht: 0, leer: 0 };
++        for (let k = -s.ringe; k <= s.ringe; k++)
++            for (let i = -s.ringe; i <= s.ringe; i++) {
++                const key = !i && !k ? s.key : s.cx + i + "," + (s.cz + k);
++                if (!(i || k) || r._viertelInfo(s.cx + i, s.cz + k)) m.kacheln++;
++                const q = B.get(key);
++                if (!q || !q.plan || !Array.isArray(q.plan.slots)) continue;
++                m.mitPlan++;
++                const w = r._dorfVorraete && r._dorfVorraete.get(key);
++                const P = !q.gemeldet ? q : w && w.da && w.v2 && Array.isArray(w.v2.slots) ? { plan: w.v2, ox: w.x, oz: w.z } : q;
++                const e = F && F.je.get(key);
++                const huelle = e && e.los && e.ox === P.ox && e.oz === P.oz && e.anH.length === P.plan.slots.length ? e.anH : null;
++                let n = 0;
++                P.plan.slots.forEach((sl, j) => {
++                    if ((jeSame.get(sl.seed >>> 0) || []).some((x) => Math.hypot(x.position.x - P.ox - sl.x, x.position.z - P.oz - sl.z) < 1)) m.haus++;
++                    else if (huelle && huelle[j]) m.huelle++;
++                    else return;
++                    n++;
++                });
++                m.steht += n;
++                if (!n) m.leer++;
++            }
++        return m;
++    };
++    while (performance.now() - t0 < o.sek * 1000) await sleep(500);
++    const m = zaehle();
++    if (!m) return { fehler: "keine Stadt des Worts „" + o.wort + "“ am Anker von " + o.ort };
++    // die Pose des Bilds: im Kern der Stadt, Auge 1,7 m über Grund, der Blick 300 m nach Osten über ihre Kacheln
++    const s = stadt();
++    const K0 = (r._bewohnerSiedlungen || new Map()).get(s.key);
++    const [kx, kz] = K0 ? [K0.ox, K0.oz] : [s.x, s.z];
++    const yk = r.getTerrainHeightAt(kx, kz);
++    const r2 = (v) => Math.round(v * 100) / 100;
++    const pose = { px: r2(kx), py: r2(yk + 1.7), pz: r2(kz), lx: r2(kx + 300), ly: r2(r.getTerrainHeightAt(kx + 300, kz) + 1.7), lz: r2(kz) };
++    return Object.assign(m, { wort: o.wort, pose, sekIst: Math.round((performance.now() - t0) / 100) / 10 });
++};
++
++const PFAD = ["stamm/siedlung-*.js", "stamm/studio-bruecke.js", "stamm/gelaende-kollision.js", "stamm/gelaende-boden.js", "fachwerk-core.js", "spec/profiband/haushalt.json", "scripts/lib/stadt-proben.cjs"];
+ const KARTE = "[linse-gpu] amd/rdna-3 (Probe)";
+ 
+ module.exports = (F) => [
+@@ -464,7 +525,7 @@
+             for (const [n, soll, wort] of gross)
+                 await K.schritt(n, async () => {
+                     da(W);
+-                    nicht(n, W.steht, soll, wort + ": die größte Stadt der Sitzung trägt " + W.steht + " stehende Häuser und " + W.bewohner.n + " Bewohner" + (n <= 4 ? "; dorf 7 9310 (9 639 Häuser, nur der Kern aus 3 × 3 Kacheln begehbar) steht erst nach ~154 s, über dem Deckel von 60 s" : ""));
++                    nicht(n, W.steht, soll, wort + ": die größte Stadt der Sitzung trägt " + W.steht + " stehende Häuser und " + W.bewohner.n + " Bewohner" + (n <= 4 ? " (die Großstadt als Ganzes, Bau und Hülle ihrer Kacheln, zählt mensch.stadt.form#2)" : ""));
+                 });
+             // S1: der Weiler — der Messort dorf (Zelle −4,−4), die Pose am Ortsrand
+             await K.schritt(1, async () => {
+@@ -514,11 +575,32 @@
+     // S1 und S3 urteilt breite.siedlung#1 (die Wand Kern ↔ Rand, der Dichte-Fit R² und der Höhen-Median Kern/Rand an dorf 7 9310 —
+     // ihr Urteil verlangt alle drei); hier: die Saaten der Sitzung und der Bodenblick (S6) an der Straße nächst dem Spieler
+     F.leiter("mensch.stadt.form", {
+-        sek: 45,
++        sek: 60,
+         mutiert: true,
+         pfad: PFAD,
+-        seite: { STADT },
++        seite: { STADT, STADT_GANZ },
+         messe: async (H, K) => {
++            // S2 DIE GROSSSTADT ALS GANZES: das Wort, das 10⁴ Häuser trägt (das Größen-Gesetz: die Zahl des Worts ist die Summe seiner
++            // Kacheln), gegründet am Anker von stadt-voll in der Welt des Messorts dorf (stadt-voll trägt „dorf 7 300“ an demselben
++            // Anker: eine Zelle, ein Sprecher); gezählt nach `sek` s die Union der Kacheln, Bau oder Hülle an ihrem Los. Das Soll
++            // steht hier und nur hier (SOLL_GROSS), die Zahl der Welt ist die Zahl des Worts.
++            const SOLL_GROSS = 1e4;
++            const GROSS = { wort: "dorf 7 10000", ort: "stadt-voll", sek: 40 };
++            await K.messort("dorf");
++            let G;
++            try {
++                G = await K.welt("return await (" + H.seite.STADT_GANZ + ")(r, T, " + JSON.stringify(GROSS) + ");");
++            } catch (e) {
++                G = { fehler: String((e && e.message) || e).slice(0, 200) };
++            }
++            H.zeile("Großstadt „" + GROSS.wort + "“: " + (G && !G.fehler ? G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s (" + G.haus + " gebaut, " + G.huelle + " Hülle, " + G.mitPlan + " von " + G.kacheln + " Kacheln mit Plan)" : (G && G.fehler) || "ohne Antwort"));
++            await K.schritt(2, async () => {
++                if (!G || G.fehler) throw new Error("die Großstadt: " + ((G && G.fehler) || "ohne Antwort"));
++                if (!(G.soll >= SOLL_GROSS)) throw new Error("das Wort „" + GROSS.wort + "“ trägt " + G.soll + " Häuser, Soll " + SOLL_GROSS);
++                if (G.steht < SOLL_GROSS) return void K.nicht(2, { n: G.steht, fehlt: "Großstadt 10⁴ Häuser binnen " + GROSS.sek + " s: „" + GROSS.wort + "“ steht mit " + G.steht + " Häusern (" + G.haus + " gebaut, " + G.huelle + " Hülle) nach " + G.sekIst + " s" }); // prettier-ignore
++                const b = await K.bild(2, G.pose, { wahl: 0, uhr: 0.5 });
++                K.auge(2, { bild: b.datei, pose: "die Großstadt „" + GROSS.wort + "“ am Anker von stadt-voll: im Kern, Auge 1,7 m, Blick 300 m nach Osten " + JSON.stringify(G.pose) + ", Mittag", mass: "die Stadt als Ganzes " + G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s · " + G.haus + " gebaut, " + G.huelle + " Hülle · " + G.mitPlan + " von " + G.kacheln + " Kacheln" + (b.abnahme ? " · Abnahme " + b.abnahme : "") }); // prettier-ignore
++            });
+             await K.messort("stadt-voll");
+             let W;
+             try {
+@@ -536,7 +618,6 @@
+                 K.nicht(n, { n: wert, fehlt });
+             };
+             H.zeile("stadt-voll: " + (W && !W.fehler ? W.steht + " Häuser, " + W.saaten + " Saaten, " + W.strassen + " Straßen" : (W && W.fehler) || "ohne Antwort"));
+-            await K.schritt(2, async () => nicht(2, da().steht, 1e4, "Großstadt 10⁴ Häuser mit Vierteln aus dem Bodenwert: die Stadt trägt " + W.steht + " stehende Häuser in " + W.viertel + " Vierteln; dorf 7 9310 steht erst nach ~154 s, über dem Deckel von 60 s"));
+             await K.schritt(4, async () => nicht(4, da().saaten, 100, "100 Saaten mit Plan in einer Sitzung (die Welt trägt " + W.saaten + ") und das Band 100 realer Städte (OSM) — kein Baum trägt es"));
+             await K.schritt(5, async () => nicht(5, da().saaten, 100, "10² Saaten je Größenklasse als Draufsicht: die Sitzung trägt " + W.saaten + " Saaten"));
+             await K.schritt(7, async () => nicht(7, da().saaten, 100, "10² Saaten, aus deren Bild Kenner Alter, Wohlstand, Klima, Gelände lesen: die Sitzung trägt " + W.saaten + " Saaten"));
+@@ -552,7 +633,7 @@
+             });
+         },
+         sprossen: {
+-            2: { auge: { pose: "20 Straßenbilder der Großstadt", vorbild: "Straßenbilder realer Großstadt-Viertel: Blindtest Lage und Wohlstand ≥ 70 %" }, erwartet: "nicht", fehlt: "Großstadt 10⁴ Häuser in der warmen Welt" },
++            2: { auge: { pose: "20 Straßenbilder der Großstadt", vorbild: "Straßenbilder realer Großstadt-Viertel: Blindtest Lage und Wohlstand ≥ 70 %" }, erwartet: "nicht", fehlt: "Großstadt 10⁴ Häuser (Bau oder Hülle an ihrem Los) in der warmen Welt binnen des Deckels" },
+             4: {
+                 umfang: { soll: 100, wort: "Saaten mit Plan" },
+                 masse: [{ key: "imBand", wort: "Saaten mit 4 Kennzahlen im Band 100 realer Städte (OSM)", soll: 0.8, richtung: "≥" }],

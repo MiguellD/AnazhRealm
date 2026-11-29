@@ -1,0 +1,42 @@
+Stations-Kandidat der Bahn hang-halt — karte2.leben.kopplung.leben-formt-planet#2 (Leiter LF, S2)
+Basis: origin/punkte-maschine 5d7aef80 = f87ccb5c für diese Datei (k2-zusammenspiel.js byte-gleich; gehoben von 6a30d754, zurückgenommen)
+Auf 5d7aef80 (= f87ccb5c für diese Datei) gefahren: `liste` mit Kandidat 1976 · 420 · fehlt 15 · Fehler 0; `run --trocken --nur …#2 --geraet radeon --sha 6a96e908` EXIT 0, Deckel 160 s.
+Diff: k2-zusammenspiel.diff (30 +, 11 −) — NIE auf punkte-maschine gepusht.
+
+WARUM DAS FENSTER FÄLLT
+Die Sprosse misst „Erosion gerodet ≥ 5× bewaldet, Rutschung sichtbar“ nach 20 Takten `_gameLoopTick` im Wort „stormy“.
+20 Takte zu 1/60 s sind 0,33 s Welt-Uhr; der Tag dauert 3 600 s (DAY_LENGTH_DEFAULT_MINUTES 60), also 8 Spiel-Sekunden
+Sturm. Der Regen der Stärke 1 trägt 10 mm/h (gelaende-core `ABFLUSS_CN.mm`): in 8 s fallen 0,02 mm. Kein Gesetz und keine
+Natur bewegt darin einen Hang — ein flachgründiger Hang sättigt in STUNDEN (Caine 1980: I = 14,82·D^−0,39 mm/h, bei 10 mm/h
+≈ 5 h; das Hang-Gesetz am Kopf: offener Sandhang 25° nach 9,5 h). Das Fenster der Station ist in Gesetz-Einheiten zu kurz,
+nicht in Sekunden: die Station bekommt ein Fenster von 12 WELT-STUNDEN (`stunden: 12`), nie Wanduhr.
+
+WAS SICH ÄNDERT (nur S2, nur diese vier Stellen)
+1. `hangOrte`: jeder Ort trägt seine Höhe VOR jedem Sturm (ort[4] = `_voxelSurfaceY`). Der Fächer fährt die Orte nacheinander;
+   ohne sie verbärge der Sturm des ersten Orts den Abtrag am zweiten (h0 erst nach der Rutschung gelesen → Δh 0).
+2. `ABTRAG_AN` („sturm“): `mit.takte` Takte Vorlauf im Sturm, dann die Welt-Uhr bis `uhr0 + stunden·tagS/24` in Schritten
+   UNTER ihrem Sprung (`WELT_UHR_SPRUNG_S − 1` = 59 s: `_weltUhrNimm` zählt keinen Sprung, kein Bestand springt), je Schritt
+   EIN `_gameLoopTick`, dann `mit.takte` Takte Nachlauf (der Ring des Hangs holt jede Zelle exakt ein). Das Wetter kehrt im
+   finally zurück wie bisher. u: { radius: 400, n: 12, takte: 40, stunden: 12 }.
+   Die warme Welt des Sturms (Kopf 2): die Rutschung ist ein FELD-AKT (`_hangTakt` → `_feldAkt` „hang“, er reist — gate:mp-sync
+   (e) an Kopf 1: die Seiten schrieben je eigene Edits). Am Eingang ist er an der Reihe, wenn die nahen Regionen bis zu seinem
+   Stempel stehen; die Station rafft die Uhr von Hand, also gilt im Sturm `r._feldFolgeSteht = () => true` und fällt im finally —
+   derselbe Griff wie der Brand derselben Datei am Entfachen (`_brandEntfachen`). Ohne ihn wartet jeder Akt in der Reihe
+   (Null-Renderer: 17 Akte „hang“ in `feldAkte`, `_kreaturenBereit` false, Δh 0 m → ROT).
+3. Das Verhältnis über der Auflösung der Höhe (1 mm): `eo / max(ew, 0,001)` nur wenn eo > 0. Ein Wald, der unter dem Sturm
+   NICHTS verliert (Wurzel-Kohäsion 15 kPa, Schmidt et al. 2001: 6,8–23,2 kPa), ist der beste Fall des Gegenlaufs — bis hier
+   wäre er „ungemessen“ (ew = 0 → kein Verhältnis → ROT), obwohl der gerodete Hang abging. Der Abtrag des gerodeten Hangs
+   bleibt Pflicht (eo > 0).
+
+DIE DREI WÄNDE
+- `node punkte.cjs liste`: mit und ohne Kandidat gleich — 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 0.
+- `run --trocken --nur …#2 --geraet radeon`: 1 Station, Deckel Σ 160 s, EXIT 0.
+- Gegenlauf des Fensters (der Richter-Teil wörtlich aus der Stations-Datei, Null-Renderer, je Kopf × je Station):
+    main e80f9c5d × origin-Station   ROT  Δh 0 m an 17 Hang-Orten, kein _rutschung
+    main e80f9c5d × Kandidat         ROT  Δh 0 m an 17 Hang-Orten (12 h Sturm), kein _rutschung — das Fenster allein trägt nichts
+    hang-halt     × origin-Station   ROT  Δh 0 m (8 s Sturm: das Gesetz sättigt nicht, kein Hang geht)
+    hang-halt     × Kandidat         GRÜN gerodet 0,479 m ↔ bewaldet 0 m (Verhältnis 479× über 1 mm), Rutschung 323 m³ (17 Rutschungen)
+    Kopf 2 (Akt) × Kandidat ohne warme Welt  ROT  Δh 0 m an 17 Hang-Orten — die 17 Akte warten in der Reihe
+    Kopf 2 (Akt) × Kandidat              GRÜN gerodet 0,479 m ↔ bewaldet 0 m (479×), Rutschung 323 m³ (17 Rutschungen, 17 Akte gewirkt)
+  Kosten des Kandidaten (Null-Renderer): 17 Orte × (40 + 31 + 40) = 1 887 Takte, 8,0 s; der alte Fächer 340 Takte, 1,1 s.
+  Welt-Uhr-Sprünge 0, das Wetter kehrt an 17 von 17 Orten zurück.
