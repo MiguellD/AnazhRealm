@@ -1274,6 +1274,8 @@ async function lebenBuehnen() {
                 // geboren wird in den Bestand der Region (oekologie.K2#2), gemessen am Leib seiner Zeichnung
                 const tiere = r._creatureNaturalBirth();
                 const j = s.worldJournal.entries[s.worldJournal.entries.length - 1];
+                // der Leib erscheint, wenn der Guss seiner Stufe steht (`_wuchsBereit`, der Weg der Zeichnung — nie kalt im Faden)
+                for (let w = 0; w < 400 && tiere.length && !r._wuchsBereit(tiere); w++) await sleep(25);
                 const neu = tiere.length ? r._bestandLeiber(tiere) : [];
                 if (!neu.length) continue;
                 z.geburten++;

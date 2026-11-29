@@ -59,7 +59,7 @@ const DAUER_S = {
     begegnung: 42,
     tiersatz: 8,
     furcht: 33,
-    lebensraum: 22,
+    lebensraum: 28,
     tagesbudget: 63,
     kaskade: 605,
     folgen: 83,
@@ -73,7 +73,7 @@ const DAUER_S = {
     muster: 131,
     gau: 44,
     zerfall: 2,
-    jungtier: 8,
+    jungtier: 9,
 };
 const TEIL = teilAus(argv);
 const gewaehlt = (() => {

@@ -1343,7 +1343,7 @@ class AnazhRealm_koerper_leib {
         const core = typeof window !== "undefined" && window.__tetrapodaCore;
         const d = this._ofenKreaturDials(recId, ovOpt, bs);
         if (!core || !d) return null;
-        return this._ofenVorlage(this._ofenKreaturKey(recId, d.dials, lod), eigen, () => {
+        const asm = this._ofenVorlage(this._ofenKreaturKey(recId, d.dials, lod), eigen, () => {
             try {
                 const BAKER = typeof globalThis !== "undefined" ? globalThis.BAKERS_BY_KIND : null;
                 if (!BAKER || typeof BAKER.kreatur !== "function") return null;
@@ -1361,6 +1361,9 @@ class AnazhRealm_koerper_leib {
                 return null;
             }
         });
+        // die Stufe des Wuchses ohne eigene Guss-Dials ist eine Vorlage der Gattung: fest im Memo (`_wuchsBereit`)
+        if (asm && asm.__ofen && !ovOpt && d.dials.reife < 1) asm.__ofen.fest = true;
+        return asm;
     }
     // DIE EIGENTÜMERSCHAFT DER OFEN-GÜSSE (Frost-Nachbesserung 08.10.) — der EINE Weg in das Memo `_tierOfenMemo`
     // (Kreatur- und Mensch-Ofen). Das Memo hält die Vorlagen, die ÜBERLEBEN (Welt-Spawns, Restore, Peers, Prefetch): ihre

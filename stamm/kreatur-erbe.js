@@ -87,19 +87,23 @@ class AnazhRealm_kreatur_erbe {
     }
     // STEHT DER GUSS DER STUFE JEDES TIERS? (der Wuchs gießt im Werk der Foundry, nie kalt im Haupt-Faden, Lehre 14) — die Vorlagen
     // einer Stufe des Jungtiers (beide Stufen des Leibs) bestellt sie am Ort des Tiers; die Antwort weckt die Zeichnung
-    // (`_wuchsKam`). Die Kosten folgen dem Bild: gegossen wird die Stufe, die ein naher Leib trägt, nie die Welt.
+    // (`_wuchsKam`). Die Kosten folgen dem Bild: gegossen wird die Stufe, die ein naher Leib trägt, nie die Welt. Eine Stufe ohne
+    // eigene Guss-Dials ist eine Vorlage der Gattung wie die des Alten: sie bleibt `fest` im Memo (je Gattung höchstens drei Stufen
+    // × zwei Stufen des Leibs) — sonst fiel sie mit ihrem letzten Leib (`OFEN_MEMO_RUHEND`), und jede Herde, die wieder ins Bild
+    // kam, wartete auf einen Neuguss (Bühne lebensraum, 200 Würfe: 17 → 283 s, ehe sie fest stand).
     _wuchsBereit(tiere) {
         const memo = AnazhRealm._tierOfenMemo || (AnazhRealm._tierOfenMemo = new Map());
         let bereit = true;
         for (const t of tiere) {
             const bs = this._bestandBs(t);
             if (AnazhRealm._wuchsStufe(bs) === 1) continue;
-            const d = this._ofenKreaturDials(t.g, t.snap && t.snap.gussDials ? t.snap.gussDials : null, bs);
+            const ov = t.snap && t.snap.gussDials ? t.snap.gussDials : null;
+            const d = this._ofenKreaturDials(t.g, ov, bs);
             if (!d) continue; // keine Gattung des Ofens: der Guss sagt es laut (`_buildCreatureGroup`)
             for (const lod of [0, 1]) {
                 if (memo.has(this._ofenKreaturKey(t.g, d.dials, lod))) continue;
                 bereit = false;
-                this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }).then(() => (this._wuchsKam = true));
+                this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }, !ov).then(() => (this._wuchsKam = true));
             }
         }
         return bereit;
