@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 64 Bilder · max 83.69 ms · 68.75 % > 33 ms · Fahrt 51 Bilder · max 108.79 ms · 98.04 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 68.75 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 108.79), 98.04 % > 33 ms an 0cff336f radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an da8e1e70: Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir= · profiband.K4#2 gtx: ROT: Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms an da8e1e70",
+   "beleg": "Maschine: gehalten: Gehen 64 Bilder · max 83.69 ms · 68.75 % > 33 ms · Fahrt 51 Bilder · max 108.79 ms · 98.04 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 68.75 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 108.79), 98.04 % > 33 ms an 0cff336f radeon · Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms an da8e1e70 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an da8e1e70: Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir= · profiband.K4#2 gtx: ROT: Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms an da8e1e70",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3017,10 +3017,10 @@
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
-     "gruen": false,
-     "zahl": "Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+     "gruen": true,
+     "zahl": "Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms",
      "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
-     "grund": "ROT: Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+     "grund": null,
      "r6": "konsum"
     },
     {
@@ -3037,9 +3037,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+     "zahl": "Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms",
      "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
-     "grund": "ROT: Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+     "grund": "ROT: Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -10582,7 +10582,7 @@
   },
   "karte2.erleben.spieler.wegfindung": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.wegfindung#1 radeon: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +14) · karte2.erleben.spieler.wegfindung#1 gtx: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +14) · karte2.erleben.spieler.wegfindung#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.wegfindung#1 radeon: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +14) · karte2.erleben.spieler.wegfindung#1 gtx: ROT: S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene anazh-realm-seed: 1 Landmarken in 1–3 km, im Kegel-Anteil 0) · Fächer 1/51 Adressen (50 Saaten + 1) in 1 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1) an da8e1e70 · karte2.erleben.spieler.wegfindung#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.wegfindung#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.wegfindung#1",
@@ -10599,10 +10599,9 @@
      "id": "karte2.erleben.spieler.wegfindung#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +14)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene anazh-realm-seed: 1 Landmarken in 1–3 km, im Kegel-Anteil 0) · Fächer 1/51 Adressen (50 Saaten + 1) in 1 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1)",
+     "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+     "grund": "ROT: S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene anazh-realm-seed: 1 Landmarken in 1–3 km, im Kegel-Anteil 0) · Fächer 1/51 Adressen (50 Saaten + 1) in 1 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1)",
      "r6": "konsum",
      "beide": true
     },
@@ -37530,9 +37529,7 @@
    ]
   }
  },
- "rueckfall": [
-  "profiband.K4#1 gtx: Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms an da8e1e70 (grün gebucht an da8e1e70)"
- ],
+ "rueckfall": [],
  "r6": {
   "haelften": 3787,
   "konsum": 332,
@@ -37665,7 +37662,7 @@
   "ohne": 3331
  },
  "kopfVoll": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
- "zeit": "2026-11-29T19:29:41.109Z",
+ "zeit": "2026-11-29T19:36:10.086Z",
  "vorher": "da8e1e70",
  "bilanz": {
   "gewinn": [],
