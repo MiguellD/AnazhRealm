@@ -1,44 +1,77 @@
 {
  "art": "glaette",
- "sekunden": 54.9,
+ "sekunden": 34.8,
  "uhrS": 98,
  "schritte": [
   [
    "anfang",
-   41.6
+   19.7
   ],
   [
    "k4-geh",
-   4.9
+   4.6
   ],
   [
    "k4-fahrt",
-   8.4
+   10.5
   ]
  ],
  "offen": [],
  "fehler": {},
  "strom": {
-  "bloecke": 66,
-  "bilder": 243,
+  "bloecke": 117,
+  "bilder": 522,
   "seiten": 1,
   "fehler": 0,
   "verloren": 0
  },
  "glaette": {
   "k4-geh": {
-   "n": 80,
-   "frame": 50.1,
-   "p99": 133.34,
-   "max": 133.34,
-   "ueber33": 15,
-   "ueber100": 1,
-   "takt": 48.8,
-   "vram": 144.9,
-   "gpu": 7.41,
-   "gpuN": 10,
-   "befehle": 118,
-   "dreiecke": 302791,
+   "n": 164,
+   "frame": 58.36,
+   "p99": 66.76,
+   "max": 91.68,
+   "ueber33": 30,
+   "ueber100": 0,
+   "takt": 50.83,
+   "vram": 148.7,
+   "gpu": 10.19,
+   "gpuN": 20,
+   "befehle": 154,
+   "dreiecke": 324977,
+   "voll": 0,
+   "halt": false,
+   "last": 0,
+   "sicht": [
+    1,
+    2
+   ],
+   "sichtWechsel": 7,
+   "sattel": "0",
+   "wetter": [
+    "sunny"
+   ],
+   "buehne": 0,
+   "laeufe": 2,
+   "sek": 2.5,
+   "befunde": [],
+   "tasten": {
+    "v": 5
+   }
+  },
+  "k4-fahrt": {
+   "n": 118,
+   "frame": 91.65,
+   "p99": 116.64,
+   "max": 125.03,
+   "ueber33": 64,
+   "ueber100": 3,
+   "takt": 85.38,
+   "vram": 151.4,
+   "gpu": 10.08,
+   "gpuN": 21,
+   "befehle": 271,
+   "dreiecke": 606874,
    "voll": 0,
    "halt": false,
    "last": 0,
@@ -47,45 +80,12 @@
     2
    ],
    "sichtWechsel": 4,
-   "sattel": "0",
+   "sattel": "10101",
    "wetter": [
     "sunny"
    ],
    "buehne": 0,
-   "laeufe": 1,
-   "sek": 2.5,
-   "befunde": [],
-   "tasten": {
-    "v": 5
-   }
-  },
-  "k4-fahrt": {
-   "n": 39,
-   "frame": 116.68,
-   "p99": 133.34,
-   "max": 133.34,
-   "ueber33": 36,
-   "ueber100": 5,
-   "takt": 116.77,
-   "vram": 148.9,
-   "gpu": 10.21,
-   "gpuN": 10,
-   "befehle": 169,
-   "dreiecke": 653231,
-   "voll": 0,
-   "halt": false,
-   "last": 0,
-   "sicht": [
-    1,
-    2
-   ],
-   "sichtWechsel": 2,
-   "sattel": "101",
-   "wetter": [
-    "sunny"
-   ],
-   "buehne": 0,
-   "laeufe": 1,
+   "laeufe": 2,
    "sek": 2.5,
    "befunde": [],
    "tasten": {
