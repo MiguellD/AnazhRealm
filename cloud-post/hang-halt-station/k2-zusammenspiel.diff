@@ -1,0 +1,48 @@
+# Kandidat der Bahn hang-halt gegen origin/punkte-maschine c9c4fbd0 (k2-zusammenspiel.js byte-gleich zur Spitze um 11:40 UTC): S2 — die Pose am Grund mit der Blick-Wahl, der Zeuge des Speichers
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+index cea7814c1893195cf73ee46acd1e4c5aa80196e4..ac000c0153d85c09a8dc41189257f4a9184e5348 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+@@ -2414,6 +2414,18 @@ L.perspektive("leben", (() => {
+                         };
+                     };
+                     const aus = M.teil || {};
++                    // DER ZEUGE DES SPEICHERS (hang-halt 5, Koordinator 29.11. 07:50: die Station starb an der GTX 1060 zweimal am Renderer-OOM
++                    // „0xe0000008 (Speicher erschöpft)“): vor der ersten und nach der letzten Arbeit der Leiter je nach einer Pause von 5 s (die
++                    // Sammlung des Heaps läuft) der JS-Heap der Seite und was der Renderer hält (`renderer.info.memory`: Geometrien, Texturen),
++                    // dazu die Edits der Welt — der Vor-Richter des Preises ist Heap nach ≤ 1,15 × Heap vor. Die Pause zählt nicht in die
++                    // Frist der Leiter (M.t0 rückt um sie vor, wie um das Auge). Wirft der Zeuge, steht sein Wurf beim Namen in der Akte
++                    const speicher = async () => {
++                        const t = Date.now();
++                        const s = await H.seite("await new Promise((ok) => setTimeout(ok, 5000)); const R = r.state.renderer, m = R && R.info && R.info.memory; return { heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, geo: m ? m.geometries : null, tex: m ? m.textures : null, edits: (r.state.worldMeta.voxelEdits || []).length };").catch((e) => ({ warf: warf(e) }));
++                        M.t0 += Date.now() - t;
++                        return s;
++                    };
++                    const speicherVor = await speicher();
+                     // S2 AM FÄCHER (M4) — der Hang unter Starkregen: Hang-Orte bewaldet und offen (der Gegenlauf: die Wurzeln fehlen) × der
+                     // Sturm, dazu je Ort die Frage nach der Rutschung
+                     try {
+@@ -2445,8 +2457,11 @@ L.perspektive("leben", (() => {
+                         if (ew >= 0 && eo > 0) werte.erosionVerhaeltnis = eo / Math.max(ew, 0.001);
+                         if (!R2l.fehlt) werte.rutschungM3 = w2l.rutschungM3;
+                         const p0 = orte2.find((o) => o[3] === "offen") || orte2[0];
+-                        const y0 = p0 ? await H.seite("return r._voxelSurfaceY(" + p0[0] + ", " + p0[1] + ");").catch(() => 0) : 0;
+-                        const roh = { werte, zeuge: Object.assign(Z(werte.hangPunkte, w2l.sdSpanne, eo, ew), { akte: R2l.akte, wetterZurueck: w2l.zurueck }), auge: await A("leben-hang-s2", pose(p0 ? [p0[0] + 30, y0 + 25, p0[1] + 30, p0[0], y0, p0[1]] : null), { wetter: "stormy" }) };
++                        // DIE POSE IST EINE FUNKTION DER WELT (07:27 GTX 1060 an 5d732aef: „ABNAHME ROT, Blickziel verdeckt von Rinde baum“): das
++                        // Auge 25 m über dem Grund, 30 m seitlich des offenen Hang-Punkts, das Ziel 0,5 m über seinem Grund (`M.amGrund`), und die
++                        // EINE Blick-Wahl der Aufnahme (`wahl` 42, ausgabe-aufnahme.cjs blickWahl: Azimut um Azimut, je Runde höher und näher, die
++                        // erste freie Sichtlinie auf das Ziel steht). Bis hier stand eine feste Pose mit `wahl` 0 (M.auge), die Rinde davor blieb
++                        const roh = { werte, zeuge: Object.assign(Z(werte.hangPunkte, w2l.sdSpanne, eo, ew), { akte: R2l.akte, wetterZurueck: w2l.zurueck }), auge: await A("leben-hang-s2", p0 ? M.amGrund(p0[0] + 30, p0[1] + 30, 25, p0[0], p0[1], 0.5) : pose(null), { wetter: "stormy" }) };
+                         if (!(w2l.nWald >= 3 && w2l.nOffen >= 3)) roh.nicht = "nur " + (w2l.nWald || 0) + " bewaldete und " + (w2l.nOffen || 0) + " offene Hang-Punkte im Umkreis " + U[2].radius + " m";
+                         else if (!(eo > 0)) roh.nicht = "kein Abtrag unter Starkregen: Δh 0 m an " + werte.hangPunkte + " Hang-Orten nach je " + U[2].stunden + " h Sturm (bewaldet " + ew + " m, offen " + eo + " m)" + (R2l.fehlt ? " — " + R2l.fehlt : "");
+                         aus[2] = roh;
+@@ -2539,6 +2554,9 @@ L.perspektive("leben", (() => {
+                         };
+                     }
+                     await schiess(24, 34);
++                    const speicherNach = await speicher();
++                    if (aus[2] && aus[2].zeuge)
++                        aus[2].zeuge.speicher = { vor: speicherVor, nach: speicherNach, faktor: speicherVor.heapMB > 0 && speicherNach.heapMB > 0 ? Math.round((1000 * speicherNach.heapMB) / speicherVor.heapMB) / 1000 : null };
+                     return { sprossen: aus };
+                 },
+                 sprossen: {

@@ -10,8 +10,9 @@
 //   (b) TÜR       die Absicht trägt die Tür selbst: `initP2PSync` setzte `p2p.enabled` nie, der close-Zweig und
 //                 `_p2pScheduleReconnect` planen den Rejoin nur bei `enabled` — ein nackter Aufruf, dessen erster Aufbau
 //                 scheitert (signaling-server aus), heilte nie. Probe: Server beim Aufbau 3 s aus, dann an; Rejoin
-//                 ≤ 31 s (Backoff-Deckel 30 s + Jitter). Täter, wenn ROT: der Rejoin liest eine Absicht, die die Tür
-//                 nie setzte.
+//                 ≤ 31 s (Backoff-Deckel 30 s + Jitter). Täter, wenn ROT, beim Namen: wer die Absicht nach der Tür fällte —
+//                 jede Schreibung von `p2p.enabled` mit ihrem Rufer, das Lesen der gemerkten Absicht (`p2pLoadPersisted`) und
+//                 der Tausch des Zustands (`_weltAmOrt` ersetzt `state` samt `p2p`) stehen in der Zeile.
 //   (c) GRABEN    das Chat-Graben reist: A tippt „voxel carve" und „voxel fill" im Gespräch, B trägt GENAU dieselben Edits —
 //                 geurteilt im Abdruck von (e) (Täter, wenn einer fehlt: `_chatTryVoxelDebugCommand` schnitzt direkt statt über
 //                 dslRun; wenn B mehr trägt: der Empfang wendet eine Akt-Nachricht mehrfach an).
@@ -219,7 +220,10 @@ function abdruck(bauten, nahe) {
         .filter((a) => a && (a.tat === "bauen" || a.tat === "abriss"))
         .map((a) => a.tat + " " + a.id + " @" + a.stempel)
         .sort();
-    return { takt: st.faunaLifecycle.feldLetzt, edits, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    // DER HANG SCHREIBT MIT (leben-formt-planet#2): die Edits der Rutschungen dieser Seite (`_hangRutscht`, gewirkt als Feld-Akt
+    // „hang“) — ein Teil derselben Edit-Karte, im Abdruck gezählt, nie aus ihm gefiltert; die Bilanz des Gesprächs liest ihn
+    const hang = ((r._hangStand && r._hangStand.rutsche) || []).reduce((n, q) => n + q.edits.length, 0);
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -454,6 +458,37 @@ function installiere(alteTuer) {
         ortGesehen: new Set(),
         inits: 0,
     });
+    // DER SCHREIBER DER ABSICHT ((b) beim Namen): die Tür setzt `p2p.enabled` (K04) — fällt die Absicht danach, nennt die Zeile, wer
+    // sie fällte: jede Schreibung mit ihrem Rufer, das Lesen der gemerkten Absicht, den Tausch des Zustands (der neue `p2p` trägt die
+    // Falle nicht mehr — darum der Vergleich mit `mp.zustand`)
+    mp.zustand = r.state;
+    mp.absicht = [];
+    const rufer = () =>
+        new Error().stack
+            .split(String.fromCharCode(10))
+            .slice(3, 6)
+            .map((z) => (z.match(/at ([^ (]+)/) || [])[1])
+            .filter((n) => n && !n.startsWith("pptr:"))
+            .join(" < ");
+    {
+        let an = r.state.p2p.enabled;
+        Object.defineProperty(r.state.p2p, "enabled", {
+            configurable: true,
+            enumerable: true,
+            get: () => an,
+            set(v) {
+                if (v !== an) mp.absicht.push(`${v ? "an" : "aus"} @${Math.round(performance.now())} ms von ${rufer()}`);
+                an = v;
+            },
+        });
+    }
+    for (const f of ["p2pLoadPersisted", "_weltAmOrt"]) {
+        const o = r[f];
+        r[f] = function (...a) {
+            mp.absicht.push(`${f} @${Math.round(performance.now())} ms`);
+            return o.apply(this, a);
+        };
+    }
     const neueTuer = r.initP2PSync;
     r.initP2PSync = function (...a) {
         mp.inits++;
@@ -553,6 +588,8 @@ function bericht(p) {
             ursprungBeispiel,
             inits,
             enabled: p2p.enabled === true,
+            absicht: __mp.absicht.slice(-4),
+            getauscht: r.state !== __mp.zustand,
             connected: p2p.connected === true,
             timer: !!p2p.reconnectTimer,
             knopf: t ? t.getAttribute("aria-pressed") : null,
@@ -637,20 +674,22 @@ hauptLauf(async () => {
         );
         const nachTuer = await bericht(pageA);
         const rejoinS = nachTuer.connected && rejoinMs <= REJOIN_DECKEL_S * 1000 ? rejoinMs / 1000 : null;
-        check(
-            `(b) Tür: der nackte Aufruf heilt nach dem Server-Ausfall (sein erster Aufbau fiel; Rejoin ≤ ${REJOIN_DECKEL_S} s)`,
-            rejoinS !== null,
+        const tuerName = `(b) Tür: der nackte Aufruf heilt nach dem Server-Ausfall (sein erster Aufbau fiel; Rejoin ≤ ${REJOIN_DECKEL_S} s)`;
+        const tuerDetail =
             rejoinS !== null
                 ? `Rejoin ${rejoinS.toFixed(1)} s nach Server-Start, Absicht ${vorTuer}→${nachTuer.enabled}`
-                : `kein Rejoin geplant (enabled=${nachTuer.enabled}) — Täter: _p2pScheduleReconnect / der close-Zweig lesen p2p.enabled, das initP2PSync nie setzt`
-        );
+                : `kein Rejoin (enabled=${nachTuer.enabled}) — Täter: ${nachTuer.getauscht ? "der Zustand wurde getauscht (`_weltAmOrt`: state samt p2p neu) · " : ""}die Absicht ${nachTuer.absicht.join(" · ") || "ohne Schreiber nach der Tür"}`;
+        // im Selbsttest ist das ROT der alten Tür das Soll: es steht IN der SELBSTTEST-Zeile, nie als eigene Urteils-Zeile (der EINE
+        // Leser der Probe, scripts/lib/urteil-zeile.cjs, liest jede gedruckte ROT-Zeile als Urteil — GPU-Probe Job 141262472075)
+        if (!SELBSTTEST) check(tuerName, rejoinS !== null, tuerDetail);
         if (SELBSTTEST) {
             await browser.close();
-            const rot = rejoinS === null;
+            // die Linse nennt den Schreiber: die alte Tür fällt die Absicht im Rufer der Tür
+            const rot = rejoinS === null && nachTuer.absicht.some((z) => z.startsWith("aus"));
             console.log(
                 rot
-                    ? "SELBSTTEST OK: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT"
-                    : "SELBSTTEST ROT: die alte Tür blieb grün — die Probe sieht die Tür nicht"
+                    ? `  OK   (b) Selbsttest: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT, beim Namen: ${nachTuer.absicht.join(" · ")} — die Zeile der Linse: ${tuerDetail}`
+                    : `SELBSTTEST ROT: die alte Tür blieb grün oder ohne Schreiber — die Probe sieht die Tür nicht (${tuerDetail})`
             );
             process.exit(rot ? 0 : 1);
         }
@@ -1113,11 +1152,8 @@ hauptLauf(async () => {
         // die drei Akte, bis B den Abdruck von A trägt (höchstens 8 s), dann der Nachlauf (eine zweite Anwendung landet danach)
         const werke = () => (st.architectures || []).filter((e) => e.werk).length;
         const akte = async () => {
-            const [vorA, nA, wB] = [
-                await bautenVon(pageA),
-                (await pageA.evaluate(abdruck, [])).edits.length,
-                await pageB.evaluate(werke),
-            ];
+            const A0 = await pageA.evaluate(abdruck, []);
+            const [vorA, nA, hA, wB] = [await bautenVon(pageA), A0.edits.length, A0.hang, await pageB.evaluate(werke)];
             for (const satz of ["voxel carve", "voxel fill", "bau mir ein haus", "pflege das land"]) await sage(satz);
             const a = (await bautenVon(pageA)).filter((id) => !vorA.includes(id));
             // B trägt so viele Edits wie A und je Bau von A ein neues Werk (das Ereignis, nie die Uhr)
@@ -1137,9 +1173,12 @@ hauptLauf(async () => {
             ).catch(() => {});
             await sleep(GRABEN_NACHLAUF_MS);
             const [A, B] = await moment(a);
+            // die Bilanz der Edits von A im Fenster: was das Gespräch schrieb, neben dem, was der Hang im selben Fenster schrieb
+            // (der Sturm von (f) steht am Ort: der Hang geht ab, auf beiden Seiten als derselbe Akt — (e) liest ihn im Abdruck mit)
             return {
                 a,
-                edits: A.edits.length - nA,
+                edits: A.edits.length - nA - (A.hang - hA),
+                hang: A.hang - hA,
                 A,
                 B,
                 gleich: gleichIn(A, B),
@@ -1151,7 +1190,7 @@ hauptLauf(async () => {
         check(
             "A gräbt, schüttet und baut per Chat (zwei Edits und ein Bau bei A)",
             g.edits === 2 && g.a.length === 1,
-            `${g.edits} Edits, Bauten ${g.a.join(",") || "—"}`
+            `${g.edits} Edits${g.hang ? ` (neben ${g.hang} Edits der Rutschungen im Sturm, \`_hangRutscht\`)` : ""}, Bauten ${g.a.join(",") || "—"}`
         );
         check(
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",

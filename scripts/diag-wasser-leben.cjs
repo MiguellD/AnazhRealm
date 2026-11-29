@@ -12,7 +12,9 @@
 //                   die nur ein Zweig rechnet (B7, das TSL-Leck); die offene See trägt Weißkappen nach dem Wind (B8: in der Flaute
 //                   keine, bei Wind 0,8 der Anteil des Gesetzes, Monahan) — die Kurve des Gesetzes trifft den Anteil an der Dünung
 //                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`);
-//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit).
+//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit). Ohne Browser:
+//                   B13 der Fisch folgt der Primärproduktion (Ryther, r ≥ 0,6 über 72 Säulen), B14 Lachs und Wal kommen in
+//                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster.
 //   U (Q7-Gestalt)  die Ufer-Farbe quer zum Fluss springt nie, Worker und Main färben gleich; der Schilf-Bezug springt nie (U3).
 //   K10 · K11 · W2  die Decke über trockenen Höhlen (Spieler, Kamera, Tier, Wagen lesen dort kein Wasser); der Wagen watet,
 //                   das Boot treibt ohne Nicken mit dem Grund, auch im Rand-Streifen des Sees.
@@ -31,6 +33,10 @@
 //                   dem Spiegel, in Ruhe auf ihm; der Automat ruht binnen Takten; die Wiese daneben fällt nie.
 //   G6 · G7 · G8    der Damm aus dem Verb (gelaende.K2 (b), (d)): stromauf steht der Stausee auf der Überlaufhöhe (±0,1 m),
 //                   stromab fließt der Fluss auf seinem Spiegel; der Fern-Ring trägt den Edit aus dem Faden und am neuen Anker (--bild).
+//   R (leben-formt-planet#2) der Hang unter dem Regen (--selftest, der Wirt in node): 12 h Sturm reißen den offenen Hang —
+//                   Abriss und Fuß in der EINEN Edit-Karte, `_rutschung` > 0 —, kein Wald geht, trocken geht nichts.
+//   R2              die Rutschung reist (gate:mp-sync (e)): je Rutschung EIN Feld-Akt „hang“, die Seite, die ihn empfängt,
+//                   trägt dieselbe Edit-Karte Byte für Byte, ein zweiter Akt derselben Zelle schreibt nichts.
 // Die Proben rufen die Chokepoints selbst (scripts/lib/wasser-linse.cjs): den Spiegel (`_atlasWaterLevelAt`), den
 // Sim-Schritt `_stepFixedSim`, den Schritt-Klang `_schrittKlangTick`, das ECHTE Wasser-Material.
 //
@@ -105,6 +111,100 @@ function wasserWirt(kachel) {
         st.hydroTiles = new Map([[rx + "," + rz, hyd({ x: rx * size - half, z: rz * size - half })]]);
     }
     return { r, G };
+}
+
+// R DER HANG UNTER DEM REGEN (Karte 2 leben.kopplung.leben-formt-planet#2, „Wurzeln halten den Hang", ohne Browser: der Wirt in
+// node): der Spieler am Stand des Wirts, der Ring des Hangs (`_hangTakt`, alle Zellen je
+// Schritt) über `stunden` Welt-Stunden in Schritten unter dem Sprung der Welt-Uhr (59 s), der Regen am Ort gestellt (`regen`, die
+// Stärke des Sturms 1 = 10 mm/h — der Eingang, nie das Gesetz; das Wetter-Wort selbst prüft gate:wetter-wache). Gelesen wird,
+// was jeder Leser liest: die Höhe `_voxelSurfaceY` am Abriss und am Fuß der ersten Rutschung (der Ort kommt aus der Welt) gegen
+// den unberührten Wirt, `_rutschung`, die Bestandsdichte am Abriss.
+// `mutiere(r)` gibt die Mutante (Object.create über dem Wirt), `deckel` endet nach so vielen Rutschungen (die Mutante ohne
+// Deckung reißt 231 Hänge, 24 s — ihr Urteil braucht einen Wald). → { fehler, zahl }
+let hangNull = null; // der unberührte Wirt: die Höhe vor jeder Rutschung
+// `fremd`: die Akte einer anderen Seite ({ w, feld }), jeder zu ihrem Stempel empfangen wie über den dsl-Kanal (`_feldAktFremd`)
+function hangLauf({ regen, stunden = 12, mutiere, deckel = Infinity, fremd = [] } = {}) {
+    const { r: w } = wasserWirt(null);
+    const r = mutiere ? mutiere(w) : w;
+    const st = r.state;
+    if (typeof w._hangTakt !== "function") return { fehler: "KEIN HANG-GESETZ: der Wirt trägt kein `_hangTakt` — der Hang kennt keinen Regen", zahl: {} };
+    const feld = w._wetterFeldAm;
+    r._wetterFeldAm = function (x, z, t, aus, rel) {
+        const f = feld.call(this, x, z, t, aus, rel);
+        f.rain = regen;
+        return f;
+    };
+    // die warme Welt: die nahen Regionen stehen bis zum Stempel — die Rutschung ist ein Feld-Akt (`_feldAkt` art „hang“), am
+    // Eingang an der Reihe; ihre Folge hinter den Takten prüft gate:mp-sync, ihr Reisen Teil R2 unten
+    w._feldFolgeSteht = () => true;
+    const gesandt = [];
+    w._aktSenden = (m) => gesandt.push(jsonKlon(m));
+    const kommt = fremd.slice();
+    let ging = 0;
+    const voll = () => ging >= deckel;
+    const takt = () => {
+        while (kommt.length && kommt[0].w <= (st.spielZeit || 0)) r._feldAktFremd(kommt[0].feld, kommt.shift().w);
+        return r._hangTakt(Infinity) ? 1 : 0;
+    };
+    for (let i = 0; i < 4 && !voll(); i++) ging += takt();
+    const ende = (st.spielZeit || 0) + (stunden * r._kalender().tagS) / 24;
+    while ((st.spielZeit || 0) < ende && !voll()) {
+        r._weltUhrNimm(Math.min(ende, (st.spielZeit || 0) + 59));
+        ging += takt();
+    }
+    for (let i = 0, n = 1; i < 200 && (n || kommt.length) && !voll(); i++) ging += n = takt();
+    const Z = r._hangStand || { rutsche: [] };
+    hangNull = hangNull || wasserWirt(null).r;
+    const waldSd = w.constructor._lebensraumGesetz().L.waldSd;
+    const rutsche = Z.rutsche.map((q) => ({ x: q.x, z: q.z, V: q.V, sd: r._forestStandDensity(q.x, q.z), fuss: q.fuss }));
+    const wald = rutsche.filter((q) => q.sd >= waldSd);
+    const ort = rutsche[0];
+    const dy = ort ? r._voxelSurfaceY(ort.x, ort.z) - hangNull._voxelSurfaceY(ort.x, ort.z) : 0;
+    const fussDy = ort ? r._voxelSurfaceY(...ort.fuss) - hangNull._voxelSurfaceY(...ort.fuss) : 0;
+    const zahl = {
+        rutsche: rutsche.length,
+        wald: wald.length,
+        sdMax: +Math.max(0, ...rutsche.map((q) => q.sd)).toFixed(2),
+        m3: Math.round(rutsche.reduce((q, s) => q + s.V, 0)),
+        ortDy: +dy.toFixed(2),
+        fussDy: +fussDy.toFixed(2),
+        rutschungM3: ort ? Math.round(r._rutschung(ort.x, ort.z)) : 0,
+        edits: (st.worldMeta.voxelEdits || []).length,
+        ging,
+    };
+    return { zahl, wald, gesandt, wirt: r };
+}
+// das Urteil des Hangs: im Sturm geht der offene Hang ab (≥ 1 Rutschung, am Ort ≥ 0,3 m tiefer, der Fuß höher, `_rutschung` > 0),
+// KEIN Wald (sd ≥ waldSd des Lebensraum-Gesetzes) geht; trocken geht nichts (die Ankunft rutscht nie)
+function hangUrteil(sturm, trocken) {
+    if (sturm.fehler) return sturm.fehler;
+    const z = sturm.zahl;
+    if (z.wald > 0) return "WURZEL OHNE HALT: " + z.wald + " Rutschungen im Wald (sd bis " + z.sdMax + ") " + JSON.stringify(z);
+    if (!(z.rutsche >= 1 && z.ortDy <= -0.3 && z.rutschungM3 > 0)) return "KEIN ABTRAG: der offene Hang geht im Sturm nicht ab " + JSON.stringify(z);
+    if (!(z.fussDy > 0)) return "KEIN FUSS: das Abgegangene liegt nicht am Fuß " + JSON.stringify(z);
+    if (trocken && trocken.gesandt && trocken.gesandt.length) return "ANKUNFT RUTSCHT: ohne Regen gehen " + trocken.gesandt.length + " Hänge ab";
+    return null;
+}
+// R2 DIE RUTSCHUNG REIST (gate:mp-sync (e) an e8edac5c: „edits VERSCHIEDEN · boden VERSCHIEDEN“): der Regen am Hang trägt den
+// Eingriff des eigenen Spielers, also ist jede Rutschung ein Feld-Akt ihrer Seite. Die Seite im Sturm (`sturm`) sendet je
+// Rutschung EINEN Akt „hang“; die trockene Seite (`trocken`, sie empfing die Akte zu ihren Stempeln) trägt danach dieselbe
+// Edit-Karte, Byte für Byte; jeder Akt ein zweites Mal (nachgeholt, über den Stand) schreibt nichts — auch nicht, wenn die
+// Seite vergaß, dass sie ihn wirkte (`_feldAktGewirkt` leer): der Abriss über der Mitte ist der Grund (`_hangGrund`).
+// `wirkt` (optional) ist die Mutante der Seite, an der das zweite Wirken geprüft wird (Object.create über `trocken.wirt`).
+function hangReistUrteil(sturm, trocken, wirkt) {
+    const akte = sturm.gesandt.filter((m) => m && m.feld && m.feld.art === "hang");
+    if (!(sturm.zahl.rutsche >= 1) || akte.length !== sturm.zahl.rutsche)
+        return "RUTSCHUNG REIST NICHT: " + sturm.zahl.rutsche + " Rutschungen, " + akte.length + " Akte „hang“ gesandt (`_hangTakt` → `_feldAkt`)";
+    const kette = (r) => JSON.stringify(r.state.worldMeta.voxelEdits || []);
+    const [a, b] = [kette(sturm.wirt), kette(trocken.wirt)];
+    if (a !== b) return "ZWEI WELTEN: A " + sturm.zahl.edits + " Edits ↔ B " + (trocken.wirt.state.worldMeta.voxelEdits || []).length + " nach denselben Akten (`_hangWirkt`)";
+    const r = wirkt || trocken.wirt;
+    for (const m of akte) if (r._feldAktFremd(m.feld, m.w)) return "DOPPELT EMPFANGEN: der Akt " + m.feld.x + "/" + m.feld.z + " trat zweimal in die Folge (`_feldAkt`)";
+    r._feldAktGewirkt = new Map();
+    for (const m of akte) r._feldAktFremd(m.feld, m.w);
+    const n = (r.state.worldMeta.voxelEdits || []).length;
+    if (kette(r) !== b) return "ZWEI ABRISSE: derselbe Akt ein zweites Mal gewirkt → " + n + " statt " + sturm.zahl.edits + " Edits (`_hangWirkt` ohne Grund)";
+    return null;
 }
 
 // N1 DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): am ersten Ufer des Meers auf dem Strahl der Station
@@ -501,6 +601,10 @@ function urteil(b) {
             if (!typen.every((t) => M[t] && M[t].unter) || !M.oben || M.oben.unter !== false) rot("K5 MEDIUM", k.medium || null);
             else if (typen.some((t) => M[t].art !== t || M[t].kern !== t || !(Math.abs(M[t].sichtM / M[t].soll - 1) <= 0.01)) || !(M.bach.sichtM >= S.bachSicht))
                 rot("K5 TRÜBUNG", k.medium);
+            // K5 JAHR (plankton-gesetz): das Chlorophyll des Mediums ist das des Kerns am selben Ort und Monat (± die 2-%-Stufe
+            // des Lesers), der Bach trägt keins — ein Wirt, der das Plankton nicht liest oder es einfriert, fällt beim Namen
+            else if (typen.some((t) => (M[t].chlKern == null ? M[t].chl != null : !(Math.abs(Math.log(M[t].chl / M[t].chlKern)) <= 0.015))))
+                rot("K5 JAHR", typen.map((t) => [t, M[t].chl, M[t].chlKern]));
             else if (new Set(typen.map((t) => JSON.stringify(M[t].c))).size < typen.length || typen.some((t) => !Array.isArray(M[t].c)))
                 rot("K5 EIN KÖRPER", typen.map((t) => [t, M[t].c]));
         }
@@ -667,6 +771,155 @@ function streichUrteil(quelle) {
     return { v, see, k10: Math.sqrt(see / S.fRef) };
 }
 
+// B12 DAS PLANKTON (karte2.leben.wasser.netz#2, rhythmen#2, ohne Browser): das EINE Gesetz des Kerns (gelaende-core
+// `planktonJahr`) blüht im Frühjahr — der Monat des Chlorophyll-Maximums der offenen Säule (3 682 m) bei 50,5° S und 50° N liegt
+// ±1 Monat am Monat der Ozeanfarben-Zeitreihe (Dandonneau et al. 2004, SeaWiFS: 50° S Dezember = 2,76, 50° N Mai = 1,81 Monate
+// nach dem lokalen Frühlings-Äquinoktium), das Jahr hebt das Chlorophyll mindestens auf das Doppelte; die Streuschicht
+// (`streuSchicht`) hebt sich von Mittag zu Mitternacht um ≥ 200 m (Aksnes 2017: Tagestiefe 200–1 000 m); die Optik
+// (`gewaesserOptik` mit `chl`) trübt den See mit dem Plankton und hält am Band (chl = chlRef) ihre Bytes; der Wirt liest das
+// Gesetz (`_wasserMedium` → `planktonTyp`) und der Wasser-Stoff folgt ihm (`_dayNightApplyLuft` → `_wasserTypTakt`).
+// `quelle` (ein Wandel des Stamms) die Mutante „der Wirt ohne Plankton“, `kern` (ein Wandel des Kerns) die Mutante „ein Jahr
+// ohne Jahreszeit“. → die Abweichungen beim Namen
+function planktonUrteil(quelle, kern) {
+    const G0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "schmiede-core.js"]);
+    const G = kern ? kern(G0.__gelaendeCore) : G0.__gelaendeCore;
+    const v = [];
+    if (typeof G.planktonJahr !== "function") return { v: ["gelaende-core trägt kein Plankton-Gesetz (planktonJahr fehlt) — die Trübe ist eine Konstante des Typs"] };
+    const RAD = Math.PI / 180;
+    const g = 9.80665;
+    const aus = {};
+    for (const [b, ref] of [[-50.5, 2.76], [50, 1.81]]) {
+        const J = G.planktonJahr(b * RAD, 0.4091, 3682, 0, g);
+        let i = 0;
+        let j = 0;
+        J.chl.forEach((x, k) => ((i = x > J.chl[i] ? k : i), (j = x < J.chl[j] ? k : j)));
+        const monat = ((i + 0.5) / J.chl.length) * 12;
+        const abw = Math.abs(((((monat - ref + 6) % 12) + 12) % 12) - 6);
+        aus[b] = { monat: Math.round(monat * 100) / 100, hub: Math.round((J.chl[i] / Math.max(J.chl[j], 1e-9)) * 10) / 10 };
+        if (!(J.chl[i] >= 2 * J.chl[j])) v.push(`keine Blüte bei ${b}°: das Chlorophyll des Jahrs ${J.chl[j].toFixed(3)} … ${J.chl[i].toFixed(3)} mg/m³`);
+        else if (!(abw <= 1)) v.push(`die Blüte bei ${b}° im Monat ${monat.toFixed(2)} gegen ${ref} der Ozeanfarben (±1)`);
+    }
+    // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30, die Fahr-Linse fährt g = 0): das Gesetz antwortet bei
+    // g = 0 (kein Auftrieb, die Schicht steht), nur eine fehlende Schwere wirft (plankton-gesetz Kopf 1: der Wurf im Spiel-Takt)
+    try {
+        const J0 = G.planktonJahr(-50.5 * RAD, 0.4091, 3682, 0, 0);
+        if (!Number.isFinite(J0.mittel)) v.push(`das Gesetz ohne Antwort bei g = 0 (mittel ${J0.mittel})`);
+    } catch (e) {
+        v.push(`das Gesetz wirft in einer Welt ohne Schwere (g = 0): ${String(e.message || e).slice(0, 90)}`);
+    }
+    const tag = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0.5, 3682, 0, g).tiefeM;
+    const nacht = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0, 3682, 0, g).tiefeM;
+    aus.hubM = Math.round(tag - nacht);
+    if (!(tag - nacht >= 200)) v.push(`die Streuschicht hebt sich nur ${(tag - nacht).toFixed(0)} m (Mittag ${tag.toFixed(0)}, Mitternacht ${nacht.toFixed(0)} m; Soll ≥ 200)`);
+    const SG = G0.__schmiedeCore.STOFF_GESETZ;
+    const optik = (chl) => G.gewaesserOptik("see", (salz) => SG.medium("wasser", salz), SG.KANAL.map((l) => l * 1e9), 1, 0.008, chl);
+    const ref = G.planktonRef("see");
+    if (JSON.stringify(optik(ref)) !== JSON.stringify(optik())) v.push("die Optik verlässt am Band (chl = chlRef) ihre Bytes");
+    if (!(optik(4 * ref).c[1] > optik(ref).c[1] * 1.2)) v.push(`das Plankton trübt den See nicht: c(550) ${optik(ref).c[1].toFixed(3)} → ${optik(4 * ref).c[1].toFixed(3)} 1/m bei 4 × chlRef`);
+    if (stammLib.fehlt("_wasserMedium", /\.planktonTyp\(/, quelle)) v.push("der Wirt ohne Plankton: `_wasserMedium` liest `planktonTyp` nicht");
+    if (stammLib.fehlt("_dayNightApplyLuft", /this\._wasserTypTakt\(\)/, quelle)) v.push("der Wasser-Stoff folgt dem Plankton nicht (`_dayNightApplyLuft` ruft `_wasserTypTakt` nicht)");
+    return { v, aus };
+}
+
+// B13 DAS NETZ (karte2.leben.wasser.netz#3, ohne Browser): der Fisch folgt der Primärproduktion — gelaende-core `planktonJahr`
+// trägt die Produktion der Säule (`pp`, gC m⁻² a⁻¹), tetrapoda `fischNetz` führt sie über die Stufen der Provinz (Ryther 1969:
+// 50 · 100 · 300 gC → 5 · 3 · 1,5 Stufen zu 10 · 15 · 20 %) zum Schwarm und zum Räuber; über 72 Säulen (8 Breiten × 3 Tiefen ×
+// 3 Auftriebe) korreliert log Schwarm mit log Produktion zu r ≥ 0,6 (Chassot et al. 2010), der Auftrieb trägt ≥ 100 × den Fisch
+// des offenen Ozeans; der Wirt liest es (`_fischZelle` → `_fischNetzAt` → `produktionTyp`), der Planet-Faden auch
+// (`planktonAmOrt` → `fischNetz`). `quelle` (ein Wandel des Stamms) die Mutante „der Schwarm ohne Netz“, `kern` (ein Wandel der
+// Kerne) die Mutante „ein Netz ohne Produktion“. → die Abweichungen beim Namen
+function netzUrteil(quelle, kern) {
+    const K0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+    const { G, T } = kern ? kern({ G: K0.__gelaendeCore, T: K0.__tetrapodaCore }) : { G: K0.__gelaendeCore, T: K0.__tetrapodaCore };
+    const v = [];
+    if (typeof T.fischNetz !== "function" || !(T.FISCH_GESETZ && T.FISCH_GESETZ.netz))
+        return { v: ["tetrapoda-core trägt kein Netz (fischNetz / FISCH_GESETZ.netz fehlt) — die Dichte ist der Wurf der Zelle"] };
+    const RAD = Math.PI / 180;
+    const J0 = G.planktonJahr(0, 0.4091, 3682, 0, 9.80665);
+    if (!(J0.pp > 0)) return { v: ["planktonJahr trägt keine Primärproduktion (pp) — der Fisch hat nichts, dem er folgt"] };
+    const F = T.FISCH_GESETZ;
+    for (const [pp, n, e] of [[50, 5, 0.1], [300, 1.5, 0.2]]) {
+        const N = T.fischNetz(pp, F);
+        if (!(Math.abs(N.stufen - n) < 1e-9 && Math.abs(N.transfer - e) < 1e-9)) v.push(`die Provinz bei ${pp} gC trägt ${N.stufen} Stufen zu ${N.transfer} (Ryther 1969: ${n} zu ${e})`);
+    }
+    const X = [];
+    const Y = [];
+    for (const b of [0, 10, 20, 30, 40, 50, 60, 70])
+        for (const t of [100, 1000, 3682])
+            for (const z of [0, 0.5 / 30, 1 / 30]) {
+                const J = G.planktonJahr(b * RAD, 0.4091, t, z, 9.80665);
+                const N = T.fischNetz(J.pp, F);
+                if (J.pp > 0 && N.schwarmG > 0) X.push(Math.log10(J.pp)), Y.push(Math.log10(N.schwarmG));
+            }
+    const m = (A) => A.reduce((q, x) => q + x, 0) / A.length;
+    const [mx, my] = [m(X), m(Y)];
+    let [sxy, sxx, syy] = [0, 0, 0];
+    X.forEach((x, k) => ((sxy += (x - mx) * (Y[k] - my)), (sxx += (x - mx) ** 2), (syy += (Y[k] - my) ** 2)));
+    const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+    const offen = T.fischNetz(G.planktonJahr(0, 0.4091, 3682, 0, 9.80665).pp, F).schwarmG;
+    const auf = T.fischNetz(G.planktonJahr(0, 0.4091, 3682, 1 / 30, 9.80665).pp, F).schwarmG;
+    const aus = { r: Math.round(r * 1000) / 1000, saeulen: X.length, offen, auf };
+    if (!(X.length >= 50 && r >= 0.6)) v.push(`der Schwarm folgt der Produktion nicht: r ${r.toFixed(3)} über ${X.length} Säulen (Soll ≥ 0,6 an ≥ 50)`);
+    if (!(auf >= 100 * offen)) v.push(`der Auftrieb trägt ${auf.toPrecision(3)} g/m² gegen ${offen.toPrecision(3)} im offenen Ozean (Soll ≥ 100 ×)`);
+    if (stammLib.fehlt("_fischZelle", /this\._fischNetzAt\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischZelle` liest `_fischNetzAt` nicht");
+    if (stammLib.fehlt("_fischNetzAt", /\.produktionTyp\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischNetzAt` liest die Produktion (`produktionTyp`) nicht");
+    // der Planet-Faden IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js läuft mit denselben
+    // Kernen; sein Schwarm ist das Netz der Produktion SEINER Säule (`ppGC`), und der Auftrieb trägt ≥ 100 × den offenen Ozean
+    const vw = (quelle || ((t) => t))(require("./lib/welt-boot.cjs").ausDatei("voxel-worker.js"));
+    const i = vw.indexOf("function planktonAmOrt(");
+    if (i < 0) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
+    else {
+        const sb = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+        sb.G = sb.__gelaendeCore;
+        sb.importScripts = () => {};
+        require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
+        const K = { neigungRad: 0.4091, g: 9.80665 };
+        const [o, a] = [0, 1].map((z) => sb.planktonAmOrt(0, K, 3682, z));
+        const soll = (p) => sb.__tetrapodaCore.fischNetz(p.ppGC, sb.__tetrapodaCore.FISCH_GESETZ).schwarmG;
+        const nah = (p) => p && p.fisch && Math.abs(p.fisch.schwarmG - soll(p)) <= 0.01 * soll(p) + 1e-9;
+        aus.faden = { offen: o.fisch && o.fisch.schwarmG, auf: a.fisch && a.fisch.schwarmG };
+        if (!(nah(o) && nah(a) && a.fisch.schwarmG >= 100 * o.fisch.schwarmG))
+            v.push(`der Planet-Faden ohne Netz: \`planktonAmOrt\` sagt Schwarm ${aus.faden.offen} (offen) / ${aus.faden.auf} g/m² (Auftrieb) — nicht das Netz seiner Produktion ${o.ppGC} / ${a.ppGC} gC`);
+    }
+    return { v, aus };
+}
+
+// B14 DIE ZÜGE (karte2.leben.wasser.rhythmen#3, ohne Browser, der Wirt in node): tetrapoda `fischZug` liest das Temperatur-Feld des
+// Wassers (gelaende-core `temperaturFeld` mit der Trägheit des Körpers, `wasserKoerper`) — der Lachs steigt, wenn der Lauf fallend
+// in sein Laich-Band tritt (10,6–12,8 °C, Bjornn & Reiser 1991), der Bartenwal frisst im warmen Halbjahr des Meers und zieht
+// 41 Tage in die Tropen (Noad & Cato 2007). Am Wirt (Heimat, ein Bach 0,5 m tief) liegt jede Ankunft ±1 Monat
+// am Feldkalender (Monate nach dem lokalen Frühlings-Äquinoktium): Rotlachs am Laichgrund Anfang–Mitte Oktober 6,7 (Quinn 2005),
+// Buckelwal am Futtergrund Dez.–Jan. 3,3 und an den Brutgründen im August 10,8 (Dawbin 1966) — der Bach des Tieflands 5 m über dem
+// Meer (die Kühlung der Höhe ist steil: 0,11 K je m, die Schneelinie der Heimat bei 140–185 m); im Fenster steht der Lachs-Leib im
+// Lauf (`_fischTakt` liest stand.lachs und `lachsMass`), der Satz der Reise auf das Meer nennt die Wale. `quelle` die Mutante „der
+// Lauf ohne Zug“, `kern` die Mutante „ein Zug ohne Jahreszeit“. → die Abweichungen beim Namen
+function zugUrteil(quelle, kern) {
+    const v = [];
+    const { r, G } = wasserWirt(null);
+    const W = require("./lib/welt-boot.cjs").fadenScope(["tetrapoda-core.js"]).__tetrapodaCore;
+    const T = kern ? kern(W) : W;
+    if (typeof T.fischZug !== "function" || !(T.FISCH_GESETZ && T.FISCH_GESETZ.zug)) return { v: ["tetrapoda-core trägt keinen Zug (fischZug / FISCH_GESETZ.zug fehlt) — jeder Bestand steht an seinem Anker"] };
+    const L = r._gelaende();
+    const stoff = r._wasserStoff();
+    const wl = r.state.waterLevel;
+    const yB = wl + 5;
+    const fluss = G.temperaturFeld(L, yB, G.wasserKoerper(L, yB, 0.5, stoff).traegTage);
+    const meer = G.temperaturFeld(L, wl, G.wasserKoerper(L, wl, G.EIS.meerSchicht, stoff).traegTage);
+    const Z = T.fischZug(fluss, meer, r._kalender().jahrTage, T.FISCH_GESETZ);
+    const an = { lachs: Z.lachs ? Z.lachs.an * 12 : NaN, walPol: Z.walPol * 12, walTropen: Z.walTropen * 12 };
+    const FELD = { lachs: 6.7, walPol: 3.3, walTropen: 10.8 };
+    const aus = {};
+    for (const k of Object.keys(FELD)) {
+        const abw = Number.isFinite(an[k]) ? Math.abs(((an[k] - FELD[k] + 18) % 12) - 6) : NaN;
+        aus[k] = Math.round(an[k] * 100) / 100;
+        if (!(abw <= 1)) v.push(`kein Zug in seinem Monat: ${k} kommt ${Number.isFinite(an[k]) ? "im Monat " + an[k].toFixed(2) : "nie"} gegen ${FELD[k]} des Feldkalenders (±1)`);
+    }
+    if (stammLib.fehlt("_fischZelle", /this\._fischZugAt\(/, quelle)) v.push("der Lauf ohne Zug: `_fischZelle` liest `_fischZugAt` nicht");
+    if (stammLib.fehlt("_fischTakt", /S\.lachs\b/, quelle)) v.push("der Lauf ohne Zug: `_fischTakt` zeichnet das Fenster des Lachses nicht");
+    if (stammLib.fehlt("chatSystemPatterns", /this\._fischZugAt\(/, quelle)) v.push("der Satz der Reise ohne Wale: der Befehl `reise` (`chatSystemPatterns`) liest `_fischZugAt` nicht");
+    return { v, aus };
+}
+
 // ── SELBSTTEST: ein grüner Befund bleibt grün, jeder Täter fällt beim Namen rot ──
 function selbsttest() {
     const gut = {
@@ -808,10 +1061,10 @@ function selbsttest() {
             kraulen: { mps: 0.97, soll: 0.977, anteil: 0.99 },
             eintauchen: { landung: { material: "wasser" }, eintauchVy: -10.6 },
             medium: {
-                see: { unter: true, art: "see", kern: "see", abfluss: 1, sichtM: 3.689, soll: 3.689, c: [1.176, 1.061, 1.509] },
+                see: { unter: true, art: "see", kern: "see", abfluss: 1, sichtM: 2.891, soll: 2.891, chl: 3.004, chlKern: 2.998, c: [1.523, 1.354, 1.915] }, // prettier-ignore
                 oben: { unter: false },
-                bach: { unter: true, art: "bach", kern: "bach", abfluss: 1, sichtM: 9.033, soll: 9.033, c: [0.548, 0.433, 0.881] },
-                meer: { unter: true, art: "meer", kern: "meer", abfluss: 1, sichtM: 2.915, soll: 2.915, c: [1.544, 1.342, 1.329] },
+                bach: { unter: true, art: "bach", kern: "bach", abfluss: 1, sichtM: 9.033, soll: 9.033, chl: null, chlKern: null, c: [0.548, 0.433, 0.881] }, // prettier-ignore
+                meer: { unter: true, art: "meer", kern: "meer", abfluss: 1, sichtM: 2.754, soll: 2.754, chl: 2.611, chlKern: 2.605, c: [1.635, 1.421, 1.402] }, // prettier-ignore
             },
             tier: ["wesen", "wolf", "fuchs", "baer"].flatMap((seele) =>
                 [8, 120].map((abstand) => ({
@@ -929,6 +1182,10 @@ function selbsttest() {
         ["K5 TRÜBUNG", ["koerper.medium.meer", { art: "see", kern: "see", sichtM: 8.32, soll: 8.32 }]],
         ["K5 TRÜBUNG", ["koerper.medium.meer.art=", "see"]],
         ["K5 MEDIUM", ["koerper.medium.meer.unter=", false]],
+        // plankton-gesetz: der Wirt friert das Plankton am Band ein (chl = chlRef des Sees 1,571, das Gesetz sagt im Monat 2,998) —
+        // die Sicht folgt dem eingefrorenen Wert, Sicht = Soll: das JAHR fällt beim Namen; dazu der Bach mit Plankton
+        ["K5 JAHR", ["koerper.medium.see", { chl: 1.571, sichtM: 3.688, soll: 3.688 }]],
+        ["K5 JAHR", ["koerper.medium.bach.chl=", 1.2]],
         // die Mutante der Bahn: alle drei Gewässer gleich trüb (eine Zeile des Gesetzes für jedes Wasser — Sicht = Soll, die Arten
         // stimmen, der Bach klar): EIN KÖRPER beim Namen
         [
@@ -1126,6 +1383,40 @@ function selbsttest() {
         console.log(`  ${ok ? "✅" : "❌"} B11 STREICHLÄNGE an der Quelle: ${s.v.join(" · ") || `der See von 435 m trägt F ${s.see.toFixed(0)} m, k ${s.k10.toFixed(3)} der offenen See`} · Mutante Fetch ohne Wirkung → ${m.v.find((x) => x.startsWith("Fetch")) || "blieb grün"}`); // prettier-ignore
         if (!ok) fehler.push("B11 STREICHLÄNGE: " + (s.v[0] || "die Mutante fiel nicht"));
     }
+    // B12 PLANKTON an der Quelle (ohne Browser): das Gesetz blüht im Monat der Ozeanfarben, die Streuschicht wandert, die Optik und
+    // der Wirt lesen es — die Mutanten „der Wirt ohne Plankton“ und „ein Jahr ohne Jahreszeit“ fallen beim Namen
+    {
+        const p = planktonUrteil();
+        const m = planktonUrteil((t) => t.replace(/\.planktonTyp\(/g, ".planktonRef("));
+        const f = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { const J = G.planktonJahr(b, n, t, z, g); const c = new Float64Array(J.chl.length).fill(J.mittel); return { chl: c, h: J.h, mittel: J.mittel }; } })); // prettier-ignore
+        const w = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { if (!(g > 0)) throw new Error("keine Schwere der Welt (g)"); return G.planktonJahr(b, n, t, z, g); } })); // prettier-ignore
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Wirt ohne Plankton")) && f.v.some((x) => x.startsWith("keine Blüte")) && w.v.some((x) => x.startsWith("das Gesetz wirft")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B12 PLANKTON an der Quelle: ${p.v.join(" · ") || `Blüte 50,5° S im Monat ${p.aus[-50.5].monat} (×${p.aus[-50.5].hub}), 50° N im Monat ${p.aus[50].monat}, Streuschicht-Hub ${p.aus.hubM} m`} · Mutante Wirt ohne Plankton → ${m.v.find((x) => x.startsWith("der Wirt")) ? "ist ROT" : "blieb grün"} · Mutante Jahr ohne Jahreszeit → ${f.v.find((x) => x.startsWith("keine Blüte")) ? "ist ROT" : "blieb grün"} · Mutante Wurf bei g = 0 → ${w.v.find((x) => x.startsWith("das Gesetz wirft")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B12 PLANKTON: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
+    // B13 NETZ an der Quelle (ohne Browser): der Schwarm folgt der Primärproduktion über die Provinzen Rythers, der Wirt und der
+    // Planet-Faden lesen das Netz — die Mutanten „der Schwarm ohne Netz“ (der Wirt liest den Bezug statt der Produktion) und „ein
+    // Netz ohne Produktion“ (fischNetz bei fester Produktion) fallen beim Namen
+    {
+        const p = netzUrteil();
+        const m = netzUrteil((t) => t.replace(/\.produktionTyp\(/g, ".planktonRef("));
+        const f = netzUrteil(null, ({ G, T }) => ({ G, T: Object.assign({}, T, { fischNetz: (pp, F) => T.fischNetz(pp > 0 ? 100 : 0, F) }) })); // prettier-ignore
+        const w = netzUrteil((t) => t.replace(/\.fischNetz\(J\.pp/g, ".fischNetz(100"));
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Schwarm ohne Netz")) && f.v.some((x) => x.startsWith("der Schwarm folgt")) && w.v.some((x) => x.startsWith("der Planet-Faden ohne Netz")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B13 NETZ an der Quelle: ${p.v.join(" · ") || `log Schwarm ↔ log Produktion r ${p.aus.r} über ${p.aus.saeulen} Säulen, Auftrieb ${p.aus.auf.toPrecision(3)} gegen offen ${p.aus.offen.toPrecision(3)} g/m², im Faden ${p.aus.faden.auf} gegen ${p.aus.faden.offen}`} · Mutante Schwarm ohne Netz → ${m.v.find((x) => x.startsWith("der Schwarm ohne")) ? "ist ROT" : "blieb grün"} · Mutante Netz ohne Produktion → ${f.v.find((x) => x.startsWith("der Schwarm folgt")) ? "ist ROT" : "blieb grün"} · Mutante Faden ohne Netz → ${w.v.find((x) => x.startsWith("der Planet-Faden ohne")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B13 NETZ: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
+    // B14 ZUG an der Quelle (ohne Browser, der Wirt in node): Lachs und Wal kommen in ihrem Monat ±1, der Lauf zeichnet das Fenster,
+    // der Satz der Reise nennt die Wale — die Mutanten „der Lauf ohne Zug“ und „ein Zug ohne Jahreszeit“ (das Feld ohne Welle)
+    // fallen beim Namen
+    {
+        const p = zugUrteil();
+        const m = zugUrteil((t) => t.replace(/S\.lachs/g, "S.lachsNie"));
+        const f = zugUrteil(null, (T) => Object.assign({}, T, { fischZug: (fl, me, j, F) => T.fischZug(fl && { ...fl, jahr: { amp: 0, gipfel: 0, spaet: 0 } }, { ...me, jahr: { amp: 0, gipfel: 0, spaet: 0 } }, j, F) })); // prettier-ignore
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Lauf ohne Zug")) && f.v.some((x) => x.startsWith("kein Zug in seinem Monat")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B14 ZUG an der Quelle: ${p.v.join(" · ") || `Lachs im Monat ${p.aus.lachs} (Feld 6,7), Wal am Futtergrund ${p.aus.walPol} (3,3), in den Tropen ${p.aus.walTropen} (10,8)`} · Mutante Lauf ohne Zug → ${m.v.find((x) => x.startsWith("der Lauf ohne")) ? "ist ROT" : "blieb grün"} · Mutante Zug ohne Jahreszeit → ${f.v.find((x) => x.startsWith("kein Zug")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B14 ZUG: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
     // N1 an der lebenden Quelle (ohne Browser, der Wirt in node): das Boot des Anlegers folgt dem Spiegel — und die Mutante fällt
     // beim Namen: der beim Bau eingefrorene Spiegel (die Lage des Boots fest)
     {
@@ -1148,6 +1439,36 @@ function selbsttest() {
         const ok2 = !n2.fehler && !!m2.fehler && !!m3.fehler;
         console.log(`  ${ok2 ? "✅" : "❌"} N2 EIS an der Quelle: ${n2.fehler || "das Eis trägt nach der Feldregel " + JSON.stringify(n2.zahl)} · Mutante Summe von H = 20 (L × 0,695) → ${m2.fehler || "blieb grün"} · Mutante Summe des Stefan ohne Übergang (L × 0,22) → ${m3.fehler || "blieb grün"}`);
         if (!ok2) fehler.push("N2 EIS (gelaende-core eisDicke · _eisAt): " + (n2.fehler || "die Mutante fiel nicht"));
+    }
+    // R DER HANG an der lebenden Quelle (ohne Browser, der Wirt in node): 12 h Sturm reißen den offenen Hang, der Wald hält, trocken
+    // geht nichts — und jede Mutante fällt beim Namen: der Bewuchs ohne Deckung (`_hangDeckung` 0: die Wurzel ohne Halt), der Hang
+    // ohne Gesetz (`_hangTakt` leer, main bis hang-halt)
+    {
+        const sturm = hangLauf({ regen: 1 });
+        const trocken = hangLauf({ regen: 0, fremd: sturm.gesandt });
+        const r0 = hangUrteil(sturm, trocken);
+        // R2 die Rutschung reist: B empfängt die Akte von A und trägt A's Edit-Karte; die Mutanten — die Rutschung schreibt direkt
+        // (der Hang vor dem Akt: `_feldAkt` „hang“ wirkt nur am Ort, nichts reist) und das Wirken ohne Grund (ein zweiter Akt
+        // gräbt einen zweiten Abriss) — fallen beim Namen
+        const reist = hangReistUrteil(sturm, trocken);
+        const direkt = hangLauf({ regen: 1, deckel: 3, mutiere: (w) => Object.assign(Object.create(w), { _feldAkt(akt, ...a) { return akt.art === "hang" ? this._hangWirkt(akt.x, akt.z, akt.w) : w._feldAkt.call(this, akt, ...a); } }) }); // prettier-ignore
+        const mr1 = hangReistUrteil(direkt, trocken);
+        const ohneGrund = Object.assign(Object.create(trocken.wirt), {
+            _hangWirkt(x, z, w) {
+                const aus = {};
+                this._terrainSaatY(x, z, true, aus);
+                return this._hangRutscht({ x, z, tan: aus.hang || 0 }, w);
+            },
+        });
+        const mr2 = reist ? null : hangReistUrteil(sturm, trocken, ohneGrund);
+        const okR2 = !reist && /^RUTSCHUNG REIST NICHT/.test(mr1 || "") && /^ZWEI ABRISSE/.test(mr2 || "");
+        console.log(`  ${okR2 ? "✅" : "❌"} R2 HANG reist: ${reist || "A " + sturm.zahl.rutsche + " Akte „hang“ → B dieselben " + sturm.zahl.edits + " Edits, Byte für Byte; jeder Akt zweimal: nichts"} · Mutante Rutschung direkt → ${mr1 || "blieb grün"} · Mutante Wirken ohne Grund → ${mr2 || "blieb grün"}`); // prettier-ignore
+        if (!okR2) fehler.push("R2 HANG reist (_hangTakt · _feldAkt „hang“ · _hangWirkt): " + (reist || "die Mutante fiel nicht"));
+        const m1 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangDeckung: () => 0 }), deckel: 12 }), null);
+        const m2 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangTakt: () => false }) }), null);
+        const ok = !r0 && /^WURZEL OHNE HALT/.test(m1 || "") && /^KEIN ABTRAG/.test(m2 || "");
+        console.log(`  ${ok ? "✅" : "❌"} R HANG an der Quelle: ${r0 || "12 h Sturm: " + JSON.stringify(sturm.zahl) + " · trocken " + trocken.gesandt.length + " eigene Rutschungen"} · Mutante Bewuchs ohne Deckung → ${m1 || "blieb grün"} · Mutante Hang ohne Gesetz → ${m2 || "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("R HANG (gelaende-core HANG · _hangTakt · _hangRutscht): " + (r0 || "die Mutante fiel nicht"));
     }
     // die Teile zusammen urteilen wie das Ganze: der grüne Befund in zwei Teilen bleibt grün, jede Zahl wie vorher (die Zeile
     // trägt [Quellen aus 2 Teilen, Breite p50, max, die abweichenden Felder, die erste Röte])

@@ -1272,6 +1272,12 @@ async function starte() {
 
     const bild = (k) =>
         page.evaluate(async (k) => {
+            // DER TOD DES RUFERS IN DER SEITE (werkbank-abbruch, 29.11.): die Epoche des Abbruchs (welt-boot `seitenAbbruch`) trifft nur
+            // einen Schlaf oder Takt, der VOR ihr begann — das Bild prüft sie darum nach jeder Phase selbst und wirft beim Namen
+            const e0 = globalThis.__abbruchEpoche;
+            const lebt = (wo) => {
+                if (globalThis.__abbruchEpoche !== e0) throw new Error(`ABGEBROCHEN: der Rufer ist fort (${wo})`);
+            };
             const rend = r.state.renderer;
             const boden = (x, z, v) =>
                 typeof v === "string" && v[0] === "+" ? r._voxelSurfaceY(x, z) + Number(v.slice(1)) : Number(v);
@@ -1366,15 +1372,18 @@ async function starte() {
             // verwarf (zweimal Erst-Zeichnung, Rückstrahl, 33 Bilder und Abnahme). Ohne Wahl (`--wahl 0`) wartet der Schuss, bis die Welt
             // an der Pose steht (`__weltStehtWarten`), und jeder Schuss beginnt seine Geschichte neu
             if (wahl > 0 && window.__buehneUhr) await __weltStehtWarten();
+            lebt("die Welt stand");
             let auf;
             try {
                 const gewaehlt = wahl > 0 ? await __blickWahl({ ziel, wahl }) : null;
+                lebt("die Blick-Wahl");
                 try {
                     if (r.state.fernRing) r._tickFeldPass(r.state.fernRing);
                 } catch {}
                 // das ROTE Bild kommt zurück (`rotBild`: die Werkbank legt es als `*-rot.png` ab und meldet ROT), das Bild aus Bewegung
                 // wartet auf keine stehende Welt (`bewegt`)
                 auf = await __ausgabeAufnahme(k.w, k.h, 1, { ziel, wahl: gewaehlt, rotBild: true, bewegt: !!k.bewegt });
+                lebt("die Aufnahme");
             } finally {
                 if (!hielt) window.__gehalten.delete("tiere");
             }
@@ -2538,6 +2547,12 @@ async function starte() {
                     return send(await umstellen(+b.x, +b.z));
                 }
                 if (req.url === "/bild") {
+                    // DER TOD DES RUFERS (werkbank-abbruch, 29.11.): der /bild ist eine Kette von Schritten im Knoten (umstellen → bild),
+                    // jeder ein eigener page.evaluate mit frischer Epoche — starb der Rufer dazwischen, lief der nächste Schritt zu Ende
+                    // (platten#1 GTX 1060: „endete 25.3 s · 46.0 s · 30.3 s nach dem Tod des Rufers“). Nach jedem Schritt prüft er `lauf.tot`
+                    const lebt = (wo) => {
+                        if (lauf.tot) throw new Error(`ABGEBROCHEN: der Rufer ist fort (${wo}, ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach seinem Tod)`);
+                    };
                     // DER SPIELER AN DER POSE: Ring, Wald und Stufen-Auge stehen am Spieler — eine Kamera mehr als einen Chunk
                     // neben ihm sah fernen Boden ohne die Bäume der Pose (laub-kante: fimp:atlas:L2 0,6737 bei misch 0). Die Pose
                     // aus dem Leib (`--gesicht`, `--arm`) und der Spieler im Bild (`--spieler`) bleiben, wo er steht.
@@ -2545,6 +2560,7 @@ async function starte() {
                         Math.hypot(p.x - x, p.z - z) > r._voxelChunkConfig(0).span;
                     if (b.gesicht == null && b.arm == null && !b.spieler && (await page.evaluate(fern, +b.px, +b.pz)))
                         await umstellen(+b.px, +b.pz, null);
+                    lebt("umstellen");
                     // DIE BEWEGUNG (`--bewegung <Taste>[:m]`, w28-linse-wahr F): das Bild AUS Bewegung — der Loop läuft mit der gehaltenen
                     // Taste, bis sie den Leib m Meter trug (5; `halteBis`, am Ereignis), dann ruht er MIT der Taste: die Welt friert mitten im
                     // Gang ein (sie steht nie: `bewegt`), der Schuss steht an der Kamera des Spiels. Bis hier ruhte der Loop zwischen den
@@ -2583,10 +2599,12 @@ async function starte() {
                     if (b.zeit != null) await page.evaluate(`window.__boeVarianz = ${boeVarianz}`);
                     let o;
                     try {
+                        lebt("vor dem Bild");
                         o = await bild(Object.assign({ w: 640, h: 360, nahM: BOE.nahM, viertel: BOE.viertel }, b));
                     } finally {
                         if (fenster) await page.setViewport(vp);
                     }
+                    lebt("das Bild");
                     // DAS URTEIL DES BILDS: die Abnahme der Seite (`rot`, das Bild kommt auch ROT zurück), der Inhalt des Orts und seine Ratsche
                     // (`bekannt`: ROT wie an main reißt nicht, `ortUrteil`); ein ROT-Bild liegt als `*-rot.png` neben seinem Grund
                     const m = o.abnahme;

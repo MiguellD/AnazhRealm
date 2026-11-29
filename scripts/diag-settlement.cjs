@@ -25,8 +25,9 @@ const {
     fehlerStapel,
     taeterFaelle,
 } = require("./lib/welt-boot.cjs");
-const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND } = require("./lib/stadt-proben.cjs"); // prettier-ignore
+const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
+const { raumFunktion, raumUrteil, raumSelbsttest } = require("./lib/raum-proben.cjs");
 const { losProben, huelleProben, wurfProben, brandwandProben, kernMutante, kernAusText } = require("./lib/los-proben.cjs");
 const {
     gassenGefaelle,
@@ -1661,6 +1662,53 @@ function feldwegQuertUrteil(FC) {
 // je 0,5 m höchstens um das Gefälle des Gesetzes (`ORT_GESETZ.gefaelle` 12 % → 0,06 m). Bis K hatte jeder Weg an der
 // Kreuzung sein eigenes Profil, die letzte Trasse gewann: 0,15–0,67 m je 0,5 m (T 0,61 · X 0,67 · Knick 0,36 · Fort 0,36),
 // in der Metropole 60 Stellen, an denen jeder Wagen stand. `stoer` (Selbsttest) hebt die Fahrbahn des zweiten Wegs um 0,3 m.
+// DER ACKER LIEGT, WO DER HANG TRÄGT (getreide-feld, Karte 2 mensch.nahrung.frucht#1, fachwerk `ortPlan` Schritt 5): ein Grund, steil
+// westlich der Achse x = 0 (Gefälle 0,4), flach östlich; drei Äcker — A liegt schon (flach, bleibt byte-gleich), B am Steilhang mit
+// flachem Grund in Reichweite (rückt, liegt nach dem Gesetz der Land-Klasse und steht frei vom Weg, der ihm den nächsten Platz
+// sperrt), C tief im Steilhang (fällt, gezählt in `felderGefallen`). Leser: fachwerk `ortPlan` über `ctx.ackerLiegt` (gelaende-core
+// `ortCtx`) — er allein (der Wirt urteilt den Hang nie ein zweites Mal, gate:altlasten).
+function ackerHangUrteil(FC, Gb) {
+    const hoeheAt = (x, z) => (x < 0 ? -x * 0.4 : 0) + z * 0.02;
+    const ctx = {
+        hoeheAt,
+        flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
+        ackerLiegt: (x, z, ex, ez, phi) => Gb.ackerHangTraegt(Gb.ackerGefaelle(hoeheAt, x, z, ex, ez, phi)),
+    };
+    const A = { cx: 30, cz: 30, phi: 0, ex: 6, ez: 4 };
+    const B = { cx: -6, cz: 0, phi: 0, ex: 6, ez: 4 };
+    const C = { cx: -80, cz: 0, phi: 0, ex: 6, ez: 4 };
+    // der Weg sperrt B den Platz 4 m östlich (cx −2: der Acker reicht bis x 4, der Weg läuft bei x 6 quer)
+    const roads = [{ w: 3, pts: [-40, -20, 0, 20, 40].map((z) => ({ x: 6, z })) }];
+    const v2 = FC.ortPlan({ slots: [], roads, laternen: [], felder: [A, B, C] }, { x: 0, z: 0 }, ctx); // BÜHNE: reines ortPlan-Fixture am Hang
+    const f = v2.felder || [];
+    const fehl = [];
+    const liegt = (q) => ctx.ackerLiegt(q.cx, q.cz, q.ex, q.ez, q.phi);
+    if (f.length !== 2) fehl.push(`${f.length} Äcker im Plan (Soll 2: A bleibt, B rückt, C fällt)`);
+    if (!f[0] || JSON.stringify(f[0]) !== JSON.stringify(A)) fehl.push(`der liegende Acker A blieb nicht byte-gleich (${JSON.stringify(f[0])})`);
+    const b = f[1];
+    if (!b) fehl.push("der Acker B am Hang fehlt");
+    else {
+        if (!liegt(b)) fehl.push(`der Acker B liegt am Hang ${Gb.ackerGefaelle(hoeheAt, b.cx, b.cz, b.ex, b.ez, b.phi).toFixed(2)} bei ${b.cx}/${b.cz}`);
+        if (FC.distPunktOBB && roads[0].pts.some((p) => FC.distPunktOBB(p.x, p.z, b) < roads[0].w / 2)) fehl.push(`der Acker B liegt auf dem Weg bei ${b.cx}/${b.cz}`);
+    }
+    if (v2.felderGefallen !== 1) fehl.push(`gefallen ${v2.felderGefallen} (Soll 1: C tief im Steilhang)`);
+    // AH2 DER SCHRITT TEILT KEINEN NAMEN MIT DEM RUMPF: derselbe Plan mit einem Fremd-Slot (`ctx.fest`) und einem Feldweg — der
+    // Pfad, auf dem `ortPlan` die Feldwege um die Fremd-Slots legt (`gelegt(fw, …)`). Am Kopf 9b55dfa7 überschrieb ein `var` des
+    // Schritts 5 diese Funktion; der Ort-Faden warf „gelegt is not a function“ (CI voll 3/18 + 5/18, Start-Dorf ohne Ort-Wahl).
+    const feldweg = { w: 3, pts: [-30, -10, 10, 30].map((x) => ({ x, z: 20 })) };
+    try {
+        const v2b = FC.ortPlan(
+            { slots: [], roads, laternen: [], felder: [A, B, C], feldwege: [feldweg] },
+            { x: 0, z: 0 },
+            Object.assign({}, ctx, { fest: [{ cx: 0, cz: 21, phi: 0, ex: 2, ez: 2 }] })
+        ); // BÜHNE: reines ortPlan-Fixture am Hang mit Fremd-Slot
+        if (!Array.isArray(v2b.feldwege) || v2b.feldwege.length !== 1) fehl.push(`der Feldweg um den Fremd-Slot fehlt im Plan (${JSON.stringify(v2b.feldwege)})`);
+    } catch (e) {
+        fehl.push(`der Plan mit Fremd-Slot und Feldweg wirft: ${e.message}`);
+    }
+    return { gruen: !fehl.length, wo: fehl.join(" · "), je: f.map((q) => [q.cx, q.cz]), gefallen: v2.felderGefallen };
+}
+
 function kreuzungsUrteil(FC, Gb, o = {}) {
     const lauf = (dx, dz, n, w, x0 = 0) => ({
         pts: Array.from({ length: n }, (_, i) => ({ x: x0 + dx * i * 3, z: dz * i * 3 })),
@@ -2173,6 +2221,29 @@ hauptLauf(async () => {
                 `Gesetz ${k0.max.toFixed(3)} · Mutante ${k1.max.toFixed(3)} (${k1.wo})`
             );
         }
+        // V-AH (getreide-feld): der Acker liegt, wo der Hang trägt — das Gesetz GRÜN, der Kern ohne den Schritt 5 (`ortPlan`: jeder
+        // Acker bleibt, wo das Layout ihn legte) ROT beim Namen
+        {
+            require(path.join(root, "gelaende-core.js"));
+            const ah = ackerHangUrteil(FC, globalThis.__gelaendeCore);
+            const m = kernMutante(kernText(), [["                if (liegt(f0)) {", "                if (true) {"]]);
+            const u = m.text ? ackerHangUrteil(kernAusText(m.text, "acker-bleibt"), globalThis.__gelaendeCore) : null;
+            check(
+                "Selbst-Test AH ACKER AM HANG: das Gesetz GRÜN · der Kern, der jeden Acker liegen lässt, wo das Layout ihn legte, ROT beim Namen",
+                ah.gruen && !!u && !u.gruen && /Äcker im Plan|am Hang/.test(u.wo),
+                `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
+            );
+            // die Täter-Form von 9b55dfa7: ein `var` des Schritts im Rumpf von `ortPlan` überschreibt die Feldweg-Funktion `gelegt`
+            const m2 = kernMutante(kernText(), [
+                ["        var acker = aeckerAmHang(plan, ox, oz, ctx);", "        var gelegt = [];\n        var acker = aeckerAmHang(plan, ox, oz, ctx);"],
+            ]);
+            const u2 = m2.text ? ackerHangUrteil(kernAusText(m2.text, "acker-name"), globalThis.__gelaendeCore) : null;
+            check(
+                "Selbst-Test AH2 DER SCHRITT TEILT KEINEN NAMEN: der Kern, dessen Schritt 5 `gelegt` im Rumpf von ortPlan überschreibt, ROT beim Namen",
+                !!u2 && !u2.gruen && /gelegt is not a function/.test(u2.wo),
+                `Mutante: ${u2 ? u2.wo || "grün (die Linse sieht ihn nicht)" : m2.fehlt}`
+            );
+        }
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz
         // GRÜN; ROT beim Namen ZIPF: gleich große Siedlungen, jede Stufe so groß wie die erste, ein Export ohne Graph, einer
         // ohne Mauer (Z1: keine Stadt), kein Rang
@@ -2257,6 +2328,7 @@ hauptLauf(async () => {
         check("Selbst-Test C2", !dorfZugAmOrt({ still: 1 }) && dorfZugAmOrt({ ohne: 1, still: 1 }));
         errs.push(...breiteSelbsttest(taeterFaelle, breiteRollen)); // die Breite der Stadt: der grüne Gang und seine Täter
         errs.push(...standSelbsttest(taeterFaelle)); // der Stand der Stadt: die Kachel mit Plan, an deren Losen nichts steht
+        errs.push(...planSelbsttest(taeterFaelle)); // der Plan im Faden: die Kachel über dem Budget beim Namen dessen, was sie trägt
         huelleProben(FC, check, { kernText: kernText(), golden: loseGolden, taeter: true }); // die Hülle vor dem Schnitt fällt beim Namen
         wurfProben(check, { kernText: kernText(), taeter: true }); // der EINE Strom der Lose (vor Welle SAMEN) fällt beim Los
         brandwandProben(FC, check, { kernText: kernText(), taeter: true }); // die Brandwand an dims (vor los-huelle-2) fällt beim Namen
@@ -2306,16 +2378,29 @@ hauptLauf(async () => {
                 v.slice(0, 2).join(" · ")
             );
         }
+        // Selbst-Test I (raum-funktion, mensch.bau.innen#3): der Flur zu, das Gerät fort, das Wohnprogramm für alle, die Nahstufe ohne
+        // Gerät, der Bau ohne Programm und das Wohnhaus mit Laden fallen je beim Namen (lib/raum-proben.cjs `raumSelbsttest`)
+        raumSelbsttest(FC, kernText(), check);
         selbsttestEnde(errs);
         process.exit(0);
     }
     // ===== DIE BREITE DER STADT (siedlung, Staffel Breite): die Stadt des Messorts steht in der Welt, der Gang durch jede Gasse
     // zählt, was steht und im Bild ist (lib/stadt-proben.cjs) =====
-    // `--stadt [--wort "dorf 7 9310"] [--sek 60]` allein: DER STAND DER STADT — die Union ihrer Kacheln, Bau oder Hülle ihres Plans
+    // `--stadt [--wort "dorf 7 10000"] [--sek 60]` allein: DER STAND DER STADT — die Union ihrer Kacheln, Bau oder Hülle ihres Plans
     // (lib/stadt-proben.cjs `stadtStand`, die Zeile `STAND {…}`)
+    // `--plan` (auch vor `--stadt`): DER PLAN IM FADEN — die Kacheln der Großstadt in Node, s je Plan und der Mass-Bau darin
+    // (lib/stadt-proben.cjs `planKosten`, die Zeile `PLAN {…}`)
+    if (process.argv.includes("--plan") || process.argv.includes("--stadt")) {
+        const m = planKosten(FC);
+        const v = planUrteil(m);
+        check(`PLAN (grossstadt-ferne) die Kachel der Großstadt „dorf ${PLAN.samen} ${PLAN.nH}“ plant im Faden in ≤ ${PLAN.sollS} s: ${m.medianS} s je Plan (Median über ${m.kacheln}, max ${m.maxS} s), davon massBauExport ${m.massMedianS} s`, !v.length, v.join(" · ")); // prettier-ignore
+        console.log(`PLAN ${JSON.stringify(m)}`);
+        if (!process.argv.includes("--stadt")) process.exit(errs.length ? 1 : 0);
+    }
     if (process.argv.includes("--stadt")) {
         const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
-        const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)) };
+        const xz = (n) => (process.argv.includes(n) ? arg(n).split(",").map(Number) : null);
+        const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)), anker: xz("--anker"), spieler: xz("--spieler"), zeit: process.argv.includes("--zeit") }; // prettier-ignore
         const server = statikServer();
         const { browser, page } = await nullWelt(server, { port: Number(process.env.SETTLEMENT_PORT || 4436), frist: 900000 }); // prettier-ignore
         const m = await page.evaluate(stadtStand, o);
@@ -2351,6 +2436,16 @@ hauptLauf(async () => {
     // Teil J urteilt über das Gesetz und seine Mutanten: ohne Erbe bricht die Überdeckung, der Turm von 1455 (bis K4 die
     // Ring-Stadt) und ein Export ohne Tracht fallen beim Namen
     const [nur, ww] = [(t) => process.argv.includes("--nur-" + t), process.argv.includes("--nur-ww")];
+    // Teil I (`--nur-i` allein): DIE FUNKTION DES RAUMS (raum-funktion, mensch.bau.innen#3) — an stadt-voll zeigt jeder Werk-Bau aus
+    // der Tür-Pose der Station das Gerät seiner Funktion, jedes Wohnhaus bleibt im Wohnprogramm (lib/raum-proben.cjs)
+    if (nur("i") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !nur("f") && !ww)) {
+        console.log("=== TEIL I: DIE FUNKTION DES RAUMS (mensch.bau.innen#3, raum-funktion) ===");
+        const R = raumFunktion(FC);
+        console.log("RAUM " + JSON.stringify({ werk: R.werk, rollen: R.rollen, wohn: R.wohn, je: R.je }));
+        raumUrteil(R, check);
+        console.log(`  Teil I: ${(R.ms / 1000).toFixed(1)} s`);
+        if (nur("i")) wandEnde(errs, "DIE FUNKTION DES RAUMS (Teil I).");
+    }
     // Teil F (`--nur-f` allein): DAS WACHE GLAS IST EINE QUELLE — die Familie des Dorf-Lichts in Node (lib/ort-proben.cjs
     // `fensterLicht`: der Stamm im vm, die Häuser des Plans durch den EINEN Eintritt der Hülle, Mitternacht)
     if (nur("f") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !ww)) {
@@ -2478,6 +2573,16 @@ hauptLauf(async () => {
             SV.fehl.slice(0, 4).join(" · ")
         );
         if (process.argv.includes("--nur-z")) process.exit(errs.length ? 1 : 0);
+
+        console.log("=== TEIL AH: DER ACKER LIEGT, WO DER HANG TRÄGT (getreide-feld, mensch.nahrung.frucht#1) ===");
+        require(path.join(root, "gelaende-core.js"));
+        const AH = ackerHangUrteil(FC, globalThis.__gelaendeCore);
+        console.log("ACKER-HANG " + JSON.stringify({ je: AH.je, gefallen: AH.gefallen }));
+        check(
+            `AH1 ACKER AM HANG: der liegende Acker bleibt byte-gleich, der am Steilhang rückt auf tragenden Grund frei vom Weg, der tief im Hang fällt gezählt; AH2 mit Fremd-Slot und Feldweg wirft der Plan nicht — ${AH.wo || "grün"}`,
+            AH.gruen
+        );
+        if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
 
         console.log("=== TEIL K: DIE KREUZUNG IST EINE FLÄCHE (Leiter mensch.netz.verkehr) ===");
         require(path.join(root, "gelaende-core.js"));
@@ -2979,6 +3084,9 @@ hauptLauf(async () => {
                           hoeheAt: () => 10,
                           flaeche: () => () => 10,
                           wasserAt: (x, z) => Math.hypot(x - o.cx, z - o.cz) < 1.0, // nur der Grund von Slot j ist nass
+                          // der Acker auf dem flachen Grund (gelaende-core: Gefälle 0 trägt), wie `ortCtx.ackerLiegt`
+                          ackerLiegt: (x, z, ex, ez, phi) =>
+                              globalThis.__gelaendeCore.ackerHangTraegt(globalThis.__gelaendeCore.ackerGefaelle(() => 10, x, z, ex, ez, phi)),
                       }
                   )
                 : null;

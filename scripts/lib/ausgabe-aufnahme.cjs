@@ -865,6 +865,8 @@ function abnahmeMessen(opt) {
         vorn = { radius: +V.toFixed(2), deckung: v.deckung, taeter: v.taeter, leib: { deckung: v.leib ? v.leib.deckung : 0, taeter: v.leib ? v.leib.taeter : {} } }; // prettier-ignore
     }
     const sicht = { radius: RADIUS, deckung: nd.deckung, taeter: nd.taeter, vordergrund: vorn };
+    // DER NÄCHSTE BAU (auge-taeter): die Strecke des nächsten Bau-Treffers der Sicht — abnahme-urteil `sicht.bauNah.d`
+    if (nd.bauNah) sicht.bauNah = nd.bauNah;
     // der Leib der Sicht (nur ohne Ziel): sein Anteil an `sicht.deckung`, der Schlüssel der Ratsche liest ihn (`rotSchluessel`)
     if (!z && nd.deckung != null) sicht.leib = { radius: RADIUS, deckung: nd.leib ? nd.leib.deckung : 0, taeter: nd.leib ? nd.leib.taeter : {} }; // prettier-ignore
     const rend = st.renderer;

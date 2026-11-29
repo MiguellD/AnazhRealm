@@ -1,0 +1,45 @@
+Stations-Kandidat der Bahn hang-halt — karte2.leben.kopplung.leben-formt-planet#2 (Leiter LF, S2), Auftrag 07:50 + 07:27
+Basis: origin/punkte-maschine c9c4fbd0 (k2-zusammenspiel.js byte-gleich, roh geholt 11:40 UTC). Der Diff setzt sich dort mit
+`git apply -p1` byte-gleich zur geprüften Datei. Diff: k2-zusammenspiel.diff (nur S2 und der Rahmen der Leiter) — NIE auf
+punkte-maschine gepusht. Er ersetzt den Kandidaten gegen 5d7aef80 (dessen Fenster von 12 Welt-Stunden steht schon auf pm).
+
+1. DER HALTER (gemessen am main 0cff336f, die Seiten-Funktionen der Station wörtlich, je Ort und je Teil)
+   Replika S2–S7 (hangOrte · ABTRAG_AN · fluss · bestand · planet aus der Datei; FAECHER aus faecher.js; die Mess-Funktion der
+   Leiter als Ganzes mit H.seite an der Welt). Die Replika ist treu: rutschungM3 323,209 m³ = der Wert des Richters (GTX 1060).
+   Heap nach erzwungener Sammlung (CDP HeapProfiler.collectGarbage + Runtime.getHeapUsage):
+     Null-Renderer   61,5 → 90,3 MB (1,47 ×); S2 +25,4 MB (17 Orte × 12 h Sturm, 228 Edits), S3/S4/S5–7 zusammen +3,4 MB
+     WebGL (swiftshader) 109,5 → 127,4 MB (1,16 ×); Geometrien 12 → 16, Texturen 34 → 35
+     WebGPU (Rezept linse) S2 132,6 → 128,7 MB
+   Drei Durchgänge der Station in DERSELBEN Welt (Null-Renderer): 119 → 137 → 111 → 157 MB, Edits 228 bleiben 228,
+   rutschungM3 dreimal 323,209 — keine Anhäufung über die Läufe; was S2 zuerst wächst, sind Wärm-Gedächtnisse der Welt im
+   Ring 400 m (`_hangStand.zellen` 0 → 9 729, `_lichtKarteZ.hoehen` 0 → 20 736, die Wald-Memos 0 → 906), keine Struktur, die je
+   Schritt wächst. EHRLICH OFFEN: der Renderer-OOM 0xe0000008 der GTX 1060 ist hier in keinem der drei Renderer
+   nachstellbar — der Halter an DIESEM Gerät ist ungemessen. Darum trägt die Station ab jetzt ihren eigenen Zeugen (2.).
+
+   Der Täter der ZEIT (WebGL, CPU-Profil über S2, 572 s Takt): 391 s `tickDayNight` → `_ensureSkyEnvironment` → PMREM
+   `fromEquirectangular` (310 s). Die Station rafft die Welt-Uhr in Schritten von 59 s; die Drossel der Himmels-Umgebung
+   (`SKY_ENV_REGEN_MIN_MS` 500 ms WELT-Uhr, bild-himmel.js:879) lässt dann jeden Takt neu backen, und die Leine
+   (`_gpuLeineStraff`, dirigent-takt.js:901) spannt nur mit einer WebGPU-Queue. Eine Adresse nach der Rutschung brauchte 194 s:
+   der Fächer prüft seine Frist (12 s) nur ZWISCHEN den Adressen. Alle Takte einer Adresse laufen in EINER Makro-Aufgabe —
+   was eine GPU-Queue zurückmeldet, kommt erst danach an. Das ist der stärkste Kandidat für den OOM am Gerät, nicht bewiesen.
+
+2. DER ZEUGE DES SPEICHERS (neu, in der Akte von S2 als zeuge.speicher)
+   Vor der ersten und nach der letzten Arbeit der Leiter (nach den Schüssen) je nach 5 s Pause: performance.memory.usedJSHeapSize,
+   renderer.info.memory (Geometrien, Texturen), die Edits der Welt, dazu faktor = nach / vor — der Vor-Richter des Preises
+   (≤ 1,15 ×). Die Pausen zählen nicht in die Frist der Leiter (M.t0 rückt um sie vor, wie um das Auge, k2-planet.js:471). Ein
+   Wurf steht beim Namen (`warf`). Gefahren: {"vor":{"heapMB":105,"edits":0},"nach":{"heapMB":147,"edits":228},"faktor":1.4}.
+   Grenze des Zeugen: ohne erzwungene Sammlung in der Seite streut der Faktor in derselben Welt zwischen 0,80 und 1,41 — er
+   nennt am Gerät die Geometrien und Texturen hart, den Heap als Band.
+
+3. DIE POSE (07:27 GTX 1060 an 5d732aef: „ABNAHME ROT, Blickziel verdeckt von Rinde baum“)
+   Wurzel: `M.auge` ruft /bild mit `wahl: 0` — die feste Pose (Auge 30 m seitlich, 25 m über dem Hang-Punkt als feste y) ging an
+   der EINEN Blick-Wahl der Aufnahme vorbei (ausgabe-aufnahme.cjs blickWahl: bis zu 42 Posen, Azimut 0, ±15° … 180°, je Runde
+   4 m höher und 20 % näher, die erste freie Sichtlinie steht). Jetzt: `M.amGrund(x+30, z+30, 25, x, z, 0.5)` — das Auge 25 m
+   über dem Grund, das Ziel 0,5 m über dem Grund des offenen Hang-Punkts, `wahl` 42. Die Pose ist eine Funktion der Welt, die
+   freie Sicht ist eine Wahl unter ≥ 3 Kandidaten (bis 42). Das y aus `_voxelSurfaceY` fällt (die Werkbank liest „+h“ selbst).
+   Gefahren (swift, ohne Schuss): pose {"px":-40.71,"py":"+25","pz":-40.71,"lx":-70.71,"ly":"+0.5","lz":-70.71,"wahl":42}.
+
+4. DER RICHTER STEHT
+   Alt ↔ neu an derselben Welt: erosionVerhaeltnis 479,25 × ↔ 479,25 ×, rutschungM3 323,209 ↔ 323,209 m³, hangPunkte 17 ↔ 17.
+   (Der Richter der GTX 1060 las 599,066 ×: das Verhältnis teilt durch max(ew, 0,001) — dieselbe Rechnung, eine andere
+   bewaldete Abtragung im Millimeter; der Diff berührt keine Zahl des Richters.)

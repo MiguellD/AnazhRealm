@@ -279,7 +279,7 @@ class AnazhRealm_siedlung_ort {
         // DAS WASSER DES RASTERS (die Stadt-Grammatik liest es, fachwerk `dorfLayout`): der Faden nennt je Zelle im Umkreis des
         // Plans (fachwerk `wasserReich`: der Ring der Stadt samt Vorstadt, 0 für das Dorf), ob dort das Wasser des Gesetzes steht (`nass`, das Urteil der Ort-Wahl) — seine Kacheln
         // liegen, bevor er urteilt (`_ensureHydroTilesAround`, wie die Ort-Wahl)
-        const nassR = ort ? globalThis.__fachwerkCore.wasserReich(d.nH) : 0; // 0: das Dorf liest kein Wasser
+        const nassR = ort ? globalThis.__fachwerkCore.wasserReich(d.nH, d.kachel) : 0; // 0: das Dorf und die Kachel lesen kein Wasser
         const wasser =
             nassR > 0 && this._ensureHydroTilesAround(ort.x, ort.z, nassR)
                 ? Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage))
@@ -291,7 +291,7 @@ class AnazhRealm_siedlung_ort {
                           type: "ort-raster",
                           x: ort.x,
                           z: ort.z,
-                          rahmen: globalThis.__fachwerkCore.trasseRahmen(d.nH),
+                          rahmen: globalThis.__fachwerkCore.trasseRahmen(d.nH, d.kachel), // die Kachel: ihr Quadrat
                           nass: nassR > 0 ? { W: AnazhRealm.ORT_WAHL, M: AnazhRealm.WERK_LAND_M, r: nassR } : undefined,
                       })
                   )
@@ -315,7 +315,7 @@ class AnazhRealm_siedlung_ort {
                 f,
                 "stl-",
                 { type: "export-settlement", dp: d },
-                this._foundryRang(wo, kopf), // das Start-Dorf ist ein Kopf der Ankunft (`_startDorfAmBuch`, die Bahn ohne Arbeit); `wo` der Ort des Lesers (die Ferne der Stadt), sonst 0: vorn
+                this._foundryRang(wo, kopf, d.nH), // das Start-Dorf ist ein Kopf der Ankunft (`_startDorfAmBuch`, die Bahn ohne Arbeit); `wo` der Ort des Lesers (die Ferne der Stadt), sonst 0: vorn; der Plan bringt seine Häuser an den Schirm (die Dringlichkeit, `_foundryAuftragD2`)
                 45000,
                 "FOUNDRY TIMEOUT: export-settlement nach 45 s Arbeit ohne Reply → null"
             );
@@ -1758,6 +1758,24 @@ class AnazhRealm_siedlung_ort {
             const [x, z] = k.split(",").map(Number);
             if (s && Math.max(Math.abs(x - s.cx), Math.abs(z - s.cz)) <= R) this._autoSettlementRejected.delete(k);
         }
+        // DER PLAN DES DORFS FÄLLT MIT (stadt-zehntausend-4): was eine Zelle der Stadt als Dorf gemeldet (`_ortMelden`, der Nachbar
+        // eines Orts, der vor der Gründung erwachte), im Flug oder im Vorrat (`_dorfBereiten`) trägt, ist der Plan eines anderen
+        // Samens als ihr Viertel — er fällt, die Kachel bestellt den Plan ihres Viertels (`_stadtFerneTakt`). Bis hier stand er:
+        // headless an „dorf 7 9310“ trugen 11 Kacheln des ersten und zweiten Rings den Plan ihres Dorfs, 155 statt 1 514 Häuser.
+        // Ein erwachter Ort (sein Erlebnis steht, `gemeldet` false) fällt im Takt des Schlafs, sobald kein Zug läuft (`_kachelSchlafTakt`).
+        const [B, V] = [this._bewohnerSiedlungen, this._dorfVorraete];
+        if (s)
+            for (let dz = -R; dz <= R; dz++)
+                for (let dx = -R; dx <= R; dx++) {
+                    const k = s.cx + dx + "," + (s.cz + dz);
+                    const v = this._viertelInfo(s.cx + dx, s.cz + dz);
+                    if (!v) continue;
+                    const q = B && B.get(k);
+                    if (q && q.gemeldet && q.plan && q.plan.seed !== v.seed) B.delete(k);
+                    if (B && B.flug) B.flug.delete(k); // die Antwort eines alten Flugs trägt sich nicht mehr ein (`_ortMelden`)
+                    const w = V && V.get(k);
+                    if (w && w.seed !== v.seed) V.delete(k);
+                }
         if (s)
             this.log(
                 `STADT „${key}": ${s.nH} Häuser in ${s.ringe} Ring(en) von Kacheln um die Mitte — sie erwachen beim Nahen.`,
@@ -1929,8 +1947,20 @@ class AnazhRealm_siedlung_ort {
     _autoSettlementFindSite(info) {
         const A = AnazhRealm.AUTO_SETTLEMENT; // Wirt-Streaming (siteProbeR)
         const mehr = info.mehrM || 0; // die Stadt reicht weiter als das Dorf (siedlung.K2)
+        // DIE KACHEL EINER STADT STEHT AN IHREM PLATZ IM RASTER (w28-stadt-netz, stadt-zehntausend-4): ihr Ort ist die Mitte ihrer
+        // Zelle, die Ort-Wahl rückt sie nie (die Naht hielte nicht). Am Platz urteilen nur die Wände ihres ORTS — die Wildnis
+        // trägt, der Grund nährt; die Wände ihrer HÄUSER urteilen je Haus, wo es steht: das Wasser und die Flächen des Genesis-Orts
+        // (`_spawnSettlementSlot`: Wasser- und Bau-Wand, die Hülle der Ferne: `_stadtFerneBauen`), der Hang trägt der Erdbau jeder
+        // Platte (`ortPlan`). Bis hier urteilten die Wände des Dorfs an EINEM Punkt, ihrer Mitte, über die ganze Kachel: headless an
+        // „dorf 7 9310“ standen 13 von 145 Kacheln mit 926 Häusern leer — 8 im dorffreien Ring des Genesis-Orts (`spawnClearM`
+        // samt Mehr-Reich, 148–435 m), 5 am Hang ihrer Mitte (0,63–1,09) oder mit Wasser dort; die Häuser jeder anderen Kachel
+        // standen an Hängen und Ufern, die nie ein Punkt gefragt hatte.
+        if (info.fest)
+            return this._wildnisTraegt(info.x, info.z) &&
+                this._ortNaehrt(info.x, info.z, AnazhRealm._siedlungGesetz(), mehr)
+                ? { x: info.x, z: info.z }
+                : null;
         if (this._autoSettlementSiteOk(info.x, info.z, false, mehr)) return { x: info.x, z: info.z };
-        if (info.fest) return null; // die Kachel einer Stadt steht an ihrem Platz im Raster oder gar nicht (w28-stadt-netz)
         const phase = (((info.seed >>> 4) & 0xff) / 255) * 2 * Math.PI;
         for (let ri = 0; ri < A.siteProbeR.length; ri++) {
             // ZENSUS 17.07. — das Zell-Raster ist fachwerk-Gesetz (SIEDLUNG.cellM).
@@ -2339,7 +2369,7 @@ class AnazhRealm_siedlung_ort {
     _dorfBereiten(key, i2) {
         const M = this._dorfVorraete || (this._dorfVorraete = new Map());
         if (M.has(key)) return M.get(key).fertig;
-        const v = { da: false, x: i2.x, z: i2.z, mehrM: i2.mehrM || 0, nH: i2.nH }; // nH: sein Reich vor dem Plan (`_ortInArbeit`)
+        const v = { da: false, x: i2.x, z: i2.z, mehrM: i2.mehrM || 0, nH: i2.nH, seed: i2.seed }; // nH: sein Reich vor dem Plan (`_ortInArbeit`); seed: wessen Plan (`_stadtGegruendet`)
         // DER ORT DER WELT IST EINE FUNKTION (Lehre 7): der Wunsch ist der Ort der Zelle, die Ort-Wahl fragt keinen Spieler
         // (`frei` null) — wer ihn berührt, wartet im Zug (`_dorfZugSchritt`). Bis stadt-erwachen rückte das Dorf vor den
         // Spieler (`_siedlungsAnker`), sobald er im Vorlauf in seiner Reichweite stand: nH 300 reicht 422 m, der Vorlauf
@@ -2989,6 +3019,12 @@ class AnazhRealm_siedlung_ort {
         // Hunger gibt ihm den Vortritt (`_bauPflichtGang`). Bis w28-stadt-netz lief er im Deko-Job hinter `_frameOverBudget`
         // (je 8 Takte ein Haus), davor kehrte er über dem Budget um (60 von 60 Proben: das Start-Dorf entstand nie).
         const q = this._autoSettlementQueue;
+        // der Zug eines Dorfs, dessen Zelle Kachel einer Stadt wurde (`_unterDerStadt`), endet: was er hob, fällt im Schlaf
+        // (`_kachelSchlafTakt`) — headless an „dorf 7 10000“ wartete der Zug der Zelle 3,1 ohne Ende auf die Lose unter dem Spieler
+        if (q && q.plan && this._unterDerStadt(q.cellKey, q.plan)) {
+            this._autoSettlementQueue = null;
+            return;
+        }
         if (q && q.plan) {
             this._dorfZugSchritt(q);
             if (!q.gang && q.idx >= q.plan.slots.length) {
@@ -3149,9 +3185,17 @@ class AnazhRealm_siedlung_ort {
         const A = AnazhRealm.AUTO_SETTLEMENT;
         for (const [k, S] of B) {
             if (S.gemeldet || !W.has(k) || !S.plan || !S.plan.ort || !Array.isArray(S.plan.slots)) continue;
+            // DAS DORF UNTER DER STADT (stadt-zehntausend-5): ein Ort, der vor der Gründung erwachte und dessen Zelle jetzt Kachel
+            // einer Stadt ist (`_viertelInfo`, ein anderer Same als sein Plan), fällt ganz — samt Gassen, Zaun und Gedächtnis
+            // (`_ortFaelltDerStadt`); die Kachel bestellt den Plan ihres Viertels (`_stadtFerneTakt`) und erwacht als er
+            const v = this._unterDerStadt(k, S.plan);
+            const fremd = !!v;
             const [qx, qz, nah, kachel] = this._ortAmSchirm(k, S.ox, S.oz, 0, p);
             const r = nah + A.vorlaufM;
-            if (!kachel || (qx - p.x) ** 2 + (qz - p.z) ** 2 <= r * r || this._bedarfZeit(qx, qz, r) <= A.bereitS)
+            if (
+                !fremd &&
+                (!kachel || (qx - p.x) ** 2 + (qz - p.z) ** 2 <= r * r || this._bedarfZeit(qx, qz, r) <= A.bereitS)
+            )
                 continue;
             const plan = S.plan;
             const o = plan.ort;
@@ -3175,10 +3219,39 @@ class AnazhRealm_siedlung_ort {
             }
             this._ortAusstattungFaellt(plan, weg, null);
             this._stadtFerneSchlaf(k);
-            this.log(`Siedlung „${plan.name || "?"}" (${k}) schläft: ${weg.length} Häuser tragen ihre Masse.`, "INFO");
+            if (fremd) this._ortFaelltDerStadt(k, plan, ort);
+            this.log(`Siedlung „${plan.name || "?"}" (${k}) ${fremd ? `fällt: die Zelle ist Kachel der Stadt ${v.stadt}` : `schläft: ${weg.length} Häuser tragen ihre Masse`}.`, "INFO"); // prettier-ignore
             return true;
         }
         return false;
+    }
+    // DIE ZELLE UNTER DER STADT: ist die Zelle `k` („cx,cz“) Kachel einer Stadt (`_viertelInfo`) und trägt `plan` einen anderen
+    // Samen als ihr Viertel → das Viertel, sonst null. Leser: der Zug (`_tickAutoSettlement`: der Zug des Dorfs endet) und der
+    // Schlaf (`_kachelSchlafTakt`: das Dorf fällt).
+    _unterDerStadt(k, plan) {
+        const m = /^(-?\d+),(-?\d+)$/.exec(String(k));
+        const v = m && plan ? this._viertelInfo(Number(m[1]), Number(m[2])) : undefined;
+        return v && v.seed !== plan.seed ? v : null;
+    }
+    // DER ORT FÄLLT DER STADT (`_kachelSchlafTakt`, nach seinem Schlaf): was ihn über den Schlaf hinaus trägt, geht — sein Eintrag
+    // im Register (`_bewohnerSiedlungen`), sein Gedächtnis (`settlementCells`), sein Plan der Orte (`_ortPlaene`), seine Gassen in
+    // der Wege-Karte (die Fläche fällt aus der Natur-Wand, die Wiese kehrt zurück) samt der Marke der Sitzung und sein Zaun. Bis hier
+    // blieb er: headless an „dorf 7 10000“ trug die Kachel 3,1 (190 Häuser im Gesetz der Stadt) das Dorf ihrer Zelle, 16 Häuser.
+    _ortFaelltDerStadt(k, plan, ort) {
+        const wm = this.state.worldMeta || {};
+        this._bewohnerSiedlungen.delete(k);
+        if (wm.settlementCells) delete wm.settlementCells[k];
+        if (this._ortPlaene) this._ortPlaene.delete(ort);
+        const wk = this.state.wegeKarte;
+        const i = wk ? wk.siedlungen.findIndex((x) => x.plan === plan) : -1;
+        if (i >= 0) {
+            const [b0] = wk.siedlungen.splice(i, 1);
+            this._grundrissFaellt(b0.x0, b0.z0, b0.x1, b0.z1);
+            for (const st of wk.stufen) if (st.zentriert) this._wegeStufeMalen(st); // der EINE Neu-Maler
+            this._nahWieseNeuIn(b0.x0, b0.z0, b0.x1, b0.z1);
+        }
+        this._stlWegeKeys.delete(k);
+        this._einfriedungFaellt(k);
     }
     // DER ORT IN ARBEIT (w28-ort-vor-wald, das EINE Urteil des Dorf-Zugs für den Wald): ein Ort, dessen Grund noch nicht liegt — ein
     // Vorrat (`_dorfVorraete`) vor seinem Grund oder die Zelle des Zugs vor ihrem Erdbau (`_dorfErwachen`, das Erwachen ohne

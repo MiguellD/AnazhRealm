@@ -2152,7 +2152,8 @@ class AnazhRealm_siedlung_wege {
         const V = this._dorfVorraete;
         let darf = ++F.takt % A.jeTakte === 0;
         let weg = F.takt % A.jeTakte === 3; // EINE Kachel je Takt-Runde legt oder löst ihre Straßen
-        let [planNah, bahn] = [null, null]; // die Kachel ohne Plan, die der Bahn am nächsten liegt (der EINE Rang)
+        const planNah = []; // die Kacheln ohne Plan, nach ihrem Weg zur Bahn (der EINE Rang)
+        let bahn = null;
         for (const s of staedte) {
             if (Math.hypot(s.x - playerPos.x, s.z - playerPos.z) > A.reichM + s.ringe * M) continue;
             for (let k = -s.ringe; k <= s.ringe; k++)
@@ -2173,10 +2174,10 @@ class AnazhRealm_siedlung_wege {
                         (w && w.da && w.v2 && Array.isArray(w.v2.slots) ? { plan: w.v2, ox: w.x, oz: w.z } : null) ||
                         (S0 && S0.gemeldet && S0.plan && Array.isArray(S0.plan.slots) ? S0 : null);
                     let e = F.je.get(key);
-                    if (!S2 && !w && !F.flug && (i || k) && !F.ohneOrt.has(key)) {
-                        // DER NÄCHSTE PLAN DER FERNE: die Kachel ohne Plan, die der Bahn am nächsten liegt, bestellt ihn (unten)
+                    if (!S2 && !w && !F.flug.has(key) && (i || k) && !F.ohneOrt.has(key)) {
+                        // DIE NÄCHSTEN PLÄNE DER FERNE: die Kacheln ohne Plan, die der Bahn am nächsten liegen, bestellen ihn (unten)
                         const d = this._bedarfWeg(s.x + i * M, s.z + k * M, bahn || (bahn = this._bedarfBahn()));
-                        if (!(planNah && planNah.d <= d)) planNah = { d, key, s, i, k };
+                        planNah.push({ d, key, s, i, k });
                     }
                     if (S2 && !(e && e.los && e.plan === S2.plan && e.ox === S2.ox && e.oz === S2.oz)) {
                         // STUFE 2: dieselben Massen an den ECHTEN Losen — sofort, ehe das erste Haus des Zugs steht; kommt ein
@@ -2245,19 +2246,27 @@ class AnazhRealm_siedlung_wege {
                     }
                 }
         }
-        // EIN PLAN DER FERNE ZUR ZEIT (stadt-zehntausend): die nächste Kachel ohne Plan meldet sich (`_ortMelden`, der Export im
-        // Faden im EINEN Rang am Ort der Kachel: der nahe Wald und der Export des Erwachens gehen vor) — EINER im Flug.
+        // JEDE KACHEL OHNE PLAN BESTELLT IHN (stadt-zehntausend-5): die Kacheln ohne Plan melden sich (`_ortMelden`), die nächsten
+        // zuerst — die EINE Schlange der Foundry ordnet ihre Exporte nach der Dringlichkeit (`_foundryAuftragD2`: der Plan bringt
+        // seine Häuser an den Schirm), keine Kappe der Ferne hält sie zurück. Je Takt fragen höchstens zwei je Werk-Faden nach
+        // ihrem Ort (`_zellOrt`; eine offene Kachel bestellt ihr Wasser und hält die nächste nicht auf). Bis hier flogen so viele
+        // Pläne, wie die Maschine Werk-Fäden trägt (stadt-zehntausend-2), und jeder wartete in der Schlange hinter jedem näheren
+        // Körper: headless an „dorf 7 10000“ standen 4 Pläne 15–20 s hinter 86–115 Stufen 3, die Stadt 17–33 s bei 2 767 Häusern.
         // Das Band: die City Sample (Epic, Big_City_LLV der Matrix Awakens) streamt ihre Stadt in Zellen der World Partition, jedes
         // Gebäude aus 2–3 Akteuren mit Dutzenden instanzierter Teile (ISM; Unreal-Forum, Beobachtung, keine Doku) — hier EINE Instanz je Haus. Die Stelle der
         // Kachel ist ihr Platz im Raster (`_zellOrt`, offen solange ihr Wasser bestellt ist); trägt sie keinen Ort, steht sie leer.
-        if (planNah) {
-            const { key, s } = planNah;
-            const info = this._viertelInfo(s.cx + planNah.i, s.cz + planNah.k);
-            const o = info ? this._zellOrt(key) : null;
-            if (!o) {
-                if (o === null) F.ohneOrt.add(key);
-            } else
-                F.flug = this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, { x: o.x, z: o.z }).finally(() => (F.flug = null)); // prettier-ignore
+        if (planNah.length) {
+            planNah.sort((a, b) => a.d - b.d);
+            for (let j = 0, n = Math.min(planNah.length, 2 * this._foundryFaedenZahl()); j < n; j++) {
+                const { key, s, i, k } = planNah[j];
+                const info = this._viertelInfo(s.cx + i, s.cz + k);
+                const o = info ? this._zellOrt(key) : null;
+                if (!o) {
+                    if (o === null) F.ohneOrt.add(key);
+                    continue;
+                }
+                F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, { x: o.x, z: o.z }).finally(() => F.flug.delete(key))); // prettier-ignore
+            }
         }
         this._stadtMasseStand();
     }
@@ -2283,12 +2292,12 @@ class AnazhRealm_siedlung_wege {
         if (flug.has(k)) return flug.get(k);
         const zug = this._foundryRequestSettlement(dp, false, wo) // Region und Name: Same, Epoche, Klima (fachwerk DORF), nie der Ort
             .then((p) => {
-                if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k)) return;
+                if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k) || flug.get(k) !== zug) return;
                 if (!p || !Array.isArray(p.slots)) return void this._bruchMelden(`ORT: ${wer} trägt keinen Plan — die Foundry gab keinen`); // prettier-ignore
                 B.set(k, { key: k, plan: p, ox: ort.x, oz: ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
             })
             .catch((e) => this._stoffBruch(`der Plan: ${wer}`, e))
-            .finally(() => flug.delete(k));
+            .finally(() => flug.get(k) === zug && flug.delete(k));
         flug.set(k, zug);
         return zug;
     }
@@ -2307,7 +2316,7 @@ class AnazhRealm_siedlung_wege {
                 los: new Map(),
                 von: new Map(),
                 schmutz: new Set(),
-                flug: null, // der Plan der Ferne im Flug (`_ortMelden`)
+                flug: new Map(), // die Pläne der Ferne im Flug, je Kachel (`_ortMelden`)
                 ohneOrt: new Set(), // die Kacheln, deren Platz keinen Ort trägt (`_zellOrt` null)
             })
         );
@@ -2450,7 +2459,11 @@ class AnazhRealm_siedlung_wege {
             const sl = plan ? plan.slots[h] : null;
             if (!(W > 0)) continue;
             const y = sl && Number.isFinite(sl.y) ? sl.y : this.getTerrainHeightAt(x, z);
-            if (!Number.isFinite(y) || (!sl && !this._landAt(x, z, 0.2))) continue;
+            if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
+            // DIE WÄNDE DES HAUSES (stadt-zehntausend-4): die Hülle steht, wo das Haus stünde — nie auf einer Fläche des Genesis-Orts
+            // (`_genesisFlaeche`, die Bau-Wand jedes Slots, `_bauFrei`), nie im Wasser (die Wasser-Wand, auch an den Losen des Plans:
+            // die Kachel urteilt das Wasser je Haus, `_autoSettlementFindSite`)
+            if (sl && this._genesisFlaeche(x, z, Math.hypot(W, D) / 2 + 2)) continue;
             if (sl) F.los.set(AnazhRealm._stadtLosKey(ox + sl.x, oz + sl.z), { e, j: h, weg: false });
             e.anH[h] = 1;
             quat.setFromAxisAngle(auf, gier);
@@ -2843,21 +2856,12 @@ class AnazhRealm_siedlung_wege {
                 });
         }
         // Die ÄCKER (felder-Schicht): je OBB ein gedrehtes Acker-Rechteck (Kanal G) — die Layout-Wahrheit des
-        // Gesetzbuchs lebt im Boden. DER ACKER TRÄGT DEN WUCHS DES ORTS (Reise, w28-reise-ort: gelaende-core `ortKraut` ≥
-        // `ORT_SIEDLUNG.naehrt`, die Heimat 1): wo der Grund an seiner Mitte die Krautschicht nicht trägt (die Wüste fern vom Wasser),
-        // liegt kein Acker — in der Heimat jeder.
-        const WO = this._gelaende().ort.wuchs;
-        const KG = globalThis.__gelaendeCore;
+        // Gesetzbuchs lebt im Boden, wo der Wirt sie liegen lässt (`_ackerLiegt`, dasselbe Urteil liest die Orte der Bewohner).
         for (const fd of plan.felder || []) {
             if (!fd || !Number.isFinite(fd.cx) || !Number.isFinite(fd.ex)) continue;
             const wx = origin.x + fd.cx;
             const wz = origin.z + fd.cz;
-            if (!this._landAt(wx, wz, 0.2)) continue;
-            if (WO.decke < KG.ORT_SIEDLUNG.naehrt) {
-                const wy = this.getTerrainHeightAt(wx, wz);
-                if (!(Number.isFinite(wy) && KG.ortKraut(WO, this._ortNass(wx, wz, wy)) >= KG.ORT_SIEDLUNG.naehrt))
-                    continue;
-            }
+            if (!this._ackerLiegt(wx, wz)) continue;
             form({
                 typ: "kasten",
                 kanal: 1,
@@ -3048,6 +3052,21 @@ class AnazhRealm_siedlung_wege {
         return n;
     }
 
+    // OB EIN ACKER LIEGT (das EINE Urteil des Wirts; Leser: das Register `_stlWegeBuild` und die Orte der Bewohner
+    // `_bewohnerListe` → koerper `tagesOrte` feldLiegt): auf Land; DER ACKER TRÄGT DEN WUCHS DES ORTS (Reise, w28-reise-ort:
+    // gelaende-core `ortKraut` ≥ `ORT_SIEDLUNG.naehrt`, die Heimat 1): wo der Grund an seiner Mitte die Krautschicht nicht trägt
+    // (die Wüste fern vom Wasser), liegt kein Acker. DEN HANG URTEILT DER PLAN, nie der Wirt (getreide-feld 8): fachwerk `ortPlan`
+    // legt jeden Acker der Welt, wo der Pflug trägt (`ortCtx.ackerLiegt`, gelaende-core `ACKER_LAND`), und zählt, was fällt
+    // (`felderGefallen`). Bis Kopf 7 urteilte der Wirt ein zweites Mal und verwarf still, was ein Plan ausdrücklich stellte
+    // (gate:weg-boden an der Welt der CI: „Acker 0 · Ecke 0“).
+    _ackerLiegt(wx, wz) {
+        if (!this._landAt(wx, wz, 0.2)) return false;
+        const KG = globalThis.__gelaendeCore;
+        const WO = this._gelaende().ort.wuchs;
+        if (WO.decke >= KG.ORT_SIEDLUNG.naehrt) return true;
+        const wy = this.getTerrainHeightAt(wx, wz);
+        return Number.isFinite(wy) && KG.ortKraut(WO, this._ortNass(wx, wz, wy)) >= KG.ORT_SIEDLUNG.naehrt;
+    }
     // DER SCHLÜSSEL EINES ACKERS (das Register `state.aecker`, die Tat „bestellen"): seine Mitte auf den Meter
     static _ackerSchluessel(x, z) {
         return Math.round(x) + "," + Math.round(z);
@@ -3126,12 +3145,14 @@ class AnazhRealm_siedlung_wege {
     // Strecke auf den nächsten Takt). Neu gelegt nur, wenn sich das Bild ändert (die nahen Äcker, der Stand auf `stufeTage`, die
     // Stücke): die Kosten tragen der Schirm und die Änderung, nie die Welt (Gebot 7). Bis hier lag jeder Acker als brauner
     // Anstrich im Boden: keine Furche, keine Frucht (frucht#1 GTX f68dbf09: 2 Blumen im Acker). `K.je` nennt je Acker die Zahlen
-    // seines Bilds (die Leser: die Stationen der Leiter, gate:koerper-kern).
+    // seines Bilds (die Leser: die Stationen der Leiter, gate:koerper-kern). Der Takt zählt an der WELT-Uhr (`spielZeit`): die
+    // Bühne hält die Bild-Uhr (`uhrHalten`, T 12,5 s) — an ihr gedrosselt, baute der Takt nach dem Sprung vom Anlauf an den Acker
+    // nie neu (getreide-feld, GTX 1050 am e0300346: bild:acker „kein gezeichnetes Objekt“ siedlung-frucht, der Pool stand bei 0)
     _ackerKoerperTakt(p) {
         const st = this.state;
         if (!st.aecker || !st.aecker.size || !st.scene) return;
         const AK = AnazhRealm.ACKER_KOERPER;
-        const t = this._bildZeit || 0;
+        const t = st.spielZeit || 0;
         const K =
             st.ackerKoerper ||
             (st.ackerKoerper = { mesh: null, cap: 0, n: 0, takt: null, schluessel: null, fehlt: 0, je: new Map() });
@@ -3163,29 +3184,53 @@ class AnazhRealm_siedlung_wege {
         // (`_ackerErde`, dieselbe Farbe, die der Boden-Stoff im Kanal Acker mischt, `_wegeBodenFarbe`), je Strecke um `streuErde`
         // gestreut. Bis acker-kette 1 färbte die Frucht den Kamm (orange Dreiecke unter der Wiese).
         const erde = AnazhRealm._ackerErde();
-        const nahHalm = (ax, az) => Math.hypot(ax - p.x, az - p.z) < AK.halmNahM;
-        // EINE Strecke: ein Kamm von a nach b (Welt), darauf die Reihe der Frucht im Stand S (null: brach gepflügt)
-        const strecke = (ax, az, bx, bz, S, z) => {
+        const BE = P.ACKER_GESETZ.bestand;
+        // das Bündel der Drillreihen je Abstand vom Auge (`halmBuendel`: bis d m trägt EINE Instanz k Reihen, k-fach breit — die
+        // Blattfläche je Boden bleibt, die Zahl der Dreiecke fällt mit 1/k); jenseits des letzten Bands trägt der Kamm allein
+        const buendel = (ax, az) => {
+            const d = Math.hypot(ax - p.x, az - p.z);
+            for (const [bis, k] of AK.halmBuendel) if (d < bis) return k;
+            return 0;
+        };
+        // die Sehne einer Strecke von a nach b (Welt) auf dem gezeichneten Boden (null: er steht dort noch nicht)
+        const sehne = (ax, az, bx, bz) => {
             const ya = this._bodenSichtAt(ax, az);
             const yb = this._bodenSichtAt(bx, bz);
-            if (ya == null || yb == null) return void K.fehlt++;
+            if (ya == null || yb == null) return null;
             const [dx, dz] = [bx - ax, bz - az];
             const len = Math.hypot(dx, dz);
-            const ziel = { ax, az, bx, bz, ya, yb, yaw: Math.atan2(dx, dz), pitch: -Math.atan2(yb - ya, len), len };
+            return { ax, az, bx, bz, ya, yb, yaw: Math.atan2(dx, dz), pitch: -Math.atan2(yb - ya, len), len };
+        };
+        // EINE Strecke: ein Kamm von a nach b (Welt) — der gewendete Grund unter der Frucht
+        const strecke = (ax, az, bx, bz, S, z) => {
+            const ziel = sehne(ax, az, bx, bz);
+            if (!ziel) return void K.fehlt++;
             // der Kamm (seine Sohle `sohleM` im Grund: die Strecke folgt der Sehne, der Boden dazwischen nicht)
             M.push([ziel, F.breiteM, F.hoeheM + AK.sohleM, -AK.sohleM]);
             const k = 1 + (AnazhRealm._ackerZahl(ax, az) - 0.5) * AK.streuErde;
             C.push(erde.map((b) => b * k));
             z.kaemme++;
-            // DIE FRUCHT STEHT AUF DEM KAMM (frucht S1): die Halme der Reihe (`_ackerHalme`) auf seinem First, so hoch wie der
-            // Stand des Gesetzes (`hoeheM`), so breit wie ihre Deckung (`deckung` × Abstand der Furchen), in seiner Farbe (grün im
-            // Schossen, gelb zur Reife, die Stoppel fahl) — im Kreis `halmNahM` um das Auge; dahinter trägt der Kamm allein
-            if (!S || !(S.deckung > 0) || !(S.hoeheM > 0) || !nahHalm(ax, az)) return;
+        };
+        // DIE FRUCHT STEHT IN DRILLREIHEN (getreide-feld, frucht S1 „Bestand in Reihen“): je Strecke einer Drillreihe (Abstand
+        // `bestand.reiheM`) die Pflanzen des Gesetzes (`_ackerHalme`: Saat × Feldaufgang je Meter Reihe, je Pflanze die Halme der
+        // Bestockung und ihre Blätter), so hoch wie der Stand (`hoeheM`), ihre Blätter so weit in die Zwischenreihe, wie die
+        // Deckung des Stands reicht (`deckung`: die Decke schließt sich mit dem Stadium), in seiner Farbe (grün im Schossen,
+        // gelb zur Reife, die Stoppel fahl). Bis hier stand je 0,3-m-Kamm EIN Fächer aus 30 Blättern je 1,5 m: 67 Halme/m², der
+        // Boden lag zwischen den Kämmen offen (frucht#1 R11 am e80f9c5d: 44 von 44 erkannt)
+        const halmStrecke = (ax, az, bx, bz, S, z, k) => {
+            const ziel = sehne(ax, az, bx, bz);
+            if (!ziel) return void K.fehlt++;
             const lin = AnazhRealm._srgbHexLinear(S.farbe);
             const kf = 1 + (AnazhRealm._ackerZahl(bx, bz) - 0.5) * AK.streuFarbe;
-            H.push([ziel, F.abstandM * S.deckung, S.hoeheM, F.hoeheM * AK.firstAnteil]);
+            H.push([
+                ziel,
+                BE.reiheM * k * (0.5 + 0.5 * Math.min(1, S.deckung / AK.deckeVoll)),
+                S.hoeheM,
+                F.hoeheM * AK.fussAnteil,
+            ]);
             HC.push(lin.map((b) => b * kf));
             z.frucht++;
+            z.halmeGezeichnet += AnazhRealm._ackerHalme().userData.halme;
         };
         for (const a of nah) {
             const ak = AnazhRealm._ackerSchluessel(a.x, a.z);
@@ -3208,6 +3253,10 @@ class AnazhRealm_siedlung_wege {
             const z = {
                 kaemme: 0,
                 frucht: 0,
+                halmeGezeichnet: 0,
+                drillreihen: 0,
+                halmeM2: P.ackerBestand().halmeM2,
+                reiheM: BE.reiheM,
                 reihen: 0,
                 stuecke: stuecke.length,
                 achsen: [],
@@ -3228,6 +3277,27 @@ class AnazhRealm_siedlung_wege {
                         if (achse ? unter(q, m, ab) : unter(m, q, ab)) continue;
                         const [A, B] = achse ? [welt(q, l), welt(q, l2)] : [welt(l, q), welt(l2, q)];
                         strecke(A[0], A[1], B[0], B[1], S, z);
+                    }
+                }
+                // die Drillreihen der Frucht über demselben Rechteck in derselben Zugrichtung (brach, vor dem Auflaufen: keine)
+                if (!S || !(S.deckung > 0) || !(S.hoeheM > 0)) return;
+                const nD = Math.floor((q1 - q0) / BE.reiheM);
+                const rD = (q1 - q0 - nD * BE.reiheM) / 2;
+                z.drillreihen += nD;
+                for (let l = l0; l < l1 - 0.05; l += AK.segM) {
+                    const l2 = Math.min(l1, l + AK.segM);
+                    const m = (l + l2) / 2;
+                    for (let k = 0; k < nD; k++) {
+                        const q = q0 + rD + (k + 0.5) * BE.reiheM;
+                        if (achse ? unter(q, m, ab) : unter(m, q, ab)) continue;
+                        const [A0, B0] = achse ? [welt(q, l), welt(q, l2)] : [welt(l, q), welt(l2, q)];
+                        const b = buendel((A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2);
+                        if (!b || k % b) continue;
+                        // das Bündel aus b Reihen steht in ihrer Mitte (am Rand des Ackers nur so viele, wie dort liegen)
+                        const n = Math.min(b, nD - k);
+                        const qm = q + ((n - 1) / 2) * BE.reiheM;
+                        const [A, B] = achse ? [welt(qm, l), welt(qm, l2)] : [welt(l, qm), welt(l2, qm)];
+                        halmStrecke(A[0], A[1], B[0], B[1], S, z, n);
                     }
                 }
             };
@@ -3343,15 +3413,22 @@ class AnazhRealm_siedlung_wege {
         g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
         return (AnazhRealm._ackerPrismaGeo = g);
     }
-    // DIE HALME EINER REIHE (die Form des Frucht-Pools): `ACKER_KOERPER.halm` — je Strecke `bueschel` Büschel längs z (±0,5, mit
-    // Zitter), je Büschel `blaetter` Blätter, jedes ein spitzes Dreieck von der Sohle y 0 bis zur Spitze y (`spitze`…1), geneigt um
-    // `neigM`, beidseitig (zwei Windungen, die Normale zum Himmel gekippt wie die Halme der Wiese). Gebaut im Maß der nominalen
-    // Strecke (Abstand der Furchen × `segM`, in Metern), damit ein Blatt nach der Skala der Instanz seine Breite in Metern hält.
+    // DIE PFLANZEN EINER DRILLREIHE (die Form des Frucht-Pools, getreide-feld): je Strecke `segM` die Pflanzen des Gesetzes
+    // (phyto `ackerBestand().jeReiheM` × segM, längs z geschichtet mit Zitter, quer ±`halm.quer` der Reihe um ihre Linie), je
+    // Pflanze die Halme der Bestockung — jeder ein schlankes Dreieck vom Fuß (Spitze nach unten, y 0) bis zur Ähre oben (Breite
+    // `halmBreiteM` × `halm.aehre`, Höhe `spitze`…1, geneigt um `neigM`) — und ihre Blätter (`blaetter`, Fuß bei `blattFuss`,
+    // die Spitze bei `blattSpitze` der Höhe quer bis `blattWeit` in die Zwischenreihe gebogen). Beidseitig (zwei Windungen, die
+    // Normale zum Himmel gekippt wie die Halme der Wiese). Gebaut in der Einheit der Instanz: x in Reihen-Breiten (`reiheM`), y
+    // in der Höhe des Stands, z in Strecken (`segM`) — die Instanz skaliert auf Meter, ihr Bündel (k Reihen) auf k-fache
+    // Breite. `userData.halme` die Halme je Strecke (die Leser: `_ackerKoerperTakt`, die Station).
     static _ackerHalme() {
         if (AnazhRealm._ackerHalmGeo) return AnazhRealm._ackerHalmGeo;
         const AK = AnazhRealm.ACKER_KOERPER;
         const HA = AK.halm;
-        const [sx, sz] = [globalThis.__phytoCore.ACKER_GESETZ.furche.abstandM, AK.segM];
+        const P = globalThis.__phytoCore;
+        const BE = P.ACKER_GESETZ.bestand;
+        const [sx, sz] = [BE.reiheM, AK.segM];
+        const pflanzen = Math.round(P.ackerBestand().jeReiheM * sz);
         const pos = [];
         const nor = [];
         const uv = [];
@@ -3361,39 +3438,58 @@ class AnazhRealm_siedlung_wege {
             s = Math.imul(s ^ (s >>> 13), 3266489909) >>> 0;
             return (s >>> 0) / 4294967296;
         };
+        // je Ecke: x in Metern (÷ reiheM), y relativ zur Höhe, z in Metern (÷ segM)
         const ecke = (p, n, v) => {
             pos.push(p[0] / sx, p[1], p[2] / sz);
             nor.push(...n);
             uv.push(v[0], v[1]);
         };
-        for (let b = 0; b < HA.bueschel; b++) {
-            const bx = (zuf() - 0.5) * sx * 0.7;
-            const bz = ((b + 0.25 + zuf() * 0.5) / HA.bueschel - 0.5) * sz;
-            for (let k = 0; k < HA.blaetter; k++) {
-                const th = ((k + zuf() * 0.6) / HA.blaetter) * Math.PI;
+        // ein Dreieck a–b–c beidseitig, die Normale der Ebene zum Himmel gekippt
+        const blatt = (a, b, c) => {
+            const [ux, uz] = [b[0] - a[0], b[2] - a[2]];
+            const l0 = Math.hypot(ux, uz) || 1;
+            for (const sg of [1, -1]) {
+                const [nx, ny, nz] = [(-uz / l0) * sg * HA.kipp, 1, (ux / l0) * sg * HA.kipp];
+                const l = Math.hypot(nx, ny, nz);
+                const n = [nx / l, ny / l, nz / l];
+                const [p, q] = sg > 0 ? [a, b] : [b, a];
+                ecke(p, n, [0, 0]);
+                ecke(q, n, [1, 0]);
+                ecke(c, n, [0.5, 1]);
+            }
+        };
+        let halme = 0;
+        for (let i = 0; i < pflanzen; i++) {
+            const px = (zuf() - 0.5) * 2 * HA.quer * sx;
+            const pz = ((i + zuf()) / pflanzen - 0.5) * sz;
+            for (let h = 0; h < BE.bestockung; h++) {
+                const th = zuf() * Math.PI;
                 const [ux, uz] = [Math.cos(th), Math.sin(th)];
                 const ph = zuf() * Math.PI * 2;
-                const nm = HA.neigM * (0.4 + zuf() * 0.6);
+                const nm = HA.neigM * (0.3 + zuf() * 0.7);
                 const top = HA.spitze + (1 - HA.spitze) * zuf();
-                const L = [bx - ux * HA.breitM, 0, bz - uz * HA.breitM];
-                const R = [bx + ux * HA.breitM, 0, bz + uz * HA.breitM];
-                const T = [bx + Math.cos(ph) * nm, top, bz + Math.sin(ph) * nm];
-                // die Normale der Blatt-Ebene (quer zu u), zum Himmel gekippt — je Seite gespiegelt
-                for (const sg of [1, -1]) {
-                    const [nx, ny, nz] = [-uz * sg * HA.kipp, 1, ux * sg * HA.kipp];
-                    const l = Math.hypot(nx, ny, nz);
-                    const n = [nx / l, ny / l, nz / l];
-                    const [a, c] = sg > 0 ? [L, R] : [R, L];
-                    ecke(a, n, [0, 0]);
-                    ecke(c, n, [1, 0]);
-                    ecke(T, n, [0.5, 1]);
-                }
+                const w = (BE.halmBreiteM * HA.aehre) / 2;
+                const [tx, tz] = [px + Math.cos(ph) * nm, pz + Math.sin(ph) * nm];
+                // der Halm: Fuß am Boden, die Ähre oben breit
+                blatt([tx - ux * w, top, tz - uz * w], [tx + ux * w, top, tz + uz * w], [px, 0, pz]);
+                halme++;
+            }
+            for (let b = 0; b < BE.blaetter; b++) {
+                const seite = b % 2 ? 1 : -1; // die Blätter stehen zweizeilig quer zur Reihe
+                const fy = HA.blattFuss[0] + (HA.blattFuss[1] - HA.blattFuss[0]) * zuf();
+                const ty = HA.blattSpitze[0] + (HA.blattSpitze[1] - HA.blattSpitze[0]) * zuf();
+                const wx = seite * HA.blattWeit * (0.5 + 0.5 * zuf()) * sx;
+                const wz = (zuf() - 0.5) * HA.blattWeit * sx;
+                const w = BE.blattBreiteM / 2;
+                blatt([px, fy, pz - w], [px, fy, pz + w], [px + wx, ty, pz + wz]);
             }
         }
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
         g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
         g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+        g.userData.halme = halme;
+        g.userData.pflanzen = pflanzen;
         return (AnazhRealm._ackerHalmGeo = g);
     }
 
@@ -3544,9 +3640,14 @@ AnazhRealm.STADT_FERNE = Object.freeze({
 // Stands in Tagen (darunter legt nichts neu), das Stück einer Hand (längs seiner Reihen · quer: vier Furchen) und die Streuung
 // der Farbe je Reihe. acker-kette 2: `streuErde` die Streuung der Erde je Kamm; `wieseWeicht` die Deckung des gemalten Ackers, ab
 // der Wiese und Nah-Streu ihm weichen (`_ackerGrund`, die halbe Deckung wie die Kante des Pflasters); die Halme der Frucht stehen
-// im Kreis `halmNahM` um das Auge (er wandert in Schritten `halmSchrittM`), ihr Fuß bei `firstAnteil` der Kamm-Höhe; `halm` die
-// Form einer Reihe je Strecke (`_ackerHalme`: Büschel, Blätter je Büschel, halbe Breite und Neigung des Blatts in Metern, die
-// kürzeste Spitze relativ, die Kippung der Normale zum Himmel) — 60 Dreiecke je Strecke.
+// in Drillreihen (getreide-feld): `halmBuendel` je Band [bis m vom Auge, Reihen je Instanz] — nah jede Reihe, dahinter k Reihen
+// k-fach breit in EINER Instanz (die Blattfläche je Boden bleibt, die Dreiecke fallen mit 1/k), jenseits 45 m trägt der Kamm
+// allein; der Kreis wandert in Schritten `halmSchrittM`, der Fuß bei `fussAnteil` der Kamm-Höhe (die Drillreihe läuft
+// über Kamm und Furche: ihr Fuß in der Mitte des Kamms); `deckeVoll` die Deckung des
+// Stands, bei der die Blätter die Zwischenreihe ganz erreichen; `halm` die Form der Pflanze (`_ackerHalme`: die Pflanze quer um
+// ±`quer` Reihen-Breiten, die Neigung des Halms in Metern, die kürzeste Spitze relativ, die Ähre als Vielfaches der Halm-Breite,
+// Fuß und Spitze des Blatts relativ zur Höhe, seine Weite in Reihen-Breiten, die Kippung der Normale zum Himmel) — 416 Dreiecke
+// je Strecke (52 Pflanzen, 104 Halme). Bis hier: je 0,3-m-Kamm 30 Blätter je 1,5 m, 67 Halme/m², 60 Dreiecke je Strecke.
 AnazhRealm.ACKER_KOERPER = Object.freeze({
     taktS: 0.5,
     nahM: 90,
@@ -3559,10 +3660,20 @@ AnazhRealm.ACKER_KOERPER = Object.freeze({
     streuErde: 0.12,
     erdeFeucht: 0.62,
     wieseWeicht: 0.5,
-    halmNahM: 45,
+    halmBuendel: Object.freeze([Object.freeze([10, 1]), Object.freeze([20, 2]), Object.freeze([45, 4])]),
     halmSchrittM: 8,
-    firstAnteil: 0.8,
-    halm: Object.freeze({ bueschel: 10, blaetter: 3, breitM: 0.012, neigM: 0.08, spitze: 0.65, kipp: 0.6 }),
+    fussAnteil: 0.5,
+    deckeVoll: 0.8,
+    halm: Object.freeze({
+        quer: 0.12,
+        neigM: 0.06,
+        spitze: 0.82,
+        aehre: 2.2,
+        blattFuss: Object.freeze([0.12, 0.45]),
+        blattSpitze: Object.freeze([0.4, 0.75]),
+        blattWeit: 0.5,
+        kipp: 0.6,
+    }),
 });
 AnazhRealm.LAUB_STREU = Object.freeze({
     texelM: Object.freeze([1, 4]),

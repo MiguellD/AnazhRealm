@@ -162,6 +162,7 @@ class AnazhRealm_studio_bruecke {
     // der Karte an die Platte (karte; sie backt seit S2 im Welt-Renderer, `_karteWeltBacken`) — EINE pending-Map, die reqIds
     // sind disjunkt.
     _foundryAntwort(f, m) {
+        if (m.reqId != null) this._foundryDienst(f, m.reqId);
         // ein Gesetzbuch der Bibliothek fällt im Faden beim Namen (Signatur, Auspacken, Namensraum, Laden) — laut, je Faden
         if (m.type === "buch-abgewiesen")
             this.log(`GESETZBUCH ${String(m.code).slice(0, 16)} abgewiesen: ${m.grund}`, "ERROR");
@@ -208,6 +209,22 @@ class AnazhRealm_studio_bruecke {
         }
         // die Antwort ist das Ereignis der Fristen: die Uhr des nächsten ihres Fadens läuft an (`_foundryUhren`)
         this._foundryUhren(f);
+    }
+    // DIE DIENSTZEIT EINER BAHN (die Tiefe der Pumpe, `_foundryPumpe`): je Antwort die Zeit seit ihrem Senden oder seit der
+    // vorigen Antwort derselben Bahn (die spätere: der Faden arbeitet seine Nachrichten nacheinander ab), geglättet je Bahn
+    // (`f.dienst`: {ende, ms}, ein Fünftel je Antwort).
+    _foundryDienst(f, reqId) {
+        const t0 = f.gesendet && f.gesendet.get(reqId);
+        if (t0 === undefined) return;
+        f.gesendet.delete(reqId);
+        const D = f.dienst || (f.dienst = new Map());
+        const b = this._foundryBahn(reqId);
+        const jetzt = performance.now();
+        const d = D.get(b) || { ende: 0, ms: 0 };
+        const s = jetzt - Math.max(t0, d.ende);
+        d.ende = jetzt;
+        d.ms = d.ms > 0 ? d.ms + (s - d.ms) * 0.2 : s;
+        D.set(b, d);
     }
     // DIE LIEFER-MARKE (pipeline.K4) am EINEN Weg jeder Lieferung: der Auftrag eines Körpers (`_foundryAuftrag`), wie seine
     // Antwort kam (`_foundryAntwort`: von der Platte · im Werk gebaut — die Schale stempelt `bau` an jeden Studio-Lauf · leer),
@@ -1594,8 +1611,10 @@ class AnazhRealm_studio_bruecke {
     // wartet in der Schlange (`_foundryAuftrag`), reist im Flug mit und wartet am Wächter (`_foundryIngestTakt`) — `_foundryNaeher`
     // hebt ihn, wo der Zug gerade steht, die EINE Wahl (`_foundryWahl`) liest ihn. Befund des B4-Prüfers: die Freigabe las das
     // `wo` aus dem Closure von `_foundryRequest`, ein naher Leser, der sich an einen fernen Zug hängte, blieb am Wächter hinten.
-    _foundryRang(wo, kopf) {
-        return wo && wo.rangSatz === true ? wo : { rangSatz: true, wo, kopf: kopf === true };
+    // `n` = wie viele Dinge seine Antwort an den Schirm bringt (ein Körper 1, der Plan eines Orts seine Häuser als Hülle): die
+    // Dringlichkeit (`_foundryAuftragD2`) teilt den Weg durch sie.
+    _foundryRang(wo, kopf, n) {
+        return wo && wo.rangSatz === true ? wo : { rangSatz: true, wo, kopf: kopf === true, n: n > 1 ? n : 1 };
     }
     // DAS BILD DER ANKUNFT (B-Blick, die EINE Frage): liegt der Leser (`wo`: Ort, Zahl d² mit Blick-Schlüssel oder ein
     // Rang-Datensatz) im Bild der Ankunft — was die Ankunfts-Kamera sieht (`_foundryAuftragD2` trägt vor dem Bild den Blick,
@@ -1672,22 +1691,28 @@ class AnazhRealm_studio_bruecke {
         while (q && q.length) q.shift().frei();
         return true;
     }
-    // DIE EINE WAHL der Foundry (Worker-Schlange `_foundryPumpe`, Freigabe `_tickFoundryIngest`): nah zuerst nach dem EINEN
-    // Rang (`_foundryAuftragD2`, vor dem ersten Weltbild der Blick zuerst), unter Gleichen FIFO, nie verhungert — wartet der
-    // Älteste (der erste, der `darf`) länger als FOUNDRY_ALTER_MS, geht er jedes zweite Mal (`halter.warteZug`), die Nahen
-    // bleiben vorn. Index, −1 wenn keiner darf. Bis B4-n1 ging die Freigabe FIFO (die Vorlagen des Leibs warteten hinter
-    // 13–24 Baum-Ergebnissen des Boden-Rings, Radeon kalt Leib 5,9 -> 7,1 s), danach in einer zweiten Wahl mit eigener
-    // Hunger-Regel (der Älteste immer zuerst); gate:takt T5 + T6 fahren Pumpe UND Freigabe.
+    // DIE EINE WAHL der Foundry (Worker-Schlange `_foundryPumpe`, Freigabe `_tickFoundryIngest`): dringlich zuerst nach dem EINEN
+    // Rang (`_foundryAuftragD2`: (Weg je Ding am Schirm)², vor dem ersten Weltbild der Blick zuerst), unter Gleichen FIFO, nie verhungert — wartet der
+    // Älteste (der erste, der `darf`) länger als FOUNDRY_ALTER_MS, wählt jedes zweite Mal (`halter.warteZug`) nur unter denen, die so
+    // lange warten (die Schlange steht in der Reihe der Ankunft: sie sind ihr Anfang) — kein Frischer geht öfter als jedes zweite
+    // Mal an einem Alten vorbei, unter den Alten gilt derselbe Rang. Index, −1 wenn keiner darf. Bis B4-n1 ging die Freigabe FIFO
+    // (die Vorlagen des Leibs warteten hinter 13–24 Baum-Ergebnissen des Boden-Rings, Radeon kalt Leib 5,9 -> 7,1 s), danach in
+    // einer zweiten Wahl mit eigener Hunger-Regel (der Älteste immer zuerst); bis stadt-zehntausend-5 ging jedes zweite Mal der
+    // Älteste selbst: stand die Schlange länger als FOUNDRY_ALTER_MS (headless an „dorf 7 10000“ 250 Aufträge, 30–60 s), lief
+    // die Hälfte der Wahlen FIFO, die Pläne der Ferne warteten 18–25 s beim Host. gate:takt T5 + T6 fahren Pumpe UND Freigabe.
     _foundryWahl(q, halter, darf) {
         let i = 0;
         if (darf) while (i < q.length && !darf(q[i])) i++;
         if (i >= q.length) return -1;
-        if (performance.now() - q[i].t > AnazhRealm.FOUNDRY_ALTER_MS && (halter.warteZug = !halter.warteZug)) return i;
+        const jetzt = performance.now();
+        const A = AnazhRealm.FOUNDRY_ALTER_MS;
+        const alt = jetzt - q[i].t > A && (halter.warteZug = !halter.warteZug);
         const bahn = this._bedarfBahn(); // der Stand der Bahn EINMAL je Wahl
-        let best = this._foundryAuftragD2(q[i].rang.wo, bahn);
+        let best = this._foundryAuftragD2(q[i].rang.wo, bahn, q[i].rang.n);
         for (let k = i + 1; k < q.length; k++) {
+            if (alt && !(jetzt - q[k].t > A)) break; // die Wahl der Alten endet am ersten Frischen
             if (darf && !darf(q[k])) continue;
-            const d2 = this._foundryAuftragD2(q[k].rang.wo, bahn);
+            const d2 = this._foundryAuftragD2(q[k].rang.wo, bahn, q[k].rang.n);
             if (d2 < best) {
                 best = d2;
                 i = k;
@@ -1851,7 +1876,15 @@ class AnazhRealm_studio_bruecke {
             this._foundryPumpe(f);
         });
     }
-    _foundryAuftragD2(wo, bahn) {
+    // DIE DRINGLICHKEIT (stadt-zehntausend-5): was ein Auftrag am Schirm entsperrt, durch seinen Weg — der Bildfehler eines Dings
+    // ist linear, seine Größe durch den Abstand (Cesium 3D Tiles: screen-space error = geometrischer Fehler · Schirmhöhe /
+    // (Abstand · 2 tan(fov/2))), `n` Dinge tragen n-mal den Fehler; der Rang ist sein Kehrwert, (D / n)² (`n` aus dem
+    // Rang-Datensatz, `_foundryRang`; ein Körper 1 — für ihn bleibt der Rang der Weg²). Der Plan einer fernen Kachel (n = ihre
+    // Häuser als Hülle) geht so vor die Stufe 3 EINES Hauses in 100–800 m: die grobe Stufe der ganzen Stadt vor der feinen eines
+    // Hauses (Cesium, „Faster 3D Tiles“ 2019: der Vorrang nach Bedeutung im Bild bringt in jedem Teil der Szene etwas ans Bild in
+    // etwa der halben Zeit). Bis hier rangierte nur der Weg: headless an „dorf 7 10000“ warteten die Pläne der Ferne 15–20 s beim
+    // Host hinter 86–115 Stufen 3 in 100–800 m.
+    _foundryAuftragD2(wo, bahn, n) {
         // eine Zahl trägt den Blick-Schlüssel ihres Lesers (`_blickRang`, die Karte) — wie beim Ort gilt er nur vor dem Bild
         if (typeof wo === "number") {
             const A = AnazhRealm.ERSTER_BLICK.ausserD2;
@@ -1861,7 +1894,8 @@ class AnazhRealm_studio_bruecke {
         const D = this._bedarfWeg(wo.x, wo.z, bahn);
         if (!Number.isFinite(D)) return Infinity;
         // DER BLICK ZUERST (B3d): bis das erste Weltbild steht, ist der Rang (im Blick, Bedarf²) — `_blickRang`
-        return D * D + this._blickRang(wo.x, wo.z);
+        const k = n > 1 ? D / n : D;
+        return k * k + this._blickRang(wo.x, wo.z);
     }
     // DER EINE RANG: ZEIT BIS BEDARF (w7-rang). Jede Schlange der Welt — Foundry, Wuchs, Saat, Karten, Bauten, Streu und Boden —
     // ordnet nach der Zeit, bis der Spieler ein Ding braucht: die Bahn ist der Spieler (wo der Rang bis hier maß) mit seinem Tempo-Vektor
@@ -2060,13 +2094,25 @@ class AnazhRealm_studio_bruecke {
         const K = this.state._weltbildDa ? AnazhRealm.FOUNDRY_IM_FLUG : AnazhRealm.FOUNDRY_IM_FLUG_ANKUNFT;
         const werke = [{ bahn: "werk", ziel: f.worker, k: 0 }];
         for (const h of f.helfer || []) if (h.bereit) werke.push({ bahn: "werk" + h.k, ziel: h.w, k: h.k });
+        // DIE TIEFE DER BAHN IST ZEIT (stadt-zehntausend-5): eine Bahn hält so viele im Flug, wie ihre Arbeit FOUNDRY_BAHN_VORLAUF_MS
+        // deckt — einer in Arbeit und so viele dahinter, wie ihre gemessene Dienstzeit (`_foundryDienst`) in den Vorlauf passt,
+        // höchstens K. Kleine Aufträge (der Vorrat des Boots, ms) füllen die Bahn bis K wie bisher (die Messung vom 03.10.: 2 im
+        // Flug 20,4 s, 12 im Flug 12,3 s); ein Auftrag von 0,4 s hält einen dahinter, die Wahl der Dringlichkeit fällt beim Host.
+        // Bis hier hielt jede Bahn K: headless an „dorf 7 10000“ warteten die Pläne der Ferne in der Bahn 6,4 s (Median, p90 15 s)
+        // hinter Stufen 3, die vor ihnen kamen — bei 0,6 s Rechnen je Plan.
+        const D = f.dienst;
+        const tiefe = (b) => {
+            const d = D && D.get(b);
+            return d && d.ms > 0 ? Math.min(K, 1 + Math.ceil(AnazhRealm.FOUNDRY_BAHN_VORLAUF_MS / d.ms)) : K;
+        };
         let frei = 0,
-            bahn = null;
+            bahn = null,
+            bahnLeer = false;
         // DER BLICK ZUERST (B3d): vor dem ersten Weltbild geht ein Auftrag außer Blick (sein Rang, `_blickRang`) nur in eine
         // LEERE Bahn — der Faden arbeitet seine Nachrichten nacheinander ab, und jeder Auftrag im Blick wartete hinter bis zu
         // FOUNDRY_IM_FLUG außer Blick (Radeon kalt am Kopf 1aebfc6e: 0 wartend, bis 33 im Werk, die Bauten im Blick bis 18 s)
         let leer = null;
-        const darf = (a) => (a.rang.kopf ? !!(leer || bahn) : !!bahn && (frei === K || this._rangImBild(a.rang)));
+        const darf = (a) => (a.rang.kopf ? !!(leer || bahn) : !!bahn && (bahnLeer || this._rangImBild(a.rang)));
         const koepfe = f.koepfe || (f.koepfe = new Set());
         while (q.length) {
             const im = new Map();
@@ -2080,14 +2126,16 @@ class AnazhRealm_studio_bruecke {
             if (f.recipes && !f.blattAtlas) im.set("werk", (im.get("werk") || 0) + 1); // das Werk malt den Atlas
             frei = 0;
             bahn = null;
+            bahnLeer = false;
             leer = null;
             for (const w of werke) {
                 const n = im.get(w.bahn) || 0;
                 if (!n && !leer) leer = w;
-                const fr = K - n;
+                const fr = tiefe(w.bahn) - n;
                 if (!mitKopf.has(w.bahn) && fr > frei) {
                     frei = fr;
                     bahn = w;
+                    bahnLeer = !n;
                 }
             }
             if (!bahn && !leer) return; // kein Faden mit Platz
@@ -2097,11 +2145,13 @@ class AnazhRealm_studio_bruecke {
             const ziel = a.rang.kopf ? leer || bahn : bahn;
             const reqId = a.praefix + (ziel.k ? "w" + ziel.k + "_" : "") + f.reqSeq++;
             f.pending.set(reqId, a.resolve);
+            (f.gesendet || (f.gesendet = new Map())).set(reqId, performance.now()); // die Uhr der Dienstzeit (`_foundryDienst`)
             if (a.rang.kopf) koepfe.add(reqId);
             try {
                 ziel.ziel.postMessage(Object.assign({ reqId }, a.msg));
             } catch (_e) {
                 f.pending.delete(reqId);
+                f.gesendet.delete(reqId);
                 a.resolve(null);
                 continue;
             }
@@ -3486,6 +3536,10 @@ AnazhRealm.FOUNDRY_IM_FLUG = 12;
 // Faden, während der andere leer steht; der Vorrat außer Blick geht dann ohnehin nur in eine leere Bahn (B3d).
 AnazhRealm.FOUNDRY_IM_FLUG_ANKUNFT = 2;
 AnazhRealm.FOUNDRY_ALTER_MS = 6000;
+// Die Tiefe je Bahn ist ZEIT (`_foundryPumpe`, `_foundryDienst`): so viele Aufträge, wie ihr gemessener Dienst in diesem Vorlauf
+// abarbeitet, +1 — W3C Long Tasks (2017): 50 ms ist die Schwelle einer langen Aufgabe; ein Dringender wartet in der Bahn nie
+// länger als einen Vorlauf auf den Faden (gemessen stadt-zehntausend-5: Plan-Exporte 6,4 s im Median hinter Stufen 3 in der Bahn).
+AnazhRealm.FOUNDRY_BAHN_VORLAUF_MS = 50;
 // Die Werk-Fäden (`_foundryHelfer`, K60): höchstens so viele Fäden bauen Körper (das Werk zählt mit), einer je vier Kerne.
 AnazhRealm.FOUNDRY_WERK_FAEDEN = 4;
 // Wie lange ein abgelaufener Auftrag als Geist seinen Faden hält (× seine Frist, `_foundryFrist`): auf CPU-Raster unter

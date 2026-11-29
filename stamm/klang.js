@@ -514,6 +514,9 @@ class AnazhRealm_klang {
             // der Raum am Ohr (klang.K3#2): Kronen, Bauten, Hang und Fels über dem Ohr — sein Nachhall (`umweltRaumNachhall`)
             raum: this._raumAmOhr(um, deckung),
             regen: wf.rain,
+            // der Stoff des Dachs über dem Ohr (regen-dach, Karte 2 erleben.kopplung.klang#1): derselbe Regen klingt auf Reet dumpf,
+            // auf Schiefer hell — klang `regenDach` liest ihn (`_dachAmOhr`; null unter offenem Himmel)
+            dach: this._dachAmOhr(um, px, py - AnazhRealm.PLAYER_FOOT_OFFSET, pz),
             sonne: this._sonnenRichtung().y, // die Sonnenhöhe (sin) der EINEN Tag-Achse, mit der Neigung der Bahn
             // die Wärme der Grillen (stoffe.K3): das EINE Temperatur-Feld an der Höhe des Spielers zu Saison und Uhr der Welt, mit
             // der Trägheit ihres Lebensraums (klang:UMWELT.stimmen.grille.traegTage, der Boden ihrer Röhre) — die Sommernacht der
@@ -768,6 +771,35 @@ class AnazhRealm_klang {
             fels: fels / R.strahlen,
             hoehle: S.hoehle,
         };
+    }
+
+    // DAS DACH ÜBER DEM OHR (regen-dach) → { stoff, anteil } oder null: je Bau des Schwenks (`um.raumStrahl.bauten`, die Bauten um den
+    // Anker, `_klangBauten` — keine eigene Frage ans Netz), dessen Hülle ihre Deckung trägt (fachwerk `deckungVon` → `huelle.deckung`),
+    // der Raumwinkel jeder Decke über dem Ohr (`_deckenVon`, dieselben Decken wie Dach-Pool und Nässe): Ω ≈ A·cos θ / r² mit
+    // cos θ = Höhe / r — der Anteil des Himmels, den die Deckung dem Ohr nimmt, ist ΣΩ / 2π (≤ 1). Der Stoff ist der des größten
+    // Raumwinkels. Kosten: die Bauten des Ankers × ihre Decken (gemerkt am Eintrag), nie die Weltgröße.
+    _dachAmOhr(um, px, fy, pz) {
+        const B = um && um.raumStrahl && um.raumStrahl.bauten;
+        if (!B) return null;
+        const ey = fy + AnazhRealm._umweltGesetz().UMWELT.raum.augeM;
+        const je = new Map();
+        let summe = 0;
+        for (const e of B.liste) {
+            const stoff = e && e._hausHuelle && e._hausHuelle.deckung;
+            if (!stoff) continue;
+            let w = 0;
+            for (const D of this._deckenVon(e)) {
+                const h = D.y - ey;
+                if (!(h > 0)) continue;
+                const r2 = (D.x - px) ** 2 + (D.z - pz) ** 2 + h * h;
+                w += Math.min(2 * Math.PI, (4 * D.ex * D.ez * h) / (r2 * Math.sqrt(r2)));
+            }
+            if (w > 0) (je.set(stoff, (je.get(stoff) || 0) + w), (summe += w));
+        }
+        if (!(summe > 0)) return null;
+        let stoff = null;
+        for (const [k, w] of je) if (stoff === null || w > je.get(stoff)) stoff = k;
+        return { stoff, anteil: Math.min(1, summe / (2 * Math.PI)) };
     }
 
     // DIE VERDECKUNG EINES RUFS (klang.K3#2): die Sichtlinie vom Ohr (Fuß + raum.augeM) zur Quelle (ihr Fuß + raum.quelleM) — schneidet

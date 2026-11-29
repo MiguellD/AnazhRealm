@@ -238,13 +238,18 @@ class AnazhRealm_wasser_hydro {
     // stand nie (die frühere Fenster-Linse, gate:ziel-zensus: „DER BAU STEHT NICHT: das Ufer im Blick"); seither steht das Netz nach der
     // Ankunft (letzter Wechsel Takt 84), 0 Kacheln fallen, die Faltung kostet einmal 5,4 ms. Ein Gedächtnis (der Zustand) faltet
     // nie neu. Hält eine Messung das Wetter oder spricht der Spieler sein Wort, zieht kein Zug: die Welt bleibt ohne Vergangenheit.
-    _pegelVergangenheit(x, z) {
+    // DIE VERGANGENHEIT IST SAAT + UHR (landmarken-9, gate:mp-sync (f) „pegel VERSCHIEDEN“): sie faltet an der Heimat der Saat (0, 0 —
+    // der Ort, an dem auch das Mittel des Klimas liest, `_regenMittel`), nie an der Lage des Spielers beim ersten Zug, und jeder
+    // Stand, der einen laufenden Pegel ohne Vergangenheit schriebe, faltet sie vorher (`_pegelZustand`). Bis hier faltete Seite A
+    // am Punkt ihrer Ankunft (34/−34), Seite B trug aus einem Stand vor ihrem ersten Zug den Zustand ohne Vergangenheit und faltete
+    // nie (die Sperre unten): 24 von 738 Zahlen der Tafel verschieden, 3 von 3 Läufen — die Welt war eine Funktion des Beobachters.
+    _pegelVergangenheit() {
         const st = this.state;
-        if (st.pegelZustand) return;
+        if (st.pegelZustand || st.wetterWort || this._messHalt()) return;
         const K = globalThis.__gelaendeCore;
         const normS = this._kalender().normS;
         const t0 = this._regenStempel()[0];
-        const S = this._regenVergangen(x, z, t0 - K.LAUF.fenster * normS, t0, []);
+        const S = this._regenVergangen(0, 0, t0 - K.LAUF.fenster * normS, t0, []);
         st.pegelZustand = K.pegelZustand(S, t0, normS, this._regenMittel(), null);
     }
 
@@ -309,6 +314,7 @@ class AnazhRealm_wasser_hydro {
         const st = this.state;
         const S = st.regenStempel;
         if (!(Array.isArray(S) && S.length >= 2) && !st.pegelZustand) return null;
+        this._pegelVergangenheit(); // ein laufender Pegel reist nie ohne seine Vergangenheit
         return globalThis.__gelaendeCore.pegelZustand(
             S,
             this._kalenderZeit(),
@@ -812,11 +818,37 @@ class AnazhRealm_wasser_hydro {
     // über dem Spiegel: seine Ecken kennen den Lauf nicht). Je Typ und Abfluss EIN Objekt (das Spektrum der Luft rechnet nur je
     // Wechsel neu, `_dayNightApplyLuft`). Bis unter-wasser trug die Welt zwei Hand-Tafeln: unter dem Spiegel
     // `WASSER_GESETZ.koerper` je Art (das Meer im Körper des Sees), darüber die Look-Zahl `wK` (für jedes Wasser dieselbe).
+    // DAS PLANKTON (karte2.leben.wasser.netz#2): stehendes Wasser trägt das Chlorophyll des EINEN Plankton-Gesetzes (gelaende-core
+    // `planktonTyp`) an der Breite der Welt (der Anker der Sonne, `_sonnenAnker`; vor ihm die Bühne wie die Sonne), der Phase des
+    // Jahrs (`seasonPhase`) und der Säule an (x, z) (Spiegel über dem Bett; `art` allein: die Säule des Typs) — der See blüht im
+    // Sommer, das Meer im Frühjahr; Bach und Fluss tragen keins. Je Klasse des Chlorophylls (2 %) EIN Objekt. Bis plankton-gesetz
+    // war die Trübe des Sees über vier Jahreszeiten dieselbe (1,061 1/m am Null-Renderer, 0,47 an der GTX 1060).
     _wasserMedium(x, z, art) {
         const K = globalThis.__gelaendeCore;
         const g = art ? { art, abfluss: 1 } : K.gewaesserAm(this._gelaende(), x, z);
+        let chl = null;
+        if (K.planktonRef(g.art)) {
+            const A = this._sonnenAnker;
+            const breite = A ? A.breite : __weltLicht.BUEHNE_BAHN.breite;
+            const neigung = A ? A.koerper.neigungRad : 0;
+            const p = typeof this.state.seasonPhase === "number" ? this.state.seasonPhase : 0.375;
+            let saeule = 0;
+            if (!art) {
+                const bett = this._voxelSurfaceY(x, z);
+                saeule = this._koerperWasser(x, z, bett) - bett;
+            }
+            const roh = K.planktonTyp(
+                g.art,
+                breite,
+                neigung,
+                p,
+                saeule > 0.05 ? saeule : 0,
+                Math.abs(this.state.gravity)
+            );
+            chl = Math.exp(Math.round(Math.log(Math.max(roh, 1e-3)) / 0.02) * 0.02);
+        }
         const memo = this._wasserMediumMemo || (this._wasserMediumMemo = new Map());
-        const key = g.art + ":" + g.abfluss;
+        const key = g.art + ":" + g.abfluss + ":" + (chl === null ? "-" : chl.toFixed(4));
         let m = memo.get(key);
         if (!m) {
             const SG = globalThis.__schmiedeCore.STOFF_GESETZ;
@@ -825,10 +857,11 @@ class AnazhRealm_wasser_hydro {
                 (salz) => SG.medium("wasser", salz),
                 SG.KANAL.map((l) => l * 1e9),
                 g.abfluss,
-                AnazhRealm.LUFT.kontrast
+                AnazhRealm.LUFT.kontrast,
+                chl
             );
             if (memo.size > 64) memo.clear();
-            memo.set(key, (m = Object.freeze(Object.assign({ art: g.art, abfluss: g.abfluss }, o))));
+            memo.set(key, (m = Object.freeze(Object.assign({ art: g.art, abfluss: g.abfluss, chl }, o))));
         }
         return m;
     }

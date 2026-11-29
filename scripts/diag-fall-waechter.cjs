@@ -667,6 +667,11 @@ async function probe(K) {
         );
     const T0 = window.__weltOrte("eben", { r: 6, spanne: 1, anzahl: 12, rMax: 300, abstand: 30 }).filter(frei).pop();
     const turm = { ...T0, bloecke: [], fehler: T0 ? undefined : "keine ebene Stelle ohne Bau" };
+    // DER KOPF EINER SÄULE (hang-halt 3): der jüngste Füll-Edit, dessen Säule (x, z) trägt — der Block des Turms, nie der jüngste Edit
+    // der WELT: der Hang schreibt mit (`_hangRutscht`, Feld-Akt „hang“), seine Edits landen zwischen zwei Klicks und im Warten auf den
+    // Fern-Ring. Bis hierher las die Probe `voxelEdits.at(-1)`: ging dort ein Hang ab, setzte sie die Krone auf seine Rutschung (CI
+    // Jobs 141271839059 und 141271400617: „(B2 Brücke Ego) RELOAD: 20 Edits“, die Krone 160,34 m vor wie nach dem Akt)
+    const kopfAm = (x, z) => st.worldMeta.voxelEdits.findLast((e) => e.mode === "fill" && Math.hypot(e.x - x, e.z - z) < e.r);
     // DER TURM auf der Unterlage, auf der der Spieler steht, in der Sicht `sicht` (B, B2)
     const turmBauen = async (turm, sicht) => {
         const pm = st.playerMesh.position;
@@ -680,8 +685,8 @@ async function probe(K) {
             for (const art of ["mousedown", "mouseup"])
                 cv.dispatchEvent(new MouseEvent(art, { button: 2, bubbles: true }));
             // DER BLICK UNTER DEN FUSS (BLIND): je Takt, auch im Flug, der gezeichnete Boden an der Säule des Leibs gegen die Krone
-            // des Blocks des Klicks (der letzte Edit) — keiner oder mehr als BLIND_M darunter: das Bild zeigt den Block nicht
-            const ed = st.worldMeta.voxelEdits.at(-1);
+            // des Blocks des Klicks (der Kopf der Säule des Turms) — keiner oder mehr als BLIND_M darunter: das Bild zeigt den Block nicht
+            const ed = kopfAm(turm.x, turm.z);
             let [s, b] = [0, 0];
             for (let i = 0; i < 120; i++) {
                 await takt();
@@ -1003,8 +1008,12 @@ async function probe(K) {
             const ringY = () => Math.max(...ecken.map((p) => F.geos[p.s].attributes.position.getY(p.li)));
             const lage = () => F.geos.map((g) => new Uint8Array(g.attributes.position.array.buffer.slice(0)));
             const [ring, vor] = [{ krone: r._voxelSurfaceY(t.x, t.z), vor: ringY() }, lage()];
+            // DIE WELT SCHREIBT MIT: ein Edit des Hangs (sein Schreiber `_addVoxelEdit`) 40 m quer neben dem Turm, ehe die Probe den
+            // Kopf liest — das Rennen, das in CI je Lauf mal fiel, steht in jedem Lauf (ein Leser des jüngsten Edits der Welt fällt ROT)
+            const [qx, qz] = Math.hypot(t.x, t.z) > 1 ? [t.x - (t.z / l) * 40, t.z + (t.x / l) * 40] : [t.x, t.z + 40]; // der Turm der Mitte: quer zu +x
+            r._addVoxelEdit(qx, r._voxelSurfaceY(qx, qz) + 0.5, qz, 1.5, "carve");
             // ein Block auf die Krone über das Verb des Spiels (der Mensch am Turm, die KI, ein Mitspieler: `voxel_fill`)
-            const kopf = st.worldMeta.voxelEdits[st.worldMeta.voxelEdits.length - 1];
+            const kopf = kopfAm(t.x, t.z);
             r.dslRun(["voxel_fill", kopf.x, ring.krone, kopf.z, K.turmR], { source: "human" });
             const krone2 = r._voxelSurfaceY(t.x, t.z);
             // DIE SCHNEEGRENZE IM FLUG: eine Stufe der Grenze (der EINE Weg des Schnee-Takts, `_fernRingNeuBestellen(fr, true)`)

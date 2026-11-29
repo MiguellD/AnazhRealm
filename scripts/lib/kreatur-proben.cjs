@@ -1320,7 +1320,7 @@ async function kreaturProben(r, T, opts) {
 
     // ── herde-bild: DIE ISOLIERTE BÜHNE DER HERDE, das Messgerät (Wort des Schöpfers 19.11.: „Bewegungen schienen schwach, wenig
     // Tiere in der Kamera … nichts isoliert geprüft?“). Kein Zwilling: derselbe Wurf wie `herde` (`_kreaturWurf`, die volle Kopfzahl
-    // des Kerns — Hirsch 7, Wolf 6 —, gezogen, bis der Wurf sie trägt), derselbe Kreatur-Takt (`takt`: `tierPose`, `verbandZug`, der
+    // der Spalte wald des Kerns — Hirsch 7, Wolf 6 —, gezogen, bis der Wurf sie trägt), derselbe Kreatur-Takt (`takt`: `tierPose`, `verbandZug`, der
     // Satz), kein Tier gehalten (`__offen` tiere gegen den Halter der Werkbank), im Modus des Spiels (`pfad`: nur dort flieht das
     // Wild den Menschen, `_kreaturMenschFlucht`). DIE KAMERA H: fest 40 m quer zur Anker-Achse (x durch den Wurf-Ort), 1,6 m über dem
     // Grund, der Blick auf den Schwerpunkt des Verbands (das Muster `kamera.A` der Rampe s2-hang30); dort steht der Spieler, wie im
@@ -1346,7 +1346,10 @@ async function kreaturProben(r, T, opts) {
             const wolfArt = opts?.art === "wolf";
             const seele = wolfArt ? "wolf" : "wesen";
             const gattung = A.TETRAPODA_SOUL_MAP[seele];
-            const soll = A._verhaltenGesetz().herde.wurf[gattung][1];
+            // die Kopfzahl der Bühne: das Maximum der Spalte wald des Kerns (tetrapoda HERDE_GESETZ — Hirsch 7, Wolf 6); die Bühne misst
+            // den Gang, nie die Größe der Herde (die misst tiere.masse#1 am offenen Hang)
+            const LH = A._lebensraumGesetz();
+            const soll = LH.herdeSpanne(gattung, 0, LH.H)[1];
             const KAM_M = taeter === "herde-bild-fern" ? 140 : 40; // Täter: die alte Kamera, 140 m fern
             const ZUST = ["stehen", "aesen", "ziehen", "flucht"];
             const ZEIGT = A._lebensraumGesetz().E.zeigt;
@@ -3435,6 +3438,202 @@ async function kreaturProben(r, T, opts) {
         return { gesetz, rudel, beute, suche };
     });
 
+    // ── windwahl (Karte 2 erleben.kopplung.wahrnehmung#2, wind-wahl): DIE BEUTE WÄHLT IHRE LAGE GEGEN DEN WIND — dieselbe Fahne, die
+    // den Jäger führt (`_scentAt` am EINEN Wind `_windAt`), liest die Beute: (A) die Lage am Takt wie die Station (das Kitz allein
+    // an 5 Orten um den Spieler × drei Läufe — der Wind, derselbe Wind = das Rauschen, der gedrehte Wind über die Hülle `_windAt`,
+    // die jeden Ruf zählt; je Lauf 300 Schritte): der Takt liest den Wind, und gedreht steht das Kitz anders als im Rauschen.
+    // (B) der Gegenlauf am Riss: Jagden des Rudels (vier Wölfe um ein Kitz, verbunden, der Spieler 150 m fern — die Jagden der
+    // Station wahrnehmung#1, `witterungJagd`; das Kitz rastet zuerst allein, dann steht das Rudel im Anlauf) mit der Wind-Wahl des
+    // Gesetzes und dieselben Jagden mit furcht.windWahl 0 (der EINE Regler im Memo des Verhaltens-Gesetzes, wie scentRangeM 0 den
+    // Gegenlauf der Witterung trägt); gezählt die Überlebenden ──
+    await buehne("windwahl", async (restore) => {
+        r.setGameMode("pfad");
+        ruhigSpieler();
+        const V0 = A._verhaltenGesetzMemo || (A._verhaltenGesetz(), A._verhaltenGesetzMemo);
+        // DER ALTE WEG als Täter: die Beute ohne Wind-Wahl (der Regler 0 im Gesetz, wie bis wind-wahl)
+        if (taeter === "windwahl-aus") {
+            A._verhaltenGesetzMemo = Object.assign({}, V0, { furcht: Object.assign({}, V0.furcht, { windWahl: 0 }) });
+            restore.push(() => (A._verhaltenGesetzMemo = V0));
+        }
+        const dt = 1 / 60;
+        // DER WIND DES TAGS: beide Teile im Wind eines bewölkten Tags (das Wort des Spielers „bewölkt“, `_setWeather` ohne Übergang;
+        // in Nasen-Höhe 1,5–5 m/s an der Mess-Wiese) — im sonnigen Tag (0,2–1,2 m/s) weht leiser Zug unter dem fühlbaren Wind
+        // (furcht.windWahlFuehlMS, Beaufort 2), die Beute hat keine Seite zu wählen (k 0)
+        const imWind = (fn) => {
+            const alt = s.weather;
+            const setze = (w) => {
+                s.weatherEffectTime = 0;
+                r._setWeather(w, "human");
+                window.__uebergangFaellt(r);
+            };
+            try {
+                setze(opts?.wetter || "cloudy");
+                return Object.assign({ wetter: s.weather }, fn());
+            } finally {
+                setze(alt);
+            }
+        };
+        const lage = await teil("lage", () => imWind(() => {
+            const ab = [];
+            const W = { dreh: false, rufe: 0 };
+            decke(
+                "_windAt",
+                (alt) =>
+                    function () {
+                        W.rufe++;
+                        const w = alt.apply(this, arguments);
+                        return W.dreh ? Object.assign({}, w, { x: -w.x, z: -w.z }) : w;
+                    },
+                ab
+            );
+            const L = [];
+            try {
+                for (const [dx, dz] of [[40, 25], [-35, 30], [30, -40], [-45, -20], [60, 0]]) { // prettier-ignore
+                    const je = {};
+                    for (const k of ["wind", "rausch", "dreh"]) {
+                        leer(1);
+                        W.dreh = k === "dreh";
+                        s.creatureAnimationTime = 100;
+                        r._creatureAiFrame = 0;
+                        const [x, z] = [P0.x + dx, P0.z + dz];
+                        const kz = tier({ x, y: r._voxelSurfaceY(x, z), z }, "wesen", 0.6);
+                        ruhig(kz);
+                        for (let i = 0; i < 300; i++) takt(dt);
+                        je[k] = { p: [kz.position.x, kz.position.z], weg: rund(Math.hypot(kz.position.x - x, kz.position.z - z), 2), taetig: kz.userData._taetigkeit || null }; // prettier-ignore
+                    }
+                    const d = (a, b) => rund(Math.hypot(je[a].p[0] - je[b].p[0], je[a].p[1] - je[b].p[1]), 3);
+                    L.push({ ort: [dx, dz], windM: d("wind", "dreh"), rauschM: d("wind", "rausch"), weg: je.wind.weg, taetig: je.wind.taetig });
+                }
+            } finally {
+                for (const f of ab.reverse()) f();
+                leer(1);
+            }
+            const mittel = (f) => rund(L.reduce((q, x) => q + x[f], 0) / L.length, 3);
+            return { laeufe: L.length * 3, windRufe: W.rufe, lageWindM: mittel("windM"), lageRauschM: mittel("rauschM"), je: L };
+        }));
+        await stelle({ lage }, "lage");
+        const jagd = await teil("jagd", () => {
+            // der Täter der stehenden Uhr fährt 8 Jagden: die taube Nase zeigt sich an jeder
+            const N = opts?.jagden || (taeter === "windwahl-uhr" ? 8 : 48);
+            // die Lage steht nach ihrer Rast (furcht.windWahlLageS) — 1,1 × trägt sie mit 3 s Rand (gezählt: `lagen`, die Jagden, in
+            // denen sie stand, als das Rudel kam); bis wind-wahl 2 rastete das Kitz 1,5 ×, ein Drittel der Arbeit, die niemand las
+            const RAST_S = 1.1 * A._verhaltenGesetz().furcht.windWahlLageS || 0;
+            // DER ANLAUF: das Rudel steht in der Witterung der Beute (0,9 × jagd.scentRangeM), aber vor seiner Pirsch — dort zahlt
+            // sich die Lage aus (das Auge, das windab wacht, die Flucht quer aus der Fahne); im Hetz-Ring entscheidet der Sprint
+            const ANLAUF_M = 0.9 * A._verhaltenGesetz().jagd.scentRangeM;
+            // DIE UHR DER JAGD (wind-wahl 2): die Sim-Uhr läuft mit jedem Takt (`s._simZeit`, wie der Schritt der Welt sie stellt,
+            // `_simZeit = currentTime`) — an ihr altert die Spur jedes Leibs (`_duftSpur`), und erst die gealterte Spur trägt eine
+            // Fahne (`_scentSpur`: r ≤ v·τ). Jede Jagd i beginnt an derselben Uhr T0 + i · 200 s, mit wie ohne Wind-Wahl: derselbe
+            // Wind, dieselben Böen, nur der Regler anders; T0 ist die Saat (`opts.saat`, `--saat`). Bis hier stand die Uhr auf 100 s:
+            // jede Spur trug τ = 0, die Nase der Beute (die Spur des Jägers, `_creatureWarinessEigen`) roch nie — das Kitz, das gegen den
+            // Wind äst, lief taub in das Rudel im Luv (an Saat 0 die Risse aus Luv und Seite, 3–7 m vor dem Biss gemerkt) — und der Lauf
+            // ohne Wind-Wahl erbte die Uhr, an der der Lauf mit ihr endete (ein anderer Wind)
+            const T0 = 100 + 10007 * (opts?.saat || 0);
+            const uhrDt = taeter === "windwahl-uhr" ? 0 : dt; // DER ALTE WEG als Täter: die Uhr steht
+            const nase = r._scentNase(A._verhaltenGesetz().jagd.scentRangeM);
+            const Z = { o: null };
+            const ab = [];
+            // DIE NASE DER BEUTE IM GEGENLAUF: gezählt jede Witterung einer Quelle mit Spur (die Fahne mit Laufzeit, die die Beute vom
+            // Jäger riecht) über der Schwelle der Nase (`_scentNase`)
+            decke(
+                "_scentAt",
+                (alt) =>
+                    function () {
+                        const g = alt.apply(this, arguments);
+                        if (Z.o && g >= nase.schwelle && arguments[2]?.[0]?.spur) Z.o.gerochen++;
+                        return g;
+                    },
+                ab
+            );
+            // DAS BILD DER JAGD (wind-wahl 4, dieselbe Regel wie JAGD_AN der Station): der Leib-Löser im festen Schritt FIXED_DT,
+            // der Kreatur-Takt einmal je Bild über 3 × FIXED_DT = 50 ms — das Spiel bei 20 Bildern je Sekunde, unter seinem Deckel
+            // TAKT_DECKEL_S 0,1 s; die Spur altert je SCENT.spurTaktS 1 s. Der Kreatur-Takt trug 97 % der Arbeit (60,4 von 62,5 s)
+            const BILD = 3;
+            const bildTakt = () => {
+                s._simZeit += uhrDt * BILD;
+                for (let b = 0; b < BILD; b++) {
+                    r._kreaturStossSchritt(dt);
+                    r._leibKontakte();
+                }
+                r.updateCreatures(dt * BILD);
+            };
+            const lauf = (gegen) => {
+                const V = A._verhaltenGesetzMemo;
+                if (gegen) A._verhaltenGesetzMemo = Object.assign({}, V, { furcht: Object.assign({}, V.furcht, { windWahl: 0 }) });
+                const o = { gegen, windWahl: A._verhaltenGesetz().furcht.windWahl ?? null, k: 0, n: 0, lagen: 0, jagden: 0, risse: 0, gerochen: 0, rissS: [] }; // prettier-ignore
+                Z.o = o;
+                try {
+                    for (let i = 0; i < N; i++) {
+                        leer(1);
+                        s.creatureAnimationTime = 100;
+                        s._simZeit = T0 + i * 200;
+                        r._creatureAiFrame = 0;
+                        s.emotionField = undefined;
+                        const w = (TAU * i) / N;
+                        const ort = frei(-60 + Math.cos(w) * 80, 40 + Math.sin(w) * 80, 25) || land(-60, 40);
+                        pm.set(ort.x + 150, r._voxelSurfaceY(ort.x + 150, ort.z + 20) + 1.8, ort.z + 20);
+                        const beute = tier(ort, "wesen", 0.6);
+                        ruhig(beute);
+                        // DIE RAST VOR DER JAGD: das Kitz allein, RAST_S Kreatur-Zeit — es wählt seine Lage (mit Wind-Wahl) oder steht
+                        // windblind (ohne); dann das Rudel ANLAUF_M um den Ort, an dem es steht
+                        for (let k = 0; k < RAST_S / dt; k += BILD) {
+                            ruhigSpieler();
+                            bildTakt();
+                        }
+                        const b0 = beute.position;
+                        const woelfe = [];
+                        for (let j = 0; j < 4; j++) {
+                            const a = Math.PI + (j - 1.5) * 0.5 + i * 0.7;
+                            const [x, z] = [b0.x + Math.cos(a) * ANLAUF_M, b0.z + Math.sin(a) * ANLAUF_M];
+                            woelfe.push(tier({ x, y: r._voxelSurfaceY(x, z), z }, "wolf"));
+                        }
+                        woelfe.forEach(ruhig);
+                        r._kreaturVerbinden(woelfe);
+                        o.n++;
+                        let hetze = false;
+                        const WW = r._kreaturWindWahl(beute);
+                        o.k += WW.k / N;
+                        o.lagen += WW.lage;
+                        // DAS ENDE DER ENTSCHIEDENEN JAGD (wind-wahl 3, dieselbe Regel wie JAGD_AN der Station): flieht das Kitz nicht,
+                        // pirscht und hetzt kein Wolf und steht das Rudel 5 s weiter als 1,5 × jagd.scentRangeM, ist die Jagd entschieden
+                        // (Saat 0 / 1: 30 % / 28 % der Schritte fallen, 0 Risse danach; bei 1,0 × riss an Saat 1 noch einer von 96 — die
+                        // Saaten 0–3 messen 1,54 · 1,65 · 1,90 · 1,64: die folgenden Jagden lesen andere Würfe, kein Riss fiel weg)
+                        const fernM = 1.5 * V.jagd.scentRangeM;
+                        let ruhigS = 0;
+                        for (let k = 0; k < 5400; k += BILD) {
+                            ruhigSpieler();
+                            bildTakt();
+                            if (woelfe.some((c) => c.userData._motionZustand === "hetzen")) hetze = true;
+                            if (s.leichname.includes(beute)) {
+                                o.risse++;
+                                o.rissS.push(rund(k * dt, 1));
+                                break;
+                            }
+                            const fern = beute.userData._motionZustand !== "flucht" && woelfe.every((c) => c.userData._motionZustand !== "jagd" && c.userData._motionZustand !== "hetzen" && Math.hypot(c.position.x - beute.position.x, c.position.z - beute.position.z) > fernM); // prettier-ignore
+                            if ((ruhigS = fern ? ruhigS + dt * BILD : 0) >= 5) break;
+                        }
+                        if (hetze) o.jagden++;
+                    }
+                } finally {
+                    A._verhaltenGesetzMemo = V;
+                    Z.o = null;
+                    leer(1);
+                }
+                o.k = rund(o.k, 2);
+                return o;
+            };
+            let mit, ohne;
+            try {
+                ({ mit, ohne } = imWind(() => ({ mit: lauf(false), ohne: lauf(true) })));
+            } finally {
+                for (const f of ab.reverse()) f();
+            }
+            const [um, uo] = [mit.n - mit.risse, ohne.n - ohne.risse];
+            return { wetter: opts?.wetter || "cloudy", saat: opts?.saat || 0, mit, ohne, faktor: uo > 0 ? rund(um / uo, 2) : um > 0 ? Infinity : null }; // prettier-ignore
+        });
+        return { lage, jagd };
+    });
+
     // ── rudel: DER SPIELER IST BEUTE im Wolfsrevier (oekologie.K4) — ein Rudel aus dem Wurf (`_kreaturWurf`, die Leine am
     // Wurf-Ort), der stehende Spieler 45 m vom Wurf-Ort (in der Witterung scentRangeM; die Neugier liest das Auge der Art);
     // höchstens 10 Spielminuten am echten Takt, davor je 2 s Frieden und leerer Anker. Die Ereignisse in Sekunden der Kreatur-Uhr: die
@@ -4033,13 +4232,27 @@ async function kreaturProben(r, T, opts) {
     // Anker (stadt 30 Häuser, sonst 300), der Spieler am Rand ihres Platzes (die volle Stadt: an ihrem Ursprung am Markt), bis
     // jeder Bewohner seinen Leib trägt, in der stehenden Welt. Leser: die Proben bewohner (`stadtTag`) und zielplan.
     const stadtAm = async (ort, wo) => {
+        // die Stadt eines anderen Messorts steht in dieser Welt (`STADT_ORT`: der Lauf wechselt die Welt mit dem Messort) — ROT
+        // beim Namen, nie eine zweite Stadt in ihrem Grundriss
+        if (window.__stadtVon && window.__stadtVon !== ort)
+            return { fehler: `${wo}: die Stadt von ${window.__stadtVon} steht in dieser Welt — ${ort} lief ohne frische Welt` };
+        window.__stadtVon = ort;
         const voll = ort !== "stadt";
-        const o = (await (await fetch("spec/profiband/haushalt.json")).json()).messorte.find((m) => m.id === ort);
-        const [seed, [x, z], nH] = [Number(o.gruendung.wort.split(" ")[1]), o.gruendung.anker, voll ? 300 : 30];
+        const orte = (await (await fetch("spec/profiband/haushalt.json")).json()).messorte.filter((m) => m.gruendung);
+        const o = orte.find((m) => m.id === ort);
+        const same = (m) => Number(m.gruendung.wort.split(" ")[1]);
+        const [seed, [x, z], nH] = [same(o), o.gruendung.anker, voll ? 300 : 30];
+        // die Stadt DIESES Orts: Same gleich und ihr Ursprung näher an seinem Anker als an dem jedes anderen Orts mit demselben
+        // Samen (stadt und stadt-voll tragen beide Same 7, 174 m auseinander — ein Kreis von 200 m nahm die Stadt des anderen)
+        // (ort-zeichen gründet dieselbe Stadt wie stadt-voll: derselbe Anker ist dieselbe Stadt, nie eine fremde)
+        const fremd = orte
+            .filter((m) => same(m) === seed && Math.hypot(m.gruendung.anker[0] - x, m.gruendung.anker[1] - z) > 1)
+            .map((m) => m.gruendung.anker);
         const S0 = () =>
-            [...(r._bewohnerSiedlungen || new Map()).values()].find(
-                (q) => q.plan.seed === seed && Math.hypot(q.ox - x, q.oz - z) < 200
-            );
+            [...(r._bewohnerSiedlungen || new Map()).values()]
+                .filter((q) => q.plan.seed === seed && Math.hypot(q.ox - x, q.oz - z) < 200)
+                .filter((q) => fremd.every(([fx, fz]) => Math.hypot(q.ox - x, q.oz - z) < Math.hypot(q.ox - fx, q.oz - fz)))
+                .sort((a, b) => Math.hypot(a.ox - x, a.oz - z) - Math.hypot(b.ox - x, b.oz - z))[0];
         if (!S0()) await r.spawnSettlement({ seed, nH, position: { x, y: 0, z } });
         const S = S0();
         if (!S || !amPlatz(S.ox, S.oz, S.plan.platz))
@@ -4302,6 +4515,7 @@ const PROBEN = [
     "jagdkreis",
     "mahl",
     "witterung",
+    "windwahl",
     "rudel",
     "querhang",
     "ferngang",
@@ -4681,6 +4895,33 @@ function urteil(name, z) {
             soll(!jagdSpieler.length, `der Wolf jagt den Spieler statt das Reh: ${jagdSpieler.join(", ")}`);
         }
     }
+    if (name === "windwahl") {
+        // DIE BEUTE WÄHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2): der Takt liest den Wind, gedreht steht
+        // das Kitz anders als im Rauschen zweier gleicher Läufe, und mit der Wind-Wahl überlebt die Beute ≥ 1,5× (der Richter der
+        // Sprosse) — an der laufenden Uhr, an der die Beute den Jäger riecht (wind-wahl 4: Rast 1,1 ×, das Ende der entschiedenen
+        // Jagd, das Bild 50 ms: Saat 0 Risse 8 ↔ 25 = 1,74, die Saaten 1–3 1,65 · 1,90 · 1,54; an der stehenden Uhr roch sie ihn nie,
+        // 1,24–1,37)
+        const L = z.lage;
+        soll(!!L, "die Lage fehlt");
+        if (L)
+            soll(
+                L.windRufe > 0 && L.lageWindM > L.lageRauschM + 0.05,
+                `die Beute wählt keine Lage gegen den Wind: der Kreatur-Takt rief _windAt in ${L.laeufe} × 300 Schritten an 5 Orten ${L.windRufe}×; mit gedrehtem Wind steht das Kitz nach 5 s im Mittel ${L.lageWindM} m anders, im Rauschen ${L.lageRauschM} m (Soll > Rauschen + 0,05 m)`
+            );
+        const J = z.jagd;
+        soll(!!J, "die Jagd fehlt");
+        if (J) {
+            const q = (x) => `${x.n - x.risse}/${x.n} überleben (${x.risse} Risse, ${x.jagden} Jagden mit Hetze)`;
+            soll(
+                J.mit.gerochen + J.ohne.gerochen > 0,
+                `die Nase der Beute steht im Gegenlauf: mit Wind-Wahl ${J.mit.gerochen}, ohne ${J.ohne.gerochen} Witterungen des Jägers über der Schwelle der Nase in ${J.mit.n} + ${J.ohne.n} Jagden (Soll > 0 — seine Spur altert an der Sim-Uhr; mit Wind-Wahl darf sie 0 sein: wer windab wacht, hat den Jäger im Auge, ehe die Nase gefragt wird)`
+            );
+            soll(
+                J.mit.n >= 48 && J.ohne.n === J.mit.n && J.mit.windWahl > 0 && J.ohne.windWahl === 0 && J.ohne.risse >= 2 && J.mit.risse < J.ohne.risse && J.faktor >= 1.5,
+                `die Beute überlebt ohne Wind-Wahl wie mit ihr: mit Wind-Wahl ${J.mit.windWahl}: ${q(J.mit)} · ohne (${J.ohne.windWahl}): ${q(J.ohne)} · Faktor ${J.faktor} an Saat ${J.saat} (Soll ≥ 1,5 und weniger Risse an 48 Jagden, der Gegenlauf reißt ≥ 2)`
+            );
+        }
+    }
     if (name === "jagdkreis" || name === "mahl") {
         const R = z.riss;
         // DAS BAND DER NATUR (MacNulty et al. 2012, `Q.band` aus der Probe): ein Wolf reißt den gesunden Hirsch selten, vier ein
@@ -4918,6 +5159,11 @@ const TAETER = {
         ["beute-ohne-nase", /die Beute wittert nicht/],
         ["fahne-ohne-laufzeit", /die Fahne ohne Laufzeit/],
     ],
+    windwahl: [
+        ["windwahl-aus", /die Beute wählt keine Lage gegen den Wind/],
+        // die stehende Sim-Uhr der Jagd (bis wind-wahl 2): keine Spur altert, die Beute riecht den Jäger nie
+        ["windwahl-uhr", /die Nase der Beute steht im Gegenlauf: mit Wind-Wahl 0, ohne 0 /, ["jagd"]],
+    ],
     rudel: [
         ["rudel", /umstellt nicht/],
         ["rudel-beute", /pirscht den Spieler nicht/],
@@ -4963,5 +5209,6 @@ module.exports = {
     TAETER: Object.assign(TAETER, LEBEN.TAETER, MENSCH.TAETER, { "zielplan@stadt-voll": LEBEN.TAETER.zielplan }),
     // die Probe mit EINEM Lauf im Selbsttest: alle ihre Täter in ihm, das Urteil je Täter an seiner Sicht (`sicht`)
     EIN_LAUF: [...MENSCH.EIN_LAUF, ...LEBEN.EIN_LAUF],
+    STADT_ORT: MENSCH.STADT_ORT,
     urteil,
 };

@@ -1,0 +1,22 @@
+--- a/k2-mensch-nahrung.js	2026-11-29 08:10:30.921816257 +0000
++++ b/k2-mensch-nahrung.js	2026-11-29 08:11:22.326571606 +0000
+@@ -746,6 +746,19 @@
+             await K.schritt(1, async () => {
+                 if (kultur() < 1) return K.nicht(1, { n: 0, fehlt: "eine Kulturpflanze auf einem Acker: der gemalte Acker trägt keine Halme der Frucht (" + artText() + ", Kontrolle im Ring " + (r().ring + r().wiRing) + ") — der Körper des Ackers (siedlung-wege `_ackerKoerperTakt`) stellt keine Frucht" });
+                 const b = await K.bild(1, r().pose, { wahl: 0 });
++                // DIE REIHEN IM BILDSPEKTRUM (Richter „≥ 3σ“): der Leser scripts/lib/reihen-spektrum.cjs des Spiel-Baums am Mess-Kopf
++                // (Perspektiv-Faltung zum Fluchtpunkt, Null aus zyklisch versetzten Zeilen; sein Selbsttest steht in gate:koerper-kern C7)
++                // am Bild der Pose. DER STAND: S1 fährt am Stand, den die Bühne der Werkbank für jedes Bild hält (Mittag · Sonne · Sommer,
++                // `__buehne`, k4-bild.cjs:16) — Phase 0,375 = Tag 137 nach der Frühlings-Saat, BBCH 89 Vollreife (0,85 m, Deckung 0,8;
++                // phyto-core ACKER_GESETZ.frucht.stuetzen); die Sprosse stellt keine eigene Jahreszeit. Am reifen Feld liest das Foto die Reihen
++                // schwach (Commons geograph 6764044, geschlossene Decke: z 0,8; Flickr RaeAllen, Reihen nur in der Fahrgasse: z 3,0), der
++                // junge Bestand stark (geograph 7594527: z 6,2; geograph 4290227: z 10,3) — der Acker der Welt liest am Reife-Stand z 8,0
++                // (GTX 1060, 230f051f) und 8,4 (Radeon, 8f9ab78e): die Reihen stehen, das Blindurteil richtet, ob er zu regelmäßig reift
++                const { reihenSpektrum } = require(require("path").resolve("scripts/lib/reihen-spektrum.cjs"));
++                const { pngLesen } = require(require("path").resolve("scripts/lib/abnahme-urteil.cjs"));
++                const sp = reihenSpektrum(pngLesen(require("fs").readFileSync(b.datei)));
++                H.zeile("Reihen im Bildspektrum: z " + sp.z + " gegen 3σ (S " + sp.echt + ", Null " + sp.nullM + " ± " + sp.nullS + ") am Stand Tag 137, BBCH 89");
++                if (!(sp.z >= 3)) return K.nicht(1, { n: kultur(), fehlt: "Reihen im Bildspektrum z " + sp.z + " < 3σ an der Pose S1 (" + artText() + ")" });
+                 K.auge(1, { bild: b.datei, pose: "3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte", mass: kultur() + " Pflanzen im Acker (" + artText() + ")" });
+             });
+         },

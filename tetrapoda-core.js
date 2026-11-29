@@ -198,6 +198,21 @@
             fleeRadius: 14, // m — innerhalb davon flieht ein verschrecktes Wesen aktiv
             combatFearWariness: 1.5, // ein getroffenes Wesen ist garantiert ueber der Flucht-Schwelle
             fearSec: 5, // s — wie lange die Kampf-Furcht (fearUntil) anhaelt
+            // DIE BEUTE WAEHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2, wind-wahl, additiv): dieselbe Fahne,
+            // die den Jaeger fuehrt (_scentAt am EINEN Wind), liest die Beute — sie aest gegen den Wind (die Nase deckt, was vor ihr
+            // liegt, die Fahne ihres Leibs zieht hinter sie); steht ihre Lage (windWahlLageS), wacht ihr Auge, wo die Nase nicht
+            // traegt, und sie flieht quer aus ihrer Fahne, wo der Jaeger in ihr steht. windWahl ist das Gewicht der Zuege, getragen
+            // von der Schaerfe der Fahne (1 − σ/u: in der Windstille gibt es keine Seite);
+            // 0 = die windblinde Beute bis wind-wahl. Mech 1966 (Isle Royale): die Woelfe zogen gegen den Wind auf ihre Beute, die
+            // Elche merkten sie in 7 Jagden zuerst ueber den Geruch und verliessen den Ort.
+            windWahl: 0.5,
+            // DIE RAST DER LAGE (wind-wahl): so lange steht die Beute ohne Flucht im Wind mit Seite, bis ihr Auge die Seite windab
+            // bewacht, die ihr die Nase nicht traegt (der Anstieg linear; Flucht und Windstille beginnen sie neu) — die eben
+            // angekommene Beute hat keine Lage gewaehlt, ihr bleibt der Jaeger windab ungemerkt (die Witterung #1)
+            windWahlLageS: 30,
+            // DER FUEHLBARE WIND (Beaufort, WMO: Stufe 1 „leiser Zug" 0,3–1,5 m/s zeigt die Richtung nur im Rauch, keine Windfahne
+            // dreht sich; ab Stufe 2 „leichte Brise" 1,6 m/s fuehlt das Gesicht den Wind): darunter hat die Beute keine Seite zu waehlen
+            windWahlFuehlMS: 1.6,
         },
         temperament: {
             // DAS TEMPERAMENT DER GATTUNG (Welle LF 08.10., VERTRAGS-AKT): aus der Ernaehrung (Dial diet) und der EINEN
@@ -280,7 +295,7 @@
             fensterRaum: 2.5, // × Paar-Raum — bis dahin zieht die Schar zusammen
             gewicht: 0.5, // × Tempo des Tiers — der Zug je Nachbar
             maxNachbarn: 6, // Kohaesions-Budget je Wesen (dann bricht der Scan ab)
-            wurf: { wolf: [3, 6], deer: [3, 7], fox: [1, 1], bear: [1, 1], abstandRaum: 1.3 }, // DIE GEBURT WIRFT GRUPPEN (G4a 16.10., additiv): Kopfzahl [min, max] je Gattung — das Rudel 3–6 (Mech & Boitani 2003; zu viert jagt es am besten, MacNulty et al. 2014), das Kahlwild-Rudel 3–7 (Clutton-Brock et al. 1982), Fuchs und Baer einzeln; der Abstand der Geworfenen in Paar-Raeumen (ausserhalb des Raums, im Fenster fensterRaum)
+            wurf: { abstandRaum: 1.3 }, // DIE GEBURT WIRFT GRUPPEN (G4a 16.10.): der Abstand der Geworfenen in Paar-Raeumen (ausserhalb des Raums, im Fenster fensterRaum); die Kopfzahl ist Art × Lebensraum (HERDE_GESETZ, tiere.masse#1)
         },
         wasser: {
             tiefenScheuM: 1.5, // m — tiefer scheut das Wesen die Tiefe und strebt zum Ufer
@@ -2203,6 +2218,46 @@
         var g = L.gattung[gattung];
         return g && g[klasse] ? g[klasse] * (L.haeufigkeit[gattung] || 0) : 0;
     }
+    // DIE GROESSE DER HERDE (leben.tiere.masse#1 · erbe#2, additiv — HERDE_GESETZ wohnt nicht in VERHALTEN; die Kopfzahl
+    // [min, max] je Gattung fiel dort aus herde.wurf, dort bleibt nur der Abstand der Geworfenen): die Kopfzahl einer Gruppe ist
+    // eine Funktion von ART und LEBENSRAUM, kein Wurf aus einem festen Band. Im offenen Land bilden Pflanzenfresser grosse
+    // Herden, im geschlossenen kleine (Jarman 1974, Behaviour 48: 215; phylogenetisch bestaetigt: „Social organization in ungulates:
+    // Revisiting Jarman's hypotheses“, J. Evol. Biol. 2021, doi 10.1111/jeb.13782); das Rotwild des Walds steht in kleinen Gruppen, das des offenen Hügellands in Gruppen bis 40 (The Mammal Society,
+    // Red Deer). Die OFFENHEIT eines Orts ist die Lücke im Kronendach: o = 1 − sd / waldSd (sd die Bestandsdichte des Walds
+    // am Ort, LEBENSRAUM_GESETZ.waldSd ihr Wald), auf [0, 1] geklemmt. Je Gattung zwei Spannen: wald (o = 0) und offen (o = 1),
+    // dazwischen linear, ganzzahlig gerundet; EIN Zug u ∈ [0, 1) waehlt die Kopfzahl gleichverteilt in der Spanne des Orts.
+    // Rotwild wald [3, 7] ist das Kahlwild-Rudel von Clutton-Brock et al. 1982 (das alte Band von herde.wurf), offen [10, 40]
+    // (die untere 10 ist eine Annahme des Gesetzes — „Rudel, Kahlwild“ der Karte, die obere die Mammal Society). Rudel,
+    // Fuchs und Baer haengen nicht am Kronendach (der Wolf jagt aus dem Wald, MacNulty et al. 2014: zu viert am besten):
+    // ihre beiden Spannen sind gleich. Die Tragfaehigkeit (die mittlere Gruppe waechst mit der Dichte^(2/3), Pépin & Gerard
+    // 2008, Anim. Behav. 75: 361) liest dieses Gesetz noch nicht.
+    var HERDE_GESETZ = Object.freeze({
+        gattung: Object.freeze({
+            deer: Object.freeze({ wald: Object.freeze([3, 7]), offen: Object.freeze([10, 40]) }),
+            wolf: Object.freeze({ wald: Object.freeze([3, 6]), offen: Object.freeze([3, 6]) }),
+            fox: Object.freeze({ wald: Object.freeze([1, 1]), offen: Object.freeze([1, 1]) }),
+            bear: Object.freeze({ wald: Object.freeze([1, 1]), offen: Object.freeze([1, 1]) }),
+        }),
+    });
+    // sd = die Bestandsdichte des Walds am Ort (0..1). Liefert die Offenheit o ∈ [0, 1].
+    function offenheit(sd, L) {
+        if (!Number.isFinite(sd)) throw new Error("offenheit: Bestandsdichte " + sd);
+        var o = 1 - sd / L.waldSd;
+        return o > 0 ? (o < 1 ? o : 1) : 0;
+    }
+    // Liefert die Spanne [min, max] der Kopfzahl der Gattung an der Offenheit o, null fuer eine Gattung ohne Zeile.
+    function herdeSpanne(gattung, o, H) {
+        var g = H.gattung[gattung];
+        if (!g) return null;
+        var q = o > 0 ? (o < 1 ? o : 1) : 0;
+        return [Math.round(g.wald[0] + (g.offen[0] - g.wald[0]) * q), Math.round(g.wald[1] + (g.offen[1] - g.wald[1]) * q)];
+    }
+    // zug = der Zufall des Wirts (eine Funktion → [0, 1)), gerufen genau einmal, wenn die Gattung eine Zeile traegt (ohne Zeile:
+    // ein Tier, kein Zug — der Strom des Wirts bleibt). Liefert die Kopfzahl der Gruppe.
+    function herdeKopf(gattung, o, zug, H) {
+        var s = herdeSpanne(gattung, o, H);
+        return s ? s[0] + Math.floor(zug() * (s[1] - s[0] + 1)) : 1;
+    }
     // DIE STOERUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, additiv): ein gebautes Werk senkt das Leben um sich, abklingend mit
     // dem Abstand — die Zone des Einflusses menschlicher Bauten auf das Wild (Benitez-Lopez, Alkemade & Verweij 2010, Biol.
     // Conserv. 143: 1307, Meta-Analyse von 49 Studien: Saeuger weniger bis ~5 km, Voegel bis ~1 km um Bauten und Wege; Rotwild
@@ -2979,7 +3034,97 @@
         nahM: 48,
         zelleJeTakt: 48,
         leib: Object.freeze({ groesse: [0.06, 0.075, 0.3], farbe: 0x6b6a52, glieder: [0.75, 1, 0.8, 0.45], ueberlapp: 1.8 }),
+        // DAS NETZ IM WASSER (karte2.leben.wasser.netz#3): der Fisch folgt der Primärproduktion (fischNetz). Ryther 1969 (Science
+        // 166:72, „Photosynthesis and fish production in the sea“): drei Provinzen [PP gC m⁻² a⁻¹, Stufen vom Plankton zum Fisch,
+        // Transfer je Stufe] — der offene Ozean 50 · 5 · 10 %, die Küste 100 · 3 · 15 %, der Auftrieb 300 · 1,5 · 20 %; dazwischen
+        // über ln PP, jenseits gehalten (Chassot et al. 2010, Ecol. Lett. 13:495: der Fang folgt der Primärproduktion, die Kette
+        // kürzt sich mit ihr). Frischgewicht je Kohlenstoff nassJeC 10 (Ryther 1969); die Biomasse des Schwarms = Produktion ÷
+        // Umsatz pb 1/a (Schwarmfische, Sardelle bis Hering, 1–2 1/a; gesetzt am Rand); der Räuber eine Stufe darüber. DER
+        // SCHWARM IM STEHENDEN WASSER (stamm `_fischZelle`): eine Zelle trägt ihn mit anteil × Biomasse ÷ Biomasse der
+        // Auftriebs-Provinz (der volle Schwarm), je Stand schwarmGlieder Fische.
+        netz: Object.freeze({
+            provinzen: Object.freeze([Object.freeze([50, 5, 0.1]), Object.freeze([100, 3, 0.15]), Object.freeze([300, 1.5, 0.2])]),
+            nassJeC: 10,
+            pb: 1,
+            schwarmGlieder: Object.freeze([4, 8]),
+        }),
+        // DIE ZÜGE DES JAHRS (karte2.leben.wasser.rhythmen#3): Funktionen der Jahreszeit und des Planeten (fischZug), gelesen über das
+        // Temperatur-Feld des Wassers (gelaende-core `temperaturFeld` mit der Trägheit des Wasserkörpers, `wasserKoerper`).
+        // DER LACHS (anadrom, Quinn 2005 „The Behavior and Ecology of Pacific Salmon and Trout“): er steigt zum Laichen flussauf, wenn
+        // das fallende Wasser des Herbstes in sein Laich-Band tritt — Rotlachs 10,6–12,8 °C (Bjornn & Reiser 1991, AFS Spec. Publ.
+        // 19:83, Tafel der Laich-Temperaturen); er steht im Fluss, bis das Wasser unter das Band fällt. Je Stand im Lauf zugGlieder
+        // Lachse dazu, ihr Leib leibM (Rotlachs, adult ≈ 0,6 m: Quinn 2005).
+        // DER BARTENWAL (Corkeron & Connor 1999, Mar. Mamm. Sci. 15:1228): er frisst im warmen Halbjahr des polaren Meers (die Welle
+        // des Meers mit der Trägheit seiner Schicht — der Krill folgt dem Wasser, nicht dem Licht) und zieht im kalten in die Tropen;
+        // der Weg von futterGrad nach tropenGrad Breite (Buckelwal: Futtergrund 55–70°, Brut 15–25°) mit kmh (ziehende Buckelwale
+        // 4–5 km/h, Noad & Cato 2007, Mar. Mamm. Sci. 23:481).
+        zug: Object.freeze({
+            lachs: Object.freeze({ laichC: Object.freeze([10.6, 12.8]), zugGlieder: Object.freeze([2, 4]), leibM: 0.6 }),
+            wal: Object.freeze({ futterGrad: 60, tropenGrad: 20, kmh: 4.5, kmJeGrad: 111.2 }),
+        }),
     });
+    // DIE ZÜGE AM ORT (FISCH_GESETZ.zug): fluss = das Temperatur-Feld des Laufs, meer = das des Meers (gelaende-core `temperaturFeld`:
+    // { mittel, kuehlung, jahr: { amp, gipfel, spaet } }, die Welle T = mittel − kuehlung + amp·cos(2π(p − gipfel) − spaet) über der
+    // Phase p des Jahrs, 0 = das lokale Frühlings-Äquinoktium), jahrTage die Länge des Jahrs → { lachs: { an, bis } | null (das
+    // Wasser tritt nie fallend in das Band), walPol, walTropen, reise } — Phasen 0..1 (reise: die Dauer des Wegs in Phase).
+    function fischZug(fluss, meer, jahrTage, F) {
+        var Z = F.zug,
+            TAU = 6.283185307179586,
+            frac = function (v) {
+                return ((v % 1) + 1) % 1;
+            };
+        var lachs = null;
+        if (fluss && fluss.jahr.amp > 0) {
+            var m = fluss.mittel - fluss.kuehlung,
+                A = fluss.jahr.amp,
+                g = fluss.jahr.gipfel,
+                sp = fluss.jahr.spaet,
+                lo = Z.lachs.laichC[0],
+                hi = Z.lachs.laichC[1];
+            // der Gipfel des Wassers liegt bei p = gipfel + spaet/2π; fallend kreuzt es T bei acos((T − m)/A)
+            var bei = function (T) {
+                var x = (T - m) / A;
+                return x >= 1 ? 0 : x <= -1 ? null : Math.acos(x);
+            };
+            var aHi = bei(hi),
+                aLo = bei(lo);
+            if (aHi !== null && m + A >= lo && aLo !== null)
+                lachs = { an: frac(g + (aHi + sp) / TAU), bis: frac(g + (aLo + sp) / TAU) };
+        }
+        var W = Z.wal,
+            reise = (((W.futterGrad - W.tropenGrad) * W.kmJeGrad) / W.kmh / 24) / jahrTage,
+            mg = meer.jahr.gipfel + meer.jahr.spaet / TAU;
+        return { lachs: lachs, walPol: frac(mg - 0.25), walTropen: frac(mg + 0.25 + reise), reise: reise };
+    }
+    // DAS NETZ AN EINEM ORT (FISCH_GESETZ.netz, Ryther 1969): pp = die Primärproduktion der Säule (gC m⁻² a⁻¹, gelaende-core
+    // `planktonJahr` .pp) → { stufen, transfer, fischC (gC m⁻² a⁻¹, die Produktion des Schwarms), schwarmG und raeuberG (g Frisch-
+    // gewicht m⁻², Biomasse), voll (0..1: der Schwarm gegen die Auftriebs-Provinz) }. Ohne Produktion (0, null) trägt der Ort keinen.
+    function fischNetz(pp, F) {
+        var N = F.netz,
+            P = N.provinzen,
+            n = P.length;
+        var top = P[n - 1],
+            vollG = (top[0] * Math.pow(top[2], top[1]) * N.nassJeC) / N.pb;
+        if (!(pp > 0)) return { stufen: null, transfer: null, fischC: 0, schwarmG: 0, raeuberG: 0, voll: 0 };
+        var st, tr;
+        if (pp <= P[0][0]) {
+            st = P[0][1];
+            tr = P[0][2];
+        } else if (pp >= top[0]) {
+            st = top[1];
+            tr = top[2];
+        } else
+            for (var i = 1; i < n; i++)
+                if (pp <= P[i][0]) {
+                    var w = Math.log(pp / P[i - 1][0]) / Math.log(P[i][0] / P[i - 1][0]);
+                    st = P[i - 1][1] + w * (P[i][1] - P[i - 1][1]);
+                    tr = P[i - 1][2] + w * (P[i][2] - P[i - 1][2]);
+                    break;
+                }
+        var fischC = pp * Math.pow(tr, st),
+            schwarmG = (fischC * N.nassJeC) / N.pb;
+        return { stufen: st, transfer: tr, fischC: fischC, schwarmG: schwarmG, raeuberG: schwarmG * tr, voll: Math.min(1, schwarmG / vollG) };
+    }
     // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
     // (st null ohne Tempo — der stehende Fisch schlägt nicht).
     function fischWelle(U, F) {
@@ -3000,7 +3145,7 @@
     function fischLeib(f, F, out) {
         var W = F.welle,
             h = W.huelle,
-            L = F.leib.groesse[2],
+            L = F.leib.groesse[2] * (f.mass > 0 ? f.mass : 1),
             n = F.leib.glieder.length,
             r = Math.min(0.5, F.leib.ueberlapp / (2 * n)),
             k = 6.283185307179586 / W.wellenL,
@@ -6001,6 +6146,10 @@
         bodenKlasse: bodenKlasse,
         bodenKlasseAm: bodenKlasseAm,
         lebensraum: lebensraum,
+        HERDE_GESETZ: HERDE_GESETZ,
+        offenheit: offenheit,
+        herdeSpanne: herdeSpanne,
+        herdeKopf: herdeKopf,
         STOERUNG_GESETZ: STOERUNG_GESETZ,
         stoerung: stoerung,
         lebensraumWahl: lebensraumWahl,
@@ -6036,6 +6185,8 @@
         schwarmSeparation: schwarmSeparation,
         FISCH_GESETZ: FISCH_GESETZ,
         fischStand: fischStand,
+        fischNetz: fischNetz,
+        fischZug: fischZug,
         fischSchritt: fischSchritt,
         fischFlucht: fischFlucht,
         fischWelle: fischWelle,

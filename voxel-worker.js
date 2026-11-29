@@ -1375,9 +1375,9 @@ function ortTraegt(msg, k, grob, faellt = {}) {
 function ortNass(msg, E, x, z, L = state) {
     const h0 = G.hoehe(L, x, z, true);
     const he = E ? G.erdbauY(E, x, z, h0) : h0;
-    const h = G.gewaesserForm(he, 0, hydrosphereCarveAt(x, z), hydrosphereLakeAt(x, z));
+    const h = G.gewaesserForm(he, 0, hydrosphereCarveAt(x, z, L), hydrosphereLakeAt(x, z, L));
     if (Math.abs(h - he) > msg.W.bodenTolM) return true;
-    return h < landWaterLevelAt(x, z, h) + msg.M;
+    return h < landWaterLevelAt(x, z, h, L) + msg.M;
 }
 
 // DER GENESIS-ORT IM FADEN (Pflicht F, der Prüfplatz · B: der Plan ist der erste Auftrag nach der Heimat-Hydrosphäre): der
@@ -1394,17 +1394,29 @@ function genesisPlan(msg) {
     const t0 = self.performance.now();
     const v1 = FC.genesisLayout(msg.saat, msg.welten);
     const r = FC.GENESIS_ORT.kern.r + FC.ORT_GESETZ.saumM;
+    // DIE LAGE DER GEBURT: Saat und Gesetz dieses Fadens — ohne Erdbau (auch nicht den eigenen, der nach dem Laden im Stand des
+    // Fadens liegt), ohne Edits, ohne Stau, ohne ferne Hydro-Kachel. Der Plan nach dem Neuladen ist so derselbe wie bei der
+    // Geburt. Bis hier las er den Zustand des Fadens: nach dem Laden plante er auf seinem eigenen Erdbau (der Abdruck
+    // genesis:…:4b9e99ac → 5a4f6978 → 3a02b730 je neuer Frage, 6 von 6 an main ff45017 und db711ae0), der Ort zog um, der Grund unter seinem Kreis
+    // wechselte — gate:mp-sync (e) „Reload … boden VERSCHIEDEN“, sobald eine Rutschung im Kreis lag (1 von 5 Läufen).
+    const L = Object.assign({}, state, {
+        erdbau: null,
+        erdbauRoh: null,
+        voxelEdits: null,
+        stau: null,
+        hydroTiles: null,
+    });
     const traegt = (x, z) => {
-        const surf = voxelSurfaceY(x, z);
+        const surf = voxelSurfaceY(x, z, false, L);
         if (surf === null || !Number.isFinite(surf)) return false;
-        const makro = terrainColumnContext(x, z).surf;
+        const makro = terrainColumnContext(x, z, L).surf;
         if (Number.isFinite(makro) && surf < makro - 6) return false;
-        if (surf < landWaterLevelAt(x, z, surf) + 1.5) return false;
+        if (surf < landWaterLevelAt(x, z, surf, L) + 1.5) return false;
         let lo = Infinity;
         let hi = -Infinity;
         for (let k = 0; k <= 12; k++) {
             const a = (k / 12) * 2 * Math.PI;
-            const h = G.hoehe(state, x + (k ? Math.cos(a) * r : 0), z + (k ? Math.sin(a) * r : 0), true);
+            const h = G.hoehe(L, x + (k ? Math.cos(a) * r : 0), z + (k ? Math.sin(a) * r : 0), true);
             lo = Math.min(lo, h);
             hi = Math.max(hi, h);
         }
@@ -1415,11 +1427,11 @@ function genesisPlan(msg) {
     const o = ring ? { x: ring.x, z: ring.z } : { x: 0, z: 0 };
     const gerueckt = !!ring && ring.r > 0;
     // DER FREMDE ORT TRÄGT KEINEN PRÜFPLATZ (w28-reise-ort: `ortGesetz(teil).siedlung.platz` 0) — die Antwort ist die Ankunft allein
-    const plan = state.ort.siedlung.platz
+    const plan = L.ort.siedlung.platz
         ? FC.ortPlan(
               v1,
               o,
-              G.ortCtx(state, (x, z) => ortNass(msg, null, x, z))
+              G.ortCtx(L, (x, z) => ortNass(msg, null, x, z, L))
           )
         : null;
     return Object.assign({ plan, ms: self.performance.now() - t0, gerueckt }, plan ? null : { ankunft: o });
@@ -1533,6 +1545,15 @@ function planetOrtAuftrag(msg) {
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
         stauchung: o.stauchung,
+        // DIE ZONE DES ORTS (Karte 2 planet.geologie.gebirge#1): Kollision (das aktive Orogen) oder Kraton (alte Kruste ohne Orogen) —
+        // der Leser der Station misst daran das Einfallen der Wände (gelaende-core `felsEinfall`); dieselbe Probe wie `hoeheM`
+        orogenAktiv: p.orogenAktiv,
+        orogenAlterMa: p.orogenAlterMa,
+        orogenStaerke: p.orogenStaerke,
+        krusteAlterMa: o.krusteAlterMa,
+        // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
+        // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
+        ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
         delta: {
             klima: {
                 sommer: d.klima.sommer,
@@ -1550,6 +1571,44 @@ function planetOrtAuftrag(msg) {
             wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald },
             eis: { zeit: d.eis.zeit },
             wildnis: Object.assign({}, d.wildnis),
+        },
+        // DAS PLANKTON DES MEERS AM ORT (karte2.leben.wasser.netz#2, rhythmen#2): das EINE Gesetz (gelaende-core `planktonJahr`,
+        // `streuSchicht`) über der Säule des Orts (die Tiefe des Planeten-Punkts), der Breite, der Schiefe und der Schwere des Körpers und dem
+        // kalten Auftrieb des Rand-Stroms (planet-core `auftrieb`, × 1 m/d über 30 m Schicht: Huyer 1983, 1–10 m/d) — der Monat der
+        // Blüte nach dem lokalen Frühjahr und die Tiefe der Streuschicht am Mittag und um Mitternacht der Tag-und-Nacht-Gleiche
+        // (phase 0). An Land null. Leser: der Satz der Reise auf das Meer (stamm `chat.befehl.reise.meer`).
+        plankton: p.hoeheM > 0 ? null : planktonAmOrt(msg.breite * RAD, plan.koerper, -p.hoeheM, o.auftrieb),
+    };
+}
+function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
+    const neigung = koerper.neigungRad;
+    const g = koerper.g;
+    const zufuhr = (auftrieb || 0) / 30;
+    const t = Math.max(1, tiefeM);
+    const J = G.planktonJahr(breite, neigung, t, zufuhr, g);
+    let iMax = 0;
+    for (let i = 1; i < J.chl.length; i++) if (J.chl[i] > J.chl[iMax]) iMax = i;
+    const tag = G.streuSchicht(breite, neigung, 0, 0.5, t, zufuhr, g);
+    const nacht = G.streuSchicht(breite, neigung, 0, 0, t, zufuhr, g);
+    // DER FISCH FOLGT DER PRIMÄRPRODUKTION (karte2.leben.wasser.netz#3): das Netz des Orts aus der Produktion derselben Säule
+    // (tetrapoda `fischNetz`, Ryther 1969) — Stufen, Transfer, Schwarm und Räuber; der Satz der Reise nennt sie
+    if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
+    const T = self.__tetrapodaCore;
+    const N = T.fischNetz(J.pp, T.FISCH_GESETZ);
+    return {
+        bluetheMonat: Math.round(((iMax + 0.5) / J.chl.length) * 12 * 100) / 100,
+        chlMax: Math.round(J.chl[iMax] * 1000) / 1000,
+        chlMittel: Math.round(J.mittel * 1000) / 1000,
+        dslMittagM: Math.round(tag.tiefeM),
+        dslNachtM: Math.round(nacht.tiefeM),
+        tiefeM: Math.round(t),
+        zufuhr: Math.round(zufuhr * 1e4) / 1e4,
+        ppGC: Math.round(J.pp * 10) / 10,
+        fisch: {
+            stufen: Math.round(N.stufen * 100) / 100,
+            transfer: Math.round(N.transfer * 1000) / 1000,
+            schwarmG: Number(N.schwarmG.toPrecision(4)),
+            raeuberG: Number(N.raeuberG.toPrecision(4)),
         },
     };
 }
@@ -1851,27 +1910,27 @@ function wuchsRechnen(msg) {
 // =============================================================================
 
 // Mirror von `_voxelSurfaceY`: von oben durchs Band bis zur ersten Luft→Fest-Grenze, der Nulldurchgang linear.
-function voxelSurfaceY(x, z, gitter) {
-    const base = state.baseHeight || 0;
+function voxelSurfaceY(x, z, gitter, L = state) {
+    const base = L.baseHeight || 0;
     const cfg = voxelChunkConfig(0);
     const floorY = base - cfg.floorDrop;
     const top = floorY + cfg.dimY * cfg.step - 8;
     const bottom = floorY + 12;
-    const colCtx = terrainColumnContext(x, z);
+    const colCtx = terrainColumnContext(x, z, L);
     // DER KELLER IST HOHL (S4): die Fläche ist eine Probe des FELDS wie `_voxelSurfaceY` des Mains (`_fieldDensityAt`: die
     // Spalte über einem Keller, gelaende-core `erdbauKeller`, liest `erdbauHohl` je Probe) — das Gitter des Netzes nie. Bis
     // b-feuchte las der Faden hier die Dichte ohne Keller: an den Spalten über einem Keller fielen Steilheit und Würfe der Streu
     // (Fels 2219 gegen 2246 an der Region des Spielers) und des Walds anders als im Haupt-Faden. `gitter`: der Boden des Netzes
     // ohne Keller (die Hydrosphäre, deren Becken nie im Keller liegt).
-    const E = state.erdbau;
+    const E = L.erdbau;
     const K = !gitter && E && E.hohl && G.erdbauKeller(E, x, z) ? E : null;
     const feld = (y) => {
-        const d = terrainDensityAtCol(x, y, z, colCtx);
+        const d = terrainDensityAtCol(x, y, z, colCtx, L);
         return K ? G.erdbauHohl(K, x, y, z, d) : d;
     };
     const macroSurf = colCtx.surf;
     const skipAbove = Number.isFinite(macroSurf)
-        ? Math.max(macroSurf + 12 + 4 * cfg.step, editsFillTop() + 2)
+        ? Math.max(macroSurf + 12 + 4 * cfg.step, editsFillTop(L) + 2)
         : Infinity;
     let prevAir = true;
     let prevD = null;
@@ -1896,8 +1955,8 @@ function voxelGitterY(x, z) {
 
 // Wie `_voxelEditsFillTop`: die Krone der Füll-Edits (`G.editKrone`), gemerkt je Edit-Liste und Länge.
 let fillTopMerk = null;
-function editsFillTop() {
-    const edits = state.voxelEdits;
+function editsFillTop(L = state) {
+    const edits = L.voxelEdits;
     const len = edits ? edits.length : 0;
     if (fillTopMerk && fillTopMerk.edits === edits && fillTopMerk.len === len) return fillTopMerk.top;
     const topY = G.editKrone(edits);
@@ -2183,18 +2242,18 @@ function computeDensityGrid(ox, oy, oz, dimX, dimY, dimZ, step) {
     return G.gitterMitEdits(state, basis, ox, oy, oz, Nx, Ny, Nz, step, edits);
 }
 // die Spalte (x, z) der Dichte (die Höhe, die Decke der Höhle, Kanal und See-Becken — einmal je Spalte)
-function terrainColumnContext(x, z) {
-    return G.dichteSpalte(state, x, z, {});
+function terrainColumnContext(x, z, L = state) {
+    return G.dichteSpalte(L, x, z, {});
 }
 // die Dichte an (x, y, z) über der Spalte ctx, mit den Edits der Karte am Punkt — nie, solange der Faden eine Region der
 // Hydrosphäre rechnet (`hydroComputing`): sie ist f(Saat, Gesetz), nie f(Edits). Bis speicher-zwei las ihr Fluss-Spiegel
 // (`hydroSampleRiverSurfaces`, `hydroRiverSpiegel`) den Boden samt Gruben — eine Grube am Bach der Mess-Wiese senkte den
 // Spiegel stromab um 9 cm, aber erst beim nächsten Boot: die Wiederkehr zeichnete Fluss, Ufer und Boden anders (speicher.K4).
-function terrainDensityAtCol(x, y, z, ctx) {
+// Die Lage `L` trägt die Edits des Zustands oder keine (`genesisPlan`: die Lage der Geburt liest die Basis) — die Karte ist die
+// EINE des Zustands.
+function terrainDensityAtCol(x, y, z, ctx, L = state) {
     const edits =
-        !state.hydroComputing && state.voxelEdits && state.voxelEdits.length
-            ? G.editsAm(editKarteFrisch(), x, z)
-            : undefined;
+        !L.hydroComputing && L.voxelEdits && L.voxelEdits.length ? G.editsAm(editKarteFrisch(), x, z) : undefined;
     return G.mitEdits(G.dichteBasis(x, y, z, ctx), x, y, z, edits);
 }
 // die EINE Punkt-API: die Dichte an (x, y, z) samt Edits
@@ -2311,11 +2370,11 @@ function hydroVom(port) {
 function hydroFor(x, z) {
     return G.hydroRegion(state, x, z);
 }
-function hydrosphereCarveAt(x, z) {
-    return G.flussKanal(state, x, z);
+function hydrosphereCarveAt(x, z, L = state) {
+    return G.flussKanal(L, x, z);
 }
-function hydrosphereLakeAt(x, z) {
-    return G.seeBecken(state, x, z);
+function hydrosphereLakeAt(x, z, L = state) {
+    return G.seeBecken(L, x, z);
 }
 
 // DAS SPIEGEL-FELD (D10, der See spiegelt die Welt): je Zelle (Kante `texel` m) des Rechtecks [i0, i0 + w) × [j0, j0 + h)
@@ -2557,8 +2616,8 @@ function atlasWaterLevelAt(x, z, terrainTopY, aus) {
 }
 // der Spiegel des LANDS (gelaende-core `landSpiegel`: das höchste Hochwasser) — was bleibt, fragt ihn: der Wald, der Genesis-Ort, das
 // Wasser des Orts
-function landWaterLevelAt(x, z, terrainTopY) {
-    return G.landSpiegel(state, x, z, terrainTopY);
+function landWaterLevelAt(x, z, terrainTopY, L = state) {
+    return G.landSpiegel(L, x, z, terrainTopY);
 }
 
 // der Fluss-Spiegel quer über einer Spalte, die ein Schnitt berührt (F3, `G.schnittSpiegel`)

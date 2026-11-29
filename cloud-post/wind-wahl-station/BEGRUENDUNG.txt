@@ -1,0 +1,40 @@
+Stations-Diff 2 der Station karte2.erleben.kopplung.wahrnehmung#2 (Cloud-Bahn wind-wahl) — ZWISCHENSTAND
+Basis: punkte-maschine 0cb8b261 (trägt Kandidat 1 seit 9f28e78e), meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js, JAGD_AN
+und das Richter-Wort von Sprosse 2. Diff: k2-zusammenspiel.diff in diesem Verzeichnis (+23 −1, nur JAGD_AN und roh[2].nicht).
+Nie auf punkte-maschine geschoben. Wand `node punkte.cjs liste`: 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 — wie die
+Basis, rot nur gelaende.K2#1/#2 (Wand HAKEN).
+
+DER BEFUND AM GERÄT (OMEN GTX 1060, main 5d732aef): jagden 15 · lebenMit 15 · lebenOhne 15 · risseOhne 0 · hetzenOhne 0 — kein Rudel
+hetzte. Die Wurzel: stamm/kreatur-verhalten.js `_kreaturJagdBereit` gibt false, solange getGameMode() !== "pfad"; JAGD_AN stellte
+den Modus nie (die Jagden von Station #1 tun es, g2.js witterungJagd; k2-erleben.js stellt ihn mit demselben Muster). In der Sitzung
+der Werkbank steht er nicht auf „pfad“ — dort jagt kein Wolf, und beide Läufe überleben alle.
+
+WAS DER DIFF TUT (drei Schnitte, kein Flag, kein Zwilling, kein neues Feld; Zeuge, Soll und Attrappen bleiben)
+1. DER MODUS: JAGD_AN liest den Modus der Sitzung, stellt „pfad“ und gibt ihn im finally zurück.
+2. DIE UHR: jede Jagd beginnt an 100 s + Ort × 200 s, mit wie ohne Wind-Wahl; die Uhr rückt je Schritt um dt (Rast und Jagd), das
+   finally stellt die Uhr der Sitzung zurück. Ohne sie altert keine Spur (_scentSpur: r ≤ v·τ, τ = 0) und die Nase der Beute riecht
+   den Jäger nie; der Wolf riecht über die Fahne ohne Laufzeit. Im Spiel stellt der Schritt der Welt die Uhr
+   (stamm/koerper-bewegung.js `_simZeit = currentTime`). Quelle: Fiedler 2004 „Fix Your Timestep!“ — integrate(state, t, dt); t += dt.
+3. DIE RAST: 1,5 → 1,1 × furcht.windWahlLageS. Die Lage steht mit 3 s Rand (Kreatur-Linse: in 41–46 von 48 Jagden); die übrige
+   halbe Lage war Arbeit, die niemand liest — 720 von 8 100 Schritten je Jagd fallen, das gibt der Frist am Gerät Luft
+   (Koordinator: ≥ 1,2 s je Adresse an der Radeon unter Last).
+4. DAS RICHTER-WORT: fehlt der Faktor, nennt roh[2].nicht die Lücke beim Namen — „Überleben ungemessen: jagden n von 16 (mit m,
+   ohne o) · risseOhne n · hetzenOhne n · windWahl mit/ohne“, dazu „der Gegenlauf reißt nie: das Rudel jagt nicht
+   (_kreaturJagdBereit)“ bei risseOhne 0 und „der Gegenlauf hat keine Zähne“ bei lebenOhne 0.
+
+WARUM DIE WÖLFE NICHT WINDAB STEHEN (gemessen, verworfen): Wölfe 45 m windab der Beute, quer gestaffelt (dieselbe Stellung wie
+JAEGER_WINDAB in kampf-wind, `_rauchWindAt`): ohne Wind-Wahl stirbt jedes Kitz (0/48), mit ihr überleben 45/48 und 48/48 — der
+Faktor ist unendlich, die Regel der Station `lebenOhne > 0` verweigert ihn zu Recht. Der Ring um die Beute bleibt: er stellt Luv,
+Lee und Seite, und nur dort unterscheidet die Wind-Wahl.
+
+GEMESSEN (derselbe Gegenlauf in der Kreatur-Linse, Probe windwahl, headless, bewölkt, 48 Jagden, das Gesetz von main unverändert)
+- stehende Uhr: Faktor 1,24 · 1,37; an Saat 0 12 Risse mit Wind-Wahl — 8 an Orten unter 1,6 m/s, 4 aus Luv und Seite.
+- laufende Uhr, Rast 1,1 ×: Saat 0 1,58 (Risse 10 ↔ 24) · Saat 1 1,72 (5 ↔ 23) · Saat 2 1,85 (11 ↔ 28) · Saat 3 1,86 (7 ↔ 26);
+  Streuung 1,58–1,86, an jeder Saat ≥ 1,5. (Rast 1,5 ×: 1,83 · 1,75 · 2,16 · 1,63.)
+- An 16 Orten streut der Faktor weiter (Koordinator: 1,1–1,4 an der stehenden Uhr); die Station misst ihn mit dem Modus jetzt
+  erstmals am Gerät — OMEN nennt die Zahl.
+
+KOSTEN — die Leiter ≤ 60 s: am Gerät 40,0 s (30/32 Adressen, 1,03 s je Adresse) ohne jede Hetze. Mit dem Modus jagen die Rudel; eine
+Jagd ohne Wind-Wahl endet im Riss nach ≈ 21 s statt nach 5 400 Schritten, die Rast fällt um ein Viertel — die Arbeit je Adresse
+sinkt eher, als dass sie steigt. Reißt sie die 60 s, fällt zuerst der Rest einer Jagd, deren Kitz geflohen und deren Rudel außer
+Witterung ist — nie der Deckel.

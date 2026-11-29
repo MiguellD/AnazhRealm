@@ -297,13 +297,26 @@ hauptLauf(async () => {
                 return aus;
             };
             const fp0 = {};
+            let ohneGrund = null; // der Grund der letzten Zeile ohne Werk (amWerk)
             // das Welt-Werk des Programms ≠ ohne ov UND = das Studio-Werk mit DEMSELBEN ov `soll`: ein Bau über die Naht des
             // Spieler-Baus (spawnArchitecture mit Stempel, frisch: der Körper fällt vorher aus dem Cache), ein Wesen und eine
             // Prägung über den EINEN Übergabe-Kanal des Studios (danach das Werk seiner Art ohne ov)
             const amWerk = async (wort, ov, soll = ov) => {
                 const { w, ov: st, lg, e, p, kind } = await werk(wort, ov, soll);
                 const aus = { ov: st, lg };
-                if (!w) return { ...aus, st: "ohneWerk" };
+                // OHNE WERK BEIM NAMEN: der Grund der Absage des Akts (`ergebnis.gruende`) und an der vollen Kappe je Leib, was ihn
+                // hält (`_bestandHaelt`, der EINE Leser des Weichens) — tier-herde 3: „obergrenze · zu 20“ stand nur als „ohneWerk“
+                if (!w) {
+                    const erg = (lg || []).find((l) => l.event === "ergebnis");
+                    const J = r._bestandJagen();
+                    const halt = {};
+                    for (const c of r.state.creatures) {
+                        const g = r._bestandHaelt(c, J) || (!r._bestandAusserBlick(c) ? "im Blick" : "frei");
+                        halt[g] = (halt[g] || 0) + 1;
+                    }
+                    ohneGrund = `${erg && erg.gruende ? JSON.stringify(erg.gruende) : "kein Ergebnis"} · Kappe ${r.state.creatures.length}/${r.state.maxCreatures} · Halte-Gründe ${JSON.stringify(halt)}`;
+                    return { ...aus, st: "ohneWerk" };
+                }
                 if (w === (fp0[wort] ||= (await werk(wort)).w)) return { ...aus, st: "unbewegt" };
                 let s;
                 if (e) {
@@ -384,8 +397,9 @@ hauptLauf(async () => {
                 f.includes(r._kiReglerZeile(d)) && f.includes(`"${d.id}":`);
             for (const art of Object.keys(PBK))
                 for (const d of PBK[art]) {
+                    ohneGrund = null;
                     const st = await zeile(art, d);
-                    k[st].push(art + ":" + d.id);
+                    k[st].push(art + ":" + d.id + (st === "ohneWerk" && ohneGrund ? " (" + ohneGrund + ")" : ""));
                     // die Art eines Werks des Grunds steht in keiner Wort-Liste der KI (kein Wort, also kein Abruf ihrer Zeilen)
                     if (grundRez(art).length ? r._studioWortListen().listen[art] : !traegt(art, d)) k.prompt.push(art + ":" + d.id);
                     (k.je[art] ||= [0, 0])[1]++;
