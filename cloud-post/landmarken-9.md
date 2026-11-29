@@ -116,7 +116,7 @@ Faden der Ankunft an der teuersten Saat 5 305 → 2 752 ms; die Saaten fahren ge
 
 Die lokalen Rötungen licht S0 und tag „3601 Takte“ sind an der GPU grün: die Werkbank in der Wolke, nicht der Kopf.
 
-## Kopf 3 (main e80f9c5d hineingeholt, 0 Konflikte) — die rote Zeile der Batterie und der Stations-Kandidat
+## Kopf 3 (main e80f9c5d, dann 6a96e908 hineingeholt, je 0 Konflikte) — die rote Zeile der Batterie und der Stations-Kandidat
 
 | Schritt | vorher | nachher | Schnitt |
 |---|---|---|---|
@@ -124,6 +124,11 @@ Die lokalen Rötungen licht S0 und tag „3601 Takte“ sind an der GPU grün: d
 | gate:wasser-leben G LEER (CI voll 14/18 am Kopf 2, Job 140851393174: eigenes Rot, keine Frist) | Graben 1 m: 0 Büschel neben dem Hieb (main 3) | 3 · Graben 3 m 81; die ganze Wand lokal nur K10 LEER, am main e80f9c5d in derselben Werkbank gleich rot | scripts/lib/wasser-linse.cjs `wasserGraben`: die Nah-Wiese wählt ihre Kacheln im Fächer des Blicks, die Probe erbte die Gier der Ankunft (Kopf 2: der Blick auf die Landmarke) — der Spieler blickt jetzt ins Land, wo die Wiese wächst (zum Wasser 0, stromauf 0, stromab 3, ins Land 3 · 81); jede Kachel trug an Kopf und main dieselben Büschel |
 
 | gate:koerper-stand K6 Rand-Streifen an der Ankunft 184,-34 (streaming-abhängig) | Kopf-2-Ausschluss: 5 von 792 in ~7 von 10 Läufen (224/43,75–44,05, 57 cm) | offen — reines Maximum 6 von 792 in 4 von 6 (216/43,35–44,05, 0,47 m); Eigner hält 1–3 in 4 von 6 | die Karten sind an jeder Ecke = ihr Netz; die Netze klaffen im Eck-Quadrat [216, 216,9] × [43,2, 44,1] zwischen (4,0) L0 und (4,1) L1 — die Wurzel ist der Netz-Saum (gelaende-core `bodenMorph`), kein Leser heilt sie |
+
+Am Baum des Kopfs 3 (auf 6a96e908, lokal, je allein): check:statik GRÜN 559 s · gate:stand-takt GRÜN 237 s · gate:wasser-leben 399 s
+nur K10 LEER (am main in derselben Werkbank gleich rot) · Kreatur-Linse 1/3 GRÜN 1 024 s · 2/3 GRÜN 910 s · 3/3 1 011 s im Grund
+`jagdkreis` ROT (Rudel 216 Jagden · 35 Risse = 0,16, Band 0,2–0,4): an der unberührten Kopf-2-Wurzel 5bfc76d4 hier byte-gleich rot,
+in der CI am Kopf 2 (Job 140851393161) 51 · 10 grün, main hier 55 · 11 grün — die Werkbank in der Wolke, kein Schnitt von Kopf 3.
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
