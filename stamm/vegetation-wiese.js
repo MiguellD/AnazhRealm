@@ -193,13 +193,16 @@ class AnazhRealm_vegetation_wiese {
                 // ihrer Kante 0,67 — dort wächst die Narbe nach dem Labor-Gesetz auf 52 % bzw. 81 %
                 const L = licht(x, z);
                 const rk = cl((hang - GS.lo) / (GS.hi - GS.lo));
-                // DER NÄHRSTOFF DER ZELLE (stoffe#2, `_naehrstoffAt`: das Minimum von N und P) trägt die Biomasse der Narbe: die
-                // Büschel stehen um ihn dichter und — die Masse ein Volumen — um seine Kubikwurzel höher; der eigene Grund (1) Bit
-                // für Bit wie bis hier, der Klee-Rasen dicht und hoch, die abgeerntete Zelle mager
+                // DER NÄHRSTOFF DER ZELLE (stoffe#2, `_naehrstoffAt`: das Minimum von N und P) trägt die Biomasse der Narbe im
+                // Verhältnis nv — die Masse ist Deckung × Höhe: die Deckung wächst um nv, bis die Narbe schließt (p · nv ≥ 1), den
+                // Rest trägt die Höhe der Büschel (nv · min(1, p) / min(1, p · nv)). Der eigene Grund (1) Bit für Bit wie bis hier,
+                // der Klee-Rasen geschlossen und hoch, die abgeerntete Zelle licht
                 const nv = naehr(x, z);
-                const p = GC(L, m, rk, Infinity).grass * wg * nv;
+                const p0 = GC(L, m, rk, Infinity).grass * wg;
+                const p = p0 * nv;
                 if (wurf >= p) continue;
-                const sb = sk * (m > 0.8 ? 1.45 : 1) * (nv === 1 ? 1 : Math.cbrt(nv));
+                const hoch = nv === 1 ? 1 : (nv * Math.min(1, p0)) / Math.min(1, p);
+                const sb = sk * (m > 0.8 ? 1.45 : 1) * hoch;
                 // der Kreis des Büschels vor dem Grund der Häuser (S4, `erdbauGrund`: jede Box des Körper-Satzes), sein
                 // Radius die Weite der gezeichneten Vorlagen
                 if (Gb.erdbauGrund(E, x, z, reich * sb)) continue;
