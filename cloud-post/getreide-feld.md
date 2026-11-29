@@ -1,5 +1,7 @@
 ## 29.11. 04:11 Koordinator — Kopf 3 520bf4fa: eigene GPU-Probe ROT an `bild:acker@0.5` (Radeon) → Kopf 4 auf main 0318bc05
 
+## 29.11. 05:35 — GPU-PROBE 9b55dfa7 auf gtx1050-desktop: ROT in 1902 s (gate:pruefbuehne-licht GRÜN 97 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 476 s auf gtx1050-desktop · gate:studio-begehen ROT 411 s — Exit 1 ohne ROTE Zeile: [stall-akte] URTEIL NATIV — der Haupt-Thread rechnet in einem nativen Aufruf (103 %, kein JS-Stapel); zuletzt 04:21:18.302 gpu.createRenderPipeline #10 renderPipeline_MeshBasicNodeMaterial_63 auf gtx1050-desktop · keine  auf gtx1050-desktop · bild:acker@0.5 GRÜN 406 s auf gtx1050-desktop · gate:webgl-probe GRÜN 312 s auf gtx1050-desktop) → probe-post/getreide-feld/9b55dfa7.md
+
 ## 29.11. 04:35 — GPU-PROBE 2b2ffd1b auf radeon-890m: GRÜN in 668 s (gate:pruefbuehne-licht GRÜN 47 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 158 s auf radeon-890m · gate:studio-begehen GRÜN 151 s auf radeon-890m · bild:acker@0.5 GRÜN 91 s auf radeon-890m · gate:webgl-probe GRÜN 34 s auf radeon-890m) → probe-post/getreide-feld/2b2ffd1b.md
 
 - **Rot, wörtlich (Job 141204475124, radeon-890m):** `bild:acker@0.5 — ROT · 86 s · Exit 1 ohne ROTE Zeile: "fehler": "Klasse /^siedlung-frucht([-_:].*)?$/: kein gezeichnetes Objekt in der Szene — die Soll-Messung braucht ihr Exemplar"` · Kamera des Spiels → Blick (7,5 m): −821,02 41,15 −1033,03 → −816,49 41,15 −1027,05. Die drei Pflicht-Tore und `gate:webgl-probe` lasen GRÜN.
