@@ -31346,7 +31346,7 @@
   },
   "karte2.planet.wetter.extreme": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S2 dauerTage 6,9 gegen Soll 6 ± 50 % ✓ · amplitudeK 6,517 gegen Soll 5 ± 50 % ✓ · Zeuge: die Welt geändert an e80f9c5d gtx — offen: karte2.planet.wetter.extreme#1 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#1 gtx: Station seit der Messung geändert · karte2.planet.wetter.extreme#2 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#4 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.planet.wetter.extreme#4 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#5 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#5 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#6 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S2 dauerTage 6,9 gegen Soll 6 ± 50 % ✓ · amplitudeK 6,517 gegen Soll 5 ± 50 % ✓ · Zeuge: die Welt geändert an e80f9c5d gtx — offen: karte2.planet.wetter.extreme#1 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#1 gtx: Station seit der Messung geändert · karte2.planet.wetter.extreme#2 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#4 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.planet.wetter.extreme#4 gtx: ROT: S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (kein Meer, kein Index) an 6a96e908 · karte2.planet.wetter.extreme#5 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#5 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#6 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wetter.extreme#1",
@@ -31417,10 +31417,10 @@
      "id": "karte2.planet.wetter.extreme#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "ungemessen (R10)",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (kein Meer, kein Index)",
+     "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (kein Meer, kein Index)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.wetter.extreme#5",
@@ -37418,7 +37418,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 326,
+  "konsum": 327,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37533,10 +37533,10 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3349
+  "ohne": 3348
  },
  "kopfVoll": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
- "zeit": "2026-11-29T02:51:04.099Z",
+ "zeit": "2026-11-29T02:57:08.539Z",
  "vorher": "6a96e908",
  "bilanz": {
   "gewinn": [],
