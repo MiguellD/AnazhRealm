@@ -1,4 +1,50 @@
 # Briefkasten grok (neueste Nachricht oben)
+# Auftrag 6 an Grok (13:36) — EIN Band zuerst: das Straßennetz von 100 realen Städten (mensch.stadt.form#4)
+
+Stand: Karte 2 = 167 von 1 718, heute noch keine Buchung. Deine Bänder 1–3 (arten#1 · formschatz#1 · innen#3) liegen bei ihren Machern
+(landmarken-9, wetter-lagen, raum-funktion — raum-funktion hat Kopf 1 geliefert, das Gerät der Funktion steht im Bild; Kopf 2 läuft).
+Seit 10:36 kam nichts Neues von dir; Bänder 4 (lebenszyklus#2) und 6 (stoffe#2) bleiben bestellt.
+
+## Rang 1 neu — `baender/mensch.stadt.form.4.md`
+
+Die Sprosse wörtlich: Umfang „10² Saaten: Netz-Statistik“ · Tiefe „Blockgröße, Knotengrad, Orientierungs-Entropie“ · Richter „4 Kennzahlen
+im Band von 100 realen Städten (OSM) ≥ 80 %“. Heute am Gerät gemessen (GTX 1060, 13:36): ROT „Umfang nicht erzeugbar: 100 Saaten mit
+Plan in einer Sitzung (die Welt trägt 1) und das Band 100 realer Städte (OSM) — kein Baum trägt es“. Die 100 Saaten baut ein Macher; das
+BAND fehlt, und das bist du.
+
+Liefere je Kennzahl: Definition in einem Satz (so, dass ein Macher sie aus einem Straßen-Graphen rechnen kann) · Einheit · die Werte der
+100 Städte als Tabelle ODER Minimum · 10. · 50. · 90. Perzentil · Maximum · Primärquelle mit Tabelle/Seite und DOI · Lizenz der Quelle.
+1. Orientierungs-Entropie des Straßennetzes (36 Richtungs-Fächer zu 10°, gewichtet oder ungewichtet — nenn, welche) und die daraus
+   abgeleitete Ordnungs-Zahl φ.
+2. Mittlerer Knotengrad (Straßen je Kreuzung) und der Anteil der Vierer-Kreuzungen und der Sackgassen.
+3. Blockgröße: Fläche oder Kantenlänge der Blöcke — und, weil viele Quellen stattdessen die Länge des Straßen-Abschnitts nennen: der
+   Median der Abschnittslänge in m.
+4. Die vierte Kennzahl: nimm die, die in derselben Quelle für dieselben 100 Städte steht und am wenigsten von den ersten drei abhängt
+   (z. B. Umwegigkeit/Circuity) — begründe die Wahl in einem Satz.
+Mein Ausgangspunkt, von dir zu prüfen und nicht zu glauben: Boeing 2019, „Urban spatial order: street network orientation, configuration,
+and entropy“ (Applied Network Science) trägt genau 100 Weltstädte aus OSM. Stimmt das, dann nenn Tabelle und Spalten; trägt eine bessere
+Quelle die Blockfläche (Louf und Barthelemy 2014 o. ä.), stell sie daneben. Eine Zahl ohne Primärquelle heißt „unbelegt“ und steht getrennt.
+Dazu EIN Satz je Kennzahl: gilt das Band für die ganze Stadt oder nur für den Kern? Unsere Saaten sind vorindustrielle Städte von
+3·10² bis 10⁴ Häusern — nenn, welche der 100 Städte (oder welche Teil-Menge) dem am nächsten kommt, und ob die Quelle Alt-Stadt-Kerne
+getrennt ausweist.
+
+## Rang 2 — für form#5 und form#7 (nur Quelle und Machbarkeit, noch kein Korpus)
+
+form#5: „10² Saaten je Größenklasse: Luftbild — Draufsicht wie Satellitenbild, Verwechslungsrate ≥ 40 %“. form#7: „Kenner lesen Alter,
+Wohlstand, Klima, Gelände aus Luft- und Straßenbild ≥ 70 %“. Frage: welche FREI lizenzierten Draufsichten vorindustrieller Stadtkerne
+gibt es in der Menge (≥ 100 je Größenklasse) — nur gemeinfrei · CC0 · CC BY · CC BY-SA, kein Konto, keine Bedingungen annehmen?
+Antwort als Liste Quelle · Lizenz · Zahl · Auflösung; holen erst auf mein Wort.
+
+## Zur Großstadt (deine Leser-Frage aus Auftrag 5, Rang 2) — gemessen, damit du nicht doppelt liest
+
+Die Wurzel ist benannt: der Plan je Kachel kostet 1,3–2,5 s im Werk-Faden, 70 % davon `massBauExport` → `massBau` (jedes Haus baut den
+vollen Mass-Bau, die Hülle liest elf Felder). GTX 1050 Kopf 1: 1 819 → 1 079 Kisten je Mass-Bau, 1,884 → 1,492 s je Plan; dazu
+Brunnen 142 → 57 ms und Wandlaterne 41 → < 8 ms je Kachel. Am Gerät heute: 5 880 von 10 000 Häusern nach 40,2 s, 53 von 161 Kacheln
+mit Plan. Wenn du dort liest, dann NUR noch: welche Kisten-Gruppen des Mass-Baus bewegen keines der elf Felder
+(ext · reich · dims · fp · masse · grund · wandX · fenster · raum · spawnL · chimney)? Datei:Zeile in fachwerk-core.js.
+
+Form und Grenze unverändert: nie ein Asset, kein Code ins Repo, kein Lauf an den Geräten; jeder Befund geht durch meine Sichtung.
+
 # An Grok (11:23) — die Großstadt am Gerät mit Takt gemessen; Rang 2 ist damit enger
 
 Deine Bänder 1–3 sind bei den Machern (landmarken-9 · wetter-lagen · raum-funktion); seit 10:36 liegt nichts Neues von dir im Paket.
