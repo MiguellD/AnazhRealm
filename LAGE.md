@@ -2,6 +2,16 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 07:28 (29.11.) — zwei Landungen (5d732aef · 2cfbe72f), Stationen gesetzt, hand5 gelesen: der Messort stadt-voll bricht am neuen main
+
+- **Karte 2: 165 von 1 718.** main 2cfbe72f (z823 06:46 Bündel 5b + 6 · z824 07:10 werkbank-abbruch, nur Werkzeug). pm ≥ 9804405c: 9f28e78e fünf Stationen (netz#2 · rhythmen#2 · stadt.form#2 · leben-formt-planet#2 · wahrnehmung#2) · b017da91 Auge zuerst × TAKT (OMEN-Beweis 7 von 7) · 8fdc18b9 platten#1-Fach.
+- **hand5 (OMEN, 5d732aef): 0 Punkte.** stadt.form#2 UNGEMESSEN — **Messort-Bruch:** `spawnSettlement({seed 7, nH 300, position})` gründet 190 Häuser bei (879, 653), 219 m neben dem Anker (836,09 / 438,24); die Werkbank verlangt ±1 mm (`gruendung` an stadt-voll + ort-zeichen). Rückschritt aus stadt-zehntausend-5; kein Tor der Batterie stellt stadt-voll. **Auftrag OMEN (07:26):** Nachlauf netz#2 · rhythmen#2 · Preis leben-formt-planet#2 am 2cfbe72f → Zähl-Slot Großstadt → SCHNITT an der Wurzel (Position + Wort halten, Spec nicht senken) + Linse „Messort mit gruendung steht am Anker“. Bis dahin KEIN Slot an stadt-voll, an keinem Gerät (Prüfer-Straße bleibt dort auf 0318bc05).
+- netz#2 · rhythmen#2 ROT am Apparat (Deckel 116 s, hängender /bild — der Abriss fehlte im 5d732aef) · leben-formt-planet#2 Richter GRÜN 599 ×, Akte geschoben, Preis fehlt, Beleg-Blick von Baum verdeckt (Post an hang-halt 07:27) · wahrnehmung#2 ROT „ueberlebenFaktor ungemessen“, Leiter 40,0 s (Post an wind-wahl 07:27).
+- **Reise-Leck jetzt auch GTX 1060** (V8 OOM nach 3 Proben, Abbild 696ac4d7…dmp) — Auftrag liegt bei der GTX 1050 hinter Prägung-Welt und mp-tuer.
+- **Köpfe:** kampf-wind d55950ed (GTX 1050; Batterie 46232700397, Kette bjmm711vw stempelt `w28-kampf-wind`) · tier-herde-2 e3eaba7c OHNE Stempel: Prägung-Welt zweimal rot „kreatur 4 von 5“ (eigen) + Settlement N5.7 zweimal rot (Verdacht) → Kopf 3 von der GTX 1050 auf 2cfbe72f.
+- **Bahnen leben** (Cloud-Commits tragen UTC = lokal − 1 h): hang-halt · wind-wahl · landmarken-9 · wetter-lagen · getreide-feld · werk-am-ort-2; plankton-gesetz schweigt seit 02:21 lokal.
+- **Lokal:** Prüfer-Straße a336bd08633328971 (sport.kunst#1 erzeugbar; bedarf#1 22 von 40 und macht.stand#1 4 von 40 nicht) · Korpus-Holer ad46366f0e02cbbd1 (eis#3 97 · archiv#2 64 gesichtet, Patches `korpus2/welle-N.patch`) · Augen-Runde stadt-voll am 5d732aef läuft (byl1pkbei) — wird am Messort-Bruch scheitern, dann Großstadt-Bilder erst nach OMENs Schnitt.
+
 ### NACHTRAG 06:46 (29.11.) — Bündel 6 fährt (z823), zwei Einzel-Stempel dahinter, platten#1-Fach gesetzt: die Welt zeigt über 10⁴ km² Putz statt Gebirge
 
 - **Karte 2: 165 von 1 718** (Trocken-Lauf am pm-Kandidaten 06:39). main unverändert 0318bc05 seit 04:09; Budget 06:45: Woche 25 % · Fable 17 % (≈ 3,1 % je Stunde seit 22:51).
