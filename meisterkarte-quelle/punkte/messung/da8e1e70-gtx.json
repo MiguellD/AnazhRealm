@@ -1,7 +1,7 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "gtx",
- "zeit": "2026-11-29T20:15:17.161Z",
+ "zeit": "2026-11-29T20:18:09.932Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1007,6 +1007,70 @@
    },
    "zeit": "2026-11-29T19:33:44.664Z",
    "abdruck": "c2532e791c76",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.nahrung.frucht#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 123.8 s · S1 warf: kein Bild S1: /bild ohne Antwort binnen 90 s",
+   "exit": 0,
+   "minuten": 2.07,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 123.8 s · S1 warf: kein Bild S1: /bild ohne Antwort binnen 90 s",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 123.9,
+   "fremd": {
+    "s": 126.2,
+    "takte": 58,
+    "fremdS": 22.22,
+    "kerne": 0.176,
+    "fensterKerne": 0.372,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.58
+     ],
+     [
+      "Explorer.EXE",
+      1.66
+     ],
+     [
+      "git.exe",
+      1.11
+     ]
+    ],
+    "dienerS": 16.72,
+    "diener": [
+     [
+      "System",
+      8.44
+     ],
+     [
+      "WmiPrvSE.exe",
+      4.64
+     ]
+    ],
+    "geraetS": 41.06,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      26.48
+     ],
+     [
+      "svchost.exe",
+      12.88
+     ],
+     [
+      "SearchIndexer.exe",
+      0.66
+     ]
+    ],
+    "eigenS": 290.11,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T20:18:09.932Z",
+   "abdruck": "c23e51a638e2",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
