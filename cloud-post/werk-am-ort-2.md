@@ -25,7 +25,13 @@
     365, schreck 332 …), geplant 1 206 · 1 206 · 1 205 · 1 205 s zugleich, werkort Teil 3, seuche Teil 2.
   - Gestoppt am main 0318bc05 (je zwei zugleich): Teil 1 1 229 s (65 von 65 · Grund 9 von 9, bewohner 1 040), Teil 2 1 207 s (41 von
     41 · 11 von 11), Teil 3 961 s (38 von 38 · 11 von 11, jagdkreis 132 ohne Verlängerung). Die CI fährt dieselben Teile in
-    568–755 s (main 6a96e908, voll 9/10/12). Teil 1 und 4 allein im Gang.
+    568–755 s (main 6a96e908, voll 9/10/12). Teil 1 allein: 1 209 s (bewohner allein 1 013 s) — vier Teile halten 1 150 s nicht.
+  - FÜNF Teile (check.yml, package.json, DAUER_S; die Waage neu aus dem Schreiber am main 0318bc05: 94 Schritte in 18 Voll-Gruppen,
+    die schwerste 22,1 min, gate:ci-deckung GRÜN). Gestoppt je zwei zugleich: Teil 2 1 055 s (44 von 44 · 10 von 10), Teil 3 1 098 s
+    (29 von 29 · 9 von 9, werkort), Teil 4 1 019 s (28 von 28 · 9 von 9, seuche), Teil 5 1 022 s (41 von 41 · Grund 10 von 11 —
+    jagdkreis ROT, Rudel 29/228, dieselbe Zahl wie am sauberen main). Teil 1 (bewohner allein) allein im Gang.
+  - jagdkreis am main e80f9c5d im Selbsttest zweimal grün (11/55) — das Kippen ist älter als dieser Zweig oder kommt aus main
+    6a96e908/0318bc05; der Zweig berührt die Jagd nicht.
   - jagdkreis GEERBT, kippt: am sauberen main 0318bc05 im Selbsttest ROT (Rudel 29/228 = 0,13, Band 0,2–0,4, 334 s), ohne
     Selbsttest grün an beiden Bäumen byte-gleich (11/55 = 0,20 — an der Kante); in Teil 3 am Baum dieses Zweigs zweimal ROT (33/231 =
     0,14), einmal grün (11/55). Die CI des main las ihn grün. Kein Strich dieses Zweigs berührt die Jagd.
