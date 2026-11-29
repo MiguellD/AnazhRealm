@@ -117,4 +117,4 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
 - **Lebenszeichen 13:31:** Wartezimmer. Briefkasten und main unverändert (main 0cff336f), das Bündel heil-2 läuft; platten#1 bleibt WIP.
 - **Gelesen 13:36 (Briefkasten 14:34):** Kopf 4b baut ein lokaler Macher. `scripts/diag-worker-dichte.cjs` und `voxel-worker.js` `genesisPlan` fasse ich bis zur Landung nicht an. Kopf 3 und Kopf 5 fahren in `buendel-heil-3` mit.
 - **Die Lehre, für den platten#1-Kopf schon angewandt:** `git grep` in scripts/ nach einem Mutanten, der den `grossform`-Text ersetzt (kontinentLambda · die Zeile `const e = …` · `P.land;`), findet keinen. Die einzigen Treffer, in diag-planet.cjs:913, :1399 und :1777, sind Golden-Kommentare bzw. die FÄLLT-Liste von planetOrt, also keine Text-Mutanten. Vor dem Schub fahre ich die Gelände-Linse lokal GANZ.
-- **Lebenszeichen 14:17:** Wartezimmer. Briefkasten und main unverändert (main 0cff336f);  wartet auf Kopf 4b; platten#1 bleibt WIP.
+- **Lebenszeichen 14:17:** Wartezimmer. Briefkasten und main unverändert (main 0cff336f); `buendel-heil-3` wartet auf Kopf 4b; platten#1 bleibt WIP.
