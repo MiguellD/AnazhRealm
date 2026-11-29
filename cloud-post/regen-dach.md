@@ -1,5 +1,7 @@
 ## 29.11. 09:12 Koordinator — START-BRIEF der Bahn regen-dach: der Regen klingt auf jedem Dach nach dessen Stoff (erleben.kopplung.klang#1)
 
+## 29.11. 12:18 — GPU-PROBE a31be4fc auf omen-gtx1060: ROT in 1797 s (gate:klang-zensus ROT 489 s — DECKEL 480 s auf omen-gtx1060 · gate:fachwerk-contract GRÜN 147 s auf omen-gtx1060 · gate:wetter-wache GRÜN 141 s auf omen-gtx1060 · gate:pruefbuehne-licht GRÜN 56 s auf omen-gtx1060 · gate:webgl-probe GRÜN 52 s auf omen-gtx1060) → probe-post/regen-dach/a31be4fc.md
+
 ## 29.11. 11:34 — GPU-PROBE 0314bd70 auf unbekannt [self-hosted, gpu-probe]: ROT in 1369 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/regen-dach/0314bd70.md
 
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
