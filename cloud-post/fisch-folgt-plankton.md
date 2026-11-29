@@ -182,3 +182,10 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - **bild#1:** der See-Überlauf (Befund oben) — dein Wort.
 - **lebensraeume#3–7 · netz#5 · rhythmen#4:** „Umfang nicht erzeugbar“ — die Welt trägt keinen Kelpwald/Seegras/Mangrove, keine Tide (Küste 0 m), kein Orbit-Bild, kein Riff. Das ist Breite als Gesetzbuch-Tiefe; ich setze sie als Kopf, sobald du sie freigibst und den main nach heil-5 meldest.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
+
+## Kopf 4 (Brief 20:10): das eigene Rot der Stall-Akte geheilt
+
+- Täter: scripts/diag-wasser-leben.cjs (B15, der Median der Steigungen) las das Element am Anteil ½ von Hand (`[st.length >> 1]`) — ein Zwilling von `rang` der Boot-Lib. Schnitt: `rang(st.slice().sort(aufsteigend))`, die EINE Quelle, derselbe Wert.
+- Gemessen: `gate:welt-boot` am Kopf 3 ROT „eigene Ränge neben rang: Träger diag-wasser-leben.cjs“ → am Kopf 4 GRÜN „Träger keiner“ (81 s); die Linse diag-wasser-leben Selbsttest grün, B15 Median −0,916 über 72 Säulen, alle Mutanten ROT.
+- Kopf 4 = Kopf 3 + diese Heilung + der Stations-Kandidat 3, EIN Commit auf main da8e1e70.
+- ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.

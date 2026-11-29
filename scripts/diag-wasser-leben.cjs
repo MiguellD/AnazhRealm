@@ -934,7 +934,7 @@ function spektrumUrteil(quelle, kern) {
                 if (!kurz && !(k.length >= 4 && k[0][0] <= 1e-6 && k[k.length - 1][0] * Math.sqrt(S.ppmr) >= F.spektrum.walG)) kurz = { b, t, z, n: k.length, von: k[0][0], bis: k[k.length - 1][0] };
                 st.push(nbssSteigung(S));
             }
-    const aus = { saeulen: st.length, min: Math.min(...st), max: Math.max(...st), median: st.slice().sort((a, b) => a - b)[st.length >> 1] };
+    const aus = { saeulen: st.length, min: Math.min(...st), max: Math.max(...st), median: rang(st.slice().sort(aufsteigend)) };
     if (st.length < 50) v.push(`das Spektrum steht an ${st.length} von 72 Säulen (Soll ≥ 50)`);
     if (kurz) v.push(`das Spektrum reicht nicht vom Plankton bis zum Wal: ${kurz.n} Klassen von ${kurz.von.toPrecision(2)} bis ${kurz.bis.toPrecision(2)} g (Breite ${kurz.b}°, Säule ${kurz.t} m)`);
     const raus = st.filter((x) => !(Math.abs(x + 1) <= 0.2));
