@@ -417,31 +417,45 @@ const WETTER = async (r, T, arg) => window.__wetterSetzen(arg.wort);
 // dann steht — dieselbe Wahl wie der Wirt (`_koerperMotionName` über `tagesHaltung(akt, rolle, b)` und die erinnerte Furcht, die
 // `_bewohnerGemuet` liest). Die Klasse ist dieser Name, nie ein Wort von Hand: pwalk im Akt des Werks = Arbeit, sad im Abend =
 // Müde, fear = Furcht (die Tat des Spielers im Umkreis, `_kreaturFurchtErinnert`). Die Pose steht SEITLICH (eine Beuge liest das
-// Auge im Profil, nie von vorn — kunst#1 sah von vorn nur die Höhe des Kopfs): 3,5 m quer zu seinem Blick, Augenhöhe 1,2 m, Blick
-// auf 1 m über seinem Grund, die Uhr der Stunde. Jeder Bewohner zuerst einmal (die erste Stunde mit Klasse), dann die nächste.
+// Auge im Profil, nie von vorn — kunst#1 sah von vorn nur die Höhe des Kopfs): 3,5 m quer zu seinem Blick, Augenhöhe 1,2 m, die Uhr
+// der Stunde. Jeder Bewohner zuerst einmal (die erste Stunde mit Klasse), dann die nächste.
+// DIE POSE AM LEIB, nie am Ziel des Solls (29.11., Fächer e80f9c5d: die Pose stand 3,5 m neben `s.ziel` — wer um 17:15 noch auf
+// dem Weg war, stand nicht im Bild, und das Auge sah den Leib eines anderen): je Stunde springt die Uhr wie in der Probe der
+// Bewohner (`uhrAuf`, kreatur-proben.cjs: über die Gegen-Stunde h + 12, der Takt der Bewohner OHNE ZEIT, bis der Letzte ankam —
+// `_bewohnerAnkunft` stellt jeden dorthin, wo sein Tag ihn um h sieht), dann steht die Pose 3,5 m quer zum Blick des LEIBS
+// (`rotation.y`) und blickt auf seine Brust: 1,3 m über seinem Grund (Brust 0,72 der Körperhöhe, Drillis & Contini 1966, an
+// 1,8 m). Wer ohne Leib, drinnen oder noch nicht angekommen ist, trägt keine Pose (beim Namen in `lage`); die Uhr kehrt zurück.
 const AUSDRUCK = async (r, T, arg) => {
     const o = arg || {};
     const KC = window.__koerperCore;
     if (!KC || typeof KC.tagesHaltung !== "function") return { fehler: "der Kern trägt keine Haltung zum Akt (koerper tagesHaltung)" };
+    if (typeof r._uhrSetzen !== "function" || typeof r._tickBewohner !== "function") return { fehler: "der Wirt trägt keinen Sprung der Uhr (_uhrSetzen · _tickBewohner)" };
     const stunden = o.stunden || [17.25, 17.5, 17.75, 18];
     const tr = (KC.LEIB_SATZ && KC.LEIB_SATZ.trenner) || "/";
     const pm = r.state.playerMesh.position;
     const H = [];
     const je = { Arbeit: 0, "Müde": 0, Furcht: 0 };
     const sonst = {};
-    let drinnen = 0;
-    for (const S of (r._bewohnerSiedlungen || new Map()).values())
-        for (const b of S.liste || []) {
-            if (!b.uebung || !b.orte) continue;
-            const f = b.leib ? Math.max(0, r._kreaturFurchtErinnert(b.leib)) : 0;
-            let rang = 0;
-            for (const h of stunden) {
+    let drinnen = 0, ohneLeib = 0, offen = 0;
+    const L = [];
+    for (const S of (r._bewohnerSiedlungen || new Map()).values()) for (const b of S.liste || []) if (b.uebung && b.orte) L.push(b);
+    const BW = r.constructor.BEWOHNER || {};
+    const takte = Math.ceil(L.length / (BW.ankunftJeTakt || 8)) + 8;
+    const rang = new Map();
+    const uhr0 = r.state.timeOfDay;
+    try {
+        for (const h of stunden) {
+            for (const t of [h + 12, h]) (r._uhrSetzen((t % 24) / 24, "regler"), r._tickBewohner(0));
+            for (let k = 0; k < takte && L.some((b) => b.ankunft); k++) r._tickBewohner(0);
+            for (const b of L) {
                 const s = r._bewohnerSoll(b, h);
                 if (!s || !s.ziel) continue;
                 if (s.drinnen) {
                     drinnen++;
                     continue;
                 }
+                const g = b.leib;
+                const f = g ? Math.max(0, r._kreaturFurchtErinnert(g)) : 0;
                 const nm = String(r._koerperMotionName(false, { haltung: KC.tagesHaltung(s.akt, b.rolle, b), sorrow: f, chaos: f }) || "");
                 const basis = nm.split(tr)[0];
                 const klasse = basis === "fear" ? "Furcht" : basis === "sad" && s.akt === "abend" ? "Müde" : basis === "pwalk" && (s.akt === "arbeit" || s.akt === "hilft") ? "Arbeit" : null;
@@ -449,21 +463,33 @@ const AUSDRUCK = async (r, T, arg) => {
                     sonst[s.akt + ":" + (basis || "neutral")] = (sonst[s.akt + ":" + (basis || "neutral")] || 0) + 1;
                     continue;
                 }
-                const z = s.ziel;
-                const y = Number.isFinite(z.blick) ? z.blick : Math.atan2(pm.x - z.x, pm.z - z.z);
-                const ex = z.x + Math.cos(y) * 3.5;
-                const ez = z.z - Math.sin(y) * 3.5;
-                const gy = r.getTerrainHeightAt(z.x, z.z);
+                if (!g || b.drinnen) {
+                    ohneLeib++;
+                    continue;
+                }
+                if (b.ankunft) {
+                    offen++;
+                    continue;
+                }
+                const lx = g.position.x, lz = g.position.z, y = g.rotation.y;
+                const ex = lx + Math.cos(y) * 3.5;
+                const ez = lz - Math.sin(y) * 3.5;
+                const gy = r.getTerrainHeightAt(lx, lz);
+                const n = rang.get(b) || 0;
+                rang.set(b, n + 1);
                 je[klasse]++;
-                H.push({ rang: rang++, d: Math.hypot(z.x - pm.x, z.z - pm.z), klasse, uhr: h / 24, pose: { px: +ex.toFixed(2), py: +(r.getTerrainHeightAt(ex, ez) + 1.2).toFixed(2), pz: +ez.toFixed(2), lx: +z.x.toFixed(2), ly: +(gy + 1).toFixed(2), lz: +z.z.toFixed(2) }, wort: (b.rolle || "?") + " im Akt " + s.akt + " (" + nm + "): " + klasse + ", 3,5 m seitlich, " + Math.floor(h) + ":" + String(Math.round((h % 1) * 60)).padStart(2, "0") + " Uhr" }); // prettier-ignore
+                H.push({ rang: n, d: Math.hypot(lx - pm.x, lz - pm.z), klasse, uhr: h / 24, pose: { px: +ex.toFixed(2), py: +(r.getTerrainHeightAt(ex, ez) + 1.2).toFixed(2), pz: +ez.toFixed(2), lx: +lx.toFixed(2), ly: +(gy + 1.3).toFixed(2), lz: +lz.toFixed(2) }, wort: (b.rolle || "?") + " im Akt " + s.akt + " (" + nm + "): " + klasse + ", 3,5 m seitlich des Leibs, " + Math.hypot(lx - s.ziel.x, lz - s.ziel.z).toFixed(1) + " m vom Ziel, " + Math.floor(h) + ":" + String(Math.round((h % 1) * 60)).padStart(2, "0") + " Uhr" }); // prettier-ignore
             }
         }
+    } finally {
+        r._uhrSetzen(uhr0, "regler");
+    }
     H.sort((a, b) => a.rang - b.rang || a.d - b.d);
     const M = KC.MOTION || {};
     const grad = (p, k) => (M[p] && Number.isFinite(M[p][k]) ? +((M[p][k] * 180) / Math.PI).toFixed(1) : null);
     const winkel = {};
     for (const p of ["pwalk", "sad", "fear", "idle"]) winkel[p] = { rumpf: grad(p, "spineX"), leib: grad(p, "bodyX"), kopf: grad(p, "headX"), ellbogen: grad(p, "elbowL") };
-    return { posen: H, je, sonst, drinnen, winkel, stunden, lage: "zur Stunde des Feierabends " + stunden.join("/") + " Uhr draußen: Arbeit " + je.Arbeit + " · Müde " + je["Müde"] + " · Furcht " + je.Furcht + " · andere " + JSON.stringify(sonst) + " · drinnen " + drinnen }; // prettier-ignore
+    return { posen: H, je, sonst, drinnen, ohneLeib, offen, winkel, stunden, lage: "zur Stunde des Feierabends " + stunden.join("/") + " Uhr draußen am Leib: Arbeit " + je.Arbeit + " · Müde " + je["Müde"] + " · Furcht " + je.Furcht + " · andere " + JSON.stringify(sonst) + " · drinnen " + drinnen + " · ohne Leib " + ohneLeib + " · nicht angekommen " + offen }; // prettier-ignore
 };
 
 const PFAD = ["stamm/siedlung-bewohner.js", "stamm/koerper-leib.js", "koerper-core.js", "fachwerk-core.js"];

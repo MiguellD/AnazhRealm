@@ -102,7 +102,20 @@ const RAHMEN =
     "  const vx = c.x - ex, vz = c.z - ez, t = vx * ux + vz * uz; if (t <= -c.rad || t >= L2 - T.rad * 0.5) continue;" +
     "  const tt = Math.max(0, t), p = Math.abs(vx * uz - vz * ux); if (p >= c.rad + (tt / L2) * T.rad * 1.15) continue;" +
     "  if (Number.isFinite(c.oben) && c.oben < ey + (T.y0 - ey) * tt / L2) continue; n++; }" +
-    " return Object.assign(aus, { frei: n === 0, n, grund: n ? 'Krone' : null }); };";
+    " return Object.assign(aus, { frei: n === 0, n, grund: n ? 'Krone' : null }); };" +
+    // DAS ZIEL EINDEUTIG (29.11., mensch.bau.bedarf#1 an e80f9c5d: der Prüfer verweigerte an der Schlagseite „Wohnhaus in 14 von 44
+    // Antworten, die Wahrheit trägt es in 5“ — der 16:9-Rahmen um ein Haus holt den Nachbarbau gleicher Größe mit ins Bild, die Frage
+    // „das Gebäude in der Bildmitte“ hat zwei Antworten; Salienz-Korpora verwerfen solche Bilder statt sie zu raten, Li et al. 2014,
+    // arXiv 1412.5027: das salienteste Objekt ist das mit dem höchsten Anteil der Fixationen): eine Ansicht trägt das Ziel nur, wenn
+    // kein anderer Bau mit Gestalt (`blockerAABBs`) im waagrechten Bildwinkel steht, dessen scheinbare Höhe (Höhe / Abstand) ≥ 0,6 der
+    // des Ziels ist — näher oder bis zum dreifachen Ziel-Abstand dahinter; sonst ist die Ansicht nicht frei (grund „Nachbar“)
+    "const NB = []; for (const e of RW.architectures || []) { const BX = e && e.blockerAABBs; if (!BX || !BX.length || !e.position) continue; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = -Infinity;" +
+    " for (const b of BX) { x0 = Math.min(x0, b.minX); x1 = Math.max(x1, b.maxX); z0 = Math.min(z0, b.minZ); z1 = Math.max(z1, b.maxZ); top = Math.max(top, Number.isFinite(b.topY) ? b.topY : b.maxY); }" +
+    " NB.push({ e, x: (x0 + x1) / 2, z: (z0 + z1) / 2, h: top - e.position.y, rad: Math.hypot(x1 - x0, z1 - z0) / 2 }); }" +
+    "const EINDEUTIG = 0.6, eindeutig = (T, g) => { if (!g.frei) return g; const p = g.pose, dT = Math.hypot(T.x - p.px, T.z - p.pz) || 1, az = Math.atan2(T.z - p.pz, T.x - p.px), hT = T.h / dT;" +
+    " for (const q of NB) { if (q.e === T.ohne) continue; const dx = q.x - p.px, dz = q.z - p.pz, dq = Math.hypot(dx, dz); if (dq < 1 || dq > dT * 3) continue;" +
+    "  let w = Math.atan2(dz, dx) - az; w = Math.atan2(Math.sin(w), Math.cos(w)); if (Math.abs(w) - Math.atan(q.rad / dq) > HF / 2) continue;" +
+    "  if (q.h / dq >= EINDEUTIG * hT) return Object.assign(g, { frei: false, grund: 'Nachbar' }); } return g; };";
 // DAS PROFIL-GESETZ DES FORMSCHATZES (k2-planet.js:2662 PROFIL_AN, im Rumpf der Planet-Probe, kein `seite`-Export): am Wortlaut aus der
 // Station gefasst — der Querschnitt je Saat × Stelle, die Klasse V-Tal/Trog aus dem Exponenten b; dazu die Richtung des Laufs (talauf)
 // und die Lagen der 20 Saaten (k2-planet.js:2610 lagePunkt, :2613 die Land-Orte). Ändert die Station den Wortlaut, wirft der Fächer
@@ -240,8 +253,8 @@ const SPROSSEN = {
     "mensch.bau.bedarf#1": {
         ort: "dorf",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-mensch-bau.js:38",
-        faecher: "jedes stehende Haus mit Tür aller Orte, das ganze Haus im Bild (Abstand von der Front: Höhe × 1,3, Blick auf halbe Höhe) von der Tür-Seite, bis 3 freie Ansichten je Haus aus ±30/45/0/60°, erst die erste Ansicht aller Häuser, Klassen im Wechsel, Mittag",
-        ordner: "mensch.bau.bedarf.1-b3",
+        faecher: "jedes stehende Haus mit Tür aller Orte, das ganze Haus im Bild (Abstand von der Front: Höhe × 1,3, Blick auf halbe Höhe) von der Tür-Seite, bis 3 freie Ansichten je Haus aus ±30/45/0/60°, kein zweiter Bau im Bildwinkel mit scheinbarer Höhe ≥ 0,6 des Ziels (bis zum dreifachen Abstand), erst die erste Ansicht aller Häuser, Klassen im Wechsel, Mittag",
+        ordner: "mensch.bau.bedarf.1-b4",
         uhren: [0.5],
         frage: "Welche Funktion hat das Gebäude in der Bildmitte?",
         je: 20,
@@ -263,7 +276,7 @@ const SPROSSEN = {
             "  const mx = sl.obb ? S.ox + sl.obb.cx : wx, mz = sl.obb ? S.oz + sl.obb.cz : wz, ul = Math.hypot(tx - mx, tz - mz) || 1, ux = (tx - mx) / ul, uz = (tz - mz) / ul;" +
             "  const BX = e.blockerAABBs || []; if (!BX.length) { ohneGestalt++; continue; } const B = { min: { x: Infinity, z: Infinity }, max: { x: -Infinity, y: -Infinity, z: -Infinity } }; for (const b of BX) { B.min.x = Math.min(B.min.x, b.minX); B.min.z = Math.min(B.min.z, b.minZ); B.max.x = Math.max(B.max.x, b.maxX); B.max.z = Math.max(B.max.z, b.maxZ); B.max.y = Math.max(B.max.y, Number.isFinite(b.topY) ? b.topY : b.maxY); } if (!(B.max.y > e.position.y + 1)) { ohneGestalt++; continue; }" +
             "  const Z = { x: (B.min.x + B.max.x) / 2, z: (B.min.z + B.max.z) / 2, y0: e.position.y, h: B.max.y - e.position.y, rad: Math.hypot(B.max.x - B.min.x, B.max.z - B.min.z) / 2, hx: (B.max.x - B.min.x) / 2, hz: (B.max.z - B.min.z) / 2, ohne: e }, a0 = Math.atan2(uz, ux);" +
-            "  const F = []; for (const w of [-30, 30, -45, 45, 0, -60, 60]) { if (F.length >= 3) break; const g = rahmen(Z, a0 + w * Math.PI / 180); if (g.frei) F.push(g); else gruende[g.grund] = (gruende[g.grund] || 0) + 1; }" +
+            "  const F = []; for (const w of [-30, 30, -45, 45, 0, -60, 60]) { if (F.length >= 3) break; const g = eindeutig(Z, rahmen(Z, a0 + w * Math.PI / 180)); if (g.frei) F.push(g); else gruende[g.grund] = (gruende[g.grund] || 0) + 1; }" +
             "  if (!F.length) { ohneFrei++; continue; } n++;" +
             "  F.forEach((f, rang) => H.push({ rang, d: Math.hypot(wx - pm.x, wz - pm.z), klasse: gross(rolle), pose: f.pose," +
             "   wort: e.type + ' (' + rolle + ') in ' + (S.plan.name || '?') + ', H ' + Z.h.toFixed(1) + ' m, Auge ' + f.d.toFixed(1) + ' m, ' + Math.round((f.az - a0) * 180 / Math.PI) + '° neben der Tür-Achse, Ansicht ' + (rang + 1) })); }" +
@@ -359,8 +372,8 @@ const SPROSSEN = {
     "mensch.macht.stand#1": {
         ort: "stadt-voll",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-mensch-macht.js:533",
-        faecher: "jedes stehende Wohnhaus des ärmsten und des reichsten Zehntels, das ganze Haus im Bild (Höhe × 1,3, Blick auf halbe Höhe) von der Tür-Seite, bis 3 freie Ansichten je Haus aus ±30/45/0/60°, erst die erste Ansicht aller Häuser, Klassen im Wechsel, Mittag",
-        ordner: "mensch.macht.stand.1-b2",
+        faecher: "jedes stehende Wohnhaus des ärmsten und des reichsten Zehntels, das ganze Haus im Bild (Höhe × 1,3, Blick auf halbe Höhe) von der Tür-Seite, bis 3 freie Ansichten je Haus aus ±30/45/0/60°, kein zweiter Bau im Bildwinkel mit scheinbarer Höhe ≥ 0,6 des Ziels (bis zum dreifachen Abstand), erst die erste Ansicht aller Häuser, Klassen im Wechsel, Mittag",
+        ordner: "mensch.macht.stand.1-b3",
         uhren: [0.5],
         frage: "Wohnt in dem Haus in der Bildmitte ein armer oder ein reicher Haushalt?",
         je: 30,
@@ -385,7 +398,7 @@ const SPROSSEN = {
             " const mx = sl.obb ? ox + sl.obb.cx : wx, mz = sl.obb ? oz + sl.obb.cz : wz, ul = Math.hypot(tx - mx, tz - mz) || 1, ux = (tx - mx) / ul, uz = (tz - mz) / ul;" +
             " const BX = e.blockerAABBs || []; if (!BX.length) { ohneGestalt++; continue; } const B = { min: { x: Infinity, z: Infinity }, max: { x: -Infinity, y: -Infinity, z: -Infinity } }; for (const b of BX) { B.min.x = Math.min(B.min.x, b.minX); B.min.z = Math.min(B.min.z, b.minZ); B.max.x = Math.max(B.max.x, b.maxX); B.max.z = Math.max(B.max.z, b.maxZ); B.max.y = Math.max(B.max.y, Number.isFinite(b.topY) ? b.topY : b.maxY); } if (!(B.max.y > e.position.y + 1)) { ohneGestalt++; continue; }" +
             " const Z = { x: (B.min.x + B.max.x) / 2, z: (B.min.z + B.max.z) / 2, y0: e.position.y, h: B.max.y - e.position.y, rad: Math.hypot(B.max.x - B.min.x, B.max.z - B.min.z) / 2, hx: (B.max.x - B.min.x) / 2, hz: (B.max.z - B.min.z) / 2, ohne: e }, a0 = Math.atan2(uz, ux);" +
-            " const F = []; for (const w of [-30, 30, -45, 45, 0, -60, 60]) { if (F.length >= 3) break; const g = rahmen(Z, a0 + w * Math.PI / 180); if (g.frei) F.push(g); else gruende[g.grund] = (gruende[g.grund] || 0) + 1; } if (!F.length) { ohneFrei++; continue; }" +
+            " const F = []; for (const w of [-30, 30, -45, 45, 0, -60, 60]) { if (F.length >= 3) break; const g = eindeutig(Z, rahmen(Z, a0 + w * Math.PI / 180)); if (g.frei) F.push(g); else gruende[g.grund] = (gruende[g.grund] || 0) + 1; } if (!F.length) { ohneFrei++; continue; }" +
             " F.forEach((fr, rang) => H.push({ rang, d: Math.hypot(wx - pm.x, wz - pm.z), klasse: k, pose: fr.pose, wort: 'Ansicht ' + (rang + 1) + ', ' + k + ': ' + sl.rolle + ' ' + Math.round(h.fl) + ' m² (Zehntel ≤ ' + Math.round(lo) + ' / ≥ ' + Math.round(hi) + ' m²), ' + Math.round((fr.az - a0) * 180 / Math.PI) + '° neben der Tür-Achse' })); }" +
             "H.sort((a, b) => a.rang - b.rang || a.d - b.d);" +
             "return { saat, posen: H, lage: n + ' Wohnbauten in ' + plaene.length + ' Plänen, Zehntel ≤ ' + Math.round(lo) + ' m² / ≥ ' + Math.round(hi) + ' m², stehend mit Tür arm ' + H.filter((x) => x.klasse === 'arm').length + ' · reich ' + H.filter((x) => x.klasse === 'reich').length + ', ohne stehendes Haus mit Tür ' + ohne + ', ohne Gestalt ' + ohneGestalt + ', ohne freien Azimut ' + ohneFrei + ' · Gründe ' + JSON.stringify(gruende) };",
@@ -397,8 +410,8 @@ const SPROSSEN = {
     "mensch.sport.kunst#1": {
         ort: "stadt-voll",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-mensch-sport.js:1134",
-        faecher: "jeder Bewohner der vollen Stadt im Akt einer Kunst um 10 Uhr draußen (Werk, Jagd, Fischfang, Zweikampf, Brett), 3 m vor ihm in seiner Blickrichtung, Augenhöhe 1,6 m, Blick auf 1,5 m, Klassen im Wechsel, 10 Uhr",
-        ordner: "mensch.sport.kunst.1-b1",
+        faecher: "jeder Bewohner der vollen Stadt im Akt einer Kunst um 10 Uhr draußen (Werk, Jagd, Fischfang, Zweikampf, Brett), 3 m vor ihm in seiner Blickrichtung, Augenhöhe 1,6 m, Blick auf 1,5 m, Klassen im Wechsel mit Reserve (bis 2 × je Posen je Klasse, höchstens je tragende Bilder je Klasse), 10 Uhr",
+        ordner: "mensch.sport.kunst.1-b2",
         uhren: [10 / 24],
         frage: "Ist der Mensch in der Bildmitte ein Meister oder ein Anfänger seiner Kunst?",
         je: 22,
@@ -424,8 +437,8 @@ const SPROSSEN = {
     "mensch.leib.ausdruck#1": {
         ort: "dorf",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-mensch-leib.js:422",
-        faecher: "jeder Bewohner des Dorfs zur Stunde des Feierabends (17:15, 17:30, 17:45, 18:00) draußen im Akt, dessen Leib Arbeit, Müde oder Furcht steht, 3,5 m seitlich quer zu seinem Blick, Augenhöhe 1,2 m, Blick auf 1 m, Klassen im Wechsel, je Pose ihre Uhr",
-        ordner: "mensch.leib.ausdruck.1-b1",
+        faecher: "jeder Bewohner des Dorfs zur Stunde des Feierabends (17:15, 17:30, 17:45, 18:00) draußen im Akt, dessen Leib Arbeit, Müde oder Furcht steht, am LEIB nach dem Sprung der Uhr: 3,5 m seitlich quer zu seinem Blick, Augenhöhe 1,2 m, Blick auf die Brust 1,3 m, Klassen im Wechsel, je Pose ihre Uhr",
+        ordner: "mensch.leib.ausdruck.1-b2",
         uhren: [17.25 / 24],
         frage: "Was zeigt die Haltung des Menschen in der Bildmitte: arbeitet er, ist er müde vom Tag, oder fürchtet er sich?",
         // je 33 (e80f 29.11.: je 22 × zwei Klassen = MAX 44 liess keine Reserve — jede Pose fährt EINMAL zu ihrer Uhr, 11 verdeckte von 44
@@ -589,6 +602,12 @@ function imWechsel(basis, je) {
     }
     return aus;
 }
+// DIE RESERVE DER KLASSE (29.11., mensch.sport.kunst#1 an e80f9c5d: 436 Posen des Gesetzes, der Fächer nahm 2 × je 22 = 44 = MAX, 7 verdeckte
+// machten „Umfang nicht erzeugbar: 37 von 40“ — der Deckel je Klasse war zugleich das Ende der Liste; leib.ausdruck#1 hob dafür je von
+// 22 auf 33 von Hand): die Liste trägt je Klasse bis RESERVE × je Posen im Wechsel, geschossen wird eine Pose nur, solange ihre Klasse
+// weniger als je tragende Bilder hat — je bleibt das Gleichgewicht des Blatts, die Reserve ersetzt die verdeckte Pose derselben Klasse
+const RESERVE = 2;
+const voll = (D, A, P) => !!D.je && P.klasse != null && A.filter((a) => a && a.traegt && a.klasse === P.klasse).length >= D.je;
 // eine Pose, deren Ziel hinter Gelände liegt, deren Sicht verdeckt ist oder deren Vordergrund das Bild füllt, bleibt es zu jeder Uhr
 // (nie bei „kamm-krone“: die schwarzen Punkte, die das Spiel ab ≈ 2 min Sitzung über den Himmel zeichnet, sind kein Ort)
 const ORT_FEST = (abnahme) => /verdeckt von (Gelände|Formation)|Sicht verdeckt|Vordergrund/.test(abnahme);
@@ -698,7 +717,7 @@ async function schiesse() {
         if (!G || G.sha !== S.sha || G.faecher !== D.faecher) {
             // die Posen EINMAL je Kopf aus dem Gesetz: jeder weitere Lauf schießt dieselbe Liste weiter
             const g = await evalSeite(port, D.rumpf(), 120000);
-            const posen = faechern(D.je ? imWechsel(g.posen || [], D.je) : g.posen || [], D.uhren || UHREN, D.mehr);
+            const posen = faechern(D.je ? imWechsel(g.posen || [], D.je * RESERVE) : g.posen || [], D.uhren || UHREN, D.mehr);
             G = { sprosse: id, sha: S.sha, geraet: S.lage.adapter, version: S.lage.version, ort: D.ort, saat: g.saat, gesetz: D.gesetz, faecher: D.faecher, lage: g.lage, posenDesGesetzes: (g.posen || []).length, posen, urteil: umfang(posen.length, D.gesetz, g.lage) };
             fs.writeFileSync(blatt, JSON.stringify(G, null, 1));
         }
@@ -714,7 +733,7 @@ async function schiesse() {
         };
         const ende = (wort) => {
             const s = stand();
-            const offen = s.traegt >= max ? 0 : G.posen.filter((p, i) => !s.A[i] && !s.fest.has(p.basis)).length;
+            const offen = s.traegt >= max ? 0 : G.posen.filter((p, i) => !s.A[i] && !s.fest.has(p.basis) && !voll(D, s.A, p)).length;
             G.bilder = s.traegt;
             G.ohneMotiv = s.A.filter((a) => a && !a.traegt).length;
             G.urteil = s.traegt >= MIN || offen ? null : umfang(s.traegt, D.gesetz, "das Motiv im Bild an " + s.traegt + " von " + s.A.filter(Boolean).length + " geschossenen Posen, " + s.fest.size + " von " + G.posenDesGesetzes + " Posen des Gesetzes verdeckt");
@@ -727,7 +746,7 @@ async function schiesse() {
             const P = G.posen[i];
             const s = stand();
             if (s.traegt >= max) break;
-            if (s.A[i] || s.fest.has(P.basis)) continue;
+            if (s.A[i] || s.fest.has(P.basis) || voll(D, s.A, P)) continue;
             if (Date.now() + 35000 > frist) {
                 frei = false;
                 break;
@@ -850,8 +869,24 @@ function selbsttest() {
     const ub = faechern([{ pose: { px: 1 }, klasse: "Arbeit", uhr: 0.72 }, { pose: { px: 2 } }], [0.5, 0.6], {});
     t("eine Pose mit eigener Uhr schießt EINMAL zu ihr, die anderen über die Uhren des Fächers", ub.length === 3 && ub.filter((x) => x.basis === 0).length === 1 && ub.find((x) => x.basis === 0).mehr.uhr === 0.72 && ub.find((x) => x.basis === 0).klasse === "Arbeit" && ub.filter((x) => x.basis === 1).map((x) => x.mehr.uhr).join() === "0.5,0.6");
     const AU = seiteVon("k2-mensch-leib.js", "mensch.leib.ausdruck", "AUSDRUCK");
-    t("Akt und Gemüt: die Klasse ist der Name, den der Leib steht (Wahl des Wirts), je Pose ihre Uhr, seitlich, ≥ 20 je Klasse", /_koerperMotionName\(false, \{ haltung: KC\.tagesHaltung\(s\.akt, b\.rolle, b\)/.test(AU) && /basis === "sad" && s\.akt === "abend" \? "Müde"/.test(AU) && /uhr: h \/ 24/.test(AU) && /Math\.cos\(y\) \* 3\.5/.test(AU) && /uhr: p\.uhr/.test(SPROSSEN["mensch.leib.ausdruck#1"].rumpf()) && SPROSSEN["mensch.leib.ausdruck#1"].je >= 20);
+    t("Akt und Gemüt: die Klasse ist der Name, den der Leib steht (Wahl des Wirts), je Pose ihre Uhr, seitlich am LEIB nach dem Sprung der Uhr (nie am Ziel des Solls), Blick auf die Brust, ≥ 20 je Klasse", AU.includes('for (const t of [h + 12, h]) (r._uhrSetzen((t % 24) / 24, "regler"), r._tickBewohner(0));') && AU.includes("const lx = g.position.x, lz = g.position.z, y = g.rotation.y;") && AU.includes("ly: +(gy + 1.3)") && !AU.includes("const z = s.ziel;") && AU.includes('r._uhrSetzen(uhr0, "regler");') &&/_koerperMotionName\(false, \{ haltung: KC\.tagesHaltung\(s\.akt, b\.rolle, b\)/.test(AU) && /basis === "sad" && s\.akt === "abend" \? "Müde"/.test(AU) && /uhr: h \/ 24/.test(AU) && /Math\.cos\(y\) \* 3\.5/.test(AU) && /uhr: p\.uhr/.test(SPROSSEN["mensch.leib.ausdruck#1"].rumpf()) && SPROSSEN["mensch.leib.ausdruck#1"].je >= 20);
     t("die Felswand liest das Gesetz der Station: FELS_AN wörtlich (Zone und die steilsten Wände), die Klasse aus der Zone des Planet-Fadens, je Lage eine Reise", (() => { try { const g = SPROSSEN["planet.geologie.gebirge#1"].rumpf(); return /const FELS_AN = async \(r, T, a, mit\) =>/.test(g) && /w\.zone === 'kollision' \? 'gefaltet' : w\.zone === 'kraton' \? 'flach'/.test(g) && /reise: 'reise '/.test(g) && SPROSSEN["planet.geologie.gebirge#1"].je >= 20; } catch (e) { return false; } })());
+    // das Ziel eindeutig: der Rahmen läuft mit einer Spiel-Attrappe (Ziel 6 m hoch, 10 m vor dem Auge, Blickwinkel 50°) — ein Nachbar
+    // gleicher Höhe 6 m daneben nimmt die Ansicht, ein Schuppen von 2 m, ein Bau 50 m dahinter und einer im Rücken nicht
+    const einAus = (archs) => new Function("r", RAHMEN + "return eindeutig;")({ state: { camera: { fov: 50 }, architectures: archs } });
+    const bau = (x, z, h, b) => ({ position: { y: 0 }, blockerAABBs: [{ minX: x - b, maxX: x + b, minZ: z - b, maxZ: z + b, topY: h }] });
+    const ZB = bau(10, 0, 6, 3), ZT = { x: 10, z: 0, h: 6, ohne: ZB }, an = () => ({ frei: true, pose: { px: 0, pz: 0 } });
+    t(
+        "das Ziel eindeutig: ein zweiter Bau gleicher Größe im Bildwinkel nimmt die Ansicht (grund Nachbar), ein kleiner, ein ferner und einer im Rücken nicht; Häuser und Stand prüfen es",
+        einAus([ZB, bau(10, 6, 6, 3)])(ZT, an()).grund === "Nachbar" &&
+            einAus([ZB, bau(10, 6, 2, 1), bau(60, 0, 8, 3), bau(-10, 0, 6, 3)])(ZT, an()).frei === true &&
+            einAus([ZB])(ZT, an()).frei === true &&
+            einAus([ZB, bau(10, 6, 6, 3)])(ZT, { frei: false, grund: "Dach", pose: { px: 0, pz: 0 } }).grund === "Dach" &&
+            ["mensch.bau.bedarf#1", "mensch.macht.stand#1"].every((k) => SPROSSEN[k].rumpf().includes("const g = eindeutig(Z, rahmen(Z, a0 + w * Math.PI / 180));"))
+    );
+    // die Reserve der Klasse: 2 Klassen × je 2 → 8 Posen im Wechsel; die Klasse mit 2 tragenden Bildern ist voll, die andere nicht
+    const rs = imWechsel(Array.from({ length: 10 }, (_, i) => ({ pose: { px: i }, klasse: i % 2 ? "A" : "B" })), 2 * RESERVE), RA = [{ traegt: true, klasse: "A" }, { traegt: true, klasse: "A" }, { traegt: false, klasse: "B" }, { traegt: true, klasse: "B" }];
+    t("die Reserve der Klasse: bis 2 × je Posen je Klasse im Wechsel, geschossen nur bis je tragende Bilder je Klasse", rs.length === 8 && voll({ je: 2 }, RA, { klasse: "A" }) && !voll({ je: 2 }, RA, { klasse: "B" }) && !voll({}, RA, { klasse: "A" }) && !voll({ je: 2 }, RA, {}));
     const ohneWahl = Object.keys(SPROSSEN).filter((k) => !(SPROSSEN[k].wahl === 0 || (SPROSSEN[k].mehr && SPROSSEN[k].mehr.wahl === 0)));
     t("jede Sprosse schießt an der Pose des Gesetzes (`wahl: 0`: die Werkbank wählt keine andere Kamera)" + (ohneWahl.length ? " — ohne: " + ohneWahl.join(", ") : ""), !ohneWahl.length);
     t("jede Klassen-Sprosse trägt ihre Frage",Object.values(SPROSSEN).filter((d) => d.je).every((d) => /\?$/.test(d.frage || "")));
