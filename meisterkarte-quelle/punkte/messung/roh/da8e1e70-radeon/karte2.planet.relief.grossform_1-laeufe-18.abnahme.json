@@ -10,7 +10,7 @@
   "uhr": 0.5,
   "bildUhr": 12.5,
   "tiereGehalten": true,
-  "weltTakte": 44,
+  "weltTakte": 45,
   "zeilen": 1080
  },
  "geraet": {
@@ -83,14 +83,14 @@
   "rauschen": {
    "anteil": 0,
    "pixel": 0,
-   "max": 3
+   "max": 0
   },
   "misch": 0,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 697,
+   "ms": 921,
    "wechsel": 1157880
   },
   "rinde": null,

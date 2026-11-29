@@ -90,8 +90,8 @@
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 898,
-   "wechsel": 1156847
+   "ms": 982,
+   "wechsel": 1156827
   },
   "rinde": null,
   "toene": [
@@ -100,7 +100,7 @@
   "klassen": {
    "wasserSatz": {
     "objekte": 1,
-    "pixel": 1151171
+    "pixel": 1151170
    }
   },
   "abstand": null,

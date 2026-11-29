@@ -1,7 +1,7 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "radeon",
- "zeit": "2026-11-29T20:48:04.719Z",
+ "zeit": "2026-11-29T21:03:08.793Z",
  "host": "MiguellD",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -635,6 +635,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.planet.relief.grossform#1": {
+   "gruen": false,
+   "zahl": "Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 15/20 FEHLER ABNAHME ROT [Sicht verdeckt 24.2 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 24.2 % · Vordergrund 47.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 47.4 %] · beweis · Sicht 24.2 % (Laub baum_erle 24.2 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 71.8 σ 43.2 schwarz 0.1 % weiß 0.0 % · Stand 18.546.472 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\da8e1e70-radeon\\karte2.planet.relief.grossform_1-laeufe-2-rot.png · [linse-gpu] amd/rdna-3",
+   "exit": 1,
+   "minuten": 10.93,
+   "grund": "ROT: Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 15/20 FEHLER ABNAHME ROT [Sicht verdeckt 24.2 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 24.2 % · Vordergrund 47.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 47.4 %] · beweis · Sicht 24.2 % (Laub baum_erle 24.2 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 71.8 σ 43.2 schwarz 0.1 % weiß 0.0 % · Stand 18.546.472 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\da8e1e70-radeon\\karte2.planet.relief.grossform_1-laeufe-2-rot.png · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "k692785d6cd21",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 654.8,
+   "fremd": {
+    "s": 663.5,
+    "takte": 172,
+    "fremdS": 2063.13,
+    "kerne": 3.11,
+    "fensterKerne": 13.699,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      597.08
+     ],
+     [
+      "node.exe punkte/punkte.cjs liste",
+      594.09
+     ],
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf a14fef7d8bc5efe936b748073dc0fc5c64afd404",
+      140.5
+     ]
+    ],
+    "dienerS": 810.61,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      548.86
+     ],
+     [
+      "System",
+      192.86
+     ]
+    ],
+    "geraetS": 673.61,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      344.44
+     ],
+     [
+      "svchost.exe",
+      262.3
+     ],
+     [
+      "SearchIndexer.exe",
+      45.28
+     ]
+    ],
+    "eigenS": 2170.45,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T21:03:08.793Z",
+   "abdruck": "4390c21f8e7b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -647,7 +717,8 @@
   "k2fa5942498c5": "tVbbjpswEP2XPLZlHQIEY6kPTlhtUjVSVv2CMYyBhEBkm6VK1X+vuGUDtFIf2nlAQjrjOXN8ZuDH4grRGRJ8OumyWLDFh8WnhYY3tDSqN1RPJ71giyCyV+gw3gXhnG8bWKSyq9EkziCxzgrBVMrKUWDxFLVpkecGgcfI/4j60FBJ+BAv/Jnvt/xPtAycTc9KxIENHtu0uYfPDxl5JgiIAtILWpUymOV9igxiN1gzUj9zfmyqn8iuvpfme/55dkwuMC4tAxKHQ5boeBTZFFjpBARaUMm2cA8GDFxY99LRkB/CofGEEMr5PiQbciJt+ddZdQFFPO7AtgNY+4zX+22TMMHHGaCx8qzQQ3079gO5ZA9yz3IU1NYNMM1R9UlIbdsVA+lNe0FHQiaJMq+0HhWjTuytKCMkmGIT1FmUGuuqyndbiWDl28A29azv5FpZ8pERCAFUTDVPAYsE1YjD0onk2mbkO50eeoYLKrAKSIc2PfDX8cjWuzmXwXkXLHQ0pHqCOij/4UTQ3R/KjhVbucKnjP9tbEdvm7/Ou4fgE1p5e42t4AMp16Erak+0oCF5a+wWj887DtbvQt6HL7pDkvkQ6ijN1GUshXRxtXTY1/mF6RRiVNa51OaOdtB3l6ITbh9243akm2nme3ODowGAPowPoYTvZs7SpTQ1KLSSazV4y0XP9xjn+xnYwOVyp+VQcH57n8l8pWnTrINHeqtAep7LCPnYrZW5GN3ysG6Y5Xif7sh3ArYN3Sn4TcHFApGoTMoeHAgvksHvRrrG3FiiLId1TOnSpe2mK0ZOaHbtxHm776V+edj5fQRuqqeU2iqlMgN5AcJxXSbrkBJC5RSdKWPVEKUD3HcEosMaP06gN1Q5JjiSU9o2rGJG6t6NYeMSv29Dfhy1dZu54JZhI3ShKz0oHYEr+u/m+GpqVGcBxXnoynF8abMvzZAe+HEsy+najEk7TpPgr5yH315JL+Whe3SFrhiRqypl1nxDSAqVTiE3o7+DDlKhFBWmBTb+MllZYPGO+vkL",
   "k49387a3206fd": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbxP2EHugBFMHMoGy83L9fUEcF7BcIVHdXV9fA38keky1m9LqxdTURk1+T3xOLR/IsmSOZ142diEmc+DNiQl4CpJTvHSwxxb6xUBYKUFWY78g7mIaK8jU5p+k4DeK5gPZDyjUAwAY+27e3YWqpKK29BjW5xCmxkJMYAg82Q0UeHvS52RWMFAc4F3AOvpRfS7hGBsClXC1hARsYFFNYpX22vh/jPBKyXUkpv4cs0wKp8cqisq6vn0axngrXDNqvUY7B1jsh5SWZaxJx3w+UI7vo5MzWMCSny4O1vWacpeGMC4B4iM3IFkneeHtTK6qucBXPIh/FYqx2tj94+pERKoVcDbXOkaqMTI/DlCV67gv44cOiW9yRQa/C3I0ZYjRP79oAPNt8eSZ+buGIB4zPuN9L7JYKx07gVPZi7ZZ8Cd26F8kNkslRU5vkhdn15dIBzaZM/BlTtDmmZLxtbZsbmlEUTNXlNKyWcOHCF8PM+3Buh4jIHwwDHOTnSEtb66ZFQ162Pzg1AwqjUEi5GoEb3O1utBhHNlykbTqjP9KYxToMAwHwcjko46Evx8I7UVHSzbdJxOJh8aPBnYcqM4XWV2CswkTHz4zaUtl4qq4bJwefBnwugEH1uOxj97VY9Df9+VPbD5nJQXw861CbxpFWqFgQCJ0tOQDXQ3RhGq/FJHfwiCki9szfJzIlZdSTUfs+zlIB7d1tchm4m5eegU/jigV1Alf2YJ3CCQYqFE9W0pLZKqy2birGIu2f7bf4kuu+JO9ZdwzgyKH/fKnld3f9PquwpwT2ptZF9xWEHA82x7K5/wL+/Qc=",
   "kcd992d5d8299": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0u+rBxa/Or370P97/6+dWEWrfWuETp+T5XfcwAmBqrC906PSa5lYeeJJpAPJIuKaMBRuW6uEg59Pekidi3D0+D8B4nWz4WdAJcmc5Ywgn6Mrik45ri9TC5PemdxGpnb+Z5oXK5EHEmPsTmAcovIbaN6sX/16tYnwY1lECja1WcvoyQY2dyLNv7L+LvPw==",
-  "kc5a250a43516": "bVVNb6NADP0vOW6XOgQIw0g9OKFSstpI6XGPHvAADYFohoQqq/3vq3yQFug7cXi2n5/t4e/kQMmOMn5+t3U1kZMfk58TSyd2LJsTm+d3O5GTKHFn7Em8ARBxeaElpjg0FspCAamK8j07R9NwUT4n1zAdpX40l9C+Im4BAN5h1eIDa3x5GaYpFae105DmLsmUvUCwHBKPNiPFDh31tfCdTBz5NJdwhYhxE8MdGYBAXMewgHfADULejqorqtJ+B64b0TyU2K4R8W3ITwviximLynb13TSM9FR2RaHdjGIMtc6ZOC/Z3INYuK6vOtGLizXZFmAQqMujtb1iwkuDmZAA0ZCbsS2SvHEOplZc3ekqmoUuycW47+xwdPRXRaQUCTX0PCeuMjY9DVMv0XNXwocYJt3Rng05FeVdmwGF8/TTGwBYjbWUV+HXEp1w3xMz4fYCL8OF08XgFHvYdsO+QT/WLXlQsvHa2SQvzL5vl/Z5NvXk77FEm1PKxtnVtnmwPQ79qbpdyDqGmxaxGEZ+NtfNkIjEl4UBAbgaeWlr3bRk2MkOx85Nn4MwkIjrEbmh/f4hyxPkDQdpm8uif5Uxi3QQ+BLg6XYw46ZvZ+GcuSj5sbdJ6EVyGftD8snQ3iGVmULrOzlSQaKj75a15bJxVF03nSVi6ovrDVe9iV9ekUV/2quP2r5ihgO8+ji6u2uV2jSdeEXK832ps1gACD1kF6ZxWkryjh56itn7bs/PbErOuGendl2apRLaz63D2O8+nnptnccZC74YXdmj7ZxOyFeB/GY0LZudomrXdeV5oXblL0RcbHDbt2WZ3c4hRhgA3xDj5R/doy/wWujACRxMrYvL6wg5HW1OZfP5u/j3Hw=="
+  "kc5a250a43516": "bVVNb6NADP0vOW6XOgQIw0g9OKFSstpI6XGPHvAADYFohoQqq/3vq3yQFug7cXi2n5/t4e/kQMmOMn5+t3U1kZMfk58TSyd2LJsTm+d3O5GTKHFn7Em8ARBxeaElpjg0FspCAamK8j07R9NwUT4n1zAdpX40l9C+Im4BAN5h1eIDa3x5GaYpFae105DmLsmUvUCwHBKPNiPFDh31tfCdTBz5NJdwhYhxE8MdGYBAXMewgHfADULejqorqtJ+B64b0TyU2K4R8W3ITwviximLynb13TSM9FR2RaHdjGIMtc6ZOC/Z3INYuK6vOtGLizXZFmAQqMujtb1iwkuDmZAA0ZCbsS2SvHEOplZc3ekqmoUuycW47+xwdPRXRaQUCTX0PCeuMjY9DVMv0XNXwocYJt3Rng05FeVdmwGF8/TTGwBYjbWUV+HXEp1w3xMz4fYCL8OF08XgFHvYdsO+QT/WLXlQsvHa2SQvzL5vl/Z5NvXk77FEm1PKxtnVtnmwPQ79qbpdyDqGmxaxGEZ+NtfNkIjEl4UBAbgaeWlr3bRk2MkOx85Nn4MwkIjrEbmh/f4hyxPkDQdpm8uif5Uxi3QQ+BLg6XYw46ZvZ+GcuSj5sbdJ6EVyGftD8snQ3iGVmULrOzlSQaKj75a15bJxVF03nSVi6ovrDVe9iV9ekUV/2quP2r5ihgO8+ji6u2uV2jSdeEXK832ps1gACD1kF6ZxWkryjh56itn7bs/PbErOuGendl2apRLaz63D2O8+nnptnccZC74YXdmj7ZxOyFeB/GY0LZudomrXdeV5oXblL0RcbHDbt2WZ3c4hRhgA3xDj5R/doy/wWujACRxMrYvL6wg5HW1OZfP5u/j3Hw==",
+  "k692785d6cd21": "bVXRbqNADPyXPF6POgQIy0p9cEql5nSVUul+wAteoCEQ7ZJS9XT/foKEpEDnCaGxPR7b8HdxpGRPGd+/2bpayMWPxc+FpXd2LJt3NvdvdiEXUeKu2JN4BiDiY0dLTHFsLJSFAlIV5Qd2TqbhorxP+jAdpX60ltA+Ie4AAN7gucUrtvjwME1TKk5rpyHNQ5Ile4FgOSWebEaKHTrpvvCFTBz5tJbQQ8T4EsMFGYBA3MawgTdAjDFvZ9UVVem4A9eNaB1KbLePiK9TfloQN05ZVHao76ZhpJdyKArtyyzGUOt8Euclm0sQC9f11SB601mT7QAmgbo8WTsqJrw0WAkJEE25GdsiyRvnaGrF1YWuolXoktzM+86OJ0d/VURKkVBTz3PiKmMz0rD0Er12JXyIadI9HdiQU1E+tBlQuE5v3gDA81xL2QvvSwzCfU+shDsK7IYL753BKY6wG4Z9hr6uW3KlZPO1s0lemMPYLu3zaunJ33OJNqeUjbOvbXNlexz6S3W+kG0MZy1iM428NTfMkIjEl4UBAfg889LWumnJsJMdT4ObPgdhIBG3M3JDh8NVlifImw7SNt2if5WxinQQ+BLg7nww86bPZ+F8clHydW+T0IvkY+xPye+GDg6pzBRaX8iRChIdfbesLVk72apI6XW4nkx8CgG4i0dv4rnslsvGUXXdDH6LpS/6zNUotPtEbcar9PxR2yfMcIInH2dH3VepTTPoV6Q835e6jQWA0FN2YRqnpSQf6KGnmL3vjuiTTckZj8zRrkurVEJ7W2mM/eHhbtTW5zxjwd0UK3uywxgT8lUgv5l7y2avqNoPXXleqF35CxE3L7gb2/KYdbfW3+QE+IoY/2n1iL7BvtCREziaWhfdpxdyOtmcyub2L/r3Hw=="
  },
  "ungemessen": {
   "profiband.K4#2": {
@@ -1556,21 +1627,6 @@
    "ungemessen": true,
    "zeit": "2026-11-29T20:19:38.652Z",
    "abdruck": "0b389cec986f",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "100708@mx292g6s"
-  },
-  "karte2.planet.relief.grossform#1": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-29T20:19:38.061Z",
-   "abdruck": "4390c21f8e7b",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
