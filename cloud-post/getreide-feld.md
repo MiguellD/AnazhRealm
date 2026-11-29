@@ -33,6 +33,14 @@ Plan-Schritt kostet nichts Messbares: `ortPlan` nH 18 / 60 / 300 = 424 / 114 / 1
 Mein Auge am PNG der GTX 1050: geschlossene goldene Decke, Drillreihen laufen zum Fluchtpunkt, das Dorf dahinter; die Kante zum
 Spieler steht als brauner Sockel, die Ähren lesen sich kaum (Halme als gerade Striche).
 
+Kopf 7 802e80b2 (vom Koordinator geheilt, 29.11. 07:53): Kopf 6 8f9ab78e löschte zwei fremde Dateien (`spec/speicher-korpus/18.546.468.json.br`,
+`cloud-post/wetter-lagen-satz.txt`). Täter in meinem Gang: ein Zwischenbaum aus einem Hilfs-Index (`read-tree HEAD` + `add -u` über
+einem laufenden Merge) — `add -u` nimmt keine Datei auf, die der Merge neu brachte; Kopf 4 und Kopf 5 sind sauber (kein D gegen ihre
+Basis). Ab jetzt vor jedem Schub `git diff --name-status <main> <kopf>`: jede Datei außerhalb des Anspruchs ist ein Befund.
+GPU-Probe 8f9ab78e radeon-890m GRÜN 5/5 (bild:acker siedlung-frucht 30,8 %).
+
+Nächste Sprosse: karte2.mensch.nahrung.frucht#2 (Kulturart über 1 Spieljahr, Abweichung Höhe und Farbe gegen die BBCH-Kurve ≤ 0,15).
+
 Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
 von fachwerk `ortPlan` — `var` hob ihn über die Feldweg-Funktion `gelegt` desselben Rumpfs; mit einem Fremd-Slot (`ctx.fest`) warf der
 Ort-Faden „gelegt is not a function“ (677×), die Ort-Wahl des Start-Dorfs kehrte nie zurück. Schnitt: Schritt 5 ist die eigene Funktion
