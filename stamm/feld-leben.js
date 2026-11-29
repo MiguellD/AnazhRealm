@@ -1928,6 +1928,20 @@ class AnazhRealm_feld_leben {
         return this._feldAkt(akt, false, true, !!(ctx && ctx.akt));
     }
 
+    // DER AKT DES ERDBAUS (landmarken-9 Kopf 6, gate:mp-sync (e) „edits VERSCHIEDEN“): Graben und Aufschütten aus Hand und Wort
+    // (`voxel_carve` / `voxel_fill`) sind EINGABEN wie Leben und Werk — der Edit tritt als FELD-AKT in die EINE Folge (`_feldAkt`)
+    // zur Welt-Uhr des Programms (`ctx.uhr`: der Stempel des Absenders, wo es von einem Mitspieler kam, sonst jetzt) und schreibt
+    // die Edit-Karte erst dort (`_feldAktWirkt` → `_addVoxelEdit`); sein Programm reist selbst (`dslRun`), der Akt nicht. Bis hier
+    // schrieb der Op die Karte sofort an der Bild-Uhr, die Rutschung (`_hangWirkt`) zu ihrem Stempel in der Folge — zwei Schreiber,
+    // zwei Uhren an EINER Liste: bei A stand die eigene Schüttung vor sechs Rutschungen früheren Stempels, bei B dahinter (A
+    // CHAT,CHAT,h0…h7 · B CHAT,h0…h5,CHAT,h6,h7; Kopf 6 auf heil-2/heil-3 an 6 von 11 Läufen, die Bündel allein 0 von 7). Der
+    // Bericht des Ops gilt, was die Karte tragen wird (`_voxelEditBand`, dasselbe Band wie `_addVoxelEdit`).
+    _editAkt(mode, x, y, z, r, ctx) {
+        if (!this._voxelEditBand(x, y, z, r)) return false;
+        const w = ctx && ctx.uhr != null ? ctx.uhr : this.state.spielZeit;
+        return this._feldAkt({ art: "edit", w, x, y, z, r, m: mode === "fill" ? "fill" : "carve" }, false, true, !!(ctx && ctx.akt)); // prettier-ignore
+    }
+
     // === DIE LEBENDIGE WERTUNG: Wohl-Maß + gleitende Baseline ===
     // Das dritte Verb des Feldes (lesen → schreiben → WERTEN): die Baseline ist ein EMA-Tiefpass, gemessen
     // wird der Vorhersagefehler `δ = jetzt − Baseline` (RL-Advantage/RPE).
@@ -2144,7 +2158,8 @@ class AnazhRealm_feld_leben {
     _feldAkt(akt, reist, sofort = true, fremd = false) {
         const st = this.state;
         const A = st.feldAkte || (st.feldAkte = []);
-        akt.k = akt.k || JSON.stringify([akt.art, akt.key, akt.id, akt.x, akt.z, akt.a]);
+        // der Schlüssel der Reihe: Art und Ort; ein Edit dazu Höhe, Radius und Weise (zwei Edits an einem Ort sind zwei Akte)
+        akt.k = akt.k || JSON.stringify([akt.art, akt.key, akt.id, akt.x, akt.z, akt.a].concat(akt.art === "edit" ? [akt.y, akt.r, akt.m] : [])); // prettier-ignore
         let i = A.length;
         while (i > 0 && (A[i - 1].w > akt.w || (A[i - 1].w === akt.w && A[i - 1].k > akt.k))) i--;
         const gewirkt = this._feldAktGewirkt || (this._feldAktGewirkt = new Map());
@@ -2201,6 +2216,11 @@ class AnazhRealm_feld_leben {
         if (f.art === "hang")
             return zahl(f.x) && zahl(f.z)
                 ? this._feldAkt({ art: "hang", w, x: f.x, z: f.z }, false, sofort, true)
+                : false;
+        // der offene Akt eines Edits (`_editAkt`, aus dem Stand nachgeholt): Ort, Höhe, Radius und Weise
+        if (f.art === "edit")
+            return [f.x, f.y, f.z, f.r].every(zahl) && (f.m === "carve" || f.m === "fill")
+                ? this._feldAkt({ art: "edit", w, x: f.x, y: f.y, z: f.z, r: f.r, m: f.m }, false, sofort, true)
                 : false;
         // der offene Akt eines Werks (`_werkAkt`, aus dem Stand nachgeholt): Ort, Fläche und Kennung
         if (f.art === "werk" || f.art === "werkAus")
@@ -2450,6 +2470,8 @@ class AnazhRealm_feld_leben {
         if (akt.art === "brand") return this._brandFangen(akt.x, akt.z, akt.ein, akt.w);
         // die Rutschung eines Hangs legt Abriss und Ablagerung in die EINE Edit-Karte (`_hangWirkt`: einmal je Hang)
         if (akt.art === "hang") return this._hangWirkt(akt.x, akt.z, akt.w);
+        // der Edit aus Hand und Wort (`_editAkt`) in dieselbe Karte, an derselben Stelle der Folge auf jeder Seite
+        if (akt.art === "edit") return this._addVoxelEdit(akt.x, akt.y, akt.z, akt.r, akt.m);
         // das Werk wird Tat am Stempel seines Akts (`_werkAkt`): auf jeder Seite dieselbe Zeile im Gedächtnis der Welt
         if (akt.art === "werk" || akt.art === "werkAus")
             return void this._tatSchreiben(akt.art === "werk" ? "bauen" : "abriss", akt.x, akt.z, { h: Math.round(this._weltStunde(akt.w) * 1e4) / 1e4, id: akt.id, fl: akt.a, stempel: akt.w }); // prettier-ignore

@@ -3146,22 +3146,11 @@ class AnazhRealm_gelaende_chunks {
     // worldMeta.voxelEdits (persistiert), `_terrainDensityAt` trägt ihn (Grube/Schacht/Turm); die betroffenen Chunks werden neu
     // gemesht.
     _addVoxelEdit(x, y, z, r, mode) {
-        if (!this.state.worldMeta) return false;
-        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
+        const band = this._voxelEditBand(x, y, z, r);
+        if (!band) return false;
         if (!Array.isArray(this.state.worldMeta.voxelEdits)) this.state.worldMeta.voxelEdits = [];
         const edits = this.state.worldMeta.voxelEdits;
-        const radius = Math.max(1, Math.min(12, Number(r) || 3.5));
-        // y auf das nutzbare Chunk-Höhen-Band (+ Radius-Marge) klemmen: außerhalb liegen keine Dichte-
-        // Zellen, der Edit wirkte nicht, triggerte aber leere Skirt-Remeshes. Weit außerhalb (> r+8) →
-        // still verworfen. Band-Grenzen aus `_voxelChunkConfig` (eine Quelle).
-        const base = this.state.terrainBaseHeight || 0;
-        const cfg = this._voxelChunkConfig();
-        const floorY = base - cfg.floorDrop;
-        const ceilY = floorY + cfg.dimY * cfg.step;
-        const Y_MIN = floorY - radius - 8;
-        const Y_MAX = ceilY + radius + 8;
-        if (y < Y_MIN || y > Y_MAX) return false;
-        const yClamped = Math.max(floorY - radius, Math.min(ceilY + radius, y));
+        const { radius, yClamped } = band;
         const newEdit = { x, y: yClamped, z, r: radius, mode: mode === "fill" ? "fill" : "carve" };
         // Kein Deckel (K23): jeder Edit bleibt, Main und Worker tragen dieselbe Liste; die Leser fragen je Chunk (die
         // Karte, `_voxelEditKarte`). Bis K23 verdrängte ein FIFO-Deckel (256) still den ersten — nur im Main.
@@ -3224,6 +3213,22 @@ class AnazhRealm_gelaende_chunks {
             const maxCZ = Math.floor((z + reich) / span) + 1;
             for (let cx = minCX; cx <= maxCX; cx++) for (let cz = minCZ; cz <= maxCZ; cz++) this._wakeWaterCA(cx, cz);
         }
+    }
+
+    // DAS BAND DES EDITS (die EINE Frage, ob die Edit-Karte ihn trägt — `_addVoxelEdit` und der Akt des Erdbaus `_editAkt`, der
+    // ihn erst in der Folge schreibt und doch jetzt berichtet): y auf das nutzbare Chunk-Höhen-Band (+ Radius-Marge) klemmen —
+    // außerhalb liegen keine Dichte-Zellen, der Edit wirkte nicht, triggerte aber leere Skirt-Remeshes. Weit außerhalb (> r+8) →
+    // verworfen (null). Band-Grenzen aus `_voxelChunkConfig` (eine Quelle).
+    _voxelEditBand(x, y, z, r) {
+        if (!this.state.worldMeta) return null;
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
+        const radius = Math.max(1, Math.min(12, Number(r) || 3.5));
+        const base = this.state.terrainBaseHeight || 0;
+        const cfg = this._voxelChunkConfig();
+        const floorY = base - cfg.floorDrop;
+        const ceilY = floorY + cfg.dimY * cfg.step;
+        if (y < floorY - radius - 8 || y > ceilY + radius + 8) return null;
+        return { radius, yClamped: Math.max(floorY - radius, Math.min(ceilY + radius, y)) };
     }
 
     carveVoxel(x, y, z, r) {

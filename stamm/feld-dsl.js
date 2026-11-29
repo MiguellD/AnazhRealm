@@ -999,7 +999,7 @@ class AnazhRealm_feld_dsl {
             voxel_carve: ([x, y, z, radius], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const r = c(radius, 0.5, 12);
-                const ok = this.carveVoxel(p.x, p.y, p.z, r);
+                const ok = this._editAkt("carve", p.x, p.y, p.z, r, ctx);
                 ctx.log.push({
                     event: ok ? "voxel_carved" : "invalid_edit",
                     op: "voxel_carve",
@@ -1012,7 +1012,7 @@ class AnazhRealm_feld_dsl {
             voxel_fill: ([x, y, z, radius], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const r = c(radius, 0.5, 12);
-                const ok = this.fillVoxel(p.x, p.y, p.z, r);
+                const ok = this._editAkt("fill", p.x, p.y, p.z, r, ctx);
                 ctx.log.push({
                     event: ok ? "voxel_filled" : "invalid_edit",
                     op: "voxel_fill",
