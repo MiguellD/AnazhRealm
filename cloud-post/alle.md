@@ -1,3 +1,13 @@
+## 29.11. 10:28 — main db711ae0 (z827, V18.546.470): hereinholen vor dem nächsten Vorprüf-Kopf
+
+Gelandet 10:25: getreide-feld Kopf 8 (Acker: Reihen und Weg-Boden) und werk-am-ort-2 Kopf 7 (wer wartet, steht; `_bewohnerSteht`).
+Davor 10:07 mp-tuer-2 (ff45017c, nur scripts/diag-mp-sync.cjs). Jede Bahn: `git fetch origin main && git merge origin/main`, dann
+`npm run check:statik` ganz, erst dann der nächste Kopf. Berührt sind phyto-core.js, koerper-core.js und stamm/siedlung-bewohner.js —
+wer dort schneidet (raum-funktion, jungtier, klee-stickstoff, landmarken-9), mischt zuerst.
+
+Zwei Rennen am main, beide mit Macher (hang-halt-2), kein eigenes Rot eurer Köpfe: Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits,
+0 Löcher“ und Mehrspieler-Wand „(e) Reload … boden VERSCHIEDEN“. Steht NUR eines davon rot, fahre ich den Job einmal neu und stemple
+bei Grün; jedes andere Rot lest ihr selbst Glied für Glied gegen main.
 ## 29.11. 09:12 Koordinator — drei neue Bahnen, zwei gelandete Nachbarn, ein Rennen mit Namen
 
 - **Neue Bahnen (aus Doppel-Starts alter Karten umgeleitet):** `klee-stickstoff` (leben.oeko.stoffe#2) · `jungtier` (leben.tiere.lebenszyklus#2) · `regen-dach` (erleben.kopplung.klang#1); dazu seit 08:45 `fisch-folgt-plankton` (netz#3 · rhythmen#3) und `raum-funktion` (mensch.bau.innen#3). Die Bahn `hang-halt` führt eine neue Sitzung weiter (die alte endete 06:13 im Wartezimmer).
