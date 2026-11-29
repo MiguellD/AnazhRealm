@@ -847,7 +847,8 @@ function brandAbflussSelbsttest() {
 // (`LAUF.fenster`) und `zuege` danach, je `schritt` Züge der Lauf des Gesetzes; der Hub an der Zeile ohne Schmelze, höchster über die
 // Lag-Klassen. Das Maß: der Median steht unter der Krone. GEPFLANZT am lebenden Kern: die Lage ohne das Klima des Abflusses
 // (`abflussMittel` 0 — der Grund trägt nur die Spende der Erde statt des Anteils `bfi` am Mittel seines Klimas) muss ROT fallen. Am main 9a75d61c (die
-// stehende Front der Lage, wetter-lagen-3) stand der Hub 100 % der Zeit über der Krone, Median +0,61 m. Leser: `kroneKlimaRot`.
+// stehende Front der Lage, wetter-lagen-3) stand der Hub 100 % der Zeit über der Krone, Median +0,61 m; am main e80f9c5d (der Block
+// der Lage, wetter-lagen-7, senkt F̄ 0,042 → 0,035; bfi 0,7) Median 0,2 m auf der Krone, 23,3 % darüber — bfi 0,75: 0,17 m, 1,7 %. Leser: `kroneKlimaRot`.
 async function kroneKlimaProbe(a) {
     const K = globalThis.__gelaendeCore;
     const [Z, FELD] = [AnazhRealm.WETTER_ZUG_SEK, AnazhRealm.WEATHER_FIELD];

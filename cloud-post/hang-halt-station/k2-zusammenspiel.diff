@@ -1,6 +1,6 @@
-# Kandidat der Bahn hang-halt gegen origin/punkte-maschine 5d7aef80 (gehoben von 6a30d754: zurückgenommen; dieselben 25 +/11 − Zeilen)
+# Kandidat der Bahn hang-halt gegen origin/punkte-maschine 5d7aef80 (gehoben von 6a30d754: zurückgenommen; dazu die warme Welt des Sturms: die Rutschung ist ein Feld-Akt)
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
-index 744441d..01164aa 100644
+index 744441d36..bfda95a81 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 @@ -2168,17 +2168,22 @@ L.perspektive("leben", (() => {
@@ -31,7 +31,7 @@ index 744441d..01164aa 100644
                      const ABTRAG_AN = async (r, T, a, mit) => {
                          const s = r.state;
                          if (a.zeit.k === "rutschung") {
-@@ -2186,13 +2191,20 @@ L.perspektive("leben", (() => {
+@@ -2186,14 +2191,26 @@ L.perspektive("leben", (() => {
                              if (!fn) return { fehlt: "kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen Wurzel-Term (_forestStandDensity), kein _rutschung" };
                              return { rutschungM3: +r[fn](a.ort[0], a.ort[1]) || 0, wald: a.ort[3] === "wald" ? 1 : 0 };
                          }
@@ -44,16 +44,22 @@ index 744441d..01164aa 100644
                          let t = performance.now();
                          try {
                              window.__wetterSetzen("stormy");
-                             for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
++                            // DIE STATION FÜHRT DIE UHR VON HAND (wie der Brand am Entfachen, `_brandEntfachen`): die Rutschung ist ein Feld-Akt
++                            // (`_hangTakt` → `_feldAkt` „hang“), am Eingang an der Reihe, wenn die nahen Regionen bis zu seinem Stempel
++                            // stehen — im Spiel holen sie ihre Takte über die Bilder ein, hier rafft die Station die Zeit: die warme Welt
++                            r._feldFolgeSteht = () => true;
++                            for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
 +                            while (s.spielZeit < ende) {
 +                                r._weltUhrNimm(Math.min(ende, s.spielZeit + schritt));
 +                                r._gameLoopTick((t += 1000 / 60));
 +                            }
-+                            for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
+                             for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
                          } finally {
++                            delete r._feldFolgeSteht;
                              window.__wetterSetzen(w0);
                          }
-@@ -2404,7 +2416,7 @@ L.perspektive("leben", (() => {
+                         const h1 = r._voxelSurfaceY(a.ort[0], a.ort[1]);
+@@ -2404,7 +2421,7 @@ L.perspektive("leben", (() => {
                          const R2l = await FAECHER((c) => H.seite(c), {
                              gesetz: { fn: ABTRAG_AN, export: "r._voxelSurfaceY nach r._gameLoopTick im Wetter „stormy“ (window.__wetterSetzen) · r._rutschung", leser: "stamm/gelaende-boden.js:316 (die Hydrosphäre füllt das Gelände — „keine Erosions-Simulation“) · gelaende-core.js hoehe" },
                              adressen: { orte: orte2, zeiten: [{ k: "sturm" }, { k: "rutschung" }] },
@@ -62,7 +68,7 @@ index 744441d..01164aa 100644
                              ms: 12000,
                              masse: {
                                  erosionGerodetM: { wie: "mittel", feld: "dh", nur: (a) => a.zeit.k === "sturm" && a.ort[3] === "offen" },
-@@ -2422,14 +2434,16 @@ L.perspektive("leben", (() => {
+@@ -2422,14 +2439,16 @@ L.perspektive("leben", (() => {
                          const w2l = R2l.werte;
                          const ew = w2l.erosionBewaldetM;
                          const eo = w2l.erosionGerodetM;
@@ -82,7 +88,7 @@ index 744441d..01164aa 100644
                          aus[2] = roh;
                      } catch (e) {
                          aus[2] = { werte: {}, zeuge: {}, nicht: warf(e) };
-@@ -2524,7 +2538,7 @@ L.perspektive("leben", (() => {
+@@ -2524,7 +2543,7 @@ L.perspektive("leben", (() => {
                  },
                  sprossen: {
                      2: {

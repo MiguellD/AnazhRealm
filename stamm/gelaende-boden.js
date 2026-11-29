@@ -831,26 +831,18 @@ class AnazhRealm_gelaende_boden {
     // Wirt trägt seine Zellen (Kante `HANG.zelleM`) im Ring `HANG.reichM` um den Spieler — die Kosten folgen dem Ort des Spielers
     // und der Änderung, nie der Welt: je Takt höchstens `HANG.takt` Zellen, nah zuerst, jede über die Zeit seit ihrem letzten
     // Schritt (der Regen am Ort `_wetterFeldAm`, Stück für Stück je Zug), ein Hang, der auch gesättigt ohne Wurzel hält
-    // (`hangFest`), fragt nie wieder. Was abgeht, legt `_hangRutscht` in die EINE Edit-Karte (`_addVoxelEdit`): der Abriss am Hang,
-    // die Ablagerung am Fuß — der Boden, den Spieler, Tier und Wasser lesen. Gibt zurück, ob ein Hang abging. Leser: der Takt
+    // (`hangFest`), fragt nie wieder. Was abgeht, ist ein FELD-AKT der Seite (`_feldAkt` „hang", er reist): der Regen am Hang trägt
+    // den Eingriff ihres Spielers (`_wetterFeldAm`), also ist die Rutschung ihre Eingabe — sie wirkt auf jeder Seite zu ihrem Stempel
+    // in der EINEN Folge des Felds (`_feldTakt` → `_hangWirkt`), und erst das Wirken legt sie in die EINE Edit-Karte. Bis hier schrieb
+    // jede Seite ihre eigenen Rutschungen direkt aus ihrem Ring und ihrem Regen (gate:mp-sync (e): „edits VERSCHIEDEN · boden
+    // VERSCHIEDEN“, A 26 Edits für zwei Edits und einen Bau). Gibt zurück, ob ein Hang abging. Leser: der Takt
     // (`_loopWeatherAndGrowth`) und die Frage nach der Rutschung (`_rutschung`).
     _hangTakt(budget) {
         const st = this.state;
         const G = globalThis.__gelaendeCore;
         if (!st.worldMeta || !st.playerMesh || !G || !G.HANG) return false;
         const H = G.HANG;
-        let Z = this._hangStand;
-        if (!Z || Z.wm !== st.worldMeta)
-            Z = this._hangStand = {
-                wm: st.worldMeta,
-                zellen: new Map(),
-                ring: [],
-                mitte: null,
-                i: 0,
-                rutsche: [],
-                aus: {},
-                pfad: null,
-            };
+        const Z = this._hangStandJetzt();
         const p = st.playerMesh.position;
         const s = H.zelleM;
         const [mx, mz] = [Math.floor(p.x / (4 * s)), Math.floor(p.z / (4 * s))];
@@ -892,29 +884,59 @@ class AnazhRealm_gelaende_boden {
             }
             if (c.fest) continue;
             this._hangSchritt(c, jetzt);
-            if (!ging && c.fs < 1) ging = this._hangRutscht(c);
+            if (!ging && c.fs < 1) {
+                c.fest = true; // die Seite fragt die Zelle nie wieder: ihr Akt ist gesandt, sein Wirken legt den Abriss
+                ging = this._feldAkt({ art: "hang", w: jetzt, x: c.x, z: c.z }, true);
+            }
         }
         return ging;
     }
 
-    // DIE HANG-ZELLE (cx, cz): was an ihr fest steht (der Hang der Saat, das Korn und mit ihm der Boden, `hangBoden`) und ihr Wasser
-    // zur Welt-Uhr `jetzt` — die Vorfeuchte aus dem Regen, den die Front der Welt trug (`_hangVorfeuchte`). Ein Hang, den schon ein
-    // Graben öffnete (ein Edit „carve" über seiner Mitte: ein Abriss, ein Spaten), trägt keinen Boden mehr, der abgehen könnte.
-    _hangZelle(cx, cz, jetzt) {
+    // DER STAND DES HANGS dieser Welt (die Zellen im Ring, der Ring, die Rutschungen, die Wege): einer je `worldMeta`, frisch mit ihr
+    _hangStandJetzt() {
+        const wm = this.state.worldMeta;
+        const Z = this._hangStand;
+        if (Z && Z.wm === wm) return Z;
+        return (this._hangStand = {
+            wm,
+            zellen: new Map(),
+            ring: [],
+            mitte: null,
+            i: 0,
+            rutsche: [],
+            aus: {},
+            pfad: null,
+        });
+    }
+
+    // DER GRUND DER ZELLE (cx, cz): ihre Mitte, der Hang der Saat und das Korn mit seinem Boden (`hangBoden`) — der Boden ist `null`,
+    // wo nichts abgehen kann: ein Graben (ein Edit „carve" über der Mitte: ein Abriss, ein Spaten) nahm ihn schon, oder der Hang
+    // hält auch gesättigt ohne jede Wurzel (`hangFest`). Eine Funktion von Saat, Gesetz und Edit-Karte — auf jeder Seite dieselbe.
+    _hangGrund(cx, cz) {
         const G = globalThis.__gelaendeCore;
         const H = G.HANG;
         const [x, z] = [(cx + 0.5) * H.zelleM, (cz + 0.5) * H.zelleM];
-        const aus = this._hangStand.aus;
+        const aus = this._hangGrundAus || (this._hangGrundAus = {});
         this._terrainSaatY(x, z, true, aus);
-        const tan = aus.hang || 0;
-        const c = { x, z, tan, boden: null, W: 0, t: jetzt, fs: Infinity, fest: true, sd: 0 };
+        const g = { x, z, tan: aus.hang || 0, boden: null };
         const wm = this.state.worldMeta;
         if (wm.voxelEdits && wm.voxelEdits.length) {
             const eds = G.editsAm(this._voxelEditKarte(), x, z) || [];
-            if (eds.some((e) => e && e.mode === "carve" && Math.hypot(e.x - x, e.z - z) <= e.r)) return c;
+            if (eds.some((e) => e && e.mode === "carve" && Math.hypot(e.x - x, e.z - z) <= e.r)) return g;
         }
-        c.boden = G.hangBoden(G.korn(this._gelaende(), x, z));
-        if (G.hangFest(tan, c.boden, this.state.gravity)) return c;
+        const boden = G.hangBoden(G.korn(this._gelaende(), x, z));
+        if (!G.hangFest(g.tan, boden, this.state.gravity)) g.boden = boden;
+        return g;
+    }
+
+    // DIE HANG-ZELLE (cx, cz): ihr Grund (`_hangGrund`) und ihr Wasser zur Welt-Uhr `jetzt` — die Vorfeuchte aus dem Regen, den die
+    // Front der Welt trug (`_hangVorfeuchte`). Wo der Grund keinen Boden trägt, der abgehen könnte, ist sie fest.
+    _hangZelle(cx, cz, jetzt) {
+        const G = globalThis.__gelaendeCore;
+        const g = this._hangGrund(cx, cz);
+        const { x, z, tan } = g;
+        const c = { x, z, tan, boden: g.boden, W: 0, t: jetzt, fs: Infinity, fest: true, sd: 0 };
+        if (!c.boden) return c;
         c.fest = false;
         c.sd = this._forestStandDensity(x, z);
         c.W = this._hangVorfeuchte(c);
@@ -992,11 +1014,12 @@ class AnazhRealm_gelaende_boden {
     // der Abriss sind Gräben im Gitter `HANG.rutschSchritt` über der Zelle (je ein Edit „carve", sein ebener Grund die Gleitfläche
     // unter seiner Mitte: hangab treppt er mit dem Hang), die Ablagerung Füllungen hangab am Fuß (je ein Edit „fill"), deren
     // Krone das Volumen des Abrisses trägt (gelaende-core `editHoehe` misst beide über demselben Gitter). Die Zellen, deren Mitte
-    // im Abriss liegt, tragen danach keinen Boden mehr. Merkt die Rutschung (Lage, Volumen, ihre Edits) für `_rutschung`.
-    _hangRutscht(c) {
+    // im Abriss liegt, tragen danach keinen Boden mehr. Merkt die Rutschung (Lage, Volumen, ihre Edits, ihr Stempel `w`) für
+    // `_rutschung`. Gerufen nur vom Wirken des Akts (`_hangWirkt`).
+    _hangRutscht(c, w) {
         const G = globalThis.__gelaendeCore;
         const H = G.HANG;
-        const Z = this._hangStand;
+        const Z = this._hangStandJetzt();
         const tiefe = G.hangTiefe(c.tan);
         // die Fallrichtung des Hangs (die Saat, zentrale Differenzen über 2 m)
         const e = 2;
@@ -1050,7 +1073,7 @@ class AnazhRealm_gelaende_boden {
         const edits = abriss.slice();
         if (Number.isFinite(hFuss) && V > 0) edits.push(...fuelle((lo + hi) / 2));
         for (const ed of edits) this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode);
-        const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits, t: this.state.spielZeit };
+        const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits, t: w };
         Z.rutsche.push(rutsch);
         c.fest = true;
         c.rutschM3 = V;
@@ -1058,6 +1081,19 @@ class AnazhRealm_gelaende_boden {
         for (const n of Z.zellen.values())
             if (!n.fest && abriss.some((a) => Math.hypot(a.x - n.x, a.z - n.z) <= a.r)) n.fest = true;
         return true;
+    }
+
+    // DIE RUTSCHUNG WIRKT (der Feld-Akt „hang", `_feldAktWirkt`, zu seinem Stempel `w` in der EINEN Folge): am Grund der Zelle unter
+    // (x, z) — auf jeder Seite derselbe aus Saat, Gesetz und Edit-Karte (`_hangGrund`), gleich, wessen Regen sie fällte. Das Wirken ist
+    // EINES je Hang: ein zweiter Akt derselben Zelle (zwei Seiten fällten sie, ein Akt kam über den Stand oder das Nachholen erneut)
+    // findet den Abriss über ihrer Mitte und schreibt nichts; ein Hang, der auch gesättigt ohne Wurzel hält, geht nie ab.
+    _hangWirkt(x, z, w) {
+        const H = globalThis.__gelaendeCore.HANG;
+        const [cx, cz] = [Math.floor(x / H.zelleM), Math.floor(z / H.zelleM)];
+        const c = this._hangStandJetzt().zellen.get(cx * 65536 + cz);
+        if (c) c.fest = true;
+        const g = this._hangGrund(cx, cz);
+        return g.boden ? this._hangRutscht(g, w) : false;
     }
 
     // DIE RUTSCHUNG AM ORT (x, z): das Volumen (m³) der Rutschungen, deren Abriss oder Ablagerung den Ort deckt (0 ohne) — Leser:

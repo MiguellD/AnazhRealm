@@ -41,8 +41,9 @@ Linse: `diag-wasser-leben --selftest` Teil R (der Wirt in node, in check:statik,
 
 - Flächen-Abtrag (RUSLE, mm je Sturm): die Edit-Form (Zylinder r ≥ 1 m) trägt keine mm-Senkung — Edit-Karte `_addVoxelEdit`.
 - #4 Ufer-Erosion mit ↔ ohne Wölfe: fluvial, nicht diese Wurzel — Station S4 (`bestand`).
-- Mehrspieler: jeder Peer rechnet das Gesetz, die Rutschung käme doppelt — gate:mp-sync.
 - `_rutschung` (das Volumen) lebt in der Sitzung, die Edits reisen im Stand — `_hangStand`.
+- Die Reihe der Edit-Karte zwischen einem Akt „hang“ und einem Graben per Chat, der bei Ankunft schreibt (`_p2pMsgDsl` → `dslRun` →
+  `carveVoxel`): der Akt wirkt zu seinem Stempel, das Programm zur Ankunft — wie jeder Feld-Akt neben einem Programm.
 - Rodung durch den Spieler ändert die Bestandsdichte nicht (sd ist Funktion des Orts) — `_forestStandDensity`.
 - Bild: swiftshader-GPU-Prozess stürzte, die Welt stand nach 3 612 Takten nicht — das Bildpaar am Gerät (Messort unten).
 
@@ -63,5 +64,19 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
     ist ein FELD-AKT (`_feldAkt` art „hang“, reist, wirkt in der EINEN Folge zur selben Welt-Zeit; das Wirken idempotent am Abriss).
   - GEERBT `gate:wetter-wache` (voll 13/18): „(A) KRONE: … Median 0.2 m (Krone 0.2 m)“ — Kopf auf e80f9c5d, geheilt im main 6a96e908.
   - RENNEN `gate:kampf-gefuehl` (voll 14/18): „LF Posten 5: der Biss trifft — biss-weg: jagd — kein Biss im Takt“ — nicht eigen (alle.md).
+
+## Kopf 2 (auf main 6a96e908, Post 02:32)
+
+- Schnitt: die Rutschung ist ein FELD-AKT (`_hangTakt` → `_feldAkt` art „hang“, reist über den dsl-Kanal `feld`; `_feldAktFremd`
+  nimmt ihn an; `_feldAktWirkt` → `_hangWirkt`): sie wirkt auf jeder Seite zu ihrem Stempel in der EINEN Folge des Felds, das
+  Wirken liest den Grund der Zelle (`_hangGrund`: Saat, Gesetz, Edit-Karte — ein Abriss über der Mitte nimmt den Boden), also EIN
+  Abriss je Hang, gleich wie oft der Akt kommt. Der Weg `_tatReist` trägt Programme (das Wort des Spielers); der Weg des Brands
+  (`_brandEntfachen` → `_feldAkt` reist) trägt die Eingabe einer Seite ohne Programm — derselbe Weg hier.
+- Linse: `diag-wasser-leben --selftest` Teil R2 (Familie R): A im Sturm sendet 14 Akte „hang“ → B (trocken, empfängt sie zu ihren
+  Stempeln) trägt dieselben 168 Edits Byte für Byte; jeder Akt zweimal (auch nach geleertem `_feldAktGewirkt`): nichts. Mutanten:
+  „Rutschung direkt“ (die Gestalt von Kopf 1) → RUTSCHUNG REIST NICHT … (`_hangTakt` → `_feldAkt`); „Wirken ohne Grund“ →
+  ZWEI ABRISSE … 336 statt 168 Edits (`_hangWirkt` ohne Grund). Selbsttest 17,4 s.
+- Station: Kandidat + warme Welt des Sturms (`r._feldFolgeSteht` im Sturm, wie der Brand am Entfachen): GRÜN gerodet 0,479 m ↔
+  bewaldet 0 m, 323 m³, 17 Akte gewirkt; ohne die warme Welt ROT (17 Akte warten in `feldAkte`).
 
 Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
