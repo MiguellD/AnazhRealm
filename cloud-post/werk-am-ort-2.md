@@ -30,6 +30,10 @@
     die schwerste 22,1 min, gate:ci-deckung GRÜN). Gestoppt je zwei zugleich: Teil 2 1 055 s (44 von 44 · 10 von 10), Teil 3 1 098 s
     (29 von 29 · 9 von 9, werkort), Teil 4 1 019 s (28 von 28 · 9 von 9, seuche), Teil 5 1 022 s (41 von 41 · Grund 10 von 11 —
     jagdkreis ROT, Rudel 29/228, dieselbe Zahl wie am sauberen main). Teil 1 (bewohner allein) allein im Gang.
+  - main 2cfbe72 herein (buendel-krone-5b, -6 „die Beute liest den Wind“ samt Probe windwahl 95 s; Konflikte nur Gruppen-Nummern
+    in check.yml und die Zeiten der Tafel — die Seite des main, die fünf Teile neu aufgesetzt). Gestoppt je zwei zugleich: Teil 2
+    1 018 s (40 von 40 · 9 von 9), Teil 3 1 071 s (27 von 27 · 10 von 10, werkort), Teil 4 1 004 s (27 von 27 · 10 von 10,
+    seuche), Teil 5 766 s (49 von 49 · 11 von 11, jagdkreis grün ohne Verlängerung 135 s; mit ihr ≈ 1 006 s). Teil 1 allein im Gang.
   - jagdkreis am main e80f9c5d im Selbsttest zweimal grün (11/55) — das Kippen ist älter als dieser Zweig oder kommt aus main
     6a96e908/0318bc05; der Zweig berührt die Jagd nicht.
   - jagdkreis GEERBT, kippt: am sauberen main 0318bc05 im Selbsttest ROT (Rudel 29/228 = 0,13, Band 0,2–0,4, 334 s), ohne
