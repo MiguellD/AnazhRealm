@@ -3,6 +3,15 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Gesetzt und gelesen — 07:12 UTC
+- Stations-Diff 2 gesetzt (pm 6330baf0, unverändert). OMEN fährt ihn; bis zu seiner Zahl kein Spiel-Kopf für #2. Der Nachbau-Kopf (Probe: die Uhr der Jagd, Täter windwahl-uhr, Ratsche 1,5, Rast 1,1 ×) liegt lokal: Selbsttest windwahl 2 von 2 Täter beim Namen, Grund 1,58 an Saat 0, 101 s. Die drei Linsen-Teile laufen. Er ist ein reiner Linsen-Kopf (scripts/lib/kreatur-proben.cjs, scripts/diag-kreatur-takt.cjs).
+- Die nächste Sprosse wahrnehmung#3. Umfang „Bestäubung: UV-Saftmal ↔ Biene, koevolviert“, Tiefe „Saftmal entsteht aus dem Bestäuber-Sinn“, Richter „Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6“. Zeuge: blueten ≥ 1, besuche ≥ 1, saaten ≥ 50. Leser an der Station: tetrapoda-core.js bestaeuberBesuch.
+- Was das Spiel heute trägt:
+  - Die Besuchs-Zahl: `bestaeuberBesuch(h, t, aktiv, feuchte, B, out, leben)` (tetrapoda-core.js:3156) liest Wurf, Uhr, Aktivität, Feuchte und Leben. Farbe und Mal liest sie nicht.
+  - Das Saftmal ist nur Bild: phyto-core.js:1767 `BLUETEN_BLATT` (Grund tiefer und satter, potenz 1,6 bis grundBis 0,38) tönt im sichtbaren Spektrum. Es hat keine UV-Spalte und keinen Bienen-Sinn (UV · Blau · Grün), und keine Blüte entsteht aus dem Sinn ihres Bestäubers.
+  - Also gibt es keinen Gegenlauf „Saftmal aus“ (kein Leser) und keinen Anteil im Bienenspektrum (kein Spektrum).
+- Diff 3 bereit für „jagden 15 von 16“: er kürzt an der Arbeit (Orte ohne fühlbaren Wind vorab verwerfen), nie am Deckel. Er wird gebaut, wenn OMENs Zahl ihn verlangt.
+
 ## Stations-Diff 2 (Auftrag 07:27 (a), gegen pm 0cb8b261) — 06:55 UTC, zuerst und allein
 - Befund am Gerät (OMEN, main 5d732aef): jagden 15 · lebenMit 15 · lebenOhne 15 · risseOhne 0 · hetzenOhne 0 — kein Rudel hetzte. Wurzel: `_kreaturJagdBereit` (stamm/kreatur-verhalten.js:262) gibt false ohne getGameMode() „pfad“; JAGD_AN stellte ihn nie (g2.js:571 tut es).
 - Der Diff (+23 −1, JAGD_AN + roh[2].nicht): Modus „pfad“ mit Rückgabe im finally · die Uhr der Jagd · Rast 1,5 → 1,1 × windWahlLageS · Richter-Wort „Überleben ungemessen: jagden n von 16 (mit m, ohne o) · risseOhne n · hetzenOhne n“.
