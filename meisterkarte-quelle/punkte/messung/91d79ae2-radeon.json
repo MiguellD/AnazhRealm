@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "radeon",
- "zeit": "2026-11-29T11:16:11.254Z",
+ "zeit": "2026-11-29T11:59:38.579Z",
  "host": "MiguellD",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -566,6 +566,138 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.wasser.netz#3": {
+   "gruen": false,
+   "zahl": "S3 die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 75 s gerissen",
+   "exit": 1,
+   "minuten": 1.26,
+   "grund": "ROT: S3 die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 75 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 74004",
+   "s": 75.5,
+   "fremd": {
+    "s": 80.3,
+    "takte": 26,
+    "fremdS": 56.66,
+    "kerne": 0.706,
+    "fensterKerne": 0.933,
+    "namen": [
+     [
+      "AutoCatHost.exe",
+      7.47
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      7.39
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.44
+     ]
+    ],
+    "dienerS": 55.48,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      29.98
+     ],
+     [
+      "dwm.exe",
+      14.8
+     ]
+    ],
+    "geraetS": 37.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      20.34
+     ],
+     [
+      "svchost.exe",
+      14.42
+     ],
+     [
+      "SearchIndexer.exe",
+      1.34
+     ]
+    ],
+    "eigenS": 297.88,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T11:52:43.014Z",
+   "abdruck": "a29d3efd7614",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.bild#1",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.rhythmen#3": {
+   "gruen": false,
+   "zahl": "S3 die Leiter leben.wasser.rhythmen ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 75 s gerissen",
+   "exit": 1,
+   "minuten": 1.26,
+   "grund": "ROT: S3 die Leiter leben.wasser.rhythmen ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 75 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 74004",
+   "s": 75.5,
+   "fremd": {
+    "s": 80.3,
+    "takte": 26,
+    "fremdS": 56.66,
+    "kerne": 0.706,
+    "fensterKerne": 0.933,
+    "namen": [
+     [
+      "AutoCatHost.exe",
+      7.47
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      7.39
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.44
+     ]
+    ],
+    "dienerS": 55.48,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      29.98
+     ],
+     [
+      "dwm.exe",
+      14.8
+     ]
+    ],
+    "geraetS": 37.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      20.34
+     ],
+     [
+      "svchost.exe",
+      14.42
+     ],
+     [
+      "SearchIndexer.exe",
+      1.34
+     ]
+    ],
+    "eigenS": 297.88,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T11:52:43.014Z",
+   "abdruck": "2c318fd42635",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.bild#1",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -580,7 +712,8 @@
   "kc68fdc748ea3": "bVVdb6MwEPwvebweXT6DsdQHp0RqpFaX/oQ1rIGGQGRDqHK6/34iCUmB7Btih5mdHZu/iwMmO8zo+cvU1YIvfi1+LwweyTKkj6Sfv8yCL6LEccnj4lP0BUKI174t0cWhMVAWElBWmO/JanVDRfmcnGFqiXYgOXRrkW0BFJwg7l5eptBSUlpbDSoagDZ5ASM+bWxNhpIsbNWZ7NosQ99hCYdzsVh8xHCt7Py8iWEFXzD5mMQqHat1nAiXIRfd5lWIz6nKtEBqrLKozMDrpGGkbD6QQfcxw2jsrBNSXpK+gog5ji8Hsavezt6aCVCVrTEjMualgcs4QDTtzcgUSd5YB11LqgZPIjd0kK/mbmeH1lI/FaGUyOTU6xypykiPNNheopZOr12d5Rt3q76ZECsxJdnhnjRaFeZXaGR7oSvvXgHA21xbeR7kTDkM4nvMZc4I2C8Vjr3hqRjVdlj6pVQ3vEhuLZmYkZokL/R+bJ/yybU9/j6XaHJMSVu72jS3bo9C35b8TLCJ4aKFrabI+3DDThGR/QgQMBBvbMZYq6ZDTVZ2aIcQ+RSEARdiM2tucL+/yfIYelzMav0AVaUjaW6kgsDnAE+XwzQ34nJ0rBMVJd2ynYReNE3SUePeQpnpQqkhDTJIVPQozB2VjSXruhksYrbPlr1F1c8AHLt1H7tRvTm1+dNls2EfMdS6ud0eKD3f5yqLGQBT0+5CN1aHST60h54k8jh8z/Z0Il1SRiMbleOgm3LoLgcGTkyIbXi9LtTTKNSn+RcL6g2uTGsGhxP0ZcAfrKQjvZNY7YapPC9UDn8XQqw+xPZuxyoT69esPxpwZDC2KlaXC/5zOFd/hIg76C55OVACB12ror85IcfW5Fg299/Gv/8=",
   "k0aea0d307439": "bVXBbqNADP2XHHeXOgQIw0g9OKXadrWVWml/wEM8QEMgmiGlymr/fQUJaRnqAwf0bD8/P8PfxYGyHeV882qbeiEX3xY/Fpbe2LNs3tjcvNqFXCSZv+JA4jkAEe96WGbKQ2uhKhWQqqnYs3c0LZfVTTak6TUtIyWhu8f8GUDDCdIOr3GPt7dumUrxtvFa0jwWWXIQCZYu8GhzUuzRUQ+NL2AVh77IJAwhUnxK4RI5gEB8TGEDr4CYYtHNuiuqt9MJfD+hdSyxe7xDfHHx25K49aqytmN/fxsneinHptA9zXIMdd6JuKjYXJJY+H6oRtKbXppeLidRV0drJ81EsI1WQgIkLjZnW2ZF6x1Mo7getUlWsU9yM587Pxw9/ZkRKUVCuZoXxHXOZsJhGWR67Ut4F27RHe3ZkFdTcYEmyyBeqQ9tAOBhzqUaiA8tRuJhIFbCnyT2y4W3XuAtTuJ5XPY59NVu2RWSz21ns6I0+6lcOuTVMpC/5xRtQVs23q6x7RUdcBwu1flCHlM4cxEbN/NjuHGHRCQ+GQYE4MNMS9votiPDXn44jqYJOYojifg4A7e0319pBYICd5G27Y3+mcYq0VEUSoDv54OZD30+C+/EZcVX32ZxkMi7NHTBb4b2HqnclFqP21dRppOvzNqRtY6rEqXX8drZuBsC8DmdvEnntDuuWk81TTvqLZahGCrXk9TuHnEztdLDe2N/Yo5O3Ic4O+qhS2Pa62eIVBCGUnepABDaRZem9TrKihEeB4o5kL2pHeiJTcU5T8TRvk+rrYTuYum0t1p8GUN/n4x1mlnpVHK/xdoe7bjGjEIVyS/23rHZKap341RBEGtf/kLEzRM+T2V5PfS3NtykE/iCmP7p4CLl0/DY4NDowBkcTKPL/tMLBR1tQVX78S/69x8=",
   "ke41962a787f9": "jZXLcptAEEX/Rcs4uHmKYaq8GBlXrIUT+RN6oAeQEFAzIFJK5d9TeiAJ8CK9YnF7+s7pC/xZNJjsMKPnramrBV98W3xfGDyQZUgfSD9vzYIvosRxyePiUiCE+HGSJbpoWgNlIQFlhfmerE63VJTPyblNLdEOJIf+TWQbAAVHiHtxq1fx8jI9ppSU1laLioZDbPICRnwq7EyGkizs1HnwVSxD32EJh3OxWHzEcK0MgAmxjmEFW5gcJrFKx84dJ8JlyEW/FkJ8Tl2mBVJrlUVlhrlOGkbK5sMw6D9mPRp764iUl6SvTcQcx5eD2dUJyQnTpFGVnTGjYcxLA5dxgGiqzcgUSd5aja4lVQOTyA0d5Kt+RjtrOks9OkIpkckp6xypykiPPNheopYOh99seugO96TRqjC/SiPbC115ZwMA73Mv5dn4ecRg3PeYy5xR42mpF8CpGNVmWPKl1C1myU2SzeNmkrzQ+zEu5ZNre1MGJseUtLWrTXtTehT6try8FesYLj7Yatp5v9iwP0RkD2EBBuJ9xtHUqu1Rk5U13RAYn4Iw4CKbpcu0uN/fbHkM5xdoTyF/tOFGKgh8DvB0RTrDc3klrCMVJd0ym4RexF9jfyo+aNxbKDNdKDVsXgaJir4Kak9la8m6bgckzPbZkoMH1eOyD/3bp1hlj4s+bJza/Op37+P9r35+NaHW7e3LgNLzfa76mAEwNVUXurV6TPJBHnqSaAbxSLqkjEYYleOgm3Lo70kTsT88PI3Ce5xt+VjQCXBlOjMQTtCXwSUd1xSvx8ntSe8kVrvhZp4XKocLEWfiQ2weoPwSYtuoXvx/vYr1aVBDCTS6VsXpywg5dibHsr3/Iv7+Aw==",
-  "ke4c8d0f2144b": "bVXRbqMwEPyXPN4d3YAhGEt9cEp1jXSR2k9YkzWQEEA2CVVO9+8nQkgDdB9Agll2PDM2fxc1JgdM6Wlvq3IhFj8WvxYWz+RYMmcyT3u7EIsocT1iQvYFUsqXDpaYvG4sFLkCVCVmR3JOpqG8eEqubXqFy0AJaF9l+g6g4QJx+/w8bS0U7SqnQU1D45JYwElMgSeboiIHT/o67AZWoe/yRMC1eCy3MdwqBeBSbmJYwx4mH1NY7sZsXTfCVShku5FSfkxZ7nKkxiny0g5z3V0Y6aUYhkG7nfUYbJ0LUlaQuTURd11fDWTXnZydNJNGXZysHQ3jbBd4XABEU2xKNk+yxqlNpagcNIm80EWxnqud1idHPzJCpZCrqdYZUpmSGXFYskSvXAGffPrRAx7JoFNidoNGSxZ66ksbAHibcymuxK8jBuI+4x53R42dqXDuBN7JUb0PJvel2+FFcoekcjbUJllujmO5tE/ekok/c4o2wx0Z51DZ5o5mFPpL1e+GTQw9F76edn4tbvAQEflDYICDfJtpaSvdtGjISevTEBqfgjAQUm5m4AaPxzstxpFNjbRNF/RHGl6kg8AXAD/7jTJfdL8tnAvlBd1zm4QsEi+xnILPBo8OqtTkWg/uqyDR0XdhbaloHFVVzSAJX/p8JYBB+Wj4uX2Vcj12++2zsr9lKif1+t2EyjT30wEV832h05gDcD1F56ZxWkyyAR4yRcREl7kJ9EKmoJRGUmrXRW8noL0lLu6SEN6OA/1zFOLLzOlLTp3IpT3ZQeUEfRWIb2xpyRwUlodhVYyF2r1GcL2V72NJ9nW3FeDMYfw81vKju3/ATcZtf+kH1ZRAbSqddycjZHiyGRbN12/h338="
+  "ke4c8d0f2144b": "bVXRbqMwEPyXPN4d3YAhGEt9cEp1jXSR2k9YkzWQEEA2CVVO9+8nQkgDdB9Agll2PDM2fxc1JgdM6Wlvq3IhFj8WvxYWz+RYMmcyT3u7EIsocT1iQvYFUsqXDpaYvG4sFLkCVCVmR3JOpqG8eEqubXqFy0AJaF9l+g6g4QJx+/w8bS0U7SqnQU1D45JYwElMgSeboiIHT/o67AZWoe/yRMC1eCy3MdwqBeBSbmJYwx4mH1NY7sZsXTfCVShku5FSfkxZ7nKkxiny0g5z3V0Y6aUYhkG7nfUYbJ0LUlaQuTURd11fDWTXnZydNJNGXZysHQ3jbBd4XABEU2xKNk+yxqlNpagcNIm80EWxnqud1idHPzJCpZCrqdYZUpmSGXFYskSvXAGffPrRAx7JoFNidoNGSxZ66ksbAHibcymuxK8jBuI+4x53R42dqXDuBN7JUb0PJvel2+FFcoekcjbUJllujmO5tE/ekok/c4o2wx0Z51DZ5o5mFPpL1e+GTQw9F76edn4tbvAQEflDYICDfJtpaSvdtGjISevTEBqfgjAQUm5m4AaPxzstxpFNjbRNF/RHGl6kg8AXAD/7jTJfdL8tnAvlBd1zm4QsEi+xnILPBo8OqtTkWg/uqyDR0XdhbaloHFVVzSAJX/p8JYBB+Wj4uX2Vcj12++2zsr9lKif1+t2EyjT30wEV832h05gDcD1F56ZxWkyyAR4yRcREl7kJ9EKmoJRGUmrXRW8noL0lLu6SEN6OA/1zFOLLzOlLTp3IpT3ZQeUEfRWIb2xpyRwUlodhVYyF2r1GcL2V72NJ9nW3FeDMYfw81vKju3/ATcZtf+kH1ZRAbSqddycjZHiyGRbN12/h338=",
+  "k3a49a920dd63": "dVXRjqJAEPwXH++ObWFAhkn2YRRzmpzJbu4LerAHUAQzg7Lxcv9+QcUV2JsHXqimqqurhz+TIyZ7TOllZ6tyIibfJj8mFs/kWDJnMi87OxGTKHE9YkLeDkgpFy0sMfmxtlDkClCVmB3IOZma8uIluZbpGU4DJaBZyvQNQMMF4ub1dVhaKNpWTo2ausIpsYCTGAJPNkVFDp70lewOVqHv8kTA9fBYbmK4nxSAS7mOYQ47GHxMYbntq3XdCGehkM16IeX7UOU2R6qdIi9tx+tuw0hPRUcGzWZUY7BxLkhZQeZeRNx1fdWJnbd2ttYMCnVxsrZHxtk28LgAiIbYlGyeZLVzNJWisvMk8kIXxXzsdno8OfpZESqFXA29zpDKlExPw5QleuYK+ODyfwfOrRHLIekeD2TQKTG7fyqastBTn94BwGqstbg2dpXQNeYz7nG3V9gO/ca77Yt560JwO7rpXiQPSCpHpDbJcnPo26l98qZM/BpLtBluyTj7ytYPNKPQn6rbtqxjuGnh82HlZ3PdjBGRPwUKOMgVHzFWum7QkJMeT12ofArCQEi5HoFrPBweshhHNhy0rdtFeJbhRToIfAHw/bZI46Zva+NcKC/okeskZJFYxHIIPhs8OKhSk2vdTV8FiY6+CnNDRe2oqqo7S/jU5zMBDMrngZ+bpZTz/rRXH5X9KdNhIpcyHem/slSmftwgqJjvC53GHIDrITo3tdNgknXwkCkiJtrcDaAXMgWl1LNTuy56WwHNPXVxm4bwfmXo770gX0bTvuTUGl3ak+2cTtBXgfhiNA2ZvcJy33XFWKjdawznG/n25Ekq5e7YrgOc+/ztltj35Wrx+x3uVm6uj/ltrEdK4Ggqnbe3J2R4shkW9eev4+8/"
  },
  "ungemessen": {
   "profiband.K4#2": {
@@ -1476,6 +1609,271 @@
    },
    "zeit": "2026-11-29T10:43:47.073Z",
    "abdruck": "1fee50cfa72d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.bild#1": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "Deckel 75 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 55.4 s)",
+   "exit": 1,
+   "minuten": 1.26,
+   "grund": "Deckel 75 s gerissen — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 55.4 s)",
+   "s": 75.5,
+   "fremd": {
+    "s": 80.3,
+    "takte": 26,
+    "fremdS": 56.66,
+    "kerne": 0.706,
+    "fensterKerne": 0.933,
+    "namen": [
+     [
+      "AutoCatHost.exe",
+      7.47
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      7.39
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.44
+     ]
+    ],
+    "dienerS": 55.48,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      29.98
+     ],
+     [
+      "dwm.exe",
+      14.8
+     ]
+    ],
+    "geraetS": 37.95,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      20.34
+     ],
+     [
+      "svchost.exe",
+      14.42
+     ],
+     [
+      "SearchIndexer.exe",
+      1.34
+     ]
+    ],
+    "eigenS": 297.88,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T11:52:43.014Z",
+   "abdruck": "6dccef7c5e6a",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.abwesenheit#1": {
+   "gruen": false,
+   "zahl": "Frist der Probe 54 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.entfaltung.abwesenheit) · Täter: @@PUNKTE@@ FRIST 54 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 0.92,
+   "grund": "Frist der Probe 54 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.entfaltung.abwesenheit) · Täter: @@PUNKTE@@ FRIST 54 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 54.1,
+   "fremd": {
+    "s": 59.9,
+    "takte": 19,
+    "fremdS": 44.23,
+    "kerne": 0.739,
+    "fensterKerne": 0.999,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      6.56
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.77
+     ],
+     [
+      "AutoCatHost.exe",
+      5.36
+     ]
+    ],
+    "dienerS": 46.33,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      23.88
+     ],
+     [
+      "dwm.exe",
+      13.86
+     ]
+    ],
+    "geraetS": 27.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.41
+     ],
+     [
+      "svchost.exe",
+      9.23
+     ],
+     [
+      "SearchIndexer.exe",
+      1.14
+     ]
+    ],
+    "eigenS": 317.36,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T11:58:17.821Z",
+   "abdruck": "148f77bd11af",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.preis.eingabe#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,646 (Faden 1,646 · alle Kerne 1,207; vor 108,5/246,5 ms, nach 137,4/311,4 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 3,0 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 2,9 CPU-s · sh.exe dienst/radeon-dienst.sh 2,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 16,7 CPU-s · svchost.exe 9,7 CPU-s · SearchFilterHost.exe 0,8 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S2 · ROT Leser fehlt: INP über das Gamepad: die Latenz-Linse hört nur keydown · keyup · mousedown (scripts/lib/haenger-linse.cjs:1225), die Knopf-Kante des Pads in `_eingabeTakt` (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe;)",
+   "exit": 0,
+   "minuten": 0.58,
+   "grund": "Last: Referenz f 1,646 (Faden 1,646 · alle Kerne 1,207; vor 108,5/246,5 ms, nach 137,4/311,4 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 3,0 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 2,9 CPU-s · sh.exe dienst/radeon-dienst.sh 2,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 16,7 CPU-s · svchost.exe 9,7 CPU-s · SearchFilterHost.exe 0,8 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S2 · ROT Leser fehlt: INP über das Gamepad: die Latenz-Linse hört nur keydown · keyup · mousedown (scripts/lib/haenger-linse.cjs:1225), die Knopf-Kante des Pads in `_eingabeTakt` (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe;)",
+   "mass": [],
+   "gpu": "amd/rdna-3",
+   "konsum": "k3a49a920dd63",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 34.4,
+   "fremd": {
+    "s": 39.2,
+    "takte": 12,
+    "fremdS": 35.17,
+    "kerne": 0.897,
+    "fensterKerne": 1.063,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.97
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.89
+     ],
+     [
+      "sh.exe dienst/radeon-dienst.sh",
+      2.47
+     ]
+    ],
+    "dienerS": 42.14,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      23.17
+     ],
+     [
+      "dwm.exe",
+      11.33
+     ]
+    ],
+    "geraetS": 28.42,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      16.69
+     ],
+     [
+      "svchost.exe",
+      9.67
+     ],
+     [
+      "SearchFilterHost.exe",
+      0.75
+     ]
+    ],
+    "eigenS": 133.31,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 0.926,
+     "nach": 0.778,
+     "station": 1.49
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 108.5,
+     "alle": 246.5,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.21,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.69,
+       8.78,
+       4.47,
+       7.48,
+       3.39,
+       3.03
+      ]
+     },
+     "spanne": [
+      1795953578580,
+      1795953579076
+     ]
+    },
+    "nach": {
+     "ein": 137.4,
+     "alle": 311.4,
+     "cpuEin": 141,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.34,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.92,
+       2.11,
+       1.83,
+       1.67,
+       2.03,
+       2.63
+      ]
+     },
+     "spanne": [
+      1795953613633,
+      1795953614269
+     ]
+    },
+    "ruhe": {
+     "ein": 83.5,
+     "alle": 258.1,
+     "n": 1194,
+     "von": "2026-11-16"
+    },
+    "f": 1.646,
+    "fEin": 1.646,
+    "fAlle": 1.207,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-29T11:59:38.579Z",
+   "abdruck": "efc887d0020e",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
