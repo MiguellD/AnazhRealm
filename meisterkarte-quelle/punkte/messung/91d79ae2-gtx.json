@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T09:38:12.213Z",
+ "zeit": "2026-11-29T09:52:23.359Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -714,6 +714,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.tiere.masse#1": {
+   "gruen": false,
+   "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 5, Suche 189 ms), Flucht bei 20 m: 45.3 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (357 px) · 41.4 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (472 px) · 37.7 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (424 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.31,
+   "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 5, Suche 189 ms), Flucht bei 20 m: 45.3 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (357 px) · 41.4 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (472 px) · 37.7 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (424 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0785139ecdff",
+   "konsumN": 34,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "kdc9bfb1a6489",
+   "s": 77.2,
+   "fremd": {
+    "s": 80.6,
+    "takte": 37,
+    "fremdS": 26.06,
+    "kerne": 0.323,
+    "fensterKerne": 0.59,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      4.89
+     ],
+     [
+      "Explorer.EXE",
+      3.83
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.47
+     ]
+    ],
+    "dienerS": 16.14,
+    "diener": [
+     [
+      "System",
+      8.92
+     ],
+     [
+      "WmiPrvSE.exe",
+      3.73
+     ]
+    ],
+    "geraetS": 31.11,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      20.52
+     ],
+     [
+      "svchost.exe",
+      8.88
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.52
+     ]
+    ],
+    "eigenS": 206.41,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T09:52:23.359Z",
+   "abdruck": "7d3971e116d4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -727,7 +797,8 @@
   "kba4231bcf6e2": "bVXRbqMwEPyXPF6PLmAIxlIfnBKpka5q+wlrWAMNgcgmocrp/v1EEtIA3ReEmPWMZ9bm72KP6RZzevy0Tb0Qi1+L3wuLR3IsmSOZx0+7EIs49XxiQl4KpJTPPSw15b61UJUKUNVY7Mg5mJbK6jE9t+kluqES0K1l/g6g4QRJ9/Q0ba0UZY3Toqah0SUWchJT4MHmqMjBgz6TXcEqCjyeCjgXT+RrAtfKz++bBFbwCZPFFNbZWK3nxbiMhOw2z1J+TFVmJVLrVGVtB14vi2LtioEMutdZj8HOOSEVFZlrE3HPC9QgdtXb2VszadTVwdoRGWdZ6HMBEE+xOdkyLVpnbxpF9eBJ7EceitXc7Xx/cPS9IlQKuZp6XSDVOZmRBpeleukJ+OLTRbe4I4NOjcUVGrss8tW3NwDwMtdSnYWfKQbhAeM+90aNfYhw7A3O5Kjeh5AvpbvhQ3qD5HJGatOiNLuxXTog32Xiz1yiLTAj42wb297QjKLAVZfTsEngooWvpp3fmxsyRER+NzDAQb7MvLSNbjs05OT7wzA0AYVRKKTczMAt7nY3WYwjmwZp237Q72X4sQ7DQAA8XA7KfNOXY+GcqKzoNrdpxOLp4keDOwdVbkqth+RVmOr4p0HtqGod1TTtYAd3A74UwKC+D/vYraVcjZN+8Rr71uVyUuufGBrT3m4GVCwIhM4TDsD1FF2a1ukwLQZ4xBQRE/28TaAnMhXlNLJRex76mYBOX3SfuJTv0fUq0A+jAT7NUj6V1Btc24MdHE4xUKH4IZKOzFZhvR12xVikvfP4rV7l+9iR56Y/BnDkMLYq0fKjf36AvNj4JmXSwdf6TLSnFPam0WV/K0KBB1tg1X7/Ev79Bw==",
   "k338c9313fda6": "bVXRbqMwEPyXPN4dXcAQjKU+OEekRrpK7SesYQ00BCIbQpXT/fuJJKQBug8ghVnPeHbs/F0dMd1jTk8ftqlXYvVj9Wtl8USOJXMi8/RhV2IVp55PTAyfUlMeWwtVqQBVjcWBnM60VFZP6QWq1+iGSkC/lfkbgIYzJP3z87y1UpQ1TouaxkaXWMhpwdHZHBU52OkL2Q2sosDjqYBL8US+JnCrHIBLuUtgAx8wW0xhnU3Vel6M60jIfielfJ+rzEqk1qnK2o68XhbF2hUjGfSvix6DvXNGKioytybinheoUexGSnmxZtaoq87aCRlnWehzARDPsTnZMi1a52gaRfXoSexHHorN0u382Dn6UREqhVzNvS6Q6pzMRIPLUr32BHzy+aJ7PJBBp8biBo1dFvnqyxsAeFlqqS7CLxSj8IBxn3uTxmGocBoMzuSk3sYhX0v344f0DsnlgtSmRWkOU7t0QL7LxJ+lRFtgRsbZN7a9oxlFgavEhWCXwFUL38w7vzY3zhAR+UNggIN8WXhpG932aMjJj90YmoDCKBRS7hbgFg+HuyzGcXEwbTsE/VGGH+swDATAz+tBWW76eiycM5UV3XObRiyeL34yeHBQ5abUepy8ClMdfxfUnqrWUU3TjnZwN+BrAQzqx2Gf+q2Um+mkXz4bu5W5nNX2O4bGtPebARULAqHzhANwPUeXpnV6TIsRHjFFxMSQtxn0TKainCY2as9DPxPQ39KWDCmIbleB/jkJ8Hkx5XNJg8G17ezocIqBCsU3I+nJ7BXW+3FXjEXau8Rv8yrfppb8zodjACcO098TLd+H9zvcbHy9Pq5ER0rhaBpdDrciFNjZAqv262/g338=",
   "k14aa06c10dc8": "bVRdb6MwEPwvebw7unwGY6kPzhGpka5S+xPWsAYaApENocrp/vuJpE4CdF9AMOsZz479d3XEbI8FPX2Ytlnx1Y/Vr5XBEzmG9In004dZ8VWSeT4FfPyV6erYGagrCSgbLA/k9Lqjqn7KLlC1RjeSHIatKN4AFJwhHZ6f5621pLx1OlRkG10KIkYLjt4UKMnBXl3IvsAyDj2WcbgUS8VrCl9VADAhdils4ANmi0ls8qlaz0twHXMx7IQQ73OVeYXUOXXVGMvr5XGiXG7JYHhd9GgcnDNSWZP+aiLmeaG0YjdCiIs1s0ZV98ZMyFiQRz7jAMkcW5CpsrJzjrqV1FhPEj/2kG+WbhfH3lGPilBKZHLudYnUFKQnGtwgU2uPwyebL7rHA2l0Giy/oIkbxL68ewMAL0st9UX4hcIKDwPmM2/SOA4VTqPBuZjUmx3ytdRgf2Q3SCEWpCYrK32Y2qVC8t2A/1lKNCXmpJ19a7obOqA4dCW/EOxSuGphm3nnfXN2hojIHgIDDMTLwkvTqm5ATU5x7G1oQoriiAuxW4A7PBxusgKGi4NpujHojzL8REVRyAF+Xg/KctPXY+GcqarpltssDpL54ieNBwdloSul7ORllKnku6AOVHeObNvO2sHckK05BNA8Dvs0bIXYTCf98tmarSjErLbfMbS6u90MKIMw5KpIGQBTc3SlO2fArLTwOJBEAR/zNoOeSddU0MRG5Xno5xyGe9pEGtqXn5MAnxdTPlc0GtyY3liHMwxlxL8ZyUB6L7HZ210FQay8S/w2r+JtasnvYjwGcGIw/Z4q8T4+30EU18WPlMFRt6oab0IosTcl1t396v/3Hw==",
-  "ke41962a787f9": "jZXLcptAEEX/Rcs4uHmKYaq8GBlXrIUT+RN6oAeQEFAzIFJK5d9TeiAJ8CK9YnF7+s7pC/xZNJjsMKPnramrBV98W3xfGDyQZUgfSD9vzYIvosRxyePiUiCE+HGSJbpoWgNlIQFlhfmerE63VJTPyblNLdEOJIf+TWQbAAVHiHtxq1fx8jI9ppSU1laLioZDbPICRnwq7EyGkizs1HnwVSxD32EJh3OxWHzEcK0MgAmxjmEFW5gcJrFKx84dJ8JlyEW/FkJ8Tl2mBVJrlUVlhrlOGkbK5sMw6D9mPRp764iUl6SvTcQcx5eD2dUJyQnTpFGVnTGjYcxLA5dxgGiqzcgUSd5aja4lVQOTyA0d5Kt+RjtrOks9OkIpkckp6xypykiPPNheopYOh99seugO96TRqjC/SiPbC115ZwMA73Mv5dn4ecRg3PeYy5xR42mpF8CpGNVmWPKl1C1myU2SzeNmkrzQ+zEu5ZNre1MGJseUtLWrTXtTehT6try8FesYLj7Yatp5v9iwP0RkD2EBBuJ9xtHUqu1Rk5U13RAYn4Iw4CKbpcu0uN/fbHkM5xdoTyF/tOFGKgh8DvB0RTrDc3klrCMVJd0ym4RexF9jfyo+aNxbKDNdKDVsXgaJir4Kak9la8m6bgckzPbZkoMH1eOyD/3bp1hlj4s+bJza/Op37+P9r35+NaHW7e3LgNLzfa76mAEwNVUXurV6TPJBHnqSaAbxSLqkjEYYleOgm3Lo70kTsT88PI3Ce5xt+VjQCXBlOjMQTtCXwSUd1xSvx8ntSe8kVrvhZp4XKocLEWfiQ2weoPwSYtuoXvx/vYr1aVBDCTS6VsXpywg5dibHsr3/Iv7+Aw=="
+  "ke41962a787f9": "jZXLcptAEEX/Rcs4uHmKYaq8GBlXrIUT+RN6oAeQEFAzIFJK5d9TeiAJ8CK9YnF7+s7pC/xZNJjsMKPnramrBV98W3xfGDyQZUgfSD9vzYIvosRxyePiUiCE+HGSJbpoWgNlIQFlhfmerE63VJTPyblNLdEOJIf+TWQbAAVHiHtxq1fx8jI9ppSU1laLioZDbPICRnwq7EyGkizs1HnwVSxD32EJh3OxWHzEcK0MgAmxjmEFW5gcJrFKx84dJ8JlyEW/FkJ8Tl2mBVJrlUVlhrlOGkbK5sMw6D9mPRp764iUl6SvTcQcx5eD2dUJyQnTpFGVnTGjYcxLA5dxgGiqzcgUSd5aja4lVQOTyA0d5Kt+RjtrOks9OkIpkckp6xypykiPPNheopYOh99seugO96TRqjC/SiPbC115ZwMA73Mv5dn4ecRg3PeYy5xR42mpF8CpGNVmWPKl1C1myU2SzeNmkrzQ+zEu5ZNre1MGJseUtLWrTXtTehT6try8FesYLj7Yatp5v9iwP0RkD2EBBuJ9xtHUqu1Rk5U13RAYn4Iw4CKbpcu0uN/fbHkM5xdoTyF/tOFGKgh8DvB0RTrDc3klrCMVJd0ym4RexF9jfyo+aNxbKDNdKDVsXgaJir4Kak9la8m6bgckzPbZkoMH1eOyD/3bp1hlj4s+bJza/Op37+P9r35+NaHW7e3LgNLzfa76mAEwNVUXurV6TPJBHnqSaAbxSLqkjEYYleOgm3Lo70kTsT88PI3Ce5xt+VjQCXBlOjMQTtCXwSUd1xSvx8ntSe8kVrvhZp4XKocLEWfiQ2weoPwSYtuoXvx/vYr1aVBDCTS6VsXpywg5dibHsr3/Iv7+Aw==",
+  "k0785139ecdff": "tVXbjqM4EP2XPO6s21yDsTQPJrTUvdqWujVfUIayoUMgsqEZZTX/PoKEpIGMNBpp6ymRTlWdOq5T/Lc5QrYHjQ/vtqk3fPPX5u+NhQ8kFs0Hmod3u+GbOHM99Lk4BxVC7AZYZspja2legiZ7g9B2hlQosX7IxrRcbqWKOf0/on8cqLyJKVKxE4+J+BWtFvbthZXLth4EPNFC9OLr108ZVSkpyBqKA5LOtFhWlxS1BSeUfGiqXylV9ETT/tpaPN4pU0nMG9KCwqmIg37IkC+BndUgkUCnxsYXsIwCl2UX6VgqXtJpcE0pE+I5pQl9p2P7t1V3CXU+n8B1Y9hGXPTPuyFhgc9LwJZUZW2n/m4excq5PV3/ssox0JMTYFGhuSQhc91ATqSTgdsg1yJRVZ21s2bMz0OPcUrjJVajLbOiJUfT3NZKxl7kAk/61dz62BH1mRFICUwuNS8Aa41mxsHxM7V1Of3OlkX3cEADpIbiAo0dP/LkbK2f1lymzTtgbbMpVSFg8CeOYOoX5efKBJnjbbn43djN/iW/nXdxnEj0cupqfK5R2IlU4DOPuYuZWUo/hrXK5zVfpxU/h7qaLLtC9NpsNitKc5hLoQL0HJ//u34YW0COhuwb217RPkaBI8/CPadnW72yZJl5G27aXABgn2xCGRVPqw2yjWp7MEj0sZusEmAYhVyI5xW4hcPhSstn4N99Ty1WjrTtYPvP9LxYhWHAKf1yPh9rMc5HgpywrPDq4izyY75LgyX4w8CBgNSmVGryggyz8cSvrNtj1RLZNNPZZcwJ2HaQql4d8sXmPX1v7KPQy5HjILFLSmOXxrTXuwnSDwKu+pTdMU1fmpb0kBUTPPIlon/P9Sc0FWqcyalcF7yc0/62jSINph9fZmOd1hVLHISubWcnpTMIZMjvPE2PZi+h3k9T+X6kXP7PYNIX8TqXZacHm4x2WsTweUy/vY0qHDGjR9Oocvg20AI6W0DVzr76Z0iHSnZY1DjsU1s2NdY31I+f"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {

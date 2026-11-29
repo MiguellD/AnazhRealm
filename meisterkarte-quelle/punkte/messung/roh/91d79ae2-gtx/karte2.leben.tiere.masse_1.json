@@ -1,0 +1,184 @@
+{
+ "serie": [
+  {
+   "schuss": 1,
+   "abstand": 45.3,
+   "spieler": 43.1,
+   "glieder": 5,
+   "fliehen": 5,
+   "takte": 1748,
+   "kamera": [
+    -630.34,
+    43.41,
+    -795.28,
+    -587.8,
+    57.58,
+    -801.52
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 45.27 m · Luma 99.5 σ 35.3 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 13 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 86,
+    "tier:bestaeuber": 108,
+    "tier:wesen": 163
+   },
+   "pulk": {
+    "glieder": 5,
+    "sichtbar": 5,
+    "je": [
+     67,
+     81,
+     86,
+     97,
+     109
+    ],
+    "flecken": 2,
+    "kruemel": 4,
+    "pixel": 357,
+    "leibPx": 36.3
+   },
+   "datei": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\91d79ae2-gtx\\karte2.leben.tiere.masse_1-herde-1.png",
+   "bisS": 57.1
+  },
+  {
+   "schuss": 2,
+   "abstand": 41.4,
+   "spieler": 44,
+   "glieder": 5,
+   "fliehen": 5,
+   "takte": 1778,
+   "kamera": [
+    -630.34,
+    43.41,
+    -795.28,
+    -591.02,
+    56.05,
+    -798.36
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 41.42 m · Luma 99.2 σ 35.3 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 128,
+    "tier:bestaeuber": 5,
+    "tier:wesen": 339
+   },
+   "pulk": {
+    "glieder": 5,
+    "sichtbar": 5,
+    "je": [
+     237,
+     108,
+     128,
+     249,
+     268
+    ],
+    "flecken": 1,
+    "kruemel": 3,
+    "pixel": 472,
+    "leibPx": 39.4
+   },
+   "datei": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\91d79ae2-gtx\\karte2.leben.tiere.masse_1-herde-2.png",
+   "bisS": 69.5
+  },
+  {
+   "schuss": 3,
+   "abstand": 37.7,
+   "spieler": 45.3,
+   "glieder": 5,
+   "fliehen": 5,
+   "takte": 1808,
+   "kamera": [
+    -630.34,
+    43.41,
+    -795.28,
+    -594.22,
+    54.24,
+    -795.22
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 37.71 m · Luma 99.2 σ 35.2 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 107,
+    "tier:bestaeuber": 28,
+    "tier:wesen": 289
+   },
+   "pulk": {
+    "glieder": 5,
+    "sichtbar": 5,
+    "je": [
+     224,
+     57,
+     107,
+     215,
+     211
+    ],
+    "flecken": 1,
+    "kruemel": 4,
+    "pixel": 424,
+    "leibPx": 43
+   },
+   "datei": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\91d79ae2-gtx\\karte2.leben.tiere.masse_1-herde-3.png",
+   "bisS": 77
+  }
+ ],
+ "zeiten": {
+  "herdeS": 21.9,
+  "szeneS": 22.6
+ },
+ "szene": {
+  "kamera": [
+   -614.47,
+   60.63,
+   -835.24,
+   -587.8,
+   57.58,
+   -801.52
+  ],
+  "abstand": 43.1,
+  "punkte": [
+   [
+    -588.24,
+    57.66,
+    -801.1
+   ],
+   [
+    -587.07,
+    58.53,
+    -803.47
+   ],
+   [
+    -587.84,
+    57.16,
+    -798.61
+   ],
+   [
+    -590.81,
+    57.4,
+    -802.21
+   ],
+   [
+    -585.04,
+    58.61,
+    -802.19
+   ]
+  ],
+  "glieder": 5,
+  "fliehen": 5,
+  "takte": 1748,
+  "hang": {
+   "x": -591.7,
+   "z": -800.8,
+   "neigung": 20.1,
+   "lebensraum": false,
+   "bestand": 0.526,
+   "suchMs": 189
+  },
+  "wurf": 5,
+  "fluchtBei": 20
+ },
+ "ende": {
+  "ende": true,
+  "max": 20,
+  "takt": true
+ }
+}
