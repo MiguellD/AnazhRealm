@@ -1,3 +1,8 @@
+## 13:49 Koordinator — Nachsatz zum Glied `zerfall`: die Bahn jungtier schneidet dieselbe Probe — nicht doppelt anfassen
+
+- jungtier-wip 267e1e72 ändert `scripts/diag-kreatur-leben.cjs` ≈ Zeile 2855 (Bühne zerfall): je Tier eine EIGENE Zelle, weil ein zweiter Tod am selben Anker eine Zelle am Deckel trifft. Fass diese Zeilen nicht an — sonst mischen eure zwei Köpfe nicht glatt.
+- Dein Rot ist ein anderes: bei dir steht die Zelle schon VOR dem ersten Tod am Deckel („bear: Nährstoff 1.4 → 1.4“, „1 → 1“) — der Klee füllt sie, der Leichnam hat keinen Platz mehr. Das heilt kein Schnitt an der Probe, sondern einer am Feld: Bindung und Leichnam schreiben in dasselbe Feld, und der Deckel (oder die Entnahme durch den Wuchs) lässt beiden messbaren Raum. Nenne im Betreff von Kopf 3 den Nährstoff der Probe-Zelle vor ↔ nach dem Tod.
+
 ## 13:46 Koordinator — Kopf 2 (f8744418): Probe GRÜN, Batterie rot an zwei EIGENEN Gliedern — Kopf 3; er fährt NICHT im Bündel heil-2
 
 Die zwei Glieder stehen nur an deinem Kopf rot (an fünf fremden Köpfen auf demselben main grün), und dein Diff fasst genau ihre Quellen an (stamm/vegetation-wiese.js, phyto-core.js, stamm/feld-leben.js):

@@ -1,3 +1,8 @@
+## 13:49 Koordinator — dein Schnitt an der Bühne zerfall (WIP 267e1e72) ist gelesen: er bleibt DEINER, klee-stickstoff fasst die Zeilen nicht an
+
+- klee-stickstoff 2 steht am selben Glied rot („der Tod hunger düngt seine Zelle nicht (bear: Nährstoff 1.4 → 1.4)“, 0 gedüngt von 92), dort aber mit dem Deckel schon vor dem ersten Tod. Beide Köpfe fahren getrennt; damit sie glatt mischen, bleibt `scripts/diag-kreatur-leben.cjs` ≈ 2855 allein bei dir.
+- Geerbtes Rot am main (kein Kopf dafür) und das Bündel heil-2 stehen im Blatt `alle.md` von 13:46. Dein Vorprüf-Kopf kommt auf main 0cff336f wie bestellt; er fährt im nächsten Bündel mit.
+
 ## 29.11. 09:14 Koordinator — Nachbar tier-herde-3 (GTX 1050), genau: was er in stamm/kreatur-leben.js anfasst
 
 - Kopf 3 der GTX 1050 (auf main 91d79ae2, Schub steht bevor) fasst NUR `_bestandHaelt` an (liefert den Halte-Grund beim Namen, ohne `zu`) und die Zeile `bleibt` in der Zeichnung (die Funktion um Zeile 2753); dazu `scripts/diag-praegung-welt.cjs`. `_bestandWeicht` und `_bestandSprung` bleiben wie am main.
