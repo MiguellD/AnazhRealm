@@ -5568,10 +5568,10 @@
     "kriterien": 84,
     "sprossen": 569,
     "heute": 62,
-    "kern": 0,
-    "kernDazu": 0,
+    "kern": 1,
+    "kernDazu": 1,
     "anteilHeute": 10.5,
-    "anteilKern": 0
+    "anteilKern": 0.2
    },
    "perspektiven": [
     {
@@ -7663,7 +7663,7 @@
       }
      ],
      "heute": 1,
-     "kern": 0,
+     "kern": 1,
      "fuss": "gemessen",
      "beleg": "Furcht weitet den Abstand 1,335 → 1,952 m (mensch.K5, Radeon), Preis unbelegt",
      "alt": [
@@ -20101,10 +20101,10 @@
   "sprossen": 1718,
   "heute": 167,
   "davonKopplungen": 33,
-  "kern": 1,
-  "kernDazu": 1,
+  "kern": 2,
+  "kernDazu": 2,
   "anteilHeute": 8.7,
-  "anteilKern": 0.1,
+  "anteilKern": 0.2,
   "kapitel": 7,
   "perspektiven": 42,
   "fuss": {
