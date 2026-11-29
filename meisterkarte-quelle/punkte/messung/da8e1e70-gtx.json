@@ -1,147 +1,147 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "gtx",
- "zeit": "2026-11-29T19:24:49.462Z",
+ "zeit": "2026-11-29T19:31:43.810Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
-   "gruen": false,
-   "zahl": "Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+   "gruen": true,
+   "zahl": "Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms",
    "exit": 0,
-   "minuten": 0.93,
-   "grund": "ROT: Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+   "minuten": 0.58,
    "mass": [
     {
      "wort": "Gehen Frame max ms",
-     "wert": 133.34,
+     "wert": 91.68,
      "soll": 100
     }
    ],
    "gpu": "nvidia/pascal",
-   "konsum": "k686ebe2a2506",
+   "konsum": "k46a030fc8a74",
    "konsumN": 29,
    "konsumSeite": false,
    "konsumGanz": {
     "gelesen": 2
    },
-   "konsumBoot": "kab95e3ff6541",
-   "s": 55,
+   "konsumBoot": "kcd992d5d8299",
+   "s": 35,
    "fremd": {
-    "s": 66.8,
-    "takte": 30,
-    "fremdS": 19.77,
-    "kerne": 0.296,
-    "fensterKerne": 0.574,
+    "s": 36.8,
+    "takte": 17,
+    "fremdS": 7.05,
+    "kerne": 0.191,
+    "fensterKerne": 0.21,
     "namen": [
      [
-      "Explorer.EXE",
-      3.7
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.53
      ],
      [
       "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
-      2.88
+      1.25
      ],
      [
-      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
-      2.31
+      "Explorer.EXE",
+      0.98
      ]
     ],
-    "dienerS": 21.89,
+    "dienerS": 10.39,
     "diener": [
      [
       "dwm.exe",
-      10.08
+      5.7
      ],
      [
       "System",
-      8.13
+      3.09
      ]
     ],
-    "geraetS": 33.13,
+    "geraetS": 14.45,
     "geraet": [
      [
       "MsMpEng.exe",
-      22.41
+      10.52
      ],
      [
       "svchost.exe",
-      7.44
+      3.2
      ],
      [
       "SearchIndexer.exe",
-      2.58
+      0.38
      ]
     ],
-    "eigenS": 295.06,
+    "eigenS": 86.59,
     "rechnerKerne": 12,
     "spannen": {
-     "vor": 0.293,
-     "nach": 0.253,
-     "station": 0.983
+     "vor": 0.232,
+     "nach": 0.377,
+     "station": 0.377
     }
    },
    "referenz": {
     "vor": {
-     "ein": 102.6,
-     "alle": 254.7,
-     "cpuEin": 93,
+     "ein": 91.2,
+     "alle": 212.3,
+     "cpuEin": 78,
      "tor": {
       "ruhig": true,
-      "kerne": 2.25,
-      "s": 4,
+      "kerne": 0.68,
+      "s": 0,
       "soll": 3,
       "reihe": [
-       1.39,
-       5.02,
-       7.6,
-       4.32,
-       1.91,
-       0.48
+       7.44,
+       2.75,
+       0.3,
+       0.15,
+       0.83,
+       1.05
       ]
      },
      "spanne": [
-      1795979746457,
-      1795979746947
+      1795980657565,
+      1795980657996
      ]
     },
     "nach": {
-     "ein": 87.6,
-     "alle": 204.5,
-     "cpuEin": 93,
+     "ein": 88.3,
+     "alle": 210.8,
+     "cpuEin": 79,
      "tor": {
       "ruhig": true,
-      "kerne": 2.96,
-      "s": 4,
+      "kerne": 2.69,
+      "s": 0,
       "soll": 3,
       "reihe": [
-       3.99,
-       3.36,
-       5.14,
-       6.63,
-       2.01,
-       0.07
+       2.43,
+       3.08,
+       1.49,
+       1.95,
+       2.28,
+       3.83
       ]
      },
      "spanne": [
-      1795979806784,
-      1795979807190
+      1795980693039,
+      1795980693448
      ]
     },
     "ruhe": {
      "ein": 89.1,
-     "alle": 219.5,
-     "n": 1190,
+     "alle": 218.9,
+     "n": 1192,
      "von": "2026-11-18"
     },
-    "f": 1.16,
-    "fEin": 1.152,
-    "fAlle": 1.16,
+    "f": 1.024,
+    "fEin": 1.024,
+    "fAlle": 1,
     "verdraengt": 1,
     "schwankt": false,
     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
     "umfeld": "sitzung"
    },
-   "zeit": "2026-11-29T19:15:42.447Z",
+   "wiederholt": "GRÜN trotz Last: Referenz f 1,42 (Faden 1,42 · alle Kerne 1,052; vor 126,5/205,9 ms, nach 91,5/230,6 ms, Ruhe 89,1/219,2 ms seit 2026-11-18) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 3,5 CPU-s · Explorer.EXE 3,3 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 2,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 22",
+   "zeit": "2026-11-29T19:29:49.907Z",
    "abdruck": "3b3c71fffc8f",
    "port": 7804,
    "bahn": "sitzung",
@@ -290,147 +290,148 @@
   },
   "profiband.K4#2": {
    "gruen": false,
-   "zahl": "Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+   "zahl": "Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms",
    "exit": 0,
-   "minuten": 0.93,
-   "grund": "ROT: Gehen 80 Bilder · max 133.34 ms · 18.75 % > 33 ms · Fahrt 39 Bilder · max 133.34 ms · 92.31 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.34), 18.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.34), 92.31 % > 33 ms",
+   "minuten": 0.58,
+   "grund": "ROT: Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms",
    "mass": [
     {
      "wort": "Gehen Frame max ms",
-     "wert": 133.34,
+     "wert": 91.68,
      "soll": 100
     },
     {
      "wort": "Fahrt Frame max ms",
-     "wert": 133.34,
+     "wert": 125.03,
      "soll": 100
     }
    ],
    "gpu": "nvidia/pascal",
-   "konsum": "k686ebe2a2506",
+   "konsum": "k46a030fc8a74",
    "konsumN": 29,
    "konsumSeite": false,
    "konsumGanz": {
     "gelesen": 2
    },
-   "konsumBoot": "kab95e3ff6541",
-   "s": 55,
+   "konsumBoot": "kcd992d5d8299",
+   "s": 35,
    "fremd": {
-    "s": 66.8,
-    "takte": 30,
-    "fremdS": 19.77,
-    "kerne": 0.296,
-    "fensterKerne": 0.574,
+    "s": 36.8,
+    "takte": 17,
+    "fremdS": 7.05,
+    "kerne": 0.191,
+    "fensterKerne": 0.21,
     "namen": [
      [
-      "Explorer.EXE",
-      3.7
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.53
      ],
      [
       "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
-      2.88
+      1.25
      ],
      [
-      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
-      2.31
+      "Explorer.EXE",
+      0.98
      ]
     ],
-    "dienerS": 21.89,
+    "dienerS": 10.39,
     "diener": [
      [
       "dwm.exe",
-      10.08
+      5.7
      ],
      [
       "System",
-      8.13
+      3.09
      ]
     ],
-    "geraetS": 33.13,
+    "geraetS": 14.45,
     "geraet": [
      [
       "MsMpEng.exe",
-      22.41
+      10.52
      ],
      [
       "svchost.exe",
-      7.44
+      3.2
      ],
      [
       "SearchIndexer.exe",
-      2.58
+      0.38
      ]
     ],
-    "eigenS": 295.06,
+    "eigenS": 86.59,
     "rechnerKerne": 12,
     "spannen": {
-     "vor": 0.293,
-     "nach": 0.253,
-     "station": 0.983
+     "vor": 0.232,
+     "nach": 0.377,
+     "station": 0.377
     }
    },
    "referenz": {
     "vor": {
-     "ein": 102.6,
-     "alle": 254.7,
-     "cpuEin": 93,
+     "ein": 91.2,
+     "alle": 212.3,
+     "cpuEin": 78,
      "tor": {
       "ruhig": true,
-      "kerne": 2.25,
-      "s": 4,
+      "kerne": 0.68,
+      "s": 0,
       "soll": 3,
       "reihe": [
-       1.39,
-       5.02,
-       7.6,
-       4.32,
-       1.91,
-       0.48
+       7.44,
+       2.75,
+       0.3,
+       0.15,
+       0.83,
+       1.05
       ]
      },
      "spanne": [
-      1795979746457,
-      1795979746947
+      1795980657565,
+      1795980657996
      ]
     },
     "nach": {
-     "ein": 87.6,
-     "alle": 204.5,
-     "cpuEin": 93,
+     "ein": 88.3,
+     "alle": 210.8,
+     "cpuEin": 79,
      "tor": {
       "ruhig": true,
-      "kerne": 2.96,
-      "s": 4,
+      "kerne": 2.69,
+      "s": 0,
       "soll": 3,
       "reihe": [
-       3.99,
-       3.36,
-       5.14,
-       6.63,
-       2.01,
-       0.07
+       2.43,
+       3.08,
+       1.49,
+       1.95,
+       2.28,
+       3.83
       ]
      },
      "spanne": [
-      1795979806784,
-      1795979807190
+      1795980693039,
+      1795980693448
      ]
     },
     "ruhe": {
      "ein": 89.1,
-     "alle": 219.5,
-     "n": 1190,
+     "alle": 218.9,
+     "n": 1192,
      "von": "2026-11-18"
     },
-    "f": 1.16,
-    "fEin": 1.152,
-    "fAlle": 1.16,
+    "f": 1.024,
+    "fEin": 1.024,
+    "fAlle": 1,
     "verdraengt": 1,
     "schwankt": false,
     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
     "umfeld": "sitzung"
    },
-   "zeit": "2026-11-29T19:15:42.447Z",
+   "wiederholt": "Last: Referenz f 1,42 (Faden 1,42 · alle Kerne 1,052; vor 126,5/205,9 ms, nach 91,5/230,6 ms, Ruhe 89,1/219,2 ms seit 2026-11-18) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 3,5 CPU-s · Explorer.EXE 3,3 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 2,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 22,0 CPU-s · ",
+   "zeit": "2026-11-29T19:29:49.907Z",
    "abdruck": "6fe61218623e",
    "port": 7804,
    "bahn": "sitzung",
@@ -576,15 +577,87 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.erleben.spieler.wegfindung#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene anazh-realm-seed: 1 Landmarken in 1–3 km, im Kegel-Anteil 0) · Fächer 1/51 Adressen (50 Saaten + 1) in 1 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1)",
+   "exit": 0,
+   "minuten": 0.4,
+   "grund": "ROT: S1 · ROT Leser fehlt: der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY) — gemessen 1 von 51 Adressen (die geladene anazh-realm-seed: 1 Landmarken in 1–3 km, im Kegel-Anteil 0) · Fächer 1/51 Adressen (50 Saaten + 1) in 1 ms · Leser stamm/vegetation-baum.js:2607 · Gesetz stamm/vegetation-baum.js:1534 Landmarken-Pass · 50 ohne Fähigkeit (der Wurf der Landmarke ist keine Funktion der Saat: stamm/vegetation-baum.js:1482 _vegetationSampleSpawn liest die geladene Welt (_saatJe → worldMeta.seed, _landAt, _hydroDistAt, _voxelSurfaceY)) · schlechteste {\"saat\":\"anazh-realm-seed\"} n13 1 · Bild dort Saat anazh-realm-seed an der Wiese, ego, Blick in den Kegel der Landmarke (Kontrast im Bild) · ungemessen: Kontrast ≥ 0,1 der Landmarke gegen ihren Grund (ein Bild je Saat, am Gerät) (verlangt 50 Saaten der Sitzung, die Welt erzeugte 1)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0c6a1f3e1065",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 23.9,
+   "fremd": {
+    "s": 26.3,
+    "takte": 12,
+    "fremdS": 9.13,
+    "kerne": 0.347,
+    "fensterKerne": 0.467,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.73
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.19
+     ],
+     [
+      "Explorer.EXE",
+      1.14
+     ]
+    ],
+    "dienerS": 7.78,
+    "diener": [
+     [
+      "dwm.exe",
+      3.28
+     ],
+     [
+      "System",
+      2.95
+     ]
+    ],
+    "geraetS": 9.92,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      6.13
+     ],
+     [
+      "svchost.exe",
+      2.92
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      0.28
+     ]
+    ],
+    "eigenS": 110.72,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T19:31:43.810Z",
+   "abdruck": "225daa653620",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
   "k6971f8cefc79": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uut64tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
   "k46d9df6d8b85": "bVXRjqJAEPwXH++ObRGQYZJ9GJfNrcmZuJ/QAz2AIpAZlI2X+/cLAq6A/aBEq6drqmqGv4sKoyMm9HIwZbHgix+LXwuDF7IM6Qvpl4NZ8EUQ2StyuOgKhBBvLSzSWVUbyDMJKAtMT2SddU1Z/hLd2lQQu8GaQ/MuxB4A4AAfzevrtDWXFJdWjYqGxiU5HiM+BZ5NgpIsPKvbsB6MFLi45nArFopdCH0lAEyIbQgbOMBkMYlFPGZr2wGufS6arRDic8oyzpBqK88KM8y1Yz9QSz4Mg2Y369HYWFekNCfdNxGzbVcOZDetnMkepuRUfjZmNIw5sbdiHCCYYhMyWZTWVqVLSUUPl8HKt5Fv5mon1dlSj4xQSmRyqnWKVCSkRxyWTqTWNocvNl30iCfSaBWYDtv00F/H39oAPHM+vxG/jRiIuw5bMXvU2JraCRyLUe0Hk7tSzfBHdIck96ewwzUz7iZKM30ay6dcWi0d/mdO2aQYk7aOpanvaId8dym707ENoePGNtPO780OniIiewgQMBAfc36lqhvUZCXVeVDXJc/3uBDbGbjG0+lOy2HoTI01dRv8RxqrQHmeywF+9jLPNt0dE+tKWU73HEe+E/C30J2CLxpPFspEZ0r14EB6kQqehbehvLZkWdaDJGzpsjUHB4rHAFzaG2Qzdv/jqzS/Hwzu6/3ZhFLXA3GJ0nFdrpKQATA1RWe6thqM0gHuO5LI4W0GJ9Ar6ZwSGkmpbBtXMYemT2DYJsHvrwf1cxTq68zpa0atyIU5m0HlCF3p8Se2NKSPEovjsCvH8ZV9i+BmJ/ZjSQ5VezTgwmD8e6jEZ/v9Cb2Mu+6jG1RRBJUuVdbelJDi2aSY19+viX//AQ==",
   "ka991aab8d3e7": "bVXRbqMwEPyXPF6PbggQjKU+OKVSK1116SesYQ0kBJAN4ZTT/fsJCGmA7AtCzHpnZ3bN31WF0RETej6Ysljx1Y/Vz5XBM1mG9Jn088Gs+CqI7A05XAwBQojXDhbprKoN5JkElAWmJ7IaXVOWP0d9mgpiN9hyaN+E2AMAHOC9fXmZp+aS4tKqUdGYuCbHY8TnwMYkKMnCRvXFrmCkwMUthz5YKD5DuEbSv3+EsIMDzA6TWMRTtrYd4Nbnov0QQnzNWcYZUm3lWWHGunbsB2rNx2LQfi5yNLbWBSnNSV+TiNm2K0eyu07OZA9zcipvjJkUY07sbRgHCObYhEwWpbVV6VJScYXLYOPbyHdLtZOqsdQ9I5QSmZxrnSIVCekJh7UTqa3N4Q+bH3rEE2m0CkzHNj30t/G3NgCPnM974n2JkbjrsA2zJ4mdiXDuBI7FJPajyUOodvwQ3SCJWBQ1UZrp01Qu5dJm7fBfS4omxZi0dSxNfUM75LtrOWzDRwgDF7abZ343N3qIiOxuYICBeF9oaUpVt6jJSqpmVNMlz/e4EB8LcI2n042Ww9CZG2nqbtDvaWwC5XkuB3gaFmXZ9LAW1oWynG5zG/lOwF9DMQefNZ4slInOlLqCA+lFKng0rC3ltSXLsh4lYWuXbTk4UNwbfu5ujN3U7Xe7NL/bRMzi7VGFUtcjcYnScV2ukpABMDVHZ7q2WozSEe47ksjh3czNoBfSOSU0kVLZNm5iDq0aeB+YEHv/eh2op8kQXxZOXzLqRC5MY0aVI3Slxx/Y0pI+SiyOY1eO4yu7H8Hdp9hPFTlU3SrAmcFUqlCJr+75BWKQ8bcQYQvtW1+ooggqXaqsuxkhxcakmNffv4V//wE=",
-  "k686ebe2a2506": "bVXbbqMwEP2XPG6XTggQjKU+mKZSK7Vq+gljGAMJgcgmoZvV/vsKEicFMm+IM5wzZy78ne0x2WJGjxtTVzM++zX7PTN4JMeQPpJ+3JgZn0WJuyCPiy/RBQghnjtYoot9Y6AsJKCsMN+Rc9ANFeVj0qepKPWjJYf2RYg1AMAGXtunp3FqKSmtnQYV2cQ5eQEjPgYeTIaSHDyonuwCRop8XHLog63ExwoukfXPbyuIYQOjj0ms0qFa141wGXLRvj0L8TVWmRZIjVMWlbG8bhpGas4tGbQfkxyNrXNCykvSlyRirutLKzbu7MzWMBanyoMxAzLmpcGCcYBojM3IFEneOHtdS6oucBktQhd5PHU72x8c9VMRSolMjr3OkaqM9EDD3EvU0u20q16++bNW30yIWIxJtrgjjU6FuS07wHCZ3rwCuDcJZV9IT2kL8T22YO4gsWsqHDvDUzGItW36OVRrXyRXSCYmpCbJC70b2qd8Wsw9/j6VaHJMSTvb2jRXtEehP5e8J3hbwVkLi8eZt+JsTxGR/RggYCBe2YSxVk2Lmpxsf7Bu+hSEARfibQJucLe7yvIYelxM4uVOVpUOpC0iFQQ+B3g4L9PUiPPqOCcqSrrOdhJ60XiSjhp3DspMF0pdgJEMEhXdG+aWysaRdd1Yi9jcZ/1uVz8H4NhdlHhY1atbm882mxR7j6HWjRUtUXq+z1W2YgBMjdGFbpwWk9zCQ08SeRy+J306kS4po4GNynVxkXJozwsDJybEOrycC/UwGOrT9IsFdQZX5mCswwn6MuB3WtKS3kqstrYqzwuVy9+FEPGHWN/siDPx8px1qwFHBkOrVup84L/sXn0KsWqhPc/LnhLY61oV3eWEHA8mx7K5/Tb+/Qc=",
   "kab95e3ff6541": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uutm4tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
   "kbd0cf7997989": "bVXRjqIwFP0XH3eWuSIgpck81HGSMVkT5xNu4RZQBNOCTNzsv29Q6gh4HyCRc3tOzz2tf2cnjA+Y0uveVOWMz37Nfs8MnskxpM+kX/dmxmdR7C7I492nWOen2kCRS0BZYnYkp9E15cVrfIWqKPGjJYf2Q4gdAMAePtu3t3FrISmpnBoV2cY5eQGjCUdjUpTkYKOuZD0YKfJxyeFabC22a+grBWBCbNawgj2MFpNYJkO1rhvhMuSi3bwL8TVWmeRItVPkpbG8bhJGas4tGbTbSY/G1rkgZQXpvomY6/rSil0JIUS6g7E4VTTGDMiYlwQLxgGiMTYlk8dZ7Zx0Jans4TJahC7y1dTt9NQ46lERSolMjr3OkMqU9EDD3IvV0uXwzcaLHvBIGp0SM7vNAMNl8uMNwLPJF1fhVwor3PfYgrmDxm6ocO4MTsSgdnbIt1Kt/RDfIamYkJo4y/VxaJfyaTH3+J+pRJNhQto5VKa+oz0K/bnkV4LNGm5a2Grc+bM5O0NEZA+BAQbic+KlqVTdoiYnPTXWTZ+CMOBCbCbgGo/HuyyP4eRgmroL+qOMRaSCwOcAL7eDMt307Vg4F8oLuuc2Dr1ovPhZ49FBmepcqR4YySBW0bOgtlTUjqyq2trB5j5bcvCgfBz2ubstVsNJf35X5kOkYlQfzxgqXVvREqXn+1ylawbA1Bid69ppMc4sPPQkkce7vI2gF9IFpTSwUbkuLhIObZ+2dZeCsL8K1MsgwJfJlC85dQaXpjHW4Rh9GfAnI2lJHySWB7srzwuVe43fait2Q0ve0+4YwJnB8Pe1El/d+wt6G7e3x43oRDGcdKXy7laEDBuTYVH//A38+w8=",
-  "k2fa18b5fffce": "bVXRbqNADPyXPF5v6xAgLCv1YdNUSk5XNf0EL3iBhEC0C+WU0/37CQhpgfoNaewZj+3l7+KC0QkTejzasliIxY/Fz4XFD2KWzAeZx6NdiEUYOStyhewDpJTPLSwy2aWykGcKUBWYnonVpqIsf4y6NB3GXrgW0LxIeQAAOMKukffYy6enaZlcUVyyCjUNRZbk+pzEFFjbBBUxrHVHfAMjhR6uBXTBt/J1C7dIuu/9FjZwhI7+fcausIjHHThOiOtAyGbfJUzwcYZUsTwr7MDvxEGol2IgheZ1lmOwYVekNCdzSyLuOJ4aRG9abckBYJKo89raERl3Y3/FBUA4xSZksyit2MWUioobXIWrwEGxaWZ9J5ea6a+KUCnkaup5ilQkZEYalm6k146AP3xa9IRnMsgKTIc2fQzW8ac3ALCba8k74R3FINxz+Yo7o8R2mPDRGhzLURyGYfeh7+sW3SHJfO1slGbmPLZLe7RauuL3XKJNMSbDTqWt7miXAm+p+gvZb/sFO/DNNPOzuWGGiMi/LAxwkLuZl7bUVYOGWHKpBzc98gNfSLmfgSs8n++yXI7udJC2ahf9q4xVqH3fEwAP/cHMm+7Pgl0py+m+t1HghtPiHwbPDFViMq1vwFD5kQ6/W9SG8oqpsqwGO/jS4939FqNpty/IZjzpnVPatyaRk3j5jqE01SBaoXI9T+hkywG4nqIzU7EGo3SAB64ickW7bxPolUxOCY1s1I6Dq1hAo3vZVy7lIbi1oB9GLV1nU75m1Bpc2NoODkfoKV98M5KGzElhcRq6ct1AO+KXlHLzKg9jR56T9gy6cxmHlu9Sbp/fQfY2vkm5baB56YguFMHFlDprX0VIsbYp5tXnb+Lffw=="
+  "k2fa18b5fffce": "bVXRbqNADPyXPF5v6xAgLCv1YdNUSk5XNf0EL3iBhEC0C+WU0/37CQhpgfoNaewZj+3l7+KC0QkTejzasliIxY/Fz4XFD2KWzAeZx6NdiEUYOStyhewDpJTPLSwy2aWykGcKUBWYnonVpqIsf4y6NB3GXrgW0LxIeQAAOMKukffYy6enaZlcUVyyCjUNRZbk+pzEFFjbBBUxrHVHfAMjhR6uBXTBt/J1C7dIuu/9FjZwhI7+fcausIjHHThOiOtAyGbfJUzwcYZUsTwr7MDvxEGol2IgheZ1lmOwYVekNCdzSyLuOJ4aRG9abckBYJKo89raERl3Y3/FBUA4xSZksyit2MWUioobXIWrwEGxaWZ9J5ea6a+KUCnkaup5ilQkZEYalm6k146AP3xa9IRnMsgKTIc2fQzW8ac3ALCba8k74R3FINxz+Yo7o8R2mPDRGhzLURyGYfeh7+sW3SHJfO1slGbmPLZLe7RauuL3XKJNMSbDTqWt7miXAm+p+gvZb/sFO/DNNPOzuWGGiMi/LAxwkLuZl7bUVYOGWHKpBzc98gNfSLmfgSs8n++yXI7udJC2ahf9q4xVqH3fEwAP/cHMm+7Pgl0py+m+t1HghtPiHwbPDFViMq1vwFD5kQ6/W9SG8oqpsqwGO/jS4939FqNpty/IZjzpnVPatyaRk3j5jqE01SBaoXI9T+hkywG4nqIzU7EGo3SAB64ickW7bxPolUxOCY1s1I6Dq1hAo3vZVy7lIbi1oB9GLV1nU75m1Bpc2NoODkfoKV98M5KGzElhcRq6ct1AO+KXlHLzKg9jR56T9gy6cxmHlu9Sbp/fQfY2vkm5baB56YguFMHFlDprX0VIsbYp5tXnb+Lffw==",
+  "k46a030fc8a74": "bVXBbqNADP2XHLdLHQKEYaQehqZSI7Vqet2bBzxAQiCaIaHKav99BYQkQHxBwDPv+dke/s4OGO0woeetKYsZn/2a/Z4ZPJFlSJ9IP2/NjM+CyF6Qw0UXIIR4bWCRzg6VgTyTgLLAdE/WUVeU5c9Rm6aC2A2WHOo3ITYAAFt4r19exqm5pLi0KlTUJ87J8RjxMfBoEpRk4VG1ZBcwUuDikkMbbCU+V3CJpL1fryCELYw+JrGIh2ptO8Clz0W9fhXie6wyzpAqK88K0/PasR+oOe/JoP6c5GisrTNSmpO+JBGzbVf2YsPGzmQDY3EqPxozIGNO7C0YBwjG2IRMFqWVddClpOICl8HCt5GHU7eTw9FS94pQSmRy7HWKVCSkBxrmTqSWdqNdtfLN00b9MCFCMSbZ4Z40WgWmfdke+sv45hXAo0nI20Jayr4Q12ELZg8Sm6bCqTE8FoPY9E3vQtX9i+gKScSE1ERppvdD+5RLi7nDP5IpOsWYtLUrTXVFO+S7c9ltx3oFnRYWjjNvxfU9RUR2N0DAQLyzCWOpqho1Wcnh2Lvpkud7XIj1BFzhfn+V5TC8Lu1dvD3IKuKBtEWgPM/lAE/dMk171a2OdaYsp+tsR74TjCfppHFvoUx0ptQFGEgvUsGjYa4pryxZllVvEZu7rN3t4n4ATs2JEg6rerdL81Unk2IfMZS66kVLlI7rcpWsGABTY3SmK6vGKO3hviOJHA4/ZmzImXROCQ1sVLaNi5hD3S0MnJkQG/9yXKinwVCfJ50/Z9QYXJij6R2O0JUef9CSmvROYrHrq3IcX9n8QwgRforNzY4wEW+vSbMacGIwtGqlxHdz/f5zefAlxKqGupuXA0Vw0KXKmpMTUjyaFPPq9tv49x8=",
+  "kcd992d5d8299": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0u+rBxa/Or370P97/6+dWEWrfWuETp+T5XfcwAmBqrC906PSa5lYeeJJpAPJIuKaMBRuW6uEg59Pekidi3D0+D8B4nWz4WdAJcmc5Ywgn6Mrik45ri9TC5PemdxGpnb+Z5oXK5EHEmPsTmAcovIbaN6sX/16tYnwY1lECja1WcvoyQY2dyLNv7L+LvPw==",
+  "k0c6a1f3e1065": "bVXRbqMwEPwXHq/lFgIEY6kPTlOpkS5S8glrWAMNAWRDqHK6fz+RhDRA9oEHmPWMZ8fmr1VjfMCUfn+ZqrS49ct6teoCS2rsuNL9a4tbjhepeMlLB16g3QF0bipW6Zv1ahk8kW1In0hfoVHsLsjj/adY53VjoMgloCwxO5Ld6oby4nd8gaoo8aMlh+5DiB0AwBd8dm9v09ZCUlLZDSoaGh3yAkYzjtakKMnGVl3IbmCkyMclh0uxtdiu4VYpABNis4YVfMFkMYllMlbruhEuQy66zbsQ+6nKJEdq7CIvzcDrJmGkHD6QQbed9Wjs7DNSVpC+NRFzXV8OYldCCJHuYCpOFa0xIzLmJcGCcYBoik3J5HHW2LWuJJU3uIwWoYt8NXc7rVtbPSpCKZHJqdcZUpmSHmlwvFgtXQ7fbLroAY+k0S4xG7YZYLhMfrwBeDb54iL8QjEI9z22YO6osR8qnHqDEzGq3TDka6lu+BDfIamYkZo4y/VxbJfyaeF4/M9coskwIW0fKtPc0R6FviP5hWCzhqsWtpp2/mxumCEisofAAAPxOfPSVKrpUJOd1u3gpk9BGHAhNjNwg8fjXZbHcHYwTdMH/VHGIlJB4HOAl+tBmW/6eizsM+UF3XMbh140Xfyk8WijTHWu1A0YySBW0bOgdlQ0tqyqZrCDOT5bcvCgfBz2qb8tVuNJf35X5kOkYlIfzxgq3QyiJUrP97lK1wyAqSk6143dYZwN8NCTRB7v8zaBnkkXlNLIRuW6uEg4dLe0rfsUhLerQL2MAnyeTfmcU29waVozOByjLwP+ZCQd6YPE8jDsyvNC5V7it9qK3diS97Q/BnBiMH6/VmIvhNjv4Wbj9vq4EtUUQ60rlfe3ImTYmgyL5ueP8e8/"
  }
 }
