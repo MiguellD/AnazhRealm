@@ -86,10 +86,29 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
   - der Talgrund allein (`talgrund` → K) bewegt sie nicht: 0,37–0,39.
   
   Der Einschnitt der Netz-Ebenen 0–2 bricht die Kohärenz; sein Netz ist dendritisch-isotrop auf dem Knoten-Gitter mit 8 Nachbarn.
-- **Der zweite Befund, der den Schnitt verbietet, bis er gelöst ist:** Mit kohärentem Makro-Gefälle wächst das Einzugsgebiet unbegrenzt. `knotenA` (gelaende-core.js:765) ist rekursiv, und an einem von 8 Orten wirft der Lauf „Maximum call stack size exceeded“ in `knotenSohle` (:813) aus `talZelle`. Eine Welt mit regionalem Gefälle hat keine lokale Senke mehr; die Kosten hängen dann an der Weltgröße, nicht am Schirm (Gebot 7). Der Schnitt braucht darum zuerst ein begrenztes, iteratives Einzugsgebiet.
+- **Der zweite Befund, der den Schnitt verbietet, bis er gelöst ist:** Mit kohärentem Makro-Gefälle wächst das Einzugsgebiet unbegrenzt. `knotenA` (gelaende-core.js:765) ist rekursiv, und an einem von 8 Orten wirft der Lauf „Maximum call stack size exceeded“ in `knotenSohle` (:818) aus `talZelle`. Eine Welt mit regionalem Gefälle hat keine lokale Senke mehr; die Kosten hängen dann an der Weltgröße, nicht am Schirm (Gebot 7). Der Schnitt braucht darum zuerst ein begrenztes, iteratives Einzugsgebiet.
 - **Der Kopf trägt also drei Schnitte, alle in `gelaende-core.js`:**
   1. die Oktaven in `grossform`;
   2. das begrenzte Einzugsgebiet: `knotenA` und `knotenSohle` iterativ, mit einem Horizont;
   3. ein Netz, das dem Makro-Gefälle folgt.
   
   Dazu kommen die benannte Golden-Erneuerung und die Contract-Gates. Das ist kein Kopf vor der Landung von `buendel-heil-1`.
+- **Korrektur 12:45 — der Befund „Einzugsgebiet unbegrenzt / knotenA rekursiv wirft“ ist ZURÜCKGEZOGEN.**
+  - Der Wurf kam aus meinem Experiment-Eingriff: die Schleifen-Grenze von `flaeche` überging `kmax`, sodass `knotenHp` der Ebene 1 seine eigene Ebene erneut baute. Das ist ein Zyklus des Eingriffs, nicht des Kerns.
+  - Mit `min(kmax, …)` laufen alle Orte ohne Wurf.
+  - Ein iteratives `knotenA` habe ich trotzdem gemessen: byte-gleich (SHA 3a0d15e6 über Heimat + 16 Orte, je 360 × 240, main = Schnitt). Es ist aber nicht nötig und fällt aus dem Kopf.
+- **Die saubere Zerlegung je Netz-Ebene** (Oktaven an, 8 Orte, Median Tensor; die Ebenen 1 600 / 400 / 100 m):
+
+  | Netz | Tensor | β |
+  |---|---|---|
+  | ohne Netz | 0,55 | 1,96 |
+  | nur Ebene 0 | 0,42 | – |
+  | Ebenen 0–1 | 0,36 | – |
+  | Ebenen 0–2 (das Spiel) | 0,36 | 1,59 |
+
+  Ebene 0 kostet 0,13, Ebene 1 kostet 0,06. Der Schnitt sitzt am Einschnitt der Ebenen 0 und 1.
+- **Der Kopf trägt zwei Schnitte:**
+  1. die Oktaven in `grossform`;
+  2. der Einschnitt der Ebenen 0–1 folgt dem Makro-Gefälle.
+
+  Dazu kommen Golden-Erneuerung und Contract-Gates, nach der Landung von `buendel-heil-1`.
