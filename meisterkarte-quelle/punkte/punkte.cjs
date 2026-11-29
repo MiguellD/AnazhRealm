@@ -8553,6 +8553,29 @@ async function selbsttest(o = {}) {
         pruef("FRIST IM MESSORT reißt die Frist der Probe, während /umstellen läuft, nennt der Grund Weg und Ort (die Marke von vorher: ohne Ort)",
             fl.ungemessen === true && /^Frist der Probe 6 s gerissen im \/umstellen stadt-voll \(der Ruf lief \d+\.\d s: der Messort trug die Frist\) — /.test(fl.grund) &&
             flugAlt === "Frist der Probe 6 s gerissen", JSON.stringify([fl.grund, flugAlt]));
+        // DER ANKER DES MESSORTS (K.ankerUrteil, OMEN 29.11. am 5d732aef): stadt-voll „dorf 7 300“ am Anker GRÜN (auch neben einer fernen
+        // Stadt); die Lage von 5d732aef (die Großstadt des Samens 7, ihre Mitte 219 m neben dem Anker) ROT beim Namen der Leiter; Mutanten:
+        // der Ort 1 m daneben · das Wort gekappt (190 statt 300) · eine fremde Stadt deckt den Anker
+        {
+            const KW = { ankerUrteil: require("./stationen/k2-mensch-stadt.js").ankerUrteil };
+            const g = { wort: "dorf 7 300", anker: [836.0867207453832, 438.24283067541955] };
+            const zelle = (seed, nH, x, z, stadt) => ({ seed, nH, stadt, x, z });
+            const dorf = zelle(4291161376, 13, -720.31, -927.96);
+            const u = [
+                KW.ankerUrteil(g, { zellen: [dorf, zelle(7, 300, g.anker[0], g.anker[1])], staedte: [] }, "x"),
+                KW.ankerUrteil(g, { zellen: [dorf, zelle(7, 190, 879.4, 653.1, 10000)], staedte: [{ seed: 7, nH: 10000, x: 879.4, z: 653.1, reichM: 3100 }] }, "mensch.stadt.form"),
+                KW.ankerUrteil(g, { zellen: [zelle(7, 300, g.anker[0] + 1, g.anker[1])], staedte: [] }, "m1"),
+                KW.ankerUrteil(g, { zellen: [zelle(7, 190, g.anker[0], g.anker[1])], staedte: [] }, "m2"),
+                KW.ankerUrteil(g, { zellen: [zelle(7, 300, g.anker[0], g.anker[1])], staedte: [{ seed: 9, nH: 10000, x: 1500, z: 438, reichM: 3100 }] }, "m3"),
+                KW.ankerUrteil(g, { zellen: [zelle(7, 300, g.anker[0], g.anker[1])], staedte: [{ seed: 9, nH: 10000, x: 6000, z: 438, reichM: 3100 }] }, "fern"),
+            ];
+            pruef("ANKER DES MESSORTS das Wort am Anker mit seiner Zahl GRÜN (auch neben einer fernen Stadt); die Großstadt des Samens am Anker ROT beim Namen der Leiter; Mutanten 1 m daneben · gekappt · fremde Stadt deckt den Anker ROT",
+                u[0] === null && u[5] === null &&
+                /^DER ANKER BRICHT in der Leiter mensch\.stadt\.form: „dorf 7 300“ an 836\.09\/438\.24 — Same 7 \(nH 10000\) liegt 2\d\d\.\d\d m neben dem Anker · die Stadt Same 7 \(10000 Häuser\) bei 879\/653 deckt den Anker/.test(u[1] || "") &&
+                /Same 7 \(nH 300\) liegt 1\.00 m neben dem Anker/.test(u[2] || "") && /das Wort gekappt: 190 statt 300 Häuser/.test(u[3] || "") &&
+                /die Stadt Same 9 \(10000 Häuser\) bei 1500\/438 deckt den Anker \(664 m ≤ Reich 3100 m\)/.test(u[4] || ""),
+                JSON.stringify(u));
+        }
         const gs = spawnSync(process.execPath, [__filename, "grundstellung", "--port", String(zuPort), "--grund", path.join(tmp, "kein-grund.json")], { encoding: "utf8", timeout: 60000 });
         pruef("MESSORT das Tor, das Werkzeug der Seite und die Grundstellung tragen die Marke beim Namen; ein Wurf daneben (der Anker der Linse) bleibt ROT, das Maß GRÜN",
             tm.ungemessen === true && /^Messort: \/umstellen: Messort wiese: der Ring 120 m steht nicht nach 300 Takten — kein Urteil, UNGEMESSEN/.test(tm.grund) &&
