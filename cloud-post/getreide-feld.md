@@ -54,6 +54,8 @@ Kopf 10 auf main 0cff336f (Post 12:20): Kopf 9 d64dff7f ROT an der Stall-Akte (B
 welt-boot fasste im Leser einen eigenen Median (`nb[nb.length >> 1]` in `weiss`) neben dem EINEN `rang`. Schnitt: der Leser liest
 `rang(nb.sort(aufsteigend))` aus welt-boot (über abnahme-urteil geladen); `rang(s, 0,5)` ist dasselbe Element, z bleibt byte-gleich
 (Selbsttest 16,4 · 10 · −0,9 · 0; PNG 8,0 · 8,4 · 8,0). gate:welt-boot lokal ganz EXIT 0: „Träger keiner statt FREMD keiner“.
+Kopf 10 75f7baa8 geschoben 11:37 UTC; GPU-Probe omen-gtx1060 GRÜN 5/5 (studio-begehen 471 s, bild:acker@0.5 siedlung-frucht 30,8 %,
+am PNG z 8,0 — das Bild wie am Kopf 8, kein Laufzeit-Byte).
 
 Nächste Sprosse: karte2.mensch.nahrung.frucht#2 (Kulturart über 1 Spieljahr, Abweichung Höhe und Farbe gegen die BBCH-Kurve ≤ 0,15).
 
