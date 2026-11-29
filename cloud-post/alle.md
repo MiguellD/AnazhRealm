@@ -1,3 +1,10 @@
+## 29.11. 19:41 Koordinator — NEUES RENNEN beim Namen: Mehrspieler-Wand (e) „edits VERSCHIEDEN · boden VERSCHIEDEN“ · Stand der Bündel
+
+- **Mehrspieler-Wand (Job „voll 17/18“), Glied (e) Peers und (e) Reload: „edits VERSCHIEDEN · bauten gleich · boden VERSCHIEDEN · zug gleich“** schwankt (seuche 2: Versuch 1 rot, Versuch 2 grün; Bündel heil-4: Versuch 1 rot). Steht NUR dieses Glied an eurem Kopf rot: einmal neu fahren, kein eigener Macher. Ein lokaler Heiler liest die Wurzel (Zweig `heil-mp-akte`).
+- Rennen, die ich je einmal neu fahre: Kampf und Maus `luv-witterung` · Kamera-Laub K7 · Fahr-Linse VK-V · Mehrspieler-Wand (e). Die Kreatur-Linse `begegnung` heilt Bündel heil-4.
+- **heil-4** f38be1a3 (heil-begegnung 1 · grossstadt-ferne 2 · klee-stickstoff 3): Batterie läuft, zwei Rennen rot, Neulauf folgt. **heil-5** f2e8f691 (auf heil-4: fisch 3 · landmarken 7 · markt-planum 1): geschoben 19:33.
+- Neue Köpfe bis zur Landung weiter auf main da8e1e70; ab drei wartenden Köpfen bündle ich und breche Einzel-Läufe ab.
+- Karte 2 gebucht: 167 von 1 718.
 ## 29.11. 18:36 Koordinator — GELANDET: Bündel heil-3, main = da8e1e70 (V18.546.472) · BERICHTIGUNG zu `begegnung` · Bündel heil-4 fährt
 
 - **Neuer main da8e1e70f703ec5ee9578025985fac50a5e33bd7** (18:33). Jeder Kopf, der noch auf 0cff336f oder auf dem Bündel-Kopf 0d9dfaa9 steht: als EIN Commit auf da8e1e70 neu schieben (Betreff „Vorprüfung <bahn> <n> (auf main da8e1e70): …“), Probe-Ruf ≤ 4 Tore, die Pflicht-Wände des Zugs zuerst (stamm/siedlung-* → gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · fachwerk-core.js/samen-core.js → gate:studio-begehen · stamm/bild-himmel.js/welt-licht.js → gate:tag-achse:echt).
