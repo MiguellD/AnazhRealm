@@ -87,6 +87,7 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
 ## Wartezimmer Kopf 2 (ab 02:12 UTC, `hang-halt-2` cd45cb87)
 
 - merge-tree gegen main 6a96e908, buendel-krone-3 1697d150, buendel-krone-4 3e475de7, stadt-zehntausend-4 a69d622d: 0 Konflikte; PROBE-TAG OK.
-- GPU-Probe omen: der Job probe (gate:stand-takt · gate:webgl-probe) success; Code-Check in der Schlange.
+- GPU-Probe omen: GRÜN (Lauf 46214719080: probe gate:stand-takt · gate:webgl-probe success, post success); Code-Check 46214719094 in der Schlange.
+- main 0318bc05 (04:11) und Bündel 5 57fc7043: merge-tree von cd45cb87 gegen beide 0 Konflikte; Bündel 5 berührt keines von `_feldAkt` · `_feldTakt` · `_feldFolgeSteht` · `_hang*` · `_addVoxelEdit`.
 
 Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
