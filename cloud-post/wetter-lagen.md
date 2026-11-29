@@ -1,5 +1,19 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 09:10 MEZ — ZWISCHENSTAND: Kopf 13 auf main 91d79ae2 gehoben, eigenes Rot der Kern-Probe geheilt
+
+- Eigenes Rot geheilt: gate:worker-dichte „⛔ KERN-PROBE ROT: 100000 Punkte, 4/5 Mutationen ziehen beide Leser“ — die Mutation
+  „Dichte-Versatz“ fand ihren Anker nicht mehr einmal: der Umzug der Höhle in einen eigenen Rechner doppelte die Zeile der Fläche.
+  Schnitt: `dichteBasis` fragt immer diesen Rechner der Höhle (ohne Wildnis bitgleich die Fläche − y): 0 Vorzeichen, 0 Werte über
+  483 013 Proben (Mündung, Gipfel-Blick, See) gegen den Kern davor → „✅ KERN-PROBE GRÜN: 100000 Punkte, 5/5 Mutationen“.
+- Am Kopf grün: settlement („DER SETTLEMENT-KANAL N5.7 STEHT“, 1 071 s) · wetter-wache · playtest:fast · fachwerk-contract
+  („der Haus-Asset-Vertrag steht (cv:6)“) · worker-dichte. gate:mp-sync: „(f) Reload mitten im Sturm … wetter gleich“ (an
+  Kopf 12 VERSCHIEDEN); rot (b) Tür (benanntes Rennen) und „(f) … leben VERSCHIEDEN … REIHE der Akte verschieden ab dem 269.
+  von 276 gemeinsamen“ — dieselben Akte an beiden Seiten (nur A 0, nur B 0), zwei Akte 0,6 ms auseinander in anderer Reihe,
+  „Täter _feldAkt“ (nicht im Diff); der main 91d79ae2 brach hier vor dem Glied ab (TypeError der Probe). Neulauf am Kopf läuft.
+- main 91d79ae2 (kampf-wind) trägt nur scripts/diag-kampf-gefuehl.cjs und scripts/lib/kampf-proben.cjs — kein Konflikt; die
+  Probe stellt den Wolf nach `_rauchWindAt`, mein Kopf dreht den Wind: gate:kampf-gefuehl fährt am Kopf. Karte 2 gebucht 167 von 1 718.
+
 ## 29.11. 08:20 MEZ — ZWISCHENSTAND: K10 ist geerbt, nicht meins (die Zeile von 07:45 war falsch)
 
 - Berichtigung: „❌ K10 LEER: 8“ (gate:wasser-leben, trockene Höhlen am See, Soll ≥ 20) hat NICHT die Öffnung zur Wurzel. Gemessen
