@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T09:16:47.484Z",
+ "zeit": "2026-11-29T09:36:55.801Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -921,6 +921,70 @@
    "ungemessen": true,
    "zeit": "2026-11-29T09:13:25.485Z",
    "abdruck": "f7f6385a7cbf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.sprache#5": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "exit": 2,
+   "minuten": 0.28,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 16.2,
+   "fremd": {
+    "s": 19.4,
+    "takte": 9,
+    "fremdS": 6.48,
+    "kerne": 0.335,
+    "fensterKerne": 0.384,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.39
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.86
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.73
+     ]
+    ],
+    "dienerS": 4.5,
+    "diener": [
+     [
+      "System",
+      1.81
+     ],
+     [
+      "dwm.exe",
+      1.44
+     ]
+    ],
+    "geraetS": 7.94,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      5.41
+     ],
+     [
+      "svchost.exe",
+      2.19
+     ],
+     [
+      "SearchIndexer.exe",
+      0.2
+     ]
+    ],
+    "eigenS": 46.14,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T09:36:55.801Z",
+   "abdruck": "5d0e67824753",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
