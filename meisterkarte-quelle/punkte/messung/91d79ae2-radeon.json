@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "radeon",
- "zeit": "2026-11-29T09:37:16.533Z",
+ "zeit": "2026-11-29T10:09:39.710Z",
  "host": "MiguellD",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -426,6 +426,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.planet.relief.grossform#1": {
+   "gruen": false,
+   "zahl": "Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 15/20 FEHLER ABNAHME ROT [Sicht verdeckt 24.2 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 24.2 % · Vordergrund 47.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 47.4 %] · beweis · Sicht 24.2 % (Laub baum_erle 24.2 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 71.8 σ 42.7 schwarz 0.1 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\91d79ae2-radeon\\karte2.planet.relief.grossform_1-laeufe-2-rot.png · [linse-gpu] amd/rdna-3",
+   "exit": 1,
+   "minuten": 7.69,
+   "grund": "ROT: Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 15/20 FEHLER ABNAHME ROT [Sicht verdeckt 24.2 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 24.2 % · Vordergrund 47.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 47.4 %] · beweis · Sicht 24.2 % (Laub baum_erle 24.2 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 71.8 σ 42.7 schwarz 0.1 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\91d79ae2-radeon\\karte2.planet.relief.grossform_1-laeufe-2-rot.png · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "k0aea0d307439",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 460.1,
+   "fremd": {
+    "s": 466.6,
+    "takte": 141,
+    "fremdS": 855.44,
+    "kerne": 1.833,
+    "fensterKerne": 3.12,
+    "namen": [
+     [
+      "Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA",
+      178.78
+     ],
+     [
+      "Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c",
+      138.84
+     ],
+     [
+      "cleanmgr.exe",
+      74.55
+     ]
+    ],
+    "dienerS": 755.05,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      417.31
+     ],
+     [
+      "System",
+      206.02
+     ]
+    ],
+    "geraetS": 549,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      212.11
+     ],
+     [
+      "SearchIndexer.exe",
+      177.25
+     ],
+     [
+      "svchost.exe",
+      148.94
+     ]
+    ],
+    "eigenS": 1487.86,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T10:09:39.710Z",
+   "abdruck": "4390c21f8e7b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -437,135 +507,137 @@
   "ka66bb4308b06": "bVTbbqMwEP2XPG6XDtdgLPXBWSq10kbKfsIYxkBDILIhVFntv6+AkAboPPCAz8wcnznjv5szJkfM6PnD1NWGb35sfm4MXsgypC+knz/Mhm+ixHHJ4/1RootzY6AsJKCsMD+R1eqGivI5GaBqi3YgOXSvIjsAKLhC3L28LFNLSWltNahoSrTJCxiterQmQ0kWtmpodgPL0HdYwmEIFot9DLfIAJgQ7zHs4AMWxSRW6Zyt40S4DbkY4s+SZVogNVZZVGbq66RhpGw+NYNuv8rR2FlXpLwkfUsi5ji+nMju+la9NItEVbbGzJoxLw1cxgGiJTYjUyR5Y511LamaNInc0EG+W6udnVtLPTJCKZHJpdY5UpWRnnGwvURtHQ6fbFn0iCfSaFWY36CR7YWu/NIGAN7WXMqB+NBiIu57zGXOLLEfKlx6gVMxi8M05DFUNx0kd0gmVk1Nkhf6NJdL+eTaHv+9pmhyTElbx9o0d7RHoW/L0SjvMYxc2G6Z+XW5aYaIyB4MAwzE20pLU6umQ01Wdm4n0/gUhAEX4n0FbvB0utPyGK4W0zS90R9puJEKAp8DPI2Lsr70uBbWlYqS7r5NQi9aFr9oPFkoM10oNU1eBomKvjNqR2VjybpuJjmY7bMthytUj8O+dK9C7OaTfvuszavIljyHirVu7i8BSs/3ucpiBsDUEl3oxuowySd46Ekij/d7uIBeSZeU0Uw25Tjophy6m7vifurhbfXV08yw19VUrwX1glamNZOiCfoy4N+MoCN9lFgdp1t5XqicwW67vTjMlfkletvDgcH8f6zEn+EdA5ENP/bjZ2x0pgTOulZF/wpCjq3JsWy+nv1//wE=",
   "kfa980c884ed3": "bVXRjqowEP0XHu8ud8CClCb7UFeTNbkm+glTnAIrgmlBNt7cf79BxRXYeeChPdNzemam/HVOmBwwpd+ftiod4fxyXp1TgSXVblKZbtkRjsdincxF6cELNFuA1k/lIn1zXh2LZ3ItmTOZGzRO/Bkx0W0lJj/VFopcAaoSsyO5jakpL34nV6ieoxcqAe1KplsADRdYtm9v49RC0b5ya9TUJ3rEQk4TjsamqMjFRl/J7mAVBT5PBFyDL+VmCfdIAbiU6yUs4BNGhyks90O1vh/jPBKyXb9LuRur3OdItVvkpe15/X0Ua0/0ZNBuJjkGW/eClBVk7knEfT9QvdiFlPJqzShRF421AzLO9uGMC4B4jE3J5klWuydTKSp7T+JZ5KNYTN1OT42rnxWhUsjV2OsMqUzJDDR4LNFzX8AXHx96wCMZdEvM7tDYY9FMfXsDAB9TLcVV+JWiFx4wPuP+ILErKpw7g/dyENu+yLfQbb+RPCCpnJDaJMvNcWiXDmjmMfFnKtFmuCfjHipbP9CMosBT4kqwXsJNC1+MM78v19cQEflTwwAH+THx0la6btGQm56avmkCCqNQSLmegGs8Hh+yGMfJYNq6a/RnGbNYh2EgAF5ugzK99G0s3AvlBT36NolYPD78bPDookpNrnVfeRUmOv6pUVsqaldVVd3bwb2AzwUwKJ+LfW5XUi6Glf74quxKpnIUq58YKlM/XgZULAiETpccgOsxOje122KS9fCIKSImurkcQS9kCkppYKP2fZztBbT3blt2XRDdnwL9Mmjgy6TKl5w6g0vb2N7hBAMVih9K0pI5KCwP/a0Yi7R/bb/FRm6Hlryn3RjAmcNwfanlTkq528Hdxs3tcyM6UQInU+m8exUhw8ZmWNTff4x//wE=",
   "kc8b2b0876c6c": "bVXBjpswEP2XHNuyEzAEY2kPzhJpIzVqcu1tTMbAhkBkk1Cl6r9XhJANsHNDvPF7vDdj/s5OmBwwpZcPW5UzMfs2+zGzeCHHkrmQefmwMzGLEtcjJmRXIKV8a2GJyU+1hSJXgKrE7EjO2dSUFy/JrU0vcB4oAc1KplsADVeIm9fXcWuhaF85NWrqG+fEAk5iDDzbFBU5eNY3sjtYhb7LEwG34rHcxHCv9Pa8jmEJHzA6TGG5H6p13QgXoZDN+k3K3VjlPkeqnSIvbc/r7sNIz0VPBs1m0mOwca5IWUHm3kTcdX3Vi122drbWjBp1cbZ2QMbZPvC4AIjG2JRsnmS1czKVorL3JPJCF8Vy6nZ6Ojv6WREqhVyNvc6QypTMQMOcJXrhCvjDx4ce8EgGnRKzOzSas9BTn94AwPtUS3ETfqPohfuMe9wdNLYhwqU1eC8Hte1D7ko3/YvkAUnlhNQmWW6OQ7u0T96ciZ/pFJ3hnoxzqGz9QDMK/bnqtmEdQ6eFL8ednx/XZ4iI/GlggIN8n3hpK103aMhJT+d+aHwKwkBIuZ6AazweH7IYRzYO0tbtoD/L8CIdBL4A+N4tyjSXbi2cK+UFPeY2CVk0Pvxi8OigSk2udZ+8ChIdfTWoDRW1o6qq7u3gc58vBDAon8O+NCspl8Ok393K/mpSOarVVwyVqR83Ayrm+0KnMQfgeozOTe00mGQ9PGSKiAkAOzbkSqaglAY2atdFby+g0Z3uK5dyG96vAv19MMDXScrXnFqDS3u2vcMJ+ioQX0TSkDkoLA/9VzEWavc2fsuN3A4deUvbNYALh6FVsZY7KeVu91t2Nm6kjBtoVjeiEyVwMpXO21sRMjzbDIv685fw7z8=",
-  "kc68fdc748ea3": "bVVdb6MwEPwvebweXT6DsdQHp0RqpFaX/oQ1rIGGQGRDqHK6/34iCUmB7Btih5mdHZu/iwMmO8zo+cvU1YIvfi1+LwweyTKkj6Sfv8yCL6LEccnj4lP0BUKI174t0cWhMVAWElBWmO/JanVDRfmcnGFqiXYgOXRrkW0BFJwg7l5eptBSUlpbDSoagDZ5ASM+bWxNhpIsbNWZ7NosQ99hCYdzsVh8xHCt7Py8iWEFXzD5mMQqHat1nAiXIRfd5lWIz6nKtEBqrLKozMDrpGGkbD6QQfcxw2jsrBNSXpK+gog5ji8Hsavezt6aCVCVrTEjMualgcs4QDTtzcgUSd5YB11LqgZPIjd0kK/mbmeH1lI/FaGUyOTU6xypykiPNNheopZOr12d5Rt3q76ZECsxJdnhnjRaFeZXaGR7oSvvXgHA21xbeR7kTDkM4nvMZc4I2C8Vjr3hqRjVdlj6pVQ3vEhuLZmYkZokL/R+bJ/yybU9/j6XaHJMSVu72jS3bo9C35b8TLCJ4aKFrabI+3DDThGR/QgQMBBvbMZYq6ZDTVZ2aIcQ+RSEARdiM2tucL+/yfIYelzMav0AVaUjaW6kgsDnAE+XwzQ34nJ0rBMVJd2ynYReNE3SUePeQpnpQqkhDTJIVPQozB2VjSXruhksYrbPlr1F1c8AHLt1H7tRvTm1+dNls2EfMdS6ud0eKD3f5yqLGQBT0+5CN1aHST60h54k8jh8z/Z0Il1SRiMbleOgm3LoLgcGTkyIbXi9LtTTKNSn+RcL6g2uTGsGhxP0ZcAfrKQjvZNY7YapPC9UDn8XQqw+xPZuxyoT69esPxpwZDC2KlaXC/5zOFd/hIg76C55OVACB12ror85IcfW5Fg299/Gv/8="
+  "kc68fdc748ea3": "bVVdb6MwEPwvebweXT6DsdQHp0RqpFaX/oQ1rIGGQGRDqHK6/34iCUmB7Btih5mdHZu/iwMmO8zo+cvU1YIvfi1+LwweyTKkj6Sfv8yCL6LEccnj4lP0BUKI174t0cWhMVAWElBWmO/JanVDRfmcnGFqiXYgOXRrkW0BFJwg7l5eptBSUlpbDSoagDZ5ASM+bWxNhpIsbNWZ7NosQ99hCYdzsVh8xHCt7Py8iWEFXzD5mMQqHat1nAiXIRfd5lWIz6nKtEBqrLKozMDrpGGkbD6QQfcxw2jsrBNSXpK+gog5ji8Hsavezt6aCVCVrTEjMualgcs4QDTtzcgUSd5YB11LqgZPIjd0kK/mbmeH1lI/FaGUyOTU6xypykiPNNheopZOr12d5Rt3q76ZECsxJdnhnjRaFeZXaGR7oSvvXgHA21xbeR7kTDkM4nvMZc4I2C8Vjr3hqRjVdlj6pVQ3vEhuLZmYkZokL/R+bJ/yybU9/j6XaHJMSVu72jS3bo9C35b8TLCJ4aKFrabI+3DDThGR/QgQMBBvbMZYq6ZDTVZ2aIcQ+RSEARdiM2tucL+/yfIYelzMav0AVaUjaW6kgsDnAE+XwzQ34nJ0rBMVJd2ynYReNE3SUePeQpnpQqkhDTJIVPQozB2VjSXruhksYrbPlr1F1c8AHLt1H7tRvTm1+dNls2EfMdS6ud0eKD3f5yqLGQBT0+5CN1aHST60h54k8jh8z/Z0Il1SRiMbleOgm3LoLgcGTkyIbXi9LtTTKNSn+RcL6g2uTGsGhxP0ZcAfrKQjvZNY7YapPC9UDn8XQqw+xPZuxyoT69esPxpwZDC2KlaXC/5zOFd/hIg76C55OVACB12ror85IcfW5Fg299/Gv/8=",
+  "kb423e936c65a": "bVVdb6MwEPwvebweXT6LsdQHp0RqpFZNf8Ia1kBDILIh9HK6/34iCUmB7Btih5mdHZu/iz0mW8zo8cvU1YIvfi1+LwweyDKkD6Qfv8yCL6LEccnj4lP0BUKIl74t0cW+MVAWElBWmO/IanVDRfmYnGDqCe1AcuhWItsAKDhC3D0/T6GlpLS2GlQ0AG3yAkZ82tiaDCVZ2KoT2aVZhr7DEg6nYrF4j+FS2el5HcMSvmDyMYlVOlbrOBE+hVx06xchPqcq0wKpscqiMgOvk4aRsvlABt37DKOxs45IeUn6AiLmOL4cxC57O3trJkBVtsaMyJiXBi7jANG0NyNTJHlj7XUtqRo8idzQQb6cu53tW0v9VIRSIpNTr3OkKiM90mB7iXpyeu3qJN/82ahvJsRSTEm2uCONVoX5BRrZXujKm1cA8DrXVp4GOVEOg/gec5kzAvZLhUNveCpGtRmWfi7VDS+Sa0smZqQmyQu9G9unfHJtj7/NJZocU9LWtjbNtduj0LclPxGsYzhrYcsp8jbcsFNEZD8CBAzEK5sx1qrpUJOV7dshRD4FYcCFWM+aG9ztrrI8hh4Xs1rdQVXpSJobqSDwOcDD+TDNjTgfHetIRUnXbCehF02TdNC4s1BmulBqSIMMEhXdC3NHZWPJum4Gi5jts6feoupnAA7dqo/dqF6d2nx02WzYewy1bq63B0rP97nKYgbA1LS70I3VYZIP7aEniTwO37M9HUmXlNHIRuU46KYcuvOBgSMTYhNergv1MAr1cf7FgnqDK9OaweEEfRnwOyvpSG8lVtthKs8LlcPfhBDLd7G52bHMxOol648GHBiMrYrV+YL/HM7VhxBxB905L3tKYK9rVfQ3J+TYmhzL5vbb+Pcf",
+  "k0aea0d307439": "bVXBbqNADP2XHHeXOgQIw0g9OKXadrWVWml/wEM8QEMgmiGlymr/fQUJaRnqAwf0bD8/P8PfxYGyHeV882qbeiEX3xY/Fpbe2LNs3tjcvNqFXCSZv+JA4jkAEe96WGbKQ2uhKhWQqqnYs3c0LZfVTTak6TUtIyWhu8f8GUDDCdIOr3GPt7dumUrxtvFa0jwWWXIQCZYu8GhzUuzRUQ+NL2AVh77IJAwhUnxK4RI5gEB8TGEDr4CYYtHNuiuqt9MJfD+hdSyxe7xDfHHx25K49aqytmN/fxsneinHptA9zXIMdd6JuKjYXJJY+H6oRtKbXppeLidRV0drJ81EsI1WQgIkLjZnW2ZF6x1Mo7getUlWsU9yM587Pxw9/ZkRKUVCuZoXxHXOZsJhGWR67Ut4F27RHe3ZkFdTcYEmyyBeqQ9tAOBhzqUaiA8tRuJhIFbCnyT2y4W3XuAtTuJ5XPY59NVu2RWSz21ns6I0+6lcOuTVMpC/5xRtQVs23q6x7RUdcBwu1flCHlM4cxEbN/NjuHGHRCQ+GQYE4MNMS9votiPDXn44jqYJOYojifg4A7e0319pBYICd5G27Y3+mcYq0VEUSoDv54OZD30+C+/EZcVX32ZxkMi7NHTBb4b2HqnclFqP21dRppOvzNqRtY6rEqXX8drZuBsC8DmdvEnntDuuWk81TTvqLZahGCrXk9TuHnEztdLDe2N/Yo5O3Ic4O+qhS2Pa62eIVBCGUnepABDaRZem9TrKihEeB4o5kL2pHeiJTcU5T8TRvk+rrYTuYum0t1p8GUN/n4x1mlnpVHK/xdoe7bjGjEIVyS/23rHZKap341RBEGtf/kLEzRM+T2V5PfS3NtykE/iCmP7p4CLl0/DY4NDowBkcTKPL/tMLBR1tQVX78S/69x8="
  },
  "ungemessen": {
   "profiband.K4#2": {
    "gruen": false,
-   "zahl": "Last: Referenz f 1,487 (Faden 1,487 · alle Kerne 1,31; vor 117,1/338,2 ms, nach 124,2/328 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 9,5 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 5,4 CPU-s · git pack-objects --delta-base-offset --honor-pack-keep pack/.tmp-59756-pack --stdin-packs 3,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 44,4 CPU-s · svchost.exe 26,3 CPU-s · SearchIndexer.exe 10,7 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 125,6, entlastet ≥ 62,82 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 48 Bilder · max 92.13 ms · 93.75 % > 33 ms · Fahrt 39 Bilder · max 125.64 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 93.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 125.64), )",
+   "zahl": "Last: Referenz f 1,462 (Faden 1,462 · alle Kerne 1,239; vor 122,1/319,9 ms, nach 108,9/287,5 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: cleanmgr.exe 31,0 CPU-s · Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 23,2 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 18,4 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 33,2 CPU-s · svchost.exe 24,1 CPU-s · SearchIndexer.exe 12,9 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,42 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 116,9, entlastet ≥ 58,47 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 54 Bilder · max 108.84 ms · 92.59 % > 33 ms · Fahrt 40 Bilder · max 116.94 ms · 97.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.84), 92.59 % > 33 ms | Fahrt: )",
    "exit": 0,
-   "minuten": 0.84,
-   "grund": "Last: Referenz f 1,487 (Faden 1,487 · alle Kerne 1,31; vor 117,1/338,2 ms, nach 124,2/328 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 9,5 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 5,4 CPU-s · git pack-objects --delta-base-offset --honor-pack-keep pack/.tmp-59756-pack --stdin-packs 3,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 44,4 CPU-s · svchost.exe 26,3 CPU-s · SearchIndexer.exe 10,7 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 125,6, entlastet ≥ 62,82 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 48 Bilder · max 92.13 ms · 93.75 % > 33 ms · Fahrt 39 Bilder · max 125.64 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 93.75 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 125.64), )",
+   "minuten": 0.92,
+   "grund": "Last: Referenz f 1,462 (Faden 1,462 · alle Kerne 1,239; vor 122,1/319,9 ms, nach 108,9/287,5 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: cleanmgr.exe 31,0 CPU-s · Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 23,2 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 18,4 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 33,2 CPU-s · svchost.exe 24,1 CPU-s · SearchIndexer.exe 12,9 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,42 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 116,9, entlastet ≥ 58,47 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 54 Bilder · max 108.84 ms · 92.59 % > 33 ms · Fahrt 40 Bilder · max 116.94 ms · 97.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.84), 92.59 % > 33 ms | Fahrt: )",
    "mass": [
     {
      "wort": "Gehen Frame max ms",
-     "wert": 92.13,
+     "wert": 108.84,
      "soll": 100
     },
     {
      "wort": "Fahrt Frame max ms",
-     "wert": 125.64,
+     "wert": 116.94,
      "soll": 100
     }
    ],
    "gpu": "amd/rdna-3",
-   "konsum": "kc68fdc748ea3",
+   "konsum": "kb423e936c65a",
    "konsumN": 29,
    "konsumSeite": false,
    "konsumGanz": {
     "gelesen": 2
    },
-   "konsumBoot": "kdc9bfb1a6489",
-   "s": 49.4,
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 54.3,
    "fremd": {
-    "s": 55.3,
+    "s": 58.4,
     "takte": 17,
-    "fremdS": 75.75,
-    "kerne": 1.369,
-    "fensterKerne": 1.574,
+    "fremdS": 133.22,
+    "kerne": 2.283,
+    "fensterKerne": 2.689,
     "namen": [
      [
-      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
-      9.47
+      "cleanmgr.exe",
+      31.02
      ],
      [
-      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
-      5.42
+      "Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA",
+      23.19
      ],
      [
-      "git pack-objects --delta-base-offset --honor-pack-keep pack/.tmp-59756-pack --stdin-packs",
-      3.05
+      "Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c",
+      18.41
      ]
     ],
-    "dienerS": 104.45,
+    "dienerS": 107.67,
     "diener": [
      [
       "WmiPrvSE.exe",
-      47.36
+      49.14
      ],
      [
-      "System",
-      31.25
+      "dwm.exe",
+      28.7
      ]
     ],
-    "geraetS": 82.84,
+    "geraetS": 72.19,
     "geraet": [
      [
       "MsMpEng.exe",
-      44.42
+      33.16
      ],
      [
       "svchost.exe",
-      26.28
+      24.13
      ],
      [
       "SearchIndexer.exe",
-      10.67
+      12.89
      ]
     ],
-    "eigenS": 278.45,
+    "eigenS": 303.38,
     "rechnerKerne": 24,
     "spannen": {
-     "vor": 1.272,
-     "nach": 1.233,
-     "station": 1.84
+     "vor": 1.934,
+     "nach": 1.04,
+     "station": 3.058
     }
    },
    "referenz": {
     "vor": {
-     "ein": 117.1,
-     "alle": 338.2,
-     "cpuEin": 110,
+     "ein": 122.1,
+     "alle": 319.9,
+     "cpuEin": 109,
      "tor": {
       "ruhig": true,
-      "kerne": 4.55,
+      "kerne": 5.27,
       "s": 0,
       "soll": 6,
       "reihe": [
-       0.03,
-       0.21,
-       0.56,
-       3.58,
-       6.94,
-       2.06
+       0.14,
+       0.02,
+       0.35,
+       1.8,
+       7.79,
+       2.73
       ]
      },
      "spanne": [
-      1795944960314,
-      1795944960992
+      1795946723998,
+      1795946724630
      ]
     },
     "nach": {
-     "ein": 124.2,
-     "alle": 328,
-     "cpuEin": 125,
+     "ein": 108.9,
+     "alle": 287.5,
+     "cpuEin": 109,
      "tor": {
       "ruhig": true,
-      "kerne": 4.3,
+      "kerne": 4.04,
       "s": 0,
       "soll": 6,
       "reihe": [
-       0.26,
-       1.61,
-       4.04,
-       4.13,
-       4.38,
-       4.22
+       1.95,
+       3.79,
+       3.66,
+       4.95,
+       2.56,
+       5.55
       ]
      },
      "spanne": [
-      1795945011193,
-      1795945011853
+      1795946779612,
+      1795946780177
      ]
     },
     "ruhe": {
@@ -574,16 +646,16 @@
      "n": 1192,
      "von": "2026-11-16"
     },
-    "f": 1.487,
-    "fEin": 1.487,
-    "fAlle": 1.31,
+    "f": 1.462,
+    "fEin": 1.462,
+    "fAlle": 1.239,
     "verdraengt": 1,
     "schwankt": false,
     "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
     "umfeld": "sitzung"
    },
    "ungemessen": true,
-   "zeit": "2026-11-29T09:36:00.312Z",
+   "zeit": "2026-11-29T10:05:23.995Z",
    "abdruck": "464abdde1514",
    "port": 7804,
    "bahn": "sitzung",
@@ -1126,6 +1198,293 @@
    },
    "zeit": "2026-11-29T09:37:16.533Z",
    "abdruck": "c2532e791c76",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "profiband.K4#1": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,462 (Faden 1,462 · alle Kerne 1,239; vor 122,1/319,9 ms, nach 108,9/287,5 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: cleanmgr.exe 31,0 CPU-s · Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 23,2 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 18,4 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 33,2 CPU-s · svchost.exe 24,1 CPU-s · SearchIndexer.exe 12,9 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,42 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 54 Bilder · max 108.84 ms · 92.59 % > 33 ms · Fahrt 40 Bilder · max 116.94 ms · 97.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.84), 92.59 % > 33 ms | Fahrt: )",
+   "exit": 0,
+   "minuten": 0.92,
+   "grund": "Last: Referenz f 1,462 (Faden 1,462 · alle Kerne 1,239; vor 122,1/319,9 ms, nach 108,9/287,5 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: cleanmgr.exe 31,0 CPU-s · Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA 23,2 CPU-s · Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c 18,4 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 33,2 CPU-s · svchost.exe 24,1 CPU-s · SearchIndexer.exe 12,9 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,42 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 54 Bilder · max 108.84 ms · 92.59 % > 33 ms · Fahrt 40 Bilder · max 116.94 ms · 97.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.84), 92.59 % > 33 ms | Fahrt: )",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 108.84,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "kb423e936c65a",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 54.3,
+   "fremd": {
+    "s": 58.4,
+    "takte": 17,
+    "fremdS": 133.22,
+    "kerne": 2.283,
+    "fensterKerne": 2.689,
+    "namen": [
+     [
+      "cleanmgr.exe",
+      31.02
+     ],
+     [
+      "Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA",
+      23.19
+     ],
+     [
+      "Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c",
+      18.41
+     ]
+    ],
+    "dienerS": 107.67,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      49.14
+     ],
+     [
+      "dwm.exe",
+      28.7
+     ]
+    ],
+    "geraetS": 72.19,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      33.16
+     ],
+     [
+      "svchost.exe",
+      24.13
+     ],
+     [
+      "SearchIndexer.exe",
+      12.89
+     ]
+    ],
+    "eigenS": 303.38,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.934,
+     "nach": 1.04,
+     "station": 3.058
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 122.1,
+     "alle": 319.9,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 5.27,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.14,
+       0.02,
+       0.35,
+       1.8,
+       7.79,
+       2.73
+      ]
+     },
+     "spanne": [
+      1795946723998,
+      1795946724630
+     ]
+    },
+    "nach": {
+     "ein": 108.9,
+     "alle": 287.5,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 4.04,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       1.95,
+       3.79,
+       3.66,
+       4.95,
+       2.56,
+       5.55
+      ]
+     },
+     "spanne": [
+      1795946779612,
+      1795946780177
+     ]
+    },
+    "ruhe": {
+     "ein": 83.5,
+     "alle": 258.1,
+     "n": 1192,
+     "von": "2026-11-16"
+    },
+    "f": 1.462,
+    "fEin": 1.462,
+    "fAlle": 1.239,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-29T10:05:23.995Z",
+   "abdruck": "67957095b356",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.preis.ausdauer#1": {
+   "gruen": false,
+   "zahl": "die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,462 (Faden 1,462 · alle Kerne 1,239; vor 122,1/319,9 ms, nach 108,9/287,5 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: cleanmgr.exe 31,0 ) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,462 (Faden 1,462 · alle Kerne 1,239; vor 122,1/319,9 ms, nach 108,9/287,5 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: cleanmgr.exe 31,0 ) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-29T10:06:23.788Z",
+   "abdruck": "f7f6385a7cbf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "72264@mx1o6il6"
+  },
+  "karte2.mensch.leib.stoff#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 21.2 s · am Messort dorf (third) nach 21.2 s, 585 Takte",
+   "exit": 3221226505,
+   "minuten": 0.44,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 21.2 s · am Messort dorf (third) nach 21.2 s, 585 Takte",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 26.2,
+   "fremd": {
+    "s": 33.3,
+    "takte": 10,
+    "fremdS": 69.95,
+    "kerne": 2.099,
+    "fensterKerne": 2.271,
+    "namen": [
+     [
+      "cleanmgr.exe",
+      22.36
+     ],
+     [
+      "Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA",
+      11.27
+     ],
+     [
+      "Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c",
+      9.25
+     ]
+    ],
+    "dienerS": 45.61,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      25.89
+     ],
+     [
+      "System",
+      10.41
+     ]
+    ],
+    "geraetS": 31.92,
+    "geraet": [
+     [
+      "svchost.exe",
+      11.52
+     ],
+     [
+      "SearchIndexer.exe",
+      9.88
+     ],
+     [
+      "MsMpEng.exe",
+      9.47
+     ]
+    ],
+    "eigenS": 72.94,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T10:07:13.281Z",
+   "abdruck": "6962415f034e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.leib.gesicht#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 41 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\AnazhRealm-profi",
+   "exit": 0,
+   "minuten": 0.69,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 41 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\AnazhRealm-profi",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 41.1,
+   "fremd": {
+    "s": 47,
+    "takte": 14,
+    "fremdS": 98.67,
+    "kerne": 2.102,
+    "fensterKerne": 2.262,
+    "namen": [
+     [
+      "cleanmgr.exe",
+      24.66
+     ],
+     [
+      "Grok Bot.exe --type=gpu-process --user-data-dir=Grok Bot --gpu-preferences=UAAAAAAAAADgAAA",
+      17.48
+     ],
+     [
+      "Grok Bot.exe --type=renderer --user-data-dir=Grok Bot --standard-schemes=sand-media,sand-c",
+      14.38
+     ]
+    ],
+    "dienerS": 68.3,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      38.7
+     ],
+     [
+      "System",
+      14.83
+     ]
+    ],
+    "geraetS": 40.17,
+    "geraet": [
+     [
+      "svchost.exe",
+      17.5
+     ],
+     [
+      "MsMpEng.exe",
+      13.69
+     ],
+     [
+      "SearchIndexer.exe",
+      7.48
+     ]
+    ],
+    "eigenS": 131.36,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T10:08:26.834Z",
+   "abdruck": "08f546754b85",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
