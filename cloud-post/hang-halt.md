@@ -90,7 +90,7 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
 - GPU-Probe omen: GRÜN (Lauf 46214719080: probe gate:stand-takt · gate:webgl-probe success, post success); Code-Check 46214719094 in der Schlange.
 - main 0318bc05 (04:11) und Bündel 5 57fc7043: merge-tree von cd45cb87 gegen beide 0 Konflikte; Bündel 5 berührt keines von `_feldAkt` · `_feldTakt` · `_feldFolgeSteht` · `_hang*` · `_addVoxelEdit`.
 - Batterie 46214719094 (03:38): 11 grün · 1 rot · 9 laufend — voll 14/18 `gate:kampf-gefuehl` „LF Posten 5: der Biss trifft — biss-weg: jagd — kein Biss im Takt“ = das benannte Rennen (nicht eigen, das Jagd-Gesetz bleibt unberührt); voll 13/18 Wasser-Leben GRÜN.
-- Wartezimmer bis 05:12, still bis 04:38. Batterie 46214719094 durch (03:59): 20 grün · 1 rot · 1 übersprungen — voll 1/18 Mehrspieler-Wand GRÜN (Kopf 1 ROT), das eine Rot ist das benannte Rennen voll 14/18. Post 04:47: Kopf 2 fährt im Bündel 6 `buendel-krone-6` 4956efb6.
+- Wartezimmer 02:12–05:13 ohne neue Post nach 04:47 Koordinator. Batterie 46214719094 durch (03:59): 20 grün · 1 rot · 1 übersprungen — voll 1/18 Mehrspieler-Wand GRÜN (Kopf 1 ROT), das eine Rot ist das benannte Rennen voll 14/18. Post 04:47: Kopf 2 fährt im Bündel 6 `buendel-krone-6` 4956efb6.
 - Brief-Satz 04:24 (Kern-Köpfe): `node scripts/diag-daten-contract.cjs` GRÜN („DER DATEN-VERTRAG v7 STEHT“) und `gate:fachwerk-contract` GRÜN am Kopf 2; kein Golden bewegt.
 
 ## Nächste Sprosse (Post 04:18): leben-formt-planet#3 „Biber staut, Aue entsteht, Wald stirbt im Stau“ — Täter-Zahl
