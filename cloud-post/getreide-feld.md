@@ -61,6 +61,8 @@ Kopf 10 fährt im Bündel heil-2 (Post 13:46). frucht#2 als WIP (Zweig getreide-
 Sommerweizens ist das Band im Gesetz (phyto-core `ACKER_GESETZ.frucht.bbch`, DWD Phänologie 1961–1990 · SDSU · ETH · AHDB · UMN),
 die Stützen leiten sich ab; Richter scripts/lib/bbch-kurve.cjs, Linse gate:koerper-kern C8, Station-Kandidat S2 mit Seite `BBCH`.
 Gemessen am gezeichneten Acker über die Saison (Werkbank, 50 Proben): 0,844 → 0,004 (Soll ≤ 0,15).
+Post 14:34: Kopf 10 fährt im Bündel heil-3 (kein eigenes Rot). Der WIP ändert Kern-Text (phyto-core die Stützen und `ernteTag`): `git grep`
+in scripts/ nach Mutanten auf genau diesen Text — 0 Treffer; check:statik am WIP-Baum ganz EXIT 0.
 
 Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
 von fachwerk `ortPlan` — `var` hob ihn über die Feldweg-Funktion `gelegt` desselben Rumpfs; mit einem Fremd-Slot (`ctx.fest`) warf der
