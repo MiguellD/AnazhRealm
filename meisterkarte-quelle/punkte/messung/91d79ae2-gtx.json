@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T13:22:34.422Z",
+ "zeit": "2026-11-29T13:32:45.717Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -3043,18 +3043,132 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\c378f909-e589-4b42-b190-8c014ee1159d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\c378f909-e589-4b42-b190-8c014ee1159d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T13:22:34.398Z",
+   "zahl": "Deckel 139 s gerissen: Stille seit 15 s nach 171.7 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 1.7 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 151.2 s)",
+   "exit": 1,
+   "minuten": 2.86,
+   "grund": "Deckel 139 s gerissen: Stille seit 15 s nach 171.7 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 1.7 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 151.2 s)",
+   "s": 171.8,
+   "fremd": {
+    "s": 176.8,
+    "takte": 81,
+    "fremdS": 56.22,
+    "kerne": 0.318,
+    "fensterKerne": 0.885,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      10.47
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      9.7
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.84
+     ]
+    ],
+    "dienerS": 61.09,
+    "diener": [
+     [
+      "dwm.exe",
+      31.75
+     ],
+     [
+      "System",
+      19.31
+     ]
+    ],
+    "geraetS": 76.44,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      53.48
+     ],
+     [
+      "svchost.exe",
+      19.94
+     ],
+     [
+      "SearchIndexer.exe",
+      1.34
+     ]
+    ],
+    "eigenS": 480.39,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.278,
+     "nach": 0.154,
+     "station": 1.537
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 93.7,
+     "alle": 221.8,
+     "cpuEin": 93,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.75,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       5.74,
+       5.06,
+       3.56,
+       2.76,
+       3.25,
+       2.24
+      ]
+     },
+     "spanne": [
+      1795959167722,
+      1795959168160
+     ]
+    },
+    "nach": {
+     "ein": 109.9,
+     "alle": 280.2,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.39,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       3.12,
+       2.56,
+       2.85,
+       3.26,
+       2.73,
+       1.18
+      ]
+     },
+     "spanne": [
+      1795959339934,
+      1795959340513
+     ]
+    },
+    "ruhe": {
+     "ein": 89.6,
+     "alle": 220.4,
+     "n": 1190,
+     "von": "2026-11-28"
+    },
+    "f": 1.271,
+    "fEin": 1.227,
+    "fAlle": 1.271,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-29T13:32:45.717Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "10496@mx1uysh5"
+   "modus": "session"
   },
   "karte2.leben.wasser.bild#1": {
    "gruen": false,
