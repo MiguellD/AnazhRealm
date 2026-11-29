@@ -10,7 +10,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const { pngLesen } = require(path.join(__dirname, "abnahme-urteil.cjs"));
+const { pngLesen } = require(path.join(__dirname, "abnahme-urteil.cjs")); // trägt welt-boot: `rang` und `aufsteigend` (EIN Rang, die Rang-Wand)
 
 const REIHEN = Object.freeze({ sigma: 3, proben: 256, nullLaeufe: 12, fluchtSchritte: 16, breite: 480 });
 
@@ -42,7 +42,7 @@ function weiss(v) {
     const P = new Float64Array(N / 2 + 1);
     for (let k = 1; k <= N / 2; k++) { let re = 0, im = 0; for (let i = 0; i < N; i++) { re += w[i] * COS[k][i]; im -= w[i] * SIN[k][i]; } P[k] = re * re + im * im; }
     const out = new Float64Array(N / 2 + 1);
-    for (let k = 4; k <= N / 2; k++) { const nb = []; for (let j = Math.max(1, k - 8); j <= Math.min(N / 2, k + 8); j++) if (j !== k) nb.push(P[j]); nb.sort((a, b) => a - b); out[k] = P[k] / (nb[nb.length >> 1] / Math.LN2 || 1e-12); }
+    for (let k = 4; k <= N / 2; k++) { const nb = []; for (let j = Math.max(1, k - 8); j <= Math.min(N / 2, k + 8); j++) if (j !== k) nb.push(P[j]); out[k] = P[k] / (rang(nb.sort(aufsteigend)) / Math.LN2 || 1e-12); }
     return out;
 }
 // Faltung an xv: Zeilen y ∈ [yh + 0.2(H−yh), H), u ∈ [uMin, uMax] mit N Proben
