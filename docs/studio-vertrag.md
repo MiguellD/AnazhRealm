@@ -1037,7 +1037,11 @@ Netzes, über `unter` bis zur Senke seines Einzugsgebiets; Leser der Wirt `_mund
 Meer oder See der Zelle — und der Abfluss Q/Q̄ aus dem Pegel), die Optik der Gewässer `GEWAESSER_OPTIK`/`gewaesserOptik`
 (unter-wasser: je Kanal Absorption, Streuung, Strahl-Schwächung, Rückstreuung und K_d des Typs über der Stoff-Zeile des
 Wassers, schmiede `STOFF_GESETZ.medium`; die Klarheit aus der Mitte seines Bands, der Schwebstoff mit dem Abfluss — sie
-trägt das Medium unter und über dem Spiegel in Welt und Studio), der Mäander `MAEANDER`, das
+trägt das Medium unter und über dem Spiegel in Welt und Studio; mit `chl` das Phytoplankton, Bricaud 1998 · Loisel & Morel 1998),
+das Plankton `PLANKTON_GESETZ` (plankton-gesetz: die Sverdrup-Säule eines Jahrs `planktonJahr` aus Licht, Durchmischung und
+Nährstoff — die Blüte im Frühjahr, Siegel 2002 I_c 1,3 mol m⁻² d⁻¹, Dandonneau 2004 der Monat je Breite —, der Ort jetzt `plankton`,
+das Chlorophyll des Gewässer-Typs `planktonTyp` um sein Band `planktonRef` (Carlson 1977), die Streuschicht des Zooplanktons
+`streuSchicht` als Isolume, Aksnes 2017; Leser der Wirt `_wasserMedium` und der Planet-Faden `planet-ort`), der Mäander `MAEANDER`, das
 Schicht-Gesetz `schichtOrt`, der Höhlen-Mund `HOEHLEN_MUND`/`hoehlenMund`), die Schneegrenze `SCHNEE`/`schnee`, die
 Höhenstufe des Walds `waldStufe` (biome-hoehenstufen: die Höhe im Maß derselben Schneegrenze, phyto-core `forestStufe` liest sie), die
 Temperatur `TEMPERATUR`/`temperatur` (stoffe.K3: Höhe × Saison × Uhr; das Feld in Wellen `temperaturFeld`, mit der Trägheit
