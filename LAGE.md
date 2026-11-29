@@ -2,6 +2,16 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 07:59 (29.11.) — Karte 2 = 167 von 1 718 · Korpus Welle 1 gesetzt · getreide-feld als Kopf 7 geheilt
+
+- **Karte:** 167 (Trocken-Lauf an pm 797d8aaa: 1 im Kern · an beiden Geräten 78 · Nachwache offen 89). Neu an der GTX 1060 am 2cfbe72f: leben.wasser.netz#2 (p95 25,13 ms) und rhythmen#2 (hubM 559 m). leben-formt-planet#2 KERN: Richter GRÜN (599 × · 323 m³), Preis fehlt ZWEIMAL am Renderer-OOM 0xe0000008, frisch nach zwei Proben — die Station ist Täter; Auftrag an hang-halt 07:50 (Halter messen, an der Wurzel schneiden, Pose-Diff, VOR platten#1). OMEN fährt sie nicht noch einmal, bis der Kopf landet.
+- **pm 57353cca (07:58, mein Schnitt):** Korpus Welle 1 — fronten2afc mit Fotos 9 → 13 von 25 (eis#3 97 · archiv#2 80 · dichte#1 65 · lebenslauf#2 89), nur `vision/pruefer/quellen.json`, Wand hält. Welle 2 beim Korpus-Holer (Agent, sonnet) gegen 57353cca.
+- **getreide-feld Kopf 6 8f9ab78e löschte zwei FREMDE Dateien** (`spec/speicher-korpus/18.546.468.json.br`, `cloud-post/wetter-lagen-satz.txt`) — kein Tor sieht das. Geheilt per Plumbing als `getreide-feld-kopf7` 802e80b2 (Eltern Kopf 6 + main 2cfbe72f), Batterie läuft seit 07:53; bei Grün Einzel-Stempel per `kette-vorfahr.sh getreide-feld-kopf7 …`. Stations-Diff der Bahn (frucht#1, Leser „Reihen im Bildspektrum ≥ 3σ“) erst nach der Landung; VOR dem Setzen prüfen, wie die Station den Leser lädt (`__dirname/../../..` zeigt in den pm-Baum, nicht in den Spiel-Baum).
+- **kampf-wind d55950ed:** Batterie Versuch 2 = 20 grün · 0 rot · 1 läuft (Mehrspieler-Wand), Kette `S/bd/kette-kampf-wind-b.log` stempelt `w28-kampf-wind`.
+- **Prüfer-Straße:** mensch.sport.kunst#1 — Blatt 44 Bilder, vier Blind-Prüfer (haiku · low) haben geantwortet (07:55), Nachurteil beim Agenten. Ihr GPU-Schloss stand 39 min verwaist (07:09 → 07:48), meine Augen-Runde wartete 2 365 s.
+- **Auge (Radeon, 18.546.469, stadt-voll 07:51):** 1 805 Bauten, 1,37 Mio. Dreiecke in 150 Draw-Calls, Messort steht frisch in 111 s; drei Bilder an den Schöpfer. Schwach: kahle glatte Hügel hinter der Stadt (= platten#1), gleichförmige Dächer.
+- **Budget 07:58:** Woche 28 % · Fable 20 % · Kontext 50 %.
+
 ### BERICHTIGUNG 07:30 (29.11.) — der „Messort-Bruch stadt-voll“ sitzt in der STATION, nicht im main
 
 - OMEN las die Wurzel: die von mir gesetzte Station (pm 9f28e78e, k2-mensch-stadt.js:588–604) gründet GROSS „dorf 7 10000“ am Anker von stadt-voll und ruft gleich danach `K.messort("stadt-voll")` — „eine Zelle, ein Sprecher“ (stamm/siedlung-ort.js _dorfAkt) verweigert das zweite Wort; die 190 Häuser sind EINE Kachel der Großstadt. Der main tut, was er sagt. **Kein Spiel-Kopf.** Mein Satz „Rückschritt aus stadt-zehntausend-5“ im Nachtrag darunter ist falsch.
