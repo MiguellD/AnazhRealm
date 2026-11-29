@@ -295,6 +295,11 @@
             fensterRaum: 2.5, // × Paar-Raum — bis dahin zieht die Schar zusammen
             gewicht: 0.5, // × Tempo des Tiers — der Zug je Nachbar
             maxNachbarn: 6, // Kohaesions-Budget je Wesen (dann bricht der Scan ab)
+            // DIE SETZZEIT (leben.tiere.lebenszyklus#2, additiv): [erster, letzter] Tag des Jahrs (1 = 1. Januar), in dem die Gattung
+            // gebiert — der Hirsch 20. Mai–30. Juni (Rum: Clutton-Brock, Guinness & Albon 1982, Red Deer, Kap. 5), der Wolf
+            // 20. April–31. Mai (Mech 1970, The Wolf; Mech & Boitani 2003), der Fuchs 10. März–30. April (Lloyd 1980, The Red
+            // Fox), der Bär im Winterlager 10. Januar–28. Februar (Pasitschniak-Arts 1993, Mammalian Species 439)
+            setzzeit: { deer: [140, 181], wolf: [110, 151], fox: [69, 120], bear: [10, 59] },
             wurf: { abstandRaum: 1.3 }, // DIE GEBURT WIRFT GRUPPEN (G4a 16.10.): der Abstand der Geworfenen in Paar-Raeumen (ausserhalb des Raums, im Fenster fensterRaum); die Kopfzahl ist Art × Lebensraum (HERDE_GESETZ, tiere.masse#1)
         },
         wasser: {
@@ -845,6 +850,20 @@
     // spricht kurz (neck/leg — GATTUNGEN/DIAL_MAP), die Lab-Slider lang (neckLen/
     // legLen); fehlende Dials fallen auf die Wolf-Referenz (NaN-Wand — nie mit
     // undefined rechnen, sonst kollabiert der Baum zu NaN-Matrizen).
+    // DER WUCHS DER GESTALT (leben.tiere.lebenszyklus#2, additiv): das Jungtier ist kein kleiner Alter — je Glied-Gruppe folgt die
+    // Länge der Masse mit ihrem ONTOGENETISCHEN Exponenten, L ∝ m^b, gegen die isometrische Skala des Leibs m^⅓ (der Wirt skaliert
+    // den Guss gleichförmig mit bs = (m/M̄)^⅓). Die Läufe b = 0,26 — der Femur des Moschusochsen vom Neugeborenen bis zum Alten
+    // („Ontogenetic changes in mineralization and bone geometry in the femur of muskoxen“, J. Zool.: L ∝ M^0,26 mit, M^0,32 ohne
+    // die Neugeborenen); der Hirnschädel negativ allometrisch (Cassini et al. 2015, Mammalia 79:69, der Pampashirsch:
+    // Neurocranium und Sinneskapseln) — b = 0,20 EIGENE SETZUNG unter der Isometrie ⅓, unsicher. `reife` = m/M̄,
+    // die Masse aus der EINEN Wachstums-Kurve (leben-core `masseZurZeit`); über 1 und am Default 1 trägt der Guss die Gestalt
+    // des Alten Bit für Bit.
+    var WUCHS_GESETZ = Object.freeze({ bein: 0.26, kopf: 0.2, iso: 1 / 3 });
+    function wuchsFaktor(reife, b) {
+        var f = Math.min(1, Math.max(WUCHS_MIN, reife));
+        return f >= 1 ? 1 : Math.round(Math.pow(f, b - WUCHS_GESETZ.iso) * 1e9) / 1e9;
+    }
+    var WUCHS_MIN = 0.06; // die Masse des Neugeborenen (leben-core geburtAnteil q) — kleiner wird kein Leib
     function deriveTierParams(d) {
         d = d || {};
         var fin = function (v, alt) {
@@ -891,6 +910,10 @@
         // DIE FELL-TÖNE DER ART (Welle 5): Grund = basis, dunkel = Rücken-Sattel, hell = Bauch des Art-Musters
         // (vorher je Ernährung: Wolf und Fuchs trugen dasselbe Braun, der Hirsch das Braun eines Bären).
         var mu = artGestalt({ size: size, neckLen: neckLen, legLen: legLen, diet: diet, build: build }).muster;
+        // der Wuchs NACH der Art (die Art liest die Gestalt des Alten): Läufe und Schädel des Jungtiers (WUCHS_GESETZ)
+        var reife = fin(d.reife, 1);
+        legLen = legLen * wuchsFaktor(reife, WUCHS_GESETZ.bein);
+        skullR = skullR * wuchsFaktor(reife, WUCHS_GESETZ.kopf);
         var hx = function (c) {
             return (Math.round(c[0]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[2]);
         };

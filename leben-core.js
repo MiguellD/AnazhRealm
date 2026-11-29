@@ -241,6 +241,68 @@
         return tau(M) * Math.log((1 - Q_W) / (1 - x));
     }
 
+    // DAS JAHR DER LEBENSTAFEL (leben.tiere.lebenszyklus#2, additiv): seine Länge refS ÷ jahreRef (die EINE Uhr des Bestands, im
+    // Gau ZEIT.jahrS), seine Phase 0 am 1. März (`nullTag`, die Teilung des Kalenders: Frühling 0–0,25, Sommer 0,25–0,5), zur
+    // Welt-Uhr 0 in der Mitte des Sommers (`nullPhase` — die Lage, mit der das Jahr der Welt geboren wird, bild-himmel
+    // `_tickSeason`). Heute läuft das Jahr der Lebenstafel (262,5 s) 9,1-mal so schnell wie das des Kalenders (2 400 s).
+    const JAHR = Object.freeze({ tage: 365, nullTag: 60, nullPhase: 0.375 });
+    function jahrS() {
+        return G.refS / ZEIT_JAGD.jahreRef;
+    }
+    function jahrPhase(uhrS) {
+        const p = JAHR.nullPhase + zahl(uhrS, "uhrS") / jahrS();
+        return ((p % 1) + 1) % 1;
+    }
+    // die Setzzeit [Tag a, Tag b] (tetrapoda VERHALTEN.herde.setzzeit) als Fenster des Jahrs: [Phase des ersten Tags, Breite]
+    function setzFenster(band) {
+        if (!Array.isArray(band) || band.length !== 2 || !(band[0] >= 1 && band[1] >= band[0] && band[1] <= JAHR.tage)) throw new Error("leben-core: die Setzzeit " + JSON.stringify(band) + " ist kein Fenster [Tag, Tag] des Jahrs");
+        return [((((band[0] - JAHR.nullTag) / JAHR.tage) % 1) + 1) % 1, (band[1] - band[0] + 1) / JAHR.tage];
+    }
+    // DER ANTEIL der Geburten eines Jahrs, der in die Welt-Zeit [u0, u1) fällt — gleichverteilt über die Setzzeit, Σ je Jahr = 1
+    // (die Raten der Lebenstafel bleiben Raten je Jahr; nur ihr Tag fällt ins Fenster)
+    function setzAnteil(band, u0, u1) {
+        const [pa, w] = setzFenster(band);
+        const J = jahrS();
+        const [s0, s1] = [JAHR.nullPhase + zahl(u0, "u0") / J - pa, JAHR.nullPhase + zahl(u1, "u1") / J - pa];
+        let s = 0;
+        for (let k = Math.floor(s0); k <= Math.floor(s1); k++) {
+            const [a, b] = [Math.max(s0, k), Math.min(s1, k + w)];
+            if (b > a) s += b - a;
+        }
+        return s / w;
+    }
+    // der erste Geburtstag ≥ `abS` (Welt-Zeit, s) an der Stelle `u` ∈ [0, 1) der Setzzeit — der Tag eines Wurfs im Jahr
+    function setzTag(band, abS, u) {
+        const [pa, w] = setzFenster(band);
+        const J = jahrS();
+        const d = pa + u * w - JAHR.nullPhase;
+        return (d + Math.ceil(zahl(abS, "abS") / J - d)) * J;
+    }
+    // DAS ALTER IM STEHENDEN BESTAND zur Welt-Zeit `uhrS` (die Gründung — jedes Tier eines Anfangs): geboren in der Setzzeit
+    // `band` am Tag `u`, überlebt nach der Lebenstafel (`kitz` im ersten Jahr, `adult` je weiteres), nie älter als `tod` — der
+    // Jahrgang n ≥ 0 gezogen (`v`) nach seinem Überleben S(a). `ab` (s): nur Jahrgänge ab diesem Alter (der Anker einer Gruppe ist
+    // reif). Bis lebenszyklus#2 stand jeder Gründer erwachsen (Gau: gleichverteilt zwischen Reife und Tod, Region: an der Reife)
+    // — die Mess-Wiese trug 0 Jungtiere, bis die erste Setzzeit kam.
+    function alterImBestand(uhrS, band, tod, kitz, adult, u, v, ab) {
+        const [pa, w] = setzFenster(band);
+        const J = jahrS();
+        const s = JAHR.nullPhase + zahl(uhrS, "uhrS") / J - pa - zahl(u, "u") * w;
+        const a0 = ((s % 1) + 1) % 1;
+        const [amax, amin] = [masse(tod, "tod") / J, (ab || 0) / J];
+        const S = (a) => (a < 1 ? Math.pow(kitz, a) : kitz * Math.pow(adult, a - 1));
+        const g = [];
+        let summe = 0;
+        for (let n = 0; a0 + n <= amax; n++) {
+            const x = a0 + n >= amin ? S(a0 + n) : 0;
+            g.push(x);
+            summe += x;
+        }
+        if (!(summe > 0)) throw new Error("leben-core alterImBestand: kein Jahrgang zwischen " + (ab || 0) + " s und dem Tod " + tod + " s");
+        let [r, n] = [zahl(v, "v") * summe, 0];
+        while (n < g.length - 1 && (r -= g[n]) >= 0) n++;
+        return (a0 + n) * J; // der letzte Jahrgang trägt S > 0 (amin < amax), der Rest des Zugs fällt auf ihn
+    }
+
     // Der gemessene Leib ohne Herkunft (die Annahme): Zuchtwert und Umwelt-Streuung als ihr Erwartungswert gegeben den
     // Phänotyp P — die Regression des Infinitesimal-Modells, a = h²·P, e = (1 − h²)·P; a + e = P (der Leib springt nicht).
     function erbeAusLeib(P) {
@@ -463,6 +525,9 @@
         const M34_ART = { beute: Math.pow(M_ART.beute, 0.75), jaeger: Math.pow(M_ART.jaeger, 0.75) };
         // die VERBANDS-Größe: NUR der Anfangs-Bestand (Satz 7b: die Rudel-Größe ist Folge, keine Eingabe)
         const VERBAND = { beute: spanneVon(wirt.beute.verband, "wirt.beute.verband"), jaeger: spanneVon(wirt.jaeger.verband, "wirt.jaeger.verband") };
+        // die SETZZEIT je Rolle (tetrapoda VERHALTEN.herde.setzzeit der Gattung): der Tag jeder Geburt und das Alter jedes Gründers
+        const SETZ = { beute: wirt.beute.setzzeit, jaeger: wirt.jaeger.setzzeit };
+        for (const g in SETZ) setzFenster(SETZ[g]);
         const BEUTE_MASSE = masse(wirt.jaeger.beuteMasse, "wirt.jaeger.beuteMasse"); // Beute wiegt höchstens beuteMasse × den jagenden Verband
         const JAGD_KG = masse(wirt.jaeger.jagdKg, "wirt.jaeger.jagdKg"); // ab dieser Masse jagt ein Kopf mit
         const [BEUTE, WOLF, ANTWORT, JAGD, ABWANDERN] = [ZJ.beute, ZJ.jaeger, ZJ.antwort, ZJ.jagd, ZJ.abwandern];
@@ -473,6 +538,8 @@
             return Object.freeze({ jahreRef, taktJeJahr, tageJeTakt: 365.25 / taktJeJahr, jahrS: taktJeJahr * TAKT_S });
         })();
         const TJ = ZEIT.taktJeJahr;
+        // die Tragzeit der Fähe: 61–63 Tage (Mech 1970, The Wolf) — der erste Wurf eines neuen Rudels fällt in die erste Setzzeit danach
+        const TRAGZEIT_S = (63 / 365.25) * ZEIT.jahrS;
         const TAGE = ZEIT.tageJeTakt;
         const FENSTER = Math.round(ZEIT.taktJeJahr); // die Deckung des letzten Jahres: gleitend über FENSTER Takte des Rudels
         const RAUM = Object.freeze({
@@ -559,15 +626,18 @@
             t.jl = t.alterS >= ZEIT.jahrS;
             return t;
         }
-        // ein Tier des ANFANGS: Gründer-Erbe, erwachsen, das Alter gleichverteilt zwischen Reife und Lebensdauer (die Achsen jenseits
-        // der Größe aus dem Strom seiner Adresse am Anfang, takt −1)
-        function gruenderTier(g, id, rng, saat) {
+        // ein Tier des ANFANGS: Gründer-Erbe, das Alter aus dem stehenden Bestand zur Welt-Zeit 0 (`alterImBestand`: geboren in der
+        // Setzzeit seiner Rolle, überlebt nach ihrer Lebenstafel — die Beute Kitz · ab einem Jahr, der Jäger Welpe · ab einem Jahr
+        // im Gleichgewicht der Anker-Tafel); der Anker des Verbands (`anker`) ist reif. Die Achsen jenseits der Größe aus dem Strom
+        // seiner Adresse am Anfang, takt −1. Bis lebenszyklus#2: erwachsen, gleichverteilt zwischen Reife und Lebensdauer.
+        const TAFEL = { beute: [BEUTE.ueberlebenKitz, BEUTE.ueberlebenAdult], jaeger: [ZJ.anker.welpeJaehrling[1], ZJ.anker.ueberleben[1]] };
+        function gruenderTier(g, id, rng, saat, anker) {
             const ax = adresse(saat, -1, id);
             const t = tier(g, id, gruender(normale(rng, ax)), umwelt(normale(rng, ax)), null, 0, rng() < BEUTE.weiblich);
-            t.alterS = t.reif + rng() * (t.tod - t.reif);
+            t.alterS = alterImBestand(0, SETZ[g], t.tod, TAFEL[g][0], TAFEL[g][1], rng(), rng(), anker ? t.reif : 0);
             wachse(t);
-            t.r = true;
-            t.jl = true;
+            t.r = t.alterS >= t.reif;
+            t.jl = t.alterS >= ZEIT.jahrS;
             return t;
         }
 
@@ -810,7 +880,7 @@
                 const rng = strom(saat, -1, 0, i, SAMEN);
                 const list = [];
                 const kopf = welt.land(i) ? VERBAND.beute[0] + Math.floor(rng() * (VERBAND.beute[1] - VERBAND.beute[0] + 1)) : 0;
-                for (let j = 0; j < kopf; j++) list.push(gruenderTier("beute", indId(String(i), 0, j), rng, saat));
+                for (let j = 0; j < kopf; j++) list.push(gruenderTier("beute", indId(String(i), 0, j), rng, saat, j === 0));
                 z.beute.push(list);
             }
             if (z.param.jaeger) {
@@ -824,10 +894,10 @@
                     if (z.besitz[von] >= 0) continue;
                     const terr = rudelRevier(z, von);
                     if (!terr) break;
-                    const R = rudelNeu(z, terr, terr[0], rng() * TJ); // der Wurf-Tag des Rudels: gleichverteilt im ersten Jahr
+                    const R = rudelNeu(z, terr, terr[0], setzTag(SETZ.jaeger, 0, rng()) / TAKT_S); // der Wurf-Tag des Rudels: in der Setzzeit
                     z.frei -= terr.length;
                     const kopf = VERBAND.jaeger[0] + Math.floor(rng() * (VERBAND.jaeger[1] - VERBAND.jaeger[0] + 1));
-                    for (let j = 0; j < kopf; j++) R.tiere.push(gruenderTier("jaeger", indId("r" + R.id, 0, j), rng, saat));
+                    for (let j = 0; j < kopf; j++) R.tiere.push(gruenderTier("jaeger", indId("r" + R.id, 0, j), rng, saat, j < 2));
                 }
                 // Satz 7b: auch die Köpfe des Anfangs tragen ein Abwander-Alter (eigener Strom 5)
                 for (const R of z.rudel) {
@@ -996,7 +1066,8 @@
                 ev.gedecktKg += R.gedeckt;
             }
 
-            // 3 — die Beute je Kopf: Hunger (Hazard ∝ Last ÷ K), Alter, Geburt je reifer Kuh
+            // 3 — die Beute je Kopf: Hunger (Hazard ∝ Last ÷ K), Alter, Geburt je reifer Kuh — in der Setzzeit (der Anteil dieses Takts)
+            const setzT = setzAnteil(SETZ.beute, takt * TAKT_S, tS);
             for (let i = 0; i < n; i++) {
                 const list = z.beute[i];
                 if (!list.length) continue;
@@ -1005,8 +1076,9 @@
                 const pK = 1 - Math.exp((LN_KITZ * x) / TJ);
                 const pA = 1 - Math.exp((LN_ADULT * x) / TJ);
                 const g = x < 1 ? 1 - x : 0;
-                const rA = (BEUTE.kitzeAdult[0] + (BEUTE.kitzeAdult[1] - BEUTE.kitzeAdult[0]) * g) / TJ;
-                const rJ = (BEUTE.kitzeJaehrling[0] + (BEUTE.kitzeJaehrling[1] - BEUTE.kitzeJaehrling[0]) * g) / TJ;
+                // die Rate je Jahr fällt in die Setzzeit (`setzAnteil` des Takts: Σ je Jahr 1) — bis lebenszyklus#2 ÷ TJ in jedem Takt
+                const rA = (BEUTE.kitzeAdult[0] + (BEUTE.kitzeAdult[1] - BEUTE.kitzeAdult[0]) * g) * setzT;
+                const rJ = (BEUTE.kitzeJaehrling[0] + (BEUTE.kitzeJaehrling[1] - BEUTE.kitzeJaehrling[0]) * g) * setzT;
                 let muetter = null;
                 for (let k = list.length - 1; k >= 0; k--) {
                     const t = list[k];
@@ -1184,7 +1256,8 @@
                                 else z.frei--;
                                 offen[x] = 0;
                             }
-                            const N = rudelNeu(z, terr, terr[0], takt + 1 + TJ);
+                            // der Wurf-Tag des neuen Rudels: in der Setzzeit nach einer Tragzeit, aus eigenem Strom (Art 3, je Herkunft-Rudel)
+                            const N = rudelNeu(z, terr, terr[0], setzTag(SETZ.jaeger, tS + TRAGZEIT_S, strom(saat, takt, 3, R.id, SAMEN)()) / TAKT_S);
                             N.tiere.push(t);
                             if (ids.size) gibAb(z, ids, offen, marke);
                             land = 0;
@@ -1340,7 +1413,7 @@
             if (a.g === "beute") return z.beute[a.revier].push(t), true;
             t.ab = abwanderAlter(rng);
             let R = z.besitz[a.revier] >= 0 ? z.rudel.find((r) => r.id === z.besitz[a.revier]) : null;
-            if (!R) (R = rudelNeu(z, [a.revier], a.revier, z.takt + TJ)), z.frei--;
+            if (!R) (R = rudelNeu(z, [a.revier], a.revier, setzTag(SETZ.jaeger, z.takt * TAKT_S + TRAGZEIT_S, rng()) / TAKT_S)), z.frei--;
             R.tiere.push(t);
             return true;
         }
@@ -1607,6 +1680,11 @@
         masseZurZeit: masseZurZeit,
         reifeS: reifeS,
         alterZurMasse: alterZurMasse,
+        jahrS: jahrS,
+        jahrPhase: jahrPhase,
+        setzAnteil: setzAnteil,
+        setzTag: setzTag,
+        alterImBestand: alterImBestand,
         erbeAusLeib: erbeAusLeib,
         fastenRang: fastenRang,
         rissGewicht: rissGewicht,
