@@ -1,6 +1,28 @@
 --- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
-@@ -4657,6 +4657,51 @@
+@@ -4083,7 +4083,10 @@
+                             const sp = r._koerperWasser(O.bach.x, O.bach.z, bb);
+                             pose = { px: R2(O.bach.x + 2), py: R2((bb + sp) / 2), pz: R2(O.bach.z), lx: R2(O.bach.x), ly: R2((bb + sp) / 2), lz: R2(O.bach.z) };
+                         }
+-                        const meerPose = O.meer ? { px: O.meer[0], py: R2(wl - 0.5), pz: O.meer[1], lx: O.meer[0] + 6, ly: R2(wl - 1), lz: O.meer[1] } : null;
++                        // Das Auge des Meeres sitzt am tiefsten Punkt des Gitters (tief), nicht in der Lagune am Meer-Ort: dort trägt die Welt 0,1 m Wasser,
++                        // die Pose wl − 0,5 / wl − 1 stak 0,4 / 0,9 m im Grund, und blickWahl (scripts/lib/ausgabe-aufnahme.cjs) fand in 42 Posen
++                        // h0 = 0,35 m über Grund kein freies Ziel — der Bild-Ruf riss den Deckel 116 s. Auge 1 m, Ziel 2 m unter dem Spiegel, 6 m voraus.
++                        const meerPose = O.meer && tief.d >= 4 ? { px: tief.x, py: R2(wl - 1), pz: tief.z, lx: tief.x + 6, ly: R2(wl - 2), lz: tief.z } : null;
+                         await r._fadenQuelle();
+                         const P = [];
+                         for (let i = 0; i < a.saaten; i++)
+@@ -4358,7 +4361,8 @@
+                             for (let i = -5; i <= 5 && !stand; i++) for (let j = -5; j <= 5 && !stand; j++) stand = r._fischZelle({ saat: r._fischKarte.saat }, { ix: ix0 + i, iz: iz0 + j }).stand;
+                         }
+                         aus.pose = stand ? { px: R3(stand.x + stand.u.x), py: R3(stand.y), pz: R3(stand.z + stand.u.z), lx: R3(stand.x), ly: R3(stand.y), lz: R3(stand.z) } : null;
+-                        aus.meerPose = O.meer ? { px: O.meer[0], py: R3(wl - 0.5), pz: O.meer[1], lx: O.meer[0] + 6, ly: R3(wl - 1), lz: O.meer[1] } : null;
++                        // dieselbe Pose wie im Lebensraum-Teil: am tiefsten Punkt des Gitters, Auge 1 m und Ziel 2 m unter dem Spiegel (die Lagune trägt 0,1 m)
++                        aus.meerPose = O.meer && tief.d >= 4 ? { px: tief.x, py: R3(wl - 1), pz: tief.z, lx: tief.x + 6, ly: R3(wl - 2), lz: tief.z } : null;
+                         return aus;
+                     };
+                     const B = await seite(bild, { tiefen: [1, 5, 10, 15, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000] });
+@@ -4657,6 +4661,54 @@
                          const ant = await Promise.all([0, 1, 2, 3, 4].map((i) => r._planetAuftrag({ type: "planet-ort", samen: "leben-wasser-" + i, breite: ((i * 37) % 150) - 75, laenge: ((i * 53) % 360) - 180, zeitMa: 0 })));
                          aus.planetFelder = Object.keys((ant[0] && ant[0].delta) || {});
                          aus.planetAntworten = ant.length;
@@ -16,6 +38,9 @@
 +                            const l = ((((i * 137.50776405) % 360) + 540) % 360) - 180;
 +                            const o = await r._planetAuftrag({ type: "planet-ort", samen, breite: R3(b), laenge: R3(l), zeitMa: 0 });
 +                            if (!o.land && o.plankton && o.plankton.fisch) aus.netzOrte.push([R3(b), R3(l), o.plankton.chlMittel, o.plankton.fisch.schwarmG, o.plankton.fisch.raeuberG, o.plankton.ppGC]);
++                            // DAS GRÖSSENSPEKTRUM DES ORTS (netz#4): dieselbe Antwort trägt `spektrum` (tetrapoda `fischSpektrum`) —
++                            // die Klassen vom Phytoplankton bis zum Wal, die Steigung rechnet der Richter
++                            if (!o.land && o.plankton && o.plankton.spektrum) (aus.spektren ||= []).push(o.plankton.spektrum);
 +                        }
 +                        aus.netzFragen = Math.min(nMax, aus.netzOrte.length ? nMax : 0);
 +                        // DER SCHWARM IN DER WELT: die Stände im stehenden Wasser (stamm `_fischZelle` → `_fischNetzAt`) — 9 × 9 Zellen, die
@@ -52,7 +77,7 @@
                          return aus;
                      };
                      const N = await seite(netz, { orte: 50 });
-@@ -4687,6 +4732,31 @@
+@@ -4687,6 +4739,31 @@
                      const tb = (N.trueb || []).map((x) => x[1]).filter((x) => x !== null);
                      const tMit = tb.length ? tb.reduce((q, x) => q + x, 0) / tb.length : 0;
                      const truebHub = tb.length && tMit > 0 ? Math.round(((Math.max(...tb) - Math.min(...tb)) / tMit) * 1000) / 1000 : undefined;
@@ -84,7 +109,7 @@
                      const d = N.dichte || [];
                      const dm = d.reduce((q, x) => q + x, 0) / Math.max(1, d.length);
                      const dStreu = Math.sqrt(d.reduce((q, x) => q + (x - dm) * (x - dm), 0) / Math.max(1, d.length));
-@@ -4711,11 +4781,19 @@
+@@ -4711,17 +4788,49 @@
                              };
                              if (!bluete) roh.nicht = "kein Plankton-Feld: das Meer der Welt trägt über das Jahr kein Chlorophyll (" + jm.length + " Phasen), die Trübe des Sees ist über vier Jahreszeiten " + (N.trueb || []).map((x) => x[0] + " " + x[1]).join(", ");
                          } else if (u.mass === "kette") {
@@ -107,9 +132,44 @@
 +                                      nicht: "kein Plankton-Feld, gegen das die Fischdichte korrelierte — die Dichte an " + d.length + " Orten streut " + Math.round(dStreu * 1000) / 1000 + " Fische/Zelle aus dem Wurf der Zelle (FISCH_GESETZ.anteil), kein Räuber im Wasser",
 +                                  };
                          } else if (u.mass === "spektrum") {
-                             roh = {
-                                 werte: { groessenklassen: N.groessen.length },
-@@ -4770,9 +4848,9 @@
+-                            roh = {
+-                                werte: { groessenklassen: N.groessen.length },
+-                                zeuge: { antworten: N.groessen.length, streuung: 0 },
+-                                nicht: "eine Größenklasse im Wasser (die Forelle " + N.groessen.join("/") + " m) — kein Plankton, kein Wal, keine Steigung",
+-                            };
++                            // DAS NORMALISIERTE BIOMASSE-SPEKTRUM je Ort (Sheldon et al. 1972; Platt & Denman 1977): log10(Biomasse ÷ Breite
++                            // der Klasse) über log10 Masse, die Breite der Klasse m·(√ppmr − 1/√ppmr) — die Steigung der Regression je Ort,
++                            // geurteilt am Median über die Orte; der Zeuge die Orte mit Spektrum und die Spanne ihrer Steigungen
++                            const sp = (N.spektren || []).filter((x) => x && x.klassen && x.klassen.length >= 2 && x.ppmr > 1);
++                            const st = sp
++                                .map((x) => {
++                                    const q = Math.sqrt(x.ppmr);
++                                    const X = x.klassen.map((k) => Math.log10(k[0]));
++                                    const Y = x.klassen.map((k) => Math.log10(k[1] / (k[0] * (q - 1 / q))));
++                                    const mx = X.reduce((a, v) => a + v, 0) / X.length;
++                                    const my = Y.reduce((a, v) => a + v, 0) / Y.length;
++                                    let [sxy, sxx] = [0, 0];
++                                    X.forEach((v, k) => ((sxy += (v - mx) * (Y[k] - my)), (sxx += (v - mx) ** 2)));
++                                    return sxx > 0 ? sxy / sxx : NaN;
++                                })
++                                .filter(Number.isFinite)
++                                .sort((a, b) => a - b);
++                            const R3s = (v) => Math.round(v * 1000) / 1000;
++                            const kl = sp.map((x) => x.klassen.length);
++                            roh = st.length
++                                ? {
++                                      werte: { steigung: R3s(st[st.length >> 1]), steigungMin: R3s(st[0]), steigungMax: R3s(st[st.length - 1]), orte: st.length, klassenMin: Math.min(...kl), klassenMax: Math.max(...kl), vonG: Math.min(...sp.map((x) => x.klassen[0][0])), bisG: Math.max(...sp.map((x) => x.klassen[x.klassen.length - 1][0])) },
++                                      zeuge: { antworten: st.length, streuung: R3s(st[st.length - 1] - st[0]) },
++                                  }
++                                : {
++                                      werte: { groessenklassen: N.groessen.length },
++                                      zeuge: { antworten: N.groessen.length, streuung: 0 },
++                                      nicht: "eine Größenklasse im Wasser (die Forelle " + N.groessen.join("/") + " m) — kein Plankton, kein Wal, keine Steigung",
++                                  };
+                         } else if (u.mass === "orbit") {
+                             roh = { werte: {}, zeuge: { antworten: 0, streuung: 0 }, nicht: u.fehlt };
+                         } else {
+@@ -4770,9 +4879,9 @@
                          u: { mass: "kette" },
                          soll: [K.soll(NE, 3, "an 50 Orten", { key: "orte", rel: "≥", einheit: "Orte" }), K.soll(NE, 3, "räumliche Korrelation Fischbiomasse ↔ Plankton r ≥ 0,6 an 50 Orten", { key: "rFischPlankton" })],
                          zeuge: zeugeWelt(50),
@@ -121,7 +181,19 @@
                          gruen: gut({ orte: 52, rFischPlankton: 0.68 }, 52),
                          attrappen: [{ name: "r 0,68 ohne einen Ort", roh: flach({ orte: 52, rFischPlankton: 0.68 }) }],
                      },
-@@ -4868,6 +4946,22 @@
+@@ -4780,9 +4889,9 @@
+                         u: { mass: "spektrum" },
+                         soll: [K.soll(NE, 4, "Steigung −1 ±0,2", { key: "steigung", ref: -1, refQuelle: "Sheldon et al. 1972: normalisiertes Biomasse-Spektrum, Steigung −1" })],
+                         zeuge: zeugeWelt(5),
+-                        taeter: "tetrapoda-core.js FISCH_GESETZ.leib (eine Größe)",
++                        taeter: "tetrapoda-core.js FISCH_GESETZ.spektrum (fischSpektrum: Ryther-Kette mit Zelle und P/B ∝ m^−0,25 über gelaende-core planktonJahr .pp/.phytoC)",
+                         nicht: "eine Größenklasse",
+-                        leser: "tetrapoda-core.js:2818 FISCH_GESETZ — ein Leib 0,3 m, kein Plankton bis Wal",
++                        leser: "voxel-worker.js planktonAmOrt → plankton.spektrum (tetrapoda fischSpektrum) — der Satz der Reise auf das Meer (stamm/feld-leben.js chatSystemPatterns: Klassen, Zelle, Stufe)",
+                         gruen: gut({ steigung: -1.05 }, 8),
+                         attrappen: [{ name: "Steigung −1,05 aus einer Klasse", roh: flach({ steigung: -1.05 }) }],
+                     },
+@@ -4868,6 +4977,22 @@
                                  for (let i = 0; i < 12; i++) r._fischTakt(1 / 60);
                                  aus.jahr.push([w, gezeichnet(O.bach.x, O.bach.z, 40).length]);
                              }
@@ -144,7 +216,7 @@
                          } finally {
                              s.season = sa.season;
                              s.seasonPhase = sa.phase;
-@@ -4907,6 +5001,18 @@
+@@ -4907,6 +5032,18 @@
                      const jz = (Z.jahr || []).map((x) => x[1]);
                      const jm = jz.reduce((q, x) => q + x, 0) / Math.max(1, jz.length);
                      const jahrHub = jz.length && jm > 0 ? Math.round(((Math.max(...jz) - Math.min(...jz)) / jm) * 1000) / 1000 : undefined;
@@ -163,7 +235,7 @@
                      const aus = M.teil || {};
                      for (const nr of Object.keys(U)) {
                          const u = U[nr];
-@@ -4920,11 +5026,13 @@
+@@ -4920,11 +5057,13 @@
                              };
                              if (!dsl.length) roh.nicht = "keine Vertikalwanderung: kein Meeres-Punkt der Breite der Welt antwortet mit Plankton (planet-ort), die Fische stehen mittags und mitternachts bei " + (mittag && mittag.y) + " / " + (nacht && nacht.y) + " m";
                          } else if (u.mass === "jahr") {
@@ -180,7 +252,7 @@
                          } else {
                              roh = { werte: { bestandJahresHub: jahrHub }, zeuge: { antworten: jz.length, streuung: jahrHub || 0 }, nicht: u.fehlt + " — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten " + jz.join("/") + " Fische" };
                          }
-@@ -4945,11 +5053,11 @@
+@@ -4945,11 +5084,11 @@
                      },
                      3: {
                          u: { mass: "jahr" },

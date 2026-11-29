@@ -44,4 +44,75 @@ Sprossen: `karte2.leben.wasser.netz#3` (Fischdichte folgt der Primärproduktion,
 4. Züge: tetrapoda `FISCH_GESETZ.zug` + `fischZug`; Leser: der Lachs im Lauf im Fenster (`_fischZelle`/`_fischTakt`, Leib 0,6 m), der Wal im Meer-Satz der Reise.
 5. Stations-Kandidat unter `cloud-post/fisch-folgt-plankton-station/` (k2-leben.diff + BEGRUENDUNG.txt).
 
+## Die unterste ungebuchte Sprosse je Leiter nach netz#3 · rhythmen#3 (Auftrag 10:32; Station am Kopf 64a3f644, Null-Renderer)
+
+Gebucht laut Meisterkarte 2 (punkte-maschine): lebensraeume 1 · bild 0 · netz 2 · rhythmen 2.
+
+- `karte2.leben.wasser.lebensraeume#2` (3 von 15: Bach, See, Küstenflachwasser mit Uferflora) · ROT · „klassifikatorProzent
+  ungemessen gegen Soll ≥ 80 % ✗ · uferProzent ungemessen gegen Soll ≥ 90 % ✗“ — das Urteil spricht der Blind-Prüfer (R11) am Bild.
+- `karte2.leben.wasser.bild#1` (Sicht unter Wasser an Bach, See, Fluss) · ROT · „S1 Umfang nicht erzeugbar: kein Fluss am Messort:
+  der breiteste Lauf in 9 geladenen Hydro-Regionen um die Mess-Wiese ist 18.69 m, ein Fluss beginnt bei 27.828 m“ — Bach 9,028 m ✓,
+  See 2,921 m ✓, sichtFlussM ungemessen ✗.
+- `karte2.leben.wasser.netz#4` (volles Größenspektrum vom Plankton bis zum Wal) · ROT · „S4 Umfang nicht erzeugbar: eine
+  Größenklasse im Wasser (die Forelle 0.3 m) — kein Plankton, kein Wal, keine Steigung · steigung ungemessen gegen Soll -1 ± 0,2 ✗ ·
+  Täter: tetrapoda-core.js FISCH_GESETZ.leib (eine Größe)“.
+- `karte2.leben.wasser.rhythmen#4` (Jahrzehnt: Riff-Bleiche und Erholung) · ROT · „S4 Umfang nicht erzeugbar: kein Riff, keine
+  Korallendeckung, keine Bleiche … deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js
+  (kein Riff)“.
+
+Die nächste nehme ich selbst: **netz#4** — sie wächst aus `fischNetz` (Stufen und Transfer je Provinz): das Größenspektrum als
+Funktion von Transfer-Effizienz und Räuber-Beute-Massenverhältnis (Sheldon 1972; Jennings & Mackinson 2003).
+
+## Kopf 3 in Arbeit: netz#4 (das Größenspektrum vom Plankton bis zum Wal)
+
+- Vorher (Station am Kopf 64a3f644): `netz#4 · ROT · S4 Umfang nicht erzeugbar: eine Größenklasse im Wasser (die Forelle 0.3 m)`.
+- Schnitt: gelaende-core `planktonJahr` trägt den Bestand `phytoC`; tetrapoda `FISCH_GESETZ.spektrum` + `fischSpektrum` (die
+  Provinzen Rythers tragen ihre Zelle 2 · 10 · 50 µm; ppmr = (Schwarm 15 g ÷ Zelle)^(1/Stufen), P/B ∝ m^−0,25); Leser der
+  Planet-Faden (`planktonAmOrt` → `spektrum`) und der Satz der Reise auf das Meer; Linse B15 (am main ROT beim Namen, vier Mutanten).
+- Nachher (Null-Renderer): `netz#4 · GRÜN · S4 steigung -0,939 gegen Soll -1 ± 0,2 ✓`; Linse B15 Steigung −1,176 … −0,869 über
+  72 Säulen. Er geht als eigener Kopf auf main, sobald Kopf 1 gelandet ist (Kopf 1 bleibt in der Batterie unberührt).
+
+## Befund für den Koordinator: Kopf 1 gegen den neuen main 0cff336f (tier-herde-3)
+
+- `git merge-tree --write-tree origin/main 64a3f644`: **CONFLICT (content) in spec/stamm/modul-karte.json** — main änderte die
+  Zeile „Kreatur/leben“, Kopf 1 die Nachbarzeile „Kreatur/fauna“ (+ `_fischNetzAt`, `_fischZugAt`). Sonst glatt (gelaende-core,
+  tetrapoda-core, docs/studio-vertrag.md mischen automatisch).
+- Geheilt lokal: beide Zeilen genommen (die leben-Zeile von main, die fauna-Zeile von main + genau die zwei Namen); JSON gültig;
+  `npm run check:statik` ganz am gehobenen Kopf = 0. Den Kopf des Zweigs bewege ich NICHT, solange die Batterie an 64a3f644 hängt —
+  sagst du „heben“, schiebe ich den gehobenen Kopf 1 als neuen Vorprüf-Kopf.
+- Nach der Post an alle Bahnen 11:23 („wer auf db711ae0 oder älter steht: main hereinmischen“) gehoben: **Kopf 2 = c6bc6681** (Misch-Commit
+  64a3f644 + main 0cff336f, schnell vorwärts im Zweig, Baum byte-gleich dem geprüften lokalen Kopf). Am Mischbaum: check:statik
+  ganz 0 · format 0 · lint 0 Fehler · fachwerk 0 · daten 0 · merge-tree glatt · 13 Dateien (+645 −15), keine Löschung ·
+  netz#3 GRÜN r 0,977 an 50 Orten · rhythmen#3 GRÜN 0,82 Monate. Die GPU-Probe von 64a3f644 gilt für Kopf 2 nicht — sie fehlt neu.
+- netz#4 heißt damit Kopf 3: am gehobenen Kopf B15 GRÜN (−1,176 … −0,869 über 72 Säulen, vier Mutanten ROT, Selbsttest 33 s).
+
+Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
+
+## Befund bild#1 (die unterste Sprosse der Leiter bild, heute 0): die Welt trägt keinen Fluss — die Wurzel ist das Netz
+
+Gemessen am Null-Renderer am Kopf 3 (main 0cff336f + Kopf 1 + netz#4), Heimat-Saat:
+- Hydro-Kacheln in Ringen um die Mess-Wiese geladen: 15 · 29 · 85 · 169 Regionen (R 2 · 4 · 8 · 12 km) — der breiteste Lauf
+  bleibt **18,69 m** (bei 2534, −5121); kein Punkt mit `gewaesserArt` „fluss“. Ein Fluss beginnt bei 27,83 m
+  (`flussBreite(GEWAESSER_ART.bachBisKm2 = 100 km²)`, Dunne & Leopold 1978).
+- `flussLaeufe` über 16 × 16 km und 60 × 60 km (Zelle 256 m): größtes Einzugsgebiet **35,8 km² bzw. 64 km²**, kein Glied
+  ≥ 100 km² auf 3 600 km² Land und Meer; von 15 710 Läufen enden 865 in einem See, 304 im Meer, 393 am Rand, 14 148 als Mündung.
+- Die Station sagt darum zu Recht „kein Fluss am Messort“; eine weitere Suche der Station heilt nichts. Der Täter steht im
+  Gelände-Netz (gelaende-core `knotenFluss`/`knotenA`: die Ebene 0 endet am See `senke = 1`, statt über seinen Abfluss
+  weiterzulaufen — der Einzug eines Sees fließt nie in den Unterlauf; Lehner & Grill 2013 HydroLAKES: der weit überwiegende
+  Teil der Seen hat einen Abfluss). Dieser Schnitt bewegt das Netz, das die Täler schneidet — jede Bahn erbt ihn. Ich schneide
+  ihn NICHT neben netz#4, ohne dein Wort; er steht hier mit Zahl und Messort.
+
+## Kandidat 2 bereit: die Pose des Meeres (Antwort auf den OMEN-Vorab am Bündel-Kopf 291cfb36)
+
+- Befund: **die Pose, nicht die Route.** Die Pose S3 stand in der Lagune O.meer (0,1 m Wasser: Spiegel −3, Grund −3,1); Auge −3,5
+  und Ziel −4 lagen 0,4 / 0,9 m im Grund. scripts/lib/ausgabe-aufnahme.cjs:960 setzt h0 = max(0,35, Auge − Grund) = 0,35 m, und
+  :968–970 stellt jede der 42 Posen (scripts/werkbank.cjs:1365, gerufen :1378) auf Grund + 0,35 = −2,75 — das Ziel im Grund ist aus
+  keiner frei, die Wahl läuft alle 42 Stufen und reißt den Deckel 116 s. Die Ruhe der Welt an der Pose tritt ein (9 s am Null-Renderer).
+- Schnitt im Stations-Diff (beide Stellen): die Pose am tiefsten Punkt `tief` des Gitters, Auge 1 m, Ziel 2 m unter dem Spiegel,
+  ohne ≥ 4 m Säule keine Pose. Neu: px −304 · py −4 · pz 11776 · lx −298 · ly −5 · lz 11776, Säule 16,97 m, Wasserart meer, die
+  Welt steht nach 7,4 s, Kamera unter Wasser. Kein Wert, kein Soll, kein `nicht` ändert sich.
+- Leiter: lebensraeume#2–7 · bild#1–7 · netz#3/#4 + rhythmen#3 je 36 s; die Liste der Punkte-Maschine genau 2 ROT gelaende.K2#1/#2.
+- Kopf 3 (netz#4) liegt auf buendel-heil-3 0d9dfaa9 bereit: check:statik ganz 0 (2 115 Zeilen) · format 0 · lint 0 Fehler ·
+  fachwerk 0 · daten 0 · B15 GRÜN. Vorprüf-Kopf erst nach der Landung (Elter = neuer main).
+
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.

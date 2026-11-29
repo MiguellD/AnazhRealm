@@ -1312,7 +1312,7 @@ class AnazhRealm_feld_leben {
                             if (!o.land) {
                                 // das Plankton des Meers am Ort (der Planet-Faden, gelaende-core `planktonJahr`/`streuSchicht`):
                                 // der Monat der Blüte und der Hub der Streuschicht stehen im Satz, dazu das Netz der Säule (tetrapoda
-                                // `fischNetz`: der Fisch folgt der Primärproduktion, karte2.leben.wasser.netz#3)
+                                // `fischNetz`: der Fisch folgt der Primärproduktion, karte2.leben.wasser.netz#3) und sein Größenspektrum
                                 const pl = o.plankton;
                                 // die Züge des Jahrs (tetrapoda `fischZug`, karte2.leben.wasser.rhythmen#3): der Bartenwal am
                                 // Futtergrund im warmen Halbjahr des Meers, danach der Weg in die Tropen — Monate nach dem Frühlingsbeginn
@@ -1331,6 +1331,10 @@ class AnazhRealm_feld_leben {
                                         raeuber: this._reiseZahl(pl.fisch.raeuberG, pl.fisch.raeuberG < 1 ? 3 : 1),
                                         walPol: this._reiseZahl(zug.walPol * 12, 1),
                                         walTropen: this._reiseZahl(zug.walTropen * 12, 1),
+                                        // das Größenspektrum der Säule (tetrapoda `fischSpektrum`, karte2.leben.wasser.netz#4)
+                                        klassen: this._reiseZahl(pl.spektrum ? pl.spektrum.klassen.length : 0, 0),
+                                        zelle: this._reiseZahl(pl.spektrum ? pl.spektrum.zelleUm : 0, 0),
+                                        dekaden: this._reiseZahl(pl.spektrum ? Math.log10(pl.spektrum.ppmr) : 0, 1),
                                     }),
                                 ]);
                                 return;
