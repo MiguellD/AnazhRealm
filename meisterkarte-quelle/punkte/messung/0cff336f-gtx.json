@@ -1,7 +1,7 @@
 {
  "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
  "geraet": "gtx",
- "zeit": "2026-11-29T17:37:35.841Z",
+ "zeit": "2026-11-29T17:43:54.647Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1518,66 +1518,66 @@
   },
   "karte2.same.kopplung.ereignis#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T15:24:17.327Z",
+   "zeit": "2026-11-29T17:43:54.585Z",
    "abdruck": "91d325ab0f2c",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "5044@mx1z5xak"
+   "offen": 3,
+   "fahrt": "18388@mx24fsj8"
   },
   "karte2.same.kopplung.gewalt#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T15:24:17.327Z",
+   "zeit": "2026-11-29T17:43:54.585Z",
    "abdruck": "03f31b2bbc4d",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "5044@mx1z5xak"
+   "offen": 3,
+   "fahrt": "18388@mx24fsj8"
   },
   "karte2.same.kopplung.kohaerenz#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T15:24:17.327Z",
+   "zeit": "2026-11-29T17:43:54.585Z",
    "abdruck": "d7937693d96f",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "5044@mx1z5xak"
+   "offen": 3,
+   "fahrt": "18388@mx24fsj8"
   },
   "karte2.same.kopplung.terraform#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T15:24:17.327Z",
+   "zeit": "2026-11-29T17:43:54.585Z",
    "abdruck": "73e0dee56188",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session",
-   "offen": 2,
-   "fahrt": "5044@mx1z5xak"
+   "offen": 3,
+   "fahrt": "18388@mx24fsj8"
   },
   "karte2.mensch.kultur.sprache#5": {
    "gruen": false,
@@ -2519,16 +2519,110 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.kopplung.stadt-im-netz#2": {
+   "gruen": false,
+   "zahl": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":190414,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,014 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":190414,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,014 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\",
+   "exit": 2,
+   "minuten": 5.49,
+   "grund": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":190414,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,014 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":190414,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,014 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 329.2,
+   "fremd": {
+    "s": 329.8,
+    "takte": 153,
+    "fremdS": 131.77,
+    "kerne": 0.4,
+    "fensterKerne": 0.827,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      31
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      13.09
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      12.45
+     ]
+    ],
+    "dienerS": 53.34,
+    "diener": [
+     [
+      "System",
+      27.03
+     ],
+     [
+      "WmiPrvSE.exe",
+      12.8
+     ]
+    ],
+    "geraetS": 147.08,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      108.03
+     ],
+     [
+      "svchost.exe",
+      35.08
+     ],
+     [
+      "SearchIndexer.exe",
+      1.66
+     ]
+    ],
+    "eigenS": 660.91,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T17:38:24.698Z",
+   "abdruck": "47cb04d3a478",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.abwesenheit#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-29T17:43:54.615Z",
+   "abdruck": "148f77bd11af",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "18388@mx24fsj8"
+  },
+  "karte2.same.entfaltung.schirm#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-29T17:43:54.647Z",
+   "abdruck": "0b389cec986f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "18388@mx24fsj8"
   }
  },
  "sitzung": {
-  "start": "2026-11-29T15:09:20.771Z",
-  "ordner": "sitzung-20261129-160920",
+  "start": "2026-11-29T17:36:58.970Z",
+  "ordner": "sitzung-20261129-183658",
   "port": 7804,
-  "warten": 0.02,
+  "warten": 0.01,
   "bootS": 6.8,
   "grundstellungS": [
-   0.3
+   0.1
   ],
   "proben": 2,
   "freigaben": [],
@@ -2538,24 +2632,27 @@
    "preis": true
   },
   "offen": [
-   "karte2.same.preis.ausdauer#1",
-   "karte2.mensch.macht.recht#1",
-   "karte2.mensch.nahrung.tier#2",
-   "karte2.leben.tiere.masse#1",
-   "karte2.erleben.klang.stimme#1",
-   "karte2.leben.oeko.netz#2",
-   "karte2.leben.evolution.fremde-physik#1",
    "karte2.same.kopplung.ereignis#2",
    "karte2.same.kopplung.gewalt#1",
    "karte2.same.kopplung.kohaerenz#1",
-   "karte2.same.kopplung.terraform#1"
+   "karte2.same.kopplung.terraform#1",
+   "karte2.same.entfaltung.abwesenheit#1",
+   "karte2.same.entfaltung.schirm#1"
   ],
   "orte": [
    {
-    "ort": "genesis",
-    "vor": "karte2.planet.kosmos.himmelsmechanik#1",
-    "s": 22.4,
-    "takte": 537,
+    "ort": null,
+    "vor": "karte2.same.physik.feuer#2",
+    "s": 24.3,
+    "takte": 677,
+    "chunks": 81,
+    "nach": null
+   },
+   {
+    "ort": null,
+    "vor": "karte2.leben.kopplung.stadt-im-netz#2",
+    "s": 16.5,
+    "takte": 641,
     "chunks": 81,
     "nach": "der Grundstellung"
    }
@@ -2563,40 +2660,26 @@
   "wegeTueren": [],
   "felder": [
    {
-    "probe": "profiband.K4#1",
+    "probe": "karte2.same.physik.feuer#2",
     "weg": [
      "__ortZeit",
      "__weltaktSpionBuch",
      "__wetterSpionBuch",
-     "__buehneUhr",
-     "__impostorRttBaked",
-     "__flussBibliothekS",
-     "__zensusCalls",
-     "__k4"
-    ]
-   },
-   {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "weg": [
-     "__linse___aufnahmeRuhig",
-     "__imSchuss",
-     "__ruheBilder",
-     "__wegProbe",
-     "__abbruchEpoche"
+     "__buehneUhr"
     ]
    }
   ],
   "wirt": [
    {
-    "probe": "profiband.K4#1",
+    "probe": "karte2.same.physik.feuer#2",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
      "r._weltaktGehalten",
      "r._setWeather",
-     "r._feuchteLeser",
-     "r._knotenRate",
      "r.state.weather",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
      "window.__ortSchritt"
     ],
     "wie": {
@@ -2604,95 +2687,78 @@
      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
-     "r._knotenRate": "neu: function (N, ro) { const t0 = performance.now(); const s = kr.apply(this, argume",
      "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
      "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     null,
-     315.9
+     203.6,
+     246.5
     ],
     "ungemessen": null
-   },
-   {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "anders": [
-     "window.__tagKurve",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt",
-     "window.__aufnahmeRuhig",
-     "window.__linse___tagKurve"
-    ],
-    "wie": {
-     "window.__tagKurve": "getauscht: function tagKurve(o) { return (async () => { const T = window.THREE; const rend ",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
-     "window.__aufnahmeRuhig": "neu: function ausgabeAufnahme(W, H, warm, opt) { return (async () => { const T = wind",
-     "window.__linse___tagKurve": "neu: function tagKurve(o) { return (async () => { const T = window.THREE; const rend "
-    },
-    "haelt": [
-     "window.__linse___aufnahmeRuhig = window.__aufnahmeRuhig; window.__aufnahmeRuhig = function ausgabeAufnahme(W, H, warm, o",
-     "return await __tagKurve({\"uhren\":[0.082,0.084,0.086,0.088,0.092,0.094,0.096,0.098,0.102,0.104,0.106,0.108,0.112,0.114,0."
-    ],
-    "heap": [
-     256.2,
-     1262.6
-    ],
-    "ungemessen": "die Arbeit der Probe läuft noch: /eval werkbank/eval/ruf-28.js (Rufer tot seit 32.0 s) · den Kontext der Probe hält noch: window.__linse___aufnahmeRuhig = window.__aufnahmeRuhig; window.__aufnahmeRuhig = function ausgabeAufnahme(W, H, warm, o | return await __tagKurve({\"uhren\":[0.082,0.084,0.086,0.088,0.092,0.094,0.096,0.098,0.102,0.104,0.106,0.108,0.112,0.114,0. — Heap nach der Rücknahme 256.2 → 1262.6 MB (+1006.4 > 64)"
    }
   ],
   "messHalt": [
    {
-    "probe": "profiband.K4#1",
+    "probe": "karte2.same.physik.feuer#2",
     "halt": -1000000000,
     "zurueck": 0
-   },
-   {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "gehalten": [
-     "skala",
-     "spiegel"
-    ],
-    "offen": []
    }
   ],
-  "wanderung": [
+  "felderBlind": [
    {
-    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
-    "ort": "genesis",
-    "m": 1082.54,
-    "dreh": 0.401
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547"
    }
   ],
-  "grund": "die Welt trägt nicht mehr vor karte2.same.preis.ausdauer#1: /fenster ohne Antwort binnen 30 s — offen: karte2.same.preis.ausdauer#1, karte2.mensch.macht.recht#1, karte2.mensch.nahrung.tier#2, karte2.leben.tiere.masse#1, karte2.erleben.klang.stimme#1, karte2.leben.oeko.netz#2, karte2.leben.evolution.fremde-physik#1, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1",
-  "ciBlicke": 4,
+  "wirtBlind": [
+   {
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp"
+   }
+  ],
+  "zeichnerBlind": [
+   {
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp"
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr vor karte2.same.kopplung.ereignis#2: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea — offen: karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1",
+  "ciBlicke": 3,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 529,
-   "frameP95": 66.63,
-   "taktP95": 59.56,
-   "vramMax": 173.7,
-   "seiten": 3,
-   "marken": 2,
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 1,
+   "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+     "probe": "karte2.same.physik.feuer#2",
      "m": 1083,
      "ringVor": 4,
-     "ringMin": -1
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+     "m": 340,
+     "ringVor": 4,
+     "ringMin": 0
     }
    ],
-   "zapfen": 841,
-   "luecken": 1,
-   "letzteLuecke": "THREE is not defined"
+   "zapfen": 157,
+   "luecken": 29,
+   "letzteLuecke": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547"
   },
-  "fahrtS": 891.4,
-  "minuten": 15.01
+  "fahrtS": 410.9,
+  "minuten": 6.96
  }
 }
