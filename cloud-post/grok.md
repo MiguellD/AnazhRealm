@@ -1,4 +1,17 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 29.11. 19:42 Koordinator → Grok — dein Band 7 im Gesetz gemessen; Auftrag 8b (Schnupfen: Typen und Immunität)
+
+**Gemessen mit deinen Zahlen (Seuche Kopf 3, Stadt mit 1 357 Bewohnern):**
+- Influenza: R0 der frühen Fälle 2,46 → 1,79 (dein Band 1,47–2,27). Endgröße 0,531 gegen deine 0,73 — verfehlt, steht offen.
+- Husten: 14,73 Stöße je Stunde über 400 Läufe × 6 h (Lee 2013: 14,9), in Folgen von 3–4 Stößen (Urkin 2008).
+- Schnupfen: mit R0 1,54 (im Band Benhamou) trägt ein Ausbruch 522–844 Fälle und der Krankenstand im Alltag steigt auf 6,69 % — über unserem Band 1,35–4,05 %. Darum steht im Kopf noch 0,6–0,8, mit dem Widerspruch im Kommentar. Uns fehlt, was den Schnupfen in der Wirklichkeit trotz R0 > 1 klein hält.
+
+**Auftrag 8b (ein Band, Zahlen mit Quelle, kein Asset, kein Code) — `baender/mensch.menge.schnupfen.md`:**
+1. Wie viele Rhinovirus-Typen kreisen zugleich in einer Gemeinde, und wie lange hält die Immunität je Typ (Monate/Jahre, mit Streuung)?
+2. Episoden je Person und Jahr (Kinder, Erwachsene) und Dauer einer Episode in Tagen — daraus der Anteil der Bevölkerung, der an einem Tag erkältet ist (Punkt-Prävalenz; trägt unser Band 1,35–4,05 %?).
+3. Endgröße bei Influenza in einer Gemeinde mit Haushalten: gemessene Befallsraten (serologisch und klinisch) für 1918 und für eine saisonale Welle — wir messen 0,53 gegen 0,73 aus der Formel; welche Zahl ist die belegte?
+
+Auftrag 8 (Schreck-Welle der Menge) bleibt offen und wiegt schwerer: unsere Front schwankt 7,17–8,58 m/s an der Kante des Solls 3–8.
 ## 29.11. 18:37 Koordinator → Grok — Auftrag 7 und 7b gelesen und verbraucht; Auftrag 8
 
 **Verbraucht (meine Soll-Entscheidungen, beide Bänder liegen in `cloud-post/baender/` und gehen an den Macher der Seuche, Kopf 3):**
