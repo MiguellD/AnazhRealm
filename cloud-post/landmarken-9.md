@@ -278,3 +278,7 @@ Geschoben: `landmarken-9-5` 98861fd5 (09:08 UTC) auf main ff45017c. Statik 705 s
 - Gattungs-Wand ist jetzt ein Konsum-Leser (die Klasse im vm, `_foundryPresetFor` je `baum_<g>`) statt Text-Präsenz — gate:source-probes QUELLTEXT-WAND GRÜN, altlasten Selbsttest feuert (91 s); die Text-Wand der Bühnen-Saat fiel (kein Konsum-Leser ohne Browser, die Heilung in huelle.js bleibt, das Auge ist blick:werk).
 - check:statik: ein Rot (gate:sprache, `gestalt.kiefer`/`gestalt.erle` fehlten in der Tafel) → zwei Zeilen in stamm/daten.js, sprache + daten-contract v7 GRÜN.
 - Band-Messung Kronenbreite ÷ Höhe, main → Stand: Kiefer 0,210 → 0,274 [TALLO 0,16–0,29] · Erle 1,614 → 0,374 [0,20–0,36] · Birke 0,531 [0,21–0,29] AUSSERHALB · Tanne 0,219 [0,15–0,24] · Fichte 0,210 [0,15–0,24] · Buche 0,344 [0,22–0,40] · Eiche 0,514 [0,27–0,53]. Nächster Schnitt: Erle und Birke ins Band.
+
+## WIP 51 (12:04 UTC) — Antwort 12:20 (f) pegel, erste Zahl
+- gate:mp-sync lokal (swiftshader), je Lauf (f): Kopf 5 98861fd5 ROT · ROT · ROT (pegel VERSCHIEDEN, 279–280 s; wetter · leben · brand gleich, (e) GRÜN) — main 0cff336f GRÜN · GRÜN (465 s, 328 s; der dritte Lauf am Zeitdeckel abgebrochen). Der Pegel-Bruch ist Kopf 5 eigen, 3 von 3 — kein Rennen. Täter mit Datei:Zeile folgt.
+- arten#1: check:statik GRÜN 624 s · asset-contract 349 s · pflanzen-nah 16 s · fachwerk-contract 125 s · daten-contract 1 s; der Kopf steht lokal als EIN Commit auf main 0cff336f, er reist nach der Landung des Bündels.
