@@ -350,12 +350,12 @@ $ C:\Program Files\nodejs\node.exe -e /* richter 7c15c71fc0 */ const K = {"budge
     console.log("PROFIBAND " + JSON.stringify(zus));
 })(process.argv[1], process.argv[2]).catch((e) => { console.log("PROBE ROT: " + String((e && e.stack) || e).split("\n").slice(0, 3).join(" | ")); process.exitCode = 1; }); glaette C:\Users\micha\AppData\Local\Temp\claude\w3\pm\meisterkarte-quelle\punkte\messung\roh\0cff336f-radeon\profiband.K4_1.json
 [linse-gpu] amd/rdna-3
-@@PUNKTE@@ ZEIT anfang 34.1 s
-@@PUNKTE@@ ZEIT k4-geh 38.3 s
-@@PUNKTE@@ ZEIT k4-fahrt 49.0 s
-@@PUNKTE@@ ZEIT strom 49.0 s
-@@PUNKTE@@ ZEIT strom-gelesen 49.0 s (208 Bilder)
-PROFIBAND {"art":"glaette","sekunden":49,"uhrS":84,"schritte":[["anfang",34.1],["k4-geh",4.2],["k4-fahrt",10.7]],"offen":[],"fehler":{},"strom":{"bloecke":60,"bilder":208,"seiten":1,"fehler":0,"verloren":0},"glaette":{"k4-geh":{"n":65,"frame":58.58,"p99":100.32,"max":100.32,"ueber33":49,"ueber100":1,"takt":59.22,"vram":143.8,"gpu":18.06,"gpuN":10,"befehle":130,"dreiecke":298833,"voll":0,"halt":false,"last":0,"sicht":[1,2],"sichtWechsel":3,"sattel":"0","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"v":5}},"k4-fahrt":{"n":53,"frame":100.48,"p99":100.6,"max":100.6,"ueber33":51,"ueber100":3,"takt":91.31,"vram":148,"gpu":24.58,"gpuN":10,"befehle":163,"dreiecke":655222,"voll":0,"halt":false,"last":0,"sicht":[1,2],"sichtWechsel":2,"sattel":"101","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"wagen":"werkbank-fahrt","aus":null,"ein":"werkbank-fahrt"}}},"anfang":true}
+@@PUNKTE@@ ZEIT anfang 35.1 s
+@@PUNKTE@@ ZEIT k4-geh 39.5 s
+@@PUNKTE@@ ZEIT k4-fahrt 46.8 s
+@@PUNKTE@@ ZEIT strom 46.8 s
+@@PUNKTE@@ ZEIT strom-gelesen 46.9 s (202 Bilder)
+PROFIBAND {"art":"glaette","sekunden":46.9,"uhrS":84,"schritte":[["anfang",35.1],["k4-geh",4.4],["k4-fahrt",7.4]],"offen":[],"fehler":{},"strom":{"bloecke":57,"bilder":202,"seiten":1,"fehler":0,"verloren":0},"glaette":{"k4-geh":{"n":71,"frame":58.49,"p99":75.31,"max":75.31,"ueber33":44,"ueber100":0,"takt":51.89,"vram":143.5,"gpu":19.94,"gpuN":10,"befehle":124,"dreiecke":288907,"voll":0,"halt":false,"last":0,"sicht":[1,2],"sichtWechsel":3,"sattel":"0","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"v":5}},"k4-fahrt":{"n":47,"frame":125.16,"p99":134.3,"max":134.3,"ueber33":45,"ueber100":4,"takt":113.67,"vram":149.5,"gpu":22.92,"gpuN":10,"befehle":165,"dreiecke":654341,"voll":0,"halt":false,"last":0,"sicht":[1,2],"sichtWechsel":2,"sattel":"101","wetter":["sunny"],"buehne":0,"laeufe":1,"sek":2.5,"befunde":[],"tasten":{"wagen":"werkbank-fahrt","aus":null,"ein":"werkbank-fahrt"}}},"anfang":true}
 
 --- gpu-zeuge ---
 [linse-gpu] amd/rdna-3
