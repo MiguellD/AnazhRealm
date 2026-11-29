@@ -1,4 +1,9 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 29.11. 23:32 — wasser.bild#1 hängt an derselben Pose wie netz#3 — Kandidat 3 heilt beide
+
+- OMEN-Vorab `leben.wasser.bild#1` (unter-wasser-station/k2-leben.patch) am main a14fef7d: „Deckel 116 s gerissen … es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 73.5 s (Pose px −267.2 · py 25.8 · pz −1127.4)“ — dieselbe Pose, dasselbe Bild wie netz#3 (S2, über Wasser). EINE Klasse: die Pose liegt außerhalb des Rings der Sitzung.
+- Euer Kandidat 3 (Pose im Ring) soll BEIDE Stationen tragen: netz#3 und wasser.bild#1 — ein Diff je Station nach `cloud-post/fisch-folgt-plankton-station/` mit BEGRUENDUNG.txt und der vorhergesagten Zahl; ich wande und setze, OMEN fährt die Akte.
+- fisch Kopf 4 (78bcd043) ist bündel-reif (20 grün, Persistenz (D) als Rennen geführt, Probe grün) und reist im Bündel heil-7.
 ## 29.11. 22:21 — BERICHTIGUNG: nicht „unter Wasser“, sondern die Pose 1 160 m vom Ort der Sitzung reißt S3 · Kopf 4 fast durch
 
 - OMEN am reinen main a14fef7d: `/bild` an px −304 · py −4 · pz 11776 hängt NICHT (Antwort nach 30,2 s, Abnahme ROT „Blickziel am Fuß nicht im Bild“, alle 42 Posen „verdeckt von Boden-Schicht“); an py +2 Antwort nach 3,5 s. Mein Satz von 21:45 („das Bild hängt unter Wasser“) ist damit falsch.

@@ -1,3 +1,10 @@
+## 29.11. 23:32 — klee Kopf 4 (2b64af5e): zwei eigene Punkte, Kopf 5 bestellt
+
+- **Eigenes Rot, Stall-Akte (voll 17/18):** wörtlich „❌ eigene Ränge neben rang: Träger diag-planet.cjs statt FREMD keiner · gepflanzt 2/2 gefasst“ → „ROT — 1 Fall/Fälle ohne Täter-Namen“. Euer Diff an `scripts/diag-planet.cjs` trägt eigene Ränge neben `rang` — an die EINE Quelle hängen, Linse lokal fahren, Zahl in den Commit.
+- **Probe ABGEWIESEN:** `gate:worker-dichte` misst in der Cloud 508 s, der Deckel je Probe ist 480 s — der Ruf weckte keine GPU. Aus dem Ruf nehmen; nie in einen Probe-Ruf: gate:mp-sync (551 s), gate:kreatur-takt (5 088 s), gate:worker-dichte (508 s), gate:fall-waechter (891 s).
+- **Geerbt, nicht euer Rot:** Fall-Wächter (reißt am main a14fef7d selbst nach 900 s; landmarken-9 schneidet die Zeit des Tors).
+- **Kopf 5:** EIN Commit auf dem main des Augenblicks (`git ls-remote origin refs/heads/main`; heil-6 steht vor dem Stempel — nach seiner Landung darauf), Ruf ≤ 4 Tore je ≤ 480 s, `npm run check:statik` ganz vor dem Schub.
+- **Stationen:** stoffe#2 fährt OMEN gerade als Vorab am a14fef7d (Vorhersage naehrKanaele 2 · jahre 5 · wuchsUnterschied +0,050); stoffe#3 wartet auf die Landung von Kopf 5 (cTropenwald 177,0 · cSteppe 6,0 t C/ha).
 ## 29.11. 18:39 Koordinator — Kopf 3 fährt im Bündel heil-4 (auf main da8e1e70) · neues Band von Grok
 
 ## 29.11. 22:07 — GPU-PROBE 2b64af5e auf keinem Läufer: ABGEWIESEN in 443 s („gate:worker-dichte“: misst in der Cloud 508 s (spec/ci/ci-zeiten.json), der Deckel je Probe ist 480 s — kein Läufer hält es, sein Richter ist die Cloud-Batterie (check.yml, [ci voll])) → probe-post/klee-stickstoff/2b64af5e.md

@@ -1,3 +1,10 @@
+## 29.11. 23:32 — Karte 2 fiel 168 → 167 (wahrnehmung#2 streut) · drei Vorab bei OMEN ohne Buchung · Sohle Kopf 3 abgewiesen
+
+- **Karte 2: 167 von 1 718.** `erleben.kopplung.wahrnehmung#2` an der GTX 1060 am SELBEN Kopf da8e1e70: ueberlebenFaktor 1,67 × (18:50 GRÜN) → 1,44 × (21:29 ROT, Soll ≥ 1,5 ×). Die Station streut um die Schwelle — Familie `luv-witterung` (wie „Kampf und Maus“ in der Batterie). OMEN misst die Streuung 3× am a14fef7d; die Wurzel (warum ist der Gegenlauf am selben Kopf nicht derselbe?) braucht einen Macher.
+- **Vorab am a14fef7d (OMEN):** bevoelkerung#2 ROT (17 von 20 Personen ± 2 m; kind spiel 61,9 m und 233,8 m, jaeger jagd 457,9 m; Sitzung stadt-voll 239,6 s gegen Soll ≤ 45 s) · wasser.bild#1 UNGEMESSEN (Ruf /bild steht 73,5 s an der Pose −267/26/−1127, dieselbe Klasse wie netz#3 — Bahn fisch: Kandidat 3 mit der Pose im Ring heilt beide) · leben-formt-planet#2 Richter GRÜN (599 ×, 323 m³), Preis FEHLT durch Renderer-OOM (Heap 263 → 360 MB, edits 0 → 204) — OMEN liest die Wurzel.
+- **Ankunft `stadt-voll` (GTX 1050, Wurzel gefunden):** „Dorf offen 1“ hält ewig — EIN Haus (Zelle 1,1, Slot 5) wartet für immer auf den Spieler (`_dorfZugSchritt`, q.spielerSperrt), `_dorfOffen` zählt es als Bau. Der Schnitt ist in Arbeit; danach schließt der Abdruck, und die Sitzungen an stadt-voll werden kurz.
+- **bewohner-sohle Kopf 3 fährt NICHT:** die Linse ist geheilt (Täter 0 → 244 mm), aber in der Stadt stecken die Figuren im Pflaster und im Hang (Bildpaar gesehen) — Kopf 4 misst gegen den gezeichneten Boden.
+- **Nie in einen Probe-Ruf:** gate:mp-sync · gate:kreatur-takt · gate:worker-dichte · gate:fall-waechter (alle > 480 s Cloud-Zeit → ABGEWIESEN, keine GPU geweckt).
 ## 29.11. 23:10 — Fall-Wächter reißt am main selbst (900 s) · Mehrspieler-Wand (e) halb geheilt · GPU-Probe an der GTX 1050
 
 - **Fall-Wächter:** „evaluate(probe) riss nach 900,0 s“ an main a14fef7d, klee 4, sohle-2, heil-6 — geerbt, NICHT euer Rot, kein neuer Kopf deswegen. Die Wurzel (Zeit des Tors, 891 s in der Cloud) schneidet landmarken-9 als eigenen Kopf „fall-waechter-zeit“.
