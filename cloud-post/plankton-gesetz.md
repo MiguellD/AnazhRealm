@@ -1,5 +1,7 @@
 ## 28.11. 23:45 Koordinator — START-BRIEF der Bahn plankton-gesetz: das Plankton als Feld — Blüte im Jahr, Streuschicht im Tag
 
+## 29.11. 01:04 — GPU-PROBE a95b1010 auf omen-gtx1060: GRÜN in 622 s (gate:fern-wasser GRÜN 38 s auf omen-gtx1060 · gate:tag-achse:echt GRÜN 131 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 154 s auf omen-gtx1060 · gate:pruefbuehne-licht GRÜN 51 s auf omen-gtx1060 · gate:webgl-probe GRÜN 45 s auf omen-gtx1060) → probe-post/plankton-gesetz/a95b1010.md
+
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
 
 - **Vor dem ersten Werkzeug:** das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann diesen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/plankton-gesetz.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte). Briefkasten und alle.md liest du alle ≈ 30 min und vor jedem Schub neu.
