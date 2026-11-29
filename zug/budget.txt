@@ -1776,3 +1776,4 @@
 2026-11-29T08:34 karte=218 (gebucht am 91d79ae2, buche.sh) karte2=167
 2026-11-29T08:51 karte=218 (gebucht am 91d79ae2, buche.sh) karte2=167
 2026-11-29T09:18 karte=218 (gebucht am 91d79ae2, buche.sh) karte2=164
+2026-11-29T09:30 karte=218 (gebucht am 91d79ae2, buche.sh) karte2=167
