@@ -1,14 +1,14 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
-## 10:40 MEZ — formschatz#1 in Arbeit (ZWISCHENSTAND, Basis Kopf 13 80a3244)
+## 11:07 MEZ — jagdkreis zuerst (Post 10:51), formschatz#1 im Kandidaten (ZWISCHENSTAND)
 
-- **Gemessen vorher (Node, PROFIL_AN der Station nachgebaut, 20 Saaten × 3 Stellen):** 59 Profile (V 40 · Trog 19); Hang auf halber Randhöhe V 7,1° · Trog 4,2°; quer zur Sehne der Talachse V 11,6° · Trog 6,5°.
-- **Befund am Leser:** der Querschnitt der Station läuft im Median 63° schräg zur Normalen der Talachse (die Bahn-Tangente am Glied-Mittel) — er läuft zum großen Teil talab.
-- **Befund im Gesetz:** die Klasse „Trog“ an den 20 Saaten ist nicht der Trog des Gesetzes (trog-Gewicht 0, b 1,3) — das Gesetz hat keinen Eingang Vergletscherung; offen, benannt.
-- **Verworfen:** die Flanke als Kriech-Hang (W schmal, 13,4°/26,7°) — sie legt die ungeentwässerte Hülle frei (Senken alpha 0,56 → 0,99, H1 kueste bewegt).
-- **Schnitt 1, die Tiefe:** der Einschnitt eines Knotens der Ebene 0 ist das Gefälle seines Gerinnes vom Kopf (A₀ 0,1 km²) bis hier — Flint S = ks·U·A^−θ längs der Lauf-Länge nach Hack 1957: Hülle − Sohle V 50 → 74 m · Trog 21 → 60 m; quer zur Sehne Hang ½ V 11,0° · Trog 11,2°.
-- **Schnitt 2, die Rinne der Hang-Domäne:** die Sehne zweier Knoten der Ebene 2 über eine Flanke stach bis 70 m unter die Fläche (auch am main: beta kueste 34 m) — die Rinne bleibt zwischen den Knoten so tief unter der Fläche, wie sie an ihnen einschneidet. Senken > 1 m am 30-m-Raster: anazh tafelland 20 → 4 Zellen-Komponenten (main 10), beta kueste 23 → 1 (main 11), alpha kueste 0,99 → 0 je km².
-- **Offen am Schnitt:** gate:gelaende-realismus Flint θ anazh tafelland 0,888 (main 0,652; nur Schnitt 2: 0,617) · beta kueste 0,299 (Korridor ≥ 0,3) · Band-Wand H1 kueste · BODEN_GENERATION · die Kosten je Spalte.
+- **jagdkreis, der Leser:** die Nase (`_scentAt`) liest `_rauchWindAt` → `_windAt` → `_windForm`: das Gelände lenkt und bremst den Wind JE RICHTUNG (Lee, Düse). Mein Diff dreht nur θ0 (`windSaat` t0 = die Richtung des Planeten-Winds statt des Saat-Hashs); am Kopf 13 lokal mit t0 auf den Hash zurück: rudel 11/55 = 0,20 wie main ff45017c (11/55), mit dem Planeten-Wind 25/229 = 0,11 (CI 30/204 = 0,15). Die Stärke des Diffs allein bewegt die Quote nicht.
+- **jagdkreis, gedreht (derselbe Kopf, nur θ0):** + 90° 33/236 = 0,14 · + 180° 13/56 = 0,23 · + 270° 41/212 = 0,19 · der Hash des main 11/55 = 0,20 · der Planet 25/229 = 0,11 — die Quote des Rudels liegt in 3 von 5 Richtungen unter dem Band, der main hält sie an der Kante, weil seine Richtung günstig fällt. Kein Fehler der Richtung: die Jagd liest die Richtung über das Gelände.
+- **jagdkreis, in Messung:** die Probe am main db711ae0 und am Kopf 13, je Jagd des Rudels der Wind am Ort (m/s, Richtung) gegen den Riss — danach der Schnitt an der Quelle, Kopf 14 = Kopf 13 + Heilung auf db711ae0.
+- **formschatz#1, Kandidat:** (1) der Einschnitt aus Flint × Hack (EIN Rechner `einschnitt`, Zitate im Kern); (2) der Zufluss stuft auf seine Mündung, seine Flanke ≥ 3,5 × Tiefe (Hang am Fuß ≤ 30°); (3) GLEICHSOHLIG (Playfair 1802): kein Zufluss liegt unter der Sohle seines Hauptlaufs — der Zufluss im Trog lief 2 m unter ihm und nahm dem Hauptlauf (10,8 km²) das Wasser: Studio-Probe alpental θ 0,289 → 0,459; (4) die Rinne der Hang-Domäne bleibt unter der Fläche; (5) die Mündung endet am Meeresspiegel.
+- **Verworfen:** ein zweites Hang-Relief (Kriechen nach Hurst 2012, +56 m bei U 1) — das Relief der Großform (`gf.rel`) IST der Hang über dem Kopf; der Zwilling kostete die Heimat 45 von 67 Dorfplätzen und 8 von 32 Posen.
+- **Gemessen (Kandidat ↔ Kopf 13):** gate:gelaende-realismus 12 von 12 Presets grün (θ 0,385–0,622, R² ≥ 0,512); Station mit der Normalen der Sehne Hang ½ V 12,07° → 14,16° · Trog 28,58° → 14,30° (≥ 10° 45 von 60), mit der Bahn-Tangente V 7,11° → 8,22°; Heimat Hang p50 5,8 → 11,3 % · Dorfplätze 67 → 32 · Hammond sanft 93 → 47; Kosten ABAB 6 Paare Spalte 26,77 → 27,22 noise2D (+1,7 %), Ebene 26,58 → 27,05 (die alte Fassung reißt 26,4 selbst 4 von 6).
+- **Offen am Kandidaten:** gate:fachwerk-contract POSEN 30/32 (S10f Third, S11 Third: Grund über der Sichtlinie) · Band-Wand H1 wiese/kueste (Messort) · gate:worker-dichte im Lauf unter Last rot (FADEN, Wald-Stoff 3 Zellen) — ungeklärt, ob meins.
 
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
 
