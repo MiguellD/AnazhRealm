@@ -10192,7 +10192,7 @@
   },
   "karte2.erleben.spieler.nichtleib": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.nichtleib#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.spieler.nichtleib#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen · karte2.erleben.spieler.nichtleib#2 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#3 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#4 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#5 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#5 gtx: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#7 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.nichtleib#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.spieler.nichtleib#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, stamm/feld-leben.js) — zuletzt an e80f9c5d: Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen · karte2.erleben.spieler.nichtleib#2 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#3 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#4 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#5 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#5 gtx: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#7 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.nichtleib#1",
@@ -10210,8 +10210,9 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen",
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, stamm/feld-leben.js) — zuletzt an e80f9c5d: Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen",
      "ungemessen": true,
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -37513,7 +37514,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 330,
+  "konsum": 331,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37628,10 +37629,10 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3345
+  "ohne": 3344
  },
  "kopfVoll": "0318bc051717491f153b1893b754bc2ea83f1eb6",
- "zeit": "2026-11-29T04:43:51.850Z",
+ "zeit": "2026-11-29T05:00:22.347Z",
  "vorher": "0318bc05",
  "bilanz": {
   "gewinn": [],
