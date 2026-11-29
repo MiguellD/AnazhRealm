@@ -51,11 +51,14 @@ async function haupt(argv) {
     const B = await bild.oeffne();
     console.log("Canvas im headless-Browser (ohne GPU), PID " + B.pid);
     try {
-        // schwarz-weiße Fotos verrieten die Seite an der Form (kein Spiel-Bild ist schwarz-weiß) — gemessen, nicht von Hand
+        // die Buntheit verriete die Seite an der Form: ein schwarz-weißes Foto neben einem farbigen Spiel-Bild — und eine farbige Karte neben
+        // einer grauen Schummerung (planet.geologie.platten#1: beide Seiten grau) — gemessen an der Spiel-Seite, nicht von Hand
+        const spielBunt = [];
+        for (const x of spiel) spielBunt.push(await B.bunt(x.b));
         const farbig = [];
-        for (const x of mische(fotos, zufall(saat))) if ((await B.bunt(fs.readFileSync(x.pfad))) >= BUNT_MIN) farbig.push(x);
+        for (const x of mische(fotos, zufall(saat))) if (gleicheBuntheit(spielBunt, await B.bunt(fs.readFileSync(x.pfad)))) farbig.push(x);
         const n = Math.min(spiel.length, farbig.length);
-        if (n < P.MIN_PAARE) throw new Error("Korpus fehlt: " + id + " trägt " + farbig.length + " farbige Fotos des Motivs < " + P.MIN_PAARE + " (Sätze " + zeile.saetze.join(", ") + ")");
+        if (n < P.MIN_PAARE) throw new Error("Korpus fehlt: " + id + " trägt " + farbig.length + " Fotos des Motivs in der Buntheit der Spiel-Seite (" + (spielGrau(spielBunt) ? "grau" : "farbig") + ") < " + P.MIN_PAARE + " (Sätze " + zeile.saetze.join(", ") + ")");
         // die Fang-Fotos: zuerst die unbenutzten, sonst vom Anfang (ein Foto steht dann in zwei Aufgaben, nie in derselben)
         const fang = farbig.slice(n).concat(farbig).slice(0, FANG);
         const kennung = arg("--kennung") || id.replace("#", "."), pd = path.join(aus, "paare", kennung), blattW = path.join(aus, "blatt", kennung), zuW = path.join(zuWurzel, kennung), kontaktW = path.join(aus, "kontakt", kennung);
@@ -146,4 +149,22 @@ async function klasseBlatt(arg, P, bild, z, id, ziel, aus, zuWurzel, saat) {
     }
     return 0;
 }
-if (require.main === module) haupt(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 2; });
+// DIE BUNTHEIT DER SPIEL-SEITE (29.11.): ist der Median der Spiel-Bilder grau (< BUNT_MIN), tragen nur graue Fotos, sonst nur farbige —
+// dieselbe Schwelle, eine Regel für beide Fälle
+const median = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : 0; };
+const spielGrau = (spielBunt) => median(spielBunt) < BUNT_MIN;
+const gleicheBuntheit = (spielBunt, fotoBunt) => (spielGrau(spielBunt) ? fotoBunt < BUNT_MIN : fotoBunt >= BUNT_MIN);
+function selbsttest() {
+    const farbigesSpiel = [20, 31, 4, 18], grauesSpiel = [0, 0, 0.4, 0], F = [
+        ["farbiges Spiel: ein farbiges Foto trägt, ein schwarz-weißes nicht (die Regel vor dem 29.11.)", gleicheBuntheit(farbigesSpiel, 12) && !gleicheBuntheit(farbigesSpiel, 1)],
+        ["graues Spiel (Schummerung): ein graues Raster-Bild trägt, eine farbige Karte nicht", gleicheBuntheit(grauesSpiel, 0) && !gleicheBuntheit(grauesSpiel, 25)],
+        ["Attrappe der alten Regel (nur ≥ BUNT_MIN): an grauem Spiel fiele jedes graue Foto — ROT", !(0 >= BUNT_MIN) && gleicheBuntheit(grauesSpiel, 0)],
+    ];
+    for (const x of F) console.log((x[1] ? "GRÜN " : "ROT  ") + x[0]);
+    const rot = F.filter((x) => !x[1]).length;
+    console.log(F.length - rot + " GRÜN · " + rot + " ROT");
+    return rot ? 1 : 0;
+}
+if (require.main === module && process.argv.includes("--selftest")) process.exitCode = selbsttest();
+else if (require.main === module) haupt(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 2; });
+module.exports = { gleicheBuntheit, spielGrau };
