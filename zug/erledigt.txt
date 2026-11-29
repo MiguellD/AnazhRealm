@@ -3180,3 +3180,4 @@ omen-gtx-gtx-6a96e908-w072354-1-6a96e908 ROT 0 GRÜN / 1 ROT / 1 UNGEMESSEN · R
 2026-11-29 07:45 landung Runde 51 am 6a96e908: misst 9 von 230 Stationen (vorn; 41 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
 2026-11-29 07:48 RUNDE 51 ALARM gtx: ohne Fortschritt seit 16 min (laeuft, 41/230, Station karte2.same.massstab.sprung#1, Kopf 6a96e908) — gesehen von radeon (radeon-dienst)
 2026-11-29 07:52 RUNDE 51 ALARM radeon: RADEON: 3 Messungen ungepusht seit 00:00 — durch 50/50, Station -, Kopf 6a96e908; die Runde setzt an derselben Station fort — gesehen von radeon (radeon-dienst)
+2026-11-29 08:05 RUNDE 51 ALARM gtx: ohne Fortschritt seit 16 min (laeuft, 43/230, Station karte2.leben.kopplung.stadt-im-netz#2, Kopf 6a96e908) — gesehen von radeon (radeon-dienst)
