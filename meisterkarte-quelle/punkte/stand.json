@@ -9456,7 +9456,7 @@
   },
   "karte2.erleben.sinne.hoeren": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert — zuletzt an 6a96e908: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.hoeren#1",
@@ -9474,7 +9474,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien",
+     "grund": "Station seit der Messung geändert — zuletzt an 6a96e908: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien",
      "ungemessen": true,
      "beide": true
     },
@@ -37317,7 +37317,7 @@
   },
   "karte2.same.preis.zugang": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 0 harte UI-Zeilen im DOM von 635 Zeilen (625 aus der Tafel, 10 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] amd/rdna-3 an a635bfee radeon · gehalten: 0 harte UI-Zeilen im DOM von 637 Zeilen (625 aus der Tafel, 12 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] nvidia/pascal an fe885d9d gtx — offen: karte2.same.preis.zugang#2 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.preis.zugang#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: Last: Referenz f 1,586 (Faden 1,443 · alle Kerne 1,586; vor 124,1/350,4 ms, nach 128,7/256,1 ms, Ruhe 89,2/220,9 ms seit 2026-11-17) · fremd: Explorer.EXE 1,1 CPU-s · git -C AnazhRealm-OMEN/AnazhRealm · karte2.same.preis.zugang#3 radeon: ungemessen (R10) · karte2.same.preis.zugang#3 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#4 radeon: ungemessen (R10) · karte2.same.preis.zugang#4 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#5 radeon: ungemessen (R10) · karte2.same.preis.zugang#5 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#6 radeon: ungemessen (R10) · karte2.same.preis.zugang#6 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#7 radeon: ungemessen (R10) · karte2.same.preis.zugang#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 0 harte UI-Zeilen im DOM von 635 Zeilen (625 aus der Tafel, 10 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] amd/rdna-3 an a635bfee radeon · gehalten: 0 harte UI-Zeilen im DOM von 637 Zeilen (625 aus der Tafel, 12 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] nvidia/pascal an fe885d9d gtx — offen: karte2.same.preis.zugang#2 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.preis.zugang#2 gtx: Station seit der Messung geändert — zuletzt an 6a96e908: Last: Referenz f 1,21 (Faden 1,084 · alle Kerne 1,21; vor 97,2/267,1 ms, nach 93,6/267,2 ms, Ruhe 89,7/220,9 ms seit 2026-11-27) · fremd: Explorer.EXE 0,7 CPU-s · claude.exe --output-format stream-jso · karte2.same.preis.zugang#3 radeon: ungemessen (R10) · karte2.same.preis.zugang#3 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#4 radeon: ungemessen (R10) · karte2.same.preis.zugang#4 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#5 radeon: ungemessen (R10) · karte2.same.preis.zugang#5 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#6 radeon: ungemessen (R10) · karte2.same.preis.zugang#6 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#7 radeon: ungemessen (R10) · karte2.same.preis.zugang#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.zugang#1",
@@ -37356,7 +37356,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: Last: Referenz f 1,586 (Faden 1,443 · alle Kerne 1,586; vor 124,1/350,4 ms, nach 128,7/256,1 ms, Ruhe 89,2/220,9 ms seit 2026-11-17) · fremd: Explorer.EXE 1,1 CPU-s · git -C AnazhRealm-OMEN/AnazhRealm",
+     "grund": "Station seit der Messung geändert — zuletzt an 6a96e908: Last: Referenz f 1,21 (Faden 1,084 · alle Kerne 1,21; vor 97,2/267,1 ms, nach 93,6/267,2 ms, Ruhe 89,7/220,9 ms seit 2026-11-27) · fremd: Explorer.EXE 0,7 CPU-s · claude.exe --output-format stream-jso",
      "ungemessen": true
     },
     {
@@ -37633,7 +37633,7 @@
   "ohne": 3343
  },
  "kopfVoll": "0318bc051717491f153b1893b754bc2ea83f1eb6",
- "zeit": "2026-11-29T05:06:58.489Z",
+ "zeit": "2026-11-29T05:33:33.957Z",
  "vorher": "0318bc05",
  "bilanz": {
   "gewinn": [],
