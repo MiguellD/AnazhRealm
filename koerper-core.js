@@ -5900,7 +5900,10 @@
     // äußersten Haus), auf dem Strahl vom Kern des Plans durch ihn — dort, wo die Äcker enden, beginnt der Wald (phyto `forestOrt`:
     // der Saum am Rand der Siedlung); das Ufer reicht der Wirt (`wild.ufer`, plan-lokal: der nächste Punkt eines Gewässers, das
     // nur er kennt) — ohne Gewässer kein Ufer und kein Fischer.
-    function tagesOrte(plan, steht, wild) {
+    // DER ACKER, DER LIEGT (getreide-feld): `feldLiegt(j)` (ohne: jeder) ist das Urteil des Wirts, ob der Acker j des Plans in der
+    // Welt liegt (Land und Wuchs — `_ackerLiegt`; den Hang urteilt der Plan); ein Acker, den der Wirt verwirft, ist kein Ort — bis hier arbeiteten
+    // Bewohner auf den Äckern am Steilhang, die das Register nicht mehr malt (am Messort dorf 7 von 10).
+    function tagesOrte(plan, steht, wild, feldLiegt) {
         var A = TAGES_GESETZ.angebot;
         var von = function (art) {
             return Object.prototype.hasOwnProperty.call(A, art) ? A[art] : A.sonst;
@@ -5923,7 +5926,8 @@
         }
         var fe = (plan && plan.felder) || [];
         for (var j = 0; j < fe.length; j++)
-            if (fe[j] && isFinite(fe[j].cx) && isFinite(fe[j].ex)) aus.push({ art: "feld", feld: j, x: fe[j].cx, z: fe[j].cz, bietet: A.feld });
+            if (fe[j] && isFinite(fe[j].cx) && isFinite(fe[j].ex) && (!feldLiegt || feldLiegt(j)))
+                aus.push({ art: "feld", feld: j, x: fe[j].cx, z: fe[j].cz, bietet: A.feld });
         var rand = null,
             rM = 0;
         for (var r = 0; r < aus.length; r++) {
