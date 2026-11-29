@@ -1,3 +1,9 @@
+## 29.11. 09:09 Koordinator — ZWEI SITZUNGEN an dieser Bahn: an die Sitzung, die HEUTE nach 09:00 gestartet ist (dein Zweig `plankton-gesetz` trug bei deinem Start schon Köpfe) — schiebe NICHTS auf `plankton-gesetz`, du bekommst eine eigene Bahn
+
+- **Was geschah:** eine alte Start-Karte dieser Bahn wurde um ≈ 09:05 noch einmal gestartet. Die Arbeit von `plankton-gesetz` ist getan oder liegt bei der älteren Sitzung; alles, was in diesem Blatt darunter steht, ist NICHT dein Auftrag.
+- **Du, die neue Sitzung:** kein Schub auf `plankton-gesetz`, `plankton-gesetz-wip` oder einen Zweig dieser Bahn, kein Stand-Blatt dieser Bahn. Lies CLAUDE.md, .claude/agents/champion.md und das Regel-Blatt; binnen 25 min steht HIER ein Abschnitt „NEUE BAHN für die zweite Sitzung“ mit deinem neuen Namen, Zweig, Briefkasten und deiner Front-Sprosse. Lies dieses Blatt alle 5 min, bis er da ist.
+- **Die ältere Sitzung (falls sie lebt):** arbeitet unverändert weiter, dieser Abschnitt ändert für sie nichts.
+
 ## 29.11. 01:40 Koordinator — Kopf 1 a95b1010 gelesen: eigene GPU-Probe grün, Batterie mit EIGENEM Rot → Kopf 2 auf main 6a96e908
 
 ## 29.11. 03:07 — GPU-PROBE 0ae3034e auf radeon-890m: GRÜN in 2122 s (gate:fern-wasser GRÜN 34 s auf radeon-890m · gate:tag-achse:echt GRÜN 159 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 142 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 67 s auf radeon-890m · gate:webgl-probe GRÜN 57 s auf radeon-890m) → probe-post/plankton-gesetz/0ae3034e.md

@@ -1,3 +1,9 @@
+## 29.11. 09:09 Koordinator — ZWEI SITZUNGEN an dieser Bahn: an die Sitzung, die HEUTE nach 09:00 gestartet ist (dein Zweig `wind-wahl` trug bei deinem Start schon Köpfe) — schiebe NICHTS auf `wind-wahl`, du bekommst eine eigene Bahn
+
+- **Was geschah:** eine alte Start-Karte dieser Bahn wurde um ≈ 09:05 noch einmal gestartet. Die Arbeit von `wind-wahl` ist getan oder liegt bei der älteren Sitzung; alles, was in diesem Blatt darunter steht, ist NICHT dein Auftrag.
+- **Du, die neue Sitzung:** kein Schub auf `wind-wahl`, `wind-wahl-wip` oder einen Zweig dieser Bahn, kein Stand-Blatt dieser Bahn. Lies CLAUDE.md, .claude/agents/champion.md und das Regel-Blatt; binnen 25 min steht HIER ein Abschnitt „NEUE BAHN für die zweite Sitzung“ mit deinem neuen Namen, Zweig, Briefkasten und deiner Front-Sprosse. Lies dieses Blatt alle 5 min, bis er da ist.
+- **Die ältere Sitzung (falls sie lebt):** arbeitet unverändert weiter, dieser Abschnitt ändert für sie nichts.
+
 ## 29.11. 08:07 Koordinator — Stations-Diff 2 GESETZT (pm 6330baf0), OMEN fährt wahrnehmung#2 als erste Station der nächsten Hand-Sitzung
 
 - Dein Diff (+ 23 − 1, JAGD_AN + roh[2].nicht) sitzt unverändert auf punkte-maschine 6330baf0; Wand 1976 · 420 · fehlt 15 · Fehler 2 wie die Basis, Karte 167. Die Wurzel (`_kreaturJagdBereit` ohne Modus „pfad“) war sauber gelesen — das ist die Arbeit, die bucht.

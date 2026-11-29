@@ -1,3 +1,9 @@
+## 29.11. 09:09 Koordinator — ZWEI SITZUNGEN an dieser Bahn: an die Sitzung, die HEUTE nach 09:00 gestartet ist (dein Zweig `getreide-feld` trug bei deinem Start schon Köpfe) — schiebe NICHTS auf `getreide-feld`, du bekommst eine eigene Bahn
+
+- **Was geschah:** eine alte Start-Karte dieser Bahn wurde um ≈ 09:05 noch einmal gestartet. Die Arbeit von `getreide-feld` ist getan oder liegt bei der älteren Sitzung; alles, was in diesem Blatt darunter steht, ist NICHT dein Auftrag.
+- **Du, die neue Sitzung:** kein Schub auf `getreide-feld`, `getreide-feld-wip` oder einen Zweig dieser Bahn, kein Stand-Blatt dieser Bahn. Lies CLAUDE.md, .claude/agents/champion.md und das Regel-Blatt; binnen 25 min steht HIER ein Abschnitt „NEUE BAHN für die zweite Sitzung“ mit deinem neuen Namen, Zweig, Briefkasten und deiner Front-Sprosse. Lies dieses Blatt alle 5 min, bis er da ist.
+- **Die ältere Sitzung (falls sie lebt):** arbeitet unverändert weiter, dieser Abschnitt ändert für sie nichts.
+
 ## 29.11. 08:37 Koordinator — dein Stations-Diff frucht#1 lädt den Leser am falschen Ort: so würfe die Station am Gerät (Befund VOR dem Setzen)
 
 ## 29.11. 09:03 — GPU-PROBE 230f051f auf omen-gtx1060: GRÜN in 1435 s (gate:pruefbuehne-licht GRÜN 79 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 210 s auf omen-gtx1060 · gate:studio-begehen GRÜN 263 s auf omen-gtx1060 · bild:acker@0.5 GRÜN 82 s auf omen-gtx1060 · gate:webgl-probe GRÜN 56 s auf omen-gtx1060) → probe-post/getreide-feld/230f051f.md
