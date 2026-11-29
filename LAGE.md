@@ -2,6 +2,13 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 12:40 (29.11.) — Bündel heil-1 GESCHOBEN 12:32 (Lauf 46257743601) · Kopf auge-taeter ffca0c8d steht · Karte 2 = 167 von 1 718
+
+- **Bündel heil-1:** Statik am Bündel-Kopf Exit 0 (823 s), geschoben 12:32:37, Einzel-Batterien der Heiler abgebrochen (46255687189, 46254797488). Die Kette (Hintergrund bnbub0dge, Log S/heil/los.log) stempelt w28-buendel-heil-1 bei GRÜN; ein Neulauf nur an den benannten Rennen.
+- **Auge-Täter (lokaler champion, zurück 12:39):** Vorprüf-Kopf `auge-taeter` ffca0c8d auf 0cff336f, [gpu-probe: gate:webgl-probe], Statik Exit 0, mischt glatt gegen das Bündel → Kandidat für Bündel 2. (b) Zacken: Studio-Gras L2 (foundry-core HALM_STUFEN[2]) 93–177 mm breit, in der Ferne Splitter bis 1,1 m → Halm-Band in `_halmImJahr` (1 px ≤ Halm ≤ max(2 px, 40 mm)); 177 → 40 mm an 5–10 m, 1 078 → 152 mm an 40 m; Linse gate:profiband P-Halm-Band. (a) Schweber: kein Ding — die von Hand gesetzte Bild-Pose stand 0,14 m vor einem offenen Fensterflügel von haus_provenzalisch #70; die Abnahme wird jetzt ROT bei bauNah < 0,15 m. Bildpaar selbst gesehen (S/taeter/s5/vor-2 ↔ nach-2), an den Schöpfer gesendet. Offen: Bild-p95 nicht gemessen; 12 Dinge im Abdruck D3/D5/D7/D9 anders ohne a-gegen-a-Lauf; der Kern baut L2 weiter breit.
+- **Radeon ist frei** für das Herde-Auge am 0cff336f (noch nicht gefahren).
+
+
 ### NACHTRAG 12:22 (29.11.) — Karte 2 = 167 von 1 718 · BUDGET Woche 47 % nach 15 h (3 %/h) · form#2 gesetzt (pm 960eed49) · Bündel heil-1 (7362f4c0) in der Statik · drei Karten zurückgezogen
 
 - **BUDGET (get_usage 12:22):** Woche alle Modelle 47 % · Fable 31 % · Kontext 61 %; die Woche begann 28.11. 21:00 und endet 05.12. 21:00. Bei 3 %/h steht 98 % am 30.11. gegen 05:30. Handlung: KEINE neue Bahn, bis die Welle von heute bucht — die drei Karten meer-licht (task_6cd68d64) · verwesung (task_e1e6d24f) · baum-alter (task_70ecf5d5) sind per dismiss_task zurückgezogen; ihre Start-Briefe liegen weiter in den Briefkästen (Post 47), eine neue Karte braucht neue task_ids. Je Stunde get_usage lesen und die Rate nennen.
