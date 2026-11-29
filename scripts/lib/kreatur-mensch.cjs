@@ -375,7 +375,7 @@ async function menschBuehnen() {
             if (!voll) {
                 // DER WARTENDE IM WEG (`_bewohnerSteht`: wer wartet, steht): vor dem Tag, um 8,5 Uhr, stellt die Probe je
                 // Gehenden mit Vorrang (bis 4; das Bein zum nächsten Punkt ≥ 4 m, frei von jeder Wand, 1 m beiderseits) einen
-                // anderen Gehenden 1,2 m vor ihn auf das Bein — er wartet in seiner Frist (Weg, Tempo 0/0, `halte`), ohne
+                // anderen Gehenden knapp zwei Kapseln vor ihn auf das Bein (`vorM`, wie die 0,72 m von wohnhaus #651003) — er wartet in seiner Frist (Weg, Tempo 0/0, `halte`), ohne
                 // Rückstand; der mit Vorrang liegt 60 s hinter seinem Tag. Nach 6 Spielminuten ist jeder an ihm vorbei. Bis zum
                 // Gesetz ging der mit Vorrang durch den Wartenden, als wiche er, die Wache hielt ihn, kein Umweg kannte ihn
                 // (Stadt, main e80f9c5d: kind #304883 vor wohnhaus #651003 um 8,76 Uhr — die Begegnung kam nur am Tag des
@@ -386,7 +386,7 @@ async function menschBuehnen() {
                 if (hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
                 await uhrAuf(8.5, `bewohner: ${ort} der Wartende`, da, 4 * nH);
                 const geher = S.liste.filter((b) => b.leib && !b.drinnen && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null); // prettier-ignore
-                const frei = (P) => !r._bewohnerWand(P, P, true);
+                const [frei, vorM] = [(P) => !r._bewohnerWand(P, P, true), 2 * A.PLAYER_WALL_RADIUS + 0.02];
                 const [szenen, belegt] = [[], new Set()];
                 for (const a of geher) {
                     if (szenen.length >= 4 || belegt.has(a)) continue;
@@ -396,7 +396,7 @@ async function menschBuehnen() {
                     const [dx, dz] = [(q.x - p.x) / L, (q.z - p.z) / L];
                     const um = [0, 1, 2, 3].flatMap((s) => [-1, 1].map((k) => ({ x: p.x + dx * s - dz * k, z: p.z + dz * s + dx * k }))); // prettier-ignore
                     if (!um.every(frei) || um.some((P) => r._bewohnerWand(p, P))) continue;
-                    const W = { x: p.x + dx * 1.2, z: p.z + dz * 1.2 };
+                    const W = { x: p.x + dx * vorM, z: p.z + dz * vorM };
                     const w = geher.find((o) => o !== a && !belegt.has(o) && S.liste.every((x) => x === a || x === o || x.drinnen || !x.leib || ab(x.leib.position, W) > 3)); // prettier-ignore
                     if (!w) continue;
                     belegt.add(a).add(w);
@@ -410,7 +410,7 @@ async function menschBuehnen() {
                 wartende = {
                     n: szenen.length,
                     stehen: szenen
-                        .filter(({ a, p, d, wegA }) => a.weg === wegA && (a.leib.position.x - p.x) * d[0] + (a.leib.position.z - p.z) * d[1] < 2.2) // prettier-ignore
+                        .filter(({ a, p, d, wegA }) => a.weg === wegA && (a.leib.position.x - p.x) * d[0] + (a.leib.position.z - p.z) * d[1] < vorM + 1) // prettier-ignore
                         .map(({ a, w }) => `${wer(a)} ${q3(ab(a.leib.position, w.leib.position))} m vor ${wer(w)}, der wartet`),
                 };
                 for (const { a, w, zielUhr } of szenen) [a.zielUhr, w.zielUhr, w.frist] = [...zielUhr, null];
