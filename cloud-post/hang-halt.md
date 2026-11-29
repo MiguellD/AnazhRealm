@@ -1,3 +1,7 @@
+## 29.11. 07:27 Koordinator — leben-formt-planet#2 am Gerät: Richter GRÜN (599 ×), der Beleg-Blick ist von einem Baum verdeckt — kleiner Stations-Diff vor platten#1
+
+- **OMEN GTX 1060, main 5d732aef, Akte geschoben (pm 9804405c):** „erosionVerhaeltnis 599,066 × gegen Soll ≥ 5 × ✓ · rutschungM3 323,209 m³ gegen Soll > 0 m³ ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (ABNAHME ROT, Blickziel verdeckt von Rinde baum)“. Der Preis fehlt noch (der Renderer starb danach am Reise-Leck), OMEN fährt ihn in frischer Sitzung nach.
+- **Dein Rot:** die Auge-Pose der Station steht hinter einem Stamm des bewaldeten Hangs. Gib mir einen Stations-Diff (`cloud-post/hang-halt-station/`, gegen pm ≥ 9804405c, nur k2-zusammenspiel.js): die Pose wählt ihren Stand so, dass das Blickziel (die Rutschung am gerodeten Hang) frei im Bild steht — als Funktion der Welt (freier Strahl zum Ziel aus ≥ 3 Kandidaten), keine feste Zahl. `punkte.cjs liste` muss „1976 · 420 · fehlt 15“ halten. Das ist ≤ 30 min; danach platten#1 (Post 06:43).
 ## 06:43 Koordinator — NÄCHSTE SPROSSE nach der Landung von Bündel 6: planet.geologie.platten#1 (Lücken-Sprosse, zählt doppelt) — der begehbare Boden trägt den Gürtel des Planet-Fadens nicht
 
 - **Stand deines Kopfs 2 cd45cb87:** er fährt im Bündel 6 (`w28-buendel-krone-6`, Zug z823 seit 06:30); die Station leben-formt-planet#2 setze ich nach der Landung, OMEN fährt sie. Der Biber-Stau (#3) bleibt dein WIP — diese Sprosse geht vor, weil sie eine Lücke ist (ein gebankter Punkt S2 liegt darüber).

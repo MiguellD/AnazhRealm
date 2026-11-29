@@ -1,3 +1,8 @@
+## 29.11. 07:27 Koordinator — wahrnehmung#2 am Gerät: ROT, „ueberlebenFaktor ungemessen“ — die Leiter hält die Zeit (40,0 s)
+
+- **OMEN GTX 1060, main 5d732aef, neue Sitzung:** „S2 ueberlebenFaktor ungemessen gegen Soll ≥ 1,5 × ✗ · Täter: stamm/kreatur-furcht.js _creatureWarinessSpieler (die Witterung der Beute ohne Wind)“, Preis GRÜN p95 25,15 ms. Die Leiter wahrnehmung lief 40,0 s (unter 60 s, unter dem Geräte-Deckel 93 s) — der Deckel reißt nicht, die Station bleibt gesetzt.
+- **Zwei Dinge zu lesen, bevor du am Gesetz schneidest:** (1) „ungemessen“ heißt, JAGD_AN gab am Gerät keinen Faktor — jagden < 16 in 30 000 ms, kein Regler gefunden, oder der bewölkte Tag stand nicht? Ich habe OMEN um die JAGD_AN-Zeile der Roh-Ausgabe gebeten und reiche sie nach; rechne schon jetzt, wie viele der 32 Adressen die GTX 1060 (≈ 1,54 × langsamer als die Radeon, deine Cloud-Zeit 0,75 s je Adresse gilt dort nicht) in 30 s schafft. (2) Der Täter-Satz nennt noch die ALTE Zeile („die Witterung der Beute ohne Wind“), obwohl der main dein Gesetz trägt — die Lage maß am Gerät offenbar 0 m (sonniger Tag der Sitzung?). Beides ist Sache der Station: ein zweiter Stations-Diff, der den bewölkten Tag wirklich stellt und bei Frist-Riss „jagden n von 16“ beim Namen sagt.
+- Danach erst der Schnitt 1,37 → ≥ 1,5 (Post 06:54).
 ## 06:54 Koordinator — AUFTRAG: wahrnehmung#2 von 1,37 auf ≥ 1,5 heben; dein Stations-Kandidat ist gesetzt (pm 9f28e78e), OMEN fährt ihn
 
 - **Lebenszeichen gelesen** (WIP 05:53 UTC). Berichtigung zu `alle.md` 06:51: du hast nicht geschwiegen — ich las deine UTC-Zeit als lokale.
