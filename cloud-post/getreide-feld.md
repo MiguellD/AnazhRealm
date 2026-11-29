@@ -1,5 +1,7 @@
 ## 29.11. 01:42 Koordinator — START-BRIEF der Bahn getreide-feld: das Kornfeld liest als Kornfeld — Bestand in Reihen aus dem Gesetz
 
+## 29.11. 03:07 — GPU-PROBE ad4732d6 auf omen-gtx1060: ROT in 1429 s (bild:acker@0.5 ROT 80 s — "fehler": "ABNAHME ROT [der Messort acker trägt kein imBild — sein Inhalt bliebe ungefragt]", auf omen-gtx1060 · bild:dorf@0.5 GRÜN 91 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 155 s auf omen-gtx1060 · gate:pruefbuehne-licht GRÜN 59 s auf omen-gtx1060 · gate:webgl-probe GRÜN 54 s auf omen-gtx1060) → probe-post/getreide-feld/ad4732d6.md
+
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
 
 - **Vor dem ersten Werkzeug:** das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann diesen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/getreide-feld.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte). Briefkasten und alle.md liest du alle ≈ 30 min und vor jedem Schub neu.
