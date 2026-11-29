@@ -5568,10 +5568,10 @@
     "kriterien": 84,
     "sprossen": 569,
     "heute": 59,
-    "kern": 1,
-    "kernDazu": 1,
+    "kern": 3,
+    "kernDazu": 3,
     "anteilHeute": 9.9,
-    "anteilKern": 0.1
+    "anteilKern": 0.6
    },
    "perspektiven": [
     {
@@ -6040,7 +6040,7 @@
       }
      ],
      "heute": 0,
-     "kern": 0,
+     "kern": 1,
      "fuss": "gemessen",
      "beleg": "zehn Bewegungs-Profile an Bewohnern (tagesHaltung koerper-core.js:4972, _bewohnerGemuet siedlung-bewohner.js:1864), ungemessen; Fuß gleitet 3,1–3,4 cm (leib.K2 ROT)",
      "alt": [
@@ -8680,7 +8680,7 @@
       }
      ],
      "heute": 0,
-     "kern": 0,
+     "kern": 1,
      "fuss": "gemessen",
      "beleg": "Welt 14.11.: Häuser lesen als weiße Kästen mit Fenstern; Labor ↔ Welt 0,788 (studios.K4); Pop 2,30 px am Labor-Haus",
      "alt": [
@@ -20101,10 +20101,10 @@
   "sprossen": 1718,
   "heute": 162,
   "davonKopplungen": 33,
-  "kern": 1,
-  "kernDazu": 1,
+  "kern": 3,
+  "kernDazu": 3,
   "anteilHeute": 8.4,
-  "anteilKern": 0,
+  "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
   "fuss": {
