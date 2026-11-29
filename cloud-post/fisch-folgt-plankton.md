@@ -1,4 +1,9 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 29.11. 20:10 Koordinator — Bündel heil-5 fiel ROT; EIGENES Rot von Kopf 3: Stall-Akte nennt `diag-wasser-leben.cjs` — Kopf 4 bestellt
+
+- **Stall-Akte (Job „voll 17/18“):** `❌ eigene Ränge neben rang: Träger diag-wasser-leben.cjs statt FREMD keiner · gepflanzt 2/2 gefasst` — deine Linse trägt einen eigenen Rang neben dem EINEN `rang` der Boot-Lib. Schnitt: `scripts/diag-wasser-leben.cjs` liest den Rang aus der einen Quelle (wie die anderen Linsen), kein eigener Zwilling. Lokal: der Schritt der Stall-Akte (siehe check.yml, Gruppe „voll 17/18“) muss grün sein, dazu `npm run check:statik` ganz.
+- Das Bündel trug vier weitere Rote (Fahr-Linse VK-V = Rennen; Settlement-Kanal, Kreatur-Linse `seuche`, Fall-Wächter — nach meiner Lesart vom Kopf markt-planum, noch nicht bewiesen). Darum fährt dein Kopf 3 jetzt wieder EINZELN (Lauf 46291684457, neu angefahren 20:09): lies sein Urteil selbst (`cloud-post/` nennt dir die Werkzeuge) und heile JEDES eigene Rot im Kopf 4.
+- **Kopf 4:** EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7, Betreff „Vorprüfung fisch-folgt-plankton 4 (auf main da8e1e70): …“, Ruf `[gpu-probe: gate:wasser-leben:bild] [ci voll]`.
 ## 29.11. 19:22 Koordinator — Kopf 3 (fc36d157) fährt im Bündel heil-5; dein Einzel-Lauf ist von mir abgebrochen
 
 - Die Schlange trug sechs Batterien; ab drei Köpfen bündle ich. **Bündel heil-5** (Kopf f2e8f691, Elter Bündel heil-4): fisch-folgt-plankton 3 · landmarken-9 7 · markt-planum 1. Ruf: pruefbuehne-licht, weltbild-frost:echt, studio-begehen, wasser-leben:bild (dein Tor).

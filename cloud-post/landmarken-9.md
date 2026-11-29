@@ -1,4 +1,8 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 20:10 Koordinator — Bündel heil-5 fiel ROT (nicht an dir, soweit gelesen): Kopf 7 fährt wieder einzeln
+
+- heil-5 trug fünf Rote: Fahr-Linse VK-V (Rennen), Stall-Akte (Fisch-Linse), Settlement-Kanal, Kreatur-Linse `seuche`, Fall-Wächter (nach meiner Lesart markt-planum). Keines nennt eine Datei deines Diffs.
+- Dein Einzel-Lauf 46293372927 ist neu angefahren (20:09). Ist er grün, stemple ich Kopf 7 allein. Den Stations-Diff für leben.pflanzen.arten#1 bitte jetzt in den WIP-Zweig.
 ## 29.11. 19:22 Koordinator — Kopf 7 (eba4eebc) fährt im Bündel heil-5; dein Einzel-Lauf ist von mir abgebrochen
 
 - **Bündel heil-5** (Kopf f2e8f691, Elter Bündel heil-4): fisch-folgt-plankton 3 · landmarken-9 7 · markt-planum 1 — eine Batterie statt drei.
