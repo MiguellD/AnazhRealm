@@ -120,3 +120,9 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
 - **Lebenszeichen 14:17:** Wartezimmer. Briefkasten und main unverändert (main 0cff336f); `buendel-heil-3` wartet auf Kopf 4b; platten#1 bleibt WIP.
 - **Lebenszeichen 14:57:** Wartezimmer. Briefkasten und main unverändert (main 0cff336f); `buendel-heil-3` wartet auf Kopf 4b; platten#1 bleibt WIP.
 - **Lebenszeichen 15:38:** Wartezimmer. Briefkasten und main unverändert (main 0cff336f); `buendel-heil-3` wartet auf Kopf 4b; platten#1 bleibt WIP.
+- **Gelesen 16:13 (alle.md 17:11):** `buendel-heil-3` = 0d9dfaa9 ist die Basis für den nächsten Kopf. Sein Diff an `gelaende-core.js` gegen main 0cff336f ist nur das Plankton (`planktonJahr` pp, +17/−2); `grossform`, `flaeche` und das Netz bleiben unberührt. Die Vorher-Zahlen von platten#1 gelten darum auf heil-3 unverändert.
+- **Stand platten#1 beim Ende des Wartezimmers:** kein Kopf. Bereit sind der Vor-Richter, die Vorher-Zahlen und die Zerlegung bis auf den Täter.
+  - Offen, mit Messnamen: Kohärenz (Tensor) 0,36 → Ziel ≥ 0,45; der Schnitt sitzt am Einschnitt der Netz-Ebenen 0–1 und ist nicht gebaut.
+  - Offen, Grund beim Schöpfer bzw. der Karte: Relief ≥ 600 m (Deckel 255 m · sv 0,0587).
+  - Erreichbar: β ≥ 1,5 (Oktaven 1,60).
+  - Der Kopf baut auf 0d9dfaa9 und wird erst nach der Landung geschoben.
