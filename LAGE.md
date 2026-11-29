@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 29.11. 19:23 — heil-4 in der Batterie · heil-5 (Bündel auf Bündel) in der Statik · Karte 2: 167 von 1 718
+
+- **heil-4** Kopf f38be1a3 (auf main da8e1e70): heil-begegnung 1 · grossstadt-ferne 2 · klee-stickstoff 3. Geschoben 18:46, GPU-Probe 46291438497 grün, Batterie 46291438495 läuft; Kette fw5 stempelt `w28-buendel-heil-4` (Hintergrund-Lauf, Log `S/heil4/los.log`).
+- **heil-5** Kopf f2e8f691 (Elter f38be1a3): fisch-folgt-plankton 3 fc36d157 · landmarken-9 7 eba4eebc · markt-planum 1 9ed4d0aa. Statik im Baum auge-main, danach Schub + Kette (`S/heil5/los.sh`, Log `S/heil5/los.log`). Einzel-Läufe der drei Köpfe abgebrochen (19:22).
+- **bewohner-sohle 1** 4a93ef03: Bildpaar an den Schöpfer; Batterie ROT an EIGENEN Gliedern der Kreatur-Linse Teil 1 `bewohner`: Durchdringung 84 Takte in einer Wand (dorf) und 86 (Stadt) · Stand nach dem Gang 13 020 mm (jaeger #773347) und 3 264 mm (kind #651003) · Wiederkehr 13,02 m (jaeger #773347). Kopf 2 steht aus — der Macher wird fortgesetzt, sobald ≥ 8 GB frei sind (19:22: 7,4 GB). Log `S/h4/sohle-k1.log` Zeile 2438.
+- **markt-planum 1**: Saum des Platzes eben (4 487 → 0 von 10 264 Zellen); OFFEN der Erdbuckel (Zwickel zwischen Gasse 3 und 54, x 846–856, z 412–432, bis 1,9 m) → mensch.stadt.groesse#2; Bildpaar an den Schöpfer.
+- **Seuche Kopf 3**: lokaler Macher seit 18:41 (Baum buendel).
+- **OMEN 18:5x**: flucht-anschluss lokal ead9df72 auf da8e1e70 (creatures-Lap in der Flucht 601,9 → 166,5 ms/Takt), Abdruck stadt-voll ungemessen (neu mit --takte 60); Reihe: Akte wahrnehmung#2 → Vorab fisch Kandidat 2 → Schub flucht-anschluss → stand#1/spanne#1 → form#4.
+- **GTX 1050**: grossstadt-ferne Kopf 3 (Kisten-Baum, Fenster) begonnen 18:40.
+- **Runde 53** (Kopf 0cff336f): gtx 34/231, radeon 33/36 — kein Sprung.
+- **Budget 19:18:** Woche 59 % · Fable 39 %.
+
 ### NACHTRAG 29.11. 18:39 — heil-3 GELANDET (main da8e1e70, V18.546.472, 18:33) · heil-4 fährt · Karte 2: 167 von 1 718
 
 - **Landung:** Bündel heil-3 Kopf 1 0d9dfaa9 (Batterie 46269981032 Versuch 3: 21 von 21). Der erste Stempel 437bac46 stand am Zug („Probe-Tag ohne gate:studio-begehen“, mein Ruf trug vier freie Tore). Heilung ohne vierte Batterie: Ruf-Kopf 4a02eaab (Probe studio-begehen grün) → Puls-Kopf 0da2d229 → Stempel 693e1aba (18:12) → Zug z829 18:14 → GELANDET 18:33. Riegel ab jetzt: `A/wz/pflicht-waende.cjs` vor jedem Bündel-Schub (in `S/heil4/los.sh`).
