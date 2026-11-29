@@ -115,4 +115,17 @@ Gemessen am Null-Renderer am Kopf 3 (main 0cff336f + Kopf 1 + netz#4), Heimat-Sa
 - Kopf 3 (netz#4) liegt auf buendel-heil-3 0d9dfaa9 bereit: check:statik ganz 0 (2 115 Zeilen) · format 0 · lint 0 Fehler ·
   fachwerk 0 · daten 0 · B15 GRÜN. Vorprüf-Kopf erst nach der Landung (Elter = neuer main).
 
+## Kopf 3 geschoben: fc36d157 auf main da8e1e70 (Zweig fisch-folgt-plankton-kopf3)
+
+- Nach der Landung von heil-3 (Brief 18:39): EIN Commit, Elter main da8e1e70, Zweig `fisch-folgt-plankton-kopf3` — der Zweig
+  `fisch-folgt-plankton` steht an c6bc6681 und wird nicht überschrieben (kein Force; dieselbe Form wie wetter-lagen-kopf13).
+- Vorher am main da8e1e70: `netz#4 · ROT · S4 Umfang nicht erzeugbar: eine Größenklasse im Wasser (die Forelle 0.3 m)`; nachher am
+  Kopf `netz#4 · GRÜN · S4 steigung -0,939 gegen Soll -1 ± 0,2 ✓`, netz#3 und rhythmen#3 GRÜN, Leiter 38 s.
+- Wände am Kopf: check:statik ganz 0 (2 115 Zeilen) · format 0 · lint 0 Fehler · fachwerk 0 · daten 0 · Selbsttest
+  diag-wasser-leben 32 s (B12–B15, zwölf Mutanten ROT, keine „greift 0×“) · fremde Mutanten auf dem geänderten Kern-Text 0.
+- Probe-Ruf `gate:wasser-leben:bild` (Tafel 24 s). Keine Pflicht-Wand des Zugs (kein stamm/siedlung-*, kein fachwerk-/samen-core,
+  kein bild-himmel/welt-licht). `probe-tag` des Zug-Werkzeugs ist in keinem lesbaren Zweig — die Tore nach den Pfaden gewählt.
+
+Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
+
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
