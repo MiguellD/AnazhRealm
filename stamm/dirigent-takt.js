@@ -1203,6 +1203,7 @@ class AnazhRealm_dirigent_takt {
         this._trittDerLeiber(); // der Gang der Leiber tritt den Pfad (stoffe.K4), an ihrer Lage vor dem Leib-Löser
         this._leibKontakte();
         this._freiSchritt(dt); // DER FREIE KÖRPER (physik.K3): Kiste, Fass — fallen, stapeln, gestoßen kippen
+        this._anlegerTakt(); // DER ANLEGER (siedlungslage#1): das Boot schwimmt am Spiegel, den der Fuß liest
         if (this.state._replayRec) this._replayCaptureFrame(dt);
         // Lockstep-MP: der Input dieses Fixed-Steps geht gebatcht übers P2P-Mesh; Peers simulieren den
         // Charakter durch DENSELBEN Schritt-Pfad. simTime reist im 1-Hz-Anker mit — der Ghost läuft auf
@@ -1733,14 +1734,17 @@ class AnazhRealm_dirigent_takt {
         this._bestaeuberTakt(delta); // die Bestäuber lesen Blüte, Wind, Feuchte und Tag (luftwasser.K4)
         this._perfSenseLap("creatures", _ct);
         // DER WETTER-ZUG AUF DER WELT-UHR (wetter.K1, feld.K2#2): je `WETTER_ZUG_SEK` (120 s) der Welt-Uhr (`spielZeit`) EIN Zug
-        // (`_wetterZugZiehen`). Steht das Wort des Spielers (`wetterWort`), ruht er; der Halt einer Messung verbraucht seinen Zug
-        // (danach steht das Wetter bis zum nächsten); er wartet auf die Bühne.
+        // (`_wetterZugZiehen`). Steht das Wort des Spielers (`wetterWort`) oder der Halt einer Messung, zählt er seinen Zug und
+        // zieht nicht (danach steht das Wetter bis zum nächsten): der Zug bleibt eine Funktion der Welt-Uhr, auch unter dem Wort,
+        // das jetzt auch sein Gesetz schreibt (wetter-ein-schreiber; vorher stand er unter dem Wort, und zwei Seiten mit Wort
+        // trugen denselben alten Zug, gleich welche Uhr galt — gate:mp-sync (e)(f) Selbsttest). Er wartet auf die Bühne.
         const st = this.state;
         this._pegelUhr(); // der Pegel folgt der Welt-Uhr: der Regen fließt über die Lag-Zeit seines Laufs ab, die Dürre senkt ihn
+        this._hangTakt(); // der Hang unter dem Regen: der Boden sättigt, ohne Wurzeln geht er ab (gelaende-core `HANG`)
         const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
-        if (st.wetterWort || zug === this._wetterZug || !this._buehneSteht()) return;
+        if (zug === this._wetterZug || !this._buehneSteht()) return;
         this._wetterZug = zug;
-        if (!this._messHalt()) this._wetterZugZiehen(zug);
+        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug);
     }
 
     // DER ZUG `zug` ZIEHT: das Wort des Wunschs der Welt aus dem Fenster des Zugs davor (`_wunschDesZugs` — Nexus, seine Gesetze,
@@ -2504,10 +2508,20 @@ class AnazhRealm_dirigent_takt {
         // 0.06·AMP, AMP=0.55), auf der Bild-Uhr wie uWindTime; uBend = Spieler/Ritt/nahe Kreaturen (`_tickGrasBend`).
         if (this.state.windUniforms) {
             this.state.windUniforms.uWindTime.value = bildZeit;
+            // die Böe zieht mit dem Wind (`_boePhase`, Taylor): dieselbe Phase wie `_windAt` auf der Bild-Uhr
+            this.state.windUniforms.uBoePhase.value = this._boePhase(bildZeit);
             const auge = (this.state.camera || this.state.playerMesh || { position: { x: 0, z: 0 } }).position;
             const w = this._windAt(auge.x, auge.z, bildZeit);
             this.state.windUniforms.uWindStrength.value = w.staerke * AnazhRealm.WEATHER_WIND_AMP;
             if (this.state.windUniforms.uWindDir) this.state.windUniforms.uWindDir.value.set(w.x, w.z);
+            // die Wetterseite des Stoffs (`uWetterVon`): gegen den Zug der Fronten, je Saat einmal (`_windUniformsEnsure`)
+            const wm = this.state.worldMeta;
+            if (wm && wm.seed && this._wetterVonSaat !== wm.seed && this.state.windUniforms.uWetterVon) {
+                const g = this._alterWind();
+                const l = Math.hypot(g.x, g.z) || 1;
+                this.state.windUniforms.uWetterVon.value.set(-g.x / l, 0, -g.z / l);
+                this._wetterVonSaat = wm.seed;
+            }
             this._tickGrasBend();
             this._tickHalmWelle();
         }
@@ -2541,7 +2555,7 @@ class AnazhRealm_dirigent_takt {
         }
         // Godray-Frame-Steuerung: Sonnen-Screen-Position + Pegel; headless fehlt `godrayUniforms` evtl.
         // Die Himmelskörper hängen schon an der Kamera (`_followCelestialBodies`) → `.project(camera)` gibt
-        // die NDC-Lage. Pegel = `_godrayScale` (perf) × `_godrayFrameGate` (Wetter/Höhe) × Sichtbarkeit
+        // die NDC-Lage. Pegel = `GODRAY.pegel` (das Licht, nie die Last) × `_godrayFrameGate` (Wetter/Höhe) × Sichtbarkeit
         // (Sonne vor der Kamera, im Bild, über dem Horizont).
         if (this.state.godrayUniforms && this.state.sunMesh && this.state.camera) {
             const gu = this.state.godrayUniforms;
@@ -2569,7 +2583,7 @@ class AnazhRealm_dirigent_takt {
             const sunVisible = sm(0.02, 0.25, facing) * onScreen;
             const weatherSun = this._weatherFieldFor(this.state.weather).sun;
             const gate = this._godrayFrameGate(sunDir.y, weatherSun);
-            gu.strength.value = (this.state._godrayScale ?? 1) * gate * sunVisible;
+            gu.strength.value = AnazhRealm.GODRAY.pegel * gate * sunVisible;
         }
         // WebGPURenderer.init() ist async, der Loop läuft sofort — Render-Frames überspringen, bis
         // rendererReady.

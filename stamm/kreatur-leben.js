@@ -646,8 +646,8 @@ class AnazhRealm_kreatur_leben {
     }
 
     // DER MUT DER ART ∈ [0, 1] aus dem Temperament (Gattung × Größe): die Flucht-Neigung fleeMul seines Profils, gespannt
-    // zwischen dem scheuesten und dem kühnsten Profil des Gesetzbuchs (scheu 1,7 → 0 · wehrhaft 0,5 → 1). EINE Quelle für
-    // die Leine (_creatureMoveCharacter) und die Natur der Wariness (_creatureWarinessSpieler).
+    // zwischen dem scheuesten und dem kühnsten Profil des Gesetzbuchs (scheu 1,7 → 0 · wehrhaft 0,5 → 1). Die Quelle der Natur
+    // der Wariness (_creatureWarinessSpieler); die Leine las ihn bis wander-spieltag (heute das Streifgebiet der Art).
     _kreaturMut(creature) {
         const P = AnazhRealm._verhaltenGesetz().temperament.profile;
         let lo = Infinity,
@@ -1912,9 +1912,15 @@ class AnazhRealm_kreatur_leben {
             // Gesetzes, `spanne()`) — auch der erste; ohne Bestand trägt er die Los-Nummer seines Platzes (`_leibLos`, Welle SAMEN)
             const los = tiere ? null : this._leibLos(ort, soul, geboren.length);
             const bs = tiere ? this._bestandBs(tiere[geboren.length]) : AnazhRealm._lebenKern().spanne()[1];
-            if (gattung && this._kreaturLeibImBlick(x, z, gattung, bs)) continue;
+            // der Leib des Bestands erscheint nach seinem Gesetz (`_bestandErscheint`: an seinem Ort, ohne Ferne); die Geburt fern
+            if (
+                tiere
+                    ? !this._bestandErscheint(x, z, gattung, bs)
+                    : gattung && this._kreaturLeibImBlick(x, z, gattung, bs)
+            )
+                continue;
             if (k > 0) {
-                const fern = Math.hypot(x - p.x, z - p.z) >= AnazhRealm.CREATURE_SPAWN_FAR_MIN;
+                const fern = !!tiere || Math.hypot(x - p.x, z - p.z) >= AnazhRealm.CREATURE_SPAWN_FAR_MIN;
                 if (!fern || !this._kreaturGrundFrei(x, z) || (imRaum && !lebt(x, z))) continue;
                 if (!geboren.some((g) => Math.hypot(g.position.x - x, g.position.z - z) <= fenster * abstand)) continue;
             }
@@ -2013,7 +2019,8 @@ class AnazhRealm_kreatur_leben {
         let j = 0;
         for (const t of R.tiere)
             if (String(t.id).startsWith(kopfId)) j = Math.max(j, Number(String(t.id).slice(kopfId.length)) + 1 || 0);
-        const n = () => this._lebenNormale(rng);
+        // je Kind der Strom seiner Adresse (erbe-geburt): die Achsen jenseits der Größe ziehen aus ihm, der Strom des Takts bleibt
+        const n = (adr) => this._lebenNormale(rng, adr);
         const geboren = [];
         for (const best of wuerfe) {
             const g = AnazhRealm.TETRAPODA_SOUL_MAP[best.soul];
@@ -2023,6 +2030,7 @@ class AnazhRealm_kreatur_leben {
             const wurf = [];
             for (let k = 0; k < kopf; k++) {
                 const id = L.indId(key, R.t, j++);
+                const adr = this._faunaRng("erbe:" + id, true);
                 if (reife.length) {
                     const mu = this._lebenZug(
                         reife,
@@ -2038,12 +2046,12 @@ class AnazhRealm_kreatur_leben {
                         else if (d === d2) nah.push(t);
                     }
                     const va = this._lebenZug(nah, (t) => this._bestandEignung(t), rng);
-                    const a = L.kind(mu.a, va ? va.a : null, n(), n(), n());
-                    const e = L.umwelt(n());
+                    const a = L.kind(mu.a, va ? va.a : null, n(adr), n(adr), n(adr));
+                    const e = L.umwelt(n(adr));
                     wurf.push({ id, soul: mu.soul, g, a, e, m: mu.id, alterS: 0, x: mu.x, z: mu.z, v: mu.v });
                     continue;
                 }
-                const [a, e] = [L.gruender(n()), L.umwelt(n())];
+                const [a, e] = [L.gruender(n(adr)), L.umwelt(n(adr))];
                 const t = { id, soul: best.soul, g, a, e, m: null, alterS: 0, x: best.x, z: best.z };
                 t.v = wurf.length ? wurf[0].id : id;
                 t.alterS = this._bestandErbe(t).reif;
@@ -2819,9 +2827,13 @@ class AnazhRealm_kreatur_leben {
         if (t.gau) this._gauMerken(t);
     }
 
-    // DIE GRUPPE WIRD GEZEICHNET: ihr erster Leib steht am nächsten Ort der Spirale um den Anker, der fern vom Spieler, außer
-    // Blick (der Leib als Kugel, `_kreaturLeibImBlick`), auf freiem Grund und im Lebensraum liegt (`_bestandLeibOrt`), die übrigen im Wurf um ihn (`_kreaturWurf` mit den Tieren — Raum, Fenster, Lebensraum
-    // der Herde); der Verband bindet alle gezeichneten Glieder. Liefert die neuen Leiber.
+    // DIE GRUPPE WIRD GEZEICHNET — DER LEIB STEHT, WO SEIN TIER STEHT (tiere-im-blick; das Gesetz des Geheges, `_gehegeLeiber`):
+    // ihr erster Leib steht am ersten Ort der Spirale um ihr Tier, der freien Grund und ihren Lebensraum trägt (`_bestandLeibOrt`),
+    // die übrigen im Wurf um ihn (`_kreaturWurf` mit den Tieren — Raum, Fenster, Lebensraum der Herde); steht er dort im Blick,
+    // wartet die Gruppe als Zahl, bis der Blick geht — bei der ANKUNFT erscheint jeder (`_bestandErscheint`). Der Verband bindet
+    // alle gezeichneten Glieder. Liefert die neuen Leiber. Bis hier suchte die Spirale den nächsten Ort ≥ CREATURE_SPAWN_FAR_MIN
+    // (130 m, die Boot-Regel V18.315) vom Spieler und außer Blick: an der Mess-Wiese stand die Herde, deren Tier 31 m fern steht,
+    // 135–174 m fern, der nächste Leib im Median 93 m — die Ich-Sicht sah in 600 Spiel-s Gang kein Tier (tiere.K5#1).
     _bestandLeiber(fehlt, gruppe = fehlt) {
         const ort = this._bestandLeibOrt(fehlt[0]);
         if (!ort) return [];
@@ -2834,21 +2846,60 @@ class AnazhRealm_kreatur_leben {
         return neu;
     }
     _bestandLeibOrt(t) {
-        const p = this.state.playerMesh.position;
         const LG = AnazhRealm._lebensraumGesetz();
         const lebt = (x, z) => LG.lebensraum(t.g, this._bodenKlasseAt(x, z), LG.L) > 0;
         const imRaum = lebt(t.x, t.z);
         for (let k = 0; k < 64; k++) {
             const x = t.x + Math.cos(k * 2.39996) * 25 * Math.sqrt(k);
             const z = t.z + Math.sin(k * 2.39996) * 25 * Math.sqrt(k);
-            if (
-                Math.hypot(x - p.x, z - p.z) < AnazhRealm.CREATURE_SPAWN_FAR_MIN ||
-                this._kreaturLeibImBlick(x, z, t.g, this._bestandBs(t))
-            )
-                continue;
-            if (this._kreaturGrundFrei(x, z) && (!imRaum || lebt(x, z))) return { x, z };
+            if (!this._kreaturGrundFrei(x, z) || (imRaum && !lebt(x, z))) continue;
+            return this._bestandErscheint(x, z, t.g, this._bestandBs(t)) ? { x, z } : null;
         }
         return null;
+    }
+    // DARF EIN LEIB DES BESTANDS AN (x, z) ERSCHEINEN? KEIN LEIB ERSCHEINT SICHTBAR: nie im Raum des Spielers
+    // (CREATURE_SPAWN_CLEAR_M); bei der Ankunft überall (das Bild ist neu, `_bestandAnkunftTakt`); sonst außer Blick (der Leib als
+    // Kugel samt Rand, `_kreaturLeibImBlick`) ODER im Blick so fern, dass seine Höhe am Schirm ≤ erscheinenPx Bildpunkte misst
+    // (Johnson 1958: ein Ziel ERKENNT das Auge ab 4,0 ± 0,8 Linienpaaren = 8 px über seiner kritischen Ausdehnung, darunter ist es
+    // ein Punkt). Bis tiere-im-blick 2 erschien kein Leib im Blick: was dem Gehenden vor die Augen kam, stand im Kegel und erschien
+    // nie — die Ich-Sicht sah in 600 Spiel-s Gang 0 Tiere (tiere.K5#1). Ein Rothirsch misst 8 px Höhe am Maß 720 Zeilen bei ~76 m.
+    _bestandErscheint(x, z, g, bs) {
+        const p = this.state.playerMesh.position;
+        if (Math.hypot(x - p.x, z - p.z) < AnazhRealm.CREATURE_SPAWN_CLEAR_M) return false;
+        if (this._bestandAnkunft || !this._kreaturLeibImBlick(x, z, g, bs)) return true;
+        const cam = this.state.camera;
+        const stell = this._geburtsStell || (this._geburtsStell = { rotation: { y: 0 } });
+        const h = this._kreaturLeib(
+            stell,
+            this._gattungLeib(g).beinL * bs,
+            this._geburtsLeib || (this._geburtsLeib = {})
+        ).hoehe;
+        // die waagrechte Strecke zur Kamera (kürzer als die schräge: die Schwelle hält eher zurück)
+        const d = Math.hypot(x - cam.position.x, z - cam.position.z);
+        return (h * AnazhRealm._brennweite(this._schirm().hoehe)) / d <= AnazhRealm.BESTAND_REGION.erscheinenPx;
+    }
+    // DIE ANKUNFT: springt der Spieler zwischen zwei Rufen weiter als die halbe Seite einer Region (der Boot, ein Stand, ein
+    // Ort-Wechsel, ein Sprung der Welt-Uhr — `_bestandSprung`), ist das Bild neu — in DIESEM Ruf zeichnet die Zeichnung das ganze
+    // Bild bis zur Kappe (je Runde eine Gruppe, bis keine mehr kommt), und jeder Leib erscheint an seinem Ort, auch im Blick
+    // (`_bestandErscheint`). Die Ankunft ist EIN Ruf, nie eine Zahl von Bildern: bis tiere-im-blick 4 zählte sie 60 Rufe des
+    // Takts herab und zeichnete je Ruf eine Gruppe — headless läuft der Takt an der Wanduhr, und wie viele Gruppen im Blick
+    // erschienen, bevor das Rudel pirschte, hing an ihr (Probe rudel im Teil 1: Lücke beim Biss 112° · 183° · 194° · 360°,
+    // main 75° in jedem Lauf). Liefert, ob der Spieler ankam.
+    _bestandAnkunftTakt() {
+        const st = this.state,
+            p = st.playerMesh.position;
+        const l = this._bestandLage || (this._bestandLage = { x: NaN, z: NaN });
+        const neu = !(Math.hypot(p.x - l.x, p.z - l.z) <= this._bestandSeite() / 2);
+        [l.x, l.z] = [p.x, p.z];
+        if (!neu) return false;
+        this._bestandAnkunft = true;
+        try {
+            for (let k = 0, n = -1; k < st.maxCreatures && n !== st.creatures.length; k++)
+                ((n = st.creatures.length), this._bestandVerkoerpern());
+        } finally {
+            this._bestandAnkunft = false;
+        }
+        return true;
     }
     // EIN TIER WIRD LEIB: sein Stand kehrt wieder (`_restoreCreatureFromSnapshot` — Gedächtnis, Wunde, Bindung), ein Tier ohne
     // Stand wird gegossen (Seele, Größe); Alter, Anker und Name sind die des Tiers. Die Größe ist die seines Erbes zur Zeit
@@ -2901,7 +2952,9 @@ class AnazhRealm_kreatur_leben {
         if ((this._faunaUhrSprung ?? wu) !== (this._faunaUhrSprung = wu)) this._bestandSprung();
         this._gauTakt(); // der Leser des Gaus bestellt das Bild der Gattungen des Gesetzes (Leben C2b)
         this._feldTakt();
-        // zwischen zwei Takten zeichnet nur die Ankunft eines Geheges (`_gehegeKommtAn`: seine Tiere stehen im selben Bild)
+        // zwischen zwei Takten zeichnet nur die Ankunft: die des Spielers (`_bestandAnkunftTakt`: das ganze Bild in diesem Ruf)
+        // und die eines Geheges (`_gehegeKommtAn`: seine Tiere stehen im selben Bild)
+        if (st.playerMesh) this._bestandAnkunftTakt();
         if (st.spielZeit - (L.lastTick || 0) < B.taktS)
             return void (this._gehegeKommtAn() && this._bestandVerkoerpern());
         L.lastTick = st.spielZeit;
@@ -2941,6 +2994,7 @@ class AnazhRealm_kreatur_leben {
                 [ud._gauWartet, ud._gauWartetOrt, ud._bestand.leib, ud._bestand] = [ud._bestand.id, { x: ud._bestand.x, z: ud._bestand.z }, null, null]; // prettier-ignore
         }
         [this._gauBildStand, this._gauMerk, this._gauJaegerOrt] = [null, null, null];
+        this._bestandLage = null; // das Bild der neuen Uhr ist eine Ankunft (`_bestandAnkunftTakt`)
         for (const R of Object.values(this._bestandRegionen().regionen))
             for (const t of R.tiere) {
                 t._ohneOrt = undefined;
@@ -3267,13 +3321,24 @@ class AnazhRealm_kreatur_leben {
                 B.t = 0;
                 B.k = -1;
             }
-            if (B.k < 0) {
+            if (B.k === -1) {
                 schritt(AnazhRealm.FIXED_DT);
                 if (++B.schritt < K.einschwingen) continue;
                 const T = (2 * Math.PI) / Math.max(1e-3, tb._gang.omega);
                 B.m = Math.max(1, Math.ceil((T / S.n) * 60));
                 B.dt = T / S.n / B.m;
                 Z.schritt[B.band] = Z.tempo[B.band] * T;
+                B.k = -2;
+                B.sub = 0;
+                continue;
+            }
+            // DER VORLAUF IM SCHRITT DES BACKENS (KREATUR_SATZ.vorlauf): die Glieder folgen ihrem Ziel je Schritt (legA aus dt)
+            // — wechselte der Takt erst am ersten Bild des Zyklus von FIXED_DT auf B.dt, lag der Einschwung des neuen Schritts
+            // IN den Posen, je nach der Phase, an der das Einschwingen endete (gate:tier-gang Satz Bär im Trab 0,036 → 0,053 an
+            // einer Hysterese 0,2 → 0,1; Satz Fuchs im Trab 0,035–0,059 über einschwingen 150/300/450, der Leib 0,014).
+            if (B.k === -2) {
+                schritt(B.dt);
+                if (++B.sub < K.vorlauf * S.n * B.m) continue;
                 Z.ph0[B.band] = tb._gang.ph[0];
                 B.k = 0;
                 B.sub = 0;
@@ -3448,13 +3513,17 @@ class AnazhRealm_kreatur_leben {
         const g = this._kreaturGattung(creature);
         const traegt = (x, z) => LG.lebensraum(g, this._bodenKlasseAt(x, z), LG.L) > 0 && !this._nassAt(x, z);
         if (!LG.L.gattung[g] || !traegt(a.x, a.z)) return { x: a.x, z: a.z, revier: true, frei: true };
+        // die Leine als Mitte, Sechseck bei 0,5 und um 30° gedreht bei 0,9 Leinen (gleiche Fläche je Punkt): bis tiere-im-blick
+        // nur das Sechseck bei 0,7 — der Rand blieb ungefragt, der erste Bär der Probe tagesbudget ankerte, wo sein Lebensraum
+        // 0,53 der Scheibe erreichbar trug (0,47 × π·Leine²)
         const anteil = (cx, cz) => {
             let n = traegt(cx, cz) ? 1 : 0;
-            for (let k = 0; k < 6; k++) {
-                const w = (k * Math.PI) / 3;
-                n += traegt(cx + Math.cos(w) * leash * 0.7, cz + Math.sin(w) * leash * 0.7) ? 1 : 0;
+            for (let k = 0; k < 12; k++) {
+                const w = (k * Math.PI) / 6;
+                const f = leash * (k & 1 ? 0.9 : 0.5);
+                n += traegt(cx + Math.cos(w) * f, cz + Math.sin(w) * f) ? 1 : 0;
             }
-            return n / 7;
+            return n / 13;
         };
         let best = { x: a.x, z: a.z, s: anteil(a.x, a.z) };
         for (let ring = 1; ring <= 3 && best.s < 1; ring++)
@@ -3473,9 +3542,14 @@ class AnazhRealm_kreatur_leben {
     // Leine·√u), deterministisch aus netId × der Zahl der Ziele (sin-Hash wie der Kurs), der erste von sechs Würfen, den das Revier
     // trägt (`_kreaturRevierTraegt`) und — steht das Netz des Reviers (`_kreaturRevierNetz`) — zu dem vom Tier aus ein Weg durch
     // den Lebensraum führt (sein Feld, `_kreaturNetzFeld`); sonst der Anker, auch über eine Lücke. Es gilt, bis das Tier es auf
-    // `blick` erreicht (dann null: es streift dort) oder 4 Leinen in Schritten zu `blick` vergangen sind. Ein Ziel von vorher
-    // bekommt sein Feld, sobald das Netz steht. Liefert das Ziel { x, z, n, bis, feld } oder null.
-    _kreaturWanderZiel(creature, idNum, slot, blick, leash) {
+    // `blick` erreicht (dann null: es streift dort) oder das Tier seinen WEG darauf ging — den Abstand zu ihm und einen halben
+    // Umweg (`rest`, je Slot weniger `weg`, der Weg dieses Slots im Tempo seiner Tätigkeit). Bis tiere-im-blick galt es 4 Leinen
+    // in Schritten zu `blick` — doch `blick` ist wenigstens der Raum des Tiers (Hirsch 1,17 m), sein Weg im Äsen 0,3 m je Slot:
+    // das Ziel fiel nach rund einer Leine Weg, das äsende Wild kam selten an den Rand seiner Leine (headless, Probe tagesbudget,
+    // 24 Spielstunden: Hirsch 0,51–0,60 × π·Leine², Bär 0,47–0,72, der ziehende Fuchs 0,93); 4 Leinen WEG hielten den Bären an
+    // fünf Zielen je Tag (0,28–0,47). Ein Ziel von vorher bekommt sein Feld, sobald das Netz steht. Liefert das Ziel
+    // { x, z, n, rest, feld } oder null.
+    _kreaturWanderZiel(creature, idNum, slot, blick, leash, weg = blick) {
         if (!(blick > 0)) return null;
         const ud = creature.userData;
         const p = creature.position;
@@ -3485,7 +3559,7 @@ class AnazhRealm_kreatur_leben {
             const kz = N ? this._kreaturNetzZelle(N, x, z) : -1;
             return kz >= 0 && N.zelle[kz] >= 2 ? this._kreaturNetzFeld(N, kz) : null;
         };
-        if (Z && slot < Z.bis) {
+        if (Z && (Z.rest -= weg) > 0) {
             if (N && Z.feld === undefined) Z.feld = feldZu(Z.x, Z.z);
             return Math.hypot(Z.x - p.x, Z.z - p.z) > blick ? Z : null;
         }
@@ -3507,7 +3581,7 @@ class AnazhRealm_kreatur_leben {
             if (feld === undefined || (feld && this._kreaturNetzStufe(N, feld, kp) >= 0)) ziel = { x, z, feld };
         }
         if (!ziel) ziel = { x: a.x, z: a.z, feld: N ? feldZu(a.x, a.z) : undefined };
-        ud._wanderZiel = Object.assign(ziel, { n, bis: slot + Math.ceil((4 * leash) / blick) });
+        ud._wanderZiel = Object.assign(ziel, { n, rest: 1.5 * Math.hypot(ziel.x - p.x, ziel.z - p.z) + blick });
         return ud._wanderZiel;
     }
 
@@ -3949,12 +4023,16 @@ AnazhRealm.BESTAND_REGION = Object.freeze({
     aufholS: 3600,
     aufholJeTakt: 20,
     leiberJeTakt: 3,
+    // die Höhe (px am Schirm), bis zu der ein Leib im Blick erscheinen darf (`_bestandErscheint`; Johnson 1958, Erkennen 4 Linienpaare)
+    erscheinenPx: 8,
 });
 // DER TIER-SATZ (profiband.K1, `_tickTierSatz`): `nahLeiber` Tiere leben im Nah-Kreis als Leib, jedes andere steht im Satz seiner
 // Gestalt — `phasen` Posen je Band (der Knoten legt zwischen zwei Zeilen linear: mit 16 glitt der Stand-Fuß an den Kanten des
 // Stands, gate:tier-gang Satz Wolf im Schritt 0,054, mit 32 0,033), die Bänder sind die Gangarten der GANG_FOLGE, gebacken an der Froude-Zahl `froude` (die Mitte
 // jeder Gangart: Schritt unter froudeTrab 0,5, Trab bis froudeGalopp 2,5, Galopp darüber); `einschwingen` Gang-Schritte vor dem
-// Zyklus, `backJeTakt` Schritte je Takt (Lehre 14), `cap` Instanzen je Senke, `leerTakte` bis ein leerer Satz geht.
+// Zyklus, dann `vorlauf` Zyklen im Schritt des Backens (der Einschwung des Schritt-Wechsels liegt vor den Posen, nie in ihnen:
+// gate:tier-gang Satz im Trab Wolf/Fuchs/Bär/Wesen 0,020/0,033/0,036/0,026 → 0,014/0,010/0,015/0,014 an der Hysterese 0,2),
+// `backJeTakt` Schritte je Takt (Lehre 14), `cap` Instanzen je Senke, `leerTakte` bis ein leerer Satz geht.
 AnazhRealm.KREATUR_SATZ = Object.freeze({
     nahLeiber: 4,
     phasen: 32,
@@ -3962,6 +4040,7 @@ AnazhRealm.KREATUR_SATZ = Object.freeze({
     baender: Object.freeze(["schritt", "trab", "galopp"]),
     froude: Object.freeze([0.25, 1.5, 4]),
     einschwingen: 150,
+    vorlauf: 2,
     backJeTakt: 40,
     cap: 256,
     leerTakte: 1800,
@@ -4004,10 +4083,15 @@ AnazhRealm._lebensraumGesetz = function () {
         typeof k.durst === "function" &&
         k.ETHOGRAMM_GESETZ &&
         Number.isFinite(k.ETHOGRAMM_GESETZ.daemmerSin) &&
-        ["lichtPhase", "ruhePegel", "aesung", "taetigkeit"].every((f) => typeof k[f] === "function")
+        ["lichtPhase", "ruhePegel", "aesung", "taetigkeit"].every((f) => typeof k[f] === "function") &&
+        k.STOERUNG_GESETZ &&
+        Number.isFinite(k.STOERUNG_GESETZ.reichM) &&
+        typeof k.stoerung === "function"
     ) {
         AnazhRealm._lebensraumMemo = Object.freeze({
             L,
+            S: k.STOERUNG_GESETZ,
+            stoerung: k.stoerung,
             bodenKlasseAm: k.bodenKlasseAm,
             lebensraum: k.lebensraum,
             wahl: k.lebensraumWahl,

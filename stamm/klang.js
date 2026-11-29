@@ -158,7 +158,7 @@ class AnazhRealm_klang {
     }
 
     // DIE KLANG-WERKSTATT: ein eigener Worker mit dem klang-Gesetzbuch (importScripts, ?v=) rechnet die Stimmen-Pakete
-    // (Texturen + Eichung, `umweltPaket`) und die Tier-Rufe (`tierRufPuffer`); die Puffer reisen zero-copy zurück
+    // (Texturen + Eichung, `umweltPaket`) und die Rufe (`rufPuffer`: das Tier, der Laut des Bewohners); die Puffer reisen zero-copy zurück
     // (Lehre 24). Der Haupt-Thread nimmt auf und spielt. Fällt die Werkstatt aus, schweigt die Klang-Welt LAUT
     // (WARNING) — nie eine Ersatz-Rechnung im Spiel-Takt. Ihr Kern kommt aus der EINEN Quelle (w28-faden-quelle, der Rufer
     // reicht ihr den Port, `_quelleReiche`); bis dahin hält die Werkstatt jede Bestellung (`_klangWerkstattStart`).
@@ -189,7 +189,21 @@ class AnazhRealm_klang {
             if (m.typ === "stimme" && m.paket) {
                 if (um.graph.aufnehmen(m.paket)) um.geliefert++;
             } else if (m.typ === "ruf" && m.tex) {
-                if (um.kern.tierRufSpielen(s.ctx, um.bus, m.ruf, m.tex)) um.rufeGespielt++;
+                const q = um.kern.rufSpielen(s.ctx, um.bus, m.ruf, m.tex);
+                if (q) um.rufeGespielt++;
+                // der Donner steht in der Zeile, wenn er am Ohr ankommt — nie mit dem Blitz
+                if (q && m.ruf.blitz) {
+                    (um.donner || (um.donner = [])).push({
+                        t0: q.t0,
+                        einsatz: q.einsatz,
+                        d: q.d,
+                        c: um.kern.schallC(m.ruf.temperatur),
+                    });
+                    setTimeout(
+                        () => this._untertitel("wetter", "donner", null, m.ruf.pan),
+                        Math.max(0, (q.einsatz - s.ctx.currentTime) * 1000)
+                    );
+                }
             }
         };
         return w;
@@ -226,7 +240,7 @@ class AnazhRealm_klang {
                 const p = K.umweltPaket(m.name);
                 W.postMessage({ typ: "stimme", paket: p }, p ? p.texturen.map((t) => t.daten.buffer) : []);
             } else if (m.typ === "ruf") {
-                const tex = K.tierRufPuffer(m.ruf);
+                const tex = K.rufPuffer(m.ruf);
                 W.postMessage({ typ: "ruf", ruf: m.ruf, tex }, [tex.daten.buffer]);
             }
         };
@@ -299,7 +313,11 @@ class AnazhRealm_klang {
                 um.graph.anwenden(um.mix, jetzt);
                 um.raum.setzen(um.kern.umweltRaumNachhall(um.lage && um.lage.raum), jetzt);
                 this._untertitelStimmen(um.graph);
-            } else this._tierRufTakt(um.rufDt);
+            } else {
+                this._tierRufTakt(um.rufDt);
+                this._bewohnerLautTakt(um.rufDt);
+                this._donnerTakt(um.rufDt);
+            }
             return;
         }
         if (!lage) return;
@@ -496,11 +514,16 @@ class AnazhRealm_klang {
             // der Raum am Ohr (klang.K3#2): Kronen, Bauten, Hang und Fels über dem Ohr — sein Nachhall (`umweltRaumNachhall`)
             raum: this._raumAmOhr(um, deckung),
             regen: wf.rain,
+            // der Stoff des Dachs über dem Ohr (regen-dach, Karte 2 erleben.kopplung.klang#1): derselbe Regen klingt auf Reet dumpf,
+            // auf Schiefer hell — klang `regenDach` liest ihn (`_dachAmOhr`; null unter offenem Himmel)
+            dach: this._dachAmOhr(um, px, py - AnazhRealm.PLAYER_FOOT_OFFSET, pz),
             sonne: this._sonnenRichtung().y, // die Sonnenhöhe (sin) der EINEN Tag-Achse, mit der Neigung der Bahn
             // die Wärme der Grillen (stoffe.K3): das EINE Temperatur-Feld an der Höhe des Spielers zu Saison und Uhr der Welt, mit
             // der Trägheit ihres Lebensraums (klang:UMWELT.stimmen.grille.traegTage, der Boden ihrer Röhre) — die Sommernacht der
             // Wiese zirpt, über dem gefrorenen Bergsee schweigen sie
             temperatur: this._temperaturAt(py, AnazhRealm._umweltGesetz().UMWELT.stimmen.grille.traegTage),
+            // die Luft am Ohr (klang:SCHALLWEG, klang-leib): dasselbe Feld ohne Trägheit — ihr c trägt jede Laufzeit des Wegs
+            luft: this._temperaturAt(py, 0),
             voegel: e.voegel,
             ufer: e.ufer,
             fluss: e.fluss,
@@ -533,6 +556,11 @@ class AnazhRealm_klang {
             pan: this._umweltPanorama()(dx, dz),
             saat: this._klangZug("umwelt"),
             verdeckung: this._klangVerdeckung(pm, creature),
+            // die Luft des Wegs (klang:SCHALLWEG): die Laufzeit d / c(T) ist der Einsatz des Rufs
+            temperatur:
+                um.lage && Number.isFinite(um.lage.luft)
+                    ? um.lage.luft
+                    : this._temperaturAt(pm ? pm.position.y : creature.position.y, 0),
         };
         um.rufeBestellt++;
         um.werkstatt.postMessage({ typ: "ruf", ruf });
@@ -745,9 +773,38 @@ class AnazhRealm_klang {
         };
     }
 
+    // DAS DACH ÜBER DEM OHR (regen-dach) → { stoff, anteil } oder null: je Bau des Schwenks (`um.raumStrahl.bauten`, die Bauten um den
+    // Anker, `_klangBauten` — keine eigene Frage ans Netz), dessen Hülle ihre Deckung trägt (fachwerk `deckungVon` → `huelle.deckung`),
+    // der Raumwinkel jeder Decke über dem Ohr (`_deckenVon`, dieselben Decken wie Dach-Pool und Nässe): Ω ≈ A·cos θ / r² mit
+    // cos θ = Höhe / r — der Anteil des Himmels, den die Deckung dem Ohr nimmt, ist ΣΩ / 2π (≤ 1). Der Stoff ist der des größten
+    // Raumwinkels. Kosten: die Bauten des Ankers × ihre Decken (gemerkt am Eintrag), nie die Weltgröße.
+    _dachAmOhr(um, px, fy, pz) {
+        const B = um && um.raumStrahl && um.raumStrahl.bauten;
+        if (!B) return null;
+        const ey = fy + AnazhRealm._umweltGesetz().UMWELT.raum.augeM;
+        const je = new Map();
+        let summe = 0;
+        for (const e of B.liste) {
+            const stoff = e && e._hausHuelle && e._hausHuelle.deckung;
+            if (!stoff) continue;
+            let w = 0;
+            for (const D of this._deckenVon(e)) {
+                const h = D.y - ey;
+                if (!(h > 0)) continue;
+                const r2 = (D.x - px) ** 2 + (D.z - pz) ** 2 + h * h;
+                w += Math.min(2 * Math.PI, (4 * D.ex * D.ez * h) / (r2 * Math.sqrt(r2)));
+            }
+            if (w > 0) (je.set(stoff, (je.get(stoff) || 0) + w), (summe += w));
+        }
+        if (!(summe > 0)) return null;
+        let stoff = null;
+        for (const [k, w] of je) if (stoff === null || w > je.get(stoff)) stoff = k;
+        return { stoff, anteil: Math.min(1, summe / (2 * Math.PI)) };
+    }
+
     // DIE VERDECKUNG EINES RUFS (klang.K3#2): die Sichtlinie vom Ohr (Fuß + raum.augeM) zur Quelle (ihr Fuß + raum.quelleM) — schneidet
     // sie Hang oder Bau (`_klangSichtVerdeckt`), trägt der Ruf { db: raum.verdecktDb, hz: raum.tiefpassHz } (gespielt von
-    // `tierRufSpielen`), sonst null.
+    // `rufSpielen`), sonst null.
     _klangVerdeckung(pm, quelle) {
         if (!pm || !quelle || !quelle.position) return null;
         const R = AnazhRealm._umweltGesetz().UMWELT.raum;
@@ -805,6 +862,213 @@ class AnazhRealm_klang {
         }
     }
 
+    // DER LAUT DES BEWOHNERS (klang-leib, erleben.klang.stimme#1 — klang:STIMME): ein Bewohner mit Leib spricht aus dem Leib, den
+    // er zeigt (`_bewohnerZeigt`: die Höhe seines Genoms, das Geschlecht seiner Gestalt, die Jahre seines Lebenslaufs; bis stimme-leib
+    // der Wurf des Genoms, am Dorf −4,−4 15 von 28 Erwachsenen ±15 % nach Peterson & Barney) — sein Laut folgt dem Akt
+    // seines Tags (`b.akt`, STIMME.akte) als Rate je Minute, und wem der Spieler auf grussM nahe kommt, grüßt einmal je
+    // Begegnung. Gerechnet in der Klang-Werkstatt (`rufPuffer`), gespielt über den EINEN Weg zum Ohr (`rufSpielen`). Bis
+    // klang-leib sprach kein Bewohner. Kosten: die Leiber der Siedlungen im Nah-Ring (AUTO_SETTLEMENT.nearM), je Takt ein
+    // Abstand je Leib — nie die Bewohner der Welt.
+    // DIE MENGE (markt-klang, erleben.klang.getuemmel#1 — klang:MENGE): wessen Akt redet (`mengeRedet`), ist ein Sprecher im
+    // Wechsel von Rede und Pause (ITU-T P.59) auf der Uhr des Klangs; seine Stimme hebt der Lärm des letzten Takts (Lombard,
+    // `mengeAnstrengung`), der Lärm der am Sprecher (`mengeLaerm`: die Rede der anderen in der Scheibe). Der Deckel des Mischers
+    // (UMWELT.stimmenMax): die lautesten Sprecher klingen, je ein Teil ihrer Rede (`mengeSilben`) als Laut ihres Leibs, bis ihre
+    // Rede endet. Bis markt-klang sprach die Menge in seltenen Einzel-Lauten (am Markt von stadt-voll 176 Leiber in 30 m, im
+    // Graphen nur Wind und Vogel), und jeder Laut duckte die Musik (61,5 % der Zeit gesenkt).
+    _bewohnerLautTakt(dt) {
+        const alle = this._bewohnerSiedlungen;
+        const pm = this.state.playerMesh;
+        if (!(dt > 0) || !alle || !alle.size || !pm) return;
+        const { kern, UMWELT } = AnazhRealm._umweltGesetz();
+        const ST = kern.STIMME;
+        const R = kern.MENGE.rede;
+        const H = ST.pegel.hoerweiteM;
+        const reich = AnazhRealm.AUTO_SETTLEMENT.nearM + H;
+        const p = pm.position;
+        const gruss = this._bewohnerGruss || (this._bewohnerGruss = new WeakSet());
+        const rede = this._mengeRede || (this._mengeRede = new WeakMap());
+        const s = this.state.symphony;
+        const M =
+            s.menge ||
+            (s.menge = {
+                laermDbA: -Infinity,
+                ohrDbA: -Infinity,
+                lombardDb: 0,
+                sprecher: 0,
+                klingen: 0,
+                rest: 0,
+                kandidaten: [],
+            });
+        const jetzt = s.ctx ? s.ctx.currentTime : 0;
+        const zug = () => this._klangZug("umwelt") / 4294967296;
+        const kand = M.kandidaten;
+        kand.length = 0;
+        let [energie, quelle, klingen, sprecher] = [0, 0, 0, 0];
+        for (const S of alle.values()) {
+            if (!S.liste || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > reich * reich) continue;
+            for (const b of S.liste) {
+                const g = b.leib;
+                if (!g || !g.position || !b.genom || b.drinnen || b.amSteuer) continue;
+                const d = Math.hypot(g.position.x - p.x, g.position.z - p.z);
+                if (!(d < H)) {
+                    gruss.delete(b);
+                    rede.delete(b);
+                    continue;
+                }
+                if (d < ST.grussM && !gruss.has(b)) {
+                    gruss.add(b);
+                    this._bewohnerLaut(b, "gruss");
+                    continue;
+                }
+                if (d > 2 * ST.grussM) gruss.delete(b);
+                const stufe = kern.mengeRedet(b.akt, b.rolle);
+                if (stufe != null) {
+                    // Rede und Pause: der erste Blick trifft ihn im Anteil der Rede (P.59), danach wechselt er auf der Uhr
+                    let z = rede.get(b);
+                    if (!z || z.bis < jetzt - 30) {
+                        const spricht = zug() < R.sprechSek / (R.sprechSek + R.pauseSek);
+                        rede.set(
+                            b,
+                            (z = {
+                                spricht,
+                                bis: jetzt + kern.mengeDauer(spricht, zug()),
+                                klingtBis: z ? z.klingtBis : 0,
+                            })
+                        );
+                    }
+                    while (z.bis <= jetzt) {
+                        z.spricht = !z.spricht;
+                        z.bis += kern.mengeDauer(z.spricht, zug());
+                    }
+                    if (z.klingtBis > jetzt) klingen++;
+                    if (!z.spricht) continue;
+                    sprecher++;
+                    const an = kern.mengeAnstrengung(stufe, M.laermDbA);
+                    const db = kern.rufPegel({ leib: true, d, anstrengungDb: an });
+                    energie += Math.pow(10, db / 10);
+                    quelle += Math.pow(10, (kern.MENGE.stufen.sprech + an) / 10);
+                    if (!(z.klingtBis > jetzt)) kand.push({ S, b, z, db, an });
+                    continue;
+                }
+                const [laut, rate] = ST.akte[b.akt] || ST.sonst;
+                if (zug() < (rate / 60) * dt) this._bewohnerLaut(b, laut);
+            }
+        }
+        // DER DECKEL: die lautesten Sprecher in Rede, die noch nicht klingen, bekommen ihre Stimme — je ein Teil bis zum Ende ihrer Rede.
+        // DER TEIL IST EIN STÜCK SEINES SATZES (sprache#2): die Rede spricht den Satz seiner Sprache (der Wirt `_bewohnerLauf` „rede“,
+        // fachwerk `sprachSatz`), Silbe um Silbe. Ein Satz läuft über die Teile, bis er gesprochen ist; dann der nächste (`M.saetze`
+        // zählt sie, die Nummer ist der Same der Rede). DIE SILBE TRÄGT IHRE LAUTE (sprache#5): die Lautung des Satzes (fachwerk
+        // `sprachSilben` in der Schrift seiner Sprache) mit den Dauern der Stimme (klang `stimmRede`, Klatt 1979, im Einsatz der
+        // Sprache) — der Teil ist so viele Silben, wie in die Rede passen (`mengeSilben`), seine Dauer ihre Summe (`mengeSek`). Bis
+        // sprache#5 klangen nur die Kerne (die Vokale): im Ohr 0,346 der Laute, kein Konsonant.
+        kand.sort((a, c) => c.db - a.db);
+        let rest = 0;
+        for (const k of kand) {
+            const z = k.z;
+            if (klingen < UMWELT.stimmenMax && !(z.rede && z.ab < z.rede.length)) {
+                z.nr = M.saetze = (M.saetze || 0) + 1;
+                [z.satz, z.akt] = [this._bewohnerLauf(k.S, k.b, "rede", z.nr), k.b.akt];
+                if (typeof z.satz !== "string") return; // der Kern fehlt: `_kernPflichtBruch` hat laut gebrochen
+                const FC = globalThis.__fachwerkCore;
+                const L = FC.spracheVon(k.S.plan.region, k.S.plan.mundart);
+                z.einsatz = L.gesetz.einsatz;
+                [z.rede, z.ab] = [kern.stimmRede(FC.sprachSilben(z.satz, L), z.einsatz), 0];
+            }
+            const rest0 = klingen < UMWELT.stimmenMax ? z.rede.slice(z.ab) : null;
+            const teil = rest0 && rest0.slice(0, kern.mengeSilben(z.bis - jetzt, rest0));
+            const rede = teil && teil.length ? { rede: teil, einsatz: z.einsatz, anstrengungDb: k.an } : null;
+            if (rede && this._bewohnerLaut(k.b, kern.MENGE.laut, rede)) {
+                z.ab += teil.length;
+                z.klingtBis = jetzt + kern.mengeSek(teil);
+                klingen++;
+            } else rest += Math.pow(10, k.db / 10);
+        }
+        M.laermDbA = quelle > 0 ? kern.mengeLaerm(10 * Math.log10(quelle)) : -Infinity;
+        M.ohrDbA = energie > 0 ? kern.mengeDbA(10 * Math.log10(energie)) : -Infinity;
+        M.lombardDb = kern.mengeLombard(M.laermDbA);
+        [M.sprecher, M.klingen, M.rest] = [sprecher, klingen, energie > 0 ? rest / energie : 0];
+    }
+    // DER DONNER (klang-leib, erleben.kopplung.ein-ereignis#2): der Blitz ist ein Ereignis des EINEN Wetters — eine Poisson-Folge
+    // mit der Dichte blitzJeKm2Min × dem Anteil des Sturms am Ort (`_blitzAnteilAm`), gezogen durch Verdünnung (Lewis & Shedler
+    // 1979): je Ruf-Takt ein Kandidat mit der vollen Dichte auf der Scheibe der Hörweite, sein Ort gleichverteilt in der Fläche,
+    // er schlägt mit der Wahrscheinlichkeit des Anteils dort.
+    _donnerTakt(dt) {
+        const st = this.state;
+        const um = st.symphony.umwelt;
+        const pm = st.playerMesh;
+        if (!(dt > 0) || !um || !um.kern.DONNER || !pm) return null;
+        const D = um.kern.DONNER;
+        const zug = () => this._klangZug("umwelt") / 4294967296;
+        const rate = (D.blitzJeKm2Min * Math.PI * (D.hoerweiteM / 1000) ** 2) / 60;
+        if (!(zug() < 1 - Math.exp(-rate * dt))) return null;
+        const r = D.hoerweiteM * Math.sqrt(zug());
+        const w = 2 * Math.PI * zug();
+        const [x, z] = [pm.position.x + r * Math.cos(w), pm.position.z + r * Math.sin(w)];
+        if (!(zug() < this._blitzAnteilAm(x, z))) return null;
+        return this._blitz(x, z);
+    }
+    // Der Anteil des Sturms im Wetter-Feld am Ort (klang `blitzAnteil` über die EINE Tafel WEATHER_FIELD): das Feld ist das des
+    // Kerns (`_wetterFeldAm` — die Front am Ort, das Wort des Spielers als Eingriff in seiner Region, das Lee, das er trocknet),
+    // ohne den Steigungsregen (der Hang hebt den Regen, nie die Front). Leser: `_donnerTakt`.
+    _blitzAnteilAm(x, z) {
+        const kern = AnazhRealm._umweltGesetz().kern;
+        return kern.blitzAnteil(
+            this._wetterFeldAm(x, z, this.state.spielZeit, undefined, false),
+            AnazhRealm.WEATHER_FIELD,
+            "stormy"
+        );
+    }
+    // Ein Blitz bei (x, z): zählt jeden (headless messbar); sein Donner geht an die Werkstatt, der Einsatz zählt ab dem Blitz.
+    _blitz(x, z) {
+        const s = this.state.symphony;
+        s.blitze = (s.blitze || 0) + 1;
+        const um = s.umwelt;
+        const pm = this.state.playerMesh;
+        if (!s.enabled || !s.ctx || !um || !um.werkstatt || !pm) return null;
+        const [dx, dz] = [x - pm.position.x, z - pm.position.z];
+        const ruf = {
+            blitz: { x, z },
+            d: Math.hypot(dx, dz),
+            pan: this._umweltPanorama()(dx, dz),
+            saat: this._klangZug("umwelt"),
+            t0: s.ctx.currentTime,
+            temperatur: um.lage && Number.isFinite(um.lage.luft) ? um.lage.luft : this._temperaturAt(pm.position.y, 0),
+        };
+        if (!(um.kern.rufPegel(ruf) >= AnazhRealm._umweltGesetz().UMWELT.hoerschwelleDb)) return null;
+        um.rufeBestellt++;
+        um.werkstatt.postMessage({ typ: "ruf", ruf });
+        return ruf;
+    }
+    // Ein Laut des Bewohners `b` (STIMME.laute): zählt jeden (headless messbar); nur ein hörbarer geht an die Werkstatt. Die
+    // Rede der Menge (`rede`: ihre Silben und die Anstrengung der Stimme, klang:MENGE) trägt der Ruf zum Gesetz. Kein Laut der
+    // Menge duckt die Musik (ihr Gerede und ihr Gruß sind Raum): bis markt-klang griff jeder den Duck-Bus — am Markt von
+    // stadt-voll 50 Laute in 30 s, die Musik 61,5 % der Zeit gesenkt, die Station las den Duck aus einem schon gesenkten Bus.
+    _bewohnerLaut(b, laut, rede = null) {
+        const s = this.state.symphony;
+        s.bewohnerLaute = (s.bewohnerLaute || 0) + 1;
+        const um = s.umwelt;
+        const pm = this.state.playerMesh;
+        const g = b && b.leib;
+        if (!s.enabled || !s.ctx || !um || !um.werkstatt || !pm || !g || !b.genom) return null;
+        const dx = g.position.x - pm.position.x;
+        const dz = g.position.z - pm.position.z;
+        const ruf = {
+            leib: this._bewohnerZeigt(b),
+            laut,
+            d: Math.hypot(dx, dz),
+            pan: this._umweltPanorama()(dx, dz),
+            saat: this._klangZug("umwelt"),
+            verdeckung: this._klangVerdeckung(pm, g),
+            temperatur: um.lage && Number.isFinite(um.lage.luft) ? um.lage.luft : this._temperaturAt(pm.position.y, 0),
+        };
+        if (rede) [ruf.rede, ruf.einsatz, ruf.anstrengungDb] = [rede.rede, rede.einsatz, rede.anstrengungDb];
+        if (!(um.kern.rufPegel(ruf) >= AnazhRealm._umweltGesetz().UMWELT.hoerschwelleDb)) return null;
+        um.rufeBestellt++;
+        um.werkstatt.postMessage({ typ: "ruf", ruf });
+        this._untertitel("laut", laut, null, ruf.pan);
+        return ruf;
+    }
+
     // DER KLANG-ZENSUS (Linse gate:klang-zensus): je Umwelt-Stimme Gesetz · Pegel · läuft; dazu die Lage am Ohr und RUF ← LEIB
     // (klang.K1): die Vögel, die das Ohr jetzt hört, und die gezeichneten (der Pool trägt je Vogel seine Teile).
     _klangZensus() {
@@ -817,6 +1081,16 @@ class AnazhRealm_klang {
             stimmen: um.graph.zensus(),
             leiber: { gehoert: this._umweltLage().voegel.length, gezeichnet: P ? P.mesh.count / je : 0 },
             tierRufe: this.state.symphony.tierRufe || 0,
+            // DIE MENGE (klang:MENGE): Sprecher in Rede, ihre klingenden Stimmen, der Lärm am Sprecher und die Menge am Ohr (dB(A)),
+            // der Lombard-Hub und der Anteil der Energie, den der Deckel dem Ohr nimmt
+            menge: (({ laermDbA, ohrDbA, lombardDb, sprecher, klingen, rest } = this.state.symphony.menge || {}) => ({
+                laermDbA,
+                ohrDbA,
+                lombardDb,
+                sprecher: sprecher || 0,
+                klingen: klingen || 0,
+                rest: rest || 0,
+            }))(),
             werkstatt: {
                 laeuft: !!um.werkstatt,
                 bestellt: um.bestellt,
@@ -2323,7 +2597,13 @@ AnazhRealm._umweltGesetz = function () {
         kern.umweltSpitze &&
         kern.umweltPaket &&
         kern.tierRufPuffer &&
-        kern.tierRufSpielen &&
+        kern.rufPuffer &&
+        kern.rufSpielen &&
+        kern.rufPegel &&
+        kern.stimmLeib &&
+        kern.donnerPuffer &&
+        kern.blitzAnteil &&
+        kern.DONNER &&
         kern.tierRufPegel &&
         kern.substanzKlang &&
         kern.trefferPaar &&
@@ -2332,7 +2612,17 @@ AnazhRealm._umweltGesetz = function () {
         kern.fahrtMischung &&
         kern.fahrtAmOhr &&
         kern.fahrtImOhr &&
-        kern.FAHRT
+        kern.FAHRT &&
+        kern.MENGE &&
+        kern.mengeRedet &&
+        kern.mengeDbA &&
+        kern.mengeLaerm &&
+        kern.mengeLombard &&
+        kern.mengeAnstrengung &&
+        kern.mengeSilben &&
+        kern.mengeSek &&
+        kern.stimmRede &&
+        kern.mengeDauer
     ) {
         AnazhRealm._umweltGesetzMemo = { UMWELT: U, kern };
         return AnazhRealm._umweltGesetzMemo;

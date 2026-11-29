@@ -3,7 +3,8 @@
 // (`kreuzungsUrteil`) · G (`--nur-g` nach K): die Gründung ist flach (`gruendungFlach`, Operationen je Stand) · N: der Export
 // deterministisch und eingefroren (spec/asset-contract/v6/golden/siedlung.json, gemintet nur ohne Datei) · B (Browser): Worker,
 // Slots am Anker, Wasser- und fail-closed-Wand, Erlebnis-Schichten · C: die Auto-Zellen · O: der Ort auf dem Gelände ·
-// `--breite [--ort stadt-voll]` allein: die Breite der Stadt im Gang durch ihre Gassen (lib/stadt-proben.cjs, die Zeile `BREITE {…}`).
+// `--breite [--ort stadt-voll]` allein: die Breite der Stadt im Gang durch ihre Gassen (lib/stadt-proben.cjs, die Zeile `BREITE {…}`) ·
+// Teil F (`--nur-f` allein): das wache Glas jedes Hauses ist eine Quelle „fenster“ im EINEN Lichtweg (lib/ort-proben.cjs `fensterLicht`).
 // --selftest: jede Wand feuert an injizierten Brüchen.
 const {
     statikServer,
@@ -24,7 +25,7 @@ const {
     fehlerStapel,
     taeterFaelle,
 } = require("./lib/welt-boot.cjs");
-const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE } = require("./lib/stadt-proben.cjs");
+const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
 const { losProben, huelleProben, wurfProben, brandwandProben, kernMutante, kernAusText } = require("./lib/los-proben.cjs");
 const {
@@ -42,8 +43,24 @@ const {
     poseSicht,
     gassenLicht,
     stadtFunktion,
+    fensterLicht,
+    fensterUrteil,
+    FENSTER_TAETER,
 } = require("./lib/ort-proben.cjs");
 
+// C3n DER ORT KENNT SEINE NACHBARN (Karte 2 mensch.kultur.sprache#1): das Urteil über den Zensus der Seite — jeder Nachbar des
+// Gesetzes (`_wegenetzNachbarn` des erwachten Orts, ohne die verworfene und die verdrängte Zelle) steht im Register der Orte
+// (`_bewohnerSiedlungen`) mit Plan, Name und Region. Rückgabe: die fehlenden beim Namen (leer: GRÜN).
+const nachbarLuecke = (n) =>
+    !n || !Array.isArray(n.gesetz) ? ["kein Zensus der Nachbarn"] : n.gesetz.filter((k) => !n.register.some((e) => e.k === k && e.name && e.region)); // prettier-ignore
+// C-K5 DER FEHLENDE LAUF BEIM NAMEN (stadt-zehntausend): ein Lauf der Probe, der nicht zurückkehrte (die Marke brach: der Zug hing,
+// `bruch` trägt seinen Zustand „DER ZUG {…}") oder ohne erstes Haus endete (`lauf` → null), fehlt im Urteil — es nennt ihn samt dem
+// Zug, statt an seinem Feld abzustürzen. Bis hier fiel das Urteil nach dem ROT an `k5.strecke13.vorrat` (TypeError, CI 140623402917).
+// Rückgabe: null (alle da) oder der Satz der Lücke.
+const k5Luecke = (k5, namen, bruch) => {
+    const fehlt = namen.filter((k) => !(k5 && k5[k]));
+    return fehlt.length ? `es fehlt der Lauf ${fehlt.join(", ")} — ${bruch || "er endete ohne erstes Haus"}` : null;
+};
 const goldenDir = path.join(root, "spec/asset-contract/v6/golden");
 const goldenFile = path.join(goldenDir, "siedlung.json");
 // das Golden der Lose (los-huelle, `huelleProben`): je Fall je Haus eine Zeile [Same, x, z, phi, Hülle]
@@ -120,7 +137,8 @@ function rangZensus(FC, o = {}) {
 // moderne ergibt stadt und trägt den Turm. `ohneErbe` (die Mutante): jede Epoche ein eigener Plan (ihr eigener Same). `nH`
 // (J3): die Zelle der Welt trägt ihre Zahl (das Rang-Gesetz, „dorf 7 300") und ihre Legende — ihre Gestalt am Ende jeder Epoche
 // geschnitten; bis w3w schaltete die Zahl die Chronik ab. DIE MAUER (J4): der Schnitt steht ummauert genau dann, wenn er
-// städtisch vor MAUER_BIS steht, kein Haus in ihr.
+// städtisch ist und das Jahr der Welt (das Jahr des Auftrags, ohne es das des Schnitts) vor MAUER_BIS liegt (mensch.macht.wehrbau#3:
+// die Entfestigung urteilt die Welt-Zeit, auch wo die Chronik früher endet), kein Haus in ihr.
 const JAHRESRINGE = ["mittelalter", "hanse", "gruenderzeit", "moderne"];
 // die Überdeckung je Slot: der Anteil der 3 × 3 Punkte jedes Grundrisses des älteren Plans, die ein Grundriss des jüngeren trägt
 const ueberdeckung = (FC, alt, jung) =>
@@ -131,6 +149,78 @@ const ueberdeckung = (FC, alt, jung) =>
                 .map(([x, z]) => jung.slots.some((t) => FC.distPunktOBB(b.cx + x, b.cz + z, t.obb) < 1e-6))
         )
     );
+// DIE GESTALT DER WEHR (mauer-im-stoff, fachwerk `mauerNetz` · `zaunNetz` · MAUER_GESTALT): je Form ihrer Zeit (MAUER_FORM.zeit)
+// das Netz eines Wand-Stücks am Hang und eines Turms, dazu ein Zaun — jedes Dreieck zur Normale seiner Ecken gewunden, keine
+// entartete Fläche, der Fuß `fuss` unter der Sehne, der Kopf in der Höhe des Gesetzes; die Zinne im Band der Quelle (Piper,
+// Burgenkunde, Nachdruck 1994, S. 329: 0,76–2,35 m breit, 1–2 m hoch; de Caboga, Die Burg im Mittelalter, 1982: 0,70–2 m breit,
+// 1–1,40 m hoch; die Scharte höchstens so breit wie die Zinne). `o.mut`: die Mutante dreht ein Dreieck des ersten Netzes.
+function wehrGestalt(FC, o = {}) {
+    // BÜHNE: der Ring ist die Eingabe des Kerns in node (keine Welt, kein Ort) — nur seine Maße zählen
+    const ring = { R: 100, segs: [{ x0: 100, z0: 0, x1: 100, z1: 36 }], towers: [{ x: 100, z: 0 }], gates: [] };
+    const G = FC.MAUER_GESTALT;
+    const aus = { formen: [], fehl: [] };
+    let gedreht = !o.mut;
+    const pruef = (wer, netze, unten, oben, spiel = 0) => {
+        let [tris, falsch, lo, hi] = [0, 0, Infinity, -Infinity];
+        for (const N of netze) {
+            const idx = Array.from(N.idx);
+            if (!gedreht) {
+                [idx[1], idx[2]] = [idx[2], idx[1]];
+                gedreht = true;
+            }
+            for (let i = 1; i < N.pos.length; i += 3) [lo, hi] = [Math.min(lo, N.pos[i]), Math.max(hi, N.pos[i])];
+            for (let t = 0; t < idx.length; t += 3) {
+                const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]].map((i) => [N.pos[i * 3], N.pos[i * 3 + 1], N.pos[i * 3 + 2]]);
+                const [u, v] = [b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])];
+                const g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+                tris++;
+                if (
+                    !(Math.hypot(...g) > 1e-9) ||
+                    [idx[t], idx[t + 1], idx[t + 2]].some((i) => g[0] * N.nrm[i * 3] + g[1] * N.nrm[i * 3 + 1] + g[2] * N.nrm[i * 3 + 2] <= 0)
+                )
+                    falsch++;
+            }
+        }
+        if (falsch) aus.fehl.push(`${wer}: ${falsch} von ${tris} Dreiecken gegen ihre Normale oder entartet`);
+        if (Math.abs(lo - unten) > 1e-4 || hi > oben + 1e-4 || hi < oben - spiel - 1e-4)
+            aus.fehl.push(`${wer}: Fuß ${lo.toFixed(3)} · Kopf ${hi.toFixed(3)} (Soll ${unten.toFixed(3)} · ${oben.toFixed(3)})`);
+        return tris;
+    };
+    const fuss = 1.5;
+    for (const [ab] of FC.MAUER_FORM.zeit) {
+        const jahr = Number.isFinite(ab) ? ab + 1 : 900;
+        const M = FC.mauerGestalt(ring, "mitteleuropa", jahr);
+        const [W, K, T, D, BW] = [M.wand, M.krone, M.turm, M.dach, M.bollwerk];
+        const holz = FC.gefuegeReihe(M.stoff) === FC.GEFUEGE_GESETZ.rolle.holz;
+        const kopf = holz
+            ? W.hoch + G.stamm.wechsel / 2
+            : K
+              ? K.y + K.hoch / 2 + (K.aussen ? 0 : G.zinne.brust + G.zinne.hoch)
+              : W.hoch;
+        const wand = FC.mauerNetz(M, { art: "wand", lang: 36, fuss, steig: 0, aussen: 1, saat: 7 });
+        const hang = FC.mauerNetz(M, { art: "wand", lang: 36, fuss, steig: 0.2, aussen: -1, saat: 7 });
+        const turm = FC.mauerNetz(M, { art: "turm", fuss, saat: 3 });
+        const teile = wand.flatMap((N) => N.teile.map((x) => x.art));
+        const zinnen = teile.filter((a) => a === "zinne").length;
+        if (M.art === "steinring" && zinnen !== Math.floor((36 + W.ueber) / (G.zinne.breit + G.zinne.luecke)))
+            aus.fehl.push(`steinring: ${zinnen} Zinnen auf 36 m`);
+        const L = 36 + W.ueber;
+        aus.formen.push({
+            art: M.art,
+            jahr,
+            wand: pruef(M.art + " Wand", wand, -fuss, kopf, holz ? G.stamm.wechsel : 0),
+            hang: pruef(M.art + " Wand am Hang", hang, -fuss - 0.1 * L, kopf + 0.1 * L, 0.5),
+            turm: pruef(M.art + " Turm", turm, -fuss, BW ? BW.hoch + (K ? K.hoch : 0) : D && M.dachStoff ? D.y + D.hoch / 2 : T.hoch),
+            teile: [...new Set(teile)].join("+"),
+            zinnen,
+        });
+    }
+    const zh = 0.1 * (6 + G.zaun.pfosten / 2); // der Hub des Hangs am letzten Pfosten (12 m, 0,1 je Meter)
+    aus.zaun = pruef("Zaun", FC.zaunNetz(12, 0.1, 5), -G.zaun.fuss - zh, G.zaun.hoch + zh);
+    const Z = G.zinne;
+    aus.band = Z.breit >= 0.7 && Z.breit <= 2.35 && Z.hoch >= 1 && Z.hoch <= 2 && Z.luecke > 0 && Z.luecke <= Z.breit;
+    return aus;
+}
 function jahresringe(FC, o = {}) {
     const J = { paare: [], fehl: [] };
     for (const seed of o.saaten || [1, 2, 3, 5, 7, 11, 13, 17]) {
@@ -153,6 +243,7 @@ function jahresringe(FC, o = {}) {
         if (P.every((x, k) => ep(x, k) === JAHRESRINGE[k])) J.voll = (J.voll || 0) + 1;
         P.forEach((x, k) => {
             const fehl = (w) => J.fehl.push(`${seed}/${JAHRESRINGE[k]}: ${w}`);
+            const welt = dp(JAHRESRINGE[k], k).jahr; // das Jahr der Welt des Auftrags (ohne Zahl keins: dann urteilt der Schnitt)
             if (JSON.stringify(x.kleidung) !== JSON.stringify(FC.EPOCHEN[ep(x, k)].tracht))
                 fehl(`Kleidung ${JSON.stringify(x.kleidung)}`);
             if (k === 3 && ep(x, k) === "moderne" && (x.groesse !== heute || kirchen < epochen || !x.slots.some((s) => s.rolle === "turm")))
@@ -164,8 +255,8 @@ function jahresringe(FC, o = {}) {
                     )
                 )
             );
-            if (!!x.mauer !== (x.staedtisch && x.jahr < FC.MAUER_BIS) || quer)
-                fehl(`Mauer ${x.mauer ? (quer ? "durch ein Haus" : "zu viel") : "fehlt"} (${x.groesse} ${x.jahr})`);
+            if (!!x.mauer !== (x.staedtisch && Math.max(x.jahr, welt ?? -Infinity) < FC.MAUER_BIS) || quer)
+                fehl(`Mauer ${x.mauer ? (quer ? "durch ein Haus" : "zu viel") : "fehlt"} (${x.groesse}, Ort der Welt ${welt ?? "—"}, Schnitt ${x.jahr})`);
             for (const s of x.slots)
                 if (
                     s.baujahr > x.jahr + x.spanne ||
@@ -186,6 +277,714 @@ function jahresringe(FC, o = {}) {
     }
     return Object.assign(J, { min: Math.min(...J.paare.flat()) });
 }
+
+// ===== TEIL R (haus-gestalt, Karte mensch.bau.bauen): DIE BAUWEISE FOLGT DEM KLIMA — je Saat 1 … 200 das Dorf ohne Wort (18 Häuser)
+// unter drei Klimaten des Orts (fachwerk `REGION_KLIMA`, `DP.klima` {winter, sommer}): die Heimat (−4 / 18 °C, gelaende-core
+// TEMPERATUR), ein Mittelmeer-Ort (10 / 27, Athen) und ein subpolarer (−12 / 14). R1: kein Dorf trägt eine Region außerhalb ihres
+// Klima-Bands (die Heimat: kein mediterranes, antikes, fernöstliches Dorf); R2: jedes Klima trägt mindestens zwei Regionen (der
+// Wurf bleibt ein Wurf); R3 DIE GEGENPROBE: der Wechsel des Klimas ändert die Gestalt — die mittlere Dachneigung der Häuser der
+// Heimat liegt ≥ 10° über der des Mittelmeer-Orts (Schnee und Regen gegen Sonne: steile Deckung im Norden), und das Fachwerk
+// (Stil `alt`) steht in der Heimat, am Mittelmeer-Ort nicht; R4: ohne Klima (das Labor) würfelt der Kern über alle sechs Regionen
+// (die Schwellen bis haus-gestalt; der Byte-Beweis des Labors steht im Commit). Mutante „der Kern liest das Klima nicht“ fällt in R1 beim Namen.
+// Jedes Klima der Linse ist das Klima eines Orts nach dem EINEN Gesetz des Spiels (gelaende-core `ortKlima`, kultur-aus-klima): die
+// Heimat mit Temperatur, Wasser-Spende und Niederschlag des Orts — den Schnee und die Trockenheit rechnet das Gesetz, nie die Linse.
+// Der Niederschlag ohne Zahl ist der der Heimat; der Mittelmeer-Ort trägt den Athens (≈ 400 mm/a, BSh nach Kottek et al. 2006).
+let _GC = null;
+const gelaende = () => _GC || (_GC = studioKern("gelaende-core.js", "__gelaendeCore"));
+function ortKlimaVon({ winter, sommer, spendeVerh, niederschlagMm }) {
+    const GC = gelaende(),
+        H = GC.ortGesetz(null);
+    const N = niederschlagMm ?? H.klimaHeute.niederschlagMm;
+    return GC.ortKlima({ ...H, spendeVerh, klimaHeute: { ...H.klimaHeute, winter, sommer, niederschlagMm: N } });
+}
+const KLIMA_ORTE = {
+    heimat: { winter: -4, sommer: 18, spendeVerh: 1 },
+    mittelmeer: { winter: 10, sommer: 27, spendeVerh: 1, niederschlagMm: 400 },
+    subpolar: { winter: -12, sommer: 14, spendeVerh: 1 },
+};
+// R5 (haus-stoff): DER SOCKEL FOLGT DEM WASSER DES ORTS — dasselbe Dorf (Saat 7, 18 Häuser, das Klima der Heimat) am trockenen
+// Ort (Spende 0), in der Heimat (1) und am nassen (2): jeder Bau trägt die Sockel-Höhe aus fachwerk `sockelImWasser` im Rezept
+// (`ov.foundH`), und seine Hülle (`ext.y1`, die Masse des Baus aus `massBau`) steigt vom trockenen zum nassen Ort um
+// genau den Unterschied der Sockel (Soll 0,50 m: 0,30 → 0,80). Die Mutante „der Sockel liest das Wasser nicht“ fällt in R5.
+const SOCKEL_SPENDEN = { trocken: 0, heimat: 1, nass: 2 };
+function sockelGang(FC) {
+    const je = {};
+    for (const [ort, v] of Object.entries(SOCKEL_SPENDEN)) {
+        const ex = FC.exportSettlement({ seed: 7, nH: 18, klima: ortKlimaVon({ winter: -4, sommer: 18, spendeVerh: v }) });
+        je[ort] = { region: ex.region, fh: ex.slots.map((q) => q.ov.foundH), y1: ex.slots.map((q) => q.ext.y1) };
+    }
+    const n = je.trocken.y1.length;
+    const hub = je.nass.y1.map((y, i) => +(y - je.trocken.y1[i]).toFixed(3));
+    const soll = +(FC.sockelImWasser({ spendeVerh: 2 }) - FC.sockelImWasser({ spendeVerh: 0 })).toFixed(3);
+    return { je, n, hub, soll, gleich: hub.filter((d) => Math.abs(d - soll) < 0.005).length };
+}
+function sockelUrteil(S, check) {
+    const fh = (o) => [...new Set(S.je[o].fh)].join("/");
+    check(
+        `R5 die Gegenprobe: der Sockel folgt dem Wasser — trocken ${fh("trocken")} m · Heimat ${fh("heimat")} m · nass ${fh("nass")} m, die Hülle steigt vom trockenen zum nassen Ort um ${S.soll} m an ${S.gleich} von ${S.n} Bauten`,
+        S.soll >= 0.4 && S.gleich === S.n && S.n > 0 && S.je.trocken.region === S.je.nass.region,
+        "Hub je Bau " + S.hub.join(",")
+    );
+}
+const KLIMA_SAATEN = Array.from({ length: 200 }, (_, i) => i + 1);
+function klimaGang(FC) {
+    const je = {},
+        aus = {},
+        unter = [];
+    for (const [ort, k0] of Object.entries(KLIMA_ORTE)) {
+        const k = ortKlimaVon(k0);
+        const R = {},
+            neig = [],
+            stil = {},
+            deck = {};
+        for (const s of KLIMA_SAATEN) {
+            const d = FC.DORF({ seed: s, nH: 18, klima: k });
+            R[d.region] = (R[d.region] || 0) + 1;
+            for (const h of d.houses) {
+                const p = h.p || h;
+                if (isFinite(p.pitchDeg)) neig.push(p.pitchDeg);
+                deckWand(FC, p, ort + " " + s, unter);
+                deck[p.deckung || "?"] = (deck[p.deckung || "?"] || 0) + 1;
+                const st = (FC.KULTUR[p.kultur] || {}).stil || "?";
+                stil[st] = (stil[st] || 0) + 1;
+            }
+        }
+        je[ort] = {
+            regionen: R,
+            neigung: +(neig.reduce((a, b) => a + b, 0) / Math.max(1, neig.length)).toFixed(1),
+            stil,
+            deck,
+        };
+        aus[ort] = Object.keys(R).filter((r) => {
+            const z = FC.REGION_KLIMA.find((q) => q.region === r);
+            return (
+                !z ||
+                k.winter < z.winter[0] ||
+                k.winter > z.winter[1] ||
+                k.sommer < z.sommer[0] ||
+                k.sommer > z.sommer[1]
+            );
+        });
+    }
+    // R4: ohne Klima (das Labor) würfelt der Kern über ALLE Regionen von REGION_KLIMA
+    const labor = new Set(
+        KLIMA_SAATEN.map((s) => {
+            const d = FC.DORF({ seed: s, nH: 18 });
+            for (const h of d.houses) deckWand(FC, h.p || h, "labor " + s, unter);
+            return d.region;
+        })
+    );
+    const r4 = FC.REGION_KLIMA.filter((q) => !labor.has(q.region)).map((q) => q.region);
+    // jede Kultur aus dem Rezept (200 Würfe) und jeder Stil für sich: keine Deckung unter ihrer Regel
+    for (const k of Object.keys(FC.KULTUR)) for (const s of KLIMA_SAATEN) deckWand(FC, Object.assign(FC.bauRezept({ bauweise: k }, null, s), { kultur: k }), "kultur " + k + " " + s, unter);
+    for (const st of ["alt", "modern", "huette", "stein", "glas", "klinker", "stroh"]) {
+        const g = FC.grenzNeigung({ stil: st }),
+            d = FC.deckungVon({ stil: st });
+        if (g < FC.DECKUNG_GESETZ[d].grad) unter.push(`stil ${st}: Grenze ${g}° unter ${d} ${FC.DECKUNG_GESETZ[d].grad}°`);
+    }
+    return { je, aus, r4, unter, sockel: sockelGang(FC), dach: dachGang(FC), regen: regenGang(FC), planet: planetGang(FC), sprache: spracheGang(FC), baum: baumGang(FC), himmel: himmelGang(FC), mundart: mundartGang(FC) };
+}
+function klimaUrteil(K, check) {
+    const fremd = Object.entries(K.aus)
+        .filter(([, l]) => l.length)
+        .map(([o, l]) => o + ": " + l.join(","));
+    check(
+        "R1 kein Dorf trägt eine Region außerhalb des Klima-Bands seines Orts (REGION_KLIMA)",
+        !fremd.length,
+        fremd.join(" · ")
+    );
+    const eng = Object.entries(K.je)
+        .filter(([, v]) => Object.keys(v.regionen).length < 2)
+        .map(([o]) => o);
+    check("R2 jedes Klima trägt mindestens zwei Regionen (der Wurf bleibt ein Wurf)", !eng.length, eng.join(","));
+    const [h, m] = [K.je.heimat, K.je.mittelmeer];
+    check(
+        `R3 die Gegenprobe: die Heimat deckt steiler als der Mittelmeer-Ort (${h.neigung}° gegen ${m.neigung}°, Soll ≥ 10°) und trägt Fachwerk (alt ${h.stil.alt || 0}), der Mittelmeer-Ort keins (alt ${m.stil.alt || 0})`,
+        h.neigung - m.neigung >= 10 && (h.stil.alt || 0) > 0 && !(m.stil.alt > 0)
+    );
+    check("R4 ohne Klima (das Labor) würfelt über alle sechs Regionen", !K.r4.length, K.r4.join(","));
+    if (K.sockel) sockelUrteil(K.sockel, check);
+    check(
+        `R6 keine Deckung unter ihrer Regeldachneigung (DECKUNG_GESETZ) — über 200 Saaten in drei Klimaten und im Labor, jede Kultur in 200 Würfen, jeder Stil: ${K.unter.length} darunter`,
+        !K.unter.length,
+        K.unter.slice(0, 6).join(" · ")
+    );
+    if (K.dach) dachUrteil(K.dach, check);
+    if (K.regen) regenUrteil(K.regen, check);
+    if (K.planet) planetUrteil(K.planet, check);
+    if (K.sprache) spracheUrteil(K.sprache, check);
+    if (K.baum) baumUrteil(K.baum, check);
+    if (K.himmel) himmelUrteil(K.himmel, check);
+    if (K.mundart) mundartUrteil(K.mundart, check);
+}
+// R6/R7 (haus-dach): DIE DECKUNG FOLGT DEM ORT, DIE NEIGUNG DER DECKUNG — R6 die Wand: kein Bau trägt eine Deckung unter ihrer
+// Regeldachneigung (Reet 45°, Mönch-Nonne 40°, Biber 30°, Schiefer 26,5°, Schindel 22°, Hohlziegel 16,7°; fachwerk DECKUNG_GESETZ);
+// bis haus-dach stand der Stil `stroh` bei 38° unter der Reet-Regel. R7 die Gegenprobe: dasselbe Dorf des Messorts (Same 4291161376,
+// 13 Häuser, −4 / 18 °C) im nassen Land (Spende 1, die Heimat) und im trockenen Schnee-Land (Spende 0,5) — ohne neue Vorlage (dieselben
+// Kulturen) wechselt die Deckung (Reet ↔ Schindel) und mit ihr die Neigung und die Schneelast μ1 = 0,8·(60°−α)/30° (EN 1991-1-3).
+function deckWand(FC, p, wo, unter) {
+    const d = FC.deckungVon(p),
+        g = FC.DECKUNG_GESETZ[d].grad;
+    if (!(p.pitchDeg >= g)) unter.push(`${wo} ${p.kultur || p.stil}: ${d} bei ${p.pitchDeg}° (Regel ${g}°)`);
+}
+const mu1 = (a) => (a <= 30 ? 0.8 : a >= 60 ? 0 : (0.8 * (60 - a)) / 30);
+const DACH_ORTE = { nass: { winter: -4, sommer: 18, spendeVerh: 1 }, trocken: { winter: -4, sommer: 18, spendeVerh: 0.5 } };
+function dachGang(FC) {
+    const je = {};
+    for (const [ort, k] of Object.entries(DACH_ORTE)) {
+        const d = FC.DORF({ seed: 4291161376, nH: 13, klima: ortKlimaVon(k) }),
+            hs = d.houses.map((h) => h.p || h);
+        const deck = {};
+        for (const p of hs) deck[p.deckung] = (deck[p.deckung] || 0) + 1;
+        const mittel = (f) => +(hs.reduce((a, p) => a + f(p), 0) / Math.max(1, hs.length)).toFixed(2);
+        je[ort] = { region: d.region, kulturen: hs.map((p) => p.kultur).join(","), deck, neigung: mittel((p) => p.pitchDeg), mu: mittel((p) => mu1(p.pitchDeg)) };
+    }
+    return je;
+}
+function dachUrteil(D, check) {
+    const [n, t] = [D.nass, D.trocken],
+        z = (o) => Object.entries(o.deck).map(([k, v]) => k + " " + v).join(", ");
+    check(
+        `R7 die Gegenprobe: die Deckung folgt dem Ort — nass ${z(n)} (Neigung ${n.neigung}°, μ1 ${n.mu}) · trocken ${z(t)} (Neigung ${t.neigung}°, μ1 ${t.mu}), dieselben Kulturen`,
+        n.kulturen === t.kulturen && (n.deck.reet || 0) > 0 && !(t.deck.reet > 0) && (t.deck.schindel || 0) > 0 && n.neigung - t.neigung >= 2,
+        n.kulturen === t.kulturen ? "" : "die Vorlage wechselt"
+    );
+}
+// R8 (kultur-aus-klima, Karte 2 mensch.kopplung.kultur#2): DAS DACH FOLGT DEM NIEDERSCHLAG — 32 Saaten der Heimat (14 Häuser) an
+// drei Orten, die nur der Niederschlag trennt: das Ort-Gesetz des Spiels (gelaende-core `ortGesetz`, Δ Regen-Quote −0,3 · 0 · +0,3 →
+// ≈ 76 · 548 · 1 897 mm/a bei der Temperatur der Heimat), sein Klima (`ortKlima`: Niederschlag und Schneefall) in den Plan. Das Soll
+// des Richters: die Neigung folgt dem Niederschlag (r über (N, mittlere Neigung) ≥ 0,5), jeder trockene und jeder nasse Plan deckt
+// anders als derselbe in der Heimat (≥ 90 %), der Gegenlauf (die Heimat zweimal) ist gleich, das trockene Land deckt flacher als die
+// Heimat und die Heimat nicht steiler als das nasse. Die Mutante „das Dach liest den Niederschlag nicht“ (die Neigung vor dem Schnitt:
+// nur Kultur, Samen und die Grenze der Deckung; fachwerk-core.js `_bauweiseWurf`) fällt in R8 beim Namen.
+const REGEN_ORTE = { heimat: 0, trocken: -0.3, nass: 0.3, gegen: 0 };
+// der Pol der Probe: 9 K kälter als die Heimat (−13 / 9 °C) und trocken (Δ Regen-Quote −0,35 → 26 mm) — unter der Grenze B allein
+// (A = 26 / 100 = 0,26) läge er in der Wüste, erst die Reihe Kotteks (E vor B) nimmt ihn heraus
+const [POL_KALT, POL_REGEN] = [-9, -0.35];
+const REGEN_SAATEN = Array.from({ length: 32 }, (_, i) => (((i * 2654435761) >>> 0) % 100000) + 1);
+function regenKlima(dq, kalt = 0) {
+    const GC = gelaende();
+    if (dq === 0 && !kalt) return GC.ortKlima(GC.ortGesetz(null));
+    const d = {
+        wildnis: {},
+        meer: { waterLevelM: 0 },
+        klima: { sommer: kalt, winter: kalt, tagAmp: 0, sommerPhase: 0, spendeVerh: 1 },
+        wetter: { regenQuote: dq, sturmQuote: 0, nebelQuote: 0 },
+        wuchs: { decke: 1, wald: 1 },
+        eis: { zeit: 0 },
+    };
+    return GC.ortKlima(GC.ortGesetz({ samen: "linse-r8", version: "linse-r8", breite: 0, laenge: 0, zeitMa: 0, delta: d }));
+}
+function regenGang(FC) {
+    const kl = Object.fromEntries(Object.entries(REGEN_ORTE).map(([o, dq]) => [o, regenKlima(dq)]));
+    const paare = [],
+        bild = {},
+        je = { heimat: [], trocken: [], nass: [] };
+    for (const s of REGEN_SAATEN)
+        for (const o of Object.keys(REGEN_ORTE)) {
+            const hs = FC.DORF({ seed: s, nH: 14, klima: kl[o] }).houses.map((h) => h.p || h);
+            const dach = hs.reduce((q, p) => q + (p.pitchDeg || 0), 0) / Math.max(1, hs.length);
+            (bild[s] = bild[s] || {})[o] = JSON.stringify(hs.map((p) => [p.kultur, p.deckung, p.pitchDeg]));
+            if (o !== "gegen") paare.push([kl[o].niederschlagMm, dach]), je[o].push(dach);
+        }
+    const m = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+    const [mx, my] = [m(paare.map((p) => p[0])), m(paare.map((p) => p[1]))];
+    let [sxy, sxx, syy] = [0, 0, 0];
+    for (const [x, y] of paare) (sxy += (x - mx) * (y - my)), (sxx += (x - mx) ** 2), (syy += (y - my) ** 2);
+    let [mut, gegen] = [0, 0];
+    for (const s of REGEN_SAATEN) {
+        mut += (bild[s].trocken !== bild[s].heimat) + (bild[s].nass !== bild[s].heimat);
+        gegen += bild[s].gegen === bild[s].heimat;
+    }
+    // DER POL ZUERST (Kottek u. a. 2006: E vor B): ein trockener Himmel 9 K kälter (der Sommer der Heimat 18 → 9 °C, unter der
+    // Grenze +10 °C des wärmsten Monats) ist kein Trockenklima — kein Plan deckt dort flach, das Dach folgt dem Schnee
+    const kp = regenKlima(POL_REGEN, POL_KALT);
+    let [polFlach, polHaeuser, polDach] = [0, 0, 0];
+    for (const s of REGEN_SAATEN)
+        for (const h of FC.DORF({ seed: s, nH: 14, klima: kp }).houses.map((h) => h.p || h))
+            (polHaeuser += 1), (polFlach += h.deckung === "flach"), (polDach += h.pitchDeg || 0);
+    return {
+        pol: { sommer: kp.sommer, N: Math.round(kp.niederschlagMm), flach: polFlach, n: polHaeuser, dach: +(polDach / Math.max(1, polHaeuser)).toFixed(2) },
+        r: syy > 0 ? +(sxy / Math.sqrt(sxx * syy)).toFixed(3) : 0,
+        mutation: +((100 * mut) / (2 * REGEN_SAATEN.length)).toFixed(1),
+        gegen,
+        n: REGEN_SAATEN.length,
+        N: Object.fromEntries(Object.entries(kl).map(([o, k]) => [o, Math.round(k.niederschlagMm)])),
+        dach: Object.fromEntries(Object.entries(je).map(([o, a]) => [o, +m(a).toFixed(2)])),
+    };
+}
+// R10 (kultur-aus-klima 2, Karte 2 mensch.kopplung.kultur#2): DIE DÄCHER DES PLANETEN — die Reise-Ziele des Standard-Planeten
+// („anazh-realm-seed“, 1 200 Fibonacci-Punkte, Land im Relief, Band 16 km wie der Satz „reise“), je Ziel das Δ des Planet-Fadens
+// (planet-core `planetOrt`, wie voxel-worker `planetOrtAuftrag`) durch das Ort-Gesetz (`ortGesetz(teil)` → `ortKlima`) in die Dörfer
+// derselben vier Saaten (fachwerk `DORF`, wie der Wirt sie stempelt). Die Klassen nach Kottek u. a. 2006 in ihrer Reihe (E vor B vor
+// A/C/D, gelesen vom Richter an der Quelle); das Soll je Klasse ist die Form des Gesetzes am Haus: die Wüste (BW) deckt JEDES Dach flach
+// (Lehm, nie steiler als `flach` = 8°, die Grenze, unter der ein Dach als flach gilt, wie STADT_MASSEN der Stadt-Masse), der Pol nie
+// flach, der warme Süden (Winter ≥ 4 °C) in Kanal-Ziegeln (≥ 95 %), das kühle nasse Land in Reet oder steiler als 40° (≥ 95 %).
+// Gemessen 26.11. an 4 000 Punkten und 8 Saaten (Kopf 1 → Kopf 2): Wüste 38 066 → 38 729 von 38 729 Häusern flach (die 663 waren das
+// Werk des Stils — modern 14–16°, glas 11° — und der Schiefer der Kultur auf 26,5°), Pol 0 flach, Süden 98,1 %, nass 97,0 %. Am alten
+// Kern (die Neigung aus Kultur und Samen) deckt die Wüste 0 %.
+const PLANET_DACH = { samen: "anazh-realm-seed", punkte: 1200, saaten: [4291161376, 7, 11, 23, 101, 777, 4242, 90001], soll: { wueste: 1, sueden: 0.95, nass: 0.95 }, kottek: { polar: 10, bw: 5, bs: 10 }, flach: 8 };
+function planetGang(FC) {
+    const GC = gelaende(),
+        P = require(path.join(root, "planet-core.js")),
+        RAD = Math.PI / 180,
+        plan = P.planetPlan(PLANET_DACH.samen, P.PLANET_ERDE),
+        S = P.planetScheibe(plan, 0),
+        og = GC.ortGesetz(),
+        K = PLANET_DACH.kottek;
+    // die Klasse liest der Richter selbst an der Quelle (Kottek u. a. 2006, Tafel 1), nie am Gesetz, das er prüft: E, wo der wärmste
+    // Monat unter +10 °C bleibt; BW, wo P_ann < 5 · P_th (P_th = 2 T_ann + 14, mm und °C); BS bis 10 · P_th
+    const klasse = (k) => {
+        const pth = 2 * ((k.winter + k.sommer) / 2) + 14;
+        if (k.sommer < K.polar) return "polar";
+        if (pth > 0 && k.niederschlagMm < K.bw * pth) return "wueste";
+        if (pth > 0 && k.niederschlagMm < K.bs * pth) return "steppe";
+        return k.winter >= 4 ? "sueden" : k.spendeVerh >= 1 ? "nass" : "kalt";
+    };
+    // die Wüste liest der Richter am BAU (kultur-aus-klima 4): das Dach, das HAUS baut (der Mass-Bau des Gesetzbuchs, `MASSNUR`, wie
+    // los-proben; Masse „haupt“: dach · curve · dachRolle, „rund“: spitze · zwiebel), nie das Plan-Feld allein — bis Kopf 3 stand der Plan
+    // auf „flach, 2°“ und HAUS baute darauf den Sattel mit Ziegeln und Schwung (544 von 12 336 flach gebaut). Flach ist die Platte ohne
+    // Schwung im Lehm der Deckung (`dachmod`) oder der flache Rundbau; das Gewölbe (Kuppel, Tonne, Zwiebel) trägt sich ohne Balken und
+    // bleibt. Gebaut wird je Signatur des Plans (alle Felder außer Maß, Same, Alter, Bewohner — das Dach liest keins davon) einmal.
+    const bauSig = {},
+        bau = (h) => {
+            const q = Object.assign({}, h);
+            for (const k of ["W", "D", "storeys", "seed", "baujahr", "wohl", "leute", "parent", "foundH", "col", "mark", "parzelle", "programm"]) delete q[k];
+            const sig = JSON.stringify(q);
+            if (bauSig[sig]) return bauSig[sig];
+            const H = FC.HAUS(globalThis.THREE, (r) => ({ __role: r }), Object.assign({}, h, { nur: FC.MASSNUR, __nurMass: true }));
+            H.build(FC.LOD1F);
+            const M = H.masse || [],
+                m = M.find((x) => x.art === "haupt") || M.find((x) => x.art === "rund") || {},
+                dach = m.art === "rund" ? (m.zwiebel ? "rund:gewoelbe" : m.spitze - m.y1 <= 0.2 ? "flat" : "rund") : String(m.dach);
+            return (bauSig[sig] = {
+                dach,
+                schwung: m.curve > 0,
+                flach: dach === "flat" && !(m.curve > 0) && (m.art === "rund" || m.dachRolle === "dachmod"),
+                gewoelbe: dach === "dome" || dach === "rund:gewoelbe" || dach === "alt:tonne" || dach === "alt:zwiebel",
+            });
+        };
+    const form = {
+        wueste: (h, Z) => {
+            const B = bau(h);
+            (Z.bauFlach += B.flach), (Z.gewoelbe += B.gewoelbe), (Z.schwung += B.schwung);
+            if (!B.flach && !B.gewoelbe) Z.anders[h.kultur + "/" + B.dach] = (Z.anders[h.kultur + "/" + B.dach] || 0) + 1;
+            return h.deckung === "flach" && h.pitchDeg <= PLANET_DACH.flach && (B.flach || B.gewoelbe);
+        },
+        sueden: (h) => h.deckung === "hohlziegel",
+        nass: (h) => h.deckung === "reet" || h.pitchDeg >= 40,
+    };
+    const je = {};
+    for (let i = 0, N = PLANET_DACH.punkte; i < N; i++) {
+        const y = 1 - (2 * (i + 0.5)) / N,
+            th = Math.PI * (3 - Math.sqrt(5)) * i;
+        const [b, l] = [Math.round((Math.asin(y) / RAD) * 100) / 100, Math.round((Math.atan2(Math.sin(th), Math.cos(th)) / RAD) * 100) / 100];
+        const p = {};
+        P.planetPunkt(S, b * RAD, l * RAD, 16, p);
+        if (!(p.hoeheM > 0)) continue;
+        const d = P.planetOrt(S, b * RAD, l * RAD, og, undefined, plan).delta;
+        const teil = { samen: PLANET_DACH.samen, version: P.VERSION, breite: b, laenge: l, zeitMa: 0, delta: { klima: d.klima, meer: d.meer, wetter: d.wetter, wuchs: d.wuchs, eis: d.eis, wildnis: d.wildnis } };
+        const kl = GC.ortKlima(GC.ortGesetz(teil)),
+            k = klasse(kl),
+            Z = (je[k] = je[k] || { ziele: 0, haus: 0, form: 0, flach: 0, dorf: 0, dorfForm: 0, bauFlach: 0, gewoelbe: 0, schwung: 0, anders: {} });
+        Z.ziele++;
+        for (const s of PLANET_DACH.saaten) {
+            const hs = FC.DORF({ seed: s, nH: 14, klima: kl }).houses.map((h) => h.p || h);
+            let n = 0;
+            for (const h of hs) (Z.haus += 1), (Z.flach += h.deckung === "flach"), (n += form[k] ? form[k](h, Z) : 0);
+            (Z.form += n), (Z.dorf += 1), (Z.dorfForm += n === hs.length);
+        }
+    }
+    return je;
+}
+function planetUrteil(J, check) {
+    const A = (k) => (J[k] ? J[k].form / Math.max(1, J[k].haus) : 0),
+        z = (k) => (J[k] ? `${k} ${J[k].form} von ${J[k].haus} Häusern (${(100 * A(k)).toFixed(1)} %, ${J[k].dorfForm} von ${J[k].dorf} Dörfern, ${J[k].ziele} Ziele)` : `${k} ohne Ziel`);
+    const S = PLANET_DACH.soll,
+        pol = J.polar || { flach: 0, haus: 0 },
+        W = J.wueste || { bauFlach: 0, gewoelbe: 0, schwung: 0, haus: 0, anders: {} },
+        anders = Object.entries(W.anders)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([k, n]) => `${k} ${n}`)
+            .join(", ");
+    check(
+        `R10 die Dächer des Planeten (${PLANET_DACH.samen}, ${PLANET_DACH.punkte} Punkte) — ${z("wueste")} flach (Lehm ≤ ${PLANET_DACH.flach}°, gebaut: Platte im Lehm ${W.bauFlach}, Gewölbe ${W.gewoelbe}, Schwung ${W.schwung}${anders ? `; anders gebaut ${anders}` : ""}) · ${z("sueden")} in Kanal-Ziegeln · ${z("nass")} in Reet oder ≥ 40° · Pol flach ${pol.flach} von ${pol.haus} (Soll 0)`,
+        A("wueste") >= S.wueste && !W.schwung && A("sueden") >= S.sueden && A("nass") >= S.nass && !pol.flach && J.wueste && J.wueste.ziele > 0
+    );
+}
+function regenUrteil(G, check) {
+    const D = G.dach;
+    check(
+        `R8 das Dach folgt dem Niederschlag — trocken ${G.N.trocken} mm ${D.trocken}° · Heimat ${G.N.heimat} mm ${D.heimat}° · nass ${G.N.nass} mm ${D.nass}°: r ${G.r} (Soll ≥ 0,5), Mutation ${G.mutation} % (Soll ≥ 90), Gegenlauf ${G.gegen} von ${G.n} gleich · der Pol zuerst (${G.pol.N} mm, Sommer ${G.pol.sommer} °C): flach ${G.pol.flach} von ${G.pol.n} (Soll 0), ${G.pol.dach}° (Soll über trocken)`,
+        G.r >= 0.5 && G.mutation >= 90 && G.gegen === G.n && D.trocken < D.heimat && D.heimat <= D.nass && G.pol.flach === 0 && G.pol.dach > D.trocken
+    );
+}
+// R9 (kultur-aus-klima, Karte 2 mensch.kultur.sprache#1): DER NAME FOLGT DER REGION — die 32 Saaten von R8 in der Heimat: je Plan
+// der Ortsname (`ORTSNAME`) und 20 Leute (fachwerk `sprachName` vorname + familie, dasselbe Gesetz, das der Wirt `_bewohnerLauf`
+// liest; Same des Hauses wie dort), jeder Name mit der Region seines Plans. Der Leser ist der der Station (k2-mensch-kultur.js
+// `zuordnung`, wörtlich): je Name die Zweier-Laute, die Region mit der höchsten Wahrscheinlichkeit aus den ANDEREN Namen (Laplace).
+// Soll: ≥ 2 Regionen, richtig zugeordnet ≥ 90 %. Die Mutante „die Sprache kennt keine Region“ (jeder Ort spricht das Gesetz
+// Mitteleuropas) fällt in R9 beim Namen.
+function spracheGang(FC) {
+    // vor kultur-aus-klima trug der Kern kein Sprachgesetz (die Ortsnamen eine Silben-Liste je Region, die Leute eine Sprache ohne Region)
+    if (typeof FC.sprachName !== "function") return { namen: 0, saaten: 0, zugeordnet: 0, beispiel: ["der Kern trägt kein Sprachgesetz (fachwerk sprachName fehlt)"] };
+    const k = regenKlima(0),
+        L = [];
+    for (const seed of REGEN_SAATEN) {
+        const plan = FC.DORF({ seed, nH: 14, klima: k }),
+            S = FC.spracheVon(plan.region, plan.mundart), // der Plan ohne Ort spricht die Ursprache seiner Familie (sprache#4)
+            nh = plan.houses.length;
+        L.push({ w: plan.name, s: plan.region });
+        for (let j = 0; j < 20; j++)
+            L.push({ w: FC.sprachName(S, "vorname", seed + ":" + j) + " " + FC.sprachName(S, "familie", seed + ":" + (j % nh)), s: plan.region });
+    }
+    const bi = (w) => {
+        const t = "^" + String(w).toLowerCase() + "$",
+            o = [];
+        for (let i = 0; i + 1 < t.length; i++) o.push(t.slice(i, i + 2));
+        return o;
+    };
+    const saaten = [...new Set(L.map((x) => x.s))],
+        B = L.map((x) => bi(x.w));
+    const tafel = new Map(saaten.map((r) => [r, new Map()])),
+        summe = new Map(saaten.map((r) => [r, 0]));
+    L.forEach((x, i) => {
+        const m = tafel.get(x.s);
+        for (const g of B[i]) m.set(g, (m.get(g) || 0) + 1);
+        summe.set(x.s, summe.get(x.s) + B[i].length);
+    });
+    let ok = 0;
+    L.forEach((x, i) => {
+        const eigen = new Map();
+        for (const g of B[i]) eigen.set(g, (eigen.get(g) || 0) + 1);
+        let [best, bw] = [null, -Infinity];
+        for (const r of saaten) {
+            const m = tafel.get(r),
+                selbst = r === x.s,
+                tot = summe.get(r) - (selbst ? B[i].length : 0);
+            let w = 0;
+            for (const g of B[i]) w += Math.log(((m.get(g) || 0) - (selbst ? eigen.get(g) : 0) + 1) / (tot + 900));
+            if (w > bw) [best, bw] = [r, w];
+        }
+        if (best === x.s) ok++;
+    });
+    // DIE FUGE (das OCP, fachwerk `_ocp`): kein Name trägt zwei gleiche Konsonanten nebeneinander, die das Gesetz seiner Region nicht
+    // trägt (`doppel`) — vor dem OCP 4,19 % von 36 000 Namen („Betzzel“, „Gonggros“, „Hesschon“)
+    const fuge = L.filter((x) =>
+        (String(x.w).toLowerCase().match(/([^aeiouyäöüøåæ ])\1/g) || []).some((d) => !FC.SPRACHE_GESETZ[x.s].doppel.includes(d))
+    );
+    return {
+        namen: L.length,
+        saaten: saaten.length,
+        zugeordnet: +(ok / L.length).toFixed(3),
+        fuge: fuge.length,
+        fugeBeispiel: fuge.slice(0, 3).map((x) => x.w),
+        beispiel: L.slice(0, 3).map((x) => x.w),
+    };
+}
+function spracheUrteil(G, check) {
+    check(
+        `R9 der Name folgt der Region — ${G.namen} Namen aus ${G.saaten} Regionen (Soll ≥ 2), richtig zugeordnet ${G.zugeordnet} (Soll ≥ 0,9; ${G.beispiel.join(", ")}), Doppel-Laut ohne Gesetz an der Fuge ${G.fuge} (Soll 0${G.fuge ? ": " + G.fugeBeispiel.join(", ") : ""})`,
+        G.saaten >= 2 && G.zugeordnet >= 0.9 && G.fuge === 0
+    );
+}
+// R11 (Karte 2 mensch.kultur.sprache#3): DER STAMMBAUM IST AUS DEN WORTLISTEN LESBAR — je Familie (fachwerk `SPRACHE_GESETZ`) die
+// 2^tiefe Blätter ihres Baums (die Saaten 1, 2, … bis jedes Blatt eine Sprache trägt), je Blatt die Wortliste der Grundliste
+// (fachwerk `sprachWort`, `SPRACH_BAUM.bedeutungen`). Der Leser kennt nur die Formen: je Bedeutung ist jede Form eine Klasse, die
+// Splits nach der Zahl der Bedeutungen, die sie tragen, gierig, solange verträglich (die Kompatibilität der Kognaten-Bäume:
+// Buneman 1971; Ringe, Warnow & Taylor 2002). Gegen den wahren Baum (der Weg des Blatts, `zweig`) misst Robinson-Foulds (Robinson &
+// Foulds 1981, normiert auf 2(n − 3)). Soll (Karte 2): U_eff ≥ 100 unterscheidbare Sprachen, ≥ 5 Familien, RF ≤ 0,3 in ≥ 70 % der
+// Familien. Dazu der Leser in der Welt: jeder Ortsname (`ORTSNAME`, der Name auf der Karte und am Ort) beginnt mit einem Wort seiner
+// Sprache (`SPRACH_BAUM.bestimmung`). Die Mutanten „die Wortliste kennt keinen Ersatz“ (nur die Lautgesetze: RF 0,36–0,62) und
+// „der Ort liest die Wortliste nicht“ fallen in R11 beim Namen; der Kern ohne Wortliste (main bis kultur-aus-klima 3) auch.
+function baumGang(FC) {
+    const SB = FC.SPRACH_BAUM;
+    if (typeof FC.sprachWort !== "function" || !SB || !Array.isArray(SB.bestimmung))
+        return { familien: 0, ueff: 0, gut: 0, rf: [], leser: 0, namen: 0, beispiel: ["der Kern trägt keine Wortliste (fachwerk sprachWort fehlt)"] };
+    const T = SB.tiefe,
+        N = 1 << T,
+        NB = SB.bedeutungen.length;
+    const kanon = (S) => {
+        const M = new Set(S),
+            seite = M.has(0) ? [...Array(N).keys()].filter((k) => !M.has(k)) : [...M];
+        return seite.sort((a, b) => a - b).join(",");
+    };
+    // der wahre Baum: je Knoten der Tiefe 1 … tiefe − 1 die Blätter unter ihm
+    const wahr = new Set();
+    for (let t = 1; t < T; t++)
+        for (let q = 0; q < 1 << t; q++) {
+            const S = [...Array(N).keys()].filter((x) => x >> (T - t) === q);
+            if (S.length > 1 && S.length < N - 1) wahr.add(kanon(S));
+        }
+    const vertraeglich = (a, b) => {
+        const A = new Set(a),
+            B = new Set(b);
+        let ab = 0,
+            an = 0,
+            nb = 0;
+        for (const x of A) B.has(x) ? ab++ : an++;
+        for (const x of B) if (!A.has(x)) nb++;
+        return !ab || !an || !nb || N - ab - an - nb === 0;
+    };
+    const rf = [],
+        listen = new Set(),
+        beispiel = [];
+    let leser = 0,
+        namen = 0;
+    for (const R of Object.keys(FC.SPRACHE_GESETZ)) {
+        const blatt = new Array(N).fill(null);
+        for (let s = 0; s < N; s++) {
+            // je Blatt die Mundart, die ganz dieses Blatt spricht (fachwerk `mundartBlatt`; bis sprache-dialekt wählte der Same das Blatt)
+            const L = FC.spracheVon(R, FC.mundartBlatt(s));
+            blatt[L.blatt] = L;
+            const name = String(FC.ORTSNAME(R, s + 1, FC.mundartBlatt(s))).toLowerCase();
+            namen++;
+            if (SB.bestimmung.some((b) => name.startsWith(FC.sprachWort(L, b)))) leser++;
+            else if (beispiel.length < 3) beispiel.push(`${R} ${name}`);
+        }
+        const lex = blatt.map((L) => SB.bedeutungen.map((b) => FC.sprachWort(L, b)));
+        lex.forEach((l) => listen.add(R + "|" + l.join(" ")));
+        const zahl = new Map();
+        for (let i = 0; i < NB; i++) {
+            const kl = new Map();
+            lex.forEach((l, k) => (kl.has(l[i]) ? kl.get(l[i]).push(k) : kl.set(l[i], [k])));
+            for (const S of kl.values()) if (S.length > 1 && S.length < N - 1) zahl.set(kanon(S), (zahl.get(kanon(S)) || 0) + 1);
+        }
+        const an = [];
+        for (const [k] of [...zahl.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))) {
+            const S = k.split(",").map(Number);
+            if (an.every((a) => vertraeglich(a, S))) an.push(S);
+            if (an.length >= N - 3) break;
+        }
+        const gelesen = new Set(an.map(kanon)),
+            gemein = [...wahr].filter((w) => gelesen.has(w)).length;
+        rf.push({ R, rf: +((wahr.size - gemein + gelesen.size - gemein) / (2 * (N - 3))).toFixed(3) });
+    }
+    return {
+        familien: rf.length,
+        ueff: listen.size,
+        gut: rf.filter((x) => x.rf <= 0.3).length,
+        rf,
+        leser,
+        namen,
+        beispiel,
+    };
+}
+function baumUrteil(G, check) {
+    const anteil = G.familien ? Math.round((100 * G.gut) / G.familien) : 0;
+    check(
+        `R11 der Stammbaum ist aus den Wortlisten lesbar — ${G.ueff} Sprachen (Soll ≥ 100) in ${G.familien} Familien (Soll ≥ 5), RF ≤ 0,3 in ${G.gut} von ${G.familien} (${anteil} %, Soll ≥ 70 %: ${G.rf.map((x) => x.R + " " + x.rf).join(" · ")}) · der Ortsname liest die Wortliste ${G.leser} von ${G.namen}${G.beispiel.length ? " (" + G.beispiel.join(", ") + ")" : ""}`,
+        G.ueff >= 100 && G.familien >= 5 && anteil >= 70 && G.namen > 0 && G.leser === G.namen
+    );
+}
+// R12 (sprache-familie, Karte 2 mensch.kopplung.kultur#2, die Station S2 am Fächer wörtlich): DER GEHALTENE HIMMEL HEBT DAS DACH —
+// die 32 Saaten von R8 als Plan des Worts (14 Häuser, OHNE Klima: die Station bestellt `_foundryRequestSettlement({seed, nH})`) unter
+// dem Himmel klar (kein Eingang, der Wirt `_himmelDesPlans` ohne Wort), Regen (`himmel` 0,6: die Zeile `regen` von WX_GESETZ, der EINE
+// Wetter-Leser) und klar als Gegenlauf; dazu klar als Wort (`himmel` 0: derselbe Plan wie ohne Wort). Das Soll der Station: r über
+// (Regen, mittlere Neigung) ≥ 0,5, Mutation ≥ 90 %, der Gegenlauf gleich. Die Mutante „das Dach liest den Himmel nicht“ (der Deck-Schritt
+// ohne `himmelNeigung`; main bis sprache-familie: der Export kennt keinen Himmel) fällt in R12 beim Namen.
+const HIMMEL_REGEN = 0.6;
+function himmelGang(FC) {
+    const hash = (P) => JSON.stringify(P.slots.map((x) => [x.kultur, x.x, x.z, x.ov && x.ov.W, x.ov && x.ov.D, x.ov && x.ov.storeys, x.ov && x.ov.pitchDeg, x.ov && x.ov.stil]));
+    const dach = (P) => P.slots.reduce((q, x) => q + ((x.ov && x.ov.pitchDeg) || 0), 0) / P.slots.length;
+    const paare = [];
+    let mutation = 0, gegen = 0, wort0 = 0, sonne = 0, regen = 0;
+    for (const seed of REGEN_SAATEN) {
+        const a = FC.exportSettlement({ seed, nH: 14 }), b = FC.exportSettlement({ seed, nH: 14, himmel: HIMMEL_REGEN });
+        const c = FC.exportSettlement({ seed, nH: 14 }), d = FC.exportSettlement({ seed, nH: 14, himmel: 0 });
+        paare.push([0, dach(a)], [HIMMEL_REGEN, dach(b)]);
+        (sonne += dach(a)), (regen += dach(b));
+        mutation += hash(a) !== hash(b);
+        gegen += hash(a) === hash(c);
+        wort0 += hash(a) === hash(d);
+    }
+    const n = REGEN_SAATEN.length, mx = paare.reduce((q, x) => q + x[0], 0) / paare.length, my = paare.reduce((q, x) => q + x[1], 0) / paare.length;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (const [x, y] of paare) (sxy += (x - mx) * (y - my)), (sxx += (x - mx) ** 2), (syy += (y - my) ** 2);
+    const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+    return { n, r: Math.round(r * 1000) / 1000, mutation: Math.round((1000 * mutation) / n) / 10, gegen, wort0, sonne: Math.round((10 * sonne) / n) / 10, regen: Math.round((10 * regen) / n) / 10 };
+}
+function himmelUrteil(G, check) {
+    check(
+        `R12 der gehaltene Himmel hebt das Dach — ${G.n} Pläne des Worts ohne Klima: klar ${G.sonne}° · Regen ${G.regen}°: r ${G.r} (Soll ≥ 0,5), Mutation ${G.mutation} % (Soll ≥ 90), Gegenlauf ${G.gegen} von ${G.n} gleich, klar als Wort ${G.wort0} von ${G.n} gleich dem freien Himmel`,
+        G.r >= 0.5 && G.mutation >= 90 && G.gegen === G.n && G.wort0 === G.n
+    );
+}
+// R13 (sprache-dialekt, Karte 2 mensch.kultur.sprache#4): DIE MUNDART FOLGT DEM TAL — je Welt-Saat von MUNDART_RAUM ein Gitter von
+// Orten um den Ursprung (die Lage der Saat, gelaende-core `lageGrund`): je trockenem Ort die Senke seines Tals (`talWeg`, der Wirt
+// `_mundartAm` liest dieselbe) und ihre Mundart (fachwerk `mundartVon`), je Familie seine Sprache (`spracheVon`). Gemessen wie die
+// Station: die KL der Laut-Verteilung (Vokal-Ketten und Konsonanten der Grundliste, symmetrisch, Glättung 0,5) zwischen Nachbarn —
+// p95 ≤ 0,2; die Wort-Isoglossen (ein Wort, das zwischen zwei Nachbarn wechselt) auf Barrieren (ein anderes Tal oder Wasser auf der
+// Strecke) ≥ 70 % — die Basis (der Anteil der Barrieren-Kanten) steht daneben; U_eff ≥ 1 000 verschiedene Sprachen. Der Täter
+// „die Sprache liest den Ort nicht“ (das Blatt aus dem Samen des Orts, main bis sprache-dialekt) fällt in R13 beim Namen.
+const MUNDART_RAUM = { saaten: ["welt-1", "welt-2"], gitter: 32, schrittM: 1600, stich: 8 };
+let _mundartOrte = null;
+function mundartOrte() {
+    if (_mundartOrte) return _mundartOrte;
+    const GC = gelaende(),
+        SNm = require(path.join(root, "vendor/simplex-noise.js")),
+        SN = SNm.SimplexNoise || SNm,
+        { gitter: G, schrittM: D, stich } = MUNDART_RAUM;
+    _mundartOrte = MUNDART_RAUM.saaten.map((saat) => {
+        const L = GC.lageGrund(saat, SN),
+            H = (x, z) => GC.hoehe(L, x, z, false),
+            orte = [];
+        for (let i = 0; i < G; i++)
+            for (let j = 0; j < G; j++) {
+                const x = (i - G / 2) * D,
+                    z = (j - G / 2) * D;
+                let w = GC.talWeg(L, x, z);
+                while (w.unter) w = w.unter;
+                orte.push({ i, j, x, z, nass: H(x, z) < L.waterLevel, senke: w });
+            }
+        const kanten = [];
+        for (const a of orte)
+            for (const [di, dj] of [[1, 0], [0, 1]]) {
+                const b = a.i + di < G && a.j + dj < G ? orte[(a.i + di) * G + a.j + dj] : null;
+                if (!b || a.nass || b.nass) continue;
+                let barriere = a.senke !== b.senke;
+                for (let k = 1; k < stich && !barriere; k++) barriere = H(a.x + ((b.x - a.x) * k) / stich, a.z + ((b.z - a.z) * k) / stich) < L.waterLevel;
+                kanten.push({ a, b, barriere });
+            }
+        return { saat, orte, kanten };
+    });
+    return _mundartOrte;
+}
+function mundartGang(FC) {
+    if (typeof FC.mundartVon !== "function") return { kl: Infinity, iso: 0, basis: 0, ueff: 0, orte: 0, beispiel: ["der Kern trägt keine Mundart: fachwerk spracheVon(region, seed) — das Blatt ein Wurf des Samens, kein Ort im Raum (mundartVon fehlt)"] };
+    const LAUT = /[aeiouyäöüøåæ]+|[^aeiouyäöüøåæ]/g,
+        vert = new Map(),
+        verteilung = (L) => {
+            if (vert.has(L)) return vert.get(L);
+            const m = new Map();
+            let t = 0;
+            for (const w of L.lex) for (const c of w.match(LAUT) || []) (m.set(c, (m.get(c) || 0) + 1), t++);
+            vert.set(L, [m, t]);
+            return [m, t];
+        },
+        kl = ([ma, ta], [mb, tb]) => {
+            const K = new Set([...ma.keys(), ...mb.keys()]),
+                na = ta + 0.5 * K.size,
+                nb = tb + 0.5 * K.size;
+            let d = 0;
+            for (const k of K) {
+                const p = ((ma.get(k) || 0) + 0.5) / na,
+                    q = ((mb.get(k) || 0) + 0.5) / nb;
+                d += 0.5 * (p * Math.log(p / q) + q * Math.log(q / p));
+            }
+            return d;
+        };
+    const R = Object.keys(FC.SPRACHE_GESETZ),
+        kls = [],
+        ueff = new Set(),
+        beispiel = [];
+    let iso = 0,
+        isoB = 0,
+        bar = 0,
+        n = 0,
+        orte = 0;
+    for (const { saat, orte: O, kanten } of mundartOrte()) {
+        const M = new Map(),
+            mund = (o) => M.get(o.senke) || (M.set(o.senke, FC.mundartVon(saat, o.senke.x, o.senke.z)), M.get(o.senke));
+        // DER LESER DES SPIELS: der Plan liest die Mundart (`DP.mundart`); der Täter liest den Samen des Orts — er steht hier für ihn
+        const sprache = (r, o) => FC.spracheVon(r, mund(o));
+        for (const o of O) if (!o.nass) (orte++, R.forEach((r) => ueff.add(r + "|" + sprache(r, o).lex.join(" "))));
+        for (const { a, b, barriere } of kanten) {
+            n++;
+            if (barriere) bar++;
+            for (const r of R) {
+                const A = sprache(r, a),
+                    B = sprache(r, b);
+                kls.push(kl(verteilung(A), verteilung(B)));
+                let q = 0;
+                for (let i = 0; i < A.lex.length; i++) if (A.lex[i] !== B.lex[i]) q++;
+                iso += q;
+                if (barriere) isoB += q;
+                if (q && !barriere && beispiel.length < 2 && q > 20) beispiel.push(`${saat} ${a.x}/${a.z}↔${b.x}/${b.z} ${r}: ${q} Wörter im selben Tal`);
+            }
+        }
+    }
+    kls.sort(aufsteigend);
+    return {
+        kl: kls.length ? +rang(kls, 0.95).toFixed(3) : Infinity,
+        iso: iso ? +(isoB / iso).toFixed(3) : 0,
+        basis: n ? +(bar / n).toFixed(3) : 0,
+        ueff: ueff.size,
+        orte,
+        beispiel,
+    };
+}
+function mundartUrteil(G, check) {
+    check(
+        `R13 die Mundart folgt dem Tal — ${G.orte} Orte in ${MUNDART_RAUM.saaten.length} Welten: KL p95 zwischen Nachbarn ${G.kl} (Soll ≤ 0,2), Wort-Isoglossen auf Barrieren ${G.iso} (Soll ≥ 0,7; Basis ${G.basis}), U_eff ${G.ueff} (Soll ≥ 1 000)${G.beispiel.length ? " · " + G.beispiel.join(", ") : ""}`,
+        G.kl <= 0.2 && G.iso >= 0.7 && G.ueff >= 1000
+    );
+}
+const KLIMA_TAETER = {
+    "der Kern liest das Klima nicht": [
+        ["var im = Z.filter(function (z) { return klimaAbstand(z, klima) === 0; });", "var im = Z.slice();"],
+    ],
+    "der Sockel liest das Wasser nicht": [
+        ["h = S.spritz + (S.heimat - S.spritz) * v;", "h = S.spritz + (S.heimat - S.spritz) * 1;"],
+    ],
+};
+KLIMA_TAETER["die alte Grenze (stroh 38°, die Deckung zählt nicht)"] = [
+    ["return Math.max(g, DECKUNG_GESETZ[deckungVon(P)].grad);", "return g;"],
+    ["glas: 4, klinker: 22, stroh: 45 };", "glas: 4, klinker: 22, stroh: 38 };"],
+];
+KLIMA_TAETER["die Deckung liest den Ort nicht"] = [["if (klima.winter >= 4) return \"hohlziegel\";", "return d;"]];
+// das alte Gesetz (vor kultur-aus-klima): die Neigung aus Kultur und Samen, die Grenze der Deckung — kein Niederschlag, kein Schnee
+KLIMA_TAETER["die Sprache kennt keine Region"] = [['var R = SPRACHE_GESETZ[region] ? region : "mitteleuropa"', 'var R = "mitteleuropa"']];
+// die Grundliste ohne den Ersatz des Worts (Lees 1953): nur die Lautgesetze tragen den Baum
+KLIMA_TAETER["die Wortliste kennt keinen Ersatz"] = [["var ERSATZ = { halten: 0.86,", "var ERSATZ = { halten: 1,"]];
+// der Ortsname aus einer Silbe der Ursprache (bis kultur-aus-klima 3): die Wortliste trägt keinen Namen der Welt
+KLIMA_TAETER["der Ort liest die Wortliste nicht"] = [
+    [
+        "return _gross(_ocp(L, sprachWort(L, B[Math.floor(_sprachU(z, \"bestimmung\") * B.length) % B.length]) + L.grund[g])); }",
+        "return _gross(_ocp(L, wandle(L, _urWort(L, z, _sprachU(z, \"n\") < 0.6 ? 1 : 2, false) + U.grund[g]))); }",
+    ],
+];
+KLIMA_TAETER["die Fuge kennt kein OCP"] = [["var D = L.gesetz.doppel; return w.replace(", "var D = L.gesetz.doppel; return w; w.replace("]];
+KLIMA_TAETER["das Dach liest den Niederschlag nicht"] = [
+    ["b.pitchDeg=ortNeigung(DP.klima, b, b.pitchDeg, d0);", "b.pitchDeg=Math.max(b.pitchDeg, Math.ceil(grenzNeigung(b)));"],
+    ["if (ariditaet(klima) <= DACH_KLIMA.wueste) return \"flach\";", ""],
+];
+// die Wüste ohne ihr Dach (die Deckung des Orts kennt die Trockenheit nicht): am Planeten deckt keine Wüste flach
+KLIMA_TAETER["die Wüste deckt nicht flach"] = [["if (ariditaet(klima) <= DACH_KLIMA.wueste) return \"flach\";", ""]];
+KLIMA_TAETER["die Wüste lässt das Werk des Stils stehen"] = [["if (A <= K.wueste) return K.flachGrad;", ""]];
+// das Haus von Kopf 3 (der Plan sagt flach, HAUS baut den Sattel und behält den Schwung): die Wüste baut nicht, was sie deckt
+KLIMA_TAETER["die Wüste baut den Sattel"] = [['P.zinnen || P.arkade || dachFlach(P, pitch) ? "flat"', 'P.zinnen || P.arkade ? "flat"']];
+KLIMA_TAETER["die Wüste behält den Schwung"] = [["const DEF_cv=(P.roofCurve>0&&ROOFMODE!=='flat')?P.roofCurve:0", "const DEF_cv=(P.roofCurve>0)?P.roofCurve:0"]];
+// das Gesetz ohne die Reihe Kotteks (B vor E): die Polwüste deckt flach wie die Wüste
+KLIMA_TAETER["das Dach liest den Himmel nicht"] = [["b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel);", ""]];
+KLIMA_TAETER["die Trockenheit kennt den Pol nicht"] = [["if (klima.sommer < K.polar) return Infinity;", ""]];
+// das Blatt als Wurf des Orts (der Täter von main bis sprache-dialekt: `spracheVon(region, seed)`, EIN Blatt je Ort, kein Raum): die
+// Herde stehen je 5 m, ohne Fächer — jedes Tal zieht EIN beliebiges Blatt für alle Wörter, zwei Nachbarn sprechen so fremd wie zwei Enden
+// der Welt. (Mit dem Fächer zöge jedes Wort sein eigenes Blatt: die Mischung gleicht jede Laut-Verteilung dem Mittel der Familie an.)
+KLIMA_TAETER["die Sprache liest den Raum nicht"] = [["var SPRACH_RAUM = { sigma: 5000, faecher: 0.3 };", "var SPRACH_RAUM = { sigma: 5, faecher: 0 };"]];
+// der Fächer fehlt: jedes Wort eines Tals stammt aus dem Kern-Blatt, die Isoglossen bündeln sich zu einer Linie, U_eff fällt auf die Blätter
+KLIMA_TAETER["die Mundart kennt keinen Fächer"] = [["var SPRACH_RAUM = { sigma: 5000, faecher: 0.3 };", "var SPRACH_RAUM = { sigma: 5000, faecher: 0 };"]];
+const KLIMA_SOLL = {
+    "die Trockenheit kennt den Pol nicht": "R8",
+    "das Dach liest den Himmel nicht": "R12",
+    "die Wüste deckt nicht flach": "R10",
+    "die Wüste lässt das Werk des Stils stehen": "R10",
+    "die Wüste baut den Sattel": "R10",
+    "die Wüste behält den Schwung": "R10",
+    "der Kern liest das Klima nicht": "R1",
+    "der Sockel liest das Wasser nicht": "R5",
+    "die alte Grenze (stroh 38°, die Deckung zählt nicht)": "R6",
+    "die Deckung liest den Ort nicht": "R7",
+    "das Dach liest den Niederschlag nicht": "R8",
+    "die Sprache kennt keine Region": "R9",
+    "die Fuge kennt kein OCP": "R9",
+    "die Wortliste kennt keinen Ersatz": "R11",
+    "der Ort liest die Wortliste nicht": "R11",
+    "die Sprache liest den Raum nicht": "R13",
+    "die Mundart kennt keinen Fächer": "R13",
+};
+
 
 // ===== TEIL T (mensch.wirtschaft.technik): DIE TECHNIK WÄCHST AUS VORAUSSETZUNGEN — je Saat 1 … 20 der Ort ihrer Epoche
 // (`siedlungsEpoche`, 60 Häuser) im Export: das Bild fragt den Graphen (fachwerk `technikImBild`: keine Technik im Bild, die der
@@ -504,8 +1303,8 @@ async function gtDorfweg(v2, anker, sek) {
     return res;
 }
 
-// DIE WÜRFE DES FELDS WEICHEN DEM ORT: jede Art, die das Affinitäts-Feld wirft (Wald, Fels, Geode und die Feuerstelle
-// des Glut-Felds), weicht dem Ort wie die Natur — sie sperrt der Ort-Wahl keinen Grund (`_bauFrei`, die Wand der Wahl und der
+// DIE WÜRFE DES FELDS WEICHEN DEM ORT: jede Art, die das Affinitäts-Feld wirft (Wald, Fels, Geode — die Feuerstelle
+// setzt der Mensch, nie das Feld), weicht dem Ort wie die Natur — sie sperrt der Ort-Wahl keinen Grund (`_bauFrei`, die Wand der Wahl und der
 // Slot-Quelle), der Grundriss eines Hauses räumt sie (`_grundrissRaeumen`), der Weg des Dorfs auch (`_naturRaeumen`).
 // C-K5b DER VORRAT JE ZELLE (Karte vorrat-pingpong): am Mess-Ort `dorf` liegen zwei Zellen im Vorlauf-Ring. Der Zug läuft je
 // Gang einen Takt, bis 20 Gänge nichts unterwegs ist und kein Export beginnt, dann 150 Gänge Ruhe; gezählt werden die Bereitungen
@@ -591,9 +1390,11 @@ async function vorratAmDorf(messort, alt) {
 }
 // Je Art ein Wurf an einem
 // freien Ort (die Wand in jeder Höhe der Platte: im Hang liegt die Platte tiefer als der Wurf), in der Mitte eines Hauses
-// und auf dem Weg. DAS WERK DERSELBEN ART weicht nie: die Feuerstelle des Satzes oder des Bau-Modus ist Bau (sie sperrt den
-// Grund, kein Grundriss und kein Weg räumt sie) — es entscheidet die HERKUNFT (die Marke `feldWurf`, die nur der Wurf des
-// Felds trägt: `_enqueueVegetationSpawn`), nie die Art. `defekt` ist der Selbst-Schein: "bau" — die Feuerstelle gilt wieder als Bau (der Wurf
+// und auf dem Weg. DAS WERK DERSELBEN ART weicht nie: der Stein des Satzes oder des Bau-Modus ist Werk (er sperrt den
+// Grund, kein Grundriss und kein Weg räumt ihn) — es entscheidet die HERKUNFT (die Marke `feldWurf`, die nur der Wurf des
+// Felds trägt: `_enqueueVegetationSpawn`), nie die Art. Das Feld wirft seit landmarken-geologie keinen Bau mehr (die Feuerstelle
+// setzt der Mensch, `FELD_WURF`); einen Bau mit der Marke trägt noch der AKT des Felds (der Nexus, `autonomous`) — ihn wirft der
+// Selbst-Schein als Probe. `defekt` ist der Selbst-Schein: "bau" — der Bau mit der Marke gilt wieder als Bau (der Wurf
 // MUSS sperren); "art" — die Art entscheidet (das Werk MUSS weichen).
 // Läuft im Browser (page.evaluate) — selbstgenügsam.
 function feldWurfImOrt(anker, defekt) {
@@ -610,10 +1411,11 @@ function feldWurfImOrt(anker, defekt) {
         "baum_karst",
         "stein_block",
         "kristall_geode",
-        "glutbrunnen",
     ];
     res.arten = LISTE.length;
     res.quelle = Array.isArray(A.FELD_WURF) && A.FELD_WURF.join() === LISTE.join();
+    // die Probe des Selbst-Scheins "bau": die Feuerstelle als Akt des Felds (ein Bau mit der Marke des Wurfs)
+    const WURF = defekt === "bau" ? LISTE.concat(["glutbrunnen"]) : LISTE;
     if (defekt === "bau")
         r._weichtDemBau = function (e) {
             return this._istNatur(e);
@@ -633,7 +1435,7 @@ function feldWurfImOrt(anker, defekt) {
         r._wildnisTraegt = () => true;
         r._vegSpawnImmediate = true;
         try {
-            r._enqueueVegetationSpawn("glutbrunnen", { x: anker.x, y: 0, z: anker.z }, { silent: true, seed: 4711 });
+            r._enqueueVegetationSpawn("stein_block", { x: anker.x, y: 0, z: anker.z }, { silent: true, seed: 4711 });
         } finally {
             delete r._naturSetzen; // die Methoden des Prototyps gelten wieder
             delete r._wildnisTraegt;
@@ -661,7 +1463,7 @@ function feldWurfImOrt(anker, defekt) {
             r._landAt(x, z, 0.2) &&
             r._landAt(x + 2, z + 2, 0.2) &&
             r._landAt(x - 2, z - 2, 0.2) &&
-            !LISTE.some((t) => r._werkImWasser(t, { x, z }, {}, 4711));
+            !WURF.some((t) => r._werkImWasser(t, { x, z }, {}, 4711));
         // ein Punkt des Wegs (keine Grundriss-Fläche binnen 3 m) und ein freier Ort (kein Grundriss, kein Bau binnen 4 m)
         let weg = null;
         let frei = null;
@@ -712,7 +1514,7 @@ function feldWurfImOrt(anker, defekt) {
             if (wo.length) res.werk.weicht.push(`${t} (${wo.join(" · ")})`);
             for (const e of [w1, w2, w3]) if (e && steht(e)) r.removeArchitecture(e);
         }
-        for (const t of LISTE) {
+        for (const t of WURF) {
             const e1 = wirf(t, frei.x, frei.z, "frei");
             if (e1 && !r._bauFrei(frei.x, frei.z, 0, box, null, -Infinity)) res.sperrt.push(t);
             if (e1) r.removeArchitecture(e1);
@@ -736,6 +1538,121 @@ function feldWurfImOrt(anker, defekt) {
     const fiel = new Set([...res.sperrt, ...res.grundriss, ...res.weg, ...res.fehl.map((s) => s.split("@")[0])]);
     res.weichen = res.arten - fiel.size;
     return res;
+}
+
+// DIE BRÜCKE QUERT (bruecke-quert, Selbst-Test 14b): der Plan v2 (fachwerk `ortPlan` → `amUfer`) über einem Fluss, der längs z
+// fließt (das Wasser |x − 100| < 4, 2 m tief; ctx.flussAt: der Lauf (0, 1) binnen der Krone |x − 100| < 6), mit fünf Gassen —
+// längs im Bett (48 m bei x = −1), schräg (53° zum Lauf), quer (90°), eine, die längs im Wasser endet, und eine ganz im Bett.
+// Grün: jede Brücke schneidet den Lauf unter mindestens `BRUECKE_GESETZ.querGrad` und ist so lang, wie das Wasser quer breit ist
+// (8 m); die Gassen längs, endend und im Bett tragen keine und keinen Punkt im Wasser (sie liegen am Ufer); die schräge trägt
+// genau eine; die quere ist mit dem Lauf byte-gleich wie ohne ihn. `wo` nennt jeden Bruch beim Namen (Gasse, Widerlager, Winkel).
+function brueckeQuertUrteil(FC, Gb) {
+    const Q = FC.BRUECKE_GESETZ.querGrad;
+    const nass = (x) => Math.abs(x - 100) < 4;
+    const ctx = (mitLauf) => ({
+        hoeheAt: (x) => (nass(x) ? -2 : 0),
+        flaeche: (sp) => {
+            const E = Gb.erdbauNormal(sp);
+            return (x, z) => Gb.erdbauFlaeche(E, x, z);
+        },
+        wasserAt: (x) => nass(x),
+        ...(mitLauf
+            ? {
+                  flussAt: (x) =>
+                      Math.abs(x - 100) < 6
+                          ? { flowX: 0, flowZ: 1, centerness: Math.max(0, 1 - Math.abs(x - 100) / 4), breite: 8 }
+                          : null,
+              }
+            : null),
+    });
+    const linie = (P, d) => {
+        const aus = [{ x: P[0][0], z: P[0][1] }];
+        for (let j = 1; j < P.length; j++) {
+            const [ax, az] = P[j - 1];
+            const [bx, bz] = P[j];
+            const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / d));
+            for (let i = 1; i <= n; i++) aus.push({ x: ax + ((bx - ax) * i) / n, z: az + ((bz - az) * i) / n });
+        }
+        return aus;
+    };
+    const plan = {
+        slots: [],
+        laternen: [],
+        roads: [
+            { pts: linie([[-9, -36], [-1, -24], [-1, 24], [-9, 36]], 3), w: 3 },
+            { pts: linie([[-20, -75], [20, -45]], 2.5), w: 3 },
+            { pts: linie([[-20, 60], [20, 60]], 2), w: 3 },
+            { pts: linie([[-12, 110], [-1, 120], [-1, 150]], 3), w: 3 },
+            { pts: linie([[1, 180], [1, 210]], 3), w: 3 },
+        ],
+    };
+    const mit = FC.ortPlan(plan, { x: 100, z: 0 }, ctx(true)); // BÜHNE: reines ortPlan-Fixture über einem gedachten Fluss
+    const ohne = FC.ortPlan(plan, { x: 100, z: 0 }, ctx(false)); // BÜHNE: reines ortPlan-Fixture über einem gedachten Fluss
+    const fehl = Q > 0 ? [] : ["BRUECKE_GESETZ trägt keinen querGrad — kein Gesetz des Winkels, den die Brücke zum Lauf hält"];
+    mit.roads.forEach((w, i) => {
+        for (const [wa, wb] of w.bruecken || []) {
+            const [a, b] = [w.pts[wa], w.pts[wb]];
+            const [dx, dz] = [b.x - a.x, b.z - a.z];
+            const th = (Math.acos(Math.min(1, Math.abs(dz) / Math.hypot(dx, dz))) * 180) / Math.PI;
+            if (th < Q) fehl.push(`Gasse ${i} Brücke [${wa}, ${wb}] liegt längs: ${th.toFixed(1)}° zum Lauf (Soll ≥ ${Q}°)`);
+            if (Math.abs(dx) < 8) fehl.push(`Gasse ${i} Brücke [${wa}, ${wb}] quer ${Math.abs(dx).toFixed(2)} m kürzer als das Wasser (8 m)`);
+        }
+    });
+    [[0, "die Gasse längs"], [3, "die Gasse, die im Wasser endet"], [4, "die Gasse im Bett"]].forEach(([i, wer]) => {
+        const imBett = mit.roads[i].pts.filter((p) => nass(100 + p.x)).length;
+        if (imBett) fehl.push(`${wer} hat ${imBett} Punkte im Wasser — sie liegt nicht am Ufer`);
+    });
+    const nS = (mit.roads[1].bruecken || []).length;
+    if (nS !== 1) fehl.push(`die schräge Gasse trägt ${nS} Brücken (Soll 1: normal zum Lauf über das andere Ufer)`);
+    if (!(mit.roads[2].bruecken || []).length) fehl.push("die quere Gasse trägt keine Brücke");
+    if (JSON.stringify(mit.roads[2]) !== JSON.stringify(ohne.roads[2])) fehl.push("die quere Gasse ist mit dem Lauf nicht byte-gleich wie ohne ihn");
+    return { gruen: !fehl.length, wo: fehl.join(" · ") };
+}
+
+// DER FELDWEG QUERT (bruecke-quert, Selbst-Test 14c): der Feldweg zwischen zwei Orten (fachwerk `wegZwischen` → `brueckenAmWeg`,
+// wie der Ort-Faden `ort-weg` und der Wirt `_wegenetzLegen` ihn legen) über einem flachen Raster (41 × 41 je 4 m) mit einem Fluss,
+// der längs x fließt (nass |z| < 6, der Lauf (1, 0) binnen |z| < 8), und einem Teich (nass r < 10 um 0/−50, derselbe Lauf). Vier
+// Fälle: frei (die Orte schräg über dem Fluss: er quert ≥ querGrad), gezwungen (Grundrisse lassen nur zwei Zugänge 80 m
+// versetzt — die Furt längs im Bett ist kein Weg: kein Lauf oder eine quere Brücke), der Teich (der Weg um ihn liegt nie im
+// Wasser) und trocken (ohne Wasser byte-gleich mit und ohne Lauf). `wo` nennt jeden Bruch beim Namen (Fall, Spanne, Winkel).
+function feldwegQuertUrteil(FC) {
+    const Q = FC.BRUECKE_GESETZ.querGrad;
+    const n = 41;
+    const raster = { x0: -80, z0: -80, d: 4, n, h: new Float32Array(n * n) };
+    const nassF = (x, z) => Math.abs(z) < 6 || Math.hypot(x, z + 50) < 10;
+    const flussF = (x, z) =>
+        Math.abs(z) < 8 || Math.hypot(x, z + 50) < 12 ? { flowX: 1, flowZ: 0, centerness: Math.max(0, 1 - Math.abs(z) / 8) } : null;
+    const box = (x0, x1, z0, z1) => ({ cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, phi: 0, ex: (x1 - x0) / 2, ez: (z1 - z0) / 2 });
+    const zwang = [box(-34, 80, 8, 80), box(-80, -46, 8, 80), box(-80, 34, -30, -8), box(46, 80, -30, -8)];
+    const faelle = [
+        ["frei", { x: -30, z: 40 }, { x: 30, z: -24 }, []], // BÜHNE: reines wegZwischen-Fixture über einem gedachten Raster
+        ["gezwungen", { x: -40, z: 60 }, { x: 40, z: -24 }, zwang], // BÜHNE: reines wegZwischen-Fixture über einem gedachten Raster
+        ["Teich", { x: -36, z: -50 }, { x: 36, z: -50 }, []], // BÜHNE: reines wegZwischen-Fixture über einem gedachten Raster
+        ["trocken", { x: -60, z: -70 }, { x: 60, z: -66 }, []], // BÜHNE: reines wegZwischen-Fixture über einem gedachten Raster
+    ];
+    const fehl = Q > 0 ? [] : ["BRUECKE_GESETZ trägt keinen querGrad"];
+    const aus = {};
+    for (const [wer, A, B, sp] of faelle) {
+        const pts = FC.wegZwischen(raster, [A], [B], sp, nassF, flussF);
+        aus[wer] = pts;
+        if (!pts) {
+            if (wer !== "gezwungen") fehl.push(`der Feldweg ${wer} trägt keinen Lauf`);
+            continue;
+        }
+        const nass = pts.map((p) => nassF(p.x, p.z));
+        const spannen = FC.brueckenAmWeg(pts, nass, pts.map(() => 0));
+        for (const s of spannen) {
+            const [dx, dz] = [s.b.x - s.a.x, s.b.z - s.a.z];
+            const th = (Math.acos(Math.min(1, Math.abs(dx) / (Math.hypot(dx, dz) || 1))) * 180) / Math.PI;
+            if (th < Q) fehl.push(`Feldweg ${wer} Brücke [${s.wa}, ${s.wb}] liegt längs: ${th.toFixed(1)}° zum Lauf (Soll ≥ ${Q}°)`);
+        }
+        const imWasser = nass.filter(Boolean).length;
+        if (wer === "frei" && !spannen.length) fehl.push("der Feldweg frei quert den Fluss ohne Brücke");
+        if ((wer === "Teich" || wer === "trocken") && imWasser) fehl.push(`der Feldweg ${wer} liegt mit ${imWasser} Punkten im Wasser`);
+    }
+    const ohneLauf = FC.wegZwischen(raster, [faelle[3][1]], [faelle[3][2]], [], nassF);
+    if (JSON.stringify(ohneLauf) !== JSON.stringify(aus.trocken)) fehl.push("der Feldweg trocken ist mit dem Lauf nicht byte-gleich wie ohne ihn");
+    return { gruen: !fehl.length, wo: fehl.join(" · ") };
 }
 
 // ===== TEIL K (Leiter mensch.netz.verkehr): DIE KREUZUNG IST EINE FLÄCHE — je Fixture (T · X · Knick · Fort · Schräg) über einem Hang
@@ -904,6 +1821,23 @@ hauptLauf(async () => {
             "Selbst-Test 11c: das Hof-Haus geht durch sein Tor (1/1); die Haustür über dem Hofpflaster fällt mit 0,55",
             u4.tuerenOk === 1 && u5.tuerenOk === 0 && u5.tuerenFehl[0].schwelle === 0.55,
             { tor: u4.tuerenFehl, haustuer: u5.tuerenFehl }
+        );
+        // C3n: der Täter von main — das Register trägt nur den erwachten Ort, seine Nachbarn fehlen → ROT beim Namen
+        const gesetzN = { gesetz: ["3,2", "2,1"], register: [] };
+        check(
+            "Selbst-Test 11n: ein Ort ohne gemeldete Nachbarn → ROT, „3,2“ und „2,1“ beim Namen",
+            nachbarLuecke(gesetzN).join(" ") === "3,2 2,1"
+        );
+        const voll = { gesetz: ["3,2", "2,1"], register: [{ k: "3,2", name: "Stihalm", region: "nordisch" }, { k: "2,1", name: "Chagrin", region: "mitteleuropa" }] }; // prettier-ignore
+        check("Selbst-Test 11o: jeder Nachbar mit Name und Region → GRÜN", nachbarLuecke(voll).length === 0);
+        const ohneName = { gesetz: ["3,2"], register: [{ k: "3,2", name: null, region: "nordisch" }] };
+        check("Selbst-Test 11p: ein Nachbar ohne Namen ist ROT", nachbarLuecke(ohneName).join() === "3,2");
+        // C-K5: der Zug, der hing — das Urteil nennt den fehlenden Lauf samt dem Zug, nie ein TypeError
+        const zugHing = 'C-K5: Error: DER ZUG {"pending":"-6,-6"}';
+        check(
+            "Selbst-Test 11q: ein C-K5-Lauf, der nicht zurückkehrte, steht beim Namen samt Zug",
+            k5Luecke({ teleport300: {} }, ["teleport300", "strecke13"], zugHing) === `es fehlt der Lauf strecke13 — ${zugHing}` &&
+                k5Luecke({ strecke13: {} }, ["strecke13"], zugHing) === null
         );
         // das L-Haus: der Grund unter der leeren Ecke der obb (x > 0, z < 0) liegt 1 m tiefer — unter den Wänden (`grund.boxen`)
         // steht es eben (Sockel 0), die obb allein läse die Ecke als Sockel 1
@@ -1197,6 +2131,37 @@ hauptLauf(async () => {
                 br.length === 1 && freiN === 1 && yMit === -2 && yOhne > -1.5 && Math.abs(mit.roads[0].ys[10]) < 1e-9,
                 JSON.stringify({ br, freiN, yMit, yOhne, deck: mit.roads[0].ys[10] })
             );
+            // V7b (bruecke-quert, `amUfer`): DIE BRÜCKE QUERT — derselbe Plan über einem Fluss, der längs z fließt (ctx.flussAt),
+            // mit drei Gassen: längs im Bett, schräg (53° zum Lauf) und quer. Das Gesetz: jede Brücke ≥ querGrad zum Lauf und so
+            // lang wie das Wasser quer breit ist, die Gasse längs ohne Brücke am Ufer, die schräge quert am anderen Ufer normal,
+            // die quere byte-gleich wie ohne Lauf. ROT beim Namen: der Kern ohne die Wand des Winkels (jeder Lauf bleibt Brücke).
+            const quert = brueckeQuertUrteil(FC, Gb);
+            const ohneWinkel = kernMutante(kernText(), [
+                ["return !(dl > 1e-6) || Math.abs(dx * t.tx + dz * t.tz) <= cosQ * dl; // die Spanne quert", "return true; // die Spanne quert"],
+            ]);
+            const quertRot = ohneWinkel.text ? brueckeQuertUrteil(kernAusText(ohneWinkel.text, "ohne-winkel"), Gb) : null;
+            check(
+                "Selbst-Test 14b: die Brücke quert — längs, endend und im Bett am Ufer ohne Brücke, schräg normal über das andere Ufer, quer byte-gleich; der Kern ohne Winkel-Wand ist ROT beim Namen",
+                quert.gruen && !!quertRot && !quertRot.gruen && /längs/.test(quertRot.wo),
+                `Gesetz: ${quert.wo || "grün"} · ohne Winkel: ${quertRot ? quertRot.wo || "grün (die Linse sieht ihn nicht)" : ohneWinkel.fehlt}`
+            );
+            // V7c (bruecke-quert, `wegZwischen`): DER FELDWEG QUERT — frei schräg über den Fluss, gezwungen zu einer Furt längs,
+            // um einen Teich, trocken. ROT beim Namen: der Kern ohne die gerade Brücke (Schritt für Schritt durchs Bett) und der
+            // Kern, dessen Glättung Punkte ins Wasser zieht.
+            const feld = feldwegQuertUrteil(FC);
+            const feldRot = [
+                ["ohne gerade Brücke", ["if(fluss&&!zu[k2]){ if(feucht[k2]<0)", "if(false){ if(feucht[k2]<0)"], /gezwungen.*längs/],
+                ["Glättung ins Wasser", ["&&!(nass&&nass(q.x,q.z))? q : p;", "? q : p;"], /Teich/],
+            ].map(([wer, mu, re]) => {
+                const m = kernMutante(kernText(), [mu]);
+                const u = m.text ? feldwegQuertUrteil(kernAusText(m.text, "feldweg")) : null;
+                return { wer, rot: !!u && !u.gruen && re.test(u.wo), wo: u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt };
+            });
+            check(
+                "Selbst-Test 14c: der Feldweg quert — frei mit querer Brücke, die gezwungene Furt längs kein Weg, um den Teich nie im Wasser, trocken byte-gleich; der Kern ohne gerade Brücke und der mit der Glättung ins Wasser sind ROT beim Namen",
+                feld.gruen && feldRot.every((f) => f.rot),
+                `Gesetz: ${feld.wo || "grün"} · ${feldRot.map((f) => `${f.wer}: ${f.wo}`).join(" · ")}`
+            );
         }
         // V-K (Leiter mensch.netz.verkehr): die Kreuzung — das Gesetz GRÜN, eine um 0,3 m gehobene Fahrbahn des zweiten Wegs ROT beim Namen
         {
@@ -1291,6 +2256,7 @@ hauptLauf(async () => {
         // fallen beim Namen
         check("Selbst-Test C2", !dorfZugAmOrt({ still: 1 }) && dorfZugAmOrt({ ohne: 1, still: 1 }));
         errs.push(...breiteSelbsttest(taeterFaelle, breiteRollen)); // die Breite der Stadt: der grüne Gang und seine Täter
+        errs.push(...standSelbsttest(taeterFaelle)); // der Stand der Stadt: die Kachel mit Plan, an deren Losen nichts steht
         huelleProben(FC, check, { kernText: kernText(), golden: loseGolden, taeter: true }); // die Hülle vor dem Schnitt fällt beim Namen
         wurfProben(check, { kernText: kernText(), taeter: true }); // der EINE Strom der Lose (vor Welle SAMEN) fällt beim Los
         brandwandProben(FC, check, { kernText: kernText(), taeter: true }); // die Brandwand an dims (vor los-huelle-2) fällt beim Namen
@@ -1305,11 +2271,61 @@ hauptLauf(async () => {
             }
             check(`Selbst-Test T: „${name}“ fällt in ${tSoll[name]} beim Namen`, rot.some((w) => w.startsWith(tSoll[name])), m.fehlt || rot.join(" · "));
         }
+        // V-R (mensch.bau.bauen, haus-gestalt): der Kern, der das Klima des Orts nicht liest, fällt in R1 beim Namen
+        for (const [name, R] of Object.entries(KLIMA_TAETER)) {
+            const m = kernMutante(kernText(), R),
+                rot = [];
+            if (m.text)
+                klimaUrteil(
+                    klimaGang(kernAusText(m.text, "klima-" + name)),
+                    (w, ok, d) => ok || rot.push(`${w} — ${d || ""}`.slice(0, 220))
+                );
+            check(
+                `Selbst-Test R: „${name}“ fällt in ${KLIMA_SOLL[name]} beim Namen`,
+                rot.some((w) => w.startsWith(KLIMA_SOLL[name])),
+                m.fehlt || rot.join(" · ")
+            );
+        }
+        // Selbst-Test F (nacht-fenster-glas): je Täter am Stamm fällt die Linse des wachen Glases (`fensterLicht`, vier Häuser des
+        // Plans) beim Namen — der Zweig des Glases fehlt in den Quellen, das Glas nimmt einen Platz, der Fleck strahlt hinter die Wand
+        const FENSTER_SOLL = {
+            "ohne Glas-Zweig": /Fenster 0 .*: 0 Quellen in `_leuchtQuellen`/,
+            "Glas auf dem Platz": /Normale auf einem Platz des Pools \(`_leuchtWahl`\)/,
+            "ohne Lambert": /Zellen hinter der Wand tragen Licht \(`_lichtKarteFleck`\)/,
+            "Schub ohne Schritt": /die geschobene Karte ist nicht die ganz gebaute: [1-9]\d* Zellen.*\(`_lichtKarteSchub`\)/,
+            "Fleck ohne Rest": /ein Takt des Unterschieds lädt \d+ Zellen hoch, erlaubt \d+ \(`_lichtKarteFleck` ohne Rest\)/,
+        };
+        let fensterRohe = null;
+        for (const [name, T] of Object.entries(FENSTER_TAETER)) {
+            const m = fensterLicht(root, { FC, taeter: T, haeuser: 4, rohe: fensterRohe });
+            fensterRohe = m.rohe;
+            const v = fensterUrteil(m);
+            check(
+                `Selbst-Test F: „${name}“ fällt in der Linse des wachen Glases beim Namen`,
+                v.some((x) => FENSTER_SOLL[name].test(x)),
+                v.slice(0, 2).join(" · ")
+            );
+        }
         selbsttestEnde(errs);
         process.exit(0);
     }
     // ===== DIE BREITE DER STADT (siedlung, Staffel Breite): die Stadt des Messorts steht in der Welt, der Gang durch jede Gasse
     // zählt, was steht und im Bild ist (lib/stadt-proben.cjs) =====
+    // `--stadt [--wort "dorf 7 10000"] [--sek 60]` allein: DER STAND DER STADT — die Union ihrer Kacheln, Bau oder Hülle ihres Plans
+    // (lib/stadt-proben.cjs `stadtStand`, die Zeile `STAND {…}`)
+    if (process.argv.includes("--stadt")) {
+        const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
+        const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)) };
+        const server = statikServer();
+        const { browser, page } = await nullWelt(server, { port: Number(process.env.SETTLEMENT_PORT || 4436), frist: 900000 }); // prettier-ignore
+        const m = await page.evaluate(stadtStand, o);
+        await browser.close();
+        server.close();
+        const v = standUrteil(m);
+        check(`STAND (mensch.stadt.form#2) die Stadt „${o.wort}" steht als Union ihrer Kacheln nach ${o.sek} s`, !v.length, v.join(" · ")); // prettier-ignore
+        console.log(`STAND ${JSON.stringify(m)}`);
+        process.exit(errs.length ? 1 : 0);
+    }
     if (process.argv.includes("--breite")) {
         const ort = process.argv.includes("--ort") ? process.argv[process.argv.indexOf("--ort") + 1] : BREITE.ort;
         const server = statikServer();
@@ -1335,7 +2351,32 @@ hauptLauf(async () => {
     // Teil J urteilt über das Gesetz und seine Mutanten: ohne Erbe bricht die Überdeckung, der Turm von 1455 (bis K4 die
     // Ring-Stadt) und ein Export ohne Tracht fallen beim Namen
     const [nur, ww] = [(t) => process.argv.includes("--nur-" + t), process.argv.includes("--nur-ww")];
-    if (nur("t") || (!nur("z") && !nur("w") && !nur("j") && !ww)) {
+    // Teil F (`--nur-f` allein): DAS WACHE GLAS IST EINE QUELLE — die Familie des Dorf-Lichts in Node (lib/ort-proben.cjs
+    // `fensterLicht`: der Stamm im vm, die Häuser des Plans durch den EINEN Eintritt der Hülle, Mitternacht)
+    if (nur("f") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !ww)) {
+        console.log("=== TEIL F: DAS WACHE GLAS IST EINE QUELLE (nacht-fenster-glas, Dorf-Licht) ===");
+        const m = fensterLicht(root, { FC });
+        const { rohe, ...zahl } = m;
+        console.log("FENSTER-LICHT " + JSON.stringify({ ...zahl, fehl: m.fehl.length }));
+        const v = fensterUrteil(m);
+        check(
+            `F1 DAS WACHE GLAS: ${m.wach} wache Fenster in ${m.haeuser} Häusern (${m.jeHaus} je Haus) tragen ${m.quellen} Quellen „fenster“ (je Zeile genau eine, 0,05 m vor ihrem Glas), ${m.verzeichnis} Häuser im Verzeichnis „licht“, ${m.wahlGlas} Glas auf einem Platz, je Fleck ${m.zellen} Zellen, ${m.hinten} hinter der Wand`,
+            !v.length,
+            v.join(" · ")
+        );
+        console.log(`  Teil F: ${(m.ms / 1000).toFixed(1)} s`);
+        if (nur("f")) wandEnde(errs, "DAS WACHE GLAS IST EINE QUELLE (Teil F).");
+    }
+    if (nur("r") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("f") && !ww)) {
+        console.log("=== TEIL R: DIE BAUWEISE FOLGT DEM KLIMA (mensch.bau.bauen, haus-gestalt) ===");
+        const t0 = Date.now(),
+            K = klimaGang(FC);
+        console.log("KLIMA " + JSON.stringify(K.je));
+        klimaUrteil(K, check);
+        console.log(`  Teil R: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+        if (nur("r")) wandEnde(errs, "DIE BAUWEISE FOLGT DEM KLIMA (Teil R).");
+    }
+    if (nur("t") || (!nur("z") && !nur("w") && !nur("j") && !nur("r") && !ww)) {
         console.log("=== TEIL T: DIE TECHNIK WÄCHST AUS VORAUSSETZUNGEN (mensch.wirtschaft.technik) ===");
         const t0 = Date.now(), T = technikGang(FC);
         console.log(
@@ -1346,19 +2387,26 @@ hauptLauf(async () => {
         console.log(`  Teil T: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
         if (nur("t")) wandEnde(errs, "DIE TECHNIK WÄCHST AUS VORAUSSETZUNGEN (Teil T).");
     }
-    if (!nur("z") && !nur("w") && !nur("t") && !ww) {
+    if (!nur("z") && !nur("w") && !nur("t") && !nur("r") && !ww) {
         console.log("=== TEIL J: DIE JAHRESRINGE (siedlung.K4) ===");
         const mut = (dp) =>
             ((x) => ({ ...x, kleidung: null, mauer: null, slots: [{ ...x.slots[1], rolle: "turm", baujahr: 1455 }] }))(
                 FC.exportSettlement(dp)
             );
+        // die Mutante der Welt-Zeit (mensch.macht.wehrbau#3): der Kern urteilt die Mauer am Jahr des Schnitts — der Ort der Welt
+        // 1900, dessen Chronik in der Hanse endet, trüge seine Mauer
+        const mutWelt = (dp) =>
+            ((x) => (x.mauer || !(x.staedtisch && x.jahr < FC.MAUER_BIS) ? x : { ...x, mauer: { segs: [], towers: [], R: 0 } }))(
+                FC.exportSettlement(dp)
+            );
         const zahl = { nH: 24, saaten: [1, 2, 3, 5] };
-        const [J, J0, Jm, Jz, Jz0] = [
+        const [J, J0, Jm, Jz, Jz0, Jw] = [
             {},
             { ohneErbe: 1 },
             { ex: mut, saaten: [5] },
             zahl,
             { ...zahl, ohneErbe: 1 },
+            { ...zahl, ex: mutWelt, saaten: [1] },
         ].map((o) => jahresringe(FC, o));
         const fehl = [...J.fehl, ...Jz.fehl];
         console.log(
@@ -1376,13 +2424,20 @@ hauptLauf(async () => {
             Math.min(J.min, Jz.min) >= 0.8 && Math.max(J0.min, Jz0.min) < 0.8
         );
         check(
-            `J2 EPOCHE: ${fehl.length} Brüche, die Mutante ${Jm.fehl.length}; ${J.voll || 0} von 8 Saaten tragen die ganze Achse bis zur Moderne (Soll ≥ 1)`,
+            `J2 EPOCHE: ${fehl.length} Brüche, die Mutanten ${Jm.fehl.length} · ${Jw.fehl.length}; ${J.voll || 0} von 8 Saaten tragen die ganze Achse bis zur Moderne (Soll ≥ 1)`,
             !fehl.length &&
                 J.voll >= 1 &&
                 /turm \S+ 1455/.test(Jm.fehl) &&
                 /Kleidung null/.test(Jm.fehl) &&
-                /Mauer fehlt/.test(Jm.fehl),
+                /Mauer fehlt/.test(Jm.fehl) &&
+                /Mauer zu viel \(\S+, Ort der Welt \d+, Schnitt \d+\)/.test(Jw.fehl),
             fehl.slice(0, 6).join(" · ")
+        );
+        const [WG, WGm] = [wehrGestalt(FC), wehrGestalt(FC, { mut: 1 })];
+        check(
+            `J3 DIE GESTALT DER WEHR (fachwerk mauerNetz): ${WG.formen.map((x) => `${x.art} ${x.wand} + ${x.turm} Dreiecke (${x.teile}${x.zinnen ? ", " + x.zinnen + " Zinnen" : ""})`).join(" · ")} · Zaun ${WG.zaun} — jedes zu seiner Normale gewunden, Fuß und Kopf im Gesetz, die Zinne im Band der Quelle (0,70–2,35 m breit, 1–2 m hoch, Scharte ≤ Zinne); die Mutante mit einem gedrehten Dreieck fällt (${WGm.fehl.length})`,
+            WG.formen.length === 3 && !WG.fehl.length && WG.band === true && WGm.fehl.length === 1,
+            [...WG.fehl, ...WGm.fehl].slice(0, 4).join(" · ")
         );
         if (nur("j")) wandEnde(errs, "DIE JAHRESRINGE STEHEN (Teil J).");
     }
@@ -1546,19 +2601,38 @@ hauptLauf(async () => {
             stadt.staedtisch === true && bwSlots >= 1,
             `groesse=${stadt.groesse} · brandwand-Slots=${bwSlots}`
         );
-        // DAS DORF-LICHT: gemessen wird das Licht je METER der Gasse, nie die Zahl der Laternen. Gemessen wird jeder Meter der Weg-Achse, sein Maß der Abstand zur
-        // nächsten Quelle des Plans, die nachts brennt (Mast und Wandlaterne, Zeitplan `nacht` > 0): in der Gasse (eine Kern-Wand
-        // näher als LICHT_MARKE_M − armM, dort trägt die Wand ihr Licht) jeder ≤ LICHT_MARKE_M (das Gesetz des Kerns,
-        // wandLaternen), über alle Meter p90 ≤ 10 m. Je
+        // DAS DORF-LICHT: gemessen wird das Licht je METER der Gasse, nie die Zahl der Laternen. Gemessen wird jeder Meter der Weg-Achse,
+        // sein Maß die waagrechte Beleuchtungsstärke aller Quellen des Plans, die nachts brennen (Mast und Wandlaterne, Zeitplan
+        // `nacht` > 0; E = I · h ÷ (r · (r² + k²)) aus LICHT_GESETZ), gewartet (× MF): in der Gasse (eine Kern-Wand näher als die Wand
+        // des Masts, dort trägt die Wand ihr Licht) jeder ≥ E_min der Klasse des Orts (fachwerk LICHT_KLASSE, EN 13201-2 Tab. 3; die
+        // Stadt P2, das Dorf P5), über alle Meter Ē berichtet. Der Abstand je Weg (`licht`) ist das Gesetz: die Linse rechnet ihn aus
+        // dem Rand des Wegs (`wegRandSoll`) und dem Fuß selbst nach (nacht-licht-klasse; bis dahin galt 10 m für jeden Meter, der
+        // Abstand zur nächsten Quelle, LICHT_MARKE_M). Je
         // Laterne bleibt ihr Stand: der Mast vor der Wand (LATERNE_WAND aus LICHT_GESETZ.laterne, die Wand trägt höchstens das
         // Doppelte der Gasse; K66) und mit dem Fuß neben jedem Weg (der Tritt des Rezepts), die Wandlaterne mit dem Kopf `armM` vor der Wand eines Kerns (W × D der Tür-Zeile, nie vor der Traufe).
         const trittR = FC.PRESETS.laterne.fx.tritt.r;
         const LGd = FC.LICHT_GESETZ.laterne;
         const LWd = FC.LICHT_GESETZ.wandlaterne;
         const wandSoll = Math.sqrt(Math.max(0, (LGd.hoeheM ** 2 + LGd.kernM ** 2) / 2 - LGd.kernM ** 2));
-        const MARKE_SOLL = Number.isFinite(FC.LICHT_MARKE_M) ? FC.LICHT_MARKE_M : 10; // ohne das Gesetz misst sie mit 10 m und fällt
-        const MARKE_P90 = 10;
-        const GASSE_M = MARKE_SOLL - (LWd ? LWd.armM : 0);
+        // der Abstand je Weg nach dem Gesetz der Klasse (s = Φ · U · MF ÷ (Ē · w), der Streifen ab dem Fuß über die Breite): weicht der
+        // Plan ab oder fehlt `licht`, zählt der Weg als ohne Gesetz und das Tor fällt
+        const KL = FC.LICHT_KLASSE;
+        const klasseVon = (pl) => (KL ? KL[pl.staedtisch ? KL.stadt : KL.dorf] : null);
+        const sSoll = (pl, rd) => {
+            const w = 2 * wegRandSoll(pl, rd);
+            return KL ? FC.lichtFlaecheM2(LGd, pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w) / w : NaN;
+        };
+        const lux = (L, x, z) => {
+            let e = 0;
+            for (const l of L) {
+                const G = l.wand ? LWd : LGd;
+                const d2 = (l.x - x) ** 2 + (l.z - z) ** 2;
+                if (d2 > G.reichweiteM ** 2) continue;
+                const r2 = d2 + G.hoeheM ** 2;
+                e += (G.cd * G.hoeheM) / Math.sqrt(r2) / (r2 + G.kernM ** 2);
+            }
+            return e * (KL ? KL.wartung : 1);
+        };
         // der Abstand eines Punkts zur Wand des Kerns eines Slots (die Tür-Zeile W × D um den Slot)
         const kernAbstand = (sl, x, z) => {
             const tu = sl.tuer;
@@ -1629,17 +2703,21 @@ hauptLauf(async () => {
             const ds = [];
             const dunkel = [];
             let gasse = 0;
+            let ohneWeite = 0;
+            const K = klasseVon(pl);
+            const nachts = L.filter(brennt);
             (pl.roads || []).forEach((rd, ri) => {
+                const s = sSoll(pl, rd);
+                if (!(s > 0) || !(Math.abs(rd.licht - s) <= 1e-9 * s)) return void ohneWeite++;
                 for (let u = 0; u <= (rd.len || 0); u += 1) {
                     const m = wegPunkt(rd, u);
-                    let d = Infinity;
-                    for (const l of L) if (brennt(l)) d = Math.min(d, Math.hypot(l.x - m.x, l.z - m.z));
-                    ds.push(d);
+                    const e = lux(nachts, m.x, m.z);
+                    ds.push(e); // die gewartete Beleuchtungsstärke des Meters
                     let w = Infinity;
                     for (const sl of pl.slots || []) w = Math.min(w, kernAbstand(sl, m.x, m.z));
-                    if (!(w <= GASSE_M)) continue;
+                    if (!(w <= wandSoll)) continue;
                     gasse++;
-                    if (!(d <= MARKE_SOLL)) dunkel.push([ri, u, Math.round(d * 10) / 10]);
+                    if (!(e >= K.min)) dunkel.push([ri, u, Math.round(e * 100) / 100, K.min]);
                 }
             });
             let wand = Infinity;
@@ -1670,7 +2748,7 @@ hauptLauf(async () => {
                 if (best <= 0.05) haengt++;
             }
             const ueber = dunkel.length;
-            const weiteste = dunkel.reduce((a, b) => (b[2] > a[2] ? b : a), [null, null, 0]);
+            const weiteste = dunkel.reduce((a, b) => (b[2] < a[2] ? b : a), [null, null, Infinity, 0]);
             return {
                 n: L.length,
                 nWand: waende.length,
@@ -1678,13 +2756,14 @@ hauptLauf(async () => {
                 gasse,
                 ueber,
                 maxD: weiteste[2],
-                wo: weiteste[0] === null ? "-" : `Weg ${weiteste[0]} bei ${weiteste[1]} m`,
+                ohneWeite,
+                wo: weiteste[0] === null ? "-" : `Weg ${weiteste[0]} bei ${weiteste[1]} m, E_min ${weiteste[3]} lx`,
                 wand: Math.round(wand * 100) / 100,
                 weg: Math.round(weg * 100) / 100,
                 wegOk,
                 haengt,
                 haengtOk: haengt === waende.length,
-                ok: ueber === 0 && wandOk && wegOk && haengt === waende.length,
+                ok: ueber === 0 && ohneWeite === 0 && wandOk && wegOk && haengt === waende.length,
             };
         };
         const lichtFehl = [];
@@ -1718,7 +2797,7 @@ hauptLauf(async () => {
                 dunkelAlle += d.ueber;
                 if (!d.ok)
                     lichtFehl.push(
-                        `${seed}/${nH}/${epoche || "-"}: ${d.ueber}/${d.gasse} Meter der Gasse weiter als ${MARKE_SOLL} m von einer brennenden Quelle (der dunkelste ${d.maxD} m, ${d.wo}), der nächste Mast ${d.wand} m vor einer Wand (Soll ≥ ${wandSoll.toFixed(2)} m) und ${d.weg} m neben dem Wegrand (Soll ≥ ${trittR} m), Wandlaternen an der Wand ${d.haengt}/${d.nWand}`
+                        `${seed}/${nH}/${epoche || "-"}: ${d.ueber}/${d.gasse} Meter der Gasse unter E_min ihrer Klasse (der dunkelste ${d.maxD} lx, ${d.wo}), ${d.ohneWeite} Wege ohne den Abstand des Gesetzes, der nächste Mast ${d.wand} m vor einer Wand (Soll ≥ ${wandSoll.toFixed(2)} m) und ${d.weg} m neben dem Wegrand (Soll ≥ ${trittR} m), Wandlaternen an der Wand ${d.haengt}/${d.nWand}`
                     );
             }
         // die Stadt der Moderne (der Zweig der Gas- und Elektro-Laternen, laterneQuer wie im Dorf): kein Fuß im Weg
@@ -1843,14 +2922,14 @@ hauptLauf(async () => {
         // Kranz samt Ausscheren, der freie Fahrer-Stand — samt den Selbst-Tests 15d bis 15g
         verkehrsnetzProben(FC, check, studioKern("koerper-core.js", "__koerperCore"), studioKern("tetrapoda-core.js", "__tetrapodaCore"));
         alleDs.sort(aufsteigend);
-        const mq = (q) => (alleDs.length ? rang(alleDs, q) : Infinity);
-        if (!Number.isFinite(FC.LICHT_MARKE_M)) lichtFehl.push("der Kern trägt kein LICHT_MARKE_M (das Soll je Meter)");
-        if (!(mq(0.9) <= MARKE_P90)) lichtFehl.push(`p90 je Meter ${mq(0.9).toFixed(1)} m (Soll ≤ ${MARKE_P90} m)`);
+        const mq = (q) => (alleDs.length ? rang(alleDs, q) : 0);
+        const eMittel = alleDs.length ? alleDs.reduce((a, b) => a + b, 0) / alleDs.length : 0;
+        if (!FC.LICHT_KLASSE) lichtFehl.push("der Kern trägt keine LICHT_KLASSE (der Abstand je Weg)");
         console.log(
-            `  DORF-LICHT je Meter: dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter weiter als ${MARKE_SOLL} m · alle Meter Median ${mq(0.5).toFixed(1)} m · p90 ${mq(0.9).toFixed(1)} m · max ${(alleDs[alleDs.length - 1] || 0).toFixed(1)} m · Laternen ${lAlle} (Wand ${wandAlle})`
+            `  DORF-LICHT je Meter (gewartet): dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter unter E_min · alle Meter Ē ${eMittel.toFixed(2)} lx · p10 ${mq(0.1).toFixed(2)} · Median ${mq(0.5).toFixed(2)} lx · Laternen ${lAlle} (Wand ${wandAlle})`
         );
         check(
-            `DAS DORF-LICHT je Meter: jeder Meter der Gasse (Kern-Wand ≤ ${GASSE_M.toFixed(1)} m) ≤ ${MARKE_SOLL} m von einer Quelle, die nachts brennt, alle Meter p90 ≤ ${MARKE_P90} m; der Mast vor der Wand und mit dem Fuß neben dem Weg, die Wandlaterne an der Wand (${lichtN} Pläne, ${gasseAlle} Meter Gasse)`,
+            `DAS DORF-LICHT je Meter: jeder Meter der Gasse (Kern-Wand ≤ ${wandSoll.toFixed(2)} m) trägt gewartet ≥ E_min der Klasse seines Orts (EN 13201-2: Stadt P2 2 lx, Dorf P5 0,6 lx) von den Quellen, die nachts brennen, jeder Weg den Abstand des Gesetzes (s = Φ · U · MF ÷ (Ē · w)); der Mast vor der Wand und mit dem Fuß neben dem Weg, die Wandlaterne an der Wand (${lichtN} Pläne, ${gasseAlle} Meter Gasse)`,
             lichtFehl.length === 0,
             lichtFehl.slice(0, 3).join(" · ")
         );
@@ -1933,8 +3012,12 @@ hauptLauf(async () => {
             );
             // DIE DICHTE GASSE: derselbe Plan ohne seine Wandlaternen — die Marken der dichten Gasse sind dunkel; eine
             // Wandlaterne 0,9 m von ihrem Stand weg hängt an keiner Wand
-            const plG = FC.exportSettlement({ seed: 7, nH: 16 });
+            const plG = FC.exportSettlement({ seed: 11, nH: 40 }); // die Stadt (P2) mit 41 m Gasse: ohne ihre Wandlaternen 25 unter E_min — das Dorf 7 16 trägt seit nacht-licht-klasse keinen Meter Gasse
             const ohneWand = dorfLicht(Object.assign({}, plG, { laternen: plG.laternen.filter((l) => !l.wand) }));
+            // DER PLAN OHNE DIE KLASSE (nacht-licht-klasse): seine Wege tragen keinen Abstand — das Tor fällt, nie misst es mit einer
+            // Zahl; und der Plan, dessen Wege einen Abstand neben dem Gesetz tragen (das 1,5-Fache: ein Zwilling der Zahl je Ort)
+            const ohneKlasse = dorfLicht(Object.assign({}, plG, { roads: plG.roads.map((rd) => Object.assign({}, rd, { licht: undefined })) }));
+            const nebenKlasse = dorfLicht(Object.assign({}, plG, { roads: plG.roads.map((rd) => Object.assign({}, rd, { licht: rd.licht * 1.5 })) }));
             const schwebt = dorfLicht(
                 Object.assign({}, plG, {
                     laternen: plG.laternen.map((l) =>
@@ -1944,32 +3027,51 @@ hauptLauf(async () => {
                     ),
                 })
             );
+            // je Bedingung ihr Name: die Röte nennt, WELCHE fällt (bis hier stand nur der Ausdruck aller elf)
+            const gesund = dorfLicht(pl);
+            const gesundG = dorfLicht(plG);
+            const teile = {
+                gesund: gesund.ok,
+                // an der Stadt mit Gasse: ein Plan ohne Meter Gasse bleibt ohne Laternen „ok“ und der Test leer (das Dorf 7 12 auf
+                // Kopf C2, nacht-licht-klasse-3; `gasseMeter` nennt beide)
+                ohneLaternenFaellt: (() => {
+                    const o = dorfLicht(Object.assign({}, plG, { laternen: [] }));
+                    return !o.ok && o.gasse > 0;
+                })(),
+                mastAnDerWandFaellt: !dorfLicht(
+                    Object.assign({}, pl, {
+                        laternen: pl.laternen.concat([
+                            {
+                                x: o0.cx + (o0.ex + 0.45) * Math.cos(o0.phi || 0),
+                                z: o0.cz - (o0.ex + 0.45) * Math.sin(o0.phi || 0),
+                                th: 0,
+                            },
+                        ]),
+                    })
+                ).ok,
+                fahrbahnFaellt: !inDerFahrbahn.ok && !inDerFahrbahn.wegOk,
+                gesundGasse: gesundG.ok,
+                gasseTraegtWand: plG.laternen.some((l) => l.wand),
+                ohneWandDunkel: ohneWand.ueber > 0,
+                ohneKlasseFaellt: !ohneKlasse.ok && ohneKlasse.ohneWeite === plG.roads.length,
+                nebenKlasseFaellt: !nebenKlasse.ok && nebenKlasse.ohneWeite === plG.roads.length,
+                schwebtFaellt: !schwebt.haengtOk,
+            };
+            const faellt = Object.keys(teile).filter((k) => !teile[k]);
             check(
                 "Selbst-Test 15: derselbe Plan ohne Laternen fällt im Dorf-Licht, ein Mast an der Wand (0,45 m wie bis K66) ebenso, einer in der Fahrbahn (rd.w/4 von der Achse wie bis K66-n4) am Weg; die dichte Gasse ohne ihre Wandlaternen an der Marke, eine Wandlaterne 0,9 m vor ihrem Stand an der Wand",
-                dorfLicht(pl).ok &&
-                    !dorfLicht(Object.assign({}, pl, { laternen: [] })).ok &&
-                    !dorfLicht(
-                        Object.assign({}, pl, {
-                            laternen: pl.laternen.concat([
-                                {
-                                    x: o0.cx + (o0.ex + 0.45) * Math.cos(o0.phi || 0),
-                                    z: o0.cz - (o0.ex + 0.45) * Math.sin(o0.phi || 0),
-                                    th: 0,
-                                },
-                            ]),
-                        })
-                    ).ok &&
-                    !inDerFahrbahn.ok &&
-                    !inDerFahrbahn.wegOk &&
-                    dorfLicht(plG).ok &&
-                    plG.laternen.some((l) => l.wand) &&
-                    ohneWand.ueber > 0 &&
-                    !schwebt.haengtOk,
+                faellt.length === 0,
                 JSON.stringify({
+                    faellt,
+                    gesund: gesund.ok ? "ok" : Object.keys(gesund).filter((k) => gesund[k] === false),
+                    gesundGasse: gesundG.ok ? "ok" : Object.keys(gesundG).filter((k) => gesundG[k] === false),
+                    gasseMeter: { dorf: gesund.gasse, stadt: gesundG.gasse },
                     weg: inDerFahrbahn.weg,
                     wegOk: inDerFahrbahn.wegOk,
-                    ohneWand: `${ohneWand.ueber}/${ohneWand.gasse} Meter der Gasse > ${MARKE_SOLL} m, der dunkelste ${ohneWand.maxD} m`,
+                    ohneWand: `${ohneWand.ueber}/${ohneWand.gasse} Meter der Gasse unter E_min, der dunkelste ${ohneWand.maxD} lx`,
                     schwebt: `${schwebt.haengt}/${schwebt.nWand}`,
+                    ohneKlasse: `${ohneKlasse.ohneWeite}/${plG.roads.length} Wege ohne Abstand`,
+                    nebenKlasse: `${nebenKlasse.ohneWeite}/${plG.roads.length} Wege neben dem Gesetz`,
                 })
             );
         }
@@ -2120,12 +3222,15 @@ hauptLauf(async () => {
         res.placed1 = r1.placed;
         res.skipped1 = r1.skipped;
         res.placed2 = r2.placed;
-        // Die Buchhaltung: der Akt setzt die Häuser seiner Slots und an ihnen ihre Wandlaternen (die Laterne des Plans
-        // mit `wand` und dem Slot des Hauses, `_spawnSettlementSlot`) — sonst nichts.
+        // Die Buchhaltung: der Akt setzt die Häuser seiner Slots und an ihnen die Stücke ihres Hauses — die Wandlaterne (die
+        // Laterne des Plans mit `wand` und dem Slot des Hauses, `_spawnSettlementSlot`) und jedes Stück des Plans mit `slot`
+        // (`gegenstaende`, das Schild: sein Bauplan aus der Tafel der Welt `ORT_AUSSTATTUNG`) — sonst nichts.
         const istHaus = (e) => typeof e.type === "string" && e.type.indexOf("haus_") === 0;
         const alle1 = st.architectures.slice(mid2, after);
         const e1 = alle1.filter(istHaus);
-        const wandPlan = (plan.laternen || []).filter((l) => l?.wand).length;
+        const amHaus = (plan.gegenstaende || []).filter((q) => q && Number.isInteger(q.slot));
+        const amHausTyp = new Set(["wandlaterne_dorf", ...amHaus.map((q) => (AnazhRealm.ORT_AUSSTATTUNG[q.art] || {}).bauplan)]);
+        const wandPlan = (plan.laternen || []).filter((l) => l?.wand).length + amHaus.length;
         res.wand1 = alle1.length - e1.length;
         res.wandPlan = wandPlan;
         res.entriesMatch =
@@ -2134,7 +3239,7 @@ hauptLauf(async () => {
             e1.length === r2.placed &&
             akt1.length === alle1.length &&
             res.wand1 <= wandPlan;
-        res.allHaus = alle1.every((e) => istHaus(e) || e.type === "wandlaterne_dorf");
+        res.allHaus = alle1.every((e) => istHaus(e) || amHausTyp.has(e.type));
         // Slot-Anker == Plan-Slot, POSITIONS-DETERMINISTISCH: JEDES Haus BEIDER Akte trägt exakt anker + slot.x/z, phi und seed
         // seines Slots, beide Akte heben gleich viele; der zweite steht auf dem Boden des Plans v2 (y = slot.y + 0,5,
         // `_ortWahl` — derselbe Plan am selben Anker; y des ersten ist der Grund vor seinem Erdbau). Die Welt rückt kein Haus:
@@ -2172,14 +3277,21 @@ hauptLauf(async () => {
         const eB = e1.find((e) => e.studioOv && ovA && e.studioOv.rolle !== ovA.rolle);
         const ovB = eB ? r._artifactStudioOv(eB) : null;
         res.ovKeysSplit = !!(ovA && ovB && r._studioOvHash(ovA) !== r._studioOvHash(ovB));
-        // DER ERLEBNIS-HEBEL (Schicht-Vollendung): die Hof-Bäume und Marktstände des Plans stehen, die Zäune laufen über den
-        // Zaun-Pool, die Äcker in die Wege-Karte; ohne die Schichten hebt er keins davon (die Zähne). Die Probe räumt ihre Bauten.
+        // DER ERLEBNIS-HEBEL (Schicht-Vollendung): die Hof-Bäume und Marktstände des Plans stehen, Zäune und Mauer liegen im Satz
+        // der Einfriedung (`_einfriedungLege`), die Äcker in der Wege-Karte; ohne die Schichten hebt er keins davon (die Zähne).
+        // Die Probe räumt ihre Bauten und zählt das GEBAUTE: die Stücke des Satzes (Zaun) und die Teile des Lesers (`_mauerGebaut`:
+        // Wand und Krone je Segment, Turm und Dach je Turm — die Zählung der Streifen des Pools bis mauer-im-stoff).
+        const einfriedung = () => [...(st.einfriedung || new Map()).keys()];
+        const mauerZahl = () =>
+            r._mauerGebaut().filter((x) => /^(wand|turm|dach)$/.test(x.art) || (x.art === "krone" && /:w\d+$/.test(x.stueck)))
+                .length;
         const erlebnis = (p, key) => {
             const n0 = st.architectures.length;
             const wk = r._wegeKarteEnsure();
             const b0 = wk.siedlungen.length;
-            const m0 = (st.stlMauer || {}).top | 0;
-            const zaeune = __rufe(r, "_spawnSettlementErlebnis", r, "_stlZaunAddStrip", [p, o1, { key }]);
+            for (const k of einfriedung()) r._einfriedungFaellt(k);
+            __rufe(r, "_spawnSettlementErlebnis", r, "_einfriedungLege", [p, o1, { key }]);
+            const zaeune = einfriedung().filter((k) => k.startsWith("zaun:")).length;
             const neu = st.architectures.slice(n0);
             neu.forEach((e) => r.removeArchitecture(e));
             const aecker = wk.siedlungen.slice(b0).some((b) => b.formen.some((fo) => fo.kanal === 1));
@@ -2190,7 +3302,7 @@ hauptLauf(async () => {
                 zaeune,
                 aecker,
                 plan: plan_,
-                mauer: ((st.stlMauer || {}).top | 0) - m0,
+                mauer: mauerZahl(),
             };
         };
         // Die Stände stehen nur auf einem Markt-Platz; der Plan des Samens 7 hat keinen — zwei Stände an Hof-Baum-Plätzen des Plans.
@@ -2205,14 +3317,134 @@ hauptLauf(async () => {
             ? erlebnis(Object.assign({}, v2, { trees: [], staende: [], fences: [], felder: [] }), "__probe2")
             : null;
         // DIE STADTMAUER (siedlung.K2): der Erlebnis-Hebel legt die Mauer des Exports der Stadt (Same 9, 36 Häuser) in den
-        // Mauer-Pool — Wand und Krone je Segment, Turm und Dach je Turm; er wirft, die Natur weicht ihrer Linie
+        // Satz der Einfriedung — Wand und Krone je Segment, Turm und Dach je Turm, in der Form ihrer Zeit (fachwerk `mauerGestalt`:
+        // die Palisade ohne Krone, die Bastion mit Bollwerken ohne Dach); er wirft, die Natur weicht ihrer Linie
         const vS = await r._ortWahl(await r._foundryRequestSettlement({ seed: 9, nH: 36 }), o1);
         const g = vS.mauer.segs[0];
         res.stadt = Object.assign(erlebnis(vS, "__mauer"), {
-            soll: 2 * (vS.mauer.segs.length + vS.mauer.towers.length),
-            wirft: st.stlMauer.mesh.castShadow,
+            soll: vS.mauer.segs.length * (vS.mauer.krone ? 2 : 1) + vS.mauer.towers.length * (vS.mauer.dach ? 2 : 1),
+            wirft: st.chunkSaetze.get("siedlung-einfriedung").mesh.castShadow,
             natur: r._aufWeg(o1.x + (g.x0 + g.x1) / 2, o1.z + (g.z0 + g.z1) / 2, 0.5),
         });
+        // DIE MAUER IM STOFF DER WELT (mauer-im-stoff, Gebot 10): was die Mauer ZEICHNET, gelesen am Puffer ihres Satzes — nie am
+        // Quelltext. (a) Kein Instanz-Pool der Kiste zeichnet Mauer oder Zaun (der Täter beim Namen: `siedlung-mauer inst×n`, der
+        // weiße Stoff mit Instanz-Farbe, ohne Verband); (b) ihr Satz zeichnet im Bau-Stoff der Häuser: derselbe Stoff, den der
+        // Wirt den Teilen eines Hauses für ihren Satz gibt (`hausStoffe`); (c) jede Ecke trägt die Nummer des Verbands oder
+        // Gefüges ihrer Rolle (`aRegler.w` × 127 gegen fachwerk `gefuegeReihe`; Holz: die Faser ab `GEFUEGE_GESETZ.faser.ab` oder
+        // Hirnholz) und den Ton ihrer Rolle; (d) die Gestalt der Form ihrer Zeit steht (Steinring: Zinnen je Wand, das Zeltdach
+        // je Turm; Palisade: die Pfahlreihe; Bastion: die Wallkrone). DER LESER GEGEN DEN PUFFER: jedes Teil von `_mauerGebaut`
+        // steht im Puffer, wo seine Matrix es nennt (m × Einheits-Form, fachwerk `mauerEinheit`), und jede Ecke der Mauer im
+        // Puffer gehört einem Teil des Lesers. `mutant`: "flach" nimmt einem Bereich im Puffer den Verband (und stellt ihn
+        // zurück), "zwilling" lässt den Satz in einem zweiten Stoff zeichnen (und stellt den EINEN zurück), "geist" hängt dem
+        // Leser ein Teil an, das nicht gezeichnet wird.
+        // DER BAU-STOFF DER HÄUSER, wie der Wirt ihn ihrem Satz gibt: das Flat eines Hauses der Probe (Stufe 0, der EINE Chokepoint
+        // `_foundryFlattenFor`), je Teil der Stoff seines Satzes (`_bauSatzArt`: der Weg jeder Instanz-Gruppe eines Hauses). Unter
+        // dem Null-Renderer zeichnet kein Haus — sein Satz-Stoff steht trotzdem fest; die Probe nimmt die Satz-Arten wieder, die
+        // sie dabei eintrug.
+        const hausE = e1[0];
+        const hausPreset = hausE ? r._foundryPresetForEntry(hausE) : null;
+        let hausFlat = false;
+        if (hausPreset) await __weltDa(() => (hausFlat = r._foundryFlattenFor(hausE, hausPreset, 0)) !== null);
+        const artenVor = new Set((st.satzStoffe || new Map()).keys());
+        const hausStoffe = ((hausFlat && hausFlat.leaves) || []).map((lf) => {
+            const art = r._bauSatzArt(lf, null, lf.castShadow !== undefined ? !!lf.castShadow : true);
+            return art ? st.satzStoffe.get(art).mat : null;
+        });
+        for (const k of [...(st.satzStoffe || new Map()).keys()]) if (!artenVor.has(k)) st.satzStoffe.delete(k);
+        const mauerLinse = (mutant = null) => {
+            const FCk = globalThis.__fachwerkCore;
+            const s = st.chunkSaetze ? st.chunkSaetze.get("siedlung-einfriedung") : null;
+            const kisten = [];
+            st.scene.traverse((o) => {
+                if (o.isInstancedMesh && /^siedlung-(mauer|zaun)/.test(o.name) && o.count > 0)
+                    kisten.push(`${o.name} inst×${o.count}`);
+            });
+            if (!s || typeof r._mauerGebaut !== "function")
+                return { kisten, teile: 0, grund: "kein Satz der Einfriedung, kein Leser" };
+            const teile = r._mauerGebaut();
+            if (mutant === "geist" && teile.length) {
+                const g = Object.assign({}, teile[teile.length - 1]);
+                g.m = g.m.slice();
+                g.m[12] += 5;
+                teile.push(g);
+            }
+            const A = s.mesh.geometry.attributes;
+            const [pos, reg, col] = [A.position.array, A.aRegler.array, A.color.array];
+            const stoff = s.mesh.material;
+            if (mutant === "zwilling") s.mesh.material = Object.create(stoff);
+            const hausTeile = hausStoffe.filter((m) => m === s.mesh.material).length;
+            s.mesh.material = stoff;
+            const flach = mutant === "flach" && teile.length ? s.bloecke.get(teile[0].bereich) : null;
+            const alt = flach ? reg.slice(flach.vStart * 4, (flach.vStart + flach.vAnzahl) * 4) : null;
+            if (flach) for (let i = 0; i < flach.vAnzahl; i++) reg[(flach.vStart + i) * 4 + 3] = 0;
+            const GG = FCk.GEFUEGE_GESETZ;
+            const aus = {
+                kisten,
+                teile: teile.length,
+                hausTeile,
+                hausVon: hausStoffe.length,
+                ohneVerband: 0,
+                tonAb: 0,
+                lageAb: 0,
+                fremd: 0,
+                arten: {},
+                formen: {},
+                ecken: 0,
+                imPuffer: 0,
+            };
+            // (die Farbe des Satzes als Zahl: ein Float16Array liefert sie, ein Puffer aus rohen Halb-Zahlen (Uint16) wird gewandelt;
+            // sRGB → linear wie fachwerk `_linHex`)
+            const halb = (h) => {
+                if (!(col instanceof Uint16Array)) return h;
+                const [e, f] = [(h >> 10) & 31, h & 1023];
+                return (h >> 15 ? -1 : 1) * (e === 0 ? f * 2 ** -24 : 2 ** (e - 15) * (1 + f / 1024));
+            };
+            const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+            for (const x of teile) {
+                aus.arten[x.art] = (aus.arten[x.art] || 0) + 1;
+                aus.formen[x.form] = (aus.formen[x.form] || 0) + 1;
+                const b = s.bloecke.get(x.bereich);
+                if (!b) {
+                    aus.fremd++;
+                    continue;
+                }
+                const E = FCk.mauerEinheit(x.form, x.arg);
+                const reihe = FCk.gefuegeReihe(x.stoff);
+                const holz = reihe === GG.rolle.holz;
+                const ton = FCk.MAUER_GESTALT.ton[x.stoff];
+                // (die Untersicht des Wehrgangs trägt den Anteil des Gesetzes, jedes andere Teil den vollen Ton — aus dem Gesetz, nie
+                // aus dem Wort des Lesers)
+                const anteil = x.art === "untersicht" ? FCk.MAUER_GESTALT.untersicht : 1;
+                const soll = (ton != null ? [16, 8, 0].map((sh) => lin(((ton >> sh) & 255) / 255)) : FCk._colFor(x.stoff)).map(
+                    (c) => c * anteil
+                );
+                const m = x.m;
+                aus.ecken += x.n;
+                for (let i = 0; i < x.n; i++) {
+                    const v = b.vStart + x.v0 + i;
+                    const [ex, ey, ez] = [E.pos[i * 3], E.pos[i * 3 + 1], E.pos[i * 3 + 2]];
+                    let ab = 0;
+                    for (let k = 0; k < 3; k++)
+                        ab = Math.hypot(ab, m[k] * ex + m[4 + k] * ey + m[8 + k] * ez + m[12 + k] - pos[v * 3 + k]);
+                    aus.lageAb = Math.max(aus.lageAb, ab);
+                    const nr = reg[v * 4 + 3];
+                    if (holz ? !(nr === GG.faser.hirn || nr >= GG.faser.ab) : nr !== reihe || !(reihe > 0 || x.stoff === "gras"))
+                        aus.ohneVerband++;
+                    for (let k = 0; k < 3; k++) aus.tonAb = Math.max(aus.tonAb, Math.abs(halb(col[v * 4 + k]) - soll[k]));
+                }
+            }
+            for (const [k, b] of s.bloecke) if (k.startsWith("mauer:")) aus.imPuffer += b.vAnzahl;
+            if (flach) reg.set(alt, flach.vStart * 4);
+            aus.lageAb = +aus.lageAb.toFixed(5);
+            aus.tonAb = +aus.tonAb.toFixed(4);
+            return aus;
+        };
+        res.mauerStoff = Object.assign(mauerLinse(), {
+            form: vS.mauer.art,
+            segs: vS.mauer.segs.length,
+            towers: vS.mauer.towers.length,
+        });
+        res.mauerMutant = { flach: mauerLinse("flach"), zwilling: mauerLinse("zwilling"), geist: mauerLinse("geist") };
         // DORF-IN-TERRAIN — der Footprint reist als entry.fundament (der Grundriss der Wände und des Erdbaus eines Altstands);
         // das Podest fiel mit dem Erdbau: keine Fundament-Box, kein Sockel-Pool.
         res.fundamentTravels = e1.length > 0 && e1.every((e) => e.fundament && Number.isFinite(e.fundament.ex));
@@ -2364,7 +3596,11 @@ hauptLauf(async () => {
             res.c.placed = archAfter - archBefore;
             res.c.ticks = ticks;
             // DORF-ERLEBNIS — die Siedlung hebt auch BRUNNEN (brunnen_dorf) und HOF-BÄUME (Studio-Bäume der
-            // trees-Schicht): das Band wandert mit dem Gesetz.
+            // trees-Schicht), dazu jedes Stück ihrer Ausstattung (die Bauplan-Zeilen der Tafel `ORT_AUSSTATTUNG`: Stand, Grab,
+            // Schild): das Band wandert mit dem Gesetz. Liegt Wasser am Ort, legt sie den Anleger — Steg und Boot, die Werke, die
+            // das Gesetz des Anlegers nennt (`AnazhRealm.ANLEGER`, fahrzeug-gattung), nie eine Liste der Linse.
+            const stueckTyp = new Set([...Object.values(AnazhRealm.ORT_AUSSTATTUNG).map((Z) => Z.bauplan).filter(Boolean)]);
+            const anleger = AnazhRealm.ANLEGER ? [AnazhRealm.ANLEGER.steg, AnazhRealm.ANLEGER.boot] : [];
             res.c.allHaus = st.architectures
                 .slice(archBefore)
                 .every(
@@ -2375,12 +3611,36 @@ hauptLauf(async () => {
                             e.type === "marktstand_dorf" ||
                             e.type === "laterne_dorf" ||
                             e.type === "wandlaterne_dorf" ||
+                            stueckTyp.has(e.type) ||
+                            anleger.includes(e.type) ||
                             e.type.indexOf("baum_") === 0)
                 );
             // C4 — IDEMPOTENZ: dieselbe Zelle nochmal -> 0 neue (Reservierung traegt).
             const again = await r._autoSettlementSpawnCell(kx, kz, cand);
             for (let t2 = 0; t2 < 5; t2++) r._tickAutoSettlement({ x: cand.x, z: cand.z });
             res.c.idempotent = again === null && st.architectures.length === archAfter;
+            // C3n — DER ORT KENNT SEINE NACHBARN (mensch.kultur.sprache#1): erwacht, meldet die Zelle jeden Ort des Gesetzes binnen
+            // `WEGENETZ.maxM` (`_bewohnerMelden`) — gezählt an den Nachbarn ihres Wegenetzes (`_wegenetzNachbarn`, offen, bis ihr
+            // Wasser steht), je Nachbar Name und Region im Register; bis sprache-saaten kannte das Register nur Erwachtes
+            {
+                const B = r._bewohnerSiedlungen || new Map();
+                let nb;
+                for (let i = 0; i < 400 && (nb = r._wegenetzNachbarn(key)) === undefined; i++) (r._tickAutoSettlement({ x: cand.x, z: cand.z }), await sleep(20)); // prettier-ignore
+                const zelle = (k) => {
+                    const m = /^(-?\d+),(-?\d+)$/.exec(k);
+                    if (!m || (r._autoSettlementRejected && r._autoSettlementRejected.has(k))) return false;
+                    const info = r._autoSettlementCellInfo(+m[1], +m[2]);
+                    return !!info && !r._wortOrtVerdraengt(info);
+                };
+                const gesetz = (nb || []).filter(zelle);
+                for (let i = 0; i < 500 && gesetz.some((k) => !B.has(k)); i++) await sleep(20);
+                res.c.nachbarn = {
+                    key,
+                    offen: nb === undefined,
+                    gesetz,
+                    register: [...B.values()].map((S) => ({ k: S.key, name: S.plan && S.plan.name, region: S.plan && S.plan.region, gemeldet: !!S.gemeldet })), // prettier-ignore
+                };
+            }
             // C5 — DER GENESIS-PORTAL-RING (Schöpfer: „beim ersten spawn
             // die kernportale um die genesis-plattform anordnen"): am Genesis-Ort
             // (`_genesisMitte`, die Mitte des Plans der Welt) setzt der Ort-Takt jedes Tor des Plans auf seinen Slot (Ring-Weg
@@ -2600,6 +3860,15 @@ hauptLauf(async () => {
                 // HÄNGT die Welt vor dem ersten Haus, nennt die Meldung den Zug beim Namen: die Zelle im Export, der Vorrat (sein
                 // Wasser-Urteil), der Zug (Gang, Reihe), die Trasse und die abgewiesenen Zellen — bis samen-ein-baum nannte sie nur
                 // das Offene der Welt (wald 4476, 3635 Takte), nie, wo der Dorf-Zug stand
+                // DER EXPORT IM FLUG (stadt-zehntausend): das Rennen am main (pending „-6,-6", Trasse in Runde 2, 4299–4363 Takte,
+                // an sechs Köpfen rot, lokal 0 von 3) nennt, worauf der Export der Zelle wartet — die bestellten Hydro-Kacheln
+                // ohne Kachel (der Export wartet auf JEDE, `_foundryRequestSettlement`), die Schlange und die Arbeit der Foundry
+                const flug = () => {
+                    const f = r._foundry, T = st.hydroTiles;
+                    const hydro = [...(r._hydroBestellt || new Map())].filter(([k]) => !(T && T.has(k))).map(([k, e]) => k + (e.gepostet ? "" : "!"));
+                    const warte = f && f.warte ? f.warte.map((a) => a.praefix + Math.round(performance.now() - a.t)) : null;
+                    return { hydro, warte: warte && warte.slice(0, 8), warteN: warte && warte.length, foundry: f && f.pending ? [...f.pending.keys()].slice(0, 4) : null };
+                };
                 const zugZustand = () => {
                     const q = r._autoSettlementQueue, v = r._dorfVorraete && r._dorfVorraete.get(key);
                     return JSON.stringify({
@@ -2611,7 +3880,8 @@ hauptLauf(async () => {
                         abgewiesen: [...(r._autoSettlementRejected || [])].slice(0, 6),
                         haus,
                         bild,
-                    }).slice(0, 700);
+                        flug: flug(),
+                    }).slice(0, 1000);
                 };
                 try {
                     for (
@@ -2884,7 +4154,16 @@ hauptLauf(async () => {
                             res.err = `der Dorf-Zug baut an ${messort.join("/")} kein Dorf der Zelle ${zelle}`;
                             return res;
                         }
-                        plan = { seed: c.seed, nH: c.nH, epoche: r._siedlungEpoche(c.seed) };
+                        // das Dorf ohne Wort plant im Klima seines Orts (`_zellEingang`) — die Linse reicht es als Argument aus dem
+                        // Ort-Gesetz des Geländes (gelaende-core `ortGesetz`, sein Klima `ortKlima`: Temperatur, Spende, Niederschlag,
+                        // Schneefall), nicht aus dem Leser der Welt; der Akt (ein Wort) trägt keins
+                        const klima = globalThis.__gelaendeCore.ortKlima(L.ort);
+                        // ebenso die MUNDART der Zelle (sprache#4): an ihrer Mitte der Weg des Wassers bis zur Senke (gelaende-core
+                        // `talWeg`), dort das Gesetz der Saat (fachwerk `mundartVon`) — aus den Kernen, nie aus `_mundartAm`
+                        let tal = globalThis.__gelaendeCore.talWeg(L, (cx + 0.5) * SG.cellM, (cz + 0.5) * SG.cellM);
+                        while (tal.unter) tal = tal.unter;
+                        const mundart = globalThis.__fachwerkCore.mundartVon(String(L.seed), tal.x, tal.z);
+                        plan = { seed: c.seed, nH: c.nH, epoche: r._siedlungEpoche(c.seed), klima, mundart };
                     } else {
                         const ort = globalThis.__gelaendeCore.hangOrt(L, (x, z) => r._landAt(x, z, 0.2));
                         res.hang = ort;
@@ -3314,21 +4593,39 @@ hauptLauf(async () => {
                     // marktstand_dorf, keine Brücke seiner Gassen: bruecke_jochfeld, kein Werk des Genesis-Orts: die ids seines Plans
                     // `genesis:<art>:<n>`, `_genesisWerkListeBauen` — Tore, Bänke, Laternen), auf dem Erdbau eines Orts — nie das gesetzte
                     // Haus auf seinem EIGENEN Grund (`haus:`, S4)
+                    // Ein Wagen des Verkehrs (`_verkehrWagen`, siedlung-verkehr `_verkehrWagenStellen`) ist kein Bau: sein Ort ist seine
+                    // Bahn, nicht der Grund, über den er gerade fährt — bis fahrzeug-gattung zählte die Schleife ihn, wo er im Augenblick
+                    // der Zählung stand (zwei rote Läufe von drei, `fahrzeug_kompakt_fwd`, `fahrzeug_suv` am Zweit-Dorf −7,−7: ein
+                    // Urteil nach der Uhr). Das Urteil liest den Zustand des Eintrags, nie den Takt.
+                    // Dieselbe Röte traf haus-stoff2 am nordischen Dorf des Mess-Orts: seine Wagen parken an der Wende ihrer Gasse, die
+                    // der Erdbau trägt (Kleinwagen und SUV zählten als „fremde Bauten im Erdbau 2“).
+                    const fremdBau = (e) =>
+                        !e.fundament &&
+                        !e._verkehrWagen &&
+                        !/^genesis:/.test(e.id) &&
+                        !/_dorf$|^bruecke_/.test(e.type) &&
+                        !st.worldMeta.erdbau[`haus:${Math.round(e.position.x * 100)},${Math.round(e.position.z * 100)}`] &&
+                        !r._ortFrei(e.position.x, e.position.z, 0.01);
                     let fremd = 0;
                     for (const e of st.architectures)
-                        if (
-                            !e.fundament &&
-                            !/^genesis:/.test(e.id) &&
-                            !/_dorf$|^bruecke_/.test(e.type) &&
-                            !st.worldMeta.erdbau[
-                                `haus:${Math.round(e.position.x * 100)},${Math.round(e.position.z * 100)}`
-                            ] &&
-                            !r._ortFrei(e.position.x, e.position.z, 0.01)
-                        ) {
+                        if (fremdBau(e)) {
                             fremd++;
                             (res.fremdArten || (res.fremdArten = {}))[e.type] = (res.fremdArten[e.type] || 0) + 1;
                         }
                     res.fremdBauten = fremd;
+                    // der Schein: am Grund eines Hauses des Orts (0,37 m neben seiner Mitte) zählt ein fremdes Werk (1), derselbe Eintrag
+                    // als Wagen des Verkehrs nicht (0) — und die Zählung ohne den Zustand (`_verkehrWagen` übergangen) zählte ihn (1)
+                    const hausO = st.architectures.find((e) => e.fundament && e.position);
+                    if (hausO) {
+                        const pos = { x: hausO.position.x + 0.37, y: hausO.position.y, z: hausO.position.z };
+                        const werk = { type: "haus_schein", id: "schein:werk", position: pos };
+                        const wagen = Object.assign({}, werk, { type: "fahrzeug_schein", _verkehrWagen: {} });
+                        res.fremdSchein = {
+                            werk: +fremdBau(werk),
+                            wagen: +fremdBau(wagen),
+                            ohneZustand: +fremdBau(Object.assign({}, wagen, { _verkehrWagen: undefined })),
+                        };
+                    }
                     // DAS DORF-LICHT DER GASSE (Leiter mensch.netz.verkehr): Mitternacht über den EINEN Uhr-Schreiber, die brennenden Quellen aus
                     // dem EINEN Licht-Gesetz der Welt (`_leuchtQuellen`: Datum × Zeitplan > 0) — gezählt wird jede mit Leib (Studio-
                     // Gestalt mit Licht-Datum oder Glut) im Ort; die Gasse und ihre Sicht rechnet `gassenLicht` (Node), den Licht-Pool
@@ -3375,6 +4672,13 @@ hauptLauf(async () => {
                             anker,
                             Gs.ortCtx(Gs.lageGrund(L.seed, window.SimplexNoise))
                         );
+                        // der Hash beider Seiten beim Namen (FNV-1a über das JSON des Plans)
+                        const fnv = (t) => {
+                            let h = 0x811c9dc5;
+                            for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193);
+                            return (h >>> 0).toString(16).padStart(8, "0");
+                        };
+                        res.planHash = { studio: fnv(JSON.stringify(studio)), welt: fnv(res.v2Json) };
                         res.planHashGleich = JSON.stringify(studio) === res.v2Json;
                     }
                     res.planJson = JSON.stringify({ roads: P.roads || [] });
@@ -3468,9 +4772,10 @@ hauptLauf(async () => {
                             // dem Auge zeigt ihren glühenden Kopf, ihr Licht trägt der Pool nicht (Gebot 7: Kosten am Schirm)
                             const LP = AnazhRealm.LICHT_POOL;
                             const an = (p, l) => l.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 0.5);
+                            // (das wache Glas nimmt nie einen Platz, `_leuchtWahl`: es zählt weder im Horizont noch im Rang)
                             const horizont = r
                                 ._leuchtQuellen(cam.position.x, cam.position.y, cam.position.z, LP.umkreisM, null)
-                                .filter((q) => an(q, je));
+                                .filter((q) => !q.normale && an(q, je));
                             const imHorizont = horizont.length;
                             // DER PLATZ NACH DEM RANG DES POOLS (w28-stadt-grammatik, `poolZaehlen`): der Pool vergibt nach dem Rang aus
                             // `_leuchtQuellen` mit dem Sichtkegel (stamm/dirigent-kern.js: erst die Quelle, deren Lichtkugel den Kegel berührt, dann
@@ -3487,6 +4792,7 @@ hauptLauf(async () => {
                                     LP.umkreisM,
                                     r._leuchtKegel(cam)
                                 )
+                                .filter((q) => !q.normale)
                                 .map((q) => ({ x: q.x, z: q.z, rang: q.rang }));
                             const gezaehlt = (0, eval)("(" + zaehlSrc + ")")(
                                 pl.map((p) => ({ x: p.x, z: p.z, staerke: p.staerke })),
@@ -3605,11 +4911,11 @@ hauptLauf(async () => {
         // placed > 0, Buchhaltung exakt
         "B: der Konsument platziert",
         out.placed1 > 0 && out.entriesMatch === true,
-        `placed=${out.placed1} skipped=${out.skipped1} Wandlaternen ${out.wand1}/${out.wandPlan}`
+        `placed=${out.placed1} skipped=${out.skipped1} Stücke am Haus ${out.wand1}/${out.wandPlan}`
     );
     check(
         // Tabellen-Regel, kein Literal
-        "B: jeder Eintrag ist ein haus_<kultur>-Blueprint oder die Wandlaterne seines Hauses",
+        "B: jeder Eintrag ist ein haus_<kultur>-Blueprint oder ein Stück seines Hauses (Wandlaterne, Schild)",
         out.allHaus === true
     );
     check(
@@ -3637,7 +4943,7 @@ hauptLauf(async () => {
     const eh = out.erlebnis || {};
     const el = out.erlebnisLeer || {};
     check(
-        // Hof-Bäume, Marktstände, Zäune über den Zaun-Pool, Äcker in der Wege-Karte
+        // Hof-Bäume, Marktstände, Zäune im Satz der Einfriedung, Äcker in der Wege-Karte
         "B: der Erlebnis-Hebel hebt die Schichten des Plans — ohne sie keine",
         eh.baeume > 0 &&
             eh.staende > 0 &&
@@ -3654,6 +4960,35 @@ hauptLauf(async () => {
         `B: DIE STADTMAUER (siedlung.K2) — ${sm.mauer}/${sm.soll} Streifen, wirft, die Natur weicht; Dorf ${eh.mauer}`,
         sm.mauer >= 0.8 * sm.soll && sm.wirft && sm.natur && !eh.mauer,
         sm
+    );
+    // DIE MAUER IM STOFF DER WELT und DER LESER GEGEN DEN PUFFER (mauer-im-stoff): beide Zeilen mit ihrer Mutante
+    const ms = out.mauerStoff || {};
+    const mm = out.mauerMutant || {};
+    const gestalt = (x) =>
+        ({
+            steinring: x.arten.zinne >= ms.segs && x.formen.zelt === ms.towers,
+            palisade: x.formen.pfahlreihe > 0 && x.formen.pfahlreihe === x.arten.wand,
+            bastion: x.arten.wallkrone > 0,
+        })[ms.form] === true;
+    const imStoff = (x) =>
+        !!x &&
+        !!x.arten &&
+        x.kisten.length === 0 &&
+        x.teile > 0 &&
+        x.hausTeile > 0 &&
+        x.ohneVerband === 0 &&
+        x.tonAb <= 0.004 &&
+        gestalt(x);
+    const leserTreu = (x) => !!x && x.teile > 0 && x.fremd === 0 && x.lageAb <= 0.001 && x.ecken === x.imPuffer;
+    check(
+        `B: DIE MAUER IM STOFF DER WELT (${ms.form}) — keine Kiste mit Instanz-Farbe zeichnet sie${ms.kisten && ms.kisten.length ? " (Täter: " + ms.kisten.join(", ") + ")" : ""}, ihr Satz zeichnet im Bau-Stoff der Häuser (${ms.hausTeile} von ${ms.hausVon} Teilen eines Hauses ziehen denselben Stoff in ihren Satz), ${ms.ecken} Ecken tragen Verband und Ton ihrer Rolle (ohne ${ms.ohneVerband}, Ton ab ${ms.tonAb}), die Gestalt steht (${JSON.stringify(ms.arten)}); die Mutanten ohne Verband und mit einem zweiten Stoff fallen`,
+        imStoff(ms) && !imStoff(mm.flach) && !imStoff(mm.zwilling),
+        { ist: ms, flach: mm.flach, zwilling: mm.zwilling && { hausTeile: mm.zwilling.hausTeile } }
+    );
+    check(
+        `B: DER LESER DES GEBAUTEN (\`_mauerGebaut\`) nennt, was im Puffer steht — ${ms.teile} Teile, Lage ab ${ms.lageAb} m (≤ 0,001), ${ms.ecken} von ${ms.imPuffer} Ecken der Mauer gehören einem Teil; die Mutante mit einem Teil, das nicht gezeichnet wird, fällt (Lage ab ${mm.geist && mm.geist.lageAb} m)`,
+        leserTreu(ms) && !leserTreu(mm.geist),
+        { ist: ms, mutant: mm.geist }
     );
     check("B: fail-closed — unbekannte Kultur faellt (0 platziert, 1 uebersprungen)", out.failClosed === true);
     check(
@@ -3706,13 +5041,18 @@ hauptLauf(async () => {
             poolGasse: outO.gasse ? outO.gasse.poolOrt : null,
             poolPlaetze: outO.gasse ? outO.gasse.plaetze : null,
         });
+        check(
+            `O ${modusName}: Selbst-Schein — ein fremdes Werk am Grund des Orts zählt, ein Wagen des Verkehrs dort nicht, die Zählung nach der Uhr fiele`,
+            !!outO.fremdSchein && outO.fremdSchein.werk === 1 && outO.fremdSchein.wagen === 0 && outO.fremdSchein.ohneZustand === 1,
+            JSON.stringify(outO.fremdSchein || null)
+        );
         console.log("  DORF-LICHT DER GASSE " + JSON.stringify(outO.gasse || null));
         console.log("  GT AUF DEM DORFWEG " + JSON.stringify(gtO.err ? { err: gtO.err.split("\n")[0] } : gtO));
         console.log(
             "  ORT-ZAHLEN " +
                 JSON.stringify(
                     Object.assign(
-                        { planV2: outO.planV2, zellen: u.zellen, fremdArten: outO.fremdArten || {}, zweit: outO.zweit },
+                        { planV2: outO.planV2, planHash: outO.planHash, zellen: u.zellen, fremdArten: outO.fremdArten || {}, zweit: outO.zweit },
                         m
                     )
                 )
@@ -3804,7 +5144,7 @@ hauptLauf(async () => {
     );
     check(
         // und bleibt im Grundriss: die Linse sieht den Täter
-        "O Auto-Dorf: Selbst-Schein — die Feuerstelle als Bau sperrt den Grund",
+        "O Auto-Dorf: Selbst-Schein — der Akt des Felds als Bau sperrt den Grund",
         !FWd.err && FWd.sperrt.includes("glutbrunnen") && FWd.grundriss.includes("glutbrunnen"),
         FWd.err
             ? FWd.err.split("\n")[0]
@@ -3821,8 +5161,8 @@ hauptLauf(async () => {
     );
     check(
         // die Linse sieht den Täter
-        "O Auto-Dorf: Selbst-Schein — entscheidet die Art, weicht die Feuerstelle des Menschen",
-        !FWa.err && FWa.werk.weicht.some((w) => w.startsWith("glutbrunnen")),
+        "O Auto-Dorf: Selbst-Schein — entscheidet die Art, weicht der Stein des Menschen",
+        !FWa.err && FWa.werk.weicht.some((w) => w.startsWith("stein_block")),
         FWa.err ? FWa.err.split("\n")[0] : `weicht als Werk: ${FWa.werk.weicht.join(", ") || "—"}`
     );
     console.log("\n=== TEIL C: WORLDGEN-AUTO-DÖRFER (Nachlese-Welle) ===");
@@ -3904,10 +5244,22 @@ hauptLauf(async () => {
         "C4: IDEMPOTENT — dieselbe Zelle nochmal: 0 neue Häuser",
         c.idempotent === true
     );
+    {
+        const n = c.nachbarn;
+        const fehlt = nachbarLuecke(n);
+        const reg = n ? n.register.filter((e) => n.gesetz.includes(e.k)) : [];
+        check(
+            "C3n: der Ort kennt seine Nachbarn — jeder Nachbar des Gesetzes steht mit Name und Region im Register",
+            !!n && !n.offen && n.gesetz.length > 0 && fehlt.length === 0,
+            n ? `Ort ${n.key}: ${n.gesetz.length} Nachbarn${n.offen ? " (offen: ihr Wasser kam nicht)" : ""}, gemeldet ${reg.map((e) => e.k + " " + e.name + "/" + e.region).join(", ") || "keiner"}${fehlt.length ? " — es fehlen " + fehlt.join(", ") : ""}` : "kein Zensus" // prettier-ignore
+        );
+    }
     const k5 = c.k5 || {};
     // das erste Haus steht im zweiten Takt nach dem Erwachen: der erste legt den Grund (der Gang zuerst), der nächste hebt
     const soll = 2;
     const je = (n, f) => n.every((k) => k5[k] && f(k5[k]));
+    // ein Lauf, der fehlt, steht beim Namen samt dem Zug (`k5Luecke`) — das Urteil liest nie das Feld eines fehlenden Laufs
+    const luecke = (n, sonst = k5) => k5Luecke(k5, n, out.bruch) || sonst;
     // DAS ERSTE HAUS IM BILD (sk5-haus): nH 12 und 300 heben das nächste Haus nach dem Vorlauf, seine Stufen bestellt vor ihm, und
     // es steht in der Stufe seines Abstands ≤ `soll` Takte nach dem Erwachen, auch hinter vollem Fit-Takt — nie als Hülle, solange
     // ein Haus der Mesh-Zone vorn im Schirm liegt (das ferne vor dem nahen, beim Namen)
@@ -3919,24 +5271,24 @@ hauptLauf(async () => {
     check(
         `C-K5: DAS ERSTE HAUS IM BILD — nH 12 und 300 ≤ ${soll} Takte nach dem Erwachen, das nahe zuerst, vorgebacken`,
         je(["vorlauf12", "vorlauf300"], (w) => w.vorrat && w.erstes && w.bild <= soll && !fernVorNah(w)),
-        k5
+        luecke(["vorlauf12", "vorlauf300"])
     );
     check(
         "C-K5 Selbsttest: ein fernes Haus vor dem nahen ist ROT beim Namen",
         !!fernVorNah(k5.fern300),
-        fernVorNah(k5.fern300) || k5
+        fernVorNah(k5.fern300) || luecke(["fern300"])
     );
     check(
         // der Export nach dem Erwachen (Teleport) und die Schichten vor dem ersten Haus (alt)
         "C-K5 Selbsttest: Teleport und alt fallen ROT",
-        je(["teleport300", "alt300"], (w) => w.haus > soll) && !k5.strecke13.vorrat,
-        k5
+        je(["teleport300", "alt300"], (w) => w.haus > soll) && je(["strecke13"], (w) => !w.vorrat),
+        luecke(["teleport300", "alt300", "strecke13"])
     );
     check(
         // Teleport, Start-Dorf; die Pläne im Haupt-Thread und im Ort-Faden
         "C-K5 OHNE VORLAUF: Pläne bis zum ersten Haus nH 300 / nH 12 ≤ 1,2",
         je(["teleport12", "teleport300"], () => k5.teleport300.plaene / k5.teleport12.plaene <= 1.2),
-        k5
+        luecke(["teleport12", "teleport300"])
     );
     check(
         // 40 m voraus, 11 m bei 70°, 15 m daneben

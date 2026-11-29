@@ -9,6 +9,11 @@
 //   F4 GRAS: die uBend-Sphären biegen Halme RADIAL weg, die CPU-Seite (`_tickGrasBend`) füllt Spieler, Ritt, nahe Kreaturen.
 //   F5 DIE BÖE IM BILD (klang.K2#1): ohne Stärke steht jeder Halm, und derselbe Halm wiegt im Verhältnis der Böe am Ort
 //      (`_windAt`) — das Rauschen je Halm verschiebt nur die Phase; die zweite Welle (die Phase wandert mit dem Ort) MUSS rot sehen.
+//   F7 GASSE (klima-kontinent, stadtklima#1): die Häuser der Siedlung sind Kanal des Winds — in der Schlucht folgt `_windAt` der
+//      Gasse (fachwerk `gassenWind`), daneben Bit für Bit der alte Wind; die ungelesene Siedlung MUSS rot sehen.
+//   F8 DIE PFÜTZE IM SCHATTEN (stadtklima#1): der Ort im Wurf eines Hauses der Welt trocknet später als der vor ihm, auch 700 m vom
+//      Auge (`_naesseAm` über `_hausSchatten`), der Stoff liest dieselbe Nässe am Ort (`_naesseOrtKnoten`); der Ort ohne Schatten
+//      und der Leser des Pools um das Auge MÜSSEN rot sehen.
 //   F6 DIE WELLE IM HALM (druckwelle-bild): die Druckwelle im EINEN Wind-Term — die Front im Halm am Radius des Gesetzes, der
 //      Winkel aus dem Luft-Weg der Welle, der Halm steht wieder auf; ohne Welle ist der Term bit-gleich der alte; der Bild-Takt
 //      trägt die Welle ein. Drei Mutanten (ohne Leser, halbe Trägheit, spätere Tafel) MÜSSEN rot sehen.
@@ -220,7 +225,8 @@ hauptLauf(async () => {
                 const wl = e.wellen || [];
                 const slots = Array.from({ length: AR.DRUCK.bildWellen }, (_, i) => wl[i] || { x: 0, z: 0, w3: 0, alter: 0, radius: 0 });
                 const [uWelle, uWelleUhr] = [slots.map((w) => V(w.x, 0.5, w.z, w.w3)), slots.map((w) => V(w.alter, w.radius))];
-                const windUniforms = { uWindTime: N(e.t), uWindStrength: N(e.U), uWindDir: V(e.dx, e.dz), uBend, uWelleZahl: N(wl.length), uWelle, uWelleUhr };
+                // die Phase der Böe wie im Frame-Takt (`_boePhase`, Taylor: die Böe zieht mit dem Wind)
+                const windUniforms = { uWindTime: N(e.t), uBoePhase: N(r._boePhase(e.t)), uWindStrength: N(e.U), uWindDir: V(e.dx, e.dz), uBend, uWelleZahl: N(wl.length), uWelle, uWelleUhr };
                 s.state = { windUniforms, materials: r.state.materials };
                 if (mut) mut(s);
                 const o = r._windSwayOffset.call(s, T, { rausch: N(rausch(e)) });
@@ -263,7 +269,9 @@ hauptLauf(async () => {
                 const g = new THREE.Group().add(new THREE.Object3D());
                 g.position.copy(P);
                 const { vc } = AR._fahrSchrittGesetz();
-                const T = { x: P.x, y: 9, z: P.z };
+                // das Teilchen trägt, was der Kamin jedem schreibt: seinen Grund `g` — 10 m darunter, in der Bezugshöhe des Profils
+                // (phyto-core `windProfil` ×1, `_rauchWindAt`); ohne ihn ist seine Höhe NaN, und der Kern wirft (wetter-am-ort)
+                const T = { x: P.x, y: 9, z: P.z, g: 9 - globalThis.__phytoCore.WETTER_ORT.profil.bezugM };
                 const leser = {
                     // der Wind-Satz entsteht am ersten Leser (Boden, Gras: `_windUniformsEnsure`) — die Probe nimmt dieselbe Tür,
                     // bevor der Takt schreibt (bis 16.11. legte ihn zufällig das Material einer fliegenden Insel an)
@@ -298,6 +306,114 @@ hauptLauf(async () => {
                 const fd = (o.zahlen.feld = { lee, duese, min: Math.min(...form), max: Math.max(...form), L, folgt });
                 if (!(Math.abs(lee + 0.4) < 0.02 && Math.abs(duese - 0.2) < 0.02 && fd.min <= 0.7 && fd.max >= 1.1 && folgt.length === 6))
                     fail(`F3: das Gelände formt den Wind nicht oder ein Leser folgt ihm nicht: ${JSON.stringify(fd)}`);
+            }
+
+            // ══ F7 GASSE (klima-kontinent, Karte 2 planet.kopplung.stadtklima#1) — die Häuser sind Kanal des EINEN Winds: eine Gasse
+            //    längs z (w 5 m), beidseits Häuser (Fassade 5 m vom Weg-Mitte, 8 m hoch: H/W 0,8 — Schlucht), der Wind unter 45°.
+            //    Auf der Gasse folgt `_windAt` der Gasse (≤ 5°) mit der Stärke × |cos θ| (Soulhac 2008), 200 m daneben Bit für Bit
+            //    der Wind ohne Siedlung; der Täter (die Siedlung ungelesen, `_gassenWind` ohne Gesetz) MUSS rot sehen ══
+            {
+                const pts = Array.from({ length: 41 }, (_, i) => ({ x: 0, z: -60 + 3 * i }));
+                const slots = [];
+                for (const sx of [-8, 8])
+                    for (let cz = -54; cz <= 54; cz += 12)
+                        slots.push({ obb: { cx: sx, cz, phi: 0, ex: 3, ez: 5.5 }, ext: { y1: 8 } });
+                const plan = { roads: [{ pts, w: 5 }], slots };
+                const dir = { x: Math.SQRT1_2, z: Math.SQRT1_2 };
+                const mk = (mitOrt, ohneGesetz) =>
+                    Object.assign(Object.create(r), {
+                        _terrainMacroSurfaceY: () => 0,
+                        _windDirAt: () => dir,
+                        _bewohnerSiedlungen: mitOrt ? new Map([["gasse", { plan, ox: 1000, oz: 1000 }]]) : new Map(),
+                        ...(ohneGesetz ? { _gassenWind: (x, z, d) => ({ x: d.x, z: d.z, f: 1, kappa: 0 }) } : {}),
+                    });
+                const abw = (w) => {
+                    const g = (Math.abs(Math.atan2(w.x, w.z)) * 180) / Math.PI;
+                    return g > 90 ? 180 - g : g;
+                };
+                const [mit, ohne, mut] = [mk(true), mk(false), mk(true, true)];
+                const [a, a0, am] = [mit._windAt(1000, 1000, 0), ohne._windAt(1000, 1000, 0), mut._windAt(1000, 1000, 0)];
+                const [b, b0] = [mit._windAt(1200, 1000, 0), ohne._windAt(1200, 1000, 0)];
+                const gz = (o.zahlen.gasse = {
+                    abw: abw(a),
+                    faktor: a.staerke / a0.staerke,
+                    daneben: b.x === b0.x && b.z === b0.z && b.staerke === b0.staerke,
+                    mutant: abw(am),
+                });
+                if (!(gz.abw <= 5 && Math.abs(gz.faktor - Math.SQRT1_2) < 0.02 && gz.daneben))
+                    fail(`F7: die Gasse formt den Wind nicht (\`_windAt\` → \`_gassenWind\`, fachwerk gassenWind): ${JSON.stringify(gz)}`);
+                if (!(gz.mutant >= 40))
+                    fail(`F7: der Täter (die Siedlung ungelesen) bleibt grün — die Linse sieht die Gasse nicht: ${JSON.stringify(gz)}`);
+            }
+
+            // ══ F8 DIE PFÜTZE IM SCHATTEN (Karte 2 planet.kopplung.stadtklima#1, „Schatten kühlt“) — als VERHALTEN: ein Haus der Welt
+            //    (sein Kasten 10 × 8 m, Traufe 6 m, `_dachKasten`), die Sonne des klaren Vormittags; der Ort im Wurf seiner Wand trocknet
+            //    später als der Ort vor ihr (die Nässe am Ort `_naesseAm` über `_hausSchatten`, Penman: im Schatten bleibt das
+            //    Himmelslicht), und der Stoff liest dieselbe Nässe (`_pfuetzeKnoten` und `_naesseImStoff` über `_naesseOrtKnoten`).
+            //    DIE WELT IST EINE FUNKTION DES ORTS (wind-boee-haus): das Auge steht 700 m weg, der Dach-Pool um es ist leer — der
+            //    Schatten am Ort liest das Haus selbst (`_deckenVon` über das Blocker-Netz). Die Täter MÜSSEN rot sehen: der Ort ohne
+            //    Schatten (`_hausSchatten` 0) und der alte Leser des Pools um das Auge ══
+            {
+                const V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d);
+                const mkU = () => ({
+                    naesse: { value: 1 },
+                    regen: { value: 0 },
+                    naesseWeg: { value: 0 },
+                    schattenSonne: { value: V4(0, -1, 0, 1) },
+                    schattenHuelle: { value: V4(1, 1, -1, -1) },
+                    dachLage: Array.from({ length: 8 }, () => ({ value: V4(0, 0, 1, 0) })),
+                    dachMass: Array.from({ length: 8 }, () => ({ value: V4(0, 0, -1e6, 1) })),
+                    dachHuelle: { value: V4(1, 1, -1, -1) },
+                    dachOben: { value: -1e6 },
+                });
+                const haus = {
+                    type: "kopplung_kasten",
+                    position: new THREE.Vector3(0, 0, 0),
+                    rotationY: 0.3,
+                    _dachKasten: { c: [0, 3, 0], h: [5, 3, 4], k: 1, dy: 0 },
+                };
+                // der Täter beim Namen: der Leser des Pools um das Auge (bis wind-boee-haus)
+                const poolLeser = function (x, y, z) {
+                    const U = this.state.atmoUniforms;
+                    const s = U.schattenSonne.value;
+                    let im = 0;
+                    U.dachLage.forEach((Lu, i) => {
+                        const [L, M] = [Lu.value, U.dachMass[i].value];
+                        const g = AR._hausSchattenGesetz(AR.SCHATTEN_ZAHLEN, x, y, z, s.x, s.y, s.z, [L.x, L.y, L.z, L.w], [M.x, M.y, M.z]); // prettier-ignore
+                        im = Math.max(im, g);
+                    });
+                    return im;
+                };
+                const mk = (taeter) => {
+                    const U = mkU();
+                    const s = Object.assign(Object.create(r.state), { atmoUniforms: U, timeOfDay: 0.42, weather: "sunny", naesse: 1, architectures: [haus] }); // prettier-ignore
+                    const R = Object.assign(Object.create(r), { state: s, _ensureAtmoUniforms: () => U, _lodAuge: () => ({ x: 700, y: 1.6, z: 20 }), _schattenMerk: null, _schattenNah: null }); // prettier-ignore
+                    if (taeter) R._hausSchatten = taeter;
+                    return R;
+                };
+                const miss = (R) => {
+                    const wf = R._weatherFieldFor("sunny");
+                    R._dachTakt();
+                    R._schattenTakt(AR._trockenAnteil(wf));
+                    const S = R.state.atmoUniforms.schattenSonne.value;
+                    const h = Math.hypot(S.x, S.z);
+                    const rate = AR._trockenRate(wf);
+                    const zeit = (k) => {
+                        const [x, z] = [(k * S.x * 8) / h, (k * S.z * 8) / h];
+                        for (let t = 0; t < 2e4; t++) if (R._naesseAm(x, 0, z, t * rate) <= 0) return t;
+                        return null;
+                    };
+                    const [tS, tO] = [zeit(-1), zeit(1)];
+                    return { schattenS: tS, sonneS: tO, verh: tS && tO ? tS / tO : null };
+                };
+                const leser = ["_pfuetzeKnoten", "_naesseImStoff"].filter((g) => !String(AR.prototype[g]).includes("_naesseOrtKnoten"));
+                const pz = (o.zahlen.pfuetze = { ...miss(mk(null)), mutant: miss(mk(() => 0)).verh, poolLeser: miss(mk(poolLeser)).verh, ohneLeser: leser }); // prettier-ignore
+                if (!(pz.verh > 1.5 && !leser.length))
+                    fail(`F8: die Pfütze trocknet im Schatten nicht später, oder ein Stoff liest die Nässe am Ort nicht: ${JSON.stringify(pz)}`);
+                if (!(pz.mutant <= 1.01))
+                    fail(`F8: der Täter (der Ort ohne Schatten) bleibt grün — die Linse sieht den Schatten nicht: ${JSON.stringify(pz)}`);
+                if (!(pz.poolLeser <= 1.01))
+                    fail(`F8: der Täter (der Leser des Pools um das Auge) bleibt grün — die Linse sieht das Auge nicht: ${JSON.stringify(pz)}`);
             }
 
             // ══ FIXTURE 4 (F4) — GRAS-INTERAKTION (radiales Wegbiegen) ══
@@ -520,6 +636,14 @@ hauptLauf(async () => {
         console.log(
             `  F3 Feld: Lee ${(100 * fd.lee).toFixed(0)} % · Tal-Düse +${(100 * fd.duese).toFixed(0)} % · Welt ${fd.min.toFixed(2)}–${fd.max.toFixed(2)} · Leser ${fd.folgt.length}/${Object.keys(fd.L).length} folgen ×0 (` +
                 Object.entries(fd.L).map(([n, [a, b]]) => `${n} ${a.toFixed(3)} → ${b.toFixed(3)}`).join(" · ") + ")"
+        );
+    if (z.gasse)
+        console.log(
+            `  F7 Gasse: Wind auf der Gasse ${z.gasse.abw.toFixed(2)}° zur Achse (Wind 45°) · Stärke ×${z.gasse.faktor.toFixed(3)} · 200 m daneben ${z.gasse.daneben ? "bitgleich" : "ANDERS"} · Täter (Siedlung ungelesen) ${z.gasse.mutant.toFixed(1)}°`
+        );
+    if (z.pfuetze)
+        console.log(
+            `  F8 Pfütze 700 m vom Auge: trocken im Schatten ${z.pfuetze.schattenS} s · in der Sonne ${z.pfuetze.sonneS} s · ×${z.pfuetze.verh && z.pfuetze.verh.toFixed(3)} · Täter: ohne Schatten ×${z.pfuetze.mutant} · Pool um das Auge ×${z.pfuetze.poolLeser}`
         );
     if (z.bend)
         console.log(

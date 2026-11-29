@@ -324,8 +324,16 @@ class AnazhRealm_gelaende_fern {
         // DAS FERN-WASSER TRÄGT DEN PEGEL (wetter.K3): sein Spiegel ist der des Gesetzes samt der Tafel des Pegels (`_pegelGilt`) —
         // wechselt sie, baut es neu. Bis hier baute es nur am Anker: nach einem Regen stand es bis zum nächsten Sprung 0,2 m unter
         // dem Spiegel, den das nahe Wasser zeichnet (gate:fern-wasser „nasse Vertices bei Atlas-L−drop 0,0 %").
+        // … und die Gezeit des Meers (planet.wasser.gezeiten, `_gezeitGilt`: der Träger wechselt mit der Stufe des Spiegels)
         const pegel = this._pegelGilt();
-        if (m && m.builtRing === ringR && Math.abs(m.builtOutR - outR) < F.rebuildDelta && m.pegel === pegel) {
+        const gezeit = this._gezeitGilt();
+        if (
+            m &&
+            m.builtRing === ringR &&
+            Math.abs(m.builtOutR - outR) < F.rebuildDelta &&
+            m.pegel === pegel &&
+            m.gezeit === gezeit
+        ) {
             const dx = pm.x - m.anchorX,
                 dz = pm.z - m.anchorZ;
             if (dx * dx + dz * dz < F.reanchorDist * F.reanchorDist) return; // steady: No-op
@@ -353,6 +361,9 @@ class AnazhRealm_gelaende_fern {
         const vmap = new Int32Array(NV * NV).fill(-1);
         const positions = [];
         const aWave = [];
+        // die Streichlänge der Ferne wie das Nah-Sheet (`seegangStreich` des Kerns, planet.wasser.seegang): die ferne Bucht wogt
+        // so kurz wie die nahe
+        const aStreich = [];
         const aDepth = [];
         const indices = [];
         const outR2 = outR * outR;
@@ -374,6 +385,7 @@ class AnazhRealm_gelaende_fern {
             // der per-Pixel-Ufer-Fade trägt die Kante, kein Makro-Sample nötig = O(1)).
             const ramp = Math.max(0, Math.min(1, 1 - (Math.abs(L - waterLevel) - 0.8) / 2.0));
             aWave.push(wet ? ramp : 0);
+            aStreich.push(wet && ramp > 0 ? globalThis.__gelaendeCore.seegangStreich(this._gelaende(), vx, vz) : 1);
             aDepth.push(wet ? F.depth : 0);
             vmap[vi] = id;
             return id;
@@ -408,8 +420,11 @@ class AnazhRealm_gelaende_fern {
             // der VOLLE Material-Vertrag (WebGPU strikt — jedes gelesene Attribut MUSS da sein):
             geom.setAttribute("aFlow", new THREE.Float32BufferAttribute(new Float32Array(vCount * 2), 2));
             geom.setAttribute("aWave", new THREE.Float32BufferAttribute(aWave, 1));
+            geom.setAttribute("aStreich", new THREE.Float32BufferAttribute(aStreich, 1));
             geom.setAttribute("aDepth", new THREE.Float32BufferAttribute(aDepth, 1));
             geom.setAttribute("aSlope", new THREE.Float32BufferAttribute(new Float32Array(vCount), 1));
+            // die Gezeit trägt der Ring selbst (`_fernRingWasserNeu` legt je Stufe seine Punkte): kein Vertex hebt sich am Hub
+            geom.setAttribute("aMeer", new THREE.Float32BufferAttribute(new Float32Array(vCount), 1));
             geom.setIndex(indices);
             mesh = new THREE.Mesh(geom, this._ensureHydroSurfaceMaterial());
             mesh.renderOrder = 1;
@@ -428,6 +443,7 @@ class AnazhRealm_gelaende_fern {
             builtRing: ringR,
             builtOutR: outR,
             pegel,
+            gezeit,
             quads: indices.length / 6,
             builtMs: +(performance.now() - t0).toFixed(1),
         };
@@ -731,7 +747,12 @@ class AnazhRealm_gelaende_fern {
             law: new Float64Array(off),
             schutt: new Float32Array(off),
             nassY: new Float64Array(off),
-            spiegel: new Float64Array(off),
+            // DIE GEZEIT IM RING (planet.wasser.gezeiten): je Punkt die Teile seines Spiegels (gelaende-core `spiegelTeile`, der
+            // Faden rechnet sie) und ob sie die Gezeit tragen (`spiegelMitGezeit`) — `_fernRingY` setzt sie zur Stufe zusammen,
+            // `_fernRingWasserNeu` legt die Punkte der Gezeit bei jedem Wechsel der Stufe neu
+            spiegelTeile: new Float64Array(off * globalThis.__gelaendeCore.SPIEGEL_TEILE),
+            gezeitPunkt: new Uint8Array(off),
+            wasserLauf: null, // der Lauf des Neulegens unter der Frist des Horizonts (`_fernRingWasserNeu`)
             flussC: new Float64Array(off),
             flussSp: new Float64Array(off),
             teile: new Float32Array(off * 8).fill(NaN),
@@ -1644,7 +1665,7 @@ class AnazhRealm_gelaende_fern {
 
     // Die Höhe EINES Ring-Punkts aus seinem Gesetz: unter Wasser flach unter dem Spiegel (`_fernRingWasserTiefe`), die
     // innerste Reihe jeder Schale taucht −saumDrop (die Saum-Tauchkante). Gesetz, Fläche, Spiegel und Fluss der Masche rechnete
-    // der Fern-Faden (`fr.nassY` · `fr.spiegel` · `fr.flussC` · `fr.flussSp`, B2). DIE NAHT (K16, `_fernRingNaht`): wo ein
+    // der Fern-Faden (`fr.nassY` · `fr.spiegelTeile` — der Spiegel zur Stufe der Gezeit — · `fr.flussC` · `fr.flussSp`, B2). DIE NAHT (K16, `_fernRingNaht`): wo ein
     // gebauter Chunk den Punkt oder einen Nachbarn trägt, liegt der Ring auf dem VOLLEN Gesetz (`vollY`, dieselbe Höhe wie der
     // Chunk, ohne die Loch-Senkung), die Ecke eines Naht-Dreiecks auf der Fläche des Feldes (`feldY`) — nur dort fragt der
     // Haupt-Faden das Wasser des Bodens selbst (`_fernNass`: Kanal, See, Meer), denn nur er kennt das Gebaute. Im Gebauten
@@ -1662,8 +1683,10 @@ class AnazhRealm_gelaende_fern {
         let wet;
         if (law === law) wet = this._fernNass(p.x, p.z, law, wl, aus);
         else {
+            // der Spiegel des Punkts aus seinen Teilen zur Stufe der Gezeit (`_gezeitGilt`) — die EINE Zusammensetzung des Gesetzes
+            const G = globalThis.__gelaendeCore;
             aus.y = fr.nassY[g];
-            aus.spiegel = fr.spiegel[g];
+            aus.spiegel = G.spiegelZurStufe(fr.spiegelTeile, g * G.SPIEGEL_TEILE, this._gezeitGilt().k, aus.y, wl);
             wet = aus.y < aus.spiegel;
         }
         let y = wet ? aus.spiegel - this._fernRingWasserTiefe() : aus.y;
@@ -1679,19 +1702,20 @@ class AnazhRealm_gelaende_fern {
     // DIE NÄSSE DER FERNE (K16, die Naht: dieselbe Höhe UND dasselbe Wasser aus EINEM Gesetz): ein Punkt mit der Gesetzes-
     // Höhe `law` trägt die Form des Gewässers, die die Dichte des Chunks trägt (gelaende-core `gewaesserForm`: Kanal, Damm, See-Becken),
     // und sein Spiegel ist die EINE Wasser-Wahrheit (`_atlasWaterLevelAt`: Meer und See; jenseits der Kacheln der
-    // Meeresspiegel; vor der Hydrosphäre der Meeresspiegel `wl`). Schreibt `aus.y` (die Fläche) und `aus.spiegel`
+    // Meeresspiegel; vor der Hydrosphäre der Meeresspiegel `wl` samt der Gezeit). Schreibt `aus.y` (die Fläche) und `aus.spiegel`
     // (−Infinity = trocken) und liefert, ob der Punkt nass ist. Der FLUSS taucht keinen Punkt: sein Kanal (4–17 m) ist
     // schmaler als die Masche der Ferne, sein Wasser trägt die Fern-Farbe als Anteil der Masche (`_fernFlussDeckung`) —
     // ein getauchter Punkt riss Gruben in den Ring (Werkbank 13.10.). Bis K16 nässte jeder Fern-Leser (Ring, Kronen-Karte,
     // Feld-Pass) nur unter dem Meeresspiegel (`law < wl`): Fluss und See endeten an der Bau-Kante.
     _fernNass(x, z, law, wl, aus) {
         const h = this.state.hydrosphere;
-        if (!h || !h.ready) {
-            aus.y = law;
-            aus.spiegel = wl;
-            return law < wl;
-        }
         const G = globalThis.__gelaendeCore;
+        if (!h || !h.ready) {
+            // vor der Hydrosphäre das Meer samt der Gezeit (die Teile des Fadens: `spiegelMeer`)
+            aus.y = law;
+            aus.spiegel = wl + G.gezeitHubStufe(this._gezeitGilt().k);
+            return law < aus.spiegel;
+        }
         const meta = this.state.worldMeta;
         const edits =
             meta && meta.voxelEdits && meta.voxelEdits.length ? G.editsAm(this._voxelEditKarte(), x, z) : null;
@@ -1734,12 +1758,12 @@ class AnazhRealm_gelaende_fern {
             eis: this._eisDeckung(_T, U, _T.positionWorld.y, _T.float(AnazhRealm.FAR_WATER.depth)),
         }).eigen;
     }
-    // Der Wasser-Körper R∞ des Gesetzes für die CPU-Leser der Ferne (`_wasserKoerper`, EINE Formel mit dem Wasser-Stoff).
+    // Der Wasser-Körper R∞ des Gesetzes für die CPU-Leser der Ferne (`_wasserKoerper`, EINE Formel mit dem Wasser-Stoff): das
+    // Medium des Meers (`_wasserKoerperArt`) — das Fern-Wasser ist der Ozean, jenseits des Rings kennt die Ferne kein Gewässer
+    // je Punkt; bis unter-wasser die Look-Zahl `wK` für jedes Wasser.
     _fernWasserKoerper() {
         if (this._fernWasserR) return this._fernWasserR;
-        const WG =
-            AnazhRealm.Gesetz("terrain:WASSER_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ");
-        return (this._fernWasserR = AnazhRealm._wasserKoerper(WG, this._wasserOptik().n));
+        return (this._fernWasserR = this._wasserKoerperArt("meer"));
     }
 
     // DAS EINE WASSER (1110-2, die Ufer-Klumpen): der Ring trägt das Wasser nur, wo kein Wasser-Stoff es trägt. Lebt das
@@ -1754,22 +1778,46 @@ class AnazhRealm_gelaende_fern {
     }
 
     // Wechselt die Tiefe des Ring-Wassers (das Fern-Wasser kommt oder geht), setzt der Ring jeden nassen Punkt neu — durch
-    // die EINE Setz-Naht, mit dem Gesetz, das der Fern-Faden dem Punkt gab (kein neues Gesetz).
+    // die EINE Setz-Naht, mit dem Gesetz, das der Fern-Faden dem Punkt gab (kein neues Gesetz). DIE GEZEIT (planet.wasser.gezeiten):
+    // wechselt die Stufe des Meers (`_gezeitGilt`, der Träger wechselt nur mit ihr), setzt er jeden Punkt neu, dessen Spiegel sie
+    // trägt (`fr.gezeitPunkt`: das Meer und sein Rand, das Watt) — er fällt trocken oder läuft voll, sein Wasser steigt und
+    // sinkt mit dem nahen. Der Preis folgt dem Ring (seine Punkte am Meer), nie der Welt; bis hier stand die Ferne zur Stunde
+    // ihres Baus (das Bild Flut am Watt: die Flut als Rechteck der gebauten Chunks). DER LAUF unter der EINEN Frist des Horizonts
+    // (`_bauFrist("horizont")`, wie das Einhängen je 64 Punkte gefragt): eine Stufe legt am Watt 5–7 Tsd. Punkte neu (≈ 4 µs je
+    // Punkt, 20–40 ms am Stück), sie kommt am Standard-Tag alle ~13 s — der Lauf (`fr.wasserLauf`) trägt seinen Zeiger über die
+    // Takte; wechselt die Stufe im Lauf, beginnt er von vorn (gelegte Punkte legt er unter der neuen Stufe noch einmal).
     _fernRingWasserNeu(fr) {
         const tiefe = this._fernRingWasserTiefe();
-        if (fr.wasserTiefe === tiefe) return 0;
-        fr.wasserTiefe = tiefe;
+        const gezeit = this._gezeitGilt();
+        const tiefeNeu = fr.wasserTiefe !== tiefe;
+        const gezeitNeu = fr.gezeit !== gezeit;
+        if (tiefeNeu || gezeitNeu) {
+            const L = fr.wasserLauf;
+            fr.wasserLauf = { ab: 0, tiefe: tiefeNeu || !!(L && L.tiefe), gezeit: gezeitNeu || !!(L && L.gezeit) };
+            fr.wasserTiefe = tiefe;
+            fr.gezeit = gezeit;
+        }
+        const L = fr.wasserLauf;
+        if (!L) return 0;
         const wl = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
         const bewegt = [[], [], []];
+        const aus = this._fernRingWasserAus || (this._fernRingWasserAus = { y: 0, spiegel: 0 });
+        const frist = this._bauFrist("horizont");
         let n = 0;
         const bis = Math.min(fr.totalVerts, fr.cursor);
-        for (let g = 0; g < bis; g++) {
-            if (!fr.nass[g]) continue;
+        let g = L.ab;
+        for (; g < bis; g++) {
+            if (g > L.ab && (g & 63) === 0 && performance.now() >= frist) break;
+            if (!(L.tiefe && fr.nass[g]) && !(L.gezeit && fr.gezeitPunkt[g])) continue;
             const p = this._fernRingPunkt(fr, g);
+            // ein trockener Punkt, den die neue Stufe nicht erreicht, bleibt liegen: sein Boden steht (Höhe und Teile ohne Gezeit)
+            if (!fr.nass[g] && (this._fernRingY(fr, p, wl, aus), !(aus.y < aus.spiegel))) continue;
             this._fernRingSetzVertex(fr, p, wl);
             bewegt[p.s].push(p.li);
             n++;
         }
+        L.ab = g;
+        if (g >= bis) fr.wasserLauf = null;
         this._fernRingHoch(fr, bewegt);
         return n;
     }
@@ -2227,8 +2275,12 @@ class AnazhRealm_gelaende_fern {
         if (!fr.einhaengen.length && !fr.nachEdit.length) return 0;
         const wl = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
         const bewegt = [[], [], []];
+        const G = globalThis.__gelaendeCore;
+        const TS = G.SPIEGEL_TEILE;
         const setze = (g, a, k) => {
-            for (const f of ["law", "schutt", "nassY", "spiegel", "flussC", "flussSp", "krone"]) fr[f][g] = a[f][k];
+            for (const f of ["law", "schutt", "nassY", "flussC", "flussSp", "krone"]) fr[f][g] = a[f][k];
+            fr.spiegelTeile.set(a.spiegelTeile.subarray(k * TS, k * TS + TS), g * TS);
+            fr.gezeitPunkt[g] = G.spiegelMitGezeit(a.spiegelTeile, k * TS) ? 1 : 0;
             fr.teile.set(a.teile.subarray(k * 8, k * 8 + 8), g * 8);
             fr.jahr.set(a.jahr.subarray(k * 8, k * 8 + 8), g * 8);
             const v = a.voll[k];
@@ -2452,6 +2504,7 @@ AnazhRealm.ZELL_GEDAECHTNISSE = Object.freeze([
     { name: "_freistandMemo", karte: (r) => r._freistandMemo, zelle: 1, reichweite: (r) => r._streuReichweite() },
     // der Pegel und die Platten-Treffer je Chunk
     { name: "_pegelOrte", karte: (r) => r._pegelOrte, zelle: (r) => r._voxelChunkConfig(0).span },
+    { name: "_gezeitOrte", karte: (r) => r._gezeitOrte, zelle: (r) => r._voxelChunkConfig(0).span },
     { name: "_chunkIdbHitByKey", karte: (r) => r.state._chunkIdbHitByKey, zelle: (r) => r._voxelChunkConfig(0).span },
     // das flüchtige Gedächtnis der Tritte (den Pfad trägt der Stand), behalten so weit, wie die Leute eines lebenden Orts treten
     // (`_trittReichweite`)

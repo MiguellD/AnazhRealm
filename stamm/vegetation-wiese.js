@@ -735,9 +735,10 @@ class AnazhRealm_vegetation_wiese {
     // Grund auf der Tiefe h · d/e hinter sich — der Strahl sieht Grund mit exp(−n · w · h · d/e), die Lücke radius/Q hält n · d
     // und damit die Deckung der Übergabe. Wo die Kappe den Anteil unter die Lücke drückt (Q > 16,2 m), fehlte der Ferne bis
     // hier die Deckung: aus Augenhöhe endete das hohe Gras bei 15–20 m auf flachem Grund. Jetzt trägt das Büschel, was die
-    // Kappe an Zahl nimmt, in seiner GRÖSSE: es wächst gleichförmig um s = √(min(1, Lücke)/Anteil) um seinen Fuß (w · h × s²,
-    // bis `skalaMax`) — die Gestalt bleibt die des Studios (nie gestreckt, nie gespreizt), die Dreiecke hängen weiter allein an
-    // der Kappe, von oben deckt die Fläche s² dieselbe Lücke. Stetig: an der Kappe s = 1.
+    // Kappe an Zahl nimmt, in seiner FLÄCHE: s = √(min(1, Lücke)/Anteil) (w · h × s², bis `skalaMax`) — seit wiese-fern in der
+    // Waagrechten, nie in der Höhe (`_wieseFernHalm`: Füße und Breite × s², Höhe 1; bis dahin wuchs das Büschel gleichförmig um s
+    // und stand ab 40 m 1,85 m hoch), die Dreiecke hängen weiter allein an der Kappe, von oben deckt die Fläche s² dieselbe
+    // Lücke. Stetig: an der Kappe s = 1.
     // Bis w28-wiese-schale streckte das Gesetz das Büschel waagrecht um s = max(Q/radius, (Q/fuss)³) bis `streckMax` 14 (die
     // Füße seiner Halme gespreizt, je Büschel begrenzt von `_wieseFernGrenzen` über einem Gitter des Bodens), und eine SCHALE aus
     // Karten (`nahWiese:Lf:schale`, w22-wiese-nachzug: je Boden-Punkt eine senkrechte Karte 2,3 m × 0,7 m mit elf Zacken, bis
@@ -755,6 +756,18 @@ class AnazhRealm_vegetation_wiese {
         return { anteil: A.mul(A.min(offen, kappe), saum), skala };
     }
 
+    // DER HALM DER FERNE (rein, über der Algebra A — der Stoff `_halmFerne` in TSL, die Linse gate:profiband P-Ferne-Halm in
+    // Zahlen): die Ferne tauscht Zahl gegen BREITE, nie gegen Höhe. Die Deckung im Blick hängt allein an der Fläche der Halme
+    // (Nilson 1971: Lücke exp(−G · LAI / cos θ), G = 0,5 nach Ross 1976 — die Fläche, nie ihre Teilung), also trägt der Halm die
+    // Fläche s² der Größe `skala` (`_wieseFern`) in der Waagrechten: `breite` (Füße UND Breite der Halme) × `hoehe` = s²,
+    // `hoehe` 1 — die ferne Wiese steht so hoch wie die nahe (Spitze 0,74 m). Die Füße streuen mit der Breite: Spike 1 machte
+    // nur die Halme breiter, die Füße blieben am Ort — die Halme deckten einander (Nilsons Klumpung Ω < 1), Deckung 30–60 m
+    // 77,7 % statt 97,1 %. Bis wiese-fern wuchs das Büschel gleichförmig um s (Höhe × s): bei 30 m stand die
+    // Spitze 1,37 m, ab 40 m 1,85 m über dem Grund und verdeckte den Hirsch bis an den Rücken (Bauch 0,93 m, tiere.K5#1).
+    static _wieseFernHalm(A, s) {
+        return { breite: A.mul(s, s), hoehe: A.k(1) };
+    }
+
     // DIE GESETZE DER FERNE ALS WGSL (w25-gpu-wahl, die Wahl der GPU: Art 6 die Büschel der Ferne, `PASS_WAHL_WGSL`):
     // `_wieseFuss` und `_wieseFern` über der WGSL-Algebra (`_wgslAlgebra`) — dieselbe Quelle wie der Stoff (TSL) und die CPU
     // (Zahlen); die Zahlen des Gesetzes (`NAH_WIESE.fern`) stehen als Literale darin.
@@ -766,7 +779,8 @@ class AnazhRealm_vegetation_wiese {
         return (this.__wieseWgsl = [
             `fn wieseFuss(v: vec3f, n: vec3f, h: f32) -> f32 { return ${Q}; }`,
             `fn wieseFern(d: f32, q: f32) -> f32 { return ${G.anteil}; }`,
-            `fn wieseSkala(d: f32, q: f32) -> f32 { return ${G.skala}; }`,
+            // (die Kugel der Wahl wächst mit der Waagrechten des Halms, `_wieseFernHalm` breite ≥ hoehe: sie umschließt das Büschel)
+            `fn wieseSkala(d: f32, q: f32) -> f32 { return ${AnazhRealm._wieseFernHalm(A, G.skala).breite}; }`,
         ].join("\n"));
     }
 
@@ -1653,6 +1667,7 @@ class AnazhRealm_vegetation_wiese {
             mat: wiegt
                 ? this._foundryTreeMaterial(u.foundryKind, u.foundryMp, true, null, u.krone === true, {
                       jahr: u.jahr === true,
+                      art: u.jahr === true && typeof u.jahrArtName === "string" ? u.jahrArtName : null, // jahreslauf#2
                   })
                 : lf.mat,
             lokal: lf.localMatrix,
@@ -2456,6 +2471,8 @@ class AnazhRealm_vegetation_wiese {
     // stoffe.K5 misst ihn beim ersten Lesen.
     _tatDauer(a) {
         const N = AnazhRealm.TAT_NARBE;
+        // das Werk heilt nicht (es steht bis zu seinem Abriss): es misst keinen Wuchs — seine Zeile trägt nur Ort, Fläche, Stempel
+        if (a.tat === "bauen" || a.tat === "abriss") return Infinity;
         if (!Number.isFinite(a.w)) a.w = Math.round(this._wuchsAt(a.x, a.z) * 1e3) / 1e3;
         return N[a.tat].stunden / Math.max(N.lebMin, a.w);
     }
@@ -2600,7 +2617,19 @@ class AnazhRealm_vegetation_wiese {
     // Der Boden ist Materie: liest DASSELBE Feld wie der Terrain-Shader (`worldFieldAt`); die dominante
     // der vier Achsen nennt das Material an (x,z). Keine Biom-Tabelle — was der Spieler SIEHT, bekommt
     // er beim Graben.
-    _terrainMaterialAt(x, z, y) {
+    // DAS KORN (karte2.planet.relief.boden#2): `aus` (optional) trägt das Korn des Bodens am Ort — dasselbe Feld, das die Farbe
+    // der Sohle und Bank zeichnet (gelaende-core `korn` → `sedimentFarbe` in `_bodenFarbeAt`): `kornMm` (Median), `kornKlasse`
+    // (Wentworth), `herkunft` (bett · aue · hang · schutt · wind), `laufM` (die Lauf-Länge nach Hack). Ohne `aus` fragt der Stoff
+    // das Feld nicht (der Kontakt je Bild zahlt nichts).
+    _terrainMaterialAt(x, z, y, aus) {
+        if (aus) {
+            const G = globalThis.__gelaendeCore;
+            const a = {};
+            aus.kornMm = G.korn(this._gelaende(), x, z, a);
+            aus.kornKlasse = G.KORN_KLASSEN[G.kornKlasse(aus.kornMm)][0];
+            aus.herkunft = a.herkunft;
+            aus.laufM = a.lauf;
+        }
         const f = typeof this.worldFieldAt === "function" ? this.worldFieldAt(x, z) : null;
         if (!f) return "stein";
         // EIN MARSCH DURCH DIE SÄULE (front-brand): der Höhen-Term der Feuchte und die Strata fragen DIESELBE Oberfläche der
@@ -2869,7 +2898,8 @@ class AnazhRealm_vegetation_wiese {
     // mit dem Stand des Erdbaus, der ihn warf, im Gedächtnis der Fälle (`_erdbauFaelle`) — eine Lieferung des Wald-Fadens, die vor
     // ihm geschickt wurde, verwirft nur ihre Zellen darin (`_erdbauFielSeit`, `_waldDartsAn`).
     // DER FALL IST EIN KASTEN AUCH FÜR DIE GEBORENEN (w14-strom-tempo): das Gedächtnis der geborenen Darts (`_forestGeborenKarte`,
-    // im Faden `waldGeboren` und `kammGeboren`) verliert nur die Zellen des Kastens — der Faden mit dem Erdbau im selben Zustand
+    // im Faden `waldGeboren`, der Stand der Kamm-Krone `kammStand` mit dem Fenster des Urteils) verliert nur die Zellen des
+    // Kastens — der Faden mit dem Erdbau im selben Zustand
     // (`waldFall`, voxel-worker `applyStateDelta`). Bis w14-strom-tempo trug der Stand-Schlüssel den Stand des Erdbaus und des
     // Falls: jeder Ort im Vorlauf warf beide Gedächtnisse ganz, und der Faden plante jede Zelle mit ihren Urteils-Nachbarn neu
     // (25 Zellen je Bestand). → der Kasten der geborenen Zellen [ga, gb, ha, hb].
@@ -3007,6 +3037,8 @@ class AnazhRealm_vegetation_wiese {
                       stand: (px, pz) => this._placementStandAt(px, pz, "forest"), // Lichtung und Schluss (phyto-core)
                       // die Waldgrenze (phyto-core `forestWaldgrenze`): der Schnee des Sommers am Boden, Versatz 0 (die Sommer-Mitte)
                       schnee: (px, pz, y) => globalThis.__gelaendeCore.schnee(this._gelaende(), y, px, pz, 0),
+                      // die Höhenstufe (phyto-core `forestStufe`): die Höhe im Maß derselben Waldgrenze (gelaende-core `waldStufe`)
+                      stufe: (px, pz, y) => globalThis.__gelaendeCore.waldStufe(this._gelaende(), y, px, pz),
                       // der Wuchs des Orts (Reise: die Tafel `ortGesetz` — Trockengrenze, Nadel- und Laubholz; die Heimat 1)
                       wuchs: this._gelaende().ort.wuchs,
                       surfaceYAt: (x, z) => {
@@ -3016,11 +3048,7 @@ class AnazhRealm_vegetation_wiese {
                           return bodenY;
                       },
                       waterYAt: (x, z) =>
-                          this._atlasWaterLevelAt(
-                              x,
-                              z,
-                              x === bodenX && z === bodenZ ? bodenY : this._voxelSurfaceY(x, z)
-                          ),
+                          this._landSpiegelAt(x, z, x === bodenX && z === bodenZ ? bodenY : this._voxelSurfaceY(x, z)),
                       slopeAt: (x, z) =>
                           typeof this._slopeAt === "function"
                               ? this._slopeAt(x, z, (px, pz) => this.getTerrainHeightAt(px, pz), 2)

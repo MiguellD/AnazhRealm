@@ -116,8 +116,10 @@ class AnazhRealm_gelaende_chunks {
                                 indices: new Uint32Array(msg.indices),
                                 aFlow: new Float32Array(msg.aFlow),
                                 aWave: new Float32Array(msg.aWave),
+                                aStreich: new Float32Array(msg.aStreich),
                                 aDepth: new Float32Array(msg.aDepth),
                                 aSlope: new Float32Array(msg.aSlope),
+                                aMeer: new Float32Array(msg.aMeer),
                             });
                         }
                     }
@@ -396,6 +398,8 @@ class AnazhRealm_gelaende_chunks {
             schneeVersatz: this._schneeGilt(),
             // DER PEGEL DER BINNEN-GEWÄSSER (stoffe.K3-2), den die Welt trägt (`_pegelGilt`; `_pegelTakt` zieht ihn nach)
             pegel: this._pegelGilt(),
+            // DIE GEZEIT DES MEERS (planet.wasser.gezeiten), die die Welt trägt (`_gezeitGilt`; `_pegelTakt` zieht sie nach)
+            gezeit: this._gezeitGilt(),
             // DER WIESEN-GRUND reist mit (K53): Farbe, Wache und Fleck aus EINER Quelle (`WIESEN_GRUND`)
             wiesenGrund: AnazhRealm.WIESEN_GRUND,
             // DER FELS-STOFF reist mit (K17-2): der Worker baut ihn beim Chunk-Bau (gelaende-core `felsStoff`) mit DENSELBEN
@@ -636,15 +640,17 @@ class AnazhRealm_gelaende_chunks {
     // DER PLANET-FADEN (Reise, Gegner F2 und F8): ein schlanker Faden aus der EINEN Quelle (`_fadenQuelle`) — OHNE den Stand der
     // Welt, ohne Regionen, ohne Zustands-Nachrichten: der Planet ist eine reine Funktion seines Samens und liest keinen Weltzustand
     // (bis hier war er ein voller Neben-Faden, `_nebenFaden`, und rechnete jede Hydro-Kachel der Sitzung ein zweites Mal, 134–282
-    // ms je Kachel). Geboren mit dem ersten Satz, der ihn fragt (`reise`), nie mit der Welt: die Ankunft und jede Welt ohne Satz
-    // zahlen ihn nicht (bis hier bestellte jede Weltgeburt den Anker, 0,4–0,9 s im Faden). Er lebt über den Welt-Wechsel (er trägt
-    // keinen Stand; der Kern merkt Plan, Scheiben und Anker je Samen — die zweite Reise rechnet keinen Plan neu). → das Versprechen
-    // der Antwort; ein Wurf des Fadens bricht beim Namen.
-    _planetAuftrag(msg) {
+    // ms je Kachel). Geboren mit seinem ersten LESER, nie mit der Welt: `leser` nennt ihn (`PLANET_LESER`: der Satz „reise“ der
+    // Konsole · die Frage der Sonne nach dem Ort der Welt, `_sonnenAnkerFragen`), der Faden trägt ihn als `geweckt` — ein Faden
+    // ohne Leser ist der Bruch, den gate:worker-dichte K6 beim Namen nennt. Er lebt über den Welt-Wechsel (er trägt keinen Stand; der
+    // Kern merkt Plan, Scheiben und Anker je Samen — die zweite Reise rechnet keinen Plan neu). → das Versprechen der Antwort; ein
+    // Wurf des Fadens bricht beim Namen.
+    _planetAuftrag(msg, leser) {
         let f = this._planetFadenStand;
         if (!f) {
             const worker = new Worker(this._quelleStand().url, { name: "planet" });
-            f = this._planetFadenStand = { worker, pending: new Map(), next: 1 };
+            const geweckt = AnazhRealm.PLANET_LESER.includes(leser) ? leser : null;
+            f = this._planetFadenStand = { worker, pending: new Map(), next: 1, geweckt };
             worker.onmessage = (e) => {
                 const m = e.data;
                 const p = m && m.requestId ? f.pending.get(m.requestId) : null;
@@ -675,15 +681,17 @@ class AnazhRealm_gelaende_chunks {
     }
     // DER ORT DER WELT AUF IHREM PLANETEN (Reise): der Anker — der Punkt des Planeten, an dem das Ort-Gesetz der Heimat wahr ist
     // (planet-core `planetAnker` am Samen des Planeten `_planetSamen` und am Ort-Gesetz `ortGesetz()`), gerechnet im Planet-Faden
-    // (`_planetAuftrag`) → das Versprechen von { samen, version, breite, laenge (rad), kuesteKm }, EINES je Samen und Sitzung.
-    // Leser: der Satz „reise“ der Konsole (`chatSystemPatterns`).
-    _planetAnker() {
+    // (`_planetAuftrag`) → das Versprechen von { samen, version, breite, laenge (rad), kuesteKm }, EINES je Samen und Sitzung:
+    // der Merker `_planetAnkerJe` gehört dem Wirt (`WELT_GRENZE.wirt`, der Anker ist eine reine Funktion des Samens) — das zweite
+    // Boot derselben Welt liest ihn und weckt den Faden nicht neu (bis sonnenbahn 2 fiel er mit jeder Welt, jede Ankunft fragte den
+    // Faden). Leser (`leser`, `PLANET_LESER`): der Satz „reise“ der Konsole (`chatSystemPatterns`) · die Sonne (`_sonnenAnkerFragen`).
+    _planetAnker(leser) {
         const samen = this._planetSamen();
         const je = this._planetAnkerJe || (this._planetAnkerJe = new Map());
         if (!je.has(samen))
             je.set(
                 samen,
-                this._fadenQuelle().then(() => this._planetAuftrag({ type: "planet-anker", samen }))
+                this._fadenQuelle().then(() => this._planetAuftrag({ type: "planet-anker", samen }, leser))
             );
         const p = je.get(samen);
         p.catch(() => je.get(samen) === p && je.delete(samen));
@@ -1365,7 +1373,11 @@ class AnazhRealm_gelaende_chunks {
         }
         for (const l of this.state.leichname.slice()) this.removeCreature(l); // die Gefallenen gehen mit der alten Welt
         this.state.creatures = [];
-        this.state.creatureEmotions = [];
+        // die Etiketten gehen mit den Leibern — nie die der Wesen, die noch im Stash auf ihre Wiederkehr warten (`_wesenAusstehend`:
+        // das Laden setzte beide vor dem Boden, `_bootDeferCreatures` reicht die Etiketten an die Wiederkehr). Bis grund-ohne-fehlalarm
+        // fielen sie hier, und jedes Wesen eines geladenen Stands kam „happy“ wieder (GTX 24.11. nach dem Neuladen: 4 Wesen im Stash,
+        // 0 Etiketten — der Stand dieses Fensters trug sie so)
+        if (!this._wesenAusstehend()) this.state.creatureEmotions = [];
         if (this.state.vegetation && this.state.vegetation.length) {
             this.state.vegetation.forEach((veg) => {
                 this.state.scene.remove(veg);
@@ -3107,16 +3119,37 @@ class AnazhRealm_gelaende_chunks {
         return this._addVoxelEdit(x, y, z, r, "fill");
     }
 
+    // DER ERDBAU DES SPIELERS (erdbau#1, 27.11.): EIN Weg für Graben und Aufschütten aus Hand und Wort — der DSL-Op (er reist zu
+    // den Mitspielern) und seine Antwort: es gilt nur der Edit, den das Feld trägt (`voxel_carved`/`voxel_filled` im Log des
+    // Programms); das Aufschütten zahlt sein Material erst danach (`_voxelFillGate` prüft nur). Bis hier buchte jeder Leser blind:
+    // unter dem Halt einer Messung („Welt-Akt gehalten: human wollte voxel_carve“, `_messHalt`) grub der Klick nichts, und das
+    // Inventar bekam 5× quarz (Radeon 27.11. am Fluss −714/616: Edits 3 → 3, Boden 22,28 → 22,28). → { getan, gate }; ohne
+    // Material (`gate.ok` false) läuft kein Op.
+    _erdbauAkt(mode, x, y, z, r) {
+        const fill = mode === "fill";
+        const gate = fill ? this._voxelFillGate() : { ok: true, free: true };
+        if (!gate.ok) return { getan: false, gate };
+        const res = this.dslRun([fill ? "voxel_fill" : "voxel_carve", x, y, z, r], { source: "human" });
+        const getan = !!res && res.log.some((e) => e.event === (fill ? "voxel_filled" : "voxel_carved"));
+        if (getan && !gate.free) this._consumeAnyMaterial(gate.cost);
+        return { getan, gate };
+    }
+
+    // Die Material-Einheiten im Inventar (alle Material-Slots).
+    _materialVorrat() {
+        const inv = this.state.player && this.state.player.inventory;
+        if (!Array.isArray(inv)) return 0;
+        let total = 0;
+        for (const slot of inv) if (slot && slot.kind === "material") total += slot.count || 0;
+        return total;
+    }
+
     // Zieht `n` Material-Einheiten aus dem Inventar (alle Material-Slots, FIFO); false + Inventar
     // unberührt, wenn nicht genug da ist. Irgendein Material — die Voxel-Farbe kommt aus dem Welt-Feld.
     _consumeAnyMaterial(n) {
         const inv = this.state.player && this.state.player.inventory;
         if (!Array.isArray(inv)) return false;
-        let total = 0;
-        for (const slot of inv) {
-            if (slot && slot.kind === "material") total += slot.count || 0;
-        }
-        if (total < n) return false;
+        if (this._materialVorrat() < n) return false;
         let remaining = n;
         for (let i = 0; i < inv.length && remaining > 0; i++) {
             const slot = inv[i];
@@ -3131,12 +3164,13 @@ class AnazhRealm_gelaende_chunks {
     }
 
     // Modus-Gate fürs Aufschütten (Spiegel von `_buildMaterialGate`): pfad = Material-Kreis (graben
-    // gibt, aufschütten kostet COST Material); frieden + schöpfer formen frei.
+    // gibt, aufschütten kostet COST Material); frieden + schöpfer formen frei. Es PRÜFT nur — bezahlt wird nach dem Edit
+    // (`_erdbauAkt`).
     _voxelFillGate() {
         const mode = typeof this.getGameMode === "function" ? this.getGameMode() : "frieden";
         if (mode !== "pfad") return { ok: true, free: true };
         const COST = 4;
-        if (this._consumeAnyMaterial(COST)) return { ok: true, free: false, cost: COST };
+        if (this._materialVorrat() >= COST) return { ok: true, free: false, cost: COST };
         return { ok: false, reason: "kein Material" };
     }
 
@@ -3479,6 +3513,9 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         tetrapoda: "tetrapoda-core.js",
     }),
 });
+// DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
+// die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
+AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne"]);
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;

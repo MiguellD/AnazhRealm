@@ -40,10 +40,10 @@
  *                                     Meer), auf Land, Küste ≤ 300 km, kein konvergenter Rand < 500 km.
  *   planetFlaeche / planetKarteVon    Spiel-(x, z) = Karten-Meter (ξ, η) der Würfel-Fläche, in deren Mitte der Anker liegt
  *                                     (x Ost, z Süd); winkeltreue Würfel-Abbildung, Krümmung nur im Vertex-Schritt des Zeichners.
- *   planetOrt(scheibe, φ, λ, ortGesetz) → { anker, wildnis (LANDFORM_REGLER, geklemmt), meer.waterLevelM, klima (TEMPERATUR-Felder
+ *   planetOrt(scheibe, φ, λ, ortGesetz, aus?, heimat?) → { anker, wildnis (LANDFORM_REGLER, geklemmt), meer.waterLevelM, klima (TEMPERATUR-Felder
  *                                     + spendeMm), wetter (Rahmen für wetterAt), biom, wuchs (die Pflanzen-Deckung des Klimas:
- *                                     Krautschicht und Wald, dieselbe Rechnung wie die Farbe des Atlas), leit (9×9 Stützen über
- *                                     64 km), vulkan, rand, stauchung s_v, delta }.
+ *                                     Krautschicht und Wald, dieselbe Rechnung wie die Farbe des Atlas), eis, vulkan, rand,
+ *                                     stauchung s_v, delta }. Der Ort kostet, was er fragt: 1 Relief-Punkt + das Klima (kein Feld ohne Leser).
  *   ortGesetz ist die EINE Tafel des Gelände-Kerns (gelaende-core `ortGesetz()`: kuehlungKJeM, meerUnterBasisM, regler,
  *   klimaHeute samt spendeMm im Jahr der Tafel) — kein Aufrufer baut sie nach. s_v = 0,0065 / kuehlungKJeM wird daraus GELESEN,
  *   nie kopiert.
@@ -55,7 +55,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'planet-h2-12';
+  const VERSION = 'planet-h2-14';
 
   // ── planetMathe (K9) ───────────────────────────────────────────────────────────────────────────────────
   const PI = 3.141592653589793, HALBPI = 1.5707963267948966, TAU = 6.283185307179586;
@@ -270,6 +270,18 @@
   const BILD_ART = Object.freeze({ verstreut: 0, versammelt: 1, geloest: 2 });
 
   const T_START = -4000, T_ENDE = 1000, TAU_W = 20, TAU_A = 120;
+  // klima-hebung: DIE HEBUNG EINES GEBIRGES FOLGT DER KONVERGENZ. Die Endhöhe eines Bogens oder Kamms ist h∞ = hoeheKm · min(1,6;
+  // konv/25) (konv in mm/a = km/Ma, wie bisher); sein Tempo am Anfang ist u0 = anteil · konv — die Verkürzung verdickt die Kruste, die
+  // Isostasie hebt die Oberfläche um ~ein Sechstel der Verdickung (Garzione et al. 2007), Krustendicke 35 km auf ~300 km Breite:
+  // u0 ≈ konv · 35/300/6 ≈ konv/50; Anden ~1 mm/a bei ~70 mm/a, Taiwan 5–10 mm/a bei 82 mm/a, Nord-Altiplano 2,5 ± 1 km in ~4 Ma
+  // (Garzione et al. 2008) → gesetzt 1/40. Die Reife ist 1 − e^(−Alter·u0/h∞): bei konv 25 mm/a 0,63 mm/a, Zeitkonstante 8 Ma; bei
+  // 80 mm/a 2 mm/a, 4 Ma. Vorher war sie 1 − e^(−Alter/20 Ma) für JEDE Rate, je Scheibe fest: an 494 konvergenten Land-Punkten
+  // (12 Saaten) hob die Zeit-Achse 30 m je 10⁶ a, Spearman Hebung ↔ Rate 0,03 (Zensus klima-front 24.11.)
+  const HEBUNG = Object.freeze({ anteil: 1 / 40, hoeheKm: 5 });
+  function hebungReife(konv, alterMa) {
+    if (!(konv > 0) || !(alterMa > 0)) return 0;
+    return 1 - kexp(-alterMa * HEBUNG.anteil * konv / (HEBUNG.hoeheKm * Math.min(1.6, konv / 25)));
+  }
   const RAMPE0 = 0.04, RAMPE1 = 0.25;   // innen-Rampe im Krustenfeld (Schelf → Inneres)
   const BEZUG_MA = 100, BEZUG_TAKT = 20;  // Erosionsbasis: Bezugs-Spiegel = Mittel des Selbst-Spiegels über 100 Ma in Stützen je 20 Ma (K7)
   const EIS_DICKE_KM = 2.0, EIS_RHO = 0.917;   // Eisschild: mittlere Dicke gesetzt (Antarktis ~2,1 km, Literatur, ungeprüft); Dichte Eis/Wasser
@@ -741,7 +753,6 @@
         const mx = plan.schollen[8 * s], my = plan.schollen[8 * s + 1], mz = plan.schollen[8 * s + 2], rs = plan.schollen[8 * s + 3];
         qDreh(qm, 4, mx, my, mz, Cw, 0); tangente(mx, my, mz, tb);
         const geschw = wi * R / vor.dauer; // km/Ma am Äquator des Pols
-        const reife = 1 - kexp(-vor.dauer / TAU_W);
         for (let f = 0; f < 32; f++) {
           const th = (f + 0.5) / 32 * TAU, ct = kcos(th), st = ksin(th);
           const dx = ct * tb[0] + st * tb[3], dy = ct * tb[1] + st * tb[4], dz = ct * tb[2] + st * tb[5];
@@ -764,7 +775,7 @@
           const front = (vx * ox + vy * oy + vz * oz) / (vl * ol);
           if (front < 0.35) continue;
           const s0 = Math.min(1.6, geschw * vl / 25); // dieselbe Rate-Norm wie der lebende Bogen (K5)
-          rand[2 * (s * 32 + f)] = plan.bilder[b]; rand[2 * (s * 32 + f) + 1] = 4.4 * s0 * reife * gS * glatt(0.35, 0.7, front);
+          rand[2 * (s * 32 + f)] = plan.bilder[b]; rand[2 * (s * 32 + f) + 1] = 4.4 * s0 * hebungReife(geschw * vl, vor.dauer) * gS * glatt(0.35, 0.7, front);
         }
       }
     }
@@ -850,7 +861,7 @@
     const sgrp = new Int32Array(nS); for (let s = 0; s < nS; s++) sgrp[s] = A.grp[s];
     const S = {
       plan, zeitMa: t, b, abschnitt: A, nS, nG, nO, nP, R, sw, sm, sr, sAus, sgrp, qS, pz, pom, rho,
-      bFest, nbStart: null, nbList: null, ketten: null, kettenN: 0, reife: 1 - kexp(-(t - A.t0 + 1) / TAU_W), Q: ohneQ ? 0 : plan.Q, meerKm: 0, refKm: 0, kuesteF: 0,
+      bFest, nbStart: null, nbList: null, ketten: null, kettenN: 0, alterMa: t - A.t0 + 1, Q: ohneQ ? 0 : plan.Q, meerKm: 0, refKm: 0, kuesteF: 0,
       // B0 EINE Gestalt je Scheibe: jedes Feld, das ein späterer Leser setzt, steht hier — vorher wuchs die Scheibe Feld um Feld in
       // wechselnder Folge (Meer, Ketten, Mantel, Nachklang, Tafeln), und jeder Leser im Punkt-Pfad sah mehrere Gestalten (polymorph):
       // 6,11 → 4,60 µs je Punkt an erde-01, kein Byte bewegt
@@ -1470,7 +1481,7 @@
     const dCo = ownKont ? W_.dC[own] * R : 1e9;
     const wkI = ownKont ? 1 - glatt(500, 900, dCo) : 0;
     const nb0 = S.nbStart[own], nb1 = S.nbStart[own + 1];
-    const reife = S.reife; // 1 − e^(−Dauer/τw), je Scheibe fest
+    const alterMa = S.alterMa; // das Alter des Abschnitts (+1 Ma): die Reife je Rand liest seine Konvergenz (hebungReife)
     // B0 Jenseits der Schablonen (> 1 300 km) liest ein Rand nur das Alter (invA) und — als nächster — den Namen: die Relativbewegung
     // braucht dort nur der EINE nächste Rand (der erste im Gang mit kleinstem Abstand). Vorher rechnete jeder Rand, der im Gang den
     // laufenden Kleinsten unterbot, sie neu (auf dem Mond 7,3 Paar-Rechnungen je Punkt, davon 1,25 jenseits der Schablonen).
@@ -1498,7 +1509,7 @@
       // B1 die Tore der Schablonen sind stetig: jede Schablone geht mit ihrer Stärke (s ∝ konv, dv ∝ offen, tr) und mit ihrem Abstand
       // gegen 0, bevor ein Tor schließt (vorher sprangen sie bei konv bzw. offen = 0,5 um bis 100 m, bei 700 · 250 · 200 km um Meter)
       if (konv > 0) {
-        const s = Math.min(1.6, konv / 25) * reife * gS;
+        const s = Math.min(1.6, konv / 25) * hebungReife(konv, alterMa) * gS;
         const wa = wkI * wkJ, wb = wkI * (1 - wkJ), wc = (1 - wkI) * wkJ, wd = (1 - wkI) * (1 - wkJ);
         let sub = 0; // Ozean/Ozean: welche Seite taucht ab (Paar-Hash)
         if (wd > 0) { const lo = own < j ? own : j; sub = planetZufall(k, 210, S.b * 4096 + lo * 64 + (own < j ? j : own), 0) < 0.5 ? lo : (own < j ? j : own); }
@@ -2069,13 +2080,29 @@
     tEisC: -10,                                  // Eis-Linie bei −10 °C Jahresmittel (North 1975)
     walker: 0.9,                                 // Anteil, den das Karbonat-Silikat-Thermostat vom Sternfluss-Gang ausgleicht (gesetzt)
     tropoKm: 10,                                 // Held-Hou H: Höhe der Tropopause (gesetzt), skaliert mit 1/g und T
+    // DIE ERDE EICHT DIE HADLEY-KANTE (bahn-klima#2): die achsensymmetrische Zelle trägt keine Wirbel und keinen Dampf — ihre Kante
+    // liegt an der Erde weiter polwärts als die beobachtete (≈ 30°, Hill et al. 2019). Das Gesetz trägt darum das VERHÄLTNIS der
+    // Lindzen-Hou-Kante zu der der Erde, die Erde selbst behält ihre Kante: 0,517371… rad = 29,643° (die Kante, an der die Bänder der
+    // Küsten, Gürtel und Westwinde geeicht sind; am Körper der Erde x/x = 1 genau, Lehre 11). Band der Quelle: die Winter-Kante wächst
+    // mit der Neigung γ wie γ^0,14 (Guendelman & Kaspi 2019, ApJ 881: 67, GCM-Fit), die Linse gate:worker-dichte (klima.hadley) misst es.
+    hadleyErdeRad: 0.51737143219558779,
+    // Der Aufstieg (die ITCZ) wandert über dem Meer mit 0,3 der Deklination (gesetzt; Erde ±7°): derselbe Schub trägt die Gürtel des
+    // Jahrs (planetKlimaR) und den Aufstiegs-Ort φ0 der Zelle der Sonnwende (planetKlimaGlobal).
+    schubMeer: 0.3,
     lapse: 6.5,                                  // K/km (Standard-Atmosphäre)
     schritte: Object.freeze([100, 200, 300]),    // km luvwärts (gesetzt): drei im 100-km-Takt lösen die Kämme der Hülle (Gürtel σ 85 km: am
                                                  // schlechtesten Versatz 50 km ≥ 0,84 der Kamm-Höhe); sie sind zugleich die nahen Knoten der Feuchte (G2.3, B2)
     schattenKm: 1.5,                             // Regenschatten e^(−Δh/1,5 km) (Entscheid §4)
     leeKm: 800,                                  // Schranke eines Kamms wirkt mit e^(−d/800 km) hinter ihm (gesetzt)
     meerKm: 300,                                 // Nachladen über Meer e^(−Weg/300 km) (gesetzt)
-    recycleKm: 6000,                             // Feuchte über Land e^(−Weg/6 000 km): Rückführung durch Verdunstung (gesetzt)
+    // DAS LAND ZEHRT IM FENSTER (klima-kontinent): über unbewaldetem Land fällt der Niederschlag landein exponentiell mit einer e-Länge
+    // von einigen 100 km (Makarieva, Gorshkov & Li 2009) — vorher 6 000 km bei einem Fenster von 1 850 km: der Ort 1 850 km hinter
+    // der Küste trug 0,76, der 2 150 km dahinter 0,35 (die Klippe am Fensterrand). 600 km: am Rand des Fensters bleiben e^(−3,1).
+    landKm: 600,
+    // DIE SPERRE: steigt die Luft auf ihrem Weg über die Sperrhöhe (die höchste Querung seit dem letzten Meer), regnet sie den Dampf
+    // über dem Anstieg aus — Anteil e^(−Anstieg/2,5 km); über Land heilt die Sperre mit landKm, über Meer mit meerKm. Band: über die
+    // Süd-Anden (Kämme ~1,5–2 km) verliert der Strom rund 50 % seines Wassers (Smith & Evans 2007, drying ratio ≈ 0,5).
+    sperreKm: 2.5,
     feuchteLand0: 0.35, feuchteLand1: 0.5,       // Feuchte ohne Meer im Fenster: kalt 0,35 … warm (Zone ≥ 25 °C) 0,5 — Rückführung (gesetzt); 0,7
                                                  // hob das Tropen-Land, brach aber klima.widerspruch (Regen ≥ 1 500 mm ohne Meer luvwärts) — bleibt 0,5
     itcz: 2600, sturm: 1100, grund: 250,         // mm/a Gürtel-Amplituden (gesetzt, gegen Köppen gerichtet)
@@ -2083,25 +2110,251 @@
     trockenK: 6,                                 // K: trockenes Land heizt ohne Verdunstung und Wolken (Bowen-Verhältnis) — Sahara ~5–7 K über dem
                                                  // Zonen-Mittel (Literatur aus dem Gedächtnis, ungeprüft); warm-seitig, voll bei N/PET ≤ 0,2
     kontiMeerKm: 600,                            // Meer nahe Land: winterkalte Festlandsluft greift e^(−Abstand/600 km) aufs Meer (gesetzt)
+    // DIE MEERESLUFT IM WESTWIND (klima-kontinent): die Luft, die längs des EINEN Winds vom Meer kommt, trägt dessen Winter auf das Land
+    // (+14 K Winter, −2 K Sommer bei voller Meeresluft in der Mitte der Westwind-Zone); die Ostküste trägt den kalten Rand-Strom und
+    // die stehende Welle, die das warme Meer windab wirft (Kaspi & Schneider 2011, Nature 471: der warme Ozean kühlt die Ostküste,
+    // nicht nur wärmt er die Westküste) — −12 K Winter, −2 K Sommer. Band, Normalwerte 1991–2020 gleicher Breite (Wikipedia-Tafeln aus
+    // AEMET, Roshydromet, NOAA, ECCC): A Coruña 15,1 − Wladiwostok 5,1 = 10,0 K, Newport OR 10,3 − Halifax 6,9 = 3,4 K (Mittel der zwei
+    // Kontinente 6,7 K); Januar 22,9 bzw. 12,8 K, August −0,1 bzw. −4,6 K. Die Ostküste gegen die Zone T0 + T2·P2: Januar −21,0 /
+    // −13,8 K, Jahr −4,0 / −1,2 K. Median der 171 Paare an ±42° (Leiter land-meer-luft#4): mit −6 K Ostküste −15,6 K Winter, −0,9 K
+    // Jahr, West − Ost 4,9 K; mit −12 K −18,2 K, −2,8 K, 6,9 K — der Sommer West − Ost bleibt −1,8 K. Offen: die Südhalbkugel trägt
+    // das Band nicht (Puerto Montt 10,3 − Puerto Madryn 13,6 = −3,3 K), der Kern unterscheidet die Halbkugeln nicht; der Schnitt
+    // verlegt den Anker an 15 von 62 Saaten (die Suche liest das Klima), die Heimat der Standard-Welt bleibt.
+    westWinterK: 14, westSommerK: -2, ostWinterK: -12, ostSommerK: -2,
+    // DIE WIRBEL DER STURMBAHN (klima-kontinent): in der Westwind-Zone trägt nicht der mittlere Wind allein den Dampf — die wandernden
+    // Zyklonen bringen ihn aus JEDER Richtung vom nahen Meer heran (die Küste, deren Meer im Norden oder Süden liegt, die Ostküste).
+    // Band: die Wirbel tragen in den Mittelbreiten rund die Hälfte des Dampf-Flusses (Peixoto & Oort 1992, Physics of Climate, Kap. 12);
+    // ihre Reichweite landein glatt bis 800 km (gesetzt). Jenseits 800 km Küstenabstand Bit für Bit ohne sie.
+    wirbelAnteil: 0.5, wirbelKm: 800,
+    // DER NEBEL (klima-kontinent): Δ des Anteils der regenfreien Zeit mit Nebel. See-Nebel der Küstenluft e^(−Küstenabstand/100 km)
+    // (Namib-Küste > 100 Nebeltage im Jahr, landein bis ~100 km: Seely & Henschel 1998); Advektions-Nebel über kaltem Auftrieb, voll,
+    // wenn der Rand-Strom die Meeresluft um ihren Taupunkt-Abstand kühlt (3 K: relative Feuchte ~80 % über dem Meer, Dai 2006); dazu der
+    // Strahlungs-Nebel feuchter Luft (N/PET). Gesetzt: Küste 0,2 + Auftrieb 0,35, Strahlung 0,3.
+    nebelKm: 100, nebelKueste: 0.2, nebelAuftrieb: 0.35, nebelFeucht: 0.3, nebelTaupunktK: 3,
   });
   const KOEPPEN = Object.freeze(['Af', 'Am', 'Aw', 'BWh', 'BWk', 'BSh', 'BSk', 'Csa', 'Csb', 'Csc', 'Cwa', 'Cwb', 'Cwc', 'Cfa', 'Cfb', 'Cfc',
     'Dsa', 'Dsb', 'Dsc', 'Dsd', 'Dwa', 'Dwb', 'Dwc', 'Dwd', 'Dfa', 'Dfb', 'Dfc', 'Dfd', 'ET', 'EF']);
   const WHITTAKER = Object.freeze({ eis: 0, tundra: 1, boreal: 2, gemaessigtRegen: 3, gemaessigtSaison: 4, grasland: 5, busch: 6,
     wueste: 7, savanne: 8, tropenRegen: 9, meer: 10 });
 
-  function planetKlimaGlobal(plan, zeitMa) {
-    if (!plan || !plan.koerper) throw new Error('planetKlimaGlobal: plan fehlt (K10)');
-    abschnittIndex(plan, zeitMa);
-    const M = memoVon(plan); if (!M.klimaG) M.klimaG = new Map();
-    if (M.klimaG.has(zeitMa)) return M.klimaG.get(zeitMa);
-    const kp = plan.koerper;
+  // DIE HADLEY-ZELLE DER SONNWENDE (Karte 2 planet.kopplung.bahn-klima#2). Die Zelle antwortet auf die Heizung ihrer Jahreszeit, nie
+  // auf das Jahresmittel: das Maximum der Heizung steht am Aufstiegs-Ort φ0 neben dem Äquator, die Winter-Zelle reicht über ihn
+  // hinweg weit in die Winter-Halbkugel, die Sommer-Zelle bleibt schmal — die Zirkulation des Jahres ist das Mittel der Zirkulationen
+  // der Jahreszeiten, nicht die Zirkulation der gemittelten Heizung (Lindzen & Hou 1988, J. Atmos. Sci. 45: 2416; Hill, Bordoni &
+  // Mitchell 2019). Kleinwinkel-Form in Einheiten von φH (Held & Hou 1980): Strahlungs-Gleichgewicht E(y) = −(y − y0)², Drehimpuls
+  // erhaltend M(y) = c − 5/6·(y² − y1²)²; gesucht c, Aufstieg y1, Kanten y+ (Sommer) und y− (Winter) aus M = E an beiden Kanten und
+  // gleicher Fläche in jeder Zelle. Bei y0 = 0 genau Held–Hou (c = −1/6, y1 = 0, y± = ±1). Die Fläche einer Zelle steht als Mittel
+  // von M − E über die Zelle (geteilte Differenzen, keine Auslöschung): so fällt die entartete Lösung y+ = y1 heraus, die jedes y0
+  // erfüllt und in die der Newton bei großen Schritten sprang (y0 0,83 an einem Zufalls-Körper). DIE GABEL: die Sommer-Zelle vergeht
+  // genau bei y0 = 2·√(6/5) — dort wird M an y1 Tangente an E, also y1 = y0 und c = 0, M = E am Winter-Rand gibt y− = −y0 − √(6/5),
+  // gleiche Fläche das Polynom z⁵ − 10z³ − 20z² − 15z − 4 = (z + 1)⁴·(z − 4) in z = 2y0/√(6/5). Jenseits trägt EINE Zelle über den
+  // Äquator (n = 3: c, y1 = y+, y−; die Kanten bleiben stetig, an der Gabel−10⁻⁹ trifft der Newton die Lösung auf 10⁻⁸). An der Erde
+  // (φH 0,573 rad) läge die Gabel bei φ0 = 72°, der Aufstieg erreicht 7°: es trägt sie nur ein Körper mit schmaler Zelle und steiler
+  // Achse. Newton mit Differenzen-Jacobi, Abbruch am Rest relativ zur Größe der Kanten, nur Grundrechenarten (bit-gleich auf jedem
+  // Gerät); v trägt den Start und das Ergebnis.
+  const HADLEY_GABEL = 2 * Math.sqrt(1.2);
+  function hadleyLH(y0, v, n) {
+    const mittel = (c, q, a, b) => {
+      const A = a - y0, B = b - y0, a2 = a * a, b2 = b * b;
+      return c - (5 / 6) * ((a2 * a2 + a2 * a * b + a2 * b2 + a * b2 * b + b2 * b2) / 5 - (2 / 3) * q * (a2 + a * b + b2) + q * q) + (A * A + A * B + B * B) / 3;
+    };
+    const F = (w, o) => {
+      const c = w[0], y1 = w[1], yp = n === 4 ? w[2] : w[1], ym = w[n - 1], q = y1 * y1, dp = yp * yp - q, dm = ym * ym - q;
+      o[0] = c - (5 / 6) * dp * dp + (yp - y0) * (yp - y0);
+      o[1] = c - (5 / 6) * dm * dm + (ym - y0) * (ym - y0);
+      o[2] = mittel(c, q, ym, y1);
+      if (n === 4) o[3] = mittel(c, q, y1, yp);
+    };
+    const f = [0, 0, 0, 0], g = [0, 0, 0, 0], w = [0, 0, 0, 0], A = [[], [], [], []];
+    for (let it = 0; it < 40; it++) {
+      F(v, f);
+      let r = 0; for (let i = 0; i < n; i++) r = Math.max(r, Math.abs(f[i]));
+      const ym = v[n - 1];
+      if (r <= 1e-14 * (1 + ym * ym * ym * ym)) return v;
+      for (let j = 0; j < n; j++) {
+        for (let k = 0; k < n; k++) w[k] = v[k];
+        const h = 1e-7 * (1 + Math.abs(v[j])); w[j] += h; F(w, g);
+        for (let i = 0; i < n; i++) A[i][j] = (g[i] - f[i]) / h;
+      }
+      for (let i = 0; i < n; i++) A[i][n] = -f[i];
+      for (let p = 0; p < n; p++) {
+        let m = p; for (let s = p + 1; s < n; s++) if (Math.abs(A[s][p]) > Math.abs(A[m][p])) m = s;
+        const t = A[p]; A[p] = A[m]; A[m] = t;
+        for (let s = 0; s < n; s++) if (s !== p) { const k = A[s][p] / A[p][p]; for (let u = p; u <= n; u++) A[s][u] -= k * A[p][u]; }
+      }
+      for (let i = 0; i < n; i++) v[i] += A[i][n] / A[i][i];
+    }
+    throw new Error('hadleyLH: die Zelle der Sonnwende konvergiert nicht (y0 ' + y0 + ', ' + (n === 4 ? 'zwei Zellen' : 'eine Zelle') + ')');
+  }
+  // Die Kante des Jahrs in Einheiten von φH: der Aufstieg folgt der Deklination, φ0 = schubMeer·β·sin t (derselbe Schub, der die
+  // Gürtel über das Jahr trägt, planetKlimaR); das Jahresmittel der Kante einer Halbkugel ist das Mittel ihrer Kanten über das Jahr —
+  // die Hälfte des Jahrs die Sommer-Kante y+, die Hälfte die Winter-Kante |y−| (Mittelpunkt-Regel über den Viertel-Bogen; der Newton
+  // läuft in Schritten ≤ 0,05 entlang steigender y0, über die Gabel springt er auf ihre genaue Lösung; das Vorzeichen der Neigung
+  // trägt die Breite nicht). Die Kanten der Jahreszeit selbst liest kein Gesetz: an der Erde läge die Winter-Kante der
+  // achsensymmetrischen Zelle 1,29× weiter polwärts als die des Jahrs — die Wirbel halten sie (Messung im Blatt kosmos-hadley: als
+  // Leser verlegte sie 2 von 3 Ankern der Probe und 99 003 von 345 000 Klima-Feldern der Erde).
+  function hadleyJahr(y0max) {
+    const v = [-1 / 6, 0, 1, -1], t = [0, 0, 0], n = 16, spitze = y0max < 0 ? -y0max : y0max;
+    let summe = 0, y = 0, zwei = true;
+    for (let i = 0; i < n; i++) {
+      const ziel = spitze * ksin((i + 0.5) / n * HALBPI);
+      while (y < ziel) {
+        if (zwei && (y + 0.05 < ziel ? y + 0.05 : ziel) >= HADLEY_GABEL) {
+          zwei = false; v[0] = 0; v[1] = HADLEY_GABEL; v[2] = HADLEY_GABEL; v[3] = -1.5 * HADLEY_GABEL; y = HADLEY_GABEL;
+          if (y >= ziel) break;
+        }
+        const nach = y + 0.05 < ziel ? y + 0.05 : ziel;
+        if (zwei) hadleyLH(nach, v, 4);
+        else { t[0] = v[0]; t[1] = v[1]; t[2] = v[3]; hadleyLH(nach, t, 3); v[0] = t[0]; v[1] = t[1]; v[2] = t[1]; v[3] = t[2]; }
+        y = nach;
+      }
+      summe += v[2] - v[3];
+    }
+    return summe / (2 * n);
+  }
+  // DIE BAHN DER HEIMAT (Karte 2 planet.kopplung.bahn-klima#3 · planet.zeit.klimageschichte#2 · #3): Schiefe ε, Exzentrizität e und die
+  // Länge des Perihels ϖ (vom wandernden Frühlingspunkt) zur Zeit t nach Berger 1978 (J. Atmos. Sci. 35, 2362) — die Reihen je Glied
+  // (Amplitude ″ bzw. 1 · Rate ″/a · Phase °) wie in shr_orb_mod.F90 (CESM/E3SM), Jahre relativ zu 1950 (Vergangenheit negativ). Gegen
+  // Laskar et al. 2004 (INSOLN La2004, 0–1 Ma je ka, spec/bahn/la2004.json): r der Juni-Insolation 65° N 0,975 (Linse klima.milankovic).
+  // Ein Körper trägt seine eigene Neigung, die Bahn der Heimat schwingt sie: ε(t) = Neigung + ε_B(t) − ε_B(0) — der Plan kennt keine
+  // eigene Bahn (kein Feld e, ϖ im Körper), alle Körper teilen das Spektrum der Heimat. Vorher kannte der Planet nur Neigung und
+  // Sternfluss: über 1 Ma trug das Meer der Heimat 0 Extrema (Spanne 0,087 m), −21 ka lag es 0,002 m tiefer, die Welt 0 K kälter.
+  const BAHN_BERGER = Object.freeze({
+    ob: Object.freeze([
+      -2462.2214466, 31.609974, 251.9025, -857.3232075, 32.620504, 280.8325, -629.3231835, 24.172203, 128.3057, -414.2804924, 31.983787, 292.7252,
+      -311.7632587, 44.828336, 15.3747, 308.9408604, 30.973257, 263.7951, -162.5533601, 43.668246, 308.4258, -116.1077911, 32.246691, 240.0099,
+      101.1189923, 30.599444, 222.9725, -67.6856209, 42.681324, 268.7809, 24.9079067, 43.836462, 316.7998, 22.5811241, 47.439436, 319.6024,
+      -21.1648355, 63.219948, 143.805, -15.6549876, 64.230478, 172.7351, 15.3936813, 1.01053, 28.93, 14.6660938, 7.437771, 123.5968,
+      -11.7273029, 55.782177, 20.2082, 10.2742696, 0.373813, 40.8226, 6.4914588, 13.218362, 123.4722, 5.8539148, 62.583231, 155.6977,
+      -5.4872205, 63.593761, 184.6277, -5.4290191, 76.43831, 267.2772, 5.160957, 45.815258, 55.0196, 5.0786314, 8.448301, 152.5268,
+      -4.0735782, 56.792707, 49.1382, 3.7227167, 49.747842, 204.6609, 3.3971932, 12.058272, 56.5233, -2.8347004, 75.27822, 200.3284,
+      -2.6550721, 65.241008, 201.6651, -2.5717867, 64.604291, 213.5577, -2.4712188, 1.647247, 17.0374, 2.462541, 7.811584, 164.4194,
+      2.2464112, 12.207832, 94.5422, -2.0755511, 63.856665, 131.9124, -1.9713669, 56.15599, 61.0309, -1.8813061, 77.44884, 296.2073,
+      -1.8468785, 6.801054, 135.4894, 1.8186742, 62.209418, 114.875, 1.7601888, 20.656133, 247.0691, -1.5428851, 48.344406, 256.6114,
+      1.4738838, 55.14546, 32.1008, -1.4593669, 69.000539, 143.6804, 1.4192259, 11.07135, 16.8784, -1.181898, 74.291298, 160.6835,
+      1.1756474, 11.047742, 27.5932, -1.1316126, 0.636717, 348.1074, 1.0896928, 12.844549, 82.6496
+    ]),
+    ec: Object.freeze([
+      0.01860798, 4.207205, 28.620089, 0.01627522, 7.346091, 193.788772, -0.0130066, 17.857263, 308.307024, 0.00988829, 17.220546, 320.199637,
+      -0.003367, 16.846733, 279.376984, 0.00333077, 5.199079, 87.195, -0.002354, 18.231076, 349.129677, 0.00140015, 26.216758, 128.443387,
+      0.001007, 6.359169, 154.14388, 0.000857, 16.210016, 291.269597, 0.0006499, 3.065181, 114.860583, 0.000599, 16.583829, 332.092251,
+      0.000378, 18.49398, 296.414411, -0.000337, 6.190953, 145.76991, 0.000276, 18.867793, 337.237063, 0.000182, 17.425567, 152.092288,
+      -0.000174, 6.186001, 126.839891, -0.000124, 18.417441, 210.667199, 0.0000125, 0.667863, 72.108838
+    ]),
+    mv: Object.freeze([
+      7391.022589, 31.609974, 251.9025, 2555.1526947, 32.620504, 280.8325, 2022.7629188, 24.172203, 128.3057, -1973.6517951, 0.636717, 348.1074,
+      1240.2321818, 31.983787, 292.7252, 953.8679112, 3.138886, 165.1686, -931.7537108, 30.973257, 263.7951, 872.3795383, 44.828336, 15.3747,
+      606.3544732, 0.991874, 58.5749, -496.0274038, 0.373813, 40.8226, 456.9608039, 43.668246, 308.4258, 346.946232, 32.246691, 240.0099,
+      -305.8412902, 30.599444, 222.9725, 249.6173246, 2.147012, 106.5937, -199.10272, 10.511172, 114.5182, 191.0560889, 42.681324, 268.7809,
+      -175.2936572, 13.650058, 279.6869, 165.9068833, 0.986922, 39.6448, 161.1285917, 9.874455, 126.4108, 139.7878093, 13.013341, 291.5795,
+      -133.5228399, 0.262904, 307.2848, 117.0673811, 0.004952, 18.93, 104.6907281, 1.142024, 273.7596, 95.3227476, 63.219948, 143.805,
+      86.7824524, 0.205021, 191.8927, 86.0857729, 2.151964, 125.5237, 70.5893698, 64.230478, 172.7351, -69.9719343, 43.836462, 316.7998,
+      -62.5817473, 47.439436, 319.6024, 61.5450059, 1.384343, 69.7526, -57.9364011, 7.437771, 123.5968, 57.1899832, 18.829299, 217.6432,
+      -57.0236109, 9.500642, 85.5882, -54.2119253, 0.431696, 156.2147, 53.2834147, 1.16009, 66.9489, 52.1223575, 55.782177, 20.2082,
+      -49.0059908, 12.639528, 250.7568, -48.3118757, 1.155138, 48.0188, -45.4191685, 0.168216, 8.3739, -42.235792, 1.647247, 17.0374,
+      -34.7971099, 10.884985, 155.3409, 34.4623613, 5.610937, 94.1709, -33.8356643, 12.658184, 221.112, 33.6689362, 1.01053, 28.93,
+      -31.2521586, 1.983748, 117.1498, -30.8798701, 14.023871, 320.5095, 28.4640769, 0.560178, 262.3602, -27.1960802, 1.273434, 336.2148,
+      27.0860736, 12.021467, 233.0046, -26.3437456, 62.583231, 155.6977, 24.725374, 63.593761, 184.6277, 24.6732126, 76.43831, 267.2772,
+      24.4272733, 4.28091, 78.9281, 24.0127327, 13.218362, 123.4722, 21.7150294, 17.818769, 188.7132, -21.5375347, 8.359495, 180.1364,
+      18.1148363, 56.792707, 49.1382, -16.9603104, 8.448301, 152.5268, -16.1765215, 1.978796, 98.2198, 15.5567653, 8.863925, 97.4808,
+      15.4846529, 0.186365, 221.5376, 15.2150632, 8.996212, 168.2438, 14.5047426, 6.771027, 161.1199, -14.3873316, 45.815258, 55.0196,
+      13.1351419, 12.002811, 262.6495, 12.8776311, 75.27822, 200.3284, 11.9867234, 65.241008, 201.6651, 11.9385578, 18.870667, 294.6547,
+      11.7030822, 22.009553, 99.8233, 11.6018181, 64.604291, 213.5577, -11.2617293, 11.498094, 154.1631, -10.4664199, 0.578834, 232.7153,
+      10.433397, 9.237738, 138.3034, -10.2377466, 49.747842, 204.6609, 10.1934446, 2.147012, 106.5938, -10.1280191, 1.196895, 250.4676,
+      10.0289441, 2.133898, 332.3345, -10.0034259, 0.173168, 27.3039
+    ]),
+  });
+  const BOGEN_SEK = 1 / 3600, GRAD = PI / 180;
+  function gradRest(a) { return a - 360 * Math.floor(a / 360); }   // der Winkel in Grad auf [0, 360) vor dem Bogenmaß: genau auch über Ga
+  const BAHN_ELEMENTE = new Map();                                    // t (ka) → [ε, e, ϖ] (rad): reine Funktion, gedeckelter Speicher
+  function bahnElemente(tKa) {
+    let b = BAHN_ELEMENTE.get(tKa); if (b) return b;
+    const y = tKa * 1000, O = BAHN_BERGER.ob, E = BAHN_BERGER.ec, V = BAHN_BERGER.mv;
+    let ob = 0, c = 0, s = 0, mv = 0;
+    for (let i = 0; i < O.length; i += 3) ob += O[i] * kcos(gradRest(O[i + 1] * BOGEN_SEK * y + O[i + 2]) * GRAD);
+    for (let i = 0; i < E.length; i += 3) { const a = gradRest(E[i + 1] * BOGEN_SEK * y + E[i + 2]) * GRAD; c += E[i] * kcos(a); s += E[i] * ksin(a); }
+    for (let i = 0; i < V.length; i += 3) mv += V[i] * ksin(gradRest(V[i + 1] * BOGEN_SEK * y + V[i + 2]) * GRAD);
+    const w = gradRest(katan2(s, c) / GRAD + 50.439273 * BOGEN_SEK * y + 3.392506 + mv * BOGEN_SEK);
+    b = Object.freeze([(23.320556 + ob * BOGEN_SEK) * GRAD, Math.sqrt(c * c + s * s), w * GRAD]);
+    if (BAHN_ELEMENTE.size >= 250000) BAHN_ELEMENTE.clear();
+    BAHN_ELEMENTE.set(tKa, b); return b;
+  }
+  let BAHN_HEUTE = null;
+  function bahnHeute() { return BAHN_HEUTE || (BAHN_HEUTE = bahnElemente(0)); }
+  // die Tages-Einstrahlung als Anteil von S0 an der Breite φ zur wahren Länge λ der Sonne (Berger 1978): (a/r)²/π·(h0·sin φ·sin δ +
+  // cos φ·cos δ·sin h0), sin δ = sin ε·sin λ, cos h0 = −tan φ·tan δ (Polartag h0 = π, Polarnacht 0), a/r = (1 − e·cos(λ − ϖ))/(1 − e²)
+  function tagesEinstrahlung(phi, lam, eps, e, w) {
+    const sp = ksin(phi), cp = kcos(phi), sd = ksin(eps) * ksin(lam), cd = Math.sqrt(1 - sd * sd);
+    let ch = cp * cd > 0 ? -(sp * sd) / (cp * cd) : (sp * sd > 0 ? -1 : 1);
+    if (ch < -1) ch = -1; if (ch > 1) ch = 1;
+    const h = kacos(ch), ar = (1 - e * kcos(lam - w)) / (1 - e * e);
+    return ar * ar / PI * (h * sp * sd + cp * cd * Math.sqrt(1 - ch * ch));
+  }
+  // DAS EIS DER BAHN (Imbrie & Imbrie 1980, Science 207, 943): dV/dt = (1 ∓ b)·(x − V)/Tm — das Eis wächst langsam (1 − b), es schmilzt
+  // schnell (1 + b), b 0,6, Tm 17 ka (die Werte der Quelle, nie gestimmt); x = −(Q − Q̄)/σ die Juni-Insolation 65° N des Körpers
+  // (λ = 90°), normiert über die letzte Ma je ka. Der Zustand zur Zeit t: 400 ka Anlauf aus V = 0 im festen Gitter ganzer ka, der
+  // letzte Schritt bis t (das Gedächtnis des Anfangs e^(−400·0,4/17) < 10⁻⁴) — die Antwort hängt nie an der Reihenfolge der Fragen.
+  // Das Meer: das Eis über dem von heute ist Meer unter dem von heute, geeicht am Hochglazial — der tiefste Stand der letzten 30 ka
+  // liegt bei −130 m (Lambeck et al. 2014: −134 m; Clark et al. 2009: −120 … −130 m); weniger Eis als heute hebt das Meer höchstens um
+  // das Eis, das blieb (tanh-Sättigung): Grönland 7,42 m (Morlighem et al. 2017) + West-Antarktis 3,3 m (Bamber et al. 2009). Die Wärme:
+  // das Hochglazial trägt die Ausstrahlung des Energie-Bilanz-Modells um κ·g (g = Meer/−130 m: CO₂ und Eis-Albedo der Eisschilde, mit
+  // dem Eis gekoppelt), κ geeicht auf −6,1 K im Mittel des Körpers der Erde (Tierney et al. 2020); die Eis-Albedo des Modells verstärkt
+  // sie polwärts. Die tiefe Zeit: das Eis schwingt mit der Kappe, die das Modell ohne Glazial trägt — (1 − x_s(t))/(1 − x_s Erde heute):
+  // ohne Kappe kein Glazial.
+  const EIS_BAHN = Object.freeze({ b: 0.6, tmKa: 17, anlaufKa: 400, breite: 65 * GRAD, normKa: 1000, meerLgmM: -130, fensterKa: 30,
+    restEisM: 7.42 + 3.3, mJeEinheit: 239.07, glazialWm2: 6.115, s0: 1361 });   // die zwei Eichungen: das Hochglazial −18 ka des Körpers der Erde
+  // trägt y − y0 = 0,5438 (× 239,07 = 130 m), κ 6,115 W/m² kühlt sein Mittel um 6,10 K (die Eis-Linie 74,4° → 57,8°); S0 1 361 W/m² (Kopp & Lean 2011)
+  const KOERPER_BAHN = new Map();                                     // Neigung|Sternfluss → { q: Map(ka → Q/S0), mq, sq, sn, y0 }
+  function juniQ(kb, tKa) {
+    let q = kb.q.get(tKa); if (q !== undefined) return q;
+    const b = bahnElemente(tKa);
+    q = tagesEinstrahlung(EIS_BAHN.breite, HALBPI, kb.neigung + (b[0] - bahnHeute()[0]), b[1], b[2]);
+    if (kb.q.size >= 250000) kb.q.clear();
+    kb.q.set(tKa, q); return q;
+  }
+  function eisZustand(kb, tKa) {
+    const ganz = Math.floor(tKa), cWachs = (1 - EIS_BAHN.b) / EIS_BAHN.tmKa, cSchmelz = (1 + EIS_BAHN.b) / EIS_BAHN.tmKa;
+    let y = 0;
+    for (let tau = Math.ceil(tKa) - EIS_BAHN.anlaufKa; tau <= ganz; tau++) { const x = -(juniQ(kb, tau) - kb.mq) / kb.sn; y += (x > y ? cWachs : cSchmelz) * (x - y); }
+    if (tKa > ganz) { const x = -(juniQ(kb, tKa) - kb.mq) / kb.sn; y += (x > y ? cWachs : cSchmelz) * (x - y) * (tKa - ganz); }
+    return y;
+  }
+  // Der Antrieb eines Körpers in W/m² gegen die Streuung der ERDE (sn = σ_Erde / Sternfluss): das Eis antwortet auf die Abweichung der
+  // Einstrahlung, wie Imbrie & Imbrie sie an der Erde geeicht haben — eine schwächere Bahn (Neigung 0: σ 10,3 W/m², die Erde 23,9) treibt
+  // schwächer. Vorher normierte jeder Körper auf seine eigene Streuung, jede Bahn trieb wie die der Erde: Neigung 0 trug −601 m, −63 K.
+  function bahnKoerper(neigung, fluss) {
+    const key = neigung + '|' + fluss;
+    let kb = KOERPER_BAHN.get(key); if (kb) return kb;
+    kb = { neigung, q: new Map(), mq: 0, sq: 1, sn: 1, y0: 0 };
+    let s = 0, s2 = 0; const n = EIS_BAHN.normKa + 1;
+    for (let i = 0; i < n; i++) s += juniQ(kb, -i);
+    kb.mq = s / n; for (let i = 0; i < n; i++) { const d = juniQ(kb, -i) - kb.mq; s2 += d * d; }
+    kb.sq = Math.sqrt(s2 / n);
+    kb.sn = (neigung === PLANET_ERDE.neigungRad ? kb.sq : bahnKoerper(PLANET_ERDE.neigungRad, 1).sq) / fluss;
+    kb.y0 = eisZustand(kb, 0);
+    KOERPER_BAHN.set(key, kb); return kb;
+  }
+  // das Meer des Eises (m, Erde; + höher): mehr Eis senkt es linear, weniger hebt es bis zum Rest-Eis (tanh, stetig in 0)
+  function eisMeerM(a) {
+    if (a >= 0) return -a;
+    const u = -2 * a / EIS_BAHN.restEisM, v = kexp(-u);
+    return EIS_BAHN.restEisM * (1 - v) / (1 + v);
+  }
+  // DAS STRAHLUNGS-KLIMA (EBM, zwei Moden P0 + P2 mit Eis-Albedo, North 1975): T0, T2 und die Eis-Linie aus der Jahres-Einstrahlung
+  // s(x) = 1 + s2·P2(x) — dazu die Krümmung ΔH der HADLEY-Heizung aus der Einstrahlung der Tagundnacht (s2 = −0,625: die Sonne über
+  // dem Äquator, bei jeder Neigung dieselbe; Lindzen & Hou verschieben nur ihr Maximum φ0) auf derselben Albedo. Vorher las die Zelle
+  // die Krümmung des Jahresmittels: bei 54° Neigung verschwindet sie (P2(cos β) = 0), die Breite fiel auf 0, die Zellen-Zahl lief
+  // über 12 (60°) bis 18 (70°) — die Quelle sagt das Gegenteil (Guendelman & Kaspi 2019).
+  // Die Bahn der Zeit (oben): die Neigung schwingt um dEps, das Jahresmittel der Einstrahlung folgt der Exzentrizität ((1 − e²)^−½,
+  // flussE gegen heute), das Hochglazial hebt die Ausstrahlung um dA — heute dEps 0, flussE 1, dA 0: dieselben Bytes wie zuvor.
+  function klimaStrahlung(kp, zeitMa, dEps, flussE, dA) {
     const fluss = kp.sternFluss / (1 - 0.4 * zeitMa / kp.alterMa);     // Gough: L(t)/L_jetzt = 1 / (1 + 0,4·(1 − t/t_jetzt))
-    const Q = KLIMA.q0 * fluss;
-    const cb = kcos(kp.neigungRad), s2 = -0.625 * (3 * cb * cb - 1) * 0.5;   // Jahres-Einstrahlung s(x) = 1 + s2·P2(x)
+    const Qs = KLIMA.q0 * fluss, Q = Qs * flussE;                        // der Thermostat gleicht den Stern, nie die Bahn (100 ka)
+    const cb = kcos(kp.neigungRad + dEps), s2 = -0.625 * (3 * cb * cb - 1) * 0.5;   // Jahres-Einstrahlung s(x) = 1 + s2·P2(x)
     // Walker-Thermostat (Karbonat-Silikat-Kreislauf, Walker et al. 1981): über Ma gleicht das CO₂ den Sternfluss zum Anteil γ aus —
     // die Ausstrahlung sinkt um γ·(Q_heute − Q)·ā. Bei t = 0 ist der Term 0 (bau2-Bytes unverändert). γ gesetzt.
-    const N = 256, A = KLIMA.olrA - KLIMA.walker * (KLIMA.q0 * kp.sternFluss - Q) * KLIMA.coA0, B = KLIMA.olrB, D = KLIMA.diffD;
-    let xs = 1, T0 = 0, T2 = 0, T2r = 0;
+    const N = 256, A = KLIMA.olrA - KLIMA.walker * (KLIMA.q0 * kp.sternFluss - Qs) * KLIMA.coA0 + dA, B = KLIMA.olrB, D = KLIMA.diffD;
+    let xs = 1, T0 = 0, T2 = 0;
     for (let it = 0; it < 80; it++) {
       let m0 = 0, m2 = 0;
       for (let i = 0; i < N; i++) {
@@ -2110,20 +2363,52 @@
         m0 += a * s; m2 += a * s * p2;
       }
       m0 /= N; m2 = 5 * m2 / N;
-      T0 = (Q * m0 - A) / B; T2 = Q * m2 / (B + 6 * D); T2r = Q * m2 / B;
+      T0 = (Q * m0 - A) / B; T2 = Q * m2 / (B + 6 * D);
       const p2s = T2 < 0 ? (KLIMA.tEisC - T0) / T2 : 2;
       const xn = p2s >= 1 ? 1 : (p2s <= -0.5 ? 0 : Math.sqrt((2 * p2s + 1) / 3));
       xs += 0.5 * (xn - xs);
     }
-    const T0K = T0 + 273.15, dH = Math.max(0.01, -1.5 * T2r / T0K);      // Held-Hou Δ_H: Gefälle des Strahlungs-Gleichgewichts
-    const om = TAU / (kp.tagStunden * 3600), a = plan.R * 1000, H = KLIMA.tropoKm * 1000 * (9.81 / kp.g) * (T0K / 288);
-    let phiH = Math.sqrt(5 / 3 * kp.g * H * dH / (om * om * a * a));
+    const s2h = -0.625;   // die Heizung der Zelle: die Einstrahlung der Tagundnacht auf der Albedo des Jahrs (nie die Krümmung des Jahresmittels)
+    let m2h = 0;
+    for (let i = 0; i < N; i++) { const x = (i + 0.5) / N, p2 = 1.5 * x * x - 0.5; m2h += (x > xs ? KLIMA.coEis : KLIMA.coA0 + KLIMA.coA2 * p2) * (1 + s2h * p2) * p2; }
+    const T0K = T0 + 273.15, dH = Math.max(0.01, -1.5 * (Q * (5 * m2h / N) / B) / T0K);   // Held-Hou Δ_H: Gefälle des Strahlungs-Gleichgewichts
+    return { fluss, T0, T2, xs, T0K, dH };
+  }
+  // DIE KANTE DER ZELLE (rad): φH nach Held & Hou an der Krümmung ΔH, das Jahresmittel der Kanten der Sonnwende nach Lindzen & Hou (oben)
+  function hadleyMass(kp, R, K, neigung) {
+    const om = TAU / (kp.tagStunden * 3600), a = R * 1000, H = KLIMA.tropoKm * 1000 * (9.81 / kp.g) * (K.T0K / 288);
+    let phiH = Math.sqrt(5 / 3 * kp.g * H * K.dH / (om * om * a * a));
     if (phiH > HALBPI) phiH = HALBPI; if (phiH < 0.05) phiH = 0.05;
-    const zellen = Math.max(1, Math.floor(HALBPI / phiH + 0.5));
+    return phiH * hadleyJahr(KLIMA.schubMeer * neigung / phiH);
+  }
+  let HADLEY_ERDE = null;   // die Kante des Körpers der Erde heute (einmal je Kern): der Nenner der Eichung (KLIMA.hadleyErdeRad)
+  let T2_ERDE = null;       // das Gefälle des Körpers der Erde heute (einmal je Kern): der Nenner der Wirbel (planetKlimaR, bahn-klima#2)
+  let KAPPE_ERDE = null;    // die Eis-Kappe des Körpers der Erde heute ohne Glazial (1 − x_s): der Nenner der tiefen Zeit (EIS_BAHN)
+  function planetKlimaGlobal(plan, zeitMa) {
+    if (!plan || !plan.koerper) throw new Error('planetKlimaGlobal: plan fehlt (K10)');
+    abschnittIndex(plan, zeitMa);
+    const M = memoVon(plan); if (!M.klimaG) M.klimaG = new Map();
+    if (M.klimaG.has(zeitMa)) return M.klimaG.get(zeitMa);
+    // DIE BAHN UND IHR EIS zur Zeit (oben): t auf das Jahr gerundet (zeitMa·10⁶ a ist selten eine ganze Zahl von ka im Binärformat)
+    const kp = plan.koerper, tKa = Math.round(zeitMa * 1e9) / 1e6, b = bahnElemente(tKa), b0 = bahnHeute(), kb = bahnKoerper(kp.neigungRad, kp.sternFluss);
+    const dEps = b[0] - b0[0], flussE = Math.sqrt((1 - b0[1] * b0[1]) / (1 - b[1] * b[1])), dPraez = b[1] * ksin(b[2]) - b0[1] * ksin(b0[2]);
+    // die Kappe der Zeit ohne Bahn und ohne Glazial (Stern, Thermostat, Neigung des Körpers): die Kapazität des Eises, nie sein Takt —
+    // höchstens die der Erde heute: die Eichung (−130 m, −6,1 K) reicht bis zu ihr, darüber trägt keine Quelle das Maß (Neigung 0 mit
+    // der Kappe bis 59,7°: × 4,6 vorher, das Glazial lief mit der Eis-Albedo davon)
+    const kappe = KAPPE_ERDE || (KAPPE_ERDE = 1 - klimaStrahlung(PLANET_ERDE, 0, 0, 1, 0).xs), K0 = klimaStrahlung(kp, zeitMa, 0, 1, 0), fk = (1 - K0.xs) / kappe;
+    const meerGlazialM = (fk < 1 ? fk : 1) * eisMeerM(EIS_BAHN.mJeEinheit * (eisZustand(kb, tKa) - kb.y0));
+    const glazial = meerGlazialM / EIS_BAHN.meerLgmM, dA = EIS_BAHN.glazialWm2 * glazial;
+    const K = dEps !== 0 || flussE !== 1 || dA !== 0 ? klimaStrahlung(kp, zeitMa, dEps, flussE, dA) : K0, neigung = kp.neigungRad + dEps, h = hadleyMass(kp, plan.R, K, neigung);
+    const E = HADLEY_ERDE || (HADLEY_ERDE = hadleyMass(PLANET_ERDE, PLANET_ERDE.radiusKm, klimaStrahlung(PLANET_ERDE, 0, 0, 1, 0), PLANET_ERDE.neigungRad));
+    // das Verhältnis zur Kante der Erde (am Körper der Erde x/x = 1 genau: die Heimat steht Bit für Bit)
+    let zellBreite = KLIMA.hadleyErdeRad * (h / E);
+    if (zellBreite > HALBPI) zellBreite = HALBPI; if (zellBreite < 0.05) zellBreite = 0.05;
+    const zellen = Math.max(1, Math.floor(HALBPI / zellBreite + 0.5));
     const G = Object.freeze({
-      sternFluss: fluss, tMittelC: T0, tAequatorC: T0 - 0.5 * T2, tPolC: T0 + T2, T0, T2,
-      eisBreite: xs >= 1 ? HALBPI : katan2(xs, Math.sqrt(1 - xs * xs)), eisX: xs,
-      zellBreite: phiH, zellen, deltaH: dH,
+      sternFluss: K.fluss, tMittelC: K.T0, tAequatorC: K.T0 - 0.5 * K.T2, tPolC: K.T0 + K.T2, T0: K.T0, T2: K.T2,
+      eisBreite: K.xs >= 1 ? HALBPI : katan2(K.xs, Math.sqrt(1 - K.xs * K.xs)), eisX: K.xs,
+      zellBreite, zellen, deltaH: K.dH,
+      neigung, exzentrizitaet: b[1], perihel: b[2], dPraez, insolation65N: EIS_BAHN.s0 * kp.sternFluss * juniQ(kb, tKa), meerGlazialM, glazial,
     });
     M.klimaG.set(zeitMa, G); return G;
   }
@@ -2148,8 +2433,8 @@
 
   const KL_P = {};
   // B2 die Feuchte-Knoten luvwärts (fest, nie mit dem Wind skaliert; fern → nah gelesen): die nahen sind die Hüllen-Schritte (100-km-Takt,
-  // ihr kont fällt aus derselben Auswertung der Hülle, Bit für Bit kontGrob), die fernen stehen im 600-km-Takt bis 2 150 km — 2
-  // e-Faltungen des Nachladens je Knoten (meerKm); über Land trägt der Takt nichts (recycleKm 6 000 km). Vorher 14 Knoten im 150-km-Takt
+  // ihr kont fällt aus derselben Auswertung der Hülle: das Krusten-Feld der Gruppe in der groben Lesart, Radius gemischt), die fernen
+  // stehen im 600-km-Takt bis 2 150 km — 2 e-Faltungen des Nachladens je Knoten (meerKm), eine des Zehrens (landKm). Vorher 14 Knoten im 150-km-Takt
   // NEBEN vier eigenen Hüllen-Schritten: 19 Krusten-Felder je Ort, 47 % der Klima-Zeit (Profil 19.11.); jetzt 3 + 4 Hüllen
   const KL_H = new Float64Array(3), KL_K = new Float64Array(3), FEUCHTE_NAH_KM = 100, FEUCHTE_FERN_KM = 600;
   const FEUCHTE_FERN = Object.freeze([650, 1250, 1850]);
@@ -2164,11 +2449,17 @@
   // B2 DIE Verdunstung (PET, mm/a; Turc-Form, gesetzt): EINE Formel für den Trocken-Zuschlag des Klimas, die Pflanzen-Deckung (Atlas und
   // Wuchs des Orts) und das Wasser (planetPet) — vorher stand sie zweimal im Kern und einmal im Wasser-Prototyp
   function petMm(tC) { return 400 + 45 * (tC > 0 ? tC : 0); }
-  // EINE Küste für die Feuchte: der Krusten-Abstand (km) wie kont (G1.4) — Feld der Gruppe in der groben Lesart, Radius gemischt über die
-  // Schollen am Ort (stetig über jede Naht). Positiv landein, negativ seewärts.
-  function kontGrob(S, x, y, z) {
-    const f = krusteFeld(S, x, y, z, 400, true);
-    return (f - S.kuesteF) * radiusAmOrt(S) * S.R;
+  // klima-kontinent: EIN Schritt des Feuchte-Integrals längs des Winds über einen Knoten mit Meer-Anteil sj und Hülle hk (km), Schritt-
+  // Faktoren eM (Meer) und eL (Land). Zustand KL_W: [0] mW Nachladen/Zehren, [1] sp die Sperre, [2] hS die Sperrhöhe (−1 am Rand des
+  // Fensters: der erste Knoten setzt sie, ohne zu sperren — jenseits des Fensters ist nichts bekannt), [3] mLand die Rückführung.
+  const KL_W = new Float64Array(4);
+  function feuchteKnoten(eM, eL, sj, hk) {
+    const mW = KL_W[0], sp = KL_W[1], hS = KL_W[2], mLand = KL_W[3], hl = hk > 0 ? hk : 0;
+    let spL = 1 - (1 - sp) * eL, hL = hl;
+    if (hS >= 0) { if (hl > hS) spL *= kexpS(-(hl - hS) / KLIMA.sperreKm); else hL = hl + (hS - hl) * eL; }
+    KL_W[0] = sj * (1 - (1 - mW) * eM) + (1 - sj) * (mLand + (mW - mLand) * eL);
+    KL_W[1] = sj * (1 - (1 - sp) * eM) + (1 - sj) * spL;
+    KL_W[2] = (1 - sj) * hL;
   }
   function planetKlimaR(S, x, y, z, saison, aus, punkt) {
     pruefScheibe(S);
@@ -2178,6 +2469,9 @@
     const hKm = pt.hoeheKm, lam = landGewicht(hKm), kont = pt.kont, hPos = hKm > 0 ? hKm : 0;
     const cphi = Math.sqrt(x * x + z * z), phi = katan2(y, cphi), aphi = phi < 0 ? -phi : phi, sg = phi < 0 ? -1 : 1;
     const w = G.zellBreite, o = aus || {};
+    // die Westwind-Zone (klima-kontinent): flach von 1,4·w bis 1,9·w, Rampen bis w und 2,3·w (Erde 41–56°, 30–68°) — vorher eine Glocke
+    // um 1,6·w (σ 0,35·w): bei 60° nur 0,29, wo die Drift Norwegen trägt (Bergen 7,6 °C − Magadan −2,6 °C; WMO-Normalwerte)
+    const wwZ = glatt(w, 1.4 * w, aphi) * glatt(2.3 * w, 1.9 * w, aphi);
     // Wind (woher), Einheit im Ost-Nord-Rahmen: Passat aus Ost und polwärts, Westwind aus West und äquatorwärts, im Takt der Zellen
     const sw = ksin(PI * aphi / w);
     const uO0 = ds * sw, vN0 = sg * 0.3 * sw;                              // meridional ~0,3 des zonalen (gesetzt)
@@ -2191,14 +2485,14 @@
     // Temperatur der Zone (Meeres-Niveau, Jahr)
     const p2 = 1.5 * y * y - 0.5, tZ = G.T0 + G.T2 * p2;
     const fT = tZ >= 15 ? 1 : Math.max(0.08, kexpS(0.05 * (tZ - 15)));   // Clausius-Clapeyron nur kalt-seitig: das Profil trägt die Erd-Verteilung
-    let m = 1, schatten = 1, hub = 1, meerLuv = 1, c = 0, dTj = 0, dTs = 0, dTw = 0, pF = 1, meerWest = 0;
+    let m = 1, schatten = 1, hub = 1, meerLuv = 1, c = 0, dTj = 0, dTs = 0, dTw = 0, pF = 1, meerWest = 0, relief = 1, meerLuft = 1;
     if (lam > 0) {
       // Schritte luvwärts (fern → nah): Meer füllt die Feuchte auf, Land zehrt, Kämme beschatten. Alles stetig: Meer-Anteil je
       // Hüllen-Schritt s = glatt(+0,3; −0,6 km; Hülle), je Feuchte-Knoten glatt über den halben Takt; keine Schwelle.
       const mLand = KLIMA.feuchteLand0 + (KLIMA.feuchteLand1 - KLIMA.feuchteLand0) * glatt(5, 25, tZ);
       const hO = planetHuelle(S, x, y, z);                                // eigene Hülle: Schatten und Hub auf derselben Lesart wie die Schritte
       const mNeutral = mLand + (1 - mLand) * kexpS(-Math.max(0, kont) / 1000);   // ohne Windrichtung (Zellrand): Feuchte nach Küstenferne
-      let mW = mNeutral, schranke = 0, hubW = 0, mar = 0;
+      let mW = mNeutral, schranke = 0, hubW = 0, mar = 0, sp = 1;
       const om = wl / 1.044;                                              // G2.3 Gewicht des Luv-Gangs wächst stetig mit dem Wind; am Zellrand (Wind 0) trägt mNeutral
       if (cphi > 1e-9 && om > 0) {
         const eEx = -z / cphi, eEz = x / cphi, eNx = -y * x / cphi, eNy = cphi, eNz = -y * z / cphi;
@@ -2212,24 +2506,32 @@
         // scharfe Kante luvwärts erschien als Geister-Küste, und weil skal mit der Breite schrumpfte, liefen die Geister zu Keilen
         // aus einem Punkt zusammen: die Fächer, Befund Punkt 3). Die Meeres-Anzeige je Knoten liest den Krusten-Abstand derselben
         // EINEN Küste wie kont (Feld der Gruppe, Radius gemischt), über den halben Takt geglättet; über Meer lädt die Feuchte nach
-        // (meerKm), über Land strebt sie zur Rückführung mLand (recycleKm).
-        mW = mLand; mar = 0;
-        const eMf = kexpS(-FEUCHTE_FERN_KM / KLIMA.meerKm), eLf = kexpS(-FEUCHTE_FERN_KM / KLIMA.recycleKm);
+        // (meerKm), über Land strebt sie zur Rückführung mLand (landKm).
+        // klima-kontinent: die fernen Knoten lesen die Hülle (Höhe UND kont — vorher kontGrob, ein eigenes Krusten-Feld, B2): die Sperre
+        // sieht jeden Anstieg im Fenster. Die Sperre sp (Anteil des Dampfs, den die Anstiege übrig ließen) ist der zweite Faktor
+        // DERSELBEN Feuchte (m = mW·sp): mW trägt Nachladen und Zehren, sp das Ausregnen über dem Relief; die Sperrhöhe hS ist die
+        // höchste Querung seit dem letzten Meer (über Meer 0, über Land heilt sie mit landKm zur Höhe des Knotens). Ohne Anstieg im
+        // Fenster ist sp genau 1, ohne Meer im Fenster mW genau mLand — der Ort ohne Meer und Relief trägt sein Klima Bit für Bit.
+        KL_W[0] = mLand; KL_W[1] = 1; KL_W[2] = -1; KL_W[3] = mLand; mar = 0;
+        const eMf = kexpS(-FEUCHTE_FERN_KM / KLIMA.meerKm), eLf = kexpS(-FEUCHTE_FERN_KM / KLIMA.landKm);
         for (let kq = FEUCHTE_FERN.length - 1; kq >= 0; kq--) {
           const sk = FEUCHTE_FERN[kq], a = sk / R, ca = kcos(a), sa = ksin(a);
-          const kk = kontGrob(S, ca * x + sa * dx, ca * y + sa * dy, ca * z + sa * dz);
+          const hk = planetHuelle(S, ca * x + sa * dx, ca * y + sa * dy, ca * z + sa * dz), kk = PK.kont;
           const sj = glatt(0.5 * FEUCHTE_FERN_KM, -0.5 * FEUCHTE_FERN_KM, kk);
-          mW = sj * (1 - (1 - mW) * eMf) + (1 - sj) * (mLand + (mW - mLand) * eLf);
+          feuchteKnoten(eMf, eLf, sj, hk);
           const mj = sj * kexpS(-sk / 600); if (mj > mar) mar = mj;
         }
-        const eMn = kexpS(-FEUCHTE_NAH_KM / KLIMA.meerKm), eLn = kexpS(-FEUCHTE_NAH_KM / KLIMA.recycleKm);
+        const eMn = kexpS(-FEUCHTE_NAH_KM / KLIMA.meerKm), eLn = kexpS(-FEUCHTE_NAH_KM / KLIMA.landKm);
         for (let j = 2; j >= 0; j--) {
           const sj = glatt(0.5 * FEUCHTE_NAH_KM, -0.5 * FEUCHTE_NAH_KM, KL_K[j]);
-          mW = sj * (1 - (1 - mW) * eMn) + (1 - sj) * (mLand + (mW - mLand) * eLn);
+          feuchteKnoten(eMn, eLn, sj, KL_H[j]);
           const mj = sj * kexpS(-KLIMA.schritte[j] / 600); if (mj > mar) mar = mj;
         }
-        // der eigene halbe Schritt (0 … 50 km) liest das Land-Gewicht des Orts
-        mW = (1 - lam) * (1 - (1 - mW) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.meerKm)) + lam * (mLand + (mW - mLand) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.recycleKm));
+        mW = KL_W[0]; sp = KL_W[1];
+        // der eigene halbe Schritt (0 … 50 km) liest das Land-Gewicht des Orts; sein eigener Anstieg regnet HIER (der Hub), er sperrt nur windab
+        mW = (1 - lam) * (1 - (1 - mW) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.meerKm)) + lam * (mLand + (mW - mLand) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.landKm));
+        // die Wirbel der Sturmbahn laden vom nahen Meer in jeder Richtung nach (vor der Sperre: auch ihr Dampf regnet am Anstieg aus)
+        mW += (1 - mW) * KLIMA.wirbelAnteil * wwZ * glatt(KLIMA.wirbelKm, 0, kont);
         // Kamm-Schranke: die nahen Hüllen-Schritte (fern → nah), gewichtet mit e^(−d/leeKm) — die Luft mischt sich hinter dem Kamm;
         // über Meer klingt sie mit meerKm ab
         for (let j = 2; j >= 0; j--) {
@@ -2238,15 +2540,23 @@
           schranke = sj * schranke * eMn + (1 - sj) * (b > schranke ? b : schranke);
         }
         const anstieg = hO - (KL_H[0] > 0 ? KL_H[0] : 0);
-        // Hub hebt nur die vom Meer herangeführte Feuchte (m über mLand), nie die rückgeführte
-        hubW = 0.9 * Math.min(1.5, Math.max(0, anstieg)) * Math.max(0, (mW - mLand) / (1 - mLand));
+        // Hub hebt nur die vom Meer herangeführte Feuchte (m über mLand), nie die rückgeführte — nach der Sperre
+        hubW = 0.9 * Math.min(1.5, Math.max(0, anstieg)) * Math.max(0, (mW * sp - mLand) / (1 - mLand));
       }
       // B2 jede Land-Wirkung klingt mit dem Land-Gewicht zum Meer aus (bei λ = 1 Bit für Bit der Land-Wert, bei λ = 0 der des Meers)
-      m = (1 - lam) + lam * (om * mW + (1 - om) * mNeutral);
+      m = (1 - lam) + lam * (om * mW * sp + (1 - om) * mNeutral);
       schatten = (1 - lam) + lam * kexpS(-Math.max(0, om * schranke) / KLIMA.schattenKm);
       hub = (1 - lam) + lam * (1 + om * hubW);
+      // das Relief am Regen der Front: Sperre · Föhn · Hub — genau 1 ohne Anstieg luvwärts (der Sturm liest es, ortRoh)
+      relief = ((1 - lam) + lam * (1 - om * (1 - sp))) * schatten * hub;
       meerLuv = (m - mLand) / (1 - mLand) > 0.02 ? 1 : 0;                // Feuchte mit Meeres-Anteil (Quelle luvwärts bzw. nach Küstenferne)
-      c = lam * glatt(0, 1500, kont) * (1 - 0.6 * om * mar);              // maritim = om·mar
+      // klima-kontinent: die Meeresluft am Ort ist der Anteil der Luft, die längs des EINEN Winds vom Meer kommt (om·mar) — die
+      // Kontinentalität ist ihr Rest, gedämpft von der Küstennähe in jeder Richtung (Seewind, Tage mit auflandigem Strom:
+      // glatt(−1 000, 1 500, kont), an der Küste 0,35). Vorher c = glatt(0, 1 500, kont)·(1 − 0,6·om·mar): an jeder Küste ≈ 0, auch wo
+      // der Wind vom Land kommt. Band: die Ostküste im Westwind trägt c ≈ 0,2–0,6 (aus der Jahres-Spanne: Boston, Halifax, Sapporo
+      // 0,23–0,27, Wladiwostok 0,57; WMO-Normalwerte), die Westküste ≈ 0. Ohne Meer im Fenster und kont ≥ 1 500 km Bit für Bit gleich.
+      meerLuft = om * mar;
+      c = lam * (1 - meerLuft) * glatt(-1000, 1500, kont);
     }
     // Küstenseite aus dem Gefälle des glatten Krustenfelds (± 400 km nach Ost), Abklingen landein — und seit dem Angriff auch
     // seewärts (Gegner 3, Meereis tot symmetrisch): die Randströme wärmen und kühlen das MEER an den Becken-Rändern; ohne sie war
@@ -2265,19 +2575,27 @@
         meerWest = glatt(kf + 0.02, kf - 0.08, fW) - glatt(kf + 0.02, kf - 0.08, fE);   // +1: Meer im Westen (Westküste)
         const seite = meerWest * ds;                                                    // Wirbel-Ast kehrt mit dem Drehsinn
         const decL = kexpS(-Math.max(0, kont) / 350), dec = (1 - lam) * kexpS(Math.min(0, kont) / 500) + lam * decL;   // seewärts: Randstrom ~500 km breit (gesetzt)
-        const su = (aphi - 0.8 * w) / (0.3 * w), wu = (aphi - 1.6 * w) / (0.35 * w);
-        const sub = su * su < 40 ? kexpS(-su * su) : 0, ww = wu * wu < 40 ? kexpS(-wu * wu) : 0;
+        const su = (aphi - 0.8 * w) / (0.3 * w);
+        const sub = su * su < 40 ? kexpS(-su * su) : 0, ww = wwZ;
         const sW = seite > 0 ? seite * dec : 0, sE = seite < 0 ? -seite * dec : 0;
-        const decW = (1 - lam) * kexpS(Math.min(0, kont) / 1500) + lam * decL, sWw = seite > 0 ? seite * decW : 0, sEw = seite < 0 ? -seite * decW : 0;
+        const decW = (1 - lam) * kexpS(Math.min(0, kont) / 1500) + lam * decL, sEw = seite < 0 ? -seite * decW : 0;
         // Subtropen: Westküste kalt und trocken (Ostrand-Strom), Ostküste warm und feucht; Westwind: Westküste mild, Ostküste winterkalt
         dTj = sub * (-4 * sW + 1.5 * sE);
-        dTw = ww * (5 * sWw - 4 * sEw); dTs = ww * (-1.5 * sWw + 1 * sEw);
+        // klima-kontinent: über Land trägt die Meeresluft längs des Winds den milden Winter (vorher die Küstenseite des Krustenfelds,
+        // 5·sWw: der Westwind las seine Luft nicht); über dem Meer wärmt die Westwind-Drift ihr Becken wie zuvor. Die Ostküste trägt
+        // den kalten Rand-Strom (Labrador, Oyashio) auf Land und Meer.
+        const sWm = seite > 0 ? seite * kexpS(Math.min(0, kont) / 1500) : 0;
+        dTw = ww * ((1 - lam) * 5 * sWm + lam * KLIMA.westWinterK * meerLuft + KLIMA.ostWinterK * sEw);
+        dTs = ww * ((1 - lam) * -1.5 * sWm + lam * KLIMA.westSommerK * meerLuft + KLIMA.ostSommerK * sEw);
         const decO = kexpS(-Math.max(0, kont) / 700), sEo = seite < 0 ? -seite * decO : 0;   // Ost-Rand: warmer Strom + Sommer-Monsun reichen weiter landein (gesetzt)
-        pF = 1 + sub * (-0.75 * sW + 1.0 * sEo) + ww * 0.2 * sW;
+        // klima-kontinent: der kalte Rand-Strom nimmt der Küste fast den ganzen Gürtel-Regen (vorher −0,75: die Westküsten-Wüste trug
+        // ~100 mm). Band: Antofagasta ~2 mm, Walvis Bay ~13 mm, Lima ~10 mm gegen ~500 mm des Land-Mittels bei 20–25° (≤ 5 %; WMO-Normalwerte)
+        pF = 1 + sub * (-0.95 * sW + 1.0 * sEo) + ww * 0.2 * sW;
       }
     }
-    // Gürtel über das Jahr: Deklination ±β, die Verschiebung wächst mit der Kontinentalität (Monsun)
-    const beta = kp.neigungRad, schub = (0.3 + 0.4 * c) * (1 - 0.5 * aphi / HALBPI);
+    // Gürtel über das Jahr: Deklination ±β, die Verschiebung wächst mit der Erwärmung des Landes (Monsun: das Hitzetief liegt über
+    // der Landmasse, gleich woher der Wind weht — klima-kontinent: nie die Luft längs des Winds, die Passat-Westküste ist kein Monsun)
+    const beta = G.neigung, schub = (KLIMA.schubMeer + 0.4 * lam * glatt(0, 1500, kont)) * (1 - 0.5 * aphi / HALBPI);
     // Gegner 2 (F5 Wüsten-Kante als Breitenkreis): die Hochs der Subtropen sind Zellen über den Becken, keine Bänder — die Gürtel
     // lesen die Breite verschoben um dasselbe Feld stehender Wellen (±~3°, λ 6 000–2 500 km, eigener Samen; gesetzt).
     const phiG = phi + 0.035 * fbmKm(plan.k ^ 0x27d4eb2f, x, y, z, R, 6000, 2500, 0.5);
@@ -2292,15 +2610,40 @@
     // Land schwingt stärker als Meer, auch an der Küste; jenseits der Eis-Linie der Zone (tZ ≤ tEis) zehrt Schnee den Sommer (gesetzt)
     // Meer nahe Land (Gegner 3): winterkalte Festlandsluft — Randmeere schwingen stärker als der offene Ozean (Ochotsk, Hudson)
     const cL = (1 - lam) * 0.3 * kexpS(Math.min(0, kont) / KLIMA.kontiMeerKm) + lam * (0.3 + 0.7 * c) * (1 - 0.85 * glatt(KLIMA.tEisC + 5, KLIMA.tEisC - 5, tZ));
-    const amp = (5 + 28 * cL) * (sb / 0.39782) * (y < 0 ? -y : y) * fJ;  // halbe Jahres-Spanne: Meer 5 K, Inneres 33 K bei sin φ = 1 (gesetzt)
-    // Trockenes Land heizt (Gegner 2, heiße Wüste 4 % statt ~14 %): ohne Verdunstung und Wolken liegt die Wüste über dem Zonen-Mittel
-    const trocken = lam * KLIMA.trockenK * glatt(0.6, 0.2, pJahr / petMm(tZ)) * glatt(0, 20, tZ);
+    // DIE PRÄZESSION (Karte 2 planet.kopplung.bahn-klima#3): die Solstitien-Differenz der Tages-Einstrahlung einer Halbkugel ist in
+    // erster Ordnung von e (S0/π)·[(f₊ − f₋) − 2·sg·e·sin ϖ·(f₊ + f₋)], f± = h0·sin φ·sin(±ε) + cos φ·cos ε·sin h0 (Berger 1978); die
+    // Spanne der Heimat trägt das e·sin ϖ von heute schon, die Zeit trägt die Änderung (dPraez, heute 0: dieselben Bytes). Am Äquator
+    // trägt sie allein den Gang (f₊ − f₋ = 0): das Perihel macht die Jahreszeit der Tropen.
+    // DIE WIRBEL (Karte 2 planet.kopplung.bahn-klima#2): die Spanne des Lands ist die Antwort der P1-Mode auf den Gang, Q₁/(B + 2D)
+    // (North & Coakley 1979); ihr D tragen die Wirbel der Mittelbreiten, und die nährt das Gefälle des Jahrs (Green 1970, Stone 1972).
+    // Band: Ferreira u. a. 2014 (Icarus 243, Wasserplanet gekoppelt) D 0,7–0,8 bei 23° und 90° Neigung, 0,15 bei 54° — D ∝ |T2| trägt hier ×0,43 bei 45°.
+    // Das Jahres-Gleichgewicht (klimaStrahlung) hält sein D geeicht: D(T2) dort hob das Glazial der Erde von −5,73 auf −4,80 K, aus dem Band −6,1 K.
+    // Am Körper der Erde x/x = 1 genau (die Heimat steht Bit für Bit).
+    const T2E = T2_ERDE === null ? (T2_ERDE = klimaStrahlung(PLANET_ERDE, 0, 0, 1, 0).T2) : T2_ERDE;
+    const fD = (KLIMA.olrB + 2 * KLIMA.diffD) / (KLIMA.olrB + 2 * KLIMA.diffD * Math.abs(G.T2 / T2E));
+    let ampP = 0;
+    if (G.dPraez !== 0) {
+      const ay = y < 0 ? -y : y, cb2 = kcos(beta);
+      let ch = cphi * cb2 > 0 ? -(ay * sb) / (cphi * cb2) : -1; if (ch < -1) ch = -1; if (ch > 1) ch = 1;
+      const h0 = kacos(ch), summe = ay * sb * (2 * h0 - PI) + 2 * cphi * cb2 * Math.sqrt(1 - ch * ch);
+      ampP = (5 + 28 * cL * fD) / (PI * 0.39782) * (-2 * sg * G.dPraez * summe) * fJ;
+    }
+    const amp = (5 + 28 * cL * fD) * (sb / 0.39782) * (y < 0 ? -y : y) * fJ + ampP;  // halbe Jahres-Spanne: Meer 5 K, Inneres 33 K bei sin φ = 1 (gesetzt)
+    // Trockenes Land heizt (Gegner 2, heiße Wüste 4 % statt ~14 %): ohne Verdunstung und Wolken liegt die Wüste über dem Zonen-Mittel —
+    // klima-kontinent: nur die warme Zone (voll ab 20 °C, aus unter 10 °C; vorher ab 0 °C halb bei 10 °C: die trockene Ostküste der
+    // Mittelbreiten lag 2–3 K über ihrer Westküste). Band: Gobi und Kasachstan liegen im Jahr UNTER der Breite, nicht über ihr.
+    const trocken = lam * KLIMA.trockenK * glatt(0.6, 0.2, pJahr / petMm(tZ)) * glatt(10, 20, tZ);
     const tJ = tZ - KLIMA.lapse * hPos + dTj + trocken;
     // Gegner 2 (F5 Meereis als Breitenkreis): die stehenden Wellen führen im Winter Luft aus der Breite, aus der sie kommen — dreht der
     // Wind (woher) polwärts, kommt Polarluft (kälter), dreht er äquatorwärts, Warmluft. 12 K je Einheit der meridionalen Abweichung
     // (gesetzt; Erde: die Eiskante streut über den Umfang ~10–20° Breite, Labrador ↔ Nordkap).
     const advW = -12 * sg * (vN - vN0);
-    const tS = tJ + amp + dTs, tW = tJ - amp + dTw + advW;
+    // DER JAHRES-GANG FOLGT DER NEIGUNG (Karte 2 planet.kopplung.bahn-klima#2): die Solstitien-Differenz der Tages-Einstrahlung ist
+    // π·sin φ·sin β an JEDEM Ort, auch jenseits des Polarkreises (Polartag gegen Polarnacht) — `amp` trägt sie. Die Zuschläge der
+    // Küsten (dTs, dTw) und die Winter-Advektion (advW) sind Teil DESSELBEN Gangs und folgen ihm im selben Verhältnis: ohne Neigung
+    // kein Winter, keine winterkalte Festlandsluft. Am Körper der Erde ist das Verhältnis x/x = 1 genau (Lehre 11: die Heimat byte-gleich).
+    const jG = sb / ksin(PLANET_ERDE.neigungRad);
+    const tS = tJ + amp + dTs * jG, tW = tJ - amp + dTw * jG + advW * jG;
     // Abfluss: Turc-Pike, L(T) = 300 + 25T + 0,05T³
     const tl = tJ < -10 ? -10 : tJ, L = Math.max(50, 300 + 25 * tl + 0.05 * tl * tl * tl);
     const et = pJahr / Math.sqrt(0.9 + (pJahr / L) * (pJahr / L));
@@ -2308,6 +2651,13 @@
     o.niederschlagMm = pJahr; o.sommerAnteil = sommerAnteil; o.kontinental = c;
     o.windOst = wl > 1e-9 ? uO / wl : 0; o.windNord = wl > 1e-9 ? vN / wl : 0;
     o.luv = (hub - 1) / 1.35; o.lee = 1 - schatten; o.stromK = dTj; o.meerWest = meerWest; o.meerLuv = meerLuv; o.feuchte = m;
+    o.relief = relief; o.meerLuft = meerLuft;
+    // klima-kontinent DER NEBEL aus demselben Gesetz: die Küstenluft (e^(−kont/nebelKm) an Land, über Meer 1) trägt den See-Nebel; die
+    // vom kalten Auftrieb gekühlte Luft (der Rand-Strom dTj < 0 der Westküste, voll beim Taupunkt-Abstand — er klingt landein mit seinem
+    // eigenen Gesetz ab, 350 km) den Advektions-Nebel; feuchte Luft (N/PET) den Strahlungs-Nebel.
+    const kuesteNah = (1 - lam) + lam * kexpS(-Math.max(0, kont) / KLIMA.nebelKm), auftrieb = glatt(0, KLIMA.nebelTaupunktK, -dTj);
+    o.nebel = KLIMA.nebelKueste * kuesteNah + KLIMA.nebelAuftrieb * auftrieb + KLIMA.nebelFeucht * glatt(0.2, 1.5, pJahr / petMm(tJ));
+    o.auftrieb = auftrieb; // der kalte Auftrieb des Rand-Stroms (0..1): Nebel und Nährstoff des Plankton-Gesetzes (gelaende-core `planktonJahr`)
     o.schneeKm = hPos + tS / KLIMA.lapse;
     o.abflussMm = lam * Math.max(0, pJahr - et);                        // B2 mit dem Land-Gewicht (offenes Meer: 0; das Wasser liest ihn nur an Land)
     o.hoeheKm = hKm;
@@ -2572,7 +2922,8 @@
   // B5 der Anker wird dort gesucht, wo er gelesen wird: im Band des Orts (ortRoh und der Faden lesen fuss 16), vorher fuss 40 — 1 von 30
   // Ankern lag bei fuss 16 im Meer. Und er trägt jede Größe, die als Verhältnis zu ihm reist (Spende, Krautschicht, Wald; ein Verhältnis
   // zu 0 ist tot: 5 von 30 Ankern ohne Wald, 2 ohne Spende) und das Klima der Heimat auf seiner wahren Höhe, wo sein Biom gelesen wird
-  // (kein E: 4 von 30 Ankern lagen als Tundra auf Hochflächen, gesucht auf Meeres-Niveau)
+  // (kein E: 4 von 30 Ankern lagen als Tundra auf Hochflächen, gesucht auf Meeres-Niveau) — und die Eis-Zeit der Heimat, 0: seit die
+  // Bahn das Hochglazial trägt (Milanković, −6,1 K), lagen 9 von 100 Ankern unter dem Eis des Quartärs, und ihr Δ löschte jeden Findling
   const ANKER_FUSS_KM = 16;
   // Der Anker: der Ort, an dem die Konstanten des heutigen Ort-Gesetzes (Sommer/Winter am Meer) wahr sind — auf Land, Küste ≤ 300 km,
   // kein aktiver Rand näher als 500 km. Suche über 512 Fibonacci-Proben (~1 000 km Abstand), Wertung ((ΔS/4)² + (ΔW/6)²), dann drei
@@ -2584,11 +2935,17 @@
   const ANKER_PROBEN = [512, 2048, 8192, 32768];
   function planetAnker(plan, zeitMa, og) {
     pruefOrtGesetz(og); pruefJahr(plan.koerper, og);
+    return ankerAmSchluessel(plan, zeitMa, og, ortGesetzSchluessel(og));
+  }
+  // der Anker zum Schlüssel des Ort-Gesetzes, den der Aufrufer EINMAL baute (planetOrt: ein Schlüssel je Ort, nicht zwei — 2 378 Zeichen,
+  // 14 µs je Bau; gemessen 29 von 76 µs je Ort der Gipfel-Suche, Karte 2 planet.kopplung.gegenwart#2)
+  function ankerAmSchluessel(plan, zeitMa, og, schluessel) {
     const M = memoVon(plan); if (!M.anker) M.anker = new Map();
-    const kh = og.klimaHeute, key = zeitMa + '|' + ortGesetzSchluessel(og);
+    const kh = og.klimaHeute, key = zeitMa + '|' + schluessel;
     if (M.anker.has(key)) return M.anker.get(key);
     const S = planetScheibe(plan, zeitMa), R = S.R, G = planetKlimaGlobal(plan, zeitMa);
     const tMitte = 0.5 * (kh.sommer + kh.winter);
+    let mitEis = false;   // die Stufe der Eis-Zeit (unten): erst der Weg wie zuvor, nur ein Anker unter dem Eis sucht neu
     const wert = (x, y, z) => {
       const tZ = G.T0 + G.T2 * (1.5 * y * y - 0.5); if (tZ - tMitte > 14 || tMitte - tZ > 14) return Infinity;   // Zone zuerst (ohne Punkt)
       const h = planetPunktR(S, x, y, z, ANKER_FUSS_KM, _ankP);
@@ -2597,23 +2954,33 @@
       if (!(_ankK.abflussMm > 0)) return Infinity;
       pflanzenDeckung(_ankK.tJahrC, _ankK.niederschlagMm, _ankD); if (!(_ankD.decke > 0) || !(_ankD.wald > 0)) return Infinity;
       planetBiom(_ankK, h, _ankB); if (_ankB.hauptklasse === 4) return Infinity;
+      if (mitEis && eisZeitY(plan, y, _ankK.tJahrC, G) === 1) return Infinity;   // die Heimat trägt kein Eis des Quartärs (ORT_HEIMAT eis 0)
       const hk = _ankP.hoeheKm > 0 ? _ankP.hoeheKm : 0, dS = (_ankK.tSommerC + KLIMA.lapse * hk - kh.sommer) / 4, dW = (_ankK.tWinterC + KLIMA.lapse * hk - kh.winter) / 6;
       return dS * dS + dW * dW;
     };
     let best = Infinity, bx = 0, by = 0, bz = 0;
-    for (let s = 0; s < ANKER_PROBEN.length && best === Infinity; s++) { const N = ANKER_PROBEN[s], F = fib(N);
-      for (let i = 0; i < N; i++) { const v = wert(F[3 * i], F[3 * i + 1], F[3 * i + 2]); if (v < best) { best = v; bx = F[3 * i]; by = F[3 * i + 1]; bz = F[3 * i + 2]; } } }
-    if (best === Infinity) throw new Error('planetAnker: kein Ort trägt die heutigen Konstanten (Land, Küste ≤ 300 km, kein aktiver Rand < 500 km, Spende, Wuchs, kein E) (K10)');
     const tb = new Float64Array(6);
-    for (let runde = 0; runde < 3; runde++) {
-      tangente(bx, by, bz, tb); const sch = (240 >> runde) / R; let nx = bx, ny = by, nz = bz;
-      for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) {
-        if (!a && !c) continue;
-        let x = bx + sch * (a * tb[0] + c * tb[3]), y = by + sch * (a * tb[1] + c * tb[4]), z = bz + sch * (a * tb[2] + c * tb[5]); const l = Math.sqrt(x * x + y * y + z * z); x /= l; y /= l; z /= l;
-        const v = wert(x, y, z); if (v < best) { best = v; nx = x; ny = y; nz = z; }
+    const suche = () => {
+      best = Infinity; bx = 0; by = 0; bz = 0;
+      for (let s = 0; s < ANKER_PROBEN.length && best === Infinity; s++) { const N = ANKER_PROBEN[s], F = fib(N);
+        for (let i = 0; i < N; i++) { const v = wert(F[3 * i], F[3 * i + 1], F[3 * i + 2]); if (v < best) { best = v; bx = F[3 * i]; by = F[3 * i + 1]; bz = F[3 * i + 2]; } } }
+      if (best === Infinity) throw new Error('planetAnker: kein Ort trägt die heutigen Konstanten (Land, Küste ≤ 300 km, kein aktiver Rand < 500 km, Spende, Wuchs, kein E' + (mitEis ? ', kein Eis des Quartärs' : '') + ') (K10)');
+      for (let runde = 0; runde < 3; runde++) {
+        tangente(bx, by, bz, tb); const sch = (240 >> runde) / R; let nx = bx, ny = by, nz = bz;
+        for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) {
+          if (!a && !c) continue;
+          let x = bx + sch * (a * tb[0] + c * tb[3]), y = by + sch * (a * tb[1] + c * tb[4]), z = bz + sch * (a * tb[2] + c * tb[5]); const l = Math.sqrt(x * x + y * y + z * z); x /= l; y /= l; z /= l;
+          const v = wert(x, y, z); if (v < best) { best = v; nx = x; ny = y; nz = z; }
+        }
+        bx = nx; by = ny; bz = nz;
       }
-      bx = nx; by = ny; bz = nz;
-    }
+    };
+    // DIE STUFE DER EIS-ZEIT (wie die Treppe der Proben): der Anker geht den Weg wie zuvor — eine Heimat ohne Eis liegt Bit für Bit,
+    // wo sie lag (das Wahl-Kriterium in jeder Probe verlegte den Anker des Spiels, −50,51° → −43,38°: seine grobe Probe lag unter dem
+    // Eis, nicht er). Trägt der gefundene Anker die Eis-Zeit, sucht dieselbe Wertung neu, jede Probe unter dem Eis fällt.
+    suche();
+    planetPunktR(S, bx, by, bz, ANKER_FUSS_KM, _ankP); planetKlimaR(S, bx, by, bz, -1, _ankK, _ankP);
+    if (eisZeitY(plan, by, _ankK.tJahrC, G) === 1) { mitEis = true; suche(); }
     const bl = planetBreiteLaenge(bx, by, bz, new Float64Array(2)), breite = bl[0], laenge = bl[1];
     const sb = ksin(breite), cb = kcos(breite), sl = ksin(laenge), cl = kcos(laenge);
     planetPunktR(S, bx, by, bz, ANKER_FUSS_KM, _ankP); planetKlimaR(S, bx, by, bz, -1, _ankK, _ankP);
@@ -2654,37 +3021,56 @@
     return o;
   }
   // Die Brücke: was gelaende-core für seine Großform liest, am Ort (breite, laenge) zur Zeit der Scheibe.
-  const _orP = {}, _orK = {}, _orB = {}, _orL = {}, _orV = new Float64Array(3), _orKV = {};
+  const _orP = {}, _orK = {}, _orB = {};
   // R2 der Ort als Differenz zur Heimat: delta = Ort − Anker (t = 0, dieselbe Funktion am Anker gerechnet), die Spende als Verhältnis;
   // am Anker ist jedes Feld +0 (x − x) und das Verhältnis 1 — die Heimat bleibt byte-gleich ohne Bedingung. Kein Aufrufer rechnet Δ nach.
   // Die Jahres-Phase reist als Δ wie jede Größe (Reise K): 0, wo der Sommer des Orts in der Phase der Heimat liegt, sonst 0,5 — ein
   // Leser, der die absolute Phase läse, gäbe einer Heimat mit Süd-Anker den Sommer im Winter.
-  const ORT_DELTA_WETTER = ['windX', 'windZ', 'regenQuote', 'sturmQuote'];
+  const ORT_DELTA_WETTER = ['windX', 'windZ', 'regenQuote', 'sturmQuote', 'nebelQuote'];
   // Reise, Welle 3: der Wuchs des Orts reist als Verhältnis zum Anker wie die Spende — am Anker genau 1 (x / x). Trägt der Anker
   // selbst nichts (0), fehlt das Maß: das Verhältnis ist 1, der Wuchs der Heimat gilt (immer endlich — der Ort reist als JSON).
   const ORT_WUCHS = ['decke', 'wald'];
-  // DIE EIS-ZEIT DES ORTS (Karte 2 planet.kopplung.gegenwart): lag der Ort in einer Zeit des Quartärs (`EIS_ZEITEN`, Ma: heute, das
-  // letzte Hochglazial, 0,1 … 2,6 Ma) polwärts der Eisgrenze des Planeten (`planetKlimaGlobal(plan, t).eisBreite`), trug ihn das Eis
-  // — 1, sonst 0. Sie reist als Δ zum Anker wie jede Größe (am Anker +0); der Leser ist der Findling (Stamm `_rockGeologyClass`: der
-  // Erratiker liegt, wo das Eis ihn ablud).
+  // DIE EIS-ZEIT DES ORTS (Karte 2 planet.kopplung.gegenwart): fiel das Jahresmittel des Orts in einer Zeit des Quartärs (`EIS_ZEITEN`,
+  // Ma: heute, das letzte Hochglazial, 0,1 … 2,6 Ma) unter die Eis-Linie (KLIMA.tEisC −10 °C, North 1975), trug ihn das Eis — 1, sonst 0.
+  // Das Jahresmittel ist das des Orts (planetKlimaR tJahrC: Land, Meer, Luft und Höhe), je Zeit um den Gang der Zone verschoben
+  // (T0 + T2·P2 der Energie-Bilanz zur Zeit t gegen die Zeit des Orts). Vorher las sie nur die Breite gegen die Eisgrenze der Zone (74,4°):
+  // Hochland und Kontinent-Inneres unter −10 °C trugen kein Eis, 377 von 2 000 Land-Orten. Fehlt das Jahresmittel, wirft sie beim Namen.
+  // Sie reist als Δ zum Anker wie jede Größe (am Anker +0); der Leser ist der Findling (Stamm `_rockGeologyClass`: der Erratiker liegt,
+  // wo das Eis ihn ablud). Die Heimat trägt kein Eis (gelaende-core ORT_HEIMAT eis 0): der Anker wird nur dort gesucht, wo die Zeiten
+  // ihn nie unter die Eis-Linie trugen (`eisZeitY` in `ankerAmSchluessel`, dasselbe Gesetz) — sonst stünde Δ ≤ 0 an jedem Ort der Welt.
   const EIS_ZEITEN = Object.freeze([0, -0.02, -0.1, -0.5, -1, -2, -2.6]);
-  function ortEisZeit(plan, breite) {
-    const ab = breite < 0 ? -breite : breite;
-    for (const t of EIS_ZEITEN) if (ab >= planetKlimaGlobal(plan, t).eisBreite) return 1;
+  function eisZeitY(plan, y, tJahrC, G0) {   // y = sin Breite, G0 = die Energie-Bilanz zur Zeit des Orts
+    const p2 = 1.5 * y * y - 0.5, ab = tJahrC - (G0.T0 + G0.T2 * p2);
+    for (const t of EIS_ZEITEN) { const G = planetKlimaGlobal(plan, t); if (G.T0 + G.T2 * p2 + ab < KLIMA.tEisC) return 1; }
     return 0;
   }
-  function ortKopie(o) { return { wildnis: Object.assign({}, o.wildnis), meer: Object.assign({}, o.meer), klima: Object.assign({}, o.klima), wetter: Object.assign({}, o.wetter),
-    wuchs: Object.assign({}, o.wuchs), leit: { huelleM: Float64Array.from(o.leit.huelleM), landC: Float64Array.from(o.leit.landC) } }; }
-  function ortAnkerRoh(plan, og) {
-    const M = memoVon(plan); if (!M.ortAnker) M.ortAnker = new Map();
-    const key = ortGesetzSchluessel(og);
-    let a = M.ortAnker.get(key); if (a) return a;
-    const A = planetAnker(plan, 0, og); a = ortKopie(ortRoh(planetScheibe(plan, 0), A.breite, A.laenge, og, {})); M.ortAnker.set(key, a); return a;
+  function ortEisZeit(plan, breite, tJahrC, zeitMa) {
+    if (!Number.isFinite(tJahrC) || !Number.isFinite(zeitMa)) throw new Error('ortEisZeit: das Jahresmittel des Orts oder seine Zeit fehlt (K10)');
+    return eisZeitY(plan, ksin(breite), tJahrC, planetKlimaGlobal(plan, zeitMa));
   }
-  function planetOrt(S, breite, laenge, og, aus) {
+  function ortKopie(o) { return { wildnis: Object.assign({}, o.wildnis), meer: Object.assign({}, o.meer), klima: Object.assign({}, o.klima), wetter: Object.assign({}, o.wetter),
+    wuchs: Object.assign({}, o.wuchs), eis: Object.assign({}, o.eis) }; }
+  // der Anker der Heimat und sein roher Ort, EIN Memo je Schlüssel: { anker, roh }
+  function ortAnkerRoh(plan, og, schluessel) {
+    const M = memoVon(plan); if (!M.ortAnker) M.ortAnker = new Map();
+    let a = M.ortAnker.get(schluessel); if (a) return a;
+    const A = ankerAmSchluessel(plan, 0, og, schluessel);
+    a = { anker: A, roh: ortKopie(ortRoh(planetScheibe(plan, 0), A.breite, A.laenge, og, {}, plan, A)) }; M.ortAnker.set(schluessel, a); return a;
+  }
+  // DIE HEIMAT EINES ANDEREN KÖRPERS (Karte 2 planet.kopplung.bahn-klima#2): `heimat` (optional) ist der Plan, dessen Anker die Welt
+  // trägt — derselbe Samen (dieselbe Geografie), ein anderer Körper (Neigung, Tag). Das Δ misst den Ort des Körpers gegen den Anker
+  // der HEIMAT: vorher maß es gegen den eigenen Anker, und der lag dort, wo der fremde Körper das Klima der Heimat trägt — jede
+  // Neigung antwortete an der Heimat mit der Erd-Spanne. Ohne `heimat` ist sie der eigene Plan, Bit für Bit wie zuvor.
+  function heimatPlan(plan, heimat, og) {
+    if (heimat === undefined || heimat === plan) return plan;
+    if (!heimat || heimat.k !== plan.k) throw new Error('planetOrt: heimat ist kein Plan desselben Samens (K10)');
+    pruefJahr(heimat.koerper, og); return heimat;
+  }
+  function planetOrt(S, breite, laenge, og, aus, heimat) {
     pruefScheibe(S); pruefOrtGesetz(og); pruefJahr(S.plan.koerper, og);
-    const a = ortAnkerRoh(S.plan, og), o = ortRoh(S, breite, laenge, og, aus || {});
-    const d = (o.delta && o.delta.leit) ? o.delta : { wildnis: {}, meer: {}, klima: {}, wetter: {}, wuchs: {}, leit: { huelleM: new Float64Array(81), landC: new Float64Array(81) } };
+    const hp = heimatPlan(S.plan, heimat, og);
+    const H = ortAnkerRoh(hp, og, ortGesetzSchluessel(og)), a = H.roh, o = ortRoh(S, breite, laenge, og, aus || {}, hp, H.anker);
+    const d = (o.delta && o.delta.wildnis) ? o.delta : { wildnis: {}, meer: {}, klima: {}, wetter: {}, wuchs: {} };
     if (!d.wuchs) d.wuchs = {};
     for (const id in o.wildnis) d.wildnis[id] = o.wildnis[id] - a.wildnis[id];
     d.meer.waterLevelM = o.meer.waterLevelM - a.meer.waterLevelM;
@@ -2693,8 +3079,23 @@
     // Leser bildet Heimat + Δ; „Sommer“ heißt, was daraus wärmer ist, und die Phase folgt ihm (Δ 0 oder 0,5): Spanne ≥ 0 an jedem
     // Ort. Vorher reiste Sommer − Sommer und Winter − Winter: die Rest-Spanne des Ankers (roh − Heimat, bis +1,1 K) zog in den Tropen
     // den Sommer unter den Winter (46 von 1 814 Land-Zielen, gelaende-core `schneePegel` las „friert immer“) und sprang am Äquator.
+    // DIE SPANNE REIST ALS VERHÄLTNIS (Karte 2 planet.kopplung.bahn-klima#2): das Mittel des Gangs reist als Differenz, seine halbe
+    // Spanne als Verhältnis zu der des Ankers (wie die Spende, `spendeVerh`) — der Ort trägt die Spanne der Heimat × r, r = Spanne
+    // des Orts ÷ Spanne des Ankers. Die Einstrahlung, die den Gang treibt, trägt an jeder Breite (auch jenseits der Polarkreise)
+    // S0·sin φ·sin ε (die Differenz der Tagesmittel zur Sonnwende, Berger 1978) — ohne Neigung 0, bei 45° das 1,78-Fache der Erde;
+    // am Äquator (sin φ = 0) kein Gang: dort trug die Differenz den Rest des Ankers (0,27 K, Phase 0,5), das Verhältnis trägt 0.
+    // Vorher reiste die Spanne als Differenz: der Rest des Ankers (Spanne der Heimat − Spanne des Ankers, an manchen Saaten 13 K)
+    // blieb jedem Körper — Neigung 0 trug an den 20 Saaten der Station bis 63 % der Spanne mit dem Körper der Erde.
     const kh = og.klimaHeute, gleich = o.klima.sommerPhase === a.klima.sommerPhase;
-    const dWarm = (gleich ? o.klima.sommer : o.klima.winter) - a.klima.sommer, dKalt = (gleich ? o.klima.winter : o.klima.sommer) - a.klima.winter;
+    const oW = gleich ? o.klima.sommer : o.klima.winter, oK = gleich ? o.klima.winter : o.klima.sommer;
+    // DIE HEIMAT OHNE JAHRES-GANG (kosmos-bahn-3): trägt der Anker keine Spanne (ein Körper ohne Neigung auf runder Bahn ist seine
+    // eigene Heimat — eine gültige Welt), hat das Verhältnis keinen Nenner; dann reist die halbe Spanne des Orts ABSOLUT gegen die 0
+    // des Ankers (Δ = halbe Spanne des Orts): die Heimat trägt die Spanne des Ort-Gesetzes, jeder Ort dazu seine eigene. Eine
+    // negative halbe Spanne des Ankers widerspricht dem Vertrag (Sommer heißt der wärmere) und bleibt ein Wurf.
+    const aHalb = 0.5 * (a.klima.sommer - a.klima.winter), oHalb = 0.5 * (oW - oK);
+    if (!(aHalb >= 0)) throw new Error('planetOrt: der Anker der Heimat trägt eine negative halbe Spanne (' + aHalb + ' K) — Sommer heißt der wärmere');
+    const dMitte = 0.5 * (oW + oK) - 0.5 * (a.klima.sommer + a.klima.winter), dSpanne = aHalb > 0 ? 0.5 * (kh.sommer - kh.winter) * (oHalb / aHalb - 1) : oHalb;
+    const dWarm = dMitte + dSpanne, dKalt = dMitte - dSpanne;
     if (kh.sommer + dWarm >= kh.winter + dKalt) { d.klima.sommer = dWarm; d.klima.winter = dKalt; d.klima.sommerPhase = 0; }
     else {
       d.klima.sommer = (kh.winter + dKalt) - kh.sommer; d.klima.winter = (kh.sommer + dWarm) - kh.winter; d.klima.sommerPhase = 0.5;
@@ -2704,14 +3105,13 @@
     d.klima.spendeVerh = a.klima.spendeMm !== 0 ? o.klima.spendeMm / a.klima.spendeMm : (o.klima.spendeMm === 0 ? 1 : Infinity);
     for (const f of ORT_DELTA_WETTER) d.wetter[f] = o.wetter[f] - a.wetter[f];
     for (const f of ORT_WUCHS) d.wuchs[f] = a.wuchs[f] > 0 ? o.wuchs[f] / a.wuchs[f] : 1;
-    for (let k = 0; k < 81; k++) { d.leit.huelleM[k] = o.leit.huelleM[k] - a.leit.huelleM[k]; d.leit.landC[k] = o.leit.landC[k] - a.leit.landC[k]; }
-    const anker = planetAnker(S.plan, 0, og);
-    d.eis = { zeit: ortEisZeit(S.plan, breite) - ortEisZeit(S.plan, anker.breite) };
+    d.eis = { zeit: o.eis.zeit - a.eis.zeit };
     o.delta = d; return o;
   }
-  function ortRoh(S, breite, laenge, og, aus) {
+  // ortRoh liest den Anker der Heimat `hp`, den sein Aufrufer am Schlüssel des Ort-Gesetzes fand (planetOrt, ortAnkerRoh)
+  function ortRoh(S, breite, laenge, og, aus, hp, anker) {
     const plan = S.plan, kp = plan.koerper, kh = og.klimaHeute, R = S.R;
-    const anker = planetAnker(plan, 0, og), S0 = planetScheibe(plan, 0);
+    const S0 = planetScheibe(hp, 0);
     const sv = 0.0065 / og.kuehlungKJeM;                                   // Stauchung: gelesen aus dem Ort-Gesetz, nie gesetzt
     const o = aus || {};
     planetPunkt(S, breite, laenge, 16, _orP);                    // Band ≥ 32 km (K8): fuss 16 km
@@ -2726,7 +3126,10 @@
     const st = _orP.orogenStaerke, tJs = K.tJahrC + KLIMA.lapse * hk;
     const lam = rRL.min + (rRL.max - rRL.min) * glatt(0, 400, _orP.orogenAlterMa);
     const schAlter = _orP.scholle >= 0 ? plan.schollen[8 * _orP.scholle + 4] : 0;
-    const konv = _orP.randArt === RAND_ART.konvergent ? glatt(0, 8, _orP.randRateCmA) * kexpS(-_orP.randAbstandKm / 600) : 0;
+    // ks liest die Konvergenz JEMALS: die aktive Grenze (konv) oder das Gebirge, das sie hinterließ — orogenStaerke ist Orogen der
+    // aktiven Grenze ODER Gedächtnis der Nähte und erloschenen aktiven Ränder (punktRoh §6); vorher las ks nur die Grenze von heute,
+    // 172 von 356 Gipfeln > 2 km auf Nähten trugen ks der Ebene. Ein Gebirge ohne Konvergenz kennt das Gesetz nicht: st = 0 ⇒ ks wie vorher
+    const konv = Math.max(st, _orP.randArt === RAND_ART.konvergent ? glatt(0, 8, _orP.randRateCmA) * kexpS(-_orP.randAbstandKm / 600) : 0);
     o.wildnis = {
       land: klemm(rL, landAus(_orP.kont)),
       hoehe: klemm(rH, 0.6 + 1.0 * st),
@@ -2734,35 +3137,89 @@
       trog: klemm(rTr, glatt(16, -2, tJs)),
       ks: klemm(rKs, 3 + 12 * konv),
       tafel: klemm(rTa, glatt(400, 1500, _orP.randAbstandKm) * glatt(1500, 3500, schAlter)),
+      // DIE FALTUNG (Karte 2 planet.geologie.gebirge#1): die Bänke falten, wo die Kruste gestaucht wurde — orogenStaerke trägt das aktive
+      // Gebirge UND das Gedächtnis der Nähte (eine Falte bleibt gefaltet, wenn das Gebirge erlischt); ab 400 m Gebirgs-Hub (st 0,08) die
+      // volle Faltung, unter 50 m (st 0,01) keine. Der Kraton ohne Orogen trägt 0: flach lagernde Tafel wie die Heimat.
+      // Kein Regler der Landform: das Feld der Geologie des Orts (gelaende-core ORT_GEOLOGIE, 0 … 1 — glatt trägt den Rand selbst).
+      faltung: glatt(0.01, 0.08, st),
     };
-    o.meer = { waterLevelM: -og.meerUnterBasisM + sv * (S.meerKm - S0.meerKm) * 1000 };
+    o.krusteAlterMa = schAlter;   // das Alter der Scholle — der Kraton der Station gebirge#1 (> 1 500 Ma, wie `tafel`)
+    // das Meer der Zeit: das Becken (meerKm, 10-Ma-Fächer) und das Eis der Bahn (planetKlimaGlobal meerGlazialM, Erd-Meter) — beide in der
+    // Stauchung des Ort-Gesetzes; heute ist das Eis 0 (dieselben Bytes)
+    const G = planetKlimaGlobal(plan, S.zeitMa);
+    o.meer = { waterLevelM: -og.meerUnterBasisM + sv * (S.meerKm - S0.meerKm) * 1000 + sv * G.meerGlazialM };
     // der Jahres-Gang am Meer: die Luft zum Sonnen-Hoch und zum Sonnen-Tief der Halbkugel. „Sommer“ ist die WÄRMERE der beiden und
     // trägt ihre Phase — wo die Winter-Advektion die Spanne dreht (Tropen, roh bis −0,39 K), liegt der Sommer des Orts im Sonnen-Tief
     const tHoch = K.tSommerC + KLIMA.lapse * hk, tTief = K.tWinterC + KLIMA.lapse * hk, warmHoch = tHoch >= tTief;
     o.klima = { sommer: warmHoch ? tHoch : tTief, winter: warmHoch ? tTief : tHoch,
       sommerPhase: sued === warmHoch ? (kh.sommerPhase + 0.5) % 1 : kh.sommerPhase, tagAmp: 0.5 * K.tagAmpC, tagGipfel: kh.tagGipfel, jahrTage: kp.jahrTage, spendeMm: K.abflussMm };
-    const G = planetKlimaGlobal(plan, S.zeitMa), aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
+    o.auftrieb = K.auftrieb;
+    const aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
     const wl = Math.sqrt(K.windOst * K.windOst + K.windNord * K.windNord);
     o.wetter = { windX: wl > 1e-9 ? -K.windOst / wl : 0, windZ: wl > 1e-9 ? K.windNord / wl : 0,   // wohin der Wind weht, Spiel-(x Ost, z Süd)
-      regenQuote: K.niederschlagMm / (K.niederschlagMm + 900), sturmQuote: 0.03 + 0.25 * (v * v < 40 ? kexpS(-v * v) : 0) };   // gesetzt
+      regenQuote: K.niederschlagMm / (K.niederschlagMm + 900),   // gesetzt
+      // klima-kontinent: der Sturm ist Wind UND Regen (WX_GESETZ sturm.rain 1) — sein Regen fällt nach demselben Relief wie der
+      // Niederschlag (Sperre · Föhn · Hub, K.relief; ohne Anstieg luvwärts genau 1). Der Nebel ist der Anteil der regenfreien Zeit
+      // (K.nebel: Küstenluft, Auftrieb, Feuchte) — wetterAt verschiebt mit seinem Δ die Stufe des Nebels.
+      sturmQuote: (0.03 + 0.25 * (v * v < 40 ? kexpS(-v * v) : 0)) * K.relief, nebelQuote: K.nebel };
     o.biom = { koeppen: B.koeppen, hauptklasse: B.hauptklasse, biom: B.biom };
+    o.eis = { zeit: ortEisZeit(plan, breite, K.tJahrC, S.zeitMa) };   // das Eis des Quartärs liest das Jahresmittel des Orts
     // der Wuchs, den das Klima des Orts trägt — die stetige Form des Bioms, dieselbe Rechnung wie die Farbe des Atlas (`pflanzenDeckung`)
     pflanzenDeckung(K.tJahrC, K.niederschlagMm, _pd); o.wuchs = { decke: _pd.decke, wald: _pd.wald };
-    // Leit-Stützen 9×9 über 64 km in der Würfel-Karte des Ankers: gestauchte Höhen-Differenz zum Anker (t = 0) und Differenz von „land"
-    const hAnk = planetPunktR(S0, anker.auf[0], anker.auf[1], anker.auf[2], 16, _orKV), landAnk = landAus(_orKV.kont);
-    planetRichtung(breite, laenge, _orV); const kv = planetKarteVon(plan, anker, _orV[0], _orV[1], _orV[2], _orL);
-    const huelleM = (o.leit && o.leit.huelleM) || new Float64Array(81), landC = (o.leit && o.leit.landC) || new Float64Array(81);
-    for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) {
-      planetFlaeche(plan, anker, kv.flaeche, kv.xiM + (i - 4) * 8000, kv.etaM + (j - 4) * 8000, _orV);
-      const h = planetPunktR(S, _orV[0], _orV[1], _orV[2], 16, _orKV);
-      huelleM[9 * j + i] = sv * (h - hAnk); landC[9 * j + i] = landAus(_orKV.kont) - landAnk;
-    }
-    o.leit = { kanteM: 8000, huelleM, landC, flaeche: kv.flaeche, xiM: kv.xiM, etaM: kv.etaM };
+    // DIE FRAGE BINDET DIE KOSTEN (Karte 2 planet.kopplung.gegenwart#2): hier standen Leit-Stützen 9×9 über 64 km — 81 von 83
+    // planetPunktR je Ort (96 % der Punkt-Zeit), gelesen von keinem Leser (der Faden gibt delta.leit nie zurück, gelaende-core liest
+    // sie nie). Sie fallen ganz; wer die Höhe neben dem Ort braucht, fragt planetPunktR an planetFlaeche selbst.
     o.vulkan = { art: _orP.vulkanArt, abstandKm: _orP.vulkanAbstandKm, alterMa: _orP.vulkanAlterMa,
       foerderKm3Ma: _orP.vulkanAktiv ? (_orP.vulkanArt === VULKAN_ART.hotspot ? 8 : 0.6) : 0 };   // dieselbe Regel wie planetVulkane
     o.rand = { art: _orP.randArt, abstandKm: _orP.randAbstandKm, rateCmA: _orP.randRateCmA };
     o.stauchung = sv;
+    streichenAmOrt(S, breite, laenge, reglerZeile(og, 'streichC'), o.wildnis);
     return o;
+  }
+  // DAS STREICHEN DES ORTS (Karte 2 planet.geologie.platten#1): der Gürtel streicht quer zum Gefälle seiner Gebirgs-Höhe (tGeb =
+  // max(Orogen, Gedächtnis)), gelesen an drei Punkten der Hülle (Schritt 30 km, Ost und Nord; die Hülle ist der Regenschatten-Leser,
+  // kein Relief-Punkt: ort.frage.punkte bleibt 2). Die Streckung m wächst mit dem Gefälle — die Flanke des Keils trägt die Falten
+  // (kritischer Keil, Davis, Suppe & Dahlen 1983: Oberflächen-Neigung 1–4° in Falten-Überschiebungs-Gürteln), der Kern mit Gefälle 0
+  // und das Kraton ohne Gebirge bleiben isotrop. 1 km je 100 km ⇒ m = 1 (gesetzt; geeicht am Band der realen Regionen, gelaende-core
+  // `grossform`). Der Tensor reist als m·(cos 2θ, sin 2θ) des Streichens, Spiel-x Ost, Spiel-z Süd.
+  const STREICHEN = Object.freeze({ schrittKm: 30, gefaelleJeStreckung: 0.01 });
+  const _stR = new Float64Array(3);
+  function gebirgeHuelle(S, breite, laenge) { planetRichtung(breite, laenge, _stR); punktKern(S, _stR[0], _stR[1], _stR[2], 400, true); return PK.tGeb; }
+  function streichenAmOrt(S, breite, laenge, zeile, wildnis) {
+    const d = STREICHEN.schrittKm, R = S.R, cb = Math.max(0.05, kcos(breite));
+    const h0 = gebirgeHuelle(S, breite, laenge), hO = gebirgeHuelle(S, breite, laenge + d / (R * cb)), hN = gebirgeHuelle(S, breite + d / R, laenge);
+    const gx = (hO - h0) / d, gz = -(hN - h0) / d, g2 = gx * gx + gz * gz;   // das Gefälle im Spiel-Rahmen (z Süd)
+    if (!(g2 > 0)) { wildnis.streichC = 0; wildnis.streichS = 0; return; }
+    const m = Math.min(zeile.max, Math.sqrt(g2) / STREICHEN.gefaelleJeStreckung);
+    // das Streichen steht senkrecht zum Gefälle: 2θ_t = 2θ_g + 180° ⇒ (cos, sin) wechseln das Vorzeichen
+    wildnis.streichC = -m * (gx * gx - gz * gz) / g2; wildnis.streichS = -m * 2 * gx * gz / g2;
+  }
+
+  // DER GROSS-TERM (Entscheid 28.11.: die Planeten-Höhe wird der Groß-Term der lokalen Welt — Karte 2 planet.geologie.platten#1 und
+  // gebirge#1 an EINER Wurzel): die Höhe des Planeten (planetPunktR, fuss 16 — dasselbe Band wie der Ort) auf einem Gitter um den Ort im
+  // Spiel-Rahmen (x Ost, z Süd; die winkeltreue Fläche 0 wie planetFlaeche: Richtung = auf + tan(x/R)·Ost + tan(z/R)·Süd), gegen die
+  // Mitte, in Spiel-Metern der Stauchung des Ort-Gesetzes (s_v · Erd-m — dieselbe Zahl, mit der das Meer des Orts reist). Gemessen
+  // (Saat anazh-realm-seed): Spanne der Region 100 × 100 km am Gebirgs-Kern 3,8–9,1 km Erd = 226–534 m Spiel; im Kreis 50 km um 51
+  // Land-Orte Hub über die Mitte P90 30 m, max 168 m, Senke P10 −109 m. Einmal je Geburt (65 × 65 Punkte zu 4 km = ±128 km; das Band
+  // ≥ 32 km trägt 8 Punkte je Welle), gelesen von gelaende-core `grossTerm` (bikubisch, C¹) — nie je Punkt im Takt. Die Werte auf
+  // 1 cm gerundet: das Feld reist als JSON, Wirt und Faden lesen dieselben Zahlen.
+  const GROSS = Object.freeze({ schrittKm: 4, halb: 32, fussKm: 16 });
+  const _grP = {};
+  function planetGrossFeld(S, breite, laenge, sv) {
+    pruefScheibe(S);
+    if (!(sv > 0) || !Number.isFinite(sv)) throw new Error('planetGrossFeld: die Stauchung des Ort-Gesetzes fehlt (' + sv + ') (K10)');
+    const R = S.R, sb = ksin(breite), cb = kcos(breite), sl = ksin(laenge), cl = kcos(laenge);
+    const ax = cb * cl, ay = sb, az = cb * sl, ox = -sl, oz = cl, sx = sb * cl, sy = -cb, sz = sb * sl;   // auf · Ost · Süd (= −Nord)
+    const n = 2 * GROSS.halb + 1, h = new Array(n * n), h0 = planetPunktR(S, ax, ay, az, GROSS.fussKm, _grP);
+    for (let j = 0; j < n; j++) {
+      const tv = tanK(((j - GROSS.halb) * GROSS.schrittKm) / R);
+      for (let i = 0; i < n; i++) {
+        const tu = tanK(((i - GROSS.halb) * GROSS.schrittKm) / R);
+        let x = ax + tu * ox + tv * sx, y = ay + tv * sy, z = az + tu * oz + tv * sz; const l = Math.sqrt(x * x + y * y + z * z); x /= l; y /= l; z /= l;
+        h[j * n + i] = Math.round((planetPunktR(S, x, y, z, GROSS.fussKm, _grP) - h0) * sv * 100) / 100;
+      }
+    }
+    return { schrittM: GROSS.schrittKm * 1000, n, h };
   }
 
   // G3.2 die Terme des zuletzt gerechneten Punkts (planetPunktR davor), für die Linse, die den Täter eines Sprungs nennt
@@ -2800,8 +3257,9 @@
     planetPlan, planetScheibe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    planetAnker, planetFlaeche, planetKarteVon, planetOrt, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
-    _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex }),
+    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
+    _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
+      bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
   });
   root.__planetCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

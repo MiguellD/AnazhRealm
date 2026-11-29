@@ -19,7 +19,9 @@
 //   und die Phasen der Folge, wie der Knoten sie zeichnet; die KREUZ-PROBE Stimmung × Tempo (KREUZ, unten).
 //   --selftest: das Gang-Gesetz gestubbt (fester Takt, feste Auslenkung — der Vor-Welle-Gang) → der Schlupf steigt
 //   über die Schwelle, die Linse feuert; die Zeile ohne die Schwere der Welt → die Schwere-Wand feuert; die Flucht
-//   wählt den Galopp → die Kreuz-Probe feuert. Jede Zeile des Selbsttests trägt „[Selbsttest]“ (ihr ❌ ist das Soll).
+//   wählt den Galopp → die Kreuz-Probe feuert; die Hysterese beidseits der Natur (der Vor-Wechsel, hinauf × 1,2) → die
+//   WECHSEL-WAND feuert (WECHSEL, unten: der Gangwechsel hinauf an der Froude-Zahl der Natur ± 8 %, je Gattung).
+//   Jede Zeile des Selbsttests trägt „[Selbsttest]“ (ihr ❌ ist das Soll).
 //   node scripts/diag-tier-gang.cjs [--selftest]
 "use strict";
 const { statikServer, starteBrowser, nullRenderer, hauptLauf, urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
@@ -83,6 +85,18 @@ const LAUF = (k) => {
     if (k.taeter === "gang")
         core.gangSchritt = () => ({ omega: 3.2, S: 0.06, schritt: 0.12, tast: 0.5, folge: core.GANG_FOLGE.trab });
     if (k.taeter === "satz") AnazhRealm._gangWahl = (g, v, dt, l, L, Z) => echt(v || 0, L, Z);
+    // der Vor-Wechsel (nerv-bewegung): die Hysterese beidseits der Natur — hinauf erst über froudeX × 1,2
+    if (k.taeter === "wechsel")
+        core.gangSchritt = (v, L, Z, vorher) => {
+            const gs = echt(v, L, Z, vorher);
+            if (gs.art === "stand") return gs;
+            const [F, h] = [core.GANG_FOLGE, core.GANG_FOLGE.hysterese];
+            const fr = (Math.min(v, core.GANG_GESETZ.vMax) ** 2) / (((Z && Z.g) || core.GANG_GESETZ.g) * L);
+            const rang = vorher === "galopp" ? 2 : vorher === "trab" ? 1 : 0;
+            const [fT, fG] = [F.froudeTrab * (rang >= 1 ? 1 - h : 1 + h), F.froudeGalopp * (rang >= 2 ? 1 - h : 1 + h)];
+            const art = fr < fT ? "schritt" : fr < fG ? "trab" : "galopp";
+            return Object.assign(gs, { art, folge: F[art] });
+        };
     if (k.taeter === "schwere") r._gangZeile = () => undefined;
     if (k.g) r.dslEffects.gravity([-k.g]); // die Schwere über das Wort der Welt (DSL `gravity`), nie in den Zustand
     const pm = s.playerMesh.position;
@@ -130,6 +144,9 @@ const LAUF = (k) => {
         });
         const hueft = new T.Vector3().setFromMatrixPosition(Tt.legHL.matrixWorld).y - boden;
         const v = k.vh * Math.sqrt(-s.gravity * tb.beinL * (cr.scale.x || 1));
+        // DER ANLAUF HINAB (`vor`, v̂): die ersten 30 Takte läuft das Tier schneller, dann bremst es auf v̂ — die Gangart hält
+        // die Hysterese hinab (gangBand), gemessen ab Takt 60
+        const vVor = k.vor ? k.vor * Math.sqrt(-s.gravity * tb.beinL * (cr.scale.x || 1)) : v;
         const satz = k.satz && r._tierSatzFuer(cr);
         if (satz && !satz.fertig) r._tierSatzBacken(satz, 1e6);
         if (k.satz && !(satz?.fertig)) return { fehler: "kein Satz für " + k.seele };
@@ -165,7 +182,7 @@ const LAUF = (k) => {
         const [leib, uhr] = [[], []];
         cr.userData._animFade = 1;
         for (let i = 0; auswertungen < N; i++) {
-            cr.position.x += v * dt;
+            cr.position.x += (auswertungen < 30 ? vVor : v) * dt;
             t += dt;
             phase += dt * 5.0;
             if (satz) {
@@ -304,11 +321,14 @@ const LEIB = (k) => {
     const klang = () => (s._schrittKlang ? s._schrittKlang.schritte : 0);
     const ruheH = huefte();
     const zeilen = [];
+    // das Tempo, das der Leib trägt (nerv-bewegung: Gehen und Sprint fallen aus der Gestalt, koerper `leibVerben` — bis hier
+    // fuhr die Probe die Literale der alten Eichung 1,15 / 5,16 m/s, an denen der Spieler nicht mehr ging); die Spitze des Bands
     for (const [name, v] of [
-        ["gehen (W)", 1.15],
-        ["laufen (Shift)", 5.16],
+        ["gehen (W)", st.speed],
+        ["laufen (Shift)", st.sprintSpeed],
         ["Spitze", 6.75],
     ]) {
+        if (!(v > 0)) return { fehler: `der Leib trägt kein Tempo für ${name} (${v})` };
         zaehl.stand = zaehl.loeser = 0;
         zaehl.wo = [];
         // das Becken im eingeschwungenen Gang (ab Takt 60: der Anlauf-Schritt aus dem Stand liegt davor)
@@ -381,6 +401,193 @@ const LEIB = (k) => {
             : "tetrapoda gangFuss/gangBecken (der flache Fuß, kein Abrollen über den Ballen: gangRolle)";
     const loeserTaeter = "_gaitLegIK (die Reichweiten-Wand löst den stehenden Fuß)";
     return { zeilen, taeter, beckenTaeter, loeserTaeter };
+};
+
+// DIE KÖRPERWELLE DES FISCHS (Karte 2 leben.tiere.bewegung#2: „St = f·A/U aus dem Ausgabe-Bild“, Tiefe Strouhal 0,2–0,4 —
+// Taylor, Nudds & Thomas 2003): am Bach nächst dem Spieler (er steht am Ufer jenseits der Flucht) läuft der ECHTE Takt der
+// Fische (`_fischTakt`: Stand, Rheotaxis, Körperwelle) FISCH_SOLL.sek Sekunden mit dt 1/60; gemessen wird nur, was der Pool
+// zeichnet (die Instanz-Matrizen von `fischPool`, je Fisch seine Glieder): die Schwanz-Spitze (Mitte des letzten Glieds −
+// seine Achse × halbe Länge) quer zur Richtung des Fischs (gleitend über ±glattS — länger als die Periode des langsamsten
+// Schlags) gegen die Mitte seiner Glieder, A = ihr Ausschlag Spitze–Spitze, f = ihre Durchgänge je s, U = das Tempo der
+// Mitte DURCH das Wasser (gegen `_waterFlowAt`); dazu die BIEGUNG (der größte Unterschied der Gier zwischen Kopf- und
+// Schwanz-Glied — ein starrer Leib hat 0). Urteil: St im Band bei ≥ anteil der STETEN Fische (die Richtung im Fenster
+// ± steteRad — wer kreist oder wendet, cruist nicht und zählt offen) mit ≥ zyklen Schlägen, die Biegung im Median
+// ≥ biegungRad. --selftest: der starre Leib (der Vor-Welle-Fisch: alle Glieder auf der Achse, die Gier wippt mit 2,5 Hz um
+// ±0,1 rad — FISCH_GESETZ schlagHz/schlagRad bis 27.11.) → ROT an der Biegung.
+const FISCH_SOLL = { st: [0.2, 0.4], sek: 12, glattS: 1.5, steteRad: 0.15, zyklen: 3, anteil: 0.9, biegungRad: 0.1, minFische: 3 };
+const FISCH = async (k) => {
+    const s = st,
+        A = AnazhRealm;
+    const pm = s.playerMesh;
+    const vor = { p: pm.position.clone(), karte: r._fischKarte };
+    const zur = k.stub
+        ? leihe(A, {
+              _fischGesetz: (() => {
+                  const echt = A._fischGesetz.bind(A);
+                  return () => {
+                      const G = echt();
+                      // der Vor-Welle-Leib: die Glieder auf der Achse, die Gier des ganzen Leibs wippt (2,5 Hz, ±0,1 rad)
+                      const starr = (f, F, out) => {
+                          const n = F.leib.glieder.length,
+                              L = F.leib.groesse[2],
+                              q = F.leib.ueberlapp / (2 * n),
+                              g = f.gier + 0.1 * Math.sin(2 * Math.PI * 2.5 * s.spielZeit + f.welle);
+                          for (let i = 0; i < n; i++) {
+                              const x = (0.5 - (n > 1 ? q + (i * (1 - 2 * q)) / (n - 1) : 0.5)) * L;
+                              [out[3 * i], out[3 * i + 1], out[3 * i + 2]] = [f.x + Math.sin(g) * x, f.z + Math.cos(g) * x, g];
+                          }
+                          return n;
+                      };
+                      return Object.assign({}, G, { leib: starr });
+                  };
+              })(),
+          })
+        : () => {};
+    try {
+        const F = A._fischGesetz().F;
+        const n = F.leib.glieder.length;
+        await __weltDa(() => !r._ensureHydroTilesAround(vor.p.x, vor.p.z, 600));
+        const P = (r._hydroFor(vor.p.x, vor.p.z).rivers || []).flatMap((rv) => rv.points.slice(4, -4)).filter((q) => !q.inLake);
+        P.sort((a, b) => Math.hypot(a.x - vor.p.x, a.z - vor.p.z) - Math.hypot(b.x - vor.p.x, b.z - vor.p.z));
+        const ort = P.find((q) => r._waterFlowAt(q.x, q.z) && r._nassAt(q.x, q.z));
+        if (!ort) return { fehler: "kein fließender Bach binnen 600 m um den Spieler" };
+        await __weltDa(() => !r._ensureHydroTilesAround(ort.x, ort.z, 120));
+        // der Spieler am Ufer, jenseits der Flucht (wegM): gemessen wird das stete Schwimmen gegen den Lauf (Taylor: „cruise“)
+        const W = F.flucht.wegM + 2;
+        let ufer = null;
+        for (let i = 0; i < 64 && !ufer; i++) {
+            const [x, z] = [ort.x + Math.cos(i * 0.4) * (W + (i >> 4) * 4), ort.z + Math.sin(i * 0.4) * (W + (i >> 4) * 4)];
+            if (r._landAt(x, z) && !r._nassAt(x, z)) ufer = { x, z };
+        }
+        if (!ufer) return { fehler: `kein trockenes Ufer ${W}–${W + 12} m um den Bach ${Math.round(ort.x)}/${Math.round(ort.z)}` };
+        pm.position.set(ufer.x, r.getTerrainHeightAt(ufer.x, ufer.z) + A.PLAYER_FOOT_OFFSET, ufer.z);
+        r._fischKarte = null;
+        const dt = 1 / 60;
+        // die Welt-Uhr geht vor wie im Spiel (`_weltUhrNimm`, der EINE Schreiber; die Probe stellt sie nie zurück)
+        const takt = () => {
+            r._weltUhrNimm(s.spielZeit + dt);
+            r._fischTakt(dt);
+        };
+        // die Ankunft: der Takt baut zelleJeTakt Zellen je Takt; dann steht der Bestand still (der Spieler ruht)
+        for (let i = 0; i < 120; i++) takt();
+        const zeilen = [];
+        const proben = Math.round(k.soll.sek / dt);
+        for (let i = 0; i <= proben; i++) {
+            takt();
+            const M = s.fischPool && s.fischPool.mesh;
+            const m = M ? M.count : 0;
+            const E = M ? M.instanceMatrix.array : [];
+            const z = [];
+            for (let j = 0; j < m; j++) {
+                const b = 16 * j;
+                const lz = Math.hypot(E[b + 8], E[b + 10]);
+                z.push([E[b + 12], E[b + 14], Math.atan2(E[b + 8], E[b + 10]), lz / 2]);
+            }
+            zeilen.push(z);
+        }
+        const zahl = zeilen[0].length;
+        if (!zahl || zeilen.some((z) => z.length !== zahl))
+            return { fehler: `der Bestand stand nicht still oder ist leer (${zeilen.map((z) => z.length).filter((x, i, a) => a.indexOf(x) === i).join("/")} Glieder)` };
+        const fische = [];
+        for (let a = 0; a + n <= zahl; a += n) {
+            // die Richtung des Fischs: das Kreis-Mittel der Gier seiner Glieder, gleitend über ±k.soll.glattS (ein Schlag
+            // mittelt sich heraus, eine Wende der Flucht nicht)
+            const cs = zeilen.map((z) => {
+                let [c, sn] = [0, 0];
+                for (let j = a; j < a + n; j++) [c, sn] = [c + Math.cos(z[j][2]), sn + Math.sin(z[j][2])];
+                return [c, sn];
+            });
+            const h = Math.round(k.soll.glattS / dt);
+            const quer = [],
+                mitte = [],
+                richtung = [];
+            let biegung = 0;
+            for (const [i, z] of zeilen.entries()) {
+                let [c, sn] = [0, 0];
+                for (let q = Math.max(0, i - h); q <= Math.min(cs.length - 1, i + h); q++) [c, sn] = [c + cs[q][0], sn + cs[q][1]];
+                const g = Math.atan2(sn, c);
+                richtung.push(g);
+                let [mx, mz] = [0, 0];
+                for (let j = a; j < a + n; j++) [mx, mz] = [mx + z[j][0] / n, mz + z[j][1] / n];
+                const S = z[a + n - 1];
+                const tx = S[0] - Math.sin(S[2]) * S[3],
+                    tz = S[1] - Math.cos(S[2]) * S[3];
+                quer.push((tx - mx) * Math.cos(g) - (tz - mz) * Math.sin(g));
+                mitte.push([mx, mz]);
+                let d = S[2] - z[a][2];
+                d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+                biegung = Math.max(biegung, Math.abs(d));
+            }
+            // STET: die Richtung weicht im Fenster höchstens steteRad von ihrem Mittel (ein Fisch, der kreist oder wendet, schwimmt
+            // nicht im Sinn des Strouhal-Gesetzes — er zählt offen als „wendend“)
+            const [rc, rs] = richtung.reduce(([c, sn], g) => [c + Math.cos(g), sn + Math.sin(g)], [0, 0]);
+            const rm = Math.atan2(rs, rc);
+            const stet = richtung.every((g) => Math.abs(g - rm - 2 * Math.PI * Math.round((g - rm) / (2 * Math.PI))) <= k.soll.steteRad);
+            const qm = quer.reduce(addiere, 0) / quer.length;
+            let schlaege = 0;
+            for (let i = 1; i < quer.length; i++) if (quer[i - 1] < qm && quer[i] >= qm) schlaege++;
+            let u = 0;
+            for (let i = 1; i < mitte.length; i++) {
+                const w = r._waterFlowAt(mitte[i][0], mitte[i][1]) || { x: 0, z: 0 };
+                u += Math.hypot((mitte[i][0] - mitte[i - 1][0]) / dt - w.x, (mitte[i][1] - mitte[i - 1][1]) / dt - w.z);
+            }
+            u /= mitte.length - 1;
+            const hz = schlaege / k.soll.sek;
+            const aus = Math.max(...quer) - Math.min(...quer);
+            fische.push({ hz: +hz.toFixed(2), A: +aus.toFixed(4), U: +u.toFixed(3), st: u > 0 ? +((hz * aus) / u).toFixed(3) : null, biegung: +biegung.toFixed(3), schlaege, stet });
+        }
+        return { ort: [Math.round(ort.x), Math.round(ort.z)], fische };
+    } finally {
+        zur();
+        pm.position.copy(vor.p);
+        if (s.fischPool) A._instanzZahl(s.fischPool.mesh, 0);
+        r._fischKarte = vor.karte;
+    }
+};
+
+// DIE MASSEN DES BESTANDS (Karte 2 leben.tiere.bewegung#2: „3 Dekaden 1–10³ kg: Vierbeiner, Laufvogel, Fisch mit Körperwelle“):
+// je Seele der Welt (`CREATURE_SOULS`, bei Größe 1 gesetzt) und der Fisch (sein Leib ohne Baum, `_fischGesetz`) die EINE Masse
+// `_leibMasse` (Volumen der Gestalt × ρ); die Dekaden = log10(größte / kleinste). Ein Leib ohne Masse steht beim Namen.
+// --selftest: der Fisch ohne Volumen (seine Glieder galten als offene Haut, bis 27.11.) → ROT an den Dekaden (1,354).
+const MASSEN_SOLL = { dekaden: 3 };
+const MASSEN = (k) => {
+    /* eslint-disable no-undef */
+    const s = st,
+        A = AnazhRealm;
+    const zur = k.stub ? leihe(A, { _fischGesetz: ((echt) => () => Object.assign({}, echt(), { leibV: 0 }))(A._fischGesetz.bind(A)) }) : () => {};
+    const pm = s.playerMesh.position;
+    const max = s.maxCreatures;
+    const kg = {},
+        ohne = [];
+    try {
+        s.maxCreatures = Math.max(max || 0, s.creatures.length + 2);
+        for (const seele of Object.keys(A.CREATURE_SOULS)) {
+            const x = pm.x + 40;
+            const c = r.spawnCreatureAt(x, r.getTerrainHeightAt(x, pm.z) + 0.5, pm.z, "happy", seele, { precise: true, bodySize: 1 });
+            if (!c) {
+                ohne.push(seele + " (kein Leib)");
+                continue;
+            }
+            try {
+                kg[seele] = r._leibMasse(c);
+            } catch (e) {
+                ohne.push(seele + " (" + e.message + ")");
+            } finally {
+                r.removeCreature(c);
+            }
+        }
+        try {
+            kg.fisch = r._leibMasse(A._fischGesetz());
+        } catch (e) {
+            ohne.push("fisch (" + e.message + ")");
+        }
+    } finally {
+        s.maxCreatures = max;
+        zur();
+    }
+    const m = Object.values(kg).filter((x) => x > 0);
+    /* eslint-enable no-undef */
+    return { kg, ohne, dekaden: m.length > 1 ? Math.round(1000 * Math.log10(Math.max(...m) / Math.min(...m))) / 1000 : 0 };
 };
 
 // DIE SCHWERE DES GANGS (K07, dieselbe Linse): Schritt und Becken lesen die Schwere der Welt (state.gravity, die DSL setzt
@@ -573,13 +780,30 @@ const BEWEGUNG = (bruch) => {
 const BEWEGUNG_BRUCH = { arcade: /^Tempo klettern/, hand: /die Hand .* vom Anker/, knie: /schaukeln sitz0 schaukeln:[02] knie/, fuss: /der Fuß .* im Gerät/, kamera: /^Kamera: \d+ von/, durch: /^turmrutsche rutschen: die Haut greift/, angebot: /^doppelschaukel schaukeln sitz1: nicht gemessen/, glied: /^turmrutsche rutschen: fuss1 .* über seiner Reichweite/ };
 
 // DIE GANGART UND IHR TASTGRAD AUS DEM TEMPO (Meisterkarte Tiere H3, K3): Welt (LAUF als Leib, SATZ im Satz) und Labor
-// (worlds/tetrapoda, EIN Tier über dieselben v̂) bei v̂ 0,3 · 0,74 (Fr 0,55 im Band der Hysterese) · 1,2 · 3,5 → Schritt
-// lateral, Trab, Galopp, Labor = Leib = Satz auf ≤ 0,05 Zyklus je Bein; der TASTGRAD (Anteil des Zyklus im Stand: Welt die
-// Pfote am Boden, Labor der Fuß aus gangFuss) im Band (Alexander 1984, Hildebrand 1965). --selftest: Stimmungs-Muster und
-// Tastgrad 0,5 → ROT.
+// (worlds/tetrapoda, EIN Tier über dieselben v̂) bei v̂ 0,3 · 0,74 (Fr 0,55 — über dem Wechsel hinauf, Fr 0,5) · 1,2 · 3,5 →
+// Schritt lateral, Trab, Trab, Galopp, Labor = Leib = Satz auf ≤ 0,05 Zyklus je Bein; der TASTGRAD (Anteil des Zyklus im
+// Stand: Welt die Pfote am Boden, Labor der Fuß aus gangFuss) im Band (Alexander 1984, Hildebrand 1965). Dazu HINAB v̂ 0,67
+// (Fr 0,45, im Band der Hysterese) nach dem Anlauf im Trab (v̂ 1,2): die Gangart hält — das Gedächtnis des Leibs (Welt,
+// Satz und das Labor nach seinem Galopp). --selftest: Stimmungs-Muster und Tastgrad 0,5 → ROT.
 const VH = [0.3, 0.74, 1.2, 3.5];
-const GANG_SOLL = { 0.3: "schritt-lateral", 0.74: "schritt-lateral", 1.2: "trab", 3.5: "galopp" };
-const TAST_SOLL = { 0.3: [0.6, 0.7], 0.74: [0.6, 0.7], 1.2: [0.4, 0.6], 3.5: [0.25, 0.35] };
+const HINAB = { vh: 0.67, vor: 1.2 };
+const GANG_SOLL = { 0.3: "schritt-lateral", 0.67: "trab", 0.74: "trab", 1.2: "trab", 3.5: "galopp" };
+// der Tastgrad folgt der Gangart: Schritt 0,6–0,7, Trab 0,4–0,6 (auch der langsame Trab über dem Wechsel und hinab)
+const TAST_SOLL = { 0.3: [0.6, 0.7], 0.67: [0.4, 0.6], 0.74: [0.4, 0.6], 1.2: [0.4, 0.6], 3.5: [0.25, 0.35] };
+// DIE WECHSEL-LEITER (nerv-bewegung, leben.tiere.bewegung#1 „Gangwechsel bei der Froude-Zahl der Natur ±10 %“): jede
+// Gattung läuft aus dem Stand an, je knapp unter und knapp über der Natur (Fr 0,5 · 2,5 × (1 ∓ WECHSEL_BAND)) — unter ihr
+// die alte Gangart, über ihr die neue: der Wechsel hinauf liegt in ± 8 % um die Natur (Alexander 1989: Gehen → Lauf bei
+// Fr ≈ 0,5; Alexander & Jayes 1983: Trab → Galopp bei Fr 2–3; Heglund & Taylor 1988 am beschleunigenden Band). Täter:
+// gangArt / gangBand (GANG_FOLGE) — vorher lag die Hysterese beidseits der Natur, der Wechsel bei Fr 0,63 und 3,15.
+const WECHSEL_BAND = 0.08;
+const WECHSEL_NATUR = { trab: 0.5, galopp: 2.5 };
+const WECHSEL = [
+    { fr: WECHSEL_NATUR.trab * (1 - WECHSEL_BAND), soll: "schritt-lateral", wechsel: "trab" },
+    { fr: WECHSEL_NATUR.trab * (1 + WECHSEL_BAND), soll: "trab", wechsel: "trab" },
+    { fr: WECHSEL_NATUR.galopp * (1 - WECHSEL_BAND), soll: "trab", wechsel: "galopp" },
+    { fr: WECHSEL_NATUR.galopp * (1 + WECHSEL_BAND), soll: "galopp", wechsel: "galopp" },
+];
+const WECHSEL_TAETER = "tetrapoda-core.js gangArt / gangBand (GANG_FOLGE)";
 const LABOR_WELT = { wolf: "wolf", fox: "fuchs", bear: "baer", deer: "wesen" };
 const STIMMUNG_FOLGE = [0, 0.75 * Math.PI, 1.5 * Math.PI, 0.25 * Math.PI];
 // DIE KREUZ-PROBE Stimmung × Tempo (das Schlupfloch der Karte: ein Galopp an der Flucht bestünde beim Flucht-Tempo zufällig):
@@ -665,13 +889,15 @@ hauptLauf(async () => {
     const koerper = studio(await seite(sb, true), "worlds/koerperstudio/index.html", () => typeof enterPlay === "function" && typeof playTakt === "function" && typeof parkTeile !== "undefined");
     const tierGang = studio(await seite(sb), "worlds/tetrapoda/index.html", () => typeof wolf !== "undefined" && !!wolf && typeof emo !== "undefined").then(async (tp) => {
         const g = {};
-        for (const gattung in LABOR_WELT) g[gattung] = await tp.evaluate(GANG, { art: gattung, vh: VH, stub: SELBST, stimmung: STIMMUNG_FOLGE });
+        for (const gattung in LABOR_WELT) g[gattung] = await tp.evaluate(GANG, { art: gattung, vh: [...VH, HINAB.vh], stub: SELBST, stimmung: STIMMUNG_FOLGE });
         return g;
     });
     /* eslint-enable no-undef */
     let rot = 0;
     let schwereRot = false;
     let taktRot = false;
+    let fischRot = false;
+    let massenRot = false;
     let bewegtFeuert = 0;
     let gangRot = false,
         tastRot = false;
@@ -682,8 +908,9 @@ hauptLauf(async () => {
     // jede Vergleichs-Zeile ({Name: Zeile}: „Name − Ort“ in Zyklen, Soll ≤ 0,05)
     const gangUrteil = (wo, z, vergleich = {}) => {
         const g = gangart(z.ph);
-        const [lo, hi] = TAST_SOLL[z.vh];
-        const art = g.art === GANG_SOLL[z.vh],
+        const soll = z.soll || GANG_SOLL[z.vh];
+        const [lo, hi] = z.soll ? [0, 1] : TAST_SOLL[z.vh];
+        const art = g.art === soll,
             tast = z.tast >= lo && z.tast <= hi;
         const ab = Object.entries(vergleich).map(([n, v]) => [
             n,
@@ -692,7 +919,7 @@ hauptLauf(async () => {
         const nah = ab.every(([, d]) => d <= 0.05);
         const ok = art && tast && nah;
         log(
-            `  ${ok ? "✅" : "❌"} Gangart ${wo} v̂ ${z.vh} · ${g.art} [${g.rel.join(" ")}]${art ? "" : " — Soll " + GANG_SOLL[z.vh]} · Tastgrad ${z.tast}${tast ? "" : ` (Soll ${lo}–${hi})`}${ab.map(([n, d]) => ` · ${n} − Labor ${d.toFixed(2)} Zyklus`).join("")}${ok ? "" : " — Täter: " + (wo[0] === "S" ? "_tierSatzSchritt" : "tetrapoda gangSchritt")}`
+            `  ${ok ? "✅" : "❌"} Gangart ${wo} v̂ ${z.vh} · ${g.art} [${g.rel.join(" ")}]${art ? "" : " — Soll " + soll} · Tastgrad ${z.tast}${tast ? "" : ` (Soll ${lo}–${hi})`}${ab.map(([n, d]) => ` · ${n} − Labor ${d.toFixed(2)} Zyklus`).join("")}${ok ? "" : " — Täter: " + (z.soll ? WECHSEL_TAETER : wo[0] === "S" ? "_tierSatzSchritt" : "tetrapoda gangSchritt")}`
         );
         if (!ok) rot++;
         if (!art || !nah) gangRot = true;
@@ -713,7 +940,10 @@ hauptLauf(async () => {
             for (const [j, vh] of VH.entries()) laeufe.push({ seele, vh, ...KREUZ[(i + j) % 4], taeter: T0 });
             for (const vh of [0.74, 1.2]) laeufe.push({ seele, vh, fps: 30, last: true, taeter: T0 });
             for (const vh of VH) laeufe.push({ seele, vh, satz: true, taeter: T0 && "satz" });
+            laeufe.push({ seele, ...HINAB, name: "hinab", taeter: T0 }, { seele, ...HINAB, satz: true, taeter: T0 && "satz" });
+            for (const w of WECHSEL) laeufe.push({ seele, vh: Math.sqrt(w.fr), wechsel: w, name: "Wechsel Fr " + w.fr.toFixed(2), taeter: SELBST ? "wechsel" : null });
         }
+        const wechselJe = {};
         for (const k of laeufe) {
             const z = await page.evaluate(LAUF, k);
             if (z.fehler) {
@@ -733,9 +963,25 @@ hauptLauf(async () => {
                 vh: z.vh,
                 ph: z.ph,
                 tast: z.standAnteil,
+                soll: k.wechsel && k.wechsel.soll,
             });
-            if (!k.g) (z.band ? satzGang : weltGang)[z.seele + z.vh] = z;
+            if (k.wechsel) {
+                const J = (wechselJe[z.seele] = wechselJe[z.seele] || { trab: [], galopp: [] });
+                J[k.wechsel.wechsel].push({ fr: k.wechsel.fr, gut });
+            } else if (!k.g) (z.band ? satzGang : weltGang)[z.seele + z.vh] = z;
             if (!gut) gefeuert.add(k.taeter);
+        }
+        // je Gattung der Wechsel hinauf in seinem Band um die Natur (beide Seiten gut = der Wechsel liegt zwischen ihnen)
+        for (const [seele, J] of Object.entries(wechselJe)) {
+            const urteil = ["trab", "galopp"].map((w) => {
+                const [u, o] = J[w].map((x) => x.fr);
+                return { w, u, o, gut: J[w].length === 2 && J[w].every((x) => x.gut) };
+            });
+            const ok = urteil.every((x) => x.gut);
+            log(
+                `  ${ok ? "✅" : "❌"} Wechsel ${seele.padEnd(5)} ${urteil.map((x) => `${x.w === "trab" ? "Schritt → Trab" : "Trab → Galopp"} zwischen Fr ${x.u.toFixed(2)} und ${x.o.toFixed(2)}${x.gut ? "" : " verfehlt"}`).join(" · ")} (Natur ${WECHSEL_NATUR.trab} / ${WECHSEL_NATUR.galopp} ± ${WECHSEL_BAND * 100} %)${ok ? "" : " — Täter: " + WECHSEL_TAETER}`
+            );
+            if (!ok) rot++;
         }
         const leib = await page.evaluate(LEIB, { stub: SELBST });
         if (leib.fehler) {
@@ -778,6 +1024,44 @@ hauptLauf(async () => {
         if (taeter.length) {
             rot++;
             schwereRot = true;
+        }
+        // DIE KÖRPERWELLE DES FISCHS am gezeichneten Leib (FISCH, oben)
+        {
+            const fz = await page.evaluate(FISCH, { stub: SELBST, soll: FISCH_SOLL });
+            if (fz.fehler) {
+                log("  ❌ Fisch:", fz.fehler);
+                rot++;
+            } else {
+                const [lo, hi] = FISCH_SOLL.st;
+                const gezaehlt = fz.fische.filter((f) => f.stet && f.schlaege >= FISCH_SOLL.zyklen && f.st !== null);
+                const wendend = fz.fische.filter((f) => !f.stet).length;
+                const imBand = gezaehlt.filter((f) => f.st >= lo && f.st <= hi).length;
+                const anteil = gezaehlt.length ? imBand / gezaehlt.length : 0;
+                const b = fz.fische.map((f) => f.biegung).sort(aufsteigend);
+                const biegung = b.length ? rang(b) : 0;
+                const stM = gezaehlt.map((f) => f.st).sort(aufsteigend);
+                const ok = gezaehlt.length >= FISCH_SOLL.minFische && anteil >= FISCH_SOLL.anteil && biegung >= FISCH_SOLL.biegungRad;
+                log(
+                    `  ${ok ? "✅" : "❌"} Fisch am Bach ${fz.ort.join("/")} · ${fz.fische.length} Fische (${wendend} wendend), ${gezaehlt.length} stet mit ≥ ${FISCH_SOLL.zyklen} Schlägen · St im Band ${lo}–${hi}: ${imBand} von ${gezaehlt.length} (Soll ≥ ${FISCH_SOLL.anteil * 100} %) · St Median ${stM.length ? rang(stM) : "–"} [${stM.length ? stM[0] + " … " + stM[stM.length - 1] : "–"}] · Biegung Median ${biegung} rad (Soll ≥ ${FISCH_SOLL.biegungRad})${ok ? "" : " — Täter: tetrapoda FISCH_GESETZ / fischLeib (der starre Leib ohne Körperwelle)"}`
+                );
+                if (!ok) {
+                    rot++;
+                    fischRot = true;
+                }
+            }
+        }
+        // DIE MASSEN DES BESTANDS (MASSEN, oben)
+        {
+            const mz = await page.evaluate(MASSEN, { stub: SELBST });
+            const ok = mz.dekaden >= MASSEN_SOLL.dekaden && !mz.ohne.length;
+            const je = Object.entries(mz.kg).map(([n, v]) => n + " " + (Math.round(1000 * v) / 1000)).join(" · ");
+            log(
+                `  ${ok ? "✅" : "❌"} Massen des Bestands über ${mz.dekaden} Dekaden (Soll ≥ ${MASSEN_SOLL.dekaden}): ${je} kg${mz.ohne.length ? " · ohne Masse: " + mz.ohne.join(" · ") : ""}${ok ? "" : " — Täter: stamm/kreatur-fauna.js _fischGesetz leibV / _leibMasse (ein Leib des Bestands ohne Masse)"}`
+            );
+            if (!ok) {
+                rot++;
+                massenRot = true;
+            }
         }
         // das Labor (oben: sein Browser und beide Studios laufen seit dem Anfang neben der Welt)
         const sp = await koerper;
@@ -826,7 +1110,10 @@ hauptLauf(async () => {
             [gangRot, "das Muster der Stimmung blieb grün: die Gangart-Wand"],
             [tastRot, "der halbe Stand (Tastgrad 0,5) blieb grün: die Tastgrad-Wand"],
             [gefeuert.has("satz"), "der Satz ohne das Gedächtnis des Leibs blieb grün: die Satz-Wand"],
+            [gefeuert.has("wechsel"), "der Wechsel über der Natur (die Hysterese beidseits) blieb grün: die Wechsel-Wand"],
             [taktRot, "die Takt-Wand (Labor = Welt)"],
+            [fischRot, "der starre Fisch-Leib (Gier-Wippe 2,5 Hz ohne Körperwelle) blieb grün: die Wellen-Wand"],
+            [massenRot, "der Fisch ohne Volumen (der Bestand über 1,354 Dekaden) blieb grün: die Massen-Wand"],
             [bewegtFeuert === Object.keys(BEWEGUNG_BRUCH).length, "die Bewegungs-Wand (VERB_SOLL)"],
         ].find(([ok]) => !ok);
         urteilEnde(vakuoes, () => `\n❌ SELBST-TEST ROT — ${vakuoes[1]} ist vakuös.`, `\n✅ SELBST-TEST GRÜN — der Vor-Welle-Gang gleitet (${rot} Läufe über ${SCHWELLE}).`);

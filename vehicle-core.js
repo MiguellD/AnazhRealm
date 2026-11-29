@@ -86,14 +86,15 @@
                 clearcoatRoughness: 0.04,
                 envMapIntensity: 2.6,
             }),
-            glass: new THREE.MeshPhysicalMaterial({
+            // DIE SCHEIBE (fahrzeug-gestalt): Körper (die Tönung), Rauheit und Deckkraft — ihren Glanz trägt das Gesetz der
+            // Scheibe der Welt (welt-licht `scheibe`, F₀ aus der Zeile glas), dasselbe wie am Fenster des Hauses. Bis hier glich das
+            // Glas die Mischung mit eigenen Zahlen aus (Umgebung × 3, ein Klarlack auf dem Glas): ein zweiter Glanz neben dem der Welt.
+            glass: new THREE.MeshStandardMaterial({
                 color: 0x0a0f18,
                 metalness: 0,
                 roughness: 0.02,
                 transparent: true,
                 opacity: 0.42,
-                clearcoat: 1,
-                envMapIntensity: 3.0,
                 side: THREE.DoubleSide,
             }),
             // Die Paletten-Hex sind sRGB-Absichten (DAS FARB-GESETZ unten); die dunklen Stoffe liegen im Band der Natur
@@ -101,6 +102,13 @@
             tire: new THREE.MeshStandardMaterial({
                 color: 0x2a2c2f,
                 roughness: 0.85,
+                metalness: 0,
+                side: THREE.DoubleSide,
+            }),
+            // die Flanke (fahrzeug-gestalt): derselbe Gummi, glatt aus der Form gepresst — seidig statt rau wie die Lauffläche
+            flanke: new THREE.MeshStandardMaterial({
+                color: 0x2d2f32,
+                roughness: 0.6,
                 metalness: 0,
                 side: THREE.DoubleSide,
             }),
@@ -211,6 +219,7 @@
             paint: "metall",
             glass: "glas",
             tire: "stoff",
+            flanke: "stoff",
             rimM: "metall",
             rimD: "metall",
             cal: "stoff",
@@ -243,6 +252,7 @@
             paint: "lack",
             glass: "glas",
             tire: "gummi",
+            flanke: "gummi",
             rimM: "blank",
             rimD: "metall",
             steel: "metall",
@@ -340,6 +350,9 @@
         laterne: { color: 0xffe0a8, emissive: 0xffb45a, ei: 1.0, roughness: 0.3, metalness: 0, stoff: "licht", seh: "glut" },
         lichtKante: { color: 0xe6fbff, emissive: 0x9fe8ff, ei: 1.6, roughness: 0.25, metalness: 0, stoff: "licht", seh: "glut" },
         kanzel: { color: 0x1d3440, roughness: 0.05, metalness: 0.55, durch: 0.62, stoff: "glas", seh: "glas" }, // das Glas der Kanzel: getönt, spiegelnd
+        // das lohgegerbte Segeltuch (Eichenlohe färbt das Leinen rotbraun, das Segel der Ewer und Zillen); die Stoff-Tafel kennt
+        // kein Tuch — es trägt die Faser-Zeile leder, bis sie eins kennt (offen benannt, same.physik.flug#3)
+        segeltuch: { color: 0x8e5236, roughness: 0.92, metalness: 0, stoff: "leder", seh: "stoff" },
         // DER KÖRPER JEDER ZEIT (EPOCHE_GESETZ `koerper`): nur „heute" trägt den Lack des Samens — die Stufen davor und danach
         // tragen den Stoff ihrer Zeit, damit die Achse sich auf einen Blick liest (am 02.11. waren heute und Zukunft im selben
         // Azurblau kaum zu trennen): der Motorwagen das Wagengrün der Karosseriebauer (Uni, kein Metallic), die Zukunft eine
@@ -698,10 +711,31 @@
     // (Nabe, Speichen, Felgen-Kranz, Reifen-Band — Kutsche und früher Motorwagen) und die Kufe (der Schlitten, ohne Rad). Ihre
     // Stoffe liest jedes aus der Tafel der Stufe: rimM das Holz der Scheibe/Speichen, rimD die Nabe, tire das Band.
     const RAD_FREI_AUSSEN = 0.26;
+    // DIE BREITE DES RADS (fahrzeug-medium): die Lauffläche, auf der es steht — der Bau (makeWheel, zeitRad, kufen) und das Rad im
+    // Boden (`radImBoden` über exportDrive.rad) lesen dieselbe Zahl: der Gummi 0,22 m, die Bohlen-Scheibe 0,16, das Speichenrad mit
+    // seinem Band 0,09, der Läufer der Kufe 2 × 0,035.
+    const RAD_BREITE = Object.freeze({ gummi: 0.22, voll: 0.16, speiche: 0.09, kufeHalb: 0.035 });
+    function radBreite(P) {
+        if (P.rad === "kufe") return 2 * RAD_BREITE.kufeHalb;
+        return P.rad === "voll" ? RAD_BREITE.voll : P.rad === "speiche" ? RAD_BREITE.speiche : RAD_BREITE.gummi;
+    }
+    // DER REIFEN UNTER SEINER LAST (fahrzeug-gestalt, FAHR.reifen.kz): die Last W je Rad (`radLast` der Masse der Form —
+    // carPhys, dieselbe, die fahrGesetz dem Boden reicht), die Steifigkeit kz des Reifens (b, D), die Einfederung dz = W / kz und
+    // der freie Halbmesser rFrei = radR + dz (radR ist der statische: die Nabe steht ihn über dem Aufstand). Das starre Rad der
+    // Zeit, die Kufe und das Boot federn nicht (dz 0). REIN + THREE-frei; Kosten: eine Formel je Bau.
+    function reifenGestalt(P) {
+        if (P.rad === "voll" || P.rad === "speiche" || P.rad === "kufe" || P.rad === "keins")
+            return { W: 0, kz: Infinity, dz: 0, rFrei: P.radR };
+        const R = FAHR.reifen,
+            W = radLast(carPhys(P).kg, false),
+            kz = R.kz * Math.sqrt((radBreite(P) * 2 * P.radR) / (R.bezug.b * R.bezug.D)),
+            dz = W / kz;
+        return { W, kz, dz, rFrei: P.radR + dz };
+    }
     function zeitRad(P, os, M, rEcke) {
         const g = new THREE.Group();
         const r = rEcke || P.radR,
-            w = P.rad === "voll" ? 0.16 : 0.09,
+            w = radBreite(P),
             band = Math.max(0.018, r * 0.05);
         const tyre = new THREE.Mesh(new THREE.TorusGeometry(r - band / 2, band / 2, teil(6, 3), teil(36, 12)), M.tire);
         tyre.scale.z = w / band;
@@ -736,17 +770,22 @@
         g.add(nabe); // die Nabe (Bronze, Messing)
         return baugruppe("rad", [g]); // je Stoff EIN Mesh (die Speichen ein Zug)
     }
-    // Die Kufe: zwei Läufer unter dem Kasten, vorn hochgebogen, je drei Stützen zum Boden des Kastens (ySill).
+    // Die Kufe: zwei Läufer unter dem Kasten, vorn hochgebogen, je drei Stützen zum Boden des Kastens (ySill). Der Läufer liegt
+    // bis `flach` seiner Länge auf (dahinter biegt er auf) — die Auflage, die der Boden trägt (exportDrive.huelle.kufeL).
+    const KUFE_FLACH = 0.55;
+    function kufeLauf(S) {
+        const x0 = S.tailX + 0.08,
+            x1 = S.noseX + 0.05;
+        return { x0, x1, len: x1 - x0 };
+    }
     function kufen(H, P, M) {
         const g = new THREE.Group();
         const S = scal(H, P),
             hz = P.spur / 2;
-        const x0 = S.tailX + 0.08,
-            x1 = S.noseX + 0.05,
-            len = x1 - x0;
+        const { x0, x1, len } = kufeLauf(S);
         for (const sd of [-1, 1]) {
-            const lauf = Bsub((x0 + x1) / 2, 0.025, sd * hz, len / 2, 0.025, 0.035, M.rimM, teil(16, 6), 1);
-            bend(lauf, "x", "y", (u) => (u > 0.55 ? Math.pow((u - 0.55) / 0.45, 2) * 0.32 : 0));
+            const lauf = Bsub((x0 + x1) / 2, 0.025, sd * hz, len / 2, 0.025, RAD_BREITE.kufeHalb, M.rimM, teil(16, 6), 1);
+            bend(lauf, "x", "y", (u) => (u > KUFE_FLACH ? Math.pow((u - KUFE_FLACH) / 0.45, 2) * 0.32 : 0));
             g.add(lauf); // der Läufer, vorn aufgebogen
             for (const f of [0.15, 0.5, 0.82]) {
                 const x = x0 + len * f * 0.92;
@@ -755,25 +794,33 @@
         }
         return g;
     }
+    // Das Rad zweier Teile: `dreht` rollt (die Felge mit Speichen, Bett, Scheibe, Nabe), `steht` hängt an der Nabe (lenkt und
+    // federt, rollt nie) — der Luft-Reifen ist um die Achse rund, sein Aufstand liegt immer unten. Das starre Rad der Zeit
+    // dreht ganz (`steht` null).
     function makeWheel(P, os, ctx, rEcke) {
         const M = (ctx && ctx.M) || materials();
-        if (P.rad === "voll" || P.rad === "speiche") return zeitRad(P, os, M, rEcke);
+        if (P.rad === "voll" || P.rad === "speiche") return { dreht: zeitRad(P, os, M, rEcke), steht: null };
         const g = new THREE.Group();
-        const w = 0.22,
+        const w = radBreite(P),
             r = P.radR;
         const rimLip = r * 0.66,
             hubR = r * 0.18,
             Rin = r * 0.2,
             Rout = r * 0.6;
-        // Reifen: offene Lauffläche + zwei Flanken-Ringe (Felge sichtbar). Der Scheitel der getonnten Lauffläche IST der Rad-Radius
-        // (die Nabe steht radR über dem Aufstand, die Rolle ist Weg/radR); die Schulter liegt um die Tonne darunter, die Flanke
-        // endet an ihr. Bis Gelände H5 wölbte die Tonne über radR hinaus: der Reifen stand 0,12 · radR (4 cm) im Boden (K8 rad).
+        // DER REIFEN UNTER SEINER LAST (fahrzeug-gestalt): drei Stoffe — die Lauffläche (tire, rauer Gummi), die Flanke
+        // (flanke, der glatt gepresste Gummi) und die Felge (rimM, unten). Die getonnte Lauffläche wölbt bis zum FREIEN
+        // Halbmesser rFrei = radR + dz (`reifenGestalt`: dz = W / kz, W die Last je Rad, mit der das Rad im Boden einsinkt) und
+        // liegt unter der Nabe auf der Sehne radR flach: der Aufstand, auf dem der Wagen steht (die Nabe radR darüber, die Rolle
+        // Weg/radR). Die Schulter liegt um die Tonne unter dem Scheitel, die Flanke endet an ihr. Bis hier wölbte der Reifen
+        // kreisrund bis radR und rollte mit der Felge: kein Aufstand, der Wagen stand auf einer Linie.
         const tonne = 0.12;
-        g.add(crownedTread(r, w, tonne, M.tire));
+        const RG = reifenGestalt(P);
+        const reifen = new THREE.Group();
+        reifen.add(crownedTread(RG.rFrei, w, tonne, M.tire, r));
         for (const s of [-1, 1]) {
-            const sw = new THREE.Mesh(new THREE.RingGeometry(rimLip, r / (1 + tonne), teil(36, 12)), M.tire);
+            const sw = new THREE.Mesh(new THREE.RingGeometry(rimLip, RG.rFrei / (1 + tonne), teil(36, 12)), M.flanke);
             sw.position.z = (s * w) / 2;
-            g.add(sw);
+            reifen.add(sw);
         }
         // Felgenbett + Bremsscheibe (dreht mit)
         const barrel = new THREE.Mesh(new THREE.CylinderGeometry(rimLip, rimLip, w * 0.84, teil(36, 12), 1, true), M.rimM);
@@ -872,13 +919,14 @@
             kante.position.z = os * w * 0.47;
             g.add(kante);
         }
-        return g;
+        return { dreht: g, steht: reifen };
     }
     function buildWheels(H, P, ctx) {
         const M = (ctx && ctx.M) || materials();
         const corners = (ctx && ctx.corners) || [];
         const g = new THREE.Group();
         corners.length = 0;
+        if (P.rad === "keins") return g; // das Boot trägt sein Wasser, kein Rad (fahrzeug-gattung)
         if (P.rad === "kufe") {
             g.add(kufen(H, P, M)); // der Schlitten gleitet: keine Ecke dreht, keine lenkt
             return g;
@@ -902,7 +950,8 @@
             spin.userData.radDreht = true;
             hub.add(spin);
             const rad = makeWheel(P, Math.sign(p[2]), ctx, p[1]);
-            spin.add(TOPO[P.topo] && !zeit ? baugruppe("rad", [rad]) : rad); // die Gestalt der Zeit: je Stoff EIN Mesh
+            spin.add(TOPO[P.topo] && !zeit ? baugruppe("rad", [rad.dreht]) : rad.dreht); // die Gestalt der Zeit: je Stoff EIN Mesh
+            if (rad.steht) hub.add(TOPO[P.topo] ? baugruppe("reifen", [rad.steht]) : rad.steht); // der Reifen rollt nicht (fahrzeug-gestalt)
             if (!zeit) {
                 const cal = box(0.05, P.radR * 0.24, 0.085, M.cal);
                 cal.position.set(0, P.radR * 0.5, -Math.sign(p[2]) * 0.07);
@@ -988,8 +1037,9 @@
         const coke = P.coke || 0;
         let zx = 1;
         if (coke > 0) {
-            const xF0 = fAx + P.radR + 0.05,
-                xR0 = rAx - P.radR - 0.05;
+            const rFrei = reifenGestalt(P).rFrei; // die Taille beginnt hinter dem freien Reifen (fahrzeug-gestalt)
+            const xF0 = fAx + rFrei + 0.05,
+                xR0 = rAx - rFrei - 0.05;
             if (x > xF0) {
                 const f = Math.min(1, (x - xF0) / Math.max(0.05, noseX - xF0));
                 zx = 1 - coke * f * f;
@@ -1083,8 +1133,9 @@
         return me;
     }
     // getonnte Lauffläche: Radius wölbt zur Mitte (Tonnenprofil), Schultern runden ab — echter Reifen statt gerader Zylinder;
-    // der Scheitel trägt den Radius r, die Schulter r / (1 + crown).
-    function crownedTread(r, w, crown, m) {
+    // der Scheitel trägt den Radius r, die Schulter r / (1 + crown). `flach` (fahrzeug-gestalt): unter der Nabe liegt die
+    // Lauffläche auf der Sehne in diesem Abstand auf (der Aufstand unter Last; die Geometrie-z ist nach der Drehung −y des Rads).
+    function crownedTread(r, w, crown, m, flach) {
         const g = new THREE.CylinderGeometry(r, r, w, teil(40, 14), teil(8, 2), true);
         const pos = g.attributes.position;
         for (let i = 0; i < pos.count; i++) {
@@ -1093,7 +1144,7 @@
                 z = pos.getZ(i);
             const f = (1 + crown * (1 - Math.pow((2 * y) / w, 2))) / (1 + crown);
             pos.setX(i, x * f);
-            pos.setZ(i, z * f);
+            pos.setZ(i, flach > 0 ? Math.min(z * f, flach) : z * f);
         }
         g.computeVertexNormals();
         const me = new THREE.Mesh(g, m);
@@ -1391,9 +1442,12 @@
         // Haut trägt kein Glashaus (Dach, Säulen, Scheiben), der Kasten endet am Gürtel
         const radFrei = !!P.radFrei,
             offen = P.haut === "offen";
+        // der Radlauf umschließt den FREIEN Reifen (fahrzeug-gestalt: rFrei = radR + dz, `reifenGestalt`) — die Nabe steht radR
+        // über dem Aufstand, der Scheitel des Reifens rFrei über ihr
+        const rFrei = reifenGestalt(P).rFrei;
         const t = 0.025,
             cwK = bw - 0.015,
-            archHalf = radFrei ? 0 : P.radR * 1.18,
+            archHalf = radFrei ? 0 : rFrei * 1.18,
             hz = P.spur / 2,
             clr = hz - 0.135;
         const yC = (ySill + yBelt) / 2,
@@ -1425,7 +1479,7 @@
             for (const ax of [fAx, rAx]) {
                 const d = Math.abs(xx - ax);
                 if (d < archHalf) {
-                    const archTopV = Math.max(yBelt + 0.015, 2 * P.radR + wheelClearance(P, ax, ax === fAx).gap); // Scheitel: Freigang aus LIVE-Nickphysik (deckt Bremstauchen+Squat)
+                    const archTopV = Math.max(yBelt + 0.015, P.radR + rFrei + wheelClearance(P, ax, ax === fAx).gap); // Scheitel: Freigang aus LIVE-Nickphysik (deckt Bremstauchen+Squat)
                     y = Math.max(y, yBelt + (archTopV - yBelt) * (1 - Math.pow(d / archHalf, 2)));
                 }
             }
@@ -1486,7 +1540,7 @@
                 // Freiraum GEMESSEN aus der LIVE-Fahrphysik: Nicktauchen+Squat (vertikal) · Einlenk-Schwenk+Wanken (inboard) — keine 1-g-Schaetzung
                 const WC = wheelClearance(P, x, isFront);
                 const archGap = WC.gap; // Spalt zum Rad = Bremstauchen+Squat+Reserve (aMax, ζ-Ueberschwingen)
-                const archTopV = Math.max(yBelt + 0.015, 2 * P.radR + archGap),
+                const archTopV = Math.max(yBelt + 0.015, P.radR + rFrei + archGap),
                     humpRise = archTopV - yBelt; // Bogenscheitel über dem Rad
                 {
                     const iwT = yBelt + humpRise + 0.04,
@@ -1534,8 +1588,8 @@
                 const tHalf = 0.115,
                     zTin = Math.max(clr + 0.005, hz - tHalf),
                     zTo = bw + 0.024; //   Reifenfenster (z) — voll (Bogen ist Master, wird NICHT geschrumpft)
-                const wF = x + P.radR + 0.01,
-                    wB = x - P.radR - 0.01; //   Reifen-Vorder-/Hinterkante
+                const wF = x + rFrei + 0.01,
+                    wB = x - rFrei - 0.01; //   Reifen-Vorder-/Hinterkante (der freie Reifen)
                 const par = (xx) => yBelt + humpRise * (1 - Math.pow((xx - x) / archHalf, 2)); //   Bogen-Parabel
                 // ── RADLAUF-KOTFLÜGEL: gebogene Streifen entlang par (statt ~30 Box-Segmenten) ──
                 const NA = Math.max(34, Math.round(archHalf * 72)),
@@ -1777,7 +1831,7 @@
         }
         // ── KULTUR Haltung: Heckflügel (aggressiv) + Seitenschweller ──
         {
-            const aH = P.radR * 1.18; // Radhaus-Halbbreite (für saubere Skirt-Länge zwischen den Rädern)
+            const aH = rFrei * 1.18; // Radhaus-Halbbreite (für saubere Skirt-Länge zwischen den Rädern)
             if ((P.heck || "stufe") !== "steil" && P.cGrille === "hex" && cSta > 0.7) {
                 const wy = yBelt + 0.135,
                     wx = tailX + 0.05,
@@ -1932,7 +1986,7 @@
         } // Radloch ausgespart
         for (const ax of radFrei ? [] : [fAx, rAx]) {
             const isFront = ax === fAx; // RADLAUF-BROW: EIN glatter Bogen je Seite (ersetzt 26 Facetten-Boxen → keine Treppe), folgt archShoulderY
-            const humpRise = Math.max(0.015, 2 * P.radR + wheelClearance(P, ax, isFront).gap - yBelt),
+            const humpRise = Math.max(0.015, P.radR + rFrei + wheelClearance(P, ax, isFront).gap - yBelt),
                 NB = Math.max(34, Math.round(archHalf * 72));
             for (const sd of [-1, 1]) {
                 const brow = Bsub(ax, yBelt, sd * (bw + 0.006), archHalf, 0.016, 0.022, bodyMat, NB, 1);
@@ -2214,7 +2268,7 @@
             zugtier = P.antrieb === "zugtier",
             offen = P.haut === "offen";
         const cwK = bw - 0.015,
-            archHalf = radFrei ? 0 : P.radR * 1.18,
+            archHalf = radFrei ? 0 : reifenGestalt(P).rFrei * 1.18, // der Radlauf um den freien Reifen (buildSkin)
             gaps = radFrei
                 ? []
                 : [
@@ -3070,7 +3124,772 @@
         aussen.add(baugruppe("kanzel", [glas]));
         return { innen, aussen };
     }
-    const TOPO = { kutsche: bauKutsche, motorwagen: bauMotorwagen, kanzel: bauKanzel };
+    // ════════════════════════════════════════════════════════════════════
+    // DIE GATTUNGEN OHNE MOTOR UND AUF DEM WASSER (fahrzeug-gattung, rein additiv — Karte 2 mensch.fahrzeug.gestalt#1): das Boot
+    //   und der Leiterwagen fallen aus DEMSELBEN Gesetz wie jeder Wagen — ein Rezept (PRESETS), ein P durch den EINEN Durchgang
+    //   (`epocheForm` → `gattungForm`), ein Bau (`baueFahrzeug` → TOPO), dieselben Hardpoints, dieselbe Hülle für den Wirt. Was
+    //   das Boot vom Wagen trennt, ist der Träger: kein Rad (`rad: "keins"`), der Auftrieb des Rumpfs (`bootRumpf`); was den
+    //   Leiterwagen trennt, der Antrieb: der Muskel des Zugtiers (`muskel`), Speichenräder mit Nabe, Felge und Reifen.
+    // ════════════════════════════════════════════════════════════════════
+    // DAS GESETZ DES RUMPFS: die Gestalt ist eine FUNKTION ihrer Eingänge, nie eine Liste von Kästen. Eingänge: `welle` (die
+    // signifikante Wellenhöhe Hs des Gewässers, m — der Wirt rechnet sie aus der Streichlänge am Ort, `bootWelle`), `last`
+    // (Zuladung, kg) und `brett` (die breiteste Planke, die der Stamm am Ort hergibt, m). Daraus fällt die FORM:
+    //   ruhiges Wasser (Hs ≤ spitzAb)  der KAHN — Plattboden aus breiten Brettern, ein Brett je Seite im Winkel 110° zum Boden,
+    //                                  die Enden als „Heb“ aufgebogen (läuft auf das flache Ufer auf), Kopfbrett statt Steven,
+    //                                  Bodenwrangen, Raum zwischen den Duchten (Fischerschelch vom Main, Keweloh DSA 18/19)
+    //   welliges Wasser (Hs > spitzAb) das SPITZBOOT — Kiel und Steven an beiden Enden, schmale Planken in Klinker (der gebogene
+    //                                  Rumpf verlangt sie), Spanten, Riemen in Dollen (Imsumer Boot, Sahr DSA 2; Hardangerboot)
+    // und ihr MASS:
+    //   Länge     Kahn 2 · hebM + n · raumM, Spitzboot endM + n · sitzM (n = ⌈last / person⌉ Duchten)
+    //   Tiefgang  T = Δ / (ρ_Wasser · L_wl · B_boden · Cb) — Archimedes; der Boden ist so breit, wie die Bretter ihn legen
+    //   Seite     Gänge = ⌈(T + max(fMin, Hs)) / (w · cos flare)⌉ — der Bord steht über der Welle; die Seitenhöhe IST die Zahl
+    //             der Gänge × ihre Breite (w = brett am Kahn, klinkerM am Spitzboot); der Freibord f = D − T fällt heraus
+    //   Masse     die Bretter selbst (Fläche × Dicke × ρ_Holz) × beiwerk — zwei Runden fixieren T
+    // Das Band (gemessen): Schelch 8,17–8,36 m lang, 1,04–1,16 m breit, Boden 0,66 m, Seite EIN Brett 0,43 m × 25 mm im Winkel
+    // 110°, Seitenhöhe 0,39 m, an den Enden 7–8 cm, Heb 1,85–2,3 m lang und 0,49–0,55 m aufgebogen, Kopf 0,22–0,34 m breit,
+    // Duchten 0,2 × 0,03 m 0,1 m unter dem Bord, Wrangen 0,2 × 0,03 m (Keweloh 1995/1996); Imsum: Spantabstand 0,75–0,9 m,
+    // Planken 1–2 cm in 5–6 Gängen; Hardanger 5,6 m mit 2 Ruderern, Sunnfjord 6,6 m mit 4 (Sahr 1978); Riemen = (halbe
+    // Dollen-Spannweite) · 25/7 (Leather, Glen-L). ANNAHMEN (unbelegt, beim Namen): fMin, beiwerk, spitzAb, sitzM, cb.
+    const BOOT_GESETZ = Object.freeze({
+        rhoWasser: 1000, // kg/m³
+        rhoHolz: 700, // kg/m³, Eiche lufttrocken (der Schelch: alle Teile Eiche)
+        brettM: 0.43, // m, das Seitenbrett des Schelchs (EIN Brett je Seite)
+        bodenK: 1.55, // der Boden ÷ ein Brett (0,66 ÷ 0,43: der Boden aus anderthalb Breiten)
+        klinkerM: 0.15, // m, die Planke des gebogenen Rumpfs (Imsum: 0,65–0,9 m in 5–6 Gängen)
+        kahnT: 0.025, // m, das Brett des Kahns
+        klinkerT: 0.016, // m, die Planke des Klinkers
+        person: 80, // kg je Sitzendem
+        raumM: 1.43, // m Raum je Ducht im Kahn ((8,27 − 2 · 2,0) ÷ 3)
+        hebM: 2.0, // m, die Länge der aufgebogenen Enden
+        aufM: 0.52, // m, wie weit der Boden an den Enden aufbiegt
+        kopfM: 0.28, // m, die Breite des Kopfs
+        endeM: 0.08, // m, die Seitenhöhe an den Enden
+        sitzM: 1.0, // m je Ducht im Spitzboot (Hardanger 5,6 m / 2, Sunnfjord 6,6 m)
+        endM: 3.6, // m Bug und Heck des Spitzboots zusammen
+        cb: 0.65, // Völligkeit des Plattbodens (ANNAHME)
+        lwl: 0.85, // Länge der Wasserlinie ÷ L (ANNAHME)
+        flareKahn: 0.35, // rad: 110° zum Boden
+        flareSpitz: 0.6, // rad: die ausfallende Seite des Klinkers (Hardanger 1,5 m breit über 0,5 m Höhe)
+        fMin: 0.2, // m kleinster Freibord über ruhigem Wasser (ANNAHME)
+        spitzAb: 0.3, // m Hs: darüber das Spitzboot (Kategorie D der EU 2013/53: Hs ≤ 0,3 m ist geschütztes Wasser)
+        beiwerk: 1.3, // Spanten, Duchten, Dollbord, Steven je Brett (ANNAHME)
+        spantM: 0.8, // m Spantabstand des Klinkers (Imsum 0,75–0,9)
+        wrangeM: 1.2, // m Abstand der Bodenwrangen des Kahns (Zahl 2–6, Keweloh)
+        dolleM: 0.28, // m, die Dolle hinter der Hinterkante der Ruderducht
+        kielM: 0.05, // m, der Kiel des Spitzboots unter dem Boden
+        wind: 8, // m/s Bemessungswind (Bft 4 an seiner Obergrenze, Kategorie D)
+    });
+    // DIE WELLE DES GEWÄSSERS (JONSWAP, Hasselmann 1973 — die Wind-See bei begrenzter Streichlänge): g·Hs/U² = 0,0016 · (g·F/U²)^½,
+    // gedeckelt bei der ausgereiften See g·Hs/U² = 0,243. F = die Streichlänge über dem Wasser (m), U = der Wind (m/s). Leser: der
+    // Wirt am Anleger (die Weite des Wassers vor dem Steg: Boot und Steg lesen dieselbe Welle), die Linse.
+    function bootWelle(F, U) {
+        const u = U > 0 ? U : BOOT_GESETZ.wind,
+            g = FAHR.G;
+        const hs = 0.0016 * u * Math.sqrt(Math.max(0, F) / g);
+        return Math.min(hs, (0.243 * u * u) / g);
+    }
+    function bootRumpf(P) {
+        const K = BOOT_GESETZ;
+        const hs = Number.isFinite(P && P.welle) ? Math.max(0, P.welle) : 0.1;
+        const last = Number.isFinite(P && P.last) ? Math.max(0, P.last) : 200;
+        const brett = Number.isFinite(P && P.brett) && P.brett > 0.1 ? P.brett : K.brettM;
+        const spitz = hs > K.spitzAb;
+        const duchten = Math.max(1, Math.min(5, Math.ceil(last / K.person - 1e-9)));
+        const L = spitz ? K.endM + duchten * K.sitzM : 2 * K.hebM + duchten * K.raumM;
+        const flare = spitz ? K.flareSpitz : K.flareKahn,
+            w = spitz ? Math.min(brett, K.klinkerM) : brett,
+            t = spitz ? K.klinkerT : K.kahnT,
+            Bb = K.bodenK * brett,
+            lwl = L * K.lwl,
+            f0 = Math.max(K.fMin, hs);
+        let masse = 100,
+            T = 0.1,
+            gaenge = 1,
+            D = 0.4;
+        for (let k = 0; k < 3; k++) {
+            T = (masse + last) / (K.rhoWasser * lwl * Bb * K.cb);
+            gaenge = Math.max(1, Math.ceil((T + f0) / (w * Math.cos(flare)) - 1e-9));
+            D = gaenge * w * Math.cos(flare) * (spitz ? 0.85 : 1); // der Klinker verliert die Überlappung
+            if (spitz && D < T + f0) D = T + f0;
+            masse = L * 0.85 * (Bb + (2 * D) / Math.cos(flare)) * t * K.rhoHolz * K.beiwerk;
+        }
+        const B = Bb + 2 * Math.tan(flare) * D;
+        const Tleer = masse / (K.rhoWasser * lwl * Bb * K.cb); // leer am Steg taucht er nur so tief, wie seine Masse verlangt
+        return {
+            form: spitz ? "spitz" : "kahn",
+            L, B, Bb, D, T, f: D - T, hs, last, brett, masse, Tleer, duchten, gaenge, flare, t, w,
+            sprung: spitz ? 0.14 + 0.4 * f0 : 0,
+            kiel: spitz ? K.kielM : 0,
+        };
+    }
+    // DIE FORM DER GATTUNG im EINEN Durchgang (nach der Zeit, vor der Kabine): das Boot schreibt sein Maß in die Felder, die jeder
+    // Leser des Wagens liest (Länge über radstand und Überhänge, die halbe Breite des Bords als bw, der Bord als Gürtel, die
+    // Enden als Dach) — die Hülle des Wirts (`exportDrive.huelle`) und der Bau stehen auf DEMSELBEN Rumpf. Ohne Gattung
+    // geht DASSELBE Objekt durch (byte-gleich).
+    function gattungForm(P) {
+        if (!P || P.topo !== "boot") return P;
+        const R = bootRumpf(P),
+            ende = R.form === "kahn" ? BOOT_GESETZ.aufM + BOOT_GESETZ.endeM : R.D + R.sprung;
+        return Object.assign({}, P, {
+            radstand: R.L * 0.6,
+            ueberhangV: R.L * 0.2,
+            ueberhangH: R.L * 0.2,
+            spur: R.B - 0.26,
+            fahrhoehe: R.kiel,
+            guertel: R.kiel + R.D,
+            dach: R.kiel + Math.max(R.D + 0.1, ende),
+            kabineMitte: 0,
+            kabineLaenge: R.L * 0.5,
+            rumpf: R,
+        });
+    }
+    // ── DER RUMPF IM WASSER UND DAS SEGEL (same.physik.flug#3 „Schwimmen und Segeln: Auftrieb und Widerstand in Wasser und Wind“,
+    // rein additiv — ohne `rumpf` im Fahr-Satz byte-gleich). Schwimmt der Rumpf (die Tiefe des Wirts e.tiefe > 0), trägt ihn das
+    // Wasser, nie ein Reifen: längs der Reib-Widerstand der benetzten Haut (ITTC 1957: C_F = 0,075 / (log Re − 2)², × die
+    // Formzahl 1 + k), quer der Lateralplan als Flügel kleiner Streckung (Jones 1946: C_L = π/2 · Λ · λ, Λ = 2 T / L — der Spiegel
+    // der Wasserfläche verdoppelt die Tiefe) und sein Querstrom (C_D 1), dazu das Seitenschwert als Flügel (C_L = 2π Λ / (Λ + 2)
+    // · λ, sein induzierter Widerstand C_L² / (π Λ e) zieht längs). Das Wellen-Tal begrenzt die Verdränger-Fahrt bei der Froude-
+    // Zahl 0,4 (die Rumpfgeschwindigkeit 0,4 · √(g L_wl): die Welle des Rumpfs ist so lang wie er). Das Segel (Spritsegel, das
+    // Segel des Kahns auf Elbe und Havel, mit Seitenschwertern — Ewer, Zille): Fläche aus der Verdrängung (SA/D = A / V^⅔ = 16,
+    // das Fahrtenboot nach Brewer, Understanding Boat Design, 16–18), Höhe aus der Streckung h² / A = 2; seine Beiwerte nach
+    // Marchaj (Aero-Hydrodynamics of Sailing, 1979: das Una-Segel C_L max ≈ 1,4 bei α ≈ 25°, vor dem Wind C_D ≈ 1,3): angelegt
+    // C_L = 2π α / (1 + 2 / Λ) bis C_L max, C_D = C_D0 + C_L² / (π Λ e); abgerissen die Platte C_N = 1,3 sin α. Der Segler trimmt
+    // die Schot auf den größten Vortrieb, den sein Aufrichten trägt: das Krängen F_quer · h_DP bleibt unter dem Moment, bei dem
+    // der Bord das Wasser schöpft (Form: Δ g BM sin φ, die Mannschaft auf der hohen Kante: Last · g · B/2 · cos φ, φ_max =
+    // atan(Freibord / (B/2))). Daraus wächst die Polare: gegen den Wind kein Vortrieb (der Winkel der Widerstände von Segel und
+    // Rumpf, Lanchester), am Wind und raum die Fahrt. ANNAHMEN (unbelegt, beim Namen): formK, schwertAnteil (Laser 0,25 m² auf
+    // 7,06 m² Segel: 3,5 %), ceHoch, ruderTau, ruderDreh. Offen: die Krängung im Bild, das Wellen-Spektrum statt des Tals.
+    const SEGEL_GESETZ = Object.freeze({
+        sad: 16, // Segelfläche ÷ Verdrängung^⅔ (Brewer 16–18)
+        streckung: 2, // h² / A des Spritsegels
+        clMax: 1.4, // Marchaj: Una-Segel
+        alphaAb: 0.44, // rad: der Abriss bei α ≈ 25°
+        cd0: 0.05, // Profil und Mast
+        oswald: 0.8, // e des induzierten Widerstands
+        cnPlatte: 1.3, // die abgerissene Platte, vor dem Wind C_D ≈ 1,3
+        schotMax: 1.48, // rad: der Baum bis 85° aus der Mitte
+        trimmSchritte: 24, // die Stufen der Schot, über die der Segler sucht
+        ceHoch: 0.42, // der Druckpunkt über dem Hals ÷ Vorliek (ANNAHME)
+        schwertAnteil: 0.04, // Seitenschwert ÷ Segelfläche (ANNAHME, Laser 3,5 %)
+        schwertStreckung: 2.5, // Tiefe ÷ Sehne des Schwerts
+        nu: 1.14e-6, // m²/s: das Süßwasser bei 15 °C (ITTC)
+        formK: 0.25, // 1 + k des Plattbodens (ANNAHME)
+        cdQuer: 1.0, // der Querstrom am Lateralplan
+        fnRumpf: 0.4, // die Froude-Zahl der Rumpfgeschwindigkeit
+        ruderTau: 0.6, // s: die Gier folgt dem Ruder (ANNAHME)
+        ruderDreh: 0.3, // rad/s: der Ruderer dreht das stehende Boot mit einem Riemen (ANNAHME)
+    });
+    // DAS SEGEL EINES RUMPFS (`P.segel` > 0 trägt eins): Fläche, Vorliek, Hals über dem Wasser, Höhe des Druckpunkts über der Mitte
+    // des Lateralplans und das Seitenschwert — EINE Quelle für den Bau (`bauBoot`) und die Fahrt (`bootFahrt`). Ohne Segel null.
+    function bootSegel(R, P) {
+        if (!(P && P.segel > 0)) return null;
+        const S = SEGEL_GESETZ;
+        const V = (R.masse + R.last) / BOOT_GESETZ.rhoWasser;
+        const A = S.sad * Math.pow(V, 2 / 3),
+            h = Math.sqrt(S.streckung * A);
+        const schwert = S.schwertAnteil * A;
+        return { A, h, hals: R.kiel + R.D, ceY: R.kiel + R.D + S.ceHoch * h, schwert, schwertTief: Math.sqrt(S.schwertStreckung * schwert) };
+    }
+    // DIE FAHRT DES RUMPFS (Leser: `exportDrive.rumpf` → `fahrGesetz.rumpf` → der Fahr-Schritt): je Masse die Beiwerte des Wassers
+    // und des Winds, die das Gesetz oben nennt. m = Rumpf + Last (die Mannschaft, für die er gebaut ist).
+    function bootFahrt(P) {
+        const R = P.rumpf || bootRumpf(P),
+            S = SEGEL_GESETZ,
+            rho = BOOT_GESETZ.rhoWasser,
+            g = FAHR.G;
+        const m = R.masse + R.last,
+            lwl = R.L * BOOT_GESETZ.lwl,
+            T = R.T + R.kiel;
+        const haut = lwl * (R.Bb + 2 * T); // die benetzte Haut des Plattbodens
+        const lp = lwl * T,
+            lamH = (2 * T) / lwl; // der Lateralplan und seine gespiegelte Streckung
+        const Sg = bootSegel(R, P);
+        const lamS = 2 * S.schwertStreckung; // das Schwert am Spiegel der Wasserfläche
+        const aS = Sg ? (2 * Math.PI * lamS) / (lamS + 2) : 0;
+        // das Aufrichten am Kipp-Winkel (der Bord am Wasser): Form + Mannschaft auf der hohen Kante
+        const phi = Math.atan(Math.max(0.01, R.D - R.T) / (R.B / 2));
+        const bm = (R.Bb * R.Bb) / (12 * Math.max(0.01, R.T));
+        const aufrichten = m * g * bm * Math.sin(phi) + R.last * g * (R.B / 2) * Math.cos(phi);
+        const Z = muskel(P.antrieb); // der Ruderer: seine Kraft und Leistung auf DIESE Masse (carPhys rechnet sie aufs Gleiten)
+        return {
+            m,
+            // die Wasserlinie über der Unterkante des Kiels (Archimedes des Rumpfs mit seiner Last, `bootRumpf` T) und der Anteil
+            // der Seitenhöhe, den sie taucht — der Wirt legt den Rumpf daran ins Wasser (`_fahrzeugGestalt`), nie an eine Hülle aus Blech
+            linie: R.kiel + R.T,
+            anteil: R.T / R.D,
+            ruder: Z && Z.zug ? { a: (Z.zug.tiere * Z.zug.kraftN) / m, p: (Z.zug.tiere * Z.zug.leistungW) / m } : null,
+            lwl,
+            kHaut: (0.5 * rho * haut * (1 + S.formK)) / m, // × C_F(Re) · v²
+            kLift: (0.5 * rho * (lp * (Math.PI / 2) * lamH + (Sg ? Sg.schwert * aS : 0))) / m, // × |v| · v_quer
+            kQuer: (0.5 * rho * lp * S.cdQuer) / m, // × |v_quer| · v_quer
+            kInd: Sg ? (0.5 * rho * Sg.schwert * aS * aS) / (Math.PI * lamS * SEGEL_GESETZ.oswald) / m : 0, // × v_quer² längs
+            vmax: S.fnRumpf * Math.sqrt(g * lwl),
+            // der Hebel des Krängens: vom Druckpunkt des Segels über der Wasserlinie (y = 0 ist die Unterkante des Kiels, die
+            // Wasserlinie liegt bei T) zum Druckpunkt des Schwerts darunter (0,45 seiner Tiefe)
+            segel: Sg ? { A: Sg.A, fMax: aufrichten / (Sg.ceY - T + 0.45 * Sg.schwertTief) } : null,
+            // DIE KRÄNGUNG (Leser: `fahrRumpf` → z.krang → die Wank-Feder in `fahrStand` → das Bild): das Aufrichten der Form
+            // (m · g · BM, × sin φ) und der Mannschaft auf der hohen Kante (× cos φ), der Kipp-Winkel (der Bord am Wasser) und der
+            // Hebel des Segels — dieselben Größen, aus denen `segel.fMax` steht
+            kraeng: { form: m * g * bm, mann: R.last * g * (R.B / 2), kipp: phi, arm: Sg ? Sg.ceY - T + 0.45 * Sg.schwertTief : 0 },
+            // die Form, aus der die Welle steht (`rumpfWelleGesetz` rechnet ihre Beiwerte in `fahrGesetz` — die Potenzen der
+            // Regression stehen nie im Rezept: Browser und node rechnen Math.pow nicht bit-gleich, der Umschlag ist eingefroren)
+            welleForm: { L: lwl, B: R.Bb + 2 * Math.tan(R.flare) * R.T, Bb: R.Bb, T: R.T, V: m / rho },
+        };
+    }
+    // DER WELLEN-WIDERSTAND DES RUMPFS (Holtrop & Mennen 1982, „An approximate power prediction method“, ISP 29; Holtrop 1984,
+    // „A statistical re-analysis of resistance and propulsion data“, ISP 31 — die Regression über 334 Modelle): unter Fn 0,40
+    // R_W = c1·c2·c5·∇·ρ·g·exp(m1·Fn^d + m4·cos(λ·Fn⁻²)) mit m4 = c15·0,4·exp(−0,034·Fn^−3,29), über Fn 0,55 dieselbe Form mit c17 und
+    // m3, dazwischen die Gerade der beiden (Holtrop 1984). Der Rumpf liefert L (Wasserlinie), B (Breite in ihr: Boden + Ausfall), T, ∇;
+    // C_M ist das Trapez seines Spants, C_B = ∇ ÷ (L·B·T), C_P = C_B ÷ C_M. ANNAHMEN: C_WP = (1 + 2·C_B) ÷ 3 (Schneekluth), lcb 0
+    // (der Rumpf ist vorn wie hinten), kein Wulst (c2 = 1), kein getauchter Spiegel (c5 = 1: die Enden des Kahns biegen auf, das
+    // Spitzboot hat Steven). Gültig nach der Regression für L/B 3,9–15 und C_P 0,55–0,85 — der Kahn 9,1 / 0,60, das Spitzboot
+    // 6,4 / 0,56. F = `bootFahrt.welleForm` → die Beiwerte je Masse (∇·ρ·g ÷ m = g; Leser: `rumpfWelle` im Fahr-Schritt).
+    function rumpfWelleGesetz(F) {
+        const g = FAHR.G,
+            { L, B, T, V } = F;
+        const CM = (F.Bb + B) / (2 * B),
+            CB = V / (L * B * T),
+            CP = CB / CM,
+            CWP = (1 + 2 * CB) / 3,
+            LR = L * (1 - CP),
+            BL = B / L,
+            LV = (L * L * L) / V;
+        const iE =
+            1 +
+            89 *
+                Math.exp(
+                    -Math.pow(L / B, 0.80856) *
+                        Math.pow(1 - CWP, 0.30484) *
+                        Math.pow(1 - CP, 0.6367) *
+                        Math.pow(LR / B, 0.34574) *
+                        Math.pow((100 * V) / (L * L * L), 0.16302)
+                );
+        const c7 = BL < 0.11 ? 0.229577 * Math.pow(BL, 0.33333) : BL < 0.25 ? BL : 0.5 - 0.0625 / BL;
+        const c16 = CP < 0.8 ? 8.07981 * CP - 13.8673 * CP * CP + 6.984388 * CP * CP * CP : 1.73014 - 0.7067 * CP;
+        return {
+            gL: g * L,
+            a1: g * 2223105 * Math.pow(c7, 3.78613) * Math.pow(T / B, 1.07961) * Math.pow(90 - iE, -1.37565), // c1 · g
+            m1: (0.0140407 * L) / T - (1.75254 * Math.cbrt(V)) / L - 4.79323 * BL - c16,
+            a17: g * 6919.3 * Math.pow(CM, -1.3346) * Math.pow(V / (L * L * L), 2.00977) * Math.pow(Math.max(0, L / B - 2), 1.40692),
+            m3: -7.2035 * Math.pow(BL, 0.326869) * Math.pow(T / B, 0.605375),
+            c15: LV < 512 ? -1.69385 : LV < 1726.91 ? -1.69385 + (L / Math.cbrt(V) - 8) / 2.36 : 0,
+            lam: L / B < 12 ? 1.446 * CP - 0.03 * (L / B) : 1.446 * CP - 0.36,
+        };
+    }
+    // die Verzögerung der Welle [m/s²] bei der Fahrt v (Betrag) — der Fahr-Schritt nimmt sie halb-implizit in den Widerstand längs
+    function rumpfWelle(W, v) {
+        if (!W || !(v > 0.05)) return 0;
+        const Fn = v / Math.sqrt(W.gL);
+        const form = (a, m, f) => a * Math.exp(m * Math.pow(f, -0.9) + W.c15 * 0.4 * Math.exp(-0.034 * Math.pow(f, -3.29)) * Math.cos(W.lam / (f * f)));
+        if (Fn <= 0.4) return form(W.a1, W.m1, Fn);
+        if (Fn >= 0.55) return form(W.a17, W.m3, Fn);
+        const A = form(W.a1, W.m1, 0.4);
+        return A + ((Fn - 0.4) / 0.15) * (form(W.a17, W.m3, 0.55) - A);
+    }
+    // DIE BEIWERTE DES SEGELS bei Anstellwinkel α (rad, 0 … π; sa = sin α, ca = cos α): angelegt bis zum Abriss, sonst die
+    // Platte — das größere Heben. Schreibt [cl, cd] in `aus` (der Löser ruft sie bis 25× je Schritt: kein Array, kein Winkel je Ruf).
+    function segelBeiwert(a, aus, sa, ca) {
+        const S = SEGEL_GESETZ;
+        if (sa === undefined) {
+            sa = Math.sin(a);
+            ca = Math.cos(a);
+        }
+        const cn = S.cnPlatte * sa;
+        let cl = cn * ca,
+            cd = S.cd0 + cn * sa;
+        if (a <= S.alphaAb) {
+            const c = Math.min((2 * Math.PI * a) / (1 + 2 / S.streckung), S.clMax);
+            if (c > cl) {
+                cl = c;
+                cd = S.cd0 + (c * c) / (Math.PI * S.streckung * S.oswald);
+            }
+        }
+        const o = aus || [0, 0];
+        o[0] = cl;
+        o[1] = cd;
+        return o;
+    }
+    const _segelCl = [0, 0];
+    // das Gitter der Schot (fest je Gesetz): je Stellung d_i sein cos und sin — α = β − d_i über die Additionstheoreme
+    const _schotGitter = (() => {
+        const S = SEGEL_GESETZ,
+            n = S.trimmSchritte,
+            G = new Float64Array(3 * (n + 1));
+        for (let i = 0; i <= n; i++) {
+            const d = (S.schotMax * i) / n;
+            G[3 * i] = d;
+            G[3 * i + 1] = Math.cos(d);
+            G[3 * i + 2] = Math.sin(d);
+        }
+        return G;
+    })();
+    // DER SEGLER AN DER SCHOT: zum scheinbaren Wind aus β (rad vom Bug, 0 … π) mit dem Staudruck × Fläche qA [N] die Stellung des
+    // Baums, die den größten Vortrieb gibt, solange die Querkraft das Aufrichten fMax [N] nicht übersteigt (kann keine es, die
+    // kleinste Querkraft: er fiert). → [Vortrieb, Querkraft, Schot-Winkel] in N, N, rad. Fällt der Anstellwinkel auf 0 (das Tuch
+    // killt), sind alle weiteren Stellungen dieselbe: die Suche endet dort, das Ergebnis ist byte-gleich dem ganzen Gitter.
+    function segelTrimm(beta, qA, fMax) {
+        const S = SEGEL_GESETZ,
+            n = S.trimmSchritte,
+            B = _segelCl;
+        const cb = Math.cos(beta),
+            sb = Math.sin(beta);
+        let bX = 0,
+            bY = 0,
+            bD = -1,
+            mX = 0,
+            mY = 0,
+            mD = -1;
+        for (let i = 0; i <= n; i++) {
+            const d = _schotGitter[3 * i],
+                a = Math.max(0, beta - d);
+            if (a > 0) segelBeiwert(a, B, sb * _schotGitter[3 * i + 1] - cb * _schotGitter[3 * i + 2], cb * _schotGitter[3 * i + 1] + sb * _schotGitter[3 * i + 2]);
+            else segelBeiwert(0, B, 0, 1);
+            const X = qA * (B[0] * sb - B[1] * cb),
+                Y = qA * (B[0] * cb + B[1] * sb);
+            if (Math.abs(Y) <= fMax && (bD < 0 || X > bX)) {
+                bX = X;
+                bY = Y;
+                bD = d;
+            }
+            if (mD < 0 || Math.abs(Y) < Math.abs(mY)) {
+                mX = X;
+                mY = Y;
+                mD = d;
+            }
+            if (a === 0) break;
+        }
+        return bD >= 0 ? [bX, bY, bD] : [mX, mY, mD];
+    }
+    // DER ANTRIEB DES MUSKELS (fahrzeug-gattung): ein Rezept ohne Zeit-Stufe, das ein Tier zieht oder ein Mensch rudert, trägt
+    // seinen Antrieb hier (dieselbe Form wie `EPOCHE_GESETZ.antrieb`, gelesen von carPhys). Der Leiterwagen ist das Fuhrwerk der
+    // Kutschen-Zeile mit EINEM Pferd im Schritt: die Zugkraft je Tier und das Speichenrad mit Eisenreif (seine Rollreibung) liest er
+    // aus ihr (FAO-INNS: Dauerzug 12–14 % des Leibs, 600 kg → 706–824 N), dazu 750 W Dauerleistung (Watt 1782: 33 000 ft·lbf/min)
+    // und 1,6 m/s Schritt. Der Ruderer: 100 W Dauer, 200 N am Griff, 2 m/s; an Land rollt das Boot nie, es gleitet auf seinem Boden
+    // wie die Schleife auf ihren Kufen (deren Gleitreibung).
+    function muskel(art) {
+        const zeile = (id) => EPOCHE_GESETZ.find((E) => E.id === id).antrieb;
+        if (art === "zugtier") {
+            const K = zeile("kutsche");
+            return { zug: { tiere: 1, kraftN: K.zug.kraftN, leistungW: 750, vGang: 1.6 }, cw: 1.1, reibung: K.reibung };
+        }
+        return art === "ruder" ? { zug: { tiere: 1, kraftN: 200, leistungW: 100, vGang: 2 }, cw: 0.9, reibung: zeile("schlitten").reibung } : null;
+    }
+    // DIE STOFFE DER GATTUNG (ohne Zeit-Stufe): das Holz des Bootsbauers und des Stellmachers statt der Tafel von heute — Rad,
+    // Nabe und Reifen des Leiterwagens sind Esche, Ulme und Eisen, nie Alu und Gummi.
+    const GATTUNG_STOFF = {
+        karren: { stoffe: { rimM: "holz", rimD: "holzDunkel", tire: "eisen", steel: "eisen" }, koerper: "holz" },
+        boot: { stoffe: { rimM: "holz", rimD: "holzDunkel", tire: "eisen", steel: "eisen" }, koerper: "holz" },
+    };
+
+    // ── DAS BOOT (`topo: "boot"`): der Rumpf als Spantenriss. Je Station u (0 Heck → 1 Bug) die Linie des Bords und die Kimm (die
+    // Kante des Bodens), dazwischen die Gänge; die FORM des Gesetzes (`bootRumpf`) wählt die Linien: der Kahn mit flacher Mitte,
+    // aufgebogenen Enden und Kopfbrettern, Bodenwrangen; das Spitzboot mit Kiel, zwei Steven, Klinker-Gängen (jeder obere liegt
+    // außen über dem unteren), Spanten, Dollen und zwei Riemen. Beide: Boden, Dollbord, Duchten auf ihren Weger-Leisten.
+    // DIE LINIEN DES RUMPFS (fahrzeug-gattung): Bord (ys, bs) und Kimm (yc, bc) als Funktion der Station u, ihr Ort längs (xs, xc),
+    // die Stationen der Duchten (`uD`: eine je Sitzendem, im Kahn über den Raum verteilt, im Spitzboot die Länge des Ruderplatzes
+    // auseinander) und die Ruderducht (`uR`, die der Mitte nächste). EINE Quelle für den Bau (`bauBoot`) und den Sitz des Gesetzes
+    // (`gattungSitz` → `exportDrive.sitz`): der Ruderer sitzt auf der Ducht, die der Bau zeichnet.
+    function bootLinien(P) {
+        const H = hardpoints(P),
+            R = P.rumpf || bootRumpf(P),
+            K = BOOT_GESETZ;
+        const S = scal(H, P),
+            xT = S.tailX,
+            L = R.L,
+            t = R.t,
+            y0 = R.kiel,
+            kahn = R.form === "kahn",
+            rake = kahn ? 0 : 0.25 * R.D + 0.5 * R.sprung,
+            tf = Math.tan(R.flare);
+        // die Linien als Funktion der Station u: Bord (ys, bs) und Kimm (yc, bc), dazu ihr Ort längs (xs, xc)
+        const ende = (u) => Math.min(u, 1 - u) * L;
+        const sm = (u) => (ende(u) < K.hebM ? 1 - Math.pow(1 - ende(u) / K.hebM, 2) : 1);
+        const rr = (u) => 1 - ende(u) / (L / 2);
+        const hoch = (u) => K.endeM + (R.D - K.endeM) * sm(u);
+        const yc = (u) => (kahn ? K.aufM * Math.pow(1 - sm(u), 1.5) : y0 + 0.1 * Math.pow(rr(u), 2.2));
+        const ys = (u) => (kahn ? yc(u) + hoch(u) : y0 + R.D + R.sprung * rr(u) * rr(u));
+        const bs = (u) => (kahn ? K.kopfM / 2 + (R.B / 2 - K.kopfM / 2) * sm(u) : (R.B / 2) * Math.pow(Math.max(0, 1 - rr(u) * rr(u)), 0.75));
+        const bc = (u) => (kahn ? Math.max(0.04, bs(u) - tf * hoch(u)) : (bs(u) * R.Bb) / R.B);
+        const xs = (u) => xT + u * L,
+            xc = (u) => xT + rake + u * (L - 2 * rake);
+        const punkt = (u, q, sd) => [xc(u) + (xs(u) - xc(u)) * q, yc(u) + (ys(u) - yc(u)) * q, sd * (bc(u) + (bs(u) - bc(u)) * q)];
+        const normale = (u, sd) => {
+            const dz = bs(u) - bc(u),
+                dy = ys(u) - yc(u),
+                l = Math.hypot(dz, dy) || 1;
+            return [0, -dz / l, (sd * dy) / l]; // hinaus und etwas hinunter
+        };
+        const breiteBei = (u, y) => bc(u) + (bs(u) - bc(u)) * Math.max(0, Math.min(1, (y - yc(u)) / Math.max(0.01, ys(u) - yc(u))));
+        const raum = kahn ? K.raumM : K.sitzM,
+            vor = kahn ? K.hebM : K.endM / 2,
+            uD = Array.from({ length: R.duchten }, (_, j) => (vor + (j + 0.5) * raum) / L);
+        const uR = uD.reduce((a, u) => (Math.abs(u - 0.5) < Math.abs(a - 0.5) ? u : a), uD[0]);
+        return { R, K, S, xT, L, t, y0, kahn, rake, tf, ende, sm, rr, hoch, yc, ys, bs, bc, xs, xc, punkt, normale, breiteBei, uD, uR };
+    }
+    function bauBoot(H, P, ctx) {
+        const Q = epocheStoff,
+            holz = ctx.bodyMat, // die Bretter unter der Lasur der Gestalt (`baueFahrzeug`)
+            dunkel = Q("holzDunkel"),
+            eisen = Q("eisen");
+        const { R, K, xT, L, t, y0, kahn, rake, yc, ys, bs, bc, xs, xc, punkt, normale, breiteBei, uD, uR } = bootLinien(P);
+        // EIN Brett als geschlossener Strang über die Stationen: je Station vier Ecken (außen unten, außen oben, innen oben, innen
+        // unten); `ecke(i)` liefert [aussenUnten, aussenOben, normale], die Dicke geht nach innen
+        const brett = (n, ecke, m, sd) => {
+            const pos = [],
+                idx = [];
+            for (let i = 0; i <= n; i++) {
+                const [a, b, nn] = ecke(i);
+                pos.push(...a, ...b, b[0] - nn[0] * t, b[1] - nn[1] * t, b[2] - nn[2] * t, a[0] - nn[0] * t, a[1] - nn[1] * t, a[2] - nn[2] * t);
+            }
+            const quad = (p, q, r, s) => (sd < 0 ? idx.push(p, r, q, p, s, r) : idx.push(p, q, r, p, r, s));
+            for (let i = 0; i < n; i++)
+                for (let k = 0; k < 4; k++) {
+                    const a = i * 4 + k,
+                        e = i * 4 + ((k + 1) % 4);
+                    quad(a, a + 4, e + 4, e);
+                }
+            const s = n * 4;
+            quad(0, 1, 2, 3);
+            quad(s + 3, s + 2, s + 1, s);
+            return netz(pos, idx, m);
+        };
+        const nS = teil(32, 12),
+            stat = (i) => 0.004 + (0.992 * i) / nS,
+            rumpf = [],
+            boden = [],
+            gerippe = [],
+            ausbau = [];
+        // DIE GÄNGE: Gang k reicht von q = k/n bis (k+1)/n; im Klinker überlappt er den nächsten und liegt um seine Dicke weiter
+        // außen (die Kante jedes Gangs zeichnet eine Linie über den Rumpf), im Kahn stoßen die Bretter stumpf
+        const lap = kahn ? 0 : 0.22 / R.gaenge;
+        for (const sd of [-1, 1])
+            for (let k = 0; k < R.gaenge; k++) {
+                const q0 = k / R.gaenge,
+                    q1 = Math.min(1, (k + 1) / R.gaenge + (k + 1 < R.gaenge ? lap : 0)),
+                    off = kahn ? 0 : (k + 1) * t * 0.9;
+                rumpf.push(
+                    brett(
+                        nS,
+                        (i) => {
+                            const u = stat(i),
+                                nn = normale(u, sd),
+                                a = punkt(u, q0, sd),
+                                b = punkt(u, q1, sd);
+                            return [a.map((v, j) => v + nn[j] * off), b.map((v, j) => v + nn[j] * off * 0.6), nn];
+                        },
+                        holz,
+                        sd
+                    )
+                );
+            }
+        // DER BODEN: das Brett von Kimm zu Kimm (die Dicke nach oben)
+        boden.push(
+            brett(
+                nS,
+                (i) => {
+                    const u = stat(i);
+                    return [
+                        [xc(u), yc(u), -bc(u)],
+                        [xc(u), yc(u), bc(u)],
+                        [0, -1, 0],
+                    ];
+                },
+                holz,
+                1
+            )
+        );
+        if (kahn) {
+            // DIE KOPFBRETTER: an beiden Enden quer zwischen Kimm und Bord (der Kahn hat keinen Steven)
+            for (const u of [0.004, 0.996]) {
+                const x = xs(u),
+                    dx = u < 0.5 ? 0.03 : -0.03,
+                    pos = [],
+                    idx = [];
+                for (const d of [0, dx]) pos.push(x + d, yc(u), -bc(u), x + d, yc(u), bc(u), x + d, ys(u) + 0.02, bs(u), x + d, ys(u) + 0.02, -bs(u));
+                idx.push(0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7);
+                rumpf.push(netz(pos, idx, dunkel));
+            }
+            // DIE BODENWRANGEN: quer über den Boden im flachen Teil (2–6, je nach Länge)
+            const x0 = xT + K.hebM,
+                x1 = xT + L - K.hebM,
+                n = Math.max(2, Math.min(6, Math.round((x1 - x0) / K.wrangeM) + 1));
+            for (let j = 0; j < n; j++) {
+                const u = (x0 + ((x1 - x0) * j) / (n - 1) - xT) / L;
+                gerippe.push(B(xs(u), yc(u) + t + 0.015, 0, 0.1, 0.015, bc(u) - 0.01, dunkel));
+            }
+        } else {
+            // DER KIEL unter dem Boden und die zwei STEVEN vom Ende des Bodens zum Bord
+            gerippe.push(
+                strang(
+                    Array.from({ length: nS + 1 }, (_, i) => {
+                        const u = 0.02 + (0.96 * i) / nS;
+                        return [xc(u), yc(u) - y0 / 2, 0];
+                    }),
+                    [0, 0, 1],
+                    0.06,
+                    y0,
+                    dunkel
+                )
+            );
+            for (const [u, sg] of [
+                [0.004, -1],
+                [0.996, 1],
+            ])
+                gerippe.push(
+                    strang(
+                        [
+                            [xc(u) - sg * 0.05, yc(u) - y0 / 2, 0],
+                            [(xc(u) + xs(u)) / 2 + sg * rake * 0.25, (yc(u) + ys(u)) / 2, 0],
+                            [xs(u) + sg * 0.03, ys(u) + 0.06, 0],
+                        ],
+                        [0, 0, 1],
+                        0.06,
+                        0.08,
+                        dunkel
+                    )
+                );
+            // DIE SPANTEN: alle spantM, je Seite von der Mitte über die Kimm zum Bord
+            const n = Math.max(3, Math.round((L - 1.2) / K.spantM));
+            for (let j = 0; j <= n; j++) {
+                const u = (0.6 + ((L - 1.2) * j) / n) / L;
+                for (const sd of [-1, 1])
+                    gerippe.push(
+                        strang(
+                            [
+                                [xc(u), yc(u) + t + 0.02, 0],
+                                [xc(u), yc(u) + t + 0.02, sd * (bc(u) - t - 0.02)],
+                                [xs(u), ys(u) - 0.04, sd * (bs(u) - t - 0.02)],
+                            ],
+                            [1, 0, 0],
+                            0.035,
+                            0.04,
+                            dunkel
+                        )
+                    );
+            }
+        }
+        // DAS DOLLBORD: die Leiste über dem obersten Gang, beidseits von Ende zu Ende
+        for (const sd of [-1, 1])
+            gerippe.push(
+                strang(
+                    Array.from({ length: nS + 1 }, (_, i) => {
+                        const u = stat(i);
+                        return [xs(u), ys(u), sd * (bs(u) + (kahn ? t : R.gaenge * t * 0.6))];
+                    }),
+                    [0, 1, 0],
+                    0.045,
+                    0.035,
+                    dunkel
+                )
+            );
+        // DIE DUCHTEN: eine je Sitzendem (0,2 m breit, 3 cm stark, 0,1 m unter dem Bord), im Kahn über den Raum verteilt, im Spitzboot
+        // die Länge des Ruderplatzes auseinander; darunter je Seite die Weger-Leiste, auf der sie liegen
+        for (const u of uD) {
+            const yD = ys(u) - 0.1 - 0.015;
+            ausbau.push(B(xs(u), yD, 0, 0.1, 0.015, breiteBei(u, yD) - t - 0.005, holz));
+        }
+        const nW = teil(8, 4); // die Teilung der Weger-Leiste folgt dem Detail-Gesetz der Stufe
+        for (const sd of [-1, 1]) {
+            const u0 = uD[0] - 0.25 / L,
+                u1 = uD[uD.length - 1] + 0.25 / L;
+            gerippe.push(
+                strang(
+                    Array.from({ length: nW + 1 }, (_, i) => {
+                        const u = u0 + ((u1 - u0) * i) / nW,
+                            y = ys(u) - 0.1 - 0.045;
+                        return [xs(u), y, sd * (breiteBei(u, y) - t - 0.012)];
+                    }),
+                    [0, 1, 0],
+                    0.03,
+                    0.022,
+                    dunkel
+                )
+            );
+        }
+        if (!kahn) {
+            // DIE DOLLEN: an der Ruderducht (die der Mitte nächste), dolleM hinter ihrer Hinterkante — der Ruderer sitzt mit dem
+            // Rücken zum Bug —, auf einem Klotz im Dollbord; dazu zwei Riemen im Boot (Leather: (halbe Spannweite) · 25/7)
+            const uDo = uR - (0.1 + K.dolleM) / L,
+                xDo = xs(uDo),
+                yDo = ys(uDo),
+                bDo = bs(uDo) + R.gaenge * t * 0.6;
+            for (const sd of [-1, 1]) {
+                ausbau.push(B(xDo, yDo + 0.03, sd * bDo, 0.07, 0.02, 0.03, dunkel));
+                ausbau.push(C(xDo, yDo + 0.09, sd * bDo, "y", 0.011, 0.1, eisen, teil(8, 4)));
+                ausbau.push(B(xDo, yDo + 0.14, sd * (bDo - 0.035), 0.012, 0.035, 0.008, eisen));
+                ausbau.push(B(xDo, yDo + 0.14, sd * (bDo + 0.035), 0.012, 0.035, 0.008, eisen));
+            }
+            const lR = bDo * (25 / 7),
+                yR = ys(uR) - 0.1 + 0.03;
+            for (const sd of [-1, 1]) {
+                const xa = xs(uR) - lR * 0.45;
+                ausbau.push(C(xa + lR * 0.4, yR, sd * 0.18, "x", 0.02, lR * 0.8, holz, teil(8, 4)));
+                ausbau.push(B(xa + lR * 0.88, yR, sd * 0.18, lR * 0.11, 0.006, 0.075, holz));
+            }
+        }
+        const innen = new THREE.Group();
+        innen.add(baugruppe("duchten", ausbau));
+        const aussenG = new THREE.Group();
+        aussenG.add(baugruppe("rumpf", rumpf));
+        aussenG.add(baugruppe("boden", boden));
+        aussenG.add(baugruppe("gerippe", gerippe));
+        // DAS RIGG (same.physik.flug#3, nur mit Segel — `bootSegel`, dieselbe Quelle wie die Fahrt): der Mast in der Mastducht
+        // (das vordere Drittel), das Spritsegel als Viereck am Mast — Hals (über dem Bord), Klau (0,8 des Vorlieks), Piek (vom
+        // Spriet getragen, 0,75 der Breite achteraus), Schothorn (die volle Breite) — mit der Fläche des Gesetzes: das Viereck
+        // hat 0,8 · Breite · Vorliek; je Seite ein Seitenschwert mittschiffs, so tief wie das Gesetz es trägt. Die Baugruppe
+        // „segel“ steht im Fuß des Masts: um seine Achse dreht der Wirt sie mit der Schot (`z.schot` des Fahr-Schritts).
+        const Sg = bootSegel(R, P);
+        if (Sg) {
+            const uM = 0.68,
+                xM = xs(uM),
+                h = Sg.h,
+                yH = Sg.hals,
+                w = Sg.A / (0.8 * h),
+                tuch = Q("segeltuch");
+            const ecken = [
+                [0, yH],
+                [0, yH + 0.8 * h],
+                [-0.75 * w, yH + h],
+                [-w, yH],
+            ];
+            const pos = [],
+                idx = [];
+            for (const sd of [1, -1]) {
+                const o = pos.length / 3;
+                for (const [x, y] of ecken) pos.push(x - 0.06, y, sd * 0.004);
+                if (sd > 0) idx.push(o, o + 3, o + 2, o, o + 2, o + 1);
+                else idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+            }
+            const [px, py] = ecken[2],
+                sx = 0,
+                sy = yH + 0.12 * h,
+                lS = Math.hypot(px - sx, py - sy);
+            const segelG = baugruppe("segel", [
+                netz(pos, idx, tuch),
+                B((sx + px) / 2 - 0.06, (sy + py) / 2, 0.03, 0.022, lS / 2, 0.022, holz, Math.atan2(sx - px, py - sy)), // das Spriet
+            ]);
+            segelG.position.x = xM;
+            aussenG.add(segelG);
+            const yF = yc(uM),
+                yT = yH + h + 0.15,
+                uS = 0.5,
+                yWL = R.kiel + R.T,
+                yU = yWL - Sg.schwertTief,
+                yO = ys(uS) + 0.05,
+                sehne = Sg.schwert / Sg.schwertTief;
+            const rigg = [C(xM, (yF + yT) / 2, 0, "y", 0.055, yT - yF, holz, teil(12, 6))]; // der Mast
+            for (const sd of [-1, 1]) rigg.push(B(xs(uS), (yO + yU) / 2, sd * (bs(uS) + 0.04), sehne / 2, (yO - yU) / 2, 0.02, dunkel)); // die Seitenschwerter
+            aussenG.add(baugruppe("rigg", rigg));
+        }
+        return { innen, aussen: aussenG };
+    }
+
+    // ── DER LEITERWAGEN (`topo: "karren"`): zwei Achsen mit Schemeln, vorn der Drehschemel, dazwischen der Langbaum; auf den
+    // Schemeln die Bodenbretter, über ihnen je Seite die Leiter — Leiterbaum unten und oben, die Sprossen dazwischen nach außen
+    // geneigt (die Ladung trägt über den Rädern) —, die Rungen von den Schemel-Enden zum oberen Baum, vorn das Schoßbrett. Die
+    // Räder (Nabe, Speichen, Felge, Eisenreif) baut `buildWheels` aus der Zeit-Tafel des Rads; die Deichsel `buildDeichsel`.
+    // Das Band: Hinterrad Ø 1,22–1,37 m, Vorderrad Ø 1,07–1,12 m, Spur 1,42–1,52 m, Kasten 0,97–1,07 m breit, 3,2 m lang
+    // (Henry Ford Museum, Farm Wagon c. 1900 / Hay Wagon 1890 und 1911); die Sprossen der Leiter 0,3 m.
+    // DAS MASS DES LEITERWAGENS (fahrzeug-gattung): Achsen, Schemel, Boden, Leitern und das Sitzbrett als EINE Funktion der Form —
+    // die Quelle für den Bau (`bauKarren`) und den Sitz des Gesetzes (`gattungSitz`). Das Sitzbrett liegt quer über den Leitern,
+    // `KARREN_GESETZ.sitzM` über dem Boden (die Kniekehlenhöhe des Sitzenden: der Fuß steht auf den Bodenbrettern) und
+    // `KARREN_GESETZ.tiefeM` hinter dem Schoßbrett (der Raum der Beine: Knie und Füße des Sitzenden bleiben im Kasten).
+    // Quelle: Pheasant (britische Männer) Kniekehlenhöhe 395/440/490 mm (5./50./95. Perzentil), ANSUR II 2012 (Gordon 2014)
+    // 390/430/471 mm — Band 0,39–0,49 m, Gesetz 0,45 m. Der Raum der Beine: Gesäß-Knie-Länge 595/645 mm (Pheasant, 50./95. Perzentil)
+    // und der Unterschenkel nach vorn (der Reiter sitzt mit dem Knöchel 0,78 m vor der Hüfte, gemessen L9) — Gesetz 0,85 m.
+    const KARREN_GESETZ = Object.freeze({ sitzM: 0.45, tiefeM: 0.85, brettM: 0.025, brettTiefeM: 0.26 });
+    function karrenMass(H, P) {
+        const S = scal(H, P),
+            rR = H.HUB_RL[1],
+            rF = H.HUB_FL[1],
+            hzR = Math.abs(H.HUB_RL[2]),
+            yS = rR + 0.12,
+            yB = yS + 0.12,
+            hoch = P.guertel - yB,
+            weit = hzR + 0.12,
+            hb = S.hz,
+            ySitz = yB + KARREN_GESETZ.sitzM;
+        // die Leiter steht schräg: ihre halbe Breite auf der Höhe des Sitzbretts
+        const sitzBreit = hb + ((weit - hb) * KARREN_GESETZ.sitzM) / Math.max(0.05, hoch);
+        return {
+            S,
+            rR,
+            rF,
+            hzR,
+            fAx: S.fAx,
+            rAx: S.rAx,
+            hb,
+            x0: S.tailX,
+            x1: S.noseX,
+            yS,
+            yB,
+            hoch,
+            weit,
+            ySitz,
+            sitzBreit,
+            xSitz: S.noseX - KARREN_GESETZ.tiefeM,
+        };
+    }
+    function bauKarren(H, P, ctx) {
+        const Q = epocheStoff,
+            holz = ctx.bodyMat, // Kasten und Leitern unter der Lasur der Gestalt (`baueFahrzeug`)
+            dunkel = Q("holzDunkel"),
+            eisen = Q("eisen");
+        const { rR, rF, hzR, fAx, rAx, hb, x0, x1, yS, yB, hoch, weit, ySitz, sitzBreit, xSitz } = karrenMass(H, P);
+        const unter = [],
+            kasten = [],
+            leitern = [];
+        // die Achsen (Holz, die Schenkel in der Nabe), die Schemel über ihnen, der Drehschemel-Kranz vorn, der Langbaum
+        unter.push(B(rAx, rR, 0, 0.06, 0.06, hzR - 0.05, dunkel));
+        unter.push(B(fAx, rF, 0, 0.06, 0.06, hzR - 0.05, dunkel));
+        unter.push(B(rAx, (rR + yS) / 2 + 0.03, 0, 0.06, (yS - rR) / 2, hb + 0.05, holz));
+        unter.push(B(fAx, (rF + yS) / 2 + 0.03, 0, 0.06, (yS - rF) / 2, hb + 0.05, holz));
+        const kranz = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.018, teil(6, 3), teil(24, 10)), eisen);
+        kranz.rotation.x = Math.PI / 2;
+        kranz.position.set(fAx, (rF + yS) / 2 + 0.02, 0);
+        unter.push(kranz);
+        unter.push(strang([[x0 + 0.15, rR + 0.05, 0], [rAx, rR + 0.08, 0], [fAx, rF + 0.1, 0]], [0, 0, 1], 0.09, 0.08, dunkel));
+        // die Bodenbretter längs (5 cm Fuge zum Nachbarn wäre Schüttgut-fern: 1 cm)
+        const nBrett = Math.max(3, Math.round((2 * hb) / 0.2));
+        for (let i = 0; i < nBrett; i++) {
+            const w = (2 * hb - (nBrett - 1) * 0.01) / nBrett;
+            kasten.push(B((x0 + x1) / 2, yB, -hb + w / 2 + i * (w + 0.01), (x1 - x0) / 2, 0.018, w / 2, holz));
+        }
+        kasten.push(B(x1 - 0.02, yB + hoch * 0.35, 0, 0.02, hoch * 0.35, hb, holz)); // das Schoßbrett vorn
+        // das Sitzbrett quer über den Leitern (`KARREN_GESETZ`): seine Oberkante ist der Sitz des Gesetzes
+        const KG = KARREN_GESETZ;
+        kasten.push(B(xSitz, ySitz - KG.brettM / 2, 0, KG.brettTiefeM / 2, KG.brettM / 2, sitzBreit, holz));
+        // DIE LEITERN: je Seite der untere Baum am Rand des Bodens, der obere über dem Rad, die Sprossen alle 0,3 m dazwischen
+        for (const sd of [-1, 1]) {
+            const unten = [
+                    [x0, yB + 0.03, sd * hb],
+                    [x1, yB + 0.03, sd * hb],
+                ],
+                oben = [
+                    [x0 - 0.12, yB + hoch, sd * weit],
+                    [x1 + 0.12, yB + hoch, sd * weit],
+                ];
+            leitern.push(strang(unten, [0, 1, 0], 0.08, 0.06, dunkel));
+            leitern.push(strang(oben, [0, 1, 0], 0.07, 0.06, dunkel));
+            const n = Math.max(4, Math.round((x1 - x0) / 0.3));
+            for (let i = 0; i <= n; i++) {
+                const x = x0 + 0.05 + ((x1 - x0 - 0.1) * i) / n;
+                leitern.push(strang([[x, yB + 0.03, sd * hb], [x, yB + hoch, sd * weit]], [1, 0, 0], 0.035, 0.035, holz));
+            }
+            // die Rungen: von den Enden der Schemel zum oberen Baum, mit Eisen gebunden
+            for (const xa of [rAx, fAx]) {
+                leitern.push(strang([[xa, yS - 0.05, sd * (hb + 0.03)], [xa, yB + hoch, sd * weit]], [1, 0, 0], 0.05, 0.05, dunkel));
+                leitern.push(B(xa, yS + 0.02, sd * (hb + 0.03), 0.035, 0.03, 0.035, eisen));
+            }
+        }
+        const innen = new THREE.Group();
+        innen.add(baugruppe("boden", kasten));
+        const aussenG = new THREE.Group();
+        aussenG.add(baugruppe("unterwagen", unter));
+        aussenG.add(baugruppe("leiter", leitern));
+        return { innen, aussen: aussenG };
+    }
+    const TOPO = { kutsche: bauKutsche, motorwagen: bauMotorwagen, kanzel: bauKanzel, boot: bauBoot, karren: bauKarren };
 
     // Schwerpunkthöhe ABGELEITET aus der Form: Bodenfreiheit + Masse sitzt tief (Chassis/Akku) + etwas Aufbau.
     // → flacher Supersportler = tiefer SP = wenig Wanken · hoher SUV = hoher SP = mehr Wanken (automatisch).
@@ -3251,7 +4070,7 @@
             ebeneTol: 0.5, // m: so nah muss der Grund unter dem Ursprung an einer steilen Ebene liegen (sonst: Kante)
             stufeRad: 0.5, // Anteil radR: die Stufe, die ein Rad in einem Schritt hinaufsteigt (hoeher ist eine Wand)
             radHub: 0.6, // Anteil radR: so weit federt ein Rad einzeln zu seinem Boden (die Ebene der vier ist eine Ebene)
-            luftEps: 0.02, // m: so weit unter der Fallkurve verliert das Rad den Griff (darunter haftet es)
+            luftEps: 0.02, // m: der Reifen ueber dem Federweg (auf.hub): so weit unter der Fallkurve greift das Rad noch
             nickMax: 0.12, // rad: Anschlag der Nick-/Wank-Feder
             hubMax: 0.08, // m: Anschlag der Hub-Feder (der Landestoss schlaegt hier an)
             hubBoden: 1, // Anteil des Boden-Stosses, den die Hub-Feder als Fusspunkt-Erregung traegt (fahrzeug.K5)
@@ -3307,6 +4126,29 @@
             spitzeGrad: 8.5,
             C: 1.6,
             taktHz: 240,
+            // ── fahrzeug-gestalt (rein additive DATEN-Zeile — Praezedenz: reifen) — DER REIFEN UNTER SEINER LAST: der Luft-
+            //    Reifen federt unter der Last W je Rad (`radLast`, dieselbe Zahl, mit der das Rad im Boden einsinkt) um
+            //    dz = W / kz ein — die Kennlinie ist ueber den Betriebsbereich nahezu linear (TRA: d = L / K_z). kz waechst
+            //    mit dem Reifen wie p·√(b·D) (Rhyne 2005, Tire Sci. Technol. 33(3): die Steifigkeit aus Druck, Breite und
+            //    Durchmesser — die Gestalt der Formel, nicht ihre Zahlen): kz = kz0 · √(b·D / (b0·D0)) am Bezugs-Reifen
+            //    205/60 R15 (b0 0,205 m, D0 0,621 m) mit kz0 = 240 kN/m — die Mitte des Pkw-Bands 200 … 300 kN/m (bei 4 … 5 kN
+            //    je Rad 15 … 25 mm Einfederung). radR ist der STATISCHE Halbmesser (die Nabe ueber dem Aufstand, die Rolle
+            //    Weg/radR), der freie Reifen steht um dz darueber; das starre Rad (Bohle, Speiche mit Eisen-Band) federt nicht. ──
+            kz: 240000, // N/m
+            bezug: { b: 0.205, D: 0.621 }, // m
+        },
+        // ── fahrzeug-medium (rein additive DATEN-Zeile — Praezedenz: reifen) — DAS RAD IM BODEN: die Fahrt ist eine Funktion
+        //    des Mediums am Ort. Der Stoff unter dem Rad (der EINE Leser des Leibs, _kontaktStoffAt) traegt seinen Druck-
+        //    Einsinken-Satz (Bekker p = (kc/b + kφ)·zⁿ, die Zeile `radBoden` in _defaultMaterials; fester Grund: keiner). Das
+        //    starre Rad sinkt z0 = [3W / ((3−n)(kc + b·kφ)·√D)]^(2/(2n+1)) (Bekker 1956, Wong „Theory of Ground Vehicles“ §2.4),
+        //    die Kufe als Platte z = (W/(b·l) / (kc/b + kφ))^(1/n); der Boden widersteht mit der Verdichtungs-Arbeit je Meter
+        //    Rc = (kc + b·kφ)·(z_nach^(n+1) − z_vor^(n+1)) / (n+1) — auf frischem Boden z_vor = 0, in der Spur die Tiefe, die
+        //    die Durchfahrten vor ihm schon gruben. Die Spurrinne waechst mit der Zahl k der Durchfahrten log-artig:
+        //    z_k = z1·(1 + rinne·ln k) — Verdichtung ∝ ln der Ueberfahrten (Thünen, literatur.thuenen.de dn070927); rinne 0,283
+        //    laesst 10 Durchfahrten 1,65 × der ersten graben (0,65 / ln 10 = 0,2823): die untere Kante des US-Army-Bands „die Rinne waechst unter
+        //    Mehrfach-Fahrt um 65 … 548 % ueber die erste“ (die Kurve, die das Band nach oben treibt, faehrt hier nicht mit). ──
+        boden: {
+            rinne: 0.283,
         },
     };
     // STEER_VIS — intentional dual steer visual (Feel-Entscheid .124). Do NOT merge.
@@ -3414,7 +4256,7 @@
     function carPhys(P, Pm) {
         const A = FAHR.antrieb,
             E = epocheStufe(P),
-            Z = (E && E.antrieb) || {};
+            Z = (E && E.antrieb) || muskel(P.antrieb) || {};
         const len = P.radstand + P.ueberhangV + P.ueberhangH,
             mass = len * P.spur * P.dach,
             motor = Pm ? ((Pm.radstand + Pm.ueberhangV + Pm.ueberhangH) * Pm.spur * Pm.dach) / mass : 1,
@@ -3471,6 +4313,35 @@
     // `rezeptId` (mensch-zahlen, rein additiv): die Gattung, deren Motor der Wagen trägt — Pin ist dann ihr Rezept mit Stempel
     // (s + fx + ov, roh: mit `epoche`, wie der Bau mergt), der Kern formt ihr Rezept in derselben Zeit und reicht es carPhys
     // (`Pm`). Ein unbekanntes Rezept bricht laut; ohne `rezeptId` ist Pin sein eigenes Rezept.
+    // DER SITZ DER GATTUNG (fahrzeug-gattung): wo der Fahrer sitzt, sagt das Gesetz seiner Gattung — im Boot die Ruderducht
+    // (`bootLinien`: die Ducht der Mitte, ihre Oberkante, auf der Mittellinie), im Leiterwagen das Sitzbrett (`karrenMass`); jede
+    // andere Gattung trägt den vorderen seatRow-Anker des Motorwagens (null). Leser: `exportDrive.sitz` (der Wirt setzt den Reiter).
+    function gattungSitz(P) {
+        if (P.topo === "boot") {
+            const B = bootLinien(P);
+            return { x: B.xs(B.uR), y: B.ys(B.uR) - 0.1, z: 0 };
+        }
+        if (P.topo === "karren") {
+            const K = karrenMass(hardpoints(P), P);
+            return { x: K.xSitz, y: K.ySitz, z: 0 };
+        }
+        return null;
+    }
+    // DER ANTRIEB UND DIE HAUT DER GATTUNG (fahrzeug-gattung, rein additiv): trägt sie einen Motor (`motor`: kein Zug von Tier oder
+    // Mensch), fährt sie auf Land oder schwimmt sie (`medium`: ohne Rad trägt sie das Wasser), ist sie offen (`offen`: kein Dach,
+    // keine Kabine — der Leib steht über dem Bord). Leser: der Wirt (must-ignore), die Linsen der Fahrt (gate:fahr-leben).
+    // `wandY`: die Höhe, bis zu der die Seite der offenen Gattung geschlossen ist — der Bord des Boots (huelle.yBelt, null), der Boden
+    // des Leiterwagens (seine Leitern sind Sprossen, keine Wand).
+    function gattungArt(P) {
+        const E = epocheStufe(P),
+            Z = (E && E.antrieb) || muskel(P.antrieb) || {};
+        return {
+            motor: !Z.zug,
+            medium: P.rad === "keins" ? "wasser" : "land",
+            offen: P.haut === "offen",
+            wandY: P.topo === "karren" ? karrenMass(hardpoints(P), P).yB : null,
+        };
+    }
     function exportDrive(Pin, rezeptId) {
         const P = epocheForm(Object.assign({}, DEFAULT_P, BASE_P, Pin || {})); // dieselbe Zeit-Achse wie der Bau
         const pre = rezeptId != null ? PRESETS[rezeptId] : null;
@@ -3486,7 +4357,8 @@
         return {
             // SITZ — der vordere seatRow-Anker (frontCx = cowlX − 0.72; Ober-
             // kante der Sitzfläche ySill + 0.11 + 0.055; Fahrerseite z −0.4).
-            sitz: { x: D.cowlX - 0.72, y: P.fahrhoehe + 0.18 + 0.165, z: -0.4 },
+            sitz: gattungSitz(P) || { x: D.cowlX - 0.72, y: P.fahrhoehe + 0.18 + 0.165, z: -0.4 },
+            art: gattungArt(P),
             // HÜLLE — die Blocker-Stationen (scal: bw = spur/2+0.13, cw =
             // spur/2−0.06, ySill = fahrhoehe+0.18); der Wirt komponiert daraus
             // Unterkörper + Greenhouse + Räder als Pseudo-Parts.
@@ -3508,6 +4380,10 @@
                 // WELLE L (07.10., rein additiv): die Dichte der Huelle relativ zu Wasser (FAHR.huelleDichte) — der
                 // Wirt legt das Fahrzeug danach ins Wasser (Archimedes ueber Unterkoerper + Greenhouse).
                 dichte: FAHR.huelleDichte,
+                // fahrzeug-medium (rein additiv): das Rad im Boden — die Breite der Lauffläche (radBreite, dieselbe Zahl wie der
+                // Bau), die tragende Länge des Kufen-Läufers (kufeLauf × KUFE_FLACH, 0 = Rad); das Boot ohne Rad trägt keine (0).
+                radB: P.rad === "keins" ? 0 : radBreite(P),
+                kufeL: P.rad === "kufe" ? kufeLauf(scal(hardpoints(P), P)).len * KUFE_FLACH : 0,
             },
             topSpeedMul: ph.vmax / VMAX_REF,
             kAcc: ph.aEngine / ph.vmax,
@@ -3517,6 +4393,9 @@
             // Kern-Masse reist als Mess-Flaeche mit, wird aber nicht gefahren.
             mass: ph.mass,
             vmax: ph.vmax,
+            // same.physik.flug#3 (rein additiv, nur das Boot): der Rumpf im Wasser und sein Segel (`bootFahrt`) — vmax oben ist
+            // das Gleiten des Boots auf Land, die Fahrt im Wasser trägt das Wasser
+            ...(P.topo === "boot" ? { rumpf: bootFahrt(P) } : null),
             spring: { k: P.springRate, c: P.damping },
             // SPIEGEL-ZENSUS 17.07. (rein additiv) — die SCHWERPUNKT-HOEHE aus
             // der EINEN Form-Formel (cgHeightOf: Bodenfreiheit + Guertel +
@@ -3634,6 +4513,9 @@
             laenge: h.noseX > h.tailX ? (h.noseX - h.tailX) * k : NaN,
             dach: h.yRoof > 0 ? h.yRoof * k : NaN,
             ansaug: h.yBelt > 0 ? h.yBelt * k : NaN,
+            // fahrzeug-medium: das Rad im Boden (Durchmesser, Breite der Lauffläche, die Kufe mit ihrer tragenden Länge) × s —
+            // ohne Rad (Boot, Teile-Werk ohne Hülle) keines: der Boden bremst es nicht
+            rad: h.radB > 0 && h.radR > 0 ? { D: 2 * h.radR * k, b: h.radB * k, kufe: h.kufeL > 0, l: h.kufeL > 0 ? h.kufeL * k : 0 } : null,
         };
     }
     // Die Huelle im Wasser eines Fahr-Satzes (SCHAU-2): die getauchte Flaeche je m Tiefe (Stirn = Breite, Flanke = Laenge)
@@ -3671,6 +4553,7 @@
         if (!a || !(a.vorn > a.hinten) || !(a.quer > 0)) return null;
         const aEngine = d.kAcc * d.vmax;
         const sp = d.spring || {};
+        const masse = d.masseKg > 0 ? d.masseKg : zs.mass * FAHR.masseDichte; // die EINE Masse des Werks [kg]
         return {
             m: zs.mass,
             Izz: zs.Izz,
@@ -3724,10 +4607,50 @@
             },
             // SCHAU-2 (rein additiv): die Huelle im Wasser, EINE Masse — physik K1 (rein additiv): reicht der Wirt die Masse
             // des Werks (d.masseKg: Gestalt × Stoff-Zeile), traegt der Wasser-Term sie; ohne sie das Volumen × masseDichte.
-            wasser: fahrWasser(a, d.masseKg > 0 ? d.masseKg : zs.mass * FAHR.masseDichte),
-            luft: fahrLuft(a, d.masseKg > 0 ? d.masseKg : zs.mass * FAHR.masseDichte), // wetter.K5 (rein additiv): die Flanke im Wind, dieselbe Masse
+            wasser: fahrWasser(a, masse),
+            luft: fahrLuft(a, masse), // wetter.K5 (rein additiv): die Flanke im Wind, dieselbe Masse
             reifen: fahrReifen(zs), // K1 (rein additiv): die Kurve mit Spitze je Achse
+            // fahrzeug-medium (rein additiv): das Rad im Boden — die Geometrie aus den Aufstandspunkten, die Last je Rad aus
+            // derselben Masse (vier Räder, zwei Läufer); `radImBoden` liest sie
+            rad: a.rad ? Object.assign({ W: radLast(masse, a.rad.kufe) }, a.rad) : null,
+            kipp: fahrKippForm(a.quer, d.cgH, a.breite, a.bauch),
+            // same.physik.flug#3 (rein additiv): der schwimmende Rumpf fährt im Wasser, nie auf Reifen (`fahrTakt`)
+            ...(d.rumpf ? { rumpf: Object.assign({}, d.rumpf, { welle: rumpfWelleGesetz(d.rumpf.welleForm) }) } : null),
         };
+    }
+    // DIE LAST JE RAD [N] (fahrzeug-gestalt): die EINE Masse des Werks × g durch die Räder, die sie tragen (vier, die Kufe
+    // zwei Läufer). Leser: das Rad im Boden (`radImBoden` über fahrGesetz.rad.W) und der Reifen unter seiner Last
+    // (`reifenGestalt`, der Bau) — dieselbe Zahl, nie zwei.
+    function radLast(masse, kufe) {
+        return (masse * FAHR.G) / (kufe ? 2 : 4);
+    }
+    // DAS RAD IM BODEN (fahrzeug-medium, FAHR.boden): Einsinken z [m], Roll-Widerstand des Bodens fr (Rc / W, die Verdichtungs-
+    // Arbeit je Meter durch die Last) und die Tiefe der ersten Durchfahrt z1 — für das Rad `rad` (fahrGesetz.rad) auf dem
+    // Druck-Einsinken-Satz `boden` ({trocken, nass}: n, kc [kN/m^(n+1)], kphi [kN/m^(n+2)] — die Stoff-Zeile radBoden) bei der
+    // Bodenfeuchte `nass` (0 … 1: der Satz gleitet trocken → nass, kc und kphi geometrisch), nachdem `k` Durchfahrten vor ihm die
+    // Spur schon gruben (die Rinne z_k, FAHR.boden.rinne). Ohne Boden-Satz (fester Grund: Fels, Pflaster, Eis) sinkt nichts ein.
+    // REIN + THREE-frei; Kosten: ein Rad, eine Formel — nie die Welt.
+    function radImBoden(rad, boden, nass, k) {
+        if (!rad || !boden || !boden.trocken || !(rad.W > 0) || !(rad.D > 0) || !(rad.b > 0)) return { z: 0, fr: 0, z1: 0 };
+        const B = boden.trocken,
+            Bn = boden.nass || B,
+            w = nass > 0 ? Math.min(1, nass) : 0;
+        const ex = B.n + (Bn.n - B.n) * w,
+            kc = B.kc * Math.pow(Bn.kc / B.kc, w),
+            kphi = B.kphi * Math.pow(Bn.kphi / B.kphi, w);
+        const Wk = rad.W / 1000, // kN
+            b = rad.b,
+            K = kc + b * kphi;
+        const z1 =
+            rad.kufe && rad.l > 0
+                ? Math.pow(Wk / (b * rad.l) / (K / b), 1 / ex) // die Platte (Bekker): p = (kc/b + kφ)·zⁿ
+                : Math.pow((3 * Wk) / ((3 - ex) * K * Math.sqrt(rad.D)), 2 / (2 * ex + 1)); // das starre Rad (Bekker)
+        const n = k > 0 ? k : 0;
+        const tief = (j) => (j > 0 ? z1 * (1 + FAHR.boden.rinne * Math.log(j)) : 0);
+        const vor = tief(n),
+            nach = tief(n + 1);
+        const Rc = (K * (Math.pow(nach, ex + 1) - Math.pow(vor, ex + 1))) / (ex + 1); // kN: die Verdichtung dieser Durchfahrt
+        return { z: nach, fr: Rc / Wk, z1 };
     }
     // DAS REIFEN-GESETZ eines Fahr-Satzes (K1, FAHR.reifen): B·D je Achse aus der Spitze der Vorderachse auf dem Bezugs-Boden und
     // dem Achs-Verhaeltnis des Rezepts (der Leser teilt durch D: B = bd / D, die Steifigkeit B·C·D steht, die Spitze wandert).
@@ -3770,7 +4693,9 @@
             fHubV: 0,
         };
     }
-    function fahrEbene(G, boden, x, z, yaw) {
+    // `sink` (fahrzeug-medium, optional): so tief steht das Rad im weichen Boden (radImBoden, der Zustand z.einsinken) — die Ebene
+    // der Räder liegt um ihn tiefer; der Bauch trägt weiter (sinkt der Wagen tiefer als sein Bauch hoch ist, sitzt er auf).
+    function fahrEbene(G, boden, x, z, yaw, sink) {
         const a = G.auf;
         const S = FAHR.schritt;
         const fx = Math.cos(yaw),
@@ -3802,13 +4727,60 @@
         // Rad nicht einzeln zu seinem Boden federt (auf.hub; ein starres Werk 0), hebt die Ebene — der Wagen steht auf der
         // hohen Diagonale, die tiefe haengt.
         const tau = Math.abs(vLi - vRe - hLi + hRe) / 4;
-        let y = traegt ? y0 + Math.max(0, tau - (a.hub > 0 ? a.hub : 0)) : -Infinity;
+        let y = traegt ? y0 - (sink > 0 ? sink : 0) + Math.max(0, tau - (a.hub > 0 ? a.hub : 0)) : -Infinity;
         // Kein Bauch im Boden: der Grund unter dem Ursprung traegt den Bauch (Kuppe, Kante; huelle.yFloor).
         if (Number.isFinite(mitte)) y = Math.max(y, mitte - a.bauch);
         if (!Number.isFinite(y)) return null;
         // Auf der Kante ist die Lage die der Klammer (die Punkte liegen auf Rand und Grund, keine Flaeche).
         const kl = (w) => (traegt ? w : Math.max(-S.ebeneMax, Math.min(S.ebeneMax, w)));
         return { y: y, steig: kl(steig), wank: kl(wank), traegt: traegt };
+    }
+    // DIE KIPPGRENZE (mensch.fahrzeug.form#2) — die Form trägt sie: der Schwerpunkt h über dem Boden, die halbe Spur w2 der
+    // Aufstandspunkte (auf.quer, dieselbe, über der fahrEbene den Wank misst). Die statische Formel (NHTSA, Static Stability
+    // Factor, 49 CFR 575.105 / Federal Register 68 FR 59250, 2003): die innere Spur hebt ab, wenn die Querkraft der Reifen je
+    // Masse a_R · h > g_N · w2 — a_R > SSF · g_N, SSF = Spur ÷ 2h; auf dem Kipptisch tan θ = SSF. Das Trägheitsmoment um die
+    // äußere Radlinie je Masse: der Kasten der Spur 2·w2 und der Höhe 2h um seinen Schwerpunkt ((2w2)² + (2h)²)/12 (gemessen
+    // NHTSA VIPD, Heydinger et al. 1999, SAE 1999-01-1336: Pkw I_xx ÷ m ≈ 0,25–0,35 m²; der GT des Kerns 0,29) plus Steiner
+    // h² + w2². Liegt der Wagen auf der Seite, gleitet das Blech: μ 0,35 (Unfall-Rekonstruktion, Fahrzeug auf der Seite auf
+    // Asphalt 0,30–0,40: Fricke, Traffic Accident Reconstruction, Northwestern University 1990, Tafel der Verzögerungen). Die
+    // Flanke des Aufbaus (`b2` die halbe Breite der Hülle, `hb` ihre Unterkante am Bauch) ist die zweite Stütze: wer liegt, liegt
+    // auf ihr (der Leser: die Lage des Bilds, `_wagenLage`).
+    function fahrKippForm(w2, h, breite, bauch) {
+        if (!(w2 > 0) || !(h > 0)) return null;
+        const b2 = breite > 0 ? Math.max(w2, breite / 2) : w2;
+        const hb = bauch > 0 ? bauch : 0;
+        return { w2: w2, h: h, ssf: w2 / h, iP: (4 * w2 * w2 + 4 * h * h) / 12 + h * h + w2 * w2, muSeite: 0.35, b2: b2, hb: hb };
+    }
+    // DER KIPP-SCHRITT: a_R die Querkraft der Reifen je Masse (links +), gedeckelt am Reibkreis aCap = μ · g_N — mehr trägt kein
+    // Reifen, darum kippt nur, wessen μ über dem SSF liegt; wer darunter liegt, rutscht (die Formel und der Reifen zusammen).
+    // Solange beide Spuren tragen und a_R · h ≤ g_N · w2, bleibt alles byte-gleich (z.kipp ruht bei 0). Hebt die innere Spur ab,
+    // dreht der Aufbau um die äußere Radlinie (s = +1: die linke Seite oben, wie wank): der Schwerpunkt liegt dann w2·cos φ −
+    // h·sin φ quer innen und w2·sin φ + h·cos φ hoch über ihr — das Moment der Reifen an der Höhe gegen die Last am Hebel,
+    // I_P · φ̈ = s·a_R · h' − g_N · d'. Fällt φ auf 0, landet die Spur (unelastisch); erreicht φ 90°, liegt der Wagen auf der Seite.
+    function fahrKipp(z, G, aR, aCap, gN, dt) {
+        const K = G.kipp;
+        if (!K) return;
+        const a = Math.max(-aCap, Math.min(aCap, aR));
+        const phi0 = z.kipp || 0;
+        if (phi0 === 0 && !(Math.abs(a) * K.h > gN * K.w2)) return;
+        const s = phi0 !== 0 ? Math.sign(phi0) : Math.sign(a);
+        const phi = Math.abs(phi0);
+        const dq = K.w2 * Math.cos(phi) - K.h * Math.sin(phi),
+            hq = K.w2 * Math.sin(phi) + K.h * Math.cos(phi);
+        let w = (z.kippV || 0) + ((s * a * hq - gN * dq) / K.iP) * dt;
+        let p = phi + w * dt;
+        if (!(p > 0)) {
+            z.kipp = 0;
+            z.kippV = 0;
+            return;
+        }
+        if (p >= Math.PI / 2) {
+            p = Math.PI / 2;
+            w = 0;
+            z.umgekippt = true;
+        }
+        z.kipp = s * p;
+        z.kippV = w;
     }
     function fahrFeder(z, key, m, k, c, dt, max) {
         const kv = key + "V";
@@ -3833,7 +4805,7 @@
     function fahrStand(z, G, boden, dt) {
         const S = FAHR.schritt;
         const g = G.g;
-        const eb = fahrEbene(G, boden, z.x, z.z, z.yaw);
+        const eb = fahrEbene(G, boden, z.x, z.z, z.yaw, z.einsinken);
         if (eb) {
             // Die Steig-Rate des Bodens unter der Fahrt (die Ableitung der Ebene laengs und quer).
             const vBoden = (e) => z.vlong * Math.tan(e.steig) + z.vlat * Math.tan(e.wank);
@@ -3847,8 +4819,17 @@
             // seine Steig-Rate ist die JETZIGE Fahrt auf der Ebene des letzten Schritts. Vorher trug z.vy die Rate von gestern:
             // jeder Sprung der Fahrt (der Stoß an den Geparkten, die Antwort der Hülle) ließ die Vertikale zurück — am Gefälle
             // hob der gestoßene GT ab (24 m/s: 0,11 m in der Luft nach 7 Schritten, gate:klang-zensus F „die Vorbeifahrt schweigt").
+            // ZWISCHEN AUFBAU UND BODEN FEDERT DAS RAD (fahrzeug-medium-2): faellt die Ebene unter die Fallkurve, faellt der
+            // Aufbau frei, und jedes Rad folgt seinem Boden um seinen Federweg (`auf.hub`, derselbe, um den es in fahrEbene
+            // einzeln zu seinem Boden federt) und den Reifen (luftEps) — erst darueber verliert es den Griff (`luft`). Im Spalt
+            // traegt der Aufbau seine Vertikale (er liegt nicht auf der Ebene); er landet auf den Federn. Bis hier verlor das
+            // Rad den Griff 2 cm unter der Fallkurve, und die Rate des Bodens ersetzte im Spalt je Schritt den Fall. Nur wo die
+            // Ebene TRAEGT: auf einer Kante (`eb.traegt` false — der Bauch liegt am Rand, die Raeder haengen darueber) federt
+            // kein Rad zu einem Boden, der Griff endet am Reifen (fahr-leben S4: mit dem Federweg auch dort kroch der GT mit
+            // 40 Grad Bug-unten 330 Bilder lang an der Klippe, statt abzuheben).
+            const liegt = !warLuft && !(z.y > z.yBoden);
             const vyAlt = z.vy; // der Boden-Stoss misst die Vertikale des Aufstands gegen den letzten Schritt (unten)
-            if (!warLuft && Number.isFinite(z.steig) && Number.isFinite(z.wank)) z.vy = vBoden(z);
+            if (liegt && Number.isFinite(z.steig) && Number.isFinite(z.wank)) z.vy = vBoden(z);
             const yBall = z.y + z.vy * dt - 0.5 * g * dt * dt; // wohin die Fallkurve den Wagen legt
             // Was ein Rad in einem Schritt hinaufsteigt (die Stufe + die Steig-Rate des Bodens); hoeher ist eine WAND — die
             // Vertikale hebt den Wagen nie hinein (der Kontakt-Loeser des Wirts schiebt ihn heraus). Vorher nahm der Wagen
@@ -3863,10 +4844,11 @@
             const yB0 = Number.isFinite(z.yBoden) ? z.yBoden : eb.y;
             if (yBall >= eb.y) {
                 // DER BODEN FAELLT UNTER DIE FALLKURVE (Kuppe mit v²/R > g, Klippe, Spalt): der Wagen fliegt; die Reifen
-                // greifen nur, solange der Spalt unter luftEps bleibt (eine Bodenwelle hebt ihn nicht aus dem Griff).
+                // greifen, solange der Spalt unter Federweg + Reifen bleibt (auf.hub + luftEps: eine Bodenwelle hebt ihn
+                // nicht aus dem Griff; er faellt frei und landet auf den Federn).
                 z.vy -= g * dt;
                 z.y = yBall;
-                z.luft = z.y - eb.y > S.luftEps;
+                z.luft = z.y - eb.y > S.luftEps + (eb.traegt && G.auf && G.auf.hub > 0 ? G.auf.hub : 0);
             } else if (eb.y - yBall <= stufe) {
                 // DER BODEN TRAEGT: folgen — oder LANDEN, dann schlaegt der Stoss (relativ zum Boden) in die Hub-Feder.
                 // fahrzeug.K5 (rein additiv — auf ebenem Grund byte-gleich): folgt das Rad dem Boden, ist jede Aenderung seiner
@@ -3906,7 +4888,9 @@
             const aL = Math.max(-G.aPitchMax, Math.min(G.aPitchMax, z.aLong || 0));
             const aQ = Math.max(-G.aLatMax, Math.min(G.aLatMax, z.aLat || 0));
             fahrFeder(z, "fNick", aL * (G.cgH / G.L) * G.pitchGain, G.k, G.cd, dt, S.nickMax);
-            fahrFeder(z, "fWank", aQ * (G.cgH / G.W) * G.rollGain, G.k, G.cd, dt, S.nickMax);
+            // der schwimmende Rumpf krängt nach seinem Aufrichten (`fahrRumpf` z.krang: das Ziel der Feder), nie nach der Querlast der Reifen
+            if (G.rumpf && Number.isFinite(z.krang)) fahrFeder(z, "fWank", z.krang * G.k, G.k, G.cd, dt, Math.max(S.nickMax, G.rumpf.kraeng.kipp));
+            else fahrFeder(z, "fWank", aQ * (G.cgH / G.W) * G.rollGain, G.k, G.cd, dt, S.nickMax);
             const mH = -Math.abs(aL) * G.heaveA - Math.abs(z.vlong) * G.heaveV;
             fahrFeder(z, "fHub", mH, G.k * G.heaveKMul, G.cd * G.heaveCMul, dt, S.hubMax);
         }
@@ -3917,6 +4901,10 @@
     // Geschwindigkeit an seinem Ende — so faehrt der Kontakt-Loeser der Welt sie (playerVel × dt): Labor = Welt.
     function fahrKraefte(z, e, G, dt) {
         const n = dt > 0 ? Math.max(1, Math.ceil(dt * G.reifen.taktHz - 1e-9)) : 1;
+        // das Rad im Boden (fahrzeug-medium, e.boden = radImBoden des Wirts): wie tief es steht, liest der Stand (fahrEbene); wer den
+        // weichen Boden verlässt, steigt aus der Spur — ohne e.boden byte-gleich (das Lab faehrt auf Asphalt)
+        if (e && e.boden) z.einsinken = e.boden.z > 0 ? e.boden.z : 0;
+        else if (z.einsinken) z.einsinken = 0;
         for (let i = 0; i < n; i++) fahrTakt(z, e, G, dt / n);
         // ── Lage aus der Koerper-Geschwindigkeit (vorwaerts = (cos, −sin), links = (−sin, −cos)) ──
         const cy = Math.cos(z.yaw),
@@ -3925,6 +4913,62 @@
         z.z += (-z.vlong * sy - z.vlat * cy) * dt;
         z.wheelAng += (z.vlong / G.radR) * dt; // Abrollen ω = v/r (radR > 0: Pflicht des Fahr-Satzes)
         return z;
+    }
+    // DER SCHRITT DES SCHWIMMENDEN RUMPFS (same.physik.flug#3, `SEGEL_GESETZ` · `bootFahrt`): der Ruderer (Kraft und Leistung, rückwärts
+    // gegen die Riemen), das Segel am scheinbaren Wind (der Wind des Wirts e.wind minus die Fahrt; die Schot trimmt der Segler,
+    // `segelTrimm`), der Wind auf der Flanke (aW), dann das Wasser halb-implizit (v / (1 + k · dt): stabil, es kehrt die Fahrt nie
+    // um) — längs die Haut nach ITTC und der induzierte Widerstand des Schwerts, quer der Lateralplan als Flügel und sein Querstrom.
+    // Die Gier folgt dem Ruder (v · tan δ / L) mit `ruderTau`, steht das Boot, dreht der Ruderer es mit einem Riemen. `z.schot`
+    // (rad, Vorzeichen = die Lee-Seite) und `z.segelKraft` ([Vortrieb, Querkraft] N) lesen das Bild und die Linse.
+    function fahrRumpf(z, e, G, thr, brk, steerIn, aW, dt) {
+        const R = G.rumpf,
+            S = SEGEL_GESETZ;
+        let ax = 0,
+            ay = aW;
+        if (R.ruder && thr > 0) ax += Math.min(R.ruder.a, R.ruder.p / Math.max(0.1, Math.abs(z.vlong))) * thr;
+        if (R.ruder && brk > 0) ax -= Math.min(R.ruder.a, R.ruder.p / Math.max(0.1, Math.abs(z.vlong))) * brk;
+        z.schot = 0;
+        z.segelKraft = null;
+        if (R.segel && e && e.wind) {
+            const cy = Math.cos(z.yaw),
+                sy = Math.sin(z.yaw);
+            const aL = e.wind.x * cy - e.wind.z * sy - z.vlong,
+                aQ = -e.wind.x * sy - e.wind.z * cy - z.vlat;
+            const V = Math.hypot(aL, aQ);
+            if (V > 1e-3) {
+                const lee = aQ >= 0 ? 1 : -1;
+                const [X, Y, d] = segelTrimm(Math.acos(Math.max(-1, Math.min(1, -aL / V))), 0.5 * FAHR.luft.rho * V * V * R.segel.A, R.segel.fMax);
+                ax += X / R.m;
+                ay += (lee * Y) / R.m;
+                z.schot = lee * d;
+                z.segelKraft = [X, lee * Y];
+            }
+        }
+        // DIE KRÄNGUNG: das Moment der Querkraft über dem Hebel gegen das Aufrichten — erst lehnt sich die Mannschaft hinaus (φ = 0,
+        // solange ihr Moment reicht), dann trägt die Form: form · sin φ + mann · cos φ = M → φ = asin(M / √(form² + mann²)) −
+        // atan(mann / form), höchstens der Kipp-Winkel. Vorzeichen der Wank-Feder: > 0 die rechte Seite tief, das Lee sinkt.
+        {
+            const K = R.kraeng,
+                M = z.segelKraft ? Math.abs(z.segelKraft[1]) * K.arm : 0;
+            let phi = 0;
+            if (M > K.mann) phi = Math.min(K.kipp, Math.asin(Math.min(1, M / Math.hypot(K.form, K.mann))) - Math.atan2(K.mann, K.form));
+            z.krang = z.segelKraft && z.segelKraft[1] > 0 ? -phi : phi;
+        }
+        z.vlong += (ax + z.vlat * z.yawRate) * dt;
+        z.vlat += (ay - z.vlong * z.yawRate) * dt;
+        const vL0 = z.vlong,
+            vQ0 = z.vlat,
+            v = Math.hypot(vL0, vQ0);
+        const lg = Math.log10(Math.max(1e5, (Math.abs(vL0) * R.lwl) / S.nu)) - 2;
+        const vA = Math.abs(vL0);
+        z.vlong = vL0 / (1 + (R.kHaut * (0.075 / (lg * lg)) * vA + (R.kInd * vQ0 * vQ0 + rumpfWelle(R.welle, vA)) / Math.max(0.1, vA)) * dt);
+        z.vlat = vQ0 / (1 + (R.kLift * v + R.kQuer * Math.abs(vQ0)) * dt);
+        const wSoll = (z.vlong * Math.tan(z.steer)) / G.L + steerIn * S.ruderDreh * Math.max(0, 1 - Math.abs(z.vlong) / R.vmax);
+        z.yawRate += (wSoll - z.yawRate) * Math.min(1, dt / S.ruderTau);
+        z.aLong = dt > 0 ? (z.vlong - vL0) / dt + ax : 0;
+        z.aLat = dt > 0 ? (z.vlat - vQ0) / dt + ay : 0;
+        z.slipF = 0;
+        z.slipR = 0;
     }
     function fahrTakt(z, e, G, dt) {
         const S = FAHR.schritt;
@@ -3942,6 +4986,9 @@
         const Wg = G.wasser;
         const tW = Wg && e && e.tiefe > 0 ? e.tiefe : 0;
         const motor = !(tW > 0 && tW >= Wg.ansaug);
+        // DER RUMPF SCHWIMMT (same.physik.flug#3, rein additiv — ohne G.rumpf byte-gleich): das Wasser trägt ihn, kein Reifen
+        const schwimmt = !!(G.rumpf && tW > 0);
+        if (G.rumpf && !schwimmt) z.krang = null; // an Land trägt die Feder wieder die Querlast
         const thr = motor && e && e.throttle > 0 ? Math.min(1, e.throttle) : 0;
         const brk = e && e.brake > 0 ? Math.min(1, e.brake) : 0;
         const hand = !!(e && e.hand);
@@ -3966,7 +5013,22 @@
             aW = G.luft.kFlanke * wq * Math.abs(wq);
             if (!Number.isFinite(aW)) aW = 0;
         }
-        if (z.luft) {
+        if (z.umgekippt && !z.luft) {
+            // AUF DER SEITE (mensch.fahrzeug.form#2) greift kein Reifen: das Blech gleitet mit μ_Seite · g_N gegen die Fahrt, die
+            // Gier klingt mit derselben Reibung ab; Gas und Lenkung greifen ins Leere
+            const v0 = Math.hypot(z.vlong, z.vlat),
+                dv = G.kipp.muSeite * gN * dt,
+                k = v0 > dv ? (v0 - dv) / v0 : 0;
+            z.aLong = dt > 0 ? (z.vlong * (k - 1)) / dt : 0;
+            z.aLat = dt > 0 ? (z.vlat * (k - 1)) / dt : 0;
+            z.vlong *= k;
+            z.vlat *= k;
+            z.yawRate *= k;
+            z.slipF = 0;
+            z.slipR = 0;
+        } else if (schwimmt) {
+            fahrRumpf(z, e, G, thr, brk, steerIn, aW, dt);
+        } else if (z.luft) {
             // IM FLUG greift kein Reifen: nur der Luftwiderstand; die Gier dreht mit ihrer Rate weiter.
             const aD = -G.dragK * z.vlong * Math.abs(z.vlong);
             z.vlong += (aD + z.vlat * z.yawRate) * dt;
@@ -4006,6 +5068,7 @@
             //    weit, nass 0,7 nur 1,28×), und auf weichem Grund kappte der Reibkreis den Antrieb unter ihm (auf μ 0,4 kaeme der
             //    GT nicht ueber 35 km/h). Jetzt zieht er ueber die Raeder: die Spitze bleibt auf jedem Boden dieselbe, der
             //    Bremsweg ist v² / 2 (μ·g + Rollwiderstand). Gas, Ausrollen und Lenken auf μ 1 byte-gleich. ──
+            // Das Band 100 → 0 trocken: ADAC 2016, über 500 Bremstests, Mittel 36,4 m, Spanne 31,3–47,8 m (Karte 30–50 m).
             let aDrive = 0;
             if (thr > 0) aDrive += Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(vL))) * thr;
             // DER TRITT IST ANALOG wie das Gas (w16-fahrt-weg): die Bremse verzögert brakeDecel · brk, der Rückwärtsgang zieht
@@ -4082,7 +5145,11 @@
                 xR = Math.max(-rR, Math.min(rR, FxR));
             }
             let Fx = xF === FxF && xR === FxR ? Fr + sperre : xF + xR;
-            if (rollt) Fx -= G.reibung * m * sgn;
+            // DER ROLLWIDERSTAND IST EINE FUNKTION DES BODENS (fahrzeug-medium): zum Rad selbst (cr · g der Zeit, carPhys) die
+            // Verdichtung des weichen Bodens unter ihm — fr = Rc / W (radImBoden, e.boden) × die Normalkraft am Hang. Ohne e.boden
+            // (fester Grund, das Lab) byte-gleich.
+            const fB = e && e.boden && e.boden.fr > 0 ? e.boden.fr * gN : 0;
+            if (rollt) Fx -= (G.reibung + fB) * m * sgn;
             Fx -= FlatF * sL;
             const Fy = FlatF * cL + FlatR;
             // ── Newton-Euler im Koerperframe (mit Rotationskopplung vlat·ω / vlong·ω) ──
@@ -4115,8 +5182,15 @@
             } else {
                 z.vlong -= g * Math.sin(z.steig || 0) * dt;
             }
+            // ── DIE KIPPGRENZE (mensch.fahrzeug.form#2): die Querkraft der Reifen je Masse dreht den Aufbau um die äußere
+            //    Radlinie (im Wagen-Rahmen heben sich Fliehkraft und Hangabtrieb bis auf sie auf): Fy / m. Unter Schritttempo
+            //    fährt der Wagen kinematisch (dieselbe Blende `low` wie die Gier): dort trägt die Bahn v · ω die Kurve und die
+            //    Haftung hält den Hangabtrieb (−aG, ohne Rutschen). Am Reibkreis μ · g_N; über SSF · g_N hebt die innere Spur
+            //    ab. Die Bahn allein läge im Einlenken über der Kraft der Reifen (die Welt kippte an der Mess-Wiese bei
+            //    0,69–0,95 · SSF · g), Fy allein trüge im Schritttempo den Schräglauf der Blende (der Karren mit 1,6 m/s kippte). ──
+            fahrKipp(z, G, (1 - low) * aLatB + low * (z.vlong * z.yawRate - (rutscht ? 0 : aG)), cap * gN, gN, dt);
         }
-        if (tW > 0) {
+        if (tW > 0 && !schwimmt) {
             // ── DAS WASSER (SCHAU-2): der Widerstand der getauchten Stirn laengs und der Flanke quer, halb-implizit
             //    (v / (1 + k·|v|·dt): stabil bei jeder Tiefe und jedem Schritt, er kehrt die Fahrt nie um); er zaehlt in
             //    die Beschleunigung, die die Federn neigt (der Bug taucht beim Eintauchen). ──
@@ -4131,8 +5205,11 @@
             }
         }
         z.yaw += z.yawRate * dt;
-        if (z.vlong > G.vmax) z.vlong = G.vmax;
-        if (z.vlong < -G.vmax * S.rueckVmax) z.vlong = -G.vmax * S.rueckVmax;
+        // an Land deckelt das Gesetz des Antriebs; im Wasser kein Deckel — die Welle des Rumpfs bremst ihn (`rumpfWelle`)
+        if (!schwimmt) {
+            if (z.vlong > G.vmax) z.vlong = G.vmax;
+            if (z.vlong < -G.vmax * S.rueckVmax) z.vlong = -G.vmax * S.rueckVmax;
+        }
         // NaN-Wand vor dem Gedaechtnis (die Gier bleibt, wo sie war).
         if (!Number.isFinite(z.vlong) || !Number.isFinite(z.vlat) || !Number.isFinite(z.yawRate)) {
             z.vlong = 0;
@@ -4797,6 +5874,24 @@
             },
             fx: { sig: "blade", heck: "steil", kasten: true },
         },
+        // DIE GATTUNG BOOT (fahrzeug-gattung, rein additiv — Karte 2 mensch.fahrzeug.gestalt#1): das Ruder-Skiff aus dem Gesetz des
+        // Rumpfs (`bootRumpf`): sein Maß fällt aus Welle und Last (`fx.welle`, `fx.last` — der Wirt stempelt die Welle seines
+        // Gewässers), kein Rad, der Ruderer als Antrieb. Die Regler s sind der Grund, den `gattungForm` mit dem Rumpf überschreibt.
+        boot: {
+            kind: "vehicle",
+            lab: "Ruderboot",
+            s: { leistung: 0, cw: 0.9, radstand: 2.76, spur: 1.3, ueberhangV: 0.92, ueberhangH: 0.92, radR: 0.26, fahrhoehe: 0.06, guertel: 0.55, dach: 1.05, kabineMitte: 0, kabineLaenge: 2.3, tumblehome: 0, taille: 0, tueren: 0, springRate: 60 },
+            fx: { sig: "c", heck: "steil", topo: "boot", rad: "keins", antrieb: "ruder", haut: "offen", welle: 0.1, last: 200 },
+        },
+        // DIE GATTUNG LEITERWAGEN (fahrzeug-gattung, rein additiv): der Wagen des Hofs vor dem Motor — Speichenräder frei neben dem
+        // Kasten (hinten Ø 1,28 m, vorn × 0,83), Spur 1,47 m über die Naben, die Leitern 0,75 m über dem Boden, das Pferd an der
+        // Deichsel (`muskel("zugtier")`). Sein Maß steht in fx (die Regler-Bänder sind die des Motorwagens von heute).
+        karren: {
+            kind: "vehicle",
+            lab: "Leiterwagen",
+            s: { leistung: 0, cw: 1.1, radstand: 2.2, ueberhangV: 0.55, ueberhangH: 0.6, fahrhoehe: 0.3, kabineMitte: 0, kabineLaenge: 2.0, tumblehome: 0, taille: 0, tueren: 0, springRate: 120 },
+            fx: { sig: "c", heck: "steil", topo: "karren", rad: "speiche", radFrei: true, antrieb: "zugtier", haut: "offen", spur: 0.95, radR: 0.64, radVorn: 0.83, guertel: 1.63, dach: 1.75 },
+        },
     };
     // ── DIE FLOTTE (fahrzeug-gattungen, rein additiv): welche Gattungen eine Stadt fährt, ist Gesetz des Kerns — die Gattungen
     // sind seine Fahrzeug-Rezepte (`GATTUNGEN`, nie eine Tafel im Wirt), ihr Anteil am Bestand die Zeile `FLOTTE` (Größenordnung
@@ -4938,7 +6033,7 @@
     }
     // DIE FORM EINES P — der EINE Durchgang jedes Baus, der Fahr-Physik und des Labors: erst die Zeit, dann das Gesetz der Kabine.
     function epocheForm(P) {
-        return kabineGesetz(epocheZeit(P));
+        return kabineGesetz(gattungForm(epocheZeit(P)));
     }
     // DAS GESETZ DER KABINE (fahrzeug-gattungen): der Gürtel bleibt `GLAS_MIN` unter dem Dach — ein Fenster hat Höhe. Die
     // Bänder der Regler sind je Art absolut (`guertel` bis 1,2 für den Kasten, `dach` ab 1,05 für den Sportwagen), erst ihre
@@ -4955,6 +6050,13 @@
     // `epoche` VERBRAUCHT hat (idempotent: ein geformtes P formt nie zweimal) und seine Stufe beim Namen trägt (`epocheStufe`).
     function epocheZeit(P) {
         if (!P || P.epoche == null || !Number.isFinite(+P.epoche)) return P;
+        // die Gattung ohne Zeit-Stufe (Boot, Leiterwagen: `GATTUNG_STOFF`) trägt ihre Gestalt aus ihrem eigenen Gesetz — die Achse
+        // der Zeit formt den Wagen mit Motor und seine Ahnen, nie den Rumpf aus dem Wasser
+        if (GATTUNG_STOFF[P.topo]) {
+            const Q = Object.assign({}, P);
+            delete Q.epoche;
+            return Q;
+        }
         const n = EPOCHE_GESETZ.length - 1;
         const e = Math.max(0, Math.min(n, +P.epoche));
         const i0 = Math.floor(e),
@@ -5081,10 +6183,13 @@
         // die Tafel der Epoche (ohne Stufe die Tafel von heute); ein Kasten aus Holz ersetzt den Lack der Gestalt, nie das
         // Ton-Modell der Werkstatt (die Anatomie-Ansicht bleibt Ton)
         const E = epocheStufe(P);
-        const mats = epocheTafel(E);
+        const mats = epocheTafel(E || GATTUNG_STOFF[P.topo]);
         const w = werk || {};
         const lack = w.bodyMat || lackStoff(lackIndex(seed));
-        const bodyMat = E && E.koerper && lack !== materials().clay ? epocheKoerper(E.koerper, lack) : lack;
+        // der Körper der Gattung ohne Stufe (Boot, Leiterwagen) ist Holz unter der Lasur des Lacks der Gestalt — wie der Kasten der
+        // Zeit: die acht Gestalten sind acht Anstriche, die Form bleibt die ihres Gesetzes
+        const kk = E ? E.koerper : GATTUNG_STOFF[P.topo] && GATTUNG_STOFF[P.topo].koerper;
+        const bodyMat = kk && lack !== materials().clay ? epocheKoerper(kk, lack) : lack;
         const ctx = { M: mats, bodyMat: bodyMat, doors: w.doors || [], corners: w.corners || [] };
         const H = hardpoints(P);
         const g = new THREE.Group();
@@ -5110,8 +6215,35 @@
         }
         if (P.antrieb === "zugtier") body.add(buildDeichsel(H, P, ctx)); // nach der Verjüngung: sie formt nur den Kasten
         g.userData = { kind: "vehicle", rezeptId: rezeptId, seed: seed, lod: st };
+        ausRaster(g);
         g.updateMatrixWorld(true);
         return g;
+    }
+    // ── DAS BYTE-RASTER AM AUSGANG (fahrzeug-gestalt; das Muster fachwerk-core/porta-core ausRaster — die Ratsche v3 nannte es
+    // als Soll: „das Raster kommt mit dem nächsten Re-Mint des Kerns, nie als eigener Byte-Akt“). Befund am Re-Mint des Reifens:
+    // die Plattform-Probe kippte mit hypot ±1 ULP 10 Fälle statt 5 (die A-Säule über dem Radlauf, der den freien Reifen
+    // umschließt), atan2/sin/cos 20/24/23 — jede Zahl der Gestalt hing an ihrem letzten Bit. Das Raster legt jede Zahl des
+    // Ausgangs auf ein Gitter, das kein letztes Bit erreicht: Attribute 2^-12, Normalen 2^-14, Lage und Maß 2^-16, Drehung
+    // 2^-20; −0 → 0. Die Stoff-Zahlen bleiben roh: sie SIND das Gesetz (die Lacke linear aus LACK_GESETZ, gate:gegenstand-stoff
+    // liest sie auf 1e-6), und keine Transzendente außer pow erreicht sie — pow kippt kein Byte (die Probe, hart 0).
+    function rasterZahl(x, q) {
+        return Math.round(x * q) / q + 0;
+    }
+    function ausRaster(g) {
+        g.traverse((o) => {
+            o.position.set(rasterZahl(o.position.x, 65536), rasterZahl(o.position.y, 65536), rasterZahl(o.position.z, 65536));
+            o.scale.set(rasterZahl(o.scale.x, 65536), rasterZahl(o.scale.y, 65536), rasterZahl(o.scale.z, 65536));
+            const q = o.quaternion;
+            q.set(rasterZahl(q.x, 1048576), rasterZahl(q.y, 1048576), rasterZahl(q.z, 1048576), rasterZahl(q.w, 1048576));
+            if (o.geometry && o.geometry.attributes) {
+                const A = o.geometry.attributes;
+                for (const name in A) {
+                    const s = name === "normal" ? 16384 : 4096,
+                        arr = A[name].array;
+                    for (let k = 0; k < arr.length; k++) arr[k] = rasterZahl(arr[k], s);
+                }
+            }
+        });
     }
 
     // W8 — die Gestalten je Rezept (B2c): JEDES Fahrzeug trägt GESTALTEN_JE_REZEPT Individuen (ein neues zählt mit).
@@ -5137,6 +6269,18 @@
         // die Zeit-Achse (rein additiv): die Tafel der Stufen, die Form eines P, das Jahr eines Orts auf der Achse
         EPOCHE_GESETZ: EPOCHE_GESETZ,
         epocheForm: epocheForm,
+        // die Gattungen ohne Motor und auf dem Wasser (fahrzeug-gattung, rein additiv): das Gesetz des Rumpfs, die Welle des
+        // Gewässers, der Antrieb des Muskels, die Form der Gattung im EINEN Durchgang
+        BOOT_GESETZ: BOOT_GESETZ,
+        SEGEL_GESETZ: SEGEL_GESETZ,
+        bootSegel: bootSegel,
+        bootFahrt: bootFahrt,
+        segelTrimm: segelTrimm,
+        bootRumpf: bootRumpf,
+        bootWelle: bootWelle,
+        muskel: muskel,
+        OHNE_ZEIT: Object.freeze(Object.keys(GATTUNG_STOFF)), // fahrzeug-gattung — die Gattungen ohne Zeit-Stufe (ihre Topo)
+        gattungForm: gattungForm,
         epocheAusJahr: epocheAusJahr,
         presetPatch: presetPatch,
         buildInstance: buildInstance,
@@ -5166,6 +6310,11 @@
         fahrKraefte: fahrKraefte,
         fahrSchritt: fahrSchritt,
         fahrLeistung: fahrLeistung, // w11-fahrzeug (rein additiv)
+        radImBoden: radImBoden, // fahrzeug-medium (rein additiv): das Rad im Boden — Einsinken, Roll-Widerstand, Rinne
+        radLast: radLast, // fahrzeug-gestalt: die Last je Rad (Boden und Reifen lesen dieselbe)
+        reifenGestalt: reifenGestalt, // fahrzeug-gestalt: der Reifen unter seiner Last (dz = W / kz, rFrei)
+        radBreite: radBreite,
+        RAD_BREITE: RAD_BREITE,
         fahrerLinie: fahrerLinie, // w11-fahrzeug (rein additiv): der Fahrer einer Linie des Gelände-Kerns
         pruefFahrt: pruefFahrt, // w11-fahrzeug (rein additiv): die Prüffahrt mit ihrer Telemetrie
         // F1 (rein additiv) — die EINE Chase-Cam (Probefahrt UND Welt-Ritt)

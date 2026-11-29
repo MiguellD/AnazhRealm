@@ -482,7 +482,8 @@ class AnazhRealm_daten {
     // lässt gleich viel Grund durch wie an der Übergabe) bis zur KAPPE (die Büschel je Pixel nie über denen am Fußabdruck
     // `fuss` der flachen Wiese, (fuss/Q)³ — dort zählt die Ferne je Pixel nie mehr Büschel als bis w28-wiese-schale, Lehre 25:
     // die Kosten hängen am Schirm, nie an der Weite der Welt); was die Kappe an Zahl nimmt, trägt das Büschel in seiner Größe
-    // (`skalaMax`: gleichförmig bis 2,5-fach um den Fuß — die Deckung im Blick, n · w · h, hält die der Lücke); ein Büschel steht, solange seine Ordnung o darunter liegt, im Band `rand`
+    // (`skalaMax`: die Fläche bis 2,5²-fach — die Deckung im Blick, n · w · h, hält die der Lücke; seit wiese-fern trägt sie der Halm
+    // in der BREITE, die Höhe bleibt die der Nähe, `_wieseFernHalm`); ein Büschel steht, solange seine Ordnung o darunter liegt, im Band `rand`
     // (relativ) sinkt es in den Boden statt zu springen, vor `bis` über `saum`.
     // DIE BODENFLÄCHE JE PIXEL (w14-wiese-saum): Q ist der FUSSABDRUCK-ABSTAND des Büschels (`_wieseFuss`) — Q = dist · (h/S)^⅓,
     // dist der Abstand seines Fußes vom Auge, S die Höhe des Auges über der Ebene seines Hangs, h die Höhe des Auges über
@@ -657,7 +658,6 @@ class AnazhRealm_daten {
                 gruenSchwelle: 0.04, // die Wiesen-Wache: smoothstep(0, gruenSchwelle, g − (r+b)/2)
                 mossDampLo: 0.05, // unter dieser linearen Luminanz = „feucht/Niederung" (nasser Grund 0,042)
                 mossDampHi: 0.09, //   (Wiese 0,10, beschattete Streu 0,086 — die Feuchte lebt im Vertex)
-                mossMax: 0.6, // Deckel der Moos-Übernahme (kein uniformer Teppich)
                 roughBase: 0.94, // V18.386 — Portal-Terrain-Roughness (`_terMat` 0.94, matter Boden). Der Substanz-Kern
                 //                  variiert sie ums Korn (Erhebung rau, Mulde glänzt), Moos wird matter,
                 //                  feuchte kahle Niederung glänzt → das Licht fängt den Boden lebendig
@@ -804,6 +804,10 @@ class AnazhRealm_daten {
             "bau.feuerstelle": ["Feuerstelle", "Campfire"],
             "bau.gefallener-stamm": ["Gefallener Stamm", "Fallen log"],
             "bau.grabstein": ["Grabstein", "Gravestone"],
+            "bau.markstein": ["Markstein", "Boundary stone"],
+            "bau.schild": ["Schild", "Sign"],
+            "bau.relief": ["Hauszeichen", "House sign"],
+            "bau.denkmal": ["Marktkreuz", "Market cross"],
             "bau.kiefer": ["Kiefer", "Pine"],
             "bau.kiesel": ["Kiesel", "Pebbles"],
             "bau.kiste": ["Kiste", "Crate"],
@@ -1005,7 +1009,7 @@ class AnazhRealm_daten {
             "chat.befehl.reise.nach": [" in {ma} Mio. Jahren", " {ma} million years from now"],
             "chat.befehl.reise.hier-ort": ["Diese Welt ist ein Ort ihres Planeten bei {breite}° {ns} · {laenge}° {ow}{zeit} (Samen „{samen}\", Kern {version}); „reise heim\" führt zurück.", "This world is a place of its planet at {breite}° {ns} · {laenge}° {ow}{zeit} (seed “{samen}”, core {version}); “reise heim” leads back."],
             "chat.befehl.reise.ziel": ["Du reist nach {breite}° {ns} · {laenge}° {ow}{zeit}: Sommer {sommer} °C, Winter {winter} °C am Meer, Schnee ab {schnee} m, das Meer bei {meer} m.", "You travel to {breite}° {ns} · {laenge}° {ow}{zeit}: summer {sommer} °C, winter {winter} °C at the sea, snow from {schnee} m, the sea at {meer} m."],
-            "chat.befehl.reise.meer": ["Bei {breite}° {ns} · {laenge}° {ow}{zeit} liegt Meer, {kueste} km vor der Küste — dort ist kein Ort.", "At {breite}° {ns} · {laenge}° {ow}{zeit} lies open sea, {kueste} km off the coast — there is no place there."],
+            "chat.befehl.reise.meer": ["Bei {breite}° {ns} · {laenge}° {ow}{zeit} liegt Meer, {kueste} km vor der Küste — dort ist kein Ort. Sein Plankton blüht {bluete} Monate nach dem Frühlingsbeginn, die Streuschicht steigt nachts aus {dslTag} m auf {dslNacht} m.", "At {breite}° {ns} · {laenge}° {ow}{zeit} lies open sea, {kueste} km off the coast — there is no place there. Its plankton blooms {bluete} months after the start of spring, the scattering layer rises at night from {dslTag} m to {dslNacht} m."],
             "chat.befehl.reise.heim": ["Du reist heim nach „{welt}\".", "You travel home to “{welt}”."],
             "chat.befehl.reise.daheim": ["Du bist daheim — „reise <Breite> <Länge> [<Zeit in Mio. Jahren>]\" führt an einen anderen Ort dieses Planeten.", "You are home — “reise <latitude> <longitude> [<time in Ma>]” leads to another place of this planet."],
             "chat.befehl.reise.form": ["So reist du: „reise <Breite> <Länge> [<Zeit in Mio. Jahren>]\" (Grad, Süden und Westen negativ oder mit N/S/O/W, die Zeit −4000 bis 1000), „reise\" sagt den Ort, „reise heim\" führt zurück.", "To travel: “reise <latitude> <longitude> [<time in Ma>]” (degrees, south and west negative or with N/S/E/W, time −4000 to 1000), “reise” tells the place, “reise heim” leads back."],
@@ -1346,6 +1350,13 @@ class AnazhRealm_daten {
             "untertitel.fahrt.motor": ["Motor brummt", "engine hums"],
             "untertitel.fahrt.rollen": ["Wagen rollt", "cart rolls"],
             "untertitel.musik.lofi": ["♪ Musik", "♪ music"],
+            "untertitel.laut.gruss": ["Jemand grüßt", "someone greets"],
+            "untertitel.laut.plaudern": ["Leute plaudern", "people chat"],
+            "untertitel.laut.lachen": ["Jemand lacht", "someone laughs"],
+            "untertitel.laut.muehe": ["Jemand ächzt bei der Arbeit", "someone grunts at work"],
+            "untertitel.laut.seufzer": ["Jemand seufzt", "someone sighs"],
+            "untertitel.laut.halten": ["Jemand singt einen Ton", "someone holds a note"],
+            "untertitel.wetter.donner": ["Donner grollt", "thunder rumbles"],
             "kern.perf-blackbox": ["BLACKBOX schlimmster {ms} ms (GPU-Lücke {luecke} · CPU {cpu}) · {frames}F → anazhRealmPerf.json", "BLACKBOX worst {ms} ms (GPU gap {luecke} · CPU {cpu}) · {frames}F → anazhRealmPerf.json"],
             "kern.perf-chunk": ["chunk SYNC {sync}/f ({syncms} ms)  worker {worker}/f  q{q}", "chunk SYNC {sync}/f ({syncms} ms)  worker {worker}/f  q{q}"],
             "kern.perf-export": ["Export: Einstellungen → Leistung → „Perf-Daten exportieren\"", "Export: Settings → Performance → “Export perf data”"],
@@ -1883,6 +1894,7 @@ class AnazhRealm_daten {
             "taste.semikolon": ["Semicolon", ";"],
             "taste.shift-links": ["Shift links", "Left Shift"],
             "taste.shift-rechts": ["Shift rechts", "Right Shift"],
+            "taste.sinken": ["Auge sinken (halten: zurück zum Leib)", "Lower the eye (hold: back to the body)"],
             "taste.slash": ["Slash", "/"],
             "taste.slot-1": ["Hotbar-Slot 1", "Hotbar slot 1"],
             "taste.slot-2": ["Hotbar-Slot 2", "Hotbar slot 2"],
@@ -1898,6 +1910,7 @@ class AnazhRealm_daten {
             "taste.spieler-drawer": ["Spieler-Drawer öffnen", "Open player drawer"],
             "taste.springen": ["Springen", "Jump"],
             "taste.sprinten": ["Sprinten (unter Wasser: tauchen)", "Sprint (underwater: dive)"],
+            "taste.steigen": ["Auge steigen (halten: über das Land)", "Raise the eye (hold: above the land)"],
             "taste.strg-links": ["ControlLeft", "Left Ctrl"],
             "taste.strg-rechts": ["ControlRight", "Right Ctrl"],
             "taste.tab": ["Tab", "Tab"],
@@ -2522,6 +2535,7 @@ class AnazhRealm_daten {
             "gestalt.blues": ["Blues", "Blues"],
             "gestalt.blume": ["Blume", "Flower"],
             "gestalt.boombap": ["BoomBap", "Boom bap"],
+            "gestalt.boot": ["Ruderboot · Rumpf aus dem Wasser", "Rowing boat · hull from its water"],
             "gestalt.bossa": ["Bossa", "Bossa"],
             "gestalt.brunnen": ["Ziehbrunnen · Steinkranz, Haspel, Schindeldach", "Draw well · stone ring, windlass, shingle roof"],
             "gestalt.buche": ["Buche", "Beech"],
@@ -2532,6 +2546,7 @@ class AnazhRealm_daten {
             "gestalt.cooljazz": ["CoolJazz", "Cool jazz"],
             "gestalt.deer": ["Hirsch", "Deer"],
             "gestalt.degen": ["Degen", "Rapier"],
+            "gestalt.denkmal": ["Marktkreuz · Stufen, Säule, Kreuz", "Market cross · steps, column, cross"],
             "gestalt.dnb": ["DnB", "DnB"],
             "gestalt.dojo": ["Dojo mit Pergola", "Dojo with pergola"],
             "gestalt.dolch": ["Dolch", "Dagger"],
@@ -2562,6 +2577,7 @@ class AnazhRealm_daten {
             "gestalt.gotisch": ["Gotisch · steil", "Gothic · steep"],
             "gestalt.grabstein": ["Grabstein · Sockel, Tafel, Kreuz", "Gravestone · plinth, slab, cross"],
             "gestalt.gras": ["Gras", "Grass"],
+            "gestalt.markstein": ["Markstein · Kopf, Kreuz, Weisung", "Boundary stone · head, cross, bearing"],
             "gestalt.griechisch": ["Griechisch · Kykladen", "Greek · Cycladic"],
             "gestalt.grossschwert": ["Großschwert", "Greatsword"],
             "gestalt.gt": ["GT", "GT"],
@@ -2577,6 +2593,7 @@ class AnazhRealm_daten {
             "gestalt.kaempfer": ["Kämpfer", "Fighter"],
             "gestalt.kaempferarm": ["Kämpfer-Arm", "Fighter arm"],
             "gestalt.kampfbanner": ["Kampf-Banner", "Battle banner"],
+            "gestalt.karren": ["Leiterwagen · Speichenräder, Leitern, Deichsel", "Ladder wagon · spoked wheels, ladders, shaft"],
             "gestalt.karst": ["Karst", "Karst"],
             "gestalt.kathedrale": ["Kathedrale", "Cathedral"],
             "gestalt.keule": ["Keule", "Club"],
@@ -2624,6 +2641,7 @@ class AnazhRealm_daten {
             "gestalt.recurvebogen": ["Recurvebogen", "Recurve bow"],
             "gestalt.reggae": ["Reggae", "Reggae"],
             "gestalt.reiterbogen": ["Reiterbogen", "Horse bow"],
+            "gestalt.relief": ["Hauszeichen · Rahmen, Grund, Motiv", "House sign · frame, field, motif"],
             "gestalt.renaissance": ["Renaissance · symm.", "Renaissance · symm."],
             "gestalt.ritter": ["Ritter", "Knight"],
             "gestalt.ritterarm": ["Ritter-Arm", "Knight arm"],
@@ -2633,6 +2651,7 @@ class AnazhRealm_daten {
             "gestalt.russisch": ["Russisch · Isba", "Russian · izba"],
             "gestalt.saebel": ["Säbel", "Sabre"],
             "gestalt.schaufel": ["Schaufel", "Shovel"],
+            "gestalt.schild": ["Schild · Ausleger, Tafel, Inschrift", "Sign · bracket, board, lettering"],
             "gestalt.schilf": ["Schilf", "Reeds"],
             "gestalt.schnittgasse": ["Schnittgasse", "Cutting lane"],
             "gestalt.schwarzwald": ["Schwarzwald · breit", "Black Forest · broad"],
@@ -2648,6 +2667,7 @@ class AnazhRealm_daten {
             "gestalt.sprossengeruest": ["Sprossengerüst · Pfosten, Sprossen, Podest", "Climbing frame · posts, rungs, platform"],
             "gestalt.stechring": ["Stechring", "Tilting ring"],
             "gestalt.stechringe": ["Stechringe", "Tilting rings"],
+            "gestalt.stegfeld": ["Steg · Bohlen, Träger, Geländer, Joch", "Jetty · planks, beams, railing, trestle"],
             "gestalt.strauch": ["Strauch", "Shrub"],
             "gestalt.streitkolben": ["Streitkolben", "Mace"],
             "gestalt.streitpuppe": ["Streitpuppe", "Fighting dummy"],
@@ -2711,6 +2731,7 @@ class AnazhRealm_daten {
             "art.rutsche": ["Rutsche", "Slide"],
             "art.schaukel": ["Schaukel", "Swing"],
             "art.shrub": ["Sträucher", "Shrubs"],
+            "art.steg": ["Steg", "Jetty"],
             "art.tree": ["Bäume", "Trees"],
             "art.vehicle": ["Fahrzeuge", "Vehicles"],
             "art.wand": ["Kletterwand", "Climbing wall"],

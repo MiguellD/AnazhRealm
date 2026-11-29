@@ -29,6 +29,9 @@
 //                       DER NULL-PUNKT (welt-tag-null): jede Welt trägt `worldMeta.tagNull` 0 ab der Geburt, auch nach ihrem
 //                       Laden am Ort; zurück in der Welt des Boots springt der Tag der Prozesse nicht (Δ 0), und ein Alt-Stand
 //                       ohne Null-Punkt eicht genau einmal
+//                       DAS RENNEN DES VORRATS (vorrat-wartet-erwachen): die Fahrt ERZWINGT, dass der Vorrat des Studios im
+//                       Tausch VOR dem Heil der neuen Welt endet — kein Neubau (`_foundryRewarmColdTrees`) läuft in diesem
+//                       Fenster, und trat das Fenster nicht ein, fällt die Probe als blind
 // Dazu je Tür: A trägt nach dem letzten Autosave noch MARKER-A-SPAET (Fortschritt) — die Tür sichert A vor der Sperre.
 // Und statisch (Absenz): eine ganze Welt schreibt in den Speicher nur saveState (die lebende) und `_weltAblegen` (die EINE
 // Ablage), `location.reload` steht nur im lauten Rückfall des Wechsels `_weltWechsel` — jeder andere Schreiber fällt beim Namen.
@@ -55,7 +58,7 @@
 //                                      und die Geburt ohne Null-Punkt (der Weg „saat" MUSS `worldMeta.tagNull` an B nennen)
 // Port: WELTGRENZE_PORT (Default 4401). Exit 1 bei einem Befund, einem Page-Error oder einem blinden Selbsttest.
 "use strict";
-const { frageJa, statikServer, starteBrowser, nullRenderer, hauptLauf, argOpt: opt, weltTor, waitFor, jsonLesen, jsonSchreiben, jsonKlon, path, stammLib, SELBSTTEST } = require("./lib/welt-boot.cjs");
+const { frageJa, statikServer, starteBrowser, nullRenderer, hauptLauf, argOpt: opt, weltTor, waitFor, jsonLesen, jsonSchreiben, jsonKlon, path, stammLib, SELBSTTEST, taeter } = require("./lib/welt-boot.cjs");
 
 const JSON_AUS = opt("--json", null);
 const PORT = Number(process.env.WELTGRENZE_PORT) || 4401;
@@ -352,7 +355,8 @@ const TUEREN = new Set(["ersetzen", "weltpull", "portal", "einladung", "geburt"]
 // (eine Tür im Fenster des Wechsels), B prüfen und A. `schein`: "spread" (der alte Spread am Lade-Engpass) · "sperre" (saveState
 // ohne die Sperre des Welt-Wechsels) · "stand" (der Prototyp trägt Stand: der Griff des Prüfbühnen-Zensus bis 30.10., `P[n]`
 // weckte den Getter `dslPositions` mit dem Prototyp als this — der Abschied bricht den Tausch beim Namen, die Tür sagt es).
-// DIE SIEBEN SCHEINE DES SELBSTTESTS mit Namen, Schlüssel in `selbst` und der Fahrt, die ihn trägt (5 und 6 teilen eine Sitzung, 8 ist statisch)
+// DIE ELF SCHEINE DES SELBSTTESTS mit Namen, Schlüssel in `selbst` und der Fahrt, die ihn trägt (5 und 6 teilen eine Sitzung, 9, 10
+// und 12 eine, 4 und 11 eine, 8 ist statisch)
 const SCHEINE = [
     ["1 Spread am Lade-Engpass", "spread", "spread"],
     ["2 saveState ohne die Sperre", "sperre", "sperre"],
@@ -361,6 +365,10 @@ const SCHEINE = [
     ["5 Gedächtnis der alten Saat überlebt den Wechsel", "gedaechtnis", "gedaechtnis"],
     ["6 Geburt ohne Null-Punkt", "tagnull", "gedaechtnis"],
     ["8 Ersatz-Saat neben dem EINEN Leser", "ersatz", "ersatz"],
+    ["9 Neubau im Tausch vor dem Heil", "vorrat", "vorrat"],
+    ["10 Anker der Sonne je Seite", "anker", "vorrat"],
+    ["11 Merker des Ankers fällt mit der Welt", "merker", "zufall"],
+    ["12 Frage der Karte reist über den Abschied", "frage", "vorrat"],
 ];
 // welcher Schein blind blieb — je einer mit den ersten zwei Befunden seiner Fahrt (oder „kein Befund“: die Fahrt sah nichts)
 const blindeScheine = (selbst) =>
@@ -681,8 +689,29 @@ async function saatKennzahlen() {
     const anker = await r._planetAnker();
     const hoehen = [];
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) hoehen.push(Math.round(r.getTerrainHeightAt(i * 400, j * 400) * 100) / 100);
+    // DAS START-DORF urteilt erst nach dem Buch und über der Wahrheit des Wassers um seine Ringe (`_autoSettlementStartInfo`:
+    // undefined = offen, die Kacheln sind bestellt). Befund 25.11. (sonnenbahn Kopf 1 und 4, voll 13/18): Wechsel 3 trug das Dorf,
+    // der Boot null — das Urteil las `_landAt` vor den Kacheln der Hydrosphäre (Kopf 1), und die Probe fragte vor dem Buch (Kopf 4):
+    // das Gesetz der Siedlung ist ein Merker der Klasse (`_siedlungGesetz`, aus dem Buch), kalt am ersten Boot, warm bei der
+    // Rückkehr. Die Probe fragt wie das Spiel erst nach dem Buch (`_autoSettlementChannelLive`, der Wächter jedes Siedlungs-Urteils);
+    // sie liest am Boot früher, seit der Anker der Sonne mit der Ankunft steht (bis dahin wartete sie hier 1–3 s auf den Planet-Faden)
+    await __weltDa((w) => w._autoSettlementChannelLive() && w._autoSettlementStartInfo() !== undefined);
     const dorf = r._autoSettlementStartInfo();
+    // DIE SONNE DER WELT (sonnenbahn 2): ihr Anker gehört der Welt — mittags steht die Sonne, wo das Gesetz sie an der Breite DIESER
+    // Welt stellt (die Heimat am Anker ihres Planeten, eine Reise-Welt am Ort ihres Teils), nie an der Breite einer Welt davor
+    await __weltDa((w) => w._sonnenAnker);
+    const teil = L.ort.teil;
+    const breite = teil ? (teil.breite * Math.PI) / 180 : anker.breite;
+    const winkel = r._sonnenWinkel(0.5);
+    const grad = (rad) => (rad * 180) / Math.PI;
+    const hoehe = (bahn) => grad(Math.asin(__weltLicht.sonnenRichtung(winkel, bahn)[1]));
+    const phase = typeof st.seasonPhase === "number" ? st.seasonPhase : 0.375;
+    const koerper = { neigungRad: anker.neigungRad, drehsinn: anker.drehsinn, radiusKm: anker.radiusKm };
+    // die Bahn des Himmels trägt den Mond der Zeit des Kosmos (kosmos-bahn) — die Probe liest die Höhe der Sonne
+    const mond = r._kosmosJetzt().zeit.mond;
+    const sonne = { ist: hoehe(r._sonnenBahn()), soll: hoehe(__weltLicht.sonnenBahn(breite, phase, koerper, mond)), breite: grad(breite) };
     return {
+        sonne,
         leser: {
             "worldMeta.seed": wm.seed,
             "Voxel-Faden (Spiegel).seed": r._voxelWorkerSnapshotState().seed,
@@ -755,6 +784,11 @@ async function fahreSaat(browser, schein) {
         const pruefe = (saat, k, wann) => {
             for (const [leser, s] of Object.entries(k.leser))
                 if (s !== saat) rep.befunde.push(`${wann}: ${leser} trägt ${s} statt der Saat ${saat}`);
+            const S = k.sonne;
+            if (!(Math.abs(S.ist - S.soll) <= 0.01))
+                rep.befunde.push(
+                    `${wann}: die Sonne steht mittags ${S.ist.toFixed(2)}° — das Gesetz an der Breite der Welt (${S.breite.toFixed(3)}°) stellt sie auf ${S.soll.toFixed(2)}° (der Anker der Sonne gehört der Welt, \`WELT_GRENZE.gedaechtnis\`)`
+                );
             const ref = je.get(saat);
             if (!ref) return je.set(saat, k);
             for (const f of Object.keys(ref.wuchs))
@@ -765,6 +799,16 @@ async function fahreSaat(browser, schein) {
                     rep.befunde.push(`${wann}: dieselbe Saat ${saat}, anderer Wert an ${f} — A′ ≠ A`);
         };
         pruefe(A, k0, "der Boot");
+        // DER ANKER DER SONNE JE SEITE (zum Schein, der Stand von sonnenbahn Kopf 1): die Frage hängt an der Seite — jede Welt danach
+        // trägt den Anker der Welt des Boots, durch denselben Leser (`_sonnenBahn`). Am Prototyp: der Abschied räumt Felder, nie ihn.
+        if (scheine.includes("anker"))
+            await page.evaluate(() => {
+                const erst = r._sonnenAnker;
+                AnazhRealm.prototype._sonnenAnkerFragen = function () {
+                    this._sonnenAnkerFrage = this._sonnenAnkerFrage || { teil: null };
+                    this._sonnenAnker = erst;
+                };
+            });
         // DIE KARTE DES WOLKEN-WURFS gehört der Seite (`WELT_GRENZE.seite`): die bleibenden Stoffe lesen sie — nach jedem Wechsel am
         // Ort dieselbe. Fiel sie mit der Welt, legte jede Welt eine neue an (0,34 MB VRAM je Wechsel) und die Stoffe lasen still die alte
         await page.evaluate(() => void (window.__wolkenKarteA = r._wolkenKarte()));
@@ -772,10 +816,61 @@ async function fahreSaat(browser, schein) {
             if (!(await page.evaluate(() => r.state.wolkenKarte === window.__wolkenKarteA)))
                 rep.befunde.push(`${wann}: die Karte des Wolken-Wurfs fiel mit der Welt (WELT_GRENZE.seite \`wolkenKarte\`)`);
         };
+        // DAS RENNEN DES VORRATS (24.11., erbe-geburt 6a548391, voll 12/18: „Die Saat der Welt fehlt (null) — gelesen vor dem Heil“ über
+        // `_foundryPrefetchLibrary` → `_foundryRewarmColdTrees` → `_bereitStand` → `_forestSeedInt`; main trug es, die Nachwache davor
+        // war grün): waren die Vorräte des Studios beim Wechsel nicht durch, beginnt ihr Lauf nach dem Abschied neu (`_foundryVorraete`)
+        // und kann VOR dem Heil der neuen Welt enden — sein Ende baute aktiv neu, ein Glied des Takts außerhalb des Takts, und der
+        // Leser der Saat brach beim Namen (nur wenn der Lauf schnell genug war: ein Wackler). Die Probe ERZWINGT die Reihenfolge,
+        // statt auf den schnellen Läufer zu hoffen: vor jedem Satz fällt der Merker „durch“ (`_warmCritical`), und der Vorlauf der
+        // neuen Welt (er trägt das Heil, `ensureWorldMeta`) hält, bis der neue Lauf durch ist — das FENSTER (höchstens 3 s; die
+        // Schleife ist die Wartezeit der Probe, kein Deckel des Spiels). Ein Neubau im Fenster steht beim Namen (`imFenster`), sein
+        // Wurf am Leser der Saat geht an den EINEN Sammler; blieb das Fenster aus (`gehalten` 0), ist die Probe blind und fällt.
+        // Am Prototyp: der Abschied räumt jedes Feld der Seite, und Funktionen sind dort kein Stand (`_weltAbschied`).
+        // `schein` "vorrat": im Fenster baut einer zum Schein aktiv neu (der Ruf, den das Ende des Vorrats bis hier trug).
+        await page.evaluate((schein) => {
+            const P = AnazhRealm.prototype;
+            const G = (window.__vorratRennen = { gehalten: 0, imFenster: 0, fenster: false });
+            const [vorlauf, neuBau] = [P._weltVorlauf, P._foundryRewarmColdTrees];
+            P._foundryRewarmColdTrees = function (...a) {
+                if (G.fenster) G.imFenster++;
+                return neuBau.apply(this, a);
+            };
+            P._weltVorlauf = async function () {
+                const f = this._foundry;
+                const durch = () => !!f && f._vorrat === false && f._warmCritical === true;
+                G.fenster = true;
+                for (let i = 0; i < 600 && f && f.ready && !durch(); i++) await sleep(5); // der EINE Schlaf der Seite (welt-boot)
+                if (durch()) G.gehalten++;
+                if (schein) {
+                    Promise.resolve().then(() => this._foundryRewarmColdTrees());
+                    await sleep(0);
+                }
+                G.fenster = false;
+                return vorlauf.call(this);
+            };
+        }, scheine.includes("vorrat"));
+        // DIE FRAGE DER KARTE FÄLLT MIT IHRER WELT (kultur-aus-klima, Radeon 26.11.: nach „reise -49,05 -119,78“ standen 8 Karten der
+        // Heimat offen, die Welt stand nie): der Atlas der Karten reist (`WELT_GRENZE.wirt`), die Frage seiner Zelle nach der Platte
+        // (`_platte` false) ging an einen Auftrag der alten Welt, der im Abschied verfällt. Die Null-Welt backt nie (ihr Atlas fragt
+        // nie): die Fahrt pflanzt die reisende Frage in EINE Zelle, nach dem ersten Wechsel ist sie ungefragt, dann fällt die Zelle.
+        // `schein` "frage": der Abschied lässt die Frage stehen (das Gesetz bis kultur-aus-klima 3).
+        await page.evaluate((frage) => {
+            r._impostorAtlas().zellen.set("fimp:grenze|1", { key: "fimp:grenze|1", _platte: false });
+            if (!frage) return;
+            const P = AnazhRealm.prototype;
+            const roh = P._weltAbschied;
+            P._weltAbschied = function (...a) {
+                const z = this._kartenAtlas && this._kartenAtlas.zellen.get("fimp:grenze|1");
+                const aus = roh.apply(this, a);
+                if (z && z._platte === undefined) z._platte = false;
+                return aus;
+            };
+        }, scheine.includes("frage"));
         for (const [i, saat] of [B, B, A].entries()) {
             const wann = `Wechsel ${i + 1} (Saat ${saat})`;
             const w = await page.evaluate(async (saat) => {
                 const vor = st.worldMeta.worldId;
+                if (r._foundry) r._foundry._warmCritical = false; // die Vorräte waren beim Wechsel nicht durch (das Rennen des Vorrats)
                 r.processChatCommand(`neue welt saat ${saat}`);
                 const ziel = r.activeWorldGet();
                 if (ziel === vor) return { ok: false };
@@ -790,10 +885,51 @@ async function fahreSaat(browser, schein) {
             pruefe(saat, k, wann);
             await wolke(wann);
             await nullPunkt(wann);
+            if (i === 0) {
+                const p = await page.evaluate(() => {
+                    const at = r._kartenAtlas, z = at && at.zellen.get("fimp:grenze|1"); // prettier-ignore
+                    if (at) at.zellen.delete("fimp:grenze|1");
+                    return z ? String(z._platte) : "fehlt";
+                });
+                if (p !== "undefined")
+                    rep.befunde.push(
+                        `${wann}: die Karte fimp:grenze|1 trägt die Frage der alten Welt (\`_platte\` ${p}) — ihr Auftrag verfiel im Abschied (\`_weltAbschied\`), sie wartete ewig`
+                    );
+            }
         }
+        // das Rennen des Vorrats: das Fenster trat ein (sonst ist die Probe dort blind), und kein Neubau lief in ihm
+        const G = (rep.vorrat = await page.evaluate(() => window.__vorratRennen));
+        if (!(G.gehalten >= 1))
+            rep.befunde.push(
+                `das Rennen des Vorrats trat nicht ein: in ${rep.saaten.length - 1} Wechseln endete kein Lauf des Vorrats vor dem Heil der neuen Welt — die Probe ist dort blind`
+            );
+        if (G.imFenster)
+            rep.befunde.push(
+                `ein Glied des Takts lief im Tausch der Welt: \`_foundryRewarmColdTrees\` ${G.imFenster}× vor dem Heil der neuen Welt (das Ende des Vorrats \`_foundryPrefetchLibrary\` wartet nicht auf das Erwachen)`
+            );
         // DER TAG DER PROZESSE ÜBER SPEICHERN + LADEN: zurück in die Welt des Boots (`switchToWorld`, ihr Stand liegt gespeichert
         // seit dem ersten Satz) — ihr Null-Punkt springt nicht (Δ 0; vor welt-tag-null +0,4999 am ersten Laden)
+        // DAS ZWEITE BOOT DERSELBEN WELT (sonnenbahn 2, K6): ihr Anker liegt im Merker je Samen am Wirt (`_planetAnkerJe`,
+        // `WELT_GRENZE.wirt`) — die Sonne liest ihn, der Planet-Faden bekommt für sie keinen Auftrag (`planet-anker`). `schein`
+        // "merker": der Merker fällt mit der Welt (der Stand bis sonnenbahn 2, jede Ankunft fragte den Faden neu).
+        await page.evaluate((merker) => {
+            const f = r._planetFadenStand;
+            window.__ankerPosten = f ? 0 : null;
+            if (!f) return;
+            const roh = f.worker.postMessage.bind(f.worker);
+            f.worker.postMessage = (m, tr) => (m && m.type === "planet-anker" && window.__ankerPosten++, roh(m, tr));
+            if (merker) delete r._planetAnkerJe;
+        }, scheine.includes("merker"));
         const zurueck = await page.evaluate(async (id) => r.switchToWorld(id, { reload: true }) && (await r.erwacht), heim.id);
+        if (zurueck) {
+            rep.zweitBoot = await page.evaluate(async () => (await __weltDa((w) => w._sonnenAnker), window.__ankerPosten));
+            if (rep.zweitBoot == null)
+                rep.befunde.push("zweites Boot derselben Welt: der Planet-Faden stand vor ihm nicht — die Zeile des Merkers ist blind");
+            else if (rep.zweitBoot)
+                rep.befunde.push(
+                    `zweites Boot derselben Welt: die Sonne weckte den Planet-Faden ${rep.zweitBoot}× (\`planet-anker\`) — ihr Anker lag im Merker je Samen (\`_planetAnkerJe\`, WELT_GRENZE.wirt)`
+                );
+        }
         const nach = await page.evaluate(() => r.state.worldMeta.tagNull);
         rep.tagSprung = zurueck ? (Number(nach) || 0) - (Number(heim.tagNull) || 0) : null;
         if (zurueck) await wolke("zurück in die Welt des Boots (switchToWorld)");
@@ -815,6 +951,11 @@ async function fahreSaat(browser, schein) {
             rep.befunde.push(`der Alt-Stand eicht nicht genau einmal (erstes Laden ${alt.erst}, zweites ${alt.zweit})`);
         if (je.has(B) && JSON.stringify(je.get(B).wuchs.hoehen) === JSON.stringify(k0.wuchs.hoehen))
             rep.befunde.push(`die Saat ${B} wächst dieselben Höhen wie ${A} — die Saat wirkt nicht`);
+        // die Zeile der Sonne sieht nur, wenn B an anderer Breite steht als A (gemessen: −48,288° gegen −50,514°)
+        if (je.has(B) && !(Math.abs(je.get(B).sonne.breite - k0.sonne.breite) >= 1))
+            rep.befunde.push(
+                `die Saat ${B} steht an der Breite von ${A} (${k0.sonne.breite.toFixed(3)}°) — die Zeile der Sonne ist dort blind`
+            );
         // B ≠ A je Stelle des Gedächtnisses (A′ = A prüft `pruefe` über dieselbe Saat)
         if (je.has(B))
             for (const [stelle, w] of Object.entries(k0.gedaechtnis))
@@ -854,7 +995,7 @@ hauptLauf(async () => {
         const art = rep.navigiert
             ? "die Tür lud neu"
             : weg === "saat"
-              ? `am Ort, Saaten ${rep.saaten.map((s) => s[1]).join(" → ")}`
+              ? `am Ort, Saaten ${rep.saaten.map((s) => s[1]).join(" → ")}, zweites Boot derselben Welt: ${rep.zweitBoot == null ? "ungemessen" : rep.zweitBoot + " Aufträge der Sonne an den Planet-Faden (der Anker aus dem Merker)"}`
               : weg === "laden"
               ? "blieb in der Seite"
               : weg === "ersetzen-quota"
@@ -876,7 +1017,7 @@ hauptLauf(async () => {
         const fenster = sperre.befunde.filter((f) => /zeigt der Aktiv-Zeiger|erwachte in/.test(f));
         const proto = stand.befunde.filter((f) => /_dslPositionsCache/.test(f));
         // die Scheine der Saat: die Geburt verwirft die Saat (die Welt trägt eine gewürfelte) · der Rausch-Strom der alten Welt bleibt
-        const zufallRep = await fahreSaat(browser, "zufall");
+        const zufallRep = await fahreSaat(browser, "zufall,merker");
         // das Gedächtnis der alten Saat und die Geburt ohne Null-Punkt fahren in EINER Sitzung (zwei Scheine, je einer beim eigenen
         // Namen; das Gedächtnis fällt nur rot, wenn JEDE seiner Stellen beim Namen steht)
         const rauschRep = await fahreSaat(browser, "gedaechtnis,tagnull");
@@ -889,6 +1030,15 @@ hauptLauf(async () => {
         const schein8 = '\nconst x = (this.state.worldMeta && this.state.worldMeta.seed) || "anazh-realm-seed";\n';
         const ersatz = stammLib.fehlt(null, ERSATZ, { wandel: (t) => t + schein8 }) ? [] : [stammLib.fehlt.wo];
         const tagnull = rauschRep.befunde.filter((f) => /Saat grenze-saat-b\): worldMeta\.tagNull [-\d.e]+ statt 0 — die Welt trägt den Null-Punkt/.test(f));
+        // ein Neubau im Fenster zum Schein: der Weg nennt ihn, UND der EINE Sammler sah seinen Wurf am Leser der Saat (`taeter` nimmt
+        // ihn aus der Liste; leer hieße: der Leser bricht dort nicht mehr beim Namen — die Probe wäre an der Stelle blind)
+        // dieselbe Sitzung trägt den Anker der Sonne je Seite (zwei Scheine, je einer beim eigenen Namen)
+        const vorratRep = await fahreSaat(browser, "vorrat,anker,frage");
+        const wurf = taeter(/Die Saat der Welt fehlt/);
+        const vorrat = wurf.length ? vorratRep.befunde.filter((f) => /_foundryRewarmColdTrees` \d+× vor dem Heil/.test(f)) : [];
+        const merker = zufallRep.befunde.filter((f) => /zweites Boot derselben Welt: die Sonne weckte den Planet-Faden 1×/.test(f));
+        const anker = vorratRep.befunde.filter((f) => /Saat grenze-saat-b\): die Sonne steht mittags .* stellt sie auf/.test(f));
+        const frage = vorratRep.befunde.filter((f) => /^Wechsel 1 .*fimp:grenze\|1 trägt die Frage der alten Welt \(`_platte` false\)/.test(f));
         selbst = {
             spread: namen,
             sperre: fenster,
@@ -897,7 +1047,11 @@ hauptLauf(async () => {
             gedaechtnis: rausch,
             tagnull,
             ersatz,
-            befunde: { spread: spread.befunde, sperre: sperre.befunde, stand: stand.befunde, zufall: zufallRep.befunde, gedaechtnis: rauschRep.befunde, ersatz: [] },
+            vorrat,
+            anker,
+            merker,
+            frage,
+            befunde: { vorrat: vorratRep.befunde, spread: spread.befunde, sperre: sperre.befunde, stand: stand.befunde, zufall: zufallRep.befunde, gedaechtnis: rauschRep.befunde, ersatz: [] },
         };
         console.log(
             `\n  SELBSTTEST 1 (der alte Spread am Lade-Engpass zum Schein): ${namen.length} Felder von A beim Namen — ${namen
@@ -915,6 +1069,12 @@ hauptLauf(async () => {
         );
         console.log(`  SELBSTTEST 6 (die Geburt ohne Null-Punkt zum Schein): ${tagnull[0] || "BLIND"}`);
         console.log(`  SELBSTTEST 8 (eine Ersatz-Saat neben dem EINEN Leser zum Schein): ${ersatz[0] || "BLIND"}`);
+        console.log(
+            `  SELBSTTEST 9 (ein Neubau im Tausch vor dem Heil zum Schein): ${vorrat[0] ? `${vorrat[0]} · der Sammler trug ${wurf.length}× den Wurf am Leser der Saat` : `BLIND — der Sammler trug ${wurf.length} Würfe am Leser der Saat`}`
+        );
+        console.log(`  SELBSTTEST 10 (der Anker der Sonne je Seite zum Schein): ${anker[0] || "BLIND"}`);
+        console.log(`  SELBSTTEST 11 (der Merker des Ankers fällt mit der Welt zum Schein): ${merker[0] || "BLIND"}`);
+        console.log(`  SELBSTTEST 12 (die Frage der Karte reist über den Abschied zum Schein): ${frage[0] || "BLIND"}`);
     }
     if (JSON_AUS) jsonSchreiben(JSON_AUS, { root, absenz: abs, berichte, selbst });
     let pass;
@@ -928,10 +1088,14 @@ hauptLauf(async () => {
             selbst.zufall.length > 0 &&
             selbst.gedaechtnis.length > 0 &&
             selbst.tagnull.length > 0 &&
-            selbst.ersatz.length > 0;
+            selbst.ersatz.length > 0 &&
+            selbst.vorrat.length > 0 &&
+            selbst.anker.length > 0 &&
+            selbst.merker.length > 0 &&
+            selbst.frage.length > 0;
         // DER BLINDE SCHEIN BEIM NAMEN (20.11., Probe 584c2060 an der OMEN: „ein Schein blieb unentdeckt“ — die Schlusszeile ist
         // alles, was der Probe-Post trägt, und sie nannte weder den Schein noch, was seine Fahrt stattdessen meldete; der Neulauf
-        // war grün, der Täter blieb ungenannt): welcher der sieben blind blieb, und die ersten Befunde seiner Fahrt
+        // war grün, der Täter blieb ungenannt): welcher der elf blind blieb, und die ersten Befunde seiner Fahrt
         const blind = blindeScheine(selbst);
         // die Namens-Funktion an einem gestellten Fall: Schein 5 blind mit fremdem Befund, Schein 3 blind ohne Befund, der Rest gesehen
         const gestellt = blindeScheine({
@@ -942,7 +1106,11 @@ hauptLauf(async () => {
             gedaechtnis: [],
             tagnull: [1],
             ersatz: [1],
-            befunde: { spread: [], sperre: [], stand: [], zufall: [], gedaechtnis: ["x trägt y", "z", "w"], ersatz: [] },
+            vorrat: [1],
+            anker: [1],
+            merker: [1],
+            frage: [1],
+            befunde: { vorrat: [], spread: [], sperre: [], stand: [], zufall: [], gedaechtnis: ["x trägt y", "z", "w"], ersatz: [] },
         }).join(" | ");
         const gestelltSoll = "3 Prototyp trägt Stand — seine Fahrt meldete keinen Befund | 5 Gedächtnis der alten Saat überlebt den Wechsel — seine Fahrt meldete 3 andere Befunde: x trägt y · z";
         console.log(`  SELBSTTEST 7 (ein blinder Schein steht in der Schlusszeile beim Namen): ${gestellt === gestelltSoll ? gestellt : `FALSCH — ${gestellt}`}`);
@@ -951,7 +1119,7 @@ hauptLauf(async () => {
             blind.push("7 die Namens-Funktion selbst");
         }
         console.log(
-            `\n${pass ? "✅" : "⛔"} SELBSTTEST ${pass ? "GRÜN: auf keinem Weg trägt B ein Feld von A oder geht eine Welt verloren, jede Saat wächst in jedem Leser und jeder Stelle ihres Gedächtnisses — und alle sieben Scheine fallen rot beim Namen" : "ROT: " + (rot ? "der saubere Lauf ist schon rot" : `blind an Schein ${blind.join(" | ")} (die Linse sah ihn nicht)`)}`
+            `\n${pass ? "✅" : "⛔"} SELBSTTEST ${pass ? "GRÜN: auf keinem Weg trägt B ein Feld von A oder geht eine Welt verloren, jede Saat wächst in jedem Leser und jeder Stelle ihres Gedächtnisses — und alle elf Scheine fallen rot beim Namen" : "ROT: " + (rot ? "der saubere Lauf ist schon rot" : `blind an Schein ${blind.join(" | ")} (die Linse sah ihn nicht)`)}`
         );
     } else {
         pass = !rot;

@@ -188,7 +188,8 @@ class AnazhRealm {
             hydroBand: null,
             // DIE VERB-TAFEL (leib.K5): Tastatur, Maus und Gamepad schreiben hinein, jedes Verb liest NUR sie (`_verbTafelSammeln`).
             // Analog: vor/quer (−1..1, quer + = links), gas/bremse (0..1), lenken (−1..1, + = links), der Blick seit dem letzten
-            // Bild (rad). Digital: sprint · sprung · rutsch · handbremse und `gehalten` (Aktion → gedrückt, der EINE Auslöser).
+            // Bild (rad), steigen (−1..1: das gehobene Auge, `_augeHeben`). Digital: sprint · sprung · rutsch · handbremse und
+            // `gehalten` (Aktion → gedrückt, der EINE Auslöser).
             verbTafel: {
                 vor: 0,
                 quer: 0,
@@ -199,6 +200,7 @@ class AnazhRealm {
                 bremse: 0,
                 lenken: 0,
                 handbremse: false,
+                steigen: 0,
                 blickGier: 0,
                 blickNeig: 0,
                 gehalten: {},
@@ -1738,21 +1740,84 @@ class AnazhRealm {
                 msMax: 0,
                 bauMs: 0,
                 offen: 0,
+                soll: null,
+                pruefen: false,
             });
-        // DAS SOLL: je Quelle ohne Platz ihre Stärke × (1 − Blende), die Blende in `blendeStufen` Stufen
-        const soll = new Map();
-        for (const q of pool.alle) {
-            if (q.quelle === "auge" || q.quelle === "stahl" || q.L.ersatz) continue;
-            const k = pool.halter.findIndex((h) => h && h.id === q.id);
-            const w = k >= 0 ? Math.round((1 - pool.blende[k]) * K.blendeStufen) / K.blendeStufen : 1;
-            const I = w > 0 ? this._leuchtStaerke(q, 0, true) * w : 0;
-            if (I > 0) soll.set(q.id, { q, I, x: q.x, y: q.y, z: q.z });
+        // DAS SOLL: je Quelle ohne Platz ihre Stärke × (1 − Blende), die Blende in `blendeStufen` Stufen. DIE KOSTEN AN DER
+        // ÄNDERUNG (nacht-fenster-glas, Gebot 7): die Stärken der Wahl rechnet die Karte, wenn die Wahl wechselt (`pool.alle`) oder
+        // die Stunde ihren Schaltplan (`_zeitplanJetzt`), je Bild nur die Quellen der Plätze — und den Unterschied prüft sie nur, wenn
+        // sich eins davon regte, ein Rest offen blieb oder eine neue Mitte steht. Das Dorf trägt je wachem Fenster eine Quelle: bis
+        // hier rechnete jedes Bild jede Quelle der Wahl samt ihrem Schaltplan (je Quelle die Sonne).
+        const S = this._zeitplanFest(() => {
+            const g = this._zeitplanJetzt();
+            const A = Z.soll;
+            if (
+                A &&
+                A.alle === pool.alle &&
+                A.nacht === g.nacht &&
+                A.abend === g.abend &&
+                A.plan === this._lichtZeitplan
+            )
+                return A;
+            const basis = new Map();
+            for (const q of pool.alle) {
+                if (q.quelle === "auge" || q.quelle === "stahl" || q.L.ersatz) continue;
+                const I = this._leuchtStaerke(q, 0, true);
+                if (I > 0) basis.set(q.id, { q, I, x: q.x, y: q.y, z: q.z });
+            }
+            const plan = this._lichtZeitplan;
+            return (Z.soll = {
+                alle: pool.alle,
+                nacht: g.nacht,
+                abend: g.abend,
+                plan,
+                basis,
+                soll: basis,
+                platz: [],
+                neu: true,
+            });
+        });
+        const platz = [];
+        for (let k = 0; k < pool.halter.length; k++) {
+            const h = pool.halter[k];
+            if (!h || !S.basis.has(h.id) || platz.some((p) => p[0] === h.id)) continue;
+            platz.push([h.id, Math.round((1 - pool.blende[k]) * K.blendeStufen) / K.blendeStufen]);
         }
+        let regt = S.neu;
+        if (
+            regt ||
+            platz.length !== S.platz.length ||
+            platz.some((p, i) => p[0] !== S.platz[i][0] || p[1] !== S.platz[i][1])
+        ) {
+            const soll = new Map(S.basis);
+            for (const [id, w] of platz) {
+                const b = S.basis.get(id);
+                if (w > 0) soll.set(id, { q: b.q, I: b.I * w, x: b.x, y: b.y, z: b.z });
+                else soll.delete(id);
+            }
+            Object.assign(S, { soll, platz, neu: false });
+            regt = true;
+        }
+        const soll = S.soll;
         // DIE NEUE MITTE im Hintergrund: erst die Höhen, dann die Quellen des Solls, je Bild bis zur Frist
         const cp = cam.position;
-        if (!Z.bau && !(Math.hypot(cp.x - Z.mx, cp.z - Z.mz) <= K.nachM)) {
+        // DIE MITTE SCHIEBT (nacht-licht-klasse, Gebot 7): steht ein Gitter, wartet die neue Mitte, bis kein Fleck halb steht
+        // (`Z.teil`: dann ist das Gitter genau die Summe seiner Beiträge), und trägt es verschoben mit (`_lichtKarteSchub`) — neu
+        // rechnet sie nur den Streifen, den der Weg freilegt. Bis hier baute jede Mitte alle Flecken des Solls neu (je Laterne
+        // 15 400 Zellen × 2 Lagen): nach jeden 12 m die ganze Karte.
+        if (!Z.bau && !(Math.hypot(cp.x - Z.mx, cp.z - Z.mz) <= K.nachM) && !(Z.g && Z.teil && Z.teil.length)) {
             const [tx, tz] = [Math.round(cp.x / zm), Math.round(cp.z / zm)];
-            Z.bau = { tx, tz, zeiger: 0, g: gitter(), beitrag: new Map(), liste: null, i: 0, ms: 0 };
+            Z.bau = (Z.g && this._lichtKarteSchub(Z, tx, tz, LK.gitter.image.data)) || {
+                tx,
+                tz,
+                zeiger: 0,
+                g: gitter(),
+                beitrag: new Map(),
+                liste: null,
+                i: 0,
+                j: null,
+                ms: 0,
+            };
         }
         if (Z.bau) {
             const B = Z.bau;
@@ -1777,22 +1842,32 @@ class AnazhRealm {
                 B.g.boden[t] = Z.hoehen.get(key);
             }
             if (B.zeiger >= n * n) {
-                if (!B.liste) B.liste = [...soll.values()];
+                if (!B.liste) B.liste = [...soll.values()].map((s) => ({ s, r: null }));
                 const tb = performance.now();
-                for (; B.i < B.liste.length && performance.now() - t0 < K.bauMs; B.i++) {
-                    const s = B.liste[B.i];
-                    this._lichtKarteFleck(B.g, B.tx * zm, B.tz * zm, s, s.I);
-                    B.beitrag.set(s.q.id, s);
+                // je Quelle ihr Fleck Zeile um Zeile bis zur Frist (`B.j`: die Zeile, an der der nächste Takt weiterschreibt), im
+                // Schub nur im freigelegten Rechteck `r`
+                while (B.i < B.liste.length && performance.now() - t0 < K.bauMs) {
+                    const { s, r } = B.liste[B.i];
+                    const f = this._lichtKarteFleck(B.g, B.tx * zm, B.tz * zm, s, s.I, B.j, t0 + K.bauMs, r);
+                    if (f && f.weiter != null) {
+                        B.j = f.weiter;
+                        break;
+                    }
+                    B.j = null;
+                    if (!r) B.beitrag.set(s.q.id, s);
+                    B.i++;
                 }
-                // die Bänder der neuen Mitte entstehen Zeile um Zeile in ihrer eigenen Ablage (`_lichtKarteHalb`), bis zur Frist
+                // die Bänder der neuen Mitte entstehen Zeile um Zeile in ihrer eigenen Ablage (`_lichtKarteHalb`), bis zur Frist —
+                // im Schub nur die freigelegten Zeilen und der Rand
                 if (B.i >= B.liste.length) {
                     B.ablage = B.ablage || new Uint16Array(LK.gitter.image.data.length);
+                    B.halb = B.halb || Array.from({ length: n }, (_, j) => [0, j, n - 1, j]);
                     B.zeile = B.zeile || 0;
-                    for (; B.zeile < n && performance.now() - t0 < K.bauMs; B.zeile++)
-                        this._lichtKarteHalb(B.g, B.ablage, [0, B.zeile, n - 1, B.zeile]);
+                    for (; B.zeile < B.halb.length && performance.now() - t0 < K.bauMs; B.zeile++)
+                        this._lichtKarteHalb(B.g, B.ablage, B.halb[B.zeile]);
                 }
                 B.ms += performance.now() - tb;
-                if (B.i >= B.liste.length && B.zeile >= n) {
+                if (B.i >= B.liste.length && B.zeile >= B.halb.length) {
                     // die neue Mitte steht: der Speicher der Höhen behält nur ihre Zellen, die Beiträge sind ihre
                     const behalten = new Map();
                     for (let t = 0; t < n * n; t++) behalten.set(zelle(t), B.g.boden[t]);
@@ -1803,7 +1878,9 @@ class AnazhRealm {
                         mx: B.tx * zm,
                         mz: B.tz * zm,
                         bau: null,
+                        teil: [], // die halb geschriebenen Flecken trafen das alte Gitter: die neue Mitte prüft ihre Beiträge
                         bauMs: B.ms,
+                        pruefen: true, // ihre Beiträge sind das Soll, als ihr Bau begann: der Unterschied prüft sie
                     });
                     Z.baue++;
                     LK.gitter.image.data.set(B.ablage);
@@ -1813,11 +1890,40 @@ class AnazhRealm {
                 }
             }
         }
-        if (!Z.g) return void (Z.msMax = Math.max(Z.msMax, performance.now() - t0));
+        if (!Z.g || !(regt || Z.offen > 0 || Z.pruefen))
+            return void (Z.msMax = Math.max(Z.msMax, performance.now() - t0));
+        Z.pruefen = false;
         // DER UNTERSCHIED je Quelle: was geht, kommt oder seine Stärke ändert (> `stufe` relativ), trägt nur seinen Fleck — die
         // nächste zuerst (am Auge), bis zur Frist `bauMs` und höchstens `zellenJeBild` Zellen hochzuladen; der Rest bleibt Unterschied
         // und folgt im nächsten Bild (die Nacht bricht
-        // an: 42 Laternen der Stadt kamen in EINEM Takt, 23,8 ms)
+        // an: 42 Laternen der Stadt kamen in EINEM Takt, 23,8 ms). EIN FLECK ÜBER DIE FRIST (nacht-gasse-licht): der Fleck schreibt
+        // Zeile um Zeile (`_lichtKarteFleck`); was die Frist unterbrach, steht als Auftrag in `Z.teil` (sein Beitrag gilt schon) und
+        // schreibt im nächsten Takt zuerst weiter — erst ein leerer Auftrag nimmt den nächsten Unterschied.
+        const frist = t0 + K.bauMs;
+        const teil = Z.teil || (Z.teil = []);
+        // die Rechtecke [i0, j0, i1, j1], die hochladen, je Fleck eines — nie ihre Hülle: zwei Flecken an entgegengesetzten Rändern
+        // trugen die Zellen dazwischen mit; `flaeche` ist ihre Summe
+        const raender = [];
+        let flaeche = 0;
+        const dazu = (r4) => {
+            if (!r4) return;
+            raender.push(r4);
+            flaeche += (r4[2] - r4[0] + 1) * (r4[3] - r4[1] + 1);
+        };
+        const schreibe = () => {
+            while (teil.length) {
+                const a = teil[0];
+                // der Rest der Zellen dieses Bilds: der Fleck schreibt nie mehr, als der Takt hochladen darf
+                const rest = K.zellenJeBild - flaeche;
+                if (rest <= 0) return;
+                const f = this._lichtKarteFleck(Z.g, Z.mx, Z.mz, a.s, a.I, a.j, frist, null, rest);
+                if (f) dazu(f.rand);
+                if (f && f.weiter != null) return void (a.j = f.weiter);
+                teil.shift();
+                if (performance.now() >= frist) return;
+            }
+        };
+        schreibe();
         const wechsel = [];
         for (const [id, alt] of Z.beitrag) {
             const s = soll.get(id);
@@ -1830,40 +1936,92 @@ class AnazhRealm {
             return (q.x - cp.x) * (q.x - cp.x) + (q.z - cp.z) * (q.z - cp.z);
         };
         if (wechsel.length > 1) wechsel.sort((a, b) => nah(a) - nah(b));
-        let rand = null; // das Rechteck [i0, j0, i1, j1], das hochlädt
-        const dazu = (r4) =>
-            r4 &&
-            (rand = rand
-                ? [
-                      Math.min(rand[0], r4[0]),
-                      Math.min(rand[1], r4[1]),
-                      Math.max(rand[2], r4[2]),
-                      Math.max(rand[3], r4[3]),
-                  ]
-                : r4);
         Z.offen = wechsel.length;
         for (const [id, alt, s, ort] of wechsel) {
-            if (
-                rand &&
-                (performance.now() - t0 >= K.bauMs ||
-                    (rand[2] - rand[0] + 1) * (rand[3] - rand[1] + 1) > K.zellenJeBild)
-            )
-                break;
+            if (teil.length || (raender.length && (performance.now() >= frist || flaeche >= K.zellenJeBild))) break;
             Z.offen--;
-            if (ort) dazu(this._lichtKarteFleck(Z.g, Z.mx, Z.mz, s, s.I - alt.I));
+            if (ort) teil.push({ s, I: s.I - alt.I, j: null });
             else {
-                if (alt) dazu(this._lichtKarteFleck(Z.g, Z.mx, Z.mz, alt, -alt.I));
-                if (s) dazu(this._lichtKarteFleck(Z.g, Z.mx, Z.mz, s, s.I));
+                if (alt) teil.push({ s: alt, I: -alt.I, j: null });
+                if (s) teil.push({ s, I: s.I, j: null });
             }
             if (s) Z.beitrag.set(id, s);
             else Z.beitrag.delete(id);
+            schreibe();
         }
-        if (rand) {
-            this._lichtKarteHalb(Z.g, LK.gitter.image.data, rand);
+        Z.offen += teil.length;
+        if (raender.length) {
+            for (const r4 of raender) this._lichtKarteHalb(Z.g, LK.gitter.image.data, r4);
             LK.gitter.needsUpdate = true;
             Z.schriften++;
         }
         Z.msMax = Math.max(Z.msMax, performance.now() - t0);
+    }
+
+    // DER SCHUB DER MITTE (`_lichtKarteTakt`, Gebot 7: die Kosten am Weg, nie an der Zahl der Lichter): die neue Mitte (tx, tz)
+    // trägt das stehende Gitter `Z.g` und seine Ablage `ablage` verschoben mit — jede Zelle, die alt und neu innen liegt, behält
+    // ihre Summe (dieselbe Lage der Welt: zelleM 1, die Mitten ganzzahlig, die Abstände exakt); der neue Rand trägt 0. Neu
+    // gerechnet werden nur die freigelegten Rechtecke: je Beitrag des alten Gitters sein Fleck darin (die Beiträge bleiben, der
+    // Unterschied zum Soll folgt nach dem Bau, `pruefen`), die Bänder ihrer Zeilen und der Rand. 12 m Weg legen 12 von 142
+    // Spalten frei — ein Zwölftel der Flecken. Ein Sprung über das halbe Gitter baut ganz (→ null).
+    _lichtKarteSchub(Z, tx, tz, ablage) {
+        const K = AnazhRealm.LICHT_KARTE;
+        const n = K.texel;
+        const di = tx - Math.round(Z.mx / K.zelleM);
+        const dj = tz - Math.round(Z.mz / K.zelleM);
+        if (!(Math.abs(di) < n / 2 && Math.abs(dj) < n / 2)) return null;
+        // die innen getragenen Spalten und Zeilen der neuen Mitte
+        const [ci0, ci1] = [Math.max(1, 1 - di), Math.min(n - 2, n - 2 - di)];
+        const [cj0, cj1] = [Math.max(1, 1 - dj), Math.min(n - 2, n - 2 - dj)];
+        const schiebe = (alt, k, baender = 1) => {
+            const neu = new alt.constructor(alt.length);
+            for (let b = 0; b < baender; b++)
+                for (let j = cj0, o = b * n * n * k; j <= cj1; j++) {
+                    const von = o + ((j + dj) * n + ci0 + di) * k;
+                    neu.set(alt.subarray(von, von + (ci1 - ci0 + 1) * k), o + (j * n + ci0) * k);
+                }
+            return neu;
+        };
+        const g = Z.g;
+        const frei = [];
+        for (const [u, v] of [
+            [1, ci0 - 1],
+            [ci1 + 1, n - 2],
+        ])
+            if (u <= v) frei.push([u, 1, v, n - 2]);
+        for (const [u, v] of [
+            [1, cj0 - 1],
+            [cj1 + 1, n - 2],
+        ])
+            if (u <= v) frei.push([ci0, u, ci1, v]);
+        const liste = [];
+        for (const s of Z.beitrag.values()) for (const r of frei) liste.push({ s, r });
+        const halb = [
+            [0, 0, n - 1, 0],
+            [0, n - 1, n - 1, n - 1],
+            [0, 1, 0, n - 2],
+            [n - 1, 1, n - 1, n - 2],
+        ];
+        for (const [i0, j0, i1, j1] of frei) for (let j = j0; j <= j1; j++) halb.push([i0, j, i1, j]);
+        return {
+            tx,
+            tz,
+            zeiger: 0,
+            g: {
+                boden: new Float32Array(n * n),
+                d: [schiebe(g.d[0], 3), schiebe(g.d[1], 3)],
+                c: schiebe(g.c, 3),
+                e: schiebe(g.e, 1),
+            },
+            beitrag: new Map(Z.beitrag),
+            liste,
+            i: 0,
+            j: null,
+            ms: 0,
+            ablage: schiebe(ablage, 4, 3),
+            halb,
+            schub: [di, dj],
+        };
     }
 
     // DIE BÄNDER DER KARTE in Halb-Float (`_lichtKarteNeu`: d0 ab Zelle 0, d1 ab n², c ab 2n², d0.w die Höhe des Bodens) aus dem
@@ -1893,33 +2051,49 @@ class AnazhRealm {
     // DER FLECK EINER QUELLE in der Karte (`_lichtKarteTakt`): ihre Stärke `I` (negativ: sie geht) in jede Zelle ihrer Reichweite um
     // die Mitte (mx, mz), je Lage über dem Boden der Zelle — Vektor E · (Quelle − Lage)/d, E · Farbe, E (fachwerk `lichtAbfall`, das
     // Gesetz des Platzes). Der Rand des Gitters trägt nie (das Band blutet nicht). → das Rechteck der Zellen [i0, j0, i1, j1] | null.
-    _lichtKarteFleck(G, mx, mz, s, I) {
+    // DAS GLAS STRAHLT VOR SEINE WAND (nacht-fenster-glas): eine Quelle mit Normale (`normale`, das wache Fenster, `_leuchtQuellen`)
+    // ist eine Lambert-Fläche — ihr Licht × cos θ zur Normale, hinter der Wand (cos θ ≤ 0) trägt keine Zelle.
+    // ZEILE UM ZEILE BIS ZUR FRIST (nacht-gasse-licht, Gebot 7): ab der Zeile `ab` (null: die erste), nach jeder Zeile der Blick auf
+    // die Uhr — `weiter` ist die nächste Zeile oder null, wenn der Fleck steht. Die Zellen eines Flecks wachsen mit dem Quadrat
+    // seiner Reichweite (28 m: 2 480 Zellen, 70 m: 15 374): am Stück trug ein Fleck sie alle in EINEN Takt, jetzt höchstens die
+    // Frist — die Kosten hängen am Takt, nie an der Größe des Lichts. → { rand: [i0, jA, i1, jE], weiter } | null
+    // IM RECHTECK `clip` [i0, j0, i1, j1] (der Schub der Mitte, `_lichtKarteSchub`): nur seine Zellen.
+    // HÖCHSTENS `zellen` (der Unterschied, `zellenJeBild`): was er schreibt, lädt sein Takt hoch (`_lichtKarteHalb`, je Zelle zwölf
+    // Halbe) — eine Laterne von 70 m deckt die ganze Karte, ihr Fleck bis zur Frist lud 19 881 Zellen in EINEN Takt (Dorf 21,9 ms).
+    _lichtKarteFleck(G, mx, mz, s, I, ab = null, frist = Infinity, clip = null, zellen = Infinity) {
         const K = AnazhRealm.LICHT_KARTE;
         const n = K.texel;
         const zm = K.zelleM;
         const L = s.q.L;
         const R = L.reichweiteM;
+        const N = s.q.normale;
         const FC = globalThis.__fachwerkCore;
         const farbe = this._lichtKarteC || (this._lichtKarteC = new THREE.Color());
         this._lichtLinear(L, farbe);
         const [l0, l1] = K.lagenM;
-        const i0 = Math.max(1, Math.floor((s.x - R - mx) / zm + n / 2 - 0.5));
-        const i1 = Math.min(n - 2, Math.ceil((s.x + R - mx) / zm + n / 2 - 0.5));
-        const j0 = Math.max(1, Math.floor((s.z - R - mz) / zm + n / 2 - 0.5));
-        const j1 = Math.min(n - 2, Math.ceil((s.z + R - mz) / zm + n / 2 - 0.5));
+        const kl = clip || [1, 1, n - 2, n - 2];
+        const i0 = Math.max(kl[0], Math.floor((s.x - R - mx) / zm + n / 2 - 0.5));
+        const i1 = Math.min(kl[2], Math.ceil((s.x + R - mx) / zm + n / 2 - 0.5));
+        const j0 = Math.max(kl[1], Math.floor((s.z - R - mz) / zm + n / 2 - 0.5));
+        const j1 = Math.min(kl[3], Math.ceil((s.z + R - mz) / zm + n / 2 - 0.5));
         if (i0 > i1 || j0 > j1) return null;
         const { d, c, e, boden } = G;
-        for (let j = j0; j <= j1; j++) {
+        const jA = ab == null ? j0 : Math.max(j0, ab);
+        let j = jA;
+        for (; j <= j1; j++) {
+            if (j > jA && (performance.now() >= frist || (j - jA) * (i1 - i0 + 1) >= zellen)) break;
             const vz = s.z - (mz + (j + 0.5 - n / 2) * zm);
             for (let i = i0; i <= i1; i++) {
                 const vx = s.x - (mx + (i + 0.5 - n / 2) * zm);
                 if (vx * vx + vz * vz >= R * R) continue;
+                const vor = N ? -(N[0] * vx + N[2] * vz) : 1; // (Zelle − Quelle) · Normale: davor > 0
+                if (!(vor > 0)) continue;
                 const t = j * n + i;
                 for (let l = 0; l < 2; l++) {
                     const vy = s.y - (boden[t] + (l ? l1 : l0));
                     // die Länge ohne Math.hypot (V8: 9,4 → 5,4 ms je 42 Laternen im Node-Maß)
                     const dd = Math.sqrt(vx * vx + vy * vy + vz * vz);
-                    const ee = I * FC.lichtAbfall(L, dd);
+                    const ee = N ? (I * FC.lichtAbfall(L, dd) * vor) / dd : I * FC.lichtAbfall(L, dd);
                     if (!(ee !== 0)) continue;
                     const D = d[l];
                     D[3 * t] += (ee * vx) / dd;
@@ -1932,14 +2106,15 @@ class AnazhRealm {
                 }
             }
         }
-        this._lichtKarteZ.flecken++;
-        return [i0, j0, i1, j1];
+        if (j > j1) this._lichtKarteZ.flecken++;
+        return { rand: [i0, jA, i1, j - 1], weiter: j > j1 ? null : j };
     }
 
     // DIE WAHL DES ORTS (der eine Schritt, den Licht-Takt, Lichtmesser und Licht-Karte teilen): jede brennende Quelle im Umkreis
     // nach ihrem Rang (`_leuchtQuellen`, `alle`) — die `plaetze` mit dem höchsten Rang tragen Glanz und Wurf (`wahl`), jede andere
     // trägt ihr Licht in der Karte (`_lichtKarteTakt`): EIN Licht, nah und fern derselben Wahl — neu je `wahlS`, nach `wahlM` Weg
-    // und nach jedem Sprung der Uhr (`_uhrSetzen` setzt `t` auf −∞).
+    // und nach jedem Sprung der Uhr (`_uhrSetzen` setzt `t` auf −∞). DAS GLAS NIMMT NIE EINEN PLATZ (nacht-fenster-glas): eine Quelle mit
+    // Normale (das wache Fenster) trägt ihr Licht in der Karte — die Plätze (Glanz, Wurf) gehören den Leuchten.
     _leuchtWahl(pool, cam, jetzt = performance.now() / 1000) {
         const LP = AnazhRealm.LICHT_POOL;
         const cp = this._lodAuge() || cam.position; // das EINE Auge der Stufen
@@ -1948,9 +2123,10 @@ class AnazhRealm {
         pool.x = cp.x;
         pool.y = cp.y;
         pool.z = cp.z;
-        const q = this._leuchtQuellen(cp.x, cp.y, cp.z, LP.umkreisM, this._leuchtKegel(cam));
+        const q = this._zeitplanFest(() => this._leuchtQuellen(cp.x, cp.y, cp.z, LP.umkreisM, this._leuchtKegel(cam)));
         q.sort((a, b) => a.rang - b.rang);
-        pool.wahl = q.slice(0, LP.plaetze);
+        pool.wahl = [];
+        for (const s of q) if (!s.normale && pool.wahl.push(s) >= LP.plaetze) break;
         pool.alle = q;
     }
 
@@ -1966,12 +2142,39 @@ class AnazhRealm {
         return globalThis.__fachwerkCore.laterneGlasJeLuma(L);
     }
 
-    // DER POOL AM AUGE (nacht-lichter, der Lichtmesser): die Beleuchtungsstärke, die die Leuchten des Orts auf eine waagrechte
-    // Fläche am Auge werfen (rgb, Welt-Einheiten, zu `w` addiert in `aus`) — dieselbe Stärke, derselbe Abfall, dieselbe Farbe wie
-    // im Stoff (`_leuchtTakt`, fachwerk `lichtAbfall`), ohne Flackern (der Messer mittelt), × cos θ der Quelle über der Fläche
-    // (unter dem Auge 0). Das Licht des Auges und der Himmels-Ersatz zählen nicht: der Messer misst die Lichter des Orts.
-    // Leser: die Belichtung (`_belichtungAusLicht`). Bis nacht-lichter las der Messer nur Sonne, Mond und Himmel — unter der
-    // Laterne stand die Blende des Mondlichts, jede Wand in ihrem Licht 2 100-mal über Bild-Weiß.
+    // DER POOL AM BODEN DES BILDS (sonnenbahn 2, abend-brand — der Lichtmesser): die Beleuchtungsstärke, die die Leuchten des
+    // Orts auf die Flächen werfen, die das Bild zeigt (rgb, Welt-Einheiten, zu `w` addiert in `aus`), gelesen an den Punkten des
+    // Messers (`rueckstrahlLeser.punkte`: je Kachel des GANZEN Bilds EIN Punkt der letzten Messung, der Himmel keiner), je Punkt
+    // dieselbe Stärke, derselbe Abfall, dieselbe Farbe wie im Stoff (`_leuchtTakt`, fachwerk `lichtAbfall`), ohne Flackern (der
+    // Messer mittelt), auf der waagrechten Karte (× cos θ der Quelle über dem Punkt — M1, wie die Sonne mit dem Sinus ihrer Höhe).
+    // Das Licht des Auges und der Himmels-Ersatz zählen nicht: der Messer misst die Lichter des Orts. DAS FENSTER DES MESSERS
+    // (`MESSER_FENSTER`, das Band der Profis): je Kachel das Verhältnis ihres Lichts (Himmel + Pool) zum Licht des Himmels, in
+    // Blenden (log₂; der Himmel und jeder Boden ohne Pool 0), gemittelt zwischen dem 10. und dem 90. Perzentil — wie die
+    // Auto-Belichtung von Unreal ihr Log-Histogramm über den ganzen Schirm (`FCameraExposureSettings` LowPercent 10 /
+    // HighPercent 90): die Glut und die Punkte an ihrem Leib (der Kern des Abfalls) führen nicht. Gemessen (GTX 1050, Prüfbühne,
+    // das Feuer aus 2 m, je k Boden 1–3 m · Feuerkreis · Sättigung): 20 000 → 39,6 · 0,255 · 0,776; 30 000 → 51,3 · 0,315 · 0,702;
+    // 50 000 → 71,3 · 0,403 · 0,639. Das Fenster über das ganze Bild schließt 2,53 Stufen (k 26 054 gegen die Nacht ohne Feuer
+    // 150 415): Boden 46,9 (main 73,5), Feuerkreis 0,293, Sättigung 0,727. Das Flächen-Mittel der unteren Bildhälfte schloss 4,69
+    // Stufen (Boden 18, Feuerkreis 0,127), ihr Fenster 4,11 (Boden 23,4, Sättigung 0,902): die Kamera der Nacht gleicht jedes
+    // Licht über dem Mond ganz aus, und die untere Hälfte des Bilds sah nur den Kreis des Feuers. Am Tag trägt der Pool neben der
+    // Sonne nichts: das Verhältnis ist 1, die Kurve des Tags bleibt. Ohne Messung (kein Bild: der Null-Renderer, vor der ersten
+    // Lesung) trägt er keinen Pool — es gibt keinen Boden, den er läse. Leser: die Belichtung (`_belichtungAusLicht`). Bis
+    // nacht-lichter las der Messer nur Sonne, Mond und Himmel (unter der Laterne jede Wand 2 100-mal über Bild-Weiß); bis
+    // sonnenbahn 2 las er den Pool auf einer waagrechten Fläche AM AUGE (`_poolAmAuge`, jede Quelle unter dem Auge 0): das Feuer
+    // am Boden war ihm blind — die Belichtung des S0-Schusses mit und ohne Feuer 149 434,762, das Feuer +53 % über main, die
+    // Abend-Stadt brannte aus (Wort des Koordinators 25.11.: der Sonderweg „nur über dem Auge“ fällt).
+    // DER BEZUG DES FENSTERS IST NIE DUNKLER ALS DIE NACHT DER REF (belichtung-daemmerung): die Stufen jeder Kachel zählen gegen
+    // das Licht des Himmels, mindestens aber gegen `BELICHTUNG.nachtRefE` (0,0963 lx: der Vollmond gegenüber bei −20°, die Nacht,
+    // an der die Stufen der Kamera hängen) — eine Leuchte wiegt in jeder dunklen Nacht gleich, mit dem Mond am Himmel oder ohne
+    // ihn. Über dem Bezug (der Tag, die Dämmerung bis −9°) dieselben Bits; die Nacht mit dem Mond am Himmel liegt meist darunter
+    // (genesis, der Mond 19° hoch: Himmel 1,5e-6) und wiegt mit — ihre Belichtung 16,73 → 16,62 EV, Median-Luma 69 → 66.
+    // Quelle: Unreal Engine, Auto Exposure — Min EV100 „limits the lower brightness the camera can adapt within“ (zu tief: „the viewport image appears too bright“)
+    // Bis hier wog jede Kachel gegen den Himmel der Stunde: seit der Mond auf seiner Bahn reist (w28-kosmos-bahn), steht er um
+    // Mitternacht auch unter dem Horizont, und gegen das Sternen-Licht (2,84e-8) stand der beleuchtete Boden zehn Stufen über
+    // den Kacheln ohne Leuchte — das Fenster mittelte beide, die Blende blieb drei Stufen zu weit. Genesis, Radeon, a7b7a4b1, die
+    // zwei Laternen in 9,6 und 23,1 m: Pool 5,00e-7 (mit Mond am Himmel 4,02e-6), 36 % des Bilds ausgebrannt, Median-Luma 122
+    // (mit Mond 69 und 0,3 %), nach dem Wort Mitternacht 44 % der Pixel bei Luma ≥ 235. Das helle Fenster der Profis allein
+    // (Unreal: 70–80 % bis 80–95 %) schlösse am selben Bild 5,5 Stufen (Median unter 5) und nähme der Mond-Nacht 1,8.
     // DIE WAHL DES ORTS ZUR UHR, NIE DIE BLENDE DES BILDS (licht.K1: die Kamera folgt dem Licht des Orts, steht die Uhr, stehen
     // Leuchten UND Messer im selben Bild): der Messer stellt eine fällige Wahl selbst (`_leuchtWahl` — nach dem Uhr-Wort liest er
     // vor dem nächsten Licht-Takt) und liest die gewählten Quellen in voller Stärke; die Blende (`blendeS`) ist der Übergang des
@@ -1979,7 +2182,7 @@ class AnazhRealm {
     // Tags) fand die Wahl der alten Stunde: unter der Bühne kamen die Laternen erst mit dem nächsten Schuss in die Belichtung
     // (gate:tag-achse:echt, genesis Uhr 0, Radeon: Bild 1–7 nach dem Wort Pool 0, k 50 721; `frisch` Pool 7,96e-6, k 34 391 —
     // ASYNC 0,56 EV, Soll 0,05).
-    _poolAmAuge(w, aus) {
+    _poolAmBild(w, aus) {
         aus[0] = w[0];
         aus[1] = w[1];
         aus[2] = w[2];
@@ -1988,24 +2191,99 @@ class AnazhRealm {
         const cam = this.state.camera;
         if (!pool || !cam) return aus;
         this._leuchtWahl(pool, cam);
-        const cp = cam.position;
-        const c = this._poolAugeC || (this._poolAugeC = new THREE.Color());
+        const L = this.state.rueckstrahlLeser;
+        const P = L && L.punkte;
+        if (!P || !(P.n > 0)) return aus;
+        const c = this._poolBildC || (this._poolBildC = new THREE.Color());
         const FC = globalThis.__fachwerkCore;
+        const X = P.xyz;
         // DIE GANZE WAHL (nacht-lichter-2): der Messer liest jede Quelle, die leuchtet — die Plätze UND die Karte (`pool.alle`);
-        // bis hier las er nur die `plaetze` Gewählten, und unter 42 Laternen der Gasse stand die Blende von vieren
-        for (const q of pool.alle) {
-            if (q.quelle === "auge" || q.L.ersatz) continue;
-            const dy = q.y - cp.y;
-            const d = Math.hypot(q.x - cp.x, dy, q.z - cp.z);
-            if (!(dy > 0)) continue;
-            const e = this._leuchtStaerke(q, 0, true) * FC.lichtAbfall(q.L, d) * (dy / d);
-            if (!(e > 0)) continue;
-            this._lichtLinear(q.L, c);
-            aus[0] += c.r * e;
-            aus[1] += c.g * e;
-            aus[2] += c.b * e;
-            this._poolE += e;
-        }
+        // bis nacht-lichter-2 las er nur die `plaetze` Gewählten, und unter 42 Laternen der Gasse stand die Blende von vieren.
+        // Die Kosten folgen dem Schirm (höchstens eine Kachel je Punkt) und der Wahl, nie der Welt: jenseits der Reichweite fällt
+        // ein Punkt vor dem Gesetz. DIE KOSTEN AN DER ÄNDERUNG (nacht-fenster-glas): der Pool je Punkt hängt an der Messung (`P`), der
+        // Wahl und dem Schaltplan der Stunde — steht alles, liest der Messer, was er rechnete (nur der Stahl an der Hand wandert je
+        // Bild: mit ihm rechnet er jede Lesung). Das wache Glas strahlt nur vor seine Wand (Lambert, wie in der Karte).
+        const M = this._zeitplanFest(() => {
+            const g = this._zeitplanJetzt();
+            const A = this._poolBildMerk;
+            const plan = this._lichtZeitplan;
+            if (A && A.P === P && A.alle === pool.alle && A.nacht === g.nacht && A.abend === g.abend && A.plan === plan)
+                return A;
+            // je Punkt sein Pool (Luma, Welt-Einheiten) — gesammelt über jede Quelle, dann das Fenster über die Punkte
+            const je =
+                this._poolBildJe && this._poolBildJe.length >= P.n
+                    ? this._poolBildJe
+                    : (this._poolBildJe = new Float64Array(P.kacheln || P.n));
+            je.fill(0, 0, P.n);
+            let farbig = 0;
+            let wandert = false;
+            // der Kasten der Punkte: eine Quelle, deren Reichweite ihn nicht berührt, trägt keinem Punkt (sie fällt vor der Schleife)
+            const kasten = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+            for (let i = 0; i < P.n; i++)
+                for (let a = 0; a < 3; a++) {
+                    kasten[a] = Math.min(kasten[a], X[3 * i + a]);
+                    kasten[a + 3] = Math.max(kasten[a + 3], X[3 * i + a]);
+                }
+            const weg = (q, a) => Math.max(kasten[a] - q, 0, q - kasten[a + 3]);
+            for (const q of pool.alle) {
+                if (q.quelle === "auge" || q.L.ersatz) continue;
+                if (q.quelle === "stahl") wandert = true;
+                const R = q.L.reichweiteM;
+                if (Math.hypot(weg(q.x, 0), weg(q.y, 1), weg(q.z, 2)) > R + 1e-6) continue;
+                const I = this._leuchtStaerke(q, 0, true);
+                if (!(I > 0)) continue;
+                const N = q.normale;
+                const R2 = R * R;
+                this._lichtLinear(q.L, c);
+                const lu = I * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
+                for (let i = 0; i < P.n; i++) {
+                    const dy = q.y - X[3 * i + 1];
+                    if (!(dy > 0)) continue;
+                    const vx = q.x - X[3 * i];
+                    const vz = q.z - X[3 * i + 2];
+                    let d;
+                    let lambert = 1;
+                    if (N) {
+                        // das Glas: nur vor seiner Wand und in seiner Reichweite, die Länge ohne Math.hypot
+                        const vor = -(N[0] * vx + N[2] * vz);
+                        const d2 = vx * vx + dy * dy + vz * vz;
+                        if (!(vor > 0 && d2 < R2)) continue;
+                        d = Math.sqrt(d2);
+                        lambert = vor / d;
+                    } else d = Math.hypot(vx, dy, vz);
+                    if (!(d < R)) continue;
+                    const e = FC.lichtAbfall(q.L, d) * (dy / d) * lambert;
+                    if (e > 0) ((je[i] += lu * e), farbig++);
+                }
+            }
+            const merk = { P, alle: pool.alle, nacht: g.nacht, abend: g.abend, plan, je, farbig };
+            this._poolBildMerk = wandert ? null : merk;
+            return merk;
+        });
+        const { je, farbig } = M;
+        if (!farbig) return aus;
+        // das Fenster: log₂((Himmel + Pool) ÷ Himmel) je Kachel des Bilds, sortiert, gemittelt zwischen den Perzentilen — eine
+        // Kachel ohne Punkt (der Himmel) trägt das Licht des Himmels allein: 0 Stufen
+        const wl = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], AnazhRealm.BELICHTUNG.nachtRefE);
+        const N = Math.max(P.n, P.kacheln || 0);
+        const st =
+            this._poolBildStufen && this._poolBildStufen.length >= N
+                ? this._poolBildStufen
+                : (this._poolBildStufen = new Float64Array(N));
+        for (let i = 0; i < N; i++) st[i] = i < P.n ? Math.log2(1 + je[i] / wl) : 0;
+        const reihe = st.subarray(0, N).sort();
+        const [lo, hi] = AnazhRealm.MESSER_FENSTER;
+        const a = Math.min(N - 1, Math.floor(lo * N));
+        const b = Math.max(a + 1, Math.ceil(hi * N));
+        let s = 0;
+        for (let i = a; i < b; i++) s += reihe[i];
+        const e = wl * (2 ** (s / (b - a)) - 1);
+        if (!(e > 0)) return aus;
+        // der Pool des Messers ist Licht ohne eigene Farbe (die Belichtung liest die Luma): gleich auf jeden Kanal
+        aus[0] += e;
+        aus[1] += e;
+        aus[2] += e;
+        this._poolE = e;
         return aus;
     }
 
@@ -2052,7 +2330,7 @@ class AnazhRealm {
     // DIE STÄRKE einer Quelle zur Bild-Uhr t (K11, A9; licht-eine-skala P8): ihre Lichtstärke in Candela (`L.cd`, lx in 1 m)
     // × Flackern × Schaltplan × Masse ÷ die Einheit der EINEN Skala (`EINHEIT_LX`) — die EINE Stelle, an der ein Pool-Licht in
     // den Maßstab der Welt tritt. Ein Datum ohne `cd` bricht laut. Bis hier lief die Zahl des Labors × π × Zeitplan: das
-    // Herdfeuer trug nachts × 45 (2,3 Mio. lx in 1 m im einen Maßstab). `ruhig`: ohne Flackern (der Lichtmesser, `_poolAmAuge`).
+    // Herdfeuer trug nachts × 45 (2,3 Mio. lx in 1 m im einen Maßstab). `ruhig`: ohne Flackern (der Lichtmesser, `_poolAmBild`).
     _leuchtStaerke(q, t, ruhig) {
         const L = q.L;
         if (!(L.cd >= 0))
@@ -2105,11 +2383,31 @@ class AnazhRealm {
         if (auge) nimm(auge, Object.assign({}, auge, { x, y, z }));
         const bett = AnazhRealm._umweltGesetz().UMWELT.stimmen.glut.bettRefM;
         const bezug = (Math.PI / 4) * bett * bett;
+        // DAS WACHE GLAS (nacht-fenster-glas, die Klasse „jede Quelle der Nacht geht durch den EINEN Lichtweg“): je wachem Fenster
+        // eines Hauses (`_fensterVon`) EINE Quelle 0,05 m vor seiner Wand — die Leuchtdichte, die das Glas zeigt, als Lambert-Fläche
+        // seiner Größe (`_fensterLicht`); ihr Licht trägt die Karte (nie ein Platz, `_leuchtWahl`) in den Halbraum vor der Wand
+        // (`_lichtKarteFleck`). Brennt kein Fenster zur Stunde (Schaltplan 0, der Tag), fragt die Wahl kein Glas. Bis hier leuchtete
+        // das Glas nur als Stoff: der Boden vor dem Haus stand im Mondlicht.
+        const fensterAn = this._lichtSchaltplan(globalThis.__fachwerkCore.LICHT_GESETZ.fenster) > 0;
         for (const e of this._blockerMit("licht")) {
             const p = e.position;
             if (!p || (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) > R * R) continue;
+            if (fensterAn)
+                for (const f of this._fensterVon(e))
+                    nimm(f.kennung, {
+                        quelle: "fenster",
+                        x: f.x,
+                        y: f.y,
+                        z: f.z,
+                        normale: f.normale,
+                        L: f.L,
+                        leibM: 0,
+                        masse: 1,
+                        phase: 0,
+                    });
             const L = this._lichtDatum(e);
-            if (!L) continue; // das Datum ging mit dem Bauplan (das Verzeichnis stempelt beim Eintritt)
+            // das Datum ging mit dem Bauplan (das Verzeichnis stempelt beim Eintritt); das Haus allein mit wachem Glas trägt nur dieses
+            if (!L || L === globalThis.__fachwerkCore.LICHT_GESETZ.fenster) continue;
             const sk = Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1;
             const gestalt = !!this._lichtDatumDerGestalt(e);
             const a = gestalt ? 0 : this._glutFlaeche(e);
@@ -2161,11 +2459,72 @@ class AnazhRealm {
 
     // DAS EMITTER-DATUM eines Eintrags (K11): die Zeile `fx.licht` des Studio-Rezepts seiner Gestalt (`studioGestalt` im
     // Gesetzbuch fachwerk, synchron geladen — die Feuerstelle trägt LICHT_GESETZ.feuer, dasselbe Rezept, das das Buch der Welt
-    // reist: recipes.json), sonst für jede Glut (Brenn-Fläche > 0) das Herdfeuer des Gesetzbuchs. null: keine Leuchtquelle.
+    // reist: recipes.json), sonst für jede Glut (Brenn-Fläche > 0) das Herdfeuer des Gesetzbuchs, sonst für ein Haus mit wachem
+    // Glas (`_fensterVon`, nacht-fenster-glas) das Fenster des Gesetzbuchs. null: keine Leuchtquelle.
     _lichtDatum(entry) {
+        const FC = globalThis.__fachwerkCore;
         const L = this._lichtDatumDerGestalt(entry);
         if (L) return L;
-        return this._glutFlaeche(entry) > 0 ? globalThis.__fachwerkCore.LICHT_GESETZ.feuer : null;
+        if (this._glutFlaeche(entry) > 0) return FC.LICHT_GESETZ.feuer;
+        return this._fensterVon(entry).length ? FC.LICHT_GESETZ.fenster : null;
+    }
+
+    // DIE WACHEN FENSTER EINES HAUSES in der Welt (nacht-fenster-glas): je Zeile der Hülle (fachwerk `fensterZeile` [cx, cy, cz, w,
+    // h, nx, nz], haus-lokal: das wache Glas, seine Mitte, seine Normale aus dem Körper, an dessen Wand es sitzt) die Mitte des Glases
+    // 0,05 m vor der Wand, die Normale, die Fläche w·h, ihr Licht (`_fensterLicht`) und eine feste Kennung je Haus und Fenster (der
+    // Fleck der Karte hält sie über jeden Wechsel der Stufe — die Zeile ist in jeder Stufe dieselbe). Die Lage wie die Decken
+    // (`_deckenVon`): Gier, Skala der Hülle, 0,5 m unter der Lage. Gemerkt am Eintrag, bis Hülle, Lage, Gier oder Skala wechseln.
+    _fensterVon(e) {
+        const hu = e && e._hausHuelle;
+        const zeilen = hu && Array.isArray(hu.fenster) ? hu.fenster : null;
+        if (!zeilen || !zeilen.length || !e.position) return [];
+        const k = Number.isFinite(e._hausHuelleSkala) ? e._hausHuelleSkala : 1;
+        const ry = Number.isFinite(e.rotationY) ? e.rotationY : 0;
+        const { x: px, y: py, z: pz } = e.position;
+        const m = e._fensterMerk;
+        if (m && m.zeilen === zeilen && m.k === k && m.ry === ry && m.x === px && m.y === py && m.z === pz)
+            return m.fenster;
+        const [co, si] = [Math.cos(ry), Math.sin(ry)];
+        const kennung = e._fensterKennung || (e._fensterKennung = []);
+        const fenster = zeilen.map(([cx, cy, cz, w, h, nx, nz], i) => {
+            const [wx, wz] = [nx * co + nz * si, nz * co - nx * si];
+            return {
+                kennung: kennung[i] || (kennung[i] = { haus: e, fenster: i }),
+                x: px + (cx * co + cz * si) * k + wx * 0.05,
+                y: py - 0.5 + cy * k,
+                z: pz + (cz * co - cx * si) * k + wz * 0.05,
+                normale: Object.freeze([wx, 0, wz]),
+                flaeche: w * h * k * k,
+                L: this._fensterLicht(w * h * k * k),
+            };
+        });
+        e._fensterMerk = { zeilen, k, ry, x: px, y: py, z: pz, fenster };
+        return fenster;
+    }
+
+    // DAS LICHT EINES WACHEN FENSTERS der Fläche A m² (nacht-fenster-glas): das Glas ist eine Lambert-Fläche der Leuchtdichte des
+    // Gesetzbuchs (`LICHT_GESETZ.fenster` `cdM2`, dieselbe, die der Stoff des Glases zeigt) — wie die Flammen-Fläche (`_flammenLicht`)
+    // eine Scheibe gleicher Fläche: Kern k = √(A/π), Lichtstärke π·k²·cdM2 ÷ (1 + k²) cd im Abfall 2 (AN dem Glas π·cdM2 lx, fern
+    // cdM2·A ÷ d²), die Reichweite aus ihr (fachwerk `lichtReichweiteM`); Farbe und Schaltplan die des Fensters. Je Fläche ein Datum.
+    _fensterLicht(A) {
+        const FC = globalThis.__fachwerkCore;
+        const M = this._fensterLichter || (this._fensterLichter = new Map());
+        const a = Math.round(A * 1000) / 1000;
+        let L = M.get(a);
+        if (!L) {
+            const Lf = FC.LICHT_GESETZ.fenster;
+            const k = Math.sqrt(a / Math.PI);
+            const cd = (Math.PI * Lf.cdM2 * k * k) / (1 + k * k);
+            L = Object.freeze({
+                ...Lf,
+                cd,
+                kernM: k,
+                abfall: 2,
+                reichweiteM: FC.lichtReichweiteM({ cd, kernM: k, abfall: 2 }),
+            });
+            M.set(a, L);
+        }
+        return L;
     }
 
     // Das Emitter-Datum der Studio-Gestalt eines Eintrags (`fx.licht` ihres Rezepts) oder null.
@@ -2214,12 +2573,35 @@ class AnazhRealm {
     // führt stückweise linear vom Mittag über die Dämmerung (Morgen vor, Abend nach der Mitte des Tages) in die Nacht.
     _lichtZeitplan(z) {
         if (!z) return 1;
-        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
-        const n = this._tagAchse(this._sonnenRichtung().y).nacht;
-        const daemmer = ((t % 1) + 1) % 1 < 0.5 ? z.morgen : z.abend;
+        const { nacht: n, abend } = this._zeitplanJetzt();
+        const daemmer = abend ? z.abend : z.morgen;
         return n <= 0.5
             ? z.mittag + (daemmer - z.mittag) * (n / 0.5)
             : daemmer + (z.nacht - daemmer) * ((n - 0.5) / 0.5);
+    }
+
+    // DIE STUNDE DER ZEITPLÄNE (nacht-fenster-glas): der Kanal `nacht` der EINEN Tag-Achse (`_tagAchse` der Sonnenhöhe) und die
+    // Hälfte des Tages (Abend ab der Mitte) — im Gang einer Wahl, der Karte oder des Messers (`_zeitplanFest`) EINMAL gerechnet;
+    // bis hier rechnete jede Quelle je Ruf die Sonne (das Dorf trägt je wachem Fenster eine Quelle).
+    _zeitplanJetzt() {
+        const g = this._zeitplanGang;
+        if (g && g.lage) return g.lage;
+        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
+        const lage = { nacht: this._tagAchse(this._sonnenRichtung().y).nacht, abend: !(((t % 1) + 1) % 1 < 0.5) };
+        if (g) g.lage = lage;
+        return lage;
+    }
+
+    // DER GANG EINER STUNDE: `f` läuft unter EINER Lage der Zeitpläne (`_zeitplanJetzt`, beim ersten Bedarf gerechnet) — ein Gang
+    // im Gang trägt die äußere; danach gilt wieder jeder Ruf für sich (eine Linse, die die Uhr stellt, liest die neue Stunde).
+    _zeitplanFest(f) {
+        if (this._zeitplanGang) return f();
+        this._zeitplanGang = { lage: null };
+        try {
+            return f();
+        } finally {
+            this._zeitplanGang = null;
+        }
     }
 }
 
@@ -2267,7 +2649,7 @@ function _stammZonen(Ziel, zonen) {
 // gelesen. Bei Version-Bumps nur HIER editieren + parallel zu
 // `package.json`/`index.html` mitziehen (Doku-Disziplin).
 // V18.491.88 — vehicle LEHREN Host-Leser/Chat (Spiegel porta-messen); iframe-Crossfade = Redesign later.
-AnazhRealm.VERSION = "18.546.387";
+AnazhRealm.VERSION = "18.546.469";
 // Die Terme des ersten Weltbilds (`_weltbildLuecken`, K60): je Leser des ersten Frames ein Name — gate:ankunft L2a stellt je
 // Term einen Fall her, ein Term ohne Fall ist ROT.
 AnazhRealm.WELTBILD_TERME = Object.freeze([
@@ -2284,6 +2666,10 @@ AnazhRealm.WELTBILD_TERME = Object.freeze([
     "karten",
     "dorf",
 ]);
+// DAS FENSTER DES LICHTMESSERS (`_poolAmBild`): die Perzentile der Punkte des Bilds, zwischen denen der Messer ihre Blenden
+// mittelt — das Band der Profis (Unreal `FCameraExposureSettings`: LowPercent 10, HighPercent 90 — das Log-Histogramm der
+// Belichtung, gemittelt zwischen ihnen)
+AnazhRealm.MESSER_FENSTER = Object.freeze([0.1, 0.9]);
 // DER EINE MELDER (`_bruchMelden`, K22): dieselbe Bruch-Meldung wieder meldet sich höchstens alle BRUCH_WIEDER_MS mit ihrem
 // Zähler; das Buch hält die jüngsten BRUCH_BUCH_MAX Meldungen
 AnazhRealm.BRUCH_WIEDER_MS = 2000;

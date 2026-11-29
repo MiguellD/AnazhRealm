@@ -8,7 +8,9 @@
 //   (H) HALT: unter der Bühne dreht kein Weg das Wetter (Emotion, Nexus, Gesetz, Mensch, Mitspieler, Zug), jeder steht beim
 //       Namen; (S) SCHARF: ein roher Schreiber am `_setWeather` vorbei fällt ROT;
 //   (Z) SAAT: frei zieht der Zug in 20 min Spiel-Zeit (Ereignis-Takte) je Saat und Ort dieselbe Folge, welche Wanduhr gilt;
-//   (F) FRONT im Zug: Regen an A bei trockenem B (3 km windab) ≥ 20 % der Zeit, Lag = Abstand ÷ Zug ±20 %, alle fünf Zeilen von
+//   (F) FRONT im Zug: Regen an A bei trockenem B (3 km windab) in mindestens einem Takt — die Kante zieht —, Lag = Abstand ÷ Zug
+//       ±20 % (die alten ≥ 20 % waren das Aliasing der drei Sinus-Wellen; Regen dekorreliert über 50–110 km (e-Länge an
+//       AWS-Netzen), Korrelation bei 0 km 0,92 (Peleg et al. 2013; Ciach & Krajewski 2006, 3 × 3 km): auf 3 km regnet es fast immer an beiden Orten oder an keinem), alle fünf Zeilen von
 //       WX_GESETZ erreichbar, der Sturm des Kerns (phyto-core wetterAt) zieht den Zug der Welt und das Wetterspiel des Labors;
 //   (G) GESETZ: eine frische Welt läuft `HIMMEL_MIN` Minuten getaktet — Nexus, Emotion und ein Wesen im Schöpfer-Modus gegen das
 //       Wort des Spielers, jeder Täter beim Namen (`himmelUrteil`); (B) BAND: frei schreibt nur der Zug, nie schneller als sein
@@ -21,6 +23,17 @@
 //       Weitergabe des rAF-Stempels im Takt an ein Glied ohne Grund (`this._bildZeit = wandZeit`) ist ROT beim Namen (Datei:Zeile).
 //   (K) KALENDER: Licht, Tag der Prozesse, Pegel und Jahr gehen bei jeder Tag-Länge im Verhältnis 1; DAS JAHR AM LAUB: im Winter des
 //       Kalenders deckt keine Laub-Art über `JAHR_LAUB_DECKUNG` ihrer Sommer-Fläche, die Nadel steht (`jahrLaubRot`).
+//   (O) ORT (wetter-am-ort, im Selbsttest am echten Kern): das Wetter ist ein Feld je Ort (phyto-core `wetterFeldAm`) — Weg des
+//       Winds = Integral seiner Richtung, gleiche Saat → gleiches Feld, stetig, der Eingriff trägt sein Feld, wo das Lee den Zug
+//       trägt, jedes Paar Ort ↔ Lee-Partner hält mit = ohne (Bilanz Ziel + Lee ±10 %), der Luv-Hang regnet mehr als der Lee-Hang,
+//       auch im Eingriff (`ortRot`); KAMM in der Welt: ein gehobener Kamm (`fillVoxel`) hebt den Regen am Grat (`kammRot`).
+//   (GZ) EIN SCHREIBER (wetter-ein-schreiber, im Selbsttest am Wirt): zwei Seiten einer Welt, das Gesetz des Spielers und ein
+//       später Wunsch der Welt mitten im Reload — das Wetter (Wort, Übergang) ist auf beiden Seiten dasselbe, das Gesetz schreibt
+//       das Wort wie der Spieler; unter dem Wort zählt der Zug die Welt-Uhr (`zweiSchreiber`).
+//   (L) LAND-MEER-LUFT (klima-kontinent, im Selbsttest am echten Kern planet-core): das Δ des Orts trägt das Klima von Land, Meer und
+//       Luft — Regenschatten am Kamm, Nebel an der Auftriebs-Küste, die Spanne West ↔ Ost —, der Gipfel steht auf Konvergenz
+//       (ks liest die Grenze jemals) und das Eis auf der Kälte des Orts; fünf gepflanzte Täter fallen je an ihrer Klinge und nennen
+//       ihr Gesetz (`planetKlimaR`, `ortRoh ks`, `ortEisZeit`), ein Δ ohne nebelQuote wirft (`lmlRot`).
 // SELBSTTEST (--selftest, ohne Browser, in `npm run check`): jedes Urteil fällt bei jedem eingeschmuggelten Täter rot und bleibt
 // bei Bühne, Verweigerung und Wunsch grün.
 //   node scripts/diag-wetter-wache.cjs [--selftest | --quelle]   (npm run gate:wetter-wache; Port WETTER_WACHE_PORT, HIMMEL_MIN)
@@ -181,6 +194,147 @@ function kalenderSelbsttest() {
     ].flatMap(([rot, soll], i) =>
         (soll ? rot.length === 1 && soll.test(rot) : !rot.length) ? [] : [`kalender Fall ${i}: ${rot}`]
     );
+}
+// (G) DIE GRUNDSTELLUNG TRÄGT UHR UND WETTER (w4-grundstellung, am Wirt im vm: stamm.cjs `grundWirt`, die Lade-Kette echt): der
+// Grund steht unter der Tag-Länge der Bühne (10¹² min, `__buehne` je Takt der Werkbank, das Jahr gehalten) — sein Kalender
+// [0,10099999999394; 6·10¹³] wie der der Radeon eba9bf8f —, die Seite nach Tür und Neuladen am Standard-Tag 23,8 s weiter, dann
+// spielt `_grundstellung` ihn an Ort und Stelle zurück. (GK) Der Kalender kehrt bit-gleich zurück: die Tag-Länge kehrt VOR der
+// Lade-Kette zurück, der Versatz legt sich nie zweimal. (GW) Ein Zustand ohne Wort (roh undefined) reist als das Wort, das die Welt
+// zeigt (`_wetterGilt`). Die Täter von vorher als Mutanten am Text des Stamms fallen je ROT beim Namen ihrer Größe (GTX 24.11., Tür
+// und Neuladen: 0.10099999999394 → 0.10099999999394171 und „weather undefined → sunny“). → { rot, zahl }
+const GRUND_TAETER = {
+    kalender: [
+        ["_standRueckspielen", "if (Number.isFinite(S.dayLengthMinutes)) this.state.dayLengthMinutes = S.dayLengthMinutes;\n", ""],
+        [
+            "_standRueckspielen",
+            "this.state.player.tools = [...S.playerTools];\n",
+            "this.state.player.tools = [...S.playerTools];\n        if (Number.isFinite(S.dayLengthMinutes)) this.state.dayLengthMinutes = S.dayLengthMinutes;\n",
+        ],
+    ],
+    wetter: [
+        ["_standTafel", "AnazhRealm._wetterGilt(st().weather)", "st().weather"],
+        ["_loadStateRestoreBasicState", "AnazhRealm._wetterGilt(state.weather)", 'state.weather || "sunny"'],
+    ],
+};
+function grundUhrWetter(taeter) {
+    const R = require("path").join(__dirname, "..");
+    const { r, A, st } = require("./lib/stamm.cjs").grundWirt(R, taeter);
+    st.autoSeason = false; // die Bühne hält das Jahr: der Stand trägt keinen Anker, die Kette liest den Kalender
+    r._weltUhrNeu(0.101); // die Uhr der Bühne beim Grund (die Geburt der Messung)
+    st.dayLengthMinutes = 1e12; // die Bühne hält den Tag
+    r._kalenderZeit();
+    const w0 = st.weather;
+    st.weather = undefined; // ein Zustand ohne Wort, wie ihn der Grund der Radeon trug
+    const G = r._grundstellung().grund;
+    st.weather = w0;
+    st.dayLengthMinutes = A.DAY_LENGTH_DEFAULT_MINUTES; // die Seite nach dem Neuladen
+    r._weltUhrNimm(23.819245); // die Uhr geht weiter, nie zurück
+    r._kalenderZeit();
+    const z = r._grundstellung(G);
+    const S = JSON.parse(G).stand;
+    return { anders: z.anders, kalGrund: JSON.stringify(S.worldMeta.kalender), kal: JSON.stringify(st.worldMeta.kalender), wetter: S.weather };
+}
+function grundSelbsttest() {
+    const [b, mk, mw] = [null, GRUND_TAETER.kalender, GRUND_TAETER.wetter].map(grundUhrWetter);
+    const rot = [];
+    if (b.anders.length || b.kal !== b.kalGrund || b.wetter !== "sunny")
+        rot.push(`(G) GRUND: die Grundstellung nennt ${JSON.stringify(b.anders)} (Kalender ${b.kalGrund} → ${b.kal}, Wetter im Grund ${b.wetter}) — stamm/speicher-laden.js _standRueckspielen, _wetterGilt`); // prettier-ignore
+    if (!(mk.anders.length === 1 && mk.anders[0] === "worldMeta.kalender" && mk.kal !== mk.kalGrund))
+        rot.push(`(GK) der Täter „die Tag-Länge kehrt nach der Lade-Kette zurück“ fällt nicht rot beim Kalender (${JSON.stringify(mk)})`);
+    if (!(mw.anders.length === 1 && mw.anders[0] === "weather"))
+        rot.push(`(GW) der Täter „der Stand trägt das rohe Wort“ fällt nicht rot beim Wetter (${JSON.stringify(mw)})`);
+    return { rot, zahl: { grund: b.kalGrund, nach: b.kal, mutante: mk.kal, wetter: b.wetter, mutanteWetter: mw.anders.join(" ") } };
+}
+// (GZ) DER EINE SCHREIBER DES WETTERS (wetter-ein-schreiber, am Wirt im vm: zwei Seiten EINER Welt, `grundWirt`, die echten Wege):
+// A spricht das Gesetz des Spielers (`GESETZ_VORLAGEN[0]` „wann immer es regnet, dann setze wetter sunny", der Chat-Weg `dslRun` als
+// human), B trägt es über den Draht (`_p2pMsgDsl`). Der Zug k, dessen Front am Ort regnet, zieht auf beiden Seiten — A mit dem
+// Wunsch seiner Welt aus dem Fenster davor („rule:emotion:sorrow", `_wunschAkt`), dessen Akt B SPÄT erreicht (nach dem Reload,
+// `_akteNachholen`) —, das Gesetz feuert in seinen Scheiben (`_tickWorldRules`). Gelesen wird das Wetter beider Seiten wie im
+// Abdruck von gate:mp-sync (f) (Wort und Übergang), nach dem späten Akt: gleich. Vorher (CI 140255711447, Nachwache am main
+// 2a2e8a54, „A sunny von rule:human · B rainy von rule:emotion:sorrow“, am main 920fa974 hier wörtlich): der Zweig `gesetz` schrieb
+// `state.weather` neben dem Zug, der späte Wunsch zog den Zug auf B neu (`_wunschNimm` → `_wetterZugZiehen`) und überschrieb das
+// Gesetz nur dort. Dann (GZ Zug) gehen beide Seiten zwei Züge weiter unter dem Wort, der echte Takt `_loopWeatherAndGrowth`
+// (die Kreaturen ruhen): der Zug zählt die Welt-Uhr. Je Täter als Mutante am Text des Stamms ROT beim Namen. → { a, b, k, zug }
+const SCHREIBER_TAETER = {
+    gesetz: [
+        [
+            "_setWeather",
+            '        if (wer === "spieler" || wer === "gesetz") {\n            this.state.wetterWort = name;\n            this.state.wetterWuensche = [];\n        }\n',
+            '        if (wer === "spieler") {\n            this.state.wetterWort = name;\n            this.state.wetterWuensche = [];\n        } else if (wer === "gesetz" && this.state.wetterWort) this.state.wetterWort = name;\n',
+        ],
+    ],
+    zug: [
+        [
+            "_loopWeatherAndGrowth",
+            "if (zug === this._wetterZug || !this._buehneSteht()) return;\n        this._wetterZug = zug;\n        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug);",
+            "if (st.wetterWort || zug === this._wetterZug || !this._buehneSteht()) return;\n        this._wetterZug = zug;\n        if (!this._messHalt()) this._wetterZugZiehen(zug);",
+        ],
+    ],
+};
+function zweiSchreiber(taeter) {
+    const R = require("path").join(__dirname, "..");
+    const seite = (id) => {
+        const w = require("./lib/stamm.cjs").grundWirt(R, taeter);
+        w.draht = [];
+        w.r.p2pSend = (m) => w.draht.push(m); // der Draht der Seite: was sie sendet, liegt hier, bis die Probe es zustellt
+        return Object.assign(w, { id });
+    };
+    const [a, b] = [seite("A"), seite("B")];
+    const Z = a.A.WETTER_ZUG_SEK;
+    // die Welt-Uhr bestellt die Probe bei der Welt: die Geburt einmal (`_weltUhrNeu`), danach nur vor (`_weltUhrNimm`)
+    let geboren = false;
+    const uhr = (t) => {
+        for (const x of [a, b]) geboren ? x.r._weltUhrNimm(t) : x.r._weltUhrNeu(t);
+        geboren = true;
+    };
+    const zieht = (k) => [a, b].forEach((x) => ((x.r._wetterZug = k), x.r._wetterZugZiehen(k)));
+    const front = (k) => a.r._wetterAmOrt(1, 3, k * Z); // der Ort beider Spieler (`grundWirt`)
+    let k = 3;
+    while (front(k) !== "rainy" || front(k - 1) === "rainy") k++;
+    uhr((k - 1) * Z + 1);
+    zieht(k - 1);
+    const regel = a.r._regelAusSatz(a.A.GESETZ_VORLAGEN[0]).program;
+    a.r.dslRun(regel, { source: "human" });
+    b.r._p2pMsgDsl({ peerId: "A", type: "dsl", program: regel, w: a.st.spielZeit }, { peerId: "B" });
+    uhr(k * Z - 0.5);
+    a.r._setWeather("rainy", "rule:emotion:sorrow"); // der Wunsch der Welt von A: ein Akt auf dem Draht
+    const spaet = a.draht.splice(0);
+    uhr(k * Z + 0.1);
+    zieht(k);
+    for (let t = k * Z + 0.5; t <= k * Z + 7; t += 0.5) {
+        uhr(t);
+        [a, b].forEach((x) => x.r._tickWorldRules(t));
+    }
+    for (const m of spaet) b.r._p2pMsgDsl(Object.assign({ peerId: "A" }, m), { peerId: "B" });
+    const lies = ({ st }) => {
+        const wt = st.weatherTransition;
+        return `${JSON.stringify([st.weather, wt && [wt.from, wt.to, wt.startedAt, wt.dauer]])} von ${st.wetterSchreiber}`;
+    };
+    const [la, lb] = [lies(a), lies(b)];
+    // (GZ Zug) zwei Züge weiter, der echte Takt des Wetters (die Kreaturen, Bewohner, Vögel ruhen: ihre Glieder sind still)
+    uhr((k + 2) * Z + 1);
+    const still = ["updateCreatures", "_tickBewohner", "_tickVerkehr", "_vogelTakt", "_fischTakt", "_bestaeuberTakt", "_perfSenseLap", "_pegelUhr"]; // prettier-ignore
+    for (const x of [a, b]) {
+        for (const g of still) x.r[g] = () => {};
+        x.r._buehneSteht = () => true;
+        x.r._loopWeatherAndGrowth(0);
+    }
+    return { a: la, b: lb, k, zug: [a, b].map((x) => x.r._wetterZug), wort: [a, b].map((x) => x.st.wetterWort), regeln: [a, b].map((x) => x.st.worldRules.length) }; // prettier-ignore
+}
+function zweiSchreiberSelbsttest() {
+    const [h, mg, mz] = [null, SCHREIBER_TAETER.gesetz, SCHREIBER_TAETER.zug].map(zweiSchreiber);
+    const kern = (s) => s.replace(/ von .*$/, "");
+    const rot = [];
+    if (h.regeln[0] !== h.regeln[1] || h.regeln[0] < 1) rot.push(`(GZ) B trägt das Gesetz von A nicht (Regeln ${h.regeln.join(" · ")}) — die Probe ist blind`); // prettier-ignore
+    if (kern(h.a) !== kern(h.b))
+        rot.push(`(GZ) ZWEI SCHREIBER DES WETTERS: nach dem späten Akt A ${h.a} · B ${h.b} (Zug ${h.k}) — Täter stamm/bild-himmel.js _setWeather (das Gesetz schreibt neben dem Wort) ↔ _wunschNimm → _wetterZugZiehen`); // prettier-ignore
+    if (!(h.wort[0] === "sunny" && h.zug.every((z) => z === h.k + 2)))
+        rot.push(`(GZ) DER ZUG UNTER DEM WORT steht: Wort ${h.wort.join(" · ")}, Zug ${h.zug.join(" · ")} statt ${h.k + 2} — Täter stamm/dirigent-takt.js _loopWeatherAndGrowth (das Wort hält den Zähler des Zugs)`); // prettier-ignore
+    if (kern(mg.a) === kern(mg.b))
+        rot.push(`(GZ) Selbsttest: der alte Zweig (das Gesetz schreibt neben dem Wort) fällt nicht rot (A ${mg.a} · B ${mg.b})`);
+    if (mz.zug.every((z) => z === mz.k + 2))
+        rot.push(`(GZ) Selbsttest: der alte Takt (das Wort hält den Zähler) fällt nicht rot (Zug ${mz.zug.join(" · ")})`);
+    return { rot, zahl: { k: h.k, a: h.a, b: h.b, zug: h.zug.join("·"), ma: mg.a, mb: mg.b, mzug: mz.zug.join("·") } };
 }
 // (K) die Probe im Seiten-Kontext (eine frische Welt, der echte Takt `_gameLoopTick`): je Tag-Länge `o.minuten` ein Fenster von
 // `o.sek` Sekunden Welt-Uhr; gelesen die Tage des Lichts (`worldMeta.tag` + `timeOfDay`), des Tags der Prozesse (`_weltTag`), des
@@ -412,6 +566,1009 @@ async function jahrLaubArten(praesenz) {
 
 // der Selbsttest: der erlaubte Leser grün; der neue Leser (auch `new Date()`), die Zahl darüber, der Eintrag ohne Leser, die Bild-Uhr
 // aus dem rAF-Stempel und die Spiel-Zeit ohne ihren Takt — je beim Namen
+// ── (O) DAS WETTER AM ORT (wetter-am-ort, rein, ohne Browser — im Selbsttest gemessen): das Feld des Kerns (phyto-core
+// `wetterFeldAm`) je Ort statt EINES Worts der Welt. Gemessen am echten Kern: der Weg des Winds ist das Integral der EINEN Richtung
+// (d/dt `windWeg` = `windRichtung`, |Δ| ≤ 1e-5), gleiche Saat → gleiches Feld (byte), das Feld springt nie (10 m Schritt: |Δ| < 0,2
+// je Kanal — die Zeilen der Tafel liegen bis 0,85 auseinander), der Luv-Hang regnet mehr als die Ebene, der Lee-Hang weniger.
+// DIE VERLAGERUNG (same.kopplung.terraform#1 — WMO 2017, Weather Modification: ein Eingriff verlagert Niederschlag, so weit das Lee
+// ihn trägt; den Rest wandelt die Front des Worts aus dem Dampf der Säule): PAAR — jeder Ort p im Eingriff und sein Lee-Partner
+// q = p + leeM windab halten zur selben Uhr mit = ohne, wo das Lee den Zug trägt (sein Regen mit dem Eingriff in (0, 1); |Δ| ≤ 1e-9,
+// sechs Saaten × vier Uhren, über einem Hügel-Relief); daraus die BILANZ dieser Paare in jeder Stichprobe, die das Lee um leeM
+// verschiebt (die Scheiben bis hierM[1], median ±5 %, ≥ 85 % in ±10 %; alle Paare zählen den Dampf der Säule mit, die Zahl steht in
+// der Zeile); BEREICH — kein Regen außerhalb [0, 1] (das Lee gibt nie mehr her, als es trägt); EINGRIFF — am Ort des Eingriffs
+// trägt das Feld sein Wort an JEDER Uhr, auch über trockenem Lee (|Δ| ≤ 1e-12, mindestens ein trockener Fall; am Kern von main
+// 64fcf12e kappte das trockene Lee das Wort: Regen 0 unter Regen-Wetter, die Schale der Werkstatt leer); RELIEF IM EINGRIFF — der Hang formt den gezogenen Regen wie draußen (Kontrast (Luv − Lee) ÷ Ebene im Eingriff ≥ der Hälfte
+// des Kontrasts draußen: die Hebung w = U·∇h macht das Kondensat, gleich, wer die Wolke rief — Smith & Barstad 2004, τ 1 000 s).
+// Bis same.kopplung.terraform#1 glich EIN Faktor der Region das Lee aus und der Kern trug das Wort ohne Relief: am alten Kern
+// PAAR bis 1,4 und RELIEF IM EINGRIFF 0 (main 4c9e6aab, `ortRot`). Leser: `ortRot`.
+const ORT_BILANZ = { median: 0.05, band: 0.1, anteil: 0.85, sprung: 0.2, paar: 1e-9, reliefHier: 0.5 };
+function ortMessung(P) {
+    const W = P.WETTER_ORT;
+    const K = ["fog", "sun", "grey", "wind", "rain"];
+    let weg = 0;
+    for (const saat of ["anazh-realm-seed", "o1"])
+        for (let k = 0; k < 24; k++) {
+            const t = k * 1733.7 - 4000;
+            const [a, b, r] = [P.windWeg(saat, 0, t - 0.01), P.windWeg(saat, 0, t + 0.01), P.windRichtung(saat, t)];
+            weg = Math.max(weg, Math.abs((b.x - a.x) / 0.02 - r.x), Math.abs((b.z - a.z) / 0.02 - r.z));
+        }
+    let gleich = true;
+    let sprung = 0;
+    for (let i = 0; i < 300; i++) {
+        const [x, z, t] = [((i * 7919) % 40000) - 20000, ((i * 104729) % 40000) - 20000, i * 37];
+        const a = P.wetterFeldAm("o1", x, z, t);
+        if (JSON.stringify(a) !== JSON.stringify(P.wetterFeldAm("o1", x, z, t))) gleich = false;
+        const b = P.wetterFeldAm("o1", x + 10, z, t);
+        for (const c of K) sprung = Math.max(sprung, Math.abs(a[c] - b[c]));
+    }
+    const feld = { fog: 0.4, sun: 0.55, grey: 0.6, wind: 0.35, rain: 0.6 };
+    const huegel = (x, z) => 300 * Math.sin(x / 2100) * Math.cos(z / 2700); // BÜHNE: ein Relief der Kern-Ebene, kein Welt-Ort
+    const [bilanz, saeule] = [[], []];
+    let [hier, trocken, traegt, paar, rMin, rMax] = [0, 0, 0, 0, 1, 0];
+    for (const saat of ["o1", "o2", "o3", "o4", "o5", "o6"])
+        for (const t of [0, 900, 1800, 2700]) {
+            const H = { x: 1000, z: -500, feld }; // BÜHNE: ein Punkt der Kern-Ebene (Saat o1–o6 ohne Welt), kein Welt-Ort
+            const g = P.windGrund(saat);
+            const [lx, lz] = [g.x * W.leeM, g.z * W.leeM];
+            const [np, nq] = [P.wetterFeldAm(saat, H.x, H.z, t).rain, P.wetterFeldAm(saat, H.x + lx, H.z + lz, t).rain];
+            if (nq < feld.rain - np) trocken++;
+            hier = Math.max(hier, Math.abs(P.wetterFeldAm(saat, H.x, H.z, t, null, { hier: H }).rain - feld.rain));
+            const R = W.hierM[1];
+            let [mit, ohne, mitAlle, ohneAlle] = [0, 0, 0, 0];
+            for (let dx = -R; dx <= R; dx += 400)
+                for (let dz = -R; dz <= R; dz += 400) {
+                    if (dx * dx + dz * dz > R * R) continue;
+                    const [px, pz] = [H.x + dx, H.z + dz];
+                    const m = [P.wetterFeldAm(saat, px, pz, t, null, { hier: H }).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t, null, { hier: H }).rain]; // prettier-ignore
+                    const o = [P.wetterFeldAm(saat, px, pz, t).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t).rain];
+                    mitAlle += m[0] + m[1];
+                    ohneAlle += o[0] + o[1];
+                    const mh = [P.wetterFeldAm(saat, px, pz, t, null, { hier: H, hoehe: huegel }).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t, null, { hier: H, hoehe: huegel }).rain]; // prettier-ignore
+                    const oh = [P.wetterFeldAm(saat, px, pz, t, null, { hoehe: huegel }).rain, P.wetterFeldAm(saat, px + lx, pz + lz, t, null, { hoehe: huegel }).rain]; // prettier-ignore
+                    // das Paar hält, wo das Lee den Zug trägt (sein Regen mit dem Eingriff liegt in (0, 1), keine Grenze erreicht)
+                    for (const [a, b] of [[m, o], [mh, oh]])
+                        if (a[1] > 1e-12 && a[1] < 1 - 1e-12) {
+                            traegt++;
+                            paar = Math.max(paar, Math.abs(a[0] + a[1] - b[0] - b[1]));
+                            if (a === m) [mit, ohne] = [mit + m[0] + m[1], ohne + o[0] + o[1]];
+                        }
+                    for (const v of [...m, ...mh]) [rMin, rMax] = [Math.min(rMin, v), Math.max(rMax, v)];
+                }
+            bilanz.push(mit / ohne);
+            saeule.push(mitAlle / ohneAlle);
+        }
+    bilanz.sort(aufsteigend); // der EINE Vergleich und der EINE Rang der Boot-Lib (`aufsteigend`, `rang`: Node global)
+    saeule.sort(aufsteigend);
+    const gr = P.windGrund("o1");
+    const hang = (s) => (x, z) => s * 0.05 * (x * gr.x + z * gr.z);
+    const E0 = { x: 0, z: 0, feld: Object.assign({}, feld, { rain: 0.5 }) };
+    let [luv, flach, lee, luvH, flachH, leeH] = [0, 0, 0, 0, 0, 0];
+    for (let t = 0; t < 3600; t += 120) {
+        flach += P.wetterFeldAm("o1", 0, 0, t).rain;
+        luv += P.wetterFeldAm("o1", 0, 0, t, null, { hoehe: hang(1) }).rain;
+        lee += P.wetterFeldAm("o1", 0, 0, t, null, { hoehe: hang(-1) }).rain;
+        flachH += P.wetterFeldAm("o1", 0, 0, t, null, { hier: E0 }).rain;
+        luvH += P.wetterFeldAm("o1", 0, 0, t, null, { hier: E0, hoehe: hang(1) }).rain;
+        leeH += P.wetterFeldAm("o1", 0, 0, t, null, { hier: E0, hoehe: hang(-1) }).rain;
+    }
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    return {
+        weg,
+        gleich,
+        sprung: r3(sprung),
+        hier,
+        trocken,
+        traegt,
+        paar,
+        bereich: { min: r3(rMin), max: r3(rMax) },
+        bilanz: { min: r3(bilanz[0]), median: r3(rang(bilanz)), max: r3(bilanz[bilanz.length - 1]) },
+        imBand: r3(bilanz.filter((v) => Math.abs(v - 1) <= ORT_BILANZ.band).length / bilanz.length),
+        saeule: r3(rang(saeule)),
+        relief: { luv: r3(luv), flach: r3(flach), lee: r3(lee) },
+        reliefHier: { luv: r3(luvH), flach: r3(flachH), lee: r3(leeH) },
+    };
+}
+function ortRot(O) {
+    const rot = [];
+    if (!(O.weg <= 1e-5)) rot.push(`(O) WEG: d/dt windWeg weicht von windRichtung um ${O.weg} ab — die Wolken-Schicht zieht neben dem Wind`); // prettier-ignore
+    if (!O.gleich) rot.push("(O) SAAT: gleiche Saat, gleicher Ort, gleiche Uhr — ein anderes Feld");
+    if (!(O.sprung < ORT_BILANZ.sprung)) rot.push(`(O) STETIG: das Feld springt um ${O.sprung} auf 10 m — die Zeile wechselt hart`); // prettier-ignore
+    if (!(O.trocken > 0 && O.hier <= 1e-12))
+        rot.push(`(O) EINGRIFF: am Ort des Eingriffs trägt das Feld nicht sein Wort an jeder Uhr (Regen ±${O.hier}, ${O.trocken} Fälle mit trockenem Lee) — Regen 0 unter dem Wort Regen, wo das Lee nichts trägt`); // prettier-ignore
+    if (!(O.traegt > 0 && O.paar <= ORT_BILANZ.paar))
+        rot.push(`(O) PAAR: Ort und Lee-Partner (leeM windab, dieselbe Uhr) mit − ohne bis ${O.paar} an ${O.traegt} tragenden Paaren — das Lee zahlt nicht, was der Eingriff zieht (WMO 2017: er verlagert)`); // prettier-ignore
+    if (!(O.bereich.min >= 0 && O.bereich.max <= 1))
+        rot.push(`(O) BEREICH: Regen ${O.bereich.min} … ${O.bereich.max} außerhalb [0, 1] — das Lee gibt mehr her, als es trägt`); // prettier-ignore
+    if (!(Math.abs(O.bilanz.median - 1) <= ORT_BILANZ.median && O.imBand >= ORT_BILANZ.anteil))
+        rot.push(`(O) BILANZ: Ziel + Lee mit ÷ ohne, wo das Lee trägt, median ${O.bilanz.median}, ${(100 * O.imBand).toFixed(0)} % in ±${100 * ORT_BILANZ.band} % — der Eingriff erfindet oder verliert Regen`); // prettier-ignore
+    if (!(O.relief.luv > O.relief.flach && O.relief.flach > O.relief.lee))
+        rot.push(`(O) RELIEF: Luv ${O.relief.luv} · Ebene ${O.relief.flach} · Lee ${O.relief.lee} — der Hang formt den Regen nicht`); // prettier-ignore
+    const [k, kH] = [(O.relief.luv - O.relief.lee) / O.relief.flach, (O.reliefHier.luv - O.reliefHier.lee) / O.reliefHier.flach]; // prettier-ignore
+    if (!(kH >= ORT_BILANZ.reliefHier * k))
+        rot.push(`(O) RELIEF IM EINGRIFF: Kontrast (Luv − Lee) ÷ Ebene ${kH.toFixed(3)} im Eingriff gegen ${k.toFixed(3)} draußen — der Hang formt den gezogenen Regen nicht (Smith & Barstad 2004)`); // prettier-ignore
+    return rot;
+}
+// (O) KAMM IN DER WELT (same.kopplung.terraform#1, Null-Renderer): die Höhe des Regens trägt den Willen des Spielers — ein Kamm
+// aus Füllungen (`fillVoxel`, das Verb der Werkstatt und der DSL; 7 Säulen r 12 quer zum Grundwind, der Grat ~24 m über dem Boden)
+// hebt den Regen auf dem Grat und senkt ihn `relief.schrittM` windab (Steigungsregen: Smith & Barstad 2004, die Hebung w = U·∇h),
+// gefragt über den EINEN Leser der Welt `_wetterFeldAm` an sechs Uhren, die Natur am Ort (der Eingriff des Spielers 200 km fern,
+// im finally zurück). Am alten Leser (main 4c9e6aab: `_terrainMacroSurfaceY` ohne Edits) stand der Regen auf dem Grat byte-gleich
+// (0,4713 → 0,4713). DAS WORT AM KAMM: dann steht der Spieler auf dem Grat und sagt „rainy“ — sein Regen dort ist das Wort am Hang,
+// an jeder der 200 Uhren der Station (0 … 39 203 s) derselbe, wie trocken die Natur auch sei: das Gefäß der Werkstatt
+// (`_gefaessSchritt`) liest denselben Leser. Am Kern von main 64fcf12e kappte das trockene Lee das Wort (am Grat bis 0).
+// Leser: `kammRot`.
+async function kammProbe() {
+    const P = globalThis.__phytoCore;
+    const g = P.windGrund(AnazhRealm._saatVon(st.worldMeta || {}));
+    const sM = P.WETTER_ORT.relief.schrittM;
+    const C = { x: pm.position.x - g.x * 400, z: pm.position.z - g.z * 400 };
+    const L = { x: C.x + g.x * sM, z: C.z + g.z * sM };
+    const uhren = [0, 600, 1200, 3600, 7200, 20000];
+    const regen = (o) => {
+        const p0 = [pm.position.x, pm.position.z];
+        try {
+            pm.position.x += 2e5;
+            pm.position.z += 2e5;
+            return uhren.reduce((q, t) => q + r._wetterFeldAm(o.x, o.z, t).rain, 0) / uhren.length;
+        } finally {
+            [pm.position.x, pm.position.z] = p0;
+        }
+    };
+    const vor = [regen(C), regen(L)];
+    let edits = 0;
+    for (let i = -3; i <= 3; i++) {
+        const [x, z] = [C.x - g.z * 20 * i, C.z + g.x * 20 * i];
+        if (r.fillVoxel(x, r._terrainMacroSurfaceY(x, z, true) + 12, z, 12)) edits++;
+    }
+    const nach = [regen(C), regen(L)];
+    const [w0, p0] = [st.weather, [pm.position.x, pm.position.z]];
+    let wort;
+    try {
+        [pm.position.x, pm.position.z] = [C.x, C.z];
+        window.__wetterSetzen("rainy");
+        const v = Array.from({ length: 200 }, (_, i) => r._wetterFeldAm(C.x, C.z, i * 197).rain);
+        wort = [Math.min(...v), Math.max(...v)];
+    } finally {
+        [pm.position.x, pm.position.z] = p0;
+        window.__wetterSetzen(w0);
+    }
+    return { kamm: [vor[0], nach[0]], lee: [vor[1], nach[1]], edits, schrittM: sM, wort };
+}
+function kammRot(K) {
+    const r4 = (v) => +v.toFixed(4);
+    if (!(K.edits > 0)) return ["(O) KAMM: kein Edit gesetzt — die Probe misst keinen Willen des Spielers"];
+    if (!(K.kamm[1] > K.kamm[0] && K.lee[1] < K.lee[0]))
+        return [`(O) KAMM: ${K.edits} Füllungen quer zum Wind — Regen auf dem Grat ${r4(K.kamm[0])} → ${r4(K.kamm[1])}, windab ${r4(K.lee[0])} → ${r4(K.lee[1])}: die Höhe des Regens liest den Edit nicht (gelaende-core editHoehe)`]; // prettier-ignore
+    if (!(K.wort && K.wort[0] > 0 && K.wort[1] - K.wort[0] <= 1e-9))
+        return [`(O) WORT: der Spieler sagt „rainy“ auf dem Kamm mit ${K.edits} Edits — Regen dort ${K.wort ? r4(K.wort[0]) + " … " + r4(K.wort[1]) : "ungemessen"} über 200 Uhren: Regen 0 unter Regen-Wetter an einem Ort mit Edit, das trockene Lee kappt das Wort (phyto-core wetterZug)`]; // prettier-ignore
+    return [];
+}
+// ── (A) ABFLUSS NACH BRAND (same.kopplung.stoerung#3, gelaende-core `pegelBrand`): der Pegel liest den verbrannten Anteil seines
+// Einzugsgebiets. Am Bach nächst dem Spieler (8 Punkte, Ebene-1-Glied) ein Sturm-Regen (die Stärke `rho` über `stundenS` Sekunden
+// des Kalenders: 2 Stunden, 20 mm — unter dem Anfangsverlust der Wiese, CN 58: Ia 36,8 mm; über dem der Brandfläche, CN 95: Ia
+// 2,7 mm, `ABFLUSS_CN`), die Tiefe ohne Brand; dann jede 16-m-Zelle ±`brandM` um den Bach eine Tat „brand“ (`_tatSchreiben`, das
+// Gedächtnis des Brands): der verbrannte Anteil b des Einzugsgebiets fließt ab, die Tiefe steigt. GEPFLANZT am lebenden Kern: der
+// Pegel ohne die Kopplung (`pegelBrand` → null) — dieselbe Messung muss ROT fallen; GEGENLAUF: die Taten zurück, die Tiefe byte-gleich.
+// Am main bed6256c (vor dem Anfangsverlust) las die Tiefe im Sturm mit Brand wie ohne (b 0, 0,758 → 0,758 m); am Schnitt b 0,981,
+// 0,558 → 3,280 m — die Aue trägt die Flut. Leser: `brandAbflussRot`.
+async function brandAbflussProbe(a) {
+    const K = globalThis.__gelaendeCore;
+    const cs = AnazhRealm.LIFE_FIELD.cell;
+    const wm = st.worldMeta;
+    const mitte = (v) => (Math.floor(v / cs) + 0.5) * cs;
+    const p0 = st.playerMesh.position;
+    const P = (r._hydroFor(p0.x, p0.z).rivers || [])
+        .flatMap((v) => v.points || [])
+        .sort((p, q) => Math.hypot(p.x - p0.x, p.z - p0.z) - Math.hypot(q.x - p0.x, q.z - p0.z))
+        .slice(0, 8);
+    if (P.length < 8) return { punkte: P.length };
+    const tiefe = () => {
+        let s = 0;
+        for (const p of P) {
+            const b = r._voxelSurfaceY(p.x, p.z);
+            s += Math.max(0, r._atlasWaterLevelAt(p.x, p.z, b) - b);
+        }
+        return s / P.length;
+    };
+    const [L0, rs0, pz0] = [wm.taten, st.regenStempel, st.pegelZustand];
+    const t0 = Math.floor(r._kalenderZeit());
+    const zurueck = leihe(r, { _kalenderZeit: () => t0 + a.stundenS, _scheduleEditSave() {}, _nahStreuTat() {}, _weltRegt() {} });
+    const [nf, sn, idx] = [r._nachwuchsFaellig, r._sukzessionNeu, r._tatIdx];
+    const lauf = () => {
+        st.regenStempel = [t0, 0, t0 + 1, a.rho, t0 + 1 + a.stundenS, a.rho];
+        st.pegelZustand = null;
+        r._pegelStand = null; // die Tafel neu aus dem Gesetz — der gepflanzte Kern liest sonst die Brand-Karte des Caches
+        r._regenGen = (r._regenGen | 0) + 1;
+        r._pegelTakt();
+        return tiefe();
+    };
+    const aus = { punkte: P.length };
+    try {
+        aus.ohne = lauf();
+        r._sukzessionNeu = [];
+        wm.taten = Array.isArray(L0) ? L0.slice() : [];
+        const n = Math.round(a.brandM / cs);
+        const [cx, cz] = [mitte(P[0].x), mitte(P[0].z)];
+        for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) r._tatSchreiben("brand", cx + i * cs, cz + j * cs);
+        aus.zellen = (2 * n + 1) ** 2;
+        aus.mit = lauf();
+        const br = r._pegelStand && r._pegelStand.brand;
+        aus.b = P.reduce((s, p) => s + ((br && br.get(p.kn)) || 0), 0) / P.length;
+        aus.stufe = K.PEGEL.stufe;
+        globalThis.__gelaendeCore = Object.freeze(Object.assign({}, K, { pegelBrand: () => null })); // der Kern ist gefroren: die Hülle tauscht
+        aus.gepflanzt = lauf();
+        globalThis.__gelaendeCore = K;
+        wm.taten = L0;
+        r._tatIdx = idx;
+        aus.gegen = lauf();
+    } finally {
+        globalThis.__gelaendeCore = K;
+        wm.taten = L0;
+        [r._nachwuchsFaellig, r._sukzessionNeu, r._tatIdx] = [nf, sn, idx];
+        zurueck();
+        st.regenStempel = rs0;
+        st.pegelZustand = pz0;
+        r._pegelStand = null;
+        r._regenGen = (r._regenGen | 0) + 1;
+        r._pegelTakt();
+    }
+    return aus;
+}
+// das Maß ist das Gesetz, nie ein eigenes Band: trägt die Kopplung am Bach einen verbrannten Anteil b > 0, steigt die Tiefe im Regen um
+// mindestens eine Stufe des Hubs (`PEGEL.stufe`); der Gegenlauf byte-gleich. Das Soll der Karte (Pegel-Spitze ≥ 1,3×) urteilt die
+// Station, nicht diese Linse — sie nennt den Konsum der Kopplung (Typ „eine Kopplung liest ihren Elternknoten nicht“).
+function brandAbflussRot(B) {
+    const r3 = (v) => (Number.isFinite(v) ? +v.toFixed(3) : v);
+    if (!(B.punkte >= 8 && B.ohne > 0)) return [`(A) BACH: ${B.punkte} Fluss-Punkte, Tiefe ohne Brand ${r3(B.ohne)} — die Probe misst keinen Bach`];
+    const v = [];
+    if (!(B.b > 0 && B.mit - B.ohne >= B.stufe - 1e-9))
+        v.push(`(A) BRAND: ${B.zellen} verbrannte Zellen um den Bach, Anteil b ${r3(B.b)} — Tiefe im Regen ${r3(B.ohne)} → ${r3(B.mit)} m (×${r3(B.mit / B.ohne)}, Soll b > 0 und +${B.stufe} m, eine Stufe des Hubs): der Abfluss liest den Brand seines Einzugsgebiets nicht (gelaende-core pegelBrand · pegelTafel)`); // prettier-ignore
+    if (B.gegen !== B.ohne)
+        v.push(`(A) GEGENLAUF: die Taten zurück — Tiefe ${r3(B.ohne)} → ${r3(B.gegen)} m: der Pegel trägt den Brand über seine Taten hinaus`);
+    return v;
+}
+function brandAbflussSelbsttest() {
+    const B = { punkte: 8, zellen: 2601, b: 0.981, stufe: 0.01, ohne: 0.558, mit: 3.28, gepflanzt: 0.558, gegen: 0.558 };
+    const v = brandAbflussRot(B).map((x) => `brand-abfluss: der grüne Befund fällt rot: ${x}`);
+    for (const [name, o, klinge] of [
+        ["der Pegel ohne die Kopplung (pegelBrand → null)", { mit: 0.558 }, "BRAND"],
+        ["die Kopplung findet den Knoten des Bachs nicht (b 0)", { b: 0 }, "BRAND"],
+        ["der Pegel hält den Brand nach den Taten", { gegen: 0.7 }, "GEGENLAUF"],
+        ["kein Bach am Spieler", { punkte: 0 }, "BACH"],
+    ]) {
+        const rot = brandAbflussRot(Object.assign({}, B, o));
+        if (!(rot.length === 1 && rot[0].startsWith(`(A) ${klinge}:`))) v.push(`brand-abfluss: der Täter „${name}" fällt nicht genau einmal an (A) ${klinge} rot`);
+    }
+    return v;
+}
+// ── (A) DIE KRONE IM KLIMA (planet.wetter.extreme#1, gelaende-core `laufQ` · `pegelKlima`, die Lage `abflussMittel`): der Fluss
+// steht trocken im Bett, sein Grund trägt den Anteil `bfi` des Mittels, das sein Klima abfließen lässt — das Mittel bleibt unter der Krone, das Bett formt das Hochwasser, das je
+// 1–2 Jahre wiederkehrt (Leopold, Wolman & Miller 1964). Am Ort des Klimas (0, 0) die Züge der Front über das Fenster des Grunds
+// (`LAUF.fenster`) und `zuege` danach, je `schritt` Züge der Lauf des Gesetzes; der Hub an der Zeile ohne Schmelze, höchster über die
+// Lag-Klassen. Das Maß: der Median steht unter der Krone. GEPFLANZT am lebenden Kern: die Lage ohne das Klima des Abflusses
+// (`abflussMittel` 0 — der Grund trägt nur die Spende der Erde statt des Anteils `bfi` am Mittel seines Klimas) muss ROT fallen. Am main 9a75d61c (die
+// stehende Front der Lage, wetter-lagen-3) stand der Hub 100 % der Zeit über der Krone, Median +0,61 m; am main e80f9c5d (der Block
+// der Lage, wetter-lagen-7, senkt F̄ 0,042 → 0,035; bfi 0,7) Median 0,2 m auf der Krone, 23,3 % darüber — bfi 0,75: 0,17 m, 1,7 %. Leser: `kroneKlimaRot`.
+async function kroneKlimaProbe(a) {
+    const K = globalThis.__gelaendeCore;
+    const [Z, FELD] = [AnazhRealm.WETTER_ZUG_SEK, AnazhRealm.WEATHER_FIELD];
+    const tagS = r._kalender().normS;
+    const L = r._gelaende();
+    const mittel = r._regenMittel();
+    const nT = K.TEMPERATUR.jahrTage;
+    const sch = K.pegelSchmelze(L, Math.floor(st.seasonPhase * nT) / nT, (y, tr) => r._temperaturFeld(y, tr));
+    const iy = Math.max(0, Array.prototype.findIndex.call(sch.a, (v) => v === 0));
+    const y = sch.y0 + iy * K.PEGEL.dy;
+    const fen = Math.ceil((K.LAUF.fenster * tagS) / Z);
+    const S = [];
+    for (let k = 0; k < fen + a.zuege; k++) S.push(k * Z, FELD[r._wetterAmOrt(0, 0, k * Z)].rain);
+    const miss = (Lx) => {
+        const hub = [];
+        let krone = null;
+        for (let i = fen; i < fen + a.zuege; i += a.schritt) {
+            const T = K.pegelTafel(Lx, sch, K.pegelLauf(Lx, S.slice(2 * (i - fen), 2 * (i + 1)), i * Z + Z * 0.99, tagS, mittel, null));
+            let h = 0;
+            if (T) {
+                krone = T.krone;
+                h = -Infinity;
+                for (let j = 0; j < K.LAUF.n; j++) h = Math.max(h, K.pegelHub({ pegel: T }, y, j));
+            }
+            hub.push(h);
+        }
+        const k = krone == null ? NaN : krone;
+        return { n: hub.length, krone: k, hub, anteil: hub.filter((h) => h > k + 1e-6).length / hub.length };
+    };
+    const aus = Object.assign({ abfluss: L.abflussMittel }, miss(L));
+    aus.gepflanzt = miss(Object.create(L, { abflussMittel: { value: 0 } }));
+    return aus;
+}
+function kroneKlimaRot(B) {
+    const r3 = (v) => (Number.isFinite(v) ? +v.toFixed(3) : v);
+    if (!(B.n > 0 && Number.isFinite(B.krone) && Number.isFinite(B.median)))
+        return [`(A) KLIMA: ${B.n} Läufe, Krone ${r3(B.krone)} — die Probe misst den Fluss im Klima nicht`];
+    if (!(B.median < B.krone - 1e-6))
+        return [`(A) KRONE: im Klima seiner Welt steht der Fluss im Median ${r3(B.median)} m (Krone ${r3(B.krone)} m), ${(100 * B.anteil).toFixed(1)} % der Zeit über ihr — gewöhnlicher Regen tritt über das Bett (Soll: Median unter der Krone; gelaende-core laufQ: der Grund trägt das Mittel seines Klimas nicht, abflussMittel ${r3(B.abfluss)})`]; // prettier-ignore
+    return [];
+}
+function kroneKlimaSelbsttest() {
+    const B = { n: 60, krone: 0.2, median: 0.06, anteil: 0.159, abfluss: 0.04 };
+    const v = kroneKlimaRot(B).map((x) => `krone-klima: der grüne Befund fällt rot: ${x}`);
+    for (const [name, o, klinge] of [
+        ["der Hub über der Spende der Erde (abflussMittel 0)", { median: 0.81, anteil: 1, abfluss: 0 }, "KRONE"],
+        ["der Median auf der Krone (das Mittel füllt das Bett)", { median: 0.2, anteil: 0.233, abfluss: 0.04 }, "KRONE"],
+        ["kein Lauf im Klima", { n: 0 }, "KLIMA"],
+    ]) {
+        const rot = kroneKlimaRot(Object.assign({}, B, o));
+        if (!(rot.length === 1 && rot[0].startsWith(`(A) ${klinge}:`))) v.push(`krone-klima: der Täter „${name}" fällt nicht genau einmal an (A) ${klinge} rot`);
+    }
+    return v;
+}
+// die gepflanzten Täter des Kerns (EINE Zeile getauscht, `kernGepflanzt`): jeder fällt an genau seiner Klinge
+const ORT_TAETER = [
+    ["PAAR", "das Lee zahlt nicht", /o\.rain = V\.rq - V\.zahlt;/, "o.rain = V.rq;"],
+    ["BEREICH", "ohne die Grenze des Lee", /_wxZug\.zahlt = d > 0 \? Math\.min\(d, rq\) : Math\.max\(d, rq - 1\);/, "_wxZug.zahlt = d;"], // prettier-ignore
+    ["EINGRIFF", "Regen 0 unter Regen-Wetter: das trockene Lee kappt das Wort (main 64fcf12e)", /_wxZug\.d = d;/, "_wxZug.d = d > 0 ? Math.min(d, rq) : Math.max(d, rq - 1);"], // prettier-ignore
+    ["RELIEF IM EINGRIFF", "das Relief nicht im Eingriff", /T = Math\.min\(1, T \* fp\);/, ""],
+];
+function ortSelbsttest() {
+    require("../phyto-core.js");
+    const O = ortMessung(kernGepflanzt("phyto-core.js", "__phytoCore", null));
+    const v = ortRot(O).map((r) => `ort am Kern: ${r}`);
+    const A = (o) => ortRot(Object.assign({}, O, o)).length;
+    if (
+        [
+            { weg: 0.3 },
+            { gleich: false },
+            { sprung: 0.6 },
+            { hier: 0.2 },
+            { trocken: 0 },
+            { traegt: 0 },
+            { paar: 0.05 },
+            { bereich: { min: -0.2, max: 1 } },
+            { bilanz: { min: 1.4, median: 1.4, max: 2 } },
+            { imBand: 0.5 },
+            { relief: { luv: 1, flach: 1, lee: 1 } },
+            { reliefHier: { luv: 1, flach: 1, lee: 1 } },
+        ].some((o) => A(o) !== 1)
+    )
+        v.push("ort: ein eingeschmuggelter Täter (Weg, Saat, Sprung, Eingriff, trockene Fälle, tragende Paare, Paar, Bereich, Bilanz, Band, Relief, Relief im Eingriff) fällt nicht genau einmal rot"); // prettier-ignore
+    const K = { kamm: [0.47, 0.55], lee: [0.25, 0.2], edits: 7, wort: [0.62, 0.62] };
+    if (kammRot(K).length) v.push(`kamm: der gehobene Kamm, der den Regen formt, ist nicht grün: ${kammRot(K)}`);
+    const kammTaeter = [
+        ["die Höhe des Regens ohne Edits", { kamm: [0.47, 0.47], lee: [0.25, 0.25] }, "KAMM"],
+        ["kein Edit gesetzt", { edits: 0 }, "KAMM"],
+        ["Regen 0 unter Regen-Wetter an einem Ort mit Edit", { wort: [0, 0.62] }, "WORT"],
+    ].map(([name, o, klinge]) => {
+        const rot = kammRot(Object.assign({}, K, o));
+        const an = rot.length === 1 && rot[0].startsWith(`(O) ${klinge}:`);
+        if (!an) v.push(`kamm: der Täter „${name}" fällt nicht genau einmal an (O) ${klinge} rot`);
+        return `${name} → ${an ? "ROT an (O) " + klinge : "GRÜN"}`;
+    });
+    const taeter = ORT_TAETER.map(([klinge, name, re, ersatz]) => {
+        const rot = ortRot(ortMessung(kernGepflanzt("phyto-core.js", "__phytoCore", [klinge, name, re, ersatz])));
+        const an = rot.some((r) => r.startsWith(`(O) ${klinge}:`));
+        if (!an) v.push(`ort: der Täter „${name}" fällt nicht an (O) ${klinge} rot: ${rot.join(" · ") || "grün"}`);
+        return `${name} → ${an ? "ROT an (O) " + klinge : "GRÜN"}${rot.length > 1 ? ` (+${rot.length - 1})` : ""}`;
+    });
+    return { v, O, taeter: taeter.concat(kammTaeter) };
+}
+
+// ── (D) DURCHZUG (planet.wetter.lagen#2, rein, im Selbsttest am echten Kern): das Wetter am Ort ist ein Durchzug der Lage
+// (phyto-core `WETTER_LAGE`), nie drei Sinus-Wellen. Der Mess-Leib der Station (k2-planet FRONT_AN): je Saat `wetter-s<k>` (50)
+// die Zeilen am Ort (0, 0) in 400 Takten des Zugs, der erste Regenbeginn nach Takt 6 ist die Passage — sie STIMMT, wenn die
+// Decke steigt (der Takt davor bewoelkt, in den vier davor eine dünnere Decke), nach dem Regen ein Schauer folgt (≤ 5 Takte), der
+// Druck der Zeile (`wetterAt` … druck) über die 3 Takte vor dem Regen fällt und der Wind (`windRichtung`) über ±3 Takte ≥ 15°
+// rechts dreht (Bjerknes & Solberg 1922). Soll: 50 Passagen, an jeder ein Druck, ≥ 80 % stimmen, Drehung und Beginn streuen.
+// Am Kern von main 52937c92 (drei Sinus-Wellen, `windRichtung` blind für die Front): 0 % stimmen, Druck an 0 von 50, Drehung
+// ≥ 15° an 0 — ROT; an der Lage 94 %, Drehung 100 %, Druckfall 50 von 50; mit dem Stau der Front (X) 92 %, Drehung 98 %. Der Selbsttest pflanzt die drei Täter je in EINE Zeile des Kerns. Leser: `durchzugRot`.
+const DURCHZUG = { saaten: 50, takte: 400, stimmt: 80, dreh: 15 };
+function durchzugMessung(P) {
+    const Z = 120;
+    const nass = (z) => z === "regen" || z === "sturm";
+    const grau = (z) => P.WX_GESETZ[z].grey;
+    const peil = (d) => {
+        const b = (Math.atan2(d.x, -d.z) * 180) / Math.PI;
+        return b < 0 ? b + 360 : b;
+    };
+    const D = { passagen: 0, stimmt: 0, abfolge: 0, drehung: 0, druck: 0, fall: 0, dreh: [], beginn: [] };
+    for (let k = 0; k < DURCHZUG.saaten; k++) {
+        const saat = "wetter-s" + k;
+        const W = Array.from({ length: DURCHZUG.takte }, (_, i) => P.wetterAt(saat, 0, 0, i * Z).zeile);
+        let on = -1;
+        for (let i = 6; i < DURCHZUG.takte - 10 && on < 0; i++) if (nass(W[i]) && !nass(W[i - 1])) on = i;
+        if (on < 0) continue;
+        D.passagen++;
+        const vor = W.slice(on - 5, on);
+        let e = on;
+        while (e < W.length && nass(W[e])) e++;
+        const schauer = W.slice(e, e + 5).some(nass);
+        const anstieg = grau(vor[4]) >= grau("bewoelkt") - 1e-9 && vor.slice(0, 4).some((z) => grau(z) < grau(vor[4]));
+        let d = peil(P.windRichtung(saat, (on + 3) * Z)) - peil(P.windRichtung(saat, (on - 3) * Z));
+        d -= 360 * Math.round(d / 360);
+        const [p0, p1] = [(on - 3) * Z, on * Z].map((t) => P.wetterAt(saat, 0, 0, t).druck);
+        const druck = Number.isFinite(p0) && Number.isFinite(p1);
+        D.dreh.push(d);
+        D.beginn.push(on);
+        if (anstieg && schauer) D.abfolge++;
+        if (d >= DURCHZUG.dreh) D.drehung++;
+        if (druck) D.druck++;
+        if (druck && p0 > p1) D.fall++;
+        if (anstieg && schauer && d >= DURCHZUG.dreh && druck && p0 > p1) D.stimmt++;
+    }
+    const streu = (x) => {
+        const m = x.reduce((s, v) => s + v, 0) / (x.length || 1);
+        return Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / (x.length || 1));
+    };
+    const pz = (n) => (D.passagen ? Math.round((1000 * n) / D.passagen) / 10 : 0);
+    return {
+        passagen: D.passagen,
+        stimmtProzent: pz(D.stimmt),
+        abfolgeProzent: pz(D.abfolge),
+        drehungProzent: pz(D.drehung),
+        druckFallProzent: pz(D.fall),
+        druck: D.druck,
+        streuDreh: Math.round(10 * streu(D.dreh)) / 10,
+        streuBeginn: Math.round(10 * streu(D.beginn)) / 10,
+    };
+}
+function durchzugRot(D) {
+    const rot = [];
+    if (!(D.passagen >= DURCHZUG.saaten))
+        rot.push(`(D) PASSAGEN: ${D.passagen} Frontpassagen aus ${DURCHZUG.saaten} Saaten — die Lage regnet nicht an jedem Ort`);
+    if (!(D.druck >= D.passagen && D.passagen > 0))
+        rot.push(`(D) DRUCK: ein Druck an ${D.druck} von ${D.passagen} Passagen — phyto-core wetterAt trägt kein Druckfeld der Lage`); // prettier-ignore
+    if (!(D.stimmtProzent >= DURCHZUG.stimmt))
+        rot.push(`(D) STIMMT: ${D.stimmtProzent} % der Passagen mit Aufzug, Schauer, Druckfall und Rechtsdrehung ≥ ${DURCHZUG.dreh}° gegen Soll ≥ ${DURCHZUG.stimmt} % (Abfolge ${D.abfolgeProzent} % · Drehung ${D.drehungProzent} % · Druckfall ${D.druckFallProzent} %) — das Wetter am Ort ist kein Durchzug (phyto-core wetterAt · windRichtung, WETTER_LAGE)`); // prettier-ignore
+    if (!(D.streuDreh > 0 && D.streuBeginn > 0))
+        rot.push(`(D) STREUUNG: Drehung ±${D.streuDreh}°, Beginn ±${D.streuBeginn} Takte — dieselbe Passage an jeder Saat`);
+    return rot;
+}
+const DURCHZUG_TAETER = [
+    ["STIMMT", "die drei Sinus-Wellen ohne Lage (main 52937c92)", /var f = pr\.g \+ \(pr\.a \* b\) \/ sw;/, "var f = 0.5 + (0.5 * b) / sw;"], // prettier-ignore
+    ["DRUCK", "die Zeile ohne Druck", /druck: p \+ bl \* \(lageDruck\(hoch\[0\]\) - p\),\s*/, ""],
+    ["STIMMT", "die Richtung blind für die Lage", /w\.dreh \* Math\.sin\(w\.drehW \* tt \+ w\.drehPh\);/, "0;"],
+];
+function durchzugSelbsttest() {
+    const D = durchzugMessung(kernGepflanzt("phyto-core.js", "__phytoCore", null));
+    const v = durchzugRot(D).map((r) => `durchzug am Kern: ${r}`);
+    const A = (o) => durchzugRot(Object.assign({}, D, o)).length;
+    if ([{ passagen: 49 }, { druck: 0 }, { stimmtProzent: 79.9 }, { streuDreh: 0 }].some((o) => A(o) !== 1))
+        v.push("durchzug: ein eingeschmuggelter Täter (Passagen, Druck, Stimmt, Streuung) fällt nicht genau einmal rot");
+    const taeter = DURCHZUG_TAETER.map(([klinge, name, re, ersatz]) => {
+        const T = durchzugMessung(kernGepflanzt("phyto-core.js", "__phytoCore", [klinge, name, re, ersatz]));
+        const rot = durchzugRot(T);
+        const an = rot.some((r) => r.startsWith(`(D) ${klinge}:`));
+        if (!an) v.push(`durchzug: der Täter „${name}" fällt nicht an (D) ${klinge} rot: ${rot.join(" · ") || "grün"}`);
+        return `${name} → ${an ? `ROT an (D) ${klinge} (stimmt ${T.stimmtProzent} %, Druck an ${T.druck})` : "GRÜN"}`;
+    });
+    return { v, D, taeter };
+}
+
+// ── (X) STARKREGEN (planet.wetter.extreme#1, rein, im Selbsttest am echten Kern): die Lage kennt die stehende Front (phyto-core
+// `WETTER_LAGE.stau`, `lageStau`). Der Mess-Leib der Station (k2-planet FLUT_AN, ohne Pegel): je Adresse (Saat `wetter-s<k>` 20 ×
+// Jahr 30; das Jahr der Welt-Uhr 2 400 s = 20 Takte des Zugs) die stärkste nasse Strecke des Jahrs am Ort (0, 0), der Regen je
+// Takt `WX_GESETZ` rain × 10 mm je Stunde (1 h = 150 s). Soll: der Fächer trägt ≥ 100 mm, das gewöhnliche Jahr nicht (Median
+// < 100 mm), und über 200 Saaten × 100 Jahre trägt ein Jahr ≥ 100 mm mit 0,5–2 % (Wiederkehr 50–200 a; KOSTRA-DWD 2020: 100 a
+// zu 87–105 mm in 24 h). Am Kern von main 3008a66c (die Lage ohne Stau) trägt der Fächer 83,2 mm — ROT; mit dem Stau 117,8 mm an
+// 4 von 600 Adressen, 1,13 % von 20 000 Jahren. Der Selbsttest pflanzt die zwei Täter je in EINE Zeile des Kerns. Leser: `starkRot`.
+const STARK = { saaten: 20, jahre: 30, jeJahr: 20, mm: 100, weit: 200, weitJahre: 100, rate: [0.5, 2] };
+function starkMessung(P) {
+    const Z = 120,
+        mmJe = (z) => P.WX_GESETZ[z].rain * 10 * (Z / 150);
+    const jahrMax = (saat, jahre) => {
+        const o = [];
+        for (let y = 0; y < jahre; y++) {
+            let lauf = 0,
+                m = 0;
+            for (let i = y * STARK.jeJahr; i < (y + 1) * STARK.jeJahr; i++) {
+                const mm = mmJe(P.wetterAt(saat, 0, 0, i * Z).zeile);
+                lauf = mm > 0 ? lauf + mm : 0;
+                if (lauf > m) m = lauf;
+            }
+            o.push(m);
+        }
+        return o;
+    };
+    let F = [];
+    for (let k = 0; k < STARK.saaten; k++) F = F.concat(jahrMax("wetter-s" + k, STARK.jahre));
+    let n = 0,
+        ueber = 0;
+    for (let k = 0; k < STARK.weit; k++)
+        for (const m of jahrMax("stark-" + k, STARK.weitJahre)) {
+            n++;
+            if (m >= STARK.mm) ueber++;
+        }
+    const s = F.slice().sort((a, b) => a - b);
+    return {
+        maxMm: Math.round(10 * s[s.length - 1]) / 10,
+        medianMm: Math.round(10 * rang(s)) / 10, // der EINE Rang der Boot-Lib (Rang-Wand der Stall-Akte)
+        stark: F.filter((m) => m >= STARK.mm).length,
+        adressen: F.length,
+        rateProzent: Math.round((10000 * ueber) / n) / 100,
+    };
+}
+function starkRot(X) {
+    const rot = [];
+    if (!(X.maxMm >= STARK.mm))
+        rot.push(`(X) STARK: der größte Regen einer Strecke im Fächer ${X.maxMm} mm gegen Soll ≥ ${STARK.mm} mm (${X.adressen} Adressen) — die Lage kennt keine stehende Front (phyto-core lageStau, WETTER_LAGE.stau)`); // prettier-ignore
+    if (!(X.medianMm < STARK.mm && X.rateProzent >= STARK.rate[0] && X.rateProzent <= STARK.rate[1]))
+        rot.push(`(X) GEWOEHNLICH: Median ${X.medianMm} mm, ${X.rateProzent} % der Jahre ≥ ${STARK.mm} mm gegen Soll ${STARK.rate[0]}–${STARK.rate[1]} % (Wiederkehr 50–200 a, KOSTRA-DWD) — der Starkregen ist kein Ereignis vieler Jahrzehnte`); // prettier-ignore
+    return rot;
+}
+const STARK_TAETER = [
+    ["STARK", "die Front zieht immer (main 3008a66c)", /pr\.g \+= st0\.kern \* \(WETTER_LAGE\.stau\.staerke - pr\.g\);/, ""],
+    ["GEWOEHNLICH", "der Stau in jeder Lage", /e = Math\.max\(0, Math\.min\(S\.bis, Math\.floor\(/, "e = Math.max(S.bis, Math.min(S.bis, Math.floor("], // prettier-ignore
+];
+function starkSelbsttest() {
+    const X = starkMessung(kernGepflanzt("phyto-core.js", "__phytoCore", null));
+    const v = starkRot(X).map((r) => `stark am Kern: ${r}`);
+    const A = (o) => starkRot(Object.assign({}, X, o)).length;
+    if ([{ maxMm: 99.9 }, { medianMm: 100 }, { rateProzent: 0.4 }, { rateProzent: 2.1 }].some((o) => A(o) !== 1))
+        v.push("stark: ein eingeschmuggelter Täter (Maximum, Median, Wiederkehr) fällt nicht genau einmal rot");
+    const taeter = STARK_TAETER.map(([klinge, name, re, ersatz]) => {
+        const rot = starkRot(starkMessung(kernGepflanzt("phyto-core.js", "__phytoCore", [klinge, name, re, ersatz])));
+        const an = rot.some((r) => r.startsWith(`(X) ${klinge}:`));
+        if (!an) v.push(`stark: der Täter „${name}" fällt nicht an (X) ${klinge} rot: ${rot.join(" · ") || "grün"}`);
+        return `${name} → ${an ? `ROT an (X) ${klinge}` : "GRÜN"}`;
+    });
+    return { v, X, taeter };
+}
+
+// ── (H) HITZE (planet.wetter.extreme#2, rein, im Selbsttest am echten Kern): die Lage kennt das Hoch, das steht (phyto-core
+// `WETTER_LAGE.block`, `lageBlock`), und die Wärme seiner Luftmasse (`lageWaerme`). Der Mess-Leib der Station (k2-planet, der Block
+// `welt`): an der Heimat-Saat 100 Jahre der Welt-Uhr (2 000 Takte à 120 s, der Spieltag 3 600 s) am Ort (0, 0) die längste Strecke
+// klarer Zeilen in Spieltagen. Soll: die Heimat trägt 3–9 Tage (WSDI ≥ 6 Tage ±50 %, Zhang et al. 2011), über 200 Saaten trägt
+// mindestens die Hälfte ihre Welle im Band; die Wärme der Luftmasse über der Strecke steht ≥ 2,5 K über ihrem Mittel aller Takte
+// (HWDI 5 K ±50 %, Frich et al. 2002 — das Wort trägt dazu seine eigene Wärme), und sie ist stetig: kein Schritt je 12 s über der
+// Steigung des Abklingens (`kelvin` · 12 / `abS`). Am Kern von main b3740dd5 (kein Block) trägt die Heimat 0,5 Tage — ROT; mit dem
+// Block 6,9 Tage, die Luftmasse +4,8 K. DIE KÄLTEWELLE (dieselbe Sprosse: „Hitze- und Kältewelle"): die Anomalie liest die Welt dort,
+// wo sie die Temperatur liest — gelaende-core `temperaturAus` mit der Wärme als 5. Glied, im Feld der Heimat (`TEMPERATUR`, Höhe des
+// Meers); im Hochsommer (Saison 0,375, die Uhr der Station 0,6) steht die Strecke ≥ 2,5 K über, im Hochwinter (0,875) ≥ 2,5 K unter dem
+// Mittel aller Takte (Pfahl & Wernli 2012). Der Selbsttest pflanzt vier Täter je in EINE Zeile eines Kerns. Leser: `hitzeRot`.
+const HITZE = { heimat: "anazh-realm-seed", takte: 2000, Z: 120, tagS: 3600, dauer: [3, 9], weit: 200, imBand: 0.5, waermeK: 2.5, schrittS: 12, sommer: 0.375, winter: 0.875, uhr: 0.6 }; // prettier-ignore
+function hitzeMessung(P, G) {
+    const lauf = (saat) => {
+        let best = 0,
+            bi = 0,
+            cur = 0;
+        for (let i = 0; i < HITZE.takte; i++)
+            if (P.wetterAt(saat, 0, 0, i * HITZE.Z).zeile === "klar") {
+                cur++;
+                if (cur > best) (best = cur), (bi = i - cur + 1);
+            } else cur = 0;
+        return { takte: best, ab: bi, tage: (best * HITZE.Z) / HITZE.tagS };
+    };
+    const H = lauf(HITZE.heimat),
+        W = [];
+    for (let i = 0; i < HITZE.takte; i++) W.push(P.lageWaerme(HITZE.heimat, 0, 0, i * HITZE.Z));
+    const mittel = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+    let schritt = 0;
+    for (let i = 1, v0 = P.lageWaerme(HITZE.heimat, 0, 0, 0); i <= (HITZE.takte * HITZE.Z) / HITZE.schrittS; i++) {
+        const v = P.lageWaerme(HITZE.heimat, 0, 0, i * HITZE.schrittS);
+        schritt = Math.max(schritt, Math.abs(v - v0));
+        v0 = v;
+    }
+    let imBand = 0;
+    for (let k = 0; k < HITZE.weit; k++) {
+        const t = lauf("hitze-" + k).tage;
+        if (t >= HITZE.dauer[0] && t <= HITZE.dauer[1]) imBand++;
+    }
+    const K = P.WETTER_LAGE.block.waerme,
+        T = G.TEMPERATUR,
+        F = {
+            mittel: (T.sommer + T.winter) / 2,
+            kuehlung: 0,
+            jahr: { amp: (T.sommer - T.winter) / 2, gipfel: T.sommerPhase, spaet: 0 },
+            tag: { amp: T.tagAmp, gipfel: T.tagGipfel, spaet: 0 },
+        };
+    const welle = (saison) => {
+        const S = W.map((w) => G.temperaturAus(F, saison, HITZE.uhr, null, w));
+        return H.takte ? Math.round(100 * (mittel(S.slice(H.ab, H.ab + H.takte)) - mittel(S))) / 100 : 0;
+    };
+    return {
+        tage: Math.round(100 * H.tage) / 100,
+        waermeK: welle(HITZE.sommer),
+        kaelteK: welle(HITZE.winter),
+        schrittK: Math.round(1e4 * schritt) / 1e4,
+        schrittSoll: Math.round(1e4 * ((1.05 * K.kelvin * HITZE.schrittS) / K.abS)) / 1e4,
+        imBand: imBand / HITZE.weit,
+    };
+}
+function hitzeRot(H) {
+    const rot = [];
+    if (!(H.tage >= HITZE.dauer[0] && H.tage <= HITZE.dauer[1] && H.imBand >= HITZE.imBand))
+        rot.push(`(H) DAUER: die längste klare Strecke der Heimat ${H.tage} Tage gegen Soll ${HITZE.dauer[0]}–${HITZE.dauer[1]} (WSDI 6 ±50 %), im Band ${(100 * H.imBand).toFixed(0)} % von ${HITZE.weit} Saaten gegen ≥ ${100 * HITZE.imBand} % — die Lage kennt kein Hoch, das steht (phyto-core lageBlock, WETTER_LAGE.block)`); // prettier-ignore
+    if (!(H.waermeK >= HITZE.waermeK))
+        rot.push(`(H) WAERME: die Luftmasse über der Strecke ${H.waermeK} K über ihrem Mittel gegen Soll ≥ ${HITZE.waermeK} K (HWDI 5 K ±50 %) — die Luft des Blocks sammelt keine Wärme (phyto-core lageWaerme)`); // prettier-ignore
+    if (!(H.kaelteK <= -HITZE.waermeK))
+        rot.push(`(H) KAELTE: im Hochwinter steht die Strecke ${H.kaelteK} K gegen ihr Mittel, Soll ≤ −${HITZE.waermeK} K — der Block wärmt im Winter, statt auszustrahlen (gelaende-core temperaturAus, das Vorzeichen der Jahreszeit)`); // prettier-ignore
+    if (!(H.schrittK <= H.schrittSoll))
+        rot.push(`(H) STETIG: die Wärme springt ${H.schrittK} K in ${HITZE.schrittS} s gegen ≤ ${H.schrittSoll} K (die Steigung des Abklingens) — sie beginnt an einer Lage neu`); // prettier-ignore
+    return rot;
+}
+const HITZE_TAETER = [
+    ["DAUER", "kein Hoch steht (main b3740dd5)", /return u >= B\.start \? 0 :/, "return u >= 0 ? 0 :"],
+    ["WAERME", "die Luftmasse ohne Gedächtnis", /\? W\.kelvin \+ \(w - W\.kelvin\) \* Math\.exp\(-dt \/ W\.aufS\)/, "? 0"],
+    ["STETIG", "jede Lage des Blocks beginnt kalt", /\? W\.kelvin \+ \(w - W\.kelvin\) \* Math\.exp\(-dt \/ W\.aufS\)/, "? W.kelvin * (1 - Math.exp(-dt / W.aufS))"], // prettier-ignore
+    ["KAELTE", "der Block wärmt in jeder Jahreszeit (Kopf 4 ddc4aeff)", /waerme \* Math\.cos\(2 \* Math\.PI \* \(saison - F\.jahr\.gipfel\) - F\.jahr\.spaet\)/, "waerme", "gelaende-core.js", "__gelaendeCore"], // prettier-ignore
+];
+function hitzeSelbsttest() {
+    const G0 = kernGepflanzt("gelaende-core.js", "__gelaendeCore", null),
+        P0 = kernGepflanzt("phyto-core.js", "__phytoCore", null);
+    const H = hitzeMessung(P0, G0);
+    const v = hitzeRot(H).map((r) => `hitze am Kern: ${r}`);
+    const A = (o) => hitzeRot(Object.assign({}, H, o)).length;
+    if ([{ tage: 2.9 }, { tage: 9.1 }, { imBand: 0.4 }, { waermeK: 2.4 }, { kaelteK: -2.4 }, { schrittK: 1 }].some((o) => A(o) !== 1))
+        v.push("hitze: ein eingeschmuggelter Täter (Dauer, Band, Wärme, Kälte, Sprung) fällt nicht genau einmal rot");
+    const taeter = HITZE_TAETER.map(([klinge, name, re, ersatz, datei = "phyto-core.js", glob = "__phytoCore"]) => {
+        const k = kernGepflanzt(datei, glob, [klinge, name, re, ersatz]);
+        const rot = hitzeRot(datei === "phyto-core.js" ? hitzeMessung(k, G0) : hitzeMessung(P0, k));
+        const an = rot.some((r) => r.startsWith(`(H) ${klinge}:`));
+        if (!an) v.push(`hitze: der Täter „${name}" fällt nicht an (H) ${klinge} rot: ${rot.join(" · ") || "grün"}`);
+        return `${name} → ${an ? `ROT an (H) ${klinge}` : "GRÜN"}`;
+    });
+    return { v, H, taeter };
+}
+
+// (L) LAND-MEER-LUFT (klima-kontinent, Karte 2 planet.kopplung.land-meer-luft): das Wetter am Ort liest das Klima des Planeten — der
+// Leser des Spiels (planet-core `planetOrt` → Δ wetter → phyto-core `wetterAt`, die Zeilen gezählt wie die Station) auf sechs Saaten
+// LML_SAATEN, Breitenkreise im 3°-Takt. KAMM: Kämme ≥ 1 500 m mit ≥ 800 m Abfall nach beiden Seiten — Median nass West ÷ Ost
+// ≥ 2 (Sperre und Föhn, Smith & Evans 2007; Kaskaden, Anden 3–10 : 1); NEBEL: Passat-Westküsten (±25°) — Anteil der Küsten mit
+// Nebel Küste ÷ 9° landein ≥ 2 mindestens 70 % (Namib, Atacama: Advektions-Nebel über dem Auftrieb, Seely & Henschel 1998);
+// SPANNE: das Jahres-Mittel West- minus Ostküste an ±42° ≥ 5 K (Bergen ↔ Magadan, Vancouver ↔ Halifax; WMO-Normalwerte).
+// GIPFEL (Karte 2 planet.kopplung.gegenwart#2): Gipfel > 2 km (Gitter 6°, Nachbarn je 6°) stehen zu ≥ 95 % auf einer jemals
+// konvergenten Grenze — ks über dem Boden der Saat (ks am ersten Land ohne Gebirge und ohne konvergenten Rand) um > 0,05; Himalaya,
+// Alpen, Ural, Appalachen: jedes Hochgebirge ist Kollision oder ihre Naht (Dewey & Bird 1970), die Ausnahmen Dom und Trapp.
+// EIS (Karte 2 planet.kopplung.gegenwart#1): jedes Land im selben Gitter, dessen Jahresmittel heute unter der Eis-Linie liegt
+// (planetKlima tJahrC < KLIMA.tEisC, −10 °C nach North 1975), trug das Eis des Quartärs — eis.zeit 1 an 100 % (Grönland, Tibet,
+// Antarktis: Hochland und Inneres, nicht die Breite allein).
+// Der Selbsttest pflanzt je Klinge ihren Täter in den Kern (EINE Zeile, ohne git): ohne Sperre und Föhn, ohne Auftrieb im Nebel,
+// ohne den Winter der Küsten, ks nur an der Grenze von heute, das Eis nur nach der Breite — jeder fällt ROT an genau seiner
+// Klinge und nennt sein Gesetz.
+// Leser: `lmlRot`.
+const LML_SAATEN = ["anazh-realm-seed", "zsp-0", "zsp-1", "zsp-2", "zsp-3", "zsp-4"];
+const LML_SOLL = { kamm: 2, nebelAnteil: 0.7, spanneK: 5, gipfelAnteil: 0.95, eisAnteil: 1 };
+const LML_TAETER = [
+    ["kamm", "ohne Sperre und Föhn", /sperreKm: 2\.5,/, "sperreKm: 1e9, schattenKm: 1e9,", "planetKlimaR"],
+    ["nebel", "ohne Auftrieb im Nebel", /auftrieb = glatt\(0, KLIMA\.nebelTaupunktK, -dTj\);/, "auftrieb = 0;", "planetKlimaR"],
+    // kuesten-kontrast: seit die Ostküste ihren Winter trägt (ostWinterK −12, Kaspi & Schneider 2011), hält sie allein 4,8 K — der Täter nimmt beide Küsten
+    ["spanne", "ohne den Winter der Küsten (Meeresluft und Rand-Strom)", /westWinterK: 14, westSommerK: -2, ostWinterK: -12, ostSommerK: -2,/, "westWinterK: 0, westSommerK: 0, ostWinterK: 0, ostSommerK: 0,", "planetKlimaR"],
+    ["gipfel", "ks nur an der Grenze von heute", /const konv = Math\.max\(st, /, "const konv = Math.max(0, ", "ortRoh ks"],
+    // eis: das Gesetz wohnt seit dem Milanković-Gesetz (kosmos-hadley 3) in `eisZeitY` (y = sin Breite, ortEisZeit und die Stufe des Ankers
+    // lesen es) — der Täter zieht mit: |y| ≥ eisX ⟺ |Breite| ≥ eisBreite (eisBreite = asin eisX), dieselbe Breiten-Regel wie zuvor
+    ["eis", "das Eis nur nach der Breite", /if \(G\.T0 \+ G\.T2 \* p2 \+ ab < KLIMA\.tEisC\) return 1;/, "if ((y < 0 ? -y : y) >= G.eisX) return 1;", "ortEisZeit"], // prettier-ignore
+];
+// DER GEPFLANZTE KERN: der Kern `datei` des Baums (sein Global `name`), bei einem Täter mit EINER getauschten Zeile (sein Text; fehlt
+// die Zeile, bricht der Selbsttest beim Namen). Leser: (L) `lmlKern`, (O) `ortSelbsttest`.
+function kernGepflanzt(datei, name, taeter) {
+    const fs = require("fs");
+    const os = require("os");
+    const path = require("path");
+    const kern = path.join(__dirname, "..", datei);
+    const halt = globalThis[name];
+    const lade = (f) => {
+        delete globalThis[name];
+        delete require.cache[f];
+        try {
+            const m = require(f);
+            return globalThis[name] || m;
+        } finally {
+            // der reine Kern bleibt stehen, wo keiner stand (ein späteres `require` liest den Cache, setzt ihn nie neu)
+            if (halt !== undefined) globalThis[name] = halt;
+            else if (f !== kern) delete globalThis[name];
+        }
+    };
+    if (!taeter) return lade(kern);
+    const text = fs.readFileSync(kern, "utf8");
+    if (!taeter[2].test(text)) throw new Error(`${datei} trägt die Zeile ${taeter[2]} nicht — der Täter „${taeter[1]}" lässt sich nicht pflanzen`); // prettier-ignore
+    const aus = path.join(os.tmpdir(), `${path.basename(datei, ".js")}-taeter-${taeter[0].replace(/\W+/g, "-")}-${process.pid}.js`);
+    fs.writeFileSync(aus, text.replace(taeter[2], taeter[3]));
+    try {
+        return lade(aus);
+    } finally {
+        fs.unlinkSync(aus);
+    }
+}
+function lmlKern(taeter) {
+    return kernGepflanzt("planet-core.js", "__planetCore", taeter);
+}
+function lmlMessung(P, W, og) {
+    const RAD = Math.PI / 180;
+    const je = new Map();
+    const anteil = (d, zeile) => {
+        const k = `${d.regenQuote}|${d.sturmQuote}|${d.nebelQuote}|${zeile}`;
+        if (!je.has(k)) {
+            let n = 0;
+            for (let i = 0; i < 200; i++) {
+                const z = W.wetterAt("anazh-realm-seed", 0, 0, i * 97.3, d).zeile;
+                if (zeile === "nebel" ? z === "nebel" : z === "regen" || z === "sturm") n++;
+            }
+            je.set(k, n / 200);
+        }
+        return je.get(k);
+    };
+    const v = (a, b) => (a + 0.0025) / (b + 0.0025);
+    const [kamm, nebel, spanne] = [[], [], []];
+    let [gipfel, gipfelKonv, kalt, kaltEis] = [0, 0, 0, 0];
+    for (const samen of LML_SAATEN) {
+        const plan = P.planetPlan(samen, P.PLANET_ERDE);
+        const S = P.planetScheibe(plan, 0);
+        // GIPFEL: das Relief im 6°-Gitter, ks nur an den Gipfeln und am Boden der Saat
+        const g = [];
+        for (let b = -66; b <= 66; b += 6) {
+            const z = [];
+            for (let l = -180; l < 180; l += 6) {
+                const p = {};
+                P.planetPunkt(S, b * RAD, l * RAD, 16, p);
+                z.push({ b, l, h: p.hoeheM, boden: p.hoeheM > 0 && p.orogenStaerke === 0 && p.randArt !== P.RAND_ART.konvergent }); // prettier-ignore
+                if (!(p.hoeheM > 0) || !(P.planetKlima(S, b * RAD, l * RAD, -1, {}, p).tJahrC < P.KLIMA.tEisC)) continue;
+                kalt++;
+                if (P.planetOrt(S, b * RAD, l * RAD, og, undefined, plan).eis.zeit === 1) kaltEis++;
+            }
+            g.push(z);
+        }
+        const ks = (q) => P.planetOrt(S, q.b * RAD, q.l * RAD, og, undefined, plan).wildnis.ks;
+        const boden = g.flat().find((q) => q.boden);
+        if (!boden) throw new Error(`(L) GIPFEL: die Saat ${samen} trägt kein Land ohne Gebirge — der Boden von ks fehlt`);
+        const ks0 = ks(boden);
+        for (let i = 0; i < g.length; i++)
+            for (let j = 0; j < g[i].length; j++) {
+                const q = g[i][j];
+                const nb = [g[i][(j + 1) % g[i].length], g[i][(j + g[i].length - 1) % g[i].length], (g[i - 1] || [])[j], (g[i + 1] || [])[j]]; // prettier-ignore
+                if (!(q.h > 2000) || nb.some((n) => n && n.h > q.h)) continue;
+                gipfel++;
+                if (ks(q) > ks0 + 0.05) gipfelKonv++;
+            }
+        const ort = (b, l) => {
+            const o = P.planetOrt(S, b * RAD, l * RAD, og, undefined, plan);
+            const p = {};
+            P.planetPunkt(S, b * RAD, l * RAD, 16, p);
+            return { land: p.hoeheM > 0, h: p.hoeheM, t: (o.delta.klima.sommer + o.delta.klima.winter) / 2, w: o.delta.wetter };
+        };
+        for (const b of [42, -42, 52, 25, -25]) {
+            const o = [];
+            for (let l = -180; l < 180; l += 3) o.push(ort(b, l));
+            const at = (i) => o[(i + o.length) % o.length];
+            for (let i = 0; i < o.length; i++) {
+                const x = at(i);
+                if (!x.land) continue;
+                if (Math.abs(b) === 25) {
+                    if (!at(i - 1).land && !at(i - 2).land && at(i + 3).land)
+                        nebel.push(v(anteil(x.w, "nebel"), anteil(at(i + 3).w, "nebel")));
+                    continue;
+                }
+                const [w1, e1] = [at(i - 1), at(i + 1)];
+                if (x.h >= 1500 && w1.land && e1.land && x.h - w1.h >= 800 && x.h - e1.h >= 800 && [-2, 2].every((d) => at(i + d).h <= x.h)) // prettier-ignore
+                    kamm.push(v(anteil(w1.w, "nass"), anteil(e1.w, "nass")));
+                if (Math.abs(b) === 42 && !w1.land && !at(i - 2).land)
+                    for (let j = i + 1; j < i + 40; j++) {
+                        if (!at(j).land) break;
+                        if (!at(j + 1).land && !at(j + 2).land) {
+                            spanne.push(x.t - at(j).t);
+                            break;
+                        }
+                    }
+            }
+        }
+    }
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    return {
+        kamm: r3(rang(kamm.sort(aufsteigend))),
+        kaemme: kamm.length,
+        nebelAnteil: r3(nebel.filter((x) => x >= 2).length / Math.max(1, nebel.length)),
+        kuesten: nebel.length,
+        spanneK: r3(rang(spanne.sort(aufsteigend))),
+        paare: spanne.length,
+        gipfelAnteil: r3(gipfelKonv / Math.max(1, gipfel)),
+        gipfel,
+        eisAnteil: r3(kaltEis / Math.max(1, kalt)),
+        kalt,
+    };
+}
+function lmlRot(L) {
+    const rot = [];
+    if (!(L.kaemme >= 10 && L.kamm >= LML_SOLL.kamm))
+        rot.push(`(L) KAMM: nass West ÷ Ost am Kamm Median ${L.kamm} an ${L.kaemme} Kämmen (soll ≥ ${LML_SOLL.kamm}) — planetKlimaR trägt keinen Regenschatten`); // prettier-ignore
+    if (!(L.kuesten >= 10 && L.nebelAnteil >= LML_SOLL.nebelAnteil))
+        rot.push(`(L) NEBEL: ${(100 * L.nebelAnteil).toFixed(0)} % von ${L.kuesten} Passat-Westküsten mit Nebel ≥ 2× landein (soll ≥ ${100 * LML_SOLL.nebelAnteil} %) — planetKlimaR liest den Auftrieb nicht`); // prettier-ignore
+    if (!(L.paare >= 10 && L.spanneK >= LML_SOLL.spanneK))
+        rot.push(`(L) SPANNE: West- minus Ostküste an ±42° Median ${L.spanneK} K an ${L.paare} Paaren (soll ≥ ${LML_SOLL.spanneK} K) — planetKlimaR trägt die Meeresluft nicht`); // prettier-ignore
+    if (!(L.gipfel >= 50 && L.gipfelAnteil >= LML_SOLL.gipfelAnteil))
+        rot.push(`(L) GIPFEL: ${(100 * L.gipfelAnteil).toFixed(1)} % von ${L.gipfel} Gipfeln > 2 km auf jemals konvergenter Grenze (soll ≥ ${100 * LML_SOLL.gipfelAnteil} %) — ortRoh ks liest das Gebirge nicht`); // prettier-ignore
+    if (!(L.kalt >= 20 && L.eisAnteil >= LML_SOLL.eisAnteil))
+        rot.push(`(L) EIS: ${(100 * L.eisAnteil).toFixed(1)} % von ${L.kalt} Land-Orten unter −10 °C Jahresmittel tragen das Eis des Quartärs (soll 100 %) — ortEisZeit liest die Kälte des Orts nicht`); // prettier-ignore
+    return rot;
+}
+function lmlSelbsttest() {
+    require("../phyto-core.js");
+    require("../gelaende-core.js");
+    const W = globalThis.__phytoCore;
+    const og = globalThis.__gelaendeCore.ortGesetz();
+    const L = lmlMessung(lmlKern(null), W, og);
+    const v = lmlRot(L).map((r) => `land-meer-luft am Kern: ${r}`);
+    const taeter = LML_TAETER.map(([klinge, name, re, ersatz, gesetz]) => {
+        const rot = lmlRot(lmlMessung(lmlKern([klinge, name, re, ersatz]), W, og));
+        const soll = new RegExp(`^\\(L\\) ${klinge.toUpperCase()}:.*${gesetz}`);
+        if (!(rot.length === 1 && soll.test(rot[0])))
+            v.push(`land-meer-luft: der Täter „${name}" fällt nicht genau an (L) ${klinge.toUpperCase()} rot: ${rot.join(" · ") || "grün"}`); // prettier-ignore
+        return `${name} → ${rot.join(" · ") || "GRÜN"}`;
+    });
+    // das Δ ohne Nebel ist kein Wetter: der Kern wirft beim Namen, nie still 0
+    let wurf = "";
+    try {
+        W.wetterAt("anazh-realm-seed", 0, 0, 10, { regenQuote: 0, sturmQuote: 0 });
+    } catch (e) {
+        wurf = String(e.message);
+    }
+    if (!/nebelQuote/.test(wurf)) v.push("land-meer-luft: ein Δ ohne nebelQuote läuft still durch wetterAt");
+    return { v, L, taeter };
+}
+
+// (Ö) DIE BÖE ZIEHT MIT DEM WIND (wind-saison, Karte 2 leben.pflanzen.kraft#2, im Selbsttest am echten Wirt, rein in node): das Maß
+// der Station (k2-leben KRAFT S2) am EINEN Wind `_windAt` — Ruhe ↔ Sturm, die Reihe staerke × Böe am Spieler und 100 m windab
+// (240 × 0,25 s ab t 100), die Laufzeit der Kreuzkorrelation (Lag ≤ 20 s) gegen 100 m ÷ den mittleren Wind am Spieler: ±20 %
+// (Taylor 1938: das Muster zieht mit 0,8–1,0 × dem mittleren Wind), r ≥ 0,6, die Varianz Sturm ÷ Ruhe ≥ 3. QUELLE: kein Leser der
+// Böe im Stamm dreht ihre Phase mit der Uhr allein (`uWindTime·ω`) — Gras, Krone und Karte lesen uBoePhase (`_boePhase`), der Wind
+// am Ort dieselbe Phase. Selbst-Test: der Täter von vor wind-saison (die Böe wandert mit ω/k = 10,4 m/s in jedem Wetter) MUSS rot
+// sehen. Leser: `boeRot`.
+const BOE_SOLL = { laufzeitAbw: 20, kreuzR: 0.6, varianz: 3 };
+// die Phase der Böe aus der Uhr allein: `uWindTime.mul(B.omega)`, `.mul(float(B.omega))`, `t * B.omega − (x * d.x …)`
+const BOE_ALT = /\.mul\(\s*(?:float\()?\s*_?[A-Z][A-Za-z]*\.omega\b|\.omega\s*-\s*\(?\s*[a-z]+\s*\*\s*d\.x/;
+function boeMessung(r) {
+    const st = r.state;
+    const p = st.playerMesh.position;
+    const reihe = (x, z) => {
+        const a = [];
+        let ms = 0;
+        for (let i = 0; i < 240; i++) {
+            const w = r._windAt(x, z, 100 + i * 0.25);
+            a.push(w.staerke * w.boe);
+            ms += w.ms;
+        }
+        return { a, ms: ms / 240 };
+    };
+    const d = r._windDirAt(100);
+    const w0 = st.weather;
+    let ruhe, A, B;
+    try {
+        st.weather = "sunny";
+        ruhe = reihe(p.x, p.z);
+        st.weather = "stormy";
+        A = reihe(p.x, p.z);
+        B = reihe(p.x + d.x * 100, p.z + d.z * 100);
+    } finally {
+        st.weather = w0;
+    }
+    const m = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+    const varz = (v) => m(v.map((x) => (x - m(v)) ** 2));
+    let [lag, kr] = [0, -2];
+    for (let L = 0; L <= 80; L++) {
+        const [x, y] = [A.a.slice(0, 240 - L), B.a.slice(L)];
+        const [mx, my] = [m(x), m(y)];
+        let [sxy, sxx, syy] = [0, 0, 0];
+        for (let i = 0; i < x.length; i++) {
+            sxy += (x[i] - mx) * (y[i] - my);
+            sxx += (x[i] - mx) ** 2;
+            syy += (y[i] - my) ** 2;
+        }
+        const k = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+        if (k > kr) [lag, kr] = [L * 0.25, k];
+    }
+    const soll = 100 / A.ms;
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    return { laufzeitAbw: r3((100 * Math.abs(lag - soll)) / soll), lagS: lag, sollS: r3(soll), kreuzR: r3(kr), varianz: r3(varz(A.a) / varz(ruhe.a)) };
+}
+function boeQuelle(R) {
+    const fs = require("fs");
+    const path = require("path");
+    const rot = [];
+    for (const f of require("./lib/stamm.cjs").dateien(R)) {
+        const text = fs.readFileSync(path.join(R, f), "utf8");
+        text.split("\n").forEach((z, i) => {
+            if (BOE_ALT.test(z)) rot.push(`${f}:${i + 1}`);
+        });
+    }
+    return rot;
+}
+function boeRot(Bm, quelle) {
+    const rot = [];
+    if (!(Bm.laufzeitAbw <= BOE_SOLL.laufzeitAbw && Bm.kreuzR >= BOE_SOLL.kreuzR && Bm.varianz >= BOE_SOLL.varianz))
+        rot.push(`(Ö) BÖE: Laufzeit ${Bm.lagS} s gegen ${Bm.sollS} s (±${Bm.laufzeitAbw} %, soll ≤ ${BOE_SOLL.laufzeitAbw} %), r ${Bm.kreuzR}, Varianz Sturm ÷ Ruhe ${Bm.varianz} — die Böe wandert nicht mit dem Wind (stamm/stoff-material.js _boeWeg, phyto-core boeTempo)`); // prettier-ignore
+    if (quelle.length) rot.push(`(Ö) QUELLE: die Böe dreht mit der Uhr allein (ω/k, ein zweiter Wind) — ${quelle.join(", ")}`);
+    return rot;
+}
+function boeSelbsttest() {
+    const R = require("path").join(__dirname, "..");
+    const { ctx } = require("./lib/stamm.cjs").ladeKlasse(R);
+    const r = require("vm").runInContext("new AnazhRealm()", ctx);
+    r.state.worldMeta = { seed: "anazh-realm-seed", voxelTerrain: true };
+    r.state.playerMesh = { position: { x: 40, y: 0, z: -30 } }; // BÜHNE: der Stand-Ort der Station kraft#2 am Wirt ohne Welt (Saat anazh-realm-seed), kein Welt-Ort
+    r.state.weatherTransition = null;
+    const Bm = boeMessung(r);
+    const v = boeRot(Bm, boeQuelle(R)).map((x) => `böe am Wirt: ${x}`);
+    // der Täter von vor wind-saison: die Phase der Böe läuft mit ω = 0,4 rad/s, gleich welches Wetter
+    const alt = Object.create(r);
+    alt._boePhase = (t) => t * 0.4;
+    const Ba = boeMessung(alt);
+    const ra = boeRot(Ba, []);
+    if (!(ra.length === 1 && /^\(Ö\) BÖE:/.test(ra[0]))) v.push(`böe: der Täter „die Böe wandert mit ω/k“ fällt nicht rot (${JSON.stringify(Ba)})`);
+    if (boeRot(Bm, ["stamm/x.js:1"]).length !== boeRot(Bm, []).length + 1) v.push("böe: die Quelle mit ω/k fällt nicht rot");
+    return { v, Bm, Ba };
+}
+
+// (Ö2) DIE BÖE IST ENDLICH — Anker-Reihe, Phase, Uniform (rauch-nan; GTX 1060 am eef726c7, aufwaerts#1: `_boePhase` nicht endlich,
+// die Fahne des Brands warf jeden Takt in die Fehler-Grenze, der Preis-Lauf 0 Bilder). Der Weg, nachgefahren wie die Sitzung: die Bühne
+// macht die Bild-Uhr zum Getter (`uhrHalten`), die Rücknahme der Wirt-Wache (scripts/lib/wirt-wache.cjs) gibt das Datenfeld zurück, das
+// erste Bild danach fragt `_boePhase(_bildZeit)` (stamm/dirigent-takt.js `_loopRender`), der Spieler stand woanders als am letzten
+// Anker. Bis rauch-nan löschte die Rücknahme das Feld (undefined), `_boeWeg` speicherte den Anker t NaN, s NaN — und weil jeder
+// Vergleich `H.t[i] > t` an NaN falsch ist, las JEDE spätere Frage ihn: Böe, Wind am Rauch und `uBoePhase` nie mehr endlich.
+// `pflanze(r)` greift nach der Rücknahme ein (der Selbsttest). → { uhr, gesetz, anker, schlecht, boe, ms, phase }
+function boeEndlichBefund(r, pflanze) {
+    const st = r.state;
+    const WW = require("./lib/wirt-wache.cjs");
+    const W = {};
+    r._bildZeit = 46; // die Bild-Uhr der Welt vor der Probe (die Böe fragt ihre Uhr ausdrücklich, die Welt-Uhr bleibt)
+    r._boePhase(46);
+    WW.wirtWache(r, false, W); // das Gedächtnis der Seite vor der Probe
+    const get = Object.assign(() => 12.5, { __buehne: true }); // die Uhr der Bühne (scripts/lib/ausgabe-aufnahme.cjs `uhrHalten`)
+    Object.defineProperty(r, "_bildZeit", { configurable: true, enumerable: true, get, set: () => {} });
+    const [jetzt, f] = [{}, (fn) => { try { return fn(); } catch (e) { return { wurf: String(e.message) }; } }]; // prettier-ignore
+    jetzt.vor = f(() => r._boePhase(r._bildZeit)); // das letzte Bild der Probe (die Uhr der Bühne)
+    WW.wirtWache(r, true, W); // die Rücknahme nach der Probe
+    if (pflanze) pflanze(r);
+    const uhr = r._bildZeit;
+    jetzt.bild = f(() => r._boePhase(uhr)); // das erste Bild nach der Rücknahme, am Ort der Probe
+    const sprung = Math.abs(jetzt.bild - jetzt.vor);
+    const gesetz = f(() => r._boePhase(undefined)); // die Uhr selbst nicht endlich: das Gesetz wirft beim Namen, nie ein Anker
+    st.playerMesh.position.x += 3; // die Probe zog den Spieler (aufwaerts#1: 295 m), der Tempo-Merk sieht einen neuen Ort
+    f(() => r._boePhase(uhr + 1 / 60)); // das nächste Bild am neuen Ort
+    const H = r._boeAnker;
+    const schlecht = [];
+    for (let i = 0; i < H.n; i++) if (![H.t[i], H.s[i], H.c[i], H.ox[i], H.oz[i]].every(Number.isFinite)) schlecht.push(i);
+    r._bildZeit = 96.373;
+    const w = f(() => r._windAt(142.727, 114.994, 96.373)); // der Ort des Ballens an der GTX 1060
+    return { uhr, sprung, gesetz: gesetz && gesetz.wurf, anker: H.n, schlecht, boe: w.boe, ms: w.ms, phase: f(() => r._boePhase(96.373)) };
+}
+function boeEndlichRot(B) {
+    const rot = [];
+    if (!Number.isFinite(B.uhr))
+        rot.push(`(Ö2) UHR: nach der Rücknahme der Bühnen-Uhr steht r._bildZeit ${B.uhr} — scripts/lib/wirt-wache.cjs \`zurueck\` löscht ein Datenfeld, das die Probe zum Getter machte, statt es auf seinen Wert zurückzustellen`); // prettier-ignore
+    else if (!(B.sprung <= 1e-9))
+        rot.push(`(Ö2) SPRUNG: die Rücknahme springt die Böe um ${B.sprung} rad (die Bild-Uhr ${B.uhr} statt der Uhr des letzten Bilds der Probe) — scripts/lib/wirt-wache.cjs \`zurueck\``); // prettier-ignore
+    if (!/_boeWeg: die Uhr der Böe ist endlich/.test(B.gesetz || ""))
+        rot.push(`(Ö2) GESETZ: _boePhase(undefined) wirft nicht beim Namen (${B.gesetz || "still"}) — stamm/stoff-material.js \`_boeWeg\` nimmt eine nicht-endliche Uhr in die Anker-Reihe`); // prettier-ignore
+    if (B.schlecht.length)
+        rot.push(`(Ö2) ANKER: die Anker-Reihe der Böe trägt ${B.schlecht.length} nicht-endliche von ${B.anker} (zuerst Anker ${B.schlecht[0]}) — stamm/stoff-material.js \`_boeWeg\``); // prettier-ignore
+    if (!(Number.isFinite(B.boe) && Number.isFinite(B.ms) && Number.isFinite(B.phase)))
+        rot.push(`(Ö2) PHASE: am endlichen Ort und zur endlichen Uhr boe ${B.boe}, ms ${B.ms}, uBoePhase ${B.phase} — ihre Leser: die Fahne des Brands (stamm/feld-brand.js \`_brandRauch\`), das Gras (\`uBoePhase\`, stamm/dirigent-takt.js \`_loopRender\`)`); // prettier-ignore
+    return rot;
+}
+function boeEndlichSelbsttest() {
+    const R = require("path").join(__dirname, "..");
+    const STAMM = require("./lib/stamm.cjs");
+    const B = boeEndlichBefund(STAMM.grundWirt(R).r);
+    const v = boeEndlichRot(B).map((x) => `böe endlich am Wirt: ${x}`);
+    // gepflanzt: der Anker t NaN (die Reihe von main eef726c7 nach dem ersten Bild) → ANKER und PHASE beim Namen
+    const anker = boeEndlichRot(
+        boeEndlichBefund(STAMM.grundWirt(R).r, (r) => {
+            const H = r._boeAnker;
+            [H.t[H.n], H.s[H.n], H.c[H.n], H.ox[H.n], H.oz[H.n]] = [NaN, NaN, H.c[0], H.ox[0], H.oz[0]];
+            H.n++;
+        })
+    );
+    if (!(anker.some((x) => /^\(Ö2\) ANKER: .* — stamm\/stoff-material\.js `_boeWeg`/.test(x)) && anker.some((x) => /^\(Ö2\) PHASE:/.test(x))))
+        v.push(`böe endlich: der gepflanzte Anker t NaN fällt nicht rot beim Namen (${anker.join(" | ") || "grün"})`);
+    // gepflanzt: die Rücknahme von main eef726c7 (das Feld fällt weg) → UHR beim Namen der Wirt-Wache
+    const uhr = boeEndlichRot(boeEndlichBefund(STAMM.grundWirt(R).r, (r) => delete r._bildZeit));
+    if (!uhr.some((x) => /^\(Ö2\) UHR: .*scripts\/lib\/wirt-wache\.cjs/.test(x)))
+        v.push(`böe endlich: die gelöschte Bild-Uhr fällt nicht rot beim Namen der Wirt-Wache (${uhr.join(" | ") || "grün"})`);
+    // gepflanzt: die Rücknahme von rauch-nan Kopf 1 (der Wert beim ersten `nimm` der Seite, 46 s statt der Uhr des letzten Bilds) → SPRUNG
+    const alt = boeEndlichRot(boeEndlichBefund(STAMM.grundWirt(R).r, (r) => (r._bildZeit = 46)));
+    if (!alt.some((x) => /^\(Ö2\) SPRUNG: .*scripts\/lib\/wirt-wache\.cjs/.test(x)))
+        v.push(`böe endlich: die Bild-Uhr der Seite vor der Probe (46 s) springt nicht rot beim Namen der Wirt-Wache (${alt.join(" | ") || "grün"})`);
+    return { v, B, gepflanzt: [anker.length, uhr.length, alt.length] };
+}
+
 function uhrSelbsttest() {
     const K = (r) => `class A {\n${r}\n}`;
     const U = (text, leser, sp) =>
@@ -454,7 +1611,62 @@ if (SELBSTTEST) {
     const v = wetterSelbsttest()
         .map((x) => "wetter: " + x)
         .concat(himmelSelbsttest().map((x) => "himmel: " + x))
-        .concat(uhrSelbsttest(), kalenderSelbsttest(), jahrLaubSelbsttest());
+        .concat(uhrSelbsttest(), kalenderSelbsttest(), jahrLaubSelbsttest(), brandAbflussSelbsttest(), kroneKlimaSelbsttest());
+    const ort = ortSelbsttest();
+    v.push(...ort.v);
+    const O = ort.O;
+    console.log(
+        `  (O) Ort am Kern · Weg ${O.weg.toExponential(1)} · Sprung ${O.sprung} · Paar ${O.paar.toExponential(1)} · Bereich ${O.bereich.min} … ${O.bereich.max} · Bilanz ${O.bilanz.min}/${O.bilanz.median}/${O.bilanz.max} (${(100 * O.imBand).toFixed(0)} % in ±10 %) · alle Paare ×${O.saeule} (der Dampf der Säule) · Paar an ${O.traegt} tragenden · Eingriff ±${O.hier} (${O.trocken} mit trockenem Lee) · Regen Luv ${O.relief.luv} · Ebene ${O.relief.flach} · Lee ${O.relief.lee} · im Eingriff ${O.reliefHier.luv} · ${O.reliefHier.flach} · ${O.reliefHier.lee}`
+    );
+    for (const t of ort.taeter) console.log(`      gepflanzt: ${t}`);
+    const dz = durchzugSelbsttest();
+    v.push(...dz.v);
+    const Dz = dz.D;
+    console.log(
+        `  (D) Durchzug am Kern · ${Dz.passagen} Passagen · stimmt ${Dz.stimmtProzent} % (Abfolge ${Dz.abfolgeProzent} · Drehung ${Dz.drehungProzent} · Druckfall ${Dz.druckFallProzent} %) · Druck an ${Dz.druck} · Drehung ±${Dz.streuDreh}° · Beginn ±${Dz.streuBeginn} Takte`
+    );
+    for (const t of dz.taeter) console.log(`      gepflanzt: ${t}`);
+    const sk = starkSelbsttest();
+    v.push(...sk.v);
+    console.log(
+        `  (X) Starkregen am Kern · Fächer max ${sk.X.maxMm} mm (${sk.X.stark} von ${sk.X.adressen} ≥ ${STARK.mm}) · Median ${sk.X.medianMm} mm · ${sk.X.rateProzent} % von ${STARK.weit * STARK.weitJahre} Jahren ≥ ${STARK.mm} mm`
+    );
+    for (const t of sk.taeter) console.log(`      gepflanzt: ${t}`);
+    const hz = hitzeSelbsttest();
+    v.push(...hz.v);
+    console.log(
+        `  (H) Hitze am Kern · Heimat ${hz.H.tage} Tage klar · im Band ${(100 * hz.H.imBand).toFixed(0)} % von ${HITZE.weit} Saaten · Hochsommer +${hz.H.waermeK} K · Hochwinter ${hz.H.kaelteK} K · Schritt ${hz.H.schrittK} K je ${HITZE.schrittS} s (≤ ${hz.H.schrittSoll})`
+    );
+    for (const t of hz.taeter) console.log(`      gepflanzt: ${t}`);
+    const lml = lmlSelbsttest();
+    v.push(...lml.v);
+    const L = lml.L;
+    console.log(
+        `  (L) Land-Meer-Luft am Kern · Kamm West ÷ Ost ${L.kamm} (${L.kaemme}) · Nebel-Küsten ≥ 2× ${(100 * L.nebelAnteil).toFixed(0)} % (${L.kuesten}) · West − Ost ${L.spanneK} K (${L.paare}) · Gipfel auf Konvergenz ${(100 * L.gipfelAnteil).toFixed(1)} % (${L.gipfel}) · Eis am kalten Land ${(100 * L.eisAnteil).toFixed(1)} % (${L.kalt})`
+    );
+    for (const t of lml.taeter) console.log(`      gepflanzt: ${t}`);
+    const boe = boeSelbsttest();
+    v.push(...boe.v);
+    console.log(
+        `  (Ö) Böe am Wirt · Laufzeit ${boe.Bm.lagS} s gegen ${boe.Bm.sollS} s (±${boe.Bm.laufzeitAbw} %) · r ${boe.Bm.kreuzR} · Varianz ${boe.Bm.varianz} — gepflanzt ω/k: ±${boe.Ba.laufzeitAbw} %`
+    );
+    const be = boeEndlichSelbsttest();
+    v.push(...be.v);
+    console.log(
+        `  (Ö2) Böe endlich nach der Bühnen-Uhr · Bild-Uhr ${be.B.uhr}, Sprung der Böe ${be.B.sprung} rad · Anker ${be.B.anker}, nicht endlich ${be.B.schlecht.length} · boe ${be.B.boe} · uBoePhase ${be.B.phase} — gepflanzt Anker NaN: ${be.gepflanzt[0]} rot, gelöschte Uhr: ${be.gepflanzt[1]} rot, Uhr der Seite: ${be.gepflanzt[2]} rot`
+    );
+    const grund = grundSelbsttest();
+    v.push(...grund.rot);
+    const Gz = grund.zahl;
+    console.log(
+        `  (G) Grundstellung am Wirt · Kalender ${Gz.grund} → ${Gz.nach} (gepflanzt Tag-Länge nach der Kette: ${Gz.mutante}) · Wetter ohne Wort reist als ${Gz.wetter} (gepflanzt rohes Wort: ${Gz.mutanteWetter})`
+    );
+    const zs = zweiSchreiberSelbsttest();
+    v.push(...zs.rot);
+    const Zs = zs.zahl;
+    console.log(
+        `  (GZ) Ein Schreiber, zwei Seiten, Zug ${Zs.k}, später Akt bei B · A ${Zs.a} · B ${Zs.b} · Zug unter dem Wort ${Zs.zug} (gepflanzt Gesetz neben dem Wort: A ${Zs.ma} · B ${Zs.mb}; Wort hält den Zähler: ${Zs.mzug})`
+    );
     const U = (b, n, ohne) => {
         const vor = { himmel: 2, wind: 2, böe: 1.1, wasser: ohne === "T" ? 3 : 2 };
         delete vor[ohne];
@@ -494,7 +1706,7 @@ if (SELBSTTEST) {
         );
     if (
         F({}).length ||
-        [{ nassTrocken: 0.1 }, { lag: 600 }, { worte: [1, 2, 3] }, { welt: "sunny" }, { labor: "klar" }].some(
+        [{ nassTrocken: 0 }, { lag: 600 }, { worte: [1, 2, 3] }, { welt: "sunny" }, { labor: "klar" }].some(
             (o) => F(o).length !== 1
         )
     )
@@ -692,7 +1904,7 @@ function saatRot(Z) {
 // (F) das Urteil der Front (rein)
 function frontRot(F) {
     return [
-        [F.nassTrocken >= 0.2, "FRONT: Regen an A bei trockenem B unter 20 % der Zeit"],
+        [F.nassTrocken > 0, "FRONT: in keinem Takt Regen an A bei trockenem B — die Kante zieht nicht windab"],
         [Math.abs(F.lag - F.soll) <= 0.2 * F.soll, "LAG: B wiederholt A nicht nach Abstand ÷ Zug ±20 %"],
         [F.worte.length === 5, "WORTE: nicht alle 5 Zeilen erreichbar"],
         [F.welt === "stormy" && F.labor === "sturm", "MUTATION: der Sturm des Kerns zieht Welt und Labor nicht beide"],
@@ -984,6 +2196,10 @@ hauptLauf(async () => {
     const KAL = await page3.evaluate(kalenderProbe, { minuten: [8, 60], sek: 240, schrittSek: SCHRITT_SEK });
     const JL = await page3.evaluate(jahrWinterProbe, { schrittSek: SCHRITT_SEK });
     JL.feld = await page3.evaluate(jahrFeldProbe, { praesenz: JL.praesenz });
+    const KAMM = await page3.evaluate(kammProbe);
+    const BRAND = await page3.evaluate(brandAbflussProbe, { rho: 1, stundenS: 300, brandM: 400 });
+    const KRONE = await page3.evaluate(kroneKlimaProbe, { zuege: 600, schritt: 10 });
+    for (const m of [KRONE, KRONE.gepflanzt]) m.median = m.hub.length ? rang(m.hub.slice().sort(aufsteigend)) : NaN; // der EINE Rang der Boot-Lib
     const lab = await browser.newPage();
     await server.zeige(lab, 60000, "worlds/terrain/index.html");
     await lab.waitForFunction("typeof updateWorld === 'function' && typeof camera === 'object' && camera");
@@ -1049,7 +2265,21 @@ hauptLauf(async () => {
     console.log(
         `  Jahr am Laub · Kalender im Winter (Phase ${JL.phase} nach ${JL.takte} Takten, Präsenz Laub ${JL.praesenz[0]} · Blüte ${JL.praesenz[1]}): ${laub.length} Laub-Stufen, höchste Deckung ${(100 * dmax.d).toFixed(1)} % (${dmax.a ? dmax.a.id + " L" + dmax.a.lod : "–"}), ${JL.arten.length - laub.length} Nadel- und leere Stufen; Feld (Fernform gesetz) ${(JL.feld || []).map((f) => f.id + " " + (f.fehlt ? "–" : (100 * f.winter).toFixed(1) + " %")).join(" · ")}`
     );
-    const rot = [...urteil(S, H), ...kalenderRot(KAL), ...jahrLaubRot(JL)];
+    console.log(
+        `  Kamm · ${KAMM.edits} Füllungen quer zum Wind: Regen auf dem Grat ${KAMM.kamm[0].toFixed(4)} → ${KAMM.kamm[1].toFixed(4)}, ${KAMM.schrittM} m windab ${KAMM.lee[0].toFixed(4)} → ${KAMM.lee[1].toFixed(4)} · das Wort „rainy“ auf dem Grat ${KAMM.wort[0].toFixed(4)} … ${KAMM.wort[1].toFixed(4)} (200 Uhren)`
+    );
+    const r3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : v);
+    const gepflanztRot = brandAbflussRot(Object.assign({}, BRAND, { mit: BRAND.gepflanzt }));
+    console.log(
+        `  Abfluss nach Brand · ${BRAND.punkte} Punkte am Bach, ${BRAND.zellen} verbrannte Zellen, Anteil b ${r3(BRAND.b)}: Tiefe im Regen ${r3(BRAND.ohne)} → ${r3(BRAND.mit)} m (×${r3(BRAND.mit / BRAND.ohne)}) · Gegenlauf ${r3(BRAND.gegen)} m · gepflanzt pegelBrand → null: ${r3(BRAND.gepflanzt)} m ${gepflanztRot.length ? "→ ROT an (A) BRAND ✅" : "blieb grün ❌"}`
+    );
+    const kroneGepflanzt = kroneKlimaRot(Object.assign({}, KRONE, KRONE.gepflanzt, { abfluss: 0 }));
+    console.log(
+        `  Krone im Klima · ${KRONE.n} Läufe am Ort des Klimas, abflussMittel ${r3(KRONE.abfluss)}: Median ${r3(KRONE.median)} m (Krone ${r3(KRONE.krone)} m), über ihr ${(100 * KRONE.anteil).toFixed(1)} % der Zeit · gepflanzt abflussMittel 0: Median ${r3(KRONE.gepflanzt.median)} m, ${(100 * KRONE.gepflanzt.anteil).toFixed(1)} % ${kroneGepflanzt.length ? "→ ROT an (A) KRONE ✅" : "blieb grün ❌"}`
+    );
+    const rot = [...urteil(S, H), ...kalenderRot(KAL), ...jahrLaubRot(JL), ...kammRot(KAMM), ...brandAbflussRot(BRAND), ...kroneKlimaRot(KRONE)];
+    if (!gepflanztRot.length) rot.push("(A) GEPFLANZT: der Pegel ohne die Kopplung (pegelBrand → null) fällt am lebenden Kern nicht rot");
+    if (!kroneGepflanzt.length) rot.push("(A) GEPFLANZT: die Lage ohne das Klima des Abflusses (abflussMittel 0) fällt am lebenden Kern nicht rot");
     wandEnde(
         rot,
         "unter der Bühne dreht kein Schreiber das Wetter; frei gehen Uhr und Wetter nach dem Wort des Spielers, die Welt" +

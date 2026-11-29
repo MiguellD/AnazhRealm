@@ -207,6 +207,10 @@ function wechselVerdict(m) {
 
 // DAS FAHR-GESETZ EINES REZEPTS (der Satz, den Probefahrt und Welt fahren): exportDrive über die Vorgabe und den Patch des Rezepts.
 const gesetzVon = (VC, pid) => VC.fahrGesetz(VC.exportDrive({ ...VC.DEFAULT_P, ...VC.presetPatch(pid) }));
+// DIE ART DER GATTUNG (vehicle-core `gattungArt`): trägt sie einen Motor, fährt sie auf Land — was das Gesetz ihr nicht gibt
+// (Drehzahl ohne Motor, Rückwärtsgang an Land ohne Rad), misst die Linse an ihr nicht; ohne das Feld (ein alter Kern) misst sie alles.
+const artVon = (VC, pid) =>
+    VC.exportDrive({ ...VC.DEFAULT_P, ...VC.presetPatch(pid) }).art || { motor: true, medium: "land" };
 // ── K2–K4, K6–K8 — DER FAHR-SCHRITT AM KERN SELBST (Node; dieselbe Funktion, die Probefahrt und Welt rufen). ──
 function kernProbe(VC) {
     if (!VC || typeof VC.fahrSchritt !== "function" || typeof VC.fahrGesetz !== "function")
@@ -378,8 +382,82 @@ function kernProbe(VC) {
         ).z.speed;
     const k10 = (ab(0) - ab(0.25)) / (ab(0) - ab(0.5));
     out.push(["K10 der Tritt ist analog", Math.abs(k10 - 0.5) <= 0.1, k10.toFixed(2)]);
+    const r11 = (out.boden = bodenMessung(VC)); // die Zeile BODEN liest die Station fahrzeug-medium (Fahrt je Boden, Rinne)
+    const v11 = bodenVerdict(r11);
+    out.push([
+        "K11 das Rad im Boden (fahrzeug-medium): der GT bremst 50 → 1 km/h auf Fels, trockenem und nassem Lehm drei verschiedene Wege; Roll-Widerstand je Boden im Band der Quelle, er sinkt ein und gräbt nach 10 Durchfahrten die Rinne",
+        !v11.length,
+        `Weg ${r11.weg.fest} · ${r11.weg.trocken} · ${r11.weg.nass} m · f_r ${r11.fr.fest} · ${r11.fr.trocken} · ${r11.fr.nass} · Einsinken ${r11.sinkCm} cm · Rinne 1/10 ${r11.rinne.z1} → ${r11.rinne.z10} cm (Fels ${r11.rinne.fels}) · Kufe ${r11.kufe} ${v11.join(" · ")}`,
+    ]);
     return out;
 }
+// ── K11 DAS RAD IM BODEN (fahrzeug-medium, karte2.mensch.fahrzeug.medium#2 „die Saat ändert die Physik nicht“): der Boden unter
+// dem Rad ist ein Teil der Fahrt — Haftung, Roll-Widerstand und Einsinken (vehicle-core `radImBoden`, Bekker; der Wirt reicht ihn
+// als e.boden). Das Orakel ist die QUELLE, nie die Zeile des Spiels: der Druck-Einsinken-Satz von Lean Clay bei 22 % / 32 % Wasser
+// (Wong 2001 über NASA/TM-20250006958 Tafel 1). Die Bänder des Roll-Widerstands F/N des PKW-Rads: auf Beton 0,010–0,015
+// (Gillespie, Bosch 0,013), auf mittelfestem Boden 0,04–0,08 (Engineering ToolBox; Wong 0,08, Bosch „unbefestigt“ 0,05), auf
+// dem Acker 0,10–0,35 (Bosch); die Rinne nach 10 Durchfahrten 1,65–6,48 × der ersten (US Army: +65 … 548 %), auf Fels keine.
+// Bis fahrzeug-medium fuhr der Kern auf jedem Boden dieselbe Fahrt (exportDrive trug kein Rad im Boden: am alten Kern ROT).
+const BODEN_QUELLE = {
+    lehm: { trocken: { n: 0.2, kc: 16.43, kphi: 1724.69 }, nass: { n: 0.15, kc: 1.52, kphi: 119.61 } },
+    fest: [0.01, 0.015],
+    trocken: [0.04, 0.08],
+    nass: [0.1, 0.35],
+    rinne: [1.65, 6.48],
+    wegM: 0.1, // drei Wege, je zwei mindestens so weit verschieden
+};
+function bodenMessung(VC) {
+    const DT = 1 / 60;
+    const G = gesetzVon(VC, "gt");
+    const Q = BODEN_QUELLE;
+    const satz = (w) => (typeof VC.radImBoden === "function" && G.rad ? VC.radImBoden(G.rad, Q.lehm, w, 0) : null);
+    const r3 = (v) => +v.toFixed(3);
+    const bremse = (b) => {
+        const z = VC.fahrZustand(0, 0, 0);
+        VC.fahrStand(z, G, () => 0, 0);
+        z.vlong = z.speed = 50 / 3.6;
+        let s = 0;
+        for (let i = 0; i < 1200 && z.vlong > VC.FAHR.schritt.bremsV; i++) {
+            const x0 = z.x;
+            VC.fahrKraefte(z, { brake: 1, boden: b }, G, DT); // die Folge von fahrSchritt (Kräfte, dann Stand) über die Exporte
+            VC.fahrStand(z, G, () => 0, DT);
+            s += z.x - x0;
+        }
+        return { s: r3(s), y: z.y };
+    };
+    const [tr, na] = [satz(0), satz(1)];
+    const [f, t, n] = [bremse(null), bremse(tr), bremse(na)];
+    const cr = G.reibung / G.g;
+    const z = (k) => (typeof VC.radImBoden === "function" && G.rad ? VC.radImBoden(G.rad, Q.lehm, 1, k).z : 0);
+    const kufe = (() => {
+        const Gk = VC.fahrGesetz(VC.exportDrive({ ...VC.DEFAULT_P, epoche: 0 }));
+        return Gk && Gk.rad && Gk.rad.kufe && Gk.rad.l > 0 ? `${Gk.rad.l.toFixed(2)} m Läufer` : "kein Läufer";
+    })();
+    return {
+        weg: { fest: f.s, trocken: t.s, nass: n.s },
+        fr: { fest: r3(cr), trocken: r3(cr + (tr ? tr.fr : 0)), nass: r3(cr + (na ? na.fr : 0)) },
+        sinkCm: +((f.y - n.y) * 100).toFixed(2),
+        sollCm: na ? +(na.z * 100).toFixed(2) : 0,
+        rinne: {
+            z1: +(z(0) * 100).toFixed(2),
+            z10: +(z(9) * 100).toFixed(2),
+            fels: typeof VC.radImBoden === "function" ? VC.radImBoden(G.rad, null, 1, 9).z : 0,
+        },
+        kufe,
+    };
+}
+const bodenVerdict = (m) => {
+    const Q = BODEN_QUELLE;
+    const im = (v, [lo, hi]) => v >= lo && v <= hi;
+    const o = [];
+    const w = m.weg;
+    if (!(w.fest - w.trocken >= Q.wegM && w.trocken - w.nass >= Q.wegM)) o.push(`fahrt: ${w.fest} · ${w.trocken} · ${w.nass} m (jeder Boden dieselbe Fahrt)`);
+    for (const k of ["fest", "trocken", "nass"]) if (!im(m.fr[k], Q[k])) o.push(`f_r ${k} ${m.fr[k]} ∉ [${Q[k]}]`);
+    if (!(m.sollCm > 0) || Math.abs(m.sinkCm - m.sollCm) > 0.05) o.push(`einsinken: ${m.sinkCm} cm im Stand gegen ${m.sollCm} cm des Gesetzes`);
+    if (!(m.rinne.z1 > 0) || !im(m.rinne.z10 / m.rinne.z1, Q.rinne) || m.rinne.fels !== 0) o.push(`rinne: ${m.rinne.z1} → ${m.rinne.z10} cm, Fels ${m.rinne.fels}`);
+    if (m.kufe === "kein Läufer") o.push("kufe: der Schlitten trägt keinen Läufer im Boden");
+    return o;
+};
 // K9 DAS FAHR-GEFÜHL AM KERN (bis w12-fahrzeug-decke gate:vehicle-drive B-e am Ritt der Welt — die Welt fährt diesen Schritt,
 // S1 Labor = Welt; das Bild folgt der Gier: Playtest V18150Ride; der Rad-Kontakt: Station R, p75 ≤ 0,03 m): der GT 150 Schritte
 // Gas geradeaus, dann 120 mit vollem Einschlag — achse die Fahrt an der Bug-Achse · lenk die Quer-Kinematik v·ω in der
@@ -488,6 +566,7 @@ const STATION = {
     hautAussen: 0.005, // Anteil der Haut des Reiters, der je Richtung außerhalb der Hülle des Wagens liegen darf
     spielerDv: 0.3, // m/s: so viel bekommt der Spieler mindestens vom rutschenden GT
     spielerTiefM: 0.12, // m: höchstens EIN Frame der Anfahrt (zwei Sim-Schritte bei 3,5 m/s) zwischen Kapsel und Blocker-Box
+    liegtM: 0.05, // m: so weit darf die Quer-Weite der Hülle des liegenden Wagens neben seinen gezeichneten Ecken stehen (form#2)
 };
 function stationVerdict(s) {
     if (!s || !s.kern) return ["kern ohne fahrSchritt"];
@@ -549,6 +628,15 @@ function stationVerdict(s) {
                 [hg.eindringen <= 0.01, `huelle-hang Schub ins Gelände ${hg.eindringen?.toFixed(2)} m`],
             ])
         ),
+        // H4b DIE HÜLLE LIEGT MIT DEM BILD (form#2): der gekippte Wagen stößt mit dem Grundriss, den `_wagenLage` zeichnet
+        ...probe(s.huelleLiegt, "huelle-liegt keine Probe", (hl) =>
+            probe(hl.kipp >= 1.2, `huelle-liegt vakuös (Kipp ${(hl.kipp || 0).toFixed(2)} rad)`, () => [
+                [
+                    hl.fehl <= STATION.liegtM,
+                    `huelle-liegt: stamm/koerper-bewegung.js _fahrHuelleStellen — der liegende Wagen trägt die Hülle des stehenden (quer ${hl.huelle.map((v) => v.toFixed(2)).join("…")} m, gezeichnet ${hl.bild.map((v) => v.toFixed(2)).join("…")} m)`,
+                ],
+            ])
+        ),
         ...probe(s.huelleSchub, "huelle-schub keine Probe", (h) => [
             [h.weg <= STATION.schubM, `huelle-schub ein Wesen schob den Wagen ${h.weg?.toFixed(2)} m`],
         ]),
@@ -557,7 +645,7 @@ function stationVerdict(s) {
         ...probe(s.hangfuss, "hangfuss keine Probe", (hf) =>
             probe(
                 hf.ziel && hf.kontakte >= 1,
-                `hangfuss vakuös (Glutbrunnen ${hf.ziel ? "steht" : "fehlt"}, ${hf.kontakte || 0} Kontakte)`,
+                `hangfuss vakuös (Feuerstelle ${hf.ziel ? "steht" : "fehlt" + (hf.fehlt ? ": " + hf.fehlt : "")}, ${hf.kontakte || 0} Kontakte)`,
                 () => [
                     [
                         hf.unterMax <= STATION.unterM && hf.unterN <= STATION.unterN,
@@ -660,6 +748,80 @@ function stationVerdict(s) {
                 `frei-luft-wind: der Wind 2 m/s längs der Bahn trägt die Feder nicht (${fk.luftWind?.feder?.weite} gegen ${fk.luft?.feder?.weite} m) — \`_windAt\` in \`_freiLuftPacken\``,
             ],
             [fk.ohneLuft?.feder?.abwPct > 10, "frei-mutante: ohne Luft fliegt die Feder wie die Rechnung (vakuös)"],
+            // der Wind kostet, was ihn ändert: 20 fallende Körper fragen `_windAt` in 30 Schritten höchstens je windS einmal
+            // (main 7e73426e: je Körper je Schritt, 600 Fragen; 200 Kisten 1,84 ms je Schritt gegen 0,46 ohne Luft)
+            [
+                fk.windPreis?.koerper === 20 && fk.windPreis.lesen <= fk.windPreis.soll,
+                `frei-luft-preis: ${fk.windPreis?.koerper} fallende Körper fragen den Wind ${fk.windPreis?.lesen}× in ${fk.windPreis?.schritte} Schritten (Soll ≤ ${fk.windPreis?.soll}) — Täter \`_freiLuftPacken\` (stamm/koerper-frei.js: \`K.wind\`, FREI.luft.windM/windS)`,
+            ],
+            [
+                fk.windPreisOhneMerken?.lesen > (fk.windPreis?.soll ?? Infinity),
+                "frei-mutante: ohne das Merken (`K.wind`) fragt der Löser den Wind nicht öfter (vakuös: die Probe zählt nicht)",
+            ],
+            // same.physik.flug#2: der Ball — Drall lenkt ihn wie die Messung (±25 %), er prallt mit der Stoßzahl seiner Stoffe (±10 %)
+            // (main 7e73426e: der Ball eine Kiste, Drall ohne Wirkung, Abprall aus 2 m auf Stein 0,354 m — EINE Zahl 0,2 je Paar)
+            [
+                fk.ball?.kugel === true && fk.ball.ablenkAbwPct <= 25,
+                `frei-drall: der Freistoß mit Drall lenkt ${fk.ball?.ablenkung} m gegen die Rechnung ${fk.ball?.rechnung} m (${fk.ball?.ablenkAbwPct} %, ≤ 25; Kugel ${fk.ball?.kugel}) — Täter die Magnus-Kraft in \`_freiZiehen\` / die Kugel in \`_freiKoerperSetzen\` (stamm/koerper-frei.js)`,
+            ],
+            [
+                fk.ball?.prallAbwPct <= 10,
+                `frei-prall: der Ball springt aus 2 m auf Stein ${fk.ball?.prallH} m — Stoßzahl ${fk.ball?.prallAbwPct} % neben dem FIFA-Band (≤ 10) — Täter \`_freiPrallZahl\` (stamm/koerper-frei.js)`,
+            ],
+            [
+                fk.ball?.zerfallPct >= 4 && fk.ball.zerfallPct <= 8,
+                `frei-drall-zerfall: der Drall des Balls fällt bis kurz nach dem Scheitel um ${fk.ball?.zerfallPct} % (Band der Messungen 4–8 %) — Täter FREI.luft.drallZerfall / \`_freiZiehen\` (stamm/koerper-frei.js)`,
+            ],
+            // same.physik.flug#3: das Tauchen — Holz und Eis schwimmen in der Tiefe ihres Dichteverhältnisses (±5 %), der Stein
+            // liegt auf dem Grund (main b3740dd5: der Löser las kein Wasser, Holz 3,42 m tief statt 0,22 m, 1 485 %)
+            [
+                fk.tauch?.holz?.abwPct <= 5 && fk.tauch.eis?.abwPct <= 5,
+                `frei-tauchen: Holz taucht ${fk.tauch?.holz?.tiefe} m (Soll ${fk.tauch?.holz?.soll}, ${fk.tauch?.holz?.abwPct} %), Eis ${fk.tauch?.eis?.tiefe} m (Soll ${fk.tauch?.eis?.soll}, ${fk.tauch?.eis?.abwPct} %; je ≤ 5)${fk.tauch?.fehlt ? " — " + fk.tauch.fehlt : ""} — Täter \`_freiAuftrieb\` / \`_freiWasserPacken\` (stamm/koerper-frei.js)`,
+            ],
+            [
+                fk.tauch?.stein?.ueberGrund < 0.05,
+                `frei-sinken: der Stein-Würfel liegt ${fk.tauch?.stein?.ueberGrund} m über dem Grund (< 0,05) — Täter \`_freiAuftrieb\` (stamm/koerper-frei.js)`,
+            ],
+            [fk.tauchOhneWasser?.holz?.abwPct > 5, "frei-mutante: ohne Wasser schwimmt das Holz doch (vakuös)"],
+            // same.physik.flug#3: das Segel — das Boot des Anlegers schwimmt im Wasser (sein Rumpf, nie Reifen: main b3740dd5 glitt es
+            // mit der Gleitreibung der Kufe, vmax 0,01 m/s), der Ruderer bringt es auf das Tempo seiner 100 W gegen die Haut (ITTC,
+            // Band 1,6–2,4 m/s), und die Polare hat ihre Form: gegen den Wind keine Fahrt, am Wind (45°) Fahrt, halber Wind oder raum am
+            // schnellsten, vor dem Wind langsamer
+            [
+                fk.segel?.rumpf === true && fk.segel.rudern >= 1.6 && fk.segel.rudern <= 2.4,
+                `segel-rudern: das Boot des Anlegers rudert ${fk.segel?.rudern} m/s (Band 1,6–2,4; Rumpf im Fahr-Satz ${fk.segel?.rumpf}, Tiefgang ${fk.segel?.tiefe} m)${fk.segel?.fehlt ? " — " + fk.segel.fehlt : ""} — Täter \`fahrRumpf\` / \`bootFahrt\` (vehicle-core.js) · \`_fahrSatz\` / \`_vehicleProfile\` rumpf (stamm/koerper-fahrt.js)`,
+            ],
+            [
+                ((p) => {
+                    const max = p ? Math.max(p[45], p[90], p[135], p[180]) : NaN;
+                    return p && p[0] <= 0.1 && p[45] >= 0.4 * max && (p[90] === max || p[135] === max) && p[180] < max;
+                })(fk.segel?.polar),
+                `segel-polar: das Segelboot bei 3 m/s Wind, Kurs zum Wind 0 · 45 · 90 · 135 · 180° → ${fk.segel?.polar ? [0, 45, 90, 135, 180].map((k) => fk.segel.polar[k]).join(" · ") : "—"} m/s (Soll: gegen den Wind ≤ 0,1, am Wind ≥ 0,4 × das schnellste, das schnellste bei 90 oder 135°, vor dem Wind langsamer) — Täter \`segelTrimm\` / \`fahrRumpf\` (vehicle-core.js)`,
+            ],
+            // die Polare im starken Wind (8 m/s): halber Wind schneller als am Wind (× 1,2) und als vor dem Wind — main b3740dd5
+            // hatte keinen Rumpf, der WIP 14 deckelte ihn auf die Rumpfgeschwindigkeit (3,32 m/s an jedem Kurs); der Wellen-Widerstand
+            // nach Holtrop (`rumpfWelle`) bremst ihn
+            [
+                ((p) => p && p[90] >= 1.2 * p[45] && p[180] < p[90])(fk.segel?.sturm),
+                `segel-sturm: das Segelboot bei 8 m/s Wind, Kurs 45 · 90 · 180° → ${fk.segel?.sturm ? [45, 90, 180].map((k) => fk.segel.sturm[k]).join(" · ") : "—"} m/s (Soll: halber Wind ≥ 1,2 × am Wind, vor dem Wind langsamer — kein Deckel plättet die Polare) — Täter \`rumpfWelle\` / \`rumpfWelleGesetz\` · der Deckel in \`fahrTakt\` (vehicle-core.js)`,
+            ],
+            // die Krängung: am Wind bei 6 m/s legt sich das Boot nach Lee (über 3°, unter dem Kipp-Winkel), auf dem anderen Bug zur
+            // anderen Seite — die Wank-Feder des Bilds liest das Aufrichten des Rumpfs, nie die Querlast der Reifen
+            [
+                ((k, kipp) => k && Math.abs(k[45]) >= 3 && Math.abs(k[45]) <= kipp && Math.abs(k[315]) >= 3 && k[45] * k[315] < 0)(fk.segel?.kraeng, fk.segel?.kippGrad),
+                `segel-kraengung: am Wind bei 6 m/s krängt das Boot ${fk.segel?.kraeng ? fk.segel.kraeng[45] + "° / " + fk.segel.kraeng[315] : "—"}° (Bug 45 / 315°; Soll je Bug ≥ 3° nach Lee, ≤ Kipp-Winkel ${fk.segel?.kippGrad}°, gegensinnig) — Täter \`fahrRumpf\` z.krang · \`fahrStand\` fWank · \`bootFahrt\` kraeng (vehicle-core.js)`,
+            ],
+            [fk.segelOhneRumpf?.rudern < 1, "segel-mutante: auf Reifen rudert das Boot doch (vakuös)"],
+            // same.physik.flug#3: die Strömung am Rumpf — das Boot ohne Ruder treibt im Fluss mit dem Wasser (Drift über Grund =
+            // Strömung längs seines Wegs ±15 %; main b3740dd5 lag es im Fluss fest)
+            [
+                fk.strom?.rumpf === true && fk.strom.abwPct <= 15,
+                `strom-boot: das Ruderboot treibt im Fluss mit ${fk.strom?.drift ? fk.strom.drift.join("/") : "—"} m/s gegen die Strömung ${fk.strom?.strom ? fk.strom.strom.join("/") : "—"} m/s (Abweichung ${fk.strom?.abwPct} %, Soll ≤ 15; Rumpf ${fk.strom?.rumpf}, Tiefgang ${fk.strom?.tiefe} m)${fk.strom?.fehlt ? " — " + fk.strom.fehlt : ""} — Täter \`_wagenSchritt\` Strömung (stamm/koerper-fahrt.js) · \`_waterFlowAt\` (stamm/wasser-hydro.js)`,
+            ],
+            [fk.stromOhne?.abwPct > 50, "strom-mutante: ohne Strömung treibt das Boot doch (vakuös)"],
+            [fk.ballOhneMagnus?.ablenkAbwPct > 25, "frei-mutante: ohne Magnus lenkt der Drall den Ball wie die Rechnung (vakuös)"],
+            [!(fk.ballOhneZerfall?.zerfallPct >= 4), "frei-mutante: ohne Zerfall fällt der Drall doch (vakuös)"],
+            [fk.ballPrallEins?.prallAbwPct > 10, "frei-mutante: mit EINER Stoßzahl 0,2 prallt der Ball wie das FIFA-Band (vakuös)"],
             [!ruht(fk.schwerelos), "frei-mutante: ohne Schwere ruhen die Kisten am Boden (vakuös)"],
             [fk.fassOhneStoss && fk.fassOhneStoss.kipp < 45, "frei-mutante: ohne Stoß kippt das Fass (vakuös)"],
         ]),
@@ -994,7 +1156,7 @@ const VERKEHR = { stunden: [10, 23], sek: 600, wagen: 20, ohrM: 40, ohrK: 4, ohr
 const vorgeschichteVerdict = (vg) =>
     urteil([
         [!!vg && vg.bilder[0] === VERKEHR.zwillingS * 60 && vg.bilder[1] === vg.bilder[0], `die Stunde ohne Vorgeschichte ungezählt ${JSON.stringify(vg)}`], // prettier-ignore
-        [!vg || vg.erst < 0, `die Stunde ${vg && vg.stunde} Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild ${vg && vg.erst} von ihrem Zwilling${vg && vg.wer && vg.wer.length ? ` (Zwilling ↔ Lauf: ${vg.wer.join(" · ")})` : ""}`], // prettier-ignore
+        [!vg || vg.erst < 0, `die Stunde ${vg && vg.stunde} Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild ${vg && vg.erst} von ihrem Zwilling${vg && vg.wer && vg.wer.length ? ` (Zwilling ↔ Lauf: ${vg.wer.join(" · ")})` : ""}${vg && vg.zustand && vg.zustand.length ? ` — der Zustand trennt sich bis dahin (Feld@Bild): ${vg.zustand.join(" · ")}` : ""}`], // prettier-ignore
         // wer noch ankommt, steigt nicht ein (`_tickVerkehr`, der Fall des Sprungs vor dem ersten Lauf): ein Name = er stieg ein
         [!vg || vg.einAnkunft === false, `wer noch ankommt, steigt ein: ${vg && vg.einAnkunft === null ? "keine Probe" : vg && vg.einAnkunft} — mit der Lage von vor dem Sprung (\`_tickVerkehr\` ohne \`ankunft\`)`], // prettier-ignore
     ]);
@@ -1087,7 +1249,7 @@ const verkehrVerdict = (m) =>
         // der Seite) — sonst sieht die Folge „frei“, wo der Leib steht; ungemessen ist ROT
         [
             Array.isArray(m.ausscheren) && m.ausscheren[0] <= m.ausscherenRand,
-            `Ausscheren über dem Band ${m.ausscheren ? JSON.stringify(m.ausscheren) : "ungemessen"} (Raum ${m.ausscherenRand} m) [m, Wagen, Gattung, Probe, x, z, rund, Gier gegen die Linie °]`,
+            `Ausscheren über dem Band ${m.ausscheren ? JSON.stringify(m.ausscheren) : "ungemessen"} (Raum ${m.ausscherenRand} m) [m, Wagen, Gattung, Probe, x, z, rund, Gier gegen die Linie °, Umfahren, Durchlass, Weg der Linie, letzter Ort, Gier beim Bau gegen den Anfang der Linie °, Weg des Leibs seit dem Bau m, Bau, Stück am Fuß der Ecke, Stück des Leibs, rund dort beim Bau]`,
         ],
         [!m.ohneSchluessel, `ohne Schlüssel im Ort ${m.ohneSchluessel}× ${JSON.stringify(m.ohneOrte)}`],
         [
@@ -1287,6 +1449,8 @@ function bahnKernRueck(VC) {
     const DT = 1 / 60;
     const rows = [];
     for (const rezept of Object.keys(VC.PRESETS)) {
+        const A = artVon(VC, rezept);
+        if (!A.motor || A.medium !== "land") continue; // der Rückwärtsgang gehört zum Getriebe des Motors; das Boot schwimmt
         const G = gesetzVon(VC, rezept);
         if (!G) {
             rows.push({ rezept, art: "kein Fahr-Satz", grad: 0, weg: 0 });
@@ -1316,6 +1480,7 @@ function bahnKernStimme(KC, VC) {
     const F = KC.FAHRT;
     const out = [];
     for (const rezept of Object.keys(VC.PRESETS)) {
+        if (!artVon(VC, rezept).motor) continue; // Zugtier und Ruderer: kein Motor, keine Drehzahl
         const G = gesetzVon(VC, rezept);
         if (!G) continue;
         const vmax = G.vmax;
@@ -2163,6 +2328,25 @@ hauptLauf(async () => {
                 v.join(" · ")
             );
         }
+        // K11 am echten Kern (fahrzeug-medium): der gesunde Kern 0 Täter; je gepflanzter Täter nennt die Linse ihn zuerst → ROT
+        check("Selbst-Test K11: der gesunde Kern == 0 Täter", !bodenVerdict(bodenMessung(VCk)).length, bodenVerdict(bodenMessung(VCk)).join(" · "));
+        for (const [name, VCm, soll] of [
+            [
+                "das alte exportDrive (die Hülle trägt kein Rad im Boden)",
+                { ...VCk, exportDrive: (P, id) => ((d) => ({ ...d, huelle: { ...d.huelle, radB: 0, kufeL: 0 } }))(VCk.exportDrive(P, id)) },
+                "fahrt",
+            ],
+            ["der Schritt liest e.boden nicht", { ...VCk, fahrKraefte: (z, e, G, dt) => VCk.fahrKraefte(z, e && { ...e, boden: null }, G, dt) }, "fahrt"],
+            [
+                "der Stand sinkt nicht ein",
+                { ...VCk, fahrStand: (z, G, b, dt) => ((s) => (delete z.einsinken, VCk.fahrStand(z, G, b, dt), (z.einsinken = s), z))(z.einsinken) },
+                "einsinken",
+            ],
+            ["die Rinne zählt keine Durchfahrt", { ...VCk, radImBoden: (r, b, w) => VCk.radImBoden(r, b, w, 0) }, "rinne"],
+        ]) {
+            const v = bodenVerdict(bodenMessung(VCm));
+            check(`Selbst-Test K11: ‚${name}' → ROT, die Linse nennt ${soll}`, v[0]?.startsWith(soll), v.join(" · "));
+        }
         // Die Stations-Linse.
         const gutS = {
             kern: true,
@@ -2183,6 +2367,7 @@ hauptLauf(async () => {
             },
             huelleSchub: { weg: 0 },
             huelleHang: { schub: 0.8, eindringen: 0 },
+            huelleLiegt: { kipp: 1.6, bild: [-3.15, 0.29], huelle: [-3.15, 0.29], fehl: 0 },
             pflicht: { satz: "bruch", ebene: "bruch", leser: true },
             huelleKonsum: { gleiten: true, kapsel: true, leibWagen: true, leibTier: true },
             hangfuss: { ziel: true, kontakte: 4, unterMax: 0.12, unterN: 2, schubMax: 0.17, weg: 21 },
@@ -2202,6 +2387,18 @@ hauptLauf(async () => {
                 luft: { stein: { weite: 11.37, rechnung: 11.402, abwPct: 0.28 }, feder: { weite: 0.504, rechnung: 0.507, abwPct: 0.44 } },
                 luftWind: { stein: { weite: 11.6, rechnung: 11.402, abwPct: 1.7 }, feder: { weite: 2.1, rechnung: 0.507, abwPct: 314 } },
                 ohneLuft: { stein: { weite: 11.9, rechnung: 11.402, abwPct: 4.4 }, feder: { weite: 11.9, rechnung: 0.507, abwPct: 2247 } },
+                windPreis: { lesen: 120, soll: 120, koerper: 20, schritte: 30 },
+                windPreisOhneMerken: { lesen: 600, soll: 120, koerper: 20, schritte: 30 },
+                ball: { kugel: true, ablenkung: 0.95, rechnung: 1.0, ablenkAbwPct: 5, prallH: 1.3, prallAbwPct: 5.3, zerfallPct: 5.6 },
+                ballOhneMagnus: { kugel: true, ablenkung: 0, rechnung: 1.0, ablenkAbwPct: 100, prallH: 1.3, prallAbwPct: 5.3, zerfallPct: 0 },
+                ballPrallEins: { kugel: true, ablenkung: 0.95, rechnung: 1.0, ablenkAbwPct: 5, prallH: 0.07, prallAbwPct: 77.9, zerfallPct: 5.6 },
+                ballOhneZerfall: { kugel: true, ablenkung: 0.98, rechnung: 1.0, ablenkAbwPct: 2, prallH: 1.3, prallAbwPct: 5.3, zerfallPct: 0 },
+                tauch: { saeule: 3.43, holz: { tiefe: 0.215, soll: 0.216, abwPct: 0.35, ueberGrund: 3.21 }, eis: { tiefe: 0.28, soll: 0.275, abwPct: 1.8, ueberGrund: 3.14 }, stein: { tiefe: 3.43, soll: 0.795, abwPct: 331, ueberGrund: 0 } },
+                tauchOhneWasser: { saeule: 3.43, holz: { tiefe: 3.423, soll: 0.216, abwPct: 1484.9, ueberGrund: 0.007 }, eis: { tiefe: 3.431, soll: 0.275, abwPct: 1147, ueberGrund: 0 }, stein: { tiefe: 3.43, soll: 0.795, abwPct: 331, ueberGrund: 0 } },
+                segel: { rumpf: true, segelA: 8.1, tiefe: 0.143, rudern: 2.11, polar: { 0: -0.22, 45: 1.32, 90: 2.17, 135: 1.49, 180: 1.29 }, sturm: { 45: 3.17, 90: 5.18, 180: 3.3 }, kraeng: { 45: -14.3, 315: 14.3 }, kippGrad: 28.2 },
+                segelOhneRumpf: { rumpf: false, segelA: null, tiefe: 0.175, rudern: 0.01, polar: { 0: 0, 45: 0, 90: 0, 135: 0, 180: 0 } },
+                strom: { rumpf: true, tiefe: 0.143, drift: [0.75, -0.83], strom: [0.75, -0.83], abwPct: 0.4 },
+                stromOhne: { rumpf: true, tiefe: 0.143, drift: [0, 0], strom: [0.75, -0.83], abwPct: 100 },
             },
             spielerWagen: {
                 a: {
@@ -2251,7 +2448,7 @@ hauptLauf(async () => {
                 "hangfuss-unter",
             ],
             [
-                "Hangfuß: der Glutbrunnen versetzt den Wagen 1,33 m in EINEM Schritt",
+                "Hangfuß: die Feuerstelle versetzt den Wagen 1,33 m in EINEM Schritt",
                 { hangfuss: { ziel: true, kontakte: 1, unterMax: 0.0, unterN: 0, schubMax: 1.33, weg: 21 } },
                 "hangfuss-schub",
             ],
@@ -2261,7 +2458,7 @@ hauptLauf(async () => {
                 "hangfuss-steht",
             ],
             [
-                "Hangfuß ohne Glutbrunnen (vakuös)",
+                "Hangfuß ohne Feuerstelle (vakuös)",
                 { hangfuss: { ziel: false, kontakte: 0, unterMax: 0, unterN: 0, schubMax: 0, weg: 21 } },
                 "hangfuss vakuös",
             ],
@@ -2420,6 +2617,79 @@ hauptLauf(async () => {
                 { frei: { ...gutS.frei, luftWind: gutS.frei.luft } },
                 "frei-luft-wind",
             ],
+            // der Wind je Körper je Schritt (main 7e73426e): 200 fallende Kisten 1,84 ms je Schritt gegen 0,46 ohne Luft
+            [
+                "jeder Körper fragt den Wind je Schritt (main)",
+                { frei: { ...gutS.frei, windPreis: gutS.frei.windPreisOhneMerken } },
+                "frei-luft-preis",
+            ],
+            [
+                "ohne das Merken fragt er nicht öfter",
+                { frei: { ...gutS.frei, windPreisOhneMerken: gutS.frei.windPreis } },
+                "frei-mutante: ohne das Merken",
+            ],
+            // same.physik.flug#2 an main 7e73426e: der Ball eine Kiste ohne Magnus-Kraft, EINE Stoßzahl 0,2 für jedes Paar
+            [
+                "der Ball ist eine Kiste ohne Magnus-Kraft (main)",
+                { frei: { ...gutS.frei, ball: { ...gutS.frei.ballOhneMagnus, kugel: false } } },
+                "frei-drall",
+            ],
+            [
+                "EINE Stoßzahl 0,2 für jedes Paar (main)",
+                { frei: { ...gutS.frei, ball: gutS.frei.ballPrallEins } },
+                "frei-prall",
+            ],
+            [
+                "ohne Magnus lenkt er nicht anders",
+                { frei: { ...gutS.frei, ballOhneMagnus: gutS.frei.ball } },
+                "frei-mutante: ohne Magnus",
+            ],
+            [
+                "mit EINER Stoßzahl prallt er nicht anders",
+                { frei: { ...gutS.frei, ballPrallEins: gutS.frei.ball } },
+                "frei-mutante: mit EINER Stoßzahl",
+            ],
+            // der Drall ohne Zerfall (vor dem Schnitt): er dreht nach dem Scheitel wie beim Schuss
+            [
+                "der Drall zerfällt nicht",
+                { frei: { ...gutS.frei, ball: gutS.frei.ballOhneZerfall } },
+                "frei-drall-zerfall",
+            ],
+            [
+                "ohne Zerfall fällt der Drall doch",
+                { frei: { ...gutS.frei, ballOhneZerfall: gutS.frei.ball } },
+                "frei-mutante: ohne Zerfall",
+            ],
+            // der Löser ohne Wasser (main b3740dd5): Holz und Eis sinken auf den Grund des Sees
+            [
+                "Holz und Eis sinken auf den Grund",
+                { frei: { ...gutS.frei, tauch: gutS.frei.tauchOhneWasser } },
+                "frei-tauchen",
+            ],
+            ["kein See in der Welt", { frei: { ...gutS.frei, tauch: { fehlt: "kein See in der Welt" } } }, "frei-tauchen"],
+            [
+                "der Stein schwimmt",
+                { frei: { ...gutS.frei, tauch: { ...gutS.frei.tauch, stein: { ...gutS.frei.tauch.stein, ueberGrund: 3 } } } },
+                "frei-sinken",
+            ],
+            [
+                "ohne Wasser schwimmt das Holz doch",
+                { frei: { ...gutS.frei, tauchOhneWasser: gutS.frei.tauch } },
+                "frei-mutante: ohne Wasser",
+            ],
+            // der Rumpf auf Reifen (main b3740dd5): das Boot gleitet mit der Kufe, vmax 0,01 m/s — es rudert nicht, es segelt nicht
+            ["das Boot gleitet auf Reifen", { frei: { ...gutS.frei, segel: gutS.frei.segelOhneRumpf } }, "segel-rudern"],
+            ["das Boot fährt gegen den Wind", { frei: { ...gutS.frei, segel: { ...gutS.frei.segel, polar: { ...gutS.frei.segel.polar, 0: 1.0 } } } }, "segel-polar"],
+            ["vor dem Wind am schnellsten", { frei: { ...gutS.frei, segel: { ...gutS.frei.segel, polar: { ...gutS.frei.segel.polar, 180: 2.5 } } } }, "segel-polar"],
+            ["auf Reifen rudert das Boot doch", { frei: { ...gutS.frei, segelOhneRumpf: gutS.frei.segel } }, "segel-mutante: auf Reifen"],
+            // main b3740dd5: die Wank-Feder liest die Querlast der Reifen — auf dem Wasser ohne Seitenkraft steht das Boot aufrecht
+            // WIP 14: die Rumpfgeschwindigkeit als Deckel — im starken Wind fährt jeder Kurs 3,32 m/s
+            ["der Deckel plättet die Polare", { frei: { ...gutS.frei, segel: { ...gutS.frei.segel, sturm: { 45: 3.32, 90: 3.32, 180: 3.32 } } } }, "segel-sturm"],
+            ["das Boot krängt nicht", { frei: { ...gutS.frei, segel: { ...gutS.frei.segel, kraeng: { 45: 0, 315: 0 } } } }, "segel-kraengung"],
+            ["das Boot krängt nach Luv auf beiden Bugen", { frei: { ...gutS.frei, segel: { ...gutS.frei.segel, kraeng: { 45: 14.3, 315: 14.3 } } } }, "segel-kraengung"],
+            // main b3740dd5: der Fahr-Schritt des Wagens liest keine Strömung — das Boot liegt im Fluss fest
+            ["das Boot liegt im Fluss fest", { frei: { ...gutS.frei, strom: gutS.frei.stromOhne } }, "strom-boot"],
+            ["ohne Strömung treibt das Boot doch", { frei: { ...gutS.frei, stromOhne: gutS.frei.strom } }, "strom-mutante"],
             // der wandernde Fuss an 55a540d7~1: das stehende Fass im Gras gewann +18 J in 8 s und schlief nie
             [
                 "das stehende Fass gewinnt Energie",
@@ -2484,6 +2754,12 @@ hauptLauf(async () => {
                 "huelle-hang Schub",
             ],
             ["der Kasten schiebt nicht (vakuös)", { huelleHang: { schub: 0, eindringen: 0 } }, "huelle-hang vakuös"],
+            [
+                "der liegende Wagen trägt die Hülle des stehenden (form#2 vor dem Schnitt)",
+                { huelleLiegt: { kipp: 1.6, bild: [-3.15, 0.29], huelle: [-0.63, 0.63], fehl: 2.52 } },
+                "huelle-liegt: stamm/koerper-bewegung.js",
+            ],
+            ["der Wagen liegt nicht (vakuös)", { huelleLiegt: { kipp: 0, bild: [0, 0], huelle: [0, 0], fehl: 0 } }, "huelle-liegt vakuös"],
             [
                 "ein alter Kern: fahrSatz und rittEbene still null",
                 { pflicht: { satz: "null", ebene: "null" } },
@@ -2753,6 +3029,9 @@ hauptLauf(async () => {
             const brueche = [
                 // stadt-voll 10 Uhr ohne die Regel des Warte-Graphen: 8 hinter 17, 17 hinter 8, 235 s ab Bild 21900
                 [{ graph: { kreise: [["8>17", 235, 21900, 35940, "8-wagen > 17-wagen"]] } }, /Warte-Kreis \["8>17",235/],
+                // der Kreis ohne Lösung → ROT beim Ort (tages-gesetz 2, im Spiel `--mutante-kreis`: der Rang still): Bug an Bug im Bogen
+                // der Sackgasse vor der Wende 746/573, je Wagen Mitte, Gier, Tempo, der vor ihm [Lücke, quer, Nr.], Orte, Weg der Linie
+                [{ graph: { kreise: [["8>9", 570, 1800, 35940, "8-wagen(747/555) > 9-wagen(748/548)", [[8, 747.2, 555.3, 178, 0, [1.61, 1.89, 9], "enge@779/514", "37/177.8", "strecke"], [9, 748, 547.9, -38, 0, [2.36, 1.55, 8], "wende@746/573,enge@779/514,kreuzung@836/438", "0/351.1", "strecke"]]]] } }, /Warte-Kreis \["8>9",570,1800,35940,"8-wagen\(747\/555\) > 9-wagen\(748\/548\)",\[\[8,747.2,555.3,178/], // prettier-ignore
                 [{ graph: undefined }, /Warte-Kreis ungezählt/],
                 // der Zweig w27-ort-pose-voll am 11.11.: jeder Sim-Schritt warf im gewickelten `_verkehrSchritt`
                 [{ wurf: [36000, "Cannot read properties of undefined (reading 'call')"] }, /der Takt warf 36000× .*reading 'call'/],
@@ -2946,7 +3225,7 @@ hauptLauf(async () => {
             // `--taeter` (pflicht.C#1): um 10 Uhr 130 s (zwei volle Minuten), Wagen 0 ohne Fahrer, Wagen 1 neben der Trasse, Wagen 2
             // in Wagen 3, der erste gemessene Fahrer auf dem Dach, und keiner umfährt den stehenden Spieler in der Kreuzung — jeder
             // beim Namen (der letzte als Kopf der Reihe der kürzesten Minute, `spieler`)
-            { verkehr: { ...VERKEHR, mutanteArbeit: schalter("--mutante-arbeit"), mutanteSprung: schalter("--mutante-sprung"), mutanteOhr: schalter("--mutante-ohr"), ...(STUNDE != null && { stunden: [STUNDE] }), ...(SEK != null && { sek: SEK }), ...(schalter("--platz") && { stand: "platz" }), ...(TAETER && { stunden: [10], sek: 130, taeter: 1, zwillingS: 0 }) } }, // prettier-ignore
+            { verkehr: { ...VERKEHR, mutanteArbeit: schalter("--mutante-arbeit"), mutanteSprung: schalter("--mutante-sprung"), mutanteOhr: schalter("--mutante-ohr"), mutanteKreis: schalter("--mutante-kreis"), zustandWer: schalter("--zustand"), ...(STUNDE != null && { stunden: [STUNDE] }), ...(SEK != null && { sek: SEK }), ...(schalter("--platz") && { stand: "platz" }), ...(TAETER && { stunden: [10], sek: 130, taeter: 1, zwillingS: 0 }) } }, // prettier-ignore
             (o) => {
                 const vg = o.verkehr && o.verkehr.vorgeschichte;
                 if (!TAETER) check("VK-V (mensch.K2) die Stunde ohne Vorgeschichte: dieselbe Saat, dasselbe Bild", !vorgeschichteVerdict(vg).length, vorgeschichteVerdict(vg).join(" · ") || JSON.stringify(vg)); // prettier-ignore
@@ -3129,13 +3408,20 @@ hauptLauf(async () => {
             ? `Schub des Kastens ${S.huelleHang.schub.toFixed(2)} m · Eindringen in die Wand ${S.huelleHang.eindringen.toFixed(3)} m`
             : "keine Probe"
     );
+    check(
+        "H4b der GT liegt auf der Flanke: die Quer-Weite seiner Hülle ist die seiner gezeichneten Ecken (Boden und Dach, form#2)",
+        frei("huelle-liegt"),
+        S.huelleLiegt
+            ? `Kipp ${S.huelleLiegt.kipp.toFixed(2)} rad · Hülle quer ${S.huelleLiegt.huelle.map((v) => v.toFixed(2)).join("…")} m · gezeichnet ${S.huelleLiegt.bild.map((v) => v.toFixed(2)).join("…")} m · Abstand ${S.huelleLiegt.fehl.toFixed(3)} m (Soll ≤ ${STATION.liegtM})${taeter(vS.filter((x) => x.startsWith("huelle-liegt")))}`
+            : vS.join(" · ")
+    );
     console.log("=== L — DIE ORTE DER LEBEN-SCHAU (Auftrag 0710-2), echter Sim-Schritt ===");
     const L1 = S.hangfuss;
     check(
-        "L1 Hangfuß (der Glutbrunnen am Dorf-Messort, 9,3 m/s, Gier 92,3°, seine Box): nach JEDER Kontakt-Antwort steht der Wagen auf dem Gesetz (≤ 0,2 m unter der Ebene seiner Räder, ≤ 3 Schritte), der Schub je Schritt ≤ 0,2 m über die eigene Fahrt, er fährt weiter",
+        "L1 Hangfuß (die Feuerstelle am Hangfuß des Dorf-Messorts, vom Hang mit 9,3 m/s, ihre Box): nach JEDER Kontakt-Antwort steht der Wagen auf dem Gesetz (≤ 0,2 m unter der Ebene seiner Räder, ≤ 3 Schritte), der Schub je Schritt ≤ 0,2 m über die eigene Fahrt, er fährt weiter",
         frei("hangfuss"),
         L1
-            ? `unter dem Gesetz höchstens ${L1.unterMax.toFixed(3)} m (${L1.unterN} Schritte > 0,05 m) · größter Schub ${L1.schubMax.toFixed(3)} m · ${L1.kontakte} Kontakt-Schritte · ${L1.weg.toFixed(1)} m gefahren`
+            ? `unter dem Gesetz höchstens ${L1.unterMax.toFixed(3)} m (${L1.unterN} Schritte > 0,05 m, die Ebene um das Einsinken ${(L1.sinkMax || 0).toFixed(3)} m) · größter Schub ${L1.schubMax.toFixed(3)} m · ${L1.kontakte} Kontakt-Schritte · ${L1.weg.toFixed(1)} m gefahren`
             : "keine Probe"
     );
     const L2 = S.spalt;

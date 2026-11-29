@@ -1310,7 +1310,7 @@ async function checkBandTierSeparation({ page, check }) {
         const pm = s.playerMesh && s.playerMesh.position;
         if (!pm) return { error: "kein Spieler" };
     
-        // Test-Spot: 80–150 m vom Spieler, über Wasser (Determinismus-Fenster, s. Kopf).
+        // Test-Spot: ab der Bühne (`buehneM`, die Fluchtdistanz) bis 40 m dahinter, über Land.
         const findSpot = (dist, ang) => {
             for (let i = 0; i < 200; i++) {
                 const d = dist + (i % 40);
@@ -1349,7 +1349,12 @@ async function checkBandTierSeparation({ page, check }) {
         };
     
         // ── (A) SEPARATION: identisches Paar auf DEMSELBEN Punkt ──
-        const spotA = findSpot(100, 0.3);
+        // DIE BÜHNE STEHT JENSEITS DER FLUCHTDISTANZ (auge-der-art 2): das Auge des Wesens sieht den Spieler Hunderte Meter weit,
+        // angehen tut es ihn erst in der Fluchtdistanz seiner Gattung (`_kreaturFluchtDistanzM`, derselbe Leser wie die Furcht) —
+        // dort beginnt die Bühne, gemessen werden Größe und Mut, nie die Nähe des Spielers. Vorher 90–100 m, jenseits des
+        // gefallenen noticeRadius 22 m: an der Fluchtdistanz 120 m stand der kühne Gigant auf 90 m neugierig (Wariness −0,22).
+        const buehneM = r._kreaturFluchtDistanzM({ userData: { soul: "wesen" } });
+        const spotA = findSpot(buehneM + 10, 0.3);
         if (!spotA) return { error: "kein Land-Spot (A)" };
         const a1 = spawn(spotA, "wesen", 1);
         const a2 = spawn(spotA, "wesen", 1);
@@ -1368,12 +1373,18 @@ async function checkBandTierSeparation({ page, check }) {
         o.checks.aBounded = o.aGap < 30; // keine Explosions-Kraft
     
         // ── (C) SELBST-TEST: genullte Separation → das Paar BLEIBT gestapelt ──
-        a1.position.set(spotA.x, spotA.y, spotA.z);
-        a2.position.copy(a1.position);
-        delete a1.userData._wanderSlot;
-        delete a2.userData._wanderSlot;
-        a1.userData.wanderAnchor = null;
-        a2.userData.wanderAnchor = null;
+        // EIN FRISCHES PAAR (nerv-bewegung): derselbe Wurf wie (A) — dieselbe Los-Nummer (Ort × Art × Platz, `_leibLos`), dieselbe
+        // netId —, nur die Separation fehlt. Vorher stellte (C) das getrennte Paar von (A) an den Punkt zurück und löschte Slot
+        // und Anker; das Wander-Ziel (`_wanderZiel`, gilt bis zu seinem Slot) blieb je Leib das von (A), wo die Anker 3,6 m
+        // auseinander lagen: jeder zog zu seinem, und (C) hing an der Bühne — 0,01–0,18 m, steht der Spieler bei (0|0), 1,44–1,52 m
+        // bei (0|−2,14), wohin ihn die Bänder davor am Gehen 1,58 m/s tragen (main 447eaea6 dort: 1,27 m). Ohne das alte Ziel
+        // blieben 0,066 m (Gier und Lauf-Tempo aus (A)), das frische Paar liest 0,000 m.
+        cleanup([a1, a2]);
+        const c1 = spawn(spotA, "wesen", 1);
+        const c2 = spawn(spotA, "wesen", 1);
+        if (!c1 || !c2) return { error: "Spawn (C) fehlgeschlagen" };
+        c2.userData.netId = c1.userData.netId;
+        c2.position.copy(c1.position);
         // genullt: die Separation UND das EINE Paar Leib an Leib `_leibPaar` (es allein trennte das Paar)
         const savedSep = r._applyCreatureSeparation;
         r._applyCreatureSeparation = function () {};
@@ -1381,19 +1392,25 @@ async function checkBandTierSeparation({ page, check }) {
         tick(200, 0.05);
         r._applyCreatureSeparation = savedSep; // restaurieren (Gate-Hook-Lehre)
         delete r._leibPaar;
-        o.cGap = gap(a1, a2);
+        o.cGap = gap(c1, c2);
         o.checks.cLensFires = o.cGap < 0.2; // gestapelt → die (A)-Bedingung WÜRDE rot lesen
-        cleanup([a1, a2]);
+        cleanup([c1, c2]);
     
         // ── (B1) STAT-ACHSE: klein flink vs. Gigant träge (gleiche Soul) ──
-        const spotB1a = findSpot(95, 1.8);
-        const spotB1b = findSpot(95, -1.8);
+        const spotB1a = findSpot(buehneM + 5, 1.8);
+        const spotB1b = findSpot(buehneM + 5, -1.8);
         if (!spotB1a || !spotB1b) return { error: "kein Land-Spot (B1)" };
         const bSmall = spawn(spotB1a, "wesen", 0.6);
         const bBig = spawn(spotB1b, "wesen", 2.4);
         if (!bSmall || !bBig) return { error: "Spawn (B1) fehlgeschlagen" };
         o.b1MulSmall = r._creatureMoveCharacter(bSmall).speedMul;
         o.b1MulBig = r._creatureMoveCharacter(bBig).speedMul;
+        // DER WEG ZÄHLT AB DEM STAND (nerv-bewegung): die Geburt setzt den Leib an einen Punkt der Bühne, und steht dort die Hülle
+        // eines Baus, schiebt sie den Leib hinaus, sobald er sich in sie dreht (`_kreaturHuellenKontakt`) — den Giganten (2,4×) an
+        // der Bühne (0|−2,14) in den Takten 9–19 um 1,51 m mit bis zu 4,09 m/s, während sein Steuer 0,02–0,14 m/s fuhr. Sein Weg
+        // las 5,02–5,19 m statt 3,71 m (main 447eaea6 wie der Zweig: b1PathDiff ROT, 3,45 gegen 3,50 je Einheit). Gemessen wird
+        // die Größe, nie der Ort: die Leiber stehen, bevor der Weg zählt (danach 3,50 gegen 2,58).
+        tick(60, 0.05);
         let pathSmall = 0,
             pathBig = 0,
             px1 = bSmall.position.x,
@@ -1421,56 +1438,62 @@ async function checkBandTierSeparation({ page, check }) {
         o.checks.b1PathDiff = pathSmall / o.b1EinheitSmall > (pathBig / o.b1EinheitBig) * 1.1; // und sie IST Bewegung
         cleanup([bSmall, bBig]);
     
-        // ── (B2) RADIUS-ACHSEN: die Leine liest Mut (fleeMul) × GRÖSSE (bodySize).
-        // Die Tiere sind bewusst tag-identisch (Lehre 8) → die behaviorale
-        // Radius-Differenz läuft über die sanktionierte GRÖSSEN-Achse (Kitz
-        // vs. Gigant derselben Soul); die Mut-Achse (wehrhaft 28 vs. wild
-        // ~24.7 Basis) wird als Konsum-Wert am Wolf mitgemessen. ──
-        const spotShy = findSpot(90, 2.9);
-        const spotBold = findSpot(90, -2.9);
+        // ── (B2) DAS STREIFGEBIET DER ART: die Leine ist leben-core `streifRadiusM` über die Masse des Leibs und die Kost der
+        // Gattung (Lindstedt, Miller & Buskirk 1986: Pflanzenfresser 2,71·M^1,02 ha, Fleischfresser 170·M^1,03 ha). Die Tiere sind
+        // bewusst tag-identisch (Lehre 8) → die Differenz läuft über die GRÖSSE (Kitz vs. Gigant derselben Soul) und die KOST
+        // (Wolf vs. Hirsch). Bis wander-spieltag: 18 m ± 10 m über die Mut-Achse × bodySize (Kitz 4,8 m, Gigant 67 m). ──
+        const spotShy = findSpot(buehneM, 2.9);
+        const spotBold = findSpot(buehneM, -2.9);
         if (!spotShy || !spotBold) return { error: "kein Land-Spot (B2)" };
-        const shy = spawn(spotShy, "wesen", 0.6); // Kitz (scheu) → Leine ~4,8 m
-        const bold = spawn(spotBold, "wesen", 2.4); // Gigant → Leine ~67.2 m
+        const shy = spawn(spotShy, "wesen", 0.6); // Kitz → Leine ~0,43 km
+        const bold = spawn(spotBold, "wesen", 2.4); // Gigant → Leine ~3,6 km
         if (!shy || !bold) return { error: "Spawn (B2) fehlgeschlagen" };
         o.b2TempShy = r._creatureTemperament(shy);
         o.b2TempBold = r._creatureTemperament(bold);
         o.b2LeashShy = r._creatureMoveCharacter(shy).leashM;
         o.b2LeashBold = r._creatureMoveCharacter(bold).leashM;
         o.checks.b2LeashDiff = o.b2LeashBold - o.b2LeashShy >= 25;
-        // Mut-Achsen-KONSUM: das Temperament der Gattung — der scheue Hirsch (fleeMul 1,7, Mut 0)
-        // hält eine kürzere Basis-Leine als der wilde Wolf (0,7) — fleeMul wird gelesen.
+        // KOST-KONSUM: der Fleischfresser braucht je kg die 60-fache Fläche (170 gegen 2,71 ha) — der Wolf streift weiter als der
+        // schwerere Hirsch; und die Leine IST das Gesetz (der Leser rechnet keine eigene Zahl)
         const wolfProbe = spawn(spotShy, "wolf", 1);
         const deerProbe = spawn(spotBold, "wesen", 1);
         o.b2LeashWolf = wolfProbe ? r._creatureMoveCharacter(wolfProbe).leashM : null;
         o.b2LeashDeer = deerProbe ? r._creatureMoveCharacter(deerProbe).leashM : null;
-        o.checks.b2MutConsumed =
-            Number.isFinite(o.b2LeashWolf) && Number.isFinite(o.b2LeashDeer) && o.b2LeashWolf - o.b2LeashDeer >= 2;
+        const LK = A._lebenKern();
+        o.b2GesetzDeer = deerProbe ? LK.streifRadiusM(r._leibMasse(deerProbe), "pflanze") : null;
+        o.b2GesetzWolf = wolfProbe ? LK.streifRadiusM(r._leibMasse(wolfProbe), "fleisch") : null;
+        o.checks.b2KostConsumed =
+            Number.isFinite(o.b2LeashWolf) &&
+            Number.isFinite(o.b2LeashDeer) &&
+            o.b2LeashWolf > 2 * o.b2LeashDeer &&
+            Math.abs(o.b2LeashDeer - o.b2GesetzDeer) <= 1e-9 &&
+            Math.abs(o.b2LeashWolf - o.b2GesetzWolf) <= 1e-9;
         cleanup([wolfProbe, deerProbe]);
         // der Anker (Geburtsort) initialisiert lazy im KI-Takt des Leibs — gestaffelt am Index der Liste (unter dem Bestand
         // stehen bis zur Kappe Leiber der Welt davor, oekologie.K2#2): höchstens 8 Takte, bis beide ihn tragen
         for (let k = 0; k < 8 && !(shy.userData.wanderAnchor && bold.userData.wanderAnchor); k++) tick(1, 0.05);
-        const anchShy = shy.userData.wanderAnchor;
-        const anchBold = bold.userData.wanderAnchor;
-        if (!anchShy || !anchBold) return { error: "Anker nicht initialisiert" };
-        // beide 45 m vom Anker aussetzen (jenseits der Kitz-Leine 4,8, klar
-        // innerhalb der Gigant-Leine 67.2) — RADIAL vom Spieler weg, damit die
-        // Distanz nie unter das 70-m-Raycast-Fenster fällt (Kopf-Disziplin).
-        const outDir = (anch) => {
-            const dx = anch.x - pm.x,
-                dz = anch.z - pm.z,
+        if (!shy.userData.wanderAnchor || !bold.userData.wanderAnchor) return { error: "Anker nicht initialisiert" };
+        // DER ZUG DER LEINE: der Anker des Kitzes rückt 1,5 Leinen fort, der des Giganten 45 m (klar in seiner Leine) — RADIAL
+        // vom Spieler weg, das Tier bleibt in der Nähe des Spielers (im Takt-Fenster seiner Kosten-Leiter); frei (kein Revier-Netz)
+        const outDir = (c) => {
+            const dx = c.position.x - pm.x,
+                dz = c.position.z - pm.z,
                 d = Math.hypot(dx, dz) || 1;
-            return { x: dx / d, z: dz / d };
+            return { x: -dx / d, z: -dz / d };
         };
-        const oS = outDir(anchShy),
-            oB = outDir(anchBold);
-        shy.position.set(anchShy.x + oS.x * 45, shy.position.y, anchShy.z + oS.z * 45);
-        bold.position.set(anchBold.x + oB.x * 45, bold.position.y, anchBold.z + oB.z * 45);
+        const oS = outDir(shy),
+            oB = outDir(bold);
+        const anchShy = { x: shy.position.x + oS.x * 1.5 * o.b2LeashShy, z: shy.position.z + oS.z * 1.5 * o.b2LeashShy, revier: true, frei: true };
+        const anchBold = { x: bold.position.x + oB.x * 45, z: bold.position.z + oB.z * 45, revier: true, frei: true };
+        shy.userData.wanderAnchor = anchShy;
+        bold.userData.wanderAnchor = anchBold;
+        o.b2StartShy = distXZ(shy, anchShy);
         tick(400, 0.05); // 20 s Sim
         o.b2DistShy = distXZ(shy, anchShy);
         o.b2DistBold = distXZ(bold, anchBold);
-        // harte Schranke der Leine: leash × (1 + wanderSpeedMul/anchorPull) ≈ 1.375× ≈ 23.1
-        o.checks.b2ShyReturns = o.b2DistShy < 26;
-        o.checks.b2BoldRoams = o.b2DistBold > 30 && o.b2DistBold > o.b2DistShy + 4; // frei — keine Leine unter 67 m
+        // jenseits der Leine zieht der Anker heim (anchorPull), in ihr streift das Tier frei
+        o.checks.b2ShyReturns = o.b2DistShy < o.b2StartShy - 5;
+        o.checks.b2BoldRoams = o.b2DistBold > 30; // frei — keine Leine unter 3,6 km
         cleanup([shy, bold]);
     
         // ── (D) LEIB AN LEIB, (E) TIER AM SPIELER, (F) LOCKSTEP, (C2) SELBST-TEST ──
@@ -1635,8 +1658,8 @@ async function checkBandTierSeparation({ page, check }) {
     const rot = (...k) => k.filter((x) => c[x] !== true).join(" · ");
     const a = rot("aStacked0", "aSeparated", "aBounded", "cLensFires");
     check(`Tier-Separation (A)(C): das deckungsgleiche Paar trennt sich nach 200 Ticks (${out.aGap && out.aGap.toFixed(2)} m > ${out.aBodyRadius} m), beschränkt; der Selbsttest feuert`, !a, a && "ROT: " + a);
-    const b = rot("b1MulDiff", "b1PathDiff", "b2LeashDiff", "b2MutConsumed", "b2ShyReturns", "b2BoldRoams");
-    check("Tier-Separation (B): Größe und Mut werden KONSUMIERT — verschiedene speedMul und Weg-Längen, verschiedene Leinen, das scheue kehrt heim, das kühne streift", !b, b && "ROT: " + b);
+    const b = rot("b1MulDiff", "b1PathDiff", "b2LeashDiff", "b2KostConsumed", "b2ShyReturns", "b2BoldRoams");
+    check(`Tier-Separation (B): Größe und Kost werden KONSUMIERT — verschiedene speedMul und Weg-Längen, die Leine ist das Streifgebiet der Art (Kitz ${Math.round(out.b2LeashShy)} m · Hirsch ${Math.round(out.b2LeashDeer)} m · Wolf ${Math.round(out.b2LeashWolf)} m), jenseits zieht der Anker heim, in ihr streift das Tier`, !b, b && "ROT: " + b);
     const L = out.leib || {};
     const lv = leibVerdict(L);
     check("Tier-Separation 0710-4 (D–F) LEIB AN LEIB: keine Durchdringung, Impuls nach Masse, der Spieler bekommt seinen Stoß, Lockstep", lv.length === 0, lv.join(" · "));
@@ -1738,6 +1761,14 @@ async function checkBandKreaturKosten({ page, check }) {
         const welt = s.creatures.filter((c) => !Object.values(probes).includes(c));
         for (const c of welt) s.creatures.splice(s.creatures.indexOf(c), 1);
         pin();
+        // DIE PROBE ZIEHT (ohne Aktion: ihre Stand-Pose ist die neutrale): ihr Anker drei Leinen fort (frei, ohne Revier-Netz) —
+        // die Leine ist das Streifgebiet der Art (wander-spieltag, der Hirsch 0,94 km); bis dahin lag jede Probe 16–60 m vor ihrem
+        // Geburtsort jenseits der Leine von 8 m und zog. In der Leine äste der Hirsch (Aktion scan, die Beine der Äsung 0,27 rad
+        // neben STAND_POSE), ein Revier-Anker läge im Lebensraum fern; die Linse misst die Kosten-Leiter, nie das Wandern
+        for (const pr of Object.values(probes)) {
+            const L = 3 * r._creatureMoveCharacter(pr).leashM;
+            pr.userData.wanderAnchor = { x: pr.position.x + L, z: pr.position.z, revier: true, frei: true };
+        }
         const savedACM = r._animateCompoundMotion;
         let counts = { voll: 0, halb: 0, viertel: 0, hinter: 0 };
         r._animateCompoundMotion = function (group) {

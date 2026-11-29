@@ -2576,14 +2576,20 @@ class AnazhRealm_bau_teile {
         const B = this._werkGesetzImTakt;
         if (!B || !B.size) return;
         const schwere = Number.isFinite(this.state.gravity) ? Math.max(0, -this.state.gravity) : 9.81;
-        const wf = this._weatherFieldFor(this.state.weather);
+        const aus = this._werkFeldAus || (this._werkFeldAus = {});
         for (const e of B) {
             const g = e._gesetz;
             if (g.bruch) this._werkBricht(e, g.plan, g.bruch);
             else if (g.sturz) this._werkSturzSchritt(e, g, schwere, dt);
             else {
                 if (g.roll) this._werkRollSchritt(e, g, schwere, dt);
-                if (g.gefaess) this._gefaessSchritt(e, g.gefaess, wf, dt);
+                if (g.gefaess)
+                    this._gefaessSchritt(
+                        e,
+                        g.gefaess,
+                        this._wetterFeldAm(e.position.x, e.position.z, undefined, aus),
+                        dt
+                    ); // der Regen über DIESEM Gefäß (wetter-am-ort)
                 if (g.geraet) this._geraetSchritt(e, g, schwere, dt); // das Gerät der Arena schwingt nach dem EINEN Stoß (stamm/kampf.js)
             }
         }
@@ -2937,7 +2943,8 @@ class AnazhRealm_bau_teile {
         if (F.wasser !== alt) this._gefaessWasserZeigen(e, F);
     }
     // Der Spiegel in der Schale: eine Fläche über der Mulde auf der Höhe ihres Wassers, im Stoff des Wasser-Gesetzes (die
-    // Farbe der flachen Schicht, Beer-Lambert exp(−wK · flach), `terrain:WASSER_GESETZ`); leer ist sie fort.
+    // Farbe der flachen Schicht, Beer-Lambert exp(−a · flach): der Regen in der Schale ist die reine Phase — die Absorption
+    // der Stoff-Zeile wasser, schmiede `STOFF_GESETZ.medium`, ohne Trübung; bis unter-wasser die Look-Zahl `wK`); leer ist sie fort.
     _gefaessWasserZeigen(e, F) {
         if (!(F.wasser > 0) || !this.state.scene) return this._gefaessLeeren(F);
         if (!F.mesh) {
@@ -2945,7 +2952,7 @@ class AnazhRealm_bau_teile {
                 const WG =
                     AnazhRealm.Gesetz("terrain:WASSER_GESETZ", null) ||
                     AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ");
-                const f = WG.wK.map((k) => Math.exp(-k * WG.flach));
+                const f = globalThis.__schmiedeCore.STOFF_GESETZ.medium("wasser").a.map((k) => Math.exp(-k * WG.flach));
                 this._gefaessStoff = new THREE.MeshStandardNodeMaterial({
                     roughness: 0.06,
                     metalness: 0,

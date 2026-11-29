@@ -144,9 +144,14 @@ function pufferLesen(puffer, wer, renderer = st.renderer) {
         throw new Error(`DIE PUFFER-LESUNG (${wer}): ${q?.name || q?.constructor.name} liegt nicht auf der GPU`);
     return renderer.getArrayBufferAsync(puffer);
 }
+// … und er endet am Abbruch wie der Schlaf (rauch-nan Kopf 3): zählte die Epoche `__abbruchEpoche` hoch, während er auf das Bild
+// wartete, wirft er beim Erwachen — bis hier wartete die Arbeit eines toten Rufers Bild um Bild weiter (eine Leiter über ihren Deckel,
+// same.kopplung.aufwaerts#1 an der Radeon: die Wache las ihren Kontext noch lebend, „Kontext gehalten“, UNGEMESSEN)
 async function seitenTakt() {
+    const e = globalThis.__abbruchEpoche;
     const vor = r._weltStand ? r._weltStand.takte : -1;
     await new Promise((ok) => requestAnimationFrame(ok));
+    if (globalThis.__abbruchEpoche !== e) throw new Error("ABGEBROCHEN: der Rufer ist fort");
     if ((r._weltStand ? r._weltStand.takte : -1) === vor) r._gameLoopTick(performance.now());
 }
 // DIE BEDIENUNG DER STAFFEL 2 (spielgang.K3#2, `await __bedienung2()` · Reload · `await __bedienung2(vor)`): EINE Probe, zwei
@@ -433,25 +438,48 @@ async function gebautNach(e, { takt, fertig, bau, max, offen, warum } = {}) {
 // DER EINE DECKEL jeder wartenden Schleife (`for (const weiter = window.__deckel(name, max, offen); weiter(); )`): er zählt einen
 // Gang nur, wenn weder die Welt (`_weltOffen`) noch die Linse (`offen()`) offen hat, und wirft nach `max` (120) beim Namen —
 // samt jeder Lücke des Weltbilds (`_weltbildFehlt`: nach dem Tausch am Ort stand das Licht des Orts nie, und der Deckel sagte
-// nur „nichts mehr offen"); `offen === false`: jeder Gang zählt. Ein Offenes, das sich 3600 Gänge nicht rührt, wirft beim Namen.
-function deckel(name, max, offen) {
+// nur „nichts mehr offen"); `offen === false`: jeder Gang zählt.
+// DAS PLATEAU OHNE ABBAU wirft beim Namen — gemessen an FORTSCHRITT UND ZEIT, nie an einer Gang-Zahl allein (29.11.): der Zähler
+// beginnt nur neu, wenn das Offene leer wird oder seine Summe ein neues Minimum erreicht (die Arbeit schrumpft); der Wurf fällt erst
+// nach 3600 Gängen UND 600 s Wanduhr ohne neues Minimum. Vorher begann er bei JEDEM Wechsel des Offenen neu — platten#1 an der GTX
+// 1060 (e80f9c5d) flackerte 16 min zwischen zwei Ständen, und der Deckel feuerte nie; ein Zähler, der jeden Gang mit Offenem zählte
+// (welt-boot-deckel 1), riss dagegen in der CI die Verkehrs-Linse, deren Stadt rechtmäßig länger als 3600 Bilder abbaut (am main
+// 6a96e908 an der GTX: foundry 19 · chunks 4 · wald 772 · stau 1 → leer nach ≤ 600 Gängen, 71 s). `uhr` (ms): die Wanduhr, im
+// Selbsttest gestellt.
+// DER TOD DES RUFERS (werkbank-abbruch, 29.11.): der Deckel merkt die Epoche des Abbruchs (`seitenAbbruch`) bei seiner Geburt und
+// wirft beim nächsten Gang, sobald sie zählte — jede wartende Schleife endet so an IHREM nächsten Gang, gleich mit welchem Takt sie
+// geht. Bis hier traf der Abbruch nur einen Schlaf, der VOR ihm begann: der Ring im `umstellen` geht im `__werkTakt` (ohne
+// Epoche), sein Schlaf zwischen zwei Takten beginnt danach — ein /bild lief 20,9 s nach dem Tod seines Rufers weiter (GTX 1060)
+function deckel(name, max, offen, uhr) {
+    const e0 = globalThis.__abbruchEpoche;
+    const zeit = typeof uhr === "function" ? uhr : () => performance.now();
     let n = 0,
         k = 0,
         still = 0,
-        vor = "";
+        tief = Infinity,
+        tiefSeit = 0,
+        tiefStand = "";
     return () => {
+        if (globalThis.__abbruchEpoche !== e0) throw new Error(`ABGEBROCHEN: der Rufer ist fort (${name})`);
         const o = r?._weltOffen ? r._weltOffen() : { welt: 1 };
         const auf = Object.values(o).some(Boolean);
         const jetzt = JSON.stringify(o);
-        still = auf && jetzt === vor ? still + 1 : 0;
-        vor = jetzt;
-        if (still > 3600) {
+        const summe = Object.values(o).reduce((a, v) => a + (typeof v === "number" && Number.isFinite(v) ? v : v ? 1 : 0), 0);
+        const t = zeit();
+        if (!auf || summe < tief) {
+            still = 0;
+            tief = auf ? summe : Infinity;
+            tiefSeit = t;
+            tiefStand = jetzt;
+        } else still++;
+        if (still > 3600 && t - tiefSeit >= 600000) {
             // DER HALTER VORN (Fund 14.11., gate:kamera-leib:echt K6): steht das erste Weltbild nicht, wartet alles außer Blick auf
             // es (Würfe, die Kacheln der Nah-Wiese und der Nah-Streu, die Fenster der Tore) — sein Satz steht VOR dem Zensus des
             // Offenen. Die Akte nannte ihn erst hinter 600 Zeichen, die Probe-Post reicht je Zeile 600 („… · Wesen de").
             const fehlt = r._weltbildFehlt && !(r.state && r.state._weltbildDa) ? r._weltbildFehlt() : null;
             const halter = fehlt ? `das erste Weltbild fehlt: ${fehlt.join(" · ") || "keine Lücke im Blick"} · ` : "";
-            throw new Error(`DIE WELT HÄNGT: ${name} nach ${n} Takten — ${halter}offen ${jetzt} ohne Bau-Ereignis · ${r._weltOffenAkte()}`);
+            const arten = Object.keys(o).filter((x) => o[x]).join("+");
+            throw new Error(`DIE WELT HÄNGT: ${name} nach ${n} Takten — ${halter}offen ${jetzt} — ein Plateau ohne Abbau: ${arten} seit ${still} Gängen und ${Math.round((t - tiefSeit) / 1000)} s, das letzte Minimum ${tief} (${tiefStand}) · ${r._weltOffenAkte()}`);
         }
         if ((offen === false || (!auf && !(offen && offen()))) && ++k > (max || 120))
             throw new Error(
@@ -655,13 +683,18 @@ const OFEN_KERNE = ["phyto-core.js", "koerper-core.js", "tetrapoda-core.js", "fo
 // THREE ist die Engine des Fadens (`ENGINE_THREE`, je Scope eine eigene Kopie des Namensraums) — der Faden rechnet auf
 // three r184, kein Linsen-Scope auf einer zweiten three. Vor den Quellen steht der Samen-Baum (samen-core.js, die erste Zeile
 // des Manifests: jeder Faden lädt ihn vor jedem Kern).
+// DIE QUELLEN EINES FADENS (anatomie-r4-heil — die EINE Liste: `fadenScope` lädt sie, der Ruhe-Schlüssel der Batterie liest sie,
+// ci-klasse `r6Kerne`): der Samen-Baum zuerst, vor jedem Kern die Kerne, die er beim Namen liest (KERN_LIEST)
+function fadenQuellen(quellen) {
+    const mit = quellen.flatMap((f) => [...(KERN_LIEST[f] || []).filter((d) => !quellen.includes(d)), f]);
+    return mit.includes("samen-core.js") ? mit : ["samen-core.js", ...mit];
+}
 function fadenScope(quellen) {
     const sb = { console, Math, performance: { now: () => Date.now() }, setTimeout, clearTimeout };
     sb.self = sb.globalThis = sb.window = sb;
     sb.THREE = ENGINE_THREE();
     require("vm").createContext(sb);
-    const mit = quellen.flatMap((f) => [...(KERN_LIEST[f] || []).filter((d) => !quellen.includes(d)), f]);
-    for (const f of mit.includes("samen-core.js") ? mit : ["samen-core.js", ...mit])
+    for (const f of fadenQuellen(quellen))
         require("vm").runInContext((QUELL_TEXT[f] ||= ausDatei(f)), sb, {
             filename: f,
         });
@@ -2067,25 +2100,35 @@ const urteilEnde = (rot, roteZeile, grueneZeile) => {
 // `Runtime.terminateExecution` stellt er am Haupt-Faden vorbei zu und beendet, was eben rechnet; dann zählt die Epoche des Abbruchs in
 // der Seite hoch (`__abbruchEpoche`): jeder Schlaf, der vor ihr begann, wirft beim Erwachen (`sleep`), die Arbeit, die eben wartete,
 // endet an ihrem nächsten Schritt. Antwortet die Seite nicht binnen 2 s (eine wartende Arbeit begann eben ihren nächsten synchronen
-// Schritt), bricht `abbrechen` noch einmal ab, höchstens 5-mal. Rückgabe die Zahl der Abbrüche bis zur Antwort (0: keine)
+// Schritt), bricht `abbrechen` noch einmal ab, höchstens 5-mal.
+// ERST DAS WORT, DANN DER ABBRUCH (rauch-nan Kopf 3): `terminateExecution` beendet „die laufende ODER DIE NÄCHSTE“ Ausführung (CDP) und
+// läuft durch KEIN finally — ruhte die Seite, traf er den nächsten Bild-Takt mitten in r184 `_renderScene` (vendor/three.webgpu.min.js
+// sichert `_handleObjectFunction` und stellt es ohne finally zurück): die Hülle stand für immer im Feld, `_callDepth` blieb gezählt
+// (gezeiten#1 GTX 1050 am 0078a6e2, „die Probe ließ die Zeichenkette verändert … _handleObjectFunction getauscht“, kein Wurf im Strom).
+// Darum erst die Epoche (die tote Arbeit endet an ihrem nächsten Schlaf oder Bild, `sleep` · `seitenTakt`, und ihr finally läuft);
+// nur eine Seite, die binnen 1 s nicht antwortet (sie rechnet synchron), bekommt den Abbruch — er trifft dann, was rechnet.
+// Rückgabe die Zahl der Abbrüche bis zur Antwort (0: das Wort allein trug), -1: die Seite antwortete nie
 async function seitenAbbruch(page) {
     const cdp = await page.target().createCDPSession();
     let e = 0;
     return async () => {
         e++;
+        const wort = (ms) => Promise.race([page.evaluate((n) => (window.__abbruchEpoche = n), e).then(() => 1, () => 0), sleep(ms)]);
+        if (await wort(1000)) return 0;
         for (let i = 1; i <= 5; i++) {
             await cdp.send("Runtime.terminateExecution").catch(() => 0);
-            if (await Promise.race([page.evaluate((n) => (window.__abbruchEpoche = n), e).then(() => 1, () => 0), sleep(2000)])) return i;
+            if (await wort(2000)) return i;
         }
-        return 0;
+        return -1;
     };
 }
 // DER EINE RUF an die Werkbank (POST JSON, ohne Frist; kein JSON: `{ roh }`) — der Rufer trägt seine Arbeit (`x-rufer: traegt`):
-// stirbt er vor der Antwort, bricht die Werkbank sie in der Seite ab (`seitenAbbruch`)
-function werkbankRuf(port, weg, nutzlast) {
+// stirbt er vor der Antwort, bricht die Werkbank sie in der Seite ab (`seitenAbbruch`). `signal` (ein AbortSignal, rauch-nan Kopf 3):
+// der Rufer gibt seine Arbeit auf, ohne zu sterben — die Leiter am Deckel ihrer Probe; die Werkbank bricht sie ab wie die eines Toten
+function werkbankRuf(port, weg, nutzlast, signal) {
     return new Promise((res, rej) => {
         const req = http.request(
-            { host: "127.0.0.1", port, path: weg, method: "POST", headers: { "Content-Type": "application/json", "x-rufer": "traegt" } },
+            { host: "127.0.0.1", port, path: weg, method: "POST", headers: { "Content-Type": "application/json", "x-rufer": "traegt" }, signal },
             (r) => {
                 let d = "";
                 r.on("data", (c) => (d += c));
@@ -2301,6 +2344,7 @@ module.exports = {
     os,
     vm: require("vm"),
     studioKern,
+    fadenQuellen,
     fadenScope,
     scanWarteWand,
     ROOT,
@@ -2416,6 +2460,10 @@ async function selbsttest() {
         ),
         "/abbruch.html":
             "<!doctype html><script>__los=()=>{(async()=>{for(;;)await sleep(20)})().catch((x)=>(__wort=x.message));setTimeout(()=>{for(const e=performance.now()+6e3;performance.now()<e;);},200)}</script>",
+        // der Bild-Takt wie r184 `_renderScene` (ein Feld getauscht und ohne finally zurück, die Tiefe gezählt, 40 ms je Bild) und eine
+        // Arbeit, die Bild um Bild wartet (`__seitenTakt`) — der Abbruch an der ruhenden Seite (unten `bildAbbruch`)
+        "/abbruch-bild.html":
+            "<!doctype html><script>window.anazhRealm={_weltStand:{takte:0},_gameLoopTick(){}};window.R={f:'ur',tiefe:0};(function bild(){requestAnimationFrame(bild);const u=R.f;R.f='huelle';R.tiefe++;for(const e=performance.now()+40;performance.now()<e;);R.f=u;R.tiefe--;})();__los=()=>{(async()=>{try{for(;;)await __seitenTakt()}finally{window.__fin=1}})().catch((x)=>(__wort=x.message))}</script>",
         "/wirft.html": `<!doctype html><meta charset="utf-8"><script>setTimeout(function(){console.log('[ERROR] STOFF: die Post-Kette');AnazhRealm={BRUCH_BUCH_MAX:9,BRUCH_WIEDER_MS:50};anazhRealm={state:{logBuffer:[],displayedLogs:[]},flushLog(){},${["log", "_bruchMelden", "_loopErrorBoundary"].map(glied)},_gameLoopTick(){throw Error('__handWurf')}};for(i=7;i--;)r._loopErrorBoundary(Error('__taktWurf'));__handTakt();function __werfer(){throw new Error('__seitenWurf')}function __leser(){__werfer()}function __rufer(){__leser()}__rufer()},50)</script>`,
     };
     const server = statikServer({ seiten });
@@ -2456,10 +2504,43 @@ async function selbsttest() {
         );
         // HÄNGT: eine Karte bleibt offen und rührt sich nie
         r.offen = 1;
+        let uhrMs = 0;
+        const gestellt = (schritt) => () => (uhrMs += schritt);
         try {
-            for (const weiter = window.__deckel("haenger", 5); weiter(););
+            for (const weiter = window.__deckel("haenger", 5, undefined, gestellt(200)); weiter(););
         } catch (x) {
             aus.haengt = x.message;
+        }
+        // DIE DREI FÄLLE DES MASSES (Fortschritt + Zeit, die Uhr gestellt): ABBAU 19 → 0 über 8 000 Gänge, je Gang 1 s — kein Wurf;
+        // PLATEAU chunks 1 ↔ 2 — der Wurf beim Namen; LEER 100 Gänge ohne Offenes (Deckel 120) — kein Wurf
+        const offenVor = r._weltOffen;
+        const fall = (offenJe, gaenge, schritt) => {
+            let g = 0;
+            r._weltOffen = () => offenJe(g);
+            try {
+                for (const weiter = window.__deckel("mass", 120, undefined, gestellt(schritt)); g < gaenge && weiter(); g++);
+                return "kein Wurf nach " + g + " Gängen";
+            } catch (x) {
+                return x.message;
+            }
+        };
+        aus.abbau = fall((g) => ({ foundry: Math.max(0, 19 - Math.floor(g / 420)), chunks: 0, wald: 0, karten: 0 }), 8000, 1000);
+        aus.plateau = fall((g) => ({ foundry: 0, chunks: 1 + (g % 2), wald: 0, karten: 0 }), 8000, 200);
+        aus.leer = fall(() => ({ foundry: 0, chunks: 0, wald: 0, karten: 0 }), 100, 200);
+        r._weltOffen = offenVor;
+        // DER TOD DES RUFERS: die Epoche zählt zwischen zwei Gängen — der nächste Gang wirft beim Namen der Schleife
+        {
+            const e = globalThis.__abbruchEpoche;
+            const weiter = window.__deckel("der Ring", 120, false);
+            weiter();
+            globalThis.__abbruchEpoche = (e || 0) + 1;
+            try {
+                weiter();
+                aus.abbruch = "kein Wurf nach dem Tod";
+            } catch (x) {
+                aus.abbruch = x.message;
+            }
+            globalThis.__abbruchEpoche = e;
         }
         r.offen = 0;
         let still = 0;
@@ -2522,6 +2603,45 @@ async function selbsttest() {
         return ms < 2500 && /^ABGEBROCHEN/.test(wort) ? "" : `${ms} ms, ${wort}`;
     };
     const [abbruch, abbruchMutante] = [await abbruchProbe(), await abbruchProbe(true)];
+    // DER ABBRUCH AN DER RUHENDEN SEITE (rauch-nan Kopf 3; gezeiten#1 GTX 1050 am 0078a6e2: „_handleObjectFunction getauscht“, kein Wurf;
+    // aufwaerts#1 Radeon am 96fb9575: „Kontext gehalten“): die Seite zeichnet Bild um Bild wie r184 `_renderScene` (ein Feld getauscht,
+    // ohne finally zurück, die Tiefe gezählt) und eine tote Arbeit wartet Bild um Bild (`__seitenTakt`). Nach dem Abbruch ist der
+    // Bild-Takt ganz (ur, Tiefe 0) und die Arbeit endet beim Wort ABGEBROCHEN mit ihrem finally. MUTANTE „der Abbruch zuerst“ (die
+    // Fassung bis Kopf 3: terminateExecution vor dem Wort): er trifft den Bild-Takt — ROT beim Namen; MUTANTE „der Bild-Takt ohne Epoche“
+    // (`__seitenTakt` bis Kopf 3): die Arbeit wartet weiter — ROT beim Namen
+    const abbruchZuerst = async (page) => {
+        const cdp = await page.target().createCDPSession();
+        return async () => {
+            for (let i = 1; i <= 5; i++) {
+                await cdp.send("Runtime.terminateExecution").catch(() => 0);
+                if (await Promise.race([page.evaluate(() => (window.__abbruchEpoche = 1)).then(() => 1, () => 0), sleep(2000)])) return i;
+            }
+            return -1;
+        };
+    };
+    const bildAbbruch = async (mutante) => {
+        const p = await browser.newPage();
+        await server.zeige(p, undefined, "abbruch-bild.html", "load");
+        const ab = mutante === "zuerst" ? await abbruchZuerst(p) : await seitenAbbruch(p);
+        await p.evaluate((ohne) => {
+            if (ohne)
+                __seitenTakt = async () => {
+                    const vor = r._weltStand ? r._weltStand.takte : -1;
+                    await new Promise((ok) => requestAnimationFrame(ok));
+                    if ((r._weltStand ? r._weltStand.takte : -1) === vor) r._gameLoopTick(performance.now());
+                };
+            __los();
+        }, mutante === "takt");
+        await sleep(500);
+        await ab();
+        await sleep(400);
+        const [f, tiefe, wort, fin] = await p.evaluate(() => [R.f, R.tiefe, window.__wort, window.__fin]);
+        await p.close();
+        return f === "ur" && tiefe === 0 && /^ABGEBROCHEN/.test(wort) && fin === 1
+            ? ""
+            : `Bild-Takt ${f}/Tiefe ${tiefe}, die wartende Arbeit ${wort || "wartet weiter"}${fin === 1 ? "" : " (ihr finally lief nie)"}`;
+    };
+    const [bildAb, bildZuerst, bildTakt] = [await bildAbbruch(), await bildAbbruch("zuerst"), await bildAbbruch("takt")];
     // DER EINE SAMMLER: der Wurf einer Seite (auch in einem eigenen Kontext) steht beim Namen in der Liste und macht das
     // Prozess-Ende ROT — ein eigener pageerror-Sammler einer Linse daneben ist ein Zwilling (werkbank.cjs startet sein Fenster selbst)
     const kontext = await browser.createBrowserContext();
@@ -2843,6 +2963,10 @@ async function selbsttest() {
         schlafWand,
         [seitenSchlaf === String(sleep), `die Seite schläft mit ${seitenSchlaf}`],
         [!abbruch && !!abbruchMutante, `Abbruch: ${abbruch || "die Seite antwortet, die wartende Arbeit endet"} · die Mutante ${abbruchMutante || "BLIND"}`],
+        [
+            !bildAb && !!bildZuerst && !!bildTakt,
+            `Abbruch an der ruhenden Seite: ${bildAb || "der Bild-Takt bleibt ganz, die wartende Arbeit endet mit ihrem finally"} · die Mutante der Abbruch zuerst ${bildZuerst || "BLIND"} · die Mutante der Bild-Takt ohne Epoche ${bildTakt || "BLIND"}`,
+        ],
         tuerWand,
         rangWand,
         [ruhig.length === 0, `ruhig (0,8 s Block): keine Akte — ${ruhig.length ? ruhig[0].urteil : "keine"}`],
@@ -2869,6 +2993,22 @@ async function selbsttest() {
             // der Halter (das fehlende erste Weltbild) steht VOR dem Zensus des Offenen
             !!bau && /^DIE WELT HÄNGT: haenger nach 3601 Takten — das erste Weltbild fehlt: das Licht des Orts wird gemessen · offen .*"karten":1/.test(bau.haengt),
             `Bau HÄNGT: ${bau ? bau.haengt : "kein Befund"}`,
+        ],
+        [
+            !!bau && bau.abbruch === "ABGEBROCHEN: der Rufer ist fort (der Ring)",
+            `Deckel am Tod des Rufers: ${bau ? bau.abbruch : "kein Befund"}`,
+        ],
+        [
+            !!bau && bau.abbau === "kein Wurf nach 8000 Gängen",
+            `Deckel ABBAU 19 → 0 über 8 000 Gänge (je Gang 1 s): ${bau ? bau.abbau : "kein Befund"}`,
+        ],
+        [
+            !!bau && /^DIE WELT HÄNGT: mass nach 3601 Takten — .*offen .* — ein Plateau ohne Abbau: chunks seit 3601 Gängen und 720 s, das letzte Minimum 1 \(\{"foundry":0,"chunks":1,/.test(bau.plateau || ""),
+            `Deckel PLATEAU chunks 1 ↔ 2: ${bau ? bau.plateau : "kein Befund"}`,
+        ],
+        [
+            !!bau && bau.leer === "kein Wurf nach 100 Gängen",
+            `Deckel LEER: ${bau ? bau.leer : "kein Befund"}`,
         ],
         [
             !!bau && /DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(bau.gebrochen || "") && /nach [0-9] Takten/.test(bau.gebrochen || ""),

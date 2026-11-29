@@ -1,5 +1,5 @@
-// ci-zeiten.cjs — DIE ZEITEN DER CI: je Schritt von check.yml sein Gewicht aus den letzten 7 Läufen auf integ-probe, deren Kopf
-// auf main gelandet ist (derselbe run-Text, je Job-Art; jeder Versuch, grün und rot) — im Puls der Median, in der vollen Stufe der p90 (der langsame Läufer, den
+// ci-zeiten.cjs — DIE ZEITEN DER CI: je Schritt von check.yml sein Gewicht aus den letzten 7 Läufen auf integ-probe und main
+// (WIEGT: der Zug trägt den Puls, main die volle Batterie als Nachwache — LANDUNG ≤ 10 MIN), deren Kopf auf main gelandet ist (derselbe run-Text, je Job-Art; jeder Versuch, grün und rot) — im Puls der Median, in der vollen Stufe der p90 (der langsame Läufer, den
 // ihr Deckel hält) → spec/ci/ci-zeiten.json (die Waage von gate:ci-deckung); ohne Messung ROT, die Tafel bleibt. Er nimmt aus dem
 // Puls, was eine Gruppe über ihren Deckel trägt, verteilt die Voll-Gruppen (die Klasse cpu: ein Echt-Rezept dort ist ROT, seine
 // Stelle die Karte) und je echt-Schritt die Frist timeout-minutes = max(5, ⌈3 × p90⌉, ⌈1,2 × größter Lauf⌉); die Vorbereitung
@@ -8,7 +8,7 @@
 "use strict";
 const { execSync, spawnSync } = require("child_process");
 const yaml = require("js-yaml");
-const { klasseDesLaufs, LAEUFER_PLAETZE, PULS_S, ueber } = require("./lib/ci-klasse.cjs");
+const { klasseDesLaufs, LAEUFER_PLAETZE, PULS_S, pulsFristMin, ueber } = require("./lib/ci-klasse.cjs");
 const { alleLaeufe, apiMit } = require("./ci-kopf.cjs");
 const { hauptLauf, ausDatei, path, fs, jsonLesen, ROOT: root } = require("./lib/welt-boot.cjs");
 
@@ -36,6 +36,10 @@ const gelandetAmMain = (sha) => spawnSync("git", ["merge-base", "--is-ancestor",
 const frist = (z) => Math.max(5, Math.ceil((3 * z.p90) / 60), Math.ceil((1.2 * z.max) / 60));
 // die Karten des Jobs echt (matrix.karte)
 const karten = (doc) => [].concat(doc?.jobs?.echt?.strategy?.matrix?.karte || []);
+// die Läufe, die wiegen (LANDUNG ≤ 10 MIN, 23.11.): integ-probe (der Zug: kopf und Puls) und main (die Nachwache: die volle
+// Batterie nach jeder Landung) — der Zug fährt voll nie, ohne main stünde jede voll-Zeit still „geschaetzt"; die Karten fahren
+// nur auf Abruf, ihre Zeiten bleiben geschätzt, bis ein Abruf sie wiegt
+const wiegt = (r) => r.head_branch === "integ-probe" || r.head_branch === "main";
 
 // die Schritte einer check.yml: Name → { run-Text, Job-Art } (ohne Vorbereitung)
 function schritteAus(doc) {
@@ -46,13 +50,35 @@ function schritteAus(doc) {
     return m;
 }
 
+// DIE ZEIT JE TOR (kreatur-takt, 24.11.): je npm-Skript gate:*, dessen JEDER Befehl ein gemessener Schritt der Batterie ist (oder
+// das ganze Skript ein Schritt `npm run <name>`), die Summe seiner Schritte (s). Der Einlass der GPU-Probe liest sie und weist ein
+// Tor ab, das länger misst als der Deckel je Probe (gpu-probe.yml PROBE_DECKEL_S): gate:kreatur-takt (Null-Welt, keine GPU) maß in
+// der Cloud 742 + 937 + 596 s und brach auf der GTX 1050 dreimal stumm am Deckel 960 s (1 134 · 1 127 · 1 115 s), auf der OMEN am
+// Deckel 480 s — kein Läufer hält es, sein Richter sind die drei Teile der Cloud
+function skriptZeiten(doc, schritte, skripte) {
+    const amLauf = new Map();
+    for (const [name, s] of schritteAus(doc))
+        if (schritte[name]) amLauf.set(s.run, Math.max(amLauf.get(s.run) || 0, schritte[name].s));
+    const out = {};
+    for (const [n, befehl] of Object.entries(skripte || {})) {
+        if (!n.startsWith("gate:")) continue;
+        const teile = amLauf.has(`npm run ${n}`)
+            ? [`npm run ${n}`]
+            : String(befehl)
+                  .split(/\s*&&\s*/)
+                  .map((t) => t.trim().replace(/\s+/g, " "));
+        if (teile.every((t) => amLauf.has(t))) out[n] = { s: teile.reduce((a, t) => a + amLauf.get(t), 0) };
+    }
+    return out;
+}
+
 // die Messung: je Schritt die ersten JE_SCHRITT Läufe, die ihr Urteil sprachen (grün oder rot: dieselbe Arbeit), aus jedem Versuch;
 // ein am Job-Deckel abgebrochener Schritt, der selbst die Hälfte des Deckels trug, zählt mit seiner Zeit als untere Grenze (er ist
 // der Täter des Abbruchs; auch ein gelandeter Kopf trägt ihn, im Versuch vor dem grünen Wiederholungs-Versuch). Nur grün und nur der letzte Versuch gezählt, wog die Kamera-Leib-Linse 58 s, während sie auf G18 318–919 s
 // lief und sieben Läufe am Deckel brach (der langsame Läufer brach ab, der schnelle Wiederholungs-Versuch wurde gezählt).
 async function messe(api, jetzt, alt = {}, pause = 2000, gelandet = gelandetAmMain) {
     const soll = schritteAus(jetzt);
-    const nimm = (r) => r.head_branch === "integ-probe" && r.status === "completed" && gelandet(r.head_sha);
+    const nimm = (r) => wiegt(r) && r.status === "completed" && gelandet(r.head_sha);
     const neueste = await alleLaeufe(api, "/actions/workflows/check.yml/runs", { nimm, seit: Date.now() - 14 * 864e5, hoechstens: HOECHSTENS, pause });
     const proben = new Map([...soll.keys()].map((n) => [n, []]));
     // die Vorbereitung: die volle Stufe und je Karte ihr Läufer (die Karte heißt wie der Läufer bis zum ersten Bindestrich)
@@ -116,7 +142,7 @@ async function messe(api, jetzt, alt = {}, pause = 2000, gelandet = gelandetAmMa
             `ROT: die API lieferte ${neueste.length} Läufe, ${gemessen} Messungen, ${Object.keys(schritte).length} Schritte — ${AUS} bleibt, wie sie ist`
         );
     const out = {
-        quelle: "GitHub-API (s): je Schritt aus den letzten je_schritt Läufen mit Urteil auf integ-probe, deren Kopf auf main landete, im Puls der Median, voll der p90, echt mit p90 und max — scripts/ci-zeiten.cjs, gelesen von gate:ci-deckung",
+        quelle: "GitHub-API (s): je Schritt aus den letzten je_schritt Läufen mit Urteil auf integ-probe und main, deren Kopf auf main landete, im Puls der Median, voll der p90, echt mit p90 und max — scripts/ci-zeiten.cjs, gelesen von gate:ci-deckung",
         erzeugt: new Date().toISOString().slice(0, 10),
         kopf,
         je_schritt: JE_SCHRITT,
@@ -124,8 +150,22 @@ async function messe(api, jetzt, alt = {}, pause = 2000, gelandet = gelandetAmMa
         // je Karte ihr Median; eine Karte ohne grünen Lauf behält ihre Zahl (eine neue trägt sie geschätzt, Lehre z364)
         echt: { vorbereitung_s: Object.fromEntries(karten(jetzt).map((k) => [k, vorb.echt.get(k)?.length ? Math.round(median(vorb.echt.get(k))) : (alt.echt?.vorbereitung_s || {})[k]])) },
         schritte,
+        // je Tor die Summe seiner Schritte — der Einlass der GPU-Probe weist damit ab, was kein Deckel je Probe hält
+        skripte: skriptZeiten(jetzt, schritte, jsonLesen(path.join(root, "package.json")).scripts),
     };
     return { out, gelesen, ohne };
+}
+
+// DIE FRIST DES PULSES im Text von check.yml: timeout-minutes des Jobs puls = `pulsFristMin` der schwersten Puls-Gruppe im Plan
+// (dieselbe Formel wie gate:ci-deckung (T) FRIST) — aus der gelandeten Tafel, nie von Hand (z810: die Hand-Zahl 15 riss am Zug)
+function pulsFristIn(yml, planS) {
+    const von = yml.indexOf("\n    puls:\n");
+    if (von < 0) throw new Error(`${WORKFLOW}: kein Job puls`);
+    const bis = von + 1 + yml.slice(von + 1).search(/\n {4}[\w-]+:\n|$/);
+    let n = 0;
+    const puls = yml.slice(von, bis).replace(/^( {8}timeout-minutes: )\d+$/m, (m, x) => (n++, x + pulsFristMin(planS)));
+    if (n !== 1) throw new Error(`${WORKFLOW}: der Job puls trägt keine timeout-minutes-Zeile`);
+    return yml.slice(0, von) + puls + yml.slice(bis);
 }
 
 // die Lage in check.yml: im Job voll je Schritt seine Gruppe, die Matrix und ihre Klassen; im Job echt je Schritt seine Frist
@@ -157,6 +197,15 @@ function verteile(jetzt, out) {
     }
     let yml = Z.join("\n");
     jetzt = yaml.load(yml);
+    // der Plan der schwersten Puls-Gruppe NACH dem Wandern (Vorbereitung + ihre Schritte — die Waage der Wand)
+    const pulsPlan = Math.max(
+        ...jetzt.jobs.puls.strategy.matrix.gruppe.map((g) =>
+            jetzt.jobs.puls.steps
+                .filter((s) => String(s.if).endsWith("== " + g))
+                .reduce((a, s) => a + z(s), out.vorbereitung_s)
+        )
+    );
+    yml = pulsFristIn(yml, pulsPlan);
     const alle = jetzt.jobs.voll.steps.filter((s) => s.name && s.run && schritte[s.name] && !VORBEREITUNG.test(s.name));
     const pt = (s) => /\bnpm run playtest\b(?!:)/.test(s.run);
     const packe = (gs, k) => {
@@ -236,11 +285,20 @@ function verteile(jetzt, out) {
     if (von >= 0) yml = yml.slice(0, von) + echt + yml.slice(bis);
     fs.writeFileSync(path.join(root, WORKFLOW), yml);
     console.log(
-        `${WORKFLOW}: ${nr.size} Schritte in ${best.g.length} Voll-Gruppen, die schwerste mit Mitfahrern ${(best.max / 60).toFixed(1)} min, Frist ${vollFrist} min · ${fristen} echt-Fristen — es wiegt npm run gate:ci-deckung`
+        `${WORKFLOW}: ${nr.size} Schritte in ${best.g.length} Voll-Gruppen, die schwerste mit Mitfahrern ${(best.max / 60).toFixed(1)} min, Frist ${vollFrist} min · Puls ${(pulsPlan / 60).toFixed(1)} min, Frist ${pulsFristMin(pulsPlan)} min · ${fristen} echt-Fristen — es wiegt npm run gate:ci-deckung`
     );
 }
 
-module.exports = { messe };
+module.exports = { messe, pulsFristIn, skriptZeiten, schreibe };
+
+// die Tafel auf der Platte: flache Objekte auf einer Zeile (je Schritt, je Tor, je Karte)
+function schreibe(out) {
+    const text = JSON.stringify(out, null, 2).replace(
+        /([[{])\n\s+([^[\]{}]*?)\n\s+([\]}])/g,
+        (m, a, x, b) => a + x.replace(/\n\s+/g, " ") + b
+    );
+    fs.writeFileSync(path.join(root, AUS), text + "\n");
+}
 
 if (require.main === module) {
     const token =
@@ -256,11 +314,7 @@ if (require.main === module) {
         // die Geschichte von main frisch: ein eben gelandeter Kopf zählt
         execSync('git fetch --quiet origin "+refs/heads/main:refs/remotes/origin/main"', { cwd: root, stdio: "pipe" });
         const { out, gelesen, ohne } = await messe(apiMit(API, token), jetzt, alt);
-        const text = JSON.stringify(out, null, 2).replace(
-            /([[{])\n\s+([^[\]{}]*?)\n\s+([\]}])/g,
-            (m, a, x, b) => a + x.replace(/\n\s+/g, " ") + b
-        );
-        fs.writeFileSync(path.join(root, AUS), text + "\n");
+        schreibe(out);
         console.log(
             `${AUS}: ${Object.keys(out.schritte).length} Schritte, Vorbereitung ${out.vorbereitung_s} s (echt ${JSON.stringify(out.echt.vorbereitung_s)} s), ${gelesen} Läufe, Kopf ${out.kopf}`
         );

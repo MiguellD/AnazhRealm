@@ -209,10 +209,12 @@ den gemessenen Bruch gegen das Gesetz, den Beleg trägt die Systemkarte (`git sh
   `npm run format:check` · `npm run atlas` (+ `--find`).
 - Lokal der Puls der berührten Methoden + playtest:fast; der Integrator fährt den VOLLEN Playtest je Merge, die volle Batterie einmal je
   Version; gemergt bei grüner Zweig-CI.
-- CI (`.github/workflows/check.yml`): Puls in 2 Gruppen je Push; die volle Batterie in 18 CPU-Gruppen (Playtest = Gruppe 1) auf
-  integ-probe, main, nachts und bei `[ci voll]` in der Commit-Message, hinter dem Kopf-Richter; die GPU-Klasse fährt NUR auf der Karte
-  (Job `echt`, drei Beine zugleich: omen · radeon · gtx1050, Läufer-Label `<karte>-gpu`, je Wand GENAU eine Stelle, nie swiftshader im
-  Zug) auf integ-probe, zug-a, zug-b und nachts; `node scripts/ci-zeiten.cjs` misst und verteilt, `gate:ci-deckung` hält die Waage
+- CI (`.github/workflows/check.yml`): Puls in 2 Gruppen je Push; die volle Batterie in 18 CPU-Gruppen (Playtest = Gruppe 1) bei
+  `[ci voll]` in der Commit-Message (die Vorprüfung am Zweig-Kopf) und auf main (die Nachwache nach jeder Landung, nie blockierend,
+  ihr Rot nennt die Nachwache des Zug-Diensts beim Namen der Landungen), hinter dem Kopf-Richter — LANDUNG ≤ 10 MIN: im Zug urteilen nur kopf und Puls, voll erbt vom
+  Zweig-Kopf (der Einlass verlangt ihn); die GPU-Klasse fährt NUR auf der Karte (Job `echt`, drei Beine: omen · radeon · gtx1050,
+  Läufer-Label `<karte>-gpu`, je Wand GENAU eine Stelle, nie swiftshader) und nur auf Abruf — den GPU-Beweis eines Kopfs trägt die
+  GPU-Probe seiner Vorprüfung; `node scripts/ci-zeiten.cjs` misst und verteilt, `gate:ci-deckung` hält die Waage
   und die Klasse ((K): ein Echt-Rezept in der vollen Batterie ist ROT beim Namen); `[skip ci]` überspringt beides.
 - EIN Werk ohne die Welt sehen: `npm run blick:werk -- <rezept> [--lod n] [--uhr frueh|mittag|spaet] [--nackt]` — vier Blicke im
   Streiflicht auf der EINEN Bühne (Engine, Licht und Stoff der Welt), swiftshader ~8–11 s; ein Studio: `npm run blick:studio -- <name>`.
@@ -224,6 +226,7 @@ den gemessenen Bruch gegen das Gesetz, den Beleg trägt die Systemkarte (`git sh
   Band-Gerät (Label gpu-zeit: OMEN, Radeon — der dritte Läufer gtx1050-desktop liegt 3- bis 8-mal über jedem Budget); Urteil und Bild
   stehen in `origin/koordination:probe-post/<zweig>/<sha8>.md` (je Probe ihr Läufer), die Zeile oben in
   `cloud-post/<zweig>.md`, 2–3 min ab dem Push (07.11.: Radeon 108 s, OMEN 195 s samt npm ci; gate:apparat Klinge 7 hält den Einlass:
-  nur push, nur die drei Formen, `zeit:` nur auf gpu-zeit; ein Stempel ohne Inhalt erbt die Probe des nächsten baumgleichen Glieds,
-  das sie grün trug — `scripts/ci-kopf.cjs` `probeErbeLesen`, kein Bein, Posten „GEERBT von <sha8>“).
+  nur push, nur die drei Formen, `zeit:` nur auf gpu-zeit). Der Stempel (Push „Abgabe …“ auf w2*) fährt KEINEN Job — Puls, Kopf und
+  Einlass ruhen unter der einen Bedingung (gate:ci-deckung (V) STEMPEL); sein Urteil erbt der Zug-Dienst über den Baum des Elters
+  (`zug.sh erbe <zweig>@<sha>`: Baum gleich, ein Elter, dessen Code-Check [ci voll] und GPU-Probe grün; abgebrochen ist kein Urteil).
 - Commits klein, deutsch, emoji-frei, die Message ist der Chronik-Eintrag; PR nur auf Wunsch. Docs: `docs/README.md` ist die EINE Karte.

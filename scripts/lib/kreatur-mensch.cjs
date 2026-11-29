@@ -39,10 +39,16 @@ async function menschBuehnen() {
                 return Math.abs(p.x + (q.x - p.x) * k - xT) <= wT / 2 + 0.05;
             });
         };
-        const wegeMesser = (liste) => {
+        // DIE ZEILE OHNE WEG (krieg-lage, „die Frage meldet keinen Bruch“): wer weder einen Anschluss an das Netz noch einen Ausweg
+        // hat, meldet EINE Bruch-Zeile je Bewohner und Ort (`_bewohnerStrecke`) — gezählt im Buch des EINEN Melders (`_bruchBuch`,
+        // dienst `_bruchMelden`), nie aus der Konsole: was seit `buch0` neu kam oder wiederkehrte (der Stand des Buchs vor der
+        // Gründung der Stadt, leer für das Start-Dorf — es wächst mit der Seite —, im Fenster eines Täters vor seinem Messer)
+        const buchStand = () => new Map([...(r._bruchBuch || [])].map(([t, e]) => [t, e.n]));
+        const wegeMesser = (liste, buch0 = buchStand()) => {
             const WG = { wand: new Map(), durch: 0, tuer: 0, falsch: [], geh: 0, aufWeg: 0, sprungN: 0, standN: 0, standUeber: 0, standMax: 0, standWer: "—" }; // prettier-ignore
             const [stecken, beruehr, kandW, wSpur, akten] = [[], [], [], new Map(), []];
             let minute = 0;
+            const tage = new Set(); // die Tage der Prozesse, die der Messer sah (`_weltTag`, der Lebenslauf: wer an einem krank war)
             const wann = (b) => `${b.rolle} #${b.heim} um ${(s.timeOfDay * 24).toFixed(2)} Uhr`;
             // DER UMSTAND DES STECKENBLEIBERS (w28-stadt-grammatik): worauf er wartet — die Leiber um ihn (2 m), die Wahl seines
             // Ausweichens (`frist`: steht er, weil keine Richtung frei ist?), die Fahrbahn unter und vor ihm und der nächste Wagen
@@ -133,6 +139,7 @@ async function menschBuehnen() {
             };
             const messen = (dt) => {
                 minute += (dt / tagS) * 1440;
+                tage.add(Math.floor(r._weltTag()));
                 const draus = liste.filter((b) => !b.drinnen).map((b) => b.leib.position);
                 for (const b of liste) {
                     const P = b.leib.position;
@@ -159,7 +166,12 @@ async function menschBuehnen() {
                     for (const e of innen === sp.innen ? [] : [sp.innen, innen].filter(Boolean)) {
                         WG.durch++;
                         if (durchTuer(e, sp.x, sp.z, x, z)) WG.tuer++;
-                        else WG.falsch.push(`${b.rolle} #${b.heim} an ${nameVon(e)}`);
+                        // der Gang durch die Wand beim Ort (tages-gesetz 2): Uhr, Richtung, von wo nach wo — in der Welt und im Haus
+                        // (`hausLage`: x quer zur Front, z von der Mitte zur Front) —, ob er drinnen steht; bis hier nur Rolle und Haus
+                        else {
+                            const [f1, hl] = [(v) => v.toFixed(1), (px, pz) => { const l = hausLage(e, px, pz); return `${l.x.toFixed(1)}/${l.z.toFixed(1)}`; }]; // prettier-ignore
+                            WG.falsch.push(`${wann(b)} an ${nameVon(e)} ${innen === e ? "hinein" : "hinaus"} von ${f1(sp.x)}/${f1(sp.z)} nach ${f1(x)}/${f1(z)} (im Haus ${hl(sp.x, sp.z)} → ${hl(x, z)}${b.drinnen ? ", drinnen" : ""}; Ziel ${b.ziel ? `${Object.keys(b.orte).find((k) => b.orte[k] === b.ziel) || "—"} ${f1(b.ziel.x)}/${f1(b.ziel.z)}, ${f1(ab(b.ziel, b.orte.tuer))} m von seiner Tür` : "keins"}, Akt ${b.akt}, drinnen soll ${!!b.drinnenSoll}, ${f1(ab(P, b.orte.tuer))} m von seiner Tür, steht an ${Object.entries(b.orte).filter(([, v]) => v && Number.isFinite(v.x) && ab(v, P) < 2).map(([k]) => k).join("+") || "keinem seiner Orte"})`); // prettier-ignore
+                        }
                     }
                     // (die Höhe des Leibs ist die seines Genoms, 8 Kopf-Einheiten `kh` — die Höhe seiner Gestalt × `groesse`; bis
                     // generationen-band las die Linse 1,7 m × `groesse`, die Höhe eines Erwachsenen: das Kind, 1,22 × seine
@@ -187,12 +199,16 @@ async function menschBuehnen() {
                         WG.geh++;
                         if (r._aufWeg(x, z, 0)) WG.aufWeg++;
                     }
-                    // DER WEG DES TAGS: jede Wende seines Plans zwischen zwei Orten ≥ 2 m, einmal je Stunde der Wende
-                    // (`tagAb`, `_bewohnerZiel`, gleich ab wo gesucht) — der Tag misst ≥ 24 Spielstunden, die Wende an
-                    // seinem Rand zählt einmal; Beiseitetreten (`_bewohnerPlatz`), der Weg zurück und der gerückte Stand
-                    // wechseln kein Ziel
-                    if (b.ziel !== sp.ziel && ab(sp.ziel, b.ziel) >= 2) sp.n.add(((b.tagAb + 24) % 24).toFixed(4));
-                    sp.ziel = b.ziel;
+                    // DER WEG DES TAGS: jede Wende seines Plans zwischen zwei Orten ≥ `gangM` (der Gang der Tafel, mit dem
+                    // der Wirt die Orte eines Menschen stellt), einmal je Stunde der Wende (`tagAb`, `_bewohnerZiel`, gleich ab
+                    // wo gesucht) — der Tag misst ≥ 24 Spielstunden, die Wende an seinem Rand zählt einmal; Beiseitetreten
+                    // (`_bewohnerPlatz`), der Weg zurück und der gerückte Stand wechseln kein Ziel
+                    // (die Runde der Wache ist Weg IM Werk — koerper TAGES_GESETZ.zeitArt streife „arbeit“, HETUS 2008: „travel
+                    // during main job“ —: der Schritt vom Posten in die Runde, von Punkt zu Punkt und zurück wechselt kein Ziel des
+                    // Tags; der Gang von daheim zum ersten Punkt bleibt ein Weg, rollen-des-tages)
+                    const runde = b.akt === "streife" ? sp.akt === "streife" || sp.akt === "arbeit" : sp.akt === "streife" && b.akt === "arbeit"; // prettier-ignore
+                    if (b.ziel !== sp.ziel && !runde && ab(sp.ziel, b.ziel) >= A.BEWOHNER.gangM) sp.n.add(((b.tagAb + 24) % 24).toFixed(4)); // prettier-ignore
+                    [sp.ziel, sp.akt] = [b.ziel, b.akt];
                     // (am Steuer gehört der Leib dem Wagen: ob er steckt, urteilt der Verkehr — gate:fahr-leben VK `fest`)
                     const da =
                         b.amSteuer || (b.drinnen ? !b.hinaus : !b.ziel || (!b.drinnenSoll && ab(P, b.ziel) < 1.5));
@@ -215,9 +231,19 @@ async function menschBuehnen() {
             };
             // die Zahl: die Wand je Bau, die Tür, die Wege und die Strecke je Leib, Steckenbleiber, Berührung (je die ersten vier)
             const zahl = () => {
-                const je = liste.map((b) => ({ wer: wer(b), ...wSpur.get(b) }));
+                // DER KRANKE GEHT NICHT (mensch.menge.seuche#1, `_bewohnerSoll`): wer an einem Tag der Messung krank war, sitzt daheim —
+                // seine Wege und seine Strecke misst das Soll seines Tags (Soll-Orte), nie das Band des Gesunden (4–10 Wege, ≥ 100 m)
+                const krankAn = (b) => [...tage].some((t) => r._bewohnerLauf(null, b, "krank", t));
+                const je = liste.map((b) => ({ wer: wer(b), krank: krankAn(b), ...wSpur.get(b) }));
+                const gesund = je.filter((q) => !q.krank);
                 const vier = (n, l) => ({ [n + "N"]: l.length, [n]: l.slice(0, 4) });
+                const ohneWeg = [...(r._bruchBuch || [])].filter(([t, e]) => /erreicht keinen Weg frei/.test(t) && e.n > (buch0.get(t) || 0)); // prettier-ignore
                 return {
+                    ohneWeg: {
+                        zeilen: ohneWeg.length,
+                        n: ohneWeg.reduce((a, [t, e]) => a + e.n - (buch0.get(t) || 0), 0),
+                        wer: ohneWeg.slice(0, 2).map(([t]) => t.replace(/^BEWOHNER: /, "")),
+                    },
                     wandN: [...WG.wand.values()].reduce(addiere, 0),
                     wand: [...WG.wand]
                         .sort((a, b) => b[1] - a[1])
@@ -229,17 +255,18 @@ async function menschBuehnen() {
                     aufWeg: WG.geh ? q3(WG.aufWeg / WG.geh) : null,
                     sprungN: WG.sprungN,
                     stand: { n: WG.standN, ueber: WG.standUeber, mm: Math.round(WG.standMax * 1000), wer: WG.standWer },
-                    wegeMin: Math.min(...je.map((q) => q.n.size)),
-                    wegeMax: Math.max(...je.map((q) => q.n.size)),
-                    streckeMin: Math.round(Math.min(...je.map((q) => q.gesamt))),
+                    wegeMin: Math.min(...gesund.map((q) => q.n.size)),
+                    wegeMax: Math.max(...gesund.map((q) => q.n.size)),
+                    streckeMin: Math.round(Math.min(...gesund.map((q) => q.gesamt))),
                     ...vier(
                         "ausser",
-                        je.filter((q) => q.n.size < 4 || q.n.size > 10).map((q) => `${q.wer}: ${q.n.size}`)
+                        gesund.filter((q) => q.n.size < 4 || q.n.size > 10).map((q) => `${q.wer}: ${q.n.size}`)
                     ),
                     ...vier(
                         "kurz",
-                        je.filter((q) => !(q.gesamt >= 100)).map((q) => `${q.wer}: ${Math.round(q.gesamt)} m`)
+                        gesund.filter((q) => !(q.gesamt >= 100)).map((q) => `${q.wer}: ${Math.round(q.gesamt)} m`)
                     ),
+                    ...vier("krank", je.filter((q) => q.krank).map((q) => `${q.wer}: ${Math.round(q.gesamt)} m`)),
                     ...vier("stecken", stecken),
                     ...(akten.length ? { steckAkte: akten, steckPlan: steckPlan() } : null),
                     ...vier("beruehr", beruehr),
@@ -339,6 +366,7 @@ async function menschBuehnen() {
                 })
                 .map((p) => `Stand ${p.stand}`);
         const stadtTag = async (ort = "stadt") => {
+            const buchAb = buchStand();
             const G = await stadtAm(ort, "bewohner");
             if (G.fehler) return G;
             const { S, da, nH, voll } = G;
@@ -352,10 +380,31 @@ async function menschBuehnen() {
                       ["bewohner-stadt-blind", "_bewohnerWand"],
                       // (der Händler geht mittags heim: das Soll der Stunde nennt seinen Stand vor der Tür)
                       ["bewohner-stand-leer", "_bewohnerSoll", (alt) => (b, h) => ((s) => (b.rolle === "haendler" ? { ...s, ziel: b.orte.heim } : s))(alt.call(r, b, h))], // prettier-ignore
+                      // (der Stand vor tages-gesetz 2: jedes Ende eines Wegs trägt ins Haus, wer drinnen soll — auch der Schritt
+                      // beiseite, `_bewohnerPlatz`; am Abend bittet die Probe jeden auf dem Heimweg einmal beiseite, wie der Wagen
+                      // kind #946741 bat, 80,0 m vor seiner Tür)
+                      ["bewohner-tuer", "_bewohnerSchritt", (alt) => {
+                          const gebeten = new Set();
+                          return function (b, dt, lenk) {
+                              const g = b.leib;
+                              if (b.drinnenSoll && !b.drinnen && b.weg && !b.platz && !gebeten.has(b) && b.wi < b.weg.length && ab(g.position, b.orte.tuer) > 5) { // prettier-ignore
+                                  gebeten.add(b);
+                                  const P = { x: g.position.x, z: g.position.z };
+                                  if (r._bewohnerPlatz(b.sied, b, P, b.weg[b.wi], { leib: g, weg: null, drinnen: false, kF: 0 })) lenk = null; // prettier-ignore
+                              }
+                              const w = b.weg;
+                              const v = alt.call(r, b, dt, lenk);
+                              if (w && !b.weg && b.drinnenSoll && !b.drinnen) [b.drinnen, g.userData._drinnen] = [true, true];
+                              return v;
+                          };
+                      }, 19.5],
+                      // (die Frage findet nie einen Knoten frei: jeder Ort ohne Anschluss und ohne Ausweg, um 7 Uhr der Morgengang —
+                      // die Strecke meldet ihn je Bewohner und Ort; zuletzt: das Netz merkt den leeren Ausweg)
+                      ["bewohner-ohne-weg", "_bewohnerAnschluss", () => () => -1, 7],
                   ];
-            for (const [t, ueber, mit = () => () => null] of taeter ? T : [[]]) {
-                const [ab, M] = [[], (voll ? ringMesser : wegeMesser)(S.liste)];
-                await uhrAuf(voll ? 7 : 5, `bewohner: ${ort}`, da, 4 * nH);
+            for (const [t, ueber, mit = () => () => null, uhr = 5] of taeter ? T : [[]]) {
+                const [ab, M] = [[], voll ? ringMesser(S.liste) : wegeMesser(S.liste, taeter ? undefined : buchAb)];
+                await uhrAuf(voll ? 7 : uhr, `bewohner: ${ort}`, da, 4 * nH);
                 if (ueber) decke(ueber, mit, ab);
                 for (let i = 0; i < (voll ? 600 : (taeter ? 30 : 240) * takte); i++) takt(voll ? 1 / 60 : DT, M);
                 sicht[t] = {
@@ -425,7 +474,7 @@ async function menschBuehnen() {
         L.forEach((b, i) => (b.visible = sah[i]));
         for (const b of fort) s.scene.add(b);
         const cam = s.camera;
-        const gezeichnet = (b) => b.visible || b.userData._satz === true || r._kzBesitztFeld(b);
+        const gezeichnet = (b) => r._leibGezeichnet(b);
         const blickZaehlen = (sicht, zaehlt) => {
             const auge = new T.Vector3(pm.x, pm.y + 0.9, pm.z);
             if (sicht !== "ego") auge.set(pm.x - ax * THIRD_M, pm.y + 2.6, pm.z - az * THIRD_M);
@@ -458,15 +507,17 @@ async function menschBuehnen() {
         // Täter (Selbsttest): der Schritt liest seinen Grund am Raster des halben Meters — der Stehende trägt den Boden daneben
         if (hat("bewohner-grund"))
             decke("_koerperBodenUnter", (alt) => (x, y, z) => (Number.isFinite(y) ? alt.call(r, Math.round(x * 2) / 2, y, Math.round(z * 2) / 2) : alt.call(r, x, y, z))); // prettier-ignore
-        const SD = wegeMesser(liste);
+        const SD = wegeMesser(liste, new Map());
         // DAS KÖNNEN IM GANG (mensch-zahlen, koerper `leibKoennen`): je Bewohner das Tempo seines Gangs gegen das Gesetz (tetrapoda
-        // tempoEinheit an seinem Bein × TAGES_GESETZ.gang × `lauf` seines Könnens aus den Dials seines Genoms und seinem Alter)
+        // koerper `leibGehen` an seinem Bein × `lauf` seines Könnens aus den Dials seines Genoms und seinem Alter)
         // und im Gang-Fenster das Tempo, das er wirklich geht (Weg ÷ Geh-Zeit, ≥ 5 s am Stück des Fensters): wer mehr kann,
-        // kommt weiter — die Rang-Korrelation Können ↔ gegangenes Tempo über die Geher
-        // Täter (Selbsttest): der Stand vor dem Gesetz — jeder geht das Tempo seines Beins
+        // kommt weiter — die Rang-Korrelation Können ↔ gegangenes Tempo über die Geher. Das Gesetz trägt sein Satz (`leibSatzTempo`:
+        // der Kranke), sein EINER Schreiber ist `_bewohnerGang` (Geburt und Kante des Satzes, leib-liest-satz-2)
+        // Täter (Selbsttest): der Stand vor dem Gesetz — jeder geht das Tempo seines Beins (am EINEN Schreiber: die Geburt allein
+        // zu decken, sah die Kante des Satzes nicht — sie schrieb das Gesetz zurück, der Täter blieb unsichtbar)
         if (hat("bewohner-koennen")) {
-            for (const b of liste) b.tempo = b.tempoBand;
-            decke("_bewohnerGeburt", (alt) => (S2, b) => (alt.call(r, S2, b), b.tempoBand > 0 && (b.tempo = b.tempoBand), undefined)); // prettier-ignore
+            decke("_bewohnerGang", (alt) => (b) => (alt.call(r, b), b.tempoBand > 0 && (b[b.gangTempo != null ? "gangTempo" : "tempo"] = b.tempoBand), undefined)); // prettier-ignore
+            for (const b of liste) r._bewohnerGang(b);
         }
         // DAHEIM AM WERK (mensch-zahlen, der Griff von `binden`): wessen Werk sein eigenes Haus ist (Beruf = Rolle, kein Posten),
         // der trägt den Stand seines Werks nie als Abend oder Tisch — der Abend daheim sitzt vor der Tür, der Tisch daheim ist
@@ -504,11 +555,11 @@ async function menschBuehnen() {
                     for (const [b, q] of spur) if (q.s >= 5 && b.koennen) paare.push([b.koennen.lauf, q.m / q.s]);
                 },
                 zahl: () => {
-                    const TC = window.__tetrapodaCore;
                     const ohne = liste.filter((b) => {
-                        if (!b.koennen || !(b.tempo > 0)) return true;
+                        const v = b.gangTempo != null ? b.gangTempo : b.tempo; // (das Tempo seines Gangs, nicht das geliehene des Laufs)
+                        if (!b.koennen || !(v > 0)) return true;
                         const d = Object.assign({}, r._dialsAusGenom(b.genom), { age: b.genom.alter });
-                        return Math.abs(b.tempo - TC.tempoEinheit(b.beinL) * KC.TAGES_GESETZ.gang * KC.leibKoennen(d).lauf) > 1e-9;
+                        return Math.abs(v - KC.leibSatzTempo(KC.leibGehen(b.beinL) * KC.leibKoennen(d).lauf, b)) > 1e-9;
                     });
                     const [ra, rb, m] = [rang(paare.map((q) => q[0])), rang(paare.map((q) => q[1])), (paare.length - 1) / 2];
                     let [sab, sa, sb] = [0, 0, 0];
@@ -593,6 +644,11 @@ async function menschBuehnen() {
         };
         // DER BLICK DER STEHENDEN (mensch.K2): am Platz zur Mitte, vor einer Tür vom Haus fort; die Streuung je Sektor von 30°
         const blicke = { n: 0, treffer: 0, sektor: new Array(12).fill(0) };
+        // (der Stand im Ring vor einer Tür — der eigenen, der seines Werks, seines Tischs, seines Besuchs — trägt sie als `anker`
+        // und sieht von ihr fort; jeder andere sieht auf seinen `anker`: der Stand auf dem Platz zur Mitte oder zum Gegenüber,
+        // der am Markt zur Theke — `platzStand`, `marktStand`. Bis bewohner-satz las die Linse jeden Stand außer `orte.platz`
+        // als einen vor der Tür: das Kind, dessen Spiel auf dem Platz einen eigenen Stand trägt, sah ihr „von der Mitte fort")
+        const tuerAnker = new Set(liste.map((b) => `${b.orte.tuer.x},${b.orte.tuer.z}`));
         const blickMessen = () => {
             for (const b of liste) {
                 const g = b.leib;
@@ -601,13 +657,16 @@ async function menschBuehnen() {
                 const o = b.orte;
                 const th = g.rotation.y;
                 blicke.sektor[((Math.round(th / (Math.PI / 6)) % 12) + 12) % 12]++;
-                // (der Stand im Ring vor einer Tür — der eigenen, der seines Werks, seines Tischs, seines Besuchs — trägt sie als `anker`)
+                const A = b.ziel.anker;
+                const [dx, dz] = A ? [A.x - g.position.x, A.z - g.position.z] : [0, 0];
                 const soll =
                     b.ziel === o.platz
                         ? Math.atan2(pc.x - g.position.x, pc.z - g.position.z)
-                        : b.ziel.anker
-                          ? Math.atan2(g.position.x - b.ziel.anker.x, g.position.z - b.ziel.anker.z)
-                          : null;
+                        : !A
+                          ? null
+                          : tuerAnker.has(`${A.x},${A.z}`)
+                            ? Math.atan2(-dx, -dz)
+                            : Math.atan2(dx, dz);
                 if (soll === null) continue;
                 blicke.n++;
                 const d = th - soll;
@@ -619,7 +678,7 @@ async function menschBuehnen() {
         // Gewicht, wie der Knoten `_gangSatzKnoten`), und der Pose des nahen Wegs (`_animateHuman` mit SEINEM Gemüt an einem Leib
         // mit Rig, auf die Vorlage gelegt wie das Backen, `_bewohnerRaumStellen`), an Schulter und Ellbogen beider Arme. Bis hier
         // buk der Satz EINEN Stand ohne Haltung: beim Akt besuch sprang die Schulter an der Nah-Grenze um 8,2°.
-        const haltung = { n: 0, mit: 0, maxGrad: 0, wer: "", je: {}, ruheGrad: 0 };
+        const haltung = { n: 0, mit: 0, maxGrad: 0, wer: "", je: {}, ruheGrad: 0, zwischen: {}, zwischenGrad: 0, zwischenWer: "" };
         const haltungMessen = () => {
             const Z = S.satz;
             const modell = liste.find((b) => b.leib && b.leib.userData.rig && !b.amSteuer && !b.backt);
@@ -645,9 +704,24 @@ async function menschBuehnen() {
                 const o = A._gangOrt(Z, zeile, p);
                 return mB.set(D[o], D[o + 1], D[o + 2], D[o + 3], D[o + 4], D[o + 5], D[o + 6], D[o + 7], D[o + 8], D[o + 9], D[o + 10], D[o + 11], 0, 0, 0, 1).decompose(p3, q, s3); // prettier-ignore
             };
-            // (der Stand einer Geste zur Uhr seiner Zeile, `_bewohnerStandZeit` — a-haltung 2; jeder andere bei 0; eingeschwungen wie das
-            // Backen, `leibRigEingeschwungen`)
-            const pose = (gm, je, t = 0) => {
+            // DIE ZEILEN, DIE SEINE INSTANZ LIEST (stand-lebt, wie der Knoten `_gangSatzKnoten`): die Zeile `hs` und die nächste
+            // ihres Zyklus (`STAND.zeilen` je Stand und tragendem Bein), gemischt im Anteil `an` (`aGang.w`)
+            const KC = window.__koerperCore;
+            const [NZ, ZY] = [KC.STAND.zeilen, KC.STAND.zyklus];
+            const qC = new T.Quaternion();
+            const liesStand = (hs, an, p, q) => {
+                const k = hs % NZ;
+                lies(Z.n * Z.baender + hs, p, q);
+                if (!(an > 0)) return q;
+                lies(Z.n * Z.baender + hs - k + ((k + 1) % NZ), p, qC);
+                const v = q.dot(qC) < 0 ? -1 : 1;
+                return q.set(q.x + (v * qC.x - q.x) * an, q.y + (v * qC.y - q.y) * an, q.z + (v * qC.z - q.z) * an, q.w + (v * qC.w - q.w) * an).normalize(); // prettier-ignore
+            };
+            // (die Pose des nahen Wegs zur Uhr t für die Person `person` — ihr Gewichtswechsel, `rig.standPerson` wie im Takt,
+            // `_tickBewohner`; ohne Person nennt das Gemüt der Zeile ihr Bein, wie der Ofen backt —, eingeschwungen wie das Backen,
+            // `leibRigEingeschwungen`)
+            const pose = (gm, je, t = 0, person = undefined) => {
+                rig.standPerson = person;
                 window.__koerperCore.leibRigEingeschwungen(g.userData.rig);
                 r._animateHuman(g, t, 0, false, false, gm);
                 r._leibMatrix(g);
@@ -662,40 +736,77 @@ async function menschBuehnen() {
                     je(p, qA);
                 });
             };
-            pose(null, (p, q) => {
-                nahe0.set(p, q.clone());
-                lies(Z.n * Z.baender, p, qB);
-                satz0.set(p, qB.clone());
-                // DIE KÖRPER-RUHE (gemessen, nie geurteilt): der neutrale Stand des Modells gegen den des Satzes — die Arme hängen am
-                // Leib nach SEINEM Bau (koerper `leibBauArme`), im Satz nach dem der Vorlage
-                haltung.ruheGrad = Math.max(haltung.ruheGrad, q3(winkel(q, qB)));
-            });
+            // (der neutrale Bezug zu den Bedingungen der Zeile 0, wie der Ofen sie backt, `_bewohnerGangPose`: ihr Gemüt nennt ihr
+            // Bein, ihre Uhr die Mitte ihres Teils des Zyklus — bis mittag-heiler stand das Modell hier ohne Gemüt zur Uhr 0 auf dem
+            // Bein SEINER Person, und die Körper-Ruhe trug das fremde Bein mit: 2,27°)
+            pose(
+                r._bewohnerStandGemuet(0),
+                (p, q) => {
+                    nahe0.set(p, q.clone());
+                    lies(Z.n * Z.baender, p, qB);
+                    satz0.set(p, qB.clone());
+                    // DIE KÖRPER-RUHE (gemessen, nie geurteilt): der neutrale Stand des Modells gegen den des Satzes — die Arme hängen
+                    // am Leib nach SEINEM Bau (koerper `leibBauArme`), im Satz nach dem der Vorlage
+                    haltung.ruheGrad = Math.max(haltung.ruheGrad, q3(winkel(q, qB)));
+                },
+                r._bewohnerStandZeit(0)
+            );
             const neutral = A.MOTION_PROFILE_MAP.koerper.idle;
             for (const b of liste) {
                 if (!b.leib || b.leib.userData._satz !== true || b.weg || b._gaitW > 0 || b.drinnen) continue;
                 if (!b.satzOrt || !(b.satzOrt[1] >= 0)) continue;
                 const gm = r._bewohnerGemuet(b);
                 const name = r._koerperMotionName(false, gm);
-                const h = Math.floor(aG.getY(b.satzOrt[1]) / 2);
-                const zeile = Z.n * Z.baender + h;
+                // WAS ER JETZT LIEST, GEGEN DAS, WAS SEIN NAHER LEIB JETZT STELLT (mittag-heiler, stand-lebt 3): im Satz die Zeile
+                // und der Anteil SEINER Instanz (der Täter bleibt wirksam), nah der EINE Weg des Spiels für IHN — sein Gemüt, seine
+                // Person (`atem / 10`: ihr tragendes Bein, koerper `leibStandBein`) zur Uhr, die seine Instanz zeigt (die Uhr ihrer
+                // Zeile samt Anteil, `leibStandZeile` — die letzte an seiner Uhr `uhr + atem`: der Satz rückt im Takt des Stands,
+                // `_bewohnerStandTakt`). Bis hier stand das Modell zur Uhr der Zeile auf dem Bein seiner EIGENEN Person: jeder Stand
+                // lag über 1° (idle 2,271° = die Körper-Ruhe), sobald die Zeilen ihr tragendes Bein nannten
+                const hs = Math.floor(aG.getY(b.satzOrt[1]) / 2);
+                const an = aG.getW(b.satzOrt[1]) - Math.floor(aG.getW(b.satzOrt[1]));
+                const u = (b.uhr || 0) + (b.atem || 0);
+                let dU = (((u - (ZY * ((hs % NZ) + 0.5 + an)) / NZ) % ZY) + ZY) % ZY;
+                if (dU > ZY / 2) dU -= ZY;
+                const person = (b.atem || 0) / 10;
+                // (im Wechsel des Gewichts gleitet der nahe Leib eine `wechselDauerS` lang, der ferne wechselt im Schritt einer Zeile)
+                const uZ = u - dU - (ZY * an) / NZ;
+                const imWechsel = Math.abs(KC.leibStandBein(uZ, person)) < 1 || Math.abs(KC.leibStandBein(u - dU, person)) < 1;
                 // die Haltung als Drehung GEGEN den neutralen Stand — am nahen Weg und im Satz dieselbe (die Körper-Ruhe fällt heraus)
-                let grad = 0;
-                pose(
-                    gm,
-                    (p, q) => {
-                        lies(zeile, p, qB);
-                        const dN = q.clone().normalize().multiply(nahe0.get(p).clone().normalize().invert());
-                        const dS = qB.clone().normalize().multiply(satz0.get(p).clone().normalize().invert());
-                        grad = Math.max(grad, winkel(dN, dS));
-                    },
-                    r._bewohnerStandZeit(h)
-                );
+                const gegen = (t, a) => {
+                    let grad = 0;
+                    pose(
+                        gm,
+                        (p, q) => {
+                            liesStand(hs, a, p, qB);
+                            const dN = q.clone().normalize().multiply(nahe0.get(p).clone().normalize().invert());
+                            const dS = qB.clone().normalize().multiply(satz0.get(p).clone().normalize().invert());
+                            grad = Math.max(grad, winkel(dN, dS));
+                        },
+                        t,
+                        person
+                    );
+                    return grad;
+                };
+                // DAS URTEIL AN DER ZEILE (zur Uhr ihrer Mitte: was der Ofen buk, gegen den nahen Weg für IHN) — und GEMESSEN, was
+                // zwischen zwei Zeilen steht (sein Anteil jetzt): der Satz mischt `STAND.zeilen` Zeilen je Zyklus gerade, der nahe
+                // Leib fährt den Bogen seiner Geste (koerper `leibTunWert`, `leibGesteWert`)
+                const [grad, zw] = [gegen(uZ, 0), an > 0 ? gegen(u - dU, an) : 0];
                 haltung.n++;
                 if (name !== neutral) haltung.mit++;
+                if (imWechsel) {
+                    haltung.wechsel = (haltung.wechsel || 0) + 1;
+                    haltung.wechselGrad = Math.max(haltung.wechselGrad || 0, q3(Math.max(grad, zw)));
+                    continue;
+                }
+                haltung.verzugS = Math.max(haltung.verzugS || 0, q3(Math.abs(dU)));
                 haltung.je[name] = Math.max(haltung.je[name] || 0, q3(grad));
+                haltung.zwischen[name] = Math.max(haltung.zwischen[name] || 0, q3(zw));
+                if (zw > haltung.zwischenGrad) [haltung.zwischenGrad, haltung.zwischenWer] = [q3(zw), `${wer(b)} (${b.akt}: ${name})`];
                 if (grad > haltung.maxGrad) [haltung.maxGrad, haltung.wer] = [q3(grad), `${wer(b)} (${b.akt}: ${name})`];
             }
             // das Modell steht wieder in seiner eigenen Pose
+            rig.standPerson = modell.atem / 10;
             r._animateHuman(g, modell.uhr + modell.atem, modell.walkPhase || 0, !!modell.weg, false, r._bewohnerGemuet(modell), modell._gait); // prettier-ignore
             r._leibMatrix(g);
         };
@@ -888,6 +999,10 @@ async function menschBuehnen() {
         const Sx = () => r._bewohnerSiedlungen.get(S.key).liste || [];
         const lagen = () => new Map(Sx().map((b) => [`${wer(b)}:${b.same}`, b.leib && b.leib.position.clone()]));
         const blieb = new Map();
+        // (der Heimkehrer kommt am Tag der Prozesse, an dem der Bleibende sah: der Lebenslauf liest ihn, `_weltTag` — der Zug am
+        // Regler der Uhr bewegt keine Krankheit; bis bewohner-satz las er den Tag der Sicht, und wer am Morgen krank daheim saß,
+        // stand nach dem Zug über Mitternacht gesund 34 m fort an seinem Werk)
+        const merke = () => blieb.set(s.timeOfDay * 24, lagen());
         // DIE ZERLEGUNG DER WIEDERKEHR (je Prüf-Stunde, nur gelesen): der Rückstand des Bleibenden hinter seinem Tag (`rueck`,
         // `_bewohnerGehen` — die Länge, um die ihn die Ankunft weiter längs seines Wegs stellt), sein gegangener Weg seit der Wende
         // und die Sekunden, die er mit Weg stand (Vorrang der Fahrbahn, Ausweichen) seit der letzten Prüf-Stunde
@@ -926,7 +1041,7 @@ async function menschBuehnen() {
             if ([7.5, 12, 17.2].some(um) && eng && !engGang) for (let k = 0; k < 600; k++) takt(1 / 60, SD);
             if (eng && !engGang) {
                 if (engMessung && [10, 12.5, 19].some(um)) engMessung();
-                if (i % 15 === 0) [blieb.set(s.timeOfDay * 24, lagen()), zuege.set(s.timeOfDay * 24, zug()), warten.clear()];
+                if (i % 15 === 0) [merke(), zuege.set(s.timeOfDay * 24, zug()), warten.clear()];
                 continue;
             }
             if ([7.5, 12, 17.2].some(um)) {
@@ -946,7 +1061,7 @@ async function menschBuehnen() {
                 koennen.ende();
             }
             if (eng) {
-                if (i % 15 === 0) [blieb.set(s.timeOfDay * 24, lagen()), zuege.set(s.timeOfDay * 24, zug()), warten.clear()];
+                if (i % 15 === 0) [merke(), zuege.set(s.timeOfDay * 24, zug()), warten.clear()];
                 continue;
             }
             z.alsLeib = Math.max(z.alsLeib, L.filter((g) => g.visible && !g.userData._drinnen).length);
@@ -955,11 +1070,14 @@ async function menschBuehnen() {
             for (const b of planFn ? liste : []) {
                 const o = b.orte;
                 const sh = (stunde + (hat("bewohner-plan6") ? 6 : 0)) % 24;
-                // der Regen der Welt, wie der Wirt ihn reicht (`_bewohnerSoll`: der Kanal rain des EINEN Wetter-Felds)
+                // der Plan des Kerns, bit-gleich je Same (der Regen der Welt, wie der Wirt ihn reicht)
                 const planJetzt = () => planFn(b.same, b.rolle, sh, o, r._weatherFieldFor().rain);
-                const soll = planJetzt();
-                if (JSON.stringify(soll) !== JSON.stringify(planJetzt())) planGleich = false;
-                const ziel = soll.drinnen ? o.tuer : soll.ort;
+                if (JSON.stringify(planJetzt()) !== JSON.stringify(planJetzt())) planGleich = false;
+                // DAS SOLL IST DAS DES WIRTS (`_bewohnerSoll`: der Plan des Kerns samt dem Regen an der Tür und dem Kranken, der daheim
+                // bleibt — der Lebenslauf). Bis bewohner-satz las die Linse den Plan des Kerns allein, einen Zwilling des Solls: der
+                // Kranke saß daheim, wie sein Gesetz es will, und die Linse zählte ihn fehlend (Steintal wohnhaus/feld #431794: 57 %)
+                const soll = r._bewohnerSoll(b, sh);
+                const ziel = soll.ziel;
                 const g = b.leib;
                 const alt = vorher.get(b);
                 const rest = b.ziel === ziel && Number.isFinite(b.wegRest) ? b.wegRest : null;
@@ -979,7 +1097,7 @@ async function menschBuehnen() {
             if (um(12.5)) haendlerFehlt = ohneHaendler(S, true);
             if (um(2)) z.schmiede2 = anStation();
             if (i % 15 === 0) {
-                blieb.set(s.timeOfDay * 24, lagen()); // je 1,5 h
+                merke(); // je 1,5 h
                 zuege.set(s.timeOfDay * 24, zug());
                 warten.clear();
             }
@@ -1034,7 +1152,7 @@ async function menschBuehnen() {
             const ueberWer = [...new Set(ueber.map((u) => u.split(" um ")[0]))];
             return { n, maxM: q3(maxM), ueberN: ueber.length, ueber: ueber.slice(0, 5), weitester: weit ? `${weit}: ${je.get(weit).join(" · ")}` : null, ueberJe: ueberWer.map((id) => `${id}: ${je.get(id).join(" · ")}`), gesucht: engWer ? [...je].filter(([id]) => id.includes(engWer)).map(([id, z]) => `${id}: ${z.join(" · ")}`) : undefined }; // prettier-ignore
         };
-        if (eng) return { nur: "wiederkehr", wiederkehr: await wiederkehr(), gestalt: engMit === "gestalt" ? gestalt : undefined };
+        if (eng) return { nur: "wiederkehr", wiederkehr: await wiederkehr(), gestalt: engMit === "gestalt" ? gestalt : undefined, haltung: engMit === "haltung" ? haltung : undefined }; // prettier-ignore
         // Täter (Selbsttest) im eigenen Fenster nach dem Tag: der Teleport an den Soll-Ort, eine Spielstunde nach der Ankunft
         // um 7 Uhr, mit eigenem Messer
         if (hat("bewohner-sprung")) {
@@ -1097,7 +1215,8 @@ async function menschBuehnen() {
     // Vorbeigang und zwei Gänge ohne Erinnerung (der dritte die Gegenprobe), dann schlägt der Spieler ein Wesen 5 m neben ihm
     // (`damageCreature`, Quelle Spieler) — der Zeuge weicht (`_bewohnerWeichen`, kollektiv#1): sein Stand liegt im Kreis der Tat;
     // steht er wieder, steht er weiter von ihr als sein alter Stand (`fort`), und der vierte Gang geht durch den Stand, den er jetzt hat.
-    // Täter (Selbsttest, EIN Lauf): der starre Kopf · wer steht, macht keinen Platz · der Zeuge vergisst · der Zeuge bleibt stehen.
+    // Täter (Selbsttest, EIN Lauf): der starre Kopf · kein Reiz (der Blick folgt dem Bewegten nicht) · wer steht, macht keinen Platz ·
+    // der Zeuge vergisst · der Zeuge bleibt stehen.
     await buehne("begegnung", async (restore) => {
         const [dt, tag0] = [1 / 60, s.timeOfDay];
         const S = await startDorf(restore);
@@ -1214,7 +1333,10 @@ async function menschBuehnen() {
                 const d = ab(pm, g.position);
                 z.dMin = Math.min(z.dMin, Math.round(d * 1000) / 1000);
                 z.beruehrt += S.liste.filter((o) => !o.drinnen && ab(pm, o.leib.position) < 2 * A.PLAYER_WALL_RADIUS).length; // prettier-ignore
-                if (e === null && d <= A.BEWOHNER.begegnungM) [e, z.amEreignis] = [t, Math.round(gier())];
+                // am Ereignis: der Kopf neben dem Spieler (`amEreignis`) und der Spieler neben dem LEIB des Zeugen (`seitEreignis`:
+                // der Vorbeigang kommt von der Seite — der Leib wendet sich dem Reiz nicht zu, `_bewohnerKopf`)
+                if (e === null && d <= A.BEWOHNER.begegnungM)
+                    [e, z.amEreignis, z.seitEreignis] = [t, Math.round(gier()), Math.round(Math.abs(grad(wrap(Math.atan2(pm.x - g.position.x, pm.z - g.position.z) - g.rotation.y))))]; // prettier-ignore
                 if (e !== null && z.zuS === null && traegt() && gier() <= 10)
                     [z.zuS, z.imBild] = [Math.round((t - e) * 1000) / 1000, !!b.nah && (!echt || (g.visible && imBlick(kopf()[12], kopf()[13], kopf()[14])))]; // prettier-ignore
             }
@@ -1268,6 +1390,7 @@ async function menschBuehnen() {
             const je = (k) => G.map((x) => x[k]);
             return {
                 ...{ wer: wer(b), furcht, zuS: je("zuS"), amEreignis: G[0].amEreignis, begegnungM: A.BEWOHNER.begegnungM },
+                ...{ seitEreignis: G[0].seitEreignis, augeNurGrad: +grad(A.BEWOHNER.augeNurRad).toFixed(1), reizM: A.BEWOHNER.reizM },
                 ...{ imBild: je("imBild"), dMin: je("dMin"), beruehrt: je("beruehrt"), fort },
                 weichOrt: W4 ? [+W4.x.toFixed(1), +W4.z.toFixed(1)] : null,
             };
@@ -1276,6 +1399,7 @@ async function menschBuehnen() {
         const sicht = {};
         for (const [t, name] of Object.entries({
             "begegnung-starr": "_bewohnerKopf",
+            "begegnung-reizlos": "_bewohnerReiz",
             "begegnung-steht": "_bewohnerPlatz",
             "begegnung-vergessen": "_bewohnerZeuge",
             "begegnung-bleibt": "_bewohnerWeichen",
@@ -1314,13 +1438,18 @@ function menschUrteil(name, z, soll) {
     ]) {
         if (!v) continue;
         soll(v.wandN === 0, `${wo}Durchdringung: ${v.wandN} Takte in einer Wand (${v.wand})`);
+        const ow = v.ohneWeg || { zeilen: "ungemessen", n: "ungemessen", wer: [] };
+        soll(
+            ow.zeilen === 0,
+            `${wo}ohne Weg: ${ow.zeilen} Bruch-Zeilen „erreicht keinen Weg frei“ im Buch des Melders (${ow.n}×; ${ow.wer.join(" · ") || "—"})`
+        );
         soll(
             v.durch > 0 && v.tuer === v.durch,
             `${wo}nicht über die Tür: ${v.durch - v.tuer} von ${v.durch} (${v.falsch})`
         );
         soll(
             !v.ausserN && !v.steckenN && v.aufWeg >= 0.85 && !v.kurzN && !v.beruehrN,
-            `${wo}Wege ${v.wegeMin}–${v.wegeMax} (${v.ausser}), ${v.steckenN} Steckenbleiber (${v.stecken}), auf Wegen ${v.aufWeg} (Soll ≥ 0,85), Strecke min ${v.streckeMin} m (Soll ≥ 100 je Tag: ${v.kurz}), Berührung: ${v.beruehrN} (${v.beruehr})`
+            `${wo}Wege ${v.wegeMin}–${v.wegeMax} (${v.ausser}), ${v.steckenN} Steckenbleiber (${v.stecken}), auf Wegen ${v.aufWeg} (Soll ≥ 0,85), Strecke min ${v.streckeMin} m (Soll ≥ 100 je Tag: ${v.kurz}; krank ${v.krankN}: ${v.krank}), Berührung: ${v.beruehrN} (${v.beruehr})`
         );
         soll(
             v.stand.n >= 10 && v.stand.mm <= 10,
@@ -1375,7 +1504,7 @@ function menschUrteil(name, z, soll) {
         const ht = z.haltung || { n: 0, mit: 0, maxGrad: "ungemessen", wer: "", je: {} };
         soll(
             ht.n >= 10 && ht.mit >= 3 && ht.maxGrad <= 1,
-            `die Haltung des Stands im Satz: ${ht.maxGrad}° zum nahen Leib an ${ht.wer || "—"} (Soll ≤ 1°; ${ht.n} Stehende, ${ht.mit} mit Haltung, die Körper-Ruhe des Mess-Leibs ${ht.ruheGrad}°; je Stand ${Object.entries(ht.je).map(([k, v]) => `${k} ${v}°`).join(" · ")})`
+            `die Haltung des Stands im Satz: ${ht.maxGrad}° zum nahen Leib an ${ht.wer || "—"} (Soll ≤ 1°; ${ht.n} Stehende, ${ht.mit} mit Haltung, die Körper-Ruhe des Mess-Leibs ${ht.ruheGrad}°; je Stand an der Zeile ${Object.entries(ht.je).map(([k, v]) => `${k} ${v}°`).join(" · ")}; gemessen zwischen zwei Zeilen ${ht.zwischenGrad}° an ${ht.zwischenWer || "—"} — ${Object.entries(ht.zwischen || {}).map(([k, v]) => `${k} ${v}°`).join(" · ")}; im Wechsel des Gewichts ${ht.wechsel || 0} Stehende, ${ht.wechselGrad || 0}°; der Satz hinter der Uhr ≤ ${ht.verzugS || 0} s)`
         );
         const gs = z.gestalt || { n: 0, gestalten: 0, max: "ungemessen", wer: "", mass: "", je: [] };
         // das Soll: 5 % je Maß — die Welt der Linse (Pullover) hält es (9a1552f3: Schulter 2,4 · Taille 2,0 · Hüfte 3,8 %, 73 im
@@ -1399,7 +1528,7 @@ function menschUrteil(name, z, soll) {
         soll(z.huellen === z.haeuser, `${z.haeuser - z.huellen} Häuser ohne Hülle`);
     }
     // DIE BEGEGNUNG (mensch.K5 Staffel 1): je Gang (der Vorbeigang 2 m daneben, drei durch seinen Stand) der Kopf auf 10° zum
-    // Spieler ≤ 0,5 s ab 3 m (als Leib, im Fenster im Bild), kein Bewohner näher als zwei Kapseln; die Gewalt neben ihm weitet
+    // Spieler ≤ 0,5 s ab 3 m (als Leib, im Fenster im Bild), der Blick folgt dem Reiz, kein Bewohner näher als zwei Kapseln; die Gewalt neben ihm weitet
     // den Abstand des vierten Gangs um ≥ 0,3 m, die Gegenprobe ohne Erinnerung bleibt auf 0,15 m beim zweiten; nach der Gewalt WEICHT
     // der Zeuge (`_bewohnerWeichen`): steht er wieder, steht er ≥ begegnungM weiter von der Tat als sein alter Stand; kam der
     // Spieler ihm im vierten Gang (durch seinen neuen Stand) nicht auf begegnungM nahe, gab es keinen Kopf zu wenden
@@ -1407,10 +1536,16 @@ function menschUrteil(name, z, soll) {
         const [zu, d] = [z.zuS, z.dMin];
         const begegnet = (i) => i < 3 || d[3] <= z.begegnungM;
         soll(
-            zu.every((t, i) => !begegnet(i) || (t !== null && t <= 0.5)) &&
-                z.amEreignis >= 30 &&
-                z.imBild.every((x, i) => !begegnet(i) || x),
-            `Kopf-Zuwendung ab 3 m: ${zu.join(" / ")} s (Soll ≤ 0,5, der Vorbeigang ab ${z.amEreignis}° ≥ 30; als Leib im Bild ${z.imBild})`
+            zu.every((t, i) => !begegnet(i) || (t !== null && t <= 0.5)) && z.imBild.every((x, i) => !begegnet(i) || x),
+            `Kopf-Zuwendung ab 3 m: ${zu.join(" / ")} s (Soll ≤ 0,5; als Leib im Bild ${z.imBild})`
+        );
+        // DER BLICK FOLGT DEM REIZ (stand-lebt 2, `_bewohnerReiz`): wer steht, schaut dem nächsten Bewegten schon ab `reizM` nach —
+        // am Ereignis (3 m) kommt der Vorbeigang von der Seite seines Leibs (≥ 30°), und sein Kopf steht bis auf die Spanne der
+        // Augen (`augeNurRad`) auf dem Spieler. Bis stand-lebt 2 wandte sich der Kopf erst ab 3 m (das Maß hieß „der Vorbeigang ab
+        // ≥ 30°“ am Kopf selbst); der Täter „reizlos“ (kein Reiz) steht am Ereignis wie damals neben dem Spieler.
+        soll(
+            z.seitEreignis >= 30 && z.amEreignis <= Math.round(z.augeNurGrad),
+            `der Blick folgt dem Reiz nicht: am Ereignis steht der Kopf ${z.amEreignis}° neben dem Spieler (Soll ≤ ${Math.round(z.augeNurGrad)}°, die Spanne der Augen — ab ${z.reizM} m schaut, wer steht, dem Bewegten nach), der Vorbeigang kommt ${z.seitEreignis}° neben seinem Leib (Soll ≥ 30)`
         );
         soll(
             Math.max(...z.beruehrt) === 0 && Math.min(...d) > 0.7,
@@ -1454,6 +1589,8 @@ module.exports = {
             ["bewohner-wiederkehr", /Wiederkehr nach 1 h Abwesenheit: [1-9]/],
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],
             ["bewohner-stadt-rempeln", /Berührung: [1-9]/],
+            ["bewohner-tuer", /Stadt: nicht über die Tür: [1-9]\d* von \d+ \([^·]*drinnen soll true, [\d.]+ m von seiner Tür/],
+            ["bewohner-ohne-weg", /Stadt: ohne Weg: [1-9]\d* Bruch-Zeilen „erreicht keinen Weg frei“ im Buch des Melders \(\d+×; [^#]+ #\d+ — der Ort/], // prettier-ignore
         ],
         // die volle Stadt (`--ort stadt-voll`)
         "bewohner@stadt-voll": [
@@ -1462,6 +1599,7 @@ module.exports = {
         ],
         begegnung: [
             ["begegnung-starr", /Kopf-Zuwendung/],
+            ["begegnung-reizlos", /der Blick folgt dem Reiz nicht/],
             ["begegnung-steht", /Berührung/],
             ["begegnung-vergessen", /die Erinnerung lenkt den Abstand nicht/],
             ["begegnung-bleibt", /der Zeuge weicht nicht/],

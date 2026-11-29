@@ -1652,7 +1652,8 @@ class AnazhRealm_siedlung_wege {
         const K = this._spielerKapsel(this._trittKapsel || (this._trittKapsel = {}));
         this._tritt(pm, K.x, K.z, st.isInAir !== true && st.playerUnderwater !== true, true);
     }
-    _tritt(leib, x, z, steht, spieler) {
+    // `last` (fahrzeug-medium-2): wie viele Tritte des Fußes der Schritt in die Zelle trägt — der Fuß 1, das Rad `TRITT.rad`.
+    _tritt(leib, x, z, steht, spieler, last = 1) {
         const T = AnazhRealm.TRITT;
         const i = Math.floor(x / T.zelleM);
         const j = Math.floor(z / T.zelleM);
@@ -1672,9 +1673,7 @@ class AnazhRealm_siedlung_wege {
         const schwach = this._trittSchwach || (this._trittSchwach = new Map());
         const key = i + "," + j;
         const jetzt = this._trittJetzt();
-        const alt = F[key] || schwach.get(key);
-        const n =
-            Math.round(((alt ? alt[0] * Math.exp(-(jetzt - alt[1]) / T.erholTage) : 0) + 1) * T.standN) / T.standN;
+        const n = Math.round((this._trittZahl(x, z) + last) * T.standN) / T.standN;
         const zeile = [n, Math.floor(jetzt * T.standT) / T.standT];
         const stufe = AnazhRealm._trittStufe(n);
         if (stufe > 0) {
@@ -1682,7 +1681,15 @@ class AnazhRealm_siedlung_wege {
             this._trittSchrieb = (this._trittSchrieb || 0) + 1;
             schwach.delete(key);
         } else schwach.set(key, zeile);
-        const wk = this.state.wegeKarte;
+        if (!(stufe > 0)) return;
+        // DER ERSTE PFAD ZENTRIERT DIE KARTE SOFORT (wie die erste Krone und die erste Siedlung): der Umzug malt jede Zelle des
+        // Stands (`_wegeStufeMalen` samt den Tritten, `trittGemalt`), diese eingeschlossen. Bis hier fiel der Tritt vor dem ersten
+        // Takt der Karte still: der Stand trug den Pfad, die Wege-Karte nicht, und Wiese, Boden-Stoff (`_kontaktStoffAt`) und
+        // Shader lasen bis zum nächsten Pfad-Sprung der Zelle keine Erde (gate:vehicle-drive B-k an der Radeon: 90 Tritte je
+        // Zelle, gemalt 0 von 24, Erde 0 von 24 — der gestellte GT fuhr vor dem ersten Takt der Karte)
+        const wk = this._wegeKarteEnsure();
+        const pm = this.state.playerMesh;
+        if (wk && pm && wk.stufen.some((s) => !s.zentriert)) this._tickWegeKarte(pm.position);
         const nah = wk && wk.stufen[0];
         if (!nah || !nah.zentriert || !(stufe > (wk.trittGemalt.get(key) || 0))) return;
         this._wegeKarteMale(nah, this._trittForm(i, j, stufe));
@@ -1692,6 +1699,27 @@ class AnazhRealm_siedlung_wege {
         // der Welt (Bewohner, Tiere) am nächsten Tag (`_trittErholen`) — im Stand kostet die Welt nichts
         if (spieler) this._trittWiese(key);
         else wk.trittOffen.add(key);
+    }
+    // DIE ZAHL DER TRITTE an (x, z) (fahrzeug-medium): wie oft die Zelle schon getreten ist — Fuß, Huf und Rad —, erholt auf die Uhr
+    // von heute (n · e^(−Δt/erholTage): der Stand, darunter das flüchtige Gedächtnis); was unter `vergessen` erholt ist, ist
+    // vergessen — dieselbe Schwelle wie der Kehraus des Tags (`_trittErholen`), so ist die Zahl eine Funktion der Uhr, nie des
+    // Tags, an dem der Kehraus zuletzt lief. Bis hier las sie die Zeile roh: der Sprung der Uhr kehrte im Zwilling der Stunde
+    // die Reste vor dem Sprung aus, der Lauf danach am selben Tag las sie noch (gate:fahr-leben VK-V Bild 0: unter den
+    // Vorderrädern von Wagen 0 je 6,1e-6 Tritte gegen 0, der Wagen 1 mm daneben). Leser: der Tritt selbst (`_tritt`, n + 1) und das Rad im Boden (`_fahrRad`: die Rinne der
+    // Durchfahrten vor ihm). Kosten: ein Schlüssel, wenn ein Fuß oder ein Rad eine neue Zelle betritt.
+    _trittZahl(x, z) {
+        const T = AnazhRealm.TRITT;
+        const key = Math.floor(x / T.zelleM) + "," + Math.floor(z / T.zelleM);
+        const wm = this.state.worldMeta;
+        const alt = (wm && wm.tritt && wm.tritt[key]) || (this._trittSchwach && this._trittSchwach.get(key));
+        const n = alt ? alt[0] * Math.exp(-(this._trittJetzt() - alt[1]) / T.erholTage) : 0;
+        return n >= T.vergessen ? n : 0;
+    }
+    // DIE DURCHFAHRTEN an (x, z) (fahrzeug-medium-2): das Feld zählt in Tritten des Fußes, das Rad trägt `TRITT.rad` je Durchfahrt
+    // (`_fahrRad`) — die Rinne liest die Zahl der Räder, die vor ihm gruben, ein Fuß zählt ein `TRITT.rad`-tel. Leser: `_fahrRad`
+    // und die Station mensch.fahrzeug.medium S2 (vehicle-core `radImBoden`, k).
+    _trittDurchfahrten(x, z) {
+        return this._trittZahl(x, z) / AnazhRealm.TRITT.rad;
     }
     // Die Kacheln der Wiese und der Nah-Streu über der Zelle `key` fallen (sie wachsen auf dem Pfad neu)
     _trittWiese(key) {
@@ -1774,7 +1802,7 @@ class AnazhRealm_siedlung_wege {
         // das flüchtige Gedächtnis vergisst, was unter einem halben Tritt erholt ist
         if (this._trittSchwach)
             for (const [key, [n, t]] of this._trittSchwach)
-                if (n * Math.exp(-(jetzt - t) / T.erholTage) < 0.5) this._trittSchwach.delete(key);
+                if (n * Math.exp(-(jetzt - t) / T.erholTage) < T.vergessen) this._trittSchwach.delete(key);
         for (const key of wk.trittOffen) this._trittWiese(key);
         wk.trittOffen.clear();
         if (neu) wk.stufen[0].grundNeu = true;
@@ -1959,30 +1987,134 @@ class AnazhRealm_siedlung_wege {
     }
 
     // DIE KENNUNG EINES BAU-POOLS (gate:asset-inventory): Name UND Inventar-Stempel eines Instanz-Pools der Bau-Substanz
-    // (der Zaun der Siedlungen, das Fundament der Häuser), bei jeder Erzeugung — auch beim Verdoppeln. Die Inventur liest den
-    // Stempel (`userData.inventar`), nie den Namen: bis 08.10. trugen beide Pools nur ihren Namen, und kam das Auto-Dorf
-    // während der Inventur, stand der Zaun als „UNBEKANNTER Emitter“ rot (CI 37709343976, siedlung-zaun inst×3).
+    // (die Kisten-Pools: Acker, Vogel, die Ferne der Stadt), bei jeder Erzeugung — auch beim Verdoppeln. Die Inventur liest den
+    // Stempel (`userData.inventar`), nie den Namen: bis 08.10. trugen die Pools nur ihren Namen, und kam das Auto-Dorf
+    // während der Inventur, stand der Zaun als „UNBEKANNTER Emitter“ rot (CI 37709343976; der Zaun-Pool fiel mit mauer-im-stoff).
     static _poolKennung(mesh, name) {
         mesh.name = name;
         mesh.userData.inventar = name;
         return mesh;
     }
 
-    // ═══ DER ZAUN-POOL ═══
-    // Das Muster der Instanz-Pools: EIN InstancedMesh für die hüfthohen Zaun-Streifen der Siedlungen (1 Draw-Call,
-    // per-Instanz-Farbe); Höhe aus `getTerrainHeightAt`, Pitch aus den Endpunkt-Höhen. Kein Snapshot-Feld: die
-    // Streifen entstehen je Session deterministisch aus dem Settlement-Export (`_tickAutoSettlement`).
-    _stlZaunEnsurePool() {
+    // ═══ DIE EINFRIEDUNG IM STOFF DER WELT (mauer-im-stoff) ═══
+    // Stadtmauer und Zaun der Siedlungen zeichnen im EINEN Bau-Stoff der Welt (`_foundryTreeMaterial`, der matte Satz-Stoff der
+    // Häuser: Verband, Fuge und Gefüge webt er aus Welt-Lage und Nummer der Ecke, `_verbandStoff`) als EIN Satz — ein Draw im
+    // Hauptbild, einer je Kaskade. Die Gestalt liefert das Gesetzbuch als Netz (fachwerk `mauerNetz` · `zaunNetz`: Zinne,
+    // Brustwehr, Zeltdach, Pfahl, Pfosten und Riegel; das Labor zeichnet dasselbe Netz). Bis hier standen beide als Kiste mit
+    // Instanz-Farbe in zwei Pools (`_kistenPool`: weißer Stoff ohne Verband): je Segment EIN Quader von 37 m in einem Ton — am
+    // Messort stadt-voll las die Mauer als glatte Platte, im Schatten als schwarze (Schöpfer 24.11.: „die grauen blöcke“).
+    // Kein Snapshot-Feld: die Stücke entstehen je Sitzung aus dem Export der Siedlung (`_stlWegeRaten`, `_stlMauerBuild`).
+    _einfriedungArt() {
         const st = this.state;
-        if (!st.scene) return null;
-        let P = st.stlZaun;
-        if (P) return P;
-        const mesh = this._kistenPool("siedlung-zaun", 256);
-        st.scene.add(mesh);
-        P = st.stlZaun = { mesh, cap: 256, top: 0 };
-        return P;
+        const art = "siedlung-einfriedung";
+        if (!st.satzStoffe) st.satzStoffe = new Map();
+        if (!st.satzStoffe.has(art))
+            st.satzStoffe.set(art, {
+                name: art,
+                // derselbe Stoff, dasselbe Programm wie der matte Bau-Satz der Häuser (`_satzStoff`: Regler und Verband je Ecke)
+                mat: this._foundryTreeMaterial("unknown", { seh: "stoff", side: 2, satzRegler: true }, false, null),
+                wurf: true,
+                userData: { einfriedung: true, inventar: art },
+                kapazitaet: "bau",
+            });
+        return art;
     }
-    // DIE KISTE DER POOLS (Zaun · Mauer · Vogel): EIN Stoff — EIN Programm, je Pool EIN Draw (das Fundament-Muster: welt-weit,
+    // EIN STÜCK (Wand, Turm, Zaun) IN DEN SATZ: `netze` = die Netze des Gesetzbuchs je Stoff im Rahmen des Stücks, die Pose ist
+    // seine Mitte am Boden und die Gier (`yaw`: z längs). Je Stoff EIN Bereich (die Rauheit der Rolle gilt je Bereich,
+    // `_satzBlock`); ein Stück desselben Schlüssels fällt vorher. Der Eintrag merkt je TEIL die Matrix Einheits-Form → Welt
+    // (Pose × `m` des Gesetzbuchs — dieselben Zahlen, aus denen die Ecken im Puffer stehen): `_mauerGebaut` liest ihn.
+    _einfriedungLege(key, plan, netze, x, y, z, yaw) {
+        const st = this.state;
+        const satz = this._einfriedungArt();
+        const E = st.einfriedung || (st.einfriedung = new Map());
+        this._einfriedungFaellt(key);
+        const pose = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
+        const im = pose.elements;
+        const e = { plan, schluessel: [], teile: [] };
+        for (const N of netze) {
+            const n = N.pos.length / 3;
+            const je = (array, itemSize) => ({ array, itemSize, count: n });
+            const eins = new Float32Array(n).fill(1);
+            const geo = {
+                attributes: {
+                    position: je(N.pos, 3),
+                    normal: je(N.nrm, 3),
+                    color: je(N.farbe, 3),
+                    // die Stempel der Blende: ungemaskt (Stufe 0, beide Höhen 1 — wie ein Haus auf dem Null-Stempel)
+                    aLodLevel: je(new Float32Array(n), 1),
+                    aH0: je(eins, 1),
+                    aH0L: je(eins, 1),
+                    aVerband: je(N.nr, 1),
+                    aLage: je(N.lage, 2),
+                },
+                index: { array: N.idx },
+            };
+            const k = key + "|" + N.stoff;
+            const regler = { regler: [N.rau, 0, 1], glut: [0, 0, 0], verband: 0 };
+            const block = this._satzBlock(geo, im, null, 1, AnazhRealm.BAU_SATZ_ATTR, k, regler);
+            this._chunkSatzEin(satz, k, block, this._bauSatzChunk(im));
+            e.schluessel.push(k);
+            for (const t of N.teile)
+                e.teile.push({
+                    art: t.art,
+                    form: t.form,
+                    arg: t.arg,
+                    stoff: t.stoff,
+                    m: new THREE.Matrix4().fromArray(t.m).premultiply(pose).elements.slice(),
+                    bereich: k,
+                    v0: t.v0,
+                    n: t.n,
+                    ton: t.ton,
+                });
+        }
+        E.set(key, e);
+        return e;
+    }
+    // ein Stück verlässt den Satz (die Mauer wächst mit dem Ort, die Welt wechselt)
+    _einfriedungFaellt(key) {
+        const st = this.state;
+        const e = st.einfriedung ? st.einfriedung.get(key) : null;
+        if (!e) return false;
+        for (const k of e.schluessel) this._chunkSatzAus("siedlung-einfriedung", k);
+        st.einfriedung.delete(key);
+        return true;
+    }
+    // DER LESER DES GEBAUTEN (die Station mensch.macht.wehrbau, gate:settlement): je Teil der Mauer des Plans `plan` (ohne Plan:
+    // jeder Mauer) { art: wand · krone · untersicht · brustwehr · zinne · wallkrone · wandkopf · turm · dach, x, y, z (die Mitte),
+    // yaw, pitch, dick, hoch, lang, m (16 Zahlen: Einheits-Würfel [−0,5; 0,5]³ → Welt), form, arg, stoff, stueck, bereich, v0, n,
+    // ton (der Anteil des Tons der Rolle, den das Teil trägt: 1, die Untersicht des Wehrgangs `MAUER_GESTALT.untersicht`) } — aus den
+    // Zahlen des Eintrags, mit denen die Ecken in den Puffer gingen (`_einfriedungLege`), nie aus dem Plan nachgerechnet. Die
+    // Linse (gate:settlement) rechnet den Puffer des Bereichs aus `m` und der Einheits-Form nach (fachwerk `mauerEinheit`).
+    _mauerGebaut(plan = null) {
+        const aus = [];
+        for (const [stueck, e] of this.state.einfriedung || [])
+            if (stueck.startsWith("mauer:") && (!plan || e.plan === plan))
+                for (const t of e.teile) {
+                    const m = t.m;
+                    aus.push({
+                        art: t.art,
+                        x: m[12],
+                        y: m[13],
+                        z: m[14],
+                        yaw: Math.atan2(m[8], m[10]),
+                        pitch: -Math.atan2(m[9], Math.hypot(m[8], m[10])),
+                        dick: Math.hypot(m[0], m[1], m[2]),
+                        hoch: Math.hypot(m[4], m[5], m[6]),
+                        lang: Math.hypot(m[8], m[10]),
+                        m,
+                        form: t.form,
+                        arg: t.arg,
+                        stoff: t.stoff,
+                        stueck,
+                        bereich: t.bereich,
+                        v0: t.v0,
+                        n: t.n,
+                        ton: t.ton,
+                    });
+                }
+        return aus;
+    }
+    // DIE KISTE DER POOLS (Vogel · Feld · Acker · die Ferne der Stadt): EIN Stoff — EIN Programm, je Pool EIN Draw (das Fundament-Muster: welt-weit,
     // nie gecullt); die Form der Einheit ist der Würfel, oder `geo` (dieselben Attribute: Lage, Normale, UV). Farbe je Instanz
     // (setColorAt); Standard (rau, nicht-metallisch) liest den EINEN Himmel — r184-Lambert liest scene.environment nie diffus,
     // die Wege-Kisten standen im Schatten schwarz.
@@ -2002,18 +2134,6 @@ class AnazhRealm_siedlung_wege {
         mesh.receiveShadow = true;
         return mesh;
     }
-    // DER MAUER-POOL (siedlung.K2): die Wände, Kronen und Türme der Stadtmauern — dieselbe Kiste, derselbe Stoff wie der Zaun
-    // (EIN Programm), EIN Draw; anders als der hüfthohe Zaun wirft die Mauer (`castShadow`, die Wurf-Ebene).
-    _stlMauerEnsurePool() {
-        const st = this.state;
-        if (st.stlMauer) return st.stlMauer;
-        if (!this._stlZaunEnsurePool()) return null; // der Zaun-Pool steht vor der Mauer
-        const mesh = this._kistenPool("siedlung-mauer", 256);
-        mesh.castShadow = true;
-        st.scene.add(mesh);
-        st.stlMauer = { mesh, cap: 256, top: 0 };
-        return st.stlMauer;
-    }
     // DIE FERNE DER STADT (w28-stadt-netz, Stufe 1 im Bild): jede Kachel einer Stadt, die in dieser Sitzung nicht steht, trägt
     // ihre Häuser als MASSEN — die Liste des Gesetzbuchs (fachwerk `kachelMassen`: Zahl, Maße, Geschosse, Ton der Kachel an den
     // Straßen ihres Netzes), je Haus eine Kiste bis zur Traufe und ein Satteldach, in zwei Pools der EINEN Kiste (EIN Programm,
@@ -2032,6 +2152,8 @@ class AnazhRealm_siedlung_wege {
         const V = this._dorfVorraete;
         let darf = ++F.takt % A.jeTakte === 0;
         let weg = F.takt % A.jeTakte === 3; // EINE Kachel je Takt-Runde legt oder löst ihre Straßen
+        const planNah = []; // die Kacheln ohne Plan, nach ihrem Weg zur Bahn (der EINE Rang)
+        let bahn = null;
         for (const s of staedte) {
             if (Math.hypot(s.x - playerPos.x, s.z - playerPos.z) > A.reichM + s.ringe * M) continue;
             for (let k = -s.ringe; k <= s.ringe; k++)
@@ -2042,15 +2164,27 @@ class AnazhRealm_siedlung_wege {
                     // bereit (`_dorfBereiten`: der Plan v2 am Ort der Kachel, im Vorlauf des Erwachens): die Massen stehen an
                     // ihren Losen, ehe die Kachel erwacht, und das Erwachen stellt kein Haus um
                     const w = V && V.get(key);
+                    const S0 = B && B.get(key);
+                    // DIE FERNE STEHT AUS IHREM PLAN (stadt-zehntausend): auch die gemeldete Kachel (`_ortMelden`: der Plan ihres
+                    // Exports, kein Haus, kein Grund) trägt jedes Haus als Hülle an seinem ECHTEN Los — die Massen des Worts
+                    // (Stufe 1) stehen nur, bis ihr Plan kommt. Der Plan des Erlebnisses (wach, im Zug, im Vorrat) geht vor.
                     const S2 =
-                        (B && B.get(key)) ||
+                        (S0 && !S0.gemeldet ? S0 : null) ||
                         (imZug ? { plan: q.plan, ox: q.origin.x, oz: q.origin.z } : null) ||
-                        (w && w.da && w.v2 && Array.isArray(w.v2.slots) ? { plan: w.v2, ox: w.x, oz: w.z } : null);
+                        (w && w.da && w.v2 && Array.isArray(w.v2.slots) ? { plan: w.v2, ox: w.x, oz: w.z } : null) ||
+                        (S0 && S0.gemeldet && S0.plan && Array.isArray(S0.plan.slots) ? S0 : null);
                     let e = F.je.get(key);
-                    if (S2 && !(e && e.los)) {
-                        // STUFE 2: dieselben Massen an den ECHTEN Losen — sofort, ehe das erste Haus des Zugs steht
+                    if (!S2 && !w && !F.flug.has(key) && (i || k) && !F.ohneOrt.has(key)) {
+                        // DIE NÄCHSTEN PLÄNE DER FERNE: die Kacheln ohne Plan, die der Bahn am nächsten liegen, bestellen ihn (unten)
+                        const d = this._bedarfWeg(s.x + i * M, s.z + k * M, bahn || (bahn = this._bedarfBahn()));
+                        planNah.push({ d, key, s, i, k });
+                    }
+                    if (S2 && !(e && e.los && e.plan === S2.plan && e.ox === S2.ox && e.oz === S2.oz)) {
+                        // STUFE 2: dieselben Massen an den ECHTEN Losen — sofort, ehe das erste Haus des Zugs steht; kommt ein
+                        // anderer Plan (der Export des Meldens → der Plan v2 des Erwachens), steht die Kachel neu an seinen Losen
                         const alt = e;
                         if (alt) this._stadtFerneLoesen(F, alt);
+                        if (alt && alt.los) this._stadtFerneLoseFallen(F, alt);
                         e = this._stadtFerneBauen(
                             F,
                             AnazhRealm.Gesetz("fachwerk:planMassen")(S2.plan),
@@ -2061,7 +2195,16 @@ class AnazhRealm_siedlung_wege {
                         if (alt) [e.strassen, e.box, e.band] = [alt.strassen, alt.box, alt.band];
                         F.je.set(key, e);
                     } else if (!e && darf) {
-                        const m = AnazhRealm.Gesetz("fachwerk:kachelMassen")(s.seed, s.nH, i, k, s.epoche);
+                        // die Stadt des Worts: ohne Klima, unter dem gehaltenen Himmel
+                        const m = AnazhRealm.Gesetz("fachwerk:kachelMassen")(
+                            s.seed,
+                            s.nH,
+                            i,
+                            k,
+                            s.epoche,
+                            undefined,
+                            this._himmelDesPlans()
+                        );
                         e = this._stadtFerneBauen(F, m, s.x + i * M, s.z + k * M, null);
                         e.strassen = m ? m.strassen : null;
                         F.je.set(key, e);
@@ -2070,12 +2213,23 @@ class AnazhRealm_siedlung_wege {
                     if (!e) continue;
                     // der Zug endete: ein Los, das kein Haus trägt (es fiel an der Bau-Wand), trägt auch keine Masse
                     // (die Kachel STEHT: die Sitzung kennt ihre Siedlung und ihr Zug ist durch — ein Vorrat steht noch nicht)
-                    if (e.los && !e.steht && !imZug && B && B.has(key)) this._stadtMasseZugEnde(F, e);
+                    // (ein gemeldeter Eintrag steht nicht: der Nachbar vor seinem Erwachen, die Kachel, die schlief)
+                    if (e.los && !e.steht && !imZug && B && B.get(key) && !B.get(key).gemeldet)
+                        this._stadtMasseZugEnde(F, e);
                     const d = Math.hypot(s.x + i * M - playerPos.x, s.z + k * M - playerPos.z);
                     // eine Kachel, die ihren Plan ohne Stufe 1 bekam (der Reload: die Sitzung kennt ihre Siedlung), holt die
                     // Gassen ihres Netzes für das Band, sobald sie jenseits `bandAbM` liegt
                     if (!e.strassen && e.los && darf && d > A.bandAbM) {
-                        const m = AnazhRealm.Gesetz("fachwerk:kachelMassen")(s.seed, s.nH, i, k, s.epoche);
+                        // die Stadt des Worts: ohne Klima, unter dem gehaltenen Himmel
+                        const m = AnazhRealm.Gesetz("fachwerk:kachelMassen")(
+                            s.seed,
+                            s.nH,
+                            i,
+                            k,
+                            s.epoche,
+                            undefined,
+                            this._himmelDesPlans()
+                        );
                         e.strassen = m ? m.strassen : [];
                         darf = false;
                     }
@@ -2092,7 +2246,60 @@ class AnazhRealm_siedlung_wege {
                     }
                 }
         }
+        // JEDE KACHEL OHNE PLAN BESTELLT IHN (stadt-zehntausend-5): die Kacheln ohne Plan melden sich (`_ortMelden`), die nächsten
+        // zuerst — die EINE Schlange der Foundry ordnet ihre Exporte nach der Dringlichkeit (`_foundryAuftragD2`: der Plan bringt
+        // seine Häuser an den Schirm), keine Kappe der Ferne hält sie zurück. Je Takt fragen höchstens zwei je Werk-Faden nach
+        // ihrem Ort (`_zellOrt`; eine offene Kachel bestellt ihr Wasser und hält die nächste nicht auf). Bis hier flogen so viele
+        // Pläne, wie die Maschine Werk-Fäden trägt (stadt-zehntausend-2), und jeder wartete in der Schlange hinter jedem näheren
+        // Körper: headless an „dorf 7 10000“ standen 4 Pläne 15–20 s hinter 86–115 Stufen 3, die Stadt 17–33 s bei 2 767 Häusern.
+        // Das Band: die City Sample (Epic, Big_City_LLV der Matrix Awakens) streamt ihre Stadt in Zellen der World Partition, jedes
+        // Gebäude aus 2–3 Akteuren mit Dutzenden instanzierter Teile (ISM; Unreal-Forum, Beobachtung, keine Doku) — hier EINE Instanz je Haus. Die Stelle der
+        // Kachel ist ihr Platz im Raster (`_zellOrt`, offen solange ihr Wasser bestellt ist); trägt sie keinen Ort, steht sie leer.
+        if (planNah.length) {
+            planNah.sort((a, b) => a.d - b.d);
+            for (let j = 0, n = Math.min(planNah.length, 2 * this._foundryFaedenZahl()); j < n; j++) {
+                const { key, s, i, k } = planNah[j];
+                const info = this._viertelInfo(s.cx + i, s.cz + k);
+                const o = info ? this._zellOrt(key) : null;
+                if (!o) {
+                    if (o === null) F.ohneOrt.add(key);
+                    continue;
+                }
+                F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, { x: o.x, z: o.z }).finally(() => F.flug.delete(key))); // prettier-ignore
+            }
+        }
         this._stadtMasseStand();
+    }
+    // die Lose einer Kachel, deren Plan wechselt (`_stadtFerneTakt`), fallen aus dem Register: ihre Häuser binden sich am neuen Plan
+    _stadtFerneLoseFallen(F, alt) {
+        for (const [k, m] of F.los) if (m.e === alt) F.los.delete(k);
+        for (const [entry, m] of F.von)
+            if (m.e === alt) {
+                F.von.delete(entry);
+                entry._masse = undefined;
+            }
+    }
+    // EIN ORT WIRD GEMELDET (der Nachbar eines erwachten Orts, `_bewohnerMelden`, und die ferne Kachel einer Stadt,
+    // `_stadtFerneTakt`): der Plan seines Exports (Region, Name, Häuser; im Faden, Lehre 14) steht im Register der Orte
+    // (`_bewohnerSiedlungen`) — Plan und Namen, keine Leiber, kein Weg, kein Grund, bis er selbst erwacht. `wer` nennt ihn im
+    // Bruch. → Promise (erfüllt, sobald der Ort gemeldet ist oder laut brach). EIN EXPORT JE ORT IM FLUG (`flug`, je Register): wer einen Ort meldet, dessen Plan schon
+    // unterwegs ist, wartet auf DIESEN Export — headless an `dorf 7 9310` bestellten Nachbar und Ferne die Kachel 627/419 (nH 166)
+    // zweimal, der zweite Export stand 40 s hinter 139 Leibern in der Schlange.
+    _ortMelden(k, dp, ort, wer, wo) {
+        const [welt, B] = [this.state, this._bewohnerSiedlungen || (this._bewohnerSiedlungen = new Map())];
+        if (B.has(k)) return Promise.resolve();
+        const flug = B.flug || (B.flug = new Map());
+        if (flug.has(k)) return flug.get(k);
+        const zug = this._foundryRequestSettlement(dp, false, wo) // Region und Name: Same, Epoche, Klima (fachwerk DORF), nie der Ort
+            .then((p) => {
+                if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k) || flug.get(k) !== zug) return;
+                if (!p || !Array.isArray(p.slots)) return void this._bruchMelden(`ORT: ${wer} trägt keinen Plan — die Foundry gab keinen`); // prettier-ignore
+                B.set(k, { key: k, plan: p, ox: ort.x, oz: ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
+            })
+            .catch((e) => this._stoffBruch(`der Plan: ${wer}`, e))
+            .finally(() => flug.get(k) === zug && flug.delete(k));
+        flug.set(k, zug);
+        return zug;
     }
     // der Stand der Ferne (je Welt): die zwei Pools, je Kachel ihr Eintrag, die Lose der Stufe 2 nach ihrem Ort (`los`), je
     // gebundenem Haus seine Masse (`von`) und die Häuser, deren Bild wechselte (`schmutz`)
@@ -2109,6 +2316,8 @@ class AnazhRealm_siedlung_wege {
                 los: new Map(),
                 von: new Map(),
                 schmutz: new Set(),
+                flug: new Map(), // die Pläne der Ferne im Flug, je Kachel (`_ortMelden`)
+                ohneOrt: new Set(), // die Kacheln, deren Platz keinen Ort trägt (`_zellOrt` null)
             })
         );
     }
@@ -2172,6 +2381,18 @@ class AnazhRealm_siedlung_wege {
         for (let j = 0; j < e.anH.length; j++)
             if (e.anH[j] && !e.gebunden[j]) this._stadtMasseSchreiben(F, e, j, false);
     }
+    // DIE KACHEL SCHLÄFT (`_kachelSchlafTakt`): ihre Häuser fielen (jedes meldete sein Los „weg“, `_stadtMasseRegt`) — jedes ihrer
+    // Lose ist wieder frei und trägt seine Masse wie vor dem Erwachen; das nächste Erwachen bindet seine Häuser neu
+    _stadtFerneSchlaf(key) {
+        const F = this.state.stadtFerne;
+        const e = F && F.je.get(key);
+        if (!e || !e.los) return;
+        this._stadtMasseStand();
+        for (const m of F.los.values()) if (m.e === e) m.weg = false;
+        e.gebunden.fill(0);
+        e.steht = false;
+        for (let j = 0; j < e.anH.length; j++) if (!e.anH[j]) this._stadtMasseSchreiben(F, e, j, true);
+    }
     // die zwei Pools der Ferne: die Kiste (die Wände) und das Dach — das Prisma der Einheit: Grund 1 × 1 um die Mitte, der First
     // längs x in der Höhe 1 (zwei Schrägen, zwei Giebel)
     _stadtFernePool(F, art) {
@@ -2227,7 +2448,7 @@ class AnazhRealm_siedlung_wege {
     _stadtFerneBauen(F, m, ox, oz, plan) {
         const A = AnazhRealm.STADT_FERNE;
         const n = m ? m.n : 0;
-        const e = { wand: null, dach: null, band: null, ox, oz, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n) }; // prettier-ignore
+        const e = { wand: null, dach: null, band: null, ox, oz, plan, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n) }; // prettier-ignore
         if (!n) return e;
         const [L, T] = [m.lage, m.ton];
         const [mat, quat, pos, mass, auf] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; // prettier-ignore
@@ -2238,7 +2459,11 @@ class AnazhRealm_siedlung_wege {
             const sl = plan ? plan.slots[h] : null;
             if (!(W > 0)) continue;
             const y = sl && Number.isFinite(sl.y) ? sl.y : this.getTerrainHeightAt(x, z);
-            if (!Number.isFinite(y) || (!sl && !this._landAt(x, z, 0.2))) continue;
+            if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
+            // DIE WÄNDE DES HAUSES (stadt-zehntausend-4): die Hülle steht, wo das Haus stünde — nie auf einer Fläche des Genesis-Orts
+            // (`_genesisFlaeche`, die Bau-Wand jedes Slots, `_bauFrei`), nie im Wasser (die Wasser-Wand, auch an den Losen des Plans:
+            // die Kachel urteilt das Wasser je Haus, `_autoSettlementFindSite`)
+            if (sl && this._genesisFlaeche(x, z, Math.hypot(W, D) / 2 + 2)) continue;
             if (sl) F.los.set(AnazhRealm._stadtLosKey(ox + sl.x, oz + sl.z), { e, j: h, weg: false });
             e.anH[h] = 1;
             quat.setFromAxisAngle(auf, gier);
@@ -2389,44 +2614,8 @@ class AnazhRealm_siedlung_wege {
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
         this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
     }
-    _stlZaunAddStrip(x, y, z, yaw, pitch, sx, sy, sz, farbe) {
-        this._stlStreifen(this._stlZaunEnsurePool(), x, y, z, yaw, pitch, sx, sy, sz, farbe);
-    }
-    // EIN STREIFEN in einen Bau-Pool `P` (Zaun, Mauer): Mitte x/y/z, Gier und Neigung, Maße sx (quer) · sy (hoch) · sz (längs);
-    // die Verdopplung trägt Name, Stempel und Wurf des Pools.
-    _stlStreifen(P, x, y, z, yaw, pitch, sx, sy, sz, farbe) {
-        if (!P) return;
-        if (P.top >= P.cap) {
-            // Verdopplungs-Wachstum (Matrizen + Farben in einen frischen Pool).
-            const bigger = this._kistenPool(P.mesh.name, P.cap * 2);
-            bigger.castShadow = P.mesh.castShadow;
-            bigger.instanceMatrix.array.set(P.mesh.instanceMatrix.array);
-            if (P.mesh.instanceColor) bigger.instanceColor.array.set(P.mesh.instanceColor.array);
-            AnazhRealm._instanzZahl(bigger, P.mesh.count);
-            this.state.scene.add(bigger);
-            this.state.scene.remove(P.mesh);
-            this._instanzAbschied(P.mesh);
-            P.mesh = bigger;
-            P.cap *= 2;
-        }
-        const slot = P.top++;
-        const m = this._stlWegeTmpM || (this._stlWegeTmpM = new THREE.Matrix4());
-        const q = this._stlWegeTmpQ || (this._stlWegeTmpQ = new THREE.Quaternion());
-        const e = this._stlWegeTmpE || (this._stlWegeTmpE = new THREE.Euler());
-        const v = this._stlWegeTmpV || (this._stlWegeTmpV = new THREE.Vector3());
-        const s = this._stlWegeTmpS || (this._stlWegeTmpS = new THREE.Vector3());
-        const c = this._stlWegeTmpC || (this._stlWegeTmpC = new THREE.Color());
-        e.set(pitch, yaw, 0, "YXZ");
-        q.setFromEuler(e);
-        m.compose(v.set(x, y, z), q, s.set(sx, sy, sz));
-        P.mesh.setMatrixAt(slot, m);
-        P.mesh.setColorAt(slot, c.setHex(farbe));
-        AnazhRealm._instanzZahl(P.mesh, P.top);
-        P.mesh.instanceMatrix.needsUpdate = true;
-        if (P.mesh.instanceColor) P.mesh.instanceColor.needsUpdate = true;
-    }
     // Die Boden-Schichten EINES Settlement-Exports (Straßen · Feldwege · Platz · Äcker) in die Wege-Karte und die
-    // Zäune in den Zaun-Pool — verankert am `origin`, je Form Wasser-bewacht (`_nassAt`; Fluss-Querungen
+    // Zäune in den Satz der Einfriedung — verankert am `origin`, je Form Wasser-bewacht (`_nassAt`; Fluss-Querungen
     // bleiben offen, die bruecken-Schicht reist unkonsumiert). `key` = Session-Gedächtnis (kein Doppel-Bau je Boot). `nurWege`:
     // ein neuer Plan desselben Orts (`_ortNeuRechnen`) — Zaun und Mauer stehen schon. Die Formen merken ihren Plan (`plan`).
     // JEDE FORM DES PLANS WIRD GEMALT (w28-stadt-grund): die Kosten binden an das Fenster jeder Stufe (der Maler malt nur, was in
@@ -2714,9 +2903,13 @@ class AnazhRealm_siedlung_wege {
         if (pm && wk.stufen.some((s) => !s.zentriert)) this._tickWegeKarte(pm.position);
         if (box.x0 < box.x1) this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
         if (nurWege) return n;
-        // ZÄUNE (fences-Schicht): je Segment ein schmaler hüfthoher Holz-Streifen aus dem Zaun-Pool (sy 0.85)
-        // — bewusst KEIN Blocker, das Dorf bleibt durchlässig.
+        // ZÄUNE (fences-Schicht): je Segment ein Zaun des Gesetzbuchs (fachwerk `zaunNetz`: Pfosten und zwei Riegel, wie im
+        // Labor) im Satz der Einfriedung — bewusst KEIN Blocker, das Dorf bleibt durchlässig. Bis mauer-im-stoff stand je
+        // Segment ein Brett von 0,12 × 0,85 m in einem Ton.
+        const ortKey = Math.round(origin.x) + "," + Math.round(origin.z);
+        let zi = -1;
         for (const fz of plan.fences || []) {
+            zi++;
             if (!fz || !Number.isFinite(fz.x0) || !Number.isFinite(fz.x1)) continue;
             const ax = origin.x + fz.x0;
             const az = origin.z + fz.z0;
@@ -2730,38 +2923,43 @@ class AnazhRealm_siedlung_wege {
             const y0 = this.getTerrainHeightAt(ax, az);
             const y1 = this.getTerrainHeightAt(bx, bz);
             if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
-            this._stlZaunAddStrip(
+            this._einfriedungLege(
+                "zaun:" + ortKey + ":" + zi,
+                plan,
+                FC.zaunNetz(len, (y1 - y0) / len, (Math.round(ax * 7) * 73856093) ^ (Math.round(az * 7) * 19349663)),
                 (ax + bx) / 2,
-                (y0 + y1) / 2 + 0.42,
+                (y0 + y1) / 2,
                 (az + bz) / 2,
-                Math.atan2(dx, dz),
-                -Math.atan2(y1 - y0, len),
-                0.12,
-                0.85,
-                len,
-                0x6a4e32
+                Math.atan2(dx, dz)
             );
             n++;
         }
         return n + this._stlMauerBuild(plan, origin);
     }
     // DIE STADTMAUER (siedlung.K2): die Mauer des Exports (fachwerk `dorfLayout` → exportSettlement `mauer`: Segmente zwischen
-    // den Toren, Türme) im Mauer-Pool, in den Maßen des Gesetzbuchs (fachwerk STADTMAUER — dieselben baut das Labor) und den
-    // Farben von DEFCOL (stein · ziegel). Der Fuß liest den Boden an beiden Enden und über die Länge: die Wand reicht
-    // `STADTMAUER_FUSS_M` unter den tiefsten Punkt unter ihrer Sehne, die Krone folgt dem Hang; der Turm steht auf seiner
-    // tiefsten Ecke. Was die Wasser-Wand nimmt, steht nicht. Die Natur weicht der Mauer wie dem Anger (`kanal` −1: kein
-    // Boden-Kanal, die Natur-Wand hält die Linie frei). Bis K2 strich der Export die Mauer — die Stadt der Welt stand ohne sie.
+    // den Toren, Türme) im Satz der Einfriedung (`_einfriedungLege`: der Bau-Stoff der Welt), in Gestalt und Maßen des
+    // Gesetzbuchs (fachwerk `mauerNetz` über STADTMAUER und MAUER_GESTALT — dasselbe Netz zeichnet das Labor): Wehrgang,
+    // Brustwehr und Zinnen, das Zeltdach des Turms, die Pfähle der Palisade, die begrünte Krone des Walls. Der Fuß liest den
+    // Boden an beiden Enden und über die Länge: die Wand reicht `STADTMAUER_FUSS_M` unter den tiefsten Punkt unter ihrer Sehne,
+    // die Krone folgt dem Hang (das Stück schert: Stoß und Zinne stehen lotrecht — die starre Kiste kippte mit dem Hang); der
+    // Turm steht auf seiner tiefsten Ecke. Was die Wasser-Wand nimmt, steht nicht. Die Natur weicht der Mauer wie dem Anger
+    // (`kanal` −1: kein Boden-Kanal, die Natur-Wand hält die Linie frei). Bis K2 strich der Export die Mauer — die Stadt der
+    // Welt stand ohne sie.
+    // DIE WEHR IHRER ZEIT (mensch.macht.wehrbau#2, fachwerk `MAUER_FORM` über `mauerGestalt`): der Export trägt Form, Maße und
+    // Stoff — die Palisade aus Stämmen mit hölzernen Türmen, der Steinring mit Wehrgang und Türmen, die Bastion als niedriger,
+    // dicker Wall mit der Brustwehr außen und Bollwerken (je eine Raute, deren Spitze vor den Ring springt) an Stelle der Türme.
+    // Bis front-stoff stand jede Epoche in EINER Wand (STADTMAUER, dick 1,6 m, hoch 5,6 m): die Stadt von 1650 trug den Ring von 1350.
     _stlMauerBuild(plan, origin) {
         const M = plan && plan.mauer;
         if (!M || !Array.isArray(M.segs) || !this.state.scene) return 0;
         const FC = globalThis.__fachwerkCore;
-        const SM = FC.STADTMAUER;
-        const stein = FC.DEFCOL.stein;
-        const ziegel = FC.DEFCOL.ziegel;
-        const P = this._stlMauerEnsurePool();
+        if (!M.wand || !M.art)
+            throw new Error("_stlMauerBuild: die Mauer trägt keine Form (fachwerk `mauerGestalt`: art, wand)");
+        const [W, K, T, BW] = [M.wand, M.krone, M.turm, M.bollwerk];
         const wk = this._wegeKarteEnsure();
         const FUSS = AnazhRealm.STADTMAUER_FUSS_M;
-        // die Mauer merkt ihren Plan und ihre Streifen im Pool (`_stlMauerNeu`: sie wächst mit dem Ort)
+        const ortKey = "mauer:" + Math.round(origin.x) + "," + Math.round(origin.z);
+        // die Mauer merkt ihren Plan und ihre Stücke im Satz (`_stlMauerNeu`: sie wächst mit dem Ort)
         const box = {
             x0: Infinity,
             z0: Infinity,
@@ -2769,7 +2967,7 @@ class AnazhRealm_siedlung_wege {
             z1: -Infinity,
             formen: [],
             mauerVon: plan,
-            streifen: [P ? P.top : 0],
+            stuecke: [],
         };
         const form = (f) => {
             box.formen.push(f);
@@ -2780,7 +2978,9 @@ class AnazhRealm_siedlung_wege {
             box.z1 = Math.max(box.z1, f.az + r, f.bz + r);
         };
         let n = 0;
+        let si = -1;
         for (const sg of M.segs) {
+            si++;
             const ax = origin.x + sg.x0;
             const az = origin.z + sg.z0;
             const bx = origin.x + sg.x1;
@@ -2802,26 +3002,22 @@ class AnazhRealm_siedlung_wege {
             const mz = (az + bz) / 2;
             const my = (y0 + y1) / 2;
             const yaw = Math.atan2(dx, dz);
-            const pitch = -Math.atan2(y1 - y0, len);
-            const L = len + SM.wand.ueber;
-            this._stlStreifen(
-                P,
-                mx,
-                my + (SM.wand.hoch - fuss) / 2,
-                mz,
-                yaw,
-                pitch,
-                SM.wand.dick,
-                SM.wand.hoch + fuss,
-                L,
-                stein
-            );
-            this._stlStreifen(P, mx, my + SM.krone.y, mz, yaw, pitch, SM.krone.dick, SM.krone.hoch, L, stein);
-            form({ typ: "segment", kanal: -1, ax, az, bx, bz, halb: SM.krone.dick / 2 });
+            // +x des Stücks zeigt vom Ort weg (`aussen`): dort stehen Brustwehr und Zinnen
+            const aussen = Math.cos(yaw) * (mx - origin.x) - Math.sin(yaw) * (mz - origin.z) >= 0 ? 1 : -1;
+            const saat = (Math.round(mx * 7) * 73856093) ^ (Math.round(mz * 7) * 19349663);
+            const stueck = { art: "wand", lang: len, fuss, steig: (y1 - y0) / len, aussen, saat };
+            const sk = ortKey + ":w" + si;
+            this._einfriedungLege(sk, plan, FC.mauerNetz(M, stueck), mx, my, mz, yaw);
+            box.stuecke.push(sk);
+            form({ typ: "segment", kanal: -1, ax, az, bx, bz, halb: Math.max(W.dick, K ? K.dick : 0) / 2 });
             n++;
         }
-        const tb = SM.turm.breit / 2;
-        for (const t of Array.isArray(M.towers) ? M.towers : []) {
+        // die Türme (Palisade, Steinring) oder die Bollwerke (Bastion: die Raute mit der Seite vor × √2, ihre innere Ecke am Ring)
+        const breit = T ? T.breit : BW ? BW.vor * Math.SQRT2 : 0;
+        const tb = BW ? BW.vor : breit / 2; // der Halbmesser, über den der Fuß den Boden liest
+        let ti = -1;
+        for (const t of breit > 0 && Array.isArray(M.towers) ? M.towers : []) {
+            ti++;
             const x = origin.x + t.x;
             const z = origin.z + t.z;
             if (!this._landAt(x, z, 0.2)) continue;
@@ -2838,23 +3034,25 @@ class AnazhRealm_siedlung_wege {
                 if (Number.isFinite(ye)) tief = Math.max(tief, y - ye);
             }
             const fuss = FUSS + tief;
-            this._stlStreifen(
-                P,
-                x,
-                y + (SM.turm.hoch - fuss) / 2,
-                z,
-                0,
-                0,
-                SM.turm.breit,
-                SM.turm.hoch + fuss,
-                SM.turm.breit,
-                stein
-            );
-            this._stlStreifen(P, x, y + SM.dach.y, z, 0, 0, SM.dach.breit, SM.dach.hoch, SM.dach.breit, ziegel);
-            form({ typ: "kasten", kanal: -1, ax: x, az: z, bx: x, bz: z, ex: tb, ez: tb, phi: 0, halb: 0 });
+            const gier = BW ? Math.atan2(t.x, t.z) + Math.PI / 4 : 0; // die Raute: eine Ecke zeigt vom Ort weg
+            const tk = ortKey + ":t" + ti;
+            const saat = (Math.round(x * 7) * 73856093) ^ (Math.round(z * 7) * 19349663);
+            this._einfriedungLege(tk, plan, FC.mauerNetz(M, { art: "turm", fuss, saat }), x, y, z, gier);
+            box.stuecke.push(tk);
+            form({
+                typ: "kasten",
+                kanal: -1,
+                ax: x,
+                az: z,
+                bx: x,
+                bz: z,
+                ex: breit / 2,
+                ez: breit / 2,
+                phi: gier,
+                halb: 0,
+            });
             n++;
         }
-        box.streifen.push(P ? P.top : 0);
         if (box.formen.length) {
             wk.siedlungen.push(box); // die Natur-Wand liest die Linie (`_aufWeg`); einen Boden-Kanal malt sie nicht
             wk.raeumen.push(box); // was schon in der Linie der Mauer wuchs, räumt der Takt (`_wegeRaeumen`)
@@ -3213,7 +3411,9 @@ class AnazhRealm_siedlung_wege {
     }
 
     _stlWegeDispose() {
-        for (const feld of ["stlZaun", "stlMauer", "ackerKoerper"]) {
+        // Mauer und Zaun gehören der alten Welt: ihre Stücke verlassen den Satz der Einfriedung
+        for (const k of this.state.einfriedung ? [...this.state.einfriedung.keys()] : []) this._einfriedungFaellt(k);
+        for (const feld of ["ackerKoerper"]) {
             const P = this.state[feld];
             for (const mesh of P ? [P.mesh, P.halmMesh] : [])
                 if (mesh) {
@@ -3265,19 +3465,25 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_wege]);
 // Stufen, der PFAD (stoffe.K4: „ein 100× gegangener Weg wird Pfad (Gras-Dichte −60 %)“ — der Anteil der Halme, den die Wiese auf
 // ihm höchstens trägt; die erste Stufe, die das hält, ist 6/8 bei 27,7 Tritten, `_trittStufe`), der Versatz, der kein Schritt
 // ist (m), der Takt der Uploads (ms) und das Raster des Stands: die Zahl je Achtel-Tritt, die Zeit je Spiel-Stunde (die Erholung
-// verschiebt sich um ≤ 2,1 ‰ der Zahl).
+// verschiebt sich um ≤ 2,1 ‰ der Zahl). DAS RAD TRITT SCHWERER (fahrzeug-medium-2, `rad`): die Durchfahrt eines Rads trägt 4,5
+// Tritte des Fußes in die Zelle — Weaver & Dale 1978 (J. Appl. Ecol. 15, Bergwiese Poa pratensis / Festuca idahoensis, Montana;
+// zitiert USDA Forest Service SDTDC 0423-1201, Kap. 3): 200 Durchfahrten eines Motorrads nahmen 9× so viel Bewuchs wie 200
+// Wanderer, zwei Räder in EINER Spur = 4,5 je Rad. Bis hier trat das Rad wie ein Fuß: 10 Durchfahrten eines Wagens trugen der
+// Zelle seiner Spur 20 Tritte, die Wege-Karte malt erst ab 27,7 — die Spur blieb unsichtbar (rinne_sichtbar).
 AnazhRealm.TRITT = Object.freeze({
     zelleM: 0.5,
     halbM: 0.55,
     randM: 0.3,
     tritte: 20,
     erholTage: 20,
+    vergessen: 0.5, // was unter einem halben Tritt erholt ist, ist vergessen (`_trittZahl`, `_trittErholen`)
     stufen: 8,
     pfadGras: 0.4,
     sprungM: 1.5,
     uploadMs: 250,
     standN: 8,
     standT: 24,
+    rad: 4.5,
 });
 AnazhRealm.WEGE_KARTE = Object.freeze({
     stufen: Object.freeze([

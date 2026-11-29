@@ -99,6 +99,7 @@ class AnazhRealm_siedlung_bewohner {
                     x: qq.x,
                     y: qq.y,
                     z: qq.z,
+                    g: this._terrainMacroSurfaceY(qq.x, qq.z, false), // der Grund unter dem Kamin: die Höhe des Teilchens über ihm
                     s: 1,
                     vy: G.vyBase + w() * G.vyRange,
                     dx: (w() - 0.5) * G.dxSpread,
@@ -106,14 +107,15 @@ class AnazhRealm_siedlung_bewohner {
                     q: qq.id,
                 });
         }
-        // DER RAUCH DES FEUERS ZIEHT MIT DEM EINEN WIND (`_windAt` am Teilchen, die Bild-Uhr): der Wind trägt jedes Teilchen mit
+        // DER RAUCH DES FEUERS ZIEHT MIT DEM EINEN WIND (`_windAt` am Teilchen in seiner Höhe über dem Grund des Kamins,
+        // `_rauchWindAt`, die Bild-Uhr): der Wind trägt jedes Teilchen mit
         // seiner Geschwindigkeit in m/s × dt windab — in EIN Objekt je Bild gefragt (`_windAt` mit `aus`, w27-takt-gc). Es liest
         // die ANTWORT, nie das Objekt: im Spiel ist sie dasselbe, ein Leser, der den Wind umhüllt (gate:kopplung F3 „×0"), gibt
         // eine eigene — bis hier zog der Rauch am Objekt vorbei mit dem ungeformten Wind (L.rauch 1,75 → 1,75)
         const aus = this._rauchWind || (this._rauchWind = {});
         for (let k = dr.teilchen.length - 1; k >= 0; k--) {
             const T2 = dr.teilchen[k];
-            const w = this._windAt(T2.x, T2.z, this._bildZeit, aus);
+            const w = this._rauchWindAt(T2.x, T2.z, this._bildZeit, T2.y - T2.g, null, aus); // der Wind in seiner Höhe
             T2.y += T2.vy * f;
             T2.x += T2.dx * f + w.x * w.ms * s;
             T2.z += w.z * w.ms * s;
@@ -279,11 +281,194 @@ class AnazhRealm_siedlung_bewohner {
     // Genom-Roller (`_rollGenome`, Same „Plan:Haus:Person") und einer der Gestalten seiner Siedlung (`_bewohnerGestalten`); der
     // Leib ist der EINE Mensch-Bau (`_buildHumanGroup`: Mensch-Ofen, Gelenk-Gestalt mit Grobstufe, Rig) wie Spieler und
     // Mitspieler. Ihr Budget ist der Plan (Σ leute), nie der Tier-Deckel `maxCreatures`.
+    // DER ORT KENNT SEINE NACHBARN (Karte 2 mensch.kultur.sprache#1): erwacht ein Ort (sein Erlebnis steht), meldet er
+    // jeden Ort des Gesetzes binnen der Reichweite des Wegenetzes (`WEGENETZ.maxM`: so nah sind zwei Orte Nachbarn) — die Zelle
+    // (`_autoSettlementCellInfo` an ihrer Stelle `_zellOrt`, ohne die Zelle im Reich eines Worts, `_wortOrtVerdraengt`) oder das
+    // Gedächtnis eines Orts (`settlementCells`, `_ortDp`) — mit dem Plan seines Exports (Region, Name, Häuser; im Faden, Lehre 14):
+    // ein gemeldeter Ort trägt Plan und Namen, keine Leiber, keinen Weg und keinen Wind, bis er selbst erwacht (dann trägt er den
+    // Plan seines Erlebnisses). Die Welt ist eine Funktion: der Nachbar steht im Gesetz, ehe sein Erlebnis lädt. Das Band: in der
+    // dichtesten Sprachlandschaft der Erde spricht fast jedes Dorf seine eigene Sprache (Ethnologue 2024, Papua-Neuguinea: 839 Sprachen
+    // auf 462 840 km², eine je 552 km², die meisten unter 1 000 Sprechern um ein Dorf oder wenige Weiler) — die Welt würfelt die
+    // Region je Ort (fachwerk `regionImKlima`), der nächste Nachbar ist darum die nächste Sprache. Bis hier kannte die Welt nur, was
+    // geladen war: an stadt-voll eine Stadt, eine Saat der Namen (die Station: „Saaten der Namen 1 verfehlt ≥ 2“).
     _bewohnerMelden(plan, origin, key) {
         if (!plan || !Array.isArray(plan.slots) || !origin || !key) return;
         const B = this._bewohnerSiedlungen || (this._bewohnerSiedlungen = new Map());
-        if (B.has(key)) return;
-        B.set(key, { key, plan, ox: origin.x, oz: origin.z, liste: null, gestalten: null });
+        const S0 = B.get(key);
+        if (S0 && !S0.gemeldet) return;
+        // (die Kachel, die schlief, `_kachelSchlafTakt`, erwacht wie ein gemeldeter Nachbar)
+        const wach = { gemeldet: false, schlaeft: false, netz: null, netzGrund: null };
+        if (S0) Object.assign(S0, { plan, ox: origin.x, oz: origin.z }, wach);
+        else B.set(key, { key, plan, ox: origin.x, oz: origin.z, liste: null, gestalten: null, wirt: this });
+        const SG = AnazhRealm._siedlungGesetz();
+        if (!SG) return;
+        const [welt, maxM] = [this.state, AnazhRealm.WEGENETZ.maxM];
+        const [cx, cz, R] = [
+            Math.floor(origin.x / SG.cellM),
+            Math.floor(origin.z / SG.cellM),
+            Math.ceil(maxM / SG.cellM) + 1,
+        ];
+        const melde = (k, dp, ort) => {
+            if (B.has(k) || Math.hypot(ort.x - origin.x, ort.z - origin.z) > maxM) return;
+            this._ortMelden(k, dp, ort, `der Nachbar ${k} von ${key}`);
+        };
+        const nachbarn = (runde) => {
+            if (this.state !== welt || this._bewohnerSiedlungen !== B) return;
+            const cells = (welt.worldMeta && welt.worldMeta.settlementCells) || {};
+            for (const k in cells) {
+                const c = cells[k];
+                if (
+                    c &&
+                    typeof c === "object" &&
+                    Number.isFinite(c.x) &&
+                    Number.isFinite(c.z) &&
+                    Number.isFinite(c.seed)
+                )
+                    melde(k, this._ortDp(k, c), c); // der Eingang des Gedächtnisses wie `_dorfAkt`
+            }
+            let offen = false;
+            for (let dz = -R; dz <= R; dz++)
+                for (let dx = -R; dx <= R; dx++) {
+                    const k = cx + dx + "," + (cz + dz);
+                    if (B.has(k) || cells[k] || (this._autoSettlementRejected && this._autoSettlementRejected.has(k)))
+                        continue;
+                    const info = this._autoSettlementCellInfo(cx + dx, cz + dz);
+                    // die Stelle liegt in ihrer Zelle: ein Zellpunkt jenseits der Reichweite und einer Zelle bestellt kein Wasser
+                    if (!info || Math.hypot(info.x - origin.x, info.z - origin.z) > maxM + SG.cellM || this._wortOrtVerdraengt(info)) continue; // prettier-ignore
+                    const o = this._zellOrt(k); // undefined: das Wasser der Stelle ist bestellt
+                    if (o === undefined) offen = true;
+                    else if (o) melde(k, { seed: info.seed, nH: info.nH, ...this._zellEingang(k, info.seed), ort: { x: o.x, z: o.z } }, o); // prettier-ignore
+                }
+            // eine offene Stelle wartet auf ihr Wasser und fragt neu (wie `_wegenetzAnschluss`)
+            if (offen && runde < 8)
+                Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage)).then(() => nachbarn(runde + 1));
+            else if (offen) this._bruchMelden(`ORT: die Nachbarn von ${key} bleiben offen — ihr Wasser kam nicht`);
+        };
+        nachbarn(0);
+    }
+
+    // ═══ DER LEBENSLAUF (bewohner-satz): der Satz des Bewohners ist eine FUNKTION seines Samens ═══
+    // Lebenslauf(Orts-Same, Bewohner-Index, Jahr): wer er ist (sein Name in der Sprache seines Orts, seine Familie — der Haushalt
+    // seines Hauses), wen er kennt (die Sympathie-Gruppe), was er kann (die Übung in drei Künsten), wohin er will (das Ziel über
+    // Jahre), ob er an diesem Tag krank ist, welche Waffe er als Wache trägt. KEIN Feld liegt im Satz: es rechnet, wenn ein Leser
+    // fragt — jeder Satz trägt die EINE Tafel `BEWOHNER_SATZ`, deren Getter hierher fragen (`b.name`, `b.freunde`, `b.waffe` …);
+    // die Kosten gehören dem Leser, nie der Zahl der Köpfe. `feld` nennt das Feld, `tag` (die Krankheit) den Tag der Sicht (ohne
+    // ihn: heute). Die Bänder und ihre Quellen: `LEBENSLAUF`. Leser: der Besuch und die Wache (`_bewohnerListe`), das Soll
+    // (`_bewohnerSoll`: der Kranke bleibt daheim), das Werk (`_bestandAnlegen`: das Können), die Hand (`_stoffstromHand`: die
+    // Waffe), der Zeuge (`_bewohnerZeuge`: die Wache naht), der Ruf und die Persona (`_findCreatureByName`,
+    // `_buildCreaturePersonaPrompt`).
+    _bewohnerLauf(S, b, feld, tag) {
+        const L = AnazhRealm.LEBENSLAUF;
+        if (feld === "krank") {
+            // je Spanne von `krank.tage` Tagen (versetzt um seinen Samen) EIN Wurf: krank mit dem Anteil der Kranken-Kassen. Der
+            // Tag ist der der Prozesse (`_weltTag`): die Uhr des Spielers bewegt keine Krankheit (bis hier der Tag der Sicht
+            // `worldMeta.tag` — ein Zug am Regler über Mitternacht machte den Kranken gesund, die Wiederkehr fand ihn 34 m fort)
+            const d = Number.isFinite(tag) ? tag : Math.floor(this._weltTag());
+            const sp = Math.floor((d + (b.same % L.krank.tage)) / L.krank.tage);
+            let h = (b.same ^ Math.imul(sp, 0x9e3779b1)) >>> 0;
+            h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+            h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+            return ((h ^ (h >>> 16)) >>> 0) / 4294967296 < L.krank.anteil;
+        }
+        if (feld === "waffe") {
+            if (!L.wache.rollen.includes(b.rolle)) return null;
+            return L.wache.waffe.find((w) => b.epoche.jahr < w.bis).art;
+        }
+        const plan = S.plan;
+        const ps = plan.seed >>> 0;
+        if (feld === "vorname" || feld === "familie" || feld === "name") {
+            // DIE SPRACHE DES ORTS (kultur-aus-klima): das EINE Sprachgesetz des Fachwerk-Studios (fachwerk `spracheVon`: die Region
+            // des Plans ist die Familie, die Mundart seines Orts — `plan.mundart`, sprache#4 — die Blätter ihres Stammbaums) —
+            // dasselbe, das den Ort nennt (`ORTSNAME`): Ort und Leute einer Region klingen verwandt, Nachbarn im Tal sprechen gleich
+            const FC = globalThis.__fachwerkCore;
+            if (!FC || typeof FC.sprachName !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:sprachName");
+            const S2 = FC.spracheVon(plan.region, plan.mundart);
+            const vorname = FC.sprachName(S2, "vorname", b.seed);
+            // die Familie ist der Haushalt (Laslett): der Stamm aus dem Samen des Hauses, die Endung das Wort der Sprache für das Haus
+            const familie = FC.sprachName(S2, "familie", `${ps}:${b.heim}`);
+            return feld === "vorname" ? vorname : feld === "familie" ? familie : `${vorname} ${familie}`;
+        }
+        if (feld === "rede") {
+            // DER SATZ, DEN ER SPRICHT (sprache#2): die `tag`-te Rede des Bewohners in der Sprache des Orts — dasselbe Gesetz, das ihn
+            // nennt (fachwerk `sprachSatz`: die Wörter der Grundliste seiner Sprache in der Folge ihrer Familie). Leser: die Rede der
+            // Menge (klang.js `_bewohnerLautTakt`: ihre Silben sind die Laute seiner Stimme). Der Satz spricht von seinem Akt
+            // (`b.akt`, SATZ_GESETZ.handlung — sprache#5 „Satz ↔ Handlung“)
+            const FC = globalThis.__fachwerkCore;
+            if (!FC || typeof FC.sprachSatz !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:sprachSatz");
+            return FC.sprachSatz(FC.spracheVon(plan.region, plan.mundart), `${b.seed}:${tag}`, b.akt);
+        }
+        if (feld === "freunde" || feld === "kreis") {
+            // die Sympathie-Gruppe ohne den Haushalt: je Platz ein Mensch eines anderen Hauses des Plans, das Leute trägt. `kreis`
+            // nennt eine Schicht der Dunbar-Folge (`tag` trägt ihre Größe, LEBENSLAUF.freunde.schichten): dieselben Züge, weiter
+            // gezählt — jede Schicht enthält die innere
+            const FC = globalThis.__fachwerkCore;
+            const g = this._rollGenome(b.seed, "freunde");
+            const aus = [];
+            const gr = feld === "kreis" ? tag : L.freunde.gruppe;
+            for (let m = 0, F = Math.max(0, gr - (b.epoche.n - 1)); m < F; m++) {
+                const si = Math.floor(g.axis(`${m}:haus:freund`) * plan.slots.length) % plan.slots.length;
+                const sl = plan.slots[si];
+                const n = sl ? FC.leuteVon(sl.ov) : 0;
+                if (!(n > 0) || sl.seed >>> 0 === b.heim) continue;
+                // ein Mensch zählt einmal: ein zweiter Zug auf denselben Kopf fällt (die Gruppe ist eine Obergrenze)
+                const k = Math.floor(g.axis(`${m}:kopf:freund`) * n) % n;
+                if (!aus.some((f) => f.si === si && f.k === k)) aus.push({ si, k, heim: sl.seed >>> 0 });
+            }
+            return aus;
+        }
+        // das Alter, das sein Leib zeigt (die Epoche des Plans), und die Jahre, die die Welt seither lebt (der Kalender)
+        const alter = this._bewohnerJahre(this._rollGenome(b.seed, "humanoid"), b.epoche);
+        if (feld === "alter") return alter;
+        const seit = this._kalenderZeit() / this._kalender().jahrK;
+        const U = L.uebung;
+        if (feld === "uebung") {
+            // die Stunden je Kunst: die Kunst seines Werks im Band der Profis (Lehrer bis die Besten), jede andere im Band der
+            // Liebhaber — je Jahr seit ihrem Beginn; das Können ist das Potenzgesetz der Übung, 1 = das Band der Guten
+            const haupt = L.wache.rollen.includes(b.rolle) ? "kampf" : b.rolle === "kind" || b.beruf === "hof" ? null : "handwerk"; // prettier-ignore
+            const g = this._rollGenome(b.seed, "uebung");
+            const aus = { haupt };
+            for (const art of U.kuenste) {
+                const proJ = (art === haupt ? U.lehrerH + g.axis(art) * (U.besteH - U.lehrerH) : g.axis(art) * U.amateurH) / U.ueberJ; // prettier-ignore
+                const h = proJ * Math.max(0, alter + seit - U.ab[art]);
+                aus[art] = { h, koennen: Math.pow(Math.max(h, 1) / U.guteH, U.alpha[art] / (1 - U.alpha[art])) };
+            }
+            return aus;
+        }
+        if (feld === "absicht") {
+            // DAS ZIEL ÜBER JAHRE: das Kind bis zum Beginn seiner Lehre, der Lehrling bis zum Gesellen (die Jahre der Lehre), der
+            // Geselle bis zum Meister (die Stunden der Besten) — der Fortschritt wächst mit dem Kalender der Welt
+            const k = this._bewohnerLauf(S, b, "uebung");
+            const J = alter + seit;
+            if (!k.haupt) return { ziel: "lehre", art: "handwerk", fortschritt: Math.min(1, J / U.ab.handwerk) };
+            const lehrJ = Math.max(0, J - U.ab[k.haupt]);
+            if (lehrJ < L.ziel.lehreJ) return { ziel: "geselle", art: k.haupt, fortschritt: lehrJ / L.ziel.lehreJ };
+            return { ziel: "meister", art: k.haupt, fortschritt: Math.min(1, k[k.haupt].h / U.besteH) };
+        }
+        if (feld === "satz") {
+            // DER LEBENSLAUF IN WORTEN (die Persona des Gesprächs): jede Angabe aus diesem Gesetz, keine erfunden
+            const k = this._bewohnerLauf(S, b, "uebung");
+            const z = this._bewohnerLauf(S, b, "absicht");
+            const L0 = S.liste || [];
+            const fr = this._bewohnerLauf(S, b, "freunde").map((f) => L0.find((x) => x.seed === `${ps}:${f.si}:${f.k}`)).filter(Boolean); // prettier-ignore
+            const haus = L0.filter((x) => x !== b && x.heim === b.heim).map((x) => x.vorname);
+            const q = (x) => x.toFixed(2);
+            const waffe = b.waffe;
+            return (
+                `Du heißt ${b.name}, bist ${Math.round(alter + seit)} Jahre alt und lebst in „${plan.name || "?"}" im Jahr ` +
+                `${Math.round(plan.jahr + seit)}; dein Werk: ${b.beruf}. In deinem Haus (Familie ${b.familie}) leben: ` +
+                `${haus.join(", ") || "nur du"}. Deine Freunde: ${
+                    fr
+                        .slice(0, 5)
+                        .map((x) => x.name)
+                        .join(", ") || "keine im Ort"
+                }. ` +
+                `Dein Ziel: ${z.ziel} (${z.art}, ${Math.round(z.fortschritt * 100)} %). Dein Können: Handwerk ${q(k.handwerk.koennen)} · ` +
+                `Tanz ${q(k.tanz.koennen)} · Kampf ${q(k.kampf.koennen)}.` +
+                (this._bewohnerLauf(S, b, "krank") ? " Du bist heute krank." : "") +
+                (waffe ? ` Du hältst die Wache, deine Waffe: ${waffe}.` : "")
+            );
+        }
+        throw new Error(`LEBENSLAUF: das Feld „${feld}" kennt das Gesetz nicht`);
     }
 
     // DIE GESTALTEN EINER SIEDLUNG: `BEWOHNER.gestalten` Genome aus dem Samen des Plans (beide Geschlechter im Wechsel), je
@@ -313,7 +498,7 @@ class AnazhRealm_siedlung_bewohner {
             // koerper `alterGeschlecht`)
             const gen = this._rollHumanoidGenome(`${S.plan.seed >>> 0}:${gi}`, { jahr: S.plan.jahr, gestalt: gi, von });
             gen.sex = kc.alterGeschlecht(gi % 2 ? 0.75 + gen.sex * 0.25 : gen.sex * 0.25, gen.jahre);
-            const ov = Object.assign(this._bewohnerTracht(this._dialsAusGenom(gen), T, tuch), {
+            const ov = Object.assign(this._bewohnerTracht(this._dialsAusGenom(gen), T, tuch, { x: S.ox, z: S.oz }), {
                 hairStyle: gen.schnitt,
                 hairLen: gen.haarLaenge,
                 hairVol: gen.haarFuelle,
@@ -362,7 +547,8 @@ class AnazhRealm_siedlung_bewohner {
         const tracht = this._bewohnerTracht(
             { topColor: P.topColor, bottomColor: P.bottomColor, shoeColor: P.shoeColor },
             T,
-            Object.keys(kc.CLOTH_COLORS)
+            Object.keys(kc.CLOTH_COLORS),
+            { x: S.ox, z: S.oz }
         );
         const dB = Object.assign({}, this._bewohnerBuch() || {}, tracht, { height: 1 });
         const dK = kc.leibRaumVorlage(Object.assign({}, P, dB));
@@ -370,9 +556,48 @@ class AnazhRealm_siedlung_bewohner {
         const keys = [2, 3].map((lod) => this._ofenMenschKey(dK, f.skin, f.hair, lod));
         return { dK, f, keys, bestellt: keys.map(() => false), tonZeile: 0, pose: null };
     }
-    // DIE TRACHT DER EPOCHE an einem Satz Dials: ihr Schnitt (fachwerk `kleidung`), die Farben des Genoms in ihre Farben
-    _bewohnerTracht(d, T, tuch) {
-        const ov = Object.assign(d, { top: T.top, bottom: T.bottom, shoes: T.shoes });
+    // DIE TRACHT DES TAGS an einem Satz Dials (leib-liest-satz, mensch.kopplung.leib 1): der Schnitt der Epoche (fachwerk
+    // `kleidung`) unter der Luft und dem Regen an seinem Ort `ort` ({x, z}, Pflicht: die Tracht ohne Ort bricht laut) — koerper
+    // `trachtDesTags`: die Luft um 6 Uhr an der Höhe des Orts (der Gelände-Kern `temperaturAus` zur Saison der Welt unter dem Wetter
+    // am Ort, `_wetterFeldAm`), die Lagen, die das Soll der Kleidung trifft; die Farben des Genoms in die Farben der Epoche. Bis hier
+    // trug jeder Bewohner den Schnitt der Epoche, ob Sommer, Winter oder Regen (Lagen-Anteil 0,889 in jedem). Gemerkt je Schnitt,
+    // Ort, Uhr, Saison und Wetter (die Liste ruft je Bewohner).
+    _bewohnerTracht(d, T, tuch, ort) {
+        const kc = window.__koerperCore;
+        if (!kc || typeof kc.trachtDesTags !== "function") return AnazhRealm._kernPflichtBruch("koerper:trachtDesTags");
+        const st = this.state;
+        if (!ort || !Number.isFinite(ort.x) || !Number.isFinite(ort.z))
+            throw new Error(
+                "BEWOHNER: die Tracht des Tags ohne ihren Ort (_bewohnerTracht liest Luft und Regen am Ort {x, z})"
+            );
+        const [x, z] = [ort.x, ort.z];
+        const wt = st.weatherTransition;
+        const fort = wt && wt.from && wt.to ? wt.progress : null;
+        let M = this._bewohnerTrachtMerk;
+        if (
+            !M ||
+            M.T !== T ||
+            M.x !== x ||
+            M.z !== z ||
+            M.t !== st.spielZeit ||
+            M.phase !== st.seasonPhase ||
+            M.w !== st.weather ||
+            M.fort !== fort
+        ) {
+            const w = this._wetterFeldAm(x, z);
+            const grad = globalThis.__gelaendeCore.temperaturAus(
+                this._temperaturFeld(this.getTerrainHeightAt(x, z)),
+                st.seasonPhase,
+                kc.LEIB_SATZ.tracht.uhr,
+                w,
+                this._luftmasseWaerme(x, z, 0)
+            );
+            M = this._bewohnerTrachtMerk = { T, x, z, t: st.spielZeit, phase: st.seasonPhase, w: st.weather, fort };
+            M.k = kc.trachtDesTags(T, grad, w.rain);
+            M.grad = grad;
+            M.regen = w.rain;
+        }
+        const ov = Object.assign(d, { top: M.k.top, bottom: M.k.bottom, shoes: M.k.shoes });
         for (const k of ["topColor", "bottomColor", "shoeColor"])
             if (!T.farben.includes(ov[k])) ov[k] = T.farben[Math.max(0, tuch.indexOf(ov[k])) % T.farben.length];
         return ov;
@@ -436,7 +661,8 @@ class AnazhRealm_siedlung_bewohner {
                     shoeColor: gen.shoeColor,
                 },
                 S.plan.kleidung,
-                tuch
+                tuch,
+                { x: S.ox, z: S.oz }
             );
             b.farben = { skinTone: d.skinTone, hairColor: d.hairColor, topColor: d.topColor, bottomColor: d.bottomColor, shoeColor: d.shoeColor }; // prettier-ignore
             const f = this._menschGussFarben(d);
@@ -461,6 +687,24 @@ class AnazhRealm_siedlung_bewohner {
             ];
             b.satzZeilen = [b.tonZeilen[0], R.tonZeile];
         }
+    }
+    // DER LEIB, DEN DER BEWOHNER ZEIGT (stimme-leib, Gebot 4 — was das Ohr hört, kommt aus dem Leib, den das Auge sieht): die Höhe
+    // seines Genoms (8 · kh: `groesse` skaliert seine Gestalt auf sie), das Geschlecht seiner GESTALT (die Form des Weichen, in der
+    // er gegossen steht — Brust, Hüfte, Schulter, `G.dK`; an ihr ist das Stimm-Gesetz geeicht, klang-core STIMME.bezug sex 0,125
+    // nach Peterson & Barney 1952: f0 Mann 124–139 Hz, Frau 208–235 Hz) und die Jahre seines Lebenslaufs (`_bewohnerJahre`, = `b.alter`:
+    // sein Wuchs, seine Beine und sein Haar tragen sie; die Gestalt steht in derselben Lebensphase, koerper `alterAbstand`). Keine
+    // Kopie am Satz: die Gestalt liest er je Frage über seine Siedlung (`sied`) und die EINE Zuordnung `b.gestalt` (`_bewohnerGenome`).
+    // Ohne Gestalt kein Leib — ein benannter Bruch, nie der Rückfall auf den Wurf des Genoms. Bis stimme-leib las die Stimme
+    // `b.genom.sex` (ein Mann mit Gestalt sex 0,19 sprach mit 0,46): am Dorf der Zelle −4,−4 sprachen 15 von 28 Erwachsenen ±15 %
+    // nach der Tafel (max 65,1 %), danach 22 von 28 (max 20,8 %: der Rest ist das Gesetz, `stimmLeib`). Leser: die Stimme
+    // (`_bewohnerLaut`), die Klasse im Spiel (`_spielProgramm`).
+    _bewohnerZeigt(b) {
+        const G = b && b.sied && b.sied.gestalten ? b.sied.gestalten[b.gestalt] : null;
+        if (!b || !b.genom || !G || !G.gen || !Number.isFinite(G.gen.sex))
+            throw new Error(
+                `BEWOHNER: ${b && b.seed} trägt keine Gestalt seiner Siedlung (gestalt ${b && b.gestalt}) — kein Leib, den er zeigt`
+            );
+        return { hoeheM: 8 * b.genom.kh, sex: G.gen.sex, jahre: b.genom.jahre };
     }
 
     // DIE LISTE DER BEWOHNER (einmal je Siedlung, wenn ihre Häuser stehen): je stehendem Haus (der Bau mit dem Samen des
@@ -570,19 +814,26 @@ class AnazhRealm_siedlung_bewohner {
         // Netz und ihre Längen merkt der Grund selbst (`_bewohnerTuerAm`, `_bewohnerAnTuer`)
         const grundVon = () => S.netzGrund || (S.netzGrund = realm._wegeNetzGrund(plan, S.ox, S.oz));
         let freiKnoten = null;
-        const frei = function* (x, z, amRand = true, tuer = null) {
+        // JEDER ORT SEINES TAGS IST EIN GANG (`seine`: die Stände des Menschen, für den `standAm` eben stellt — sein Heim, sein
+        // Platz, jeder schon gebundene): der neue liegt `gangM` von jedem, sonst ist die Wende seines Plans kein Weg. Bis hier
+        // trennte die Stände nur der Raum (`raumM`, je zwei Stände der Liste): die Station des Wirts im Ring seines Hauses
+        // stand 1,54 m vor seinem Heim-Stand, Werk und Abend lagen einen Schritt auseinander (Steintal 5 von 89, Stadt 21 von
+        // 1 391; gate:kreatur-takt bewohner: 3 Wege des Tags, Soll 4–10)
+        let seine = null;
+        const frei = function* (x, z, amRand = true, tuer = null, bauten = false) {
             const [ix, iz] = [Math.floor(x / BW.raumM), Math.floor(z / BW.raumM)];
             for (let i = -1; i <= 1; i++)
                 for (let j = -1; j <= 1; j++)
                     for (let n = 0, l = belegt.get(raumZelle(ix + i, iz + j)) || []; n < l.length; n += 2)
                         if ((l[n] - x) ** 2 + (l[n + 1] - z) ** 2 < BW.raumM * BW.raumM) return false;
+            for (const p of seine || []) if (p && (p.x - x) ** 2 + (p.z - z) ** 2 < BW.gangM * BW.gangM) return false;
             if (amRand && amWeg(x, z)) return false;
             // (kein Stand in einem Stück des Platzes: der Tritt eines Marktstands, der Kreis eines Brunnens — aus dem PLAN, die
             // Stücke selbst stehen erst mit dem Erlebnis des Dorfs; an stadt-voll lagen 30 Stände in einem, fachwerk `imPlatzStueck`)
             if (!ohneStueck(x, z)) return false;
             const g = realm._imGrundriss(x, z, BW.saumM);
             const q = { x, z };
-            if (g === "haus" || g === "bau" || !realm._landAt(x, z, 0.2) || realm._bewohnerWand(q, q, true))
+            if (g === "haus" || g === "bau" || !realm._landAt(x, z, 0.2) || realm._bewohnerWand(q, q, true, 0, bauten))
                 return false;
             // DER STAND HÄNGT AM NETZ (siedlung.K3): am Hang lag der Stand des Besuchs hinter dem Haus, dessen Tür er besuchte —
             // frei, Land, ohne Wand, und keiner der `anschlussN` nächsten Knoten in gerader Linie frei (das Start-Dorf am Hang,
@@ -604,7 +855,7 @@ class AnazhRealm_siedlung_bewohner {
                 return !!e && realm._bewohnerAnTuer(G, { tuerVor: tuer }, q, e.i);
             }
             for (const c of (naheKnoten || (naheKnoten = knotenRaster(knoten)))(x, z, BW.anschlussN)) {
-                if (!realm._bewohnerWand(q, c.k)) return true;
+                if (!realm._bewohnerWand(q, c.k, false, 0, bauten)) return true;
                 yield;
             }
             return false;
@@ -651,9 +902,9 @@ class AnazhRealm_siedlung_bewohner {
             for (const amRand of [true, false])
                 for (let v = 0; v < 40; v++) {
                     const L = vorn;
-                    const P = L[Math.min(L.length - 1, Math.floor(g.axis("ms" + v) * L.length))];
-                    const a = (g.axis("ma" + v) * 2 - 1) * P.halb[0];
-                    const b = (g.axis("mb" + v) * 2 - 1) * P.halb[1];
+                    const P = L[Math.min(L.length - 1, Math.floor(g.axis(`${v}:stand:markt`) * L.length))];
+                    const a = (g.axis(`${v}:quer:markt`) * 2 - 1) * P.halb[0];
+                    const b = (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
                     const [lx, lz] = [P.x + P.qx * a + P.fx * b, P.z + P.qz * a + P.fz * b];
                     const [x, z] = [S.ox + lx, S.oz + lz];
                     if (!FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) && (yield* frei(x, z, amRand))) {
@@ -685,8 +936,8 @@ class AnazhRealm_siedlung_bewohner {
             // erst am Rand der Gassen (Platz, sein Rand, die Gassen an ihm), dann auch in ihnen
             for (const amRand of [true, false]) {
                 for (let v = 0; v < 64; v++) {
-                    const lx = (g.axis("px" + v) * 2 - 1) * pz.ex;
-                    const lz = (g.axis("pz" + v) * 2 - 1) * pz.ez;
+                    const lx = (g.axis(`${v}:quer:platz`) * 2 - 1) * pz.ex;
+                    const lz = (g.axis(`${v}:laengs:platz`) * 2 - 1) * pz.ez;
                     const x = mx + lx * pc + lz * ps;
                     const z = mz - lx * ps + lz * pc;
                     if (yield* frei(x, z, amRand)) return stand(x, z, zurMitte(x, z), amRand);
@@ -696,7 +947,7 @@ class AnazhRealm_siedlung_bewohner {
                     const rand = 0.6 + ((v >> 5) / 5) * BW.platzRandM * 0.5;
                     const ex = pz.ex + rand;
                     const ez = pz.ez + rand;
-                    let u = g.axis("pr" + v) * 4 * (ex + ez);
+                    let u = g.axis(`${v}:rand:platz`) * 4 * (ex + ez);
                     let lx;
                     let lz;
                     if (u < 2 * ex) [lx, lz] = [u - ex, ez];
@@ -726,8 +977,8 @@ class AnazhRealm_siedlung_bewohner {
                         const fernZ = Math.max(0, Math.min(...kz) - pz.ez, -pz.ez - Math.max(...kz));
                         if (Math.hypot(fernX, fernZ) > BW.platzRandM + (rd.w || 3) / 2 + 0.81) continue;
                         for (let v = 0; v < 12; v++) {
-                            const t = g.axis("gt" + i + ":" + v);
-                            const sd = g.axis("gs" + i + ":" + v) < 0.5 ? -1 : 1;
+                            const t = g.axis(`${i}:${v}:lauf:gasse`);
+                            const sd = g.axis(`${i}:${v}:seite:gasse`) < 0.5 ? -1 : 1;
                             const qx = S.ox + a.x + (e.x - a.x) * t;
                             const qz = S.oz + a.z + (e.z - a.z) * t;
                             const o = (rd.w || 3) / 2 + 0.8;
@@ -780,8 +1031,8 @@ class AnazhRealm_siedlung_bewohner {
             const c = Math.cos(F.phi || 0);
             const s = Math.sin(F.phi || 0);
             for (let v = 0; v < 32; v++) {
-                const lx = (g.axis("fx" + v) * 2 - 1) * F.ex * 0.85;
-                const lz = (g.axis("fz" + v) * 2 - 1) * F.ez * 0.85;
+                const lx = (g.axis(`${v}:quer:feld`) * 2 - 1) * F.ex * 0.85;
+                const lz = (g.axis(`${v}:laengs:feld`) * 2 - 1) * F.ez * 0.85;
                 const x = S.ox + F.cx + lx * c - lz * s;
                 const z = S.oz + F.cz + lx * s + lz * c;
                 if (yield* frei(x, z)) return nimm({ x, z, blick: g.axis("fdreh") * Math.PI * 2 });
@@ -812,7 +1063,14 @@ class AnazhRealm_siedlung_bewohner {
         // jeder mit seinem Angebot) und der Stand eines Menschen an einem Ort: am eigenen Haus die Station (ein zweiter Stand
         // vor der Tür), an einem fremden der Ring am Rand der Gasse, auf dem Platz sein Stand dort, im Acker ein Stand in ihm
         const tuerVon = new Map(tueren.map((T) => [T.si, T]));
-        const orte = KC.tagesOrte(plan, (si) => tuerVon.has(si));
+        // DAS UFER DES ORTS (rollen-des-tages, koerper `tagesOrte` wild.ufer): wo der Ort seinen Steg hat — der Anleger
+        // (`_anlegerOrt`, Karte 2 planet.kopplung.siedlungslage#1: die erste nasse Stelle, an der das Wasser das Boot trägt), sein
+        // Land-Ende plan-lokal; liegt dort kein Anleger, hat der Ort kein Ufer und keinen Fischer
+        const anl =
+            this._anleger && this._anleger.has("dorf:" + S.key) ? this._anleger.get("dorf:" + S.key) : undefined;
+        const steg = anl === undefined ? this._anlegerOrt(S.ox, S.oz) : anl && anl.a;
+        const wild = steg && steg.a ? { ufer: { x: steg.a.x - S.ox, z: steg.a.z - S.oz } } : null;
+        const orte = KC.tagesOrte(plan, (si) => tuerVon.has(si), wild);
         const ortVon = new Map(orte.map((o, i) => [o.slot, i]));
         // KEIN ZIEL OHNE PLAN (tetrapoda `wegTeile` über den Grund des Wege-Netzes, `_wegeNetzGrund`): der Teil, an dem ein Stand
         // hängt — sein nächster frei erreichter Knoten, die Frage von `_bewohnerAnschluss`; zerfällt das Netz des Plans, trägt
@@ -853,12 +1111,26 @@ class AnazhRealm_siedlung_bewohner {
             // Plans GEHT, nie nach der Luftlinie (pendler-anschluss)
             wegZu = KC.tagesWege(TC, orte, NG, S.ox, S.oz, (o, i) => ortAm[i]);
         };
-        const standAm = function* (g, i, heimI, platz) {
+        // der Stand des Menschen P am Ort i, einen Gang von jedem seiner Stände (`seine`). Am Platz ohne freien Markt-Stand ein
+        // eigener Stand auf dem Platz (`platzStand`): bis hier stand er dort, wo ihn der Morgengang hinstellte — sein Werk am
+        // Platz WAR sein Platz-Stand (Steintal 22 Kinder), das Spiel nach dem Morgen am Markt kein Weg. Trägt auch der Platz
+        // keinen mehr, bleibt er an seinem Stand vom Morgen; ein voller Platz bleibt voll (`platzVoll`: die Liste stellt nur
+        // hinzu) — an stadt-voll suchte sonst jedes der 208 Kinder vergebens den ganzen Platz ab (die Liste 6,1 → 8,5 s)
+        let platzVoll = false;
+        const standAm = function* (P, i) {
             const o = orte[i];
-            if (o.art === "platz") return (yield* marktStand(g)) || platz;
-            if (o.art === "feld") return yield* feldStand(g, plan.felder[o.feld]);
-            const T = tuerVon.get(o.slot);
-            return yield* ringStand(g, i === heimI ? "w" : "o" + i, T.ex, T.ez, T.ux, T.uz, null, i !== heimI, { x: T.tx, z: T.tz }); // prettier-ignore
+            seine = [P.heim, P.platz, ...P.am.values()];
+            try {
+                if (o.art === "platz") {
+                    const st = (yield* marktStand(P.g)) || (platzVoll ? null : yield* platzStand(P.g));
+                    return st || ((platzVoll = true), P.platz);
+                }
+                if (o.art === "feld") return yield* feldStand(P.g, plan.felder[o.feld]);
+                const T = tuerVon.get(o.slot);
+                return yield* ringStand(P.g, i === P.heimI ? "w" : "o" + i, T.ex, T.ez, T.ux, T.uz, null, i !== P.heimI, { x: T.tx, z: T.tz }); // prettier-ignore
+            } finally {
+                seine = null;
+            }
         };
         // DIE BINDUNG (der Kern wählt, `tagesBindung`): je Bedürfnis `namen` der Ort des Menschen P; der Wirt stellt den Stand
         // (je Ort einen, `am`) — trägt ein Ort keinen freien mehr oder hängt sein Stand an einem anderen Teil des Netzes (`voll`),
@@ -866,13 +1138,13 @@ class AnazhRealm_siedlung_bewohner {
         // Tisch drinnen die Tür (koerper-core `tagesPlan`). Liefert (wo) → sein Stand dort oder null.
         const binden = function* (P, namen) {
             for (let v = 0, neu = true; neu && v < 8; v++) {
-                P.bind = KC.tagesBindung(TC, P.same, P.rolle, P.heimI, orte, (o, i) => P.voll.has(i) || (i !== P.heimI && ortTeil[i] !== P.heimTeil), wegZu); // prettier-ignore
+                // (`freund`: ein Haus, das Besuch bietet, nimmt ihn nur, wenn dort einer der Seinen wohnt — unten, der Besuch)
+                P.bind = KC.tagesBindung(TC, P.same, P.rolle, P.heimI, orte, (o, i) => P.voll.has(i) || (i !== P.heimI && ortTeil[i] !== P.heimTeil) || (P.freund && i !== P.heimI && o.bietet && o.bietet.besuch > 0 && !P.freund.has(i)), wegZu, P.jahre); // prettier-ignore
                 neu = false;
                 for (const wo of namen) {
                     const i = P.bind[wo];
                     if (i < 0 || P.am.has(i) || (i === P.heimI && wo !== "werk")) continue;
-                    const st =
-                        i === P.heimI && P.rolle === "wohnhaus" ? null : yield* standAm(P.g, i, P.heimI, P.platz);
+                    const st = i === P.heimI && P.rolle === "wohnhaus" ? null : yield* standAm(P, i);
                     P.am.set(i, st);
                     if (i !== P.heimI && (!st || teilVon(st) !== P.heimTeil)) neu = P.voll.add(i);
                 }
@@ -907,11 +1179,13 @@ class AnazhRealm_siedlung_bewohner {
                 S.listeRest--;
                 const g = this._rollGenome(`${plan.seed >>> 0}:${si}:${k}`, "bewohner");
                 // SEIN ALTER (koerper ALTER_GESETZ: die Epoche des Plans, sein Platz im Haushalt — die erste Person erwachsen): wer
-                // jünger ist als kindJ, trägt die Rolle des Kinds (TAGES_GESETZ.rollen.kind: das Spiel vor der Tür, kein Werk)
+                // jünger ist als kindJ, trägt die Rolle des Kinds (TAGES_GESETZ.rollen.kind: das Spiel; sein Alter geht in die Bindung — das fleißige hilft am Werk seines Hauses erst ab kindHilftAbJ)
                 const epoche = { jahr: plan.jahr, rang: k, n };
-                const kind =
-                    this._bewohnerJahre(this._rollGenome(`${plan.seed >>> 0}:${si}:${k}`, "humanoid"), epoche) <
-                    KC.ALTER_GESETZ.kindJ;
+                const jahre = this._bewohnerJahre(
+                    this._rollGenome(`${plan.seed >>> 0}:${si}:${k}`, "humanoid"),
+                    epoche
+                );
+                const kind = jahre < KC.ALTER_GESETZ.kindJ;
                 const heim = yield* ringStand(g, "", ex, ez, ux, uz, null, false, { x: tx, z: tz });
                 if (!heim) {
                     this._bruchMelden(
@@ -919,11 +1193,31 @@ class AnazhRealm_siedlung_bewohner {
                     );
                     continue;
                 }
-                geboren.push({ sl, si, k, g, rolle: kind ? "kind" : rolle, epoche, tuer, vor, ein, heimI, heim, platz: yield* platzStand(g) }); // prettier-ignore
+                geboren.push({ sl, si, k, g, rolle: kind ? "kind" : rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz: null }); // prettier-ignore
             }
         }
+        // DER STAND AM MARKT GEHT ZUERST AN DEN EINKÄUFER (tages-gesetz, koerper `tagesEinkaeufer`): je Haushalt — die Leute hinter
+        // EINER Tür — steht erst der, den der Kern zum Einkauf am Markt-Morgen wählt (nach der Rolle seines Hauses; `_einkaufAnlegen`
+        // wählt nach der letzten Rolle neu, unter denen mit Stand), dann jeder andere in der Reihe der Türen. Der Platz trägt nur so
+        // viele Stände, wie Raum ist (`platzStand`, an stadt-voll 377 für 1 356 Menschen); bis hier nahm ihn die Reihe der Türen,
+        // und von 295 Einkäufern standen 221 ohne Stand am Markt: sie kauften nie (um 8 Uhr 11 im Akt einkauf statt ≈ 40).
+        if (typeof KC.tagesEinkaeufer !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesEinkaeufer");
+        const jeTuer = new Map();
+        for (const P of geboren) {
+            const L = jeTuer.get(P.tuer);
+            if (L) L.push(P);
+            else jeTuer.set(P.tuer, [P]);
+        }
+        const zuerst = new Set();
+        for (const L of jeTuer.values()) {
+            const glieder = L.map((P) => ({ same: Math.floor(P.g.axis("tag") * 4294967296) >>> 0, rolle: P.rolle }));
+            const w = KC.tagesEinkaeufer(glieder);
+            if (w >= 0) zuerst.add(L[w]);
+        }
+        for (const P of zuerst) P.platz = yield* platzStand(P.g);
+        for (const P of geboren) if (!zuerst.has(P)) P.platz = yield* platzStand(P.g);
         yield* anschliessen();
-        for (const { sl, si, k, g, rolle, epoche, tuer, vor, ein, heimI, heim, platz } of geboren) {
+        for (const { sl, si, k, g, rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz } of geboren) {
             yield;
             const same = Math.floor(g.axis("tag") * 4294967296) >>> 0;
             // DIE BINDUNG (`binden`): das Werk, der Tisch, der Abend — der Besuch folgt, wenn jeder steht
@@ -931,11 +1225,14 @@ class AnazhRealm_siedlung_bewohner {
                 g,
                 same,
                 rolle,
+                jahre,
                 heimI,
+                heim,
                 heimTeil: teilVon(heim),
                 platz,
                 am: new Map(),
                 voll: new Set(),
+                freund: null,
                 bind: null,
             };
             const ort = yield* binden(P, ["werk", "mahl", "abend"]);
@@ -955,27 +1252,44 @@ class AnazhRealm_siedlung_bewohner {
             // `_bewohnerGehen`, `_bewohnerSchritt`, `_gaitTick`) · am Steuer (`_verkehrAnlegen`) · sein Bestand (`_bestandAnlegen`).
             const u = undefined;
             // prettier-ignore
-            liste.push({
+            // (der Lebenslauf: seine Siedlung `sied` und die EINE Tafel `BEWOHNER_SATZ` — jedes ihrer Felder rechnet beim Lesen)
+            const satz = {
+                    sied: S,
                     heim: sl.seed >>> 0, rolle, beruf, same, epoche,
-                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null },
+                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), besuch: null, spiel: null, einkauf: null, hilft: !!bind.hilft, streife: null },
                     seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
-                    genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, satzOrt: u,
+                    genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
                     blick: u, begegnet: u, kopfY: u,
                     ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u,
-                    drehen: u, platz: u, weichen: null,
+                    drehen: u, platz: u, weichen: null, brand: null, gegner: null,
+                    ortI: null, wegeM: null, kette: null,
                     weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
                     tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
-                    wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null,
-                });
+                    wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
+                };
+            liste.push(Object.defineProperties(satz, AnazhRealm.BEWOHNER_SATZ));
             besuche.push(P);
         }
         for (const [i, b] of liste.entries()) {
             yield;
             S.listeRest--;
             // DER BESUCH (koerper-core `tagesBindung`: die Tür eines anderen Hauses, `besuchFernM` fern von seiner Tür und seinem
-            // Markt) — gebunden, wenn jeder seinen Stand vor der eigenen Tür, am Platz und am Werk hat (er nimmt keinem den Platz)
-            b.orte.besuch = (yield* binden(besuche[i], ["besuch"]))("besuch");
+            // Markt) — gebunden, wenn jeder seinen Stand vor der eigenen Tür, am Platz und am Werk hat (er nimmt keinem den Platz).
+            // DER BESUCH GILT DEN SEINEN (mensch.geist.netz#1, bewohner-satz): nur ein Haus, in dem einer seiner Sympathie-Gruppe
+            // wohnt (`b.freunde`, der Lebenslauf) — unter ihnen wählt der Kern wie bisher nach Weg und Angebot. Bis hier wählte er
+            // jedes Haus fern von Heim und Platz: am Messstand Steintal 0 von 89 Besuchen bei einem Bekannten.
+            // DIE SCHICHTEN DES BESUCHS (Dunbar: 15 · 50 · 150, LEBENSLAUF.freunde.schichten): wohnt keiner der Sympathie-Gruppe in
+            // einem Haus, das der Kern fern genug nennt, gilt der Besuch der nächsten Schicht. Bis hier blieb er dann ohne Besuch
+            // und ging einen Weg weniger (CI voll 11/18: Steintal gasthaus #419347 3 Wege, Soll 4–10; main 4).
+            const P = besuche[i];
+            for (const n of AnazhRealm.LEBENSLAUF.freunde.schichten) {
+                P.freund = new Set();
+                for (const f of this._bewohnerLauf(S, b, "kreis", n))
+                    if (ortVon.has(f.si)) P.freund.add(ortVon.get(f.si));
+                b.orte.besuch = (yield* binden(P, ["besuch"]))("besuch");
+                if (b.orte.besuch) break;
+            }
         }
         // JEDER STAND TRÄGT SEINEN HÄNDLER (w28-stadt-grammatik; koerper TAGES_GESETZ.rollen.haendler, fachwerk `platzAnziehung`
         // „haendler"): je Stand des Plans EIN Bewohner mit der Rolle des Händlers — sein Werk ist der Punkt hinter der Theke,
@@ -1011,6 +1325,188 @@ class AnazhRealm_siedlung_bewohner {
                 stand: P.stand,
             };
         }
+        // DIE WACHE (mensch.macht.recht#1, bewohner-satz; koerper TAGES_GESETZ.rollen.waechter · nachtwaechter): je Posten ein Wächter
+        // am Tag und einer in der Nacht. Die Zahl der Posten ist das Band des Lebenslaufs (LEBENSLAUF.wache: ein Posten je `jeKoepfe`
+        // Köpfe, die ummauerte Siedlung mindestens einen), ihre Orte nennt der Plan: das erste Tor der Mauer, der Platz, die
+        // übrigen Tore, dann wieder der Platz. Gewählt wie der Händler: der Erwachsene, dessen Tür dem Posten am nächsten liegt (wer
+        // im Wohnhaus wohnt vor dem Werk eines Hauses, nie die ersten zwei eines Hauses der Stadt); sein Werk ist sein Stand am
+        // Posten, seine Waffe trägt der Lebenslauf (`waffe`, die Hand: `_stoffstromHand`). Bis hier trug kein Bewohner die Rolle,
+        // die das Gesetz des Tags kennt: am Messstand Steintal (89 Köpfe, vier Tore) 0 Wachen.
+        const WL = AnazhRealm.LEBENSLAUF.wache;
+        const tore = [];
+        for (const t of (plan.mauer && plan.mauer.gates) || []) {
+            const R = plan.mauer.R || 0;
+            const [gx, gz] = Number.isFinite(t.x) ? [t.x, t.z] : [Math.cos(t.th) * R, Math.sin(t.th) * R];
+            const l = Math.hypot(gx, gz);
+            if (!(l > WL.torInnenM)) continue;
+            const k = 1 - WL.torInnenM / l;
+            tore.push({ x: S.ox + gx * k, z: S.oz + gz * k, fort: Math.atan2(gx, gz) });
+        }
+        const amPlatz = pz ? { x: S.ox + pz.cx, z: S.oz + pz.cz } : null;
+        const posten = [...tore.slice(0, 1), ...(amPlatz ? [amPlatz] : []), ...tore.slice(1)];
+        const nPosten = Math.max(tore.length ? 1 : 0, Math.round(liste.length / WL.jeKoepfe));
+        // DER POSTEN IM FREIEN IST EINE FUNKTION VON PLAN UND BAUTEN (jaeger-stand): sein Wurf fragt nur die Bauten (`frei` mit
+        // `bauten`), die Natur richtet der Stand selbst vom Ursprung (`_bewohnerStandPruefen`). Bis hier las der Wurf das
+        // Blocker-Netz, wie es beim Werk der Liste stand: die erste Liste gab dem Jäger am Revier den Ursprung 118,2/−192,3 (Stufe 1
+        // des Rings), jede Liste nach der Abwesenheit 114,8/−186,1 (Stufe 4; gate:kreatur-takt bewohner, Wiederkehr 4 von 1424
+        // über ±2 m, max 8,589 m, jaeger #773347 — unter swiftshader wanderte die Zahl, 5 × 11,513 m).
+        // DER STAND LIEGT AN EINER SÄULE MIT EINEM BODEN, DEN JEDER GANG ERREICHT: der Stand trägt den Boden, auf den die Ankunft
+        // ihn stellt (die Oberkante der Säule, `_bewohnerStellen`), nur wenn der Gang dort ankommt — von JEDEM Knoten, an dem der
+        // Leib anschließen kann (die `anschlussN` nächsten des Grunds mit einer Geraden frei von Bauten: unter ihnen wählt
+        // `_bewohnerAnschluss`, sobald der Wald steht), Schritt für Schritt (`WL.ring.schrittM`, der Halt des Grunds) auf dem
+        // Boden, den jeder Schritt liest (`_koerperBodenUnter` ab der Sohle des letzten: in der Luft abwärts zum nächsten Boden,
+        // im Fels die Säule — der Leser von `_bewohnerSchritt`). Bis hier ging ein gerader Zwilling von EINEM Knoten
+        // (`_bewohnerTuerAm`): der Leib kam 90 m über Land von einem anderen, fiel an der Kante der Schlucht auf ihren Grund und
+        // stand unter dem Überhang (Sohle 36,17 m, Säule 45,14 m: „Stand nach dem Gang“ 8965 mm). Der gerückte Stand hält dasselbe
+        // (`gilt`): vom Boden des Ursprungs erreicht der Gang seinen Boden. Die erste Wand fragte jeden Meter bis 64 m unter dem
+        // Stand nach Fels — sie verwarf jede Höhle im Grund und mit ihr den Posten am Tor der Stadt (zielplan: „der Posten 0 in
+        // Villaalto — kein freier Stand“); die zweite fragte nur den Boden des Ankers — das Revier liegt oben, der Jäger kam von unten
+        const bodenGang = (ax, az, y, ex, ez, h) => {
+            const n = Math.max(1, Math.ceil(Math.hypot(ex - ax, ez - az) / WL.ring.schrittM));
+            for (let i = 1; i <= n && Number.isFinite(y); i++)
+                y = realm._koerperBodenUnter(ax + ((ex - ax) * i) / n, y, az + ((ez - az) * i) / n);
+            return !(Math.abs(y - h) > AnazhRealm.PLAYER_STEP_UP);
+        };
+        const erreicht = function* (x, z) {
+            const h = realm._koerperBodenUnter(x, NaN, z);
+            if (!Number.isFinite(h)) return false;
+            const q = { x, z };
+            for (const c of (NG.raster || (NG.raster = knotenRaster(NG.knoten)))(x, z, BW.anschlussN)) {
+                if (realm._bewohnerWand(q, c.k, false, 0, true)) continue;
+                if (!bodenGang(c.k.x, c.k.z, realm._koerperBodenUnter(c.k.x, NaN, c.k.z), x, z, h)) return false;
+                yield;
+            }
+            return true;
+        };
+        const postenStand = function* (g, P) {
+            for (let v = 0; v < WL.ring.alle; v++) {
+                const r = WL.ring.r0M + Math.floor(v / WL.ring.jeStufe) * WL.ring.stufeM;
+                const a = g.axis(`${v}:postenstand`) * 2 * Math.PI;
+                const [x, z] = [P.x + Math.cos(a) * r, P.z + Math.sin(a) * r];
+                // am Tor sieht er hinaus
+                if ((yield* frei(x, z, true, null, true)) && (yield* erreicht(x, z))) {
+                    const h = realm._koerperBodenUnter(x, NaN, z);
+                    const gilt = (qx, qz) => bodenGang(x, z, h, qx, qz, realm._koerperBodenUnter(qx, NaN, qz));
+                    return nimm({ x, z, blick: P.fort, anker: { x: P.x, z: P.z }, gilt });
+                }
+                yield;
+            }
+            return null;
+        };
+        // DIE RUNDE DER WACHE (rollen-des-tages, koerper `tagesStreife`): die Punkte ihres Reviers sind Knoten des Netzes, das man
+        // geht (`S.netzGrund`), gewählt nach dem Weg vom Posten über das Netz (tetrapoda `wegLaengen` vom Knoten des Postens, je
+        // Knoten einmal gemessen) — je Punkt ein Stand am Rand der Gasse (`postenStand`, der Blick fort vom Posten)
+        const laengen = new Map();
+        const lang = (i) => laengen.get(i) || laengen.set(i, TC.wegLaengen(NG.knoten.length, NG.kanten, i)).get(i);
+        const wegPkt = (a, c) => {
+            const [A, C] = [realm._bewohnerTuerAm(NG, a), realm._bewohnerTuerAm(NG, c)];
+            return A && C ? A.d + lang(A.i)[C.i] + C.d : Infinity;
+        };
+        for (let pi = 0; pi < nPosten && posten.length; pi++) {
+            const P = posten[pi % posten.length];
+            for (const rolle of WL.rollen) {
+                // am Platz hält ihn, wer dort schon steht: sein Stand ist der, den ihm das Gesetz des Platzes gab (`platzStand` — der
+                // Platz der Stadt ist voll, wenn die Wache gewählt wird); am Tor ein freier Stand im Ring um den Posten
+                const amPl = P === amPlatz;
+                let [wer, dMin, guete] = [null, Infinity, 0];
+                for (const b of liste) {
+                    if (b.rolle === "kind" || b.rolle === "haendler" || WL.rollen.includes(b.rolle)) continue;
+                    const q = amPl ? b.orte.platz : b.orte.tuer;
+                    if (!q || +b.seed.split(":")[2] < frueh) continue;
+                    // DIE WACHE RÜCKT AUS IHREM BAU AUS (rollen-des-tages, megastadt#1): wer im Bau der Wache wohnt (fachwerk
+                    // BAU_NUTZUNG.wache, die Hauptwache: 4 Personen) geht vor jedem anderen auf Posten — bis hier wählte das Gesetz
+                    // den Wächter aus dem Wohnhaus nächst dem Posten, und keiner rückte aus der Wache aus
+                    const g = b.rolle === "wache" ? 3 : b.rolle === "wohnhaus" ? 2 : 1;
+                    const d = Math.hypot(q.x - P.x, q.z - P.z);
+                    if (g > guete || (g === guete && d < dMin)) [wer, dMin, guete] = [b, d, g];
+                }
+                const st = wer && (amPl ? wer.orte.platz : yield* postenStand(this._rollGenome(wer.seed, "posten"), P));
+                if (!st) {
+                    this._bruchMelden(`BEWOHNER: der Posten ${pi} in „${plan.name || "?"}" — ${wer ? "kein freier Stand" : "keiner trägt ihn"}`); // prettier-ignore
+                    continue;
+                }
+                wer.rolle = wer.beruf = rolle;
+                wer.orte.werk = st;
+                const an = realm._bewohnerTuerAm(NG, st);
+                const ks = KC.tagesStreife(NG.knoten, st, rolle, an ? (i) => an.d + lang(an.i)[i] : null);
+                const runde = [];
+                for (const [k, i] of ks.entries()) {
+                    const K = NG.knoten[i];
+                    const s = yield* postenStand(this._rollGenome(wer.seed, "streife:" + k), { x: K.x, z: K.z, fort: Math.atan2(K.x - st.x, K.z - st.z) }); // prettier-ignore
+                    if (s) runde.push(s);
+                }
+                if (!runde.length) this._bruchMelden(`BEWOHNER: der Posten ${pi} in „${plan.name || "?"}" — keine Runde (kein Punkt des Netzes um ihn)`); // prettier-ignore
+                wer.orte.streife = runde;
+            }
+        }
+        // DER JÄGER UND DER FISCHER (rollen-des-tages, koerper TAGES_GESETZ.rollen.jaeger · fischer, `tagesJagdWahl`): je Ort des
+        // Plans, der eine Tat anbietet (`werkAm`: das Revier hinter dem Saum der Äcker, das Ufer am Steg), so viele Haushalte, wie das
+        // Gesetz nennt — je der erste Erwachsene eines Wohnhauses (nie die ersten zwei eines Hauses der Stadt), dessen Tür dem Ort am
+        // nächsten liegt; sein Werk ist sein Stand dort (`postenStand`, den Blick hinaus). Bis hier trug kein Bewohner eine Rolle, die
+        // jagt oder fischt: 0 Jäger in 8 Saaten.
+        const RO = KC.TAGES_GESETZ.rollen;
+        const nHaus = new Set(liste.map((b) => b.orte.tuer)).size;
+        for (const [rolle, R] of Object.entries(RO)) {
+            const o = R.tat && R.werkAm && orte.find((x) => x.art === R.werkAm); // (die Rolle mit Tat — nie der Kaufmann am Platz)
+            if (!o) continue;
+            const P = { x: S.ox + o.x, z: S.oz + o.z, fort: Math.atan2(o.x, o.z) };
+            const erster = new Map();
+            for (const b of liste)
+                if (b.rolle === "wohnhaus" && +b.seed.split(":")[2] >= frueh && !erster.has(b.orte.tuer)) erster.set(b.orte.tuer, b); // prettier-ignore
+            const kand = [...erster.values()];
+            for (const wer of KC.tagesJagdWahl(
+                kand.map((b) => b.orte.tuer),
+                nHaus,
+                P
+            ).map((i) => kand[i])) {
+                const st = yield* postenStand(this._rollGenome(wer.seed, rolle), P);
+                if (!st) {
+                    this._bruchMelden(
+                        `BEWOHNER: ${R.werkAm} in „${plan.name || "?"}" — kein freier Stand für ${rolle}`
+                    );
+                    continue;
+                }
+                wer.rolle = wer.beruf = rolle;
+                wer.orte.werk = st;
+            }
+        }
+        // DIE WEGE SEINES TAGS (die Ankunft zur Stunde, koerper `tagesKette`): je Wo eines Menschen der Ort des Plans, an dem sein
+        // Stand liegt (der Markt und das Spiel des Abends am Platz, der Händler und die Wache am Platz an ihm, die Wache am Tor
+        // am nächsten Ort ihres Postens), und je Paar seiner Orte die Länge des Wegs über das Netz — dieselbe Quelle, nach der er
+        // gebunden wurde (`tagesWege`), einmal gemessen; die Gehzeit rechnet die Kette aus ihr und dem Tempo seines Gangs
+        const platzI = orte.findIndex((o) => o.art === "platz");
+        const amOrt = (st) => {
+            let [best, dMin] = [null, Infinity];
+            for (const [i, o] of orte.entries()) {
+                const d = Math.hypot(o.x + S.ox - st.x, o.z + S.oz - st.z);
+                if (d < dMin) [best, dMin] = [i, d];
+            }
+            return best;
+        };
+        for (const [i, b] of liste.entries()) {
+            const P = besuche[i];
+            const B = P.bind || {};
+            const am = (j) => (Number.isInteger(j) && j >= 0 ? j : null);
+            const werk =
+                b.rolle === "haendler" || (b.orte.werk && b.orte.werk === b.orte.platz)
+                    ? am(platzI)
+                    : (WL.rollen.includes(b.rolle) || (RO[b.rolle] && RO[b.rolle].tat)) && b.orte.werk
+                      ? amOrt(b.orte.werk)
+                      : (am(B.werk) ?? P.heimI);
+            const I = { heim: P.heimI, platz: am(platzI), spiel: am(platzI), einkauf: am(platzI), werk, mahl: am(B.mahl), abend: am(B.abend), besuch: am(B.besuch) }; // prettier-ignore
+            // (die Punkte der Runde sind keine Orte des Plans: je Punkt ein Index hinter ihnen, sein Weg von Stand zu Stand über das
+            // Netz — `wegPkt`, derselbe Grund; Heim und Werk messen von seinem Stand dort)
+            const R2 = b.orte.streife || [];
+            R2.forEach((s, k) => (I["streife" + k] = orte.length + k));
+            const pkt = (j) => (j >= orte.length ? R2[j - orte.length] : j === werk && b.orte.werk ? b.orte.werk : j === P.heimI ? b.orte.heim : { x: S.ox + orte[j].x, z: S.oz + orte[j].z }); // prettier-ignore
+            const wegeM = new Map();
+            const ids = [...new Set(Object.values(I).filter((j) => j !== null))];
+            for (const x of ids)
+                for (const y of ids)
+                    if (x < y) wegeM.set(x * 65536 + y, y >= orte.length ? wegPkt(pkt(x), pkt(y)) : wegZu(orte[x], orte[y], y)); // prettier-ignore
+            [b.ortI, b.wegeM] = [I, wegeM];
+            if (i % 64 === 0) yield;
+        }
         this._bestandAnlegen(liste);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
@@ -1037,6 +1533,23 @@ class AnazhRealm_siedlung_bewohner {
             if (!this.state.materials || !this.state.materials[P.ware])
                 throw new Error(`BESTAND: die Ware ${P.ware} des Berufs ${b.beruf} ist kein Stoff der Welt`);
             b.bestand = KC.bestandHalter("werk", P.ware, h, 0, b.same, b.rolle, b.beruf);
+            // DAS KÖNNEN TRÄGT DAS WERK (mensch.sport.koennen#2, bewohner-satz): die Herstellung je Stunde ist die des Gesetzes mal
+            // dem Können seiner Kunst (der Lebenslauf, `uebung.handwerk`: das Potenzgesetz der Übung, 1 = das Band der Guten) — der
+            // Meister füllt sein Werk schneller als der Lehrling, und jedes Jahr der Welt hebt es (`absicht`). Bis hier stellte
+            // jeder Mensch desselben Berufs gleich viel her. DIE GÜTE FOLGT DER ÜBUNG (leib-liest-satz, koennen#2): die Rate ist eine
+            // Funktion seines Satzes zur Zeit des Lesens (der Lebenslauf rechnet beim Lesen, `b.uebung`) — bis hier las sie das Können
+            // EINMAL beim Bau der Liste, über 100 Stunden Übung stand seine Güte still (R² 0).
+            // DIE HAND IM WERK (kunst#2): dasselbe Können ist die Hand des Halters (`koennen`) — die Rate liest sie, die Kette der
+            // Schmiede trägt sie in jedes Stück, das sie schmiedet (koerper `stoffstromFassen`, schmiede `gueteAnteil(…, hand)`)
+            const jeStunde = b.bestand.rate;
+            Object.defineProperty(b.bestand, "koennen", {
+                get: () => b.uebung.handwerk.koennen,
+                enumerable: true,
+            });
+            Object.defineProperty(b.bestand, "rate", {
+                get: () => jeStunde * b.bestand.koennen,
+                enumerable: true,
+            });
             waren.add(P.ware);
         }
         const W = [...waren].sort();
@@ -1131,19 +1644,54 @@ class AnazhRealm_siedlung_bewohner {
         if (!lager) return;
         const w = schmiede[0].orte.werk;
         const haende = liste
-            .filter((b) => b.rolle !== "kind")
+            .filter((b) => b.rolle !== "kind" && !b.waffe) // (die Wache hält ihre Waffe, `_stoffstromHand`)
             .map((b) => [b, Math.hypot(b.orte.tuer.x - w.x, b.orte.tuer.z - w.z)])
             .sort((a, b) => a[1] - b[1])
             .map((e) => e[0]);
+        // DER RENNOFEN BRENNT KOHLE (energie#1): je kg Erz die Kohle des Feuers (schmiede `STOFFSTROM.feuer`) — ohne sie keine Luppe
+        const F = ST.feuer(1, ST.erz);
         const K = KC.stoffstromHalter(
             schmiede.map((b) => b.bestand),
             this._weltStunde(),
             ST.ausbeute(),
             ST.werkEisen(ST.werkzeug),
             haende.length,
-            S.plan.seed >>> 0
+            S.plan.seed >>> 0,
+            F.kohle
         );
-        S.stoffstrom = { K, lager, schmiede, haende, gegeben: 0, rho: SC.STOFF_GESETZ.zeile(ST.erz).rho, bild: null };
+        // DER KOHLE-STAPEL AM OFEN: neben dem Schmied des ersten Ofens, gegenüber seinen Barren (`_bestandKisten` stellt sie zur
+        // Rechten seines Blicks), der volle Schüttkegel der Kohle (die Dichte der Zeile `glut`) — der erste Fuß der Ringe um das
+        // Werk, der frei von Haus und Bau ist, zuerst auch frei vom Weg; der Boden darunter ist das gezeichnete Mesh (Lehre 22)
+        const rhoKohle = SC.STOFF_GESETZ.zeile(ST.kohle).rho;
+        const R = KC.stoffstromHaldeForm(K.kohle0, rhoKohle).r;
+        const [sx, sz] = [-Math.cos(w.blick), Math.sin(w.blick)];
+        let stapel = null;
+        let notfall = null;
+        for (let ring = 0; ring < 4 && !stapel; ring++)
+            for (const g of [0, -1, 1, -2, 2, -3, 3, 4]) {
+                const [c, n] = [Math.cos((g * Math.PI) / 4), Math.sin((g * Math.PI) / 4)];
+                const d = AnazhRealm.BESTAND_BILD.seiteM + R * (1 + ring);
+                const P = { x: w.x + (sx * c - sz * n) * d, z: w.z + (sx * n + sz * c) * d };
+                const art = this._imGrundriss(P.x, P.z, R);
+                if (!art) {
+                    stapel = P;
+                    break;
+                }
+                if (!notfall && art !== "haus" && art !== "bau") notfall = P;
+            }
+        S.stoffstrom = {
+            K,
+            lager,
+            schmiede,
+            haende,
+            gegeben: 0,
+            rho: SC.STOFF_GESETZ.zeile(ST.erz).rho,
+            rhoKohle,
+            mjJeKohle: F.energie / F.kohle / 1e6,
+            stapel: stapel || notfall,
+            bild: null,
+            stapelBild: null,
+        };
         const von = this._stoffstromVon || (this._stoffstromVon = new WeakMap());
         for (const b of schmiede) von.set(b.bestand, S.stoffstrom);
     }
@@ -1157,16 +1705,17 @@ class AnazhRealm_siedlung_bewohner {
         if (!Z) return 0;
         const n = window.__koerperCore.stoffstromFassen(Z.K, h);
         while (Z.gegeben < Z.K.haende) {
-            const b = Z.haende[Z.gegeben++];
+            const b = Z.haende[Z.gegeben];
             b.werkzeug = globalThis.__schmiedeCore.STOFFSTROM.werkzeug;
+            b.werkzeugHand = Z.K.hand[Z.gegeben++]; // die Hand, die es schmiedete (sein Können zur Stunde des Stücks)
             this._stoffstromHand(b);
         }
         return n;
     }
 
-    // DER ZENSUS DER KETTE (der Leser der Station mensch.wirtschaft.stoffstrom#1 und der Konsum-Probe): die Halde (kg, und zur Geburt
-    // der Liste), die Barren an den Öfen (der Bestand jedes Ofens zur Stunde), die Werkzeuge in den Händen der Leute, die Bücher
-    // der Kette; ohne Kette null.
+    // DER ZENSUS DER KETTE (der Leser der Stationen mensch.wirtschaft.stoffstrom#1 und energie#1 und der Konsum-Probe): die Halde (kg,
+    // und zur Geburt der Liste), die Barren an den Öfen (der Bestand jedes Ofens zur Stunde), die Werkzeuge in den Händen der Leute,
+    // die Bücher der Kette, der Kohle-Stapel und die Ofenreisen samt der Energie ihrer Kohle; ohne Kette null.
     _stoffstromZensus(S) {
         const Z = S && S.stoffstrom;
         if (!Z) return null;
@@ -1184,21 +1733,42 @@ class AnazhRealm_siedlung_bewohner {
             barren,
             werkzeug: Z.haende.filter((b) => b.werkzeug).length,
             geschmiedet: K.werkzeug,
+            // DIE STÜCKE IN DEN HÄNDEN (kunst#2): je Werkzeug die Hand, die es schmiedete, und seine Güte (schmiede `gueteAnteil` des
+            // Werkzeugs der Kette mit dieser Hand) — die EINE Güte eines Schmiede-Geräts, nun mit der Hand
+            stuecke: Z.haende.slice(0, Z.gegeben).map((b) => ({
+                hand: +b.werkzeugHand.toFixed(4),
+                guete: +globalThis.__schmiedeCore
+                    .gueteAnteil(globalThis.__schmiedeCore.STOFFSTROM.werkzeug, null, b.werkzeugHand)
+                    .toFixed(4),
+            })),
             erzKg: +K.erz.toFixed(3),
             eisenKg: +K.eisen.toFixed(3),
             barrenGegossen: K.barren,
             werkzeugKg: +K.werkzeugKg.toFixed(3),
+            kohleKg: +K.kohleKg.toFixed(1),
+            kohle0Kg: +K.kohle0.toFixed(1),
+            kohleVerbranntKg: +K.kohle.toFixed(3),
+            kohleJeErz: K.kohleJeErz,
+            reisen: K.reisen,
+            imOfenKg: +K.imOfen.reduce((a, x) => a + x, 0).toFixed(3),
+            imSchacht: K.imOfen.filter((x) => x > 0).length,
+            kaltH: +K.kalt.toFixed(2),
+            energieMJ: +(K.kohle * Z.mjJeKohle).toFixed(1),
+            stapel: Z.stapel ? { x: +Z.stapel.x.toFixed(1), z: +Z.stapel.z.toFixed(1) } : null,
             stunde: +h.toFixed(3),
         };
     }
 
     // DAS WERKZEUG IN DER HAND (der nahe Leib, `_bewohnerLeibAn`): wer ein Werkzeug der Kette hält und einen Leib mit Handgelenk
     // trägt, dem hängt die EINE Hand des Spiels (`_geraetInHand`, derselbe Bau wie das Gerät des Spielers) den Bauplan der Schmiede
-    // an die rechte Hand; ohne Leib trägt er es im Zustand (`b.werkzeug`), sein Leib zeigt es, sobald er ihn trägt.
+    // an die rechte Hand; ohne Leib trägt er es im Zustand (`b.werkzeug`), sein Leib zeigt es, sobald er ihn trägt. DIE WACHE TRÄGT
+    // IHRE WAFFE (mensch.macht.krieg#1, bewohner-satz): wer kein Werkzeug der Kette hält, dem hängt dieselbe Hand die Waffe seines
+    // Lebenslaufs an (`b.waffe`: die Waffe der Epoche, nur die Wache) — die Klinge der Schmiede, derselbe Bau wie die des Spielers.
     _stoffstromHand(b) {
         const g = b && b.leib;
-        if (!b.werkzeug || !g || !g.userData.rig || g.userData.werkzeugMesh) return;
-        const bp = this._stoffstromBauplan(b.werkzeug);
+        const art = b.werkzeug || b.waffe;
+        if (!art || !g || !g.userData.rig || g.userData.werkzeugMesh) return;
+        const bp = this._stoffstromBauplan(art);
         if (!bp) return;
         g.userData.werkzeugMesh = this._geraetInHand(g, bp, "right") || null;
     }
@@ -1216,34 +1786,45 @@ class AnazhRealm_siedlung_bewohner {
         return null;
     }
 
-    // DAS BILD DER HALDE (nah, `BESTAND_BILD.nahM` vom Auge): der Schüttkegel ihres Erzes (koerper `stoffstromHaldeForm`, die Dichte der
-    // Zeile `erz` des Stoff-Gesetzes) am Ort der Geologie, gebaut aus dem EINEN Bau-Pfad (`_buildFromBlueprint`, ein Kegel aus
-    // Stein — der Fels, aus dem es gebrochen ist) und skaliert auf seine Form: er schrumpft mit jedem Kilogramm, das die Esse nimmt.
+    // DAS BILD DER HALDE UND DES STAPELS (nah, `BESTAND_BILD.nahM` vom Auge): der Schüttkegel des Erzes am Ort der Geologie und der
+    // der Kohle am Ofen (koerper `stoffstromHaldeForm`, die Dichte ihrer Zeile im Stoff-Gesetz — `erz`, `glut`), gebaut aus dem EINEN
+    // Bau-Pfad (`_buildFromBlueprint`, ein Kegel: Stein, der Fels, aus dem das Erz gebrochen ist; Holz im Ton der kalten Kohle,
+    // `STOFFSTROM.FEUER.kohleTon` — der Stoff `glut` leuchtet) und skaliert auf seine Form: beide schrumpfen mit jeder Ofenreise.
     _stoffstromBild(S, p) {
         const Z = S.stoffstrom;
         if (!Z || !this.state.scene) return;
-        const nah = Math.hypot(Z.lager.x - p.x, Z.lager.z - p.z) < AnazhRealm.BESTAND_BILD.nahM;
-        if (!nah) {
-            if (Z.bild) Z.bild.visible = false;
-            return;
-        }
+        const KC = window.__koerperCore;
+        const ST = globalThis.__schmiedeCore.STOFFSTROM;
         this._stoffstromFassen(Z);
-        const F = window.__koerperCore.stoffstromHaldeForm(Z.K.haldeKg, Z.rho);
-        if (!Z.bild) {
-            const y = this._bodenSichtAt(Z.lager.x, Z.lager.z);
-            if (y == null) return; // der Boden, auf dem sie liegt, ist das gezeichnete Mesh (Lehre 22) — das Bild wartet auf den Takt
-            const kegel = {
-                shape: "cone",
-                material: "stein",
-                size: { x: 2, y: 1, z: 2 },
-                position: { x: 0, y: 0.5, z: 0 },
-            };
-            Z.bild = this._buildFromBlueprint({ name: "halde", parts: [kegel] });
-            Z.bild.position.set(Z.lager.x, y, Z.lager.z);
-            this.state.scene.add(Z.bild);
+        const kegel = [
+            ["bild", "halde", Z.lager, Z.K.haldeKg, Z.rho, { material: "stein" }],
+            [
+                "stapelBild",
+                "kohlestapel",
+                Z.stapel,
+                Z.K.kohleKg,
+                Z.rhoKohle,
+                { material: "holz", color: ST.FEUER.kohleTon },
+            ],
+        ];
+        for (const [feld, name, ort, kg, rho, stoff] of kegel) {
+            if (!ort) continue;
+            if (Math.hypot(ort.x - p.x, ort.z - p.z) >= AnazhRealm.BESTAND_BILD.nahM) {
+                if (Z[feld]) Z[feld].visible = false;
+                continue;
+            }
+            const F = KC.stoffstromHaldeForm(kg, rho);
+            if (!Z[feld]) {
+                const y = this._bodenSichtAt(ort.x, ort.z);
+                if (y == null) continue; // der Boden, auf dem er liegt, ist das gezeichnete Mesh (Lehre 22) — das Bild wartet auf den Takt
+                const teil = { shape: "cone", ...stoff, size: { x: 2, y: 1, z: 2 }, position: { x: 0, y: 0.5, z: 0 } };
+                Z[feld] = this._buildFromBlueprint({ name, parts: [teil] });
+                Z[feld].position.set(ort.x, y, ort.z);
+                this.state.scene.add(Z[feld]);
+            }
+            Z[feld].scale.set(F.r, F.h, F.r);
+            Z[feld].visible = F.r > 0;
         }
-        Z.bild.scale.set(F.r, F.h, F.r);
-        Z.bild.visible = F.r > 0;
     }
 
     // DER TAUSCH (markt S1: Spieler ↔ Bewohner, nur, was er hat): die Taste des Verbs (`einsteigen`, E) vor einem Stand, dessen
@@ -1417,11 +1998,13 @@ class AnazhRealm_siedlung_bewohner {
                 b.bestandBild = null;
             }
         const Z = S.stoffstrom;
-        if (Z && Z.bild) {
-            this.state.scene.remove(Z.bild);
-            this._disposeSoulGroup(Z.bild);
-            Z.bild = null;
-        }
+        if (Z)
+            for (const feld of ["bild", "stapelBild"])
+                if (Z[feld]) {
+                    this.state.scene.remove(Z[feld]);
+                    this._disposeSoulGroup(Z[feld]);
+                    Z[feld] = null;
+                }
     }
 
     // DIE HÄUSER STEHEN MIT IHRER HÜLLE (siedlung.K3): die Liste entsteht, wenn jedes Haus ihres Plans seine Studio-Hülle trägt
@@ -1522,7 +2105,8 @@ class AnazhRealm_siedlung_bewohner {
         // überspringt ihn; was ihn bewegt (Atem, Gang, Schritt — `_tickBewohner`), zieht sie selbst nach (`_leibMatrix`)
         this._leibMatrix(g);
         g.updateMatrixWorld = AnazhRealm._ruhendeWurzel;
-        // DAS TEMPO DES GANGS (mensch.K2): die Tempo-Einheit des Steuer-Gesetzes an seiner Beinlänge × `gang` des Tags × `lauf`
+        // DAS TEMPO DES GANGS (mensch.K2): das Gehen des Leibs an seiner Beinlänge (koerper `leibGehen`, Fr 0,25 wie der Spieler —
+        // bis nerv-schwung ein Zwilling: tempoEinheit × TAGES_GESETZ.gang, Fr 0,195) × `lauf`
         // seines Könnens (mensch-zahlen, koerper `leibKoennen`: die Kraft seiner Beine über seinem Gewicht — bis hier ging der
         // Greis so schnell wie der Athlet, 100 m binnen ±1,5 % über 100 Bewohner). Die
         // Beinlänge seiner GESTALT in seiner Größe, nicht die seines Baus (w28-leib-genom): der Schritt seines Gangs liest sein
@@ -1532,15 +2116,18 @@ class AnazhRealm_siedlung_bewohner {
         b.beinMass = this._bewohnerBeinMass(G, b);
         if (g.userData.rig) g.userData.rig._beinMass = b.beinMass;
         b.beinL = Math.max(0.3, G.mass.beinL * b.groesse);
-        b.tempoBand = globalThis.__tetrapodaCore.tempoEinheit(b.beinL) * window.__koerperCore.TAGES_GESETZ.gang;
-        b.tempo = b.tempoBand * b.koennen.lauf;
+        b.tempoBand = window.__koerperCore.leibGehen(b.beinL);
+        this._bewohnerGang(b); // × lauf, mit dem Delta seines Satzes (der Kranke)
         this.state.scene.add(g);
         if (S.satz === null) S.satz = this._bewohnerSatz(S, b);
-        // DIE LAGEN SEINER GESTALT (das Feld, `_bewohnerFeldLage`): der Gang ihrer Glieder je Gestalt, der Stand sofort
+        // DIE LAGEN SEINER GESTALT (das Feld, `_bewohnerFeldLage`): der Gang ihrer Glieder je Gestalt, die erste Zeile jedes Stands
+        // sofort (die übrigen Zeilen des Zyklus backt der Takt, `_bewohnerGangBacken`)
         if (G.lage === null) {
-            G.lage = { n: AnazhRealm.BEWOHNER.gangPhasen, gebacken: 0, fertig: false, tempo: b.tempoBand, gang: null };
-            for (let h = 0; h < AnazhRealm._bewohnerStaende().length; h++)
-                this._bewohnerGangPose(g, G.lage, G.lage.n + h, null);
+            const B = window.__koerperCore.LEIB_SATZ.baender.length; // (je Gang des Satzes ein Band, `_bewohnerGangPose`)
+            G.lage = { n: AnazhRealm.BEWOHNER.gangPhasen, baender: B, gebacken: 0, fertig: false, tempo: b.tempoBand, gaenge: null }; // prettier-ignore
+            const N = window.__koerperCore.STAND.zeilen;
+            for (let z = 0; z < AnazhRealm._bewohnerStandZahl(); z += N)
+                this._bewohnerGangPose(g, G.lage, B * G.lage.n + z, null);
         }
     }
 
@@ -1586,10 +2173,12 @@ class AnazhRealm_siedlung_bewohner {
         [SP.voraus.x, SP.voraus.z] = [p.x + SP.vx * BW.ausweichS, p.z + SP.vz * BW.ausweichS];
         const spV = Math.hypot(SP.vx, SP.vz);
         SP.weg = spV > 0.2 ? SP.zug || (SP.zug = [SP.voraus]) : null;
+        if (this._hiebe && this._hiebe.size) this._bewohnerHiebTakt(); // der Zweikampf der Wache mit dem Täter (rollen-des-tages)
         const FG = AnazhRealm._furchtGesetz().F;
         const kDeckel =
             2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 + BW.spielerRaumM * (1 + FG.deckel * FG.fluchtJeFurcht);
         for (const S of alle.values()) {
+            if (S.gemeldet) continue; // ein gemeldeter Nachbar (`_bewohnerMelden`): Plan und Namen, seine Leute leben erst mit seinem Erlebnis
             const d2 = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
             if (d2 > (A.nearM * BW.fernFaktor) ** 2) {
                 if (S.liste || S.listeWerk) this._bewohnerFort(S);
@@ -1627,6 +2216,7 @@ class AnazhRealm_siedlung_bewohner {
                 S.liste.forEach((b, i) => Object.assign(b, { nr: i, ruht: false, rk: undefined, uhr: 0, uhrAb: 0 }));
                 for (const b of S.liste) this._bewohnerRasterLage(S, b);
             }
+            this._spielTag(S, stunde); // das Spiel des Abends: das Programm des Tags, der Punkt des Geschehens dieser Stunde
             const koepfe = (S.koepfe = this._bewohnerKoepfe || (this._bewohnerKoepfe = []));
             koepfe.length = 0;
             for (const b of S.aktiv) koepfe.push(b);
@@ -1646,6 +2236,9 @@ class AnazhRealm_siedlung_bewohner {
                     Object.assign(b, { gegangen: 0, gehTakt: 0, tempoJetzt: 0, tempoTag: undefined, rueck: 0 });
                     Object.assign(b, { vx: 0, vz: 0, platz: false, hinaus: false, ankunft: !!b.leib, walkPhase: 0, _gaitW: 0, _gait: undefined, nah: false, begegnet: false }); // prettier-ignore
                     this._bewohnerRasterLage(S, b);
+                    // und ohne seinen letzten Tritt (`_tritt`): wer neu steht, ist nicht gegangen — bis fahrzeug-medium schrieb der
+                    // erste Schritt nach dem Sprung einen Tritt, wo der Leib vor ihm stand (unter 1,5 m), und das Rad liest die Tritte
+                    if (b.leib) this._trittMemo?.delete(b.leib);
                 }
                 if (S.verkehr) this._verkehrSprung(S); // auch der Wagen: f(Same, t)
             }
@@ -1668,6 +2261,8 @@ class AnazhRealm_siedlung_bewohner {
                 if (b.ziel !== z0) this._bewohnerWecken(S, b);
             }
             if (S.planSoll >= N) S.planSoll = 0;
+            // DIE FRONT DES BRANDS (`_bewohnerBrandSchau`): je Stand des Brand-Felds flieht, wer in der Gefahr steht oder hingeht
+            if (this._bewohnerBrandSchau(S, stunde)) anders = true;
             this._bewohnerVorlagen(S, p);
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
@@ -1721,7 +2316,8 @@ class AnazhRealm_siedlung_bewohner {
                 if (
                     b.hinaus &&
                     this._bewohnerNaechster(S, b, b.orte.tuer.x, b.orte.tuer.z) >= BW.tuerFreiM &&
-                    this._bewohnerNaechster(S, b, b.orte.vor.x, b.orte.vor.z) >= BW.tuerFreiM
+                    this._bewohnerNaechster(S, b, b.orte.vor.x, b.orte.vor.z) >= BW.tuerFreiM &&
+                    !this._bewohnerImHof(S, b) // der Hof-Gang trägt einen zur Zeit
                 ) {
                     b.hinaus = false;
                     b.drinnen = false;
@@ -1778,7 +2374,16 @@ class AnazhRealm_siedlung_bewohner {
                     this._bewohnerWeg(S, b);
                     wege++;
                 }
-                if (b.weg) {
+                // DER HOF-GANG TRÄGT EINEN ZUR ZEIT (`_bewohnerImHof`): wer vor dem Tor seines Hofs hinein will (sein nächster Punkt ist
+                // das Tor, danach der Punkt vor der Tür, er ist näher als 3 m), wartet, solange einer auf der Achse hinausgeht
+                const ein = b.orte.ein;
+                const vorTor =
+                    !!b.weg && !!ein && b.wi + 1 < b.weg.length &&
+                    Math.hypot(b.weg[b.wi].x - ein.x, b.weg[b.wi].z - ein.z) < 0.01 &&
+                    b.weg[b.wi + 1] === b.orte.vor &&
+                    Math.hypot(g.position.x - ein.x, g.position.z - ein.z) < 3 &&
+                    !!this._bewohnerImHof(S, b, true); // prettier-ignore
+                if (b.weg && !vorTor) {
                     b.gehDt = (b.gehDt || 0) + delta;
                     const div = Math.max(
                         1,
@@ -1810,6 +2415,7 @@ class AnazhRealm_siedlung_bewohner {
                     // wer aus dem Feld in den Nah-Kreis tritt, nimmt seine Pose mit: im Feld ging sein Rig nicht
                     // (`_bewohnerFeldLage`), die schwindenden Glieder folgen ab hier seinen Knochen
                     if (u._kzGlieder && this._kzBesitztFeld(g)) {
+                        if (g.userData.rig) g.userData.rig.standPerson = b.atem / 10;
                         this._animateHuman(
                             g,
                             b.uhr + b.atem,
@@ -1833,16 +2439,27 @@ class AnazhRealm_siedlung_bewohner {
                 b.kreis = kreis;
                 const rN = b.nah ? BW.nahM + BW.nahHystM : BW.nahM;
                 if (kreis && ad2 < rN * rN) {
-                    // die Bedeutung (`_bedeutung`: Größe am Schirm mal Gang), wer lebt, mit der Hysterese der Gestalt bedeutender
-                    const bd = this._bedeutung(g.scale.y || 1, Math.sqrt(ad2), b.weg ? b.tempoJetzt : 0, g.position);
-                    b.bedeutung = b.nah ? bd / (1 - u._gelenk.hyst) ** 2 : bd;
-                    nah.push(b);
+                    // DIE BEDEUTUNG DES MENSCHEN IST SEINE GRÖSSE AM SCHIRM (`_bedeutung` ohne Gang; stand-lebt — der Schöpfer am Dorfplatz:
+                    // „die Personen stehen wie Puppen“): im Satz geht der Gang mit (`_bewohnerGangSchritt`: Phase und Gewicht), der Stand
+                    // erstarrt — ihm fehlen Atem, Haltung und Blick, und Stehen ist die häufigste Lage am Platz. Bis hier wog der Gang doppelt
+                    // (1 + Tempo / bewegungMS): der Stehende verlor gegen jeden Gehenden bis zum doppelten Abstand (Teil 1/3 an 40c7113c:
+                    // das häusliche Kind #16036 in 5,60 m ohne Leib, fünf Täter blind).
+                    const bd = (b.bedeutung = this._bedeutung(g.scale.y || 1, Math.sqrt(ad2), 0, g.position));
+                    // DIE SCHWELLE AM SCHIRM (Koordinator 26.11.: wer am Schirm groß genug ist, trägt den Leib): seine kleinste Regung im
+                    // Stand (`leibRegungM`) trägt einen Bildpunkt (LOD_SCHIRM.px) — die Hysterese in Bildpunkten (LOD_SCHIRM.hyst), nie im
+                    // Rang. Bis hier lebten die vier Bedeutendsten (`nahLeiber` 4): am Brunnen nächst dem Platz von stadt-voll um 13 Uhr
+                    // stand wohnhaus #742379 in 7,54 m im Bild (98 px Bedeutung) ohne Leib, der Fünfte hinter vier anderen, alle stehend.
+                    const L = AnazhRealm.LOD_SCHIRM;
+                    if (bd * BW.leibRegungM >= L.px * (b.nah ? 1 - L.hyst : 1)) nah.push(b);
                 }
             }
             S.ankunftOffen = ankuenfte >= BW.ankunftJeTakt; // es warten noch Ankünfte (der Verkehr hält, `_verkehrFolge`)
-            // DIE NAH-WAHL: höchstens `nahLeiber` der Bedeutendsten leben (Gang, Atem, Stufen, Blick des Leibs) — jeder andere im
-            // Nah-Kreis steht im Satz seiner Gestalt; der Wechsel schaltet nur `visible` und schreibt die Sätze neu
-            nah.sort((a, b) => b.bedeutung - a.bedeutung);
+            // DIE NAH-WAHL: jeder über der Schwelle lebt (Gang, Atem, Stufen, Blick des Leibs), bis der PREIS voll ist (`nahLeiber`
+            // aus dem Band p95 am Messort, `BEWOHNER.preis`) — dann die Größten am Schirm, wer lebt, mit der Hysterese seiner Gestalt
+            // vorn (gleich Große tauschen nicht je Takt); jeder andere im Nah-Kreis steht im Satz seiner Gestalt; der Wechsel schaltet
+            // nur `visible` und schreibt die Sätze neu
+            const vorn = (o) => o.bedeutung / (o.nah ? (1 - o.leib.userData._gelenk.hyst) ** 2 : 1);
+            nah.sort((a, c) => vorn(c) - vorn(a));
             if (nah.length > BW.nahLeiber) nah.length = BW.nahLeiber;
             // DER LEIB IM RING (w28-leib-im-ring): wen die Wahl trifft, dem zieht sein Leib in die Hülle (`_bewohnerLeibAn`,
             // unter dem Deckel der Geburten) — bis dahin trägt ihn der Satz, wie jeden anderen im Nah-Kreis. Wen die Wahl trifft
@@ -1891,6 +2508,22 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 const dK = b.uhrAb === S.taktUhr ? delta : S.taktUhr + delta - b.uhrAb; // seine Zeit seit seinem letzten Takt
                 [b.uhr, b.animDt, b.uhrAb] = [b.uhr + dK, (b.animDt || 0) + dK, S.taktUhr + delta];
+                // DER ZUSCHAUER FERN WENDET DEN LEIB (koerper `spielGeschehen`, `_spielTag`): wem das Auge keinen Kopf zeigt (jenseits
+                // der Nah-Wahl), der wendet sich mit dem Leib dem Geschehen zu, sobald es mehr als `fernBlickRad` neben seinem Blick
+                // liegt — nah trägt es der Kopf (`_bewohnerKopf`)
+                if (
+                    !istNah &&
+                    b.drehen == null &&
+                    b.da &&
+                    !b.weg &&
+                    !b.drinnen &&
+                    b.akt === "zuschauen" &&
+                    S.spielJetzt
+                ) {
+                    const a = Math.atan2(S.spielJetzt.x - g.position.x, S.spielJetzt.z - g.position.z);
+                    const dw = a - g.rotation.y - Math.PI * 2 * Math.round((a - g.rotation.y) / (Math.PI * 2));
+                    if (Math.abs(dw) > BW.fernBlickRad) b.drehen = a;
+                }
                 // DER BLICK AM ZIEL: wer steht, wendet sich seinem Ziel zu (`_bewohnerDrehen`)
                 if (b.drehen != null && this._bewohnerDrehen(b, delta, echt, S)) {
                     bewegt.push(b);
@@ -1900,6 +2533,14 @@ class AnazhRealm_siedlung_bewohner {
                 if (!istNah && !b.weg && b._gaitW > 0) {
                     this._bewohnerGangSchritt(b, 0, delta, echt, S);
                     bewegt.push(b);
+                }
+                // DER STAND LEBT (stand-lebt, koerper STAND): wer jenseits der Nah-Wahl steht, geht die Zeilen seines Stands zu seiner
+                // Uhr — im Satz rückt seine Instanz (`bewegt`), im Feld stellt der EINE Schreiber seine Glieder (`_bewohnerFeldLage`;
+                // die Hülle der Grobstufe trägt keine Glieder, die sich rühren könnten); eine Zeile je Leib und Takt des Stands
+                else if (!istNah && !b.weg && !b.drinnen && this._bewohnerStandTakt(S, b, delta)) {
+                    if (b.satzOrt) bewegt.push(b);
+                    else if (echt && g.userData._kzGrob !== true && this._kzBesitztFeld(g))
+                        this._bewohnerFeldLage(b, S);
                 }
                 if (!istNah) {
                     if (g.userData.rig && !b.backt) halter.push(b); // er trägt einen Leib, den das Auge nicht sieht
@@ -1917,6 +2558,8 @@ class AnazhRealm_siedlung_bewohner {
                         const dtA = Math.min(0.25, b.animDt);
                         b.animDt = 0;
                         const gang = this._gaitTick(g, b, geht ? (b.tempoJetzt ?? b.tempo) : 0, dtA, null);
+                        // die Person trägt ihren Gewichtswechsel (koerper `leibStandBein`: Phase und Periode aus ihrem Samen, `atem`)
+                        if (g.userData.rig) g.userData.rig.standPerson = b.atem / 10;
                         this._animateHuman(
                             g,
                             b.uhr + b.atem,
@@ -2009,6 +2652,7 @@ class AnazhRealm_siedlung_bewohner {
                 this._bewohnerGenome(S);
                 this._bewohnerWacheSetzen(S);
                 if (S.plan.staedtisch) this._verkehrAnlegen(S); // die Wagen der Stadt und ihre Fahrer (Leiter mensch.netz.verkehr)
+                this._einkaufAnlegen(S); // der Einkäufer je Haushalt (koerper `tagesEinkaeufer`), wenn jede Rolle steht
                 S.listeWerk = this._bewohnerStandPruefen(S, null);
                 continue;
             }
@@ -2028,7 +2672,11 @@ class AnazhRealm_siedlung_bewohner {
         if (!b.leib || !b.da || b.weg || b.platz || b.hinaus || b.ankunft || b.nah || b.drehen != null || b._gaitW > 0)
             return false;
         const u = b.leib.userData;
-        if (u.rig) return false; // wer seinen Leib trägt, gibt ihn im Takt zurück (`_tickBewohner`, der Ring) — erst dann ruht er
+        // wer seinen Leib trägt, gibt ihn im Takt zurück (`_tickBewohner`, der Ring) — erst dann ruht er. AN WEM GEBACKEN WIRD
+        // (`backt`), der trägt ihn für den Satz, nicht für das Auge: er ruht wie einer ohne Leib (mittag-heiler). Bis hier hielt
+        // das Backen sechs Köpfe wach, die Reihe der Ruhenden (`ruhSoll`) rückte anders, und die Stunde hing an der Seite: mit den
+        // Zeilen der Stände (stand-lebt) reichte es in die Stunde, kind#3891861244 trat um 10 Uhr ein Bild früher an (VK-V Bild 614)
+        if (u.rig && !b.backt) return false;
         if (b.drinnen) return true;
         if (b.d2 < innen * innen) return false;
         if (!echt) return true;
@@ -2126,14 +2774,32 @@ class AnazhRealm_siedlung_bewohner {
             !b.drinnen &&
             (b.d2 < (BW.begegnungM + (war ? BW.nahHystM : 0)) ** 2 || (b.platz && b.platz === this._bewohnerSpieler));
         let soll = 0;
-        if (b.begegnet) {
-            const a = Math.atan2(p.x - g.position.x, p.z - g.position.z);
+        // DER ZUSCHAUER FOLGT DEM GESCHEHEN (koerper `spielGeschehen`, `_spielTag`): wer im Ring steht und keinem Spieler begegnet,
+        // wendet den Kopf dem Punkt zu, an dem der Gang gerade läuft — der Erste auf der Bahn, die Ringer —, jenseits mit dem Leib
+        const sp = !b.begegnet && b.da && b.akt === "zuschauen" ? b.sied.spielJetzt : null;
+        const auf = b.begegnet ? p : sp;
+        if (auf) {
+            const a = Math.atan2(auf.x - g.position.x, auf.z - g.position.z);
             let da = a - g.rotation.y;
             da -= Math.PI * 2 * Math.round(da / (Math.PI * 2));
             const voll = BW.kopfMaxRad + BW.rumpfMaxRad;
             soll = Math.max(-voll, Math.min(voll, da));
             if (!b.weg && Math.abs(da) > voll) b.drehen = a;
-        } else if (war && b.da && !b.weg && !b.platz && Number.isFinite(b.ziel.blick)) b.drehen = b.ziel.blick;
+        } else {
+            if (war && b.da && !b.weg && !b.platz && Number.isFinite(b.ziel.blick)) b.drehen = b.ziel.blick;
+            // DER BLICK FOLGT DEM REIZ (stand-lebt 2, `_bewohnerReiz`): wer steht, schaut dem nächsten Bewegten nach — die ersten
+            // `augeNurRad` tragen die Augen, den Rest Kopf und Rumpf; der Leib wendet sich ihm nicht zu (er bleibt bei seinem Ziel)
+            const rz = b.weg ? null : this._bewohnerReiz(b, dt);
+            if (rz) {
+                const q = rz.leib.position;
+                let da = Math.atan2(q.x - g.position.x, q.z - g.position.z) - g.rotation.y;
+                da -= Math.PI * 2 * Math.round(da / (Math.PI * 2));
+                const voll = BW.kopfMaxRad + BW.rumpfMaxRad;
+                soll = Math.max(-voll, Math.min(voll, Math.sign(da) * Math.max(0, Math.abs(da) - BW.augeNurRad)));
+            } else if (!b.weg && !b.drinnen)
+                // (stand-lebt 3) ohne Reiz wandert der Blick wie der des fernen Leibs (koerper `leibStandBlick`, dieselbe Uhr `uhr + atem`)
+                soll = window.__koerperCore.leibStandBlick((b.uhr || 0) + (b.atem || 0));
+        }
         const om = BW.kopfRadS * dt;
         b.kopfY = (b.kopfY || 0) + Math.max(-om, Math.min(om, soll - (b.kopfY || 0)));
         const kopf = Math.max(-BW.kopfMaxRad, Math.min(BW.kopfMaxRad, b.kopfY));
@@ -2142,6 +2808,30 @@ class AnazhRealm_siedlung_bewohner {
             [r.spine.rotation.y, neu] = [r.spine.rotation.y + b.kopfY - kopf, true];
         if (k.rotation.y !== kopf) [k.rotation.y, neu] = [kopf, true];
         return neu;
+    }
+
+    // DER REIZ (stand-lebt 2): der nächste bewegte Mensch bis `reizM` um b — Passant, Fahrer, der Spieler —, gehalten `reizS` (die
+    // Fixation), solange er sich regt und im Kreis bleibt; dann wählt der Blick neu. Liefert ihn (mit `leib.position`) oder null.
+    _bewohnerReiz(b, dt) {
+        const BW = AnazhRealm.BEWOHNER;
+        const g = b.leib;
+        const R2 = BW.reizM * BW.reizM;
+        const regt = (o) =>
+            !!(o && o.leib && (o.spieler ? Math.abs(o.vx) + Math.abs(o.vz) > 0.1 : o.weg && !o.drinnen));
+        const d2 = (o) => (o.leib.position.x - g.position.x) ** 2 + (o.leib.position.z - g.position.z) ** 2;
+        b.reizUhr = (b.reizUhr || 0) + dt;
+        if (b.reiz && b.reizUhr < BW.reizS && regt(b.reiz) && d2(b.reiz) < R2) return b.reiz;
+        b.reizUhr = 0;
+        let best = null;
+        let bd = R2;
+        const sp = this._bewohnerSpieler;
+        if (regt(sp) && d2(sp) < bd) [best, bd] = [sp, d2(sp)];
+        for (const o of (b.sied && b.sied.liste) || [])
+            if (o !== b && regt(o)) {
+                const e = d2(o);
+                if (e < bd) [best, bd] = [o, e];
+            }
+        return (b.reiz = best);
     }
 
     // DER ABSTAND ZUM SPIELER (mensch.K5, „die Erinnerung lenkt den Abstand"): dem Gehenden zwei Kapseln und der persönliche
@@ -2171,7 +2861,12 @@ class AnazhRealm_siedlung_bewohner {
                 if (b.leib && !b.drinnen && (b.leib.position.x - o.x) ** 2 + (b.leib.position.z - o.z) ** 2 < R2) {
                     this._creatureRemember(b.leib, "gewalt", { von: "spieler" });
                     sah = true;
-                    this._bewohnerWeichen(S, b, o, stunde, (belegt = belegt || new Set(S.liste.map((x) => x.ziel))));
+                    if (b.waffe) {
+                        this._bewohnerNahen(S, b, o, stunde); // die Wache flieht nicht, sie naht
+                        continue;
+                    }
+                    belegt = belegt || new Set(S.liste.map((x) => x.ziel));
+                    this._bewohnerWeichen(S, b, o, stunde, belegt);
                 }
             const c = sah && cells[S.key];
             if (!c || !c.wachs) continue;
@@ -2200,6 +2895,178 @@ class AnazhRealm_siedlung_bewohner {
         return true;
     }
 
+    // DIE WACHE NAHT (mensch.macht.recht#1, bewohner-satz): wer die Waffe der Wache trägt (`b.waffe`, der Lebenslauf), flieht die Tat
+    // am Ort o nicht — er geht zu ihr (Statute of Winchester 1285: die Wache hält den Fremden an). Sein Soll nennt bis zur Wende
+    // seines Plans den Punkt `wache.nahM` vor der Tat auf seiner Seite, über Land ohne Grundriss und Wand — dieselbe Mechanik wie
+    // das Weichen (`b.weichen`, gelesen von `_bewohnerSoll`). Bis hier wich die Wache wie jeder Zeuge. Am Steuer bleibt er.
+    // DIE TAT ENDET IM HIEB (rollen-des-tages, Meisterkarte 2 mensch.macht.krieg#1; koerper SPIEL_GESETZ.arten.hieb): die Wache naht
+    // dem TÄTER — dem Spieler, der schlug —, bis sie ihm die Länge der Klinge gegenüber steht (`abstandM`, der Akt „hieb“, ihr Gegner
+    // der Spieler), und stellt ihn zum Zweikampf (`_bewohnerHiebTakt`). Bis hier trat sie 1,5 m vor den Ort der Tat und hielt: kein
+    // Gegner, kein Hieb — 0 Bewaffnete im Zweikampf.
+    _bewohnerNahen(S, b, o, stunde) {
+        if (b.amSteuer || b.ankunft || !b.ziel) return false;
+        const p = b.leib.position;
+        const t = this.state.playerMesh.position;
+        const H = window.__koerperCore.SPIEL_GESETZ.arten.hieb;
+        const d = Math.hypot(p.x - t.x, p.z - t.z) || 1;
+        const q = { x: t.x + ((p.x - t.x) / d) * H.abstandM, z: t.z + ((p.z - t.z) / d) * H.abstandM, blick: Math.atan2(t.x - p.x, t.z - p.z), gegner: "spieler" }; // prettier-ignore
+        if (!this._landAt(q.x, q.z) || ["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5)) || this._bewohnerWand(p, q)) return false; // prettier-ignore
+        b.weichen = null;
+        const soll = this._bewohnerSoll(b, stunde);
+        if (soll.drinnen) return false;
+        const bis = this._bewohnerWende(b, stunde, stunde + 24);
+        b.weichen = { ort: q, plan: soll.ziel, ab: stunde, dauer: bis === null ? 24 : bis - stunde, akt: "hieb" };
+        (this._hiebe || (this._hiebe = new Map())).set(b, { S, K: null, t0: null, i: 0, treffer: [0, 0] });
+        this._bewohnerUhrNach(S, b);
+        this._bewohnerZiel(b, stunde, true);
+        this._bewohnerWecken(S, b);
+        return true;
+    }
+    // DER ZWEIKAMPF DER WACHE (koerper `spielKampf` „hieb“ — der EINE Zweikampf des Kerns, Bradley–Terry, die Deckung hält): steht die
+    // nahende Wache dem Täter auf die Länge der Klinge gegenüber, rechnet der Kern den Kampf aus ihrer beider Leistung
+    // (`spielLeistung` des Leibs: die Kraft seines Könnens, seine Übung im Kampf — der Spieler mit dem Leib seiner Gestalt,
+    // `leibKoennen`, und der Übung 1, ANGENOMMEN), je `zugS` Sekunden ein Zug im Wechsel. DIE FOLGE: ein Treffer der Wache nimmt
+    // dem Spieler Leben (`damagePlayer`, der Schaden der Klinge des Arena-Gesetzes `_kampfRohSchaden` aus der Kraft der Wache, an der Lage des Zugs), ein
+    // Treffer des Spielers trifft die Wache ins Gedächtnis der Gewalt (`_creatureRemember`, das EINE Furcht-Gesetz); trägt einer
+    // `bis` Treffer, endet der Kampf und die Wache geht in ihren Tag zurück. Weicht die Wache (ihr Akt ist kein Hieb mehr) oder ist
+    // der Täter fort, fällt der Kampf ungeschlagen. Jeder Gang reist als Akte in die Siedlung (`S.hiebe`: Treffer, Antwort, Deckung, Lagen).
+    _bewohnerHiebTakt() {
+        const KC = window.__koerperCore;
+        const H = KC.SPIEL_GESETZ.arten.hieb;
+        const t = this.state.playerMesh.position;
+        const jetzt = this.state.spielZeit;
+        for (const [b, F] of this._hiebe) {
+            const L = b.leib;
+            const d = L ? Math.hypot(L.position.x - t.x, L.position.z - t.z) : Infinity;
+            if (!F.K) {
+                if (b.akt !== "hieb" || !(d <= AnazhRealm.BEWOHNER.zeugeM)) this._hiebe.delete(b);
+                if (b.akt !== "hieb" || !(d <= H.abstandM + 0.5)) continue;
+                const tag = Math.floor(this._weltTag());
+                const kP = KC.leibKoennen(Object.assign({}, KC.START_PARAMS, this._koerperStudioDials() || {})).kraft;
+                const sa = KC.spielLeistung("ringen", { same: b.same, beinM: 0, kraft: b.koennen.kraft, kampf: b.uebung.kampf.koennen }, tag); // prettier-ignore
+                const sb = KC.spielLeistung("ringen", { same: 0, beinM: 0, kraft: kP, kampf: 1 }, tag);
+                F.K = KC.spielKampf({ s: sa, u: b.uebung.kampf.koennen }, { s: sb, u: 1 }, (b.same ^ Math.imul(tag, 0x9e3779b1)) >>> 0, "hieb"); // prettier-ignore
+                F.t0 = jetzt;
+            }
+            while (F.i < F.K.zuege.length && jetzt >= F.t0 + (F.i + 1) * H.zugS) {
+                const z = F.K.zuege[F.i++];
+                if (!z.treffer) continue;
+                F.treffer[z.an]++;
+                if (z.an === 0)
+                    this.damagePlayer(this._kampfRohSchaden(null, z.lage, this._kampfStats().damage * b.koennen.kraft), "hieb"); // prettier-ignore
+                else if (L) this._creatureRemember(L, "gewalt", { von: "spieler" });
+            }
+            if (F.i < F.K.zuege.length) continue;
+            const Z = F.K.zuege;
+            // (der Getroffene antwortet: der Zug nach einem Treffer ist der seine — gezählt je Treffer vor dem letzten Zug)
+            const antwort = Z.filter((z, k) => z.treffer && k + 1 < Z.length && Z[k + 1].an !== z.an).length;
+            const vorLetztem = Z.filter((z, k) => z.treffer && k + 1 < Z.length).length;
+            (F.S.hiebe || (F.S.hiebe = [])).push({ zuege: Z.length, treffer: F.treffer, sieger: F.K.sieger, antwort, vorLetztem, durchDeckung: Z.filter((z) => z.gelesen && z.treffer).length, lagen: Z.filter((z) => z.treffer).map((z) => z.lage) }); // prettier-ignore
+            this._hiebe.delete(b);
+            const tg = this.state.timeOfDay;
+            const stunde = ((((Number.isFinite(tg) ? tg : 0.5) % 1) + 1) % 1) * 24;
+            b.weichen = null;
+            this._bewohnerUhrNach(F.S, b);
+            this._bewohnerZiel(b, stunde, true);
+            this._bewohnerWecken(F.S, b);
+        }
+    }
+    // DIE BEUTE DES JÄGERS (rollen-des-tages, Meisterkarte 2 mensch.nahrung.tier#2; koerper `tagesBeute`): verlässt der Jäger die
+    // Jagd, nennt der Kern aus Same und Tag, ob er Beute heimbringt — dann LIEST er den Bestand der Beute-Art am Revier
+    // (`_bestandArt`, der EINE Leser des Bestands, `GAU.beute`), nimmt einen Kopf, den kein Leib zeichnet, aus ihm (`_bestandAus`, der
+    // EINE Ausgang: der Akt „aus“ des Gaus) und legt das Fleisch in den Halter seines Werks (koerper `bestandGib`,
+    // BESTAND_GESETZ.herstellung.jaeger) — der Wagen trägt es zum Markt. Steht kein Kopf im Revier oder hat der Gau nicht
+    // geantwortet, geht er leer heim; je Tag einmal, gezählt in der Siedlung (`S.jagd`).
+    _bewohnerBeute(b, stunde) {
+        const KC = window.__koerperCore;
+        const tag = Math.floor(this._weltTag());
+        const w = b.orte.werk;
+        if (b.beuteTag === tag || !w) return;
+        b.beuteTag = tag;
+        const J = b.sied.jagd || (b.sied.jagd = { jagden: 0, beute: 0, leer: 0, ohneAntwort: 0 });
+        J.jagden++;
+        if (!KC.tagesBeute(b.same, tag, "jagd")) return void J.leer++;
+        const A = this._bestandArt(this._bestandKey(w.x, w.z), AnazhRealm.GAU.beute);
+        if (!A) return void J.ohneAntwort++;
+        const t = A.tiere.find((x) => !x.leib);
+        if (!t) return void J.leer++;
+        this._bestandAus({ userData: { _bestand: t } });
+        J.beute++;
+        if (b.bestand) KC.bestandGib(b.bestand, KC.BESTAND_GESETZ.herstellung.jaeger.ware, 1, stunde);
+    }
+
+    // DAS SPIEL DES ABENDS (koerper SPIEL_GESETZ, Meisterkarte 2 mensch.sport.regeln#1 · mannschaft#1 · arena#1 · geistspiel#1): je
+    // Tag der Welt EIN Programm für den Platz der Siedlung (`_spielProgramm`), je Takt der Punkt des Geschehens seiner Stunde
+    // (koerper `spielGeschehen`, in der Welt: `S.spielJetzt`) — der Kopf des Zuschauers folgt ihm (`_bewohnerKopf`). Der Wirt
+    // rechnet keine Regel: Teilnehmer, Gänge, Sieger und Stände sind das Gesetz des Kerns, er stellt sie auf den Boden.
+    _spielTag(S, stunde) {
+        const KC = window.__koerperCore;
+        if (!KC || typeof KC.spielProgramm !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielProgramm");
+        const tag = Math.floor(this._weltTag());
+        const sek = this._bewohnerStundeSek();
+        if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
+        const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
+        S.spielJetzt = g ? S.spiel.welt(g.x, g.z) : null;
+    }
+    // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
+    // innerhalb seines Rechtecks), die Gäste wählt der Kern (`spielGaesteWahl`: wer seinen Abend auf ihm hat — die Bindung `abend` —, und
+    // wer ihn daheim verbringt und nahe dem Platz wohnt, `programm.nachbarM`; wer einen Posten hält, steht an ihm), ihre Leiber und ihre Übung tragen sie aus dem Satz (`koennen`, `genom`, der Lebenslauf `uebung`). Jeder Auftritt des
+    // Kerns wird ein Stand in der Welt — wo der Grund ihn nicht trägt (ein Bau, kein Land), fällt er, und der Gast bleibt an seinem
+    // Ort des Abends (auch im Stück des Platzes: dem Tritt eines Marktstands, dem Kreis eines Brunnens, fachwerk `imPlatzStueck`).
+    // Liefert { programm, welt(u, w), wer, gaeste, feld } oder null (kein Platz, zu wenige Gäste, ein Feld ohne Lauf) — die Gäste und
+    // das Feld trägt es mit, das Programm eines anderen Tags ist dieselbe Funktion des Kerns (die Station der Karte liest es so).
+    _spielProgramm(S, tag, sek) {
+        const KC = window.__koerperCore;
+        const pz = S.plan.platz;
+        const L0 = S.liste || [];
+        for (const b of L0) b.orte.spiel = null;
+        if (!pz || !L0.length) return null;
+        const F = KC.SPIEL_GESETZ.feld;
+        const lang = pz.ex >= pz.ez;
+        const rand = F.randM + F.ringM;
+        const [L, B] = [2 * Math.max(pz.ex, pz.ez) - 2 * rand, Math.min(F.breiteMaxM, 2 * Math.min(pz.ex, pz.ez) - 2 * rand)]; // prettier-ignore
+        const [pc, ps, mx, mz] = [Math.cos(pz.phi || 0), Math.sin(pz.phi || 0), S.ox + pz.cx, S.oz + pz.cz];
+        // das Feld (u längs, w quer) im Rechteck des Platzes (wie `platzStand`) und in der Welt
+        const welt = (u, w) => {
+            const [lx, lz] = lang ? [u, w] : [w, u];
+            return { x: mx + lx * pc + lz * ps, z: mz - lx * ps + lz * pc };
+        };
+        const o0 = welt(0, 0);
+        const blick = (b) => ((q) => Math.atan2(q.x - o0.x, q.z - o0.z))(welt(Math.sin(b), Math.cos(b)));
+        const R = Math.max(pz.ex, pz.ez) + AnazhRealm.BEWOHNER.platzRandM;
+        const RO = KC.TAGES_GESETZ.rollen;
+        const [gaeste, wer] = [[], []];
+        const kand = L0.filter((b) => b.koennen && b.genom && !(RO[b.rolle] && RO[b.rolle].regenfest));
+        const wo = kand.map((b) => ({ abend: b.orte.abend, heim: b.orte.heim, same: b.same }));
+        for (const i of KC.spielGaesteWahl(wo, mx, mz, R)) {
+            const b = kand[i];
+            const d = this._dialsAusGenom(b.genom);
+            const P = KC.labProportionen(d);
+            const U = b.uebung;
+            // die Klasse nach dem Geschlecht, das sein Leib zeigt (`_bewohnerZeigt`); Masse, Beine und Kraft sind die seines Genoms
+            gaeste.push({ same: b.same, rolle: b.rolle, mann: this._bewohnerZeigt(b).sex <= 0.5, alterJ: b.alter, masse: d.mass, beinM: (P.thighLen + P.calfLen) * KC.leibMassstab(), kraft: b.koennen.kraft, kampf: U.kampf.koennen, brett: U.brett.koennen, orte: b.orte }); // prettier-ignore
+            wer.push(b);
+        }
+        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B }, sek);
+        if (!programm) return null;
+        const FC = window.__fachwerkCore;
+        const traegt = (q) =>
+            this._landAt(q.x, q.z) &&
+            !FC.imPlatzStueck(S.plan, q.x - S.ox, q.z - S.oz, AnazhRealm.BEWOHNER.saumM, false) &&
+            !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5));
+        programm.auftritte.forEach((A, i) => {
+            const auf = [];
+            for (const e of A) {
+                const q = welt(e.x, e.z);
+                if (traegt(q)) auf.push({ von: e.von, bis: e.bis, akt: e.akt, x: q.x, z: q.z, blick: blick(e.blick), tempo: e.tempo || 0, gegner: e.gegner ?? null }); // prettier-ignore
+            }
+            if (!auf.length) return;
+            wer[i].orte.spiel = auf;
+            this._bewohnerWecken(S, wer[i]);
+        });
+        return { programm, welt, wer, gaeste, feld: { L, B } };
+    }
+
     // DER ORT DES WEICHENS (`_bewohnerWeichen`), ohne ihn zu setzen: wohin der Zeuge b vor der Tat am Ort o wiche — `{ ort, soll }`
     // oder null (sein Soll liegt jenseits des Kreises oder drinnen, kein Ort trägt). Leser: das Weichen selbst und die Kreatur-Linse
     // (begegnung: sie wählt ihren Zeugen nach dem Ort, den ihm das Gesetz gäbe — der vierte Gang geht durch ihn)
@@ -2215,7 +3082,7 @@ class AnazhRealm_siedlung_bewohner {
         for (const x of S.liste)
             for (const q of AnazhRealm.BEWOHNER.staende.map((k) => x.orte[k]))
                 if (q && !gesehen.has(q) && !belegt.has(q) && Math.hypot(q.x - o.x, q.z - o.z) >= R) { gesehen.add(q); fort.push([Math.hypot(q.x - p.x, q.z - p.z), q]); } // prettier-ignore
-        let [, ort] = fort.sort((a, c) => a[0] - c[0]).find(([, q]) => fern(this._bewohnerStrecke(S, { ...p }, q, 0))) || []; // prettier-ignore
+        let [, ort] = fort.sort((a, c) => a[0] - c[0]).find(([, q]) => fern(this._bewohnerStrecke(S, { ...p }, q, 0, 0, true, b))) || []; // prettier-ignore
         for (const w of ort ? [] : [0, 0.5, -0.5, 1, -1]) {
             const [c, n, d] = [Math.cos(w), Math.sin(w), Math.sqrt(d2 + 1e-6) || 1], [vx, vz] = [((p.x - o.x) * c - (p.z - o.z) * n) / d, ((p.x - o.x) * n + (p.z - o.z) * c) / d]; // prettier-ignore
             const q = { x: o.x + vx * R, z: o.z + vz * R, blick: Math.atan2(vx, vz) };
@@ -2224,27 +3091,206 @@ class AnazhRealm_siedlung_bewohner {
         return ort ? { ort, soll } : null;
     }
 
+    // DIE GEFAHR DES BRANDS (same.kopplung.ereignis#2, front-leben): die Quelle ist das EINE Brand-Feld (`state.brandFeld`,
+    // stamm/feld-brand.js) — kein zweites Feuer-Register. Gefahr trägt jede Zelle des Lebens-Rasters (LIFE_FIELD.cell), die
+    // brennt (`t0` gesetzt), und jede ihrer acht Nachbarinnen (der Saum: die Front kriecht im Gras eine Zelle in Minuten, wer am
+    // Saum steht, geht, bevor sie ihn erreicht) — je Zelle die früheste Zündung, die sie gefährdet (Schlüssel wie das Raster der
+    // Siedlung). Gebaut EINMAL je Stand des Felds (Uhr, Größe, Fortschritt der Zündungen), für jede Siedlung; ohne Brand null.
+    _bewohnerBrandGefahr() {
+        const bf = this.state.brandFeld;
+        if (!bf || !bf.size) return null;
+        const R = this._brandRest;
+        const k = this._brandUhr + ":" + bf.size + ":" + (R ? R.t + "/" + R.i : "-");
+        const H = this._bewohnerBrand;
+        if (H && H.k === k) return H;
+        const G = new Map();
+        for (const z of bf.values()) {
+            if (z.t0 === null) continue;
+            for (let i = -1; i <= 1; i++)
+                for (let j = -1; j <= 1; j++) {
+                    const q = (z.cx + i) * 2097152 + (z.cz + j);
+                    const t = G.get(q);
+                    if (t === undefined || z.t0 < t) G.set(q, z.t0);
+                }
+        }
+        return (this._bewohnerBrand = { k, G });
+    }
+
+    // DER ORT OHNE GEFAHR nächst (x, z): Ring um Ring der Zellen (bis `BEWOHNER.brandRinge`) die erste Zelle ohne Gefahr — ihr
+    // Punkt nächst (x, z), sonst ihre Mitte —, auf Land, nicht im Wasser, in keinem Grundriss; der nächste im ersten Ring, der
+    // einen trägt. Ohne einen: null (er bleibt, laut ist der Rufer).
+    _bewohnerBrandOrt(x, z, G) {
+        const cs = AnazhRealm.LIFE_FIELD.cell;
+        const [cx, cz] = [Math.floor(x / cs), Math.floor(z / cs)];
+        const frei = (q) => this._landAt(q.x, q.z) && !this._nassAt(q.x, q.z) && !["haus", "bau"].includes(this._imGrundriss(q.x, q.z, 0.5)); // prettier-ignore
+        let best = null;
+        let bd = Infinity;
+        for (let d = 0; d <= AnazhRealm.BEWOHNER.brandRinge && !best; d++)
+            for (let i = -d; i <= d; i++)
+                for (const [ix, iz] of d
+                    ? [
+                          [cx + i, cz - d],
+                          [cx + i, cz + d],
+                          [cx - d, cz + i],
+                          [cx + d, cz + i],
+                      ]
+                    : [[cx, cz]]) {
+                    if (G.has(ix * 2097152 + iz)) continue;
+                    const nah = { x: Math.min(Math.max(x, ix * cs + 1), (ix + 1) * cs - 1), z: Math.min(Math.max(z, iz * cs + 1), (iz + 1) * cs - 1) }; // prettier-ignore
+                    const q = frei(nah) ? nah : { x: (ix + 0.5) * cs, z: (iz + 0.5) * cs };
+                    const dq = Math.hypot(q.x - x, q.z - z);
+                    if (dq < bd && (q === nah || frei(q))) [best, bd] = [q, dq];
+                }
+        return best;
+    }
+
+    // DIE SCHAU DER SIEDLUNG vor der Front (`_tickBewohner`, je Stand des Felds): wer in der Gefahr steht (draußen oder drinnen)
+    // oder dessen Ziel in ihr liegt, flieht an den nächsten Ort ohne Gefahr (`_bewohnerBrandOrt`) und hält ihn, solange der Brand
+    // lebt (`b.brand`, gelesen im Soll `_bewohnerSoll`); wer drinnen war, tritt aus seiner Tür. SEINE FLUCHT BEGANN, ALS DIE
+    // GEFAHR SEINEN ORT ERREICHTE (die früheste Zündung dort, die Uhr der Welt): wer den Brand nicht im Takt sah — der Ruhende, ein
+    // Brand, der seiner Uhr vorauslief —, steht, wo ihn seine Flucht im Tempo seines Leibs jetzt sähe (wie die Ankunft
+    // `_bewohnerAnkunft`: f(t), nie die Lage vor dem Brand); der Rest des Wegs geht im Takt. Liefert, ob eine Lage wechselte.
+    _bewohnerBrandSchau(S, stunde) {
+        const H = this._bewohnerBrandGefahr();
+        if (!H || S.brandK === H.k) return false;
+        S.brandK = H.k;
+        const cs = AnazhRealm.LIFE_FIELD.cell;
+        const jetzt = this.state.spielZeit;
+        const gefahr = (q) => H.G.get(Math.floor(q.x / cs) * 2097152 + Math.floor(q.z / cs));
+        let anders = false;
+        for (const b of S.liste || []) {
+            const g = b.leib;
+            if (!g || b.amSteuer || b.ankunft) continue;
+            const von = b.drinnen ? b.orte.tuer : g.position;
+            const t0 = gefahr(von);
+            const ziel = b.brand ? b.brand.ort : b.ziel;
+            if (t0 === undefined && !(ziel && gefahr(ziel) !== undefined)) continue;
+            const ort = this._bewohnerBrandOrt(von.x, von.z, H.G);
+            if (!ort) continue;
+            this._bewohnerWecken(S, b);
+            b.brand = { ort };
+            if (t0 !== undefined) {
+                const [x0, z0] = [von.x, von.z];
+                if (b.drinnen) {
+                    [b.drinnen, b.hinaus, g.userData._drinnen] = [false, false, false];
+                    this._bewohnerStellen(b, g, x0, z0);
+                }
+                const d = Math.hypot(ort.x - x0, ort.z - z0);
+                const w = d > 0 ? Math.min(1, (Math.max(0, jetzt - t0) * b.tempo) / d) : 1;
+                if (w > 0) this._bewohnerStellen(b, g, x0 + (ort.x - x0) * w, z0 + (ort.z - z0) * w);
+                [b.vx, b.vz, b.lageNeu] = [0, 0, true];
+                this._bewohnerRasterLage(S, b);
+            }
+            // der Weg der Flucht beginnt hier (kein Stand, keine Lage des Tags, nichts aufzuholen)
+            [b.da, b.weg, b.tag, b.platz] = [false, null, null, false];
+            this._bewohnerZiel(b, stunde);
+            b.zielUhr = NaN;
+            anders = true;
+        }
+        return anders;
+    }
+
     // DAS SOLL DER STUNDE (mensch.K2): der Plan des Gesetzes (koerper-core `tagesPlan`) aus dem Samen, der Rolle seines
     // Hauses und den Orten seiner Bindung (`_bewohnerListe`) — drinnen ist das Ziel die Tür. Liefert { ziel, drinnen, akt }. Leser: das Ziel
     // (`_bewohnerZiel`), die Wende (`_bewohnerWende`). DER REGEN (mensch.kopplung.leben): das Gesetz liest den Regen, der fällt —
-    // den Kanal `rain` des EINEN Wetter-Felds der Welt (`_weatherFieldFor`: das Wort am Spieler samt seinem Übergang, wie Himmel,
-    // Tropfen und Nässe ihn lesen); je planH liest jeder seinen Plan neu (`_tickBewohner`), so leert der Regen den Platz.
+    // den Kanal `rain` des EINEN Wetter-Felds an seiner Tür (`_wetterFeldAm`, wetter-am-ort: nah am Spieler das Feld seines Worts
+    // samt Übergang, wie Himmel, Tropfen und Nässe es lesen, fern die Front über dem Dorf und sein Steigungsregen); je planH liest
+    // jeder seinen Plan neu (`_tickBewohner`), so leert der Regen den Platz. Bis wetter-am-ort regnete es in jedem Dorf der Welt
+    // im Wort am Spieler.
     // AM STEUER IST SEIN WERK SEIN WAGEN (Leiter mensch.netz.verkehr, w28-fahrer-am-steuer): wen sein Plan am Werk sieht und wer am Steuer
     // sitzt, ist, wo sein Wagen ist — die EINE Lage, die der Verkehr schreibt und an der sein Leib sitzt (`_verkehrSitz`); der
     // Stand neben dem Platz ist nur der Ort, an dem er ein- und aussteigt. Bis hier nannte das Soll den Stand, während der Leib im
     // Wagen fuhr: zwei Orte für einen Menschen (bevoelkerung#1, main 7de938ab, Radeon: der Fahrer an Ort 0 und 1 zu jeder der
     // vier Uhren 5–18 m neben seinem Soll, ungezählt).
+    // DIE KETTE SEINES TAGS (koerper `tagesKette`, die Ankunft zur Stunde): der Aufbruch je Abschnitt um die Gehzeit seines Wegs
+    // davor — die Länge über das Netz (`wegeM`, `_bewohnerListe`) ÷ das Tempo seines Gangs (`gangTempo` hält es während eines
+    // Laufs) ÷ die Sekunden der Stunde (`_bewohnerStundeSek`). Gemerkt, solange ihre Eingänge stehen: der Regen an seiner Tür,
+    // das Feld seines Lebenslaufs, seine Rolle, sein Werk, sein Stand am Platz, sein Besuch, das Spiel des Abends, sein Einkauf.
+    // Vor seiner Geburt (kein Leib, kein Tempo) geht er keinen Weg: die Kette ohne Gehzeit, ungemerkt.
+    // DER EINKAUF DES HAUSHALTS (koerper TAGES_GESETZ.einkauf, `tagesEinkaeufer`): je Haushalt — die Leute hinter EINER Tür — geht
+    // EINER am Markt-Morgen zum Markt; der Kern wählt ihn aus Samen und Rolle der Seinen (der Erwachsene, dessen Werk am
+    // spätesten beginnt; wer einen Posten hat, nur, wenn kein anderer da ist). Gewählt, wenn jede Rolle steht (nach dem Händler
+    // am Stand, der Wache und dem Fahrer am Steuer), unter denen mit Stand am Platz — die Liste gab ihn dem Einkäufer nach der
+    // Rolle seines Hauses zuerst (`_bewohnerListe`). Sein Ort ist sein Stand am Platz (`orte.einkauf`), die Kette liest den Weg
+    // dorthin wie zum Markt (`ortI.einkauf`); er kauft für die Erwachsenen seines Hauses (`orte.einkaufFuer`, koerper
+    // `tagesEinkaufFuer`); ein Haushalt ohne Stand am Platz kauft nicht (laut gezählt: `S.ohneEinkauf`). Bis
+    // hier ging jeder Mensch jeden Morgen über den Markt (morgenPlatzH 1 h): an stadt-voll 1 356 Gänge, um 8 Uhr 140 mit dem Markt
+    // zum Ziel, und die Leute des Markts standen erst mit ihrem Werk dort.
+    _einkaufAnlegen(S) {
+        const KC = window.__koerperCore;
+        if (typeof KC.tagesEinkaeufer !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesEinkaeufer");
+        if (typeof KC.tagesEinkaufFuer !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesEinkaufFuer");
+        const H = new Map();
+        for (const b of S.liste) {
+            b.orte.einkauf = null;
+            b.orte.einkaufFuer = 0;
+            const L = H.get(b.orte.tuer);
+            if (L) L.push(b);
+            else H.set(b.orte.tuer, [b]);
+        }
+        S.ohneEinkauf = 0;
+        for (const L of H.values()) {
+            const mit = L.filter((b) => b.orte.platz);
+            const w = KC.tagesEinkaeufer(mit.map((b) => ({ same: b.same, rolle: b.rolle })));
+            if (w >= 0) {
+                mit[w].orte.einkauf = mit[w].orte.platz;
+                mit[w].orte.einkaufFuer = KC.tagesEinkaufFuer(L.map((b) => ({ same: b.same, rolle: b.rolle })));
+            } else if (KC.tagesEinkaeufer(L.map((b) => ({ same: b.same, rolle: b.rolle }))) >= 0) S.ohneEinkauf++;
+        }
+    }
+    _bewohnerKette(b, regen) {
+        const KC = window.__koerperCore;
+        if (typeof KC.tagesKette !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesKette");
+        const o = b.orte;
+        const k = b.kette;
+        const v = b.gangTempo ?? b.tempo;
+        // prettier-ignore
+        if (k && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.v === v) return k.K;
+        const [I, W, sek] = [b.ortI, b.wegeM, this._bewohnerStundeSek()];
+        // DER WEG OHNE NETZ ZÄHLT BEIM NAMEN, nie still als null Gehzeit: ein Ort seines Tags ohne Index (`ohne.ort`) oder ohne Weg
+        // im Netz (`tagesWege` → Infinity, `ohne.netz`) trägt die Kette als Zahl mit dem Paar der Orte (`K.ohne`) — die Probe liest sie
+        const ohne = { ort: 0, netz: 0, wo: [] };
+        const geh = (von, nach) => {
+            if (!(v > 0)) return 0;
+            const [i, j] = [I && I[von], I && I[nach]];
+            if (i == null || j == null) return (ohne.ort++, ohne.wo.push(von + ">" + nach), 0);
+            if (i === j) return 0;
+            const m = W.get(Math.min(i, j) * 65536 + Math.max(i, j));
+            if (Number.isFinite(m)) return m / (v * sek);
+            return (ohne.netz++, ohne.wo.push(von + ">" + nach), 0);
+        };
+        const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
+        K.ohne = ohne;
+        if (v > 0) b.kette = { K, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, v }; // prettier-ignore
+        return K;
+    }
     _bewohnerSoll(b, stunde) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.tagesPlan !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesPlan");
         const o = b.orte;
-        const soll = KC.tagesPlan(b.same, b.rolle, stunde, o, this._weatherFieldFor().rain);
+        // der Regen an seiner Tür (wetter-am-ort: das EINE Wetter-Feld am Ort, `_wetterFeldAm`)
+        const regen = this._wetterFeldAm(
+            o.tuer.x,
+            o.tuer.z,
+            undefined,
+            this._tuerFeldAus || (this._tuerFeldAus = {})
+        ).rain;
+        // DER KRANKE BLEIBT DAHEIM (mensch.menge.seuche#1): das Feld seines Lebenslaufs am Tag der Prozesse (`b.krank`) ist ein
+        // Eingang des Plans — der Kern setzt ihn vor seine Tür, der Posten (Fahrer, Wache) hält seine Schicht: kein Wagen der
+        // Stadt steht, keine Vertretung, die den Plan eines Zweiten liest (VK am Kopf e0714e46: „die Stadt steht nach 39102 Takten")
+        const soll = KC.tagesZiel(this._bewohnerKette(b, regen), stunde);
         const ort = b.amSteuer && soll.ort === o.werk ? b.wagen.entry.position : soll.ort;
         const ziel = soll.drinnen ? o.tuer : ort;
+        // DIE FRONT DES BRANDS (`_bewohnerBrandSchau`, das EINE Brand-Feld): wer vor ihr floh, hält den Ort ohne Gefahr, solange
+        // der Brand lebt — sein Plan führt ihn nie in die Front zurück; erlischt sie, gilt sein Tag wieder
+        if (b.brand) {
+            if (this._brandLebt()) return { ziel: b.brand.ort, drinnen: false, akt: soll.akt };
+            b.brand = null;
+        }
         // DER ZEUGE WEICHT (`_bewohnerWeichen`): solange sein Plan das Ziel der Tat nennt, bis zur Wende, der Stand jenseits der Tat
         const W = b.weichen;
         if (W && ziel === W.plan && (((stunde - W.ab) % 24) + 24) % 24 < W.dauer)
-            return { ziel: W.ort, drinnen: false, akt: soll.akt };
+            return { ziel: W.ort, drinnen: false, akt: W.akt || soll.akt }; // (die nahende Wache: der Akt ihres Hiebs)
         return { ziel, drinnen: soll.drinnen, akt: soll.akt };
     }
 
@@ -2254,79 +3300,150 @@ class AnazhRealm_siedlung_bewohner {
     // ging jeder Leib mit `null`: der Akt des Tags und die Furcht standen in keinem Bild. Ein Objekt je Bewohner, je Ruf gefüllt.
     // DIE STÄNDE DES BEWOHNERS (w28-steh-haltung): die Namen der Profile, in denen ein Bewohner stehen kann — neutral, je
     // Haltung des Tages-Gesetzes (koerper TAGES_GESETZ.haltung) und je Zeile der Emotions-Brücke an einer Achse seines Gemüts
-    // (BEWOHNER.gemuet: sorrow, chaos). Der ferne Satz und das Feld backen je Namen EINE Stand-Zeile (`_bewohnerGangPose`),
-    // jeder Bewohner wählt seine über denselben Namen wie sein naher Leib (`_koerperMotionName`). Bis hier buk der Satz EINEN
-    // Stand ohne Haltung: an der Nah-Grenze sprang die Schulter beim Akt besuch um 8,2°.
+    // (BEWOHNER.gemuet: sorrow, chaos). Jeder Bewohner wählt seinen über denselben Namen wie sein naher Leib (`_koerperMotionName`).
+    // DER STAND LEBT (stand-lebt, koerper STAND): der ferne Satz und das Feld backen je Namen `STAND.zeilen` Zeilen über den Zyklus
+    // des Stands (`_bewohnerGangPose` zur Uhr `_bewohnerStandZeit`), die Zeilen des Namens h liegen ab h · zeilen beieinander
+    // (`_bewohnerStandZahl` alle), jeder Bewohner liest die Zeile seiner Uhr (`_bewohnerStandLage`). Bis hier buk der Satz je Namen
+    // EINE Zeile zur Uhr 0 (joy vier Phasen hinten an, je Leib fest aus seinem Samen) — und vor w28-steh-haltung EINEN Stand ohne
+    // Haltung: an der Nah-Grenze sprang die Schulter beim Akt besuch um 8,2°.
     static _bewohnerStaende() {
         if (AnazhRealm._bewohnerStaendeListe) return AnazhRealm._bewohnerStaendeListe;
         const KC = window.__koerperCore;
         if (!KC || !KC.TAGES_GESETZ) return AnazhRealm._kernPflichtBruch("koerper:TAGES_GESETZ");
-        if (typeof KC.leibGeste !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibGeste");
+        if (!KC.STAND || typeof KC.leibStandZeile !== "function") return AnazhRealm._kernPflichtBruch("koerper:STAND");
         const L = [AnazhRealm.MOTION_PROFILE_MAP.koerper.idle];
         const nimm = (nm) => nm && !L.includes(nm) && L.push(nm);
         Object.values(KC.TAGES_GESETZ.haltung).forEach(nimm);
         for (const r of AnazhRealm.MOTION_EMOTION_PROFILES)
             if (r.koerper && AnazhRealm.BEWOHNER.gemuet.includes(r.axis)) nimm(r.koerper.idle);
-        // DIE PHASEN DER GESTE (a-haltung 2): ein Stand, dessen Profil eine Seite über das Band der Ruhe hebt (koerper `leibGeste`
-        // gegen das idle des Buchs: joy), backt `GESTE.phasen` Zeilen — die erste an seinem Platz, die übrigen hinten an (jede andere
-        // Zeile bleibt, wo sie stand); `_bewohnerStandZeilen` nennt je Namen seine Zeilen
-        const M = KC.MOTION;
-        const Z = new Map(L.map((nm, h) => [nm, [h]]));
-        for (const nm of L.slice())
-            if (KC.leibGeste(M[nm], M[L[0]], 0) || KC.leibGeste(M[nm], M[L[0]], 1))
-                for (let k = 1; k < KC.GESTE.phasen; k++) Z.get(nm).push(L.push(nm) - 1);
-        AnazhRealm._bewohnerStandZeilen = Z;
+        // DIE NAMEN DES SATZES (leib-liest-satz, koerper `leibSatzNamen`): je Grund der Kranke, je Haltung einer Kunst die Stufe —
+        // hinten an (jede Zeile davor bleibt, wo sie stand); ihr Profil ist das des Gesetzes (`leibSatzProfil`)
+        if (typeof KC.leibSatzNamen !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibSatzNamen");
+        KC.leibSatzNamen().forEach(nimm);
         return (AnazhRealm._bewohnerStaendeListe = Object.freeze(L));
     }
-    // DIE UHR DES STANDS h (das Backen, a-haltung 2): die Zeile einer Geste steht zur Uhr ihrer Phase (koerper `leibGesteZeit`),
-    // jede andere bei 0 (der Kontrapost des Atems bei 0, wie bisher)
-    _bewohnerStandZeit(h) {
-        const nm = AnazhRealm._bewohnerStaende()[h];
-        const zeilen = AnazhRealm._bewohnerStandZeilen.get(nm);
-        return zeilen.length > 1 ? window.__koerperCore.leibGesteZeit(zeilen.indexOf(h), zeilen.length) : 0;
+    // die Zeilen aller Stände (je Name `STAND.zeilen` je tragendem Bein, `STAND.seiten` — stand-lebt 3) — die Zeilen des Satzes und
+    // des Felds hinter dem Gang
+    static _bewohnerStandZahl() {
+        const ST = window.__koerperCore.STAND;
+        return AnazhRealm._bewohnerStaende().length * ST.zeilen * ST.seiten;
     }
-    // DAS GEMÜT DES STANDS h (das Backen): das Gemüt, das die Brücke auf den Namen des Stands h führt (0: neutral, wie bisher);
-    // ein Stand ohne Profil im Buch bricht laut — nie eine neutrale Zeile unter fremdem Namen
-    _bewohnerStandGemuet(h) {
-        if (!(h > 0)) return null;
-        const e = { haltung: AnazhRealm._bewohnerStaende()[h] };
-        if (!this._koerperMotionProfile(false, e) || this._koerperMotionName(false, e) !== e.haltung)
+    // DIE UHR DER STAND-ZEILE z (das Backen): die Zeile k ihres Namens steht zur Uhr k · zyklus / zeilen (koerper `leibStandZeit`)
+    _bewohnerStandZeit(z) {
+        const N = window.__koerperCore.STAND.zeilen;
+        return window.__koerperCore.leibStandZeit(z % N, N);
+    }
+    // DAS GEMÜT DER STAND-ZEILE z (das Backen): das Gemüt, das die Brücke auf den Namen ihres Stands führt (der erste: neutral);
+    // ein Stand ohne Profil im Buch bricht laut — nie eine neutrale Zeile unter fremdem Namen. (stand-lebt 3) Die Zeilen eines
+    // Namens liegen je tragendem Bein beieinander (`STAND.seiten`): das Gemüt der Zeile nennt ihr Bein (`seite`, 0 das rechte),
+    // das Rig liest es (`_animateHumanoidRig` → `r.standSeite`)
+    _bewohnerStandGemuet(z) {
+        const ST = window.__koerperCore.STAND;
+        const B = Math.floor(z / ST.zeilen);
+        const h = Math.floor(B / ST.seiten);
+        const e = { haltung: AnazhRealm._bewohnerStaende()[h], seite: B % ST.seiten };
+        if (h > 0 && (!this._koerperMotionProfile(false, e) || this._koerperMotionName(false, e) !== e.haltung))
             this._bruchMelden(
                 `BEWOHNER: der Stand „${e.haltung}“ trägt kein Profil der Bewegung (das Buch des Körpers)`
             );
         return e;
     }
-    // DER STAND DES BEWOHNERS: die Zeile seines Stands — der Name, den sein naher Leib steht (`_bewohnerGemuet` über die EINE
-    // Wahl `_koerperMotionName`), in der Liste der Stände; ein Name ohne Zeile bricht laut. Trägt der Stand eine Geste, die Zeile
-    // seiner Phase (a-haltung 2, koerper `leibGestePhase`: seine Uhr bei der Geburt, `atem` aus seinem Samen)
+    // DER STAND DES BEWOHNERS: die erste Zeile seines Stands — der Name, den sein naher Leib steht (`_bewohnerGemuet` über die EINE
+    // Wahl `_koerperMotionName`), in der Liste der Stände; ein Name ohne Zeile bricht laut
     _bewohnerStandVon(b) {
         const nm = this._koerperMotionName(false, this._bewohnerGemuet(b));
-        AnazhRealm._bewohnerStaende();
-        const zeilen = AnazhRealm._bewohnerStandZeilen.get(nm);
-        if (!zeilen) {
+        const h = AnazhRealm._bewohnerStaende().indexOf(nm);
+        if (h < 0) {
             this._bruchMelden(`BEWOHNER: der Stand „${nm}“ trägt keine Zeile im Satz`);
             return 0;
         }
-        return zeilen.length > 1 ? zeilen[window.__koerperCore.leibGestePhase(b.atem || 0, zeilen.length)] : zeilen[0];
+        const ST = window.__koerperCore.STAND;
+        return h * ST.zeilen * ST.seiten;
+    }
+    // DIE ZEILEN SEINES STANDS JETZT (stand-lebt; Leser: das Feld `_bewohnerFeldLage`, der Satz `_bewohnerSatzSchreiben`): zur Uhr
+    // seines Leibs `uhr + atem` — derselben, die sein naher Leib geht — die Zeile k0 seines Stands, die nächste k1 und ihr Anteil
+    // (koerper `leibStandZeile`, wie die Phase des Gangs k0 und k1 wählt); solange die Zeilen der Gestalt `Z` nicht gebacken
+    // sind (`standFertig`), die erste. → [z0, z1, Anteil] (nach `aus`)
+    _bewohnerStandLage(b, Z, aus) {
+        const z = aus || this._bewohnerStandZ || (this._bewohnerStandZ = [0, 0, 0]);
+        let h = b.standZeile || 0;
+        if (!Z || !Z.standFertig) {
+            z[0] = z[1] = h;
+            z[2] = 0;
+            return z;
+        }
+        const KC = window.__koerperCore;
+        const u = (b.uhr || 0) + (b.atem || 0);
+        KC.leibStandZeile(u, KC.STAND.zeilen, z);
+        // (stand-lebt 3) das Bein, das seine Person gerade trägt (`leibStandBein`, wie sein naher Leib): die Zeilen des linken liegen
+        // hinter denen des rechten — der ferne Leib wechselt das Bein im Schritt einer Zeile (der Satz mischt nur im Zyklus)
+        if (KC.leibStandBein(u, (b.atem || 0) / 10) < 0) h += KC.STAND.zeilen;
+        z[0] += h;
+        z[1] += h;
+        return z;
+    }
+    // DER TAKT DES STANDS (stand-lebt, Lehre 25: der Takt kostet, was ihn betrifft): wer jenseits der Nah-Wahl steht, stellt seine
+    // Zeilen neu, sobald seine Uhr eine halbe Zeile weiter ist (`STAND.zyklus / zeilen / 2`), fern auf der Raten-Leiter seltener
+    // (`_creatureAnimDiv` an der Grenze seiner Grobstufe, höchstens ×4: zwei Zeilen); liefert, ob er dran ist
+    _bewohnerStandTakt(S, b, delta) {
+        const ST = window.__koerperCore.STAND;
+        const div = Math.min(
+            4,
+            this._creatureAnimDiv(Math.sqrt(b.dA2 || 0), this._bewohnerGelenkAb(S, b), 0, delta, true)
+        );
+        if (Number.isFinite(b.standUhr) && b.uhr - b.standUhr < (div * ST.zyklus) / ST.zeilen / 2) return false;
+        b.standUhr = b.uhr;
+        return true;
     }
     // SEIN STAND WECHSELT (der Akt des Tags, die Furcht): gemerkt (`b.standZeile` — die Leser: `_bewohnerSatzSchreiben`, im Feld
     // `_bewohnerFeldLage`, dort sofort neu gestellt); liefert, ob der Satz ihn neu schreiben muss
     _bewohnerStandNeu(b, S) {
-        const h = this._bewohnerStandVon(b);
-        if (h === (b.standZeile || 0)) return false;
+        const band = b.gangBand;
+        const h = this._bewohnerStandVon(b); // (liest das Gemüt: an der Kante seines Satzes auch das Band seines Gangs)
+        if (h === (b.standZeile || 0) && band === b.gangBand) return false;
         b.standZeile = h;
         const g = b.leib;
         const echt = !(this.state.renderer && this.state.renderer._isHeadlessNull);
         if (g && echt && !b.nah && !b.drinnen && this._kzBesitztFeld(g)) this._bewohnerFeldLage(b, S);
         return true;
     }
+    // DER LEIB LIEST SEINEN SATZ (leib-liest-satz): die Haltung ist die seines ganzen Satzes — Akt, Rolle, Gesundheit (`b.krank`) und
+    // Können (`b.uebung`), koerper `tagesHaltung(akt, rolle, b)`. Der Satz rechnet beim Lesen (BEWOHNER_SATZ; die Übung ~40 µs): die
+    // Haltung gilt je Akt, Rolle und Tag der Prozesse (`_weltTag` — Krankheit und Stufe sind Gesetz des Tags) und rechnet erst neu,
+    // wenn einer davon wechselt (`g.schluessel`).
     _bewohnerGemuet(b) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.tagesHaltung !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesHaltung");
-        const g = b.gemuet || (b.gemuet = { haltung: null, sorrow: 0, chaos: 0 });
-        g.haltung = KC.tagesHaltung(b.akt, b.rolle);
+        const g = b.gemuet || (b.gemuet = { haltung: null, sorrow: 0, chaos: 0, schluessel: null });
+        const tag = Math.floor(this._weltTag());
+        if (
+            g.schluessel === null ||
+            g.schluessel.akt !== b.akt ||
+            g.schluessel.rolle !== b.rolle ||
+            g.schluessel.tag !== tag
+        ) {
+            g.haltung = KC.tagesHaltung(b.akt, b.rolle, b);
+            g.schluessel = { akt: b.akt, rolle: b.rolle, tag };
+            this._bewohnerGang(b); // (der Gang liest denselben Satz am selben Tag)
+        }
         g.sorrow = g.chaos = b.leib ? Math.max(0, this._kreaturFurchtErinnert(b.leib)) : 0;
         return g;
+    }
+    // DER GANG LIEST DEN SATZ (leib-liest-satz-2 — mensch.menge.seuche: der Kranke geht anders): das Tempo seines Gangs ist das
+    // Gehen seines Beins × `lauf` seines Könnens (die Geburt: `tempoBand`, mensch.K2) mit dem Delta seines Satzes (koerper
+    // `leibSatzTempo`: der Kranke −0,185 m/s, Lasselin 2020 — Schritt und Takt folgen im EINEN Gang-Gesetz), dazu das Band seines
+    // Gangs im fernen Satz (`leibSatzBand` → `gangBand`: die Zeilen des Kranken, `_bewohnerGangPose`). EIN Schreiber: die Geburt
+    // und die Kante seines Satzes (`_bewohnerGemuet`: Akt, Rolle, Tag — Krankheit ist Gesetz des Tags); während eines Laufs trägt
+    // ihn `gangTempo` (das Ende des Laufs gibt ihn zurück, `_bewohnerZiel`). Bis hier setzte allein die Geburt das Tempo: der
+    // Kranke ging im Tempo des Gesunden.
+    _bewohnerGang(b) {
+        if (!(b.tempoBand > 0)) return; // (vor der Geburt geht er nicht)
+        const KC = window.__koerperCore;
+        if (typeof KC.leibSatzTempo !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibSatzTempo");
+        const v = KC.leibSatzTempo(b.tempoBand * b.koennen.lauf, b);
+        if (b.gangTempo != null) b.gangTempo = v;
+        else b.tempo = v;
+        b.gangBand = KC.leibSatzBand(b);
     }
 
     // DAS ZIEL DER STUNDE (mensch.K2): das Soll (`_bewohnerSoll`). Ein neues Ziel verwirft den alten Weg; wer drinnen war und
@@ -2336,7 +3453,22 @@ class AnazhRealm_siedlung_bewohner {
         const soll = this._bewohnerSoll(b, stunde);
         const ziel = soll.ziel;
         if (tuer && b.weichen && ziel !== b.weichen.ort) b.weichen = null; // sein Tag holt ihn zurück: das Weichen endet
+        if (b.akt === "jagd" && soll.akt !== "jagd") this._bewohnerBeute(b, stunde); // der Heimweg trägt die Beute
         b.akt = soll.akt;
+        // DER GEGNER IM ZWEIKAMPF (koerper `spielProgramm`, der Auftritt „zweikampf“ trägt den Index seines Gegners unter den Gästen
+        // des Tags): der Leib des anderen aus der Liste des Programms (`S.spiel.wer`) — EIN Akt, zwei Leser (die Siegquote des Sports,
+        // der Krieg: wer einen Gegner trägt); jedes andere Ziel nimmt ihn ab
+        // (der Hieb der Wache, `_bewohnerNahen`: ihr Gegner ist der Spieler, der Täter)
+        const sp = b.sied && b.sied.spiel;
+        b.gegner = ziel && ziel.gegner === "spieler" ? "spieler" : ziel && ziel.gegner != null && sp ? sp.wer[ziel.gegner] || null : null; // prettier-ignore
+        // DER LÄUFER LÄUFT (koerper SPIEL_GESETZ): auf dem Weg ins Ziel seines Laufs trägt ihn das Tempo seiner Leistung (der Auftritt
+        // `tempo`) — geliehen: danach geht er das Tempo seines Gangs (`gangTempo`); das Tempo des Gangs setzt allein sein Satz
+        // (`_bewohnerGang`: die Geburt und die Kante seines Satzes). Bis sport-regeln 3 setzte jedes Ziel das Tempo neu aus dem Gesetz, ein Zwilling der
+        // Geburt: der Täter bewohner-koennen der Kreatur-Linse (der Stand vor dem Gesetz) blieb unsichtbar
+        const lauf = !!(ziel && ziel.tempo > 0);
+        if (lauf && b.gangTempo == null) b.gangTempo = b.tempo;
+        if (lauf) b.tempo = ziel.tempo;
+        else if (b.gangTempo != null) [b.tempo, b.gangTempo] = [b.gangTempo, null];
         if (ziel === b.ziel) return false;
         // DIE LAGE DES TAGS (mensch.K2 Staffel 2: sein Tag ist f(Same, t)): der neue Weg beginnt, wo ihn die Ankunft begänne
         // (`_bewohnerAnkunft`, derselbe Weg ohne Zuschauer) — an der Wende `w` (der Takt bemerkt sie bis planH später) so weit
@@ -2399,7 +3531,13 @@ class AnazhRealm_siedlung_bewohner {
         if (Number.isFinite(s0.ziel.blick)) g.rotation.y = s0.ziel.blick;
         Object.assign(b, { ziel: s0.ziel, akt: s0.akt, drinnenSoll: s0.drinnen, drinnen: s0.drinnen, da: true });
         Object.assign(b, { weg: null, wegRestAb: null, wi: null, wegRest: 0, stand: null, drehen: null, gehDt: 0 });
-        for (let n = 0; n < BW.ankunftWenden && h < stunde; n++) {
+        // DIE RUNDE TRÄGT IHRE WENDEN (rollen-des-tages): die Streife wendet je Runde an jedem Punkt und am Posten (koerper
+        // TAGES_GESETZ.rollen[r].streife: punkte + 1 je jeH) — die Ankunft spielt sie über ankunftH zu den Wenden des Tags nach;
+        // mit 12 allein brach sie ab und stellte die Wache an den Punkt einer früheren Stunde (gate:kreatur-takt bewohner,
+        // Wiederkehr: waechter #746991 99,5 m)
+        const St = (window.__koerperCore.TAGES_GESETZ.rollen[b.rolle] || {}).streife;
+        const wenden = BW.ankunftWenden + (St ? Math.ceil((BW.ankunftH * (St.punkte + 1)) / St.jeH) : 0);
+        for (let n = 0; n < wenden && h < stunde; n++) {
             const w = this._bewohnerWende(b, h, stunde);
             if (b.weg) this._bewohnerSchritt(b, ((w === null ? stunde : w) - h) * sek);
             if (w === null) break;
@@ -2482,7 +3620,7 @@ class AnazhRealm_siedlung_bewohner {
         const L2 = lx * lx + lz * lz, t = L2 > 0 && von !== o.tuer ? (px * lx + pz * lz) / L2 : -1, hof = t > -0.05 && t < 1 && (px * lz - pz * lx) ** 2 < 2.25 * L2; // prettier-ignore
         const vorweg = von === o.tuer ? (o.ein ? [o.vor, o.ein] : [o.vor]) : hof && ziel !== o.tuer ? [o.ein] : [], nachweg = ziel === o.tuer ? (o.ein && !hof ? [o.ein, o.vor] : [o.vor]) : [], a = vorweg.length ? vorweg[vorweg.length - 1] : von, e = nachweg.length ? nachweg[0] : ziel; // prettier-ignore
         const spur = (((b.same >>> 8) & 255) / 255 - 0.5) * 2 * AnazhRealm.BEWOHNER.spurM;
-        const strecke = a === e ? [] : this._bewohnerStrecke(S, a, e, spur);
+        const strecke = a === e ? [] : this._bewohnerStrecke(S, a, e, spur, Math.sign(spur), true, b);
         // kein Weg (laut, `_bewohnerStrecke`): er bleibt, wo er steht — nie geradeaus durch die Wand
         if (!strecke) {
             b.da = true;
@@ -2549,8 +3687,8 @@ class AnazhRealm_siedlung_bewohner {
     // zum Ziel. Jedes Gemerkte gilt für den Stand der Wache (`_blockerWacheMelden`): wechselt eine Hülle, fällt es. Die Spur
     // neben der Mitte (`spurM`) geht nur, wo jedes ihrer Beine frei ist (`_bewohnerWand`) — sonst geht er die Mitte der
     // Gasse, deren Kanten frei sind — auf der Trasse den Gehweg seiner Seite (`seite`), erst wo auch der nicht trägt, ihre Mitte.
-    // Kein Weg: laut, und null (er bleibt, `_bewohnerWeg`).
-    _bewohnerStrecke(S, von, ziel, spur, seite = Math.sign(spur), beide = true) {
+    // Kein Weg: laut, und null (er bleibt, `_bewohnerWeg`). `wer`: der Bewohner, dessen Weg es ist (die Zeile ohne Weg nennt ihn).
+    _bewohnerStrecke(S, von, ziel, spur, seite = Math.sign(spur), beide = true, wer = null) {
         const stand = S.wache.stand;
         if (von._wegeStand !== stand) {
             von._wegeStand = stand;
@@ -2582,7 +3720,17 @@ class AnazhRealm_siedlung_bewohner {
         const ausE = e < 0 ? this._bewohnerAusweg(N, ziel) : null;
         if (ausA) a = this._bewohnerAnschluss(N, ausA);
         if (ausE) e = this._bewohnerAnschluss(N, ausE);
-        const kette = a >= 0 && e >= 0 ? globalThis.__tetrapodaCore.wegKette(this._bewohnerBaum(N, a), a, e) : null;
+        // DIE FRAGE MELDET KEINEN BRUCH (`_bewohnerAnschluss`: −1 heißt „kein Knoten frei“, der Rufer liest es): erst ein Ort, der
+        // weder einen Anschluss noch einen Ausweg hat, ist ein Bruch — EINE Zeile je Bewohner und Ort (das Buch zählt ihre
+        // Wiederkehr, `_bruchMelden`; die Linse bewohner liest sie dort). Bis hier meldete jede Frage, auch die nach einem Punkt im
+        // Ring des Auswegs, der danach einen Weg fand.
+        if (a < 0 || e < 0) {
+            const name = wer ? `${wer.rolle} #${wer.heim}` : "?";
+            for (const [k, o] of [[a, von], [e, ziel]])
+                if (k < 0) this._bruchMelden(`BEWOHNER: ${name} — der Ort ${o.x.toFixed(1)}/${o.z.toFixed(1)} im Dorf-Plan „${S.plan.name || "?"}" erreicht keinen Weg frei und keinen Ausweg`); // prettier-ignore
+            return null;
+        }
+        const kette = globalThis.__tetrapodaCore.wegKette(this._bewohnerBaum(N, a), a, e);
         if (!kette) {
             this._bruchMelden(
                 `BEWOHNER: kein Weg im Dorf-Plan „${S.plan.name || "?"}" von ${von.x.toFixed(1)}/${von.z.toFixed(1)} zu ${ziel.x.toFixed(1)}/${ziel.z.toFixed(1)}`
@@ -2663,7 +3811,7 @@ class AnazhRealm_siedlung_bewohner {
                     continue;
                 }
                 const r = alt[i] ? i : i && alt[i - 1] ? i - 1 : -1;
-                if (r < 0) return this._bewohnerStrecke(S, von, ziel, 0, spur ? seite : 0);
+                if (r < 0) return this._bewohnerStrecke(S, von, ziel, 0, spur ? seite : 0, true, wer);
                 [pts[r], alt[r], i] = [alt[r], undefined, r - 1];
             }
         // DER WEG BETRITT DIE FAHRBAHN NUR, UM SIE ZU QUEREN: jeder Punkt zwischen Anfang und Ziel, an dem seine Kapsel die Bahn
@@ -2686,7 +3834,7 @@ class AnazhRealm_siedlung_bewohner {
         // (`_verkehrFahrbahnM`; gleich viel: seine) — bis w4-verkehr-c2 ging jeder die Seite seines Samens: vom Markt zur Tür des
         // Gasthauses querte der Weg vier Arme der Kreuzung (stadt-voll 23 Uhr, 7:1:1: 22,5 m von 94,6 m auf der Fahrbahn)
         if (beide && seite && breit < Infinity) {
-            const anders = this._bewohnerStrecke(S, von, ziel, spur, -seite, false);
+            const anders = this._bewohnerStrecke(S, von, ziel, spur, -seite, false, wer);
             if (anders && this._verkehrFahrbahnM(S, von, anders) < this._verkehrFahrbahnM(S, von, pts)) return anders;
         }
         return pts;
@@ -2779,7 +3927,13 @@ class AnazhRealm_siedlung_bewohner {
             b.da = true;
             b.wegRest = 0;
             if (!b.drinnenSoll && Number.isFinite(b.ziel.blick)) b.drehen = b.ziel.blick; // am Ziel der Blick des Plans
-            if (b.drinnenSoll) {
+            // DRINNEN NUR DURCH SEINE TÜR (tages-gesetz 2): ins Haus geht, wessen Weg an seiner Tür endet (`orte.tuer`, das Ziel
+            // jedes Drinnen, `_bewohnerSoll`). Der Schritt beiseite (`_bewohnerPlatz`) ersetzt den Weg, nie das Soll: an seinem
+            // Ende steht er, bis der Gang zurück ihn an die Tür trägt; endet ein anderer Weg anderswo, legt er den Rest bis zu
+            // ihr (`_bewohnerWeg`). Bis hier ging jeder ins Haus, wo sein Weg endete: ein Wagen bat kind #946741 auf dem Heimweg
+            // beiseite, und 80,0 m vor seiner Tür war es drinnen (Kreatur-Linse bewohner, Stadt 20,52 Uhr)
+            if (b.drinnenSoll && pts[pts.length - 1] !== b.orte.tuer) b.da = !!b.platz;
+            else if (b.drinnenSoll) {
                 b.drinnen = true;
                 g.userData._drinnen = true;
                 if (g.userData._kzGlieder)
@@ -2991,6 +4145,18 @@ class AnazhRealm_siedlung_bewohner {
             this._bewohnerErreicht(b);
             return this._bewohnerAusweichen(S, b, dt);
         }
+        // DAS BESETZTE ENDE (steckenbleiber): dieselbe Regel am LETZTEN Punkt seines Wegs — steht dort ein Leib (er ruht: kein Weg,
+        // kein Tempo) und ist er neben ihm, endet sein Weg, wo er steht (die Ankunft des Schritts, `_bewohnerSchritt`: wer Platz
+        // machte, geht von dort zurück, sobald sein Stand frei ist, `_tickBewohner`) — wie die Ankunft keinem den Raum nimmt
+        // (`_bewohnerAnkunft`). Nie an seiner Tür: um sie gilt das Bein durch die Tür (unten). Bis hier galt die Regel nur vor
+        // einem übernächsten Punkt: der Punkt, auf den einer beiseite trat (`_bewohnerPlatz`, frei, als er ihn wählte), lag,
+        // als der Nachbar an seinen Stand kam, in dessen Kapsel — frei von jeder Wand und unerreichbar; er tänzelte 0,14 m vor
+        // ihm, kam nie an und ging darum nie zurück (Kreatur-Linse bewohner, Stadt am main 54b89949: kaufhaus #936614 um 18,44
+        // Uhr bei 661,0/427,9 vor seinem Punkt 660,9/427,8, rathaus #619833 an seinem Stand 660,3/428,2 — 1 Steckenbleiber).
+        if (!n1 && q !== b.orte.tuer && nb.some((o) => !o.weg && !(o.vx || o.vz) && besetzt(o))) {
+            this._bewohnerErreicht(b);
+            return { vx: 0, vz: 0 };
+        }
         // UM DEN STEHENDEN: steht einer auf dem Bein zum nächsten Punkt (vor ihm, näher als zwei Kapseln), geht der Weg über
         // einen Punkt neben ihm — auf der Seite des Beins, sonst der anderen —, dessen Beine keine Wand schneiden und an dem
         // kein Leib steht (`_bewohnerUm`)
@@ -3179,13 +4345,28 @@ class AnazhRealm_siedlung_bewohner {
         const g = { x: o.leib.position.x, z: o.leib.position.z };
         const bein = Array.isArray(p) ? p : [p, q];
         const dr = fuer && fuer.spieler ? 0.3 : 0.6; // dem Spieler auf 0,3 m genau: sein Abstand trägt die Erinnerung
-        for (let r = dr; r <= Math.max(1.81, kF + 0.61); r += dr)
+        // BEISEITE HEISST: NIE IN DEN STAND EINES ANDEREN (steckenbleiber): die Stände um ihn — von jedem anderen seiner
+        // Siedlung das Ziel (`ziel`: wo er steht oder wohin er geht) und das Ende seines Wegs (der Punkt, auf den er selbst
+        // beiseite tritt), in der Reichweite der Ringe, EINMAL je Ruf gelesen —, kein Punkt liegt in der Kapsel eines Stands.
+        // Bis hier fragte die Wahl nur die Leiber (`_bewohnerNaechster`): der Punkt war frei, bis sein Besitzer kam — wohnhaus
+        // #91693 trat um 19,81 Uhr von 663,9/428,2 auf 662,7/428,2, den Stand von werkstatt #946741, beide gingen auf denselben
+        // Punkt, keiner kam an; um 18,44 Uhr lag der Punkt von kaufhaus #936614 0,69 m neben dem Stand von rathaus #619833
+        // (Kreatur-Linse bewohner, Stadt am main 54b89949: je 1 Steckenbleiber).
+        const rMax = Math.max(1.81, kF + 0.61);
+        // die Liste lebt nur in diesem Ruf: ein Feld am Spiel hielte Ziel und Weg-Ende einer Siedlung über ihren Abschied
+        // (Band-Wand H10 `_bewohnerFort`: die ferne Siedlung hielt 1 Kopf über `_bewohnerPlatzStaende`)
+        const staende = [];
+        for (const w of S.liste)
+            for (const z of w === o ? [] : [w.ziel, w.weg && w.weg[w.weg.length - 1]])
+                if (z && (z.x - g.x) ** 2 + (z.z - g.z) ** 2 < (rMax + K) ** 2) staende.push(z);
+        for (let r = dr; r <= rMax; r += dr)
             for (let i = 0; i < 12; i++) {
                 const P = { x: g.x + Math.cos((i * Math.PI) / 6) * r, z: g.z + Math.sin((i * Math.PI) / 6) * r };
                 const pkt = { minX: P.x, maxX: P.x, minZ: P.z, maxZ: P.z };
                 if (bein.some((c, k) => k && this._streckeBoxAbstand2(pkt, bein[k - 1].x, bein[k - 1].z, c.x, c.z) < (kF + 0.1) ** 2)) continue; // prettier-ignore
                 if (S.verkehr && this._verkehrAufSpur(S, P.x, P.z, 0)) continue; // beiseite heißt: aus der Fahrbahn, nie in sie
                 if (this._bewohnerNaechster(S, o, P.x, P.z) < K) continue;
+                if (staende.some((z) => (z.x - P.x) ** 2 + (z.z - P.z) ** 2 < K * K)) continue;
                 if (this._bewohnerWand(P, P, true) || this._bewohnerWand(g, P)) continue;
                 Object.assign(o, {
                     weg: [P],
@@ -3201,6 +4382,36 @@ class AnazhRealm_siedlung_bewohner {
                 return true;
             }
         return false;
+    }
+
+    // DER HOF-GANG TRÄGT EINEN ZUR ZEIT (tages-gesetz 2; der Hof `orte.ein`, `_bewohnerWeg`): die Achse vom Punkt vor der Tür bis
+    // vor das Tor des Hof-Hauses (± 1,5 m, wie `_bewohnerWeg` den Hof misst) liegt zwischen den Mauern des Hofs, dort weicht keiner
+    // aus — ein enger Ort jedes Hof-Hauses, der EINEN trägt. Die Achse gehört dem Haus: über sie geht nur, wer in ihm wohnt (der
+    // Besuch, der Kunde, der Händler stehen vor dem Tor, wo der Gang am Netz hängt), also fragt jeder die Achse seines Heims, und
+    // alle Bewohner eines Hauses fragen dieselbe. Wer außer b auf ihr geht — `hinaus`: nur wer zum Tor geht (sein nächster Punkt
+    // ist das Tor) —: der erste, sonst null. Leser: die Tür (wer hinaus soll, tritt erst aus ihr, wenn die Achse frei ist) und der Gang (wer hinein will,
+    // wartet vor dem Tor, solange einer auf ihr hinausgeht). Bis hier fragte die Tür nur ihren Punkt und den vor ihr: um 8,45 Uhr
+    // trat das Kind von haus_provenzalisch #81761 auf die 9 m lange Achse, auf der der Werkstatt-Mann heimging, beide standen
+    // Bug an Bug zwischen den Mauern (Stadt, Kopf 99b234d7: 2 Steckenbleiber, Wahl 0/0, jede Richtung eine Wand)
+    _bewohnerImHof(S, b, hinaus = false) {
+        const o = b.orte;
+        if (!o.ein || !S.raster) return null;
+        const [M, R] = [AnazhRealm.BEWOHNER.rasterM, 1.5];
+        const [a, e] = [o.tuer, o.ein];
+        const [lx, lz] = [e.x - a.x, e.z - a.z];
+        const L2 = lx * lx + lz * lz;
+        if (!(L2 > 0)) return null;
+        const amTor = (w) =>
+            w.weg && w.wi < w.weg.length && Math.hypot(w.weg[w.wi].x - e.x, w.weg[w.wi].z - e.z) < 0.01;
+        for (let i = Math.floor((Math.min(a.x, e.x) - R) / M); i <= Math.floor((Math.max(a.x, e.x) + R) / M); i++)
+            for (let j = Math.floor((Math.min(a.z, e.z) - R) / M); j <= Math.floor((Math.max(a.z, e.z) + R) / M); j++)
+                for (const w of S.raster.get(i * 2097152 + j) || []) {
+                    if (w === b || w.drinnen || !w.leib || !w.weg || (hinaus && !amTor(w))) continue; // wer im Hof steht, sperrt ihn nie
+                    const [px, pz] = [w.leib.position.x - a.x, w.leib.position.z - a.z];
+                    const t = (px * lx + pz * lz) / L2;
+                    if (t > -0.05 && t < 1 && (px * lz - pz * lx) ** 2 < R * R * L2) return w; // im Hof, nie jenseits des Tors
+                }
+        return null;
     }
 
     // DER NÄCHSTE LEIB um (x, z) im Raster seiner Siedlung (`S.raster`), außer b: sein Abstand (Infinity: keiner nah).
@@ -3273,8 +4484,9 @@ class AnazhRealm_siedlung_bewohner {
     // gemerkt bis zum nächsten Edit oder Erdbau (`_editGenZaehler`). Liefert den Eintrag der ersten
     // Wand oder null; a = e fragt den Stand. `stand` (mensch.K3 Staffel 2): wer dort steht, steht auf dem Boden — jede Box über
     // dem Fang des Bodens (PLAYER_GROUND_SNAP) bis eine Stufe über den Scheitel ist Wand (der Rand des Brunnens, die Stufe);
-    // `rand`: so viel weiter als die Kapsel fragt er (der Raum eines Gehenden neben dem Stand, `standRandM`).
-    _bewohnerWand(a, e, stand = false, rand = 0) {
+    // `rand`: so viel weiter als die Kapsel fragt er (der Raum eines Gehenden neben dem Stand, `standRandM`). `bauten`: nur die
+    // Bauten des Plans sind Wand, nie die Natur (`_istNatur`) — die Frage der Liste, die vor und nach dem Wald-Takt dasselbe sagt.
+    _bewohnerWand(a, e, stand = false, rand = 0, bauten = false) {
         const R = AnazhRealm.PLAYER_WALL_RADIUS + rand;
         const kand = this._bewohnerWandKand || (this._bewohnerWandKand = []);
         kand.length = 0;
@@ -3299,6 +4511,7 @@ class AnazhRealm_siedlung_bewohner {
         for (const ent of kand) {
             const boxen = ent.blockerAABBs;
             if (!boxen || ent._verkehrFaehrt) continue; // der fahrende Wagen ist ein Leib im Gedränge, keine Wand (`_verkehrImRaster`)
+            if (bauten && this._istNatur(ent)) continue; // (die Frage des Plans: Baum, Busch und Fels richtet der Stand selbst)
             for (const box of boxen) {
                 if (
                     box.tritt ||
@@ -3399,7 +4612,31 @@ class AnazhRealm_siedlung_bewohner {
         // (`grund`: der Grund, in dem jede Knoten-Zahl dieses Netzes gilt — die Tür am Netz, ihre Längen, `_bewohnerAnTuer`)
         const N = { knoten, kanten, grund: G, baeume: new Map(), frei: erbe || new Map(), stand: S.wache.stand };
         const teil = new Int32Array(knoten.length);
-        const N2 = AnazhRealm.BEWOHNER.naehtM ** 2;
+        // DIE NAHEN PAARE DES GRUNDS (`G.nahPaare`, je Siedlung einmal wie der Grund): je zwei Knoten, die höchstens `naehtM`
+        // auseinander liegen (`ab` die Knoten je Paar, `d` das Quadrat ihres Abstands) — über ein Raster der Naht-Weite, je Knoten
+        // die neun Zellen um ihn. Bis hier prüfte jeder Bau Teil 0 × alle Knoten: an Villaalto 2 467 Knoten in 18 Teilen ohne
+        // freie Naht, jeder neue Stand, der eine Kante kippte, suchte sie ganz — die Kosten hingen an der Weltgröße (Gebot 7).
+        const nah = G.nahPaare || (G.nahPaare = (() => {
+            const R = AnazhRealm.BEWOHNER.naehtM;
+            const zelle = new Map();
+            const am = (q) => [Math.floor(q.x / R), Math.floor(q.z / R)];
+            for (const [i, q] of knoten.entries()) {
+                const k = am(q).join();
+                if (zelle.has(k)) zelle.get(k).push(i);
+                else zelle.set(k, [i]);
+            }
+            const [ab, d] = [[], []];
+            for (const [i, q] of knoten.entries()) {
+                const [cx, cz] = am(q);
+                for (let u = -1; u <= 1; u++)
+                    for (let v = -1; v <= 1; v++)
+                        for (const j of zelle.get(cx + u + "," + (cz + v)) || []) {
+                            const e = j > i && (q.x - knoten[j].x) ** 2 + (q.z - knoten[j].z) ** 2;
+                            if (e !== false && e <= R * R) (ab.push(i, j), d.push(e));
+                        }
+            }
+            return { ab: Int32Array.from(ab), d: Float64Array.from(d) };
+        })()); // prettier-ignore
         for (;;) {
             teil.fill(-1);
             let n = 0;
@@ -3420,17 +4657,15 @@ class AnazhRealm_siedlung_bewohner {
                 n++;
             }
             if (n < 2) break;
-            // der kürzeste freie Schritt aus dem Teil des ersten Knotens hinaus
+            // der kürzeste freie Schritt aus dem Teil des ersten Knotens hinaus: die nahen Paare, deren eines Ende im Teil 0 liegt
+            // und das andere nicht, in der Reihe (d, i, j) — dieselbe, in der die Suche über Teil 0 × alle Knoten sie fand
             const paare = [];
-            for (let i = 0; i < knoten.length; i++) {
-                if (teil[i] !== 0) continue;
-                for (let j = 0; j < knoten.length; j++) {
-                    if (teil[j] === 0) continue;
-                    const d = (knoten[i].x - knoten[j].x) ** 2 + (knoten[i].z - knoten[j].z) ** 2;
-                    if (d <= N2) paare.push([d, i, j]);
-                }
+            for (let p = 0; p < nah.d.length; p++) {
+                const [a, b] = [nah.ab[2 * p], nah.ab[2 * p + 1]];
+                if ((teil[a] === 0) !== (teil[b] === 0))
+                    paare.push(teil[a] === 0 ? [nah.d[p], a, b] : [nah.d[p], b, a]);
             }
-            paare.sort((p, q) => p[0] - q[0]);
+            paare.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
             const naht = paare.find(([, i, j]) => this._bewohnerKante(N, i, j));
             if (!naht) {
                 this._bruchMelden(
@@ -3582,6 +4817,9 @@ class AnazhRealm_siedlung_bewohner {
 
     // Der Anschluss ist gemerkt AM NETZ N (`N.anschluss`, je Ort für seinen Punkt und den Stand der Wache, `N.stand`): fällt
     // das Netz, fällt die Zahl mit ihm (netz-index — bis hier lag sie am Ort, `o._knoten`, und überlebte den Tausch des Plans).
+    // −1: kein Knoten frei. DIE FRAGE MELDET KEINEN BRUCH — ihre Rufer lesen −1 ausdrücklich (`_bewohnerStrecke` mit dem Ausweg,
+    // `_bewohnerAusweg` je Punkt des Rings, `_bewohnerStandPruefen` am Ursprung); den Bruch meldet die Strecke, wo auch kein Ausweg
+    // trägt. Bis hier meldete jede Frage „erreicht keinen Weg frei“, auch wo der Ausweg danach trug.
     _bewohnerAnschluss(N, o) {
         const M = N.anschluss || (N.anschluss = new WeakMap());
         const m = M.get(o);
@@ -3592,7 +4830,6 @@ class AnazhRealm_siedlung_bewohner {
             .slice(0, AnazhRealm.BEWOHNER.anschlussN);
         const frei = nah.find((c) => !this._bewohnerWand(o, N.knoten[c.i]));
         const k = frei ? frei.i : -1;
-        if (k < 0) this._bruchMelden(`BEWOHNER: der Ort ${o.x.toFixed(1)}/${o.z.toFixed(1)} erreicht keinen Weg frei`);
         M.set(o, { k, stand: N.stand, x: o.x, z: o.z });
         return k;
     }
@@ -3846,7 +5083,9 @@ class AnazhRealm_siedlung_bewohner {
             // er dort wie in einer Wand und rückt nach demselben Gesetz. Bis hier fragte die Wache am Ursprung nur seinen Punkt: an
             // der Stadt dorf 7 30 standen nach den Proben davor zwei Stände an haus#134516 16,7 m Luft, 182 m über das Netz
             // (gate:kreatur-takt zielplan, die Liste nach dem Tag; die Probe allein grün)
-            const tuerFern = !!urK && !!this._bewohnerWand(ur, urK) && !amTuer(ur, this._bewohnerAnschluss(N, { x: ur.x, z: ur.z })); // prettier-ignore
+            // (−1: kein Knoten frei — der Rufer liest es ausdrücklich, die Frage meldet keinen Bruch)
+            const urA = urK && this._bewohnerWand(ur, urK) ? this._bewohnerAnschluss(N, { x: ur.x, z: ur.z }) : null;
+            const tuerFern = urA !== null && !(urA >= 0 && amTuer(ur, urA));
             const wand = tuerFern || this._bewohnerWand(ur, ur, true, BW.standRandM);
             const dort = !wand && (!frei || frei(ur));
             let q =
@@ -4045,7 +5284,8 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // stehen am Tag auf dem Dorfplatz · raumM = der persönliche Raum zwischen zwei Ständen · saumM = der Saum um jeden Grundriss ·
 // geburtenJeTakt = Leiber je Takt (Klon aus dem Memo ~1 ms; das Werk der Liste rechnet unter der EINEN Frist der Bau-Arbeit,
 // `_bewohnerWerkTakt`) · fernFaktor = jenseits nearM × fernFaktor gehen die Leiber ·
-// nahM (+ nahHystM zurück) / nahLeiber = so nah und so viele leben als Leib (Atem, Stufen), jeder andere im Nah-Kreis steht
+// nahM (+ nahHystM zurück) = so nah lebt als Leib (Atem, Stufen), wer am Schirm groß genug ist (`leibRegungM`), bis der Preis voll ist
+// (`preis` → nahLeiber, der Ring `ringLeiber` hält zwei mehr); jeder andere im Nah-Kreis steht
 // im Satz seiner Gestalt (`_bewohnerSatz`: die Befehle hängen nie an der Kopfzahl; wo der Satz dem Feld weicht, sagt das Stufen-
 // Gesetz, `_feldGrenzen` mit LOD_SCHIRM.leib) · gangPhasen = die Phasen des Doppelschritts im Gang-Puffer, gangJeTakt = so viele backt ein
 // Takt · platzRandM = so weit vom Rand des Platzes steht, wer auf ihm keinen Stand fand. DER TAG (mensch.K2): planH = so viele
@@ -4077,9 +5317,73 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // er den Schlag des Spielers und erinnert ihn (`_bewohnerZeuge`). DIE HÜLLEN (eine-huelle): huellenJeTakt = so viele Häuser
 // ohne Hülle fragt die wartende Liste je Takt nach ihrer Lieferung (`_bewohnerHuellenDa`, reihum).
 // DAS GEDÄCHTNIS EINER FERNEN SIEDLUNG (heap-register, `_bewohnerFort`): die Felder ihres Eintrags, die der Abschied stehen lässt —
-// was `_bewohnerMelden` setzt, und der Grund ihres Netzes (`netzGrund`, eine Funktion des Plans, den die Wege zu den Nachbarn auch
+// was `_bewohnerMelden` setzt (samt `gemeldet`: ein Nachbar, dessen Erlebnis noch nie stand), und der Grund ihres Netzes (`netzGrund`, eine Funktion des Plans, den die Wege zu den Nachbarn auch
 // fern lesen: `_wegenetzLegen`, `_wegenetzRoute`). Alles übrige ist eine Funktion der Liste und geht mit ihr.
-AnazhRealm.BEWOHNER_ERINNERUNG = Object.freeze(["key", "plan", "ox", "oz", "liste", "gestalten", "netzGrund"]);
+AnazhRealm.BEWOHNER_ERINNERUNG = Object.freeze([
+    "key",
+    "plan",
+    "ox",
+    "oz",
+    "liste",
+    "gestalten",
+    "netzGrund",
+    "wirt",
+    "gemeldet",
+]);
+// DER LEBENSLAUF (bewohner-satz, `_bewohnerLauf`): die Bänder, aus denen der Satz eines Bewohners rechnet — je Feld EINE äußere Quelle.
+AnazhRealm.LEBENSLAUF = Object.freeze({
+    // die Namen: das Lautgesetz des Fachwerk-Studios (fachwerk `SPRACHE_GESETZ`, `spracheVon` — Region und Mundart des Orts; WALS 1A/2A/12A)
+    // Dunbar-Schichten (Zhou, Sornette, Hill & Dunbar 2005): Stütz-Gruppe 5 · Sympathie-Gruppe 15 · 50 · 150 — der Besuch gilt der Sympathie-Gruppe
+    freunde: Object.freeze({ gruppe: 15, schichten: Object.freeze([15, 50, 150]) }),
+    // Ericsson, Krampe & Tesch-Römer 1993: Übung ab ~5 bis 20 J — die besten Geiger 10 000 h, die guten 7 500, die Lehrer 4 000, Amateur-Pianisten 2 000; die Form nach Newell & Rosenbloom 1981 (Zeit je Versuch ∝ N^−α)
+    uebung: Object.freeze({
+        besteH: 10000,
+        guteH: 7500,
+        lehrerH: 4000,
+        amateurH: 2000,
+        ueberJ: 15,
+        // DAS BAND DER ÜBUNG (leib-liest-satz, Newell & Rosenbloom 1981, Tab. 1: α je Datensatz 0,06 … 0,51): je Kunst der Datensatz
+        // ihrer Art — das Handwerk Crossman 1959 (Zigarren am Werk) 0,21, der Tanz Snoddy 1926 (Spiegelzeichnen, Wahrnehmung und
+        // Motorik) 0,26, der Kampf Seibel 1963 (Wahl-Reaktion) 0,32, das Brett Stair (gewonnene Spiele) 0,21. Das Können zählt in
+        // STUNDEN (Gl. 22–27: das Potenzgesetz in Versuchen ist eines in der Zeit mit dem Exponenten α/(1−α)) — bis hier α 0,4 ohne Quelle.
+        alpha: Object.freeze({ handwerk: 0.21, tanz: 0.26, kampf: 0.32, brett: 0.21 }),
+        kuenste: Object.freeze(["handwerk", "tanz", "kampf", "brett"]),
+        // die Lehre (unten) · die Übung der Kindheit · die Waffenpflicht ab 15 (Winchester) · das Brett ab 7 (ANGENOMMEN: das Alter, in
+        // dem ein Kind die Regel eines Brettspiels trägt — keine Quelle hier; das Brett ist Kunst der Liebhaber, nie ein Werk)
+        ab: Object.freeze({ handwerk: 17, tanz: 5, kampf: 15, brett: 7 }),
+    }),
+    // Statute of Artificers 1563: die Lehre dauert sieben Jahre und endet nicht vor dem 24. Lebensjahr
+    ziel: Object.freeze({ lehreJ: 7, bisJ: 24 }),
+    // die Kranken-Kassen der Friendly Societies (Neuseeland 1890): 1,416 Krankheits-Wochen je Mitglied und Jahr — 2,7 % der Zeit, je Spanne eine Woche
+    krank: Object.freeze({ anteil: 0.027, tage: 7 }),
+    // Statute of Winchester 1285 (jedes Tor bewacht, die Wache hält den Fremden an) · die Londoner Ward-Wache ~1 Posten je 400 Köpfe · die Waffe: das Schwert bis zum Metropolitan Police Act 1829, danach der Knüppel
+    wache: Object.freeze({
+        jeKoepfe: 400,
+        rollen: Object.freeze(["waechter", "nachtwaechter"]),
+        // (wie nah die Wache dem Täter tritt, trägt der Hieb des Kerns: SPIEL_GESETZ.arten.hieb.abstandM, rollen-des-tages)
+        torInnenM: 6, // der Posten steht so weit innerhalb des Tors
+        // der Ring der Stände um den Posten (`postenStand`; die Kreatur-Linse liest ihn als Schranke, zielplan): je Stufe `jeStufe`
+        // Würfe, die erste `r0M` vom Posten, jede weitere `stufeM` weiter; jeder dort, wo der Gang den Boden der Ankunft erreicht,
+        // gegangen in Schritten zu `schrittM` (der größte Halt des Grunds, `_bewohnerSchritt`; `postenStand`, rollen-des-tages)
+        ring: Object.freeze({ r0M: 1.5, stufeM: 1.2, jeStufe: 12, alle: 120, schrittM: 0.5 }),
+        waffe: Object.freeze([Object.freeze({ bis: 1829, art: "langschwert" }), Object.freeze({ bis: Infinity, art: "keule" })]), // prettier-ignore
+    }),
+});
+// DIE GETTER DES SATZES (bewohner-satz): jeder Satz der Liste (`_bewohnerListe`) trägt sie als EIGENE Felder — sie rechnen beim
+// Lesen (`_bewohnerLauf`), über die Siedlung des Satzes (`sied`) und ihren Wirt; nichts liegt je Kopf. Eine Sicht, kein Erbe: ein
+// Prototyp gäbe dem Satz eine zweite Form (die Rückkehr-Wand), die EINE Tafel geteilter Getter hält alle Sätze in EINER Klasse.
+AnazhRealm.BEWOHNER_SATZ = Object.freeze(
+    Object.fromEntries(
+        ["vorname", "familie", "name", "freunde", "alter", "uebung", "absicht", "krank", "waffe"].map((f) => [
+            f,
+            Object.freeze({
+                get() {
+                    return this.sied.wirt._bewohnerLauf(this.sied, this, f);
+                },
+            }),
+        ])
+    )
+);
 // DIE ARBEITS-PUFFER DES TAKTS (heap-blick-folgt, „der Speicher folgt dem Blick“): jede Liste, die der Bewohner-Takt am Reich lazy
 // anlegt und vor jedem Lesen neu schreibt — der Abschied (`_bewohnerFort`) leert GENAU dieses Register. Bis hier leerte er drei beim
 // Namen; `_bewohnerNah` (die Nah-Wahl), `_bewohnerHalter` (die Halter der Arme) und `_bewohnerWandKand` (die Kästen am Schritt)
@@ -4100,19 +5404,34 @@ AnazhRealm.BEWOHNER_TAKT_PUFFER = Object.freeze([
 AnazhRealm.BEWOHNER = Object.freeze({
     gestalten: 8,
     huellenJeTakt: 8,
-    staende: Object.freeze(["heim", "platz", "werk", "mahl", "abend", "besuch"]),
+    staende: Object.freeze(["heim", "platz", "werk", "mahl", "abend", "besuch", "einkauf"]),
     restMax: 0.03,
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
     raumM: 1.5,
+    // DER GANG (`_bewohnerListe` `seine`; der Richter: gate:kreatur-takt bewohner „Wege", eine Wende ≥ gangM): zwei Orte
+    // eines Tags liegen drei Schritte auseinander (die Schrittlänge des Gehens 0,65–0,75 m, Perry 1992 „Gait Analysis")
+    gangM: 2,
     saumM: 0.45,
     geburtenJeTakt: 2,
     fernFaktor: 1.25,
     nahM: 8,
     nahHystM: 1,
-    nahLeiber: 4,
+    // DIE SCHWELLE DES LEIBS (Koordinator 26.11., `_tickBewohner`): seine kleinste Regung im Stand trägt am Schirm einen Bildpunkt —
+    // die Gewichtsverlagerung des ruhigen Stands 17–35 mm (Duarte & Zatsiorsky 1999), die untere Grenze
+    leibRegungM: 0.017,
+    // DER PREIS DER LEIBER (Koordinator 26.11.: die Zahl begrenzt allein der Preis, nie die 4 aus der Zeit vor ihm): am Messort
+    // stadt-voll (GTX 1060, echte GPU, Mittag, ABAB Deckel 4 ↔ 64 je 20 s) trugen 9 Leiber den CPU-Takt p95 `ms`, je Leib
+    // `jeLeibMs` (das Mittel beider Paare: +2,66 und +0,79 ms für 5 Leiber); das Bild-p95 ging 41,63 → 41,66 und 33,38 → 33,42 ms
+    // (das zweite Vsync-Quantum mit 4 wie mit 9). So viele leben, bis der Takt das Band `bandMs` trägt; der Ring hält zwei mehr.
+    preis: Object.freeze({ bandMs: 33, leiber: 9, ms: 29.14, jeLeibMs: 0.345 }),
+    get nahLeiber() {
+        return this.preis.leiber + Math.floor((this.preis.bandMs - this.preis.ms) / this.preis.jeLeibMs);
+    },
     ringHystM: 3,
-    ringLeiber: 6,
+    get ringLeiber() {
+        return this.nahLeiber + 2;
+    },
     gangPhasen: 16,
     // die Achsen seines Gemüts (`_bewohnerGemuet`): die Furcht, die er erinnert — die Stände des Satzes lesen sie (`_bewohnerStaende`)
     gemuet: Object.freeze(["sorrow", "chaos"]),
@@ -4165,8 +5484,22 @@ AnazhRealm.BEWOHNER = Object.freeze({
     kopfMaxRad: 1.2,
     rumpfMaxRad: 0.45,
     kopfRadS: 4.5,
+    // DER BLICK FOLGT DEM REIZ (stand-lebt 2, `_bewohnerReiz`): wer steht und keinem begegnet, wendet Kopf und Rumpf dem nächsten
+    // bewegten Menschen zu — Passant, Fahrer, der Spieler; der Beginn einer Bewegung fängt die Aufmerksamkeit (Abrams & Christ 2003,
+    // Psychol Sci 14:427) —, der Fußgänger fixiert andere in 15 m für 500 ms (Fotios, Uttley & Fox 2018, Light Res Technol 50:511:
+    // `reizM`, `reizS` — so lange hält der Blick, ehe er neu wählt); bis `augeNurRad` folgen ihm die Augen allein (Stahl 1999, Exp
+    // Brain Res 126:41: die Spanne ohne Kopf 35,8°, je Seite 17,9°), darüber der Kopf bis `kopfMaxRad`, darüber der Rumpf
+    reizM: 15,
+    reizS: 0.5,
+    augeNurRad: 0.312,
+    // der Zuschauer jenseits der Nah-Wahl wendet den Leib, liegt das Geschehen mehr als 15° neben seinem Blick (ANGENOMMEN: die Hälfte
+    // der ± 30°, in denen ein Blick dem Geschehen folgt — keine Quelle; `_tickBewohner`)
+    fernBlickRad: Math.PI / 12,
     spielerRaumM: 0.5,
     zeugeM: 25,
+    // die Ringe der Zellen des Lebens-Rasters (LIFE_FIELD.cell), über die der Fliehende den nächsten Ort ohne Gefahr sucht
+    // (`_bewohnerBrandOrt`: 8 × 16 m)
+    brandRinge: 8,
 });
 
 // DAS BILD DES BESTANDS (`_bestandBild`, `_bestandTausch`, `_verkehrLadung`): tauschM = so nah steht der Spieler am Stand (dem

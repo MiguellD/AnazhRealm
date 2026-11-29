@@ -280,6 +280,32 @@
             }
         },
         {
+            "id": "dorf-trocken",
+            "titel": "Das Dorf der Ankunft an einem trockenen Ort desselben Planeten (kultur-aus-klima, Karte 2 mensch.kopplung.kultur#2): der Spieler sagt „reise -49,05 -119,78“ (der Planet „anazh-realm-seed“, 1 547 km vom Anker der Heimat; das Ort-Gesetz liest dort 43 mm im Jahr bei −8,9 / 23,3 °C, die Trockenheit A = 0,15, die Wüste BW nach Kottek u. a. 2006). Er landet bei 0, 0 (gelaende-core `ortLandung`), der Dorf-Zug baut das Dorf der Ankunft (die Zelle „start“: Nagu bei −159,8 / 55,6, fernost, 10 Häuser, der Plan aus dem Klima des Orts, `_zellEingang`), und der Spieler steht auf seinem Platz (`ortPose` „platz“) und blickt auf den ersten freien Bau: das Gesetz deckt flach (Lehm 2°, 10 von 10 Häusern). Gleiche Uhr und Kamera-Regel wie dorf-feucht, der Partner des Bildpaars. Kein Wort gründet hier: der Plan eines Worts trägt per Gesetz kein Klima (`_foundryRequestSettlement`).",
+            "reise": "reise -49,05 -119,78",
+            "spieler": [0, 0],
+            "ortPose": "platz",
+            "imBild": { "bauSatz": 0.02 },
+            "dorfZug": true,
+            "ortTakt": [],
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — sie misst auf echter GPU (Lehre 17), der Arbeiter dieses Orts lief in der Cloud ohne GPU"
+            }
+        },
+        {
+            "id": "dorf-feucht",
+            "titel": "Das Dorf der Ankunft an einem nassen Ort desselben Planeten (kultur-aus-klima, Karte 2 mensch.kopplung.kultur#2): der Spieler sagt „reise 50,13 82,91“ (der Planet „anazh-realm-seed“; das Ort-Gesetz liest dort 1 886 mm im Jahr bei 1,0 / 15,2 °C, die Trockenheit A = 6,24, die Spende 6,3-mal die der Heimat). Er landet bei 0, 0, der Dorf-Zug baut das Dorf der Ankunft (Chagrin bei −115,6 / 39,5, mitteleuropa, 14 Häuser), und der Spieler steht auf seinem Platz (`ortPose` „platz“) und blickt auf den ersten freien Bau: das Gesetz deckt steil (Reet 48–60° an 8 von 14 Häusern, Schiefer, Hohl- und Biberziegel 54–61°). Gleiche Uhr und Kamera-Regel wie dorf-trocken, der Partner des Bildpaars.",
+            "reise": "reise 50,13 82,91",
+            "spieler": [0, 0],
+            "ortPose": "platz",
+            "imBild": { "bauSatz": 0.02 },
+            "dorfZug": true,
+            "ortTakt": [],
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — sie misst auf echter GPU (Lehre 17), der Arbeiter dieses Orts lief in der Cloud ohne GPU"
+            }
+        },
+        {
             "id": "stadt",
             "titel": "Die Stadt (Profiband K1): am Anlauf sagt der Spieler „dorf 7 120“, die Großstadt (91 Häuser im Plan) steht am Anker, der Dorf-Zug läuft; der Spieler steht am Weg neben der Trasse des Wagens, der dem Platz am nächsten fährt, 40 m seine Route voraus, der Blick zurück auf ihn und seinen Fahrer (`ortPose` „trasse“, `_ortPose`), und geht die Hauptgasse nach Osten (`--wandern bahn`).",
             "ortPose": "trasse",
@@ -362,6 +388,24 @@
             ]
         },
         {
+            "id": "ort-zeichen",
+            "titel": "Der Ort weist sich aus (ort-ausstattung, Leitern mensch.kultur.schrift und bildkunst): die volle Stadt wie stadt-voll — am Anlauf sagt der Spieler „dorf 7 300“, die Metropole steht am Anker —, dann steht er vor der Tür-Wand des Sonderbaus nächst dem Platz, die Schild und Hauszeichen trägt, und blickt auf beide (`ortPose` „zeichen“, `_ortPose`: aus dem Plan, hier steht keine Zahl von ihr); das Bild zeigt JEDES für sich (`imBild` f:schild und f:relief, je ≥ 0,05 % der Leinwand: ein 16 × 16-Fleck — an 6 m trägt die Tafel 0,17 %, das Hauszeichen 0,19 %). Kein `bauSatz` daneben: ruft der Ausdruck den Satz beim Namen, ist jeder seiner Bereiche EINE Klasse (Werkbank, die Teilung des Bau-Satzes), und das Stück im Satz stand als Haus (GPU-Probe b3bf1523: „KAUFHAUS“ lesbar, f:schild 0,0 %).",
+            "ortPose": "zeichen",
+            "anlauf": [400, 400],
+            "imBild": { "f:schild": 0.0005, "f:relief": 0.0005 },
+            "dorfZug": true,
+            "ortTakt": [],
+            "gruendung": { "wort": "dorf 7 300", "anker": [836.0867207453832, 438.24283067541955] },
+            "bahn": [
+                [836.2, 438.5],
+                [854.1, 436.4],
+                [872, 434.5],
+                [889.6, 431.2],
+                [895.4, 429.5],
+                [927.2, 420.9]
+            ]
+        },
+        {
             "id": "hochhaus-dach",
             "titel": "Das Hochhaus-Dach (der Stadt-Gipfel): die Metropole der Epoche moderne aus dem Rang-Gesetz (Zelle 2,−14, 216 Häuser, Türme bis 23 Geschosse); der Spieler schwingt am Platz ein und steht dann auf dem Dach des höchsten Turms (Klinker, 21 Geschosse), der Blick über die Türme zum Platz.",
             "spieler": [
@@ -399,6 +443,69 @@
             "imBild": { "bodenSatz": 0.05, "fern-ring": 0.02 },
             "dorfZug": true,
             "ortTakt": []
+        },
+        {
+            "id": "kueste",
+            "titel": "Die Küste (messort-zeit): ein Ufer des Meeres mit flachem Watt-Hang ohne Krone im Blick, gefunden am Gelände-Kern samt den Kacheln der Hydrosphäre um den Ort — in der Umgebung des Strahls 87 aus dem Ursprung (Strahl k im Winkel k · 2,39996 rad; ±1,5 km, Raster 25 m) die Stelle 0,2–0,8 m über dem Meer ohne Fluss am Ort (der Kanal des Gesetzes, `_hydroDistAt`), das Meer als erstes Wasser in 30–120 m, keine Krone in der Ego-Sicht (die Messung der Wiese, `belegSicht`), mit dem breitesten Watt längs des Blicks (306 m zwischen 1,5 m über und 1,5 m unter dem Spiegel, 0,56°); im Ring von 25 m steht kein Baum, der Korridor bis 30 m hinter dem Wasserrand (±20°) ist frei. Die erste Wahl stand in der Welt in einer Mündung („fluss bei 0 m“), die zweite im Erlen-Wald (6 Kronen in der Ego-Sicht, das Bild zeigte Laub statt Meer). Der Spieler steht 10,6 km vom Ursprung auf dem Watt (Äsung 0,07), 0,61 m über dem Meer; der Blick geht dorthin, wo das Wasser am nächsten beginnt (40 m), und weiter über die See. Vor dem Auge steht der Gürtel des Schilfs: sein Ufer-Band (foundry-core `schilf`, 0,9 m über bis 0,6 m unter dem Spiegel) gilt am Meer wie am See und trägt längs des Blicks 82 m, das Wasser in seiner Mitte — das Auge sieht das Meer als Band über ihm. Die Zeit: Abend im Herbst unter Wolken — das Streiflicht auf dem Watt. Der Beleg (`beleg`) misst Höhe, Spiegel und Abstand am Gesetz (gate:profiband H1), die Art und die Kronen im Blick in der Welt (`werkbank umstellen --ort`).",
+            "spieler": [-215.7, 10555.3],
+            "blick": [-29.3, 10777.5],
+            "imBild": { "bodenSatz": 0.05, "wasserSatz": 0.05 },
+            "dorfZug": false,
+            "ortTakt": [],
+            "zeit": { "uhr": 0.7, "tag": "herbst", "wetter": "bewoelkt", "wort": null },
+            "beleg": {
+                "art": "kueste",
+                "hoehe": -2.39,
+                "spiegel": -3,
+                "abstand": 40,
+                "toleranz": 0.05,
+                "hangMax": 2,
+                "quelle": "gemessen am Gelände-Kern (scripts/lib/welt-orte.cjs `belegMessen`, der Wirt mit Wasser), 25.11.; der Watt-Hang hält die Klasse „flach“ 0–2° der Kartierung des Harle-Seegatts im Wattenmeer (Mascioli et al. 2023, Journal of Maps 19, https://doi.org/10.1080/17445647.2022.2154175)"
+            },
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — sie misst auf echter GPU (Lehre 17), der Arbeiter dieses Orts trug nur swiftshader"
+            }
+        },
+        {
+            "id": "ufer",
+            "titel": "Das Flussufer (messort-zeit): die offene Bank am Fluss der Heim-Region, gefunden am Gelände-Kern (`flussRand`: 4,3 m halbe Breite, Wiesen-Gesetz-Probe ohne Krone im Ring, Waldrand im Kranz) — der Spieler steht 0,27 m über dem Spiegel, das Wasser beginnt 4,75 m vor ihm, der Blick quer über den Fluss zum Gegenufer; um ihn die Nah-Wiese und der Jungwuchs (die Äsung des Felds, `_kreaturNahrung`). Die Zeit: Morgen im Frühling bei Sonne. Der Beleg (`beleg`) misst Höhe, Spiegel und Abstand am Gesetz (gate:profiband H1) und die Art in der Welt (`werkbank umstellen --ort`).",
+            "spieler": [-118, -838],
+            "blick": [-91.8, -809],
+            "imBild": { "nahWiese": 0.05, "wasserSatz": 0.02 },
+            "dorfZug": false,
+            "ortTakt": [],
+            "zeit": { "uhr": 0.35, "tag": "fruehling", "wetter": "sonne", "wort": null },
+            "beleg": {
+                "art": "ufer",
+                "hoehe": 22.23,
+                "spiegel": 21.96,
+                "abstand": 4.75,
+                "toleranz": 0.05,
+                "aesungMin": 0.5,
+                "quelle": "gemessen am Gelände-Kern (scripts/lib/welt-orte.cjs `belegMessen`, der Wirt mit Wasser, Ruhe-Spiegel ohne Pegel), 25.11.; die Äsung 0,80 — die Schwelle 0,5 ist die Hälfte des vollen Lebens des Felds"
+            },
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht (2 × 2) steht aus — sie misst auf echter GPU (Lehre 17), der Arbeiter dieses Orts trug nur swiftshader"
+            }
+        },
+        {
+            "id": "wiese-auge",
+            "titel": "Das gehobene Auge (same.massstab.spanne#1): die Mess-Wiese, das Auge 700 m über dem Grund — gehoben über das Verb `steigen` (`augeHoehe`, der Leser `_augeHeben` im Loop der Kamera), der Blick wie an der Wiese nach WSW. Das Bild zeigt, was der Spieler nach dem Steigflug sieht: die Welt aus derselben Funktion bis zum Fern-Ring, ohne Loch und ohne Rand. `werkbank umstellen --ort` hebt das Auge und bricht laut, steht es nicht auf seiner Höhe.",
+            "spieler": [
+                -280.4,
+                -1045.6
+            ],
+            "blick": [
+                -289.6,
+                -1049.5
+            ],
+            "auge": 700,
+            "imBild": { "fern-ring": 0.1 },
+            "dorfZug": false,
+            "ortTakt": [],
+            "serie": {
+                "offen": "die Ratschen-Serie je Gerät × Sicht steht aus — der Ort zeigt das gehobene Auge; seine Kosten je Höhe (2 000 · 700 · 70 · 7 · 0 m gegen den Leib) misst gate:kamera-laub K7, auf echter GPU ungemessen (Lehre 17)"
+            }
         }
     ],
     "inhaltBand": {
@@ -409,7 +516,10 @@
         "bewohner": { "luma": [10, 245] },
         "portal-membran": { "luma": [10, 250] },
         "fern-ring": { "luma": [15, 245] },
-        "f:(kompakt_fwd|limousine|suv|transporter|gt|supersport)": { "luma": [5, 250] }
+        "f:(kompakt_fwd|limousine|suv|transporter|gt|supersport)": { "luma": [5, 250] },
+        "f:schild": { "luma": [5, 250] },
+        "f:relief": { "luma": [5, 250] },
+        "wasserSatz": { "luma": [10, 245] }
     },
     "klassen": [
         {

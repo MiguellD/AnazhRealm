@@ -63,7 +63,7 @@ const state = {
     ort: null, // die Tafel des Orts (`ortGesetz`), gesetzt mit jedem vollen Stand
     baseHeight: 0,
     waterLevel: 0,
-    hydrosphere: null, // { ready, originX, originZ, cell, dim, kanal, bucketSize, bucketsDim, lakeBedCell, lakeW, lakeNear, water:{waterY, waterKind, waterLauf} }
+    hydrosphere: null, // { ready, originX, originZ, cell, dim, kanal, bucketSize, bucketsDim, lakeBedCell, lakeW, lakeNear, water:{waterY, waterKind, waterLauf, wattK} }
     hydroTiles: null, // A3 (V18.132) — Map key → tile, die fernen Kacheln (gleicher Feld-Satz wie hydrosphere)
     hydroWelt: null, // die Welt der Regionen (`_hydroWelt` des Mains): eine neue im Stand räumt sie
     hydroBand: null, // V9.91 — { top, bottom } für Cell-Klassifikation-Skip
@@ -247,8 +247,10 @@ function nachricht(e) {
                 const indices = new Uint32Array(data.indices);
                 const aFlow = new Float32Array(data.aFlow);
                 const aWave = new Float32Array(data.aWave);
+                const aStreich = new Float32Array(data.aStreich);
                 const aDepth = new Float32Array(data.aDepth);
                 const aSlope = new Float32Array(data.aSlope);
+                const aMeer = new Float32Array(data.aMeer);
                 self.postMessage(
                     {
                         type: "water-sheet-result",
@@ -258,10 +260,21 @@ function nachricht(e) {
                         indices: indices.buffer,
                         aFlow: aFlow.buffer,
                         aWave: aWave.buffer,
+                        aStreich: aStreich.buffer,
                         aDepth: aDepth.buffer,
                         aSlope: aSlope.buffer,
+                        aMeer: aMeer.buffer,
                     },
-                    [positions.buffer, indices.buffer, aFlow.buffer, aWave.buffer, aDepth.buffer, aSlope.buffer]
+                    [
+                        positions.buffer,
+                        indices.buffer,
+                        aFlow.buffer,
+                        aWave.buffer,
+                        aStreich.buffer,
+                        aDepth.buffer,
+                        aSlope.buffer,
+                        aMeer.buffer,
+                    ]
                 );
             }
         } else if (msg.type === "fern") {
@@ -362,7 +375,9 @@ function nachricht(e) {
                 [0, 0, msg.wegHalbM, 0, -msg.wegHalbM, 0, 0, msg.wegHalbM, 0, -msg.wegHalbM].some(
                     (v, i, R) => i % 2 === 0 && ortNass(msg, null, msg.x + x + v, msg.z + z + R[i + 1])
                 );
-            const pts = self.__fachwerkCore.wegZwischen(raster, msg.a, msg.b, msg.sperren, nass);
+            // der Lauf des EINEN Fluss-Netzes (`hydroRiverAt`): der Feldweg quert ihn, nie längs (bruecke-quert, `querGrad`)
+            const fluss = (x, z) => hydroRiverAt(msg.x + x, msg.z + z);
+            const pts = self.__fachwerkCore.wegZwischen(raster, msg.a, msg.b, msg.sperren, nass, fluss);
             // je Punkt sein Wasser (dasselbe Urteil) und die Höhe des Gesetzes: die Brücken des Feldwegs (fachwerk `brueckenAmWeg`)
             self.postMessage({
                 type: "ort-weg-result",
@@ -1361,7 +1376,7 @@ function ortNass(msg, E, x, z, L = state) {
     const he = E ? G.erdbauY(E, x, z, h0) : h0;
     const h = G.gewaesserForm(he, 0, hydrosphereCarveAt(x, z), hydrosphereLakeAt(x, z));
     if (Math.abs(h - he) > msg.W.bodenTolM) return true;
-    return h < atlasWaterLevelAt(x, z, h) + msg.M;
+    return h < landWaterLevelAt(x, z, h) + msg.M;
 }
 
 // DER GENESIS-ORT IM FADEN (Pflicht F, der Prüfplatz · B: der Plan ist der erste Auftrag nach der Heimat-Hydrosphäre): der
@@ -1383,7 +1398,7 @@ function genesisPlan(msg) {
         if (surf === null || !Number.isFinite(surf)) return false;
         const makro = terrainColumnContext(x, z).surf;
         if (Number.isFinite(makro) && surf < makro - 6) return false;
-        if (surf < atlasWaterLevelAt(x, z, surf) + 1.5) return false;
+        if (surf < landWaterLevelAt(x, z, surf) + 1.5) return false;
         let lo = Infinity;
         let hi = -Infinity;
         for (let k = 0; k <= 12; k++) {
@@ -1421,14 +1436,59 @@ function genesisPlan(msg) {
 // Funktion des Samens (Lehre 7) — sie liest weder die Lage dieses Fadens noch eine Uhr (was sie kostet, misst die Linse, K6).
 // Rückgabe { samen, version, breite, laenge (rad), kuesteKm }. Der Plan entsteht einmal je Samen im Faden (der Kern merkt
 // Scheiben und Anker je Plan).
+// DER KÖRPER DES AUFTRAGS (Karte 2 planet.kopplung.bahn-klima#2): ein Auftrag darf den Körper seines Planeten nennen
+// (`msg.koerper`: Neigung, Tag, …) — die Felder überschreiben PLANET_ERDE, derselbe Samen trägt dieselbe Geografie. Vorher baute
+// der Faden jeden Plan mit PLANET_ERDE, ein genannter Körper fiel still (die Neigung 0 antwortete wie die Erde). Jedes Feld ist eine
+// Zahl des Plan-Gesetzes (`planetPlan`), `gebunden` heißt: die Drehung dauert das Jahr. Ein fremdes oder nicht-endliches Feld bricht
+// laut — der Plan fiele sonst still auf seinen Zufall zurück (`zahl` im Kern).
+const KOERPER_FELDER = [
+    "radiusKm",
+    "g",
+    "wasserKm",
+    "krustenAnteil",
+    "freibordKm",
+    "neigungRad",
+    "tagStunden",
+    "jahrTage",
+    "drehsinn",
+    "sternFluss",
+    "alterMa",
+    "bodenAlterMaxMa",
+    "shelfKm",
+];
+function planetKoerper(k, erde) {
+    if (k === undefined || k === null) return null;
+    if (typeof k !== "object") throw new Error("planet: koerper ist kein Objekt (" + typeof k + ")");
+    const out = Object.assign({}, erde);
+    for (const f of Object.keys(k)) {
+        if (f === "gebunden") {
+            if (typeof k.gebunden !== "boolean") throw new Error("planet: koerper.gebunden ist kein Wahrheitswert");
+            continue;
+        }
+        if (!KOERPER_FELDER.includes(f)) throw new Error("planet: koerper." + f + " ist kein Feld des Plan-Gesetzes");
+        if (!Number.isFinite(k[f])) throw new Error("planet: koerper." + f + " ist keine endliche Zahl (" + k[f] + ")");
+        out[f] = k[f];
+    }
+    if (k.gebunden === true) {
+        const t = out.jahrTage * 24;
+        if (k.tagStunden !== undefined && k.tagStunden !== t)
+            throw new Error(
+                "planet: koerper gebunden, aber tagStunden " + k.tagStunden + " ist nicht das Jahr (" + t + " h)"
+            );
+        out.tagStunden = t;
+    }
+    return KOERPER_FELDER.every((f) => out[f] === erde[f]) ? null : out;
+}
 const planetPlaene = new Map();
-function planetPlanVon(samen) {
+function planetPlanVon(samen, koerper) {
     if (!self.__planetCore) importScripts(QUELLE.spaet.planet);
     const P = self.__planetCore;
-    let plan = planetPlaene.get(samen);
+    const k = planetKoerper(koerper, P.PLANET_ERDE);
+    const key = k ? samen + "|" + JSON.stringify(k) : samen;
+    let plan = planetPlaene.get(key);
     if (!plan) {
-        plan = P.planetPlan(samen, P.PLANET_ERDE); // der Körper der Erde trägt das Jahr des Ort-Gesetzes (R5 bricht sonst beim Namen)
-        planetPlaene.set(samen, plan);
+        plan = P.planetPlan(samen, k || P.PLANET_ERDE); // der Körper der Erde trägt das Jahr des Ort-Gesetzes (R5 bricht sonst beim Namen)
+        planetPlaene.set(key, plan);
     }
     return plan;
 }
@@ -1436,19 +1496,32 @@ function planetAnker(msg) {
     const plan = planetPlanVon(msg.samen);
     const P = self.__planetCore;
     const A = P.planetAnker(plan, 0, G.ortGesetz());
-    return { samen: msg.samen, version: P.VERSION, breite: A.breite, laenge: A.laenge, kuesteKm: A.kuesteKm };
+    // der Körper reist mit: die Sonnenbahn der Welt liest Schiefe und Drehsinn des Planeten, der Mond seinen Radius (die
+    // Parallaxe, `_sonnenBahn`)
+    const K = plan.koerper;
+    return {
+        samen: msg.samen,
+        version: P.VERSION,
+        breite: A.breite,
+        laenge: A.laenge,
+        kuesteKm: A.kuesteKm,
+        neigungRad: K.neigungRad,
+        drehsinn: K.drehsinn,
+        radiusKm: K.radiusKm,
+    };
 }
 // DER ORT AUF DEM PLANETEN IM FADEN (Reise, Schnitt 3): EIN Auftrag für Ort UND Zeit — die Scheibe zur Zeit `zeitMa` (die Zeit ist
 // der dritte Parameter derselben Funktion, kein eigener Pfad), `planetOrt` an der Lage (Grad) → NUR das Δ zum Anker (die
 // skalaren Felder, die das Ort-Gesetz liest: gelaende-core `ortGesetz`), dazu das Urteil Land oder Meer an der Lage (die Höhe
 // des Planeten, Band 16 km) und die Küste. Eine reine Funktion von Samen, Lage und Zeit — sie liest weder den Stand des Fadens
-// noch eine Uhr. Rückgabe { samen, version, breite, laenge, zeitMa, land, hoeheM, kuesteKm, delta }.
+// noch eine Uhr. Rückgabe { samen, version, breite, laenge, zeitMa, land, hoeheM, kuesteKm, stauchung, delta }.
 function planetOrtAuftrag(msg) {
-    const plan = planetPlanVon(msg.samen);
+    const plan = planetPlanVon(msg.samen, msg.koerper);
     const P = self.__planetCore;
     const RAD = Math.PI / 180;
     const S = P.planetScheibe(plan, msg.zeitMa);
-    const o = P.planetOrt(S, msg.breite * RAD, msg.laenge * RAD, G.ortGesetz());
+    // das Δ misst gegen den Anker der HEIMAT (der Plan der Erde am selben Samen) — ein fremder Körper ändert den Ort, nie die Heimat
+    const o = P.planetOrt(S, msg.breite * RAD, msg.laenge * RAD, G.ortGesetz(), undefined, planetPlanVon(msg.samen));
     const p = {};
     P.planetPunkt(S, msg.breite * RAD, msg.laenge * RAD, 16, p);
     const d = o.delta;
@@ -1461,6 +1534,18 @@ function planetOrtAuftrag(msg) {
         land: p.hoeheM > 0,
         hoeheM: p.hoeheM,
         kuesteKm: p.kont,
+        // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
+        // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
+        stauchung: o.stauchung,
+        // DIE ZONE DES ORTS (Karte 2 planet.geologie.gebirge#1): Kollision (das aktive Orogen) oder Kraton (alte Kruste ohne Orogen) —
+        // der Leser der Station misst daran das Einfallen der Wände (gelaende-core `felsEinfall`); dieselbe Probe wie `hoeheM`
+        orogenAktiv: p.orogenAktiv,
+        orogenAlterMa: p.orogenAlterMa,
+        orogenStaerke: p.orogenStaerke,
+        krusteAlterMa: o.krusteAlterMa,
+        // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
+        // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
+        ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
         delta: {
             klima: {
                 sommer: d.klima.sommer,
@@ -1470,11 +1555,41 @@ function planetOrtAuftrag(msg) {
                 spendeVerh: d.klima.spendeVerh,
             },
             meer: { waterLevelM: d.meer.waterLevelM },
-            wetter: { regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote },
+            wetter: {
+                regenQuote: d.wetter.regenQuote,
+                sturmQuote: d.wetter.sturmQuote,
+                nebelQuote: d.wetter.nebelQuote,
+            },
             wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald },
             eis: { zeit: d.eis.zeit },
             wildnis: Object.assign({}, d.wildnis),
         },
+        // DAS PLANKTON DES MEERS AM ORT (karte2.leben.wasser.netz#2, rhythmen#2): das EINE Gesetz (gelaende-core `planktonJahr`,
+        // `streuSchicht`) über der Säule des Orts (die Tiefe des Planeten-Punkts), der Breite, der Schiefe und der Schwere des Körpers und dem
+        // kalten Auftrieb des Rand-Stroms (planet-core `auftrieb`, × 1 m/d über 30 m Schicht: Huyer 1983, 1–10 m/d) — der Monat der
+        // Blüte nach dem lokalen Frühjahr und die Tiefe der Streuschicht am Mittag und um Mitternacht der Tag-und-Nacht-Gleiche
+        // (phase 0). An Land null. Leser: der Satz der Reise auf das Meer (stamm `chat.befehl.reise.meer`).
+        plankton: p.hoeheM > 0 ? null : planktonAmOrt(msg.breite * RAD, plan.koerper, -p.hoeheM, o.auftrieb),
+    };
+}
+function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
+    const neigung = koerper.neigungRad;
+    const g = koerper.g;
+    const zufuhr = (auftrieb || 0) / 30;
+    const t = Math.max(1, tiefeM);
+    const J = G.planktonJahr(breite, neigung, t, zufuhr, g);
+    let iMax = 0;
+    for (let i = 1; i < J.chl.length; i++) if (J.chl[i] > J.chl[iMax]) iMax = i;
+    const tag = G.streuSchicht(breite, neigung, 0, 0.5, t, zufuhr, g);
+    const nacht = G.streuSchicht(breite, neigung, 0, 0, t, zufuhr, g);
+    return {
+        bluetheMonat: Math.round(((iMax + 0.5) / J.chl.length) * 12 * 100) / 100,
+        chlMax: Math.round(J.chl[iMax] * 1000) / 1000,
+        chlMittel: Math.round(J.mittel * 1000) / 1000,
+        dslMittagM: Math.round(tag.tiefeM),
+        dslNachtM: Math.round(nacht.tiefeM),
+        tiefeM: Math.round(t),
+        zufuhr: Math.round(zufuhr * 1e4) / 1e4,
     };
 }
 
@@ -1530,15 +1645,69 @@ waldTakt.port1.onmessage = () => {
 // headless kalt bis zum Bild 58 562, von denen der Haupt-Faden jeden selbst urteilte).
 // Ein Erdbau mit Kasten fällt nur die Zellen seines Kastens (`waldFaellt`), voll fallen die ältesten (`geborenRaum`); bis
 // w14-strom-tempo legte jeder Erdbau (ein neuer Stand) und jedes volle Gedächtnis den Bestand ganz neu an.
-let waldGeboren = { stand: null, karte: new Map() };
-// Der Kasten [ga, gb, ha, hb] der Wald-Zellen, deren geborene Darts ein Erdbau fällt (`_forestDartsFallen` des Mains): beide
-// Gedächtnisse verlieren sie (der Wald-Faden je "cx,cz", die Kamm-Krone je cx · 2^20 + cz).
+// DAS GEDÄCHTNIS HÄLT DIE ZAHLEN, NICHT DIE OBJEKTE (stadt-am-schirm, Gebot 7): je Zelle ihre geborenen Darts gepackt,
+// WALD_GEBOREN Zahlen je Dart [x, z, Art, s, T, prio, keep, totRoll, rotY, seed, surfaceY, schluss, gelichtet] in EINEM
+// Float64Array, die Art als Index in `arten`; ein Auftrag entpackt die Zellen, die er liest, EINMAL (`imAuftrag`: dasselbe Feld
+// je Zelle, an ihm hängen die Kassen des Urteils im Kern), sie fallen mit ihm. Bis hier hielt es die Dart-Objekte, an ihnen die
+// Fächer und Fenster des Urteils (phyto-core `_zellFaecher` · `_fensterMemo` · `_dachMemo` · `_vorherMemo`) — headless 29,2 kB je
+// Zelle, und die Fenster überlebender Zellen hielten die gefallenen Nachbarn fest: an der Schranke wuchs der Heap weiter
+// (120² Zellen, dann 600 m Gang: 440 → 611 MB bei 15 432 → 13 377 Zellen); gepackt 3,2 kB je Zelle.
+// DAS URTEIL HÄLT, WAS DER HAUPT-FADEN LIEST: je gefragte Zelle ihre stehenden Darts (`forestStehende`, rein in den Geborenen
+// ihrer Zellen ±FOREST_URTEIL_REICH) als die Zeile der Antwort, WALD_GEBOREN Zahlen je Dart, die Art als Index in `arten` —
+// ein Auftrag nach einem verworfenen (ein Erdbau seit dem Auftrag, `_waldDartsAn`) kopiert sie, statt Fenster und Fächer neu
+// zu rechnen; ein Erdbau fällt sie im Kasten ±FOREST_URTEIL_REICH (`waldFaellt`).
+const WALD_GEBOREN = 13;
+let waldGeboren = { stand: null, karte: new Map(), urteil: new Map(), arten: [], artIdx: new Map() };
+function waldPacken(W, a) {
+    const p = new Float64Array(a.length * WALD_GEBOREN);
+    for (let i = 0, j = 0; i < a.length; i++, j += WALD_GEBOREN) {
+        const d = a[i];
+        let ai = W.artIdx.get(d.sp);
+        if (ai === undefined) W.artIdx.set(d.sp, (ai = W.arten.push(d.sp) - 1));
+        [p[j], p[j + 1], p[j + 2], p[j + 3], p[j + 4], p[j + 5]] = [d.x, d.z, ai, d.s, d.T, d.prio];
+        [p[j + 6], p[j + 7], p[j + 8], p[j + 9], p[j + 10], p[j + 11]] = [
+            d.keep,
+            d.totRoll,
+            d.rotY,
+            d.seed,
+            d.surfaceY,
+            d.schluss,
+        ];
+        p[j + 12] = d.gelichtet ? 1 : 0;
+    }
+    return p;
+}
+// die Darts einer Zelle, wie `planForestCell` sie gebiert (dieselben Felder in derselben Reihe, `gelichtet` nur am genommenen)
+function waldEntpacken(W, p) {
+    const a = new Array(p.length / WALD_GEBOREN);
+    for (let i = 0, j = 0; j < p.length; i++, j += WALD_GEBOREN) {
+        const d = {
+            x: p[j],
+            z: p[j + 1],
+            sp: W.arten[p[j + 2]],
+            s: p[j + 3],
+            T: p[j + 4],
+            prio: p[j + 5],
+            keep: p[j + 6],
+        };
+        [d.totRoll, d.rotY, d.seed, d.surfaceY, d.schluss] = [p[j + 7], p[j + 8], p[j + 9], p[j + 10], p[j + 11]];
+        if (p[j + 12]) d.gelichtet = true;
+        a[i] = d;
+    }
+    return a;
+}
+// Der Kasten [ga, gb, ha, hb] der Wald-Zellen, deren geborene Darts ein Erdbau fällt (`_forestDartsFallen` des Mains): der
+// Wald-Faden verliert sie (je "cx,cz"); die Kamm-Krone (je cx · 2^20 + cz) die Zellen, deren Stand sie lesen — den Kasten
+// ±FOREST_URTEIL_REICH (das Fenster des Urteils).
 function waldFaellt(k) {
     const [ga, gb, ha, hb] = k;
-    for (let gx = ga; gx <= gb; gx++)
-        for (let gz = ha; gz <= hb; gz++) {
-            waldGeboren.karte.delete(gx + "," + gz);
-            kammGeboren.karte.delete(gx * 1048576 + gz);
+    for (let gx = ga; gx <= gb; gx++) for (let gz = ha; gz <= hb; gz++) waldGeboren.karte.delete(gx + "," + gz);
+    const R = self.__phytoCore.FOREST_URTEIL_REICH;
+    for (let gx = ga - R; gx <= gb + R; gx++)
+        for (let gz = ha - R; gz <= hb + R; gz++) {
+            waldGeboren.urteil.delete(gx + "," + gz);
+            kammStand.neu.delete(gx * 1048576 + gz);
+            kammStand.alt.delete(gx * 1048576 + gz);
         }
 }
 // DIE SCHRANKE DER GEBORENEN (Mirror `AnazhRealm._waldGeborenRaum`): über `cap` fallen die ältesten bis auf drei Viertel.
@@ -1558,35 +1727,66 @@ function waldDarts(msg) {
     const n = (z.length / 2) | 0;
     const ctx = waldCtx(msg);
     if (msg.stand == null || waldGeboren.stand !== msg.stand)
-        waldGeboren = { stand: msg.stand == null ? null : msg.stand, karte: new Map() };
+        waldGeboren = {
+            stand: msg.stand == null ? null : msg.stand,
+            karte: new Map(),
+            urteil: new Map(),
+            arten: [],
+            artIdx: new Map(),
+        };
     geborenRaum(waldGeboren.karte, fernK().geboren);
-    const K = waldGeboren.karte;
+    geborenRaum(waldGeboren.urteil, fernK().geboren);
+    const W = waldGeboren;
+    const imAuftrag = new Map();
     const geboren = (cx, cz) => {
         const k = cx + "," + cz;
-        let a = K.get(k);
-        if (!a) K.set(k, (a = self.__phytoCore.planForestCell(cx, cz, msg.seedInt, ctx)));
+        let a = imAuftrag.get(k);
+        if (a) return a;
+        const p = W.karte.get(k);
+        if (p) a = waldEntpacken(W, p);
+        else W.karte.set(k, waldPacken(W, (a = self.__phytoCore.planForestCell(cx, cz, msg.seedInt, ctx))));
+        imAuftrag.set(k, a);
         return a;
     };
     const pack = ctx.F.pack;
     const arten = [];
-    const artIdx = new Map();
-    const zahl = [];
+    const lokal = []; // Index in W.arten → Index in `arten` dieser Antwort (in der Reihe des ersten Auftritts)
     const anzahl = new Int32Array(n);
+    const zeilen = new Array(n);
+    let summe = 0;
     for (let k = 0; k < n; k++) {
-        const out = self.__phytoCore.forestStehende(z[k * 2], z[k * 2 + 1], geboren, pack);
-        anzahl[k] = out.length;
-        for (const d of out) {
-            let ai = artIdx.get(d.sp);
-            if (ai === undefined) {
-                ai = arten.length;
-                arten.push(d.sp);
-                artIdx.set(d.sp, ai);
+        const kk = z[k * 2] + "," + z[k * 2 + 1];
+        let u = W.urteil.get(kk);
+        if (!u) {
+            const out = self.__phytoCore.forestStehende(z[k * 2], z[k * 2 + 1], geboren, pack);
+            u = new Float64Array(out.length * WALD_GEBOREN);
+            for (let i = 0, j = 0; i < out.length; i++, j += WALD_GEBOREN) {
+                const d = out[i];
+                let ai = W.artIdx.get(d.sp);
+                if (ai === undefined) W.artIdx.set(d.sp, (ai = W.arten.push(d.sp) - 1));
+                [u[j], u[j + 1], u[j + 2], u[j + 3], u[j + 4], u[j + 5]] = [d.x, d.z, ai, d.s, d.T, d.prio];
+                [u[j + 6], u[j + 7], u[j + 8], u[j + 9]] = [d.keep, d.totRoll, d.rotY, d.seed];
+                [u[j + 10], u[j + 11]] = [d.surfaceY == null ? NaN : d.surfaceY, d.schluss];
+                u[j + 12] = d.alter == null ? 1 : d.alter;
             }
-            zahl.push(d.x, d.z, ai, d.s, d.T, d.prio, d.keep, d.totRoll, d.rotY, d.seed);
-            zahl.push(d.surfaceY == null ? NaN : d.surfaceY, d.schluss, d.alter == null ? 1 : d.alter);
+            W.urteil.set(kk, u);
         }
+        zeilen[k] = u;
+        anzahl[k] = u.length / WALD_GEBOREN;
+        summe += u.length;
     }
-    const werte = new Float64Array(zahl);
+    const werte = new Float64Array(summe);
+    for (let k = 0, o = 0; k < n; k++) {
+        const u = zeilen[k];
+        werte.set(u, o);
+        for (let j = o + 2; j < o + u.length; j += WALD_GEBOREN) {
+            const gi = werte[j];
+            let ai = lokal[gi];
+            if (ai === undefined) ai = lokal[gi] = arten.push(W.arten[gi]) - 1;
+            werte[j] = ai;
+        }
+        o += u.length;
+    }
     self.postMessage(
         {
             type: "wald-darts-result",
@@ -1700,6 +1900,10 @@ function waldStand(x, z) {
 function waldSchnee(x, z, y) {
     return G.schnee(state, y, x, z, 0);
 }
+// Die Höhenstufe des Walds (phyto-core `forestStufe`): die Höhe im Maß derselben Waldgrenze (gelaende-core `waldStufe`).
+function waldStufe(x, z, y) {
+    return G.waldStufe(state, y, x, z);
+}
 
 // Der Abstand jenseits des nächsten Siedlungsrands (der Saum, phyto-core `forestOrt`): dieselbe Liste wie der Wirt (`_ortRaender`).
 function waldOrt(x, z) {
@@ -1745,6 +1949,7 @@ function waldCtx(msg) {
         fbm: forestFbm,
         stand: waldStand,
         schnee: waldSchnee,
+        stufe: waldStufe,
         ort: waldOrt,
         wuchs: state.ort.wuchs, // der Wuchs des Orts (die Tafel `ortGesetz`): Trockengrenze, Nadel- und Laubholz
         surfaceYAt: (x, z) => {
@@ -1753,7 +1958,7 @@ function waldCtx(msg) {
             bodenY = voxelSurfaceY(x, z);
             return bodenY;
         },
-        waterYAt: (x, z) => atlasWaterLevelAt(x, z, x === bodenX && z === bodenZ ? bodenY : voxelSurfaceY(x, z)),
+        waterYAt: (x, z) => landWaterLevelAt(x, z, x === bodenX && z === bodenZ ? bodenY : voxelSurfaceY(x, z)),
         slopeAt: bodenSteilheit,
         feuchteAt: (x, z, sy) => feuchteAt(x, z, sy),
         ortFrei: (x, z, T) => ortFrei(x, z, T),
@@ -1765,13 +1970,20 @@ function bodenHoehe(x, z) {
     const vy = voxelSurfaceY(x, z);
     return typeof vy === "number" && Number.isFinite(vy) ? vy : state.baseHeight || 0;
 }
-function bodenSteilheit(x, z) {
+// `aus` (optional): das Gefälle selbst ({ gx, gz }, dy/dx und dy/dz) — der Fels-Stoff der Ferne liest daraus seine Normale.
+function bodenSteilheit(x, z, aus) {
     const yE = bodenHoehe(x + 2, z);
     const yW = bodenHoehe(x - 2, z);
     const yN = bodenHoehe(x, z - 2);
     const yS = bodenHoehe(x, z + 2);
-    if (!Number.isFinite(yE) || !Number.isFinite(yW) || !Number.isFinite(yN) || !Number.isFinite(yS)) return 0;
-    return Math.hypot((yE - yW) / 4, (yS - yN) / 4);
+    const ok = Number.isFinite(yE) && Number.isFinite(yW) && Number.isFinite(yN) && Number.isFinite(yS);
+    const gx = ok ? (yE - yW) / 4 : 0;
+    const gz = ok ? (yS - yN) / 4 : 0;
+    if (aus) {
+        aus.gx = gx;
+        aus.gz = gz;
+    }
+    return Math.hypot(gx, gz);
 }
 // DIE LESER DER STREU (B-Streu): die Felder der Region (phyto-core `streuRegion`) an DIESEM Zustand — dieselben Leser wie der Bake
 // des Haupt-Fadens (`_streuLeser`); die Byte-Wand Main = Faden fährt gate:scatter-slice (checkBandScatterScheibe).
@@ -1861,6 +2073,8 @@ function applyStateSnapshot(snap) {
     if (typeof snap.schneeVersatz === "number") state.schneeVersatz = snap.schneeVersatz;
     // Der Pegel der Binnen-Gewässer (stoffe.K3-2), den der Main trägt (`_pegelGilt`) — dieselbe Tafel (null: nichts steigt).
     if (snap.pegel !== undefined) state.pegel = snap.pegel;
+    // Die Gezeit des Meers (planet.wasser.gezeiten), die der Main trägt (`_gezeitGilt`: { stunde, k }) — derselbe Träger.
+    if (snap.gezeit !== undefined) state.gezeit = snap.gezeit;
     // Der Wiesen-Grund des Mains (K53, `WIESEN_GRUND`: Farbe, Wache, Fleck) — dieselben Zahlen.
     if (snap.wiesenGrund) state.wiesenGrund = snap.wiesenGrund;
     if (typeof snap.regionSize === "number") state.regionSize = snap.regionSize;
@@ -1891,7 +2105,7 @@ function applyStateDelta(delta) {
         return;
     }
     // DER WALD FÄLLT IM KASTEN (w14-strom-tempo, `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die
-    // Gedächtnisse der geborenen Darts (`waldGeboren`, `kammGeboren`) die Zellen [ga, gb] × [ha, hb] — im selben Zustand, kein
+    // Gedächtnisse (`waldGeboren` die Zellen [ga, gb] × [ha, hb], `kammStand` ihr Fenster dazu) — im selben Zustand, kein
     // Wald-Takt dazwischen. Bis w14-strom-tempo trug der Stand des Mains den Erdbau, und jeder Ort warf beide ganz.
     if (delta.waldFall) waldFaellt(delta.waldFall);
     // die Ränder der Siedlungen reisen mit jedem Erdbau (`_erdbauWirkt`: der Saum am Siedlungsrand, w20-wald-kosten)
@@ -2027,12 +2241,20 @@ function hydroAntwort(h, daten) {
             waterY: h.water.waterY.slice(),
             waterKind: h.water.waterKind.slice(),
             waterLauf: h.water.waterLauf.slice(),
+            // die Flut-Schwelle des Watts je Zelle (gelaende-core `hydroWatt`, die Gezeit)
+            wattK: h.water.wattK.slice(),
         },
     };
     const region = Object.assign(rest, felder, { kanal, fluesse: rivers.length, seen: lakes.length });
     if (daten) region.daten = new self.TextEncoder().encode(JSON.stringify({ rivers, lakes }));
     const transfer = [kanal.seg, kanal.ab, kanal.idx, felder.lakeBedCell, felder.lakeW, felder.lakeNear]
-        .concat(felder.water.waterY, felder.water.waterKind, felder.water.waterLauf, daten ? region.daten : [])
+        .concat(
+            felder.water.waterY,
+            felder.water.waterKind,
+            felder.water.waterLauf,
+            felder.water.wattK,
+            daten ? region.daten : []
+        )
         .map((a) => a.buffer);
     return { region, transfer };
 }
@@ -2291,11 +2513,17 @@ function hydroRiverAt(x, z) {
 function hydroDistAt(x, z) {
     return G.flussRand(state, x, z);
 }
+// der Bezug der Ufer-Bänder in RUHE (`G.uferSpiegel`, wie der Wirt `_waterLevelAt`; die Gezeit trägt `G.wasserSpiegel` an der Lage)
 function waterLevelAt(x, z, aus) {
-    return G.wasserSpiegel(state, x, z, aus);
+    return G.uferSpiegel(state, x, z, aus);
 }
 function atlasWaterLevelAt(x, z, terrainTopY, aus) {
     return G.atlasSpiegel(state, x, z, terrainTopY, aus);
+}
+// der Spiegel des LANDS (gelaende-core `landSpiegel`: das höchste Hochwasser) — was bleibt, fragt ihn: der Wald, der Genesis-Ort, das
+// Wasser des Orts
+function landWaterLevelAt(x, z, terrainTopY) {
+    return G.landSpiegel(state, x, z, terrainTopY);
 }
 
 // der Fluss-Spiegel quer über einer Spalte, die ein Schnitt berührt (F3, `G.schnittSpiegel`)
@@ -2729,6 +2957,11 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
     const aWave = [];
     const aDepth = [];
     const aSlope = [];
+    // Mirror: DIE GEZEIT IM BILD — das Gewicht des Meers je Vertex (`atlasSpiegel` aus.meer), die Ruhe-Höhe unten
+    const aMeer = [];
+    // Mirror: DIE STREICHLÄNGE je Vertex (planet.wasser.seegang, `seegangStreich` des Kerns), nur wo die See wogt
+    const aStreich = [];
+    const MEER = {};
     const vmap = new Int32Array(NV * NV).fill(-1);
     const vertIsAnchor = [];
     // V18.375 — Vertex-Jitter gegen das Gitter-Moiré (Mirror zu `_computeWaterSheetData`): das
@@ -2786,10 +3019,12 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
         const _jdir2 = _jhash(cz * dim + k + 8191, cx * dim + i + 131071) * _jitAmp;
         // Mirror: ruhendes Wasser trägt den Spiegel des Gesetzes am Ort des Vertex, gehalten zwischen die rohen Dächer
         let surfY = anchor - 0.5;
+        let meer = 0;
         if (n > 0 && ruht) {
-            const Lv = atlasWaterLevelAt(wx + _jdir, wz + _jdir2, Infinity);
+            const Lv = atlasWaterLevelAt(wx + _jdir, wz + _jdir2, Infinity, MEER);
             const Lq = Lv > -Infinity ? Lv : hydroSpiegelQuer(wx + _jdir, wz + _jdir2);
             surfY = Lq > -Infinity ? Math.max(rohMin, Math.min(rohMax, Lq)) : rohMax;
+            meer = Lv > -Infinity && MEER.meer === 1 && surfY === Lq ? 1 : 0;
         } else if (n > 0) surfY = sum / n;
         const depthM = n > 0 ? dsum / n : 0;
         const id = positions.length / 3;
@@ -2803,20 +3038,25 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
         const rt = Math.max(0, Math.min(1, (Math.hypot(avFx, avFz) - 0.04) / 0.46));
         const riverness = rt * rt * (3 - 2 * rt);
         const isLake = n > 0 && heightRamp > 0 && hydrosphereLakeAt(wx, wz);
-        aWave.push(isLake ? 0 : heightRamp * (1 - riverness));
+        const welle = isLake ? 0 : heightRamp * (1 - riverness);
+        aWave.push(welle);
+        aStreich.push(welle > 0 ? G.seegangStreich(state, wx, wz) : 1);
         aDepth.push(depthM);
         aSlope.push(n > 0 ? slopeMax : 0);
+        aMeer.push(meer);
         aFlow.push(avFx, avFz);
         vmap[vi] = id;
         return id;
     };
     const VERT_SPLIT = step * 3;
-    const dupVert = (srcId, nx, ny, nz, slopeOverride) => {
+    const dupVert = (srcId, nx, ny, nz, slopeOverride, meer) => {
         const id = positions.length / 3;
         positions.push(nx, ny, nz);
         aWave.push(aWave[srcId]);
+        aStreich.push(aStreich[srcId]);
         aDepth.push(aDepth[srcId]);
         aSlope.push(slopeOverride !== undefined ? slopeOverride : aSlope[srcId]);
+        aMeer.push(meer);
         aFlow.push(aFlow[srcId * 2], aFlow[srcId * 2 + 1]);
         return id;
     };
@@ -2866,20 +3106,27 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
                 loB = v10;
             }
             const lipY = (positions[hiA * 3 + 1] + positions[hiB * 3 + 1]) / 2;
-            const dA = dupVert(loA, positions[loA * 3], lipY, positions[loA * 3 + 2]);
-            const dB = dupVert(loB, positions[loB * 3], lipY, positions[loB * 3 + 2]);
+            const lipMeer = aMeer[hiA] && aMeer[hiB] ? 1 : 0;
+            const dA = dupVert(loA, positions[loA * 3], lipY, positions[loA * 3 + 2], undefined, lipMeer);
+            const dB = dupVert(loB, positions[loB * 3], lipY, positions[loB * 3 + 2], undefined, lipMeer);
             const rep = (v) => (v === loA ? dA : v === loB ? dB : v);
             indices.push(rep(v00), rep(v10), rep(v01), rep(v11), rep(v01), rep(v10));
-            const cA = dupVert(loA, positions[loA * 3], lipY, positions[loA * 3 + 2], 4);
-            const cB = dupVert(loB, positions[loB * 3], lipY, positions[loB * 3 + 2], 4);
-            const fA = dupVert(loA, positions[loA * 3], positions[loA * 3 + 1], positions[loA * 3 + 2], 4);
-            const fB = dupVert(loB, positions[loB * 3], positions[loB * 3 + 1], positions[loB * 3 + 2], 4);
+            const cA = dupVert(loA, positions[loA * 3], lipY, positions[loA * 3 + 2], 4, lipMeer);
+            const cB = dupVert(loB, positions[loB * 3], lipY, positions[loB * 3 + 2], 4, lipMeer);
+            const fA = dupVert(loA, positions[loA * 3], positions[loA * 3 + 1], positions[loA * 3 + 2], 4, aMeer[loA]);
+            const fB = dupVert(loB, positions[loB * 3], positions[loB * 3 + 1], positions[loB * 3 + 2], 4, aMeer[loB]);
             indices.push(cA, fA, cB, fB, cB, fA);
             indices.push(cB, fB, cA, fA, cA, fB);
         }
     }
     if (indices.length === 0) return null;
-    return { positions, indices, aFlow, aWave, aDepth, aSlope };
+    const hubBau = G.gezeitHub(state);
+    for (let v = 0; v < aMeer.length; v++)
+        if (aMeer[v]) {
+            positions[3 * v + 1] -= hubBau;
+            aDepth[v] -= hubBau;
+        }
+    return { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
 }
 
 // =============================================================================
@@ -3524,10 +3771,12 @@ function attachFieldColors(positions) {
 // ohne sie färbt der Faden nicht (laut, kein stiller Ersatz). Die Sichtbarkeit der Feuchte und die Flechte sind hardkodiert
 // (V17.100-Lehre: bit-Vertrag mit \`AnazhRealm.FEUCHTE\` · \`AnazhRealm.LICHEN\`, bei Änderung beide mit-ziehen).
 const BODEN_FARBE_TMP = new Float64Array(3);
+const BODEN_FEUCHTE = { x: NaN, y: NaN, z: NaN, fussM: NaN, f: 0 };
 const KAHL_TMP = [0, 0, 0];
 function bodenFarbe(x, y, z, out, fussM) {
-    const P = state.bodenPalette;
-    if (!P) throw new Error("bodenFarbe: die Boden-Palette fehlt im Worker-Zustand (bodenPalette)");
+    if (!state.bodenPalette) throw new Error("bodenFarbe: die Boden-Palette fehlt im Worker-Zustand (bodenPalette)");
+    // die Erde in der Farbe des Klimas (gelaende-core `ortErde`, gemerkt je Ort): DIESELBE Funktion wie der Main
+    const P = G.ortErde(state.bodenPalette, state);
     const WG = state.wiesenGrund;
     if (!WG || !state.noise)
         throw new Error("bodenFarbe: der Wiesen-Grund (wiesenGrund) oder das Rauschen fehlt im Worker-Zustand");
@@ -3547,6 +3796,12 @@ function bodenFarbe(x, y, z, out, fussM) {
     mix(P.mead, ss(0.25, 0.85, f.lebendig));
     // DER BODEN ATMET: nach earth, vor lava/snow/sed/strand; y ist die Oberfläche
     const feuchte = feuchteAt(x, z, y, fussM);
+    // gemerkt für den Fels-Stoff der Ferne am selben Punkt (`fernFarbeTeile` → gelaende-core `felsStoffPunkt`)
+    BODEN_FEUCHTE.x = x;
+    BODEN_FEUCHTE.y = y;
+    BODEN_FEUCHTE.z = z;
+    BODEN_FEUCHTE.fussM = fussM;
+    BODEN_FEUCHTE.f = feuchte;
     const nass = ss(0.3, 0.85, feuchte);
     mix(P.wet, nass);
     // Kein Kronendach im Vertex (wie Main, 06.10.): die Streu unter den echten Kronen legt der Boden-Stoff auf.
@@ -3579,15 +3834,30 @@ function bodenFarbe(x, y, z, out, fussM) {
     const aboveWater = y - uf.see;
     const aboveFluss = !ab && uf.fluss !== null ? y - uf.fluss : null;
     let schlick = ss(-0.5, -4, aboveWater);
-    if (aboveFluss !== null) schlick = Math.max(schlick, uf.ufer * ss(-0.5, -4, aboveFluss));
+    // DAS KORN DER SOHLE (Mirror von \`_bodenFarbeAt\`, bit-identisch): wo der Fluss den Grund trägt, ist das Sediment sein Korn
+    // (gelaende-core \`korn\` → \`sedimentFarbe\`) — EINE Frage des Felds je Vertex, nur am Fluss; mit fussM tragen die Bänder des
+    // Abdrucks den Fluss (\`flussAbdruck\`)
+    let flussSchlick = aboveFluss !== null ? uf.ufer * G.flussSohle(aboveFluss) : 0;
+    const seeSchlick = schlick;
+    let kornFarbe = null;
+    const kornAm = () => kornFarbe || (kornFarbe = G.sedimentFarbe(P, G.korn(state, x, z), [0, 0, 0]));
+    const amFluss = (f, s0, z0) => (f > s0 ? z0.map((v, k) => v + (kornAm()[k] - v) * (1 - s0 / f)) : z0);
     const imStrand = (a) => a !== null && a > -1.3 && a < 2.5;
     let flussStrand = false;
     if (ab)
         for (let i = 0; i < ab.n; i++) {
-            schlick = Math.max(schlick, ab.mu[i] * ss(-0.5, -4, y - ab.sp[i]));
-            if (ab.mu[i] > 0 && imStrand(y - ab.sp[i])) flussStrand = true;
+            flussSchlick = Math.max(flussSchlick, ab.mu[i] * G.flussSohle(y - ab.sp[i]));
+            if (ab.bank[i] > 0 && imStrand(y - ab.sp[i])) flussStrand = true;
         }
-    mix(P.sediment, schlick);
+    // DIE BANK DES KANALS (Mirror von \`_bodenFarbeAt\`, gelaende-core \`flussBank\`): das Ufer-Band trägt bis an den Saum der
+    // Bank, die der Kanal schneidet; mit fussM ihr Mittel über die Fläche (\`flussAbdruck\`, je Segment)
+    const bank = ab ? null : G.flussBank(state, x, z);
+    const aboveBank = bank !== null ? y - bank.spiegel : null;
+    if (imStrand(aboveBank)) flussStrand = true;
+    if (flussSchlick > schlick) schlick = flussSchlick;
+    // Das Watt (die Gezeit, gelaende-core wattSchlick): wo das Meer den Grund mehr als ein Achtel der Zeit deckt, liegt Schlick
+    if (uf.watt) schlick = Math.max(schlick, G.wattSchlick(aboveWater));
+    mix(amFluss(flussSchlick, seeSchlick, P.sediment), schlick);
     if (imStrand(aboveWater) || (uf.ufer > 0 && imStrand(aboveFluss)) || flussStrand) {
         const widthNoise = (sandNoise.noise2D(x * 0.0018, z * 0.0018) + 1) * 0.5;
         const intenseNoise = (sandNoise.noise2D(x * 0.0034 + 17, z * 0.0034 - 9) + 1) * 0.5;
@@ -3596,9 +3866,12 @@ function bodenFarbe(x, y, z, out, fussM) {
             const intensity = 0.25 + 0.55 * intenseNoise;
             const glocke = (a) => Math.max(0, 1 - Math.abs(a - 0.6) / width);
             let shoreBlend = glocke(aboveWater);
-            if (aboveFluss !== null) shoreBlend = Math.max(shoreBlend, uf.ufer * glocke(aboveFluss));
-            if (ab) for (let i = 0; i < ab.n; i++) shoreBlend = Math.max(shoreBlend, ab.mu[i] * glocke(y - ab.sp[i]));
-            mix(P.sand, shoreBlend * intensity);
+            const seeBlend = shoreBlend;
+            let flussBlend = aboveFluss !== null ? uf.ufer * glocke(aboveFluss) : 0;
+            if (bank !== null) flussBlend = Math.max(flussBlend, bank.w * glocke(aboveBank));
+            if (ab) for (let i = 0; i < ab.n; i++) flussBlend = Math.max(flussBlend, ab.bank[i] * glocke(y - ab.sp[i]));
+            if (flussBlend > shoreBlend) shoreBlend = flussBlend;
+            mix(amFluss(flussBlend, seeBlend, P.sand), shoreBlend * intensity);
         }
     }
     // die PFADE: die Fluss-Bänke als getrampelte, gepackte Erde
@@ -4317,8 +4590,9 @@ function stammPfadUfer(s, inner, bank, hw, kappa) {
 }
 
 // DIE FLÜSSE UNTER EINEM ABDRUCK (K16): je Segment in Reichweite (die Buckets bis F/2 weiter) Abstand, Halbbreite, Weite der
-// Bank bis zur Krone, Spiegel und das Mittel der Kronen-Blende über den Abdruck — die Leser (Feuchte, Pfad, Schlick, Strand)
-// falten ihre Bänder genauso und nehmen das Maximum der Segmente. Der Abdruck wächst ohne Kappe.
+// Bank bis zur Krone, Spiegel, das Mittel der Kronen-Blende und das der Bank des Kanals (`flussBank`) über den Abdruck — die
+// Leser (Feuchte, Pfad, Schlick, Strand) falten ihre Bänder genauso und nehmen das Maximum der Segmente. Der Abdruck wächst
+// ohne Kappe.
 const flussAbdruckMemo = {
     x: NaN,
     z: NaN,
@@ -4332,6 +4606,7 @@ const flussAbdruckMemo = {
     kappa: new Float64Array(32),
     sp: new Float64Array(32),
     mu: new Float64Array(32),
+    bank: new Float64Array(32),
 };
 function flussAbdruck(x, z, F) {
     const A = flussAbdruckMemo;
@@ -4347,6 +4622,7 @@ function flussAbdruck(x, z, F) {
     if (!bereit) return A;
     const kanal = h.kanal;
     const reich = FEUCHTE_FLUSS_REICHWEITE;
+    const weite = state.hydroGesetz.dammBreite + state.hydroGesetz.bankWeite;
     const bs = h.bucketSize;
     const bd = h.bucketsDim;
     const bi0 = Math.floor((x - h.originX) / bs);
@@ -4378,7 +4654,7 @@ function flussAbdruck(x, z, F) {
                 const dist = Math.hypot(x - (ax + ex * t), z - (az + ez * t));
                 const hw = hwA + (hwB - hwA) * t;
                 const kappa = Math.max(1e-3, (dA + (dB - dA) * t) / state.hydroGesetz.bankNeigung);
-                if (dist - F / 2 >= Math.max(Math.max(1, hw) + reich, hw + kappa)) continue;
+                if (dist - F / 2 >= Math.max(Math.max(1, hw) + reich, hw + kappa + weite)) continue;
                 let schon = false;
                 for (let k = 0; k < A.n; k++)
                     if (A.seg[k] === kanal.idx[q]) {
@@ -4387,7 +4663,7 @@ function flussAbdruck(x, z, F) {
                     }
                 if (schon) continue;
                 if (A.n === A.dist.length)
-                    for (const key of ["dist", "hw", "kappa", "sp", "mu"]) {
+                    for (const key of ["dist", "hw", "kappa", "sp", "mu", "bank"]) {
                         const neu = new Float64Array(A[key].length * 2);
                         neu.set(A[key]);
                         A[key] = neu;
@@ -4399,6 +4675,8 @@ function flussAbdruck(x, z, F) {
                 A.kappa[n] = kappa;
                 A.sp[n] = sA + (sB - sA) * t;
                 A.mu[n] = kastenMittel(stammUfer, dist, F, hw, kappa);
+                // die Bank des Kanals (gelaende-core \`flussBank\`): 1 bis zur Krone, smoothstep auf 0 über dammBreite + bankWeite
+                A.bank[n] = kastenMittel(stammUfer, dist, F, hw + kappa, weite);
             }
         }
     }
@@ -4441,21 +4719,41 @@ function fernSchuttVon(aus) {
     const w = aus.wand > 0 ? 1 / fernK().geoSchutt : 0;
     return w > s ? w : s;
 }
-const FERN_SCHUTT_AUS = { hang: 0, schutt: 0, wand: 0 };
-function fernSchuttAt(x, z) {
-    G.hoehe(state, x, z, false, FERN_SCHUTT_AUS);
-    return fernSchuttVon(FERN_SCHUTT_AUS);
+// DER SCHUTTHANG EINES HÖHEN-RUFS (das Schicht-Gesetz, `hoehe(…, aus).schutt`): was der Fels-Stoff der Ferne vom Rufer liest —
+// die Wand des Erdbaus und den Fächer fragt er selbst (`felsStoffPunkt`).
+function fernSchutthang(aus) {
+    return aus.schutt > 0 ? aus.schutt : 0;
 }
-// DER SCHUTT DER FERNE (K17-2): der Boden zum Mittel des Fels-Stoffs gemischt und × das Mittel des Gerölls.
-function fernSchutt(s, out) {
-    if (typeof s !== "number" || s !== s) throw new Error("fernSchutt: das Gewicht des Schutts fehlt (" + s + ")");
-    if (!(s > 0)) return out;
-    const K = fernK();
-    const ws = K.geoSchutt * s;
-    const M = K.felsMittel;
-    const k = 1 + (G.schuttMittel() - 1) * (s < 1 ? s : 1);
-    for (let c = 0; c < 3; c++) out[c] = (out[c] + (M[c] - out[c]) * ws) * k;
-    return out;
+const FERN_SCHUTT_AUS = { hang: 0, schutt: 0, wand: 0 };
+function fernSchutthangAt(x, z) {
+    G.hoehe(state, x, z, false, FERN_SCHUTT_AUS);
+    return fernSchutthang(FERN_SCHUTT_AUS);
+}
+// DER FELS-STOFF DER FERNE (boden#1, die Naht Nah-Erde ↔ Fern-Mittel): DERSELBE Punkt des Gesetzes wie die Nähe (gelaende-core
+// `felsStoffPunkt` mit `fern`): das Moos der feuchten Erde, der Fächer unter der Wand, der Anschnitt des Erdbaus in seiner Erde und
+// der Schutthang — Moos-Fleck und Fels-Ton als ihr Mittel über die Kante der Abtastung (`fussM`). Bis hier mischte der Faden nur
+// den Schutt zum Fels-Mittel (`fernSchutt`, K17-2): Anschnitt, Fächer und Moos fehlten der Ferne (an 16 von 29 Posen eine Naht).
+const FERN_FELS_GEFAELLE = { gx: 0, gz: 0 };
+let fernFelsO = null;
+function fernFelsStoff(x, y, z, out, fussM, schutthang) {
+    const FS = state.felsStoff;
+    if (!FS) throw new Error("Fern-Farbe: der Fels-Stoff fehlt im Worker-Zustand (felsStoff)");
+    if (!fernFelsO || fernFelsO.netz !== FS.netz) fernFelsO = { netz: FS.netz, o: Object.assign({}, FS.netz) };
+    const o = fernFelsO.o;
+    o.fuss = fussM > 0 ? fussM : FS.netz.fuss;
+    const sl = bodenSteilheit(x, z, FERN_FELS_GEFAELLE);
+    const ny = 1 / Math.sqrt(1 + sl * sl);
+    const nz = -FERN_FELS_GEFAELLE.gz * ny;
+    const fm = fussM > 0 ? fussM : 0;
+    const fe = (px, pz, py) =>
+        px === BODEN_FEUCHTE.x &&
+        pz === BODEN_FEUCHTE.z &&
+        py === BODEN_FEUCHTE.y &&
+        fm === (BODEN_FEUCHTE.fussM > 0 ? BODEN_FEUCHTE.fussM : 0)
+            ? BODEN_FEUCHTE.f
+            : feuchteAt(px, pz, py, fm);
+    G.felsStoffPunkt(state, FS.basis, o, x, y, z, ny, out, fe, null, nz, schutthang);
+    return sl;
 }
 
 // DER FLUSS IN DER MASCHE (K16): der Anteil einer Masche (halbe Kante `hs` m; 0 = ein Punkt), den das Wasser eines Flusses
@@ -4478,16 +4776,20 @@ function fernFlussTeil(x, z, out, hs) {
 // DIE NÄSSE DER FERNE (K16): die Form des Gewässers, die die Dichte des Chunks trägt (Kanal, Damm, See-Becken — dieselbe
 // Formel wie `terrainBaseDensityCol` bei y = 0), und sein Spiegel aus der EINEN Wasser-Wahrheit (`atlasWaterLevelAt`, der
 // Körper ohne Fluss); vor der Hydrosphäre der Meeresspiegel.
-function fernNass(x, z, law, wl, aus) {
+// `teile` (optional, ab `o`): die Teile des Spiegels (gelaende-core `spiegelTeile`; vor der Hydrosphäre das Meer, `spiegelMeer`) —
+// der Fern-Ring setzt sie zu jeder Stufe der Gezeit zusammen
+function fernNass(x, z, law, wl, aus, teile, o) {
     const h = state.hydrosphere;
     if (!h || !h.ready || state.hydroComputing) {
         aus.y = law;
         aus.spiegel = wl;
+        if (teile) G.spiegelMeer(teile, o, wl);
         return law < wl;
     }
     const edits = state.voxelEdits && state.voxelEdits.length ? G.editsAm(editKarteFrisch(), x, z) : null;
     const y = G.editHoehe(G.gewaesserForm(law, 0, hydrosphereCarveAt(x, z), hydrosphereLakeAt(x, z)), x, z, edits);
     aus.y = y;
+    if (teile) G.spiegelTeile(state, x, z, y, teile, o);
     atlasWaterLevelAt(x, z, y, aus);
     aus.spiegel = aus.koerper;
     return y < aus.spiegel;
@@ -4502,6 +4804,7 @@ function fernNischeCtx() {
         baseH: 0,
         fussM: 0,
         fbm: forestFbm,
+        stufe: waldStufe, // die Höhenstufe der Arten (phyto-core `forestStufe`)
         feuchteAt: (px, pz, sy) => feuchteAt(px, pz, sy, ctx.fussM),
     };
     fernNischeCtxMerk = ctx;
@@ -4517,7 +4820,7 @@ function fernNischeCtx() {
 // 0], wie das Dach × Selbstbeschattung; der Leser legt Präsenz und Tönung darüber (phyto-core `kroneImJahr`).
 const FERN_KRONEN = [];
 function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
-    if (schutt == null) schutt = fernSchuttAt(x, z);
+    if (schutt == null) schutt = fernSchutthangAt(x, z);
     if (fuss) return fernFlussTeil(x, z, fernFarbeMasche(x, y, z, out, fuss, schutt, jahr), Math.max(fuss.ht, fuss.hr));
     if (fussM === undefined) return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr), 0);
     const core = self.__phytoCore;
@@ -4530,7 +4833,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
         throw new Error("Fern-Farbe: phyto-core forestNische/forestBestand/forestKronenDeckung fehlen (KERN-PFLICHT)");
     if (!fernLaub) throw new Error("Fern-Farbe: die Studio-Laubfarbe der Arten fehlt im Auftrag (laub)");
     bodenFarbe(x, y, z, out, fussM);
-    fernSchutt(schutt, out);
+    const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
     const K = fernK();
     const ctx = fernNischeCtx();
     const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0);
@@ -4545,7 +4848,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
     if (!FERN_KRONEN.length || FERN_KRONEN.C !== C) {
         FERN_KRONEN.length = 0;
         for (const art of ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"])
-            FERN_KRONEN.push([0, C[art]]);
+            FERN_KRONEN.push([0, C[art], art]); // die Art nennt ihre Ertragstafel (phyto-core FOREST_ERTRAG)
         FERN_KRONEN.C = C;
     }
     for (let i = 0; i < 5; i++) FERN_KRONEN[i][0] = w[i];
@@ -4558,7 +4861,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
         waldSchnee(x, z, y),
         waldOrt(x, z),
         state.ort.wuchs.wald,
-        bodenSteilheit(x, z)
+        steil
     );
     const S = K.kronenSchatten;
     let summe = 0;
@@ -4683,17 +4986,37 @@ function fernRingTeile(x, z, law, fuss, schutt, gen) {
 // trägt (phyto-core `forestKammKronen`) — der Plan (`planForestCell`) mit dem FERN-LESER des Bodens: die Fläche ist das Gesetz
 // ohne Detail (dieselbe Funktion, die der Ring zeichnet und die Station als Kamm misst, `_terrainMacroSurfaceY(x, z, false)`),
 // Wasser, Steilheit (±2 m wie `bodenSteilheit`), Feuchte, Ort und Same wie der Wald-Faden (`waldCtx`); das Urteil der
-// Kronen-Schüchternheit ist das EINE `forestStehende`. Das Gedächtnis der geborenen Darts hält je Same und Stand (`stand` des
-// Mains) — der nächste Anker liest die Zellen des letzten. Per Transfer zurück: je Baum KAMM_FELDER Zahlen, die Arten.
-let kammGeboren = { schluessel: null, karte: new Map() };
+// Kronen-Schüchternheit ist das EINE `forestStehende`. Per Transfer zurück: je Baum KAMM_FELDER Zahlen, die Arten.
+// DAS GEDÄCHTNIS HÄLT, WAS SEIN LESER LIEST (stadt-am-schirm, Gebot 7): je Band-Zelle ihre stehenden Kronen des Dachs
+// (`forestStehende` nurDach) gepackt, KAMM_ZELLE Zahlen je Baum [x, z, Art, s, T, Fuß] in EINEM Float64Array, die Art als Index
+// in `arten` — je Same und Stand (`stand` des Mains), die Zellen des Ankers (`neu`) und des letzten (`alt`), bis der neue seinen
+// Kreis gelesen hat. Die geborenen Darts (`planForestCell`) leben nur im Auftrag: bis hier hielt das Gedächtnis sie selbst, mit
+// Fächern und Fenstern ≈ 10 kB je Zelle, bis 65 536 Zellen — an der Stadt 490 MB, 82 % des kamm-Fadens (Radeon, s = 48).
+const KAMM_ZELLE = 6;
+const KAMM_LEER = new Float64Array(0);
+let kammStand = { schluessel: null, anker: null, az: 0, neu: new Map(), alt: new Map(), arten: [], artIdx: new Map() };
+function kammPacken(KS, stehen) {
+    if (!stehen.length) return KAMM_LEER;
+    const p = new Float64Array(stehen.length * KAMM_ZELLE);
+    for (let i = 0, j = 0; i < stehen.length; i++, j += KAMM_ZELLE) {
+        const t = stehen[i];
+        let ai = KS.artIdx.get(t.sp);
+        if (ai === undefined) KS.artIdx.set(t.sp, (ai = KS.arten.push(t.sp) - 1));
+        [p[j], p[j + 1], p[j + 2], p[j + 3], p[j + 4], p[j + 5]] = [t.x, t.z, ai, t.s, t.T, t.surfaceY];
+    }
+    return p;
+}
 function kammKrone(msg) {
     const pc = self.__phytoCore;
     if (!pc || typeof pc.forestKammKronen !== "function")
         throw new Error("Kamm-Krone: phyto-core forestKammKronen fehlt (KERN-PFLICHT)");
     const schluessel = state.seed + "|" + msg.seedInt + "|" + msg.stand;
-    if (kammGeboren.schluessel !== schluessel || kammGeboren.karte.size > 65536)
-        kammGeboren = { schluessel, karte: new Map() };
-    const K = kammGeboren.karte;
+    if (kammStand.schluessel !== schluessel)
+        kammStand = { schluessel, anker: null, az: 0, neu: new Map(), alt: new Map(), arten: [], artIdx: new Map() };
+    const KS = kammStand;
+    const anker = msg.ax + "," + msg.az;
+    if (KS.anker !== anker) [KS.anker, KS.az, KS.alt, KS.neu] = [anker, 0, KS.neu, new Map()];
+    KS.az += (msg.azBis == null ? 2 * Math.PI : msg.azBis) - (msg.azVon || 0);
     const law = (x, z) => G.hoehe(state, x, z, false);
     let [bx, bz, by] = [NaN, NaN, null];
     const ctx = {
@@ -4703,22 +5026,39 @@ function kammKrone(msg) {
         fbm: forestFbm,
         stand: waldStand,
         schnee: waldSchnee,
+        stufe: waldStufe,
         ort: waldOrt,
         wuchs: state.ort.wuchs,
         surfaceYAt: (x, z) => {
             [bx, bz, by] = [x, z, law(x, z)];
             return by;
         },
-        waterYAt: (x, z) => atlasWaterLevelAt(x, z, x === bx && z === bz ? by : law(x, z)),
+        waterYAt: (x, z) => landWaterLevelAt(x, z, x === bx && z === bz ? by : law(x, z)),
         slopeAt: (x, z) => Math.hypot((law(x + 2, z) - law(x - 2, z)) / 4, (law(x, z + 2) - law(x, z - 2)) / 4),
         feuchteAt: (x, z, sy) => feuchteAt(x, z, sy),
         ortFrei: (x, z, T) => ortFrei(x, z, T),
     };
+    // die geborenen Darts der Zellen, die dieser Auftrag liest (Band-Zellen und ihr Fenster ±FOREST_URTEIL_REICH): sie
+    // fallen mit ihm
+    const imAuftrag = new Map();
     const geboren = (cx, cz) => {
         const k = cx * 1048576 + cz;
-        let a = K.get(k);
-        if (!a) K.set(k, (a = pc.planForestCell(cx, cz, msg.seedInt, ctx)));
+        let a = imAuftrag.get(k);
+        if (!a) imAuftrag.set(k, (a = pc.planForestCell(cx, cz, msg.seedInt, ctx)));
         return a;
+    };
+    const stehende = (cx, cz) => {
+        const k = cx * 1048576 + cz;
+        let p = KS.neu.get(k);
+        if (!p) {
+            if ((p = KS.alt.get(k))) KS.alt.delete(k);
+            else p = kammPacken(KS, pc.forestStehende(cx, cz, geboren, ctx.F.pack, true));
+            KS.neu.set(k, p);
+        }
+        const out = new Array(p.length / KAMM_ZELLE);
+        for (let i = 0, j = 0; j < p.length; i++, j += KAMM_ZELLE)
+            out[i] = { x: p[j], z: p[j + 1], sp: KS.arten[p[j + 2]], s: p[j + 3], T: p[j + 4], surfaceY: p[j + 5] };
+        return out;
     };
     const t0 = self.performance ? self.performance.now() : Date.now();
     const r = pc.forestKammKronen({
@@ -4736,11 +5076,11 @@ function kammKrone(msg) {
         tiefeM: msg.tiefeM,
         saumM: msg.saumM,
         cell: ctx.F.cell,
-        pk: ctx.F.pack,
         hoehe: law,
-        geboren,
+        stehende,
         art: (sp) => msg.arten[sp] || null,
     });
+    if (KS.az >= 2 * Math.PI - 1e-9) KS.alt = new Map(); // der Anker las seinen Kreis: die Zellen des letzten fallen
     const ms = (self.performance ? self.performance.now() : Date.now()) - t0;
     return {
         antwort: { baeume: r.baeume, arten: r.arten, zellen: r.zellen, rufe: r.rufe, kandidaten: r.kandidaten, ms },
@@ -4950,6 +5290,10 @@ function fernAuftrag(msg) {
         const schutt = new Float32Array(n);
         const nassY = new Float64Array(n);
         const spiegel = new Float64Array(n);
+        // DIE GEZEIT IM RING (planet.wasser.gezeiten): je Punkt die Teile seines Spiegels (gelaende-core `spiegelTeile`) — der Wirt
+        // setzt sie zu jeder Stufe der Gezeit zusammen (`_fernRingY`); `spiegel` ist ihre Summe zur Stufe des Fadens
+        const TS = G.SPIEGEL_TEILE;
+        const spiegelTeile = new Float64Array(n * TS);
         const flussC = new Float64Array(n);
         const flussSp = new Float64Array(n);
         const teile = new Float32Array(n * 8).fill(NaN);
@@ -4964,6 +5308,7 @@ function fernAuftrag(msg) {
             const z = p[k * 2 + 1];
             let L = G.hoehe(state, x, z, false, aus);
             const s = fernSchuttVon(aus);
+            const sh = fernSchutthang(aus);
             const zone = msg.zone[k] === 1;
             // die Krone der Füll-Edits in der Masche hebt das Gesetz; der Ring legt sie auch über Naht und Feld (`_fernRingY`)
             krone[k] = fernKrone(msg.ax, msg.az, msg.rad[k], msg.ang[k], msg.ht[k], msg.q[k], kronen);
@@ -4978,19 +5323,20 @@ function fernAuftrag(msg) {
             }
             law[k] = L = Math.max(L, krone[k]);
             schutt[k] = s;
-            const wet = fernNass(x, z, L, wl, nass);
+            fernNass(x, z, L, wl, nass, spiegelTeile, k * TS);
             nassY[k] = nass.y;
             spiegel[k] = nass.spiegel;
             fuss.ht = msg.ht[k];
             fuss.hr = msg.hr[k];
             flussC[k] = fernFlussDeckung(x, z, Math.max(fuss.ht, fuss.hr), fl);
             flussSp[k] = fl.spiegel;
-            if (wet && !zone) continue;
-            const f = fernRingTeile(x, z, L, fuss, s, msg.memo | 0);
+            // die Farbe des Bodens trägt jeder Punkt, den eine Stunde der Gezeit freilegt (nur der immer nasse spart sie)
+            if (!zone && nass.y < G.spiegelNiedrigst(spiegelTeile, k * TS, nass.y, wl)) continue;
+            const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 16), k * 8);
         }
-        const antwort = { law, voll, schutt, nassY, spiegel, flussC, flussSp, teile, jahr, krone };
+        const antwort = { law, voll, schutt, nassY, spiegel, spiegelTeile, flussC, flussSp, teile, jahr, krone };
         return { antwort, transfer: Object.values(antwort).map((a) => a.buffer) };
     }
     if (msg.art === "feld") {
@@ -5026,7 +5372,7 @@ function fernAuftrag(msg) {
             const masche = dist - msg.naht < 2 * msg.hr ? 0 : Math.sqrt(4 * fuss.ht * msg.hr);
             // die Höhe und der Schutt in f32, wie das Feld sie trägt
             const law = Math.fround(G.hoehe(state, px, pz, false, aus, masche));
-            const s = Math.fround(fernSchuttVon(aus));
+            const s = Math.fround(fernSchutthang(aus));
             const wet = fernNass(px, pz, law, wl, nass);
             const y = wet ? nass.spiegel : nass.y;
             let r = R[0];
@@ -5064,7 +5410,7 @@ function fernAuftrag(msg) {
             const o = k * 4;
             // Wasser trägt keine Krone (der Ring: Deckung 0 auf dem Spiegel)
             if (fernNass(x, z, G.hoehe(state, x, z, false, aus), wl, nass)) continue;
-            fernFarbeTeile(x, nass.y, z, t, undefined, undefined, fernSchuttVon(aus), tj);
+            fernFarbeTeile(x, nass.y, z, t, undefined, undefined, fernSchutthang(aus), tj);
             rgba[o] = sRGB(t[3]);
             rgba[o + 1] = sRGB(t[4]);
             rgba[o + 2] = sRGB(t[5]);
@@ -5103,9 +5449,10 @@ function fernAuftrag(msg) {
                 fuss.ht = msg.ht[k];
                 fuss.hr = msg.hr[k];
             }
-            if (msg.roh && fuss) fernFarbeMasche(x, y, z, t, fuss, s, tj);
-            else if (msg.roh) fernFarbeTeile(x, y, z, t, null, 0, s, tj);
-            else fernFarbeTeile(x, y, z, t, fuss, undefined, s, tj);
+            const sh = fernSchutthang(aus);
+            if (msg.roh && fuss) fernFarbeMasche(x, y, z, t, fuss, sh, tj);
+            else if (msg.roh) fernFarbeTeile(x, y, z, t, null, 0, sh, tj);
+            else fernFarbeTeile(x, y, z, t, fuss, undefined, sh, tj);
             teile.set(t, k * 8);
             jahrA.set(tj, k * 8);
         }

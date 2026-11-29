@@ -17,6 +17,10 @@
 //   node scripts/diag-worker-dichte.cjs --selftest     der Faden lädt den Kern mit der Höhe + 1 cm — er MUSS rot werden
 //   node scripts/diag-worker-dichte.cjs --kern [--selftest] [--json datei]
 //                                                      die Kern-Probe (Kopf von `kernProbe`)
+//   node scripts/diag-worker-dichte.cjs --gezeit [--selftest] [--json datei]
+//                                                      die Gezeit am Watt (Kopf von `gezeitProbe`)
+//   node scripts/diag-worker-dichte.cjs --boeschung [--selftest] [--wurzel dir]
+//                                                      die Böschungs-Linse ohne Browser (Kopf von `boeschung`)
 //   node scripts/diag-worker-dichte.cjs --abdruck datei [--wurzel dir]
 //                                                      der BYTE-ABDRUCK beider Welten (SHA-256 je Gitter, Main UND
 //                                                      Worker, und der Makro-Höhe auf einem 64×64-Gitter für drei
@@ -25,7 +29,7 @@
 //                                                      „byte-gleich"
 // Port: WORKER_DICHTE_PORT (Default 4392). Exit 1 bei Drift, Längen-Mismatch, Page-Error oder rotem Selbsttest.
 "use strict";
-const { fehlerText, statikServer, nullRenderer, ortZug, starteBrowser, hauptLauf, argOpt: opt, booteWelt, jsonSchreiben, jsonKlon, ausDatei, path, stammLib, SELBSTTEST, mass } = require("./lib/welt-boot.cjs");
+const { fehlerText, statikServer, nullRenderer, ortZug, starteBrowser, hauptLauf, sleep, argOpt: opt, booteWelt, jsonSchreiben, jsonKlon, ausDatei, path, stammLib, SELBSTTEST, mass } = require("./lib/welt-boot.cjs");
 const liesText = (datei) => ausDatei(datei);
 const { messort } = require("./lib/welt-orte.cjs");
 const { WASSER_INSTALL } = require("./lib/wasser-linse.cjs");
@@ -350,7 +354,13 @@ async function probe(page, welt, mitAbdruck, zwilling = false) {
                     out.shaLeserSaaten = {};
                     const seedAlt = s.worldMeta.seed;
                     const macroAlt = s.worldMeta.macro;
+                    const erdbauAlt = s.worldMeta.erdbau;
+                    // DIE WELTGRENZE (erdbau-boeschung, wie `gebaut`): eine frische Saat trägt nie den Erdbau der Boot-Welt —
+                    // bis hier lag der Genesis-Ort der Boot-Saat (Rondell 90,31 m) im Abdruck jeder Sweep-Saat
                     const regenesis = (saat, macro) => {
+                        if (saat !== seedAlt) s.worldMeta.erdbau = {};
+                        else if (erdbauAlt === undefined) delete s.worldMeta.erdbau;
+                        else s.worldMeta.erdbau = erdbauAlt;
                         s.worldMeta.seed = saat;
                         if (macro !== undefined) s.worldMeta.macro = macro;
                         else delete s.worldMeta.macro;
@@ -676,14 +686,25 @@ function zeige(rep) {
 // rechnen Stamm-Leser, jeder Voxel-Faden und eine frische Instanz des Kerns Wort für Wort gleich; je Mutation der festen Liste
 // (der Server liefert den Kern verändert aus) ziehen beide Leser. Selbsttest: liest einer den unveränderten Kern, nennt die
 // Probe ihn beim Namen.
+// DAS KORN IM BILD (karte2.planet.relief.boden#2, die Klasse „ein Feld lebt im Zustand, das Bild liest es nicht“): an den
+// Ufer-Punkten des Kanals, an denen die Boden-Farbe (Stamm `_bodenFarbeAt`, Faden `bodenFarbe` — der Leser jedes Chunk-Vertex)
+// das Korn-Feld des Kerns fragt (`korn`, gezählt am Leser selbst), tragen Stamm und Faden Wort für Wort dieselbe Farbe, und die
+// Mutation „Korn“ (die Quelle der Sohle halbiert) zieht beide. ROT beim Namen: kein Ufer-Punkt fragt das Feld · Stamm ≠ Faden ·
+// ein Leser folgt der Mutation nicht. Selbsttest: das Bild ohne Korn-Leser (`amFluss` im Stamm liest das Korn nie) → ROT am BILD.
 const KERN_MUTATIONEN = {
     "Edit-Stärke": ["tiefeM: 4, rundM: 1", "tiefeM: 5, rundM: 1"],
     "Edit-Radius": ["if (!(ed.r > 0)) return n;", "if (!(ed.r > 0)) return n;\n        ed = { ...ed, r: ed.r * 1.1 };"],
     "Dichte-Versatz": ["let d = surf - y;", "let d = surf - y + 0.25;"],
     "See-Spiegel": ["const y = h.water.waterY[i];", "const y = h.water.waterY[i] + 0.5;"],
+    // das Korn der Sohle (`kornBett`): die Quelle halbiert — jede Ufer-Farbe, die das Feld liest, zieht
+    Korn: ["const D = KORN.quelleMm * Math.exp(", "const D = 0.5 * KORN.quelleMm * Math.exp("],
     "Höhen-Versatz": ["let h = hoeheGrund(L, x, z, mitDetail, aus, fuss);", "let h = hoeheGrund(L, x, z, mitDetail, aus, fuss) + 0.01;"],
+    // die Gezeit (`--gezeit`): der Hub des Meers fällt auf 0 — der Spiegel steht
+    "Spiegel steht": ["return k * GEZEIT.stufe;", "return 0;"],
+    // die Gezeit (`--gezeit`): der Spiegel des Lands (`landSpiegel`) trägt die Uhr — die Ebbe gäbe das Watt dem Wald und dem Ort
+    "Land mit Uhr": ["if (!L.gezeit) return L;", "return L;"],
 };
-const KERN_MODUS = { haupt: null, faden: null, probe: null, wald: false }; // je Boot die Mutation im Haupt-Faden, im Voxel-Faden, in der Probe; `wald`: der Faden ohne „die Reihe zuerst“
+const KERN_MODUS = { haupt: null, faden: null, probe: null, wald: false, blind: false }; // `blind`: das Bild des Stamms ohne Korn-Leser; je Boot die Mutation im Haupt-Faden, im Voxel-Faden, in der Probe; `wald`: der Faden ohne „die Reihe zuerst“
 // TEIL R: die Abstände (m) der vier Aufträge in der Reihe des Sendens — und die Zeile des Fadens, die seiner Wahl die Wahl gibt
 // (der Selbsttest nimmt sie ihm: er muss in der Reihe der Ankunft liefern)
 const RANG_REIHE = [500, 400, 300, 1];
@@ -729,7 +750,13 @@ function mascheUrteil(ma) {
 }
 const kernQuelle = (wurzel = root) => ausDatei(path.join(wurzel, "gelaende-core.js")); // der EINE Leser des Kerns
 const kernMutiert = (roh, name) => String(roh).replace(...(KERN_MUTATIONEN[name] || ["", ""]));
+// der Täter der Klasse „das Feld lebt im Zustand, das Bild liest es nicht“: die Boden-Farbe des Stamms fragt das Korn nie
+const KORN_BLIND = ["const amFluss = (f, s0, z0) => (f > s0 ?", "const amFluss = (f, s0, z0) => (false ?"];
 function kernWandle(p, roh) {
+    if (p === "/stamm/gelaende-boden.js" && KERN_MODUS.blind && roh) {
+        if (String(roh).split(KORN_BLIND[0]).length !== 2) throw new Error("das Korn im Bild: der Selbsttest findet den Korn-Leser `amFluss` nicht in stamm/gelaende-boden.js");
+        return String(roh).replace(...KORN_BLIND);
+    }
     if (p === "/voxel-worker.js" && KERN_MODUS.wald && roh) {
         if (String(roh).split(WALD_REIHE_ZUERST).length !== 2) throw new Error("Teil R: der Selbsttest findet die Zeile „die Reihe zuerst“ nicht in voxel-worker.js");
         let text = String(roh).replace(WALD_REIHE_ZUERST, "");
@@ -751,6 +778,11 @@ const KERN_HILFE = `self.__kern = {
     an: (a) => Array.from(a, (v) => (Object.is(v, -0) ? "-0" : Number.isFinite(v) ? v : String(v))),
     lies: (P, d, sp, ko, fl) => [d, sp, ko, (x, y, z) => ((f) => (f ? f.surfaceY : NaN))(fl(x, z))].map((f) =>
         __kern.an(Array.from({ length: P.length / 3 }, (_, i) => f(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])))),
+    farben: (P, f) => {
+        const [o, c] = [[], [0, 0, 0]];
+        for (let i = 0; i < P.length; i += 3) (f(P[i], P[i + 1], P[i + 2], c), o.push(c[0], c[1], c[2]));
+        return __kern.an(o);
+    },
 }`;
 
 // Der Plan am unveränderten Kern: Kanal, See-Becken und Höhle nächst der Mess-Wiese, 20 Edits und 280 Schnitte über die Chunk-Naht
@@ -786,7 +818,24 @@ async function kernPlan(page, M, N) {
                 const p = wurf[(n / N) | 0](i);
                 if (!r._kellerLage(p[0], p[2])) P.set(p, 3 * n++);
             }
-            return { orte: [hoehle, kanal, see].map((o) => [o.x, o.z]), edits, punkte: __kern.an(P) };
+            // DAS KORN AM UFER: 48 × 48 Punkte (1,5 m) um den Kanal; behalten wird, wo die Boden-Farbe das Korn-Feld fragt —
+            // gezählt am Leser selbst (der Kern-Zugriff des Stamms geht über den Wirt `globalThis.__gelaendeCore`)
+            const [korn, K0] = [[], globalThis.__gelaendeCore];
+            let fragt = 0;
+            globalThis.__gelaendeCore = Object.assign({}, K0, { korn: (...a) => (fragt++, K0.korn(...a)) });
+            try {
+                const c = [0, 0, 0];
+                for (let i = 0; i < 48; i++)
+                    for (let k = 0; k < 48; k++) {
+                        const [x, z] = [kanal.x - 36 + i * 1.5, kanal.z - 36 + k * 1.5];
+                        const [y, f0] = [r._terrainMacroSurfaceY(x, z), fragt];
+                        r._bodenFarbeAt(x, y, z, c);
+                        if (fragt > f0) korn.push(x, y, z);
+                    }
+            } finally {
+                globalThis.__gelaendeCore = K0;
+            }
+            return { orte: [hoehle, kanal, see].map((o) => [o.x, o.z]), edits, punkte: __kern.an(P), korn };
         },
         M.x,
         M.z,
@@ -818,6 +867,16 @@ async function kernLesen(page, plan) {
             r._terrainDensityAt(...plan.punkte.slice(0, 3));
             [globalThis.__gelaendeCore, out.karteNeu[1]] = [G, neu()];
         }
+        out.korn = __kern.farben(plan.korn, r._bodenFarbeAt.bind(r));
+        // der Zug des Bilds im Stamm: dieselben Ufer-Punkte mit dem halben Korn (der Wirt trägt das Feld verändert) — wie viele
+        // Werte der Farbe folgen
+        globalThis.__gelaendeCore = Object.assign({}, G, { korn: (...a) => 0.5 * G.korn(...a) });
+        try {
+            const halb = __kern.farben(plan.korn, r._bodenFarbeAt.bind(r));
+            out.kornZug = halb.reduce((n, v, i) => n + !Object.is(v, out.korn[i]), 0);
+        } finally {
+            globalThis.__gelaendeCore = G;
+        }
         if (karte)
             out.kern = __kern.lies(plan.punkte, (x, y, z) => K.dichte(L, x, y, z, plan.liste ? alle : K.editsAm(karte, x, z)), (x, y, z) => K.wasserSpiegel(L, x, z), (x, y, z) => K.atlasSpiegel(L, x, z, y), (x, z) => K.flussAm(L, x, z));
         const P = plan.punkte;
@@ -828,19 +887,25 @@ async function kernLesen(page, plan) {
         }
         return out;
     }, plan);
-    // jeder Voxel-Faden: die Leser seines Chunk-Baus, sobald er die Edits trägt
-    seite.faden = [];
+    // jeder Voxel-Faden: die Leser seines Chunk-Baus, sobald er die Edits trägt. Der Planet-Faden (sonnenbahn 2, K6: geboren
+    // mit seinem ersten Leser, dieselbe Quelle `_quelleStand().url`, Name „planet“) baut keine Chunks und trägt nie Edits — bis
+    // hier wartete die Probe auf sie in ihm und stürzte (`sleep` lebt nicht im Faden: ReferenceError, EXIT 2). Gewartet wird von
+    // hier aus mit dem EINEN `sleep` (welt-boot), der Faden antwortet nur auf Fragen
+    [seite.faden, seite.fadenKorn] = [[], []];
     for (const w of page.workers()) {
-        if (!(await w.evaluate(`typeof terrainDensityAt === "function" && !!(${KERN_HILFE})`).catch(() => false))) continue;
+        if (!(await w.evaluate(`typeof terrainDensityAt === "function" && self.name !== "planet" && !!(${KERN_HILFE})`).catch(() => false))) continue;
+        for (let t = 0; t < 200 && (await w.evaluate("state.voxelEdits.length")) < plan.edits.length; t++) await sleep(25);
         seite.faden.push(
-            await w.evaluate(async (b, n) => {
-                for (let t = 0; t < 200 && state.voxelEdits.length < n; t++) await sleep(25);
-                return __kern.lies(b, terrainDensityAt, (x, y, z) => waterLevelAt(x, z), (x, y, z) => atlasWaterLevelAt(x, z, y), hydroRiverAt);
-            }, plan.punkte, plan.edits.length)
+            await w.evaluate(
+                (b) => __kern.lies(b, terrainDensityAt, (x, y, z) => waterLevelAt(x, z), (x, y, z) => atlasWaterLevelAt(x, z, y), hydroRiverAt),
+                plan.punkte
+            )
         );
+        seite.fadenKorn.push(await w.evaluate((b) => __kern.farben(b, bodenFarbe), plan.korn));
     }
     const f64 = (W) => W && W.map((a) => Float64Array.from(a, Number));
-    return Object.assign(seite, { stamm: f64(seite.stamm), kern: f64(seite.kern), faden: seite.faden.map(f64) });
+    const [korn, fadenKorn] = f64([seite.korn, ...seite.fadenKorn]).reduce((a, k, i) => (i ? a[1].push(k) : (a[0] = k), a), [null, []]);
+    return Object.assign(seite, { stamm: f64(seite.stamm), kern: f64(seite.kern), faden: seite.faden.map(f64), korn, fadenKorn });
 }
 
 const karteRot = (n) => `EDIT-KARTE (_voxelEditKarte): ${n} Neubauten — sie baut je Probe neu`;
@@ -856,7 +921,8 @@ function kernGleich(lauf) {
     for (let w = 0; w < 4; w++)
         for (const [wer, a] of [["stamm", lauf.kern && lauf.stamm[w]], ...lauf.faden.map((F) => ["faden", F[w]])])
             if (a) ((v) => ((out[wer] += v.ab), (out.maxDiff = Math.max(out.maxDiff, v.maxDiff))))(kernVergleich(a, (lauf.kern || lauf.stamm)[w]));
-    out.abweichend = out.stamm + out.faden;
+    out.korn = lauf.fadenKorn.reduce((m, F) => m + kernVergleich(F, lauf.korn).ab, 0); // das Bild: Stamm-Farbe ≠ Faden-Farbe
+    out.abweichend = out.stamm + out.faden + out.korn;
     return out;
 }
 
@@ -870,7 +936,7 @@ async function kernProbe(page, url) {
         return plan && kernLesen(page, plan);
     };
     // wie viele Werte die Mutation an jedem Leser zieht (dichte, oder Bezug und Spiegel)
-    const zieht = (W, name) => Math.min(...W.map((a) => (name === "See-Spiegel" ? [1, 2] : [0]).reduce((m, w) => m + kernVergleich(a[w], rein.stamm[w]).ab, 0)), W.length ? Infinity : 0);
+    const zieht = (W, name) => name === "Korn" ? Math.min(...W.map((a) => kernVergleich(a, rein.korn).ab), W.length ? Infinity : 0) : Math.min(...W.map((a) => (name === "See-Spiegel" ? [1, 2] : [0]).reduce((m, w) => m + kernVergleich(a[w], rein.stamm[w]).ab, 0)), W.length ? Infinity : 0);
     console.log("\n========= DIE KERN-PROBE — Stamm-Leser = Worker-Feld = Kern, die Mutation zieht beide =========");
     await lauf();
     await page.evaluate(WASSER_INSTALL);
@@ -881,24 +947,34 @@ async function kernProbe(page, url) {
     const [ho, ka, se] = plan.orte.map((o) => o.map(Math.round));
     console.log(`  Orte: Höhle ${ho} · Kanal ${ka} · See ${se} · ${plan.edits.length} Edits (der Stamm hält ${rein.haelt}) · ${N} Punkte · ${rein.faden.length} Voxel-Fäden`);
     console.log(`  Der Ort wirkt (Höhle, Kanal, See, Edit, Zufall): ${rein.wirkt.join(" · ")} von je ${N / 5} · unverändert ≠ Kern Stamm ${g0.stamm} · Faden ${g0.faden}`);
+    console.log(`  Das Korn im Bild: ${plan.korn.length / 3} von 2 304 Ufer-Punkten am Kanal fragen das Korn-Feld · das halbe Korn zieht ${rein.kornZug} Werte der Stamm-Farbe · Ufer-Farbe Stamm ≠ Faden ${g0.korn}`);
     for (const [rot, b] of [
         [rein.haelt !== plan.edits.length, `EDIT-WAHRHEIT: der Stamm hält ${rein.haelt} von ${plan.edits.length} Edits`],
         [rein.fehlt.length, `KERN: es fehlt ${rein.fehlt} — Dichte und Spiegel sind Abschrift`],
         [!rein.faden.length, "WORKER-FELD: kein Voxel-Faden antwortete"],
         [g0.abweichend, `UNVERÄNDERT: ${g0.abweichend} Werte weichen ab (maxDiff ${g0.maxDiff})`],
         [rein.wirkt.some((w) => w < N / 25), "ORT: ein Ort trägt kein Fünftel seiner Punkte"],
+        [plan.korn.length / 3 < 20, `KORN IM BILD: an ${plan.korn.length / 3} von 2 304 Ufer-Punkten am Kanal fragt die Boden-Farbe (\`_bodenFarbeAt\`) das Korn-Feld des Kerns (\`korn\`) — das Feld lebt im Zustand, das Bild liest es nicht`],
+        [plan.korn.length && !(rein.kornZug > 0), "KORN IM BILD: die Ufer-Farbe des Stamms (`_bodenFarbeAt`) folgt dem halben Korn-Feld an keinem Punkt — das Feld lebt im Zustand, das Bild liest es nicht"],
+        [g0.korn, `KORN-SPIEGEL: ${g0.korn} Werte der Ufer-Farbe Stamm (\`_bodenFarbeAt\`) ≠ Faden (\`bodenFarbe\`)`],
         [rein.karteNeu[0] > 0, karteRot(rein.karteNeu[0])],
         [SELBSTTEST && !(rein.karteNeu[1] > 0), "SELBSTTEST: der Neubau je Probe blieb unentdeckt"],
     ])
         if (rot) befunde.push(b);
     console.log(`  Die Edit-Karte steht: ${rein.karteNeu[0]} Neubauten in ${N} Proben${SELBSTTEST ? ` · Rückfall rot: ${karteRot(rein.karteNeu[1])}` : ""}`);
-    for (const name of ["Edit-Stärke", "Edit-Radius", "Dichte-Versatz", "See-Spiegel"]) {
+    const MUTIERT = ["Edit-Stärke", "Edit-Radius", "Dichte-Versatz", "See-Spiegel", "Korn"];
+    for (const name of MUTIERT) {
         const z = { name, anker: kernQuelle().split(KERN_MUTATIONEN[name][0]).length === 2 };
         const m = z.anker && (await lauf(name));
-        if (m) Object.assign(z, kernGleich(m), { zugStamm: zieht([m.stamm], name), zugFaden: zieht(m.faden, name) });
+        const [st, fa] = name === "Korn" ? ["korn", "fadenKorn"] : ["stamm", "faden"];
+        if (m) Object.assign(z, kernGleich(m), { zugStamm: zieht([m[st]], name), zugFaden: zieht(m[fa], name) });
         mutationen.push(Object.assign(z, { gut: z.anker && z.zugStamm > 0 && z.zugFaden > 0 && z.abweichend === 0 }));
-        console.log(`  ${z.gut ? "✓" : "⛔"} ${name.padEnd(15)} zieht Stamm-Leser ${z.zugStamm} · Worker-Feld ${z.zugFaden} Werte · ≠ Kern ${z.abweichend}`);
-        if (!z.gut) befunde.push(`MUTATION ${name}: ` + (!z.anker ? "kein Anker im Kern" : z.abweichend ? `${z.abweichend} Werte ≠ Kern` : "ein Leser folgt nicht"));
+        console.log(`  ${z.gut ? "✓" : "⛔"} ${name.padEnd(15)} ` + (z.anker ? `zieht Stamm-Leser ${z.zugStamm} · Worker-Feld ${z.zugFaden} Werte · ≠ Kern ${z.abweichend}` : "kein Anker im Kern — ist ROT"));
+        if (!z.gut)
+            befunde.push(
+                `MUTATION ${name}: ` +
+                    (!z.anker ? "kein Anker im Kern" : z.abweichend ? `${z.abweichend} Werte ≠ Kern` : name === "Korn" ? `ein Leser folgt nicht (Stamm \`_bodenFarbeAt\` ${z.zugStamm}, Faden \`bodenFarbe\` ${z.zugFaden}) — das Feld lebt im Zustand, das Bild liest es nicht` : "ein Leser folgt nicht")
+            );
     }
     // der Selbsttest: ein Leser mit eigener (unveränderter) Abschrift MUSS beim Namen rot werden
     const selbsttest = SELBSTTEST && !rein.fehlt.length ? {} : null;
@@ -909,13 +985,431 @@ async function kernProbe(page, url) {
         // Zeile mit dem Wort ROT ohne ✅ als Urteil (scripts/lib/urteil-zeile.cjs) — die Wand stand an der Probe ROT über „✅ PLANET GRÜN“
         console.log(`  ${selbsttest[wer].nennt ? "✅" : "⛔"} SELBSTTEST (${wer} liest den unveränderten Kern): ≠ Kern Stamm ${g.stamm} · Faden ${g.faden} → ${selbsttest[wer].nennt ? "beim Namen ROT" : "BLIEB BLIND"}`);
     }
-    if (selbsttest && !(selbsttest.sieht = selbsttest["WORKER-FELD"].nennt && selbsttest["STAMM-LESER"].nennt)) befunde.push("SELBSTTEST: eine Abschrift blieb unentdeckt");
+    // der Täter der Klasse: das Bild des Stamms ohne Korn-Leser — das halbe Korn MUSS an der Stamm-Farbe ROT werden
+    if (selbsttest && plan.korn.length) {
+        KERN_MODUS.blind = true;
+        let m;
+        try {
+            m = await lauf();
+        } finally {
+            KERN_MODUS.blind = false;
+        }
+        const b = { zug: m.kornZug, spiegel: kernGleich(m).korn };
+        selbsttest.BILD = Object.assign(b, { nennt: b.zug === 0 });
+        console.log(`  ${b.nennt ? "✅" : "⛔"} SELBSTTEST (das Bild ohne Korn-Leser, \`amFluss\` fragt nie): das halbe Korn zieht ${b.zug} Werte der Stamm-Farbe, Ufer-Farbe Stamm ≠ Faden ${b.spiegel} → ${b.nennt ? "ist ROT am BILD" : "BLIEB BLIND"}`);
+    }
+    if (selbsttest && !(selbsttest.sieht = selbsttest["WORKER-FELD"].nennt && selbsttest["STAMM-LESER"].nennt && (!selbsttest.BILD || selbsttest.BILD.nennt)))
+        befunde.push("SELBSTTEST: eine Abschrift oder ein blindes Bild blieb unentdeckt");
     const kern = { punkte: N, edits: plan.edits.length, haelt: rein.haelt, orte: plan.orte, wirkt: rein.wirkt, faeden: rein.faden.length, rein: g0, mutationen, selbsttest,
         sekunden: Math.round((Date.now() - t0) / 1000) };
     for (const b of befunde) console.log("  ⛔", b);
-    console.log(`\n${befunde.length ? "⛔ KERN-PROBE ROT" : "✅ KERN-PROBE GRÜN"}: ${N} Punkte, ${mutationen.filter((z) => z.gut).length}/4 Mutationen ziehen beide Leser · ${kern.sekunden} s\n`);
+    console.log(`\n${befunde.length ? "⛔ KERN-PROBE ROT" : "✅ KERN-PROBE GRÜN"}: ${N} Punkte, ${mutationen.filter((z) => z.gut).length}/${MUTIERT.length} Mutationen ziehen beide Leser · ${kern.sekunden} s\n`);
     if (JSON_AUS) jsonSchreiben(JSON_AUS, { kern });
     return befunde.length ? 1 : 0;
+}
+
+// ── DIE GEZEIT (`--gezeit`, karte2.planet.wasser.gezeiten #1/#2): der Spiegel des Meers schwingt an der Welt-Uhr (gelaende-core
+// `gezeitStufe`: M2 + S2), Stamm-Leser und jeder Voxel-Faden lesen ihn Wort für Wort gleich, das Watt fällt trocken. Gemessen am
+// Ort des Zensus (Rang 6 „Nordsee-Watt“, x 0, z 10430–10830: das Watt-Profil in 40 m, sein Ende im Meer) über 24,84 h in
+// Viertelstunden: die Uhr des Tags der Prozesse (`spielZeit` unter der Tag-Länge des Spiels) geht, der Takt des Pegels
+// (`_pegelTakt`) trägt die Stufe in Lage und Faden. Die Leser: Stamm `_atlasWaterLevelAt` · `_nassAt` (das Wasser des Leibs),
+// Faden `atlasWaterLevelAt` (der Spiegel jedes Chunk-Baus). Die Soll-Zahlen aus der Quelle (de.wikipedia „Gezeiten“, Pegel
+// Cuxhaven: Tidenhub Spring 3,48 m · Nipp 2,54 m; Periode M2 12,4206 h, Schwebung 14,765 d), über 30 Tage der Spring-Nipp-Takt.
+// DAS LAND steht zeitlos: der Spiegel des Lands (Stamm `_landSpiegelAt`, Faden `landWaterLevelAt` — gelaende-core `landSpiegel`,
+// der Leser jedes Werks, das gesetzt wird: Wald, Genesis-Ort, `_landAt`) liegt in jeder Viertelstunde Wort für Wort gleich.
+// DIE GEBURT: zur Welt-Uhr 0 steht das Meer im Mittel (`_weltUhrNeu(0)`).
+// DER RING: der Fern-Ring an diesem Ort legt die Punkte der Gezeit zu jeder Stufe neu (`gezeitRing`, Leser `_fernRingY`).
+// DER KÖRPER (gezeiten-2): der Spieler am Ende des Profils im Meer, die Chunks um ihn gezeichnet — der Leib liest dort das
+// GEZEICHNETE Sheet (`_koerperWasser` → `_wasserBildAt`), nie das Gesetz; je Viertelstunde der Uhr ohne Neubau (das Sheet steht
+// in der Stufe seines Baus) muss er den Spiegel des Gesetzes tragen (`gezeitKoerper`). Am Gerät stand er: Hub 0, −3 m.
+// Das Urteil nennt den Täter: STEHT (der Hub fiel) · HUB · PERIODE · SCHWEBUNG · SPIEGEL (Stamm ≠ Faden) · WATT · LAND · GEBURT · RING · KÖRPER · TRÄGER.
+// Selbsttest: „Spiegel steht“ in Wirt und Faden MUSS STEHT nennen, nur im Faden MUSS SPIEGEL nennen, „Land mit Uhr“ MUSS LAND nennen,
+// „der Ring steht“ MUSS RING nennen, „der Körper ohne Hub“ (`_gezeitHubBild` 0: das Sheet trägt die Stufe seines Baus) MUSS KÖRPER nennen.
+const GEZEIT_ORT = Object.freeze({ x: 0, z0: 10430, dz: 40, n: 11, name: "Nordsee-Watt (Zensus Rang 6)" });
+const GEZEIT_SOLL = Object.freeze({ periodeH: 12.4206, periodeTol: 0.01, spring: 3.48, nipp: 2.54, hubTol: 0.05, schwebungD: 14.765, schwebungTol: 0.02, fensterH: 24.84, schrittH: 0.25, tage: 31 });
+// DER KÖRPER AM GEZEICHNETEN MEER: der Spieler am Meer-Ende des Profils, der Ring baut synchron um ihn (wie `wasserStrom`), dann
+// je Viertelstunde über das Fenster die Uhr mit dem Takt des Pegels (der Chunk wird schmutzig, nie neu gebaut): der Leib
+// (`_koerperWasser`) gegen das Gesetz (`_atlasWaterLevelAt`). `ohneHub` ist die Mutante des Selbsttests.
+async function gezeitKoerper(page, ohneHub) {
+    return page.evaluate(
+        async (O, S, ohneHub) => {
+            const r = window.anazhRealm;
+            const st = r.state;
+            const [sx, sz] = [O.x, O.z0 + O.dz * (O.n - 1)];
+            const zurueck = [];
+            const leihe = (o, t) => {
+                const a = {};
+                for (const k of Object.keys(t)) (a[k] = o[k]), (o[k] = t[k]);
+                return () => Object.assign(o, a);
+            };
+            st.playerMesh.position.set(sx, r._voxelSurfaceY(sx, sz) + 2, sz);
+            if (st._fixedSimPos) st._fixedSimPos.copy(st.playerMesh.position);
+            await __weltDa(() => !r._ensureHydroTilesAround(sx, sz, 2048));
+            // der Takt der Welt baut den Ring (`gezeitLesen` legte ihn still, die Uhr gehört der Probe)
+            zurueck.push(leihe(st, { voxelWorker: null }), leihe(r, { _syncStelle: "naht", _gameLoopTick: window.__gezeitTakt }));
+            try {
+                for (let last = -1, still = 0, n = 0; n < 9000; n++, await sleep(0)) {
+                    __handTakt();
+                    const k = st.voxelChunks ? st.voxelChunks.size : 0;
+                    still = k === last ? still + 1 : 0;
+                    last = k;
+                    if (k >= 9 && still > 30 && !r._weltOffen().chunks) break;
+                }
+            } finally {
+                for (const z of zurueck.reverse()) z();
+            }
+            const span = r._voxelChunkConfig(0).span;
+            const key = `${Math.floor(sx / span)},${Math.floor(sz / span)}`;
+            const iso = st.voxelChunkWaterIso;
+            const z = { ort: [sx, sz], chunk: !!st.voxelChunks && st.voxelChunks.has(key), sheet: !!iso && !!iso.get(key), koerper: [], gesetz: [] };
+            if (ohneHub) zurueck.push(leihe(r, { _gezeitHubBild: () => 0 }));
+            try {
+                for (let h = 0; h <= S.fensterH + 1e-9; h += S.schrittH) {
+                    __gezeitUhr(h, true);
+                    z.koerper.push(r._koerperWasser(sx, sz, -Infinity));
+                    z.gesetz.push(r._atlasWaterLevelAt(sx, sz, -1e9));
+                }
+            } finally {
+                for (const f of zurueck.reverse()) f();
+                __gezeitUhr(0, true);
+            }
+            return z;
+        },
+        GEZEIT_ORT,
+        GEZEIT_SOLL,
+        !!ohneHub
+    );
+}
+function gezeitKoerperUrteil(k) {
+    const [x, z] = k.ort;
+    if (!k.chunk || !k.sheet) return [["KÖRPER", `KÖRPER: am Meer (${x}|${z}) ${k.chunk ? "zeichnet der Chunk kein Sheet" : "steht kein Chunk"} — die Linse ist blind (der Leib liest dort das Gesetz)`]];
+    let ab = 0;
+    let erst = null;
+    k.koerper.forEach((v, i) => {
+        if (Math.abs(v - k.gesetz[i]) <= 0.01) return;
+        ab++;
+        erst = erst || `Viertelstunde ${i}: Leib ${v} ↔ Gesetz ${k.gesetz[i]}`;
+    });
+    const hub = Math.max(...k.koerper) - Math.min(...k.koerper);
+    if (!ab && hub >= 0.5) return [];
+    return [["KÖRPER", `KÖRPER: am gezeichneten Meer (${x}|${z}) trägt der Leib (\`_koerperWasser\` → \`_wasserBildAt\`) Hub ${hub.toFixed(2)} m, ${ab} von ${k.koerper.length} Viertelstunden neben dem Gesetz (zuerst ${erst || "—"}) — das gezeichnete Sheet steht in der Stufe seines Baus, \`_wasserNetzHoehe\` hebt sein Meer nicht um den Hub der Uhr (\`_gezeitHubBild\`)`]];
+}
+async function gezeitLesen(page, ring, koerper) {
+    const seite = await page.evaluate(async (O, S) => {
+        const r = window.anazhRealm;
+        const st = r.state;
+        window.__gezeitTakt = r._gameLoopTick; // der Takt der Welt (eine Eigenschaft der Welt): der Körper baut mit ihm seinen Ring
+        r._gameLoopTick = () => {};
+        const zM = O.z0 + (O.dz * (O.n - 1)) / 2;
+        await __weltDa(() => !r._ensureHydroTilesAround(O.x, zM, 600));
+        const punkte = Array.from({ length: O.n }, (_, i) => [O.x, O.z0 + i * O.dz]).map(([x, z]) => [x, z, r._terrainMacroSurfaceY(x, z)]);
+        const L0 = r._gelaende();
+        if (!L0.gezeit) return { traeger: false };
+        const normS = r._kalender().normS;
+        const basis = st.spielZeit;
+        // die Geburt: zur Welt-Uhr 0 steht das Meer im Mittel (die Uhr einer neuen Welt, `_weltUhrNeu` — die Probe bestellt sie bei
+        // der Welt, die Ein-Schreiber-Wand; den Null-Tag eines Stands liest die Uhr der Gezeit nicht, sie ist Kalender-Zeit)
+        r._weltUhrNeu(0);
+        const geburt = { k: r._gezeitStand().k, stunde: r._gezeitStand().stunde };
+        r._weltUhrNeu(basis);
+        // die Uhr der Probe: die Stunde h nach dem Anfang (die Welt-Uhr über `_weltUhrNeu`: die Messung kehrt zu ihrem Anfang
+        // zurück), der Takt des Pegels trägt die Stufe
+        window.__gezeitUhr = (h, takt) => (r._weltUhrNeu(basis + (h * normS) / 24), takt && r._pegelTakt(), r._gelaende().gezeit);
+        window.__gezeitBasis = basis;
+        // der Spring-Nipp-Takt: die Stufe des Trägers über `tage` Tage, je Viertelstunde (`_gezeitStand`, ohne Takt)
+        const ks = [];
+        for (let h = 0; h <= S.tage * 24 + 1e-9; h += S.schrittH) ks.push((__gezeitUhr(h, false), r._gezeitStand().k));
+        __gezeitUhr(0, true);
+        return { traeger: true, h0: L0.gezeit.stunde, stufe: globalThis.__gelaendeCore.GEZEIT.stufe, punkte, ks, geburt };
+    }, GEZEIT_ORT, GEZEIT_SOLL);
+    if (!seite.traeger) return seite;
+    const faeden = [];
+    for (const w of page.workers()) if (await w.evaluate(`typeof atlasWaterLevelAt === "function" && self.name !== "planet"`).catch(() => false)) faeden.push(w);
+    // je Viertelstunde: die Uhr geht, der Takt des Pegels schickt die Stufe (`state-update` delta.gezeit), der Stamm-Leser liest,
+    // dann jeder Voxel-Faden, sobald die Stufe in SEINEM Stand angekommen ist — nie von der Probe gesetzt
+    seite.proben = [];
+    seite.faden = faeden.map(() => []);
+    seite.fadenLand = faeden.map(() => []);
+    seite.verspaetet = 0;
+    for (let h = 0; h <= GEZEIT_SOLL.fensterH + 1e-9; h += GEZEIT_SOLL.schrittH) {
+        const p = await page.evaluate(
+            (h, P) => {
+                const g = __gezeitUhr(h, true);
+                const r = anazhRealm;
+                const G = globalThis.__gelaendeCore;
+                const land = () => P.map(([x, z, y]) => r._landSpiegelAt(x, z, y));
+                const p = { h, k: g.k, stamm: P.map(([x, z, y]) => r._atlasWaterLevelAt(x, z, y)), land: land(), nass: P.map(([x, z, y]) => (r._nassAt(x, z, -0.05, y) ? 1 : 0)).join("") };
+                // die Gegen-Tide: derselbe Augenblick unter dem Träger eine halbe M2 später (der Pegel der Seen und Flüsse geht weiter
+                // an der Uhr — das Land fragt ihn; die Gezeit nie)
+                r._gezeitTraeger = G.gezeitStand(g.stunde + G.GEZEIT.teile[0].stunden / 2);
+                [p.kGegen, p.landGegen] = [r._gezeitTraeger.k, land()];
+                r._gezeitTraeger = g;
+                return p;
+            },
+            h,
+            seite.punkte
+        );
+        seite.proben.push(p);
+        for (let i = 0; i < faeden.length; i++) {
+            let v = null;
+            for (let t = 0; t < 200 && v === null; t++) {
+                v = await faeden[i].evaluate((P, k) => (state.gezeit && state.gezeit.k === k ? [P.map(([x, z, y]) => atlasWaterLevelAt(x, z, y)), P.map(([x, z, y]) => landWaterLevelAt(x, z, y))] : null), seite.punkte, p.k);
+                if (v === null) (seite.verspaetet++, await sleep(5));
+            }
+            seite.faden[i].push(v ? v[0] : seite.punkte.map(() => NaN));
+            seite.fadenLand[i].push(v ? v[1] : seite.punkte.map(() => NaN));
+        }
+    }
+    await page.evaluate(() => (anazhRealm._weltUhrNeu(__gezeitBasis), anazhRealm._pegelTakt()));
+    if (ring != null) seite.ring = await gezeitRing(page, ring);
+    if (koerper != null) seite.koerper = await gezeitKoerper(page, koerper);
+    await page.evaluate(() => (anazhRealm._weltUhrNeu(__gezeitBasis), anazhRealm._pegelTakt()));
+    return seite;
+}
+// DER RING (der Fern-Ring: der Faden rechnet je Punkt die Teile seines Spiegels, gelaende-core `spiegelTeile`, der Wirt setzt sie zu
+// jeder Stufe zusammen, `_fernRingY`, und legt bei jedem Wechsel der Stufe die Punkte der Gezeit neu, `_fernRingWasserNeu`): am Ort
+// des Zensus gebaut (der Haken `__anazhFernRing`, die Linse pumpt seinen Takt), dann je Stufe — das niedrigste Niedrigwasser, das
+// Mittel, das höchste Hochwasser — der Träger gesetzt und der Takt des Wassers gerufen. Jeder Punkt liegt, wie sein Gesetz zur
+// Stufe ihn legt (Höhe und Nässe, `_fernRingY`); die Teile des Fadens sind der Spiegel der Lage (`atlasSpiegel` im Wirt, wo er die
+// Region trägt); das Watt des Rings fällt trocken. `steht`: der Mutant „der Ring steht“ — der Takt sieht den Wechsel der Stufe
+// nicht (bis zum Schnitt zeichnete die Ferne die Stunde ihres Baus: das Bild Flut am Watt, die Flut als Rechteck der Chunks).
+async function gezeitRing(page, steht) {
+    return page.evaluate(
+        async (O, steht) => {
+            const r = window.anazhRealm;
+            const st = r.state;
+            const G = globalThis.__gelaendeCore;
+            const zM = O.z0 + (O.dz * (O.n - 1)) / 2;
+            st.playerMesh.position.set(O.x, st.playerMesh.position.y, zM);
+            await __weltDa(() => !r._ensureHydroTilesAround(O.x, zM, 1500));
+            if (steht) {
+                const alt = r._fernRingWasserNeu;
+                r._fernRingWasserNeu = function (fr) {
+                    fr.gezeit = this._gezeitGilt();
+                    return alt.call(this, fr);
+                };
+            }
+            window.__anazhFernRing = true;
+            const t0 = performance.now();
+            let fr = null;
+            for (let i = 0; i < 3000; i++) {
+                r._tickFernRing(st.playerMesh.position);
+                fr = st.fernRing;
+                if (fr && fr.cursor >= fr.totalVerts && !fr.einhaengen.length && !fr.flug) break;
+                await sleep(20); // das EINE Warten der Seite (welt-boot WARTEN_SEITE), nie ein eigenes Versprechen
+            }
+            if (!fr || fr.cursor < fr.totalVerts) return { gebaut: false, cursor: fr ? fr.cursor : null, punkte: fr ? fr.totalVerts : null };
+            const bauMs = Math.round(performance.now() - t0);
+            const TS = G.SPIEGEL_TEILE;
+            const wl = Number.isFinite(st.waterLevel) ? st.waterLevel : 0;
+            const L = r._gelaende();
+            const [aus, o] = [{}, {}];
+            let gezeit = 0;
+            for (let g = 0; g < fr.totalVerts; g++) gezeit += fr.gezeitPunkt[g];
+            const traeger = r._gezeitTraeger;
+            const stufen = [];
+            try {
+                for (const k of [-G.GEZEIT_HOCH.k, 0, G.GEZEIT_HOCH.k]) {
+                    r._gezeitTraeger = Object.freeze({ stunde: null, k });
+                    // der Lauf unter der Frist des Horizonts: je Takt ein Teil (`fr.wasserLauf`), bis er steht — die Frist stellt die
+                    // Linse wie ein Takt mit Renderer (`_fristStellen` ab seinem Kopf; der Null-Renderer baut sonst ohne Ende)
+                    let [gesetzt, ms, takte, tickMax] = [0, 0, 0, 0];
+                    r._bauFristOhneEnde = () => false;
+                    try {
+                        do {
+                            const t = performance.now();
+                            r._fristStellen(t, false);
+                            gesetzt += r._fernRingWasserNeu(fr);
+                            const d = performance.now() - t;
+                            [ms, tickMax, takte] = [ms + d, Math.max(tickMax, d), takte + 1];
+                        } while (fr.wasserLauf && takte < 100000);
+                    } finally {
+                        delete r._bauFristOhneEnde;
+                        r._bauFristTakt = null;
+                    }
+                    const s = { k, gesetzt, ms: +ms.toFixed(2), takte, tickMax: +tickMax.toFixed(2), nass: 0, falsch: 0, ab: 0, region: 0, erst: null };
+                    for (let g = 0; g < fr.totalVerts; g++) {
+                        const p = r._fernRingPunkt(fr, g);
+                        const y = Math.fround(r._fernRingY(fr, p, wl, aus));
+                        const nass = aus.y < aus.spiegel ? 1 : 0;
+                        s.nass += fr.nass[g];
+                        if (fr.geos[p.s].attributes.position.getY(p.li) !== y || fr.nass[g] !== nass) {
+                            s.falsch++;
+                            s.erst = s.erst || `Punkt ${g} (${Math.round(p.x)}|${Math.round(p.z)}) liegt ${fr.geos[p.s].attributes.position.getY(p.li).toFixed(2)} nass ${fr.nass[g]}, sein Gesetz ${y.toFixed(2)} nass ${nass}`;
+                        }
+                        const h = G.hydroRegion(L, p.x, p.z);
+                        if (!fr.gezeitPunkt[g] || !h || !h.ready) continue;
+                        s.region++;
+                        G.atlasSpiegel(L, p.x, p.z, fr.nassY[g], o);
+                        if (!Object.is(G.spiegelZurStufe(fr.spiegelTeile, g * TS, k, fr.nassY[g], wl), o.koerper)) s.ab++;
+                    }
+                    stufen.push(s);
+                }
+            } finally {
+                r._gezeitTraeger = traeger;
+                do r._fernRingWasserNeu(fr);
+                while (fr.wasserLauf);
+            }
+            return { gebaut: true, punkte: fr.totalVerts, gezeit, bauMs, stufen };
+        },
+        GEZEIT_ORT,
+        steht
+    );
+}
+// das Urteil des Rings → [[Name, Satz]] (leer: er hält)
+function gezeitRingUrteil(ring) {
+    if (!ring || !ring.gebaut) return [["RING", `RING: der Fern-Ring entstand nicht am Ort des Zensus (Cursor ${ring && ring.cursor} von ${ring && ring.punkte})`]];
+    const [tief, , hoch] = ring.stufen;
+    const falsch = ring.stufen.find((s) => s.falsch);
+    const ab = ring.stufen.reduce((a, s) => a + s.ab, 0);
+    if (falsch) return [["RING", `RING: zur Stufe ${falsch.k} liegen ${falsch.falsch} Punkte des Fern-Rings nicht auf ihrem Gesetz (zuerst ${falsch.erst}) — \`_fernRingWasserNeu\` legt die Punkte der Gezeit beim Wechsel der Stufe nicht neu, die Ferne zeichnet die Stunde ihres Baus`]];
+    if (ab) return [["RING", `RING: ${ab} Spiegel aus den Teilen des Fadens (\`spiegelTeile\` → \`spiegelZurStufe\`) ≠ \`atlasSpiegel\` der Lage`]];
+    if (!(hoch.nass - tief.nass >= 1)) return [["RING", `RING: das Watt des Fern-Rings fällt nicht trocken — nass bei Niedrigwasser ${tief.nass}, bei Hochwasser ${hoch.nass} von ${ring.punkte} Punkten (${ring.gezeit} tragen die Gezeit)`]];
+    return [];
+}
+// die steigenden Durchgänge einer Reihe durch ihr Mittel (linear zwischen den Proben) → Stunden
+function gezeitDurchgaenge(werte, schritt) {
+    const mitte = (Math.max(...werte) + Math.min(...werte)) / 2;
+    const d = [];
+    for (let i = 1; i < werte.length; i++) {
+        const [a, b] = [werte[i - 1] - mitte, werte[i] - mitte];
+        if (a < 0 && b >= 0) d.push((i - 1 + a / (a - b)) * schritt);
+    }
+    return d;
+}
+function gezeitUrteil(s) {
+    const S = GEZEIT_SOLL;
+    const rot = [];
+    if (!s.traeger) return { rot: ["TRÄGER: die Lage des Wirts trägt keine Gezeit (`_gelaende().gezeit`)"], namen: ["TRÄGER"] };
+    const meer = s.proben.map((p) => p.stamm[s.punkte.length - 1]);
+    const hub = Math.max(...meer) - Math.min(...meer);
+    const d = gezeitDurchgaenge(meer, S.schrittH);
+    const periode = d.length >= 2 ? (d[d.length - 1] - d[0]) / (d.length - 1) : NaN;
+    // der Spring-Nipp-Takt: der Hub im gleitenden Fenster zweier Tiden (Hoch − Niedrig in 2 · M2, je Viertelstunde), seine
+    // steigenden Durchgänge (Nipp → Spring) liegen um die Schwebung auseinander
+    const fenster = Math.round((2 * S.periodeH) / S.schrittH);
+    const hubJe = [];
+    for (let i = 0; i + fenster <= s.ks.length; i++) {
+        const t = s.ks.slice(i, i + fenster);
+        hubJe.push((Math.max(...t) - Math.min(...t)) * s.stufe);
+    }
+    const springM = Math.max(...hubJe);
+    const nippM = Math.min(...hubJe);
+    // die steigenden Durchgänge der Hülle durch ihre Mitte (von Nipp zu Spring), mit einer Hysterese von zwei Stufen gegen das
+    // Zittern der quantisierten Fenster — je Schwebung einer (die Zeit: die Mitte des Fensters)
+    const [mitte, band, schrittD] = [(springM + nippM) / 2, 2 * s.stufe, S.schrittH / 24];
+    const steigt = [];
+    for (let i = 1, unten = false; i < hubJe.length; i++) {
+        if (hubJe[i - 1] < mitte - band) unten = true;
+        if (unten && hubJe[i - 1] < mitte && hubJe[i] >= mitte) {
+            const [a, b] = [hubJe[i - 1] - mitte, hubJe[i] - mitte];
+            steigt.push((i - 1 + a / (a - b) + fenster / 2) * schrittD);
+            unten = false;
+        }
+    }
+    const schwebung = steigt.length >= 2 ? (steigt[steigt.length - 1] - steigt[0]) / (steigt.length - 1) : NaN;
+    // der Spiegel: jeder Faden gegen den Stamm-Leser, Wort für Wort
+    let ab = 0;
+    let maxDiff = 0;
+    let werte = 0;
+    for (const F of s.faden)
+        F.forEach((reihe, j) =>
+            reihe.forEach((v, i) => {
+                werte++;
+                const a = s.proben[j].stamm[i];
+                if (!Object.is(v, a)) (ab++, (maxDiff = Math.max(maxDiff, Math.abs(v - a) || 0)));
+            })
+        );
+    // das Land: in jeder Viertelstunde unter der Gegen-Tide Wort für Wort gleich (Stamm), jeder Faden Wort für Wort der Stamm
+    const land0 = s.proben[0].land;
+    let landZieht = 0;
+    let landAb = 0;
+    let landErst = null;
+    let gegen = 0;
+    for (const p of s.proben) {
+        if (p.kGegen !== p.k) gegen++;
+        p.land.forEach((v, i) => {
+            if (Object.is(v, p.landGegen[i])) return;
+            landZieht++;
+            landErst = landErst || `Punkt ${i} (${s.punkte[i][0]}|${s.punkte[i][1]}) zur Stunde ${p.h}: k ${p.k} ${v} ↔ k ${p.kGegen} ${p.landGegen[i]}`;
+        });
+    }
+    for (const F of s.fadenLand) F.forEach((reihe, j) => reihe.forEach((v, i) => !Object.is(v, s.proben[j].land[i]) && landAb++));
+    // das Watt: die nassen Punkte des Profils bei Niedrig- und Hochwasser
+    const nassZahl = (p) => [...p.nass].filter((c) => c === "1").length;
+    const tief = s.proben.reduce((a, p) => (p.k < a.k ? p : a));
+    const hoch = s.proben.reduce((a, p) => (p.k > a.k ? p : a));
+    // das Watt ist nie Land: jeder Punkt, den das Hochwasser deckt, liegt unter dem Spiegel des Lands (dieselbe Marge −5 cm)
+    const wattLand = s.punkte.filter(([, , y], i) => hoch.nass[i] === "1" && !(land0[i] > y - 0.05)).length;
+    const z = { geburt: s.geburt, hub, periode, durchgaenge: d.length, springM, nippM, schwebung, nippe: steigt.length, spiegel: { werte, ab, maxDiff, faeden: s.faden.length }, land: { werte: s.proben.length * land0.length, gegen, zieht: landZieht, ab: landAb, meer: land0[land0.length - 1], erst: landErst, wattLand, nass: s.punkte.map(([, , y], i) => (land0[i] > y - 0.05 ? 1 : 0)).join("") }, watt: { tief: tief.nass, hoch: hoch.nass, kTief: tief.k, kHoch: hoch.k, nassTief: nassZahl(tief), nassHoch: nassZahl(hoch) } };
+    const [ox, oz] = s.punkte[s.punkte.length - 1];
+    const ort = `am Meer (${ox}|${oz})`;
+    if (!(hub >= 0.5)) rot.push(["STEHT", `DER SPIEGEL STEHT: Hub ${hub.toFixed(2)} m ${ort} über ${S.fensterH} h — gelaende-core \`gezeitHub\` (Soll ${S.nipp}–${S.spring} m, Pegel Cuxhaven)`]);
+    else if (!(hub >= S.nipp * (1 - S.hubTol) && hub <= S.spring * (1 + S.hubTol))) rot.push(["HUB", `HUB: ${hub.toFixed(2)} m ${ort} außerhalb Nipp ${S.nipp} – Spring ${S.spring} m ±${S.hubTol * 100} %`]);
+    if (!(Math.abs(periode / S.periodeH - 1) <= S.periodeTol)) rot.push(["PERIODE", `PERIODE: ${Number.isFinite(periode) ? periode.toFixed(3) : "keine"} h aus ${d.length} Durchgängen ${ort} (Soll M2 ${S.periodeH} h ±${S.periodeTol * 100} %)`]);
+    if (!(Math.abs(schwebung / S.schwebungD - 1) <= S.schwebungTol && Math.abs(springM / S.spring - 1) <= S.hubTol && Math.abs(nippM / S.nipp - 1) <= S.hubTol))
+        rot.push(["SCHWEBUNG", `SCHWEBUNG: Spring-Nipp ${Number.isFinite(schwebung) ? schwebung.toFixed(3) : "keine"} d (Soll ${S.schwebungD} d ±${S.schwebungTol * 100} %), Hub Spring ${springM.toFixed(2)} m · Nipp ${nippM.toFixed(2)} m über ${S.tage} d`]);
+    if (!s.faden.length) rot.push(["SPIEGEL", "SPIEGEL: kein Voxel-Faden antwortete"]);
+    else if (ab) rot.push(["SPIEGEL", `SPIEGEL: ${ab} von ${werte} Werten Stamm-Leser \`_atlasWaterLevelAt\` ≠ Faden \`atlasWaterLevelAt\` (maxDiff ${maxDiff.toFixed(3)} m)`]);
+    if (!(z.watt.nassHoch - z.watt.nassTief >= 2)) rot.push(["WATT", `WATT: das Profil ${GEZEIT_ORT.name} trägt bei Niedrigwasser ${z.watt.nassTief} und bei Hochwasser ${z.watt.nassHoch} nasse Punkte (\`_nassAt\`) — das Watt fällt nicht trocken`]);
+    if (s.geburt.k !== 0) rot.push(["GEBURT", `GEBURT: zur Welt-Uhr 0 (\`_weltUhrNeu(0)\`) steht das Meer auf Stufe ${s.geburt.k} (Stunde ${s.geburt.stunde}) — die Uhr der Gezeit (\`_gezeitStunde\`) beginnt nicht mit der Welt`]);
+    if ((z.ring = s.ring)) rot.push(...gezeitRingUrteil(s.ring));
+    if (s.koerper) {
+        const k = s.koerper;
+        z.koerper = { ort: k.ort, chunk: k.chunk, sheet: k.sheet, hub: Math.max(...k.koerper) - Math.min(...k.koerper), ab: k.koerper.filter((v, i) => Math.abs(v - k.gesetz[i]) > 0.01).length, werte: k.koerper.length };
+        rot.push(...gezeitKoerperUrteil(k));
+    }
+    if (landZieht || landAb || wattLand || !Number.isFinite(z.land.meer) || gegen < s.proben.length / 2) rot.push(["LAND", `LAND: der Spiegel des Lands folgt der Gezeit in ${landZieht} von ${z.land.werte} Werten (zuerst ${landErst || "—"}; ${gegen} von ${s.proben.length} Proben mit anderer Gegen-Stufe), das Hochwasser deckt ${wattLand} Punkte, die er Land nennt, Faden \`landWaterLevelAt\` ≠ Stamm \`_landSpiegelAt\` in ${landAb}, am Meer ${z.land.meer} — gelaende-core \`landSpiegel\` (das höchste Hochwasser, \`lageHochwasser\`)`]);
+    return { rot: rot.map((x) => x[1]), namen: rot.map((x) => x[0]), z };
+}
+async function gezeitProbe(page, url) {
+    const t0 = Date.now();
+    const lauf = async (haupt = null, faden = haupt, ring = null, koerper = null) => {
+        Object.assign(KERN_MODUS, { haupt, faden, probe: null });
+        try {
+            await frischBoot(page, url);
+            return gezeitUrteil(await gezeitLesen(page, ring, koerper));
+        } finally {
+            Object.assign(KERN_MODUS, { haupt: null, faden: null });
+        }
+    };
+    console.log(`\n========= DIE GEZEIT — der Spiegel des Meers an der Welt-Uhr, Stamm-Leser = Faden, das Watt fällt trocken (${GEZEIT_ORT.name}) =========`);
+    const u = await lauf(null, null, false, false);
+    const z = u.z;
+    if (z) {
+        console.log(`  Pegel am Meer über ${GEZEIT_SOLL.fensterH} h: Hub ${z.hub.toFixed(2)} m (Quelle Cuxhaven Spring ${GEZEIT_SOLL.spring} · Nipp ${GEZEIT_SOLL.nipp} m) · Periode ${z.periode.toFixed(3)} h aus ${z.durchgaenge} Durchgängen (M2 ${GEZEIT_SOLL.periodeH} h, ${(100 * (z.periode / GEZEIT_SOLL.periodeH - 1)).toFixed(2)} %)`);
+        console.log(`  Spring-Nipp über ${GEZEIT_SOLL.tage} d: Schwebung ${z.schwebung.toFixed(3)} d aus ${z.nippe} Durchgängen der Hülle (Soll ${GEZEIT_SOLL.schwebungD} d) · Hub Spring ${z.springM.toFixed(2)} m · Nipp ${z.nippM.toFixed(2)} m`);
+        console.log(`  Spiegel Stamm ↔ Faden: ${z.spiegel.werte} Werte in ${z.spiegel.faeden} Fäden, abweichend ${z.spiegel.ab} (maxDiff ${z.spiegel.maxDiff})`);
+        console.log(`  Land (\`_landSpiegelAt\` = Faden \`landWaterLevelAt\`): ${z.land.werte} Werte, unter der Gegen-Tide (${z.land.gegen} Proben mit anderer Stufe) anders ${z.land.zieht} · Faden ≠ Stamm ${z.land.ab} · am Meer ${z.land.meer} m · Profil ${z.land.nass} (Hochwasser ${z.watt.hoch}, Watt als Land ${z.land.wattLand})`);
+        console.log(`  Geburt (Welt-Uhr 0): Stufe ${z.geburt.k} zur Stunde ${z.geburt.stunde}`);
+        console.log(`  Watt (z ${GEZEIT_ORT.z0}–${GEZEIT_ORT.z0 + GEZEIT_ORT.dz * (GEZEIT_ORT.n - 1)}, je ${GEZEIT_ORT.dz} m): Niedrigwasser k ${z.watt.kTief} ${z.watt.tief} (${z.watt.nassTief} nass) · Hochwasser k ${z.watt.kHoch} ${z.watt.hoch} (${z.watt.nassHoch} nass)`);
+        const R = z.ring;
+        if (R && R.gebaut)
+            console.log(`  Fern-Ring (${R.punkte} Punkte, ${R.gezeit} tragen die Gezeit, gebaut in ${R.bauMs} ms): ${R.stufen.map((s) => `Stufe ${s.k} → ${s.gesetzt} neu gelegt in ${s.ms} ms über ${s.takte} Takte (der längste ${s.tickMax} ms), ${s.nass} nass, ${s.falsch} neben dem Gesetz, Spiegel ≠ Lage ${s.ab} von ${s.region}`).join(" · ")}`);
+        const K = z.koerper;
+        if (K) console.log(`  Körper am gezeichneten Meer (${K.ort.join("|")}, Chunk ${K.chunk ? "geladen" : "fehlt"}, Sheet ${K.sheet ? "gezeichnet" : "fehlt"}): \`_koerperWasser\` Hub ${K.hub.toFixed(2)} m über ${GEZEIT_SOLL.fensterH} h ohne Neubau, ${K.ab} von ${K.werte} Viertelstunden neben dem Gesetz`);
+    }
+    for (const b of u.rot) console.log("  ⛔", b);
+    let rot = u.rot.length > 0;
+    if (SELBSTTEST) {
+        for (const [wer, haupt, faden, soll] of [["WIRT UND FADEN", "Spiegel steht", "Spiegel steht", "STEHT"], ["NUR DER FADEN", null, "Spiegel steht", "SPIEGEL"], ["DAS LAND MIT UHR", "Land mit Uhr", "Land mit Uhr", "LAND"]]) {
+            const m = await lauf(haupt, faden);
+            const nennt = m.namen.includes(soll);
+            console.log(`  ${nennt ? "✅" : "⛔"} SELBSTTEST (${haupt || faden} — ${wer}): ${m.namen.join(" · ") || "nichts"} → ${nennt ? `${soll} beim Namen ROT` : `${soll} BLIEB BLIND`}`);
+            rot = rot || !nennt;
+        }
+        const mk = await lauf(null, null, null, true);
+        const nenntK = mk.namen.includes("KÖRPER");
+        console.log(`  ${nenntK ? "✅" : "⛔"} SELBSTTEST (der Körper ohne Hub — \`_gezeitHubBild\` 0, das Sheet trägt die Stufe seines Baus): ${mk.namen.join(" · ") || "nichts"} → ${nenntK ? "KÖRPER beim Namen ROT" : "KÖRPER BLIEB BLIND"}`);
+        rot = rot || !nenntK;
+        const m = await lauf(null, null, true);
+        const nennt = m.namen.includes("RING");
+        console.log(`  ${nennt ? "✅" : "⛔"} SELBSTTEST (der Ring steht — \`_fernRingWasserNeu\` sieht den Wechsel der Stufe nicht): ${m.namen.join(" · ") || "nichts"} → ${nennt ? "RING beim Namen ROT" : "RING BLIEB BLIND"}`);
+        rot = rot || !nennt;
+    }
+    console.log(`\n${rot ? "⛔ GEZEIT ROT" : "✅ GEZEIT GRÜN"}: ${Math.round((Date.now() - t0) / 1000)} s\n`);
+    if (JSON_AUS) jsonSchreiben(JSON_AUS, { gezeit: u });
+    return rot ? 1 : 0;
 }
 
 // ── DIE GELÄNDE-LINSE (K16, `--realismus`): die Wand der Natur-Zahlen am Gelände-Gesetzbuch — ohne Browser, das Gesetz
@@ -926,8 +1420,9 @@ async function kernProbe(page, url) {
 // Kliff ≥ 60° ≥ 2 %, Schutthang 30–40° ≥ 5 %, Pediment 0,5–7° ≥ 20 %. Der Täter je Ziel steht beim Namen.
 //   --realismus [--json datei] [--selftest]   Selbsttest: eine Eier-Karton-Störung (±3 m, λ 80 m) MUSS die Senken rot färben
 const REALISMUS_SAATEN = ["anazh-realm-seed", "w-sweepalpha0001-aaaaaa", "w-sweepbeta00002-bbbbbb"];
-function gelaendeKern(wurzel) {
-    const c = require("./lib/asset-worker-harness.cjs").kernAusText([ausDatei(path.join(wurzel, "vendor", "simplex-noise.js")), kernQuelle(wurzel)]);
+// `mutante` [alt, neu] (optional): der Kern mit EINER ersetzten Zeile (der eingepflanzte Täter eines Selbsttests)
+function gelaendeKern(wurzel, mutante = ["", ""]) {
+    const c = require("./lib/asset-worker-harness.cjs").kernAusText([ausDatei(path.join(wurzel, "vendor", "simplex-noise.js")), String(kernQuelle(wurzel)).replace(...mutante)]);
     return { G: c.__gelaendeCore, SimplexNoise: c.SimplexNoise };
 }
 // Die Lage einer frisch geborenen Welt der Saat: der Grund und die Lage-Rechnung aus DIESEM Kern (`GRUND`, `lageAus`),
@@ -1276,6 +1771,178 @@ function realismus() {
     return rot ? 1 : 0;
 }
 
+// ── DIE BÖSCHUNGS-LINSE (erdbau-boeschung, `--boeschung`): der Erdbau eines Orts läuft stetig in die Natur aus. Je Ort die
+// größte Höhen-Stufe zwischen zwei Nachbar-Proben im 0,5-m-Raster, abzüglich der Stufe der Natur an derselben Kante, im Ring
+// 10–60 m Abstand zur nächsten Fläche (Platte/Trasse) — über die Reichweite des Kerns (`ERDBAU.reichweiteM`) hinaus. ROT ab
+// 0,6 m je 0,5 m (steiler als die steile Böschung des Kerns, 45°), beim Namen: Ort, (x, z), Höhe beider Proben, Abstand.
+// Die Orte: der Genesis-Ort, die Stadt des Haushalts (`stadt-voll`, ihre Gründung) und zwei Dörfer am Hang, an denen bis
+// erdbau-boeschung die Stufe stand (12,7 und 19,5 m bei 16 m). Der Konsum-Leser: `hoehe` über der Lage mit `erdbau` —
+// der Chunk-Boden des Fadens (voxel-worker `state.erdbau`) und der Fuß im Stamm (`_erdbauNorm`), gate:worker-dichte --kern
+// hält beide = Kern. Das Gesetz aus der gemessenen Wurzel (`--wurzel`), Plan und Linse aus DIESEM Baum.
+//   --boeschung [--selftest]   Selbsttest: der Kern mit der Reichweite von main bis erdbau-boeschung (der harte Schnitt bei
+//                              16 m) MUSS am Genesis-Ort rot werden, die Stufe bei 16 ± 1 m
+const BOESCHUNG = Object.freeze({
+    schrittM: 0.5,
+    schwelleM: 0.6,
+    ring: [10, 60],
+    doerfer: [
+        // BÜHNE: der Bau-Anker zweier Dörfer am Hang (`ortPlan` im Kern, ohne Browser), an denen bis erdbau-boeschung die Stufe stand — kein Setzen
+        { name: "dorf 20 8", seed: 20, nH: 8, x: -730.4, z: -875.3 },
+        { name: "dorf 12 18", seed: 12, nH: 18, x: -1855, z: -1075 },
+    ],
+    mutante: ["const R = ERDBAU.reichweiteM;\n        let fest = NaN;", "const R = 16;\n        let fest = NaN;"],
+});
+function boeschungKerne(wurzel, mutiert) {
+    if (mutiert && String(kernQuelle(wurzel)).split(BOESCHUNG.mutante[0]).length !== 2) return null;
+    const K = gelaendeKern(wurzel, mutiert ? BOESCHUNG.mutante : undefined);
+    // der Plan aus DIESEM Baum (der Studio-Kern mit Samen und Schmiede, gegen die Engine der Kerne)
+    const FC = require("./lib/welt-boot.cjs").studioKern("fachwerk-core.js", "__fachwerkCore");
+    return { ...K, FC, EINGANG: globalThis.__samenCore.EINGANG };
+}
+// die Orte als Erdbau-Listen (der Plan v2, fachwerk `ortPlan` auf dem Gelände-Kern — derselbe Gang wie der Wirt)
+function boeschungOrte(K, L, nur) {
+    const { G, FC } = K;
+    const orte = [];
+    const ort = (name, seed, nH, anker) => {
+        const plan = FC.exportSettlement({ seed, nH, hoehe: G.hoehenRaster(L, anker.x, anker.z, FC.trasseRahmen(nH)) });
+        orte.push({ name, erdbau: FC.ortPlan(plan, anker, G.ortCtx(L)).erdbau });
+    };
+    const welten = FC.GENESIS_ORT.tafel.map((t) => t.welt);
+    orte.push({ name: "genesis", erdbau: FC.ortPlan(FC.genesisLayout(FC.genesisSaat(K.EINGANG), welten), { x: 0, z: 0 }, G.ortCtx(L)).erdbau });
+    if (nur) return orte;
+    const g = require("./lib/band-urteil.cjs").ladeSpec("stadt-voll").ort.gruendung;
+    const [same, haeuser] = g.wort.split(" ").slice(1).map(Number);
+    ort(`stadt-voll (${g.wort})`, same, haeuser, { x: g.anker[0], z: g.anker[1] });
+    for (const d of BOESCHUNG.doerfer) ort(d.name, d.seed, d.nH, d);
+    return orte;
+}
+// die größte Stufe im Ring um EINEN Erdbau (die Abstände aus einem eigenen 8-m-Netz der Flächen)
+function boeschungStufe(G, L, erdbau) {
+    const { schrittM: S, ring } = BOESCHUNG;
+    const [R0, R1] = ring;
+    const E = G.erdbauNormal(erdbau);
+    const Le = Object.assign({}, L, { erdbau: E });
+    const C = 8;
+    const netz = new Map();
+    let [bx0, bx1, bz0, bz1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const p of E.splats) {
+        if (p.frei) continue;
+        let x0, x1, z0, z1;
+        if (p.platte) {
+            const hx = Math.abs(p.ex * p.c) + Math.abs(p.ez * p.s);
+            const hz = Math.abs(p.ex * p.s) + Math.abs(p.ez * p.c);
+            [x0, x1, z0, z1] = [p.cx - hx, p.cx + hx, p.cz - hz, p.cz + hz];
+        } else {
+            [x0, x1] = [Math.min(p.x0, p.x0 + p.dx) - p.hw, Math.max(p.x0, p.x0 + p.dx) + p.hw];
+            [z0, z1] = [Math.min(p.z0, p.z0 + p.dz) - p.hw, Math.max(p.z0, p.z0 + p.dz) + p.hw];
+        }
+        [bx0, bx1, bz0, bz1] = [Math.min(bx0, x0), Math.max(bx1, x1), Math.min(bz0, z0), Math.max(bz1, z1)];
+        for (let a = Math.floor((x0 - R1) / C); a <= Math.floor((x1 + R1) / C); a++)
+            for (let b = Math.floor((z0 - R1) / C); b <= Math.floor((z1 + R1) / C); b++) {
+                const k = a * 100000 + b;
+                const l = netz.get(k);
+                if (l) l.push(p);
+                else netz.set(k, [p]);
+            }
+    }
+    const abstand = (x, z) => {
+        const l = netz.get(Math.floor(x / C) * 100000 + Math.floor(z / C));
+        let m = Infinity;
+        for (const p of l || []) {
+            let d;
+            if (p.platte) {
+                const dx = x - p.cx;
+                const dz = z - p.cz;
+                const u = Math.abs(dx * p.c - dz * p.s) - p.ex;
+                const v = Math.abs(dx * p.s + dz * p.c) - p.ez;
+                d = u > 0 ? (v > 0 ? Math.hypot(u, v) : u) : v > 0 ? v : 0;
+            } else {
+                let q = p.len2 > 0 ? ((x - p.x0) * p.dx + (z - p.z0) * p.dz) / p.len2 : 0;
+                q = q < 0 ? 0 : q > 1 ? 1 : q;
+                d = Math.max(0, Math.hypot(x - (p.x0 + p.dx * q), z - (p.z0 + p.dz * q)) - p.hw);
+            }
+            if (d < m) m = d;
+        }
+        return m;
+    };
+    const X0 = Math.floor((bx0 - R1) / S) * S;
+    const Z0 = Math.floor((bz0 - R1) / S) * S;
+    const nx = Math.ceil((bx1 - bx0 + 2 * R1) / S) + 2;
+    const nz = Math.ceil((bz1 - bz0 + 2 * R1) / S) + 2;
+    const D = new Float32Array(nx * nz);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) D[i + j * nx] = abstand(X0 + i * S, Z0 + j * S);
+    const HE = new Float64Array(nx * nz).fill(NaN);
+    const HN = new Float64Array(nx * nz);
+    const h = (i, j) => {
+        const k = i + j * nx;
+        if (HE[k] !== HE[k]) {
+            HN[k] = G.hoehe(L, X0 + i * S, Z0 + j * S, true);
+            HE[k] = G.hoehe(Le, X0 + i * S, Z0 + j * S, true);
+        }
+        return k;
+    };
+    let max = { s: 0 };
+    let ueber = 0;
+    let kanten = 0;
+    for (let j = 0; j + 1 < nz; j++)
+        for (let i = 0; i + 1 < nx; i++) {
+            const d = D[i + j * nx];
+            if (!(d >= R0 && d <= R1)) continue;
+            const a = h(i, j);
+            for (const b of [h(i + 1, j), h(i, j + 1)]) {
+                kanten++;
+                const s = Math.abs(HE[a] - HE[b]) - Math.abs(HN[a] - HN[b]);
+                if (s > BOESCHUNG.schwelleM) ueber++;
+                if (s > max.s) max = { s, x: X0 + i * S, z: Z0 + j * S, d, ha: HE[a], hb: HE[b], na: HN[a], nb: HN[b] };
+            }
+        }
+    return { max, ueber, kanten, splats: E.splats.length };
+}
+function boeschungLauf(K, nur) {
+    const L = K.G.lageGrund(K.EINGANG, K.SimplexNoise);
+    const t0 = Date.now();
+    const orte = boeschungOrte(K, L, nur);
+    const tPlan = Date.now() - t0;
+    const je = orte.map((o) => {
+        const t1 = Date.now();
+        const m = boeschungStufe(K.G, L, o.erdbau);
+        return { name: o.name, ...m, ms: Date.now() - t1 };
+    });
+    return { je, tPlan };
+}
+function boeschungZeile(z) {
+    const M = z.max;
+    const f = (v) => v.toFixed(2).replace(".", ",");
+    const wo = M.s > 0 ? ` an ${M.x}/${M.z}, ${f(M.d)} m neben der Fläche: Höhe ${f(M.ha)} → ${f(M.hb)} m (Natur ${f(M.na)} → ${f(M.nb)} m)` : "";
+    return `${z.name}: größte Stufe ${f(M.s)} m je ${String(BOESCHUNG.schrittM).replace(".", ",")} m${wo} · ${z.ueber}/${z.kanten} Kanten über ${String(BOESCHUNG.schwelleM).replace(".", ",")} m · ${z.splats} Splats · ${z.ms} ms`;
+}
+function boeschung() {
+    console.log(`\n========= DIE BÖSCHUNGS-LINSE — der Erdbau läuft stetig in die Natur aus (Ring ${BOESCHUNG.ring.join("–")} m, 0,5-m-Raster) =========`);
+    console.log("  Konsum-Leser: hoehe über der Lage mit erdbau — voxel-worker state.erdbau (der Chunk-Boden) · Stamm _erdbauNorm (der Fuß)");
+    let rot = false;
+    const { je, tPlan } = boeschungLauf(boeschungKerne(root, false), false);
+    console.log(`  (Pläne ${tPlan} ms)`);
+    for (const z of je) {
+        const r = z.max.s > BOESCHUNG.schwelleM;
+        rot = rot || r;
+        console.log(`  ${r ? "⛔ STUFE" : "✅"} ${boeschungZeile(z)}`);
+    }
+    if (SELBSTTEST) {
+        const K = boeschungKerne(root, true);
+        if (!K) {
+            console.log("  ⛔ SELBSTTEST: der Anker der Mutante (die Reichweite in erdbauY) steht nicht genau einmal im Kern");
+            rot = true;
+        } else {
+            const z = boeschungLauf(K, true).je[0];
+            const sieht = z.max.s > BOESCHUNG.schwelleM && Math.abs(z.max.d - 16) <= 1;
+            console.log(`  ${sieht ? "✅" : "⛔"} SELBSTTEST (der harte Schnitt bei 16 m eingepflanzt): ${sieht ? "ROT beim Namen" : "BLIEB UNSICHTBAR"} — ${boeschungZeile(z)}`);
+            rot = rot || !sieht;
+        }
+    }
+    console.log(`\n${rot ? "⛔ BÖSCHUNGS-LINSE ROT" : `✅ BÖSCHUNGS-LINSE GRÜN: ${je.length} Erdbauten ohne Stufe über ${String(BOESCHUNG.schwelleM).replace(".", ",")} m je 0,5 m`}\n`);
+    return rot ? 1 : 0;
+}
+
 // ── DIE STUDIO-PROBE (K16b, `--studio`): das Gelände-Studio auf der Welt-Engine (`index.html?studio=gelaende`) trägt EINEN
 // Plan in die Welt. Die Probe fährt die Bedienung wie der Gestalter — jeder Regler aus `LANDFORM_REGLER` einmal über sein
 // Schieber-Element, nach jedem Griff die Zahl-Leiste (die Statistik des Kerns) und der Raster-Abdruck des Studios (ein
@@ -1388,6 +2055,7 @@ async function studioProbe(page) {
             const snap = r._weltAusPlan({ art: G.PLAN_ART, v: G.PLAN_VERSION, saat: "studio-probe-fremd", regler: {} });
             snap.terrainBaseHeight = 7;
             // das Erbgut ist das Gelände des Welt-Gesetzes (ultiversum.K1)
+            // BÜHNE: die Rampe ist ein Term im Erbgut der fremden Welt (ihre eigene Szene), kein Ort dieser Welt
             snap.worldMeta.gesetz.gelaende.terme.push({
                 art: "rampe",
                 x: 60,
@@ -1723,7 +2391,7 @@ async function gebaut(page) {
         console.log("  ⛔ GEBAUT: Boot nicht bereit nach 120 s");
         return 1;
     }
-    const { alle, stoerung } = await page.evaluate(
+    const { alle, stoerung, grenzeGestoert } = await page.evaluate(
         async (saaten, selbst) => {
             const s = st;
             await window
@@ -1801,11 +2469,34 @@ async function gebaut(page) {
             const bootMacro = s.worldMeta.macro;
             // die chirurgische Regenesis der Abdruck-Probe (die Ströme; das Netz des Gesetzbuchs ist je Saat gemerkt), dazu die
             // Hydrosphäre der Saat aus dem Faden (ihre Kacheln fallen; der Weg der Weltgen)
-            const regenesis = async (saat, macro) => {
+            // DIE WELTGRENZE (erdbau-boeschung): der Erdbau der Welt davor fällt, bevor die Saat ihren Genesis-Plan bestellt —
+            // eine neue Welt trägt nie den Grund der alten (`_weltMetaWechsel`). Bis hier blieb er: der Plan der Sweep-Saat las ihn
+            // im Faden (`ortCtx.hoeheAt`), sein Rondell stand auf 90,31 m über 37,64 m (alpha) und 35,11 m (beta) Naturboden — ein
+            // Hügel von 53 m, den kein Boot baut. `altGrund`: die Regenesis des alten Gesetzes (der Selbsttest, `planGrund`).
+            const regenesis = async (saat, macro, altGrund) => {
+                if (!altGrund) {
+                    for (const k of Object.keys(s.worldMeta.erdbau || {})) r._erdbauOrtFaellt(k);
+                    delete s.worldMeta.genesisOrt;
+                }
                 s.worldMeta.seed = saat;
                 if (macro !== undefined) s.worldMeta.macro = macro;
                 else delete s.worldMeta.macro;
                 await r._worldgenComputeAndBuildHydrosphere();
+            };
+            // DER PLAN STEHT AUF SEINER WELT (die Linse der Weltgrenze): das Rondell des Genesis-Plans (die Platte an der Mitte
+            // seines Orts) auf dem Boden seiner Saat ohne Erdbau (`_terrainSaatY`) — Abstand in m; ohne Plan null
+            const planGrund = () => {
+                const g = s.worldMeta.genesisOrt;
+                const P = g && (s.worldMeta.erdbau || {})[g.key];
+                let best = null;
+                for (const p of P || []) {
+                    if (p.art !== "platte") continue;
+                    const d = Math.hypot(p.cx - g.x, p.cz - g.z);
+                    if (!best || d < best.d) best = { d, y: Number(p.y) };
+                }
+                if (!best) return null;
+                const boden = r._terrainSaatY(g.x, g.z, true);
+                return { y: +best.y.toFixed(2), boden: +boden.toFixed(2), ab: +Math.abs(best.y - boden).toFixed(2) };
             };
             const out = [];
             for (const saat of [bootSaat, ...saaten.filter((x) => x !== bootSaat)]) {
@@ -1825,10 +2516,20 @@ async function gebaut(page) {
                     voll: kurz(G.statistik(voll, n, S, wl, [], 0)),
                     ohneKanal: kurz(G.statistik(ohne, n, S, wl, [], 0)),
                     makro: kurz(G.statistik(Hm, n, S, wl, [], 0)),
+                    grund: planGrund(),
                 });
             }
             if (s.worldMeta.seed !== bootSaat) await regenesis(bootSaat, bootMacro);
             let stoerung = null;
+            let grenzeGestoert = null;
+            if (selbst) {
+                // die Störung der Weltgrenze: die Regenesis des alten Gesetzes (der Erdbau der Boot-Saat bleibt) in die erste
+                // fremde Saat — der Plan der Linse MUSS dort auf fremdem Grund stehen; danach die Boot-Saat mit ihrer Grenze
+                const fremd = saaten.find((x) => x !== bootSaat);
+                await regenesis(fremd, undefined, true);
+                grenzeGestoert = { seed: fremd, grund: planGrund() };
+                await regenesis(bootSaat, bootMacro);
+            }
             if (selbst) {
                 // die Störung: die Bett-Tiefe des alten Gesetzes (der Kanal als Graben unter der Aue: ohne `kanalTiefe`)
                 await ausDemFaden({ ...AnazhRealm.HYDROSPHERE, kanalTiefe: Infinity });
@@ -1837,12 +2538,14 @@ async function gebaut(page) {
                 await ausDemFaden(null);
                 stoerung = kurz(G.statistik(gestoert, n, S, wl, [], 0));
             }
-            return { alle: out, stoerung };
+            return { alle: out, stoerung, grenzeGestoert };
         },
         REALISMUS_SAATEN,
         SELBSTTEST
     );
     const gruen = (x) => x.senken <= 1 && x.dorf >= 3;
+    // die Weltgrenze: das Rondell des Genesis-Plans steht ≤ 0,5 m über oder unter dem Boden seiner Saat (null: kein Plan)
+    const aufSeinerWelt = (g) => !!g && g.ab <= 0.5;
     // der Mäander im Wasser: Median der Sinuosität der flachen 400-m-Fenster ≥ 1,25 (ohne flaches Fenster kein Urteil)
     const maeanderGut = (m) => !m.fenster || m.sinuositaet >= 1.25;
     let rot = false;
@@ -1861,6 +2564,17 @@ async function gebaut(page) {
             rot = true;
             console.log(
                 "  ⛔ das Wasser läuft gerade: die Fluss-Punkte folgen der Sehne, nicht der Bahn (`hydroNetzFluesse` liest `bahn` des Kerns)"
+            );
+        }
+        console.log(
+            `  Weltgrenze: Rondell des Genesis-Plans ${out.grund ? `${out.grund.y} m über Boden ${out.grund.boden} m (Abstand ${out.grund.ab} m)` : "– (kein Plan)"}`
+        );
+        if (!aufSeinerWelt(out.grund)) {
+            rot = true;
+            console.log(
+                out.grund
+                    ? `  ⛔ DIE REGENESIS TRÄGT DEN GRUND DER WELT DAVOR: der Genesis-Plan der Saat ${out.seed} las den Erdbau der alten Welt im Faden (\`ortCtx.hoeheAt\`) — die Linse mäße einen Hügel, den kein Boot baut (\`regenesis\` ohne Weltgrenze)`
+                    : `  ⛔ OHNE PLAN: die Saat ${out.seed} trägt keinen Genesis-Plan — die Weltgrenze bleibt ungemessen`
             );
         }
         if (!out.hydro || !out.fluesse) {
@@ -1892,6 +2606,12 @@ async function gebaut(page) {
             `\n  Selbsttest-Störung (Bett-Tiefe des alten Gesetzes, Saat ${alle[0].seed}): Senken>1m ${st ? st.senken : "–"}/km² · Dorfplätze ${st ? st.dorf : "–"} → ${blind ? "⛔ SELBSTTEST ROT: die Störung blieb unentdeckt" : "✅ SELBSTTEST GRÜN: die Störung färbt den Boden rot"}`
         );
         if (blind) rot = true;
+        const g = grenzeGestoert;
+        const grenzeSieht = !!g && !!g.grund && !aufSeinerWelt(g.grund);
+        console.log(
+            `  Selbsttest-Weltgrenze (Regenesis ohne Grenze in ${g ? g.seed : "–"}): Rondell ${g && g.grund ? `${g.grund.y} m über Boden ${g.grund.boden} m` : "–"} → ${grenzeSieht ? "✅ rot erkannt" : "⛔ blind"}`
+        );
+        if (!grenzeSieht) rot = true;
     }
     console.log(
         `\n${rot ? "⛔ GEBAUTER BODEN ROT" : `✅ GEBAUTER BODEN GRÜN: Senken und Dorfplätze im Korridor, ${alle.length} Saaten`}\n`
@@ -2173,21 +2893,30 @@ function fadenSeite(bytesQ, huelleQ) {
     });
 }
 // ── K6 DER PLANET IM FADEN (Reise) ──
-// Die Welt kennt ihren Ort: der Satz „reise“ der Konsole gebiert den Planet-Faden (`_planetAuftrag`: schlank, OHNE den Stand der
-// Welt) und sagt den Anker des Samens des Planeten (`_planetSamen`; voxel-worker `planetAnker` am Ort-Gesetz `ortGesetz()`).
-// ROT beim Namen: der Wirt trägt keinen Leser (`_planetAnker` fehlt) · der Faden rechnete einen anderen Samen als den des Planeten
-// (Gegner F1) · der Anker im Faden ist nicht der Anker des Kerns in node (Float64-Bitmuster, Version) · der Planet-Faden stand vor
-// dem Satz (die Welt bestellte ihn ohne Leser, Gegner F8) · der Planet-Faden bekam eine Nachricht des Welt-Stands (`state-set`,
+// Die Welt kennt ihren Ort: ihr erster LESER gebiert den Planet-Faden (`_planetAuftrag`: schlank, OHNE den Stand der Welt) — der
+// Satz „reise“ der Konsole oder die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`, sonnenbahn) —, der Faden trägt
+// ihn beim Namen (`geweckt`), und der Satz sagt den Anker des Samens des Planeten (`_planetSamen`; voxel-worker `planetAnker` am
+// Ort-Gesetz `ortGesetz()`). ROT beim Namen: der Wirt trägt keinen Leser (`_planetAnker` fehlt) · der Faden rechnete einen
+// anderen Samen als den des Planeten (Gegner F1) · der Anker im Faden ist nicht der Anker des Kerns in node (Float64-Bitmuster,
+// Version) · der Planet-Faden stand vor seinem ersten Leser (weder Satz noch Sonne weckte ihn: die Welt bestellte ihn ohne Leser,
+// Gegner F8) · der Planet-Faden bekam eine Nachricht des Welt-Stands (`state-set`,
 // `state-update`, `hydro`, `hydro-an`: er rechnete die Welt mit, Gegner F2) · der Haupt-Faden trägt den Kern (`__planetCore`) ·
 // der Satz „reise“ sagt die Lage nicht. Die Zeit im Faden (`__planetMs` aus `fadenHuelle`) ist ein Lesewert, kein Urteil.
 // `--selftest` (Gegner F9: jeder Täter ist in die WELT gepflanzt und geht durch denselben Leser): ein fremder Samen im echten
-// Faden, eine Nachricht des Stands an den echten Faden, der Faden, der vor dem zweiten Satz schon steht, der Kern im Haupt-Faden
+// Faden, eine Nachricht des Stands an den echten Faden, der Faden ohne Leser (er stirbt und wird ohne Leser neu geboren), der Kern im Haupt-Faden
 // und der Satz „reise heim“ (er sagt keine Lage) — dazu ein Wirt ohne Leser.
 async function planetSeite(mutant) {
     if (typeof r._planetAnker !== "function" || typeof r._planetAuftrag !== "function") return { fehlt: true };
     const bits = (x) => Array.from(new Uint8Array(new Float64Array([x]).buffer), (b) => b.toString(16).padStart(2, "0")).join("");
     const planetSamen = r._planetSamen();
+    if (mutant) {
+        // DER TÄTER „Faden ohne Leser“: der echte Faden stirbt und wird ohne Leser neu geboren (ein Auftrag, den niemand liest)
+        if (r._planetFadenStand) r._planetFadenStand.worker.terminate();
+        r._planetFadenStand = null;
+        r._planetAuftrag({ type: "planet-anker", samen: planetSamen });
+    }
     const vorSatz = !!r._planetFadenStand;
+    const geweckt = r._planetFadenStand ? r._planetFadenStand.geweckt : null;
     const F = window.__faden || {};
     const posten = () => (F.planetPost = F.planetPost || []);
     // jede Nachricht an den Planet-Faden beim Typ (der Haken am echten Faden, nach seiner Geburt)
@@ -2237,6 +2966,7 @@ async function planetSeite(mutant) {
         kuesteKm: a.kuesteKm,
         bits: bits(a.breite) + bits(a.laenge),
         vorSatz,
+        geweckt,
         stand,
         geburtMs,
         haupt,
@@ -2260,6 +2990,8 @@ function planetSoll(wurzel, samen) {
         lage: [`${grad(A.breite)}° ${A.breite < 0 ? "S" : "N"}`, `${grad(A.laenge)}° ${A.laenge < 0 ? "W" : "O"}`, `${A.kuesteKm.toFixed(0)} km`],
     };
 }
+// die Leser des Planeten beim Namen (stamm `PLANET_LESER`): der Satz „reise“ · die Frage der Sonne (`_sonnenAnkerFragen`)
+const PLANET_LESER = ["Satz", "Sonne"];
 function planetUrteil(spiel, soll) {
     if (!spiel || spiel.fehlt) return ["die Welt kennt ihren Ort nicht — der Wirt trägt keinen Leser des Planeten (`_planetAnker` fehlt)"];
     const rot = [];
@@ -2271,7 +3003,10 @@ function planetUrteil(spiel, soll) {
         rot.push(
             `der Anker im Faden (${grad(spiel.breite)} · ${grad(spiel.laenge)}) ist nicht der Anker des Kerns in node (${grad(soll.breite)} · ${grad(soll.laenge)}) — die Bytes weichen ab`
         );
-    if (spiel.vorSatz) rot.push("der Planet-Faden stand VOR dem Satz — die Welt zahlt den Planeten ohne Leser");
+    if (!PLANET_LESER.includes(spiel.geweckt))
+        rot.push(
+            `der Planet-Faden stand vor seinem ersten LESER — geweckt von ${spiel.geweckt == null ? "niemandem" : "„" + spiel.geweckt + "“"}, weder ${PLANET_LESER.join(" noch ")}: Faden ohne Leser, die Welt zahlt den Planeten ohne Leser`
+        );
     if (spiel.stand.length) rot.push(`der Planet-Faden bekam den Stand der Welt (${spiel.stand.join(", ")}) — er rechnet die Welt mit`);
     if (spiel.haupt) rot.push("der Haupt-Faden trägt den Kern (`__planetCore`) — der Planet lebt nur im Faden");
     const fehlt = soll.lage.filter((t) => !String(spiel.zeile).includes(t));
@@ -2284,7 +3019,7 @@ function planetZeile(ist, soll, rot) {
         const g = (x) => ((x * 180) / Math.PI).toFixed(3) + "°";
         const geb = typeof ist.geburtMs === "number" ? ist.geburtMs.toFixed(1) + " ms" : "ungemessen";
         console.log(
-            `  Planet (K6): Anker im Faden ${g(ist.breite)} · ${g(ist.laenge)}, Küste ${ist.kuesteKm.toFixed(1)} km, Kern ${ist.version}, Samen „${ist.samen}“ — der Kern in node ${ist.bits === soll.bits ? "trägt dieselben Bytes" : "WEICHT AB"} · Faden vor dem Satz ${ist.vorSatz ? "JA" : "nein"}, Nachrichten des Stands an ihn ${ist.stand.length}, seine Geburt hielt den Haupt-Faden ${geb} · im Faden ${ist.ms == null ? "ungemessen" : ist.ms.toFixed(0) + " ms (Laden + Plan + Scheibe + Anker)"} · der Satz: „${ist.zeile}“`
+            `  Planet (K6): Anker im Faden ${g(ist.breite)} · ${g(ist.laenge)}, Küste ${ist.kuesteKm.toFixed(1)} km, Kern ${ist.version}, Samen „${ist.samen}“ — der Kern in node ${ist.bits === soll.bits ? "trägt dieselben Bytes" : "WEICHT AB"} · geweckt von ${ist.geweckt == null ? "NIEMANDEM" : "„" + ist.geweckt + "“"} (Leser: ${PLANET_LESER.join(" · ")}; vor dem Satz ${ist.vorSatz ? "stand er" : "stand er nicht"}), Nachrichten des Stands an ihn ${ist.stand.length}, seine Geburt hielt den Haupt-Faden ${geb} · im Faden ${ist.ms == null ? "ungemessen" : ist.ms.toFixed(0) + " ms (Laden + Plan + Scheibe + Anker)"} · der Satz: „${ist.zeile}“`
         );
     }
     for (const t of rot) console.log(`  ⛔ K6: ${t}`);
@@ -2293,10 +3028,10 @@ function planetZeile(ist, soll, rot) {
 async function planetSelbst(page, ist, soll) {
     const M = ist.fehlt ? [] : planetUrteil(await page.evaluate(planetSeite, true), soll);
     const ohne = planetUrteil({ fehlt: true }, null);
-    const taeter = ["rechnete den Samen", "die Bytes weichen ab", "VOR dem Satz", "bekam den Stand der Welt", "Haupt-Faden trägt den Kern", "sagt die Lage nicht"];
+    const taeter = ["rechnete den Samen", "die Bytes weichen ab", "Faden ohne Leser", "bekam den Stand der Welt", "Haupt-Faden trägt den Kern", "sagt die Lage nicht"];
     const sieht = taeter.every((t) => M.some((x) => x.includes(t))) && ohne.some((x) => x.includes("kennt ihren Ort nicht"));
     console.log(
-        `  ${sieht ? "✅" : "⛔"} SELBSTTEST K6: fremder Samen im Faden, Stand an den Faden, Faden vor dem Satz, Kern im Haupt-Faden, Satz ohne Lage, Wirt ohne Leser ${sieht ? "fallen ROT beim Namen" : "BLIEBEN UNSICHTBAR (" + M.length + " von " + taeter.length + " genannt)"}`
+        `  ${sieht ? "✅" : "⛔"} SELBSTTEST K6: fremder Samen im Faden, Stand an den Faden, Faden ohne Leser, Kern im Haupt-Faden, Satz ohne Lage, Wirt ohne Leser ${sieht ? "fallen ROT beim Namen" : "BLIEBEN UNSICHTBAR (" + M.length + " von " + taeter.length + " genannt)"}`
     );
     return sieht;
 }
@@ -2401,17 +3136,26 @@ async function wuchsProbe(page) {
     }
     return rot.length > 0 || !sieht;
 }
-// K7 DIE SIEDLUNG DES ORTS (Reise, w28-reise-ort — was am Ort steht, liest das Gesetz des Orts): der Spieler reist an den kalten Ort
-// (`SIEDLUNG_EIS`, Dauer-Frost) und an den heißen (`WUCHS_ORT`) und heim. Gelesen wird durch die Leser des Spiels: der Plan des
-// Prüfplatzes (`_genesisPlan`) und die Ankunft auf Grund (`_genesisMitte`, `_landAt`), die Dorf-Zellen im Umkreis von 2 km (die Wahl
-// der Zelle und ihres Grunds: `_autoSettlementCellInfo` → `_autoSettlementFindSite`) und der Hof-Baum an 81 Plätzen der Wüste im
-// selben Umkreis (`_hofBaumTraegt` je Platz und Samen gegen den Baum des Orts dort, gelaende-core `ortBaum`).
-// ROT beim Namen: das Eis trägt den Prüfplatz · die Ankunft steht nicht auf Grund · das Eis trägt ein Dorf · in der Wüste steht der
-// Hof-Baum außerhalb des Bands am Wasser (oder der Hof-Baum liest das Klima nicht: kein Leser `_hofBaumTraegt`).
+// K7 DIE SIEDLUNG DES ORTS (Reise, w28-reise-ort — was am Ort steht, liest das Gesetz des Orts): der Spieler reist an den leeren Ort
+// (`SIEDLUNG_LEER`: das Gesetz trägt dort kein Dorf und keinen Wald, `siedlung.bau` 0 und `wuchs.wald` 0) und an den heißen
+// (`WUCHS_ORT`) und heim. Gelesen wird durch die Leser des Spiels: der Plan des Prüfplatzes (`_genesisPlan`) und die Ankunft auf
+// Grund (`_genesisMitte`, `_landAt`), die Dorf-Zellen im Umkreis von 2 km (die Wahl der Zelle und ihres Grunds:
+// `_autoSettlementCellInfo` → `_autoSettlementFindSite`) und der Hof-Baum an 81 Plätzen der Wüste im selben Umkreis
+// (`_hofBaumTraegt` je Platz und Samen gegen den Baum des Orts dort, gelaende-core `ortBaum`).
+// Der leere Ort ist der polare Ort 79,07° N 0,56° O vor dem modernen Menschen (−1 Ma, `ORT_SIEDLUNG.mensch`): bau 0 aus der Zeit,
+// wald 0 aus der Wasser-Bilanz. Bis klima-kontinent stand die Linse dort heute im Dauer-Frost (Sommer am Meer −2,92 °C); seit der
+// Küste im ablandigen Wind ihr kontinentaler Sommer gehört (+0,18 °C, Alert und Eureka auf 80–82° N: +3…+6 °C), trägt das Land dieser
+// Saat nirgends Sommer ≤ −3 °C (0 von 5 756 Land-Orten), und heute baut der Mensch dort am Wasser (bau 0,546) — Gesetz, kein Täter.
+// Darum prüft die Linse ihre PRÄMISSE am Ort selbst (die Tafel, die der Wirt liest): trägt er bau oder wald > 0, fällt sie ROT an
+// „Prämisse“ und beschuldigt keinen Leser.
+// ROT beim Namen: der leere Ort trägt den Prüfplatz · die Ankunft steht nicht auf Grund · der leere Ort trägt ein Dorf oder einen
+// Baum · in der Wüste steht der Hof-Baum außerhalb des Bands am Wasser (oder der Hof-Baum liest das Klima nicht: kein Leser
+// `_hofBaumTraegt`) · die Prämisse fiel.
 // `--selftest`: derselbe Leser mit der gepflanzten Tafel der Heimat (die Lage des Wirts reicht `siedlung` und `wuchs` der Heimat)
-// fällt ROT an „Dorf auf dem Eis“ und „Baum in der Wüste“.
-const SIEDLUNG_EIS = "reise 79.07 0.56";
-async function siedlungSeite(eis, wueste, mutant) {
+// fällt ROT an „Dorf am leeren Ort“ und „Baum in der Wüste“; das Urteil über einen Ort mit bau > 0 fällt ROT an „Prämisse“ und
+// nennt keinen Leser.
+const SIEDLUNG_LEER = "reise 79.07 0.56 -1";
+async function siedlungSeite(leer, wueste, mutant) {
     const G = globalThis.__gelaendeCore;
     const tausch = async (s) => {
         const st0 = r.state;
@@ -2451,13 +3195,17 @@ async function siedlungSeite(eis, wueste, mutant) {
             }
         return n;
     };
-    const aus = { eis: null, wueste: null };
-    if (await tausch(eis)) {
-        // der Wald des Eises, wie die Welt ihn pflanzt (die Schlange des Walds und sein Faden, `_tickWaldPlan`): 600 Takte
+    const aus = { leer: null, wueste: null };
+    if (await tausch(leer)) {
+        // der Wald des leeren Orts, wie die Welt ihn pflanzt (die Schlange des Walds und sein Faden, `_tickWaldPlan`): 600 Takte
         for (let i = 0; i < 600; i++) await __seitenTakt();
         const M = r._genesisMitte();
-        aus.eis = {
-            teil: !!r._gelaende().ort.teil,
+        const O = r._gelaende().ort;
+        aus.leer = {
+            teil: !!O.teil,
+            // die Prämisse: die Tafel, die der Wirt am Ort liest (nie die gepflanzte des Selbsttests)
+            bau: O.siedlung ? O.siedlung.bau : null,
+            wald: O.wuchs ? O.wuchs.wald : null,
             platz: !!r._genesisPlan,
             grund: !!M && r._landAt(M.x, M.z, 0.2),
             doerfer: gepflanzt(dorfZellen),
@@ -2495,12 +3243,16 @@ async function siedlungSeite(eis, wueste, mutant) {
 }
 function siedlungUrteil(s) {
     const rot = [];
-    if (!s || !s.eis || !s.eis.teil) return ["die Reise kam nicht an — der Satz „" + SIEDLUNG_EIS + "“ führte in keine Welt des Planeten"];
-    if (s.eis.platz) rot.push("das Eis trägt den Prüfplatz — der Plan des Genesis-Orts liest `ortGesetz(teil).siedlung.platz` nicht");
-    if (!s.eis.grund) rot.push("die Ankunft auf dem Eis steht nicht auf Grund (Wasser an der Mitte des Orts)");
-    if (s.eis.baeume > 0)
-        rot.push(`Baum auf dem Eis: ${s.eis.baeume} Bäume stehen, wo das Gesetz keinen Wald trägt — der Wald-Faden pflanzt die Darts einer anderen Welt (sein Stand ohne die Welt, \`_waldStandSchluessel\`)`);
-    if (s.eis.doerfer !== 0) rot.push(`Dorf auf dem Eis: ${s.eis.doerfer} Dorf-Zellen im Umkreis von 2 km — die Wahl der Zelle liest \`siedlung.bau\` nicht`);
+    if (!s || !s.leer || !s.leer.teil) return ["die Reise kam nicht an — der Satz „" + SIEDLUNG_LEER + "“ führte in keine Welt des Planeten"];
+    // die PRÄMISSE vor jedem Urteil über einen Leser: trägt das Gesetz am Ort ein Dorf oder einen Wald, ist beides dort Gesetz
+    const praemisse = s.leer.bau === 0 && s.leer.wald === 0;
+    if (!praemisse)
+        rot.push(`Prämisse: „${SIEDLUNG_LEER}“ trägt nach der Tafel des Orts siedlung.bau ${s.leer.bau} und wuchs.wald ${s.leer.wald} — dort sind Dorf und Baum Gesetz, kein Täter; der Ort der Linse muss bau 0 und wald 0 tragen`);
+    if (s.leer.platz) rot.push("der leere Ort trägt den Prüfplatz — der Plan des Genesis-Orts liest `ortGesetz(teil).siedlung.platz` nicht");
+    if (!s.leer.grund) rot.push("die Ankunft am leeren Ort steht nicht auf Grund (Wasser an der Mitte des Orts)");
+    if (praemisse && s.leer.baeume > 0)
+        rot.push(`Baum am leeren Ort: ${s.leer.baeume} Bäume stehen, wo das Gesetz keinen Wald trägt — der Wald-Faden pflanzt die Darts einer anderen Welt (sein Stand ohne die Welt, \`_waldStandSchluessel\`)`);
+    if (praemisse && s.leer.doerfer !== 0) rot.push(`Dorf am leeren Ort: ${s.leer.doerfer} Dorf-Zellen im Umkreis von 2 km — die Wahl der Zelle liest \`siedlung.bau\` nicht`);
     if (!s.wueste) rot.push("die Reise in die Wüste kam nicht an");
     else if (!s.wueste.teil) rot.push("die Rückkehr in die Wüste trägt das Gesetz der Heimat — der Stand der Reise-Welt verlor `gesetz.ort` beim Speichern");
     else if (!s.wueste.leser) rot.push("Baum in der Wüste: der Hof-Baum liest das Klima des Orts nicht (kein Leser `_hofBaumTraegt`)");
@@ -2508,21 +3260,28 @@ function siedlungUrteil(s) {
     return rot;
 }
 async function siedlungProbe(page) {
-    const s = await page.evaluate(siedlungSeite, SIEDLUNG_EIS, WUCHS_ORT, false);
+    const s = await page.evaluate(siedlungSeite, SIEDLUNG_LEER, WUCHS_ORT, false);
     const rot = siedlungUrteil(s);
-    if (s && s.eis)
+    if (s && s.leer)
         console.log(
-            `  Siedlung (K7): „${SIEDLUNG_EIS}“ — Bäume ${s.eis.baeume}, Prüfplatz ${s.eis.platz ? "JA" : "nein"}, Ankunft auf Grund ${s.eis.grund ? "ja" : "NEIN"}, Dorf-Zellen in 2 km ${s.eis.doerfer}; „${WUCHS_ORT}“ — Hof-Baum außerhalb des Bands an ${s.wueste ? s.wueste.aussen : "—"} von ${s.wueste ? s.wueste.plaetze : "—"} Plätzen (im Band ${s.wueste ? s.wueste.nass : "—"}), Dorf-Zellen am Wasser ${s.wueste ? s.wueste.doerfer : "—"}`
+            `  Siedlung (K7): „${SIEDLUNG_LEER}“ (bau ${s.leer.bau}, wald ${s.leer.wald}) — Bäume ${s.leer.baeume}, Prüfplatz ${s.leer.platz ? "JA" : "nein"}, Ankunft auf Grund ${s.leer.grund ? "ja" : "NEIN"}, Dorf-Zellen in 2 km ${s.leer.doerfer}; „${WUCHS_ORT}“ — Hof-Baum außerhalb des Bands an ${s.wueste ? s.wueste.aussen : "—"} von ${s.wueste ? s.wueste.plaetze : "—"} Plätzen (im Band ${s.wueste ? s.wueste.nass : "—"}), Dorf-Zellen am Wasser ${s.wueste ? s.wueste.doerfer : "—"}`
         );
     for (const t of rot) console.log(`  ⛔ K7: ${t}`);
     let sieht = true;
     if (SELBSTTEST) {
-        const m = await page.evaluate(siedlungSeite, SIEDLUNG_EIS, WUCHS_ORT, true);
+        const m = await page.evaluate(siedlungSeite, SIEDLUNG_LEER, WUCHS_ORT, true);
         const M = siedlungUrteil(m);
-        sieht = ["Dorf auf dem Eis", "Baum in der Wüste"].every((t) => M.some((x) => x.includes(t)));
+        sieht = ["Dorf am leeren Ort", "Baum in der Wüste"].every((t) => M.some((x) => x.includes(t)));
         console.log(
-            `  SELBSTTEST K7: die gepflanzte Tafel der Heimat (Dorf-Zellen auf dem Eis ${m && m.eis ? m.eis.doerfer : "—"}, Hof-Baum außerhalb des Bands ${m && m.wueste ? m.wueste.aussen : "—"}) ${sieht ? "fällt ROT beim Namen" : "BLIEB UNSICHTBAR (" + M.join(" | ") + ")"}`
+            `  SELBSTTEST K7: die gepflanzte Tafel der Heimat (Dorf-Zellen am leeren Ort ${m && m.leer ? m.leer.doerfer : "—"}, Hof-Baum außerhalb des Bands ${m && m.wueste ? m.wueste.aussen : "—"}) ${sieht ? "fällt ROT beim Namen" : "BLIEB UNSICHTBAR (" + M.join(" | ") + ")"}`
         );
+        // die Prämisse: derselbe Ort mit der Tafel von heute (bau 0,546 am Wasser) — ROT an „Prämisse“, kein Leser beschuldigt
+        const P = s && s.leer ? siedlungUrteil(Object.assign({}, s, { leer: Object.assign({}, s.leer, { bau: 0.546, doerfer: 15 }) })) : [];
+        const praemisseSieht = P.some((x) => x.startsWith("Prämisse")) && !P.some((x) => x.includes("Dorf am leeren Ort"));
+        console.log(
+            `  SELBSTTEST K7: das Urteil über einen Ort mit bau 0,546 und 15 Dorf-Zellen ${praemisseSieht ? "fällt ROT an der Prämisse und beschuldigt keinen Leser" : "BESCHULDIGT DEN LESER (" + P.join(" | ") + ")"}`
+        );
+        sieht = sieht && praemisseSieht;
     }
     return rot.length > 0 || !sieht;
 }
@@ -2573,9 +3332,9 @@ async function faden(page, url) {
         let rotK6 = planetRot.length > 0 || (SELBSTTEST && !(await planetSelbst(page, planetIst, planetSollWert)));
         // K7 DER WUCHS DES ORTS: die Reise an den heißen, trockenen Ort und heim (nach K6: der Planet-Faden steht)
         if (!planetIst.fehlt) rotK6 = (await wuchsProbe(page)) || rotK6;
-        // K7 DIE SIEDLUNG DES ORTS (w28-reise-ort): Eis und Wüste und heim
+        // K7 DIE SIEDLUNG DES ORTS (w28-reise-ort): der leere Ort, die Wüste und heim
         if (!planetIst.fehlt) rotK6 = (await siedlungProbe(page)) || rotK6;
-        console.log(`\n${rotK6 ? "⛔ PLANET ROT" : "✅ PLANET GRÜN: der Anker im Faden = der Kern, der Faden schlank und geboren mit dem Satz, der Satz sagt die Lage · K7 der trockene Ort trägt weder den Wald noch die Wiese der Heimat, heim byte-gleich; das Eis trägt weder Prüfplatz noch Dorf, der Hof-Baum der Wüste steht nur am Wasser"}\n`);
+        console.log(`\n${rotK6 ? "⛔ PLANET ROT" : "✅ PLANET GRÜN: der Anker im Faden = der Kern, der Faden schlank und geboren mit seinem ersten Leser, der Satz sagt die Lage · K7 der trockene Ort trägt weder den Wald noch die Wiese der Heimat, heim byte-gleich; der leere Ort trägt weder Prüfplatz noch Dorf noch Baum, der Hof-Baum der Wüste steht nur am Wasser"}\n`);
         return rotK6 ? 1 : 0;
     }
     await fenster("gang");
@@ -2717,13 +3476,14 @@ async function faden(page, url) {
         rot = rot || !(await planetSelbst(page, planetIst, planetSollWert));
     }
     console.log(
-        `\n${rot ? "⛔ FADEN ROT" : "✅ FADEN GRÜN: K4 0 synchrone Bauten außerhalb der Sync-Stellen · K5 " + mb(proMin.fahrt) + " MB/min ≤ 5 in der Fahrt · K6 der Anker des Planeten im Faden = der Kern, der Faden schlank und geboren mit dem Satz"}\n`
+        `\n${rot ? "⛔ FADEN ROT" : "✅ FADEN GRÜN: K4 0 synchrone Bauten außerhalb der Sync-Stellen · K5 " + mb(proMin.fahrt) + " MB/min ≤ 5 in der Fahrt · K6 der Anker des Planeten im Faden = der Kern, der Faden schlank und geboren mit seinem ersten Leser"}\n`
     );
     return rot ? 1 : 0;
 }
 
 hauptLauf(async () => {
     if (argv.includes("--realismus")) process.exit(realismus());
+    if (argv.includes("--boeschung")) process.exit(boeschung());
     await server.lausche(PORT);
     // `--faden --echt`: das Fenster an der echten GPU (die Adapter-Zeile `[linse-gpu]`), jede andere Probe am Null-Renderer
     const browser = await starteBrowser({ art: ECHT ? "echt" : "standard", headless: !ECHT, frist: 900000 });
@@ -2741,6 +3501,7 @@ hauptLauf(async () => {
     const url = `http://127.0.0.1:${PORT}/index.html`;
     if (argv.includes("--faden")) process.exit(await faden(page, url));
     if (argv.includes("--kern")) process.exit(await kernProbe(page, url));
+    if (argv.includes("--gezeit")) process.exit(await gezeitProbe(page, url));
     // Frische Standard-Welt (der Boot-Seed): kein Rest einer früheren Welt im Profil.
     await frisch(page, url);
 

@@ -159,7 +159,7 @@
             // traegt (der Baer ist keine Beute des Wolfs). Vorher folgte er einem Gradienten, der vom Ziel fortzeigte,
             // im Schritt-Tempo: 0 Bisse in 3600 Takten, der Sprinter entkam immer (Leben-Schau 07.10.).
             hetzM: 6, // m — von hier hetzt der Jaeger (der Ring, auf dem das Rudel seine Plaetze bezieht)
-            pirschSichtM: 5, // m — einen pirschenden Jaeger bemerkt die Beute erst hier (einen hetzenden ab noticeRadius)
+            pirschSichtM: 5, // m — einen pirschenden Jaeger bemerkt die Beute erst hier (einen hetzenden, sobald ihr Auge ihn sieht)
             // DIE EINE MASSE (V18.536): das Volumen der Gestalt × MASSSTAB.dichteKgM3 (Fuchs 15 · Wolf 64 · Hirsch 94 · Baer
             // 335 kg bei Groesse 1) — ein grosser Fleischfresser schlaegt Beute um seine eigene Masse und darueber (Carbone
             // et al. 2007): der Wolf (64 kg) den Hirsch (94 kg), nie den Baeren (335 kg).
@@ -180,7 +180,8 @@
             hungerAnteil: 0.5, // unter diesem Anteil des Magens jagt und frisst das Tier
         },
         furcht: {
-            noticeRadius: 22, // m — fern davon ignoriert das Wesen den Spieler
+            // noticeRadius (22 m für jede Gattung, jede Farbe, jeden Boden) fiel mit dem AUGE DER ART (auge-der-art, VERTRAGS-AKT
+            // 24.11.): fern davon ignoriert das Wesen den Spieler, wo sein Auge ihn nicht sieht (SINNES_GESETZ, `_kreaturSiehtM`).
             menaceFromChaos: 1.3, // Aggression/Zorn verschreckt am staerksten
             menaceFromSorrow: 0.5, // Trauer verunsichert etwas
             calmFromPeace: 0.9, // Ruhe laedt ein
@@ -197,6 +198,21 @@
             fleeRadius: 14, // m — innerhalb davon flieht ein verschrecktes Wesen aktiv
             combatFearWariness: 1.5, // ein getroffenes Wesen ist garantiert ueber der Flucht-Schwelle
             fearSec: 5, // s — wie lange die Kampf-Furcht (fearUntil) anhaelt
+            // DIE BEUTE WAEHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2, wind-wahl, additiv): dieselbe Fahne,
+            // die den Jaeger fuehrt (_scentAt am EINEN Wind), liest die Beute — sie aest gegen den Wind (die Nase deckt, was vor ihr
+            // liegt, die Fahne ihres Leibs zieht hinter sie); steht ihre Lage (windWahlLageS), wacht ihr Auge, wo die Nase nicht
+            // traegt, und sie flieht quer aus ihrer Fahne, wo der Jaeger in ihr steht. windWahl ist das Gewicht der Zuege, getragen
+            // von der Schaerfe der Fahne (1 − σ/u: in der Windstille gibt es keine Seite);
+            // 0 = die windblinde Beute bis wind-wahl. Mech 1966 (Isle Royale): die Woelfe zogen gegen den Wind auf ihre Beute, die
+            // Elche merkten sie in 7 Jagden zuerst ueber den Geruch und verliessen den Ort.
+            windWahl: 0.5,
+            // DIE RAST DER LAGE (wind-wahl): so lange steht die Beute ohne Flucht im Wind mit Seite, bis ihr Auge die Seite windab
+            // bewacht, die ihr die Nase nicht traegt (der Anstieg linear; Flucht und Windstille beginnen sie neu) — die eben
+            // angekommene Beute hat keine Lage gewaehlt, ihr bleibt der Jaeger windab ungemerkt (die Witterung #1)
+            windWahlLageS: 30,
+            // DER FUEHLBARE WIND (Beaufort, WMO: Stufe 1 „leiser Zug" 0,3–1,5 m/s zeigt die Richtung nur im Rauch, keine Windfahne
+            // dreht sich; ab Stufe 2 „leichte Brise" 1,6 m/s fuehlt das Gesicht den Wind): darunter hat die Beute keine Seite zu waehlen
+            windWahlFuehlMS: 1.6,
         },
         temperament: {
             // DAS TEMPERAMENT DER GATTUNG (Welle LF 08.10., VERTRAGS-AKT): aus der Ernaehrung (Dial diet) und der EINEN
@@ -222,8 +238,8 @@
         wandern: {
             speedMulMin: 0.6, // Klemm-Boden der Charakter-Geschwindigkeit (stats.speed / STAT-Base 7)
             speedMulMax: 1.6, // Klemm-Deckel
-            leashBaseM: 18, // m — die Grund-Leine um den Anker (Geburtsort), × bodySize
-            leashSpanM: 10, // m — ± Spanne ueber die Mut-Achse
+            // die Leine um den Anker ist das Streifgebiet der Art (leben-core streifRadiusM: Masse × Kost, Lindstedt et al. 1986);
+            // die Grund-Leine 18 m ± 10 m ueber die Mut-Achse × bodySize fiel (wander-spieltag: der Hirsch streifte 17 m am Tag)
             anchorPull: 1.2, // Heim-Zug jenseits der Leine (× speed, geklemmt auf 1×)
             strideSec: 2.5, // s — die Wander-Schritt-Periode (deterministisch aus netId × Slot)
             wanderSpeedMul: 0.45, // Wander-Tempo relativ zur vollen Bewegungs-Geschwindigkeit
@@ -843,6 +859,22 @@
         // das letzte Bit von pow sonst bis in die Gelenke des Ofens (Plattform-Probe: 2 Klassen kippten).
         var legMuscle = 0.42 * (Math.round(Math.pow(size / 2.4, 0.67) * 1e9) / 1e9) + (build - 0.5) * 0.3;
         legMuscle = Math.max(0.1, Math.min(0.9, legMuscle));
+        // DIE SCHWERE DER WELT IM BEIN (Karte 2 leben.evolution.fremde-physik#1): `schwere` = g/g_Erde, das Wort der Welt (der Wirt
+        // reicht es nur, wenn es von der Erde abweicht, stamm/koerper-leib.js `_ofenKreaturDials`). Das Bein trägt das GEWICHT,
+        // m·g: Knochen- und Muskel-Fläche der Säuger folgen ihm mit W^0,72–0,80, weil die aufrechte Haltung den Hebel mit W^0,25
+        // hebt und die Muskel-Kraft so nur mit W^0,75 wachsen muss — Knochen- und Muskel-Spannung bleiben über 0,04–300 kg fast
+        // gleich (Biewener 2005, J. Exp. Biol. 208: 1665, nach Biewener 1989). Das Fleisch des Glieds ist MUSKEL: dessen
+        // Querschnitt folgt W^0,80 (Alexander et al. 1979, bei Biewener 2005 der Muskel-Fläche der Kraft W^0,75 gegenüber), der
+        // Knochen darin W^0,72–0,80. Bei gleicher Masse folgt der Querschnitt der Glieder der Schwere also mit A ∝ g^0,80: der
+        // Radius jedes Glied-Teils × (g/g_Erde)^0,40. Gemessen an der gegossenen Haut (der Schnitt quer zur Achse in der Mitte von
+        // Unterarm und Schienbein, 0,3 · 1 · 3 g, die Summe der vier Flächen): Wolf 0,77, Fuchs 0,95, Hirsch 0,98, Bär 1,06 (sein
+        // Schienbein schmilzt bei 3 g in die Keule) — das Raster und die Verrundung der Haut (`TIER_HAUT`) liegen über dem Gesetz;
+        // mit g^0,76 trug der Wolf 0,73. An der
+        // Erde genau 1 (pow(1, x) = 1): die Gestalt der Erde Bit für Bit. Gerastert wie die Potenzen oben. Unter 0,1 g trägt das
+        // Bein nicht mehr das Gewicht, sondern die Trägheit des Laufs (gesetzt, jenseits des Bands der Quelle): der Querschnitt
+        // fällt nicht unter den von 0,1 g (die Welt erlaubt 0 … 3,06 g, `_weltGesetz`).
+        var schwere = fin(d.schwere, 1),
+            beinQuer = Math.round(Math.pow(Math.max(0.1, schwere), 0.4) * 1e9) / 1e9;
         // Der Hals-Winkel (Welle 5, Natur-Haltung im Stand): Wolf 35° (Kopf am Widerrist), Fuchs 43°, Hirsch 55°
         // (aufrecht), Bär 10° (tief) — vorher 8° + 55·Δ: der Hals lag waagrecht, der Kopf saß vorn AN der Brust.
         var neckAng = Math.max(5, Math.min(72, 35 + (neckLen - 0.263) * 300)),
@@ -878,6 +910,7 @@
             neckAng: neckAng,
             legLen: legLen,
             legMuscle: legMuscle,
+            beinQuer: beinQuer,
             diet: diet,
             build: build,
             snoutZ: snoutZ,
@@ -1329,9 +1362,10 @@
         schrittBasis: 1.4,
         schrittFroude: 1.0,
         // DER TASTGRAD DER GANGART (K3, Alexander 1984, Hildebrand 1965): im Schritt steht jeder Fuß zwei Drittel des Takts
-        // (drei Füße tragen, Schritt 0,6–0,7), über die Schwelle des Trabs (GANG_FOLGE.froudeTrab × (1 + hysterese) bis
-        // zum Doppelten) fällt er auf tastgradTrab (die Diagonalen im halben Takt). Vorher stand der Fuß in Schritt und
-        // Trab den halben Takt (gate:tier-gang: Schritt 0,52–0,54).
+        // (drei Füße tragen, Schritt 0,6–0,7), im Trab tastgradTrab (die Diagonalen im halben Takt) — der Tastgrad folgt
+        // der GANGART (gangArt mit ihrer Hysterese), er springt mit dem Wechsel wie die Fußfolge (nerv-bewegung: vorher lief
+        // er über eine eigene Rampe Fr 0,6–1,2, der langsame Trab stand 0,65 und der Satz, im Trab bei Fr 1,5 gebacken, 0,53).
+        // Vorher stand der Fuß in Schritt und Trab den halben Takt (gate:tier-gang: Schritt 0,52–0,54).
         tastgrad: 0.65,
         tastgradTrab: 0.5,
         maxWinkel: 0.42, // rad — die größte Bein-Auslenkung (deckelt die Schritt-Länge)
@@ -1373,19 +1407,31 @@
         galopp: Object.freeze([0, 0.3 * Math.PI, 1.2 * Math.PI, 0.9 * Math.PI]),
         paddeln: Object.freeze([0, Math.PI, Math.PI, 0]),
         kopplung: 0.3,
-        // DIE HYSTERESE DES WECHSELS: wer geht, wechselt erst über froudeTrab × (1 + hysterese) in den Trab, wer trabt, erst
-        // unter froudeTrab × (1 − hysterese) zurück (ebenso am Galopp) — ein Folger, der um die Schwelle pendelt, wechselt
-        // nicht je Takt (Säuger wechseln hinauf später als hinab; Hoyt & Taylor 1981)
+        // DIE HYSTERESE DES WECHSELS (nerv-bewegung, Tiefe 2 NERV): HINAUF wechselt jedes Tier an der Froude-Zahl der Natur —
+        // froudeTrab und froudeGalopp SIND die Wechsel des anlaufenden Tiers (Heglund & Taylor 1988, 16 Arten 30 g–200 kg am
+        // beschleunigenden Laufband; der Wechsel am Schnitt der Energie-Kurven, Hoyt & Taylor 1981); HINAB hält es die
+        // schnellere Gangart bis unter froudeX × (1 − hysterese) (Lauf → Gehen auf dem bremsenden Band tiefer als Gehen →
+        // Lauf auf dem beschleunigenden, Segers 2006) — ein Folger, der um die Schwelle pendelt, wechselt nicht je Takt.
+        // Vorher lag die Hysterese beidseits der Natur (hinauf × 1,2): das anlaufende Tier trabte erst bei Fr 0,63 und
+        // galoppierte bei 3,15 (leben.tiere.bewegung#1 froudeAbw 26 %, die Station 23.11.)
         hysterese: 0.2,
     });
-    // die Gangart zur Froude-Wurzel v̂; mit der Gangart des Vor-Takts (vorher) über die Hysterese
+    // DAS BAND JEDER GANGART (die EINE Quelle der Schwellen — gangArt wählt an ihm, die Proben lesen es): [von, bis) in der
+    // Froude-Zahl; von = die Schwelle hinab (die Gangart hält bis dort), bis = die Schwelle hinauf in die nächste
+    function gangBand(art) {
+        var h = GANG_FOLGE.hysterese,
+            fT = GANG_FOLGE.froudeTrab,
+            fG = GANG_FOLGE.froudeGalopp;
+        return art === "galopp" ? [fG * (1 - h), Infinity] : art === "trab" ? [fT * (1 - h), fG] : [0, fT];
+    }
+    // die Gangart zur Froude-Wurzel v̂; mit der Gangart des Vor-Takts (vorher) über die Hysterese: hinauf an der Natur
+    // (bis des Bands), hinab an ihrem von
     function gangArt(vh, vorher) {
         var fr = vh * vh,
-            h = GANG_FOLGE.hysterese,
-            rang = vorher === "galopp" ? 2 : vorher === "trab" ? 1 : vorher ? 0 : -1;
-        var fT = GANG_FOLGE.froudeTrab * (rang < 0 ? 1 : rang >= 1 ? 1 - h : 1 + h),
-            fG = GANG_FOLGE.froudeGalopp * (rang < 0 ? 1 : rang >= 2 ? 1 - h : 1 + h);
-        return fr < fT ? "schritt" : fr < fG ? "trab" : "galopp";
+            art = vorher === "galopp" || vorher === "trab" ? vorher : "schritt";
+        while (art !== "schritt" && fr < gangBand(art)[0]) art = art === "galopp" ? "trab" : "schritt";
+        while (art !== "galopp" && fr >= gangBand(art)[1]) art = art === "schritt" ? "trab" : "galopp";
+        return art;
     }
     // DIE ZEILE DES GESETZES (K07, additiv): gangSchritt und gangFuss sind das EINE Gang-Gesetz für Vier- und Zweibeiner —
     // die Zeile Z trägt die Zahlen der Gestalt (der Mensch: koerper-core fx.bewegung.gang), ohne Zeile gilt GANG_GESETZ
@@ -1406,7 +1452,7 @@
             hub = gangZahl(G, "hub");
         var g = gangZahl(G, "g");
         if (!(v > gangZahl(G, "stand")) || !(L > 0) || !(g > 0))
-            return { omega: 0, S: 0, schritt: 0, tast: tast, hub: hub, art: "stand", folge: GANG_FOLGE.schritt };
+            return { omega: 0, S: 0, schritt: 0, tast: tast, hub: hub, art: "stand", folge: GANG_FOLGE.schritt, fr: 0, lauf: 0 };
         var vv = Math.min(v, gangZahl(G, "vMax"));
         var vh = vv / Math.sqrt(g * L);
         var mW = gangZahl(G, "maxWinkel");
@@ -1416,13 +1462,11 @@
         var tier = !(G.laufFroude > 0);
         var tL = gangZahl(G, "tastgradLauf"),
             fL = tier ? GANG_FOLGE.froudeGalopp : G.laufFroude;
-        if (tier) {
-            var fT = GANG_FOLGE.froudeTrab * (1 + GANG_FOLGE.hysterese);
-            var wT = Math.max(0, Math.min(1, (vh * vh - fT) / fT));
-            tast += (gangZahl(G, "tastgradTrab") - tast) * wT * wT * (3 - 2 * wT);
-        }
+        var art = gangArt(vh, vorher);
+        if (tier && art !== "schritt") tast = gangZahl(G, "tastgradTrab");
+        var w = 0;
         if (tL > 0 && fL > 0) {
-            var w = Math.max(0, Math.min(1, (vh * vh - 0.7 * fL) / (0.6 * fL)));
+            w = Math.max(0, Math.min(1, (vh * vh - 0.7 * fL) / (0.6 * fL)));
             w = w * w * (3 - 2 * w);
             if (tier) sMax = 2 * L * Math.tan(mW + (gangZahl(G, "winkelLauf") - mW) * w);
             // im Lauf fegt das Bein höchstens seinen Winkel: der Fußweg bleibt bei sMax, der Tastgrad fällt mit dem Tempo
@@ -1432,8 +1476,10 @@
         }
         var lamMax = sMax / tast;
         var lam = Math.min(lamF, lamMax);
-        var art = gangArt(vh, vorher);
-        return { omega: (2 * Math.PI * vv) / lam, S: tast * lam, schritt: lam, tast: tast, hub: hub, art: art, folge: GANG_FOLGE[art] };
+        // fr = die Froude-Zahl des Schritts, lauf = das Gewicht des Wechsels Gehen → Laufen (0 … 1) (nerv-schwung, additiv): die
+        // Achse, auf der die Pose des Zweibeiners schwingt (koerper `leibSchwung`) — dieselben Zahlen, an denen hier Tastgrad, Hub
+        // und Gangart wechseln
+        return { omega: (2 * Math.PI * vv) / lam, S: tast * lam, schritt: lam, tast: tast, hub: hub, art: art, folge: GANG_FOLGE[art], fr: vh * vh, lauf: w };
     }
     // Das Fuß-Ziel EINES Beins zur Phase ph (rad) bei Fußweg S (m): {dz (m, + = vor der Ruhe-Lage), hub (0…1)}. Der
     // Schwung füllt 0 … 2π·(1 − tast), der Stand den Rest; ohne tast (oder 0,5) teilt π.
@@ -1446,10 +1492,30 @@
     // so weit, dass die Senke beim Aufsetzen vorn der beim Abheben hinten gleicht (gangVersatz; Saunders 1953, Kerrigan
     // 2001: die Ferse hebt die Senke des Doppel-Stands; Gard 2004: 4–5 cm). Vorher stand der Fuß flach bis zum Abheben,
     // das Becken des Gehens sank um 0,137 L (11 cm), das Knie knickte tief ein.
+    // DIE FERSEN-WIPPE (nerv-bewegung, additiv — die Tiere lesen sie nicht: ohne ferse/fersenWinkel/fersenFlach der Zeile setzt
+    // der Fuß flach auf, byte-gleich): der Fuß setzt mit der Ferse auf, die Zehen fersenWinkel über dem Boden, und rollt über
+    // die Ferse (ferse × R hinter dem Knöchel) bis zum flachen Fuß bei fersenFlach des Stands — der Knöchel steht um dy höher
+    // und um dx weiter hinten (phi < 0 in gangRolle). Perry 1992 (Gait Analysis, die drei Wippen: Ferse · Knöchel · Vorfuß;
+    // der Fuß flach am Ende der Lastübernahme, ~12 % des Zyklus). Bis hier fehlte die erste Wippe: im Gang der Profis
+    // (1,5 m/s, Bohannon 1997) sank das Becken 0,097 L (gate:tier-gang BECKEN, Soll ≤ 0,08).
+    function gangFersen(Z) {
+        return !!(Z && Z.ferse > 0 && Z.fersenWinkel > 0 && Z.fersenFlach > 0 && Z.fersenFlach <= Z.fersenAb);
+    }
+    // DIE ART DES AUFSATZES (nerv-schwung, additiv — die Tiere lesen sie nicht: ohne Fersen-Wippe 0, ohne aufsatzWinkel der Zeile
+    // die Ferse des Gehens, −fersenWinkel, byte-gleich): der Winkel des Fußes beim Aufsetzen, vorzeichenbehaftet — < 0 die Ferse
+    // zuerst (die Zehen gehoben, gangRolle dreht um die Ferse), 0 der flache Mittelfuß, > 0 der Vorfuß zuerst (die Ferse gehoben,
+    // gangRolle dreht um den Ballen). Bis fersenFlach des Stands rollt der Fuß aus ihm flach. Der Mensch trägt ihn als Funktion
+    // der Froude-Zahl (koerper `leibSchwung`: Gehen Ferse, Laufen Mittelfuß, Sprint Vorfuß — Novacheck 1998, Lieberman 2010).
+    function gangAufsatz(Z) {
+        if (!gangFersen(Z)) return 0;
+        return typeof Z.aufsatzWinkel === "number" && isFinite(Z.aufsatzWinkel) ? Z.aufsatzWinkel : -Z.fersenWinkel;
+    }
     function gangRolle(phi, R, Z) {
-        var lb = Z.ballen * R,
-            ha = Z.knoechel * R;
-        return { dx: lb * (1 - Math.cos(phi)) + ha * Math.sin(phi), dy: lb * Math.sin(phi) - ha * (1 - Math.cos(phi)) };
+        var l = (phi < 0 ? Z.ferse : Z.ballen) * R,
+            ha = Z.knoechel * R,
+            a = Math.abs(phi);
+        var d = l * (1 - Math.cos(a)) + ha * Math.sin(a);
+        return { dx: phi < 0 ? -d : d, dy: l * Math.sin(a) - ha * (1 - Math.cos(a)) };
     }
     function gangRollt(Z, R) {
         return !!(Z && Z.rollWinkel > 0 && Z.ballen > 0 && Z.knoechel >= 0 && Z.fersenAb >= 0 && Z.fersenAb < 1 && R > 0);
@@ -1457,26 +1523,33 @@
     // Rf = die Reichweite, an der der Fuß gemessen ist (ohne: R) — die gebeugte Kette (geduckt) hat denselben Fuß
     function gangVersatz(S, R, Z, Rf) {
         if (!gangRollt(Z, R) || !(S > 0)) return 0;
-        var e = gangRolle(Z.rollWinkel, Rf > 0 ? Rf : R, Z);
+        var e = gangRolle(Z.rollWinkel, Rf > 0 ? Rf : R, Z),
+            A = gangAufsatz(Z),
+            f = A ? gangRolle(A, Rf > 0 ? Rf : R, Z) : { dx: 0, dy: 0 };
         var lo = 0,
             hi = Math.min(S / 2, R);
         for (var i = 0; i < 24; i++) {
             var d = (lo + hi) / 2;
-            var a = Math.min(R, S / 2 - d),
+            var a = Math.min(R, Math.abs(S / 2 - d + f.dx)),
                 b = Math.min(R, Math.abs(S / 2 + d - e.dx));
-            if (R - Math.sqrt(R * R - a * a) > R - e.dy - Math.sqrt(R * R - b * b)) lo = d;
+            if (R - f.dy - Math.sqrt(R * R - a * a) > R - e.dy - Math.sqrt(R * R - b * b)) lo = d;
             else hi = d;
         }
         return (lo + hi) / 2;
     }
-    // der Roll-Winkel zur Phase u (rad, 0 … 2π, der Schwung füllt 0 … sw)
+    // der Roll-Winkel zur Phase u (rad, 0 … 2π, der Schwung füllt 0 … sw): im Schwung klingt der Vorfuß bis zur Mitte ab, dann
+    // heben sich die Zehen zum Auftritt (die Fersen-Wippe, < 0); im Stand rollt der Fuß über die Ferse bis fersenFlach, ab fersenAb
+    // über den Ballen
     function gangRollWinkel(u, sw, Z) {
-        var TAU = 2 * Math.PI;
+        var TAU = 2 * Math.PI,
+            A = gangAufsatz(Z);
         if (u < sw) {
-            var t = Math.max(0, 1 - (2 * u) / sw);
-            return Z.rollWinkel * t * t;
+            var t = Math.max(0, 1 - (2 * u) / sw),
+                t2 = A ? Math.max(0, (2 * u) / sw - 1) : 0;
+            return Z.rollWinkel * t * t + A * t2 * t2;
         }
         var s = (u - sw) / (TAU - sw);
+        if (A && s < Z.fersenFlach) return A * (1 - s / Z.fersenFlach) * (1 - s / Z.fersenFlach);
         var q = s > Z.fersenAb ? (s - Z.fersenAb) / (1 - Z.fersenAb) : 0;
         return Z.rollWinkel * q * q;
     }
@@ -1500,9 +1573,15 @@
         var sw = tast > 0 && tast < 1 && tast !== 0.5 ? TAU * (1 - tast) : Math.PI;
         var halb = sw === Math.PI;
         if (u >= sw) return { dz: S / 2 - (S * (u - sw)) / (halb ? Math.PI : TAU - sw), hub: 0 };
-        // Hermite von −S/2 (Abheben hinten) nach +S/2 (Aufsetzen vorn), beide Enden mit der Stand-Rate (rückwärts)
+        // Hermite von −S/2 (Abheben hinten) nach +S/2 (Aufsetzen vorn), beide Enden mit der Stand-Rate (rückwärts).
+        // DER SCHWUNG ÜBERHOLT DIE STAND-STRECKE NICHT (nerv-schwung, additiv — die Tiere lesen es nicht: ohne schwungTangente
+        // der Zeile byte-gleich): die Tangente der Enden ist höchstens schwungTangente × S je Schwung — beim Abheben faltet das
+        // Knie den Fuß unter das Gesäß, statt ihn mit dem Tempo des Bodens weiter nach hinten zu tragen, und vor dem Aufsetzen
+        // zieht er schon zurück. Mit der Stand-Rate wächst die Tangente wie (1 − Tastgrad) / Tastgrad: im Sprint (Tastgrad
+        // 0,20) 3,9 S — der Fuß fuhr 0,70 m hinter und 0,58 m vor die Hüfte, beide Knie gestreckt (der Spagat der Flugphase).
         var t = u / sw,
             m = halb ? -S : (-S * sw) / (TAU - sw);
+        if (Z && Z.schwungTangente > 0 && -m > Z.schwungTangente * S) m = -Z.schwungTangente * S;
         var h00 = 2 * t * t * t - 3 * t * t + 1,
             h10 = t * t * t - 2 * t * t + t,
             h01 = -2 * t * t * t + 3 * t * t,
@@ -1534,8 +1613,11 @@
         var sw = tast > 0 && tast < 1 ? TAU * (1 - tast) : Math.PI;
         var rollt = gangRollt(Z, R),
             versatz = rollt ? gangVersatz(S, R, Z, Rf) : 0;
-        var halbS = Math.min(S / 2 - versatz, R);
-        var oben = R - Math.sqrt(R * R - halbS * halbS);
+        // die Tiefe im Doppel-Stand: das vordere Bein (auf der Ferse, gangRolle(−fersenWinkel); ohne Fersen-Wippe flach) trägt
+        var A = rollt ? gangAufsatz(Z) : 0,
+            fv = A ? gangRolle(A, Rf > 0 ? Rf : R, Z) : { dx: 0, dy: 0 };
+        var halbS = Math.min(Math.abs(S / 2 - versatz + fv.dx), R);
+        var oben = R - fv.dy - Math.sqrt(R * R - halbS * halbS);
         var A = Z && Z.beckenHub > 0 ? Z.beckenHub * R : 0;
         var tg = gangZahl(Z, "tastgrad"),
             tl = Z && Z.tastgradLauf > 0 ? Z.tastgradLauf : tg;
@@ -1968,9 +2050,17 @@
     // liest), T = VERHALTEN.temperament.gattung. Liefert "wild" · "wehrhaft" · "sanft" · "scheu" — die Art und die Groesse
     // unterscheiden das Gemuet, nie ein Tag (Lehre 8).
     function temperamentDerGattung(g, kg, T) {
-        if (g.diet >= T.fleischDiet) return kg >= T.jagdKg ? "wild" : "scheu";
-        if (g.diet <= T.pflanzDiet) return kg >= T.kolossKg ? "wehrhaft" : "scheu";
+        var kost = kostDerGattung(g, T);
+        if (kost === "fleisch") return kg >= T.jagdKg ? "wild" : "scheu";
+        if (kost === "pflanze") return kg >= T.kolossKg ? "wehrhaft" : "scheu";
         return kg >= T.wehrKg ? "wehrhaft" : "sanft";
+    }
+    // DIE KOST DER GATTUNG (wander-spieltag, additiv): "fleisch" ab T.fleischDiet, "pflanze" bis T.pflanzDiet, dazwischen "alles" —
+    // die EINE Schwelle fuer das Temperament und das Streifgebiet (leben-core streifRadiusM liest die Zeile der Kost)
+    function kostDerGattung(g, T) {
+        if (g.diet >= T.fleischDiet) return "fleisch";
+        if (g.diet <= T.pflanzDiet) return "pflanze";
+        return "alles";
     }
 
     // DAS FURCHT-GESETZ (Oekologie K3, 23.10., additiv — FURCHT_GESETZ wohnt nicht in VERHALTEN, VERHALTEN reist in PRESETS und
@@ -2046,6 +2136,12 @@
         }
         return r + FURCHT_GESETZ.fluchtWegJeRadius * B.r;
     }
+    // NAT = VERHALTEN.furcht. Liefert die Reichweite der Aura (m): in ihr steigt die Wariness mit der Naehe (1 − d/R). Die
+    // scheueste Natur ((2·0 − 1)·mutGewicht), unbedroht und ohne Erinnerung, erreicht fleeThreshold genau am fleeRadius — kein
+    // Wesen fuerchtet die Aura, wo es nicht flieht: R = fleeRadius / (1 − fleeThreshold / mutGewicht) = 14 / ⅔ = 21 m.
+    function auraReichM(NAT) {
+        return NAT.fleeRadius / (1 - NAT.fleeThreshold / NAT.mutGewicht);
+    }
     // d = fluchtDistanzM der Gattung (m), erinnert = furchtErinnert des Wesens, menace = die Bedrohung der Aura (bedrohung),
     // bond = die Bindung ∈ [0, 1]. Liefert die Fluchtdistanz vor dem Menschen JETZT (m; 0 = es flieht ihn nicht): erinnerte
     // Furcht und eine bedrohliche Aura weiten sie um fluchtJeFurcht je Einheit (wer geschlagen wurde und wer einen schnellen,
@@ -2067,10 +2163,20 @@
     // Fett dazwischen (an main 39,6 Ansaetze je Jagd, 20 von 60 Rissen). Mit dem Leib der gezeichneten Haut trifft es (24,5
     // Ansaetze, die Beute 6,4 → 4,2 m/s): unter 1,3 rissen vier Woelfe 55 von 60; mit dem Sehen der Tiere (w27-tiere-sicht, main
     // 2d5f4146) unter 1 noch 24 von 60 (an der Kante 0,4), unter 0,9 sind es 17 von 60 (0,8: 6).
-    var JAGD_GESETZ = Object.freeze({ dauerS: 45, ruheS: 120, wundExp: 0.9 });
+    // DIE AUFGABE IST EINE STRECKE (jagd-quote 2): der Jaeger gibt auf, wenn die Jagd so lange waehrt, wie sein Sprint fuer
+    // aufgabeM braucht (jagdDauerS) — die Hetze der Woelfe misst in der Schnee-Spur im Mittel 237 m auf das Reh (64 Angriffe),
+    // 76 m auf den Elch (252 Angriffe; die Autoren lesen darin Groesse und Wachsamkeit der Beute — Wikenros et al. 2009, Acta
+    // Theriol. 54:207); der Hirsch der Welt flieht wie das Reh, er stellt sich nicht.
+    // Die Pirsch zwischen den Hetzen zaehlt mit (die Uhr der Jagd, nicht ihr Weg). Fuer den Wolf (Sprint 7,5 m/s) 31,6 s; bis
+    // hier galt dauerS 45 s ohne Quelle: das Rudel riss in der Buehne jagdkreis 113 von 240 (0,47, Band 0,2–0,4).
+    var JAGD_GESETZ = Object.freeze({ aufgabeM: 237, ruheS: 120, wundExp: 0.9 });
     function wundTempo(hpAnteil, J) {
         var a = hpAnteil > 0 ? (hpAnteil < 1 ? hpAnteil : 1) : 0;
         return Math.pow(a, J.wundExp);
+    }
+    // sprint = der Sprint des Jaegers (m/s, unverwundet). Liefert die Dauer der Jagd (s), nach der er aufgibt.
+    function jagdDauerS(sprint, J) {
+        return sprint > 0 ? J.aufgabeM / sprint : 0;
     }
 
     // DER LEBENSRAUM (Tiere K4, 23.10., additiv — LEBENSRAUM_GESETZ wohnt nicht in VERHALTEN, der v7-Fingerabdruck bleibt): die
@@ -2111,6 +2217,20 @@
     function lebensraum(gattung, klasse, L) {
         var g = L.gattung[gattung];
         return g && g[klasse] ? g[klasse] * (L.haeufigkeit[gattung] || 0) : 0;
+    }
+    // DIE STOERUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, additiv): ein gebautes Werk senkt das Leben um sich, abklingend mit
+    // dem Abstand — die Zone des Einflusses menschlicher Bauten auf das Wild (Benitez-Lopez, Alkemade & Verweij 2010, Biol.
+    // Conserv. 143: 1307, Meta-Analyse von 49 Studien: Saeuger weniger bis ~5 km, Voegel bis ~1 km um Bauten und Wege; Rotwild
+    // meidet Haeuser auf 100–300 m am staerksten). tiefe ist die Senkung am Werk von der Grundflaeche flaecheRefM2 (ein Haus,
+    // ~100 m²), kleinere Werke wiegen nach ihrer Flaeche (ein Stuhl 2,6 m²: 1/40), viele addieren sich bis kappe; lambdaM die
+    // Abkling-Laenge (bei 1 km noch e^-2 = 14 % der Senkung am Werk), jenseits reichM nichts — die Frage kostet die Werke im
+    // Umkreis, nie die Welt. dM ≥ 0 der Abstand, flaecheM2 die Grundflaeche des Werks; Leser: der Stamm (`_werkStoerungAt`, das
+    // Leben `auraAt.lebendig`).
+    var STOERUNG_GESETZ = Object.freeze({ tiefe: 0.1, lambdaM: 500, reichM: 2500, flaecheRefM2: 100, kappe: 0.3 });
+    function stoerung(dM, flaecheM2, S) {
+        if (!(dM >= 0) || !(flaecheM2 > 0)) throw new Error("stoerung: Abstand " + dM + " m, Flaeche " + flaecheM2 + " m²");
+        if (dM >= S.reichM) return 0;
+        return S.tiefe * Math.min(1, flaecheM2 / S.flaecheRefM2) * Math.exp(-dM / S.lambdaM);
     }
     // DER DURST (Tiere K4, additiv): die Zeit seit dem letzten Trinken auf der Kreatur-Uhr durch durstS; ab 1 sucht das Tier
     // Wasser im Umkreis VERHALTEN.aufgaben.trinkSuchM und trinkt, dann ist er 0; fand es keines, sucht es nach suchPauseS
@@ -2835,15 +2955,26 @@
     // sie die Drift sehen und wenig Kraft zahlen; Fausch 1984), nie über haltMs (die Dauer-Schwimmleistung einer Bachforelle
     // ~1,5 m/s), nie im stehenden Wasser unter minMs. Je Stand glieder Fische, je Fisch sein Platz im Trupp (truppM, längs und
     // quer im Rahmen der Strömung). DIE RHEOTAXIS (fischSchritt): der Kopf steht GEGEN die Strömung am Ort des Fischs (positive
-    // Rheotaxis, Arnold 1974), gewendet mit wendeRad je s; der Leib pendelt um seinen Platz (pendelM, pendelHz) und schlägt mit
-    // dem Schwanz (schlagHz, schlagRad — die Gier des Bilds, nie die des Gesetzes). Ohne Strömung (See, Tümpel) zieht er seine
+    // Rheotaxis, Arnold 1974), gewendet mit wendeRad je s; der Leib pendelt um seinen Platz (pendelM, pendelHz) und schwimmt mit seiner
+    // Körperwelle (fischWelle, unten). Ohne Strömung (See, Tümpel) zieht er seine
     // Bahn ohne Richtung (kreisHz). DIE FLUCHT (fischFlucht): kommt der Spieler näher als fluchtM (der Schatten über dem Bach:
     // Forellen fliehen auf 3–6 m), schießt der Fisch mit fluchtMs längs des Laufs fort — stromauf oder stromab, auf der Seite,
     // auf der er steht —, bis wegM vom Spieler, und hält dort, Kopf wieder gegen die Strömung; nach ruheS kehrt er heim, wenn der
     // Spieler fort ist. Die Kosten hängen am Auge: Stände nur binnen nahM, die Ankunft an einem Lauf baut je Takt
     // höchstens zelleJeTakt Zellen. DER LEIB: eine Bachforelle (Salmo trutta, 0,3 m)
     // als Doppel-Keil (Oktaeder) der Ausdehnung groesse (x quer, y hoch, z längs; Farbe sRGB), tiefe = sein Anteil der
-    // Wassertiefe über dem Bett.
+    // Wassertiefe über dem Bett. DER FISCH FOLGT DEM PEGEL (front-leben, Karte 2 leben.wasser.netz S1: Fisch-Hub ≥ 0,8 ×
+    // Pegel-Hub): steigt der Spiegel um dh, steigt der Stand um tiefe × dh — mit 0,4 stand er in der unteren Säule und hob
+    // sich mit 0,38 des Pegels (GTX 5b36f69a); der Rücken bleibt eine Leib-Höhe unter dem Spiegel (stamm `_fischTiefeY`).
+    // DIE KÖRPERWELLE (leben.tiere.bewegung#2, 27.11., ersetzt den starren Schlag schlagHz 2,5 / schlagRad 0,1, der St = 0,107
+    // trug): der Leib schwimmt, indem eine Welle vom Kopf zum Schwanz läuft — die Auslenkung an der Stelle x (0 Kopf … 1 Schwanz)
+    // ist h(x) = L·(c0 + c1·x + c2·x²)·sin(φ − 2π·x/λ) mit der Hülle huelle (Videler 1993, Köhler: 0,02 L am Kopf, 0,01 L
+    // bei 0,2, 0,10 L am Schwanz), der Wellenlänge wellenL × L (karangiform λ ≈ L) und der Welle, die schneller läuft als der
+    // Fisch: c = U / schlupf (Schlupf 0,6–0,8, Videler 1993; Forellen 0,60 und 0,82). Die Frequenz ist f = c/λ, getragen vom Tempo
+    // U des Leibs DURCH das Wasser (der Kolk-Steher schwimmt mit der Strömung am Ort, der Fliehende mit seiner Flucht) —
+    // St = f·A/U = 2·h(1)/(schlupf·wellenL) = 0,286, im Band der Tiere 0,2–0,4 (Taylor, Nudds & Thomas 2003), gesetzt wird
+    // keine Zahl davon (fischWelle). Der Leib wird als glieder Doppel-Keile längs der Welle gezeichnet, jeder auf seiner Stelle
+    // und gedreht in die Tangente der Welle (fischLeib; Quer- und Hoch-Maß je Glied × groesse, das Glied ueberlapp × L/n lang).
     var FISCH_GESETZ = Object.freeze({
         zelleM: 6,
         anteil: 0.55,
@@ -2852,19 +2983,59 @@
         haltMs: 1.6,
         glieder: [1, 4],
         truppM: [1.6, 0.9],
-        tiefe: 0.4,
+        tiefe: 0.85,
         tempoMs: 0.7,
         wendeRad: 3,
         pendelM: 0.3,
         pendelHz: 0.07,
         kreisHz: 0.05,
-        schlagHz: 2.5,
-        schlagRad: 0.1,
+        welle: Object.freeze({ huelle: [0.02, -0.0825, 0.1625], wellenL: 1, schlupf: 0.7 }),
         flucht: Object.freeze({ fluchtM: 4.5, fluchtMs: 2.8, wegM: 10, ruheS: 8 }),
         nahM: 48,
         zelleJeTakt: 48,
-        leib: Object.freeze({ groesse: [0.06, 0.075, 0.3], farbe: 0x6b6a52 }),
+        leib: Object.freeze({ groesse: [0.06, 0.075, 0.3], farbe: 0x6b6a52, glieder: [0.75, 1, 0.8, 0.45], ueberlapp: 1.8 }),
     });
+    // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
+    // (st null ohne Tempo — der stehende Fisch schlägt nicht).
+    function fischWelle(U, F) {
+        var W = F.welle,
+            L = F.leib.groesse[2],
+            h = W.huelle;
+        var u = U > 0 ? U : 0,
+            lam = W.wellenL * L,
+            c = u / W.schlupf,
+            A = 2 * L * (h[0] + h[1] + h[2]),
+            hz = c / lam;
+        return { hz: hz, A: A, lambdaM: lam, cMs: c, st: u > 0 ? (hz * A) / u : null };
+    }
+    // Die Glieder des Leibs: f = der Fisch {x, y, z, gier, welle (φ, rad)}; schreibt out[3i … 3i+2] = x, z, Gier des Glieds i
+    // (0 am Kopf), die Mitte des Glieds auf der Welle (Blick +z, rechts = (cos Gier, −sin Gier)), seine Gier in der Tangente. Das
+    // Glied ist ueberlapp/n des Leibs lang; die Mitten liegen so, dass die Spitze des ersten den Kopf, die des letzten den
+    // Schwanz trifft (der gezeichnete Leib ist L lang).
+    function fischLeib(f, F, out) {
+        var W = F.welle,
+            h = W.huelle,
+            L = F.leib.groesse[2],
+            n = F.leib.glieder.length,
+            r = Math.min(0.5, F.leib.ueberlapp / (2 * n)),
+            k = 6.283185307179586 / W.wellenL,
+            sg = Math.sin(f.gier),
+            cg = Math.cos(f.gier),
+            phi = f.welle || 0;
+        for (var i = 0; i < n; i++) {
+            var x = n > 1 ? r + (i * (1 - 2 * r)) / (n - 1) : 0.5,
+                a = h[0] + h[1] * x + h[2] * x * x,
+                da = h[1] + 2 * h[2] * x,
+                q = phi - k * x,
+                y = L * a * Math.sin(q),
+                dydx = L * (da * Math.sin(q) - a * k * Math.cos(q)),
+                s = (0.5 - x) * L;
+            out[3 * i] = f.x + sg * s + cg * y;
+            out[3 * i + 1] = f.z + cg * s - sg * y;
+            out[3 * i + 2] = f.gier + Math.atan(-dydx / L);
+        }
+        return n;
+    }
     // proben = je Wurf der Zelle die Strömung dort (m/s) oder null (trocken, ohne Lauf). Liefert den Index des Stands (der Kolk:
     // die langsamste Stelle im haltbaren Band) oder −1.
     function fischStand(proben, F) {
@@ -2877,8 +3048,9 @@
         return best;
     }
     // f = der Fisch {x, y, z, gier, vx, vz}, ziel = {x, y, z} sein Platz (oder das Ziel der Flucht), w = die Strömung am Ort
-    // des Fischs {x, z} (m/s) oder null, eilt = er flieht, ph = sein Wurf (0..1), t = die Uhr der Welt, dt (s). Schreibt f;
-    // liefert die Gier des Bilds (Blick +z, mit dem Schwanzschlag).
+    // des Fischs {x, z} (m/s) oder null, eilt = er flieht, ph = sein Wurf (0..1), t = die Uhr der Welt, dt (s). Schreibt f —
+    // dazu f.tempo, sein Tempo durch das Wasser (der Weg des Leibs gegen die Strömung am Ort), und f.welle, die Phase seiner
+    // Körperwelle, die mit f = fischWelle(f.tempo).hz läuft (der erste Takt beginnt beim Wurf ph); liefert die Gier (Blick +z).
     function fischSchritt(f, ziel, w, eilt, ph, t, dt, F) {
         var dx = ziel.x - f.x,
             dz = ziel.z - f.z,
@@ -2888,6 +3060,15 @@
         f.x += dx * s;
         f.z += dz * s;
         f.y += (ziel.y - f.y) * Math.min(1, 2 * dt);
+        var ux = dt > 0 ? (dx * s) / dt : 0,
+            uz = dt > 0 ? (dz * s) / dt : 0;
+        if (w) {
+            ux -= w.x;
+            uz -= w.z;
+        }
+        f.tempo = Math.sqrt(ux * ux + uz * uz);
+        if (!(typeof f.welle === "number")) f.welle = ph * 6.283185307179586;
+        f.welle = (f.welle + 6.283185307179586 * fischWelle(f.tempo, F).hz * dt) % 6.283185307179586;
         var m = w ? Math.sqrt(w.x * w.x + w.z * w.z) : 0;
         var wunsch;
         if (eilt && d > 0.5) wunsch = Math.atan2(dx, dz);
@@ -2897,7 +3078,7 @@
         dg -= 6.283185307179586 * Math.round(dg / 6.283185307179586);
         var max = F.wendeRad * (eilt ? 3 : 1) * dt;
         f.gier += dg > max ? max : dg < -max ? -max : dg;
-        return f.gier + F.schlagRad * (eilt ? 2 : 1) * Math.sin(6.283185307179586 * F.schlagHz * (eilt ? 3 : 1) * t + ph * 97);
+        return f.gier;
     }
     // Das Ziel der Flucht: der Fisch (fx, fz) vor dem Spieler (px, pz), u = die Richtung des Laufs am Stand {x, z} (normiert)
     // oder null. Schreibt out {x, z}: wegM vom Spieler, längs des Laufs auf der Seite des Fischs (ohne Lauf radial fort).
@@ -4707,16 +4888,19 @@
         // der Brust, hinten unter dem Becken), jedes Fleisch-Teil trägt die Glied-Dicke der Art (D), der Unterarm,
         // das Schienbein und die Mittelhand sind kräftiger als im alten Stelzen-Bein (Unterarm ~0,08 W). Absolute
         // Lab-Zahlen tragen den Faktor k = H/2,4 (der Wolf behält seine Maße, jede andere Größe skaliert mit).
-        var Dp = Math.sqrt(A.bein.dicke),
-            Dd = A.bein.dicke * A.bein.distal,
+        // Die Schwere der Welt (deriveTierParams `beinQuer`, A ∝ g^0,80) trägt jedes Glied-Teil durch dieselben zwei Faktoren.
+        var bq = typeof P.beinQuer === "number" && isFinite(P.beinQuer) ? P.beinQuer : 1,
+            Dp = Math.sqrt(A.bein.dicke) * bq,
+            Dd = A.bein.dicke * A.bein.distal * bq,
             k = H / 2.4;
         // proximal (Schulter, Oberarm, Keule): √Dicke — die Masse liegt im Rumpf; distal (Unterarm, Schienbein,
         // Mittelhand): Dicke × distal der Art (der Hirsch trägt dünne, aber tragende Läufe, nie Stelzen).
+        // die Schwere macht das Fleisch dicker, nie länger: seine Achse längs des Knochens (sc[1]) teilt bq wieder heraus
         var sD = function (r, kl, sc) {
-            return s(r * Dp, kl, sc);
+            return s(r * Dp, kl, [sc[0], sc[1] / bq, sc[2]]);
         };
         var sU = function (r, kl, sc) {
-            return s(r * Dd, kl, sc);
+            return s(r * Dd, kl, [sc[0], sc[1] / bq, sc[2]]);
         };
         var boneD = function (r, len, kl) {
             return s(r * Dp, kl, [0.92, len / (2 * r * Dp), 0.92]);
@@ -5320,7 +5504,7 @@
             var socket = s(0.021 * H, "dunkel", [1.1, 1.12, 0.32]);
             socket.position.z = -0.004 * H;
             e.add(socket);
-            var ball = s(0.017 * H, "tierauge", [1.0, 1.0, 0.9]);
+            var ball = s(AUGE_BALL * H, "tierauge", [1.0, 1.0, 0.9]); // die Augenlänge des Leibs (SINNES_GESETZ, `augeDesLeibs`)
             e.add(ball);
             var pup = s(0.009 * H, "pupille", [0.8, 0.8, 0.5]);
             pup.position.z = 0.012 * H;
@@ -5519,6 +5703,210 @@
     // W8 — die Gestalten je Rezept (B2c): JEDE Gattung trägt GESTALTEN_JE_REZEPT Individuen (eine neue zählt mit).
     for (var _gid in PRESETS) PORTAL_RENDER_CONFIG.lod.budget.gestalten[_gid] = GESTALTEN_JE_REZEPT;
 
+    // ── DAS AUGE DER ART (auge-der-art; erleben.sinne.genom · gesehen · sicht): EINE Funktion aus dem Leib, keine Tabelle ──
+    // Der ZAPFEN-SATZ folgt dem Genom: die Gestalt der Dials wählt ihre Art (`artGewichte`, die stärkste), die Art ihr Taxon,
+    // das Taxon seine Opsine — Säuger zwei (SWS1 + LWS), Altweltaffe und Mensch drei, die Biene UV · Blau · Grün. Jede Kurve ist
+    // die A1-Schablone über ihrem λmax (Govardovskii et al. 2000, Vis. Neurosci. 17:509, α- und β-Bande); die Linse des
+    // Menschen sperrt unter 400 nm (Douglas & Jeffery 2014, Proc. R. Soc. B 281:20132995). Die SCHÄRFE trägt die Augenlänge
+    // des Leibs (2 · AUGE_BALL · H · kopf.gross, der Augapfel aus `bauTier`): Säuger nach der PGLS-Geraden ln cpd = 0,971 ·
+    // ln AL − 1,045 (Verhalten, n = 42, r² 0,353 — Veilleux & Kirk 2014, Brain Behav. Evol. 83:43, Tab. 1), der Mensch ohne
+    // Summation in der Fovea: RMF · √D / 2, RMF = 2π · 0,643 · AL / 360 mm/° (k tagaktiv, ebd. nach Pettigrew et al. 1988),
+    // D = 199 000 Zapfen/mm² (Curcio et al. 1990, J. Comp. Neurol. 292:497). Die FARBE einer Fläche im Rezeptorraum: der Stoff
+    // trägt kein Spektrum, also das fundamentale Metamer seines sRGB (Cohen & Kappauf 1982, Am. J. Psychol. 95:537 — die
+    // Kombination der Menschen-Zapfen, die der Mensch als genau dieses sRGB sieht; der Wirt reicht seine linear-sRGB → LMS
+    // `lms`), je Zapfen auf Weiß gestellt (von Kries). Der ABSTAND zweier Flächen in Unterscheidungs-Schritten (`sinnSchritte`):
+    // ln-Fänge mit dem Rauschen ω = 0,05 je Klasse, kein Fang unter ω — die FARBE in den n − 1 Gegenfarben (das Rausch-Modell,
+    // Vorobyev & Osorio 1998, Proc. R. Soc. B 265:351, Gl. 3/4: bei gleichem ω der Teil der ln-Differenzen quer zur Hell-Achse,
+    // ΔS² = Σ(Δfᵢ − Δf̄)² / ω²) und die HELLE im längsten Zapfen allein (|Δf_lang| / ω: die S-Zapfen tragen nichts zur
+    // Leuchtdichte, Eisner & MacLeod 1980, J. Opt. Soc. Am. 70:121; der Hell-Kanal der Säuger und der Biene ist der lange
+    // Zapfen, Kelber, Vorobyev & Osorio 2003, Biol. Rev. 78:81), beide gepoolt (√(Farbe² + Helle²)). Bis auge-farbe zählte jede
+    // Klasse ihre ln-Differenz für sich: die Helle stand in jeder Klasse noch einmal als Farbe, der S-Fang des Hirschs trug
+    // Leuchtdichte — Orange und Grün GLEICHER Leuchtdichte lagen im Hirsch-Auge 26,4 ↔ 45,7 Schritte vom Boden (das Warn-Orange
+    // der Jäger, das der Hirsch nicht von Grün trennt: 296,9 ↔ 387,1 m). Die ENTDECKUNG: ein Ziel der Breite w steht auf der
+    // Auflösungs-Grenze β₀ = 1/(2 · cpd) Grad nur mit vollem Kontrast (Weiß gegen die Rauschgrenze im SELBEN Abstand: alle
+    // Klassen gleich weit, keine Farbe, die Helle ln(1/ω)/ω); darunter wächst die Schwelle mit 1/Fläche (Riccò 1877) —
+    // D = w / tan(β₀ · √(ΔS_voll/ΔS)), ab ΔS ≤ 1 ungesehen. Ein Taxon ohne eigene Messung erbt das nächste verwandte und sagt
+    // es (`verwandt`).
+    var AUGE_BALL = 0.017; // × H × kopf.gross — der Radius des Augapfels im Kopf-Baum (`bauTier` buildEye)
+    var SINNES_GESETZ = Object.freeze({
+        taxa: Object.freeze({
+            canidae: Object.freeze({ zapfen: [429, 555], quelle: "Neitz, Geist & Jacobs 1989, Vis. Neurosci. 3:119 (Hund)" }),
+            ursidae: Object.freeze({ zapfen: [429, 555], verwandt: "canidae", quelle: "ungemessen — Caniformia wie die Hunde" }),
+            cervidae: Object.freeze({ zapfen: [455, 537], quelle: "Jacobs et al. 1994, J. Comp. Physiol. A 174:551 (Weißwedelhirsch)" }),
+            haplorhini: Object.freeze({ zapfen: [419, 531, 558], fovea: true, linseNm: 400, quelle: "Bowmaker & Dartnall 1980, J. Physiol. 298:501" }),
+            apis: Object.freeze({ zapfen: [344, 436, 556], facette: true, quelle: "Peitsch et al. 1992, J. Comp. Physiol. A 170:23" }),
+        }),
+        // die Art des Gesetzbuchs → ihr Taxon (Wolf und Fuchs Canidae, Bär Ursidae, Hirsch Cervidae); mensch/biene für die Leser
+        art: Object.freeze({ wolf: "canidae", fox: "canidae", bear: "ursidae", deer: "cervidae", mensch: "haplorhini", biene: "apis" }),
+        saeuger: Object.freeze({ steigung: 0.971, achse: -1.045 }),
+        fovea: Object.freeze({ k: 0.643, zapfenMm2: 199000 }),
+        omega: 0.05,
+        bandNm: Object.freeze([300, 700, 5]),
+    });
+    // die A1-Schablone (Govardovskii et al. 2000): Empfindlichkeit eines Pigments mit Maximum lm (nm) bei l (nm), 1 im Maximum
+    function sinnKurve(lm, l) {
+        var x = lm / l,
+            a = 0.8795 + 0.0459 * Math.exp(-((lm - 300) * (lm - 300)) / 11940);
+        var alpha = 1 / (Math.exp(69.7 * (a - x)) + Math.exp(28 * (0.922 - x)) + Math.exp(-14.9 * (1.104 - x)) + 0.674);
+        var lb = 189 + 0.315 * lm,
+            bb = -40.5 + 0.195 * lm;
+        return alpha + 0.26 * Math.exp(-((l - lb) / bb) * ((l - lb) / bb));
+    }
+    function sinnKurven(T) {
+        var B = SINNES_GESETZ.bandNm,
+            K = [];
+        for (var i = 0; i < T.zapfen.length; i++) {
+            var z = [];
+            for (var l = B[0]; l <= B[1]; l += B[2]) z.push(T.linseNm && l < T.linseNm ? 0 : sinnKurve(T.zapfen[i], l));
+            K.push(z);
+        }
+        return K;
+    }
+    function sinnInv3(m) {
+        var a = m[0][0], b = m[0][1], c = m[0][2], d = m[1][0], e = m[1][1], f = m[1][2], g = m[2][0], h = m[2][1], i = m[2][2]; // prettier-ignore
+        var A = e * i - f * h,
+            Bq = f * g - d * i,
+            C = d * h - e * g,
+            det = a * A + b * Bq + c * C;
+        return [
+            [A / det, (c * h - b * i) / det, (b * f - c * e) / det],
+            [Bq / det, (a * i - c * g) / det, (c * d - a * f) / det],
+            [C / det, (b * g - a * h) / det, (a * e - b * d) / det],
+        ];
+    }
+    // DER FANG eines Taxons: Zeilen-Matrix n × 3, linear-sRGB → Zapfen-Fänge (Weiß = 1 je Zapfen), über das fundamentale
+    // Metamer R = Hᵀ (H Hᵀ)⁻¹ t (H die Menschen-Zapfen über dem Band, t die Fänge, die der Mensch für dieses sRGB trägt); dazu
+    // das BILD (3 × 3, linear-sRGB → linear-sRGB): die Fänge der Art auf die Zapfen des Menschen gelegt — zwei Klassen als
+    // Blau-Gelb (S → S, L → L und M), drei des Menschen gleich, die Biene als Falschfarbe (Grün → L, Blau → M, UV → S).
+    var _sinnFangSpeicher = {};
+    function augeFang(taxon, lms) {
+        var T = SINNES_GESETZ.taxa[taxon];
+        if (!T || !lms) return null;
+        var schl = taxon + "|" + lms.join(",");
+        if (_sinnFangSpeicher[schl]) return _sinnFangSpeicher[schl];
+        // H in der Reihe der Zeilen von lms (L, M, S); die Zapfen des Gesetzes stehen aufsteigend (S, M, L) — bis zur Umkehr
+        // las jede fremde Art Blau mit ihrem langen und Gelb mit ihrem kurzen Zapfen (der Hund sah das Gras violett, den Himmel
+        // oliv), nur der Mensch hob die Vertauschung in sich selbst auf
+        var H = sinnKurven(SINNES_GESETZ.taxa.haplorhini).reverse(),
+            S = sinnKurven(T),
+            N = H[0].length;
+        var dot = function (u, v) {
+            for (var s = 0, k = 0; k < N; k++) s += u[k] * v[k];
+            return s;
+        };
+        var HHt = H.map(function (u) { return H.map(function (v) { return dot(u, v); }); }); // prettier-ignore
+        var tw = lms.map(function (z) { return z[0] + z[1] + z[2]; });
+        var h1 = H.map(function (u) { for (var s = 0, k = 0; k < N; k++) s += u[k]; return s; }); // prettier-ignore
+        // K = (H Hᵀ)⁻¹ · diag(H·1 / tw) · lms: die Menschen-Fänge, so gestellt, dass Weiß das flache Spektrum ist
+        var I = sinnInv3(HHt),
+            K = [0, 1, 2].map(function (r) {
+                return [0, 1, 2].map(function (j) {
+                    for (var s = 0, q = 0; q < 3; q++) s += I[r][q] * (h1[q] / tw[q]) * lms[q][j];
+                    return s;
+                });
+            });
+        var SHt = S.map(function (u) { return H.map(function (v) { return dot(u, v); }); }); // prettier-ignore
+        var fang = SHt.map(function (z) {
+            var zeile = [0, 1, 2].map(function (j) { return z[0] * K[0][j] + z[1] * K[1][j] + z[2] * K[2][j]; }); // prettier-ignore
+            var w = zeile[0] + zeile[1] + zeile[2];
+            return zeile.map(function (x) { return x / w; });
+        });
+        // DIE ORDNUNG DER FÄNGE (fail-closed): die Klasse des kürzesten Gipfels fängt Blau am stärksten, die des längsten mehr
+        // Rot und Grün als Blau — sonst bricht das Gesetz beim Namen, ehe ein Bild oder eine Entdeckung es liest
+        var f0 = fang[0],
+            fn = fang[fang.length - 1];
+        if (!(f0[2] > f0[0] && f0[2] > f0[1]) || !(fn[0] + fn[1] > fn[2]))
+            throw new Error("SINNES_GESETZ: die Fänge von " + taxon + " folgen nicht der Ordnung der Zapfen (kurz → Blau, lang → Rot/Grün)");
+        // die Klassen (aufsteigend) auf die Zapfen des Menschen in der Reihe von lms (L, M, S): drei umgekehrt; zwei als Blau-Gelb
+        // nach Viénot, Brettel & Mollon 1999 (Color Res. Appl. 24:243): lang → L, kurz → S, und M liegt in der EBENE, die das
+        // sRGB-Blau und -Gelb in lms aufspannen (Normale n = lms·Blau × lms·Gelb, Weiß liegt darin) — jedes Bild der zwei Klassen
+        // ist R = G, Himmel blau, Gras gelb-oliv. Bis hier stand M = L: die Richtung des reinen S-Fangs, der Himmel des Hundes violett
+        var P = [[0, 0, 1], [0, 1, 0], [1, 0, 0]]; // prettier-ignore
+        if (fang.length === 2) {
+            var lb = [lms[0][2], lms[1][2], lms[2][2]],
+                ly = [lms[0][0] + lms[0][1], lms[1][0] + lms[1][1], lms[2][0] + lms[2][1]],
+                n = [lb[1] * ly[2] - lb[2] * ly[1], lb[2] * ly[0] - lb[0] * ly[2], lb[0] * ly[1] - lb[1] * ly[0]];
+            if (!(Math.abs(n[1]) > 1e-9)) throw new Error("SINNES_GESETZ: die Blau-Gelb-Ebene von lms trägt kein M (" + n.join(", ") + ")");
+            P = [[0, 1], [(-n[2] * tw[2]) / (n[1] * tw[1]), (-n[0] * tw[0]) / (n[1] * tw[1])], [1, 0]]; // prettier-ignore
+        }
+        var L = sinnInv3(lms),
+            bild = [0, 1, 2].map(function (r) {
+                return [0, 1, 2].map(function (j) {
+                    for (var s = 0, q = 0; q < 3; q++)
+                        for (var c = 0; c < fang.length; c++) s += L[r][q] * tw[q] * P[q][c] * fang[c][j];
+                    return s;
+                });
+            });
+        return (_sinnFangSpeicher[schl] = Object.freeze({ taxon: taxon, kanaele: fang.length, fang: fang, bild: bild }));
+    }
+    // die Schärfe (Zyklen je Grad) eines Auges der Länge achseMm; das Facetten-Auge trägt sie über den Augen-Abstand (null)
+    function augeSchaerfe(taxon, achseMm) {
+        var G = SINNES_GESETZ,
+            T = G.taxa[taxon];
+        if (!T || T.facette || !(achseMm > 0)) return null;
+        if (T.fovea) return (((2 * Math.PI * G.fovea.k * achseMm) / 360) * Math.sqrt(G.fovea.zapfenMm2)) / 2;
+        return Math.exp(G.saeuger.achse) * Math.pow(achseMm, G.saeuger.steigung);
+    }
+    // DIE SCHRITTE (das EINE Abstands-Gesetz, Kopf oben): d die ln-Fang-Differenzen je Klasse, aufsteigend (S … lang) — die Farbe
+    // quer zur Hell-Achse in den n − 1 Gegenfarben, die Helle im längsten Zapfen, gepoolt
+    function sinnSchritte(d) {
+        var w = SINNES_GESETZ.omega,
+            n = d.length,
+            m = 0,
+            c = 0;
+        for (var i = 0; i < n; i++) m += d[i] / n;
+        for (var j = 0; j < n; j++) c += (d[j] - m) * (d[j] - m);
+        var h = d[n - 1];
+        return Math.sqrt(c + h * h) / w;
+    }
+    // der Abstand zweier linear-sRGB-Flächen im Rezeptorraum eines Fangs, in Unterscheidungs-Schritten
+    function augeAbstand(F, a, b) {
+        var w = SINNES_GESETZ.omega,
+            d = [];
+        for (var i = 0; i < F.fang.length; i++) {
+            var z = F.fang[i],
+                qa = Math.max(w, z[0] * a[0] + z[1] * a[1] + z[2] * a[2]),
+                qb = Math.max(w, z[0] * b[0] + z[1] * b[1] + z[2] * b[2]);
+            d.push(Math.log(qa / qb));
+        }
+        return sinnSchritte(d);
+    }
+    // die Entdeckungsdistanz (m) eines Ziels der Breite breiteM mit dem Abstand dS (Schritte) für ein Auge der Schärfe cpd, DURCH
+    // DIE LUFT der Welt: der Abstand fällt mit der Strecke wie der Kontrast (Koschmieder, dS·e^{−β·d}; β die Extinktion der EINEN
+    // Luft am Auge in 1/m, 0 = Vakuum) — entdeckt ist, was bei d noch über 1 Schritt trägt und dessen Fläche bei d die
+    // Riccò-Schwelle hält: der größte solche Abstand (weit(dS·e^{−β·d}) − d fällt monoton, Halbierung). Bis auge-der-art 2 sah
+    // jedes Auge durch Vakuum: der Hirsch den Spieler auf 1,2 km, der Mensch den Hirsch auf 9,7 km, bei Sonne wie im Sturm.
+    function augeEntdeckung(cpd, breiteM, dS, kanaele, beta) {
+        if (!(beta >= 0)) throw new Error("augeEntdeckung: die Extinktion der Luft fehlt (" + beta + ")");
+        if (!(kanaele >= 1)) throw new Error("augeEntdeckung: die Klassen des Auges fehlen (" + kanaele + ")");
+        if (!(cpd > 0) || !(breiteM > 0) || !(dS > 1)) return 0;
+        // der volle Kontrast im SELBEN Gesetz: Weiß (jeder Fang 1) gegen die Rauschgrenze (jeder Fang ω) — bis auge-farbe stand
+        // hier √n · ln(1/ω)/ω, die Summe des alten Abstands
+        var w = SINNES_GESETZ.omega,
+            voll = sinnSchritte(new Array(kanaele).fill(Math.log(1 / w))),
+            b0 = Math.PI / 180 / (2 * cpd);
+        var weit = function (s) {
+            return breiteM / Math.tan(b0 * Math.sqrt(Math.max(1, voll / s)));
+        };
+        var hi = beta > 0 ? Math.min(weit(dS), Math.log(dS) / beta) : weit(dS),
+            lo = 0;
+        if (weit(dS * Math.exp(-beta * hi)) >= hi) return hi;
+        for (var i = 0; i < 40; i++) {
+            var m = (lo + hi) / 2;
+            if (weit(dS * Math.exp(-beta * m)) >= m) lo = m;
+            else hi = m;
+        }
+        return lo;
+    }
+    // DAS AUGE DES LEIBS: aus den Tier-Parametern (`deriveTierParams`) und der Größe des Leibs (skala, 1 = das Rezept) das
+    // Taxon, die Augenlänge (mm) und die Schärfe — dieselben Zahlen, die `bauTier` zum Augapfel formt
+    function augeDesLeibs(P, skala, lms) {
+        var A = artGestalt(P),
+            taxon = SINNES_GESETZ.art[A.art];
+        var achseMm = 2 * AUGE_BALL * P.size * A.kopf.gross * MASSSTAB.meterJeEinheit * (skala > 0 ? skala : 1) * 1000;
+        return { art: A.art, taxon: taxon, achseMm: achseMm, cpd: augeSchaerfe(taxon, achseMm), fang: augeFang(taxon, lms) };
+    }
+
     // ── DIE TREFFER-ZONE JE GLIED (Welle L 06.10., additiv) ──
     // Das Treffer-Volumen eines Tiers sind seine Glieder (die Teile aus bauTier, dieselben Anker wie die
     // Fern-Kapseln); jedes Glied trägt die Zone der Prüfstand-Tafel (schmiede ARENA.zonen). Der Rumpf ("wolf",
@@ -5577,6 +5965,8 @@
         ANATOMIE_SOLL: ANATOMIE_SOLL,
         GANG_GESETZ: GANG_GESETZ,
         GANG_FOLGE: GANG_FOLGE,
+        gangBand: gangBand,
+        gangArt: gangArt,
         gangSchritt: gangSchritt,
         gangFuss: gangFuss,
         gangBecken: gangBecken,
@@ -5611,18 +6001,23 @@
         verbandZug: verbandZug,
         rudelPlatz: rudelPlatz,
         temperamentDerGattung: temperamentDerGattung,
+        kostDerGattung: kostDerGattung,
         FURCHT_GESETZ: FURCHT_GESETZ,
         bedrohung: bedrohung,
         furchtErinnert: furchtErinnert,
         furchtOrt: furchtOrt,
         fluchtRadius: fluchtRadius,
+        auraReichM: auraReichM,
         fluchtDistanz: fluchtDistanz,
         JAGD_GESETZ: JAGD_GESETZ,
         wundTempo: wundTempo,
+        jagdDauerS: jagdDauerS,
         LEBENSRAUM_GESETZ: LEBENSRAUM_GESETZ,
         bodenKlasse: bodenKlasse,
         bodenKlasseAm: bodenKlasseAm,
         lebensraum: lebensraum,
+        STOERUNG_GESETZ: STOERUNG_GESETZ,
+        stoerung: stoerung,
         lebensraumWahl: lebensraumWahl,
         DURST_GESETZ: DURST_GESETZ,
         durst: durst,
@@ -5658,6 +6053,8 @@
         fischStand: fischStand,
         fischSchritt: fischSchritt,
         fischFlucht: fischFlucht,
+        fischWelle: fischWelle,
+        fischLeib: fischLeib,
         BESTAEUBER_GESETZ: BESTAEUBER_GESETZ,
         bestaeuberAktiv: bestaeuberAktiv,
         bestaeuberBesuch: bestaeuberBesuch,
@@ -5684,5 +6081,13 @@
         fellStreu: fellStreu,
         TREFFER_ZONE: TREFFER_ZONE,
         trefferZone: trefferZone,
+        AUGE_BALL: AUGE_BALL,
+        SINNES_GESETZ: SINNES_GESETZ,
+        sinnKurve: sinnKurve,
+        augeFang: augeFang,
+        augeSchaerfe: augeSchaerfe,
+        augeAbstand: augeAbstand,
+        augeEntdeckung: augeEntdeckung,
+        augeDesLeibs: augeDesLeibs,
     };
 })(typeof self !== "undefined" ? self : globalThis);

@@ -24,6 +24,7 @@ const F_KLANG_REGEN = "Welle 5 Klang — Regen = UMWELT.stimmen.regen aus dem ra
 const F_SLOPE = "Welle L — vier Proben im Leib-Rahmen (_slopeProben, _standSicht)";
 const F_GROB_TOR = "Integration L — das Grob-Tor liest den Leib (_trefferErreichbar)";
 const F_K11 = "K11 — die eigene Uniform des Lichts des Auges (ein Platz des Licht-Pools)";
+const F_EINFRIEDUNG = "mauer-im-stoff — Mauer und Zaun im Satz der Einfriedung (_einfriedungLege, der Bau-Stoff der Welt)";
 const FORBIDDEN = [
     ["tickPhoenixDeath", "W1a — der Tod ist feld-nativ (_playerDeathRespawn)"],
     ["triggerPhoenixDeath", "W1a"],
@@ -372,6 +373,16 @@ const FORBIDDEN = [
     ["_stlWegeEnsurePool", "V18.530 — _stlZaunEnsurePool"],
     ["_stlWegeDisposePool", "V18.530 — _stlWegeDispose (Zaun-Pool + Wege-Karte)"],
     ["state.stlWege", "V18.530 — state.stlZaun / state.wegeKarte"],
+    // mauer-im-stoff: Stadtmauer und Zaun zeichnen im Satz der Einfriedung (der Bau-Stoff der Welt, die Gestalt aus fachwerk
+    // `mauerNetz` · `zaunNetz`) — die Kiste mit Instanz-Farbe und ihre zwei Pools fielen
+    ["_stlZaunAddStrip", F_EINFRIEDUNG],
+    ["_stlZaunEnsurePool", F_EINFRIEDUNG],
+    ["_stlMauerEnsurePool", F_EINFRIEDUNG],
+    ["_stlStreifen", F_EINFRIEDUNG],
+    [".stlZaun", F_EINFRIEDUNG],
+    [".stlMauer", F_EINFRIEDUNG],
+    ['"siedlung-zaun"', F_EINFRIEDUNG],
+    ['"siedlung-mauer"', F_EINFRIEDUNG],
     ["wk.formen", "Integration 05.10. — wk.siedlungen (Formen je Siedlung, Hülle)"],
     ["Math.max(f.ex, f.ez)", "Integration 05.10. — _wegeFormRadius: die Diagonale des gedrehten Kastens"],
     ["kronendach: Object.freeze", "Integration 05.10. — _fernFarbeTeile (Art × kronenSchatten), uSeasonMul"],
@@ -460,6 +471,8 @@ const FORBIDDEN = [
     ["neugierStoppM", "Welle LF rudel — die Neugier hält am Paar-Raum", ["tetrapoda-core.js"]],
     ["scentProbeM", "Welle LF rudel — die Witterung wählt die Beute an der Nase", ["tetrapoda-core.js"]],
     ["this._scentAt(cx + probeStep", "Welle LF rudel — kein Gradient der Witterung"],
+    ["S.minDirectional", "witterung-windab — die Witterung ist eine Fahne windab, gegen den Wind 0 (kein Rest-Sockel)"],
+    ["S.windFactor", "witterung-windab — die Fahne liest das Tempo des Winds (σ, v(θ)), kein Richtungs-Faktor"],
     ["fleeSpeedBoost", "Welle LF rudel — die Flucht ist der Sprint der Gestalt", ["tetrapoda-core.js"]],
     ["strikeRange", "Welle LF kampf — der Biss ist der Ansprung (_kreaturBissReich)", ["tetrapoda-core.js"]],
     ["pirschStoppM", "Welle LF kampf — die Hetze hält in der Weite des Ansprungs", ["tetrapoda-core.js"]],
@@ -603,6 +616,15 @@ const FORBIDDEN = [
     ["buildFog", "D8 — der Nebel des Labors", ["worlds/portale/porta.js"]],
     ["['fog',", "D8 — der Regler fog (Bodennebel) der Tore", ["porta-core.js", "worlds/portale/porta.js"]],
     ["MG.march", "D8 — der 12-Schritt-March der Membran (MEMBRAN_GESETZ.film)", ["worlds/portale/porta.js"]],
+    // fachwerk-buehne (mensch.bau.bauen#1): das Labor zeichnet auf der EINEN Bühne (AnazhHuelle.studio) — sein Licht, seine Uhr,
+    // sein Loop und die GLSL-Blende der Dorf-Stufen fielen mit dem r128
+    ["setZeit(", "fachwerk-buehne — die Tageszeiten des Labors (die Uhr ist die der Bühne)", ["worlds/fachwerk/fachwerk.js"]],
+    ["_LAB_JE_CD", "fachwerk-buehne — das Herdfeuer des Labors als Punktlicht", ["worlds/fachwerk/fachwerk.js"]],
+    ["new THREE.HemisphereLight", "fachwerk-buehne — das Licht des Labors (die Bühne trägt das Licht der Welt)", ["worlds/fachwerk/fachwerk.js"]],
+    ["new THREE.PointLight", "fachwerk-buehne — das Herdfeuer des Labors", ["worlds/fachwerk/fachwerk.js"]],
+    ["dorfBlend", "fachwerk-buehne — die Dither-Blende der Dorf-Stufen (r128-GLSL über onBeforeCompile)", ["worlds/fachwerk/fachwerk.js"]],
+    ["renderer.clippingPlanes", "fachwerk-buehne — der Schnitt ist die ClippingGroup der Anatomie", ["worlds/fachwerk/fachwerk.js"]],
+    ["requestAnimationFrame(frame)", "fachwerk-buehne — der Loop ist der Takt der Bühne (S.takt)", ["worlds/fachwerk/fachwerk.js"]],
     ["_torPanorama", "D8 — das Host-Panorama der eigenen Welt (Spike); das Ziel kommt aus der Ziel-Welt"],
     ["_torPanoMal", "D8 — die Würfel-Würfe der Heimat (Spike); die Ziel-Welt rendert sich selbst"],
     ["_torPanoKamera", "D8 — die sechs Kameras des Host-Panoramas (Spike)"],
@@ -837,6 +859,10 @@ const FORBIDDEN = [
     // foundry-halten — DER CACHE HÄLT NICHTS ÜBER SEINE LESER HINAUS: der Ruhe-Deckel (jeder Untätige 60 s über seinen letzten
     // Leser hinaus, bis 64 MB) fiel; ein losgelassener Körper fällt im nächsten Takt, ein Leser ohne Senke nach der Gnade einer Hülle
     ...["_foundryRuheDeckel", "FOUNDRY_RUHE_BYTES", "_foundryRuheMs"].map((t) => [t, "foundry-halten — der Cache hält nichts über seine Leser hinaus (_foundryOhneLeser)"]), // prettier-ignore
+    // sonnenbahn — DIE LICHT-SCHÄFTE SIND KEIN STELLGLIED: ihr Pegel ist Licht (`GODRAY.pegel` × Gate × Sicht, `_loopRender`); der
+    // Hebel des Reglers fiel (er sparte zwischen 0 und 0,8 nichts und pumpte die Mess-Wiese um 0,14 EV mit der Bildzeit)
+    ["nachtGrad", "sonnenbahn — das Nacht-Auge steht im letzten Anker der EINEN Tag-Achse (GRENZGROESSE, −18°), keine eigene Tiefe"],
+    ...["_godrayScale", "PERF_GODRAY_MAX"].map((t) => [t, "sonnenbahn — der Pegel der Schäfte ist Licht, nie Last (GODRAY.pegel)", ["scripts/playtest.cjs", "scripts/diag-post-kette.cjs"]]), // prettier-ignore
 ].map(([token, fiel, auch]) => ({ token, fiel, auch }));
 
 // Die Wald-Nischen-Tafel des Gesetzbuchs (phyto-core FOREST_SPECIES): der Mammut des Labors ist in der Welt
@@ -1617,7 +1643,8 @@ const BELICHTUNG_TEILER = [
     ["_erscheinung", 1, "bild-kosten.js — der EINE Mechanismus der Klasse Erscheinung: Bildwert ÷ k, vor dem Auge der Nacht"],
     ["_nachtAuge", 1, "bild-kosten.js — das Auge der Nacht liest die LEUCHTDICHTE des vor-belichteten Bilds (L × k ÷ k) an seiner Stäbchen-Schwelle"],
     // KORREKTUR (die Daten-Leser): seit a3663ef5f teilt die Kette dreimal, die Zeile nannte 1 — die Wand stand ROT am Kopf
-    ["_ensurePostProcessing", 3, "bild-kosten.js — das Ende der Post-Kette nimmt die Vor-Belichtung zurück (÷ k) an BEIDEN Ausgaben (aus · farbsicht), die Tonkurve des Renderers belichtet; die Differenz des lokalen Kontrasts steht in L (÷ k), sonst wüchse ihr Term mit k²"],
+    // auge-der-art: die dritte Ausgabe `auge` (u.augeBild × gesehen ÷ k) teilt wie farbsicht — vier Teiler
+    ["_ensurePostProcessing", 4, "bild-kosten.js — das Ende der Post-Kette nimmt die Vor-Belichtung zurück (÷ k) an DREI Ausgaben (aus · farbsicht · auge: das Bild durch die Zapfen einer Art, auge-der-art), die Tonkurve des Renderers belichtet; die Differenz des lokalen Kontrasts steht in L (÷ k), sonst wüchse ihr Term mit k²"],
     ["_rueckstrahlPass", 1, "bild-schatten.js — der Rückstrahl liest das Szenen-Ziel als Strahldichte zurück, ÷ das k seines Schreibens (kBild)"],
     // KORREKTUR (die Daten-Leser): seit a3663ef5f liest der Spiegel zweimal zurück, die Zeile nannte 1 — die Wand stand ROT am Kopf
     ["_spiegelPass", 2, "bild-sicht.js — der Spiegel-Pass liest das Szenen-Ziel als Strahldichte zurück, ÷ kBild: am Treffer (vier Abgriffe) und am Himmel des Bilds"],
@@ -1890,8 +1917,9 @@ function scanNormalWand(srcRoh) {
 //       byte-alt weiter);
 //   (b) eine Fehler-Variable `window.__…Error` (der Fehler wandert in ein Fach, das kein Spiel-Leser liest);
 //   (c) ein AUSSTATTUNGS-WENN: der Bau fragt, ob TSL (THREE.TSL, im Stoff T · _T · TSL …) ein Glied trägt. Der Vendor ist
-//       gepinnt (three-bootstrap importiert three/tsl ganz, gate:vendor-anker), ein fehlendes Glied bricht beim ersten Ruf
-//       mit seinem Namen; das Wenn machte daraus einen Stoff ohne seinen Knoten;
+//       gepinnt (three-bootstrap reicht den Namensraum der Engine, gate:vendor-anker „DIE TÜR DER TSL“ nennt jedes Glied, das
+//       die Welt liest und die Tür nicht reicht — r184 fängt den Wurf eines Stoff-Baus selbst und zeichnet ihn leer); das Wenn
+//       machte daraus einen Stoff ohne seinen Knoten;
 //   (d) ein NULL-KNOTEN: ein Knoten-Bauer, dessen Ergebnis ein Stoff in einen `…Node` setzt, gibt null zurück, oder sein
 //       Aufrufer setzt den Knoten nur unter Wenn.
 // Stoff-Bau = jede Methode, die TSL liest (ein Bezeichner aus THREE.TSL oder ein Parameter T/TSL, der TSL-Knoten baut);
@@ -3109,14 +3137,17 @@ function ortsName(code, i) {
 // Dorf) steht NUR im Haushalt (spec/profiband/haushalt.json, gelesen über scripts/lib/welt-orte.cjs `messort`) — und
 // ein gefallener Platz nirgends mehr. Zwei Zahlen-Literale, die ihn nennen (x, dann z binnen 60 Zeichen, Code ohne
 // Kommentare), sind eine Abschrift, gleich in welcher Form und ob die Datei setzt: `stelle(x, z)`, `umstellen(x, z)`,
-// `const X = x, Z = z`, die Blick-Tabelle einer Linse.
+// `const X = x, Z = z`, die Blick-Tabelle einer Linse. Ein Ort der Reise (`reise`, kultur-aus-klima) steht in SEINER Welt: sein
+// Stand ist die Landung des Orts (gelaende-core `ortLandung`, 0, 0), ein Gesetz, kein Platz der Heimat — er nennt keine Abschrift.
 const MESSORT_GEFALLEN = [[-900, -850]]; // die Mess-Wiese bis K55
+// Ein Platz ist EIN Paar, gleich wie viele Orte auf ihm stehen (die Wiese und ihr gehobenes Auge `wiese-auge`).
 function messortPaare() {
     const h = jsonLesen("spec/profiband/haushalt.json");
-    return h.messorte
-        .filter((o) => !o.anker && !o.bank && Array.isArray(o.spieler))
+    const paare = h.messorte
+        .filter((o) => !o.anker && !o.bank && !o.reise && Array.isArray(o.spieler))
         .map((o) => o.spieler)
         .concat(MESSORT_GEFALLEN);
+    return [...new Map(paare.map((p) => [p.join("/"), p])).values()];
 }
 const zahlRe = (v) => String.raw`(?<![\w.])` + String(v).replace(/[.]/g, String.raw`\.`) + String.raw`(?![\d.])`;
 function scanOrtsWand(dateien) {

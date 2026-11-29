@@ -16,7 +16,9 @@ var __weltLicht = (function () {
         );
 
     // DIE TAFELN DER EINEN ATMOSPHÄRE (D3, Hillaire 2020; `atmoTafeln`): Größen (Texel) und Marsch-Schritte. Transmittance
-    // 256×64 und Ψ_ms 32×32 je Medium, die Himmels-Sicht 192×108 je Stufe der Sonne, die Umgebung 128×64 (Equirekt, PMREM).
+    // 256×64 und Ψ_ms 64×32 je Medium (cos Sonnen-Zenit quadratisch dicht um den Horizont wie die Bestrahlungs-Tafel: bei −5°
+    // ein Texel 1,15° statt 3,6° — die Dämmerung knickt nirgends, licht-stetig), die Himmels-Sicht 192×108 je Stufe der Sonne,
+    // die Umgebung 128×64 (Equirekt, PMREM).
     // mediumStufe: die Stufe des Mediums im Logarithmus der Extinktion (`_atmoMediumJetzt`) — 2 % halten den Zenit-Durchlass
     // der klaren Luft (Aerosol-Tiefe 0,18) unter einer 8-bit-Stufe; ein Übergang klar → Sturm (Faktor 13) sind 130 Stufen.
     // flug: so viele Stufen darf das Medium wandern, solange die Tafel im Flug ist (`_waagrechtIrradianz`) — der steilste Anstieg im
@@ -26,7 +28,7 @@ var __weltLicht = (function () {
         mediumStufe: 0.02,
         flug: 8,
         durchlass: Object.freeze([256, 64]),
-        mehrfach: Object.freeze([32, 32]),
+        mehrfach: Object.freeze([64, 32]),
         himmel: Object.freeze([192, 108]),
         umgebung: Object.freeze([128, 64]),
         bestrahlung: Object.freeze([65, 1]),
@@ -55,22 +57,18 @@ var __weltLicht = (function () {
     // PBR Neutral), `zielKarte` das k·L der 18-%-Karte, das DIESE Kurve auf Mittelgrau legt (sRGB 118; `kartenEichung(kurve, 0)`
     // in scripts/lib/licht-linsen.cjs rechnet es nach). `min` ist nur die Wand gegen ein entartetes Licht. `steigung` ist die
     // Kompensations-Steigung des Tags (1 = volle Adaption, 0 = feste Blende), `stufen` die Knoten [Grad, Stufen] der Tag-Achse
-    // für Dämmerung und Nacht, `gleitung` [oben, unten] das Band, in dem die Kamera von der Steigung auf sie gleitet; `nachtGrad`
-    // (S7) die Tiefe der Sonne, in der das Nacht-Auge der Post-Kette ganz steht. Die Messungen stehen am Stamm (bild-himmel.js).
-    // DER NACHT-KNOTEN (`nachtKnotenE`, w28-nacht-licht): die weiteste Blende der Kamera — ihr Lichtmesser liest nie weniger als die
-    // Beleuchtungsstärke der Vollmond-Nacht des Gesetzes (Welt-Einheiten, wie `_waagrechtIrradianz`), darunter steht die Belichtung,
-    // und das Bild fällt mit dem Licht (UE: die Untergrenze der Auto-Belichtung, Min EV100). Bis w28-nacht-licht normierte sie JEDES
-    // Licht auf die Karte −2,17 Stufen: die Nacht war ein abgedunkelter Tag — Wände ohne Quelle so hell wie die Gasse unter der
-    // Laterne (Stadt 00 Uhr, Radeon: Wand 107 : angestrahlt 138 Luma, 1,75 : 1 linear), 00 Uhr kaum dunkler als 20 Uhr. Der Wert ist
-    // E des Vollmonds im Zenit (`MOND_E` 0,462, k 1,85): der hohe Mond trägt die Karte auf die Stufe der Nacht (Mitternacht,
-    // Dorf: E 0,54, k 1,59), unter dem Knoten (tiefer Mond, Wald, Wolke) fällt das Bild. Mit dem halben Knoten (0,231) öffnete die
-    // Kamera am tiefen Mond bis k 3,7–4,8: die Wand unter der Laterne stand um 20 Uhr heller als am Mittag (Y 0,395, Radeon). Bis w28-nacht-bilanz stand er auf dem
-    // gemessenen Licht von main (0,68: Mond + das Sternen-Licht als Füllung E 0,30, `STERNENLICHT`); unter dem Knoten steht die
-    // Kamera — fällt das Licht (der Mond tiefer am
-    // Himmel), fällt das Bild, und Laterne, Fenster und Feuer tragen die Nacht. Der Knoten wächst vom Horizont bis zum Ende der bürgerlichen
-    // Dämmerung (`nachtKnotenGrad`, −6°: die Nacht der Tag-Achse ist ganz) logarithmisch ein — dort trägt das Dämmerlicht
-    // (`nachtHimmel`) so viel wie der Vollmond. Bis w28-nacht-bilanz wuchs er erst von −6° bis −20° ein: am tiefen Mond (05 Uhr,
-    // Sonne −15°) öffnete die Kamera auf k 3,9–4,8, und die Laterne überstrahlte ihre Wand.
+    // für Dämmerung und Nacht, `gleitung` [oben, unten] das Band, in dem die Kamera von der Steigung auf sie gleitet. Das Nacht-Auge der Post-Kette
+    // steht ganz im letzten Anker der EINEN Tag-Achse (`GRENZGROESSE`, astronomische Nacht −18°, USNO): darunter streut keine Sonne
+    // mehr in den Himmel (sonnenbahn: die eigene Tiefe −32° ließ es im Sommer am Anker nachts bei 0,72). Die Messungen am Stamm.
+    // DER BODEN DES MESSERS (`nachtKnotenE` × der Mond der Stunde, licht-stetig): die weiteste Blende der Kamera — ihr Lichtmesser
+    // liest nie weniger als das Licht des Vollmonds ohne Wolken-Decke zu DIESER Stunde, E des Monds im Zenit (`MOND_E`) × der Sinus
+    // seiner Höhe × sein Durchlass (`belichtung`, das sechste Wort); darunter steht die Belichtung, und das Bild fällt mit dem Licht
+    // (UE: die Untergrenze der Auto-Belichtung, Min EV100) — Wald, Wolke, Gasse ohne Laterne. Unter offenem Himmel folgt die Kamera
+    // dem Mond, wie die REF es misst (spec/farbe/tag-ref.json, USNO Circular 171: −20° 0,096 lx und −90° 0,397 lx stehen beide auf
+    // −2,17 Stufen), und Laterne, Fenster und Feuer tragen die Nacht (der Messer liest ihren Pool am Bild, `_poolAmBild`). Bis licht-stetig
+    // war der Boden der Mond im Zenit, ab −6° fest (0,26 lx): die Dämmerung der Tafeln (0,43–0,52 Dekaden je Grad, wie Brown 1952)
+    // fiel um −8,6° unter ihn, und das Bild der Wiese fiel mit dem Licht — gerechnet 3 EV in 2,5° (GTX 1feab29c: Tafeln + Mond
+    // 0,37 lx bei −8,6°, 0,03 lx bei −12°); um 05 Uhr (Mond 18°, 0,056 lx) stand das Bild 2,2 EV unter Mitternacht.
     // DIE EINE SKALA (licht-eine-skala): 1 Welt-Einheit Licht = `EINHEIT_LX` lx Beleuchtungsstärke bzw. cd/m² Leuchtdichte —
     // der Maßstab, in dem die Sonne geeicht steht (spec/farbe/tag-ref.json: 117 970 lx bei 75° Sonnenhöhe; die Welt trägt dort
     // waagrecht 7,33 Einheiten — Sonne 6,01 + Himmel 1,41 bei 74,2° gerechnet 7,42). JEDE Quelle trägt ihren physikalischen
@@ -93,8 +91,9 @@ var __weltLicht = (function () {
         gleitung: Object.freeze([12, 8]),
         stufen: Object.freeze([Object.freeze([10, -0.87]), Object.freeze([-20, -2.17])]),
         nachtKnotenE: MOND_E,
-        nachtKnotenGrad: -6,
-        nachtGrad: -32,
+        // DIE NACHT DER REF: E der waagrechten Fläche am Knoten der Nacht (`stufen` −20° → −2,17), der Bezug, gegen den der Messer
+        // die Leuchten des Orts wiegt (`_poolAmBild`). Quelle: USNO Circular 171 (Janiczek & DeYoung 1987, nach Brown 1952) — 0,0963 lx bei −20°, der Vollmond gegenüber
+        nachtRefE: 0.0963 / EINHEIT_LX,
         // DER WEG ZU WEISS (nacht-lichter): über Bild-Weiß zieht die Kurve den Ton zu seinem größten Kanal — `kappe` ist der höchste
         // Anteil (weit über Weiß), `stufen` die Stufen über Weiß, nach denen die Hälfte erreicht ist — im QUADRAT der Stufen: am Knie
         // (Weiß) steigt der Weg ohne Knick (gate:post-kette KNIE). Gebunden an das Feuer: der KERN (3 000 K bei k 20 000) hält mit 0,14
@@ -112,14 +111,21 @@ var __weltLicht = (function () {
     // weiß (gate:post-kette (j2), GTX 1050). Dieser Zug FIEL ganz (am Bild entschieden: eine Grenze 0,012 statt 0 änderte
     // Herd, Dorf-Nacht und Sonnen-Scheibe nicht sichtbar). Ein grauer Eingang bleibt grau: die Eichung der Karte und jede
     // Rückrechnung am Grau gelten weiter; der Tag steht zahlengleich (Wiese Mittag Luma 89,88 = 89,88).
+    // DER FUSS AM SCHLÜSSEL (sonnenbahn 3, Entscheid des Koordinators 25.11.): der Fuß liest die Farbe an der Belichtung des
+    // Schlüssels (k ÷ 2^n, die Karte auf `zielKarte` ohne die Stufen der Tag-Achse), die Stufen n (`belichtungNachFuss`, die Uniform
+    // `tonStufen`) kommen HINTER ihm, die Schulter danach — der Fuß gehört zum Schlüssel, die Schulter zum Schirm. Am Tag (n = 0)
+    // dieselbe Funktion Zahl für Zahl (× 1). Bis hier legte die Kurve den Fuß an das ganze k: die Nacht (n −2,17) stand mit ihrem
+    // Median im Eingang 0,035 ganz im Fuß, jede Blende des Bodens wurde zwei — S0, GTX 1050, Mond 22°: Luma 4 lag 1,31 Blenden unter
+    // dem Median, abgesoffen im Licht 5,6 % (die Kurve aus dem Licht der Lampen 7,5 %, die Gerade durch den Median 0,0 %).
     function tonKurve(THREE, B = BELICHTUNG) {
         const T = THREE.TSL;
         const S = B.schulter;
         const d = 1 - S;
+        const F = tonStufen(THREE);
         return T.Fn(([farbe, k]) => {
             const c = farbe.mul(k).toVar();
-            const x = T.min(c.r, T.min(c.g, c.b));
-            c.subAssign(T.select(x.lessThan(0.08), x.sub(x.mul(x).mul(6.25)), 0.04));
+            const x = T.min(c.r, T.min(c.g, c.b)).mul(F.teil);
+            c.subAssign(T.select(x.lessThan(0.08), x.sub(x.mul(x).mul(6.25)), 0.04).mul(F.mal));
             const spitze = T.max(c.r, T.max(c.g, c.b));
             const ueber = spitze.greaterThanEqual(S);
             const p = spitze.max(S);
@@ -139,6 +145,23 @@ var __weltLicht = (function () {
     // der Post-Kette (`_vorBelichtung`), gate:post-kette.
     function deckeln(T, rgb, B = BELICHTUNG) {
         return rgb.mul(T.float(B.deckel).div(T.max(rgb.r, T.max(rgb.g, rgb.b)).max(B.deckel)));
+    }
+    // DIE STUFEN HINTER DEM FUSS als Uniform der EINEN Kurve (EINE je Seite: jeder Renderer und jeder Leser der Kurve liest sie):
+    // `n` die Zahl, `mal` = 2^n und `teil` = 2^−n ihre Uniformen — gebaut mit der ersten Kurve (`tonKurve` reicht THREE; ein Leser
+    // ohne Kurve, der Wirt einer Linse im Rechen-Raum, trägt nur die Zahl). Geschrieben NUR von den Schreibern der Belichtung
+    // (`tonStufenSetzen`: die Welt in `_dayNightApplyBelichtung`, die Bühne in `buehne`), mit der Belichtung im selben Zug.
+    const _tonStufen = { n: 0, mal: null, teil: null };
+    function tonStufen(THREE) {
+        const F = _tonStufen;
+        if (THREE && !F.mal) [F.mal, F.teil] = [THREE.TSL.uniform(2 ** F.n), THREE.TSL.uniform(2 ** -F.n)];
+        return F;
+    }
+    // die Stufen bei der Sonnenhöhe e (Sinus, wie `belichtung`) — am Tag genau 0 (die Uniformen 1 und 1)
+    function tonStufenSetzen(e, B = BELICHTUNG) {
+        const F = _tonStufen;
+        F.n = belichtungNachFuss((Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI, B);
+        if (F.mal) [F.mal.value, F.teil.value] = [2 ** F.n, 2 ** -F.n];
+        return F.n;
     }
     // DER EINE SETZER: die Kurve in die Tafel des Renderers (einmal je Renderer) und auf seinen Platz
     const _tonKurveAn = new WeakSet();
@@ -177,8 +200,7 @@ var __weltLicht = (function () {
     // DAS STERNEN-LICHT (w28-nacht-bilanz) — der Nachthimmel ohne Mond (Luftleuchten und Sterne) im Maß der REF der Kamera
     // (spec/farbe/tag-ref.json, USNO Circular 171: der Nachthimmel 0,0005 lx neben dem Vollmond, zusammen 0,397 lx): `r/g/b` der
     // Ton des Gesetzes (`ATMO_GESETZ.nacht.himmel`, auf Luma 1), `leuchtdichte` seine Zenit-Leuchtdichte in Welt-Einheiten —
-    // 0,0005 lx ÷ `EINHEIT_LX`, durch π (die Halbkugel); `daemmer` das Dämmerlicht am Ende der bürgerlichen Dämmerung (die REF:
-    // 3 lx bei −6°). Bis licht-eine-skala standen beide als Anteile des Mondes im Maßstab der Nacht. Bis hier trug der Himmel die Zahl des
+    // 0,0005 lx ÷ `EINHEIT_LX`, durch π (die Halbkugel). Bis licht-eine-skala stand es als Anteil des Mondes im Maßstab der Nacht. Bis hier trug der Himmel die Zahl des
     // Gesetzes als Leuchtdichte (Luma 0,095, E 0,30 neben dem Mond 0,43 — das 510-Fache dieses Maßes): GEMESSEN (Radeon, Dorf,
     // 00 Uhr, main 3552f058, Ausgabe-Y) trug es die Wand ohne Quelle zu 72 % (0,0279 → 0,0078 ohne es; ohne die ganze Umgebung
     // 0,0011, ohne Ambient 0,0161, ohne Himmel-Boden 0,0222, ohne Mond 0,0199) und den Himmel zu 90 % (0,0860 → 0,0082: grau
@@ -192,20 +214,76 @@ var __weltLicht = (function () {
                 g: n[1] / y,
                 b: n[2] / y,
                 leuchtdichte: 0.0005 / EINHEIT_LX / Math.PI,
-                daemmer: 3 / EINHEIT_LX / Math.PI,
             };
         })(KERN.ATMO_GESETZ.nacht.himmel)
     );
     // DER HIMMEL DER NACHTSEITE OHNE MOND je Sonnenhöhe (Zenit-Leuchtdichte, Welt-Einheiten; `achse` die EINE Tag-Achse): das
-    // Sternen-Licht, wie die Sterne erscheinen (1 − Dämmerung), und DAS DÄMMERLICHT — die blaue Stunde: die Kuppel nach
-    // Sonnenuntergang, die in der Welt der gestauchten Nacht (der Mond 1/13 der Sonne statt 1/400 000) kein Strahl der Tafeln
-    // trägt. Es blendet mit dem Kanal der Nacht ein (`nacht`: 0 über dem Horizont, 1 bei −6°), trägt am Ende der
-    // bürgerlichen Dämmerung so viel wie der Vollmond im Zenit (`daemmer`; die REF: 3 lx bei −6°, gleich dem Vollmond bei −8°)
-    // und fällt mit der Dämmerung der Tag-Achse bis −18° auf 0, während der Mond steigt. Die tiefe Nacht trägt es nie.
-    const DAEMMER_ENDE = tagAchse(Math.sin((-6 * Math.PI) / 180)).daemmerung;
+    // Sternen-Licht, wie die Sterne erscheinen (1 − Dämmerung). DIE DÄMMERUNG TRAGEN DIE TAFELN (licht-stetig): ihr Himmel unter
+    // dem Horizont fällt 0,43–0,52 Dekaden je Grad (gemessen am Messer, GTX 1feab29c, Wiese: 96 lx bei −3,6°, 11 lx −5,8°, 2,1 lx
+    // −7,2°, 0,37 lx −8,6°) — wie die Natur (Brown 1952 in USNO Circular 171: 3 lx bei −6°, 0,008 lx bei −12°, rund 0,4 Dekaden je
+    // Grad). Bis licht-stetig lag darauf ein zweites Dämmerlicht (3 lx bei −6°, linear in der Dämmerung der Tag-Achse bis −18° auf
+    // 0): bei −12° trug es 1,3 lx statt 0,008 und fiel im letzten Schritt der Uhr vor −18° ganz — das Bild sprang dort bis
+    // 1,89 EV (GTX 1feab29c, Wiese 0,2 → 0,202 +1,75 EV). Die tiefe Nacht trägt der Mond.
     function nachtHimmel(achse) {
-        const d = Math.max(0, Math.min(1, achse.daemmerung));
-        return STERNENLICHT.leuchtdichte * (1 - d) + STERNENLICHT.daemmer * achse.nacht * Math.min(1, d / DAEMMER_ENDE);
+        return STERNENLICHT.leuchtdichte * (1 - Math.max(0, Math.min(1, achse.daemmerung)));
+    }
+    // DIE LICHTGLOCKE (nacht-gasse-licht) — DER NACHT-SOCKEL DES HIMMELS ÜBER DEM ORT, ein eigener Term neben dem Sternen-Licht:
+    // was die Leuchten des Orts nach oben werfen, streut in DERSELBEN Luft zum Auge zurück (Einfach-Streuung wie Garstang 1986,
+    // PASP 98:364, „Model for artificial night-sky illumination“). Je Quelle `[I, s]` — ihre Lichtstärke in cd (die Leuchte des
+    // Gesetzes strahlt nach oben wie nach unten) und ihr waagrechter Abstand zum Auge in m — die Zenit-Leuchtdichte
+    // L = I · ∫ β(z) p(Θ) T(z) (1 + 2 ρ cos ψ) ÷ (s² + z²) dz über die Höhe z: β die Streuung der Luft des Gesetzes (foundry-core
+    // `ATMO_GESETZ`: Rayleigh `luft.betaRayleigh` mit `rayleighH`; der Dunst der klaren Luft — Koschmieder −ln(`kontrast`) ÷
+    // `sichtKlarM` über dem Rayleigh — × `mieAlbedo` mit `luft.skalenHoeheM`), p die Phase (Rayleigh 3 ÷ 16π · (1 + cos² Θ),
+    // Henyey-Greenstein `mieG`; cos Θ = −z ÷ √(s² + z²): das Licht geht hinauf, der Blick hinab), T der Durchlass hinauf und
+    // zurück, ρ der Boden der Atmosphäre (`ATMO_BODEN`: was der Boden unter der Leuchte nach oben zurückwirft, Lambert, cos ψ =
+    // z ÷ √(s² + z²)). Gerechnet im Logarithmus der Höhe (`GLOCKE.schritte` Mittelpunkte von s ÷ 100 bis 60 km) → cd/m², EINMAL
+    // je Luft als Tafel über den Abstand (`GLOCKE.s`, `GLOCKE.stufen` Stufen im Logarithmus; dazwischen log-log, J ~ 1/s) — die
+    // Wahl der Leuchten (40 Quellen) kostet so ein Nachschlagen je Quelle statt 6 ms Integral. Nicht gerechnet: das Fenster
+    // (sein Licht geht waagrecht hinaus) und die Wolke (unter der Decke wirft sie die Glocke vielfach zurück). Bezug: der klare
+    // Stadthimmel 1,1·10⁻² cd/m² (Jechow u. a. 2020), der Himmel ohne Leuchten das Sternen-Licht oben (1,6·10⁻⁴).
+    // `stufe`: die Glocke der Welt steht in Viertel-Stufen (EV) — die Himmels-Sicht zeichnet nur, wenn sie eine Stufe wandert.
+    const GLOCKE = Object.freeze({ schritte: 48, s: Object.freeze([1, 20000]), stufen: 64, stufe: 0.25 });
+    function glockeKern(s, G) {
+        const L = G.luft;
+        const bR = L.betaRayleigh;
+        const bD = Math.max(0, -Math.log(L.kontrast) / L.sichtKlarM - bR);
+        const [hR, hD, g] = [G.rayleighH, L.skalenHoeheM, G.mieG];
+        const rho = lumaVon(ATMO_BODEN);
+        // die optische Tiefe von 0 bis z (senkrecht)
+        const tau = (z) => bR * hR * (1 - Math.exp(-z / hR)) + bD * hD * (1 - Math.exp(-z / hD));
+        const [a, b] = [Math.log(s / 100), Math.log(60000)];
+        const du = (b - a) / GLOCKE.schritte;
+        let J = 0;
+        for (let i = 0; i < GLOCKE.schritte; i++) {
+            const z = Math.exp(a + (i + 0.5) * du);
+            const d = Math.hypot(s, z);
+            const c = -z / d; // cos Θ
+            const pR = (3 / (16 * Math.PI)) * (1 + c * c);
+            const pD = (1 - g * g) / (4 * Math.PI * (1 + g * g - 2 * g * c) ** 1.5);
+            const streu = bR * Math.exp(-z / hR) * pR + bD * G.mieAlbedo * Math.exp(-z / hD) * pD;
+            const T = Math.exp(-tau(z) * (1 + d / z));
+            // dz = z · du (der Logarithmus der Höhe)
+            J += (streu * T * (1 + 2 * rho * (z / d)) * z * du) / (d * d);
+        }
+        return J;
+    }
+    const glockeTafeln = new WeakMap();
+    function lichtGlocke(quellen, G = KERN.ATMO_GESETZ) {
+        let t = glockeTafeln.get(G);
+        if (!t) {
+            const [a, b] = GLOCKE.s.map(Math.log);
+            t = { a, du: (b - a) / GLOCKE.stufen, lnJ: new Float64Array(GLOCKE.stufen + 1) };
+            for (let i = 0; i <= GLOCKE.stufen; i++) t.lnJ[i] = Math.log(glockeKern(Math.exp(a + i * t.du), G));
+            glockeTafeln.set(G, t);
+        }
+        let summe = 0;
+        for (const [I, s] of quellen) {
+            if (!(I > 0)) continue;
+            const x = Math.max(0, Math.min(GLOCKE.stufen, (Math.log(Math.max(GLOCKE.s[0], s)) - t.a) / t.du));
+            const i = Math.min(GLOCKE.stufen - 1, Math.floor(x));
+            summe += I * Math.exp(t.lnJ[i] + (x - i) * (t.lnJ[i + 1] - t.lnJ[i]));
+        }
+        return summe;
     }
     // DIE GPU-LEINE (Welt `_gpuLeineFrei`, Bühne `buehneZeichnet`): höchstens so viele Bilder zugleich auf der GPU unterwegs — mehr
     // ist nur Eingabe-Verzug (gemessen 04.10.: 600 ms bei ≈ 10 Frames in der Schlange), nie mehr Durchsatz.
@@ -383,20 +461,48 @@ var __weltLicht = (function () {
             const dMin = float(RT).sub(r);
             const dMax = rho.add(H);
             const xmu = d.sub(dMin).div(max(dMax.sub(dMin), 1e-4));
-            const t = texture(rtT.texture, vec2(subUv(xmu, Z.durchlass[0]), subUv(rho.div(H), Z.durchlass[1]))).level(
+            const tau = texture(rtT.texture, vec2(subUv(xmu, Z.durchlass[0]), subUv(rho.div(H), Z.durchlass[1]))).level(
                 float(0)
             ).rgb;
-            return select(amBoden(r, mu), vec3(0), t);
+            return select(amBoden(r, mu), vec3(0), exp(tau.negate()));
         };
+        // DIE TAFELN MISCHEN IM LOGARITHMUS (licht-stetig): das Licht der Dämmerung fällt exponentiell mit der Sonnenhöhe (0,4–0,5
+        // Dekaden je Grad, Brown 1952 / USNO Circular 171), der Filter der GPU mischt zwei Texel linear. Ψ_ms trug 32 Texel linear
+        // über cos Sonnen-Zenit — um den Horizont 3,6° weit, die Luft unten im Schatten der Erde lebt dort allein von ihm: linear im
+        // Licht gemischt, knickte das Himmelslicht an jedem Texel (Sonne −5,38°: das Bild stieg je 0,002 der Uhr 0,82, dann 1,67 EV,
+        // Radeon 7ef6fb25 — Täter-Pass „Himmel“ +0,49 → +1,05; im Logarithmus gemischt blieb der Knick der Steigung, wiese Uhr 0,766
+        // −0,10 EV, GTX f53f05ea — darum liegt Ψ_ms quadratisch dicht um den Horizont, `msLage`). Die Durchlass-Tafel trägt die
+        // optische Tiefe τ (der Filter mischt sie linear, exakt für das exponentielle Gesetz) und Ψ_ms den Logarithmus über dem Boden
+        // ihrer Ablage (`MS_LOG`, bei der kleinsten Stufe des Halb-Floats); ihr EINER Leser (`durchlass`, `mehrfach`) kehrt die Ablage um.
+        // Dasselbe Gesetz mischt die Bestrahlungs-Tafel auf der CPU (`bestrahlung`).
+        // DER BODEN DER ABLAGE IST EINE ZAHL DES HALB-FLOATS (nachthimmel-einig): ln 2^−24 = −16,6355 liegt zwischen zwei Stufen der
+        // Tafel (−16,640625 und −16,625); D3D schneidet zur Null (−16,625), der Leser las e^−16,625 − 2^−24 = 6,24e-10 statt 0 —
+        // Licht jeder Quelle im Erdschatten. Nachts ohne Mond wiegt die Sonne E0 ÷ Sternen-Licht = 2,63e8 (`tafelEinheit`): die
+        // Himmels-Sicht trug 5,6e-9 Welt-Einheiten Dämmerung bei −22,08°, 20 % über dem Sternen-Licht des Orts (Radeon 12029279:
+        // Umgebung 3,288e-8 gegen 2,740e-8; ohne die Sonne 2,728e-8). Der Boden ist darum −16,625 selbst: Ψ = 0 liegt GENAU auf
+        // ihm (der Schreiber klemmt, sein Boden einen Hauch darunter), und der Leser zieht einen Hauch mehr ab — 2^−14 deckt den
+        // Fehler von exp und log der GPU (≤ 36 ULP, WGSL) in beiden Rundungen.
+        // Quelle: USNO Circular 171 (Brown 1952) — unter −18° trägt die Sonne kein Licht mehr zum Himmel, die astronomische Nacht
+        const MS_LOG = -16.625;
+        const MS_BODEN = Math.exp(MS_LOG);
+        const MS_HAUCH = 2 ** -14;
+        // die Lage von cos Sonnen-Zenit in Ψ_ms (u ∈ [0, 1]): quadratisch um den Horizont, μ = c·|c| mit c = 2u − 1 — dieselbe Lage
+        // wie die Bestrahlungs-Tafel (`bestrahlung`); `passMehrfach` legt jeden Texel an ihre Umkehr
+        const msLage = (mus) => mus.sign().mul(mus.abs().min(1).sqrt()).add(1).mul(0.5);
         // Ψ_ms in Zeilen LINEAR in der Höhe (Hillaire): die zweite Zeile liegt bei 3,2 km. Quadratisch (w = √(h/H), Zeilen bei 0,
         // 0,10, 0,42, 0,94 km — w4-ferne-blau, Duv −0,001 am Horizont) löste die Grenzschicht des Dunsts auf und hob im dichten
         // Dunst des Regens das Licht des Himmels: das Regenbild stieg über das der Sonne (werkbank licht --naesse, Radeon: Wiese
         // 0,966 → 1,012, Dorf 0,951 → 1,050; gate:naesse:echt ROT) — heil-w4-ferne-blau.
         const mehrfach = (h, mus) =>
-            texture(
-                rtMS.texture,
-                vec2(subUv(mus.add(1).mul(0.5), Z.mehrfach[0]), subUv(h.div(RT - RG), Z.mehrfach[1]))
-            ).level(float(0)).rgb;
+            max(
+                exp(
+                    texture(
+                        rtMS.texture,
+                        vec2(subUv(msLage(mus), Z.mehrfach[0]), subUv(h.div(RT - RG), Z.mehrfach[1]))
+                    ).level(float(0)).rgb
+                ).sub(MS_BODEN * (1 + MS_HAUCH)),
+                vec3(0)
+            );
         const phaseR = (nu) =>
             nu
                 .mul(nu)
@@ -440,12 +546,13 @@ var __weltLicht = (function () {
                 const hi = max(sqrt(t.mul(t).add(r.mul(mu).mul(t).mul(2)).add(r.mul(r))).sub(RG), 0);
                 tau.addAssign(ext(hi).mul(dt));
             });
-            return vec4(exp(tau.negate()), 1);
+            return vec4(tau, 1); // die optische Tiefe: `durchlass` liest exp(−τ)
         });
         // ── Ψ_ms: je (cos Sonnen-Zenit, Höhe) die Mehrfachstreuung (Hillaire Gl. 5–9), 8 × 8 Richtungen, Boden = die Erde (`ATMO_ERDE`) ──
         const passMehrfach = Fn(() => {
             const q = uv();
-            const mus = ausUv(q.x, Z.mehrfach[0]).mul(2).sub(1).toVar();
+            const cMs = ausUv(q.x, Z.mehrfach[0]).mul(2).sub(1).toVar();
+            const mus = cMs.mul(cMs.abs()).toVar();
             const h = max(ausUv(q.y, Z.mehrfach[1]).mul(RT - RG), 0.001).toVar();
             const r = h.add(RG).toVar();
             const sun = vec3(sqrt(max(float(1).sub(mus.mul(mus)), 0)), mus, 0).toVar();
@@ -507,7 +614,11 @@ var __weltLicht = (function () {
                 Fsum.addAssign(F);
             });
             const fms = Fsum.div(64);
-            return vec4(Lsum.div(64).div(max(fms.oneMinus(), vec3(1e-4))), 1);
+            // der Logarithmus über dem Boden der Ablage (`MS_LOG`, nie darunter): `mehrfach` liest exp(x) − Boden
+            return vec4(
+                max(T.log(max(Lsum.div(64).div(max(fms.oneMinus(), vec3(1e-4))), vec3(0)).add(MS_BODEN * (1 - MS_HAUCH))), vec3(MS_LOG)),
+                1
+            );
         });
         // ── die Himmels-Sicht: Richtung ↔ Texel (Azimut absolut, Breite quadratisch um den Horizont des Auges) ──
         const horizontEl = () => T.acos(float(RG).div(U.hKm.add(RG))).negate();
@@ -648,7 +759,8 @@ var __weltLicht = (function () {
         // EINHEIT DES LICHTS wie die Tafeln: das Licht jetzt (E0 · Tönung) trägt jeder ihrer Leser je Bild (`_umgebungLicht`) ──
         const passUmgebung = Fn(() => vec4(himmelJeLicht(umgebungRichtung(uv()).toVar()), 1));
         // ── DIE BESTRAHLUNGS-TAFEL (S7): je Texel eine Sonnenhöhe e (quadratisch dicht um den Horizont, e = c·|c|) und die
-        // Bestrahlung einer waagrechten Fläche durch den Himmel dieser Sonne, je Einheit E0 — derselbe Marsch wie die Himmels-
+        // Bestrahlung einer waagrechten Fläche durch den Himmel dieser Sonne, je Einheit E0 — unter dem Horizont im Maß der
+        // Dämmerung (`tafelMass`) —, derselbe Marsch wie die Himmels-
         // Sicht über die obere Halbkugel (kosinus-gewichtet, `ATMO_LUT.richtungen`); der letzte Texel trägt das Sternen-Licht je
         // Einheit `nachtE`. Gezeichnet je Medium und Höhe des Auges, EINMAL zurückgelesen (`_himmelsTafelLesen`): die CPU kennt
         // den Himmel jeder Stunde synchron (`_himmelsBestrahlung`), nie eine Lesung nach der Malung.
@@ -665,17 +777,25 @@ var __weltLicht = (function () {
             const mus = clamp(c.mul(c.abs()), -1, 1).toVar();
             const sonne = select(stern, vec3(0, -1, 0), vec3(sqrt(max(float(1).sub(mus.mul(mus)), 0)), mus, 0)).toVar();
             const nacht = select(stern, float(1), float(0)).toVar();
+            // DAS MASS DER DÄMMERUNG (`tafelMass`, unten): unter dem Horizont wiegt die Quelle ihr Maß — der Marsch ist linear in ihr,
+            // der Texel liegt im Maß ab; über dem Horizont und im Sternen-Texel 1
+            const mass = select(mus.lessThan(0), T.exp2(clamp(mus, -TAFEL_MASS.tiefe, 0).mul(-TAFEL_MASS.stufenJeSinus)), float(1)).toVar();
             const E = vec3(0).toVar();
             Loop({ start: 0, end: NT * NP, type: "float", name: "k" }, ({ k }) => {
                 const a = k.div(NP).floor();
-                const ct = sqrt(float(1).sub(a.add(0.5).div(NT))).toVar();
+                // DIE RINGE DER DÄMMERUNG: steht die Sonne unter dem Horizont, liegt das Licht des Himmels in einem Band über ihm —
+                // die Ringe dort gleich im Raumwinkel (cos θ linear, Gewicht 2 · cos θ: 2,4° · 7,2° · 12° …) statt gleich in der
+                // Bestrahlung (der unterste bei 11,8°); über dem Horizont und im Sternen-Texel wie bisher (Gewicht 1)
+                const q = a.add(0.5).div(NT).toVar();
+                const ct = select(mus.lessThan(0), q, sqrt(float(1).sub(q))).toVar();
+                const ring = select(mus.lessThan(0), ct.mul(2), float(1));
                 const sv = sqrt(max(float(1).sub(ct.mul(ct)), 0)).toVar();
                 const phi = k
                     .sub(a.mul(NP))
                     .add(0.5)
                     .mul((2 * PI) / NP)
                     .toVar();
-                E.addAssign(marsch(vec3(sv.mul(phi.cos()), ct, sv.mul(phi.sin())).toVar(), [{ dir: sonne }], nacht));
+                E.addAssign(marsch(vec3(sv.mul(phi.cos()), ct, sv.mul(phi.sin())).toVar(), [{ dir: sonne, gewicht: mass }], nacht).mul(ring));
             });
             return vec4(E.mul(PI / (NT * NP)), 1);
         });
@@ -722,6 +842,18 @@ var __weltLicht = (function () {
     // Tag-Achse (`stufen`, linear in h zwischen den Knoten, außen gehalten); dazwischen linear in h gemischt. `B` die Eichung (die
     // Welt reicht ihre, `AnazhRealm.BELICHTUNG` — an ihr spielen die Linsen ihre Täter ein, scripts/lib/licht-linsen.cjs).
     function belichtungStufen(h, q, B = BELICHTUNG) {
+        return belichtungGleitung(h, B) * (1 - B.steigung) * Math.log2(q) + belichtungNachFuss(h, B);
+    }
+    // das Gewicht der Steigung bei der Sonnenhöhe h: 1 über `gleitung[0]`, 0 unter `gleitung[1]`, dazwischen linear
+    function belichtungGleitung(h, B = BELICHTUNG) {
+        const [oben, unten] = B.gleitung;
+        return Math.max(0, Math.min(1, (h - unten) / (oben - unten)));
+    }
+    // DIE STUFEN NACH DEM FUSS (sonnenbahn 3, Entscheid des Koordinators 25.11.): der Anteil der Knoten der Tag-Achse an den Stufen
+    // der Kamera — (1 − Gleitung) × die Stufen der Knoten bei h; am Tag (über `gleitung[0]`) genau 0, in der Nacht der ganze Knoten
+    // (−2,17 bei −20°, die REF). Die Tonkurve legt sie HINTER ihren Fuß (`tonKurve`): der Fuß gehört zum Schlüssel der Belichtung,
+    // die Schulter zum Schirm. Die Steigung des Tags bleibt im Schlüssel.
+    function belichtungNachFuss(h, B = BELICHTUNG) {
         const K = B.stufen;
         let n = K[K.length - 1][1];
         if (h >= K[0][0]) n = K[0][1];
@@ -731,27 +863,45 @@ var __weltLicht = (function () {
                     n = K[i][1] + ((K[i - 1][1] - K[i][1]) * (h - K[i][0])) / (K[i - 1][0] - K[i][0]);
                     break;
                 }
-        const [oben, unten] = B.gleitung;
-        const t = Math.max(0, Math.min(1, (h - unten) / (oben - unten)));
-        return t * (1 - B.steigung) * Math.log2(q) + (1 - t) * n;
+        return (1 - belichtungGleitung(h, B)) * n;
     }
 
     // DIE BELICHTUNG AUS DEM LICHT (licht.K1, H1): `w` die Beleuchtungsstärke einer waagrechten Fläche des Orts (rgb), `EA` der
     // Anker (`belichtungAnker`), `e` der Sinus der Sonnenhöhe, `stufen` die Stufen der Kamera (die Welt reicht ihr Glied
     // `AnazhRealm._belichtungStufen`, an dem die Linsen den Schein der Kamera prüfen). → die Belichtung k: die 18-%-Karte unter
     // dem Anker auf `zielKarte` und die Stufen der Kamera gegen ihn; `B` die Eichung (wie `belichtungStufen`). Der Lichtmesser
-    // liest in der Nacht nie unter dem Nacht-Knoten (`nachtKnotenE`): er ist ein BODEN des Messers (UE: Min EV100), der vom
-    // Horizont bis `nachtKnotenGrad` mit der Nacht der Tag-Achse wächst (smoothstep, C¹ an beiden Enden) — darunter steht die
-    // Blende, das Bild fällt mit dem Licht; darüber folgt die Kamera dem Licht. Bis w28-licht-stetig zog ein geometrisches Mittel
-    // E^(1−t) · Knoten^t mit t linear ab dem Horizont jede Uhr der Dämmerung zum Knoten, auch wo das Licht weit darunter lag (die
-    // Sonne 0°: E 0,056, Knoten 0,462 — 3 EV): die Kamera knickte am Horizont, das Bild sprang je 0,002 der Uhr um 0,50 EV
-    // (Wiese, Radeon 71839b1e: k 19,9 → 27,7 bei Sonne −0,72° → 0°) und fiel dazwischen in ein Tal (−2°: 0,9 EV unter dem
-    // Horizont). Der Boden lässt das Licht der Dämmerung durch, wo es über ihm liegt; Mittag und Nacht ab −6° rechnen gleich.
-    function belichtung(w, EA, e, stufen, B = BELICHTUNG) {
+    // liest nie unter seinem BODEN (UE: Min EV100): `mond` ist das Licht des Vollmonds ohne Wolken-Decke relativ zum Zenit
+    // (der Sinus seiner Höhe × sein Durchlass durch die Luft jetzt, 0 unter dem Horizont; die Welt reicht ihn, `_belichtungAusLicht`), der Boden
+    // `nachtKnotenE` × `mond` — darunter steht die Blende, das Bild fällt mit dem Licht; darüber folgt die Kamera dem Licht. Der
+    // Boden ist eine stetige Funktion der Uhr (er steigt und sinkt mit dem Mond) und liegt unter offenem Himmel nie über dem Licht:
+    // die Dämmerung fällt nie durch ihn (bis licht-stetig: fest ab −6°, siehe `BELICHTUNG`). Bis w28-licht-stetig zog ein
+    // geometrisches Mittel E^(1−t) · Knoten^t mit t linear ab dem Horizont jede Uhr der Dämmerung zum Knoten (Wiese, Radeon
+    // 71839b1e: 0,50 EV je 0,002 der Uhr bei Sonne −0,72° → 0°).
+    function belichtung(w, EA, e, stufen, B = BELICHTUNG, mond = 0) {
         const h = (Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI;
-        const s = Math.max(0, Math.min(1, h / B.nachtKnotenGrad));
-        const E = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], B.nachtKnotenE * s * s * (3 - 2 * s), 1e-12);
+        const E = Math.max(0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2], B.nachtKnotenE * Math.max(0, mond), 1e-12);
         return Math.max(B.min, (B.zielKarte * 2 ** (stufen || belichtungStufen)(h, E / EA)) / ((0.18 / Math.PI) * E));
+    }
+
+    // DIE BELICHTUNG IM RAUM (rein, w28-haus-innen-lesbar): `k` und `E` die Belichtung und die Lesung des Messers am Ort OHNE
+    // das Richtlicht (im Raum erreicht es ihn nicht; Luma, Welt-Einheiten), `ER` das Licht des Raums auf derselben Karte, `feld`
+    // der Anteil der Öffnungen im Feld des Auges. Das Auge steht auf dem Raum: die Kamera gleicht die fehlenden Stufen ganz aus
+    // (E ÷ r) und legt die Karte auf den Schlüssel der Leuchtdichte des Raums gegen den des Lichts davor — der Raum mit 300 lx
+    // (EN 17037: das Ziel des Tageslichts, Quotient 2,2 % unter 13 900 lx) steht 0,6 Stufen unter der Karte im Schatten vor
+    // der Tür, der mit 100 lx 1,0, der mit 10 lx 2,4: ein Raum liest als Raum, ein dunkler als dunkel. Das Feld mittelt
+    // logarithmisch (das geometrische Mittel der Leuchtdichten): die Öffnung zählt mit ihrem Flächen-Anteil, sie darf ausbrennen.
+    // Der Messer liest nie unter seinem BODEN (`nachtKnotenE`, der Vollmond im Zenit — und nie über dem Licht davor): darunter
+    // steht die Blende, der Raum fällt mit seinem Licht. Der Raum ohne Öffnung bleibt dunkel, nachts trägt ihn nur die Lampe.
+    // Bis hier trug der Raum die Steigung des Tags über seine fehlenden Stufen (w28-innenlicht: 1 − `steigung` blieb unausgeglichen,
+    // die Öffnungen zählten linear): 300 lx standen 1,5 Stufen unter der Karte davor und im Fuß der Tonkurve — Radeon b1f0de0e,
+    // Start-Dorf, Mittag: Median des dunkelsten Innen-Blicks 0,003–0,031 in 12 von 15 Häusern mit Blick.
+    // Quelle: Krawczyk, Myszkowski, Seidel 2005 („Perceptual Effects in Real-time Tone Mapping“): α(L) = 1,03 − 2 ÷ (2 + log10(L + 1)), L in cd/m²
+    function belichtungRaum(k, E, ER, feld = 0, B = BELICHTUNG) {
+        if (!(E > 0) || !(ER < E)) return k;
+        const f = Math.max(0, Math.min(1, feld));
+        const r = Math.max(E ** f * Math.max(ER, 1e-12) ** (1 - f), Math.min(E, B.nachtKnotenE));
+        const a = (x) => 1.03 - 2 / (2 + Math.log10((0.18 / Math.PI) * x * EINHEIT_LX + 1));
+        return (k * (E / r) * a(r)) / a(E);
     }
 
     // DER ANKER DER KAMERA (S7, H1): E der waagrechten Karte unter der Zenit-Sonne der klaren Luft — E0 (`KEY_BASE` ·
@@ -776,7 +926,26 @@ var __weltLicht = (function () {
     function tafelEinheit(E0, e, mondY) {
         const h = (Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI;
         const nacht = Math.max(mondY > 0 ? MOND_E : 0, STERNENLICHT.leuchtdichte * Math.PI);
-        return Math.max(E0 * 10 ** (0.4 * Math.min(0, h)), nacht);
+        return Math.max(E0 * 10 ** (DAEMMER_DEKADEN_JE_GRAD * Math.min(0, h)), nacht);
+    }
+    // DER FALL DER DÄMMERUNG — EINE Zahl, zwei Leser (die Einheit der Himmels-Tafeln oben, das Maß der Bestrahlungs-Tafel unten).
+    // Quelle: Brown 1952 / USNO Circular 171 — das Licht des Himmels fällt unter dem Horizont um 0,4–0,5 Dekaden je Grad
+    const DAEMMER_DEKADEN_JE_GRAD = 0.4;
+    // DAS MASS DER BESTRAHLUNGS-TAFEL (belichtung-daemmerung): ihre Texel unter dem Horizont liegen × `tafelMass(mu)` ab — der
+    // Fall der Dämmerung, aufgehoben: 2 hoch (`stufenJeSinus` × der Sinus der Tiefe der Sonne), gehalten ab −18° (`tiefe`: die
+    // astronomische Nacht, darunter streut keine Sonne mehr in den Himmel). Der Leser (`bestrahlung`) teilt nach seiner Mischung
+    // zurück; über dem Horizont ist das Maß 1 (dieselben Bits). Im Sinus statt im Winkel: EIN Ausdruck auf GPU und CPU, ohne
+    // Arkussinus (bis 18° weicht der Sinus 1,7 % vom Winkel ab — ein Maß der Ablage wie `tafelEinheit`, kein Gesetz des Lichts).
+    // Bis hier lag die Tafel je Einheit E0 im Halb-Float: unter −10° fiel das Licht der Sonne im Himmel unter seine kleinste
+    // Stufe (5,96e-8), der Messer las dort das Sternen-Licht allein, die Umgebung (ihre Einheit fällt mit der Dämmerung) trug die
+    // Sonne weiter — genesis, Radeon, a7b7a4b1: Umgebung ÷ Himmel des Orts 1,14 bei −9,9° · 2,14 bei −11,9° · 5,12 bei −12,5° ·
+    // 1,39 bei −15°, die Belichtung stand bis 1,2 Stufen zu hoch und sprang mit der letzten Stufe der Tafel 0,9 Stufen in 6 s.
+    const TAFEL_MASS = Object.freeze({
+        stufenJeSinus: DAEMMER_DEKADEN_JE_GRAD * Math.log2(10) * (180 / Math.PI),
+        tiefe: Math.sin((18 * Math.PI) / 180),
+    });
+    function tafelMass(mu) {
+        return 2 ** (-TAFEL_MASS.stufenJeSinus * Math.max(-TAFEL_MASS.tiefe, Math.min(0, mu)));
     }
     // die Quellen der Tafeln in ihrer Einheit: `U.licht`, `U.sonneE`, `U.mondE` (mond = rgb in Welt-Einheiten), `U.nachtE`
     function tafelLicht(U, E0, mond, nacht) {
@@ -802,17 +971,108 @@ var __weltLicht = (function () {
     // freigibt). Mit dem Dichte-Profil der Krone fiel der Sprung auf 0,15–0,18 EV (Soll 0,1): die Bahn bleibt draußen, bis der
     // Messer den Wurf der Waldkante so stetig liest, wie das Bild ihn zeigt (32 Strahlen kippen gemeinsam). Seit laub-messer liest
     // er die Sicht des Bildes selbst (`_bildSonnenSicht`, 18 432 Proben der unteren Bildhälfte); seine eigenen Gestalten sind gefallen.
-    function sonnenRichtung(winkel) {
-        const x = Math.cos(winkel);
-        const y = Math.sin(winkel);
-        const z = Math.sin(winkel * 0.5) * 0.4;
-        const l = Math.hypot(x, y, z) || 1;
-        return [x / l, y / l, z / l];
+    // DIE BAHN (Meeus Kap. 13): am Stundenwinkel H — 0 am Mittag, westwärts, `winkel` der Uhr − π/2 im Drehsinn des Körpers —,
+    // der Breite φ des Ankers und der Deklination δ (`sonnenBahn`): sin h = sin φ sin δ + cos φ cos δ cos H, Osten = −cos δ sin H,
+    // Norden = cos φ sin δ − sin φ cos δ cos H. Die Achsen der Welt: x Osten, y oben, −z Norden (die Mittagssonne der Nordhalbkugel
+    // steht über +z, wie bis hier).
+    // DER ORT DER BÜHNE (die Studios, die Hülle `B.stunden`: sie tragen keinen Ort der Welt): die Gleiche (δ = 0) an der Breite, an der
+    // die Mittagssonne der Bühne steht, wo sie bis sonnenbahn stand — 74,21° (die alte Bahn, Neigung 0,4 × sin ½w: tan(90° − h) = 0,4 √½),
+    // im Süden, Aufgang im Osten zur Uhr 0,25. Die Welt reicht ihre Bahn (`_sonnenBahn`), die Bühne der Welt dieselbe: sie reist
+    // mit dem Himmel der Welt (`himmelBahn`).
+    // Ihr Mond (die Bühne trägt keinen Kosmos): der volle, der Sonne gegenüber, ohne Parallaxe.
+    const BUEHNE_BAHN = Object.freeze({
+        breite: Math.atan(0.4 * Math.SQRT1_2),
+        dekl: 0,
+        drehsinn: 1,
+        mond: Object.freeze({ dekl: 0, stunde: Math.PI, nah: 0 }),
+    });
+    // DIE BAHN IM HIMMEL DER WELT (sonnenbahn 2): der Zustand des Himmels, den die Welt am Tor reicht (stamm `_portalSendEnter`,
+    // `msg.himmel.bahn` = `_sonnenBahn()`), trägt die Bahn ihrer Sonne — die Bühne, die Stunden der Hülle (`B.stunden`) und jede
+    // Sonde lesen sie hier; ohne Himmel der Welt (ein Studio für sich) der Ort der Bühne. Fail-closed: eine Bahn, die nicht ganz
+    // aus Zahlen ist, bricht laut. Bis hier las die Bühne ein Argument `o.bahn`, das kein Rufer reichte — jede Studio-Bühne stand
+    // bei 74,21° im Süden, die Welt (Anker −50,5°, Sommer) bei 55,82° im Norden.
+    function himmelBahn(himmel) {
+        const b = himmel && himmel.bahn;
+        if (b == null) return BUEHNE_BAHN;
+        const m = b.mond;
+        if (![b.breite, b.dekl, b.drehsinn].every(Number.isFinite) || !m || ![m.dekl, m.stunde, m.nah].every(Number.isFinite))
+            throw new Error(
+                "DIE BÜHNE DER WELT: die Bahn { breite, dekl, drehsinn, mond { dekl, stunde, nah } } aus Zahlen, nie " + JSON.stringify(b)
+            );
+        return Object.freeze({
+            breite: b.breite,
+            dekl: b.dekl,
+            drehsinn: b.drehsinn < 0 ? -1 : 1,
+            mond: Object.freeze({ dekl: m.dekl, stunde: m.stunde, nah: m.nah }),
+        });
     }
-    // DER MOND steht der Sonne voll gegenüber (der Vollmond) — EINE Formel für sein Licht und seinen Körper (w28-nacht-licht: der
-    // Körper rechnete seine Lage in einer eigenen Kopie mit dem Winkel + π)
-    function mondRichtung(winkel) {
-        return sonnenRichtung(winkel).map((v) => -v);
+    const gleicheBahn = (a, b) =>
+        a.breite === b.breite &&
+        a.dekl === b.dekl &&
+        a.drehsinn === b.drehsinn &&
+        a.mond.dekl === b.mond.dekl &&
+        a.mond.stunde === b.mond.stunde &&
+        a.mond.nah === b.mond.nah;
+    // der Ort am Himmel des Orts zum Stundenwinkel H, an der Breite φ, zur Deklination δ (die Achsen oben)
+    function himmelsOrt(H, breite, dekl) {
+        const sp = Math.sin(breite),
+            cp = Math.cos(breite),
+            sd = Math.sin(dekl),
+            cd = Math.cos(dekl),
+            cH = Math.cos(H);
+        return [-cd * Math.sin(H), sp * sd + cp * cd * cH, sp * cd * cH - cp * sd];
+    }
+    function sonnenRichtung(winkel, bahn = BUEHNE_BAHN) {
+        if (!bahn || !Number.isFinite(bahn.breite) || !Number.isFinite(bahn.dekl))
+            throw new Error("DIE SONNENBAHN: ohne Breite und Deklination steht keine Sonne (`sonnenBahn`)");
+        return himmelsOrt((winkel - Math.PI / 2) * (bahn.drehsinn < 0 ? -1 : 1), bahn.breite, bahn.dekl);
+    }
+    // DIE BAHN DER SONNE aus dem Ort und dem Jahr: die Breite φ des Ankers (rad), die Saison-Phase p (0 die Gleiche des Frühlings ·
+    // 0,25 die Sonnwende des Sommers · 0,5 · 0,75 — die Phasen der Saison-Worte 0,125 · 0,375 · 0,625 · 0,875) und der Körper
+    // (Schiefe ε `neigungRad`, `drehsinn`, planet-core `planetPlan(...).koerper`): δ = asin(sin ε · sin 2πp), auf der Südhalbkugel
+    // gespiegelt — das Saison-Wort ist das des Orts, sein Sommer steht über seinem Pol.
+    // DER MOND AUF DERSELBEN BAHN DES HIMMELS (Karte 2 planet.kosmos.systeme#1): `mond` ist seine Lage gegen die Sonne aus der Zeit
+    // des Kosmos (`kosmosZeit(...).mond`: der Abstand der Längen, die Breite zur Ekliptik, der Abstand in km). Die Sonne steht an der
+    // Länge λ☉ = 2πp (auf der Südhalbkugel + π: ihr Sommer ist der des Südpols), der Mond an λ☉ + Δλ und β; beide in den Äquator
+    // gedreht (Schiefe ε, Meeus Kap. 13: α, δ) → seine Deklination und sein Stundenwinkel gegen den der Sonne (H☾ = H☉ + α☉ − α☾,
+    // `stunde`) und `nah` = R/d, der Sinus seiner Parallaxe (der Radius des Körpers `radiusKm`). Bis kosmos-bahn stand der Mond
+    // stets der Sonne gegenüber (−Sonne, der ewige Vollmond: keine Phase, kein eigener Lauf).
+    function sonnenBahn(breite, phase, koerper, mond) {
+        const hem = breite < 0 ? -1 : 1;
+        if (!mond || ![mond.dLaenge, mond.breite, mond.abstandKm, koerper.radiusKm].every(Number.isFinite))
+            throw new Error(
+                "DIE BAHN DES HIMMELS: ohne den Mond der Zeit (`kosmosZeit(...).mond`) und den Radius des Körpers steht kein Mond, nie " +
+                    JSON.stringify({ mond, radiusKm: koerper.radiusKm })
+            );
+        const ce = Math.cos(koerper.neigungRad),
+            se = Math.sin(koerper.neigungRad);
+        const lS = 2 * Math.PI * phase + (hem < 0 ? Math.PI : 0),
+            lM = lS + mond.dLaenge,
+            cb = Math.cos(mond.breite),
+            sb = Math.sin(mond.breite);
+        const xm = cb * Math.cos(lM),
+            ym = cb * Math.sin(lM) * ce - sb * se,
+            zm = cb * Math.sin(lM) * se + sb * ce;
+        let stunde = Math.atan2(ce * Math.sin(lS), Math.cos(lS)) - Math.atan2(ym, xm);
+        stunde -= 2 * Math.PI * Math.round(stunde / (2 * Math.PI));
+        return {
+            breite,
+            dekl: hem * Math.asin(Math.sin(koerper.neigungRad) * Math.sin(2 * Math.PI * phase)),
+            drehsinn: koerper.drehsinn < 0 ? -1 : 1,
+            mond: { dekl: Math.asin(Math.max(-1, Math.min(1, zm))), stunde, nah: koerper.radiusKm / mond.abstandKm },
+        };
+    }
+    // DER MOND AM HIMMEL DES ORTS: EINE Formel für sein Licht und seinen Körper — der Ort zu seinem Stundenwinkel (der der Sonne +
+    // `stunde`) und seiner Deklination, gesehen vom Boden (topozentrisch: der Beobachter steht R über der Mitte, die Richtung
+    // verschiebt sich um `nah` zum Horizont, Meeus Kap. 40 — bis 0,95° beim Mond der Erde). Fail-closed: eine Bahn ohne Mond bricht.
+    function mondRichtung(winkel, bahn = BUEHNE_BAHN) {
+        const m = bahn && bahn.mond;
+        if (!m || ![m.dekl, m.stunde, m.nah].every(Number.isFinite))
+            throw new Error("DER MOND: ohne seine Bahn { dekl, stunde, nah } steht kein Mond (`sonnenBahn` mit `kosmosZeit(...).mond`)");
+        const g = himmelsOrt((winkel - Math.PI / 2) * (bahn.drehsinn < 0 ? -1 : 1) + m.stunde, bahn.breite, m.dekl);
+        const y = g[1] - m.nah,
+            n = Math.hypot(g[0], y, g[2]);
+        return [g[0] / n, y / n, g[2] / n];
     }
 
     // DIE EINE TAG-ACHSE (S7, W7): jede Größe des Lichts über den Tag ist EINE Funktion der Sonnenhöhe e = sin(Höhe) — die Kanäle
@@ -840,7 +1100,7 @@ var __weltLicht = (function () {
         // Ersatz-Lichter, die er blendete (Ambient, Hemisphäre), fielen in licht-eine-skala.
         const nachtE = Math.sin((-6 * Math.PI) / 180);
         const hN = 0;
-        const nG = BELICHTUNG.nachtGrad;
+        const nG = A[A.length - 1][0];
         return {
             e,
             grenze,
@@ -891,6 +1151,16 @@ var __weltLicht = (function () {
     // DER HIMMEL ÜBER DEM ORT, SYNCHRON (S7; rgb, E einer waagrechten Fläche): die Bestrahlungs-Tafel `T` ({W, werte}) an der Sonne
     // und am Mond der Uniforms `U` der Tafeln, das Sternen-Licht — in derselben Zusammensetzung wie die Farbe des Himmels
     // (`himmelFarbe`: E0 × Tönung, der Mond in `mondE`, die Sterne in `nachtE`) → `out`.
+    // ZWISCHEN ZWEI TEXELN mischt sie GEOMETRISCH (licht-stetig): das Licht der Dämmerung fällt exponentiell mit der Sonnenhöhe
+    // (0,4–0,5 Dekaden je Grad, Brown 1952 / USNO Circular 171; die Tafel selbst trägt 0,43–0,52), ein Texel liegt am Ende der
+    // bürgerlichen Dämmerung 1,2° weit — das Licht fällt dort je Texel um das 3,4-Fache. Linear im Licht gemischt, stieg der
+    // Messer am Anfang jedes Texels doppelt, an seinem Ende halb so steil wie das Licht: die Belichtung fiel 1,52 und 1,09 EV,
+    // wo das Bild 1,1 und 1,4 stieg (genesis Uhr 0,232 → 0,236, GTX, Täter-Pass „Belichtung“). Im Logarithmus gemischt, über dem
+    // Boden der Auflösung der Tafel (2^−24, die kleinste Stufe ihres Halb-Floats), folgt er der Steigung des Lichts in jedem Texel.
+    // IM MASS DER TAFEL (belichtung-daemmerung): gemischt wird, was abliegt — unter dem Horizont die Bestrahlung × `tafelMass`,
+    // dort ändert sie sich bis −18° je Texel höchstens um das 1,7-Fache (je Einheit E0 um das 6- bis 7-Fache; Radeon, genesis:
+    // abgelegt 1,4e-2 bei −3° · 1,7e-3 bei −10,6° · 8,6e-4 bei −15,9°) —, danach teilt der Leser das Maß an SEINER Sonnenhöhe zurück.
+    const TAFEL_BODEN = 2 ** -24;
     function bestrahlung(T, U, out) {
         const W = T.W,
             w = T.werte;
@@ -898,7 +1168,9 @@ var __weltLicht = (function () {
             const x = ((Math.sign(mu) * Math.sqrt(Math.min(1, Math.abs(mu))) + 1) / 2) * (W - 2);
             const i = Math.max(0, Math.min(W - 3, Math.floor(x)));
             const f = Math.max(0, Math.min(1, x - i));
-            return w[i * 3 + c] * (1 - f) + w[(i + 1) * 3 + c] * f;
+            const a = Math.max(0, w[i * 3 + c]) + TAFEL_BODEN;
+            const b = Math.max(0, w[(i + 1) * 3 + c]) + TAFEL_BODEN;
+            return Math.max(0, a * (b / a) ** f - TAFEL_BODEN) / tafelMass(mu);
         };
         const ms = U.sonne.value.y,
             mm = U.mond.value.y;
@@ -1173,10 +1445,49 @@ var __weltLicht = (function () {
     // zeichnet transparent mit der Deckkraft seines Gesetzbuchs und beide Seiten in EINEM Zug — r184 zieht einen doppelseitig-
     // durchsichtigen Stoff sonst zweimal (Rück-, dann Vorderseite), jede Scheibe tönte doppelt (Durchlass 0,58² statt 0,58 bei
     // Deckkraft 0,42). Die Welt baut ihn so (`_foundryBuildMaterial`), die Bühne jedes Studios zeichnet ihn so (`stoffRecht`).
-    function durchsicht(mat, op) {
+    // `f0` (ein Knoten, der Glanz EINER Fläche aus der Zeile des Stoffs): der Stoff ist eine SCHEIBE und zeichnet nach ihrem Gesetz.
+    function durchsicht(mat, op, f0) {
         mat.transparent = true;
         mat.opacity = op;
         mat.forceSinglePass = true;
+        if (f0) scheibe(mat, f0);
+        return mat;
+    }
+    // DAS GESETZ DER SCHEIBE (fahrzeug-gestalt, das EINE Glas der Welt: Fenster der Häuser, Scheiben der Wagen, der Kopf der
+    // Laterne). Eine Scheibe hat zwei Flächen; jede spiegelt nach Fresnel F(θ) = F₀ + (1 − F₀)(1 − n·v)⁵ (Schlick), F₀ der Fläche
+    // aus der Zeile glas des Stoff-Gesetzes (n 1,49 → 0,039, der Wirt `_glasOptik`); beide zusammen F₀ der Scheibe = 2F₀/(1 + F₀)
+    // ≈ 0,075 (Stokes, ohne Absorption — gemessen: Floatglas 8 % bei senkrechtem Blick). Im Bild steht:
+    //   der Glanz der Scheibe (die Umgebung, die das Spiel jedem Stoff rechnet, `_spiegelUmgebung`, × F) und ihr Leuchten GANZ,
+    //   der Körper des Gesetzbuchs (Tönung, Staub) mit seiner Deckkraft a, das Dahinter mit (1 − F)(1 − a):
+    //   Bild = Glanz + Leuchten + a·Körper + (1 − F)(1 − a)·Dahinter — die Blende α = 1 − (1 − F)(1 − a), das Fragment ÷ α vor der
+    //   Luft (der Nebel der Mischung steht so mit α im Bild, das Dahinter trägt seinen eigenen).
+    // Bis hier mischte r184 die ganze Scheibe mit ihrer Deckkraft: der Glanz stand mit 0,42 im Bild (das Fenster des Hauses
+    // spiegelte 1,7 % statt 8 %, der Himmel fehlte ihm), der Wagen glich es mit eigenen Zahlen aus (Umgebung × 3, ein Klarlack auf
+    // dem Glas — ein zweiter Glanz neben dem der Welt), das Leuchten der Fenster teilte sich durch die Deckkraft (`_leuchtStoff`), und
+    // das Dahinter blieb bei streifendem Blick so hell wie von vorn. Der Glanz einer Fläche ist F₀ der Zeile, nie r184s 0,04.
+    function scheibe(mat, f0) {
+        const T = globalThis.THREE.TSL;
+        if (mat.isNodeMaterial !== true) throw new Error("welt-licht scheibe: kein Knoten-Stoff — die Scheibe zeichnet nach TSL");
+        const eins = T.float(1);
+        const F0 = f0.mul(2).div(f0.add(1));
+        const nv = T.normalView.dot(T.positionViewDirection).abs().min(1);
+        const F = F0.add(eins.sub(F0).mul(eins.sub(nv).pow(5)));
+        const art = Object.getPrototypeOf(mat);
+        mat.setupVariants = function (b) {
+            art.setupVariants.call(this, b);
+            T.specularColor.assign(T.vec3(F0));
+            T.specularColorBlended.assign(T.mix(T.vec3(F0), T.diffuseColor.rgb, T.metalness));
+            T.diffuseContribution.assign(T.diffuseContribution.mul(T.diffuseColor.a));
+        };
+        mat.setupOutput = function (b, aus) {
+            const a = eins.sub(eins.sub(F).mul(eins.sub(aus.a)));
+            return art.setupOutput.call(this, b, T.vec4(aus.rgb.div(a), a));
+        };
+        // das Gesetz ist Teil der Identität des Programms: r184 schlüsselt nur die Knoten des Stoffs, nie seine Bau-Schritte
+        mat.customProgramCacheKey = function () {
+            return art.customProgramCacheKey.call(this) + "|scheibe";
+        };
+        mat.userData.scheibe = f0;
         return mat;
     }
     // DAS RECHT DER WELT AN EINEM MESH DER BÜHNE: es wirft nach dem Wurf-Recht (`teilWirft`), sein durchsichtiger Stoff zeichnet in
@@ -1215,8 +1526,10 @@ var __weltLicht = (function () {
         const AR = KERN.ATMO_RECHNUNG;
         const M = AR.medium(G, AR.betaKlar(G), ATMO_BODEN);
         const winkel = sonnenWinkel(uhr);
-        const s = sonnenRichtung(winkel);
-        const m = mondRichtung(winkel);
+        // die Bahn der Bühne: die der Welt, die sie zeichnet — sie reist mit ihrem Himmel (`himmelBahn`), sonst der Ort der Bühne
+        const bahn = himmelBahn(o.himmel);
+        const s = sonnenRichtung(winkel, bahn);
+        const m = mondRichtung(winkel, bahn);
         const achse = tagAchse(s[1]);
         if (!(achse.nacht === 0 && achse.daemmerung === 1))
             throw new Error(
@@ -1313,6 +1626,7 @@ var __weltLicht = (function () {
             sonne,
             staerke: sonne.intensity,
             richtung: new THREE.Vector3(s[0], s[1], s[2]),
+            bahn, // die Bahn ihrer Sonne (`himmelBahn`): die Linse der Studios liest sie gegen die der Welt
             tafeln: A,
             umgebung,
             knoten,
@@ -1335,6 +1649,14 @@ var __weltLicht = (function () {
                 throw new Error(
                     "DIE BÜHNE DER WELT: der Himmel { ort [x, z], zug [x, y], zeit, deckung, gier } aus Zahlen, nie " +
                         JSON.stringify(z)
+                );
+            // die Bahn steht mit dem Licht (Tafeln, Umgebung, Sonne): ein Himmel auf einer anderen Bahn baut das Licht neu (die
+            // Hülle: `B.himmel` → `B.uhr`), nie still unter der alten Sonne
+            if (!gleicheBahn(himmelBahn(h), bahn))
+                throw new Error(
+                    "DIE BÜHNE DER WELT: der Himmel trägt eine andere Bahn als das Licht, das steht (" +
+                        JSON.stringify(h.bahn) +
+                        ") — eine neue Bahn baut das Licht neu"
                 );
             H.auge.value.set(ort[0], 0, ort[1]);
             H.zug.value.set(zug[0], zug[1]);
@@ -1372,6 +1694,7 @@ var __weltLicht = (function () {
             E[1] += sonne.color.g * I;
             E[2] += sonne.color.b * I;
             B.belichtung = R.toneMappingExposure = belichtung(E, A.belichtung, s[1]);
+            B.tonStufen = tonStufenSetzen(s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
             return B;
         });
         return B;
@@ -1415,6 +1738,7 @@ var __weltLicht = (function () {
             szene.backgroundIntensity !== 1
         )
             fremd.add("ein Himmel neben dem Knoten des Gesetzes");
+        if (tonStufen().n !== B.tonStufen) fremd.add(`die Stufen hinter dem Fuß ${tonStufen().n} statt ${B.tonStufen}`);
         if (fremd.size)
             throw new Error(`DIE BÜHNE DER WELT zeichnet unter dem Licht der Welt allein: ${[...fremd].join(" · ")}`);
         if (q) {
@@ -1492,6 +1816,12 @@ var __weltLicht = (function () {
         bedeckung: Object.freeze(["bedeckung", 0.01, 1, 12, 0.2, 1.5]),
         // DAS SYSTEM: Planeten innen/außen um den Anker, Abstand der Bahnen als Perioden-Verhältnis, die Schneegrenze (AE · √L)
         system: Object.freeze({ innen: [0, 3], aussen: [2, 7], verhaeltnis: [1.35, 2.65], schnee: 2.7, aMin: 0.03, aMax: 60 }),
+        // DER MOND DER HEIMAT (Karte 2 planet.kosmos.systeme#1): der Körper der Heimat ist der der Erde (planet-core `PLANET_ERDE`),
+        // sein Mond der der Erde — die Halbachse 384 400 km und die siderische Periode 27,3217 d (NASA NSSDC, Moon Fact Sheet; die
+        // synodische folgt aus dem Jahr: 1/(1/27,3217 − 1/365) = 29,53 d); Exzentrizität und Neigung zur Ekliptik aus dem Samen in
+        // der Spanne, in der die Störung der Sonne die wahre Bahn schwingen lässt (e 0,026 … 0,077 um 0,0549, i 4,99° … 5,30° um
+        // 5,145°, Orbit of the Moon); Knoten, Perizentrum und mittlere Anomalie gleichverteilt. Kepler, ohne den Lauf der Knoten.
+        mond: Object.freeze({ aKm: 384400, P: 27.3217, e: Object.freeze([0.026, 0.077]), inklGrad: Object.freeze([4.99, 5.3]) }),
         // DER TON EINES PLANETEN am Himmel (die Farben der drei Wandelsterne bis kosmos-umfang): Fels zwischen rostig (Albedo 0,1,
         // nackter Stein) und weißgelb (Albedo 0,5, Wolkendecke), Gasriese cremeweiß, Eisriese blassblau
         planetTon: Object.freeze({
@@ -1503,6 +1833,7 @@ var __weltLicht = (function () {
         heimStern: Object.freeze({ klasse: 5, M: 4.83, toleranz: 0.1 }),
     });
     const KOSMOS_ERDRADIUS_KM = 6371;
+    const KOSMOS_AE_KM = 149597870.7; // die astronomische Einheit (IAU 2012, Resolution B2)
     // ganzzahliger Hash (32 bit) aus vier Zahlen, und der gleichverteilte Wurf in (0, 1)
     function kHash(a, b, c, d) {
         let h = KM.imul((a ^ 0x9e3779b9) >>> 0, 0x85ebca6b);
@@ -1908,12 +2239,30 @@ var __weltLicht = (function () {
                 radius,
                 albedo,
                 masse,
-                monde,
+                // die Heimat trägt ihren Mond (`mond` unten) — der Wurf der Zahl bleibt, damit jeder Wurf danach seine Zahl hält
+                monde: heimPlanet ? KM.max(1, monde) : monde,
                 ring,
             };
         });
         const ebene = kDrehung(w(), w(), w());
-        return { stern: st, L, masse: st.masse, schnee, planeten, heim: planeten.findIndex((p) => p.heim), ebene };
+        // DER MOND DER HEIMAT auf seiner Bahn um sie (`KOSMOS.mond`), gewürfelt NACH der Ebene: jede Zahl davor bleibt bitgleich
+        const mond = heimat ? kMond(w) : null;
+        return { stern: st, L, masse: st.masse, schnee, planeten, heim: planeten.findIndex((p) => p.heim), ebene, mond };
+    }
+    // die Kepler-Elemente des Monds der Heimat (Halbachse in AE, Periode in Tagen, Winkel rad; dieselbe Gestalt wie ein Planet: `kBahn`
+    // legt ihn um die Heimat in denselben Rahmen der Ekliptik)
+    function kMond(w) {
+        const MO = KOSMOS.mond,
+            G = KM.PI / 180;
+        return Object.freeze({
+            a: MO.aKm / KOSMOS_AE_KM,
+            P: MO.P,
+            e: MO.e[0] + (MO.e[1] - MO.e[0]) * w(),
+            inkl: (MO.inklGrad[0] + (MO.inklGrad[1] - MO.inklGrad[0]) * w()) * G,
+            knoten: 2 * KM.PI * w(),
+            peri: 2 * KM.PI * w(),
+            M0: 2 * KM.PI * w(),
+        });
     }
     // galaktisch → Rahmen des Felds (die Ekliptik des Heim-Systems, ŷ ihr Pol): die Zeilen der Ebene
     function kInsFeld(E, x, y, z, out, o) {
@@ -2047,7 +2396,20 @@ var __weltLicht = (function () {
             hellste = KM.min(hellste, m);
         }
         for (let q = 0; q < wechselMag.length; q++) hellste = KM.min(hellste, wechselMag[q]);
-        return { t, wechselMag, planeten, hellste };
+        // DER MOND (Karte 2 planet.kosmos.systeme#1): seine Lage um die Heimat (`kBahn`, dieselbe Ekliptik) gegen die Sonne, wie die
+        // Heimat sie sieht (−rH) — die Länge im Sinn der Bahnen (x → z) als Abstand zur Sonne (`dLaenge`, −π … π), die Breite zum Pol
+        // der Bahnen (ihr Drehimpuls, −ŷ) und der Abstand (km). Der Himmel des Orts stellt ihn an die Sonne, die er zeigt
+        // (`sonnenBahn` → `mondRichtung`): die Elongation, also die Phase, ist die der Bahn.
+        let mond = null;
+        if (SY.mond) {
+            const rM = [0, 0, 0];
+            kBahn(SY.mond, t, rM);
+            const d = KM.hypot(rM[0], rM[1], rM[2]);
+            let dl = KM.atan2(rM[2], rM[0]) - KM.atan2(-rH[2], -rH[0]);
+            dl -= 2 * KM.PI * KM.round(dl / (2 * KM.PI));
+            mond = { dLaenge: dl, breite: KM.asin(-rM[1] / d), abstandKm: d * KOSMOS_AE_KM };
+        }
+        return { t, wechselMag, planeten, hellste, mond };
     }
     // DAS BAND DER GALAXIE (stern-bild): das ungelöste Licht der Scheibe — die Sterne der Funktion, die schwächer als `feldGrenze`
     // stehen (10¹¹ gegen die 9 000 Punkte des Felds), als Flächen-Helligkeit je Richtung. KEINE Textur: das Integral derselben
@@ -2147,6 +2509,8 @@ var __weltLicht = (function () {
         deckeln,
         tonKurve,
         tonKurveSetzen,
+        tonStufen,
+        tonStufenSetzen,
         GRENZGROESSE,
         GPU_FRAMES_IM_FLUG,
         EINHEIT_LX,
@@ -2154,15 +2518,22 @@ var __weltLicht = (function () {
         MOONLIGHT,
         STERNENLICHT,
         nachtHimmel,
+        GLOCKE,
+        lichtGlocke,
         schirmDreieck,
         umgebungRichtung,
         atmoTafeln,
         belichtungStufen,
+        belichtungNachFuss,
         belichtung,
+        belichtungRaum,
         belichtungAnker,
         e0,
         sonnenWinkel,
         sonnenRichtung,
+        sonnenBahn,
+        BUEHNE_BAHN,
+        himmelBahn,
         mondRichtung,
         tafelLicht,
         tagAchse,
@@ -2170,6 +2541,7 @@ var __weltLicht = (function () {
         zeilenSchritt,
         tafelAusPixeln,
         tafelAnker,
+        tafelMass,
         bestrahlung,
         umgebungLicht,
         himmelGrau,

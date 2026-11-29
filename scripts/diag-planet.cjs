@@ -14,7 +14,11 @@
 //   --kosten                                                  Kosten-Schwellen (Punkt, Platten-Zahl, Radius, Plan, Scheibe, Meer, Karte, Wasser)
 //   --bytes                                                   Determinismus (Absenz, Mathe-Genauigkeit, SHA über Prozesse/jitless/Reihenfolge)
 //   --anker [--selftest]                                      die Wand in der CI (gate:worker-dichte, Familie K6): die Zeile anker.jede-saat allein —
-//                                                             jede Saat des Spiels trägt eine Heimat; der Selbsttest pflanzt beide Täter der Treppe
+//                                                             jede Saat des Spiels trägt eine Heimat; der Selbsttest pflanzt beide Täter der Treppe;
+//                                                             dazu ort.neigung (Karte 2 bahn-klima#2): ohne Neigung kein Jahres-Gang am Ort,
+//                                                             und klima.hadley: die Zelle wird mit der Neigung breiter (GK2019 · LH88),
+//                                                             anker.eis: die Heimat liegt nie unter dem Eis des Quartärs (B5, die Stufe),
+//                                                             klima.milankovic: die Bahn gegen La2004, Hochglazial, Hochstand, 41/100 ka
 //   --selftest (= --selbsttest, die Schreibung der Familie)   gepflanzte Fehler (Transzendente, gerade Küste, Facette) müssen ROT werden;
 //                                                             der Kern vor der Welle 1 (b7ed8419, aus git) macht jede Zeile welle1 ROT
 //
@@ -540,11 +544,11 @@ function saatZeit(samen) {
   return out;
 }
 // R2 ort.delta.null: am Anker (t = 0) ist jedes Feld von planetOrt().delta Object.is(…, 0), das Verhältnis der Spende und des Wuchses (Krautschicht,
-// Wald) genau 1 und jede der 81 Stützen 0
-function deltaNull(dl) { if (!dl || !dl.leit) return false; const z = (v) => Object.is(v, 0);
+// Wald) genau 1 (die 81 Leit-Stützen fielen mit gegenwart#2: kein Leser)
+function deltaNull(dl) { if (!dl || !dl.wildnis) return false; const z = (v) => Object.is(v, 0);
   return Object.values(dl.wildnis).every(z) && z(dl.meer.waterLevelM) && ['sommer', 'winter', 'tagAmp', 'sommerPhase'].every(f => z(dl.klima[f])) && dl.klima.spendeVerh === 1 &&
     !!dl.wuchs && dl.wuchs.decke === 1 && dl.wuchs.wald === 1 && !!dl.eis && z(dl.eis.zeit) &&
-    ['windX', 'windZ', 'regenQuote', 'sturmQuote'].every(f => z(dl.wetter[f])) && Array.from(dl.leit.huelleM).every(z) && Array.from(dl.leit.landC).every(z); }
+    ['windX', 'windZ', 'regenQuote', 'sturmQuote', 'nebelQuote'].every(f => z(dl.wetter[f])); }
 // R3 zeit.reise: 256 Orte je Saat, t0 = 0 → t1 = −100 Ma mit planetOrtDerZeit; Kruste bleibt Kruste; hin und zurück (Kruste) ≤ 10⁻⁹ rad
 // (Sehne der Einheitsvektoren); wo die Rückreise eine andere Scholle findet (Überdeckung zweier Krusten), steht es beim Namen
 function zeitReise(plan, samen, Q = P) { const t0 = 0, t1 = -100, S1 = Q.planetScheibe(plan, t1), k = Q.planetHash('zeitreise|' + samen), o = {}, b = {}, q = {};
@@ -582,7 +586,7 @@ function urteilBau3(R, extra) {
   const bo = R.reduce((a, r) => a + r.bereich.orte, 0), bi = R.reduce((a, r) => a + r.bereich.inBereich, 0);
   zeile('ort.bereich', bi === bo && z(r => r.anker.wl) === n, bi + '/' + bo + ' Land-Orte mit allen Reglern in min…max (per Bau: geklemmt); waterLevelM am Anker t = 0 genau −3 in ' + z(r => r.anker.wl) + '/' + n, '100 %; Object.is −3');
   { const s = (f) => R.reduce((a, r) => a + r.reise[f], 0); zeile('zeit.reise', s('krOk') === s('krN') && s('rtOk') === s('rtN'), 'Kruste bei 0 Ma ist Kruste bei −100 Ma: ' + s('krOk') + '/' + s('krN') + '; hin und zurück ≤ 10⁻⁹ rad ' + s('rtOk') + '/' + s('rtN') + ' (davon ' + s('ueber') + ' mit anderer Scholle auf dem Rückweg: Überdeckung zweier Krusten; größte Sehne der übrigen ' + Math.max(...R.map(r => r.reise.mx)).toExponential(1) + '); Ozean-Boden, den es bei −100 Ma nicht gab: ' + s('nicht') + '/' + s('n'), 'Kruste 100 %; hin und zurück ≤ 10⁻⁹ rad'); }
-  zeile('ort.delta.null', z(r => r.deltaNull) === n, 'am Anker t = 0 jedes Δ-Feld +0, Spende-Verhältnis 1, 81 Leit-Stützen 0 in ' + z(r => r.deltaNull) + '/' + n, '30/30');
+  zeile('ort.delta.null', z(r => r.deltaNull) === n, 'am Anker t = 0 jedes Δ-Feld +0, Spende-Verhältnis 1 in ' + z(r => r.deltaNull) + '/' + n, '30/30');
   if (extra.ortKosten) zeile('ort.kosten', extra.ortKosten.ok, extra.ortKosten.wert, 'planetOrt ≤ 1 ms, planetAnker ≤ 10 ms, gleiche Bytes');
   if (extra.leser) leserZeile(zeile, extra.leser);
   return U;
@@ -623,7 +627,7 @@ function leserZeile(zeile, L) { zeile('ort.leser', L.n >= 1, 'Leser des Kerns im
 // am Anker jeder Saat (dieselbe Funktion deltaNull wie bau3), und ort.leser
 function urteilOrt(saaten) { const og = ortGesetz(), U = [], zeile = (name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle }); let n = 0, sued = 0;
   for (const s of saaten) { const plan = planVon(s), S0 = P.planetScheibe(plan, 0), A = P.planetAnker(plan, 0, og); if (A.breite < 0) sued++; if (deltaNull(P.planetOrt(S0, A.breite, A.laenge, og).delta)) n++; }
-  zeile('ort.delta.null', n === saaten.length, 'am Anker t = 0 jedes Δ-Feld +0 (samt der Jahres-Phase), Spende-Verhältnis 1, 81 Leit-Stützen 0 in ' + n + '/' + saaten.length + ' (davon ' + sued + ' Anker auf der Süd-Halbkugel)', saaten.length + '/' + saaten.length);
+  zeile('ort.delta.null', n === saaten.length, 'am Anker t = 0 jedes Δ-Feld +0 (samt der Jahres-Phase), Spende-Verhältnis 1 in ' + n + '/' + saaten.length + ' (davon ' + sued + ' Anker auf der Süd-Halbkugel)', saaten.length + '/' + saaten.length);
   leserZeile(zeile, leserImSpiel()); landungZeile(zeile); return U; }
 // ort.landung (K5, w28-reise-ort): 400 Land-Ziele des Samens der Welt (gleichverteilt auf der Kugel, Land im Relief des Planeten, fuss
 // 16 km wie der Satz „reise"), je Ziel die Geburt wie im Spiel — das Erbgut des Orts (`ortErbgut` aus der Heimat), die Reihe der
@@ -905,7 +909,9 @@ const VERSION_SHA = { 'planet-g3-2': '553f0a6918332df9d1589834559598eb22d65df5c6
   'planet-h2-9': '5c937970b7de4796d8b916f8cee2811c83dd80a6aa15de14777be9af0f2c26ee',
   'planet-h2-10': '5c937970b7de4796d8b916f8cee2811c83dd80a6aa15de14777be9af0f2c26ee',
   'planet-h2-11': '5c937970b7de4796d8b916f8cee2811c83dd80a6aa15de14777be9af0f2c26ee',
-  'planet-h2-12': '5c937970b7de4796d8b916f8cee2811c83dd80a6aa15de14777be9af0f2c26ee' };   // h2-12 (die Treppe der Suche des Ankers: jede Saat des Spiels trägt eine Heimat; eine Saat mit Ort bei 512 Proben bitgleich) — das Relief steht   // h2-11 (Bau-Welle 1, Jahreszeiten-Vertrag): das Δ des Jahres-Gangs zur selben Zeit des Jahres, „Sommer“ die wärmere Jahreszeit mit ihrer Phase — das Relief steht   // h2-10 (Bau-Welle 1, FÄLLT): die drei Δ ≡ 0 der Wildnis (kontinentLambda, schichtDicke, hartAnteil) reisen nicht mehr — das Relief steht   // h2-9 (Bau-Welle 1, B5): der Anker im Band des Orts (fuss 16), er trägt Spende, Wuchs und kein E — das Relief steht   // h2-8 (Bau-Welle 1, B3): S5 Wasser im Kern (planetWasserGitter · planetWasserR, DIE PET) — Relief und Klima stehen   // h2-7 (Bau-Welle 1, B2): das Klima ohne Land-Schalter (EIN Land-Gewicht, EINE PET, die Feuchte-Knoten auf den Hüllen-Schritten) — das Relief steht   // h2-6 (Bau-Welle 1, B4): der Anden-Bogen eine Schürze + 150 km hinter dem Graben, EINE Lage je Platte — das Relief bewegt sich   // h2-5 (Bau-Welle 1, B1): die Naht gehört dem Paar — ω_p über ξ(p, j), stetig über Platte, Scholle und Kruste; das Relief bewegt sich   // h2-4 (Reise, Welle 3): der Wuchs als Verhältnis-Feld des Orts, EINE Rechnung mit der Farbe des Atlas — Relief und Biom-Karte bewegen sich nicht   // h2-3 (Reise, Gegner F4): EIN Jahr — PLANET_ERDE trägt 365, die Normierung liest es; das Relief bewegt sich nicht   // h2-2 (Reise K): die Jahres-Phase als Δ-Feld des Orts — das Relief bewegt sich nicht
+  'planet-h2-12': '5c937970b7de4796d8b916f8cee2811c83dd80a6aa15de14777be9af0f2c26ee',
+  'planet-h2-13': '5c937970b7de4796d8b916f8cee2811c83dd80a6aa15de14777be9af0f2c26ee',   // h2-13 (klima-kontinent: das Klima aus Land, Meer und Luft — Sperre und Zehren der Feuchte, Wirbel der Sturmbahn, Meeresluft längs des Winds, der Nebel; ks liest die Konvergenz jemals, das Eis die Kälte des Orts) — das Relief steht   // h2-12 (die Treppe der Suche des Ankers: jede Saat des Spiels trägt eine Heimat; eine Saat mit Ort bei 512 Proben bitgleich) — das Relief steht   // h2-11 (Bau-Welle 1, Jahreszeiten-Vertrag): das Δ des Jahres-Gangs zur selben Zeit des Jahres, „Sommer“ die wärmere Jahreszeit mit ihrer Phase — das Relief steht   // h2-10 (Bau-Welle 1, FÄLLT): die drei Δ ≡ 0 der Wildnis (kontinentLambda, schichtDicke, hartAnteil) reisen nicht mehr — das Relief steht   // h2-9 (Bau-Welle 1, B5): der Anker im Band des Orts (fuss 16), er trägt Spende, Wuchs und kein E — das Relief steht   // h2-8 (Bau-Welle 1, B3): S5 Wasser im Kern (planetWasserGitter · planetWasserR, DIE PET) — Relief und Klima stehen   // h2-7 (Bau-Welle 1, B2): das Klima ohne Land-Schalter (EIN Land-Gewicht, EINE PET, die Feuchte-Knoten auf den Hüllen-Schritten) — das Relief steht   // h2-6 (Bau-Welle 1, B4): der Anden-Bogen eine Schürze + 150 km hinter dem Graben, EINE Lage je Platte — das Relief bewegt sich   // h2-5 (Bau-Welle 1, B1): die Naht gehört dem Paar — ω_p über ξ(p, j), stetig über Platte, Scholle und Kruste; das Relief bewegt sich   // h2-4 (Reise, Welle 3): der Wuchs als Verhältnis-Feld des Orts, EINE Rechnung mit der Farbe des Atlas — Relief und Biom-Karte bewegen sich nicht   // h2-3 (Reise, Gegner F4): EIN Jahr — PLANET_ERDE trägt 365, die Normierung liest es; das Relief bewegt sich nicht   // h2-2 (Reise K): die Jahres-Phase als Δ-Feld des Orts — das Relief bewegt sich nicht
+  'planet-h2-14': '112f7c97882806d92110536ea09b2e2a778fd3e41237e4b35d03522722429535' };   // h2-14 (klima-hebung: die Hebung eines Gebirges folgt der Konvergenz — Reife 1 − e^(−Alter·u0/h∞), u0 = konv/40; die Relief-Karte erde-09 bewegt sich, wo ein Abschnitt jung ist)
 function versionUrteil(version, s, tafel) { const soll = tafel[version];
   if (!soll) return { ok: false, wert: 'VERSION ' + version + ' fehlt in der Tafel (SHA ' + s.slice(0, 16) + ')' };
   return { ok: soll === s, wert: 'VERSION ' + version + ' → ' + s.slice(0, 16) + (soll === s ? ' = Tafel' : ' ≠ Tafel ' + soll.slice(0, 16)) }; }
@@ -1277,10 +1283,10 @@ function selbsttest() {
     const sv = schrittVerhaeltnis(iouSchritte(mk, Wz, Hz)); zeile('zeit.schritt feuert', sv < 0.9, 'gepflanzt: Kontinent springt um 100 Pixel in einem Schritt → kleinster ÷ Median ' + sv.toFixed(3) + ' → ROT'); }
   { const Wi = 512, Hi = 256, mI0 = new Uint8Array(Wi * Hi), mI1 = new Uint8Array(Wi * Hi); for (let r2 = 100; r2 < 160; r2++) for (let i = 100; i < 200; i++) { mI0[r2 * Wi + i] = 1; mI1[r2 * Wi + i] = 1; } mI1[128 * Wi + 300] = 1;
     const dI = kuestenVersatz(mI1, mI0, Wi, Hi, 6371), gI = ohnePartnerNachGroesse(mI1, Wi, Hi, 6371, dI); zeile('zeit.insel teilt', gI.klein > 0 && gI.gross === 0, 'gepflanzt: Insel aus einem Pixel taucht auf → ohne Partner an Stücken ≥ 10⁴ km² ' + gI.gross + ' · darunter ' + gI.klein); }
-  { const dl = { wildnis: { land: 0 }, meer: { waterLevelM: 0 }, klima: { sommer: 0, winter: 0, tagAmp: 0, sommerPhase: 0, spendeVerh: 1 }, wetter: { windX: 0, windZ: 0, regenQuote: 0, sturmQuote: 0 }, wuchs: { decke: 1, wald: 1 }, eis: { zeit: 0 }, leit: { huelleM: new Float64Array(81), landC: new Float64Array(81) } };
-    const vorher = deltaNull(dl); dl.leit.huelleM[40] = 1e-12; zeile('ort.delta.null feuert', vorher && !deltaNull(dl), 'gepflanzt: eine Leit-Stütze 10⁻¹² m neben dem Anker → ROT');
+  { const dl = { wildnis: { land: 0 }, meer: { waterLevelM: 0 }, klima: { sommer: 0, winter: 0, tagAmp: 0, sommerPhase: 0, spendeVerh: 1 }, wetter: { windX: 0, windZ: 0, regenQuote: 0, sturmQuote: 0, nebelQuote: 0 }, wuchs: { decke: 1, wald: 1 }, eis: { zeit: 0 } };
+    const vorher = deltaNull(dl); dl.meer.waterLevelM = 1e-12; zeile('ort.delta.null feuert', vorher && !deltaNull(dl), 'gepflanzt: der Spiegel 10⁻¹² m neben dem des Ankers → ROT');
     // Reise, Welle 3: der Wuchs ist ein Verhältnis-Feld — gepflanzt: am Anker trägt der Wald 0,999 statt 1 → ROT
-    dl.leit.huelleM[40] = 0; const vorW = deltaNull(dl); dl.wuchs.wald = 0.999; zeile('ort.delta.wuchs feuert', vorW && !deltaNull(dl), 'gepflanzt: das Wald-Verhältnis am Anker 0,999 → ROT'); }
+    dl.meer.waterLevelM = 0; const vorW = deltaNull(dl); dl.wuchs.wald = 0.999; zeile('ort.delta.wuchs feuert', vorW && !deltaNull(dl), 'gepflanzt: das Wald-Verhältnis am Anker 0,999 → ROT'); }
   // Reise K: die Jahres-Phase ist ein Δ-Feld. erde-01 trägt seinen Anker auf der Süd-Halbkugel — dort ist das Δ am Anker +0 (die Heimat
   // behält ihre Phase), jenseits des Äquators 0,5 (Jahreszeiten-Vertrag: 0 oder 0,5, die Phase der wärmeren Jahreszeit); gepflanzt: die
   // Phase als Ort − Tafel (absolut gelesen) gäbe am Süd-Anker 0,5 → ROT
@@ -1389,7 +1395,7 @@ function gegner2Selbsttest(zeile) {
 //                    nächsten Zelle (planetWasserR) |ΔQ|/Q ≤ 10⁻³ auf 1 cm
 //  anden.bogen   B4  c3 je Saat erde-01 … erde-10 (40 000 Adressen, fuss 16): Anteil Land > 2 km nah konvergentem Rand (≤ 500 km) ÷
 //                    Anteil Land nah Rand ≥ 2 in 10/10
-//  anker.traegt  B5  erde-01 … erde-30: der Anker bei fuss 16 Land, Wald > 0, Decke > 0, Spende > 0, kein Köppen E
+//  anker.traegt  B5  erde-01 … erde-30: der Anker bei fuss 16 Land, Wald > 0, Decke > 0, Spende > 0, kein Köppen E, kein Eis des Quartärs
 //  ort.faellt    FÄLLT planetOrt trägt kontinentLambda, schichtDicke, hartAnteil nicht mehr (Zensus e217/e222/e223)
 //  ort.jahreszeit    der Jahreszeiten-Vertrag Planet ↔ Ort-Gesetz, gelesen durch den Leser des Spiels (gelaende-core `ortGesetz(teil)`,
 //                    `schneePegel`): Raster 4° × 10° (±80°) der Samen JZ_SAMEN, Land-Ziele bei fuss 16 — Sommer < Winter 0 · Schnee zur
@@ -1397,11 +1403,15 @@ function gegner2Selbsttest(zeile) {
 //                    beide Temperaturen. Der Kern vor der Welle hält sie (0 von 1 751: seine vier Anker tragen eine Rest-Spanne ≤ 0) —
 //                    der Selbsttest pflanzt die Täter: die Spanne gedreht, und das Δ am Namen (Sommer − Sommer, die Regel bis h2-10)
 //  anker.jede-saat B5 (h2-12, die Treppe der Suche): Saaten in der Form des Spiels (`w-<12 hex>-<6 base36>`, speicher-welten.js). Die
-//                    sieben ohne Ort bei 512 Proben (gefunden unter 1 000, 22.11.: ihre Welt verlor die Reise, K10) tragen einen Anker
-//                    auf Land im Band des Orts, Küste ≤ 300 km; die drei MIT Ort bei 512 behalten ihn bitgleich (gedruckt am Kern
-//                    h2-11) — eine Treppe, die immer dicht sucht, verlegte die Heimat jeder bestehenden Welt.
-const ANKER_OHNE = ['w-01af28a3778c-joh5qy', 'w-4e5d1f6f6c95-0p5egg', 'w-acbdeb135043-eck84s', 'w-490e6c4ee7e2-tru1nr', 'w-631d83066edb-tnlitu', 'w-7200c43edddf-x7ej0i', 'w-7ce3cc43db86-85pjtx'];
-const ANKER_512 = { 'w-d10e897e3fad-azvhsr': [-0.8198373003353616, 2.82245394031362], 'w-e6ea6c6b804e-mr4t9z': [0.7873001940494889, 1.7348001157121467], 'w-4a2768b6253a-h4uio8': [-0.7858054509523461, 0.38204771205551397] };
+//                    vier ohne Ort bei 512 Proben tragen einen Anker auf Land im Band des Orts, Küste ≤ 300 km; die drei MIT Ort
+//                    bei 512 behalten ihn bitgleich — eine Treppe, die immer dicht sucht, verlegte die Heimat jeder bestehenden Welt.
+//                    Neu gedruckt am Kern klima-kontinent: das Klima verlegt die Heimat — Gesetz, nicht Treppe. Die Küsten-Feuchte
+//                    trägt mehr Orte: ohne Ort bei 512 vorher 14 von 3 000 Saaten (0,47 %, h2-12; die sieben gefunden unter 1 000),
+//                    jetzt 4 von 4 900 (0,08 %; Saaten sha256('klima-kontinent-' + i), i < 4 900, in der Form des Spiels).
+//                    Neu gedruckt am Kern kuesten-kontrast: `ostWinterK` −6 → −12 K (Normalwerte 1991–2020 gleicher Breite, Kaspi &
+//                    Schneider 2011), die Heimat von mr4t9z rückt 60 km (auch bei 512 Proben bitgleich); azvhsr und h4uio8 bitgleich.
+const ANKER_OHNE = ['w-549d70713064-ybhbkh', 'w-a35ea78d2ddf-ocd04u', 'w-2547d735a0a9-u9clj0', 'w-f3b1679a7155-w49s5c'];
+const ANKER_512 = { 'w-d10e897e3fad-azvhsr': [0.872109983490599, 1.8701752196816235], 'w-e6ea6c6b804e-mr4t9z': [0.7873447093650003, 1.7214563045445765], 'w-4a2768b6253a-h4uio8': [0.7638875402809908, -2.8201081782321613] };
 const WELLE1_BASIS = 'b7ed8419', W1_SAATEN = SAATEN.slice(0, 10), W1_ZIEL = 400, PET_FORMEL = /\b400\s*\+\s*45\s*\*/g;
 function basisKern() { // der Kern vor der Welle: git show WELLE1_BASIS:planet-core.js → tmp; fehlt das Objekt, bricht der Selbsttest beim Namen
   const aus = path.join(os.tmpdir(), 'planet-core-' + WELLE1_BASIS + '-' + process.pid + '.js');
@@ -1417,17 +1427,237 @@ function ankerJedeSaat(Q, og) { // die Zeile anker.jede-saat: EIN Leser für den
   return { ok: !ohne.length && !meer.length && !fremd.length, ohne, meer, fremd, wert: 'von ' + ANKER_OHNE.length + ' Saaten ohne Ort bei 512 Proben ohne Anker ' + nL(ohne) + ' · Anker im Meer oder Küste > 300 km ' + nL(meer) + ' · von ' + Object.keys(ANKER_512).length + ' Saaten mit Ort bei 512 verlegt ' + nL(fremd) };
 }
 // die Täter der Treppe, gepflanzt in den Kern des Baums (sein Text, EINE Zeile getauscht, ohne git): `[512]` ist der Kern vor der
-// Treppe (jede der sieben Saaten bricht), `[2048, 8192, 32768]` die Treppe, die immer dicht sucht (sie verlegt bestehende Heimaten)
+// Treppe (jede der vier Saaten bricht), `[2048, 8192, 32768]` die Treppe, die immer dicht sucht (sie verlegt bestehende Heimaten)
 function ankerMutant(proben) {
-  const text = fs.readFileSync(KERN, 'utf8'), re = /const ANKER_PROBEN = \[[^\]]*\];/;
-  if (!re.test(text)) return null; // der Kern trägt keine Treppe: der Aufrufer nennt es
-  const aus = path.join(os.tmpdir(), 'planet-core-anker-' + process.pid + '-' + proben.length + '.js'), halt = globalThis.__planetCore;
-  fs.writeFileSync(aus, text.replace(re, 'const ANKER_PROBEN = [' + proben.join(', ') + '];')); delete globalThis.__planetCore;
+  return kernMutant(/const ANKER_PROBEN = \[[^\]]*\];/, 'const ANKER_PROBEN = [' + proben.join(', ') + '];', 'anker-' + proben.length);
+}
+function kernMutant(re, ersatz, marke, mehr) { // der Kern des Baums mit EINER getauschten Zeile (sein Text, ohne git); null, wenn die Zeile fehlt
+  let text = fs.readFileSync(KERN, 'utf8');   // `mehr`: weitere [re, ersatz] danach (der Zähler der Frage und ihr Täter zugleich)
+  for (const [r, e] of [[re, ersatz], ...(mehr || [])]) { if (!r.test(text)) return null; text = text.replace(r, e); } // der Kern trägt die Zeile nicht: der Aufrufer nennt es
+  const aus = path.join(os.tmpdir(), 'planet-core-' + marke + '-' + process.pid + '.js'), halt = globalThis.__planetCore;
+  fs.writeFileSync(aus, text); delete globalThis.__planetCore;
   try { return require(aus); } finally { if (halt === undefined) delete globalThis.__planetCore; else globalThis.__planetCore = halt; fs.unlinkSync(aus); }
+}
+// DIE NEIGUNG AM ORT (Karte 2 planet.kopplung.bahn-klima#2): der Ort (45°, Länge des Ankers) am Samen des Spiels, der Körper der Erde
+// gegen die Neigung 0 — gelesen wie der Richter (Heimat + Δ, Sommer − Winter) und wie der Faden (`planetOrtAuftrag`: das Δ gegen den
+// Anker der HEIMAT, 6. Parameter). Ohne Neigung kein Jahres-Gang: die Spanne ≤ 10 % der Erde, die Antwort ≠ die der Erde, und
+// dieselbe Saat gibt dasselbe Feld (der Plan zweimal gebaut, byte-gleich). `ohneHeimat`: der Täter vor dem Schnitt (eigener Anker).
+function neigungZeile(Q, og, ohneHeimat) {
+  const samen = 'anazh-realm-seed', kh = og.klimaHeute, RAD = Math.PI / 180, heim = planQ(Q, samen), A = Q.planetAnker(heim, 0, og);
+  const am = (n) => { const pl = n === undefined ? heim : Q.planetPlan(samen, Object.assign({}, Q.PLANET_ERDE, { neigungRad: n })), S = Q.planetScheibe(pl, 0);
+    const d = (ohneHeimat ? Q.planetOrt(S, 45 * RAD, A.laenge, og) : Q.planetOrt(S, 45 * RAD, A.laenge, og, undefined, heim)).delta.klima;
+    return { amp: kh.sommer + d.sommer - (kh.winter + d.winter), json: JSON.stringify(d) }; };
+  const e = am(), n0 = am(0), n0b = am(0), n45 = am(0.7854), proz = 100 * n0.amp / e.amp;
+  return { ok: proz <= 10 && n0.json !== e.json && n0.json === n0b.json, proz,
+    wert: 'Spanne an 45° (' + samen + '): Erde ' + e.amp.toFixed(3) + ' K · Neigung 0 ' + n0.amp.toFixed(3) + ' K (' + proz.toFixed(1) + ' %) · Neigung 45° ' + n45.amp.toFixed(3) + ' K (' + (n45.amp / e.amp).toFixed(3) + '×) · dieselbe Saat ' + (n0.json === n0b.json ? 'byte-gleich' : 'ANDERS') };
+}
+// DIE FRAGE DER GIPFEL-SUCHE (Karte 2 planet.kopplung.gegenwart#2): je Saat 23 × 60 Orte (6°-Gitter, ±66°) als Auftrag des Fadens
+// (voxel-worker.js planetOrtAuftrag: planetOrt + planetPunkt fuss 16, die Felder, die er sendet), die Saaten der Station (Samen des
+// Spiels, zsp-0 …). Die Linse nennt die Kosten je Saat beim Namen — Plan · Meer · Anker · Orte in ms, Relief-Punkte (punktKern) je Ort
+// am gezählten Kern, die Hülle des Klimas daneben — und urteilt in Rufen, nie in Wanduhr-Sekunden (Lehre 26): Punkte je Ort ≤ 2, die Antworten bit-gleich dem Kern vor
+// dem Schnitt (FRAGE_SHA, eingefroren am Kern von main 2da17e2e7 planet-h2-14 mit dem Küsten-Kontrast: 863 ms je Saat, 84 Relief-Punkte je Ort — 81
+// davon Leit-Stützen ohne Leser; ein Gesetz, das eine Antwort bewegt, friert die SHA neu ein, vorher ↔ nachher am selben Gang).
+// NEU EINGEFROREN mit dem Gesetz w28-kosmos-bahn 95f7fea1 (die Jahreszeit folgt der Neigung, am main c0634d86): vorher 22ec9a31 / b7ff79ae
+// (der Kern von main e71f27212, nachgerechnet bit-gleich), nachher 8aa55db6 / 3d14907b. Bewegt sind NUR Sommer und Winter an 138 000 von
+// 138 000 Antworten (bis 17,67 K) und die Sommer-Phase an 11 498 (0,5: der Süden im halben Jahr); Höhe, Kontinent, Meer, Wetter, Wuchs,
+// Eis und Wildnis stehen bit-gleich — das Relief der Gipfel-Suche hat sich nicht bewegt. Die Hadley-Zelle (kosmos-hadley) bewegt 0 von 138 000.
+// NEU EINGEFROREN mit dem Gesetz kosmos-hadley 3 (die Bahn trägt das Eis, Milanković): vorher 8aa55db6 / 3d14907b, nachher b1545ac3 /
+// 34fd43fc. Bewegt ist die Eis-Zeit an 23 985 von 138 000 Antworten (0 → 1: das Hochglazial trug den Ort unter die Eis-Linie; −1 an
+// keiner) und jede Antwort der 9 Saaten, deren Anker unter dem Eis lag und auf der Stufe der Eis-Zeit neu gesucht wird (12 420 = 9 × 1 380:
+// Klima, Wetter, Wuchs, Wildnis gegen den neuen Anker; Linse anker.eis). Höhe, Land, Kontinent und Meer stehen bit-gleich an 138 000,
+// die Gipfel-Suche 2 804 Gipfel, 99,0 % an konvergenter Grenze wie vorher. Ohne die Stufe stand die Eis-Zeit an 9 816 Antworten auf −1.
+// NEU EINGEFROREN mit dem Streichen des Orts (Karte 2 planet.geologie.platten#1, Zweig wetter-lagen): vorher b1545ac3 / 34fd43fc, nachher
+// 254ce1f7 / 23f9c8d9. Neu sind NUR die zwei Wildnis-Felder streichC · streichS (der Tensor des Streichens aus drei Hüllen-Punkten); jede
+// andere Zahl jeder Antwort steht bit-gleich (300 Orte ohne die zwei Felder: SHA 8b04f9bf alt = neu), die Relief-Punkte je Ort bleiben 2,00
+// (die Hülle 2,26 → 5,26), die Gipfel-Suche 2 804 Gipfel, 99,0 % an konvergenter Grenze wie vorher.
+// Neu eingefroren (Karte 2 planet.geologie.gebirge#1): 254ce1f7 / 23f9c8d9 → 45badbca / 218d7630. Neu sind NUR das Wildnis-Feld faltung
+// (glatt(0,01, 0,08, orogenStaerke)) und krusteAlterMa (das Alter der Scholle, das `tafel` schon las); ohne die zwei steht jede Antwort
+// bit-gleich (300 Orte: SHA c49f3460 alt = neu), keine Punkt-Frage mehr, die Gipfel-Suche 2 804 Gipfel, 99,0 % wie vorher.
+const FRAGE_SAATEN = 100, FRAGE_PUNKTE_JE_ORT = 2;
+const FRAGE_SHA = { alle: '45badbca1f77d6e5168de48f8caa11c452a75932f7a3a3b65d93957c58c881c4', erste: '218d7630419ddb3384a6e678c69e5c143a144d5257f603baaccee68f3092c864' };
+const frageSaat = (i) => (i === 0 ? 'anazh-realm-seed' : 'zsp-' + (i - 1));
+const FRAGE_ORTE = (() => { const L = []; for (let b = -66; b <= 66; b += 6) for (let l = -180; l < 180; l += 6) L.push([b, l]); return L; })();
+// die Antwort des Fadens als Zahlen in fester Folge (wörtlich planetOrtAuftrag) — bit-genau gehasht, nie über JSON (−0, NaN)
+function frageAntwort(Q, og, plan, b, l, zahlen) {
+  const RAD = Math.PI / 180, S = Q.planetScheibe(plan, 0), d = Q.planetOrt(S, b * RAD, l * RAD, og, undefined, plan).delta, p = {};
+  Q.planetPunkt(S, b * RAD, l * RAD, 16, p);
+  zahlen.push(p.hoeheM > 0 ? 1 : 0, p.hoeheM, p.kont, d.klima.sommer, d.klima.winter, d.klima.tagAmp, d.klima.sommerPhase, d.klima.spendeVerh, d.meer.waterLevelM,
+    d.wetter.regenQuote, d.wetter.sturmQuote, d.wetter.nebelQuote, d.wuchs.decke, d.wuchs.wald, d.eis.zeit, ...Object.values(d.wildnis));
+  return { land: p.hoeheM > 0, hoeheM: p.hoeheM, ks: d.wildnis.ks };
+}
+// n Saaten: SHA über alle Antworten und über die erste Saat, die Zeit je Stufe und das Maß der Station (S2: Gipfel > 2 km, lokales
+// Maximum gegen die vier Nachbarn des Gitters, an konvergenter Grenze = ks über dem Minimum der Saat + 0,05; Gegenlauf beliebiges Land)
+function frageGang(Q, og, n) {
+  const hAlle = crypto.createHash('sha256'), ms = { plan: 0, meer: 0, anker: 0, orte: 0 }, gip = { gipfel: 0, konv: 0, land: 0, landKonv: 0 };
+  let erste = '', namen = '';
+  for (let i = 0; i < n; i++) {
+    let a = ns(); const plan = Q.planetPlan(frageSaat(i), Q.PLANET_ERDE); ms.plan += ns() - a;
+    a = ns(); Q.planetScheibe(plan, 0); ms.meer += ns() - a;
+    a = ns(); Q.planetAnker(plan, 0, og); ms.anker += ns() - a;
+    a = ns(); const zahlen = [], o = FRAGE_ORTE.map(([b, l]) => frageAntwort(Q, og, plan, b, l, zahlen)); ms.orte += ns() - a;
+    if (!namen) namen = Object.keys(Q.planetOrt(Q.planetScheibe(plan, 0), 0, 0, og, undefined, plan).delta.wildnis).join(',');
+    const buf = Buffer.from(Float64Array.from(zahlen).buffer); hAlle.update(buf); if (i === 0) erste = sha(buf);
+    const ksMin = Math.min(...o.filter(x => x.land).map(x => x.ks)), nb = 60;
+    o.forEach((x, k) => { if (x.land) { gip.land++; if (x.ks > ksMin + 0.05) gip.landKonv++; }
+      if (!(x.land && x.hoeheM > 2000) || [k - 1, k + 1, k - nb, k + nb].some(j => j >= 0 && j < o.length && o[j].hoeheM > x.hoeheM)) return;
+      gip.gipfel++; if (x.ks > ksMin + 0.05) gip.konv++; });
+  }
+  hAlle.update(namen);
+  const jeSaat = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, v / 1e6 / n])), summe = Object.values(jeSaat).reduce((s, v) => s + v, 0);
+  return { alle: hAlle.digest('hex'), erste, jeSaat, summe, gip, gipfelProzent: 100 * gip.konv / Math.max(1, gip.gipfel), landProzent: gip.land ? 100 * gip.landKonv / gip.land : 0 };
+}
+// der gezählte Kern: jeder punktKern-Ruf zählt, Relief (fuss 16) und Hülle (fuss 400: der Regenschatten des Klimas luvwärts) getrennt —
+// der Täter sitzt in der Zahl der Punkte, nie in der Uhr; `mehr` pflanzt einen Täter dazu. → { relief, huelle } je Ort
+function fragePunkte(og, mehr, marke) {
+  const Q = kernMutant(/function punktKern\(S, x, y, z, fussKm, huelle\) \{/, '$& globalThis.__planetPunkte[huelle ? 1 : 0]++;', 'frage-' + marke, mehr);
+  if (!Q) return null;
+  globalThis.__planetPunkte = [0, 0]; const plan = Q.planetPlan(frageSaat(0), Q.PLANET_ERDE), zahlen = [];
+  frageAntwort(Q, og, plan, FRAGE_ORTE[0][0], FRAGE_ORTE[0][1], zahlen);   // der erste Ort baut Plan, Meer, Anker und den Ort des Ankers
+  const Z = globalThis.__planetPunkte = [0, 0], n = FRAGE_ORTE.length - 1; for (let k = 1; k <= n; k++) frageAntwort(Q, og, plan, FRAGE_ORTE[k][0], FRAGE_ORTE[k][1], zahlen);
+  return { relief: Z[0] / n, huelle: Z[1] / n };
+}
+function frageZeilen(zeile, og, selbst) {
+  const f = (x, d) => x.toFixed(d).replace('.', ',');
+  if (!selbst) {
+    const pj = fragePunkte(og, null, 'zaehler');
+    const G = frageGang(P, og, FRAGE_SAATEN), j = G.jeSaat;
+    zeile('ort.frage.punkte', pj !== null && pj.relief <= FRAGE_PUNKTE_JE_ORT, pj === null ? 'der Kern ' + P.VERSION + ' trägt keinen punktKern — die Frage lässt sich nicht zählen'
+      : 'Relief-Punkte je Ort der Gipfel-Suche ' + f(pj.relief, 2) + ' (planetOrt 1 + Faden 1; dazu Hülle ' + f(pj.huelle, 2) + ': der Regenschatten des Klimas) · je Saat ' + f(G.summe, 0) + ' ms (Plan ' + f(j.plan, 0) + ' · Meer ' + f(j.meer, 0) + ' · Anker ' + f(j.anker, 0) + ' · ' + FRAGE_ORTE.length + ' Orte ' + f(j.orte, 0) + ') · ' + FRAGE_SAATEN + ' Saaten ' + f(G.summe * FRAGE_SAATEN / 1000, 1) + ' s',
+      '≤ ' + FRAGE_PUNKTE_JE_ORT + ' Punkte je Ort (Lehre 26: Rufe, nie Sekunden)');
+    zeile('ort.frage.bytes', G.alle === FRAGE_SHA.alle && G.erste === FRAGE_SHA.erste, FRAGE_SAATEN + ' Saaten × ' + FRAGE_ORTE.length + ' Orte: SHA ' + G.alle.slice(0, 16) + (G.alle === FRAGE_SHA.alle ? ' = ' : ' ≠ ') + 'Kern vor dem Schnitt ' + FRAGE_SHA.alle.slice(0, 16)
+      + ' · Gipfel > 2 km ' + G.gip.gipfel + ', an konvergenter Grenze ' + f(G.gipfelProzent, 1) + ' % (Land ' + f(G.landProzent, 1) + ' %)', 'bit-gleich (FRAGE_SHA), die Station misst ≥ 95 %');
+    return;
+  }
+  // die Täter: ein Feld ohne Leser, das je Ort 81 Punkte rechnet (die Leit-Stützen vor dem Schnitt), und EINE Relief-Höhe, die an einem
+  // Stichpunkt (der erste Ort des Gitters, −66°/−180°) um 10⁻⁶ m abweicht
+  const pj = fragePunkte(og, [[/\n(    o\.vulkan = \{ art: _orP\.vulkanArt)/, '\n    for (let k = 0; k < 81; k++) planetPunkt(S, breite + k * 1e-4, laenge, 16, {});\n$1']], 'leit');
+  zeile('ort.frage.punkte feuert', pj !== null && pj.relief > FRAGE_PUNKTE_JE_ORT, pj === null ? 'der Kern ' + P.VERSION + ' trägt die Zeile o.vulkan nicht — der Täter lässt sich nicht pflanzen'
+    : 'gepflanzt: 81 Punkte je Ort für ein Feld ohne Leser → ' + f(pj.relief, 2) + ' Relief-Punkte je Ort → ROT');
+  const v = new Float64Array(3); P.planetRichtung(FRAGE_ORTE[0][0] * Math.PI / 180, FRAGE_ORTE[0][1] * Math.PI / 180, v);
+  // (am Punkt-Kern des Relief-Punkts, PK.hA + 10⁻⁹ km: der Faden liest aus.hoeheM, punktSchreiben rechnet sie aus PK — nie den Rückgabewert)
+  const QH = kernMutant(/(function planetPunktR\(S, x, y, z, fussKm, aus\) \{\n    pruefScheibe\(S\);\n    punktKern\(S, x, y, z, fussKm, false\);)/, '$1 if (x === ' + v[0] + ' && y === ' + v[1] + ' && z === ' + v[2] + ') PK.hA += 1e-9;', 'frage-hoehe');
+  if (!QH) { zeile('ort.frage.bytes feuert', false, 'der Kern ' + P.VERSION + ' trägt planetPunktR nicht in der gewohnten Gestalt — der Täter lässt sich nicht pflanzen'); return; }
+  const G = frageGang(QH, og, 1);
+  zeile('ort.frage.bytes feuert', G.erste !== FRAGE_SHA.erste, 'gepflanzt: die Relief-Höhe am Stichpunkt −66°/−180° um 10⁻⁶ m → SHA der ersten Saat ' + G.erste.slice(0, 16) + (G.erste === FRAGE_SHA.erste ? ' = ' : ' ≠ ') + FRAGE_SHA.erste.slice(0, 16) + ' → ROT');
+}
+// DIE HADLEY-ZELLE DER NEIGUNG (Karte 2 planet.kopplung.bahn-klima#2): die Kante der Zelle (`planetKlimaGlobal` zellBreite) am Samen
+// des Spiels, der Körper der Erde mit der Neigung 0 … 90°. Die Quelle: die Zelle wird mit der Neigung BREITER, nie schmaler — ihre
+// Kante im Jahr wächst von 23,44° bis 45° mindestens wie die Winter-Kante des GCM, γ^0,14 = ×1,0956 (Guendelman & Kaspi 2019, ApJ
+// 881: 67), und höchstens wie die Winter-Kante der achsensymmetrischen Zelle der Sonnwende, ×1,2095 (Lindzen & Hou 1988, am Kern
+// gerechnet: |y−| bei y0 = 0,3·β/φH); die Zahl der Zellen fällt nie mit der Neigung; die Erde behält ihre Kante Bit für Bit (die
+// Heimat). Der Täter vor dem Schnitt (die Krümmung des JAHRESMITTELS): 45° → 5 Zellen à 19,55° (×0,660), 60° → 12, 70° → 18.
+// Leser: der Kern selbst (planetKlimaR: Wind, Gürtel, Westwind-Zone, Küsten-Zuschläge — derselbe Takt `w`) und die Station
+// bahn-klima#2 über `planetOrtAuftrag` im Faden.
+// Die Kante der Erde steht HIER als eigene Zahl (die zellBreite des Kerns kosmos-bahn-2 3bb9abb7 am Körper der Erde, 3 Zellen):
+// läse die Linse sie aus dem Kern, schliefe sie gegen jede verlegte Eichung.
+const HADLEY_BAND = [Math.pow(45 / 23.44, 0.14), 1.2095], HADLEY_ERDE = 0.51737143219558779;
+function hadleyZeile(Q) {
+  const kante = (grad) => { const pl = Q.planetPlan('anazh-realm-seed', Object.assign({}, Q.PLANET_ERDE, grad === undefined ? {} : { neigungRad: grad * Math.PI / 180 })), G = Q.planetKlimaGlobal(pl, 0); return { rad: G.zellBreite, w: G.zellBreite * 180 / Math.PI, n: G.zellen }; };
+  const reihe = [0, 10, 23.44, 30, 45, 54, 60, 70, 90].map((g) => Object.assign({ g }, kante(g))), E = kante(), e45 = reihe[4], eE = reihe[2], f = e45.w / eE.w;
+  const fallend = reihe.filter((r, i) => i > 0 && r.w < reihe[i - 1].w).map((r) => r.g + '°'), mehr = reihe.filter((r, i) => i > 0 && r.n > reihe[i - 1].n).map((r) => r.g + '°');
+  const erde = Object.is(E.rad, HADLEY_ERDE) && E.n === 3;
+  return { ok: f >= HADLEY_BAND[0] && f <= HADLEY_BAND[1] && !fallend.length && !mehr.length && erde,
+    wert: 'Kante je Neigung ' + reihe.map((r) => r.g + '° ' + r.w.toFixed(2) + '°/' + r.n).join(' · ') + ' — 45°/23,44° ×' + f.toFixed(4) + ' · schmaler mit der Neigung ' + (fallend.join(', ') || 'nie') + ' · mehr Zellen ' + (mehr.join(', ') || 'nie') + ' · Erde ' + E.rad + ' rad/' + E.n + ' ' + (erde ? 'bit-gleich ihrer Kante' : 'NICHT ihre Kante (' + HADLEY_ERDE + ' rad/3)') };
+}
+// DIE HEIMAT OHNE EIS (B5, die Stufe der Eis-Zeit; Karte 2 planet.kopplung.bahn-klima#3): seit die Bahn das Hochglazial trägt, lag der
+// Anker von 9 der 100 Saaten der Gipfel-Suche (zsp-5 · 23 · 65 · 73 · 76 · 85 · 87 · 90 · 95) und von erde-05, erde-24 unter dem Eis des
+// Quartärs — die Heimat trägt Eis 0 (gelaende-core ORT_HEIMAT), ihr Δ −1 löschte jeden Findling der Welt (`_rockGeologyClass`). Die
+// Linse: diese Anker tragen Eis 0, und der Anker des Spiels liegt Bit für Bit, wo er lag (−50,514°/−98,27°: die Stufe sucht nur neu,
+// wo der gefundene Anker unter dem Eis liegt; das Kriterium in jeder Probe verlegte ihn nach −43,38°).
+const ANKER_EIS = ['erde-05', 'erde-24', 'zsp-5', 'zsp-23', 'zsp-65', 'zsp-73', 'zsp-76', 'zsp-85', 'zsp-87', 'zsp-90', 'zsp-95'];
+const ANKER_SPIEL = ['anazh-realm-seed', -0.8816373256754768, -1.7151463215373193];
+function ankerEis(Q, og) {
+  const unter = [], nL = (l) => l.length + (l.length ? ' (' + l.join(', ') + ')' : '');
+  for (const s of ANKER_EIS) { const pl = planQ(Q, s), An = Q.planetAnker(pl, 0, og), o = Q.planetOrt(Q.planetScheibe(pl, 0), An.breite, An.laenge, og); if (!o.eis || o.eis.zeit !== 0) unter.push(s); }
+  const A0 = Q.planetAnker(planQ(Q, ANKER_SPIEL[0]), 0, og), spiel = A0.breite === ANKER_SPIEL[1] && A0.laenge === ANKER_SPIEL[2];
+  return { ok: !unter.length && spiel, wert: 'von ' + ANKER_EIS.length + ' Heimaten über dem Eis des Hochglazials unter dem Eis ' + nL(unter) + ' · der Anker des Spiels ' + (spiel ? 'bit-gleich' : 'VERLEGT nach ' + (A0.breite * 180 / Math.PI).toFixed(2) + '°/' + (A0.laenge * 180 / Math.PI).toFixed(2) + '°') };
+}
+// DAS EIS DER BAHN (Karte 2 planet.kopplung.bahn-klima#3 · planet.zeit.klimageschichte#2 · #3): (1) die Bahn des Kerns (Berger 1978,
+// `bahnElemente`) gegen La2004 (Laskar et al. 2004, spec/bahn/la2004.json, 0 … 1 000 ka je ka): die Juni-Einstrahlung 65° N beider —
+// gerechnet HIER mit der Formel der Quelle (Berger 1978), nie mit der des Kerns — r ≥ 0,95; (2) das Hochglazial −21 ka des Körpers der
+// Erde: das Meer [−130, −110] m (Lambeck et al. 2014 −134 m · Clark et al. 2009 −120 … −130 m), das Mittel [−8, −4] K (Tierney et al.
+// 2020 −6,1 K; die Sprosse klimageschichte#2: −120 ± 10 m, −6 ± 2 °C); (3) der Hochstand über 1 Ma ≤ 10,72 m (das Rest-Eis: Grönland
+// 7,42 m, Morlighem 2017, + West-Antarktis 3,3 m, Bamber 2009) und ≥ +3 m (MIS 5e +6 … 9 m, Dutton et al. 2015); (4) das Spektrum des
+// Meers über 3 Ma je 10 ka (wie die Station: linear entzerrt, Gipfel ≥ 5 × Median): 41 ± 5 ka und 100 ± 15 ka (LR04, Lisiecki & Raymo
+// 2005); (5) heute: das Meer des Eises 0, ε = die Neigung des Körpers, keine Präzession — die Erde bit-gleich. Vorher (Kern kosmos-hadley 2,
+// 50be34c1): die Bahn fehlte, −21 ka Meer 0,03 m, 0 K, kein Gipfel.
+const LA2004 = path.join(__dirname, '..', 'spec', 'bahn', 'la2004.json');
+const MILANKOVIC = { r: 0.95, meer: [-130, -110], dT: [-8, -4], hoch: [3, 10.72], g41: [36, 46], g100: [85, 115], lgmMa: -0.021 };
+function juniQuelle(phi, eps, e, w) { // Berger 1978 an der Juni-Sonnwende (λ = 90°), Anteil von S0 — die Formel der Quelle, unabhängig vom Kern
+  const sd = Math.sin(eps), cd = Math.cos(eps); let ch = -Math.tan(phi) * sd / cd; ch = Math.max(-1, Math.min(1, ch));
+  const h = Math.acos(ch), ar = (1 - e * Math.cos(Math.PI / 2 - w)) / (1 - e * e);
+  return ar * ar / Math.PI * (h * Math.sin(phi) * sd + Math.cos(phi) * cd * Math.sin(h));
+}
+function spektrumGipfel(y, lo, hi) { // die Station klimageschichte#3 wörtlich: linear entzerrt, Perioden 20 … 1 000 ka bei 10 ka je Wert
+  const n = y.length, xm = (n - 1) / 2, ym = y.reduce((s, v) => s + v, 0) / n; let sxy = 0, sxx = 0;
+  y.forEach((v, i) => { sxy += (i - xm) * (v - ym); sxx += (i - xm) ** 2; });
+  const d = y.map((v, i) => v - ym - (sxx ? (sxy / sxx) * (i - xm) : 0)), P = [];
+  for (let per = 20; per <= 1000; per++) { const f = 10 / per; let re = 0, im = 0; d.forEach((v, i) => { re += v * Math.cos(2 * Math.PI * f * i); im += v * Math.sin(2 * Math.PI * f * i); }); P.push([per, re * re + im * im]); }
+  const med = rang(P.map((x) => x[1]).sort((p, q) => p - q)), b =P.filter((x) => x[0] >= lo && x[0] <= hi).sort((p, q) => q[1] - p[1])[0];
+  return b && med > 0 && b[1] >= 5 * med ? { ka: b[0], x: b[1] / med } : null;
+}
+function milankovicZeile(Q) {
+  const I = Q._intern || {};
+  if (typeof I.bahnElemente !== 'function') return { ok: false, wert: 'der Kern ' + Q.VERSION + ' trägt keine Bahn (bahnElemente fehlt): kein Milanković' };
+  const B = JSON.parse(fs.readFileSync(LA2004, 'utf8')).zeilen, D = Math.PI / 180, phi = 65 * D, kor = (a, b) => {
+    const n = a.length, ma = a.reduce((u, v) => u + v) / n, mb = b.reduce((u, v) => u + v) / n; let sab = 0, sa = 0, sb = 0;
+    for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2; } return sab / Math.sqrt(sa * sb); };
+  const qK = [], qL = [];
+  for (const [t, e, eps, w] of B) { const b = I.bahnElemente(t); qK.push(juniQuelle(phi, b[0], b[1], b[2])); qL.push(juniQuelle(phi, eps * D, e, w * D)); }
+  const r = kor(qK, qL), plan = planQ(Q, 'anazh-realm-seed'), G = (t) => Q.planetKlimaGlobal(plan, t), G0 = G(0), GL = G(MILANKOVIC.lgmMa);
+  const meer = GL.meerGlazialM, dT = GL.T0 - G0.T0, reihe = (n, schritt) => Array.from({ length: n }, (_, i) => G(-i * schritt).meerGlazialM);
+  const m1 = reihe(1001, 0.001), hoch = Math.max(...m1), m3 = reihe(301, 0.01), g41 = spektrumGipfel(m3, 20, 70), g100 = spektrumGipfel(m3, 70, 200);
+  const heute = G0.meerGlazialM === 0 && G0.neigung === Q.PLANET_ERDE.neigungRad && G0.dPraez === 0;
+  const im = (v, [a, b]) => Number.isFinite(v) && v >= a && v <= b, f = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : String(v));
+  const gp = (g) => (g ? g.ka + ' ka (×' + g.x.toFixed(1) + ' Median)' : 'keiner');
+  return { ok: r >= MILANKOVIC.r && im(meer, MILANKOVIC.meer) && im(dT, MILANKOVIC.dT) && im(hoch, MILANKOVIC.hoch) && !!g41 && im(g41.ka, MILANKOVIC.g41) && !!g100 && im(g100.ka, MILANKOVIC.g100) && heute,
+    wert: 'Bahn ↔ La2004 r(Juni 65° N) ' + f(r, 4) + ' (1 Ma je ka) · −21 ka Meer ' + f(meer, 2) + ' m, Mittel ' + f(dT, 2) + ' K · Hochstand (1 Ma) ' + f(hoch, 2) + ' m · Meer 3 Ma: ' + gp(g41) + ', ' + gp(g100) + ' · heute ' + (heute ? 'Meer 0, ε = Neigung, keine Präzession' : 'BEWEGT (Meer ' + G0.meerGlazialM + ', ε ' + G0.neigung + ', Präzession ' + G0.dPraez + ')') };
 }
 function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--anker --selftest`: beide Täter fallen beim Namen
   const og = ortGesetz(), U = [], zeile = (name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle });
-  if (!selbst) { const J = ankerJedeSaat(P, og); zeile('anker.jede-saat', J.ok, J.wert, '0 · 0 · 0 (B5, die Treppe)'); return U; }
+  if (!selbst) { const J = ankerJedeSaat(P, og); zeile('anker.jede-saat', J.ok, J.wert, '0 · 0 · 0 (B5, die Treppe)');
+    const N = neigungZeile(P, og); zeile('ort.neigung', N.ok, N.wert, 'Neigung 0 ≤ 10 % der Erd-Spanne, ≠ Erde, Saat byte-gleich'); frageZeilen(zeile, og, false);
+    const H = hadleyZeile(P); zeile('klima.hadley', H.ok, H.wert, '45°/23,44° in ×' + HADLEY_BAND[0].toFixed(4) + '…×' + HADLEY_BAND[1] + ' (Guendelman & Kaspi 2019 · Lindzen & Hou 1988), nie schmaler, nie mehr Zellen, Erde bit-gleich');
+    const AE = ankerEis(P, og); zeile('anker.eis', AE.ok, AE.wert, '0 unter dem Eis, der Anker des Spiels bit-gleich (B5, die Stufe der Eis-Zeit)');
+    const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
+    return U; }
+  // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
+  // Kriterium in jeder Probe (es verlegt die Heimat des Spiels, deren grobe Probe unter dem Eis lag)
+  for (const [re, ersatz, marke, was] of [
+    [/\n    if \(eisZeitY\(plan, by, _ankK\.tJahrC, G\) === 1\) \{ mitEis = true; suche\(\); \}/, '', 'anker-eis-weg', 'die Stufe der Eis-Zeit gestrichen'],
+    [/if \(mitEis && eisZeitY\(/, 'if (eisZeitY(', 'anker-eis-jede', 'das Eis-Kriterium in jeder Probe (keine Stufe)'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('anker.eis feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const AE = ankerEis(QM, og); zeile('anker.eis feuert', !AE.ok, 'gepflanzt: ' + was + (AE.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + AE.wert);
+  }
+  // die Täter des Eises der Bahn: das Perihel ohne seinen Umlauf (die Präzession steht), das Meer je Einheit Eis verstellt, das
+  // Hochglazial ohne seine Wärme (κ = 0)
+  for (const [re, ersatz, marke, was] of [
+    [/50\.439273 \* BOGEN_SEK \* y/, '0 * y', 'milankovic-perihel', 'das Perihel ohne seinen allgemeinen Umlauf (50,44″/a)'],
+    [/mJeEinheit: 239\.07,/, 'mJeEinheit: 100,', 'milankovic-meer', 'das Meer je Einheit Eis 100 m statt 239,07 m'],
+    [/glazialWm2: 6\.115,/, 'glazialWm2: 0,', 'milankovic-waerme', 'das Hochglazial ohne seine Wärme (κ = 0)'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('klima.milankovic feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const MK = milankovicZeile(QM); zeile('klima.milankovic feuert', !MK.ok, 'gepflanzt: ' + was + (MK.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + MK.wert);
+  }
+  // die Täter der Hadley-Kante: die Krümmung des Jahresmittels (der Kern vor dem Schnitt), die Zelle ohne Sonnwende, die Erde ohne Eichung
+  for (const [re, ersatz, marke, was] of [
+    [/const s2h = -0\.625;/, 'const s2h = s2;', 'hadley-jahr', 'die Heizung der Zelle aus der Krümmung des Jahresmittels (s2h = s2, der Täter)'],
+    [/return phiH \* hadleyJahr\(KLIMA\.schubMeer \* neigung \/ phiH\);/, 'return phiH * hadleyJahr(0);', 'hadley-sonnwende', 'die Zelle ohne den Aufstieg der Sonnwende (y0 = 0)'],
+    [/hadleyErdeRad: 0\.51737143219558779,/, 'hadleyErdeRad: 0.52,', 'hadley-eichung', 'die Erde ohne ihre Kante (0,52 rad)'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('klima.hadley feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const H = hadleyZeile(QM); zeile('klima.hadley feuert', !H.ok, 'gepflanzt: ' + was + (H.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + H.wert);
+  }
+  // die Täter der Neigung: der eigene Anker (vor dem Schnitt) und die Zuschläge der Küsten ohne den Gang der Neigung (jG = 1)
+  const N1 = neigungZeile(P, og, true), QG = kernMutant(/const jG = sb \/ ksin\(PLANET_ERDE\.neigungRad\);/, 'const jG = 1;', 'neigung');
+  zeile('ort.neigung feuert', !N1.ok, 'gepflanzt: das Δ gegen den eigenen Anker → ' + N1.wert);
+  if (!QG) zeile('ort.neigung nennt', false, 'der Kern ' + P.VERSION + ' trägt keine Zeile jG — der Täter lässt sich nicht pflanzen');
+  else { const N2 = neigungZeile(QG, og); zeile('ort.neigung nennt', !N2.ok, 'gepflanzt: die Küsten-Zuschläge ohne den Gang der Neigung (jG = 1) → ' + N2.wert); }
+  frageZeilen(zeile, og, true);
   const Q1 = ankerMutant([512]), Q2 = ankerMutant([2048, 8192, 32768]);
   if (!Q1 || !Q2) { zeile('anker.jede-saat feuert', false, 'der Kern ' + P.VERSION + ' trägt keine Tafel ANKER_PROBEN — die Täter lassen sich nicht pflanzen'); return U; }
   const J1 = ankerJedeSaat(Q1, og), J2 = ankerJedeSaat(Q2, og);
@@ -1468,10 +1698,11 @@ function querungen(Q, ziel) { // erde-01, t = 0: Paare 20 km, je Art die ersten 
   return { funde, paare, W: !!W };
 }
 function anker30(Q, og) { // B5: was der Ort am Anker trägt, gelesen bei fuss 16
-  const F = { meer: [], wald: [], decke: [], spende: [], e: [] };
+  const F = { meer: [], wald: [], decke: [], spende: [], e: [], eis: [] };
   for (const s of SAATEN) {
     const plan = planQ(Q, s), S = Q.planetScheibe(plan, 0), A = Q.planetAnker(plan, 0, og), p = {}; Q.planetPunkt(S, A.breite, A.laenge, 16, p); const o = Q.planetOrt(S, A.breite, A.laenge, og);
     if (!(p.hoeheM > 0)) F.meer.push(s); if (!(o.wuchs.wald > 0)) F.wald.push(s); if (!(o.wuchs.decke > 0)) F.decke.push(s); if (!(o.klima.spendeMm > 0)) F.spende.push(s); if (/^E/.test(Q.KOEPPEN[o.biom.koeppen])) F.e.push(s);
+    if (!o.eis || o.eis.zeit !== 0) F.eis.push(s);   // die Heimat trägt kein Eis des Quartärs (gelaende-core ORT_HEIMAT eis 0)
   }
   return F;
 }
@@ -1505,7 +1736,7 @@ function jahreszeit(Q, og, ortVon) { // ortVon (Selbsttest): der gepflanzte Tät
       const o = (ortVon || Q.planetOrt)(S, b * RAD, l * RAD, og), d = o.delta, wo = s + ' ' + b + '°/' + l + '°';
       // der Teil `ort`, wie ihn der Faden des Spiels reicht (voxel-worker `planetOrtAuftrag`)
       const teil = { samen: s, version: Q.VERSION, breite: b, laenge: l, zeitMa: 0, delta: { klima: { sommer: d.klima.sommer, winter: d.klima.winter, tagAmp: d.klima.tagAmp, sommerPhase: d.klima.sommerPhase, spendeVerh: d.klima.spendeVerh },
-        meer: { waterLevelM: d.meer.waterLevelM }, wetter: { regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote }, wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald }, eis: { zeit: d.eis.zeit }, wildnis: Object.assign({}, d.wildnis) } };
+        meer: { waterLevelM: d.meer.waterLevelM }, wetter: { regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote, nebelQuote: d.wetter.nebelQuote }, wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald }, eis: { zeit: d.eis.zeit }, wildnis: Object.assign({}, d.wildnis) } };
       let O; try { O = G.ortGesetz(teil); } catch (e) { F.bruch.push(wo + ' ' + e.message.split('\n')[0]); continue; }
       const K = O.klimaHeute, y = o.stauchung * p.hoeheM, tOrt = K.sommer - O.kuehlungKJeM * y, T = wo + ' Sommer ' + K.sommer.toFixed(1) + ' / Winter ' + K.winter.toFixed(1) + ' °C';
       if (K.sommer - K.winter < F.spanneMin) F.spanneMin = K.sommer - K.winter;
@@ -1541,12 +1772,14 @@ function welle1(Q, text) {
     zeile('wasser.stetig', dq <= 1e-3, '|ΔQ|/Q max ' + dq.toExponential(1) + ' an ' + fu.zelle.length + ' Querungen der nächsten Zelle auf 1 cm', '≤ 10⁻³ (B3)');
   }
   const og = ortGesetz(), F = anker30(Q, og), nA = (k) => F[k].length + (F[k].length ? ' (' + F[k].join(', ') + ')' : '');
-  zeile('anker.traegt', Object.values(F).every(l => l.length === 0), 'von ' + SAATEN.length + ' Ankern bei fuss 16 im Meer ' + nA('meer') + ' · Wald 0 ' + nA('wald') + ' · Decke 0 ' + nA('decke') + ' · Spende 0 ' + nA('spende') + ' · Köppen E ' + nA('e'), '0 je Fall (B5)');
+  zeile('anker.traegt', Object.values(F).every(l => l.length === 0), 'von ' + SAATEN.length + ' Ankern bei fuss 16 im Meer ' + nA('meer') + ' · Wald 0 ' + nA('wald') + ' · Decke 0 ' + nA('decke') + ' · Spende 0 ' + nA('spende') + ' · Köppen E ' + nA('e') + ' · Eis des Quartärs ' + nA('eis'), '0 je Fall (B5)');
   { const J = ankerJedeSaat(Q, og); zeile('anker.jede-saat', J.ok, J.wert, '0 · 0 · 0 (B5, die Treppe)'); }
   const plan = planQ(Q, 'erde-01'), S0 = Q.planetScheibe(plan, 0), A = Q.planetAnker(plan, 0, og), wl = Q.planetOrt(S0, A.breite, A.laenge, og), FAELLT = ['kontinentLambda', 'schichtDicke', 'hartAnteil'];
   const traegt = FAELLT.filter(k => k in wl.wildnis || k in wl.delta.wildnis);
   zeile('ort.faellt', traegt.length === 0, 'planetOrt trägt ' + (traegt.length ? traegt.join(', ') : 'keinen der drei Δ ≡ 0') + ' · wildnis ' + Object.keys(wl.wildnis).join(', '), 'keiner (Zensus e217/e222/e223)');
-  jahreszeitZeile(zeile, jahreszeit(Q, og));
+  // ein Kern, dessen Δ ein Feld des Vertrags nicht trägt (der Kern vor der Welle: kein Δ eis), bricht die Zeile beim Namen — nie den Lauf
+  let J; try { J = jahreszeit(Q, og); } catch (e) { zeile('ort.jahreszeit', false, 'bricht am Kern ' + Q.VERSION + ': ' + e.message.split('\n')[0], '0 · 0 (Jahreszeiten-Vertrag)'); return U; }
+  jahreszeitZeile(zeile, J);
   return U;
 }
 function kostenWasser(Q) { // B3 an der Adresse und am Gitter: Wasser je Adresse ≤ 8 µs · Gitter 4R ÷ R ≤ 1,35 (N_W fest, nie die Weltgröße)
@@ -1642,4 +1875,4 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
   else if (argv.length === 0) { const a = ns(), U = welle1(P, fs.readFileSync(KERN, 'utf8')); drucken('Richter welle1 · Kern ' + P.VERSION + ' · ' + ((ns() - a) / 1e9).toFixed(0) + ' s', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else { console.log('diag-planet: (ohne Argument: Richter welle1) | --karte | --karten | --bildsaaten [--schichten a,b] | --richter bau1|bau2|bau3|gesicht|gegner2|ort | --kosten [bau2 <alt-kern.js>] | --bytes | --anker [--selftest] | --selftest (= --selbsttest)'); process.exit(2); }
 }
-module.exports = { materialPunkte, materialTerme, stetigTaeter, taeterVon, png, crc32, sha, planVon, saatStatistik, urteilBau1, saatKlima, urteilBau2, saatGesicht, urteilGesicht, messerStufe, gesichtGitter, innenMasse, kuestenAbstand, klimaGitter, klimaKanteFlach, gestaltMasse, P };
+module.exports = { materialPunkte, materialTerme, stetigTaeter, taeterVon, png, crc32, sha, planVon, saatStatistik, urteilBau1, saatKlima, urteilBau2, saatGesicht, urteilGesicht, messerStufe, gesichtGitter, innenMasse, kuestenAbstand, klimaGitter, klimaKanteFlach, gestaltMasse, frageGang, fragePunkte, P };

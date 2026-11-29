@@ -11,9 +11,8 @@
             "datei": 1
         },
         "scripts/diag-apparat.cjs": {
-            "zweck": "Struktur: die Klingen lesen den Stamm am AST, ihre Selbsttest-Fälle sind Text; Klinge 7 liest den Richter scripts/ci-kopf.cjs, um ihn je Bedingung des Erbes der GPU-Probe zu mutieren (die Mutante im require-Cache des Einlasses, stempel-erbt-probe)",
-            "stamm": 6,
-            "datei": 1
+            "zweck": "Struktur: die Klingen lesen den Stamm am AST, ihre Selbsttest-Fälle sind Text (der Datei-Leser der Klinge 7 fiel mit dem Erbe im Einlass, zug-erbt-baum)",
+            "stamm": 6
         },
         "scripts/diag-asset-contract.cjs": {
             "zweck": "Messung: führt phyto-core im Faden (vm) mit zwei Mutanten aus (Raster-Wand R: das ganze Rechteck gefragt · das Innere je Pixel gezählt)",
@@ -55,6 +54,14 @@
             "zweck": "Messung: führt die Klasse von stamm/bau-buch.js im vm auf einem Wirt mit dem echten schmiede-core aus, dazu mit den zwei Mutanten (Eichfaktor 500 zurück · Lagerung beta 2)",
             "datei": 1
         },
+        "scripts/diag-koerper-kern.cjs": {
+            "zweck": "Messung: führt koerper-core im vm mit dem eingeschmuggelten Täter von ROLLEN R6 aus (tagesKette ohne „die Runde beginnt am Posten“: die verspätete Runde schiebt den Abend) — R6 muss ROT beim Namen fallen, an EINER Anker-Zeile gebaut; fehlt sie, lädt kein Täter und der Selbsttest fällt laut",
+            "datei": 1
+        },
+        "scripts/diag-kreatur-leben.cjs": {
+            "zweck": "Messung: führt leben-core im vm mit zwei Mutanten seines Selbsttests aus (erbe-geburt: das gewürfelte Kind · die Rate ohne EIGNUNG_EICH) — beide müssen ROT beim Namen fallen",
+            "datei": 1
+        },
         "scripts/diag-mensch-zuege.cjs": {
             "zweck": "Messung: führt koerper-core im vm mit dem eingeschmuggelten Täter aus (tagesZug liefert immer ausgeglichen); ALTER führt die Glieder des Rollers (_rollHumanoidGenome, _bewohnerJahre, _bewohnerAbstand, _dialsAusGenom) aus dem virtuellen Stamm aus, der Täter tauscht die Zeile des Alters",
             "datei": 1,
@@ -69,8 +76,9 @@
             "datei": 1
         },
         "scripts/diag-phyto-tree.cjs": {
-            "zweck": "Messung: führt die Glieder _scatterSpeciesForCell/_scatterSpeciesForLayer und _rockGeologyClass des Stamms in node aus, mit Mutanten (Ufer, Wärme, Findling des Eises)",
-            "stamm": 2
+            "zweck": "Messung: führt die Glieder _scatterSpeciesForCell/_scatterSpeciesForLayer und _rockGeologyClass des Stamms in node aus, mit Mutanten (Ufer, Wärme, Findling des Eises); dazu phyto-core im Faden (vm) mit zwei Mutanten der Höhenstufe (biome-hoehenstufen: ohne Stufe · ohne Ökoton), beide fallen ROT beim Namen an forestStufe; dazu die Blöcke des Walds und der Kamm-Krone aus voxel-worker.js im Faden (vm), gewogen von ihrer Kasse aus, mit der Mutante der Kasse, die die Quelle hält (stadt-am-schirm: die Kasse im Faden)",
+            "stamm": 2,
+            "datei": 2
         },
         "scripts/diag-profiband.cjs": {
             "zweck": "Struktur: der Selbsttest lädt den gewandelten Stamm als Klasse (Bündel-Reihe am Verhalten)",
@@ -107,6 +115,10 @@
         "scripts/diag-sprache.cjs": {
             "zweck": "Struktur: die Sprach-Wand (gate:sprache, spielgang.K5) liest index.html — Schlüssel statt Text; die Tafel lädt über den Stamm",
             "datei": 1
+        },
+        "scripts/diag-stand-takt.cjs": {
+            "zweck": "Messung: die Mutante der Ruhe der freien Körper (HAUFEN-SCHLAF, Marke druck) — der Rumpf von `_freiRuhig` live getauscht (die Ruhe liest das Tempo des Augenblicks statt der Kugeln der Testpunkte), an EINER Anker-Zeile gebaut; fehlt sie, ist die Linse BLIND",
+            "seite": 1
         },
         "scripts/diag-streu-wahrheit.cjs": {
             "zweck": "Messung: führt phyto-core und foundry-core im vm aus (Kern-Daten, Karten-Codec) und liest die Emitter je Art am Kern",

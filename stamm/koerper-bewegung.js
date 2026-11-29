@@ -44,10 +44,13 @@ class AnazhRealm_koerper_bewegung {
         return h;
     }
 
-    // DIE KRAFT DER BEINE (N, leib.K2): die Sprungkraft der Seele (`state.jumpPower`, das Abdruck-Tempo, das sie dem
-    // Bezugs-Leib gibt) als Kraft nach koerper LEIB.sprung (`leibSprungKraft`); Leser: `_sprungAbdruck`.
+    // DIE KRAFT DER BEINE (N, leib.K2): die Sprungkraft der Seele (`state.jumpPower`, das Abdruck-Tempo, das sie ihrem Leib
+    // gibt) als Kraft nach koerper LEIB.sprung (`leibSprungKraft`) an der Masse des Leibs, dessen Beine es sind (im Schritt des
+    // Mitspieler-Geists die Masse seines Leibs, `_geistKg`); Leser: `_sprungAbdruck`. Bis nerv-bewegung trug der Kern dafür
+    // die Bezugs-Masse refKg 89 — der Leib wiegt 80,9 kg, jeder Sprung stieg über die Sprungkraft der Seele.
     _sprungKraft() {
-        return AnazhRealm._leibTakt().leibSprungKraft(this.state.jumpPower);
+        const m = this.state._geistKg || this._leibMasse(this.state.playerMesh);
+        return AnazhRealm._leibTakt().leibSprungKraft(this.state.jumpPower, m);
     }
 
     // DER ABDRUCK (m/s, leib.K2): die Beine strecken den Leib über den Abdruck-Weg mit der Kraft F gegen sein Gewicht
@@ -362,8 +365,14 @@ class AnazhRealm_koerper_bewegung {
             uq,
             // der Stand dieses Schritts (`_fahrHuelleStellen` setzt ihn): die Ecken im Grundriss (pl · pq), je Richtung ihre
             // Stütz-Weite (h) und die Richtung in der Welt (wx · wz), Bug-Achse, Quer-Achse, Band, Schübe
-            pl: new Float64Array(m),
-            pq: new Float64Array(m),
+            // m0 die Ecken in Ruhe; der liegende Aufbau (form#2) stützt dazu jede Ecke auf Dach-Höhe: m = 2 · m0. pl · pq sind
+            // je Stand genau m Ecken lang (die Sicht auf den einen Puffer, `_fahrHuelleStellen` wählt sie) — ein Leser, der die
+            // Reihe ganz liest, liest keine leere Ecke (vorher Puffer 2 · m0 in Ruhe: Kollision = Bild las NaN als Spalt 999 m)
+            m0: m,
+            plPuffer: new Float64Array(2 * m),
+            pqPuffer: new Float64Array(2 * m),
+            pl: null,
+            pq: null,
             h: new Float64Array(n),
             wx: new Float64Array(n),
             wz: new Float64Array(n),
@@ -386,13 +395,23 @@ class AnazhRealm_koerper_bewegung {
     // Instanz gezeichnet wird (`_archRittNeigung`: R_z(−rp) · R_x(rr) im Vorlagen-Raum) —, das Band unten/oben, die Schübe leer.
     // Der Nick trägt eine Ecke in der Höhe y um y · sin rp nach vorn: ohne ihn stand der gezeichnete Bug (0,55 m hoch) bei
     // 1,8° Nick 1,7 cm vor seiner Hülle.
-    _fahrHuelleStellen(k, fX, fZ, rp, rr, unten, oben) {
+    // Der gekippte Aufbau (form#2, `dq` ≠ 0: der Querversatz der Stütze aus `_wagenLage`) liegt mit seiner Flanke: die Ecken in
+    // Ruhe tragen den Boden des Wagens, darum stützt die Hülle jede Ecke dazu auf Dach-Höhe (k.dach) — sonst läge der Grundriss
+    // des liegenden Wagens 4 cm breit statt Radlinie bis Dach.
+    _fahrHuelleStellen(k, fX, fZ, rp, rr, unten, oben, dq = 0) {
         const [qX, qZ] = [fZ, -fX];
         const [cp, sp, cr, sr] = [Math.cos(rp), Math.sin(rp), Math.cos(rr), Math.sin(rr)];
-        for (let i = 0; i < k.m; i++) {
-            k.pq[i] = k.rq[i] * cr - k.ry[i] * sr;
-            k.pl[i] = k.rl[i] * cp + (k.ry[i] * cr + k.rq[i] * sr) * sp;
+        const [m0, pl, pq] = [k.m0, k.plPuffer, k.pqPuffer];
+        for (let i = 0; i < m0; i++) {
+            pq[i] = k.rq[i] * cr - k.ry[i] * sr + dq;
+            pl[i] = k.rl[i] * cp + (k.ry[i] * cr + k.rq[i] * sr) * sp;
+            if (dq) {
+                pq[m0 + i] = k.rq[i] * cr - k.dach * sr + dq;
+                pl[m0 + i] = k.rl[i] * cp + (k.dach * cr + k.rq[i] * sr) * sp;
+            }
         }
+        k.m = dq ? 2 * m0 : m0;
+        if (!k.pl || k.pl.length !== k.m) [k.pl, k.pq] = [pl.subarray(0, k.m), pq.subarray(0, k.m)];
         for (let j = 0; j < k.n; j++) {
             let h = -Infinity;
             for (let i = 0; i < k.m; i++) h = Math.max(h, k.pl[i] * k.ul[j] + k.pq[i] * k.uq[j]);
@@ -577,14 +596,18 @@ class AnazhRealm_koerper_bewegung {
         // Wagen zeichnet; ein Teile-Werk trägt seine Ecken am Boden); zwei Durchgänge (eine Ecke zwischen zwei Boxen).
         const neigt = entry._fahrAchseX ? 1 : 0;
         const rp = -neigt * ((fz.steig || 0) + (fz.fNick || 0));
+        // der gekippte Aufbau (form#2): die Hülle liegt, wie `_wagenLage` ihn zeichnet — die Rolle um den Kipp, die Ecken quer um
+        // den Versatz der Stütze (`_rideKippX/Z` liegt auf der Quer-Achse der Hülle: _rideYaw = yaw + π/2)
+        const kipp = fz.kipp && entry._fahrSatz && entry._fahrSatz.kipp ? fz.kipp : 0;
         this._fahrHuelleStellen(
             k,
             fX,
             fZ,
             rp,
-            neigt * ((fz.wank || 0) + (fz.fWank || 0)),
+            neigt * ((fz.wank || 0) + (fz.fWank || 0)) + kipp,
             fz.y + k.stufe,
-            fz.y + k.dach
+            fz.y + k.dach,
+            kipp ? (entry._rideKippX || 0) * qX + (entry._rideKippZ || 0) * qZ : 0
         );
         const pos = this._fahrHuellePos || (this._fahrHuellePos = { x: 0, z: 0 });
         pos.x = nx;
@@ -1312,15 +1335,18 @@ class AnazhRealm_koerper_bewegung {
             return st;
         }
         // die FUGE trägt nie (`gedeckt`, `_blockerFugen`): auf ihr sitzt eine Box desselben Werks
+        // DER FUSSABDRUCK IST DER KREIS DER KAPSEL (nerv-bewegung): eine Oberkante trägt, wo der Kreis (Radius der Kapsel) ihre
+        // Grundfläche trifft (`_boxAbstand2` ≤ r²) — dieselbe Regel wie das Tier (`_kreaturAuflage`), der Bewohner
+        // (`_bewohnerTritt`) und die Wand hier darunter. Bis hier trug die um r geweitete Box, ein Quadrat: neben jeder Ecke stand
+        // der Leib bis 0,145 m (r·(√2 − 1)) neben der Fläche in der Luft — gate:haus-welt W2: im Haus der Welt auf der vierten
+        // Stufe 0,360 m neben ihrer Ecke, 18,2 cm über der Stufe, die sein Kreis trifft (3 von 26 Häusern, am Gehen 1,58 m/s;
+        // am Gehen 1,15 m/s hielt der Leib 3 cm davor, ruhend stand er ebenso daneben).
         if (
             box.gedeckt !== true &&
-            pos.x >= box.minX - radius &&
-            pos.x <= box.maxX + radius &&
-            pos.z >= box.minZ - radius &&
-            pos.z <= box.maxZ + radius &&
             box.topY <= feetY + STEP &&
             box.topY >= feetY - SNAP &&
-            box.topY > supportTop
+            box.topY > supportTop &&
+            this._boxAbstand2(box, pos.x, pos.z) <= radius * radius
         ) {
             supportTop = box.topY;
         }
@@ -1578,6 +1604,7 @@ class AnazhRealm_koerper_bewegung {
                 tiefe: this._fahrTiefe(z), // das Wasser am Wagen (Schau-2: Widerstand, Ansaugung)
                 haft: this._fahrHaft(z), // μ des Bodens × die Nässe am Reibkreis (fahrzeug.K1, feld.K1)
                 wind: this._fahrWind(z), // der EINE Wind auf der Flanke (wetter.K5)
+                boden: this._fahrRad(z, fahrG, true), // das Rad im weichen Boden und seine Spur (fahrzeug-medium)
             },
             fahrG,
             nowDt
@@ -2016,10 +2043,14 @@ class AnazhRealm_koerper_bewegung {
                     sx = rx * s;
                     sz = rz * s;
                 }
+                // DAS GEHOBENE AUGE hebt Drehpunkt und Wunsch gleich (`_augeHeben` vom Drehpunkt aus): der Arm bleibt kurz, sein
+                // Wurf fragt die Luft über dem Leib; die Decke hält Drehpunkt und Kamera die Kugel unter sich
+                const hub = this._augeHeben(bx, bz, by, currentTime, 0.12 + kr + Math.max(0, camY - by)) - by;
                 const tx = bx + sx;
-                const ty = by;
+                const ty = by + hub;
                 const tz = bz + sz;
                 camX += sx;
+                camY += hub;
                 camZ += sz;
                 // der Übergang des Rigs gleitet den WUNSCH (`_kamGleiten`): Wurf und Arm unten halten die gleitende Kamera vor
                 // jedem Bau (gate:kamera-leib K2 — glitt die fertige Lage, stand sie nach dem Aufstieg im Haus neben dem Wagen)
@@ -2125,6 +2156,7 @@ class AnazhRealm_koerper_bewegung {
                 // Lab-eyeY 1.62) — die Decken-Probe klemmt es unter eine niedrige Decke (0.12 m Marge), sonst sieht
                 // man den Fels von innen. Die Seitenwände hält die Physik-Box.
                 let eyeY = smoothBodyY + AnazhRealm.EGO_AUGE_M + landDip;
+                eyeY = this._augeHeben(player.position.x, player.position.z, eyeY, currentTime, 0.12);
                 const headroomFP = this._ceilingHeadroom();
                 if (Number.isFinite(headroomFP)) {
                     eyeY = Math.min(eyeY, player.position.y + 0.55 + headroomFP - 0.12);
@@ -2262,6 +2294,38 @@ class AnazhRealm_koerper_bewegung {
         else y += (bodyY - y) * (1 - Math.exp(-AnazhRealm.CAMERA_SMOOTH_K * dt));
         st._smoothBodyY = y;
         return [y, dt];
+    }
+
+    // DAS GEHOBENE AUGE (same.massstab.spanne#1): das Verb `steigen`/`sinken` (Verb-Tafel `steigen`, −1..1, gehalten) hebt das
+    // Auge vom Leib — EIN Gesetz für Ego und Third: die Höhe a des Auges über dem Grund der Saat (`_augeAn`) wächst mit sich selbst
+    // (`_augeSchritt`), ab dem Auge des Rigs `y0`; eine Decke über dem Leib (`_ceilingHeadroom`, die Probe des Ego-Auges) hält a
+    // `rand` unter ihr. Sinkt a unter das Auge des Rigs, ruht es (`augeHoehe` 0: das Rig byte-alt). Zurück das Auge dieses Bilds.
+    // Vorher folgte die Kamera nur dem Leib: kein Verb hob das Auge, die Spanne 0,5 → 700 m stand ohne Leser.
+    _augeHeben(x, z, y0, t, rand) {
+        const st = this.state;
+        const dt = Math.min(0.1, Math.max(0, t - (Number.isFinite(st._augeT) ? st._augeT : t)));
+        st._augeT = t;
+        const s = st.verbTafel.steigen || 0;
+        if (!(st.augeHoehe > 0) && !(s > 0)) return y0;
+        const g = this._augeAn(null, x, z, 0);
+        const a0 = y0 - g;
+        let a = this._augeSchritt(Math.max(st.augeHoehe || 0, a0), s, dt);
+        if (a > a0) a = Math.min(a, st.playerMesh.position.y + 0.55 + this._ceilingHeadroom() - rand - g);
+        st.augeHoehe = a > a0 ? a : 0;
+        return a > a0 ? g + a : y0;
+    }
+
+    // DER SCHRITT DES STEIGENS: die Höhe a über dem Grund nach dt Sekunden unter dem Verb s (−1..1) — da/dt = s·k·a, jede
+    // Größenordnung gleich lang (AUGE_STEIG), höchstens maxM. Leser: das gehobene Auge und der Fächer der Sprosse (jede Adresse).
+    _augeSchritt(a, s, dt) {
+        const A = AnazhRealm.AUGE_STEIG;
+        return Math.min(A.maxM, a * Math.exp(s * A.k * dt));
+    }
+
+    // DAS AUGE AN EINER ADRESSE: die Höhe y des Auges a m über dem Grund der Saat `saat` (null: die geladene) an (x, z) — der Grund
+    // ist der Gelände-Kern (`hoehe` über `_gelaende(saat)`), an jeder Saat dieselbe Funktion. Leser: `_augeHeben`, der Fächer.
+    _augeAn(saat, x, z, a) {
+        return globalThis.__gelaendeCore.hoehe(this._gelaende(saat), x, z, true) + a;
     }
 
     // DER ÜBERGANG DES RIGS (F1 b): der Versatz zwischen dem Ort, an dem die Kamera beim Wechsel stand (`_kamVon`), und dem
@@ -2422,6 +2486,7 @@ class AnazhRealm_koerper_bewegung {
         T.bremse = Math.max(g[FT.bremse.aktion] ? 1 : 0, p ? p.lt : 0);
         T.lenken = achse(...FT.lenken.aktionen, p ? -p.lx : 0);
         T.handbremse = !!(g[FT.handbremse.aktion] || g.handbremse);
+        T.steigen = achse("steigen", "sinken", 0); // das gehobene Auge (`_augeHeben`)
         if (this._fahrer) this._fahrerSchritt(T); // der Fahrer am Steuer schreibt dieselben Felder (fahrzeug.K2)
     }
 
@@ -2680,6 +2745,11 @@ AnazhRealm.KAMERA_SPIEL_M = 0.05;
 // der weiteste Versatz (m, zwei Arme der Chase-Cam), der gleitet — ein Sprung des Spielers (Tor, Rettung) bleibt ein Schnitt;
 // das Sichtfeld gleitet mit dem Deckel fovGradS (°/s: 0,4° im längsten Bild von 33 ms, ein Tempo-FOV von 9° in ~0,8 s).
 AnazhRealm.KAMERA_UEBERGANG = Object.freeze({ ruheS: 0.15, vMax: 6, maxM: 20, fovGradS: 12 });
+// DAS GESETZ DES STEIGENS (same.massstab.spanne#1, `_augeSchritt`): das Auge steigt, wie Cesium es fährt — das Camera-Tutorial
+// bewegt die Kamera je Bild um ihre Höhe / 100 (`moveRate = cameraHeight / 100.0`, 60 Hz), also da/dt = k·a mit k = 60·ln 1,01
+// ≈ 0,597/s: jede Größenordnung 3,9 s, 0,5 → 700 m in 12,1 s. maxM: so hoch trägt der gezeichnete Grund — der Fern-Ring endet
+// bei 8 km (FERN_RING), aus 2 km liegt sein Rand 14° unter dem Horizont und innerhalb der fernen Ebene (8,5 km).
+AnazhRealm.AUGE_STEIG = Object.freeze({ k: 60 * Math.log(1.01), maxM: 2000 });
 
 // Kapsel-Maße des Spielers, am 1-m-Box-Collider geeicht: footDrop = halbe Box-Höhe (Füße =
 // position.y − 0.5 = die Grounded-Annahme); STEP_UP = wie hoch der Spieler ohne Sprung aufsteigt.

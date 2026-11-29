@@ -93,7 +93,7 @@
     var GESTALTEN_JE_REZEPT = 16;
     var PORTAL_RENDER_CONFIG = {
         lod: {
-            kindStages: { haus: [0, 1, 2, 3], ausstattung: [0, 1, 3], bank: [0, 1, 3], leiter: [0, 1, 3], bruecke: [0, 1, 3], graben: [0, 1, 3] },
+            kindStages: { haus: [0, 1, 2, 3], ausstattung: [0, 1, 3], bank: [0, 1, 3], leiter: [0, 1, 3], bruecke: [0, 1, 3], steg: [0, 1, 3], graben: [0, 1, 3] },
             budget: {
                 // DAS EINE WURF-GESETZ (S3, E1): jede gezeigte Stufe wirft die Stufe 3 — der grundriss-treue Fernkörper,
                 // nurWurf (nie gezeigt, ≤ 96 Dreiecke in EINEM Draw, gate:haus-fern); vorher warf die L0 sich selbst
@@ -155,6 +155,14 @@
                     3: { tris: 18, draws: 1, schatten: 3, nurWurf: true },
                     fernform: "huelle",
                 },
+                // DER STEG (fahrzeug-gattung, das Stegfeld unten): dieselbe Maschine wie das Jochfeld, schmal, für den Fuß; gemessen am
+                // Rand des Reglers: L0 1 180–1 440 (Bohle 0,32–0,20 m), L1 132, die Stufe 3 wirft 14
+                steg: {
+                    0: { tris: 1450, draws: 1, schatten: 0 },
+                    1: { tris: 140, draws: 1, schatten: 3 },
+                    3: { tris: 14, draws: 1, schatten: 3, nurWurf: true },
+                    fernform: "huelle",
+                },
                 // DER GRABEN (w28-graben-koerper, der Trockengraben unten): nah die Platten der Sohle, die Quader der Mauern in fünf
                 // Lagen, die gefasten Kronensteine und die Blockstufen der Diensttreppe aus Stein auf dem Lehm-Bett (zwei Stoffe, gefaltet
                 // auf EINEN Draw), die L1 je Kasten, Flucht und Stufe EIN Körper, die Stufe 3 wirft für die L1 (32 Dreiecke: die Mauern und
@@ -180,12 +188,263 @@
     // DIE GRENZNEIGUNG JE STIL (w28-bau-rezept, EINE Quelle): so flach trägt die Deckung des Stils — HAUS klemmt jede Neigung darauf,
     // und das Bau-Gesetz schreibt die gebaute Neigung ins Rezept (`grenzNeigung`); vorher stand sie nur in STILMODE, und das Rezept
     // trug eine tote Zahl: die griechischen Wohnhäuser 10–14° im Plan, 18° gebaut. Ohne Stil-Eintrag (alt) 28°.
-    var STIL_GRENZNEIGUNG = { modern: 14, huette: 30, stein: 18, glas: 4, klinker: 22, stroh: 38 };
-    // der Stil, den HAUS baut (das Monument trägt keinen Holzbau: FEATURE→MATERIAL), und seine Grenzneigung
-    function grenzNeigung(P) {
+    // haus-dach: `stroh` stand bei 38° unter der Reet-Regel 45° (BauNetz Wissen „Reet und Stroh“) — der Stil trägt jetzt die Grenze seiner Deckung
+    var STIL_GRENZNEIGUNG = { modern: 14, huette: 30, stein: 18, glas: 4, klinker: 22, stroh: 45 };
+    // DAS GESETZ DER DECKUNG (haus-dach): je Deckung ihre Regeldachneigung — so flach bleibt sie regensicher (je loser die Einzeldeckung,
+    // desto steiler: das Wasser läuft schneller ab, als es kapillar eindringt). Reet ≥ 45° (BauNetz Wissen „Reet und Stroh“; Landkreis
+    // Rostock 40–45°) · Mönch-Nonne ≥ 40° (BauNetz Wissen Glossar, keine Falz, Überdeckung 80 mm) · Biberschwanz 30° (BauNetz Wissen
+    // „Regeldachneigung“) · Schiefer altdeutsch 26,5° (Wikipedia „Dachneigung“) · Holzschindel dreilagig 22° (BauNetz Wissen
+    // „Regeldachneigung“) · Hohlziegel/Coppi 30 % = 16,7° (Manuale coperture in laterizio 2025, Tafel „Pendenza“: Pendenza minima 30 % bei 9 cm Überdeckung, < 30 % sconsigliata) · flach (Blech, Pappe, Lehm):
+    // die Grenze trägt der Stil. `rolle`: der Stoff, den HAUS der Deckung malt; `farbe`: sein Ton, wo der Ort die Deckung wechselt (je Rolle);
+    // `traufe`: die Dicke der Deckung an der Traufkante in m (Reet: 30–35 cm Packung, BauNetz Wissen; die Ziegel liegen als Reihen).
+    // prettier-ignore
+    var DECKUNG_GESETZ = {
+        reet:       { grad: 45,   rolle: "stroh", traufe: 0.32, farbe: [0x6e6242] },   // das Reet im Wetter: oliv-graubraun (Foto Molfsee, f3), nicht das Gold des frischen Strohs
+        moenchnonne:{ grad: 40,   rolle: "ziegel", farbe: [0xa65a36, 0x84432a] },
+        biber:      { grad: 30,   rolle: "ziegel", farbe: [0x9c4a35, 0x803a28] },
+        schiefer:   { grad: 26.5, rolle: "ziegel", farbe: [0x4c4f57, 0x3c3f46] },
+        schindel:   { grad: 22,   rolle: "stamm" },
+        hohlziegel: { grad: 16.7, rolle: "ziegel", farbe: [0xb5673c, 0x8c4a2a] },
+        flach:      { grad: 0,    rolle: "dachmod", farbe: [0xa8865e] },   // das Lehmdach des trockenen Lands (ortDeckung): der Ton des getrockneten Lehms, wo der Ort flach deckt
+    };
+    // die Deckung je Stil, und die Kulturen, deren Deckung der Stil nicht nennt (ihre Farbe sagt es: Schiefer grau, Kanal-Ziegel des Südens)
+    var STIL_DECKUNG = { alt: "biber", modern: "flach", huette: "schindel", stein: "hohlziegel", glas: "flach", klinker: "biber", stroh: "reet" };
+    var KULTUR_DECKUNG = { franzoesisch: "schiefer", georgian: "schiefer", viktorianisch: "schiefer", gotisch: "biber" };
+    function _stilVon(P) {
         var stil = ["alt", "modern", "huette", "stein", "glas", "klinker", "stroh"].indexOf(P.stil) >= 0 ? P.stil : "alt";
         if ((P.portikus || P.zinnen || P.kuppel || P.arkade) && (stil === "alt" || stil === "huette" || stil === "stroh")) stil = "stein";
-        return STIL_GRENZNEIGUNG[stil] != null ? STIL_GRENZNEIGUNG[stil] : 28;
+        return stil;
+    }
+    // die Deckung des Baus: die des Orts (`P.deckung`, DORF mit Klima) oder die seiner Kultur und seines Stils (das Labor)
+    function deckungVon(P) {
+        if (P.deckung) {
+            if (!DECKUNG_GESETZ[P.deckung]) throw new Error("fachwerk deckungVon: die Deckung „" + P.deckung + "“ steht nicht in DECKUNG_GESETZ");
+            return P.deckung;
+        }
+        var stil = _stilVon(P);
+        if (stil === "modern" || stil === "glas" || stil === "huette" || stil === "stroh") return STIL_DECKUNG[stil];
+        return KULTUR_DECKUNG[P.kultur] || STIL_DECKUNG[stil];
+    }
+    // der Stil, den HAUS baut (das Monument trägt keinen Holzbau: FEATURE→MATERIAL), und seine Grenzneigung — nie unter der seiner Deckung.
+    // Deckt der ORT flach (`P.deckung` „flach“, `ortDeckung`: das Lehmdach des trockenen Lands), trägt die Deckung die Grenze: kein Regen
+    // läuft ab, die Regeldachneigung des Stils (eine Regel gegen den Regen) gilt dort nicht.
+    function grenzNeigung(P) {
+        if (P.deckung === "flach") return DECKUNG_GESETZ.flach.grad;
+        var stil = _stilVon(P), g = STIL_GRENZNEIGUNG[stil] != null ? STIL_GRENZNEIGUNG[stil] : 28;
+        return Math.max(g, DECKUNG_GESETZ[deckungVon(P)].grad);
+    }
+    // DAS DACH FOLGT DEM HIMMEL DES ORTS (kultur-aus-klima, Karte 2 mensch.kopplung.kultur#2). Eingang: das Klima des Plans (gelaende-core
+    // `ortKlima`: winter, sommer °C, niederschlagMm im Jahr, schneeMmTag = der Schneefall am Meer im Mittel des Jahres, mm Wasser je Tag).
+    // DIE TROCKENHEIT (`ariditaet`): der Niederschlag gegen die Grenze des Trockenklimas nach Köppen–Geiger, Kottek u. a. 2006
+    // (Meteorol. Z. 15, 259, Tafel 1: B, wo P_ann < 10 · P_th, P_th = 2 T_ann + 14, mm und °C; die Wüste BW unter 5 · P_th): A = N / (20 T + 140).
+    // Unter `wueste` (A ≤ 0,5, BW) deckt der Ort flach (Dunn u. a. 2024, Evol. Hum. Sci. 6:e24, 1 140 Gesellschaften: das Flachdach steht,
+    // wo es trocken ist, das geneigte, wo es warm und nass ist; Trockenheit und Kälte tragen die Form mit relativer Wichtigkeit 1,00);
+    // bis `feucht` (A = 1, die Grenze BS) wächst das Gewicht w der Neigung linear auf 1. DER POL ZUERST: Kottek u. a. 2006 bestimmen die
+    // polaren Klimate E (der wärmste Monat unter `polar`, +10 °C) VOR den trockenen — „E has to be determined first, followed by B“; dort gibt
+    // es keine Trockenheit, nur Kälte: der Ort deckt nach dem Schnee (w = 1), nie flach. Ohne die Reihe trugen 7 von 8 001 Land-Zielen (7 Saaten
+    // × 3 Zeiten, 466 polar) das Lehmdach der Wüste — erde-03 heute bei 47,38° N 126,23° O: 51 mm, Sommer 9,3 °C; die Polwüste unter −7 °C
+    // im Jahr fing schon die Grenze P_th ≤ 0.
+    // DER SCHNEE (`schneeNeigung`): das Verhältnis Höhe zu Spannweite (HSR) des Dachs wächst mit dem Schneefall — Li u. a. 2021
+    // (Sci. Adv. 7, eabh2601; arXiv 2012.14244): HSR ~25 % bei 0,2 mm/Tag, ~35 % bei 0,35 mm/Tag, „kalt steiler, warm glatter“ über
+    // 1 000 Jahre der Bauten Chinas; die Gerade durch beide Punkte, die Neigung atan(2 · HSR). Kappe 60°: dort fällt der Formbeiwert
+    // der Schneelast auf 0 (EN 1991-1-3, Tafel 5.2: μ1 = 0,8 bis 30°, 0,8 (60° − α) / 30° bis 60°, 0 darüber) — steiler wirft kein Dach mehr ab.
+    // DIE NEIGUNG (`ortNeigung`): die des Rezepts (Kultur und Same, `a0`) ist die Überlieferung; der Schnee hebt sie auf seine Neigung,
+    // die Trockenheit senkt sie mit w, nie unter die Grenze der Deckung (`grenzNeigung`); deckt der Ort flach, liegt das Dach auf
+    // `flachGrad` (2°, das Gefälle des Flachdachs, ≥ 2 % nach DIN 18531) — jedes Dach der Wüste, auch das des Stils. Außerhalb der
+    // Wüste trägt das flache Dach des Stils (modern, glas: `d0` flach) seine Neigung als Werk, der Ort ändert es nicht (Kopf 2: am Planeten
+    // „anazh-realm-seed“, 4 000 Punkte, standen in der Wüste 647 von 38 729 Häusern so auf 11–16°, der moderne Bau mediterran). Heimat (−4 / 18 °C, 547,5 mm, 0,42 mm/Tag): A 1,96, Schnee-Neigung 38,5°.
+    // Leser: DORF (der Deck-Schritt), gate:settlement Teil R (R8 die Neigung folgt dem Niederschlag).
+    // DER GEHALTENE HIMMEL (sprache-familie, Karte 2 mensch.kopplung.kultur#2: „das Dach liest das Wetter des Orts"): hält der Spieler oder das
+    // Gesetz ein Wort des Himmels (`state.wetterWort`, der Wirt `_himmelDesPlans`), ist sein Regen (der EINE Wetter-Leser `_weatherFieldFor`,
+    // phyto-core WX_GESETZ: klar 0 · bewoelkt 0,12 · regen 0,6 · sturm 1) ein Eingang jedes Plans (`DP.himmel`) — die Welt regnet, wie er sagt,
+    // und jeder Bau, den sie nun plant, wirft das Wasser ab. Das Band: unter Dauerregen (die Zeile `regen`, `himmel.regen`) hebt jede Deckung
+    // von ihrer Regel-Neigung (`grenzNeigung`) auf die übliche Neigung des Reets, der Deckung der nassesten Länder (50°: das Mindestmaß 45°,
+    // üblich 50°, „steeper pitches being more durable“; FAO Rural Structures, Grasdach 1 : 1 = 45° mindestens, 1 : 0,6 = 59° bevorzugt;
+    // Dunn u. a. 2024: das geneigte Dach steht, wo es nass ist), jede steilere Neigung linear dazwischen zur Kappe (60°, EN 1991-1-3) — die
+    // Überlieferung bleibt in der Reihe, der Abstand zur Kappe schrumpft. Schwächerer Regen hebt anteilig, der klare Himmel
+    // (Regen 0) und der freie (kein Wort: die Front zieht, der Plan bleibt eine Funktion von Wort und Ort) heben nichts; das flache Dach
+    // (Wüste, Stil, Arkade, Zinnen) und das Gewölbe bleiben, wie HAUS sie baut (`dachModus`: das Bild des Blicks, 26.11.: der Hof der Arkade
+    // blieb flach und nur der Schornstein wuchs mit dem First). Leser: DORF (der Deck-Schritt), gate:settlement Teil R (R12), die Station kultur#2 (S2 am Fächer).
+    var DACH_KLIMA = { pth: [20, 140], wueste: 0.5, feucht: 1, polar: 10, li: [[0.2, 0.25], [0.35, 0.35]], kappe: 60, flachGrad: 2, himmel: { regen: 0.6, reet: 50 } };
+    function ariditaet(klima) {
+        var K = DACH_KLIMA, g = K.pth[0] * (klima.winter + klima.sommer) / 2 + K.pth[1];
+        if (klima.sommer < K.polar) return Infinity; // E vor B (Kottek 2006): der Pol kennt keine Trockenheit
+        return g > 0 ? klima.niederschlagMm / g : Infinity;
+    }
+    function schneeNeigung(schneeMmTag) {
+        var L = DACH_KLIMA.li, hsr = L[0][1] + (schneeMmTag - L[0][0]) * (L[1][1] - L[0][1]) / (L[1][0] - L[0][0]);
+        return Math.min(DACH_KLIMA.kappe, Math.atan(2 * Math.max(0, hsr)) * 180 / Math.PI);
+    }
+    function ortNeigung(klima, P, a0, d0) {
+        if (!(klima && isFinite(klima.niederschlagMm) && isFinite(klima.schneeMmTag) && isFinite(klima.sommer)))
+            throw new Error("fachwerk ortNeigung: das Klima des Orts trägt niederschlagMm, schneeMmTag und sommer nicht als Zahl (gelaende-core ortKlima)");
+        var K = DACH_KLIMA, A = ariditaet(klima);
+        if (A <= K.wueste) return K.flachGrad;
+        if (d0 === "flach") return a0;
+        var w = Math.min(1, Math.max(0, (A - K.wueste) / (K.feucht - K.wueste)));
+        var a = w * Math.max(a0, schneeNeigung(klima.schneeMmTag));
+        return Math.round(Math.max(a, grenzNeigung(P)) * 10) / 10;
+    }
+    // DIE FORM DES DACHS (EINE Quelle; Leser: HAUS `ROOFMODE`, `himmelNeigung`): rund · Kuppel · Terrasse · flach (Zinnen, Arkade oder
+    // die Neigung unter der Grenze `STADT_MASSEN.flachGrad`, das Gewölbe ausgenommen) · ein anderes Dach des Zoos · der Sattel. `pitch` in
+    // Bogenmaß, wie HAUS ihn trägt (die Neigung des Plans geklemmt auf Grenze und 62°). Nur Sattel, Zoo und Rund ohne Gewölbe lesen sie.
+    var DACH_GEWOELBE = { tonne: 1, zwiebel: 1 };
+    function dachFlach(P, pitch) {
+        return pitch < STADT_MASSEN.flachGrad * (Math.PI / 180) && !DACH_GEWOELBE[P.dachTyp];
+    }
+    function dachModus(P, pitch) {
+        return P.grundriss === "rund" ? "rund" : P.kuppel ? "dome" : P.terrasse ? "stepped" : P.zinnen || P.arkade || dachFlach(P, pitch) ? "flat" : P.dachTyp && P.dachTyp !== "sattel" ? "alt" : "sattel";
+    }
+    function dachNeigt(P, grad) {
+        var m = dachModus(P, (Math.min(62, Math.max(grad, grenzNeigung(P))) * Math.PI) / 180);
+        return m === "sattel" || ((m === "alt" || m === "rund") && !DACH_GEWOELBE[P.dachTyp] && !P.kuppel);
+    }
+    function himmelNeigung(P, a, regen) {
+        if (!(regen >= 0 && regen <= 1)) throw new Error("fachwerk himmelNeigung: der Regen des Himmels " + regen + " liegt nicht in [0, 1] (WX_GESETZ)");
+        if (!(regen > 0) || !isFinite(a) || deckungVon(P) === "flach" || !dachNeigt(P, a)) return a; // ein Dach, das die Neigung nicht baut, hebt nichts
+        var K = DACH_KLIMA, H = K.himmel, g = grenzNeigung(P);
+        if (!(a < K.kappe) || !(g < H.reet)) return a;
+        var s = (Math.min(1, regen / H.regen) * (H.reet - g)) / (K.kappe - g);
+        return Math.round((a + (K.kappe - a) * s) * 10) / 10;
+    }
+    // DIE DECKUNG DES ORTS (haus-dach): der Stoff, der am Ort wächst, deckt das Dach des Landes — Eingang das Klima des Orts
+    // (`_siedlungKlima`: winter, sommer, spendeVerh aus gelaende-core `ortGesetz(teil)`), dazu die Stadt (`dicht`). Die Regeln:
+    //   · der Süden (winter ≥ 4 °C, Kottek C-warm wie REGION_KLIMA mediterran) deckt in Kanal-Ziegeln — Ton brennt, Reet wächst nicht im Trockenen;
+    //   · das nasse Land (spendeVerh ≥ 1, die Wasser-Spende der Heimat) trägt Schilf: der Holz- und Fachwerkbau des Dorfs deckt in Reet
+    //     (Molfsee, Ammerland; die Isba im Stroh) — die Stadt nicht: Weichdach brennt, die Bauordnungen der Städte verboten es;
+    //   · das trockene Schnee-Land (winter ≤ −3 °C, die Grenze C/D nach Kottek u. a. 2006) trägt Wald: Holzschindel;
+    //   · die Wüste (kultur-aus-klima: `ariditaet` ≤ `DACH_KLIMA.wueste`, BW nach Kottek u. a. 2006) deckt flach — das Lehmdach, ZUERST:
+    //     kein Regen läuft ab, also trägt kein Bau dort ein Dach gegen den Regen, auch der Schiefer nicht (Kopf 2: am Planeten
+    //     „anazh-realm-seed“, 4 000 Punkte, trugen 16 von 38 729 Wüsten-Häusern Schiefer auf 26,5°, mitteleuropa klinker/stein);
+    //   · sonst bleiben Schiefer und Flachdach (der Fels und das Werk des Baus, der Ort liest ihn nicht).
+    // Die Neigung folgt dem Himmel des Orts (`ortNeigung`), nie unter der Regeldachneigung der Deckung (`grenzNeigung`). Leser: DORF,
+    // gate:settlement Teil R (R6, R7, R8).
+    function ortDeckung(klima, P, dicht) {
+        if (!(klima && isFinite(klima.winter) && isFinite(klima.sommer) && isFinite(klima.spendeVerh) && isFinite(klima.niederschlagMm)))
+            throw new Error("fachwerk ortDeckung: das Klima des Orts trägt winter, sommer, spendeVerh und niederschlagMm nicht als Zahl");
+        var d = deckungVon(P), stil = _stilVon(P);
+        if (ariditaet(klima) <= DACH_KLIMA.wueste) return "flach";
+        if (d === "schiefer" || d === "flach") return d;
+        if (klima.winter >= 4) return "hohlziegel";
+        var holz = stil === "alt" || stil === "huette" || stil === "stroh";
+        if (holz && !dicht && klima.spendeVerh >= 1) return "reet";
+        if (holz && klima.winter <= -3) return "schindel";
+        return d;
+    }
+    // DIE KISTEN DES MASS-BAUS (stadt-zehntausend-2): der Mass-Bau (`__nurMass`: `massBau`, `hausSolids`) liest von seinen ~2 300
+    // Boxen je Haus nur Box, Lage und Marke und wirft die Gruppe danach fort — er nimmt seine Meshes aus EINEM Vorrat, statt je Box
+    // ein Object3D zu bauen (r184: uuid aus vier Math.random, sechs defineProperty, zwei Matrix4 — 45 % des Exports, dazu 17 % GC;
+    // Node, 3 Kacheln von „dorf 7 9310“, 18,8 ms je Haus). Wer baut, merkt den Stand (`massKistenStand`) und gibt zurück, wenn er
+    // die Gruppe nicht mehr liest (`massKistenZurueck`) — eine Kiste dient erst nach der Rückgabe neu, nie zweimal in einem Bau.
+    // DIE RÜCKGABE BAUT AB: jede Gruppe, die eine zurückgegebene Kiste trug, steht danach leer — wer eine Gruppe des toten Baus
+    // hält, hält einen leeren Bau, nie einen fremden. DER FLÜGEL LEBT ÜBER DEN BAU HINAUS: ein Flügel (`userData.door`, `tueren()`),
+    // was unter ihm hängt und die Kette über ihm gehen nicht zurück — sein Leser hält ihn nach dem Bau (der Türblatt-Fang in
+    // gate:haus-fern T misst die Flügel der L1 an denen des Mass-Baus; kam der Flügel aus dem Vorrat, trug er im `hausSolids`
+    // desselben buildInstance einen anderen Teil des Hauses: L0 3 ≠ L1 4–6 Blätter in 32 Fällen).
+    var MASS_KISTEN = { T: null, mesh: { frei: [], n: 0 }, gruppe: { frei: [], n: 0 }, box: new Map(), boxen: 0 };
+    var MASS_BOXEN = 8192; // so viele Maße hält der Vorrat der Box-Geometrien (voll, fällt er ganz)
+    function massKistenStand() {
+        return [MASS_KISTEN.mesh.n, MASS_KISTEN.gruppe.n];
+    }
+    function massKistenZurueck(n) {
+        var K = MASS_KISTEN,
+            halt = null,
+            o,
+            i,
+            j,
+            V;
+        for (j = 0; j < 2; j++)
+            for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++)
+                if (V.frei[i].userData.door) for (o = V.frei[i]; o; o = o.parent) (halt || (halt = new Set())).add(o);
+        for (j = 0; j < 2; j++) {
+            for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++) {
+                var m = V.frei[i],
+                    g = m.parent,
+                    bleibt = false;
+                if (halt && !(bleibt = halt.has(m))) for (o = m; o && !bleibt; o = o.parent) bleibt = !!o.userData.door; // die Kette selbst, und was unter einem Flügel hängt
+                if (bleibt) V.frei[i] = null; // der Flügel und seine Kette behalten sich, der nächste Bau nimmt eine neue Kiste
+                else if (g) {
+                    if (!(halt && halt.has(g))) g.children.length = 0;
+                    m.parent = null;
+                }
+            }
+            V.n = n[j];
+        }
+        if (halt)
+            halt.forEach(function (h) {
+                // die Kette über dem Flügel trägt danach nur noch ihn, nie eine Kiste des nächsten Baus
+                if (!h.userData.door)
+                    h.children = h.children.filter(function (c) {
+                        return halt.has(c);
+                    });
+            });
+    }
+    function massKistenVon(T) {
+        var K = MASS_KISTEN;
+        if (K.T !== T) {
+            K.T = T;
+            K.mesh = { frei: [], n: 0 };
+            K.gruppe = { frei: [], n: 0 };
+            K.box = new Map();
+            K.boxen = 0;
+        }
+        return K;
+    }
+    // die Box-Geometrie eines Maßes, geteilt über jeden Mass-Bau (der Mass-Bau liest nur ihre Box; dieselben Float32-Ecken)
+    function massBox(T, lx, ly, lz) {
+        var K = massKistenVon(T),
+            a = K.box.get(lx),
+            b,
+            q;
+        if (!a) K.box.set(lx, (a = new Map()));
+        b = a.get(ly);
+        if (!b) a.set(ly, (b = new Map()));
+        q = b.get(lz);
+        if (!q) {
+            if (++K.boxen > MASS_BOXEN) {
+                K.box.clear();
+                K.boxen = 1;
+                K.box.set(lx, (a = new Map()));
+                a.set(ly, (b = new Map()));
+            }
+            b.set(lz, (q = new T.BoxGeometry(lx, ly, lz)));
+        }
+        return q;
+    }
+    // die Kiste frisch, wie `new THREE.Mesh(geo, mt)` (geo gesetzt) oder `new THREE.Group()` (geo null) sie stellt: Lage, Drehung,
+    // Maß, Matrizen, Marke, Name, Kinder
+    function massKiste(T, geo, mt) {
+        var V = massKistenVon(T)[geo ? "mesh" : "gruppe"];
+        var m = V.frei[V.n];
+        if (!m) V.frei[V.n] = m = geo ? new T.Mesh(geo, mt) : new T.Group();
+        else {
+            if (geo) {
+                m.geometry = geo;
+                m.material = mt;
+            }
+            m.parent = null;
+            m.children.length = 0;
+            m.position.set(0, 0, 0);
+            var dq = m.quaternion;
+            if (dq.x || dq.y || dq.z || dq.w !== 1) dq.set(0, 0, 0, 1); // die Drehung zieht die Euler-Lage nach (nur, wo eine stand)
+            m.scale.set(1, 1, 1);
+            m.up.set(0, 1, 0);
+            m.matrix.identity();
+            m.matrixWorld.identity();
+            m.matrixAutoUpdate = true;
+            m.matrixWorldAutoUpdate = true;
+            m.matrixWorldNeedsUpdate = false;
+            m.layers.mask = 1;
+            m.visible = true;
+            m.castShadow = false;
+            m.receiveShadow = false;
+            m.frustumCulled = true;
+            m.renderOrder = 0;
+            m.name = "";
+            m.userData = {};
+        }
+        V.n++;
+        return m;
     }
     // prettier-ignore
     function HAUS(THREE, mat, PARAMS){
@@ -212,18 +471,19 @@
   if((P.portikus||P.zinnen||P.kuppel||P.arkade) && (P.stil==='alt'||P.stil==='huette'||P.stil==='stroh')) P.stil='stein';   // FEATURE→MATERIAL (Parametererweiterung wie STILMODE): Tempel/Burg/Kuppel/Riad implizieren monumentale Fassade — kein Fachwerk am Monument
   const STILMODE={
     modern:{ RM:{holz:'putz',backstein:'putz',gefach:'putz',lehm:'putz',ziegel:'dachmod',ziegel2:'dachmod'}, brace:'none', flat:1, pMin:STIL_GRENZNEIGUNG.modern },   // glatt verputzt, flaches Dach
-    huette:{ RM:{gefach:'blockholz',lehm:'blockholz',backstein:'blockholz',stein:'blockholz',ziegel:'stamm',ziegel2:'stamm'},      brace:null,   flat:0, pMin:STIL_GRENZNEIGUNG.huette },   // Blockhütte: Holzwände + Holzschindeln, Sichtbalken bleiben
+    huette:{ RM:{gefach:'blockholz',lehm:'blockholz',backstein:'blockholz',ziegel:'stamm',ziegel2:'stamm'},      brace:null,   flat:0, pMin:STIL_GRENZNEIGUNG.huette },   // Blockhütte: Holzwände + Holzschindeln, Sichtbalken bleiben — der Sockel bleibt Stein (haus-stoff: das Holz steht nie im Spritzwasser, Marx 1891; das Foto Molfsee: Feldstein unter Reet)
     stein: { RM:{holz:'putz',gefach:'putz',lehm:'putz',backstein:'putz'},                                      brace:'none', flat:0, pMin:STIL_GRENZNEIGUNG.stein },   // glatt verputzt (FR/IT), Ziegeldach bleibt
     glas:  { RM:{gefach:'metall',lehm:'metall',backstein:'metall',holz:'metall',ziegel:'dachmod',ziegel2:'dachmod'}, brace:'none', flat:1, pMin:STIL_GRENZNEIGUNG.glas },   // Glas-Vorhangfassade + Stahl, (fast) flaches Dach (Hochhaus/Moderne)
     klinker:{ RM:{holz:'backstein',gefach:'backstein',lehm:'backstein',stein:'backstein'},                         brace:'none', flat:0, pMin:STIL_GRENZNEIGUNG.klinker },   // Sichtmauerwerk: Vollziegelwand + Tonziegeldach (NL/Hanse/England) — KEINE Sichtbalken, massiver Klinker
-    stroh:  { RM:{gefach:'blockholz',lehm:'blockholz',backstein:'blockholz',stein:'blockholz',ziegel:'stroh',ziegel2:'stroh'},          brace:null,   flat:0, pMin:STIL_GRENZNEIGUNG.stroh },   // Reet/Stroh: Holzwände + dickes Strohdach (angelsächsisch/afrikanisch/neolith)
+    stroh:  { RM:{gefach:'blockholz',lehm:'blockholz',backstein:'blockholz',ziegel:'stroh',ziegel2:'stroh'},          brace:null,   flat:0, pMin:STIL_GRENZNEIGUNG.stroh },   // Reet/Stroh: Holzwände + dickes Strohdach (angelsächsisch/afrikanisch/neolith)
   };
   const sm=STILMODE[P.stil], modern = (P.stil==='modern'||P.stil==='glas');
   const TRIMR=(P.stil==='modern'||P.stil==='glas')?'metall':'lattung';   // TRIM-STIL-GESETZ: Dachabschlussprofile folgen der Stilistik (modern = Metall, sonst Holzton)
-  if(sm){
-    if(sm.brace!=null && !(PARAMS&&PARAMS.brace!=null)) P.brace=sm.brace;
-    if(sm.flat && !(PARAMS&&PARAMS.hip!=null)) P.hip=0;
-    const _m=mat, RM=sm.RM;
+  const DECK=DECKUNG_GESETZ[deckungVon(P)], DRM=(DECK.rolle==='ziegel')?{}:{ziegel:DECK.rolle,ziegel2:DECK.rolle};   // DIE DECKUNG MALT DAS DACH (haus-dach, DECKUNG_GESETZ): ihr Stoff, nicht der des Stils — ohne Deckung des Orts dieselbe Rolle wie STILMODE
+  if(sm||P.deckung){
+    if(sm&&sm.brace!=null && !(PARAMS&&PARAMS.brace!=null)) P.brace=sm.brace;
+    if(sm&&sm.flat && !(PARAMS&&PARAMS.hip!=null)) P.hip=0;
+    const _m=mat, RM=Object.assign({}, sm?sm.RM:{}, DRM); if(DECK.rolle==='ziegel'){ delete RM.ziegel; delete RM.ziegel2; }
     mat = r => { const m=_m(RM[r]||r); return (m && typeof m==='object' && '__role' in m) ? {__role:r} : m; };  // Material tauschen, im Mess-Harness aber ORIGINAL-Rolle behalten (sonst sieht das Gate falsche Rollen)
   }
   // ════ DIE WAND DES STILS (w28-putz-wand) — malt der Stil das Gerüst in den Stoff der Wand (RM.holz ≡ RM.gefach: stein · modern → putz, glas → metall, klinker → backstein), dann IST die Fassade eine WAND: kein Ständer, kein Rähm, keine Schwelle, kein Riegel, keine Strebe, kein Nagel unter der Farbe — die Felder schließen als Platten über die Achsen (`wandFelder`), EIN Ton statt der Patina je Brett. Der Verband Stein für Stein steht nur, wo der Stil ihn als Backstein zeigt (klinker); umgemalt wäre er Relief ohne Stoff. Vorher (griechisch, Saat 902392) waren 37 548 von 61 324 Dreiecken der L0, 8 280 von 10 768 der L1 und 2 464 von 2 838 der L2 umgemaltes Fachwerk — das Gitter, das im Bild als Schleier vor der Wand stand. ════
@@ -237,7 +497,15 @@
   const levels=[]; { let y=baseY; for(let k=0;k<P.storeys;k++){const h=k===0?P.egH:P.ogH; levels.push({y, h, top:y+h}); y+=h;} }
   const eaveY=levels[levels.length-1].top;
   const ridgeY=eaveY+(P.D/2)*Math.tan(pitch);
-  const ROOFMODE = (P.grundriss==='rund')?'rund' : P.kuppel?'dome' : P.terrasse?'stepped' : (P.zinnen||P.arkade)?'flat' : (P.dachTyp&&P.dachTyp!=='sattel')?'alt' : 'sattel';   // EINE Dach-Quelle: welches Dach traegt der Bau — jeder Dach-Ersetzer fliesst hierdurch
+  // DIE WÜSTE BAUT FLACH (kultur-aus-klima 4, Karte 2 mensch.kopplung.kultur#2): liegt die Neigung, die der Bau trägt, unter der Grenze, unter
+  // der ein Dach als flach gilt (`STADT_MASSEN.flachGrad`, dieselbe, mit der die ferne Masse `hausMasse` flach deckelt), trägt er kein Dach
+  // gegen den Regen — keinen Sattel, keinen Walm, keinen Schwung, kein Dach des Zoos —, sondern die EINE flache Quelle (die Platte auf der
+  // Traufe, kein Dachraum, kein Giebel) im Stoff seiner Deckung (`DECKROLLE`: das Lehmdach des Orts). Das Gewölbe bleibt (Kuppel, Tonne,
+  // Zwiebel: es trägt sich ohne Balken, der Lehmbau der Wüste — Yazd, Kashan, das nubische Gewölbe). Bis Kopf 3 setzte der Ort 2° (`ortNeigung`)
+  // und HAUS baute darauf den Sattel mit Ziegeln und Schwung: am Planeten „anazh-realm-seed“ standen 544 von 12 336 Wüsten-Häusern flach gebaut.
+  // DIE FORM DES DACHS ist EINE Quelle (`dachModus`): HAUS baut sie, der Himmel des Plans (`himmelNeigung`) hebt nur, was sie neigt
+  const FLACH = dachFlach(P, pitch), ROOFMODE = dachModus(P, pitch);
+  const DECKROLLE = (FLACH && DECK.rolle==='dachmod') ? 'dachmod' : 'stein';   // die Platte des flachen Dachs: im Lehm der Deckung, wo die Wüste flach deckt; sonst der Stein des Wehrgangs   // EINE Dach-Quelle: welches Dach traegt der Bau — jeder Dach-Ersetzer fliesst hierdurch
   const mS = (ridgeY-eaveY)/(P.D/2);                                             // ░ EINE Dachneigung (Steigung) ░ Quelle für Hauptdach · beide Flügel · Notch · Fenster-Occlusion — ersetzt das alte 0.62-Duplikat
   const STACK_W = 0.84;                                                          // ░ EINE Kaminbreite ░ Stack-AABB UND fensterfreier Korridor leiten sich hieraus ab
   const W=P.W, Dp=P.D, doorW=P.doorW, doorH=P.doorH, doorX=0, ps=P.post/2;
@@ -261,7 +529,12 @@
   // je Lage): alpenchalet L0 blockholz 23 124 → 45 876 Dreiecke, gegen die Zeile gezählt. `lage` = [Raster quer, Raster hoch, Fuge].
   const STEIN_ECHT=!(sm&&sm.RM.backstein);
   const lage=gross=>{ if(STEIN_ECHT){ const v=VERBAND_GESETZ.mauerwerk; return [v.steinM+v.fugeM, v.hoeheM+v.fugeM, v.fugeM]; } const z=gross?GROSSFORMAT():1; return [0.32*z, 0.15*z, 0.025]; };
-  function eindeckenFlaeche(g,o){ const slope=(o.rY-o.eaveDropY)/o.eZ, th=Math.atan(slope), lift=(o.lift==null?0.08:o.lift), _zg=GROSSFORMAT(), tw=0.26*_zg, tl=0.34*_zg, tt=0.03, cs=0.205*_zg; const ax=o.axis||'z';   // über der Zeile (P.__sehne, buildInstance): das Großformat — weniger, größere Ziegel, dieselbe Fläche
+  // DIE DREHUNG IM RASTER (haus-stoff, Plattform-Ratsche v6): Sinus und Kosinus jedes Winkels liegen auf 2^-30 (je Bau EINMAL je Winkel
+  // gerechnet, `_SC`) — eine Drift der Transzendenten um 1 ULP (2^-53) kippt kein Byte mehr, außer an einer Raster-Grenze (2^-23 je Winkel).
+  // Leser: die Neigung der Eindeckung (`th`, atan auf demselben Raster: alpenchalet L3, fachwerk-core.js:264), der gedrehte Balken (`beam`: das Quaternion aus den halben Winkeln, XYZ wie three `setFromEuler`) und der gebogene (`rotE`).
+  // Bis hier rechnete three je Balken sin/cos neu (holzhuette L2: sin kippte die Stufe, fachwerk-core.js:321).
+  const _SC=new Map(), DREH_RASTER=1073741824, sc=a=>{ let v=_SC.get(a); if(!v){ v=[Math.round(Math.sin(a)*DREH_RASTER)/DREH_RASTER+0, Math.round(Math.cos(a)*DREH_RASTER)/DREH_RASTER+0]; _SC.set(a,v); } return v; };
+  function eindeckenFlaeche(g,o){ const slope=(o.rY-o.eaveDropY)/o.eZ, th=Math.round(Math.atan(slope)*DREH_RASTER)/DREH_RASTER, lift=(o.lift==null?0.08:o.lift), _zg=GROSSFORMAT(), tw=0.26*_zg, tl=0.34*_zg, tt=0.03, cs=0.205*_zg; const ax=o.axis||'z';   // über der Zeile (P.__sehne, buildInstance): das Großformat — weniger, größere Ziegel, dieselbe Fläche
     const _fl2=(typeof P!=='undefined'&&P&&P.flaechig);   // FLÄCHEN-STUFE (Stufe 1): je Reihe EIN Ziegel-Band (Kehl-/Gauben-Lücken bleiben Segmente), keine Lattung darunter
     const _cv=(typeof P!=='undefined'&&P&&P.roofCurve>0)?P.roofCurve:0, _cA=0;   // SCHWUNG global im deform-Feld   // SCHWUNG IM GESETZ: jede Fläche (Haupt/Flügel/Gaube/Balkon) konkav, relativ zur EIGENEN Traufe — keine Liste, nichts vergessen
     const nC=Math.max(4,Math.round(o.eZ/(cs*Math.cos(th)))+1);
@@ -286,13 +559,14 @@
   const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar;          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const dachRaum = hasAttic && ROOFMODE!=='flat';   /*DAS FLACHE DACH TRAEGT KEINEN DACHRAUM (w28-bau-rezept-tuer) — kein Lauf, kein Loch im Estrich: `ROOFMODE` ist die EINE Dach-Quelle — Arkade und Zinnen decken flach (`dachdeckung`: EINE Platte auf eaveY ueber dem ganzen Grundriss, ohne Loch). Bis hier fragte der Dachraum nur die Neigung des Sattels, den das flache Dach nie baut: das gasthaus #846868 (Arkade, Dorf 7/18) trug einen Speicherlauf N 12 in die Platte — auf Stufe 11 Kopfraum 0,32 m, auf der letzten Stufe der Kopf ueber der Platte (gate:studio-begehen: Kopfraum 99)*/          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
   const DORMER = (hasAttic && !modern && P.hip<0.45 && Dp>5.5) ? (()=>{ const gx=clamp(((P.seed%5)-2)*0.5, -W/2+1.5, W/2-1.5), gW=clamp(W*0.16,1.15,1.6), zBack=-Dp*0.22, zFront=zBack-1.0; const yBack=roofSkinY(gx,zBack), baseY2=roofSkinY(gx,zFront)+0.02, frontTop=yBack-0.08; return (frontTop-baseY2>0.85)?{gx,gW,zBack,zFront,yBack,baseY2,frontTop}:null; })() : null;   // EINE Gauben-Quelle: Struktur (dachwerk) UND Dachhaut-Aussparung (dachdeckung) lesen sie
+  const GAUBEN_FENSTER = (DORMER&&ROOFMODE==='sattel') ? {cx:DORMER.gx, cy:(DORMER.baseY2+DORMER.frontTop)/2+0.05, cz:DORMER.zFront+0.02, w:DORMER.gW-0.30, h:(DORMER.frontTop-DORMER.baseY2)-0.25} : null;   // DAS FENSTER DER GAUBE (EINE Quelle): das Dachwerk baut es, die Öffnungen des Lichts nennen es auch dem Plan ohne Dachwerk (`_oeffnungenDerEinheit`)
   const stW = NORM.treppe;                                    // Haupttreppe-Breite = Norm
   const mainW = ((levels.length>=2)||(levels.length===1&&hasAttic)) ? stW : 0;   // LINKE Spur: Haupt-/Estrichtreppe — nur wenn nach oben gegangen wird
   const loftW = ((levels.length>=2&&hasAttic)||P.keller||levels.length>=3) ? 0.90 : 0;   // FIX Issue5: RECHTE Spur trägt Speicher- ODER Kellertreppe — Keller koppelt nicht mehr parasitär an den Speicher · SPUR-GESETZ (Welle L): ab drei Geschossen läuft der zweite Lauf (OG→2.OG) auf der RECHTEN Spur — sie hat Breite, auch ohne Speicher und Keller (vorher 0 m: die Treppe ins 2. OG war ein Null-Lauf, 44 von 270 Siedlungs-Häusern)
   const shaftHalf = (mainW+loftW)/2;                          // GESETZ: Schacht hält beide (ggf. nur eine) Spur nebeneinander, Breite daraus abgeleitet
   const fw  = Math.max(W*0.15, NORM.flur + shaftHalf + 0.06); // Flur-Halbbreite ABGELEITET: Lane = fw−Schacht/2 ≥ NORM.flur
 
-  const grp=()=>new THREE.Group();
+  const grp=()=>P.__nurMass?massKiste(THREE,null,null):new THREE.Group();   // der Mass-Bau nimmt seine Gruppen aus dem Vorrat (`massKiste`)
   let SHIFT=0;                                                                  // x-Versatz NUR für Collision (addSolid). Das Visuelle der 2. Einheit kommt über eine Gruppen-Transform → öffenbare Blätter bleiben am Scharnier
   const WOODSET={holz:1,blockholz:1,boden:1,moebel:1,lattung:1,stamm:1,nagel:1};   // reine Box-Rollen → Vertex-Tint sicher (Ziegel/Lehm nutzen poly(), bleiben aussen vor)
   function woodTint(x,y,z){ let h=(((x*131.7+y*57.2+z*97.3)*1000)|0); h=(h^(h>>>13))>>>0; h=(Math.imul(h,2246822519))>>>0; h=(h^(h>>>15))>>>0;   // deterministisches Patina-Feld je Brett — kein Zufall pro Frame
@@ -301,7 +575,7 @@
   const NOSHADOW={ziegel:1,ziegel2:1,lattung:1,backstein:1,nagel:1};   // PERF: tausende Deko-Prims werfen redundante Schatten → aus (Unterhaut/Wand trägt den Schatten); Geometrie unverändert
   // ════ EIN VERFORMUNGS-FELD · jeder Punkt jedes Bauteils läuft hindurch (Schwung + Biegung) — kein Subsystem kann vergessen werden ════
   const DEF_bk=(P.bend>0)?P.bend*2.0/Math.max(8,W):0, DEF_R=DEF_bk>0?1/DEF_bk:0;
-  const DEF_cv=(P.roofCurve>0)?P.roofCurve:0, DEF_cA=DEF_cv*1.35;
+  const DEF_cv=(P.roofCurve>0&&ROOFMODE!=='flat')?P.roofCurve:0, DEF_cA=DEF_cv*1.35;   // der Schwung ist die Traufe eines geneigten Dachs: das flache trägt keinen (die Wüste, kultur-aus-klima 4)
   function deform(x,y,z){ let X=x,Y=y,Z=z;
     if(DEF_cv>0 && Y>eaveY){ const f=Math.min(1,Math.abs(Z)/Math.max(0.1,Dp/2)); Y+=DEF_cA*Math.pow(f,2.2); }
     if(DEF_bk>0){ const th=X*DEF_bk, r=DEF_R+Z; X=r*Math.sin(th); Z=-DEF_R+r*Math.cos(th); }
@@ -310,15 +584,16 @@
   const defYZ=r=>Math.hypot(r[1],r[2]);
   // BIEGE-ACHSEN-GESETZ (pipeline.K3): die Biegung krümmt nur entlang x — für festes x ist das Feld in (y,z) linear (X=r·sin θ, Z=r·cos θ−R, r=R+z), die Teilung misst die x-Länge Lx; der Schwung darüber misst wie ohne Biegung die (Y,Z)-Länge (gleicher Sehnenfehler, die gerade Strebe entlang z bleibt EIN Segment)
   function defSeg(L,Lyz,min,step,cap,yTop,Lx){ if(P.__sehne>1) step*=P.__sehne; if(DEF_bk>0){ const nb=Lx>min?Math.min(cap,Math.ceil(Lx/step)):1; return (DEF_cv>0&&yTop>eaveY-1e-6&&Lyz>min)?Math.max(nb,Math.min(cap,Math.ceil(Lyz/step))):nb; } if(yTop<=eaveY-1e-6) return 1; return Lyz>min?Math.min(cap,Math.ceil(Lyz/step)):1; }
-  function rotE(vx,vy,vz,rx,ry,rz){ const a=Math.cos(rx),b=Math.sin(rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(rz),f=Math.sin(rz);
+  const drehQ=(m,rx,ry,rz)=>{ const [s1,c1]=sc(rx/2),[s2,c2]=sc(ry/2),[s3,c3]=sc(rz/2); m.quaternion.set(s1*c2*c3+c1*s2*s3, c1*s2*c3-s1*c2*s3, c1*c2*s3+s1*s2*c3, c1*c2*c3-s1*s2*s3); };
+  function rotE(vx,vy,vz,rx,ry,rz){ const [b,a]=sc(rx),[d,c]=sc(ry),[f,e]=sc(rz);
     return [ c*e*vx-c*f*vy+d*vz, (a*f+b*e*d)*vx+(a*e-b*f*d)*vy-b*c*vz, (b*f-a*e*d)*vx+(b*e+a*f*d)*vy+a*c*vz ]; }
   // ════ EINHEITLICHES PRIMITIV · jeder Eckpunkt durch deform — die Box biegt wie der Ziegel, kein Sonderfall ════
   // ════ DIE MASS-HÜLLE (`__nurMass`, nur massBau): der Mass-Bau zählt nur seine Box (Box3.setFromObject = Vereinigung der Geometrie-Boxen unter der Welt-Matrix) — ungebogen teilt jede Box gleichen Maßes EINE Geometrie (gleiche Float32-Ecken ⇒ dieselbe Box), ohne Tint; die Ziegelreihe legt je Maß nur ihre Enden (eindeckenFlaeche). Der Export bleibt byte-gleich (gate:settlement), der Mass-Bau fällt ~6× ════
   const _HG=(P.__nurMass&&DEF_bk===0&&DEF_cv===0)?new Map():null;
-  function _hgBox(lx,ly,lz){ let a=_HG.get(lx); if(!a)_HG.set(lx,a=new Map()); let b=a.get(ly); if(!b)a.set(ly,b=new Map()); let q=b.get(lz); if(!q)b.set(lz,q=new THREE.BoxGeometry(lx,ly,lz)); return q; }
+  function _hgBox(lx,ly,lz){ return massBox(THREE,lx,ly,lz); }   // EINE Geometrie je Maß über jeden Mass-Bau (`massBox`)
   const _BF=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,7,3],[0,4,7],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]];
   function beam(g,cx,cy,cz,lx,ly,lz,role,rot){ const rx=(rot&&rot[0])||0, ry=(rot&&rot[1])||0, rz=(rot&&rot[2])||0;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=new THREE.Mesh(_HG?_hgBox(lx,ly,lz):new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)m.rotation.set(rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=_HG?massKiste(THREE,_hgBox(lx,ly,lz),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
     const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, N=defSeg(Ln, Ln*defYZ(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)), 0.9, 0.4, 32, cy+Math.abs(rotE(1,0,0,rx,ry,rz)[1])*hx+Math.abs(rotE(0,1,0,rx,ry,rz)[1])*hy+Math.abs(rotE(0,0,1,rx,ry,rz)[1])*hz, Ln*Math.abs(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)[0])), P=[];
     const wc=(x,y,z)=>{ const r=rotE(x,y,z,rx,ry,rz); return deform(cx+r[0],cy+r[1],cz+r[2]); };
     for(let i=0;i<N;i++){ let c; if(useX){ const a=-hx+i*lx/N, q=-hx+(i+1)*lx/N; c=[wc(a,-hy,-hz),wc(q,-hy,-hz),wc(q,hy,-hz),wc(a,hy,-hz),wc(a,-hy,hz),wc(q,-hy,hz),wc(q,hy,hz),wc(a,hy,hz)]; } else { const a=-hz+i*lz/N, q=-hz+(i+1)*lz/N; c=[wc(-hx,-hy,a),wc(hx,-hy,a),wc(hx,hy,a),wc(-hx,hy,a),wc(-hx,-hy,q),wc(hx,-hy,q),wc(hx,hy,q),wc(-hx,hy,q)]; }
@@ -327,7 +602,7 @@
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,cx,cy,cz); }
   const Vc=(x,y,z)=>new THREE.Vector3(x,y,z);
   function strut(g,x0,y0,z0,x1,y1,z1,th,role){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=new THREE.Mesh(_HG?_hgBox(th,len,th):new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKiste(THREE,_hgBox(th,len,th),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
     const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx)), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
     let px=-uy,py=ux,pz=0, pl=Math.hypot(px,py,pz); if(pl<0.01){px=1;py=0;pz=0;pl=1;} px/=pl;py/=pl;pz/=pl;
     const qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
@@ -352,7 +627,7 @@
   const masse=[];                                                                                       // DIE MASSEN DES BAUS (S3, additiv): je Teil des Grundrisses sein Körper — Rechteck, Höhen, Dach. Der Fernkörper des Gesetzbuchs (koerperListe) liest sie; kein Bau liest sie zurück
   function addMasse(m){ if(Number.isFinite(m.x0)){ m.x0+=SHIFT; m.x1+=SHIFT; } masse.push(m); return m; }   // die 2. Einheit des Doppelhauses um +W wie ihre Solids
   const LICHT=[];   // DIE ÖFFNUNGEN DES LICHTS (w28-innenlicht, additiv — nur eine Liste, kein Bau): jede Öffnung, die der Bau in eine Außenwand schneidet, an ihrem EINEN Bauer (`fensterAt`, die Flügel-Tür, der Rundbau) — `raumVon` rechnet daraus das Raum-Licht je Körper; bis hier trug die Liste des Fern-Fensters nur Haupt, Giebel und Anbau (der Flügel und der Hof-Arm der Stufe 0 standen ohne Öffnung)
-  function lichtAuf(cx,cy,cz,w,h,perp,glas){ LICHT.push({cx:cx+SHIFT,cy,cz,w,h,perp,glas}); }
+  function lichtAuf(cx,cy,cz,w,h,perp,glas,schlaf){ LICHT.push({cx:cx+SHIFT,cy,cz,w,h,perp,glas,schlaf:!!schlaf}); }   // `schlaf`: der EINE Würfel des Glases (`fensterSchlaeft`), dort gefragt, wo der Bau `glas` oder `glasdunkel` wählt — `fensterZeile` liest ihn
   // ════ WELTMODELL · geteilte Quelle: Öffnungen · Erschließung · Kraftfluss ════
   const circR=[];
   function addSolid(cx,cy,cz,lx,ly,lz,tag){solids.push({min:[cx+SHIFT-lx/2,cy-ly/2,cz-lz/2],max:[cx+SHIFT+lx/2,cy+ly/2,cz+lz/2],tag});}
@@ -849,13 +1124,13 @@
     if(DORMER){ const {gx,gW,zBack,zFront,yBack,baseY2,frontTop}=DORMER;   // ════ DACHGAUBE — Geometrie aus geteilter Quelle; die Dachhaut spart denselben Footprint aus (echter Durchbruch) ════
       [-1,1].forEach(s=>{ const cx=gx+s*gW/2; poly(g,[[cx,baseY2-0.05,zFront],[cx,frontTop+0.05,zFront],[cx,yBack+0.05,zBack],[cx,roofSkinY(cx,zBack)-0.05,zBack]],'gefach'); beam(g,cx,(baseY2+frontTop)/2,zFront,0.08,frontTop-baseY2+0.25,0.08,'holz'); });
       beam(g,gx,baseY2,zFront,gW,0.14,0.12,'gefach'); beam(g,gx,frontTop+0.03,zFront,gW+0.18,0.12,0.13,'holz');
-      fensterAt(g,gx,(baseY2+frontTop)/2+0.05,zFront+0.02,gW-0.30,(frontTop-baseY2)-0.25,true);
+      fensterAt(g,GAUBEN_FENSTER.cx,GAUBEN_FENSTER.cy,GAUBEN_FENSTER.cz,GAUBEN_FENSTER.w,GAUBEN_FENSTER.h,true);
       poly(g,[[gx-gW/2-0.13,frontTop+0.05,zFront-0.04],[gx+gW/2+0.13,frontTop+0.05,zFront-0.04],[gx+gW/2+0.13,yBack+0.06,zBack+0.1],[gx-gW/2-0.13,yBack+0.06,zBack+0.1]],'ziegel2');
       eindeckenFlaeche(g,{rY:yBack+0.06,eaveDropY:frontTop+0.05,eZ:Math.abs(zBack-zFront)+0.10,zMid:zBack+0.05,sign:-1,xRangeAt:function(){return [gx-gW/2-0.10,gx+gW/2+0.10];},trim:true,lift:0.05,axis:'z'});   // GAUBE durch DASSELBE Dach-Gesetz gedeckt (Lattung+Ziegel) — nicht mehr drangeklebt
       beam(g,gx,yBack+0.13,zBack+0.05,gW+0.34,0.06,0.11,'ziegel'); }
     return g; }
 
-  function dachdeckung(){const g=grp(); if(ROOFMODE==='flat'){ FOOTPRINT.forEach(rr=>beam(g,(rr.x0+rr.x1)/2, (rr.a?rr.h:eaveY+0.06), (rr.z0+rr.z1)/2, rr.x1-rr.x0, 0.12, rr.z1-rr.z0, 'stein')); return g; } if(ROOFMODE!=='sattel') return g; const off=0.055; const up=p=>[p[0],p[1]+off,p[2]];
+  function dachdeckung(){const g=grp(); if(ROOFMODE==='flat'){ FOOTPRINT.forEach(rr=>beam(g,(rr.x0+rr.x1)/2, (rr.a?rr.h:eaveY+0.06), (rr.z0+rr.z1)/2, rr.x1-rr.x0, 0.12, rr.z1-rr.z0, DECKROLLE)); return g; } if(ROOFMODE!=='sattel') return g; const off=0.055; const up=p=>[p[0],p[1]+off,p[2]];
     // Unterdach (geschlossene Fläche unter den Ziegeln)
     const Fl=up(FL),Fr=up(FR),Bl=up(BL),Br=up(BR),Rl=[RL[0],RL[1]+off,RL[2]],Rr=[RR[0],RR[1]+off,RR[2]];
     const Gtlf=up(GTLf),Gtrf=up(GTRf),Gtlb=up(GTLb),Gtrb=up(GTRb);
@@ -887,7 +1162,8 @@
     const xhAt=y=>{ const xh=(spanH<0.02||y<=hipStartY+0.01)?(W/2+ovX):Math.max(rH+0.05,W/2+(rH-W/2)*(y-hipStartY)/spanH); return [-xh,xh]; };  // Ortgang/Walm pro Reihe
       { const bx2=W/2+ovX+0.02, yB0=eaveY-ovZ*tanP+0.14, zB0=eaveZ+ovZ, yB1=Math.min(hipStartY,ridgeY)+0.14, zB1=gzTop;   // ORTGANG-GESETZ: Windbrett je Rake schließt die Ziegel-Sägezähne (voll & Krüppelwalm — folgt hipStartY)
         [1,-1].forEach(sx2=>[1,-1].forEach(sz3=>{ if(zB0-Math.abs(zB1)>0.3) strut(g,sx2*bx2,yB0,sz3*zB0, sx2*bx2,yB1,sz3*zB1, 0.24,TRIMR); })); }
-      [1,-1].forEach(sz3=>beam(g,0,eaveY-ovZ*tanP+0.02,sz3*(eaveZ+ovZ+0.09), W+2*ovX+0.2,0.11,0.13,'dunkel'));   // TRAUFRINNEN-GESETZ Hauptdach: beidseitig, dunkel — synergetisch zum Ziegel
+      if(DECK.traufe) [1,-1].forEach(sz3=>beam(g,0,eaveY-ovZ*tanP+0.10-DECK.traufe/2,sz3*(eaveZ+ovZ-0.12), W+2*ovX+0.1,DECK.traufe,0.36,'ziegel'));   // DIE TRAUFKANTE DER DECKUNG (haus-dach, DECKUNG_GESETZ.traufe): das Reet endet als Packung von 32 cm, ohne Rinne (das Wasser tropft vom Halm) — auch die ferne Stufe trägt sie (der Rand)
+      else [1,-1].forEach(sz3=>beam(g,0,eaveY-ovZ*tanP+0.02,sz3*(eaveZ+ovZ+0.09), W+2*ovX+0.2,0.11,0.13,'dunkel'));   // TRAUFRINNEN-GESETZ Hauptdach: beidseitig, dunkel — synergetisch zum Ziegel
     const roofSkip=(x,z)=> (notchCut(x,z)&&notchCut(x, z+Math.sign(z||1)*0.30)) || (DORMER && z<DORMER.zBack+0.05 && z>DORMER.zFront-0.02 && x>DORMER.gx-DORMER.gW/2-0.10 && x<DORMER.gx+DORMER.gW/2+0.10);   // RANDBAND 0.30: Hauptreihen überlappen in den Notch (kein nacktes Unterdach am Stoß) · CONSTRAINT: Skip nur INNERHALB der Gauben-Deckung (z[zFront,zBack], vom Gaubendach verdeckt) — nicht VOR der Front, sonst liegt Unterdach frei   // Ziegel über dem Gauben-Footprint ausgespart
     if(!RAND){ eindeckenFlaeche(g,{rY:ridgeY,eaveDropY,eZ,zMid:0,sign:1,xRangeAt:xhAt,trim:true,lift:0.10,skip:roofSkip});
     eindeckenFlaeche(g,{rY:ridgeY,eaveDropY,eZ,zMid:0,sign:-1,xRangeAt:xhAt,trim:true,lift:0.10,skip:roofSkip}); }
@@ -916,10 +1192,13 @@
       beam(g,cx,levelTop+hh,cz,h?len:0.07,0.08,h?0.07:len,'holz');
       for(let t=0;t<=Math.max(2,Math.round(len/0.5));t++){const f=t/Math.max(2,Math.round(len/0.5));beam(g,x0+dx*f,levelTop+hh/2,z0+dz*f,0.06,hh,0.06,'holz');}
       const sx=(hcx!==undefined&&!h)?cx+Math.sign(hcx-cx)*0.06:cx, sz=(hcz!==undefined&&h)?cz+Math.sign(hcz-cz)*0.06:cz; addSolid(sx,levelTop+hh/2,sz,h?len:0.12,hh,h?0.12:len); };  // Solid auf Loch-Seite → ragt nicht in die Lane
+    // DER BODEN IST DIE WAND (haus-stoff, Heilung 24.11.): im Blockbau (huette · stroh: `RM.backstein` → blockholz) liegt der EG-Boden in
+    // Bohlen — Stein trägt nur der Sockel im Spritzwasser (Marx 1891); bis hier sah das Fenster der Hütte auf Stein (gate:haus-fern S3, Glas L2 0,195)
+    const EG_BODEN=(sm&&sm.RM.backstein==='blockholz')?'blockholz':'stein';
     if(P.keller){ const ks={x0:lxL-0.04,x1:lxR+0.04,z0:stZ0-0.06,z1:wz1+0.10};                // EG-Boden mit Kellertreppen-Loch (rechte Spur)
-      [[-Wi,ks.x0,-Di,Di],[ks.x1,Wi,-Di,Di],[ks.x0,ks.x1,-Di,ks.z0],[ks.x0,ks.x1,ks.z1,Di]].forEach(([x0,x1,z0,z1])=>{ if(x1-x0<0.05||z1-z0<0.05)return; rect(baseY+0.03,x0,x1,z0,z1,'stein'); });
+      [[-Wi,ks.x0,-Di,Di],[ks.x1,Wi,-Di,Di],[ks.x0,ks.x1,-Di,ks.z0],[ks.x0,ks.x1,ks.z1,Di]].forEach(([x0,x1,z0,z1])=>{ if(x1-x0<0.05||z1-z0<0.05)return; rect(baseY+0.03,x0,x1,z0,z1,EG_BODEN); });
       levelTop=baseY; if(!P.flaechig){ bruestungSeg(g,'z',ks.x0,ks.x1,ks.z1,ks.z1,baseY+0.06,'holz'); bruestungSeg(g,'x',ks.x0,ks.x0,ks.z0,ks.z1,baseY+0.06,'holz'); bruestungSeg(g,'x',ks.x1,ks.x1,ks.z0,ks.z1,baseY+0.06,'holz'); } }   // FLÄCHEN-STUFE: die Brüstung ums Kellermaul schläft im Innern wie die der Geschosse (railSeg) — 492 Dreiecke hinter dem Innenkörper   // SIA-BRÜSTUNGS-GESETZ ums Kellermaul — EIN Gesetz statt Ad-hoc-railSeg, Antritt vorn frei
-    else rect(baseY+0.03,-Wi,Wi,-Di,Di,'stein');                                  // EG-Boden (voll)
+    else rect(baseY+0.03,-Wi,Wi,-Di,Di,EG_BODEN);                                  // EG-Boden (voll)
     // Geschossboden mit Treppenloch + 3-seitiger Brüstung (Austritt nach +z offen)
     const floorWithStair=(yT,op)=>{ levelTop=yT;
       rect(yT+0.02,-Wi,wx0,-Di,Di,'boden'); rect(yT+0.02,wx1,Wi,-Di,Di,'boden');
@@ -973,16 +1252,23 @@
         s.cuts.forEach(zc=>wallX(zc,Math.min(xf,xOut),Math.max(xf,xOut),[],hh,y0)); }); }); // Querwände (Vollwand)
     return g; }
 
+  // DER STEIN DES HERDS IM RAUM (haus-stoff, Heilung 24.11.): Feuerraum, die zwei Stufen des Rauchsammlers und der Schornstein bis
+  // über den First, je [Mitte x, y, z, Maß x, y, z] — EINE Quelle: der Herd baut sie (`herd`), das Fern-Fenster der L2 liest sie
+  // (`kamin` am Bau → `fensterFern`: der Raum hinter der Scheibe trägt den Stein, soweit er die Scheibe deckt). Bis hier sah die
+  // L0 der Hütte durch ihr Giebel-Fenster den Stein-Schornstein, die L2 Holz (gate:haus-fern G, holzhuette/s1 Farbe 0,195).
+  function herdKaesten(){ if(ROUND||P.kuppel||modern) return null; const hx=hearthX, hz=hearthZ, bD=hearthBD, bW=hearthBW, bH=1.0, top=ridgeY+0.9;
+    return { feuer:[hx,baseY+bH/2,hz,bD,bH,bW], sammler:[[hx,baseY+bH+0.45,hz,bD*0.78,0.80,bW*0.72],[hx,baseY+bH+1.05,hz,bD*0.62,0.55,bW*0.5]],
+      rohr:[hx,(baseY+bH+1.3+top)/2,hz,STACK_W*0.83,top-(baseY+bH+1.3),STACK_W*0.83] }; }
   function herd(){const g=grp(); if(ROUND||P.kuppel){chimney=null;return g;} if(modern){ chimney=null; return g; }   // KAMIN-GESETZ (Realität): Rücken an der Giebelwand · Feuerraum mit Wangen+Sturz · SIMS · verjüngter Rauchsammler · VERWAHRUNG am Dachdurchgang · Kopfplatte
     const hx=hearthX, hz=hearthZ, nx=hearthNX, bD=hearthBD, bW=hearthBW, bH=1.0, fO=hx+nx*(bD/2);
     if(!P.flaechig){   // FLÄCHEN-STUFE (Stufe 1): der Feuerraum schläft im Innern — es bleibt der Schornstein über Dach
-    beam(g,hx,baseY+bH/2,hz,bD,bH,bW,'stein'); addSolid(hx,baseY+bH/2,hz,bD,bH,bW);
+    const HK=herdKaesten(); beam(g,...HK.feuer,'stein'); addSolid(...HK.feuer);
     [-1,1].forEach(s5=>beam(g,fO-nx*0.10,baseY+0.40,hz+s5*(bW/2-0.14),0.20,0.80,0.24,'stein'));
     beam(g,fO-nx*0.10,baseY+0.86,hz,0.20,0.16,bW-0.20,'stein');
     beam(g,fO-nx*0.05,baseY+0.42,hz,0.10,0.66,bW-0.62,'dunkel'); beam(g,fO-nx*0.16,baseY+0.14,hz,0.30,0.22,0.7,'feuer');
     beam(g,hx+nx*0.10,baseY+bH+0.05,hz,bD+0.26,0.10,bW+0.30,'holz');
-    beam(g,hx,baseY+bH+0.45,hz,bD*0.78,0.80,bW*0.72,'stein'); beam(g,hx,baseY+bH+1.05,hz,bD*0.62,0.55,bW*0.5,'stein'); }
-    const top=ridgeY+0.9; beam(g,hx,(baseY+bH+1.3+top)/2,hz,STACK_W*0.83,top-(baseY+bH+1.3),STACK_W*0.83,'stein'); addSolid(hx,(baseY+bH+1.3+top)/2,hz,STACK_W*0.83,top-(baseY+bH+1.3),STACK_W*0.83);
+    for(const k of HK.sammler) beam(g,...k,'stein'); }
+    const top=ridgeY+0.9, RO=herdKaesten().rohr; beam(g,...RO,'stein'); addSolid(...RO);
     { const sk=roofSkinY(hx,hz); beam(g,hx,sk+0.10,hz,STACK_W*0.83+0.22,0.16,STACK_W*0.83+0.22,'dunkel'); }
     beam(g,hx,top,hz,STACK_W,0.12,STACK_W,'stein'); beam(g,hx,top+0.10,hz,STACK_W+0.14,0.08,STACK_W+0.14,'stein');
     [-1,1].forEach(s5=>beam(g,hx+s5*(STACK_W/2+0.02),top+0.20,hz,0.10,0.12,STACK_W*0.9,'ziegel'));
@@ -1140,7 +1426,8 @@
         zw.push(st); vor=st; } }
     if(zw.length) prisma(g,zw,eb(dp-0.06),role,{zwickel:{bogen:B}});
     return B; }
-  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY){ lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1); const fr='holz', gl=fensterSchlaeft(P.seed,horiz?'z':'x',horiz?cz:cx,horiz?cx:cz,cy)?'glasdunkel':'glas', _cap=(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0))));   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
+  function fensterWuerfel(cx,cy,cz,horiz){ return fensterSchlaeft(P.seed,horiz?'z':'x',horiz?cz:cx,horiz?cx:cz,cy); }   // der EINE Würfel des Glases aus der Lage, an der der Bau das Fenster setzt
+  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY){ const schlaf=fensterWuerfel(cx,cy,cz,horiz); lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0))));   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
     if(horiz){ beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap}); beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
       beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr);              // Pfosten
       const L=grp(); const inner=windowSash(w,h,true,fr,gl); inner.position.x=w/2; L.add(inner);
@@ -1737,7 +2024,7 @@
     beam(g,pcx,y+0.55,pcz,Math.max(1.2,W*0.22),1.1,Math.max(1.2,Dp*0.22),role); const ax=W*0.13,az=Dp*0.13,c=[[-ax,-az],[ax,-az],[ax,az],[-ax,az]]; c.forEach((p,k)=>{const q=c[(k+1)%4]; tri(g,[pcx+p[0],y+1.1,pcz+p[1]],[pcx+q[0],y+1.1,pcz+q[1]],[pcx,y+1.9,pcz],'ziegel');}); return g; }
   function rundbau(){ const g=grp(); if(!ROUND) return g;   // ZYLINDER-GESETZ — runde Wand aus Segmenten, Geschoss-Böden, Kegel/Zwiebel-Dach
     const rad=Math.min(W,Dp)/2, seg=Math.max(18,Math.round(rad*3.5)), nLev=Math.max(1,P.storeys), wallTop=baseY+nLev*P.egH;
-    addMasse({art:'rund',x0:-rad,x1:rad,z0:-rad,z1:rad,rad,y0:baseY-0.35,y1:wallTop,spitze:(P.dachTyp==='zwiebel'||P.kuppel)?wallTop+rad*1.7:wallTop+rad*1.3,zwiebel:(P.dachTyp==='zwiebel'||P.kuppel)?1:0});
+    addMasse({art:'rund',x0:-rad,x1:rad,z0:-rad,z1:rad,rad,y0:baseY-0.35,y1:wallTop,spitze:(P.dachTyp==='zwiebel'||P.kuppel)?wallTop+rad*1.7:FLACH?wallTop+0.12:wallTop+rad*1.3,zwiebel:(P.dachTyp==='zwiebel'||P.kuppel)?1:0});
     const wr=(P.stil==='huette'||P.stil==='stroh')?'holz':((P.stil==='stein'||P.stil==='klinker'||P.stil==='modern')?'putz':'gefach');
     for(let s=0;s<seg;s++){ const a=(s+0.5)/seg*2*Math.PI; beam(g,(rad+0.05)*Math.cos(a),baseY-0.15,(rad+0.05)*Math.sin(a),2*Math.PI*rad/seg+0.1,0.4,0.45,'stein',[0,Math.PI/2-a,0]); }
     for(let lv=0;lv<=nLev;lv++){ const y=baseY+lv*P.egH; for(let s=0;s<seg;s++){ const a0=s/seg*2*Math.PI,a1=(s+1)/seg*2*Math.PI; tri(g,[0,y,0],[rad*Math.cos(a0),y,rad*Math.sin(a0)],[rad*Math.cos(a1),y,rad*Math.sin(a1)],'boden'); } }
@@ -1745,7 +2032,7 @@
       for(let lv=0;lv<nLev;lv++){ const y0=baseY+lv*P.egH, wH=P.egH;
         if(isDoor&&lv===0){ lichtAuf(x,y0+(wH-0.8)/2,z,chord,wH-0.8,'x',0); beam(g,x,y0+wH-0.4,z,chord,0.8,0.3,wr,[0,Math.PI/2-a,0]); continue; }
         if(s%2===0){ beam(g,x,y0+0.5,z,chord,1.0,0.3,wr,[0,Math.PI/2-a,0]); beam(g,x,y0+wH-0.5,z,chord,1.0,0.3,wr,[0,Math.PI/2-a,0]);
-          const ww=chord*0.5,wh=Math.max(0.5,wH-1.9),wy=y0+wH/2,rr=[0,Math.PI/2-a,0]; lichtAuf(x,wy,z,ww*0.9,wh,'x',1); oeffnung(g,()=>{ beam(g,x,wy,z,ww*0.9,wh,0.1,'glas',rr);   // das Fenster des Rundbaus als Öffnung (Marke `oeffnung`): Glas, Sturz, Bank, Kreuz
+          const ww=chord*0.5,wh=Math.max(0.5,wH-1.9),wy=y0+wH/2,rr=[0,Math.PI/2-a,0]; lichtAuf(x,wy,z,ww*0.9,wh,'x',1,false); oeffnung(g,()=>{ beam(g,x,wy,z,ww*0.9,wh,0.1,'glas',rr);   // das Fenster des Rundbaus als Öffnung (Marke `oeffnung`): Glas, Sturz, Bank, Kreuz — sein Glas schläft nie (immer `glas`, kein Würfel)
           beam(g,x,wy+wh/2+0.07,z,ww+0.18,0.1,0.16,'holz',rr); beam(g,x,wy-wh/2-0.07,z,ww+0.2,0.1,0.18,'holz',rr); beam(g,x,wy,z,0.06,wh,0.13,'holz',rr); beam(g,x,wy,z,ww,0.06,0.13,'holz',rr); }); }
         else beam(g,x,y0+wH/2,z,chord,wH,0.3,wr,[0,Math.PI/2-a,0]); } }
     { const dHalf=Math.min(1.1,Math.max(0.7,2*Math.PI*rad/seg)), bt=(P.bogenTyp&&P.bogenTyp!=='none')?P.bogenTyp:'rund'; oeffnung(g,()=>{ bogenRahmen(g,0,baseY+P.egH-0.6,-rad-0.04,dHalf,true,bt,wr); beam(g,0,baseY-0.02,-rad-0.02,2*dHalf+0.3,0.06,0.35,'stein'); });   // Bogen + Schwelle der Rundbau-Tür (Öffnung)
@@ -1756,6 +2043,7 @@
         beam(g, (gap+ri)/2, ym, 0, ri-gap, wh, tIW, iwr); } }   // Querwand +x-Seite, Tuerluecke an der Spine
     const dt=P.dachTyp;
     if(dt==='zwiebel'||P.kuppel){ const base=wallTop,bands=16,prof=t=>[rad*Math.pow(Math.cos(t*Math.PI*0.5),0.6)*(1+0.3*Math.sin(t*Math.PI)),base+rad*1.7*t]; for(let bd=0;bd<bands;bd++){const A=prof(bd/bands),B=prof((bd+1)/bands); for(let s=0;s<seg;s++){const a0=s/seg*2*Math.PI,a1=(s+1)/seg*2*Math.PI; tri(g,[A[0]*Math.cos(a0),A[1],A[0]*Math.sin(a0)],[B[0]*Math.cos(a0),B[1],B[0]*Math.sin(a0)],[B[0]*Math.cos(a1),B[1],B[0]*Math.sin(a1)],'kupfer'); tri(g,[A[0]*Math.cos(a0),A[1],A[0]*Math.sin(a0)],[B[0]*Math.cos(a1),B[1],B[0]*Math.sin(a1)],[A[0]*Math.cos(a1),A[1],A[0]*Math.sin(a1)],'kupfer');}} }
+    else if(FLACH){ const y=wallTop+0.12; for(let s=0;s<seg;s++){ const a0=s/seg*2*Math.PI,a1=(s+1)/seg*2*Math.PI; tri(g,[0,y,0],[rad*Math.cos(a0),y,rad*Math.sin(a0)],[rad*Math.cos(a1),y,rad*Math.sin(a1)],DECKROLLE); } }   // die Wüste: die flache Platte statt des Kegels (`FLACH`)
     else { const apexY=wallTop+rad*1.3; for(let s=0;s<seg;s++){ const a0=s/seg*2*Math.PI,a1=(s+1)/seg*2*Math.PI; tri(g,[rad*Math.cos(a0),wallTop,rad*Math.sin(a0)],[rad*Math.cos(a1),wallTop,rad*Math.sin(a1)],[0,apexY,0],'ziegel'); } beam(g,0,apexY+0.2,0,0.1,0.5,0.1,'metall'); }
     return g; }
   function arkade(){ const g=grp(); if(!P.arkade) return g;   // ARKADE/KREUZGANG (Rom/Romanik/Islam/Gotik) — folgt dem GETEILTEN Grundriss-Umriss (eachFootEdge) wie zinnen/vorkragung/veranda
@@ -1900,19 +2188,20 @@
   const spawn={x:0,y:baseY+1.6,z:-Dp/2-2.0};
   const windowOpenings=[];
   const _oeffnungenDerEinheit=()=>{ const dx=SHIFT;   // die Öffnungen EINER Einheit — das Doppelhaus trägt die der Einheit B um +W (vorher stand B in der L2 blind), keine an der Brandwand
-    const auf=(o,wand,u)=>{ if(dx){ o.cx+=dx; o.schlaf=fensterSchlaeft(P.seed,o.perp,wand,u,o.cy); } windowOpenings.push(o); };   // der Würfel der Einheit B aus ihrer eigenen Lage (EIN Würfel je Fenster, wie ihr Bau)
+    const auf=(o,wand,u)=>{ if(dx) o.cx+=dx; o.schlaf=fensterSchlaeft(P.seed,o.perp,wand,u,o.cy); windowOpenings.push(o); };   // der Würfel je Fenster aus seiner Lage in der Einheit (EIN Würfel, wie ihr Bau `fensterTeile`): die Liste trägt ihn, jede Stufe liest ihn
     WALLS.forEach(w=>{ if(!w.win||INNEN(w))return; const wd=winW(w),c=(w.lo+w.hi)/2; auf({cx:w.horiz?c:w.fixed, cy:w.win.cy, cz:w.horiz?w.fixed:c, w:wd, h:w.win.ch, perp:w.horiz?'z':'x', kind:'stockwerk'}, w.fixed, c); });
-    if(gableWin){ [1,-1].forEach(sx=>{ if(!BRANDSEITE(sx)) auf({cx:sx*(W/2-0.02), cy:gableWin.cy, cz:0, w:gableWin.wz, h:gableWin.hy, perp:'x', kind:'giebel'}, sx*(W/2-0.02), 0); }); } };
+    if(gableWin){ [1,-1].forEach(sx=>{ if(!BRANDSEITE(sx)) auf({cx:sx*(W/2-0.02), cy:gableWin.cy, cz:0, w:gableWin.wz, h:gableWin.hy, perp:'x', kind:'giebel'}, sx*(W/2-0.02), 0); }); }
+    const GF=GAUBEN_FENSTER; if(GF&&P.nur&&P.nur.dachwerk===false) lichtAuf(GF.cx,GF.cy,GF.cz,GF.w,GF.h,'z',1,fensterWuerfel(GF.cx,GF.cy,GF.cz,true)); };   // der Plan ohne Dachwerk (die Stufe 3) nennt das Fenster der Gaube, wie das Dachwerk es setzt
   _oeffnungenDerEinheit(); if(P.doppel){ SHIFT=W; _oeffnungenDerEinheit(); SHIFT=0; }
-  GAs.forEach(A=>windowOpenings.push({cx:A.xout, cy:0.06+1.2, cz:A.zc, w:0.8, h:0.55, perp:'x', kind:'anbau'}));   // Anbau-Fenster außen — seitenrichtig (war x1)
+  GAs.forEach(A=>windowOpenings.push({cx:A.xout, cy:0.06+1.2, cz:A.zc, w:0.8, h:0.55, perp:'x', kind:'anbau', schlaf:fensterSchlaeft(P.seed,'x',A.xout,A.zc,0.06+1.2)}));   // Anbau-Fenster außen — seitenrichtig (war x1); der Würfel aus der Lage der Liste
   for(const f of FERNFENSTER) windowOpenings.push(f);   // die Teilbauten der fernen Stufe (Turm, Hof): ihr Fern-Fenster
   const annexDoors = GAs.length ? GAs.flatMap(A=>{ const tw=Math.min(2.45,A.gw-0.55), t0=A.xin+A.sx*0.30, tlo=Math.min(t0,t0+A.sx*tw), thi=Math.max(t0,t0+A.sx*tw), p0=A.xin+A.sx*0.35;
     return [ {x0:tlo, x1:thi, y0:0.06, y1:0.06+2.0, z:A.z0, kind:'tor'},
              {x0:Math.min(p0,p0+A.sx*0.85), x1:Math.max(p0,p0+A.sx*0.85), y0:0.06, y1:0.06+2.0, z:A.z1, kind:'personentuer'} ]; }) : [];
-  { const hm={art:'haupt',x0:-W/2,x1:W/2,z0:-Dp/2,z1:Dp/2,y0:P.pilotis?baseY-0.24:0,eY:eaveY,rY:ridgeY,egTop:levels[0].top,dach:ROOFMODE==='alt'?'alt:'+P.dachTyp:ROOFMODE,hip:P.hip,ovZ:P.ovEave,ovX:P.ovRake,curve:DEF_cv,dachRolle:(sm&&sm.RM&&sm.RM.ziegel)||'ziegel',ring:ROUND?0:P.post/2-0.02};   // ring: so weit steht der Ständer-Ring (postsRing, plateRing: Mitte 2 cm innen) vor dem Grundriss — der Umriss der L0
+  { const hm={art:'haupt',x0:-W/2,x1:W/2,z0:-Dp/2,z1:Dp/2,y0:P.pilotis?baseY-0.24:0,eY:eaveY,rY:ridgeY,egTop:levels[0].top,dach:ROOFMODE==='alt'?'alt:'+P.dachTyp:ROOFMODE,hip:P.hip,ovZ:P.ovEave,ovX:P.ovRake,curve:DEF_cv,dachRolle:DRM.ziegel||'ziegel',ring:ROUND?0:P.post/2-0.02};   // ring: so weit steht der Ständer-Ring (postsRing, plateRing: Mitte 2 cm innen) vor dem Grundriss — der Umriss der L0
     addMasse(Object.assign({},hm)); if(P.doppel){ SHIFT=W; addMasse(Object.assign({},hm)); SHIFT=0; }
     if(DORMER) addMasse({art:'gaube',x0:DORMER.gx-DORMER.gW/2,x1:DORMER.gx+DORMER.gW/2,z0:DORMER.zFront,z1:DORMER.zBack,y0:DORMER.baseY2,y1:DORMER.frontTop}); }   // der Hauptkörper (das Doppelhaus: beide Einheiten)
-  return { P, subsystems, order, solids, strahl, build, spawn, floors:levels.map(L=>L.y), windows:windowOpenings, annexDoors, licht:LICHT,
+  return { P, subsystems, order, solids, strahl, build, spawn, floors:levels.map(L=>L.y), windows:windowOpenings, annexDoors, licht:LICHT, herdKaesten,
     cellar: P.keller?{x0:-(W/2-0.08),x1:(W/2-0.08),z0:-(Dp/2-0.08),z1:(Dp/2-0.08),floorY:kellerY+0.12}:null,
     wings: wings.map(w=>({side:w.side,outIsX:w.outIsX,ox:w.ox,oz:w.oz,x0:w.x0,x1:w.x1,z0:w.z0,z1:w.z1,eY:w.eY,rY:w.rY,roofAt:w.roofAt,door:w.door})),
     grundriss: P.grundriss,
@@ -2133,8 +2422,8 @@
     // `aVerband` der gefalteten Stufe → die vierte Stelle von `aRegler` im Satz): 1–5 sind die Zeilen des Verbands (ihr Gefüge steht
     // in `reihe` am selben Platz), ab 6 die Stoffe ohne Verband (`rolle`). `fuss`: eine Skala steht voll ab `voll` Pixeln je Zelle
     // und ist unter `leer` ihr Mittel (Ton 1, Relief 0) — am Schirm, nie in Metern; `periode`: die Zellen des Rauschens wiederholen
-    // sich nach so vielen (kleine ganze Zahlen im Pixel, auch fern vom Ursprung). `wetterVon`: woher das Wetter kommt (Welt: +x Ost,
-    // +z Süd — die Sonnenbahn `welt-licht.js sonnenRichtung`; Mitteleuropa: West-Südwest).
+    // sich nach so vielen (kleine ganze Zahlen im Pixel, auch fern vom Ursprung). Woher das Wetter kommt, trägt die Welt (der Zug ihrer
+    // Fronten, Stamm `uWetterVon`) — bis front-stoff stand hier `wetterVon` fest auf West-Südwest.
     // DER SPRITZ-SAUM (`spritz`): der Regen wirft den Grund an den Fuß der Wand — voll bis `voll` Meter über dem Fuß des Baus (der
     // Spritzwasser-Bereich reicht mindestens 30 cm über Gelände, DIN 18533-1), aus ab `aus`; je Art der Anteil, um den die Fläche
     // dort dunkelt (Putz und Gefach 0,14, Holz 0,10 — am Bild gestellt, OHNE Messung; der Stein des Sockels 0: er steht ganz in
@@ -2190,7 +2479,6 @@
         bett: { nr: 127, rolle: "lehm", verband: "mauerwerk" },
         stein: { nr: 126, verband: "mauerwerk" },
         periode: 256,
-        wetterVon: [-0.92, 0, 0.39],
         silber: [0.147, 0.133, 0.112],
         art: {
             putz:        { korn: [0.004, 0.004], zug: [0.14, 0.022], wolke: [0.7, 0.9], faser: 1.5708, ton: [0.05, 0.03, 0.05], hub: [0.0005, 0.0006, 0.003], woelb: [0, 0], rau: 0.03, wetter: 0.05, grau: 0, grund: 1, spritz: 0.14, lauf: 0.16, unruhe: 1.5, tonImStoff: 1 },
@@ -2701,6 +2989,7 @@
       bergfried:{ zeile:'herrschaft:bergfried', geschosse:[6,9], grundriss:['I'], personen:2, raeume:[['verlies','b',25,0,'eg','turm'],['eingang','b',25,0,'og','turm'],['wachstube','b',25,0,'og','turm'],['wehrplatte','b',81,0,'dach','dach']], mass:[['zinnen','setze',1],['turm','setze',0],['kuppel','setze',0]] },   // der Turm des Herrn: fünf Geschosse unter dem Zinnenkranz
       torhaus:{ zeile:'herrschaft:stadttor', geschosse:[2,5], grundriss:['I'], personen:4, raeume:[['durchfahrt','b',28,0,'eg','kern'],['wachstube','b',15,0,'eg','anbau'],['zollstube','b',10,0,'eg','anbau'],['torkammer','b',28,0,'og','kern'],['wehrplatte','b',60,0,'dach','dach']], mass:[['zinnen','setze',1],['turm','setze',0],['kuppel','setze',0]] },
       zeughaus:{ zeile:'herrschaft:zeughaus', geschosse:[2,3], grundriss:['I','L'], personen:0, raeume:[['ruestkammer','b',80,0,'eg','kern'],['magazin','b',60,0,'og','kern'],['wache','b',15,0,'eg','strasse']], mass:[['turm','setze',0],['kuppel','setze',0]] },
+      wache:{ zeile:'herrschaft:hauptwache', geschosse:[1,2], grundriss:['I'], personen:4, raeume:[['wachstube','b',15,0,'eg','strasse'],['arrest','s',6,0,'eg','hinten',2],['kammer','b',12,0,'og','oben']], mass:[['arkade','setze',1],['balcony','setze',0],['annexN','setze',0],['arm','setze',0],['turm','setze',0],['kuppel','setze',0]] },   // die Wache des Orts (die Hauptwache: die Stube der Mannschaft hinter dem Bogengang zur Gasse, der Arrest dahinter); ihre Zahl ist `wacheLose`
       werkstatt:{ zeile:'werk:werkstatt', geschosse:[1,3], grundriss:['hof','L','I'], raeume:[['werkraum','b',35,0,'eg','strasse'],['lager','b',12,0,'eg','fluegel'],['wohnen','p',20,20,'og','oben'],['schuppen','b',18,0,'eg','anbau'],['werkhof','b',24,0,'eg','offen']], mass:[['balcony','setze',0],['vorkragung','setze',1,{aus:'stil',ist:'alt'}]] },
       backhaus:{ zeile:'werk:backhaus', geschosse:[1,1], grundriss:['I'], personen:2, raeume:[['ofen','b',10,0,'eg','anbau'],['vorraum','b',15,0,'eg','kern'],['teigraum','b',8,0,'eg','kern']], mass:[['annexN','setze',0],['balcony','setze',0]] },
       speicher:{ zeile:'werk:speicher', geschosse:[3,6], grundriss:['I'], personen:0, raeume:[['schuettboden','b',95,0,'alle','kern']], mass:[['annexN','setze',0],['balcony','setze',0],['arm','setze',0]] },
@@ -2740,6 +3029,16 @@
   const l=Math.max(0.2,HAUSHALT_MITTEL-1+HAUSHALT_JE_WOHL*(w-1)), q=[1]; for(let k=1;k<12;k++) q.push(q[k-1]*l/k); const S=q.reduce((a,b)=>a+b,0);
   let k=0, c=q[0]/S; while(k<11&&u>=c){ k++; c+=q[k]/S; }
   return { personen:Math.max(1,Math.min(12,1+k)), wohl:w }; }
+    // DIE WACHE DES ORTS (der Grund-Satz, Leiter mensch.macht.megastadt): ein Ort trägt so viele Wachen, wie seine Leute Hüter der
+    // Ordnung tragen, je Wache ihre Mannschaft (BAU_NUTZUNG.wache.personen) — gerundet: die k-te Wache steht im ersten Wohn-Los, mit
+    // dem die Haushalte des Orts (Kern = alt, `haushaltVon`) k + ½ Mannschaften füllen. Der Ort wächst in seine Wache hinein (die
+    // Chronik schneidet die Lose nach ihrem Jahr); ein Dorf unter 587 Leuten trägt keine. Bis hier trug kein Plan eine Wache.
+    // Band: Eurostat 2022 (crim_plce) — 341 Polizisten je 100 000 Einwohner im Mittel der EU
+    const ORDNUNG_JE_KOPF=341e-5;
+    // prettier-ignore
+    function wacheLose(geb, n){ const M=BAU_NUTZUNG.wache.personen/ORDNUNG_JE_KOPF, aus=[]; let leute=0;
+  for(let i=0;i<n;i++){ leute+=haushaltVon(geb[i].seed,geb[i].wohl).personen; if(geb[i].rolle==='wohnhaus'&&leute>=(aus.length+0.5)*M) aus.push(i); }
+  return aus; }
     // der Würfel der bauweise (die Streu-Folge pitch → W → D → st, byte-treu dem früheren Kultur-Rezept)
     // prettier-ignore
     function _bauweiseWurf(k, seed){
@@ -3060,15 +3359,19 @@
     // Stein vor die Hinterfüllung, sein Ton ist ein Ton der Fassade. Ein Haus aus Backstein (`H.raum` backstein) ist innen, was es außen ist.
     function wandVonInnen(raum, kol){ if(!raum||raum==='backstein') return null; const rc=innenTon(raum,kol)||_colFor(raum,kol); return role=>role==='backstein'?rc:null; }
     // ═══════════════════════════════════════════════════════════════════════
-    //  DER STUFEN-TON (S8, material.K3): jede ferne Stufe zeigt die Albedo der nahen — gemessen, nie aus Rollen-Tönen
-    //  vermutet. `sichtTon` ist die EINE Rechnung: was ein Auge von außen sieht (Z-Puffer, orthografisch, 9 Blicke —
-    //  8 Seiten im Wechsel 14° und 31° über dem Horizont, dazu von oben, je 64²), je Blick-Klasse (wand |n.y| < 0,25,
-    //  flach sonst) die mittlere Vertex-Farbe der tragenden Stoffe (Stoff und Metall; Glas und Glut tragen keinen Ton),
-    //  übertragen wird die Leuchtdichte je Klasse.
-    //  Das Soll misst sich im Warm-Pfad (`B.sichtTon`, sollTon); die Stufe 2 und die Hülle (Stufe 3, Fernform
-    //  `__fern`) messen sich selbst und tragen je Klasse den Faktor Soll/Ist (`tonUebertrag`). Bis S8 kam der Ton der L2
-    //  aus Rollen-Farben × EINEM Wand-Ton (`wandTonAus`, Fenster 2,6..Traufe): der Giebel trug die Dach-Farbe, das
-    //  Erdgeschoss den Ton des Obergeschosses — L2/L0 0,704 (gotisch) bis 1,108 (pueblo), 31 von 64 Häusern im Band.
+    //  DER STUFEN-STOFF (S8, material.K3): jede ferne Stufe zeigt je BAUTEIL den Stoff der nahen — gemessen, nie aus
+    //  Rollen-Tönen vermutet. `sichtTon` ist die EINE Rechnung: was ein Auge von außen sieht (Z-Puffer, orthografisch,
+    //  9 Blicke — 8 Seiten im Wechsel 14° und 31° über dem Horizont, dazu von oben, je 64²), die Vertex-Farbe der tragenden
+    //  Stoffe (Stoff und Metall; Glas und Glut tragen keinen Ton) je Teil der EINEN Körper-Liste und Blick-Klasse (wand
+    //  |n.y| < 0,25, flach sonst): die Liste ist die Karte (`koerperKarte`), in deren Flächen Soll und Stufe sich messen.
+    //  Das Soll misst sich im Warm-Pfad (`B.sichtTon`, sollTon); der Körper der Stufe 2 und der Turm-Stufe 1 trägt je Teil
+    //  und Klasse die FARBE Soll/Ist in drei Kanälen (`tonUebertrag`), die Hülle (Stufe 3, Fernform `__fern`) je Teil die
+    //  Farbe ihres Solls (`koerperTeile`); wo die Liste den Stoff eines Teils nur vermutet, nennt ihn das Soll. Das Ganze
+    //  hält EINE graue Zahl über der ganzen Stufe (`tonFaktoren`: 0,97..1,03; am Turm aus Glas bis 2 — offen, huelle#2).
+    //  Band: Albedo je Bauteil Stufe n ↔ Stufe 0 ΔE*ab ≤ 2,3 (Mahy, Van Eycken & Oosterlinck 1994: 2,3 = eben merklich).
+    //  Bis haus-stufe-stoff trug jede Ecke der Stufe EINEN grauen Faktor je Klasse (die Leuchtdichte Soll/Ist) über Rollen-
+    //  Farben × EINEM Wand-Ton: der Backstein stand ab 26 m olivbraun (viktorianisch Wand ΔE 6,0), der Schornstein als
+    //  grauer Stein (ΔE bis 15,9), das echte Teil der Stufe dunkelte mit (Lattung × 0,77) — 96 Häuser, Wand p95 8,3.
     // ═══════════════════════════════════════════════════════════════════════
     var SICHT_N = 64;
     // Die Achsen stehen als Zahlen (cos/sin von 22,5° + k · 45°), normiert mit der Wurzel: plattformgleich (IEEE rundet
@@ -3091,26 +3394,21 @@
     function _sichtKlasse(ny, l) {
         return l > 0 && Math.abs(ny / l) < 0.25 ? 0 : 1;
     }
-    // geoms (je Rolle { pos, nrm, col, idx }, Welt-Lage) → { k: [[r, g, b, n] wand, [r, g, b, n] flach], alle: [r, g, b, n] }
-    function sichtTon(geoms) {
-        var Gs = [],
-            tri = [],
+    // Das Netz der Messung: die Dreiecke der Netze `Gs` ([{ pos, idx }] — je vier Zahlen: Netz und drei Ecken), ihre Blick-Klasse
+    // (aus der Fläche, nie aus dem Blick — einmal, nicht je Pixel) und der Rahmen ihres Kastens (Mitte `m`, Halbmesser `rad`).
+    function _sichtNetz(Gs) {
+        var tri = [],
             lo = [Infinity, Infinity, Infinity],
             hi = [-Infinity, -Infinity, -Infinity];
-        for (var rolle in geoms) {
-            var G = geoms[rolle];
-            if (!G || !G.idx || !G.idx.length || !_tonTraegt(rolle)) continue;
-            for (var i = 0; i + 2 < G.idx.length; i += 3) tri.push(Gs.length, G.idx[i], G.idx[i + 1], G.idx[i + 2]);
-            Gs.push(G);
+        for (var g = 0; g < Gs.length; g++) {
+            var G = Gs[g];
+            for (var i = 0; i + 2 < G.idx.length; i += 3) tri.push(g, G.idx[i], G.idx[i + 1], G.idx[i + 2]);
             for (var v = 0; v < G.pos.length; v += 3)
                 for (var c = 0; c < 3; c++) {
                     if (G.pos[v + c] < lo[c]) lo[c] = G.pos[v + c];
                     if (G.pos[v + c] > hi[c]) hi[c] = G.pos[v + c];
                 }
         }
-        var aus = { k: [[0, 0, 0, 0], [0, 0, 0, 0]], alle: [0, 0, 0, 0] };
-        if (!tri.length) return aus;
-        // die Blick-Klasse je Dreieck (aus seiner Fläche, nie aus dem Blick) — einmal, nicht je Pixel
         var kl = new Int8Array(tri.length / 4);
         for (var t0 = 0; t0 < tri.length; t0 += 4) {
             var P0 = Gs[tri[t0]].pos,
@@ -3124,13 +3422,18 @@
                 nz = e1[0] * e2[1] - e1[1] * e2[0];
             kl[t0 / 4] = _sichtKlasse(ny, Math.sqrt(nx * nx + ny * ny + nz * nz));
         }
-        var mx = (lo[0] + hi[0]) / 2,
-            my = (lo[1] + hi[1]) / 2,
-            mz = (lo[2] + hi[2]) / 2;
         var dx = hi[0] - lo[0],
             dy = hi[1] - lo[1],
             dz = hi[2] - lo[2];
-        var rad = Math.max(0.5, Math.sqrt(dx * dx + dy * dy + dz * dz) / 2);
+        return { tri: tri, kl: kl, m: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], rad: Math.max(0.5, Math.sqrt(dx * dx + dy * dy + dz * dz) / 2) };
+    }
+    // Der EINE Z-Puffer der Messung: die Dreiecke `tri` im Rahmen `R` ({ m, rad }); je Blick ruft er `les(b, ti, wb)` — je Pixel das
+    // vorderste Dreieck (sein Platz in `tri`, −1: leer) und zwei seiner Gewichte (das dritte ist ihr Rest).
+    function _sichtRaster(Gs, tri, R, les) {
+        var mx = R.m[0],
+            my = R.m[1],
+            mz = R.m[2],
+            rad = R.rad;
         var N = SICHT_N,
             zb = new Float64Array(N * N),
             ti = new Int32Array(N * N),
@@ -3200,7 +3503,83 @@
                         }
                     }
             }
-            for (var k2 = 0; k2 < N * N; k2++) {
+            les(b, ti, wb);
+        }
+    }
+    // DIE KARTE DER MESSUNG: die Teile der EINEN Liste (`koerperListe`, nackt wie die Hülle) in der Lage des Baus (`bauOrtWrap`: Gier,
+    // Ort und Boden), je Blick und Pixel das Teil und die Klasse seiner Fläche (2 · Teil + Klasse, −1: kein Körper) — die Abbildung
+    // Körper ↔ Soll (das »mapping image«, mit dem der Farb-Guss einer Proxy-Stufe ihre Ecken aus dem Vorbild färbt). Sie kommt aus dem
+    // Bau allein: Soll und Stufe lesen dieselbe Karte, auch wenn vom Soll längst nur vier Zahlen je Teil stehen (der Turm, `SOLL_TON`).
+    function koerperKarte(B) {
+        var alle = koerperListe(B).map(function (x) {
+            return x.teil;
+        });
+        var q = B.q || {},
+            cs = Math.cos(q.phi || 0),
+            sn = Math.sin(q.phi || 0),
+            Gs = [];
+        for (var k = 0; k < alle.length; k++) {
+            var G = { pos: [], nrm: [], idx: [] };
+            _teilGitter(alle[k], alle, G);
+            for (var j = 0; j < G.pos.length; j += 3) {
+                var x = G.pos[j],
+                    z = G.pos[j + 2];
+                G.pos[j] = x * cs + z * sn + (q.x || 0);
+                G.pos[j + 1] += q.y || 0;
+                G.pos[j + 2] = -x * sn + z * cs + (q.z || 0);
+            }
+            Gs.push(G);
+        }
+        var Z = _sichtNetz(Gs),
+            NN = SICHT_N * SICHT_N;
+        var karte = { m: Z.m, rad: Z.rad, n: alle.length, id: new Int16Array(SICHT_BLICKE.length * NN).fill(-1) };
+        if (Z.tri.length)
+            _sichtRaster(Gs, Z.tri, Z, function (b, ti) {
+                for (var p = 0; p < NN; p++) if (ti[p] >= 0) karte.id[b * NN + p] = 2 * Z.tri[ti[p]] + Z.kl[ti[p] / 4];
+            });
+        return karte;
+    }
+    // geoms (je Rolle { pos, col, idx }, Welt-Lage) → { k: [[r, g, b, n] wand, [r, g, b, n] flach], alle: [r, g, b, n] } im Rahmen der Geoms.
+    // Mit `karte` (in ihrem Rahmen) dazu `teil`: je Teil der Liste und Klasse [r, g, b, n] — alles, was das Auge in der Fläche des Teils
+    // sieht — und `rolle`: je Teil der Stoff, den über die Hälfte seiner Fläche zeigt (sonst null). Mit `marke` (je Rolle je Ecke das
+    // Teil, dessen Körper sie ist; −1: kein Körper) statt `rolle` `eigen`: was davon der Körper des Teils selbst zeigt, und `paar`:
+    // je Fläche und fremdem Körper [r, g, b, n], was der Körper eines ANDEREN Teils (oder der anderen Klasse) in ihr zeigt, und `je`:
+    // je Körper [r, g, b] alles, was das Auge von ihm sieht (in jeder Fläche und außerhalb der Karte).
+    function sichtTon(geoms, karte, marke) {
+        var Gs = [],
+            Rn = [];
+        for (var rolle in geoms) {
+            var G = geoms[rolle];
+            if (!G || !G.idx || !G.idx.length || !_tonTraegt(rolle)) continue;
+            Gs.push(G);
+            Rn.push(rolle);
+        }
+        var aus = { k: [[0, 0, 0, 0], [0, 0, 0, 0]], alle: [0, 0, 0, 0] };
+        if (karte) {
+            aus.teil = new Float64Array(karte.n * 8);
+            if (marke) {
+                aus.eigen = new Float64Array(karte.n * 8);
+                aus.paar = new Float64Array(karte.n * karte.n * 16);
+                aus.je = new Float64Array(karte.n * 6);
+            } else aus.rolle = [];
+        }
+        var Z = _sichtNetz(Gs),
+            tri = Z.tri,
+            kl = Z.kl,
+            NN = SICHT_N * SICHT_N,
+            nR = Rn.length;
+        if (!tri.length) return aus;
+        var eig = marke ? new Int16Array(tri.length / 4) : null;
+        if (eig)
+            for (var t0 = 0; t0 < tri.length; t0 += 4) {
+                var mk = marke[Rn[tri[t0]]],
+                    k0 = mk ? mk[tri[t0 + 1]] : -1;
+                eig[t0 / 4] = k0 >= 0 ? 2 * k0 + kl[t0 / 4] : -1;
+            }
+        var zahl = karte && !marke ? new Float64Array(karte.n * nR) : null,
+            cv = [0, 0, 0];
+        _sichtRaster(Gs, tri, karte || Z, function (b, ti, wb) {
+            for (var k2 = 0; k2 < NN; k2++) {
                 var t2 = ti[k2];
                 if (t2 < 0) continue;
                 var C2 = Gs[tri[t2]].col,
@@ -3212,13 +3591,36 @@
                     v1 = wb[k2 * 2 + 1],
                     v2 = 1 - v0 - v1;
                 for (var ch = 0; ch < 3; ch++) {
-                    var cv = v0 * C2[c0 + ch] + v1 * C2[c1 + ch] + v2 * C2[c2 + ch];
-                    S[ch] += cv;
-                    aus.alle[ch] += cv;
+                    cv[ch] = v0 * C2[c0 + ch] + v1 * C2[c1 + ch] + v2 * C2[c2 + ch];
+                    S[ch] += cv[ch];
+                    aus.alle[ch] += cv[ch];
                 }
                 S[3]++;
                 aus.alle[3]++;
+                // eine Wand steht für Wände, ein Dach für Dächer: in der Fläche eines Teils zählt, was seine Klasse trägt (die Ziegel vor dem
+                // Fuß des Schornsteins, das Vordach vor der Wand sind nicht ihr Stoff)
+                var r = karte ? karte.id[b * NN + k2] : -1,
+                    e = eig ? eig[t2 / 4] : -1;
+                for (ch = 0; e >= 0 && ch < 3; ch++) aus.je[e * 3 + ch] += cv[ch];
+                if (r < 0 || kl[t2 / 4] !== (r & 1)) continue;
+                var E = e === r ? aus.eigen : null,
+                    pa = e >= 0 && e !== r ? (r * 2 * karte.n + e) * 4 : -1;
+                for (ch = 0; ch < 3; ch++) {
+                    aus.teil[r * 4 + ch] += cv[ch];
+                    if (E) E[r * 4 + ch] += cv[ch];
+                    if (pa >= 0) aus.paar[pa + ch] += cv[ch];
+                }
+                aus.teil[r * 4 + 3]++;
+                if (E) E[r * 4 + 3]++;
+                if (pa >= 0) aus.paar[pa + 3]++;
+                if (zahl) zahl[(r >> 1) * nR + tri[t2]]++;
             }
+        });
+        for (var p = 0; zahl && p < karte.n; p++) {
+            var n = aus.teil[p * 8 + 3] + aus.teil[p * 8 + 7],
+                am = -1;
+            for (var q = 0; q < nR; q++) if (zahl[p * nR + q] * 2 > n) am = q;
+            aus.rolle.push(am >= 0 && n >= TON_PIXEL ? Rn[am] : null);
         }
         return aus;
     }
@@ -3270,7 +3672,7 @@
                 // DAS SOLL DES TURMS IST EINE ZAHL DES BAUS (hochhaus-dach-speicher): seine Stufe 0 — ein Turm aus Backstein trägt
                 // 2,8 Mio. Ecken (modern, 22 Geschosse) — baut der Faden je Bau EINMAL, nie je Stufe und Auftrag (L1, L2 und der
                 // Wurf L3 desselben Hauses fragten es dreimal, je Messung bis 1 000 MB lebend); der Schlüssel ist, was die Messung
-                // liest (der Plan und der Ort des Baus), der Wert vier Zahlen je Klasse
+                // liest (der Plan und der Ort des Baus), der Wert vier Zahlen je Teil der Liste und Klasse
                 var sk = JSON.stringify([B.p, B.q]);
                 if (SOLL_TON.has(sk)) return (B.sichtTon = SOLL_TON.get(sk));
                 // je Teil des Stapels gebacken (stapelBau `backe`), aus dem Bake nur, was die Messung liest (`sollTeil`)
@@ -3300,7 +3702,7 @@
                 st.g.traverse(function (o) {
                     if (o.geometry) o.geometry.dispose();
                 });
-                B.sichtTon = sichtTon(g);
+                B.sichtTon = sichtTon(g, koerperKarte(B));
                 g = null;
                 if (SOLL_TON.size >= SOLL_TON_PLAETZE) SOLL_TON.delete(SOLL_TON.keys().next().value);
                 SOLL_TON.set(sk, B.sichtTon);
@@ -3310,51 +3712,110 @@
                 B.frag = null;
                 B.fragStufe = undefined;
             }
-            B.sichtTon = sichtTon(g);
+            B.sichtTon = sichtTon(g, koerperKarte(B));
         }
         return B.sichtTon;
     }
     function turmBau(B) {
         return (B.p.storeys || 1) >= 6;
     }
-    // Der Faktor je Klasse: die Leuchtdichte Soll/Ist (Rec. 709 — der Farbton jeder Stufe bleibt ihr eigener: die Scheibe der L2
-    // zeigt den Raum dahinter in seiner Farbe, gate:haus-fern G), eine Klasse unter 1 % der gesehenen Pixel trägt den Faktor
-    // des Ganzen; auf dem Raster 2^-10 — eine Drift der Eingänge um 1 ULP kippt fast nie einen Faktor (Plattform-Probe).
-    // DAS GANZE HÄLT (material.K3): sieht die Stufe ihre Klassen in anderen Anteilen als ihr Soll (die Glas-Fassade der L2
-    // verdeckt die Wand, die das Metall-Raster der L0 trägt: volle_moderne Wand 48 % gegen 66 %), träfe jede Klasse ihren Ton
-    // und das Ganze nicht (L2/L0 0,824) — beide Faktoren tragen darum das Verhältnis Soll/Ist des Ganzen nach der Klassen-Wahl:
-    // die Wand bleibt im Verhältnis zum Dach, die Albedo der Stufe ist die ihres Solls.
+    // DER FAKTOR JE TEIL UND KLASSE, in drei Kanälen (haus-stufe-stoff): in der Fläche jedes Teils der Karte zeigt die Stufe, was ihr
+    // Soll dort zeigt — Soll-Mittel × Pixel der Stufe = Körper × Faktor + was die Stufe dort sonst zeichnet: ihre echten Teile und
+    // Fern-Fenster in ihrer eigenen Farbe (kein Faktor färbt sie), die Körper ANDERER Teile mit deren Faktor (`paar`; darum `TON_LAEUFE` Läufe über alle
+    // Flächen, jeder mit den Faktoren des vorigen). Der Faktor bleibt im Band ½..2 um Soll-Mittel/Körper-Mittel (was die Stufe sonst
+    // zeichnet, verschiebt ihn, es färbt ihn nie um) und in 1/64..16, auf dem Raster 2^-10 — eine Drift der Eingänge um 1 ULP kippt
+    // fast nie einen Faktor (Plattform-Probe). Ein Körper, den das Auge nur in der Fläche eines ANDEREN Teils sieht (der Deckel der
+    // Wand unter einer Lücke der Dachhaut), trägt die Farbe, die das Soll dort zeigt, wo er am meisten steht; eine Fläche unter
+    // `TON_PIXEL` gesehenen Pixeln bleibt, wie ihr Stoff sie färbt (der Stoff des Teils kommt aus dem Soll).
+    var TON_PIXEL = 4,
+        TON_LAEUFE = 4;
     function tonFaktoren(soll, ist) {
-        var Y = function (s) {
-            return (0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]) / s[3];
+        var S = soll.teil,
+            I = ist.teil,
+            E = ist.eigen,
+            P = ist.paar,
+            R = I.length / 4,
+            F = [],
+            r,
+            c,
+            e;
+        if (S.length !== I.length) throw new Error("fachwerk: das Soll des Stufen-Stoffs kennt " + S.length / 8 + " Teile, die Stufe " + R / 2);
+        var band = function (x) {
+            return Math.min(16, Math.max(1 / 64, x));
         };
-        var roh = function (s, i) {
-            return s[3] && i[3] && Y(i) > 0 ? Y(s) / Y(i) : 1;
+        var misst = function (q) {
+            return S[q * 4 + 3] >= TON_PIXEL && E[q * 4 + 3] >= TON_PIXEL;
         };
-        var q = [0, 1].map(function (k) {
-            return soll.k[k][3] >= 0.01 * soll.alle[3] && ist.k[k][3] >= 0.01 * ist.alle[3] ? roh(soll.k[k], ist.k[k]) : roh(soll.alle, ist.alle);
-        });
-        var nach = 0;
-        for (var k = 0; k < 2; k++) if (ist.k[k][3]) nach += Y(ist.k[k]) * ist.k[k][3] * q[k];
-        nach = ist.alle[3] ? nach / ist.alle[3] : 0;
-        var ganz = soll.alle[3] && nach > 0 ? Y(soll.alle) / nach : 1;
-        return q.map(function (x) {
-            x = Math.round(Math.min(4, Math.max(0.25, x * ganz)) * 1024) / 1024;
-            return [x, x, x];
-        });
+        for (e = 0; e < R; e++) {
+            var f1 = [1, 1, 1],
+                wo = -1;
+            for (r = 0; !misst(e) && r < R; r++) if (S[r * 4 + 3] >= TON_PIXEL && P[(r * R + e) * 4 + 3] >= TON_PIXEL && (wo < 0 || P[(r * R + e) * 4 + 3] > P[(wo * R + e) * 4 + 3])) wo = r;
+            for (c = 0; wo >= 0 && c < 3; c++) {
+                var pe = (wo * R + e) * 4;
+                if (P[pe + c] > 0) f1[c] = band(((S[wo * 4 + c] / S[wo * 4 + 3]) * P[pe + 3]) / P[pe + c]);
+            }
+            F.push(f1);
+        }
+        for (var lauf = 0; lauf < TON_LAEUFE; lauf++)
+            for (r = 0; r < R; r++) {
+                if (!misst(r)) continue;
+                var a = r * 4,
+                    f = [1, 1, 1];
+                for (c = 0; c < 3; c++) {
+                    if (!(E[a + c] > 0)) continue;
+                    var mittel = S[a + c] / S[a + 3],
+                        f0 = (mittel * E[a + 3]) / E[a + c],
+                        rest = I[a + c] - E[a + c];
+                    for (e = 0; e < R; e++) rest += P[(r * R + e) * 4 + c] * (F[e][c] - 1);
+                    f[c] = band(Math.min(2 * f0, Math.max(f0 / 2, (mittel * I[a + 3] - rest) / E[a + c])));
+                }
+                F[r] = f;
+            }
+        // DAS GANZE HÄLT (material.K3): sieht die Stufe ihre Flächen in anderen Anteilen als ihr Soll (die Glas-Fassade der L2 trägt
+        // keinen Ton und verdeckt die Wand, die das Metall-Raster der L0 trägt: hochhaus Wand 4 240 von 8 445 Pixeln gegen 10 102 von
+        // 12 800), träfe jedes Teil seinen Stoff und das Ganze nicht (L2/L0 0,748) — die ganze Stufe trägt darum EINE graue Zahl im
+        // Band ½..2, die Leuchtdichte Soll/Stufe nach den Faktoren: sie färbt nichts um und verschiebt kein Teil gegen ein anderes
+        // (ein Haus aus tragenden Stoffen: 0,97..1,03)
+        var Y = function (A, i, g) {
+            return 0.2126 * A[i] * g[0] + 0.7152 * A[i + 1] * g[1] + 0.0722 * A[i + 2] * g[2];
+        };
+        var eins = [1, 1, 1],
+            nach = Y(ist.alle, 0, eins);
+        for (e = 0; e < R; e++) nach += Y(ist.je, e * 3, F[e]) - Y(ist.je, e * 3, eins);
+        var ganz = soll.alle[3] && nach > 0 ? Math.round(Math.min(2, Math.max(0.5, ((Y(soll.alle, 0, eins) / soll.alle[3]) * ist.alle[3]) / nach)) * 1024) / 1024 : 1;
+        return {
+            ganz: ganz,
+            teil: F.map(function (f3) {
+                return f3.map(function (x) {
+                    return Math.round(band(x * ganz) * 1024) / 1024;
+                });
+            }),
+        };
     }
-    // Die Stufe trägt den Ton ihres Solls: jede Ecke der tragenden Stoffe × den Faktor ihrer Klasse (nach ihrer Normale).
-    function tonUebertrag(geoms, soll) {
-        if (!soll || !soll.alle[3]) return geoms;
-        var F = tonFaktoren(soll, sichtTon(geoms));
+    // Der Körper der Stufe trägt den Stoff seines Solls: jede Ecke eines Körper-Teils (`marken`, lod2Koerper: Rolle, Teil, von, n) ×
+    // den Faktor ihres Teils und ihrer Klasse (nach ihrer Normale); die echten Teile und die Fern-Fenster der Stufe behalten ihre
+    // Farbe und tragen mit dem Körper die EINE graue Zahl des Ganzen.
+    function tonUebertrag(geoms, B, marken) {
+        var soll = B.sichtTon;
+        if (!soll || !soll.teil || !soll.alle[3] || !marken || !marken.length) return geoms;
+        var marke = {};
+        for (var i = 0; i < marken.length; i++) {
+            var m = marken[i];
+            if (!marke[m.rolle]) marke[m.rolle] = new Int16Array(geoms[m.rolle].vo).fill(-1);
+            marke[m.rolle].fill(m.teil, m.von, m.von + m.n);
+        }
+        var T = tonFaktoren(soll, sichtTon(geoms, koerperKarte(B), marke)),
+            F = T.teil,
+            grau = [T.ganz, T.ganz, T.ganz];
         for (var rolle in geoms) {
-            var G = geoms[rolle];
+            var G = geoms[rolle],
+                mk = marke[rolle];
             if (!G || !G.col || !_tonTraegt(rolle)) continue;
-            for (var v = 0; v < G.col.length; v += 3) {
+            for (var v = 0, w = 0; w < G.vo; v += 3, w++) {
                 var n0 = G.nrm[v],
                     n1 = G.nrm[v + 1],
                     n2 = G.nrm[v + 2];
-                var f = F[_sichtKlasse(n1, Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2))];
+                var f = mk && mk[w] >= 0 ? F[2 * mk[w] + _sichtKlasse(n1, Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2))] : grau;
                 G.col[v] *= f[0];
                 G.col[v + 1] *= f[1];
                 G.col[v + 2] *= f[2];
@@ -3401,7 +3862,7 @@
     // `wandVonInnen`: Gefach und Balken, Blockholz wie außen, der Backstein der Ausfachung im Wand-Stoff des Raums — gegen den Raum,
     // den der Strahl der L0 durchs Fenster trifft: hollaendisch 0,295/0,076/0,042 zu 0,294/0,072/0,039, italienisch
     // 0,703/0,565/0,351 zu 0,626/0,511/0,322); der Turm ohne Flächen-Stufe trägt den Wand-Stoff seines Stils (`H.raum`), wie sein
-    // Körper (`_wandFaktor`). Vorher stand dort Putz für jeden Stil (Farbe gegen die L0 bis 0,34, gate:haus-fern G), danach der
+    // Körper (`_wandRolle`). Vorher stand dort Putz für jeden Stil (Farbe gegen die L0 bis 0,34, gate:haus-fern G), danach der
     // Wand-Ton von AUSSEN: der Stein der Ausfachung färbte den Raum, und das wahre Steinmaß (Einheit E8, mehr Stein in der Fuge der
     // L1) trieb alemannisch/s7 auf 0,153 gegen die L0 (64 Fälle: max 0,153 → 0,104, Median 0,025 → 0,023, 54 unverändert).
     // Der Körper bakt im Stoff des Putzes: sein Ton ist der Faktor auf den Putz.
@@ -3439,8 +3900,15 @@
   const liste=fen&&fen.liste; if(!liste||!liste.length) return;
   const kol=B.p.col, pu=_colFor('putz',kol), rr=fen.rahmen||'holz', rStoff=SEH_DER_ROLLE[rr]==='stoff';
   const rahmenM=rStoff?M[rr]:M.putz, rahmenF=rStoff?[1,1,1]:_colFor(rr,kol).map((c,i)=>c/Math.max(1e-4,pu[i]));
-  const innen=_innenFaktor(B,fen.raum), gd=_colFor('glasdunkel',kol), da=M.glasdunkel.opacity;
-  const schlafF=[0,1,2].map(i=>(da*gd[i]+(1-da)*innen[i]*pu[i])/Math.max(1e-4,pu[i]));   // die Mischung, als Faktor auf den Putz-Ton
+  const innen0=_innenFaktor(B,fen.raum), gd=_colFor('glasdunkel',kol), da=M.glasdunkel.opacity;
+  // DER STEIN HINTER DER SCHEIBE (`herdKaesten`, EINE Quelle mit dem Herd der L0): je Fenster der Anteil der Scheibe, den die Kästen
+  // des Herds im Raum decken (der Blick senkrecht durch die Wand, wie der Strahl der L0) — der Raum mischt den Stein des Hauses zu
+  // diesem Anteil unter (gedämmt wie der Raum, INNEN_DAEMMER)
+  const HK=fen.kamin, steinF=_colFor('stein',kol).map((c,i)=>c*INNEN_DAEMMER/Math.max(1e-4,pu[i])), kaesten=HK?[HK.feuer,...HK.sammler,HK.rohr]:[];
+  const steinAnteil=(o,z,pw,ph)=>{ const u=z?o.cx:o.cz, A=4*pw*ph; let d=0; for(const k of kaesten){ const ku=z?k[0]:k[2], kl=z?k[3]:k[5];
+      const du=Math.min(u+pw,ku+kl/2)-Math.max(u-pw,ku-kl/2), dv=Math.min(o.cy+ph,k[1]+k[4]/2)-Math.max(o.cy-ph,k[1]-k[4]/2); if(du>0&&dv>0) d+=du*dv; } return Math.min(1,d/A); };
+  const innenVon=(o,z,pw,ph)=>{ const a=steinAnteil(o,z,pw,ph); return a>0?innen0.map((c,i)=>c*(1-a)+steinF[i]*a):innen0; };
+  const schlafVon=innen=>[0,1,2].map(i=>(da*gd[i]+(1-da)*innen[i]*pu[i])/Math.max(1e-4,pu[i]));   // die Mischung, als Faktor auf den Putz-Ton
   const kappen=_hautKappen(B), grp2=new THREE.Group(), eins=[1,1,1];
   // Flächen aus Ecken, ohne Drehung (kein sin/cos im Bau — die Plattform-Ratsche v6 zählt jede Drift); die Wicklung folgt der Normale
   const teile=(Qs,mat,f)=>{ const pos=[],nrm=[],col=[],idx=[];
@@ -3449,12 +3917,14 @@
       idx.push(...(x*n[0]+y*n[1]+z*n[2]>0?[v0,v0+1,v0+2,v0,v0+2,v0+3]:[v0,v0+2,v0+1,v0,v0+3,v0+2])); }
     const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); pg.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3)); pg.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); pg.setIndex(idx);
     grp2.add(new THREE.Mesh(pg,mat)); };
-  for(const o of liste){ const z=o.perp==='z', s=o.s||(z?(o.cz<0?-1:1):(o.cx<0?-1:1)), u=z?o.cx:o.cz, schlaf=o.schlaf!=null?o.schlaf:fensterSchlaeft(B.p.seed,o.perp,s,u,o.cy);
+  for(const o of liste){ const z=o.perp==='z', s=o.s||(z?(o.cz<0?-1:1):(o.cx<0?-1:1)), u=z?o.cx:o.cz, schlaf=o.schlaf;
+    if(typeof schlaf!=='boolean') throw new Error('fachwerk fensterFern: das Fenster '+(o.kind||'?')+' trägt seinen Würfel nicht (schlaf) — die Liste des Baus würfelt ihn');
     const e0=_fernVorn(kappen,o,s), P=(uu,y,d)=>z?[uu,y,e0+s*d]:[e0+s*d,y,uu], aus=z?[0,0,s]:[s,0,0], uR=z?[1,0,0]:[0,0,1];
     const rw=(o.w+0.2)/2, rh=(o.h+0.2)/2, y0=o.cy-rh, y1=o.cy+rh, d0=-0.02, d1=RAHMEN_TIEFE;   // der Kasten greift 2 cm in die Wand: keine Fuge zum Körper (der liegt 1,5 cm innen)
     teile([[[P(u-rw,y0,d1),P(u+rw,y0,d1),P(u+rw,y1,d1),P(u-rw,y1,d1)],aus],                // Front und die Seiten längs der Wand (Ober- und Unterseite sieht von der Gasse kein Pixel: 0,4 px bei 30 m)
       [[P(u-rw,y0,d0),P(u-rw,y1,d0),P(u-rw,y1,d1),P(u-rw,y0,d1)],uR.map(c=>-c)], [[P(u+rw,y0,d0),P(u+rw,y1,d0),P(u+rw,y1,d1),P(u+rw,y0,d1)],uR]], rahmenM, rahmenF);
     const pw=Math.max(0.1,o.w/2-SCHEIBE_RAND), ph=Math.max(0.1,o.h/2-SCHEIBE_RAND), scheibe=(d)=>[[P(u-pw,o.cy-ph,d),P(u+pw,o.cy-ph,d),P(u+pw,o.cy+ph,d),P(u-pw,o.cy+ph,d)],aus];
+    const innen=innenVon(o,z,pw,ph), schlafF=schlafVon(innen);
     if(schlaf) teile([scheibe(d1+0.01)], M.putz, schlafF);
     else { teile([scheibe(d1+0.01)], M.putz, innen); if(Math.sign(z?o.cz:o.cx)!==s) teile([scheibe(d1+0.02)], M.glas, eins); }   // DAS GLAS STEHT IM FLÜGEL, NICHT IN DER ÖFFNUNG (licht-eine-skala): schwenkt der Flügel aus (unten, wie an der L0: fensterAt dreht jeden um 0,62 rad), ist die Öffnung leer — man sieht den Raum; bis hier glühte dort eine zweite Scheibe (gate:haus-fern G: Glut L2/L0 1,274)
     const k=d1+0.03, q=(ua,ub,ya,yb)=>[[P(ua,ya,k),P(ub,ya,k),P(ub,yb,k),P(ua,yb,k)],aus];   // das Kreuz: der Pfosten durchgehend, der Kämpfer links und rechts von ihm
@@ -3491,7 +3961,7 @@
   for(const k of kappen) if(k.perp===o.perp&&k.s===s&&s*k.d>s*e&&(drin(k.Q,u-1e-3,o.cy)||drin(k.Q,u+1e-3,o.cy))) e=k.d;   // die Mitte auf der First-Kante zweier Keile: eine Seite trägt sie
   return e; }
     // Die Öffnungen eines Stapel-Baus (`stapelBau`: der Aufsatz eines Turms steht um `off` höher) — die Liste des Fern-Fensters.
-    function fensterVon(st){ const a=(st.H&&st.H.windows)||[], rahmen=(st.H&&st.H.rahmen)||'holz', raum=(st.H&&st.H.raum)||'gefach'; if(!st.topH||!st.topH.windows) return {liste:a, rahmen, raum}; return {liste:a.concat(st.topH.windows.map(function(o){ return Object.assign({},o,{cy:o.cy+st.off}); })), rahmen, raum}; }
+    function fensterVon(st){ const a=(st.H&&st.H.windows)||[], rahmen=(st.H&&st.H.rahmen)||'holz', raum=(st.H&&st.H.raum)||'gefach', kamin=(st.H&&st.H.herdKaesten)?st.H.herdKaesten():null; if(!st.topH||!st.topH.windows) return {liste:a, rahmen, raum, kamin}; return {liste:a.concat(st.topH.windows.map(function(o){ return Object.assign({},o,{cy:o.cy+st.off}); })), rahmen, raum, kamin}; }
     // prettier-ignore
     function fpVon(H){ const d=H.dims;                                                          // GRUNDRISS-QUELLE: Hauptkörper + Flügel-Rechtecke (lokal) — speist den silhouetten-treuen Fernkörper
   return [{x0:-d.W/2,x1:d.W/2,z0:-d.D/2,z1:d.D/2,eY:d.eaveY,rY:d.ridgeY}]
@@ -3580,20 +4050,13 @@
             })
         );
     }
-    // Die Wand-Rolle des Fernkörpers (die Stil-Hülle) und ihre Farbe: der Rollen-Ton × der GEMESSENE Fassaden-Ton
-    // (`B.wandTon`, aus der Stufe-1-Fassade — dieselbe Klemme 0,25..1,7 wie der Bake der L2).
+    // Die Wand-Rolle des Fernkörpers (die Stil-Hülle): der Stoff, in dem der Körper seine Wand zeichnet — ihre Farbe trägt der
+    // Stufen-Stoff aus dem Soll (`tonUebertrag`, `koerperTeile`).
     function _wandRolle(p) {
         return p.stil === "klinker" ? "backstein" : p.stil === "huette" ? "holz" : p.stil === "glas" ? "glasfern" : p.stil === "alt" ? "gefach" : "putz";
     }
-    function _wandFaktor(B, wr) {
-        if (!B.wandTon) return null;
-        var base = _colFor(wr, B.p.col);
-        return [0, 1, 2].map(function (i) {
-            return Math.min(1.7, Math.max(0.25, B.wandTon[i] / (base[i] || 0.01)));
-        });
-    }
-    // DIE EINE LISTE: je Masse des Baus ihre Teile — [{ teil, rolle, faktor }] (rolle = der Stoff des Gesetzbuchs, aus
-    // dem die Farbe kommt; der L2-Bake zeichnet mit ihm, `faktor` = der Wand-Ton). Haus-lokal (B.q trägt die Lage).
+    // DIE EINE LISTE: je Masse des Baus ihre Teile — [{ teil, rolle }] (rolle = der Stoff des Gesetzbuchs, aus
+    // dem die Farbe kommt; der L2-Bake zeichnet mit ihm). Haus-lokal (B.q trägt die Lage).
     // DIE ZEILE IST DER BAU-REGLER (Lehre 19): die Teile stehen nach RANG (`KOERPER_RANG`: Hauptkörper und Dach zuerst, die
     // Treppe zuletzt), und die Liste nimmt ein Teil nur, solange ihr Gitter in der Budget-Zeile der Stufe 3 bleibt (tris)
     // und der Welt-March ihre Teile trägt (24) — ein Teil, das nicht mehr passt, fällt, ein kleineres danach darf noch.
@@ -3626,24 +4089,21 @@
         var MS = B.masse;
         if (!Array.isArray(MS) || !MS.length) throw new Error("koerperListe: der Bau trägt keine Massen (B.masse)");
         var wr = _wandRolle(p);
-        var wf = _wandFaktor(B, wr);
-        var farbe = function (rolle, faktor) {
-            var b = _colFor(rolle, col);
-            return faktor ? [b[0] * faktor[0], b[1] * faktor[1], b[2] * faktor[2]] : b;
+        var farbe = function (rolle) {
+            return _colFor(rolle, col);
         };
         var aus = [];
         var rang = 0;
-        var dazu = function (teil, rolle, faktor, haut) {
-            if (teil) aus.push({ teil: teil, rolle: rolle, faktor: faktor || null, rang: rang, i: aus.length, haut: haut || null });
+        var dazu = function (teil, rolle, haut) {
+            if (teil) aus.push({ teil: teil, rolle: rolle, rang: rang, i: aus.length, haut: haut || null });
         };
         // `ring` (der Hauptkörper, nur der L2-Bake `lod2Koerper`): die Wand-Haut — der Ständer-Ring der L0 steht so weit vor dem Grundriss
         var wand = function (x0, x1, y0, y1, z0, z1, rolle, ring) {
-            var r = rolle || wr,
-                f = rolle ? null : wf;
-            dazu(huelleTeil("box", x0 + IW, x1 - IW, y0, y1, z0 + IW, z1 - IW, farbe(r, f)), r, f, ring > 0 ? { ring: ring + IW } : null);
+            var r = rolle || wr;
+            dazu(huelleTeil("box", x0 + IW, x1 - IW, y0, y1, z0 + IW, z1 - IW, farbe(r)), r, ring > 0 ? { ring: ring + IW } : null);
         };
         var keil = function (x0, x1, y0, y1, z0, z1, first, walm, rolle, haut) {
-            dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(rolle), walm > 0 ? { first: first, walm: _hr(walm) } : { first: first }), rolle, null, haut);
+            dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(rolle), walm > 0 ? { first: first, walm: _hr(walm) } : { first: first }), rolle, haut);
         };
         // Satteldach über [x0,x1] × [z0,z1] (schon nach innen gerückt), der First in der Mitte längs `achse`, die Traufe
         // auf yFuss, der First auf yFirst; zwei Halbkeile. `haut` (nur der L2-Bake, `lod2Koerper`): die Dachhaut über dem
@@ -3793,7 +4253,7 @@
             } else if (m.art === "rund") {
                 var rr = m.rad - IW,
                     hoch = m.y1 - m.y0;
-                if (hoch >= 2 * rr) dazu(huelleKapsel([0, m.y0 + rr, 0], [0, m.y1 - rr, 0], rr, farbe(wr, wf)), wr, wf);
+                if (hoch >= 2 * rr) dazu(huelleKapsel([0, m.y0 + rr, 0], [0, m.y1 - rr, 0], rr, farbe(wr)), wr);
                 else wand(-rr * 0.7071, rr * 0.7071, m.y0, m.y1 - ID, -rr * 0.7071, rr * 0.7071);
                 if (m.zwiebel) {
                     var rk = m.rad * 0.85;
@@ -4020,10 +4480,16 @@
         return geoms;
     }
     // Der L2-Körper: dieselbe Liste mit den Rollen-Stoffen des Gesetzbuchs gebakt (Kontakt-AO, Material-Illusion, Welt-
-    // UV — `bakeLOD`), in der Lage des Baus (B.q). Die Wand trägt den gemessenen Ton als Vertex-Faktor.
+    // UV — `bakeLOD`), in der Lage des Baus (B.q). DER STOFF DES TEILS (haus-stufe-stoff): die Wand trägt den Stoff ihres Stils
+    // (`_wandRolle`), das Dach den seiner Deckung (`dachRolle` der Massen) — beide nennt der Bau; jedes andere Teil (Schornstein,
+    // Anbau, Turm, Sockel: die Liste vermutete Stein und Holz) trägt den Stoff, den sein Soll über die Hälfte seiner Fläche zeigt
+    // (`sollTon().rolle`), und den der Liste, wo das Soll keinen nennt. Zurück kommen die MARKEN: je Netz des Körpers seine Rolle,
+    // sein Teil der Liste und der Lauf seiner Ecken in den Geoms (von, n) — `tonUebertrag` färbt genau sie.
     // prettier-ignore
     function lod2Koerper(B, geoms){
-  const liste=koerperListe(B), alle=liste.map(x=>x.teil), grp2=new THREE.Group(), wr=_wandRolle(B.p||{}), wf=_wandFaktor(B, wr);
+  const liste=koerperListe(B), alle=liste.map(x=>x.teil), grp2=new THREE.Group(), wr=_wandRolle(B.p||{}), soll=sollTon(B), marken=[], lauf={};
+  const dachR=((B.masse||[]).find(m=>m.art==='haupt')||{}).dachRolle||'ziegel';
+  const stoff=(x,k)=>{ const r=soll.rolle&&soll.rolle[k]; return x.rolle===wr||x.rolle===dachR||!r||!M[r]?x.rolle:r; };
   // DAS GEFÜGE DER FERNEN WAND (w28-haus-stoff, VERBAND_GESETZ.fachwerk): die Wand und der Giebel des Fachwerk-Stils (`alt`) tragen je
   // Ecke ihre Lage im Gefüge (`aWand`, `_wandLage`) — die Welt webt daraus Ständer und Riegel als Funktion; bis hier stand das Haus ab
   // dieser Stufe als Kasten im Mittel aus Balken und Gefach. `rahmen`: die Wand, deren Gefüge das Teil trägt.
@@ -4031,13 +4497,14 @@
   const wandUnter=t=>{ const k=kasten(t); let best=null, bf=0;   // die Wand unter einem Giebel: die mit der größten gemeinsamen Grundfläche
     for(const w of waende){ const f=Math.max(0,Math.min(k[1],w[1])-Math.max(k[0],w[0]))*Math.max(0,Math.min(k[5],w[5])-Math.max(k[4],w[4])); if(f>bf){ bf=f; best=w; } }
     return best||k; };
-  const netz=(G, rolle, faktor, rahmen)=>{ if(!G.pos.length) return;
+  const netz=(G, rolle, teil, rahmen)=>{ if(!G.pos.length) return;
     const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(G.pos,3)); bg.setAttribute('normal',new THREE.Float32BufferAttribute(G.nrm,3)); bg.setIndex(G.idx);
     if(rahmen) bg.setAttribute('aWand',new THREE.Float32BufferAttribute(_wandLage(G, rahmen),3));
-    if(faktor){ const n=G.pos.length/3, att=new Float32Array(n*3); for(let i=0;i<n;i++){ att[i*3]=faktor[0]; att[i*3+1]=faktor[1]; att[i*3+2]=faktor[2]; } bg.setAttribute('color',new THREE.Float32BufferAttribute(att,3)); }
-    grp2.add(new THREE.Mesh(bg, M[rolle]||M.putz)); };
+    const mat=M[rolle]||M.putz, r=_roleByMat.get(mat)||'holz', n=G.pos.length/3; if(lauf[r]==null) lauf[r]=geoms[r]?geoms[r].vo:0;
+    marken.push({rolle:r, teil:teil, von:lauf[r], n:n}); lauf[r]+=n;
+    grp2.add(new THREE.Mesh(bg, mat)); };
   if(gefuege) for(const x of liste) if(x.rolle===wr&&x.teil.art==='box') waende.push(kasten(x.teil));
-  for(const x of liste){
+  for(let k=0;k<liste.length;k++){ const x=liste[k];
     // DIE DACHHAUT IST EINE HAUT (w15-lod-umriss): der Keil mit Haut legt nur seine Schrägen gehoben und um den Ortgang verlängert
     // (mit ihrer Untersicht, der Überstand von unten); seine Giebel stehen im Körper-Keil in der Wand-Ebene, im Stoff und Ton der Wand
     // wie der Giebel der L0. Bis hier stand der GANZE Keil gehoben vor der Wand: der Giebel trug den Stoff des Dachs um den Ortgang vor
@@ -4046,13 +4513,15 @@
       _teilGitter(_mitHaut(x), alle, H, false, n=>n[1]>0.02?2:0);
       _teilGitter(x.teil, alle, H, false, n=>n[1]>0.02?1:0);   // der Körper unter der Haut schließt den Raum zwischen Haut und Giebel (die Walm-Seiten)
       _teilGitter(x.teil, alle, Gi, false, n=>Math.abs(n[1])<=0.02&&Math.abs(amX?n[0]:n[2])>0.98?1:0);
-      netz(H, x.rolle, x.faktor); netz(Gi, wr, wf, gefuege?wandUnter(x.teil):null); continue; }
+      netz(H, stoff(x,k), k); netz(Gi, wr, k, gefuege?wandUnter(x.teil):null); continue; }
     // DIE WAND TRÄGT IHREN RING (w25-lod-pop-3, lod.K5): die Wand des Hauptkörpers steht im Ständer-Ring der L0 (`ring`, 6 cm vor dem
     // Grundriss), nie 1,5 cm dahinter — die Hochhaus-L1 stand an jeder Ecke 7,5 cm innen (4,0 px am Haushalt 12 m).
     const t=x.haut&&x.haut.ring&&x.teil.art==='box'?Object.assign({},x.teil,{h:_hr3([x.teil.h[0]+x.haut.ring,x.teil.h[1],x.teil.h[2]+x.haut.ring])}):x.teil;
-    const G={pos:[],nrm:[],idx:[]}; _teilGitter(t, alle, G, true); netz(G, x.rolle, x.faktor, gefuege&&x.rolle===wr&&t.art==='box'?kasten(t):null); }
+    const G={pos:[],nrm:[],idx:[]}; _teilGitter(t, alle, G, true); netz(G, stoff(x,k), k, gefuege&&x.rolle===wr&&t.art==='box'?kasten(t):null); }
   const wrap=bauOrtWrap(B); wrap.add(grp2); wrap.updateMatrixWorld(true);
   bakeLOD(grp2, B.p.col, geoms, 0);
+  for(const r in lauf) if(geoms[r].vo!==lauf[r]) throw new Error('fachwerk: der Körper der Stufe trägt in '+r+' '+geoms[r].vo+' Ecken, seine Marken '+lauf[r]);
+  return marken;
 }
     // Die Hülle eines Baus in der EINEN Form: die Liste des Fernkörpers (Stufe 3, rolle "sicht").
     function huelleVonBau(B) {
@@ -4061,28 +4530,24 @@
             teile: koerperTeile(B),
         };
     }
-    // DIE TEILE DER HÜLLE IM TON IHRES SOLLS (S8, `sollTon`): je Teil seine Farbe × den Faktor seiner Blick-Klassen (`tonFaktoren`
-    // der Hülle gegen `B.sichtTon`), gewichtet nach den Flächen, die ein Auge an ihm sieht — der Kasten vier Wände und
-    // den Deckel, Keil und Kapsel ihre Schräge. Gitter (Stufe 3) und Fernform (`__fern`, der Welt-March) lesen DIESE Liste.
+    // DIE TEILE DER HÜLLE IM STOFF IHRES SOLLS (S8, `sollTon`): je Teil die Farbe, die sein Soll in seiner Fläche zeigt (beide Klassen,
+    // gewichtet nach dem, was ein Auge an ihm sieht) — ein Teil unter `TON_PIXEL` gesehenen Pixeln bleibt in der Farbe seiner Rolle.
+    // Gitter (Stufe 3) und Fernform (`__fern`, der Welt-March) lesen DIESE Liste.
     function koerperTeile(B) {
         if (B.koerperTeile) return B.koerperTeile;
-        var soll = sollTon(B);
-        var teile = koerperListe(B).map(function (x) {
-            return x.teil;
+        var S = sollTon(B).teil;
+        var teile = koerperListe(B).map(function (x, k) {
+            var t = x.teil,
+                n = S ? S[k * 8 + 3] + S[k * 8 + 7] : 0;
+            if (!t.farbe || !(n >= TON_PIXEL)) return t;
+            var neu = Object.assign({}, t);
+            neu.farbe = _hr3(
+                [0, 1, 2].map(function (c) {
+                    return (S[k * 8 + c] + S[k * 8 + 4 + c]) / n;
+                })
+            );
+            return neu;
         });
-        if (soll.alle[3]) {
-            var F = tonFaktoren(soll, sichtTon(huelleGeoms(teile, {}, B.q)));
-            teile = teile.map(function (t) {
-                if (!t.farbe) return t;
-                var aw = t.art === "box" ? 4 * t.h[1] * (t.h[0] + t.h[2]) : 0,
-                    af = t.art === "box" ? t.h[0] * t.h[2] : 1,
-                    n = Object.assign({}, t);
-                n.farbe = _hr3([0, 1, 2].map(function (c) {
-                    return (t.farbe[c] * (aw * F[0][c] + af * F[1][c])) / (aw + af);
-                }));
-                return n;
-            });
-        }
         return (B.koerperTeile = teile);
     }
     // Die Solids eines Baus (Zahlen-Zeile [x0,y0,z0,x1,y1,z1]…, Welle L) in der EINEN Form: je Box ein Teil, rolle "fest"; die
@@ -4214,17 +4679,16 @@
     function fragFuer(B, stufe){                                                                 // GEBÄUDE-FRAGMENT-GESETZ: jedes Gebäude bakt seine Stufe EINMAL — der Chunk mischt nur noch.
   if(B.frag&&B.fragStufe===stufe) return B.frag;                                             // Ein Slot je Gebäude: Stufenwechsel verdrängt, Demotion trifft den warmen Cache
   if(stufe>=2||(stufe===1&&turmBau(B))) sollTon(B);                                           // DER WARM-PFAD (S8): jede Körper-Stufe baut auf ihrem gemessenen Soll (Wand-Ton, Sicht-Ton)
-  const geoms={};
+  const geoms={}; let marken=null;
   if(stufe===3){ huelleGeoms(koerperTeile(B), geoms, B.q); }                         // VOGEL = DIE STUFE 3 des Vertrags (nurWurf): die EINE Liste als EIN Gitter in EINEM Stoff
-  else if(stufe===2&&(B.p.storeys||1)>=6){ lod2Koerper(B, geoms); fensterFern(B.fenster||fensterVon(stapelBau(Object.assign({},B.p,{nur:MASSNUR}),LOD1F)), B, geoms); }   // ferner Turm: der Körper der Liste + seine Fenster, KEIN build
+  else if(stufe===2&&(B.p.storeys||1)>=6){ marken=lod2Koerper(B, geoms); fensterFern(B.fenster||fensterVon(stapelBau(Object.assign({},B.p,{nur:MASSNUR}),LOD1F)), B, geoms); }   // ferner Turm: der Körper der Liste + seine Fenster, KEIN build
   else { const turm=(B.p.storeys||1)>=6;
     const wrap=bauOrtWrap(B);
     const st=stapelBau(stufe===1?Object.assign({},B.p,{flaechig:1}):B.p, stufe===1?LOD1S:LOD1F, (stufe===2)?DESTNUR:(turm?TURMNUR:L1NUR),   // Stufe 2 = DESTNUR (6.7x); Turm-Stufe 1 ohne Paneel-Masse; Stufe 1 = FLÄCHEN-STUFE (Gefach-Fläche + Ziegel-Band je Reihe)
       teil=>{ if(!teil.parent) wrap.add(teil); wrap.updateMatrixWorld(true);                 // WELTMATRIX-GESETZ: ohne Update bakt der Wrapper bei (0,0)
         bakeLOD(teil, B.p.col, geoms, stufe===2?KULLVOL:0, true); });                         // LÜCKENLOS: Türen/Fenster werden Teil des Bakes; der Stapel bäckt je Teil (stapelBau `backe`)
     if(stufe===1&&!turm){                                                                      // FENSTER-SCHLAF-GESETZ: die Nacht hat Rhythmus — der Würfel je Fenster lebt im Bau (fensterSchlaeft), jede Stufe gleich
-      if(!B.wandTon){ const eY=(B.dims&&B.dims.eaveY)||6;                                     // WANDTON einmalig aus der ECHTEN Fassade messen (AO-freies Fenster 2.6..eY) — VOR dem Innenkörper: der Ton der Fassade, nie der des Raums (K38: er maß den Körper mit, hollaendisch 0,295/0,076/0,042 → 0,353/0,159/0,121)
-        B.wandTon=wandTonAus(geoms, AO_KNIE, Math.max(3.4,eY));
+      if(B.innenTon===undefined){ const eY=(B.dims&&B.dims.eaveY)||6;                         // DER RAUM-TON einmalig aus der ECHTEN Fassade messen (AO-freies Fenster 2.6..eY) — VOR dem Innenkörper: der Ton der Fassade, nie der des Raums (K38: er maß den Körper mit, hollaendisch 0,295/0,076/0,042 → 0,353/0,159/0,121); den Ton der Wand von AUSSEN trägt der Stufen-Stoff je Teil (`sollTon`)
         B.innenTon=wandTonAus(geoms, AO_KNIE, Math.max(3.4,eY), wandVonInnen(st.H&&st.H.raum, B.p.col)); }   // dieselben Flächen von INNEN: der Raum hinter dem Glas (`_innenFaktor`)
       const rf=_innenFaktor(B, st.H&&st.H.raum), innen=new THREE.Group();                     // INNENDÄMMER-GESETZ: der Innenkörper ist GEDIMMTER RAUM, nicht Void-Schwarz — durch Laibungen und Geschoss-Schlitze las sich Schwarz, promoviert wurde es weiß (Michis Sprung); jetzt verschatteter Raum, der Promotions-Wechsel flüstert
       const fpx=(B.fp&&B.fp.length)?B.fp:[{x0:-((B.dims&&B.dims.W)||8)/2,x1:((B.dims&&B.dims.W)||8)/2,z0:-((B.dims&&B.dims.D)||8)/2,z1:((B.dims&&B.dims.D)||8)/2,eY:(B.dims&&B.dims.eaveY)||6}];
@@ -4234,9 +4698,9 @@
           lg.setAttribute('color', new THREE.Float32BufferAttribute(att,3));
           const li=new THREE.Mesh(lg, M.putz); li.position.set((f2.x0+f2.x1)/2, lh/2+0.05, (f2.z0+f2.z1)/2); innen.add(li); } }
       wrap.add(innen); wrap.updateMatrixWorld(true); bakeLOD(innen, B.p.col, geoms, 0, true); }
-    if(stufe===2||turm){ lod2Koerper(B, geoms); fensterFern(fensterVon(st), B, geoms); }
+    if(stufe===2||turm){ marken=lod2Koerper(B, geoms); fensterFern(fensterVon(st), B, geoms); }
     st.g.traverse(o=>{ if(o.geometry)o.geometry.dispose(); }); }
-  if(stufe===2||(stufe===1&&turmBau(B))) tonUebertrag(geoms, B.sichtTon);                     // jede Körper-Stufe (die 2, die Turm-1) trägt den Ton ihres Solls
+  if(marken) tonUebertrag(geoms, B, marken);                                                 // jede Körper-Stufe (die 2, die Turm-1): ihr Körper trägt je Teil den Stoff seines Solls
   B.frag=geoms; B.fragStufe=stufe; return B.frag; }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -4407,23 +4871,496 @@
         for(var j=0;j<t.length;j++){ imBild[t[j]]=(imBild[t[j]]||0)+1; if(st.indexOf(t[j])<0){ ohne[t[j]]=(ohne[t[j]]||0)+1; n++; } } }
       var lose=[]; for(var k in imBild){ var G=TECHNIK.graph[k]; if(G) for(var v=0;v<G.vor.length;v++) if(st.indexOf(G.vor[v])<0) lose.push(k+'←'+G.vor[v]); }
       return {imBild:imBild, ohneVor:n, ohne:ohne, vorgaengerFehlt:lose}; }
+    // DIE SPRACHE DES ORTS (kultur-aus-klima, Karte 2 mensch.kultur.sprache#1–#3): die Lautgestalt jedes Namens ist eine FUNKTION der
+    // Kultur-Region und des Samens des Orts — EIN Gesetz für den Ortsnamen (`ORTSNAME`) und die Namen seiner Leute (der Wirt
+    // `_bewohnerLauf` über `sprachName`), darum klingen Ort und Leute einer Region verwandt. Keine Namens-Liste, kein Wörterbuch.
+    //  · DIE FAMILIE ist die Region: ihr phonotaktisches Gesetz nach den Klassen der Typologie (WALS, Maddieson 2013: 12A Silbenbau
+    //    einfach (C)V · mäßig · komplex; 1A die Größe des Konsonanten-Inventars; 2A die Zahl der Vokal-Qualitäten) — der Anlaut, der
+    //    zweigliedrige Anlaut (`cluster`: die Sonorität steigt zum Vokal, Clements 1990), die Vokale, die Koda in der Silbe und am
+    //    Wortende, die Verdopplung zwischen Vokalen (`doppel`), der Vokal der unbetonten Folgesilbe (`neben`). Jedes Inventar steht
+    //    nach seiner Häufigkeit; gezogen wird nach dem Rang (Gewicht 1/r: die Laut-Häufigkeiten der Sprachen folgen einer Rang-
+    //    Verteilung, Sigurd 1968, Tambovtsev & Martindale 2007). Aus dem Gesetz der Familie wächst ihre URSPRACHE: die Grundwörter der
+    //    Orte (Siedlung, Wasser, Berg, Feld, Wald, Burg) und das Wort für das Haus (die Endung der Familiennamen).
+    //  · DIE SPRACHE ist ein Blatt im Stammbaum der Familie (Tiefe `SPRACH_BAUM.tiefe`, der Same des Orts wählt das Blatt): jeder Knoten
+    //    auf dem Weg von der Wurzel erneuert EIN Lautgesetz aus der Drift seiner Familie (`wandel`, Sapir 1921), in der Folge des Wegs —
+    //    ausnahmslos auf jedes Wort (Osthoff & Brugmann 1878). Darum sind die Wörter verwandter Sprachen Kognaten (Ursprache → Tochter
+    //    über die Lautgesetze), und Schwestern teilen die Neuerungen ihres Ahnen: der Stammbaum ist aus den Wortlisten lesbar.
+    //    Die Lautgesetze sind die häufigsten der Sprachgeschichte (Campbell 2013, Kap. 2; Kümmel 2007): Auslautverhärtung,
+    //    Lenisierung zwischen Vokalen, Apokope, Hebung, die zweite Lautverschiebung, Rhotazismus, Monophthongierung, Affrizierung vor
+    //    i/u, h-Schwund. Die Anteile der Silben (Cluster, Koda, Endung) dreht das Blatt um ±25 %.
+    // Leser: `ORTSNAME`, der Wirt (`_bewohnerLauf`: Vor- und Familienname), die Station (der Zweier-Laut-Leser ordnet je Name die Region zu).
+    //  · DIE SCHRIFT UND DER EINSATZ (sprache#5, die Lautung des Satzes `sprachSilben`): `schrift` der Lautwert der Buchstaben, die
+    //    die Familie anders liest als die Tafel `SPRACH_LAUTE` (z als [ts] im Deutschen und Italienischen, w als [v] im Deutschen und
+    //    Nordischen); `einsatz` die Stimmhaftigkeit am Verschluss (Lisker & Abramson 1964, Word 20: die Sprachen mit zwei Plosiv-Reihen
+    //    trennen sie entweder als behaucht gegen kurz verzögert — Englisch — oder als unbehaucht gegen vorstimmhaft — Niederländisch,
+    //    Spanisch); die Zuordnung der Familien folgt ihren Vorbildern (QUELLE UNGEPRUEFT für das Deutsche, Nordische, Japanische und
+    //    Lateinische: dort nicht gemessen). Leser: klang `stimmPuffer` (`STIMME.einsatz`).
     // prettier-ignore
-    const NAMEN={
-  mitteleuropa:{v:['Alden','Rot','Stein','Wolfen','Linden','Eber','Grün','Falken','Hohen','Wester'],n:['burg','heim','hausen','dorf','feld','bach','stadt','brück']},
-  alpin:{v:['Ober','Unter','Gams','Brand','Alp','Kar','Firn','Stein'],n:['egg','wald','tal','eck','berg','au','moos','stein']},
-  mediterran:{v:['Monte','Porto','Villa','Castel','San','Terra','Bella','Roc'],n:['bello','mare','nova','forte','luna','verde','alto','sole']},
-  nordisch:{v:['Björn','Ravn','Ulv','Sten','Vind','Hav','Skog','Ny'],n:['vik','fjord','stad','berg','dal','holm','nes','by']},
-  fernost:{v:['Shan','Hai','Long','Mei','Yun','Feng','Jin','Tian'],n:['zhou','jing','shan','he','lin','men','chuan','xi']},
-  antik:{v:['Aqua','Nova','Alta','Porta','Castra','Colonia','Ara','Via'],n:['rium','num','polis','dunum','ium','ata','ona','ensis']}};
+    var SPRACHE_GESETZ = {
+      // komplex (12A), groß (1A), 7 Vokale + Zwielaute (2A): Cluster im An- und Auslaut, die Folgesilbe auf e (die Schwa-Silbe)
+      mitteleuropa: { anlaut:['b','d','s','h','w','g','m','k','f','l','r','n','t','sch','z','p'], cluster:['br','gr','fr','st','kr','tr','dr','bl','fl','gl','kl','schl','schw','schm','schn','schr','sp'], pCluster:0.25,
+        vokale:['e','a','i','o','u','ei','au','ä','ü','ö'], koda:['n','r','l','s','t','ch','nd','rt','ld','st','ng','rg','lf'], pKoda:0.4, pEnde:0.85, doppel:[], neben:'e',
+        schrift:{ z:'ts', w:'v' }, einsatz:'behaucht',
+        wandel:['verschiebung','spirans','fortis','apokope','monophthong','diphthong','rhotazismus','hebung','senkung','entrundung','umlaut','schwund','lenis'] },
+      // komplex, mittel, 5 Vokale + Zwielaute ia/ua/oa: die Koda auf g/ck/ch, die Folgesilbe auf i
+      alpin: { anlaut:['b','g','s','t','d','m','l','r','w','k','n','f','h','z','tsch'], cluster:['gr','br','tr','kr','fl','gl','st','schn','schw','schl'], pCluster:0.2,
+        vokale:['a','i','o','u','e','ia','ua','ei','oa'], koda:['g','ch','l','n','r','ck','tz','ss','gg'], pKoda:0.45, pEnde:0.7, doppel:[], neben:'i',
+        schrift:{ z:'ts', w:'v' }, einsatz:'behaucht',
+        wandel:['verschiebung','spirans','fortis','monophthong','diphthong','apokope','hebung','senkung','entrundung','umlaut','affrikat','schwund','lenis'] },
+      // einfach (12A), mittel (1A), 5 Vokale: offene Silben, das Wort endet auf einem Vokal, der Laut zwischen Vokalen verdoppelt sich
+      mediterran: { anlaut:['m','c','s','b','p','t','l','r','g','f','v','d','n','gi','ci'], cluster:['pr','tr','br','gr','fr','cr','st','sc'], pCluster:0.12,
+        vokale:['a','o','e','i','u'], koda:['n','l','r','s'], pKoda:0.15, pEnde:0, doppel:['ll','tt','nn','rr','ss','cc'], neben:'',
+        schrift:{ z:'ts' }, einsatz:'unbehaucht',
+        wandel:['lenis','rhotazismus','spirans','hebung','senkung','diphthong','schwund','apokope','affrikat'] },
+      // komplex, mittel, 9 Vokale (y ø å æ): s-Cluster und j-Cluster im Anlaut, die Koda auf d/nd/rk
+      nordisch: { anlaut:['h','s','b','g','v','k','t','f','l','r','m','n','d','j'], cluster:['sk','st','sv','sn','fj','kj','hj','bj','br','dr','fr','gr','kr','tr','bl','fl','gl','kl'], pCluster:0.3,
+        vokale:['a','e','i','o','u','y','ø','å','æ'], koda:['d','n','r','k','t','s','nd','rd','rk','ld','ng','rn','lm'], pKoda:0.5, pEnde:0.8, doppel:['nn','ll','kk','tt'], neben:'',
+        schrift:{ w:'v' }, einsatz:'behaucht',
+        wandel:['lenis','spirans','apokope','hebung','senkung','monophthong','diphthong','entrundung','umlaut','schwund','fortis'] },
+      // einfach (12A): (C)(j)V(N) — die Koda ist nur der Nasal, 5 Vokale
+      fernost: { anlaut:['k','t','s','n','m','h','y','r','w','g','z','d','b','p'], cluster:['ky','ry','ny','hy','my','gy'], pCluster:0.1,
+        vokale:['a','i','u','o','e'], koda:['n'], pKoda:0.25, pEnde:0.35, doppel:[], neben:'',
+        schrift:{}, einsatz:'unbehaucht',
+        wandel:['affrikat','hebung','senkung','lenis','schwund','monophthong','apokope'] },
+      // mäßig (12A), 6 Vokale + Zwielaute: die Koda auf s/m/n/r/x, Behauchte im Anlaut
+      antik: { anlaut:['c','p','t','m','s','l','d','n','r','v','f','g','qu'], cluster:['pr','tr','cr','pl','cl','br','gr','fl','st','sc','ph','th'], pCluster:0.2,
+        vokale:['a','e','i','o','u','ae','au','y'], koda:['s','m','n','r','x','ns','l','t'], pKoda:0.4, pEnde:0.9, doppel:[], neben:'',
+        schrift:{}, einsatz:'unbehaucht',
+        wandel:['rhotazismus','monophthong','diphthong','hebung','senkung','lenis','spirans','schwund','apokope','affrikat'] },
+    };
+    // DER STAMMBAUM UND DIE BEDEUTUNGEN DER URSPRACHE. `bedeutungen`: die Grundliste nach Swadesh (1971, die 100 Bedeutungen, die in jeder
+    // Sprache ein eigenes Wort tragen und am langsamsten ersetzt werden — der Stoff der Lexikostatistik und der Stammbäume der ASJP,
+    // Wichmann u. a. 2010), dazu die Grundwörter der Ortsnamen (`grundwoerter`) und das Haus (die Endung der Familie). Je Bedeutung
+    // EIN Wort der Ursprache (`_urLex`); `kurz`: einsilbig (das Gesetz der Abkürzung: das Häufige ist kurz, Zipf 1935 — die Fürwörter,
+    // die Zahlen, das Nein, die Grundwörter). `sichtbar`: ein Lautgesetz ist erst eines, wenn es mindestens so viele Wörter der Ursprache
+    // ändert (ein Gesetz ohne Wort hinterlässt keine Spur, aus der der Baum lesbar wäre).
     // prettier-ignore
-    function ORTSNAME(region, seed){ let s=((Math.round(seed*911+37)*2654435761)>>>0);
-  const r=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
-  const T=NAMEN[region]||NAMEN.mitteleuropa;
-  return T.v[(r()*T.v.length)|0]+T.n[(r()*T.n.length)|0]; }
+    var SPRACH_BAUM = { tiefe: 5, sichtbar: 3, grundwoerter: ['siedlung', 'wasser', 'berg', 'feld', 'wald', 'burg'],
+      bedeutungen: ['ich', 'du', 'wir', 'dieser', 'jener', 'wer', 'was', 'nicht', 'alle', 'viele', 'eins', 'zwei', 'groß', 'lang', 'klein',
+        'frau', 'mann', 'mensch', 'fisch', 'vogel', 'hund', 'laus', 'baum', 'same', 'blatt', 'wurzel', 'rinde', 'haut', 'fleisch', 'blut',
+        'knochen', 'fett', 'ei', 'horn', 'schwanz', 'feder', 'haar', 'kopf', 'ohr', 'auge', 'nase', 'mund', 'zahn', 'zunge', 'klaue', 'fuß',
+        'knie', 'hand', 'bauch', 'hals', 'brust', 'herz', 'leber', 'trinken', 'essen', 'beißen', 'sehen', 'hören', 'wissen', 'schlafen',
+        'sterben', 'töten', 'schwimmen', 'fliegen', 'gehen', 'kommen', 'liegen', 'sitzen', 'stehen', 'geben', 'sagen', 'sonne', 'mond',
+        'stern', 'wasser', 'regen', 'stein', 'sand', 'erde', 'wolke', 'rauch', 'feuer', 'asche', 'brennen', 'weg', 'berg', 'rot', 'grün',
+        'gelb', 'weiß', 'schwarz', 'nacht', 'warm', 'kalt', 'voll', 'neu', 'gut', 'rund', 'trocken', 'name', 'siedlung', 'feld', 'wald',
+        'burg', 'haus'],
+      kurz: ['ich', 'du', 'wir', 'dieser', 'jener', 'wer', 'was', 'nicht', 'alle', 'eins', 'zwei', 'siedlung', 'wasser', 'berg', 'feld',
+        'wald', 'burg', 'haus'],
+      // die Bestimmungswörter der Ortsnamen: das Wort der Sprache für Größe, Alter, Form, Farbe, Wärme, Boden, Gewächs, Tier, Himmel,
+      // und Weg — die Gruppen der Bestimmungswörter der Siedlungsnamen (Bach 1953, Deutsche Namenkunde II: Lage und
+      // Beschaffenheit, Pflanzen, Tiere; Steinbach, Rotenburg, Neudorf, Langenfeld, Eichwald, Fischbach). Die Grundwörter selbst
+      // stehen nicht darin: „Bergberg“ trägt kein Ort.
+      bestimmung: ['groß', 'klein', 'lang', 'neu', 'rund', 'rot', 'weiß', 'schwarz', 'grün', 'gelb', 'warm', 'kalt', 'trocken', 'stein',
+        'sand', 'erde', 'baum', 'wurzel', 'fisch', 'vogel', 'hund', 'horn', 'sonne', 'mond', 'stern', 'feuer', 'asche', 'wolke', 'regen',
+        'weg'] };
+    // DIE LAUTGESETZE (Campbell 2013 Kap. 2; Kümmel 2007; die zweite Lautverschiebung: Braune/Reiffenstein, Ahd. Grammatik §83 ff.).
+    // Ein Gesetz ist TYP · LAUT · ORT („typ:laut@ort“): der Typ ist die Drift der Familie (Sapir 1921: `SPRACHE_GESETZ[..].wandel`), der
+    // Laut und der Ort sind die Neuerung des Knotens — „t wird zwischen Vokalen d“ ist ein anderes Gesetz als „k wird zwischen Vokalen
+    // g“, „e wird i am Wortende“ ein anderes als „e wird i in offener Silbe“. Erst so trägt jeder Knoten des Stammbaums seine EIGENE
+    // Neuerung: wiederholte sich ein Gesetz in fremden Zweigen (Homoplasie), wäre der Baum aus den Wörtern nicht lesbar (gemessen:
+    // 9–13 Gesetze je Familie auf 62 Knoten, Robinson-Foulds 0,81–0,98). `laute`: der Laut und was aus ihm wird; `orte`: wo das Gesetz
+    // greifen kann. Die Orte: `anlaut` vor dem Vokal am Wortanfang · `zwischen` zwischen Vokalen · `nachvokal` nach einem Vokal ·
+    // `ende` am Wortende (der Konsonant nach Vokal oder Sonorant) · `ueberall` jede Stelle (der Vokal: kein Teil eines Zwielauts) ·
+    // `offen` der Vokal vor einem Konsonanten und einem Vokal (die offene Silbe) · `apokope` der Endvokal nach Vokal + einem Laut im Wort
+    // aus mindestens zwei Silben (der unbetonte Auslaut; die Mundarten Norditaliens: pan, fradel) · `zu` der Vokal der geschlossenen Silbe
+    // (vor zwei Konsonanten oder einem am Wortende) · `umlaut` der Vokal vor Konsonant(en) und i (der i-Umlaut des Germanischen:
+    // ahd. gast → gesti). Ausnahmslos (Osthoff & Brugmann 1878).
+    // Die Typen: Verhärtung (die Auslautverhärtung, die Anlautverhärtung des Alemannischen) · Lenisierung (lat. lacus → sp. lago) · Rhotazismus · Spirantisierung nach Vokal (die zweite
+    // Lautverschiebung im Inlaut, die gorgia toscana) · Verschiebung im Anlaut · Schwund (h, w, j, g, f: kastil. f > h > Ø; am Wortende
+    // n, r, s: lat. -s im Italienischen, das r des nicht-rhotischen Englisch) · Apokope · i-Umlaut ·
+    // Hebung · Senkung (lat. ĭ > rom. e) · Entrundung (bair. schee) · Monophthongierung · Diphthongierung (mhd. mîn → nhd. mein, it.
+    // pietra, buono) · Affrizierung vor i/u und die Palatalisierung vor e/i (lat. centum, jap. chi/tsu/fu).
+    var _V = 'aeiouyäöüøåæ', _VK = '[' + _V + ']', _NV = '[^' + _V + ']', _SILBE = new RegExp(_VK + '+', 'g');
+    // prettier-ignore
+    var LAUTWANDEL = {
+      fortis:       { orte: ['ende', 'anlaut'],           laute: { b: 'p', d: 't', g: 'k', v: 'f', z: 's' } },
+      lenis:        { orte: ['zwischen'],                 laute: { p: 'b', t: 'd', k: 'g', c: 'g', f: 'v', s: 'z', b: 'v', g: 'j' } },
+      rhotazismus:  { orte: ['zwischen'],                 laute: { s: 'r', z: 'r', d: 'r', l: 'r' } },
+      spirans:      { orte: ['nachvokal'],                laute: { p: 'f', t: 's', k: 'ch', c: 'h', b: 'v' } },
+      verschiebung: { orte: ['anlaut'],                   laute: { p: 'pf', t: 'z', k: 'ch' } },
+      schwund:      { orte: ['anlaut', 'zwischen', 'ende'], laute: { h: '', w: '', j: '', g: '', f: '', d: '', n: '', r: '', s: '' } },
+      apokope:      { orte: ['apokope'],                  laute: { e: '', a: '', i: '', o: '', u: '' } },
+      hebung:       { orte: ['ueberall', 'offen', 'zu', 'ende'], laute: { e: 'i', o: 'u', a: 'e', 'å': 'o', 'æ': 'e', 'ø': 'y' } },
+      senkung:      { orte: ['ueberall', 'offen', 'zu', 'ende'], laute: { i: 'e', u: 'o', e: 'a', y: 'ø' } },
+      umlaut:       { orte: ['umlaut'],                   laute: { a: 'e', o: 'ö', u: 'ü', 'å': 'æ' } },
+      entrundung:   { orte: ['ueberall'],                 laute: { 'ü': 'i', 'ö': 'e', 'ø': 'e', y: 'i' } },
+      monophthong:  { orte: ['ueberall'],                 laute: { ei: 'e', ai: 'e', ae: 'e', au: 'o', ia: 'i', ua: 'u', oa: 'o', ie: 'i', uo: 'u' } },
+      diphthong:    { orte: ['ueberall', 'offen'],        laute: { i: 'ei', u: 'au', e: 'ie', o: 'uo' } },
+      affrikat:     { orte: ['ueberall'],                 laute: { ti: 'chi', si: 'shi', hu: 'fu', tu: 'tsu', di: 'ji', zi: 'ji', ki: 'tschi', ke: 'tsche', gi: 'dschi' } },
+    };
+    // das Gesetz „typ:laut@ort“ als Funktion des Worts (EINE Gestalt je Gesetz, gemerkt)
+    var _GESETZE = new Map();
+    // prettier-ignore
+    function lautGesetz(k) {
+      var f = _GESETZE.get(k); if (f) return f;
+      var i = k.indexOf(':'), j = k.indexOf('@'), T = LAUTWANDEL[k.slice(0, i)], x = k.slice(i + 1, j), ort = k.slice(j + 1), y = T && T.laute[x];
+      if (y == null || j < i || T.orte.indexOf(ort) < 0) throw new Error("fachwerk lautGesetz: das Gesetz „" + k + "“ steht nicht in LAUTWANDEL");
+      var vokal = new RegExp('^' + _VK + '$').test(x), kette = !vokal && new RegExp('^' + _VK + '+$').test(x);
+      var re = ort === 'apokope' ? new RegExp('(' + _VK + _NV + ')' + x + '$')
+        : ort === 'anlaut' ? new RegExp('^()' + x + '(?=' + _VK + ')') : ort === 'zwischen' ? new RegExp('(' + _VK + ')' + x + '(?=' + _VK + ')', 'g')
+        : ort === 'nachvokal' ? new RegExp('(' + _VK + ')' + x, 'g') : ort === 'ende' ? new RegExp(vokal ? '(^|' + _NV + ')' + x + '$' : '([' + _V + 'rlnm])' + x + '$')
+        : ort === 'offen' ? new RegExp('(^|' + _NV + ')' + x + '(?=' + _NV + _VK + ')', 'g') : ort === 'zu' ? new RegExp('(^|' + _NV + ')' + x + '(?=' + _NV + '(' + _NV + '|$))', 'g')
+        : ort === 'umlaut' ? new RegExp('(^|' + _NV + ')' + x + '(?=' + _NV + '+i)', 'g')
+        : vokal ? new RegExp('(^|' + _NV + ')' + x + '(?!' + _VK + ')', 'g') : kette ? new RegExp('()' + x, 'g') : new RegExp('()' + x, 'g');
+      f = ort === 'apokope' ? function (w) { return (w.match(_SILBE) || []).length >= 2 ? w.replace(re, '$1') : w; } : function (w) { return w.replace(re, '$1' + y); };
+      _GESETZE.set(k, f); return f; }
+    function _sprachU(saat, k) { var h = 2166136261, t = String(saat) + "|" + k; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+    // der Zug nach dem Rang: Gewicht 1/r
+    function _rangZug(A, u) { var H = 0, i; for (i = 0; i < A.length; i++) H += 1 / (i + 1); var a = u * H; for (i = 0; i < A.length; i++) if ((a -= 1 / (i + 1)) < 0) return A[i]; return A[A.length - 1]; }
+    // die Ursprache der Familie: das Gesetz der Region, je Bedeutung EIN Wort (aus dem Gesetz gebaut, nie aus einer Liste von Formen),
+    // die Grundwörter und das Haus als Wörter dieser Bedeutungen, dazu der Raum ihrer Lautgesetze (`raum`: jedes Gesetz der Drift, das
+    // mindestens `sichtbar` Wörter der Ursprache ändert, in der Folge der Drift)
+    var _URSPRACHEN = new Map(), _SPRACHEN = new Map();
+    // prettier-ignore
+    function _ursprache(region) {
+      var u = _URSPRACHEN.get(region); if (u) return u;
+      var G = SPRACHE_GESETZ[region], U = { region: region, gesetz: G, anteil: { cluster: G.pCluster, koda: G.pKoda, ende: G.pEnde }, wandel: [] };
+      U.lex = SPRACH_BAUM.bedeutungen.map(function (b) { var z = "ur|" + region + "|" + b; return _urWort(U, z, SPRACH_BAUM.kurz.indexOf(b) >= 0 || _sprachU(z, "n") < 0.5 ? 1 : 2, true); });
+      U.grund = SPRACH_BAUM.grundwoerter.map(function (b) { return U.lex[SPRACH_BAUM.bedeutungen.indexOf(b)]; });
+      U.haus = U.lex[SPRACH_BAUM.bedeutungen.indexOf("haus")];
+      U.raum = [];
+      G.wandel.forEach(function (typ) { var T = LAUTWANDEL[typ]; Object.keys(T.laute).forEach(function (x) { T.orte.forEach(function (o) { var k = typ + ":" + x + "@" + o, f = lautGesetz(k), n = 0;
+        U.lex.forEach(function (w) { if (f(w) !== w) n++; }); if (n >= SPRACH_BAUM.sichtbar) U.raum.push(k); }); }); });
+      U.knoten = _knotenGesetze(region, U.raum);
+      _URSPRACHEN.set(region, Object.freeze(U)); return U; }
+    // DIE NEUERUNGEN DES STAMMBAUMS: je Knoten (Tiefe t, Index p) EIN Gesetz aus dem Raum der Familie — nie eines, das ein Ahne schon trägt
+    // (ein Lautgesetz ändert ein Wort nur einmal: wiederholt, wäre der Knoten ohne Spur), und die beiden Kinder eines Knotens nie
+    // dasselbe (sonst trennte nichts die Schwestern). Unter den Freien zuerst das im Baum seltenste (Homoplasie, die parallele Neuerung
+    // zweier Zweige, verwischt den Baum, Ringe, Warnow & Taylor 2002), unter Gleichen der Wurf des Knotens. Schwestern teilen so die
+    // Neuerungen ihres Ahnen und nur sie: der Stammbaum ist aus den Wortlisten lesbar (gate:settlement Teil R10, Robinson-Foulds).
+    // prettier-ignore
+    function _knotenGesetze(R, raum) {
+      var T = SPRACH_BAUM.tiefe, K = [[[]]], zahl = {};
+      if (raum.length < T + 1) throw new Error("fachwerk Stammbaum: die Familie „" + R + "“ trägt " + raum.length + " sichtbare Gesetze, der Baum der Tiefe " + T + " braucht " + (T + 1));
+      raum.forEach(function (k) { zahl[k] = 0; });
+      for (var t = 1; t <= T; t++) { K[t] = [];
+        for (var q = 0; q < 1 << (t - 1); q++) {
+          var ahnen = K[t - 1][q] || [], frei = raum.filter(function (k) { return ahnen.indexOf(k) < 0; });
+          frei.sort(function (a, b) { return zahl[a] - zahl[b] || _sprachU("knoten|" + R + "|" + t + "|" + q, a) - _sprachU("knoten|" + R + "|" + t + "|" + q, b); });
+          for (var c = 0; c < 2; c++) { zahl[frei[c]]++; K[t][2 * q + c] = ahnen.concat([frei[c]]); } } }
+      return K[T]; }
+    // DIE MUNDART DES ORTS (Karte 2 mensch.kultur.sprache#4): das Blatt des Stammbaums ist eine FUNKTION von Welt-Saat und Ort, nie
+    // ein Wurf des Samens. Bis sprache-dialekt wählte der Same das Blatt — zwei Nachbar-Orte und zwei Orte am anderen Ende der Welt
+    // trugen mit derselben Wahrscheinlichkeit dieselbe Sprache (0,0255 über 2 000 Paare), kein Kontinuum, keine Isoglosse.
+    // Das Gesetz (das Band: Burridge 2017, Phys. Rev. X 7, 031008 — die Sprecher gleichen sich im Pendel-Radius σ an, 5 km < σ < 15 km;
+    // die Isoglossen sammeln sich an den Einschnitten der Küste, an Flüssen und Mündungen; Séguy 1971, Nerbonne 2010: der Abstand der
+    // Mundarten wächst mit dem Logarithmus des Wegs): der Ort spricht, was sein TAL spricht — die Senke seines Einzugsgebiets
+    // (gelaende-core `talWeg`, der Weg des Wassers bis zum See oder Meer; der Wirt liest sie, `_mundartAm`). Ein Tal ist eine
+    // Sprachgemeinschaft, die Wasserscheide die Grenze (die Mundart-Räume der Alpen und des Schwarzwalds folgen den Tälern).
+    // Je Ebene t des Stammbaums (1 … tiefe) entscheidet ein Feld von Neuerungs-Herden das Bit des Zweigs — der nächste Herd im
+    // Maßstab σ·2^(tiefe − t): die alten Spaltungen sind groß (Familie → Hauptzweige über 80 km), die jungen klein (die Mundart, σ).
+    // DER FÄCHER (die lexikalische Diffusion, Wang 1969; der Rheinische Fächer: ik/ich, maken/machen, dat/das enden an verschiedenen
+    // Linien): jedes Wort liest das Feld seiner Ebene an einem eigenen Punkt, `faecher`·Maßstab um die Senke versetzt — die
+    // Isoglossen der Wörter bündeln sich, wo die Herde wechseln, und fächern im Grenzsaum. `kern`: das Blatt an der Senke selbst (der
+    // Zweig, die Lautgesetze, die Namen), `worte`: je Bedeutung das Blatt, dessen Wort der Ort spricht.
+    // Leser: `spracheVon` (die Sprache des Plans), der Wirt (`_mundartAm` → `_zellEingang` → `DP.mundart`), die Station (sprache#4).
+    var SPRACH_RAUM = { sigma: 5000, faecher: 0.3 };
+    var _FAECHER = new Map();
+    // prettier-ignore
+    function mundartVon(saat, x, z) {
+      if (!(Number.isFinite(x) && Number.isFinite(z))) throw new Error("fachwerk mundartVon: die Senke (" + x + ", " + z + ") ist kein Ort");
+      var T = SPRACH_BAUM.tiefe, NB = SPRACH_BAUM.bedeutungen.length, S = String(saat), herde = new Map();
+      var F = _FAECHER.get(S);
+      if (!F) { F = [];
+        for (var t = 1; t <= T; t++) for (var i = 0; i < NB; i++) { var k = S + "|f|" + t + "|" + i, a = 2 * Math.PI * _sprachU(k, "a"), r = SPRACH_RAUM.faecher * _sprachU(k, "r");
+          F.push(r * Math.cos(a), r * Math.sin(a)); }
+        if (_FAECHER.size >= 16) _FAECHER.delete(_FAECHER.keys().next().value);
+        _FAECHER.set(S, F); }
+      // das Bit der Ebene t am Punkt (px, pz): das Bit des nächsten Herds (je Zelle des Maßstabs EIN Herd, gehasht aus Saat, Ebene, Zelle)
+      var bit = function (t, px, pz) { var s = SPRACH_RAUM.sigma * Math.pow(2, T - t), cx = Math.floor(px / s), cz = Math.floor(pz / s), d0 = Infinity, b = 0;
+        for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) { var hk = t + "|" + (cx + di) + "," + (cz + dj), h = herde.get(hk);
+          if (!h) { var q = S + "|" + hk; h = [(cx + di + _sprachU(q, "x")) * s, (cz + dj + _sprachU(q, "z")) * s, _sprachU(q, "b") < 0.5 ? 0 : 1]; herde.set(hk, h); }
+          var d = (h[0] - px) * (h[0] - px) + (h[1] - pz) * (h[1] - pz); if (d < d0) { d0 = d; b = h[2]; } }
+        return b; };
+      var kern = 0, worte = new Array(NB);
+      for (var t2 = 1; t2 <= T; t2++) kern = kern * 2 + bit(t2, x, z);
+      for (var j = 0; j < NB; j++) { var w = 0;
+        for (var t3 = 1; t3 <= T; t3++) { var m = SPRACH_RAUM.sigma * Math.pow(2, T - t3), o = 2 * ((t3 - 1) * NB + j); w = w * 2 + bit(t3, x + F[o] * m, z + F[o + 1] * m); }
+        worte[j] = w; }
+      return Object.freeze({ kern: kern, worte: Object.freeze(worte) });
+    }
+    // die Mundart, die ganz ein Blatt spricht (jedes Wort aus dem Blatt `b`): der Leser des Stammbaums (die Station sprache#3, gate:settlement R11)
+    function mundartBlatt(b) {
+      var T = SPRACH_BAUM.tiefe;
+      if (!(b === (b | 0) && b >= 0 && b < 1 << T)) throw new Error("fachwerk mundartBlatt: das Blatt " + b + " steht nicht im Baum der Tiefe " + T);
+      return Object.freeze({ kern: b, worte: Object.freeze(SPRACH_BAUM.bedeutungen.map(function () { return b; })) });
+    }
+    // DIE SPRACHE DES PLANS: die Familie ist die Region (ohne Region die Familie Mitteleuropas, wie der Wurf ohne Klima), die Mundart
+    // der Ort (`mundartVon`) — der Zweig, die Lautgesetze und die Namen aus dem Kern-Blatt, jedes Wort der Grundliste aus SEINEM Blatt.
+    // Ohne Ort keine Drift: ein Plan ohne Mundart (das Labor, das Wort, die Kachel einer Stadt des Worts) spricht die Ursprache seiner
+    // Familie — wie der Plan ohne Klima ohne Ort baut. Ein Same an der Stelle der Mundart ist der Täter von sprache#4 und bricht laut.
+    var _MUNDARTEN = new Map();
+    // prettier-ignore
+    function spracheVon(region, mundart) {
+      var R = SPRACHE_GESETZ[region] ? region : "mitteleuropa", NB = SPRACH_BAUM.bedeutungen.length;
+      if (mundart == null) return _urSprache(R);
+      if (!(mundart.worte && mundart.worte.length === NB && mundart.kern === (mundart.kern | 0)))
+        throw new Error("fachwerk spracheVon: der Ort trägt keine Mundart ({kern, worte}, fachwerk mundartVon), sondern " + JSON.stringify(mundart));
+      var K = _blattSprache(R, mundart.kern), gleich = true;
+      for (var i = 0; i < NB && gleich; i++) gleich = mundart.worte[i] === mundart.kern;
+      if (gleich) return K;
+      var key = R + "|" + mundart.kern + "|" + Array.prototype.join.call(mundart.worte, ","), m = _MUNDARTEN.get(key);
+      if (m) return m;
+      var L = Object.assign({}, K, { worte: Object.freeze(Array.prototype.slice.call(mundart.worte)) });
+      L.lex = L.worte.map(function (b, j) { return _blattSprache(R, b).lex[j]; });
+      if (_MUNDARTEN.size >= 4096) _MUNDARTEN.delete(_MUNDARTEN.keys().next().value);
+      _MUNDARTEN.set(key, Object.freeze(L));
+      return L;
+    }
+    // die Ursprache als Sprache (kein Zweig, kein Lautgesetz, kein Ersatz): der Plan ohne Ort
+    // prettier-ignore
+    function _urSprache(R) {
+      var key = R + "|ur", m = _SPRACHEN.get(key);
+      if (m) return m;
+      var U = _ursprache(R), L = { region: R, blatt: null, zweig: "", wandel: [], gesetz: U.gesetz, ursprache: U, anteil: U.anteil };
+      L.lex = U.lex.map(function (w) { return _ocp(L, w); });
+      L.grund = U.grund.slice();
+      L.haus = U.haus;
+      _SPRACHEN.set(key, Object.freeze(L));
+      return L;
+    }
+    // die Sprache eines Blatts des Stammbaums: `zweig` ist der Weg von der Wurzel (Bits), `wandel` die Lautgesetze der Knoten auf dem Weg („typ:laut“)
+    function _blattSprache(R, blatt) {
+      var T = SPRACH_BAUM.tiefe, key = R + "|" + blatt, m = _SPRACHEN.get(key);
+      if (m) return m;
+      var U = _ursprache(R), G = U.gesetz, saat = "sprache|" + key;
+      var dreh = function (p, k) { return p * (0.75 + 0.5 * _sprachU(saat, k)); };
+      var L = { region: R, blatt: blatt, zweig: blatt.toString(2).padStart(T, "0"), wandel: U.knoten[blatt], gesetz: G, ursprache: U,
+        anteil: { cluster: dreh(G.pCluster, "cluster"), koda: dreh(G.pKoda, "koda"), ende: Math.min(1, dreh(G.pEnde, "ende")) } };
+      L.lex = U.lex.map(function (w, i) { return _ocp(L, _lexWort(L, w, i)); });
+      L.grund = U.grund.map(function (w) { return wandle(L, w); });
+      L.haus = wandle(L, U.haus);
+      _SPRACHEN.set(key, Object.freeze(L));
+      return L;
+    }
+    // die Tochterform eines Worts der Ursprache: die Lautgesetze des Zweigs in der Folge des Wegs, ausnahmslos
+    function wandle(L, w, ab) { for (var i = ab || 0; i < L.wandel.length; i++) w = lautGesetz(L.wandel[i])(w); return w; }
+    // DER ERSATZ DES WORTS (die Lexikostatistik: Lees 1953, Swadesh 1955): eine Sprache behält von der Grundliste je Jahrtausend
+    // `ERSATZ.halten` (86 %) ihrer Wörter, die übrigen ersetzt ein neues Wort. Der Stammbaum der Familie misst `ERSATZ.alter` Jahre,
+    // jede Ebene ein `tiefe`-tel davon: 32 Sprachen in fünf Spaltungen sind eine Familie wie das Bantu (die Ausbreitung ~4 000 bis
+    // 5 000 Jahre: Holden 2002, Grollemund u. a. 2015), nicht wie das Romanische (~2 000 Jahre, ein Zehntel der Sprachen). Zwei Blätter
+    // über die Wurzel teilen 0,86^8 ≈ 30 % der Grundliste, Schwestern 0,86^1,6 ≈ 79 %. Je Knoten fällt jede Bedeutung mit 1 − halten^(Jahre/1000) — das neue Wort wächst aus dem Gesetz der
+    // Ursprache (eine eigene Saat je Knoten und Bedeutung, nie zweimal dasselbe) und trägt danach nur die Lautgesetze der Knoten UNTER
+    // ihm. Die Kognaten-Klasse einer Bedeutung ist darum der Zweig, der ihr Wort trägt: die Wortliste trägt den Baum (die Kognaten-
+    // Bäume der Indogermanistik, Ringe, Warnow & Taylor 2002; Gray & Atkinson 2003). Fest bleiben die Grundwörter der Orte und das
+    // Haus: der Name trägt sie, und das Toponym ist die beständigste Schicht der Sprache (es überdauert sogar den Sprachwechsel).
+    var ERSATZ = { halten: 0.86, alter: 4000 };
+    // prettier-ignore
+    function _lexWort(L, w, i) {
+      var T = SPRACH_BAUM.tiefe, b = SPRACH_BAUM.bedeutungen[i], ab = 0;
+      if (SPRACH_BAUM.grundwoerter.indexOf(b) < 0 && b !== "haus") {
+        var p = 1 - Math.pow(ERSATZ.halten, ERSATZ.alter / T / 1000);
+        for (var t = 1; t <= T; t++) { var z = "ersatz|" + L.region + "|" + L.zweig.slice(0, t) + "|" + b;
+          if (_sprachU(z, "fall") < p) { ab = t; w = _urWort(L.ursprache, z, SPRACH_BAUM.kurz.indexOf(b) >= 0 || _sprachU(z, "n") < 0.5 ? 1 : 2, true); } } }
+      return wandle(L, w, ab); }
+    // das Wort einer Bedeutung in der Sprache L (die Bedeutung als Wort der Grundliste oder ihr Index)
+    function sprachWort(L, b) {
+      var i = typeof b === "number" ? b : SPRACH_BAUM.bedeutungen.indexOf(b);
+      if (!(i >= 0 && i < L.lex.length)) throw new Error("fachwerk sprachWort: die Bedeutung „" + b + "“ steht nicht in SPRACH_BAUM.bedeutungen");
+      return L.lex[i]; }
+    // ein Wort in der Gestalt der Ursprache aus n Silben, gewürfelt aus dem Strom `saat` (deterministisch); `ende`: die letzte Silbe ist das Wortende
+    function _urWort(L, saat, n, ende) {
+      var G = L.gesetz, P = L.anteil, s = "", u = function (i, k) { return _sprachU(saat, i + ":" + k); };
+      for (var i = 0; i < n; i++) {
+        var letzte = ende && i === n - 1, vokalVor = s && _V.indexOf(s.charAt(s.length - 1)) >= 0;
+        if (i > 0 && vokalVor && G.doppel.length && u(i, "doppel") < 0.3) s += _rangZug(G.doppel, u(i, "doppel-zug"));
+        // der zweigliedrige Anlaut nur am Wortanfang oder nach einem Vokal: über die Silbengrenze fällt die Sonorität (das Silbenkontakt-Gesetz, Vennemann 1988)
+        else if (i === 0 || vokalVor || u(i, "anlaut") < 0.8) { var an = (i === 0 || vokalVor) && G.cluster.length && u(i, "cluster") < P.cluster ? _rangZug(G.cluster, u(i, "cluster-zug")) : _rangZug(G.anlaut, u(i, "anlaut-zug"));
+          if (vokalVor || i === 0 || an.charAt(0) !== s.charAt(s.length - 1)) s += an; } // kein Doppel-Laut über die Grenze (der trägt nur `doppel`)
+        s += i > 0 && G.neben && u(i, "neben") < 0.6 ? G.neben : _rangZug(G.vokale, u(i, "vokal"));
+        if (u(i, "koda") < (letzte ? P.ende : P.koda)) s += _rangZug(G.koda, u(i, "koda-zug"));
+      }
+      return s;
+    }
+    function _gross(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+    // DAS OCP (Obligatory Contour Principle, Leben 1973; McCarthy 1986): zwei gleiche Konsonanten nebeneinander verschmelzen zu
+    // einem, an der Fuge (Wurzel + Grundwort: „Betz“ + „zel“ ist „Betzel“) wie über die Silbe, außer den Geminaten, die das Gesetz der
+    // Region trägt (`doppel`, mediterran ll · tt · nn …). Vorher trugen 4,19 % von 36 000 Namen einen Doppel-Laut ohne Gesetz.
+    // prettier-ignore
+    function _ocp(L, w) { var D = L.gesetz.doppel; return w.replace(/([^aeiouyäöüøåæ])\1+/g, function (m, c) { return D.indexOf(c + c) >= 0 ? c + c : c; }); }
+    // DER NAME in der Sprache L: `ort` (Bestimmungswort + Grundwort der Ursprache), `vorname` (2–3 Silben), `familie` (der Stamm des
+    // Hauses + das Wort für das Haus) — gebaut in der Ursprache, gewandelt nach den Lautgesetzen des Zweigs (darum klingen Ort und
+    // Leute verwandt und sind die Namen der Schwestersprachen Kognaten)
+    // prettier-ignore
+    function sprachName(L, art, saat) {
+      var U = L.ursprache, z = art + "|" + saat;
+      // der Ort: das Bestimmungswort ist ein Wort der Sprache (`SPRACH_BAUM.bestimmung`, seine Tochterform mit dem Ersatz des Zweigs) —
+      // die Namen der Schwestern sind darum Kognaten, wo ihr Wort es ist, und fremd, wo ein Zweig es ersetzte
+      if (art === "ort") { var B = SPRACH_BAUM.bestimmung, g = Math.floor(_sprachU(z, "grund") * L.grund.length) % L.grund.length;
+        return _gross(_ocp(L, sprachWort(L, B[Math.floor(_sprachU(z, "bestimmung") * B.length) % B.length]) + L.grund[g])); }
+      if (art === "vorname") return _gross(_ocp(L, wandle(L, _urWort(L, z, _sprachU(z, "n") < 0.35 ? 3 : 2, true))));
+      if (art === "familie") return _gross(_ocp(L, wandle(L, _urWort(L, z, 1, false) + U.haus)));
+      throw new Error("fachwerk sprachName: unbekannte Art " + art);
+    }
+    // prettier-ignore
+    function ORTSNAME(region, seed, mundart){ return sprachName(spracheVon(region, mundart), "ort", seed >>> 0); }
+    // DER SATZ in der Sprache L (Karte 2 mensch.kultur.sprache#2): ein Bewohner spricht aus den Wörtern SEINER Sprache (`sprachWort`,
+    // die Grundliste nach Swadesh: Laute und Silben aus dem Gesetz der Familie, gewandelt nach den Lautgesetzen des Zweigs) in der
+    // Folge seiner Familie. Die Folge ist ein Erbe der Ursprache (ein Wurf je Familie, nach dem Rang der Typologie gewogen — Dryer 2013,
+    // WALS 81A über 1 376 Sprachen: SOV 564 · SVO 488 · VSO 95 · VOS 25 · OVS 11 · OSV 4; 87A über 1 252: Nomen–Adjektiv 879 ·
+    // Adjektiv–Nomen 373; 143A die Verneinung als Wort vor dem Verb 525 · danach 171, als Vorsilbe 162 · als Nachsilbe 202; 69A die
+    // Zeit am Verb als Nachsilbe 667 · Vorsilbe 153 · ohne 152; 85A die Adposition danach 577 · davor 511). Die Wörter der Grammatik
+    // (Zeit, Ort) sind Wörter der Ursprache (`_urWort`), gewandelt wie jedes Wort des Zweigs.
+    // DAS BAND DER TRENNBARKEIT (Cavnar & Trenkle 1994, Table 2): Dokumente ≤ 300 Bytes, Profil 400 — 98,3 % der Sprache richtig erkannt.
+    // Der Rahmen ist ein Verb der Grundliste mit dem, was es trägt (`verben`: wer es tut, woran — ein Hund fliegt nicht, man trinkt
+    // Wasser, nie Stein); die Glieder sind Wörter derselben Liste. `anteil` (QUELLE UNGEPRUEFT im Wert): die Hälfte der Nomen trägt
+    // ein Adjektiv, ein Achtel der Sätze ist verneint. Leser: der Wirt (`_bewohnerLauf` „rede“), die Rede der Menge (klang.js
+    // `_bewohnerLautTakt`: die Silben des Satzes `sprachSilben` sind die Laute der Stimme), die Station (die Sätze getrennt).
+    // prettier-ignore
+    var SATZ_GESETZ = {
+      folge: ['SOV', 'SVO', 'VSO', 'VOS', 'OVS', 'OSV'], folgeZahl: [564, 488, 95, 25, 11, 4],
+      adjektiv: ['NA', 'AN'], adjektivZahl: [879, 373],
+      nicht: ['vor', 'nach', 'vorsilbe', 'nachsilbe'], nichtZahl: [525, 171, 162, 202],
+      zeit: ['nachsilbe', 'vorsilbe', 'ohne'], zeitZahl: [667, 153, 152],
+      adposition: ['nach', 'vor'], adpositionZahl: [577, 511],
+      orte: ['wald', 'berg', 'feld', 'wasser', 'haus', 'siedlung', 'weg', 'burg', 'erde', 'stein', 'baum', 'feuer'],
+      anteil: { adjektiv: 0.5, nicht: 0.125, ort: 0.5 },
+      klassen: {
+        leute: ['ich', 'du', 'wir', 'wer', 'frau', 'mann', 'mensch'],
+        tier: ['hund', 'vogel', 'fisch'],
+        speise: ['fisch', 'fleisch', 'ei', 'same', 'blatt', 'fett', 'wurzel'],
+        trank: ['wasser', 'blut'],
+        ding: ['stein', 'baum', 'feuer', 'wasser', 'ei', 'feder', 'horn', 'knochen', 'blatt', 'same', 'sand', 'asche', 'haus', 'weg',
+          'berg', 'feld', 'wald', 'burg', 'siedlung', 'sonne', 'mond', 'stern', 'wolke', 'rauch', 'regen', 'erde'],
+        laut: ['vogel', 'hund', 'regen', 'feuer', 'name'],
+        wissen: ['name', 'weg', 'wasser', 'berg', 'wald'],
+      },
+      // je Verb: [wer es tut, woran (ohne: es steht allein)] — Klassen oder Wörter der Grundliste
+      verben: {
+        essen: [['leute', 'tier'], ['speise']], trinken: [['leute', 'tier'], ['trank']], 'beißen': [['tier', 'leute'], ['speise', 'tier']],
+        sehen: [['leute', 'tier'], ['ding', 'tier', 'leute']], 'hören': [['leute', 'tier'], ['laut', 'leute']], wissen: [['leute'], ['wissen']],
+        'töten': [['leute', 'tier'], ['tier']], geben: [['leute'], ['ding', 'speise']], sagen: [['leute'], ['name']],
+        schlafen: [['leute', 'tier']], sterben: [['leute', 'tier', 'baum', 'feuer']], schwimmen: [['leute', 'fisch', 'hund']],
+        fliegen: [['vogel', 'feder', 'rauch', 'wolke', 'asche']], gehen: [['leute', 'hund']], kommen: [['leute', 'tier', 'regen', 'nacht', 'wolke']],
+        liegen: [['leute', 'tier', 'stein', 'knochen', 'baum']], sitzen: [['leute', 'vogel']], stehen: [['leute', 'baum', 'haus', 'burg', 'berg', 'stein']],
+        brennen: [['feuer', 'baum', 'haus', 'wald', 'sonne']],
+      },
+      adjektive: ['groß', 'klein', 'lang', 'rot', 'grün', 'gelb', 'weiß', 'schwarz', 'warm', 'kalt', 'voll', 'neu', 'gut', 'rund', 'trocken'],
+      // die Fürwörter tragen kein Adjektiv (*„großer ich“)
+      fuerwort: ['ich', 'du', 'wir', 'wer'],
+      // DER SATZ AM AKT (sprache#5 „Satz ↔ Handlung“): wer spricht, spricht von dem, was er tut — je Akt des Tags (koerper
+      // `tagesPlan`, die Tat der Rolle, das Spiel des Abends, der Hieb der Wache) das Verb der Grundliste, das ihm am nächsten liegt;
+      // wer es tut, sind Leute. Ein Akt ohne Zeile bricht laut (`sprachSatz`); ohne Akt spricht der Satz frei.
+      // QUELLE UNGEPRUEFT im Wert: die Zuordnung (die Grundliste nach Swadesh kennt weder arbeiten noch spielen noch kämpfen).
+      handlung: { schlaf: 'schlafen', morgen: 'trinken', mittag: 'essen', abend: 'sitzen', einkauf: 'geben', besuch: 'kommen',
+        streife: 'gehen', arbeit: 'stehen', hilft: 'geben', spiel: 'sehen', zuschauen: 'sehen', wettkampf: 'gehen', zweikampf: 'beißen',
+        brett: 'wissen', jagd: 'töten', fischfang: 'töten', hieb: 'töten' },
+    };
+    // der Wurf nach den Zahlen der Typologie (Gewicht = Zahl der Sprachen)
+    function _zahlZug(A, Z, u) { var H = 0, i; for (i = 0; i < Z.length; i++) H += Z[i]; var a = u * H; for (i = 0; i < A.length; i++) if ((a -= Z[i]) < 0) return A[i]; return A[A.length - 1]; }
+    // die Satz-Gestalt der Familie (ein Erbe der Ursprache, gemerkt)
+    var _SATZBAU = new Map();
+    function _satzBau(region) {
+      var g = _SATZBAU.get(region); if (g) return g;
+      var G = SATZ_GESETZ, z = "satz|" + region;
+      var U = _ursprache(region);
+      g = Object.freeze({ folge: _zahlZug(G.folge, G.folgeZahl, _sprachU(z, "folge")), adjektiv: _zahlZug(G.adjektiv, G.adjektivZahl, _sprachU(z, "adjektiv")),
+        nicht: _zahlZug(G.nicht, G.nichtZahl, _sprachU(z, "nicht")), zeit: _zahlZug(G.zeit, G.zeitZahl, _sprachU(z, "zeit")),
+        adposition: _zahlZug(G.adposition, G.adpositionZahl, _sprachU(z, "adposition")),
+        gram: { zeit: _urWort(U, z + "|zeit", 1, true), ort: _urWort(U, z + "|ort", 1, true) } });
+      _SATZBAU.set(region, g); return g; }
+    // prettier-ignore
+    function sprachSatz(L, saat, akt) {
+      var G = SATZ_GESETZ, B = _satzBau(L.region), z = "satz|" + saat, u = function (k) { return _sprachU(z, k); };
+      var aus = function (liste, k) { var W = []; liste.forEach(function (x) { W = W.concat(G.klassen[x] || [x]); }); return W[Math.floor(u(k) * W.length) % W.length]; };
+      var V = Object.keys(G.verben), verb = akt == null ? V[Math.floor(u("verb") * V.length) % V.length] : G.handlung[akt], R = G.verben[verb];
+      if (!R) throw new Error("fachwerk sprachSatz: der Akt „" + akt + "“ trägt kein Verb in SATZ_GESETZ.handlung");
+      if (akt != null) R = [['leute'], R[1]];
+      var nominal = function (b, k) { var w = sprachWort(L, b);
+        if (G.fuerwort.indexOf(b) >= 0 || !(u(k + "-adj") < G.anteil.adjektiv)) return w;
+        var a = sprachWort(L, G.adjektive[Math.floor(u(k + "-adj-zug") * G.adjektive.length) % G.adjektive.length]);
+        return B.adjektiv === "AN" ? a + " " + w : w + " " + a; };
+      var S = nominal(aus(R[0], "s"), "s"), O = R[1] ? nominal(aus(R[1], "o"), "o") : null, v = sprachWort(L, verb);
+      var zeit = wandle(L, B.gram.zeit);
+      if (B.zeit === "nachsilbe") v = _ocp(L, v + zeit); else if (B.zeit === "vorsilbe") v = _ocp(L, zeit + v);
+      if (u("nicht") < G.anteil.nicht) { var n = sprachWort(L, "nicht");
+        v = B.nicht === "vor" ? n + " " + v : B.nicht === "nach" ? v + " " + n : B.nicht === "vorsilbe" ? _ocp(L, n + v) : _ocp(L, v + n); }
+      var ort = null;
+      if (u("ort") < G.anteil.ort) { var an = nominal(G.orte[Math.floor(u("ort-zug") * G.orte.length) % G.orte.length], "ort"), ad = wandle(L, B.gram.ort);
+        ort = B.adposition === "nach" ? an + " " + ad : ad + " " + an; }
+      var glied = { S: S, O: O, V: v }, teile = [], ov = B.folge.indexOf("O") < B.folge.indexOf("V");
+      B.folge.split("").forEach(function (c) { if (c === "V" && ort && ov) teile.push(ort); if (glied[c]) teile.push(glied[c]); if (c === "V" && ort && !ov) teile.push(ort); });
+      return _gross(teile.join(" ")) + "."; }
+    // DIE LAUTUNG DES SATZES (sprache#5): bis hier las die Stimme nur die Kerne (die Vokal-Folgen) — im Ohr klangen 0,346 der Laute,
+    // kein Konsonant. Nun ist der Satz eine Folge von SILBEN { an, k, ab }: der Kern `k` (die Vokal-Folge, `_SILBE`: ein Zwielaut ist
+    // EIN Kern — sein erster Buchstabe wählt die Qualität, klang `STIMME.kern`), An- und Abglied als LAUTE der Tafel `SPRACH_LAUTE`
+    // (Art, Ort, Stimme). Die Schrift → Laut: die längste Folge zuerst (tsch, sch, ch, ck, ph, th, qu, ng, tz, pf, x), dann der
+    // Buchstabe; die Familie liest z und w nach ihrer `schrift`. Ein Doppel-Buchstabe ist zwei Laute: die Geminate gehört beiden
+    // Silben (Ende der einen, Anfang der nächsten). DIE GRENZE der Silben: das Prinzip des maximalen Anlauts unter der Sonoritäts-
+    // Folge (Clements 1990; Selkirk 1984): zwischen zwei Kernen gehört dem Anlaut der längste Rest, dessen Laute zum Kern hin an
+    // Sonorität steigen (Plosiv 1 < Frikativ 2 < Nasal 3 < Liquid 4 < Gleitlaut 5), dazu ein s/sch vor dem Plosiv (das s-Cluster,
+    // die Ausnahme jeder Sprache mit st, sp, sk); der Rest ist der Abglied der Silbe davor. Ein Wort ohne Kern hängt am Abglied.
+    // Je Silbe ihr Ort im Wort und im Satz (die Dauer-Regeln der Stimme lesen ihn, Klatt 1979): `w` das Wort, `anfang` / `ende` die
+    // erste / letzte Silbe des Worts, `nWort` seine Silbenzahl, `satzEnde` die letzte des Satzes.
+    // prettier-ignore
+    var SPRACH_LAUTE = {
+      p: ['plosiv', 'labial', 0], b: ['plosiv', 'labial', 1], t: ['plosiv', 'alveolar', 0], d: ['plosiv', 'alveolar', 1],
+      k: ['plosiv', 'velar', 0], g: ['plosiv', 'velar', 1],
+      pf: ['affrikat', 'labiodental', 0], ts: ['affrikat', 'alveolar', 0], 'tʃ': ['affrikat', 'postalveolar', 0], 'dʒ': ['affrikat', 'postalveolar', 1],
+      f: ['frikativ', 'labiodental', 0], v: ['frikativ', 'labiodental', 1], 'θ': ['frikativ', 'dental', 0], s: ['frikativ', 'alveolar', 0],
+      z: ['frikativ', 'alveolar', 1], 'ʃ': ['frikativ', 'postalveolar', 0], x: ['frikativ', 'velar', 0], h: ['hauch', 'glottal', 0],
+      m: ['nasal', 'labial', 1], n: ['nasal', 'alveolar', 1], 'ŋ': ['nasal', 'velar', 1],
+      l: ['liquid', 'alveolar', 1], r: ['liquid', 'uvular', 1], j: ['gleit', 'palatal', 1], w: ['gleit', 'labial', 1]
+    };
+    var _SONOR = { plosiv: 1, affrikat: 1, frikativ: 2, hauch: 2, nasal: 3, liquid: 4, gleit: 5 };
+    var _LAUT = {};
+    Object.keys(SPRACH_LAUTE).forEach(function (l) { var a = SPRACH_LAUTE[l]; _LAUT[l] = Object.freeze({ l: l, art: a[0], ort: a[1], stimme: a[2] }); });
+    // die Schrift: Buchstabenfolge → Laute (die längste zuerst); c und q sind k, x ist k + s, ng vor dem Vokal ŋ + g
+    // prettier-ignore
+    var _SCHRIFT = [['tsch', ['tʃ']], ['sch', ['ʃ']], ['ch', ['x']], ['ck', ['k']], ['ph', ['f']], ['th', ['θ']], ['qu', ['k', 'w']],
+      ['tz', ['ts']], ['pf', ['pf']], ['x', ['k', 's']], ['c', ['k']], ['q', ['k']]];
+    function _schriftLaute(w, G) {
+      var aus = [], i = 0, S = (G && G.schrift) || {};
+      while (i < w.length) {
+        var c = w.charAt(i);
+        if (_V.indexOf(c) >= 0) { var m = w.slice(i).match(_SILBE)[0]; aus.push(m); i += m.length; continue; }
+        if (w.substr(i, 2) === 'ng') { aus.push(_LAUT['ŋ']); if (_V.indexOf(w.charAt(i + 2)) >= 0) aus.push(_LAUT.g); i += 2; continue; }
+        var hit = null;
+        for (var s = 0; s < _SCHRIFT.length && !hit; s++) if (w.substr(i, _SCHRIFT[s][0].length) === _SCHRIFT[s][0]) hit = _SCHRIFT[s];
+        if (hit) { hit[1].forEach(function (l) { aus.push(_LAUT[l]); }); i += hit[0].length; continue; }
+        var l = S[c] || c;
+        if (!_LAUT[l]) throw new Error('fachwerk sprachSilben: der Buchstabe „' + c + '“ hat keinen Laut in SPRACH_LAUTE');
+        aus.push(_LAUT[l]);
+        i++;
+      }
+      return aus;
+    }
+    // der Anlaut aus der Konsonanten-Folge C zwischen zwei Kernen: der längste steigende Rest (+ s/sch vor dem Plosiv)
+    function _anlautAb(C) {
+      var a = C.length - 1;
+      if (a < 0) return 0;
+      while (a > 0 && _SONOR[C[a - 1].art] < _SONOR[C[a].art]) a--;
+      if (a > 0 && (C[a - 1].l === 's' || C[a - 1].l === 'ʃ') && C[a].art === 'plosiv') a--;
+      return a;
+    }
+    function sprachSilben(satz, L) {
+      var G = L && L.gesetz, silben = [], vor = [], wort = 0;
+      String(satz).toLowerCase().split(/[^a-zäöüøåæß]+/).forEach(function (w) {
+        if (!w) return;
+        var teile = _schriftLaute(w.replace(/ß/g, 'ss'), G), C = vor, erste = true, eigene = [];
+        vor = [];
+        teile.forEach(function (t) {
+          if (typeof t !== 'string') { C.push(t); return; }
+          var a = erste ? 0 : _anlautAb(C);
+          if (!erste) eigene[eigene.length - 1].ab = C.slice(0, a);
+          eigene.push({ an: C.slice(a), k: t, ab: [] });
+          C = [];
+          erste = false;
+        });
+        if (eigene.length) eigene[eigene.length - 1].ab = C;
+        else if (silben.length) silben[silben.length - 1].ab = silben[silben.length - 1].ab.concat(C);
+        else vor = C;
+        eigene.forEach(function (e, i) { e.w = wort; e.anfang = i === 0; e.ende = i === eigene.length - 1; e.nWort = eigene.length; e.satzEnde = false; });
+        if (eigene.length) wort++;
+        silben.push.apply(silben, eigene);
+      });
+      if (silben.length) silben[silben.length - 1].satzEnde = true;
+      return silben;
+    }
     // prettier-ignore
     // VERTRAGS-AKT 18.07.: LOD1SKIP ist GESTRICHEN (0 Leser — der tote LOD1F-Zwilling).
     // prettier-ignore
-    const DORF_NORM={ gap:2.5, strasseW:5.0, laneW:3.2, gehweg:1.2, budget:170000, laneiv:17 };   // VERTRAGS-AKT 18.07.: gapStadt gestrichen (0 Leser, matchte kein lebendes Layout-Literal)
+    const DORF_NORM={ gap:2.5, strasseW:5.0, laneW:3.2, gehweg:1.2, budget:170000 };   // VERTRAGS-AKT 18.07.: gapStadt gestrichen; laneiv (13–17 m der Laternen) fiel mit nacht-licht-klasse an LICHT_KLASSE (0 Leser, matchte kein lebendes Layout-Literal)
     // ── SPIEGEL-ZENSUS 17.07. — DAS SIEDLUNGS-EXISTENZ-GESETZ (rein additive
     // DATEN-Zeile): WO/WIEVIEL Doerfer die Welt traegt ist Siedlungs-Wissen
     // (Praezedenzfall: die Wald-Dichte lebt in phyto-core forestStandDensity).
@@ -4780,14 +5717,14 @@
     // steht keine). Bis zur Wand ist (0, 0) das Wort selbst und sonst nichts; darüber ist (0, 0) die Mitte (der Same des Worts,
     // `jeKachel` Häuser; ihr Erbe trägt nur die Form — ihre Zeit ist die der Stadt), jede andere trägt die Zahl ihres Platzes
     // im Plan der Stadt (`stadtPlan`) und im Erbe Region, Jahr und Spanne der Mitte samt ihrer Form (`stadtFormAm`: die Höhe).
-    function viertelWort(samen, nH, i, k, epoche) {
+    function viertelWort(samen, nH, i, k, epoche, klima) {
         samen = isFinite(samen) ? Number(samen) : 1;
         nH = Math.floor(Number(nH)) || 0;
         if (!(nH > STADT_FUNKTION.voll)) return !i && !k ? { seed: samen, nH: nH, epoche: epoche, ring: 0 } : null;
         var n = stadtKachelZahl(samen, nH, i, k);
         if (n < STADT_FUNKTION.rest) return null;
         if (!i && !k) return { seed: samen, nH: n, epoche: epoche, erbe: stadtFormAm(samen, nH, 0, 0), ring: 0 };
-        var kern = DORF({ seed: samen, nH: 4, epoche: epoche });
+        var kern = DORF({ seed: samen, nH: 4, epoche: epoche, klima: klima }); // die Mitte im Klima des Orts (REGION_KLIMA)
         return {
             seed: 1 + (netzHash(samen, 31, i, k) % 1000000),
             nH: n,
@@ -4849,11 +5786,11 @@
     // Kosten: das Netz und die Liste, 2–4 ms je Kachel (einmal, der Wirt merkt sie).
     var STADT_MASSEN = { einzugM: 4.2, platzM: 11, eckeM: 9, geschossM: 2.7, sockelM: 0.5, flachGrad: 8, strasseJe: 4 };
     // prettier-ignore
-    function kachelMassen(samen, nH, i, k, epoche) {
-        const wort = viertelWort(samen, nH, i, k, epoche);
+    function kachelMassen(samen, nH, i, k, epoche, klima, himmel) {
+        const wort = viertelWort(samen, nH, i, k, epoche, klima);
         if (!wort) return null;
         const S = STADT_MASSEN, netz = kachelNetz(samen, i, k), ring = globalThis.__ring, e3 = v => Math.round(v * 1000) / 1000;
-        const dorf = DORF({ seed: wort.seed, nH: wort.nH, epoche: wort.epoche, erbe: wort.erbe }), H = dorf.houses;
+        const dorf = DORF({ seed: wort.seed, nH: wort.nH, epoche: wort.epoche, erbe: wort.erbe, klima: klima, himmel: himmel }), H = dorf.houses;
         globalThis.__ring = ring;   // DORF würfelt die Zeitachse in ein Global (dorfLayout liest sie): die Frage nach der Ferne lässt es, wie es stand
         // die Straßen der Kachel: jede Kante des Netzes als Linienzug (jeder `strasseJe`-te Punkt), Breite, Belag und Saum des
         // Belag-Gesetzes (`gassenBelag`, `gassenBreite`) für Größe und Jahr der Kachel — dieselben Gassen, die Stufe 2 pflastert
@@ -5101,7 +6038,7 @@
     const STADT_GRAMMATIK={
       zeit:[['mittelalter',500,1500],['fruehneuzeit',1500,1800]],
       herrAb:49,                                                                              // ab so vielen Losen (die Großstadt) hat jede Stadt vor 1700 einen Herrn
-      grund:[{typ:'gasthaus',ab:8,los:()=>1,viertel:'markt'},{typ:'schmiede',ab:10,los:n=>Math.max(2,(n*0.62)|0),viertel:'handwerk'}],   // DER GRUND-SATZ jedes Orts ab `ab` Losen (Dorf wie Stadt): das Los `los(n)` trägt den Bau-Typ
+      grund:[{typ:'gasthaus',lose:(g,n)=>n>=8?[1]:[],viertel:'markt'},{typ:'schmiede',lose:(g,n)=>n>=10?[Math.max(2,(n*0.62)|0)]:[],viertel:'handwerk'},{typ:'wache',lose:wacheLose,viertel:'tor'}],   // DER GRUND-SATZ jedes Orts (Dorf wie Stadt): die Lose `lose(geb, n)` tragen den Bau-Typ — Gasthaus ab 8, Schmiede ab 10 Losen, die Wache nach den Leuten (`wacheLose`)
       fern:{mitteleuropa:['hollaendisch','italienisch'], alpin:['italienisch','fraenkisch'], mediterran:['andalusisch','marokkanisch'], nordisch:['hanseatisch','hollaendisch'], fernost:['chinesisch','japanisch']},   // die fremden Kaufleute je Region (ihr Kontor am Markt)
       herr:{nordisch:'norwegisch'},                                                           // die Kultur des Herrn, sonst gotisch (BURG-GESETZ)
       viertel:{
@@ -5120,6 +6057,7 @@
         wohnen:{ lage:null, lose:n=>[0,n],
           bauten:{mittelalter:[{typ:'wohnturm',je:5,wenn:(p,f)=>p.wohl>=1.1&&f<0.45},{typ:'patrizierhaus',wenn:(p,f)=>p.wohl>=1.1&&f<0.45}], fruehneuzeit:[{typ:'patrizierhaus',wenn:(p,f)=>p.wohl>=1.05&&f<0.5}]},
           dinge:[] },
+        tor:{ lage:'tor', lose:()=>[0,0], bauten:{}, dinge:[] },                              // die Wache (der Grund-Satz stellt ihre Lose): an der Gasse, die dem ersten Torplatz am nächsten liegt (dorfLayout `zug.tor`)
         vorstadt:{ lage:'vor der Mauer', lose:()=>[0,0], bauten:{}, dinge:[] },              // was vor der Mauer steht (dorfLayout: der Überlauf des Wohnens)
         hafen:{ lage:'wasser', lose:()=>[0,0], bauten:{}, dinge:[] },                         // was im Ring am Wasser steht (dorfLayout: Handwerk und Wohnen binnen STADT_DICHTE.hafenM am Wasser des Rasters) — die Rolle folgt der LAGE: ohne Wasser am Ring trägt die Stadt keinen Hafen (`lage.wasser` 0)
       },
@@ -5164,7 +6102,7 @@
       const vonLos=new Array(n).fill('wohnen');
       for(const name of ['kirchhof','markt','handwerk']){ const [a,b]=V[name].lose(n); for(let i=a;i<Math.min(b,n);i++) vonLos[i]=name; }
       vonLos[0]='kirchhof';
-      for(const z of SG.grund) if(n>=z.ab) vonLos[z.los(n)]=z.viertel;
+      for(let i=0;i<n;i++){ const z=SG.grund.find(q=>q.typ===geb[i].rolle); if(z) vonLos[i]=z.viertel; }   /*das Los des Grund-Satzes (DORF schrieb seine Rolle) steht im Viertel seiner Zeile*/
       const zahl={};                                                                          // je Viertel × Band × Zeile: wie viele Lose sie traf (n, je)
       for(let i=0;i<n;i++){ const name=vonLos[i], p0=geb[i], f=i/Math.max(1,n-1), frei=p0.rolle==='wohnhaus';
         for(const [band] of SG.zeit){ let zeile=null;
@@ -5179,6 +6117,62 @@
           Object.assign(bp,{seed:bs,kultur:herrK,terrain:0,baujahr:palas.baujahr,rolle:'wohnhaus',wohl:1.2,keller:0,annexN:0,balcony:0,grundriss:'I',arm:0});
           setze(bp,z,band,'burg'); neu.push(bp); } }
       return neu; }
+    // DIE BAUWEISE FOLGT DEM KLIMA (haus-gestalt): die Region eines Orts ohne Wort ist kein freier Wurf über den Planeten, sie ist
+    // der Wurf über die Regionen, deren Klima am Ort steht — `DP.klima` {winter, sommer}: das Tagesmittel des kältesten und des
+    // wärmsten Monats in °C (der Wirt: gelaende-core `ortGesetz(teil).klimaHeute`, die Heimat −4 / 18 °C). Je Region das Band beider
+    // Mittel aus den Klima-Normalen ihrer Orte (WMO 1961–1990: Berlin −0,5/19, Frankfurt 1/20, London 5/18 · Innsbruck −2/18,
+    // Davos −6/12 · Rom 8/25, Athen 10/28, Marseille 7/24 · Oslo −4/17, Helsinki −5/18, Moskau −7/19 · Tokio 5/26, Peking −3/27,
+    // Sapporo −4/22), die Grenze C/D bei −3 °C im kältesten Monat (Kottek u. a. 2006, Köppen-Geiger, Meteorol. Z. 15: 259–263). Der
+    // Wurf `r` bleibt derselbe Zug des Samens: sein Gewicht (die Spalte `w`, die Anteile des Wurfs bis hier) über den Regionen im
+    // Band, neu normiert. Steht keine im Band, trägt der Ort die nächste (die kleinste Summe der Abstände zum Band). Ohne Klima
+    // (das Labor, ein Plan ohne Ort) ist jede Region im Band — der Wurf bis hier, byte-gleich. Vorher stand im Dorf der Heimat
+    // (−4 °C im Winter, Schnee) das griechische Dorf mit Kykladen-Putz und Flachdach-Neigung (Zelle −4,−4, Same 4291161376).
+    // Die Deckung folgt der Region (KULTUR.pitch): Reet ≥ 45°, Schiefer 26,5° (BauNetz Wissen „Reet und Stroh“, Wikipedia
+    // „Dachneigung“) — die Gegenprobe in gate:settlement Teil R (die Heimat 49,6°, der Mittelmeer-Ort 25,1°).
+    // prettier-ignore
+    var REGION_KLIMA = [
+        { region: "mitteleuropa", w: 0.3, winter: [-8, 6], sommer: [14, 24] },
+        { region: "alpin", w: 0.16, winter: [-12, 0], sommer: [8, 20] },
+        { region: "mediterran", w: 0.18, winter: [4, 14], sommer: [22, 30] },
+        { region: "nordisch", w: 0.12, winter: [-20, -3], sommer: [10, 20] },
+        { region: "fernost", w: 0.12, winter: [-10, 8], sommer: [20, 30] },
+        { region: "antik", w: 0.12, winter: [4, 14], sommer: [22, 30] },
+    ];
+    function klimaAbstand(z, k) {
+        var a = function (v, b) {
+            return v < b[0] ? b[0] - v : v > b[1] ? v - b[1] : 0;
+        };
+        return a(k.winter, z.winter) + a(k.sommer, z.sommer);
+    }
+    // prettier-ignore
+    function regionImKlima(r, klima) {
+        var Z = REGION_KLIMA;
+        // ohne Ort jede Region: die Schwellen des Wurfs als Literale (die Summe der Gewichte in Gleitkomma läge um 1e-16 daneben)
+        if (klima == null) return r < 0.3 ? "mitteleuropa" : r < 0.46 ? "alpin" : r < 0.64 ? "mediterran" : r < 0.76 ? "nordisch" : r < 0.88 ? "fernost" : "antik";
+        if (!(isFinite(klima.winter) && isFinite(klima.sommer)))
+            throw new Error("fachwerk regionImKlima: das Klima des Orts trägt winter und sommer nicht als Zahl");
+        var im = Z.filter(function (z) { return klimaAbstand(z, klima) === 0; });
+        if (!im.length) im = [Z.reduce(function (b, z) { return klimaAbstand(z, klima) < klimaAbstand(b, klima) ? z : b; })];
+        var S = 0, c = 0;
+        for (var i = 0; i < im.length; i++) S += im[i].w;
+        for (var j = 0; j < im.length; j++) { c += im[j].w / S; if (r < c) return im[j].region; }
+        return im[im.length - 1].region;
+    }
+    // DER SOCKEL FOLGT DEM WASSER DES ORTS (haus-stoff): die Schwelle liegt über dem Spritzwasser — Marx 1891 (Handbuch der
+    // Architektur III.2.1, „Unterbaute Fachwerkwand“): der Sockel „gern 50 bis 60 cm“, die Bauordnungen je Land Mähren 0,5 m, Hessen
+    // ≥ 0,5 m, Böhmen ≥ 0,95 m; heute 0,30 m Spritzwasserzone (ÖNORM B 2320). Der Eingang ist die Wasser-Spende des Orts relativ zur
+    // Heimat (`spendeVerh`, gelaende-core `ortGesetz(teil)`: die Heimat 1, der Ort nach planet-core `abflussMm`): die Heimat trägt
+    // Marx' 0,55 m (die Konstante `foundH` bis hier), der trockene Ort sinkt auf die Spritzwasserzone, der nasse steigt bis zur
+    // böhmischen Ordnung. Linear im Wasser (Annahme: das Spritzwasser wächst mit der Menge, die an der Wand abläuft; die Form ist
+    // unbelegt, die drei Höhen sind es). Leser: DORF (je Bau `foundH`), gate:settlement Teil R (R5, die Gegenprobe nass ↔ trocken).
+    var SOCKEL_WASSER = { spritz: 0.3, heimat: 0.55, nass: 0.95 };
+    function sockelImWasser(klima) {
+        var v = klima && klima.spendeVerh;
+        if (!(isFinite(v) && v >= 0))
+            throw new Error("fachwerk sockelImWasser: das Klima des Orts trägt die Spende (spendeVerh) nicht als Zahl");
+        var S = SOCKEL_WASSER, h = S.spritz + (S.heimat - S.spritz) * v;
+        return Math.round(Math.min(S.nass, Math.max(S.spritz, h)) * 100) / 100;
+    }
     // prettier-ignore
     function DORF(DP){
   let s=((Math.round((DP.seed||1)*613+29)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
@@ -5189,7 +6183,7 @@
   const leg=chronik?EPOCHEN[achse[achse.length-1]]:leg0;
   let region,jahr,spanne,d=0;
   if(leg){ region=leg.region; d=((rnd()-0.5)*50)|0; jahr=leg.jahr+d; spanne=leg.spanne; }
-  else{ const r=rnd(); region= r<.30?'mitteleuropa': r<.46?'alpin': r<.64?'mediterran': r<.76?'nordisch': r<.88?'fernost':'antik';
+  else{ region=regionImKlima(rnd(), DP.klima);   // DIE BAUWEISE FOLGT DEM KLIMA (REGION_KLIMA): der Wurf über die Regionen im Klima des Orts
     if(region==='antik'){ jahr=-150+((rnd()*400)|0); spanne=40+((rnd()*90)|0); }
     else{ jahr=880+((rnd()*680)|0); const sp=rnd(); spanne= sp<.35?(20+((rnd()*60)|0)):(sp<.75?(180+((rnd()*300)|0)):(500+((rnd()*420)|0)));
       if(region==='fernost'&&jahr>1500) jahr=1050+((rnd()*450)|0); } }
@@ -5246,7 +6240,7 @@
     kirche(p,markBei(leg,jahr),jahr); }
   const losBauten=i=>[geb[i]].concat(fr[i].map(f=>f.v));                                      /*der Bau-Typ ist die Rolle des LOSES: jeder seiner Bauten traegt sie*/
   const SG=STADT_GRAMMATIK;
-  for(const z of SG.grund) if(n>=z.ab) for(const p of losBauten(z.los(n))) p.rolle=z.typ;   /*DER GRUND-SATZ (das SONDERBAU-GESETZ als Zeilen der Tafel): Gasthaus und Schmiede jedes Orts*/
+  for(const z of SG.grund) for(const i of z.lose(geb,n)) for(const p of losBauten(i)) p.rolle=z.typ;   /*DER GRUND-SATZ (das SONDERBAU-GESETZ als Zeilen der Tafel): Gasthaus, Schmiede und Wache jedes Orts*/
   const grammatik=staedtisch&&SG.zeit.some(z=>jahr>=z[1]&&jahr<z[2]);                        /*DIE STADT DER GRAMMATIK: staedtisch, ihre Gestalt in einem Band der Tafel (`zeit`) — die Chronik-Stadt steht in der Gegenwart, Antike und Moderne tragen keine Zeile: sie bleiben, was sie waren*/
   const herrBar=staedtisch&&jahr<1700&&n>=16, muenze=herrBar&&rnd()<0.5, herr=muenze||(herrBar&&grammatik&&n>=SG.herrAb), burgAb=geb.length;   /*BURG-GESETZ: die Stadt hat einen Herrn — in der Grammatik ab `herrAb` Losen jede (die Muenze faellt wie bisher; ein Herr ohne Muenze zaehlt nicht in das Mass der Gestalt, `nGestalt`)*/
   if(herr){
@@ -5256,7 +6250,7 @@
     geb.push(bp); }
   const alle=[], za=[], schQ={weiler:.75,dorf:.55,markt:.28,stadt:.06,grossstadt:.04,metropole:.03}[groesse];
   geb.forEach((p,gi)=>{ const pi=alle.length; alle.push(p); za.push({gr:gi<n?gr[gi]:p.baujahr, fr:fr[gi]||[]});   /*der fruehere Bau steht im Los des juengeren: sein Deckel ist das Los am Schreiber-Ende*/
-    if(p.rolle==='wohnhaus'&&Math.min(p.W,p.D)>=6.5&&rnd()<schQ){
+    if((p.rolle==='wohnhaus'||p.rolle==='wache')&&Math.min(p.W,p.D)>=6.5&&rnd()<schQ){        /*die Wache ist ein Wohn-Los (`wacheLose` waehlt nur Wohnhaeuser): sie wuerfelt ihren Hof wie es — der Strom `rnd` bleibt der Strom vor ihr (ohne das rueckten am Dorf 21/150 fuenf der 153 Slots von ihrem Ort vor der Wache, mit ihm steht jeder ausser ihr selbst dort)*/
       const cap2=Math.min(7,Math.min(p.W,p.D)-2), sn=1+((rnd()*1e6)|0);
       alle.push({W:Math.max(4,Math.round((cap2-rnd()*1.5)*2)/2), D:Math.max(4,Math.round((cap2-0.5-rnd()*1.5)*2)/2), storeys:1,
         pitchDeg:Math.max(28,p.pitchDeg-6), brace:'k', stil:(region==='mediterran'||region==='antik')?'stein':'huette',
@@ -5300,7 +6294,17 @@
   if(C) for(let a=0;a<alle.length;a++){ let v=alle[a];
     if(v.baujahr>za[a].gr) for(const f of za[a].fr) if(f.ab<=za[a].gr) v=f.v;
     C.jahre.push(za[a].gr); C.leute.push(leuteVon(v)); C.wohl.push(isFinite(v.wohl)?v.wohl:1); }
-  return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1), region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
+  // DER SOCKEL FOLGT DEM WASSER DES ORTS (haus-stoff, `sockelImWasser`): jeder Bau und jede seiner Fassungen trägt die Höhe aus der Spende des Orts — ohne Klima (das Labor) der Bau, wie er stand
+  if(DP.klima!=null){ const fh=sockelImWasser(DP.klima); alle.forEach((b,ai)=>{ b.foundH=fh; for(const f of za[ai].fr) f.v.foundH=fh; }); }
+  // DIE DECKUNG FOLGT DEM ORT (haus-dach, `ortDeckung`): jeder Bau und jede Fassung deckt im Stoff des Orts, die Neigung folgt dem Himmel des
+  // Orts (kultur-aus-klima, `ortNeigung`: der Schnee hebt sie, die Trockenheit senkt sie, nie unter die Regel ihrer Deckung), der Ziegel trägt
+  // die Farbe seiner Deckung, wo der Ort sie wechselt — ohne Klima (das Labor) der Bau, wie er stand
+  if(DP.klima!=null){ const deck=b=>{ const d0=deckungVon(b), d=ortDeckung(DP.klima, b, staedtisch); b.deckung=d; b.pitchDeg=ortNeigung(DP.klima, b, b.pitchDeg, d0);
+      const G=DECKUNG_GESETZ[d], F=G.farbe; if(d!==d0&&F) b.col=Object.assign({}, b.col||{}, G.rolle==="ziegel"?{ziegel:F[0], ziegel2:F[1]}:{[G.rolle]:F[0]}); };
+    alle.forEach((b,ai)=>{ deck(b); for(const f of za[ai].fr) deck(f.v); }); }
+  // DER GEHALTENE HIMMEL HEBT DAS DACH (`himmelNeigung`): nach dem Ort der Himmel, den der Spieler hält — jeder Bau und jede Fassung
+  if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
+  return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice()},
           technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
@@ -5407,13 +6411,23 @@
     // Anderthalbfache seiner Reichweite `siedlungsReich` und 60 m, höchstens ~160 Punkte je Seite) — der Wirt füllt ihn aus dem
     // EINEN Gelände-Kern (gelaende-core `hoehenRaster`, im Ort-Faden), das Studio aus seiner Lage; `hoeheAusRaster` liest ihn
     // bilinear. Ein Lese-Punkt außerhalb zählt (`mass.aussen`, im Export `trasse.aussen`; die Linse verlangt 0).
-    function trasseRahmen(nH){ const R=1.5*siedlungsReich(SIEDLUNG, Math.max(1, isFinite(nH)?nH:SIEDLUNG.nHMin))+60, d=Math.max(4, Math.ceil(R/80)), m=Math.ceil(R/d);
+    // DIE KACHEL LIEST IHR QUADRAT (stadt-zehntausend-4, `kachel` = dp.kachel): ihre Lose und Gassen liegen in ihrer Zelle (jenseits
+    // jeder Kante ist `belegt`) — ihr Rahmen ist die Zelle und zwei Schritte, auf DENSELBEN Knoten wie der Rahmen ihrer Zahl (der
+    // Plan byte-gleich: Node, 144 von 144 Kacheln von „dorf 7 9310“; der Rand 0 m hielt 30 von 30, −20 m warf 5 von 12). Bis hier las
+    // sie den Rahmen einer Stadt ihrer Häuser-Zahl, 1,5 Reichweiten um ihre Mitte: 21 162 Punkte je Kachel statt 3 670, im EINEN Ort-Faden.
+    // Das Band: die World Partition (Epic, UE5) streamt jeden Akteur aus genau EINER Zelle ihres Rasters (Beispiel CellSize 51 200 cm).
+    function trasseRahmen(nH, kachel){ const R=1.5*siedlungsReich(SIEDLUNG, Math.max(1, isFinite(nH)?nH:SIEDLUNG.nHMin))+60, d=Math.max(4, Math.ceil(R/80)), m0=Math.ceil(R/d);
+      const m=kachel?Math.min(m0, Math.ceil(SIEDLUNG.cellM/2/d)+2):m0;
       return {x0:-m*d, z0:-m*d, d, n:2*m+1}; }
     // DER UMKREIS, IN DEM EIN PLAN DAS WASSER LIEST (`hoeheAusRaster` nass, die Stadt der Grammatik in `dorfLayout`): der Ring der
     // Stadt samt ihrer Ausfallstraße — 0 für das Dorf (sein Plan liest kein Wasser, der Ort-Faden rechnet keins). Ohne Zahl
     // die größte Klasse, die eine Epoche ohne Zahl nennt. Leser: der Wirt (`_foundryRequestSettlement` → voxel-worker `ort-raster`).
-    function wasserReich(nH){ const n=isFinite(nH)?nH:GROESSE_N.stadt, g=groesseVon(n);
-      if(g==='weiler'||g==='dorf') return 0;
+    // DIE KACHEL LIEST KEIN WASSER (stadt-zehntausend-4, `kachel` = dp.kachel): sie setzt ihre Lose auf ihr Netz, ohne Ring (`walled`
+    // fällt mit `plan.netz`, in `dorfLayout` ist sie keine `stadt`) — ihr Plan ist mit dem Wasser des Rasters und ohne es derselbe
+    // (Node, 144 Kacheln von „dorf 7 9310“, jede fünfte Zelle nass: 144 gleich); das Wasser urteilt je Haus (Wasser-Wand). Bis hier
+    // rechnete der Ort-Faden es je Kachel (25 Punkte je Zelle im Ring der Stadt ihrer Zahl) und wartete davor auf jede Hydro-Kachel.
+    function wasserReich(nH, kachel){ const n=isFinite(nH)?nH:GROESSE_N.stadt, g=groesseVon(n);
+      if(kachel||g==='weiler'||g==='dorf') return 0;
       return Math.min(195, 26+Math.sqrt(n)*8.4)+(g==='metropole'?230:g==='grossstadt'?110:70)+15; }
     function hoeheAusRaster(r){
       if(!r||!isFinite(r.x0)||!isFinite(r.z0)||!(r.d>0)||!(r.n>=2)||!r.h||r.h.length!==r.n*r.n)
@@ -5450,7 +6464,19 @@
     // zwischen zwei Jochen · lichtM = die Breite zwischen den Radabweisern (ein Wagen 1,9 m, ein Feldweg 3,4 m) · gelaenderM =
     // der Handlauf über der Bahn · pfahlM = so tief reichen die Pfähle unter die Bahn · einbindM = so weit liegt die Bahn am
     // Widerlager unter dem Grund (sie bindet in das Ufer ein: Rad und Fuß treten vom Grund auf die Bohlen, nie gegen sie).
-    var BRUECKE_GESETZ = { feldM: 4, lichtM: 4, gelaenderM: 1.05, pfahlM: 3.5, einbindM: 0.05 };
+    // DIE BRÜCKE QUERT (bruecke-quert): ihre Achse schneidet den Lauf des Flusses am Ort unter mindestens `querGrad` — TxDOT
+    // Hydraulic Design Manual Kap. 9 (Bridges, Location Selection: die Kreuzung liegt normal zum Strom) und TxDOT Bridge Design
+    // Manual LRFD Kap. 3 (Geometric Constraints: Schiefe höchstens 30° ohne Sonder-Zeichnung). `uferSuchM`: so weit sucht der
+    // Weg, der längs im Bett lief, quer zum Lauf sein Ufer (`ortPlan` → `amUfer`), `uferSchrittM` der Schritt der Suche.
+    var BRUECKE_GESETZ = { feldM: 4, lichtM: 4, gelaenderM: 1.05, pfahlM: 3.5, einbindM: 0.05, querGrad: 60, uferSuchM: 60, uferSchrittM: 0.5 };
+    // DER STEG AM ANLEGER (fahrzeug-gattung): das Jochfeld des Fußes — derselbe Zimmerbau (Bohlen auf Längsträgern, das Joch aus
+    // Holm und Pfählen mit Andreaskreuz, das Geländer), schmal und ohne Radabweiser; er führt vom Ufer über den Schilfgürtel an
+    // das offene Wasser, wo das Boot liegt (die Länge ist die Breite der Flachwasserzone, nie gewählt — der Wirt misst sie). Die
+    // Höhe seiner Bahn über dem Spiegel ist die Welle des Wassers vor ihm (dieselbe Hs, die den Rumpf des Boots formt: der Wirt).
+    //   BELEGT: die Fuge der Bohlen ≥ 4 mm (das Holz quillt), der Träger-Abstand ≤ 0,6 m (die Bohle trägt 450/600 mm Feld); das
+    //   Joch je Feld mit zwei Pfählen und das Andreaskreuz des Geländers (Steg am Schmachter See, Commons CC BY 2.0); der Jochabstand
+    //   12–13 ft = 3,7–4,0 m (Pfahl-Pier aus Holz, US Navy Design Manual). ANNAHMEN (unbelegt, beim Namen): lichtM, gelaenderM, pfahlM.
+    var STEG_GESETZ = { feldM: 3.7, lichtM: 1.4, gelaenderM: 1.0, pfahlM: 2.6, traegerM: 0.6, fugeM: 0.008 };
     // DER TROCKENGRABEN (w28-graben-koerper, Hagenbeck 1907: der Graben um das Gehege statt eines Zauns): EIN gebauter Körper,
     // kein Relief des Bodens — die Sohle aus Platten, die Stützmauer je Seite aus Quadern in Lagen, auf jeder Mauer die Reihe
     // der Kronensteine. Bis hier legte der Plan vier Trassen `tiefeM` unter den Zoo, und das 1,8-m-Gitter des Bodens zeichnete
@@ -5591,31 +6617,129 @@
         }
         return P;
     }
+    // DIE GRENZE AM WEG (ort-ausstattung, Leiter mensch.macht.grenze): der Feldweg `pts` ([{x, z}], Welt) zwischen den Orten A und
+    // B ({x, z, r}: die Mitte und ihr Reich, `siedlungsReich`) kreuzt die Grenze, wo die Nähe nach dem Reich wechselt (d_A/r_A =
+    // d_B/r_B: die Stadt reicht weiter als das Dorf, die Grenze liegt näher am kleinen Ort), auf dem Lauf interpoliert; liegt die
+    // Stelle im Wasser (`nass` je Punkt), steht der Stein am ersten trockenen Punkt dahinter. Er steht `MARKSTEIN_GESETZ.wegM`
+    // neben dem Rand des Wegs (`halbM` seine halbe Breite), die Seite und die Gestalt (der Kopf) nach `seed`, die Stirnen (±z)
+    // längs des Wegs, je eine zu einem Ort, die Weisung (x) in der Flucht der Grenze. Rückgabe {x, z, th, gestalt} oder null
+    // (der Weg verlässt das Reich nicht). Leser: der Feldweg zwischen zwei Orten (der Wirt, `_markSteinSetzen`).
+    function grenzeAmWeg(pts, A, B, halbM, seed, nass) {
+        if (!pts || pts.length < 2 || !(A.r > 0) || !(B.r > 0)) return null;
+        var f = function (p) {
+            return Math.hypot(p.x - A.x, p.z - A.z) / A.r - Math.hypot(p.x - B.x, p.z - B.z) / B.r;
+        };
+        var n = pts.length,
+            s = seed >>> 0;
+        for (var i = 1; i < n; i++) {
+            var fa = f(pts[i - 1]),
+                fb = f(pts[i]);
+            if (fa < 0 === fb < 0) continue;
+            var t = fa / (fa - fb),
+                k = i;
+            if (nass) {
+                while (k < n && (nass[k - 1] || nass[k])) k++;
+                if (k === n) return null; // jenseits der Grenze nur Wasser: der Weg trägt keinen Stein
+                if (k !== i) t = 0;
+            }
+            var p = pts[k - 1],
+                q = pts[k],
+                l = Math.hypot(q.x - p.x, q.z - p.z) || 1,
+                tx = (q.x - p.x) / l,
+                tz = (q.z - p.z) / l,
+                ab = (s & 1 ? 1 : -1) * (halbM + MARKSTEIN_GESETZ.wegM);
+            return { x: p.x + (q.x - p.x) * t + tz * ab, z: p.z + (q.z - p.z) * t - tx * ab, th: Math.atan2(tx, tz), gestalt: 1 + ((s >>> 1) % AUSSTATTUNG.markstein.gestalten) };
+        }
+        return null;
+    }
+    // DIE GRENZE IM LAND (Leiter mensch.macht.grenze #1): das Reich des Orts mit Herrn A ({x, z, r}: die Mitte und ihr Reich,
+    // `siedlungsReich` — die Reichweite wächst mit der Wurzel der Größe wie der Einfluss im XTENT-Modell, Renfrew und Level 1979,
+    // I = C^a − k·d mit a ≈ ½) trägt seinen Rand als Zeichen im Land: die Hauptsteine im Abstand des Bands rund um das Reich, je
+    // Abschnitt die Läufer dazwischen, die die Linie zwischen ihnen lesbar machen. Wo die Nähe eines Nachbarn das Reich teilt,
+    // gilt die Grenze am Weg (`grenzeAmWeg`, d_A/r_A = d_B/r_B); das Rang-Gesetz (`siedlungsZelle`) hält jeden Nachbarn um die
+    // Summe beider Reiche fern, also liegt jene Grenze nie innerhalb des Rands — der Rand ist die Grenze des Herrschaftsgebiets.
+    // Band: Hauptgrenzsteine 250–600 m voneinander, bis 1,5 m über Grund (Kreisarchiv Bodenseekreis, Historie der Grenzsteine) —
+    // hier je Hauptabschnitt ≥ `hauptM` 250 m (so viele, wie der Umfang ganz trägt, mindestens drei), der Hauptstein in der größten Größe der Ausstattung (`hauptGroesse` 1,25: 0,875 m); der Läufer
+    // wiederholt als Zwischenmarke nur eine festgelegte Grenze und macht ihren Verlauf erkennbar (bayerische Rechtsprechung zum
+    // Läufer) — hier je Abschnitt so viele, dass kein Stein weiter als `laeuferM` vom nächsten steht: drei Steine in Sicht (ein
+    // 0,7-m-Stein liest am Schirm bis ~60 m, die Blick-Sonde an stadt-voll). Der Stein steht nur, wo `frei(x, z)` Land und keinen
+    // Weg oder Bau trägt; sonst rückt er längs des Rands in Schritten `schiebM` bis zur halben Steinweite, sonst fällt er
+    // (gezählt). Die Stirnen (±z) schauen zur Mitte und hinaus, die Weisung (x) liegt in der Flucht der Grenze; der Hauptstein
+    // trägt den Giebel (Gestalt 1, sein Grat in der Flucht), der Läufer den flachen Kopf (Gestalt 2). `seed` dreht den Anfang.
+    // Rückgabe {steine: [{x, z, th, gestalt, groesse, haupt}], fehlt, haupt, abstandM}.
+    var GRENZE_IM_LAND = { hauptM: 250, laeuferM: 25, hauptGroesse: 1.25, schiebM: 2, minHaupt: 3 };
+    function grenzeImLand(A, seed, frei) {
+        var G = GRENZE_IM_LAND,
+            aus = { steine: [], fehlt: 0, haupt: 0, abstandM: 0 };
+        if (!A || !(A.r > 0) || !isFinite(A.x) || !isFinite(A.z)) return aus;
+        var U = 2 * Math.PI * A.r,
+            nH = Math.max(G.minHaupt, Math.floor(U / G.hauptM)),
+            je = Math.max(1, Math.ceil(U / nH / G.laeuferM)),
+            n = nH * je,
+            a0 = ((rangSchluessel(seed >>> 0) >>> 8) / 16777216) * ((2 * Math.PI) / n),
+            dS = G.schiebM / A.r,
+            kMax = 2 * Math.floor((0.5 * U) / n / G.schiebM);
+        aus.haupt = nH;
+        aus.abstandM = U / n;
+        for (var i = 0; i < n; i++) {
+            var a = a0 + (i * 2 * Math.PI) / n,
+                stand = null;
+            for (var k = 0; k <= kMax && !stand; k++) {
+                var b = a + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * dS,
+                    x = A.x + A.r * Math.cos(b),
+                    z = A.z + A.r * Math.sin(b);
+                if (!frei || frei(x, z)) stand = { x: x, z: z, b: b };
+            }
+            if (!stand) {
+                aus.fehlt++;
+                continue;
+            }
+            var haupt = i % je === 0;
+            aus.steine.push({ x: stand.x, z: stand.z, th: Math.atan2(Math.cos(stand.b), Math.sin(stand.b)), gestalt: haupt ? 1 : 2, groesse: haupt ? G.hauptGroesse : 1, haupt: haupt });
+        }
+        return aus;
+    }
     // DIE FELDER EINER SPANNE a → b ({x, z, y}): so viele Jochfelder, wie die Spanne verlangt (feldM je Feld, die Reihe mittig
     // über ihr — sie reicht an beiden Enden gleich weit auf das Ufer), je Feld seine Mitte, die Oberkante seiner Bahn (linear
     // zwischen den Widerlagern, um einbindM unter ihnen; jenseits die Höhe des Widerlagers) und seine Gier (das Feld liegt längs
     // +x: R_y(phi) trägt +x auf die Spanne). Rückgabe [{x, z, y, phi}].
-    function brueckenFelder(a, b) {
+    // `feldM` (optional): das Feld eines anderen Werks derselben Maschine (der Steg: STEG_GESETZ.feldM), sonst das der Brücke.
+    function brueckenFelder(a, b, feldM) {
         var BG = BRUECKE_GESETZ,
+            FM = feldM > 0 ? feldM : BG.feldM,
             dx = b.x - a.x,
             dz = b.z - a.z,
             L = Math.sqrt(dx * dx + dz * dz);
         if (!(L > 1e-6)) return [];
-        var n = Math.max(1, Math.ceil(L / BG.feldM)),
+        var n = Math.max(1, Math.ceil(L / FM)),
             ux = dx / L,
             uz = dz / L,
-            s0 = (L - n * BG.feldM) / 2,
+            s0 = (L - n * FM) / 2,
             phi = Math.atan2(-dz, dx),
             aus = [];
         for (var i = 0; i < n; i++) {
-            var s = s0 + (i + 0.5) * BG.feldM,
+            var s = s0 + (i + 0.5) * FM,
                 t = Math.max(0, Math.min(1, s / L));
             aus.push({ x: a.x + ux * s, z: a.z + uz * s, y: a.y + (b.y - a.y) * t - BG.einbindM, phi: phi });
         }
         return aus;
     }
-    function wegZwischen(r, A, B, sperren, nass){
+    // DER FELDWEG QUERT (bruecke-quert): `fluss(x, z)` (optional, Raster-Koordinaten: der Lauf des EINEN Fluss-Netzes, {flowX,
+    // flowZ} oder null) — über das Wasser führt die Brücke, und sie ist gerade: vom trockenen Punkt vor dem Wasser geht der Lauf
+    // in EINEM Sprung in der Richtung seines Schritts bis zum ersten trockenen Punkt dahinter (die Sehne, die `brueckenAmWeg`
+    // spannt und `wegUeberBruecken` fährt), und jeder nasse Punkt darunter sieht den Lauf unter mindestens
+    // `BRUECKE_GESETZ.querGrad`. Eine Furt längs im Bett ist kein Weg: Schritt für Schritt durchs Wasser fand der Lauf die
+    // billigste Spur, am Rand des Betts entlang (am Fluss um −102/−845 lagen 5 von 148 Brücken des Feldwegs unter 30° zum Lauf,
+    // 33 schräg). Die nassen Punkte und ihre Widerlager rückt die Glättung nicht, und keinen Punkt rückt sie ins Wasser (`glaetten`).
+    function wegZwischen(r, A, B, sperren, nass, fluss){
       const n=r.n, d=r.d, h=r.h, lim=ORT_GESETZ.trasse, W=WEG_ZWISCHEN;
+      const cosQ=Math.cos(BRUECKE_GESETZ.querGrad*Math.PI/180), lauf=new Map();
+      // der Lauf an einem nassen Punkt: der Fluss des Netzes dort, sonst der nächste binnen zwei Teilungen (der Rand des Betts
+      // jenseits der Krone ist nass, trägt aber keinen Lauf — die Spanne über ihm schnitt den Fluss daneben längs)
+      const laufAn=(k)=>{ if(!lauf.has(k)){ const x=r.x0+(k%n)*d, z=r.z0+((k/n)|0)*d; let q=fluss(x,z);
+          for(let s=1;s<=4&&!(q&&(q.flowX||q.flowZ));s++){ let b=null; for(let a=0;a<8;a++){ const e=fluss(x+Math.cos(a*Math.PI/4)*s*d/2,z+Math.sin(a*Math.PI/4)*s*d/2); if(e&&(e.flowX||e.flowZ)&&(!b||e.centerness>b.centerness)) b=e; } q=b; }
+          const f=q&&Math.hypot(q.flowX||0,q.flowZ||0); lauf.set(k, f>1e-9 ? [q.flowX/f,q.flowZ/f] : null); } return lauf.get(k); };
+      const laengs=(kw,i,j,L)=>{ const t=laufAn(kw); return !!t&&Math.abs(i*d*t[0]+j*d*t[1])>cosQ*L; };
       const zu=new Uint8Array(n*n), feucht=new Int8Array(n*n).fill(-1); if(sperren&&sperren.length) for(let k=0;k<n*n;k++) zu[k]=gesperrt(sperren,r.x0+(k%n)*d,r.z0+((k/n)|0)*d)?1:0;
       const knoten=(p)=>Math.max(0,Math.min(n-1,Math.round((p.x-r.x0)/d)))+n*Math.max(0,Math.min(n-1,Math.round((p.z-r.z0)/d)));
       const drin=(p)=>p.x>=r.x0&&p.z>=r.z0&&p.x<=r.x0+(n-1)*d&&p.z<=r.z0+(n-1)*d;
@@ -5626,7 +6750,7 @@
       let gx=0, gz=0, gr=0; for(const k of ziel.keys()){ gx+=k%n/ziel.size; gz+=((k/n)|0)/ziel.size; }
       for(const k of ziel.keys()) gr=Math.max(gr,Math.hypot(k%n-gx,((k/n)|0)-gz));
       const NB=[]; for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++){ const g=Math.abs(i)===2&&Math.abs(j)===2||Math.abs(i)===2&&j===0||i===0&&Math.abs(j)===2; if((i||j)&&!g) NB.push([i,j,d*Math.hypot(i,j)]); }
-      const kost=new Float64Array(n*n).fill(Infinity), von=new Int32Array(n*n).fill(-1), heap=[];
+      const kost=new Float64Array(n*n).fill(Infinity), von=new Int32Array(n*n).fill(-1), sprung=new Int32Array(n*n), heap=[];
       const rest=(k)=>d*Math.max(0,Math.hypot(k%n-gx,((k/n)|0)-gz)-gr);
       const push=(f,k)=>{ heap.push([f,k]); let i=heap.length-1; while(i>0){ const p=(i-1)>>1; if(heap[p][0]<=heap[i][0]) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p; } };
       const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let i=0; for(;;){ const l=2*i+1, q=l+1; let m=i;
@@ -5635,26 +6759,48 @@
       let fund=-1;
       while(heap.length){ const [f,k]=pop(); if(f-rest(k)>kost[k]+1e-9) continue; if(ziel.has(k)){ fund=k; break; }
         const x=k%n, z=(k/n)|0;
-        for(const [i,j,L] of NB){ const x2=x+i, z2=z+j; if(x2<0||z2<0||x2>=n||z2>=n) continue; const k2=x2+z2*n, g=Math.abs(h[k2]-h[k])/L;
+        for(const [i,j,L] of NB){ const x2=x+i, z2=z+j; if(x2<0||z2<0||x2>=n||z2>=n) continue; const k2=x2+z2*n;
+          if(fluss&&!zu[k2]){ if(feucht[k2]<0) feucht[k2]=nass&&nass(r.x0+x2*d,r.z0+z2*d)?1:0;
+            if(feucht[k2]===1){   /*DIE BRÜCKE: gerade über das Wasser, jeder nasse Punkt quer zum Lauf (`querGrad`)*/
+              let m=1, k3=k2, ok=true;
+              for(;;){ if(laengs(k3,i,j,L)){ ok=false; break; } if(ziel.has(k3)) break;
+                const x3=x+i*(m+1), z3=z+j*(m+1); if(x3<0||z3<0||x3>=n||z3>=n){ ok=false; break; }
+                k3=x3+z3*n; m++; if(zu[k3]){ ok=false; break; }
+                if(feucht[k3]<0) feucht[k3]=nass(r.x0+x3*d,r.z0+z3*d)?1:0; if(feucht[k3]!==1) break; }
+              if(!ok) continue;
+              const g=Math.abs(h[k3]-h[k])/(L*m); if(g>W.steilMax) continue; const u=Math.max(0,g-lim)/lim, w=feucht[k3]===1?m:m-1;
+              const c=kost[k]+L*(1+W.hang*u*u)*(w*W.furt+m-w);
+              if(c<kost[k3]){ kost[k3]=c; von[k3]=k; sprung[k3]=m; push(c+rest(k3),k3); }
+              continue; } }
+          const g=Math.abs(h[k2]-h[k])/L;
           if(g>W.steilMax||zu[k2]) continue; const u=Math.max(0,g-lim)/lim;
           if(feucht[k2]<0) feucht[k2]=nass&&nass(r.x0+x2*d,r.z0+z2*d)?1:0;
           const c=kost[k]+L*(1+W.hang*u*u)*(feucht[k2]?W.furt:1);
-          if(c<kost[k2]){ kost[k2]=c; von[k2]=k; push(c+rest(k2),k2); } } }
+          if(c<kost[k2]){ kost[k2]=c; von[k2]=k; sprung[k2]=0; push(c+rest(k2),k2); } } }
       if(fund<0) return null;
       const pts=[ziel.get(fund)];
+      // die Punkte unter der Brücke: der Sprung von von[c] nach c in seinen Teilungen
+      const unter=(c)=>{ const m=sprung[c]; if(m>1){ const p=von[c], di=((c%n)-(p%n))/m, dj=(((c/n)|0)-((p/n)|0))/m;
+          for(let s=1;s<m;s++) pts.push({x:r.x0+((c%n)-di*s)*d, z:r.z0+(((c/n)|0)-dj*s)*d}); } };
+      unter(fund);
       let k=von[fund];
-      for(;k>=0&&von[k]>=0;k=von[k]) pts.push({x:r.x0+(k%n)*d, z:r.z0+((k/n)|0)*d});
+      for(;k>=0&&von[k]>=0;k=von[k]){ pts.push({x:r.x0+(k%n)*d, z:r.z0+((k/n)|0)*d}); unter(k); }
       pts.push(k>=0?quelle.get(k):quelle.get(fund));
-      return glaetten(pts.reverse(), hoeheAusRaster(r), W.steilMax, sperren||[]); }
+      pts.reverse();
+      const wet=nass?pts.map(p=>!!nass(p.x,p.z)):null, fest=wet&&wet.some(Boolean)?wet.map((v,i)=>v||!!wet[i-1]||!!wet[i+1]):null;
+      return glaetten(pts, hoeheAusRaster(r), W.steilMax, sperren||[], fest, nass); }
     // der Lauf über das Raster knickt in seiner Teilung (26,6°): `WEG_ZWISCHEN.glaett` Durchgänge ¼ · ½ · ¼ über die Nachbarn
     // glätten ihn (≈ ±13 m), die Enden bleiben — ein Feldweg schlägt keine Haken (der Fahrer fuhr seine Knicke mit 8–11 m/s);
     // geglättet wird nur, was nicht steiler wird (die Kehre bleibt) und in keinen Grundriss rückt
-    function glaetten(pts, H, max, sperren){
+    // `fest` (optional, je Punkt): die Querung des Wassers — der nasse Punkt und sein Widerlager bleiben (der Feldweg quert);
+    // `nass` (optional): kein Punkt rückt ins Wasser (der geglättete Lauf zog am Fluss um −325/−630 fünf Punkte in den Rand des
+    // Betts, die Brücke darüber lag 2,5° zum Lauf)
+    function glaetten(pts, H, max, sperren, fest, nass){
       const g=(p,q)=>Math.abs(H(q.x,q.z)-H(p.x,p.z))/(Math.hypot(q.x-p.x,q.z-p.z)||1);
       for(let n=0;n<WEG_ZWISCHEN.glaett;n++)
-        pts=pts.map((p,i)=>{ if(i===0||i===pts.length-1) return p;
+        pts=pts.map((p,i)=>{ if(i===0||i===pts.length-1||(fest&&fest[i])) return p;
           const q={x:(pts[i-1].x+2*p.x+pts[i+1].x)/4, z:(pts[i-1].z+2*p.z+pts[i+1].z)/4};
-          return g(pts[i-1],q)<=Math.max(max,g(pts[i-1],p))&&g(q,pts[i+1])<=Math.max(max,g(p,pts[i+1]))&&!gesperrt(sperren,q.x,q.z)? q : p; });
+          return g(pts[i-1],q)<=Math.max(max,g(pts[i-1],p))&&g(q,pts[i+1])<=Math.max(max,g(p,pts[i+1]))&&!gesperrt(sperren,q.x,q.z)&&!(nass&&nass(q.x,q.z))? q : p; });
       return pts; }
     // WAS EINEM WEG IM PLAN IM WEG STEHT (fahrzeug.K2): der Grundriss jedes Slots (seine obb) und der Tritt jeder Ausstattung
     // (Stand, Brunnen, Laterne, Hof-Baum: AUSSTATTUNG `tritt`, der Baum 0,8 m) — je eine gedrehte Box {cx, cz, phi, ex, ez}, um
@@ -6231,6 +7377,318 @@
   if(gatePts.length<2){ const t=(gatePts[0]?gatePts[0].th:0)+Math.PI; gatePts.push({x:Math.cos(t)*Rw, z:Math.sin(t)*Rw, th:t}); }
   let s=((Math.round((seed||1)*577+13)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
   return mauerRing(Rw, gatePts, rnd); }
+    // DER GEFALLENE RING WIRD GASSE (mensch.macht.wehrbau#3): faellt die Mauer (die Entfestigung nach MAUER_BIS), legt die Stadt auf
+    // ihre Spur die Ringstrasse — die Linie des Rings im letzten Jahr der Mauer (derselbe Ring, `exportSettlement` am Jahr
+    // MAUER_BIS - 1), ueber jedes Tor im Bogen geschlossen, so breit wie `anteilR` seines Radius, nie schmaler als die Hauptstrasse
+    // (DORF_NORM.strasseW); wo ein Haus der Gegenwart auf ihr steht, setzt sie aus. Das Band der Profis: der ganze Ring wurde
+    // Strasse (Wien 1857: 57 m auf dem Glacis um die Altstadt, Radius ~950 m → 0,06; Koeln 1881: 32–114 m, 0,03–0,10; der Abriss
+    // der Wallanlagen 1802–1812 und die Pariser Boulevards 1670 auf der Linie der Mauer Karls V.). `luecke`: ein Spalt bis zu so
+    // vielen rad ist ein Tor (mauerRing gA 0,30 je Seite), ein groesserer (die Ecke einer Kachel ohne Rand) beginnt eine neue Linie.
+    // Leser: exportSettlement (`roads`), die Welt malt sie wie jede Gasse (`_stlWegeBuild`).
+    var RING_GASSE = { anteilR: 0.06, luecke: 1.2, schrittM: 3 };
+    function ringGasse(m, slots) {
+        if (!m || !Array.isArray(m.segs) || !m.segs.length) return [];
+        var G = RING_GASSE,
+            w = Math.max(DORF_NORM.strasseW, G.anteilR * m.R),
+            winkel = function (a, b) {
+                var d = Math.atan2(b.z, b.x) - Math.atan2(a.z, a.x);
+                return Math.atan2(Math.sin(d), Math.cos(d));
+            },
+            // von a nach b im Bogen um die Mitte (der Radius linear) in Schritten ≤ schrittM, ohne a, mit b
+            bogen = function (L, a, b) {
+                var t0 = Math.atan2(a.z, a.x), dt = winkel(a, b), ra = Math.hypot(a.x, a.z), rb = Math.hypot(b.x, b.z);
+                var n = Math.max(1, Math.ceil((Math.abs(dt) * Math.max(ra, rb) + Math.abs(rb - ra)) / G.schrittM));
+                for (var k = 1; k <= n; k++) {
+                    var f = k / n, t = t0 + dt * f, r = ra + (rb - ra) * f;
+                    L.push({ x: Math.cos(t) * r, z: Math.sin(t) * r });
+                }
+            };
+        var linien = [], L = null;
+        for (var i = 0; i < m.segs.length; i++) {
+            var s = m.segs[i], a = { x: s.x0, z: s.z0 };
+            if (L) {
+                var e = L[L.length - 1];
+                if (Math.hypot(a.x - e.x, a.z - e.z) > 0.01) {
+                    if (Math.abs(winkel(e, a)) > G.luecke) L = null;
+                    else bogen(L, e, a);
+                }
+            }
+            if (!L) linien.push((L = [a]));
+            for (var k = 1, n = Math.max(1, Math.ceil(Math.hypot(s.x1 - s.x0, s.z1 - s.z0) / G.schrittM)); k <= n; k++)
+                L.push({ x: s.x0 + ((s.x1 - s.x0) * k) / n, z: s.z0 + ((s.z1 - s.z0) * k) / n }); // das Segment gerade
+        }
+        // der Ring schliesst sich: das Ende der letzten Linie an den Anfang der ersten (ueber das Tor bei 0 rad)
+        var A0 = linien[0][0], Z = L[L.length - 1];
+        if (Math.abs(winkel(Z, A0)) <= G.luecke) {
+            if (Math.hypot(A0.x - Z.x, A0.z - Z.z) > 0.01) bogen(L, Z, A0);
+            if (linien.length > 1) linien[linien.length - 1] = L.concat(linien.shift().slice(1));
+        }
+        var aus = [],
+            frei = function (q) {
+                for (var j = 0; j < slots.length; j++) if (slots[j].obb && distPunktOBB(q.x, q.z, slots[j].obb) < w / 2) return false;
+                return true;
+            },
+            gasse = function (P) {
+                if (P.length < 2) return;
+                // im Takt des Layouts (DS = schrittM): Punkt k liegt bei k · schrittM, der letzte am Ende (`at` und der Export lesen so)
+                var R = [{ x: P[0].x, z: P[0].z }], rest = G.schrittM;
+                for (var k = 1; k < P.length; k++) {
+                    var a = P[k - 1], b = P[k], d = Math.hypot(b.x - a.x, b.z - a.z), t = 0;
+                    while (d - t >= rest - 1e-9) {
+                        t += rest;
+                        R.push({ x: a.x + ((b.x - a.x) * t) / d, z: a.z + ((b.z - a.z) * t) / d });
+                        rest = G.schrittM;
+                    }
+                    rest -= d - t;
+                }
+                if (rest < G.schrittM - 1e-6) R.push({ x: P[P.length - 1].x, z: P[P.length - 1].z });
+                if (R.length < 2) return;
+                P = R;
+                var len = 0;
+                for (var k = 0; k < P.length; k++) {
+                    var q = P[Math.min(k + 1, P.length - 1)], p = P[k === P.length - 1 ? k - 1 : k];
+                    P[k].th = Math.atan2(q.z - p.z, q.x - p.x);
+                    if (k) len += Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z);
+                }
+                aus.push({ pts: P, w: w, gen: 0, len: len, quer: false, ring: true });
+            };
+        linien.forEach(function (P) {
+            var cur = [];
+            for (var k = 0; k < P.length; k++) {
+                if (frei(P[k])) cur.push(P[k]);
+                else gasse(cur), (cur = []);
+            }
+            gasse(cur);
+        });
+        return aus;
+    }
+    // DIE FORM DER WEHR IM JAHR (mensch.macht.wehrbau#2, front-stoff, additiv): der Ring (`mauerRing`, `schnittMauer`, `kachelMauer`)
+    // traegt die Wehr seiner Zeit. In Mitteleuropa die PALISADE bis ins 12. Jh. (die Pfahlwand aus Eichenstaemmen auf dem Wall der
+    // ottonischen und salischen Orte, Holztuerme ueber den Toren), ab 1150 der STEINRING (die Stadtmauer der Staufer- und Hansezeit:
+    // Wand mit Wehrgang, Tuerme im Ring, STADTMAUER), ab 1530 die BASTION (die trace italienne nach Sangallo und Duerers
+    // Befestigungslehre 1527: der niedrige, dicke, erdhinterfuellte Wall, an Stelle der Tuerme vorspringende Bollwerke, deren Flanken
+    // das Vorfeld bestreichen) bis MAUER_BIS — danach faellt der Wall (die Entfestigung). Regionen ohne diese Folge tragen ihre EINE
+    // Form (`fest`: die roemische Stadt und die Stadt des Fernen Ostens ummauern in Stein). `bollwerk.vor`: so weit springt die
+    // Spitze des Bollwerks vor den Ring, seine Seite vor * sqrt 2 (die innere Ecke sitzt auf dem Ring). Leser: exportSettlement (die
+    // Welt, `_stlMauerBuild`) und das Labor (buildDorf) ueber `mauerGestalt`.
+    var MAUER_FORM = {
+        zeit: [[-Infinity, 'palisade'], [1150, 'steinring'], [1530, 'bastion']],
+        fest: { antik: 'steinring', fernost: 'steinring' },
+        palisade: { stoff: 'stamm', dachStoff: 'holz', wand: { hoch: 3.6, dick: 0.35, ueber: 0.1 }, krone: null, turm: { breit: 3.0, hoch: 6.4 }, dach: { y: 7.0, breit: 3.6, hoch: 1.2 }, bollwerk: null },
+        steinring: { stoff: 'stein', dachStoff: 'ziegel', wand: STADTMAUER.wand, krone: STADTMAUER.krone, turm: STADTMAUER.turm, dach: STADTMAUER.dach, bollwerk: null },
+        bastion: { stoff: 'stein', dachStoff: null, wand: { hoch: 6.4, dick: 4.5, ueber: 0.6 }, krone: { y: 6.8, hoch: 0.8, dick: 1.0, aussen: true }, turm: null, dach: null, bollwerk: { vor: 12, hoch: 6.4 } },
+    };
+    // die Form der Wehr eines Orts der Region im Jahr → ihr Name (palisade · steinring · bastion)
+    function mauerForm(region, jahr) {
+        var f = MAUER_FORM.fest[region];
+        if (f) return f;
+        var Z = MAUER_FORM.zeit, a = Z[0][1];
+        for (var i = 0; i < Z.length; i++) if (jahr >= Z[i][0]) a = Z[i][1];
+        return a;
+    }
+    // DER RING IN SEINER FORM → { R, segs, towers, gates, art, stoff, wand, krone, turm, dach, bollwerk }: die Bollwerke der Bastion
+    // stehen an den Orten der Tuerme, um `bollwerk.vor` vor den Ring gerueckt (ihre Mitte), jede andere Form traegt ihre Tuerme im Ring
+    function mauerGestalt(m, region, jahr) {
+        var art = mauerForm(region, jahr), F = MAUER_FORM[art], vor = F.bollwerk ? F.bollwerk.vor : 0;
+        return {
+            R: m.R,
+            segs: m.segs.map(function (s) { return { x0: s.x0, z0: s.z0, x1: s.x1, z1: s.z1 }; }),
+            towers: m.towers.map(function (t) {
+                var r = Math.hypot(t.x, t.z), k = vor && r > 0 ? (r + vor) / r : 1;
+                return { x: t.x * k, z: t.z * k };
+            }),
+            gates: m.gates.map(function (g) { return { x: g.x, z: g.z, th: g.th }; }),
+            art: art,
+            stoff: F.stoff,
+            dachStoff: F.dachStoff,
+            wand: F.wand,
+            krone: F.krone,
+            turm: F.turm,
+            dach: F.dach,
+            bollwerk: F.bollwerk,
+        };
+    }
+    // ════════════ DIE GESTALT DER WEHR IM STOFF (mauer-im-stoff; additiv — MAUER_FORM, mauerGestalt und der Export bleiben byte-gleich) ════════════
+    // Bis hier stand die Wehr als Kiste: je Segment EIN Quader von 37 m in einer Farbe, der Turm ein Quader mit einem Quader als Dach
+    // (Labor: BoxGeometry; Welt: der Kisten-Pool mit Instanz-Farbe, ohne Verband und Fuge). Ab hier liefert das Gesetzbuch die GESTALT
+    // jedes Stuecks als Netz: die Welt legt es in den Satz ihres Bau-Stoffs (`_stlMauerBuild` — Verband, Fuge und Gefuege webt der Stoff
+    // aus Lage und Nummer der Ecke), das Labor zeichnet dasselbe Netz (buildDorf). Ein Stueck ist eine Liste von TEILEN: je Teil eine
+    // Einheits-Form (`mauerEinheit`, im Wuerfel [-0,5; 0,5]^3) und EINE affine Matrix `m` (Spalten wie three) — seine Ecken sind
+    // m * Form, nichts sonst (der Leser der Welt `_mauerGebaut` nennt dieselbe Matrix, die Linse rechnet den Puffer daraus nach).
+    // DER RAHMEN des Stuecks: x quer (`aussen` +1: +x zeigt vom Ort weg), y ueber der Sehne (0 = der Boden an ihrer Mitte), z laengs.
+    // DER HANG (`steig` = Hoehe je Meter laengs): die Teile der Wand scheren (y += steig * z) — Stoss, Pfahl und Zinne stehen lotrecht,
+    // die Krone folgt dem Hang, zwei Stuecke treffen sich an ihrer Ecke in EINER Hoehe (die starre Kiste kippte mit dem Hang: an 11 Grad
+    // stand ihre obere Ecke 1,4 m neben dem Stoss).
+    // DIE ZINNE: Piper, Burgenkunde (Nachdruck 1994, S. 329): Zinnen 0,76-2,35 m breit, 1-2 m hoch; de Caboga, Die Burg im Mittelalter
+    // (1982): 0,70-2 m breit, 1-1,40 m hoch; die Scharte anfangs so breit wie die Zinne, spaeter enger. Daraus: breit 1,2 * hoch 1,0 ueber
+    // der Brustwehr 0,9 (die Brustwehr ohne Quelle, am Mann gestellt: Zinne und Brustwehr decken ihn stehend, 1,9 m) * Scharte ab 0,8.
+    var MAUER_GESTALT = {
+        zinne: { breit: 1.2, luecke: 0.8, hoch: 1.0, brust: 0.9, dick: 0.45 },
+        // die Untersicht des Wehrgangs (sein Ueberstand vor der Wand): der Anteil des Bodenlichts, den sie sieht. Formfaktor zweier Flaechen
+        // im rechten Winkel an EINER Kante, F = (1 + H - sqrt(1 + H * H)) / 2 mit H = Wand / Ueberstand (Incropera, DeWitt: Fundamentals of
+        // Heat and Mass Transfer, 4. Aufl. 1996, Tab. 13.1): 5,6 m Wand vor 0,2 m Ueberstand -> die Wand deckt 0,49 ihrer Halbkugel. Der Ton der Untersicht
+        // traegt diesen Anteil (die Licht-Kette der Welt kennt die Wand daneben nicht: die Untersicht las heller als die Wand im Schatten)
+        untersicht: 0.5,
+        // der Pfahl der Palisade: seine Spitze (m) und um wie viel die Koepfe einer Reihe schwanken (m, mittelfrei um wand.hoch) — am Bild gestellt
+        stamm: { spitze: 0.45, wechsel: 0.3 },
+        // der Zaun: die Masse des Labors bis hier (Pfosten 0,09 * 1,0 alle ~1,6 m, zwei Riegel 0,07 * 0,06 auf 0,55 und 0,9 m); `fuss`: so tief steht der Pfosten im Boden
+        zaun: { pfosten: 0.09, hoch: 1.0, feld: 1.6, fuss: 0.3, riegel: [0.55, 0.9], riegelHoch: 0.07, riegelDick: 0.06 },
+        // die Toene ohne Zeile in DEFCOL und die Rauheit je Rolle: die Zahlen von `materials()` (M.lattung, M.gras; `roughness` der Rolle)
+        ton: { lattung: 0x967852, gras: 0x5b7a3a },
+        rau: { stein: 0.96, ziegel: 0.82, holz: 0.88, stamm: 0.95, lattung: 0.9, gras: 1 },
+    };
+    // ein Wurf 0..1 aus Saat und Nummer (ganze Zahlen: jedes Geraet wuerfelt dieselben Pfaehle)
+    function _mgWurf(saat, k) {
+        var h = (Math.imul((saat | 0) ^ 0x9e3779b9, 0x85ebca6b) + Math.imul(k + 1, 0xc2b2ae35)) | 0;
+        h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+        return (h >>> 0) / 4294967296;
+    }
+    // eine ebene Flaeche (3 oder 4 Ecken) in ein Netz: die Normale aus ihren Ecken, zur Seite `aus` gewandt, gegen den Uhrzeiger von dort
+    function _mgFlaeche(G, P, aus) {
+        var a = P[0], b = P[1], c = P[2];
+        var nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        var l = Math.hypot(nx, ny, nz) || 1, vor = nx * aus[0] + ny * aus[1] + nz * aus[2] >= 0, s = vor ? 1 / l : -1 / l, v0 = G.pos.length / 3, i;
+        for (i = 0; i < P.length; i++) { G.pos.push(P[i][0], P[i][1], P[i][2]); G.nrm.push(nx * s, ny * s, nz * s); }
+        if (vor) G.idx.push(v0, v0 + 1, v0 + 2); else G.idx.push(v0, v0 + 2, v0 + 1);
+        if (P.length === 4) { if (vor) G.idx.push(v0, v0 + 2, v0 + 3); else G.idx.push(v0, v0 + 3, v0 + 2); }
+    }
+    // DIE EINHEITS-FORMEN im Wuerfel [-0,5; 0,5]^3 -> { pos, nrm, idx }: `kasten` (sechs Flaechen) * `rumpf` (ohne Boden) * `mantel` (die
+    // vier Seiten) * `platte` (nur der Deckel) * `boden` (nur die Untersicht) * `zelt` (das Zeltdach: vier Flaechen zur Spitze und der Boden, sein Ueberstand zeigt ihn) *
+    // `pfahlreihe` (arg { n, saat, spitze, wechsel }: n Pfaehle laengs z, je ein Sechskant-Schaft mit runden Normalen und gespitztem Kopf,
+    // 24 Ecken und 18 Dreiecke; `spitze` und `wechsel` als Anteil der Hoehe, der Kopf des Pfahls k steht wechsel * Wurf(saat, k) unter dem Deckel)
+    function mauerEinheit(form, arg) {
+        var G = { pos: [], nrm: [], idx: [] }, h = 0.5, i, j, k;
+        var Q = {
+            xp: [[h, -h, -h], [h, h, -h], [h, h, h], [h, -h, h]], xn: [[-h, -h, -h], [-h, -h, h], [-h, h, h], [-h, h, -h]],
+            yp: [[-h, h, -h], [-h, h, h], [h, h, h], [h, h, -h]], yn: [[-h, -h, -h], [h, -h, -h], [h, -h, h], [-h, -h, h]],
+            zp: [[-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]], zn: [[-h, -h, -h], [-h, h, -h], [h, h, -h], [h, -h, -h]],
+        };
+        var N = { xp: [1, 0, 0], xn: [-1, 0, 0], yp: [0, 1, 0], yn: [0, -1, 0], zp: [0, 0, 1], zn: [0, 0, -1] };
+        var F = { kasten: ["xp", "xn", "yp", "yn", "zp", "zn"], rumpf: ["xp", "xn", "yp", "zp", "zn"], mantel: ["xp", "xn", "zp", "zn"], platte: ["yp"], boden: ["yn"] }[form];
+        if (F) { for (i = 0; i < F.length; i++) _mgFlaeche(G, Q[F[i]], N[F[i]]); return G; }
+        if (form === "zelt") {
+            var A = [0, h, 0], B = Q.yn;
+            _mgFlaeche(G, [B[0], B[1], A], [0, 0.5, -1]); _mgFlaeche(G, [B[1], B[2], A], [1, 0.5, 0]);
+            _mgFlaeche(G, [B[2], B[3], A], [0, 0.5, 1]); _mgFlaeche(G, [B[3], B[0], A], [-1, 0.5, 0]);
+            _mgFlaeche(G, B, N.yn);
+            return G;
+        }
+        if (form === "pfahlreihe") {
+            var n = arg && arg.n | 0, sp = arg && arg.spitze, we = arg && arg.wechsel;
+            if (!(n > 0) || !(sp > 0) || !(we >= 0) || !(sp + we < 1)) throw new Error("fachwerk mauerEinheit: die Pfahlreihe braucht { n, saat, spitze, wechsel }");
+            var w3 = 0.8660254037844386, rz = h / n;
+            var C = [[w3, 0.5], [0, 1], [-w3, 0.5], [-w3, -0.5], [0, -1], [w3, -0.5]];                 // die sechs Mantellinien (30 Grad + 60 Grad * j, von +x nach +z)
+            var Mi = [[0.5, w3], [-0.5, w3], [-1, 0], [-0.5, -w3], [0.5, -w3], [1, 0]];                // die Mitten der sechs Flaechen des Kopfs
+            for (k = 0; k < n; k++) {
+                var zc = -h + (k + 0.5) / n, top = h - we * _mgWurf(arg.saat, k), sch = top - sp, v0 = G.pos.length / 3;
+                for (j = 0; j < 6; j++) {                                                               // der Schaft: je Mantellinie unten und oben, die Normale des Ovals
+                    var gx = C[j][0] / h, gz = C[j][1] / rz, gl = Math.hypot(gx, gz);
+                    G.pos.push(h * C[j][0], -h, zc + rz * C[j][1], h * C[j][0], sch, zc + rz * C[j][1]);
+                    G.nrm.push(gx / gl, 0, gz / gl, gx / gl, 0, gz / gl);
+                }
+                for (j = 0; j < 6; j++) { var a = v0 + 2 * j, b = v0 + 2 * ((j + 1) % 6); G.idx.push(a, a + 1, b + 1, a, b + 1, b); }
+                for (j = 0; j < 6; j++) {                                                               // der Kopf: sechs Flaechen vom Rand zur Spitze, die Normale des Kegels
+                    var kx = C[j][0] / h, kz = C[j][1] / rz, kl = Math.hypot(kx, 1 / sp, kz);
+                    G.pos.push(h * C[j][0], sch, zc + rz * C[j][1]); G.nrm.push(kx / kl, 1 / sp / kl, kz / kl);
+                }
+                for (j = 0; j < 6; j++) {
+                    var mx = Mi[j][0] / h, mz = Mi[j][1] / rz, ml = Math.hypot(mx, 1 / sp, mz);
+                    G.pos.push(0, top, zc); G.nrm.push(mx / ml, 1 / sp / ml, mz / ml);
+                }
+                for (j = 0; j < 6; j++) G.idx.push(v0 + 12 + j, v0 + 18 + j, v0 + 12 + ((j + 1) % 6));
+            }
+            return G;
+        }
+        throw new Error("fachwerk mauerEinheit: unbekannte Form " + form);
+    }
+    // die Matrix eines Kastens im Rahmen des Stuecks: Mitte (cx, cy, cz), Masse (sx quer, sy hoch, sz laengs), geschert um `steig`
+    function _mgKasten(steig, cx, cy, cz, sx, sy, sz) { return [sx, 0, 0, 0, 0, sy, 0, 0, 0, steig * sz, sz, 0, cx, cy + steig * cz, cz, 1]; }
+    // EIN TEIL in das Netz seines Stoffs: die Lage m * Form, die Normale ueber die Kofaktoren von m (normiert), der Ton der Rolle (linear),
+    // die Nummer ihres Verbands oder Gefueges (Holz: die Faser laengs `achse` — der Pfahl lotrecht —, mit der Ton-Klasse je Pfahl), die
+    // Hoehe der Ecke ueber der Sehne (`lage`, 1 + m: der Stoff liest daraus den Fuss, wie am Haus `_eckLage`) und das uv des Labors (die
+    // Karte misst 2 m, VERBAND_GESETZ.pxJeM); `ton` (0..1, sonst 1): der Anteil des Tons, den das Teil traegt (die Untersicht)
+    function _mgTeil(S, art, form, stoff, m, arg, achse, ton) {
+        var E = mauerEinheit(form, arg), T = MAUER_GESTALT, q = ton > 0 && ton < 1 ? ton : 1;
+        var N = S.netz[stoff] || (S.netz[stoff] = { stoff: stoff, rau: T.rau[stoff], pos: [], nrm: [], farbe: [], nr: [], lage: [], uv: [], idx: [], teile: [] });
+        if (!(N.rau > 0)) throw new Error("fachwerk mauerNetz: die Rolle " + stoff + " traegt keine Rauheit (MAUER_GESTALT.rau)");
+        var v0 = N.pos.length / 3, n = E.pos.length / 3, i, c = T.ton[stoff] != null ? _linHex(T.ton[stoff]) : _colFor(stoff);
+        var reihe = gefuegeReihe(stoff), FA = GEFUEGE_GESETZ.faser, faser = reihe === GEFUEGE_GESETZ.rolle.holz, ax = achse || [0, 1, 0];
+        var jeEcke = form === "pfahlreihe" ? 24 : n, nrTeil = S.zahl++;
+        var a = m[0], b = m[4], cc = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], k = m[10];
+        var K = [e * k - f * h, f * g - d * k, d * h - e * g, cc * h - b * k, a * k - cc * g, b * g - a * h, b * f - cc * e, cc * d - a * f, a * e - b * d];
+        for (i = 0; i < n; i++) {
+            var x = E.pos[i * 3], y = E.pos[i * 3 + 1], z = E.pos[i * 3 + 2], ux = E.nrm[i * 3], uy = E.nrm[i * 3 + 1], uz = E.nrm[i * 3 + 2];
+            var px = a * x + b * y + cc * z + m[12], py = d * x + e * y + f * z + m[13], pz = g * x + h * y + k * z + m[14];
+            var nx = K[0] * ux + K[1] * uy + K[2] * uz, ny = K[3] * ux + K[4] * uy + K[5] * uz, nz = K[6] * ux + K[7] * uy + K[8] * uz, nl = Math.hypot(nx, ny, nz) || 1;
+            nx /= nl; ny /= nl; nz /= nl;
+            N.pos.push(px, py, pz); N.nrm.push(nx, ny, nz); N.farbe.push(c[0] * q, c[1] * q, c[2] * q);
+            N.nr.push(faser ? faserNummer(ax[0], ax[1], ax[2], nx, ny, nz, Math.floor(_mgWurf(S.saat ^ 0x51f15e, nrTeil * 4096 + Math.floor(i / jeEcke)) * FA.toene)) : reihe);
+            N.lage.push(1 + py - S.steig * pz, 0);
+            var liegt = Math.abs(ny) > 0.7;
+            N.uv.push((liegt || Math.abs(nz) > Math.abs(nx) ? px : pz) / 2, (liegt ? pz : py) / 2);
+        }
+        for (i = 0; i < E.idx.length; i++) N.idx.push(E.idx[i] + v0);
+        N.teile.push({ art: art, form: form, arg: arg || null, stoff: stoff, m: m, v0: v0, n: n, ton: q });
+    }
+    function _mgAus(S) {
+        var aus = [], s, N;
+        for (s in S.netz) { N = S.netz[s]; aus.push({ stoff: N.stoff, rau: N.rau, pos: new Float32Array(N.pos), nrm: new Float32Array(N.nrm), farbe: new Float32Array(N.farbe), nr: new Float32Array(N.nr), lage: new Float32Array(N.lage), uv: new Float32Array(N.uv), idx: new Uint32Array(N.idx), teile: N.teile }); }
+        return aus;
+    }
+    // DAS NETZ EINES STUECKS DER WEHR -> je Stoff { stoff, rau, pos, nrm, farbe (linear), nr (Verband/Gefuege je Ecke), lage, uv, idx, teile }.
+    // `M` = die Gestalt des Rings (`mauerGestalt`), `stueck` = { art: "wand", lang, fuss, steig, aussen, saat } oder { art: "turm", fuss, saat }.
+    // Die WAND: der Steinring traegt den Wehrgang (die Krone des Gesetzes, seine Untersicht im Ton `untersicht`), aussen darauf Brustwehr und Zinnen; die Palisade ist eine Reihe
+    // von Pfaehlen (einer je `wand.dick`); die Bastion ist der Wall mit begruenter Krone und der Brustwehr aussen (`krone.aussen`).
+    // Der TURM: der Rumpf mit dem Zeltdach im Kasten des Gesetzes (`dach`); das Bollwerk der Bastion die Raute mit der Brustwehr auf den
+    // zwei Flanken vor dem Ring (-x und +z: der Wirt dreht sie um atan2(x, z) + 45 Grad, diese Ecke zeigt vom Ort weg).
+    function mauerNetz(M, stueck) {
+        if (!M || !M.wand || !M.art || !stueck) throw new Error("fachwerk mauerNetz: die Mauer traegt keine Form (mauerGestalt) oder das Stueck fehlt");
+        var G = MAUER_GESTALT, W = M.wand, K = M.krone, T = M.turm, D = M.dach, BW = M.bollwerk, Z = G.zinne, i;
+        var fuss = stueck.fuss > 0 ? stueck.fuss : 0, au = stueck.aussen < 0 ? -1 : 1;
+        var S = { netz: {}, steig: stueck.art === "wand" ? stueck.steig || 0 : 0, saat: stueck.saat | 0, zahl: 0 }, st = S.steig;
+        if (stueck.art === "wand") {
+            if (!(stueck.lang > 0)) throw new Error("fachwerk mauerNetz: die Wand braucht ihre Laenge");
+            var L = stueck.lang + W.ueber, H = W.hoch + fuss, yM = (W.hoch - fuss) / 2;
+            if (gefuegeReihe(M.stoff) === GEFUEGE_GESETZ.rolle.holz) {
+                var oben = W.hoch + G.stamm.wechsel / 2, Hs = oben + fuss;
+                _mgTeil(S, "wand", "pfahlreihe", M.stoff, _mgKasten(st, 0, (oben - fuss) / 2, 0, W.dick, Hs, L), { n: Math.max(1, Math.round(L / W.dick)), saat: S.saat, spitze: G.stamm.spitze / Hs, wechsel: G.stamm.wechsel / Hs });
+            } else {
+                _mgTeil(S, "wand", "mantel", M.stoff, _mgKasten(st, 0, yM, 0, W.dick, H, L));
+                if (K && K.aussen) {
+                    _mgTeil(S, "wallkrone", "platte", "gras", _mgKasten(st, 0, yM, 0, W.dick, H, L));
+                    _mgTeil(S, "krone", "rumpf", M.stoff, _mgKasten(st, (au * (W.dick - K.dick)) / 2, K.y, 0, K.dick, K.hoch, L));
+                } else if (K) {
+                    var y0 = K.y + K.hoch / 2, xb = (au * (K.dick - Z.dick)) / 2, nz = Math.max(1, Math.floor(L / (Z.breit + Z.luecke))), p = L / nz;
+                    _mgTeil(S, "krone", "rumpf", M.stoff, _mgKasten(st, 0, K.y, 0, K.dick, K.hoch, L));
+                    _mgTeil(S, "untersicht", "boden", M.stoff, _mgKasten(st, 0, K.y, 0, K.dick, K.hoch, L), null, null, G.untersicht);
+                    _mgTeil(S, "brustwehr", "rumpf", M.stoff, _mgKasten(st, xb, y0 + Z.brust / 2, 0, Z.dick, Z.brust, L));
+                    for (i = 0; i < nz; i++) _mgTeil(S, "zinne", "rumpf", M.stoff, _mgKasten(st, xb, y0 + Z.brust + Z.hoch / 2, -L / 2 + (i + 0.5) * p, Z.dick, Z.hoch, Z.breit));
+                } else _mgTeil(S, "wandkopf", "platte", M.stoff, _mgKasten(st, 0, yM, 0, W.dick, H, L));
+            }
+        } else if (stueck.art === "turm" && BW) {
+            var bb = BW.vor * Math.SQRT2, Hb = BW.hoch + fuss, yb = (BW.hoch - fuss) / 2;
+            _mgTeil(S, "turm", "mantel", M.stoff, _mgKasten(0, 0, yb, 0, bb, Hb, bb));
+            _mgTeil(S, "wallkrone", "platte", "gras", _mgKasten(0, 0, yb, 0, bb, Hb, bb));
+            if (K) {
+                _mgTeil(S, "krone", "rumpf", M.stoff, _mgKasten(0, -(bb - K.dick) / 2, BW.hoch + K.hoch / 2, 0, K.dick, K.hoch, bb));
+                _mgTeil(S, "krone", "rumpf", M.stoff, _mgKasten(0, K.dick / 2, BW.hoch + K.hoch / 2, (bb - K.dick) / 2, bb - K.dick, K.hoch, K.dick));
+            }
+        } else if (stueck.art === "turm" && T) {
+            var dach = D && M.dachStoff ? M.dachStoff : null;
+            _mgTeil(S, "turm", dach ? "mantel" : "rumpf", M.stoff, _mgKasten(0, 0, (T.hoch - fuss) / 2, 0, T.breit, T.hoch + fuss, T.breit));
+            if (dach) _mgTeil(S, "dach", "zelt", dach, _mgKasten(0, 0, D.y, 0, D.breit, D.hoch, D.breit), null, [1, 0, 0]);   // das Holzdach: die Faser liegt (nie Hirnholz auf der flachen Dachseite)
+        } else throw new Error("fachwerk mauerNetz: das Stueck " + stueck.art + " traegt diese Form nicht (" + M.art + ")");
+        return _mgAus(S);
+    }
+    // DAS NETZ EINES ZAUNS der Laenge `lang` am Hang `steig`: Pfosten (holz) alle ~`feld` Meter und zwei Riegel (lattung, die Faser laengs)
+    // — im Rahmen des Stuecks wie die Wand; Welt (`_stlWegeRaten`) und Labor (buildDorf) zeichnen dieses Netz.
+    function zaunNetz(lang, steig, saat) {
+        if (!(lang > 0)) throw new Error("fachwerk zaunNetz: der Zaun braucht seine Laenge");
+        var Zn = MAUER_GESTALT.zaun, S = { netz: {}, steig: steig || 0, saat: saat | 0, zahl: 0 }, np = Math.max(2, Math.round(lang / Zn.feld) + 1), q;
+        for (q = 0; q < np; q++) _mgTeil(S, "pfosten", "rumpf", "holz", _mgKasten(S.steig, 0, (Zn.hoch - Zn.fuss) / 2, -lang / 2 + (lang * q) / (np - 1), Zn.pfosten, Zn.hoch + Zn.fuss, Zn.pfosten));
+        for (q = 0; q < Zn.riegel.length; q++) _mgTeil(S, "riegel", "kasten", "lattung", _mgKasten(S.steig, 0, Zn.riegel[q], 0, Zn.riegelDick, Zn.riegelHoch, lang), null, [0, S.steig, 1]);
+        return _mgAus(S);
+    }
     // ════════════ dorfLayout v5 — GRAPH-WACHSTUM + MAUER ════════════
     // prettier-ignore
     function dorfLayout(plan, ext, seed, H){
@@ -6321,7 +7779,7 @@
     if(platz.typ==='weg'){ const MS=AUSSTATTUNG.marktstand.tritt, rS=Math.hypot(MS.ex,MS.ez), zt=plan.schnitt||plan;
       const standFrei=(s)=>roads.every(rd=>{ if(zt.staedtisch&&(rd.w||0)<VERKEHR_GESETZ.breiteM) return true;   /*DER STAND STEHT NIE AUF DEM WEG (Welle SAMEN): im Dorf jeder Weg mit seiner Breite, in der Stadt die Trasse samt standTrasseM — bis hier stand der Stand des Dorfs ohne Frage; am Würfel je Los lief ein Hauptweg des Auto-Dorfs −4,−4 über den Platz, der GT stand nach 1,8 m vor dem Stand (gate:settlement O)*/ const P=rd.pts; for(let k=0;k+1<P.length;k++){ const A=P[k], B=P[k+1], dx=B.x-A.x, dz=B.z-A.z, L2=dx*dx+dz*dz; let t=L2>1e-9?((s.x-A.x)*dx+(s.z-A.z)*dz)/L2:0; t=t<0?0:t>1?1:t; if(Math.hypot(s.x-A.x-dx*t, s.z-A.z-dz*t)<rd.w/2+rS+(stadt?SD.standTrasseM:0)) return false; } return true; });   /*DER STAND STEHT NIE IN DER TRASSE (Leiter mensch.netz.verkehr): in der Stadt haelt sein Tritt (der Umkreis seines Kastens) jede Strasse ab `breiteM` frei — bis hier stand der mittlere Stand jeder Metropole auf der Achse der Strasse, die vom Markt nach Norden geht (0/10,2), und der linke 1,9 m neben ihr: ihre Spuren wichen ihm aus, bis eine Laterne die andere Seite sperrte (die Strecke fiel), oder die Strecke trug eine Enge am Markt*/
       const reihen=stadt&&SG.viertel.markt.dinge.find(q=>q.art==='marktstand');                 /*DER MARKT DER STADT traegt die Staende seiner Zeile: Reihen im Raster ueber dem Platz, ausser der Trasse (bis hier zwei bis drei Staende an festen Bruchteilen des Platzes)*/
-      if(reihen){ const [gx,gz]=reihen.rasterM; let zi=0;                                       /*je Reihe die Front (`th`) nach Norden oder Sueden: zwei Reihen stehen einander ueber ihrer Gasse gegenueber*/
+      if(reihen){ const [gx,gz]=reihen.rasterM; let zi=0; platz.gangM=SD.marktGangM;            /*je Reihe die Front (`th`) nach Norden oder Sueden: zwei Reihen stehen einander ueber ihrer Gasse gegenueber; der Platz traegt die halbe Breite seiner Gasse (`gangM`: das Marktkreuz der Ausstattung steht neben ihr)*/
         for(let z=platz.cz-platz.ez+SD.standRandM; z<=platz.cz+platz.ez-SD.standRandM+1e-6; z+=gz, zi++) for(let x=-PW+SD.standRandM; x<=PW-SD.standRandM+1e-6; x+=gx){ const s={x,z,th:zi%2?0:Math.PI}; if(staende.length<reihen.max&&Math.abs(z-platz.cz)>=SD.marktGangM&&standFrei(s)) staende.push(s); } }   /*die Gasse des Markts laengs seiner langen Achse bleibt frei (`marktGangM` beidseits der Mitte): wer auf dem Platz steht, sieht die Fassaden an seinen Enden — am Messort stadt fand die Pose des Orts sonst keinen Bau mit freier Sichtlinie (127 Bauten, 68 Hindernisse)*/
       else for(const s of [{x:-PW*0.45,z:sW/2+PD*0.45},{x:PW*0.45,z:sW/2+PD*0.55}].concat(nG>18?[{x:0,z:sW/2+PD*0.82}]:[])) if(standFrei(s)) staende.push(s); } }
   else brunnen.push({x:sW/2+2.4,z:sW/2+2.4});
@@ -6426,7 +7884,9 @@
     const anker=(A,r)=>{ if(!A) return null; for(const side of [1,-1]) curs.push({rd:A.rd, side, cur:Math.max(2.5,A.u-r*0.6)}); return {x:A.x,z:A.z,r}; };
     if(vLose('burg')) zug.burg=anker(anGasse(q=>H?H(q.x,q.z):Math.hypot(q.x,q.z)), SD.zugBurgM);
     const nHw=vLose('handwerk'), hx=Math.cos(plan.zugHandwerk)*Rw*SD.zugSeite, hz=Math.sin(plan.zugHandwerk)*Rw*SD.zugSeite;
-    if(nHw) zug.handwerk=anker(anGasse(q=>(zug.burg&&Math.hypot(q.x-zug.burg.x,q.z-zug.burg.z)<zug.burg.r+30)?-1e9:-Math.hypot(q.x-hx,q.z-hz)), Math.sqrt(nHw*SD.zugJeLosM2/Math.PI)); }
+    if(nHw) zug.handwerk=anker(anGasse(q=>(zug.burg&&Math.hypot(q.x-zug.burg.x,q.z-zug.burg.z)<zug.burg.r+30)?-1e9:-Math.hypot(q.x-hx,q.z-hz)), Math.sqrt(nHw*SD.zugJeLosM2/Math.PI));
+    const nTor=vLose('tor'), T0=tore[0];                                                    /*DIE WACHE AM TOR: ihr Viertel zieht an die Gasse, die dem ersten Torplatz (dem Ende der ersten Trasse) am naechsten liegt*/
+    if(nTor&&T0) zug.tor=anker(anGasse(q=>-Math.hypot(q.x-T0.cx,q.z-T0.cz)), Math.sqrt(nTor*SD.zugJeLosM2/Math.PI)); }
   // DER FRIEDHOF (das Viertel kirchhof): der Hof im Los der Kirche hinter ihr (`tryPlace` hält ihn frei wie ihren Grundriss) — ein
   // umzäunter Rasen in ihrer Flucht, in ihm die Gräber seiner Zeile in Reihen um den Mittelgang (`dinge`), der Zaun offen zur Kirche.
   const friedhof=(o,f)=>{ const F=SD.friedhof, zeile=SG.viertel.kirchhof.dinge.find(q=>q.art==='grabstein'), c=Math.cos(f.phi), s=Math.sin(f.phi);
@@ -6439,7 +7899,8 @@
     for(let lz=-f.ez+F.randM; lz<=f.ez-F.randM+1e-6; lz+=gz) for(let lx=-f.ex+F.randM; lx<=f.ex-F.randM+1e-6; lx+=gx){ if(k>=zeile.max||Math.abs(lx)<0.9) continue;   /*der Mittelgang*/
       const p=ecke(lx+(rf()-0.5)*0.3, lz+(rf()-0.5)*0.3); dinge.push({art:'grabstein', viertel:'kirchhof', x:p.x, z:p.z, th:f.phi+(rf()-0.5)*0.24}); k++; } };
   const folge=[...Array(n).keys()];
-  if(stadt) folge.sort((a,b)=>((plan.houses[a].viertel==='burg'&&plan.houses[a].rolle!=='scheune')?0:1)-((plan.houses[b].viertel==='burg'&&plan.houses[b].rolle!=='scheune')?0:1)||a-b);   /*der Herr baut zuerst: seine Lose nehmen den Berg, bevor die Stadt an ihn waechst*/
+  const vorweg=h=>h.rolle==='scheune'?2:h.viertel==='burg'?0:h.viertel==='tor'?1:2;
+  if(stadt) folge.sort((a,b)=>vorweg(plan.houses[a])-vorweg(plan.houses[b])||a-b);   /*der Herr baut zuerst: seine Lose nehmen den Berg, bevor die Stadt an ihn waechst; dann die Wache ihr Tor*/
   for(const i of folge){
     const g=plan.houses[i], wurf=losWurf(i);                                                 /*der Wuerfel des Loses (Scheunen-Stand, Zeiger-Wahl)*/
     if(g.rolle==='scheune'){
@@ -6524,11 +7985,14 @@
         mn=Math.min(mn,distPunktOBB(wx,wz,fo)); } if(Math.hypot(fcx,fcz)<Rw+3&&mn<1.5)ok=false; }
       if(ok) felder.push(fo); } }
   const mauer=walled?mauerRing(Rw, gatePts, rnd):null;
+  if(plan.ringFiel) for(const rg of ringGasse(plan.ringFiel, pl.filter(q=>q&&q.obb))) roads.push(rg);   /*DER GEFALLENE RING IST EIN WEG DES LAYOUTS (mensch.macht.wehrbau#3, `ringGasse`): er steht in der EINEN Wege-Liste, bevor Baum, Laterne, Mast, Wandlaterne, Brunnen und Saum sie lesen — bis hier haengte der Export ihn nach der Ausstattung an, und an 128 Exporten ab 1750 standen 242 Laternen und Baeume in seiner Fahrbahn*/
   let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;
   obbs.forEach(q2=>{ const o=q2.o, rr=Math.hypot(o.ex,o.ez); X0=Math.min(X0,o.cx-rr);X1=Math.max(X1,o.cx+rr);Z0=Math.min(Z0,o.cz-rr);Z1=Math.max(Z1,o.cz+rr); });
   roads.forEach(rd=>{ for(let u=0;u<=(rd.len||0);u+=DS){ const q=at(rd,u); X0=Math.min(X0,q.x-rd.w);X1=Math.max(X1,q.x+rd.w);Z0=Math.min(Z0,q.z-rd.w);Z1=Math.max(Z1,q.z+rd.w); } });
   if(mauer){ X0=Math.min(X0,-Rw-8);X1=Math.max(X1,Rw+8);Z0=Math.min(Z0,-Rw-8);Z1=Math.max(Z1,Rw+8); }
   feldwege.forEach(fw=>fw.pts.forEach(q=>{ X0=Math.min(X0,q.x-4);X1=Math.max(X1,q.x+4);Z0=Math.min(Z0,q.z-4);Z1=Math.max(Z1,q.z+4); }));
+  const wegAchse=roads.map(rd=>rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS));   /*DIE ACHSE JEDES WEGS, WIE DER EXPORT SIE TRAEGT — Baum und Laterne lesen sie*/
+  const wegNah=(P,x,z,h)=>{ for(let k=0;k+1<P.length;k++){ const A=P[k], B=P[k+1], dx=B.x-A.x, dz=B.z-A.z, L2=dx*dx+dz*dz; let t=L2>1e-9?((x-A.x)*dx+(z-A.z)*dz)/L2:0; t=t<0?0:t>1?1:t; if(Math.hypot(x-A.x-dx*t, z-A.z-dz*t)<h) return true; } return false; };
   const trees=[]; let tries=0;
   while(trees.length<Math.min(30,6+n)&&tries<520){ tries++; const wb=samenOrt('baum:'+tries);   /*JE VERSUCH SEIN STROM (Welle SAMEN): ein Haus, das rueckt, verwirft einen Versuch — die Wuerfe der uebrigen bleiben (bis hier zog jeder Versuch aus `rnd`, und ein verworfener verschob jeden Baum danach)*/
     let tx,tz;
@@ -6537,7 +8001,7 @@
     else { tx=X0-6+wb()*(X1-X0+12); tz=Z0-6+wb()*(Z1-Z0+12); }
     let ok=true;
     for(const q2 of obbs) if(distPunktOBB(tx,tz,q2.o)<1.2){ok=false;break;}
-    if(ok) for(const rd of roads){ for(let u=0;u<=(rd.len||0);u+=DS){ const q=at(rd,u); if(Math.hypot(tx-q.x,tz-q.z)<rd.w/2+0.9){ok=false;break;} } if(!ok)break; }
+    if(ok&&roads.some((rd,r)=>wegNah(wegAchse[r],tx,tz,rd.w/2+0.9)))ok=false;   /*DER BAUM MEIDET DEN WEG, WIE DER EXPORT IHN TRAEGT (`wegAchse`, die Achse der Laterne): bis hier fragte er nur die Punkte je DS bis `len` — der Baum stand mitten im langen Schluss-Stueck eines Wegs (14 m an 1/mittelalter@1900) und auf dem Punkt hinter `len`*/
     if(ok&&platzObb&&distPunktOBB(tx,tz,platzObb)<(platz&&platz.typ==='weg'?0.8:-1))ok=false;
     if(ok&&felder.some(f=>distPunktOBB(tx,tz,f)<0.8))ok=false;
     if(ok&&brunnen.some(b2=>Math.hypot(tx-b2.x,tz-b2.z)<3.5))ok=false;
@@ -6546,7 +8010,7 @@
     if(ok) trees.push({x:tx,z:tz,h:2.6+wb()*1.8}); }
   const laternen=[], marken=[];                                                               // LATERNEN-GESETZ: die moderne Stadt leuchtet; die Marken des Dorf-Lichts (jeder Meter Weg) liest die Wandlaterne (wandLaternen)
   const LATERNE_WAND=laterneWandM();   /*DIE LATERNE VOR DER WAND (K66): ihr Licht trifft keine Wand mit mehr als dem Doppelten der Gasse unter ihr — (h²+k²)/(d²+k²) ≤ 2, d ≥ 2,55 m; bis K66 stand sie 0,45 m vor dem Grundriss, die Giebelwand trug nachts das Sechsfache*/
-  const LATERNE_FUSS=AUSSTATTUNG.laterne.tritt.r, laterneWege=roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), h:wegRand(rd)})).concat(feldwege.map(fw=>({pts:fw.pts, h:fw.w/2}))); for(const wl of laterneWege) wl.K=wegKasten(wl.pts);   /*DER FUSS DER LATERNE (K66, Pruefung 2): ihr Tritt aus dem Rezept (AUSSTATTUNG laterne, der Blocker der Welt) und die Wege, wie der Export sie traegt — Strasse und Feldweg*/
+  const LATERNE_FUSS=AUSSTATTUNG.laterne.tritt.r, laterneWege=roads.map((rd,r)=>({pts:wegAchse[r], h:wegRand(rd)})).concat(feldwege.map(fw=>({pts:fw.pts, h:fw.w/2}))); for(const wl of laterneWege) wl.K=wegKasten(wl.pts);   /*DER FUSS DER LATERNE (K66, Pruefung 2): ihr Tritt aus dem Rezept (AUSSTATTUNG laterne, der Blocker der Welt) und die Wege, wie der Export sie traegt — Strasse und Feldweg*/
   const laterneImWeg=(x,z)=>laterneWege.some(wl=>{ const P=wl.pts, h=wl.h+LATERNE_FUSS; if(fernKasten(x,z,wl.K,h)) return false; for(let k=0;k+1<P.length;k++){ const A=P[k], B=P[k+1], dx=B.x-A.x, dz=B.z-A.z, L2=dx*dx+dz*dz; let t=L2>1e-9?((x-A.x)*dx+(z-A.z)*dz)/L2:0; t=t<0?0:t>1?1:t; if(Math.hypot(x-A.x-dx*t, z-A.z-dz*t)<h) return true; } return false; });
   let kreuzT=null; const laterneInKreuzung=(x,z)=>{ const VG=VERKEHR_GESETZ; if(!kreuzT){ const zt=plan.schnitt||plan; kreuzT=zt.staedtisch?verkehrsNetz({roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w})), feldwege},0,0,true).kreuzungen.filter(K=>!K.ende&&K.r>0):[]; }
     return kreuzT.some(K=>Math.hypot(x-K.x,z-K.z)<K.r+VG.halbM+VG.abbiegRandM+LATERNE_FUSS); };   /*DIE KREUZUNG DER TRASSEN TRAEGT KEINE LATERNE (Leiter mensch.netz.verkehr): in der Stadt (sie traegt Verkehr) ist jede Kreuzung des Netzes der Wagen (`verkehrsNetz` ueber den Wegen, wie der Export sie traegt, ohne Sperren) Fahrbahn bis zu ihrem Radius samt halbem Wagen und Abbiege-Rand — dort ziehen die Bogen der Abbieger, der Fuss bleibt draussen. Bis hier standen am Markt jeder Metropole Laternen 4,5–8,3 m von der Mitte der Kreuzung: an stadt-voll verbot das Gesetz 7 von 12 Abbiegern, in die Strecke einer Wende fuehrte keiner, 10 von 20 Wagen erreichten in 10 min kein Ziel*/
@@ -6555,27 +8019,24 @@
   const laterneQuer=(rd,q,fl)=>{ const lo=wegRand(rd)+LATERNE_FUSS; for(let o=Math.max(lo,rd.w/2+gehwegVon(plan,rd)+0.35); ; o=Math.max(lo,o-0.25)){ const x=q.x+fl*q.nx*o, z=q.z+fl*q.nz*o; if(laterneFrei(x,z)) return {x,z}; if(o<=lo) return null; } };   /*DER STAND QUER ZUR GASSE (K66): vom alten Stand 0,35 m hinter dem Gehweg in 0,25-m-Schritten bis an den Bordstein (der Fuss am Wegrand), nie in die Fahrbahn — bis K66-n4 rueckte er bis rd.w/4 an die Achse, 123/292 Laternen standen im Weg (der Spieler lief gegen den Mast); wo die Wand keinen Stand traegt, sucht der Weg weiter*/
   let R9L=30; for(const rd9 of roads) for(const q9 of rd9.pts){ const d9=Math.hypot(q9.x,q9.z); if(d9>R9L)R9L=d9; }   /*ZEITREISE-Referenz: der ECHTE Stadtradius (Strassen-Max), nicht Mauer-Rw — GEMESSEN 0 Gas*/
   const zeit=plan.schnitt||plan;                                                               /*das Licht gehoert dem Jahr des Schnitts: 1320 brennt keine Gaslaterne*/
-  if(zeit.staedtisch&&zeit.jahr>1850){ for(const rd of roads){ if(rd.gen>=2)continue;
-    for(let u=6, fl=1; u<(rd.len||0)-4; u+=DORF_NORM.laneiv-4+((u*7)%5), fl=-fl){ const q=at(rd,u);   /*laneiv KONSUMIERT: 13..17 byte-gleich (laneiv-4 == 13)*/
-      const lq=laterneQuer(rd,q,fl), lx2=lq?lq.x:0, lz2=lq?lq.z:0;
-      let ok=!!lq;
-      if(!ok) marken.push({x:q.x,z:q.z});   /*WO DIE WAND KEINEN MAST TRAEGT, TRAEGT SIE DAS LICHT (w28-stadt-grammatik): hinter dem Gehweg der Fahrstrasse (`wegRand`) fehlt dem Mast vor der Bauflucht der Abstand zur Wand (LATERNE_WAND) — sein Stand faellt, und bis hier fiel sein Licht mit: die Stadt legte keine Marke (nur das Dorf), `wandLaternen` hing nichts auf. O-Akt gate:settlement „dorf 7 18 gruenderzeit“: 10 brennende Quellen -> 5, in der Gasse 5 sichtbar -> 2 (Soll 4). Jetzt ist der gefallene Stand eine Marke des Lichts: die naechste Hauswand traegt dort die Wandlaterne (LICHT_MARKE_M wie im Dorf), der Takt der Strasse bleibt*/
-      if(ok&&laternen.some(l=>Math.hypot(lx2-l.x,lz2-l.z)<9))ok=false;
-      if(ok){ const dL=Math.min(1, Math.hypot(lx2,lz2)/(R9L*0.80));                          /*LATERNEN-ZEITREISE: jede Laterne liest das JAHR ihres Rings — Gas im Altkern, Elektro am Saum*/
-        const R0=globalThis.__ring; const rj=(R0&&R0.ringe)? (R0.gr0+(plan.jahr-R0.gr0)*Math.pow(dL,0.82)) : plan.jahr;
-        const gasB=(rj<1895) && (plan.jahr<1930 || dL<0.45);                                /*NACHRUEST-WELLE: ab 1930 elektrifiziert die Moderne von AUSSEN herein — der Altkern behaelt sein Gaslicht (Berlin-Wahrheit)*/
-        laternen.push({x:lx2,z:lz2,th:Math.atan2(-fl*q.nz,-fl*q.nx),gas:gasB}); } } } }
-  else { /*DAS DORF-LICHT (K10, Auge 13.10.: das Start-Dorf trug 0 Laternen, die Nacht war ohne ein Licht): jede Laterne vor einer Wand wie in der Stadt (kein Grundriss, 9 m Abstand, nicht am Brunnen) — eine am Platz, eine an jedem Weg-Knoten (Grad ≥ 3), laengs jedes Wegs eine je DORF_LICHT_WEG m*/
-    const DORF_LICHT_WEG=25;
-    const setz=(x,z,th)=>{ if(!laterneFrei(x,z)) return false;
-      if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<9)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)) return false; laternen.push({x,z,th,gas:true}); return true; };
-    const amWeg=(rd,u,fl)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx)); };
-    if(platz) [[0.25,0],[-0.25,0],[0,0.7],[0,-0.7]].some(([fx,fz])=>setz(platz.cx+fx*platz.ex, platz.cz+fz*platz.ez, 0));
-    const grad=new Array(G.nodes.length).fill(0); for(const rd of roads){ grad[rd.a]++; grad[rd.b]++; }
-    for(const rd of roads){ const L=rd.len||0; for(const [ende,k] of [[0,rd.a],[1,rd.b]]){ if(grad[k]<3) continue; for(let du=2; du<=Math.max(2,Math.min(8,L/2)); du+=1){ const u0=ende?Math.max(0,L-du):Math.min(L,du); if(amWeg(rd,u0,1)||amWeg(rd,u0,-1)) break; } } }   /*der Knoten sucht seinen Stand bis 8 m in den Weg hinein (K66: vor der Wand fand er ihn 2 m vom Knoten selten)*/
-    for(const rd of roads){ const L=rd.len||0; for(let um=0; um<=L; um+=1){ const mq=at(rd,um); marken.push({x:mq.x,z:mq.z}); }   /*DIE MARKE (K66-2 N1): JEDER Meter des Wegs — wandLaternen haengt nach dem Snap eine Laterne an die naechste Hauswand, wo kein Licht in LICHT_MARKE_M brennt (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND, nur der Bordstein frei, und die Luecke zwischen zwei Masten); bis N1 je 25 m eine Marke, zwischen ihnen blieb die Wand der Gasse schwarz (nacht-wand 69 %)*/
-      for(let u=DORF_LICHT_WEG/2, fl=1; u<L; u+=DORF_LICHT_WEG, fl=-fl){
-      for(let du=0; du<=DORF_LICHT_WEG/2-1; du+=1){ if((u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)))) break; } } } }
+  const lichtKlasse=zeit.staedtisch?LICHT_KLASSE.stadt:LICHT_KLASSE.dorf, LGl=LICHT_GESETZ.laterne;   /*DIE KLASSE DES ORTS (nacht-licht-klasse, EN 13201-2): die Klasse folgt dem Gebrauch des Wegs, nie dem Jahr — die Stadt P2, das Dorf P5 (`lichtFlaecheM2`); das Jahr waehlt nur Gas oder Strom (`gasAm`). Bis hier lief die Stadt vor 1850 (stadt-voll, „dorf 7 300“: 1238) den Pfad des Dorfs*/
+  for(const rd of roads){ const w=2*wegRand(rd), s=lichtFlaecheM2(LGl,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w)/w; rd.licht=s; }   /*DER ABSTAND JE WEG (nacht-licht-klasse): der Mast steht mit dem Fuss am Wegrand, sein Streifen reicht ueber die Breite des Wegs (`wegRand` beidseits, an der Trasse samt Gehweg): s = Φ·U·MF ÷ (Ē·w). Bis hier 13–17 m in der Stadt (nur Trasse und Hauptweg), 25 m im Dorf*/
+  const gasAm=(x,z)=>{ if(!(zeit.staedtisch&&zeit.jahr>1850)) return true; const dL=Math.min(1, Math.hypot(x,z)/(R9L*0.80));   /*LATERNEN-ZEITREISE: jede Laterne liest das JAHR ihres Rings — Gas im Altkern, Elektro am Saum*/
+    const R0=globalThis.__ring; const rj=(R0&&R0.ringe)? (R0.gr0+(plan.jahr-R0.gr0)*Math.pow(dL,0.82)) : plan.jahr;
+    return (rj<1895) && (plan.jahr<1930 || dL<0.45); };                                         /*NACHRUEST-WELLE: ab 1930 elektrifiziert die Moderne von AUSSEN herein — der Altkern behaelt sein Gaslicht (Berlin-Wahrheit)*/
+  const MSl=AUSSTATTUNG.marktstand.tritt, standR=Math.hypot(MSl.ex,MSl.ez)+LATERNE_FUSS;
+  const setz=(x,z,th,frei)=>{ if(!laterneFrei(x,z)) return false;   /*DER STAND (Stadt und Dorf): vor der Wand, neben dem Weg, nicht am Brunnen, nicht im Marktstand, und keine Laterne naeher als die halbe Weite ihres Lichts (`frei`; bis hier 9 m fuer jede)*/
+    if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR)) return false; laternen.push({x,z,th,gas:gasAm(x,z)}); return true; };
+  const amWeg=(rd,u,fl)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), rd.licht/2); };
+  if(platz){ const sP=Math.sqrt(lichtFlaecheM2(LGl,lichtKlasse,-Infinity,Infinity)), nx=Math.ceil(2*platz.ex/sP), nz=Math.ceil(2*platz.ez/sP), gx=2*platz.ex/nx, gz=2*platz.ez/nz, rZ=Math.min(gx,gz)/2;   /*DAS RASTER DES PLATZES (nacht-licht-klasse): je Zelle der Flaeche einer Leuchte (U der Ebene, die Haelfte ihres Stroms) EINE Laterne, ihr Stand der freie naechst der Mitte der Zelle — bis hier trug das Dorf eine am Platz, die Stadt keine (stadt-voll 34 × 22 m: Ē 4,2 lx)*/
+    for(let i=0;i<nx;i++) for(let k=0;k<nz;k++){ const x0=platz.cx-platz.ex+gx*(i+0.5), z0=platz.cz-platz.ez+gz*(k+0.5); let ok=false;
+      for(let r=0; !ok&&r<=rZ; r+=0.5) for(let a=0; !ok&&a<(r?8:1); a++) ok=setz(x0+r*Math.cos(a*Math.PI/4), z0+r*Math.sin(a*Math.PI/4), 0, rZ); } }
+  const grad=new Array(G.nodes.length).fill(0); for(const rd of roads){ grad[rd.a]++; grad[rd.b]++; }
+  for(const rd of roads){ const L=rd.len||0; for(const [ende,k] of [[0,rd.a],[1,rd.b]]){ if(grad[k]<3) continue; for(let du=2; du<=Math.max(2,Math.min(8,L/2)); du+=1){ const u0=ende?Math.max(0,L-du):Math.min(L,du); if(amWeg(rd,u0,1)||amWeg(rd,u0,-1)) break; } } }   /*der Knoten sucht seinen Stand bis 8 m in den Weg hinein (K66: vor der Wand fand er ihn 2 m vom Knoten selten)*/
+  for(const rd of roads){ const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
+    for(let u=s/2, fl=1; u<L; u+=s, fl=-fl){ const mq=at(rd,u); let ok=laternen.some(l=>Math.hypot(l.x-mq.x,l.z-mq.z)<=s/2);   /*das Feld, in dessen Mitte schon ein Licht naeher als s ÷ 2 brennt (der Platz, der Knoten, der kreuzende Weg), traegt kein zweites*/
+      for(let du=0; !ok&&du<=s/2-1; du+=1) ok=(u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du>0&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)));
+      if(!ok) marken.push({x:mq.x,z:mq.z,r:s/2}); } }
   const sp=at(roads[0],Math.min(roads[0].len||8,8));
   const nzyk=roads.length-(G.nodes.length+sack-1);                                           // Zyklen = E − V + 1 (zusammenhängend)
   let viertel=null, lage=null;
@@ -6585,7 +8046,7 @@
     plan.houses.forEach((h,i)=>{ const q=pl[i]; if(h.viertel&&q&&q.obb&&Math.abs(q.obb.cz)<5000) (V[h.viertel]=V[h.viertel]||[]).push(q.obb); });
     viertel=Object.keys(V).map(rolle=>{ const L=V[rolle], x=L.reduce((a,o)=>a+o.cx,0)/L.length, z=L.reduce((a,o)=>a+o.cz,0)/L.length;
       return {rolle, x, z, r:L.reduce((a,o)=>Math.max(a,Math.hypot(o.cx-x,o.cz-z)+Math.hypot(o.ex,o.ez)),0), lose:L.length}; }); }
-  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined})),   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
+  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined})),   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
           feldwege, platz, brunnen, fences, felder, staende, spawn:{x:sp.x,z:sp.z}, trees, jitAmp, DS, mauer,
           laternen, marken, laterneNeben, wegRand,
           graph:{nV:G.nodes.length+sack, nE:roads.length, zyklen:Math.max(0,nzyk)},
@@ -6744,6 +8205,7 @@
     //    (MASSNUR, LOD1F) einmal bauen, Hülle vermessen, sofort entsorgen.
     //    B trägt die Sonden-Identität (q am Ursprung, hofGap 2.5). ──
     function massBau(p) {
+        var kisten = massKistenStand();
         var mass = stapelBau(Object.assign({}, p, { nur: MASSNUR, __nurMass: true }), LOD1F);
         var bx = koerperHuelle(mass.g);
         var B = {
@@ -6776,6 +8238,7 @@
         mass.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
+        massKistenZurueck(kisten); // die Gruppe ist gelesen: ihre Kisten dienen dem nächsten Bau
         return B;
     }
 
@@ -6801,6 +8264,7 @@
             fp: fpVon(plan.H),
             masse: masseVon(plan),
             grund: grundVon(plan), // das Grund-Datum (S4) — byte-gleich dem Mass-Bau wie die Massen
+            raum: raumVon(plan, p && p.col), // das Raum-Licht (w28-innenlicht) — die Decken der Stufe 3 tragen es wie die des Mass-Baus
             hofGap: 2.5,
             meshes: [],
         };
@@ -6917,10 +8381,11 @@
             T = (st && st.topH && st.topH.licht) || [];
         // jede Öffnung EINMAL: die Liste des Baus (`licht`, der Aufsatz des Stapels um `off` gehoben) und die des Fern-Fensters
         // (die ferne Stufe schneidet keine Löcher, sie trägt ihre Öffnungen dort) nennen dieselbe Öffnung an derselben Stelle
+        // — das Glas trägt seinen Würfel mit (`schlaf`, `fensterSchlaeft`: gefragt, wo der Bau `glas` oder `glasdunkel` wählt)
         var auf = function (a, dy, glas) {
             for (var k = 0; k < o.length; k++)
                 if (o[k].perp === a.perp && Math.abs(o[k].cx - a.cx) < 0.3 && Math.abs(o[k].cz - a.cz) < 0.3 && Math.abs(o[k].cy - a.cy - dy) < 0.6) return;
-            o.push({ cx: a.cx, cy: a.cy + dy, cz: a.cz, w: a.w, h: a.h, perp: a.perp, glas: glas });
+            o.push({ cx: a.cx, cy: a.cy + dy, cz: a.cz, w: a.w, h: a.h, perp: a.perp, glas: glas, schlaf: !!a.schlaf });
         };
         for (var i = 0; i < (H.licht || []).length; i++) auf(H.licht[i], 0, H.licht[i].glas);
         for (i = 0; i < T.length; i++) auf(T[i], off, T[i].glas);
@@ -7024,6 +8489,49 @@
         }
         return d;
     }
+    // DIE FENSTER DES LICHTS (nacht-fenster-glas, additiv, must-ignore — die EINE Formel): je WACHES Glas der Öffnungen des Raums
+    // (`raumVon`: das Glas, dessen Würfel `fensterSchlaeft` beim Bau `glas` wählte — dasselbe Glas, das nach LICHT_GESETZ.fenster
+    // glüht) die Mitte, Breite und Höhe der Scheibe und die Normale seiner Wand nach außen [cx, cy, cz, w, h, nx, nz], haus-lokal
+    // auf dem Raster. Die Wand ist die des EINEN Körpers mit Raum (`FENSTER_KOERPER`), an dessen Grundriss-Kante das Fenster
+    // zwischen Fuß und Dach sitzt (`_anKoerper`, die Kante des Raum-Lichts; der Rundbau radial) — die Normale zeigt von seiner Mitte
+    // weg (das Hof-Fenster in den Hof, die Stufe der Terrasse von ihr fort). Sitzt es an zwei Körpern, steht es in der Wand zwischen
+    // ihnen und sieht keine Gasse: keine Zeile. Die Reihe nach Lage (cy, cx, cz): jede Stufe nennt dasselbe Fenster an derselben
+    // Stelle der Zeile. Leser: die Hülle jeder Stufe (`buildInstance`: `__huelle.fenster`) und mit ihr der Licht-Takt des Wirts —
+    // jedes wache Fenster ist eine Leuchtquelle seines Datums (`_leuchtQuellen`, Lambert vor der Wand in der Licht-Karte).
+    // Das Band: die Leuchtdichte erleuchteter Fenster eines Wohnblocks im Mittel 6 cd/m² bei 1,44 m² (Novák, CIE x051 2025) — das Glas trägt 8.
+    var FENSTER_KOERPER = { haupt: 1, anbau: 1, fluegel: 1, hofarm: 1, turm: 1, rund: 1, gaube: 1, stufe: 1 };
+    function fensterZeile(raum, masse) {
+        var z = [],
+            O = (raum && raum.oeffnungen) || [],
+            M = masse || [];
+        for (var i = 0; i < O.length; i++) {
+            var o = O[i];
+            if (!o.glas || o.schlaf) continue;
+            var an = null,
+                n = 0;
+            for (var j = 0; j < M.length; j++) {
+                var m = M[j];
+                if (!FENSTER_KOERPER[m.art] || !isFinite(m.x0) || !isFinite(m.z0)) continue;
+                var dach = Math.max(m.eY || -Infinity, m.rY || -Infinity, m.y1 || -Infinity, m.yLow || -Infinity, m.yHigh || -Infinity);
+                if (_anKoerper(m, dach, o)) ((an = m), n++);
+            }
+            if (n !== 1) continue;
+            var mx = (an.x0 + an.x1) / 2,
+                mz = (an.z0 + an.z1) / 2,
+                nx = 0,
+                nz = 0;
+            if (an.art === "rund" && an.rad > 0) {
+                var l = Math.sqrt((o.cx - mx) * (o.cx - mx) + (o.cz - mz) * (o.cz - mz)) || 1;
+                nx = (o.cx - mx) / l;
+                nz = (o.cz - mz) / l;
+            } else if (o.perp === "x") nx = o.cx >= mx ? 1 : -1;
+            else nz = o.cz >= mz ? 1 : -1;
+            z.push([_hr(o.cx), _hr(o.cy), _hr(o.cz), _hr(o.w), _hr(o.h), _hr(nx), _hr(nz)]);
+        }
+        return z.sort(function (a, b) {
+            return a[1] - b[1] || a[0] - b[0] || a[2] - b[2] || a[5] - b[5] || a[6] - b[6];
+        });
+    }
     // KAMIN-RAUCH (.108): Solo-Haus-Spitze aus massBau-AABB (exportSettlement-Formel).
     // null wenn kein chimney (ROUND/modern/kuppel) — Host fail-closed.
     function chimneyTipFromParams(p) {
@@ -7083,11 +8591,13 @@
         var hp = stufe0Param(p);
         hp.nur = Object.assign({}, SOLIDLOS, hp.nur);
         hp.__nurMass = true;
+        var kisten = massKistenStand();
         var st = stufe0Bau(hp);
         var z = { fest: solidZeile(st), strahl: solidZeile(st, "strahl") };
         st.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
+        massKistenZurueck(kisten);
         return z;
     }
     function buildStufe(p, stufe) {
@@ -7145,7 +8655,10 @@
             geoms.__strahl = solidZeile(st, "strahl"); // der Leib des Strahls (das Geländer), dieselbe Form
             geoms.__kamin = { spitze: kaminSpitze(st.H && st.H.chimney) }; // die Spitze des Stapels (≡ massBau, die Hülle trägt sie)
             geoms.__tuer = tuerZeile(st.H && st.H.dims); // die Tür-Zeile des Baus (≡ exportSettlement, die Hülle trägt sie)
-            geoms.__decken = deckenZeile(masseVon(st), raumVon(st, p.col)); // die Decken der Körper samt ihrem Raum-Licht (≡ der Mass-Bau der Stufen 1/2, die Hülle trägt sie)
+            var raum0 = raumVon(st, p.col),
+                masse0 = masseVon(st);
+            geoms.__decken = deckenZeile(masse0, raum0); // die Decken der Körper samt ihrem Raum-Licht (≡ der Mass-Bau der Stufen 1/2, die Hülle trägt sie)
+            geoms.__fenster = fensterZeile(raum0, masse0); // die wachen Fenster (≡ jede Stufe, die Hülle trägt sie)
             bakeLOD(st.g, p.col, geoms, 0, true); // LÜCKENLOS: alles=true (Kopf, Stufen-Wahrheit 0)
             st.g.traverse(function (o) {
                 if (o.geometry) o.geometry.dispose();
@@ -7159,7 +8672,13 @@
             // Bis hier trug sie keine: jenseits der Mesh-Zone stellte der Wirt vier Wände aus der Tür-Zeile auf (seine Kern-Hülle),
             // an jedem Haus des Dorfs 7–10 Solids am Boden bis 0,73 m daneben, am Hof-Haus 60 bis 9,07 m — kam die Hülle der
             // gezeigten Stufe, rückten die Stände der Bewohner um 0,3–2,9 m (28 Stände während einer Zählung am Start-Dorf).
-            geoms = wurfVon(planBau(p));
+            // DIE DECKEN AUCH FERN (wind-boee-haus, additiv, must-ignore): die Hülle JEDER Stufe trägt sie (`deckenZeile`) — bis hier
+            // trug die Stufe 3 keine, der Schatten am Ort des Wirts (`_hausSchatten`) sah das ferne Haus nicht (25 von 40 Häusern
+            // der Wiese); dieselbe Zeile wie die Stufen 1/2, 64 von 64 Häusern byte-gleich, das Gitter der Stufe byte-gleich.
+            var P3 = planBau(p);
+            geoms = wurfVon(P3);
+            geoms.__decken = deckenZeile(P3.masse, P3.raum);
+            geoms.__fenster = fensterZeile(P3.raum, P3.masse);
             var hs3 = hausSolids(p);
             geoms.__solids = hs3.fest;
             geoms.__strahl = hs3.strahl;
@@ -7174,6 +8693,7 @@
             geoms.__kamin = { spitze: kaminSpitze(B.chimney) };
             geoms.__tuer = tuerZeile(B.dims);
             geoms.__decken = deckenZeile(B.masse, B.raum);
+            geoms.__fenster = fensterZeile(B.raum, B.masse);
         }
         return geoms;
     }
@@ -7306,6 +8826,13 @@
         // DER KAMIN REIST MIT DER HÜLLE (B3c, additiv, must-ignore): die Spitze des gebauten Hauses, haus-lokal auf dem Raster
         // (`kamin` [x, y, z], null = kein Kamin) — der Wirt baut kein Haus im Haupt-Faden, um sie zu finden (`_hausHuelleSetzen`).
         // Ebenso die Tür-Zeile (`tuer`, bauen.K5, null = keine Haustür): was der Slot des Dorfs aus dem Export bringt.
+        if (g.userData.__huelle && gm.__decken) g.userData.__huelle.decken = gm.__decken; // jede Stufe, auch die 3 (ohne Kamin-Zeile)
+        // DIE DECKUNG REIST MIT DER HÜLLE (regen-dach, additiv, must-ignore): der Stoff des Dachs (`deckungVon`, die EINE Quelle, die
+        // HAUS malt) — der Regen am Ohr klingt nach ihm (klang `regenDach`, der Wirt `_dachAmOhr`)
+        if (g.userData.__huelle) g.userData.__huelle.deckung = deckungVon(p);
+        // DIE WACHEN FENSTER REISEN MIT DER HÜLLE (nacht-fenster-glas, additiv, must-ignore): je Fenster [cx, cy, cz, w, h, nx, nz]
+        // (`fensterZeile`), jede Stufe dieselbe Zeile — der Licht-Takt des Wirts liest sie (`_fensterVon`)
+        if (g.userData.__huelle && gm.__fenster) g.userData.__huelle.fenster = gm.__fenster;
         if (g.userData.__huelle && gm.__kamin) {
             var ks = gm.__kamin.spitze;
             g.userData.__huelle.kamin = ks ? _hr3([ks.x, ks.y, ks.z]) : null;
@@ -7373,14 +8900,25 @@
     // Szene (physicallyCorrectLights).
     // DIE LICHTSTÄRKE, EINE GRÖSSE (nacht-lichter): jede Leuchte trägt GENAU EINE Zahl ihres Lichts — `cd` die Lichtstärke in
     // Candela (≙ lx in 1 m nach dem Abfall der Zeile, cd · (1 + kern²)/(d² + kern²)): das Herdfeuer 10,2 (3,5 lx in 2 m, das Band
-    // 2–5 lx des Nordstern-Solls; Hypothese mit Band, kein Messwert eines Holzfeuers), die Laterne 25,7 (2 lx am Boden unter 3,6 m,
-    // das Band 2–5 lx der Gasse; ein Gas-Brenner trägt 10–30 cd). Alles andere Licht der Leuchte FOLGT aus ihr: der leuchtende
+    // 2–5 lx des Nordstern-Solls; Hypothese mit Band, kein Messwert eines Holzfeuers). DIE LATERNE TRÄGT IHREN LICHTSTROM
+    // (nacht-gasse-licht): `lm`, die Zahl, die ihre Quelle misst — die Lichtstärke FOLGT als Kugel des Gesetzes, cd = lm ÷ 4π
+    // (`lichtStaerkeCd`). 2 000 lm: vier Gasglühkörper (Auer) zu je etwa 500 lm, die Aufsatzleuchte auf dem Mast (Band: Marx,
+    // Vortrag „Allgemeine Lichttechnik“, mx-electronic MX-IfLi — „Der Lichtstrom eines Gasglühkörpers beträgt etwa 500 lm“, die
+    // sechsflammige Leuchte 3 000 lm bei 1,83 kW Gas; Berlins Gasleuchten tragen 4, 6 oder 9 Glühkörper, Senatsverwaltung UVK,
+    // Öffentliche Beleuchtung) → 159,2 cd: unter dem Mast 12,3 lx, längs der Gasse des Dorfs (bis nacht-licht-klasse ein Mast je 25 m; der Abstand folgt jetzt der Klasse, `LICHT_KLASSE`)
+    // im Mittel Ē = 2·cd ÷ (Abstand · Höhe) = 3,5 lx, in der Mitte zwischen zwei Masten 0,52 lx — EN 13201-2:2015 Tab. 3 P5
+    // (Ē 3 lx, Emin 0,6 lx; P1–P6: 15 · 10 · 7,5 · 5 · 3 · 2 lx). Bis nacht-gasse-licht trug sie 25,7 cd (ein offener Gas-Brenner,
+    // 10–30 cd; 323 lm): 2 lx unter dem Mast, im Dorf Ē 0,57 lx — unter P6, die Gasse am Leser der Nacht (karte2.erleben.bild.nacht#2,
+    // GTX, Dorf dritte Person) 4,7–6,5 EV unter dem Band. Der Farbort bleibt der des Nordstern-Solls (1 900 K); der Glühkörper
+    // derselben Quelle misst 2 983 K — offen. Alles andere Licht der Leuchte FOLGT aus der Lichtstärke: der leuchtende
     // Leib (Fläche = cd ÷ `FEUER_LEUCHTDICHTE`, `lichtFlammeM`), das Glas des Kopfs (eine Scheibe, von innen beleuchtet: Leuchtdichte
     // = `glasStreu` · E ÷ π mit E = cd · cos θ ÷ (r² + kern²) je Ecke, `laterneGlasTon` · `laterneGlasJeLuma`), die Wandlaterne (dieselbe Leuchte am Arm).
     // Bis nacht-lichter trug jede Zeile daneben die Zahl des Labors (`staerke` 1 / 19) und der Kopf eine eigene Leuchtdichte (`cdM2`
     // 640, flach über das ganze Glas — nachts 2 100-mal Bild-Weiß: das Glas stand als ein Fleck Orange), die Wandlaterne 3,6 cd
     // mit einem Kern von 2,74 m. `cdM2` bleibt NUR das Fenster: die Leuchtdichte eines erleuchteten Raums hinter Glas (8 cd/m²:
-    // Hypothese „Raum im Licht einer Flamme hinter Glas", 50 lx auf heller Wand ÷ π) — eine Fläche, keine Quelle im Pool. `schaltet`:
+    // Hypothese „Raum im Licht einer Flamme hinter Glas", 50 lx auf heller Wand ÷ π; das Band der Messung: Novák, CIE x051 2025 — ein
+    // erleuchtetes Fenster eines Wohnblocks im Mittel 6 cd/m² bei 1,44 m²) — eine Fläche, keine Quelle im Pool: je wachem Glas
+    // (`fensterZeile`) trägt die Welt ihr Licht als Lambert-Fläche in der Licht-Karte (`_fensterLicht`, nacht-fenster-glas). `schaltet`:
     // der Zeitplan `zeit` ist ein SCHALTPLAN (der Anteil brennender Quellen je Tageszeit, auf seinen größten Wert bezogen) — ohne
     // `schaltet` trägt `zeit` nur die Belichtung des Labors (das Herdfeuer brennt bei Tag und Nacht mit derselben Lichtstärke).
     // Leser: die Welt (`_leuchtStaerke`, `_leuchtTakt`: Wert ÷ die Einheit der EINEN Skala) und das Labor (geeicht am Herdfeuer).
@@ -7397,18 +8935,26 @@
     var LICHT_GESETZ = {
         feuer: { kelvin: 2000, cd: 10.2, zeit: { mittag: 1.6, morgen: 1.6, abend: 2.2, nacht: 45 }, reichweiteM: 9, abfall: 2, kernM: 0.76, hoeheM: 0.35, flacker: { amp: 0.18, hz: [6.3, 9.7] } },
         fenster: { kelvin: 2800, cdM2: 8, schaltet: true, zeit: { mittag: 0, morgen: 0, abend: 0.42, nacht: 0.85 } },
-        laterne: { kelvin: 1900, cd: 25.7, glasStreu: 0.05, schaltet: true, abfall: 2, hoeheM: 3.6, zeit: { mittag: 0, morgen: 0, abend: 1, nacht: 1 } },
+        laterne: { kelvin: 1900, lm: 2000, glasStreu: 0.05, schaltet: true, abfall: 2, hoeheM: 3.6, zeit: { mittag: 0, morgen: 0, abend: 1, nacht: 1 } },
     };
+    // DIE LICHTSTÄRKE AUS DEM LICHTSTROM (nacht-gasse-licht): die Leuchte des Gesetzes strahlt nach allen Seiten gleich (`lichtAbfall`
+    // kennt keine Richtung) — ihr Lichtstrom verteilt sich auf die Kugel, cd = lm ÷ 4π, auf ein Zehntel gerundet.
+    function lichtStaerkeCd(L) {
+        return Math.round((10 * L.lm) / (4 * Math.PI)) / 10;
+    }
+    LICHT_GESETZ.laterne.cd = lichtStaerkeCd(LICHT_GESETZ.laterne);
     // DIE FLAMME EINER LEUCHTE (nacht-lichter): ihr leuchtender Leib als Scheibe der Fläche cd ÷ `FEUER_LEUCHTDICHTE` — der Halbmesser ist
-    // der Kern ihres Abfalls (`lichtAbfall`). Die Laterne: 25,7 cd ÷ 15 000 cd/m² = 17 cm², Halbmesser 2,3 cm (bis nacht-lichter
-    // stand der Kern als eigene Zahl 0,1 m daneben). Das Herdfeuer trägt sein Glutbett als Kern (Ø 0,76 m, klang bettRefM).
+    // der Kern ihres Abfalls (`lichtAbfall`). Die Laterne: 159,2 cd ÷ 15 000 cd/m² = 106 cm², Halbmesser 5,8 cm (bis nacht-gasse-licht
+    // 25,7 cd, 2,3 cm; bis nacht-lichter stand der Kern als eigene Zahl 0,1 m daneben). Das Herdfeuer trägt sein Glutbett als Kern
+    // (Ø 0,76 m, klang bettRefM).
     function lichtFlammeM(L) {
         return Math.round(1000 * Math.sqrt(L.cd / (Math.PI * FEUER_LEUCHTDICHTE))) / 1000;
     }
     LICHT_GESETZ.laterne.kernM = lichtFlammeM(LICHT_GESETZ.laterne);
     // DIE REICHWEITE FOLGT AUS DER LICHTSTÄRKE (nacht-lichter): der Abstand, in dem die Leuchte waagrecht unter ihr noch ein Achtel
     // des Vollmonds trägt (`LICHT_SCHWELLE_LX` 0,0325 lx, der Vollmond im Zenit 0,26 lx) — darunter trägt sie kein Pixel, das der
-    // Mond nicht trägt. Die Laterne: √(25,7 · (1 + k²) ÷ 0,0325) = 28,1 m (bis nacht-lichter die eigene Zahl 12 m: der Kreis des
+    // Mond nicht trägt. Die Laterne: √(159,2 · (1 + k²) ÷ 0,0325) = 70,1 m (bis nacht-gasse-licht 28,1 m aus 25,7 cd; bis
+    // nacht-lichter die eigene Zahl 12 m: der Kreis des
     // Lichts brach 12 m vom Mast hart ab, die Gasse zwischen zwei Masten in 24 m stand schwarz). Das Herdfeuer trägt seine Reichweite
     // aus dem Labor (sein Schaltplan hebt es nachts ×45 — aus der Stärke folgten 119 m).
     var LICHT_SCHWELLE_LX = 0.0325;
@@ -7429,6 +8975,33 @@
         aus.armM = a;
         return aus;
     })(LICHT_GESETZ.laterne, 2.8, 0.4);
+    // DIE BELEUCHTUNGSKLASSE (nacht-licht-klasse): der Abstand der Laternen FOLGT aus dem Licht, das der Weg tragen soll, nie aus
+    // einer Zahl je Ort. Das Soll ist die mittlere waagrechte Beleuchtungsstärke Ē der Klasse (EN 13201-2:2015 Tab. 3, Fußgänger und
+    // langsamer Verkehr, P1–P6: Ē 15 · 10 · 7,5 · 5 · 3 · 2 lx, dazu E_min 3 · 2 · 1,5 · 1 · 0,6 · 0,4 lx, beides gewartet): Weg und Platz der Stadt P2, der Weg des Dorfs P5. Die Fläche je Leuchte
+    // ist die Lichtstrom-Methode, A = Φ · U · MF ÷ Ē (Φ = `lm`; MF der Wartungsfaktor 0,8 der Planung, CIE 154:2003). U, der Anteil
+    // ihres Stroms auf der Fläche, folgt aus der Leuchte selbst: sie strahlt nach allen Seiten gleich (cd = lm ÷ 4π), auf den Streifen
+    // quer [x1, x2] vor ihrem Fuß fällt in der Höhe h der Keil (atan(x2 ÷ h) − atan(x1 ÷ h)) ÷ 2π, auf die ganze Ebene die Hälfte. Der
+    // Weg der Breite w: Abstand s = A ÷ w; der Platz: das Raster √A. Leser: die Laternen des Plans (Mast, Raster des Platzes, die
+    // Marke der Wandlaterne je Feld s, ihre Weite s ÷ 2) und gate:settlement DORF-LICHT (rechnet s selbst nach). Bis hier stand der Abstand als Zahl je Ort: die Stadt 13–17 m
+    // (`laneiv`) nur an Trasse und Hauptweg, das Dorf 25 m, die Marke der Wand 10 m, der Platz der Stadt ohne eigene Laterne —
+    // am Plan 7 300 Ē 3,6–5,2 lx in den Wegen, 4,2 lx am Platz (P4–P5), die Gasse stadt-voll third 1,73 EV unter dem Band.
+    var LICHT_KLASSE = Object.freeze({
+        P1: Object.freeze({ e: 15, min: 3 }),
+        P2: Object.freeze({ e: 10, min: 2 }),
+        P3: Object.freeze({ e: 7.5, min: 1.5 }),
+        P4: Object.freeze({ e: 5, min: 1 }),
+        P5: Object.freeze({ e: 3, min: 0.6 }),
+        P6: Object.freeze({ e: 2, min: 0.4 }),
+        stadt: "P2",
+        dorf: "P5",
+        wartung: 0.8,
+    });
+    function lichtNutzung(L, x1, x2) {
+        return (Math.atan(x2 / L.hoeheM) - Math.atan(x1 / L.hoeheM)) / (2 * Math.PI);
+    }
+    function lichtFlaecheM2(L, klasse, x1, x2) {
+        return (L.lm * lichtNutzung(L, x1, x2) * LICHT_KLASSE.wartung) / LICHT_KLASSE[klasse].e;
+    }
     // DIE LICHTFARBE einer Farbtemperatur (K11b): der Planck-Ort (Kim, Kang et al. 2002, kubische Näherung 1 667–25 000 K)
     // als Farbort x, y → XYZ (Y = 1) → lineares sRGB (IEC 61966-2-1, Weiß D65), negativ außerhalb des Gamuts geklemmt, auf den
     // hellsten Kanal 1 normiert. Linear — das FARB-GESETZ (das Hex ist eine sRGB-Absicht) gilt so ohne Hex: 1 900 K ist
@@ -7463,11 +9036,13 @@
     // 1 m gilt die Stärke des Datums, weit draußen 1/d²) und dem weichen Saum an der Reichweite R ((1 − (d/R)⁴)², der Saum
     // von r184s Punktlicht). Bis K11b trug die Welt den Legacy-Abfall des r128-Labors (1 − d/R)^abfall: das Feuer trug in
     // 4 m noch 31 % seiner Stärke in 1 m (1/d²: 7 %) — der Boden glühte über mehrere Meter.
+    // Der Abfall 2 (jede Leuchte des Gesetzes) ist die Basis selbst: pow(x, 1) = x exakt (IEEE 754) — die Licht-Karte ruft ihn je
+    // Zelle und Lage (eine Laterne 30 800-mal), und Math.pow war ihr teuerster Schritt.
     function lichtAbfall(L, d) {
         var R = L.reichweiteM, k2 = L.kernM * L.kernM;
         if (!(d < R)) return 0;
-        var q = (d / R) * (d / R), saum = (1 - q * q) * (1 - q * q);
-        return saum * Math.pow((1 + k2) / (d * d + k2), (L.abfall || 0) / 2);
+        var q = (d / R) * (d / R), saum = (1 - q * q) * (1 - q * q), x = (1 + k2) / (d * d + k2);
+        return saum * (L.abfall === 2 ? x : Math.pow(x, (L.abfall || 0) / 2));
     }
     // Das Flackern einer Quelle zur Zeit t (s) mit der Phase `phase`: −1 … 1 aus zwei Sinus in `flacker.hz` (die Flamme atmet
     // in 6–10 Hz; die Schwebung beider bricht die Periode). Ohne `flacker` 0.
@@ -7489,6 +9064,22 @@
         // DER GRABSTEIN (STADT_GRAMMATIK, das Viertel kirchhof — rein additiv): das Grab des Friedhofs hinter der Kirche, je Same
         // eine von drei Gestalten (die Tafel mit Giebel, das Steinkreuz, die Tafel mit Kopf); die Schrift-Seite ist −z
         grabstein: { lab: "Grabstein · Sockel, Tafel, Kreuz", gestalten: 3, siteTag: "friedhof", salz: 0x6c1d, tritt: { typ: "kasten", ex: 0.36, ez: 0.16 } },
+        // DAS SCHILD (ort-ausstattung, rein additiv): das Wort der Rolle am Sonderbau — der Ausleger des Gewerbes, die Tafel an der
+        // Wand, die Inschrift im Stein; je Gestalt EIN Wort in EINER Form (`schildArt`), gesetzt von `ortAusstattung`. Es hängt
+        // an der Wand wie die Wandlaterne (+x zur Wand, die Wand in armM); der Tritt ist die Platte an der Wand.
+        schild: { lab: "Schild · Ausleger, Tafel, Inschrift", gestalten: 24, siteTag: "wand", salz: 0x7b3e, tritt: { typ: "kreis", r: 0.12 } },
+        // DER MARKSTEIN (ort-ausstattung, rein additiv): das Zeichen am Feldweg, wo das Reich eines Orts an das des nächsten stößt
+        // (`grenzeAmWeg`) — je Gestalt einer von drei Köpfen (gefast · Giebel · flach), auf jeder Stirn (±z, je eine zu einem Ort)
+        // das Kreuz, auf dem Kopf die Weisung in der Flucht der Grenze (x); 0,2 m im Grund.
+        markstein: { lab: "Markstein · Kopf, Kreuz, Weisung", gestalten: 3, siteTag: "weg", salz: 0x8c4f, tritt: { typ: "kasten", ex: 0.2, ez: 0.13 } },
+        // DAS HAUSZEICHEN (ort-ausstattung, rein additiv): das Bild der Rolle am Sonderbau — der Stein in der Wand, im Rahmen das
+        // Motiv ihres Gewerbes, Amts oder Kults (`HAUSZEICHEN_MOTIV`, je Gestalt EINE Rolle in der Folge von SCHILD_WORT; 1–19 in
+        // der Höhe der Tafel, 20–38 neben der Tür unter der Traufe des niedrigen Hauses), gesetzt von `ortAusstattung` an der
+        // Tür-Wand des ersten Baus seiner Rolle (+x zur Wand, die Wand in armM wie das Schild)
+        relief: { lab: "Hauszeichen · Rahmen, Grund, Motiv", gestalten: 38, siteTag: "wand", salz: 0x9d61, tritt: { typ: "kreis", r: 0.3 } },
+        // DAS MARKTKREUZ (ort-ausstattung, rein additiv): das Zeichen des Marktrechts auf dem Platz — drei Stufen, die Säule, das
+        // Kapitell, das Kreuz in der Form seiner Epoche (Tatzen · Balken · Kugel), gesetzt von `ortAusstattung` neben der Gasse des Markts
+        denkmal: { lab: "Marktkreuz · Stufen, Säule, Kreuz", gestalten: 3, siteTag: "platz", salz: 0xae83, tritt: { typ: "kasten", ex: 1.2, ez: 1.2 } },
     };
     // B4 — die Regler der Ausstattung (die Werkstatt baut ihre Slider daraus, der ov-Kanal liest dieselben ids).
     var AUS_PARAMS = [
@@ -8722,7 +10313,7 @@
         return r2 > 0 ? ((a / Math.sqrt(r2)) * (b * b + k2)) / (r2 + k2) : 1;
     }
     // DIE BESTRAHLUNG DER SCHEIBE in ihrer Mitte (lx), der Bezug des Tons: der Mast in der Größe 1 (die Flamme 0,13 m hinter dem
-    // Glas). Die Leuchtdichte des Glases dort ist `glasStreu` · E ÷ π (23 cd/m² bei 25,7 cd) — Leser: die Welt (`_leuchtTakt`,
+    // Glas). Die Leuchtdichte des Glases dort ist `glasStreu` · E ÷ π (125 cd/m² bei 159,2 cd; 23 bei 25,7) — Leser: die Welt (`_leuchtTakt`,
     // die Glut des Datums `laterne`), die Linse gate:post-kette (GLAS).
     function laterneGlasE(L) {
         var b = AUS_MASS.laterne(1).kb / 2;
@@ -8769,6 +10360,9 @@
         // Welt legt so viele Felder, wie die Spanne verlangt (`brueckenFelder`). Sein Verb trägt die Form: die Bohlen sind
         // Trittfläche für Rad und Fuß, das Geländer hält den Wagen auf der Bahn, unter ihm fließt das Wasser (`durchlass`).
         jochfeld: { kind: "bruecke", art: "Brücke", lab: "Jochbrücke · Bohlen, Träger, Geländer, Joch", gestalten: 2, siteTag: "weg", salz: 0x83d9 },
+        // DAS STEGFELD (fahrzeug-gattung, rein additiv; STEG_GESETZ oben): ein Feld des Stegs am Anleger — der Fuß tritt auf die
+        // Bohlen, das Geländer hält ihn, unter ihm steht das Wasser (`durchlass`). Der Wirt legt so viele Felder, wie das Schilf breit ist.
+        stegfeld: { kind: "steg", art: "Steg", lab: "Steg · Bohlen, Träger, Geländer, Joch", gestalten: 2, siteTag: "weg", salz: 0x87fb },
         // DER TROCKENGRABEN (w28-graben-koerper, rein additiv; GRABEN_GESETZ oben): der Graben um das Gehege des Zoos als gebauter
         // Körper — die Sohle aus Platten, die Stützmauern aus Quadern in Lagen, die Kronensteine. Sein Grund (S4) ist der Hohlraum
         // im Feld und der Schnitt im gezeichneten Boden (`ortPlan`), sein Maß ist Norm (Kollision == Optik == Grund).
@@ -8842,7 +10436,7 @@
         PORTAL_RENDER_CONFIG.lod.kindStages[GERAETE[_gw].kind] = [0, 1, 3];
         PORTAL_RENDER_CONFIG.lod.budget[GERAETE[_gw].kind] = GERAET_BUDGET[GERAETE[_gw].kind];
     }
-    var AUS_ARTEN = { ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, graben: GRABEN_PARAMS };
+    var AUS_ARTEN = { ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, steg: BRUECKE_PARAMS, graben: GRABEN_PARAMS };
     for (var _ga in GERAETE) AUS_ARTEN[GERAETE[_ga].kind] = GERAET_PARAMS;
     // `grund`: das Werk steht auf dem Grund seines Orts (der Trockengraben: sein Hohlraum liegt im Erdbau des Orts, `ortPlan`) — der Ort
     // setzt es, nie die Hand: der Katalog des Spielers zeigt es nicht (stamm `_katalogSichtbar`, `fx.place.grund`)
@@ -8937,8 +10531,14 @@
     //    der Radabweiser an der Bahnkante, die Pfosten mit Holznägeln am Handlauf). Die L1 ohne Fase: die Bahn EINE Platte, zwei
     //    Träger, das Joch ohne Kreuz, das Geländer ohne Leisten; Pfähle als Vierkant. ──
     function ausJochfeld(g, p, seed, stufe) {
-        var m = AUS_MASS.jochfeld(0, p),
-            W = p.verwitterung,
+        jochBau(g, p, seed, stufe, AUS_MASS.jochfeld(0, p));
+    }
+    // DAS STEGFELD: derselbe Zimmerbau am Maß des Stegs (AUS_MASS.stegfeld) — kein Radabweiser (rH 0), zwei Pfähle je Joch
+    function ausStegfeld(g, p, seed, stufe) {
+        jochBau(g, p, seed, stufe, AUS_MASS.stegfeld(0, p));
+    }
+    function jochBau(g, p, seed, stufe, m) {
+        var W = p.verwitterung,
             fein = stufe === 0,
             fa = fein ? 0.008 : 0,
             zB = ausZufall(seed, 0xb1),
@@ -8969,7 +10569,7 @@
         } else holz(ausSetze(ausKiste(m.L, m.d, m.Bd, 0), 0, -m.d / 2, 0), ausTon(zB, 0.08, 0.03));
         // die Längsträger (nah vier, fern die beiden äußeren)
         for (i = 0; i < m.zT.length; i++) {
-            if (!fein && i % 3 !== 0) continue;
+            if (!fein && i !== 0 && i !== m.zT.length - 1) continue;
             holz(ausSetze(ausKiste(m.L, m.tH, m.tB, fa), 0, -m.d - m.tH / 2, m.zT[i]), ausTon(zT, 0.05, 0.02));
         }
         // das Joch: der Holm quer unter den Trägern, die Pfähle (nah acht Seiten, fern vier), nah das Andreaskreuz
@@ -8992,7 +10592,7 @@
             holz(ausSetze(ausKiste(m.L, m.hlH, m.hlB, fa), 0, m.gH - m.hlH / 2, z), ausTon(zT, 0.06, 0.02));
             if (fein) {
                 holz(ausSetze(ausKiste(m.L, 0.08, 0.05, fa * 0.6), 0, m.gH / 2, z - s * (m.gB / 2 + 0.025)), ausTon(zT, 0.06, 0.02));
-                holz(ausSetze(ausKiste(m.L, m.rH, m.rB, fa), 0, m.rH / 2, s * (m.B / 2 + m.rB / 2)), ausTon(zT, 0.05, 0.02));
+                if (m.rH > 0) holz(ausSetze(ausKiste(m.L, m.rH, m.rB, fa), 0, m.rH / 2, s * (m.B / 2 + m.rB / 2)), ausTon(zT, 0.05, 0.02));
                 for (i = 0; i < m.xG.length; i++) ausNagel(g, [m.xG[i], m.gH - m.hlH / 2, z - m.hlB / 2 - 0.003], [m.xG[i], m.gH - m.hlH / 2, z + m.hlB / 2 + 0.003], W, zNg);
             }
         }
@@ -9039,6 +10639,494 @@
             );
         return B;
     }
+    // ═══ DER ORT WEIST SICH AUS (ort-ausstattung) — DAS SCHILD: das Wort der Rolle am Sonderbau ═══
+    // DIE SCHRIFT DES SCHILDS (5 × 7 Punkte, je Zeile 5 Bit, das höchste links, die Zeile 0 oben; Schritt 6 Punkte)
+    var SCHRIFT_5X7 = {
+        A: [0x0e, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11], B: [0x1e, 0x11, 0x11, 0x1e, 0x11, 0x11, 0x1e], C: [0x0e, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0e],
+        D: [0x1c, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1c], E: [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x1f], F: [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x10],
+        G: [0x0e, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0f], H: [0x11, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11], I: [0x0e, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0e],
+        J: [0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0c], K: [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11], L: [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1f],
+        M: [0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11], N: [0x11, 0x11, 0x19, 0x15, 0x13, 0x11, 0x11], O: [0x0e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
+        P: [0x1e, 0x11, 0x11, 0x1e, 0x10, 0x10, 0x10], Q: [0x0e, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0d], R: [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11],
+        S: [0x0f, 0x10, 0x10, 0x0e, 0x01, 0x01, 0x1e], T: [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04], U: [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
+        V: [0x11, 0x11, 0x11, 0x11, 0x11, 0x0a, 0x04], W: [0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0a], X: [0x11, 0x11, 0x0a, 0x04, 0x0a, 0x11, 0x11],
+        Y: [0x11, 0x11, 0x11, 0x0a, 0x04, 0x04, 0x04], Z: [0x1f, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1f],
+    };
+    // DAS RASTER (EINE Funktion für Lettern und Motiv): die gesetzten Punkte von `G` (je Zeile `w` Bit, das höchste links, die
+    // Zeile 0 oben; `h` Zeilen) als Rechtecke {u0, u1, v0, v1} in Punkten ab u = `u0` (u nach rechts, v nach oben, die Grundlinie
+    // v = 0) an `R`: je Zeile die Läufe gesetzter Punkte, senkrecht gleiche Läufe verschmolzen (das I ist drei Rechtecke, kein
+    // Stapel aus sieben). Leser: die Lettern des Schilds (`schriftRechtecke`), das Motiv des Hauszeichens (`reliefTeile`).
+    function rasterRechtecke(G, w, h, u0, R) {
+        var offen = {};
+        for (var r = 0; r < h; r++) {
+            var neu = {};
+            for (var a = 0; a < w; ) {
+                if (!((G[r] >> (w - 1 - a)) & 1)) {
+                    a++;
+                    continue;
+                }
+                var b = a;
+                while (b < w && (G[r] >> (w - 1 - b)) & 1) b++;
+                var q = offen[a * 16 + b];
+                if (q) q.v0 = h - 1 - r;
+                else R.push((q = { u0: u0 + a, u1: u0 + b, v0: h - 1 - r, v1: h - r }));
+                neu[a * 16 + b] = q;
+                a = b;
+            }
+            offen = neu;
+        }
+        return R;
+    }
+    // Die Lettern eines Worts als Rechtecke (je Letter 5 × 7 Punkte, Schritt 6)
+    function schriftRechtecke(wort) {
+        var R = [];
+        for (var c = 0; c < wort.length; c++) {
+            var G = SCHRIFT_5X7[wort.charAt(c)];
+            if (G) rasterRechtecke(G, 5, 7, c * 6, R);
+        }
+        return R;
+    }
+    // DAS SCHILD-GESETZ: die Rolle spricht ihr Wort — das Gewerbe am Ausleger quer zur Gasse (lesbar, wer die Gasse entlang geht),
+    // Amt und Handel an der Tafel über der Tür, Kult, Herrschaft und Tor in der Inschrift des Steins. Je Rolle EINE Gestalt
+    // (1…19), dazu die fünf Gewerbe an der Tafel (20…24): nach dem Verbot der Ausleger hängt das Gewerbe flach an der Wand
+    // (das Gasthaus behält sein Zeichen), und wo die Traufe den Ausleger schneidet, auch. Das Schild hängt neben (Ausleger) oder
+    // über der Tür (Tafel, Inschrift); der Ort setzt es (`ortAusstattung`), der Bau prüft es an den Massen des Hauses.
+    // Band: USSC 1 Zoll Letter je 10 Fuß Lesedistanz (0,14 m → 17 m) · Kopfhöhe 2,6 m über dem Weg (Nottinghamshire CC, Ausleger über dem Gehweg) · Westminster Paving Act 1762 (die Ausleger fallen, das Schild liegt an der Wand)
+    var SCHILD_GESETZ = { letterM: 0.14, randM: 0.07, dickeM: 0.035, steinM: 0.06, kopfM: 2.6, tafelM: 2.7, abstandM: 0.18, armM: 0.12, tafelAb: 1762, nebenTuerM: 1.1 };
+    var SCHILD_WORT = ["gasthaus", "schmiede", "werkstatt", "backhaus", "gerberei", "kaufhaus", "kontor", "speicher", "zunfthaus", "pfarrhaus", "zeughaus", "halle", "wache", "rathaus", "torhaus", "kirche", "kapelle", "bergfried", "burg"];
+    var SCHILD_GEWERBE = 5; // die ersten fünf Wörter: das Gewerbe am Ausleger
+    var SCHILD_STEIN = 13; // ab hier die Inschrift im Stein
+    function schildArt(gestalt) {
+        var i = ((((gestalt | 0) - 1) % 24) + 24) % 24;
+        if (i >= SCHILD_WORT.length) return { wort: SCHILD_WORT[i - SCHILD_WORT.length], form: "tafel" };
+        return { wort: SCHILD_WORT[i], form: i < SCHILD_GEWERBE ? "ausleger" : i < SCHILD_STEIN ? "tafel" : "inschrift" };
+    }
+    // Die Gestalt des Schilds einer Rolle im Jahr `jahr` (0: die Rolle trägt kein Wort); `flach` erzwingt die Tafel des Gewerbes.
+    function schildGestalt(rolle, jahr, flach) {
+        var i = SCHILD_WORT.indexOf(rolle);
+        if (i < 0) return 0;
+        if (i < SCHILD_GEWERBE && (flach || (jahr >= SCHILD_GESETZ.tafelAb && rolle !== "gasthaus"))) return SCHILD_WORT.length + 1 + i;
+        return i + 1;
+    }
+    // DIE MASSE DES SCHILDS (Ursprung der Anker armM vor der Wand, +x zur Wand, die Wand in x = A, y = 0 der Weg): das Wort in
+    // Punkten `px`, die Breite `tw`, das Brett bw × bh × d; der Ausleger von x0 bis x1 quer zur Wand, die Tafel an ihr.
+    function schildMass(G, gestalt) {
+        var S = SCHILD_GESETZ,
+            a = schildArt(gestalt),
+            A = LICHT_GESETZ.wandlaterne.armM,
+            hL = S.letterM * (G || 1),
+            px = hL / 7,
+            tw = (a.wort.length * 6 - 1) * px,
+            bw = tw + 2 * S.randM,
+            bh = hL + 2 * S.randM,
+            aus = a.form === "ausleger",
+            y0 = aus ? S.kopfM : S.tafelM;
+        return { a: a, A: A, px: px, tw: tw, bw: bw, bh: bh, d: a.form === "inschrift" ? S.steinM : S.dickeM, y0: y0, x1: A - S.abstandM, x0: A - S.abstandM - bw, yA: y0 + bh + S.armM, aus: aus };
+    }
+    // DIE TEILE DES SCHILDS (EINE Form für Bau, Hülle und Wurf): je Teil Gitter, Rolle und Ton — das Brett (Holz dunkel gestrichen,
+    // im Stein der helle Quader), die Lettern erhaben (nah Kisten, mittel Flächen; gold auf dem Holz, dunkel eingelegt im Stein:
+    // ein Drittel des Steins, im Band der Albedo),
+    // am Ausleger das Eisen (Wandplatte, Arm, nah Strebe und zwei Hänger). Zwei Rollen am Ausleger, eine an Tafel und Stein.
+    function schildTeile(m, fein, kol) {
+        var T = [],
+            A = m.A,
+            S = SCHILD_GESETZ,
+            fa = fein ? 0.008 : 0,
+            stein = m.a.form === "inschrift",
+            brett = stein ? "stein" : "holz",
+            grund = ausAuf(stein ? [0.3, 0.28, 0.24] : [0.06, 0.05, 0.04], brett, kol),
+            letter = ausAuf(stein ? [0.1, 0.092, 0.082] : [0.36, 0.26, 0.08], brett, kol),
+            eisen = ausAuf([0.1, 0.1, 0.095], "metall", kol),
+            lt = fein ? 0.008 : 0.005;
+        var dazu = function (geo, rolle, ton) {
+            T.push({ geo: geo, rolle: rolle, ton: ton });
+        };
+        // eine Letter: nah eine Kiste lt tief, mittel EINE Fläche lt vor dem Brett (n die Normale des Bretts nach außen)
+        var lettern = function (mitte, n, achse) {
+            schriftRechtecke(m.a.wort.toUpperCase()).forEach(function (r) {
+                var w = (r.u1 - r.u0) * m.px,
+                    h = (r.v1 - r.v0) * m.px,
+                    u = ((r.u0 + r.u1) / 2) * m.px - m.tw / 2,
+                    y = m.y0 + S.randM + ((r.v0 + r.v1) / 2) * m.px,
+                    c = [mitte[0] + n[0] * lt * 0.5 + achse[0] * u, y, mitte[2] + n[2] * lt * 0.5 + achse[2] * u];
+                var lx = Math.abs(achse[0]) * w + Math.abs(n[0]) * lt,
+                    lz = Math.abs(achse[2]) * w + Math.abs(n[2]) * lt;
+                if (fein) return dazu(ausSetze(ausKiste(lx, h, lz, 0), c[0], c[1], c[2]), brett, letter);
+                var ex = (Math.abs(achse[0]) * w) / 2,
+                    ez = (Math.abs(achse[2]) * w) / 2,
+                    fx = c[0] + (n[0] * lt) / 2,
+                    fz = c[2] + (n[2] * lt) / 2;
+                dazu(ausVielecke([[[fx - ex, y - h / 2, fz - ez], [fx + ex, y - h / 2, fz + ez], [fx + ex, y + h / 2, fz + ez], [fx - ex, y + h / 2, fz - ez]]], [c[0] - n[0], y, c[2] - n[2]]), brett, letter);
+            });
+        };
+        if (m.aus) {
+            var xc = (m.x0 + m.x1) / 2,
+                xE = m.x0 - 0.05;
+            dazu(ausSetze(ausKiste(m.bw, m.bh, m.d, fa), xc, m.y0 + m.bh / 2, 0), brett, grund);
+            // das Wort auf beiden Seiten, je Seite von links nach rechts (+z: nach +x, −z: nach −x)
+            lettern([xc, 0, m.d / 2], [0, 0, 1], [1, 0, 0]);
+            lettern([xc, 0, -m.d / 2], [0, 0, -1], [-1, 0, 0]);
+            dazu(ausSetze(ausKiste(0.02, 0.36, 0.12, 0), A - 0.01, m.yA - 0.12, 0), "metall", eisen);
+            dazu(ausSetze(ausKiste(A - 0.02 - xE, 0.035, 0.035, fein ? 0.006 : 0), (A - 0.02 + xE) / 2, m.yA, 0), "metall", eisen);
+            if (fein) {
+                var sa = [A - 0.02, m.yA - 0.28, 0],
+                    sb = [m.x1 - m.bw * 0.45, m.yA - 0.02, 0],
+                    sl = Math.hypot(sb[0] - sa[0], sb[1] - sa[1]);
+                dazu(ausStrecke(ausSetze(ausKiste(0.022, sl, 0.022, 0), 0, sl / 2, 0), sa, sb), "metall", eisen);
+                var hH = m.yA - (m.y0 + m.bh);
+                [m.x1 - 0.1, m.x0 + 0.1].forEach(function (hx) {
+                    dazu(ausSetze(ausKiste(0.012, hH, 0.012, 0), hx, m.y0 + m.bh + hH / 2, 0), "metall", eisen);
+                });
+            }
+        } else {
+            dazu(ausSetze(ausKiste(m.d, m.bh, m.bw, fa), A - m.d / 2, m.y0 + m.bh / 2, 0), brett, grund);
+            lettern([A - m.d, 0, 0], [-1, 0, 0], [0, 0, 1]); // wer vor der Wand steht, liest nach +z
+        }
+        return T;
+    }
+    function ausSchild(g, p, seed, stufe, kol) {
+        var m = schildMass(p.groesse, ((seed >>> 0) ^ AUSSTATTUNG.schild.salz) >>> 0),
+            W = p.verwitterung;
+        schildTeile(m, stufe === 0, kol).forEach(function (t) {
+            ausFaerbe(t.geo, t.rolle, W, function () {
+                return { ton: t.ton };
+            });
+            ausTeil(g, t.geo, t.rolle);
+        });
+    }
+    // DER KASTEN DES WURFS (EIN Körper für die Würfe der Stücke des Orts): aus seinen acht Ecken (e(i, j, k), i/j/k ∈ {0, 1})
+    // seine sechs Flächen (12 Dreiecke); `wurfQuader` der achsenparallele von x0 … x1, ya … yb, z0 … z1
+    function wurfKasten(e) {
+        return [[e(0, 0, 0), e(1, 0, 0), e(1, 1, 0), e(0, 1, 0)], [e(0, 0, 1), e(0, 1, 1), e(1, 1, 1), e(1, 0, 1)], [e(0, 0, 0), e(0, 1, 0), e(0, 1, 1), e(0, 0, 1)], [e(1, 0, 0), e(1, 0, 1), e(1, 1, 1), e(1, 1, 0)], [e(0, 0, 0), e(0, 0, 1), e(1, 0, 1), e(1, 0, 0)], [e(0, 1, 0), e(1, 1, 0), e(1, 1, 1), e(0, 1, 1)]];
+    }
+    function wurfQuader(x0, x1, ya, yb, z0, z1) {
+        return wurfKasten(function (i, j, k) {
+            return [i ? x1 : x0, j ? yb : ya, k ? z1 : z0];
+        });
+    }
+    // Der Wurf des Schilds (Stufe 3): die Körper der L0 als Kästen — das Brett samt der erhabenen Lettern, am Ausleger der Arm,
+    // die Wandplatte und die Strebe (je Kasten 12 Dreiecke, der Ausleger 48 = das Budget der Stufe 3)
+    function schildWurf(wahl, p, flaeche) {
+        var m = schildMass(p.groesse, wahl.gestalt),
+            A = m.A,
+            y1 = m.y0 + m.bh,
+            dl = m.d / 2 + 0.008,
+            kasten = wurfKasten,
+            achsen = wurfQuader;
+        if (!m.aus) return flaeche(achsen(A - m.d - 0.008, A, m.y0, y1, -m.bw / 2, m.bw / 2));
+        var sa = [A - 0.02, m.yA - 0.28],
+            sb = [m.x1 - m.bw * 0.45, m.yA - 0.02],
+            sl = Math.hypot(sb[0] - sa[0], sb[1] - sa[1]),
+            nx = -(sb[1] - sa[1]) / sl * 0.011,
+            ny = (sb[0] - sa[0]) / sl * 0.011;
+        flaeche(
+            achsen(m.x0, m.x1, m.y0, y1, -dl, dl)
+                .concat(achsen(m.x0 - 0.05, A - 0.02, m.yA - 0.0175, m.yA + 0.0175, -0.0175, 0.0175))
+                .concat(achsen(A - 0.02, A, m.yA - 0.3, m.yA + 0.06, -0.06, 0.06))
+                .concat(
+                    kasten(function (i, j, k) {
+                        var b = i ? sb : sa,
+                            s = j ? 1 : -1;
+                        return [b[0] + s * nx, b[1] + s * ny, k ? 0.011 : -0.011];
+                    })
+                )
+        );
+    }
+    function schildHuelle(wahl, p, dazu, F) {
+        var m = schildMass(p.groesse, wahl.gestalt),
+            A = m.A,
+            brett = m.a.form === "inschrift" ? "stein" : "holz";
+        if (!m.aus) return dazu(huelleTeil("box", A - m.d, A, m.y0, m.y0 + m.bh, -m.bw / 2, m.bw / 2, F(brett)));
+        dazu(huelleTeil("box", m.x0, m.x1, m.y0, m.y0 + m.bh, -m.d / 2, m.d / 2, F(brett)));
+        dazu(huelleTeil("box", m.x0 - 0.05, A, m.yA - 0.0175, m.yA + 0.0175, -0.0175, 0.0175, F("metall")));
+    }
+    // ═══ DER ORT WEIST SICH AUS (ort-ausstattung) — DER MARKSTEIN: wo das Reich eines Orts an das des nächsten stößt ═══
+    // Der Stein steht am Feldweg zweier Orte (`grenzeAmWeg`), `grundM` im Grund: der Schaft b × h × d, je Gestalt sein Kopf (0 ein
+    // schmalerer Block, 1 der Giebel mit dem Grat in der Flucht der Grenze, 2 flach), auf jeder Stirn das Kreuz, auf dem Kopf die
+    // Weisung (die Rille, dunkel wie die verwitterte Kerbe). Nah gefast mit Kreuz und Weisung, die L1 scharf samt Kreuz, fern der
+    // Wurf aus Schaft und Kopf.
+    // Band: OWL, Katalog der historischen Grenzmale, Stein GR026 — 70 cm über dem Boden, 40 cm breit, 25 cm tief. Der Name ist
+    // „Markstein“ (die Mark ist die Grenze), weil das andere Wort dem Neunten Buch gehört: der Wirt nennt es nie
+    // (gate:nervensystem E, „der Wirt nennt die Art nie“), und ein gleichnamiges Rezept verdrängte im Buch dessen Stein (S).
+    var MARKSTEIN_GESETZ = { hoeheM: 0.7, breiteM: 0.4, tiefeM: 0.25, grundM: 0.2, kreuzM: 0.16, balkenM: 0.035, rilleM: 0.02, wegM: 0.45 };
+    function marksteinMass(G, gestalt) {
+        var S = MARKSTEIN_GESETZ,
+            d = S.tiefeM * G,
+            h = S.hoeheM * G,
+            kopf = (gestalt >>> 0) % 3,
+            kh = kopf === 1 ? d / 2 : kopf === 0 ? 0.08 * G : 0;
+        return { b: S.breiteM * G, d: d, h: h, kopf: kopf, hS: h - kh, kh: kh, g: S.grundM, kr: S.kreuzM * G, ba: S.balkenM * G, ri: S.rilleM, bk: kopf === 0 ? 0.82 : 1 };
+    }
+    // die Blöcke des Steins (EINE Form für Bau und Hülle): der Schaft bis zur Schulter, darauf der Kopf; `fa` die Fase
+    function marksteinBloecke(m, fa) {
+        var B = [ausSetze(ausKiste(m.b, m.hS + m.g, m.d, fa), 0, (m.hS - m.g) / 2, 0)];
+        if (m.kopf === 0) B.push(ausSetze(ausKiste(m.b * m.bk, m.kh, m.d * m.bk, fa), 0, m.hS + m.kh / 2, 0));
+        else if (m.kopf === 1) B.push(ausSetze(ausKiste(m.b, m.d * Math.SQRT1_2, m.d * Math.SQRT1_2, fa), 0, m.hS, 0, Math.PI / 4, 0, 0));
+        return B;
+    }
+    function marksteinTeile(m, fein, kol, seed) {
+        var T = [],
+            ton = ausTon(ausZufall(seed, 0xb3), 0.07, 0.02),
+            kerbe = ausAuf([0.1, 0.092, 0.082], "stein", kol),
+            yK = m.hS - m.kr * 0.75;
+        marksteinBloecke(m, fein ? 0.012 : 0).forEach(function (geo) {
+            T.push({ geo: geo, rolle: "stein", ton: ton });
+        });
+        [1, -1].forEach(function (sz) {
+            var z = sz * (m.d / 2 + 0.003);
+            T.push({ geo: ausSetze(ausKiste(m.ba, m.kr, 0.006, 0), 0, yK, z), rolle: "stein", ton: kerbe });
+            T.push({ geo: ausSetze(ausKiste(m.kr * 0.7, m.ba, 0.006, 0), 0, yK + m.kr * 0.12, z), rolle: "stein", ton: kerbe });
+        });
+        if (fein) T.push({ geo: ausSetze(ausKiste(m.b * m.bk * 0.9, 0.004, m.ri, 0), 0, m.h + 0.002, 0), rolle: "stein", ton: kerbe });
+        return T;
+    }
+    function ausMarkstein(g, p, seed, stufe, kol) {
+        var m = marksteinMass(p.groesse, ((seed >>> 0) ^ AUSSTATTUNG.markstein.salz) >>> 0),
+            W = p.verwitterung;
+        marksteinTeile(m, stufe === 0, kol, seed).forEach(function (t) {
+            ausFaerbe(t.geo, t.rolle, W, function () {
+                return { ton: t.ton };
+            });
+            ausTeil(g, t.geo, t.rolle);
+        });
+    }
+    // Der Wurf des Marksteins (Stufe 3): der Schaft ab dem Grund und der Kopf als Kästen (je 12 Dreiecke) — der Giebel ein
+    // Kasten über den vier Ecken seines Rauten-Schnitts
+    function marksteinWurf(wahl, p, flaeche) {
+        var m = marksteinMass(p.groesse, wahl.gestalt),
+            kasten = wurfKasten,
+            achsen = wurfQuader;
+        var P = achsen(-m.b / 2, m.b / 2, 0, m.hS, -m.d / 2, m.d / 2);
+        if (m.kopf === 0) P = P.concat(achsen((-m.b * m.bk) / 2, (m.b * m.bk) / 2, m.hS, m.h, (-m.d * m.bk) / 2, (m.d * m.bk) / 2));
+        else if (m.kopf === 1) {
+            var R = [[[0, -1], [-1, 0]], [[1, 0], [0, 1]]];
+            P = P.concat(
+                kasten(function (i, j, k) {
+                    var q = R[j][k];
+                    return [i ? m.b / 2 : -m.b / 2, m.hS + (q[0] * m.d) / 2, (q[1] * m.d) / 2];
+                })
+            );
+        }
+        flaeche(P);
+    }
+    function marksteinHuelle(wahl, p, dazu, F) {
+        var m = marksteinMass(p.groesse, wahl.gestalt);
+        dazu(huelleTeil("box", -m.b / 2, m.b / 2, 0, m.h, -m.d / 2, m.d / 2, F("stein")));
+    }
+    // ═══ DER ORT WEIST SICH AUS (ort-ausstattung) — DIE BILDKUNST: das Hauszeichen am Sonderbau, das Marktkreuz auf dem Platz ═══
+    // DAS MOTIV DES HAUSZEICHENS je Rolle in der Folge von SCHILD_WORT (9 × 9 Punkte, die Zeile 0 oben, „#“ gesetzt): der Krug ·
+    // der Hammer über dem Amboss · der Zirkel · die Brezel · die Haut · die Waage · der Schlüssel · der Sack am Haken · die
+    // gekreuzten Hämmer · das Buch · die Kanone · die Arkade · die Hellebarde · das Wappen · das Tor · der Kelch · die Glocke ·
+    // der Turm · die Burg. Je Rolle EIN Bild: kein Werk eines Orts gleicht einem anderen.
+    var HAUSZEICHEN_MOTIV = [
+        [".........", ".######..", ".#####.#.", ".#####..#", ".#####..#", ".#####.#.", ".#####...", "..###....", "........."],
+        ["..####...", "..####...", "....#....", "....#....", ".........", "#########", ".#######.", "...###...", ".#######."],
+        ["....#....", "...###...", "...#.#...", "..#...#..", "..#####..", ".#.....#.", ".#.....#.", "#.......#", "........."],
+        [".##...##.", "#..#.#..#", "#...#...#", "#..#.#..#", ".##...##.", "..#...#..", "...#.#...", "....#....", "........."],
+        ["##.....##", ".#######.", "..#####..", ".#######.", ".#######.", "..#####..", ".#######.", "##.....##", "........."],
+        ["....#....", "#########", "#...#...#", "#...#...#", "###.#.###", "....#....", "....#....", "..#####..", "........."],
+        [".........", ".........", ".###.....", "#...#....", "#...#####", "#...#.#.#", ".###..#.#", ".........", "........."],
+        ["....#....", "....##...", "...###...", "..#####..", ".#######.", ".#######.", ".#######.", "..#####..", "........."],
+        ["##.....##", "###...###", "..#...#..", "...#.#...", "....#....", "...#.#...", "..#...#..", ".#.....#.", "#.......#"],
+        [".........", ".###.###.", "#...#...#", "#.#.#.#.#", "#...#...#", "#.#.#.#.#", "#...#...#", ".###.###.", "........."],
+        [".........", ".........", "#######..", "########.", "#######..", "..#...#..", ".###.###.", "..#...#..", "........."],
+        ["#########", "#########", "##.###.##", "#...#...#", "#...#...#", "#...#...#", "#...#...#", "#...#...#", "#########"],
+        ["....#....", "...###...", "..####...", "...###...", "....#.##.", "....#....", "....#....", "....#....", "....#...."],
+        ["#########", "#...#...#", "#...#...#", "#########", "#...#...#", ".#..#..#.", "..#.#.#..", "...###...", "....#...."],
+        ["#.#.#.#.#", "#########", "#########", "###...###", "##.....##", "##.....##", "##.....##", "##.....##", "##.....##"],
+        ["#########", ".#######.", "..#####..", "...###...", "....#....", "....#....", "...###...", "..#####..", "........."],
+        ["....#....", "...###...", "..#####..", "..#####..", "..#####..", ".#######.", "#########", "....#....", "........."],
+        [".#.#.#.#.", ".#######.", "..#####..", "..##.##..", "..#####..", "..#####..", "..##.##..", "..#####..", ".#######."],
+        ["#.#...#.#", "###...###", "###.#.###", "#########", "#########", "###...###", "###...###", "###...###", "#########"]
+    ].map(function (Z) {
+        return Z.map(function (z) {
+            return parseInt(z.replace(/\./g, "0").replace(/#/g, "1"), 2);
+        });
+    });
+    // DAS HAUSZEICHEN (Ursprung der Anker armM vor der Wand, +x zur Wand, die Wand in x = A, y = 0 der Weg): der Stein bw × bh
+    // ab y0 — in der Höhe der Tafel über dem Sturz (über der Tür oder neben dem Schild), am niedrigen Haus neben der Tür, seine
+    // Oberkante in der Flucht des Sturzes (`tiefM`: die Schwelle 0,55 m, die Tür 2,05 m) —, `d` vor der Wand, sein Rahmen `r`
+    // breit und `vor` weiter vor, im Feld das Motiv seiner Rolle erhaben (`md`) im Punkt `px`.
+    // Band: Rijksmuseum KOG-ALS-47 Gevelsteen 57,5 × 60 × 16,5 cm (der Stein sitzt im Mauerwerk, vor die Wand tritt sein Rahmen)
+    var HAUSZEICHEN_GESETZ = { breiteM: 0.6, hoeheM: 0.575, tiefeM: 0.04, rahmenM: 0.045, vorM: 0.02, motivM: 0.018, saumM: 0.03, tiefM: 2.025, faseM: 0.006 };
+    function reliefMass(G, gestalt) {
+        var H = HAUSZEICHEN_GESETZ,
+            n = SCHILD_WORT.length,
+            k = ((((gestalt | 0) - 1) % (2 * n)) + 2 * n) % (2 * n),
+            bw = H.breiteM * G,
+            bh = H.hoeheM * G;
+        return { rolle: SCHILD_WORT[k % n], motiv: HAUSZEICHEN_MOTIV[k % n], A: LICHT_GESETZ.wandlaterne.armM, bw: bw, bh: bh, d: H.tiefeM * G, r: H.rahmenM * G, vor: H.vorM * G, md: H.motivM * G, px: (Math.min(bw, bh) - 2 * (H.rahmenM + H.saumM) * G) / 9, y0: k < n ? SCHILD_GESETZ.tafelM : H.tiefM, nebenTuer: k >= n, aus: false };
+    }
+    // DIE TEILE DES HAUSZEICHENS (EINE Form für Bau, Hülle und Wurf): der Rahmen aus hellem Sandstein (nah vier gefaste Leisten,
+    // mittel EIN Stein), das Feld gefasst in Blau, das Motiv vergoldet (nah erhaben, mittel EINE Fläche je Rechteck) — EIN Stoff
+    // (stein), EIN Draw. Wer vor der Wand steht, sieht das Bild nach +z (die Folge der Lettern).
+    function reliefTeile(m, fein, kol) {
+        var T = [],
+            A = m.A,
+            fa = fein ? HAUSZEICHEN_GESETZ.faseM : 0,
+            rahmen = ausAuf([0.3, 0.27, 0.22], "stein", kol),
+            feld = ausAuf([0.05, 0.07, 0.13], "stein", kol),
+            gold = ausAuf([0.36, 0.26, 0.08], "stein", kol),
+            ym = m.y0 + m.bh / 2,
+            xF = A - m.d;
+        var dazu = function (geo, ton) {
+            T.push({ geo: geo, rolle: "stein", ton: ton });
+        };
+        if (fein) {
+            var t = m.d + m.vor,
+                xR = A - t / 2,
+                ih = m.bh - 2 * m.r;
+            dazu(ausSetze(ausKiste(t, m.r, m.bw, fa), xR, m.y0 + m.r / 2, 0), rahmen);
+            dazu(ausSetze(ausKiste(t, m.r, m.bw, fa), xR, m.y0 + m.bh - m.r / 2, 0), rahmen);
+            dazu(ausSetze(ausKiste(t, ih, m.r, fa), xR, ym, -m.bw / 2 + m.r / 2), rahmen);
+            dazu(ausSetze(ausKiste(t, ih, m.r, fa), xR, ym, m.bw / 2 - m.r / 2), rahmen);
+            dazu(ausSetze(ausKiste(m.d, ih, m.bw - 2 * m.r, 0), A - m.d / 2, ym, 0), feld);
+        } else {
+            dazu(ausSetze(ausKiste(m.d + m.vor, m.bh, m.bw, 0), A - (m.d + m.vor) / 2, ym, 0), rahmen);
+            var fx = A - m.d - m.vor - 0.002,
+                fy = (m.bh - 2 * m.r) / 2,
+                fz = (m.bw - 2 * m.r) / 2;
+            dazu(ausVielecke([[[fx, ym - fy, -fz], [fx, ym - fy, fz], [fx, ym + fy, fz], [fx, ym + fy, -fz]]], [A, ym, 0]), feld);
+        }
+        rasterRechtecke(m.motiv, 9, 9, 0, []).forEach(function (r) {
+            var w = (r.u1 - r.u0) * m.px,
+                h = (r.v1 - r.v0) * m.px,
+                u = ((r.u0 + r.u1) / 2 - 4.5) * m.px,
+                y = ym + ((r.v0 + r.v1) / 2 - 4.5) * m.px;
+            if (fein) return dazu(ausSetze(ausKiste(m.md, h, w, 0), xF - m.md / 2, y, u), gold);
+            var x = A - m.d - m.vor - 0.004;
+            dazu(ausVielecke([[[x, y - h / 2, u - w / 2], [x, y - h / 2, u + w / 2], [x, y + h / 2, u + w / 2], [x, y + h / 2, u - w / 2]]], [A, y, u]), gold);
+        });
+        return T;
+    }
+    function ausRelief(g, p, seed, stufe, kol) {
+        var m = reliefMass(p.groesse, ((seed >>> 0) ^ AUSSTATTUNG.relief.salz) >>> 0),
+            W = p.verwitterung;
+        reliefTeile(m, stufe === 0, kol).forEach(function (t) {
+            ausFaerbe(t.geo, t.rolle, W, function () {
+                return { ton: t.ton };
+            });
+            ausTeil(g, t.geo, t.rolle);
+        });
+    }
+    // Der Wurf des Hauszeichens (Stufe 3): der Stein samt Rahmen als EIN Kasten (12 Dreiecke), seine freien Kanten um die halbe
+    // Fase der L0 eingerückt — dort liegt der Umriss der gefasten Kante (6 cm tief wirft der Stein 2 bis 3 Raster-Körner breit)
+    function reliefWurf(wahl, p, flaeche) {
+        var m = reliefMass(p.groesse, wahl.gestalt),
+            f = HAUSZEICHEN_GESETZ.faseM / 2;
+        flaeche(wurfQuader(m.A - m.d - m.vor + f, m.A, m.y0 + f, m.y0 + m.bh - f, -m.bw / 2 + f, m.bw / 2 - f));
+    }
+    function reliefHuelle(wahl, p, dazu, F) {
+        var m = reliefMass(p.groesse, wahl.gestalt);
+        dazu(huelleTeil("box", m.A - m.d - m.vor, m.A, m.y0, m.y0 + m.bh, -m.bw / 2, m.bw / 2, F("stein")));
+    }
+    // DAS MARKTKREUZ (Ursprung der Grund in der Mitte, y nach oben, die Arme längs x): drei Stufen im Quadrat (die unterste 0,15 m
+    // im Grund), die Säule aus Granit (nah achtkantig), das Kapitell, das Kreuz — je Gestalt seine Epoche: 1 das Tatzenkreuz der
+    // Romanik (die Enden verbreitert), 2 das Balkenkreuz der Gotik, 3 das Kreuz auf der Kugel der Renaissance; die Höhe bleibt.
+    // Band: Trierer Marktkreuz 958 — 5,22 m: drei Sandsteinstufen, Granitsäule, Kapitell, Tatzenkreuz
+    var MARKTKREUZ_GESETZ = { hoeheM: 5.22, stufeM: 0.2, stufen: [2.4, 1.8, 1.2], saeuleM: 0.42, kapitell: [0.62, 0.3], kreuz: [0.62, 0.5, 0.12], kugelM: 0.3, ab: 958, romanikBis: 1200, gotikBis: 1500 };
+    function denkmalGestalt(jahr) {
+        var K = MARKTKREUZ_GESETZ;
+        return jahr < K.romanikBis ? 1 : jahr < K.gotikBis ? 2 : 3;
+    }
+    function denkmalMass(G, gestalt) {
+        var K = MARKTKREUZ_GESETZ,
+            art = ((((gestalt | 0) - 1) % 3) + 3) % 3,
+            st = K.stufeM * G,
+            yS = st * K.stufen.length,
+            kh = K.kreuz[0] * G,
+            ku = art === 2 ? K.kugelM * G : 0,
+            yK = K.hoeheM * G - kh;
+        return { art: art, st: st, yS: yS, stufen: K.stufen.map(function (b) { return b * G; }), s: K.saeuleM * G, kap: [K.kapitell[0] * G, K.kapitell[1] * G], yKap: yK - ku - K.kapitell[1] * G, ku: ku, yK: yK, kh: kh, kb: K.kreuz[1] * G, kd: K.kreuz[2] * G, h: K.hoeheM * G };
+    }
+    // DIE TEILE DES MARKTKREUZES (EINE Form für Bau und Wurf): die Stufen, das Kapitell und das Kreuz aus Sandstein, die Säule aus
+    // Granit; die Säule achtkantig, nah gefast und die Kugel gedreht — mittel je übriges Teil EIN Kasten. EIN Stoff (stein), EIN Draw.
+    function denkmalTeile(m, fein, kol, seed) {
+        var T = [],
+            z = ausZufall(seed, 0xb5),
+            sand = ausAuf([0.33, 0.27, 0.2], "stein", kol),
+            granit = ausAuf([0.2, 0.2, 0.19], "stein", kol),
+            fa = fein ? 0.015 : 0,
+            ton = ausTon(z, 0.05, 0.02);
+        var dazu = function (geo, t) {
+            T.push({ geo: geo, rolle: "stein", ton: [t[0] * ton[0], t[1] * ton[1], t[2] * ton[2]] });
+        };
+        m.stufen.forEach(function (b, i) {
+            var y0 = i * m.st - (i ? 0 : 0.15);
+            dazu(ausSetze(ausKiste(b, (i + 1) * m.st - y0, b, fa), 0, (y0 + (i + 1) * m.st) / 2, 0), sand);
+        });
+        var hS = m.yKap - m.yS;
+        dazu(ausSetze(ausDreh([[m.s / 2, 0], [m.s / 2, hS]], 8, false, false), 0, m.yS, 0), granit); // achtkantig in jeder Stufe (der Umriss springt nicht)
+        dazu(ausSetze(ausKiste(m.kap[0], m.kap[1], m.kap[0], fa), 0, m.yKap + m.kap[1] / 2, 0), sand);
+        if (m.ku) {
+            var r = m.ku / 2;
+            dazu(fein ? ausSetze(ausDreh([[0, 0], [r * 0.7, r * 0.3], [r, r], [r * 0.7, r * 1.7], [0, 2 * r]], 8, false, false), 0, m.yK - m.ku, 0) : ausSetze(ausKiste(m.ku * 0.8, m.ku, m.ku * 0.8, 0), 0, m.yK - r, 0), sand);
+        }
+        var yA = m.yK + m.kh * 0.62;
+        dazu(ausSetze(ausKiste(m.kd, m.kh, m.kd, fa * 0.5), 0, m.yK + m.kh / 2, 0), sand);
+        dazu(ausSetze(ausKiste(m.kb, m.kd, m.kd, fa * 0.5), 0, yA, 0), sand);
+        if (m.art === 0) {
+            // die Tatzen: jedes Ende des Kreuzes in die Breite gezogen
+            [-1, 1].forEach(function (sx) {
+                dazu(ausSetze(ausKiste(m.kd * 0.45, m.kd * 1.9, m.kd * 1.25, 0), sx * (m.kb / 2 - m.kd * 0.22), yA, 0), sand);
+            });
+            dazu(ausSetze(ausKiste(m.kd * 1.9, m.kd * 0.45, m.kd * 1.25, 0), 0, m.yK + m.kh - m.kd * 0.22, 0), sand);
+        }
+        return T;
+    }
+    function ausDenkmal(g, p, seed, stufe, kol) {
+        var m = denkmalMass(p.groesse, ((seed >>> 0) ^ AUSSTATTUNG.denkmal.salz) >>> 0),
+            W = p.verwitterung;
+        denkmalTeile(m, stufe === 0, kol, seed).forEach(function (t) {
+            ausFaerbe(t.geo, t.rolle, W, function () {
+                return { ton: t.ton };
+            });
+            ausTeil(g, t.geo, t.rolle);
+        });
+    }
+    // Der Wurf des Marktkreuzes (Stufe 3): die unterste und die oberste Stufe als Kästen (die mittlere liegt in ihrem Wurf), die
+    // Säule achtkantig wie die L0 bis zur Spitze des Kreuzes, oben gedeckelt — unten steht sie auf der Stufe (46 Dreiecke ≤ 48)
+    function denkmalWurf(wahl, p, flaeche) {
+        var m = denkmalMass(p.groesse, wahl.gestalt),
+            b0 = m.stufen[0] / 2,
+            b2 = m.stufen[m.stufen.length - 1] / 2,
+            R = m.s / 2,
+            ecke = function (k, y) {
+                return [Math.cos((k * Math.PI) / 4) * R, y, Math.sin((k * Math.PI) / 4) * R];
+            },
+            mantel = [];
+        for (var k = 0; k < 8; k++) mantel.push([ecke(k, m.yS), ecke(k + 1, m.yS), ecke(k + 1, m.h), ecke(k, m.h)]);
+        flaeche(
+            wurfQuader(-b0, b0, 0, m.st, -b0, b0)
+                .concat(wurfQuader(-b2, b2, 0, m.yS, -b2, b2))
+                .concat(mantel)
+                .concat([[ecke(0, m.h), ecke(7, m.h), ecke(6, m.h), ecke(5, m.h)], [ecke(0, m.h), ecke(5, m.h), ecke(4, m.h), ecke(1, m.h)], [ecke(1, m.h), ecke(4, m.h), ecke(3, m.h), ecke(2, m.h)]])
+        );
+    }
+    function denkmalHuelle(wahl, p, dazu, F) {
+        var m = denkmalMass(p.groesse, wahl.gestalt),
+            b = m.stufen[0] / 2;
+        dazu(huelleTeil("box", -b, b, 0, m.yS, -b, b, F("stein")));
+        dazu(huelleTeil("box", -m.kap[0] / 2, m.kap[0] / 2, m.yS, m.h, -m.kap[0] / 2, m.kap[0] / 2, F("stein")));
+    }
+    // DIE STÜCKE DES ORTS (ort-ausstattung) in den Tafeln der Ausstattung: ihr Wurf, ihre Hülle, ihre Farben — die Gestalt trägt
+    // ihr Wort (ihr Motiv, ihre Epoche) im Samen (`ausWahl`: gestalt = sd ^ salz), Bau, Wurf und Hülle lesen DIESELBE Maß-Funktion.
+    var ORT_STUECK_WURF = { schild: schildWurf, markstein: marksteinWurf, relief: reliefWurf, denkmal: denkmalWurf },
+        ORT_STUECK_HUELLE = { schild: schildHuelle, markstein: marksteinHuelle, relief: reliefHuelle, denkmal: denkmalHuelle },
+        ORT_STUECK_FARBE = {
+            relief: function (pick) {
+                return { stein: pick([0xb4ab9a, 0xa89f8e]) }; // der Grund des Bake: die Töne des Rahmens, des Felds und des Golds sind Ziele
+            },
+            denkmal: function (pick) {
+                return { stein: pick([0xa8987e, 0x9c9282]) }; // Sandstein (die Säule ihr Ziel im Granit)
+            },
+            markstein: function (pick) {
+                return { stein: pick([0xa8a294, 0x9c9282, 0x8a8a86]) }; // Kalkstein, Sandstein, Granit (wie der Grabstein)
+            },
+            schild: function (pick) {
+                return { holz: pick([0x6e5a44, 0x765f48]), metall: pick([0x5e625e, 0x62605c]), stein: pick([0xb4ab9a, 0xa89f8e]) };
+            },
+        };
     // ── DER TROCKENGRABEN (Ursprung die Mitte des Geheges auf dem Grund des Zoos, y = 0; +z nach Norden): die Sohle `tiefeM` unter
     //    dem Grund aus Platten im Verband (die Fuge zeigt das Bett aus Lehm), je Flucht die Stützmauer aus Quadern in Lagen —
     //    jede Lage um einen halben Stein versetzt, die Stirn genau in der Flucht des Grunds (die Wand des Felds), die Fuge auf
@@ -9167,7 +11255,11 @@
             return { a: [F.a[0] - F.u[0] * d, F.a[1] - F.u[1] * d], u: F.u, n: F.n, L: F.L + 2 * d };
         });
     }
-    var AUS_BAU = { feuerstelle: ausFeuerstelle, marktstand: ausMarktstand, brunnen: ausBrunnen, laterne: ausLaterne, wandlaterne: ausWandlaterne, grabstein: ausGrabstein, sitzbank: ausSitzbank, podestleiter: ausPodestleiter, jochfeld: ausJochfeld, trockengraben: ausTrockengraben };
+    var AUS_BAU = { feuerstelle: ausFeuerstelle, marktstand: ausMarktstand, brunnen: ausBrunnen, laterne: ausLaterne, wandlaterne: ausWandlaterne, grabstein: ausGrabstein, sitzbank: ausSitzbank, podestleiter: ausPodestleiter, jochfeld: ausJochfeld, stegfeld: ausStegfeld, trockengraben: ausTrockengraben };
+    AUS_BAU.schild = ausSchild; // ort-ausstattung (rein additiv)
+    AUS_BAU.markstein = ausMarkstein;
+    AUS_BAU.relief = ausRelief;
+    AUS_BAU.denkmal = ausDenkmal;
     // DER LEIB EINER LEUCHTE (schatten.K5, rein additiv): der Halbmesser ihres Glas-Kopfs um den Licht-Mittelpunkt `yL` (die Mitte
     // des Kopfs) — der Boden des Kopfs liegt `yL − yK0` unter dem Licht (die Platte der Stufe 3 genau dort, Halbweite kb/2 + 0,02),
     // die Eck-Stäbe in kb/2, die Haube über `yK1`. Was im Leib liegt, wirft das eigene Licht nicht: die Welt stellt die nahe Ebene
@@ -9302,6 +11394,29 @@
                 zG: zG, xG: [-L / 2 + 0.2, 0.2], gB: gB, gH: BG.gelaenderM, yG: -d - 0.15, hlH: 0.1, hlB: 0.14, rH: 0.12, rB: 0.12,
             };
         },
+        // DAS STEGFELD (STEG_GESETZ): dieselben Felder wie das Jochfeld — die lichte Breite B, die Träger so viele, dass keiner weiter
+        // als traegerM vom nächsten liegt (über ±(B/2 − 0,1)), die Fuge fugeM, zwei Pfähle je Joch unter den Geländerpfosten, das
+        // Kreuz 1,2 m unter den Holm, das Geländer an der Kante der Bahn (kein Radabweiser: rH 0); die Bohle 5 cm, Träger 0,12 × 0,2 m.
+        stegfeld: function (_G, p) {
+            var SG = STEG_GESETZ,
+                L = SG.feldM,
+                B = SG.lichtM,
+                d = 0.05,
+                tH = 0.2,
+                hH = 0.2,
+                gB = 0.1,
+                zG = B / 2 + gB / 2,
+                yJ = -d - tH - hH,
+                zA = B / 2 - 0.1,
+                nT = Math.ceil((2 * zA) / SG.traegerM - 1e-9) + 1,
+                zT = [];
+            for (var i = 0; i < nT; i++) zT.push(-zA + (2 * zA * i) / (nT - 1));
+            return {
+                L: L, B: B, d: d, Bd: B + 2 * gB, fuge: SG.fugeM, bohle: p.bohle, tH: tH, tB: 0.12, zT: zT,
+                hB: 0.2, hH: hH, xJ: -L / 2 + 0.2, yJ: yJ, zP: [-zG, zG], pr: 0.1, yP: -SG.pfahlM, yK: yJ - 1.2,
+                zG: zG, xG: [-L / 2 + 0.2, 0.2], gB: gB, gH: SG.gelaenderM, yG: -d - 0.1, hlH: 0.08, hlB: 0.1, rH: 0, rB: 0,
+            };
+        },
         // DER TROCKENGRABEN (GRABEN_GESETZ): die Tiefe T, die Lagen der Quader, die Kästen der Sohle, die acht Fluchten der Mauern
         // (a → b, u die Richtung, n zum Graben, L die Länge) und die Krone K; die Fuge der Quader 12 mm, der Platten 15 mm
         trockengraben: function () {
@@ -9327,6 +11442,19 @@
                 }),
             };
         },
+    };
+    // das Schild (ort-ausstattung): die Maße seines Worts trägt die Gestalt (`schildMass` über `ausWahl`); hier die Wand
+    AUS_MASS.schild = function () {
+        return { A: LICHT_GESETZ.wandlaterne.armM };
+    };
+    AUS_MASS.markstein = function (G) {
+        return marksteinMass(G, 0);
+    };
+    AUS_MASS.relief = function () {
+        return { A: LICHT_GESETZ.wandlaterne.armM };
+    };
+    AUS_MASS.denkmal = function (G) {
+        return denkmalMass(G, 1);
     };
     // ── DIE GERÄTE (w4-koerper-park): die Maße (Norm, Meter, Ursprung am Boden in der Mitte, +z die Front), der Bau je Stufe, die
     //    Substanz, der Wurf, die Hülle und das Angebot — alle aus DERSELBEN Maß-Funktion (`AUS_MASS[id]`). ──
@@ -9987,8 +12115,8 @@
                     parts.push(ts);
                 });
             });
-        } else if (id === "jochfeld") {
-            // DIE BRÜCKE: die Bahn samt Trägern ist TRITTFLÄCHE (`tritt`: Rad und Fuß stehen auf ihrer Oberkante, kein Gehender
+        } else if (id === "jochfeld" || id === "stegfeld") {
+            // DIE BRÜCKE (und der Steg, dasselbe Maß-Schema): die Bahn samt Trägern ist TRITTFLÄCHE (`tritt`: Rad und Fuß stehen auf ihrer Oberkante, kein Gehender
             // stößt an sie), das Geländer je Seite vom Radabweiser bis zum Handlauf ist Wand, das Joch steht als Holm und Pfähle
             // unter ihr; sie staut kein Wasser (`durchlass` der Zeile unten)
             var yT = -m.d - m.tH;
@@ -10005,7 +12133,7 @@
             for (a = -1; a <= 1; a += 2) parts.push(teil(a * m.hx, (m.P - m.dP) / 2, (m.zP + m.zS) / 2, m.dx, lS, m.h * 0.85, -Math.atan2(m.zS - m.zP, m.P - m.dP)));
             parts.push(teil(0, m.yB - 0.025, m.zB, 2 * m.hx + m.dx, 0.05, 0.05));
         }
-        return id === "jochfeld" ? { label: WERKE[id].art, durchlass: true, parts: parts } : { label: WERKE[id].art, parts: parts };
+        return id === "jochfeld" || id === "stegfeld" ? { label: WERKE[id].art, durchlass: true, parts: parts } : { label: WERKE[id].art, parts: parts };
     }
     var KIND_POLICY = {};
     for (var _wp in WERKE) KIND_POLICY[WERKE[_wp].kind] = { prefix: WERKE[_wp].kind + "_", substanz: werkSubstanz(_wp) };
@@ -10017,6 +12145,7 @@
     // (`userData.fass` = [x, z] oder fehlt) — die Stufe 3 liest sie aus der L1 derselben Gestalt (dieselbe Funktion,
     // derselbe Strom), nie aus einem zweiten Würfel.
     function ausWahl(rezeptId, p, sd, kol) {
+        if (ORT_STUECK_WURF[rezeptId]) return { gestalt: ((sd >>> 0) ^ AUSSTATTUNG[rezeptId].salz) >>> 0 }; // die Gestalt trägt ihr Wort, ihr Motiv (ort-ausstattung)
         if (rezeptId === "grabstein") return { art: (sd >>> 0) % 3 }; // die Gestalt des Steins (`ausGrabstein`: Giebel · Kreuz · Kopf)
         if (rezeptId !== "marktstand") return {};
         var tmp = new THREE.Group();
@@ -10046,6 +12175,7 @@
             flaeche([[[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]]);
         };
         if (GERAETE[rezeptId]) return geraetWurf(rezeptId, m, flaeche, pfosten, platte);
+        if (ORT_STUECK_WURF[rezeptId]) return ORT_STUECK_WURF[rezeptId](wahl, p, flaeche, pfosten, platte); // ort-ausstattung
         if (rezeptId === "feuerstelle") {
             teil(ausDreh([[m.ra, -0.05], [m.rt, m.hR], [0, m.hS]], 8, false, false));
         } else if (rezeptId === "marktstand") {
@@ -10133,7 +12263,7 @@
                     e = [R.a[0] + R.u[0] * R.L, R.a[1] + R.u[1] * R.L];
                 flaeche([[[R.a[0] - R.n[0] * lnd, m.K.hochM, R.a[1] - R.n[1] * lnd], [e[0] - R.n[0] * lnd, m.K.hochM, e[1] - R.n[1] * lnd], [e[0] + R.n[0] * m.K.ueberM, m.K.hochM, e[1] + R.n[1] * m.K.ueberM], [R.a[0] + R.n[0] * m.K.ueberM, m.K.hochM, R.a[1] + R.n[1] * m.K.ueberM]]]);
             });
-        } else if (rezeptId === "jochfeld") {
+        } else if (rezeptId === "jochfeld" || rezeptId === "stegfeld") {
             // DIE BRÜCKE (18 Dreiecke): die Bahn als Platte auf der Oberkante der Bohlen, je Seite das Geländer als EINE Fläche vom
             // Radabweiser bis zum Handlauf, die drei Pfähle des Jochs als Kreuze vom Holm bis an ihren Fuß
             platte(-m.L / 2, m.L / 2, 0, -m.Bd / 2, m.Bd / 2);
@@ -10193,6 +12323,10 @@
             geraetHuelle(rezeptId, m, dazu, F);
             return { stufe: 3, teile: teile };
         }
+        if (ORT_STUECK_HUELLE[rezeptId]) {
+            ORT_STUECK_HUELLE[rezeptId](wahl, p, dazu, F); // ort-ausstattung
+            return { stufe: 3, teile: teile };
+        }
         if (rezeptId === "feuerstelle") {
             dazu(huelleTeil("box", -m.rt, m.rt, -0.05, m.hR, -m.rt, m.rt, F("stein")));
             var rs = m.rt * 0.6;
@@ -10233,7 +12367,7 @@
                     zs = [R.a[1] - R.n[1] * lnd, R.a[1] + R.u[1] * R.L + R.n[1] * m.K.ueberM];
                 dazu(huelleTeil("box", Math.min(xs[0], xs[1]), Math.max(xs[0], xs[1]), m.K.hochM - m.K.dickM, m.K.hochM, Math.min(zs[0], zs[1]), Math.max(zs[0], zs[1]), F("stein")));
             });
-        } else if (rezeptId === "jochfeld") {
+        } else if (rezeptId === "jochfeld" || rezeptId === "stegfeld") {
             // die Bahn samt Trägern, je Seite das Geländer, je Pfahl sein Stamm unter dem Holm
             dazu(huelleTeil("box", -m.L / 2, m.L / 2, -m.d - m.tH, 0, -m.Bd / 2, m.Bd / 2, F("holz")));
             for (var hs = -1; hs <= 1; hs += 2) dazu(huelleTeil("box", -m.L / 2, m.L / 2, 0, m.gH, hs * m.zG - m.gB / 2, hs * m.zG + m.gB / 2, F("holz")));
@@ -10277,6 +12411,7 @@
         if (rezeptId === "marktstand") return { holz: pick([0x8e7860, 0x977f66, 0x84705c]), tuch: pick(AUS_PLANE), lattung: 0x9a8358, stroh: 0xb39b68 };
         if (rezeptId === "laterne" || rezeptId === "wandlaterne") return { metall: pick([0x6b706a, 0x6e6b66]) }; // gestrichenes Guss-Eisen, das Glas des Fensters
         if (rezeptId === "grabstein") return { stein: pick([0xa8a294, 0x9c9282, 0x8a8a86]) }; // Kalkstein, Sandstein, Granit
+        if (ORT_STUECK_FARBE[rezeptId]) return ORT_STUECK_FARBE[rezeptId](pick); // ort-ausstattung: das Holz, das Eisen, der Stein des Orts
         // die Geräte: das vergraute Holz der Werke, das Eisen (verzinkt, gestrichen) und die Griffe der Kletterwand
         if (GERAETE[rezeptId]) return { holz: pick([0x8e7860, 0x977f66, 0x86705a]), metall: pick([0x7d8288, 0x737a80, 0x858a8e]), stein: pick([0x9a5a48, 0x56708c, 0x9a8a50]) };
         // der Graben: Muschelkalk, Sandstein oder Granit der Gegend — ein Stein für Sohle, Mauer und Krone; die Platten liegen auf
@@ -10586,14 +12721,14 @@
     // DIE WANDLATERNE IM DORF (K66-2) — KONSUM BEIDSEITIG wie reihenSnap: buildDorf (Lab) und exportSettlement rufen sie NACH
     // dem Snap (die Wand steht, wo das Haus steht). Zwei Stände der Gestalt wandlaterne (Kopf `armM` vor der Wand des Kerns
     // W × D, nie vor der Traufe der Hülle): (1) die Tür von Gasthaus und Schmiede trägt sie 1,1 m neben der Tür (bis K66-2 ein
-    // Glas-Kopf des Hofs ohne Licht); (2) jede Marke des Dorf-Lichts (jeder Meter Weg, `lay.marken`), deren nächste Laterne weiter
-    // als LICHT_MARKE_M liegt — die dichte Gasse, in der kein Mast vor der Wand und neben dem Weg steht, und die Lücke zwischen
+    // Glas-Kopf des Hofs ohne Licht); (2) jede Marke des Dorf-Lichts (die Mitte jedes Felds ohne Mast, `lay.marken`), deren nächste Laterne weiter
+    // als ihre Weite `r` liegt (die Hälfte des Felds s ihres Wegs aus `LICHT_KLASSE`, nacht-licht-klasse) — die dichte Gasse, in der kein Mast vor der Wand und neben dem Weg steht, und die Lücke zwischen
     // zwei Masten —, trägt sie an der Hauswand, die ihr am nächsten liegt (der Stand ≥ 0,6 m von der Ecke, der Kopf in keiner
     // fremden Hülle); die Marken laufen den Weg entlang, jede neue Laterne deckt die folgenden. Bis K66-2 setzte `laterneNah`
     // die Laterne einer dunklen Marke an irgendeinen freien Stand des Dorfs; bis N1 lag je 25 m eine Marke, zwischen ihnen blieb
-    // die Wand der Gasse schwarz (nacht-wand 69 %). Leser von LICHT_MARKE_M: gate:settlement DORF-LICHT (das Soll je Meter).
+    // die Wand der Gasse schwarz (nacht-wand 69 %); bis nacht-licht-klasse galt für jede Marke 10 m (`LICHT_MARKE_M`). Leser der Weite:
+    // gate:settlement DORF-LICHT (das Soll je Meter, `licht` je Weg des Plans).
     // dorfB: [{p, dims}] · pl: lay.pl · lay: das Layout (laternen wird ERGÄNZT). Rückgabe: die Zahl der Wandlaternen.
-    var LICHT_MARKE_M = 10;
     // DIE GRÜNDUNG IST FLACH (w28-gruendung-flach): der Kopf einer Wandlaterne fragt nur die Grundrisse seiner Zelle des Rasters
     // (`GRUENDUNG_RASTER.wandM`, je Zelle jeder Grundriss, dessen Umkreis ex + ez sie berührt — derselbe Kreis, an dem `fernOBB`
     // vorher jeden fernen verwarf), und ein Stand, der die Marke nicht näher erreichen kann als der beste bisher (seine Wand liegt
@@ -10673,7 +12808,7 @@
             var m = M[mi],
                 d0 = Infinity;
             for (t = 0; t < lay.laternen.length; t++) d0 = Math.min(d0, Math.hypot(lay.laternen[t].x - m.x, lay.laternen[t].z - m.z));
-            if (!(d0 > LICHT_MARKE_M)) continue;
+            if (!(d0 > m.r)) continue;
             var kand = [];
             for (k = 0; k < H.length; k++) {
                 var h = H[k],
@@ -11117,6 +13252,217 @@
             s = Math.sin(q.phi);
         return { cx: q.x + lx * c + lz * s, cz: q.z - lx * s + lz * c, phi: q.phi, ex: (e.x1 - e.x0) / 2, ez: (e.z1 - e.z0) / 2 };
     }
+    // ═══ DIE AUSSTATTUNG DES ORTS (ort-ausstattung): das EINE Gesetz — die Rolle des Baus, das Jahr des Orts, sein Rang und sein
+    //     Netz → die Stücke, die ihn ausweisen. Je Stück {art, x, z, th, gestalt[, slot]} im Rahmen des Plans (die Gestalt am Anker,
+    //     +x der Gestalt nach `th`, wie die Laterne): `slot` hängt es an die Wand seines Hauses (die Welt setzt es MIT ihm,
+    //     `_spawnSettlementSlot`), sonst steht es frei (`_dorfErlebnis`); `gestalt` ist die Gestalt seines Rezepts (das Wort, das
+    //     Motiv, die Epoche), die die Welt als `__gestalt` stempelt. Leser: `exportSettlement` (aus.gegenstaende). ═══
+    // DAS SCHILD AM HAUS: der Stand an der Tür-Wand (`schildMass`), geprüft an den Massen des Hauses (`masse`: kein Anbau, kein
+    // Turm, kein Vordach im Brett, die Traufe über ihm — der Überstand fällt mit der Neigung des Dachs) und am Grund jedes
+    // fremden Hauses; null, wo es nicht hängen kann.
+    function schildStoesst(M, b) {
+        for (var k = 0; k < (M || []).length; k++) {
+            var q = M[k];
+            if (q.art === "haupt") {
+                var ovX = q.ovX || 0,
+                    aus = Math.max(q.z0 - b.z0, b.z1 - q.z1, 0);
+                if (!(aus > 0) || !(b.x1 > q.x0 - ovX && b.x0 < q.x1 + ovX)) continue;
+                var sl = q.dach === "flat" ? 0 : (q.rY - q.eY) / Math.max(0.1, (q.z1 - q.z0) / 2);
+                if (b.y1 > q.eY - Math.min(aus, q.ovZ || 0) * sl) return true;
+                continue;
+            }
+            // das Vordach (die Veranda ein Pult von der Wand `yT` zur Pfette `yB`, die Laube eine Platte über `yB`): das Brett hängt
+            // unter ihm, wo es von der Wand reicht (die Pfette der Veranda 0,12 m unter dem Pult)
+            if (q.art === "vordach") {
+                if (!(b.x1 > q.x0 && b.x0 < q.x1 && b.z1 > q.z0 && b.z0 < q.z1)) continue;
+                var lang = /z/.test(q.first || "") ? q.z1 - q.z0 : q.x1 - q.x0,
+                    weit = Math.min(1, (b.z1 - b.z0) / Math.max(0.1, lang)),
+                    unter = q.deck != null ? q.yT - (q.yT - q.yB) * weit - 0.12 : q.yB;
+                if (b.y1 > unter) return true;
+                continue;
+            }
+            var y0 = q.y0 != null ? q.y0 : q.yB != null ? q.yB : 0,
+                y1 = q.y1 != null ? q.y1 : q.yT != null ? q.yT : Infinity;
+            if (b.x1 > q.x0 && b.x0 < q.x1 && b.z1 > q.z0 && b.z0 < q.z1 && b.y1 > y0 && b.y0 < y1) return true;
+        }
+        return false;
+    }
+    function ortAusstattung(plan, lay, Bs, slotVon) {
+        var jahr = plan.schnitt && isFinite(plan.schnitt.jahr) ? plan.schnitt.jahr : plan.jahr,
+            S = SCHILD_GESETZ,
+            A = LICHT_GESETZ.wandlaterne.armM,
+            pl = lay.pl,
+            aus = [];
+        // die fremden Grundrisse je Zelle des Rasters (`GRUENDUNG_RASTER`, wie die Wandlaterne): je Stand nur die seiner Zelle
+        var zM = GRUENDUNG_RASTER.wandM,
+            zelle = function (x, z) {
+                return Math.floor(x / zM) + "," + Math.floor(z / zM);
+            },
+            R = new Map();
+        pl.forEach(function (q, j) {
+            var o = q && q.obb;
+            if (!o || !imOrt(q)) return;
+            var r = o.ex + o.ez + 1e-6;
+            for (var gx = Math.floor((o.cx - r) / zM); gx <= Math.floor((o.cx + r) / zM); gx++)
+                for (var gz = Math.floor((o.cz - r) / zM); gz <= Math.floor((o.cz + r) / zM); gz++) {
+                    var kz = gx + "," + gz;
+                    if (!R.has(kz)) R.set(kz, []);
+                    R.get(kz).push(j);
+                }
+        });
+        var fremd = function (x, z, selbst) {
+            var Z = R.get(zelle(x, z)) || [];
+            for (var jj = 0; jj < Z.length; jj++) {
+                var o = pl[Z[jj]].obb;
+                if (pl[Z[jj]] === selbst) continue;
+                var c = Math.cos(o.phi || 0),
+                    s = Math.sin(o.phi || 0);
+                if (Math.abs((x - o.cx) * c - (z - o.cz) * s) < o.ex && Math.abs((x - o.cx) * s + (z - o.cz) * c) < o.ez) return true;
+            }
+            return false;
+        };
+        // DER STAND AN DER TÜR-WAND (EIN Prüfer für Schild und Hauszeichen): das Brett `m` (bw × bh ab y0, d tief; der Ausleger
+        // quer zur Wand bis x0) in der Reihe `reihe` (x längs der Wand, der erste freie Stand trägt es) — frei, wo es die Massen des
+        // Hauses, seine Fenster, jedes Stück in `belegt` ({x0, x1, y0, y1} an derselben Wand), jeden fremden Grund und seine
+        // Wandlaterne nicht trifft. Rückgabe {x, z, th, kasten} (der Anker, die Drehung, sein Kasten an der Wand) oder null.
+        var amTuerWand = function (B, q, i, m, reihe, belegt) {
+            var haupt = B.masse.find(function (x) {
+                    return x.art === "haupt";
+                }),
+                c = Math.cos(q.phi || 0),
+                s = Math.sin(q.phi || 0),
+                hw = B.dims.W / 2,
+                // DIE AUSSENFLÄCHE DER WAND (`ring` der Hauptmasse: Ständer und glatte Platte stehen mittig 2 cm innen in voller
+                // Stärke P.post — die Fläche der L0 und L1 steht so weit vor dem Grundriss): dort hängt das Brett, nie in ihr. Bis
+                // hier hing es an der Linie des Grundrisses — das Hauszeichen am Kaufhaus italienisch (P.post 0,16) 6 cm tief in der
+                // Putzwand, die Tafel nur über dem Sturz sichtbar (ort-zeichen 8574142e: f:relief 0,0 % im Bild). An der Wand
+                // schneidet die Traufe der steilen Kapelle (60°, 3,10 m) die Inschrift über ihrer Tür um 9 cm: sie trägt keine
+                // (stadt-voll 69 → 68 von 69 Sonderbauten; bis hier steckte das Brett dort in der Wand unter der Traufe)
+                hd = B.dims.D / 2 + haupt.ring,
+                t = B.dims.tuer,
+                sz = t.z > 0 ? 1 : -1,
+                rand = m.aus ? hw - 0.6 : hw - m.bw / 2 - 0.1,
+                tief = m.aus ? A - (m.x0 - 0.05) : m.d,
+                halb = m.aus ? 0.03 : m.bw / 2,
+                y1 = m.aus ? m.yA + 0.03 : m.y0 + m.bh;
+            if (rand < 0 || (!m.aus && !m.nebenTuer && (t.y || 0) + (t.h || 0) + 0.05 > m.y0)) return null; // das Brett hängt über dem Sturz der Tür
+            var welt = function (ax, az) {
+                return { x: q.x + ax * c + az * s, z: q.z - ax * s + az * c };
+            };
+            var fen = ((B.fenster && B.fenster.liste) || []).filter(function (f) {
+                return f.perp === "z" && f.cz * sz > 0 && f.cy + f.h / 2 > m.y0 && f.cy - f.h / 2 < y1;
+            });
+            for (var ri = 0; ri < reihe.length; ri++) {
+                var lx = Math.max(-rand, Math.min(rand, reihe[ri])),
+                    b = { x0: lx - halb, x1: lx + halb, y0: m.y0, y1: y1, z0: sz > 0 ? hd : -hd - tief, z1: sz > 0 ? hd + tief : -hd };
+                if (schildStoesst(B.masse, b)) continue;
+                if (fen.some(function (f) { return Math.abs(f.cx - lx) < f.w / 2 + halb; })) continue;
+                if (belegt.some(function (o) { return o.x1 + 0.1 > b.x0 && o.x0 - 0.1 < b.x1 && o.y1 + 0.1 > b.y0 && o.y0 - 0.1 < b.y1; })) continue;
+                if (m.nebenTuer && Math.abs(lx - t.x) < (t.w || 1) / 2 + halb + 0.1) continue; // neben der Tür, nie vor ihr
+                var k = welt(lx, sz * (hd + A)),
+                    w = welt(lx, sz * hd),
+                    e = welt(lx, sz * (hd + tief));
+                if (fremd(k.x, k.z, q) || fremd(e.x, e.z, q)) continue;
+                var frei = true;
+                for (var li = 0; li < lay.laternen.length && frei; li++) {
+                    var l = lay.laternen[li],
+                        dx = l.x - k.x,
+                        dz = l.z - k.z;
+                    // die Wandlaterne des Hauses hängt dort (an derselben Wand, seitlich näher als das Brett und ihr Kopf)
+                    if (l.wand && l.haus === i && Math.abs(dx * s + dz * c) < 0.3 && Math.abs(dx * c - dz * s) < halb + 0.25) frei = false;
+                }
+                if (frei) return { x: k.x, z: k.z, th: Math.atan2(w.z - k.z, w.x - k.x), kasten: b };
+            }
+            return null;
+        };
+        // die Stände des Schilds: der Ausleger neben der Tür (die Seite der Wandlaterne zuletzt), die Tafel über dem Sturz, dann
+        // seitlich so weit, dass ihr Rand die Laterne oder das Fenster frei gibt
+        var schildAmHaus = function (B, q, i, g) {
+            var m = schildMass(1, g),
+                t = B.dims.tuer,
+                halb = m.aus ? 0.03 : m.bw / 2,
+                st = amTuerWand(B, q, i, m, m.aus ? [t.x - S.nebenTuerM, t.x + S.nebenTuerM] : [t.x, t.x - halb - 0.85, t.x + halb + 0.85], []);
+            return st && { stueck: { art: "schild", x: st.x, z: st.z, th: st.th, gestalt: g, slot: slotVon[i] }, kasten: st.kasten };
+        };
+        var wand = []; // je Haus die Kästen seiner Stücke an der Tür-Wand
+        for (var i = 0; i < Bs.length; i++) {
+            var B = Bs[i],
+                q = pl[i],
+                rolle = B && B.p && B.p.rolle;
+            if (!B || !q || slotVon[i] === undefined || !B.dims || !B.dims.tuer || !B.masse) continue;
+            var g = schildGestalt(rolle, jahr, false);
+            if (!g) continue;
+            // wo die Traufe oder der Nachbar den Ausleger schneidet, hängt das Gewerbe flach an der Wand
+            var st = schildAmHaus(B, q, i, g) || (schildMass(1, g).aus ? schildAmHaus(B, q, i, schildGestalt(rolle, jahr, true)) : null);
+            if (st) {
+                aus.push(st.stueck);
+                wand[i] = [st.kasten];
+            }
+        }
+        // DAS HAUSZEICHEN: je Rolle EIN Bild am Ort (`HAUSZEICHEN_MOTIV`: kein Werk gleicht einem anderen) — am ersten Bau seiner
+        // Rolle, an dessen Tür-Wand es neben seinem Schild Platz findet: über der Tür, seitlich in der Höhe der Tafel, sonst
+        // (die Traufe des niedrigen Hauses, sein Vordach) neben der Tür unter dem Sturz
+        var gezeigt = {};
+        for (i = 0; i < Bs.length; i++) {
+            B = Bs[i];
+            q = pl[i];
+            rolle = B && B.p && B.p.rolle;
+            var gr = SCHILD_WORT.indexOf(rolle) + 1;
+            if (!gr || gezeigt[rolle] || !q || slotVon[i] === undefined || !B.dims || !B.dims.tuer || !B.masse) continue;
+            var mr = reliefMass(1, gr),
+                tr = B.dims.tuer,
+                hr = mr.bw / 2,
+                reihe = [tr.x, tr.x - hr - 0.85, tr.x + hr + 0.85, tr.x - hr - 1.7, tr.x + hr + 1.7],
+                sr = amTuerWand(B, q, i, mr, reihe, wand[i] || []);
+            // neben der Tür sucht es die Wand ab, im Schritt der Viertel-Elle, nächst der Tür zuerst
+            for (var rx = hr + 0.65 + 0.25 * Math.ceil(((tr.w || 1) / 2) / 0.25), lauf = []; rx < B.dims.W / 2; rx += 0.25) lauf.push(tr.x - rx, tr.x + rx);
+            if (!sr && (sr = amTuerWand(B, q, i, reliefMass(1, gr + SCHILD_WORT.length), lauf, wand[i] || []))) gr += SCHILD_WORT.length;
+            if (!sr) continue;
+            gezeigt[rolle] = true;
+            aus.push({ art: "relief", x: sr.x, z: sr.z, th: sr.th, gestalt: gr, slot: slotVon[i] });
+        }
+        // DAS MARKTKREUZ: der Markt (ein Platz mit Ständen) trägt es ab dem Jahr seines Rechts, in der Form seiner Epoche
+        // (`denkmalGestalt`) — am Stand nächst der Mitte des Platzes, außer seiner Gasse (`gangM`), frei von Stand, Brunnen, Laterne,
+        // Weg und Grundriss (die Stufen im Kreis ihrer Ecken)
+        var pz = lay.platz,
+            MK = MARKTKREUZ_GESETZ;
+        if (pz && lay.staende && lay.staende.length && jahr >= MK.ab) {
+            var rK = AUSSTATTUNG.denkmal.tritt.ex,
+                rD = rK * Math.SQRT2,
+                rS = Math.hypot(AUSSTATTUNG.marktstand.tritt.ex, AUSSTATTUNG.marktstand.tritt.ez),
+                wege = (lay.roads || []).map(function (rd) {
+                    return { pts: rd.pts, h: lay.wegRand ? lay.wegRand(rd) : rd.w / 2 };
+                }).concat((lay.feldwege || []).map(function (fw) {
+                    return { pts: fw.pts, h: fw.w / 2 };
+                })),
+                kandidat = [];
+            for (var gz = -pz.ez + rK; gz <= pz.ez - rK + 1e-6; gz += 0.5)
+                for (var gx = -pz.ex + rK; gx <= pz.ex - rK + 1e-6; gx += 0.5) if (Math.abs(gz) >= (pz.gangM || 0) + rK) kandidat.push({ x: pz.cx + gx, z: pz.cz + gz, d2: gx * gx + gz * gz, n: kandidat.length });
+            kandidat.sort(function (a, b) {
+                return a.d2 - b.d2 || a.n - b.n;
+            });
+            var kreuzFrei = function (x, z) {
+                var o, k2, P;
+                for (o = 0; o < lay.staende.length; o++) if (Math.hypot(x - lay.staende[o].x, z - lay.staende[o].z) < rS + rD) return false;
+                for (o = 0; o < (lay.brunnen || []).length; o++) if (Math.hypot(x - lay.brunnen[o].x, z - lay.brunnen[o].z) < AUSSTATTUNG.brunnen.tritt.r + rD) return false;
+                for (o = 0; o < lay.laternen.length; o++) if (!lay.laternen[o].wand && Math.hypot(x - lay.laternen[o].x, z - lay.laternen[o].z) < AUSSTATTUNG.laterne.tritt.r + rD) return false;
+                for (o = 0; o < wege.length; o++)
+                    for (P = wege[o].pts, k2 = 0; k2 + 1 < P.length; k2++) {
+                        var ax = P[k2].x, az = P[k2].z, dx = P[k2 + 1].x - ax, dz = P[k2 + 1].z - az, L2 = dx * dx + dz * dz,
+                            tt = L2 > 1e-9 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+                        if (Math.hypot(x - ax - dx * tt, z - az - dz * tt) < wege[o].h + rD) return false;
+                    }
+                for (o = 0; o < pl.length; o++) if (pl[o] && pl[o].obb && imOrt(pl[o]) && distPunktOBB(x, z, pl[o].obb) < rD + 0.5) return false;
+                return true;
+            };
+            for (var ki = 0; ki < kandidat.length; ki++)
+                if (kreuzFrei(kandidat[ki].x, kandidat[ki].z)) {
+                    aus.push({ art: "denkmal", x: kandidat[ki].x, z: kandidat[ki].z, th: 0, gestalt: denkmalGestalt(jahr) });
+                    break;
+                }
+        }
+        return aus;
+    }
     function exportSettlement(dp) {
         dp = dp && typeof dp === "object" ? dp : {};
         // DIE KACHEL EINER STADT (w28-stadt-netz): `dp.kachel` {samen, nH, i, k} nennt die Kachel (i, k) der Stadt „<samen> <nH>" —
@@ -11126,7 +13472,7 @@
         var ks = dp.kachel && isFinite(dp.kachel.samen) && isFinite(dp.kachel.nH) ? dp.kachel : { samen: isFinite(dp.seed) ? Number(dp.seed) : 1, nH: dp.nH, i: 0, k: 0 };
         var kachel = isFinite(ks.nH) && Number(ks.nH) > STADT_FUNKTION.voll ? { samen: Number(ks.samen), nH: Math.floor(Number(ks.nH)), i: ks.i | 0, k: ks.k | 0 } : null;
         var epo = typeof dp.epoche === "string" ? dp.epoche : undefined;
-        var kw = kachel ? viertelWort(kachel.samen, kachel.nH, kachel.i, kachel.k, epo) : null;
+        var kw = kachel ? viertelWort(kachel.samen, kachel.nH, kachel.i, kachel.k, epo, dp.klima) : null;
         if (kachel && !kw) throw new Error("fachwerk: die Stadt " + kachel.samen + " " + kachel.nH + " trägt keine Kachel " + kachel.i + "," + kachel.k);
         var plan = DORF({
             seed: kw ? kw.seed : isFinite(dp.seed) ? Number(dp.seed) : 1,
@@ -11135,13 +13481,22 @@
             budget: isFinite(dp.budget) ? Number(dp.budget) : undefined,
             jahr: isFinite(dp.jahr) ? Number(dp.jahr) : undefined, // das Jahr des Orts (Staffel 2, `wachstum`); ohne es das Ende der Epoche
             erbe: kw ? kw.erbe : dp.erbe && typeof dp.erbe === "object" ? dp.erbe : undefined, // die Kachel einer Stadt: Region, Jahr und Spanne ihrer Mitte (`viertelWort`)
+            klima: dp.klima, // das Klima des Orts (REGION_KLIMA): der Wirt nennt es, ein Plan ohne Ort (das Labor) nicht
+            himmel: dp.himmel, // der Regen des gehaltenen Himmels (`himmelNeigung`): der Wirt nennt ihn, solange ein Wort gilt
+            mundart: kw ? undefined : dp.mundart, // die Mundart des Orts (`mundartVon`): der Wirt nennt sie, die Kachel einer Stadt des Worts und das Labor nicht
         });
+        // DIE MAUER STEHT IM JAHR DER WELT (mensch.macht.wehrbau#3, das EINE Urteil jeder Mauer des Exports: die Kachel, das Layout,
+        // der Schnitt): die Entfestigung ist ein Gesetz der Welt-Zeit, nicht des Schnitts — steht das Jahr der Welt (`dp.jahr`,
+        // ungeklemmt) bei MAUER_BIS oder darüber, ist die Mauer gefallen, auch wo die Chronik des Orts früher endet (er behält die
+        // Häuser seines letzten Schnitts); ohne es urteilt das Jahr des Schnitts. Das Band: vollständig erhalten blieben in
+        // Deutschland drei Ringe (Rothenburg, Nördlingen, Dinkelsbühl) von 3 000–5 000 Städten des 15. Jh. — unter 0,1 %, kein Wurf.
+        var mauerSteht = Math.max(kachel ? plan.jahr : plan.schnitt.jahr, isFinite(dp.jahr) ? Number(dp.jahr) : -Infinity) < MAUER_BIS;
         var kNetz = null,
             kRand = null;
         if (kachel) {
             kNetz = kachelNetz(kachel.samen, kachel.i, kachel.k);
             kRand = kachelRand(kachel.samen, kachel.nH, kachel.i, kachel.k, epo);
-            var kMauer = plan.staedtisch && plan.jahr < MAUER_BIS;
+            var kMauer = plan.staedtisch && mauerSteht;
             var kh = kNetz.m / 2,
                 kd = 400;
             var aussen = function (rand, cx, cz, ex, ez, nx, nz) {
@@ -11202,9 +13557,21 @@
         // EIN Layout der Lose von…bis (um den Kern `kern`: die Kreuzung als Kern, ihr eigener Same, die Höhe am Haus) samt der
         // Wahrheit des Labors (buildDorf): U6c — reihenSnap rückt die Reihe zusammen (Slot-x/z/obb), brandwand markiert
         // hp.brandwand (reist als ov.brandwand); DER BRUNNEN WEICHT DEM HAUS (S4-N4) und DIE WANDLATERNE (K66-2) nach dem Snap
+        // DER GEFALLENE RING (`ringGasse`, mensch.macht.wehrbau#3): fiel die Mauer, trägt das Layout den Ring, den der Ort im letzten
+        // Jahr der Mauern trug, als Weg — die Kachel ihre Rand-Mauer (`kachelMauer`), jeder andere Ort, der vor MAUER_BIS ummauert
+        // stand, den Ring seines Exports am Jahr MAUER_BIS - 1; er geht in die Wege-Liste, bevor die Ausstattung sie liest
+        var ringFiel = mauerSteht
+            ? null
+            : kachel
+            ? plan.staedtisch && (plan.jahr < MAUER_BIS || (plan.chronik && plan.chronik.gr0 < MAUER_BIS))
+                ? kachelMauer(kNetz, kRand)
+                : null
+            : (plan.chronik ? plan.chronik.gr0 : plan.jahr) < MAUER_BIS
+            ? exportSettlement(Object.assign({}, dp, { jahr: MAUER_BIS - 1 })).mauer
+            : null;
         var teil = function (von, bis, kern, ort) {
             var Bt = Bs.slice(von, bis),
-                p = Object.assign({}, plan, { houses: plan.houses.slice(von, bis), lose: plan.lose.slice(von, bis) });
+                p = Object.assign({}, plan, { houses: plan.houses.slice(von, bis), lose: plan.lose.slice(von, bis), ringFiel: kern ? null : ringFiel });
             var H =
                 Htr && kern
                     ? function (x, z) {
@@ -11273,18 +13640,18 @@
         }
         // die Mauer der Gestalt (das Layout) oder die des Schnitts (`schnittMauer`: der Schnitt einer Chronik vor MAUER_BIS, staedtisch)
         // die Kachel einer Stadt trägt die Mauer nur an ihren Rand-Kanten (`kachelMauer`), in der Zeit der Mauern
-        var mz = kachel
-            ? plan.staedtisch && plan.jahr < MAUER_BIS
+        var mz = !mauerSteht
+            ? null
+            : kachel
+            ? plan.staedtisch
                 ? kachelMauer(kNetz, kRand)
                 : null
-            : lay.mauer ||
-              (plan.chronik && plan.schnitt.staedtisch && plan.schnitt.jahr < MAUER_BIS
-                  ? schnittMauer(slots, lay.roads, plan.seed)
-                  : null);
+            : lay.mauer || (plan.chronik && plan.schnitt.staedtisch ? schnittMauer(slots, lay.roads, plan.seed) : null);
         var aus = {
             seed: plan.seed,
             name: plan.name,
             region: plan.region,
+            mundart: plan.mundart, // die Mundart des Orts (sprache#4, `mundartVon`; Leser: der Wirt, `_bewohnerLauf` Name und Rede)
             groesse: plan.schnitt.groesse,
             kernel: plan.kernel,
             jahr: plan.schnitt.jahr,
@@ -11302,20 +13669,7 @@
             // der Graph der Gassen (nV/nE/zyklen, der Leser gate:settlement Z). Einen Siedlungs-Fluss plant das
             // Layout nicht mehr (K10: der Deko-Fluss fiel, das EINE Wasser ist das
             // der Welt — der Plan v2 etikettiert, wo ein Weg es kreuzt).
-            mauer: mz
-                ? {
-                      R: mz.R,
-                      segs: mz.segs.map(function (s) {
-                          return { x0: s.x0, z0: s.z0, x1: s.x1, z1: s.z1 };
-                      }),
-                      towers: mz.towers.map(function (t) {
-                          return { x: t.x, z: t.z };
-                      }),
-                      gates: mz.gates.map(function (g) {
-                          return { x: g.x, z: g.z, th: g.th };
-                      }),
-                  }
-                : null,
+            mauer: mz ? mauerGestalt(mz, plan.region, plan.schnitt.jahr) : null, // die Wehr ihrer Zeit (MAUER_FORM)
             graph: { nV: lay.graph.nV, nE: lay.graph.nE, zyklen: lay.graph.zyklen },
             roads: lay.roads,
             feldwege: lay.feldwege,
@@ -11355,6 +13709,9 @@
             };
             aus.kappe = stuecke(lay.roads) + stuecke(lay.feldwege) + 1 + 2 * slots.length + lay.felder.length + lay.zonen.length + 64; // + die Vorplätze eines Nachbarn im Umkreis
         }
+        // DIE AUSSTATTUNG DES ORTS (ort-ausstattung, `ortAusstattung`): die Stücke, die ihn ausweisen, zu den Gegenständen
+        var ortStuecke = ortAusstattung(plan, lay, Bs, slotVon);
+        if (ortStuecke.length) aus.gegenstaende = (aus.gegenstaende || []).concat(ortStuecke);
         if (Htr) aus.trasse = { aussen: Htr.mass.aussen }; // der Rahmen trug jeden Lese-Punkt der Trasse (die Linse verlangt 0)
         // die Mauer des Schnitts liegt in der Welt des Plans wie die der Gestalt (dorfLayout: ihr Radius + 8 m, der Rand 9 m)
         // was nach dem letzten Gang des Los-Gesetzes noch ineinander liegt (`loseEntzerren` rest), reist beim Namen: [Slot, Slot, m]
@@ -11773,6 +14130,165 @@
             return !!festLauf(rd.pts || [], g, (isFinite(rd.w) ? rd.w : 3) / 2);
         });
     }
+    // DER WIND IN DER GASSE (klima-kontinent, Karte 2 planet.kopplung.stadtklima#1; rein additiv): die Häuser des Plans sind die
+    // Rauigkeit und der Kanal des EINEN Winds am Ort. Je Abschnitt einer Gasse (`roads`, pts) die Fassade beider Seiten — der erste
+    // Grundriss (`obb`) auf der Normalen der Mitte bis w/2 + reichM — und ihre Höhe (`ext.y1`): H/W der Schlucht, W der Abstand der
+    // Fassaden. Das Gewicht κ = (Seiten mit Fassade ÷ 2) · glatt(0,3, 0,7, H/W): unter H/W 0,3 umströmt der Wind die Häuser einzeln,
+    // über 0,7 überströmt er die Schlucht (Oke 1988, Energy and Buildings 11: isolated roughness · wake interference · skimming
+    // flow). In der Schlucht trägt die Luft nur den Anteil längs der Gasse, der Quer-Anteil schließt sich zum Wirbel (u_Gasse ∝
+    // u·cos θ; Soulhac, Perkins & Salizzoni 2008, Boundary-Layer Meteorology 126): v = κ·(d·e)·e + (1 − κ)·d, die Richtung v/|v|,
+    // die Stärke × |v|; über den Saum der Fassade (w/2 … w/2 + saumM) klingt κ aus. Ohne Haus an der Gasse und neben jeder Gasse
+    // genau der Wind des Geländes (Bit für Bit). Leser: der Wind der Welt (`_windAt` über `_gassenWind`).
+    var GASSEN_WIND = Object.freeze({ reichM: 15, saumM: 4, hw: Object.freeze([0.3, 0.7]), zelleM: 16 });
+    function gassenGlatt(a, b, v) {
+        var u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+        return u * u * (3 - 2 * u);
+    }
+    // der Strahl (px, pz) + t·(nx, nz), 0 ≤ t ≤ tMax, gegen den Grundriss o (Achsen wie distPunktOBB): das kleinste t oder Infinity
+    function gassenStrahl(px, pz, nx, nz, o, tMax) {
+        var c = Math.cos(o.phi),
+            s = Math.sin(o.phi),
+            dx = px - o.cx,
+            dz = pz - o.cz;
+        var P = [dx * c - dz * s, dx * s + dz * c],
+            N = [nx * c - nz * s, nx * s + nz * c],
+            E = [o.ex, o.ez],
+            t0 = 0,
+            t1 = tMax;
+        for (var a = 0; a < 2; a++) {
+            if (Math.abs(N[a]) < 1e-12) {
+                if (Math.abs(P[a]) > E[a]) return Infinity;
+                continue;
+            }
+            var ta = (-E[a] - P[a]) / N[a],
+                tb = (E[a] - P[a]) / N[a];
+            if (ta > tb) {
+                var q = ta;
+                ta = tb;
+                tb = q;
+            }
+            t0 = Math.max(t0, ta);
+            t1 = Math.min(t1, tb);
+            if (t0 > t1) return Infinity;
+        }
+        return t0;
+    }
+    // das Netz der Schluchten eines Plans (lokal zum Ort des Plans, wie seine pts und Grundrisse): je Abschnitt [ax, az, ex, ez,
+    // Länge, w/2, κ], dazu ein Gitter je zelleM auf die Abschnitte, die eine Zelle berühren. Einmal je Plan (der Wirt merkt es).
+    function gassenNetz(plan) {
+        if (!plan || !Array.isArray(plan.roads) || !Array.isArray(plan.slots))
+            throw new Error("fachwerk gassenNetz: der Plan trägt roads und slots nicht");
+        var G = GASSEN_WIND,
+            seg = [],
+            je = new Map(),
+            box = [Infinity, -Infinity, Infinity, -Infinity];
+        var haeuser = plan.slots.filter(function (s) {
+            return s && s.obb && s.ext && isFinite(s.ext.y1);
+        });
+        var zelle = function (v) {
+            return Math.floor(v / G.zelleM);
+        };
+        plan.roads.forEach(function (rd, ri) {
+            if (!rd || !Array.isArray(rd.pts) || !isFinite(rd.w))
+                throw new Error("fachwerk gassenNetz: die Gasse " + ri + " trägt pts oder w nicht");
+            for (var i = 1; i < rd.pts.length; i++) {
+                var A = rd.pts[i - 1],
+                    B = rd.pts[i],
+                    L = Math.hypot(B.x - A.x, B.z - A.z);
+                if (!(L > 1e-6)) continue;
+                var ex = (B.x - A.x) / L,
+                    ez = (B.z - A.z) / L,
+                    mx = (A.x + B.x) / 2,
+                    mz = (A.z + B.z) / 2,
+                    hw = rd.w / 2,
+                    tMax = hw + G.reichM;
+                var seite = [1, -1].map(function (sg) {
+                    var nx = -ez * sg,
+                        nz = ex * sg,
+                        best = Infinity,
+                        h = 0;
+                    for (var k = 0; k < haeuser.length; k++) {
+                        var o = haeuser[k].obb;
+                        if (Math.hypot(o.cx - mx, o.cz - mz) > o.ex + o.ez + tMax) continue; // sicher fern (die Vorauswahl der Nähe)
+                        var t = gassenStrahl(mx, mz, nx, nz, o, tMax);
+                        if (t < best) {
+                            best = t;
+                            h = haeuser[k].ext.y1;
+                        }
+                    }
+                    return { d: best, h: h };
+                });
+                var n = 0,
+                    W = 0,
+                    H = 0;
+                for (var j = 0; j < 2; j++) {
+                    W += isFinite(seite[j].d) ? seite[j].d : tMax;
+                    if (isFinite(seite[j].d)) {
+                        n++;
+                        H += seite[j].h;
+                    }
+                }
+                var kap = n ? (n / 2) * gassenGlatt(G.hw[0], G.hw[1], H / n / W) : 0;
+                if (!(kap > 0)) continue;
+                var si = seg.length;
+                seg.push([A.x, A.z, ex, ez, L, hw, kap]);
+                var r = hw + G.saumM;
+                var cx0 = zelle(Math.min(A.x, B.x) - r),
+                    cx1 = zelle(Math.max(A.x, B.x) + r),
+                    cz0 = zelle(Math.min(A.z, B.z) - r),
+                    cz1 = zelle(Math.max(A.z, B.z) + r);
+                box[0] = Math.min(box[0], cx0 * G.zelleM);
+                box[1] = Math.max(box[1], (cx1 + 1) * G.zelleM);
+                box[2] = Math.min(box[2], cz0 * G.zelleM);
+                box[3] = Math.max(box[3], (cz1 + 1) * G.zelleM);
+                for (var ci = cx0; ci <= cx1; ci++)
+                    for (var cj = cz0; cj <= cz1; cj++) {
+                        var key = (ci + 32768) * 65536 + (cj + 32768),
+                            l = je.get(key);
+                        if (l) l.push(si);
+                        else je.set(key, [si]);
+                    }
+            }
+        });
+        return { seg: seg, je: je, box: box, zelleM: G.zelleM, saumM: G.saumM };
+    }
+    // der Wind am Punkt (lx, lz) des Plans, der nach (dx, dz) weht (Einheitsvektor): aus.x, aus.z die Richtung, aus.f der Faktor
+    // der Stärke, aus.kappa das Gewicht der Schlucht (0: neben jeder Gasse — dann genau (dx, dz) und 1)
+    function gassenWind(netz, lx, lz, dx, dz, aus) {
+        var o = aus || {};
+        o.x = dx;
+        o.z = dz;
+        o.f = 1;
+        o.kappa = 0;
+        var b = netz.box;
+        if (!(lx >= b[0] && lx <= b[1] && lz >= b[2] && lz <= b[3])) return o;
+        var l = netz.je.get((Math.floor(lx / netz.zelleM) + 32768) * 65536 + (Math.floor(lz / netz.zelleM) + 32768));
+        if (!l) return o;
+        var best = 0,
+            S = null;
+        for (var i = 0; i < l.length; i++) {
+            var s = netz.seg[l[i]],
+                t = Math.max(0, Math.min(s[4], (lx - s[0]) * s[2] + (lz - s[1]) * s[3])),
+                r = Math.hypot(lx - s[0] - s[2] * t, lz - s[1] - s[3] * t),
+                k = s[6] * gassenGlatt(s[5] + netz.saumM, s[5], r);
+            if (k > best) {
+                best = k;
+                S = s;
+            }
+        }
+        if (!S) return o;
+        var c = dx * S[2] + dz * S[3],
+            vx = best * c * S[2] + (1 - best) * dx,
+            vz = best * c * S[3] + (1 - best) * dz,
+            m = Math.hypot(vx, vz);
+        o.kappa = best;
+        o.f = m;
+        if (m > 1e-9) {
+            o.x = vx / m;
+            o.z = vz / m;
+        }
+        return o;
+    }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
         if (
@@ -11959,6 +14475,228 @@
             var pts = fest.length ? umlegen(lauf, hw) : lauf;
             return pts === lauf ? { pts: lauf } : { pts: pts, lauf: lauf };
         };
+        // DIE BRÜCKE QUERT (bruecke-quert, `BRUECKE_GESETZ.querGrad`): das Deck spannt gerade von Widerlager zu Widerlager (das
+        // Etikett unten, `wegUeberBruecken`) — seine Sehne muss den Lauf des Flusses unter mindestens `querGrad` schneiden. Der
+        // Lauf einer Strecke ist der des EINEN Fluss-Netzes (ctx.flussAt, gelaende-core `flussAm`) an ihrem Punkt mit der größten
+        // centerness, je Meter gelesen (`laufAuf`). Ein nasser Lauf der Gasse (ctx.wasserAt, dasselbe Urteil wie das Etikett),
+        // dessen Sehne den Fluss längs schneidet, ist kein Weg — der Plan führt ihn am Ufer: jeder Punkt quer zum Fluss auf das
+        // erste Ufer gerückt, auf dem die Gasse samt halber Breite trocken und frei von jedem Grundriss liegt (`ufer`, binnen
+        // `uferSuchM`). Liegt das andere Widerlager Y am anderen Ufer, geht die Gasse am Ufer von X bis an die Kreuzung und quert
+        // dort NORMAL zum Lauf AM ORT der Kreuzung (`querUeber`: die Richtung aus dem Wasser vor Y, der Gegenpunkt C am Ufer von
+        // X); trägt das Ufer von X nicht, quert sie gleich bei X und geht am Ufer von Y. Endet sie im Wasser, endet sie am Ufer —
+        // ohne Ufer am letzten trockenen Punkt; liegt sie ganz längs im Bett, rückt sie ganz an das nähere Ufer. Unberührt bleiben
+        // Wasser ohne Lauf des Netzes (See, Meer, der Rand des Betts jenseits der Krone: `flussAt` null über der ganzen Sehne), ein
+        // Plan ohne ctx.flussAt (das Studio) und jede Sehne, die schon quert. Bis hier machte das Etikett jeden nassen Lauf zur
+        // Brücke, auch den längs im Bett: am Ufer −102/−845 (Same 7, nH 18) stand eine Brücke aus acht Jochfeldern längs im Fluss,
+        // je 0,80 m Wasser (gate:werk-im-wasser Z).
+        var amUfer = function (lage, hw) {
+            var pts = lage.pts;
+            if (typeof ctx.flussAt !== "function" || !ctx.wasserAt || pts.length < 2) return lage;
+            var BG = BRUECKE_GESETZ;
+            var nassAm = function (x, z) {
+                return !!ctx.wasserAt(ox + x, oz + z);
+            };
+            var nass = pts.map(function (p) {
+                return nassAm(p.x, p.z);
+            });
+            var laeufe = nasseLaeufe(nass);
+            if (!laeufe.length) return lage;
+            var cosQ = Math.cos((BG.querGrad * Math.PI) / 180);
+            var slots = (plan.slots || []).filter(function (s) {
+                return s && s.obb && isFinite(s.obb.ex) && isFinite(s.obb.ez);
+            });
+            var frei = function (x, z) {
+                if (nassAm(x, z)) return false;
+                for (var si = 0; si < slots.length; si++) {
+                    var o = slots[si].obb;
+                    var c = Math.cos(o.phi || 0);
+                    var sn = Math.sin(o.phi || 0);
+                    var rx = x - o.cx;
+                    var rz = z - o.cz;
+                    if (Math.abs(c * rx - sn * rz) <= o.ex + hw && Math.abs(sn * rx + c * rz) <= o.ez + hw) return false;
+                }
+                return true;
+            };
+            // der Lauf über der Strecke A→B (plan-lokal): die Richtung {tx, tz} am Punkt der größten centerness, null ohne Lauf
+            var laufAuf = function (A, B) {
+                var f = null;
+                var nS = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.z - A.z)));
+                for (var i = 0; i <= nS; i++) {
+                    var q = ctx.flussAt(ox + A.x + ((B.x - A.x) * i) / nS, oz + A.z + ((B.z - A.z) * i) / nS);
+                    if (q && (q.flowX || q.flowZ) && (!f || q.centerness > f.centerness)) f = q;
+                }
+                if (!f) return null;
+                var l = Math.hypot(f.flowX, f.flowZ);
+                return { tx: f.flowX / l, tz: f.flowZ / l };
+            };
+            // schneidet die Sehne A→B den Lauf t unter mindestens `querGrad`?
+            var quert = function (A, B, t) {
+                var dx = B.x - A.x;
+                var dz = B.z - A.z;
+                var dl = Math.hypot(dx, dz);
+                return !(dl > 1e-6) || Math.abs(dx * t.tx + dz * t.tz) <= cosQ * dl; // die Spanne quert
+            };
+            // das Ufer von p aus in Richtung (nx, nz): der erste Punkt, an dem die Gasse samt halber Breite zum Wasser hin trocken
+            // und frei liegt, mit seinem Weg s (null: keins binnen `uferSuchM`)
+            var ufer = function (px, pz, nx, nz) {
+                for (var s = 0; s <= BG.uferSuchM; s += BG.uferSchrittM) {
+                    var x = px + nx * s;
+                    var z = pz + nz * s;
+                    if (frei(x, z) && frei(x - nx * hw, z - nz * hw)) return { x: x, z: z, s: s };
+                }
+                return null;
+            };
+            // der Weg am Ufer: von X längs des Laufs t bis auf die Höhe von Q, jeder Punkt quer auf das Ufer der Seite sg gerückt,
+            // je `ds` einer (null: an einem Punkt kein Ufer; `teil`: dann der Weg bis dorthin)
+            var amLauf = function (X, Q, t, sg, ds, teil) {
+                var u = (Q.x - X.x) * t.tx + (Q.z - X.z) * t.tz;
+                var nL = Math.max(1, Math.round(Math.abs(u) / ds));
+                var aus = [];
+                for (var i = 1; i <= nL; i++) {
+                    var p = ufer(X.x + (t.tx * u * i) / nL, X.z + (t.tz * u * i) / nL, -t.tz * sg, t.tx * sg);
+                    if (!p) return teil ? aus : null;
+                    aus.push({ x: p.x, z: p.z });
+                }
+                return aus;
+            };
+            // die Kreuzung an Y: normal zum Lauf am Ort (aus dem Wasser vor Y, auf der Seite von X), über das Wasser bis an das
+            // erste Ufer C — {C, t} oder null; zweimal gelesen: der Lauf über der Sehne C→Y richtet die Kreuzung nach
+            var querUeber = function (Y, X, t0) {
+                var t = t0;
+                var C = null;
+                for (var it = 0; it < 2; it++) {
+                    var nx = -t.tz;
+                    var nz = t.tx;
+                    if ((X.x - Y.x) * nx + (X.z - Y.z) * nz < 0) {
+                        nx = -nx;
+                        nz = -nz;
+                    }
+                    var t1 = laufAuf(Y, { x: Y.x + nx * BG.uferSuchM, z: Y.z + nz * BG.uferSuchM }) || t;
+                    nx = -t1.tz;
+                    nz = t1.tx;
+                    if ((X.x - Y.x) * nx + (X.z - Y.z) * nz < 0) {
+                        nx = -nx;
+                        nz = -nz;
+                    }
+                    var warNass = false;
+                    C = null;
+                    for (var s = BG.uferSchrittM; s <= 2 * BG.uferSuchM && !C; s += BG.uferSchrittM) {
+                        var x = Y.x + nx * s;
+                        var z = Y.z + nz * s;
+                        if (nassAm(x, z)) warNass = true;
+                        else if (warNass && frei(x, z) && frei(x - nx * hw, z - nz * hw)) C = { x: x, z: z };
+                    }
+                    if (!C) return null;
+                    t = laufAuf(C, Y) || t1;
+                    if (quert(C, Y, t)) return { C: C, t: t };
+                }
+                return null;
+            };
+            // die Punkte von A nach B (ohne A und B), je `d` einer
+            var strecke = function (A, B, d) {
+                var nQ = Math.max(1, Math.round(Math.hypot(B.x - A.x, B.z - A.z) / d));
+                var aus = [];
+                for (var i = 1; i < nQ; i++) aus.push({ x: A.x + ((B.x - A.x) * i) / nQ, z: A.z + ((B.z - A.z) * i) / nQ });
+                return aus;
+            };
+            var P = pts;
+            for (var li = laeufe.length - 1; li >= 0; li--) {
+                var lf = laeufe[li];
+                var ganz = nass[lf.wa] && nass[lf.wb]; // ganz im Wasser: kein trockenes Widerlager
+                var X = pts[ganz || !nass[lf.wa] ? lf.wa : lf.wb];
+                var Y = pts[ganz || !nass[lf.wa] ? lf.wb : lf.wa];
+                var t = laufAuf(X, Y);
+                if (!t || quert(X, Y, t)) continue; // kein Lauf des Netzes oder die Spanne quert: die Brücke steht
+                var weg = 0;
+                for (var m = lf.wa + 1; m <= lf.wb; m++) weg += Math.hypot(pts[m].x - pts[m - 1].x, pts[m].z - pts[m - 1].z);
+                var ds = Math.min(6, Math.max(1, weg / Math.max(1, lf.wb - lf.wa)));
+                if (ganz) {
+                    // ganz längs im Bett: jeder Punkt an das nähere Ufer
+                    var mi = pts[(lf.wa + lf.wb) >> 1];
+                    var uL = ufer(mi.x, mi.z, -t.tz, t.tx);
+                    var uR = ufer(mi.x, mi.z, t.tz, -t.tx);
+                    var sgG = uL && (!uR || uL.s <= uR.s) ? 1 : uR ? -1 : 0;
+                    if (!sgG) continue;
+                    var alle = [];
+                    for (m = lf.wa; m <= lf.wb && alle; m++) {
+                        var pu = ufer(pts[m].x, pts[m].z, -t.tz * sgG, t.tx * sgG);
+                        if (pu) alle.push({ x: pu.x, z: pu.z });
+                        else alle = null;
+                    }
+                    if (alle) P = alle;
+                    continue;
+                }
+                var nx = -t.tz;
+                var nz = t.tx;
+                // die Seite von X und von Y: vom Wasser des Laufs aus, quer zum Fluss
+                var wx = 0;
+                var wz = 0;
+                for (m = lf.k; m <= lf.e; m++) {
+                    wx += pts[m].x;
+                    wz += pts[m].z;
+                }
+                wx /= lf.e - lf.k + 1;
+                wz /= lf.e - lf.k + 1;
+                var sg = (X.x - wx) * nx + (X.z - wz) * nz < 0 ? -1 : 1;
+                var sY = (Y.x - wx) * nx + (Y.z - wz) * nz < 0 ? -1 : 1;
+                var mitte = !nass[lf.wa] && !nass[lf.wb];
+                var neu = null;
+                if (!mitte) {
+                    // endet er im Wasser, endet er am Ufer, so weit es trägt — sonst an der Kante des Wassers vor X (das erste
+                    // nasse Stück halbiert, bis es trocken ist), solange ihm zwei Punkte bleiben
+                    neu = amLauf(X, Y, t, sg, ds, true);
+                    if (!neu.length) {
+                        var N1 = pts[!nass[lf.wa] ? lf.k : lf.e];
+                        var lo = 0;
+                        var hi = 1;
+                        for (var bi = 0; bi < 12; bi++) {
+                            var mid = (lo + hi) / 2;
+                            if (nassAm(X.x + (N1.x - X.x) * mid, X.z + (N1.z - X.z) * mid)) hi = mid;
+                            else lo = mid;
+                        }
+                        if (lo * Math.hypot(N1.x - X.x, N1.z - X.z) > BG.uferSchrittM) neu = [{ x: X.x + (N1.x - X.x) * lo, z: X.z + (N1.z - X.z) * lo }];
+                    }
+                    if ((!nass[lf.wa] ? lf.wa + 1 : pts.length - lf.wb) + neu.length < 2) continue;
+                }
+                else if (sY === sg) {
+                    // Y am selben Ufer: am Ufer bis Y, keine Brücke
+                    neu = amLauf(X, Y, t, sg, ds);
+                    if (neu) neu = neu.concat(strecke(neu.length ? neu[neu.length - 1] : X, Y, ds));
+                } else {
+                    // am Ufer von X bis an die Kreuzung, dort normal zum Lauf nach Y (je Meter ein Punkt: das Etikett sieht jedes
+                    // Wasser unter dem Querstück)
+                    var kr = querUeber(Y, X, t);
+                    var bank = kr && amLauf(X, kr.C, t, sg, ds);
+                    if (bank) {
+                        var L1 = bank.length ? bank[bank.length - 1] : X;
+                        neu = bank.concat(strecke(L1, kr.C, ds), [kr.C], strecke(kr.C, Y, 1));
+                    } else {
+                        // das Ufer von X trägt nicht: gleich bei X quer, dann am Ufer von Y
+                        var kx = querUeber(X, Y, t);
+                        var bankY = kx && amLauf(Y, kx.C, t, sY, ds);
+                        if (bankY) {
+                            var L2 = bankY.length ? bankY[bankY.length - 1] : Y;
+                            neu = strecke(X, kx.C, 1).concat([kx.C], strecke(kx.C, L2, ds), bankY.reverse());
+                        }
+                    }
+                }
+                if (!neu) continue; // kein Ufer binnen `uferSuchM`: das Etikett wie bisher
+                if (mitte) P = P.slice(0, lf.wa + 1).concat(neu, P.slice(lf.wb));
+                else if (!nass[lf.wa]) P = P.slice(0, lf.wa + 1).concat(neu);
+                else P = neu.reverse().concat(P.slice(lf.wb));
+            }
+            if (P === pts) return lage;
+            // die Richtung `th` je neuem Punkt (die Sehne seiner Nachbarn, wie der Export sie trägt) — nur der neue Punkt trägt
+            // sie, ein Punkt des Exports bleibt unberührt (der Plan ist rein: derselbe Export rechnet am nächsten Ort wie vorher)
+            var alt = new Set(pts);
+            for (var k2 = 0; k2 < P.length; k2++)
+                if (!alt.has(P[k2])) {
+                    var a = P[Math.max(0, k2 - 1)];
+                    var b = P[Math.min(P.length - 1, k2 + 1)];
+                    P[k2] = { x: P[k2].x, z: P[k2].z, th: Math.atan2(b.z - a.z, b.x - a.x) };
+                }
+            return { pts: P, lauf: lage.lauf || pts };
+        };
         // 2) DIE WEGE (die Straßen der Gassen; die Feldwege folgen dem Grund)
         var profil = []; // [x, z, y, halbe Breite] je profiliertem Weg-Punkt (plan-lokal)
         // DAS NETZ DES PROFILS (siedlung.K5): ein Weg-Punkt sucht seinen gepinnten Nachbarn nur in den Zellen, die seine größte
@@ -11999,7 +14737,7 @@
         var k;
         var lagen = roads.map(function (r) {
             var b = (isFinite(r.w) ? r.w : 3) / 2;
-            return { hw: b, lage: gelegt(r, b) };
+            return { hw: b, lage: amUfer(gelegt(r, b), b) };
         });
         // DIE KREUZUNG (Leiter mensch.netz.verkehr): wo das Ende eines Wegs auf einem anderen liegt (an dessen Lauf oder Ende binnen seiner
         // halben Breite samt Saum: Kreuzung, Einmündung, Knick), liegt EINE Fläche — jeder Weg-Punkt in ihrer Scheibe und der
@@ -12635,6 +15373,18 @@
             // Vorplätze (die Stufe vor der Tür liegt auf allem)
             erdbau: wegSaeume.concat(hausPlatten, wegKerne, erdbau, vorplaetze, freiSplats),
         });
+        // DAS STÜCK AM HAUS folgt seiner Nummer wie die Wandlaterne (`neuSi`, ort-ausstattung: Schild und Relief tragen `slot`)
+        // und fällt mit seinem Haus ins Wasser. Bis hier reiste die Nummer des v1-Plans: am nordischen Start-Dorf nahm das Wasser
+        // 3 von 17 Slots, das Haus #10 rückte auf 8 — das Haus auf 10 hob das Schild der Schmiede vor ihr, und die Schmiede
+        // fiel an der Bau-Wand ihres eigenen Schilds (gate:haus-welt W9 Zug 15 von 16)
+        if (wasserSlots && Array.isArray(plan.gegenstaende))
+            v2.gegenstaende = plan.gegenstaende
+                .filter(function (q) {
+                    return !q || !Number.isInteger(q.slot) || neuSi[q.slot] >= 0;
+                })
+                .map(function (q) {
+                    return q && Number.isInteger(q.slot) ? Object.assign({}, q, { slot: neuSi[q.slot] }) : q;
+                });
         // die Slots, die das Wasser nahm (der Leser zählt das Dorf ehrlich: geplant = stehend + im Wasser gefallen)
         if (wasserSlots) v2.wasserSlots = wasserSlots;
         // der Torplatz trägt seine Höhe wie der Platz (`y`, absolut)
@@ -13772,7 +16522,7 @@
         PORTAL_RENDER_CONFIG: PORTAL_RENDER_CONFIG,
         PRESETS: PRESETS,
         // die Arten des Buchs als Literal (die Karte liest sie statisch, diag-atlas --find): die Geräte des Spielplatzes je ihre Art
-        PARAMS_BY_KIND: { haus: PARAMS, ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, schaukel: GERAET_PARAMS, rutsche: GERAET_PARAMS, klettergeruest: GERAET_PARAMS, wippe: GERAET_PARAMS, reck: GERAET_PARAMS, balken: GERAET_PARAMS, wand: GERAET_PARAMS, hangelleiter: GERAET_PARAMS, graben: GRABEN_PARAMS },
+        PARAMS_BY_KIND: { haus: PARAMS, ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, steg: BRUECKE_PARAMS, schaukel: GERAET_PARAMS, rutsche: GERAET_PARAMS, klettergeruest: GERAET_PARAMS, wippe: GERAET_PARAMS, reck: GERAET_PARAMS, balken: GERAET_PARAMS, wand: GERAET_PARAMS, hangelleiter: GERAET_PARAMS, graben: GRABEN_PARAMS },
         buildInstance: buildInstance,
         // B7 — die Wirts-Zeilen der Werke (Bank, Leiter): Bauplan-Namensraum und Substanz in den Maßen der Gestalt
         KIND_POLICY: KIND_POLICY,
@@ -13796,6 +16546,10 @@
         // N5.7 — der Settlement-Export + die Dorf-Quelle (Shell-Aliasse lesen sie)
         exportSettlement: exportSettlement,
         ortPlan: ortPlan, // K10 — der Plan v2 auf der Gelände-Funktion (der Wirt reicht ctx.hoeheAt)
+        // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin
+        GASSEN_WIND: GASSEN_WIND,
+        gassenNetz: gassenNetz,
+        gassenWind: gassenWind,
         ortImWasser: ortImWasser, // siedlung.K5 — nimmt das Wasser am Ort ein Haus? (die Ort-Wahl ohne den Plan)
         platzImWasser: platzImWasser,
         ortBauWand: ortBauWand, // siedlung.K5 — die stehenden Bauten des Wirts im Raster (der Ort-Faden, je Wahl einmal)
@@ -13855,6 +16609,7 @@
         // K11b — die Farbe aus der Farbtemperatur, der Abfall 1/d² mit Kern und Saum (die Welt rechnet ihn im Stoff)
         lichtFarbe: lichtFarbe,
         lichtAbfall: lichtAbfall,
+        lichtReichweiteM: lichtReichweiteM, // nacht-fenster-glas — die Reichweite aus der Lichtstärke (der Wirt rechnet sie je Fenster)
         // schatten.K5 — der Leib einer Leuchte (der Glas-Kopf): die nahe Ebene ihres Wurfs
         lichtLeib: lichtLeib,
         EXPL_GESETZ: EXPL_GESETZ,
@@ -13870,7 +16625,8 @@
         brunnenWeicht: brunnenWeicht,
         mastWeicht: mastWeicht,
         laterneWandM: laterneWandM,
-        LICHT_MARKE_M: LICHT_MARKE_M, // das Soll des Dorf-Lichts je Meter Weg (K66-2 N1; Leser gate:settlement DORF-LICHT)
+        LICHT_KLASSE: LICHT_KLASSE, // die Beleuchtungsklasse je Ort (nacht-licht-klasse; Leser der Plan und gate:settlement DORF-LICHT)
+        lichtFlaecheM2: lichtFlaecheM2, // die Fläche je Leuchte Φ·U·MF ÷ Ē (nacht-licht-klasse)
         brandwand: brandwand,
         LEUTE_GESETZ: LEUTE_GESETZ, // die Leute eines Hauses (Meisterkarte mensch.K1; Leser: der Wirt, gate:kreatur-takt bewohner)
         leuteVon: leuteVon,
@@ -13878,8 +16634,26 @@
         platzAnziehung: platzAnziehung,
         imPlatzStueck: imPlatzStueck,
         DORF: DORF,
+        REGION_KLIMA: REGION_KLIMA, // die Bauweise folgt dem Klima (haus-gestalt): je Region das Band der Monats-Mittel; Leser: DORF, gate:settlement Teil R
+        regionImKlima: regionImKlima,
+        SOCKEL_WASSER: SOCKEL_WASSER, // der Sockel folgt dem Wasser des Orts (haus-stoff): Spritzwasser 0,30 · Heimat 0,55 · Böhmen 0,95 m; Leser: DORF, gate:settlement R5
+        sockelImWasser: sockelImWasser,
+        DECKUNG_GESETZ: DECKUNG_GESETZ, // die Regeldachneigung und der Stoff je Deckung (haus-dach); Leser: HAUS, DORF, gate:settlement Teil R
+        deckungVon: deckungVon,
+        ortDeckung: ortDeckung,
+        grenzNeigung: grenzNeigung,
+        DACH_KLIMA: DACH_KLIMA, // das Dach folgt dem Himmel des Orts (kultur-aus-klima; Leser: DORF, gate:settlement Teil R8)
+        ariditaet: ariditaet,
+        schneeNeigung: schneeNeigung,
+        ortNeigung: ortNeigung,
+        himmelNeigung: himmelNeigung, // der gehaltene Himmel hebt das Dach (Leser: DORF, gate:settlement Teil R12)
         GRUENDUNG_RASTER: GRUENDUNG_RASTER, // w28-gruendung-flach — das Raster der Grundriss-Probe (Leser: gate:settlement G, seine Mutante)
         GRUENDUNG_OPS: GRUENDUNG_OPS, // w28-gruendung-flach — die Stände und Grundriss-Proben je Gründung (Leser: gate:settlement G)
+        ortAusstattung: ortAusstattung, // ort-ausstattung — das EINE Gesetz der Stücke, die den Ort ausweisen (Leser: exportSettlement)
+        schildArt: schildArt, // die Gestalt des Schilds → {wort, form} (Leser: die Welt, die Station mensch.kultur.schrift)
+        schildGestalt: schildGestalt,
+        schriftRechtecke: schriftRechtecke,
+        SCHILD_GESETZ: SCHILD_GESETZ,
         dorfLayout: dorfLayout,
         strassengraph: strassengraph,
         lodPlan: lodPlan,
@@ -13889,6 +16663,21 @@
         obbSep: obbSep,
         distPunktOBB: distPunktOBB,
         ORTSNAME: ORTSNAME,
+        SPRACHE_GESETZ: SPRACHE_GESETZ, // die Lautgestalt je Kultur-Region (kultur-aus-klima; Leser: ORTSNAME, der Wirt _bewohnerLauf)
+        SPRACH_BAUM: SPRACH_BAUM, // der Stammbaum je Familie (Tiefe, Grundwörter der Ursprache)
+        LAUTWANDEL: LAUTWANDEL, // die Lautgesetze der Zweige (Campbell 2013; Leser: wandle)
+        spracheVon: spracheVon,
+        mundartVon: mundartVon, // die Mundart eines Orts aus der Senke seines Tals (sprache#4; Leser: der Wirt _mundartAm, die Station)
+        mundartBlatt: mundartBlatt, // die Mundart eines Blatts des Stammbaums (Leser: gate:settlement R11, die Station sprache#3)
+        SPRACH_RAUM: SPRACH_RAUM, // σ und der Fächer der Mundarten (Burridge 2017)
+        sprachName: sprachName,
+        sprachWort: sprachWort, // das Wort einer Bedeutung (SPRACH_BAUM.bedeutungen) in der Sprache des Orts
+        SATZ_GESETZ: SATZ_GESETZ, // die Folge der Glieder je Familie (WALS 81A/87A/143A) und die Rahmen der Verben der Grundliste
+        sprachSatz: sprachSatz, // der Satz eines Sprechers in der Sprache des Orts (Leser: der Wirt _bewohnerLauf „rede“)
+        sprachSilben: sprachSilben, // die Lautung eines Satzes: Silben { an, k, ab } (Leser: die Rede der Menge, klang.js _bewohnerLautTakt)
+        SPRACH_LAUTE: SPRACH_LAUTE, // die Laute der Schrift: Art, Ort, Stimme (Leser: klang `stimmPuffer` über die Silben, die Linse diag-klang-zensus)
+        lautGesetz: lautGesetz, // ein Lautgesetz „typ:laut“ als Funktion des Worts (LAUTWANDEL)
+        wandle: wandle,
         DORF_NORM: DORF_NORM,
         SIEDLUNG: SIEDLUNG,
         // siedlung.K2 — das Rang-Gesetz (die Zelle, die Größe, die Reichweite), die Größe je Klasse und die Mauer der Stadt
@@ -13919,6 +16708,7 @@
         verkehrVon: verkehrVon, // Leiter mensch.netz.verkehr — wie viele Wagen eine Siedlung fährt und aus welchen Häusern ihre Fahrer kommen
         verkehrsNetz: verkehrsNetz, // Leiter mensch.netz.verkehr — das Netz der Wagen: die zweispurigen Trassen, ihre Kreuzungen, Spuren, Wenden und Plätze
         planSperren: planSperren, // fahrzeug.K2 — was einem Weg im Plan im Weg steht (Grundrisse und Tritte, um die halbe Wagen-Breite)
+        STEG_GESETZ: STEG_GESETZ, // fahrzeug-gattung — der Steg am Anleger (Feld, lichte Breite, Träger-Abstand, Fuge)
         BRUECKE_GESETZ: BRUECKE_GESETZ, // fahrzeug.K2 — die Jochbrücke des Wegs (Feld, lichte Breite, Geländer, Pfahl, Einbindung)
         GRABEN_GESETZ: GRABEN_GESETZ, // w28-graben-koerper — der Trockengraben des Geheges (Weite, Tiefe, Mauer, Krone, Sohle)
         grabenKaesten: grabenKaesten, // die vier Kästen seines Grunds (S4) — der Körper und der Erdbau lesen sie
@@ -13926,6 +16716,12 @@
         brueckenAmWeg: brueckenAmWeg, // fahrzeug.K2 — die Spannen der Brücken eines Wegs (der Feldweg zwischen zwei Orten)
         brueckenFelder: brueckenFelder, // fahrzeug.K2 — die Jochfelder einer Spanne (der Wirt legt sie als Werke)
         wegUeberBruecken: wegUeberBruecken, // fahrzeug.K2 — der Weg über dem Wasser auf der Achse seiner Brücke (Netz und Feldweg)
+        grenzeAmWeg: grenzeAmWeg, // ort-ausstattung (Leiter mensch.macht.grenze) — wo der Feldweg zweier Orte ihre Grenze kreuzt: der Stein daneben
+        grenzeImLand: grenzeImLand, // w28-grenze-im-land (Leiter mensch.macht.grenze #1) — der Rand des Reichs eines Herrn als Haupt- und Läufersteine
+        GRENZE_IM_LAND: GRENZE_IM_LAND, // w28-grenze-im-land — das Band: Hauptstein-Weite, Läufer je Abschnitt, Rücken längs des Rands
+        MARKSTEIN_GESETZ: MARKSTEIN_GESETZ, // ort-ausstattung — der Markstein (Höhe, Breite, Tiefe, Grund, Kreuz, Weisung, Abstand zum Weg)
+        reliefMass: reliefMass, // ort-ausstattung (Leiter mensch.kultur.bildkunst) — die Gestalt des Hauszeichens → {rolle, motiv, Maße}
+        MARKTKREUZ_GESETZ: MARKTKREUZ_GESETZ, // ort-ausstattung — das Marktkreuz (Höhe, Stufen, Säule, Kapitell, Kreuz, Jahr des Rechts, Epochen)
         siedlungsGroesse: siedlungsGroesse,
         siedlungsReich: siedlungsReich,
         siedlungsEpoche: siedlungsEpoche,
@@ -13945,6 +16741,16 @@
         epocheBei: epocheBei, // die Epoche eines Jahrs (Tracht, Kirche; Leser: DORF, gate:settlement J)
         epocheImJahr: epocheImJahr, // die Epoche des Jahrs eines Satzes (Leser: der Wirt, „dorf … 1560")
         MAUER_BIS: MAUER_BIS, // bis zu diesem Jahr steht die Mauer der Stadt (Leser: gate:settlement J)
+        RING_GASSE: RING_GASSE, // der gefallene Ring als Straße (Leser: exportSettlement, gate:fachwerk-contract 10c)
+        ringGasse: ringGasse,
+        MAUER_FORM: MAUER_FORM, // die Form der Wehr im Jahr: Palisade, Steinring, Bastion (Leser: mauerGestalt)
+        mauerForm: mauerForm,
+        mauerGestalt: mauerGestalt, // der Ring in der Form seiner Zeit (Leser: exportSettlement, das Labor)
+        MAUER_GESTALT: MAUER_GESTALT, // Zinne, Pfahl und Zaun in Metern (Leser: mauerNetz, zaunNetz, gate:settlement)
+        gefuegeReihe: gefuegeReihe, // die Nummer des Verbands oder Gefüges einer Rolle (Leser: gate:settlement, die Mauer im Stoff)
+        mauerEinheit: mauerEinheit, // die Einheits-Form eines Teils (Leser: die Linse Leser ↔ Puffer in gate:settlement)
+        mauerNetz: mauerNetz, // das Netz eines Stücks der Wehr je Stoff (Leser: die Welt `_stlMauerBuild`, das Labor buildDorf)
+        zaunNetz: zaunNetz, // das Netz eines Zauns (Leser: die Welt `_stlWegeRaten`, das Labor buildDorf)
         WACHSTUM: WACHSTUM, // das Wachstum in Spielzeit (Staffel 2; Leser: der Wirt, gate:settlement W)
         wachstum: wachstum,
         REGION_HIST: REGION_HIST,
@@ -13961,6 +16767,7 @@
         innenFrei: innenFrei,
         INNEN_HOLZ: INNEN_HOLZ,
         deckenZeile: deckenZeile, // die Decken samt Raum-Licht (w28-innenlicht) — die Linse rechnet daran ihre Mutanten
+        fensterZeile: fensterZeile, // nacht-fenster-glas — die wachen Fenster der Hülle (die Linse liest sie gegen die Quellen des Wirts)
         RAUM_LICHT: RAUM_LICHT,
         slotPlan: slotPlan, // das gesetzte Haus als Ein-Slot-Plan (bauen.K2) — der Wirt rechnet daraus den Plan v2 und legt dessen Erdbau
         chimneyTipFromParams: chimneyTipFromParams,
@@ -13995,6 +16802,7 @@
         bakeLOD: bakeLOD,
         wandTonAus: wandTonAus,
         sichtTon: sichtTon,
+        koerperKarte: koerperKarte,
         stapelBau: stapelBau,
         fensterFern: fensterFern,
         fensterSchlaeft: fensterSchlaeft,

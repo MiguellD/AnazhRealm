@@ -235,8 +235,32 @@ class AnazhRealm_bild_sicht {
     // Gesetzes, f0 0,02 → n 1,329 für jede Farbe) — der Körper zeigt R∞/n², den Fresnel (1 − F) legt der Blick darauf
     // (`_wasserBlick`). Bis A12-n1 trat er unverdünnt aus: 1,77× zu hell, das Blau des Körpers deckte das Bild im Spiegel
     // (der See zu blau, spiegelTreue an der Tafel 0,52).
+    // DIE ZAHLEN DES KÖRPERS (unter-wasser): `wK` die Absorption a je Kanal, `koerperStreu` die Rückstreuung b_b (je Kanal oder
+    // eine Zahl für alle) — die Welt reicht das Medium ihres Gewässers (`_wasserMedium`: a, bb aus gelaende-core
+    // `gewaesserOptik`); bis unter-wasser die Look-Zahl `wK` und b_b 0,1 für jedes Wasser.
     static _wasserKoerper(WG, n) {
-        return WG.wK.map((k, i) => (0.33 * WG.koerperStreu) / (k + WG.koerperStreu) / (n[i] * n[i]));
+        const bb = (i) => (Array.isArray(WG.koerperStreu) ? WG.koerperStreu[i] : WG.koerperStreu);
+        return WG.wK.map((k, i) => (0.33 * bb(i)) / (k + bb(i)) / (n[i] * n[i]));
+    }
+    // der Körper des Gewässer-Typs `art` (R∞/n² je Kanal) bei mittlerem Abfluss — der Wasser-Stoff, die Ferne
+    _wasserKoerperArt(art) {
+        const M = this._wasserMedium(0, 0, art);
+        return AnazhRealm._wasserKoerper({ wK: M.a, koerperStreu: M.bb }, this._wasserOptik().n);
+    }
+    // DER TAKT DES KÖRPERS (plankton-gesetz): Körper und Durchlass je Typ im Wasser-Stoff folgen dem Medium des Typs jetzt (das
+    // Plankton der Phase des Jahrs) — geschrieben nur, wenn das Medium wechselt (das Medium ist je Klasse EIN Objekt). Rufer: die
+    // Tag-Nacht-Sprache (`_dayNightApplyLuft`).
+    _wasserTypTakt() {
+        const U = this.state.hydroSurfaceUniforms;
+        const T = U && U.koerperTyp;
+        if (!T) return;
+        for (const art of Object.keys(T)) {
+            const M = this._wasserMedium(0, 0, art);
+            if (T[art].medium === M) continue;
+            T[art].medium = M;
+            T[art][0].value.set(...this._wasserKoerperArt(art));
+            T[art][1].value.set(...M.kd);
+        }
     }
 
     // DAS SPIEGEL-FELD (D10, der See spiegelt die Welt): n × n Zellen à texel m um das Auge aus dem GEBAUTEN Boden des Workers
@@ -825,6 +849,24 @@ class AnazhRealm_bild_sicht {
         // DER ABSTAND ZUR WELT längs der Senkrechten an p (Höhe y über dem Bezug, die gefilterten Höhen s): negativ im Boden
         // (unter der unteren Fläche) oder in der Krone (zwischen Basis und Dach), sonst der Abstand zur nächsten Fläche
         const abstand = (y, s) => min(y.sub(s.r), max(s.g.sub(y), y.sub(s.b)));
+        // die Tiefe der Szene in Metern längs der Blick-Achse (die Tiefen-Zeilen p10, p14 der Projektion des Laufs)
+        const linear = (dd) => U.p14.div((webgpuRaum ? dd : dd.mul(2).sub(1)).add(U.p10));
+        // DAS WASSER IM BILD (A12) — erkannt an dem, was es IST, nie an einer Höhe (A12-n1): der Texel `tx` der Szenen-Tiefe (in
+        // Metern `wz`) zeigt Wasser, wo vor der Szene ohne das Wasser (das Tiefen-Abbild, gezogen im Pass-Bruch, ehe Wasser, Marsch
+        // und Transparentes zeichnen) eine Fläche um mehr als `bildSchicht` näher liegt und er nicht vor dem Nachbarn seines
+        // waagrechten Paars steht (das Abbild hält je Paar das Fernste: ein Halm von 1 px vor dem See trüge sonst dessen Grund).
+        // Ohne Fläche im Abbild (die Ferne des Marschs) ist es kein Wasser. EIN Prädikat für den Wasser-Punkt des Passes und für
+        // den Treffer seines Strahls (`kandidat`).
+        const wasserImBild = (tx, wz) => {
+            const schicht = wz.mul(K.bildSchicht[0]).add(K.bildSchicht[1]);
+            const dOpak = abbild.load(ivec2(floor(tx.x.mul(0.5)), tx.y)).r;
+            const paarX = min(tx.x.add(1).sub(mod(tx.x, 2.0).mul(2)), vec2(tiefe.size()).x.sub(1));
+            const wPaar = linear(tiefe.load(ivec2(paarX, tx.y)).r);
+            return dOpak
+                .lessThan(0.99999)
+                .and(linear(dOpak).sub(wz).greaterThan(schicht))
+                .and(wz.greaterThan(wPaar.sub(schicht)));
+        };
         const mat = new THREE.MeshBasicNodeMaterial();
         mat.name = "spiegel:strahl";
         mat.fog = false;
@@ -861,11 +903,21 @@ class AnazhRealm_bild_sicht {
                     const rel = pt.xz.sub(U.mitte).div(kante);
                     return max(abs(rel.x), abs(rel.y)).lessThan(0.48);
                 };
-                const wasser = aufWasser(P).and(imFeld(P)).and(U.feld.greaterThan(0.5)).toVar();
                 const tiefeGr0 = vec2(tiefe.size());
                 const glaenzt = glanzBild
                     .load(ivec2(screenUV.mul(vec2(glanzBild.size()))))
                     .r.greaterThan(K.glanzSchwelle);
+                // DER WASSER-PUNKT (seegang#1): das Feld trägt ihn, wo es steht (der flache Saum am Ufer, dessen Wasser das Abbild
+                // nicht trennt), das BILD überall (`wasserImBild` am eigenen Texel; eine glänzende Fläche — die Scheibe — trägt die
+                // Normale ihrer Tiefe, nie die des Wassers). Bis seegang-spiegel fragte nur das Feld: jedes Wasser jenseits seiner
+                // 368 m, unter einem Feld, das nach einem Sprung noch bäckt, und dort, wo die Gezeit den Spiegel über den gebackenen
+                // hob (die Marsch im Hochwasser), las im Wasser-Stoff den Himmel der Atmosphäre allein (`_wasserBlick`, Deckung 0) —
+                // die blasse Ebene ohne Ufer, Wolke und Welle.
+                const wasser = aufWasser(P)
+                    .and(imFeld(P))
+                    .and(U.feld.greaterThan(0.5))
+                    .or(wasserImBild(floor(screenUV.mul(tiefeGr0)), linear(d)).and(glaenzt.not()))
+                    .toVar();
                 If(wasser.or(glaenzt), () => {
                     const v = normalize(P.sub(U.auge));
                     // DIE FLÄCHE DES SPIEGELS (material.K4): das Wasser liegt waagrecht (sein Gesetz), jede andere glänzende Fläche
@@ -930,7 +982,6 @@ class AnazhRealm_bild_sicht {
                     const sMax = min(min(austritt(uvP.x, du.x), austritt(uvP.y, du.y)), float(1.0));
                     const raus = sMax.lessThan(0.999);
                     const tiefeGr = vec2(tiefe.size());
-                    const linear = (dd) => U.p14.div((webgpuRaum ? dd : dd.mul(2).sub(1)).add(U.p10));
                     const bild = vec3(0).toVar();
                     const bildW = float(0).toVar();
                     const sVor = float(0).toVar();
@@ -963,23 +1014,11 @@ class AnazhRealm_bild_sicht {
                                     1
                                 )
                             );
-                            // DAS WASSER IST NIE SEIN BILD (A12) — erkannt an dem, was es IST, nie an einer Höhe (A12-n1): ein
-                            // Texel zeigt Wasser, wo vor der Szene ohne das Wasser (das Tiefen-Abbild, gezogen im Pass-Bruch, ehe
-                            // Wasser, Marsch und Transparentes zeichnen) eine Fläche um mehr als `bildSchicht` näher liegt und
-                            // nicht vor dem Nachbarn ihres waagrechten Paars steht (das Abbild hält je Paar das Fernste: ein
-                            // Halm von 1 px vor dem See trüge sonst dessen Grund). Ohne Fläche im Abbild (die Ferne des Marschs)
-                            // ist es Bild. So fällt der Kamm, der Buckel des Wasser-Dachs, die höhere Fläche dahinter — und jedes
-                            // Ding an der Wasserlinie bleibt. Bis A12-n1 hielt eine Höhe (±1,5 m um den Spiegel in 2×2 Zellen à
-                            // 2 m): Pfahl, Halm, der Watende, der Wagen in der Furt und der Ufer-Busch verloren an der Linie ihr
-                            // Bild (Prüfer A12: unter dem Pfahl 13 Zeilen, der Spiegel des 1,2-m-Stumpfs ganz)
-                            const schicht = wz.mul(K.bildSchicht[0]).add(K.bildSchicht[1]);
-                            const dOpak = abbild.load(ivec2(floor(tx.x.mul(0.5)), tx.y)).r;
-                            const paarX = min(tx.x.add(1).sub(mod(tx.x, 2.0).mul(2)), tiefeGr.x.sub(1));
-                            const wPaar = linear(tiefe.load(ivec2(paarX, tx.y)).r);
-                            const wasserTexel = dOpak
-                                .lessThan(0.99999)
-                                .and(linear(dOpak).sub(wz).greaterThan(schicht))
-                                .and(wz.greaterThan(wPaar.sub(schicht)));
+                            // DAS WASSER IST NIE SEIN BILD (A12, `wasserImBild`): so fällt der Kamm, der Buckel des Wasser-Dachs, die
+                            // höhere Fläche dahinter — und jedes Ding an der Wasserlinie bleibt. Bis A12-n1 hielt eine Höhe (±1,5 m um
+                            // den Spiegel in 2×2 Zellen à 2 m): Pfahl, Halm, der Watende, der Wagen in der Furt und der Ufer-Busch
+                            // verloren an der Linie ihr Bild (Prüfer A12: unter dem Pfahl 13 Zeilen, der Spiegel des 1,2-m-Stumpfs ganz)
+                            const wasserTexel = wasserImBild(tx, wz);
                             // vor der Fläche des Spiegels (über dem Wasser, vor der Scheibe) um `bildUfer`; ein Wasser-Texel ist
                             // nur dem Wasser nie sein Bild — die Scheibe am See zeigt den See
                             kandidat.assign(
@@ -1018,6 +1057,25 @@ class AnazhRealm_bild_sicht {
                                     .level(float(0))
                                     .rgb.div(kBild);
                             bild.assign(tap(-1, -1).add(tap(1, -1)).add(tap(-1, 1)).add(tap(1, 1)).mul(0.25));
+                            // DIE LUFT DES GESPIEGELTEN WEGS (seegang#1): das Bild trägt den Treffer H unter der Luft Auge → H; der
+                            // Spiegel trägt ihn unter der Luft P → H, die Luft Auge → P legt der Stoff des Wassers selbst auf (die
+                            // EINE Luft, `scene.fogNode`). Die Luft des Auges fällt heraus (die Mischung umgekehrt), die des Wegs
+                            // kommt hinein — wie im Feld (`luft.mische(strahl, P, q)`). Koschmieder 1924: Sicht = 3,912 / β; im Regen
+                            // β 1,5·10⁻³ /m (Sicht 2,5 km). Bis seegang#1 trug der Spiegel die Luft Auge → P zweimal: im Regen
+                            // spiegelTreue 0,23–0,44 an der Bucht, mit der Luft der Sonne 0,81–0,83.
+                            const dT = tiefe.load(ivec2(uvT.mul(tiefeGr))).r;
+                            const hT = U.invVP.mul(
+                                vec4(
+                                    uvT.x.mul(2).sub(1),
+                                    float(1).sub(uvT.y).mul(2).sub(1),
+                                    webgpuRaum ? dT : dT.mul(2).sub(1),
+                                    1
+                                )
+                            );
+                            const H = hT.xyz.div(hT.w);
+                            const fA = luft.faktor(U.auge, H);
+                            const roh = bild.sub(luft.farbe(U.auge, H).mul(fA)).div(max(vec3(1).sub(fA), vec3(1e-3)));
+                            bild.assign(luft.mische(max(roh, vec3(0)), P, H));
                             // am Schirm-Rand blendet der Treffer in den Rest des Strahls (das Feld, der Himmel): keine Naht
                             bildW.assign(
                                 smoothstep(
@@ -1278,11 +1336,10 @@ class AnazhRealm_bild_sicht {
         const flussWegB = phaseB.mul(uFlowPeriod).mul(uFlowSpeed);
         const LAGE_B = vec2(17.3, 31.7); // die zweite Lage liest ein anderes Stück desselben Rauschens
         // DER WASSER-KÖRPER: was die optisch tiefe Wassersäule zurückstreut — R∞ = 0,33 · b_b / (a + b_b) je Kanal
-        // (Gordon 1975; a = die Absorption wK des Gesetzes, b_b = seine Rückstreuung `koerperStreu`, 1/m): 0,005/0,016/
-        // 0,025, ein dunkles Blaugrün, im Licht des Orts 3–4× dunkler als die Wiese. Bis 05.10. stand hier das tiefe
+        // (Gordon 1975; a und b_b das Medium des Gewässers, `_wasserMedium`, unten je Ecke gemischt: `koerperAlbedo`). Bis
+        // unter-wasser die Look-Zahl wK mit b_b 0,1 für jedes Wasser: 0,005/0,016/0,025. Bis 05.10. stand hier das tiefe
         // Anzeige-Blau des Studios (exp(−wK·tief), als sRGB-Absicht dekodiert 0,0003/0,027/0,107): aus 45 m ein
         // leuchtendes Königsblau. Schaum: weiß, eine diffuse Fläche.
-        const koerperAlbedo = vec3(...AnazhRealm._wasserKoerper(WG, this._wasserOptik().n));
         const uFoam = uniform(new THREE.Color().setRGB(WG.schaum.farbe[0], WG.schaum.farbe[1], WG.schaum.farbe[2]));
         // Das Licht des Orts (unten, am Ort des Fragments: `licht`) und der Glanz in der Rayleigh-Sonnenfarbe (uSunCol × uLight = die
         // Sonne selbst).
@@ -1371,8 +1428,33 @@ class AnazhRealm_bild_sicht {
         // Wellen-Amplitude (Ozean voll, See/Fluss still) → kein Riss am Ufer.
         const aFlowV = attribute("aFlow", "vec2");
         const aWaveV = attribute("aWave", "float");
+        // DER SEEGANG IST FETCH-BEGRENZT (planet.wasser.seegang; das Band und seine Quelle: gelaende-core STREICH, Sverdrup–Munk–
+        // Bretschneider, SPM 1984): `aStreich` = √(F/fRef) des Orts (der Kern, je Vertex des Sheets), der Wind am Wasser U (m/s, das
+        // Wind-Gesetz wie die Weißkappe) — die Dünung trägt Hs(F, U)/Hs(fRef, U) = min(f, U/U_voll)/min(1, U/U_voll). Die Bucht der
+        // Station seegang#1 (F 1 814 m) wogt im Regen-Wind (U 6,5 m/s) mit 19 % der offenen See, die offene See (F ≥ 50 km) ganz.
+        // Bis seegang-spiegel 4 trug jedes Wasser auf Meereshöhe die Dünung der offenen See (aWave = die Höhen-Rampe allein): die
+        // Bucht trug Hs 1,44 m (das Band an ihr: 0,14 m) und ihr Wasser stieg über den Steg des Anlegers (Bahn 0,2 m über dem Spiegel)
+        const aStreichV = attribute("aStreich", "float");
+        const streichS = uWind
+            .mul(
+                (AnazhRealm.WIND_BOE.mitte * globalThis.__phytoCore.WIND_FELD.sturmMS) /
+                    globalThis.__gelaendeCore.streichUvoll(this.state.gravity)
+            )
+            .max(1e-4);
+        const streichK = aStreichV.min(streichS).div(streichS.min(float(1.0)));
+        // Die Wind-Zeile hat zwei Glieder: w0 ist die Dünung der offenen See (sie läuft auch bei Flaute), w1·Wind die See des Winds.
+        // Die See des Winds trägt k; die Dünung erreicht das Wasser nur durch seine Öffnung zur offenen See und trägt f selbst —
+        // hinter der Öffnung im Lee ist die gebeugte Welle ≤ 0,5 der einlaufenden (EM 1110-2-1100 II-7: K = 0,5 an der
+        // Schattengrenze, tiefer im Lee kleiner); die Bucht (f 0,19) liegt im Lee, die offene See (f 1) trägt sie ganz.
+        const seegangF = float(WG.wind[0]).mul(aStreichV).add(uWind.mul(WG.wind[1]).mul(streichK));
         // V18.14 — der MAKRO-Kontext: die echte Wassertiefe (L−Bett) pro Vertex.
-        const aDepthV = attribute("aDepth", "float");
+        // DIE GEZEIT IM BILD (planet.wasser.gezeiten #1): der Vertex des Meers liegt in seiner Ruhe-Höhe (`aMeer` 1, der Sheet-Bau
+        // `_computeWaterSheetData`), der Hub der Stufe, die jetzt gilt (`uGezeit` = `_gezeitHubBild`, derselbe, den der Körper in
+        // `_wasserNetzHoehe` addiert), hebt Fläche und Säule — kein Neubau je Stufe für die Höhe
+        const uGezeit = uniform(this._gezeitHubBild());
+        const aMeerV = attribute("aMeer", "float");
+        const gezeitHebt = uGezeit.mul(aMeerV);
+        const aDepthV = attribute("aDepth", "float").add(gezeitHebt).max(float(0.0));
         // aSlope = |∇top| der Wasser-Oberfläche je Vertex (vom Zell-Sheet aus den geglätteten Spalten-
         // Dächern; Lippen/Vorhänge hoch) — treibt das Wildwasser (steile Läufe schäumen weiß).
         const aSlopeV = attribute("aSlope", "float");
@@ -1380,10 +1462,10 @@ class AnazhRealm_bild_sicht {
         // und der Säule, die auch die Farbe liest.
         const eisU = { eisNull: uEisNull, eisVoll: uEisVoll };
         const fluessig = float(1.0).sub(
-            this._eisDeckung(TSL, eisU, modelWorldMatrix.mul(vec4(positionLocal, 1.0)).y, aDepthV)
+            this._eisDeckung(TSL, eisU, modelWorldMatrix.mul(vec4(positionLocal, 1.0)).y.add(gezeitHebt), aDepthV)
         );
 
-        const p = positionLocal;
+        const p = positionLocal.add(vec3(float(0.0), gezeitHebt, float(0.0)));
         // Welt-verankert: mesh.position = (0,0,0), positionLocal.xz = Welt-xz. Offene SEE (`aWaveV`) trägt
         // `oceanSwell`; See + Fluss eine organische, advektierte Mehr-Oktav-Noise-Kräuselung (keine Sinus-
         // Kämme, kein fixes Gitter → keine parallelen Linien/6-Ecke an Konfluenzen); der Fluss driftet
@@ -1412,7 +1494,7 @@ class AnazhRealm_bild_sicht {
             // Offene See: organische Dünung, nur wo aWaveV hoch — ×(1−flowMix), weil auch Binnenwasser
             // aWaveV > 0 trägt; fließende Flüsse bekommen nur die advektierte Kräuselung, die Mündung blendet
             // weich. Der Rest-Moiré im steilen Lauf-Kern kommt von der Fresnel-Lesart (s. `fres`-Block).
-            const ocean = oceanSwell(xz).mul(aWaveV).mul(float(1.0).sub(flowMix)).mul(windF);
+            const ocean = oceanSwell(xz).mul(aWaveV).mul(float(1.0).sub(flowMix)).mul(seegangF);
             // See + Fluss: organische, advektierte Kräuselung (stromab in Flüssen, still in Seen) — zwei Lagen der
             // Fluss-Phase, je höchstens eine Phase weit getragen.
             // Kräusel-Oktaven klar UNTER der Mesh-Nyquist (~1,8-m-Raster → 3,6 m): 0.07 ≈ 14 m, 0.12 ≈ 8 m,
@@ -1484,10 +1566,29 @@ class AnazhRealm_bild_sicht {
         const wegM = max(sceneLin.sub(fragLin), float(0.0))
             .mul(_tiefeM)
             .mul(length(cameraPosition.sub(vWorldPos)).div(_fragTiefeM));
-        // DER DURCHLASS (Beer-Lambert, WASSER_GESETZ.wK je Kanal): der Weg vom Grund zum Auge plus der Weg des
+        // DAS GEWÄSSER DER ECKE (unter-wasser): der Körper und sein Durchlass je Typ aus dem EINEN Medium (`_wasserMedium`:
+        // R∞ und K_d der Optik des Gesetzes, dieselbe, die die Kamera unter dem Spiegel liest), gemischt nach dem, was die Ecke
+        // vom Gewässer weiß — der Ozean-Anteil `aWave` (das Meer) und die Strömung (`riverness`, 0 See … 1 Lauf; die Ecke kennt
+        // die Breite des Laufs nicht: jeder Lauf trägt hier den Körper des Bachs, bei mittlerem Abfluss); stehend der See. Bis
+        // unter-wasser trug jedes Wasser über dem Spiegel die Look-Zahl `wK` (6,5/2,0/1,2) und b_b 0,1: ein Körper für alle.
+        const fmag = length(aFlowV);
+        const riverness = smoothstep(float(0.04), float(0.5), fmag);
+        // DAS JAHR DES KÖRPERS (plankton-gesetz): Körper und Durchlass sind Uniforms — das Plankton des Typs wechselt mit der Phase
+        // des Jahrs (`_wasserTypTakt`: je Wechsel der Klasse des Mediums, nie je Bild); bis plankton-gesetz backte der Stoff sie als
+        // Konstante: der See trug im Winter das Grün des Sommers.
+        const koerperTyp = {};
+        const typ = (art) =>
+            (koerperTyp[art] = [
+                uniform(new THREE.Vector3(...this._wasserKoerperArt(art))),
+                uniform(new THREE.Vector3(...this._wasserMedium(0, 0, art).kd)),
+            ]);
+        const [tSee, tLauf, tMeer] = ["see", "bach", "meer"].map(typ);
+        const jeTyp = (i) => mix(mix(tSee[i], tLauf[i], riverness), tMeer[i], aWaveV.clamp(0.0, 1.0));
+        const koerperAlbedo = jeTyp(0);
+        // DER DURCHLASS (Beer-Lambert, K_d des Gewässers je Kanal): der Weg vom Grund zum Auge plus der Weg des
         // Lichts vom Spiegel zum Grund (die Säulen-Tiefe aDepth) — am Ufer scheint der Grund durch (T → 1), im
-        // Tiefen deckt der Wasser-Körper (T → 0; 1 m grün 0,14).
-        const durchlass = exp(vec3(WG.wK[0], WG.wK[1], WG.wK[2]).mul(wegM.add(aDepthV)).negate());
+        // Tiefen deckt der Wasser-Körper (T → 0).
+        const durchlass = exp(jeTyp(1).mul(wegM.add(aDepthV)).negate());
         const T = dot(durchlass, vec3(0.2126, 0.7152, 0.0722));
 
         // DER SCHAUM IST DAS GESETZ: WASSER_GESETZ.schaum kennt das Ufer und den Kamm, das Studio schäumt nur dort —
@@ -1495,7 +1596,6 @@ class AnazhRealm_bild_sicht {
         // (aSlope). Bis V18.531 lag ein Strähnen-Schaum ohne Gesetz über jedem Fluss (Schwelle 0,44 unter dem Rausch-
         // Mittel: ~60 % der Fläche bis 0,7 gedeckt, gate:wasser-leben B1) und ein Ufer-Band aus dem Attribut `aShore`,
         // das jeder Schreiber mit 0 füllte (je Pixel zwei Rauschen und ein Sinus für ×0).
-        const fmag = length(aFlowV);
         const fdir = aFlowV.div(max(fmag, float(0.0001)));
         // Die Fluss-Phase im Bild: je Lage der Weg stromab × der örtliche Strömungs-Anteil fmag (0 im See). Das Muster
         // lebt STABIL in Welt-XZ und wird nur verschoben — nie `dot(xz, fdir)`: |xz| ist ein Hebelarm, eine kleine
@@ -1520,10 +1620,9 @@ class AnazhRealm_bild_sicht {
         const kappeQ = float(qa).add(kappeS.mul(qb)).add(kappeS.mul(kappeS).mul(qc));
         const duenungMax = float(0.5 * AnazhRealm.WASSER_WELLE.duenung.reduce((a, b) => a + b, 0))
             .mul(aWaveV)
-            .mul(windF)
+            .mul(seegangF) // die Kappe deckt W des Winds auch auf der kurzen Dünung (die Höhe normiert an ihrem eigenen Maximum)
             .max(1e-3);
         const crest = smoothstep(kappeQ.sub(0.03), kappeQ.add(0.03), vWave.div(duenungMax)).mul(aWaveV);
-        const riverness = smoothstep(float(0.04), float(0.5), fmag);
         const foam = crest.mul(WG.schaum.kamm).mul(float(1.0).sub(riverness));
 
         // Uferlinien-Schaum aus der Tiefe: ein heller Saum genau am Wasser-Rand, pro Pixel terrain-folgend.
@@ -1634,6 +1733,8 @@ class AnazhRealm_bild_sicht {
             wind: uWind,
             eisNull: uEisNull,
             eisVoll: uEisVoll,
+            gezeit: uGezeit,
+            koerperTyp,
         };
         // UNIFORM-HEIMAT (Pflicht-Paar der Diät, die jeder Welt-Stoff bei seiner Erst-Zeichnung trägt): alle Takt-Uniforms
         // des Wassers sind geteilt → der Monitor darf auf die equals()-Bahn.

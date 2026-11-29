@@ -268,8 +268,17 @@ async function probeLeben(expected) {
             bau: () => r._foundryFlattenFor(e, pr, r._foundryLodForEntry(e)),
         });
     };
+    // DIE SPUR FÄLLT MIT DEM WAGEN (fahrzeug-medium): seit das Rad in das EINE Feld der Tritte schreibt (`_fahrRad` → `_tritt`, die
+    // Rinne der nächsten Durchfahrt), läse jede Probe auf derselben Bahn die Spur der vorigen — die W-Kette bremste trocken 23,65 m
+    // und mit gehaltenem Regen 25,18 m (die Rinne der Vorfahrt widersteht weniger), T6 fuhr über und vor der Karte 31,41 ↔ 31,61 m.
+    // Jede Probe setzt an DERSELBEN Welt an: was ihr Wagen trat (`worldMeta.tritt`, `_trittSchwach`), fällt mit ihm (`weg`). Die
+    // Karte malt eine Zelle erst ab der Stufe des Pfads (27,7 Tritte, `_trittStufe`) — eine Probe fährt eine Zelle höchstens einmal,
+    // Vorder- und Hinterrad treten je `TRITT.rad` (4,5): 9 Tritte, die Stufe 2/8 unter dem Pfad 6/8, keine malt. Die Rinne selbst
+    // misst K11 (Kern), die Spur nach zehn Durchfahrten B-k (diag-vehicle-drive) und die Station mensch.fahrzeug.medium#2.
+    let spurVor = null;
     // Ein Werk setzen, aufsitzen, einschwingen. `fahrt` = Fahrt-Richtung (sin, cos); ein Studio-Fahrzeug liegt längs x.
     const setzen = async (typ, x, zz, fahrt, vorAufsitzen) => {
+        if (!spurVor) spurVor = [{ ...(st.worldMeta.tritt || {}) }, new Map(r._trittSchwach || [])];
         stelle(x, zz, 1.2);
         const rotY = typ.startsWith("fahrzeug_") ? fahrt - Math.PI / 2 : fahrt;
         const e = r.spawnArchitecture(
@@ -293,6 +302,7 @@ async function probeLeben(expected) {
     const weg = (e) => {
         r.dismountArchitecture();
         r.removeArchitecture(e);
+        if (spurVor) [st.worldMeta.tritt, r._trittSchwach, spurVor] = [...spurVor, null];
     };
     // DIE ANFAHRT: der gesetzte Wagen fährt mit v m/s in seine Fahrt-Richtung (sin, cos) — der Kern und der Kontakt-Löser, aus
     // dessen Fahrt der Ritt je Sim-Schritt liest. Leser: die Bremsung der W-Kette (50 km/h), die Ankunft an der Klippe (S2, S4) und
@@ -806,13 +816,100 @@ async function probeLeben(expected) {
             for (const W of VK.wagen) if (W.entry) mische(W.entry.position.x), mische(W.entry.position.z);
             return h[0];
         };
-        // (die Lage je Leib und Wagen in den ersten 30 Bildern: trennt sich die Stunde dort, nennt die Linse, WER sich trennt —
-        // sein Same, seine Rolle, seine Tat und beide Lagen)
+        // (WER sich trennt, in JEDEM Bild — sein Same, seine Rolle, seine Tat und beide Lagen: der Zwilling trägt je Bild die Lagen
+        // als Zahlen (`orteJetzt`), der Lauf nennt im ersten Bild, das sich trennt, die Namen dazu. Bis mittag-heiler trug die Linse
+        // die Namen nur der ersten 30 Bilder: buendel-mittag trennte sich in Bild 614, und der Täter blieb ohne Namen)
+        const orteJetzt = (VK) => {
+            const a = [];
+            for (const b of S.liste) if (b.leib) a.push(b.leib.position.x, b.leib.position.z);
+            for (const W of VK.wagen) if (W.entry) a.push(W.entry.position.x, W.entry.position.z);
+            return Float64Array.from(a);
+        };
         const lagenJetzt = (VK) => [
             ...S.liste.filter((b) => b.leib).map((b) => [`${b.rolle}#${b.same >>> 0} ${b.akt}${b.ankunft ? " ankunft" : ""}${b.weg ? " geht" : ""}${b.amSteuer ? " steuer" : ""}${b.ziel ? ` ziel ${b.ziel.x.toFixed(2)}/${b.ziel.z.toFixed(2)}` : ""}${b.ziel && b.ziel.ur ? ` ur ${b.ziel.ur.x.toFixed(2)}/${b.ziel.ur.z.toFixed(2)}` : ""}`, b.leib.position.x, b.leib.position.z]), // prettier-ignore
             ...VK.wagen.filter((W) => W.entry).map((W) => [`wagen ${W.nr} ${W.zustand}`, W.entry.position.x, W.entry.position.z]),
         ];
-        const Z = {};
+        // DER ZUSTAND HINTER DER LAGE (mittag-heiler): die Lage trennt sich Bilder NACH dem Feld, das sie trennt — das Tempo, der
+        // Weg, das Ziel, die Uhr des Kopfs, der Takt der Siedlung. Je Bild der Abdruck jedes Felds über alle Köpfe (ein Hash je
+        // Feld, `zustandJetzt`): der Lauf nennt je Feld das erste Bild, in dem es von seinem Zwilling abweicht, bis zu dem Bild, in
+        // dem die Lage sich trennt. `--zustand` (die Diagnose am Bruch) trägt im Zwilling dazu je Bild den Wert jedes Felds je Kopf
+        // und nennt den ersten Kopf, der es trägt, mit beiden Werten — und zu jedem Kopf, dessen Feld sich im Bild der Trennung
+        // zum ersten Mal trennt, jedes seiner Felder, das im Bild DAVOR schon anders stand (was ihn dorthin trug). Bis hier nannte die Linse nur die Lage: an buendel-mittag
+        // stand ein Kind 4,5 cm neben seinem Zwilling, und was es dorthin trug, stand in keinem Bild
+        const zahl = (v) =>
+            typeof v === "number" ? v : v == null ? NaN : typeof v === "boolean" ? +v : typeof v === "string" ? [...v].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) : 1; // prettier-ignore
+        const ZUSTAND = {
+            tempo: (b) => b.tempo,
+            gangTempo: (b) => b.gangTempo,
+            gangBand: (b) => b.gangBand,
+            krank: (b) => !!b.krank,
+            akt: (b) => b.akt,
+            zielX: (b) => b.ziel && b.ziel.x,
+            zielZ: (b) => b.ziel && b.ziel.z,
+            zielTempo: (b) => b.ziel && b.ziel.tempo,
+            weg: (b) => b.weg && b.weg.length,
+            wi: (b) => b.wi,
+            wegRest: (b) => b.wegRest,
+            da: (b) => !!b.da,
+            drehen: (b) => b.drehen,
+            ruht: (b) => !!b.ruht,
+            uhr: (b) => b.uhr,
+            uhrAb: (b) => b.uhrAb,
+            takt: (b) => b.takt,
+            drinnen: (b) => !!b.drinnen,
+            ankunft: (b) => !!b.ankunft,
+            amSteuer: (b) => !!b.amSteuer,
+            weichen: (b) => !!b.weichen,
+            platz: (b) => !!b.platz,
+            begegnet: (b) => !!b.begegnet,
+            nah: (b) => !!b.nah,
+            d2: (b) => b.d2,
+            blick: (b) => b.leib && b.leib.rotation.y,
+            hoehe: (b) => b.leib && b.leib.position.y,
+            kopfY: (b) => b.kopfY,
+            reizUhr: (b) => b.reizUhr,
+            standUhr: (b) => b.standUhr,
+            standZeile: (b) => b.standZeile,
+            animDt: (b) => b.animDt,
+            stand: (b) => !!b.stand,
+            hinaus: (b) => !!b.hinaus,
+            gegangen: (b) => b.gegangen,
+            gehTakt: (b) => b.gehTakt,
+            tempoJetzt: (b) => b.tempoJetzt,
+            rueck: (b) => b.rueck,
+            vx: (b) => b.vx,
+            vz: (b) => b.vz,
+            gaitW: (b) => b._gaitW,
+            brand: (b) => !!b.brand,
+        };
+        const ZUSTAND_S = {
+            "S.planI": () => S.planI,
+            "S.taktUhr": () => S.taktUhr,
+            "S.aktiv": () => S.aktiv && S.aktiv.length,
+            "S.ruhend": () => S.ruhend && S.ruhend.length,
+            spielZeit: () => st.spielZeit,
+            simZeit: () => st._simZeit,
+            tag: () => st.timeOfDay,
+        };
+        const ZNAMEN = [...Object.keys(ZUSTAND), ...Object.keys(ZUSTAND_S)];
+        const zustandJetzt = (voll) => {
+            const [dv, L, NK] = [new DataView(new ArrayBuffer(8)), S.liste, Object.keys(ZUSTAND).length];
+            const felder = new Int32Array(ZNAMEN.length);
+            const werte = voll ? new Float32Array(NK * L.length) : null;
+            const mische = (h, v) => (dv.setFloat64(0, v), (Math.imul(h, 31) + dv.getUint32(0) + 7 * dv.getUint32(4)) | 0);
+            ZNAMEN.forEach((n, f) => {
+                if (f >= NK) return void (felder[f] = mische(0, zahl(ZUSTAND_S[n]())));
+                let h = 0;
+                for (let j = 0; j < L.length; j++) {
+                    const v = zahl(ZUSTAND[n](L[j]));
+                    h = mische(h, v);
+                    if (werte) werte[f * L.length + j] = v;
+                }
+                felder[f] = h;
+            });
+            return { felder, werte };
+        };
+        const Z = { zst: {} };
         for (const [lauf, [stunde, sek, nr]] of laeufe.entries()) {
             const zwilling = nr === o.stunden.length;
             // DER SPIELER STEHT, WO DAS SPIEL DEN HARTEN FALL STELLT: in der Kreuzung am Markt im Gedränge (oben, der Anfang der
@@ -831,10 +928,21 @@ async function probeLeben(expected) {
             frame(i++);
             const bereit = () =>
                 S.liste && S.liste.every((b) => b.leib && !b.ankunft) && S.verkehr && S.verkehr.wagen.every((W) => W.b.amSteuer); // prettier-ignore
+            // (steht die Stadt nie bereit, nennt der Deckel, wer fehlt: der Wagen ohne Fahrer am Steuer samt Rolle, Ziel und Krankheit
+            // seiner Fahrer, der Leib, der noch ankommt — bis bewohner-satz sagte er nur „die Welt hat nichts mehr offen")
+            const fehlt = () =>
+                [
+                    ...(S.verkehr ? S.verkehr.wagen : []).filter((W) => !W.b.amSteuer).map((W) => `Wagen ${W.nr} (${W.zustand}): ${W.fahrer.map((f) => `${f === W.b ? "*" : ""}${f.rolle}#${f.same >>> 0}${f.krank ? " krank" : ""} ziel ${f.ziel === f.orte.werk ? "werk" : f.ziel === f.orte.heim ? "heim" : f.drinnen ? "drinnen" : "anderes"}`).join(" / ")}`), // prettier-ignore
+                    ...(S.liste || []).filter((b) => !b.leib || b.ankunft).slice(0, 3).map((b) => `${b.rolle}#${b.same >>> 0} ${b.leib ? "kommt an" : "ohne Leib"}`), // prettier-ignore
+                ].slice(0, 6).join(" · ") || "keiner";
             const bis = async (was, ok) => {
-                for (const weiter = __deckel(was, 8000); weiter() && !ok(); i++) {
-                    frame(i);
-                    if (i % 8 === 7) await window.sleep();
+                try {
+                    for (const weiter = __deckel(was, 8000); weiter() && !ok(); i++) {
+                        frame(i);
+                        if (i % 8 === 7) await window.sleep();
+                    }
+                } catch (f) {
+                    throw new Error(`${f.message} — es fehlt: ${fehlt()}`); // (der Stapel trägt die Meldung seiner Geburt)
                 }
             };
             // DER ANFANG AUS DEM GESETZ (gleiche Saat, gleiches Urteil): erst steht die Stadt samt jeder Hülle ihrer Häuser und jedem
@@ -880,6 +988,18 @@ async function probeLeben(expected) {
                 r._uhrSetzen((h % 24) / 24, "regler");
                 frame(i++);
             }
+            // DIE SPUR DES ANFANGS (fahrzeug-medium): das Rad sinkt in die Rinne, die Räder und Füße vor ihm traten (`_fahrRad` liest
+            // `_trittZahl`) — der Boden trägt die Vorgeschichte (das Gesetz: ein gegangener Weg bleibt über den Sprung der Uhr), die
+            // Lage nicht. Jeder Lauf beginnt darum auf dem Feld der Tritte des ersten (der Stand `worldMeta.tritt` und das flüchtige
+            // Gedächtnis `_trittSchwach`, wie L8), gelegt NACH den Bildern des Sprungs: deren Sim-Schritte laufen vor dem Sprung
+            // (`_loopFixedStep` vor `_tickBewohner`), jeder Wagen fährt dort noch an seiner Lage von davor — im Zwilling die stehende
+            // Stadt, im Lauf das Ende des Zwillings. Bis hier lag das Feld vor ihnen: im Zwilling trat Wagen 12 im ersten Bild des
+            // Sprungs die Zelle (1966, 738), im Lauf nicht, und in Bild 131 sank Wagen 20 nur im Zwilling dort ein (VK-V). Nach dem
+            // Sprung trägt jeder Wagen einen neuen Fahr-Zustand (kein Rad merkt eine Zelle), und kein Leib trägt die Zelle seines
+            // letzten Schritts in die Stunde (`_trittMemo`): dieselbe Saat, derselbe Boden, dasselbe Bild.
+            Z.spur ??= structuredClone([st.worldMeta.tritt || {}, r._trittSchwach || new Map()]);
+            [st.worldMeta.tritt, r._trittSchwach] = structuredClone(Z.spur);
+            r._trittMemo = new WeakMap();
             await bis("verkehr: der Anfang", bereit);
             const VK = S.verkehr;
             if (!VK) throw new Error("die Stadt trägt keinen Verkehr");
@@ -969,6 +1089,23 @@ async function probeLeben(expected) {
                         delete VK.belegung.get;
                     }
                 };
+            // DER KREIS ZWEIER WAGEN (tages-gesetz 2, `mutanteKreis`): der Rang im Kreis aus Wagen-Kanten steht still
+            // (`_verkehrKreisDurch` → null) — im Bogen der Sackgasse vor der Wende 746/573 stehen zwei Entgegenkommende Bug an Bug
+            // (stadt-voll 10 Uhr, Kopf 99b234d7: Warte-Kreis „8>9“ ab Sekunde 30)
+            if (o.mutanteKreis) r._verkehrKreisDurch = () => null;
+            // die Lage des Leibs beim Bau seiner Linie (tages-gesetz 2, der Beweis des Ausscherens): Gier, Ort und ob sie eine Fahrt
+            // beginnt (`anfang`) — gelesen in der Zeile „Ausscheren über dem Band“
+            r._verkehrLinie = function (S2, W, zuege, anfang) {
+                const F0 = W.F;
+                const v = P._verkehrLinie.call(this, S2, W, zuege, anfang);
+                const F = W.F;
+                if (!F || F === F0 || !W.entry) return v;
+                const e = W.entry;
+                const g0 = e._rideYaw;
+                F._bau = [g0 || 0, e.position.x, e.position.z, !!anfang];
+                F._rund0 = F.rund.slice();
+                return v;
+            };
             r._verkehrSchritt = function (dt) {
                 const t0 = performance.now();
                 P._verkehrSchritt.call(this, dt);
@@ -1025,9 +1162,11 @@ async function probeLeben(expected) {
             // sein Fahrer, trägt ihn eine 3D-Stufe (gezeichnet, nie Stufe 2) — „Wagen ohne Bild mit gezeichnetem Fahrer"; gröber,
             // als das Gesetz ihm dort zuweist (`_chooseLODForDistance` mit seiner Hysterese, ohne Bild im Radius des Culls gröber
             // als jede Stufe: 9), obwohl die Stufe des Gesetzes gedockt bereitliegt (kein Laden, ein altes Urteil) — „bewegter
-            // Eintrag mit veralteter Stufe" [Nr., Probe, m, Stufe, Soll]; der Bewegte urteilt im Takt seines Schritts, jede Probe
+            // Eintrag mit veralteter Stufe" [Nr., Probe, m, Stufe, Soll, Ort x, z, s seit der ersten Probe, die sie veraltet sah —
+            // tages-gesetz 2: der Beweis beim Namen]; der Bewegte urteilt im Takt seines Schritts, jede Probe
             // gilt. `nah`: Proben diesseits der Karten-Grenze (thresh12 − Hysterese); ohne sie misst die Probe nichts.
             const [LD, SK] = [A.LOD_DISTANCES, { nah: 0, ohneBild: 0, ohneBildOrte: [], ohneFahrer: 0, ohneFahrerOrte: [], veraltet: 0, veraltetOrte: [] }]; // prettier-ignore
+            const veraltetSeit = new Map(); // je Wagen die erste Probe seiner veralteten Stufe (ihr Alter)
             // DER RICHTER VON Leiter mensch.netz.verkehr (pflicht.C#1): DER BEWOHNER AM STEUER — die wenigsten fahrenden Wagen mit einem
             // Bewohner am Steuer in einer Probe [Zahl, Probe, wer nicht fuhr]; DIE WEGE-KARTE — je fahrendem Wagen, ob seine Mitte auf
             // dem Boden liegt, den die Stadt als Weg malt (Straße samt Gehweg, Abbieger, Wende, Platz: der EINE Leser ihrer Formen,
@@ -1044,14 +1183,51 @@ async function probeLeben(expected) {
             if (o.taeter) VK.wagen[0].b.amSteuer = false;
             // der fünfte Täter: die Stadt fließt nicht um den stehenden Spieler (kein Wagen umfährt ihn) — die Minute nennt ihn
             if (o.taeter) r._verkehrUmfahren = () => false;
-            const [abdruck, lagen] = [[], []];
+            const [abdruck, lagen, zustand] = [[], [], []];
             for (let k = 0; k < sek * 60; k++, i++) {
                 const tv = tMs;
                 frame(i);
                 if (!zwilling) bildRuck((tMs - tv) / 1000, k), ohr(k);
                 if (i % 8 === 7) await window.sleep();
-                if (k < (o.zwillingS | 0) * 60) abdruck.push(abdruckJetzt(VK));
-                if (k < 30 && o.zwillingS) lagen.push(lagenJetzt(VK));
+                if (k < (o.zwillingS | 0) * 60) {
+                    abdruck.push(abdruckJetzt(VK));
+                    const zs = zustandJetzt(!!o.zustandWer && (zwilling || !nr));
+                    if (zwilling) zustand.push(zs);
+                    else if (Z.zustand && !nr && !Z.zstZu) {
+                        const zz = Z.zustand[k];
+                        const L = S.liste;
+                        const neu = new Set();
+                        ZNAMEN.forEach((n, f) => {
+                            if (n in Z.zst || zs.felder[f] === zz.felder[f]) return;
+                            const lies = ZUSTAND[n];
+                            const j = zz.werte && lies ? L.findIndex((b, q) => !Object.is(Math.fround(zahl(lies(b))), zz.werte[f * L.length + q])) : -1; // prettier-ignore
+                            const wer = j < 0 ? "" : ` ${L[j].rolle}#${L[j].same >>> 0} ${L[j].akt}: ${zz.werte[f * L.length + j]} ↔ ${zahl(lies(L[j]))}`;
+                            Z.zst[n] = `${n}@${k}${wer}`;
+                            if (j >= 0) neu.add(j);
+                        });
+                        Z.zstZu = abdruck[k] !== Z.abdruck[k];
+                        if (Z.zstZu && k > 0 && zz.werte && Z.zsVor && Z.zsVor.werte)
+                            for (const j of [...neu].slice(0, 2)) {
+                                const [a, c] = [Z.zustand[k - 1].werte, Z.zsVor.werte];
+                                const d = Object.keys(ZUSTAND)
+                                    .map((n, f) => [n, a[f * L.length + j], c[f * L.length + j]])
+                                    .filter(([, x, y]) => !Object.is(x, y))
+                                    .map(([n, x, y]) => `${n} ${x} ↔ ${y}`);
+                                Z.zst["vor:" + j] = `${L[j].rolle}#${L[j].same >>> 0} im Bild ${k - 1} davor: ${d.join(", ") || "jedes Feld gleich"}`;
+                            }
+                        Z.zsVor = zs;
+                    }
+                    if (zwilling) lagen.push(orteJetzt(VK));
+                    else if (Z.abdruck && !nr && !Z.wer && abdruck[k] !== Z.abdruck[k]) {
+                        const [A, B] = [lagenJetzt(VK), Z.lagen[k]];
+                        const fmt = (v) => (Number.isFinite(v) ? v.toFixed(3) : "-");
+                        Z.wer = A.map((a, j) => [a, B[2 * j], B[2 * j + 1]])
+                            .filter(([a, x, z]) => a[1] !== x || a[2] !== z)
+                            .slice(0, 4)
+                            .map(([a, x, z]) => `${a[0]}: ${fmt(x)}/${fmt(z)} ↔ ${fmt(a[1])}/${fmt(a[2])}`);
+                        if (A.length * 2 !== B.length) Z.wer.unshift(`${B.length / 2} ↔ ${A.length} Leiber und Wagen`);
+                    }
+                }
                 if (zwilling) continue;
                 if (tMs - T.t0 >= 60000 * (T.min + 1) && ++T.min) {
                     const [w, W] = VK.wagen.map((W) => [W.weg - T.weg.get(W), W, T.weg.set(W, W.weg)]).sort((a, b) => a[0] - b[0])[0]; // prettier-ignore
@@ -1068,12 +1244,22 @@ async function probeLeben(expected) {
                     const G = (T.graph = T.graph || { kreise: new Map(), grund: {}, steht: 0, proben: 0, leiber: {} });
                     G.proben++;
                     const kanten = new Map();
+                    // DIE LAGE IM KREIS (tages-gesetz 2): je Wagen bei der ersten Probe seines Kreises Mitte, Gier, Tempo, der vor
+                    // ihm [Lücke, quer, Nr.], seine offenen Orte (* hält) und sein Weg auf der Linie — der Kreis zweier Wagen
+                    // Bug an Bug hieß bis hier nur „8-wagen > 9-wagen“, ohne Ort
+                    const lageImKreis = (nr) => {
+                        const W = VK.wagen.find((X) => X.nr === nr);
+                        const e = W && W.entry;
+                        if (!e) return [nr];
+                        const z1 = (v) => +v.toFixed(1);
+                        return [nr, z1(e.position.x), z1(e.position.z), Math.round(((e._rideYaw || 0) * 180) / Math.PI), e._fahr ? +e._fahr.vlong.toFixed(2) : null, W.vorne ? [+W.vorne.gap.toFixed(2), +W.vorne.quer.toFixed(2), W.vorne.O.nr] : null, W.zonen.filter((q) => !q.weg).slice(0, 3).map((q) => `${q.Z.art}${q.hat ? "*" : ""}@${Math.round(q.Z.x)}/${Math.round(q.Z.z)}`).join(","), W.F ? `${z1(W.F.s)}/${z1(W.F.lang)}` : null, W.letzter ? W.letzter.art : null]; // prettier-ignore
+                    };
                     for (const W of VK.wagen) {
                         if (W.zustand !== "faehrt" || !W.entry || !W.entry._fahr || !(W.entry._fahr.vlong < 0.5)) continue;
                         G.steht++;
                         let a = [];
                         let art = W.grund || "ohne";
-                        if (W.grund === "wagen" && W.wer) a = [[W.wer, "wagen", ""]];
+                        if (W.grund === "wagen" && W.wer) a = [[W.wer, "wagen", `${Math.round(W.entry.position.x)}/${Math.round(W.entry.position.z)}`]]; // prettier-ignore
                         else if (W.grund === "ort" && W.wartet) {
                             a = W.wartet.auf;
                             art = "ort:" + ([...new Set(a.map((x) => x[1]))].join("+") || "leer");
@@ -1096,7 +1282,7 @@ async function probeLeben(expected) {
                                     const key = rot.map((x) => x[0]).join(">");
                                     if (!gesehen.has(key)) {
                                         gesehen.add(key);
-                                        const K = G.kreise.get(key) || { k0: k, n: 0, wie: rot.map((x) => `${x[0]}-${x[1]}${x[2] ? "(" + x[2] + ")" : ""}`).join(" > ") }; // prettier-ignore
+                                        const K = G.kreise.get(key) || { k0: k, n: 0, wie: rot.map((x) => `${x[0]}-${x[1]}${x[2] ? "(" + x[2] + ")" : ""}`).join(" > "), lage: rot.map((x) => lageImKreis(x[0])) }; // prettier-ignore
                                         K.n++;
                                         K.kL = k;
                                         G.kreise.set(key, K);
@@ -1147,8 +1333,10 @@ async function probeLeben(expected) {
                         r._lodTreeVisHeight(e) || 0
                     );
                     const im = sv < 9 || Math.hypot(L[n].x - sp.x, L[n].z - sp.z) <= st.architectureCullingRadius;
-                    if (im && soll < sv && r._foundryStufeBereit(e, r._foundryPresetForEntry(e), soll))
-                        SK.veraltet++ < 4 && SK.veraltetOrte.push([W.nr, k, d | 0, sv, soll]);
+                    if (im && soll < sv && r._foundryStufeBereit(e, r._foundryPresetForEntry(e), soll)) {
+                        if (!veraltetSeit.has(W)) veraltetSeit.set(W, k);
+                        SK.veraltet++ < 4 && SK.veraltetOrte.push([W.nr, k, d | 0, sv, soll, ...ort2(L[n]), +((k - veraltetSeit.get(W)) / 60).toFixed(2)]); // prettier-ignore
+                    } else veraltetSeit.delete(W);
                     // OHNE SCHLÜSSEL IM ORT: in Kreuzung und Enge keiner, in der Wende keiner, der fährt (wer im Platz auf den
                     // Schlüssel wartet, steht zu Recht in ihr) — bis w4-verkehr-c2 fragte die Probe nur die Kreuzung, und der Wagen,
                     // der ohne Schlüssel in die Enge vor der Wende fuhr, stand dort Bug an Bug mit ihrem Halter
@@ -1223,7 +1411,8 @@ async function probeLeben(expected) {
                 // gegen das Stück seiner Linie um ihn: ragt sie weiter
                 // als hw + rund, frisst sie den Raum der Begegnung (`begegnungM`) — das weiteste beim Namen [über dem Band m, Wagen,
                 // Gattung, Probe, Ort, rund, Gier gegen die Linie °]. Bis hier galt der Leib als Tangente der Linie (l²·κ/2): der
-                // Transporter stand im Umfahren 14,5° schräg zu ihr, seine Ecke ragte über das Band, 0,07 m Wagen an Wagen (23 Uhr)
+                // Transporter stand im Umfahren 14,5° schräg zu ihr, seine Ecke ragte über das Band, 0,07 m Wagen an Wagen (23 Uhr).
+                // Dazu sein Beweis (tages-gesetz 2): ob er umfährt, wem er im Kreis aus Wagen-Kanten vorbeifährt, sein Weg auf der Linie
                 for (const [W, L] of LA) {
                     const F = W.F;
                     if (!F || !F.rund || !(W.entry._fahr && W.entry._fahr.speed > 0.5) || haeltAllein(W)) continue;
@@ -1245,22 +1434,20 @@ async function probeLeben(expected) {
                         // Wagen, `_verkehrLinie`: sein Heck liegt hinter ihrem ersten Punkt) — der Abstand zum Endpunkt wäre seine Länge
                         const ueber = bi < 0 || rand ? -Infinity : bq - W.hw - F.rund[bi];
                         if (ueber > m.aussch[0])
-                            m.aussch = [+ueber.toFixed(3), W.nr, W.typ, k, ...ort2(L), +F.rund[bi].toFixed(3), +((((Math.atan2(L.fx, L.fz) - bt) * 180) / Math.PI + 540) % 360 - 180).toFixed(1)]; // prettier-ignore
+                            m.aussch = [+ueber.toFixed(3), W.nr, W.typ, k, ...ort2(L), +F.rund[bi].toFixed(3), +((((Math.atan2(L.fx, L.fz) - bt) * 180) / Math.PI + 540) % 360 - 180).toFixed(1), W.umfahr ? "umfahr" : "", W.durch ? "durch " + W.durch.O.nr : "", `${F.s.toFixed(1)}/${F.lang.toFixed(1)}`, (W.letzter && W.letzter.art) || "", ...(F._bau ? [+((((F._bau[0] - Math.atan2(F.pts[1].x - F.pts[0].x, F.pts[1].z - F.pts[0].z)) * 180) / Math.PI + 540) % 360 - 180).toFixed(1), +Math.hypot(L.x - F._bau[1], L.z - F._bau[2]).toFixed(2), F._bau[3] ? "anfang" : "weiter", bi, F.i, +F._rund0[bi].toFixed(3)] : [])]; // prettier-ignore
                     }
                 }
             }
-            for (const n of ["_verkehrSchritt", "_verkehrUmfahren", "_verkehrFolge", "_verkehrBild", "_fahrtVerkehr"]) delete r[n];
+            for (const n of ["_verkehrSchritt", "_verkehrUmfahren", "_verkehrFolge", "_verkehrBild", "_fahrtVerkehr", "_verkehrKreisDurch", "_verkehrLinie"]) delete r[n];
             if (sy.fahrt) for (const s of sy.fahrt.values()) s.stop(0);
             Object.assign(sy, KL.vor);
             if (zwilling) {
-                [Z.abdruck, Z.lagen] = [abdruck, lagen];
+                [Z.abdruck, Z.lagen, Z.zustand] = [abdruck, lagen, zustand];
                 continue;
             }
             if (Z.abdruck && !nr) {
                 const erst = Z.abdruck.findIndex((x, j) => x !== abdruck[j]);
-                const [A, B] = [Z.lagen[erst], lagen[erst]];
-                const wer = A && B ? A.map((a, j) => [a, B[j]]).filter(([a, c]) => !c || a[1] !== c[1] || a[2] !== c[2]).slice(0, 4).map(([a, c]) => `${a[0]} ${a[1].toFixed(3)}/${a[2].toFixed(3)} ↔ ${c ? c[0] + " " + c[1].toFixed(3) + "/" + c[2].toFixed(3) : "-"}`) : []; // prettier-ignore
-                aus.vorgeschichte = { stunde, bilder: [Z.abdruck.length, abdruck.length], erst, einAnkunft: Z.einAnkunft ?? null, wer };
+                aus.vorgeschichte = { stunde, bilder: [Z.abdruck.length, abdruck.length], erst, einAnkunft: Z.einAnkunft ?? null, wer: Z.wer || [], zustand: Object.values(Z.zst) };
             }
             // DIE ANKUNFT SIEHT DIE HÜLLE DES WAGENS (`_bewohnerNaechster`: die Frage der Ankunft nach dem Sprung der Uhr und des
             // Platz-Machens, ob ein Leib den Punkt hält): ein Punkt in der Hülle eines fahrenden Wagens, zwischen den Mitten seiner
@@ -1342,7 +1529,7 @@ async function probeLeben(expected) {
                     steht: T.graph.steht,
                     grund: T.graph.grund,
                     leiber: Object.entries(T.graph.leiber).sort((a, b) => b[1] - a[1]).slice(0, 6),
-                    kreise: [...T.graph.kreise.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([key, K]) => [key, K.n, K.k0, K.kL, K.wie]), // prettier-ignore
+                    kreise: [...T.graph.kreise.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([key, K]) => [key, K.n, K.k0, K.kL, K.wie, K.lage]), // prettier-ignore
                     nKreise: T.graph.kreise.size,
                     ende: VK.wagen.map((W) => [W.nr, W.zustand, W.grund, W.entry && W.entry._fahr ? +W.entry._fahr.vlong.toFixed(1) : null, W.ziele, W.wartet ? W.wartet.auf.map((x) => x[0].nr + x[1][0]).join(",") : W.wer ? (W.wer.nr != null ? "w" + W.wer.nr : "L") : ""]), // prettier-ignore
                 },
@@ -1958,6 +2145,11 @@ async function probeLeben(expected) {
                 };
             } finally {
                 window.__vehicleCore = echt;
+                // der Wagen steigt mit dem Satz des echten Kerns ab (`_fahr` lebt nur mit dem Satz, siedlung-instanz `_archRadMatrix`):
+                // seit das Rad im weichen Boden einsinkt (fahrzeug-medium), federt der stehende Wagen, und der Abstieg zieht seine Räder
+                gP._fahrSatz = null;
+                gP._fahrSatzKey = null;
+                r._fahrSatz(gP, r._vehicleProfile(gP));
             }
             weg(gP);
         }
@@ -2292,14 +2484,51 @@ async function probeLeben(expected) {
                     }
                     S.huelleHang = { schub, eindringen: Math.max(0, eindringen), x, anWand: WX - (x + k.hw) };
                 }
+                // H4b — DIE HÜLLE LIEGT MIT DEM BILD (form#2): der GT liegt auf der Flanke (Kipp π/2 · 1,02, die Lage
+                // schreibt der EINE Schreiber `_wagenLage`); die Quer-Weite der Hülle (k.pq) gegen die gezeichneten Ecken
+                // — Boden UND Dach jeder Ecke in Ruhe durch die Matrix des Bilds (`_archEntryWorldMatrix`), quer projiziert
+                const fz = gT._fahr;
+                const kL = kEcht && fz && gT._fahrSatz && gT._fahrSatz.kipp ? kEcht : null;
+                if (kL) {
+                    const vor = [fz.kipp, fz.umgekippt];
+                    fz.kipp = (Math.PI / 2) * 1.02;
+                    fz.umgekippt = true;
+                    r._wagenLage(gT, fz);
+                    r._fahrHuelleKontakt(gT, kL, fz.x, fz.z, 0, 0, DT);
+                    const M = new THREE.Matrix4();
+                    const V = new THREE.Vector3();
+                    r._archEntryWorldMatrix(gT, M);
+                    const m0 = kL.m0 || kL.m;
+                    const spanne = (f, n) => {
+                        let [lo, hi] = [Infinity, -Infinity];
+                        for (let i = 0; i < n; i++) [lo, hi] = [Math.min(lo, f(i)), Math.max(hi, f(i))];
+                        return [lo, hi];
+                    };
+                    const bild = spanne((i) => {
+                        const [j, y] = i < m0 ? [i, kL.ry[i]] : [i - m0, kL.dach];
+                        V.set(kL.rl[j], y, -kL.rq[j]).applyMatrix4(M);
+                        return (V.x - gT.position.x) * kL.qX + (V.z - gT.position.z) * kL.qZ;
+                    }, 2 * m0);
+                    const huelle = spanne((i) => kL.pq[i], kL.m);
+                    S.huelleLiegt = {
+                        kipp: fz.kipp,
+                        bild,
+                        huelle,
+                        fehl: Math.max(Math.abs(bild[0] - huelle[0]), Math.abs(bild[1] - huelle[1])),
+                    };
+                    [fz.kipp, fz.umgekippt] = vor;
+                    r._wagenLage(gT, fz);
+                }
                 weg(gT);
             }
         }
 
         // ═══ L — DIE ORTE DER LEBEN-SCHAU ═══
         // An GENAU den Orten der Leben-Schau, mit ihrem Tempo und ihrer Gier, durch den echten Sim-Schritt. Je Sim-Schritt:
-        // `unter` — die Ebene der Räder (der Kern selbst: fahrEbene an der Lage und Gier des Stands) über der Höhe des Wagens,
-        // solange er nicht fliegt; `schub` — was der Kontakt-Löser die Lage über die eigene Fahrt hinaus versetzte.
+        // `unter` — die Ebene der Räder (der Kern selbst: fahrEbene an der Lage und Gier des Stands, um das Einsinken im weichen
+        // Boden, `zf.einsinken` — dieselbe Ebene, auf die fahrStand den Wagen legt; ohne sie zählte die Rinne der Spur als
+        // „unter dem Gesetz“: Dorf-Hangfuß 0,060 m, 45 Schritte, genau das Einsinken) über der Höhe des Wagens, solange er nicht
+        // fliegt; `schub` — was der Kontakt-Löser die Lage über die eigene Fahrt hinaus versetzte.
         const VCl = window.__vehicleCore;
         const lebenFahrt = async (L, n) => {
             // die Welt um den Ort steht (die Chunks und ihre Streu — der Glutbrunnen ist Welt-Genese)
@@ -2315,6 +2544,7 @@ async function probeLeben(expected) {
                 ziel: !!ziel,
                 unterMax: 0,
                 unterN: 0,
+                sinkMax: 0,
                 schubMax: 0,
                 kontakte: 0,
                 vor: -Infinity,
@@ -2345,9 +2575,10 @@ async function probeLeben(expected) {
                 const syaw = zf.yaw;
                 const aus = standRoh.call(this, zf, G, boden, dt);
                 if (zf === gL._fahr && dt > 0 && !zf.luft && Number.isFinite(zf.y)) {
-                    const eb = VCl.fahrEbene(G, boden, sx, sz, syaw);
+                    const eb = VCl.fahrEbene(G, boden, sx, sz, syaw, zf.einsinken);
                     if (eb) {
                         const u = eb.y - zf.y;
+                        m.sinkMax = Math.max(m.sinkMax, zf.einsinken > 0 ? zf.einsinken : 0);
                         m.unterMax = Math.max(m.unterMax, u);
                         if (u > 0.05) m.unterN++;
                     }
@@ -2384,17 +2615,23 @@ async function probeLeben(expected) {
             weg(gL);
             return m;
         };
-        // L1 DER HANGFUSS: 9,3 m/s, Gier 92,3°, über den Hangfuß an einen Glutbrunnen — Soll: seine flache Box schiebt den
-        // Wagen nie auf höheren Grund, die Höhe friert nie ein. Der Ort aus der Welt: der nächste Glutbrunnen am Dorf-Messort
-        // (spec/profiband/haushalt.json `dorf`, `expected.dorf`), angefahren mit Tempo und Gier der Schau (Start 5,6 m,
-        // Spieler 3,1 m vor ihm längs der Gier). Kein Glutbrunnen → vakuös, laut.
+        // L1 DER HANGFUSS: 9,3 m/s vom Hang über den Fuß an eine Feuerstelle (`glutbrunnen`) — Soll: ihre flache Box schiebt
+        // den Wagen nie auf höheren Grund, die Höhe friert nie ein. Die Feuerstelle setzt der Mensch, nie das Feld
+        // (landmarken-geologie: bis hier fuhr die Probe mit Gier 92,3° an den nächsten Glutbrunnen, den das Glut-Feld am
+        // Dorf-Messort warf, 101 je 0,2 km²) — die Probe setzt sie als Werk an den Hangfuß der Welt am Dorf-Messort (welt-orte
+        // `hangfuss`, spec/profiband/haushalt.json `dorf`, `expected.dorf`); der Wagen kommt vom Hang (Start 5,6 m, Spieler 3,1 m
+        // vor ihr längs der Fahrt). Kein Hangfuß → vakuös, laut.
         const D = expected.dorf;
         await ankommen(D.x, D.z);
+        const fuss = window.__weltOrt("hangfuss", { mitte: [D.x, D.z], rMax: 200, schritt: 3 });
         let G = null;
-        for (const e of st.architectures)
-            if (e?.position && /glutbrunnen/.test(e.blueprintName || e.name || e.type || ""))
-                if (!G || flach(e.position, D) < flach(G.position, D)) G = e;
-        const gierL1 = (92.3 * Math.PI) / 180;
+        if (fuss) {
+            const y = hh(fuss.x, fuss.z) + 0.5;
+            const o = { silent: true, precise: true, id: "fahr-hangfuss-feuerstelle" };
+            G = r.spawnArchitecture("glutbrunnen", { x: fuss.x, y, z: fuss.z }, o);
+            if (G) await werkGebaut(G);
+        }
+        const gierL1 = fuss ? fuss.gier + Math.PI : 0; // die Fahrt vom Hang zum Fuß (`gier` der Suche zeigt auf den Hang)
         const vor = (d) => [G.position.x - Math.sin(gierL1) * d, G.position.z - Math.cos(gierL1) * d];
         S.hangfuss = G
             ? await lebenFahrt(
@@ -2407,7 +2644,8 @@ async function probeLeben(expected) {
                   },
                   150
               )
-            : { ziel: false, kontakte: 0, fehlt: "kein Glutbrunnen am Dorf-Messort" };
+            : { ziel: false, kontakte: 0, fehlt: fuss ? "die Feuerstelle steht nicht am Hangfuß" : "kein Hangfuß am Dorf-Messort" };
+        if (G && st.architectures.includes(G)) r.removeArchitecture(G);
         // L3–L5 DER STOSS: der GT fährt mit W aus 9 m Anlauf in der freien Gasse auf ein Hindernis, das NICHT gehalten wird.
         // Kontakt = der erste Schritt, in dem der Kontakt-Löser Lage oder Fahrt nahm (`z.kontakt`); gemessen: die Fahrt davor
         // und danach (die kleinste in den 8 Schritten danach: Rückprall), der Weg des Getroffenen längs der Fahrt, die
@@ -2776,6 +3014,299 @@ async function probeLeben(expected) {
             r._freiLuftPacken = (K, X, x) => (X[x + 38] = X[x + 41] = X[x + 42] = 0);
             S.frei.ohneLuft = wurf(0);
             delete r._freiLuftPacken;
+            // (4b) DER PREIS DES WINDS (same.physik.flug#1): 20 Steinwürfel fallen 30 Sim-Schritte (die Uhr `_simZeit` läuft) — der
+            // Löser fragt `_windAt` nur, wenn ein Körper FREI.luft.windM quer weiter steht oder die Uhr FREI.luft.windS weiter ist:
+            // höchstens 20 · (⌈30 dt / windS⌉ + 1) Fragen. Die Mutante: ohne das Merken (`K.wind` je Schritt leer) fragt jeder je
+            // Schritt (vorher, main 7e73426e: 200 fallende Kisten 1,84 ms je Schritt, 0,46 ohne Luft).
+            const windPreis = (merken) => {
+                const [windAt, t0, F, dt] = [r._windAt, st._simZeit, A.FREI.luft, A.FIXED_DT];
+                const bp = { name: "k3_wind_preis", label: "k3_wind_preis", frei: true, builtIn: false, parts: [{ shape: "box", material: "stein", size: { x: 0.1, y: 0.1, z: 0.1 }, position: { x: 0, y: 0.05, z: 0 } }] }; // prettier-ignore
+                st.blueprints[bp.name] = bp;
+                const E = [];
+                let lesen = 0;
+                try {
+                    for (let i = 0; i < 20; i++) {
+                        const [x, zz] = [gasse.x + gasse.ux * (4 + (i % 5) * 0.5), gasse.z + gasse.uz * (4 + (i % 5) * 0.5) + Math.floor(i / 5) * 0.5];
+                        E.push(r.spawnArchitecture(bp.name, { x, y: hh(x, zz) + 30, z: zz }, { precise: true, silent: true }));
+                    }
+                    r._windAt = function (...a) {
+                        lesen++;
+                        return windAt.apply(this, a);
+                    };
+                    for (let k = 0; k < 30; k++) {
+                        st._simZeit = (Number.isFinite(st._simZeit) ? st._simZeit : 0) + dt;
+                        if (!merken) for (const e of E) e._frei.wind = null;
+                        r._freiSchritt(dt);
+                    }
+                } finally {
+                    r._windAt = windAt;
+                    st._simZeit = t0;
+                    for (const e of E) r.removeArchitecture(e, { still: true });
+                    delete st.blueprints[bp.name];
+                }
+                return { lesen, soll: 20 * (Math.ceil((30 * dt) / F.windS - 1e-9) + 1), koerper: E.length, schritte: 30 };
+            };
+            S.frei.windPreis = windPreis(true);
+            S.frei.windPreisOhneMerken = windPreis(false);
+            // (4c) DER BALL (same.physik.flug#2): ein Fußball Gr. 5 (Kugel ⌀ 0,22 m, Leder, Wand 3,5 mm, Innendruck 0,8 bar) fliegt
+            // in stiller Luft 0,5 s mit 25 m/s längs der Gasse, mit Seiten-Drall 8 U/s und ohne — die Querlage gegen die Rechnung
+            // mit den Messwerten des Fußballs (Goff & Carré 2009: C_D 0,25, C_L 0,25 bei S 0,2–0,3); dann fällt er aus 2 m auf eine
+            // Stein-Platte (Bau 2 × 0,3 × 2 m): seine Stoßzahl √(h / 2 m) gegen die Mitte des FIFA-Bands der harten Fläche (1,35–1,55 m).
+            // Der Drall zerfällt bis kurz nach dem Scheitel (0,41 s) um 4–8 % (das Band der Messungen, FREI.luft.drallZerfall).
+            // Die Mutanten: ohne Magnus (`_freiLuftPacken` 39 leer), die Stoßzahl EINE Zahl 0,2 (wie main, `_freiPrallZahl`),
+            // der Drall ohne Zerfall (43 leer).
+            const ball = () => {
+                const windAt = r._windAt;
+                r._windAt = (x, zz, t, aus) => Object.assign(aus || {}, { x: 1, z: 0, ms: 0, staerke: 0, boe: 1, form: 1 });
+                const [g, R, T, v0, W] = [-st.gravity, 0.11, 0.5, 25, 2 * Math.PI * 8];
+                const [cx, cz] = [gasse.uz, -gasse.ux];
+                const bp = { name: "k3_ball", label: "k3_ball", frei: true, builtIn: false, parts: [{ shape: "sphere", material: "leder", wand: 0.0035, druck: 80000, size: { x: 2 * R, y: 2 * R, z: 2 * R }, position: { x: 0, y: R, z: 0 } }] }; // prettier-ignore
+                st.blueprints[bp.name] = bp;
+                const los = (x, y, zz, v, w) => {
+                    const e = r.spawnArchitecture(bp.name, { x, y: y + 3, z: zz }, { precise: true, silent: true });
+                    const K = e._frei;
+                    [K.p[0], K.p[1], K.p[2]] = [x, y, zz];
+                    K.v.set(v);
+                    K.w.set([0, w, 0]);
+                    r._freiWecken(K);
+                    K.grund = null;
+                    r._freiLage(K);
+                    return e;
+                };
+                const R3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+                try {
+                    const g0 = hh(gasse.x, gasse.z) + 3;
+                    const quer = (w) => {
+                        const e = los(gasse.x, g0, gasse.z, [v0 * gasse.ux, 4, v0 * gasse.uz], w);
+                        for (let i = 0; i < Math.round(T / A.FIXED_DT); i++) r._freiSchritt(A.FIXED_DT);
+                        const [q, m, kugel] = [(e._frei.p[0] - gasse.x) * cx + (e._frei.p[2] - gasse.z) * cz, e._frei.m, !!e._frei.ball];
+                        const wEnde = Math.hypot(e._frei.w[0], e._frei.w[1], e._frei.w[2]);
+                        r.removeArchitecture(e, { still: true });
+                        return { q, m, kugel, wEnde };
+                    };
+                    const [mit, ohne] = [quer(W), quer(0)];
+                    // die Rechnung (1 ms): längs x, quer q, hoch y; ω = W ŷ, ŷ × u = −u_q x̂ + u_x ĉ
+                    const rho = A._fahrSchrittGesetz().vc.FAHR.luft.rho;
+                    let [vx, vq, vy, q] = [v0, 0, 4, 0];
+                    for (let i = 0; i < Math.round(T / 0.001); i++) {
+                        const k = (0.5 * rho * Math.PI * R * R * Math.hypot(vx, vq, vy)) / mit.m;
+                        [vx, vq, vy] = [vx + k * (-0.25 * vx - 0.25 * vq) * 0.001, vq + k * (-0.25 * vq + 0.25 * vx) * 0.001, vy + (-g - 0.25 * k * vy) * 0.001];
+                        q += vq * 0.001;
+                    }
+                    // der Abprall auf der Stein-Platte
+                    const pb = { name: "k3_platte", label: "k3_platte", builtIn: false, parts: [{ shape: "box", material: "stein", size: { x: 2, y: 0.3, z: 2 }, position: { x: 0, y: 0.15, z: 0 } }] }; // prettier-ignore
+                    st.blueprints[pb.name] = pb;
+                    const [px, pz] = [gasse.x - 4 * gasse.ux, gasse.z - 4 * gasse.uz];
+                    const pe = r.spawnArchitecture(pb.name, { x: px, y: hh(px, pz) + 0.5, z: pz }, { precise: true, silent: true });
+                    let top = -Infinity;
+                    try {
+                        const oben = Math.max(...pe.blockerAABBs.map((b) => b.topY));
+                        const e = los(px, oben + 2 + R, pz, [0, 0, 0], 0);
+                        let auf = false;
+                        for (let i = 0; i < 300; i++) {
+                            r._freiSchritt(A.FIXED_DT);
+                            if (!auf) auf = e._frei.v[1] > 0;
+                            else if (e._frei.v[1] < 0) break;
+                            else top = Math.max(top, e._frei.p[1] - R - oben);
+                        }
+                        r.removeArchitecture(e, { still: true });
+                    } finally {
+                        r.removeArchitecture(pe, { still: true });
+                        delete st.blueprints[pb.name];
+                    }
+                    const [eW, eB] = [Math.sqrt(Math.max(0, top) / 2), Math.sqrt(1.45 / 2)];
+                    return {
+                        kugel: mit.kugel,
+                        ablenkung: R3(mit.q - ohne.q),
+                        rechnung: R3(q),
+                        ablenkAbwPct: R3((100 * Math.abs(mit.q - ohne.q - q)) / q),
+                        prallH: R3(top),
+                        prallAbwPct: R3((100 * Math.abs(eW - eB)) / eB),
+                        zerfallPct: R3(100 * (1 - mit.wEnde / W)),
+                    };
+                } finally {
+                    r._windAt = windAt;
+                    delete st.blueprints[bp.name];
+                }
+            };
+            S.frei.ball = ball();
+            const luftPacken = r._freiLuftPacken;
+            r._freiLuftPacken = function (K, X, x, rho) {
+                luftPacken.call(this, K, X, x, rho);
+                X[x + 39] = 0;
+            };
+            S.frei.ballOhneMagnus = ball();
+            delete r._freiLuftPacken;
+            r._freiPrallZahl = (A_, B, zb, aus) => ((aus[0] = 0.2), (aus[1] = Infinity), aus);
+            S.frei.ballPrallEins = ball();
+            delete r._freiPrallZahl;
+            r._freiLuftPacken = function (K, X, x, rho) {
+                luftPacken.call(this, K, X, x, rho);
+                X[x + 43] = 0;
+            };
+            S.frei.ballOhneZerfall = ball();
+            delete r._freiLuftPacken;
+            // (4d) DAS TAUCHEN (same.physik.flug#3): Würfel 0,3 m aus Holz (ρ 720), Eis (917) und Stein (2650) fallen aufrecht aus
+            // 0,2 m in stilles Wasser mit ≥ 1,5 m Säule am See der Welt (`__wasserOrte`, gesucht um seine Mitte), 10 s Sim-Schritt:
+            // ihre Tauchtiefe (Spiegel der EINEN Wasser-Wahrheit − Unterkante, gemittelt über die letzten 4 s) gegen ρ / ρ_Wasser ·
+            // Kante (die Stoff-Tafel); der Stein liegt auf dem Grund. Die Mutante: der Löser ohne Wasser (`_freiWasserPacken`: 44
+            // leer) — der Holz-Würfel sinkt wie main b3740dd5 auf den Grund.
+            const tauch = async () => {
+                const see = (await window.__wasserOrte({ mess: mo })).see;
+                let ort = null;
+                for (let ring = 0; see && ring <= 60 && !ort; ring++)
+                    for (let k = 0; k < Math.max(1, ring * 6) && !ort; k++) {
+                        const w = (k / Math.max(1, ring * 6)) * Math.PI * 2;
+                        const [x, zz] = [see.x + Math.cos(w) * ring * 3, see.z + Math.sin(w) * ring * 3];
+                        const tief = (d) => r._koerperWasser(x + d, zz + d, hh(x + d, zz + d)) - hh(x + d, zz + d);
+                        if ([-1, 0, 1].every((d) => tief(d) >= 1.5 && !r._waterFlowAt(x + d, zz + d))) ort = { x, z: zz, g: hh(x, zz), sp: r._koerperWasser(x, zz, hh(x, zz)) };
+                    }
+                if (!ort) return { fehlt: see ? `kein stilles Wasser mit ≥ 1,5 m Säule um den See ${Math.round(see.x)}/${Math.round(see.z)}` : "kein See in der Welt (`__wasserOrte`)" };
+                const [kante, dt, rhoW] = [0.3, A.FIXED_DT, r._stoff("wasser").rho];
+                const R3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+                const wurf = (stoff) => {
+                    const name = "k3_tauch_" + stoff;
+                    st.blueprints[name] = { name, label: name, frei: true, builtIn: false, parts: [{ shape: "box", material: stoff, size: { x: kante, y: kante, z: kante }, position: { x: 0, y: kante / 2, z: 0 } }] }; // prettier-ignore
+                    const e = r.spawnArchitecture(name, { x: ort.x, y: ort.sp + 0.2, z: ort.z }, { precise: true, silent: true });
+                    try {
+                        const K = e._frei;
+                        [K.p[0], K.p[1], K.p[2]] = [ort.x, ort.sp + 0.2 + kante / 2, ort.z];
+                        K.v.fill(0);
+                        K.w.fill(0);
+                        r._freiWecken(K);
+                        K.grund = null;
+                        r._freiLage(K);
+                        let [summe, n] = [0, 0];
+                        for (let i = 0; i < Math.round(10 / dt); i++) {
+                            r._freiSchritt(dt);
+                            if (i >= Math.round(6 / dt)) [summe, n] = [summe + r._koerperWasser(K.p[0], K.p[2], ort.g) - (K.p[1] - kante / 2), n + 1];
+                        }
+                        const [tiefe, soll] = [summe / n, (r._stoff(stoff).rho / rhoW) * kante];
+                        return { tiefe: R3(tiefe), soll: R3(soll), abwPct: R3((100 * Math.abs(tiefe - soll)) / soll), ueberGrund: R3(K.p[1] - kante / 2 - ort.g) };
+                    } finally {
+                        r.removeArchitecture(e, { still: true });
+                        delete st.blueprints[name];
+                    }
+                };
+                return { saeule: R3(ort.sp - ort.g), holz: wurf("holz"), eis: wurf("eis"), stein: wurf("stein") };
+            };
+            S.frei.tauch = await tauch();
+            r._freiWasserPacken = (K, X, x) => (X[x + 44] = -Infinity);
+            S.frei.tauchOhneWasser = await tauch();
+            delete r._freiWasserPacken;
+            // (4e) DAS SEGEL (same.physik.flug#3 „Segelboot fährt am Wind, nicht gegen ihn (Polar-Form)“): das Boot des Anlegers mit
+            // Segel (`ANLEGER.boot`, Stempel welle 0,1 · last · segel 1) liegt am Ort des Tauchens im Wasser, wie der Wirt es legt
+            // (`_fahrBoden`: die Wasserlinie seines Rumpfs) und fährt den EINEN Fahr-Schritt des Wagens (`_wagenSchritt`: Tiefe,
+            // Haftung und Wind des Wirts; der Wind ist für die Probe fest 3 m/s aus +x — `_fahrWind` geliehen); die Lage bleibt
+            // (das Laufband: der Ort trägt dasselbe Wasser), die Fahrt läuft. Gerudert ohne Wind 40 s, gesegelt je Kurs zum Wind
+            // 0 · 45 · 90 · 135 · 180° 60 s aus dem Stand, der Steuermann hält den Kurs (Ruder −3 × Abweichung): das Tempo gemittelt
+            // über die letzten 15 s. Die Mutante: der Fahr-Satz ohne Rumpf (`_fahrSatz` von main) — das Boot gleitet auf Reifen.
+            const segel = async (ohneRumpf) => {
+                const see = (await window.__wasserOrte({ mess: mo })).see;
+                const t = S.frei.tauch;
+                if (!t || t.fehlt || !see) return { fehlt: "kein Ort des Tauchens" };
+                const A2 = A.ANLEGER,
+                    { vc } = A._fahrSchrittGesetz();
+                let ort = null;
+                for (let ring = 0; ring <= 60 && !ort; ring++)
+                    for (let k = 0; k < Math.max(1, ring * 6) && !ort; k++) {
+                        const w = (k / Math.max(1, ring * 6)) * Math.PI * 2;
+                        const [x, zz] = [see.x + Math.cos(w) * ring * 3, see.z + Math.sin(w) * ring * 3];
+                        if (r._koerperWasser(x, zz, hh(x, zz)) - hh(x, zz) >= 1.5 && !r._waterFlowAt(x, zz)) ort = { x, z: zz };
+                    }
+                if (!ort) return { fehlt: "kein Wasser mit 1,5 m Säule" };
+                const e = r.spawnArchitecture(A2.boot, { x: ort.x, y: hh(ort.x, ort.z) + 0.5, z: ort.z }, { precise: true, silent: true, studioOv: { welle: 0.1, last: A2.last, segel: 1 } }); // prettier-ignore
+                try {
+                    const prof = r._vehicleProfile(e);
+                    if (ohneRumpf) prof.rumpf = null;
+                    e._fahrSatz = null;
+                    const G = r._fahrSatz(e, prof);
+                    const boden = r._fahrBoden(e);
+                    let U = 0;
+                    r._fahrWind = () => ({ x: -U, z: 0 });
+                    const fahrt = (yaw0, wind, gas) => {
+                        U = wind;
+                        const fz = (e._fahr = vc.fahrZustand(ort.x, ort.z, yaw0));
+                        let [summe, n] = [0, 0];
+                        for (let i = 0; i < Math.round(60 / A.FIXED_DT); i++) {
+                            [fz.x, fz.z] = [ort.x, ort.z];
+                            vc.fahrStand(fz, G, boden, A.FIXED_DT);
+                            const ab = Math.atan2(Math.sin(fz.yaw - yaw0), Math.cos(fz.yaw - yaw0));
+                            r._wagenSchritt(e, { throttle: gas, brake: 0, steer: Math.max(-1, Math.min(1, -3 * ab)), hand: false }, A.FIXED_DT, false, false);
+                            if (i >= Math.round(45 / A.FIXED_DT)) [summe, n] = [summe + fz.vlong, n + 1];
+                        }
+                        return Math.round((1000 * summe) / n) / 1000;
+                    };
+                    const polar = {};
+                    for (const kurs of [0, 45, 90, 135, 180]) polar[kurs] = fahrt((kurs * Math.PI) / 180, 3, 0);
+                    // die Polare im starken Wind (8 m/s): der Wellen-Widerstand bremst den Rumpf, kein Deckel plättet die Kurse
+                    const sturm = {};
+                    for (const kurs of [45, 90, 180]) sturm[kurs] = fahrt((kurs * Math.PI) / 180, 8, 0);
+                    // die Krängung am Wind bei 6 m/s (`fahrRumpf` z.krang → die Wank-Feder `fWank`, die das Bild liest), je Bug
+                    const kraeng = {};
+                    for (const kurs of [45, 315]) {
+                        fahrt((kurs * Math.PI) / 180, 6, 0);
+                        kraeng[kurs] = Math.round(e._fahr.fWank * 572.958) / 10;
+                    }
+                    const fz = e._fahr;
+                    return { rumpf: !!(G && G.rumpf), segelA: G && G.rumpf && G.rumpf.segel ? Math.round(G.rumpf.segel.A * 10) / 10 : null, tiefe: Math.round(r._fahrTiefe(fz) * 1000) / 1000, rudern: fahrt(0, 0, 1), polar, sturm, kraeng, kippGrad: G && G.rumpf ? Math.round(G.rumpf.kraeng.kipp * 572.958) / 10 : null }; // prettier-ignore
+                } finally {
+                    delete r._fahrWind;
+                    r.removeArchitecture(e, { still: true });
+                }
+            };
+            S.frei.segel = await segel(false);
+            S.frei.segelOhneRumpf = await segel(true);
+            // (4f) DIE STRÖMUNG AM RUMPF (same.physik.flug#3 „Auftrieb und Widerstand in Wasser“): das Ruderboot des Anlegers liegt
+            // im Fluss der Welt (`__wasserOrte`.fluss, gesucht um ihn: Strömung ≥ 0,3 m/s, Säule ≥ 0,5 m) und treibt 15 s ohne
+            // Ruder und ohne Wind (`_fahrWind` geliehen) den EINEN Fahr-Schritt (`_wagenSchritt`, ohne Hülle): seine Drift über Grund (Weg ÷ Zeit) gegen die Strömung,
+            // gemittelt längs seines Wegs (`_waterFlowAt`, dieselbe Quelle, die Spieler und Tier trägt). Die Mutante: die Welt ohne
+            // Strömung (`_waterFlowAt` null) — das Boot liegt still wie main b3740dd5.
+            const strom = async (ohne) => {
+                const fl = (await window.__wasserOrte({ mess: mo })).fluss;
+                if (!fl) return { fehlt: "kein Fluss in der Welt (`__wasserOrte`)" };
+                await __weltDa(() => !r._ensureHydroTilesAround(fl.x, fl.z, 0));
+                let ort = null;
+                for (let ring = 0; ring <= 40 && !ort; ring++)
+                    for (let k = 0; k < Math.max(1, ring * 6) && !ort; k++) {
+                        const w = (k / Math.max(1, ring * 6)) * Math.PI * 2;
+                        const [x, zz] = [fl.x + Math.cos(w) * ring * 2, fl.z + Math.sin(w) * ring * 2];
+                        const f = r._waterFlowAt(x, zz);
+                        if (f && Math.hypot(f.x, f.z) >= 0.3 && r._koerperWasser(x, zz, hh(x, zz)) - hh(x, zz) >= 0.5) ort = { x, z: zz };
+                    }
+                if (!ort) return { fehlt: `kein Fluss mit 0,3 m/s und 0,5 m Säule um ${Math.round(fl.x)}/${Math.round(fl.z)}` };
+                const A2 = A.ANLEGER,
+                    { vc } = A._fahrSchrittGesetz();
+                const e = r.spawnArchitecture(A2.boot, { x: ort.x, y: hh(ort.x, ort.z) + 0.5, z: ort.z }, { precise: true, silent: true, studioOv: { welle: 0.1, last: A2.last } }); // prettier-ignore
+                try {
+                    e._fahrSatz = null;
+                    const G = r._fahrSatz(e, r._vehicleProfile(e));
+                    const boden = r._fahrBoden(e);
+                    const fz = (e._fahr = vc.fahrZustand(ort.x, ort.z, 0));
+                    let [sx, sz, n, tief] = [0, 0, 0, 0];
+                    const N = Math.round(15 / A.FIXED_DT);
+                    const echt = r._waterFlowAt;
+                    if (ohne) r._waterFlowAt = () => null;
+                    r._fahrWind = () => ({ x: 0, z: 0 }); // die Drift misst das Wasser, nicht den Wind auf der Flanke
+                    for (let i = 0; i < N; i++) {
+                        const f = echt.call(r, fz.x, fz.z) || { x: 0, z: 0 };
+                        [sx, sz, n] = [sx + f.x, sz + f.z, n + 1];
+                        vc.fahrStand(fz, G, boden, A.FIXED_DT);
+                        r._wagenSchritt(e, { throttle: 0, brake: 0, steer: 0, hand: false }, A.FIXED_DT, false, false);
+                        tief = Math.max(tief, r._fahrTiefe(fz));
+                    }
+                    const R3 = (v) => Math.round(v * 1000) / 1000;
+                    const t = N * A.FIXED_DT;
+                    const [dx, dz, mx, mz] = [(fz.x - ort.x) / t, (fz.z - ort.z) / t, sx / n, sz / n];
+                    return { rumpf: !!(G && G.rumpf), tiefe: R3(tief), drift: [R3(dx), R3(dz)], strom: [R3(mx), R3(mz)], abwPct: R3((100 * Math.hypot(dx - mx, dz - mz)) / Math.max(1e-6, Math.hypot(mx, mz))) }; // prettier-ignore
+                } finally {
+                    delete r._waterFlowAt;
+                    delete r._fahrWind;
+                    r.removeArchitecture(e, { still: true });
+                }
+            };
+            S.frei.strom = await strom(false);
+            S.frei.stromOhne = await strom(true);
             // (5) DER FLACHE KÖRPER (same.physik.reaktion#2: der Trümmer, die Scherbe — dünner als der Spalt des Lösers, Ober- und
             // Unterseite sind zugleich Kontakt): ein Brett 25 × 5 × 25 cm fällt 20 cm und liegt, zwei Scheiben 25 × 0,4 × 25 cm
             // fallen halb übereinander. Bis alle drei schlafen (null: nach 4 s wach, `wach` ihre Zahl) und wie das Brett liegt
@@ -2984,7 +3515,13 @@ async function probeLeben(expected) {
                 // daneben — kein Bruch der Bildrate, ein anderer Start. Beide Läufe beginnen am Pfad vor dem ersten: die Zellen des
                 // Stands, das flüchtige Gedächtnis und die Nah-Stufe, neu gemalt aus ihnen (`_wegeStufeMalen` → `_trittMalen`).
                 const pfadVor = structuredClone([st.worldMeta.tritt, r._trittSchwach]);
+                // DER GLEICHE TAG (fahrzeug-medium): das Rad sinkt in die Rinne der Durchfahrten vor ihm, und die erholt sich mit
+                // dem Tag der Welt (`_trittZahl`: n · e^(−Δt/erholTage)) — der zweite Lauf begann einen Lauf später am Tag, der
+                // ruhende GT stand 5,5e-9 m anders und lag nach 200 Schritten 6e-6 m daneben. Beide Läufe beginnen an derselben
+                // Welt-Uhr (`_weltUhrNeu`: die Messung kehrt zu ihrem Anfang zurück).
+                let weltUhr;
                 const lockProbe = async (muster) => {
+                    r._weltUhrNeu((weltUhr ??= st.spielZeit));
                     [st.worldMeta.tritt, r._trittSchwach] = structuredClone(pfadVor);
                     r._wegeStufeMalen(st.wegeKarte.stufen[0]);
                     const gS = await setzen("fahrzeug_gt", gasse.x, gasse.z, gasse.fahrt);
@@ -3256,6 +3793,10 @@ async function probeLeben(expected) {
                 // die Hülle des Kerns im Rahmen des Wagens (vor dem Durchlauf: Rahmen und Stationen)
                 const fzgH = r._fahrzeugGesetzFor(e);
                 const hu = fzgH?.drive?.huelle ? fzgH.drive.huelle : null;
+                // die offene Gattung (vehicle-core `gattungArt`: Boot, Leiterwagen) trägt kein Dach und keine Kabine — der Leib über
+                // dem Bord (huelle.yBelt) steht in der freien Luft; gemessen wird er dort nur längs (vor dem Bug, hinter dem Heck)
+                const offen = !!fzgH?.drive?.art?.offen;
+                const wandY = Number.isFinite(fzgH?.drive?.art?.wandY) ? fzgH.drive.art.wandY : hu?.yBelt;
                 const scH = Number.isFinite(e.scale) ? e.scale : 1;
                 const thH = Number.isFinite(e.rotationY) ? e.rotationY : 0;
                 const basisH = e.position.y - 0.5;
@@ -3293,7 +3834,8 @@ async function probeLeben(expected) {
                         }
                         if (!hu) continue;
                         aussen.n++;
-                        if (aussen.n % 40 === 0) {
+                        const frei = offen && (V.y - basisH) / scH > wandY; // über der geschlossenen Seite der offenen Gattung
+                        if (!frei && aussen.n % 40 === 0) {
                             const lzS = (V.x - e.position.x) * Math.sin(thH) + (V.z - e.position.z) * Math.cos(thH);
                             strahlProben.push(V.x, V.y, V.z, lzS >= 0 ? 1 : -1, kn?.name || o.name || "?");
                         }
@@ -3305,10 +3847,10 @@ async function probeLeben(expected) {
                         const name = kn?.name || o.name || "?";
                         const T = 0.02;
                         if (ly < hu.ySill - T) raus("unten", hu.ySill - ly, name);
-                        else if (ly > hu.yRoof + T) raus("oben", ly - hu.yRoof, name);
+                        else if (!offen && ly > hu.yRoof + T) raus("oben", ly - hu.yRoof, name);
                         else {
                             const breit = hu.cw; // der Reiter sitzt in der Kabine (ihre halbe Breite, jede Höhe)
-                            if (Math.abs(lz) > breit + T) raus("seite", Math.abs(lz) - breit, name);
+                            if (!frei && Math.abs(lz) > breit + T) raus("seite", Math.abs(lz) - breit, name);
                             else if (lx > hu.noseX + T || lx < hu.tailX - T)
                                 raus("laengs", Math.max(lx - hu.noseX, hu.tailX - lx), name);
                         }
@@ -3375,7 +3917,10 @@ async function probeLeben(expected) {
                 reiter.push({
                     typ,
                     oben: +(oben - basis).toFixed(3),
-                    dach: d?.huelle && Number.isFinite(d.huelle.yRoof) ? +(d.huelle.yRoof * sc).toFixed(3) : null,
+                    dach:
+                        !d?.art?.offen && d?.huelle && Number.isFinite(d.huelle.yRoof)
+                            ? +(d.huelle.yRoof * sc).toFixed(3)
+                            : null,
                     schenkel: +(unten - basis).toFixed(3),
                     sitz: sitz ? +(sitz.y * sc).toFixed(3) : null,
                     ankerL: sitz ? +(lx - sitz.x * sc).toFixed(3) : null,

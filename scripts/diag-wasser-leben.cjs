@@ -11,7 +11,8 @@
 //                   Licht Tag und Nacht, der Tauchgang färbt den Himmel nicht; das Wasser-Programm liest keine Variable,
 //                   die nur ein Zweig rechnet (B7, das TSL-Leck); die offene See trägt Weißkappen nach dem Wind (B8: in der Flaute
 //                   keine, bei Wind 0,8 der Anteil des Gesetzes, Monahan) — die Kurve des Gesetzes trifft den Anteil an der Dünung
-//                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`).
+//                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`);
+//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit).
 //   U (Q7-Gestalt)  die Ufer-Farbe quer zum Fluss springt nie, Worker und Main färben gleich; der Schilf-Bezug springt nie (U3).
 //   K10 · K11 · W2  die Decke über trockenen Höhlen (Spieler, Kamera, Tier, Wagen lesen dort kein Wasser); der Wagen watet,
 //                   das Boot treibt ohne Nicken mit dem Grund, auch im Rand-Streifen des Sees.
@@ -30,6 +31,10 @@
 //                   dem Spiegel, in Ruhe auf ihm; der Automat ruht binnen Takten; die Wiese daneben fällt nie.
 //   G6 · G7 · G8    der Damm aus dem Verb (gelaende.K2 (b), (d)): stromauf steht der Stausee auf der Überlaufhöhe (±0,1 m),
 //                   stromab fließt der Fluss auf seinem Spiegel; der Fern-Ring trägt den Edit aus dem Faden und am neuen Anker (--bild).
+//   R (leben-formt-planet#2) der Hang unter dem Regen (--selftest, der Wirt in node): 12 h Sturm reißen den offenen Hang —
+//                   Abriss und Fuß in der EINEN Edit-Karte, `_rutschung` > 0 —, kein Wald geht, trocken geht nichts.
+//   R2              die Rutschung reist (gate:mp-sync (e)): je Rutschung EIN Feld-Akt „hang“, die Seite, die ihn empfängt,
+//                   trägt dieselbe Edit-Karte Byte für Byte, ein zweiter Akt derselben Zelle schreibt nichts.
 // Die Proben rufen die Chokepoints selbst (scripts/lib/wasser-linse.cjs): den Spiegel (`_atlasWaterLevelAt`), den
 // Sim-Schritt `_stepFixedSim`, den Schritt-Klang `_schrittKlangTick`, das ECHTE Wasser-Material.
 //
@@ -63,6 +68,8 @@ const SCHWELLE = {
     // dieser Anteil davon
     sonneFrei: 2,
     sonneGrat: 0.2,
+    // B10 DER SPIEGEL OHNE FELD: der Anteil der See-Texel im mittleren Drittel, die der Spiegel-Pass ohne stehendes Feld deckt
+    spiegelDeckt: 0.9,
     schlieren: 50, // senkrechte Läufe ≥ 4 lit Pixel des Sturm-Regens allein auf Schwarz (640 × 360)
     neigung: 0.2, // (rechts − links) / (rechts + links) der diagonalen Lauf-Nachbarn quer zum Wind
     bankFels: 0.1, // Anteil der Bank-Profile (6 m ab der Wasserlinie), die steiler als der Fels des Boden-Gesetzes sind
@@ -82,6 +89,237 @@ const HASH_ALT =
     "class A {\n    _ensureHydroSurfaceMaterial(\n        opts = f(1)\n    ) {\n        const hash2 = Fn(([p]) => {\n" +
     "            return fract(sin(dot(p, vec2(41.3, 289.1))).mul(43758.5453));\n        });\n    }\n" +
     "    _naechster() {}\n}\n";
+
+// ── N: DAS EIS an der lebenden Quelle (spiegel-eis, ohne Browser: der Wirt in node, `stammLib.ladeKlasse`) ──
+// Die Welt der Saat anazh-realm-seed am Meeresspiegel des Grunds, die Heimat-Hydrosphäre aus dem Gesetz des Kerns (`hydrosphaere`,
+// dieselbe Rechnung wie im Faden); `kachel` legt die Kachel um einen fernen Punkt dazu.
+function wasserWirt(kachel) {
+    const vm = require("vm");
+    const { AnazhRealm: A, ctx: W } = stammLib.ladeKlasse(require("path").resolve(__dirname, ".."));
+    const r = vm.runInContext("new AnazhRealm()", W);
+    const [st, G] = [r.state, W.__gelaendeCore];
+    st.worldMeta = Object.assign(st.worldMeta || {}, { seed: "anazh-realm-seed", voxelTerrain: true, genVersion: 2 });
+    [st.waterLevel, st.terrainBaseHeight] = [G.GRUND.basis - G.GRUND.meerUnterBasis, G.GRUND.basis];
+    st.playerMesh = { position: { x: 40, y: 0, z: -30 } };
+    const hyd = (o) => G.hydrosphaere(r._gelaende(), A.HYDROSPHERE, (x, z) => r._voxelSurfaceY(x, z), o);
+    st.hydrosphere = Object.assign(hyd(null), { ready: true });
+    if (kachel) {
+        const [size, half] = [A.HYDROSPHERE.regionSize, A.HYDROSPHERE.regionSize / 2];
+        const [rx, rz] = kachel.map((v) => Math.floor((v + half) / size));
+        st.hydroTiles = new Map([[rx + "," + rz, hyd({ x: rx * size - half, z: rz * size - half })]]);
+    }
+    return { r, G };
+}
+
+// R DER HANG UNTER DEM REGEN (Karte 2 leben.kopplung.leben-formt-planet#2, „Wurzeln halten den Hang", ohne Browser: der Wirt in
+// node): der Spieler am Stand des Wirts, der Ring des Hangs (`_hangTakt`, alle Zellen je
+// Schritt) über `stunden` Welt-Stunden in Schritten unter dem Sprung der Welt-Uhr (59 s), der Regen am Ort gestellt (`regen`, die
+// Stärke des Sturms 1 = 10 mm/h — der Eingang, nie das Gesetz; das Wetter-Wort selbst prüft gate:wetter-wache). Gelesen wird,
+// was jeder Leser liest: die Höhe `_voxelSurfaceY` am Abriss und am Fuß der ersten Rutschung (der Ort kommt aus der Welt) gegen
+// den unberührten Wirt, `_rutschung`, die Bestandsdichte am Abriss.
+// `mutiere(r)` gibt die Mutante (Object.create über dem Wirt), `deckel` endet nach so vielen Rutschungen (die Mutante ohne
+// Deckung reißt 231 Hänge, 24 s — ihr Urteil braucht einen Wald). → { fehler, zahl }
+let hangNull = null; // der unberührte Wirt: die Höhe vor jeder Rutschung
+// `fremd`: die Akte einer anderen Seite ({ w, feld }), jeder zu ihrem Stempel empfangen wie über den dsl-Kanal (`_feldAktFremd`)
+function hangLauf({ regen, stunden = 12, mutiere, deckel = Infinity, fremd = [] } = {}) {
+    const { r: w } = wasserWirt(null);
+    const r = mutiere ? mutiere(w) : w;
+    const st = r.state;
+    if (typeof w._hangTakt !== "function") return { fehler: "KEIN HANG-GESETZ: der Wirt trägt kein `_hangTakt` — der Hang kennt keinen Regen", zahl: {} };
+    const feld = w._wetterFeldAm;
+    r._wetterFeldAm = function (x, z, t, aus, rel) {
+        const f = feld.call(this, x, z, t, aus, rel);
+        f.rain = regen;
+        return f;
+    };
+    // die warme Welt: die nahen Regionen stehen bis zum Stempel — die Rutschung ist ein Feld-Akt (`_feldAkt` art „hang“), am
+    // Eingang an der Reihe; ihre Folge hinter den Takten prüft gate:mp-sync, ihr Reisen Teil R2 unten
+    w._feldFolgeSteht = () => true;
+    const gesandt = [];
+    w._aktSenden = (m) => gesandt.push(jsonKlon(m));
+    const kommt = fremd.slice();
+    let ging = 0;
+    const voll = () => ging >= deckel;
+    const takt = () => {
+        while (kommt.length && kommt[0].w <= (st.spielZeit || 0)) r._feldAktFremd(kommt[0].feld, kommt.shift().w);
+        return r._hangTakt(Infinity) ? 1 : 0;
+    };
+    for (let i = 0; i < 4 && !voll(); i++) ging += takt();
+    const ende = (st.spielZeit || 0) + (stunden * r._kalender().tagS) / 24;
+    while ((st.spielZeit || 0) < ende && !voll()) {
+        r._weltUhrNimm(Math.min(ende, (st.spielZeit || 0) + 59));
+        ging += takt();
+    }
+    for (let i = 0, n = 1; i < 200 && (n || kommt.length) && !voll(); i++) ging += n = takt();
+    const Z = r._hangStand || { rutsche: [] };
+    hangNull = hangNull || wasserWirt(null).r;
+    const waldSd = w.constructor._lebensraumGesetz().L.waldSd;
+    const rutsche = Z.rutsche.map((q) => ({ x: q.x, z: q.z, V: q.V, sd: r._forestStandDensity(q.x, q.z), fuss: q.fuss }));
+    const wald = rutsche.filter((q) => q.sd >= waldSd);
+    const ort = rutsche[0];
+    const dy = ort ? r._voxelSurfaceY(ort.x, ort.z) - hangNull._voxelSurfaceY(ort.x, ort.z) : 0;
+    const fussDy = ort ? r._voxelSurfaceY(...ort.fuss) - hangNull._voxelSurfaceY(...ort.fuss) : 0;
+    const zahl = {
+        rutsche: rutsche.length,
+        wald: wald.length,
+        sdMax: +Math.max(0, ...rutsche.map((q) => q.sd)).toFixed(2),
+        m3: Math.round(rutsche.reduce((q, s) => q + s.V, 0)),
+        ortDy: +dy.toFixed(2),
+        fussDy: +fussDy.toFixed(2),
+        rutschungM3: ort ? Math.round(r._rutschung(ort.x, ort.z)) : 0,
+        edits: (st.worldMeta.voxelEdits || []).length,
+        ging,
+    };
+    return { zahl, wald, gesandt, wirt: r };
+}
+// das Urteil des Hangs: im Sturm geht der offene Hang ab (≥ 1 Rutschung, am Ort ≥ 0,3 m tiefer, der Fuß höher, `_rutschung` > 0),
+// KEIN Wald (sd ≥ waldSd des Lebensraum-Gesetzes) geht; trocken geht nichts (die Ankunft rutscht nie)
+function hangUrteil(sturm, trocken) {
+    if (sturm.fehler) return sturm.fehler;
+    const z = sturm.zahl;
+    if (z.wald > 0) return "WURZEL OHNE HALT: " + z.wald + " Rutschungen im Wald (sd bis " + z.sdMax + ") " + JSON.stringify(z);
+    if (!(z.rutsche >= 1 && z.ortDy <= -0.3 && z.rutschungM3 > 0)) return "KEIN ABTRAG: der offene Hang geht im Sturm nicht ab " + JSON.stringify(z);
+    if (!(z.fussDy > 0)) return "KEIN FUSS: das Abgegangene liegt nicht am Fuß " + JSON.stringify(z);
+    if (trocken && trocken.gesandt && trocken.gesandt.length) return "ANKUNFT RUTSCHT: ohne Regen gehen " + trocken.gesandt.length + " Hänge ab";
+    return null;
+}
+// R2 DIE RUTSCHUNG REIST (gate:mp-sync (e) an e8edac5c: „edits VERSCHIEDEN · boden VERSCHIEDEN“): der Regen am Hang trägt den
+// Eingriff des eigenen Spielers, also ist jede Rutschung ein Feld-Akt ihrer Seite. Die Seite im Sturm (`sturm`) sendet je
+// Rutschung EINEN Akt „hang“; die trockene Seite (`trocken`, sie empfing die Akte zu ihren Stempeln) trägt danach dieselbe
+// Edit-Karte, Byte für Byte; jeder Akt ein zweites Mal (nachgeholt, über den Stand) schreibt nichts — auch nicht, wenn die
+// Seite vergaß, dass sie ihn wirkte (`_feldAktGewirkt` leer): der Abriss über der Mitte ist der Grund (`_hangGrund`).
+// `wirkt` (optional) ist die Mutante der Seite, an der das zweite Wirken geprüft wird (Object.create über `trocken.wirt`).
+function hangReistUrteil(sturm, trocken, wirkt) {
+    const akte = sturm.gesandt.filter((m) => m && m.feld && m.feld.art === "hang");
+    if (!(sturm.zahl.rutsche >= 1) || akte.length !== sturm.zahl.rutsche)
+        return "RUTSCHUNG REIST NICHT: " + sturm.zahl.rutsche + " Rutschungen, " + akte.length + " Akte „hang“ gesandt (`_hangTakt` → `_feldAkt`)";
+    const kette = (r) => JSON.stringify(r.state.worldMeta.voxelEdits || []);
+    const [a, b] = [kette(sturm.wirt), kette(trocken.wirt)];
+    if (a !== b) return "ZWEI WELTEN: A " + sturm.zahl.edits + " Edits ↔ B " + (trocken.wirt.state.worldMeta.voxelEdits || []).length + " nach denselben Akten (`_hangWirkt`)";
+    const r = wirkt || trocken.wirt;
+    for (const m of akte) if (r._feldAktFremd(m.feld, m.w)) return "DOPPELT EMPFANGEN: der Akt " + m.feld.x + "/" + m.feld.z + " trat zweimal in die Folge (`_feldAkt`)";
+    r._feldAktGewirkt = new Map();
+    for (const m of akte) r._feldAktFremd(m.feld, m.w);
+    const n = (r.state.worldMeta.voxelEdits || []).length;
+    if (kette(r) !== b) return "ZWEI ABRISSE: derselbe Akt ein zweites Mal gewirkt → " + n + " statt " + sturm.zahl.edits + " Edits (`_hangWirkt` ohne Grund)";
+    return null;
+}
+
+// N1 DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): am ersten Ufer des Meers auf dem Strahl der Station
+// (Spieler 40/−30, je 40 m nach außen, goldener Winkel) der Ort des Anlegers (`_anlegerOrt`: der Steg reicht, bis das Wasser das
+// Boot trägt; die Welle aus der Streichlänge). Das Boot liegt nach dem Takt (`_anlegerTakt`) auf seiner Lage (`_anlegerLage`: der
+// Spiegel − der Tiefgang seines Gesetzes), ein zweiter Takt ohne Hebung rührt es nicht, der Spiegel + 1 m hebt es samt Bild um 1 m
+// (± 3 cm) — der Steg steht auf seinen Jochen. `wirt` darf eine Mutante sein (Object.create über dem Wirt). → { fehler, zahl }
+function anlegerFolgt(wirt) {
+    const r = wirt;
+    const st = r.state;
+    const p = st.playerMesh.position;
+    let a = null;
+    for (let k = 0; k < 60 && !a; k++) {
+        const ang = k * 2.39996;
+        for (let d = 150, vor = null; d <= 20000; d += 40) {
+            const [x, z] = [p.x + Math.cos(ang) * d, p.z + Math.sin(ang) * d];
+            if (r._terrainMacroSurfaceY(x, z) < st.waterLevel) {
+                if (vor) a = r._anlegerOrt(...vor);
+                break;
+            }
+            vor = [x, z];
+        }
+    }
+    if (!a) return { fehler: "kein Anleger auf 60 Strahlen der Station" };
+    const boot = { position: { x: 0, y: 0, z: 0 }, mesh: { position: { y: 0 } } };
+    r._anleger = new Map([["probe", { a, felder: [], boot }]]);
+    const lage = () => [boot.position.y, boot.mesh.position.y + 0.5];
+    const wl = st.waterLevel;
+    r._anlegerTakt();
+    const vor = lage();
+    const soll = r._anlegerLage(a.boot);
+    r._anlegerTakt();
+    const gegen = lage();
+    let nach;
+    try {
+        st.waterLevel = wl + 1;
+        r._anlegerTakt();
+        nach = lage();
+    } finally {
+        st.waterLevel = wl;
+        r._anlegerTakt();
+    }
+    const hub = nach.map((y, i) => Math.round((y - vor[i]) * 1000) / 1000);
+    const f = [];
+    if (!(Math.abs(vor[0] - soll) <= 0.005)) f.push("das Boot liegt nicht auf seiner Lage " + JSON.stringify([vor, soll]));
+    if (gegen.some((y, i) => y !== vor[i])) f.push("ohne Hebung bewegt sich das Boot " + JSON.stringify([vor, gegen]));
+    if (hub.some((h) => !(Math.abs(h - 1) <= 0.03))) f.push("der Spiegel + 1 m hebt Boot und Bild um " + JSON.stringify(hub) + " m (Soll 1 ± 0,03)");
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    return { fehler: f[0] || null, zahl: { hub, tiefgang: r3(a.boot.T), welle: r3(a.hs), streichM: Math.round(a.F), felder: a.felder, bahnUeberSpiegel: r3(a.y - (soll - 0.5 + a.boot.T)) } };
+}
+
+// Die gepflanzte Mutante des Eis-Gesetzes über seinen Eingang, den Stoff (`_wasserStoff`): die Schmelzwärme L × f lässt dasselbe
+// Gesetz um 1/f schneller wachsen — f = 0,695 ist die Summe des alten Übergangs H = 20 (10,9 statt 15,65 K·d), f = 0,22 die des
+// einfachen Stefan ohne Übergang ((5/2,7)² = 3,4 K·d). Der Kern bleibt unberührt; `_eisDickeAt` und `_eisAt` lesen den Stoff.
+function eisMutante(r, f) {
+    return Object.assign(Object.create(r), {
+        _wasserStoff() {
+            const s = r._wasserStoff();
+            return Object.assign({}, s, { eis: Object.assign({}, s.eis, { L: s.eis.L * f }) });
+        },
+    });
+}
+
+// N2 DAS EIS SETZT NACH DER FELDREGEL EIN (Karte 2 planet.wasser.eis#2): am See 1816/−6168 je Tag das Tagesmittel der Luft über dem Spiegel
+// (vier Stunden, `temperaturAus`), dann stündlich vom ersten Eis (die Dicke des Gesetzes `_eisDickeAt` > 1 mm) bis zum tragenden
+// (`_eisAt`, die Dicke ≥ `EIS.traegt`) die Frostgrad-Summe — Soll EIS_FELDREGEL_KD ± 20 % (liest den Kern NICHT); das Eis trägt im
+// Frost und bricht im Tauwetter. `tauTag`: der erste Tag nach dem tragenden, an dem es nicht mehr trägt. → { fehler, zahl }
+// Das Soll: Gold 1971 (80 kg, P = A·h², A = 3,5 kg/cm²) trägt auf 4,8 cm; die Feldregel — ist die erste Decke da, wächst das Eis
+// 1 Zoll je 15 °F·d = 2,54 cm je 8,33 K·d — gibt 4,8 / 2,54 · 8,33 = 15,7 K·d.
+const EIS_FELDREGEL_KD = (4.8 / 2.54) * ((15 * 5) / 9);
+function eisEinsatz(wirt, G) {
+    const r = wirt;
+    const st = r.state;
+    const S = [1816, -6168];
+    const spiegel = r._koerperWasser(S[0], S[1], -Infinity);
+    const tiefe = spiegel - r._voxelSurfaceY(S[0], S[1]);
+    if (!(tiefe > 0.5)) return { fehler: "kein See an 1816/−6168 (Säule " + tiefe + " m)" };
+    const [alt, wf, n] = [st.seasonPhase, r._weatherFieldFor(), 365];
+    const T = [];
+    const E = [];
+    let summe = 0;
+    let an = null;
+    let traegt = null;
+    try {
+        for (let d = 0; d < n; d++) {
+            st.seasonPhase = d / n;
+            const F = r._temperaturFeld(spiegel, 0);
+            let t = 0;
+            for (let h = 0; h < 4; h++) t += G.temperaturAus(F, d / n, (h + 0.5) / 4, wf) / 4;
+            T.push(t);
+            E.push(r._eisAt(S[0], S[1]) !== null);
+        }
+        const warm = T.indexOf(Math.max(...T));
+        for (let k = 1; k <= n * 24 && traegt === null; k++) {
+            const hd = warm * 24 + k;
+            st.seasonPhase = (hd % (n * 24)) / (n * 24);
+            if (an === null && r._eisDickeAt(spiegel, tiefe) > 0.001) an = hd;
+            if (an === null) continue;
+            if (r._eisAt(S[0], S[1]) !== null) traegt = hd;
+            else summe += Math.max(0, -T[Math.floor(hd / 24) % n]) / 24;
+        }
+    } finally {
+        st.seasonPhase = alt;
+        r._eisLinien();
+    }
+    const soll = EIS_FELDREGEL_KD;
+    const tb = traegt === null ? -1 : Math.floor(traegt / 24);
+    let tauTag = null;
+    for (let k = 1; k <= n && tb >= 0 && tauTag === null; k++) if (!E[(tb + k) % n]) tauTag = (tb + k) % n;
+    const fdd = Math.round(summe * 1000) / 1000;
+    const zahl = { fdd, soll: Math.round(soll * 1000) / 1000, stunden: traegt - an, tauTag, traegtTage: E.filter(Boolean).length, brichtTage: E.filter((e, d) => !e && T[d] > 0).length };
+    const f = [];
+    if (an === null || traegt === null) f.push("der See friert nie oder trägt nie " + JSON.stringify(zahl));
+    else if (!(Math.abs(fdd - soll) <= 0.2 * soll)) f.push(`das Eis trägt nach ${fdd} K·d vom ersten Eis (Soll ${zahl.soll} ± 20 %, Gold 1971 durch die Feldregel)`);
+    if (!(zahl.traegtTage > 0 && zahl.brichtTage > 0)) f.push("das Eis trägt nicht im Frost oder bricht nicht im Tauwetter " + JSON.stringify(zahl));
+    return { fehler: f[0] || null, zahl };
+}
 
 // Das Urteil über einen Befund: Liste der Verstöße (leer = grün). Rein — im Selbsttest wie im Lauf. Jeder Verstoß nennt den
 // Täter beim Namen (Klasse und Wort) und trägt die Zahlen seines Befunds (`rot`: der Name und das Stück des Befunds, das ihn trägt).
@@ -221,6 +459,15 @@ function urteil(b) {
             else if (k.trocken > 0) rot("K12 KÜSTE", k);
         }
     }
+    // K12 bei Ebbe: die Linse steht, der Spiegel ohne die Gezeit fällt (sonst sieht die Linse die Tide nicht)
+    if (b.leserEbbe) {
+        const e = b.leserEbbe;
+        const ke = (e.echt && e.echt.kueste) || {};
+        const km = (e.mutant && e.mutant.kueste) || {};
+        if (!(ke.sichtbar >= 20)) rot("K12 EBBE LEER", ke);
+        else if (ke.trocken > 0) rot("K12 EBBE KÜSTE", ke);
+        if (!(km.trocken > 0)) rot("K12 SELBSTTEST: der Spiegel ohne Tide fällt nicht", km);
+    }
     // K12 M — die Mutation der EINEN Wahrheit (Gelände K4): jeder Leser liest vorher trocken und folgt im Takt danach (am See
     // der Mess-Wiese, K4 ÜBERALL an Zufalls-Orten der Karte); die Kontrolle folgt nie (sonst trifft die Mutation den Kern nicht)
     const mutation = (m, wo) => {
@@ -342,13 +589,22 @@ function urteil(b) {
             if (!(f.wechsel > 0 && f.glut >= 0.5 && f.kelvin > 798 && f.esse)) rot("H1 KALT", g);
             else if (kt.glut || kt.kelvin || !(kt.wechsel > 0 && kt.T - kt.luft < 50) || !(g.feld >= 5)) rot("H2 GLUT", g);
             if (!k.peer || !(Math.abs(k.peer.lehne) > 0.05)) rot("K7 MITSPIELER", k.peer || null);
-            // K5 die Kamera 3 m unter dem Spiegel des Sees und im Bach sieht Unterwasser, 10 m darüber die Luft; TRÜBUNG (w13-bach-klar):
-            // unter Wasser liest das Medium den Körper der Art, die das Gesetz dem Wasser gibt (gelaende-core `gewaesserArt`) — der
-            // See ein See, der Bach ein Bach, je die Sicht des Gesetzes (± 1 %), der Bach klar (die Literatur unabhängig vom Gesetz)
-            const { see = {}, oben = {}, bach = {} } = k.medium || {};
-            if (!see.unter || oben.unter !== false || !bach.unter) rot("K5 MEDIUM", k.medium || null);
-            else if (see.art + bach.art !== "seebach" || [see, bach].some((x) => !(Math.abs(x.sichtM / x.soll - 1) <= 0.01)) || !(bach.sichtM >= S.bachSicht))
+            // K5 die Kamera 3 m unter dem Spiegel des Sees, im Bach und im Meer sieht Unterwasser, 10 m darüber die Luft; TRÜBUNG
+            // (w13-bach-klar, unter-wasser): unter Wasser liest das Medium der Welt das Gewässer, das die Hydrosphäre dem Ort gibt
+            // (gelaende-core `gewaesserAm`) — der See ein See, der Bach ein Bach, das Meer ein Meer (Welt und Kern), je die Sicht
+            // des Gesetzes (`gewaesserOptik`, ± 1 %), der Bach klar (die Literatur unabhängig vom Gesetz); EIN KÖRPER: zwei Typen
+            // mit derselben Strahl-Schwächung c sind ein Wasser (bis unter-wasser zeichnete der Körper des Sees das Meer)
+            const typen = ["see", "bach", "meer"];
+            const M = k.medium || {};
+            if (!typen.every((t) => M[t] && M[t].unter) || !M.oben || M.oben.unter !== false) rot("K5 MEDIUM", k.medium || null);
+            else if (typen.some((t) => M[t].art !== t || M[t].kern !== t || !(Math.abs(M[t].sichtM / M[t].soll - 1) <= 0.01)) || !(M.bach.sichtM >= S.bachSicht))
                 rot("K5 TRÜBUNG", k.medium);
+            // K5 JAHR (plankton-gesetz): das Chlorophyll des Mediums ist das des Kerns am selben Ort und Monat (± die 2-%-Stufe
+            // des Lesers), der Bach trägt keins — ein Wirt, der das Plankton nicht liest oder es einfriert, fällt beim Namen
+            else if (typen.some((t) => (M[t].chlKern == null ? M[t].chl != null : !(Math.abs(Math.log(M[t].chl / M[t].chlKern)) <= 0.015))))
+                rot("K5 JAHR", typen.map((t) => [t, M[t].chl, M[t].chlKern]));
+            else if (new Set(typen.map((t) => JSON.stringify(M[t].c))).size < typen.length || typen.some((t) => !Array.isArray(M[t].c)))
+                rot("K5 EIN KÖRPER", typen.map((t) => [t, M[t].c]));
         }
     }
     // K9 DAS LICHT AM WASSER: mit dem echten Renderer (der Himmel der EINEN Atmosphäre lebt auf der GPU, D3) — im Bild-Lauf:
@@ -378,6 +634,8 @@ function urteil(b) {
             else {
                 if (!(g.kantenVerhaeltnis <= S.kantenVerhaeltnis) || !(z.ruhig.kantenDichte <= S.kantenRuhig)) rot("B2 ZEBRA", g);
                 if (!(g.sturmVerhaeltnis >= S.sturm)) rot("B3 STURM", g);
+                // die Mutante „Wind ohne Wirkung" (derselbe Sturm-Frame, der Stoff liest den Wind nicht) fällt unter dieselbe Schwelle
+                if (!(g.sturmWindlos < S.sturm)) rot("B3 SELBSTTEST: der Stoff ohne Wind fällt nicht", g.sturmWindlos);
                 if (!(a.ruhig.hellAnteil <= S.hellRuhig)) rot("B1 SCHAUM", a.ruhig);
                 if (!(a.schnelle.hellAnteil >= S.schaumSchnelle)) rot("B1 LEER", a.schnelle);
             }
@@ -392,6 +650,10 @@ function urteil(b) {
             const so = g.sonne;
             if (!(so && so.frei >= S.sonneFrei)) rot("B9 LEER", so || null);
             else if (!(so.grat <= S.sonneGrat * so.frei)) rot("B9 SCHATTEN", so);
+            // B10 DER SPIEGEL OHNE FELD (seegang#1): der Pass erkennt die See im Bild, nie nur im Feld — sonst liest die Bucht den Himmel
+            const sp = g.spiegel;
+            if (!(sp && sp.texel > 0)) rot("B10 LEER", sp || null);
+            else if (!(sp.deckt >= S.spiegelDeckt)) rot("B10 OHNE FELD", sp);
             // B7 DAS TSL-LECK (scripts/lib/shader-kosten.cjs `tslLecks`): das Wasser-Programm liest keine Variable, die nur
             // ein Zweig rechnet; BLIND: kein Programm des Bogens gelesen
             if (!(g.fragmente > 0)) rot("B7 BLIND", g.fragmente);
@@ -468,6 +730,93 @@ function kammKurve(duenung, f, quantil) {
         if (!(Math.abs(anteil - W) / W <= SCHWELLE.kammKurve)) aus.push(`W ${W}: über q ${q.toFixed(3)} liegen ${(anteil * 100).toFixed(2)} %`);
     }
     return aus;
+}
+
+// B11 DIE STREICHLÄNGE (planet.wasser.seegang, ohne Browser): der Seegang aus dem Wind ist fetch-begrenzt — das Band Sverdrup–
+// Munk–Bretschneider (SPM 1984): Hs = min(1,6·10⁻³·U·√(F/g), 0,243·U²/g), das Gesetz vehicle-core `bootWelle`. Der Kern
+// (`streichLaenge`) misst am gestellten Ufer: die offene See trägt fRef, der runde See von 435 m Halbmesser in seiner Mitte 435 m
+// (± 10 %); der Anteil des Stoffs k = min(f, U/U_voll)/min(1, U/U_voll) trifft bootWelle(F, U)/bootWelle(fRef, U) (± 0,5 %) bei 3, 10 und 17 m/s; die
+// offene See behält k = 1. Am Stamm: der Seegang des Wasser-Stoffs trägt die Streichlänge (`seegangF`: die Dünung × f, die See des
+// Winds × k; `.mul(seegangF)`), beide Blatt-Zwillinge lesen den Kern
+// (`seegangStreich`). `quelle` (ein Wandel des Stamms) ist die Mutante „Fetch ohne Wirkung". → die Abweichungen beim Namen
+function streichUrteil(quelle) {
+    const G = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js"]).__gelaendeCore;
+    const S = G.STREICH;
+    const v = [];
+    const offen = G.streichLaenge({}, 0, 0, () => false);
+    if (!(offen >= S.fRef * 0.999)) v.push(`die offene See trägt F ${offen.toFixed(0)} m statt ${S.fRef}`);
+    const see = G.streichLaenge({}, 0, 0, (x, z) => Math.hypot(x, z) > 435);
+    if (!(Math.abs(see - 435) / 435 <= 0.1)) v.push(`der See von 435 m Halbmesser trägt F ${see.toFixed(0)} m`);
+    // das Band ist EIN Gesetz: vehicle-core `bootWelle` (das Boot am Anleger liest dieselbe Welle)
+    const V = require("./lib/welt-boot.cjs").fadenScope(["vehicle-core.js"]).__vehicleCore,
+        hs = V.bootWelle;
+    for (const U of [3, 10, 17]) {
+        const f = Math.sqrt(Math.min(see, S.fRef) / S.fRef),
+            s = U / G.streichUvoll(V.FAHR.G);
+        const k = Math.min(f, s) / Math.min(1, s),
+            band = hs(see, U) / hs(S.fRef, U);
+        if (!(Math.abs(k - band) / band <= 0.005)) v.push(`U ${U} m/s: k ${k.toFixed(4)} gegen das Band ${band.toFixed(4)} (bootWelle)`);
+        const fo = Math.sqrt(Math.min(offen, S.fRef) / S.fRef);
+        if (!(Math.abs(Math.min(fo, s) / Math.min(1, s) - 1) < 1e-3)) v.push(`U ${U} m/s: die offene See verliert ihre Dünung (k ${(Math.min(fo, s) / Math.min(1, s)).toFixed(4)})`);
+    }
+    if (
+        stammLib.fehlt("_ensureHydroSurfaceMaterial", /oceanSwell\(xz\)[^;]*\.mul\(seegangF\)/, quelle) ||
+        stammLib.fehlt("_ensureHydroSurfaceMaterial", /const seegangF = [^;]*mul\(aStreichV\)[^;]*mul\(streichK\)/, quelle)
+    )
+        v.push("Fetch ohne Wirkung: der Seegang des Wasser-Stoffs trägt die Streichlänge nicht (`oceanSwell(xz)… .mul(seegangF)`)");
+    if (stammLib.fehlt("_computeWaterSheetData", /seegangStreich\(/)) v.push("das Blatt des Mains liest die Streichlänge nicht");
+    if (stammLib.fehlt(null, /seegangStreich\(state,/, { datei: "voxel-worker.js" })) v.push("das Blatt des Fadens liest die Streichlänge nicht");
+    return { v, see, k10: Math.sqrt(see / S.fRef) };
+}
+
+// B12 DAS PLANKTON (karte2.leben.wasser.netz#2, rhythmen#2, ohne Browser): das EINE Gesetz des Kerns (gelaende-core
+// `planktonJahr`) blüht im Frühjahr — der Monat des Chlorophyll-Maximums der offenen Säule (3 682 m) bei 50,5° S und 50° N liegt
+// ±1 Monat am Monat der Ozeanfarben-Zeitreihe (Dandonneau et al. 2004, SeaWiFS: 50° S Dezember = 2,76, 50° N Mai = 1,81 Monate
+// nach dem lokalen Frühlings-Äquinoktium), das Jahr hebt das Chlorophyll mindestens auf das Doppelte; die Streuschicht
+// (`streuSchicht`) hebt sich von Mittag zu Mitternacht um ≥ 200 m (Aksnes 2017: Tagestiefe 200–1 000 m); die Optik
+// (`gewaesserOptik` mit `chl`) trübt den See mit dem Plankton und hält am Band (chl = chlRef) ihre Bytes; der Wirt liest das
+// Gesetz (`_wasserMedium` → `planktonTyp`) und der Wasser-Stoff folgt ihm (`_dayNightApplyLuft` → `_wasserTypTakt`).
+// `quelle` (ein Wandel des Stamms) die Mutante „der Wirt ohne Plankton“, `kern` (ein Wandel des Kerns) die Mutante „ein Jahr
+// ohne Jahreszeit“. → die Abweichungen beim Namen
+function planktonUrteil(quelle, kern) {
+    const G0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "schmiede-core.js"]);
+    const G = kern ? kern(G0.__gelaendeCore) : G0.__gelaendeCore;
+    const v = [];
+    if (typeof G.planktonJahr !== "function") return { v: ["gelaende-core trägt kein Plankton-Gesetz (planktonJahr fehlt) — die Trübe ist eine Konstante des Typs"] };
+    const RAD = Math.PI / 180;
+    const g = 9.80665;
+    const aus = {};
+    for (const [b, ref] of [[-50.5, 2.76], [50, 1.81]]) {
+        const J = G.planktonJahr(b * RAD, 0.4091, 3682, 0, g);
+        let i = 0;
+        let j = 0;
+        J.chl.forEach((x, k) => ((i = x > J.chl[i] ? k : i), (j = x < J.chl[j] ? k : j)));
+        const monat = ((i + 0.5) / J.chl.length) * 12;
+        const abw = Math.abs(((((monat - ref + 6) % 12) + 12) % 12) - 6);
+        aus[b] = { monat: Math.round(monat * 100) / 100, hub: Math.round((J.chl[i] / Math.max(J.chl[j], 1e-9)) * 10) / 10 };
+        if (!(J.chl[i] >= 2 * J.chl[j])) v.push(`keine Blüte bei ${b}°: das Chlorophyll des Jahrs ${J.chl[j].toFixed(3)} … ${J.chl[i].toFixed(3)} mg/m³`);
+        else if (!(abw <= 1)) v.push(`die Blüte bei ${b}° im Monat ${monat.toFixed(2)} gegen ${ref} der Ozeanfarben (±1)`);
+    }
+    // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30, die Fahr-Linse fährt g = 0): das Gesetz antwortet bei
+    // g = 0 (kein Auftrieb, die Schicht steht), nur eine fehlende Schwere wirft (plankton-gesetz Kopf 1: der Wurf im Spiel-Takt)
+    try {
+        const J0 = G.planktonJahr(-50.5 * RAD, 0.4091, 3682, 0, 0);
+        if (!Number.isFinite(J0.mittel)) v.push(`das Gesetz ohne Antwort bei g = 0 (mittel ${J0.mittel})`);
+    } catch (e) {
+        v.push(`das Gesetz wirft in einer Welt ohne Schwere (g = 0): ${String(e.message || e).slice(0, 90)}`);
+    }
+    const tag = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0.5, 3682, 0, g).tiefeM;
+    const nacht = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0, 3682, 0, g).tiefeM;
+    aus.hubM = Math.round(tag - nacht);
+    if (!(tag - nacht >= 200)) v.push(`die Streuschicht hebt sich nur ${(tag - nacht).toFixed(0)} m (Mittag ${tag.toFixed(0)}, Mitternacht ${nacht.toFixed(0)} m; Soll ≥ 200)`);
+    const SG = G0.__schmiedeCore.STOFF_GESETZ;
+    const optik = (chl) => G.gewaesserOptik("see", (salz) => SG.medium("wasser", salz), SG.KANAL.map((l) => l * 1e9), 1, 0.008, chl);
+    const ref = G.planktonRef("see");
+    if (JSON.stringify(optik(ref)) !== JSON.stringify(optik())) v.push("die Optik verlässt am Band (chl = chlRef) ihre Bytes");
+    if (!(optik(4 * ref).c[1] > optik(ref).c[1] * 1.2)) v.push(`das Plankton trübt den See nicht: c(550) ${optik(ref).c[1].toFixed(3)} → ${optik(4 * ref).c[1].toFixed(3)} 1/m bei 4 × chlRef`);
+    if (stammLib.fehlt("_wasserMedium", /\.planktonTyp\(/, quelle)) v.push("der Wirt ohne Plankton: `_wasserMedium` liest `planktonTyp` nicht");
+    if (stammLib.fehlt("_dayNightApplyLuft", /this\._wasserTypTakt\(\)/, quelle)) v.push("der Wasser-Stoff folgt dem Plankton nicht (`_dayNightApplyLuft` ruft `_wasserTypTakt` nicht)");
+    return { v, aus };
 }
 
 // ── SELBSTTEST: ein grüner Befund bleibt grün, jeder Täter fällt beim Namen rot ──
@@ -570,6 +919,7 @@ function selbsttest() {
             kueste: { sichtbar: 110, trocken: 0 },
             beispiele: { klang: [], kueste: [] },
         },
+        leserEbbe: { echt: { kueste: { sichtbar: 96, trocken: 0, stufe: -35 } }, mutant: { kueste: { sichtbar: 220, trocken: 124, stufe: -35 } } },
         mutation: {
             punkte: 50,
             versuche: 546,
@@ -609,7 +959,12 @@ function selbsttest() {
             lage: { fussUnterSpiegelP50: 1.2, sollFussUnterSpiegel: 1.224, augenUnter: 0 },
             kraulen: { mps: 0.97, soll: 0.977, anteil: 0.99 },
             eintauchen: { landung: { material: "wasser" }, eintauchVy: -10.6 },
-            medium: { see: { unter: true, art: "see", sichtM: 15.65, soll: 15.65 }, oben: { unter: false }, bach: { unter: true, art: "bach", sichtM: 19.56, soll: 19.56 } },
+            medium: {
+                see: { unter: true, art: "see", kern: "see", abfluss: 1, sichtM: 2.891, soll: 2.891, chl: 3.004, chlKern: 2.998, c: [1.523, 1.354, 1.915] }, // prettier-ignore
+                oben: { unter: false },
+                bach: { unter: true, art: "bach", kern: "bach", abfluss: 1, sichtM: 9.033, soll: 9.033, chl: null, chlKern: null, c: [0.548, 0.433, 0.881] }, // prettier-ignore
+                meer: { unter: true, art: "meer", kern: "meer", abfluss: 1, sichtM: 2.754, soll: 2.754, chl: 2.611, chlKern: 2.605, c: [1.635, 1.421, 1.402] }, // prettier-ignore
+            },
             tier: ["wesen", "wolf", "fuchs", "baer"].flatMap((seele) =>
                 [8, 120].map((abstand) => ({
                     seele,
@@ -653,10 +1008,12 @@ function selbsttest() {
             uhr3600: { ruhig: { kantenDichte: 1 }, schnelle: { kantenDichte: 21 } },
             kantenVerhaeltnis: 1.05,
             sturmVerhaeltnis: 1.8,
+            sturmWindlos: 1,
             fragmente: 1,
             lecks: [],
             kamm: { ruhig: { hellAnteil: 0, pixel: 147456 }, sturm: { hellAnteil: 0.024, pixel: 147456 } },
             sonne: { frei: 40, grat: 1 },
+            spiegel: { deckt: 1, texel: 30000 },
         },
     };
     gut.ueberall = [1, 2, 3, 4, 5].map((i) => ({ ort: [i * 900, i * 700], ...gut.mutation }));
@@ -718,7 +1075,24 @@ function selbsttest() {
         // (4,2 m) trug die Trübung eines Tieflandflusses, Sicht 1,118 m statt 19,56 (luftwasser.K3#2: 0 von 16 Fischen); dazu
         // der Bach, den das Gesetz selbst trüb nennt (die Art „fluss", Sicht = Soll)
         ["K5 TRÜBUNG", ["koerper.medium.bach.sichtM=", 1.118]],
-        ["K5 TRÜBUNG", ["koerper.medium.bach", { art: "fluss", sichtM: 1.118, soll: 1.118 }]],
+        ["K5 TRÜBUNG", ["koerper.medium.bach", { art: "fluss", kern: "fluss", sichtM: 1.118, soll: 1.118 }]],
+        // unter-wasser an main ff88b82d: jedes stehende Wasser war „see" — das Meer vor der Küste trug den Körper des Sees
+        // (Welt und Kern nannten es „see", Sicht 8,32 m); dazu das Meer, das die Welt als See liest, während der Kern es Meer nennt
+        ["K5 TRÜBUNG", ["koerper.medium.meer", { art: "see", kern: "see", sichtM: 8.32, soll: 8.32 }]],
+        ["K5 TRÜBUNG", ["koerper.medium.meer.art=", "see"]],
+        ["K5 MEDIUM", ["koerper.medium.meer.unter=", false]],
+        // plankton-gesetz: der Wirt friert das Plankton am Band ein (chl = chlRef des Sees 1,571, das Gesetz sagt im Monat 2,998) —
+        // die Sicht folgt dem eingefrorenen Wert, Sicht = Soll: das JAHR fällt beim Namen; dazu der Bach mit Plankton
+        ["K5 JAHR", ["koerper.medium.see", { chl: 1.571, sichtM: 3.688, soll: 3.688 }]],
+        ["K5 JAHR", ["koerper.medium.bach.chl=", 1.2]],
+        // die Mutante der Bahn: alle drei Gewässer gleich trüb (eine Zeile des Gesetzes für jedes Wasser — Sicht = Soll, die Arten
+        // stimmen, der Bach klar): EIN KÖRPER beim Namen
+        [
+            "K5 EIN KÖRPER",
+            (b) => {
+                for (const t of ["see", "bach", "meer"]) Object.assign(b.koerper.medium[t], { sichtM: 9.033, soll: 9.033, c: [0.548, 0.433, 0.881] });
+            },
+        ],
         ["K6 AM GRUND", ["koerper.tier.1", { amGrund: true, sohleUnterSpiegel: 8 }]],
         ["K6 LAGE", ["koerper.tier.0", { sohleUnterSpiegel: 0.3, wasserlinie: 0.87 }]],
         ["K6 LEER", ["koerper.tier=", []]],
@@ -772,6 +1146,10 @@ function selbsttest() {
         ["K12 KLANG", ["leser.klang=", 163]],
         ["K12 KÜSTE", ["leser.kueste.trocken=", 110]],
         ["K12 LEER", ["leser.kueste.sichtbar=", 0]],
+        // K12 bei Ebbe (Richter-Entscheid 25.11.): die Linse am Ruhe-Spiegel zählte 124 von 164 Spalten trocken; der Mutant ohne die
+        // Gezeit, der nicht fällt, ist eine blinde Linse
+        ["K12 EBBE KÜSTE", ["leserEbbe.echt.kueste.trocken=", 124]],
+        ["K12 SELBSTTEST: der Spiegel ohne Tide fällt nicht", ["leserEbbe.mutant.kueste.trocken=", 0]],
         ["K6 BAUMLOS", ["koerper.baumlos.sohleUnterSpiegel=", 0]],
         // K12 M an der Basis e3dd2b67: die Spalten-Probe las ihre Obergrenze selbst — Klang, Trink-Ziel, Natur-Wand und Land
         // blieben im See der Wahrheit an 50 von 50 Punkten trocken
@@ -805,6 +1183,12 @@ function selbsttest() {
         ["B1 SCHAUM", ["bild.uhr60.ruhig.hellAnteil=", 0.6]],
         ["B1 LEER", ["bild.uhr60.schnelle.hellAnteil=", 0.02]],
         ["B3 STURM", ["bild.sturmVerhaeltnis=", 1]],
+        // die Mutante ohne Wind: fällt sie nicht unter die Schwelle, misst B3 nicht den Wind; fehlt sie, lief sie nicht
+        ["B3 SELBSTTEST", ["bild.sturmWindlos=", 1.5]],
+        ["B3 SELBSTTEST", ["bild.sturmWindlos"]],
+        // B3 an der Radeon (seegang-spiegel 3): der erste Ruf der Probe las eine nie gezeichnete Himmels-Sicht (die Pipeline von Ψ_ms
+        // übersetzte noch) — der Fluss ohne Spiegel, sturmVerhaeltnis 1,196; heute treibt die Probe den Takt und nennt ihn beim Namen
+        ["B: B HIMMEL", ["bild", { fehler: "B HIMMEL: die Himmels-Sicht der Probe stand nach 200 Takten nicht (Tafeln frisch false, Himmels-Sicht v0)" }]],
         ["B2 ZEBRA:", ["bild.uhr3600.ruhig.kantenDichte=", 63.4]],
         ["B LEER", ["bild.uhr60.schnelle.pixel=", 0]],
         // B7 an w4-licht-baustein e09ca48e: `_horizontSicht` baute den Wasser-Punkt erst in ihrem Zweig — 10 Lecks, u. a.
@@ -818,6 +1202,9 @@ function selbsttest() {
         // B9 an main 1b081d73: das Wasser las sein Licht ohne Ort — der Glanz stand hinter dem Grat wie in der Sonne
         ["B9 SCHATTEN", ["bild.sonne.grat=", 40]],
         ["B9 LEER", ["bild.sonne=", null]],
+        // B10 an main 7e73426e: der Pass erkannte Wasser nur im Feld — ohne Feld deckte er die See zu 0, die Bucht las den Himmel
+        ["B10 OHNE FELD", ["bild.spiegel.deckt=", 0]],
+        ["B10 LEER", ["bild.spiegel=", null]],
         // F3 an der Basis 25f53923: 720 Punkte über dem Spiegel bis 0,76 m, in Ruhe 397 daneben, Ruhe nach 620 Takten
         ["G2 ÜBER DEM SPIEGEL", ["graben.graeben.0", { ueber: 720, ueberM: 0.76 }]],
         ["G3 ZWEITE FLÄCHE", ["graben.graeben.1", { abseits: 397, abseitsM: 0.79 }]],
@@ -885,6 +1272,79 @@ function selbsttest() {
         const ok = !k.length && m.length > 0;
         console.log(`  ${ok ? "✅" : "❌"} B8 KURVE an der Quelle: ${k.join(" · ") || "q(W) trägt W"} · Mutante fest 0,3 → ${m[0] || "blieb grün"}`);
         if (!ok) fehler.push("B8 KURVE: " + (k[0] || "die Mutante fiel nicht"));
+    }
+    // B11 STREICHLÄNGE an der Quelle (ohne Browser): der Kern misst die Streichlänge, der Stoff trägt ihr Band, beide Blätter lesen
+    // sie — die Mutante „Fetch ohne Wirkung" (der Seegang mit der Wind-Zeile allein, `.mul(windF)`) fällt beim Namen
+    {
+        const s = streichUrteil();
+        const m = streichUrteil((t) => t.replace(/\.mul\(seegangF\)/g, ".mul(windF)"));
+        const ok = !s.v.length && m.v.some((x) => x.startsWith("Fetch ohne Wirkung"));
+        console.log(`  ${ok ? "✅" : "❌"} B11 STREICHLÄNGE an der Quelle: ${s.v.join(" · ") || `der See von 435 m trägt F ${s.see.toFixed(0)} m, k ${s.k10.toFixed(3)} der offenen See`} · Mutante Fetch ohne Wirkung → ${m.v.find((x) => x.startsWith("Fetch")) || "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B11 STREICHLÄNGE: " + (s.v[0] || "die Mutante fiel nicht"));
+    }
+    // B12 PLANKTON an der Quelle (ohne Browser): das Gesetz blüht im Monat der Ozeanfarben, die Streuschicht wandert, die Optik und
+    // der Wirt lesen es — die Mutanten „der Wirt ohne Plankton“ und „ein Jahr ohne Jahreszeit“ fallen beim Namen
+    {
+        const p = planktonUrteil();
+        const m = planktonUrteil((t) => t.replace(/\.planktonTyp\(/g, ".planktonRef("));
+        const f = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { const J = G.planktonJahr(b, n, t, z, g); const c = new Float64Array(J.chl.length).fill(J.mittel); return { chl: c, h: J.h, mittel: J.mittel }; } })); // prettier-ignore
+        const w = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { if (!(g > 0)) throw new Error("keine Schwere der Welt (g)"); return G.planktonJahr(b, n, t, z, g); } })); // prettier-ignore
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Wirt ohne Plankton")) && f.v.some((x) => x.startsWith("keine Blüte")) && w.v.some((x) => x.startsWith("das Gesetz wirft")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B12 PLANKTON an der Quelle: ${p.v.join(" · ") || `Blüte 50,5° S im Monat ${p.aus[-50.5].monat} (×${p.aus[-50.5].hub}), 50° N im Monat ${p.aus[50].monat}, Streuschicht-Hub ${p.aus.hubM} m`} · Mutante Wirt ohne Plankton → ${m.v.find((x) => x.startsWith("der Wirt")) ? "ist ROT" : "blieb grün"} · Mutante Jahr ohne Jahreszeit → ${f.v.find((x) => x.startsWith("keine Blüte")) ? "ist ROT" : "blieb grün"} · Mutante Wurf bei g = 0 → ${w.v.find((x) => x.startsWith("das Gesetz wirft")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B12 PLANKTON: " + (p.v[0] || "eine Mutante fiel nicht"));
+    }
+    // N1 an der lebenden Quelle (ohne Browser, der Wirt in node): das Boot des Anlegers folgt dem Spiegel — und die Mutante fällt
+    // beim Namen: der beim Bau eingefrorene Spiegel (die Lage des Boots fest)
+    {
+        const { r } = wasserWirt(null);
+        const n1 = anlegerFolgt(r);
+        const fest = n1.zahl ? r._anlegerLage(r._anleger.get("probe").a.boot) : null;
+        const m1 = anlegerFolgt(Object.assign(Object.create(r), { _anlegerLage: () => fest }));
+        const ok1 = !n1.fehler && !!m1.fehler;
+        console.log(`  ${ok1 ? "✅" : "❌"} N1 ANLEGER an der Quelle: ${n1.fehler || "das Boot folgt dem Spiegel " + JSON.stringify(n1.zahl)} · Mutante eingefrorener Spiegel → ${m1.fehler || "blieb grün"}`);
+        if (!ok1) fehler.push("N1 ANLEGER (_anlegerLage/_anlegerTakt): " + (n1.fehler || "die Mutante fiel nicht"));
+    }
+    // N2 an der lebenden Quelle (ohne Browser, der Wirt in node): das Eis setzt nach Stefan mit Übergang ein — und jede Mutante
+    // fällt beim Namen: die Summe des alten Übergangs, die des einfachen Stefan
+    {
+        const { r, G } = wasserWirt([1816, -6168]);
+        const n2 = eisEinsatz(r, G);
+        // die Mutanten: die Summe des alten Übergangs H = 20 (main bis spiegel-eis 2) und die des einfachen Stefan ohne Übergang
+        const m2 = eisEinsatz(eisMutante(r, 0.695), G);
+        const m3 = eisEinsatz(eisMutante(r, 0.22), G);
+        const ok2 = !n2.fehler && !!m2.fehler && !!m3.fehler;
+        console.log(`  ${ok2 ? "✅" : "❌"} N2 EIS an der Quelle: ${n2.fehler || "das Eis trägt nach der Feldregel " + JSON.stringify(n2.zahl)} · Mutante Summe von H = 20 (L × 0,695) → ${m2.fehler || "blieb grün"} · Mutante Summe des Stefan ohne Übergang (L × 0,22) → ${m3.fehler || "blieb grün"}`);
+        if (!ok2) fehler.push("N2 EIS (gelaende-core eisDicke · _eisAt): " + (n2.fehler || "die Mutante fiel nicht"));
+    }
+    // R DER HANG an der lebenden Quelle (ohne Browser, der Wirt in node): 12 h Sturm reißen den offenen Hang, der Wald hält, trocken
+    // geht nichts — und jede Mutante fällt beim Namen: der Bewuchs ohne Deckung (`_hangDeckung` 0: die Wurzel ohne Halt), der Hang
+    // ohne Gesetz (`_hangTakt` leer, main bis hang-halt)
+    {
+        const sturm = hangLauf({ regen: 1 });
+        const trocken = hangLauf({ regen: 0, fremd: sturm.gesandt });
+        const r0 = hangUrteil(sturm, trocken);
+        // R2 die Rutschung reist: B empfängt die Akte von A und trägt A's Edit-Karte; die Mutanten — die Rutschung schreibt direkt
+        // (der Hang vor dem Akt: `_feldAkt` „hang“ wirkt nur am Ort, nichts reist) und das Wirken ohne Grund (ein zweiter Akt
+        // gräbt einen zweiten Abriss) — fallen beim Namen
+        const reist = hangReistUrteil(sturm, trocken);
+        const direkt = hangLauf({ regen: 1, deckel: 3, mutiere: (w) => Object.assign(Object.create(w), { _feldAkt(akt, ...a) { return akt.art === "hang" ? this._hangWirkt(akt.x, akt.z, akt.w) : w._feldAkt.call(this, akt, ...a); } }) }); // prettier-ignore
+        const mr1 = hangReistUrteil(direkt, trocken);
+        const ohneGrund = Object.assign(Object.create(trocken.wirt), {
+            _hangWirkt(x, z, w) {
+                const aus = {};
+                this._terrainSaatY(x, z, true, aus);
+                return this._hangRutscht({ x, z, tan: aus.hang || 0 }, w);
+            },
+        });
+        const mr2 = reist ? null : hangReistUrteil(sturm, trocken, ohneGrund);
+        const okR2 = !reist && /^RUTSCHUNG REIST NICHT/.test(mr1 || "") && /^ZWEI ABRISSE/.test(mr2 || "");
+        console.log(`  ${okR2 ? "✅" : "❌"} R2 HANG reist: ${reist || "A " + sturm.zahl.rutsche + " Akte „hang“ → B dieselben " + sturm.zahl.edits + " Edits, Byte für Byte; jeder Akt zweimal: nichts"} · Mutante Rutschung direkt → ${mr1 || "blieb grün"} · Mutante Wirken ohne Grund → ${mr2 || "blieb grün"}`); // prettier-ignore
+        if (!okR2) fehler.push("R2 HANG reist (_hangTakt · _feldAkt „hang“ · _hangWirkt): " + (reist || "die Mutante fiel nicht"));
+        const m1 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangDeckung: () => 0 }), deckel: 12 }), null);
+        const m2 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangTakt: () => false }) }), null);
+        const ok = !r0 && /^WURZEL OHNE HALT/.test(m1 || "") && /^KEIN ABTRAG/.test(m2 || "");
+        console.log(`  ${ok ? "✅" : "❌"} R HANG an der Quelle: ${r0 || "12 h Sturm: " + JSON.stringify(sturm.zahl) + " · trocken " + trocken.gesandt.length + " eigene Rutschungen"} · Mutante Bewuchs ohne Deckung → ${m1 || "blieb grün"} · Mutante Hang ohne Gesetz → ${m2 || "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("R HANG (gelaende-core HANG · _hangTakt · _hangRutscht): " + (r0 || "die Mutante fiel nicht"));
     }
     // die Teile zusammen urteilen wie das Ganze: der grüne Befund in zwei Teilen bleibt grün, jede Zahl wie vorher (die Zeile
     // trägt [Quellen aus 2 Teilen, Breite p50, max, die abweichenden Felder, die erste Röte])
@@ -999,6 +1459,8 @@ async function lauf() {
             // B7: der Befund trägt die Zahl der gelesenen Programme und ihre Lecks, nie das WGSL
             const fr = befund.bild.fragmente || [];
             Object.assign(befund.bild, { fragmente: fr.length, lecks: fr.flatMap(tslLecks) });
+            // B10: der Spiegel-Pass über der See ohne stehendes Feld (`__wasserSpiegel`, wasser-linse.cjs)
+            befund.bild.spiegel = await page.evaluate(() => window.__wasserSpiegel());
             befund.regen = await page.evaluate(() => window.__wasserRegen({}));
             befund.licht = await page.evaluate(() => window.__wasserLicht({}));
             befund.ferne = await page.evaluate(
@@ -1060,7 +1522,7 @@ async function lauf() {
                 befund.bank = await page.evaluate((o) => window.__wasserBank({ ort: [o.fluss.x, o.fluss.z] }), ORTE);
             // (sie stellt die Welt an den See und an die Küste): die Leser der EINEN Wahrheit
             if (soll("leser"))
-                befund.leser = await page.evaluate((o) => window.__wasserLeser({ orte: [o.see.ufer, o.kueste] }), ORTE);
+                befund.leser = await page.evaluate((o) => window.__wasserLeser({ orte: [o.see.ufer, o.kueste], kueste: o.kueste, meer: o.meer }), ORTE);
             if (soll("mutation"))
                 befund.mutation = await page.evaluate((o) => window.__wasserMutation({ ort: o.see.ufer }), ORTE);
             // K4 Staffel 2 über die Karte: die Läufe, die Mutation an Zufalls-Orten, die Strömung an Fluss-Orten
@@ -1092,15 +1554,31 @@ async function lauf() {
                 befund.graben = await page.evaluate((f) => window.__wasserGraben({ fluss: f }), ORTE.fluss);
             }
             if (soll("damm")) befund.damm = await page.evaluate((f) => window.__wasserDamm({ fluss: f }), ORTE.fluss);
+            // K12 SELBSTTEST (Richter-Entscheid 25.11.), ganz zuletzt (er stellt die Stunde der Gezeit): zum ersten Niedrigwasser des
+            // Gesetzes (gelaende-core `GEZEIT`: T_M2 / 4) steht die Linse mit trocken 0, und der Spiegel ohne die Gezeit fällt ROT
+            if (soll("leser"))
+                befund.leserEbbe = await page.evaluate(async (o) => {
+                    const r = window.anazhRealm;
+                    r._gezeitStunde = () => window.__gelaendeCore.GEZEIT.teile[0].stunden / 4;
+                    r._pegelTakt();
+                    try {
+                        const a = { orte: [o.kueste], kueste: o.kueste, meer: o.meer };
+                        return { echt: await window.__wasserLeser(a), mutant: await window.__wasserLeser(Object.assign({ ohneTide: true }, a)) };
+                    } finally {
+                        delete r._gezeitStunde;
+                        r._pegelTakt();
+                    }
+                }, ORTE);
         }
         const v = urteil(befund);
         console.log(JSON.stringify(befund, null, 1));
         // die Zahlen von B8 und B9 vor dem Urteil (der Probe-Post trägt die letzten Zeilen, nie das JSON)
-        const [k, so] = [befund.bild && befund.bild.kamm, befund.bild && befund.bild.sonne];
-        if (k || so)
+        const [k, so, sp] = [befund.bild && befund.bild.kamm, befund.bild && befund.bild.sonne, befund.bild && befund.bild.spiegel];
+        if (k || so || sp)
             console.log(
-                `\n  ${v.some((x) => /^B[89]/.test(x)) ? "❌" : "✅"} B8 Weißkappe: Flaute ${k ? (k.ruhig.hellAnteil * 100).toFixed(2) : "–"} % · Wind 0,8 ${k ? (k.sturm.hellAnteil * 100).toFixed(2) : "–"} % der See` +
-                    ` · B9 Glanz der Zenit-Sonne: frei ${so ? so.frei : "–"} · hinter dem Grat ${so ? so.grat : "–"} (Luma-Mittel der Mitte)`
+                `\n  ${v.some((x) => /^B(8|9|10)/.test(x)) ? "❌" : "✅"} B8 Weißkappe: Flaute ${k ? (k.ruhig.hellAnteil * 100).toFixed(2) : "–"} % · Wind 0,8 ${k ? (k.sturm.hellAnteil * 100).toFixed(2) : "–"} % der See` +
+                    ` · B9 Glanz der Zenit-Sonne: frei ${so ? so.frei : "–"} · hinter dem Grat ${so ? so.grat : "–"} (Luma-Mittel der Mitte)` +
+                    ` · B10 Spiegel ohne Feld: deckt ${sp ? sp.deckt : "–"} der See`
             );
         // in der CI auch als Annotation (die Check-Run-API trägt sie ohne Log-Rechte): K16 — das Bild war dort rot
         // und lokal grün, der Täter stand nur im Log

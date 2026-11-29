@@ -54,8 +54,9 @@ class AnazhRealm_stoff_material {
     // springen — an der Übergabe (a = 1) steht jedes, wie die Nähe es legt. Diesseits der Übergabe (d < radius) wählt die GPU
     // dasselbe Büschel als Nah-Wiese — hier steht es nicht. EIN Knoten für jede Vorlage (EIN Programm); der Wind schwingt mit
     // dem Büschel (× v).
-    // DAS BÜSCHEL WIRD NIE VERFORMT (w28-wiese-schale): seine Halme stehen, wo das Studio sie setzt, in Neigung, Höhe und Breite —
-    // nur hält jeder Halm quer mindestens einen Pixel (Ghost of Tsushima: das Blatt hält mindestens EINEN Pixel der Szene): längs
+    // DAS BÜSCHEL WÄCHST NIE IN DIE HÖHE (wiese-fern): die Fläche, die die Kappe an Zahl nimmt, trägt es WAAGRECHT
+    // (`_wieseFernHalm`: Füße und Breite der Halme × s², die Höhe × 1 — die Spitze 0,74 m wie die Nähe; Spike 1 nur mit der
+    // Breite, die Füße am Ort: die Halme deckten einander, 30–60 m 77,7 % statt 97,1 %), und quer hält jeder mindestens einen Pixel (Ghost of Tsushima: das Blatt hält mindestens EINEN Pixel der Szene): längs
     // seiner Breiten-Richtung t = Y × n (u wächst längs t, wie im Halm-Stoff `_halmStoff`; uv.x zählt die Adern seiner halben
     // Breite, u · aderM je Welt-Meter) rückt jede Ecke höchstens bis zum halben Pixel an ihrem Abstand (`_halmFernePixel`, aus dem
     // EINEN Schirm `_schirm` × der Szenen-Skala), die Spitze (u = 0) und die Ähre bleiben. Bis w28-wiese-schale spreizte der Stoff
@@ -81,6 +82,8 @@ class AnazhRealm_stoff_material {
             const o = AnazhRealm._wieseOrdnung(ank.x, ank.z, AnazhRealm._wortAlgebra(T));
             const A = AnazhRealm._windTsl(T);
             const G = AnazhRealm._wieseFern(A, d, AnazhRealm._wieseFuss(A, v0.x, v0.y, v0.z, n.x, n.y, n.z, auge.w)); // prettier-ignore
+            // der Halm der Ferne (`_wieseFernHalm`): das Büschel waagrecht × breite (Füße und Breite der Halme), senkrecht × hoehe
+            const H = AnazhRealm._wieseFernHalm(A, G.skala);
             const [anteil, s] = [G.anteil, G.skala];
             const v = anteil
                 .mul(1 + F.rand)
@@ -99,14 +102,17 @@ class AnazhRealm_stoff_material {
             const u = T.uv().x;
             const halb = u.abs().mul(globalThis.__phytoCore.HALM_GESETZ.aderM / sk);
             const pixHalb = v0.length().mul(this._halmFernePixel).mul(0.5).div(naht.skala.mul(s).max(1e-6));
+            // die halbe Breite des Halms vor dem Maß: höchstens bis zum halben Pixel ÷ skala — waagrecht × breite (s²) steht er
+            // dann max(eigene × s², Pixel × s) breit: die Fläche, die er gleichförmig (Pixel × s in der Höhe) trug
             const breit = T.sign(u).mul(pixHalb.sub(halb).max(0)).mul(T.step(c.y, 1e-4));
             const lage = T.positionLocal.add(t.mul(breit));
             // die Gestalt des Halms im Jahr, wie die Nähe (vegetation.K5#2, `_halmImJahr`): um seinen Fuß
             const ha = this._ensureSeasonUniforms().uLaubPraesenz.z;
             const sway = this._windSwayOffset(T, { hoehe: T.positionGeometry.y.mul(sk).mul(ha) });
             const jahr = this._halmImJahr(T, T.vec3(c.x, 0, c.z), lage);
-            // die Deckung im Blick (`_wieseFern` skala): das Büschel wächst gleichförmig um seinen Fuß, sein Wiegen mit ihm
-            this._halmFerneKnoten = jahr.add(sway).mul(v.mul(s));
+            // die Gestalt um den Fuß des Büschels: waagrecht × breite — die Füße streuen mit der Breite der Halme (keine Klumpung,
+            // Nilsons Ω = 1) —, senkrecht × hoehe (1: so hoch wie die Nähe), ihr Wiegen mit ihr
+            this._halmFerneKnoten = jahr.add(sway).mul(T.vec3(H.breite, H.hoehe, H.breite).mul(v));
             this._halmFerneStoffe = new Map();
         }
         // der Klon trägt die Stoff-Werte des Halms (Zahlen; `userData` als Kopie, `_stoffWert` liest sie am Stoff)
@@ -135,7 +141,7 @@ class AnazhRealm_stoff_material {
     // DAS WIEGEN IM EINEN WIND (w20-boee-bild) — die KANONISCHE Wind-Größe des Halms, jeder Halm-Leser LIEST sie (die Nah-Wiese,
     // ihre Ferne `_halmFerne`, die Nah-Streu): der Versatz der Ecke in Welt-Metern
     //   die WEITE A = uWindStrength · g · h ist der EINE Wind am Ort (`_windAt`): uWindStrength = WEATHER_WIND_AMP × die Stärke am
-    //     Auge (der Frame-Takt), g die wandernde Böe an der Lage der Ecke, sin(uWindTime·ω − (Lage·uWindDir)·k)·amp + mitte
+    //     Auge (der Frame-Takt), g die wandernde Böe an der Lage der Ecke, sin(uBoePhase − (Lage·uWindDir)·k)·amp + mitte
     //     (WIND_BOE — dieselben Zahlen hört das Ohr), h die Höhe über der Wurzel (`opts.hoehe` in Metern, sonst die
     //     Geometrie-Position, Lehre 22);
     //   die PHASE je Halm: längs des Winds φ = uWindTime·takt + 2π·ν, quer φ' = uWindTime·takt·quer + 2π·fract(256·ν) — ν das
@@ -166,11 +172,7 @@ class AnazhRealm_stoff_material {
         // (`positionGeometry`, Wurzel bei y = 0) trägt die Halm-Höhe; `opts.hoehe` reicht eine eigene Höhe in Metern.
         const hf = max(opts.hoehe || TSL.positionGeometry.y, float(0.0));
         const B = AnazhRealm.WIND_BOE;
-        const gust = sin(
-            wu.uWindTime
-                .mul(float(B.omega))
-                .sub(positionWorld.x.mul(wd.x).add(positionWorld.z.mul(wd.y)).mul(float(B.k)))
-        )
+        const gust = sin(wu.uBoePhase.sub(positionWorld.x.mul(wd.x).add(positionWorld.z.mul(wd.y)).mul(float(B.k))))
             .mul(float(B.amp))
             .add(float(B.mitte));
         let windEff = wu.uWindStrength.mul(gust);
@@ -369,18 +371,124 @@ class AnazhRealm_stoff_material {
         const tt = Number.isFinite(t) ? t : 0;
         const d = this._windDirAt(tt);
         const B = AnazhRealm.WIND_BOE;
-        const boe = Math.sin(tt * B.omega - (x * d.x + z * d.z) * B.k) * B.amp + B.mitte;
+        // DIE STÄRKE AM ORT (wetter-am-ort): der Wind-Kanal des Felds über (x, z) (`_wetterFeldAm`, ohne Relief: der Wind-Kanal
+        // trägt keins) — am Spieler das Feld seines Worts, fern die Front über dem Ort; bis hier wehte jeder Ort im Wort am Spieler
+        const wf = this._wetterFeldAm(x, z, tt, this._windFeldAus || (this._windFeldAus = {}), false);
+        // die Böe zieht MIT dem Wind (Taylor, `_boePhase`): dieselbe Phase liest der Shader als uBoePhase
+        const boe = Math.sin(this._boePhase(tt) - (x * d.x + z * d.z) * B.k) * B.amp + B.mitte;
         const form = this._windForm(x, z, d);
-        const staerke = this._weatherFieldFor(this.state.weather).wind * this._windWob(tt) * form;
+        // DIE GASSE (klima-kontinent, stadtklima#1): in der Schlucht der Häuser trägt der Wind den Anteil längs der Gasse — Richtung
+        // und Stärke (`_gassenWind`); die Böe wandert mit dem Wind über den Dächern (d). Neben jeder Gasse Bit für Bit der alte Wind.
+        const g = this._gassenWind(x, z, d);
+        const staerke = wf.wind * this._windWob(tt) * form * g.f;
         const ms = staerke * boe * globalThis.__phytoCore.WIND_FELD.sturmMS;
-        if (!aus) return { x: d.x, z: d.z, staerke, boe, form, ms };
-        aus.x = d.x;
-        aus.z = d.z;
+        if (!aus) return { x: g.x, z: g.z, staerke, boe, form, ms };
+        aus.x = g.x;
+        aus.z = g.z;
         aus.staerke = staerke;
         aus.boe = boe;
         aus.form = form;
         aus.ms = ms;
         return aus;
+    }
+    // DER WEG DER BÖE (wind-saison, wind-boee-haus — Karte 2 leben.pflanzen.kraft#2): die Böe ist eingefrorene Turbulenz, die MIT dem
+    // Wind am Ort zieht — g = sin(k·(s(t) + o·d − x·d)), d die Richtung (`_windDirAt`), s der Weg des Musters, ds/dt = das Tempo der
+    // Böe (phyto-core `boeTempo`, Taylor 1938: 0,9 × der mittlere Wind über dem Ort). Drei Glieder:
+    //   DER DREHPUNKT o: d mäandert (phyto-core `windRichtung`, |dθ/dt| ≤ 0,0102 rad/s); ab dem Ursprung der Welt gemessen drehte die
+    //   Front um ihn und fegte am Ort r mit r·dθ/dt quer (Wiese, 1 080 m: Laufzeit 7,25 s gegen 5,86 s, +23,7 %; 2 150 m: +222 %).
+    //   Sie dreht um den Ort, an dem die Welt gesehen wird: o = der Spieler; geht er, setzt ein Anker o neu und den Weg so fort, dass
+    //   die Phase in diesem Augenblick an JEDEM Ort stetig bleibt (kein Doppler des Gehers).
+    //   DAS TEMPO AM AUGE: der mittlere Wind über o = der Wind-Kanal des Felds (`_wetterFeldAm`) × die Form des Geländes × der Faktor
+    //   der Gasse — dieselben Glieder wie die Stärke in `_windAt`, ohne die Drift der Böe; bis hier zog sie im Lee (Form 0,74) mit dem
+    //   Wind des freien Felds (Laufzeit −21,9 %).
+    //   DIE ANKER-REIHE: das Tempo wechselt mit Wort, Ort und Richtung (die Form am Auge 0,69–1,20 in einer Minute), s(t) = ∫c dt ist
+    //   stückweise linear: je Wechsel ein Anker (t, s, c, o), stetig fortgesetzt, die Reihe aufsteigend in t. Eine Frage liest das
+    //   Stück, in dem t liegt — wer zweimal dieselbe Minute fragt (die Station: der Ort und 100 m windab), sieht dieselbe Böe. Ein
+    //   Wechsel an t verwirft die Anker danach (ihre Zukunft galt anderen Bedingungen). Höchstens 256 Anker in fünf
+    //   Float64Array: die Frage baut nichts; voll fallen die ältesten 128.
+    // → m. Leser: `_boePhase` (CPU `_windAt`, GPU uBoePhase).
+    // DIE UHR IST ENDLICH (rauch-nan): eine Uhr, die keine Zahl ist, wirft hier beim Namen — sie wird nie ein Anker. Bis hier nahm
+    // die Reihe `undefined` (die Bild-Uhr nach der Rücknahme der Bühne; `_wetterFeldAm` und phyto-core `windRichtung` ersetzen sie
+    // still) als Anker t NaN, s NaN, und weil `H.t[i] > t` an NaN falsch ist, las jede spätere Frage ihn: GTX 1060 am eef726c7,
+    // aufwaerts#1 — Böe, Wind am Rauch und `uBoePhase` nie mehr endlich, die Fahne des Brands warf jeden Takt (gate:wetter-wache Ö2)
+    _boeWeg(t) {
+        if (!Number.isFinite(t)) throw new Error("_boeWeg: die Uhr der Böe ist endlich (" + t + ")");
+        const pm = this.state.playerMesh;
+        const [ox, oz] = pm ? [pm.position.x, pm.position.z] : [0, 0];
+        const U = this._wetterFeldAm(ox, oz, t, this._boeFeldAus || (this._boeFeldAus = {}), false).wind;
+        const d = this._windDirAt(t);
+        const M = this._boeTempoMerk || (this._boeTempoMerk = { U: NaN, ox: NaN, oz: NaN, d: null, c: 0 });
+        if (M.U !== U || M.ox !== ox || M.oz !== oz || M.d !== d) {
+            const f = this._windForm(ox, oz, d) * this._gassenWind(ox, oz, d).f;
+            [M.U, M.ox, M.oz, M.d, M.c] = [U, ox, oz, d, globalThis.__phytoCore.boeTempo(U * f)];
+        }
+        const c = M.c;
+        const N = 256;
+        const H =
+            this._boeAnker ||
+            (this._boeAnker = { n: 0, t: new Float64Array(N), s: new Float64Array(N), c: new Float64Array(N), ox: new Float64Array(N), oz: new Float64Array(N) }); // prettier-ignore
+        let i = H.n - 1;
+        while (i > 0 && H.t[i] > t) i--;
+        if (i >= 0 && H.c[i] === c && H.ox[i] === ox && H.oz[i] === oz) return H.s[i] + c * (t - H.t[i]);
+        const s = i < 0 ? c * t : H.s[i] + H.c[i] * (t - H.t[i]) + (H.ox[i] - ox) * d.x + (H.oz[i] - oz) * d.z;
+        let n = i < 0 || H.t[i] > t ? 0 : H.t[i] === t ? i : i + 1;
+        if (n === N) {
+            for (const k of ["t", "s", "c", "ox", "oz"]) H[k].copyWithin(0, N / 2);
+            n = N / 2;
+        }
+        [H.t[n], H.s[n], H.c[n], H.ox[n], H.oz[n], H.n] = [t, s, c, ox, oz, n + 1];
+        return s;
+    }
+    // die Phase der Böe k·(s(t) + o·d(t)), auf [0, 2π) gefaltet (der Shader rechnet in float32: die Phase der Welt wächst mit der
+    // Uhr, ihr Rest bleibt genau; der Ort geht als −k·x·d hinein, die Front dreht um o — das Stück, das `_boeWeg` las, trägt das o
+    // des Spielers jetzt). Leser: `_windAt` und der Frame-Takt (uBoePhase).
+    _boePhase(t) {
+        const s = this._boeWeg(t);
+        const pm = this.state.playerMesh;
+        const d = this._windDirAt(t);
+        const p = (s + (pm ? pm.position.x * d.x + pm.position.z * d.z : 0)) * AnazhRealm.WIND_BOE.k;
+        return p - 2 * Math.PI * Math.floor(p / (2 * Math.PI));
+    }
+    // DER WIND IN DER GASSE (klima-kontinent, Karte 2 planet.kopplung.stadtklima#1): die Häuser jeder geladenen Siedlung sind
+    // Rauigkeit und Kanal des EINEN Winds (fachwerk `gassenWind`: v = κ·(d·e)·e + (1 − κ)·d, κ aus H/W der Schlucht). Die Siedlungen
+    // liest die EINE Stelle, an der die Welt sie je Sitzung kennt (`_bewohnerSiedlungen`, Plan und Ort); ihr Netz der Schluchten
+    // entsteht einmal je Plan (fachwerk `gassenNetz`, gemerkt am Eintrag, neu mit einem neuen Plan) — die Frage baut nichts.
+    // Liefert {x, z, f, kappa}: die Richtung, den Faktor der Stärke und das Gewicht; neben jeder Gasse genau (d.x, d.z) und 1.
+    _gassenWind(x, z, d) {
+        const o = this._gassenAus || (this._gassenAus = {});
+        o.x = d.x;
+        o.z = d.z;
+        o.f = 1;
+        o.kappa = 0;
+        const B = this._bewohnerSiedlungen;
+        if (!B || !B.size) return o;
+        const FC = globalThis.__fachwerkCore;
+        if (!FC || typeof FC.gassenNetz !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:gassenNetz");
+        for (const Si of B.values()) {
+            // ein gemeldeter Nachbar hat keine Gassen, die den Wind lenken (die schlafende Kachel trägt die Massen ihrer Lose)
+            if (Si.gemeldet && !Si.schlaeft) continue;
+            // ein Eintrag ohne Plan wirft im Kern beim Namen (`gassenNetz`: „der Plan trägt roads und slots nicht“) — nie ein
+            // ungebautes Netz, das `undefined` an `gassenWind` reicht (diag-takt T11, CI 45320194071: „reading 'box'“)
+            if (!Si.gassen || Si.gassenPlan !== Si.plan) {
+                Si.gassen = FC.gassenNetz(Si.plan);
+                Si.gassenPlan = Si.plan;
+            }
+            FC.gassenWind(Si.gassen, x - Si.ox, z - Si.oz, d.x, d.z, o);
+            if (o.kappa > 0) return o;
+        }
+        return o;
+    }
+    // DER WIND AM RAUCH (wetter-am-ort): der EINE Wind am Ort (`_windAt`: Richtung, Feld am Ort, Form, Böe) in der Höhe h über
+    // Grund — sein Betrag über das Profil des Kerns (phyto-core `windProfil`, Hellmann: der Wind am Ort gilt in 10 m). `grund`:
+    // der Wind am Boden, den der Leser schon fragte (der Brand je Zelle und Bild); `aus` wird gefüllt statt neu gebaut. Bis
+    // wetter-am-ort zog jeder Rauch in jeder Höhe mit dem Wind am Boden. Leser: die Fahne des Brands, der Rauch der Kamine, der
+    // Staub der Druckwelle.
+    _rauchWindAt(x, z, t, h, grund, aus) {
+        const w = grund || this._windAt(x, z, t, aus);
+        const o = aus || (grund ? {} : w);
+        if (o !== w) Object.assign(o, w);
+        o.ms = w.ms * globalThis.__phytoCore.windProfil(h);
+        return o;
     }
     // DAS WIEGEN AM ORT auf der CPU (haar.K3): derselbe Versatz wie `_windSwayOffset` (WIND_WIEGEN: längs des Winds
     // sin(t·takt + 2π·ν) · laengs, quer cos(t·takt·quer + 2π·fract(256·ν))), die Weite Stärke × WEATHER_WIND_AMP × Böe des EINEN
@@ -655,14 +763,23 @@ class AnazhRealm_stoff_material {
     // Idempotent (setGroup ist ein Setter); ohne renderGroup-Export byte-alt. ═══
     // DER WIND-SATZ (EINE Stelle legt ihn an): Wind-Uhr, Wind-Stärke und die Richtung des aktiven Körpers (`uSunDir`,
     // Sonne oder Mond — `_dayNightApplyDirectionalLight` schreibt sie mit dem Richtlicht). Gras (Gegenlicht) und Boden
-    // (Gegenlicht-Glanz, die Zuwendung des Schattens) lesen ihn; er reist als EIN renderGroup-Buffer.
+    // (Gegenlicht-Glanz, die Zuwendung des Schattens) lesen ihn; er reist als EIN renderGroup-Buffer. DIE WETTERSEITE
+    // (`uWetterVon`, Welt-Einheitsvektor): woher die Fronten kommen — gegen ihren Zug (`_alterWind`, phyto-core `windGrund`:
+    // derselbe Wind, mit dem das Alter Silber, Algen und Moos an die Wetterseite legt, `_alterLage`), je Saat einmal gestellt
+    // (`_loopRender`); der Gefüge-Stoff wäscht dort (`_gefuegeStoff`). Eine Bühne ohne Welt trägt kein Wetter (0: der Term ist
+    // mittelfrei). Bis front-stoff kam das Wetter des Stoffs fest aus West-Südwest (fachwerk `GEFUEGE_GESETZ.wetterVon`,
+    // „Mitteleuropa“), das des Alters aus dem Wind der Saat — an stadt-voll (Zug nach NNO) wusch der Stoff die WSW-Seite, das
+    // Alter begrünte die NNW-Seite: zwei Wetterseiten an einem Haus.
     _windUniformsEnsure() {
         if (!this.state.windUniforms) {
             const { uniform } = THREE.TSL;
             this.state.windUniforms = this._uniformHeimatTeilen({
                 uWindTime: uniform(0.0),
+                // die Phase der Böe k·s(t) (`_boePhase`, Taylor): die Böe zieht mit dem Wind, nie mit der Uhr allein
+                uBoePhase: uniform(0.0),
                 uWindStrength: uniform(0.12),
                 uSunDir: uniform(new THREE.Vector3(1, 1, 1).normalize()),
+                uWetterVon: uniform(new THREE.Vector3(0, 0, 0)),
             });
         }
         return this.state.windUniforms;
@@ -804,17 +921,12 @@ class AnazhRealm_stoff_material {
                     ? this.state.atmosphere.colorVar
                     : 1.0
             ),
-            // Multi-Klassen-Geologie-Regler (render-only; 0 = aus → reiner Biom-Albedo): `geoRock` = Fels/Geröll
-            // an der Steile, `geoMoss` = Moos auf flach+feucht.
+            // Geologie-Regler (render-only; 0 = aus → reiner Biom-Albedo): `geoRock` = Fels/Geröll an der Steile (das Moos
+            // ist Gesetz im Vertex, boden#1 — kein Regler).
             //   anazhRealm.state.atmoUniforms.geoRock.value = 0
             geoRock: TSL.uniform(
                 this.state.atmosphere && Number.isFinite(this.state.atmosphere.geoRock)
                     ? this.state.atmosphere.geoRock
-                    : 1.0
-            ),
-            geoMoss: TSL.uniform(
-                this.state.atmosphere && Number.isFinite(this.state.atmosphere.geoMoss)
-                    ? this.state.atmosphere.geoMoss
                     : 1.0
             ),
             // Cross-LOD-Geomorph-Stärke: wie stark Boundary-Vertices eines feinen Chunks an die grobe Nachbar-
@@ -852,6 +964,12 @@ class AnazhRealm_stoff_material {
             schirmJeSzene: TSL.uniform(1).setName("schirmJeSzene"),
             // DIE NÄSSE DER WELT (wetter.K2, EIN Schreiber `_naesseTakt`) und der Dach-Pool ihrer Himmels-Sicht (`_dachTakt`)
             naesse: TSL.uniform(0),
+            // DIE NÄSSE AM ORT (stadtklima#1, `_naesseOrtKnoten`): der Trocken-Weg der Welt (`_naesseWeg`, trocken weit über 1), die
+            // Richtung zur Sonne (xyz) mit dem Anteil der Trocken-Rate im vollen Schatten (w, `_trockenAnteil`) und die Hülle des
+            // Schattens der Plätze (min x, min z, max x, max z) — EIN Schreiber `_naesseTakt`
+            naesseWeg: TSL.uniform(1e3),
+            schattenSonne: TSL.uniform(new THREE.Vector4(0, -1, 0, 1)),
+            schattenHuelle: TSL.uniform(new THREE.Vector4(1, 1, -1, -1)),
             // die Stärke des Regens (das Wetter-Feld `rain`, 0 ohne Regen): die Tropfen-Ringe der Pfütze (`_pfuetzeKnoten`)
             regen: TSL.uniform(0),
             dachLage: Array.from({ length: AnazhRealm.NAESSE.dachPlaetze }, () =>
@@ -1878,7 +1996,7 @@ class AnazhRealm_stoff_material {
                                             t: _wu.uWindTime,
                                             U: _wu.uWindStrength.div(AnazhRealm.WEATHER_WIND_AMP),
                                             g: _Ta
-                                                .sin(_wu.uWindTime.mul(_WB.omega).sub(_ortK.mul(_WB.k)))
+                                                .sin(_wu.uBoePhase.sub(_ortK.mul(_WB.k)))
                                                 .mul(_WB.amp)
                                                 .add(_WB.mitte),
                                             f0: this._karteWindDelta()
@@ -2284,8 +2402,10 @@ class AnazhRealm_stoff_material {
             if (licht) {
                 const glut = atmo.lichtGlut[licht];
                 if (!glut) throw new Error(`_leuchtStoff: das Licht-Datum „${licht}“ fehlt im Leuchtquellen-Gesetz`);
-                // die Leuchtdichte des Datums steht im Bild: ein durchsichtiges Glas mischt sein Fragment mit seiner Deckkraft
-                // (0,42) — ohne die Teilung trüge das Fenster 42 % seiner cd/m². DAS GLAS EINER LEUCHTE (nacht-lichter, Datum mit
+                // die Leuchtdichte des Datums steht GANZ im Bild: das Gesetz der Scheibe (`__weltLicht.scheibe`) teilt das
+                // Fragment durch seine Blende — bis fahrzeug-gestalt teilte hier jedes Datum durch die Deckkraft (0,42), und im
+                // Bau-Satz (Deckkraft je Ecke, `materialOpacity` 1) trug das Fenster 42 % seiner cd/m². Ein Datum an einem Stoff,
+                // der keine Scheibe ist, bricht laut. DAS GLAS EINER LEUCHTE (nacht-lichter, Datum mit
                 // `glasStreu`): die Glut ist seine Leuchtdichte je Luma der Vertex-Farbe (`_leuchtFlaeche`), die Ecke trägt im Ton
                 // die Bestrahlung ihrer Flamme (fachwerk `laterneGlasTon`) — die Scheibe ist in der Mitte hell, an der Ecke 3 EV
                 // dunkler. Bis hier stand der Kopf flach in 640 cd/m² (nachts das Glas als ein Fleck Orange).
@@ -2294,7 +2414,11 @@ class AnazhRealm_stoff_material {
                     LGl && LGl.glasStreu > 0
                         ? glut.mul(Te.dot(Te.attribute("color", "vec3"), Te.vec3(0.2126, 0.7152, 0.0722)))
                         : glut;
-                em = em.add(jeEcke.div(Te.materialOpacity));
+                if (!mat.userData.scheibe)
+                    throw new Error(
+                        `_leuchtStoff: das Licht-Datum „${licht}“ an einem Stoff, der keine Scheibe ist (Seh-Klasse glas, Deckkraft < 1)`
+                    );
+                em = em.add(jeEcke);
             }
             knoten[fach] = em.add(this._lichtPoolTerm(Te, atmo, himmel || null, !!fern));
         }
@@ -2321,8 +2445,8 @@ class AnazhRealm_stoff_material {
         const karte = this._naesseKnoten || (this._naesseKnoten = new Map());
         if (!karte.has(schluessel)) {
             const farbe = mat.colorNode || T.vec4(T.materialColor, 1);
-            const w = this._ensureAtmoUniforms()
-                .naesse.mul(this._naesseHimmel(T))
+            const w = this._naesseOrtKnoten(T) // der Film am Ort (stadtklima#1): im Schatten der Häuser nass länger
+                .mul(this._naesseHimmel(T))
                 .mul(himmel ? T.float(poren).mul(himmel) : T.float(poren));
             const A = { k: (n) => T.float(n), mul: (a, b) => a.mul(b), sub: (a, b) => a.sub(b), mix: T.mix };
             const n = AnazhRealm._naesseGesetz(
@@ -2363,7 +2487,8 @@ class AnazhRealm_stoff_material {
             ecke: (x) => T.varying(x),
         };
         const nah = T.float(1).sub(T.smoothstep(P.fernM[0], P.fernM[1], B.abstand));
-        const deckung = AnazhRealm._pfuetzeGesetz(A, B.mulde, U.naesse, nah)
+        // der Film AM ORT (stadtklima#1, `_naesseOrtKnoten`): im Schatten der Häuser trocknet die Pfütze später
+        const deckung = AnazhRealm._pfuetzeGesetz(A, B.mulde, this._naesseOrtKnoten(T), nah)
             .deckung.mul(B.himmel)
             .mul(this._naesseHimmel(T));
         const W = P.welle;
@@ -2445,7 +2570,11 @@ class AnazhRealm_stoff_material {
         const p = T.positionWorld;
         // die trockene Welt zahlt den Pool nie: r184s select schreibt ein if/else, die Bedingung liest den Welt-Ort (EINE
         // Variable je Programm, wie die Bedingung des Licht-Pools); trocken ist das Gewicht ohnehin 0
-        const nass = U.naesse.greaterThan(0).and(p.y.greaterThan(-1e9));
+        // … und solange der Schatten der Häuser noch nass ist (stadtklima#1: die Nässe am Ort, `_naesseOrtKnoten`)
+        const nass = U.naesse
+            .greaterThan(0)
+            .or(U.naesseWeg.mul(U.schattenSonne.w).lessThan(1))
+            .and(p.y.greaterThan(-1e9));
         this._naesseHimmelK = T.select(nass, this._offenerHimmel(T, p), T.float(0));
         return this._naesseHimmelK;
     }
@@ -2638,6 +2767,54 @@ class AnazhRealm_stoff_material {
             .mul(met.oneMinus())
             .mul(1 / Math.PI)
             .add(glanz); // r184 BRDF_Lambert + GGX
+    }
+
+    // DER GLANZ DES PIXELS (w28-funkeln; Kaplanyan & Hoffman 2016, „Filtering Distributions of Normals for Shading
+    // Antialiasing“): ein Pixel sieht nicht EINE Normale, sondern ihre Verteilung über seine Fläche — schwankt die Normale des
+    // Stoffs unter dem Pixel (Mikro-Relief, Fels, Kopfstein, Fase, Karte, Halm), trägt er das Mittel vieler Glanz-Lappen, nie den
+    // EINEN scharfen Lappen seiner Mitte. Die Rauheit des Pixels: α² ← α² + min(2σ², κ), σ² = `GLANZ_FILTER.sigma2` ·
+    // (|∂N/∂x|² + |∂N/∂y|²) auf der Normale, die der Stoff schattiert (r184 `normalView`: die Normale nach `normalNode`), κ =
+    // `GLANZ_FILTER.kappa`; r184 rechnet α = Rauheit², also Rauheit = (α² + Kern)^¼. r184 trägt den Leser nur für die
+    // GEOMETRIE (`getGeometryRoughness`: max |∂N/∂x|, |∂N/∂y| der Geometrie-Normale, `normalViewGeometry`) — das Detail des
+    // `normalNode` sah es nie: der Stein funkelte weiß (die Sonne) und himmelblau (der Himmel) je Pixel (Koordinator 26.11.,
+    // `bild:dorf@0.42` buendel-dorf 65010917, der Fels-Hang). Ein Stoff ohne Detail (kein `normalNode`, oder die Geometrie-Normale
+    // selbst) bleibt r184s. Der Graph je Rauheits-Quelle EINMAL (geteilte Graphen bleiben geteilt, `_graphTeilen`); ein Klon, der
+    // die gefilterte Rauheit schon trägt, filtert nie zweimal (`aus`); die Lichter des Pools lesen dieselbe Rauheit
+    // (`_punktLichtBrdf`: `roughness`). Der EINE Rufer: die Erst-Zeichnung (`_renderObjectDirect`), VOR dem Render-Objekt — sein
+    // Bau-Schlüssel trägt die Rauheit, die er baut (gate:kamera-treue (i)). Linse: gate:kamera-treue (l).
+    _glanzFilter(mat) {
+        if (!mat || mat._anazhGlanz !== undefined) return mat;
+        const T = THREE.TSL;
+        mat._anazhGlanz =
+            mat.isMeshStandardNodeMaterial === true && !!mat.normalNode && mat.normalNode !== T.normalViewGeometry;
+        if (!mat._anazhGlanz) return mat;
+        const quelle = mat.roughnessNode || null;
+        const G = (this._glanzGraphen ||= { je: new WeakMap(), aus: new WeakSet(), ohne: null });
+        if (quelle && G.aus.has(quelle)) return mat;
+        let r = quelle ? G.je.get(quelle) : G.ohne;
+        if (!r) {
+            const F = AnazhRealm.GLANZ_FILTER;
+            const [dx, dy] = [T.normalView.dFdx(), T.normalView.dFdy()];
+            const kern = dx
+                .dot(dx)
+                .add(dy.dot(dy))
+                .mul(2 * F.sigma2)
+                .min(F.kappa);
+            // die Rauheit als float gefasst: r184 deklariert `materialRoughness.pow2()` sonst als Variable vom Typ `null`
+            // (ungültiges WGSL, die Pipeline des Stoffs fiele — Konsum-Probe 26.11., swiftshader)
+            r = T.float(quelle || T.materialRoughness)
+                .pow2()
+                .pow2()
+                .add(kern)
+                .min(1.0)
+                .sqrt()
+                .sqrt();
+            G.aus.add(r);
+            if (quelle) G.je.set(quelle, r);
+            else G.ohne = r;
+        }
+        mat.roughnessNode = r;
+        return mat;
     }
 
     // DER RAUSCH-ATLAS (Welle G, der Boden-Stoff): das RAUSCH-GESETZ als EINE Textur, gelesen von zwei Knoten-Bauern, die
@@ -3271,9 +3448,17 @@ class AnazhRealm_stoff_material {
             // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt — das Gewicht trägt der Vertex (`aSchutt`, `_felsStoff`
             // aus gelaende-core `hoehe(…, aus).schutt`), nie die Steile der Masche: bis zur Nachbesserung 2 lag er ab 28° auf
             // jedem Hang (der grüne Hügel grau, der 42°-Dorfhang zu 85 % Schutt), und das 28°–34°-Band streifte die 30°-Rampe in
-            // den Reihen des Netzes. Die Ferne trägt das Mittel des Schutts in ihrer Farbe (`_fernSchutt`, dasselbe Gesetz).
-            const _screeW = felsImVertex ? this._bodenStufenKnoten().schutt : _T.float(0);
+            // den Reihen des Netzes. Die Ferne trägt den Schutt in ihrer Farbe (voxel-worker `fernFelsStoff`: gelaende-core
+            // `felsStoffPunkt` mit `fern`, dasselbe Gesetz wie der Vertex der Nähe).
             const _gRock = au && au.geoRock ? au.geoRock : _T.float(1.0);
+            // DER HANG-SCHUTT DER FERNE (boden#1): der Chunk legt den Schutt des Steilen als Flecken, deren Mittel der Anteil IST
+            // (gelaende-core `hangSchutt` im Vertex, `aSchutt`); die Ferne trägt keine Flecken, nur dieses Mittel nach DERSELBEN
+            // Kurve der Steile (`HANG_SCHUTT_ST`, 30° … 50°) über dem Fels — so trägt der Hang hinter dem Ring der Chunks denselben Ton.
+            const _HS = globalThis.__gelaendeCore.HANG_SCHUTT_ST;
+            const _hangFern = felsImVertex
+                ? _T.float(0)
+                : _T.smoothstep(_T.float(_HS[0]), _T.float(_HS[1]), _steep).mul(_T.float(1).sub(_rockW));
+            const _screeW = felsImVertex ? this._bodenStufenKnoten().schutt : _hangFern.mul(G.schutt);
             // DER FELS-STOFF (K17, gelaende-core `FELS`): wo das Netz den Fels trägt (der Chunk-Boden, `felsImVertex`),
             // IST die Vertex-Farbe der Fels — `_felsStoff` hat Pakete, Rinde, Mulden, Flechte und Moos aus dem Gesetz
             // aufgelegt und trägt die Mittel dessen, was die Masche nicht trägt (`felsMittelWerte`); die Ferne (Fern-Ring)
@@ -3295,22 +3480,51 @@ class AnazhRealm_stoff_material {
             const _O = AnazhRealm._felsRechenwerkTSL(_T, _ra.raum);
             const _camD = wp.sub(_T.cameraPosition).length();
             const _nahB = _T.float(1).sub(_T.smoothstep(FF.fern[0], FF.fern[1], _camD));
-            const _nahF = _T.float(1).sub(_T.smoothstep(FF.fugeFern[0], FF.fugeFern[1], _camD));
             const _pxM = _camD
                 .mul(2)
                 .div(_T.cameraProjectionMatrix.element(1).y.mul(_T.screenSize.y))
                 .mul(this._ensureAtmoUniforms().schirmJeSzene);
             const _kornSicht = _T.smoothstep(1.5, 4, _T.float(FS.gesetz.geroell.korn).div(_pxM));
-            const _gate = _rockW.add(_screeW).mul(_gRock);
+            // DIE KANTE NACH IHREN PIXELN (w28-funkeln): die Kante der Fuge ist 0,08 m (die helle Oberkante `rand`) und 0,1 m (die
+            // dunkle Kehle `kehle`) hoch — sie fällt nach DERSELBEN Regel wie das Korn auf ihr Mittel 1 (unter 1,5 … 4 Pixeln der
+            // schmaleren; 75°, 1080 Zeilen: voll bis 14 m, fort ab 38 m), `fugeFern` bleibt die Grenze des Zweigs. Bis hier blendete
+            // sie nur nach Metern (30 … 80 m): dort ist ein Pixel 0,04 … 0,11 m, die Kante 0,7 … 1,9 Pixel — ein Pixel trug sie ganz,
+            // hell oder dunkel je Pixel: 0,26 % des Hangs sprangen um > 0,25 Luma gegen ihre acht Nachbarn (65010917
+            // `bild:dorf@0.42`, 238 von 446 dunkel: kein Glanz). Linse: gate:hoehlen-sicht (f).
+            const _kanteSicht = _T.smoothstep(1.5, 4, _T.float(Math.min(FS.gesetz.rand, FS.gesetz.kehle)).div(_pxM));
+            _kanteSicht._anazhPixelSicht = "kante";
+            const _nahF = _T
+                .float(1)
+                .sub(_T.smoothstep(FF.fugeFern[0], FF.fugeFern[1], _camD))
+                .mul(_kanteSicht);
+            // der Fein-Term läuft nur am Chunk (das Korn der Ferne ist ihr Mittel `schuttMittel`, kein Zweig für den Hang-Schutt der Ferne)
+            const _gate = _rockW.add(felsImVertex ? _screeW : _T.float(0)).mul(_gRock);
             // DIE FELS-FUNKTION (K17-3): das Gesetz rechnet in EINER WGSL-Funktion (`felsFein`), ihre Wiederholungen als Schleifen
             // (gelaende-core `falte`: die neun Zellen des Schutts, die vier Bank-Grenzen) und die Ziehung als EINE Funktion
             // (`felsZufall`) — ausgeschrieben stand jede Ziehung 78-mal im Boden-Programm (96 050 → 149 521 Zeichen WGSL), und
             // swiftshader übersetzte sie vor dem ersten Bild. Die Welle liest der Graph (EINE Probe im Rausch-Atlas, `felsWelle`)
             // und reicht sie hinein; der Aufruf steht im Zweig (die Wiese zahlt ihn nicht).
-            const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z);
+            // DIE GEOLOGIE DER LAGE (Karte 2 planet.geologie.gebirge#1): Streichen, Einfallen und Faltung der Bänke sind Gesetz des
+            // Orts (gelaende-core `felsGeologie`) — fünf Uniforms, je Bild aus der Lage der Welt gelesen (gemerkt je Erbgut); der
+            // Vertex (`felsStoff`) liest dieselbe Geologie. Die Heimat trägt `FELS_GEO_HEIMAT` (Faltung 0: dieselbe Fläche).
+            const _geoU = (f) =>
+                _T
+                    .uniform(f(GK.felsGeologie(this._gelaende())))
+                    .onRenderUpdate(() => f(GK.felsGeologie(this._gelaende())));
+            const _geo = {
+                te: _geoU((g) => g.te),
+                cs: _geoU((g) => g.cs),
+                sn: _geoU((g) => g.sn),
+                amp: _geoU((g) => g.amp),
+                k: _geoU((g) => g.k),
+            };
+            // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
+            // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
+            // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
+            const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
-                .Fn(([x, y, z, w]) => {
-                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w);
+                .Fn(([x, y, z, w, te, cs, sn, amp, k]) => {
+                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, { te, cs, sn, amp, k });
                     return _T.vec3(_f.bank, _f.kante, GK.schuttKorn(_O, x, z));
                 })
                 .setLayout({
@@ -3321,9 +3535,17 @@ class AnazhRealm_stoff_material {
                         { name: "y", type: "float" },
                         { name: "z", type: "float" },
                         { name: "w", type: "float" },
+                        { name: "te", type: "float" },
+                        { name: "cs", type: "float" },
+                        { name: "sn", type: "float" },
+                        { name: "amp", type: "float" },
+                        { name: "k", type: "float" },
                     ],
                 });
-            const _feinV = AnazhRealm._zweigTSL(_T)(_felsFn(wp.x, wp.y, wp.z, _welle), _gate);
+            const _feinV = AnazhRealm._zweigTSL(_T)(
+                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
+                _gate
+            );
             const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
             const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
             const _rockCol = _felsGrund.mul(_fein);
@@ -3333,7 +3555,12 @@ class AnazhRealm_stoff_material {
             // kein eigenes Korn — mit dem Gewicht des Tons (0,85) fehlte dem Hang ein Sechstel seiner Streuung.
             const _kornFern = _T.mix(_T.float(GK.schuttMittel()), _feinV.z, _kornSicht);
             const _kornW = _screeW.div(G.schutt).clamp(0, 1).mul(_gRock);
-            let _out = albedo.mul(_T.mix(_T.float(1), _kornFern, _kornW));
+            // der Schutt des Steilen der Ferne (`_hangFern`): der Ton des Stoffs mit seinem Gewicht und das Mittel seines Korns —
+            // den Schutt des Schicht-Gesetzes, den Fächer und den Anschnitt trägt der Fern-Vertex (`felsStoffPunkt` mit `fern`)
+            const _grund = felsImVertex
+                ? albedo
+                : _T.mix(albedo, _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]), _screeW.mul(_gRock));
+            let _out = _grund.mul(_T.mix(_T.float(1), _kornFern, _kornW));
             _out = _T.mix(_out, _rockCol, _rockW.mul(_gRock));
             // Moos + Ton/Korn/Kavität aus dem EINEN Substanz-Kern (wie Werke + Rinde); die Geologie-Basis
             // (Fels/Geröll) bleibt terrain-eigen. objectLocal:false (absolute Welt-Höhe). Feucht-/Grün-Treiber
@@ -3370,8 +3597,11 @@ class AnazhRealm_stoff_material {
             const _lum2 = _out.x.mul(0.3).add(_out.y.mul(0.59)).add(_out.z.mul(0.11));
             const _green = _T.smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), _g2.sub(_rb2));
             const _damp = _T.float(1.0).sub(_T.smoothstep(_T.float(G.mossDampLo), _T.float(G.mossDampHi), _lum2));
-            const _gMoss = au && au.geoMoss ? au.geoMoss : _T.float(1.0);
-            const _mossDrive = _green.mul(_damp).mul(_gMoss).mul(_T.float(G.mossMax));
+            // DAS MOOS IST GESETZ (boden#1): der Vertex trägt es — am Chunk `felsStoff`, im Fern-Ring `felsStoffPunkt` mit `fern`
+            // (gelaende-core `moosDeckung`: Feuchte, Klima, Schatten, Steile; fern das Mittel des Flecks). Der Shader legt kein
+            // zweites: bis zur Naht-Messung trug die Ferne hier einen Zwilling aus Grün × Dunkel (`geoMoss` · `mossMax`), an 13 von
+            // 29 Posen eine Naht des Mooses an der Grenze Chunk ↔ Ring.
+            const _mossDrive = _T.float(0);
             // Feuchte-Glanz: eine nasse, KAHLE Niederung (damp hoch, nicht grün) glänzt (niedrigere Rauheit);
             // Moos bleibt matt. Aus DEMSELBEN Feld, das das Moos treibt.
             // DIE ASCHE IST TROCKENES PULVER (w28-brand-bild, `roughOut.asche` aus `_wegeBodenFarbe`): dunkel und nicht grün las
@@ -4084,6 +4314,12 @@ AnazhRealm.NAESSE = Object.freeze({
     dachUmkreisM: 64,
     dachSchrittM: 4,
     dachArten: Object.freeze(["marktstand", "brunnen", "gate"]),
+    // DAS HIMMELSLICHT IM SCHATTEN (stadtklima#1, `_trockenAnteil`): der Anteil der diffusen Strahlung an der Global-Strahlung
+    // unter klarem Himmel — im Schatten trägt der Strahlungs-Term der Verdunstung (Penman 1948) nur ihn. Klar 0,15–0,25 (Liu &
+    // Jordan 1960, Solar Energy 4:1; Erbs, Klein & Duffie 1982: k_d ≈ 0,165 über k_T 0,8): 0,2.
+    diffus: 0.2,
+    wurfUnterM: 20, // die Hülle des Schattens: so tief unter dem Auge kann der Boden liegen, der den Wurf empfängt
+    wurfM: 120, // … und höchstens so lang ist der Wurf (die tief stehende Sonne)
 });
 // DIE PFÜTZE (wetter.K2, `_pfuetzeGesetz`, `_pfuetzeKnoten`): der Regen steht in den Mulden des Gesetzes (gelaende-core
 // `muldeEcken`, die Tiefe m in Einheiten von `MULDE.tiefeM` je Vertex des Bodens). Der Film der Welt (die EINE Nässe) hebt das
@@ -4147,6 +4383,10 @@ AnazhRealm.GRAS_BEND_CREATURE_DIST_SQ = 324;
 // Charakter des Grases). Die Weite selbst ist der EINE Wind am Ort (`_windAt`); bis w20-boee-bild lief die Phase mit `raum` 0,35
 // je Meter als zweite Welle über die Wiese.
 AnazhRealm.WIND_WIEGEN = Object.freeze({ takt: 1.7, quer: 0.7, laengs: 1.5 });
+// DER GLANZ DES PIXELS (`_glanzFilter`, Kaplanyan & Hoffman 2016 §4): `sigma2` die Varianz des Pixel-Filters am Schirm (die Box
+// eines Pixels, ¼), `kappa` die Decke des Zuschlags auf α² (0,18 — darüber verlöre ein Stoff im streifenden Blick seinen Glanz
+// ganz; Filament wählt 0,15 / 0,2, Kaplanyan 0,25 / 0,18).
+AnazhRealm.GLANZ_FILTER = Object.freeze({ sigma2: 0.25, kappa: 0.18 });
 // DAS GLIMMEN (licht-eine-skala P8): die Leuchtdichte eines Stoffs der vollen Glimm-Achse in cd/m² (`_materialFor`) — HYPOTHESE
 // 0,1–1 cd/m² (der Koordinator; Biolumineszenz und nachleuchtende Farbe liegen bei 0,001–1), hier der obere Rand des Bands.
 AnazhRealm.GLIMMEN_CD_M2 = 1;

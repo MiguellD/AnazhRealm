@@ -1,0 +1,34 @@
+Stations-KANDIDAT der Bahn wurf-mit-luft — k2-same.js, Leiter same.physik.flug, Teil S3 (Diff: k2-same.diff gegen origin/punkte-maschine
+0e477803 meisterkarte-quelle/punkte/stationen/k2-same.js, roh gelesen am 27.11., byte-gleich mit ef9638dd, wo der Kandidat S2 steht).
+Kein Soll, kein Richter-Text, kein Umfang geändert; Soll S3 wörtlich: tauch_abw_pct ≤ 5 („Tauchtiefe = Dichteverhältnis ±5 %“).
+
+WARUM: S3 war eine feste Leser-Zeile („Auftrieb am freien Körper: der Löser liest kein Wasser“). Der Löser trägt jetzt das Wasser
+(stamm/koerper-frei.js `_freiWasserPacken` · `_freiZellen` · `_freiAuftrieb`: Archimedes je Zelle der Hülle gegen den Spiegel der EINEN
+Wasser-Wahrheit `_koerperWasser`, ρ aus der Zeile wasser der Stoff-Tafel) — die Station braucht einen Rumpf, der das misst.
+
+DER RUMPF `tauch`: der Ort ist der nächste benannte See des Gelände-Gesetzes um den Spieler (`__gelaendeCore.benannteSeen` über ±12 km,
+`_hydroFor` — ein See über dem Meer mit ≥ 16 Zellen, seine tiefste Zelle ohne Fluss), um sie im Ring stilles Wasser mit ≥ 1,5 m Säule
+(`_koerperWasser` an drei Punkten, `_waterFlowAt` null). Ein Holz-Würfel (ρ 720) und ein Eis-Würfel (ρ 917), je Kante 0,3 m, fallen als
+freie Körper aufrecht aus 0,2 m über dem Spiegel, 10 s Sim-Schritt (`_freiSchritt`, FIXED_DT); die Tauchtiefe (Spiegel − Unterkante)
+gemittelt über die letzten 4 s (vier Perioden des Tauchens) gegen ρ_Stoff / ρ_Wasser · Kante. Urteil: die größere Abweichung.
+Welt-Zeuge NEU je Sprosse: tauch_m ≥ 0,1 (die Tauchtiefe des Holz-Würfels — die Attrappe, die nicht rechnet, bleibt über dem Spiegel);
+weg_m der Leiter (die Flugweite des Steins) passt zum Tauchen nicht. `pfad` trägt zusätzlich stamm/wasser-zellen.js (`_wasserBildAt`, der
+Spiegel, den der Rumpf liest).
+
+GEMESSEN (Rumpf `tauch` wörtlich, Werkbank swiftshader):
+  main b3740dd5, Rumpf-Entwurf (See 1816/−6168, Säule 3,43 m): Holz 3,423 gegen 0,216 m, Eis 3,431 gegen 0,275 m — beide auf dem Grund
+                                       → tauch_abw_pct 1484,9 — die Station selbst: „ROT Leser fehlt“.
+  Kopf wurf-mit-luft (Schnitt), KANDIDAT (See 552/5160, Säule 8 m): Holz 0,215 gegen 0,216 m (0,35 %), Eis 0,280 gegen 0,275 m (1,79 %)
+                                       → tauch_abw_pct 1,79 → GRÜN; am See 1816/−6168 dieselben Zahlen.
+  Mutante Löser ohne Wasser (`_freiWasserPacken`: 44 leer): Holz und Eis 8,004 m auf dem Grund → tauch_abw_pct 3605,56 → ROT.
+  Dauer des Rumpfs: 0,3 s mit der Suche des Sees.
+
+NICHT GEÄNDERT, aber veraltet (Leser der Sprossen 4–5, ihre Sache): der Text `ohneLuft` („nur Schwere, Kontakt und Reibung :421“) und S5
+(„der Löser liest das EINE Wind-Feld nicht“).
+
+DER RICHTER DER KARTE ist zweiteilig: „Tauchtiefe = Dichteverhältnis ±5 %; Segelboot fährt am Wind, nicht gegen ihn (Polar-Form)“. Das
+Soll S3 misst nur die Tauchtiefe; das Segel ist im Code nicht vorhanden (kein Gesetz des Segels — nur das Flattern des Tuchs,
+`_animateCompoundMotion`) und bleibt in flug#3 offen benannt, ohne Soll-Zeile (ein neues Soll setzt nur der Schöpfer).
+
+WÄNDE: `node punkte.cjs liste` NICHT gefahren — der Zweig punkte-maschine ist in der Wolke nicht holbar; `node --check` des Kandidaten
+grün; die Leiter misst in ≤ 40 s (S1 + S2 + S3 Rumpf < 0,7 s); kein Fächer.

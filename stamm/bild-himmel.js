@@ -1030,6 +1030,9 @@ class AnazhRealm_bild_himmel {
         this.state.seasonUniforms = {
             uSeasonMul: TSL.uniform(new THREE.Color(1, 1, 1)),
             uLaubPraesenz: TSL.uniform(new THREE.Vector3(1, 1, 1)),
+            // die Wärme des Jahrs (`_laubJahr`: x die Grünland-Temperatursumme, y das Laub des Herbsts) — der Stoff rechnet daraus
+            // das Laub und die Blüte JE ART (`_jahrLage`, phyto-core `laubImJahr` · `bluehImJahr`)
+            uLaubJahr: TSL.uniform(new THREE.Vector2(1000, 1)),
         };
         // UNIFORM-HEIMAT (Review-Riss F1, 19.07.): _tickSeason mutiert je Frame,
         // das Gras-Material ist diät-behandelt — ohne renderGroup fröre jeder
@@ -1066,13 +1069,43 @@ class AnazhRealm_bild_himmel {
     // SAISON_GESETZ `ha`): z staucht jeden Halm der Wiese über seiner Wurzel, vor dem Wind — der Gras-Stoff der Nah-Wiese, ihre
     // Ferne (`_halmFerne`) und das Studio (`injectWind` uHalm) lesen dieselbe Zeile: Frühling 0,7, Sommer 1, Herbst 0,8, Winter
     // 0,35. Bis dahin stand die Winter-Wiese in voller Höhe, orange getönt (LAI 2–10 m Winter 1,058 × Sommer, Radeon 8ef49bef).
-    _saisonPraesenz(phase, out) {
+    // DIE PHÄNOLOGIE JE ART (leben.pflanzen.jahreslauf#2, phyto-core PHAENO_GESETZ): `art` (die Spezies der Welt, `baum_eiche` …;
+    // ohne sie der Bestand) wählt die Schwellen ihres Laubs und ihrer Blüte; das Laub und die Blüte der Art steigen im Frühling
+    // mit der Grünland-Temperatursumme des Orts (`_laubJahr`), der Herbst ist das SAISON_GESETZ für jede Art. Bis jahreslauf#2
+    // trug jede Art EINE Kurve (die Stützen `pr` · `bl`): Hasel und Eiche trieben in derselben Woche aus (Rang 0).
+    _saisonPraesenz(phase, out, art) {
         const { a, b, k } = AnazhRealm._saisonLage(phase);
         if (!(Number.isFinite(a.ha) && Number.isFinite(b.ha))) AnazhRealm._kernPflichtBruch("terrain:SAISON_GESETZ.ha");
-        out.x = a.pr + (b.pr - a.pr) * k;
-        out.y = a.bl + (b.bl - a.bl) * k;
+        const P = globalThis.__phytoCore;
+        const J = this._laubJahr(phase);
+        const [F, Fb] = P.phaenoArt(art || P.PHAENO_GESETZ.bestand);
+        out.x = P.laubImJahr(P.WIND_ZAHLEN, J.g, F, J.herbst, J.w);
+        out.y = Fb < 0 ? a.bl + (b.bl - a.bl) * k : P.bluehImJahr(P.WIND_ZAHLEN, J.g, Fb);
         out.z = a.ha + (b.ha - a.ha) * k;
         return out;
+    }
+    // DIE WÄRME DES JAHRS (jahreslauf#2): die Grünland-Temperatursumme `g` zur Phase aus der EINEN Jahres-Welle der Luft des Orts
+    // (`_temperaturFeld` am Meer: Mittel und Jahres-Welle, die Kühlung der Höhe trägt der Ort nicht), das Laub des Herbsts `herbst`
+    // (SAISON_GESETZ `pr` zwischen der Mitte des Sommers und der des Winters, im Frühling 1) und die kahle Krone `w` (`pr` des
+    // Winters). Die Uniform `uLaubJahr` (x g, y herbst) trägt beides zum Stoff (`_jahrLage`), die Karte backt ihre Stufe damit.
+    _laubJahr(phase) {
+        const c = this._laubJahrStand;
+        const L = this._gelaende();
+        if (c && c.phase === phase && c.feld === this._temperaturFeld && c.ort === L.ort) return c.j;
+        const { SG, a, b, k } = AnazhRealm._saisonLage(phase);
+        const st = this.state;
+        const F = this._temperaturFeld(Number.isFinite(st.waterLevel) ? st.waterLevel : 0, 0);
+        const welle = { mittel: F.mittel, amp: F.jahr.amp, gipfel: F.jahr.gipfel, spaet: F.jahr.spaet };
+        const jt = L.ort && L.ort.klimaHeute && L.ort.klimaHeute.jahrTage;
+        const ring = (v) => ((v % 1) + 1) % 1;
+        const fruehling = ring(phase - 0.875) <= 0.5;
+        const j = {
+            g: globalThis.__phytoCore.gruenSumme(welle, phase, jt, 0.375, 0.875),
+            herbst: fruehling ? 1 : a.pr + (b.pr - a.pr) * k,
+            w: SG.stuetzen[3].pr,
+        };
+        this._laubJahrStand = { phase, feld: this._temperaturFeld, ort: L.ort, j };
+        return j;
     }
 
     // Die langsame Jahres-Uhr: treibt seasonPhase und leitet den Saison-Namen ab. Jeder Foundry-Körper ist Golden-Sommer
@@ -1103,6 +1136,10 @@ class AnazhRealm_bild_himmel {
         if (su && su.uSeasonMul && su.uSeasonMul.value) this._saisonMul(st.seasonPhase, su.uSeasonMul.value);
         if (su && su.uLaubPraesenz && su.uLaubPraesenz.value)
             this._saisonPraesenz(st.seasonPhase, su.uLaubPraesenz.value);
+        if (su && su.uLaubJahr && su.uLaubJahr.value) {
+            const J = this._laubJahr(st.seasonPhase);
+            su.uLaubJahr.value.set(J.g, J.herbst);
+        }
         st.season = this._seasonName(st.seasonPhase);
         this._saisonGemalt = { phase: st.seasonPhase, su };
         this._schneeTakt(); // die Schneegrenze folgt dem Pegel (stoffe.K3-2)
@@ -1156,6 +1193,9 @@ class AnazhRealm_bild_himmel {
         // der Anker des Jahrs zur Zeit des Worts (`uhr`, die Tat-Uhr seines Akts — beim Mitspieler dieselbe, feld.K2#2)
         const k = this._kalenderZeit(Number.isFinite(uhr) ? uhr : this.state.spielZeit);
         this._saisonAnker = { anker: phaseFor[key], k, phase: phaseFor[key] };
+        // die Deklination der Sonne sprang mit der Phase (`_sonnenBahn`): der Himmel malt neu, der Licht-Pool wählt neu
+        this._himmelSprung = true;
+        if (this._leuchtPool) this._leuchtPool.t = -Infinity;
         return true;
     }
     // ==================== WETTER: sichtbarer Regen ====================
@@ -1262,8 +1302,10 @@ class AnazhRealm_bild_himmel {
         // Übergang oder die Nässe sich ändern (`_regenRuht`); die Uhr der Nässe geht mit, damit das nächste Wort ab seinem Takt
         // benetzt. Bis feld.K3 rechnete er in jedem Bild Feld, Nässe und Pool
         // (gate:stand-takt RUHE-SIM, Mess-Wiese 60 s: 21 600 Rufe).
+        // (ein Sprung der Welt-Uhr — mehr als EIN Zug seit dem letzten Takt — weckt ihn: seine Tage tragen die Nässe-Dosis der Front)
         const ruht = this._regenRuht;
-        if (ruht && ruht.wort === st.weather && !st.weatherTransition && ruht.naesse === st.naesse) {
+        const sprung = st.spielZeit - this._naesseUhr > AnazhRealm.WETTER_ZUG_SEK;
+        if (ruht && ruht.wort === st.weather && !st.weatherTransition && ruht.naesse === st.naesse && !sprung) {
             this._naesseUhr = st.spielZeit;
             return;
         }
@@ -1272,7 +1314,11 @@ class AnazhRealm_bild_himmel {
         const wf = this._weatherFieldFor(st.weather);
         if (!(wf.rain > 0.01)) {
             if (this._rainSystem && this._rainSystem.mesh) this._rainSystem.mesh.visible = false;
-            if (st.naesse === 0 && !st.weatherTransition) this._regenRuht = { wort: st.weather, naesse: 0 };
+            // die Ruhe erst, wenn auch der Schatten der Häuser trocken ist (stadtklima#1, der Trocken-Weg × sein Anteil ≥ 1)
+            const U = st.atmoUniforms;
+            const schattenNass = U && U.naesseWeg && U.naesseWeg.value * U.schattenSonne.value.w < 1;
+            if (st.naesse === 0 && !st.weatherTransition && !schattenNass)
+                this._regenRuht = { wort: st.weather, naesse: 0 };
             return;
         }
         const sys = this._ensureRainSystem();
@@ -1313,7 +1359,7 @@ class AnazhRealm_bild_himmel {
     //   grenze      die Grenzgröße (die Sterne erscheinen, wie sie im Himmel erscheinen), linear zwischen den Ankern;
     //   daemmerung  1 im hellen Tag … 0 in astronomischer Nacht (im Maß der Grenzgröße): das Sternen-Licht leuchtet in ihrem Rest;
     //   tag         das Nacht-Auge der Post-Kette (mesopisch): 1 über dem Horizont (wo `nacht` beginnt), linear über die Höhe
-    //               der Sonne bis `BELICHTUNG.nachtGrad` auf 0 — es gleitet, wo die Nacht beginnt;
+    //               der Sonne bis zum letzten Anker (astronomische Nacht −18°) auf 0 — es gleitet, wo die Nacht beginnt;
     //   nacht       die Nacht der Zeitpläne (Leuchtquellen, Horizont der Körper, Klang): 0 über dem Horizont,
     //               1 ab −6° (die bürgerliche Dämmerung) — über dem Horizont tragen Sonne und Himmel allein (ferne.K4);
     //   hell        die Leuchtdichte des Tageshimmels relativ zum Mittag (0,045 Nacht … 1), die Blässe des Mondes liest sie.
@@ -1337,11 +1383,11 @@ class AnazhRealm_bild_himmel {
         // der Winkel der Sonne in Stufen (`_sonnenWinkel`): Licht, Schatten, Himmelskörper und Luft lesen dieselbe Richtung
         const angle = this._sonnenWinkel(t);
         const sunDir = this._dayNightSunDirection(angle);
-        // Mond-Richtung aus der EINEN Quelle: der Vollmond steht der Sonne gegenüber (`__weltLicht.mondRichtung` = −sunDir), sein
-        // Licht und sein Körper (`_updateCelestialBodies`) lesen dieselbe Richtung.
+        // Mond-Richtung aus der EINEN Quelle: der Mond auf seiner eigenen Bahn (`_dayNightMoonDirection`), sein Licht und sein
+        // Körper (`_updateCelestialBodies`) lesen dieselbe Richtung.
         // `lightDir` = der AKTIVE Himmelskörper (Sonne über dem Horizont, sonst Mond) → Richtlicht,
         // Wasser-Glitzer, Gras-Translucency; die Skybox behält sunDir (der Wolken-Glow ist Sonne).
-        const moonDir = sunDir.clone().negate();
+        const moonDir = this._dayNightMoonDirection(angle);
         const lightDir = sunDir.y >= 0 ? sunDir : moonDir;
         // DIE EINE TAG-ACHSE (S7): jeder Anwender liest dieselben Kanäle derselben Sonnenhöhe
         const achse = this._tagAchse(sunDir.y);
@@ -1352,7 +1398,11 @@ class AnazhRealm_bild_himmel {
         // der Raten-Drossel und an der Leine vorbei — und verwirft den Boden, den der Rückstrahl unter dem alten Licht maß.
         const sprung = this._himmelSprung === true;
         this._himmelSprung = false;
-        if (sprung) this._rueckstrahlSprung();
+        if (sprung) {
+            this._rueckstrahlSprung();
+            // auch das Gedächtnis des Bilds trägt das alte Licht: es beginnt mit dem nächsten Bild neu (`_traaReprojektion`)
+            this._lichtSprung = true;
+        }
         this._atmoTakt(sunDir, moonDir, tint, sprung);
         this._dayNightApplySkybox(tint);
         this._dayNightApplyStarField(achse, tint.skyMul);
@@ -1568,14 +1618,85 @@ class AnazhRealm_bild_himmel {
     // DIE RICHTUNG ZUR SONNE zum Winkel der Uhr: die EINE Sonnenbahn (`__weltLicht.sonnenRichtung`, die auch die Bühne der Studios
     // liest — bis w28-nacht-licht stand hier ihre Kopie)
     _dayNightSunDirection(angle) {
-        const [x, y, z] = __weltLicht.sonnenRichtung(angle);
+        const [x, y, z] = __weltLicht.sonnenRichtung(angle, this._sonnenBahn());
         return new THREE.Vector3(x, y, z);
+    }
+
+    // DIE RICHTUNG ZUM MOND zum Winkel der Uhr: dieselbe Bahn (`__weltLicht.mondRichtung` — seine eigene Lage aus der Zeit des
+    // Kosmos, topozentrisch); Licht, Luft, Belichtung und Körper lesen sie hier
+    _dayNightMoonDirection(angle) {
+        const [x, y, z] = __weltLicht.mondRichtung(angle, this._sonnenBahn());
+        return new THREE.Vector3(x, y, z);
+    }
+
+    // DIE PHASE DER SCHEIBE (Karte 2 planet.kosmos.systeme#1): die Sonne beleuchtet die Kugel des Monds, die Kamera sieht sie —
+    // Lommel–Seeliger (der Regolith streut einfach: L ∝ μ₀/(μ₀ + μ), μ₀ = n·Sonne, μ = n·Auge; Hapke 1981), auf den Vollmond
+    // geeicht (× 2: bei μ₀ = μ trägt jeder Punkt der Scheibe `mondCd`, die flache Scheibe des Vollmonds wie bis hier). Die Nacht-
+    // Seite trägt 0. Der Stoff des Monds (`init`, stamm/dirigent-ankunft.js) nimmt den Knoten → die Uniform der Sonne, die
+    // `_updateCelestialBodies` schreibt (die EINE Bahn, `_dayNightSunDirection`).
+    _mondPhase(stoff) {
+        const T = THREE.TSL;
+        const sonne = T.uniform(new THREE.Vector3(0, 1, 0));
+        const n = T.normalWorldGeometry;
+        const mu0 = T.max(T.dot(n, sonne), 0);
+        const mu = T.max(T.dot(n, T.cameraPosition.sub(T.positionWorld).normalize()), 1e-4);
+        stoff.colorNode = T.vec4(T.materialColor.mul(mu0.mul(2).div(mu0.add(mu))), 1);
+        return sonne;
+    }
+
+    // DIE BAHN DER SONNE JETZT (sonnenbahn, Meeus Kap. 13): die Breite der Welt auf ihrem Planeten — die Heimat am Anker
+    // (`_planetAnker`, im Planet-Faden gerechnet), eine Reise-Welt am Ort ihres Teils (`ort.teil.breite`, Grad) —, der Körper des
+    // Planeten (Schiefe und Drehsinn, mit dem Anker) und die Saison-Phase der Welt (`seasonPhase`) → `__weltLicht.sonnenBahn`.
+    // Ein reiner Leser: bis der Anker antwortet (`_sonnenAnkerFragen`), steht die Sonne am Ort der Bühne (`BUEHNE_BAHN`).
+    // Bis sonnenbahn kannte die Bahn weder Breite noch Saison: 46,13° gegen die Ephemeride (erleben.spieler.zeit#1, c1236fa8).
+    // DER MOND reist auf derselben Bahn (Karte 2 planet.kosmos.systeme#1): seine Lage gegen die Sonne aus der Zeit des Kosmos, die
+    // auch die Planeten des Felds stellt (`_kosmosJetzt`, in Stufen von `HIMMEL.kosmosSchrittTage`).
+    _sonnenBahn() {
+        const A = this._sonnenAnker;
+        if (!A) return __weltLicht.BUEHNE_BAHN;
+        const p = typeof this.state.seasonPhase === "number" ? this.state.seasonPhase : 0.375;
+        return __weltLicht.sonnenBahn(A.breite, p, A.koerper, this._kosmosJetzt().zeit.mond);
+    }
+
+    // DER ANKER DER SONNE (sonnenbahn): der EINE Schreiber von `_sonnenAnker` — fragt den Planet-Faden (`_planetAnker`) EINMAL je
+    // WELT nach dem Ort der Welt auf ihrem Planeten (die Heimat am Anker, eine Reise-Welt am Ort ihres Teils, `ort.teil.breite` in
+    // Grad) und nach dem Körper (Schiefe, Drehsinn); mit der Antwort springt der Himmel EINMAL (`_himmelSprung`). Anker und Frage
+    // fallen mit der Welt (`WELT_GRENZE.gedaechtnis`), der Merker des Ankers je Samen nicht (`_planetAnkerJe`, am Wirt): das zweite
+    // Boot derselben Welt liest ihn, der Faden rechnet nichts neu; eine Antwort, die nach dem Wechsel kommt, gehört der alten Welt und schreibt
+    // nichts (die Frage ist nicht mehr die der Welt) — bis sonnenbahn 2 hing die Frage an der Seite, und eine Reise-Welt trug die
+    // Mittagshöhe der Heimat (Kopf 1, voll 13/18). Rufer: die
+    // Belichtung, solange die Ankunft auf ihr Licht wartet (`_belichtungSteht`, Term „licht“) — nie ein Leser der Sonne: im Versuch
+    // eines stummen Fangs schickte der Leser dem Faden einen Auftrag (die Stoff-Wand, `_workshopRenderRecipeStats` → `_sonnenRichtung`).
+    // Antwortet der Faden nicht, bricht die Frage EINMAL beim Namen, der Term „licht“ bleibt offen und der Deckel der Ankunft nennt ihn.
+    _sonnenAnkerFragen() {
+        if (this._sonnenAnkerFrage) return;
+        const frage = (this._sonnenAnkerFrage = { teil: this._gelaende().ort.teil });
+        this._planetAnker("Sonne").then(
+            (a) => {
+                if (this._sonnenAnkerFrage !== frage) return;
+                const t = frage.teil;
+                this._sonnenAnker = {
+                    breite: t ? (t.breite * Math.PI) / 180 : a.breite,
+                    koerper: { neigungRad: a.neigungRad, drehsinn: a.drehsinn, radiusKm: a.radiusKm },
+                };
+                this._himmelSprung = true;
+            },
+            (e) =>
+                this._sonnenAnkerFrage === frage &&
+                this._bruchMelden("SONNE: der Anker des Planeten antwortet nicht — " + String((e && e.message) || e))
+        );
     }
 
     // Die Richtung ZUR Sonne jetzt (Einheitsvektor; y ≤ 0 unter dem Horizont) — dieselbe Quelle wie Licht und Skybox.
     _sonnenRichtung() {
         const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
         return this._dayNightSunDirection(this._sonnenWinkel(t));
+    }
+
+    // Die Richtung ZUM Mond jetzt (Einheitsvektor; y ≤ 0 unter dem Horizont) — dieselbe Quelle wie sein Licht und sein Körper.
+    _mondRichtung() {
+        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
+        return this._dayNightMoonDirection(this._sonnenWinkel(t));
     }
 
     // Reine Godray-Stärke aus Sonnenhöhe × Wetter-Klarheit (`weatherSun`, auf [0..1] remappt): über dem Horizont blenden sie
@@ -1703,6 +1824,13 @@ class AnazhRealm_bild_himmel {
     // im Maß der REF, 1/793 des Vollmonds — bis w28-nacht-bilanz die Zahl `ATMO_GESETZ.nacht.himmel` selbst, das 510-Fache) im
     // Maß der Nacht (1 − Dämmerung der EINEN Tag-Achse, `_tagAchse`: wie die Sterne erscheinen, erscheint ihr Licht). Bis D3-2 trug der Himmel der EINEN Atmosphäre nachts nur die Streuung des Mondes
     // (Zenit 0,009): der Himmel der Nacht war schwarz, Wiese Mitternacht Luma 4,9 (vor D3 31,7), Dämmerung 0,78 4,2 (38,1).
+    // DIE LICHTGLOCKE (nacht-gasse-licht) — der Nacht-Sockel des Orts, ein eigener Term NEBEN dem Sternen-Licht in derselben
+    // Leuchtdichte der Nacht: die Leuchten der Wahl (`_leuchtPool.alle` — dieselben Quellen und dieselbe Stärke wie Karte und
+    // Messer, `_leuchtStaerke` mit Schaltplan, ohne Flackern), je Quelle ihr waagrechter Abstand zum Auge der Wahl, die Glocke aus
+    // der EINEN Luft (welt-licht `lichtGlocke`) in der Farbe ihrer Leuchten (ihr Mittel nach Stärke). Das Fenster (eine Quelle mit
+    // Normale: sein Licht geht waagrecht hinaus), das Licht des Auges und der Stahl an der Hand zählen nicht. Die Glocke steht in
+    // Stufen (`GLOCKE.stufe` EV, `_atmoGlocke.stufe`): die Himmels-Sicht zeichnet nur, wenn sie eine Stufe wandert — ihr Schlüssel
+    // trägt sie (`_atmoTakt`). Bis hier trug die Nacht über dem Dorf das Sternen-Licht allein (1,6·10⁻⁴ cd/m²).
     _atmoSternenLicht(e) {
         const N = __weltLicht.STERNENLICHT;
         const w = __weltLicht.nachtHimmel(this._tagAchse(e));
@@ -1710,6 +1838,34 @@ class AnazhRealm_bild_himmel {
         o[0] = N.r * w;
         o[1] = N.g * w;
         o[2] = N.b * w;
+        const pool = this._leuchtPool;
+        const A = this._atmoGlocke || (this._atmoGlocke = { alle: null, lage: null, stufe: -Infinity, rgb: [0, 0, 0] });
+        if (pool && pool.alle !== A.alle) {
+            const c = this._atmoGlockeC || (this._atmoGlockeC = new THREE.Color());
+            const [q0, rgb, GL] = [[], [0, 0, 0], __weltLicht.GLOCKE];
+            let summe = 0;
+            this._zeitplanFest(() => {
+                for (const q of pool.alle) {
+                    if (q.quelle === "auge" || q.quelle === "stahl" || q.normale || q.L.ersatz) continue;
+                    const I = this._leuchtStaerke(q, 0, true) * __weltLicht.EINHEIT_LX;
+                    if (!(I > 0)) continue;
+                    q0.push([I, Math.hypot(q.x - pool.x, q.z - pool.z)]);
+                    this._lichtLinear(q.L, c);
+                    rgb[0] += I * c.r;
+                    rgb[1] += I * c.g;
+                    rgb[2] += I * c.b;
+                    summe += I;
+                }
+            });
+            const L = __weltLicht.lichtGlocke(q0) / __weltLicht.EINHEIT_LX;
+            A.alle = pool.alle;
+            A.stufe = L > 0 ? Math.round(Math.log2(L) / GL.stufe) : -Infinity;
+            const Lq = L > 0 ? 2 ** (A.stufe * GL.stufe) : 0;
+            for (let k = 0; k < 3; k++) A.rgb[k] = summe > 0 ? (Lq * rgb[k]) / summe : 0;
+        }
+        o[0] += A.rgb[0];
+        o[1] += A.rgb[1];
+        o[2] += A.rgb[2];
         return o;
     }
 
@@ -1818,7 +1974,10 @@ class AnazhRealm_bild_himmel {
         // Sonne, Mond und Sterne in der Einheit der Tafeln (`__weltLicht.tafelLicht`: das Licht der Stunde)
         __weltLicht.tafelLicht(U, E0, [Mo.r * mi, Mo.g * mi, Mo.b * mi], this._atmoSternenLicht(sunDir.y));
         const s = st._sonne;
-        const schluessel = `${s ? s.winkel : 0}:${h}:${A.mediumBeta}`;
+        // der Mond trägt seine eigene Stufe (die Zeit des Kosmos): die Himmels-Sicht zeichnet mit seiner Richtung neu
+        // ... und die Lichtglocke des Orts ihre Stufe (`_atmoSternenLicht`): die Nacht über den Leuchten zeichnet mit ihr neu
+        const glocke = this._atmoGlocke ? this._atmoGlocke.stufe : -Infinity;
+        const schluessel = `${s ? s.winkel : 0}:${h}:${A.mediumBeta}:${moonDir.x}:${moonDir.y}:${moonDir.z}:${glocke}`;
         const rend = st.renderer;
         if (!rend || rend._isHeadlessNull || !st.rendererReady) return A;
         // DIE LEINE FRAGT DIE TAFELN (wie das Bild, die Karte und die Umgebung, `_gpuLeineStraff`): an gespannter Leine zeichnet
@@ -1954,15 +2113,17 @@ class AnazhRealm_bild_himmel {
             u.cloudCover.value = Math.min(1, this._weatherBlendedValue(klar, regen)); // D5a: [0,1]-Konsument clampt lokal
         }
         if (u.zug) {
-            // DER ZUG DER WOLKE (licht.K4): die Fronten ziehen mit `zugMS` längs der Grundrichtung der Saat (phyto-core
-            // `windGrund`, der EINE Wind) — in Einheiten der Schicht je Sekunde; das Feld wandert mit (f(u − v·t))
-            const P = globalThis.__phytoCore;
-            const g = P.windGrund(AnazhRealm._saatJe(this));
+            // DER ZUG DER WOLKE (licht.K4, wetter-am-ort): die Schicht zieht mit dem EINEN Wind (`_wolkenWind`) — in Einheiten der
+            // Schicht; die Kuppel, der Spiegel und der Wurf rechnen ihr Feld an u − zug·time (f(u − Weg)), darum trägt `zug` den
+            // Weg seit der Wolken-Uhr 0 je Sekunde dieser Uhr (der Weg ÷ die Uhr, zur Uhr 0 der Zug selbst): zug·time ist der Weg
             const HG =
                 AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) ||
                 AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
-            const k = -P.WIND_FELD.front.zugMS / ((1 + HG.projY) * AnazhRealm.WOLKEN_SCHICHT.hoeheM);
-            u.zug.value.set(g.x * k, g.z * k);
+            const tW = this._wolkenZeit || 0; // dieselbe Uhr, die `time` trägt (`_loopRender`, je Takt `startEternalLoop`)
+            const W = this._wolkenWind(tW);
+            const k = -1 / ((1 + HG.projY) * AnazhRealm.WOLKEN_SCHICHT.hoeheM);
+            if (tW > 0) u.zug.value.set((W.weg[0] * k) / tW, (W.weg[1] * k) / tW);
+            else u.zug.value.set(W.ms[0] * k, W.ms[1] * k);
         }
         if (u.sonneKlar) u.sonneKlar.value = 1 / Math.max(tint.lightMul, 1e-3);
     }
@@ -2024,10 +2185,10 @@ class AnazhRealm_bild_himmel {
         // Das Richtlicht IST die Sonne, solange sie über dem Horizont steht, sonst der Mond (von oben).
         // Der Wechsel bei y=0 ist unsichtbar: beide Körper erreichen den Horizont durch die ganze Luft (der Durchlass der EINEN
         // Atmosphäre ist dort ~0, `_atmoSonne` · `_mondDurchlass`).
-        // `moonDir` kommt vom Aufrufer (_applyDayNightToScene, dieselbe Formel wie das Mond-Mesh); der
-        // −sunDir-Guard deckt nur Diag-Aufrufe ohne dritten Parameter.
+        // `moonDir` kommt vom Aufrufer (_applyDayNightToScene, dieselbe Formel wie das Mond-Mesh, `_dayNightMoonDirection`) — bis
+        // kosmos-bahn stand hier ein Zwilling −sunDir für Rufer ohne Mond (es gab keinen)
         const sunUp = sunDir.y >= 0;
-        const md = moonDir || { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
+        const md = moonDir;
         const lightDir = sunUp ? sunDir : md;
         let focusX = pm ? pm.position.x : 0;
         let focusY = 0;
@@ -2140,6 +2301,7 @@ class AnazhRealm_bild_himmel {
     // zum Deckel der Nacht: die Sonne in 7° stand an der Wiese einmal 0,16, einmal 1,29 EV unter dem Mittag (Radeon).
     _dayNightApplyBelichtung(achse) {
         if (achse) {
+            this._tonSonneE = achse.e; // die Sonnenhöhe der Stufen hinter dem Fuß der Kurve (unten, `tonStufenSetzen`)
             const k = this._belichtungAusLicht(achse.e);
             this._raumBlendeTakt();
             if (k == null) return;
@@ -2147,14 +2309,24 @@ class AnazhRealm_bild_himmel {
             // die Belichtung steht erst mit der Sicht des Bildes (`_bildSichtSteht`, laub-messer): der Messer misst die Schatten der
             // Stunde am Bild, seine Lesung kommt ein bis zwei Bilder später — der Ladeschirm der Ankunft weicht nach der Lesung
             // (`_weltbildLuecken`, Term „licht“), nie mit der Belichtung ohne Schatten; steht sie einmal, bleibt der Term zu
-            if (!this.state._belichtungSteht) this.state._belichtungSteht = this._bildSichtSteht();
+            // — und erst, wenn die Sonne an ihrem Ort steht (`_sonnenAnker`, sonnenbahn): vor dem Anker steht sie am Ort der Bühne.
+            // Gefragt wird in JEDEM Licht-Takt (EINMAL je Welt, danach ein Feld-Test): auch eine Welt, die am Ort geladen wird und
+            // den Term „licht“ der Seite schon zu fand, fragt ihren Anker (sonst stünde ihre Sonne still am Ort der Bühne)
+            this._sonnenAnkerFragen();
+            if (!this.state._belichtungSteht)
+                this.state._belichtungSteht = !!this._sonnenAnker && this._bildSichtSteht();
         }
         // die Blende eines Beobachters (`_blendeBestellen`) über dem Gesetz: fest `k` oder das Gesetz mal `mal` — ohne Gesetz (eine
         // Bühne ohne Himmel des Orts) die Blende, die vor der Bestellung stand
         const b = this._messBlende,
             g = this._belichtungGesetz > 0 ? this._belichtungGesetz : b && b.vor > 0 ? b.vor : null;
         const k = b && b.k != null ? b.k : g != null ? g * (b ? b.mal : 1) : null;
-        if (k != null && this.state.renderer) this.state.renderer.toneMappingExposure = k;
+        if (k != null && this.state.renderer) {
+            this.state.renderer.toneMappingExposure = k;
+            // DER FUSS AM SCHLÜSSEL (welt-licht `tonKurve`): mit der Belichtung die Stufen der Tag-Achse hinter dem Fuß — dieselbe
+            // Sonnenhöhe, aus der das Gesetz sie in k legt (`belichtungNachFuss`); eine bestellte Blende hält die Stunde
+            __weltLicht.tonStufenSetzen(this._tonSonneE ?? 1, AnazhRealm.BELICHTUNG);
+        }
     }
 
     // DIE BLENDE DES BEOBACHTERS: eine Messung STELLT die Belichtung nie selbst, sie bestellt sie bei der Welt — `{ k }` hält sie
@@ -2180,34 +2352,49 @@ class AnazhRealm_bild_himmel {
         this._belichtungGelesen = !!w;
         const EA = w && this._belichtungAnker();
         if (!EA) return null;
-        // DER MESSER LIEST DIE LICHTER DES ORTS (nacht-lichter): zum Himmel die Plätze des Licht-Pools auf derselben waagrechten
-        // Fläche am Auge (`_poolAmAuge`) — unter der Laterne schließt die Blende, wie das Auge es tut. `_belichtungE` bleibt die
-        // Lesung des Himmels (Regen, Raum und Wurf lesen sie).
-        const wp = this._poolAmAuge(w, this._belichtungMitPool || (this._belichtungMitPool = [0, 0, 0]));
+        // DER MESSER LIEST DIE LICHTER DES ORTS (nacht-lichter): zum Himmel der Licht-Pool am Boden, den das Bild zeigt
+        // (`_poolAmBild`: dieselben Punkte, deren Sonnen-Sicht er liest) — unter der Laterne und am Feuer schließt die Blende, wie
+        // das Auge es tut. `_belichtungE` bleibt die Lesung des Himmels (Regen, Raum und Wurf lesen sie).
+        const wp = this._poolAmBild(w, this._belichtungMitPool || (this._belichtungMitPool = [0, 0, 0]));
         // das Gesetz der Kamera (welt-licht.js `belichtung`) mit den Stufen am Glied der Welt (die Linsen prüfen ihren Schein dort)
-        const k = __weltLicht.belichtung(
-            wp,
-            EA,
-            e,
-            (h, q) => AnazhRealm._belichtungStufen(h, q),
-            AnazhRealm.BELICHTUNG
-        );
-        // DER RAUM AM AUGE (w28-innenlicht): unter einer Decke misst die Kamera das Licht des Raums — das Licht von draußen ×
-        // F (`_raumBlendeTakt`: das Raum-Licht der Decke × der Anteil des Himmels am Licht, die Sonne erreicht den Messer im
-        // Raum nicht), `_raumStufen` = log2 F. Dasselbe Gesetz der Kamera wie für jedes Licht des Tags, dasselbe Glied wie das
-        // Licht des Auges in der Höhle (`_augenLichtStaerke`): sie gleicht 1 − `steigung` der fehlenden Stufen NICHT aus — die
-        // Karte im Raum zeigt 2^(Stufen des Tags für F) der Karte draußen, zu jeder Stunde (nachts ohne Lampe dunkler als die Nacht).
-        const s = this._raumStufen || 0;
-        if (!(s < 0)) return k;
-        return k * 2 ** (AnazhRealm._belichtungStufen(AnazhRealm.BELICHTUNG.gleitung[0], 2 ** s) - s);
+        // und dem Boden des Messers: der Mond auf seiner Bahn (`_mondRichtung`, Höhe y) ohne Wolken-Decke zu dieser Stunde,
+        // derselbe Durchlass wie sein Richtlicht (`_dayNightApplyDirectionalLight`) — unter offenem Himmel liegt er nie über dem
+        // Licht. Gelesen, sobald die Sonne sinkt: über ihrem Horizont trägt der Tag (die klare Sonne am Horizont ~400 lx, unter
+        // Sturm-Decke noch das Zehnfache des Bodens) jeden Boden des Monds (≤ 0,26 lx, `nachtKnotenE`). Bis kosmos-bahn stand er
+        // der Sonne gegenüber (Höhe −e).
+        const my = e < 0 ? this._mondRichtung().y : 0;
+        const gesetz = (x) =>
+            __weltLicht.belichtung(
+                x,
+                EA,
+                e,
+                (h, q) => AnazhRealm._belichtungStufen(h, q),
+                AnazhRealm.BELICHTUNG,
+                my > 0 ? my * this._mondDurchlass(my) : 0
+            );
+        const k = gesetz(wp);
+        // DER RAUM AM AUGE (w28-haus-innen-lesbar): unter einer Decke erreicht das Richtlicht den Messer nicht — mit dem Anteil
+        // `_raumAnteil` (0 unter offenem Himmel: die Belichtung bleibt bitgleich die des Orts) liest er Himmel und Leuchten allein
+        // (dieselbe Lesung ohne `_belichtungSonne`, dasselbe Gesetz), und die Blende des Raums öffnet ihn um `_raumBlendeStufen`
+        // (welt-licht `belichtungRaum`: das Auge steht auf dem Raum). Beide Zahlen führt `_raumBlendeTakt`.
+        const [u, a] = [this._raumAnteil || 0, this._raumBlendeStufen || 0];
+        if (!(u > 0) && !(a > 0)) return k;
+        const so = this._belichtungSonne;
+        const ws = this._belichtungOhneSonne || (this._belichtungOhneSonne = [0, 0, 0]);
+        for (let i = 0; i < 3; i++) ws[i] = Math.max(0, wp[i] - so[i]);
+        return k * 2 ** (u * Math.log2(gesetz(ws) / k) + a);
     }
 
-    // DIE BLENDE DES RAUMS (je Takt, hinter der Belichtung): das Ziel sind die Stufen des Raums am Auge (`_raumAmAuge`, null
-    // unter offenem Himmel: 0) × der Anteil des Himmels am gemessenen Licht (`_belichtungSonne`, die Lesung dieses Takts); die
-    // Blende folgt ihm mit τ = `RAUM.blendeS` in Stufen (ins Helle `RAUM.blendeHellS`, das Auge schließt schneller, als es sich öffnet; kein Sprung an der
-    // Schwelle, kein Pumpen: EIN Tiefpass erster Ordnung, er schwingt nicht über), auf der Wanduhr (auf 0,25 s gekappt). Ein Sprung des Auges über `RAUM.sprungM` in
+    // DIE BLENDE DES RAUMS (je Takt, hinter der Belichtung): unter einer Decke (`_raumAmAuge`, null unter offenem Himmel) sind
+    // die Ziele der Anteil 1 (der Messer liest ohne das Richtlicht) und die Stufen, um die das Gesetz des Raums die Kamera öffnet
+    // (welt-licht `belichtungRaum`: E der Himmel und die Leuchten am Auge, das Licht des Raums = Raum-Licht der Decke × Himmel +
+    // Leuchten, das Feld `_raumFeldAmAuge`); draußen beide 0. Die Blende folgt mit τ = `RAUM.blendeS` in Stufen (ins Helle
+    // `RAUM.blendeHellS`, das Auge schließt schneller, als es sich öffnet; kein Sprung an der Schwelle, kein Pumpen: EIN Tiefpass
+    // erster Ordnung, er schwingt nicht über), auf der Wanduhr (auf 0,25 s gekappt). Ein Sprung des Auges über `RAUM.sprungM` in
     // einem Takt nimmt das Ziel sofort — die Sonde, das Wort, die Ankunft lesen nie die Blende des Orts von vorher. Die Gerätezeit
     // (spec/uhr/geraetezeit.json, Grund `laden`): ein Gang zum Fixpunkt, sein Ende ist dasselbe — auch unter der Bühne, die die Bild-Uhr hält.
+    // Bis w28-haus-innen-lesbar war das Ziel log2((Raum-Licht + Feld) × Himmels-Anteil), gekappt am tiefsten Knoten der Nacht, und
+    // die Belichtung trug davon 1 − `steigung`: das Start-Dorf stand innen im Fuß der Tonkurve (siehe `belichtungRaum`).
     _raumBlendeTakt() {
         const st = this.state;
         const R = AnazhRealm.RAUM;
@@ -2236,26 +2423,42 @@ class AnazhRealm_bild_himmel {
             g
         );
         const D = this._raumAmAuge();
-        const w = this._belichtungGelesen ? this._belichtungE : null; // ohne Lesung des Himmels hält die Blende ihr Ziel am Raum allein
-        const so = this._belichtungSonne;
-        const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        const himmel = w && so && luma(w) > 0 ? Math.max(0, 1 - luma(so) / luma(w)) : 1;
-        // die Kamera öffnet nie weiter als für ihre Nacht (der tiefste Knoten von `BELICHTUNG.stufen`, wie das Licht des Auges
-        // in der Höhle): darunter fällt der Raum mit seinem Licht — der Raum ohne Öffnung bleibt dunkel, kein Rest-Licht brennt aus
-        const B = AnazhRealm.BELICHTUNG;
-        const tief = B.stufen[B.stufen.length - 1][1] / (1 - B.steigung);
-        // DER MESSER IM RAUM mittelt, was in seinem Feld liegt: das Licht des Raums UND seine Öffnungen (`_raumFeldAmAuge`, der
-        // Anteil der Öffnungen an der Oberfläche × Durchlass) — die Belichtung hält die Öffnung lesbar, der Raum ohne Öffnung misst nur sich
+        st.raumAmAuge = D;
+        // ohne Lesung des Himmels hält die Blende (das Gesetz des Raums liest die Leuchtdichte, nicht nur ein Verhältnis) — auch
+        // ihr Ort bleibt: der Sprung des Auges gilt mit der ersten Lesung
+        if (!w0 || !so0) return;
+        // DER MESSER IM RAUM: `hi` der Himmel auf der Karte, `pool` die Leuchten am Boden des Bilds (`_poolAmBild`, derselbe Pool,
+        // den die Belichtung liest: je Kachel des ganzen Bilds) — sie stehen im Raum wie davor; das Feld des Messers (`_raumFeldAmAuge`, der Anteil der Öffnungen an der Oberfläche × Durchlass) mittelt die
+        // Öffnungen mit: die Belichtung hält sie im Bild, der Raum ohne Öffnung misst nur sich
+        const mp = this._belichtungMitPool;
+        const pool = mp ? Math.max(0, lu(mp) - lu(w0)) : 0;
         const ziel =
-            D == null ? 0 : Math.max(tief, Math.log2(Math.max(1e-9, (D + (this._raumFeldAmAuge || 0)) * himmel)));
+            D == null
+                ? 0
+                : Math.max(
+                      0,
+                      Math.log2(
+                          __weltLicht.belichtungRaum(
+                              1,
+                              hi + pool,
+                              D * hi + pool,
+                              this._raumFeldAmAuge || 0,
+                              AnazhRealm.BELICHTUNG
+                          )
+                      )
+                  );
         const p = st.camera && st.camera.position;
         const o = this._raumBlendeOrt || (this._raumBlendeOrt = new THREE.Vector3(NaN, NaN, NaN));
         const sprung = !p || !(o.distanceTo(p) <= R.sprungM);
         if (p) o.copy(p);
-        const s = this._raumStufen || 0;
-        const n = sprung ? ziel : s + (ziel - s) * (1 - Math.exp(-dt / (ziel > s ? R.blendeHellS : R.blendeS)));
-        this._raumStufen = Math.abs(n - ziel) < 1e-3 ? ziel : n;
-        st.raumAmAuge = D;
+        const folge = (ist, soll) => {
+            const n = sprung
+                ? soll
+                : ist + (soll - ist) * (1 - Math.exp(-dt / (soll < ist ? R.blendeHellS : R.blendeS)));
+            return Math.abs(n - soll) < 1e-3 ? soll : n;
+        };
+        this._raumBlendeStufen = folge(this._raumBlendeStufen || 0, ziel);
+        this._raumAnteil = folge(this._raumAnteil || 0, D == null ? 0 : 1);
     }
 
     // DIE STUFEN DER KAMERA (rein): die Blenden-Stufen der 18-%-Karte gegen den Anker bei der Sonnenhöhe h (Grad) und dem Licht q
@@ -2483,7 +2686,7 @@ class AnazhRealm_bild_himmel {
     // DAS SPEKTRUM DER LUFT (ferne-luft): die Extinktion je Kanal relativ zu β (550 nm, der Koschmieder-Anker) aus dem Medium
     // der EINEN Atmosphäre — Rayleigh je Kanal (`ATMO_GESETZ.rayleighTiefe`, blau ~5× rot) und das Aerosol je Kanal nach
     // Ångström (`ATMO_GESETZ.mieAngstroem`, blau 1,34 × grün, rot 0,76 ×): blau verlischt zuerst, mit der Weglänge wird die
-    // Luft vor dem Fernen blau. Unter Wasser (`wasser`: der Körper seiner Art, `WASSER_GESETZ.koerper`) die Strahl-Schwächung c
+    // Luft vor dem Fernen blau. Unter Wasser (`wasser`: das Medium seines Gewässers, `_wasserMedium`) die Strahl-Schwächung c
     // je Kanal relativ zu β — rot verlischt zuerst. Bis w12-unterwasser das Spektrum der Look-Zahl `wK` (eine Absorption über der
     // normierten Tiefe des Studio-Spiegels, nie je Meter) und ein β aus einer Stamm-Sichtweite von 30 m (`LUFT.unterwasserM`) — das
     // Studio zog seinen Nebel auf 0,3–7,5 m: Labor ≠ Welt. Bis
@@ -2670,6 +2873,7 @@ class AnazhRealm_bild_himmel {
         const cam = this.state.camera;
         const kameraUnterWasser = !!cam && this._nassAt(cam.position.x, cam.position.z, 0, cam.position.y);
         this.state.kameraUnterWasser = kameraUnterWasser;
+        this._wasserTypTakt();
         const luft = this._luftEnsure();
         if (luft) {
             const L = AnazhRealm.LUFT;
@@ -2678,22 +2882,20 @@ class AnazhRealm_bild_himmel {
             this._luftSonneTakt(U);
             U.unterWasser.value = kameraUnterWasser ? 1 : 0;
             if (kameraUnterWasser) {
-                // Unter Wasser: DIESELBE Formel, Wasser-Trübung ohne Höhen-Abnahme (H → ∞), aus der EINEN Wasser-Wahrheit
-                // (WASSER_GESETZ.koerper, je Art — der Bach klar, der See dazwischen, der Fluss trüb; die Art urteilt EIN Gesetz,
-                // `_wasserArtAt` → gelaende-core `gewaesserArt`, dasselbe ruft das Terrain-Studio; bis w13-bach-klar entschied
+                // Unter Wasser: DIESELBE Formel, Wasser-Trübung ohne Höhen-Abnahme (H → ∞), aus dem EINEN Medium des Wassers
+                // (`_wasserMedium` am Ort der Kamera: das Gewässer der Hydrosphäre — Bach, See, Fluss, Meer — und sein Abfluss,
+                // die Optik des Gesetzes über der Stoff-Zeile des Wassers, gelaende-core `gewaesserOptik`; bis unter-wasser die
+                // Hand-Tafel WASSER_GESETZ.koerper, das Meer im Körper des Sees; bis w13-bach-klar entschied
                 // dieser Leser selbst „im Kanal → fluss": Sicht am Bach 1,1 m). Die Farbe ist das Licht in der Tiefe der Kamera
                 // unter dem örtlichen Spiegel (`_koerperWasser`, die Wahrheit, die sie eben unter Wasser nannte): Beer-Lambert
                 // exp(−kd · Tiefe) × das Tageslicht —
                 // die Leuchtdichte des Himmels über dem Wasser (E/π einer waagrechten Normale aus der Umgebung der EINEN Atmosphäre,
                 // `_himmelsIrradianz`): mittags unter dem Spiegel hell, mit jedem Meter dunkler und blauer, nachts dunkler als die
-                // Nacht darüber. β ist der 550-nm-Kanal der Strahl-Schwächung c (die Sicht des klaren Sees ~15 m). Bis w12-unterwasser
+                // Nacht darüber. β ist der 550-nm-Kanal der Strahl-Schwächung c (die Sicht des klaren Sees ~8 m, seine Secchi-Tiefe). Bis w12-unterwasser
                 // trug die Farbe die festen ersten 0,3 m (Radeon: Szenen-Luma 2,5 m ÷ 0,5 m = 1,24, kein Abfall) und β eine
                 // Stamm-Sichtweite von 30 m (`LUFT.unterwasserM`): ein blauer Filter vor klarer Sicht auf Berge und Himmel.
-                const WGu =
-                    AnazhRealm.Gesetz("terrain:WASSER_GESETZ", null) ||
-                    AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ");
                 const p = cam.position;
-                const WK = WGu.koerper[this._wasserArtAt(p.x, p.z)];
+                const WK = this._wasserMedium(p.x, p.z);
                 const tiefe = Math.max(0, this._koerperWasser(p.x, p.z, p.y) - p.y);
                 const e = this._himmelsIrradianz();
                 const tagesLicht = e ? 0.2126 * e.mitte[0] + 0.7152 * e.mitte[1] + 0.0722 * e.mitte[2] : 0;
@@ -2791,10 +2993,12 @@ class AnazhRealm_bild_himmel {
             }
         }
         if (moon) {
-            // Mond gegenüber der Sonne (der Vollmond, `__weltLicht.mondRichtung`)
+            // der Mond auf seiner Bahn (`_dayNightMoonDirection`, dieselbe wie sein Licht); seine Scheibe liest die Sonne für ihre
+            // Phase (die Uniform der Sonne, stamm/dirigent-ankunft.js)
             if (!moon.userData.skyOffset) moon.userData.skyOffset = new THREE.Vector3();
-            moon.userData.skyOffset.copy(dir).multiplyScalar(-sunDist);
+            moon.userData.skyOffset.copy(this._dayNightMoonDirection(angle)).multiplyScalar(sunDist);
             moon.visible = moon.userData.skyOffset.y > -10;
+            moon.userData.sonne.value.copy(dir);
         }
     }
 
@@ -2868,8 +3072,8 @@ class AnazhRealm_bild_himmel {
     //               der geteilten Stimme („remote-voice"); für das GETEILTE Wetter auch ein Mitspieler („remote:…" — die Uhr
     //               reist nie, set_time_of_day ist NON_BROADCASTABLE).
     //   „gesetz"  — ein Gesetz, das der Spieler gab („rule:" + eine Quelle des Spielers), und der Vorschlag eines Wesens,
-    //               dem der Spieler mit seinem Klick zusagte („zusage:…", `_executeCreatureProgram`): es schreibt wie er (ein
-    //               stehendes Wort folgt ihm).
+    //               dem der Spieler mit seinem Klick zusagte („zusage:…", `_executeCreatureProgram`): es schreibt wie er — sein
+    //               Wort steht (`wetterWort`), bis der Spieler es freigibt.
     //   „eigen"   — der Gang der Uhr („uhr"), der Wetter-Zug („auto-zug"), das Laden eines Spielstands („laden").
     //   „welt"    — alles andere: der Nexus, seine Gesetze, die Emotion, die Wesen („creature:…" — auch das Wesen, das im
     //               Schöpfer-Modus von selbst handelt; bis zur Gegenprüfung las es sich als Zusage und nahm dem Spieler sein
@@ -3045,6 +3249,94 @@ class AnazhRealm_bild_himmel {
         return wort;
     }
 
+    // DAS WETTER-FELD AM ORT (wetter-am-ort): die fünf Kanäle {fog, sun, grey, wind, rain} über (x, z) zur Welt-Uhr t — der Kern
+    // (phyto-core `wetterFeldAm`: die Front stetig über ihre Stufen, das Δ des Planeten `ort.wetter`, der Steigungsregen auf der
+    // Höhe des Gesetzes, `relief`) in den Zeilen der Wetter-Tafel DIESER Welt (je Zeile der Front ihr Wort, dessen Feld
+    // WEATHER_FIELD trägt). Das Wort am Spieler ist sein EINGRIFF, nie das Wetter der Welt: das Feld, das er trägt
+    // (`_weatherFieldFor`: der Zug der Front an seinem Ort, sein Übergang, das Wort des Spielers, ein Wunsch der Welt), gilt in
+    // seiner Region und läuft in die Natur aus; den Regen, den es zieht, gibt das Lee windab her, so weit es ihn trägt (den Rest
+    // bringt die Front des Worts aus dem Dampf der Säule — das Wort regnet an jeder Uhr). Am Spieler ist das Feld darum
+    // das Feld seines Worts (Licht, Nebel, Himmel, Regen-Bild lesen es dort), fern davon die Front über dem Ort. `aus`: ein
+    // Leser, der je Bild hunderte Male fragt, gibt sein Objekt mit. Leser: der Wind am Ort (`_windAt` → Gras, Krone, Wasser,
+    // Rauch, Wagen, Ohr), der Tag der Bewohner (`_bewohnerSoll`), das Gefäß im Regen (`_tickWerkGesetz`).
+    _wetterFeldAm(x, z, t = this.state.spielZeit, aus, relief = true) {
+        const st = this.state;
+        const tafel = AnazhRealm._weltGesetz(st.worldMeta || {}).wetter;
+        let E = Object.hasOwn(this, "_wetterFeldEin") ? this._wetterFeldEin : null;
+        if (!E || E.tafel !== tafel) {
+            const F = AnazhRealm.WEATHER_FIELD;
+            const zeilen = {};
+            for (const z0 of Object.keys(tafel)) {
+                if (!F[tafel[z0]])
+                    throw new Error("_wetterFeldAm: das Wort „" + tafel[z0] + "“ hat kein Feld (WEATHER_FIELD)");
+                zeilen[z0] = F[tafel[z0]];
+            }
+            Object.freeze(zeilen); // (eingefroren prüft der Kern die Tafel einmal, nie je Ruf)
+            const hier = { x: 0, z: 0, feld: null };
+            // die Höhe des Regens trägt den Willen des Spielers (same.kopplung.terraform#1): ein gehobener Kamm, ein gegrabener
+            // Graben ist Relief wie jeder Hang der Saat — die Fläche mit Edits ist das Gesetz des Kerns (gelaende-core
+            // `editHoehe`, derselbe Leser wie die Nässe der Ferne `_fernNass`)
+            const G = globalThis.__gelaendeCore;
+            const hoehe = (hx, hz) => {
+                const h = this._terrainMacroSurfaceY(hx, hz, false);
+                const meta = this.state.worldMeta;
+                if (!(meta && meta.voxelEdits && meta.voxelEdits.length)) return h;
+                return G.editHoehe(h, hx, hz, G.editsAm(this._voxelEditKarte(), hx, hz));
+            };
+            E = this._wetterFeldEin = {
+                tafel,
+                von: null,
+                zu: null,
+                fort: null,
+                mit: { zeilen, hier, hoehe },
+                ohne: { zeilen, hier },
+            };
+        }
+        // der Eingriff: der Ort des Spielers (dort zieht der Zug sein Wort) und das Feld, das er dort trägt — neu, wenn Wort oder
+        // Übergang weiterzogen
+        // (je Ruf ohne Bau: der Leser fragt je Rauch-Teilchen und je Schritt der Wende-Suche des Tagesplans)
+        const pm = st.playerMesh;
+        const H = E.mit.hier;
+        H.x = pm ? pm.position.x : 0;
+        H.z = pm ? pm.position.z : 0;
+        const wt = st.weatherTransition;
+        const zug = !!(wt && wt.from && wt.to);
+        const von = zug ? wt.from : st.weather;
+        const zu = zug ? wt.to : null;
+        const fort = zug ? wt.progress : null;
+        if (!H.feld || von !== E.von || zu !== E.zu || fort !== E.fort) {
+            E.von = von;
+            E.zu = zu;
+            E.fort = fort;
+            H.feld = this._weatherFieldFor();
+        }
+        return globalThis.__phytoCore.wetterFeldAm(
+            AnazhRealm._saatVon(st.worldMeta || {}),
+            x,
+            z,
+            t,
+            this._gelaende().ort.wetter,
+            relief ? E.mit : E.ohne,
+            aus
+        );
+    }
+
+    // DER WIND DER WOLKEN-SCHICHT (licht.K4, wetter-am-ort): die Schicht zieht mit dem EINEN Wind (phyto-core `windRichtung`: die
+    // Richtung, die Gras, Krone, Wasser und Rauch an jedem Ort lesen) im Zug der Fronten (`WIND_FELD.front.zugMS`, 850 hPa) —
+    // `ms` ihr Zug zur Wolken-Uhr tW (m/s), `weg` ihr Weg seit der Wolken-Uhr 0 (m, phyto-core `windWeg`: geschlossen, eine
+    // Funktion von Saat und Uhr — auf jeder Seite einer Uhr derselbe Himmel, nie eine Summe über Bilder). Die Wolken-Uhr läuft der
+    // Welt-Uhr um die Saat der Wolken voraus (`_wolkenSaat`): ihr Wind zu tW ist der der Welt-Uhr tW − Saat. Bis wetter-am-ort zog
+    // sie starr längs der Grundrichtung der Saat, und gegen das Gras stand der Mäander (bis ±41°). Leser: der Zug der Kuppel,
+    // des Spiegels und des Wurfs (`_dayNightApplySkybox` → `zug`).
+    _wolkenWind(tW) {
+        const P = globalThis.__phytoCore;
+        const saat = AnazhRealm._saatJe(this);
+        const [s0, v] = [this._wolkenSaat(), P.WIND_FELD.front.zugMS];
+        const d = P.windRichtung(saat, tW - s0);
+        const w = P.windWeg(saat, -s0, tW - s0);
+        return { ms: [d.x * v, d.z * v], weg: [w.x * v, w.z * v] };
+    }
+
     // D5a (V18.128) — die wet-Frage: regnet es hier (rainy UND stormy)?
     // Ersetzt die binären ===\"rainy\"-Leser (Journal/Nexus/Spawn-Stimmung).
     _weatherIsWet(w) {
@@ -3061,12 +3353,27 @@ class AnazhRealm_bild_himmel {
         return globalThis.__gelaendeCore.temperaturFeld(this._gelaende(), y, traegTage);
     }
     _temperaturAt(y, traegTage) {
-        const st = this.state;
+        const st = this.state,
+            p = (st.playerMesh || st.camera).position;
         return globalThis.__gelaendeCore.temperaturAus(
             this._temperaturFeld(y, traegTage),
             st.seasonPhase,
             st.timeOfDay,
-            this._weatherFieldFor()
+            this._weatherFieldFor(),
+            this._luftmasseWaerme(p.x, p.z, traegTage)
+        );
+    }
+    // DIE WÄRME DER LUFTMASSE an (x, z) zur Welt-Uhr (planet.wetter.extreme#2): der Block der Lage (phyto-core `lageWaerme`, die
+    // Hitzewelle unter dem stehenden Hoch) in K; ein Körper mit Trägheit `traegTage` folgt ihrem Aufbau gedämpft (1 / (1 + τ_Körper /
+    // `aufS`), die Antwort eines trägen Glieds auf die Rampe der Luftmasse). Leser: `_temperaturAt` (Brand, Grillen, Zündung, Lava),
+    // `_bewohnerTracht` (die Kleidung des Tags).
+    _luftmasseWaerme(x, z, traegTage) {
+        const P = globalThis.__phytoCore,
+            W = P.WETTER_LAGE.block.waerme,
+            tau = traegTage > 0 ? traegTage * this._kalender().normS : 0;
+        return (
+            P.lageWaerme(AnazhRealm._saatVon(this.state.worldMeta || {}), x, z, this.state.spielZeit) /
+            (1 + tau / W.aufS)
         );
     }
 
@@ -3172,7 +3479,7 @@ class AnazhRealm_bild_himmel {
     // über der es trägt (`EIS.traegt`). Das Eis wächst mit der Höhe (kälter) und schwindet mit der Säule (träger): je Säule
     // ist jede Linie EINE Höhe (Halbierung auf 1 cm zwischen 10 m unter und 1 km über dem Meer, an den Enden geklemmt).
     // `traegtAb` ist die tiefste tragende Höhe der Welt (die flachste Säule; Infinity: nirgends) — der billige Beweis jedes
-    // Lesers. Gerechnet je Welt-STUNDE der Saison (das Eis wächst in ~6 Tagen vom ersten zum tragenden; eine Stunde trägt
+    // Lesers. Gerechnet je Welt-STUNDE der Saison (das Eis wächst in ~9 Tagen vom ersten zum tragenden; eine Stunde trägt
     // unter 1 mm), je Feld (die Naht), Meer und Stoff (`_wasserStoff`: ρ, c, T_schmelz des Wassers, ρ, L, k des Eises) — nie je Bild;
     // Bild und Körper lesen dieselbe Stunde. Der Leser zahlt sieben Vergleiche, solange Saison und Stoff stehen.
     _eisLinien() {
@@ -3258,21 +3565,44 @@ class AnazhRealm_bild_himmel {
         // DIE NÄSSE-DOSIS DER WELT (stoffe.K4, `_werkAlter`): je Welt-Uhr, die verging, der Regen des Wetter-Felds des Worts
         // (`WEATHER_FIELD[weather].rain` — der Übergang ist Bild, das Wort ist das Wetter) × die Tage des Gesetzes, aufsummiert
         // im worldMeta (`nassTage`, reist im Stand). Bis w28-lava-nachlauf schrieb sie der Schreiber der Uhr (`_uhrSetzen`) je
-        // Stunde der SICHT: ein Zug am Regler im Regen ließ jedes Werk um Tage rosten.
+        // Stunde der SICHT: ein Zug am Regler im Regen ließ jedes Werk um Tage rosten. Mehr als EIN Zug seit dem letzten Takt ist
+        // ein Sprung der Welt-Uhr (`_weltUhrNimm`: Stand, Mitspieler): seine Tage tragen den Regen der Front (`_regenSprung`), nie
+        // das Wort des Augenblicks.
         const wm = st.worldMeta;
         const regen = AnazhRealm.WEATHER_FIELD[st.weather];
-        if (lauf && dt > 0 && wm && regen && regen.rain > 0)
+        if (lauf && dt > AnazhRealm.WETTER_ZUG_SEK && wm)
+            wm.nassTage = (+wm.nassTage || 0) + this._regenSprung(st.spielZeit - dt, st.spielZeit);
+        else if (lauf && dt > 0 && wm && regen && regen.rain > 0)
             wm.nassTage = (+wm.nassTage || 0) + (dt / this._kalender().tagS) * regen.rain;
         const n0 = Number.isFinite(st.naesse) ? st.naesse : 0;
         const ziel = wf.rain > N.regenAb ? 1 : 0;
         const n = AnazhRealm._naesseKurve(n0, wf, dt);
         st.naesse = Math.abs(n - ziel) < N.ruhe ? ziel : n; // am Ziel steht sie (der Fixpunkt, an dem der Regen schläft)
+        // DER TROCKEN-WEG DER WELT (stadtklima#1, `_naesseAm`): 1 − Film, solange er steht; ohne Regen wächst er mit der Rate
+        // weiter, wenn der Film der Welt schon trocken ist — der Schatten der Häuser trocknet mit seinem Anteil der Rate nach
+        const q1 = AnazhRealm._trockenAnteil(wf);
+        const weg0 = n0 <= 0 && Number.isFinite(this._naesseWeg) ? this._naesseWeg : 1 - n0;
+        this._naesseWeg = ziel
+            ? 1 - st.naesse
+            : Math.min(1 / q1 + 1, weg0 + Math.max(0, dt) * AnazhRealm._trockenRate(wf));
         const U = this._ensureAtmoUniforms();
         U.naesse.value = st.naesse;
         U.regen.value = ziel ? wf.rain : 0;
+        U.naesseWeg.value = this._naesseWeg;
         this._dachTakt();
+        this._schattenTakt(q1);
         this._pegelTakt(); // der Regen des Felds speist See und Fluss (wetter.K3) — neu nur an einem neuen Stempel (`pegelRegen`)
         return st.naesse;
+    }
+
+    // DAS WORT, DAS GILT (w4-grundstellung): ein Wort der Achse (`WEATHER_INTENSITY`) gilt, wie es ist; jedes andere — keins,
+    // `undefined`, ein fremdes — zeigt die Welt als „sunny“ (jeder Leser: `_weatherFieldFor`, `_weatherBlendedValue`, `_weatherIsWet`,
+    // die Tönung), und so reist es. Leser: die Zeile „weather“ des Speicher-Gesetzes und das Laden (`_loadStateRestoreBasicState`).
+    // Bis grund-ohne-fehlalarm trug der Stand das rohe Feld: ein Grund aus einer Welt ohne Wort stand ohne „weather“, das Laden
+    // schrieb „sunny“, und die Grundstellung nannte „weather undefined → sunny“ (Radeon eba9bf8f; GTX 24.11. an Ort und Stelle wie
+    // nach Tür und Neuladen)
+    static _wetterGilt(w) {
+        return typeof w === "string" && Object.hasOwn(AnazhRealm.WEATHER_INTENSITY, w) ? w : "sunny";
     }
 
     // Der EINE Wetter-Schreiber: state.weather wird SOFORT gesetzt (weather_is + DSL reagieren instant),
@@ -3311,10 +3641,14 @@ class AnazhRealm_bild_himmel {
                 return "wunsch";
             }
         }
-        if (wer === "spieler") {
+        // DAS GESETZ DES SPIELERS SCHREIBT WIE ER (wetter-ein-schreiber): sein Wort steht, bis der Spieler es freigibt. Bis dahin
+        // schrieb ein Gesetz ohne stehendes Wort `state.weather` neben dem Zug — zog eine Seite den Zug für einen späten Wunsch neu
+        // (`_wunschNimm`, nach einem Reload `_akteNachholen`), überschrieb er das Gesetz nur dort (CI 140255711447, gate:mp-sync (f)
+        // „A sunny von rule:human · B rainy von rule:emotion:sorrow“; die Linse gate:wetter-wache (GZ)).
+        if (wer === "spieler" || wer === "gesetz") {
             this.state.wetterWort = name;
             this.state.wetterWuensche = [];
-        } else if (wer === "gesetz" && this.state.wetterWort) this.state.wetterWort = name;
+        }
         const oldWeather = this.state.weather;
         this.state.weather = name;
         // der wahre Schreiber (affekt.K4#2): der Zug nennt den Wunsch der Welt, den er zog, oder die Front — auch wenn das Wort
@@ -3626,9 +3960,9 @@ AnazhRealm.LEGACY_LICHT = __weltLicht.LEGACY_LICHT; // welt-licht.js — π
 // je Uhr das Histogramm der Szene vor der Tonkurve): s 0,75 legt die Sonne 10° morgens und abends 0,67 EV unter den Mittag (die
 // Karte selbst −0,87 Stufen, im Bild −1,17 EV: die Wiese als Dach fällt flacher als eine waagrechte Fläche), die Nacht −2,17
 // Stufen 3,14 EV darunter bei Luma 44; die Dämmerung fällt 1,3 Stufen über 30° — unter 0,1 EV je 0,72° Sonne auch im Fuß der
-// Kurve (6,25·x²), wo das Bild doppelt so steil fällt wie die Stufe. `nachtGrad` (S7) ist die Tiefe der Sonne, in der das
-// Nacht-Auge der Post-Kette ganz steht (der Kanal `tag` der Tag-Achse).
-AnazhRealm.BELICHTUNG = __weltLicht.BELICHTUNG; // welt-licht.js — kurve Neutral · zielKarte 0,22 · min 0,05 · steigung 0,75 · gleitung [12, 8] · stufen [10, −0,87] [−20, −2,17] · nachtGrad −32
+// Kurve (6,25·x²), wo das Bild doppelt so steil fällt wie die Stufe. Das Nacht-Auge der Post-Kette (der Kanal `tag`) steht
+// ganz im letzten Anker der Tag-Achse (`GRENZGROESSE`: astronomische Nacht −18°).
+AnazhRealm.BELICHTUNG = __weltLicht.BELICHTUNG; // welt-licht.js — kurve Neutral · zielKarte 0,22 · min 0,05 · steigung 0,75 · gleitung [12, 8] · stufen [10, −0,87] [−20, −2,17]
 // Mindestabstand zwischen zwei Neuzeichnungen der Umgebung (PMREM) in WELT-Zeit (`spielZeit`, ms). E0 und Tönung zeichnen sie
 // nicht mehr neu (`_umgebungLicht`), es bleiben Sonne, Mond, Medium und Höhe des Auges. Bis w4-licht-uhr 6 000 ms Wanduhr: der
 // Himmel je Einheit E0 wächst im Übergang klar → Regen mit dem Medium (0,163 → 0,335, etwa β^0,35), die Umgebung zog ihm in

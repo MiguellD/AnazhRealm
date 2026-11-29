@@ -24,6 +24,8 @@
         "kontinentLambda": "Weite der Kontinente",
         "hoehe": "Höhe",
         "rauhLambda": "Weite der Gebirge",
+        "streichC": "Streichen ↔ (cos 2θ)",
+        "streichS": "Streichen ⤢ (sin 2θ)",
         "netzDichte": "Flussnetz",
         "talForm": "Talform V ↔ U",
         "trog": "Trog im Hochgebirge",

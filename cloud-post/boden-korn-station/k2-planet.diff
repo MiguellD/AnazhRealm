@@ -1,0 +1,71 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-planet.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-planet.js
+@@ -2898,17 +2898,21 @@
+                     const K = globalThis.__gelaendeCore, L = r._gelaende(), FS = r.constructor.FELS_STOFF, R3 = (v) => Math.round(v * 1000) / 1000;
+                     const x = a.ort[0], z = a.ort[1];
+                     const gx = (K.hoehe(L, x + 2, z, true) - K.hoehe(L, x - 2, z, true)) / 4, gz = (K.hoehe(L, x, z + 2, true) - K.hoehe(L, x, z - 2, true)) / 4;
+-                    const t = Math.hypot(gx, gz), ny = 1 / Math.sqrt(1 + t * t), hang = (Math.atan(t) * 180) / Math.PI;
++                    const t = Math.hypot(gx, gz), ny = 1 / Math.sqrt(1 + t * t), nz = -gz * ny, hang = (Math.atan(t) * 180) / Math.PI;
+                     const q = {}, y = K.hoehe(L, x, z, true, q);
+                     const fe = r._feuchteAt(x, z, y);
+                     const c0 = [0, 0, 0];
+                     r._bodenFarbeAt(x, y, z, c0);
+                     const c1 = c0.slice(), c2 = c0.slice();
+-                    const w = K.felsStoffPunkt(L, FS.basis, FS.netz, x, y, z, ny, c1, (px, pz, py) => r._feuchteAt(px, pz, py));
+-                    K.felsStoffPunkt(L, FS.basis, FS.netz, x, y, z, ny, c2, () => 0);
++                    // was der Punkt trägt (`aus` von felsStoffPunkt): der Schutt, wie der Chunk ihn als `aSchutt` legt — Schutthang des
++                    // Schicht-Gesetzes, Wand des Erdbaus und der Schutt des Steilen (gelaende-core `hangSchutt`) —, und das Moos der Erde
++                    // (`moos`, gelaende-core `moosDeckung`: die Feuchte oder das Klima, der Nordhang `nz` hält das Wasser); ohne `aus` bleibt er leer
++                    const sa = {};
++                    const w = K.felsStoffPunkt(L, FS.basis, FS.netz, x, y, z, ny, c1, (px, pz, py) => r._feuchteAt(px, pz, py), sa, nz);
++                    K.felsStoffPunkt(L, FS.basis, FS.netz, x, y, z, ny, c2, () => 0, undefined, nz);
+                     const moos = Math.hypot(c1[0] - c2[0], c1[1] - c2[1], c1[2] - c2[2]) / Math.max(1e-6, Math.max(...c2)) > 0.02 ? 1 : 0;
+                     const steil = hang >= 30 ? 1 : 0;
+-                    return { pose: a.ort[2], hang: R3(hang), steil, flach: hang < 10 ? 1 : 0, schutt: R3(q.schutt > 0 ? q.schutt : 0), stoff: R3(w), feucht: R3(fe), moos, klasse: r._bodenKlasseAt(x, z), steilOhneStoff: steil && !(w > 0.5) ? 1 : 0, y: R3(y) };
++                    return { pose: a.ort[2], hang: R3(hang), steil, flach: hang < 10 ? 1 : 0, schutt: R3(Math.max(q.schutt > 0 ? q.schutt : 0, sa.schutt > 0 ? sa.schutt : 0)), stoff: R3(w), feucht: R3(fe), moos, moosErde: R3(sa.moos > 0 ? sa.moos : 0), klasse: r._bodenKlasseAt(x, z), steilOhneStoff: steil && !(w > 0.5) ? 1 : 0, y: R3(y) };
+                 };
+                 let sz = 12345;
+                 const zf = () => (sz = (sz * 16807) % 2147483647) / 2147483647;
+@@ -2916,7 +2920,7 @@
+                 for (let p = 0; p < (Number(u1.posen) || 30); p++) { const x0 = (zf() - 0.5) * 3000, z0 = (zf() - 0.5) * 3000; for (let i = 0; i < 9; i++) ORTE.push([Math.round(x0 + (i % 3) * 10), Math.round(z0 + Math.floor(i / 3) * 10), p]); }
+                 const pct = (aus, wo, f) => { const a = aus.filter((x) => wo(x.w)); return a.length ? Math.round((1000 * a.filter((x) => f(x.w)).length) / a.length) / 10 : null; };
+                 const RB = await FAECHER((c) => H.seite(c), {
+-                    gesetz: { fn: BODEN_AN, export: "gelaende-core.js:5501 felsStoffPunkt (Fels und Schutt am Hang, Flechte, Moos — felsFarbe) · gelaende-core.js:2821 hoehe (der Schutthang) · stamm/gelaende-boden.js:1619 _feuchteAt · stamm/kreatur-leben.js:1707 _bodenKlasseAt", leser: "stamm/gelaende-boden.js:2753 _bodenGruenAt (die Farbe des Bodens am Punkt: _bodenFarbeAt + felsStoffPunkt mit _feuchteAt — das Auge, der Kontakt, der Wurf der Wiese)" },
++                    gesetz: { fn: BODEN_AN, export: "gelaende-core.js:6428 felsStoffPunkt (Fels und Schutt am Hang, Flechte, Moos — felsFarbe) · gelaende-core.js:6357 hangSchutt (der Schutt des Steilen, 30° … 50°) · gelaende-core.js:4803 moosDeckung (das Moos nach Feuchte, Klima und Schatten) · gelaende-core.js:3434 hoehe (der Schutthang) · stamm/gelaende-boden.js:1636 _feuchteAt · stamm/kreatur-leben.js:1707 _bodenKlasseAt", leser: "stamm/gelaende-boden.js:2799 _bodenGruenAt (die Farbe des Bodens am Punkt: _bodenFarbeAt + felsStoffPunkt mit _feuchteAt — das Auge, der Kontakt, der Wurf der Wiese)" },
+                     adressen: { saaten: ["heim"], orte: ORTE },
+                     ms: Number(u1.ms) || 10000,
+                     masse: {
+@@ -2926,8 +2930,11 @@
+                         flachePunkte: { wie: "summe", feld: "flach" },
+                         schuttSteilProzent: { wie: (v, aus) => pct(aus, (w) => w.steil === 1, (w) => w.schutt > 0.5), feld: "schutt" },
+                         schuttFlachProzent: { wie: (v, aus) => pct(aus, (w) => w.flach === 1, (w) => w.schutt > 0.5), feld: "schutt" },
++                        schuttMittelSteil: { wie: (v, aus) => { const a = aus.filter((x) => x.w.steil === 1); return a.length ? Math.round((1000 * a.reduce((s, x) => s + x.w.schutt, 0)) / a.length) / 1000 : null; }, feld: "schutt" },
+                         stoffSteilProzent: { wie: (v, aus) => pct(aus, (w) => w.steil === 1, (w) => w.stoff > 0.5), feld: "stoff" },
+                         feuchtProzent: { wie: (v, aus) => pct(aus, () => true, (w) => w.feucht > 0.5), feld: "feucht" },
++                        moosErdeFeuchtProzent: { wie: (v, aus) => pct(aus, (w) => w.feucht > 0.5 && !(w.stoff > 0.5), (w) => w.moosErde > 0.25), feld: "moosErde" },
++                        moosErdeTrockenProzent: { wie: (v, aus) => pct(aus, (w) => !(w.feucht > 0.5) && !(w.stoff > 0.5), (w) => w.moosErde > 0.25), feld: "moosErde" },
+                         moosFeuchtProzent: { wie: (v, aus) => pct(aus, (w) => w.feucht > 0.5 && w.stoff > 0, (w) => w.moos === 1), feld: "moos" },
+                         moosTrockenProzent: { wie: (v, aus) => pct(aus, (w) => !(w.feucht > 0.5) && w.stoff > 0, (w) => w.moos === 1), feld: "moos" },
+                         klassen: { wie: "verschieden", feld: "klasse" },
+@@ -2940,10 +2947,10 @@
+                 const nz = (o) => { const r0 = {}; for (const k of Object.keys(o)) if (o[k] != null) r0[k] = o[k]; return r0; };
+                 const zz = (v) => (v == null ? "—" : v);
+                 aus[1] = {
+-                    werte: nz({ posen: W1.posen, schuttSteilProzent: W1.schuttSteilProzent, schuttFlachProzent: W1.schuttFlachProzent, stoffSteilProzent: W1.stoffSteilProzent, feuchtProzent: W1.feuchtProzent, moosFeuchtProzent: W1.moosFeuchtProzent, moosTrockenProzent: W1.moosTrockenProzent, steilePunkte: W1.steilePunkte }),
++                    werte: nz({ posen: W1.posen, schuttSteilProzent: W1.schuttSteilProzent, schuttMittelSteil: W1.schuttMittelSteil, schuttFlachProzent: W1.schuttFlachProzent, stoffSteilProzent: W1.stoffSteilProzent, feuchtProzent: W1.feuchtProzent, moosFeuchtProzent: W1.moosFeuchtProzent, moosTrockenProzent: W1.moosTrockenProzent, moosErdeFeuchtProzent: W1.moosErdeFeuchtProzent, moosErdeTrockenProzent: W1.moosErdeTrockenProzent, steilePunkte: W1.steilePunkte }),
+                     zeuge: { posen: W1.posen, punkte: W1.punkte, steilePunkte: W1.steilePunkte, flachePunkte: W1.flachePunkte, klassen: W1.klassen, gerissen: RB.gerissen, akte: RB.akte },
+                     auge: await M.auge("relief-boden-s1", { ort: "wiese" }),
+-                    taeter: (RB.fehler.length && !RB.gemessen ? "Leser fehlt: " + RB.fehler[0].fehler + " · " : "") + "kein Foto-Korpus der Erde als Zahl: die Welt zeichnet Fels/Schutt an " + zz(W1.stoffSteilProzent) + " % der " + W1.steilePunkte + " Punkte ≥ 30° (Schutthang " + zz(W1.schuttSteilProzent) + " %; der Fels beginnt erst an der Steile 0,42 ≈ 55°, stamm/daten.js:646 TERRAIN_GEOLOGY.rockLo), Moos an " + zz(W1.moosFeuchtProzent) + " % der feuchten Felsen (" + zz(W1.moosTrockenProzent) + " % der trockenen) — die Anteile gleichen Hangs und Klimas der Erde stehen nirgends (unklar), das Blindpaar nur am Gerät · " + RB.akte,
++                    taeter: (RB.fehler.length && !RB.gemessen ? "Leser fehlt: " + RB.fehler[0].fehler + " · " : "") + "kein Foto-Korpus der Erde als Zahl: die Welt zeichnet Fels/Schutt an " + zz(W1.stoffSteilProzent) + " % der " + W1.steilePunkte + " Punkte ≥ 30° (Schutt " + zz(W1.schuttSteilProzent) + " %, im Mittel " + zz(W1.schuttMittelSteil) + "; der Schutt des Steilen ab 30°, gelaende-core HANG_SCHUTT, der Fels ab der Steile 0,42 ≈ 55°, stamm/daten.js:647 TERRAIN_GEOLOGY.rockLo), Moos an " + zz(W1.moosFeuchtProzent) + " % der feuchten Felsen (" + zz(W1.moosTrockenProzent) + " % der trockenen), Moos-Polster auf " + zz(W1.moosErdeFeuchtProzent) + " % der feuchten Erde (" + zz(W1.moosErdeTrockenProzent) + " % der trockenen) — die Anteile gleichen Hangs und Klimas der Erde stehen nirgends (unklar), das Blindpaar nur am Gerät · " + RB.akte,
+                 };
+             }
+             // S2 DAS KORN STROMAB: je Lauf der Rang (Spearman) Weg stromab ↔ −Korngröße an seinen Punkten, der Rang der Station ist der
+@@ -2984,7 +2991,7 @@
+                 },
+                 zeugeText: "der Fächer: 30 Zufallsposen × 9 Punkte am Gesetz des Bodens (felsStoffPunkt mit der Feuchte des Wirts), steile und flache Punkte darunter, keine Adresse gerissen",
+                 taeter: "gelaende-core.js:5501 felsStoffPunkt (Schutt, Flechte, Moos) · stamm/gelaende-boden.js:2617 _bodenFarbeAt",
+-                leser: "stamm/gelaende-boden.js:2753 _bodenGruenAt — die Farbe des Bodens am Punkt (_bodenFarbeAt + gelaende-core felsStoffPunkt mit _feuchteAt), die das Auge, der Kontakt und der Wurf der Wiese lesen",
++                leser: "stamm/gelaende-boden.js:2799 _bodenGruenAt — die Farbe des Bodens am Punkt (_bodenFarbeAt + gelaende-core felsStoffPunkt mit _feuchteAt), die das Auge, der Kontakt und der Wurf der Wiese lesen",
+                 unklar: "der Foto-Korpus „Anteile ±20 %“ steht nicht als Zahl in der Karte — Vorschlag: Schutt-Anteil je Hangklasse (≥ 30°, < 10°) und Moos-Anteil je Feuchte-Klasse aus einem benannten Korpus",
+                 gruen: gut({ afcProzent: 80, anteilJeKorpus: 1.1, posen: 30 }, { posen: 30, punkte: 270, steilePunkte: 20, flachePunkte: 120, gerissen: 0 }),
+                 attrappen: [

@@ -189,12 +189,14 @@ async function wasserKoerper(o = {}) {
     };
     // DAS TIER IN DER SEE-MITTE, der Spieler `abstand` daneben: nach 90 Kreatur-Takten (x/z gehalten) der Median der Sohle
     // unter dem Spiegel über die Takte ohne Hüpfer (der Hüpf-Würfel ist eine eigene Klasse, Q1/Q2), seine Wasserlinie (das
-    // Schultergelenk, Gelenk-Höhe des Vorderlaufs × Größe) und ob er schwimmt; `ohneBaum` nimmt ihm den Gestalt-Baum.
+    // Schultergelenk, Gelenk-Höhe des Vorderlaufs × Größe) und ob er schwimmt; `ohneBaum` nimmt ihm den Gestalt-Baum — nachdem
+    // seine Leine aus dem Leib steht (das Streifgebiet der Art aus seiner Masse, wander-spieltag: ohne Gestalt bricht die Masse
+    // laut, `_leibMasse`); die Frage der Linse ist die Wasserlinie, nie die Leine.
     const tierLage = (seele, abstand, ohneBaum) => {
         pm.position.set(mx + abstand, spiegel + 1, mz);
         const c = wasserTier(r, mx, spiegel, mz, seele);
         if (!c) return null;
-        if (ohneBaum) delete c.userData._tierBaum;
+        if (ohneBaum) (r._creatureMoveCharacter(c), delete c.userData._tierBaum);
         const tb = c.userData._tierBaum;
         const tiefen = [];
         for (let k = 0; k < 90; k++) {
@@ -281,35 +283,76 @@ async function wasserKoerper(o = {}) {
         if (cam) {
             const camAlt = cam.position.clone();
             const augenAlt = st.playerEyesUnderwater;
-            // (c) DIE ART DES WASSERS (w13-bach-klar): die Kamera in der halben Säule des Bachs der Mess-Wiese (der Fluss-Ort) —
-            // unter dem Spiegel liest das Medium den Körper SEINER Art: die Sicht (`_luftSichtM`, der CPU-Leser derselben
-            // Uniforms) gegen das Gesetz, die Art des Kerns (gelaende-core `gewaesserArt` über `flussAm(...).breite`) wählt die
-            // Zeile `WASSER_GESETZ.koerper`, Sicht = −ln(kontrast) ÷ c(550).
-            const WK = A.Gesetz("terrain:WASSER_GESETZ").koerper;
+            // (c) DAS GEWÄSSER DER KAMERA (w13-bach-klar, unter-wasser): die Kamera 3 m unter dem See, in der halben Säule des
+            // Bachs der Mess-Wiese (der Fluss-Ort) und des Meers vor der Küste — unter dem Spiegel liest das Medium der Welt
+            // (`luft.wasser`, `_wasserMedium`) das Gewässer der Hydrosphäre: `art` ist, was die Welt trägt, `kern` die Art des
+            // Kerns am Ort (gelaende-core `gewaesserAm`), die Sicht (`_luftSichtM`, der CPU-Leser derselben Uniforms) gegen das
+            // Gesetz (`gewaesserOptik` über der Stoff-Zeile des Wassers, schmiede `STOFF_GESETZ.medium`, beim Abfluss des Orts):
+            // Sicht = −ln(kontrast) ÷ c(550).
             const GK = window.__gelaendeCore;
+            const SG = window.__schmiedeCore.STOFF_GESETZ;
             const fl = o.fluss || (await window.__wasserOrte({})).fluss;
+            const meer = o.meer || (await window.__wasserOrte({})).meer;
             // der Bach liegt Kilometer hinter dem See: seine Kachel räumt das Register, sobald sie die Reichweite ihrer Leser um
             // den Spieler verlässt (`ZELL_GEDAECHTNISSE` hydroTiles) — der Leser an fernem Ort bestellt die Wahrheit, ehe er fragt
-            await __weltDa(() => !r._ensureHydroTilesAround(fl.x, fl.z, 0));
-            const bb = r._voxelSurfaceY(fl.x, fl.z);
+            const saeule = async ([x, z]) => {
+                await __weltDa(() => !r._ensureHydroTilesAround(x, z, 0));
+                const bb = r._voxelSurfaceY(x, z);
+                return (bb + r._koerperWasser(x, z, bb)) / 2;
+            };
             const modus = (x, z, camY, augen) => {
                 cam.position.set(x, camY, z);
                 cam.updateMatrixWorld(true);
                 st.playerEyesUnderwater = augen;
                 r._applyDayNightToScene();
-                const art = GK.gewaesserArt((GK.flussAm(r._gelaende(), x, z) || {}).breite);
+                const unter = luft.U.hoehe.value >= 1e8;
+                if (!unter) return { unter };
+                const g = GK.gewaesserAm(r._gelaende(), x, z);
+                // DAS JAHR DES WASSERS (plankton-gesetz): das Soll folgt dem Gesetz am selben Ort und Monat — das Chlorophyll des
+                // Kerns (`planktonTyp` über Breite und Neigung des Sonnen-Ankers, `seasonPhase`, die Säule am Ort und die Schwere
+                // der Welt) gegen das des Mediums (`chl`, in 2-%-Stufen), die Sicht gegen die Optik bei diesem Chlorophyll
+                const W = luft.wasser;
+                const anker = r._sonnenAnker;
+                const bett = r._voxelSurfaceY(x, z);
+                const tiefe = r._koerperWasser(x, z, bett) - bett;
+                const chlKern = GK.planktonRef(g.art)
+                    ? GK.planktonTyp(
+                          g.art,
+                          anker ? anker.breite : window.__weltLicht.BUEHNE_BAHN.breite,
+                          anker ? anker.koerper.neigungRad : 0,
+                          typeof st.seasonPhase === "number" ? st.seasonPhase : 0.375,
+                          tiefe > 0.05 ? tiefe : 0,
+                          Math.abs(st.gravity)
+                      )
+                    : null;
+                const chl = W && W.chl != null ? W.chl : null;
+                const c = GK.gewaesserOptik(
+                    g.art,
+                    (salz) => SG.medium("wasser", salz),
+                    SG.KANAL.map((l) => l * 1e9),
+                    g.abfluss,
+                    A.LUFT.kontrast,
+                    chl === null ? undefined : chl
+                ).c;
                 return {
-                    unter: luft.U.hoehe.value >= 1e8,
-                    art,
+                    unter,
+                    art: luft.wasser && luft.wasser.art,
+                    kern: g.art,
+                    abfluss: R(g.abfluss),
                     sichtM: R(r._luftSichtM(camY)),
-                    soll: R(-Math.log(A.LUFT.kontrast) / WK[art].c[1]),
+                    soll: R(-Math.log(A.LUFT.kontrast) / c[1]),
+                    chl: chl === null ? null : R(chl),
+                    chlKern: chlKern === null ? null : R(chlKern),
+                    c: luft.wasser ? Array.from(luft.wasser.c, (v) => R(v)) : null,
                 };
             };
+            const [yBach, yMeer] = [await saeule([fl.x, fl.z]), await saeule(meer)];
             try {
                 aus.medium = {
                     see: modus(mx, mz, spiegel - 3, false),
                     oben: modus(mx, mz, spiegel + 10, true),
-                    bach: modus(fl.x, fl.z, (bb + r._koerperWasser(fl.x, fl.z, bb)) / 2, false),
+                    bach: modus(fl.x, fl.z, yBach, false),
+                    meer: modus(meer[0], meer[1], yMeer, false),
                 };
             } finally {
                 cam.position.copy(camAlt);
@@ -1022,10 +1065,11 @@ async function wasserGraben(o = {}) {
 function wasserFlaechen(r, x, z) {
     const span = r._voxelChunkConfig(0).span;
     const ys = [];
+    const hub = r._gezeitHubBild();
     for (let dz = -1; dz <= 1; dz++)
         for (let dx = -1; dx <= 1; dx++) {
             const n = r._wasserNetz(Math.floor(x / span) + dx, Math.floor(z / span) + dz);
-            const y = n ? r.constructor._wasserNetzHoehe(n, x, z) : null;
+            const y = n ? r.constructor._wasserNetzHoehe(n, x, z, hub) : null;
             if (y !== null) ys.push(y);
         }
     return ys.sort(aufsteigend).filter((y, j, l) => !j || y - l[j - 1] > 0.1);
@@ -1412,6 +1456,24 @@ async function wasserBild(o = {}) {
         r._ensureSkyEnvironment(true);
     };
     himmelMittag(0.5, 0.5);
+    // DER HIMMEL DER PROBE STEHT, ehe sie misst (B3 an der Radeon, seegang-spiegel 3): das Wasser spiegelt die Himmels-Sicht der
+    // Tafeln (`_wasserBlick` → `himmelFarbe`), und die zeichnet `_atmoTakt` erst, wenn ihre Pipelines stehen (`_atmoZeichne` false →
+    // zurück, der NÄCHSTE Takt zeichnet; Ψ_ms übersetzt an der Radeon nach dem Boot noch). Die Probe TREIBT den Takt wie die des
+    // Regens, bis die Tafeln frisch sind und die Himmels-Sicht die Sonne der Probe trägt. Bis hier las der erste Ruf eine nie
+    // gezeichnete Himmels-Sicht (Version 0): der ruhige Fluss ohne Spiegel, Mittel 1,5 statt 5,5 von 255, Kanten 0,069 statt 0,209,
+    // sturmVerhaeltnis 1,196 statt 1,989 — ein zweiter Ruf derselben Seite maß wie die GTX 1060 (1,97). Steht er nach 200 Takten
+    // nicht, wirft die Probe beim Namen (B HIMMEL), nie misst sie ohne ihn.
+    const A = r._atmoLutBau();
+    const himmelSteht = () =>
+        !!A.tafelnFrisch && String(A.himmelSchluessel).startsWith(`${st._sonne ? st._sonne.winkel : 0}:`);
+    let himmelTakte = 0;
+    for (; himmelTakte < 200 && !himmelSteht(); himmelTakte++) {
+        await sleep(30);
+        r._applyDayNightToScene();
+    }
+    const himmelFehler = himmelSteht()
+        ? null
+        : `B HIMMEL: die Himmels-Sicht der Probe stand nach ${himmelTakte} Takten nicht (Tafeln frisch ${!!A.tafelnFrisch}, Himmels-Sicht v${A.himmelVersion}, Schlüssel ${A.himmelSchluessel})`;
     // Das Gefühl der Welt ruht (uEmotion hebt den Schaum, der Takt schreibt es aus dem Feld, je nach Boot-Dauer).
     const gefuehlAlt = U.emotion ? U.emotion.value : null;
     if (U.emotion) U.emotion.value = 0;
@@ -1499,6 +1561,7 @@ async function wasserBild(o = {}) {
     mGeom.setAttribute("aFlow", fuell(MN * MN, 2, 0));
     mGeom.setAttribute("aDepth", fuell(MN * MN, 1, 20));
     mGeom.setAttribute("aWave", fuell(MN * MN, 1, 1));
+    mGeom.setAttribute("aStreich", fuell(MN * MN, 1, 1)); // die offene See: f = 1 (gelaende-core `seegangStreich` bei F ≥ fRef)
     mGeom.setAttribute("aSlope", fuell(MN * MN, 1, 0));
     mGeom.setIndex(mIdx);
     const meer = new T.Mesh(mGeom, mat);
@@ -1564,7 +1627,7 @@ async function wasserBild(o = {}) {
             U.sunDir.value.copy(alt[4]);
         }
     };
-    let a, b, sturm, kamm, sonne;
+    let a, b, sturm, windlos, kamm, sonne;
     // B7: das Fragment-WGSL, das r184 dem Bogen baut (sein Render-Objekt mit dem Wasser-Stoff) — die Leck-Linse liest es
     const fragmente = new Set();
     const holen = renderer._objects.get;
@@ -1579,12 +1642,17 @@ async function wasserBild(o = {}) {
     // Welle L trug das Material keinen Wind — dann ist beides dasselbe Bild.
     const windAlt = U.wind ? U.wind.value : null;
     try {
+        if (himmelFehler) return { fehler: himmelFehler }; // der finally stellt die Welt zurück
         // zwei Uhren, die keine ganze Zahl von Phasen trennt (sonst verglichen beide dieselbe Phase)
         if (U.wind) U.wind.value = 0.06;
         a = await mess(o.t0 || 61.3);
         b = await mess(o.t1 || 3601.7);
         if (U.wind) U.wind.value = 1.0;
         sturm = await mess(o.t0 || 61.3);
+        // DIE MUTANTE „WIND OHNE WIRKUNG" (B3 SELBSTTEST): derselbe Sturm-Frame mit einem Stoff, den der Wind nicht bewegt (der Wind
+        // bleibt 0,06) — ihr Verhältnis muss unter der Schwelle bleiben, sonst misst B3 etwas anderes als den Wind
+        if (U.wind) U.wind.value = 0.06;
+        windlos = await mess(o.t0 || 61.3);
         if (U.wind) kamm = { ruhig: await kammMess(0.06), sturm: await kammMess(0.8) };
         if (U.wind && U.sunDir) sonne = await sonneMess();
     } finally {
@@ -1616,6 +1684,9 @@ async function wasserBild(o = {}) {
         kantenVerhaeltnis: R(a.schnelle.kantenDichte > 0 ? b.schnelle.kantenDichte / a.schnelle.kantenDichte : 0),
         // der Sturm am ruhigen Fluss: Kanten-Dichte bei Wind 1,0 gegen 0,06 (dieselbe Uhr)
         sturmVerhaeltnis: R(a.ruhig.kantenDichte > 0 ? sturm.ruhig.kantenDichte / a.ruhig.kantenDichte : 0),
+        // … dasselbe Verhältnis der Mutante ohne Wind (B3 SELBSTTEST), und die Takte, bis der Himmel der Probe stand
+        sturmWindlos: R(a.ruhig.kantenDichte > 0 ? windlos.ruhig.kantenDichte / a.ruhig.kantenDichte : 0),
+        himmelTakte,
         fragmente: [...fragmente],
         // die Weißkappe (B8): der Anteil der See, den der Schaum hebt, in der Flaute und bei Wind 0,8
         kamm: kamm && {
@@ -1629,6 +1700,87 @@ async function wasserBild(o = {}) {
         pngKammRuhig: kamm && kamm.ruhig.png,
         pngKammSturm: kamm && kamm.sturm.png,
     };
+}
+
+// B10 DER SPIEGEL OHNE FELD (Karte 2 planet.wasser.seegang#1): der echte Spiegel-Pass (`_spiegelPassRechne` nach dem Bild der
+// Post-Kette) über einer See aus dem echten Wasser-Stoff, 2 m unter dem Auge, ihr Grund 6 m tiefer, das Auge blickt 25° hinab — und
+// das Spiegel-Feld STEHT NICHT (seine Mitte fehlt: der Sprung des Auges, die Ferne jenseits seiner 368 m, die Gezeit über dem
+// gebackenen Spiegel). Gezählt die Texel des Pass-Ziels im unteren Drittel (dort ist alles See), die der Pass deckt (Alpha ≥ 0,99):
+// das Wasser erkennt er im Bild (`wasserImBild`), nie nur im Feld. Bis seegang-spiegel deckte er dort 0 — das Meer der Bucht las
+// den Himmel allein. → { deckt, texel } oder { fehler }
+async function wasserSpiegel() {
+    const T = window.THREE;
+    const st = r.state;
+    const rend = st.renderer,
+        cam = st.camera,
+        sc = st.scene;
+    if (!rend || rend._isHeadlessNull || !st.postProcessing || !st.scenePass) return { fehler: "keine Post-Kette" };
+    rend.setAnimationLoop(null);
+    const pp = st.playerMesh.position;
+    const o = new T.Vector3(pp.x, r._voxelSurfaceY(pp.x, pp.z) + 45, pp.z);
+    // flüssig: 8 m unter der tiefsten Linie, über der Eis beginnt (wie der Lichtweg `spiegel`, licht-linsen.cjs)
+    o.y = Math.min(o.y, Math.min(...r._eisLinien().null) - 8);
+    const flaeche = (mat, kipp, y) => {
+        const m = new T.Mesh(new T.PlaneGeometry(400, 400).rotateX(kipp), mat);
+        m.frustumCulled = false;
+        m.position.set(o.x, y, o.z);
+        return m;
+    };
+    const see = flaeche(r._ensureHydroSurfaceMaterial(), Math.PI / 2, o.y - 2);
+    const n = see.geometry.attributes.position.count;
+    [["aFlow", 2, 0], ["aWave", 1, 0], ["aDepth", 1, 6], ["aSlope", 1, 0], ["aMeer", 1, 0]].forEach(([a, k, v]) => see.geometry.setAttribute(a, new T.Float32BufferAttribute(new Float32Array(n * k).fill(v), k))); // prettier-ignore
+    const grund = flaeche(new T.MeshStandardNodeMaterial({ color: new T.Color(0.18, 0.18, 0.18), roughness: 1, metalness: 0 }), -Math.PI / 2, o.y - 8); // prettier-ignore
+    const alle = [];
+    sc.traverse((m) => (m.isMesh || m.isSprite || m.isPoints) && alle.push([m, m.visible]));
+    const S = r._spiegelFeld(),
+        L = r._spiegelLeser();
+    const alt = { mitte: S.mitte, pos: cam.position.clone(), quat: cam.quaternion.clone() };
+    try {
+        for (const [m] of alle) m.visible = false;
+        sc.add(see, grund);
+        S.mitte = null;
+        cam.position.copy(o);
+        cam.lookAt(o.x + 1, o.y - Math.tan((25 * Math.PI) / 180), o.z);
+        cam.updateMatrixWorld(true);
+        // die Pipelines des Passes und der Stoffe entstehen im Vorbau: Bilder der Post-Kette, bis ein Bild nichts mehr baut, nichts
+        // verschiebt und kein Draw wartet (die Erst-Zeichnung `r._erstZeichnung`, wie `erstRuhe` der Aufnahme) und der Pass ganz
+        // zeichnet — sonst fehlte der See im Bild, und der Pass hätte nichts zu decken
+        // — gezählt vom EINEN Deckel (`__deckel`: ein Gang zählt nur, wenn nichts mehr offen ist; ein Hänger fällt beim Namen)
+        const E = r._erstZeichnung;
+        let ganz = false,
+            ruht = false;
+        for (const weiter = window.__deckel("wasserSpiegel: der Vorbau des Passes", 120, () => !(ganz && ruht)); weiter(); ) {
+            const b0 = E ? [E.bauN, E.verschoben, E.wartetN] : null;
+            st.postProcessing.render();
+            ganz = r._spiegelPassRechne(L);
+            await rend.backend?.device?.queue?.onSubmittedWorkDone?.();
+            await sleep(30);
+            ruht = !E || (E.offen.size === 0 && E.bauN === b0[0] && E.verschoben === b0[1] && E.wartetN === b0[2]);
+            if (ganz && ruht) break;
+        }
+        // drei Läufe nach der Ruhe (wie der Lichtweg `spiegel`): das Tiefen-Abbild und der Stoff stehen im selben Bild
+        for (let k = 0; k < 3; k++) st.postProcessing.render(), r._spiegelPassRechne(L);
+        const [W, H] = [L.rt.width, L.rt.height];
+        const px = await rend.readRenderTargetPixelsAsync(L.rt, 0, 0, W, H);
+        const sch = __weltLicht.zeilenSchritt(px, W, H);
+        // die Zeilen des Ziels: WebGPU liest von oben — das untere Drittel des Bilds sind die letzten Zeilen
+        let deckt = 0,
+            texel = 0;
+        for (let y = Math.ceil((2 * H) / 3); y < H; y++)
+            for (let x = 0; x < W; x++, texel++) if (T.DataUtils.fromHalfFloat(px[y * sch + x * 4 + 3]) >= 0.99) deckt++;
+        return { deckt: wasserRund(3)(deckt / Math.max(1, texel)), texel };
+    } finally {
+        sc.remove(see, grund);
+        for (const [m, v] of alle) m.visible = v;
+        see.geometry.dispose();
+        grund.geometry.dispose();
+        grund.material.dispose();
+        S.mitte = alt.mitte;
+        S.stand++;
+        cam.position.copy(alt.pos);
+        cam.quaternion.copy(alt.quat);
+        cam.updateMatrixWorld(true);
+    }
 }
 
 // ── Q7-Regen ──
@@ -2922,62 +3074,84 @@ async function wasserBank(o = {}) {
 }
 
 // ── Q6: die Leser der EINEN Wasser-Wahrheit ──
-// Je Spalte jedes geladenen Chunks (LOD 0) an zwei Orten — dem See der Mess-Wiese und der Küste des Meeres (−88/−880:
-// dort taucht die 3D-Rauheit das Gelände unter den Meeresspiegel, die Zellen fluten es als Küsten-Aquifer) — gegen die
-// EINE Wahrheit am Körper (`_koerperWasser` über dem Boden `_voxelSurfaceY`):
+// Je Spalte jedes geladenen Chunks (LOD 0) an zwei Orten — dem Ostufer des Sees der Mess-Wiese und dem Küsten-Anker
+// (`__wasserOrte`) — gegen die EINE Wahrheit am Körper (`_koerperWasser` über dem Boden `_voxelSurfaceY`):
 //   KLANG     die Spalten-Probe (`_nassAt`) an echtem Wasser: ihr billiger Beweis (Obergrenze, Fels darüber) irrt nie.
-//   KÜSTE     das Sheet: wo die Zellen Wasser über dem Boden zeichnen (oberste WATER-Zelle über der obersten FEST-Zelle,
-//             ihr Spiegel über dem Boden) und der Atlas Land sagt, trägt der Körper es — er las dort nichts.
+//   KÜSTE     wo das GESETZ zur Zeit der Probe Wasser nennt, steht Wasser im Bild (K12, Richter-Entscheid 25.11.): je Spalte des
+//             Meers (gelaende-core `gewaesserAm`) mit dem Spiegel des Gesetzes samt der Gezeit an der Lage (`_atlasWaterLevelAt`)
+//             über dem Boden zeichnet das Sheet Wasser über dem Boden (`_wasserBildAt`), und der Körper trägt es. Die Wasserlinie
+//             wandert mit der Tide, die Stichprobe mit ihr: vom Küsten-Anker seewärts (zum Meer-Anker und darüber hinaus,
+//             `SEEWAERTS_SCHRITT_M` je Schritt bis `SEEWAERTS_REICH_M`), bis ≥ 20 Spalten stehen — sonst LEER beim Namen mit Stufe
+//             und Reichweite. Bis zum Schnitt fragte die Linse die Zellen des Küsten-Aquifers am Ruhe-Spiegel: bei Ebbe (Stufe
+//             −35) 124 von 164 Spalten „trocken“, wo das Bild das Wasser 1,05 m unter dem Boden zeichnete (−4,75 m, Boden −3,7 m)
+//             und der Körper dasselbe las; bei Flut 0 Spalten. `o.ohneTide` (der Selbsttest): der Spiegel ohne die Gezeit.
 // Ob Ufer-Scheu und Trink-Ziel der Wahrheit folgen, prüft die Mutation (K12 M) am Verhalten.
 async function wasserLeser(o = {}) {
     if (!st.hydrosphere || !st.hydrosphere.ready) return { fehler: "keine Hydrosphäre" };
-    const { dim, dimY, step, span, floorDrop } = r._voxelChunkConfig(0);
-    const oy = (st.terrainBaseHeight || 0) - floorDrop;
-    const dq = dim * dim;
-    const tisch = typeof st.waterLevel === "number" ? st.waterLevel : 0;
+    const [SEEWAERTS_SCHRITT_M, SEEWAERTS_REICH_M] = [120, 1200];
+    const { dim, step, span } = r._voxelChunkConfig(0);
+    const GK = window.__gelaendeCore;
+    const L = r._gelaende();
+    const ruhe = typeof st.waterLevel === "number" ? st.waterLevel : 0;
     const aus = {
         orte: [],
         spalten: 0,
         nass: 0,
         klang: 0,
-        kueste: { sichtbar: 0, trocken: 0 },
+        kueste: { sichtbar: 0, trocken: 0, stufe: L.gezeit ? L.gezeit.k : null, reichM: 0 },
     };
     const bsp = { klang: [], kueste: [] };
     const R1 = wasserRund(1);
-    for (const [px, pz] of o.orte || (({ see, kueste }) => [see.ufer, kueste])(await window.__wasserOrte({}))) {
+    const gezaehlt = new Set();
+    const lies = async (px, pz, klang) => {
         await window.__wasserStrom([px, pz], 3);
-        aus.orte.push([px, pz, st.voxelChunks.size]);
+        aus.orte.push([R1(px), R1(pz), st.voxelChunks.size]);
         const pcx = Math.floor(px / span),
             pcz = Math.floor(pz / span);
         for (const [key, e] of st.voxelChunks) {
             if (!e || !e.waterCells || e.lod !== 0) continue;
             const [cx, cz] = key.split(",").map(Number);
             if (Math.abs(cx - pcx) > 3 || Math.abs(cz - pcz) > 3) continue;
-            const cells = e.waterCells;
+            const kueste = !gezaehlt.has(key);
+            gezaehlt.add(key);
+            if (!klang && !kueste) continue;
             for (let k = 0; k < dim; k++)
                 for (let i = 0; i < dim; i++) {
                     const x = cx * span + (i + 0.5) * step,
                         z = cz * span + (k + 0.5) * step;
                     const boden = r._voxelSurfaceY(x, z);
                     if (!Number.isFinite(boden)) continue;
-                    aus.spalten++;
                     const w = r._koerperWasser(x, z, boden);
                     const nass = boden < w - 0.05;
-                    if (nass) aus.nass++;
-                    if (r._nassAt(x, z) !== nass) {
-                        aus.klang++;
-                        if (bsp.klang.length < 4) bsp.klang.push([R1(x), R1(z), R1(boden), R1(w)]);
+                    if (klang) {
+                        aus.spalten++;
+                        if (nass) aus.nass++;
+                        if (r._nassAt(x, z) !== nass) {
+                            aus.klang++;
+                            if (bsp.klang.length < 4) bsp.klang.push([R1(x), R1(z), R1(boden), R1(w)]);
+                        }
                     }
-                    const sc = r._caColumnScan(cells, null, i + k * dim, dq, dimY);
-                    if (!(sc.floodTopJ >= 0 && sc.floodTopJ > sc.solidTopJ)) continue;
-                    if (r._atlasWaterLevelAt(x, z, boden) > -Infinity) continue;
-                    if (!(Math.min(tisch, oy + (sc.floodTopJ + 1) * step) > boden + 0.05)) continue;
+                    if (!kueste || GK.gewaesserAm(L, x, z).art !== "meer") continue;
+                    const spiegel = o.ohneTide ? ruhe : r._atlasWaterLevelAt(x, z, boden);
+                    if (!(spiegel > boden + 0.05)) continue;
                     aus.kueste.sichtbar++;
-                    if (!nass) {
+                    const bild = r._wasserBildAt(x, z);
+                    if (!(bild > boden + 0.05) || !nass) {
                         aus.kueste.trocken++;
-                        if (bsp.kueste.length < 4) bsp.kueste.push([R1(x), R1(z), R1(boden), R1(tisch)]);
+                        if (bsp.kueste.length < 4) bsp.kueste.push([R1(x), R1(z), R1(boden), R1(spiegel), bild == null ? null : R1(bild)]);
                     }
                 }
+        }
+    };
+    for (const [px, pz] of o.orte) await lies(px, pz, true);
+    // SEEWÄRTS: vom Küsten-Anker über den Meer-Anker hinaus, bis die Stichprobe steht
+    if (o.kueste && o.meer) {
+        const [kx, kz] = o.kueste;
+        const d0 = Math.hypot(o.meer[0] - kx, o.meer[1] - kz);
+        const [ux, uz] = d0 > 0 ? [(o.meer[0] - kx) / d0, (o.meer[1] - kz) / d0] : [0, 0];
+        for (let d = SEEWAERTS_SCHRITT_M; d0 > 0 && aus.kueste.sichtbar < 20 && d <= SEEWAERTS_REICH_M; d += SEEWAERTS_SCHRITT_M) {
+            aus.kueste.reichM = d;
+            await lies(kx + ux * d, kz + uz * d, false);
         }
     }
     aus.beispiele = bsp;
@@ -3565,6 +3739,7 @@ module.exports = {
             wasserUferFarbe,
             wasserKoerper,
             wasserBild,
+            wasserSpiegel,
             __wasserSeeAm,
             wasserLicht,
             wasserRegen,

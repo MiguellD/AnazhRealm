@@ -994,17 +994,33 @@ class AnazhRealm_feld_dsl {
             // der Nexus soll die Geometrie unter dem Spieler nicht willkürlich umpflügen.
             // Der Ort des Edits ist ein at-Knoten an der Engstelle (`dslEvalPos`): eine fehlende oder ungültige Koordinate
             // bricht die Op benannt ab (bis 07.10. machte `Number(null)` daraus die 0 — der Edit grub am Ursprung).
+            // Der Bericht sagt, was das Feld trägt (erdbau#1): ein Edit, den `_addVoxelEdit` verwirft (y jenseits des Bands, keine
+            // Welt), heißt `invalid_edit` — kein Leser bucht ihn, er reist nicht (`dslRun` zählt ihn als Fehler).
             voxel_carve: ([x, y, z, radius], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const r = c(radius, 0.5, 12);
-                this.carveVoxel(p.x, p.y, p.z, r);
-                ctx.log.push({ event: "voxel_carved", x: p.x, y: p.y, z: p.z, r });
+                const ok = this.carveVoxel(p.x, p.y, p.z, r);
+                ctx.log.push({
+                    event: ok ? "voxel_carved" : "invalid_edit",
+                    op: "voxel_carve",
+                    x: p.x,
+                    y: p.y,
+                    z: p.z,
+                    r,
+                });
             },
             voxel_fill: ([x, y, z, radius], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const r = c(radius, 0.5, 12);
-                this.fillVoxel(p.x, p.y, p.z, r);
-                ctx.log.push({ event: "voxel_filled", x: p.x, y: p.y, z: p.z, r });
+                const ok = this.fillVoxel(p.x, p.y, p.z, r);
+                ctx.log.push({
+                    event: ok ? "voxel_filled" : "invalid_edit",
+                    op: "voxel_fill",
+                    x: p.x,
+                    y: p.y,
+                    z: p.z,
+                    r,
+                });
             },
             // lava(x, y, z): der Schreib-Akt der Lava (stoffe.K3-2, `_lavaGiessen`) — die 16-m-Zelle am Ort trägt eine Decke
             // geschmolzenen Steins, die über die glut-Achse zu Stein erstarrt (broadcastable wie jeder Welt-Akt).
@@ -1304,7 +1320,7 @@ class AnazhRealm_feld_dsl {
                     ctx.log.push({ event: "remove_architecture_not_found", id: archId });
                     return;
                 }
-                this.removeArchitecture(arch);
+                if (this.removeArchitecture(arch)) this._werkAkt(arch, ctx, false); // der Abriss des Werks: eine Tat am Stempel
                 ctx.log.push({ event: "removed_architecture", id: archId });
             },
             // Schöpfer-Werkzeuge: LLM oder Chat erschaffen eigene Baupläne. Whitelist: nur die acht bekannten
@@ -2125,12 +2141,14 @@ class AnazhRealm_feld_dsl {
             }
             const ort = { x, y, z };
             // die Wand und die Wurzel nennen jede Absage (`absage`, die Wurzel über `opts.absage`)
-            if (
-                natur
-                    ? this._naturSetzen(name, ort, opts, null, absage)
-                    : this.spawnArchitecture(name, ort, Object.assign({ absage }, opts))
-            )
+            const werk = natur
+                ? this._naturSetzen(name, ort, opts, null, absage)
+                : this.spawnArchitecture(name, ort, Object.assign({ absage }, opts));
+            if (werk) {
                 spawned++;
+                // das Werk ist eine Tat der Welt: sein Akt tritt zur Uhr des Programms in die Folge des Felds (`_werkAkt`)
+                if (!natur) this._werkAkt(werk, ctx, true);
+            }
         }
         this._setzErgebnis(ctx, "spawn_studio", n, spawned, weicht, this._werkLabel(name), verb);
         return spawned;
@@ -2410,12 +2428,17 @@ AnazhRealm.WORLD_RULES = Object.freeze({
 // und der Chat meldete den Wunsch („Sprungkraft auf 1.2"). Je Op: [Argument, Prüfung (Wert, Welt), Gesetz in Worten (Welt)].
 AnazhRealm.DSL_WERTE = (() => {
     const zahlIn = (v, lo, hi) => v != null && v !== "" && Number(v) >= lo && Number(v) <= hi;
-    // das Band des Leibs (`_koerperGesetzBand`) mit dem Wert von jetzt
+    // das Band des Leibs (`_koerperGesetzBand`) mit dem Wert von jetzt. DIE GENANNTEN RÄNDER GELTEN (nerv-bewegung): das Gesetz
+    // in Worten nennt den unteren Rand auf-, den oberen abgerundet (zwei Stellen) — jeder Wert, den die KI aus dem Prompt
+    // nimmt, besteht die Prüfung darüber. Vorher rundete es zum nächsten: am Leib aus der Gestalt stand der obere Rand um
+    // bis zu 0,005 über dem Band im Prompt, das Modell nahm zu „mach mich schneller“ genau ihn, und `dslEval` wies den
+    // Satz ab (`invalid_wert`) — am alten Leib (1,15–2,00) trafen die Ränder zwei Stellen, es fiel nie auf.
+    const rand = (v, auf) => ((auf ? Math.ceil(v * 100 - 1e-6) : Math.floor(v * 100 + 1e-6)) / 100).toFixed(2);
     const leib = (stat) => [
         0,
         (v, r) => (({ min, max }) => zahlIn(v, min - 1e-6, max + 1e-6))(r._koerperGesetzBand(stat)),
         (r) =>
-            (({ min, max }) => `${min.toFixed(2)}–${max.toFixed(2)}, jetzt ${Number(r.state[stat]).toFixed(2)}`)(
+            (({ min, max }) => `${rand(min, true)}–${rand(max, false)}, jetzt ${Number(r.state[stat]).toFixed(2)}`)(
                 r._koerperGesetzBand(stat)
             ),
     ];

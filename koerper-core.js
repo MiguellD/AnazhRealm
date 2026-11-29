@@ -76,8 +76,13 @@
     // prettier-ignore
     var START_PARAMS = {skinTone:'karamell',height:1.0,mass:0.35,tone:0.5,age:0.15,gender:1.0,hairLen:1.0,hairVol:1.0,arms:0.0,skinTone:'karamell',hairStyle:'mittel',hairColor:'darkbrown',top:'tshirt',topColor:'navy',bottom:'pants',bottomColor:'charcoal',shoes:'sneaker',shoeColor:'white'};
     // ── Die Emotions-/Gang-Profile (byte-treu Lab Z.118) — das motion-Feld ──
+    // (kunst-am-leib 3) `brett` — der Spieler am Brett steht über die Partie gebeugt: das Auge ~1,68 m (0,936 × 1,80 m, Drillis &
+    // Contini 1966), das Brett auf dem Tisch 0,6 m vor ihm (SPIEL_GESETZ.feld.standM / 2; Tischhöhe 0,74 m, DIN EN 527-1, ANGENOMMEN:
+    // die Welt zeichnet keinen Tisch) → der Blick 57,5° unter der Waagrechten; das Auge trägt 29° davon (Hill & Kroemer 1986, Human
+    // Factors 28:127, bevorzugte Senkung), Kopf und Rumpf den Rest: headX 0,30 + spineX 0,12 + bodyX 0,08 = 0,50 rad (28,6°). Der Lidschlag
+    // des Lesers: 4,5 statt 17 je Minute in Ruhe (Bentivoglio et al. 1997, Mov Disord 12:1028) → blinkRate 0,5 × 4,5/17 = 0,13
     // prettier-ignore
-    var MOTION = {idle:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.042,sway:0.022,freq:1.25,kpMul:1.0,irisSpeed:0.3,blinkRate:0.5},joy:{headY:0,headX:-0.14,headZ:0.04,spineY:0,spineX:-0.08,spineZ:0,bodyX:-0.05,bodyZ:0,armL:0.6,armR:0.6,armLX:-0.2,armRX:-0.2,elbowL:0.55,elbowR:0.55,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.07,sway:0.04,freq:3.2,kpMul:0.35,irisSpeed:1.0,blinkRate:0.8},sad:{headY:0,headX:0.18,headZ:0.04,spineY:0,spineX:0.07,spineZ:0.02,bodyX:0.05,bodyZ:0,armL:0.08,armR:0.08,armLX:0.05,armRX:0.05,elbowL:0.3,elbowR:0.3,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.012,sway:0.003,freq:0.5,kpMul:2.2,irisSpeed:0.04,blinkRate:0.18},angry:{headY:0,headX:-0.08,headZ:0,spineY:0,spineX:-0.06,spineZ:0,bodyX:-0.06,bodyZ:0,armL:0.15,armR:0.15,armLX:-0.15,armRX:-0.15,elbowL:0.5,elbowR:0.5,hipLX:0,hipRX:0,hipLZ:-0.08,hipRZ:0.08,kneeL:0,kneeR:0,breath:0.048,sway:0.006,freq:2.5,kpMul:1.3,irisSpeed:0.03,blinkRate:0.5},fear:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.08,spineZ:0.02,bodyX:0.06,bodyZ:0,armL:-0.08,armR:-0.08,armLX:0.12,armRX:0.12,elbowL:0.6,elbowR:0.6,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.022,freq:4.5,kpMul:1.8,irisSpeed:1.5,blinkRate:0.25},run:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.012,freq:2.0,kpMul:1.1,irisSpeed:0.12,blinkRate:0.35},pwalk:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0.04,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0.01,freq:1.6,kpMul:1.0,irisSpeed:0.2,blinkRate:0.45},slide:{headY:0,headX:-0.2,headZ:0,spineY:0,spineX:0.3,spineZ:0,bodyX:0.2,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0,freq:2.0,kpMul:1.4,irisSpeed:0.1,blinkRate:0.3},fight:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:-0.04,bodyZ:0,armL:0.1,armR:0.1,armLX:-0.45,armRX:-0.45,elbowL:1.35,elbowR:1.35,hipLX:0,hipRX:0,hipLZ:-0.12,hipRZ:0.12,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:2.8,kpMul:1.25,irisSpeed:0.08,blinkRate:0.35},showcase:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:-0.02,spineZ:0,bodyX:-0.02,bodyZ:0,armL:0.15,armR:0.15,armLX:0,armRX:0,elbowL:0.2,elbowR:0.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.025,sway:0.015,freq:1.0,kpMul:1.0,irisSpeed:0.4,blinkRate:0.4}};
+    var MOTION = {idle:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.042,sway:0.022,freq:1.25,kpMul:1.0,irisSpeed:0.3,blinkRate:0.5},joy:{headY:0,headX:-0.14,headZ:0.04,spineY:0,spineX:-0.08,spineZ:0,bodyX:-0.05,bodyZ:0,armL:0.6,armR:0.6,armLX:-0.2,armRX:-0.2,elbowL:0.55,elbowR:0.55,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.07,sway:0.04,freq:3.2,kpMul:0.35,irisSpeed:1.0,blinkRate:0.8},sad:{headY:0,headX:0.18,headZ:0.04,spineY:0,spineX:0.07,spineZ:0.02,bodyX:0.05,bodyZ:0,armL:0.08,armR:0.08,armLX:0.05,armRX:0.05,elbowL:0.3,elbowR:0.3,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.012,sway:0.003,freq:0.5,kpMul:2.2,irisSpeed:0.04,blinkRate:0.18},angry:{headY:0,headX:-0.08,headZ:0,spineY:0,spineX:-0.06,spineZ:0,bodyX:-0.06,bodyZ:0,armL:0.15,armR:0.15,armLX:-0.15,armRX:-0.15,elbowL:0.5,elbowR:0.5,hipLX:0,hipRX:0,hipLZ:-0.08,hipRZ:0.08,kneeL:0,kneeR:0,breath:0.048,sway:0.006,freq:2.5,kpMul:1.3,irisSpeed:0.03,blinkRate:0.5},fear:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.08,spineZ:0.02,bodyX:0.06,bodyZ:0,armL:-0.08,armR:-0.08,armLX:0.12,armRX:0.12,elbowL:0.6,elbowR:0.6,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.022,freq:4.5,kpMul:1.8,irisSpeed:1.5,blinkRate:0.25},run:{headY:0,headX:0,headZ:0,spineY:0,spineX:0,spineZ:0,bodyX:0,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.06,sway:0.012,freq:2.0,kpMul:1.1,irisSpeed:0.12,blinkRate:0.35},pwalk:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:0.05,spineZ:0,bodyX:0.04,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0.01,freq:1.6,kpMul:1.0,irisSpeed:0.2,blinkRate:0.45},slide:{headY:0,headX:-0.2,headZ:0,spineY:0,spineX:0.3,spineZ:0,bodyX:0.2,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0,elbowR:0,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.05,sway:0,freq:2.0,kpMul:1.4,irisSpeed:0.1,blinkRate:0.3},fight:{headY:0,headX:-0.06,headZ:0,spineY:0,spineX:0.06,spineZ:0,bodyX:-0.04,bodyZ:0,armL:0.1,armR:0.1,armLX:-0.45,armRX:-0.45,elbowL:1.35,elbowR:1.35,hipLX:0,hipRX:0,hipLZ:-0.12,hipRZ:0.12,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:2.8,kpMul:1.25,irisSpeed:0.08,blinkRate:0.35},showcase:{headY:0,headX:-0.03,headZ:0,spineY:0,spineX:-0.02,spineZ:0,bodyX:-0.02,bodyZ:0,armL:0.15,armR:0.15,armLX:0,armRX:0,elbowL:0.2,elbowR:0.2,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.025,sway:0.015,freq:1.0,kpMul:1.0,irisSpeed:0.4,blinkRate:0.4},brett:{headY:0,headX:0.3,headZ:0,spineY:0,spineX:0.12,spineZ:0,bodyX:0.08,bodyZ:0,armL:0,armR:0,armLX:0,armRX:0,armLZ:0,armRZ:0,elbowL:0.14,elbowR:0.14,hipLX:0,hipRX:0,hipLZ:0,hipRZ:0,kneeL:0,kneeR:0,breath:0.04,sway:0.01,freq:1.0,kpMul:1.0,irisSpeed:0.1,blinkRate:0.13}};
 
     // ═══════════════════════════════════════════════════════════════════════
     //  B4 PARAMS — die acht numerischen Lab-Slider als DATEN (worlds/
@@ -497,18 +502,34 @@
                     // lesen magieleitung, staminaMax liest waermeleitung). Der Wirt
                     // (STAT_FROM_TAGS) liest fail-soft: Kern kalt → seine Literale.
                     bewegung: {
-                        // DIE REALITAETS-EICHUNG (Schoepfer-Wort 17.07.: "die
-                        // Realitaet unser Spiegel") -- die Verben tragen
-                        // MENSCHEN-Masse: Gehen ~1.5 m/s (dichte-Spanne 1.15-2.0),
-                        // Sprint x4.5 ~6.8 m/s, Sprung ~0.53 m (bei g=9.81, faellt
-                        // mit derselben Welle von 1.5x-Erde), Klettern 0.6 m/s,
-                        // Schwimmen ~1.3 m/s. Die Arcade-Saetze (base 7 / Sprint x2
-                        // / jump 8 / kletterV 3.2 / tauchV 3.2) fielen mit dem Wort.
-                        speed: { base: 1.15, leicht: 0.6, mag: 0.25 },
-                        // Der Sprint-Faktor reist als Gesetz (war Stamm-Literal x2):
-                        // Gehen -> Sprint wie Mensch (1.5 -> ~6.8 = trainierter Lauf).
-                        sprintMul: 4.5,
-                        jumpPower: { base: 2.6, leicht: 1.0, mag: 0.5 },
+                        // DIE VERBEN AUS DER GESTALT (nerv-bewegung, Meisterkarte 2
+                        // mensch.sport.koerper S1): die Basis des Gehens, der Sprint-
+                        // Faktor und das Abdruck-Tempo des Sprungs sind keine Literale
+                        // mehr -- sie fallen aus dem Leib der START_PARAMS (`leibVerben`:
+                        // Beinlaenge, Kraft ueber Gewicht, der Gang des Zweibeiners).
+                        // Bis hier trugen sie die Eichung vom 17.07. als Zahl (1.15 /
+                        // x4.5 / 2.6): der Mensch der Welt (dichte 1) ging 1.15 m/s,
+                        // sprintete 5.18 und sprang 0.395 m gegen das Soll 1.5 / 6.8 /
+                        // 0.53 (die Eichung rechnete mit 1.5, der Leib las 1.15).
+                        // leicht/mag bleiben die Achsen der Tags (der leichte Leib).
+                        speed: {
+                            get base() {
+                                return leibVerben().gehen;
+                            },
+                            leicht: 0.6,
+                            mag: 0.25,
+                        },
+                        get sprintMul() {
+                            var V = leibVerben();
+                            return V.sprint / V.gehen;
+                        },
+                        jumpPower: {
+                            get base() {
+                                return leibVerben().abdruck;
+                            },
+                            leicht: 1.0,
+                            mag: 0.5,
+                        },
                         staminaMax: { base: 100, leicht: 60, mag: 40 },
                         // SCHWIMM-HEIMAT (rein additive DATEN-Zeile — Praezedenz: die
                         // Bewegungs-Koeffizienten oben): DIE WASSER-BEWEGUNG des Avatars
@@ -651,6 +672,28 @@
                             fersenAb: 0.5,
                             ballen: 0.16,
                             knoechel: 0.1,
+                            // DIE FERSEN-WIPPE (nerv-bewegung; tetrapoda
+                            // gangFersen): der Fuss setzt mit der Ferse auf (die
+                            // Zehen 0.35 rad = 20 Grad ueber dem Boden, Perry 1992)
+                            // und rollt ueber die Ferse (0.07 R = 5.8 cm hinter dem
+                            // Knoechel) bis zum flachen Fuss bei 0.2 des Stands
+                            // (~12 % des Zyklus). Die Senke bei 1.58 m/s faellt so
+                            // von 0.081 auf 0.061 L, der Hub bleibt 0.050 L.
+                            ferse: 0.07,
+                            fersenWinkel: 0.35,
+                            fersenFlach: 0.2,
+                            // DER SCHWUNG (nerv-schwung; tetrapoda gangFussFlach): die Tangente des Schwung-Fußes an seinen
+                            // Enden höchstens 1 × S je Schwung — er überholt die Stand-Strecke nicht (Gehen 0,67 S: byte-gleich;
+                            // im Sprint trug die Stand-Rate 3,9 S, der Fuß stand gestreckt 0,70 m hinter der Hüfte).
+                            // schwungWechsel = der Anteil des Wegs Gehen → Sprint, den der Gangwechsel bei Fr 0,5 trägt
+                            // (koerper `leibSchwung`): Gehen und Laufen sind zwei Mechaniken (Pendel und Feder, Cavagna
+                            // 1977) — das Knie des Schwungs springt am Wechsel von ~60° auf ~90° (Novacheck 1998).
+                            // schwungSpitze = der Anteil des Schwungs an der Spitze der Knie-Beugung des Bogens (Novacheck 1998: im
+                            // Lauf um die Mitte des Schwungs, die Ferse unter dem Gesäß, danach hebt der Oberschenkel bis 70–90°;
+                            // beim Gehen trägt der Weg des Fußes die Spitze, Perry 1992: 60° bei 73 % des Zyklus).
+                            schwungTangente: 1,
+                            schwungWechsel: 0.5,
+                            schwungSpitze: 0.5,
                         },
                         // ZENSUS-REST (V18.488, rein additiv): taktCompound = die
                         // EINE Takt-Basis der zeit-getriebenen Compound-/Nicht-
@@ -1512,11 +1555,20 @@
     // hinter ihm fällt die Linie zum `nacken` (die Höhe des Ohrläppchens), dazwischen gerade. Bis hier trug die Haut den Ton der
     // Kappe überall, wo ihr Ellipsoid sie tiefer umschloss als die Form des Gesichts: eine dicke Kappe (afro 0,24) färbte Wange,
     // Kiefer und Hals bis zum Kragen — die Sturmhaube —, jede Kappe den Hals hinter dem Ohr.
-    var HAAR_GRENZE = Object.freeze({ schlaefe: Object.freeze([0.05, 0.33]), nacken: Object.freeze([-0.2, 0.12]) });
+    // DIE STIRN (front-leben, mensch.leib.gesicht#1 augeFrei): vor der Schläfe steigt die Linie zum Haar-Ansatz der Stirn — ab z =
+    // `stirn` liegt sie auf dem Ansatz des Kanons (labProportionen hairlineY, 0,91 Kopf-Segment: dieselbe Linie, über der KOPF_SOLL
+    // haarLinie 0,8 der Kopf-Höhe das Haar verlangt), dazwischen gerade. Bis hier galt die Linie der Schläfe (0,33, unter dem Auge
+    // 0,37) bis an die Front: die Kappe des krausen Haars (afro 0,24, locken 0,14 dick) umschloss Stirn und Augen, ihre Strähnen lagen
+    // über der Iris (augeFrei 0,742–0,876 an den Samen 0, 2, 3 — GTX und Werkbank gleich, verdeckt von `kopf/hair`).
+    var HAAR_GRENZE = Object.freeze({ schlaefe: Object.freeze([0.05, 0.33]), nacken: Object.freeze([-0.2, 0.12]), stirn: 0.25 });
+    var _haarStirnY = null;
     function haarGrenze(z) {
         var a = HAAR_GRENZE.schlaefe,
-            b = HAAR_GRENZE.nacken;
-        if (z >= a[0]) return a[1];
+            b = HAAR_GRENZE.nacken,
+            s = HAAR_GRENZE.stirn;
+        if (_haarStirnY === null) _haarStirnY = _labKanon().hairlineY;
+        if (z >= s) return _haarStirnY;
+        if (z >= a[0]) return a[1] + ((_haarStirnY - a[1]) * (z - a[0])) / (s - a[0]);
         if (z <= b[0]) return b[1];
         return b[1] + ((a[1] - b[1]) * (z - b[0])) / (a[0] - b[0]);
     }
@@ -5235,10 +5287,18 @@
     //    134) verliert aus 4 m 11, aus 8 m 56, aus 12 m 101 und stirbt aus 15 m (17,2 m/s). ──
     // ── leib.K2 (rein additiv) — DER SPRUNG AUS MASSE UND KRAFT: die Beine strecken den Leib über den Abdruck-Weg abdruckM
     //    (m, die Streckung von Knie und Hüfte aus der Hocke) mit der Kraft F gegen sein Gewicht, ½ m v² = (F − m g) d, also
-    //    v = √(2 d (F/m − g)). Die Sprungkraft der Seele (bewegung.jumpPower, m/s) ist das Abdruck-Tempo, das ihre Beine dem
-    //    Bezugs-Leib refKg unter der Erd-Schwere refG geben (der Mensch der START_PARAMS: Haut-Volumen × dichteKgM3 = 89,0 kg),
-    //    die Kraft F = refKg (refG + v²/2d). Ein schwererer Leib springt niedriger und kürzer, stärkere Beine höher und
-    //    weiter (Wirt: _sprungKraft, _sprungAbdruck). ──
+    //    v = √(2 d (F/m − g)). Die Sprungkraft der Seele (bewegung.jumpPower, m/s) ist das Abdruck-Tempo, das ihre Beine
+    //    IHREM Leib unter der Erd-Schwere refG geben: F = m (refG + v²/2d) mit m der Masse des Leibs, dessen Beine es sind
+    //    (nerv-bewegung: bis hier stand dort refKg 89 — „der Mensch der START_PARAMS" —, der gegossene Leib wiegt 80,9 kg,
+    //    jeder Sprung stieg 10 % über das Gesetz). Mehr Last über denselben Beinen springt niedriger und kürzer, stärkere
+    //    Beine höher und weiter (Wirt: _sprungKraft, _sprungAbdruck). ──
+    // ── nerv-bewegung (rein additiv) — DIE KRAFT DER BEINE ÜBER DEM GEWICHT (kraft, dimensionslos): die mittlere Kraft der
+    //    Beine im Abdruck über dem Gewicht des Bezugs-Leibs (KOENNEN_BEZUG, `leibKoennen` kraft 1); der Leib trägt sie mal
+    //    seinem Können (Φ = kraft × leibKoennen.kraft). Aus ihr fallen Sprint und Sprung (`leibVerben`). Band der Profis:
+    //    Samozino 2008 (J Biomech 41:2940, der Hocksprung F̄ = m g (1 + h/h_PO)), Weyand 2000 (J Appl Physiol 89:1991, das
+    //    Höchsttempo 6,2–11,1 m/s an 33 Läufern folgt der Kraft — ×1,26 vom langsamsten zum schnellsten —, nie der
+    //    Schwungzeit 0,36–0,40 s). Die EINE geeichte Zahl des Gesetzes: 2,0 — die Beine des mittleren Dreißigjährigen tragen im
+    //    Abdruck das Doppelte seines Gewichts; START_PARAMS (kraft 1,213) trägt Φ 2,43. ──
     // ── w4-koerper-park (rein additiv) — DIE KOPF-EINHEIT DES MENSCHEN IN DER WELT (m): 8 Kopf-Einheiten sind die Höhe des
     //    Menschen der START_PARAMS (1,7 m); die Gelenk-Einheit des Gusses (labProportionen H = 6) misst 8 · kopfM / H Meter
     //    (`leibMassstab`). Wirt (PLAYER_KH, der Wrap `_buildHumanoidRig`) und Labor (die Bühne des Spiel-Modus in Metern)
@@ -5247,7 +5307,8 @@
         dichteKgM3: 985,
         armAnteil: 0.05,
         sturz: Object.freeze({ schadlosMs: 7.7, lebenJeJkg: 1.15 }),
-        sprung: Object.freeze({ abdruckM: 0.4, refKg: 89, refG: 9.81 }),
+        sprung: Object.freeze({ abdruckM: 0.4, refG: 9.81 }),
+        kraft: 2.0,
         kopfM: 0.2125,
         // DIE KAPSEL DES LEIBS (m, am 1-m-Box-Collider geeicht): fussM die Sohle unter der Mitte der Kapsel, stufeM wie hoch der
         // Leib ohne Sprung aufsteigt, haftM wie weit unter den Füßen er am Boden haftet (nur geerdet, nie im Fall), radiusM der
@@ -5282,44 +5343,102 @@
     //    wohnt: sein Haus; sonst ein Ort, der Arbeit bietet — der Markt, ein Acker, die Schmiede, die Burg, die Scheune),
     //    seinen MITTAGSTISCH (vom Werk aus: das Gasthaus, der Markt, die Brotzeit am Werk, `amWerk`, oder der eigene Tisch,
     //    `daheim`), seinen ABEND (der
-    //    Treff: Gasthaus, Platz, Kirche — oder die Bank vor der eigenen Tür) und den Markt seines Morgengangs. Die Güte ist
+    //    Treff: Gasthaus, Platz, Kirche — oder die Bank vor der eigenen Tür) und den Markt seines Einkaufs. Die Güte ist
     //    auch das Maß der Menge: so viele zieht der Ort im Verhältnis; `wegM` je Bedürfnis ist der Weg, über den sich die
     //    Nähe halbiert (zielNaehe) — der Tag trägt den Gang hin und zurück. Bis hierher wählte der Wirt den Ort in einer
     //    Wenn-Kette aus drei Berufen (markt → der Platz, feld → der nächste Acker, hof und jeder Rest → die eigene Tür), kein
     //    Fremder ging je zu Schmiede, Burg, Scheune oder Gasthaus: an der Metropole (dorf 7 300, 1 083 Bewohner) standen um
     //    10 Uhr 67 % ohne Ziel vor ihrer Tür, um 13 Uhr 50 % (Probe zielplan, gate:kreatur-takt).
-    //    DER MORGENGANG (mensch.K3): die ersten morgenPlatzH Stunden nach dem Aufstehen geht jeder über den Markt — jeder
-    //    Tag trägt so 4–10 Wege, keiner bleibt an seiner Tür. DER BESUCH (mensch.K3 Staffel 2, ≥ 100 m Weg je Tag): die
+    //    DAS TAGES-GESETZ (Welle tages-gesetz; Leser der Ganglinie: mensch.menge.rhythmus#2, gate:kreatur-takt zielplan): der Tag
+    //    der Stadt trägt zwei Spitzen der Wege, den Aufbruch zum Werk am Morgen und die Heimkehr am Nachmittag. Bis hier wendete
+    //    jeder Mensch seinen Tag an fünf festen Stunden ± streuH, und Aufstehen und Ruhe waren je ein Weg über die Schwelle: an
+    //    stadt-voll stand die Ganglinie in drei Spitzen (6 · 18 · 22 Uhr; 1 470 · 960 · 1 100 Wege je Stunde, Station rhythmus#2).
+    //    DER BEGINN DES WERKS je Mensch aus der Verteilung der Abfahrten zur Arbeit (`werkAb`: [von, bis, Anteil %] — US Census, ACS
+    //    2009, Table B „Time of Departure to Go to Work“); das Werk dauert so lange wie das des Gesetzes (werk[1] − werk[0]); die
+    //    Rollen mit eigenen Stunden behalten sie. AUFSTEHEN UND ZU BETT IM HAUS: der Morgen bis zum Aufbruch ist drinnen, ebenso
+    //    der Abend nach der Bank vor der Tür (`_bankWende`: eine Stunde aus dem Samen in höchstens bankH nach der Heimkehr). DIE HEIMKEHR
+    //    STREUT: der geteilte Abend am Treff dauert abendTreffH ± 0,25 h, der Mittag liegt in 12 ± 1 Uhr.
+    //    DER EINKAUF DES HAUSHALTS (`einkauf`, mensch.menge.bild#2): je Haushalt — die Leute hinter einer Tür — geht EINER am
+    //    Markt-Morgen zum Markt (der Wirt fragt den Kern, `tagesEinkaeufer`). Der Markt öffnet um `auf` mit Fahne und Glocke, bis
+    //    zum Schluss um 11 Uhr kaufen die Bürger „zur Nothdurfft ihrer Haushaltung“, die Fürkäufer erst danach (Marktordnung
+    //    Amberg 1847: April–September 7–11 Uhr, Oktober–März 8–11 Uhr; Laschinger 2024, Verh. Hist. Verein Oberpfalz 164,
+    //    S. 103–123). Der Beginn des Einkaufs streut gleich verteilt über die Marktzeit bis zum Schluss (`schluss`, ANGENOMMEN:
+    //    die Ordnung nennt den Rahmen, keine Verteilung); er bleibt `dauerH` je Erwachsenem seines Haushalts (Einkauf und Anstehen
+    //    je Tag und Befragtem: Pskow 1965 0,50 h; Szalai 1975, Futures 7:394, Table 5 — der EINE Einkäufer trägt die Zeit aller,
+    //    die Summe des Budgets bleibt; `tagesEinkaufFuer`), dann trägt er die Ware heim und geht zum Werk. Die Leute des Markts (`marktAuf`: der Händler, der
+    //    Kaufmann, das Kontor) stehen ab der Öffnung dort. Bis hier ging jeder Mensch jeden Morgen über den Markt (morgenPlatzH
+    //    1 h): an stadt-voll 1 356 Gänge zu 295 Haushalten.
+    //    DER BESUCH (mensch.K3 Staffel 2, ≥ 100 m Weg je Tag): die
     //    Bindung nennt die Tür eines anderen Hauses — ein Ort, der Besuch bietet, mindestens besuchFernM von der eigenen Tür
-    //    und vom Markt seines Morgengangs (der Tag trägt den Weg), nah genug, dass er ankommt (wegM.besuch); der Mensch
-    //    steht dort besuchH Stunden — nach dem Werk, wo der Abend sie trägt (eine halbe Stunde vor der Ruhe), sonst nach dem
-    //    Morgengang, wo die Zeit bis zum Werk sie trägt. Bis w28-ziel-plan wählte der Wirt die Tür (`besuchStand`: fern von
+    //    und vom Markt (der Tag trägt den Weg), nah genug, dass er ankommt (wegM.besuch); der Mensch
+    //    steht dort besuchH Stunden — nach dem Werk, wo der Abend sie trägt (eine halbe Stunde vor der Ruhe), sonst am
+    //    Morgen vor dem Werk (der Einkäufer nach dem Markt), wo die Zeit bis zum Werk sie trägt. Bis w28-ziel-plan wählte der Wirt die Tür
+    //    (`besuchStand`: fern von
     //    Tür und Platz, höchstens 60 m von ihnen und dem Werk — mit dem Werk an einem Ort der Stadt trug keine Tür mehr das
-    //    Maß, die Suche ging jede Tür durch: die Liste der Metropole rechnete 49 statt 5 s). Das Tempo des Gangs ist das Gesetz des Leibs (tetrapoda
-    //    tempoEinheit × gang). Leser: der Wirt (`_bewohnerListe`, `_bewohnerSoll`) und gate:kreatur-takt bewohner · zielplan. ──
+    //    Maß, die Suche ging jede Tür durch: die Liste der Metropole rechnete 49 statt 5 s). Das Tempo des Gangs ist das Gesetz des Leibs (koerper
+    //    `leibGehen`, Fr 0,25). Leser: der Wirt (`_bewohnerListe`, `_bewohnerSoll`) und gate:kreatur-takt bewohner · zielplan. ──
     var TAGES_GESETZ = Object.freeze({
         wach: 6.5,
         werk: Object.freeze([8, 17]),
         mittag: Object.freeze([12, 13]),
         ruhe: 22,
         streuH: 0.5,
-        morgenPlatzH: 1,
         besuchH: 0.75,
-        gang: 1.3,
+        // der Gang: zwei Orte eines Menschen liegen wenigstens so weit auseinander, sonst ist die Wende kein Weg (der Wirt bindet
+        // sie so, BEWOHNER.gangM; der Richter gate:kreatur-takt bewohner „Wege“); näher am Heim ist ein Ort sein Heim (`_amHeim`)
+        gangM: 2,
+        // die Bank vor der Tür (`_bankWende`): höchstens so viele Stunden sitzt er nach der Heimkehr draußen (ANGENOMMEN; Band: die
+        // Gänge zu Fuß ab 18 Uhr, NHTS 2017 22 % von 18 bis 6 Uhr — National Academies 2025, „Improving Pedestrian Safety at Night“)
+        bankH: 1,
+        // der Markt-Morgen: die Öffnung und der Schluss (Uhr), wie lange er je Erwachsenem seines Haushalts bleibt
+        einkauf: Object.freeze({ auf: 7, schluss: 11, dauerH: 0.5 }),
+        // die Abfahrten zur Arbeit je Band [von, bis, Anteil %] (ACS 2009 Table B: vor 5 Uhr 4,1 · 5–6 8,3 · 6–7 18,9 · 7–8 28,1 ·
+        // 8–9 16,6 · 9–12 10,4; die Abfahrten ab 12 Uhr, 13,8 %, fährt das Band nicht — die späte Schicht tragen nur die Rollen
+        // mit Versatz, der Nachtfahrer und der Nachtwächter —, die Anteile gelten normiert über die Bänder bis 12 Uhr)
+        werkAb: Object.freeze([4, 5, 4.1, 5, 6, 8.3, 6, 7, 18.9, 7, 8, 28.1, 8, 9, 16.6, 9, 12, 10.4]),
+        // wegBudgetH = so viele Stunden geht ein Mensch an einem Tag (das Band der Ankunft zur Stunde, `tagesKette`): das Budget
+        // der Wegezeit liegt über Städte, Länder und Jahrhunderte bei gut einer Stunde je Tag (Zahavi 1979, The UMOT Project:
+        // 1,1 h; Marchetti 1994, Anthropological invariants in travel behavior: rund 1 h, vom Dorf zu Fuß bis zur Metropole) —
+        // ein Weg, der den Aufenthalt an seinem Ziel frisst, liegt jenseits des Bands
+        wegBudgetH: 1.1,
+        // wegeMax = so viele Wege trägt ein Tag höchstens (mensch.K3: 4–10 Wege je Tag) — der Abend des Spiels
+        // (`spielProgramm`) vergibt nur Stände, die der Tag noch trägt (`tagesGaenge`)
+        wegeMax: 10,
+        // wegTagM = so weit geht ein Mensch an einem Tag wenigstens (mensch.K3 Staffel 2: ≥ 100 m je Bewohner und Tag) — der
+        // Häusliche empfängt nur, wessen Gang zum Werk und zurück so weit trägt (`tagesBindung`)
+        wegTagM: 100,
+        // DAS KIND, DAS HILFT (zuege `kind: "hilft"`, `tagesBindung`): das fleißige Kind hilft am Werk SEINES Hauses — nie an einem
+        // fremden Werk, die Tätigkeit heißt „hilft“, nie die des Meisters („arbeit“) —, erst ab kindHilftAbJ Jahren, kindHilftH Stunden
+        // am Tag; jedes andere spielt. Die Quelle (The Peel Web, „Factory legislation“, historyhome.co.uk): das Fabrikgesetz von 1833
+        // (3 & 4 Will. IV c. 103) ließ kein Kind unter 9 in die Fabrik und Kinder unter 13 höchstens 9 h je Tag und 48 je Woche
+        // arbeiten (kindArbeitMaxH: die OBERGRENZE, die Linse gate:mensch-zuege liest sie); das Gesetz von 1844 setzte Kinder unter
+        // 13 auf höchstens 6½ h je Tag — das Halbzeit-System, der halbe Tag am Werk (kindHilftH; die Form des Tags, als Mittel
+        // ungeeicht) — und senkte das Alter auf 8 (das Alter hier aus 1833, wie die Obergrenze)
+        kindHilftAbJ: 9,
+        kindHilftH: 6.5,
+        kindArbeitMaxH: 9,
         rollen: Object.freeze({
             schmiede: Object.freeze({ werk: Object.freeze([7, 18]) }),
             kirche: Object.freeze({ werk: Object.freeze([7, 19]) }),
-            gasthaus: Object.freeze({ werk: Object.freeze([10, 23]), ruhe: 23.6, mittagAmWerk: true }),
+            // DER TEILDIENST DES WIRTS (`teildienst` = [Beginn, Dauer] der freien Pause im Werk, `_tagesWenden`): das Gastgewerbe
+            // arbeitet täglich höchstens 10 Stunden, der Teildienst unterbricht die Arbeitszeit einmal am Tag für 2 bis 3 Stunden,
+            // die Pause steht dem Beschäftigten zur freien Verfügung, nie zwischen 22 und 6 Uhr (Manteltarifvertrag Hotel- und
+            // Gaststättengewerbe Niedersachsen, DEHOGA/NGG, gültig ab 1. Mai 2008, § 5.1 und § 5.3) — 10 bis 23 Uhr mit 3 h Pause
+            // sind 10 h Arbeit; die Pause liegt nach dem Mittag der Stadt (12 ± 1 Uhr) vor ihrem Feierabend (ANGENOMMEN: die
+            // Ordnung nennt die Länge, nicht die Stunde)
+            gasthaus: Object.freeze({ werk: Object.freeze([10, 23]), ruhe: 23.6, mittagAmWerk: true, teildienst: Object.freeze([14, 3]) }),
             // DER KAUFMANN STEHT AM MARKT (w28-stadt-grammatik): wer in einem Handelshaus wohnt (die Bauten des Markt-Viertels
             // der Stadt-Grammatik), dessen Werk ist der nächste Platz, der Stände trägt (`werkAm`, binnen wegM.markt) — solange
             // der Wirt dort einen Stand für ihn hat, sonst wie jede Rolle sein Haus. Bis hier arbeitete jede Rolle vor der
-            // eigenen Tür: der Markt der Metropole trug 12 Stände und EINEN mit Beruf markt (main, ohne Viertel: 83)
-            kaufhaus: Object.freeze({ werkAm: "platz" }),
-            kontor: Object.freeze({ werkAm: "platz" }),
+            // eigenen Tür: der Markt der Metropole trug 12 Stände und EINEN mit Beruf markt (main, ohne Viertel: 83). DIE LEUTE
+            // DES MARKTS (`marktAuf`, tages-gesetz): sein Werk beginnt mit der Öffnung des Markts (TAGES_GESETZ.einkauf.auf), nicht
+            // mit den Abfahrten der Stadt — wer kaufen kommt, findet den Stand besetzt
+            kaufhaus: Object.freeze({ werkAm: "platz", marktAuf: true }),
+            kontor: Object.freeze({ werkAm: "platz", marktAuf: true }),
             // DER HÄNDLER (w28-stadt-grammatik): je Stand des Plans steht EINER hinter der Theke (der Wirt gibt ihm die Rolle wie
             // dem Fahrer, `_bewohnerListe`) — von früh bis zum Abend, das Mittag hält er durch: kein Stand steht leer
             // (`regenfest`: unter dem Dach seines Stands bleibt er auch im Regen, TAGES_GESETZ.regen)
-            haendler: Object.freeze({ werk: Object.freeze([7, 18.5]), mittagAmWerk: true, regenfest: true }),
+            haendler: Object.freeze({ werk: Object.freeze([7, 18.5]), mittagAmWerk: true, regenfest: true, marktAuf: true }),
             // DER FAHRER (Leiter mensch.netz.verkehr): wer einen Wagen der Stadt fährt (der Wirt gibt ihm die Rolle, `_verkehrAnlegen`), ist
             // von früh bis spät am Steuer — sein Werk ist der Platz seines Wagens, das Mittag fährt er durch; DER NACHTFAHRER
             // lebt denselben Tag um `versatzH` Stunden versetzt (am Steuer von 19 bis 7 Uhr: der Wagen der Stadt fährt bei Tag
@@ -5336,14 +5455,37 @@
             // dem Fahrer), steht von 6 bis 20 Uhr an seinem Punkt — sein Werk und sein Platz sind der Wache-Punkt, das Mittag hält
             // er durch; DER NACHTWÄCHTER lebt denselben Tag um `versatzH` Stunden versetzt (18 bis 8 Uhr) — zu jeder Stunde steht
             // einer draußen, auch um Mitternacht, wenn jeder andere drinnen schläft (`ruhe`)
-            waechter: Object.freeze({ werk: Object.freeze([6, 20]), mittagAmWerk: true, haltung: false, regenfest: true }),
+            // DIE STREIFE (rollen-des-tages, Meisterkarte 2 mensch.macht.megastadt#1): die Wache steht nicht die Schicht lang am
+            // Posten — je `jeH` Stunden ihres Werks geht sie ihre RUNDE (`streife`): die ersten `dauerH` Stunden über die Punkte
+            // ihres Reviers auf dem Netz der Wege (`orte.streife`, der Wirt stellt sie aus `tagesStreife`), Punkt um Punkt gleich
+            // lang, dann zurück an den Posten. Die Runde je Stunde ist die der Nachtwache vor der Polizei: in jeder Runde ruft der
+            // Wächter die Stunde (Order of the Mayor and Aldermen of Philadelphia, 7. Juli 1752: „in the Course of each round …
+            // call the Hour of the Night“; Smollett 1771, Humphry Clinker: „the watchmen bawling the hour through every street“ —
+            // jede Stunde), zwischen zwei Runden hält ihn das Wachhaus am Posten. dauerH = die halbe Stunde (ANGENOMMEN: kein Band
+            // der Länge einer Runde; die Linse gate:koerper-kern ROLLEN R2 nennt die Zeit am Posten). Das Revier: `punkte` Punkte
+            // des Netzes binnen `radiusM` Weg um den Posten, je zwei `abstandM` auseinander, die nächsten zuerst (`tagesStreife`) —
+            // die Runde geht im Schritt (1,4 m/s) gut 130 m, der Rest der Stunde am Posten trägt, was sie länger braucht
+            // (ANGENOMMEN, die Welt rafft den Tag; tagesKette rechnet die Gehzeit — wer zum Aufbruch nicht am Posten steht, lässt
+            // die Runde aus: „die Runde beginnt am Posten“). Bis
+            // rollen-des-tages stand die Wache von 6 bis 20 Uhr an ihrem Punkt: über 1 000 Samen 280 061 Proben „arbeit“ am
+            // Werk, 0 Streife.
+            waechter: Object.freeze({ werk: Object.freeze([6, 20]), mittagAmWerk: true, haltung: false, regenfest: true, streife: Object.freeze({ jeH: 1, dauerH: 0.5, punkte: 4, radiusM: 60, abstandM: 15 }) }), // prettier-ignore
             nachtwaechter: Object.freeze({
                 werk: Object.freeze([6, 20]),
                 mittagAmWerk: true,
                 versatzH: 12,
                 haltung: false,
                 regenfest: true,
+                streife: Object.freeze({ jeH: 1, dauerH: 0.5, punkte: 4, radiusM: 60, abstandM: 15 }),
             }),
+            // DER JÄGER UND DER FISCHER (rollen-des-tages, mensch.nahrung.tier#2): die Rolle trägt ihre TAT (`tat`) — in den
+            // Stunden ihres Werks steht sie am Ort, der diese Tat anbietet (`werkAm`: das Revier am Saum der Äcker, das Ufer des
+            // nächsten Gewässers — `tagesOrte`), und heißt dort „jagd" oder „fischfang"; der Heimweg trägt die Beute (der Wirt,
+            // `_bewohnerBeute`: der Bestand der Tiere am Revier GELESEN und um den Kopf GEÄNDERT, die Beute in den Vorrat seines
+            // Werks). Die Stunden: der Morgen ab der Dämmerung (das Wild äst in der Dämmerung, ANGENOMMEN — kein Band der Stunde
+            // der Jagd; die Linse nennt die Stunden), das Mittag am Revier. Wie viele jagen: `JAGD.anteil` der Haushalte.
+            jaeger: Object.freeze({ werk: Object.freeze([5, 11]), werkAm: "revier", tat: "jagd", mittagAmWerk: true }),
+            fischer: Object.freeze({ werk: Object.freeze([4.5, 10.5]), werkAm: "ufer", tat: "fischfang", mittagAmWerk: true }),
             // DAS KIND (ALTER_GESETZ.kindJ; der Wirt gibt die Rolle jedem Bewohner unter 15 J, `_bewohnerListe`): sein Werk ist das
             // Spiel (`spiel`: der Ort seiner Wahl nach dem Angebot `spiel` — der Platz, die Wiese am Acker —, nie das Werk seines
             // Hauses als Arbeit: kein Kind am Amboss), in kürzeren Stunden; der Akt heißt „spiel", die Haltung trägt die Freude
@@ -5365,6 +5507,9 @@
             burg: Object.freeze({ arbeit: 6 }),
             halle: Object.freeze({ arbeit: 6 }),
             turm: Object.freeze({ arbeit: 4 }),
+            // (das Revier und das Ufer bieten nur ihre Tat: kein anderer wählt dort sein Werk, seinen Treff — `tagesBindung`)
+            revier: Object.freeze({ jagd: 1 }),
+            ufer: Object.freeze({ fischfang: 1 }),
             sonst: Object.freeze({ arbeit: 3, treff: 1 }),
         }),
         daheim: Object.freeze({ mahl: 3, treff: 3 }),
@@ -5375,7 +5520,7 @@
         wegM: Object.freeze({ arbeit: 45, markt: 200, mahl: 30, treff: 45, besuch: 45, spiel: 120 }),
         besuchFernM: 40,
         // DER MARKT ZIEHT MIT SEINEN STÄNDEN (w28-stadt-grammatik): das Angebot eines Platzes an Arbeit, Mittagstisch und
-        // Morgengang wächst mit der Zahl der Stände seines Plans — je `staendeBasis` Stände einmal das Angebot der Tafel
+        // Einkauf wächst mit der Zahl der Stände seines Plans — je `staendeBasis` Stände einmal das Angebot der Tafel
         // (mindestens einmal: der Dorfplatz mit zwei, drei Ständen bietet wie bisher). Ein großer Markt zieht von weiter
         // (die Güte verdoppelt, der Halbweg reicht einen Schritt weiter) und trägt mehr: wie viele an ihm stehen, sagt die
         // Fläche vor seinen Ständen (fachwerk `platzAnziehung`, der Wirt stellt den Stand — ist keiner frei, bindet der Kern neu)
@@ -5385,7 +5530,25 @@
         // Arbeit über das Werk gebeugt, in der Pause und beim Besuch offen, am Abend müde; der Morgen und jede Rolle mit
         // `haltung: false` (die Wache, der Fahrer am Steuer) stehen neutral. Bis hier schrieb der Wirt den Akt und las ihn nie:
         // jeder Bewohner stand zu jeder Stunde in derselben Haltung.
-        haltung: Object.freeze({ arbeit: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy" }),
+        // (das Spiel des Abends, SPIEL_GESETZ: der Läufer gebeugt in der Kraft, der Ringer in der Haltung des Kampfs — die Hände vor
+        // dem Leib, der Stand breit —, am Brett über den Tisch, der Zuschauer jubelt)
+        // (die Tat der Rolle: der Jäger geht gespannt, der Fischer steht über dem Wasser — die Wache trägt keine Haltung, `haltung:
+        // false`, am Posten und auf ihrer Runde; im Hieb ficht sie in der Haltung des Kampfs und der Stufe ihres Könnens wie jeder
+        // in einer benannten Kunst, LEIB_SATZ.kunst — kunst-am-leib 2: bis hier stand der beste Kämpfer der Stadt, eine Wache,
+        // im Zweikampf neutral, 0 Züge)
+        haltung: Object.freeze({ arbeit: "pwalk", hilft: "pwalk", mittag: "showcase", besuch: "showcase", abend: "sad", spiel: "joy", wettkampf: "pwalk", zweikampf: "fight", brett: "brett", zuschauen: "joy", jagd: "pwalk", fischfang: "pwalk", hieb: "fight" }), // prettier-ignore
+        // DIE ZEIT-ART JE AKT (tages-gesetz, Entscheid des Koordinators 25.11.; Leser: gate:mensch-zuege `zuordnen`, die Station
+        // mensch.geist.absicht#1): jeder Akt des Tags (`tagesPlan`, das Spiel des Abends) trägt GENAU EINE Art seiner Zeit — die
+        // Hauptgruppen der Zeitbudget-Forschung: arbeit (Szalai 1972 „work“; HETUS 2008 Guidelines, Eurostat, Code 1 Erwerb),
+        // bedarf (persönlicher Bedarf: Schlaf, Aufstehen und Körperpflege, Mahlzeit — Szalai „personal needs“, HETUS 0),
+        // haushalt (der Einkauf — HETUS 36 Einkaufen und Dienste), frei (Besuch, Treff, Bank, Spiel und Zuschauen — Szalai „free
+        // time“, HETUS 5–7); der Weg zwischen zwei Orten (HETUS 9) ist kein Akt des Plans. Bis hier las der Zuordner jede wache
+        // Viertelstunde im Haus als Freizeit: mit dem Morgen im Haus (tages-gesetz) trug der Ausgeglichene 5,53 h „daheim“ und
+        // fiel häuslich (gate:mensch-zuege ausgeglichen 7/16). Das Kind, das am Werk seines Hauses hilft („hilft“), arbeitet: die
+        // mithelfenden Familienangehörigen zählen zu den Erwerbstätigen (ILO, ICSE-93, Gruppe 5 „contributing family workers“)
+        // (die Tat der Rolle ist Arbeit — der Gang der Streife ist Weg IM Werk, HETUS 2008: „travel as part of/during main job“
+        // gehört zum Erwerb, nie zu Code 9; der Hieb der Wache ebenso)
+        zeitArt: Object.freeze({ schlaf: "bedarf", morgen: "bedarf", mittag: "bedarf", arbeit: "arbeit", hilft: "arbeit", einkauf: "haushalt", besuch: "frei", abend: "frei", spiel: "frei", wettkampf: "frei", zweikampf: "frei", brett: "frei", zuschauen: "frei", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit" }), // prettier-ignore
         // DER REGEN TREIBT INS HAUS (mensch.kopplung.leben S1 der Karte 2; Leser: `tagesPlan`, sein Wirt `_bewohnerSoll` reicht
         // den Regen der Welt, den Kanal `rain` des EINEN Wetter-Felds 0–1): steht der Regen am Ort über der Schwelle eines
         // Menschen (`ab` ± `streuH` aus seinem Samen — das Dorf flieht nicht im selben Atemzug, der Übergang des Worts leert den
@@ -5397,6 +5560,17 @@
         // mittags so voll wie in der Sonne; bis zum Bild am Genesis-Ort (Radeon, Regen um 13:16 Uhr) ging nur die Muße heim —
         // 31 von 77 standen bei der Arbeit im Regen auf dem Platz.
         regen: Object.freeze({ ab: 0.3, streuH: 0.15 }),
+        // DIE JAGD (rollen-des-tages, mensch.nahrung.tier#2; Leser: `tagesOrte` das Revier, `tagesJagdHaushalte` der Wirt
+        // `_bewohnerListe`, `tagesBeute` der Wirt `_bewohnerBeute`): anteil = so viele der Haushalte einer Siedlung tragen einen
+        // Jäger (und wo ein Ufer ist, ebenso viele einen Fischer) — die unterste Stufe über null der Abhängigkeit einer
+        // Gesellschaft von der Jagd im Ethnographic Atlas (Murdock 1967, Spalte 3: Stufen 0–5 · 6–15 · 16–25 … %): 6 %; der
+        // Anteil der Kost als Anteil der Haushalte ANGENOMMEN. revierM = so weit hinter dem äußersten Acker (dem Saum, an dem
+        // der Wald beginnt) liegt das Revier (ANGENOMMEN). beute = der Anteil der Jagdtage, an denen der Jäger Fleisch heimbringt:
+        // die Ju/'hoansi an weniger als 27 % (Lee 1979), die Hadza großes Wild an 1 von 30 Jäger-Tagen (Hawkes, O'Connell &
+        // Blurton Jones 1991: 3 %) — das Gesetz nimmt den Rand für jedes Fleisch, 0,27; ein Kopf je Beute. Der Fang des Fischers
+        // liest einen Bestand der Fische, den die Welt erst mit mensch.nahrung.tier#5 trägt: bis dahin heißt seine Tat
+        // „fischfang“ ohne Beute (`tagesBeute` nennt null — kein Fang aus dem Nichts).
+        jagd: Object.freeze({ anteil: 0.06, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
         // DER CHARAKTERZUG (Meisterkarte 2 mensch.geist.absicht S1; Leser: `tagesPlan` und `tagesBindung`, ihr Wirt
         // `_bewohnerSoll` und `binden`): jeder Mensch trägt aus seinem Samen EINEN Zug (`tagesZug`, die Anteile `anteil`), und
         // der Zug ändert die Wenden und die Ortswahl seines Tags. Der Zug ist die EINE Quelle der Abweichung, streuH bleibt das
@@ -5404,10 +5578,29 @@
         // Abend am Treff (das eigene Haus bietet den Abend nur mit daheimTreff) und länger (ruheNachH, die Ruhe bleibt vor
         // Mitternacht) — mit daheimTreff allein änderte sich der Tag von 6 der 24 Geselligen im Dorf der Linse, weil die
         // Bindung die meisten schon an den Treff band (main ↔ Kopf, je 15 min); haeuslich: der Abend daheim (jeder Treff
-        // außer Haus × treffMal), der Morgengang × morgenMal — den Besuch behält er: er ist der Weg des Tags (≥ 100 m, mensch.K3
-        // Staffel 2), kein Zug nimmt ihn (bis hier `besuch: false`: der häusliche Wirt, dessen Werk sein Haus ist, ging 3 Wege und
-        // 25 m am Tag — gate:kreatur-takt bewohner, gasthaus #419347). Wer einen Posten hat (die Rolle
-        // `regenfest`: der Händler, der Fahrer, die Wache), hält seine Schicht — der Zug verschiebt sein Werk nicht. Bis hier
+        // außer Haus × treffMal), der Einkauf × morgenMal. DER HÄUSLICHE EMPFÄNGT (absicht-zug, `empfaengt`; Leser:
+        // `tagesBindung`, `tagesPlan`, `spielGaesteWahl`): der Besuch seines Abends ist bei ihm, drinnen — er geht zu keinem, und
+        // das Spiel des Platzes nimmt ihn nicht als Nachbarn in den Ring der Zuschauer. Nur wessen Tag ohne den Gang zum Besuch
+        // keine wegTagM trägt (der Heimwerker, das Kind, das daheim spielt) oder dessen Abend keinen Besuch trägt, geht wie
+        // jeder: der Besuch ist dort der Weg des Tags (≥ 100 m, mensch.K3 Staffel 2; mit `besuch: false` ging der häusliche
+        // Wirt 3 Wege und 25 m, gate:kreatur-takt bewohner, gasthaus #419347). Bis hier band der Wirt den Häuslichen wie jeden
+        // an den Besuch (0,75 h) und an den Ring des Spiels (~1 h): an der Stadt (GTX, erste 100) las der blinde Zuordner 0 von
+        // 29 Häuslichen häuslich, ohne beide 19 von 22 Erwachsenen. DAS BAND DES HÄUSLICHEN (äußere Quelle; Leser: gate:mensch-zuege
+        // FREI_DAHEIM_Q, die Station mensch.geist.absicht#1): Erwachsene verbringen im Mittel 0,74 ihrer Freizeit daheim — ATUS
+        // 2019 Table 11A (15 J und älter, Freizeit und Sport 5,19 h je Tag): Fernsehen 2,81 · Lesen 0,27 · Ruhe 0,31 · Spiel und
+        // Computer 0,43 = 3,82 h im Haus; Band 0,74–0,80, wenn die halbe Geselligkeit (0,64 h) daheim liegt (ANGENOMMEN: die
+        // Zuordnung der Tätigkeit zum Ort, ATUS druckt keine Tafel je Ort). Der Häusliche liegt darüber — ≥ 0,89 seiner Freizeit
+        // und ≥ 2 h frei daheim —, treffMal 0 und `empfaengt` halten ihn dort (am Kandidaten 8f075dca, GTX, 100 Bewohner: 27 von
+        // 29 Häuslichen). DAS KIND TRÄGT DEN ZUG IN SEINER FORM (`kind`): das
+        // häusliche spielt daheim, das fleißige hilft am Werk seines Hauses (der Akt „arbeit“, das Mittag am Tisch), das
+        // gesellige und das ausgeglichene spielen am Ort ihrer Wahl und tragen den Zug am Abend. Bis hier spielte jedes Kind
+        // am Ort seiner Wahl, das fleißige nur länger: 16 von 36 Kindern trafen ihren Zug. Wer einen Posten hat (die Rolle
+        // `regenfest`: der Händler, der Fahrer, die Wache), hält seine Schicht — der Zug VERLÄNGERT sie nur (der Fleißige steht
+        // früher und länger an ihr, die Schicht bleibt besetzt). DER FLEISS HÄLT SEINE STUNDEN in jeder Rolle: das Werk des
+        // Fleißigen dauert die Stunden seiner Rolle + werkVorH + werkNachH (die Wende streut, die Dauer nicht); was die Ruhe am
+        // Abend nicht trägt, beginnt er früher, was der Einkauf am Morgen nimmt, hängt er an. Bis hier trug der Posten keine
+        // Stunde (Händler 0,12 h über dem Maß, Fahrer 0), der Wirt 1,1 h (die Ruhe schnitt den Abend), der fleißige Einkäufer
+        // in 251 von 997 Samen unter 1,5 h (der Tag aus `tagesPlan`, je Rolle 4 000 Samen). Bis hier
         // verschob der Same jede Wende nur symmetrisch um ±streuH und die Bindung wählte jeden nach derselben Güte: ein
         // blinder Zuordner traf an 100 Bewohnern eines Dorfs 0,19 (Zufall 0,25), mit dem Zug 0,72 (gate:mensch-zuege).
         // DER GETEILTE ABEND (mensch-zahlen, absicht S1 an der Stadt): ausgeglichen geht aus wie der Gesellige (daheimTreff) und
@@ -5420,8 +5613,8 @@
         zuege: Object.freeze({
             anteil: Object.freeze({ gesellig: 0.25, fleissig: 0.25, haeuslich: 0.25, ausgeglichen: 0.25 }),
             gesellig: Object.freeze({ daheimTreff: 0.5, ruheNachH: 1 }),
-            fleissig: Object.freeze({ werkVorH: 1, werkNachH: 1.5, mittagAmWerk: true }),
-            haeuslich: Object.freeze({ treffMal: 0, morgenMal: 0.5 }),
+            fleissig: Object.freeze({ werkVorH: 1, werkNachH: 1.5, mittagAmWerk: true, kind: "hilft" }),
+            haeuslich: Object.freeze({ treffMal: 0, morgenMal: 0.5, empfaengt: true, kind: "daheim" }),
             ausgeglichen: Object.freeze({ daheimTreff: 0.5, abendTreffH: 1.5 }),
         }),
     });
@@ -5436,11 +5629,258 @@
         }
         return last;
     }
-    // DIE HALTUNG ZUM AKT (TAGES_GESETZ.haltung): der Name des Profils der Bewegung oder null (neutral)
-    function tagesHaltung(akt, rolle) {
+    // DER LEIB LIEST SEINEN SATZ (leib-liest-satz — mensch.menge.seuche 1 · mensch.sport.kunst 1 · mensch.kopplung.leib 1): Haltung
+    // und Tracht eines Menschen sind EINE Funktion seines ganzen Satzes — Akt und Rolle (TAGES_GESETZ), Gesundheit (`krank`), Können
+    // (`uebung`), das Wetter an seinem Ort. Die Haltung ist ein NAME: das Profil des Akts, dahinter je Zusatz des Satzes ein Wort
+    // (`trenner`: „sad/krank“, „pwalk/lehrling“); sein Profil rechnet `leibSatzProfil` aus der Tafel der Bewegung (das Buch des Körpers
+    // ist Vertrag — eine neue Zeile in MOTION gäbe es nie, der Zusatz ist ein Delta über dem Grund). Bis hier las die Haltung nur Akt
+    // und Rolle: der Kranke saß wie der Gesunde, der Lehrling stand wie der Meister, der Winter trug den Schnitt des Sommers.
+    var LEIB_SATZ = Object.freeze({
+        trenner: "/",
+        // DER KRANKE — Lasselin et al. 2020 (Brain Behav Immun 84:147–153, Tab. 1; LPS 2 ng/kg gegen Placebo, 19 Gesunde, Kinect v1
+        // auf 5,5 m): GEMESSEN IM GEHEN — darum EINE Zeile für Stand und Gang. `pose` je Achse des Profils das Delta in rad (headX +
+        // senkt den Kopf, kneeL/R + beugt, armLX/RX + streckt): der Kopf 2,50° tiefer [1,0; 4,1], das Knie 1,86° weniger gebeugt
+        // („less knee flexion“ [1,0; 2,7]), die Streckung des Arms 1,50° weniger [0,8; 2,2]; Rumpf und Schulter ohne Befund. `tempo`
+        // das Gehen −0,185 m/s [−0,243; −0,126] (der erste Lauf im eigenen Tempo), absolut (ANGENOMMEN: die Studie druckt kein Mittel
+        // des Placebos). Schrittlänge und Schrittzeit tragen KEINE eigene Zahl: sie folgen aus dem Tempo im EINEN Gang-Gesetz
+        // (tetrapoda `gangSchritt`) — geprüft gegen den Doppelschritt −0,093 m [−0,117; −0,070]; die Schrittzeit +27,9 ms [13,1; 42,7]
+        // mittelt zwei Läufe am Metronom (76 Schritte/min, feste Kadenz) mit dem freien (gate:mensch-anatomie gang.krank).
+        krank: Object.freeze({ pose: Object.freeze({ headX: 0.0436, kneeL: -0.0325, kneeR: -0.0325, armLX: -0.0262, armRX: -0.0262 }), tempo: -0.185 }), // prettier-ignore
+        // DIE BÄNDER DES GANGS im fernen Satz (`leibSatzBand`): je Wort eines, das den Gang ändert, ein Band — der Gesunde, der Kranke
+        baender: Object.freeze([null, "krank"]),
+        // DAS KÖNNEN — die Kunst, die ein Akt übt (`kunst`: „haupt“ die Kunst seines Werks, LEBENSLAUF.uebung), und seine Stufe auf
+        // der Skala des Könnens (1 = das Band der Guten): der Lehrling unter 0,5 geht im Takt seines Könnens — die Zeit je Akt ist
+        // ∝ 1/Können (Newell & Rosenbloom 1981, das Potenzgesetz der Übung), sein Profil im `takt` der Stufe (×freq: der Rhythmus
+        // des Stands); der Meister ab 1 steht im Profil des Akts (sein Takt ist der der Guten).
+        // Die Tat der Rolle (rollen-des-tages) ist ihr Werk: die Jagd und der Fischfang üben die Kunst des Werks („haupt“) — der
+        // Jäger, der sein Handwerk nicht kann, steht am Revier im Takt des Lehrlings wie der Lehrling am Werk.
+        kunst: Object.freeze({ arbeit: "haupt", zweikampf: "kampf", brett: "brett", jagd: "haupt", fischfang: "haupt", hieb: "kampf" }),
+        // DIE STUFEN DES KÖNNENS (kunst-am-leib, mensch.sport.kunst 1): jeder Akt einer Kunst trägt seine Stufe als Wort — der
+        // Lehrling unter 0,5, der Geselle unter 1, der Meister im Band der Guten (die Schwellen der Station: Anfänger < 0,5, Meister
+        // ≥ 1) —, und jede Stufe liest das EINE Gesetz des Könnens (`koennen`, `leibKunst`) an ihrem Können `k`. Der Name ist die
+        // Naht: der nahe Leib und der ferne Satz (je Name gebacken) lesen dieselbe Stufe. Bis hier trug nur der Lehrling ein Wort,
+        // und es las allein den Takt (×0,5): der Meister streute seine Züge wie der Lehrling, der Kampf zeigte nichts.
+        stufe: Object.freeze([
+            Object.freeze({ wort: "lehrling", unter: 0.5, k: 0.5 }),
+            Object.freeze({ wort: "geselle", unter: 1, k: 0.75 }),
+            Object.freeze({ wort: "meister", unter: Infinity, k: 1 }),
+        ]),
+        // DAS GESETZ DES KÖNNENS AM LEIB (kunst-am-leib — woran man aus 3–8 m sieht, ob einer seine Kunst beherrscht): das Können
+        // k der geübten Kunst formt die Bewegung des Tuns. Je Größe [Meister, Lehrling] an den Ankern k = 1 und k = 0,5, linear in
+        // (1 − k), außerhalb gehalten. Das Tempo ist das Potenzgesetz selbst: die Zeit je Zug ∝ 1/k (Newell & Rosenbloom 1981).
+        koennen: Object.freeze({
+            anker: Object.freeze([1, 0.5]),
+            // Takt-Streuung (CV des Intervalls): Baer et al. 2013, Front Hum Neurosci 7:191, Tab. 1 — Musiker 10,06/401,79 ms = 2,5 %, Laien 22,55/390,54 ms = 5,8 %
+            periode: Object.freeze([0.025, 0.058]),
+            // Endpunkt-Streuung (SD des Ausschlags je Zug): Nasu, Matsuo & Kadota 2014, PLoS ONE 9:e88536 — Dart 21,3 ↔ 65,0 mm (×3,05); der Meister 5 % ANGENOMMEN
+            ende: Object.freeze([0.05, 0.153]),
+            // Schwanken (× das Schwanken des Profils): Lin, Su & Lin 2019, Front Bioeng Biotechnol 7:290, Tab. 2 — COM-COP-Neigung 2,77° ↔ 5,62° (×2,03)
+            schwanken: Object.freeze([1, 2.03]),
+            // Nachkorrektur (Anteil der Züge mit zweiter Teilbewegung, `nach` ihre Höhe, `kurz` die kürzere erste): Meyer et al. 1988, Psychol Rev 95:340 — Anteile ANGENOMMEN
+            korrektur: Object.freeze([0, 1]),
+            nach: 0.45,
+            kurz: 0.25,
+            // Steife (Einfrieren der Freiheitsgrade, Vereijken et al. 1992, J Mot Behav 24:133 — die Richtung; `schulter` ihr genommener Anteil am Zug, ANGENOMMEN)
+            steife: Object.freeze([0, 1]),
+            // (kunst-am-leib 3) DIE HALTUNG DES ANFÄNGERS IM STANDBILD (`pose`, rad je Achse des Profils beim Lehrling, × `steife`) —
+            // der Prüfer sieht EIN Bild, nicht den Takt: Takayasu et al. 2019, Am J Surg 217:12–16 (Naht am Laparoskop, 20 Chirurgen,
+            // Experte ↔ Novize, optische Bewegungserfassung): der Experte hält die Arme ~7° lockerer am Leib, beugt die Ellbogen ~10°
+            // mehr, sein Rumpf beugt thorakolumbal ~10° weniger → der Anfänger: Rumpf +10° (spineX 0,175), die Arme 7° vom Leib
+            // (armL/armR 0,122), die Ellbogen 10° gestreckter (−0,175). Der Kopf gesenkt zum Werk (+0,16) und die Knie (−0,04)
+            // ANGENOMMEN. Bis hier beugte der Lehrling die Ellbogen 0,3 MEHR — gegen die Quelle.
+            pose: Object.freeze({ headX: 0.16, spineX: 0.175, armL: 0.122, armR: 0.122, elbowL: -0.175, elbowR: -0.175, kneeL: -0.04, kneeR: -0.04 }), // prettier-ignore
+            schulter: 0.6,
+        }),
+        // DIE TRACHT DES TAGS — das Soll der Kleidung aus der Luft um 6 Uhr (Schiavon & Lee 2013, Building and Environment 59:250–260,
+        // Gl. 10: < −5 °C 1,00 clo · −5 … 5 °C 0,818 − 0,0364·t · 5 … 26 °C 10^(−0,1635 − 0,0066·t) · ab 26 °C 0,46); die Isolation
+        // des Kleids ist die Summe seiner Teile (ASHRAE 55, Tafel der Kleidungsstücke: T-Shirt 0,08 · ärmellose Bluse 0,12 · Langarm-Sweatshirt 0,34 · dicker
+        // Einreiher 0,44 — der Poncho, ANGENOMMEN · dicke Hose 0,24 · Walking-Shorts 0,08 · Stiefel 0,10 + Wadensocken 0,03 · Schuhe
+        // 0,02 + Knöchelsocken 0,02 · Unterwäsche 0,04); die nasse Lage verliert im Stand 9 % (Bröde et al. 2008, Eur J Appl Physiol)
+        // ab dem Regen, der den Tag nach drinnen schickt (TAGES_GESETZ.regen.ab). Der leichte Schnitt (T-Shirt, Bein und Schuh der
+        // Epoche) nimmt je `lagen` die nächste Lage, solange ihre halbe Isolation das Soll nicht überschreitet — das Kleid, das das
+        // Soll am nächsten trifft.
+        tracht: Object.freeze({
+            uhr: 0.25,
+            clo: Object.freeze({ tshirt: 0.08, pullover: 0.34, poncho: 0.44, tank: 0.12, none: 0, pants: 0.24, shorts: 0.08, boot: 0.13, sneaker: 0.04, unter: 0.04 }), // prettier-ignore
+            soll: Object.freeze({ kalt: -5, kaltClo: 1, mild: 5, a: 0.818, b: -0.0364, warm: 26, warmClo: 0.46, c: -0.1635, d: -0.0066 }), // prettier-ignore
+            nass: 0.91,
+            leicht: "tshirt",
+            warm: Object.freeze(["pullover", "poncho"]),
+            lagen: Object.freeze([
+                Object.freeze({ feld: "top", von: null, zu: null }), // die warme Lage: das Oberteil der Epoche, ist es warm, sonst der Pullover
+                Object.freeze({ feld: "bottom", von: "shorts", zu: "pants" }),
+                Object.freeze({ feld: "shoes", von: "none", zu: "boot" }),
+            ]),
+        }),
+    });
+    // DIE HALTUNG ZUM AKT (TAGES_GESETZ.haltung): der Name des Profils der Bewegung oder null (neutral) — mit dem Satz `satz` (der
+    // Bewohner: `krank`, `uebung`) samt seinen Zusätzen (LEIB_SATZ); ohne Satz die Haltung des Gesunden seiner Rolle. Eine Rolle ohne
+    // Haltung (`haltung: false`) steht an ihrem Werk neutral, ihr Kranker im neutralen Profil mit dem Zusatz; eine BENANNTE Kunst
+    // (LEIB_SATZ.kunst ohne „haupt“: der Zweikampf, das Brett, der Hieb der Wache) hängt nicht an diesem Tor — ihr Leib trägt sie wie jeder.
+    function tagesHaltung(akt, rolle, satz) {
         var R = TAGES_GESETZ.rollen[rolle],
-            h = R && R.haltung === false ? null : TAGES_GESETZ.haltung[akt];
-        return h && MOTION[h] ? h : null;
+            art = LEIB_SATZ.kunst[akt],
+            h = R && R.haltung === false && (!art || art === "haupt") ? null : TAGES_GESETZ.haltung[akt];
+        h = h && MOTION[h] ? h : null;
+        if (!satz) return h;
+        var z = [];
+        if (satz.krank === true) z.push("krank");
+        if (h && art) {
+            var U = satz.uebung;
+            if (!U) throw new Error("koerper tagesHaltung: der Satz trägt keine Übung (b.uebung) — fail-closed");
+            var k = art === "haupt" ? (U.haupt ? U[U.haupt] : null) : U[art];
+            if (k && !Number.isFinite(k.koennen)) throw new Error("koerper tagesHaltung: das Können der Kunst „" + art + "“ fehlt");
+            for (var i = 0; k && i < LEIB_SATZ.stufe.length; i++) if (k.koennen < LEIB_SATZ.stufe[i].unter) { z.push(LEIB_SATZ.stufe[i].wort); break; } // prettier-ignore
+        }
+        return z.length ? (h || "idle") + LEIB_SATZ.trenner + z.join(LEIB_SATZ.trenner) : h;
+    }
+    // DIE KUNST AM LEIB (kunst-am-leib, LEIB_SATZ.koennen): die Größen der Bewegung zum Können k der geübten Kunst — `takt` (Zeit je
+    // Zug ∝ 1/k), `periode` (CV des Intervalls), `ende` (SD des Ausschlags je Zug), `schwanken` (× das Schwanken des Profils),
+    // `korrektur` (Anteil der Züge mit Nachkorrektur), `steife` (0 … 1); zwischen den Ankern linear in (1 − k), gemerkt je k
+    var _leibKunstMerk = Object.create(null);
+    function leibKunst(k) {
+        if (!Number.isFinite(k) || !(k > 0)) throw new Error("koerper leibKunst: das Können fehlt (" + k + ") — fail-closed");
+        if (_leibKunstMerk[k]) return _leibKunstMerk[k];
+        var G = LEIB_SATZ.koennen,
+            x = Math.max(0, Math.min(1, (G.anker[0] - k) / (G.anker[0] - G.anker[1]))),
+            an = function (B) {
+                return B[0] + (B[1] - B[0]) * x;
+            };
+        return (_leibKunstMerk[k] = Object.freeze({
+            k: k,
+            takt: Math.min(1, Math.max(G.anker[1], k)),
+            periode: an(G.periode),
+            ende: an(G.ende),
+            schwanken: an(G.schwanken),
+            korrektur: an(G.korrektur),
+            steife: an(G.steife),
+        }));
+    }
+    // DAS PROFIL EINES NAMENS (leib-liest-satz): aus der Tafel M (das Buch des Körpers: `fx.motion.presets`, oder MOTION) — der Grund
+    // ohne Zusatz ist seine Zeile; mit Zusätzen ihr Grund plus je Wort sein Delta (LEIB_SATZ.krank; die Stufe trägt ihren Takt ×freq).
+    // Gemerkt je Tafel und Namen (dasselbe Objekt je Ruf: der Leser vergleicht Profile auf Identität). Ein Wort ohne Gesetz bricht laut.
+    var _leibSatzMerk = typeof WeakMap === "function" ? new WeakMap() : null;
+    function leibSatzProfil(M, name) {
+        if (!M || typeof name !== "string") return null;
+        if (name.indexOf(LEIB_SATZ.trenner) < 0) return M[name] || null;
+        var merk = _leibSatzMerk && (_leibSatzMerk.get(M) || (_leibSatzMerk.set(M, Object.create(null)), _leibSatzMerk.get(M)));
+        if (merk && merk[name]) return merk[name];
+        var teile = name.split(LEIB_SATZ.trenner),
+            g = M[teile[0]];
+        if (!g) return null;
+        var p = Object.assign({}, g);
+        for (var i = 1; i < teile.length; i++) {
+            var w = teile[i],
+                d = LEIB_SATZ.baender.indexOf(w) > 0 ? LEIB_SATZ[w].pose : null,
+                st = null;
+            for (var j = 0; !d && j < LEIB_SATZ.stufe.length; j++) if (LEIB_SATZ.stufe[j].wort === w) st = LEIB_SATZ.stufe[j];
+            if (!d && !st) throw new Error("koerper leibSatzProfil: das Wort „" + w + "“ trägt kein Gesetz (LEIB_SATZ) — fail-closed");
+            if (d) for (var key in d) p[key] = (Number(p[key]) || 0) + d[key];
+            if (st) {
+                // (kunst-am-leib) die Stufe liest das Gesetz des Könnens: der Takt des Stands, das Schwanken, die Steife der Haltung
+                var KL = leibKunst(st.k),
+                    SP = LEIB_SATZ.koennen.pose;
+                p.freq = (Number(p.freq) || 0) * KL.takt;
+                p.sway = (Number.isFinite(p.sway) ? p.sway : MOTION.idle.sway) * KL.schwanken;
+                for (var sk in SP) p[sk] = (Number(p[sk]) || 0) + SP[sk] * KL.steife;
+            }
+        }
+        p = Object.freeze(p);
+        if (merk) merk[name] = p;
+        return p;
+    }
+    // DER GANG LIEST DEN SATZ (leib-liest-satz-2 — mensch.menge.seuche: der Kranke steht UND geht anders). Drei Leser derselben
+    // Zeile, die der Stand liest (LEIB_SATZ.krank): `leibSatzPose(name)` die Summe der Posen der Wörter eines Namens („pwalk/krank“ →
+    // die Zeile des Kranken; ohne Wort mit Pose null) — die Pose des Gangs legt sie über die Beine des Gesetzes (`leibRigPose`,
+    // ×Gewicht des Gangs; der Stand trägt sie im Profil, `leibSatzProfil`), gemerkt je Namen; `leibSatzTempo(v, satz)` das Tempo des
+    // Gangs zum Tempo v des Gesunden (der Satz: `krank`); `leibSatzBand(satz)` das Band seines Gangs im fernen Satz (LEIB_SATZ.baender).
+    // Bis hier stand der Kranke gebeugt und ging wie der Gesunde: das Gehen las keine Haltung, sein Tempo setzte die Geburt.
+    var _leibSatzPoseMerk = Object.create(null);
+    function leibSatzPose(name) {
+        if (typeof name !== "string" || name.indexOf(LEIB_SATZ.trenner) < 0) return null;
+        if (name in _leibSatzPoseMerk) return _leibSatzPoseMerk[name];
+        var teile = name.split(LEIB_SATZ.trenner),
+            p = null;
+        for (var i = 1; i < teile.length; i++) {
+            var d = LEIB_SATZ.baender.indexOf(teile[i]) > 0 ? LEIB_SATZ[teile[i]].pose : null;
+            if (d) for (var k in d) (p || (p = {}))[k] = (p[k] || 0) + d[k];
+        }
+        return (_leibSatzPoseMerk[name] = p ? Object.freeze(p) : null);
+    }
+    function leibSatzBand(satz) {
+        return satz && satz.krank === true ? LEIB_SATZ.baender.indexOf("krank") : 0;
+    }
+    function leibSatzTempo(v, satz) {
+        if (!(v > 0)) throw new Error("koerper leibSatzTempo: das Tempo des Gesunden fehlt (" + v + ") — fail-closed");
+        var w = LEIB_SATZ.baender[leibSatzBand(satz)],
+            t = v + (w ? LEIB_SATZ[w].tempo : 0);
+        if (!(t > 0)) throw new Error("koerper leibSatzTempo: der Satz nimmt dem Gang sein Tempo (" + v + " → " + t + ") — fail-closed");
+        return t;
+    }
+    // DIE NAMEN DES SATZES (leib-liest-satz): jeder Name mit Zusatz, den `tagesHaltung` nennen kann — je Grund (neutral und jede
+    // Haltung des Akts) der Kranke, je Haltung eines Akts mit Kunst jede Stufe, gesund und krank. Leser: die Stände des Satzes
+    // (`_bewohnerStaende`: der ferne Satz backt je Namen eine Zeile, der Bewohner wählt seine über denselben Namen).
+    function leibSatzNamen() {
+        var G = TAGES_GESETZ.haltung,
+            T = LEIB_SATZ.trenner,
+            B = ["idle"],
+            K = [],
+            out = [],
+            a,
+            i,
+            j;
+        for (a in G) if (MOTION[G[a]] && B.indexOf(G[a]) < 0) B.push(G[a]);
+        for (a in LEIB_SATZ.kunst) if (G[a] && MOTION[G[a]] && K.indexOf(G[a]) < 0) K.push(G[a]);
+        for (i = 0; i < B.length; i++) out.push(B[i] + T + "krank");
+        for (i = 0; i < K.length; i++)
+            for (j = 0; j < LEIB_SATZ.stufe.length; j++) out.push(K[i] + T + LEIB_SATZ.stufe[j].wort, K[i] + T + "krank" + T + LEIB_SATZ.stufe[j].wort); // prettier-ignore
+        return out;
+    }
+    // DAS SOLL DER KLEIDUNG (clo) zur Luft t (°C) um 6 Uhr (Schiavon & Lee 2013, Gl. 10)
+    function trachtSoll(t) {
+        var S = LEIB_SATZ.tracht.soll;
+        if (!Number.isFinite(t)) throw new Error("koerper trachtSoll: die Temperatur fehlt — fail-closed");
+        if (t < S.kalt) return S.kaltClo;
+        if (t < S.mild) return S.a + S.b * t;
+        if (t < S.warm) return Math.pow(10, S.c + S.d * t);
+        return S.warmClo;
+    }
+    // DIE ISOLATION EINES KLEIDS (clo, ASHRAE 55: die Summe seiner Teile samt Unterwäsche; die Socken tragen die Schuhe)
+    function trachtClo(k) {
+        var C = LEIB_SATZ.tracht.clo,
+            s = C.unter;
+        for (var f of ["top", "bottom", "shoes"]) {
+            if (!(k[f] in C)) throw new Error("koerper trachtClo: das Teil „" + k[f] + "“ trägt keine Isolation (LEIB_SATZ.tracht.clo)");
+            s += C[k[f]];
+        }
+        return s;
+    }
+    // DIE TRACHT DES TAGS (leib-liest-satz, mensch.kopplung.leib 1): der Schnitt der Epoche T ({top, bottom, shoes}) unter der Luft
+    // `grad` (°C um 6 Uhr) und dem Regen `regen` (0 … 1) am Ort — {top, bottom, shoes, clo, soll, lagen}: der leichte Schnitt, der je
+    // Lage die nächste nimmt, solange ihre halbe Isolation (nass ×`nass`) das Soll nicht überschreitet.
+    function trachtDesTags(T, grad, regen) {
+        var L = LEIB_SATZ.tracht;
+        if (!T || !T.top || !T.bottom || !T.shoes) throw new Error("koerper trachtDesTags: der Schnitt der Epoche fehlt — fail-closed");
+        if (!Number.isFinite(regen)) throw new Error("koerper trachtDesTags: der Regen am Ort fehlt — fail-closed");
+        var soll = trachtSoll(grad),
+            f = regen >= TAGES_GESETZ.regen.ab ? L.nass : 1,
+            k = { top: L.leicht, bottom: T.bottom, shoes: T.shoes },
+            n = 0;
+        for (var i = 0; i < L.lagen.length; i++) {
+            var la = L.lagen[i],
+                von = la.feld === "top" ? L.leicht : la.von,
+                zu = la.feld === "top" ? (L.warm.indexOf(T.top) >= 0 ? T.top : L.warm[0]) : la.zu;
+            if (k[la.feld] !== von) continue;
+            var jetzt = trachtClo(k),
+                d = L.clo[zu] - L.clo[von];
+            if ((jetzt + d / 2) * f > soll) break;
+            k[la.feld] = zu;
+            n++;
+        }
+        k.clo = trachtClo(k);
+        k.soll = soll;
+        k.lagen = n;
+        return k;
     }
     // die Zahl des Samens zu einem Wort: [0, 1), rein (der Same ist eine ganze Zahl, das Wort benennt die Wende)
     function _tagZahl(same, wort) {
@@ -5456,7 +5896,11 @@
     // DIE ORTE EINES PLANS (der Plan v2 des Fachwerks, plan-lokal): je Slot, den `steht(i)` trägt (ohne: jeder), sein Ort
     // {art: seine Rolle, slot: i, x, z, bietet}, der Platz {art "platz"} und je Acker {art "feld", feld: j} — das Angebot aus
     // TAGES_GESETZ.angebot. Der Ort ist ein Angebot der Ziel-Kette (tetrapoda zielWahl liest x, z, bietet).
-    function tagesOrte(plan, steht) {
+    // DAS REVIER UND DAS UFER (rollen-des-tages): das Revier liegt `jagd.revierM` hinter dem äußersten Acker (ohne Acker hinter dem
+    // äußersten Haus), auf dem Strahl vom Kern des Plans durch ihn — dort, wo die Äcker enden, beginnt der Wald (phyto `forestOrt`:
+    // der Saum am Rand der Siedlung); das Ufer reicht der Wirt (`wild.ufer`, plan-lokal: der nächste Punkt eines Gewässers, das
+    // nur er kennt) — ohne Gewässer kein Ufer und kein Fischer.
+    function tagesOrte(plan, steht, wild) {
         var A = TAGES_GESETZ.angebot;
         var von = function (art) {
             return Object.prototype.hasOwnProperty.call(A, art) ? A[art] : A.sonst;
@@ -5480,7 +5924,76 @@
         var fe = (plan && plan.felder) || [];
         for (var j = 0; j < fe.length; j++)
             if (fe[j] && isFinite(fe[j].cx) && isFinite(fe[j].ex)) aus.push({ art: "feld", feld: j, x: fe[j].cx, z: fe[j].cz, bietet: A.feld });
+        var rand = null,
+            rM = 0;
+        for (var r = 0; r < aus.length; r++) {
+            var dr = Math.hypot(aus[r].x, aus[r].z);
+            if ((aus[r].art === "feld" || !fe.length) && dr > rM) {
+                rand = aus[r];
+                rM = dr;
+            }
+        }
+        if (rand && rM > 0) {
+            var mal = (rM + TAGES_GESETZ.jagd.revierM) / rM;
+            aus.push({ art: "revier", x: rand.x * mal, z: rand.z * mal, bietet: A.revier });
+        }
+        if (wild && wild.ufer && isFinite(wild.ufer.x) && isFinite(wild.ufer.z)) aus.push({ art: "ufer", x: wild.ufer.x, z: wild.ufer.z, bietet: A.ufer });
         return aus;
+    }
+    // DIE HAUSHALTE MIT JÄGER (TAGES_GESETZ.jagd.anteil): wie viele der n Haushalte einer Siedlung einen Jäger tragen — wenigstens
+    // einer, wo ein Revier ist (die Siedlung, die jagt, jagt an ihrem Saum), sonst gerundet; ebenso viele einen Fischer, wo ein Ufer
+    // ist. Leser: der Wirt (`_bewohnerListe`), die Station mensch.nahrung.tier S2.
+    function tagesJagdHaushalte(n) {
+        return n > 0 ? Math.max(1, Math.round(n * TAGES_GESETZ.jagd.anteil)) : 0;
+    }
+    // DIE WAHL DER JÄGER (rollen-des-tages): aus den Häusern, die einen Jäger stellen können (`kand`, je {x, z}: die Tür des Wirts,
+    // der Slot der Station), die tagesJagdHaushalte(nHaus) nächsten zum Ort der Tat (das Revier, das Ufer) — sein Weg dorthin ist
+    // der kürzeste; gleich fern entscheidet die Reihe. Liefert die Indizes in `kand` (leer: kein Ort der Tat).
+    function tagesJagdWahl(kand, nHaus, ort) {
+        if (!ort || !isFinite(ort.x) || !kand || !kand.length) return [];
+        var d = kand.map(function (k) {
+            return Math.hypot(k.x - ort.x, k.z - ort.z);
+        });
+        var ix = kand.map(function (_, i) {
+            return i;
+        });
+        ix.sort(function (a, b) {
+            return d[a] - d[b] || a - b;
+        });
+        return ix.slice(0, tagesJagdHaushalte(nHaus));
+    }
+    // DIE BEUTE DES TAGS (TAGES_GESETZ.jagd.beute): ob der Mensch (same) am Tag `tag` der Welt mit seiner Tat (`jagd`) Beute
+    // heimbringt — rein aus Same und Tag; null, wo die Tat keine Beute trägt (der Fischfang bis zum Bestand der Fische)
+    function tagesBeute(same, tag, tat) {
+        var p = TAGES_GESETZ.jagd.beute[tat];
+        return p == null ? null : _tagZahl((same ^ Math.imul(Math.floor(tag) | 0, 0x9e3779b1)) >>> 0, "beute:" + tat) < p;
+    }
+    // DAS REVIER DER STREIFE (rollen.waechter.streife): aus den Punkten `pkt` des Netzes der Wege ({x, z}) um den Posten P die
+    // `punkte` nächsten binnen `radiusM` (weg(i) = der Weg vom Posten zum Punkt i über das Netz; ohne ihn die Luftlinie), je zwei
+    // wenigstens `abstandM` auseinander — als Runde: im Kreis um den Posten (nach dem Winkel), sodass der Wächter von Punkt zu
+    // Punkt geht und am Posten endet. Liefert die Indizes in `pkt` (leer: kein Netz um den Posten, keine Streife).
+    function tagesStreife(pkt, P, rolle, weg) {
+        var R = (TAGES_GESETZ.rollen[rolle] || {}).streife;
+        if (!R || !pkt || !P) return [];
+        var kand = [];
+        for (var i = 0; i < pkt.length; i++) {
+            var q = pkt[i],
+                d = weg ? weg(i) : Math.hypot(q.x - P.x, q.z - P.z);
+            if (isFinite(d) && d <= R.radiusM && Math.hypot(q.x - P.x, q.z - P.z) >= R.abstandM) kand.push({ i: i, d: d });
+        }
+        kand.sort(function (a, b) {
+            return a.d - b.d || a.i - b.i;
+        });
+        var wahl = [];
+        for (var k = 0; k < kand.length && wahl.length < R.punkte; k++) {
+            var c = pkt[kand[k].i],
+                frei = true;
+            for (var m = 0; m < wahl.length; m++) if (Math.hypot(pkt[wahl[m]].x - c.x, pkt[wahl[m]].z - c.z) < R.abstandM) frei = false;
+            if (frei) wahl.push(kand[k].i);
+        }
+        return wahl.sort(function (a, b) {
+            return Math.atan2(pkt[a].x - P.x, pkt[a].z - P.z) - Math.atan2(pkt[b].x - P.x, pkt[b].z - P.z);
+        });
     }
     // DER WEG ZU EINEM ORT (pendler-anschluss; die Nähe der Bindung, `tagesBindung` `weg`): von einem Ort aus `orte` (tagesOrte,
     // plan-lokal) zum Knoten, an dem er am Wege-Netz hängt (netz = {knoten (am Ursprung ox, oz), kanten}: fachwerk `wegeNetz`), über das
@@ -5524,10 +6037,12 @@
     }
     // DIE BINDUNG EINES MENSCHEN an die Orte seines Tags: TC = der tetrapoda-Kern (die Ziel-Kette), heimI = der Index seines
     // Hauses in `orte` (tagesOrte), ohne(o, i) = der Ort ist nicht zu haben (der Wirt: kein freier Stand mehr). Liefert
-    // {werk, platz, mahl, abend, besuch}: je Bedürfnis der Index seines Orts (platz: der Markt seines Morgengangs) — heimI heißt daheim (das Werk: der eigene Hof), −1 keiner.
+    // {werk, platz, mahl, abend, besuch}: je Bedürfnis der Index seines Orts (platz: der Markt seines Einkaufs) — heimI heißt daheim (das Werk: der eigene Hof), −1 keiner.
     // weg(von, o, i) = der Weg, den er von `von` (ein Ort aus `orte`) zum Ort o GEHT (der Wirt: das Wege-Netz des Plans; Infinity:
     // keiner) — die Nähe jeder Wahl misst ihn (tetrapoda `zielWahl` `weg`), ohne ihn die Luftlinie.
-    function tagesBindung(TC, same, rolle, heimI, orte, ohne, weg) {
+    // jahre = das Alter des Menschen (der Wirt: `_bewohnerJahre`) — das Kind hilft erst ab TAGES_GESETZ.kindHilftAbJ; ohne Alter hilft keins.
+    // Liefert dazu hilft = das Kind hilft am Werk seines Hauses (der Wirt reicht es dem Plan als orte.hilft).
+    function tagesBindung(TC, same, rolle, heimI, orte, ohne, weg, jahre) {
         var G = TAGES_GESETZ,
             H = orte[heimI],
             Z = G.zuege[tagesZug(same)];
@@ -5567,13 +6082,14 @@
         // wer in einem Haus mit Rolle wohnt, dessen Werk ist sein Haus; sonst der Ort seiner Wahl, ohne einen der eigene Hof
         var eigen = H.bietet && H.bietet.arbeit > 0 && H.art !== "wohnhaus";
         // (der Kaufmann: `rollen[rolle].werkAm` nennt die Art des Orts, an dem sein Werk steht — der nächste mit Ständen, den
-        // der Wirt trägt, binnen wegM.markt)
+        // der Wirt trägt, binnen wegM.markt; die Rolle mit Tat — Jäger, Fischer, rollen-des-tages — der nächste, der ihre Tat
+        // anbietet, gleich wie fern: das Revier, das Ufer)
         var R = G.rollen[rolle] || {},
             am = -1,
-            amD = G.wegM.markt;
+            amD = R.tat ? Infinity : G.wegM.markt;
         for (var q = 0; R.werkAm && q < orte.length; q++) {
             var o = orte[q];
-            if (!o || o.art !== R.werkAm || !(o.staende > 0) || (ohne && ohne(o, q))) continue;
+            if (!o || o.art !== R.werkAm || !(R.tat ? o.bietet && o.bietet[R.tat] > 0 : o.staende > 0) || (ohne && ohne(o, q))) continue;
             var dq = weg ? weg(H, o, q) : Math.hypot(o.x - H.x, o.z - H.z);
             if (dq <= amD) {
                 am = q;
@@ -5581,55 +6097,365 @@
             }
         }
         // (das Kind, `rollen.kind.spiel`: sein Werk ist der Ort seines Spiels — die Wahl nach dem Angebot `spiel`, das eigene
-        // Haus bietet keins)
-        var werk = am >= 0 ? am : R.spiel ? wahl("spiel", H, "werk", null) : eigen ? heimI : wahl("arbeit", H, "werk", null);
+        // Haus bietet keins; in der Form seines Zugs, `zuege.kind`: das häusliche spielt daheim — kein Ort, der Plan nennt die
+        // Tür —, das fleißige hilft am Werk seines Hauses, nie an einem fremden — ohne Werk im Haus oder unter kindHilftAbJ spielt es)
+        var kind = R.spiel ? Z.kind : null;
+        // (das helfende Kind hilft nur am Werk seines eigenen Hauses und erst ab kindHilftAbJ — sonst spielt es, TAGES_GESETZ.kindHilftAbJ)
+        if (kind === "hilft" && !(eigen && jahre >= G.kindHilftAbJ)) kind = null;
+        var spielt = R.spiel && kind !== "hilft";
+        var werk = am >= 0 ? am : spielt ? (kind === "daheim" ? heimI : wahl("spiel", H, "werk", null)) : eigen ? heimI : wahl("arbeit", H, "werk", null);
         if (werk < 0) werk = heimI;
         var platz = wahl("markt", H, "markt", null);
+        var besuch = wahl("besuch", H, "besuch", null, [H, orte[platz]]);
+        // DER HÄUSLICHE EMPFÄNGT (zuege `empfaengt`): kein Besuch außer Haus, wo sein Gang zum Werk und zurück wegTagM trägt und
+        // sein Abend den Besuch (`tagesPlan`: der Besuch ist dann bei ihm, drinnen); sonst geht er — der Besuch ist sein Weg des Tags
+        if (Z.empfaengt && besuch >= 0 && werk !== heimI) {
+            var T = _tagesWenden(same, rolle),
+                wW = weg ? weg(H, orte[werk], werk) : Math.hypot(orte[werk].x - H.x, orte[werk].z - H.z);
+            if (2 * wW >= G.wegTagM && T.w1 + G.besuchH <= T.ruhe - 0.5) besuch = -1;
+        }
         return {
-            werk: werk,
+            werk: spielt && kind === "daheim" ? -1 : werk,
+            hilft: kind === "hilft",
             platz: platz,
             mahl: wahl("mahl", orte[werk], "mahl", G.daheim, null, G.amWerk),
             abend: wahl("treff", H, "abend", daheimAbend, null, null, treffMal),
-            besuch: wahl("besuch", H, "besuch", null, [H, orte[platz]]),
+            besuch: besuch,
         };
     }
     // DER PLAN DER STUNDE: orte = {heim, werk, platz, mahl, abend, besuch} sind die Orte des Menschen, wie der Wirt sie nach
     // seiner Bindung stellt (`tagesBindung`; ohne Werk ist der Hof das Werk, ohne Platz das Heim der Platz, ohne Mittagstisch isst er
     // daheim, ohne Treff sitzt er vor seiner Tür, ohne Besuch kein Besuch). Liefert { ort, wo, akt, drinnen } — ort ist einer
-    // der gereichten Orte, wo sein Name, akt eines von schlaf · morgen · besuch · arbeit · mittag · abend; drinnen = der Mensch
+    // der gereichten Orte, wo sein Name, akt eines von schlaf · morgen · einkauf · besuch · arbeit · mittag · abend; drinnen = der Mensch
     // ist in seinem Haus (an der Tür ungezeichnet). nass = der Regen am Ort (0–1, der Kanal `rain` des Wetter-Felds; ohne ihn
     // trocken): über der Schwelle des Menschen (TAGES_GESETZ.regen) bleibt er daheim, außer am Posten seiner Arbeit
-    // (`regenfest`).
+    // (`regenfest`). krank = das Feld seines Lebenslaufs an diesem Tag (mensch.menge.seuche#1, der Satz `b.krank`): jede Stunde,
+    // die ihn fortführte — Werk, Markt, Mahl, Besuch, Treff —, sitzt er vor seiner Tür im Akt des Abends; der Posten hält seine
+    // Schicht wie im Regen (`regenfest`: die Wache, der Fahrer). Bis hier stand die Krankheit als Zweig im Wirt (`_bewohnerSoll`)
+    // neben diesem Plan: die Linse des Tags las den Plan ohne ihn (Soll-Orte 0,567 statt ≥ 0,9), der kranke Fahrer stieg nie ein.
     // DIE WENDEN DES TAGS EINES MENSCHEN (rein aus Same und Rolle, in den Stunden seiner Rolle — ohne den Versatz `versatzH`): die
-    // EINE Rechnung, die der Plan der Stunde (`tagesPlan`) und das Fenster seiner Arbeit (`tagesFenster`, der Bestand) lesen
+    // EINE Rechnung, die der Plan der Stunde (`tagesPlan`) und das Fenster seiner Arbeit (`tagesFenster`, der Bestand) lesen.
+    // DAS BAND (TAGES_GESETZ.werkAb): u ∈ [0, 1) aus dem Samen → die Stunde, je Band [von, bis) gleich verteilt, die Anteile normiert
+    function _tagBand(B, u) {
+        var s = 0;
+        for (var i = 2; i < B.length; i += 3) s += B[i];
+        var x = u * s;
+        for (var k = 0; k < B.length; k += 3) {
+            if (x < B[k + 2] || k + 3 >= B.length) return B[k] + (B[k + 1] - B[k]) * Math.min(1, x / B[k + 2]);
+            x -= B[k + 2];
+        }
+    }
     function _tagesWenden(same, rolle) {
         var G = TAGES_GESETZ;
         var R = G.rollen[rolle] || {};
-        // der Zug (TAGES_GESETZ.zuege): seine Wenden; wer einen Posten hat (regenfest), hält seine Schicht
-        var Z = G.zuege[tagesZug(same)],
-            post = !!R.regenfest;
+        // der Zug (TAGES_GESETZ.zuege): seine Wenden; wer einen Posten hat (regenfest), hält seine Schicht — der Fleiß verlängert sie
+        var Z = G.zuege[tagesZug(same)];
         var j = function (wort) {
             return (_tagZahl(same, wort) * 2 - 1) * G.streuH;
         };
         var wach = G.wach + j("wach");
-        var w0 = (R.werk || G.werk)[0] - (post ? 0 : Z.werkVorH || 0) + j("werk0");
-        var w1 = (R.werk || G.werk)[1] + (post ? 0 : Z.werkNachH || 0) + j("werk1");
-        var morgenH = G.morgenPlatzH * (Z.morgenMal != null ? Z.morgenMal : 1);
-        var mittagAmWerk = R.mittagAmWerk || Z.mittagAmWerk;
-        var m0 = G.mittag[0] + j("mittag");
+        // der Beginn des Werks: die Leute des Markts mit seiner Öffnung, eine Rolle mit eigenen Stunden zu ihnen ± streuH, jeder
+        // andere aus dem Band der Abfahrten (`werkAb`); das Werk dauert wie das des Gesetzes. Bis tages-gesetz begann jedes Werk ohne
+        // eigene Stunden um 8 ± 0,5 Uhr (an stadt-voll trug die Stunde um 6 Uhr 1 470 Wege: Aufstehen vor die Tür, der Gang zum Markt)
+        var Wk = R.werk || G.werk;
+        var b0 = R.marktAuf ? G.einkauf.auf : R.werk ? Wk[0] + j("werk0") : _tagBand(G.werkAb, _tagZahl(same, "werk0"));
+        var vor = Z.werkVorH || 0,
+            nach = Z.werkNachH || 0;
+        var w0 = b0 - vor;
+        // DER FLEISS HÄLT SEINE STUNDEN (absicht-zug): das Werk des Fleißigen dauert die Stunden seiner Rolle + werkVorH + werkNachH,
+        // seine Wende streut mit dem Beginn (jedem anderen streut das Ende für sich); das Kind isst am Tisch (`rollen.kind.spiel`)
+        var w1 = nach ? w0 + (Wk[1] - Wk[0]) + vor + nach : (R.werk ? Wk[1] : b0 + (Wk[1] - Wk[0])) + j("werk1");
+        var mittagAmWerk = R.mittagAmWerk || (!R.spiel && Z.mittagAmWerk);
+        // der Mittag streut ± 1 h um 12 Uhr (die Stunde des Mahls je Mensch aus dem Samen)
+        var m0 = G.mittag[0] + (_tagZahl(same, "mittag") * 2 - 1) * 1;
         var m1 = m0 + (G.mittag[1] - G.mittag[0]);
         var ruhe = (R.ruhe || G.ruhe) + j("ruhe");
         // der gesellige Abend dauert länger (ruheNachH); die Ruhe bleibt vor Mitternacht seiner Stunde
         if (Z.ruheNachH) ruhe = Math.max(ruhe, Math.min(ruhe + Z.ruheNachH, 23.75));
-        // der Zug verschiebt Wenden, er nimmt dem Tag keinen Weg (der Morgengang: 4–10 Wege je Tag): das längere Werk des Fleißigen
-        // endet besuchH vor der Ruhe — der Abend bleibt. Bis hier lief das Werk des fleißigen Wirts (10–23 Uhr + werkNachH) über
-        // seine Ruhe 23,6 hinaus: am Tag aus `tagesPlan` (je 0,02 h, 4 000 Samen) trug er ohne Besuch 3 Wege
-        if (!post && Z.werkNachH) w1 = Math.max((R.werk || G.werk)[1] + j("werk1"), Math.min(w1, ruhe - G.besuchH));
-        return { R: R, wach: wach, w0: w0, w1: w1, morgenH: morgenH, mittagAmWerk: mittagAmWerk, m0: m0, m1: m1, ruhe: ruhe, abendTreffH: Z.abendTreffH };
+        // der Zug verschiebt Wenden, er nimmt dem Tag keinen Weg (mensch.K3: 4–10 Wege je Tag): das längere Werk des Fleißigen
+        // endet besuchH vor der Ruhe — der Abend bleibt — und beginnt um so viel früher, was der Abend nicht trägt (der fleißige
+        // Wirt um 7,35 Uhr, er schläft 7 h). Bis hier lief das Werk des fleißigen Wirts (10–23 Uhr + werkNachH) über seine Ruhe
+        // 23,6 hinaus (am Tag aus `tagesPlan` trug er ohne Besuch 3 Wege), danach schnitt die Ruhe den Fleiß: 1,1 h über dem Maß
+        if (nach && w1 > ruhe - G.besuchH) {
+            var spaet = w1 - (ruhe - G.besuchH);
+            w0 -= spaet;
+            w1 -= spaet;
+        }
+        // er wacht vor seinem Aufbruch: wenigstens besuchH vor dem Werk (der Morgen im Haus)
+        wach = Math.min(wach, w0 - G.besuchH);
+        // der geteilte Abend am Treff dauert abendTreffH ± 0,25 h (die Heimkehr streut; bis hier × 0,5–1,5: der Ausgeglichene
+        // blieb bis 2,25 h am Treff, der blinde Zuordner las ihn als gesellig — gate:mensch-zuege)
+        var treffH = Z.abendTreffH != null ? Z.abendTreffH + (_tagZahl(same, "treffH") - 0.5) * 0.5 : Z.abendTreffH;
+        // DIE PAUSE DES TEILDIENSTS (rollen `teildienst`): frei im Werk, ihr Beginn streut ± streuH — der Zug füllt sie wie seinen
+        // Abend (`tagesPlan`), der Fleißige arbeitet durch (sein Fleiß hält die Stunden der Rolle). Bis hier stand der Wirt 13 h
+        // ohne freie Stunde am Haus: die Kaskade der Station über den reinen Plan (100 Samen) las 0 von 22 häuslichen und 0 von 16
+        // geselligen Wirten ihrem Zug zu
+        // (der geteilte Abend des Ausgeglichenen ist EIN Maß je Tag: die Pause nimmt es zuerst, der Rest bleibt dem Abend)
+        var p0 = null,
+            p1 = null,
+            pTreffH = null;
+        if (R.teildienst && !nach) {
+            p0 = R.teildienst[0] + j("teil");
+            p1 = p0 + R.teildienst[1];
+            if (!(p0 > w0 && p1 < w1)) p0 = p1 = null;
+            else if (treffH != null) {
+                pTreffH = Math.min(treffH, p1 - p0);
+                treffH -= pTreffH;
+            }
+        }
+        return { R: R, Z: Z, wach: wach, w0: w0, w1: w1, morgenH: 0, mittagAmWerk: mittagAmWerk, m0: m0, m1: m1, ruhe: ruhe, abendTreffH: treffH, p0: p0, p1: p1, pTreffH: pTreffH };
     }
-    function tagesPlan(same, rolle, stunde, orte, nass) {
+    // DER EINKAUF AM MARKT-MORGEN (mensch.menge.bild#2, TAGES_GESETZ.einkauf): das Fenster [von, bis) seines Akts „einkauf“ (ATUS
+    // 07 Consumer Purchases) — für den Einkäufer seines Haushalts (orte.einkauf, `_tagesWendenOrt`) ab e0 für morgenH Stunden; für
+    // jeden anderen leer am Aufbruch (mit dem Besuch des Morgens, `bM`, um besuchH davor). Bis tages-gesetz ging jeder Mensch die
+    // letzten morgenPlatzH Stunden vor dem Werk über den Markt (menge-bild: an stadt-voll um 8 Uhr 84 im Bild, 32 gehend).
+    function _morgenGang(T, bM) {
+        if (T.e0 != null) return [T.e0, T.e0 + T.morgenH];
+        var bis = T.w0 - (bM ? TAGES_GESETZ.besuchH : 0);
+        return [bis - T.morgenH, bis];
+    }
+    // DIE WENDEN SEINES TAGS MIT SEINEN ORTEN (tages-gesetz): der Einkäufer seines Haushalts (orte.einkauf = der Markt, an dem er
+    // kauft) kauft VOR seinem Werk — er beginnt um e0 = auf + u · s (u aus dem Samen), gleich verteilt über die Spanne
+    // s = min(schluss, w0) − dauer − auf zwischen der Öffnung und dem letzten Beginn, den der Schluss und sein Werk noch tragen;
+    // er bleibt dauer = dauerH × die Erwachsenen seines Haushalts (orte.einkaufFuer, der Wirt aus `tagesEinkaufFuer`; höchstens
+    // die Marktzeit) × dem Mal seines Zugs (`morgenMal`), wacht wenigstens besuchH davor und tritt sein Werk nach dem Einkauf an.
+    // Bis hier kaufte er eine halbe Stunde, als kaufte er für sich allein: an stadt-voll standen um 8 Uhr 20 Menschen im Einkauf
+    // (3 am Platz der Station mensch.menge.bild#2, im Bild 48 · gehend 7).
+    // Beginnt sein Werk vor der Öffnung + dauer, kauft er zur Öffnung und beginnt das Werk danach (s = 0). Bis hier ging, wessen
+    // Werk vor dem Einkauf begann, vom Werk zum Markt und zurück: an der Station mensch.K2#2 stand um 10 Uhr keiner am Amboss
+    // der Schmiede (koerper rollen.schmiede: Werk 7–18 Uhr, der einzige Schmied ihres Hauses war ihr Einkäufer). Jeder andere
+    // lebt die Wenden seines Samens. Leser: `tagesPlan`, `tagesGaenge`, `tagesKette`
+    function _tagesWendenOrt(same, rolle, orte) {
+        var T = _tagesWenden(same, rolle);
+        // DER TISCH DES HEIMWERKERS (tages-gesetz; der Zug nimmt dem Tag keinen Weg, mensch.K3 4–10): wessen Werk an seinem Heim
+        // liegt (derselbe Ort oder keinen Gang `gangM` von ihm), isst am Mittag an seinem Tisch wie jeder ohne den Zug — die
+        // Brotzeit am Werk des Fleißigen (zuege `mittagAmWerk`) gilt fern vom Haus; die Rolle mit dem Mittag am Werk (Wirt,
+        // Händler, Posten) hält ihn. Bis hier nahm der Zug dem Heimwerker den Gang des Mittags: am Start-Dorf trug der
+        // Fleißige im Rathaus (rathaus #952) 3 Wege (Station mensch.K2#2, gate:kreatur-takt bewohner); an der Stadt liegt das Werk
+        // bei 29 von 1 356 keinen Gang vom Heim
+        if (orte && T.mittagAmWerk && !(TAGES_GESETZ.rollen[rolle] || {}).mittagAmWerk && _amHeim(orte.werk, orte.heim)) T = Object.assign({}, T, { mittagAmWerk: false });
+        // DAS KIND, DAS HILFT (orte.hilft aus `tagesBindung`): kindHilftH Stunden am Werk seines Hauses ab dem Beginn seines Werks,
+        // das Mittag am Tisch dazwischen (TAGES_GESETZ.kindHilftH, das Halbzeit-System 1844)
+        if (orte && orte.hilft) {
+            var hH = TAGES_GESETZ.kindHilftH;
+            T = Object.assign({}, T, { w1: T.w0 + hH + (T.m0 >= T.w0 && T.m0 < T.w0 + hH ? T.m1 - T.m0 : 0) });
+        }
+        if (!orte || !orte.einkauf) return T;
+        var K = TAGES_GESETZ.einkauf,
+            Z = TAGES_GESETZ.zuege[tagesZug(same)],
+            U = Object.assign({}, T);
+        var fuer = Math.max(1, orte.einkaufFuer || 1);
+        U.morgenH = Math.min(K.schluss - K.auf, K.dauerH * fuer) * (Z.morgenMal != null ? Z.morgenMal : 1);
+        var e0 = K.auf + _tagZahl(same, "einkauf") * Math.max(0, Math.min(K.schluss, T.w0) - U.morgenH - K.auf);
+        U.e0 = e0;
+        U.w0 = Math.max(T.w0, e0 + U.morgenH);
+        // (der fleißige Einkäufer hängt an, was der Einkauf seinem Werk am Morgen nimmt — bis besuchH vor der Ruhe)
+        if (Z.werkNachH && U.w0 > T.w0) U.w1 = Math.max(T.w1, Math.min(T.w1 + U.w0 - T.w0, T.ruhe - TAGES_GESETZ.besuchH));
+        U.wach = Math.min(T.wach, e0 - TAGES_GESETZ.besuchH);
+        return U;
+    }
+    // liegt der Ort a am Heim h: derselbe Ort oder näher als ein Gang (TAGES_GESETZ.gangM)
+    function _amHeim(a, h) {
+        return !!a && !!h && (a === h || Math.hypot(a.x - h.x, a.z - h.z) < TAGES_GESETZ.gangM);
+    }
+    // DER EINKÄUFER EINES HAUSHALTS (der Wirt `_einkaufAnlegen`, je Tür): glieder = [{same, rolle}] der Leute hinter ihr → der Index
+    // dessen, der am Markt-Morgen einkauft: der Erwachsene, dessen Werk am spätesten beginnt (ihm trägt der Morgen den Markt);
+    // ein Posten (regenfest) nur, wenn kein anderer da ist; nie ein Kind — ein Haus nur mit Kindern: −1 (keiner)
+    // FÜR WIE VIELE ER KAUFT (der Wirt `_einkaufAnlegen` → orte.einkaufFuer): die Erwachsenen hinter seiner Tür — jeder außer dem Kind
+    function tagesEinkaufFuer(glieder) {
+        var n = 0;
+        for (var i = 0; i < glieder.length; i++) if (!(TAGES_GESETZ.rollen[glieder[i].rolle] || {}).spiel) n++;
+        return n;
+    }
+    function tagesEinkaeufer(glieder) {
+        var b = -1,
+            bw = -Infinity;
+        for (var i = 0; i < glieder.length; i++) {
+            var g = glieder[i],
+                R = TAGES_GESETZ.rollen[g.rolle] || {};
+            if (R.spiel) continue;
+            var w = _tagesWenden(g.same, g.rolle).w0 - (R.regenfest ? 24 : 0);
+            if (w > bw) (b = i), (bw = w);
+        }
+        return b;
+    }
+    // DIE GÄNGE DES TAGS (mensch.K3, 4–10 Wege je Tag): wie oft der Plan der Stunde (`tagesPlan`, die EINE Quelle) den Ort eines
+    // Menschen wechselt — gelesen je Abschnitt zwischen den Wenden seines Tags (`_tagesWenden`) und den Grenzen seiner Auftritte
+    // (orte.spiel), rund um die Uhr, trocken und gesund; ein Ort ist der gereichte Ort mit drinnen oder davor (die Orte eines
+    // Menschen liegen je einen Gang auseinander, der Wirt bindet sie so), jeder Wechsel ein Weg. Leser: `spielProgramm` (der
+    // Abend trägt den Weg), die Linse gate:koerper-kern E7.
+    // DIE BANK VOR DER TÜR (tages-gesetz): wer heimkommt (nach dem Besuch des Abends und dem geteilten Abend am Treff), sitzt erst
+    // vor seiner Tür und geht zu einer Stunde aus dem Samen hinein, gleich verteilt über höchstens bankH nach der Heimkehr — zur
+    // Ruhe ist er drinnen, ihr Gang über die Schwelle folgt der Heimkehr. Bis tages-gesetz saß jeder bis zur Ruhe vor der Tür, die
+    // Ruhe war ein Weg: an stadt-voll um 22 Uhr 1 100 Wege in der Stunde (die dritte Spitze der Station rhythmus#2); danach bis
+    // zur Ruhe gleich verteilt, die Schwelle staute sich vor ihr: im Kern-Spike um 21 Uhr 372 Wege bei der Hälfte der Spitze
+    // 354, die dritte Spitze kam wieder, ab 18 Uhr 30,8 % der Wege (Band `bankH`: 22 %)
+    function _bankWende(T, same, orte) {
+        var G = TAGES_GESETZ,
+            bA = (orte.besuch || T.Z.empfaengt) && T.w1 + G.besuchH <= T.ruhe - 0.5,
+            ab = (bA ? T.w1 + G.besuchH : T.w1) + (T.abendTreffH != null ? T.abendTreffH : 0);
+        return ab + _tagZahl(same, "bank") * Math.max(0, Math.min(G.bankH, T.ruhe - ab));
+    }
+    // DIE RUNDE DER STREIFE (rollen.waechter.streife): dh Stunden nach dem Beginn des Werks (lang Stunden) — der Index des Punkts
+    // seines Reviers (`orte.streife`), an dem der Wächter in seiner Runde steht, oder −1 (am Posten; ohne Revier keine Streife).
+    // Eine Runde beginnt nur, wenn sie im Werk endet (das Ende der Schicht schneidet keine Runde: gate:koerper-kern ROLLEN R3)
+    function _streifePunkt(R, orte, dh, lang) {
+        var S = R.streife,
+            st = orte && orte.streife;
+        if (!S || !st || !st.length || !(dh >= 0)) return -1;
+        var r = dh % S.jeH;
+        if (dh - r + S.dauerH > lang + 1e-9) return -1;
+        return r < S.dauerH ? Math.min(st.length - 1, Math.floor((r / S.dauerH) * st.length)) : -1;
+    }
+    // die Wenden seiner Runden: je Runde ihr Beginn, der Schritt zu jedem Punkt und die Rückkehr an den Posten (die EINE Liste, die
+    // `tagesGaenge` und `tagesKette` zu ihren Wenden legen)
+    function _streifeWenden(T, orte) {
+        var S = T.R.streife,
+            st = orte && orte.streife,
+            t = [];
+        if (!S || !st || !st.length) return t;
+        for (var a = T.w0; a + S.dauerH <= T.w1 + 1e-9; a += S.jeH) for (var k = 0; k <= st.length; k++) t.push(a + (k * S.dauerH) / st.length);
+        return t;
+    }
+    function tagesGaenge(same, rolle, orte) {
+        var G = TAGES_GESETZ,
+            T = _tagesWendenOrt(same, rolle, orte),
+            v = T.R.versatzH || 0;
+        // (die Grenzen des Gangs über den Markt mit und ohne den Besuch des Morgens — eine Grenze ohne Wechsel zählt keinen Weg)
+        var mO = _morgenGang(T, false),
+            mB = _morgenGang(T, true);
+        var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
+        t.push(_bankWende(T, same, orte));
+        if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
+        if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
+        (orte.spiel || []).forEach(function (e) {
+            t.push(e.von, e.bis);
+        });
+        t = t.concat(_streifeWenden(T, orte));
+        var u = t
+            .map(function (x) {
+                return ((x % 24) + 24) % 24;
+            })
+            .sort(function (a, b) {
+                return a - b;
+            });
+        var wo = [],
+            n = 0;
+        for (var i = 0; i < u.length; i++) {
+            var a = u[i],
+                b = i + 1 < u.length ? u[i + 1] : u[0] + 24;
+            if (b - a < 1e-9) continue;
+            var p = tagesPlan(same, rolle, (a + b) / 2 + v, orte, 0, false);
+            wo.push([p.ort, p.drinnen]);
+        }
+        for (var k = 0; k < wo.length; k++) {
+            var q = wo[(k + wo.length - 1) % wo.length];
+            if (wo[k][0] !== q[0] || wo[k][1] !== q[1]) n++;
+        }
+        return n;
+    }
+    // DIE ANKUNFT ZUR STUNDE (mensch.menge.bild#2, Entscheid des Koordinators 25.11.): der Plan (`tagesPlan`) nennt, wo ein Mensch
+    // zu einer Stunde IST; wer dorthin geht, bricht um die Gehzeit seines Wegs davor auf. `tagesKette` legt die Abschnitte seines
+    // Tags (die Wenden wie `tagesGaenge`, je Abschnitt der Plan seiner Mitte) ab dem Schlaf hintereinander; je Abschnitt
+    // `geh(von, nach)` = die Gehzeit in Stunden vom Ort des vorigen zum Ort dieses (der Wirt: die Länge seines Wegs über das Netz,
+    // `tagesWege`, ÷ das Tempo seines Gangs ÷ die Sekunden der Stunde) — der Aufbruch liegt um sie vor der Wende, nie vor der
+    // eigenen Ankunft am vorigen Ort (monoton): ist der Weg länger als der Aufenthalt davor, schrumpft dieser (`eng` zählt die
+    // Abschnitte, bei denen das geschieht). `tagesZiel(K, stunde)` = der Plan des Abschnitts, zu dem er zur Stunde unterwegs ist
+    // oder an dem er steht — der EINE Leser der Ziel-Kette im Wirt (`_bewohnerSoll`, und darüber die Wende und die Ankunft). Bis
+    // hier brach jeder zur Wende auf: der Tag dauert 60 min, die Stunde 150 s, der Weg zum Platz an stadt-voll bis 300 m (≈ 214 s)
+    // — um 8 Uhr sah der Plan 287 Menschen am Markt, 93 standen dort, 193 gingen noch (131 davon ≥ 50 m fort).
+    function tagesKette(same, rolle, orte, nass, krank, geh) {
+        var G = TAGES_GESETZ,
+            T = _tagesWendenOrt(same, rolle, orte),
+            v = T.R.versatzH || 0;
+        var mO = _morgenGang(T, false),
+            mB = _morgenGang(T, true);
+        var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
+        t.push(_bankWende(T, same, orte));
+        if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
+        if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
+        (orte.spiel || []).forEach(function (e) {
+            t.push(e.von, e.bis);
+        });
+        t = t.concat(_streifeWenden(T, orte));
+        var u = t
+            .map(function (x) {
+                return ((x % 24) + 24) % 24;
+            })
+            .sort(function (a, b) {
+                return a - b;
+            });
+        // die Abschnitte: je Wende der Plan seiner Mitte; ein Abschnitt am selben Ort mit demselben Akt setzt den vorigen fort
+        var ab = [];
+        for (var i = 0; i < u.length; i++) {
+            var a = u[i],
+                b = i + 1 < u.length ? u[i + 1] : u[0] + 24;
+            if (b - a < 1e-9) continue;
+            var p = tagesPlan(same, rolle, (a + b) / 2 + v, orte, nass, krank);
+            var q = ab.length ? ab[ab.length - 1].p : null;
+            if (q && q.ort === p.ort && q.drinnen === p.drinnen && q.akt === p.akt) continue;
+            ab.push({ ab: a, p: p });
+        }
+        // der Anker: der Schlaf (drinnen daheim — kein Weg führt aus ihm); ohne ihn der erste Abschnitt
+        var s0 = 0;
+        for (var k = 0; k < ab.length; k++) if (ab[k].p.akt === "schlaf") s0 = k;
+        var A = ab.length ? ab[s0].ab : 0,
+            n = ab.length,
+            kette = [],
+            ank = 0,
+            eng = 0,
+            aus = 0,
+            nachAus = null,
+            gehSumme = 0;
+        for (var j = 0; j <= n; j++) {
+            var e = ab[(s0 + j) % n],
+                rel = j === n ? 24 : (((e.ab - A) % 24) + 24) % 24;
+            var vor = kette.length ? kette[kette.length - 1].p : e.p;
+            var g = j && vor.ort !== e.p.ort ? Math.max(0, geh(vor.wo, e.p.wo) || 0) : 0;
+            // DIE RUNDE BEGINNT AM POSTEN (rollen-des-tages): eine Runde der Streife geht nur, wer zu ihrem Aufbruch am Posten
+            // steht — kehrt er aus der vorigen später zurück, als er zur nächsten aufbrechen müsste, lässt er sie aus (`aus`) und
+            // geht die nächste zu ihrer Stunde: die Verspätung einer Runde trägt höchstens bis zur nächsten, nie in den Abend.
+            // Der Tag der Welt dauert 60 min, die Stunde 150 s: die Runde von 186 m (je Punkt 30–42 m) braucht im Schritt 0,92 h
+            // ihrer Stunde. Bis hier schob jede Runde die nächste: im Kern 62 von 76 Abschnitten eng, beim doppelten Weg brach
+            // der Feierabend erst um 7,78 Uhr auf; die Stadt-Wache #91693 (gate:kreatur-takt bewohner) ging 2 Wege statt 4.
+            if (j && j < n && e.p.akt === "streife" && ab[(s0 + j - 1) % n].p.akt !== "streife" && rel - g < ank - 1e-9) {
+                while (j + 1 < n && ab[(s0 + j + 1) % n].p.akt === "streife") j++;
+                aus++;
+                nachAus = rel;
+                continue;
+            }
+            // (nach der ausgelassenen Runde steht er am Posten: ab ihrer Stunde, kommt er von anderswo — der erste Gang der Schicht —,
+            // oder er setzt den Abschnitt fort, an dem er steht, seine Ankunft bleibt die frühere — sonst stünde er zur Wende des
+            // Postens neu „angekommen“, und jede Runde mit einem ersten Weg über die halbe Stunde fiele)
+            if (nachAus !== null) {
+                var weiter = vor.ort === e.p.ort && vor.drinnen === e.p.drinnen && vor.akt === e.p.akt;
+                if (!weiter) rel = nachAus;
+                nachAus = null;
+                if (weiter) continue;
+            }
+            if (rel - g < ank - 1e-9) eng++;
+            var auf = Math.max(rel - g, ank);
+            // DER KAUF SCHRUMPFT NIE (tages-gesetz): den Markt verlässt der Einkäufer erst nach der Dauer seines Einkaufs ab seiner
+            // Ankunft (morgenH) — ist der Weg zum Werk länger als die Zeit bis zum Werk, beginnt das Werk später. Bis hier fraß der
+            // Weg den Kauf (der Tag dauert 60 min, die Stunde 150 s, der Weg zum Platz bis 1,4 Spielstunden): an stadt-voll standen
+            // um 8 Uhr 49 Einkäufer am Platz, 88 im Akt einkauf von 294 (Kern-Spike: am Platz 87 → 110)
+            if (j && vor.akt === "einkauf") auf = Math.max(auf, ank + T.morgenH);
+            ank = auf + g;
+            gehSumme += g;
+            kette.push({ auf: auf, p: e.p });
+        }
+        return { A: A, v: v, kette: kette, eng: eng, aus: aus, gehH: gehSumme };
+    }
+    function tagesZiel(K, stunde) {
+        var h = (((Number(stunde) - K.v - K.A) % 24) + 24) % 24,
+            L = K.kette,
+            z = L[0];
+        for (var i = 1; i < L.length && L[i].auf <= h; i++) z = L[i];
+        return z.p;
+    }
+    function tagesPlan(same, rolle, stunde, orte, nass, krank) {
         var G = TAGES_GESETZ;
-        var T = _tagesWenden(same, rolle),
+        var T = _tagesWendenOrt(same, rolle, orte),
             R = T.R;
         var h = (((Number(stunde) - (R.versatzH || 0)) % 24) + 24) % 24;
         var wach = T.wach,
@@ -5644,24 +6470,525 @@
             besuch = orte.besuch;
         var W = G.regen,
             regen = nass > 0 && nass >= W.ab + (_tagZahl(same, "regen") * 2 - 1) * W.streuH;
-        var aus = function (wo, akt, drinnen) {
-            if (regen && !drinnen && !(akt === "arbeit" && R.regenfest))
-                return { ort: heim, wo: "heim", akt: akt, drinnen: true };
-            return { ort: orte[wo] || heim, wo: orte[wo] ? wo : "heim", akt: akt, drinnen: !!drinnen };
+        var aus = function (wo, akt, drinnen, an) {
+            var posten = (akt === "arbeit" || akt === "streife") && R.regenfest;
+            var o = an || orte[wo];
+            if (regen && !drinnen && !posten) return { ort: heim, wo: "heim", akt: akt, drinnen: true };
+            if (krank && !drinnen && !posten && (o || heim) !== heim) return { ort: heim, wo: "heim", akt: "abend", drinnen: false };
+            return { ort: o || heim, wo: o ? wo : "heim", akt: akt, drinnen: !!drinnen };
         };
-        var bA = besuch && w1 + G.besuchH <= ruhe - 0.5;
-        var bM = besuch && !bA && wach + morgenH + G.besuchH <= w0;
+        // (der Häusliche ohne Besuch außer Haus empfängt am Abend, drinnen — zuege `empfaengt`, `tagesBindung`)
+        var bA = (besuch || T.Z.empfaengt) && w1 + G.besuchH <= ruhe - 0.5;
+        var bM = besuch && !bA && (T.e0 != null ? T.e0 : wach) + morgenH + G.besuchH <= w0;
+        var M = _morgenGang(T, bM);
         if (h < wach || h >= ruhe) return aus("heim", "schlaf", true);
-        if (h < wach + morgenH) return aus("platz", "morgen", false);
-        if (bM && h < wach + morgenH + G.besuchH) return aus("besuch", "besuch", false);
-        if (h < w0) return aus("heim", "morgen", false);
+        // der Morgen im Haus (tages-gesetz: Aufstehen ist kein Weg über die Schwelle), der Einkauf am Markt, der Besuch des Morgens,
+        // dann — der Einkäufer trägt die Ware heim — wieder im Haus bis zum Aufbruch
+        if (h < M[0] && h < w0) return aus("heim", "morgen", true);
+        if (h >= M[0] && h < M[1]) return aus("einkauf", "einkauf", false);
+        if (bM && h < M[1] + G.besuchH) return aus("besuch", "besuch", false);
+        if (h < w0) return aus("heim", "morgen", true);
         // der Mittag: am Tisch seiner Bindung — ohne einen isst er daheim (drinnen)
         if (h >= m0 && h < m1 && !mittagAmWerk) return aus("mahl", "mittag", !orte.mahl);
-        if (h < w1) return aus("werk", R.spiel ? "spiel" : "arbeit", false);
-        if (bA && h < w1 + G.besuchH) return aus("besuch", "besuch", false);
-        // der geteilte Abend (zuege `abendTreffH`): die ersten Stunden seines Abends am Treff, dann daheim vor seiner Tür
-        if (T.abendTreffH != null && h >= (bA ? w1 + G.besuchH : w1) + T.abendTreffH) return aus("heim", "abend", false);
-        return aus("abend", "abend", false);
+        // die Pause des Teildiensts (rollen `teildienst`): der Zug füllt sie wie seinen Abend — der Gesellige am Treff, der
+        // Häusliche daheim, der Ausgeglichene abendTreffH am Treff und dann daheim
+        if (T.p0 != null && h >= T.p0 && h < T.p1) {
+            if (T.pTreffH != null && h >= T.p0 + T.pTreffH) return aus("heim", "abend", true);
+            return aus("abend", "abend", !orte.abend || orte.abend === heim);
+        }
+        // DAS WERK IST DIE TAT DER ROLLE (rollen-des-tages): die Wache geht in den ersten `dauerH` Stunden jeder Runde ihre Streife
+        // (Punkt k ihres Reviers, `orte.streife`, wo "streife" + k), sonst steht sie am Posten; der Jäger jagt, der Fischer fischt
+        // (`R.tat`), das Kind spielt oder hilft, jeder andere arbeitet
+        if (h < w1) {
+            var k = _streifePunkt(R, orte, h - w0, w1 - w0);
+            if (k >= 0) return aus("streife" + k, "streife", false, orte.streife[k]);
+            return aus("werk", R.tat || (R.spiel ? (orte.hilft ? "hilft" : "spiel") : "arbeit"), false);
+        }
+        if (bA && h < w1 + G.besuchH) return besuch ? aus("besuch", "besuch", false) : aus("heim", "besuch", true);
+        // DAS SPIEL DES ABENDS (SPIEL_GESETZ, `spielProgramm`): wer Gast des Treffs am Platz ist, steht in den Stunden seines
+        // Auftritts (orte.spiel: [{von, bis, akt, x, z, blick}], der Wirt stellt sie aus dem Programm des Tags) am Feld — als
+        // Läufer, Ringer, am Brett oder im Ring der Zuschauer; der Regen schickt ihn heim, der Kranke bleibt vor seiner Tür
+        var sp = orte.spiel;
+        for (var si = 0; sp && si < sp.length; si++) if (h >= sp[si].von && h < sp[si].bis) return aus("spiel", sp[si].akt, false, sp[si]);
+        // der geteilte Abend (zuege `abendTreffH`): die ersten Stunden seines Abends am Treff, dann daheim vor seiner Tür — ab der
+        // Wende der Bank (`_bankWende`) drinnen; wessen Abend daheim ist (ohne Treff oder die eigene Tür als Treff), ebenso
+        var drin = h >= _bankWende(T, same, orte);
+        if (T.abendTreffH != null && h >= (bA ? w1 + G.besuchH : w1) + T.abendTreffH) return aus("heim", "abend", drin);
+        return aus("abend", "abend", (!orte.abend || orte.abend === heim) && drin);
+    }
+
+    // ── DIE REGEL-GRAMMATIK (Meisterkarte 2 mensch.sport.regeln#1 · mannschaft#1 · arena#1 · geistspiel#1, rein additiv) — EIN
+    //    Spiel ist Teilnehmer · Feld · Zug oder Lauf · Maß · Sieger; aus derselben Tafel fallen der LAUF (Maß: die Zeit über die
+    //    Länge des Felds, der Kleinste siegt), der ZWEIKAMPF (Ringen: je Zug greift einer an — offen oder mit einer Finte —, der
+    //    andere wehrt ab; Maß: Treffer bis `bis`) und das BRETT (Fünf in einer Reihe, Gobang der Edo-Zeit: Zug = ein Stein auf
+    //    ein freies Feld; Regel = die erlaubten Züge; Maß: die Reihe). Kein zweiter Stärke-Wert: die LEISTUNG ist der Leib (der
+    //    Sprint aus der Kraft seiner Beine über das Gang-Gesetz, `leibSprintHoch` — dieselbe Rechnung wie `leibVerben`; im
+    //    Zweikampf die Kraft Φ selbst, `leibKoennen`) × seine Übung hoch `uebungExp` (der Lebenslauf des Wirts: das Potenzgesetz
+    //    der Übung, Ericsson 1993 — Leibesübung und Zweikampf in der Kunst `kampf`, das Brett in der Kunst `brett`) × die
+    //    TAGESFORM (1 + cv · z, z normal aus dem Samen des Tags; die Streuung der Wettkampf-Leistung desselben Athleten liegt je
+    //    Sportart bei 0,5–5 % — Malcata & Hopkins 2014, Sports Med 44:1763; Sprint am unteren, Kampf am oberen Rand). Der
+    //    Exponent der Übung trägt den Anteil des Leibs an der Leistung: mit 0,45 erklärt der Leib im Lauf rund die Hälfte bis
+    //    zwei Drittel der Rangfolge (die Erblichkeit der Sprint- und Schnellkraft-Leistung in Zwillings-Studien 0,5–0,7, ANGENOMMEN —
+    //    keine Quelle im Kern; die Linse gate:koerper-kern E1 nennt den gemessenen Anteil). Je Zug des Zweikampfs ist die Wahrscheinlichkeit
+    //    des Treffers das Verhältnis der Stärken (Bradley & Terry 1952 — dieselbe Form wie die Elo-Kurve mit der Stärke als
+    //    10^(Elo/400)); die Finte liest der Verteidiger mit dem Verhältnis der Übungen, gelesen schützt sie ihn (× `gelesen`),
+    //    ungelesen öffnet sie ihn (× `offen`). Die KLASSE (Geschlecht, Alter, im Zweikampf das Gewicht in Dritteln — die Gewichts-
+    //    und Altersklassen jedes Regelwerks) paart Gleiche: der Stärkere siegt oft, nie immer. Das PROGRAMM DES ABENDS ist eine
+    //    Funktion von Same des Platzes, Tag und Gästen des Treffs (`spielProgramm`): Läufe, dann Gänge des Zweikampfs, die
+    //    Partien an den Tischen am Rand den ganzen Abend; jeder Gast, der nicht antritt, steht im Ring der Zuschauer um das
+    //    Feld, und der Punkt des Geschehens (`spielGeschehen`) ist eine Funktion der Uhr — sein Kopf folgt ihm (der Wirt,
+    //    `_bewohnerKopf`). Leser: der Wirt (`_spielTag`, `_bewohnerSoll` → tagesPlan `orte.spiel`, `_bewohnerKopf`), die Linse
+    //    gate:koerper-kern E1–E5. ──
+    var SPIEL_GESETZ = Object.freeze({
+        uebungExp: 0.45,
+        form: Object.freeze({ lauf: 0.02, ringen: 0.04 }),
+        // die Klassen: Altersgrenzen (J) und die Drittel des Gewichts im Zweikampf
+        klasse: Object.freeze({ alterJ: Object.freeze([15, 25, 41]), gewicht: 3 }),
+        // das Programm des Abends (Stunden der Uhr): ab, bis; pauseS = die Sekunden zwischen zwei Gängen (Aufstellen, Kampfrichter);
+        // minGaeste = so viele Gäste braucht der Treff, damit ein Spiel stattfindet (der Akt rechnet nur, wo ein Ort ihn trägt);
+        // nachbarM = DIE NACHBARSCHAFT DES PLATZES (sport-wurzel, `spielGaesteWahl`): wer seinen Abend daheim verbringt und binnen so vieler
+        // Meter des Platzes wohnt, kommt an den Abenden des Programms dazu — das Spiel ist ein Fest des Platzes, kein Tisch des Treffs.
+        // Bis sport-wurzel spielte nur der Treff: an stadt-voll (1 356 Bewohner, 816 mit dem Abend daheim, 137 davon binnen 100 m) waren
+        // es 12 Gäste, 8 davon außerhalb jeder Klasse oder allein in ihr (5 Kinder, 3 über 41 J) — 40 Tage ohne einen Lauf und einen Gang
+        programm: Object.freeze({ ab: 18, bis: 21, pauseS: 15, minGaeste: 8, nachbarM: 100 }),
+        // das Feld auf dem Platz (die lange Achse des Platzes, `platz.phi`): randM frei vor jedem Rand des Platzes, ringM so weit
+        // vor dem Feld steht der Ring der Zuschauer, minLaengeM = kürzer trägt das Feld keinen Lauf. DER RAUM DES STANDS: standM = so
+        // weit stehen je zwei Stände des Abends wenigstens auseinander (je Stand im Ring, die zwei am Tisch; Bahn `bahnM` und Zweikampf
+        // `abstandM` tragen ihr eigenes Maß, nie enger) — die persönliche Distanz an ihrem fernen Rand (Hall 1966: 0,45–1,2 m): wer im
+        // Gedränge beiseite trat, findet seinen Stand frei (der Wirt führt ihn zurück, wenn kein Leib näher als 0,9 m daran steht,
+        // BEWOHNER.tuerFreiM). Bis sport-regeln 3 standen die zwei am Brett 0,8 m und der Ring je 0,9 m (an seinen Ecken enger)
+        // auseinander: pfarrhaus #723323 trat dem Kind am Tisch beiseite und kam nie zurück (Kreatur-Linse bewohner, 18,80 Uhr)
+        feld: Object.freeze({ randM: 3, ringM: 1.5, standM: 1.2, minLaengeM: 16, breiteMaxM: 10 }),
+        arten: Object.freeze({
+            lauf: Object.freeze({ teil: Object.freeze([3, 6]), mass: "zeit", sieg: "klein", bahnM: 1.2, gaenge: 3 }),
+            ringen: Object.freeze({
+                teil: Object.freeze([2, 2]),
+                mass: "treffer",
+                sieg: "gross",
+                bis: 3,
+                abstandM: 1.2,
+                zugS: 4,
+                zuegeMax: 200,
+                finte: Object.freeze({ anteil: 0.3, offen: 0.5, gelesen: 1.5 }),
+                gaenge: 4,
+            }),
+            // DER HIEB (rollen-des-tages, Meisterkarte 2 mensch.macht.krieg#1): derselbe Zweikampf mit der Waffe — die Wache, die der
+            // Tat naht (der Wirt, `_bewohnerNahen`), steht ihrem Täter `abstandM` gegenüber (die Länge der Klinge, LEBENSLAUF.wache
+            // nahM), je `zugS` Sekunden ein Hieb im Wechsel: der Getroffene antwortet (der nächste Zug ist seiner), bis einer `bis`
+            // Treffer trägt. DIE DECKUNG HÄLT: eine gelesene Finte trifft nie (`gelesen` ∞ — die Klinge in der Bindung, kein Treffer
+            // durch die Deckung), die ungelesene öffnet ihn wie im Ringen. zugS: ein Hieb mit Erholung je 2 s (ANGENOMMEN — kein Band
+            // des Takts eines Gefechts; die Linse nennt die Dauer der Gänge), bis 2 (der zweite Treffer entscheidet, ANGENOMMEN).
+            // DIE LAGE DES TREFFERS (krieg-lage, Meisterkarte 2 mensch.macht.krieg#1 „der Treffer sitzt, wo die Klinge den Leib
+            // kreuzt“; Leser: `spielKampf` legt sie in den Zug, der Wirt `_bewohnerHiebTakt` schlägt den Schaden an ihr und legt sie
+            // in die Akte `S.hiebe`): je Treffer EINE Lage am Leib des Getroffenen, gezogen aus dem Samen des Zugs nach den Anteilen
+            // der Treffer-Lagen im Zweikampf mit der langen Klinge — Longpoint (Langschwert-Turnier, ausgewertet von S. Franklin,
+            // Sword STEM 17.04.2019 „Is Going For Deep Targets Worth It and More — Longpoint Stats Review“, Tafel „Tournament
+            // Trends“: 661 Treffer ohne Kontrollpunkte, Arm 325 · Rumpf 174 · Kopf 129 · Bein 33): Arm 0,49 · Rumpf 0,26 · Kopf
+            // 0,20 · Bein 0,05 (die Regel des Turniers wiegt Kopf höher als Glied — der Anteil ist der eines geregelten Gefechts,
+            // nicht der einer Feldschlacht). Jede Lage ist eine Zone der EINEN Treffer-Tafel (schmiede ARENA.zonen, gelesen von
+            // `_kampfRohSchaden`): der Arm ist ein Glied wie das Bein (tetrapoda TREFFER_ZONE: das Vorderbein trägt „bein“), der
+            // Rumpf teilt sich am Hals in Brust und Bauch, je zur Hälfte (ANGENOMMEN). Bis hier trug der Zug keine Lage, und der
+            // Wirt schlug fest auf „rumpf“ — eine Zone, die die Tafel nicht kennt (Faktor 1 statt einer Zone).
+            hieb: Object.freeze({
+                teil: Object.freeze([2, 2]),
+                mass: "treffer",
+                sieg: "gross",
+                bis: 2,
+                abstandM: 1.5,
+                zugS: 2,
+                zuegeMax: 200,
+                finte: Object.freeze({ anteil: 0.3, offen: 0.5, gelesen: Infinity }),
+                lagen: Object.freeze([
+                    Object.freeze({ zone: "bein", anteil: 0.49, wo: "arm" }),
+                    Object.freeze({ zone: "brust", anteil: 0.13, wo: "rumpf" }),
+                    Object.freeze({ zone: "bauch", anteil: 0.13, wo: "rumpf" }),
+                    Object.freeze({ zone: "kopf", anteil: 0.2, wo: "kopf" }),
+                    Object.freeze({ zone: "bein", anteil: 0.05, wo: "bein" }),
+                ]),
+            }),
+            brett: Object.freeze({ teil: Object.freeze([2, 2]), mass: "reihe", sieg: "gross", feld: 9, reihe: 5, zugS: 8, tische: 4 }),
+        }),
+    });
+    // die Normal-Zahl des Samens zu einem Wort (Box-Muller über zwei Zahlen aus `_tagZahl`)
+    function _spielNormal(same, wort) {
+        var u = Math.max(1e-12, _tagZahl(same, wort + ":u")),
+            v = _tagZahl(same, wort + ":v");
+        return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+    // DIE LEISTUNG DES LEIBS allein (ohne Übung und Form): im Lauf sein Sprint-Tempo (m/s) an seinem Bein beinM (m) und der Kraft
+    // seiner Beine kraft (`leibKoennen`, Φ = LEIB.kraft × kraft) — null, wo sein Sprint nicht im Lauf liegt (der Greis tritt nicht
+    // an); im Zweikampf die Kraft Φ
+    function spielLeib(art, beinM, kraft) {
+        var phi = LEIB.kraft * kraft;
+        if (art === "ringen") return phi > 0 ? phi : null;
+        if (art !== "lauf") throw new Error("KERN-PFLICHT verletzt: spielLeib kennt die Art „" + art + "“ nicht");
+        var vh = leibSprintHoch(phi);
+        return beinM > 0 && leibImLauf(phi, vh) ? vh * Math.sqrt(LEIB.sprung.refG * beinM) : null;
+    }
+    // DIE LEISTUNG AM TAG: der Leib × Übung^uebungExp × Tagesform (gast: {same, beinM, kraft, kampf}); null, wo der Leib nicht antritt
+    function spielLeistung(art, gast, tag) {
+        var L = spielLeib(art, gast.beinM, gast.kraft);
+        if (L === null) return null;
+        var S = SPIEL_GESETZ;
+        return L * Math.pow(Math.max(gast.kampf, 1e-6), S.uebungExp) * (1 + S.form[art] * _spielNormal(gast.same, "form:" + art + ":" + tag));
+    }
+    // DIE KLASSE eines Gasts (Geschlecht · Alter · im Zweikampf das Gewicht) — null außerhalb der Altersgrenzen
+    function spielKlasse(art, gast) {
+        var A = SPIEL_GESETZ.klasse.alterJ,
+            k = -1;
+        for (var i = 0; i + 1 < A.length; i++) if (gast.alterJ >= A[i] && gast.alterJ < A[i + 1]) k = i;
+        if (k < 0) return null;
+        var g = art === "ringen" ? ":" + Math.min(SPIEL_GESETZ.klasse.gewicht - 1, Math.floor(gast.masse * SPIEL_GESETZ.klasse.gewicht)) : "";
+        return (gast.mann ? "m" : "f") + k + g;
+    }
+    // DER ZWEIKAMPF zweier Stärken a, b ({s: Leistung, u: Übung}) aus dem Samen `same`: je Zug greift abwechselnd einer an — mit
+    // einer Finte (Anteil `finte.anteil`) oder offen —, der andere wehrt ab; Treffer, wenn sein Zug die Abwehr schlägt (Bradley-
+    // Terry). Liefert {zuege: [{an, finte, gelesen, treffer}], treffer: [ta, tb], sieger: 0 | 1}
+    // (art: "ringen" — der Gang des Abends — oder "hieb", der Zweikampf mit der Waffe; `gelesen` Infinity heißt: die Deckung hält,
+    // die gelesene Finte trifft nie). Trägt die Art Lagen (`lagen`, der Hieb), trägt jeder Zug `lage`: die Zone des Treffers aus
+    // dem Samen des Zugs nach den Anteilen der Tafel, null ohne Treffer
+    function spielKampf(a, b, same, art) {
+        var R = SPIEL_GESETZ.arten[art || "ringen"],
+            F = R.finte,
+            t = [0, 0],
+            zuege = [],
+            S = [a, b];
+        for (var k = 0; t[0] < R.bis && t[1] < R.bis; k++) {
+            if (k >= R.zuegeMax) throw new Error("KERN-PFLICHT verletzt: spielKampf ohne Ende nach " + k + " Zügen");
+            var an = k % 2,
+                A = S[an],
+                D = S[1 - an];
+            var finte = _tagZahl(same, "finte:" + k) < F.anteil;
+            var gelesen = finte && _tagZahl(same, "lesen:" + k) < D.u / (A.u + D.u);
+            var mal = finte ? (gelesen ? F.gelesen : F.offen) : 1;
+            var treffer = _tagZahl(same, "zug:" + k) < A.s / (A.s + D.s * mal);
+            if (treffer) t[an]++;
+            var zug = { an: an, finte: finte, gelesen: gelesen, treffer: treffer };
+            if (R.lagen) zug.lage = treffer ? _spielLage(R.lagen, _tagZahl(same, "lage:" + k)) : null;
+            zuege.push(zug);
+        }
+        return { zuege: zuege, treffer: t, sieger: t[0] >= R.bis ? 0 : 1 };
+    }
+    // die Lage zur Zahl u ∈ [0, 1) nach den Anteilen der Tafel (die letzte Zeile fängt den Rest der Summe)
+    function _spielLage(lagen, u) {
+        var s = 0;
+        for (var i = 0; i < lagen.length; i++) if (u < (s += lagen[i].anteil)) return lagen[i].zone;
+        return lagen[lagen.length - 1].zone;
+    }
+    // DIE REGEL DES BRETTS: ein Zug ist erlaubt, wenn das Feld i auf dem Brett liegt und frei ist (brett: ein Feld je Punkt, 0 frei,
+    // 1 und 2 die Steine der beiden Seiten)
+    function brettErlaubt(brett, i) {
+        return i >= 0 && i < brett.length && (i | 0) === i && brett[i] === 0;
+    }
+    // die längste Reihe der Seite w durch das Feld i (der Stein dort mitgezählt)
+    function brettReihe(brett, N, i, w) {
+        var x = i % N,
+            z = (i / N) | 0,
+            best = 0,
+            D = [1, 0, 0, 1, 1, 1, 1, -1];
+        for (var d = 0; d < 8; d += 2) {
+            var n = 1;
+            for (var s = -1; s <= 1; s += 2)
+                for (var q = 1; q < N; q++) {
+                    var xx = x + s * q * D[d],
+                        zz = z + s * q * D[d + 1];
+                    if (xx < 0 || zz < 0 || xx >= N || zz >= N || brett[zz * N + xx] !== w) break;
+                    n++;
+                }
+            if (n > best) best = n;
+        }
+        return best;
+    }
+    // EINE PARTIE AM BRETT zwischen den Übungen ua, ub (die Kunst `brett`) aus dem Samen `same`: je Zug wägt die Hand jedes freie Feld
+    // nach der eigenen Reihe, die es baut, und der fremden, die es bricht, und wählt mit der Schärfe ihrer Übung (der Stärkere
+    // nimmt öfter den besten Zug). Liefert {zuege: [Feld je Zug], sieger: 0 | 1 | −1 (das Brett ist voll)}; nur erlaubte Züge
+    function spielBrett(ua, ub, same) {
+        var B = SPIEL_GESETZ.arten.brett,
+            N = B.feld,
+            brett = new Array(N * N),
+            zuege = [];
+        for (var c = 0; c < brett.length; c++) brett[c] = 0;
+        for (var k = 0; k < brett.length; k++) {
+            var w = 1 + (k % 2),
+                scharf = 0.5 + 2 * (k % 2 ? ub : ua),
+                summe = 0,
+                gew = [];
+            for (var i = 0; i < brett.length; i++) {
+                if (!brettErlaubt(brett, i)) continue;
+                brett[i] = w;
+                var eigen = brettReihe(brett, N, i, w);
+                brett[i] = 3 - w;
+                var fremd = brettReihe(brett, N, i, 3 - w);
+                brett[i] = 0;
+                var wert = eigen >= B.reihe ? 1e6 : fremd >= B.reihe ? 5e5 : Math.pow(10, eigen) + 0.8 * Math.pow(10, fremd);
+                var g = Math.pow(wert, scharf);
+                gew.push(i, g);
+                summe += g;
+            }
+            var u = _tagZahl(same, "brett:" + k) * summe,
+                wahl = gew[0];
+            for (var j = 0; j < gew.length; j += 2) {
+                wahl = gew[j];
+                if ((u -= gew[j + 1]) < 0) break;
+            }
+            if (!brettErlaubt(brett, wahl)) throw new Error("KERN-PFLICHT verletzt: spielBrett wählt den Zug " + wahl + " gegen die Regel");
+            brett[wahl] = w;
+            zuege.push(wahl);
+            if (brettReihe(brett, N, wahl, w) >= B.reihe) return { zuege: zuege, sieger: w - 1 };
+        }
+        return { zuege: zuege, sieger: -1 };
+    }
+    // DER ABEND EINES GASTS: ab wann er frei ist (nach dem Werk und dem Besuch seines Abends, `_tagesWenden`) und bis wann er bleibt
+    function _spielFrei(gast) {
+        var T = _tagesWenden(gast.same, gast.rolle),
+            ab = T.w1 + (T.w1 + TAGES_GESETZ.besuchH <= T.ruhe - 0.5 ? TAGES_GESETZ.besuchH : 0);
+        return [ab, T.ruhe];
+    }
+    // DIE GÄSTE DES ABENDS an einem Platz (Mitte mx, mz; R = sein Rand samt Saum): wer seinen Abend am Platz hat (abend binnen R), und
+    // wer ihn daheim verbringt (abend null) und binnen `programm.nachbarM` des Platzes wohnt (heim) — kand = [{abend, heim}] je Mensch
+    // ({x, z} oder null). Liefert die Indizes der Gäste in der Folge von kand. Leser: der Wirt (`_spielProgramm`), die Linse
+    // gate:koerper-kern E8.
+    // DER HÄUSLICHE BLEIBT DAHEIM (absicht-zug; kand[i].same = der Same des Menschen, sein Zug `tagesZug`): wer empfängt
+    // (TAGES_GESETZ.zuege `empfaengt`), ist kein Nachbar des Spiels — sein Abend daheim bleibt daheim. Bis hier stellte die Wahl
+    // jeden mit dem Abend daheim binnen nachbarM in den Ring: an der Stadt stand der Häusliche ~1 h als Zuschauer am Platz.
+    function spielGaesteWahl(kand, mx, mz, R) {
+        var N = SPIEL_GESETZ.programm.nachbarM,
+            wahl = [];
+        for (var i = 0; i < kand.length; i++) {
+            var k = kand[i],
+                o = k.abend || k.heim,
+                r = k.abend ? R : N;
+            if (!Number.isFinite(k.same)) throw new Error("KERN-PFLICHT verletzt: spielGaesteWahl ohne den Samen des Menschen (sein Zug wählt, zuege `empfaengt`)"); // prettier-ignore
+            if (!k.abend && TAGES_GESETZ.zuege[tagesZug(k.same)].empfaengt) continue;
+            if (o && Math.hypot(o.x - mx, o.z - mz) <= r) wahl.push(i);
+        }
+        return wahl;
+    }
+    // DAS PROGRAMM DES ABENDS an einem Platz: same = der Same des Platzes, tag = der Tag der Welt (ganzzahlig), gaeste = die Gäste
+    // seines Treffs [{same, rolle, mann, alterJ, masse, beinM, kraft, kampf, brett, orte}] (der Wirt: wer seinen Abend am Platz hat;
+    // orte = seine Orte des Tags ohne spiel — der Abend trägt den Weg, `tagesGaenge`),
+    // feld = {L, B} das Feld in Metern (die lange Achse +x, die Mitte im Ursprung), stundeSek = die Sekunden einer Stunde der Uhr.
+    // Liefert {gaenge, auftritte, ring, tische} — gaenge [{art, von, start, bis, teil: [Gast], ...}] in Stunden der Uhr (der Lauf:
+    // zeiten, rang; der Zweikampf: kampf; das Brett: partien), auftritte[gi] = die Auftritte des Gasts gi [{von, bis, akt, x, z, blick,
+    // tempo?}] in Koordinaten des Felds; null, wo der Treff zu klein ist oder das Feld keinen Lauf trägt.
+    function spielProgramm(same, tag, gaeste, feld, stundeSek) {
+        var S = SPIEL_GESETZ,
+            P = S.programm,
+            AL = S.arten.lauf,
+            AR = S.arten.ringen,
+            AB = S.arten.brett;
+        if (!(stundeSek > 0)) throw new Error("KERN-PFLICHT verletzt: spielProgramm ohne die Sekunden der Stunde");
+        if (!gaeste || gaeste.length < P.minGaeste || !(feld && feld.L >= S.feld.minLaengeM && feld.B > 0)) return null;
+        if (gaeste.some(function (g) { return !g.orte; })) throw new Error("KERN-PFLICHT verletzt: spielProgramm ohne die Orte der Gäste (der Abend trägt den Weg, `tagesGaenge`)"); // prettier-ignore
+        var s0 = ((same >>> 0) ^ Math.imul(tag | 0, 0x9e3779b1)) >>> 0;
+        // das Los des Abends: die Gäste in der Folge ihres Loses
+        var los = gaeste.map(function (g, i) {
+            return [_tagZahl(s0, "los:" + (g.same >>> 0)), i];
+        });
+        los.sort(function (a, b) {
+            return a[0] - b[0] || a[1] - b[1];
+        });
+        var frei = gaeste.map(_spielFrei);
+        var auftritte = gaeste.map(function () {
+            return [];
+        });
+        var belegt = gaeste.map(function () {
+            return [];
+        });
+        var kann = function (gi, von, bis) {
+            if (frei[gi][0] > von || frei[gi][1] < bis) return false;
+            for (var q = 0; q < belegt[gi].length; q++) if (belegt[gi][q][0] < bis && belegt[gi][q][1] > von) return false;
+            return true;
+        };
+        // DER ABEND TRÄGT DEN WEG (TAGES_GESETZ.wegeMax): ein Stand (neu = [{von, bis}]) geht an den Gast, wo sein Tag mit allen Ständen
+        // des Abends höchstens wegeMax Wege trägt (`tagesGaenge` liest den Plan der Stunde) — wer schon Werk, Mittag, Besuch und Treff
+        // geht, bleibt am Treff. Bis sport-regeln 3 vergab das Programm Lauf, Gang und Ring obendrauf: am Patrizierhaus #91693 der
+        // Stadt trug der Tag 13 Wege (Start, Ziel, Zweikampf, Ring, zurück zum Treff; Kreatur-Linse bewohner, Soll 4–10)
+        var traegt = function (gi, neu) {
+            var A = auftritte[gi].concat(neu).sort(function (x, y) {
+                return x.von - y.von;
+            });
+            return tagesGaenge(gaeste[gi].same, gaeste[gi].rolle, Object.assign({}, gaeste[gi].orte, { spiel: A })) <= TAGES_GESETZ.wegeMax;
+        };
+        var gaenge = [],
+            t = P.ab,
+            h = function (sek) {
+                return sek / stundeSek;
+            };
+        // DIE LÄUFE: je Klasse eine Gruppe von bis zu teil[1] Läufern, die zum Lauf frei sind — über die Länge des Felds
+        var L = feld.L,
+            gruppen = {},
+            reihe = [];
+        los.forEach(function (e) {
+            var gi = e[1],
+                k = spielKlasse("lauf", gaeste[gi]);
+            if (k === null || spielLeib("lauf", gaeste[gi].beinM, gaeste[gi].kraft) === null) return;
+            if (!gruppen[k]) reihe.push(k);
+            (gruppen[k] = gruppen[k] || []).push(gi);
+        });
+        for (var r = 0; r < reihe.length && gaenge.length < AL.gaenge; r++) {
+            var G = gruppen[reihe[r]];
+            for (var o = 0; o < G.length && gaenge.length < AL.gaenge; o += AL.teil[1]) {
+                var von = t,
+                    start = t + h(P.pauseS),
+                    wahl = G.slice(o, o + AL.teil[1]);
+                var tempo = function (gi) {
+                    return spielLeistung("lauf", gaeste[gi], tag);
+                };
+                // (wer bis zum Ziel des Langsamsten frei ist)
+                var bisWahl = start + h(L / Math.min.apply(null, wahl.map(tempo)) + P.pauseS);
+                var teil = wahl.filter(function (gi) {
+                    return kann(gi, von, bisWahl) && traegt(gi, [{ von: von, bis: start }, { von: start, bis: bisWahl }]);
+                });
+                if (teil.length < AL.teil[0]) continue;
+                var v = teil.map(tempo);
+                var zeiten = v.map(function (x) {
+                    return L / x;
+                });
+                var bis = start + h(Math.max.apply(null, zeiten) + P.pauseS);
+                var rang = teil.map(function (_, i) {
+                    return i;
+                });
+                rang.sort(function (a, b) {
+                    return zeiten[a] - zeiten[b];
+                });
+                gaenge.push({ art: "lauf", klasse: reihe[r], von: von, start: start, bis: bis, teil: teil, tempo: v, zeiten: zeiten, rang: rang, sieger: teil[rang[0]] });
+                teil.forEach(function (gi, i) {
+                    var z = (i - (teil.length - 1) / 2) * AL.bahnM;
+                    auftritte[gi].push({ von: von, bis: start, akt: "wettkampf", x: -L / 2, z: z, blick: Math.PI / 2 });
+                    auftritte[gi].push({ von: start, bis: bis, akt: "wettkampf", x: L / 2, z: z, blick: Math.PI / 2, tempo: v[i] });
+                    belegt[gi].push([von, bis]);
+                });
+                t = bis;
+            }
+        }
+        // DIE GÄNGE DES ZWEIKAMPFS: je Klasse (mit dem Gewicht) zwei, die frei sind — Gleiche gegen Gleiche
+        var paare = {},
+            folge = [];
+        los.forEach(function (e) {
+            var k = spielKlasse("ringen", gaeste[e[1]]);
+            if (k === null) return;
+            if (!paare[k]) folge.push(k);
+            (paare[k] = paare[k] || []).push(e[1]);
+        });
+        var nR = 0;
+        for (var f = 0; f < folge.length && nR < AR.gaenge && t < P.bis; f++) {
+            var Q = paare[folge[f]];
+            for (var p = 0; p + 1 < Q.length && nR < AR.gaenge && t < P.bis; p += 2) {
+                var a = Q[p],
+                    b = Q[p + 1];
+                var sa = spielLeistung("ringen", gaeste[a], tag),
+                    sb = spielLeistung("ringen", gaeste[b], tag);
+                var kampf = spielKampf({ s: sa, u: gaeste[a].kampf }, { s: sb, u: gaeste[b].kampf }, s0 ^ ((a * 7919 + b) >>> 0));
+                var von2 = t,
+                    start2 = t + h(P.pauseS),
+                    bis2 = start2 + h(kampf.zuege.length * AR.zugS + P.pauseS);
+                if (!kann(a, von2, bis2) || !kann(b, von2, bis2) || !traegt(a, [{ von: von2, bis: bis2 }]) || !traegt(b, [{ von: von2, bis: bis2 }])) continue; // prettier-ignore
+                gaenge.push({ art: "ringen", klasse: folge[f], von: von2, start: start2, bis: bis2, teil: [a, b], staerke: [sa, sb], kampf: kampf, sieger: [a, b][kampf.sieger] });
+                // DER AKT DES ZWEIKAMPFS (sport-wurzel: EIN Akt, zwei Leser): „zweikampf“ mit dem Gegner (sein Index unter den Gästen) —
+                // der Wirt trägt ihn an den Leib (`b.gegner`), gelesen von der Siegquote (mannschaft#1) und vom Krieg (krieg#1: wer im
+                // Zweikampf steht); bis hier hieß er wie der Lauf „wettkampf“ und trug keinen Gegner
+                auftritte[a].push({ von: von2, bis: bis2, akt: "zweikampf", gegner: b, x: -AR.abstandM / 2, z: 0, blick: Math.PI / 2 });
+                auftritte[b].push({ von: von2, bis: bis2, akt: "zweikampf", gegner: a, x: AR.abstandM / 2, z: 0, blick: -Math.PI / 2 });
+                belegt[a].push([von2, bis2]);
+                belegt[b].push([von2, bis2]);
+                t = bis2;
+                nR++;
+            }
+        }
+        var ende = Math.max(P.bis, t);
+        // DIE TISCHE AM RAND: je Tisch zwei, die den ganzen Abend frei sind und keinen Gang tragen; Partie um Partie bis zum Ende
+        var tische = [],
+            Bz = feld.B / 2 + S.feld.ringM + 2.5;
+        var amTisch = los
+            .map(function (e) {
+                return e[1];
+            })
+            .filter(function (gi) {
+                return !belegt[gi].length && gaeste[gi].alterJ >= 12 && kann(gi, P.ab, ende) && traegt(gi, [{ von: P.ab, bis: ende }]);
+            });
+        // (EINE Partie je Tisch und Abend; ihre Züge rechnet `spielTischPartie`, wenn einer sie liest — nie im Programm)
+        for (var ti = 0; ti + 1 < amTisch.length && tische.length < AB.tische; ti += 2) {
+            var x = (tische.length - (AB.tische - 1) / 2) * 3,
+                A2 = amTisch[ti],
+                B2 = amTisch[ti + 1];
+            var tisch = { x: x, z: -Bz, teil: [A2, B2], u: [gaeste[A2].brett, gaeste[B2].brett], same: (s0 ^ Math.imul(tische.length + 1, 0x85ebca6b)) >>> 0, partie: null };
+            tische.push(tisch);
+            gaenge.push({ art: "brett", von: P.ab, start: P.ab + h(P.pauseS), bis: ende, teil: [A2, B2], tisch: tisch });
+            // (die zwei sitzen standM auseinander, je einer an seiner Seite des Bretts)
+            auftritte[A2].push({ von: P.ab, bis: ende, akt: "brett", x: x, z: -Bz - S.feld.standM / 2, blick: 0 });
+            auftritte[B2].push({ von: P.ab, bis: ende, akt: "brett", x: x, z: -Bz + S.feld.standM / 2, blick: Math.PI });
+            belegt[A2].push([P.ab, ende]);
+            belegt[B2].push([P.ab, ende]);
+        }
+        // DER RING DER ZUSCHAUER um das Feld (ringM vor seinem Rand, zur Mitte gewandt): jeder Gast steht dort, solange er frei ist
+        // und keinen Gang trägt — der Stand des Rings in der Folge des Loses. Je Seite des Rechtecks so viele Stände, wie standM
+        // trägt, je standM auseinander und mittig; vor jeder Ecke bleibt standM/√2 frei, so halten auch die zwei Stände um die Ecke
+        // standM (bis sport-regeln 3 lief der Ring je 0,9 m über den Umfang, um die Ecke bis 0,64 m)
+        var ring = [],
+            rx = L / 2 + S.feld.ringM,
+            rz = feld.B / 2 + S.feld.ringM,
+            sM = S.feld.standM,
+            eck = sM / Math.SQRT2,
+            seiten = [[-rx, rz, 1, 0, 2 * rx], [rx, rz, 0, -1, 2 * rz], [rx, -rz, -1, 0, 2 * rx], [-rx, -rz, 0, 1, 2 * rz]];
+        for (var q2 = 0; q2 < 4; q2++) {
+            var sd = seiten[q2],
+                laengeS = sd[4] - 2 * eck;
+            if (laengeS < 0) continue;
+            var nS = Math.floor(laengeS / sM + 1e-9) + 1,
+                o0 = eck + (laengeS - (nS - 1) * sM) / 2;
+            for (var k2 = 0; k2 < nS; k2++) {
+                var px = sd[0] + sd[2] * (o0 + k2 * sM),
+                    pz = sd[1] + sd[3] * (o0 + k2 * sM);
+                ring.push({ x: px, z: pz, blick: Math.atan2(-px, -pz) });
+            }
+        }
+        var rk = 0;
+        los.forEach(function (e) {
+            var gi = e[1];
+            if (rk >= ring.length || !(frei[gi][0] < ende)) return;
+            var a0 = Math.max(P.ab, frei[gi][0]),
+                b0 = Math.min(ende, frei[gi][1]),
+                B0 = belegt[gi].slice().sort(function (x, y) {
+                    return x[0] - y[0];
+                }),
+                stuecke = [];
+            for (var m = 0; m <= B0.length; m++) {
+                var e0 = m < B0.length ? B0[m][0] : b0;
+                if (e0 > a0) stuecke.push({ von: a0, bis: e0 });
+                if (m < B0.length) a0 = Math.max(a0, B0[m][1]);
+            }
+            // (der Ring nur, wo der Tag ihn trägt: das früheste Stück fällt zuerst, wer antrat, schaut danach zu)
+            while (stuecke.length && !traegt(gi, stuecke)) stuecke.shift();
+            if (!stuecke.length) return;
+            var R0 = ring[rk++];
+            stuecke.forEach(function (st) {
+                auftritte[gi].push({ von: st.von, bis: st.bis, akt: "zuschauen", x: R0.x, z: R0.z, blick: R0.blick, ring: true });
+            });
+        });
+        auftritte.forEach(function (A) {
+            A.sort(function (x, y) {
+                return x.von - y.von;
+            });
+        });
+        return { same: s0, tag: tag, feld: { L: L, B: feld.B }, gaenge: gaenge, auftritte: auftritte, ring: ring, tische: tische, ende: ende };
+    }
+    // DIE PARTIE EINES TISCHS (`spielProgramm` tische): gerechnet beim ersten Lesen, gemerkt am Tisch
+    function spielTischPartie(T) {
+        return T.partie || (T.partie = spielBrett(T.u[0], T.u[1], T.same));
+    }
+    // DER PUNKT DES GESCHEHENS zur Stunde h (Koordinaten des Felds): im Lauf der Erste auf der Bahn (vor dem Start die Linie, nach
+    // dem Ziel das Ziel), im Zweikampf die Mitte zwischen den Ringern — oder null, wo kein Gang läuft. Leser: der Kopf des Zuschauers.
+    function spielGeschehen(P, h, stundeSek) {
+        for (var i = 0; P && i < P.gaenge.length; i++) {
+            var g = P.gaenge[i];
+            if (g.art === "brett" || !(h >= g.von && h < g.bis)) continue;
+            if (g.art === "ringen") return { x: 0, z: 0, gang: g };
+            var s = Math.max(0, (h - g.start) * stundeSek),
+                vmax = Math.max.apply(null, g.tempo);
+            return { x: -P.feld.L / 2 + Math.min(P.feld.L, vmax * s), z: 0, gang: g };
+        }
+        return null;
     }
 
     // ── DER BESTAND (Meisterkarte 2 mensch.wirtschaft.markt S1 · handel S1, rein additiv): die Ware ist eine ERHALTENE Größe. Je
@@ -5683,6 +7010,9 @@
         herstellung: Object.freeze({
             feld: Object.freeze({ ware: "kraut", jeStunde: 2 }),
             schmiede: Object.freeze({ ware: "eisen", jeStunde: 0, aus: "erz" }),
+            // (rollen-des-tages: der Jäger stellt nichts her — sein Fleisch ist die Beute aus dem Bestand der Tiere, `tagesBeute`,
+            // die der Wirt in seinen Halter legt, `_bewohnerBeute`)
+            jaeger: Object.freeze({ ware: "fleisch", jeStunde: 0 }),
         }),
         // DIE STOFFSTROM-KETTE (Meisterkarte 2 mensch.wirtschaft.stoffstrom#1, `stoffstromHalter`): Erz → Barren → Werkzeug.
         // esseKgJeStunde: das Erz, das ein Rennofen in einer Stunde der Arbeit seiner Schmiede reduziert (die Versuche der
@@ -5694,7 +7024,12 @@
         // Punkte ab einem Winkel aus dem Samen (`stoffstromOrte`; wo es liegt, sagt die Geologie des Wirts); halde: die Form des
         // Haufens (`stoffstromHaldeForm`) — der Porenanteil gebrochenen Gesteins (lose geschüttet 0,35–0,45) und sein
         // Schüttwinkel (gebrochenes Erz 35–40°): die Halde ist ein Kegel ihres Volumens, sie schrumpft mit jedem Kilogramm.
+        // DER RENNOFEN (energie#1): reiseH die Stunden der Arbeit einer OFENREISE — sie lädt `esseKgJeStunde · reiseH` Erz und
+        // die Kohle seines Feuers (schmiede `STOFFSTROM.feuer`, der Wirt reicht `kohleJeErz`) und gibt am Ende die Luppe (WIRG:
+        // ≈ 5 h je Reise, 2015 5–6 h; Cleere 1969 10,5 h für 91 kg); der Kohle-Stapel am Ofen trägt wie die Halde `haldeTage`
+        // Tage der Arbeit seiner Öfen (ein eigener Wurf aus dem Samen, „kohle") — ohne Köhler im Tag des Orts wächst keiner nach.
         stoffstrom: Object.freeze({
+            reiseH: 5,
             esseKgJeStunde: 5,
             barrenKg: 5,
             werkzeugStunden: 3,
@@ -5723,6 +7058,11 @@
             b = Math.min(T.w1, T.ruhe),
             roh = T.mittagAmWerk || !(T.m1 > a && T.m0 < b) ? [[a, b]] : [[a, T.m0], [T.m1, b]],
             aus = [];
+        // (ohne die Pause des Teildiensts, rollen `teildienst`)
+        if (T.p0 != null)
+            roh = roh.reduce(function (L, r) {
+                return L.concat([[r[0], Math.min(r[1], T.p0)], [Math.max(r[0], T.p1), r[1]]]);
+            }, []);
         for (var i = 0; i < roh.length; i++) {
             var x = roh[i][0] + v,
                 y = roh[i][1] + v;
@@ -5762,6 +7102,9 @@
         if (art === "werk") {
             var P = B.herstellung[beruf];
             H.rate = P && P.ware === ware ? P.jeStunde : 0;
+            // (kunst#2) die HAND des Werks: das Können dessen, der darin arbeitet (1 = das Band der Guten) — der Wirt bindet sie an
+            // seinen Lebenslauf (`uebung.handwerk`), wie die Rate; die Kette trägt sie in jedes Stück (`stoffstromFassen`)
+            H.koennen = 1;
             H.fenster = tagesFenster(same, rolle);
         } else if (art === "stand") {
             H.fenster = tagesFenster(same, rolle);
@@ -5900,7 +7243,13 @@
     //    `erz`, Eisen = Luppe + Barren · barrenKg (im Ofen und wohin ihn Wagen und Tausch trugen) + Anbruch + Werkzeug ·
     //    werkzeugKg. Leser: der Wirt (`_stoffstromAnlegen`, `_stoffstromFassen`, `_stoffstromZensus`, `_stoffstromBild`) und
     //    gate:koerper-kern STOFFSTROM.
-    function stoffstromHalter(oefen, h, ausbeute, werkzeugKg, haendeMax, same) {
+    //    DER RENNOFEN BRENNT KOHLE (Meisterkarte 2 mensch.wirtschaft.energie#1): die Esse verhüttet in OFENREISEN — eine Reise
+    //    lädt zu ihrem Beginn das Erz der Halde und die Kohle ihres Feuers vom Stapel am Ofen (`kohleJeErz` kg je kg Erz, schmiede
+    //    `STOFFSTROM.feuer`), brennt `reiseH` Stunden der Arbeit (die Last ihres Erzes zu `esseKgJeStunde`) und gibt an ihrem Ende
+    //    die Luppe. Trägt der Stapel keine Kohle, beginnt keine Reise: der Ofen steht kalt, es entsteht keine Luppe und kein Barren
+    //    (`kalt` die Stunden der Arbeit ohne Feuer). Bücher dazu: `kohle` (verbrannt, kg), `reisen` (beendet), `imOfen` (Erz im
+    //    Schacht je Ofen) — Kohle des Stapels vorher − nachher = `kohle` = `erz` · kohleJeErz.
+    function stoffstromHalter(oefen, h, ausbeute, werkzeugKg, haendeMax, same, kohleJeErz) {
         var G = BESTAND_GESETZ.stoffstrom,
             tag = 0,
             null0 = function () {
@@ -5909,6 +7258,7 @@
                 });
             };
         if (!(ausbeute > 0 && ausbeute < 1)) throw new Error("STOFFSTROM: die Ausbeute " + ausbeute + " ist kein Anteil des Erzes");
+        if (!(kohleJeErz > 0)) throw new Error("STOFFSTROM: der Rennofen hat kein Feuer — ohne Kohle je Erz (" + kohleJeErz + ") brennt keine Ofenreise");
         if (!(werkzeugKg > 0 && werkzeugKg <= G.barrenKg)) throw new Error("STOFFSTROM: ein Werkzeug von " + werkzeugKg + " kg passt nicht in einen Barren");
         for (var i = 0; i < oefen.length; i++) {
             var O = oefen[i];
@@ -5916,13 +7266,62 @@
                 throw new Error("STOFFSTROM: der Ofen " + i + " ist kein Werk, das nichts aus dem Nichts herstellt");
             for (var k = 0; k < O.fenster.length; k++) tag += O.fenster[k][1] - O.fenster[k][0];
         }
-        var u = _tagZahl(same, "halde"),
-            kg = (G.haldeTage[0] + (G.haldeTage[1] - G.haldeTage[0]) * u) * tag * G.esseKgJeStunde;
+        var tage = function (wort) {
+                var u = _tagZahl(same, wort);
+                return (G.haldeTage[0] + (G.haldeTage[1] - G.haldeTage[0]) * u) * tag * G.esseKgJeStunde;
+            },
+            kg = tage("halde"),
+            kohle = tage("kohle") * kohleJeErz;
         return {
             art: "stoffstrom", h: Math.floor(h / G.schrittH) * G.schrittH, oefen: oefen, ausbeute: ausbeute, werkzeugKg: werkzeugKg,
             haldeKg: kg, halde0: kg, luppe: null0(), anbruch: null0(), arbeit: null0(), lager: null0(), haende: 0,
             haendeMax: Math.max(0, haendeMax | 0), erz: 0, eisen: 0, barren: 0, werkzeug: 0,
+            kohleJeErz: kohleJeErz, kohleKg: kohle, kohle0: kohle, kohle: 0, reisen: 0, reise: null0(), imOfen: null0(), kalt: 0,
+            // (kunst#2) DIE HAND IM STÜCK: je Ofen das Können des Schmieds jedes Werkzeugs im Lager (der Reihe nach), und das der
+            // Werkzeuge in den Händen (der Reihe der Ausgabe) — die Güte liest es (schmiede `gueteAnteil(…, hand)`)
+            stueck: oefen.map(function () {
+                return [];
+            }),
+            hand: [],
         };
+    }
+    // die Hand des Schmieds am Ofen i zur Stunde des Stücks (`bestandHalter` trägt sie, der Wirt bindet sie): ohne Können bricht es laut
+    function _stueckHand(O, i) {
+        var k = +O.koennen;
+        if (!(k >= 0) || !isFinite(k)) throw new Error("STOFFSTROM: der Ofen " + i + " trägt keine Hand (koennen " + O.koennen + ")");
+        return k;
+    }
+    // DIE OFENREISEN EINES OFENS über `w` Stunden seiner Arbeit (der Schritt des Rasters): beginnt keine Reise, steht er kalt
+    function _ofenreisen(K, i, w, G) {
+        var t = w;
+        while (t > 1e-12) {
+            if (!(K.reise[i] > 1e-12)) {
+                // die Ladung: so viel Erz, wie die Halde trägt und die Kohle des Stapels brennt — ohne Kohle keine Reise
+                var e = Math.min(K.haldeKg, G.esseKgJeStunde * G.reiseH, K.kohleKg / K.kohleJeErz);
+                if (!(e > 1e-9)) {
+                    K.kalt += t;
+                    return;
+                }
+                var k = e * K.kohleJeErz;
+                K.haldeKg = Math.max(0, K.haldeKg - e);
+                K.kohleKg = Math.max(0, K.kohleKg - k);
+                K.erz += e;
+                K.kohle += k;
+                K.imOfen[i] = e;
+                K.reise[i] = e / G.esseKgJeStunde;
+            }
+            var s = Math.min(t, K.reise[i]);
+            K.reise[i] -= s;
+            t -= s;
+            if (K.reise[i] <= 1e-12) {
+                var fe = K.imOfen[i] * K.ausbeute; // die Luppe der Reise (die Ausbeute des Stoff-Gesetzes)
+                K.reise[i] = 0;
+                K.imOfen[i] = 0;
+                K.luppe[i] += fe;
+                K.eisen += fe;
+                K.reisen++;
+            }
+        }
     }
     // endet ein Fenster der Arbeit (`fenster`, Stunden des Tags) in (t0, t1]? — die Stunde, zu der die Schmiede ihre Werkzeuge gibt
     function _fensterEnde(fenster, t0, t1) {
@@ -5947,13 +7346,7 @@
                 var O = K.oefen[i],
                     w = bestandStunden(O.fenster, t0, t1);
                 if (w > 0) {
-                    var e = Math.min(K.haldeKg, w * G.esseKgJeStunde);
-                    if (e > 0) {
-                        K.haldeKg -= e;
-                        K.erz += e;
-                        K.luppe[i] += e * K.ausbeute;
-                        K.eisen += e * K.ausbeute;
-                    }
+                    _ofenreisen(K, i, w, G);
                     while (K.luppe[i] >= G.barrenKg - 1e-9 && bestandGib(O, O.ware, 1, t1) === 1) {
                         K.luppe[i] -= G.barrenKg;
                         K.barren++;
@@ -5968,6 +7361,7 @@
                             K.anbruch[i] += G.barrenKg;
                         }
                         K.anbruch[i] -= K.werkzeugKg;
+                        K.stueck[i].push(_stueckHand(O, i));
                         K.lager[i]++;
                         K.werkzeug++;
                         K.arbeit[i] -= G.werkzeugStunden;
@@ -5977,6 +7371,7 @@
                     var g = Math.min(K.lager[i], K.haendeMax - K.haende);
                     K.haende += g;
                     K.lager[i] -= g;
+                    Array.prototype.push.apply(K.hand, K.stueck[i].splice(0, g));
                 }
             }
             K.h = t1;
@@ -6060,7 +7455,7 @@
         hang: ["maxSlopeY", "malus"],
         parkour: ["doppelspruenge", "doppelsprungMul", "wandsprungMul", "wandAbstoss", "kletterV", "kletterAusdauerProS", "kontaktFrischeSec", "slideTempoMul", "slideDauerSec", "slideMinTempo"],
         slidePose: ["lehne", "beinVor", "knieKnick", "armStuetz", "armFrei", "kopf"],
-        gang: ["schrittBasis", "schrittFroude", "tastgrad", "tastgradLauf", "laufFroude", "maxWinkel", "hub", "hubLauf", "hubForm", "beckenHub", "rollWinkel", "fersenAb", "ballen", "knoechel"],
+        gang: ["schrittBasis", "schrittFroude", "tastgrad", "tastgradLauf", "laufFroude", "maxWinkel", "hub", "hubLauf", "hubForm", "beckenHub", "rollWinkel", "fersenAb", "ballen", "knoechel", "ferse", "fersenWinkel", "fersenFlach", "schwungTangente", "schwungWechsel", "schwungSpitze"],
     };
     var _leibGesetzMemo = null;
     function leibGesetz() {
@@ -6109,6 +7504,145 @@
             sizeSpeedMul = 1 / sizeHpMul;
         var speed = Math.max((2 / 7) * B.speed.base, (B.speed.base + 0 * B.speed.leicht + 0 * B.speed.mag) * sizeSpeedMul);
         return { speed: speed, sprintSpeed: speed * B.sprintMul, jumpPower: (B.jumpPower.base + 0 * B.jumpPower.leicht + 0 * B.jumpPower.mag) * sizeSpeedMul };
+    }
+    // ── nerv-bewegung · nerv-schwung (Meisterkarte 2 mensch.sport.koerper S1) — DIE VERB-TAFEL DES LEIBS: fünf Verben des Leibs,
+    //    sechs am Gerät (geraet; ihre Zahlen: VERB_GESETZ); ihre Zahl ist das Soll der Station k2-mensch-sport (11 Verben im Spiel).
+    //    `froude` des Gehens ist das Tempo, das der Mensch wählt: Fr = v²/(g·L) ≈ 0,25 (Alexander 1989, Physiol Rev 69:1199;
+    //    Leurs 2011, J Exp Biol 214 — Fr ≈ 0,25 über verschiedene Bein-Geometrien).
+    //    `schwung` des Gehens und des Sprints sind die zwei Enden der EINEN Kurve der Gang-Pose auf der Froude-Achse (`leibSchwung`,
+    //    gelesen von `leibRigPose` — dieselbe Funktion setzt den Spieler, jeden Bewohner und das Körper-Studio); der Sprint steht an
+    //    der Froude-Zahl seines Tempos (`leibVerben`), das Laufen dazwischen:
+    //      knie      die Spitze der Knie-Beugung im Schwung (rad): Gehen 60°, Sprint 126° — die Ferse zum Gesäß (Perry 1992;
+    //                Novacheck 1998, Gait Posture 7:77: Laufen 3–4 m/s 90–110°, Sprint ≥ 120°)
+    //      knieAufsatz  die Beugung des Knies beim Aufsetzen (rad): Gehen 5°, Sprint 26° im Gesetz — die Welt trägt
+    //                mit dem Stand-Lock des Wirts mehr, 31,6° (nerv-schwung, Messort Null-Welt) (Novacheck 1998: 30–40°, nie durchgestreckt); ohne Lock ist der
+    //                Aufsatz der gestreckteste Punkt des Stands, das Soll des Labors (VERB_SOLL laufen knieMin ≤ 30°) hält ihn darunter
+    //      aufsatz   der Winkel des Fußes beim Aufsetzen (rad, tetrapoda `gangAufsatz`): Gehen −20° die Ferse (die Zehen gehoben,
+    //                Perry 1992), Sprint +11° der Vorfuß (Novacheck 1998; Lieberman 2010, Nature 463:531 — Laufen ≈ 0, Mittelfuß)
+    //      rumpf     die Neigung des Rumpfs nach vorn (rad): Gehen 3°, Sprint 9° (Novacheck 1998: 2–5° / 5–10°)
+    //      arm       der Ausschlag der Schulter im Gegentakt (± rad, gegen den Fußweg der Beine): Gehen ± 17°, Sprint ± 38° — der Schwung
+    //                am Oberarm 20–30° / 60–90° (Hinrichs 1990, Mann & Herman 1985; der Fußweg erreicht seine Enden nicht ganz)
+    //      ellbogen  die Beugung des Ellbogens (rad): Gehen 17° fast gestreckt, Sprint 89° (Hinrichs 1990)
+    //    Bis nerv-schwung trug jede Zeile Ziele in Worten und eine Kontakt-Folge — 11 von 11 Zeilen beschrieben, 0 steuerten. Sie
+    //    fielen: die Kontakt-Folge des Gangs IST der Tastgrad des Gang-Gesetzes (Gehen 0,6: Doppel-Stand; Sprint 0,20: Flug), die
+    //    der Geräte ihr Verb (VERB_GESETZ, `leibVerbPose`). Linse: gate:koerper-kern V7 · S1–S4. ──
+    var ELLBOGEN_HUB = 0.3;
+    var VERB_TAFEL = Object.freeze({
+        gehen: Object.freeze({ froude: 0.25, schwung: Object.freeze({ knie: 1.05, knieAufsatz: 0.09, aufsatz: -0.35, rumpf: 0.05, arm: 0.3, ellbogen: 0.3 }) }),
+        sprint: Object.freeze({ schwung: Object.freeze({ knie: 2.2, knieAufsatz: 0.46, aufsatz: 0.2, rumpf: 0.16, arm: 0.66, ellbogen: 1.55 }) }),
+        sprung: Object.freeze({}),
+        wand: Object.freeze({}),
+        schwimmen: Object.freeze({}),
+        schaukeln: Object.freeze({ geraet: true }),
+        rutschen: Object.freeze({ geraet: true }),
+        klettern: Object.freeze({ geraet: true }),
+        hangeln: Object.freeze({ geraet: true }),
+        balancieren: Object.freeze({ geraet: true }),
+        wippen: Object.freeze({ geraet: true }),
+    });
+    // DIE VERBEN AUS DER GESTALT (nerv-bewegung, mensch.sport.koerper S1) — der Leib der START_PARAMS (der Mensch der Welt, an dem
+    // die Stats des Wirts ihre Basis nehmen: `fx.bewegung` liest diese Funktion): L die Länge seines Beins (Ober- und
+    // Unterschenkel des Gusses in Metern, dasselbe Maß wie der Rig `_gaitBeinMass`), Φ die Kraft seiner Beine über seinem Gewicht
+    // (LEIB.kraft × `leibKoennen` kraft), g = LEIB.sprung.refG.
+    //   gehen   = √(froude · g · L) · lauf — das gewählte Tempo bei Fr 0,25, mal dem Können (dieselbe Ähnlichkeit wie der Bewohner).
+    //   sprint  = das Tempo, an dem der Lauf der Gang-Zeile die Kraft der Beine braucht: je Schritt trägt der Stand das Gewicht
+    //             über die ganze Schritt-Zeit, Φ = 1 / (2·Tastgrad) (Weyand 2000); im Lauf ist der Tastgrad der Fußweg
+    //             2·L·tan(maxWinkel) über den Schritt L·(schrittBasis + schrittFroude·v̂) (tetrapoda `gangSchritt`), also
+    //             v̂ = (4·tan(maxWinkel)·Φ − schrittBasis) / schrittFroude. Der Sprint gleitet nie: er IST ein Punkt des Gangs.
+    //   sprung  = h = abdruckM · (Φ − 1) (Samozino 2008), das Abdruck-Tempo √(2·g·h) ist die Sprungkraft der Seele.
+    // Die Größe der Dials skaliert danach im Wirt mit 1/√Größe (`_applySizeMultipliersToStats`) — gegen die Froude-Ähnlichkeit;
+    // das steht offen (nerv-bewegung, cloud-post). Linse: gate:koerper-kern VERBEN.
+    // DER TANGENS OHNE TRANSZENDENTE (Daten-Vertrag v7): `fx.bewegung` trägt die Werte von `leibVerben` im kanonischen JSON der
+    // Daten — Math.tan ist die Klasse, die je Plattform im letzten Bit runden darf, der Satz v7 ruft keine (Plattform-Probe:
+    // „ruft jetzt tan 1"). Lamberts Kettenbruch tan x = x / (1 − x² / (3 − x² / (5 − …))) rechnet nur mit − · ÷, IEEE-754 rundet
+    // jede davon exakt: dieselben Bits auf jeder Plattform. Zwölf Glieder tragen |x| ≤ 0,8 auf 1 ULP (an maxWinkel 0,47 die Bits
+    // von Math.tan); den Gang zur Laufzeit rechnet tetrapoda `gangSchritt`, gate:koerper-kern V5 bindet beide (2·Tastgrad·Φ = 1).
+    function tanKette(x) {
+        if (!(Math.abs(x) <= 0.8)) throw new Error("KERN-PFLICHT verletzt: tanKette außerhalb |x| ≤ 0,8 (" + x + ")");
+        var x2 = x * x,
+            d = 25;
+        for (var k = 12; k >= 1; k--) d = 2 * k - 1 - x2 / d;
+        return x / d;
+    }
+    // DER SPRINT AUS DER KRAFT (EINE Rechnung für den Leib des Spielers, `leibVerben`, und den Läufer des Spiels, `spielLeib`): das
+    // Froude-Tempo v̂ an der Kraft Φ der Beine — und ob es im Lauf liegt (der Tastgrad unter tastgradLauf, die Froude-Zahl über dem
+    // Wechsel); außerhalb gilt die Formel nicht
+    function leibSprintHoch(phi) {
+        var G = leibGesetz().gang;
+        return (4 * tanKette(G.maxWinkel) * phi - G.schrittBasis) / G.schrittFroude;
+    }
+    function leibImLauf(phi, vh) {
+        var G = leibGesetz().gang;
+        return phi > 1 && 1 / (2 * phi) < G.tastgradLauf && vh * vh >= 1.3 * G.laufFroude;
+    }
+    var _leibVerbenMemo = null;
+    function leibVerben() {
+        if (_leibVerbenMemo) return _leibVerbenMemo;
+        var P = labProportionen(START_PARAMS),
+            beinM = (P.thighLen + P.calfLen) * leibMassstab(),
+            K = leibKoennen(START_PARAMS),
+            g = LEIB.sprung.refG,
+            phi = LEIB.kraft * K.kraft,
+            einheit = Math.sqrt(g * beinM);
+        var vh = leibSprintHoch(phi);
+        // der Sprint liegt im Lauf (der Tastgrad unter tastgradLauf, die Froude-Zahl über dem Wechsel) — sonst gilt die Formel nicht
+        if (!(beinM > 0) || !leibImLauf(phi, vh))
+            throw new Error("KERN-PFLICHT verletzt: leibVerben außerhalb des Laufs (Bein " + beinM + " m, Φ " + phi + ", v̂ " + vh + ")");
+        var hoehe = LEIB.sprung.abdruckM * (phi - 1);
+        _leibVerbenMemo = Object.freeze({
+            beinM: beinM,
+            kraft: phi,
+            gehen: leibGehen(beinM) * K.lauf,
+            sprint: vh * einheit,
+            hoehe: hoehe,
+            abdruck: Math.sqrt(2 * g * hoehe),
+        });
+        return _leibVerbenMemo;
+    }
+    // DAS TEMPO DES GEHENS an der Länge L (m) eines Beins: √(froude · g · L) — der Mensch geht bei Fr 0,25 (VERB_TAFEL.gehen), mal
+    // seinem Können (`leibKoennen` lauf) beim Leser. Leser: `leibVerben` (der Spieler) und der Bewohner (`_bewohnerLeibAn`,
+    // nerv-schwung): bis hier ging der Bewohner an einem Zwilling (tetrapoda tempoEinheit × TAGES_GESETZ.gang = v̂ 0,34 × 1,3,
+    // Fr 0,195), der Spieler an Fr 0,25 — derselbe Leib ging zweierlei.
+    function leibGehen(L) {
+        return Math.sqrt(VERB_TAFEL.gehen.froude * LEIB.sprung.refG * L);
+    }
+    // DIE GANG-POSE AUF DER FROUDE-ACHSE (nerv-schwung, mensch.sport.koerper S1): Gehen, Laufen und Sprint sind drei Punkte EINER
+    // Kurve. Zwischen dem Schwung des Gehens und dem des Sprints (VERB_TAFEL) liegt der Anteil
+    //   f = lauf · (wechsel + (1 − wechsel) · (√Fr − √Fr_lauf) / (√Fr_sprint − √Fr_lauf))
+    // lauf = das Gewicht des Wechsels Gehen → Laufen aus dem Gang-Gesetz (tetrapoda gangSchritt, um Fr 0,5: Alexander 1989), wechsel
+    // der Anteil, den der Wechsel selbst trägt (gang.schwungWechsel), danach linear im Tempo bis zum Sprint an der Froude-Zahl des
+    // Sprints des Leibs (`leibVerben`); darunter steht der Schwung des Gehens, darüber der des Sprints. fr und lauf liest der Gang-Takt
+    // aus dem Schritt (`leibGangTakt`). Zurück kommen knie · knieAufsatz · aufsatz · rumpf · arm · ellbogen (VERB_TAFEL) und f — in `aus`, wenn
+    // gegeben (der Leser hält sein Objekt; je Bild und Leib keine neue Zuteilung). Leser: `leibRigPose`.
+    var SCHWUNG_FELDER = ["knie", "knieAufsatz", "aufsatz", "rumpf", "arm", "ellbogen"];
+    var _schwungMemo = null;
+    function leibSchwung(fr, lauf, aus) {
+        var M = _schwungMemo;
+        if (!M) {
+            var V = leibVerben(),
+                G = leibGesetz().gang,
+                A = VERB_TAFEL.gehen.schwung,
+                B = VERB_TAFEL.sprint.schwung;
+            for (var i = 0; i < SCHWUNG_FELDER.length; i++)
+                if (!A || !B || !isFinite(A[SCHWUNG_FELDER[i]]) || !isFinite(B[SCHWUNG_FELDER[i]]))
+                    throw new Error("KERN-PFLICHT verletzt: VERB_TAFEL gehen/sprint ohne schwung." + SCHWUNG_FELDER[i] + " (leibSchwung)");
+            var v0 = Math.sqrt(G.laufFroude),
+                vS = V.sprint / Math.sqrt(LEIB.sprung.refG * V.beinM);
+            if (!(vS > v0) || !(G.schwungWechsel >= 0 && G.schwungWechsel <= 1))
+                throw new Error("KERN-PFLICHT verletzt: der Sprint liegt nicht über dem Wechsel (leibSchwung, v̂ " + vS + ")");
+            M = _schwungMemo = { A: A, B: B, v0: v0, vS: vS, wechsel: G.schwungWechsel };
+        }
+        var o = aus || {},
+            vh = Math.sqrt(fr > 0 ? fr : 0),
+            l = lauf > 0 ? (lauf < 1 ? lauf : 1) : 0,
+            lin = Math.max(0, Math.min(1, (vh - M.v0) / (M.vS - M.v0))),
+            f = l * (M.wechsel + (1 - M.wechsel) * lin);
+        for (var k = 0; k < SCHWUNG_FELDER.length; k++) {
+            var n = SCHWUNG_FELDER[k];
+            o[n] = M.A[n] + (M.B[n] - M.A[n]) * f;
+        }
+        o.f = f;
+        return o;
     }
     // DER BEZUGS-LEIB DES GANGS (eine-huelle, additiv): der erwachsene Median der Bevölkerung mit 30 Jahren — die Mitte der
     // Achsen, die das Genom rollt (Geschlecht, Gewicht, Muskel-Ton je 0,5), im Alter 30 J (der Regler `age` des ALTER_GESETZ, `alterRegler`), in der
@@ -6210,10 +7744,12 @@
         m.z += r.z * quer;
         return m;
     }
-    // DIE KRAFT DER BEINE (N): die Sprungkraft der Seele (das Abdruck-Tempo des Bezugs-Leibs) als Kraft nach LEIB.sprung
-    function leibSprungKraft(jumpPower) {
+    // DIE KRAFT DER BEINE (N): die Sprungkraft der Seele (das Abdruck-Tempo, das sie ihrem Leib unter refG gibt) als Kraft
+    // nach LEIB.sprung an der Masse m des Leibs, dessen Beine es sind (kg; fehlt sie, ist das laut — kein Bezugs-Literal)
+    function leibSprungKraft(jumpPower, m) {
         var G = LEIB.sprung;
-        return G.refKg * (G.refG + jumpPower ** 2 / (2 * G.abdruckM));
+        if (!(m > 0)) throw new Error("KERN-PFLICHT verletzt: leibSprungKraft ohne die Masse des Leibs (" + m + ")");
+        return m * (G.refG + jumpPower ** 2 / (2 * G.abdruckM));
     }
     // DER ABDRUCK (m/s): ½ m v² = (F − m g) d — der schwerere Leib springt niedriger, die stärkeren Beine höher (F die Kraft der
     // Beine, `leibSprungKraft`; m die Masse des Leibs; g die Schwere der Welt)
@@ -7632,6 +9168,8 @@
         g.omega = gs.omega * emoF;
         g.L = L;
         g.amp = Math.max(0.7, Math.min(1.3, 0.55 + 0.45 * (v / vRef)));
+        g.fr = gs.fr > 0 ? gs.fr : 0;
+        g.lauf = gs.lauf > 0 ? gs.lauf : 0;
         return g;
     }
     // DIE ZUORDNUNG Profil → Rig als Daten: welches koerper-fx.motion-Feld welches Rig-Bone um welche Achse verschiebt (mul =
@@ -7724,16 +9262,221 @@
     // (sin²) über `hub` des Takts, die rechte um `versatz` versetzt (die Arme heben im Wechsel), der Ausschlag je Geste aus der Uhr
     // (`ausschlag`, Anteil der Abspreizung des Profils) — dazwischen hängt der Arm in seiner Ruhe. Die Uhr ist die des Leibs (die
     // Welt reicht `uhr + atem`, die Phase aus seinem Samen): Phase und Ausschlag trägt jeder Leib selbst, im Mittel hängt der Arm im
-    // Band. Der ferne Satz backt je Stand mit Geste `phasen` Zeilen (`leibGesteZeit`), jeder Leib liest die Zeile seiner Phase
-    // (`leibGestePhase`). Bis hier hielt joy die Abspreizung: an stadt-voll mittags standen 27 von 27 nahen Kindern im selben Moment
-    // mit 34–39° (gate:mensch-anatomie haltung.moment joy 100 %), und der Satz zeigte jedes ferne Kind in derselben Zeile.
+    // Band. Die Geste geht im Zyklus des Stands (`STAND`: `zyklus / takt` ganze Takte, der Ausschlag aus der Zahl des Takts im Zyklus) —
+    // der ferne Leib backt sie mit Atem und Schwanken in den Zeilen seines Stands (`leibStandZeit`, `leibStandZeile`). Bis hier hielt
+    // joy die Abspreizung: an stadt-voll mittags standen 27 von 27 nahen Kindern im selben Moment mit 34–39° (gate:mensch-anatomie
+    // haltung.moment joy 100 %), und der Satz zeigte jedes ferne Kind in derselben Zeile.
     var GESTE = Object.freeze({
-        takt: 2.4, // s je Geste
+        takt: 2.4, // s je Geste (ein ganzer Teil des Zyklus des Stands)
         hub: 0.3, // der Anteil des Takts, in dem der Arm gehoben ist
         versatz: 0.5, // die rechte Seite gegen die linke (Anteil des Takts)
         ausschlag: Object.freeze([0.3, 1]), // der Ausschlag je Geste (Anteil der Abspreizung des Profils)
-        phasen: 4, // die Zeilen des Satzes je Stand mit Geste
     });
+    // DER STAND IN DER ZEIT (stand-lebt; Leiter mensch.leib.ausdruck, mensch.menge.bild): wer steht, steht nie still — Atem, Schwanken
+    // und Geste gehen in EINEM Zyklus von `zyklus` s, damit der ferne Leib sie backen kann wie den Gang: Satz und Feld backen je Stand
+    // `zeilen` Zeilen über den Zyklus (`leibStandZeit`), jeder Leib liest die Zeile seiner Uhr `uhr + atem` und mischt die nächste
+    // (`leibStandZeile`, wie die Phase des Gangs k0 und k1 wählt); der nahe Leib (`leibRigPose`) geht dieselben Wellen derselben Uhr —
+    // EIN Weg. Der Atem in ganzen Zügen je Zyklus (`leibStandAtem`: `atem` × das Tempo des Profils gegen das Labor-idle, gerundet,
+    // mindestens einer — idle 2 Züge: 3,6 s, 16,7 je Minute), das Becken schwankt seitlich `schwanken[0]`-mal und vor und zurück
+    // `schwanken[1]`-mal je Zyklus (0,14 und 0,28 Hz), die Geste geht 3 Takte je Zyklus.
+    // DIE HALTUNG DES STANDS (stand-lebt 2, Koordinator 26.11. 04:56: „die Regung kommt aus dem Gesetz der Haltung, nicht aus einem
+    // Wackel-Faktor“): (1) DER GEWICHTSWECHSEL — das Gewicht wandert vom Standbein aufs andere (`leibStandBein`): im freien Stand
+    // wechselt der Mensch die Haltung 2,2-mal je Minute (Freitas et al. 2005, Gait Posture 22:322 — `wechselS` 27,3 s), die Intervalle
+    // streuen um ein Drittel (Duarte & Zatsiorsky 1999, Motor Control 3:12: 49 ± 16 s seitlich — `wechselStreu`), das Becken
+    // verlagert sich seitlich um 22 mm (dieselben: 22 ± 38 mm medio-lateral — `verlagerungRad` auf 0,92 m Hüfthöhe); Phase UND
+    // Periode trägt die Person (`r.standPerson`, aus ihrem Samen — zwei Stehende wechseln nie im selben Takt), die Verlagerung
+    // selbst geht in `wechselDauerS` (ANGENOMMEN: „schnell“ nach Duarte 1999, ohne Zahl). (2) DIE ARME DES TUNS — was die Person
+    // tut, nennt das Profil ihres Stands (der Wirt: `_koerperMotionName` über `tagesHaltung` des Akts); `tun` legt je Profil die
+    // Arbeit der Hände fest, `arme` ihre Takte je Zyklus (ganz: der Satz backt sie mit), ihren Hub und ihre Gelenke: wer redet,
+    // gestikuliert 8–22-mal je Minute (Alibali et al. 2001, J Mem Lang 44:169 — 2 je Zyklus, 16,7/min) vor der Brust (McNeill 1992,
+    // „Hand and Mind“: der Gestenraum Mitte-Mitte — der Unterarm hebt sich um 70°); wer mit den Händen arbeitet, greift 4-mal je
+    // Zyklus (1,8 s = 50 TMU je Griff; MTM-1: 1 TMU = 0,036 s, Greifen G1A und Loslassen RL1 je 2 TMU — die Summe mit Hinlangen und
+    // Bringen über 30–40 cm ANGENOMMEN). Wer wartet oder schaut, rührt die Hände nicht: ihn tragen Gewicht, Atem und Blick (der
+    // Blick folgt dem Reiz im Wirt, `_bewohnerKopf`).
+    // DIE RUHE DES LEIBS (stand-lebt 3, Koordinator 26.11. 05:18: „die Ruhe-Haltung IST die Bind-Pose“ — von ≈ 25 Leibern am Bild
+    // von stadt-voll standen ≈ 22 gleich: die Arme abgespreizt, die Handflächen offen nach vorn, die Füße parallel, der Blick
+    // geradeaus): (1) DIE ARME HÄNGEN unter der Schwere — die Bind-Pose des Gusses ist die anatomische Null (Handfläche vorn, der
+    // Unterarm im Tragewinkel nach außen); im Stand dreht der Unterarm in die Mittelstellung (`ruhe.pronation`, 69°: die Normale der
+    // Handfläche zeigt 0,93 zum Oberschenkel), der Ellbogen ist leicht gebeugt (`ruhe.ellbogen`, 14°, ANGENOMMEN), und weil der Daumen
+    // dann nach vorn-innen zeigt, hält die Schulter über ihrer Ruhe am Rumpf (`r.armRuhe`, 5–10°) Luft, wo die Hand vor dem Schenkel
+    // hängt: `ruhe.daumen` am Lot, linear bis 0 an `ruhe.daumenBis` (11,5°; darüber hängt die Hand neben der Hüfte — ANGENOMMEN aus der
+    // Probe 26.11.: frei ab Ruhe + 0,025 rad am Lot, + 0,010 bei 0,095 rad, + 0 ab 0,113 rad; ohne die Luft bis 30 Ecken im Rumpf). Die Drehung des Oberarms nach innen (23°) legte
+    // bis 140 Ecken der Hand in die Hüfte (ARM_RUHE.innenStand): sie fällt. (2) DAS TRAGENDE BEIN IM SATZ — der ferne Leib backt jeden
+    // Stand auf beiden Beinen (`seiten` Zeilensätze, `r.standSeite` aus der Zeile: der Wirt reicht es im Gemüt der Zeile) und liest
+    // das Bein seines Gewichtswechsels (`leibStandBein` seiner Person, wie der nahe Leib). (3) DER BLICK WANDERT (`leibStandBlick`):
+    // wer steht, hält den Blick in `blick.rad.length` gleichen Teilen des Zyklus — auf seinem Ziel (das Gegenüber, die Ware: wohin
+    // der Leib schaut) und zu beiden Seiten; der Redende schaut den Hörer 41 % der Zeit an (Argyle & Cook 1976, „Gaze and Mutual
+    // Gaze“: Sprecher 41 %, Hörer 75 % — ein Drittel am Ziel), ein Blick 50° zur Seite dreht den Kopf um das, was die Augen allein
+    // nicht tragen (Stahl 1999: ± 17,9° → 32°, 0,56 rad); der Kopf wendet in `wende` s (ANGENOMMEN). Der ferne Leib backt den Blick
+    // in die Zeilen, der nahe liest denselben im Wirt (`_bewohnerKopf`), solange ihn kein Reiz und kein Gegenüber hält.
+    // Bis hier atmete der nahe Leib mit 1,6 rad/s × Tempo und schwankte mit 1,1 und 0,7 rad/s, und Satz und Feld buken je Stand EINE
+    // Zeile zur Uhr 0 (joy vier Phasen, je Leib fest aus seinem Samen): am Dorfplatz um 10 Uhr standen 39 von 40, und kein Glied
+    // eines Stehenden im Feld rührte sich über 5 s (0,000 m; die vier nahen Leiber 0,05–0,17 m — Täter-Messung 26.11., GTX).
+    var STAND = Object.freeze({
+        zyklus: 7.2, // s, in denen sich Atem, Schwanken und Geste wiederholen
+        zeilen: 12, // die Zeilen je Stand im Satz und im Feld (0,6 s, je um eine halbe versetzt: jede Geste trifft eine nahe ihrer Spitze)
+        atem: 2, // Züge je Zyklus am Labor-idle
+        schwanken: Object.freeze([1, 2]), // Wellen des Beckens je Zyklus: seitlich, vor und zurück
+        wechselS: 27.3, // s zwischen zwei Gewichtswechseln im Mittel (60 / 2,2; die Welle hin und zurück trägt zwei)
+        wechselStreu: 0.33, // ± Anteil der Periode je Person
+        wechselDauerS: 1, // s, in denen das Gewicht hinüber wandert
+        verlagerungRad: 0.024, // das Becken seitlich (22 mm auf 0,92 m)
+        seiten: 2, // die Zeilen je Stand im Satz und im Feld je tragendem Bein (das rechte, das linke)
+        ruhe: Object.freeze({ pronation: 1.2, ellbogen: 0.25, daumen: 0.035, daumenBis: 0.2 }), // rad: die Arme hängen (stand-lebt 3)
+        blick: Object.freeze({ rad: Object.freeze([0, 0.56, -0.56]), wende: 0.4 }), // die Gier des Kopfs je Fixation, s je Wende
+        tun: Object.freeze({ showcase: "reden", pwalk: "hand", brett: "setzen" }), // je Profil des Stands die Arbeit der Hände
+        // (kunst-am-leib) die Tat einer Kunst, wo das Profil selbst keine trägt: nur ein Name mit der Stufe einer Kunst
+        // (LEIB_SATZ.stufe) führt sie — wer im Zweikampf steht, stößt aus der Deckung; der Spieler in Garde („fight“ ohne Stufe)
+        // stößt nie von selbst. 3 Stöße je Seite und Zyklus (ein Stoß je 1,2 s, die Seiten im Wechsel), der Ellbogen streckt (−)
+        kunstTun: Object.freeze({ fight: "stoss" }),
+        arme: Object.freeze({
+            reden: Object.freeze({ je: 2, hub: 0.5, schulter: 0.35, ellbogen: 1.2 }), // rad: Beugung vor, Ellbogen
+            hand: Object.freeze({ je: 4, hub: 0.6, schulter: 0.5, ellbogen: 0.9 }),
+            stoss: Object.freeze({ je: 3, hub: 0.35, schulter: 0.55, ellbogen: -1.1 }),
+            // (kunst-am-leib 3) der Spieler am Brett setzt mit EINER Hand (`seite` 1, die rechte: links schreiben 10,6 %, Papadatou-Pastou
+            // et al. 2020, Psychol Bull 146:481): je Zug der Partie zwei Griffe — in die Schale, aufs Feld —, die Welt rafft die Partie
+            // auf zwei Züge je Zyklus (zugS 8 s, ANGENOMMEN); die Schulter beugt vor zum Brett, der Ellbogen beugt wenig (die Hand
+            // wendet sich dem Feld zu — gestreckt holte er die Hand des steifen Lehrlings zurück: Hub 4 statt 23 cm)
+            setzen: Object.freeze({ je: 4, hub: 0.3, schulter: 0.7, ellbogen: 0.2, seite: 1 }),
+        }),
+    });
+    // das Bein, das trägt (+1: das rechte trägt, das linke ist das Spielbein — die Pose des Labors; −1 gespiegelt), zur Uhr t der
+    // Person p (0 … 1: Phase und Periode aus ihrem Samen); ohne Person (der Satz backt den Stand, `_bewohnerGangPose`) trägt das rechte
+    function leibStandBein(t, p) {
+        if (!Number.isFinite(p)) return 1;
+        var P = 2 * STAND.wechselS * (1 + STAND.wechselStreu * (2 * ((p * 7.31) % 1) - 1)), // zwei Wechsel je Welle
+            w = Math.sin(2 * Math.PI * ((Number.isFinite(t) ? t : 0) / P + p)),
+            d = Math.sin((Math.PI * STAND.wechselDauerS) / P);
+        return Math.max(-1, Math.min(1, w / d));
+    }
+    // die Gier des Kopfs des Stehenden zur Uhr t (rad, über dem Rumpf): die Fixation des Teils des Zyklus (`STAND.blick.rad`, je ein
+    // gleicher Teil), aus der vorigen gewendet im Kosinus-Bogen über `wende` s
+    function leibStandBlick(t) {
+        var B = STAND.blick,
+            n = B.rad.length,
+            x = leibStandPhase(t) * n,
+            k = Math.floor(x) % n,
+            u = ((x - Math.floor(x)) * STAND.zyklus) / n,
+            b = B.rad[k];
+        if (!(u < B.wende)) return b;
+        var a = B.rad[(k + n - 1) % n];
+        return a + (b - a) * (0.5 - 0.5 * Math.cos((Math.PI * u) / B.wende));
+    }
+    // DAS TUN EINES NAMENS (stand-lebt 3, der EINE Leser von `STAND.tun`): der Grund des Namens nennt die Arbeit der Hände, die Wörter
+    // des Satzes (leib-liest-satz, `LEIB_SATZ`) lesen sich mit — die Stufe einer Kunst greift im Takt ihres Gesetzes (`stufe.takt`: der
+    // Lehrling halb so oft, ganze Griffe je Zyklus), der Kranke rührt die Hände wie sein Grund (sein Delta trägt das Profil). → die Arme
+    // des Tuns (`STAND.arme`, je Name dasselbe Objekt) oder null
+    var _standTunMerk = Object.create(null);
+    function leibStandTun(name) {
+        if (typeof name !== "string") return null;
+        if (name in _standTunMerk) return _standTunMerk[name];
+        var teile = name.split(LEIB_SATZ.trenner),
+            st = null;
+        for (var i = 1; i < teile.length; i++)
+            for (var j = 0; j < LEIB_SATZ.stufe.length; j++) if (LEIB_SATZ.stufe[j].wort === teile[i]) st = LEIB_SATZ.stufe[j];
+        var A = STAND.arme[STAND.tun[teile[0]] || (st && STAND.kunstTun[teile[0]])] || null;
+        return (_standTunMerk[name] = A && st ? leibTunKunst(A, leibKunst(st.k)) : A);
+    }
+    // DIE ARME DES TUNS IM GESETZ DES KÖNNENS (kunst-am-leib, `leibKunst`): die Züge je Zyklus im Takt der Stufe, und je Seite und
+    // Zug — fest aus seiner Zahl im Zyklus, wie der Ausschlag der Geste — sein Beginn (`zeit`: Anteil des Takts, so gestreckt, dass
+    // die Intervalle der Seite um `periode` streuen), sein Ausschlag (`aus`: das Mittel des Bands, SD `ende`) und ob eine zweite
+    // Teilbewegung nachsetzt (`nach`: der Anteil `korrektur`); die Steife nimmt der Schulter ihren Anteil am Zug, der Ellbogen trägt ihn
+    function leibTunKunst(A, KL) {
+        var G = LEIB_SATZ.koennen,
+            je = Math.max(1, Math.round(A.je * KL.takt)),
+            mitte = (GESTE.ausschlag[0] + GESTE.ausschlag[1]) / 2,
+            los = function (n, s, salz) {
+                var h = Math.sin((n + 1) * 12.9898 + s * 78.233 + salz * 37.719) * 43758.5453;
+                return h - Math.floor(h);
+            },
+            zeit = [],
+            aus = [],
+            nach = [];
+        for (var s = 0; s < 2; s++) {
+            var z = [],
+                w = [],
+                sd = 0,
+                sw = 0,
+                mw = 0,
+                n;
+            for (n = 0; n < je; n++) (z.push(2 * los(n, s, 1) - 1), w.push(2 * los(n, s, 2) - 1));
+            for (n = 0; n < je; n++) sd += Math.pow(z[(n + 1) % je] - z[n], 2) / je;
+            for (n = 0; n < je; n++) mw += w[n] / je;
+            for (n = 0; n < je; n++) sw += Math.pow(w[n] - mw, 2) / je;
+            sd = Math.sqrt(sd);
+            sw = Math.sqrt(sw);
+            zeit.push(Object.freeze(z.map(function (x) { return sd > 0 ? Math.max(-0.1, Math.min(0.1, (x * KL.periode) / sd)) : 0; }))); // prettier-ignore
+            aus.push(Object.freeze(w.map(function (x) { return mitte * (1 + (sw > 0 ? (KL.ende * (x - mw)) / sw : 0)); }))); // prettier-ignore
+            nach.push(Object.freeze(z.map(function (x, i) { return los(i, s, 3) < KL.korrektur; }))); // prettier-ignore
+        }
+        return Object.freeze(
+            Object.assign({}, A, {
+                je: je,
+                zeit: Object.freeze(zeit),
+                aus: Object.freeze(aus),
+                nach: Object.freeze(nach),
+                schulter: A.schulter * (1 - G.schulter * KL.steife),
+                ellbogen: A.ellbogen * (1 + G.schulter * KL.steife * 0.5),
+            })
+        );
+    }
+    // der Anteil, den die Arme des Tuns A zur Uhr t an der Seite s heben (0 … 1): ganze Takte je Zyklus wie die Geste
+    // (`leibGesteWert`), die rechte Seite um `GESTE.versatz` versetzt, der Ausschlag je Takt aus seiner Zahl im Zyklus.
+    // (kunst-am-leib) Ein Tun im Gesetz des Könnens (`leibTunKunst`) beginnt jeden Zug zu seiner Zeit, mit seinem Ausschlag; wer
+    // nachkorrigiert, dessen erste Teilbewegung fällt um `kurz` kürzer und niedriger, und die zweite (`nach` hoch) setzt auf ihrem
+    // Rückweg an — zwei Gipfel je Zug statt einem.
+    // (kunst-am-leib 3) Ein Tun EINER Hand (`seite`) trägt keinen Versatz: er teilt die Takte zweier Hände; die eine Hand greift im
+    // Takt der linken Seite, den die Zeilen des Satzes nahe ihrer Spitze treffen (`leibStandZeile` — versetzt fiele die rechte
+    // bei 4 Griffen je Zyklus auf u 0 und ⅓, beide außerhalb des Hubs 0,3: die ferne Hand stünde still)
+    function leibTunWert(t, s, A) {
+        var x = leibStandPhase(t) * A.je + (s && A.seite == null ? GESTE.versatz : 0),
+            n = Math.floor(x),
+            u = x - n;
+        if (A.zeit) {
+            var i = n % A.je,
+                G = LEIB_SATZ.koennen,
+                k = A.nach[s][i] ? 1 - G.kurz : 1,
+                v = u - A.zeit[s][i],
+                h1 = A.hub * k,
+                a0 = 0.85 * h1,
+                h2 = 0.5 * A.hub,
+                w = 0;
+            if (v >= 0 && v < h1) w += k * Math.pow(Math.sin((Math.PI * v) / h1), 2);
+            if (k < 1 && v >= a0 && v < a0 + h2) w += G.nach * Math.pow(Math.sin((Math.PI * (v - a0)) / h2), 2);
+            return A.aus[s][i] * w;
+        }
+        if (!(u < A.hub)) return 0;
+        var h = Math.sin(((n % A.je) + 1) * 12.9898 + (s ? 78.233 : 0)) * 43758.5453,
+            b = Math.sin((Math.PI * u) / A.hub);
+        return (GESTE.ausschlag[0] + (GESTE.ausschlag[1] - GESTE.ausschlag[0]) * (h - Math.floor(h))) * b * b;
+    }
+    function leibStandAtem(mp, mref) {
+        var f = mp && mref && Number.isFinite(mp.freq) && mref.freq > 0 ? mp.freq / mref.freq : 1;
+        return Math.max(1, Math.round(STAND.atem * f));
+    }
+    // die Phase der Uhr t im Zyklus (0 … 1) und die Welle mit k ganzen Wellen je Zyklus, um den Anteil v versetzt
+    function leibStandPhase(t) {
+        var x = (Number.isFinite(t) ? t : 0) / STAND.zyklus;
+        return x - Math.floor(x);
+    }
+    function leibStandWelle(t, k, v) {
+        return Math.sin(2 * Math.PI * k * (leibStandPhase(t) + (v || 0)));
+    }
+    // die Zeilen, die ein ferner Leib zur Uhr t liest: [k0, k1, Anteil der k1] unter n Zeilen je Zyklus (nach `aus`, wenn gereicht)
+    // — und die Uhr der Zeile k: die Mitte ihres Teils des Zyklus (je Takt der Geste vier Zeilen, die erste ⅛ nach seinem Beginn, wo der
+    // Bogen 0,93 seiner Spitze hebt — die linke Seite in der ersten, die rechte in der dritten)
+    function leibStandZeile(t, n, aus) {
+        var f = leibStandPhase(t) * n - 0.5,
+            k = Math.floor(f),
+            z = aus || [0, 0, 0];
+        z[0] = (k + n) % n;
+        z[1] = (k + 1 + n) % n;
+        z[2] = f - k;
+        return z;
+    }
+    function leibStandZeit(k, n) {
+        return (STAND.zyklus * (k + 0.5)) / n;
+    }
     // die Seite s (0 links, 1 rechts) des Profils mp gegen mref trägt eine Geste: ihre Abspreizung vom Lot über dem Band der Ruhe
     function leibGeste(mp, mref, s) {
         if (!mp || !mref) return false;
@@ -7741,24 +9484,16 @@
         return (Number(mp[k]) || 0) - (Number(mref[k]) || 0) > (ARM_RUHE.spreizGrad[1] * Math.PI) / 180;
     }
     // der Anteil der Abspreizung, den die Geste zur Uhr t an der Seite s hebt (0 … 1): der Bogen in seinem Takt, der Ausschlag je
-    // Takt aus der Zahl des Takts (dieselbe Uhr, derselbe Ausschlag)
+    // Takt aus der Zahl des Takts im Zyklus des Stands (dieselbe Uhr, derselbe Ausschlag — nach `zyklus` dieselbe Geste)
     function leibGesteWert(t, s) {
-        var x = (Number.isFinite(t) ? t : 0) / GESTE.takt + (s ? GESTE.versatz : 0),
+        var je = Math.round(STAND.zyklus / GESTE.takt),
+            x = leibStandPhase(t) * je + (s ? GESTE.versatz : 0),
             n = Math.floor(x),
             u = x - n;
         if (!(u < GESTE.hub)) return 0;
-        var h = Math.sin((n + 1) * 12.9898 + (s ? 78.233 : 0)) * 43758.5453,
+        var h = Math.sin(((n % je) + 1) * 12.9898 + (s ? 78.233 : 0)) * 43758.5453,
             b = Math.sin((Math.PI * u) / GESTE.hub);
         return (GESTE.ausschlag[0] + (GESTE.ausschlag[1] - GESTE.ausschlag[0]) * (h - Math.floor(h))) * b * b;
-    }
-    // die Phase (0 … n−1) der Uhr t: die Zeile, die ein ferner Leib liest — und die Uhr der Zeile k (die Mitte ihrer Phase, je Zeile
-    // ein eigener Takt: ihr eigener Ausschlag)
-    function leibGestePhase(t, n) {
-        var x = (Number.isFinite(t) ? t : 0) / GESTE.takt;
-        return Math.min(n - 1, Math.floor((x - Math.floor(x)) * n));
-    }
-    function leibGesteZeit(k, n) {
-        return GESTE.takt * (k + (k + 0.5) / n);
     }
     // DIE POSE DES RIGS an Land (Ruhe ×(1−w) und Gehen ×w, beide additiv über der neutralen Pose `leibRigNeutral`): das
     // Kontrapost mit Atem und der Emotion als Daten-Delta (mp/mref die Profile des Wirts, kalt null), die Beine auf dem Ziel des
@@ -7769,7 +9504,9 @@
     // Ruhe (`r.armRuhe`: der Arm hängt am Rumpf, weiter innen liegt er IN ihm); der Kontrapost trägt die Arme nicht mehr nach innen.
     // Die Abspreizung eines Profils zählt vom Lot, die Ruhe ist ihr Boden (a-haltung, am Ende der Pose); über dem Band der Ruhe ist
     // sie eine Geste zur Uhr t (`leibGeste`).
-    function leibRigPose(r, t, walkPhase, isMoving, gait, mp, mref, M, Z, TC) {
+    // DER SATZ IM GANG (leib-liest-satz-2): `satz` die Pose des Satzes (`leibSatzPose`: der Kranke) — über dem Gang ×w, wie der Stand
+    // sie im Profil ×(1−w) trägt; der Kopf, das Knie und die Schulter des Kranken gelten bei jedem Gewicht des Gangs.
+    function leibRigPose(r, t, walkPhase, isMoving, gait, mp, mref, M, Z, TC, satz) {
         if (!Array.isArray(r.armRuhe)) throw new Error("leibRigPose: das Rig ohne die Ruhe seiner Arme (koerper leibRig) — fail-closed");
         var w = gait && Number.isFinite(gait.w) ? Math.max(0, Math.min(1, gait.w)) : isMoving ? 1 : 0;
         var amp = gait && Number.isFinite(gait.amp) ? Math.max(0.5, Math.min(1.6, gait.amp)) : 1;
@@ -7779,17 +9516,34 @@
         if (w < 0.999) {
             var wi = 1 - w;
             var bAmp = mp && mref && Number.isFinite(mp.breath) && mref.breath > 0 ? 0.02 * (mp.breath / mref.breath) : 0.02;
-            var bRate = mp && mref && Number.isFinite(mp.freq) && mref.freq > 0 ? 1.6 * (mp.freq / mref.freq) : 1.6;
-            var breath = Math.sin(t * bRate) * bAmp;
-            add(r.spine, "z", 0.1 * wi);
-            add(r.chest, "z", -0.06 * wi);
-            add(r.neck, "z", 0.05 * wi);
+            // (der Atem und das Schwanken in ganzen Wellen des Zyklus, `STAND` — der ferne Leib backt dieselben Wellen)
+            var breath = leibStandWelle(t, leibStandAtem(mp, mref)) * bAmp;
+            // DAS KONTRAPOST AUF DEM TRAGENDEN BEIN (stand-lebt 2, `leibStandBein`): die Pose des Labors (das rechte trägt) gespiegelt,
+            // sobald das Gewicht der Person hinüber wandert — das Spielbein beugt Hüfte und Knie, Rumpf, Brust und Hals neigen sich
+            // gegen das Becken, das Becken verlagert sich über das Standbein. Bis hier stand jeder Mensch zu jeder Zeit auf dem rechten.
+            // (stand-lebt 3) die Zeile des Satzes nennt ihr Bein (`r.standSeite`: 0 das rechte, 1 das linke), der Leib das seiner Person
+            var seite = r.standSeite,
+                sb = seite === 0 || seite === 1 ? 1 - 2 * seite : leibStandBein(t, r.standPerson),
+                fL = (1 + sb) / 2,
+                fR = (1 - sb) / 2;
+            add(r.spine, "z", 0.1 * sb * wi);
+            add(r.chest, "z", -0.06 * sb * wi);
+            add(r.neck, "z", 0.05 * sb * wi);
+            add(r.hips, "z", -STAND.verlagerungRad * sb * wi);
             add(r.spine, "x", (-0.02 + breath) * wi);
-            add(r.legL.hip, "x", 0.08 * wi);
-            add(r.legL.knee, "x", 0.16 * wi);
-            add(r.legR.knee, "x", 0.04 * wi);
-            add(r.armL.elbow, "x", -0.18 * wi);
-            add(r.armR.elbow, "x", -0.1 * wi);
+            add(r.legL.hip, "x", 0.08 * fL * wi);
+            add(r.legR.hip, "x", 0.08 * fR * wi);
+            add(r.legL.knee, "x", (0.16 * fL + 0.04 * fR) * wi);
+            add(r.legR.knee, "x", (0.16 * fR + 0.04 * fL) * wi);
+            // DIE ARME HÄNGEN (stand-lebt 3, `STAND.ruhe`): der Unterarm in der Mittelstellung, der Ellbogen leicht gebeugt (die Luft des
+            // Daumens trägt der Boden der Ruhe, unten) — bis hier hing die Bind-Pose (Handfläche vorn, Ellbogen 10° und 6°)
+            var RU = STAND.ruhe;
+            add(r.armL.elbow, "x", -RU.ellbogen * wi);
+            add(r.armR.elbow, "x", -RU.ellbogen * wi);
+            add(r.armL.elbow, "y", -RU.pronation * wi);
+            add(r.armR.elbow, "y", RU.pronation * wi);
+            // der Blick der Zeile (`leibStandBlick`): nur die gebackene Zeile trägt ihn — den nahen Kopf stellt der Wirt (`_bewohnerKopf`)
+            if (seite === 0 || seite === 1) add(r.head, "y", leibStandBlick(t) * wi);
             var kpMul = mp && Number.isFinite(Number(mp.kpMul)) ? Number(mp.kpMul) : 1;
             var dtK = r._kpmulT != null ? Math.max(0, Math.min(0.08, t - r._kpmulT)) : 0;
             r._kpmulT = t;
@@ -7817,8 +9571,8 @@
                 add(r.hips, "x", dX);
                 add(r.hips, "z", dZ);
                 var swayA = Number.isFinite(mp.sway) ? mp.sway : 0.022;
-                add(r.hips, "z", Math.sin(t * 1.1) * swayA * wi);
-                add(r.hips, "x", Math.sin(t * 0.7) * swayA * 0.35 * wi);
+                add(r.hips, "z", leibStandWelle(t, STAND.schwanken[0]) * swayA * wi);
+                add(r.hips, "x", leibStandWelle(t, STAND.schwanken[1], 0.125) * swayA * 0.35 * wi);
             }
         }
         var S = w > 0.001 && gait && gait.S > 0 ? gait.S : 0;
@@ -7827,19 +9581,39 @@
         r._gangSenke = 0;
         if (r._gangStand) r._gangStand[0] = r._gangStand[1] = true;
         if (r._gangRoll) r._gangRoll[0] = r._gangRoll[1] = null;
+        // DER SCHWUNG AUF DER FROUDE-ACHSE (nerv-schwung, `leibSchwung`): Knie, Aufsatz, Rumpf und Arme aus der Froude-Zahl des Schritts
+        var SW = w > 0.001 ? leibSchwung(gait && gait.fr, gait && gait.lauf, r._schwung || (r._schwung = {})) : null;
         if (MM && MM.l1 > 0 && MM.l2 > 0) {
             var tast = gait.tast;
             var Sl = S / MM.wz;
             var hubL = (gait.hub * MM.L) / MM.wpl;
             var L12 = MM.l1 + MM.l2;
             var R = TC.gangReich(L12);
-            var FL = TC.gangFuss(walkPhase, Sl, tast, Z, R);
-            var FR = TC.gangFuss(walkPhase + Math.PI, Sl, tast, Z, R);
+            // die Zeile des Gangs mit dem Aufsatz dieses Tempos (tetrapoda gangAufsatz: Ferse · Mittelfuß · Vorfuß), je Rig gehalten
+            if (r._gangZQuelle !== Z) {
+                r._gangZQuelle = Z;
+                r._gangZ = Object.assign({}, Z);
+                r._sohleZ = null;
+            }
+            var Zf = r._gangZ;
+            Zf.aufsatzWinkel = SW.aufsatz;
+            // DAS KNIE BEIM AUFSETZEN (nerv-schwung, `leibSchwung` knieAufsatz): der Fuß setzt mit dem Knie um κ gebeugt auf — die Kette
+            // reicht dann d(κ) = √(l1² + l2² + 2·l1·l2·cos κ) (Gehen 5°: über der Reichweite R, das Becken bleibt; Sprint 26°: das
+            // Becken trägt um R − d tiefer, Novacheck 1998: nie durchgestreckt). Becken, Versatz und Fußweg rechnen an ihr, die Rolle des
+            // Fußes an R (Rf: derselbe Fuß).
+            var Rtd = Math.min(R, Math.sqrt(MM.l1 * MM.l1 + MM.l2 * MM.l2 + 2 * MM.l1 * MM.l2 * Math.cos(SW.knieAufsatz)));
+            var FL = TC.gangFuss(walkPhase, Sl, tast, Zf, Rtd, R);
+            var FR = TC.gangFuss(walkPhase + Math.PI, Sl, tast, Zf, Rtd, R);
             var roll = r._gangRoll || (r._gangRoll = [null, null]);
-            var Zs = r._sohle && (r._sohleZ || (r._sohleZ = Object.assign({}, Z, { ballen: r._sohle[0] / R, knoechel: r._sohle[1] / R })));
-            roll[0] = Zs ? TC.gangFuss(walkPhase, Sl, tast, Zs, R) : FL;
-            roll[1] = Zs ? TC.gangFuss(walkPhase + Math.PI, Sl, tast, Zs, R) : FR;
-            var tief = L12 - R + TC.gangBecken(walkPhase, Sl, tast, R, gait.omega, Z, MM.wpl);
+            // die Rolle des gebauten Fußes (`leibSohle`: Spitze, Sohle, Ferse um den Knöchel) — die Ferse, um die er beim Aufsetzen rollt,
+            // ist die Ferse seiner Sohle (nerv-schwung: das Gesetz rollte um 5,8 cm, die Sohle reicht 9,2 cm hinter den Knöchel — die
+            // Ferse stand 1,2 cm im Boden)
+            var Zs = r._sohle && (r._sohleZ || (r._sohleZ = Object.assign({}, Zf, { ballen: r._sohle[0] / R, knoechel: r._sohle[1] / R }, r._sohle[2] < 0 ? { ferse: -r._sohle[2] / R } : null)));
+            if (Zs) Zs.aufsatzWinkel = SW.aufsatz;
+            roll[0] = Zs ? TC.gangFuss(walkPhase, Sl, tast, Zs, Rtd, R) : FL;
+            roll[1] = Zs ? TC.gangFuss(walkPhase + Math.PI, Sl, tast, Zs, Rtd, R) : FR;
+            // das Becken trägt den gebauten Fuß (Zs), sonst den der Zeile
+            var tief = L12 - Rtd + TC.gangBecken(walkPhase, Sl, tast, Rtd, gait.omega, Zs || Zf, MM.wpl, R);
             r._gangSenke = tief;
             var auf = 2 * Math.PI * (1 - tast);
             var uu = function (p) {
@@ -7848,11 +9622,24 @@
             r._gangStand = r._gangStand || [false, false];
             r._gangStand[0] = uu(walkPhase) >= auf;
             r._gangStand[1] = uu(walkPhase + Math.PI) >= auf;
-            var unten = function (F, h) {
-                return Math.min(L12 - tief - h, Math.sqrt(Math.max(0, R * R - F.dz * F.dz)));
+            // DAS KNIE IM SCHWUNG (nerv-schwung): die Beugung folgt im Schwung dem Bogen κ(t) = knie · sin(π · t^γ) mit der Spitze bei
+            // schwungSpitze des Schwungs (t^γ = ½) — die Kette reicht dann d(κ) = √(l1² + l2² + 2·l1·l2·cos κ), der Fuß steht höchstens
+            // √(d² − dz²) unter der Hüfte: die Ferse kommt zum Gesäß, statt knapp über den Boden zu streichen. Wo der Weg des Fußes das
+            // Knie tiefer beugt (Abheben, Aufsetzen), trägt er. Bis hier faltete nur der Hub des Fußes (hubLauf 0,3 L) das Knie.
+            var gam = Math.log(0.5) / Math.log(Zf.schwungSpitze),
+                swPh = 2 * Math.PI * (1 - tast);
+            var unten = function (F, h, ph) {
+                var u = uu(ph),
+                    y = Math.min(L12 - tief - h, Math.sqrt(Math.max(0, R * R - F.dz * F.dz)));
+                if (u < swPh && SW.knie > 0) {
+                    var k = SW.knie * Math.sin(Math.PI * Math.pow(u / swPh, gam)),
+                        d2 = MM.l1 * MM.l1 + MM.l2 * MM.l2 + 2 * MM.l1 * MM.l2 * Math.cos(k);
+                    y = Math.min(y, Math.sqrt(Math.max(0, d2 - F.dz * F.dz)));
+                }
+                return y;
             };
-            var ikL = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FL.dz, unten(FL, FL.hub * hubL + FL.heb));
-            var ikR = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FR.dz, unten(FR, FR.hub * hubL + FR.heb));
+            var ikL = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FL.dz, unten(FL, FL.hub * hubL + FL.heb, walkPhase));
+            var ikR = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FR.dz, unten(FR, FR.hub * hubL + FR.heb, walkPhase + Math.PI));
             add(r.legL.hip, "x", ikL.hip * w);
             add(r.legL.knee, "x", ikL.knee * w);
             add(r.legL.ankle, "x", (FL.roll - ikL.hip - ikL.knee) * w);
@@ -7863,18 +9650,31 @@
         }
         if (w > 0.001) {
             var wa = w * amp;
-            // DIE ARME IM LAUF: wer läuft (der Tastgrad des Gang-Gesetzes fällt unter den des Gehens, die Flug-Phase beginnt), trägt
-            // die Ellbogen gebeugt — beim Gehen ~20°, im Lauf ~90° (Hinrichs 1990); dazwischen gleitend über den Tastgrad
-            var GA = GANG_ARME,
-                lauf = gait && Number.isFinite(gait.tast) ? Math.max(0, Math.min(1, (GA.tastGehen - gait.tast) / (GA.tastGehen - GA.tastLauf))) : 0;
-            var ell = GA.ellbogenGehen + (GA.ellbogenLauf - GA.ellbogenGehen) * lauf;
-            add(r.armL.shoulder, "x", -0.4 * sw * wa);
-            add(r.armR.shoulder, "x", 0.4 * sw * wa);
-            add(r.armL.elbow, "x", (-ell - 0.2 * Math.max(0, -sw) * amp) * w);
-            add(r.armR.elbow, "x", (-ell - 0.2 * Math.max(0, sw) * amp) * w);
+            // DIE ARME UND DER RUMPF DES GANGS (nerv-schwung, `leibSchwung`): die Schulter schwingt im Gegentakt zum Fußweg der Beine
+            // um ± arm, der Ellbogen beugt um ellbogen (Gehen 17° fast gestreckt, Sprint 89°), der Rumpf neigt sich um rumpf nach vorn
+            // — je eine Zahl der EINEN Kurve. Bis hier trug die Schulter ± 0,4 rad × die Amplitude des Tempos (am Gehen 33° Schwung,
+            // im Sprint 56°), der Ellbogen eine eigene Tafel über den Tastgrad (GANG_ARME), der Rumpf stand im Sprint lotrecht.
+            // Der Ellbogen schließt sich vorn und öffnet sich hinten um ± ELLBOGEN_HUB seiner Beugung (Mann & Herman 1985: im Sprint
+            // vorn ~115°, hinten ~60° — die Hand kommt hinter die Hüfte); bis hier beugte er sich hinten um 0,2 rad MEHR (die Hand
+            // blieb im Sprint auch im Rückschwung 12 cm vor der Hüfte).
+            var ell = SW.ellbogen;
+            add(r.armL.shoulder, "x", -SW.arm * sw * w);
+            add(r.armR.shoulder, "x", SW.arm * sw * w);
+            add(r.armL.elbow, "x", -ell * (1 + ELLBOGEN_HUB * sw) * w);
+            add(r.armR.elbow, "x", -ell * (1 - ELLBOGEN_HUB * sw) * w);
+            add(r.spine, "x", SW.rumpf * w);
             add(r.spine, "z", 0.05 * sw * wa);
             add(r.spine, "y", 0.07 * sw * wa);
             add(r.chest, "y", -0.06 * sw * wa);
+            if (satz)
+                for (var si = 0; si < MOTION_RIG_MAP.length; si++) {
+                    var sr = MOTION_RIG_MAP[si],
+                        sd = satz[sr.key];
+                    if (!sd) continue;
+                    var sg = sr.bone.split("."),
+                        sb = sg.length === 2 ? r[sg[0]] && r[sg[0]][sg[1]] : r[sg[0]];
+                    if (sb && sb.rotation) sb.rotation[sr.axis] += sd * sr.mul * w;
+                }
         }
         // DIE RUHE IST DER BODEN, KEIN SOCKEL (a-haltung): die Abspreizung, die ein Profil der Schulter gibt (MOTION_RIG_MAP armL /
         // armR gegen das Labor-idle — das einzige Delta an ihrer z-Achse), nennt ihren Winkel vom LOT: so hing der Arm im Labor, als
@@ -7891,8 +9691,27 @@
             lot = r.armLot || (r.armLot = []);
         lot[0] = sL && uL ? (sL.rotation.z - uL[2]) * (leibGeste(mp, mref, 0) ? leibGesteWert(t, 0) : 1) : 0;
         lot[1] = sR && uR ? (sR.rotation.z - uR[2]) * (leibGeste(mp, mref, 1) ? leibGesteWert(t, 1) : 1) : 0;
-        if (sL && uL) sL.rotation.z = Math.max(uL[2], lot[0]);
-        if (sR && uR) sR.rotation.z = Math.min(uR[2], lot[1]);
+        // (stand-lebt 3) im Stand hält der Boden die Luft des Daumens der Mittelstellung, wo die Hand vor dem Schenkel hängt
+        // (`STAND.ruhe.daumen` am Lot, bis `daumenBis` linear zu 0; × der Anteil des Stands)
+        var RD = STAND.ruhe,
+            dau = function (u) {
+                return w < 0.999 ? RD.daumen * Math.max(0, 1 - Math.abs(u) / RD.daumenBis) * (1 - w) : 0;
+            };
+        if (sL && uL) sL.rotation.z = Math.max(uL[2] + dau(uL[2]), lot[0]);
+        if (sR && uR) sR.rotation.z = Math.min(uR[2] - dau(uR[2]), lot[1]);
+        // DIE ARME DES TUNS (stand-lebt 2, `STAND.tun`/`arme`): wer steht, rührt die Hände nach dem, was er tut (`r.standTun`, der
+        // Wirt setzt es aus dem Profil seines Stands, `_animateHumanoidRig`) — die Schulter beugt sich vor, der Ellbogen hebt den
+        // Unterarm, je Seite im eigenen Takt; im Gehen tragen die Arme den Gang
+        var AT = w < 0.999 && r.standTun && r.standTun.je > 0 ? r.standTun : null;
+        if (AT)
+            for (var si = 0; si < 2; si++) {
+                if (AT.seite != null && si !== AT.seite) continue; // (kunst-am-leib 3) das Tun EINER Hand
+                var arm = si ? r.armR : r.armL,
+                    hb = leibTunWert(t, si, AT) * (1 - w);
+                if (!hb || !arm) continue;
+                add(arm.shoulder, "x", -AT.schulter * hb);
+                add(arm.elbow, "x", -AT.ellbogen * hb);
+            }
         if (r.hips) {
             if (r._baseHipY == null) r._baseHipY = r.hips.position.y;
             r.hips.position.y = r._baseHipY - r._gangSenke * w;
@@ -8447,9 +10266,6 @@
     // DIE POSE JE VERB UND PHASE — die Ziele des Lösers aus dem Zustand des Verbs (L.leibVerb) und, frei, aus Sprung, Doppel-,
     // Wandsprung und Rutsch (die Luft-Posen des Labors, im Maß der Welt). Liefert die Pose (leibPose) oder null (frei am Boden:
     // die Gang-Pose `leibRigPose` trägt allein). ueber = true: die Pose legt sich ÜBER die Gang-Pose (nur die genannten Gelenke).
-    // DIE ARME DES GANGS: die Beugung des Ellbogens (rad) beim Gehen und im Lauf, geblendet über den Tastgrad (der Anteil des Zyklus
-    // im Stand: Gehen ~0,6, Laufen ~0,25 — das Gang-Gesetz `gangSchritt`)
-    var GANG_ARME = Object.freeze({ ellbogenGehen: 0.3, ellbogenLauf: 1.45, tastGehen: 0.55, tastLauf: 0.32 });
     var VERB_POSE = Object.freeze({
         // die Luft (Sprung): die Beine lesen die Vertikale (fl = vy·luftK), die Arme heben; Doppelsprung-Hocke tuckSec, Wand-Kick kickSec
         luftK: 0.12,
@@ -10405,9 +12221,43 @@
         tagesOrte: tagesOrte,
         tagesBindung: tagesBindung,
         tagesWege: tagesWege,
+        tagesGaenge: tagesGaenge,
         tagesPlan: tagesPlan,
+        tagesKette: tagesKette,
+        tagesEinkaeufer: tagesEinkaeufer,
+        tagesEinkaufFuer: tagesEinkaufFuer,
+        tagesZiel: tagesZiel,
         tagesZug: tagesZug,
         tagesHaltung: tagesHaltung,
+        // rollen-des-tages — die Tat der Rolle: das Revier der Streife, die Haushalte mit Jäger, die Beute des Tags (Leser: _bewohnerListe, _bewohnerBeute)
+        tagesStreife: tagesStreife,
+        tagesJagdHaushalte: tagesJagdHaushalte,
+        tagesJagdWahl: tagesJagdWahl,
+        tagesBeute: tagesBeute,
+        // leib-liest-satz — DER LEIB LIEST SEINEN SATZ (Leser: _bewohnerGemuet, _koerperMotionProfile, _bewohnerStaende, _bewohnerTracht)
+        LEIB_SATZ: LEIB_SATZ,
+        leibSatzProfil: leibSatzProfil,
+        leibKunst: leibKunst,
+        leibSatzNamen: leibSatzNamen,
+        // leib-liest-satz-2 — DER GANG LIEST DEN SATZ (Leser: _animateHumanoidRig → leibRigPose, _bewohnerGang, _bewohnerGangPose)
+        leibSatzPose: leibSatzPose,
+        leibSatzTempo: leibSatzTempo,
+        leibSatzBand: leibSatzBand,
+        trachtSoll: trachtSoll,
+        trachtClo: trachtClo,
+        trachtDesTags: trachtDesTags,
+        // mensch.sport regeln · mannschaft · arena · geistspiel #1 — DIE REGEL-GRAMMATIK (Leser: _spielTag, tagesPlan orte.spiel, _bewohnerKopf)
+        SPIEL_GESETZ: SPIEL_GESETZ,
+        spielLeib: spielLeib,
+        spielLeistung: spielLeistung,
+        spielKlasse: spielKlasse,
+        spielKampf: spielKampf,
+        spielBrett: spielBrett,
+        brettErlaubt: brettErlaubt,
+        spielGaesteWahl: spielGaesteWahl,
+        spielProgramm: spielProgramm,
+        spielTischPartie: spielTischPartie,
+        spielGeschehen: spielGeschehen,
         // mensch.wirtschaft markt S1 · handel S1 — DER BESTAND (die erhaltene Größe; Leser: _bestandHalter, _bestandTausch, _bestandAnkunft, _bestandBild)
         BESTAND_GESETZ: BESTAND_GESETZ,
         tagesFenster: tagesFenster,
@@ -10447,6 +12297,10 @@
         leibMasse: leibMasse,
         leibGroesse: leibGroesse,
         leibWerte: leibWerte,
+        VERB_TAFEL: VERB_TAFEL,
+        leibVerben: leibVerben,
+        leibGehen: leibGehen,
+        leibSchwung: leibSchwung,
         leibKoennen: leibKoennen,
         KOENNEN_BEZUG: KOENNEN_BEZUG,
         leibVec: leibVec,
@@ -10482,9 +12336,15 @@
         leibRigNeutral: leibRigNeutral,
         leibRigEingeschwungen: leibRigEingeschwungen,
         GESTE: GESTE,
+        STAND: STAND,
+        leibStandBein: leibStandBein,
+        leibStandBlick: leibStandBlick,
+        leibStandTun: leibStandTun,
+        leibTunWert: leibTunWert,
         leibGeste: leibGeste,
-        leibGestePhase: leibGestePhase,
-        leibGesteZeit: leibGesteZeit,
+        leibStandAtem: leibStandAtem,
+        leibStandZeile: leibStandZeile,
+        leibStandZeit: leibStandZeit,
         leibRigPose: leibRigPose,
         leibKette: leibKette,
         leibSohle: leibSohle,

@@ -2471,7 +2471,7 @@
             smooth: 0x4a7a2c,
         };
         const bc = BC[barkType];
-        return {
+        const ph = {
             kind: isShrub ? "shrub" : "tree",
             conifer: isCon,
             height,
@@ -2496,6 +2496,12 @@
             maxDepth: Math.round(lerp(7, 10, leaf * 0.4 + slim * 0.3 + api * 0.3)),
             windGain: isCon ? lerp(0.45, 0.7, slim) : lerp(0.85, 1.3, slim * 0.5 + weep * 0.5),
         };
+        // DIE KRONE DER KONIFERE AUS IHREM PHÄNOTYP (fachwerk-buehne, gate:studio-huelle H3): die Dials machen jeden Baum zur
+        // Konifere (api > 0,72), ihre Zeile der Kronen-Tafel trug bis hier nur die Art (`art.ph.krone`) — die Eiche des Terrain-
+        // Studios mit api 1 brach im Bau (`konifereKroneAnteil`), der Zug schrieb keinen Rückgängig-Schritt. Die Rinde nennt die
+        // Zeile (Mammut die Sequoia, sonst die Fichte, FOREST_PACK.crown); die Zeile der Art gilt darüber (`artPhaenotyp`).
+        if (isCon) ph.krone = barkType === "sequoia" ? "mammut" : "fichte";
+        return ph;
     }
     // DIE STUFEN-ABBILDUNG (Welle 6, seit K24 im Gesetzbuch): EINE Bedeutung je Bau-Stufe — welches REZEPT die Stufe
     // fährt. Der Strauch: Nah- (0) und Mittel-Stufe (1) fahren beide das Rezept 1 (Karten-Krone, Blatt-Aggregation,
@@ -2668,7 +2674,7 @@
         // ohne Welt-Skala baut er in der Form-Höhe.
         if (ph.kind === "tree" && ph.hoeheM > 0 && !ph.tot && weltSkala > 0) {
             P.hoeheM = ph.hoeheM * (P.height / ph.height);
-            if (ph.conifer) P.hd = ph.hd;
+            if (ph.conifer) P.hd = FOREST_PACK.schlank[ph.krone];
             else if (ph.hd != null)
                 throw new Error("[phyto] der Laubbaum trägt keine Schlankheit hd: sein Stamm folgt aus der Krone");
             if (ph.solitaer) P.solitaer = 1;
@@ -3116,27 +3122,26 @@
     // im Schluss ineinander, die Deckung ist die Vereinigung ihrer Flächen Σ: 1 − e^(−Σ). Genähert (flach, Stand −0,2…0,8,
     // gepflanzt gegen Modell): 0 / 0 · 0,32 / 0,38 · 0,48 / 0,53 · 0,77 / 0,70 · 0,83 / 0,73 — UNSICHER ±0,1. Bis w28-laub-kante
     // (Matérn II, (1 − e^(−λA))/A, die Summe der Flächen) sättigte das Modell wie der Wald bei 1/A.
-    // Die Kronen: T = Art-Krone × Größe (forestTreeSize über ihre Quantile samt der Überhälter). Befund 11.10.: das Dach las die
+    // Die Kronen: T = Art-Krone × Größe — die Größe folgt dem Lebenslauf des Bestands (FOREST_ERTRAG): im Fleck der Phase u trägt
+    // jede Art ihre Tafel-Größe (`forestErtragGroesse`), die Flecken einer Fläche sind gleichverteilt über u; die Deckung ist das
+    // Mittel der Deckung je Phase (`_deckNP` Phasen in der Mitte ihrer Klasse), in jeder Phase der Matérn-Faktor je Art.
+    // Befund 11.10.: das Dach las die
     // Geburt (0,90) als Deckung, der gepflanzte Bestand deckt 0,16 — die Ferne stand als geschlossenes Grün vor offenem Wald.
-    // kronen = [[Gewicht, Kronen-Radius bei Größe 1], …] (die Arten-Mischung am Ort); F = { cell, dartsPerCell, pack }.
-    // OHNE GARBAGE, JEDE GRÖSSE EINMAL (K60): die Fern-Farbe ruft die Deckung je Abtastung einer Masche (Radeon kalt bis zum
-    // ersten Bild ~70 000 Rufe, 1,3 s Selbstzeit, dazu der Sammler) — bis K60 legte jeder Ruf 61 + 300 kleine Arrays an und
-    // rechnete 60 Exponentiale je Art, obwohl die 60 Quantile nur 16 Größen tragen (12 Quantile, die Überhälter sind die
-    // Quantil-Größe oder eine der 4 festen). Jetzt leben Anteile und Größen in festen Puffern dieses Kerns, der Matérn-Faktor
-    // (1 − e^(−λA))/A wird je Art und Größe EINMAL gerechnet, und jede Summe läuft in DERSELBEN Folge aus DENSELBEN
-    // Rechnungen wie zuvor — bitgleich (Byte-Beweis K60: 300 000 Fälle samt Rand, NaN und 7 Arten, 0 ungleich).
-    const _deckNQ = 12;
-    const _deckNU = 4;
-    const _deckG = _deckNQ * (1 + _deckNU);
-    const _deckAnteil = new Float64Array(_deckG); // der Anteil je Quantil in der Folge der Summe (fest)
-    for (let i = 0; i < _deckNQ; i++) {
-        _deckAnteil[i * (1 + _deckNU)] = 0.95 / _deckNQ;
-        for (let j = 0; j < _deckNU; j++) _deckAnteil[i * (1 + _deckNU) + 1 + j] = 0.05 / _deckNQ / _deckNU;
+    // kronen = [[Gewicht, Kronen-Radius bei Größe 1, Art], …] (die Arten-Mischung am Ort; die Art nennt ihre Tafel, KERN-PFLICHT);
+    // F = { cell, dartsPerCell, pack }. OHNE GARBAGE (K60): die Fern-Farbe ruft die Deckung je Abtastung einer Masche (Radeon kalt
+    // bis zum ersten Bild ~70 000 Rufe) — die Größen je Art und Phase rechnet der Kern EINMAL je Art (`_deckGroessen`), je Ruf
+    // nur die Summen: je Phase und Art EIN Logarithmus, je Phase EIN Exponential.
+    const _deckNP = 12;
+    const _deckGroessen = new Map();
+    function _deckGroessenVon(sp) {
+        let g = _deckGroessen.get(sp);
+        if (!g) {
+            g = new Float64Array(_deckNP);
+            for (let p = 0; p < _deckNP; p++) g[p] = forestErtragGroesse(sp, (p + 0.5) / _deckNP);
+            _deckGroessen.set(sp, g);
+        }
+        return g;
     }
-    const _deckStufe = new Uint8Array(_deckG); // je Quantil seine Größe: 0..11 die Quantil-Größe, 12..15 ein fester Überhälter
-    const _deckWert = new Float64Array(_deckNQ + _deckNU); // die geklemmte Größe je Stufe (je Ruf aus sd)
-    const _deckFaktor = new Float64Array(_deckNQ + _deckNU); // der Matérn-Faktor je Stufe (je Art)
-    const _deckHat = new Uint8Array(_deckNQ + _deckNU);
     function forestKronenDeckung(sd, geburt, kronen, F, st, schnee, ort, wald, hang) {
         // der Bestand am Standort (FOREST_PACK.bestand, `st` der Stand): Lichtung und Schluss wie in planForestCell / forestSteht;
         // die Waldgrenze im Schnee des Sommers und im Klima des Orts (`forestWaldgrenze`, `schnee` der Anteil des Gelände-Kerns zur
@@ -3151,53 +3156,30 @@
         let wSumme = 0;
         for (let k = 0; k < kronen.length; k++) wSumme += kronen[k][0] > 0 ? kronen[k][0] : 0;
         if (!(wSumme > 0)) return 0;
-        // Die Größen-Verteilung (forestTreeSize): ue gleichverteilt auf [0, 1 − 0,52·sd], s = 0,55 + 1,45·ue^1,45; mit 5 % ein
-        // Überhälter max(s, 1,3 + 0,55·u). 12 × 4 Quantile, geklemmt auf [0,5; 1,95].
-        const NQ = _deckNQ;
-        const NU = _deckNU;
-        const oben = 1 - 0.52 * (sd < 0 ? 0 : sd > 1 ? 1 : sd);
-        const V = _deckWert;
-        const S = _deckStufe;
-        const klemme = (v) => (v < 0.5 ? 0.5 : v > 1.95 ? 1.95 : v);
-        for (let j = 0; j < NU; j++) V[NQ + j] = klemme(1.3 + 0.55 * ((j + 0.5) / NU));
-        for (let i = 0; i < NQ; i++) {
-            const s = 0.55 + 1.45 * Math.pow(((i + 0.5) / NQ) * oben, 1.45);
-            V[i] = klemme(s);
-            S[i * (1 + NU)] = i;
-            // max(s, c) ist s, wo s nicht unter c liegt (auch NaN und Gleichstand), sonst c
-            for (let j = 0; j < NU; j++) S[i * (1 + NU) + 1 + j] = s < 1.3 + 0.55 * ((j + 0.5) / NU) ? NQ + j : i;
-        }
-        let mT = 0;
-        let mT2 = 0;
-        for (let k = 0; k < kronen.length; k++) {
-            const w = kronen[k][0] > 0 ? kronen[k][0] / wSumme : 0;
-            if (!(w > 0)) continue;
-            for (let g = 0; g < _deckG; g++) {
-                const tw = w * _deckAnteil[g];
-                const t = kronen[k][1] * V[S[g]];
-                mT += tw * t;
-                mT2 += tw * t * t;
+        const NP = _deckNP;
+        const P2 = Math.PI * F.pack * F.pack * schluss * schluss;
+        let summe = 0;
+        for (let p = 0; p < NP; p++) {
+            let mT = 0;
+            let mT2 = 0;
+            for (let k = 0; k < kronen.length; k++) {
+                const w = kronen[k][0] > 0 ? kronen[k][0] / wSumme : 0;
+                if (!(w > 0)) continue;
+                const t = kronen[k][1] * _deckGroessenVon(kronen[k][2])[p];
+                mT += w * t;
+                mT2 += w * t * t;
             }
-        }
-        let deckung = 0;
-        const H = _deckHat;
-        const Q = _deckFaktor;
-        for (let k = 0; k < kronen.length; k++) {
-            const w = kronen[k][0] > 0 ? kronen[k][0] / wSumme : 0;
-            if (!(w > 0)) continue;
-            H.fill(0);
-            for (let g = 0; g < _deckG; g++) {
-                const st = S[g];
-                const t = kronen[k][1] * V[st];
-                if (!H[st]) {
-                    const A = Math.PI * F.pack * F.pack * schluss * schluss * (t * t + 2 * t * mT + mT2);
-                    Q[st] = Math.log1p(lambda * A) / A;
-                    H[st] = 1;
-                }
-                deckung += w * _deckAnteil[g] * Math.PI * t * t * Q[st];
+            let deckung = 0;
+            for (let k = 0; k < kronen.length; k++) {
+                const w = kronen[k][0] > 0 ? kronen[k][0] / wSumme : 0;
+                if (!(w > 0)) continue;
+                const t = kronen[k][1] * _deckGroessenVon(kronen[k][2])[p];
+                const A = P2 * (t * t + 2 * t * mT + mT2);
+                deckung += w * Math.PI * t * t * (Math.log1p(lambda * A) / A);
             }
+            summe += 1 - Math.exp(-licht * deckung);
         }
-        return 1 - Math.exp(-licht * deckung);
+        return summe / NP;
     }
 
     // DIE NISCHE EINES ORTS (EINE Formel für den gepflanzten und den fernen Wald): Klima, Bestands-Mosaik, Feuchte,
@@ -3212,12 +3194,49 @@
     // Rings, ein Texel des Feld-Passes). Das Bestands-Mosaik (λ 20 m) und das Klima (λ 83 m) tragen darunter ihr Mittel
     // (forestMosaikMittel, forestOktavMittel): ihr Wert wechselte unter einer 13 × 39-m-Masche je Punkt die Art, und jede
     // Masche zog als radialer Streifen um den Spieler. Ohne fussM (planForestCell, das Labor) dieselben Zahlen wie zuvor.
+    // DIE HÖHENSTUFEN (biome-hoehenstufen, karte2.leben.pflanzen.biome#2): die Art folgt der Stufe — kollin Laubwald (Eiche,
+    // Birke, Erle), montan der Bergmischwald, subalpin das Nadelholz der Waldgrenze (die Kiefer-Nische: Fichte, Lärche, Zirbe).
+    // `u` ist die Höhe am Ort im Maß der EINEN Waldgrenze der Welt (gelaende-core `waldStufe`: 0 am Meer, 1 am Beginn des
+    // Sommer-Schnees, ctx.stufe). Das Band (DAV, „Höhenstufen der Alpen“, Randalpen; Schülerlexikon „Die obere Waldgrenze“):
+    // kollin bis 800 m (Buche, Eiche), montan bis 1 500 m — „der Übergang von Laub-, Misch- und Nadelwäldern“ —, subalpin
+    // Fichten-Lärchen- und Lärchen-Zirben-Wald bis zur Waldgrenze, am Nordrand 1 600–1 800 m (Mitte 1 700; Buche, Tanne,
+    // Fichte) über dem Vorland 500 m: `kollin` (800 − 500)/(1 700 − 500) = 0,25, `montan` (1 500 − 500)/1 200 = 0,83.
+    // DER ÖKOTON statt der Kante: die Grenzen derselben Quelle streuen um ±150 m (die subalpine Untergrenze 1 500–1 800 m),
+    // `oekoton` 150/1 200 = 0,125. Die montane Stufe IST der Übergang: das Laub fällt von der Untergrenze (kollin − oekoton)
+    // bis an ihre Obergrenze, das Nadelholz der Waldgrenze steigt von der Untergrenze bis über sie (montan + oekoton), die
+    // Tanne trägt ihre Mitte (an beiden Grenzen im Ökoton) — keine Höhe ohne Mischung, die Folge Laub → Tanne → Nadel steigt
+    // an jedem Ort. `rest` ist der Sockel jeder Art außerhalb ihrer Stufe (ein Hundertstel: das Bestands-Mosaik — Faktor
+    // 0,16 … 5 — wählt in der Stufe, nie über sie hinweg).
+    const FOREST_STUFE = Object.freeze({ kollin: 0.25, montan: 0.83, oekoton: 0.125, rest: 0.01 });
+    function forestStufe(u) {
+        if (!Number.isFinite(u))
+            throw new Error("phyto-core forestStufe: die Höhenstufe des Orts fehlt (ctx.stufe, KERN-PFLICHT)");
+        const S = FOREST_STUFE;
+        const glatt = (a, b) => {
+            let t = (u - a) / (b - a);
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            return t * t * (3 - 2 * t);
+        };
+        const r = S.rest;
+        return {
+            laub: r + (1 - r) * (1 - glatt(S.kollin - S.oekoton, S.montan)),
+            tanne:
+                r +
+                (1 - r) *
+                    glatt(S.kollin - S.oekoton, S.kollin + S.oekoton) *
+                    (1 - glatt(S.montan - S.oekoton, S.montan + S.oekoton)),
+            kiefer: r + (1 - r) * glatt(S.kollin, S.montan + S.oekoton),
+        };
+    }
     function forestNische(x, z, surfaceY, sd, ctx) {
         const ss = (e0, e1, v) => {
             let t = (v - e0) / (e1 - e0);
             t = t < 0 ? 0 : t > 1 ? 1 : t;
             return t * t * (3 - 2 * t);
         };
+        if (typeof ctx.stufe !== "function")
+            throw new Error("phyto-core forestNische: die Höhenstufe fehlt im ctx des Walds (ctx.stufe, KERN-PFLICHT)");
+        const SF = forestStufe(ctx.stufe(x, z, surfaceY));
         const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
         const relH = surfaceY - (ctx.baseH || 0);
         const feu = clamp01(ctx.feuchteAt(x, z, surfaceY));
@@ -3246,11 +3265,11 @@
         );
         const W = forestWuchs(ctx);
         return {
-            wF: NW.wF * W.nadel,
-            wT: NW.wT * W.nadel,
-            wE: NW.wE * W.laub,
-            wB: NW.wB * W.laub,
-            wW: (feu >= FOREST_PACK.ufer ? NW.wW + feu * feu * 6.0 : 0) * W.laub, // Host: waterProx = feu, nur im Saum
+            wF: NW.wF * W.nadel * SF.kiefer,
+            wT: NW.wT * W.nadel * SF.tanne,
+            wE: NW.wE * W.laub * SF.laub,
+            wB: NW.wB * W.laub * SF.laub,
+            wW: (feu >= FOREST_PACK.ufer ? NW.wW + feu * feu * 6.0 : 0) * W.laub * SF.laub, // Host: waterProx = feu, nur im Saum
             clim,
             patch,
             feu,
@@ -3266,19 +3285,195 @@
         return W;
     }
 
-    // reverse-J Größe + Selbstausdünnung + seltene Überhälter. RNG-REIHENFOLGE heilig
-    // (Host-Determinismus): ue → Überhälter-Wurf → optional Überhälter-s → clamp.
-    // Byte-same Lab plantForest + Host planForestCell. Der Span ist `FOREST_PACK.groesse` (die untere Klemme stand bei 0,5
-    // unter dem Boden der Kurve 0,55 — jede Größe gleich).
-    function forestTreeSize(rng, sd) {
-        const G = FOREST_PACK.groesse;
-        const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-        const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-        let ue = clamp01(rng() * (1 - 0.52 * sd));
-        let s = G[0] + 1.45 * Math.pow(ue, 1.45);
-        if (rng() < 0.05) s = Math.max(s, 1.3 + rng() * 0.55);
-        s = clamp(s, G[0], G[1]);
-        return s;
+    // DER LEBENSLAUF DES BESTANDS (Bahn mischwald, karte2.leben.pflanzen.lebenslauf#1): der Wald ist ein Mosaik gleichaltriger
+    // Flecken (Mosaik-Zyklus; die Kante `fleck` GEWÄHLT, unbelegt), jeder Fleck in seiner Phase u ∈ [0, 1) (`forestFleckPhase`,
+    // gleichverteilt: der Normalwald). Jede Art durchläuft in ihm ihre Ertragstafel von der Größe, in der der Wald sie zeichnet
+    // (FOREST_PACK.groesse[0], Alter A₀), bis zum Ende der Tafel: A = A₀ + u·(A_end − A₀), die Größe s = h(A) / hoeheM — die Höhe
+    // folgt der Tafel. Die Stammzahl folgt der Selbst-Ausdünnung, die der Wald schon trägt (Matérn III, `forestDachFenster`):
+    // gleichaltrige Kronen T = Krone·s dünnen sich mit dem Alter aus, N ~ D^−1,6 (Reineke 1933, J. Agric. Res. 46: 627–638:
+    // log N = −1,605·log D + k). Wer in der Konkurrenz starb und vor `tau` Jahren noch stand, STEHT als Totholz (`forestStehende`).
+    // Die Tafeln: WBR 86 Tab. 3 (Niedersachsen), Bestandesmittelhöhen, untere Grenzwerte je Leistungsklasse — Eiche JÜTTNER 1955,
+    // Buche SCHOBER 1967 (auch Karst, „sonstige Laubbäume“ → Buche), Birke SCHWAPPACH 1903/26, Erle MITSCHERLICH 1945 (die Weide
+    // der Erlen-Nische), Fichte WIEDEMANN 1936/42 (auch Kiefer-Nische), Tanne SCHMIDT 1955. `r` = h(A)/hoeheM in 5-Jahres-Schritten
+    // ab `ab` (hoeheM: die Höhe der Größe 1, foundry PRESETS; gate:phyto-core hält beide gleich). DIE BONITÄT `kl`: die Klasse,
+    // deren Tafel-Ende die Mitte der Natur-Spanne trägt (nordstern §4.5, gate:pflanzen-nah H: Buche 30–45 · Fichte 30–50 · Eiche
+    // 15–35 · Birke 15–25 m; Fichte über der obersten Klasse → Lkl 13); die Tanne ohne Spanne: hoeheM im Alter 100; die Solitäre
+    // (Weide, Karst) tragen die Form der untersten Klasse, Größe 1 im Alter 100. `tau`: die Standzeit des Totholz, 45 a Zerfall
+    // (Buche 30–60 a) × 1/(1 + 5) aus stehend : liegend = 1 : 5 (Commarmot et al. 2013, Uholka-Inventur, WSL). Der Mammut steht
+    // außerhalb der Tafel (sein Wurf `forestMammutRoll`; WBR führt Seqg unter der Fichte, 39,9 m liegen über Lkl 13).
+    const FOREST_ERTRAG = Object.freeze({
+        fleck: 40,
+        tau: 7.5,
+        schritt: 5,
+        kurven: Object.freeze({
+            eiche: Object.freeze({
+                tafel: "eiche",
+                kl: 4.03,
+                hoeheM: 15.55,
+                ab: 15,
+                r: Object.freeze([
+                    0.1496, 0.1954, 0.2734, 0.3514, 0.4356, 0.5321, 0.6157, 0.6931, 0.764, 0.8348, 0.8991, 0.9567,
+                    1.002, 1.047, 1.0918, 1.1304, 1.169, 1.2076, 1.2461, 1.2847, 1.3231, 1.3615, 1.3936, 1.4196, 1.4455,
+                    1.4712, 1.4907, 1.504, 1.5171, 1.5299, 1.5428, 1.5559, 1.5687, 1.5816, 1.5882, 1.5949, 1.6013,
+                    1.6077,
+                ]),
+            }),
+            fichte: Object.freeze({
+                tafel: "fichte",
+                kl: 13,
+                hoeheM: 26.2,
+                ab: 15,
+                r: Object.freeze([
+                    0.1985, 0.2786, 0.3588, 0.4504, 0.5534, 0.6489, 0.7443, 0.8244, 0.9008, 0.9618, 1.0153, 1.0649,
+                    1.1107, 1.1527, 1.1908, 1.2252, 1.2595, 1.2901, 1.3206, 1.3473, 1.3664, 1.3855, 1.4008, 1.4122,
+                    1.4237, 1.4351,
+                ]),
+            }),
+            tanne: Object.freeze({
+                tafel: "tanne",
+                kl: 10,
+                hoeheM: 26.9,
+                ab: 20,
+                r: Object.freeze([
+                    0.1375, 0.223, 0.316, 0.4089, 0.5019, 0.5799, 0.6506, 0.71, 0.7584, 0.803, 0.8401, 0.8736, 0.9033,
+                    0.9294, 0.9554, 0.9777, 1, 1.0186, 1.0372, 1.0558, 1.0743, 1.0892, 1.1041, 1.119, 1.1338,
+                ]),
+            }),
+            birke: Object.freeze({
+                tafel: "birke",
+                kl: 4,
+                hoeheM: 13,
+                ab: 10,
+                r: Object.freeze([
+                    0.3, 0.4462, 0.5769, 0.7, 0.8231, 0.9308, 1.0308, 1.1231, 1.2, 1.2769, 1.3462, 1.4, 1.4538, 1.5,
+                    1.5385,
+                ]),
+            }),
+            weide: Object.freeze({
+                tafel: "erle",
+                kl: 4,
+                hoeheM: 7,
+                ab: 15,
+                r: Object.freeze([
+                    0.2186, 0.3934, 0.4699, 0.5355, 0.5847, 0.6284, 0.6721, 0.7158, 0.7541, 0.7923, 0.8251, 0.8579,
+                    0.8907, 0.9235, 0.9508, 0.9672, 0.9836, 1,
+                ]),
+            }),
+            buche: Object.freeze({
+                tafel: "buche",
+                kl: 8.64,
+                hoeheM: 23.55,
+                ab: 20,
+                r: Object.freeze([
+                    0.1719, 0.2422, 0.3406, 0.4268, 0.5198, 0.6159, 0.7021, 0.7839, 0.8534, 0.9155, 0.975, 1.0329,
+                    1.0866, 1.136, 1.1854, 1.2306, 1.2731, 1.3113, 1.348, 1.3819, 1.4144, 1.4426, 1.468, 1.492, 1.5175,
+                    1.5372, 1.5584, 1.5796, 1.5924,
+                ]),
+            }),
+            karst: Object.freeze({
+                tafel: "buche",
+                kl: 3,
+                hoeheM: 8.5,
+                ab: 35,
+                r: Object.freeze([
+                    0.0226, 0.0902, 0.203, 0.2932, 0.3759, 0.4662, 0.5714, 0.6541, 0.7293, 0.7895, 0.8496, 0.9023,
+                    0.9549, 1, 1.0602, 1.1053, 1.1579, 1.188, 1.2105, 1.2481, 1.2707, 1.3008, 1.3308, 1.3383, 1.3534,
+                    1.3684,
+                ]),
+            }),
+        }),
+        // die Art des Walds (Wirts-Name) → ihre Kurve; „sonstige Laubbäume“ (WBR) → Buche; der Mammut trägt keine
+        art: Object.freeze({
+            baum_kiefer: "fichte",
+            baum_fichte: "fichte",
+            baum_tanne: "tanne",
+            baum_eiche: "eiche",
+            baum_birke: "birke",
+            baum_erle: "weide",
+            baum_weide: "weide",
+            baum_buche: "buche",
+            baum_karst: "karst",
+        }),
+        sonst: "buche",
+        ohne: Object.freeze(["mammut", "baum_mammut"]),
+    });
+    const _ertragMemo = new Map();
+    // DIE KURVE EINER ART (Wirts- oder Labor-Name) mit ihren Rändern: A₀ (die Größe groesse[0]), A_end (das Tafel-Ende), R(A), A(R);
+    // null für den Mammut (außerhalb der Tafel)
+    function forestErtragKurve(sp) {
+        let K = _ertragMemo.get(sp);
+        if (K !== undefined) return K;
+        const E = FOREST_ERTRAG;
+        if (E.ohne.indexOf(sp) >= 0) K = null;
+        else {
+            const name = E.kurven[sp] ? sp : E.art[sp] || E.sonst;
+            const C = E.kurven[name];
+            const r = C.r;
+            const ab = C.ab;
+            const st = E.schritt;
+            const n = r.length;
+            // R(A): linear in den Schritten der Tafel, unter ihrem ersten Alter zur Höhe 0 bei A = 0, über ihrem Ende ihr Ende
+            const R = (A) => {
+                if (A <= ab) return A > 0 ? (r[0] * A) / ab : 0;
+                const f = (A - ab) / st;
+                const k = Math.floor(f);
+                return k >= n - 1 ? r[n - 1] : r[k] + (r[k + 1] - r[k]) * (f - k);
+            };
+            // A(R): das Alter einer Größe (die Tafel steigt streng), über dem Ende ihr Ende
+            const alter = (s) => {
+                if (s <= r[0]) return s > 0 ? (s / r[0]) * ab : 0;
+                for (let k = 1; k < n; k++)
+                    if (s <= r[k]) return ab + (k - 1 + (s - r[k - 1]) / (r[k] - r[k - 1])) * st;
+                return ab + (n - 1) * st;
+            };
+            const a0 = alter(FOREST_PACK.groesse[0]);
+            K = Object.freeze({ name, tafel: C.tafel, R, alter, a0, aEnd: ab + (n - 1) * st });
+        }
+        _ertragMemo.set(sp, K);
+        return K;
+    }
+    // DIE GRÖSSE EINER ART IN DER PHASE u ihres Flecks (KERN-PFLICHT: ohne Phase, für den Mammut oder ohne Art bricht sie laut)
+    function forestErtragGroesse(sp, u) {
+        const K = forestErtragKurve(sp);
+        if (!K || !(u >= 0 && u <= 1))
+            throw new Error(
+                `phyto-core: die Größe der Ertragstafel braucht Art und Phase (${sp}, u ${u}, KERN-PFLICHT)`
+            );
+        return K.R(K.a0 + u * (K.aEnd - K.a0));
+    }
+    // DIE PHASE DES FLECKS am Ort (x, z): das Mosaik ist ein Voronoi gezitterter Saat-Punkte im Raster `fleck` (je Raster-Zelle ein
+    // Punkt und seine Phase aus dem Welt-Samen, mulberry32), die Phase des nächsten Punkts (3 × 3 Zellen) — rein, ohne rng des Darts.
+    function forestFleckPhase(x, z, seedInt) {
+        const L = FOREST_ERTRAG.fleck;
+        const gx = Math.floor(x / L);
+        const gz = Math.floor(z / L);
+        let best = Infinity;
+        let u = 0;
+        for (let a = -1; a <= 1; a++)
+            for (let b = -1; b <= 1; b++) {
+                const cx = gx + a;
+                const cz = gz + b;
+                const h = mulberry32(
+                    (Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663) ^ Math.imul(seedInt | 0, 83492791)) >>> 0
+                );
+                const px = (cx + h()) * L - x;
+                const pz = (cz + h()) * L - z;
+                const d2 = px * px + pz * pz;
+                const v = h();
+                if (d2 < best) {
+                    best = d2;
+                    u = v;
+                }
+            }
+        return u;
+    }
+    // DIE GRÖSSE EINES DARTS: die Tafel seiner Art in der Phase seines Flecks (`forestErtragGroesse`). RNG-REIHENFOLGE heilig
+    // (Host-Determinismus): die Würfe der reverse-J-Größe (ue, der Überhälter-Wurf, seine Größe bei 5 %) bleiben im Strom, ihre
+    // Zahl fällt — jeder Ort, jede Art und jeder Vorrang eines Darts bleibt, wie er war; nur seine Größe folgt dem Lebenslauf.
+    function forestTreeSize(rng, sp, u) {
+        rng();
+        if (rng() < 0.05) rng();
+        return forestErtragGroesse(sp, u);
     }
     // Mammut-Promotion. Species-Gate (Lab weide / Host baum_erle) bleibt Caller-lokal —
     // NUR dann aufrufen, sonst ändert sich die Host-rng-Reihenfolge (prio/keep/totRoll/rotY).
@@ -3292,10 +3487,10 @@
         }
         return { promote: promote, s: s };
     }
-    // Convenience: size first (inkl. Überhälter), then mammut — SAME order as today.
+    // Convenience: size first (die Tafel der Art `sp` in der Phase `u`), then mammut — SAME order as today.
     // Nur aufrufen wenn Species Mammut erlaubt (nicht weide/baum_erle).
-    function forestSizeAndMammut(rng, sd, clim) {
-        let s = forestTreeSize(rng, sd);
+    function forestSizeAndMammut(rng, sd, clim, sp, u) {
+        let s = forestTreeSize(rng, sp, u);
         const m = forestMammutRoll(rng, sd, clim);
         if (m.promote) s = m.s;
         return { s: s, mammut: m.promote };
@@ -3334,6 +3529,10 @@
             fichte: 2.75,
             mammut: 9.2,
         },
+        // DIE SCHLANKHEIT H/D DER KONIFERE je Zeile ihrer Krone (`ph.krone`, treeParams `P.hd`): Bestand 40–100 (waldwissen,
+        // McMahon 1973), der Mammut gedrungen — EINE Quelle für die Art und die Konifere der Dials (bis fachwerk-buehne je Art
+        // in foundry-core; die Eiche mit api 1 trug keine und brach im Bau, gate:studio-huelle H3)
+        schlank: { fichte: 70, tanne: 65, mammut: 18 },
         // DIE SCHICHTEN DES BESTANDS (vegetation.K3, w16-wald-innen): ein Dart, den die Kronen-Schüchternheit aus dem Dach
         // nimmt (`forestSteht`), stirbt nicht, wenn er unter dem Schirm einer Dach-Krone steht — er wächst im Zwischen- und
         // Unterstand (Kraft'sche Baumklassen 3–5) im größten Alter `alter` (die Stufen der Jugend-Gestalt, stamm
@@ -3797,6 +3996,11 @@
     // den geborenen Dart selbst; Zwischen- und Unterstand (`forestSchicht` < 1) ein Abbild mit `alter`, der Größe `s` seiner
     // Schicht (nie unter FOREST_PACK.groesse[0] — der Wirt setzt sie, wie sie ist) und der Krone T·alter.
     // `nurDach`: nur die Kronen des Dachs (die Kamm-Krone der Ferne — kein Unterstand reicht über das Dach in den Himmel).
+    // DAS STEHENDE TOTHOLZ (Bahn mischwald): ein Dart, der heute weder im Dach noch in der Schicht steht, aber vor
+    // FOREST_ERTRAG.tau Jahren im Dach stand (dasselbe Urteil über die Kronen jener Zeit, `forestVorher`), starb in der
+    // Konkurrenz — er STEHT als `baum_totholz` in der Größe, die er zuletzt trug (die Tafel seiner Art bei A − tau; die Gestalt
+    // `totholz`: kahler Stamm, gebrochen bei 42–68 % ihrer Höhe), ohne Krone (T 0: er schirmt nichts). Der Tod ist eine Folge des
+    // Gesetzes, kein Wurf. Ein Dart, der vor tau Jahren noch unter der Größe des Walds war, stand nie als Baum (kein Totholz).
     function forestStehende(gx, gz, geboren, pk, nurDach) {
         // die Zellen ±FOREST_URTEIL_REICH, die Fenster und Schirm dieser Zelle lesen, je EINMAL beim Rufer geholt (sein
         // Gedächtnis trägt Schlüssel-Text: je Dart der Schicht 59 Rufe)
@@ -3814,15 +4018,41 @@
         const own = geboren(gx, gz);
         const out = [];
         const S = nurDach ? forestDachFenster(gx, gz, geboren, pk) : null;
+        const G0 = FOREST_PACK.groesse[0];
+        let V = null; // das Dach vor tau Jahren (erst gefragt, wenn ein Dart heute nicht steht)
         for (let k = 0; k < own.length; k++) {
             const d = own[k];
             if (d.gelichtet) continue; // die Lichtung nahm ihn nach dem Wuchs (`planForestCell`)
             const a = S ? +S.has(d) : forestSchicht(d, gx, gz, geboren, pk);
             if (a === 1) out.push(d);
-            else if (a > 0)
-                out.push(Object.assign({}, d, { s: Math.max(d.s * a, FOREST_PACK.groesse[0]), T: d.T * a, alter: a }));
+            else if (a > 0) out.push(Object.assign({}, d, { s: Math.max(d.s * a, G0), T: d.T * a, alter: a }));
+            else if (!S) {
+                const K = forestErtragKurve(d.sp);
+                const sv = K ? K.R(K.alter(d.s) - FOREST_ERTRAG.tau) : 0;
+                if (!(sv >= G0)) continue;
+                if (!V) V = forestDachFenster(gx, gz, (cx, cz) => forestVorher(geboren(cx, cz)), pk);
+                if (V.has(forestVorher(own)[k])) out.push(Object.assign({}, d, { sp: "baum_totholz", s: sv, T: 0 }));
+            }
         }
         return out;
+    }
+    // DIE GEBORENEN EINER ZELLE VOR tau JAHREN (FOREST_ERTRAG): dieselben Darts — Ort, Vorrang, Schluss — mit der Krone ihrer Art
+    // bei A − tau (T · R(A − tau) / R(A), isometrisch wie T = Krone · s), je Feld der Geborenen EINMAL (rein je Feld-Objekt).
+    // Der Mammut (außerhalb der Tafel) trägt seine Krone unverändert.
+    const _vorherMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function forestVorher(arr) {
+        let v = _vorherMemo ? _vorherMemo.get(arr) : undefined;
+        if (v) return v;
+        const tau = FOREST_ERTRAG.tau;
+        v = new Array(arr.length);
+        for (let i = 0; i < arr.length; i++) {
+            const d = arr[i];
+            const K = forestErtragKurve(d.sp);
+            const f = K ? K.R(K.alter(d.s) - tau) / d.s : 1;
+            v[i] = { x: d.x, z: d.z, s: d.s * f, T: d.T * f, prio: d.prio, schluss: d.schluss, gelichtet: d.gelichtet };
+        }
+        if (_vorherMemo) _vorherMemo.set(arr, v);
+        return v;
     }
 
     // DIE KAMM-KRONE (ferne.K3, w10-ferne): die Bäume DESSELBEN Bestands (`planForestCell` → `forestStehende`), deren Krone über
@@ -3834,8 +4064,9 @@
     //   DAS BAND: die Zone des Kamms je Auge (± tiefeM um den Punkt des höchsten Winkels, der Kamm in [dVon, dBis]), darin, wo ein
     //     Baum der Höhe hMax den Kamm erreicht (θ(d) + hMax/d ≥ Θ) — im Schritt der Zelle, je Probe die Zelle und quer ihre
     //     Nachbarn bis zur halben Azimut-Breite;
-    //   DER BESTAND der Band-Zellen: `geboren(cx, cz)` (der Plan des Rufers, sein Gedächtnis) und das EINE Urteil der
-    //     Kronen-Schüchternheit (`forestStehende`, Packung pk);
+    //   DER BESTAND der Band-Zellen: `stehende(cx, cz)` des Rufers — die Kronen des Dachs, die das EINE Urteil der
+    //     Kronen-Schüchternheit stehen lässt (`forestStehende` nurDach über `planForestCell`, sein Gedächtnis), je Baum
+    //     x, z, sp, s, T, surfaceY;
     //   DER UMRISS: je stehendem Dart die Krone seiner Art (`art(sp)` → { h: Wipfel-Höhe der Größe 1 in m, ansatz: Kronen-Ansatz
     //     als Anteil der Höhe, nadel }) × seine Größe s, ihr Radius T des Plans; er bleibt, wenn sein Wipfel für ein Auge über
     //     Θ − `saumM`/d steht (er trägt den Umriss gegen den Himmel).
@@ -3921,7 +4152,7 @@
         const aus = [];
         const AP = new Map();
         for (const [cx, cz] of zellen.values()) {
-            const stehen = forestStehende(cx, cz, o.geboren, o.pk, true);
+            const stehen = o.stehende(cx, cz);
             for (let j = 0; j < stehen.length; j++) {
                 const t = stehen[j];
                 let p = AP.get(t.sp);
@@ -4073,10 +4304,10 @@
             }
             // Nur die Weide-Nische (baum_erle) steht im nassen Saum; der Rest würde versaufen.
             if (sp !== "baum_erle" && above <= 1.2) continue;
-            // GRÖSSE + optional Mammut via phyto-core Helper.
-            // RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
+            // GRÖSSE + optional Mammut via phyto-core Helper: die Ertragstafel der Art in der Phase ihres Flecks (der Lebenslauf
+            // des Bestands, FOREST_ERTRAG). RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
             // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
-            let s = forestTreeSize(rng, sd);
+            let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
             let T = (F.crown[sp] || 4.0) * s; // Auto-Arten ohne Kronen-Eintrag → generischer 4-m-Radius
             // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
             if (sp !== "baum_erle") {
@@ -4690,9 +4921,9 @@
     // der Grundrichtung θ0, die Front-Linie quer gebogen), die mit dem Höhenwind `zugMS` windab ziehen: was an A regnet,
     // regnet am Ort d windab nach d / zugMS. Die Front-Stärke (0…1) wählt die Zeile der Tafel WX_GESETZ — sturm · regen ·
     // bewoelkt über den `stufen`, darunter nebel, wo die Feuchte (eine Welle von `feuchteM`) über `stufen.nebel` steht, sonst
-    // klar. Gerechnet über 300 Saaten × 400 Orte: klar 27 % · nebel 15 % · bewoelkt 21 % · regen 25 % · sturm 13 %; über
-    // 20 min an zwei Orten 3 km windab regnet es an A bei trockenem B in 23–40 % der Zeit (403 Saaten, kein Fenster unter
-    // 20 %). zugMS: der Zug der Fronten im Höhenwind (850 hPa, 30–50 km/h). `sturmMS` ist der Wind am Ort in m/s bei U = 1
+    // klar. Die Front-Stärke ist der Durchzug der Lage (`WETTER_LAGE`), die drei Wellen ihre Textur. Gerechnet über 300 Saaten
+    // × 40 Orte: klar 27 % · nebel 16 % · bewoelkt 19 % · regen 33 % · sturm 5 % (nass 37,8 % = die Quote der Heimat); an zwei
+    // Orten 3 km windab regnet es an A bei trockenem B in 8,6 % der Zeit (die Kante zieht 273 s; Regen dekorreliert über 50–110 km). zugMS: der Zug der Fronten im Höhenwind (850 hPa, 30–50 km/h). `sturmMS` ist der Wind am Ort in m/s bei U = 1
     // (der Wind-Kanal der Sturm-Zeile, Böe 1): Beaufort 9–10 (20,8–28,4 m/s). Leser: die Welt (`_windAt`, `_wetterAmOrt`,
     // der Wetter-Zug) und das Labor (worlds/terrain, das Wetterspiel).
     var WIND_FELD = Object.freeze({
@@ -4706,6 +4937,220 @@
             stufen: Object.freeze({ sturm: 0.79, regen: 0.6, bewoelkt: 0.43, nebel: 0.72 }),
         }),
     });
+    // DIE LAGE (planet.wetter.lagen#2): das Wetter am Ort ist ein DURCHZUG — die Zyklonen-Familie der Polarfront (Bjerknes &
+    // Solberg 1922) zieht mit `zugMS` längs der Grundrichtung, ein Zyklus dauert `zyklusS` (40 Takte des Zugs à 120 s = 1⅓ Spieltage;
+    // die Großwetterlage hält ≥ 3 Tage, am häufigsten 3: Hess & Brezowsky 1952, Gerstengarbe & Werner 2010, PIK-Report 119 — in der
+    // Raffung der Welt ein Durchzug je Lage). EINE Phase ζ ∈ [0, 1) des Durchzugs am Ort (in der Zeit-Folge am Ort) trägt alles:
+    //   die Front-Stärke g(ζ) ist die `folge` der Abschnitte [Beginn ζ, Stärke, Textur]: Hoch (Schönwetter-Cumulus) · Aufzug —
+    //     die Decke steigt aus dem Cirrus (klar) zum Altostratus (bewoelkt), Regen < 6 h nach dem Altostratus (PSU Meteo 3) · der
+    //     Landregen des Nimbostratus an der Warmfront (10 Takte) · Warmsektor (die Decke ohne Regen) · Kaltfront (sturm, dann
+    //     regen) · zwei Nebentröge (der Schauer der Rückseite) · die Rückseite klart auf → Hoch; die Kanten `kante` glatt.
+    //     Nass sind 15 von 40 Takten = 37,5 % — die Quote der Heimat (gelaende-core `NIEDERSCHLAG`: 547,5 / (547,5 + 900) =
+    //     37,8 %; `regenQuote` ist der Anteil der nassen Zeit, das Δ des Planeten verschiebt das Quantil dieser Verteilung);
+    //   der Druck p(ζ) = `druck.p0` − `druck.hub` · cos 2π(ζ − `druck.tief`) − `druck.trog` je Nebentrog (hPa): er fällt durch
+    //     Aufzug, Landregen und Warmsektor, das Tief liegt an der Kaltfront, dahinter steigt er, jeder Trog ist eine Senke (ein
+    //     Durchzug 15–30 hPa; vor jeder Front und jedem Trog fällt er — Bjerknes & Solberg);
+    //   die Drehung ψ(ζ) = `drehGrad` · sin 2π(ζ − `drehMitte`) um die Grundrichtung: der Wind krimpt (dreht links) im Hoch vor
+    //     der Warmfront und dreht RECHTS durch Warmfront, Kaltfront und Trog (Nordhalbkugel, Süd → Nordwest ≈ 135–160°; eine
+    //     Kaltfront dreht z. B. 225° → 290°) — die Richtung der Welt (`windRichtung`) liest ψ an ihrem Anker (0, 0): die Welt
+    //     trägt EINE Wind-Richtung (der Wind-Satz der Shader), die Lage ist größer als ihr Nahfeld (λ = zugMS · zyklusS = 52,8 km).
+    // Die drei Wellen der Front (`wellen`) sind die Textur IN der Lage (Regen-Bänder, Schauer-Zellen; Houze et al. 1976), mit dem
+    // Gewicht `textur` je Abschnitt (0 im Hoch: die Cumulus-Felder, 1 in der Front: stratiform glatt). Leser: `wetterAt`,
+    // `windRichtung`, `windWeg`, `frontVerteilung`; die Linse: gate:wetter-wache (D) DURCHZUG.
+    var WETTER_LAGE = Object.freeze({
+        zyklusS: 4800,
+        folge: Object.freeze([
+            Object.freeze([0, 0.3, 0]), // Hoch
+            Object.freeze([0.225, 0.52, 1]), // Aufzug: Altostratus
+            Object.freeze([0.3, 0.7, 1]), // Warmfront: Landregen
+            Object.freeze([0.55, 0.52, 1]), // Warmsektor
+            Object.freeze([0.575, 0.9, 1]), // Kaltfront: Sturm
+            Object.freeze([0.625, 0.7, 1]), // Kaltfront: Regen
+            Object.freeze([0.65, 0.52, 1]), // Rückseite
+            Object.freeze([0.675, 0.7, 1]), // Nebentrog
+            Object.freeze([0.7, 0.52, 1]), // Rückseite
+            Object.freeze([0.725, 0.7, 1]), // Nebentrog
+            Object.freeze([0.75, 0.4, 0]), // Rückseite: Cumulus, es klart auf
+            Object.freeze([0.8, 0.3, 0]), // Hoch
+        ]),
+        kante: 0.004,
+        textur: Object.freeze([0.18, 0.04]),
+        druck: Object.freeze({ p0: 1013, hub: 12, tief: 0.62, trog: 3, trogBreite: 0.03, trogVersatz: 0.0125 }),
+        drehGrad: 80,
+        drehMitte: 0.4875,
+        drehGlieder: 9,
+        taktS: 120,
+        stau: Object.freeze({ abschnitt: 2, staerke: 0.9, mu: -5, beta: 3, bis: 16 }),
+        block: Object.freeze({
+            start: 0.05,
+            halt: 0.6,
+            bis: 5,
+            trocken: 0.5,
+            waerme: Object.freeze({ kelvin: 8, aufS: 7200, abS: 3600, lagen: 10 }),
+        }),
+    });
+    function lageGlatt(a, b, v) {
+        if (v <= a) return 0;
+        if (v >= b) return 1;
+        var u = (v - a) / (b - a);
+        return u * u * (3 - 2 * u);
+    }
+    function lageBuckel(m, b, v) {
+        var d = Math.abs(v - m) / b;
+        return d >= 1 ? 0 : (1 - d * d) * (1 - d * d);
+    }
+    // die Front-Stärke der Lage g(ζ) und das Gewicht der Textur A(ζ) in `o`: der Abschnitt, in dem ζ liegt, an seinem Beginn
+    // glatt (±`kante`) aus dem vorigen (Leser: `wetterAt`, `frontVerteilung`)
+    function lageProfil(ze, o) {
+        var L = WETTER_LAGE,
+            F = L.folge,
+            n = F.length,
+            i = n - 1;
+        for (var j = 1; j < n; j++)
+            if (ze < F[j][0]) {
+                i = j - 1;
+                break;
+            }
+        var nach = i + 1 < n ? F[i + 1] : null,
+            vor = F[(i + n - 1) % n],
+            g = F[i][1],
+            a = L.textur[F[i][2]],
+            u;
+        if (ze < F[i][0] + L.kante && i > 0) {
+            u = lageGlatt(F[i][0] - L.kante, F[i][0] + L.kante, ze);
+            g = vor[1] + (g - vor[1]) * u;
+            a = L.textur[vor[2]] + (a - L.textur[vor[2]]) * u;
+        } else if (nach && ze > nach[0] - L.kante) {
+            u = lageGlatt(nach[0] - L.kante, nach[0] + L.kante, ze);
+            g += (nach[1] - g) * u;
+            a += (L.textur[nach[2]] - a) * u;
+        }
+        o.g = g;
+        o.a = a;
+        return o;
+    }
+    // DER STARKREGEN DER LAGE (planet.wetter.extreme#1): die quasi-stationäre Front — je Lage n kommt die Warmfront pünktlich
+    // und steht dann E_n Takte am Ort: sie regnet in der Stärke `stau.staerke` (die Zeile sturm: 10 mm je Stunde der Welt-Uhr,
+    // gelaende-core PEGEL), Warmsektor, Kaltfront und Rückseite folgen um E_n Takte später, das Hoch danach ist um sie kürzer (der
+    // Takt der Lagen bleibt: die Phase ist eine Funktion von Saat, Ort und Zeit, kein Kalender). E_n = ⌊μ + β · G_n⌋ Takte,
+    // 0 ≤ E_n ≤ `bis` (das Hoch trägt 17 Takte), G_n = −ln(−ln u_n) gumbelverteilt, u_n aus der Saat und n (FNV-1a über saat +
+    // "-stau", mit n · φ·2³² gemischt, der Avalanche von MurmurHash3): die Extremwert-Verteilung der Maxima (Gumbel 1958). Band:
+    // KOSTRA-DWD 2020 (Dauerstufe 24 h, Wiederkehr 100 a: 87–105 mm in Mitteleuropa) — eine Strecke trägt ≥ 100 mm im Mittel
+    // einmal in rund 100 Jahren (1,1 % der Jahre, 200 Saaten × 100 Jahre), das gewöhnliche Jahr nicht (Median 44 mm). `o.ze` die
+    // gestaute Phase, `o.kern` das Gewicht des Kerns (glatt über ±`kante`). Die Drehung am Anker (`windRichtung`, `windWeg`
+    // geschlossen) läuft an ihrer Uhr weiter und kennt den Stau nicht. Leser: `wetterAt` (Zeile, Front, Druck), `frontVerteilung`;
+    // die Linse: gate:wetter-wache (X) STARKREGEN.
+    // der Zufall der Lage n im Strom `strom` der Saat, gleichverteilt in (0, 1): FNV-1a über saat + strom, mit n · φ·2³² gemischt,
+    // der Avalanche von MurmurHash3 (Leser: `lageStauTakte`, `lageBlockLaenge`)
+    function lageZufall(saat, strom, n) {
+        var h = saatFnv(saat + strom) ^ Math.imul(n, 0x9e3779b9);
+        h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+        return (((h ^ (h >>> 16)) >>> 0) + 0.5) / 4294967296;
+    }
+    var _stauMerk = { saat: null, n: 0, e: 0 };
+    function lageStauTakte(saat, n) {
+        if (_stauMerk.saat === saat && _stauMerk.n === n) return _stauMerk.e;
+        var S = WETTER_LAGE.stau,
+            u = lageZufall(saat, "-stau", n),
+            e = Math.max(0, Math.min(S.bis, Math.floor(S.mu + S.beta * -Math.log(-Math.log(u)))));
+        _stauMerk.saat = saat;
+        _stauMerk.n = n;
+        _stauMerk.e = e;
+        return e;
+    }
+    function lageStau(zr, e, o) {
+        var L = WETTER_LAGE,
+            F = L.folge,
+            A = F[1][0],
+            uL = F[L.stau.abschnitt][0] - A,
+            uH = F[F.length - 1][0] - A,
+            d = (e * L.taktS) / L.zyklusS,
+            u = zr - A;
+        u -= Math.floor(u);
+        var v = u < uL ? u : u < uL + d ? uL : u < uH + d ? u - d : uH + ((u - uH - d) * (1 - uH)) / (1 - uH - d);
+        o.ze = A + v - Math.floor(A + v);
+        o.kern =
+            d > 0 ? lageGlatt(uL - L.kante, uL + L.kante, u) - lageGlatt(uL + d - L.kante, uL + d + L.kante, u) : 0;
+        return o;
+    }
+    // die Lage n eines Orts (der Aufzug der `folge` zählt sie: mit ihm beginnt die nächste)
+    function lageNummer(zr) {
+        return Math.floor(zr - WETTER_LAGE.folge[1][0]);
+    }
+    // DIE BLOCKIERLAGE (planet.wetter.extreme#2): das Hoch, das steht — je Lage n beginnt mit `block.start` ein Block, der die
+    // Zyklonen-Familie um sich lenkt; er hält L_n Lagen (L_n = 1 + ⌊ln u′ / ln `halt`⌋, geometrisch: jede Lage hält er weiter mit
+    // `halt`, höchstens `bis`), u′ = u_n ÷ start aus dem Strom "-block" der Saat (`lageZufall`). In jeder blockierten Lage steht
+    // am Ort das Hoch der `folge` statt Aufzug, Front und Rückseite (kein Stau), ohne die Cumulus-Textur (die Absinkung der
+    // Luftmasse), und die Luft trocknet: die Feuchte fällt auf 1 − `trocken` (die absinkende Luft erwärmt sich, ihr
+    // Sättigungsdruck verdoppelt sich je ~10 K — Clausius-Clapeyron —, die relative Feuchte halbiert sich: kein Nebel im Block).
+    // Band: ein Block ist ein quasi-stationäres Hoch von ≥ 5 Tagen, er hält bis zu einem Monat (Tibaldi & Molteni 1990;
+    // Barriopedro et al. 2006); die Hitzewelle des Sommers hält 4–5 Tage (kurz) bis 12–26 Tage (beständig; ERA5, Weather Clim.
+    // Dyn. 6, 769, 2025), ihr Maß ist die Dauer ≥ 6 Tage (WSDI, Zhang et al. 2011). Ein Block deckt mit Hoch davor bis zu
+    // `bis` · 40 + 17 Takte (7,2 Spieltage). Leser: `wetterAt` (Zeile, Front, Feuchte, Druck), `frontVerteilung`; die Linse:
+    // gate:wetter-wache (H) HITZE.
+    function lageBlockLaenge(saat, n) {
+        var B = WETTER_LAGE.block,
+            u = lageZufall(saat, "-block", n);
+        return u >= B.start ? 0 : Math.min(B.bis, 1 + Math.floor(Math.log(u / B.start) / Math.log(B.halt)));
+    }
+    // ob die Lage n blockiert ist (0 · 1): ein Block, der in einer der `bis` Lagen davor begann, hält noch
+    function lageBlockiert(saat, n) {
+        for (var m = n; m > n - WETTER_LAGE.block.bis; m--) if (lageBlockLaenge(saat, m) > n - m) return 1;
+        return 0;
+    }
+    // DIE WÄRME DES BLOCKS (planet.wetter.extreme#2, K über dem Wetter des Worts): die Luftmasse unter dem Block sammelt Wärme
+    // über Tage — die Advektion, die absinkende Luft, der trocknende Boden, die Restschicht der Nacht trägt sie in den nächsten
+    // Tag (Miralles et al. 2014, Nature Geoscience 7, 345: „progressive accumulation of heat over several days“): W(τ) =
+    // `kelvin` · (1 − e^(−τ / `aufS`)), τ die Zeit seit dem Beginn des Blocks; nach seinem Ende räumt die Front die Luftmasse
+    // aus, W klingt mit e^(−τ′ / `abS`) ab. Gerechnet als Relaxation über die `lagen` Lagen davor (dW/dt = (K·Block − W) / τ, je Lage
+    // geschlossen; was vor ihnen lag, trägt höchstens e^(−lagen · zyklusS / aufS) = 0,13 % von K). Band: die Hitzewelle steht ≥ 5 K über dem Normal (HWDI,
+    // Frich et al. 2002); 2003 trugen Frankreich, die Schweiz, Norditalien und Süddeutschland in allen drei Sommermonaten
+    // Anomalien über 5 K (STARDEX), Auxerre acht Tage in Folge über 40 °C. `aufS` 2 Spieltage, `abS` 1 Spieltag (die Kaltfront
+    // nach dem Block). Leser: gelaende-core `temperaturAus` über die Welt (`_temperaturAt`, `_bewohnerTracht`).
+    var _waermeL = [];
+    function lageWaerme(saat, x, z, t) {
+        var ws = windSaat(saat),
+            zr = lageZr(ws, frontWeg(ws, x, z, t)),
+            L = WETTER_LAGE,
+            B = L.block,
+            W = B.waerme,
+            n = lageNummer(zr),
+            u = zr - L.folge[1][0] - n,
+            m0 = n - W.lagen,
+            l = _waermeL;
+        // die Längen der Blöcke, die in den `lagen` davor (und `bis` dahinter) begannen — EIN Zug durch den Strom
+        for (var m = m0 - B.bis + 1; m <= n; m++) l[m - m0 + B.bis - 1] = lageBlockLaenge(saat, m);
+        var w = 0;
+        for (m = m0; m <= n; m++) {
+            var blockiert = 0;
+            for (var d = 0; d < B.bis && !blockiert; d++) if (l[m - d - m0 + B.bis - 1] > d) blockiert = 1;
+            var dt = (m === n ? u : 1) * L.zyklusS;
+            w = blockiert ? W.kelvin + (w - W.kelvin) * Math.exp(-dt / W.aufS) : w * Math.exp(-dt / W.abS);
+        }
+        return w;
+    }
+    // das Gewicht des Blocks an der Phase zr (0…1), an den Grenzen der Lage glatt (±`kante`) zur Nachbar-Lage
+    function lageBlock(saat, zr) {
+        var n = lageNummer(zr),
+            u = zr - WETTER_LAGE.folge[1][0] - n,
+            k = WETTER_LAGE.kante,
+            b = lageBlockiert(saat, n);
+        if (u < k) b += (lageBlockiert(saat, n - 1) - b) * (1 - lageGlatt(-k, k, u));
+        else if (u > 1 - k) b += (lageBlockiert(saat, n + 1) - b) * lageGlatt(1 - k, 1 + k, u);
+        return b;
+    }
+    // der Druck der Lage an ihrer Phase (hPa): jeder Anstieg der `folge` hinter dem Tief ist ein Nebentrog, seine Senke liegt
+    // `trogVersatz` hinter seinem Beginn (Leser: `wetterAt`)
+    function lageDruck(ze) {
+        var D = WETTER_LAGE.druck,
+            F = WETTER_LAGE.folge,
+            p = D.p0 - D.hub * Math.cos(2 * Math.PI * (ze - D.tief));
+        for (var i = 0; i < F.length; i++)
+            if (i >= 1 && F[i][1] > F[i - 1][1] && F[i][0] > D.tief)
+                p -= D.trog * lageBuckel(F[i][0] + D.trogVersatz, D.trogBreite, ze);
+        return p;
+    }
     function saatFnv(s) {
         var h = 2166136261 >>> 0;
         for (var i = 0; i < s.length; i++) h = ((h ^ s.charCodeAt(i)) * 16777619) >>> 0;
@@ -4727,7 +5172,16 @@
             wellen: WIND_FELD.front.wellen.map(lcg),
             biege: lcg(),
             feuchte: lcg(),
+            lage: lcg(),
         };
+        // die Drehung der Lage an der Uhr: ψ(t) = drehGrad · sin(ω·t + phase), ζ am Anker (0, 0) wächst mit t ÷ zyklusS
+        // rechts dreht der Wind, wenn θ fällt (Spiel: x Ost, z Süd — von Süd nach Ost ist links herum): ψ trägt das Minus
+        w.dreh = (-WETTER_LAGE.drehGrad * Math.PI) / 180;
+        w.drehW = (2 * Math.PI) / WETTER_LAGE.zyklusS;
+        w.drehPh =
+            w.lage -
+            2 * Math.PI * WETTER_LAGE.drehMitte -
+            (2 * Math.PI * WIND_FELD.front.biegeM * Math.sin(w.biege)) / (WIND_FELD.front.zugMS * WETTER_LAGE.zyklusS);
         _windSaatMerk.saat = saat;
         _windSaatMerk.w = w;
         return w;
@@ -4735,7 +5189,11 @@
     function windRichtung(saat, t) {
         var w = windSaat(saat);
         var tt = Number.isFinite(t) ? t : 0;
-        var theta = w.t0 + 0.5 * Math.sin(tt * 0.009 + w.p1) + 0.22 * Math.sin(tt * 0.0257 + w.p2);
+        var theta =
+            w.t0 +
+            0.5 * Math.sin(tt * 0.009 + w.p1) +
+            0.22 * Math.sin(tt * 0.0257 + w.p2) +
+            w.dreh * Math.sin(w.drehW * tt + w.drehPh); // die Drehung der Lage (WETTER_LAGE) an ihrem Anker
         return { x: Math.sin(theta), z: Math.cos(theta) };
     }
     // Die Grundrichtung θ0 als Vektor: wohin die Fronten ziehen (das Zeit-Mittel des Mäanders)
@@ -4746,26 +5204,61 @@
     // DIE VERTEILUNG DES WETTERS AM ORT (Reise, rein additiv — ohne `ort` bewegt sich kein Wert): `ort` ist das Δ des Planeten
     // zum Anker (gelaende-core `ortGesetz(teil).wetter`: `regenQuote` der Anteil der nassen Zeit, `sturmQuote` der des Sturms).
     // Die Stufe am Ort ist die Stufe der Heimat plus der Weg des Quantils der Front: Q(1 − Anteil − Δ) − Q(1 − Anteil), der Anteil
-    // aus derselben Verteilung gelesen (die drei Wellen mit unabhängiger Phase, 48³ Punkte, einmal je Faden) — am Anker ist der
+    // aus derselben Verteilung gelesen (die Lage über 96 Phasen × die drei Wellen ihrer Textur, je 16 Phasen, einmal je Faden) — am Anker ist der
     // Weg Q(x) − Q(x) = 0. Gemerkt je Δ-Objekt. Leser: `wetterAt`.
     var _frontV = null;
     function frontVerteilung() {
         if (_frontV) return _frontV;
+        // die Verteilung der Front-Stärke der Lage: Phase ζ (NZ Schritte) × die drei Wellen der Textur (je N Phasen) — dieselbe
+        // Rechnung wie `wetterAt` (lageProfil + Textur)
         var W = WIND_FELD.front.wellen,
-            N = 48,
+            N = 16,
+            NZ = 96,
             sw = 0;
         for (var i = 0; i < W.length; i++) sw += W[i][1];
-        var v = new Float64Array(N * N * N),
+        var tex = new Float64Array(N * N * N),
             k = 0;
         for (var a = 0; a < N; a++)
             for (var b = 0; b < N; b++)
-                for (var c = 0; c < N; c++) {
-                    var f =
-                        W[0][1] * Math.sin((2 * Math.PI * (a + 0.5)) / N) +
-                        W[1][1] * Math.sin((2 * Math.PI * (b + 0.5)) / N) +
-                        W[2][1] * Math.sin((2 * Math.PI * (c + 0.5)) / N);
-                    v[k++] = 0.5 + (0.5 * f) / sw;
-                }
+                for (var c = 0; c < N; c++)
+                    tex[k++] =
+                        (W[0][1] * Math.sin((2 * Math.PI * (a + 0.5)) / N) +
+                            W[1][1] * Math.sin((2 * Math.PI * (b + 0.5)) / N) +
+                            W[2][1] * Math.sin((2 * Math.PI * (c + 0.5)) / N)) /
+                        sw;
+        // der Stau der Front (`lageStau`): jeder Textur-Probe ihr E aus der Gumbel-Regel am Quantil (j + ½)·φ mod 1 (φ der
+        // goldene Schnitt: Textur und Stau unabhängig)
+        var S = WETTER_LAGE.stau,
+            E = new Uint8Array(tex.length);
+        for (var j = 0; j < tex.length; j++) {
+            var uq = ((j + 0.5) * 0.6180339887498949) % 1;
+            E[j] = Math.max(0, Math.min(S.bis, Math.floor(S.mu + S.beta * -Math.log(-Math.log(uq)))));
+        }
+        var v = new Float64Array(NZ * tex.length),
+            pr = { g: 0, a: 0 },
+            so = { ze: 0, kern: 0 },
+            gE = new Float64Array(S.bis + 1),
+            aE = new Float64Array(S.bis + 1);
+        k = 0;
+        for (var z = 0; z < NZ; z++) {
+            for (var e = 0; e <= S.bis; e++) {
+                lageStau((z + 0.5) / NZ, e, so);
+                lageProfil(so.ze, pr);
+                gE[e] = pr.g + so.kern * (S.staerke - pr.g);
+                aE[e] = pr.a;
+            }
+            for (j = 0; j < tex.length; j++) v[k++] = gE[E[j]] + aE[E[j]] * tex[j];
+        }
+        // der Block (`lageBlock`): die Lage n ist blockiert, wenn einer der `bis` Starts davor noch hält — P = 1 − Π (1 − start ·
+        // haltᵈ), d < bis; seine Front ist das Hoch der `folge` ohne Textur (der Anteil P der Proben)
+        var B = WETTER_LAGE.block,
+            frei = 1;
+        for (var d = 0; d < B.bis; d++) frei *= 1 - B.start * Math.pow(B.halt, d);
+        var nB = Math.round(((1 - frei) / frei) * v.length),
+            vb = new Float64Array(v.length + nB);
+        vb.set(v);
+        vb.fill(WETTER_LAGE.folge[0][1], v.length);
+        v = vb;
         v.sort();
         return (_frontV = v);
     }
@@ -4784,12 +5277,25 @@
         if (p <= 0) return -0.01;
         return V[Math.min(V.length - 1, Math.floor(p * V.length))];
     }
+    // DER NEBEL AM ORT (klima-kontinent, rein additiv — ohne `ort` bewegt sich kein Wert): `nebelQuote` ist das Δ des Anteils der
+    // regenfreien Zeit mit Nebel (planet-core `planetKlimaR` o.nebel: Küstenluft, kalter Auftrieb, feuchte Luft). Die Feuchte ist EINE
+    // Welle (gleichverteilte Phase): ihr Anteil über der Stufe s ist 1/2 − asin(2s − 1)/π, die Stufe zum Anteil p ist 1/2 + cos(π·p)/2;
+    // der Weg der Nebel-Stufe ist Stufe(Anteil + Δ) − Stufe(Anteil), am Anker 0.
+    function nebelStufe(p) {
+        if (p >= 1) return -0.01;
+        if (p <= 0) return 1.01;
+        return 0.5 + 0.5 * Math.cos(Math.PI * p);
+    }
     var _wetterVersatzJe = new WeakMap();
     function wetterVersatz(ort) {
         var vs = _wetterVersatzJe.get(ort);
         if (vs) return vs;
         if (!(Number.isFinite(ort.regenQuote) && Number.isFinite(ort.sturmQuote)))
             throw new Error("wetterAt: das Δ des Orts trägt regenQuote oder sturmQuote nicht");
+        if (!Number.isFinite(ort.nebelQuote))
+            throw new Error(
+                "wetterAt: das Δ des Orts trägt nebelQuote nicht (der Nebel liest Meer und Auftrieb des Planeten)"
+            );
         var V = frontVerteilung(),
             st = WIND_FELD.front.stufen;
         var weg = function (stufe, d) {
@@ -4797,41 +5303,315 @@
             var z = Math.min(1, Math.max(0, a + d));
             return frontQuantil(V, 1 - z) - frontQuantil(V, 1 - a);
         };
-        vs = { regen: weg(st.regen, ort.regenQuote), sturm: weg(st.sturm, ort.sturmQuote) };
+        var aN = 0.5 - Math.asin(2 * st.nebel - 1) / Math.PI;
+        var zN = Math.min(1, Math.max(0, aN + ort.nebelQuote));
+        vs = {
+            regen: weg(st.regen, ort.regenQuote),
+            sturm: weg(st.sturm, ort.sturmQuote),
+            nebel: nebelStufe(zN) - nebelStufe(aN),
+        };
         _wetterVersatzJe.set(ort, vs);
         return vs;
+    }
+    // der Weg der Front am Ort (m längs der Grundrichtung, die Front-Linie quer gebogen, mit `zugMS` windab gezogen) und die Phase
+    // der Lage dort in Zyklen (Leser: `wetterAt`, `lageWaerme`)
+    function frontWeg(w, x, z, t) {
+        var F = WIND_FELD.front,
+            dx = Math.sin(w.t0),
+            dz = Math.cos(w.t0),
+            q = x * dz - z * dx;
+        return x * dx + z * dz - F.zugMS * t + F.biegeM * Math.sin((2 * Math.PI * q) / F.querM + w.biege);
+    }
+    function lageZr(w, s) {
+        return w.lage / (2 * Math.PI) - s / (WIND_FELD.front.zugMS * WETTER_LAGE.zyklusS);
     }
     function wetterAt(saat, x, z, t, ort) {
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterAt: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var F = WIND_FELD.front;
         var w = windSaat(saat);
-        var dx = Math.sin(w.t0),
-            dz = Math.cos(w.t0);
-        var q = x * dz - z * dx;
-        var s = x * dx + z * dz - F.zugMS * t + F.biegeM * Math.sin((2 * Math.PI * q) / F.querM + w.biege);
-        var f = 0,
+        var s = frontWeg(w, x, z, t);
+        var b = 0,
             sw = 0;
         for (var i = 0; i < F.wellen.length; i++) {
-            f += F.wellen[i][1] * Math.sin((2 * Math.PI * s) / F.wellen[i][0] + w.wellen[i]);
+            b += F.wellen[i][1] * Math.sin((2 * Math.PI * s) / F.wellen[i][0] + w.wellen[i]);
             sw += F.wellen[i][1];
         }
-        f = 0.5 + (0.5 * f) / sw;
-        var feuchte = 0.5 + 0.5 * Math.sin((2 * Math.PI * s) / F.feuchteM + w.feuchte);
+        // die Lage am Ort (WETTER_LAGE): ihre Phase ζ längs des Zugs, die Front-Stärke g(ζ) und die Textur der drei Wellen darin
+        // — gestaut, wo die Front der Lage steht (`lageStau`)
+        var zr = lageZr(w, s);
+        var st0 = lageStau(zr, lageStauTakte(saat, lageNummer(zr)), _stauAus),
+            ze = st0.ze;
+        var pr = lageProfil(ze, _lageAus);
+        pr.g += st0.kern * (WETTER_LAGE.stau.staerke - pr.g);
+        // der Block (`lageBlock`): das Hoch der `folge` ohne Textur, die Luft trocknet
+        var bl = lageBlock(saat, zr),
+            hoch = WETTER_LAGE.folge[0];
+        pr.g += bl * (hoch[1] - pr.g);
+        pr.a *= 1 - bl;
+        var f = pr.g + (pr.a * b) / sw;
+        var feuchte =
+            (0.5 + 0.5 * Math.sin((2 * Math.PI * s) / F.feuchteM + w.feuchte)) * (1 - bl * WETTER_LAGE.block.trocken);
         var st = F.stufen;
         var stSturm = st.sturm,
-            stRegen = st.regen;
+            stRegen = st.regen,
+            stNebel = st.nebel;
         if (ort) {
             var vs = wetterVersatz(ort);
             stSturm += vs.sturm;
             stRegen += vs.regen;
+            stNebel += vs.nebel;
         }
         var zeile = "klar";
         if (f >= stSturm) zeile = "sturm";
         else if (f >= stRegen) zeile = "regen";
         else if (f >= st.bewoelkt) zeile = "bewoelkt";
-        else if (feuchte >= st.nebel) zeile = "nebel";
-        return { zeile: zeile, front: f, feuchte: feuchte };
+        else if (feuchte >= stNebel) zeile = "nebel";
+        var p = lageDruck(ze);
+        return {
+            zeile: zeile,
+            front: f,
+            feuchte: feuchte,
+            druck: p + bl * (lageDruck(hoch[0]) - p),
+            lage: ze,
+            block: bl,
+        };
+    }
+    var _lageAus = { g: 0, a: 0 },
+        _stauAus = { ze: 0, kern: 0 };
+
+    // DAS WETTER-FELD AM ORT (wetter-am-ort, rein additiv — `wetterAt`, WIND_FELD und jede Zahl davor stehen byte-gleich). Das
+    // Wetter ist kein Wort der Welt, es ist ein FELD: je Ort (x, z) zur Zeit t die fünf Kanäle {fog, sun, grey, wind, rain} der
+    // Front über ihm (`wetterAt`: Saat, Ort, Uhr und das Δ des Planeten `ort` — Lage und Neigung der Achse, planet-core) —
+    // stetig über die Stufen der Front (die Zeile wechselt über ±`kante` der Front-Stärke, in der Mitte jeder Stufe steht ihre
+    // Zeile), der Regen geformt vom Relief (`relief`: der Hang, den der Grundwind hinaufsteigt — Δh über `schrittM` windauf —
+    // hebt ihn um `hub` × Steigung, im Lee sinkt er: Steigungsregen) und gelenkt vom EINGRIFF `ein.hier` {x, z, feld}: das Feld,
+    // das die Region um (x, z) trägt (in der Welt das Wort am Spieler: sein Übergang, sein Wort, ein Wunsch der Welt), gilt voll
+    // bis `hierM[0]` und läuft bis `hierM[1]` in die Natur aus. DIE VERLAGERUNG (same.kopplung.terraform#1): der Regen, den der
+    // Eingriff an p zieht, fehlt an seinem Lee-Partner q = p + `leeM` windab (die Grundrichtung der Saat, `windGrund`, mit der die
+    // Fronten ziehen) zur selben Uhr — Ort für Ort (`wetterZug`): Δ = g(p)·(T − R(p)), T das Wort vom Hang geformt (min(1, ρ·Wort)),
+    // R der Regen der Natur, beide mit dem Relief ρ desselben Orts. Das Wort hält am Ziel an JEDER Uhr (im Kern Regen = T); das Lee
+    // zahlt davon, was es trägt (min(Δ, R(q)); nimmt der Eingriff Regen weg, fällt er im Lee, bis es voll ist: max(Δ, R(q) − 1)) —
+    // den Rest bringt die Front des Worts aus dem Dampf der Säule (Regen ist das Kondensat, nicht das Wasser der Luft: die Säule
+    // trägt auch unter klarem Himmel 10–50 mm niederschlagbares Wasser, AMS Glossary „precipitable water“; WMO 2017, Weather
+    // Modification: ein Eingriff wandelt Dampf, er verlagert Niederschlag). So hält jedes Paar R(p) + R(q) mit = ohne, wo das Lee
+    // den Zug trägt, also jede Stichprobe, die das Lee um leeM windab verschiebt. Am Kern von main 64fcf12e kappte Δ ≤ R(q) das
+    // Ziel selbst: unter trockenem Lee regnete das Wort nicht (die Schale der Werkstatt unter „rainy“ 0, gate:werkstatt-weg).
+    // Bis hier war der Ausgleich EIN Faktor einer Region (c = Σ g·(Wort − Natur) ÷ Σ gL·Natur über 96 Punkte bis 6 600 m, ohne
+    // Relief): der Kern der Region ist eine andere Stichprobe als ihre Summe (die Wellen der Front 6 600 · 4 100 · 2 500 m) — die
+    // Bilanz der Station hielt an 12 von 200 Uhren (Mess-Wiese), und im Kern stand das Wort ohne Relief: kein Hang, den der Spieler
+    // hebt, änderte dort den Regen. Das Relief formt jeden Ort, auch den Eingriff.
+    // `ein.zeilen`: die Zeilen der Welt je Zeile der Front (die Welt spricht aus IHRER Tafel), ohne sie WX_GESETZ.
+    // `ein.hoehe(x, z)`: die Höhe des Gesetzes (ohne sie kein Relief). `aus`: ein Leser, der je Bild hunderte Male fragt, gibt
+    // sein Objekt mit. `profil`: der Wind über der Höhe (Hellmann, neutral geschichtet über offenem Land: u(h) = u(bezugM) ·
+    // (h / bezugM)^alpha, unter `minM` steht der Wert von minM). `maeander`: die Zahlen des Mäanders von `windRichtung` (dort
+    // stehen sie als Literale, byte-treu; gate:wetter-wache prüft d/dt `windWeg` = `windRichtung`). Leser: die Welt
+    // (`_wetterFeldAm`: Wind, Wolke, Rauch, Tracht, Plan) und gate:wetter-wache (O: gleiche Saat → gleiches Feld, Bilanz, Relief).
+    var WETTER_ORT = Object.freeze({
+        kante: 0.04,
+        hierM: Object.freeze([3300, 6600]),
+        leeM: 13200,
+        relief: Object.freeze({ schrittM: 600, hub: 6, min: 0.4, max: 1.8 }),
+        profil: Object.freeze({ bezugM: 10, alpha: 1 / 7, minM: 1 }),
+        maeander: Object.freeze({ a: 0.5, w1: 0.009, b: 0.22, w2: 0.0257, n: 7, m: 5 }),
+    });
+    var WX_KANAELE = Object.freeze(["fog", "sun", "grey", "wind", "rain"]);
+    function wxGlatt(a, b, v) {
+        if (v <= a) return 0;
+        if (v >= b) return 1;
+        var u = (v - a) / (b - a);
+        return u * u * (3 - 2 * u);
+    }
+    // (eine eingefrorene Tafel prüft der Kern einmal — der Wirt reicht je Welt EINE, je Ruf des Felds; eine offene je Ruf)
+    var _wxGeprueft = null;
+    function wxZeilen(Z) {
+        if (Z === _wxGeprueft) return Z;
+        for (var z in WX_GESETZ)
+            for (var i = 0; i < WX_KANAELE.length; i++)
+                if (!(Z[z] && Number.isFinite(Z[z][WX_KANAELE[i]])))
+                    throw new Error("wetterFeldAm: die Zeile " + z + " trägt " + WX_KANAELE[i] + " nicht");
+        var fest = Object.isFrozen(Z);
+        for (var k in WX_GESETZ) fest = fest && Object.isFrozen(Z[k]);
+        if (fest) _wxGeprueft = Z;
+        return Z;
+    }
+    // Die Natur am Ort: die Front (`wetterAt`) stetig über ihre Stufen — klar ↔ nebel über der Feuchte, dann bewoelkt · regen ·
+    // sturm über der Front-Stärke, je Schwelle ±kante weich (die Schwellen des Orts: `wetterVersatz`).
+    function wetterNatur(saat, x, z, t, ort, Z, o) {
+        var w = wetterAt(saat, x, z, t, ort);
+        var st = WIND_FELD.front.stufen,
+            k = WETTER_ORT.kante;
+        var stSturm = st.sturm,
+            stRegen = st.regen,
+            stNebel = st.nebel;
+        if (ort) {
+            var vs = wetterVersatz(ort);
+            stSturm += vs.sturm;
+            stRegen += vs.regen;
+            stNebel += vs.nebel;
+        }
+        var n = wxGlatt(stNebel - k, stNebel + k, w.feuchte);
+        var s1 = wxGlatt(st.bewoelkt - k, st.bewoelkt + k, w.front);
+        var s2 = wxGlatt(stRegen - k, stRegen + k, w.front);
+        var s3 = wxGlatt(stSturm - k, stSturm + k, w.front);
+        for (var i = 0; i < WX_KANAELE.length; i++) {
+            var c = WX_KANAELE[i];
+            var v = Z.klar[c] + (Z.nebel[c] - Z.klar[c]) * n;
+            v += (Z.bewoelkt[c] - v) * s1;
+            v += (Z.regen[c] - v) * s2;
+            v += (Z.sturm[c] - v) * s3;
+            o[c] = v;
+        }
+        o.front = w.front;
+        o.feuchte = w.feuchte;
+        o.zeile = w.zeile;
+        return o;
+    }
+    // Der Steigungsregen am Ort: der Faktor des Regens aus dem Hang windauf (Grundrichtung der Saat)
+    function wetterRelief(saat, x, z, hoehe) {
+        var R = WETTER_ORT.relief,
+            g = windGrund(saat);
+        var h0 = hoehe(x, z),
+            h1 = hoehe(x - g.x * R.schrittM, z - g.z * R.schrittM);
+        if (!(Number.isFinite(h0) && Number.isFinite(h1)))
+            throw new Error("wetterFeldAm: die Höhe am Ort ist endlich (" + h0 + ", " + h1 + ")");
+        var f = 1 + (R.hub * (h0 - h1)) / R.schrittM;
+        return f < R.min ? R.min : f > R.max ? R.max : f;
+    }
+    // DER ZUG DES EINGRIFFS an p (Gewicht g > 0) und sein Lee-Partner q = p + leeM windab: `d` der Zug an p (das Wort hält dort,
+    // g·(T − R(p)), was immer das Lee trägt), `zahlt` der Teil, den das Lee hergibt (sein Regen bleibt in [0, 1]), `rp`/`rq` der
+    // Regen der Natur an p und q (mit Relief, wenn `E.hoehe`), die Kanäle der Natur an p in `_wxP` (Leser: `wetterFeldAm`)
+    var _wxP = {},
+        _wxQ = {},
+        _wxZug = { d: 0, zahlt: 0, rp: 0, rq: 0 };
+    function wetterZug(saat, px, pz, t, ort, Z, E, H, g) {
+        var W = WETTER_ORT,
+            gw = windGrund(saat),
+            qx = px + gw.x * W.leeM,
+            qz = pz + gw.z * W.leeM;
+        var rp = wetterNatur(saat, px, pz, t, ort, Z, _wxP).rain,
+            rq = wetterNatur(saat, qx, qz, t, ort, Z, _wxQ).rain,
+            T = H.feld.rain;
+        if (E.hoehe) {
+            var fp = wetterRelief(saat, px, pz, E.hoehe);
+            rp = Math.min(1, rp * fp);
+            rq = Math.min(1, rq * wetterRelief(saat, qx, qz, E.hoehe));
+            T = Math.min(1, T * fp);
+        }
+        var d = g * (T - rp);
+        _wxZug.d = d;
+        _wxZug.zahlt = d > 0 ? Math.min(d, rq) : Math.max(d, rq - 1);
+        _wxZug.rp = rp;
+        _wxZug.rq = rq;
+        return _wxZug;
+    }
+    function wetterFeldAm(saat, x, z, t, ort, ein, aus) {
+        if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
+            throw new Error("wetterFeldAm: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
+        var E = ein || {},
+            Z = E.zeilen || WX_GESETZ,
+            o = aus || {},
+            H = E.hier,
+            W = WETTER_ORT,
+            g = 0,
+            i,
+            V;
+        if (Z !== WX_GESETZ) wxZeilen(Z);
+        if (H) {
+            if (!(Number.isFinite(H.x) && Number.isFinite(H.z) && H.feld))
+                throw new Error("wetterFeldAm: der Eingriff trägt x, z, feld");
+            for (i = 0; i < WX_KANAELE.length; i++)
+                if (!Number.isFinite(H.feld[WX_KANAELE[i]]))
+                    throw new Error("wetterFeldAm: das Feld des Eingriffs trägt " + WX_KANAELE[i] + " nicht");
+            g = 1 - wxGlatt(W.hierM[0], W.hierM[1], Math.hypot(x - H.x, z - H.z));
+        }
+        o.hier = 0;
+        o.lee = 0;
+        // IM EINGRIFF (g > 0; bis hierM[0] voll): die Kanäle laufen ins Feld des Eingriffs, der Regen ist die Natur am Hang plus der
+        // Zug — im Kern das Wort am Hang, an jeder Uhr (das Lee zahlt, was es trägt, den Rest bringt die Front des Worts)
+        if (g > 0) {
+            V = wetterZug(saat, x, z, t, ort, Z, E, H, g);
+            for (i = 0; i < WX_KANAELE.length; i++) {
+                var c = WX_KANAELE[i];
+                o[c] = _wxP[c] + (H.feld[c] - _wxP[c]) * g;
+            }
+            o.rain = V.rp + V.d;
+            o.front = _wxP.front;
+            o.feuchte = _wxP.feuchte;
+            o.zeile = _wxP.zeile;
+            o.hier = g;
+            return o;
+        }
+        wetterNatur(saat, x, z, t, ort, Z, o);
+        if (E.hoehe) o.rain = Math.min(1, o.rain * wetterRelief(saat, x, z, E.hoehe));
+        if (!H) return o;
+        // IM LEE: der Partner p = (x, z) − leeM windab liegt im Eingriff — hier fehlt, was er zog
+        var gw = windGrund(saat),
+            px = x - gw.x * W.leeM,
+            pz = z - gw.z * W.leeM;
+        var gp = 1 - wxGlatt(W.hierM[0], W.hierM[1], Math.hypot(px - H.x, pz - H.z));
+        if (gp > 0) {
+            V = wetterZug(saat, px, pz, t, ort, Z, E, H, gp);
+            o.lee = o.rain > 0 ? V.zahlt / o.rain : 0;
+            o.rain = V.rq - V.zahlt;
+        }
+        return o;
+    }
+    // DER WEG DES WINDS (wetter-am-ort): ∫ windRichtung(saat, τ) dτ von t0 bis t1 in Metern je m/s — geschlossen (Jacobi–Anger:
+    // e^{i·a·sin φ} = Σ J_n(a)·e^{i·n·φ}, je Glied ein Integral der Uhr, n < maeander.n, m < maeander.m: der Rest < 1e-7 m/s).
+    // Eine reine Funktion von Saat und Uhr, keine Summe über Bilder: die Wolken-Schicht zieht mit dem EINEN Wind (dieselbe
+    // Richtung wie Gras, Krone und Rauch), auf jeder Seite einer Uhr am selben Ort. Leser: die Welt (`_wolkenWeg`).
+    function wxBessel(n, x) {
+        var k = n < 0 ? -n : n,
+            s = 0,
+            f = 1;
+        for (var j = 1; j <= k; j++) f *= j;
+        var term = Math.pow(x / 2, k) / f;
+        for (var i = 0; i < 12; i++) {
+            s += term;
+            term *= -(x * x) / 4 / ((i + 1) * (i + 1 + k));
+        }
+        return n < 0 && k % 2 ? -s : s;
+    }
+    function windWeg(saat, t0, t1) {
+        if (!(Number.isFinite(t0) && Number.isFinite(t1)))
+            throw new Error("windWeg: die Uhr ist endlich (" + t0 + ", " + t1 + ")");
+        var w = windSaat(saat),
+            Mq = WETTER_ORT.maeander,
+            K = WETTER_LAGE.drehGlieder;
+        var re = 0,
+            im = 0,
+            jk = [];
+        for (var q = 1 - K; q < K; q++) jk.push(wxBessel(q, w.dreh));
+        // je Glied n · m · k: der Mäander (a, b) und die Drehung der Lage (w.dreh, w.drehW, w.drehPh), k < drehGlieder
+        // (J_9(80°) < 2e-7: der Rest liegt unter der Wache 1e-5)
+        for (var n = 1 - Mq.n; n < Mq.n; n++) {
+            var jn = wxBessel(n, Mq.a);
+            for (var m = 1 - Mq.m; m < Mq.m; m++) {
+                var jm = jn * wxBessel(m, Mq.b);
+                for (var k = 1 - K; k < K; k++) {
+                    var j = jm * jk[k + K - 1],
+                        om = n * Mq.w1 + m * Mq.w2 + k * w.drehW,
+                        ph = n * w.p1 + m * w.p2 + k * w.drehPh;
+                    if (Math.abs(om) < 1e-12) {
+                        re += j * Math.cos(ph) * (t1 - t0);
+                        im += j * Math.sin(ph) * (t1 - t0);
+                    } else {
+                        re += (j * (Math.sin(om * t1 + ph) - Math.sin(om * t0 + ph))) / om;
+                        im -= (j * (Math.cos(om * t1 + ph) - Math.cos(om * t0 + ph))) / om;
+                    }
+                }
+            }
+        }
+        var c = Math.cos(w.t0),
+            s = Math.sin(w.t0);
+        return { x: s * re + c * im, z: c * re - s * im };
+    }
+    // Der Wind über der Höhe h (m über Grund) als Faktor des Winds am Ort (Hellmann, `profil`)
+    function windProfil(h) {
+        var Pf = WETTER_ORT.profil;
+        if (!Number.isFinite(h)) throw new Error("windProfil: die Höhe ist endlich (" + h + ")");
+        return Math.pow(Math.max(h, Pf.minM) / Pf.bezugM, Pf.alpha);
     }
 
     // ===================== DIE KARTE (W6): der Codec des EINEN Karten-Atlas — rein, THREE-frei =====================
@@ -7029,8 +7809,8 @@
     // (Widerstand ∝ u^(2+B), B ≈ −0,6 für umformende Kronen: Vogel 1989, Vollsinger 2005) — der Sturm biegt, die Brise
     // regt nur das Laub (Flattern ∝ √U). Wie stark ein Glied in SEINER Frequenz schwingt, sagt das Böen-Spektrum: die
     // Turbulenz trägt bei f die Energie S ∝ f^(−5/3) (Kolmogorov, von Kármán), die Antwort ∝ √S — ein gedrungener Stamm
-    // (f0 4 Hz) zittert nicht mit dem Hub der Fichte (0,4 Hz), er folgt der Böe. Die Böe selbst wandert (λ ≈ 164 m,
-    // Periode ≈ 15,7 s) — dieselben Zahlen lesen Gras, Streu und das Ohr der Welt (`AnazhRealm.WIND_BOE`).
+    // (f0 4 Hz) zittert nicht mit dem Hub der Fichte (0,4 Hz), er folgt der Böe. Die Böe selbst wandert mit dem Wind (λ ≈ 164 m,
+    // `boeTempo`: im Sturm 15 m/s, Periode ≈ 11 s) — dieselben Zahlen lesen Gras, Streu und das Ohr der Welt (`AnazhRealm.WIND_BOE`).
     // Die Formel rechnet über einer Algebra A (TSL im Welt-Stoff, GLSL-Text im Labor, Zahlen in der Linse — wie
     // `_durchsichtGewicht`): EIN Term, drei Leser.
     var WIND_GESETZ = Object.freeze({
@@ -7040,9 +7820,22 @@
         ast: Object.freeze({ faktor: 2.4, hub: 0.06, heben: 0.03 }), // f_Ast = faktor · f0 · Hub je Hebel · Heben je Hebel
         blatt: Object.freeze({ f: 4.5, ueberAst: 1.5, hub: 0.035 }), // Hz · Abstand zum Ast · Hub (m) bei Sturm
         spektrum: Object.freeze({ fRef: 0.4, exp: 5 / 6 }), // Antwort = min(1, (fRef / f)^exp) — fRef die Fichte, exp = ½ · 5/3
-        boe: Object.freeze({ omega: 0.4, k: 0.0384, amp: 0.45, mitte: 0.7 }), // g = sin(ω·t − k·(x·w))·amp + mitte
+        // g = sin(k·(s(t) − x·w))·amp + mitte — die Böe ist ein Muster, das MIT dem Wind wandert (`boeTempo`, s der Weg des Musters)
+        boe: Object.freeze({ k: 0.0384, amp: 0.45, mitte: 0.7, taylor: 0.9 }),
         dbh: 1.3, // m — die Brusthöhe, in der D gemessen wird
     });
+    // DAS TEMPO DER BÖE (wind-saison, Karte 2 leben.pflanzen.kraft#2): die Böe ist eingefrorene Turbulenz (Taylor 1938, Proc. R.
+    // Soc. A 164: f(x − U_c·t)) — ihr Muster zieht mit der Konvektions-Geschwindigkeit U_c = taylor × dem mittleren Wind über dem
+    // Ort (Böen und Wirbel der Grenzschicht ziehen mit 0,8–1,0 × dem mittleren Wind ihrer Höhe), nie mit einem eigenen ω/k. Der
+    // mittlere Wind ist der Wind-Kanal U des Wetters (0,06 ruhig … 1 Sturm) × der mittleren Böe × WIND_FELD.sturmMS. Bis
+    // wind-saison zog die Böe mit ω/k = 10,4 m/s in jedem Wetter: im Sturm (16 m/s am Ort) kam sie 100 m windab 9,5 s statt
+    // 6,2 s nach (Laufzeit +53 %), in der Ruhe überholte sie den Wind 7-fach. → m/s. Leser: die Welt (`_boeWeg`: der Weg des
+    // Musters, den Gras, Krone, Karte, Tuch, Rauch und Ohr über `_windAt` und `uBoePhase` lesen), das Labor (`baumWindGlsl`).
+    function boeTempo(U) {
+        if (!Number.isFinite(U)) throw new Error("boeTempo: der Wind-Kanal ist endlich (" + U + ")");
+        var B = WIND_GESETZ.boe;
+        return B.taylor * B.mitte * WIND_FELD.sturmMS * Math.max(0, U);
+    }
     // DER FUSS-DURCHMESSER DER GELIEFERTEN GESTALT: der erste Rinden-Strang ist der Stamm, seine Ringe liegen je R1 Ecken
     // hintereinander (die Naht wiederholt die erste Ecke) und steigen; D ist der mittlere doppelte Abstand der Ring-Ecken
     // von ihrer Mitte im Ring nächst der Höhe yT (Vorlagen-Einheiten). null, wenn der Strang keinen Ring trägt.
@@ -7207,6 +8000,84 @@
             y: A.mul(oy, ha),
             z: A.add(A.mul(oz, ha), A.mul(A.mul(nx, w), A.k(-1))),
         };
+    }
+    // DIE PHÄNOLOGIE JE ART (Meisterkarte 2 leben.pflanzen.jahreslauf#2, additiv): jede Art erwacht im Frühling, wenn die WÄRME
+    // ihres Orts ihre Schwelle erreicht — die Grünland-Temperatursumme (GTS, Ernst & Loeper 1976, die Agrarmeteorologie des DWD:
+    // die positiven Tagesmittel ab dem 1. Januar, Januar × 0,5, Februar × 0,75, danach × 1; GTS 200 °C ≈ Vegetationsbeginn) aus der
+    // EINEN Jahres-Welle der Luft des Orts (gelaende-core `temperaturFeld`: Mittel, Amplitude, Gipfel, Verspätung). Die Schwellen
+    // sind die GTS der beobachteten Eintritts-Tage im Bezugs-Klima: das Phänologie-Netz des DWD (Jahresmelder, 1991–2020, Mittel
+    // der Tage: Hasel Blüte 47,1 · Schwarz-Erle Blüte 66,1, Blattentfaltung 105,7 · Hänge-Birke Austrieb 95,8, Blattentfaltung
+    // 105,3, Blüte 108,9 · Rotbuche Blattentfaltung 114,0 · Stiel-Eiche Blattentfaltung 119,9; Hasel Blüte-Ende 76,1, Sofortmelder)
+    // über dem Gebietsmittel Deutschland 1991–2020 (DWD, regional_averages_tm: 9,30 °C, die erste Harmonische 8,85 K, der kälteste
+    // Tag 17,6). Gesetz, keine Tabelle: in einem kälteren Ort steigt die Summe später, und jede Art erwacht später, in der Reihe
+    // ihrer Schwellen (Hasel vor Erle vor Birke vor Buche vor Eiche). `laub` die GTS der Blattentfaltung (die Präsenz des Laubs geht
+    // dort durch 0,5; `austriebKd` die Spanne von 0 bis 1 = 2 × Austrieb → Blattentfaltung der Birke), `bluete` die GTS der Blüte
+    // (`bluehKd` die Dauer der Blüte: Beginn → Ende der Hasel; sie steigt und fällt über je die halbe Dauer). Eine Art ohne Zeile
+    // des Laubs trägt das Laub des `bestand` (die Rotbuche: der Buchenwald ist die natürliche Waldgesellschaft Mitteleuropas,
+    // Ellenberg 1996) — die Hasel meldet das Netz nur in der Blüte; eine Art ohne Zeile der Blüte die Blüte des SAISON_GESETZ.
+    // Der Herbst ist das Licht, nicht die Wärme (der Laubfall folgt der Tageslänge, Delpierre et al. 2009): ihn trägt das
+    // SAISON_GESETZ für jede Art; im Herbst steht die Summe auf ihrem Wert zur Mitte des Sommers.
+    var PHAENO_GESETZ = Object.freeze({
+        kaltTag: 17.6, // der kälteste Tag des Bezugs-Jahrs nach dem 1. Januar (der Anfang der Summe vor der Kälte)
+        gewicht: Object.freeze([
+            [31, 0.5],
+            [59, 0.75],
+        ]), // [bis Tag, Gewicht] — Januar, Februar; danach 1
+        laub: Object.freeze({ baum_erle: 297, baum_birke: 294, baum_buche: 376, baum_eiche: 438 }),
+        bluete: Object.freeze({ busch_hazel: 22, baum_erle: 61, baum_birke: 326 }),
+        bestand: "baum_buche",
+        austriebKd: 153,
+        bluehKd: 79,
+        bluehMax: 0.85, // die volle Blüte (SAISON_GESETZ bl des Frühlings)
+    });
+    // Die Schwellen einer Art: [GTS des Laubs, GTS der Blüte oder −1 (die Blüte des SAISON_GESETZ)]
+    function phaenoArt(art) {
+        const P = PHAENO_GESETZ;
+        const l = P.laub[art];
+        const b = P.bluete[art];
+        return [Number.isFinite(l) ? l : P.laub[P.bestand], Number.isFinite(b) ? b : -1];
+    }
+    // Die GTS zur Welt-Phase `phase` an der Jahres-Welle `welle` { mittel, amp, gipfel, spaet } (gelaende-core `temperaturFeld`:
+    // mittel und jahr) in einem Jahr von `jahrTage` Tagen. `sommer` die Phase der Mitte des Sommers, `winter` die des Winters (die
+    // Phase des Frühlings liegt dazwischen): im Herbst steht die Summe auf ihrem Wert zur Mitte des Sommers. Tagesmittel = Mittel +
+    // die Jahres-Welle (der Tagesgang mittelt sich weg); der 1. Januar liegt `kaltTag` Tage vor dem kältesten Tag der Welle.
+    function gruenSumme(welle, phase, jahrTage, sommer, winter) {
+        const N = jahrTage > 0 ? jahrTage : 365;
+        const ring = (v) => ((v % 1) + 1) % 1;
+        const imFruehling = ring(phase - winter) <= ring(sommer - winter);
+        const bis = imFruehling ? phase : sommer;
+        const kalt = welle.gipfel + welle.spaet / (2 * Math.PI) + 0.5;
+        const jan = kalt - PHAENO_GESETZ.kaltTag / N;
+        const tage = ring(bis - jan) * N;
+        const G = PHAENO_GESETZ.gewicht;
+        let s = 0;
+        for (let d = 0; d < tage; d++) {
+            const dt = Math.min(1, tage - d);
+            const p = jan + (d + 0.5 * dt) / N;
+            const t = welle.mittel + welle.amp * Math.cos(2 * Math.PI * (p - welle.gipfel) - welle.spaet);
+            if (t <= 0) continue;
+            const g = d < G[0][0] ? G[0][1] : d < G[1][0] ? G[1][1] : 1;
+            s += t * g * dt;
+        }
+        return s;
+    }
+    // Das Laub einer Art im Jahr über einer Algebra (WIND_ZAHLEN die CPU, die TSL-Algebra der Stoff): `G` die GTS, `F` die Schwelle
+    // des Laubs, `herbst` das Laub des SAISON_GESETZ im Herbst (im Frühling 1), `w` die kahle Krone (SAISON_GESETZ pr des Winters).
+    function laubImJahr(A, G, F, herbst, w) {
+        const r = A.min(
+            A.max(A.add(A.k(0.5), A.mul(A.add(G, A.mul(F, A.k(-1))), A.k(1 / PHAENO_GESETZ.austriebKd))), A.k(0)),
+            A.k(1)
+        );
+        return A.min(A.add(A.k(w), A.mul(r, A.k(1 - w))), herbst);
+    }
+    // Die Blüte einer Art im Jahr (Schwelle `Fb` ≥ 0): steigt über die halbe Dauer ab der Schwelle, fällt nach der Dauer
+    function bluehImJahr(A, G, Fb) {
+        const P = PHAENO_GESETZ;
+        const h = 2 / P.bluehKd;
+        const d = A.add(G, A.mul(Fb, A.k(-1)));
+        const auf = A.min(A.max(A.mul(d, A.k(h)), A.k(0)), A.k(1));
+        const ab = A.min(A.max(A.mul(A.add(d, A.k(-P.bluehKd)), A.k(h)), A.k(0)), A.k(1));
+        return A.mul(A.mul(auf, A.add(A.k(1), A.mul(ab, A.k(-1)))), A.k(P.bluehMax));
     }
     // DER ACKER UND SEINE FRUCHT (Meisterkarte 2 mensch.nahrung frucht S1 · hand S2, additiv): ein bestellter Acker trägt die Spur
     // der Arbeit und den Wuchs der Kulturpflanze als FUNKTION der Tage seit seiner Saat — kein Zustand, keine Liste. `furche`: die
@@ -7626,7 +8497,15 @@
         forestOktavMittel: forestOktavMittel, // K16: die Blende einer Oktave unter einem Fußabdruck (Wert → Mittel) // K16: Bestandsdichte + Deckung unter einem Fußabdruck (die Fern-Farbe)
         forestNicheWeights: forestNicheWeights,
         forestNische: forestNische,
+        FOREST_STUFE: FOREST_STUFE, // biome-hoehenstufen — das Band der Höhenstufen (DAV, Randalpen)
+        forestStufe: forestStufe, // die Faktoren Laub · Tanne · Kiefer an der Höhenstufe u
         forestTreeSize: forestTreeSize,
+        // der Lebenslauf des Bestands (Bahn mischwald): die Tafeln, die Kurve je Art, die Größe in der Phase, die Phase des Flecks
+        FOREST_ERTRAG: FOREST_ERTRAG,
+        forestErtragKurve: forestErtragKurve,
+        forestErtragGroesse: forestErtragGroesse,
+        forestFleckPhase: forestFleckPhase,
+        forestVorher: forestVorher,
         forestMammutRoll: forestMammutRoll,
         forestSizeAndMammut: forestSizeAndMammut,
         FOREST_TOPOLOGY: FOREST_TOPOLOGY,
@@ -7668,6 +8547,12 @@
         windRichtung: windRichtung, // wetter.K5 — DIE EINE Wind-Richtung (Saat, Zeit)
         windGrund: windGrund, // wetter.K1 — die Grundrichtung, mit der die Fronten ziehen
         wetterAt: wetterAt, // wetter.K1 — DAS Wetter am Ort (Saat, Ort, Zeit) → Zeile von WX_GESETZ
+        WETTER_LAGE: WETTER_LAGE, // planet.wetter.lagen#2 — der Durchzug: Phase, Front-Stärke, Druck, Drehung
+        lageWaerme: lageWaerme, // planet.wetter.extreme#2 — die Wärme der Luftmasse des Blocks (K) an Ort und Uhr
+        WETTER_ORT: WETTER_ORT, // wetter-am-ort — das Maß des Felds am Ort (Kante, Eingriff, Lee, Relief, Profil, Mäander)
+        wetterFeldAm: wetterFeldAm, // wetter-am-ort — DAS Feld am Ort {fog, sun, grey, wind, rain} mit Relief und Eingriff
+        windWeg: windWeg, // wetter-am-ort — ∫ windRichtung dτ geschlossen (der Zug der Wolken-Schicht)
+        windProfil: windProfil, // wetter-am-ort — der Wind über der Höhe (Hellmann) als Faktor des Winds am Ort
         treePhenotype: treePhenotype,
         artPhaenotyp: artPhaenotyp, // K24 — der Phänotyp einer Art: Gesetz ⊕ Phänotyp-Zeile (Wirt, Linsen, treeParams)
         treeParams: treeParams, // K24 — DIE EINE Ableitung Dials → P (Studio, Foundry-Worker)
@@ -7735,6 +8620,7 @@
         kerneVereinen: kerneVereinen, // der EINE Merge der Zweit-Kern-Blöcke (Stufen · Budget · Gestalten)
         budgetErzwingen: budgetErzwingen, // DER Ausgang: faltet auf die Zeile, berichtet vorher/nachher + Bruch
         budgetFrei: budgetFrei, // E8.1: die Dreiecke, die die Zeile frei stellt (`ohneVerband`, vor der Faltung gezählt)
+        boeTempo: boeTempo, // wind-saison — die Böe zieht mit dem Wind (Taylor 1938)
         WIND_GESETZ: WIND_GESETZ, // K19 — das Wind-Gesetz des Baums (f0 = kF·D/H², Stamm < Ast < Blatt, Last ∝ U^vogel)
         stammDurchmesser: stammDurchmesser, // K19 — der Fuß-Durchmesser der gelieferten Gestalt (Ring des Stamm-Strangs)
         windSchlankheit: windSchlankheit, // K19 — δ = D(Brusthöhe) / H der gelieferten Gestalt
@@ -7745,6 +8631,11 @@
         kroneImJahr: kroneImJahr, // w21 — DIE KRONE IM JAHR über einer Algebra (Fern-Krone: Ring, Boden, Kamm, Panorama)
         HALM_JAHR: HALM_JAHR, // w26 — die Gestalt des Halms im Jahr: ab welcher waagrechten Normale er seine Breite trägt
         halmImJahr: halmImJahr, // w26 — DER HALM IM JAHR über einer Algebra (Nah-Wiese, Ferne, Schale, Labor): Länge × ha, Breite bleibt
+        PHAENO_GESETZ: PHAENO_GESETZ, // jahreslauf#2 — die Phänologie je Art: GTS-Schwellen von Laub und Blüte (DWD 1991–2020)
+        phaenoArt: phaenoArt, // jahreslauf#2 — die Schwellen einer Art [Laub, Blüte oder −1]
+        gruenSumme: gruenSumme, // jahreslauf#2 — die Grünland-Temperatursumme zur Phase aus der Jahres-Welle des Orts
+        laubImJahr: laubImJahr, // jahreslauf#2 — das Laub einer Art im Jahr über einer Algebra (CPU, Stoff)
+        bluehImJahr: bluehImJahr, // jahreslauf#2 — die Blüte einer Art im Jahr über einer Algebra (CPU, Stoff)
         ACKER_GESETZ: ACKER_GESETZ, // acker-kette — der bestellte Acker: Furchen des Pflugs, die Kulturpflanze in Reihen, ihr Wuchs je Tag
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)
         ackerTage: ackerTage, // acker-kette — die Tage seit der Saat des Dorfs zur Phase des Jahrs

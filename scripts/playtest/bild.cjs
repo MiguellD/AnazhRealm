@@ -86,17 +86,20 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
         r._weltUhrNimm(st.spielZeit + 45);
         r.tickDayNight(1e6 + 1);
         out.sprungNimmtTag = [+st.timeOfDay.toFixed(6), st.worldMeta ? st.worldMeta.tag - tag0 : 1];
-        // DER NACHT-KNOTEN (w28-nacht-licht): unter ihm steht die Belichtung — ein Viertel seines Lichts belichtet wie er selbst
+        // DER BODEN DES MESSERS (w28-nacht-licht, licht-stetig): unter ihm steht die Belichtung — ein Viertel seines Lichts belichtet
+        // wie er selbst; der Mond im Zenit trägt ihn ganz (`mond` 1), der halbe Mond halb, ohne Mond (am Tag) steht keiner
         const EK = AnazhRealm.BELICHTUNG.nachtKnotenE;
-        const kb = (E) => __weltLicht.belichtung([E, E, E], 6, -0.7, null, AnazhRealm.BELICHTUNG);
-        out.nachtKnoten = [EK, kb(EK), kb(EK / 4)];
+        const kb = (E, mond) => __weltLicht.belichtung([E, E, E], 6, -0.7, null, AnazhRealm.BELICHTUNG, mond);
+        out.nachtKnoten = [EK, kb(EK, 1), kb(EK / 4, 1), kb(EK / 2, 0.5), kb(EK / 8, 0.5), kb(EK / 4, 0), kb(EK / 8, 0)];
         // DIE BILANZ DER NACHT (w28-nacht-bilanz): der Himmel ohne Mond (`_atmoSternenLicht`, E = π · Leuchtdichte) gegen den Vollmond
         // im Zenit — tiefe Nacht (Sonne −40°), das Ende der bürgerlichen Dämmerung (−6°), der Tag (+5°)
         const Mo = AnazhRealm.MOONLIGHT;
         const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         const hE = (grad) => Math.PI * lum(r._atmoSternenLicht(Math.sin((grad * Math.PI) / 180)));
-        out.nachtBilanz = [-40, -6, 5].map((g) => +(hE(g) / (Mo.intensity * lum([Mo.r, Mo.g, Mo.b]))).toFixed(4));
-        out.mondLx = __weltLicht.MOND_LX;
+        const mE = Mo.intensity * lum([Mo.r, Mo.g, Mo.b]);
+        out.nachtBilanz = [-40, -6, 5].map((g) => +(hE(g) / mE).toFixed(4));
+        // … und STETIG in der Sonnenhöhe (licht-stetig): der größte Schritt je 0,1° von −30° bis 10° gegen den Vollmond
+        out.nachtStetig = Math.max(...Array.from({ length: 400 }, (_, i) => Math.abs(hE(-30 + (i + 1) / 10) - hE(-30 + i / 10)) / mE));
         // setDayLength clamped
         r.setDayLength(5);
         out.setDayLength5 = st.dayLengthMinutes === 5;
@@ -115,17 +118,50 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
         // NON_BROADCASTABLE
         out.setTimeOfDayInBlacklist = AnazhRealm.NON_BROADCASTABLE_OPS.has("set_time_of_day");
 
-        // _applyDayNightToScene setzt DirectionalLight-Position + -Farbe/-Intensität: tags die SONNE (oben,
-        // hell, warm), nachts der MOND gegenüber der Sonne — AUCH über dem Horizont, gedämpft + kühl
-        // (ein Licht von unten wüsche die Nacht aus).
+        // _applyDayNightToScene setzt DirectionalLight-Position + -Farbe/-Intensität: das Richtlicht ist der Körper über dem
+        // Horizont — tags die SONNE (oben, hell, warm), nachts der MOND auf seiner Bahn (`_dayNightMoonDirection`), wenn er über
+        // dem Horizont steht (oben, gedämpft, kühl), sonst trägt es nichts (sein Durchlass `_mondDurchlass` ist unter dem Horizont
+        // 0; die Nacht ohne Mond trägt der Himmel, `_atmoSternenLicht`). Die Nächte aus der Zeit des Kosmos (`kosmosZeit`, die
+        // Elongation des Monds gegen die Sonne zur Mitternacht des Tags der Welt): der Vollmond (Elongation nächst π) und der Neumond
+        // (nächst 0) im Monat ab dem Tag der Welt. Bis kosmos-bahn stand der Mond der Sonne gegenüber: jede Mitternacht war Vollmond.
         r.setTimeOfDay(0.5, "human"); // Mittag
         const noonY = st.directionalLight.position.y;
         const noonInt = st.directionalLight.intensity;
-        r.setTimeOfDay(0, "human"); // Mitternacht
-        const dlN = st.directionalLight;
-        const midnightY = dlN.position.y;
-        const midnightCool = dlN.color.b > dlN.color.r; // Mondlicht ist kühl (b > r)
-        out.lightPosFollowsTimeOfDay = noonY > 0 && midnightY > 0 && dlN.intensity < noonInt && midnightCool;
+        const wm = st.worldMeta,
+            tagWelt = wm.tag || 0,
+            KZ = r._kosmosJetzt().K;
+        const elong = (d) => {
+            const e = __weltLicht.kosmosZeit(KZ, d).mond.dLaenge;
+            return Math.abs(e - 2 * Math.PI * Math.round(e / (2 * Math.PI)));
+        };
+        let voll = tagWelt,
+            neu = tagWelt;
+        for (let d = tagWelt; d < tagWelt + 30; d++) {
+            if (elong(d) > elong(voll)) voll = d;
+            if (elong(d) < elong(neu)) neu = d;
+        }
+        const nacht = (d) => {
+            wm.tag = d;
+            r.setTimeOfDay(0, "human"); // Mitternacht
+            const dl = st.directionalLight;
+            return { tag: d, elong: elong(d), mondY: r._mondRichtung().y, y: dl.position.y, int: dl.intensity, kuehl: dl.color.b > dl.color.r };
+        };
+        const V = nacht(voll),
+            N = nacht(neu);
+        wm.tag = tagWelt;
+        r.setTimeOfDay(0, "human");
+        out.lichtNacht = { noonY, noonInt, V, N };
+        out.lightPosFollowsTimeOfDay =
+            noonY > 0 &&
+            V.elong > 0.9 * Math.PI &&
+            V.mondY > 0 &&
+            V.y > 0 &&
+            V.int > 0 &&
+            V.int < noonInt &&
+            V.kuehl &&
+            N.elong < 0.1 * Math.PI &&
+            N.mondY < 0 &&
+            N.int === 0;
 
         // --- b) Sanfte Wetter-Übergänge
         const wxL = globalThis.__phytoCore.WX_LICHT; // K2: der Tint IST die Sonne der Wetter-Zeile, kein zweiter Wert
@@ -181,17 +217,20 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
             S.join(" ")
         );
         const NK = wave6g3Results.nachtKnoten || [];
-        check("der Nacht-Knoten steht (Täter: `__weltLicht.belichtung`)", NK[0] > 0 && NK[1] === NK[2], NK.join(" "));
-        const NB = wave6g3Results.nachtBilanz || [];
-        // die blaue Stunde in der EINEN Skala (licht-eine-skala): die REF (USNO Circular 171) trägt bei −6° 3,01 lx, der Vollmond
-        // `MOND_LX` — der Himmel ohne Mond trägt dort REF ÷ Mond (bis hier: so viel wie der Mond, das Gesetz der gestauchten Nacht)
-        const REF6 = require("../../spec/farbe/tag-ref.json").zeilen.find((z) => z[0] === -6)[1];
-        const blau = REF6 / (wave6g3Results.mondLx || NaN);
         check(
-            "w28-nacht-bilanz: der Mond trägt die Nacht — der Himmel ohne Mond trägt in tiefer Nacht unter 1 % des Vollmonds, die blaue " +
-                "Stunde (−6°) die REF ÷ Vollmond ± 5 %, der Tag unter 0,1 % (Täter: `__weltLicht.nachtHimmel` — das Sternen-Licht als Füllung trug 65 %)",
-            NB[0] >= 0 && NB[0] < 0.01 && Math.abs(NB[1] / blau - 1) < 0.05 && NB[2] >= 0 && NB[2] < 0.001,
-            `Himmel-E / Vollmond-E: Nacht ${NB[0]} · −6° ${NB[1]} (Soll ${blau.toFixed(2)}) · Tag ${NB[2]}`
+            "der Boden des Messers steht mit dem Mond (Täter: `__weltLicht.belichtung`)",
+            NK[0] > 0 && NK[1] === NK[2] && NK[3] === NK[4] && NK[5] !== NK[6],
+            NK.join(" ")
+        );
+        const NB = wave6g3Results.nachtBilanz || [];
+        // die blaue Stunde tragen die Tafeln (licht-stetig): der Himmel ohne Mond trägt bei −6° kein zweites Dämmerlicht — bis hier
+        // 3 lx (die REF bei −6°), linear bis −18° auf 0: bei −12° 1,3 lx statt 0,008, vor −18° sprang das Bild bis 1,89 EV
+        check(
+            "w28-nacht-bilanz, licht-stetig: der Mond trägt die Nacht — der Himmel ohne Mond trägt in tiefer Nacht und bei −6° unter 1 % " +
+                "des Vollmonds, der Tag unter 0,1 %, stetig in der Sonnenhöhe (Täter: `__weltLicht.nachtHimmel` — das Sternen-Licht als " +
+                "Füllung trug 65 %, das Dämmerlicht bei −6° 1 154 %)",
+            NB[0] >= 0 && NB[0] < 0.01 && NB[1] >= 0 && NB[1] < 0.01 && NB[2] >= 0 && NB[2] < 0.001 && wave6g3Results.nachtStetig < 1e-3,
+            `Himmel-E / Vollmond-E: Nacht ${NB[0]} · −6° ${NB[1]} · Tag ${NB[2]} · Schritt je 0,1° ${wave6g3Results.nachtStetig}`
         );
         check("Welle 6.G3.a: setDayLength(5) wirkt", wave6g3Results.setDayLength5);
         check("Welle 6.G3.a: setDayLength clamped >60 auf 60", wave6g3Results.setDayLengthClampedMax);
@@ -202,9 +241,14 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
             wave6g3Results.dslNexusUhrGehalten
         );
         check("Welle 6.G3.a: set_time_of_day in NON_BROADCASTABLE_OPS", wave6g3Results.setTimeOfDayInBlacklist);
+        const LN = wave6g3Results.lichtNacht || {};
+        const nachtText = (n) =>
+            n ? `Tag ${n.tag} (Elongation ${Math.round((n.elong * 180) / Math.PI)}°): Mond ${n.mondY.toFixed(3)}, Licht y ${n.y.toFixed(1)} · ${n.int.toExponential(2)}` : "—";
         check(
-            "Welle 6.G3.a: DirectionalLight folgt timeOfDay (Mittag=Sonne oben/hell, Mitternacht=Mond oben/gedämpft+kühl, V18.377)",
-            wave6g3Results.lightPosFollowsTimeOfDay
+            "Welle 6.G3.a, kosmos-bahn-3: das Richtlicht ist der Körper über dem Horizont (Mittag die Sonne oben/hell; Mitternacht des " +
+                "Vollmonds der Mond oben/gedämpft+kühl, des Neumonds kein Licht — Täter: `_dayNightApplyDirectionalLight`)",
+            wave6g3Results.lightPosFollowsTimeOfDay,
+            `Mittag y ${(LN.noonY || 0).toFixed(1)} · ${(LN.noonInt || 0).toFixed(3)} · Vollmond ${nachtText(LN.V)} · Neumond ${nachtText(LN.N)}`
         );
 
         // --- b) Wetter-Übergang
@@ -362,19 +406,29 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
             // `_followCelestialBodies`; dieser Test ruft kein _loopRender) → skyOffset.y (= sin(angle)·380)
             // ist das kamera-unabhängige Maß für über/unter dem Horizont.
             const offY = (m) => (m.userData?.skyOffset ? m.userData.skyOffset.y : m.position.y);
+            // der Mond steht am Ort seiner Bahn (`_dayNightMoonDirection`, kosmos-bahn): der Winkel zwischen Körper und Gesetz
+            const mondAmOrt = (t) => {
+                const o = st.moonMesh.userData.skyOffset.clone().normalize();
+                return o.angleTo(r._dayNightMoonDirection(r._sonnenWinkel(t)));
+            };
             r.setTimeOfDay(0.5, "human"); // Mittag
             r._applyDayNightToScene();
             const sunYNoon = offY(st.sunMesh);
-            const moonYNoon = offY(st.moonMesh);
+            const mondMittag = mondAmOrt(0.5);
             r.setTimeOfDay(0, "human"); // Mitternacht
             r._applyDayNightToScene();
             const sunYMidnight = offY(st.sunMesh);
-            const moonYMidnight = offY(st.moonMesh);
-            // Mittag: Sonne oben, Mond unten. Mitternacht: umgekehrt.
+            const mondNacht = mondAmOrt(0);
             out.sunHighAtNoon = sunYNoon > 100;
-            out.moonLowAtNoon = moonYNoon < -100;
             out.sunLowAtMidnight = sunYMidnight < -100;
-            out.moonHighAtMidnight = moonYMidnight > 100;
+            out.mondAmOrt = Math.max(mondMittag, mondNacht) < 1e-6;
+            // der Mond läuft gegen die Sonne (die Zeit des Kosmos): in 7 Tagen 7 × 360°/29,53 = 85,3° (± die Exzentrizität ≤ 0,077)
+            const K = r._kosmosJetzt().K;
+            const dl = (t) => __weltLicht.kosmosZeit(K, t).mond.dLaenge;
+            let woche = ((dl(7.5) - dl(0.5)) * 180) / Math.PI;
+            woche -= 360 * Math.floor(woche / 360);
+            out.mondWoche = woche;
+            out.mondLaeuft = woche > 70 && woche < 100;
         }
         r.setTimeOfDay(0.5, "human"); // Reset
 
@@ -431,9 +485,12 @@ async function checkBandWelle6G3Lebendigkeit({ page, check }) {
         check("Welle 6.G3 V2 Vision: peace=1 verlängert Wetter-Dauer (>120%)", wave6g3v2Results.peaceSlowsWeather);
         check("Welle 6.G3 V2 Vision: chaos=1 verkürzt Wetter-Dauer (<70%)", wave6g3v2Results.chaosSpeedsWeather);
         check("Welle 6.G3 V2 Vision: Sonne hoch am Mittag (y > 100)", wave6g3v2Results.sunHighAtNoon);
-        check("Welle 6.G3 V2 Vision: Mond niedrig am Mittag (y < -100)", wave6g3v2Results.moonLowAtNoon);
         check("Welle 6.G3 V2 Vision: Sonne niedrig nachts (y < -100)", wave6g3v2Results.sunLowAtMidnight);
-        check("Welle 6.G3 V2 Vision: Mond hoch nachts (y > 100)", wave6g3v2Results.moonHighAtMidnight);
+        check("kosmos-bahn: der Mond-Körper steht am Ort seiner Bahn (Mittag und Mitternacht, < 1e-6 rad)", wave6g3v2Results.mondAmOrt);
+        check(
+            `kosmos-bahn: der Mond läuft gegen die Sonne (7 Tage: ${Math.round(wave6g3v2Results.mondWoche)}°, Band 70–100°)`,
+            wave6g3v2Results.mondLaeuft
+        );
         check(
             "Welle 6.G3 V2 Vision: magie-Welt-Region hebt Sky-Blau (vs dichte-Region)",
             wave6g3v2Results.magieFieldRaisesBlue

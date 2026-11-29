@@ -297,6 +297,7 @@ function bildUhren() {
         ["himmel", st.skyboxUniforms?.time, "value"],
         ["wasser", st.hydroSurfaceUniforms?.time, "value"],
         ["wind", wu.uWindTime, "value"],
+        ["böe-phase", wu.uBoePhase, "value"],
         ["wind-x", v2, "x"],
         ["wind-z", v2, "y"],
         ["böe", r, "_weatherWob"],
@@ -356,16 +357,20 @@ function buehne(o) {
     // die Bühne bindet die Welt selbst: ihr Selbsttest ruft sie in Node mit einem gestellten `window` (`buehneSelbsttest`)
     const r = window.anazhRealm;
     const st = r.state;
-    const w = o?.wetter || "sunny";
+    // DIE ZEIT DES ORTS (messort-zeit): steht die Welt an einem Ort mit Zeit, hält die Bühne ohne Wort der Zelle, was die Welt dort
+    // nahm (`__ortZeit`: Uhr, Wetter, Saison nach den Worten des Spielers — ihr EINER Leser ist `werkbank umstellen --ort`); ohne
+    // Ort mit Zeit Mittag, Sonne und Sommer
+    const z = window.__ortZeit || null;
+    const w = o?.wetter || z?.wetter || "sunny";
     // DIE UHR DER BÜHNE (w4-himmel-uhr): das Wort der Zelle (`o.uhr` 0..1 — werkbank `bild --uhr`, `licht --uhr`, die Zellen am
-    // Spawn), ohne Wort Mittag. Bis dahin hielt die Bühne nur Mittag: die Licht-Bilanz (`__lichtBilanz`) maß um 0,3 und 0 den
-    // Mittag, der Schuss setzte seine Stunde erst danach. Die fehlende Uhr prüft `== null` zuerst (`Number(null) === 0`, Lehre
-    // 17), ein Wort außerhalb [0, 1] bricht laut, ehe die Bühne etwas setzt
-    const uhr = o?.uhr == null ? 0.5 : o.uhr;
+    // Spawn), ohne Wort die Uhr des Orts, sonst Mittag. Bis dahin hielt die Bühne nur Mittag: die Licht-Bilanz (`__lichtBilanz`) maß
+    // um 0,3 und 0 den Mittag, der Schuss setzte seine Stunde erst danach. Die fehlende Uhr prüft `== null` zuerst
+    // (`Number(null) === 0`, Lehre 17), ein Wort außerhalb [0, 1] bricht laut, ehe die Bühne etwas setzt
+    const uhr = o?.uhr == null ? (z ? z.uhr : 0.5) : o.uhr;
     if (!(typeof uhr === "number" && uhr >= 0 && uhr <= 1)) throw new Error(`DIE BÜHNE: die Uhr ${uhr} gilt nicht`);
     window.__weltaktSpion();
     st.autoSeason = false;
-    const s = r.setSeason(o?.saison || "sommer");
+    const s = r.setSeason(o?.saison || z?.saison || "sommer");
     // … über den EINEN Schreiber der Uhr (`_uhrSetzen`, das Wort des Reglers): die Bühne BESTELLT die Stunde bei der Welt — der Anker
     // des Gangs, der Sprung des Himmels und die Wahl des Licht-Pools folgen ihr. Bis beobachter-ein-weg schrieb sie `state.timeOfDay`
     // daneben (und einen `state.world`, den es nicht gibt)
@@ -373,7 +378,7 @@ function buehne(o) {
     // … und der Pool der Leuchtquellen zu seinem Fixpunkt (bis 31.10. wartete `bild` ihn ab, bis zu 20 × 50 ms je Schuss): jede
     // Gewählte hält ihren Platz mit Blende 1, jede Abgewählte fällt mit 0 — danach ändert kein Takt mehr etwas (die Bild-Uhr steht,
     // die Wahl am stehenden Auge)
-    if (o?.uhr != null)
+    if (o?.uhr != null || z)
         for (let i = 0, P; i < 3; i++)
             if ((r._leuchtTakt(), (P = r._leuchtPool)))
                 P.halter.forEach((h, j) => (P.blende[j] = h && P.wahl.some((w) => w.id === h.id) ? 1 : 0));
@@ -472,6 +477,13 @@ function buehneSelbsttest() {
         };
         const ist = [0.3, null, "nacht"].map((u) => uhr({ uhr: u })).join(" ");
         if (ist !== "0.3 0.5 laut/0.5") v.push(`die Uhr der Bühne: ${ist}`);
+        // DIE ZEIT DES ORTS (messort-zeit): ohne Wort der Zelle hält die Bühne Uhr, Wetter und Saison, die die Welt am Ort nahm
+        // (`__ortZeit`), das Wort der Zelle geht vor
+        const saison = [];
+        r.setSeason = (s) => saison.push(s) > 0;
+        window.__ortZeit = { uhr: 0.3, wetter: "foggy", saison: "autumn" };
+        const amOrt = [uhr({}), r.state.weather, saison.at(-1), uhr({ uhr: 0.6, wetter: "sunny", saison: "winter" }), r.state.weather, saison.at(-1)];
+        if (amOrt.join(" ") !== "0.3 foggy autumn 0.6 sunny winter") v.push(`die Zeit des Orts in der Bühne: ${amOrt.join(" ")}`);
     } finally {
         global.window = w0;
     }
@@ -678,7 +690,7 @@ function gestaltLeben(z, um) {
     const nah = (p) => um.punkte.some(([x, , zz]) => Math.hypot(p.x - x, p.z - zz) <= um.r);
     (st.creatures || []).forEach((c, i) => {
         if (c?.position && nah(c.position))
-            teile.push({ name: `${r._taeterKlasse(c)} ${i}`, gezeichnet: st.creaturesHidden !== true && (c.visible !== false || !!c.userData?._satz) });
+            teile.push({ name: `${r._taeterKlasse(c)} ${i}`, gezeichnet: r._leibGezeichnet(c) });
     });
     const spiegel = r._nassAt?.(z.x, z.z) ? r._koerperWasser(z.x, z.z, -Infinity) : -Infinity;
     if (Math.abs(spiegel - z.y) <= um.r) {
@@ -893,9 +905,29 @@ function abnahmeMessen(opt) {
 }
 
 // DIE NAH-SÄTZE FOLGEN DER KAMERA (der Schuss und die Pose der Blick-Wahl): Wiese und Streu schwingen ihre Kachel-Ringe um sie ein,
-// Kachel um Kachel, bis keine mehr fehlt
+// Kachel um Kachel, bis keine mehr fehlt; die Leiber wählen ihre Stufe an ihr (`_leiberAmAuge`: Leib, Satz oder Feld, wie der nächste
+// Takt — bis hier zeichnete der Schuss die Stufe des vorigen Auges, leben.tiere.masse#1)
 function nahFolgt() {
     for (const t of ["_tickNahWiese", "_tickNahStreu"]) for (let i = 0; i < 200 && r[t]() > 0; i++);
+    r._leiberAmAuge();
+}
+// DER SELBSTTEST DES SCHUSSES (leben.tiere.masse#1, in Node mit einer gestellten Welt, `werkbank lauf --selbsttest`): ein Leib, der am
+// vorigen Auge ins Feld fiel, steht nach `nahFolgt` an der Wahl des neuen Auges; der Täter ist der Schuss von vorher (die Nah-Sätze
+// allein, ohne `_leiberAmAuge`) — der Leib bleibt im Feld, ROT beim Namen.
+function nahFolgtSelbsttest() {
+    const v = [];
+    const lauf = (src) => {
+        const leib = { stufe: "feld" };
+        const welt = { _tickNahWiese: () => 0, _tickNahStreu: () => 0, _leiberAmAuge: () => (leib.stufe = "leib") };
+        new Function("r", `return (${src})`)(welt)();
+        return leib.stufe;
+    };
+    const echt = lauf(String(nahFolgt));
+    if (echt !== "leib") v.push(`der Schuss lässt die Leiber nicht am Auge wählen: der Leib bleibt ${echt} (nahFolgt ohne _leiberAmAuge)`);
+    const vorher = String(nahFolgt).replace(/\n\s*r\._leiberAmAuge\(\);/, "");
+    if (vorher === String(nahFolgt)) v.push("der Täter (der Schuss ohne _leiberAmAuge) ist nicht herstellbar");
+    else if (lauf(vorher) !== "feld") v.push("die Linse sieht den Täter nicht: der Schuss ohne _leiberAmAuge hielt den Leib nicht im Feld");
+    return v;
 }
 
 // DIE BLICK-WAHL (K32; Lehre 17 „die Blick-Wahl sucht freie Sicht"): vor dem Schuss sucht die Aufnahme bis zu `opt.wahl` Posen
@@ -2242,6 +2274,7 @@ module.exports = {
     weltaktUrteil,
     weltaktSelbsttest,
     buehneSelbsttest,
+    nahFolgtSelbsttest,
     AUSGABE_INSTALL:
         KAMERA_NAH_INSTALL +
         ABNAHME_INSTALL +

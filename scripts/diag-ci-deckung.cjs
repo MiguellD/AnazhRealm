@@ -1,7 +1,7 @@
 // diag-ci-deckung.cjs — DIE DECKUNGS-WAND DER CI: jede Art, einen Schritt zu verlieren, zu vervielfachen oder stumm zu
 // schalten, steht beim Namen — (G) GRUPPE · (V) FORM, KOPF, SCHLÜSSEL · (D) DOPPELT · (W)/(A)/(R)/(F) die Gegenrichtung ·
 // (S) STUMM · (K) KLASSE (die volle Batterie cpu, die Karte gpu — kein swiftshader-Schritt im Zug) · (E) ECHT (die Karten: je
-// Schritt GENAU ein Bein) · (T) WAAGE · (P) PLAYTEST · (O) KORPUS-ANTEIL · (H) WEITER · (U) URTEIL (kein rotes Vorderglied verbirgt einen Schritt, der
+// Schritt GENAU ein Bein, nur auf Abruf) · (T) WAAGE · (P) PLAYTEST · (O) KORPUS-ANTEIL · (H) WEITER · (U) URTEIL (kein rotes Vorderglied verbirgt einen Schritt, der
 // Job nennt jeden roten) · (B) BRUCH AM LANDE-TOR (nur BRUCH sperrt, die Tafel spec/ci/tor-klassen.json), je Regel an ihrer
 // Funktion erklärt. check.yml trägt die Jobs puls (je Push), kopf und voll (unter VOLL_WENN) und echt (die Karten); ein weiterer
 // Job ist ROT.
@@ -12,8 +12,8 @@ const yaml = require("js-yaml");
 const R6 = require("./lib/ci-klasse.cjs");
 const { klasseDesLaufs, GROSS_S, LAEUFER_PLAETZE, PULS_S, ueber, R6_SHELL } = R6;
 const { schluessel } = require("./ci-schluessel.cjs");
-const { kopfUrteil, kopfKette, KETTE } = require("./ci-kopf.cjs");
-const { messe } = require("./ci-zeiten.cjs");
+const { kopfUrteil } = require("./ci-kopf.cjs");
+const { messe, pulsFristIn } = require("./ci-zeiten.cjs");
 const {
     taeterFaelle,
     selbsttestEnde,
@@ -32,10 +32,11 @@ const ZEITEN = "spec/ci/ci-zeiten.json";
 const PULS_JOB = "puls";
 const VOLL_JOB = "voll";
 const GRUPPEN_JOBS = [PULS_JOB, VOLL_JOB];
-// Die EINE Bedingung der vollen Batterie: nachts, auf Abruf, auf jedem PR nach main, auf integ-probe und main, und wo die
-// Commit-Message `[ci voll]` trägt (eine Karte mit Risiko R2/R3 am letzten Push).
+// Die EINE Bedingung der vollen Batterie: auf Abruf, auf jedem PR nach main, auf integ-probe (dort sagt der Kopf-Richter
+// voll=nein: der Zug fährt voll nie, LANDUNG ≤ 10 MIN) und main (die Nachwache nach jeder Landung), und wo die Commit-Message
+// `[ci voll]` trägt (die Vorprüfung am Zweig-Kopf). Kein schedule mehr: die Nacht urteilte am Kopf von main nichts Neues.
 const VOLL_WENN =
-    "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || " +
+    "github.event_name == 'workflow_dispatch' || " +
     "github.event_name == 'pull_request' || github.ref == 'refs/heads/integ-probe' || github.ref == 'refs/heads/main' || " +
     "contains(github.event.head_commit.message, '[ci voll]')";
 const jobsVon = (doc) => doc?.jobs || {};
@@ -45,23 +46,39 @@ const normWenn = (x) =>
         .trim()
         .replace(/\s+/g, " ");
 const istVollWenn = (x) => normWenn(x) === VOLL_WENN;
+// (V) STEMPEL — DER STEMPEL FÄHRT KEINEN JOB (zug-erbt-baum, 26.11.; z747–z749 Stempel → bereit 24 · 44 · 21 min, je Stempel
+// 5 Jobs in check.yml und 3 in gpu-probe.yml in derselben GitHub-Reihe wie die Batterien): ein Push auf einen w2*-Zweig, dessen
+// Kopf-Message mit „Abgabe " beginnt, weckt weder Puls noch Kopf-Richter (und so keine Batterie) noch den Einlass der GPU-Probe —
+// das Urteil des Stempels erbt der Zug-Dienst über den Baum seines Elters (zug.cjs `erbe`). EINE Bedingung, wörtlich an drei
+// Jobs; der Einlass erbt nichts mehr selbst (kein Richter, kein Netz): ein zweiter Weg des Erbes wäre der Zwilling.
+const STEMPEL_WENN =
+    "github.event_name == 'push' && startsWith(github.ref, 'refs/heads/w2') && " +
+    "startsWith(github.event.head_commit.message, 'Abgabe ')";
+const PULS_WENN = "${{ !(" + STEMPEL_WENN + ") }}";
+const KOPF_WENN = "(" + VOLL_WENN + ") && !(" + STEMPEL_WENN + ")";
+const EINLASS_WENN = "contains(github.event.head_commit.message, '[gpu-probe:') && !(" + STEMPEL_WENN + ")";
+const istKopfWenn = (x) => normWenn(x) === KOPF_WENN;
 // EIN URTEIL JE KOPF: der Kopf-Richter läuft unter VOLL_WENN, die Batterie hinter ihm, wenn der Kopf noch kein
 // grünes Urteil der vollen Batterie trägt (scripts/ci-kopf.cjs)
 const KOPF_JOB = "kopf";
 const KOPF_LAUF = /^node scripts\/ci-kopf\.cjs$/;
 const VOLL_NACH_KOPF = "needs.kopf.outputs.voll == 'ja'";
 const needsVon = (J) => [].concat(J?.needs || []);
-// (E) DIE KARTEN (w27-swift-raus): jede Wand der GPU-Klasse auf einem eigenen Läufer mit der echten Karte, hinter dem
-// Kopf-Richter (`echt`), nie pull_request — DREI BEINE ZUGLEICH (matrix.karte; der Läufer heißt bis zum ersten Bindestrich wie
-// seine Karte, sein Label `<karte>-gpu`, gpu-probe.yml gibt demselben Label Vorfahrt); je Schritt GENAU ein Bein und eine Frist,
-// kein Bein leer, der Job ≤ ECHT_DECKEL_MIN, der Plan je Bein ≤ ECHT_PLAN_S (T). Die Klasse jedes Schritts urteilt (K).
+// (E) DIE KARTEN (w27-swift-raus): jede Wand der GPU-Klasse auf einem eigenen Läufer mit der echten Karte (`echt`), nie
+// pull_request — DREI BEINE ZUGLEICH (matrix.karte; der Läufer heißt bis zum ersten Bindestrich wie seine Karte, sein Label
+// `<karte>-gpu`, gpu-probe.yml gibt demselben Label Vorfahrt); je Schritt GENAU ein Bein und eine Frist, kein Bein leer, der
+// Job ≤ ECHT_DECKEL_MIN, der Plan je Bein ≤ ECHT_PLAN_S (T). Die Klasse jedes Schritts urteilt (K).
+// NUR AUF ABRUF (LANDUNG ≤ 10 MIN, 23.11., der Schöpfer: „Wir messen soviel wie nötig, nicht wie möglich“): ECHT_WENN, ohne
+// needs — kein push (bis hier je Zug auf integ-probe, zug-a, zug-b: z695 trug das Bein omen 28,9 der 29,4 min Wand), kein
+// schedule, kein Kopf-Richter. Den GPU-Beweis eines Kopfs trägt die GPU-Probe seiner Vorprüfung. Eine Wand, die NUR hier steht,
+// hält kein Tor: (W) zählt sie in der abgeleiteten Klasse KARTE_KLASSE (keine Liste, die Zahl steht im Bericht).
+// DER ABRUF IST EINE WAHL (ECHT_WAHL): der Zug-Dienst stößt am Zweig-Kopf ohne grüne Batterie check.yml ohne inputs an
+// (zug-dienst.sh bereit) — on.workflow_dispatch.inputs.karten (boolean, default false) hält die Beine dort draußen.
 const ECHT_JOB = "echt";
-// die Zug-Zweige: integ-probe (der Kandidat) und die Hälften der Bisektion (zug.cjs teile) — dort und nachts urteilen die Karten
-const ZUG_REFS = ["integ-probe", "zug-a", "zug-b"];
-const ECHT_WENN =
-    "(github.event_name == 'schedule' || (github.event_name == 'push' && (" +
-    ZUG_REFS.map((z) => `github.ref == 'refs/heads/${z}'`).join(" || ") +
-    "))) && needs.kopf.result == 'success' && needs.kopf.outputs.echt == 'ja'";
+const ECHT_WAHL = "karten";
+const ECHT_WENN = `github.event_name == 'workflow_dispatch' && inputs.${ECHT_WAHL}`;
+const KARTE_GRUND = `der Job „${ECHT_JOB}" fährt nur auf Abruf, den GPU-Beweis trägt die GPU-Probe der Vorprüfung`;
+const KARTE_KLASSE = "Karte (GPU-Probe der Vorprüfung, echt auf Abruf)";
 const [ECHT_DECKEL_MIN, ECHT_PLAN_S] = [45, 20 * 60];
 const ECHT_LAEUFER = ["self-hosted", "${{ matrix.karte }}-gpu"];
 // das Bein eines Karten-Schritts: `if: ${{ !cancelled() && matrix.karte == '<karte>' }}` (null: keines)
@@ -91,8 +108,16 @@ function echtForm(doc) {
         v.push(
             `(E) ECHT: „${ECHT_JOB}" läuft nicht auf [${ECHT_LAEUFER.join(", ")}] mit env CI_KLASSE gpu und LINSE_GPU karte`
         );
-    if (normWenn(E.if) !== normWenn(ECHT_WENN) || !needsVon(E).includes(KOPF_JOB))
-        v.push(`(E) ECHT: „${ECHT_JOB}" läuft unter „${E.if}" statt hinter dem Kopf-Richter unter ${ECHT_WENN}`);
+    if (normWenn(E.if) !== ECHT_WENN || needsVon(E).length)
+        v.push(
+            `(E) ABRUF: „${ECHT_JOB}" läuft unter „${E.if}"${needsVon(E).length ? ` hinter ${needsVon(E).join(", ")}` : ""} statt nur auf Abruf (if: ${ECHT_WENN}, ohne needs) — die Karten fahren in keinem Zug und keiner Nacht (LANDUNG ≤ 10 MIN)`
+        );
+    const on = doc.on !== undefined ? doc.on : doc[true];
+    const wahl = on?.workflow_dispatch?.inputs?.[ECHT_WAHL];
+    if (!wahl || wahl.type !== "boolean" || wahl.default !== false)
+        v.push(
+            `(E) ABRUF: on.workflow_dispatch.inputs.${ECHT_WAHL} ist ${JSON.stringify(wahl)} statt { type: boolean, default: false } — ohne die Wahl liefen die Karten nie, mit default true bei jedem Anstoß der vollen Batterie (zug-dienst.sh bereit)`
+        );
     if (!(Number(E["timeout-minutes"]) > 0 && Number(E["timeout-minutes"]) <= ECHT_DECKEL_MIN))
         v.push(`(E) DECKEL: „${ECHT_JOB}" timeout-minutes ${E["timeout-minutes"]} (Soll 1–${ECHT_DECKEL_MIN})`);
     const je = new Map((Array.isArray(karten) ? karten : []).map((k) => [k, 0]));
@@ -113,7 +138,7 @@ function echtForm(doc) {
 function vollArt(doc, job) {
     const J = jobsVon(doc)[job];
     if (!J) return false;
-    if (job === KOPF_JOB) return istVollWenn(J.if) && !needsVon(J).length;
+    if (job === KOPF_JOB) return istKopfWenn(J.if) && !needsVon(J).length;
     if (job === VOLL_JOB)
         return normWenn(J.if) === VOLL_NACH_KOPF && needsVon(J).includes(KOPF_JOB) && vollArt(doc, KOPF_JOB);
     return false;
@@ -127,6 +152,8 @@ const imVollenLauf = (doc, job) =>
 // laufen auf SwiftShader bis 2,8× langsamer, die Kamera-Leib-Linse am selben Kopf 319 s und 841 s), ihr Deckel hält 1,2 × die Gruppe (T).
 const RAND_S = 30;
 const DECKEL_MIN = 45;
+// (T) FRIST am Puls: die EINE Formel in lib/ci-klasse.cjs (`pulsFristMin`) — der Schreiber ci-zeiten.cjs setzt mit ihr die Frist.
+const { PULS_FRIST, pulsFristMin } = R6;
 const VORBEREITUNG = [
     ["checkout", (s) => String(s.uses).startsWith("actions/checkout@")],
     ["setup-node", (s) => String(s.uses).startsWith("actions/setup-node@")],
@@ -330,18 +357,18 @@ function schrittStumm(datei, doc, job, j, s) {
     if (!haeltMerge(doc)) return `${datei} läuft nicht auf push/pull_request (blockt keinen Merge)`;
     const an = (x) => x !== undefined && x !== false && x !== "false";
     if (an(j["continue-on-error"])) return `continue-on-error am Job „${job}"`;
+    // die Karten halten kein Tor (LANDUNG ≤ 10 MIN): in ihrer Form fahren sie nur auf Abruf — KARTE_GRUND, (W) zählt die Wand in
+    // KARTE_KLASSE; außer Form nennt (E) den Täter und die Wand ist stumm wie jede
+    if (job === ECHT_JOB && datei === path.basename(DATEI))
+        return echtForm(doc).length ? `der Job „${job}" verfehlt seine Form (E)` : KARTE_GRUND;
     // die volle Stufe hält den Merge: der Kopf-Richter feuert unter VOLL_WENN, die Batterie hinter ihm läuft, solange
     // der Kopf kein grünes Urteil der vollen Batterie trägt — wo sie nicht läuft, steht das Urteil des Kopfs schon
-    const vollStufe =
-        datei === path.basename(DATEI) && (imVollenLauf(doc, job) || (job === ECHT_JOB && !echtForm(doc).length));
-    if (j.if !== undefined && !IMMER.test(String(j.if)) && !vollStufe)
+    const vollStufe = datei === path.basename(DATEI) && imVollenLauf(doc, job);
+    // der Puls unter PULS_WENN läuft je Push — nur der Stempel ruht, sein Urteil steht am Elter über demselben Baum (V) STEMPEL
+    const pulsStufe = datei === path.basename(DATEI) && job === PULS_JOB && normWenn(j.if) === PULS_WENN;
+    if (j.if !== undefined && !IMMER.test(String(j.if)) && !vollStufe && !pulsStufe)
         return `der Job „${job}" läuft nur unter „${j.if}"`;
     if (an(s["continue-on-error"])) return "continue-on-error am Schritt";
-    // das Bein eines Karten-Schritts ist seine Gruppe: es läuft, wenn die Matrix die Karte trägt
-    if (job === ECHT_JOB && beinVon(s))
-        return kartenVon(doc).includes(beinVon(s))
-            ? null
-            : `die Karte „${beinVon(s)}" steht in keiner Matrix (läuft nie)`;
     if (s.if !== undefined && !IMMER.test(String(s.if))) {
         const [g, M] = [gruppeVon(s), j.strategy?.matrix?.gruppe];
         if (!g) return `läuft nur unter „${s.if}"`;
@@ -399,13 +426,18 @@ function deckung(skripte, docs, ausnahmen) {
     const inSich = (teile) => teile.filter((t) => t.stumm);
     const laeuft = (n, teile) =>
         !inSich(teile).length && (gerufen.has(n) || (teile.length > 0 && teile.every((t) => gefahren.has(t.t))));
+    // eine Wand der Karte: was die CI von ihr nicht fährt, fährt der Job echt in seiner Form (KARTE_GRUND) — die abgeleitete Klasse
+    const nurKarte = (teile) => {
+        const rest = teile.filter((t) => !gefahren.has(t.t));
+        return !inSich(teile).length && rest.length > 0 && rest.every((t) => (stummBei.get(t.t) || []).some((e) => e.endsWith(KARTE_GRUND)));
+    };
     const klassen = new Set(Object.values(KLASSEN));
     const zahl = { waende: W.size, inCi: 0, ausnahmen: 0, offen: 0, jeKlasse: {} };
     for (const [n, teile] of W) {
         if (laeuft(n, teile)) zahl.inCi++;
-        else if (ausnahmen[n]) {
+        else if (ausnahmen[n] || nurKarte(teile)) {
             zahl.ausnahmen++;
-            const k = ausnahmen[n].klasse;
+            const k = ausnahmen[n] ? ausnahmen[n].klasse : KARTE_KLASSE;
             zahl.jeKlasse[k] = (zahl.jeKlasse[k] || 0) + 1;
         } else {
             zahl.offen++;
@@ -564,6 +596,19 @@ function zugStelle(doc, skripte, r6 = R6) {
             .filter((e) => !r6.r6Immer(e) || !r6.r6Urteil(a, { immer: r6.r6Immer(e) }).laeuft)
             .map((e) => e.GITHUB_EVENT_NAME);
         if (!r6.r6Urteil(a, { diff: new Map([[linse, []]]), bekannt: () => 1 }).laeuft) nie.push(`Diff ${linse}`);
+        // … und auf einem Diff, der nur einen KERN ändert, durch den seine Linse baut (anatomie-r4-heil; ci-klasse `r6Kerne`: der
+        // Selbsttest der Mensch-Anatomie ruhte, als w28-mensch-nah foundry-core.js änderte — seine Mutante R4 war ab da stumpf,
+        // main fiel erst rot, als ein anderer Diff ihn weckte). Ein Ruf, dessen Kerne der Schlüssel nicht lesen kann, ist ROT.
+        const ab = r6.r6Abhaengig(linse || "");
+        for (const k of ab.kerne)
+            if (!r6.r6Urteil(a, { diff: new Map([[k, []]]), bekannt: () => 1 }, () => ab).laeuft) nie.push(`Diff ${k}`);
+        // … und ein WELT-TOR (die Seite der Linse lädt Stamm und Kerne; ci-klasse `weltTueren`) auf JEDEM Laufzeit-Byte
+        // (ruhe-gesetz): der Zusatz von gate:koerper-stand ruhte, als w28-auge-der-art stamm/bild-kosten.js änderte — keine
+        // geänderte Zeile nannte eines seiner Glieder. Ein Welt-Tor ruht nur, wenn der Diff kein Laufzeit-Byte trägt.
+        if (ab.welt && !r6.r6Urteil(a, { diff: new Map([["stamm/bild-kosten.js", []]]), bekannt: () => 1 }, () => ab).laeuft)
+            nie.push("Diff stamm/bild-kosten.js");
+        if (ab.blind.length)
+            v.push(`(Z) KERN: „${linse}" baut im Faden über „${ab.blind[0]}" — der Ruhe-Schlüssel liest seine Kerne nicht (ci-klasse r6Kerne)`); // prettier-ignore
         if (nie.length) v.push(`(Z) NIE: „${a}" liefe nie mehr (${nie.join(" · ")})`);
     }
     return v;
@@ -581,16 +626,20 @@ function urteil(doc) {
             v.push(`(V) LEER: kein Job „${job}" in ${DATEI}`);
             continue;
         }
-        if (job === PULS_JOB && (J.if !== undefined || needsVon(J).length))
+        if (job === PULS_JOB && (normWenn(J.if) !== PULS_WENN || needsVon(J).length))
             v.push(
                 `(V) PULS: „${job}"` +
                     [
-                        J.if !== undefined ? ` trägt die Bedingung „${J.if}"` : "",
+                        J.if === undefined
+                            ? " fährt am Stempel (ohne die Bedingung des Stempels)"
+                            : normWenn(J.if) !== PULS_WENN
+                              ? ` trägt die Bedingung „${J.if}"`
+                              : "",
                         needsVon(J).length ? ` wartet auf ${needsVon(J).join(", ")}` : "",
                     ]
                         .filter(Boolean)
                         .join(" und") +
-                    " — der Puls läuft je Push, ohne Bedingung"
+                    ` — der Puls läuft je Push außer am Stempel (${PULS_WENN})`
             );
         if (job === VOLL_JOB && (normWenn(J.if) !== VOLL_NACH_KOPF || !needsVon(J).includes(KOPF_JOB)))
             v.push(
@@ -697,7 +746,7 @@ function kopfLaedt() {
 
 // der Richter läuft in einem Teil-Checkout: jede Datei seiner relativen require-Kette steht in sparse-checkout — sonst stirbt
 // er an MODULE_NOT_FOUND, bevor er urteilt (Lehre z398, 12.11.: die Urteils-Wache kam in ci-kopf.cjs, der Checkout nicht mit).
-// Zwei Leser: der Job `kopf` der check.yml und der Einlass der GPU-Probe (stempel-erbt-probe: der Stempel erbt über dieselbe Kette)
+// Der Leser: der Job `kopf` der check.yml (der Einlass der GPU-Probe lädt den Richter nicht mehr, (V) STEMPEL)
 function teilLaedt(J, wer) {
     const co = ((J && J.steps) || []).find((s) => String(s.uses).startsWith("actions/checkout@"));
     const teil = String((co && co.with && co.with["sparse-checkout"]) || "")
@@ -713,25 +762,31 @@ function teilLaedt(J, wer) {
               )
         : [];
 }
-// der Einlass der GPU-Probe (gpu-probe.yml, EINLASS_JS) ruft den Richter: sein Teil-Checkout trägt dessen require-Kette
+// (V) STEMPEL am Einlass der GPU-Probe (gpu-probe.yml): er läuft unter EINLASS_WENN (der Stempel weckt ihn nicht) und erbt
+// nichts selbst — kein Richter (scripts/ci-kopf.cjs), kein Netz, kein Ausgang „geerbt"; das Erbe hat EINEN Ort, den Zug-Dienst
 const PROBE_WF = "gpu-probe.yml";
 function einlassTeil(docs) {
     const E = docs[PROBE_WF]?.jobs?.einlass;
-    if (!E) return [`(V) KOPF: ${PROBE_WF} trägt keinen Job „einlass"`];
+    if (!E) return [`(V) STEMPEL: ${PROBE_WF} trägt keinen Job „einlass"`];
+    const v = [];
+    if (normWenn(E.if) !== EINLASS_WENN)
+        v.push(`(V) STEMPEL: der Einlass der GPU-Probe läuft unter „${E.if}" statt ${EINLASS_WENN} — der Stempel weckte ihn`);
     const js = String(E.steps.at(-1)?.env?.EINLASS_JS || "");
-    if (!/require\("\.\/scripts\/ci-kopf\.cjs"\)/.test(js))
-        return [`(V) KOPF: der Einlass der GPU-Probe ruft scripts/ci-kopf.cjs nicht — der Stempel erbt seine Probe nicht`];
-    return teilLaedt(E, "der Einlass der GPU-Probe");
+    if (/ci-kopf|fetch\(|GH_TOKEN/.test(js) || (E.outputs && E.outputs.geerbt !== undefined))
+        v.push(
+            "(V) STEMPEL: der Einlass der GPU-Probe erbt selbst (Richter, Netz oder Ausgang „geerbt“) — ein zweiter Weg neben dem Erbe des Zug-Diensts"
+        );
+    return v;
 }
 
 // (V) KOPF: der Kopf-Richter vor der vollen Batterie — unter VOLL_WENN, ohne Matrix, nie stumm, EIN Schritt außer
-// checkout (scripts/ci-kopf.cjs mit id), dessen Ausgaben `voll` und `echt` der Job weiterreicht
+// checkout (scripts/ci-kopf.cjs mit id), dessen Ausgabe `voll` der Job weiterreicht — nur sie (die Karten fragen ihn nicht mehr)
 function kopfForm(doc) {
     const v = [];
     const K = jobsVon(doc)[KOPF_JOB];
     if (!K) return [`(V) KOPF: kein Job „${KOPF_JOB}" — die volle Batterie richtet denselben Kopf auf jedem Zweig neu`];
-    if (!istVollWenn(K.if))
-        v.push(`(V) KOPF: „${KOPF_JOB}" läuft unter „${K.if}" statt der EINEN Voll-Bedingung (${VOLL_WENN})`);
+    if (!istKopfWenn(K.if))
+        v.push(`(V) KOPF: „${KOPF_JOB}" läuft unter „${K.if}" statt der EINEN Voll-Bedingung ohne den Stempel (${KOPF_WENN})`);
     if (needsVon(K).length)
         v.push(`(V) KOPF: „${KOPF_JOB}" wartet auf ${needsVon(K).join(", ")} — er steht am Anfang des Laufs`);
     if (K.strategy) v.push(`(V) KOPF: „${KOPF_JOB}" trägt eine Matrix — er richtet einmal je Lauf`);
@@ -750,13 +805,13 @@ function kopfForm(doc) {
                 `(V) KOPF: der Richter-Schritt trägt continue-on-error — ein Fehler der API ließe die Batterie still aus`
             );
         if (r.if !== undefined) v.push(`(V) KOPF: der Richter-Schritt trägt die Bedingung „${r.if}"`);
-        for (const aus of ["voll", "echt"]) {
-            const soll = r.id ? `\${{ steps.${r.id}.outputs.${aus} }}` : null;
-            if (!soll || normWenn((K.outputs || {})[aus]) !== soll)
-                v.push(
-                    `(V) KOPF: „${KOPF_JOB}" reicht outputs.${aus} nicht aus dem Richter-Schritt (Soll ${soll || "eine id am Schritt"})`
-                );
-        }
+        const soll = r.id ? `\${{ steps.${r.id}.outputs.voll }}` : null;
+        if (!soll || normWenn((K.outputs || {}).voll) !== soll)
+            v.push(
+                `(V) KOPF: „${KOPF_JOB}" reicht outputs.voll nicht aus dem Richter-Schritt (Soll ${soll || "eine id am Schritt"})`
+            );
+        for (const aus of Object.keys(K.outputs || {}).filter((a) => a !== "voll"))
+            v.push(`(V) KOPF: „${KOPF_JOB}" reicht outputs.${aus} — der Richter urteilt nur voll, der Leser läse leer`);
     }
     return v;
 }
@@ -986,7 +1041,9 @@ function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
                   `(T) UNGEMESSEN: „${name(s)}" (${job}) trägt keine Zeit in ${ZEITEN} — messen (node scripts/ci-zeiten.cjs)`
               ) && null;
     for (const [job, J] of Object.entries(jobsVon(doc))) {
-        const art = J.if === undefined && !needsVon(J).length ? "push" : imVollenLauf(doc, job) ? "voll" : null;
+        // je Push: ohne Bedingung, oder der Puls unter PULS_WENN (er ruht nur am Stempel, (V) STEMPEL)
+        const jePush = (J.if === undefined || (job === PULS_JOB && normWenn(J.if) === PULS_WENN)) && !needsVon(J).length;
+        const art = jePush ? "push" : imVollenLauf(doc, job) ? "voll" : null;
         if (!art) continue; // eine andere Bedingung urteilt (V)/(S)
         const M = J.strategy?.matrix || {};
         const gs = Array.isArray(M.gruppe) ? M.gruppe : [null];
@@ -1009,6 +1066,11 @@ function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
             if (art === "voll" && 1.2 * summe > 60 * J["timeout-minutes"])
                 v.push(
                     `(T) FRIST: „${wer}" trägt im langsamen Lauf ${minuten(summe)} min, timeout-minutes ${J["timeout-minutes"]} hält nicht 1,2 × davon`
+                );
+            // z795 (27.11.): der Puls 1 lief am Zug-Kandidaten zweimal in seinen Deckel 10 min — abgebrochen ist kein Urteil
+            if (art === "push" && J["timeout-minutes"] < pulsFristMin(summe))
+                v.push(
+                    `(T) FRIST: „${wer}" trägt im Median ${minuten(summe)} min, timeout-minutes ${J["timeout-minutes"]} hält nicht ${String(PULS_FRIST).replace(".", ",")} × davon`
                 );
             const k = deckel.get(klasse) || deckel.set(klasse, { s: 0, n: 0, art }).get(klasse);
             [k.s, k.n, k.d] = [k.s + summe, k.n + 1, art === "push" ? PULS_S : (k.s + summe) / (k.n + 1) + RAND_S];
@@ -1059,8 +1121,8 @@ function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
             `(T) PLÄTZE: ein voller Lauf fährt ${plaetze} Jobs zugleich (${zugleich.map(([j, , n]) => `${j} ${n}`).join(" · ")}) — ` +
                 `das Konto hat ${LAEUFER_PLAETZE} Läufer-Plätze: ${plaetze - LAEUFER_PLAETZE} warten auf einen freien Platz und tragen die Wanduhr doppelt`
         );
-    // die WANDUHR (benannt, nie ROT): der längste Weg — je Job seine schwerste Gruppe (die Karten: ihr schwerstes Bein) plus die
-    // der Jobs, auf die er wartet; die Karten belegen keinen Platz des Kontos (eigene Läufer), ihr Weg zählt
+    // die WANDUHR (benannt, nie ROT): der längste Weg — je Job seine schwerste Gruppe plus die der Jobs, auf die er wartet; die
+    // Karten fahren nur auf Abruf (LANDUNG ≤ 10 MIN), nie im vollen Lauf: ihr Bein steht im Plan (T) ECHT, nie auf diesem Weg
     const weg = (job, tiefe = 0) => {
         const J = doc.jobs[job];
         const eigen = schwerste.has(job) ? schwerste.get(job)[1] : 0;
@@ -1068,7 +1130,7 @@ function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
         const v0 = vor.reduce((m, x) => (x[0] > m[0] ? x : m), [0, ""]);
         return [v0[0] + eigen, (v0[1] ? v0[1] + " → " : "") + (schwerste.has(job) ? schwerste.get(job)[0] : job)];
     };
-    const wege = [...imLauf.map(([job]) => job), ...(E ? [ECHT_JOB] : [])].map((job) => weg(job));
+    const wege = imLauf.map(([job]) => weg(job));
     const laengster = wege.reduce((m, x) => (x[0] > m[0] ? x : m), [0, ""]);
     const voll = [...deckel].filter(([, k]) => k.art === "voll" && k.n > 1).map(([kl, k]) => `${kl} ${minuten(k.d)}`);
     return { v, zeilen, plaetze, wanduhr: laengster, gross: [...gross], deckel: voll, alt };
@@ -1077,8 +1139,8 @@ function waage(doc, zeiten, alterVon = seitKopf, sperrt = LINIE) {
 // Fixture-Bausteine: der Kopf-Richter in seiner Form, ein Cache-Schritt
 const CHECKOUT = { uses: "actions/checkout@v4" };
 const kopfJob = () => ({
-    if: VOLL_WENN,
-    outputs: { voll: "${{ steps.kopf.outputs.voll }}", echt: "${{ steps.kopf.outputs.echt }}" },
+    if: KOPF_WENN,
+    outputs: { voll: "${{ steps.kopf.outputs.voll }}" },
     steps: [CHECKOUT, { name: "Kopf", id: "kopf", run: "node scripts/ci-kopf.cjs" }],
 });
 const cacheSchritt = (p, key, restore = p.replace(/\W+/g, "") + "-") => ({
@@ -1167,61 +1229,55 @@ function selbsttestSchluessel() {
 }
 
 // (V) KOPF: das Urteil des Kopf-Richters (scripts/ci-kopf.cjs) gegen die Fälle
-// DER KOPF IST SEIN INHALT: die Kette der leeren Vorfahren (scripts/ci-kopf.cjs `kopfKette`, Leser: der Job `kopf`) —
-// die Fälle, dazu zwei Mutanten, die beim Namen fallen (blind für den Baum · blind für den Merge)
-function selbsttestKette(kette = kopfKette) {
-    const c = (sha, baum, ...eltern) => [sha, { sha, tree: { sha: baum }, parents: eltern.map((e) => ({ sha: e })) }];
-    const lang = Array.from({ length: KETTE + 3 }, (_, i) => c("L" + i, "T", "L" + (i + 1)));
-    // [Name, Kopf, Commits, Soll-Kette]
-    const faelle = [
-        ["der Stempel ohne Inhalt trägt das Urteil des geprüften Kopfs", "S", [c("S", "T1", "K"), c("K", "T1", "A"), c("A", "T0", "B")], "S K"],
-        ["ein Commit mit Inhalt erbt nichts", "S", [c("S", "T2", "K"), c("K", "T1", "A")], "S"],
-        ["ein Merge erbt nichts, auch bei gleichem Baum", "M", [c("M", "T1", "K", "X"), c("K", "T1", "A")], "M"],
-        ["zwei leere Commits in Folge (Vorprüfung, dann Stempel)", "S", [c("S", "T1", "V"), c("V", "T1", "K"), c("K", "T1", "A"), c("A", "T0")], "S V K"],
-        ["der Elter ist nicht geladen", "S", [c("S", "T1", "K")], "S"],
-        ["ein Wurzel-Commit", "S", [c("S", "T1")], "S"],
-        [`die Kette endet nach ${KETTE} Vorfahren`, "L0", lang, lang.slice(0, KETTE + 1).map((x) => x[0]).join(" ")],
-    ];
-    const urteil = (k) => faelle.filter(([, kopf, cs, soll]) => k(kopf, Object.fromEntries(cs)).join(" ") !== soll).map((x) => x[0]);
-    const f = urteil(kette).map((n) => `Kette „${n}": fällt`);
-    for (const [n] of faelle) console.log(`  ${f.some((x) => x.includes(n)) ? "❌" : "✅"} Selbsttest Kette „${n}"`);
-    const mutanten = [
-        ["blind für den Baum (jeder Elter vererbt)", (s, cs) => kopfKette(s, Object.fromEntries(Object.entries(cs).map(([k, v]) => [k, { ...v, tree: { sha: "gleich" } }])))],
-        ["blind für den Merge (der erste Elter vererbt)", (s, cs) => kopfKette(s, Object.fromEntries(Object.entries(cs).map(([k, v]) => [k, { ...v, parents: v.parents.slice(0, 1) }])))],
-    ];
-    if (kette === kopfKette)
-        for (const [n, m] of mutanten) {
-            const rot = urteil(m);
-            console.log(`  ${rot.length ? "✅" : "❌"} Selbsttest Kette, Mutant „${n}" → ${rot.length ? "ROT an „" + rot[0] + '"' : "bleibt grün"}`);
-            if (!rot.length) f.push(`Kette: der Mutant „${n}" bleibt grün — die Fälle sind vakuös`);
-        }
-    return f;
-}
 function selbsttestKopf(urteile = kopfUrteil) {
-    // je Karte ein Bein: „echt omen (…)", „echt radeon (…)", „echt gtx1050 (…)"
-    const BEINE = ["omen", "radeon", "gtx1050"];
-    const gruen = (id, event = "push", voll = ["success", "success"], echt = []) => ({
-        lauf: { id, event, status: "completed", conclusion: "success", head_branch: "integ-probe" },
-        jobs: [{ name: "puls 1/2", conclusion: "success" }]
-            .concat(voll.map((c, i) => ({ name: `voll ${i + 1}/2`, conclusion: c })))
-            .concat(echt.map((c, i) => ({ name: `echt ${BEINE[i]} (GPU-Wände auf der Karte)`, conclusion: c }))),
+    const gruen = (id, event = "push", voll = ["success", "success"]) => ({
+        lauf: { id, event, status: "completed", conclusion: "success", head_branch: "w28-zweig" },
+        jobs: [{ name: "puls 1/2", conclusion: "success" }].concat(
+            voll.map((c, i) => ({ name: `voll ${i + 1}/2`, conclusion: c }))
+        ),
     });
     const lauf = (x, lauf) => ({ ...x, lauf: { ...x.lauf, ...lauf } });
     const laufend = lauf(gruen(1), { status: "in_progress", conclusion: null });
-    const fall = (ereignis, laeufe, gewartet = []) => ({
+    // der eigene Lauf: ein push auf main (die Nachwache) — im Zug (ZUG_REFS) fragt der Richter nichts
+    // pr: { kopfZweig, eigen } eines pull_request (der Kopf-Zweig und ob er im eigenen Repo liegt)
+    const fall = (ereignis, laeufe, gewartet = [], ref = "refs/heads/main", pr = {}) => ({
         ereignis,
+        ref,
         eigenerLauf: 9,
         laeufe: laeufe.map((x) => x.lauf),
         jobsJe: Object.fromEntries(laeufe.map((x) => [x.lauf.id, x.jobs])),
         gewartet,
+        ...pr,
     });
+    const PR_REF = "refs/pull/7/merge";
     // [Name, Fall, Soll: „ja"/„nein" (voll) · „warte" · „rot" · ein Prüfer am Urteil]
     const faelle = [
-        ["derselbe Kopf grün auf integ-probe", fall("push", [gruen(1)]), "nein"],
+        ["derselbe Kopf grün am Zweig (der Stempel landet, main erbt)", fall("push", [gruen(1)]), "nein"],
         ["kein anderer Lauf", fall("push", []), "ja"],
         ["nur der eigene Lauf", fall("push", [gruen(9)]), "ja"],
         ["auf Abruf läuft sie immer", fall("workflow_dispatch", [gruen(1)]), "ja"],
         ["ein PR prüft den Merge, nie den Kopf", fall("pull_request", [gruen(1)]), "ja"],
+        // 26.11.: je Cloud-Kopf fuhren push UND pull_request die 22 Jobs — den Kopf richtet der push am selben Zweig
+        [
+            "der Zwilling: ein PR aus dem eigenen Zweig (der push am selben Zweig richtet den Kopf)",
+            fall("pull_request", [], [], PR_REF, { kopfZweig: "leib-liest-satz", eigen: true }),
+            "nein",
+        ],
+        [
+            "der Zwilling wartet auf keinen Lauf und liest keinen",
+            fall("pull_request", [laufend], [], PR_REF, { kopfZweig: "leib-liest-satz", eigen: true }),
+            "nein",
+        ],
+        [
+            "kein Zwilling: ein PR aus einem Fork (dort fährt hier kein push)",
+            fall("pull_request", [], [], PR_REF, { kopfZweig: "leib-liest-satz", eigen: false }),
+            "ja",
+        ],
+        [
+            "kein Zwilling: ein PR aus claude/** (check.yml nimmt den Zweig vom push aus)",
+            fall("pull_request", [], [], PR_REF, { kopfZweig: "claude/leib-liest-satz", eigen: true }),
+            "ja",
+        ],
         ["der grüne Lauf war ein PR", fall("push", [gruen(1, "pull_request")]), "ja"],
         ["der grüne Lauf trug nur den Puls", fall("push", [gruen(1, "push", [])]), "ja"],
         ["eine Voll-Gruppe übersprungen", fall("push", [gruen(1, "push", ["success", "skipped"])]), "ja"],
@@ -1235,32 +1291,66 @@ function selbsttestKopf(urteile = kopfUrteil) {
             fall("push", [lauf(gruen(1), { conclusion: "cancelled" })], [1]),
             "ja",
         ],
-        // Richter 22.10.: der Nachtlauf fuhr auf schon grünem main
         [
-            "nachts auf grünem main (Batterie und jede Karte stehen)",
-            fall("schedule", [gruen(1, "push", undefined, ["success", "success", "success"])]),
-            (u) => u.voll === "nein" && u.echt === "nein",
+            "der Kopf stand rot (die Batterie fährt)",
+            fall("push", [lauf(gruen(1, "push", ["failure"]), { conclusion: "failure" })]),
+            "ja",
         ],
+        // LANDUNG ≤ 10 MIN (23.11.): der Zug fährt voll nie — ohne Frage an die API, auch neben einem laufenden Lauf
+        ["im Zug: push auf integ-probe (der Kandidat)", fall("push", [], [], "refs/heads/integ-probe"), "nein"],
+        ["im Zug: push auf zug-a (die Hälfte der Bisektion)", fall("push", [], [], "refs/heads/zug-a"), "nein"],
+        ["im Zug: push auf zug-b", fall("push", [], [], "refs/heads/zug-b"), "nein"],
+        ["im Zug wartet der Richter auf keinen älteren Lauf", fall("push", [laufend], [], "refs/heads/integ-probe"), "nein"],
+        ["auf Abruf an integ-probe läuft sie (der Abruf ist kein Zug)", fall("workflow_dispatch", [], [], "refs/heads/integ-probe"), "ja"],
         [
-            "nachts, ein Bein der Karten rot (alle Karten fahren)",
-            fall("schedule", [gruen(1, "push", undefined, ["success", "failure", "success"])]),
-            (u) => u.voll === "nein" && u.echt === "ja",
-        ],
-        [
-            "nachts, der Kopf stand rot (die Batterie fährt)",
-            fall("schedule", [lauf(gruen(1, "push", undefined, ["failure"]), { conclusion: "failure" })]),
+            "die Nachwache auf main: der Zug-Lauf am selben Kopf trug kopf und Puls, nie voll (sie fährt)",
+            fall("push", [gruen(1, "push", ["skipped", "skipped"])]),
             "ja",
         ],
     ];
-    const f = [];
-    for (const [n, e, soll] of faelle) {
-        const u = urteile(e);
-        const art = u.warte ? "warte" : u.rot ? "rot" : u.voll;
-        const ok = typeof soll === "function" ? soll(u) : art === soll;
+    const pruefe = (u) => {
+        const f = [];
+        for (const [n, e, soll] of faelle) {
+            const x = u(e);
+            const art = x.warte ? "warte" : x.rot ? "rot" : x.voll;
+            if ((typeof soll === "function" ? soll(x) : art === soll) === false)
+                f.push([n, `${art} statt ${typeof soll === "function" ? "der Prüfung" : soll}`, x]);
+        }
+        return f;
+    };
+    const rot = pruefe(urteile);
+    for (const [n, e] of faelle) {
+        const x = urteile(e);
+        const r = rot.find(([m]) => m === n);
         console.log(
-            `  ${ok ? "✅" : "❌"} Selbsttest Kopf „${n}" → ${art}${u.echt ? ` echt=${u.echt}` : ""} (${u.grund || u.rot || (u.warte && u.warte.id)})`
+            `  ${r ? "❌" : "✅"} Selbsttest Kopf „${n}" → ${x.warte ? "warte" : x.rot ? "rot" : x.voll} (${x.grund || x.rot || (x.warte && x.warte.id)})`
         );
-        if (!ok) f.push(`Kopf „${n}": ${art} statt ${typeof soll === "function" ? "der Prüfung" : soll}`);
+    }
+    const f = rot.map(([n, w]) => `Kopf „${n}": ${w}`);
+    // DER MUTANT: der alte Richter (blind für den Ref: jeder push fragt nach der Batterie) — er fällt an den Zug-Fällen
+    if (urteile === kopfUrteil) {
+        const alt = pruefe((e) => kopfUrteil({ ...e, ref: "refs/heads/main" })).map(([n]) => n);
+        const zug = faelle.filter(([n]) => n.startsWith("im Zug")).map(([n]) => n);
+        const ok = zug.every((n) => alt.includes(n));
+        console.log(
+            `  ${ok ? "✅" : "❌"} Selbsttest Kopf, Mutant „der Richter blind für den Zug" → ${alt.length ? "ROT an „" + alt.join("“ · „") + '"' : "bleibt grün"}`
+        );
+        if (!ok) f.push("Kopf: der Mutant „der Richter blind für den Zug\" fällt nicht an jedem Zug-Fall — die Fälle sind vakuös");
+        // DIE DREI MUTANTEN DES ZWILLINGS: der alte Richter (jeder PR fährt die Batterie), der Richter blind für den Fork (jeder PR
+        // gilt als eigen) und der Richter blind für claude/** (jeder Zweig gilt als vom push gedeckt) — jeder fällt an SEINEM Fall
+        const zwilling = [
+            ["der Richter blind für den Zwilling (jeder PR fährt die Batterie doppelt)", (e) => ({ ...e, eigen: undefined }), "der Zwilling"],
+            ["der Richter blind für den Fork", (e) => ({ ...e, eigen: e.ereignis === "pull_request" ? true : e.eigen }), "kein Zwilling: ein PR aus einem Fork"],
+            ["der Richter blind für claude/**", (e) => ({ ...e, kopfZweig: e.kopfZweig && e.kopfZweig.replace(/^claude\//, "") }), "kein Zwilling: ein PR aus claude/**"],
+        ];
+        for (const [n, m, an] of zwilling) {
+            const faellt = pruefe((e) => kopfUrteil(m(e))).map(([x]) => x);
+            const trifft = faellt.some((x) => x.startsWith(an));
+            console.log(
+                `  ${trifft ? "✅" : "❌"} Selbsttest Kopf, Mutant „${n}" → ${faellt.length ? "ROT an „" + faellt.join("“ · „") + '"' : "bleibt grün"}`
+            );
+            if (!trifft) f.push(`Kopf: der Mutant „${n}" fällt nicht an „${an} …" — die Fälle sind vakuös`);
+        }
     }
     return f;
 }
@@ -1278,6 +1368,7 @@ function selbsttest() {
     const gut = () => ({
         jobs: {
             puls: {
+                if: PULS_WENN,
                 strategy: { "fail-fast": false, matrix: { gruppe: [1] } },
                 "timeout-minutes": 10,
                 steps: prep({ name: "Lint", if: gr(1), run: "npm run lint" }, U),
@@ -1300,8 +1391,8 @@ function selbsttest() {
     // (E) die Karten in ihrer Form: zwei Beine, je Schritt genau eines (D auf omen, W auf radeon), mit Frist
     const bein = (k) => `\${{ !cancelled() && matrix.karte == '${k}' }}`;
     const echtDazu = (d) =>
+        ((d.on = { push: { branches: ["**"] }, workflow_dispatch: { inputs: { [ECHT_WAHL]: { type: "boolean", default: false } } } }),
         (d.jobs.echt = {
-            needs: KOPF_JOB,
             if: ECHT_WENN,
             strategy: { "fail-fast": false, matrix: { karte: ["omen", "radeon"] } },
             "runs-on": [...ECHT_LAEUFER],
@@ -1314,7 +1405,7 @@ function selbsttest() {
                 { name: "D auf der Karte", if: bein("omen"), run: "npm run gate:d", "timeout-minutes": 5 },
                 { name: "W auf der Karte", if: bein("radeon"), run: "npm run gate:w", "timeout-minutes": 5 },
             ],
-        });
+        }));
     const faelle = [
         [
             "ein Karten-Schritt ohne Frist",
@@ -1326,15 +1417,40 @@ function selbsttest() {
             (d) => (echtDazu(d)["timeout-minutes"] = 150),
             /\(E\) DECKEL: „echt" timeout-minutes 150/,
         ],
+        // LANDUNG ≤ 10 MIN (23.11.): die Karten fahren in keinem Zug und keiner Nacht — der Täter ist jede alte Form
         [
-            "die Karten ohne das Kopf-Urteil echt",
-            (d) => (echtDazu(d).if = ECHT_WENN.replace(/ && needs\.kopf\.outputs\.echt == 'ja'/, "")),
-            /\(E\) ECHT: „echt" läuft unter/,
+            "die Karten wieder im Zug (push auf integ-probe, hinter dem Kopf-Richter)",
+            (d) =>
+                Object.assign(echtDazu(d), {
+                    needs: KOPF_JOB,
+                    if: "github.event_name == 'push' && github.ref == 'refs/heads/integ-probe' && needs.kopf.result == 'success'",
+                }),
+            /\(E\) ABRUF: „echt" läuft unter „github\.event_name == 'push' && github\.ref == 'refs\/heads\/integ-probe'.*" hinter kopf statt nur auf Abruf/,
         ],
         [
-            "die Karten nur auf integ-probe (die Hälften der Bisektion urteilten ohne Karte)",
-            (d) => (echtDazu(d).if = ECHT_WENN.replace(/ \|\| github\.ref == 'refs\/heads\/zug-[ab]'/g, "")),
-            /\(E\) ECHT: „echt" läuft unter .*refs\/heads\/zug-a/,
+            "die Karten wieder nachts",
+            (d) => (echtDazu(d).if = "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"),
+            /\(E\) ABRUF: „echt" läuft unter „github\.event_name == 'schedule'/,
+        ],
+        [
+            "die Karten auf Abruf, aber hinter dem Kopf-Richter (er fragte nach ihnen)",
+            (d) => (echtDazu(d).needs = KOPF_JOB),
+            /\(E\) ABRUF: „echt" läuft unter „github\.event_name == 'workflow_dispatch' && inputs\.karten" hinter kopf/,
+        ],
+        [
+            "der Abruf ohne die Wahl der Karten (jeder Anstoß der vollen Batterie führe drei Beine mit)",
+            (d) => (echtDazu(d), (d.on.workflow_dispatch.inputs[ECHT_WAHL].default = true)),
+            /\(E\) ABRUF: on\.workflow_dispatch\.inputs\.karten ist \{"type":"boolean","default":true\}/,
+        ],
+        [
+            "die Wahl fehlt (die Karten liefen nie)",
+            (d) => (echtDazu(d), (d.on.workflow_dispatch = null)),
+            /\(E\) ABRUF: on\.workflow_dispatch\.inputs\.karten ist undefined/,
+        ],
+        [
+            "der Kopf-Richter reicht noch echt (der Leser läse leer)",
+            (d) => (d.jobs.kopf.outputs.echt = "${{ steps.kopf.outputs.echt }}"),
+            /\(V\) KOPF: „kopf" reicht outputs\.echt — der Richter urteilt nur voll/,
         ],
         [
             "ein Karten-Schritt ohne Bein (er liefe auf jeder Karte)",
@@ -1418,6 +1534,9 @@ function selbsttest() {
             ["jobs.puls.if=", "github.ref == 'refs/heads/main'"],
             /\(V\) PULS: „puls" trägt die Bedingung/,
         ],
+        // (V) STEMPEL: der Stand bis zug-erbt-baum — der Stempel weckt Puls und Kopf-Richter (z747–z749: 5 Jobs je Stempel)
+        ["der Puls fährt am Stempel", ["jobs.puls.if"], /\(V\) PULS: „puls" fährt am Stempel/],
+        ["der Kopf-Richter fährt am Stempel", ["jobs.kopf.if=", VOLL_WENN], /\(V\) KOPF: „kopf" läuft unter .* statt der EINEN Voll-Bedingung ohne den Stempel/], // prettier-ignore
         ["kein Job voll", ["jobs.voll"], /\(V\) LEER: kein Job „voll"/],
         // EIN URTEIL JE KOPF: der Kopf-Richter vor der Batterie, nie stumm, EIN Schritt
         ["kein Kopf-Richter", ["jobs.kopf"], /\(V\) KOPF: kein Job „kopf"/],
@@ -1427,7 +1546,7 @@ function selbsttest() {
                 V(d).if = VOLL_WENN;
                 delete V(d).needs;
             },
-            /\(V\) BEDINGUNG: „voll" läuft unter „github\.event_name == 'schedule'.*" ohne needs: kopf/,
+            /\(V\) BEDINGUNG: „voll" läuft unter „github\.event_name == 'workflow_dispatch'.*" ohne needs: kopf/,
         ],
         [
             "der Kopf-Richter unter einer anderen Bedingung",
@@ -1505,20 +1624,18 @@ function selbsttest() {
         selbsttestKlasse(),
         selbsttestSchluessel(),
         selbsttestKopf(),
-        selbsttestKette(),
         selbsttestEinlass(),
         selbsttestZug()
     );
 }
 // (Z) gegen die echte check.yml: je Mutante der R6-Shell der Täter beim Namen
-// (V) KOPF am Einlass der GPU-Probe: die echten Workflows sind grün; der Teil-Checkout ohne die Urteils-Wache (der Fall z398 am
-// zweiten Leser) und ein Einlass, der den Richter nicht mehr ruft, fallen beim Namen
+// (V) STEMPEL am Einlass der GPU-Probe: die echten Workflows sind grün; ein Einlass, den der Stempel weckt (der Stand bis
+// zug-erbt-baum), und einer, der wieder selbst erbt (der Stand stempel-erbt-probe: der Richter im Einlass), fallen beim Namen
 function selbsttestEinlass() {
-    const teil = (z) => z[PROBE_WF].jobs.einlass.steps.find((s) => String(s.uses).startsWith("actions/checkout@")).with;
     return taeterFaelle(
         [
-            ["der Einlass ohne die Urteils-Wache im Teil-Checkout", (z) => { const w = teil(z); w["sparse-checkout"] = w["sparse-checkout"].replace("/scripts/lib/urteil-zeile.cjs", ""); }, /\(V\) KOPF: der Einlass der GPU-Probe lädt „scripts\/lib\/urteil-zeile\.cjs"/], // prettier-ignore
-            ["der Einlass ohne den Richter", (z) => { const e = z[PROBE_WF].jobs.einlass.steps.at(-1).env; e.EINLASS_JS = e.EINLASS_JS.replace('require("./scripts/ci-kopf.cjs")', "{}"); }, /\(V\) KOPF: der Einlass der GPU-Probe ruft scripts\/ci-kopf\.cjs nicht/], // prettier-ignore
+            ["der Einlass fährt am Stempel", (z) => { z[PROBE_WF].jobs.einlass.if = "contains(github.event.head_commit.message, '[gpu-probe:')"; }, /\(V\) STEMPEL: der Einlass der GPU-Probe läuft unter/], // prettier-ignore
+            ["der Einlass erbt selbst", (z) => { const e = z[PROBE_WF].jobs.einlass.steps.at(-1).env; e.EINLASS_JS += '\nconst K = require("./scripts/ci-kopf.cjs");'; }, /\(V\) STEMPEL: der Einlass der GPU-Probe erbt selbst/], // prettier-ignore
         ],
         einlassTeil,
         { gruen: workflowsLesen() }
@@ -1527,7 +1644,7 @@ function selbsttestEinlass() {
 
 function selbsttestZug() {
     const [doc, sk] = [yaml.load(ausDatei(path.join(root, DATEI))), jsonLesen("package.json").scripts];
-    const leer = () => ({ code: new Map(), text: "", namen: new Set(), zeilen: [] });
+    const leer = () => ({ code: new Map(), text: "", kerne: new Set(), blind: [], welt: false, namen: new Set(), zeilen: [] });
     const z = [
         ["die echte check.yml", R6, /^$/],
         [
@@ -1539,6 +1656,25 @@ function selbsttestZug() {
             "die Linse fehlt in ihrer Abhängigkeit",
             { ...R6, r6Urteil: (a, kx) => R6.r6Urteil(a, kx, leer) },
             /NIE: „node scripts\/diag-haus-welt.*Diff scripts\/diag-haus-welt/,
+        ],
+        // (anatomie-r4-heil) der Schlüssel vor dem Schnitt: der Kern, durch den die Linse baut, weckt ihren Selbsttest nicht
+        [
+            "der Kern einer Linse weckt ihren Selbsttest nicht",
+            { ...R6, r6Urteil: (a, kx) => R6.r6Urteil(a, kx, (l) => ({ ...R6.r6Abhaengig(l), kerne: new Set() })) },
+            /NIE: „node scripts\/diag-(mensch-anatomie|tier-anatomie|ofen-contract)[^„]*Diff (foundry|phyto|tetrapoda|koerper)-core\.js/,
+        ],
+        // (ruhe-gesetz) der Schlüssel vor dem Schnitt: ein Welt-Tor ruht, obwohl der Diff ein Laufzeit-Byte trägt
+        [
+            "ein Welt-Tor ruht bei einem Diff am Stamm",
+            { ...R6, r6Urteil: (a, kx) => R6.r6Urteil(a, kx, (l) => ({ ...R6.r6Abhaengig(l), welt: false })) },
+            /NIE: „node scripts\/diag-koerper-stand[^„]*Diff stamm\/bild-kosten\.js/,
+        ],
+        // … und der Faden über eine Liste, die der Schlüssel nicht lesen kann (kein Literal, keine Liste der Bibliothek, kein Kern)
+        [
+            "eine Linse baut über eine Liste, die der Schlüssel nicht liest",
+            // (der Ruf ist zusammengesetzt: am Stück läse der Schlüssel DIESER Linse ihn als eigenen)
+            { ...R6, r6Abhaengig: (l) => ({ ...R6.r6Abhaengig(l), ...(/diag-mensch-anatomie/.test(l) ? R6.r6Kerne("const sb = faden" + "Scope(quellen);") : {}) }) }, // prettier-ignore
+            /\(Z\) KERN: „scripts\/diag-mensch-anatomie\.cjs" baut im Faden über „quellen"/,
         ],
     ].flatMap(([n, r6, soll]) => {
         const u = zugStelle(doc, sk, r6).join(" · ");
@@ -1576,7 +1712,7 @@ function selbsttestWaage() {
     const schritt = (name, g) => ({ name, if: `matrix.gruppe == ${g}`, run: `npm run gate:${name}` });
     const doc = () => ({
         jobs: {
-            puls: { strategy: { matrix: { gruppe: [1] } }, steps: prep(schritt("Lint", 1)) },
+            puls: { if: PULS_WENN, strategy: { matrix: { gruppe: [1] } }, steps: prep(schritt("Lint", 1)) },
             voll: {
                 if: VOLL_WENN,
                 strategy: { matrix: { gruppe: [1, 2] } },
@@ -1600,7 +1736,6 @@ function selbsttestWaage() {
     const mitEcht = (d, z, s) => {
         const bein = (k) => `\${{ !cancelled() && matrix.karte == '${k}' }}`;
         d.jobs.echt = {
-            needs: KOPF_JOB,
             if: ECHT_WENN,
             strategy: { "fail-fast": false, matrix: { karte: ["omen", "radeon"] } },
             steps: prep(
@@ -1622,6 +1757,19 @@ function selbsttestWaage() {
                 Object.assign(d.jobs.voll, { "timeout-minutes": 20 }) &&
                 Object.assign(z.schritte, { A: { s: 898 }, C: { s: 287 } }),
             /\(T\) FRIST: „voll 1\/2" trägt im langsamen Lauf 20,1 min, timeout-minutes 20 hält nicht 1,2 × davon/,
+        ],
+        // (T) FRIST am Puls (z795, 27.11.): die Statik trug 444 s Median allein, der Deckel 10 min brach den Kandidaten bei 585 s ab
+        [
+            "ein Puls-Deckel, der den langsamen Lauf nicht hält",
+            (d, z) =>
+                Object.assign(d.jobs.puls, { "timeout-minutes": 10 }) && Object.assign(z.schritte, { Lint: { s: 444 } }),
+            /\(T\) FRIST: „puls 1\/1" trägt im Median 7,7 min, timeout-minutes 10 hält nicht 1,6 × davon/,
+        ],
+        [
+            "derselbe Puls unter 15 min (grün, der Große beim Namen)",
+            (d, z) =>
+                Object.assign(d.jobs.puls, { "timeout-minutes": 15 }) && Object.assign(z.schritte, { Lint: { s: 444 } }),
+            (w) => !w.v.length && w.gross.includes('„Lint" 7,4'),
         ],
         [
             "eine Voll-Gruppe über dem Mittel ihrer Klasse",
@@ -1700,9 +1848,9 @@ function selbsttestWaage() {
             /\(T\) UNGEMESSEN: „W" \(echt omen\)/,
         ],
         [
-            "das schwerste Bein ist der Weg der Karten (benannt, nie ROT)",
+            "die Karten fahren nie im vollen Lauf: ihr schwerstes Bein (19,0 min) ist nie die Wanduhr (LANDUNG ≤ 10 MIN)",
             (d, z) => mitKopf(d, z, 120) || mitEcht(d, z, 900),
-            (w) => !w.v.length && w.wanduhr[1] === "kopf → echt omen" && minuten(w.wanduhr[0]) === "19,0",
+            (w) => !w.v.length && w.wanduhr[1] === "kopf → voll 1/2" && minuten(w.wanduhr[0]) === "8,5",
         ],
     ];
     const f = [];
@@ -1740,7 +1888,11 @@ function selbsttestGegenrichtung() {
     });
     const docs = () => ({
         "check.yml": {
-            on: { push: { branches: ["**"] }, pull_request: { branches: ["main"] } },
+            on: {
+                push: { branches: ["**"] },
+                pull_request: { branches: ["main"] },
+                workflow_dispatch: { inputs: { [ECHT_WAHL]: { type: "boolean", default: false } } },
+            },
             jobs: {
                 check: {
                     steps: [
@@ -1765,8 +1917,31 @@ function selbsttestGegenrichtung() {
         "gate:d": { klasse: KLASSEN.MESS, grund: "gibt Zahlen aus, kennt kein Rot" },
     });
     const C = (d) => d["check.yml"].jobs.playtest.steps[0];
+    // eine Wand der Karte: gate:e fährt NUR im Job echt (in seiner Form: nur auf Abruf)
+    const mitKarte = (s, d) => {
+        s["gate:e"] = "node scripts/e.cjs --echt";
+        d["check.yml"].jobs.echt = {
+            if: ECHT_WENN,
+            strategy: { "fail-fast": false, matrix: { karte: ["omen"] } },
+            "runs-on": [...ECHT_LAEUFER],
+            "timeout-minutes": 30,
+            env: { CI_KLASSE: "gpu", LINSE_GPU: "karte" },
+            steps: [
+                CHECKOUT,
+                { name: "Dependencies", run: "npm ci --no-audit --no-fund" },
+                { name: "E auf der Karte", if: "${{ !cancelled() && matrix.karte == 'omen' }}", run: "npm run gate:e", "timeout-minutes": 5 },
+            ],
+        };
+        return d["check.yml"].jobs.echt;
+    };
     const faelle = [
         ["(W) der gute Stand", () => {}],
+        ["(W) eine Wand nur auf der Karte (Abruf): die Klasse Karte, kein Rot", (s, d) => mitKarte(s, d), null],
+        [
+            "die Wand der Karte, die Karten wieder im Zug: ihr Rot verfehlt die Form",
+            (s, d) => (mitKarte(s, d).if = "github.event_name == 'push' && github.ref == 'refs/heads/integ-probe'"),
+            /\(S\) STUMM: „gate:e" läuft nur abgeschaltet — „E auf der Karte" \(check\.yml\/echt\): der Job „echt" verfehlt seine Form \(E\)/,
+        ],
         [
             "ein neues Gate ohne Schritt und ohne Eintrag",
             (s) => (s["gate:neu"] = "node scripts/neu.cjs"),
@@ -1880,11 +2055,18 @@ function selbsttestGegenrichtung() {
             /\(F\) FEHLT: das Skript „gate:c-beide" ruft „npm run gate:weg"/,
         ],
     ];
-    return taeterFaelle(
+    const f = taeterFaelle(
         faelle.map(([n, tat, soll]) => [n, (z) => tat(...z), soll]),
         (z) => deckung(...z).v,
         { klon: () => [skripte(), docs(), aus()] }
     );
+    // die Zahl: die Wand der Karte zählt in KARTE_KLASSE, nie „in der CI" (der Täter ist das alte Gesetz: die Karten hielten das Tor)
+    const [s, d] = [skripte(), docs()];
+    mitKarte(s, d);
+    const z = deckung(s, d, aus()).zahl;
+    const zok = z.jeKlasse[KARTE_KLASSE] === 1 && z.inCi === z.waende - z.ausnahmen;
+    console.log(`  ${zok ? "✅" : "❌"} Selbsttest „die Wand der Karte steht in der Klasse Karte" → ${JSON.stringify(z.jeKlasse)}, in der CI ${z.inCi}`);
+    return zok ? f : f.concat([`(W) die Wand der Karte zählt nicht in „${KARTE_KLASSE}": ${JSON.stringify(z.jeKlasse)}`]);
 }
 
 // (P) Der volle Playtest gegen ein Fixture: die gute check.yml trägt ihn allein in Gruppe 2 der vollen Batterie, mit
@@ -1906,6 +2088,7 @@ function selbsttestPlaytest() {
             on: { push: {} },
             jobs: {
                 puls: {
+                    if: PULS_WENN,
                     strategy: { "fail-fast": false, matrix: { gruppe: [1] } },
                     "timeout-minutes": 10,
                     steps: prep({ name: "Schnell", if: "matrix.gruppe == 1", run: "npm run playtest:fast" }),
@@ -2076,9 +2259,45 @@ async function selbsttestZeiten() {
     const bleibt = !!B && B.s === 13 && B.geschaetzt === true && !n.ohne.length && n.out.schritte.A?.s === 214;
     const wb = B ? `B ${B.s} s${B.geschaetzt ? " geschaetzt" : ""}` : `B fehlt (ohne Messung: ${n.ohne.join(", ") || "—"})`;
     console.log(`  ${bleibt ? "✅" : "❌"} Selbsttest „ein neuer Schritt ohne gelandeten Lauf behält die Zeit seines Zweigs" → ${wb}`);
+    // LANDUNG ≤ 10 MIN: der Zug fährt voll nie — die Nachwache auf main wiegt die volle Stufe; ein Arbeits-Zweig wiegt nie (der Täter
+    // ist der alte Filter „nur integ-probe": er fände keinen Lauf, die Tafel bliebe ROT stehen)
+    const zweigLauf = (id, zweig, s) => ({ id, zweig, s });
+    const nw = [zweigLauf(5, "main", 300), zweigLauf(6, "w28-arbeit", 999)];
+    const apiNw = async (p) =>
+        p.includes("/runs?per_page")
+            ? { total_count: nw.length, workflow_runs: nw.map((x) => ({ id: x.id, head_sha: G, head_branch: x.zweig, status: "completed", run_attempt: 1, created_at: new Date().toISOString() })) } // prettier-ignore
+            : p.startsWith("/contents/")
+              ? { content: Buffer.from(yaml.dump(jetzt)).toString("base64") }
+              : { jobs: nw.filter((x) => p === `/actions/runs/${x.id}/attempts/1/jobs?per_page=100`).map((x) => job(x.s, "success")) };
+    const tn = await messe(apiNw, jetzt, {}, 0, () => true).then(
+        (x) => x.out,
+        (e) => ({ schritte: {}, e: e.message })
+    );
+    const wache = tn.schritte.A?.s === 300 && tn.schritte.A?.n === 1;
+    const ww = tn.schritte.A ? `A ${tn.schritte.A.s} s aus ${tn.schritte.A.n} Lauf` : `A fehlt (${tn.e || "—"})`;
+    console.log(`  ${wache ? "✅" : "❌"} Selbsttest „die Nachwache auf main wiegt voll, ein Arbeits-Zweig nie" → ${ww}`);
+    // z810 (27.11.): der Zug maß die Statik neu (Plan 9,4 min), die Puls-Frist stand von Hand auf 15 — der Schreiber setzt sie
+    // jetzt selbst, mit der Formel der Wand; die Frist von voll bleibt, wo sie steht
+    const ymlP = "jobs:\n    puls:\n        runs-on: x\n        timeout-minutes: 15\n        steps: []\n    voll:\n        timeout-minutes: 32\n";
+    const nachP = pulsFristIn(ymlP, 564);
+    const ohneP = (() => {
+        try {
+            return pulsFristIn(ymlP.replace("        timeout-minutes: 15\n", ""), 564) && "grün";
+        } catch (e) {
+            return e.message;
+        }
+    })();
+    const frist =
+        nachP === ymlP.replace("timeout-minutes: 15", "timeout-minutes: 16") &&
+        pulsFristIn(ymlP, 444 + 20) === ymlP.replace("timeout-minutes: 15", "timeout-minutes: 13") &&
+        /keine timeout-minutes-Zeile/.test(ohneP);
+    const wf = `Plan 564 s → ${(nachP.match(/puls:[^]*?timeout-minutes: (\d+)/) || [])[1]} min, voll ${(nachP.match(/voll:\n +timeout-minutes: (\d+)/) || [])[1]} · ohne Zeile: ${ohneP}`;
+    console.log(`  ${frist ? "✅" : "❌"} Selbsttest „der Schreiber setzt die Puls-Frist aus der Tafel (z810: 15 von Hand riss an 9,4 min)" → ${wf}`);
     return (ok ? [] : [`ci-zeiten an einer leeren API: ${u}`]).concat(
+        frist ? [] : [`der Schreiber setzt die Puls-Frist nicht aus der Tafel: ${wf}`],
         gut ? [] : [`der Täter-Lauf ${T.slice(0, 8)} vergiftet die Tafel: ${w}`],
-        bleibt ? [] : [`das Neu-Messen wirft den Eintrag eines neuen Schritts aus der Tafel: ${wb}`]
+        bleibt ? [] : [`das Neu-Messen wirft den Eintrag eines neuen Schritts aus der Tafel: ${wb}`],
+        wache ? [] : [`die Nachwache auf main wiegt nicht (oder ein Arbeits-Zweig wiegt mit): ${ww}`]
     );
 }
 async function selbsttestLauf() {

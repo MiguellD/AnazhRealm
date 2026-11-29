@@ -22,7 +22,7 @@
 //       mittags aus; die Fenster-Glut nachts an, mittags aus; JEDER beleuchtete Stoff trägt den Pool (Bauer im Stamm und
 //       Stoffe der Szene), EIN Punktlicht-Gesetz, kein Punktlicht der Szene. Der Selbsttest nimmt der Feuerstelle ihr
 //       Datum, dem Plan den Leser und schmuggelt einen Stoff und einen Bauer ohne Pool ein — die Probe nennt jeden.
-//   (7) DAS BILD DER S0-PROBE (`--licht`, K11 + K11b): echter Renderer, Ausgabe-Pfad — der Feuerkreis aus 2 m (Luma) und
+//   (7) DAS BILD DER S0-PROBE (`--licht`, K11 + K11b): echter Renderer, Ausgabe-Pfad — der Feuerkreis aus 2 m (Luma netto: mit minus ohne Pool bei gehaltener Blende) und
 //       der Farbton des Lichts des Feuers auf dem Boden 1–3 m (28–45° netto, die Farbtemperatur des Gesetzes) bei der
 //       Sättigung, die das Auge der Nacht sieht (≤ 0,75 brutto, K66); `--bild` legt die Bilder der Schüsse ab (die Figur
 //       und das Feuer aus 6 m fielen 08.11. ohne Leser). Selbsttest: der Pool leer, das Feuer bis K11b (Glut-Palette, die Stärke des Welt-Feuers), das Auge des Tages. DIE NACHT
@@ -31,7 +31,7 @@
 //       Kamera der Nacht 2 Stufen tiefer (seit licht.K1 trägt sie die Nacht, nicht das Sternen-Licht). Dazu DER HIMMEL FOLGT DEM SPRUNG (K10, `himmelProbe`): nach Mittag und Mitternacht über
 //       den Pfad des Spielers trägt die Umgebung den Himmel des Orts (`_himmelsBestrahlung`). Selbsttest: der Maler taub.
 //       Die Dämmerung und die Belichtung über den Tag urteilt die Tag-Achse auf der Karte (gate:tag-achse:echt). Dazu DAS
-//       BODEN-PROGRAMM (`S0_MS`): seine Pipeline entstand asynchron, es wächst nicht (Ratsche `S0_ZEICHEN`); die Zeit ist Auskunft.
+//       BODEN-PROGRAMM (`S0_MS`): seine Pipeline entstand asynchron; seine Größe (`S0_ZEICHEN`) und die Zeit sind Auskunft.
 //
 //   node scripts/diag-pruefbuehne.cjs [--json datei] [--evolutionen 60] [--wurzel dir]
 //                                                  (`--wurzel` = der Baum eines anderen Stands: vorher ↔ nachher)
@@ -182,13 +182,25 @@ const S0_LICHT_M = 10; // der Umkreis der gezählten Lichter um das Feuer
 // das Feuer trägt in 2 m mindestens dieses Vielfache der waagrechten Bestrahlung der Nacht — der Nordstern Fachwerk: nachts hebt
 // warmes Licht den Platz auf 2–5 lx, der Rest bleibt im Mondlicht bei 0,1–0,3 lx (2 lx gegen 0,2 lx)
 const S0_E2_NACHT = 10;
-// unter der Laterne (2 m neben ihr, das Auge 1,5 m unter dem Kopf: 2,5 lx gegen den Mond 0,26 lx) schließt die Blende mindestens so
-// viele Stufen (nacht-lichter: der Messer liest den Pool am Auge; Radeon 0432dd70: 1,22 Stufen, k 52 802 → 22 675 — die Kurve der
-// Belichtung steigt mit 0,75 je Stufe Licht; der Messer ohne Pool: 0 Stufen)
+// am Feuer (der Schuss aus 2 m, der Boden um die Glut im Bild) schließt die Blende gegen dieselbe Nacht ohne das Feuer mindestens so
+// viele Stufen (`_poolAmBild`, sonnenbahn 2; bis dahin unter der Laterne am Auge, nacht-lichter: Radeon 0432dd70 1,22 Stufen, k
+// 52 802 → 22 675 — die Kurve der Belichtung steigt mit 0,75 je Stufe Licht; der Messer ohne Pool: 0 Stufen)
 const S0_MESSER_EV = 1.0;
+// DER POOL WIEGT IN JEDER DUNKLEN NACHT GLEICH (belichtung-daemmerung): der Pool, den der Messer am Bild des Feuers liest, unter
+// dem Himmel der Stunde gegen denselben Pool unter dem Himmel der Nacht der REF (`BELICHTUNG.nachtRefE`, 0,0963 lx: der Vollmond
+// gegenüber bei −20°, USNO Circular 171) — höchstens so viele Stufen auseinander. Die Untergrenze der Auto-Belichtung der Profis
+// (Unreal, Auto Exposure, Min EV100: „limits the lower brightness the camera can adapt within“; zu tief gesetzt „the viewport
+// image appears too bright“). Bis hier wog das Fenster jede Kachel gegen den Himmel der Stunde: seit der Mond auf seiner Bahn
+// reist (w28-kosmos-bahn), steht er um Mitternacht auch unter dem Horizont, und gegen das Sternen-Licht (2,84e-8) wog derselbe
+// Pool ein Bruchteil — die Prüfbühne und genesis (Radeon, a7b7a4b1): das Feuer bei k 76 969 statt 26 054 unter dem Mond, Boden
+// 1–3 m Luma 91,3 statt 46,9; unter der Laterne von genesis 36 % des Bilds ausgebrannt, nach dem Wort Mitternacht 44 % der Pixel
+// bei Luma ≥ 235.
+const S0_MESSER_NACHT_EV = 0.5;
+// die Zahlen des Täters an dieser Bühne (Radeon, a7b7a4b1, der Schuss mit dem Feuer): der Selbsttest stellt sie
+const S0_MESSER_TAETER = Object.freeze({ k: 77045.02, kNacht: 31134169.659, poolE: 0.00001105, poolKnoten: 0.00002736, n: 474 });
 async function s0Probe(page, station, schein) {
     return page.evaluate(
-        async (st, umkreis, e2min, schein, messerEv) => {
+        async (st, umkreis, e2min, schein) => {
             const s = r.state;
             const T = window.THREE;
             const out = {
@@ -373,35 +385,8 @@ async function s0Probe(page, station, schein) {
             uhr(0);
             await takt(45);
             const nachtL = laterneAn();
-            // DER MESSER LIEST DEN POOL (nacht-lichter): unter der Laterne (das Auge 1,5 m unter ihrem Kopf, 2 m daneben) misst die
-            // Kamera ihr Licht — die Belichtung aus dem Licht (`_belichtungAusLicht`) mit dem Pool am Auge (`_poolAmAuge`) gegen
-            // dieselbe ohne ihn (der Messer des Himmels allein): ≥ `S0_MESSER_EV` Stufen enger. Selbsttest: der Messer liest den Pool
-            // nicht (der Messer bis nacht-lichter) — die Probe nennt `_poolAmAuge`.
-            if (schein) r._poolAmAuge = (w, aus) => ((aus[0] = w[0]), (aus[1] = w[1]), (aus[2] = w[2]), aus);
-            {
-                const e = r._tagAchseWert ? r._tagAchseWert.e : null;
-                const kMit = e == null ? null : r._belichtungAusLicht(e);
-                const echt = r._poolAmAuge;
-                r._poolAmAuge = (w, aus) => ((aus[0] = w[0]), (aus[1] = w[1]), (aus[2] = w[2]), aus);
-                const kOhne = e == null ? null : r._belichtungAusLicht(e);
-                r._poolAmAuge = echt;
-                const ev = kMit > 0 && kOhne > 0 ? Math.log2(kOhne / kMit) : null;
-                // DIE POSE BEIM NAMEN: das Auge steht 2 m neben dem Platz der Laterne und 1,5 m unter ihm (≈ 2,5 m, ihr Kopf auf
-                // eigenem Boden) — steht es fern, misst der Messer ein anderes Auge (bis w28-pop-treue 5,4 m: die Spieler-Kamera)
-                const kopf = (r._leuchtPool?.plaetze || []).find((p) => p.quelle === "laterne_dorf" && Math.hypot(p.x - lp.x, p.z - lp.z) < 1);
-                const dAuge = kopf ? Math.hypot(kopf.x - cam.position.x, kopf.y - cam.position.y, kopf.z - cam.position.z) : null;
-                out.messer = { kMit, kOhne, ev: ev == null ? null : +ev.toFixed(2), poolE: r._poolE, dAuge: dAuge == null ? null : +dAuge.toFixed(2) };
-                if (kopf && !(Math.abs(dAuge - 2.5) <= 0.25))
-                    out.befunde.push(
-                        `S0 Messer: das Auge steht ${dAuge.toFixed(2)} m vom Kopf der Laterne (Soll 2,5 ± 0,25: 2 m daneben, 1,5 m darunter) — ` +
-                            "die Pose der Probe hält nicht (`kameraFuehren`), der Messer liest den Pool an einem anderen Auge"
-                    );
-                if (!(ev >= messerEv))
-                    out.befunde.push(
-                        `S0 Messer: unter der Laterne schließt die Belichtung ${ev == null ? "—" : ev.toFixed(2)} Stufen (Soll ≥ ${messerEv}) — ` +
-                            "der Lichtmesser liest den Pool am Auge nicht (`_poolAmAuge` in `_belichtungAusLicht`)"
-                    );
-            }
+            // DER MESSER LIEST DEN POOL AM BODEN DES BILDS (sonnenbahn 2, `_poolAmBild`): der Null-Renderer zeichnet keinen Boden, den
+            // der Messer läse — sein Urteil fährt im Licht-Lauf (`--licht`, S0 MESSER: die Belichtung des Schusses mit und ohne Feuer)
             uhr(0.5);
             await takt(45);
             const mittagL = laterneAn();
@@ -458,8 +443,7 @@ async function s0Probe(page, station, schein) {
         station,
         S0_LICHT_M,
         S0_E2_NACHT,
-        !!schein,
-        S0_MESSER_EV
+        !!schein
     );
 }
 
@@ -476,7 +460,6 @@ function zeigeS0(rep, schein) {
         );
     }
     if (rep.laterne) console.log(`    Laterne des Plans: nachts ${rep.laterne.nachts} · mittags ${rep.laterne.mittags} Plätze`);
-    if (rep.messer) console.log(`    Messer unter der Laterne: k ${rep.messer.kMit} mit dem Pool · ${rep.messer.kOhne} ohne — ${rep.messer.ev} Stufen (Pool am Auge ${rep.messer.poolE}, das Auge ${rep.messer.dAuge} m vom Kopf der Laterne)`);
     if (rep.fenster) console.log(`    Fenster-Glut: nachts ${rep.fenster.nachts} · mittags ${rep.fenster.mittags}`);
     if (rep.stoffe)
         console.log(
@@ -847,7 +830,39 @@ const S0_GESTALT_INSTALL = () => {
     };
 };
 const S0_NAH_M = 4;
+// DER FEUERKREIS NETTO (Entscheid des Koordinators 25.11., sonnenbahn 3): der Kreis aus 2 m zählt das Licht des Pools — der Kreis
+// MIT Pool minus der Kreis OHNE Pool bei GEHALTENER Blende (das k des sauberen Schusses, `gehalten`, ein weiterer Schuss in derselben
+// Welt), Soll netto ≥ S0_LUMA_2M. Brutto las er bis hier die Nacht mit: der Messer belichtet ohne das Feuer nach (k 26 069 → 150 415),
+// und seit dem Fuß am Schlüssel trug die Nacht allein 0,1508 — ein Feuer, das nichts beleuchtet, hätte bestanden. Das Urteil der
+// NACHT (der Boden lesbar ohne Feuer) liest weiter den nachbelichteten Schuss: zwei Fragen, zwei Schüsse. Hielt die Blende nicht,
+// ist die Probe blind (Befund).
 const S0_LUMA_2M = 0.15;
+// DIE EINE BLENDE JEDER DIFFERENZ (nacht-gasse-licht B): jede Größe netto — der Schuss mit minus der Schuss ohne — liest zwei
+// Schüsse bei DERSELBEN Blende, sonst zieht sie die Belichtung ab statt des Lichts. Der Ton las bis hier die nachbelichtete Nacht
+// (k ≈ 150 000 gegen das Feuer): eine hellere Laterne im Bild schloss die Blende des Feuers, und sein Ton fiel aus dem Band, ohne
+// dass das Feuer seine Farbe änderte. Jeder Leser netto ruft diese Wand; ein Partner anderer Blende ist ROT beim Namen.
+function s0Blende(mit, ohne, was) {
+    if (!ohne || ohne.fehler) return `S0 Bild: ${was} netto ist ungemessen — der Schuss ohne Pool bei gehaltener Blende fehlt`;
+    if (!(Math.abs(ohne.belichtung - mit.belichtung) <= 1e-3 * mit.belichtung))
+        return `S0 Bild: die Blende hielt nicht — ${was} netto liest den Schuss ohne Pool bei k ${ohne.belichtung}, den mit bei ${mit.belichtung} (\`_blendeBestellen\`)`;
+    return null;
+}
+function s0KreisNetto(mit, ohne) {
+    if (!mit || mit.fehler) return { netto: null, befund: null };
+    const blende = s0Blende(mit, ohne, "der Kreis");
+    if (blende) return { netto: null, befund: blende };
+    if (!(ohne.kreis >= 0))
+        return { netto: null, befund: "S0 Bild: der Kreis netto ist ungemessen — der Schuss ohne Pool bei gehaltener Blende fehlt" };
+    const netto = +(mit.kreis - ohne.kreis).toFixed(4);
+    return {
+        netto,
+        befund:
+            netto >= S0_LUMA_2M
+                ? null
+                : `S0 Bild: der Feuerkreis aus 2 m trägt netto Luma ${netto} (brutto ${mit.kreis}, ohne Pool ${ohne.kreis} bei k ${mit.belichtung}; Soll ≥ ${S0_LUMA_2M}) — das Licht der Feuerstelle ` +
+                  "(fachwerk LICHT_GESETZ.feuer über `_leuchtStaerke` in den Licht-Pool `_lichtPoolTerm`) trägt den Boden nicht",
+    };
+}
 // DER FARBTON DES FEUERS (K11b, Auge V18.542: „der Boden glüht lava-rot"): ein Holzfeuer leuchtet warm-orange (Schwarzkörper
 // ≈ 1 800–2 000 K) — der Boden 1–3 m um die Feuerstelle trägt in der Ausgabe den Farbton 28–45°. Die Sättigung (HSV, Soll
 // der Karte ≤ 0,75) ist eine WAND: das Auge der Nacht sieht mesopisch
@@ -855,12 +870,18 @@ const S0_LUMA_2M = 0.15;
 // Auge des Tages zurück — der Boden MUSS an der Sättigung reißen, im Farbton nicht. Der Selbsttest (`farbe`) gibt dem Platz
 // des Feuers das Datum bis K11b: die
 // Glut-Palette des Stoffs (0xff7a35) mit der Nacht-Stärke 12 — der Ring MUSS den Farbton reißen. Die untere Kante ist das Licht
-// selbst: 1 800 K liegt in sRGB bei 29,6°, die Glut-Palette bei 20,5°; jeder Boden zieht den Ton zu seinem eigenen (Gras
-// hinauf).
+// selbst: die Flamme der Quelle (Wikipedia „Color temperature“, Tabelle: Streichholz 1 700 K, Kerze 1 850 K) liegt über
+// `lichtFarbe` in sRGB bei 27,9° und 30,3°, das Welt-Feuer (2 000 K) bei 30,0°, die Glut-Palette bei 20,5°.
+// DER TON DES LICHTS (nacht-gasse-licht B): jeder Boden zieht den Ton zu seinem eigenen — bis hier las der Leser Licht × Boden,
+// am braunen Grund der Bühne 27,3° bei 30,0° des Lichts. Er teilt jetzt das Licht des Feuers auf dem Boden je Kanal durch die
+// Albedo desselben Rings (die Lampe der Linse im Schuss `nacht`, `albedoRgb`): das Band liest, was seine Kante nennt — das Licht.
+// Das Auge der Nacht mischt jedes Pixel zum Grau (`NACHT_AUGE`, nicht je Kanal): durch es gelesen drehte das geteilte Licht auf
+// 326,6°, und der Boden selbst fiel vom Ton des Tages 35,6° auf 27,3° (HSV der sRGB-Werte bleibt beim Mischen zum Grau nicht
+// stehen). Der Farbton liest darum den Schuss ohne das Auge (`tag`, `nightFactor` 0), die Sättigung das Auge der Nacht.
 // DER TON NETTO (D3-2): seit die Nacht ihr eigenes Licht trägt (Sternen-Licht, der Boden ohne Feuer Luma 36), mischt der Ring
 // die Nacht mit — die Glut-Palette des Selbsttests stand gemischt bei 35° im Band (BLIND). Gemessen wird das Licht des Feuers:
-// derselbe Ring im Schuss mit Feuer minus im Schuss ohne (`nacht`, dieselbe Kamera, dieselben Pixel), je Kanal in der Ausgabe
-// (sRGB, ≥ 0).
+// derselbe Ring im Schuss mit Feuer minus im Schuss ohne Pool bei gehaltener Blende (`gehalten`, dieselbe Kamera, dieselben Pixel,
+// dieselbe Blende — `s0Blende`), je Kanal in der Ausgabe (sRGB, ≥ 0); die Mutanten `farbe` und `tag` stehen bei derselben Blende.
 const S0_TON = { hue: [28, 45], satMax: 0.75, palette: { hex: 0xff7a35 }, paletteUnter: 2 };
 // ZWEI GRÖSSEN, ZWEI LESER (D3-2 mit K66): der FARBTON ist das Licht des Feuers (netto, die Nacht abgezogen — die Farbtemperatur
 // des Gesetzes), die SÄTTIGUNG ist, was das Auge sieht (brutto, das Bild mit der Nacht — die Wand des Auges der Nacht). Netto
@@ -869,64 +890,90 @@ const S0_TON = { hue: [28, 45], satMax: 0.75, palette: { hex: 0xff7a35 }, palett
 // der Rest wieder in sRGB — unter der Tonkurve Khronos PBR Neutral (linear bis zur Schulter, der Schwarzpunkt fällt in der
 // Differenz) ist das das Licht des Feuers auf dem Boden (die Differenz der sRGB-Werte zöge die Nacht nichtlinear ab).
 const { srgbLin: s0Lin, linSrgb: s0Srgb, luma709 } = require("./lib/abnahme-urteil.cjs");
-function s0TonNetto(e, ohne) {
-    if (!e || !e.ton || !ohne || !ohne.ton) return null;
-    const [R, G, B] = e.ton.rgb.map((c, i) => s0Srgb(Math.max(0, s0Lin(c) - s0Lin(ohne.ton.rgb[i]))));
+function s0HueSat([R, G, B]) {
     const mx = Math.max(R, G, B);
     const dl = mx - Math.min(R, G, B);
     let hue = 0;
     if (dl > 0) hue = mx === R ? 60 * (((G - B) / dl + 6) % 6) : mx === G ? 60 * ((B - R) / dl + 2) : 60 * ((R - G) / dl + 4);
-    return { hue: +hue.toFixed(1), sat: +(mx > 0 ? dl / mx : 0).toFixed(3), rgb: [R, G, B].map((c) => Math.round(c * 255)) };
+    return { hue: +hue.toFixed(1), sat: +(mx > 0 ? dl / mx : 0).toFixed(3) };
 }
-// der Ton des Schusses `e` gegen den Schuss ohne Feuer `ohne`: Farbton netto, Sättigung brutto
-function s0Ton(e, ohne) {
-    const n = s0TonNetto(e, ohne);
-    return n && { hue: n.hue, sat: e.ton.sat, netto: n };
+// das Licht des Feuers auf dem Ring (linear, je Kanal ≥ 0), mit der Albedo des Rings `albedo` auch das Licht selbst: je Kanal
+// durch sie geteilt, auf den hellsten Kanal normiert und in sRGB — wie `lichtFarbe` des Gesetzes (oben: 2 000 K bei 30,0°)
+function s0TonNetto(e, ohne, albedo) {
+    if (!e || !e.ton || !ohne || !ohne.ton) return null;
+    const lin = e.ton.rgb.map((c, i) => Math.max(0, s0Lin(c) - s0Lin(ohne.ton.rgb[i])));
+    const boden = lin.map(s0Srgb);
+    const aus = { ...s0HueSat(boden), rgb: boden.map((c) => Math.round(c * 255)) };
+    if (!albedo) return aus;
+    const l = lin.map((v, c) => (albedo[c] > 0 ? v / albedo[c] : 0));
+    const m = Math.max(...l);
+    if (!(m > 0)) return Object.assign(aus, { licht: null });
+    return Object.assign(aus, { licht: s0HueSat(l.map((v) => s0Srgb(v / m))) });
+}
+// der Ton des Schusses `e` gegen den Schuss ohne Feuer `ohne` bei derselben Blende: der Farbton des LICHTS (netto, durch die
+// Albedo des Rings `albedo`), die Sättigung brutto; ohne Albedo ist er ungemessen
+function s0Ton(e, ohne, albedo) {
+    if (!e || e.fehler) return null;
+    const blende = s0Blende(e, ohne, "der Farbton");
+    if (blende) return { hue: null, sat: e.ton ? e.ton.sat : null, befund: blende };
+    if (!(albedo && albedo.every((a) => a > 0)))
+        return { hue: null, sat: e.ton ? e.ton.sat : null, befund: "S0 Bild: der Farbton des Lichts ist ungemessen — die Albedo des Rings fehlt (die Lampe der Linse im Schuss `nacht`)" };
+    const n = s0TonNetto(e, ohne, albedo);
+    return n && { hue: n.licht ? n.licht.hue : null, sat: e.ton.sat, boden: n.hue, netto: n };
 }
 const s0TonImBand = (t) => t?.hue >= S0_TON.hue[0] && t.hue <= S0_TON.hue[1];
 const s0TonPasst = (t) => s0TonImBand(t) && t.sat <= S0_TON.satMax;
 // DER STOFF DES SCHUSSES (K17-3, die Shader-Kosten-Linse scripts/lib/shader-kosten.cjs): der Schuss zeichnet das Boden-Programm
 // (`voxelChunkMaterial`). Keine Hilfs-Funktion des Programms liest eine Bindung (`bindungInFunktionMax` 0): die Layout-Funktion
 // `wieseRelief` las den Rausch-Atlas und vererbte seinen Namen in jedes weitere Programm — auf der Bühne sagte swiftshader die
-// Pipeline ab. Der Selbsttest (Mutante c) lässt eine Hilfs-Funktion eine Bindung des gezeichneten Programms lesen. DIE RATSCHE
-// DER GRÖSSE (`zeichenMax`, `S0_ZEICHEN`): das Programm wächst nicht — am 12.11. (main f46b9e81) 95 297 Zeichen auf Radeon 890M
-// und GTX 1060, die Decke der Stand + Luft (bis 18.11. 5 %); sie fällt nur (schrumpft das Programm, sinkt die Zahl hier mit).
-// 18.11. GEHOBEN FÜR DEN WEG-KÖRPER (w28-weg-koerper, Wort des Koordinators): 102 120 Zeichen am Kopf (GTX 1060) — wegBord +2 499,
-// Aufruf/Kante +480, Belag +500, wegAn +96 über main 1f300260 (98 747). Davor hatte main seit 12.11. 3 450 Zeichen still
-// gefressen (95 297 → 98 747), ohne dass eine Abgabe es nannte: die Luft ist darum ENGER, 2 % statt 5 % — sie feuert früher.
-const S0_ZEICHEN = { stand: 102120, luft: 1.02 };
+// Pipeline ab. Der Selbsttest (Mutante c) lässt eine Hilfs-Funktion eine Bindung des gezeichneten Programms lesen. DIE GRÖSSE
+// IST EINE ZAHL, KEIN TOR (`S0_ZEICHEN`; Entscheid des Koordinators 24.11. auf das Wort des Schöpfers vom selben Tag: „ist das
+// wirklich ein problem? was ist das wahre ziel dieser regel“ — und 19.11.: der Kaltstart ist kein Tor). Bis dahin hielt hier eine
+// Ratsche (der Stand + 2 % Luft) seit z713 (main bf5a1542) JEDE Vorprüfung an 108 011 Zeichen (Budget ≤ 104 162): der Zuwachs
+// von 4 664 Zeichen war gelandeter Bild-Gewinn (stadtklima#1 `_naesseOrtKnoten`, jahreslauf#2 `uLaubJahr`), und dieselbe Probe
+// maß kalt 701 ms bei 108 011 und 1 081 ms bei 103 347 Zeichen (beide Radeon 890M) — die Zeichenzahl sagt die Übersetzungszeit
+// nicht voraus. Die Zeile „S0 BODEN-PROGRAMM“ nennt die Zahl und ihren Zuwachs gegen den gebuchten Stand: laut, aber grün
+// (Selbsttest e). Tor bleibt, was bricht: die Bindung (`bindungInFunktionMax` 0), der Weg der Pipeline, die Abtastungen (die
+// Budgets der Stoffe in der Shader-Kosten-Linse) und gate:webgl-probe (16 Sampler). Der gebuchte Stand: 108 011 Zeichen am
+// 24.11. (main bf9be26c, GTX 1050 und Radeon 890M gleich) — davor 12.11. 95 297 · 18.11. 102 120 (Weg-Körper) · 103 347.
+const S0_ZEICHEN = { stand: 108011 };
 const S0_STOFF = (() => {
     const SK = require("./lib/shader-kosten.cjs");
-    const budget = { bindungInFunktionMax: 0, zeichenMax: Math.round(S0_ZEICHEN.stand * S0_ZEICHEN.luft) };
+    const budget = { bindungInFunktionMax: 0 };
     return (wgsl, name = "S0 Boden-Programm") => SK.kostenUrteil(SK.wgslKosten(wgsl), budget, name);
 })();
 // DIE ÜBERSETZUNG DES BODEN-PROGRAMMS (Regel-Inventur 07.11., Entwurf 3; Tor-Schnitt 12.11.): IM TOR URTEILT DAS GESETZ DES
 // PROGRAMMS, NIE DIE WANDUHR (Wort des Schöpfers 16.10. und 11.11.: Linsen im Zug urteilen Verhalten und Gesetz, nie Läufer-Zeit;
 // Zeit gehört in eine Station mit Referenzfahrt derselben Sitzung). Je Programm, das ein Schuss zeichnet, urteilt (1) DER WEG
 // seiner Pipeline (das Register `s0PipeRegister`): asynchron, wie die Erst-Zeichnung (`_renderObjectDirect`) jede Pipeline der
-// Welt anlegt — synchron übersetzt der GPU-Prozess sie, bevor er das nächste Bild zeigt; dazu oben (`S0_STOFF`) die Bindung und die
-// Ratsche der Größe. (2) AUSKUNFT ohne Urteil, auf echter GPU: die kalte Übersetzung — Vertex und Fragment neu
+// Welt anlegt — synchron übersetzt der GPU-Prozess sie, bevor er das nächste Bild zeigt; dazu oben (`S0_STOFF`) die Bindung.
+// (2) AUSKUNFT ohne Urteil: die Größe (oben `S0_ZEICHEN`) und, auf echter GPU, die kalte Übersetzung — Vertex und Fragment neu
 // (`createShaderModule`), bis die Pipeline steht (`createRenderPipelineAsync`), je Lauf eine eigene Zahl im Rumpf (kein Cache von
 // Dawn, Chrome oder Treiber trifft), `n` Läufe, wenn kein Bau der Welt mehr übersetzt; die Zeile nennt die Zeiten, den Median und
 // das Verhältnis zum K17-Fall derselben Sitzung (die Referenzfahrt: an ihr kürzt sich die Last des Läufers). Bis 12.11. urteilte
 // hier ein Zeit-Soll (≤ 250 ms, darüber ≤ 1,1 × main 721 ms Radeon / 1132 ms GTX, gesetzt 08.11. ohne Referenzfahrt): z409 fiel
 // 78 min an 1111 ms unter Last, und die Radeon maß am selben Stand 1295–1740 ms bei Median/schnellster 1,08–1,14 — gleichmäßige
 // Last sieht kein Maß einer Sitzung. Der Selbsttest auf echter GPU zeichnet den K17-Fall (das Fels-Gesetz ausgeschrieben im Pixel,
-// `s0BodenMessung`, ~188 000 Zeichen) auf dem Vendor-Weg: er fällt am Weg (synchron) und an der Ratsche.
+// `s0BodenMessung`, ~188 000 Zeichen) auf dem Vendor-Weg: er fällt am Weg (synchron).
 const S0_MS = { n: 9 };
 const s0Median = (p) => (p?.ms?.length ? rang([...p.ms].sort(aufsteigend)) : null);
 function s0BodenUrteil(name, p) {
     return [p.weg !== "asynchron" && `${name}: die Pipeline entstand ${p.weg}, nie asynchron wie jede der Erst-Zeichnung (\`_renderObjectDirect\`)`].filter(Boolean);
 }
-// die Zeile je Programm: das Urteil (Weg + Stoff: `u`) und die Zeit als Auskunft; `ref` — der K17-Fall derselben Sitzung;
-// `fang` — ein erwarteter Fang des Selbsttests heißt GEFANGEN, nie ROT
+// die Größe als Auskunft: die Zahl und ihr Zuwachs gegen den gebuchten Stand (`S0_ZEICHEN`) — laut, nie Urteil
+const s0Groesse = (zeichen) => {
+    const d = zeichen - S0_ZEICHEN.stand;
+    return `${zeichen} Zeichen WGSL (gebuchter Stand ${S0_ZEICHEN.stand}, ${d > 0 ? `ZUWACHS +${d}` : d < 0 ? `kleiner um ${-d}` : "±0"} — Auskunft, kein Urteil)`;
+};
+// die Zeile je Programm: das Urteil (Weg + Stoff: `u`), die Größe und die Zeit als Auskunft; `ref` — der K17-Fall derselben
+// Sitzung; `fang` — ein erwarteter Fang des Selbsttests heißt GEFANGEN, nie ROT
 const s0ZeileText = (name, p, u, ref, fang) => {
     const [m, mr] = [s0Median(p), s0Median(ref)];
     const zeit = !p.ms.length
         ? "ungemessen (swiftshader)"
         : `${p.ms.join(" · ")} ms, Median ${m} ms${mr ? ` · ÷ K17 derselben Sitzung ${String((m / mr).toFixed(2)).replace(".", ",")}` : ""} (Auskunft, kein Zeit-Urteil)`;
     const urteil = u.length ? (fang ? "GEFANGEN" : "ROT") : fang ? "nicht gefangen" : "GRÜN";
-    return `  ${name}: ${p.zeichen} Zeichen WGSL (Ratsche ≤ ${Math.round(S0_ZEICHEN.stand * S0_ZEICHEN.luft)}) · Pipeline ${p.weg} → ${urteil} · kalt ${zeit}`;
+    return `  ${name}: ${s0Groesse(p.zeichen)} · Pipeline ${p.weg} → ${urteil} · kalt ${zeit}`;
 };
 const s0Zeile = (...a) => console.log(s0ZeileText(...a));
 // DAS REGISTER DER PIPELINES (vor dem ersten Skript der Seite): je Pipeline des Geräts ihr Weg und ihr Deskriptor; `__s0Flug`
@@ -1043,46 +1090,276 @@ async function s0BodenMessung({ hw, selbst, n }) {
 // wartet auf die Lesung, die der Sprung angestoßen hat; malt der Maler nicht, bleibt die Lesung der vorigen Stunde stehen.
 // Morgen als Ausgang (frisch gemalt), dann Mittag, dann sofort Mitternacht (die zweite Malung liegt in der Raten-Drossel).
 // `taub` (der Selbsttest): der Maler der Umgebung hört die Uhr nicht (`_ensureSkyEnvironment` taub) — die Probe MUSS ihn nennen.
-const S0_HIMMEL_TOL = 0.03; // relativ, plus 0,005 absolut: die Umgebung nach dem Sprung gegen den Himmel des Orts (Radeon 1,9 %)
-async function himmelProbe(page, taub) {
+// DIE MITTERNACHT IN GELTENDEN ZIFFERN (sonnenbahn 2, Wort des Koordinators 25.11.): die Nacht liegt um 1e-8 Welt-Einheiten — mit
+// vier Stellen nach dem Komma und 0,005 absolut druckte die Zeile „Umgebung 0 · Himmel des Orts 0“ und war blind für den Himmel,
+// der fehlt. Um Mitternacht gilt darum nur das Verhältnis (`tol`), und beide tragen mindestens den BODEN DER NACHT.
+// DER BODEN DER NACHT IST, WAS DER HIMMEL OHNE MOND TRÄGT (nachthimmel-einig): das Sternen-Licht des Gesetzes (welt-licht
+// `nachtHimmel` an der Tag-Achse der Stunde) DURCH DIE LUFT — van Rhijn aus der Schicht des Luftleuchtens × der Durchlass des
+// Mediums jetzt, über die Halbkugel kosinus-gewichtet, hier auf der CPU gerechnet (`ATMO_RECHNUNG.durchlass`, 64 Ringe × 400
+// Schritte: 0,876 · π · nachtHimmel in klarer Luft; die Tafel des Orts liest 0,882, die Umgebung 0,879). Der Mond kommt nur
+// dazu, wenn er steht: dann mindestens ein Zehntel seines Richtlichts auf der waagrechten Fläche (der klare Himmel streut auch
+// unter der Zenit-Quelle nie weniger). Bis hier galt π · nachtHimmel OHNE die Luft, „der Mond streut darüber“ — das setzte den
+// ewigen Vollmond der Sonne gegenüber voraus; seit w28-kosmos-bahn reist der Mond auf seiner Bahn und steht um Mitternacht
+// auch unter dem Horizont (die Mitternacht der Linse: −24° … −27°). `nachtlos` (der Selbsttest): die Welt schreibt der Nacht weder
+// Mond noch Sterne in die Tafeln (`AnazhRealm.MOONLIGHT` ohne Stärke, `_atmoSternenLicht` null → `__weltLicht.tafelLicht`) —
+// die Probe MUSS „der Himmel der Nacht fehlt“ nennen.
+// ZWEI MITTERNÄCHTE: die der Ankunft und die erste der nächsten 60 Tage der Welt (`worldMeta.tag`), an der der Mond 17° oder
+// höher steht (sin ≥ 0,3) — die Ephemeride des Monds selbst, keine gestellte Bahn; danach steht der Tag der Ankunft wieder.
+// `erdschatten` (der Selbsttest, der Täter von main c0634d86 … 12029279): Ψ_ms trägt eine Stufe des Halb-Floats über dem Boden
+// seiner Ablage, wo die Quelle im Erdschatten steht (bis nachthimmel-einig schnitt D3D ln 2^−24 auf −16,625, der Leser las
+// 6,24e-10 statt 0) — die Sonne bei −22° wiegt nachts ohne Mond 2,63e8, die Umgebung trug 3,288e-8 gegen 2,740e-8 am Ort. Die
+// Probe MUSS „im Erdschatten“ und `mehrfach` nennen.
+// DIE DÄMMERUNG (belichtung-daemmerung): der Messer liest den Himmel, den das Bild trägt, auch wo die Sonne unter dem Horizont
+// steht — drei Abend-Stunden der Probe (`S0_DAEMMER_GRAD`, die Uhr aus der Bahn der Sonne selbst gesucht), je Stunde die Umgebung
+// gegen den Himmel des Orts (`S0_DAEMMER_TOL`). Bis hier maß die Probe nur Mittag und Mitternacht, und die Bestrahlungs-Tafel
+// trug die Sonne unter −10° nicht mehr: je Einheit E0 abgelegt, fiel ihr Licht unter die kleinste Stufe des Halb-Floats
+// (5,96e-8) — genesis, Radeon, a7b7a4b1: bei −12,54° Umgebung 1,212e-7 gegen den Himmel des Orts 2,369e-8 (das 5,1-Fache), die
+// Belichtung stand 1,2 Stufen zu hoch und fiel bei −12° in sechs Sekunden um 0,9 Stufen (die letzte Stufe der Tafel).
+// `daemmer-stufe` (der Selbsttest, dieser Täter): die Tafel der CPU ohne das Maß der Dämmerung — jeder Texel unter dem Horizont
+// auf der Halb-Float-Stufe seiner Bestrahlung je Einheit E0 (`__weltLicht.tafelMass` zurückgerechnet). Die Probe MUSS „die
+// Dämmerung“ und `passBestrahlung` nennen.
+const S0_HIMMEL_TOL = 0.03; // relativ, mittags plus 0,005 absolut: die Umgebung nach dem Sprung gegen den Himmel des Orts (Radeon 1,9 %)
+const S0_DAEMMER_GRAD = [-9, -12.5, -15.5]; // die Sonnenhöhen der Dämmerung (Grad): nautisch, ihr Ende, astronomisch
+// relativ: die Umgebung der Dämmerung gegen den Himmel des Orts — 0,1 Stufen, der Schritt der Tag-Wand (`TAG_SOLL.sprung`). Radeon,
+// die drei Stunden: am Täter 6,0 % · 427 % · 23,3 %, im Maß der Dämmerung mit den Ringen gleich im Raumwinkel 1,4 % · 5,0 % · 2,6 %
+// (mit den Ringen gleich in der Bestrahlung, der unterste bei 11,8°: 2,7 % · 13,2 % · 2,8 %)
+const S0_DAEMMER_TOL = 0.07;
+async function himmelProbe(page, schein) {
     return page.evaluate(
-        async (taub, tol) => {
+        async (schein, tol, daemmerGrad, tolD) => {
             const s = st;
+            const taub = schein === "taub";
             const out = { himmel: [], befunde: [] };
+            const MO = AnazhRealm.MOONLIGHT;
+            if (schein === "nachtlos") {
+                AnazhRealm.MOONLIGHT = Object.freeze({ ...MO, intensity: 0 });
+                r._atmoSternenLicht = () => [0, 0, 0];
+            }
+            let ankerSpaet = null;
+            let tagAnkunft = null;
+            let msSchein = false;
+            let tafelSchein = null;
+            try {
             const uhr = (t) => {
                 if (r.setTimeOfDay(t, "human") !== true) throw new Error("S0: die Uhr nimmt den Spieler nicht (" + t + ")");
             };
             const lum = luma709;
             r._setWeather("sunny", "human");
             window.__uebergangFaellt(r);
+            // DIE SONNE STEHT AN IHREM ORT, BEVOR GEMESSEN WIRD (nacht-himmel, S0-Rennen): das EINE Prädikat der Ankunft
+            // (`_belichtungSteht`, Term „licht“ — erst mit dem Anker des Planet-Fadens, `_sonnenAnker`). Bis dahin maß die Probe
+            // ab spiel 1,5 s auf der Bahn der Bühne, und die Antwort des Fadens (`_sonnenAnkerFragen` → `_himmelSprung`) landete
+            // bei spiel ≈ 2,0–2,1 s im Messfenster: Umgebung der alten Bahn gegen den Ort der neuen, −20,0 % (GTX, uhr 0,3).
+            for (let q = 0; q < 600 && !s._belichtungSteht; q++) await window.__takte(1, 16);
+            if (!s._belichtungSteht) {
+                out.befunde.push(
+                    "S0 Himmel: die Sonne steht nach 600 Takten nicht an ihrem Ort (`_belichtungSteht` offen, Anker " +
+                        (r._sonnenAnker ? "da" : "fehlt — `_sonnenAnkerFragen`") +
+                        ") — die Probe mäße die Bahn der Bühne"
+                );
+                return out;
+            }
+            // `anker-spaet` (der Selbsttest): die Antwort des Planet-Fadens kommt erst NACH der ersten Malung (wie im Rennen) —
+            // die Probe MUSS „die Sonne sprang im Messfenster“ nennen
+            ankerSpaet = schein === "anker-spaet" ? r._sonnenAnker : null;
+            if (ankerSpaet) r._sonnenAnker = null;
             uhr(0.3);
             if (!(await r._himmelFrisch())) {
                 out.befunde.push("S0 Himmel: keine Lesung der Umgebung (`_himmelFrisch`) — die Probe ist blind");
                 return out;
             }
-            for (const t of [0.5, 0]) {
+            const A = s.atmoLut;
+            // das Sternen-Licht des Gesetzes durch die Luft auf der waagrechten Fläche (Welt-Einheiten, Luma), auf der CPU
+            const sterneLuft = (sonneY) => {
+                const [R, M, G, N] = [r._atmoRechnung(), r._atmoMediumJetzt(), r._atmoGesetz(), __weltLicht.STERNENLICHT];
+                const [h, tn, T, NT] = [A.U.hKm.value, A.U.toenung.value, [0, 0, 0], 64];
+                const q = (M.RG + h) / (M.RG + G.nacht.glutHoeheM / 1000);
+                let E = 0;
+                for (let a = 0; a < NT; a++) {
+                    const ct = Math.sqrt(1 - (a + 0.5) / NT);
+                    R.durchlass(M, h, ct, 400, T);
+                    E += lum([N.r * T[0] * tn.x, N.g * T[1] * tn.y, N.b * T[2] * tn.z]) / Math.sqrt(Math.max(1 - q * q * (1 - ct * ct), 1e-4));
+                }
+                return (Math.PI * __weltLicht.nachtHimmel(r._tagAchse(sonneY)) * E) / NT;
+            };
+            // das Gesetz des Orts nach Quellen (dieselbe `bestrahlung`, je eine Quelle allein)
+            const NULL3 = { value: { x: 0, y: 0, z: 0 } };
+            const teil = (so, mo, na) =>
+                lum(__weltLicht.bestrahlung(A.tafel, { ...A.U, sonneE: so ? A.U.sonneE : { value: 0 }, mondE: mo ? A.U.mondE : NULL3, nachtE: na ? A.U.nachtE : NULL3 }, [0, 0, 0]));
+            if (schein === "erdschatten") {
+                // eine Stufe des Halb-Floats über dem Boden der Ablage (−16,625 + 1/64) in jedem Texel von Ψ_ms
+                const TS = THREE.TSL;
+                const q = __weltLicht.schirmDreieck(TS.Fn(() => TS.vec4(-16.609375, -16.609375, -16.609375, 1)), "schein-erdschatten");
+                msSchein = true;
+                let da = false;
+                for (let i = 0; i < 240 && !(da = r._atmoZeichne(q, A.rtMS)); i++) await window.__takte(1, 16);
+                q.material.dispose();
+                if (!da) throw new Error("S0: der Schein „erdschatten“ zeichnet Ψ_ms nicht");
+            }
+            // die Uhr des Abends, an der die Sonne `g` Grad steht: ihre Bahn selbst (Bisektion Mittag … Mitternacht), null ohne Durchgang
+            const uhrBei = (g) => {
+                const y = (t) => r._dayNightSunDirection(__weltLicht.sonnenWinkel(t)).y - Math.sin((g * Math.PI) / 180);
+                let [a, b] = [0.5, 0.9999];
+                if (!(y(a) > 0 && y(b) < 0)) return null;
+                for (let i = 0; i < 40; i++) {
+                    const m = (a + b) / 2;
+                    if (y(m) > 0) a = m;
+                    else b = m;
+                }
+                return (a + b) / 2;
+            };
+            const miss = async (t, mondOben, daemmer = null) => {
                 if (taub) r._ensureSkyEnvironment = () => true; // der taube Maler
                 const nr0 = s._skyEnvLeseNr || 0;
                 uhr(t);
                 const gemalt = (s._skyEnvLeseNr || 0) !== nr0; // der Sprung malt die Umgebung der neuen Stunde
+                const sonneGemalt = r._dayNightSunDirection(r._sonnenWinkel(s.timeOfDay));
                 await s._skyEnvLesung;
                 delete r._ensureSkyEnvironment;
+                if (ankerSpaet && !r._sonnenAnker) {
+                    r._sonnenAnker = ankerSpaet; // die späte Antwort des Fadens, wie sie im Rennen landete
+                    r._himmelSprung = true;
+                }
                 const env = r._himmelsIrradianz();
                 const sprung = env ? Math.PI * lum(env.oben) : 0;
                 const ort = lum(r._himmelsBestrahlung([0, 0, 0]));
-                out.himmel.push({ uhr: t, gemalt, sprung: +sprung.toFixed(4), ort: +ort.toFixed(4) });
-                if (!gemalt || !(Math.abs(sprung - ort) <= tol * ort + 0.005))
+                const ziffern = (x) => +x.toPrecision(4);
+                const sonneGelesen = r._dayNightSunDirection(r._sonnenWinkel(s.timeOfDay));
+                if (sonneGelesen.distanceTo(sonneGemalt) > 1e-6)
                     out.befunde.push(
-                        `S0 Himmel: nach dem Sprung auf ${t === 0 ? "Mitternacht" : "Mittag"} trägt die Umgebung die Bestrahlung ` +
-                            `${sprung.toFixed(3)}${gemalt ? "" : " (ungemalt)"}, der Himmel des Orts ${ort.toFixed(3)} — die ` +
-                            "Himmels-Umgebung (`_ensureSkyEnvironment`) folgt dem Sprung der Uhr nicht: gemalt vor der Luft-Farbe " +
-                            "(`_dayNightApplyLuft`) oder vom Sprung in der Raten-Drossel (SKY_ENV_REGEN_MIN_MS) gehalten"
+                        `S0 Himmel: die Sonne sprang im Messfenster — gemalt bei y ${sonneGemalt.y.toFixed(4)}, gelesen bei y ` +
+                            `${sonneGelesen.y.toFixed(4)}: ein Schreiber der Bahn (\`_sonnenAnker\` aus \`_sonnenAnkerFragen\`) landete ` +
+                            "zwischen Malung und Lesung, die Umgebung trägt die alte Bahn"
                     );
+                const sonneY = r._dayNightSunDirection(r._sonnenWinkel(s.timeOfDay)).y;
+                const grad = (y) => +((Math.asin(y) * 180) / Math.PI).toFixed(2);
+                const nachts = t === 0;
+                const mondY = r._mondRichtung().y;
+                const sterne = nachts ? sterneLuft(sonneY) : null;
+                const MO = AnazhRealm.MOONLIGHT;
+                const mondRicht = nachts && mondY > 0 ? lum([MO.r, MO.g, MO.b]) * MO.intensity * mondY * r._mondDurchlass(mondY) : 0;
+                const boden = nachts ? sterne + 0.1 * mondRicht : null;
+                const teile = nachts && A.tafel ? { sonne: teil(1, 0, 0), mond: teil(0, 1, 0), sterne: teil(0, 0, 1) } : null;
+                out.himmel.push({
+                    uhr: t, gemalt, sprung: ziffern(sprung), ort: ziffern(ort), mondOben: !!mondOben,
+                    ...(daemmer != null ? { daemmer, sonneGrad: grad(sonneY), mondGrad: grad(mondY) } : {}),
+                    ...(nachts ? { sterne: ziffern(sterne), boden: ziffern(boden), sonneGrad: grad(sonneY), mondGrad: grad(mondY), teile: teile && { sonne: ziffern(teile.sonne), mond: ziffern(teile.mond), sterne: ziffern(teile.sterne) } } : {}),
+                });
+                const wo = daemmer != null ? `die Dämmerung (Sonne ${grad(sonneY)}°)` : nachts ? (mondOben ? "die Mitternacht mit dem Mond am Himmel" : "Mitternacht") : "Mittag";
+                if (!gemalt || !(Math.abs(sprung - ort) <= (daemmer != null ? tolD : tol) * ort + (nachts || daemmer != null ? 0 : 0.005)))
+                    out.befunde.push(
+                        `S0 Himmel: nach dem Sprung auf ${wo} trägt die Umgebung die Bestrahlung ` +
+                            `${ziffern(sprung)}${gemalt ? "" : " (ungemalt)"}, der Himmel des Orts ${ziffern(ort)} — ` +
+                            // DER TÄTER DER DÄMMERUNG: gemalt, und das Bild trägt mehr Himmel, als der Messer liest — die Tafel des
+                            // Messers löst die Sonne unter dem Horizont nicht auf.
+                            // DER TÄTER DER NACHT: gemalt, mehr als das Gesetz, die Sonne in der astronomischen Nacht und im Gesetz
+                            // ohne Licht — dann trägt der Maler Licht einer Quelle im Erdschatten (Ψ_ms über dem Boden seiner Ablage)
+                            (gemalt && daemmer != null && sprung > ort
+                                ? `der Messer liest den Himmel nicht, den das Bild trägt (das ${(sprung / Math.max(ort, 1e-30)).toFixed(2)}-Fache): die ` +
+                                  "Bestrahlungs-Tafel löst die Sonne unter dem Horizont nicht auf — ihre Ablage ohne das Maß der Dämmerung, " +
+                                  "eine Halb-Float-Stufe 5,96e-8 je Einheit E0 (`passBestrahlung` und `tafelMass` in welt-licht.js; Leser " +
+                                  "`bestrahlung` → `_belichtungAusLicht`)"
+                                : gemalt && nachts && teile && sprung > ort && sonneY < Math.sin((-18 * Math.PI) / 180) && teile.sonne <= tol * ort
+                                ? `die Umgebung trägt ${ziffern(sprung - ort)} über dem Gesetz (Sonne ${ziffern(teile.sonne)} · Mond ` +
+                                  `${ziffern(teile.mond)} · Sterne ${ziffern(teile.sterne)}), und die Sonne steht bei ${grad(sonneY)}° im Erdschatten ` +
+                                  "(unter −18° trägt sie kein Licht zum Himmel): die Himmels-Sicht streut Licht einer Quelle, die keine Luft " +
+                                  "trifft — Ψ_ms liest über dem Boden seiner Ablage (`mehrfach` und `passMehrfach`, `MS_LOG` in welt-licht.js)"
+                                : "die Himmels-Umgebung (`_ensureSkyEnvironment`) folgt dem Sprung der Uhr nicht: gemalt vor der Luft-Farbe " +
+                                  "(`_dayNightApplyLuft`) oder vom Sprung in der Raten-Drossel (SKY_ENV_REGEN_MIN_MS) gehalten")
+                    );
+                if (nachts && !(sprung >= (1 - tol) * boden && ort >= (1 - tol) * boden))
+                    out.befunde.push(
+                        `S0 Himmel: der Himmel der Nacht fehlt — um ${wo} trägt die Umgebung ${ziffern(sprung)}, der Himmel des ` +
+                            `Orts ${ziffern(ort)}, der Boden der Nacht ${ziffern(boden)} (das Sternen-Licht des Gesetzes durch die Luft ` +
+                            `${ziffern(sterne)}${mondY > 0 ? `, dazu ein Zehntel des Mond-Richtlichts ${ziffern(mondRicht)} bei ${grad(mondY)}°` : `, der Mond steht bei ${grad(mondY)}° unter dem Horizont`}; Sonne ` +
+                            `${grad(sonneY)}°) — die Tafeln tragen Mond und Sterne nicht ` +
+                            "(`__weltLicht.tafelLicht` aus `_atmoTakt`: `AnazhRealm.MOONLIGHT`, `_atmoSternenLicht`)"
+                    );
+            };
+            for (const t of [0.5, 0]) await miss(t, false);
+            if (!schein || schein === "daemmer-stufe") {
+                if (schein) {
+                    // die Tafel der CPU ohne das Maß der Dämmerung: unter dem Horizont jede Zahl auf der Halb-Float-Stufe ihrer
+                    // Bestrahlung je Einheit E0 (D3D schneidet ab), zurück im Maß — was der Leser bis belichtung-daemmerung las
+                    const [T, W] = [A.tafel, A.tafel.W];
+                    const w = Float32Array.from(T.werte);
+                    const halb = (x) => {
+                        if (!(x > 0)) return 0;
+                        const p = 2 ** (Math.max(Math.floor(Math.log2(x)), -14) - 10);
+                        return Math.floor(x / p) * p;
+                    };
+                    for (let i = 0; i < W - 1; i++) {
+                        const c = (i / (W - 2)) * 2 - 1;
+                        const mu = Math.max(-1, Math.min(1, c * Math.abs(c)));
+                        if (!(mu < 0)) continue;
+                        const m = __weltLicht.tafelMass(mu);
+                        for (let k = 0; k < 3; k++) w[i * 3 + k] = halb(T.werte[i * 3 + k] / m) * m;
+                    }
+                    tafelSchein = { vor: T, schein: (A.tafel = { ...T, werte: w }) };
+                }
+                for (const g of daemmerGrad) {
+                    const t = uhrBei(g);
+                    if (t == null) {
+                        out.befunde.push(`S0 Himmel: die Sonne der Probe erreicht am Abend ${g}° nicht (ihre Bahn, \`_sonnenBahn\`) — die Dämmerung bleibt ungemessen`);
+                        continue;
+                    }
+                    await miss(t, false, g);
+                }
+                if (tafelSchein && A.tafel === tafelSchein.schein) A.tafel = tafelSchein.vor;
+                tafelSchein = null;
+                // zurück auf Mitternacht: die zweite Mitternacht sucht den Tag des hohen Monds an der Uhr, die steht
+                uhr(0);
+                await s._skyEnvLesung;
+            }
+            if (msSchein) {
+                // der Schein geht: Durchlass und Ψ_ms zeichnen neu, mit ihnen Himmels-Sicht, Bestrahlung und Umgebung
+                A.tafelnFrisch = false;
+                msSchein = false;
+                uhr(0.5);
+                await s._skyEnvLesung;
+                uhr(0);
+                await s._skyEnvLesung;
+            }
+            if (!schein) {
+                // die zweite Mitternacht: der erste Tag der Welt, an dem der Mond um Mitternacht hoch steht
+                const wm = s.worldMeta;
+                tagAnkunft = wm.tag || 0;
+                let k = 1;
+                for (; k <= 60; k++) {
+                    wm.tag = tagAnkunft + k;
+                    if (r._mondRichtung().y >= 0.3) break;
+                }
+                if (k > 60) {
+                    out.befunde.push("S0 Himmel: in 60 Tagen der Welt steht der Mond um Mitternacht nie 17° hoch — die Bahn des Monds trägt keinen Lauf (`_sonnenBahn`, `kosmosZeit(...).mond`)");
+                } else {
+                    uhr(0.5);
+                    await s._skyEnvLesung;
+                    await miss(0, true);
+                    out.mondTag = k;
+                }
+                wm.tag = tagAnkunft;
+                tagAnkunft = null;
+                uhr(0.5);
+                await s._skyEnvLesung;
+                uhr(0);
+                await s._skyEnvLesung;
+            }
+            } finally {
+                if (tagAnkunft != null) s.worldMeta.tag = tagAnkunft;
+                if (tafelSchein && s.atmoLut.tafel === tafelSchein.schein) s.atmoLut.tafel = tafelSchein.vor;
+                if (msSchein) s.atmoLut.tafelnFrisch = false; // Durchlass und Ψ_ms zeichnen im nächsten Takt neu, mit ihnen jede Tafel
+                if (ankerSpaet && !r._sonnenAnker) r._sonnenAnker = ankerSpaet;
+                if (schein === "nachtlos") {
+                    AnazhRealm.MOONLIGHT = MO;
+                    delete r._atmoSternenLicht;
+                }
             }
             return out;
         },
-        !!taub,
-        S0_HIMMEL_TOL
+        schein || null,
+        S0_HIMMEL_TOL,
+        S0_DAEMMER_GRAD,
+        S0_DAEMMER_TOL
     );
 }
 // DIE NACHT (D3-2, F6): der Boden 1–3 m um die Feuerstelle im Schuss OHNE ihr Licht (der Pool leer) ist um Mitternacht lesbar
@@ -1134,7 +1411,17 @@ function s0NachtUrteil(e, soll) {
     const a = e.gesetz;
     if (!a || !(a.aRing > 0) || !(a.aStoff > 0))
         return [`S0 Nacht: keine Albedo am Ort des Schusses (${JSON.stringify(a)}) — die Probe ist blind (Licht je Albedo, \`__linsenZiel\`)`];
-    if (a.luma >= soll.luma && g.schwarz <= soll.schwarz) return [];
+    // ABGESOFFEN (sonnenbahn 2, Wort des Koordinators 25.11.): der Boden, den das Licht der Nacht TRIFFT (Mond-Sicht > 0, `imLicht`)
+    // und der doch schwarz ist — der Schlagschatten des Mondes ist Geometrie, kein Bruch der Kette (er steht als Lesewert in der
+    // Zeile). Ohne die Sicht des Mondes (kein Richtlicht der Nacht, die gestellten Zahlen der Selbsttests) der Boden 1–3 m.
+    const L = a.imLicht;
+    if (L && !(L.n > 0))
+        return [
+            `S0 Nacht: das Licht der Nacht trifft keinen Boden 1–3 m (Mond-Sicht 0 an jedem Pixel des Rings, Mond ${e.mondHoehe}°) — ` +
+                "das Richtlicht der Nacht fehlt im Bild (`directionalLight`, `_dayNightApplyToScene`)",
+        ];
+    const schwarz = L ? L.schwarz : g.schwarz;
+    if (a.luma >= soll.luma && schwarz <= soll.schwarz) return [];
     const taeter =
         a.luma >= soll.luma
             ? "das Mittel trägt, die Mulden saufen ab — das Korn des Mikro-Reliefs nimmt der Mulde zu viel Albedo (`_mikroStoff`, " +
@@ -1143,7 +1430,7 @@ function s0NachtUrteil(e, soll) {
               "der Nacht (`_dayNightApplyBelichtung`) oder die Post-Kette (Kontrast 25c, gate:post-kette (h))";
     return [
         `S0 Nacht: der Boden 1–3 m ohne das Feuer um Mitternacht trägt am Gesetz Luma ${a.luma} (Licht je Albedo: der Fleck ${a.aRing}, ` +
-            `sein Stoff ${a.aStoff}; am Fleck ${g.luma}), abgesoffen ${(100 * g.schwarz).toFixed(1)} % ` +
+            `sein Stoff ${a.aStoff}; am Fleck ${g.luma}), abgesoffen ${(100 * schwarz).toFixed(1)} %${L ? " im Licht der Nacht" : ""} ` +
             `(Soll ≥ ${soll.luma} und ≤ ${(100 * soll.schwarz).toFixed(1)} %, die Nacht der EINEN Licht-Kette) — ${taeter}`,
     ];
 }
@@ -1243,9 +1530,9 @@ async function lichtLauf() {
             await page.evaluate(S0_GESTALT_INSTALL);
             await page.evaluate(LINSEN_INSTALL);
         });
-        for (const taub of SELBSTTEST ? [false, true] : [false]) {
-            himmel[taub ? "taub" : "sauber"] = await phase(taub ? "Himmel taub" : "Himmel", () => himmelProbe(page, taub));
-            zeit(taub ? "der Himmel des tauben Malers gemessen" : "der Himmel nach dem Sprung gemessen");
+        for (const schein of SELBSTTEST ? [null, "taub", "nachtlos", "anker-spaet", "erdschatten", "daemmer-stufe"] : [null]) {
+            himmel[schein || "sauber"] = await phase(schein ? "Himmel " + schein : "Himmel", () => himmelProbe(page, schein));
+            zeit(schein ? `der Himmel (Schein ${schein}) gemessen` : "der Himmel nach dem Sprung gemessen");
         }
         // der Satz des Menschen, bis die Welt ihn trägt (direkt nach dem Boot lädt das Gesetzbuch noch) — und die Gestalt
         // der Feuerstelle (der Bau der Foundry), ehe der Schuss misst
@@ -1357,13 +1644,14 @@ async function lichtLauf() {
                     return window.__s0Gestalt(e);
                 })
             );
-        // die Schüsse: das Feuer um Mitternacht (sauber), die Nacht ohne das Feuer (`S0_NACHT`, unten) — und im
-        // Selbsttest das Feuer bis K11b, die Nacht unter der Kamera 2 Stufen tiefer und das Auge des Tages. Die Nacht ohne Feuer ist
-        // zugleich der Schein „der Pool leer" (der Kreis fällt ohne das Feuer): EIN Schuss, zwei Urteile
-        const schuesse = ergebnis.sauber ? [] : [false, "nacht", ...(SELBSTTEST ? ["farbe", "kamera", "tag"] : [])];
+        // die Schüsse: das Feuer um Mitternacht (sauber), die Nacht ohne das Feuer (`S0_NACHT`, unten), der Pool leer bei der
+        // GEHALTENEN Blende des sauberen Schusses (`gehalten`, der Kreis netto: oben `S0_LUMA_2M`), das Feuer ohne das Auge der
+        // Nacht (`tag`, der Farbton des Lichts: oben `S0_TON`) — und im Selbsttest das Feuer bis K11b (ebenso ohne das Auge) und die
+        // Nacht unter der Kamera 2 Stufen tiefer
+        const schuesse = ergebnis.sauber ? [] : [false, "nacht", "gehalten", "tag", ...(SELBSTTEST ? ["farbe", "kamera", "messer"] : [])];
         for (const schein of schuesse) {
             ergebnis[schein || "sauber"] = await phase(schein ? "Schuss " + schein : "Schuss", () =>
-                page.evaluate(async (schein, nahM, palette, NACHT) => {
+                page.evaluate(async (schein, nahM, palette, NACHT, kHalt) => {
                     const s = st;
                     const T = window.THREE;
                     const rend = s.renderer;
@@ -1383,11 +1671,31 @@ async function lichtLauf() {
                     const h = 360;
                     const alt = r._leuchtTakt;
                     const ohneFeuer = schein === "nacht" || schein === "kamera";
-                    if (ohneFeuer)
+                    // DER POOL LEER BEI GEHALTENER BLENDE (Entscheid des Koordinators 25.11.): derselbe leere Pool wie die Nacht, die
+                    // Blende bei der Welt bestellt (`_blendeBestellen`, nie am Renderer) auf das k des sauberen Schusses — die Albedo-
+                    // und L1-Lampen der Nacht fährt er nicht
+                    const ohnePool = ohneFeuer || schein === "gehalten";
+                    // die Mutanten des Tons (`farbe`, `tag`) stehen bei derselben Blende wie ihr Partner `gehalten` (oben `s0Blende`)
+                    const halten = schein === "gehalten" || schein === "farbe" || schein === "tag";
+                    if (halten) {
+                        if (!(kHalt > 0)) throw new Error(`S0 Schuss ${schein}: der saubere Schuss trägt keine Belichtung`);
+                        r._blendeBestellen({ k: kHalt });
+                    }
+                    if (ohnePool)
                         r._leuchtTakt = function () {
                             alt.call(this);
                             for (const u of this.state.atmoUniforms.lichtLage) u.value.w = 0;
                         };
+                    // DIE NACHT OHNE DAS FEUER auch für den Messer (sonnenbahn 2, `_poolAmBild`): der Schuss löscht JEDEN Platz des
+                    // Pools im Bild (oben: jede `lichtLage` w 0 — Feuer, Esse, Tor, Laterne), der Messer liest denselben leeren Pool
+                    // (`_leuchtQuellen` ohne Quelle). Bis hier war der Messer dem Feuer unter dem Auge blind, die Uniforms allein trugen
+                    // es; ein Messer, der nur das Feuer verlor, las Esse (5,7 m) und Tor im leeren Bild: k 35 017, die Nacht am Gesetz 1,55
+                    if (ohnePool) {
+                        r._leuchtQuellen = () => [];
+                        if (r._leuchtPool) r._leuchtPool.t = -Infinity;
+                    }
+                    // der Schein des Messers: er liest den Pool am Boden des Bilds nicht (der Messer des Himmels allein)
+                    if (schein === "messer") r._poolAmBild = (w, aus) => ((aus[0] = w[0]), (aus[1] = w[1]), (aus[2] = w[2]), aus);
                     // der Schein der Kamera: die Stufen der 18-%-Karte 2 tiefer (`_belichtungStufen`, das EINE Glied der Kamera) —
                     // die Uhr unten wendet die Belichtung an (`_dayNightApplyBelichtung`)
                     const AR = AnazhRealm;
@@ -1398,7 +1706,7 @@ async function lichtLauf() {
                     // der Tag-Schein: das Auge des Tages — die Post-Kette ohne das Auge der Nacht (`nightFactor` 0, volle
                     // Sättigung wie bis K66), über jede Anwendung der Uhr hinweg
                     const tagUhr = r._applyDayNightToScene;
-                    if (schein === "tag")
+                    if (schein === "tag" || schein === "farbe")
                         r._applyDayNightToScene = function () {
                             tagUhr.call(this);
                             if (this.state.postProcessingUniforms) this.state.postProcessingUniforms.nightFactor.value = 0;
@@ -1431,6 +1739,8 @@ async function lichtLauf() {
                     let albedoBild = null;
                     let himmelL = null;
                     let sternL = null;
+                    let mondL = null;
+                    let mondHoehe = null;
                     window.__s0Still = false; // der Schuss zeichnet
                     // die Nah-Bühne (oben): auf swiftshader zeichnet der Schuss die Nähe des Feuers
                     const nahLos = nahM ? window.__s0Nah(new T.Vector3(f.x, g, f.z), nahM) : null;
@@ -1467,10 +1777,18 @@ async function lichtLauf() {
                         }
                         // das Licht des Himmels im Schuss (der Täter der Nacht beim Namen): die Bestrahlung der Umgebung von oben
                         // und das Sternen-Licht der EINEN Atmosphäre (Zenit-Leuchtdichte, Welt-Einheiten) bei der Sonne des Schusses
+                        // — in geltenden Ziffern: die Nacht liegt um 1e-5 Welt-Einheiten, vier Stellen nach dem Komma druckten 0 (25.11.,
+                        // main und Kopf der Sonnenbahn: „Himmel 0 Sternen-Licht 0“); daneben das Richtlicht (der Mond) auf der Waagrechten
+                        // und der Anteil des Himmels daran — das zweite Licht des Mondschattens
                         const env = r._himmelsIrradianz();
                         const sonneY = r._dayNightSunDirection(r._sonnenWinkel(s.timeOfDay)).y;
-                        himmelL = env ? +(Math.PI * luma709(env.oben)).toFixed(4) : null;
-                        sternL = +luma709(r._atmoSternenLicht(sonneY)).toFixed(4);
+                        const ziffern = (x) => +x.toPrecision(4);
+                        himmelL = env ? ziffern(Math.PI * luma709(env.oben)) : null;
+                        sternL = ziffern(luma709(r._atmoSternenLicht(sonneY)));
+                        const dl = s.directionalLight;
+                        const dy = dl ? dl.position.clone().sub(dl.target.position).normalize().y : 0;
+                        mondL = dl ? ziffern(luma709([dl.color.r, dl.color.g, dl.color.b]) * dl.intensity * Math.max(0, dy)) : null;
+                        mondHoehe = +((Math.asin(Math.max(-1, Math.min(1, dy))) * 180) / Math.PI).toFixed(2);
                         // DIE ALBEDO AM ORT (oben `S0_NACHT`, Licht je Albedo): ohne das Feuer an derselben Kamera zwei Bilder ins lineare
                         // Ziel unter der Lampe der Linse (weißes Umgebungslicht π, die übrigen Lichter, der Himmel und die Luft still).
                         // Die Lampe ist eine Licht-Variante der Linse, kein Programm des Spiels: ihr Boden-Programm zählt das
@@ -1481,6 +1799,7 @@ async function lichtLauf() {
                             const lichter = [];
                             sc.traverse((o) => o.isLight && lichter.push([o, o.intensity]));
                             const [envA, amb, luftZ, haken] = [sc.environment, new T.AmbientLight(0xffffff, 0), zl.ohneLuft(), objs.get];
+                            let envZurueck = envA; // die Umgebung, die nach den Lampen der Linse wieder gilt (L1 springt die Uhr)
                             objs.get = roh;
                             sc.add(amb);
                             try {
@@ -1493,10 +1812,83 @@ async function lichtLauf() {
                                 amb.intensity = 0;
                                 for (let i = 0; i < 2; i++) zl.zeichne(cam);
                                 albedoBild = { hell, dunkel: await zl.lies() };
+                                // DIE SICHT DES MONDES (sonnenbahn 2, Wort des Koordinators 25.11.): dasselbe Ziel allein unter dem
+                                // Richtlicht der Nacht (die Lampe aus, die Umgebung still) — ein Pixel ohne sein Licht liegt im Schatten
+                                // des Mondes (Geometrie, kein Bruch der Kette); abgesoffen zählt nur der Boden, den es TRIFFT.
+                                // DIE UMGEBUNG STILL heißt ihre Einheit 0 (`U.licht` der Tafeln): die Umgebung der Stoffe ist der Knoten
+                                // der Szene (`scene.environmentNode`, r184 `getEnvironmentNode` nimmt ihn vor `scene.environment`) — bis
+                                // sonnenbahn 3 leuchtete sie in die Sicht des Mondes, und der Mond selbst lag unverstärkt (Albedo · E ÷ π
+                                // ≈ 1e-7) im Halb-Float des Ziels unter seiner kleinsten normalen Zahl: × G = 1 ÷ (Himmel + Richtlicht)
+                                const dlI = lichter.find(([l]) => l === dl);
+                                const UL = r._atmoLutBau().U.licht;
+                                if (dl && dlI && dlI[1] > 0) {
+                                    const lA = UL.value;
+                                    try {
+                                        UL.value = 0;
+                                        dl.intensity = dlI[1] * (himmelL + mondL > 0 ? 1 / (himmelL + mondL) : 1);
+                                        for (let i = 0; i < 2; i++) zl.zeichne(cam);
+                                        albedoBild.mond = await zl.lies();
+                                    } finally {
+                                        dl.intensity = 0;
+                                        UL.value = lA;
+                                    }
+                                }
+                                // L1 (Wort des Koordinators 25.11. 05:30): EINE Atmosphäre, der Mond ist nur die schwächere Lampe — am
+                                // Boden das Licht der Umgebung allein gegen das des Richtlichts allein, unter dem Mond und unter der Sonne
+                                // in derselben Höhe. Die Umgebung der Stoffe ist der Knoten der Szene (`scene.environmentNode`, r184
+                                // `getEnvironmentNode`: er gilt vor `scene.environment`) — sie bleibt an, das Richtlicht kommt dazu:
+                                // Richtlicht = beide − Umgebung. Beide × G = 1 ÷ (Himmel + Richtlicht) der Lesung, die Umgebung über die
+                                // Einheit der Tafeln (`U.licht`, nur `_atmoTakt` schreibt sie): ein Pixel der Nacht (Albedo · E ÷ π ≈ 1e-7)
+                                // läge im Halb-Float des Ziels unter seiner kleinsten normalen Zahl
+                                const paar = async (G) => {
+                                    const [dI, lA] = [dl.intensity, UL.value];
+                                    try {
+                                        for (const [l] of lichter) l.intensity = 0;
+                                        UL.value = lA * G;
+                                        for (let i = 0; i < 2; i++) zl.zeichne(cam);
+                                        const umgebung = await zl.lies();
+                                        dl.intensity = dI * G;
+                                        for (let i = 0; i < 2; i++) zl.zeichne(cam);
+                                        return { umgebung, beide: await zl.lies() };
+                                    } finally {
+                                        dl.intensity = 0;
+                                        UL.value = lA;
+                                    }
+                                };
+                                if (schein === "nacht" && dl && dlI && dlI[1] > 0 && himmelL + mondL > 0) {
+                                    dl.intensity = dlI[1];
+                                    albedoBild.l1 = { nacht: await paar(1 / (himmelL + mondL)) };
+                                    // die Sonne in der Höhe des Mondes, am Vormittag (die Höhe steigt bis Mittag)
+                                    const hoeheBei = (t) => r._dayNightSunDirection(r._sonnenWinkel(t)).y;
+                                    const ziel = Math.sin((mondHoehe * Math.PI) / 180);
+                                    let [a, b] = [0.5, 0.5];
+                                    while (a > 0 && hoeheBei(a) >= ziel) a -= 0.01;
+                                    for (let i = 0; i < 40; i++) {
+                                        const m = (a + b) / 2;
+                                        if (hoeheBei(m) < ziel) a = m;
+                                        else b = m;
+                                    }
+                                    await uhr(b);
+                                    const envT = r._himmelsIrradianz();
+                                    const dyT = dl.position.clone().sub(dl.target.position).normalize().y;
+                                    const hT = ziffern(Math.PI * luma709(envT.oben));
+                                    const rT = ziffern(luma709([dl.color.r, dl.color.g, dl.color.b]) * dl.intensity * Math.max(0, dyT));
+                                    await zl.ruhe(cam, "S0 L1 Tag");
+                                    albedoBild.l1.tag = Object.assign(await paar(1 / (hT + rT)), {
+                                        uhr: +b.toFixed(5),
+                                        hoehe: +((Math.asin(dyT) * 180) / Math.PI).toFixed(2),
+                                        himmel: hT,
+                                        richt: rT,
+                                    });
+                                    await uhr(zeit);
+                                    envZurueck = sc.environment;
+                                    sc.environment = null;
+                                    for (const [l] of lichter) l.intensity = 0;
+                                }
                             } finally {
                                 sc.remove(amb);
                                 for (const [l, i] of lichter) l.intensity = i;
-                                sc.environment = envA;
+                                sc.environment = envZurueck;
                                 luftZ();
                                 zl.rt.dispose();
                                 objs.get = haken;
@@ -1504,7 +1896,13 @@ async function lichtLauf() {
                         }
                     } finally {
                         r._leuchtTakt = alt;
-                        if (schein === "tag") {
+                        if (ohnePool) {
+                            delete r._leuchtQuellen;
+                            if (r._leuchtPool) r._leuchtPool.t = -Infinity;
+                        }
+                        if (halten) r._blendeBestellen(null);
+                        if (schein === "messer") delete r._poolAmBild;
+                        if (schein === "tag" || schein === "farbe") {
                             delete r._applyDayNightToScene;
                             r._applyDayNightToScene();
                         }
@@ -1594,22 +1992,138 @@ async function lichtLauf() {
                             return n ? sa / n : 0;
                         };
                         const [aRing, aStoff] = [alb(NACHT.ring), alb(NACHT.stoffM)];
+                        // DIE ALBEDO DES RINGS JE KANAL (nacht-gasse-licht B, der Ton des LICHTS): dieselben Pixel wie der Ton
+                        // (`NACHT.ring`, 1–3 m), linear — der Ton teilt das Licht des Feuers auf dem Boden durch sie (`s0TonNetto`)
+                        const aRgb = [0, 0, 0];
+                        let aN = 0;
+                        ringe(NACHT.ring, (i) => {
+                            if (!(hell[i + 3] > 0)) return;
+                            aN++;
+                            for (let c = 0; c < 3; c++) aRgb[c] += hell[i + c] - dunkel[i + c];
+                        });
+                        const albedoRgb = aN ? aRgb.map((v) => +(v / aN).toFixed(5)) : null;
                         const k = aRing > 0 ? aStoff / aRing : 0;
                         const je = [];
+                        // DIE ABGESOFFENEN BEIM GRUND (25.11., Sonnenbahn: der Mond in 22° statt 74°): je Pixel unter Luma 4 sein Licht je
+                        // Albedo (am Stoff, wie `je`) und seine Albedo gegen die des Rings — dunkel vom LICHT (der Schatten ohne zweites
+                        // Licht) oder vom STOFF (das Korn der Mulde)
+                        const [sJe, sA] = [[], []];
+                        // DER SCHATTEN DES MONDES (oben, die Sicht des Mondes): je Pixel des Rings trifft ihn das Richtlicht der Nacht
+                        // (Mond-Sicht > 0) oder nicht — abgesoffen zählt nur, wen es trifft; der Schatten ist ein Lesewert
+                        const mond = albedoBild.mond;
+                        const schattenJe = [];
+                        let [nLicht, nLichtSchwarz] = [0, 0];
                         ringe(NACHT.ring, (i) => {
                             if (!(hell[i + 3] > 0)) return;
                             const a = luma709([hell[i] - dunkel[i], hell[i + 1] - dunkel[i + 1], hell[i + 2] - dunkel[i + 2]]);
-                            if (a > NACHT.albedoMin) je.push(255 * linSrgb(Math.min(1, (srgbLin(luma709(u8, i)) / a) * aStoff)));
+                            if (!(a > NACHT.albedoMin)) return;
+                            const l = 255 * linSrgb(Math.min(1, (srgbLin(luma709(u8, i)) / a) * aStoff));
+                            je.push(l);
+                            if (luma709(u8, i) < 4) sJe.push(l), sA.push(a / (aRing || 1));
+                            if (!mond) return;
+                            if (luma709(mond, i) > 0) {
+                                nLicht++;
+                                if (luma709(u8, i) < 4) nLichtSchwarz++;
+                            } else schattenJe.push(l);
                         });
+                        schattenJe.sort(aufsteigend);
+                        sJe.sort(aufsteigend);
+                        sA.sort(aufsteigend);
                         // DER EINE RANG (welt-boot `rang`, in jeder Seite derselbe Text): der Median und die Quantile der Mulden
                         je.sort(aufsteigend);
                         const q = (p) => (je.length ? +rang(je, p).toFixed(2) : null);
-                        gesetz = { luma: q(0.5), q10: q(0.1), q90: q(0.9), aRing: +aRing.toFixed(4), aStoff: +aStoff.toFixed(4), k: +k.toFixed(3), punkte: je.length / 9 };
+                        const schwarz = sJe.length ? { n: sJe.length, licht: +rang(sJe, 0.5).toFixed(2), albedo: +rang(sA, 0.5).toFixed(3) } : null;
+                        // der Schatten: sein Anteil am Boden des Rings, sein Licht (Median) gegen das Median-Licht des Rings in EV
+                        const schatten = mond
+                            ? {
+                                  anteil: je.length ? +(schattenJe.length / je.length).toFixed(4) : null,
+                                  ev: schattenJe.length && je.length ? +Math.log2(srgbLin(rang(schattenJe, 0.5)) / srgbLin(rang(je, 0.5))).toFixed(2) : null,
+                                  n: schattenJe.length,
+                              }
+                            : null;
+                        const imLicht = mond ? { n: nLicht, schwarz: nLicht ? +(nLichtSchwarz / nLicht).toFixed(4) : null } : null;
+                        // L1 AM BODEN: je Pixel des Rings die Umgebung allein und das Richtlicht allein je Albedo — ihre Mediane und ihr
+                        // Verhältnis; nachts dazu die Umgebung an den Abgesoffenen im Licht des Mondes gegen ihren Median (fehlt ihnen
+                        // der Himmel des Orts, oder fehlt er dem ganzen Boden)
+                        const l1Von = (P) => {
+                            if (!P) return null;
+                            const [uJe, dJe, uSchwarz, dSchwarz] = [[], [], [], []];
+                            ringe(NACHT.ring, (i) => {
+                                if (!(hell[i + 3] > 0)) return;
+                                const a = luma709([hell[i] - dunkel[i], hell[i + 1] - dunkel[i + 1], hell[i + 2] - dunkel[i + 2]]);
+                                if (!(a > NACHT.albedoMin)) return;
+                                uJe.push(luma709(P.umgebung, i) / a);
+                                dJe.push((luma709(P.beide, i) - luma709(P.umgebung, i)) / a);
+                                if (mond && luma709(mond, i) > 0 && luma709(u8, i) < 4) {
+                                    uSchwarz.push(luma709(P.umgebung, i) / a);
+                                    dSchwarz.push((luma709(P.beide, i) - luma709(P.umgebung, i)) / a);
+                                }
+                            });
+                            [uJe, dJe, uSchwarz, dSchwarz].forEach((x) => x.sort(aufsteigend));
+                            const [u, d] = [rang(uJe, 0.5), rang(dJe, 0.5)];
+                            return {
+                                u: +u.toPrecision(4),
+                                d: +d.toPrecision(4),
+                                v: d > 0 ? +(u / d).toFixed(3) : null,
+                                n: uJe.length,
+                                schwarzU: uSchwarz.length && u > 0 ? +(rang(uSchwarz, 0.5) / u).toFixed(3) : null,
+                                schwarzD: dSchwarz.length && d > 0 ? +(rang(dSchwarz, 0.5) / d).toFixed(3) : null,
+                            };
+                        };
+                        // DER FUSS DER TONKURVE (L1 trägt nicht, 25.11.): je Pixel des Rings mit Mond-Sicht sein lineares Licht der
+                        // Lampen (Umgebung + Richtlicht, `beide`) durch die Tonkurve der Ausgabe (Khronos PBR Neutral, welt-licht.js
+                        // `tonKurve`: grau 6,25 · x² unter 0,08, darüber x − 0,04), die Blende EINMAL aus dem Median des Bilds —
+                        // sagt die Kurve die Abgesoffenen des Bilds voraus, liegt der Täter im Licht des Bodens UND im Fuß der Kurve;
+                        // daneben die Gerade durch denselben Median (ein Fuß ohne Quadrat) und die Schwelle Luma 4 in Blenden
+                        // des Eingangs unter dem Median
+                        const fussVon = (P) => {
+                            if (!P || !mond) return null;
+                            // die Kurve der Seite (welt-licht `tonKurve`, sonnenbahn 3): grau der Fuß am Schlüssel (× 2^−n), sein
+                            // Abzug × 2^n — n die Stufen hinter dem Fuß an der Stunde des Schusses (`tonStufen`)
+                            const m = 2 ** __weltLicht.tonStufen().n;
+                            const ton = (x) => m * (x / m < 0.08 ? 6.25 * (x / m) ** 2 : x / m - 0.04);
+                            const tonInv = (y) => m * (y / m < 0.04 ? Math.sqrt(y / m / 6.25) : y / m + 0.04);
+                            const [xs, ys] = [[], []];
+                            ringe(NACHT.ring, (i) => {
+                                if (!(hell[i + 3] > 0) || !(luma709(mond, i) > 0)) return;
+                                const a = luma709([hell[i] - dunkel[i], hell[i + 1] - dunkel[i + 1], hell[i + 2] - dunkel[i + 2]]);
+                                if (!(a > NACHT.albedoMin)) return;
+                                xs.push(luma709(P.beide, i));
+                                ys.push(srgbLin(luma709(u8, i)));
+                            });
+                            if (!xs.length) return null;
+                            const [xm, ym, y4] = [rang([...xs].sort(aufsteigend), 0.5), rang([...ys].sort(aufsteigend), 0.5), srgbLin(4)];
+                            const s = tonInv(ym) / xm;
+                            let [kurve, gerade, bild] = [0, 0, 0];
+                            for (let j = 0; j < xs.length; j++) {
+                                if (ton(s * xs[j]) < y4) kurve++;
+                                if ((xs[j] / xm) * ym < y4) gerade++;
+                                if (ys[j] < y4) bild++;
+                            }
+                            return {
+                                n: xs.length,
+                                stufen: +Math.log2(m).toFixed(3),
+                                eingang: +(s * xm).toFixed(4),
+                                bild: +(bild / xs.length).toFixed(4),
+                                kurve: +(kurve / xs.length).toFixed(4),
+                                gerade: +(gerade / xs.length).toFixed(4),
+                                schwelleEV: +Math.log2(tonInv(y4) / tonInv(ym)).toFixed(2),
+                            };
+                        };
+                        const L1 = albedoBild.l1
+                            ? {
+                                  nacht: Object.assign(l1Von(albedoBild.l1.nacht), { fuss: fussVon(albedoBild.l1.nacht) }),
+                                  tag: albedoBild.l1.tag ? Object.assign(l1Von(albedoBild.l1.tag), { uhr: albedoBild.l1.tag.uhr, hoehe: albedoBild.l1.tag.hoehe, himmel: albedoBild.l1.tag.himmel, richt: albedoBild.l1.tag.richt }) : null,
+                              }
+                            : null;
+                        gesetz = { luma: q(0.5), q02: q(0.02), q05: q(0.05), q10: q(0.1), q90: q(0.9), aRing: +aRing.toFixed(4), aStoff: +aStoff.toFixed(4), albedoRgb, k: +k.toFixed(3), punkte: je.length / 9, schwarz, schatten, imLicht, l1: L1 };
                     }
                     return {
                         gesetz,
                         himmel: himmelL,
                         stern: sternL,
+                        mond: mondL,
+                        mondHoehe,
                         kreis: nk ? +(lk / nk).toFixed(4) : null,
                         punkte: nk / 9,
                         ton,
@@ -1617,7 +2131,21 @@ async function lichtLauf() {
                         uhr: +zeit.toFixed(4),
                         lichtFarbe: eigen ? eigen.farbe.map((c) => +(c / Math.max(...eigen.farbe)).toFixed(3)) : null,
                         kelvin: FC.LICHT_GESETZ.feuer.kelvin == null ? null : FC.LICHT_GESETZ.feuer.kelvin,
-                        belichtung: +rend.toneMappingExposure.toFixed(3),
+                        // die Belichtung des GEZÄHLTEN Bilds (`auf.info.licht`, die Aufnahme liest sie beim Zeichnen) — nie der
+                        // Renderer danach: der Schuss „gehalten“ gibt die Blende im finally oben dem Gesetz zurück (k 150 415 statt
+                        // des gehaltenen 26 054 stand bis hier in der Zeile)
+                        belichtung: +auf.info.licht.k.toFixed(3),
+                        poolE: typeof r._poolE === "number" ? +r._poolE.toPrecision(4) : null,
+                        // derselbe Pool unter dem Himmel der Nacht der REF (der Messer selbst, sein Wort `w`; `_poolE` bleibt der des Schusses)
+                        poolKnoten: (() => {
+                            const [K, e0] = [AnazhRealm.BELICHTUNG.nachtRefE, r._poolE];
+                            if (!(K > 0)) return null;
+                            r._poolAmBild([K, K, K], [0, 0, 0]);
+                            const e = r._poolE;
+                            r._poolE = e0;
+                            return typeof e === "number" ? +e.toPrecision(4) : null;
+                        })(),
+                        punkteN: s.rueckstrahlLeser && s.rueckstrahlLeser.punkte ? s.rueckstrahlLeser.punkte.n : null,
                         nacht: s.postProcessingUniforms ? +s.postProcessingUniforms.nightFactor.value.toFixed(3) : null,
                         pool: pool.map((p) => ({ q: p.quelle, I: +p.staerke.toPrecision(4), d: +Math.hypot(p.x - f.x, p.z - f.z).toFixed(1) })),
                         feuer: [feuer.type, ...[f.x, g, f.z].map((x) => +x.toFixed(2))],
@@ -1627,7 +2155,7 @@ async function lichtLauf() {
                         boden: [...bodenWgsl.keys()],
                         png: __png(u8, w, h),
                     };
-                }, schein, ECHT ? 0 : S0_NAH_M, S0_TON.palette, S0_NACHT)
+                }, schein, ECHT ? 0 : S0_NAH_M, S0_TON.palette, S0_NACHT, ergebnis.sauber ? ergebnis.sauber.belichtung : null)
             );
             zeit(schein ? `der Schuss (${schein}) aufgenommen` : "das Feuer aufgenommen");
         }
@@ -1659,9 +2187,30 @@ async function lichtLauf() {
             farbe: "SCHEIN (das Feuer bis K11b)",
             kamera: "SCHEIN (die Kamera der Nacht 2 Stufen tiefer)",
             tag: "SCHEIN (das Auge des Tages)",
+            messer: "SCHEIN (der Messer blind für den Pool am Boden des Bilds)",
+            gehalten: "OHNE POOL (die Blende des Feuers gehalten)",
         }[k];
         console.log(
-            `  S0 BILD ${wer}: Uhr ${e.uhr} · Feuerkreis aus 2 m Luma ${e.kreis} (${e.punkte} Punkte, Soll ≥ ${S0_LUMA_2M}) · Boden 1–3 m Luma ${e.grund && e.grund.luma} abgesoffen ${e.grund && e.grund.schwarz}${e.gesetz ? ` · am Gesetz Luma ${e.gesetz.luma} (Albedo Fleck ${e.gesetz.aRing} → Stoff ${e.gesetz.aStoff}, k ${e.gesetz.k})` : ""} Farbton ${e.ton && e.ton.hue}° Sättigung ${e.ton && e.ton.sat} sRGB ${JSON.stringify(e.ton && e.ton.rgb)} (Soll ${S0_TON.hue[0]}–${S0_TON.hue[1]}°, ≤ ${S0_TON.satMax}) · Himmel ${e.himmel} Sternen-Licht ${e.stern} · Lichtfarbe linear ${JSON.stringify(e.lichtFarbe)} · kelvin ${e.kelvin} · Belichtung ${e.belichtung} · Feuer ${JSON.stringify(e.feuer)} · Pool ${JSON.stringify(e.pool)} · Befehle ${e.dc} · Nah-Bühne ${JSON.stringify(e.nah)} · Programme/Pipelines ${JSON.stringify(e.zaehl)}`
+            `  S0 BILD ${wer}: Uhr ${e.uhr} · Feuerkreis aus 2 m Luma ${e.kreis} brutto (${e.punkte} Punkte; das Urteil liest ihn netto, S0 KREIS) · Boden 1–3 m Luma ${e.grund && e.grund.luma} abgesoffen ${e.grund && e.grund.schwarz}${e.gesetz ? ` · am Gesetz Luma ${e.gesetz.luma} (q02 ${e.gesetz.q02} · q05 ${e.gesetz.q05} · q10 ${e.gesetz.q10}; Albedo Fleck ${e.gesetz.aRing} → Stoff ${e.gesetz.aStoff}, k ${e.gesetz.k})${e.gesetz.schwarz ? ` · schwarz ${e.gesetz.schwarz.n} Pixel: Licht je Albedo am Stoff ${e.gesetz.schwarz.licht}, Albedo ${e.gesetz.schwarz.albedo} × Ring` : ""}${e.gesetz.schatten ? ` · Mondschatten ${(100 * e.gesetz.schatten.anteil).toFixed(1)} % des Bodens (${e.gesetz.schatten.n} Pixel), sein Licht ${e.gesetz.schatten.ev == null ? "0 (schwarz)" : e.gesetz.schatten.ev + " EV"} gegen das Median-Licht, Mond ${e.mondHoehe}° · abgesoffen im Licht der Nacht ${e.gesetz.imLicht.schwarz == null ? "—" : (100 * e.gesetz.imLicht.schwarz).toFixed(1) + " %"} von ${e.gesetz.imLicht.n} Pixeln mit Mond-Sicht` : ""}` : ""} Farbton ${e.ton && e.ton.hue}° Sättigung ${e.ton && e.ton.sat} sRGB ${JSON.stringify(e.ton && e.ton.rgb)} (Soll ${S0_TON.hue[0]}–${S0_TON.hue[1]}°, ≤ ${S0_TON.satMax}) · Himmel ${e.himmel} Sternen-Licht ${e.stern} · Richtlicht waagrecht ${e.mond} bei ${e.mondHoehe}° (Himmel : Richtlicht ${e.mond > 0 && e.himmel != null ? (e.himmel / e.mond).toFixed(3) : "—"}) · Lichtfarbe linear ${JSON.stringify(e.lichtFarbe)} · kelvin ${e.kelvin} · Belichtung ${e.belichtung} · Feuer ${JSON.stringify(e.feuer)} · Pool ${JSON.stringify(e.pool)} · Befehle ${e.dc} · Nah-Bühne ${JSON.stringify(e.nah)} · Programme/Pipelines ${JSON.stringify(e.zaehl)}`
+        );
+    }
+    // L1 (Wort des Koordinators 25.11. 05:30, Lesewert): Umgebung ÷ Richtlicht am Boden unter dem Mond gegen dasselbe unter der
+    // Sonne in derselben Höhe — EINE Atmosphäre, der Mond die schwächere Lampe. Das Band der Profis: das Tageslicht des klaren
+    // Himmels nach IES (Lighting Handbook, RP-5: Himmel auf der Waagrechten 0,8 + 15,5 · √sin α klx, die Sonne senkrecht
+    // 127,5 · e^(−0,21 ÷ sin α) klx) bei der Höhe des Schusses
+    const L1 = ergebnis.nacht && ergebnis.nacht.gesetz && ergebnis.nacht.gesetz.l1;
+    if (L1 && L1.nacht) {
+        const sa = Math.sin((ergebnis.nacht.mondHoehe * Math.PI) / 180);
+        const ies = (0.8 + 15.5 * Math.sqrt(sa)) / (127.5 * Math.exp(-0.21 / sa) * sa);
+        const T = L1.tag;
+        console.log(
+            `  S0 L1 (Umgebung ÷ Richtlicht am Boden, Median je Pixel des Rings): Nacht (Mond ${ergebnis.nacht.mondHoehe}°) ${L1.nacht.v} ` +
+                `(Umgebung ${L1.nacht.u} · Richtlicht ${L1.nacht.d}, Lesung ${ergebnis.nacht.himmel && ergebnis.nacht.mond ? (ergebnis.nacht.himmel / ergebnis.nacht.mond).toFixed(3) : "—"}) · ` +
+                (T ? `Tag (Sonne ${T.hoehe}°, Uhr ${T.uhr}) ${T.v} (Umgebung ${T.u} · Richtlicht ${T.d}, Lesung ${T.richt > 0 ? (T.himmel / T.richt).toFixed(3) : "—"}) · ` : "Tag — · ") +
+                `IES klar bei ${ergebnis.nacht.mondHoehe}° ${ies.toFixed(3)} · die Abgesoffenen im Licht des Mondes tragen ${L1.nacht.schwarzU ?? "—"} × die Umgebung und ${L1.nacht.schwarzD ?? "—"} × das Richtlicht des Medians` +
+                    (L1.nacht.fuss
+                        ? ` · DER FUSS: der Median steht im Eingang der Kurve auf ${L1.nacht.fuss.eingang} (Fuß 6,25 · x² unter 0,08 am Schlüssel, ${L1.nacht.fuss.stufen} Stufen hinter ihm), Luma 4 liegt ${L1.nacht.fuss.schwelleEV} Blenden des Eingangs unter ihm — abgesoffen im Licht: das Bild ${(100 * L1.nacht.fuss.bild).toFixed(1)} %, die Kurve aus dem Licht der Lampen ${(100 * L1.nacht.fuss.kurve).toFixed(1)} %, die Gerade durch den Median ${(100 * L1.nacht.fuss.gerade).toFixed(1)} % (${L1.nacht.fuss.n} Pixel)`
+                        : "")
         );
     }
     // DIE NACHT ohne das Feuer (oben `S0_NACHT`)
@@ -1670,24 +2219,77 @@ async function lichtLauf() {
         if (!nacht) befunde.push("S0 Nacht: der Schuss lief nicht");
         else if (!nacht.fehler) befunde.push(...s0NachtUrteil(nacht, S0_NACHT.nacht));
     }
+    // DER MESSER AM BODEN DES BILDS (sonnenbahn 2, oben `S0_MESSER_EV`): die Belichtung des Schusses mit dem Feuer gegen dieselbe
+    // Nacht ohne es (der Schuss „nacht": die Wahl des Orts kennt das Feuer nicht) — der Messer liest das Feuer am Boden, den das Bild
+    // zeigt. Bis sonnenbahn 2 standen beide gleich (149 434,762: der Messer am Auge sah die Quelle unter ihm nicht)
+    const messerUrteil = (mit, ohne) => {
+        if (!mit || mit.fehler || !ohne || ohne.fehler) return { ev: null, befund: "S0 Messer: ein Schuss fehlt — die Probe ist blind" };
+        const ev = Math.log2(ohne.belichtung / mit.belichtung);
+        // der Pool unter dem Himmel der Stunde gegen denselben unter der Nacht der REF (oben `S0_MESSER_NACHT_EV`)
+        const nachtEv = mit.poolE > 0 && mit.poolKnoten > 0 ? Math.log2(mit.poolE / mit.poolKnoten) : null;
+        return {
+            ev,
+            nachtEv,
+            befund:
+                ev >= S0_MESSER_EV
+                    ? null
+                    : `S0 Messer: am Feuer schließt die Belichtung ${ev.toFixed(2)} Stufen gegen die Nacht ohne es (k ${mit.belichtung} ` +
+                      `gegen ${ohne.belichtung}, Pool am Boden des Bilds ${mit.poolE} aus ${mit.punkteN} Punkten; Soll ≥ ${S0_MESSER_EV}) — ` +
+                      "der Lichtmesser liest den Pool am Boden des Bilds nicht (`_poolAmBild` in `_belichtungAusLicht`)",
+            nacht:
+                nachtEv == null
+                    ? "S0 Messer: der Pool am Bild des Feuers fehlt unter dem Himmel der Stunde oder unter der Nacht der REF " +
+                      `(${mit.poolE} · ${mit.poolKnoten}) — die Probe ist blind`
+                    : Math.abs(nachtEv) <= S0_MESSER_NACHT_EV
+                      ? null
+                      : `S0 Messer: der Pool des Feuers wiegt unter dem Himmel der Stunde ${mit.poolE}, unter dem Himmel der Nacht der REF ` +
+                        `${mit.poolKnoten} — ${nachtEv.toFixed(2)} Stufen (Soll ± ${S0_MESSER_NACHT_EV}): der Messer wiegt die Leuchten gegen das Dunkel ` +
+                        "des Himmels, in der Nacht ohne Mond brennt der beleuchtete Boden aus (`_poolAmBild`: der Bezug seines Fensters, " +
+                        "`BELICHTUNG.nachtRefE`)",
+        };
+    };
+    if (sauber && !sauber.fehler) {
+        const m = messerUrteil(sauber, nacht);
+        console.log(
+            `  S0 MESSER: Belichtung mit dem Feuer ${sauber.belichtung} · ohne es ${nacht && nacht.belichtung} → ${m.ev == null ? "—" : m.ev.toFixed(2)} Stufen ` +
+                `(Soll ≥ ${S0_MESSER_EV}) · Pool am Boden des Bilds ${sauber.poolE} aus ${sauber.punkteN} Punkten, ohne das Feuer ${nacht && nacht.poolE} · ` +
+                `derselbe Pool unter der Nacht der REF ${sauber.poolKnoten} → ${m.nachtEv == null ? "—" : m.nachtEv.toFixed(2)} Stufen (Soll ± ${S0_MESSER_NACHT_EV})`
+        );
+        if (m.befund) befunde.push(m.befund);
+        if (m.nacht) befunde.push(m.nacht);
+    }
     for (const [k, e] of Object.entries(himmel))
         for (const h of e.himmel)
             console.log(
-                `  S0 HIMMEL${k === "taub" ? " SCHEIN (der Maler taub)" : ""}: nach dem Sprung auf ${h.uhr === 0 ? "Mitternacht" : "Mittag"} ` +
-                    `Umgebung ${h.sprung} · Himmel des Orts ${h.ort} · ${h.gemalt ? "gemalt" : "UNGEMALT"}`
+                `  S0 HIMMEL${k === "taub" ? " SCHEIN (der Maler taub)" : k === "nachtlos" ? " SCHEIN (die Nacht ohne Mond und Sterne)" : k === "anker-spaet" ? " SCHEIN (der Anker nach der Malung)" : k === "erdschatten" ? " SCHEIN (Ψ_ms über dem Boden seiner Ablage)" : k === "daemmer-stufe" ? " SCHEIN (die Tafel ohne das Maß der Dämmerung)" : ""}: nach dem Sprung auf ${h.daemmer != null ? `die Dämmerung (Sonne ${h.sonneGrad}° · Mond ${h.mondGrad}°)` : h.uhr === 0 ? (h.mondOben ? `die Mitternacht mit dem Mond am Himmel (Tag +${e.mondTag})` : "Mitternacht") : "Mittag"} ` +
+                    `Umgebung ${h.sprung} · Himmel des Orts ${h.ort}${h.ort > 0 ? ` (${(((h.sprung - h.ort) / h.ort) * 100).toFixed(2)} %)` : ""}${h.sterne == null ? "" : ` · Sonne ${h.sonneGrad}° · Mond ${h.mondGrad}° · das Gesetz des Orts nach Quellen ${h.teile ? `Sonne ${h.teile.sonne} · Mond ${h.teile.mond} · Sterne ${h.teile.sterne}` : "—"} · der Boden der Nacht ${h.boden} (das Sternen-Licht durch die Luft ${h.sterne})`} · ${h.gemalt ? "gemalt" : "UNGEMALT"}`
             );
     if (himmel.sauber) befunde.push(...himmel.sauber.befunde);
     else befunde.push("S0 Himmel: die Probe lief nicht");
-    if (sauber && !sauber.fehler && !(sauber.kreis >= S0_LUMA_2M))
-        befunde.push(
-            `S0 Bild: der Feuerkreis aus 2 m trägt Luma ${sauber.kreis} (Soll ≥ ${S0_LUMA_2M}) — das Licht der Feuerstelle ` +
-                "(fachwerk LICHT_GESETZ.feuer über `_leuchtStaerke` in den Licht-Pool `_lichtPoolTerm`) trägt den Boden nicht"
+    const gehalten = ergebnis.gehalten;
+    const kreis = s0KreisNetto(sauber, gehalten);
+    if (sauber && !sauber.fehler)
+        console.log(
+            `  S0 KREIS (der Feuerkreis aus 2 m netto: mit minus ohne Pool bei gehaltener Blende): brutto ${sauber.kreis} · ohne Pool ` +
+                `${gehalten && gehalten.kreis} bei k ${gehalten && gehalten.belichtung} (das Feuer ${sauber.belichtung}) · netto ${kreis.netto} ` +
+                `(Soll ≥ ${S0_LUMA_2M})`
         );
-    const ton = s0Ton(sauber, ergebnis.nacht);
-    if (sauber && !sauber.fehler) console.log(`  S0 TON (Farbton netto: mit minus ohne Feuer · Sättigung brutto): ${JSON.stringify(ton)}`);
-    if (sauber && !sauber.fehler && !s0TonPasst(ton))
+    if (sauber && !sauber.fehler && kreis.befund) befunde.push(kreis.befund);
+    const albedoRing = ergebnis.nacht?.gesetz?.albedoRgb;
+    // der FARBTON liest das Licht ohne das Auge der Nacht (der Schuss `tag`), die SÄTTIGUNG das Auge der Nacht (sauber, brutto)
+    const tonLicht = s0Ton(ergebnis.tag, gehalten, albedoRing) ?? {
+        hue: null,
+        befund: "S0 Bild: der Farbton des Lichts ist ungemessen — der Schuss ohne das Auge der Nacht (`tag`) fehlt",
+    };
+    const ton = { ...tonLicht, sat: sauber?.ton ? sauber.ton.sat : null };
+    if (sauber && !sauber.fehler)
+        console.log(
+            `  S0 TON (Farbton des Lichts: mit minus ohne Pool bei gehaltener Blende, ohne das Auge der Nacht, durch die Albedo des Rings ${JSON.stringify(albedoRing)} · Sättigung brutto im Auge der Nacht): ${JSON.stringify(ton)}`
+        );
+    if (sauber && !sauber.fehler && ton?.befund) befunde.push(ton.befund);
+    else if (sauber && !sauber.fehler && !s0TonPasst(ton))
         befunde.push(
-            `S0 Bild: das Licht des Feuers trägt den Boden 1–3 m im Farbton ${ton && ton.hue}° (netto, ohne die Nacht), das Auge sieht ihn ` +
+            `S0 Bild: das Licht des Feuers auf dem Boden 1–3 m trägt den Farbton ${ton && ton.hue}° (netto, ohne die Nacht, durch die Albedo des Rings; der Boden selbst ${ton && ton.boden}°), das Auge sieht ihn ` +
                 `bei Sättigung ${ton && ton.sat} (Soll ${S0_TON.hue[0]}–${S0_TON.hue[1]}°, Sättigung ≤ ${S0_TON.satMax}) — die Lichtfarbe des Feuers (linear ${JSON.stringify(sauber.lichtFarbe)}) ` +
                 (sauber.kelvin == null
                     ? "ist die Glut-Palette des Datums (fachwerk LICHT_GESETZ.feuer `farbe`), keine Farbtemperatur (`kelvin` fehlt)"
@@ -1704,7 +2306,7 @@ async function lichtLauf() {
             const aus = opt("--wgsl", null);
             if (aus) fs.writeFileSync(aus.replace(/(\.wgsl)?$/, i ? `-${i + 1}.wgsl` : ".wgsl"), wgsl);
         });
-        // DIE ÜBERSETZUNG (oben `S0_MS`): je Programm das Urteil des Wegs, die Zeichen gegen die Ratsche, die Zeit als Auskunft
+        // DIE ÜBERSETZUNG (oben `S0_MS`): je Programm das Urteil des Wegs, die Zeichen gegen den gebuchten Stand und die Zeit als Auskunft
         // neben dem K17-Fall derselben Sitzung
         if (boden?.fehler || !boden?.programme.length)
             befunde.push(`S0 Boden-Übersetzung: ${boden?.fehler || "kein Programm (die Linse ist blind)"}`);
@@ -1736,29 +2338,39 @@ async function lichtLauf() {
     let pass = befunde.length === 0;
     for (const bf of befunde) console.log(`    ⛔ ${bf}`);
     if (SELBSTTEST) {
+        // der Pool leer fährt DENSELBEN Weg (`s0KreisNetto`): sein Schuss ist die Nacht ohne Pool, sein Partner ohne Pool bei seiner
+        // gehaltenen Blende derselbe Schuss — ein Feuer, das nichts beleuchtet, trägt netto 0, brutto die nachbelichtete Nacht
         const sc = ergebnis.nacht;
-        const getroffen = sc && !sc.fehler && sc.kreis < S0_LUMA_2M && sauber && sc.kreis < sauber.kreis;
+        const leer = sc && !sc.fehler ? s0KreisNetto(sc, sc) : null;
+        const getroffen = !!(leer && leer.befund && leer.netto < S0_LUMA_2M);
         console.log(
-            `  SELBSTTEST S0 BILD (der Pool leer): ${getroffen ? `getroffen — der Kreis fällt ${sauber.kreis} → ${sc.kreis} (unter ${S0_LUMA_2M}): der Licht-Pool trägt ihn` : "BLIND"}`
+            `  SELBSTTEST S0 BILD (der Pool leer): ${getroffen ? `getroffen — ein Feuer, das nichts beleuchtet: brutto ${sc.kreis} (die nachbelichtete Nacht), netto ${leer.netto} (unter ${S0_LUMA_2M}): das Urteil liest den Pool netto` : "BLIND " + JSON.stringify(leer)}`
         );
         const fb = ergebnis.farbe;
         // das Feuer bis K11b reißt am Farbton (netto), das Auge des Tages an der Sättigung (brutto) bei Farbton im Band
-        const fbTon = fb && !fb.fehler ? s0Ton(fb, ergebnis.nacht) : null;
+        const fbTon = fb && !fb.fehler ? s0Ton(fb, gehalten, albedoRing) : null;
         // DIE DIFFERENZ IM SELBEN LAUF (w28-glut-nacht): die Mutante gilt als gefangen, wenn ihr Farbton netto mindestens
         // `S0_TON.paletteUnter` Grad UNTER dem des Kopfs im selben Lauf liegt (Gerät und Lauf kürzen sich heraus). Bis hierher
         // musste sie aus dem Band 28–45° fallen — das fing sie nur, weil das Rosa des alten Auges der Nacht sie unter 28° zog:
         // die Linse lehnte am Fehler. Ohne das Rosa liest sie 29,1° (im Band), der Kopf 32,2°. Das Band bleibt dem Kopf.
-        const kopfTon = sauber && !sauber.fehler ? s0Ton(sauber, ergebnis.nacht) : null;
+        const kopfTon = sauber && !sauber.fehler ? s0Ton(ergebnis.tag, gehalten, albedoRing) : null;
         const fbUnter = fbTon && kopfTon ? +(kopfTon.hue - fbTon.hue).toFixed(1) : null;
         const farbGetroffen = fbUnter != null && fbUnter >= S0_TON.paletteUnter;
         console.log(
             `  SELBSTTEST S0 BILD (das Feuer bis K11b, Glut-Palette bei der Stärke des Welt-Feuers): ${farbGetroffen ? `getroffen — das Licht des Feuers fällt netto auf Farbton ${fbTon.hue}°, ${fbUnter}° unter dem Kopf (${kopfTon.hue}°, Soll ≥ ${S0_TON.paletteUnter}°): die Farbtemperatur trägt ihn` : `BLIND — ${fbUnter}° unter dem Kopf (Soll ≥ ${S0_TON.paletteUnter}°) ` + JSON.stringify({ kopf: kopfTon, mutante: fbTon })}`
         );
         const tg = ergebnis.tag;
-        const tgTon = tg && !tg.fehler ? s0Ton(tg, ergebnis.nacht) : null;
+        const tgTon = tg && !tg.fehler ? s0Ton(tg, gehalten, albedoRing) : null;
         const tagGetroffen = s0TonImBand(tgTon) && !(tgTon.sat <= S0_TON.satMax);
         console.log(
             `  SELBSTTEST S0 BILD (das Auge des Tages, wie bis K66): ${tagGetroffen ? `getroffen — der Boden 1–3 m reißt an der Sättigung ${tgTon.sat} (Soll ≤ ${S0_TON.satMax}) bei Farbton ${tgTon.hue}° netto im Band: das Auge der Nacht trägt ihn` : "BLIND " + JSON.stringify(tgTon)}`
+        );
+        // (nacht-gasse-licht B) der Partner bis hier: der Ton gegen die nachbelichtete Nacht — ein Schuss anderer Blende MUSS ROT
+        // beim Namen der Blende sein (`s0Blende`), nie ein Farbton
+        const alterTon = sauber && !sauber.fehler ? s0Ton(sauber, ergebnis.nacht, albedoRing) : null;
+        const blendeGetroffen = !!alterTon?.befund && /die Blende hielt nicht — der Farbton/.test(alterTon.befund);
+        console.log(
+            `  SELBSTTEST S0 TON (der Partner bei anderer Blende, die nachbelichtete Nacht): ${blendeGetroffen ? "getroffen — " + alterTon.befund.split(" (`")[0] : "BLIND " + JSON.stringify(alterTon)}`
         );
         // (c) eine Hilfs-Funktion liest eine Bindung des gezeichneten Programms
         const prog = (sauber && !sauber.fehler && sauber.boden?.[0]) || "";
@@ -1766,14 +2378,14 @@ async function lichtLauf() {
         const bindRot = bind ? S0_STOFF(`${prog}\nfn s0Mutante() {\n\tlet s0 = ${bind[1]};\n}\n`) : [];
         const bindGetroffen = bindRot.some((b) => b.includes(`s0Mutante: ${bind[1]}`));
         console.log(`  SELBSTTEST S0 BODEN-PROGRAMM (c: eine Hilfs-Funktion liest eine Bindung): ${bindGetroffen ? `getroffen — ${bindRot[0].split(" — ")[0]}` : "BLIND"}`);
-        // (a+b) der K17-Fall, gezeichnet auf dem Vendor-Weg: er fällt am Weg (synchron) UND an der Ratsche der Größe; die Bindung
-        // steht als Auskunft daneben (der Fall schreibt das Fels-Gesetz ohne Layout-Funktion aus — die Bindung fängt Mutante c)
+        // (a+b) der K17-Fall, gezeichnet auf dem Vendor-Weg: er fällt am Weg (synchron) — seine Größe (~188 000 Zeichen) nennt die
+        // Zeile als Zuwachs, sie urteilt nicht mehr (Fall e); die Bindung steht als Auskunft daneben (der Fall schreibt das
+        // Fels-Gesetz ohne Layout-Funktion aus — die Bindung fängt Mutante c)
         const k17 = boden?.k17;
         const k17Rot = k17 ? [...s0BodenUrteil("S0 K17-Fall", k17), ...S0_STOFF(k17.wgsl || "", "S0 K17-Fall")] : [];
         if (k17) s0Zeile("S0 K17-FALL (Selbsttest)", k17, k17Rot, null, true);
-        const k17Getroffen =
-            !HW || (k17Rot.some((b) => b.includes("entstand synchron")) && k17Rot.some((b) => b.includes("Zeichen WGSL")));
-        console.log(`  SELBSTTEST S0 BODEN-PROGRAMM (a+b: der K17-Fall auf dem Vendor-Weg, Weg und Ratsche): ${!HW ? "nur auf echter GPU" : k17Getroffen ? "GEFANGEN — " + k17Rot.map((b) => b.split(" (Budget")[0].split(" — ")[0]).join(" · ") : "BLIND " + JSON.stringify(k17 ? { ...k17, wgsl: undefined } : boden)}`);
+        const k17Getroffen = !HW || k17Rot.some((b) => b.includes("entstand synchron"));
+        console.log(`  SELBSTTEST S0 BODEN-PROGRAMM (a+b: der K17-Fall auf dem Vendor-Weg, der Weg): ${!HW ? "nur auf echter GPU" : k17Getroffen ? "GEFANGEN — " + k17Rot.map((b) => b.split(" (Budget")[0].split(" — ")[0]).join(" · ") : "BLIND " + JSON.stringify(k17 ? { ...k17, wgsl: undefined } : boden)}`);
         // (d) ZEITEN JEDER ART ÄNDERN DEN EXIT NICHT (z409, Stummel-Zeiten): unter Last (Median 1487 > 1,3 × 1111), ruhig über dem
         // alten Soll (1111–1170) und schnell (90–99) — dasselbe Urteil, keine Zeile ROT (`istRotZeile`). Die Mutante „Wanduhr
         // urteilt“ (das Zeit-Soll bis 12.11.: ≤ 1,1 × main 721 ms) muss fallen
@@ -1792,6 +2404,19 @@ async function lichtLauf() {
         const zeitGetroffen = zeitProbe(s0BodenUrteil) && !zeitProbe(wanduhr);
         console.log(
             `  SELBSTTEST S0 BODEN-PROGRAMM (d: Zeiten jeder Art ändern den Exit nicht — z409 unter Last, ruhig 1111 ms, schnell 90 ms): ${zeitGetroffen ? `getroffen — kein Befund, keine Zeile urteilt · die Mutante „Wanduhr urteilt“ GEFANGEN` : "BLIND"}`
+        );
+        // (e) DIE GRÖSSE ÄNDERT DEN EXIT NICHT (Entscheid 24.11., oben `S0_ZEICHEN`): das gezeichnete Programm, um den Fall von z713
+        // gewachsen (4 664 Zeichen Kommentar), trägt keinen Befund mehr als das Programm selbst, und seine Zeile nennt den Zuwachs,
+        // ohne zu urteilen. Die Mutante „die Ratsche urteilt“ (bis 24.11.: der Stand + 2 %) muss an derselben Probe fallen
+        const z713 = 4664;
+        const dick = `${prog}\n// ${"z".repeat(z713 - 5)}\n`;
+        const dickZeile = s0ZeileText("S0 GRÖSSEN-PROBE", { weg: "asynchron", zeichen: S0_ZEICHEN.stand + z713, ms: [] }, []);
+        const groessenProbe = (urteil) => urteil(dick).length === urteil(prog).length;
+        const ratsche = (w) => [...S0_STOFF(w), w.length > 1.02 * prog.length && `${w.length} Zeichen WGSL (Budget ≤ ${Math.round(1.02 * prog.length)})`].filter(Boolean);
+        const groesseGetroffen =
+            !!prog && groessenProbe(S0_STOFF) && !groessenProbe(ratsche) && !istRotZeile(dickZeile) && dickZeile.includes(`ZUWACHS +${z713}`);
+        console.log(
+            `  SELBSTTEST S0 BODEN-PROGRAMM (e: die Größe ändert den Exit nicht — das Programm ${z713} Zeichen größer): ${groesseGetroffen ? `getroffen — kein Befund, die Zeile nennt „ZUWACHS +${z713}“ ohne Urteil · die Mutante „die Ratsche urteilt“ GEFANGEN` : "BLIND " + JSON.stringify({ programm: prog.length, zeile: dickZeile })}`
         );
         const nb = (sauber && !sauber.fehler && sauber.nah) || {};
         const vers = Object.keys(nb.versetzt || {});
@@ -1814,6 +2439,26 @@ async function lichtLauf() {
         console.log(
             `  SELBSTTEST S0 HIMMEL (der Maler taub): ${taubGetroffen ? `getroffen — ${hb.find((b) => /Mitternacht/.test(b)).split(" — ")[0]}` : "BLIND " + JSON.stringify(hb)}`
         );
+        const ha = himmel["anker-spaet"]?.befunde || [];
+        const ankerGetroffen = ha.find((b) => /^S0 Himmel: die Sonne sprang im Messfenster/.test(b));
+        console.log(
+            `  SELBSTTEST S0 HIMMEL (der Anker des Planet-Fadens kommt nach der Malung): ${ankerGetroffen ? "getroffen — " + ankerGetroffen.split(": ein Schreiber")[0] : "BLIND " + JSON.stringify(ha)}`
+        );
+        const he = himmel.erdschatten?.befunde || [];
+        const erdschattenGetroffen = he.find((b) => /^S0 Himmel: nach dem Sprung auf Mitternacht .*im Erdschatten.*`mehrfach`/.test(b));
+        console.log(
+            `  SELBSTTEST S0 HIMMEL (Ψ_ms eine Stufe über dem Boden seiner Ablage, die Sonne im Erdschatten): ${erdschattenGetroffen ? "getroffen — " + erdschattenGetroffen.split("): die Himmels-Sicht")[0] + ")" : "BLIND " + JSON.stringify(he)}`
+        );
+        const hd = himmel["daemmer-stufe"]?.befunde || [];
+        const daemmerGetroffen = hd.find((b) => /^S0 Himmel: nach dem Sprung auf die Dämmerung .*`passBestrahlung`/.test(b));
+        console.log(
+            `  SELBSTTEST S0 HIMMEL (die Bestrahlungs-Tafel ohne das Maß der Dämmerung): ${daemmerGetroffen ? "getroffen — " + daemmerGetroffen.split(": die Bestrahlungs-Tafel")[0] : "BLIND " + JSON.stringify(hd)}`
+        );
+        const hn = himmel.nachtlos?.befunde || [];
+        const nachtlosGetroffen = hn.find((b) => /^S0 Himmel: der Himmel der Nacht fehlt/.test(b));
+        console.log(
+            `  SELBSTTEST S0 HIMMEL (die Nacht ohne Mond und Sterne): ${nachtlosGetroffen ? "getroffen — " + nachtlosGetroffen.split(" — die Tafeln")[0] : "BLIND " + JSON.stringify(hn)}`
+        );
         const st = ergebnis.kamera;
         const kameraTreffer =
             st && !st.fehler ? s0NachtUrteil(st, S0_NACHT.nacht).find((b) => /`_dayNightApplyBelichtung`/.test(b)) : null;
@@ -1821,7 +2466,7 @@ async function lichtLauf() {
             `  SELBSTTEST S0 NACHT (die Kamera der Nacht 2 Stufen tiefer): ${kameraTreffer ? "getroffen — " + kameraTreffer.slice(0, 230) : "BLIND " + JSON.stringify(st && (st.grund || st.fehler))}`
         );
         pass =
-            pass && getroffen && farbGetroffen && tagGetroffen && bindGetroffen && k17Getroffen && zeitGetroffen && nahGetroffen && liesGetroffen && wacheGetroffen;
+            pass && getroffen && farbGetroffen && tagGetroffen && blendeGetroffen && bindGetroffen && k17Getroffen && zeitGetroffen && groesseGetroffen && nahGetroffen && liesGetroffen && wacheGetroffen;
         const stoffTreffer = /`_mikroStoff`/.test(
             s0NachtUrteil({ grund: { luma: 24.6, schwarz: 0.1 }, gesetz: { luma: 24.6, aRing: 0.11, aStoff: 0.11, k: 1 } }, S0_NACHT.nacht)
         );
@@ -1844,7 +2489,36 @@ async function lichtLauf() {
         console.log(
             `  SELBSTTEST S0 NACHT (Licht −4 %, der Bruch von z637): ${bruchGetroffen ? `getroffen — der Bruch ${bruch} unter der Soll ${S0_NACHT.nacht.luma}, Kopf ${G.kopf} und Basis ${G.basis} darüber` : "BLIND " + JSON.stringify([bruchU, kopfU, basisU])}`
         );
-        pass = pass && taubGetroffen && !!kameraTreffer && stoffTreffer && wurfGetroffen && bruchGetroffen;
+        // DIE SICHT DES MONDES im Urteil (gestellt): ohne Mond-Sicht an jedem Pixel ROT · schwarz im Licht der Nacht ROT beim Stoff ·
+        // schwarz nur im Schatten des Mondes (8 % des Rings, im Licht 0) grün — der Schatten ist Geometrie
+        const amOrt = (imLicht, schwarzAlle) =>
+            s0NachtUrteil({ grund: { luma: 24, schwarz: schwarzAlle }, gesetz: { luma: 24, aRing: 0.11, aStoff: 0.11, k: 1, imLicht }, mondHoehe: 22.08 }, S0_NACHT.nacht);
+        const [ohneSicht, imLicht, imSchatten] = [amOrt({ n: 0, schwarz: null }, 0), amOrt({ n: 900, schwarz: 0.08 }, 0.08), amOrt({ n: 900, schwarz: 0 }, 0.08)];
+        const sichtGetroffen =
+            ohneSicht.some((b) => /das Licht der Nacht trifft keinen Boden/.test(b)) &&
+            imLicht.some((b) => /abgesoffen 8\.0 % im Licht der Nacht .*`_mikroStoff`/.test(b)) &&
+            imSchatten.length === 0;
+        console.log(
+            `  SELBSTTEST S0 NACHT (die Sicht des Mondes): ${sichtGetroffen ? `getroffen — ohne Mond-Sicht „${ohneSicht[0].split(" — ")[0]}“ · schwarz 8 % im Licht → ROT · schwarz 8 % allein im Schatten grün`: "BLIND " + JSON.stringify([ohneSicht, imLicht, imSchatten])}`
+        );
+        const mm = messerUrteil(ergebnis.messer, nacht);
+        const messerGetroffen = !!mm.befund && /`_poolAmBild`/.test(mm.befund) && mm.ev != null;
+        console.log(
+            `  SELBSTTEST S0 MESSER (der Messer blind für den Pool am Boden des Bilds): ${messerGetroffen ? "getroffen — " + mm.befund.split(" (k ")[0] : "BLIND " + JSON.stringify(mm)}`
+        );
+        // DER POOL GEGEN DAS STERNEN-LICHT (gestellt, die Zahlen des Täters a7b7a4b1 an dieser Bühne): ROT am Bezug des Fensters;
+        // derselbe Pool an der Nacht der REF gewogen grün; ohne Lesung blind
+        const T0 = S0_MESSER_TAETER;
+        const [sternU, knotenU, blindU] = [
+            messerUrteil({ belichtung: T0.k, poolE: T0.poolE, poolKnoten: T0.poolKnoten, punkteN: T0.n }, { belichtung: T0.kNacht }),
+            messerUrteil({ belichtung: T0.k, poolE: T0.poolKnoten, poolKnoten: T0.poolKnoten, punkteN: T0.n }, { belichtung: T0.kNacht }),
+            messerUrteil({ belichtung: T0.k, poolE: T0.poolE, poolKnoten: null, punkteN: T0.n }, { belichtung: T0.kNacht }),
+        ];
+        const messerNachtGetroffen = !!sternU.nacht && /`_poolAmBild`.*`BELICHTUNG\.nachtRefE`/.test(sternU.nacht) && knotenU.nacht === null && /blind/.test(blindU.nacht || "");
+        console.log(
+            `  SELBSTTEST S0 MESSER (der Pool gewogen gegen das Sternen-Licht): ${messerNachtGetroffen ? "getroffen — " + sternU.nacht.split(" (Soll")[0] + " · an der Nacht der REF gewogen grün · ohne Lesung blind" : "BLIND " + JSON.stringify([sternU.nacht, knotenU.nacht, blindU.nacht])}`
+        );
+        pass = pass && messerGetroffen && messerNachtGetroffen && taubGetroffen && !!nachtlosGetroffen && !!ankerGetroffen && !!erdschattenGetroffen && !!daemmerGetroffen && !!kameraTreffer && stoffTreffer && wurfGetroffen && bruchGetroffen && sichtGetroffen;
     }
     console.log(
         `\n${pass ? "✅" : "⛔"} S0 BILD ${pass ? "GRÜN: die Feuerstelle trägt den Feuerkreis aus 2 m in der Ausgabe" : "ROT"} · Nacht ${JSON.stringify(nacht && { ...nacht.grund, gesetz: nacht.gesetz && nacht.gesetz.luma })} (${Math.round((Date.now() - t0) / 1000)} s, ${ECHT ? "echte GPU" : adapter.fehlt || adapter.vendor + "/" + adapter.architecture} · Holz ${HOLZ})\n`
@@ -2007,7 +2681,6 @@ hauptLauf(async () => {
             laterne: s0B.some((b) => /^S0 Laterne: .*`laterne_dorf`/.test(b)),
             stoff: s0B.some((b) => /^S0 Stoff ohne Pool: .*pruef-schein/.test(b)),
             bauer: s0B.some((b) => /^S0 Bauer ohne Pool: .*`_scheinRueckfall`/.test(b)),
-            messer: s0B.some((b) => /^S0 Messer: .*`_poolAmAuge`/.test(b)),
         };
         selbst = {
             benannt: namen,
@@ -2018,8 +2691,7 @@ hauptLauf(async () => {
                 s0Namen.every((b) => /das Verzeichnis nennt die Feuerstelle nicht/.test(b)) &&
                 s0Rest.laterne &&
                 s0Rest.stoff &&
-                s0Rest.bauer &&
-                s0Rest.messer,
+                s0Rest.bauer,
             s0Rest,
         };
         console.log(
@@ -2031,7 +2703,7 @@ hauptLauf(async () => {
             }`
         );
         console.log(
-            `  SELBSTTEST S0 (Feuer ohne Datum · Laterne ungelesen · Stoff und Bauer ohne Pool · Messer ohne Pool): ${selbst.s0Treffer ? "getroffen — " + s0Namen[0] : s.s0?.abbruch || "BLIND " + JSON.stringify(selbst.s0Rest)}`
+            `  SELBSTTEST S0 (Feuer ohne Datum · Laterne ungelesen · Stoff und Bauer ohne Pool): ${selbst.s0Treffer ? "getroffen — " + s0Namen[0] : s.s0?.abbruch || "BLIND " + JSON.stringify(selbst.s0Rest)}`
         );
     }
     if (JSON_AUS) jsonSchreiben(JSON_AUS, { berichte, selbst });

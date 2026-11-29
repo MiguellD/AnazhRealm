@@ -1304,6 +1304,97 @@ class AnazhRealm_bau_vorlagen {
                     },
                 ],
             },
+            // DAS SCHILD (ort-ausstattung) — das Wort eines Sonderbaus an seiner Tür-Wand (fachwerk `ortAusstattung`, ein Stück am
+            // Haus des Exports `gegenstaende`), gehoben MIT seinem Haus (`_spawnSettlementSlot`). Die GESTALT baut das Gesetzbuch
+            // (fachwerk AUSSTATTUNG `schild`: der Ausleger des Gewerbes, die Tafel, die Inschrift in Stein — Rolle und Jahr wählen
+            // sie, die Welt stempelt sie als `__gestalt`); der Ursprung liegt im Boden vor der Wand, +x zeigt zur Wand (armM 0,4 m,
+            // wie die Wandlaterne). Die Parts sind seine Substanz über dem Kopf des Spielers: das Brett des Auslegers und sein Arm.
+            schild_dorf: {
+                name: "schild_dorf",
+                etikett: ["bau.schild"],
+                builtIn: true,
+                instanced: true,
+                studioGestalt: "schild",
+                parts: [
+                    {
+                        shape: "box",
+                        material: "holz",
+                        position: { x: -0.3, y: 2.74, z: 0 },
+                        size: { x: 1.0, y: 0.28, z: 0.035 },
+                    },
+                    {
+                        shape: "box",
+                        material: "eisen",
+                        position: { x: -0.1, y: 3.0, z: 0 },
+                        size: { x: 1.0, y: 0.03, z: 0.03 },
+                    },
+                ],
+            },
+            // DER MARKSTEIN (ort-ausstattung) — das Zeichen am Feldweg zweier Orte, wo das Reich des einen an das des anderen stößt
+            // (fachwerk `grenzeAmWeg`, gesetzt vom Feldweg `_markSteinSetzen`). Die GESTALT baut das Gesetzbuch (fachwerk
+            // AUSSTATTUNG `markstein`: der Kopf gefast, Giebel oder flach, das Kreuz auf jeder Stirn, die Weisung oben — die Welt
+            // stempelt sie als `__gestalt`); die Parts sind seine Substanz in seinen Maßen (MARKSTEIN_GESETZ 0,4 × 0,7 × 0,25 m
+            // über dem Grund): stein dicht → solide.
+            markstein_dorf: {
+                name: "markstein_dorf",
+                etikett: ["bau.markstein"],
+                builtIn: true,
+                instanced: true,
+                studioGestalt: "markstein",
+                parts: [
+                    {
+                        shape: "box",
+                        material: "stein",
+                        position: { x: 0, y: 0.35, z: 0 },
+                        size: { x: 0.4, y: 0.7, z: 0.25 },
+                    },
+                ],
+            },
+            // DAS HAUSZEICHEN (ort-ausstattung) — das Bild einer Rolle an der Tür-Wand ihres Baus (fachwerk `ortAusstattung`, ein
+            // Stück am Haus des Exports `gegenstaende`), gehoben MIT seinem Haus. Die GESTALT baut das Gesetzbuch (fachwerk
+            // AUSSTATTUNG `relief`: Rahmen, Grund, das Motiv erhaben — Rolle und Höhe wählen sie, die Welt stempelt sie als
+            // `__gestalt`); der Ursprung liegt im Boden vor der Wand, +x zur Wand (armM 0,4 m). Die Parts sind seine Substanz in
+            // seinen Maßen (HAUSZEICHEN_GESETZ 0,6 × 0,575 m, mit dem Rahmen 0,06 m vor der Wand) in der Höhe der Tafel.
+            relief_dorf: {
+                name: "relief_dorf",
+                etikett: ["bau.relief"],
+                builtIn: true,
+                instanced: true,
+                studioGestalt: "relief",
+                parts: [
+                    {
+                        shape: "box",
+                        material: "stein",
+                        position: { x: 0.37, y: 2.99, z: 0 },
+                        size: { x: 0.06, y: 0.575, z: 0.6 },
+                    },
+                ],
+            },
+            // DAS MARKTKREUZ (ort-ausstattung) — das Zeichen des Marktrechts am Platz (fachwerk `ortAusstattung`, frei in
+            // `gegenstaende`), gehoben über `_dorfErlebnis`. Die GESTALT baut das Gesetzbuch (fachwerk AUSSTATTUNG `denkmal`: drei
+            // Stufen, die Säule, das Kapitell, das Kreuz der Epoche); die Parts sind seine Substanz wie seine Hülle (MARKTKREUZ_GESETZ:
+            // die Stufen 2,4 × 0,6 m, darüber 0,62 m bis 5,22 m): stein dicht → solide.
+            denkmal_dorf: {
+                name: "denkmal_dorf",
+                etikett: ["bau.denkmal"],
+                builtIn: true,
+                instanced: true,
+                studioGestalt: "denkmal",
+                parts: [
+                    {
+                        shape: "box",
+                        material: "stein",
+                        position: { x: 0, y: 0.3, z: 0 },
+                        size: { x: 2.4, y: 0.6, z: 2.4 },
+                    },
+                    {
+                        shape: "box",
+                        material: "stein",
+                        position: { x: 0, y: 2.91, z: 0 },
+                        size: { x: 0.62, y: 4.62, z: 0.62 },
+                    },
+                ],
+            },
             // W6.G P3 Phase 1 — Felsformationen (emergente Welt-Bürger)
             felsbogen: {
                 name: "felsbogen",
@@ -1592,7 +1683,7 @@ class AnazhRealm_bau_vorlagen {
     //   tSchmelz K — der Gefrierpunkt des Süßwassers ist die Phasen-Grenze des Eises: an ihm setzt das Eis des Kerns ein
     //            (`eisDicke`, die Linien `_eisLinien`, die Fläche `_eisAt`); null zersetzt sich vor dem Schmelzen
     //   L, k     J/kg und W/(m·K), nur die Zeile eis — Schmelzwärme und Wärmeleitung: mit ρ wächst das Eis nach STEFAN
-    //            (h²/2k + h/H = ∫Frost dt / ρL, gelaende-core `eisDicke`)
+    //            (h²/2k + h/H = ∫Frost dt / ρL, Ashton 1989, gelaende-core `eisDicke`)
     //   brenn    das Brennstoff-Bett des Brands (stoffe.K2, `_brandTempo`), nur wo die Welt als Fläche brennt (gras, laub):
     //            sigma 1/m (Oberfläche je Volumen der Partikel), last kg/m² (die Trocken-Masse des vollen Betts, × lebendig des
     //            Orts), tiefe m, heiz J/kg (Heizwert), mx (die Erlöschungs-Feuchte) — die Brennstoff-Modelle von Anderson 1982:
@@ -1684,8 +1775,21 @@ class AnazhRealm_bau_vorlagen {
             blech:    [0.5,  null,   0.6,   0.35, null],
             gras:     [0.6,  533,    0.4,   0.2,  0.000348],
             wasser:   [null, null,   null,  null, 0.003],
-            eis:      [0.05, null,   null,  null, null],
+            eis:      [0.05, null,   0.1,   0.07, null],
         };
+        // DER BODEN UNTER DEM RAD (fahrzeug-medium): je weichem Stoff sein Druck-Einsinken-Satz p = (kc/b + kφ)·zⁿ (Bekker; n,
+        // kc in kN/m^(n+1), kφ in kN/m^(n+2)), trocken und voll nass — das Rad sinkt, verdichtet und widersteht nach ihm (vehicle
+        // `radImBoden`, Leser `_fahrGrund`). Tafel-Werte (Wong, Theory of Ground Vehicles 2001, wiedergegeben in NASA/TM-20250006958
+        // Tafel 1): Lean Clay bei 22 % Wasser n 0,2 · kc 16,43 · kφ 1 724,69, bei 32 % n 0,15 · kc 1,52 · kφ 119,61. Die Wiese und
+        // der Waldboden stehen auf derselben Erde (Wong kennt keinen Wurzelfilz); Fels, Pflaster, Bohle, Metall, Glut und Eis sind
+        // fester Grund (keine Zeile: das Rad sinkt nicht). Und das Eis greift mit μ 0,1 (die Tafel des SAE 960959: „ein Kennwert
+        // 0,10“, Wong 1993 S. 26 die Spitze 0,10), unter seinem Schmelz-Film mit Wongs Gleit-Wert 0,07 (glattes Eis 0,054–0,19,
+        // Sokolovskij 2007) — bis hier stand unter dem Rad nie Eis (der Wagen las den Boden des Felds, nie den Spiegel).
+        const LEHM = Object.freeze({
+            trocken: Object.freeze({ n: 0.2, kc: 16.43, kphi: 1724.69 }),
+            nass: Object.freeze({ n: 0.15, kc: 1.52, kphi: 119.61 }),
+        });
+        const BODEN = { erde: LEHM, gras: LEHM, laub: LEHM };
         // die Spalten L und k (oben): nur das Eis wächst im Kern; L_v des Wassers (2,257 MJ/kg) trocknet das Bett vor der Zündung
         const PHASE = { eis: { L: 334000, k: 2.2 }, wasser: { Lv: 2257000 } };
         // prettier-ignore
@@ -1706,36 +1810,8 @@ class AnazhRealm_bau_vorlagen {
         // r 0,135 (1,05° / 500); Blech (Lack ohne Klarlack): blue-, gold-, green-, silver-metallic-paint(2) 7,87–9,49° /
         // 10–13,3 → r 0,44 (8,77° / 11). Ohne Exemplar (MERL kennt kein rohes Holz, keinen rauen Fels, kein Leder) gilt die
         // Zahl, die die Tags bis material.K5 herleiteten. Das Soll der Kugel-Bühne (die Bänder je Klasse) trägt ihre Station.
-        // DIE ANTWORT AUF DAS ALTER (stoffe.K4, `_werkAlter` → `_alterKern`): je Stoff, der verwittert, seine SCHICHTEN — je
-        // Schicht das Ziel der Fläche (lineare Albedo), die Tage, in denen Zeit und Nässe-Dosis sie 63 % dorthin tragen (null: die
-        // Achse wirkt nicht), und die Lage, an der sie wächst (die Exposition, `_alterLage`: frei · nord · oben · lauf). Holz
-        // vergraut zum Silber (Licht und Regen bauen das Lignin der Oberfläche ab — USDA Wood Handbook 2021 Kap. 16: bewittertes
-        // Holz in einem Jahr silbergrau, sRGB 0x6b665e) an jeder freien Fläche; Eisen rostet NUR nass (die Oxidation braucht den
-        // Wasserfilm; Rost FeO(OH) ockerbraun sRGB 0x8c5426, Farbton 25°) an jeder freien Fläche; Stein trägt das Leben des
-        // Fels-Gesetzes (gelaende-core `FELS`, die EINE Farbe jedes Bewuchses): das Moos nur nass und nur an der Nordseite
-        // (schattig, lange nass), die Krustenflechte OBEN (sie lebt vom Tau, wächst auch trocken — langsam, im Regen schneller; die
-        // Dachflechte alter Ziegel und Mauerkronen), die Algen im REGEN-LAUF (der Grünbelag, den das ablaufende Wasser auf der
-        // senkrechten Fläche nährt: je länger der Lauf über der Ecke, desto mehr, auf der Wetterseite voll — nur nass). Leser: das
-        // Bau-Teil der Welt (`_werkAlterFaerbe`) und jeder gesetzte Bau im Satz seines Stoffs (`_satzAlter`: die Seh-Klasse des
-        // Studio-Stoffs nennt die Zeile, `WERK_ALTER.seh`); ein eigener Stoff altert wie sein Verwandter (`_stoff`).
-        const FELS = globalThis.__gelaendeCore && globalThis.__gelaendeCore.FELS;
-        if (!FELS || !FELS.moos || !FELS.flechte) AnazhRealm._kernPflichtBruch("gelaende:FELS.moos/flechte");
-        const MOOS = FELS.moos;
-        const lin = (h) =>
-            [16, 8, 0].map((k) => {
-                const c = ((h >> k) & 0xff) / 255;
-                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-            });
-        // prettier-ignore
-        const ALTER = {
-            holz: [{ ziel: lin(0x6b665e), zeitTage: 200, nassTage: 40, lage: "frei" }],
-            eisen: [{ ziel: lin(0x8c5426), zeitTage: null, nassTage: 10, lage: "frei" }],
-            stein: [
-                { ziel: MOOS.slice(0, 3), zeitTage: null, nassTage: 40, lage: "nord" },
-                { ziel: FELS.flechte.slice(0, 3), zeitTage: 300, nassTage: 60, lage: "oben" },
-                { ziel: MOOS.slice(0, 3), zeitTage: null, nassTage: 60, lage: "lauf" },
-            ],
-        };
+        // DIE ANTWORT AUF DAS ALTER: die Schichten jedes Stoffs, der verwittert, aus dem EINEN Gesetz des Alters (`_alterGesetz`)
+        const ALTER = AnazhRealm._alterGesetz();
         const welt = this;
         // Stahl, Blech und Leib sind Stoffe der Körper (die Klinge der Schmiede, die Hülle des Wagens, der Mensch), Gras, Wasser
         // und Eis Stoffe der Welt, keine Bau-Stoffe: die Welt hat keine Quelle, aus der man sie sammelt, die Werkstatt bietet sie
@@ -1761,6 +1837,7 @@ class AnazhRealm_bau_vorlagen {
                 bindung: g.bindung,
                 ...PHASE[name],
                 brenn: BRENN[name] ? Object.freeze(BRENN[name]) : null,
+                radBoden: BODEN[name] || null,
             };
             // die Spalten des Gesetzes: je ein Zugriff auf die Zeile im Kern (wer sie ändert, ändert Klinge, Treffer, Schritt,
             // Knick-Last, Brennpunkt und Spiegel); die Dichte zählt den Stoff-Stand, an dem die Gedächtnisse der Masse hängen
@@ -1782,10 +1859,7 @@ class AnazhRealm_bau_vorlagen {
             // DIE SCHALLGESCHWINDIGKEIT folgt aus der Zeile (√(E/ρ), m/s): der Ton eines Treffers liest sie (klang trefferPaar)
             Object.defineProperty(z, "schall", { enumerable: true, get: () => g.schall });
             if (keinBauStoff.includes(name)) z.bauStoff = false;
-            if (ALTER[name])
-                z.alter = Object.freeze(
-                    ALTER[name].map((s) => Object.freeze(Object.assign({}, s, { ziel: Object.freeze(s.ziel) })))
-                );
+            if (ALTER[name]) z.alter = ALTER[name];
             if (!Number.isFinite(g.rauheit))
                 AnazhRealm._kernPflichtBruch("STOFF-TAFEL " + name + ": die Optik (Rauheit)");
             Object.defineProperty(z, "metall", {
@@ -2008,6 +2082,69 @@ class AnazhRealm_bau_vorlagen {
         const out = {};
         for (const m of list) out[m.name] = AnazhRealm._etikett(m);
         return out;
+    }
+
+    // DAS GESETZ DES ALTERS (stoffe.K4, `_werkAlter` → `_alterKern`) — EINE Tafel je Art, die verwittert: Holz, Eisen, Stein, Putz.
+    // Je Art ihre SCHICHTEN — je Schicht das Ziel der Fläche (lineare Albedo), die Tage, in denen Zeit und Nässe-Dosis sie 63 %
+    // dorthin tragen (null: die Achse wirkt nicht), und die Lage, an der sie wächst (die Exposition, `_alterLage`: frei · nord ·
+    // oben · lauf · regen).
+    //   holz   vergraut zum Silber, wo der REGEN die Fläche erreicht (`regen`: oben voll, senkrecht der Schlagregen der Wetterseite,
+    //          im Lee sein Rest, die Unterseite nie): das Licht baut das Lignin der Oberfläche ab, die Abbau-Stoffe sind erst braun,
+    //          der Regen wäscht sie aus und lässt die lose Zellulose silbergrau stehen (USDA Wood Handbook 2021 Kap. 16; Feist 1983:
+    //          bewittertes Holz in einem Jahr silbergrau, sRGB 0x6b665e) — wo kein Regen hinkommt (das Lee, unter dem Dach), bleibt
+    //          es braun. Bis front-stoff vergraute es an jeder freien Fläche gleich: Wetterseite und Lee standen in einem Ton.
+    //   eisen  rostet NUR nass (die Oxidation braucht den Wasserfilm; Rost FeO(OH) ockerbraun sRGB 0x8c5426, Farbton 25°) an jeder
+    //          freien Fläche.
+    //   stein  trägt das Leben des Fels-Gesetzes (gelaende-core `FELS`, die EINE Farbe jedes Bewuchses): das Moos nur nass und nur
+    //          an der Nordseite (schattig, lange nass), die Krustenflechte OBEN (sie lebt vom Tau, wächst auch trocken — langsam,
+    //          im Regen schneller; die Dachflechte alter Ziegel und Mauerkronen), die Algen im REGEN-LAUF (der Grünbelag, den das
+    //          ablaufende Wasser auf der senkrechten Fläche nährt: je länger der Lauf über der Ecke, desto mehr, auf der Wetterseite
+    //          voll — nur nass).
+    //   putz   der mineralische Putz und das Gefach tragen den GRÜNBELAG (Algen, derselbe Bewuchs `FELS.moos`) an den Seiten, die
+    //          lange nass stehen: an der Nordseite auch trocken — der Tau der Nacht (die Fassade strahlt unter die Luft ab, Fraunhofer
+    //          IBP) nährt ihn jeden Tag —, und im Regen-Lauf der Wetterseite schneller als am Stein (der Putz hält das Wasser in
+    //          seinen Poren); West- und Nordfassaden tragen ihn signifikant häufiger als Ost und Süd (Umweltbundesamt Texte 17/2016,
+    //          Feldbestand von Wärmedämm-Verbundsystemen). Keine Flechte oben: die Putzfläche steht senkrecht. DIE ZEIT: der
+    //          Aufwuchs zeigt sich „meistens in den ersten Jahren nach Fertigstellung" (Fraunhofer IBP, Krus · Fitz · Holm ·
+    //          Sedlbauer) — gelesen als ein Viertel des Wegs zum vollen Belag (P = 0,25) nach ZWEI Jahren, je zur Hälfte aus dem Tau
+    //          (`zeitTage` 5 000: 730 d ÷ 0,144) und aus dem Regen (`nassTage` 1 500: 2 × 111,7 Regen-Tage des Dorfs ÷ 0,144). Der
+    //          Ablauf trägt dieselbe Zeit, seine Lage sammelt das Wasser. Bis hier standen die Tage am Bild (Tau 400, Regen 50/40):
+    //          das Dorf trug nach EINEM Jahr eine einheitlich olivgrüne Wetterseite (Bildpaar front-stoff, römisches Haus).
+    //          Bis front-stoff alterte der Putz als Stein.
+    // Leser: die Zeile jedes Stoffs der Welt mit derselben Art (`_defaultMaterials`: Holz, Eisen, Stein — das Bau-Teil
+    // `_werkAlterFaerbe`; ein eigener Stoff altert wie sein Verwandter, `_stoff`) und jeder gesetzte Bau im Satz seines Stoffs
+    // (`_satzAlter`: die Art seines Gefüges nennt die Tafel, `WERK_ALTER.art`, sonst seine Seh-Klasse). Gemerkt; die Zeilen sind
+    // gefroren.
+    static _alterGesetz() {
+        if (AnazhRealm._alterGesetzMerk) return AnazhRealm._alterGesetzMerk;
+        const FELS = globalThis.__gelaendeCore && globalThis.__gelaendeCore.FELS;
+        if (!FELS || !FELS.moos || !FELS.flechte) AnazhRealm._kernPflichtBruch("gelaende:FELS.moos/flechte");
+        const MOOS = FELS.moos.slice(0, 3);
+        const lin = (h) =>
+            [16, 8, 0].map((k) => {
+                const c = ((h >> k) & 0xff) / 255;
+                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+        // prettier-ignore
+        const ALTER = {
+            holz: [{ ziel: lin(0x6b665e), zeitTage: 200, nassTage: 40, lage: "regen" }],
+            eisen: [{ ziel: lin(0x8c5426), zeitTage: null, nassTage: 10, lage: "frei" }],
+            stein: [
+                { ziel: MOOS, zeitTage: null, nassTage: 40, lage: "nord" },
+                { ziel: FELS.flechte.slice(0, 3), zeitTage: 300, nassTage: 60, lage: "oben" },
+                { ziel: MOOS, zeitTage: null, nassTage: 60, lage: "lauf" },
+            ],
+            putz: [
+                { ziel: MOOS, zeitTage: 5000, nassTage: 1500, lage: "nord" },
+                { ziel: MOOS, zeitTage: null, nassTage: 1500, lage: "lauf" },
+            ],
+        };
+        const out = {};
+        for (const [art, sch] of Object.entries(ALTER))
+            out[art] = Object.freeze(
+                sch.map((s) => Object.freeze(Object.assign({}, s, { ziel: Object.freeze(s.ziel.slice()) })))
+            );
+        return (AnazhRealm._alterGesetzMerk = Object.freeze(out));
     }
 
     // ### Werkzeuge + opChain + Präzision ###

@@ -876,7 +876,7 @@ class AnazhRealm_siedlung_bauten {
                 c * s,
                 0,
                 sn * s,
-                entry.position.x || 0,
+                (entry.position.x || 0) + (entry._rideKippX || 0),
                 0,
                 s,
                 0,
@@ -884,7 +884,7 @@ class AnazhRealm_siedlung_bauten {
                 -sn * s,
                 0,
                 c * s,
-                entry.position.z || 0,
+                (entry.position.z || 0) + (entry._rideKippZ || 0),
                 0,
                 0,
                 0,
@@ -896,9 +896,9 @@ class AnazhRealm_siedlung_bauten {
         }
         // compose(T, R=identity, S) — direkt gesetzt (schneller als compose).
         m.makeScale(s, s, s);
-        m.elements[12] = entry.position.x || 0;
+        m.elements[12] = (entry.position.x || 0) + (entry._rideKippX || 0);
         m.elements[13] = baseY;
-        m.elements[14] = entry.position.z || 0;
+        m.elements[14] = (entry.position.z || 0) + (entry._rideKippZ || 0);
         if (rp || rr) this._archRittNeigung(entry, m, rp, rr);
         if (entry._gesetz) this._werkPoseMal(entry, m);
         return m;
@@ -2008,15 +2008,19 @@ class AnazhRealm_siedlung_bauten {
                     ["position", 3],
                     ["aFlow", 2],
                     ["aWave", 1],
+                    ["aStreich", 1],
                     ["aDepth", 1],
                     ["aSlope", 1],
+                    ["aMeer", 1],
                 ],
                 mat: this._ensureHydroSurfaceMaterial(),
                 schatten: false,
                 empfang: false,
                 renderOrder: 1, // transparent — nach den opaken Objekten
                 richtung: -1, // fern → nah (transparent: der Maler-Algorithmus innerhalb des Satzes)
-                hub: AnazhRealm._wasserHubM(), // der Shader hebt und senkt die Fläche (die Zellen-Hülle trägt es)
+                // der Shader hebt und senkt die Fläche (die Zellen-Hülle trägt es): Welle und Kräuseln, dazu die Gezeit des Meers
+                // (`aMeer` × `uGezeit`: der Vertex liegt in der Ruhe-Höhe, der Hub reicht bis zum höchsten Hochwasser `GEZEIT.hoch`)
+                hub: AnazhRealm._wasserHubM() + globalThis.__gelaendeCore.GEZEIT.hoch,
                 userData: { chunkSatz: "wasser", isHydrosphere: true, hydroKind: "chunk-water-satz" },
             };
         // DER STOFF-SATZ: je Familie × Stoff × Wurf ein Satz — sein Stoff ist der geteilte Studio-Stoff. Der Bau-Satz

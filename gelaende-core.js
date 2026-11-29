@@ -106,6 +106,8 @@
                 // Die Regler des Gelände-Studios (LANDFORM_REGLER) reisen im Wildnis-Term — fehlt einer, gilt sein def.
                 const w = { art: "wildnis" };
                 for (const r of LANDFORM_REGLER) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
+                for (const r of ORT_GEOLOGIE) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
+                if (t.gross !== undefined) w.gross = grossNormal(t.gross, nein);
                 return w;
             }
             if (t.art === "insel")
@@ -356,6 +358,63 @@
         return ye + Math.max(-lim, Math.min(lim, h - ye));
     }
 
+    // ══ DER GROSS-TERM (Entscheid 28.11., Karte 2 planet.geologie.platten#1 + gebirge#1) — die Planeten-Höhe in der lokalen Welt ══
+    // Ein Ort trägt das Feld der Planeten-Höhe um seine Mitte (planet-core `planetGrossFeld`: Gitter n × n zu `schrittM`, die Mitte in
+    // der Mitte, Spiel-Meter der Stauchung, gegen die Mitte), einmal bei der Geburt geschrieben, im Wildnis-Term (`gross`). Die Großform
+    // legt es auf die Grundhöhe K (der Lauf der Ebene 0 und ihre Senken folgen ihm) und die Sohle der Ebene 0 steigt mindestens, was der
+    // Planet steigt (`knotenSohle`) — der Gürtel hebt das Land, die Flüsse schneiden es, sein Gefälle bleibt.
+    // DAS FENSTER (die Naht des lokalen Rahmens, kein Rückfall): innerhalb `innenM` ist der Term exakt 0, über `rampeM` wächst er C¹
+    // (glatt) auf den vollen Term. Der Rahmen eines Orts ist seine Ankunft: innen 0, die Rampe 20 km — die Ankunft und die Posen der
+    // Stationen (±500 m: das Gewicht 0,2 %) stehen auf dem Gelände des Orts, die Region trägt den Planeten. Die Heimat trägt das Feld
+    // heute nicht (offen: der Planet-Faden an ihrer Ankunft); ihr Fenster ist gemessen — die Messorte liegen bis 10,8 km um die Mitte
+    // (spec/profiband: stadt-voll −215,7/10 555,3), das Fluss-Netz trägt eine Änderung gut 20 km nach innen (ein Term ab 20 km ändert die
+    // Höhe der Heimat ±9 km, ab 30 km nicht: SHA fc654324, ±13 km 880de67c bei ±500 m Amplitude gleich) — innen 30 km.
+    // DER RAND DES FELDS: das Gitter reicht ±(n−1)/2·schrittM (±128 km); dahinter liest das Feld seine Randzeile — die Reise ist der Weg
+    // über die Kugel, nicht das Laufen über den Rand der Lage.
+    const GROSS_FENSTER = Object.freeze({ innenM: 0, rampeM: 20000 });
+    function grossNormal(g, nein) {
+        if (!g || typeof g !== "object") nein("wildnis.gross ist kein Objekt");
+        const n = g.n;
+        if (!Number.isInteger(n) || n < 5 || n > 257 || n % 2 !== 1) nein(`wildnis.gross.n ${n} (ungerade, 5–257)`);
+        if (!(g.schrittM >= 100 && g.schrittM <= 100000)) nein(`wildnis.gross.schrittM ${g.schrittM} (100–100 000 m)`);
+        if (!Array.isArray(g.h) || g.h.length !== n * n) nein(`wildnis.gross.h trägt ${g.h && g.h.length} Werte, nicht ${n * n}`);
+        let id = 2166136261;
+        for (const v of g.h) {
+            if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 5000) nein(`wildnis.gross.h ${v} (|h| ≤ 5 000 m)`);
+            const q = Math.round(v * 100);
+            id = Math.imul(id ^ (q & 0xffff), 16777619) >>> 0;
+            id = Math.imul(id ^ ((q >>> 16) & 0xffff), 16777619) >>> 0;
+        }
+        return Object.freeze({ n, schrittM: g.schrittM, h: Float64Array.from(g.h), id: n + ":" + g.schrittM + ":" + id.toString(36) });
+    }
+    // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.
+    function grossTerm(G, x, z) {
+        const r = Math.sqrt(x * x + z * z);
+        if (r <= GROSS_FENSTER.innenM) return 0;   // die Ankunft selbst (r = 0): das Gewicht ist 0
+        const w = glatt(GROSS_FENSTER.innenM, GROSS_FENSTER.innenM + GROSS_FENSTER.rampeM, r);
+        const n = G.n;
+        const m = (n - 1) / 2;
+        const u = Math.min(n - 1, Math.max(0, x / G.schrittM + m));
+        const v = Math.min(n - 1, Math.max(0, z / G.schrittM + m));
+        const i = Math.min(n - 2, Math.floor(u));
+        const j = Math.min(n - 2, Math.floor(v));
+        const fu = u - i;
+        const fv = v - j;
+        const H = G.h;
+        const i0 = i > 0 ? i - 1 : 0, i3 = i + 2 < n ? i + 2 : n - 1;   // die Ränder geklemmt
+        const r0 = (j > 0 ? j - 1 : 0) * n, r1 = j * n, r2 = (j + 1) * n, r3 = (j + 2 < n ? j + 2 : n - 1) * n;
+        return w * grossCr(
+            grossCr(H[r0 + i0], H[r0 + i], H[r0 + i + 1], H[r0 + i3], fu),
+            grossCr(H[r1 + i0], H[r1 + i], H[r1 + i + 1], H[r1 + i3], fu),
+            grossCr(H[r2 + i0], H[r2 + i], H[r2 + i + 1], H[r2 + i3], fu),
+            grossCr(H[r3 + i0], H[r3 + i], H[r3 + i + 1], H[r3 + i3], fu),
+            fv,
+        );
+    }
+    function grossCr(a, b, c, d, t) {
+        return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+    }
+
     // ══ DIE LANDFORM (K16) — der Wildnis-Term als Gesetz: Großform als Daten, das Flussnetz zuerst, das Schicht-Gesetz ══
     //
     // T1 GROSSFORM (Minecraft-1.18-Prinzip): drei glatte Felder — Kontinentalität C (λ ≈ 9 km), Erosion E (λ ≈ 3 km),
@@ -382,6 +441,11 @@
         { id: "kontinentLambda", gruppe: "kontinent", einheit: "m", min: 3000, max: 24000, step: 500, def: 9000, law: "Wellenlänge der Kontinentalität" },
         { id: "hoehe", gruppe: "kontinent", einheit: "1", min: 0.2, max: 1.6, step: 0.05, def: 1, law: "Relief-Skala der Hülle" },
         { id: "rauhLambda", gruppe: "kontinent", einheit: "m", min: 1200, max: 9000, step: 100, def: 3200, law: "Wellenlänge des Erosions-Felds (Gebirge ↔ Ebene)" },
+        // DAS STREICHEN (Karte 2 planet.geologie.platten#1): der Tensor der Streckung längs des Gebirgs-Streichens, m·(cos 2θ, sin 2θ),
+        // θ gegen +x (Ost) nach +z (Süd) — axial, darum der doppelte Winkel; als Paar addiert sich das Δ des Orts linear und reist
+        // ohne Sprung bei 0°/180°. 0 = isotrop (die Heimat). Die Großform liest ihn (`grossform`), planetOrt setzt ihn.
+        { id: "streichC", gruppe: "kontinent", einheit: "1", min: -3, max: 3, step: 0.05, def: 0, law: "Streichen: Streckung m × cos 2θ" },
+        { id: "streichS", gruppe: "kontinent", einheit: "1", min: -3, max: 3, step: 0.05, def: 0, law: "Streichen: Streckung m × sin 2θ" },
         // TÄLER
         { id: "netzDichte", gruppe: "taeler", einheit: "1", min: 0.6, max: 1.8, step: 0.05, def: 1, law: "Knotendichte des Flussnetzes (Ebene 0: 1600 m / Dichte)" },
         { id: "talForm", gruppe: "taeler", einheit: "1", min: 1, max: 2.2, step: 0.05, def: 1.3, law: "Querprofil-Exponent b (V 1 … Trog 2)" },
@@ -400,6 +464,12 @@
         { id: "rinnen", gruppe: "rauheit", einheit: "1", min: 0, max: 1.5, step: 0.05, def: 1, law: "Rinnen-Netz (Ebene 2) — Einschnitt" },
         { id: "detail", gruppe: "rauheit", einheit: "1", min: 0, max: 1, step: 0.05, def: 0.6, law: "hang-begrenztes Detail" },
     ]);
+    // DIE GEOLOGIE DES ORTS im Wildnis-Term (Karte 2 planet.geologie.gebirge#1) — Felder, die der Fels-Stoff liest und keine Landform:
+    // die Faltung der Bänke (0 = flach lagernd wie die Heimat und das Kraton, 1 = die Schenkel fallen bis `FALTUNG.grad`). Kein Regler
+    // des Gelände-Studios: sie ändert keine Höhe, und ihre Farbe trägt nur ein Fuß ≤ 4 m (am Fuß 1 m |Δ| 0,018 je Kanal, ab 4 m 0) —
+    // die Karte des Studios (30 m) sähe sie nie (gate:gelaende-studio „TOT“). planetOrt setzt sie aus der Gebirgs-Stärke, `ortErbgut`
+    // trägt sie, `erbgutNormal` klemmt sie, `felsGeologie` liest sie.
+    const ORT_GEOLOGIE = Object.freeze([{ id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" }]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
     // bei Basis − 3), E → RELIEF m (E tief = Gebirge).
     const OFFSET_KNOTEN = Object.freeze([
@@ -532,6 +602,9 @@
         const P = landformRegler(L);
         let schl = L.seed + "|" + base + "|" + wl;
         for (const r of LANDFORM_REGLER) schl += "|" + P[r.id];
+        const t0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
+        const GR = t0 && t0.gross ? t0.gross : null;
+        if (GR) schl += "|g" + GR.id;
         const da = NETZE.get(schl);
         if (da && da.noise === L.noise) return da;
         if (NETZE.size >= 6) NETZE.delete(NETZE.keys().next().value);
@@ -554,6 +627,7 @@
             ts: Math.tan((P.schuttWinkel * Math.PI) / 180),
             tc: Math.tan((P.kliffWinkel * Math.PI) / 180),
             schicht: null, // die Schicht-Periode (`schichtMass`), einmal je Netz
+            gross: GR, // der Groß-Term des Orts (`grossTerm`), null in der Heimat
         };
         NETZE.set(schl, N);
         return N;
@@ -573,7 +647,19 @@
             (n.noise2D(wx * lc + 7.2, wz * lc + 3.8) + 0.45 * n.noise2D(wx * lc * 2.7 + 1.7, wz * lc * 2.7 - 6.1)) / 1.45 +
             P.land;
         const le = 1 / P.rauhLambda;
-        const e = (n.noise2D(wx * le + 33.1, wz * le + 71.7) + 0.4 * n.noise2D(wx * le * 2.3 - 5.3, wz * le * 2.3 + 9.9)) / 1.4;
+        // DAS STREICHEN (platten#1): das Relief-Feld wird längs der Richtung t um 1 + m gestreckt — p' = p − (1 − 1/(1+m))·(p·t)·t,
+        // t·tᵀ aus dem Tensor (m + C, S; S, m − C)/2m, ohne Winkel-Funktion. Die Kämme liegen im Streichen des Gürtels (reale
+        // Faltengürtel 100 × 100 km, Strukturtensor des Hochpass-Reliefs, Terrarium-Kacheln: Appalachen 2,5 · Jura 1,77 · Zagros
+        // 1,5–1,72; Kristallin-Kerne isotrop: Alpen 1,05 · Himalaya 1,02 · Tian Shan 1,09). m = 0 rechnet nichts: dieselben Bytes.
+        let ex = wx;
+        let ez = wz;
+        const sm = Math.hypot(P.streichC, P.streichS);
+        if (sm > 0) {
+            const q = (1 - 1 / (1 + sm)) / (2 * sm);
+            ex = wx - q * ((sm + P.streichC) * wx + P.streichS * wz);
+            ez = wz - q * (P.streichS * wx + (sm - P.streichC) * wz);
+        }
+        const e = (n.noise2D(ex * le + 33.1, ez * le + 71.7) + 0.4 * n.noise2D(ex * le * 2.3 - 5.3, ez * le * 2.3 + 9.9)) / 1.4;
         const off = spline(OFFSET_SPLINE, c);
         const kueste = glatt(-0.28, 0.12, c);
         const rel = spline(RELIEF_SPLINE, e) * P.hoehe * (0.15 + 0.85 * kueste);
@@ -592,10 +678,13 @@
                   ) *
                   reliefStil *
                   reliefDecke;
+        // DER GROSS-TERM (oben): auf die Grundhöhe — der Lauf und die Senken der Ebene 0 folgen dem Planeten; ohne Feld dieselben Bytes
+        const g = N.gross ? grossTerm(N.gross, x, z) : 0;
         return {
             off,
             rel,
-            K: N.base + off + 0.3 * rel,
+            g,
+            K: g === 0 ? N.base + off + 0.3 * rel : N.base + off + 0.3 * rel + g,
             U: 0.55 + rel / 240 + Math.max(0, off) / 160,
             stil,
             trog: glatt(95, 175, rel) * P.trog,
@@ -686,6 +775,44 @@
         kn.A = a;
         return a;
     }
+    // Die Kennung eines Knotens (Ebene k, Zelle i, j) — eine Zahl, die das Kanal-Segment seines Glieds trägt (`KANAL_FELDER`).
+    function knotenId(kn) {
+        return (kn.i * 67108864 + kn.j) * 3 + kn.k;
+    }
+    // DER BRAND IM EINZUGSGEBIET (same.kopplung.stoerung#3): die verbrannten Flächen `flaechen` ([x, z, m²] — die Taten „brand“ des
+    // Wirts, gewogen mit ihrer Asche) fließen über das Netz stromab: jede in den Knoten der Ebene 2, in dessen Zelle sie liegt,
+    // dann den Unterliegern nach (`knotenFluss`), an der Mündung ins Glied der Ebene darüber (`aus.von`), bis zur Senke. Jeder
+    // Knoten der Ebenen 0 und 1 (sie tragen die Flüsse, `flussLaeufe`) sammelt die Fläche über ihm; b = Fläche / Einzugsgebiet
+    // (`knotenA`), höchstens 1 → Map(knotenId → b), null ohne Brand im Netz. Gerechnet je Änderung der Taten, nie je Bild. Der
+    // Lauf mischt mit b die Faltung der Wiese mit der der Brandfläche (`ABFLUSS_CN`: die Kurvenzahl 95 der Brandfläche hoher
+    // Schwere, USDA BAER, Washington Dam Safety 2015 — ihr Anfangsverlust 2,7 mm gegen 36,8 mm der Wiese: der gewöhnliche Regen,
+    // den die Wiese hält, fließt von der Brandfläche ab). Die Erholung (die Asche der Sukzession, die Uhr des Wirts) liegt nach
+    // Moody & Martin 2001 (Buffalo Creek, Colorado) bei etwa 3 Jahren, nach Morris & Moses 1987 bei 3–5 Jahren.
+    function pegelBrand(L, flaechen) {
+        const T = L.erbgut && L.erbgut.terme;
+        if (!T || !T.length || T[0].art !== "wildnis" || !flaechen || !flaechen.length) return null;
+        const N = netzFuer(L);
+        const S2 = N.S[2];
+        const je = new Map();
+        for (const [x, z, a] of flaechen) {
+            if (!(a > 0 && Number.isFinite(x + z))) continue;
+            const kn = knoten(N, 2, Math.floor(x / S2), Math.floor(z / S2));
+            je.set(kn, (je.get(kn) || 0) + a);
+        }
+        const A = new Map();
+        for (const [kn0, a] of je) {
+            let c = kn0;
+            for (let g = 0; g < 4096 && c; g++) {
+                if (c.k <= 1) A.set(c, (A.get(c) || 0) + a);
+                const f = knotenFluss(N, c);
+                if (f) c = f;
+                else c = c.k > 0 && c.aus && c.aus.von ? c.aus.von : null;
+            }
+        }
+        const aus = new Map();
+        for (const [kn, a] of A) aus.set(knotenId(kn), Math.min(1, a / (knotenA(N, kn) * N.S[kn.k] * N.S[kn.k])));
+        return aus.size ? aus : null;
+    }
     // Die Sohle eines Knotens: dem Gelände folgen (Ebene k ≥ 1 mit Mindest-Einschnitt), aber nie steiler als das Stream-
     // Power-Gesetz erlaubt und nie flacher als 0,04 % über dem Unterlieger — monoton fallend bis zur Senke.
     function knotenSohle(N, kn) {
@@ -723,6 +850,8 @@
                 // S = ks·U·A^−θ (konkav: das Gefälle fällt mit dem Einzugsgebiet) — die Großform setzt Hebung und Senken.
                 const sMax = ks * Math.pow(knotenA(N, q) * S * S, -N.P.theta);
                 b = Math.max(tb, N.wl - 0.5) + Math.max(0.0004, sMax) * len;
+                // der Groß-Term: die Sohle steigt mindestens, was der Planet zwischen Unterlieger und Knoten steigt
+                if (gf.g !== 0 || knotenGf(N, f).g !== 0) b = Math.max(b, tb + gf.g - knotenGf(N, f).g);
             } else if (q.k === 2) {
                 // Ebene 2 ist Hang-Domäne (A < 0,1 km²): die Rinne folgt dem Hang, ihr Einschnitt wächst mit ihm (≤ 0,22 ×
                 // Hang × Knoten-Kante — nie tiefer, als der Hang je Raster-Schritt fällt: keine Rinne wird zur Grube).
@@ -750,18 +879,631 @@
         return FLUSS_BREITE.min + FLUSS_BREITE.k * Math.pow(Math.max(0, A) / 1e6, FLUSS_BREITE.exp);
     }
 
+    // DAS KORN DES BODENS (karte2.planet.relief.boden#2) — EIN Feld, die Korngröße D (mm, Median) an (x, z) aus ihrer HERKUNFT,
+    // eine reine Funktion der Lage über dem, was das Netz schon rechnet (die Fläche `flaeche` nennt ihr Profil, sein Knoten das
+    // Einzugsgebiet A, die Lauf-Länge nach Hack): kein gebackener Sack, je Frage EINE Fläche.
+    //   BETT (die Bahn ± halbe Bankvoll-Breite): Sternberg 1875 D = D₀·e^(−α·L), L = die Lauf-Länge nach Hack 1957 (`hackLaenge`
+    //     des Einzugsgebiets an der Stelle, längs des Glieds gemischt — stromab wächst A, also L, also fällt D); α 0,15 km⁻¹ im
+    //     Band zwischen dem Abrieb allein (Alpenrhein 0,005–0,018 km⁻¹ Gewicht, Mikoš 1994: ≈ 0,003 km⁻¹ im Durchmesser) und der
+    //     selektiven Sortierung kleiner Kies-Bäche (Allt Dubhaig, Ferguson et al. 1996: D50 −80 % auf 3,2 km ≈ 0,5 km⁻¹).
+    //     Der Kies-Sand-Übergang ist abrupt (Sambrook Smith & Ferguson 1995: D50 fällt von ≈ 10–20 mm auf < 1 mm): unter
+    //     `kiesSand` mm springt das Bett in den Sand `sandMm`.
+    //   AUE (die Bank, eine Bett-Breite, dann der Auenlehm): das Hochwasser legt die Schwebfracht ab, Schluff `auelehmMm`.
+    //   HANG: der Hangschutt nach der Steile (der Ruhewinkel des Schutts 34–37°, das Kolluvium flach), der Schutthang des
+    //     Schicht-Gesetzes (`aus.schutt`) als Blockschutt `schuttMm`.
+    //   WIND: auf der flachen Fläche fern der Rinne der Löss `loessMm` (Pye 1995: Median 20–40 µm).
+    // Die Klassen nach Wentworth 1922 (`KORN_KLASSEN`, obere Grenzen in mm): Ton · Schluff · Sand · Kies · Steine · Blöcke.
+    // `aus` (optional) trägt die Herkunft { herkunft, lauf (m), einzug (m²), hang (tan), nah } — der Leser der Horizonte
+    // (Sprosse #3: Bodenproduktion − Abtrag) liest Hang und Herkunft daraus. Die Lage ohne Wildnis (Insel, Rampe, Bucht) trägt kein
+    // Netz: dort spricht nur Hang und Wind (kein Bett, keine Aue).
+    // Leser: der Stoff des Bodens am Ort (`_terrainMaterialAt` mit `aus`: Korn und Herkunft) und die Farbe der Sohle und Bank
+    // (`sedimentFarbe` in `_bodenFarbeAt` und voxel-worker `bodenFarbe`: Kies grau, Sand hell, Schluff dunkel).
+    const KORN = Object.freeze({
+        quelleMm: 120,
+        alphaJeKm: 0.15,
+        kiesSand: [16, 6],
+        sandMm: 0.4,
+        bankBreiten: 1,
+        auelehmMm: 0.02,
+        lehmMm: 0.06,
+        hangGrobMm: 45,
+        hangTan: [Math.tan((12 * Math.PI) / 180), Math.tan((35 * Math.PI) / 180)],
+        schuttMm: 160,
+        loessMm: 0.03,
+        windTan: [0.02, 0.06],
+        windNah: [0.5, 1],
+        windAnteil: 0.8,
+    });
+    const KORN_KLASSEN = Object.freeze([
+        Object.freeze(["ton", 1 / 256]),
+        Object.freeze(["schluff", 1 / 16]),
+        Object.freeze(["sand", 2]),
+        Object.freeze(["kies", 64]),
+        Object.freeze(["steine", 256]),
+        Object.freeze(["bloecke", Infinity]),
+    ]);
+    function kornKlasse(mm) {
+        for (let i = 0; i < KORN_KLASSEN.length; i++) if (mm < KORN_KLASSEN[i][1]) return i;
+        return KORN_KLASSEN.length - 1;
+    }
+    const lnMisch = (a, b, t) => (t <= 0 ? a : t >= 1 ? b : Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * t));
+    // das Korn der Sohle eines Laufs mit dem Einzugsgebiet A (m²): Sternberg über der Lauf-Länge nach Hack, der Kies-Sand-Übergang
+    function kornBett(A) {
+        const L = hackLaenge(A);
+        const D = KORN.quelleMm * Math.exp((-KORN.alphaJeKm * L) / 1000);
+        return lnMisch(D, KORN.sandMm, glatt(KORN.kiesSand[0], KORN.kiesSand[1], D));
+    }
+    // das Bett eines Segments sg an der Stelle sT längs der Sehne, quer m von seiner Bahn → { A, t }: das Einzugsgebiet (längs
+    // zwischen den Knoten) und die Lage im Bett [0 Sohle … 1 jenseits der Bank, `bankBreiten` Bett-Breiten]
+    function bettIm(N, sg, sT, sQ) {
+        const kn = sg.von;
+        const S2 = N.S[kn.k] * N.S[kn.k];
+        const Aob = knotenA(N, kn) * S2;
+        const Aun = kn.fluss ? knotenA(N, kn.fluss) * S2 : Aob;
+        const A = Aob + (Aun - Aob) * sT;
+        const b = flussBreite(A) / 2;
+        return { A, t: glatt(b, b * (1 + 2 * KORN.bankBreiten), sQ) };
+    }
+    // DER NÄCHSTE LAUF an (x, z) → { A, t } oder null: über den Segmenten der Ebenen 0 und 1 (die Läufe, `flussLaeufe` — die
+    // Bahn, auf die die Hydrosphäre den Kanal legt) das Bett, in dem der Ort am tiefsten liegt; quer der Abstand zur BAHN des
+    // Mäanders (der Versatz quer zur Sehne, `bahnVersatz`), an den Knoten zur Sehne.
+    function laufBahn(N, x, z) {
+        let best = null;
+        for (let k = 0; k <= 1; k++) {
+            const S = N.S[k];
+            const segs = zelle(N, k, Math.floor(x / S), Math.floor(z / S)).nah;
+            for (let q = 0; q < segs.length; q++) {
+                const s = segs[q];
+                const dx = x - s.ax;
+                const dz = z - s.az;
+                let t = (dx * s.ex + dz * s.ez) / s.len2;
+                t = t < 0 ? 0 : t > 1 ? 1 : t;
+                const quer =
+                    s.mo && t > 0 && t < 1
+                        ? Math.abs((dz * s.ex - dx * s.ez) / Math.sqrt(s.len2) - bahnVersatz(s, t))
+                        : Math.hypot(dx - s.ex * t, dz - s.ez * t);
+                const w = bettIm(N, s, t, quer);
+                if (!best || w.t < best.t) best = w;
+                if (best.t === 0) return best;
+            }
+        }
+        return best;
+    }
+    function korn(L, x, z, aus) {
+        const T = L.erbgut && L.erbgut.terme;
+        if (!T || !T.length) throw new Error("gelaende-core korn: der Lage fehlt ihr Erbgut");
+        let hang, schutt, nah;
+        let seg = null,
+            segT = 0,
+            quer = 0,
+            N = null;
+        if (T[0].art === "wildnis") {
+            N = netzFuer(L);
+            const m = {};
+            flaeche(N, N.ebenen - 1, x, z, grossform(N, x, z), m);
+            hang = m.hang;
+            schutt = m.schutt;
+            nah = m.nah;
+            // die Aue des gröbsten Netzes (die Hang-Rinne der Ebene 2 zählt ihr Einzugsgebiet erst hier, je Knoten einmal)
+            seg = m.aueSeg;
+            segT = m.aueT;
+            quer = m.aueQuer;
+        } else {
+            const m = {};
+            hoehe(L, x, z, false, m);
+            hang = m.hang;
+            schutt = m.schutt;
+            nah = 1;
+        }
+        let D;
+        let herkunft;
+        let A = 0;
+        // die Aue trägt ihr Netz, auch wo eine feinere Rinne sie nachher schneidet (die Rinne in der Aue liegt im Schotter der Aue);
+        // ein LAUF (`laufBahn`: die Bahn, auf die die Hydrosphäre den Kanal legt) trägt sein eigenes Bett: wo der Ort näher an
+        // seiner Sohle liegt (in Bett-Breiten) als an der der Aue, ist das Korn das des Laufs. Bis hier las die Sohle eines
+        // Zuflusses quer durch die Aue seines Hauptlaufs dessen Auelehm (an (2517, −5120): 5 km², 10,5 m breit, „aue“ 0,3 mm), und
+        // wo die Bahn eines kleinen Laufs über seine schmale Aue schwingt, las sie den Hang (an (−547, −567): 0,16 km², „hang“).
+        const hangKorn = () => {
+            let d = lnMisch(KORN.lehmMm, KORN.hangGrobMm, glatt(KORN.hangTan[0], KORN.hangTan[1], hang));
+            let her = "hang";
+            if (schutt > 0) {
+                d = lnMisch(d, KORN.schuttMm, schutt);
+                if (schutt >= 0.5) her = "schutt";
+            }
+            const w = KORN.windAnteil * (1 - glatt(KORN.windTan[0], KORN.windTan[1], hang)) * glatt(KORN.windNah[0], KORN.windNah[1], nah);
+            if (w > 0) {
+                d = lnMisch(d, KORN.loessMm, w);
+                if (w >= 0.5) her = "wind";
+            }
+            return [d, her];
+        };
+        let w = seg ? bettIm(N, seg, segT, quer) : null;
+        const lb = N ? laufBahn(N, x, z) : null;
+        if (lb && (!w || lb.t < w.t)) w = lb;
+        if (w && (seg || w.t < 1)) {
+            A = w.A;
+            const rand = seg ? [KORN.auelehmMm, "aue"] : hangKorn();
+            D = lnMisch(kornBett(A), rand[0], w.t);
+            herkunft = w.t < 0.5 ? "bett" : rand[1];
+        } else [D, herkunft] = hangKorn();
+        if (aus) {
+            aus.herkunft = herkunft;
+            aus.einzug = A;
+            aus.lauf = A > 0 ? hackLaenge(A) : 0;
+            aus.hang = hang;
+            aus.nah = nah;
+        }
+        return D;
+    }
+    // DER HANG UNTER DEM REGEN (karte2.leben.kopplung.leben-formt-planet#2, „Wurzeln halten den Hang") — EIN Gesetz der flachen
+    // Rutschung: der Regen füllt den Hangboden, der Bewuchs hält ihn. Je Ort drei Größen: der Boden aus seinem Korn (`korn`: der
+    // Reibungswinkel φ', die Kohäsion c' und die Durchlässigkeit K_s, log-stetig zwischen den Stützen der Wentworth-Klassen —
+    // Ton φ' 22°, Schluff 30°, Sand 34°, Kies 38° (Das 2010, Principles of Geotechnical Engineering, Tafel 11.1: 20–40°); K_s
+    // Ton 0,5 mm/h … Kies 3 000 mm/h (Freeze & Cherry 1979, Tafel 2.2: 10⁻⁹ … 10⁻² m/s)); der Regen in den Boden (die Krone hält
+    // `interzeption` des Starkregens, Gash 1979: 10–30 %; einsickert höchstens K_s) und das Wasser im Boden W (mm, die
+    // drainierbaren Poren `porenFrei` der Mächtigkeit `bodenM`: Sättigung m = W/W_max) als linearer Speicher, der hangab über
+    // `laengeM` entwässert (τ = L·n_d/(K_s·sin β), exakt je Schritt bei stetigem Regen); die Standsicherheit der unendlichen
+    // Böschung (Skempton & DeLory 1957) FS = (c' + c_W + (γ − m·γ_w)·z·cos²β·tan φ') / (γ·z·sin β·cos β) mit der Kohäsion der
+    // Wurzeln c_W aus der Deckung des Bewuchses (Schmidt et al. 2001, Oregon Coast Range: Wald 6,8–23,2 kPa; die Grasnarbe
+    // 0–5 kPa) — gerodet ↔ bewaldet ist EIN Regler, die Bestandsdichte am Ort (`deckungSd`). FS < 1 ist die Rutschung: der Boden
+    // geht ab (der Wirt legt Abriss und Ablagerung in die EINE Edit-Karte, `_hangRutscht`). Die Probe der Profis: 10 mm/h (der
+    // Regen der Stärke 1, `ABFLUSS_CN.mm`) überschreitet die Schwelle nach Caine 1980 (I = 14,82·D^−0,39 mm/h) ab D ≈ 10 h —
+    // der offene Sandhang von 25° sättigt hier nach 11 h und geht ab (FS 0,95), der Wald daneben steht (FS 2,0). Die Lasten sind
+    // Dichte × die Schwere DER WELT (γ = ρ·g, der Wirt reicht `state.gravity`: auf der Erde γ 19 kN/m³, γ_w 9,81 — eine Welt
+    // geringerer Schwere trägt steilere Hänge, die Kohäsion wiegt dort mehr).
+    const HANG = Object.freeze({
+        bodenM: 1,
+        felsTan: Object.freeze([Math.tan((35 * Math.PI) / 180), Math.tan((45 * Math.PI) / 180)]),
+        porenFrei: 0.1,
+        laengeM: 30,
+        dichteT: 1.94,
+        wasserT: 1,
+        wurzelKPa: Object.freeze([1, 15]),
+        deckungSd: Object.freeze([0.35, 0.8]),
+        interzeption: 0.2,
+        // [D mm, φ' °, c' kPa, K_s mm/h]
+        boden: Object.freeze([
+            Object.freeze([0.002, 22, 8, 0.5]),
+            Object.freeze([0.06, 30, 3, 5]),
+            Object.freeze([2, 34, 0.5, 100]),
+            Object.freeze([64, 38, 0, 3000]),
+        ]),
+        zelleM: 8,
+        reichM: 400,
+        takt: 256,
+        neuTakt: 128,
+        rutschSchritt: 3,
+        rutschR: 2.6,
+        ablageR: 3,
+    });
+    // der Boden aus seinem Korn D (mm) → { phi (rad), c (kPa), ks (mm/h) }: log-stetig zwischen den Stützen, außen gehalten
+    function hangBoden(D) {
+        const B = HANG.boden;
+        const l = Math.log(Math.max(1e-6, D));
+        let i = 0;
+        while (i < B.length - 2 && l > Math.log(B[i + 1][0])) i++;
+        const [a, b] = [B[i], B[i + 1]];
+        const t = Math.min(1, Math.max(0, (l - Math.log(a[0])) / (Math.log(b[0]) - Math.log(a[0]))));
+        const lin = (k) => a[k] + (b[k] - a[k]) * t;
+        return Object.freeze({
+            phi: (lin(1) * Math.PI) / 180,
+            c: lin(2),
+            ks: Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * t),
+        });
+    }
+    // die Mächtigkeit des Hangbodens (m) am Hang tan β: steiler als `felsTan` trägt der Hang keinen Boden mehr, der Fels tritt
+    // aus (Heimsath et al. 1997, Nature 388: der Boden dünnt mit der Krümmung und Steile; Catani et al. 2010: über ≈ 40° Fels) —
+    // wo kein Boden liegt, rutscht keiner
+    function hangTiefe(tan) {
+        return HANG.bodenM * (1 - glatt(HANG.felsTan[0], HANG.felsTan[1], tan));
+    }
+    // die Deckung des Bewuchses [0, 1] aus der Bestandsdichte sd (phyto-core forestStandDensity) — der EINE Regler
+    function hangDeckung(sd) {
+        return glatt(HANG.deckungSd[0], HANG.deckungSd[1], sd);
+    }
+    // die Kohäsion der Wurzeln (kPa) einer Deckung f
+    function hangWurzel(f) {
+        return HANG.wurzelKPa[0] + (HANG.wurzelKPa[1] - HANG.wurzelKPa[0]) * f;
+    }
+    // das Wasser im Hangboden nach dtH Stunden Regen der Stärke iMmH (mm/h) über dem Boden `b` (hangBoden) am Hang tan β unter
+    // der Deckung f: der lineare Speicher W' = W_eq + (W − W_eq)·e^(−dt/τ), W_eq = i_ein·τ, gekappt an W_max (der Rest fließt ab)
+    function hangWasser(W, iMmH, dtH, b, tan, f) {
+        const Wmax = HANG.porenFrei * hangTiefe(tan) * 1000;
+        const sin = tan / Math.sqrt(1 + tan * tan);
+        const tau = (HANG.laengeM * HANG.porenFrei) / (Math.max(1e-6, (b.ks / 1000) * Math.max(0.05, sin)));
+        const ein = Math.min(b.ks, Math.max(0, iMmH) * (1 - HANG.interzeption * f));
+        const eq = ein * tau;
+        const w = eq + ((Number.isFinite(W) ? W : 0) - eq) * Math.exp(-Math.max(0, dtH) / tau);
+        return w < 0 ? 0 : w > Wmax ? Wmax : w;
+    }
+    // die Sättigung m eines Wassers W am Hang tan β
+    function hangSattheit(W, tan) {
+        const Wmax = HANG.porenFrei * hangTiefe(tan) * 1000;
+        return Wmax > 0 ? Math.min(1, Math.max(0, W / Wmax)) : 0;
+    }
+    // die Standsicherheit FS der unendlichen Böschung am Hang tan β, Boden b, Sättigung m, Wurzel-Kohäsion cW (kPa), unter der
+    // Schwere g der Welt (m/s², das Vorzeichen zählt nicht)
+    function hangHalt(tan, b, m, cW, g) {
+        const cos2 = 1 / (1 + tan * tan);
+        const sincos = tan * cos2;
+        const z = hangTiefe(tan);
+        if (!(z > 0)) return Infinity;
+        const gN = Math.abs(g);
+        const halt = b.c + cW + (HANG.dichteT - m * HANG.wasserT) * gN * z * cos2 * Math.tan(b.phi);
+        const zug = HANG.dichteT * gN * z * sincos;
+        return zug > 0 ? halt / zug : Infinity;
+    }
+    // der Hang hält auch gesättigt und ohne jede Wurzel (FS ≥ 1 bei m = 1, c_W = 0): dort rutscht nie etwas — der Wirt fragt ihn nie
+    function hangFest(tan, b, g) {
+        return hangHalt(tan, b, 1, 0, g) >= 1;
+    }
+
+    // DIE FARBE DES SEDIMENTS nach seinem Korn (Leser: Sohle und Bank in `_bodenFarbeAt` und voxel-worker `bodenFarbe`): aus der
+    // Boden-Palette, kein eigener Ton — Schluff der Schlick (`sediment`), Sand der Strand (`sand`), Kies zwischen Sand und Fels
+    // (`rock`), Steine und Blöcke der Fels; zwischen den Klassen log-stetig im Korn.
+    const SEDIMENT_STUETZ = Object.freeze([
+        [Math.log(0.02), "sediment", 0],
+        [Math.log(0.25), "sand", 0],
+        [Math.log(4), "sand", 0.55],
+        [Math.log(64), "sand", 1],
+    ]);
+    function sedimentFarbe(P, mm, out) {
+        const l = Math.log(mm);
+        const S = SEDIMENT_STUETZ;
+        const farbe = (s, k) => {
+            const a = P[s[1]][k];
+            return a + (P.rock[k] - a) * s[2];
+        };
+        let i = 0;
+        while (i < S.length - 2 && l > S[i + 1][0]) i++;
+        let t = (l - S[i][0]) / (S[i + 1][0] - S[i][0]);
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        for (let k = 0; k < 3; k++) {
+            const a = farbe(S[i], k);
+            out[k] = a + (farbe(S[i + 1], k) - a) * t;
+        }
+        return out;
+    }
+    // DIE SOHLE DES FLIESSENDEN WASSERS (karte2.planet.relief.boden#2) → [0, 1]: der Anteil des Sediments am Grund in der Höhe
+    // `ueber` (m, negativ unter dem Fluss-Spiegel) — voll ab `vollM` unter dem Spiegel. Das strömende Wasser hält die Sohle offen:
+    // unter der Mittelwasser-Linie wurzelt keine Landpflanze (Ellenberg & Leuschner 2010, die Zonierung des Ufers: die Linie des
+    // mittleren Wasserstands ist die untere Grenze der Landvegetation), die Sohle ist ihr Korn. Bis hier trug der Fluss die
+    // Rampe des stehenden Wassers (voll ab 4 m): unter dem Bach des Messorts `ufer` (0,6 m tief) lag zu 99,8 % Wiese. Leser:
+    // Schlick und Korn der Sohle in `_bodenFarbeAt` und voxel-worker `bodenFarbe` (je Fluss-Bezug, die Ferne je Segment).
+    const SOHLE = Object.freeze({ vollM: 0.3 });
+    function flussSohle(ueber) {
+        let t = ueber / -SOHLE.vollM;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        return t * t * (3 - 2 * t);
+    }
+
     // DIE ART EINES GEWÄSSERS (w13-bach-klar) — die EINE Quelle: stehendes Wasser (See, Teich, Meer, die Flut des Automaten)
     // ist „see", ein Lauf je nach seiner Größe „bach" oder „fluss". Die Grenze ist die Größenklasse der Fließgewässer-Typologie
     // (LAWA; Pottgiesser & Sommerhäuser 2008, UBA-Steckbriefe: Bach < 100 km² Einzugsgebiet, kleiner Fluss 100–1 000 km²),
     // in die Breite gelegt durch das EINE Gesetz der Breite (`flussBreite`, 100 km² ≈ 27,8 m). `breiteM` ist die Bankvoll-Breite
     // des Laufs an der Stelle (`flussAm(...).breite`, im Studio die Breite seines Bachs), 0 oder null für stehendes Wasser.
-    // Die Art wählt den Körper des Wassers (foundry-core `WASSER_GESETZ.koerper[art]`: Trübung je Art). Leser: der Stamm
-    // (`_wasserArtAt`, das Medium der Kamera) und das Terrain-Studio (`waterArtAt`). Bis w13-bach-klar entschied jeder Leser
+    // Die Art wählt die Optik des Wassers (`gewaesserOptik`: Trübung je Art; bis unter-wasser foundry-core `WASSER_GESETZ.koerper[art]`).
+    // Leser: das Gewässer der Hydrosphäre (`gewaesserAm` → der Stamm, `_wasserArtAt`, `_wasserMedium`) und das Terrain-Studio (`waterArtAt`). Bis w13-bach-klar entschied jeder Leser
     // selbst („im Kanal → fluss"): der Bach der Mess-Wiese (4,4 m, ~0,2 km²) trug die Trübung eines Tieflandflusses, Sicht 1,1 m.
     const GEWAESSER_ART = Object.freeze({ bachBisKm2: 100 });
     function gewaesserArt(breiteM) {
         if (!(breiteM > 0)) return "see";
         return breiteM < flussBreite(GEWAESSER_ART.bachBisKm2 * 1e6) ? "bach" : "fluss";
+    }
+
+    // DAS GEWÄSSER AN (x, z) (unter-wasser) → { art, abfluss } aus der Hydrosphäre: ein Lauf an der Stelle (`flussAm`) trägt
+    // seine Art nach der Breite (`gewaesserArt`) und seinen Abfluss Q/Q̄ (Manning umgekehrt aus dem Pegel: (1 + Hub/T)^(1/0,6),
+    // `pegelBett`); sonst die Zelle des Wasser-Felds — Ozean (`waterKind` 1) „meer", See (2) „see" (die Mitte, sonst ihre 3 × 3
+    // gegen den quantisierten Rand, wie `wasserSpiegel`), jenseits jeder Region der Ozean des Defaults „meer"; Wasser ohne Lauf
+    // und Becken (die Flut des Automaten) steht: „see". Bis unter-wasser war jedes stehende Wasser „see" — der Körper des Sees
+    // zeichnete das Meer. Leser: der Wirt (`_wasserArtAt`, `_wasserMedium`).
+    function gewaesserAm(L, x, z) {
+        const rv = flussAm(L, x, z);
+        if (rv) {
+            const tf = rv.hub ? pegelBett(L)[0] : 1;
+            return { art: gewaesserArt(rv.breite), abfluss: rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / tf), 1 / 0.6) : 1 };
+        }
+        const h = hydroRegion(L, x, z);
+        if (!(h && h.ready && h.water && h.water.waterKind)) return { art: "see", abfluss: 1 };
+        const ci = Math.floor((x - h.originX) / h.cell);
+        const cj = Math.floor((z - h.originZ) / h.cell);
+        if (ci < 0 || cj < 0 || ci >= h.dim || cj >= h.dim) return { art: "meer", abfluss: 1 };
+        const W = h.water.waterKind;
+        let kind = W[ci + cj * h.dim];
+        for (let j = cj - 1; !kind && j <= cj + 1; j++)
+            for (let i = ci - 1; !kind && i <= ci + 1; i++)
+                if (i >= 0 && j >= 0 && i < h.dim && j < h.dim) kind = W[i + j * h.dim];
+        return { art: kind === 1 ? "meer" : "see", abfluss: 1 };
+    }
+
+    // DIE OPTIK DER GEWÄSSER (unter-wasser) — EIN Gesetz je Typ für den Blick unter und über dem Spiegel: je Kanal die Absorption
+    // a = a_w + a_g, die Streuung b = b_w + b_p, die Strahl-Schwächung c = a + b (die Sicht: −ln C/c, Koschmieder), die
+    // Rückstreuung b_b = ½ b_w + B_p · b_p (sie trägt den Körper von oben, R∞ nach Gordon 1975 im Wirt: `_wasserKoerper`) und
+    // der Abfall des Lichts mit der Tiefe K_d (Kirk 1984). Die reine Phase (a_w, b_w) ist die Stoff-Zeile des Wassers (schmiede `STOFF_GESETZ.medium`, der Aufrufer
+    // reicht sie: `stoff(salz)`), der gelöste Stoff CDOM a_g(λ) = a_g(440) · e^(−S(λ − 440)) und der Schwebstoff
+    // b_p(λ) = b_p* · SS · (555/λ)^n die Trübung des Typs. DIE KLARHEIT DES TYPS ist, was die Literatur an ihm misst — die Mitte
+    // (geometrisch) seines Bands bei 550 nm: die Secchi-Tiefe z = 6/c (Gordon & Wouters 1978; c·SD ≈ 6, Aarup 2002) senkrecht; die
+    // schwarze Scheibe y = Ψ/c (Ψ = 4,8: Davies-Colley 1988, Zaneveld & Pegau 2003) ist die WAAGRECHTE Sicht selbst, gelesen an
+    // der Schwelle des Auges (C ≈ 0,8 %) — die Sicht der Welt liest dieselbe Größe an ihrer Schwelle (`kontrast`, Koschmieder
+    // −ln C/c): der Anker liegt in der Mitte beider Schwellen, √(Ψ · −ln C), und das Band gilt in beiden Lesarten. Der Schwebstoff SS₀
+    // ist, was nach reiner Phase und CDOM fehlt. Der Strom trägt ihn: im Lauf SS = SS₀ · (Q/Q̄)^β (die Abfluss-Kurve C = a·Q^b,
+    // Syvitski 2000: b 0,2–2,0; gemäßigt-humid 1,4–2,5, Reid & Frostick 1987 — β die untere Grenze, in beiden Bändern) — der Regen
+    // trübt den Bach, die Dürre klärt ihn. Die Absorption der Partikel fällt (keine belegte Zahl je Masse; mineralischer
+    // Schwebstoff: c ≈ b, Davies-Colley 2024 c* ≈ 0,5 m²/g, Babin 2003 b_p* 0,5).
+    const GEWAESSER_OPTIK = Object.freeze({
+        psiScheibe: 4.8,
+        psiSecchi: 6,
+        arten: Object.freeze({
+            // klare Bäche: schwarze Scheibe 5–20 m (Davies-Colley & Smith 2001)
+            bach: Object.freeze({ band: Object.freeze([5, 20]), mass: "scheibe", fliesst: true, salz: false }),
+            // oligo- bis mesotrophe Seen: TSI 20–50 (Carlson 1977, TSI = 60 − 14,41 · ln SD) → Secchi 16–2 m
+            see: Object.freeze({ band: Object.freeze([2, 16]), mass: "secchi", fliesst: false, salz: false }),
+            // Tieflandfluss: schwarze Scheibe 1–1,5 m (Davies-Colley & Smith 2001)
+            fluss: Object.freeze({ band: Object.freeze([1, 1.5]), mass: "scheibe", fliesst: true, salz: false }),
+            // das Küstenmeer: Secchi der zentralen Ostsee im Sommer heute 4–5 m (HELCOM 2009, Fleming-Lehtinen & Kaartokallio)
+            meer: Object.freeze({ band: Object.freeze([4, 5]), mass: "secchi", fliesst: false, salz: true }),
+        }),
+        // CDOM [a_g(440) 1/m, S 1/nm]: das klarste Binnenwasser 0,42 dekadisch (Kirk 1976) × ln 10, S 0,0176 (Babin 2003);
+        // das Meer im Mittel 0,06, S 0,015 (Davies-Colley 1992)
+        cdom: Object.freeze({ suess: Object.freeze([0.967, 0.0176]), salz: Object.freeze([0.06, 0.015]) }),
+        bpSpez: 0.5, // m²/g bei 555 nm, mineralisch (Babin 2003, Case 2)
+        bpExp: 0, // große Partikel streuen grau (Morel & Prieur 1977 rechnen n = 0; Mobley 2013: n 0–1)
+        bpRueck: 0.0183, // B_p, das Petzold-Mittel (Mobley 2002; gemessen 0,005–0,035, Boss 2004)
+        rating: 1.4,
+        kirk: Object.freeze({ mu0: 0.856, G: 0.162 }), // K_d(av) im diffusen Licht (Kirk 1984)
+        // das Phytoplankton (Plankton-Gesetz): a_ph(440) = 0,0654 · Chl^0,728 (Bricaud 1998), â(λ)/â(440) (Prieur &
+        // Sathyendranath 1981), b_p(550) = 0,416 · Chl^0,766 (Loisel & Morel 1998)
+        phyto: Object.freeze({
+            a440: 0.0654,
+            aExp: 0.728,
+            formNm: Object.freeze([400, 440, 460, 500, 550, 600, 650, 675, 700]),
+            form: Object.freeze([0.69, 1, 0.92, 0.71, 0.29, 0.2, 0.27, 0.51, 0.08]),
+            b550: 0.416,
+            bExp: 0.766,
+        }),
+    });
+    // → { a, b, bb, c, kd, ss } je Kanal (1/m; ss g/m³) des Typs `art`; `stoff(salz)` die reine Phase je Kanal ({ a, b, bb }),
+    // `kanalNm` die Kanäle (nm), `abfluss` Q/Q̄ des Laufs (`gewaesserAm`; stehendes Wasser trägt keinen Strom), `kontrast` die
+    // Schwelle der Sicht der Welt (foundry-core `ATMO_GESETZ.luft.kontrast`); `chl` das Chlorophyll des Plankton-Gesetzes
+    // (`planktonTyp`, mg/m³): der Typ hält sein Band bei chlRef, das Plankton darüber und darunter trägt seine Absorption
+    // a_ph(λ) = 0,0654 · Chl^0,728 · â(λ) (Bricaud et al. 1998 bei 440 nm, die Form â nach Prieur & Sathyendranath 1981) und
+    // seine Streuung b_p(550) = 0,416 · Chl^0,766 · (550/λ) (Loisel & Morel 1998) als Unterschied zu chlRef.
+    function gewaesserOptik(art, stoff, kanalNm, abfluss, kontrast, chl) {
+        const G = GEWAESSER_OPTIK;
+        const A = G.arten[art];
+        if (!A) throw new Error("gelaende-core gewaesserOptik: kein Gewässer-Typ " + art);
+        if (!(kontrast > 0 && kontrast < 1)) throw new Error("gelaende-core gewaesserOptik: keine Schwelle der Sicht (kontrast)");
+        const w = stoff(A.salz);
+        const [ag, S] = A.salz ? G.cdom.salz : G.cdom.suess;
+        const aG = kanalNm.map((l, k) => w.a[k] + ag * Math.exp(-S * (l - 440)));
+        // der Anker bei 550 nm (der grüne Kanal): c des Bands, der Schwebstoff ist der Rest
+        const g = kanalNm.reduce((m, l, k) => (Math.abs(l - 550) < Math.abs(kanalNm[m] - 550) ? k : m), 0);
+        const psi = A.mass === "scheibe" ? Math.sqrt(G.psiScheibe * -Math.log(kontrast)) : G.psiSecchi;
+        const cAnker = psi / Math.sqrt(A.band[0] * A.band[1]);
+        const bpEins = (l) => G.bpSpez * Math.pow(555 / l, G.bpExp);
+        const ss0 = (cAnker - aG[g] - w.b[g]) / bpEins(kanalNm[g]);
+        if (!(ss0 >= 0)) throw new Error("gelaende-core gewaesserOptik: " + art + " ist klarer als reines Wasser mit CDOM");
+        const ss = A.fliesst && abfluss > 0 ? ss0 * Math.pow(abfluss, G.rating) : ss0;
+        const b = kanalNm.map((l, k) => w.b[k] + ss * bpEins(l));
+        const bb = kanalNm.map((l, k) => w.bb[k] + G.bpRueck * ss * bpEins(l));
+        const ref = chl == null ? null : planktonRef(art);
+        if (chl != null) {
+            if (!(ref && chl >= 0)) throw new Error("gelaende-core gewaesserOptik: " + art + " trägt kein Plankton (chl)");
+            const F = G.phyto;
+            const form = (l) => {
+                let i = 1;
+                while (i < F.formNm.length - 1 && F.formNm[i] < l) i++;
+                const t = (l - F.formNm[i - 1]) / (F.formNm[i] - F.formNm[i - 1]);
+                return F.form[i - 1] + (F.form[i] - F.form[i - 1]) * Math.max(0, Math.min(1, t));
+            };
+            const dA = F.a440 * (Math.pow(chl, F.aExp) - Math.pow(ref, F.aExp));
+            const dB = F.b550 * (Math.pow(chl, F.bExp) - Math.pow(ref, F.bExp));
+            kanalNm.forEach((l, k) => {
+                aG[k] += dA * form(l);
+                b[k] += dB * (550 / l);
+                bb[k] += G.bpRueck * dB * (550 / l);
+            });
+        }
+        const c = aG.map((a, k) => a + b[k]);
+        const kd = aG.map((a, k) => Math.sqrt(a * a + G.kirk.G * a * b[k]) / G.kirk.mu0);
+        return { a: aG, b, bb, c, kd, ss };
+    }
+
+    // DAS PLANKTON (karte2.leben.wasser.netz#2, rhythmen#2) — EIN Gesetz als FUNKTION von Ort und Zeit, nie ein gespeichertes Feld:
+    // das Phytoplankton der durchmischten Schicht über ein Jahr und die Streuschicht des Zooplanktons im Tag. Die Säule (Breite φ,
+    // Tiefe der Wassersäule, Zufuhr aus Auftrieb und Mündung) läuft je Tag des Jahrs: das Licht der Sonne am Boden (die Tages-Summe
+    // der Einstrahlung über φ und Deklination, der Durchlass der Atmosphäre am Boden, PAR 43 % zu µmol nach McCree 1972) treibt
+    // Erwärmung und Wachstum. DIE DURCHMISCHUNG ist die Bilanz der Wärme Q (die Einstrahlung des Tags gegen ihr Jahresmittel, das
+    // die Abstrahlung trägt): kühlt das Wasser (Q < 0), vertieft die Konvektion die Schicht (h² wächst mit 2·B·t/N², B = g·α·Q/ρc_p,
+    // Turner 1973), wärmt es, flacht sie auf die Monin-Obukhov-Tiefe L = u*³/(κ·B) (Kraus & Turner 1967), nie tiefer als die Säule.
+    // DAS WACHSTUM: μ = μmax · Ī/(Ī + I_k) · N/(N + k_N), Ī das Licht im Mittel der Schicht (Riley 1957: I₀(1 − e^(−K·h))/(K·h),
+    // K_d aus dem Chlorophyll, Morel & Maritorena 2001); die Verluste m = 2·m_c · Ī/(Ī + I_c) mit m_c = μmax · I_c/(I_c + I_k) setzen
+    // die KRITISCHE Einstrahlung I_c = 1,3 mol m⁻² d⁻¹ (Siegel, Doney & Yoder 2002, Science 296:730 — Sverdrup 1953: die Blüte
+    // beginnt, wenn Ī über I_c steigt; im Dunkel ruht die Zelle, ihre Verluste fallen mit dem Licht), dazu der Fraß, der mit der
+    // Beute wächst (m₂ · P, die quadratische Schließung, Steele & Henderson 1992); was stirbt, kehrt bis auf den Export (e 0,3,
+    // Laws 2000: 0,1–0,5) als Nährstoff zurück — reicht die Schicht bis zum Grund, kehrt alles zurück (das Sediment). Vertieft sich
+    // die Schicht, mischt sie Wasser von unten ein
+    // (Nitrat N(z) = N_tief · (1 − e^(−z/z_N))) und verdünnt das Plankton; Auftrieb und Mündung (`zufuhr`, 1/d) ziehen N zu N_tief.
+    // Das Jahr ist periodisch eingeschwungen (vier Jahre, gelesen das letzte). Die Bänder: die Blüte des Nordatlantiks bei 50° N im
+    // Mai, des Südozeans bei 50° S im Dezember (Dandonneau et al. 2004, Deep-Sea Res. II 51:303, SeaWiFS) — das Gesetz trifft bei
+    // 50,5° den Monat 2,4 nach dem Frühlings-Äquinoktium (Mai ≈ 1,8, Dezember ≈ 2,8); die Subtropen (Maximum im Winter, 20°: Juli
+    // bzw. Januar) trifft es nicht (es blüht dort im Frühjahr: N² und Nitraklin sind ein Band, keine Funktion der Breite).
+    // DIE STREUSCHICHT folgt einer Isolume: das Zooplankton steht, wo das Licht E_iso = 10⁻⁷ µmol m⁻² s⁻¹ beträgt (Aksnes et al.
+    // 2017, Sci. Adv. 3:e1602468: der Median der Tagestiefe, K 0,033–0,064 m⁻¹, Tiefe 200–1 000 m; Klevjer et al. 2016: 350–590 m),
+    // unter der Schicht klares Wasser K_w, in ihr K_d des Chlorophylls; nachts steigt es mit dem Dämmer- und Sternlicht. Die
+    // Säule begrenzt sie (am Grund steht die Schicht still). Leser: das Medium des Wassers (`gewaesserOptik` mit `chl`, über den
+    // Wirt `_wasserMedium`: Trübe und Farbe des Sees, des Meers, der Ferne) und der Planet-Faden (die Antwort des Orts, `delta.plankton`).
+    const PLANKTON_GESETZ = Object.freeze({
+        // die Einstrahlung: Solarkonstante 1 361 W/m² (Kopp & Lean 2011), am Boden 185 von 340 W/m² im globalen Mittel (Wild et al.
+        // 2013, Clim. Dyn. 40:3107 → 0,54), PAR 43 % des Kurzwelligen, 4,57 µmol/J (McCree 1972) → mol je Tag 0,395 je W/m²
+        s0: 1361,
+        durchlass: 0.54,
+        par: 0.43,
+        umolJeJ: 4.57,
+        // die Durchmischung: α 2·10⁻⁴ 1/K (Meerwasser 10–15 °C), ρc_p 4,09 MJ m⁻³ K⁻¹, u* 0,0087 m/s (Wind 7 m/s, C_D 1,3·10⁻³),
+        // κ 0,4 (von Kármán), N² 10⁻⁵ s⁻² (die Hauptsprungschicht), die flachste Schicht 10 m (der Wind hält sie offen)
+        alpha: 2e-4,
+        rhoCp: 1025 * 3990,
+        uStern: 0.0087,
+        kappa: 0.4,
+        n2: 1e-5,
+        hMin: 10,
+        // das Wachstum: μmax 0,76 1/d (Eppley 1972 bei 4 °C, dem Wasser der Frühjahrs-Blüte: 0,851·1,066^T Verdopplungen),
+        // I_k 4 mol m⁻² d⁻¹ (100 µmol m⁻² s⁻¹ über 12 h, Sakshaug et al. 1997: 50–150), k_N 0,5 mmol N/m³ (Eppley 1969: 0,1–1)
+        muMax: 0.76,
+        ic: 1.3,
+        ik: 4,
+        kN: 0.5,
+        // der Fraß wächst mit der Beute: g/K_g = 1 d⁻¹/(1 mmol N m⁻³) (Fasham, Ducklow & McKelvie 1990) × Z:P 0,3 (gesetzt)
+        m2: 0.3,
+        export: 0.3,
+        // das Nitrat unter der Schicht: 15 mmol/m³ (World Ocean Atlas, mittlere und hohe Breiten 10–20), die Nitraklin-Skala 100 m;
+        // Chlorophyll je Stickstoff 1,58 mg/mmol (C:N 6,6 Redfield, C:Chl 50)
+        nTief: 15,
+        zN: 100,
+        chlJeN: 1.58,
+        // K_d(490) = 0,0166 + 0,0773 · Chl^0,6715 (Morel & Maritorena 2001); unter der Schicht klares Wasser K 0,033 (Aksnes 2017)
+        kdW: 0.0166,
+        kdChl: Object.freeze([0.0773, 0.6715]),
+        kTief: 0.033,
+        // die Säule des Typs, wenn der Leser keinen Ort reicht: das Meer der offene Ozean, im Mittel 3 682 m (Charette & Smith 2010,
+        // Oceanography 23:112), der See im Mittel 3,9 m (Messager et al. 2016, Nat. Commun. 7:13603, HydroLAKES)
+        saeule: Object.freeze({ meer: 3682, see: 3.9 }),
+        // die Streuschicht: E_iso 10⁻⁷ µmol m⁻² s⁻¹ (Aksnes 2017); das Licht am Spiegel: die Sonne (1 361 · sin h · 0,54 · 0,43 ·
+        // 4,57 µmol), im Horizont 7,6 µmol (400 lx, 53 lx je µmol), die Dämmerung fällt 0,4 Dekaden je Grad (Rozenberg 1966), das
+        // Sternlicht 2·10⁻⁵ µmol (10⁻³ lx)
+        eIso: 1e-7,
+        eHorizont: 7.6,
+        daemmerDekJeGrad: 0.4,
+        eStern: 2e-5,
+        tage: 365,
+        jahre: 4,
+        schritte: 8,
+    });
+    const _planktonMemo = new Map();
+    function _planktonEinstrahlung(phi, p, neigung) {
+        const P = PLANKTON_GESETZ;
+        const d = Math.asin(Math.sin(neigung) * Math.sin(2 * Math.PI * p));
+        const c = -Math.tan(phi) * Math.tan(d);
+        const h0 = c >= 1 ? 0 : c <= -1 ? Math.PI : Math.acos(c);
+        return (P.s0 / Math.PI) * (h0 * Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.sin(h0)) * P.durchlass;
+    }
+    // DAS JAHR DER SÄULE → { chl, h } je Tag (Float64Array, Tag 0 = das lokale Frühlings-Äquinoktium, `seasonPhase` 0), `mittel`
+    // das Jahresmittel des Chlorophylls. Die Breite |φ| (die Phase ist lokal: beide Halbkugeln blühen in ihrem Frühjahr), `neigung` die
+    // Schiefe des Planeten (rad), `tiefeM` die Säule, `zufuhr` Auftrieb + Mündung (1/d), `g` die Schwere der Welt (m/s², der Auftrieb
+    // der Konvektion B = g·α·Q/ρc_p — je Welt ihr Gesetz). Der Speicher hält die FUNKTION je Klasse
+    // (½°, 5 % Tiefe, 0,005/d), nie ein Feld der Welt.
+    function planktonJahr(breite, neigung, tiefeM, zufuhr, g) {
+        const P = PLANKTON_GESETZ;
+        if (!(tiefeM > 0)) throw new Error("gelaende-core planktonJahr: keine Säule (tiefeM)");
+        // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30): g = 0 ist ein Gesetz (kein Auftrieb, B = 0 — die
+        // Säule mischt nicht konvektiv, die Schicht bleibt stehen), nur eine FEHLENDE Schwere wirft
+        if (!(Number.isFinite(g) && g >= 0)) throw new Error("gelaende-core planktonJahr: keine Schwere der Welt (g)");
+        const bQ = Math.round((Math.abs(breite) * 180) / Math.PI / 0.5) * 0.5;
+        const tQ = Math.exp(Math.round(Math.log(tiefeM) / 0.05) * 0.05);
+        const zQ = Math.round((zufuhr || 0) / 0.005) * 0.005;
+        const nQ = Math.round(neigung * 1e4) / 1e4;
+        const key = bQ + ":" + tQ.toFixed(3) + ":" + zQ + ":" + nQ + ":" + g;
+        let J = _planktonMemo.get(key);
+        if (J) return J;
+        const phi = (bQ * Math.PI) / 180;
+        const T = P.tage;
+        const Qs = new Float64Array(T);
+        let Qm = 0;
+        for (let t = 0; t < T; t++) Qm += Qs[t] = _planktonEinstrahlung(phi, (t + 0.5) / T, nQ);
+        Qm /= T;
+        const nAt = (z) => P.nTief * (1 - Math.exp(-z / P.zN));
+        const mVerlust = (P.muMax * P.ic) / (P.ic + P.ik);
+        const molJeW = (P.par * P.umolJeJ * 86400) / 1e6;
+        const dt = 1 / P.schritte;
+        let h = Math.min(tQ, P.hMin),
+            N = nAt(h),
+            Ph = 0.1;
+        const chl = new Float64Array(T);
+        const hs = new Float64Array(T);
+        for (let j = 0; j < P.jahre; j++)
+            for (let t = 0; t < T; t++) {
+                const Q = Qs[t] - Qm;
+                const B = (g * P.alpha * Math.abs(Q)) / P.rhoCp;
+                let h2 = h;
+                if (Q < 0) h2 = Math.sqrt(h * h + (2 * B * 86400) / P.n2);
+                else if (B > 0) {
+                    const L = (P.uStern * P.uStern * P.uStern) / (P.kappa * B);
+                    if (L < h) h2 = Math.max(L, P.hMin);
+                }
+                h2 = Math.min(h2, tQ);
+                if (h2 > h) {
+                    // die Einmischung: das Nitrat der Lage h … h2 (das Integral von N(z)), das Plankton verdünnt
+                    const nE = (P.nTief * (h2 - h) - P.nTief * P.zN * (Math.exp(-h / P.zN) - Math.exp(-h2 / P.zN))) / (h2 - h);
+                    N = (N * h + nE * (h2 - h)) / h2;
+                    Ph = (Ph * h) / h2;
+                }
+                h = h2;
+                const I0 = Qs[t] * molJeW;
+                for (let s = 0; s < P.schritte; s++) {
+                    const kd = P.kdW + P.kdChl[0] * Math.pow(Math.max(Ph * P.chlJeN, 1e-4), P.kdChl[1]);
+                    const I = (I0 * (1 - Math.exp(-kd * h))) / (kd * h);
+                    const mu = P.muMax * (I / (I + P.ik)) * (N / (N + P.kN));
+                    const m = (2 * mVerlust * I) / (I + P.ic) + P.m2 * Ph;
+                    const dP = (mu - m) * Ph * dt;
+                    const e = h < tQ ? P.export : 0;
+                    N = Math.max(0, N + (-mu * Ph + (1 - e) * m * Ph) * dt + zQ * (P.nTief - N) * dt);
+                    Ph = Math.max(1e-4, Ph + dP);
+                }
+                if (j === P.jahre - 1) {
+                    chl[t] = Ph * P.chlJeN;
+                    hs[t] = h;
+                }
+            }
+        let mittel = 0;
+        for (let t = 0; t < T; t++) mittel += chl[t];
+        J = Object.freeze({ chl, h: hs, mittel: mittel / T, tiefeM: tQ });
+        if (_planktonMemo.size > 256) _planktonMemo.clear();
+        _planktonMemo.set(key, J);
+        return J;
+    }
+    // DAS PLANKTON AM ORT JETZT → { chl (mg/m³), mld (m) }: die Säule am Tag der Phase (linear zwischen den Tagen)
+    function plankton(breite, neigung, phase, tiefeM, zufuhr, g) {
+        const J = planktonJahr(breite, neigung, tiefeM, zufuhr, g);
+        const T = PLANKTON_GESETZ.tage;
+        const f = (((phase % 1) + 1) % 1) * T - 0.5;
+        const i0 = (Math.floor(f) + T) % T;
+        const i1 = (i0 + 1) % T;
+        const w = f - Math.floor(f);
+        return { chl: J.chl[i0] * (1 - w) + J.chl[i1] * w, mld: J.h[i0] * (1 - w) + J.h[i1] * w, mittel: J.mittel };
+    }
+    // DAS PLANKTON DES GEWÄSSER-TYPS: die KLARHEIT des Typs ist sein Band (`GEWAESSER_OPTIK`, im Jahresmittel), das Gesetz trägt
+    // den Gang des Jahrs — chl = chlRef · chl(t)/chl̄; chlRef der Trophie-Index des Bands (Carlson 1977: TSI = 10 · (6 − ln SD/ln 2)
+    // = 10 · (6 − (2,04 − 0,68 · ln Chl)/ln 2)). Fließendes Wasser trägt kein Plankton (die Verweilzeit, Reynolds 1994): null.
+    function planktonTyp(art, breite, neigung, phase, tiefeM, g) {
+        const r = planktonRef(art);
+        if (!r) return null;
+        const t = tiefeM > 0 ? tiefeM : PLANKTON_GESETZ.saeule[art];
+        const o = plankton(breite, neigung, phase, t, 0, g);
+        return (r * o.chl) / o.mittel;
+    }
+    function planktonRef(art) {
+        const A = GEWAESSER_OPTIK.arten[art];
+        if (!A || A.fliesst) return null;
+        const sd = Math.sqrt(A.band[0] * A.band[1]);
+        const tsi = 10 * (6 - Math.log(sd) / Math.LN2);
+        return Math.exp((2.04 - (6 - tsi / 10) * Math.LN2) / 0.68);
+    }
+    // DIE STREUSCHICHT AM ORT JETZT → { tiefeM, lichtUmol }: die Tiefe der Isolume E_iso unter dem Licht am Spiegel (`tag` 0..1,
+    // 0,5 der Mittag) über K_d der Schicht (mld, chl) und K_w darunter, begrenzt von der Säule
+    function streuSchicht(breite, neigung, phase, tag, tiefeM, zufuhr, g) {
+        const P = PLANKTON_GESETZ;
+        const o = plankton(breite, neigung, phase, tiefeM, zufuhr, g);
+        const phi = Math.abs(breite);
+        const d = Math.asin(Math.sin(neigung) * Math.sin(2 * Math.PI * phase));
+        const sh = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(2 * Math.PI * (tag - 0.5));
+        const hGrad = (Math.asin(Math.max(-1, Math.min(1, sh))) * 180) / Math.PI;
+        const sonne = P.s0 * Math.max(0, sh) * P.durchlass * P.par * P.umolJeJ;
+        const E = sonne + P.eHorizont * Math.pow(10, P.daemmerDekJeGrad * Math.min(0, hGrad)) + P.eStern;
+        const tau = Math.log(E / P.eIso);
+        const kd = P.kdW + P.kdChl[0] * Math.pow(Math.max(o.chl, 1e-4), P.kdChl[1]);
+        const z = tau <= kd * o.mld ? tau / kd : o.mld + (tau - kd * o.mld) / P.kTief;
+        return { tiefeM: Math.min(z, tiefeM), lichtUmol: E, chl: o.chl, mld: o.mld };
     }
 
     // DER MÄANDER (K16, Prüfung Runde 2: „ein linealgerader Fluss — der Kern hat keinen Mäander-Term"): die Bahn eines Fluss-
@@ -901,6 +1643,11 @@
     // Das Einzugsgebiet liest nur das Profil der Ebenen 0 und 1 (Aue F, Mäander) — die Ebene 2 fragt es nicht: bis hier zählte
     // jeder Rinnen-Knoten seine Oberlieger rekursiv stromauf für eine Zahl ohne Leser. Dieselbe Höhe bis aufs Bit
     // (GTX 1050, 3 936 Punkte des Feld-Panoramas 8–40 km: 2,84 → 1,69 s; Ring 13 056 Punkte 0,30 → 0,18 s).
+    // DIE AUEN-BREITE F (m, von der Mittellinie zur Kante der Aue) eines Laufs der Ebene k mit dem Einzugsgebiet Am2 (m²), `aue`
+    // der Regler der Landform — EIN Gesetz: das Talprofil (`segmentNeu`) und die Aue des Pegels (`pegelBett`) lesen es.
+    function auenBreite(k, Am2, aue) {
+        return k === 0 ? aue * 30 * Math.pow(Am2 / 1e6, 0.4) : k === 1 ? aue * 16 * Math.pow(Am2 / 1e5, 0.45) : 3;
+    }
     function segment(N, kn) {
         if (kn.seg !== undefined) return kn.seg;
         N.profilBau[kn.k]++;
@@ -917,7 +1664,7 @@
         const Am2 = kn.k <= 1 ? knotenA(N, kn) * S * S : 0;
         const ex = t.x - kn.x;
         const ez = t.z - kn.z;
-        const F = kn.k === 0 ? P.aue * 30 * Math.pow(Am2 / 1e6, 0.4) : kn.k === 1 ? P.aue * 16 * Math.pow(Am2 / 1e5, 0.45) : 3;
+        const F = auenBreite(kn.k, Am2, P.aue);
         const W = (kn.k === 0 ? 0.36 : kn.k === 1 ? 0.3 : 0.34) * S * (0.85 + 0.3 * zufall(N.sh, kn.i, kn.j, 40 + kn.k));
         const b = kn.k === 0 ? P.talForm + (2 - P.talForm) * gf.trog : kn.k === 1 ? P.talForm + 0.3 : 1.2;
         const stil = kn.k === 0 ? gf.stil : 0;
@@ -1145,6 +1892,11 @@
         let hang = 0;
         let schutt = 0;
         let aue = false;
+        // DIE HERKUNFT DER FLÄCHE (Leser: das Korn `korn`): das Profil der Aue (das gröbste Netz, dessen Aue die Fläche wählte),
+        // die Lage längs seiner Sehne und quer zur Bahn
+        let seg = null;
+        let segT = 0;
+        let segQuer = 0;
         for (let k = 0; k <= kmax; k++) {
             const S = N.S[k];
             const segs = zelle(N, k, Math.floor(x / S), Math.floor(z / S)).nah;
@@ -1154,6 +1906,9 @@
             let kAue = false;
             let kHang = 0;
             let kSchutt = 0;
+            let kSeg = null;
+            let kT = 0;
+            let kQuer = 0;
             for (let q = 0; q < segs.length; q++) {
                 const s = segs[q];
                 const dx = x - s.ax;
@@ -1174,6 +1929,7 @@
                 // die Neigung des Profils quer zur Rinne (mit der Treppe gemischt) — der Hang der gewählten Fläche
                 let gh = 0;
                 let sch = 0;
+                let quer = d;
                 // Die Aue fällt quer 0,6 % zur Rinne (das Wasser sammelt sich im Bett, nie in der Fläche) — zur BAHN des
                 // Mäanders: der Abstand quer zur Sehne, so gestaucht, dass die Bahn 0 und die Auen-Kante F bleibt (stetig an
                 // der Kante und an den Knoten, wo die Bahn auf der Sehne liegt).
@@ -1185,6 +1941,7 @@
                         dq = lat >= y ? ((lat - y) * s.F) / (s.F - y) : ((y - lat) * s.F) / (s.F + y);
                     }
                     v = bed + AUE_QUER * dq;
+                    quer = dq;
                 } else {
                     const sohle = bed + AUE_QUER * s.F;
                     w = u / s.W;
@@ -1210,6 +1967,9 @@
                     kAue = u <= 0;
                     kHang = gh;
                     kSchutt = sch;
+                    kSeg = s;
+                    kT = t;
+                    kQuer = quer;
                 }
             }
             if (Hk < H) {
@@ -1218,6 +1978,12 @@
                 aue = kAue;
                 hang = kHang;
                 schutt = kSchutt;
+                // die Aue gehört dem gröbsten Netz, das sie trägt (eine Mündung der Ebene k+1 in ihr bleibt ihr Fluss)
+                if (kAue && !seg) {
+                    seg = kSeg;
+                    segT = kT;
+                    segQuer = kQuer;
+                }
             }
             H = Hk;
         }
@@ -1227,6 +1993,9 @@
             aus.hang = hang;
             aus.schutt = schutt;
             aus.aue = aue;
+            aus.aueSeg = seg;
+            aus.aueT = segT;
+            aus.aueQuer = segQuer;
         }
         return H;
     }
@@ -1288,13 +2057,24 @@
         ],
     });
     function schnee(L, y, x, z, versatz) {
-        if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error("gelaende-core schnee: der Ort (x, z) fehlt");
-        const wl = Number.isFinite(L.waterLevel) ? L.waterLevel : (L.baseHeight || 0) - GRUND.meerUnterBasis;
         // die Linie des Orts (Reise): das Band steht um `schneeBandM` über dem der Heimat (in der Heimat 0)
         const band = ortDer(L).schneeBandM;
+        return glatt(SCHNEE.start, SCHNEE.voll, schneeHoehe(L, y, x, z) - (versatz || 0) - band);
+    }
+    // Die Höhe über dem Meer, die die Schneegrenze am Ort liest: das Meer der Lage und die Zungen der Linie (Mulden, Rücken).
+    function schneeHoehe(L, y, x, z) {
+        if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error("gelaende-core schnee: der Ort (x, z) fehlt");
+        const wl = Number.isFinite(L.waterLevel) ? L.waterLevel : (L.baseHeight || 0) - GRUND.meerUnterBasis;
         let zunge = 0;
         for (const o of SCHNEE.zungen) zunge += L.noise.noise2D(x * o.f + o.ox, z * o.f + o.oz) * o.a;
-        return glatt(SCHNEE.start, SCHNEE.voll, y - wl + zunge - (versatz || 0) - band);
+        return y - wl + zunge;
+    }
+    // DIE HÖHENSTUFE DES WALDS (biome-hoehenstufen, karte2.leben.pflanzen.biome#2): die Höhe am Ort im Maß der EINEN Waldgrenze
+    // der Welt — 0 am Meer, 1 dort, wo der Schnee des Sommers beginnt (`SCHNEE.start` über der Linie des Orts, mit ihren Zungen
+    // und ihrem Band): dieselbe Linie, an der der Wald endet (phyto-core `forestWaldgrenze` über `schnee`). Die Stufen der Arten
+    // liest phyto-core `forestStufe` an dieser Zahl, so folgen sie der Waldgrenze in jede Mulde und auf jeden Rücken.
+    function waldStufe(L, y, x, z) {
+        return (schneeHoehe(L, y, x, z) - ortDer(L).schneeBandM) / SCHNEE.start;
     }
 
     // DIE TEMPERATUR (stoffe.K3, Wetter H4): die Luft an der Höhe y in °C — EINE reine Funktion aus der Höhe über dem Meer,
@@ -1340,15 +2120,25 @@
     // die Sonne, in der Nacht die Ausstrahlung zurück (bedeckt schrumpft die Tagesspanne um 25–50 %, Dai 1999): die Welle des Tags
     // trägt 1 − `daempft`·(1 − sun); der Regen kühlt (Verdunstung, die kalte Luft der Front) um `regen` K je Regen 1. Ohne Wetter
     // und unter klarem Himmel (sun 1, rain 0) bit-gleich zur Formel davor.
+    // DIE WÄRME DER LUFTMASSE (planet.wetter.extreme#2, `waerme` in K, optional): die Luft unter dem Block der Lage (phyto-core
+    // `lageWaerme`) steht um sie über dem Wetter des Worts; der Wirt reicht sie an Ort und Uhr (`_temperaturAt`, `_bewohnerTracht`).
+    // Ein Körper mit Trägheit folgt ihr nur zum Teil: `waerme` gilt für die Luft, die Welle des Körpers (`traegTage`) reicht der Wirt
+    // gedämpft. Ohne `waerme` bit-gleich zur Formel davor.
+    // DAS VORZEICHEN DER JAHRESZEIT (Hitze- UND Kältewelle): der Block hält den Himmel klar — im Sommer wärmen Sonne und Absinken die
+    // Luft, im Winter strahlt sie aus und kühlt (Pfahl & Wernli 2012, GRL 39 L12807: Blockierung trägt die warmen Extreme des Sommers
+    // und die kalten des Winters über Europa; die Kältewelle Februar 2012 unter dem Block über Russland). `waerme` ist der Betrag; die
+    // Anomalie folgt der Form der Jahres-Welle des Körpers (+1 im Hochsommer, −1 im Hochwinter, ~0 im Übergang).
     const WOLKE = Object.freeze({ daempft: 0.5, regen: 3 });
-    function temperaturAus(F, saison, uhr, wetter) {
+    function temperaturAus(F, saison, uhr, wetter, waerme) {
         if (!Number.isFinite(saison) || !Number.isFinite(uhr)) throw new Error("gelaende-core temperaturAus: Saison oder Uhr fehlt");
+        if (waerme !== undefined && !Number.isFinite(waerme)) throw new Error("gelaende-core temperaturAus: die Wärme der Luftmasse ist keine Zahl");
         const welle = (W, phase) => W.amp * Math.cos(2 * Math.PI * (phase - W.gipfel) - W.spaet);
-        if (!wetter) return F.mittel + welle(F.jahr, saison) + welle(F.tag, uhr) - F.kuehlung;
+        const luft = waerme === undefined ? 0 : waerme * Math.cos(2 * Math.PI * (saison - F.jahr.gipfel) - F.jahr.spaet);
+        if (!wetter) return F.mittel + welle(F.jahr, saison) + welle(F.tag, uhr) - F.kuehlung + luft;
         if (!Number.isFinite(wetter.sun) || !Number.isFinite(wetter.rain))
             throw new Error("gelaende-core temperaturAus: das Wetter trägt sun oder rain nicht");
         const tag = welle(F.tag, uhr) * (1 - WOLKE.daempft * (1 - wetter.sun));
-        return F.mittel + welle(F.jahr, saison) + tag - F.kuehlung - WOLKE.regen * wetter.rain;
+        return F.mittel + welle(F.jahr, saison) + tag - F.kuehlung - WOLKE.regen * wetter.rain + luft;
     }
     function temperatur(L, y, saison, uhr, traegTage, wetter) {
         return temperaturAus(temperaturFeld(L, y, traegTage), saison, uhr, wetter);
@@ -1363,11 +2153,16 @@
     // 53 %, sein Winter bleibt über −1,9 °C. Das Meer ist das Wasser auf Meereshöhe; im Brack (`brack` über dem Meer) gehen
     // Salz und Schicht stetig in das Süßwasser und seine Säule über.
     // DER GANG: das Eis setzt ein, wenn das träge Wasser den Gefrierpunkt erreicht, und wächst nach STEFAN mit den Frost-Graden
-    // der Luft (h²/2k + h/H = ∫(T_f − T_Luft) dt / ρL: Leitung durch das Eis, Übergang an die Luft); ist die Luft wärmer,
+    // der Luft (h²/2k + h/H = ∫(T_f − T_Luft) dt / ρL: Leitung durch das Eis, Übergang an die Luft — ASHTON 1989, „Thin ice
+    // growth“, Water Resources Research 25(3), 564–566: der Übergang Eis → Luft lässt dünnes Eis linear wachsen, erst dickes
+    // in √t; H_ia 10–30 W/(m²·K)). H = 13 ist an der Feldregel geeicht (ist die erste Decke da, wächst das Eis 1 Zoll je
+    // 15 °F·d = 2,54 cm je 8,33 K·d; die tragenden 5 cm stehen damit nach 16,4, Gold 4,8 cm nach 15,7 K·d): mit k = 2,2,
+    // ρ = 917, L = 334 kJ/kg trägt das Eis nach 15,65 K·d ab dem ersten Eis (H = 12 gäbe 16,78, H = 20 gab 10,88 — und das
+    // einfache Stefan ohne Übergang, α√FDD, ist nur die obere Schranke für dickes Eis); ist die Luft wärmer,
     // schmilzt es an der Oberfläche (dh/dt = −H·(T_Luft − T_f) / ρL). Ein Wasser, das nie über den Gefrierpunkt kommt, trägt
     // sein Eis durchs Jahr (der Kreis, in dem Wachsen und Schmelzen sich die Waage halten); friert die Luft immer, friert die
     // Säule durch. Gerechnet geschlossen auf der Jahres-Welle des Tagesmittels: das Eis integriert den Tag (sein Gang trägt
-    // höchstens A_Tag/ω_Tag ≈ 0,8 K·d), kein Flackern am Tagesgang; ein See wächst in ~6 Tagen vom ersten Eis zum tragenden.
+    // höchstens A_Tag/ω_Tag ≈ 0,8 K·d), kein Flackern am Tagesgang; ein See wächst in ~9 Tagen vom ersten Eis zum tragenden.
     // `feld(traegTage)` ist das Temperatur-Feld an der Höhe (die Naht des Wirts; ohne sie das Feld des Kerns).
     // DER STOFF (stoffe.K1): `stoff` trägt die Zeilen `wasser` und `eis` der Stoff-Tafel des Wirts in SI — ρ·c der Säule (ρ kg/m³,
     // c J/(kg·K)), der Gefrierpunkt des Süßwassers (T_schmelz in K), ρ des Eises, seine Schmelzwärme L (J/kg) und seine
@@ -1380,7 +2175,7 @@
         kopplung: 25,
         saeule: [0.1, 30],
         meerSchicht: 50,
-        uebergang: 20,
+        uebergang: 13,
         traegt: 0.05,
     });
     // Der Wasserkörper mit dem Spiegel y über der Säule `tiefe`: sein Meer-Anteil, sein Gefrierpunkt (°C) und seine Trägheit
@@ -1462,6 +2257,36 @@
         firn: 2,
         stufe: 2,
     });
+    // DER NIEDERSCHLAG DES ORTS (kultur-aus-klima, Karte 2 mensch.kopplung.kultur#2): der Schneefall eines Frosttags ist der
+    // Niederschlag eines Tags — die Heimat trägt `heimatMm` = fall × 1000 × jahrTage = 547,5 mm im Jahr (der Abfluss `spendeMm`
+    // 328,5 mm davon, 60 %). Am Ziel der Reise trägt der Ort die Regen-Quote des Planeten: planet-core `ortRoh` setzt
+    // regenQuote = N / (N + `quoteMm`); die Heimat steht auf ihrer Quote N_H / (N_H + 900), der Ort auf ihr + Δ regenQuote, und der
+    // Niederschlag ist die Umkehrung N = 900 q / (1 − q). Leser: der Schneefall des Pegels (`schneeFall`: fall × N / N_H, in der
+    // Heimat × 1, bit-gleich), die Tafel `ortKlima` (das Klima des Plans) und über sie das Dach (fachwerk `ortNeigung`).
+    const NIEDERSCHLAG = Object.freeze({
+        heimatMm: SCHMELZE.fall * 1000 * TEMPERATUR.jahrTage,
+        quoteMm: 900,
+        quoteMax: 0.99,
+    });
+    function niederschlagAmOrt(dQuote) {
+        const N = NIEDERSCHLAG;
+        const q = Math.min(N.quoteMax, Math.max(0, N.heimatMm / (N.heimatMm + N.quoteMm) + dQuote));
+        return (N.quoteMm * q) / (1 - q);
+    }
+    // DER WINTER DES PEGELS (`schneeFall`, die EINE Rechnung des Schneefalls): auf dem Feld F die Phase, in der das Tagesmittel unter
+    // 0 °C liegt (der Frost: ±a um die Winter-Mitte), der Fall je Frosttag am Ort (fall × N / N_H) und das Wasser des ganzen Winters
+    // (`voll`, m). null, wo es nie friert. Leser: der Pegel (`schneePegel`) und das Klima des Plans (`ortKlima`).
+    function schneeFall(L, F) {
+        const S = SCHMELZE;
+        const A = F.jahr.amp;
+        const basis = F.mittel - F.kuehlung;
+        const c = -basis / A;
+        if (c <= -1) return null;
+        const tage = TEMPERATUR.jahrTage / (2 * Math.PI);
+        const a = Math.acos(Math.min(1, c)); // friert die Luft immer, beginnt die (leere) Schmelze am wärmsten Tag
+        const fall = S.fall * (ortDer(L).klimaHeute.niederschlagMm / NIEDERSCHLAG.heimatMm);
+        return { A, basis, tage, a, fall, voll: fall * tage * (2 * Math.PI - 2 * a), frostTage: tage * (2 * Math.PI - 2 * a) };
+    }
     // `aus` (optional, wetter.K4) bekommt `aus.alt`: das Wasser des Alten im Pegel — der Firn und der Rest des Vorjahrs, den der
     // Sommer nicht zehrte (gepresst, er trägt); der Pegel ohne ihn ist der Schnee DIESES Winters (`schneeTiefe`).
     function schneePegel(L, y, saison, feld, aus) {
@@ -1469,23 +2294,19 @@
             throw new Error("gelaende-core schneePegel: Höhe oder Saison fehlt");
         const S = SCHMELZE;
         const F = feld ? feld(0) : temperaturFeld(L, y, 0);
-        const A = F.jahr.amp;
-        const basis = F.mittel - F.kuehlung;
-        const c = -basis / A;
         if (aus) aus.alt = 0;
-        if (c <= -1) return 0;
-        const tage = TEMPERATUR.jahrTage / (2 * Math.PI);
+        const W = schneeFall(L, F);
+        if (!W) return 0;
+        const { A, basis, tage, a, voll } = W;
         const psi = 2 * Math.PI * (saison - F.jahr.gipfel) - F.jahr.spaet;
-        const a = Math.acos(Math.min(1, c)); // friert die Luft immer, beginnt die (leere) Schmelze am wärmsten Tag
         const u = (((psi + a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - a;
         const zehrt = (v) => S.gradTag * tage * (basis * (v + a) + A * (Math.sin(v) + Math.sin(a)));
-        const voll = S.fall * tage * (2 * Math.PI - 2 * a);
         // der Rest, den der Sommer nicht zehrt: über dem Firn bleibt er bis zur nächsten Schmelze (der Überschuss des Jahres
         // fließt als Eis ab — der Gang springt um ihn, wo die Schmelze beginnt)
         const rest = Math.max(0, voll - zehrt(a));
         const firn = rest > 0 ? S.firn : 0;
         if (aus) aus.alt = firn + rest;
-        if (u >= a) return firn + rest + S.fall * tage * (u - a);
+        if (u >= a) return firn + rest + W.fall * tage * (u - a);
         return firn + Math.max(0, voll - zehrt(u));
     }
     function schneeLinie(L, saison, feldAt) {
@@ -1566,8 +2387,10 @@
     // DER HUB: der Ruhe-Spiegel führt den mittleren Abfluss des Klimas (`spende`, 330 mm im Jahr, gemäßigt-kontinental), das Bett
     // formte der bordvolle (Leopold & Wolman 1957): seine Krone liegt Freibord · Tiefe über dem Ruhe-Spiegel (`spiegelFreibord` ·
     // `kanalTiefe` der Hydrosphäre, die Damm-Krone mindestens `dammFreibord`). Im breiten Bett wächst die Tiefe mit dem Abfluss
-    // hoch 3/5 (Manning): Hub = (1 − f)·T·((1 + q/spende)^(3/5) − 1), q der Abfluss über dem Mittel — gedeckelt an der Krone
-    // (darüber trägt die Aue den Überschuss, nicht gerechnet), nach unten am leeren Bett (q = −spende: Hub −(1 − f)·T). Jede
+    // hoch 3/5 (Manning): Hub = (1 − f)·T·((1 + q/spende)^(3/5) − 1), q der Abfluss über dem Mittel, nach unten am leeren Bett
+    // (q = −spende: Hub −(1 − f)·T). ÜBER DER KRONE trägt die Aue (planet.wetter.extreme#1, der gegliederte Querschnitt, Chow 1959
+    // §6-8): Q/spende = (1 + h/tf)^(5/3) − 1 + R·((h − Krone)/tf)^(5/3) — das Bett und die Aue je nach Manning, R das Verhältnis
+    // ihrer Leitfähigkeit je Meter Tiefe (`AUE`, `pegelBett`); der Spiegel steigt über der Krone flacher, nie gedeckelt. Jede
     // Schmelze über 0,6 mm am Tag füllt das Bett bis zur Krone (0,2 m): das Frühjahr hebt See und Fluss bordvoll, solange der
     // Schnee an ihrer Höhe Wasser trägt.
     // DER REGEN UND DIE DÜRRE (wetter.K3, `pegelLauf`): q_j(t) = spende·(B(t) − 1) + `regen`·F_j(t) — eine FUNKTION der Welt-Uhr t
@@ -1576,8 +2399,9 @@
     //   F_j der schnelle Abfluss: die Faltung des Regens mit der Einheits-Ganglinie des Laufs, die Nash-Kaskade aus `LAUF.nash`
     //       gleichen Speichern der Konstante k_j (Gamma, u(s) = s/k²·e^(−s/k), Gipfel bei k nach dem Regen), geschlossen je
     //       linearem Stück (die Summen-Kurve S und ihr Integral R) — ihr Integral ist 1: was als Abfluss fällt (der Regen der
-    //       Stärke 1 mit 10 mm je Stunde, 0,3 davon fließt ab, der Beiwert der Wiese: `regen` m je Tag), fließt GANZ durch den
-    //       Pegel, nur später (die Volumen-Bilanz ist das Gesetz der Faltung). Vor dem ersten Stempel regnete es nicht.
+    //       Stärke 1 mit 10 mm je Stunde, `regen` m je Tag, davon der Anteil der Kurvenzahl am Regen der Strecke, `ABFLUSS_CN`),
+    //       fließt GANZ durch den Pegel, nur später (die Volumen-Bilanz ist das Gesetz der Faltung). Vor dem ersten Stempel
+    //       regnete es nicht.
     //   B der Grund (das Grundwasser, ein linearer Speicher der Rückgangs-Konstante `LAUF.trocken`, Maillet): der Regen der
     //       letzten `LAUF.fenster` Tage gegen das Mittel des Klimas (`mittel`, der Regen der Front im Mittel), davor das Klima
     //       selbst — B = 1, solange die Welt regnet wie ihr Klima; 14 Tage ohne Regen senken ihn auf e^(−14/20) (der Spiegel
@@ -1597,7 +2421,28 @@
     // Hub hängt am Spiegel und am Lauf: ein ebener Abschnitt hebt sich eben, und stromab steigt kein Spiegel durch die Schmelze —
     // der Hub fällt mit der Höhe höchstens 0,2 m je Meter (die Linie der Schmelze rampt über 0,09 K, 0,8 m Höhe). Ohne Stempel
     // (`pegelLauf` null) ist die Tafel die der Schmelze allein, Hub für Hub.
-    const PEGEL = Object.freeze({ spende: 0.0009, unter: 40, ueber: 300, dy: 1, stufe: 0.01, regen: 0.072 });
+    const PEGEL = Object.freeze({ spende: 0.0009, unter: 40, ueber: 300, dy: 1, stufe: 0.01, regen: 0.24, bfi: 0.75 });
+    // DIE KURVENZAHL DES ABFLUSSES (die Eichung, planet.wetter.extreme#1; USDA SCS NEH-4 Kap. 10, TR-55 1986): vom Regen P (mm)
+    // einer Strecke fließt Q = (P − Ia)²/(P − Ia + S) ab, S = 25 400/CN − 254 mm, der Anfangsverlust Ia = `ia`·S; der Anteil des
+    // Regens, der JETZT abfließt, ist dQ/dP = 1 − (S/(P − Ia + S))² (0 bis Ia). Die Wiese CN 58 (TR-55 Tafel 2-2c, Meadow,
+    // Boden B: Ia 36,8 mm — die gewöhnliche Strecke der Front bleibt im Boden, das Bett formt das Hochwasser, das nach Leopold,
+    // Wolman & Miller 1964 je 1–2 Jahre wiederkehrt), die Brandfläche hoher Schwere CN 95 (BAER: Ia 2,7 mm, `pegelBrand`). Die
+    // Strecke ist die nasse Folge der Züge, wie das Wetter sie misst: sie endet mit dem ersten trockenen Stück (mehr als
+    // `trockenH` Stunden ohne Regen; der Zug der Front trägt 0,8 Stunden der Welt-Uhr — eine Pause von Stunden kennt sein Takt
+    // nicht) — und nach `tagH` Stunden: die Kurvenzahl ist auf den Regen EINES Tags geeicht (NEH-4 Kap. 10, „rainfall … for
+    // one day"; Hawkins et al. 2009, Curve Number Hydrology), ein gehaltenes Wort ist je Tag ein neues Ereignis (der gehaltene
+    // Wolken-Regen 0,12 = 28,8 mm je Tag bleibt unter Ia im Boden, statt über 7,8 Tage zu 225 mm EINER Strecke zu wachsen; der
+    // Sturm von 100 mm in 10 Stunden fließt ab wie zuvor); `mm` der Regen der Stärke 1 je Stunde; `schritt` mm je Stück der
+    // Faltung (ein lineares Stück zwischen zwei Knoten wird geteilt, bis der Anteil an seinen Enden dem Regen folgt).
+    const ABFLUSS_CN = Object.freeze({ wiese: 58, brand: 95, ia: 0.2, mm: 10, trockenH: 0, tagH: 24, schritt: 1 });
+    // DIE AUE DES PEGELS: die Rauheit des Betts und der Aue (Chow 1959, Tafel 5-6: Hauptgerinne gerade, rein 0,030; Aue,
+    // Weide mit hohem Gras 0,035) und das Einzugsgebiet `A` (m²) der Ebene `k`, an dem der Kern das Verhältnis R abliest — die
+    // Auen-Breite (`auenBreite`, halb) und die Bett-Breite (`flussBreite`) wachsen fast gleich mit A (A^0,45 · A^0,4 gegen A^0,37):
+    // R = (2F − B)/B · n_Bett/n_Aue ≈ 10,6 (Ebene 1, 1 km²) … 10,8 (Ebene 0, 100 km²). `stufe` (m): über der Krone steht der Hub
+    // in den Stufen der Überflutungs-Karten — ein Fuß ab bankvoll (USGS Flood Inundation Mapping: die Bibliothek je Pegel trägt eine
+    // Karte je 1 ft Stand, z. B. Schoharie Creek 14 … 26 ft): die Flut von 3 m läuft in 10 Stufen ab, nie in 300 (je Stufe baut
+    // die Welt die Chunks ihres Laufs neu, `_pegelTakt`); im Bett bleibt die Stufe des Pegels (`PEGEL.stufe`).
+    const AUE = Object.freeze({ nBett: 0.03, nAue: 0.035, A: 1e6, k: 1, stufe: 0.3048 });
     const LAUF = Object.freeze({
         snyder: 1.125,
         hack: 1.27,
@@ -1616,22 +2461,40 @@
         const t = F.mittel - F.kuehlung + F.jahr.amp * Math.cos(2 * Math.PI * (saison - F.jahr.gipfel) - F.jahr.spaet);
         return SCHMELZE.gradTag * Math.max(0, t);
     }
-    // Das Bett der Hydrosphäre: [die Wassertiefe (1 − f)·T über der Sohle im Mittel, die Krone] (`pegelTafel`, `pegelLauf`).
+    // Das Bett der Hydrosphäre: [die Wassertiefe (1 − f)·T über der Sohle im Mittel, die Krone, das Verhältnis R der Aue, die
+    // Auen-Breite F (m von der Mittellinie)] (`pegelTafel`, `pegelLauf`; F und R aus dem Regler `aue` der Landform, `AUE`) — das
+    // Bild der Flut (`flussAm` jenseits der Krone) liest dasselbe F, mit dem der Abfluss über der Krone rechnet.
     function pegelBett(L) {
         const H = L.hydroGesetz;
         if (!(H && H.kanalTiefe > 0 && H.spiegelFreibord > 0 && H.dammFreibord > 0))
             throw new Error("gelaende-core pegelTafel: das Gesetz der Hydrosphäre fehlt (kanalTiefe, Freibord)");
-        return [(1 - H.spiegelFreibord) * H.kanalTiefe, Math.min(H.spiegelFreibord * H.kanalTiefe, H.dammFreibord)];
+        const B = flussBreite(AUE.A);
+        const F = auenBreite(AUE.k, AUE.A, landformRegler(L).aue);
+        const R = (Math.max(0, 2 * F - B) / B) * (AUE.nBett / AUE.nAue);
+        return [(1 - H.spiegelFreibord) * H.kanalTiefe, Math.min(H.spiegelFreibord * H.kanalTiefe, H.dammFreibord), R, F];
     }
-    // Der Hub des Abflusses q über dem Mittel (Manning, `PEGEL`) im Bett [tf, krone], auf die Stufe gerundet.
-    function pegelHubVon(q, tf, krone) {
+    // Der Hub des Abflusses q über dem Mittel (Manning, `PEGEL`) im Bett [tf, krone] mit der Aue R darüber, auf die Stufe gerundet
+    // (über der Krone die Stufe der Aue, `AUE.stufe`, ab der Krone gezählt).
+    function pegelHubVon(q, tf, krone, R) {
         const P = PEGEL;
         const h = tf * (Math.pow(Math.max(0, 1 + q / P.spende), 0.6) - 1);
-        return Math.round(Math.max(-tf, Math.min(krone, h)) / P.stufe) * P.stufe;
+        if (!(h > krone)) return Math.round(Math.max(-tf, h) / P.stufe) * P.stufe;
+        // über der Krone: die Wurzel von Q(h) = q zwischen der Krone und dem Hub des Betts allein (Q wächst mit h)
+        const Q = q / P.spende;
+        let [lo, hi] = [krone, h];
+        for (let i = 0; i < 48; i++) {
+            const m = 0.5 * (lo + hi);
+            if (Math.pow(1 + m / tf, 1 / 0.6) - 1 + R * Math.pow((m - krone) / tf, 1 / 0.6) > Q) hi = m;
+            else lo = m;
+        }
+        return Math.round((krone + Math.round((lo - krone) / AUE.stufe) * AUE.stufe) / P.stufe) * P.stufe;
     }
-    // Der Abfluss über dem Mittel (m je Tag), der den Hub h trägt — Manning umgekehrt; bis zum leeren Bett (h = −tf: −spende).
+    // Der Abfluss über dem Mittel (m je Tag), der den Hub h trägt — Manning umgekehrt, über der Krone mit der Aue; bis zum leeren
+    // Bett (h = −tf: −spende).
     function pegelAbfluss(L, h) {
-        return PEGEL.spende * (Math.pow(Math.max(0, 1 + h / pegelBett(L)[0]), 1 / 0.6) - 1);
+        const [tf, krone, R] = pegelBett(L);
+        const q = PEGEL.spende * (Math.pow(Math.max(0, 1 + h / tf), 1 / 0.6) - 1);
+        return h > krone ? q + PEGEL.spende * R * Math.pow((h - krone) / tf, 1 / 0.6) : q;
     }
     // DIE LÄNGE NACH HACK (m) des Einzugsgebiets A (m²) und DIE LAG-KLASSE eines Laufs am Pegel (A in m², strecke in m).
     function hackLaenge(A) {
@@ -1655,24 +2518,57 @@
     // 1/`LAUF.zustand` des Regens; b = F_j, a = der obere Speicher S1/k) laufen frei ab (S1·e^(−τ/k), (S2 + S1·τ/k)·e^(−τ/k)), die
     // Stempel beginnen nie vor ihm; liegt er hinter dem Fenster, steht der Grund auf dem Klima wie jeder Stempel dort. Ohne ihn
     // regnete es vor dem ersten Stempel nicht (byte-gleich).
+    // DAS KLIMA DES ABFLUSSES (`L.abflussMittel`, der Wirt `_abflussMittel` aus den Zügen des Klimas, `pegelKlima`): das Mittel F̄
+    // des abfließenden Regens — der Fluss führt im Mittel s + r·F̄ (Spende und der mittlere schnelle Abfluss), der Hub liest den
+    // Abfluss über DIESEM Mittel (`laufQ`). Ohne es bricht der Lauf laut.
     function pegelLauf(L, stempel, jetzt, tagS, mittel, zustand) {
-        const f = laufFalte(stempel, jetzt, tagS, mittel, zustand, false);
+        const klima = L && L.abflussMittel;
+        if (!(Number.isFinite(klima) && klima >= 0))
+            throw new Error("gelaende-core pegelLauf: die Lage trägt das Klima des Abflusses nicht (abflussMittel)");
+        const f = laufFalte(stempel, jetzt, tagS, mittel, zustand, false, ABFLUSS_CN.wiese);
         if (!f) return null;
-        const P = PEGEL;
-        const [tf, krone] = pegelBett(L);
+        // die Faltung der Brandfläche (`pegelBrand` mischt sie je Knoten): derselbe Regen mit ihrer Kurvenzahl, ohne den Zustand
+        // (der Stand trägt die Speicher der Wiese; was vor ihm fiel, trägt die Brandfläche nicht)
+        const fb = stempel && stempel.length >= 2 ? laufFalte(stempel, jetzt, tagS, mittel, null, false, ABFLUSS_CN.brand) : null;
+        const bett = pegelBett(L);
         const q = new Float64Array(LAUF.n);
-        for (let j = 0; j < LAUF.n; j++) {
-            const k1 = Math.round(pegelHubVon(P.spende * (f.grund - 1) + P.regen * Math.max(0, f.schnell[j]), tf, krone) / P.stufe);
-            q[j] = k1 ? pegelAbfluss(L, k1 * P.stufe) : 0;
-        }
-        return { q, grund: f.grund, schnell: f.schnell };
+        for (let j = 0; j < LAUF.n; j++) q[j] = laufQ(L, bett, f.grund, f.schnell[j], klima);
+        return { q, grund: f.grund, schnell: f.schnell, brand: fb ? fb.schnell : null, klima };
+    }
+    // Der Abfluss q über dem Grund, der den gerundeten Hub trägt: der Grund B und der schnelle Abfluss F (der abfließende Regen
+    // der Fläche — die Wiese, oder mit `pegelBrand` gemischt die Brandfläche) im Bett `bett` (`pegelBett`), bezogen auf den
+    // BASISABFLUSS g des Flusses: Q/Q_g = B + r·F/g, q = s·(Q/Q_g − 1) — der trockene Fluss (B = 1, F = 0) steht im geschnitzten
+    // Bett (Hub 0), der Regen hebt ihn. g trägt im Klima seiner Welt den Anteil `bfi` des Mittels (der Base-Flow-Index, das
+    // Mittel des Grunds durch das Mittel des Flusses; Beck et al. 2013 über 3 394 Einzugsgebiete), 0,75: das Mittel 1/bfi = 1,33
+    // bleibt unter bordvoll (1 + Krone/tf)^(5/3) = 1,62 mit Raum für die Lage — bordvoll steht ein Fluss 0,4–24 Tage im Jahr
+    // (Segura & Pitlick 2010: 0,1–6,6 % der Zeit), Wiederkehr 1,5 a (Leopold et al. 1964); mit 0,7 stand am Block der Lage (F̄ 0,042
+    // → 0,035) der Median auf der Krone, 23,3 % der Zeit darüber: g = max(s, r·F̄·bfi/(1 − bfi))
+    // — derselbe Regen, der schnell abfließt, speist den Grund; die Erd-Spende s allein trüge im Klima der Welt 8 % des Mittels,
+    // und der Fluss stünde dauernd an der Krone. Ohne schnellen Abfluss im Klima (F̄ = 0) byte-gleich s·(B − 1) + r·F. Die Krone
+    // trägt bankvoll das (1 + Krone/tf)^(5/3)-Fache des Grunds.
+    function laufQ(L, bett, grund, F, klima) {
+        const P = PEGEL;
+        const g = Math.max(P.spende, (P.regen * klima * P.bfi) / (1 - P.bfi));
+        const q = (g * (grund - 1) + P.regen * Math.max(0, F)) * (P.spende / g);
+        const k1 = Math.round(pegelHubVon(q, bett[0], bett[1], bett[2]) / P.stufe);
+        return k1 ? pegelAbfluss(L, k1 * P.stufe) : 0;
+    }
+    // DAS MITTEL DES ABFLIESSENDEN REGENS über die Knoten `stempel` des Klimas (die Züge der Front, s der Welt-Uhr): das
+    // Zeit-Mittel der Knoten der Kurvenzahl der Wiese (`cnStempel`) — die Kaskade erhält die Masse, F̄ ist je Klasse dasselbe.
+    function pegelKlima(stempel, tagS) {
+        if (!stempel || stempel.length < 4 || !(tagS > 0)) throw new Error("gelaende-core pegelKlima: Stempel oder Spieltag fehlt");
+        const W = cnStempel(stempel, tagS, ABFLUSS_CN.wiese);
+        let I = 0;
+        for (let i = 2; i + 1 < W.length; i += 2) I += ((W[i + 1] + W[i - 1]) / 2) * (W[i] - W[i - 2]);
+        const T = W[W.length - 2] - W[0];
+        return T > 0 ? I / T : 0;
     }
     // DER ZUSTAND DES LAUFS zur Welt-Uhr `jetzt` (speicher.K3): Stempel und Zustand gefaltet in { t, grund, s } — 2 + 2 · LAUF.n
     // Zahlen, nie mehr, wie lange es auch regnete (Gebot 7: der Stand trägt die Speicher, nie die Uhr des Regens). Der Grund auf
     // 1e-6, die Speicher auf 1/`LAUF.zustand` des Regens (ein F von 3,5e-4 trägt eine Stufe des Hubs: der Rest ist ein
     // Fünfunddreißigstel davon und läuft mit den Speichern ab). null ohne Stempel und ohne Zustand.
     function pegelZustand(stempel, jetzt, tagS, mittel, zustand) {
-        const f = laufFalte(stempel, jetzt, tagS, mittel, zustand, true);
+        const f = laufFalte(stempel, jetzt, tagS, mittel, zustand, true, ABFLUSS_CN.wiese);
         if (!f) return null;
         const E = LAUF.zustand;
         const s = new Array(2 * LAUF.n);
@@ -1682,9 +2578,50 @@
         }
         return { t: Math.round(jetzt * 1000) / 1000, grund: Math.round(f.grund * 1e6) / 1e6, s };
     }
-    // DIE FALTUNG (`pegelLauf`, `pegelZustand`): der Grund B und je Klasse F (der Ausfluss der Kaskade), mit `oben` auch der
-    // obere Speicher (die Faltung mit e^(−s/k)/k) — oder null ohne Stempel und ohne Zustand.
-    function laufFalte(stempel0, jetzt, tagS, mittel, zustand, oben) {
+    // DIE STEMPEL DES ABFLIESSENDEN REGENS (`ABFLUSS_CN`): je Knoten die Stärke × der Anteil dQ/dP am Regen der Strecke bis zu
+    // ihm, jedes Stück auf höchstens `schritt` mm geteilt; nach dem ersten trockenen Stück beginnt die Strecke neu.
+    function cnStempel(stempel, tagS, cn) {
+        const C = ABFLUSS_CN;
+        const S = 25400 / cn - 254;
+        const Ia = C.ia * S;
+        const anteil = (P) => (P > Ia ? 1 - (S / (P - Ia + S)) * (S / (P - Ia + S)) : 0);
+        const stS = tagS / 24;
+        const aus = [stempel[0], 0];
+        let P = 0;
+        let trocken = 0;
+        let dauer = 0;
+        for (let i = 2; i + 1 < stempel.length; i += 2) {
+            const [ta, ra, tb, rb] = [stempel[i - 2], stempel[i - 1], stempel[i], stempel[i + 1]];
+            const h = (tb - ta) / stS;
+            if (!(((ra + rb) / 2) * C.mm * h > 0)) {
+                if (h > 0 && (trocken += h) > C.trockenH) [P, dauer] = [0, 0];
+                aus.push(tb, rb * anteil(P));
+                continue;
+            }
+            trocken = 0;
+            // das nasse Stück bis an das Ende des Tags der Strecke (`tagH`), dort beginnt sie neu
+            const R = (t) => ra + ((rb - ra) * (t - ta)) / (tb - ta);
+            for (let a = ta; a < tb; ) {
+                const b = Math.min(tb, a + (C.tagH - dauer) * stS);
+                const [qa, qb, hh] = [R(a), R(b), (b - a) / stS];
+                const n = Math.max(1, Math.min(64, Math.ceil((((qa + qb) / 2) * C.mm * hh) / C.schritt)));
+                let r0 = qa;
+                for (let k = 1; k <= n; k++) {
+                    const r1 = qa + ((qb - qa) * k) / n;
+                    P += ((r0 + r1) / 2) * C.mm * (hh / n);
+                    aus.push(a + ((b - a) * k) / n, r1 * anteil(P));
+                    r0 = r1;
+                }
+                if ((dauer += hh) >= C.tagH - 1e-9) [P, dauer] = [0, 0];
+                a = b;
+            }
+        }
+        return aus;
+    }
+    // DIE FALTUNG (`pegelLauf`, `pegelZustand`): der Grund B (aus dem Regen selbst) und je Klasse F (der Ausfluss der Kaskade,
+    // aus dem abfließenden Regen der Kurvenzahl `cn`, `cnStempel`), mit `oben` auch der obere Speicher (die Faltung mit
+    // e^(−s/k)/k) — oder null ohne Stempel und ohne Zustand.
+    function laufFalte(stempel0, jetzt, tagS, mittel, zustand, oben, cn) {
         const Z = zustand && Number.isFinite(zustand.t) && Array.isArray(zustand.s) ? zustand : null;
         if (!Z && (!stempel0 || stempel0.length < 2)) return null;
         if (!(Number.isFinite(jetzt) && tagS > 0)) throw new Error("gelaende-core pegelLauf: Welt-Uhr oder Spieltag fehlt");
@@ -1716,6 +2653,15 @@
             grund = (Z && ab <= z0 ? Z.grund : 1) * Math.exp(-(t - ab) / kb) + I / mittel;
         }
         const E = LAUF.zustand;
+        // der schnelle Abfluss faltet den abfließenden Regen (die Knoten der Kurvenzahl), der Grund oben den Regen selbst. Das
+        // gehaltene Wort regnet über den letzten Knoten hinaus bis jetzt: die Strecke der Kurvenzahl zählt es (ein Knoten auf
+        // jetzt mit dem Regen des letzten) — ohne ihn blieb P am letzten Knoten stehen, und ein gehaltener Sturm floss nie ab
+        // (gate:wasser-leben P4: 20 min Sturm, Hub 0,01 m); trocken ist das Stück null, der Lauf byte-gleich
+        const tn = stempel[2 * (n - 1)];
+        const W = cnStempel(jetzt > tn ? [...stempel, jetzt, R0(n - 1)] : stempel, tagS, cn);
+        const nW = W.length >> 1;
+        const TW = (i) => W[2 * i] / tagS;
+        const RW = (i) => W[2 * i + 1];
         const schnell = new Float64Array(LAUF.n);
         const hoch = oben ? new Float64Array(LAUF.n) : null;
         for (let j = 0; j < LAUF.n; j++) {
@@ -1723,12 +2669,12 @@
             const S = (s) => (s > 0 ? 1 - Math.exp(-s / k) * (1 + s / k) : 0);
             const Rk = (s) => (s > 0 ? s - 2 * k + Math.exp(-s / k) * (2 * k + s) : 0);
             const alt = t - 12 * k;
-            let F = t > T(n - 1) ? R0(n - 1) * S(t - T(n - 1)) : 0;
-            for (let i = n - 2; i >= 0; i--) {
-                const [a, b] = [T(i), T(i + 1)];
+            let F = t > TW(nW - 1) ? RW(nW - 1) * S(t - TW(nW - 1)) : 0;
+            for (let i = nW - 2; i >= 0; i--) {
+                const [a, b] = [TW(i), TW(i + 1)];
                 if (b < alt) break;
                 if (!(b > a) || a >= t) continue;
-                const [ra, rb] = [R0(i), R0(i + 1)];
+                const [ra, rb] = [RW(i), RW(i + 1)];
                 const m = (rb - ra) / (b - a);
                 F += ra * S(t - a) + m * Rk(t - a) - rb * S(t - b) - m * Rk(t - b);
             }
@@ -1743,12 +2689,12 @@
             // der obere Speicher (S1/k): die Faltung mit e^(−s/k)/k — Sprung H, Rampe HH
             const H = (s) => (s > 0 ? 1 - Math.exp(-s / k) : 0);
             const HH = (s) => (s > 0 ? s - k * (1 - Math.exp(-s / k)) : 0);
-            let A = t > T(n - 1) ? R0(n - 1) * H(t - T(n - 1)) : 0;
-            for (let i = n - 2; i >= 0; i--) {
-                const [a, b] = [T(i), T(i + 1)];
+            let A = t > TW(nW - 1) ? RW(nW - 1) * H(t - TW(nW - 1)) : 0;
+            for (let i = nW - 2; i >= 0; i--) {
+                const [a, b] = [TW(i), TW(i + 1)];
                 if (b < alt) break;
                 if (!(b > a) || a >= t) continue;
-                const [ra, rb] = [R0(i), R0(i + 1)];
+                const [ra, rb] = [RW(i), RW(i + 1)];
                 const m = (rb - ra) / (b - a);
                 A += ra * H(t - a) + m * HH(t - a) - rb * H(t - b) - m * HH(t - b);
             }
@@ -1770,18 +2716,42 @@
         }
         return { y0, a };
     }
-    function pegelTafel(L, schmelze, lauf) {
-        const [tf, krone] = pegelBett(L);
+    function pegelTafel(L, schmelze, lauf, brand) {
+        const bett = pegelBett(L);
+        const [tf, krone, aue, aueF] = bett;
         const q = lauf && lauf.q && lauf.q.some((v) => v !== 0) ? Float64Array.from(lauf.q) : new Float64Array(LAUF.n);
         // die Spende des Orts (Reise, `ortGesetz`): der Abfluss am Ort ist Verhältnis × (Spende + q) − Spende, gerechnet als
         // (a + q)·v + Spende·(v − 1) — in der Heimat (v = 1) genau a + q; die Wüste (v = 0) trägt −Spende: das Bett leer
-        const T = { y0: schmelze.y0, dy: PEGEL.dy, a: schmelze.a, q, tf, krone, verh: ortDer(L).spendeVerh };
-        return q.some((v) => v !== 0) || pegelReihe(T, 0).some((h) => h !== 0) ? T : null;
+        const T = { y0: schmelze.y0, dy: PEGEL.dy, a: schmelze.a, q, tf, krone, aue, aueF, verh: ortDer(L).spendeVerh };
+        // DER BRAND IM EINZUGSGEBIET (`pegelBrand`: je Knoten des Netzes der verbrannte Anteil b): je verbranntem Knoten die
+        // Reihe seines Abflusses je Klasse, wo sie vom Lauf der Wiese abweicht — der schnelle Abfluss mischt die Faltung der
+        // Wiese (1 − b) mit der der Brandfläche (b, `lauf.brand`); der Grund bleibt. Ohne Brand trägt die Tafel kein Feld `brand`.
+        if (brand && brand.size && lauf && lauf.brand)
+            for (const [kn, b] of brand) {
+                const r = new Float64Array(LAUF.n);
+                for (let j = 0; j < LAUF.n; j++) r[j] = laufQ(L, bett, lauf.grund, (1 - b) * lauf.schnell[j] + b * lauf.brand[j], lauf.klima);
+                if (r.some((v, j) => v !== q[j])) (T.brand || (T.brand = new Map())).set(kn, r);
+            }
+        // DIE FLUT: das Band der Höhen [unten, oben] (m), in dem ein Hub der Tafel über der Krone steht (die Schmelze ist eine
+        // Funktion der Höhe, der Abfluss eine der Klasse und des Brands; der Hub wächst in beiden) — dort tritt das Wasser auf die
+        // Aue (`flussAm` jenseits der Krone, nur an Segmenten, deren Spiegel das Band schneidet); sonst trägt die Tafel kein `flut`
+        let qMax = -Infinity;
+        for (const v of q) if (v > qMax) qMax = v;
+        if (T.brand) for (const r of T.brand.values()) for (const v of r) if (v > qMax) qMax = v;
+        const v = T.verh;
+        for (let i = 0; i < T.a.length; i++)
+            if (pegelHubVon((T.a[i] + qMax) * v + PEGEL.spende * (v - 1), tf, krone, aue) > krone) {
+                const y = T.y0 + i * T.dy;
+                if (!T.flut) T.flut = [i ? y - T.dy : -Infinity, y];
+                T.flut[1] = i === T.a.length - 1 ? Infinity : y + T.dy;
+            }
+        return T.brand || q.some((v) => v !== 0) || pegelReihe(T, 0).some((h) => h !== 0) ? T : null;
     }
     // Die Reihe der Klasse j einer Tafel (je Schmelze und Abfluss q einmal je Faden gebaut — gleiche Klassen teilen sie).
     const PEGEL_REIHEN = new WeakMap();
-    function pegelReihe(T, j) {
-        const q = T.q[j];
+    function pegelReihe(T, j, kn) {
+        const b = T.brand && T.brand.get(kn);
+        const q = b ? b[j] : T.q[j];
         if (q === undefined) throw new Error("gelaende-core pegelHub: die Lag-Klasse des Laufs fehlt (" + j + ")");
         let je = PEGEL_REIHEN.get(T.a);
         if (!je) PEGEL_REIHEN.set(T.a, (je = new Map()));
@@ -1789,14 +2759,15 @@
         if (hub) return hub;
         hub = new Float32Array(T.a.length);
         const v = T.verh;
-        for (let i = 0; i < hub.length; i++) hub[i] = pegelHubVon((T.a[i] + q) * v + PEGEL.spende * (v - 1), T.tf, T.krone);
+        for (let i = 0; i < hub.length; i++) hub[i] = pegelHubVon((T.a[i] + q) * v + PEGEL.spende * (v - 1), T.tf, T.krone, T.aue);
         je.set(q, hub);
         return hub;
     }
-    function pegelHub(L, y, j) {
+    // `kn` (optional): der Knoten des Netzes, dessen Glied das Segment trägt (`KANAL_FELDER` Feld 11) — sein Brand (`T.brand`)
+    function pegelHub(L, y, j, kn) {
         const P = L.pegel;
         if (!P || !Number.isFinite(y)) return 0;
-        const hub = pegelReihe(P, j);
+        const hub = pegelReihe(P, j, kn);
         const n = hub.length;
         const u = (y - P.y0) / P.dy;
         if (u <= 0) return hub[0];
@@ -1941,6 +2912,53 @@
             }
         return out;
     }
+    // DER WEG DES WASSERS EINES ORTS (Karte 2 mensch.kultur.sprache#4, das Dialekt-Kontinuum): der Knoten der Ebene 0, dem (x, z)
+    // am nächsten liegt (die Zellen 3 × 3 um den Ort), als Glied der Kette seiner Unterlieger bis zur Senke — dasselbe Netz, das
+    // die Täler schneidet (`knotenFluss`: jeder Knoten fließt zu seinem tiefsten Nachbarn). Zwei Orte, deren Wasser sich erst
+    // weit unten trifft (oder nie: zwei Senken), trennt eine Wasserscheide. → { i, j, x, z, unter (das Glied des Unterliegers,
+    // null an der Senke), tiefe (Glieder bis zur Senke), senke (1 benannter See, 2 Meer), weg (m bis zur Senke) }, eingefroren,
+    // gemerkt je Knoten am Netz (die Kosten folgen den gefragten Orten, nie der Welt). Leser: fachwerk `mundartVon` über den
+    // Wirt (`_mundartAm`), die Station der Sprache.
+    function talWeg(L, x, z) {
+        const N = netzFuer(L);
+        const S = N.S[0];
+        const ci = Math.floor(x / S);
+        const cj = Math.floor(z / S);
+        let kn = null;
+        let bd = Infinity;
+        for (let dj = -1; dj <= 1; dj++)
+            for (let di = -1; di <= 1; di++) {
+                const m = knoten(N, 0, ci + di, cj + dj);
+                const d = (m.x - x) ** 2 + (m.z - z) ** 2;
+                if (d < bd) [bd, kn] = [d, m];
+            }
+        const W = N.talWege || (N.talWege = new Map());
+        const kette = [];
+        let c = kn;
+        while (c && !W.has(c)) {
+            kette.push(c);
+            if (kette.length > 100000) throw new Error("gelaende-core talWeg: die Kette der Unterlieger endet nicht (" + kn.i + "," + kn.j + ")");
+            c = knotenFluss(N, c);
+        }
+        let unter = c ? W.get(c) : null;
+        const senke = unter ? unter.senke : kette[kette.length - 1].senke;
+        for (let k = kette.length - 1; k >= 0; k--) {
+            const g = kette[k];
+            const glied = Object.freeze({
+                i: g.i,
+                j: g.j,
+                x: g.x,
+                z: g.z,
+                unter,
+                tiefe: unter ? unter.tiefe + 1 : 0,
+                senke,
+                weg: unter ? unter.weg + Math.hypot(unter.x - g.x, unter.z - g.z) : 0,
+            });
+            W.set(g, glied);
+            unter = glied;
+        }
+        return W.get(kn);
+    }
     // DAS WASSER LIEST DAS NETZ (K16): die Fluss-Läufe der Ebenen 0 und 1, die das Rechteck [x0, x1) × [z0, z1) berühren —
     // dasselbe Netz, das die Täler schneidet; die Hydrosphäre rechnet kein zweites. Ein Lauf beginnt an einer Quelle (ein
     // Knoten ohne Oberlieger seiner Ebene: `quelle`) oder, liegen alle Oberlieger jenseits der Reichweite, an ihrem Rand,
@@ -2009,6 +3027,7 @@
                 bb: f ? knotenSohle(N, f) : t.bed,
                 A: knotenA(N, kn) * N.S[kn.k] * N.S[kn.k],
                 bahn: bahnPunkte(segment(N, kn), schritt),
+                kn: knotenId(kn),
             };
         };
         const laeufe = [];
@@ -2091,7 +3110,14 @@
     // eine Feld-Probe (`L.erdbau`), die Welt bleibt byte-gleich. Leser: `hoehe` (Stamm, voxel-worker, Foundry-Worker).
     // `wandM` (K66): das Band der Wand — ein Punkt binnen wandM / 2 über einer Fläche liegt auf ihr (das Netz trägt die Feinform
     // ±0,2 m, Lehre 22), die Natur mehr als 2 · wandM (entlang der Normale) innen im Kegel der Böschung bleibt Natur (`erdbauWand`)
-    const ERDBAU = Object.freeze({ boeschung: 0.6, reichweiteM: 16, zelleM: 16, wandM: 0.5 });
+    // DIE BÖSCHUNG LÄUFT IN DIE NATUR (erdbau-boeschung): der Kegel `boeschung` 0,6 (31°, im Band des Schüttwinkels loser Böden
+    // 25–40° und bei der Regelböschung 1 : 1,5 = 33,7°) endet, wo er das gewachsene Gelände trifft (das „Daylight“ des
+    // Erdbaus) — seine Reichweite folgt dem Höhenunterschied, d = |h − y| / boeschung. Trifft er es nicht (der Hang steiler
+    // als der Kegel, die Fläche tiefer im Hang als der Kegel trägt), hält die STEILE Böschung `steil` 1,0 (45°, die Grenze
+    // für ungestützte Böschungen nichtbindiger Böden, DIN 4124) den Unterschied zur Natur: höchstens steil · (R − d), an der
+    // Reichweite R = `reichweiteM` 0 — der Erdbau endet stetig, nie in einer Stufe. Bis erdbau-boeschung endete der Kegel hart bei
+    // 16 m: 12 von 26 Orten trugen dort eine Stufe bis 23,7 m (die Stadt 16,2 m an 937/83,5).
+    const ERDBAU = Object.freeze({ boeschung: 0.6, steil: 1.0, reichweiteM: 48, zelleM: 16, wandM: 0.5 });
     const ERDBAU_ZAHL = ["cx", "cz", "phi", "ex", "ez", "y"];
     const TRASSE_ZAHL = ["x0", "z0", "y0", "x1", "z1", "y1", "w"];
     // FREI {cx, cz, phi, ex, ez} (das Brücken-Etikett des Plans v2): in seinem Rechteck gilt der Grund allein — keine Fläche,
@@ -2110,10 +3136,18 @@
         if (roh == null) return null;
         if (!Array.isArray(roh)) throw new Error("gelaende-core: der Erdbau ist keine Liste");
         if (!roh.length) return null;
-        const R = ERDBAU.reichweiteM;
         const Z = ERDBAU.zelleM;
         const splats = [];
         const zellen = new Map();
+        // je Eintrag einer Zelle die GRENZE [lo, hi] (`grenzen`, parallel zu `zellen`): jeder Punkt der Zelle liegt mindestens
+        // dl von der Fläche (der Abstand der Zell-Mitte minus die halbe Diagonale), also hält der Kegel dort jede Höhe in
+        // [yMax − dl · boeschung, yMin + dl · boeschung] — `erdbauY` und `erdbauWand` überspringen den Splat, dessen Kegel die
+        // Höhe hält (exakt: er ließe sie gleich). Eine Zelle außer Reichweite (dl ≥ R) trägt den Splat nicht. So kostet die Frage
+        // die Splats, deren Kegel an ihr wirkt, nie die Fläche der Reichweite. `freiZellen`: die Brücken je Zelle (der Grund gilt).
+        const grenzen = new Map();
+        const freiZellen = new Map();
+        const kasten = []; // je Splat der Kasten seiner Fläche [x0, x1, z0, z1] — gerastert nach dem Lesen (`reichen` unten)
+        const reichen = (x0, x1, z0, z1) => kasten.push(x0, x1, z0, z1);
         // DER GRUND DER HÄUSER (S4, `grund`): je Haus sein Körper-Satz und Keller im Rahmen des Hauses, mit einem eigenen Raster
         // (`grundZellen`: die Zellen, die seine Boxen berühren) — die Leser des Grunds (`erdbauGrund`, `erdbauHohl`,
         // `erdbauSchnitt`) fragen nur ihre Zelle; die Keller tragen ein eigenes (`kellerZellen`: nur der Kasten des Raums) — der
@@ -2133,10 +3167,11 @@
                 }
         };
         const platte = (cx, cz, c, sn, ex, ez, y, frei) => {
-            splats.push({ platte: !frei, frei, cx, cz, c, s: sn, ex, ez, y: frei ? NaN : y });
-            const hx = Math.abs(ex * c) + Math.abs(ez * sn) + (frei ? 0 : R);
-            const hz = Math.abs(ex * sn) + Math.abs(ez * c) + (frei ? 0 : R);
-            rastern(zellen, cx - hx, cx + hx, cz - hz, cz + hz, splats.length - 1);
+            const p = { platte: !frei, frei, cx, cz, c, s: sn, ex, ez, y: frei ? NaN : y };
+            splats.push(p);
+            const hx = Math.abs(ex * c) + Math.abs(ez * sn);
+            const hz = Math.abs(ex * sn) + Math.abs(ez * c);
+            reichen(cx - hx, cx + hx, cz - hz, cz + hz);
         };
         for (let i = 0; i < roh.length; i++) {
             const p = roh[i];
@@ -2195,60 +3230,164 @@
                 if (p.weg != null && !Number.isFinite(p.weg))
                     throw new Error("gelaende-core: Erdbau-Splat " + i + " trägt keinen Weg als Zahl");
                 const weg = p.weg == null ? -1 : p.weg;
-                splats.push({ platte: false, x0: p.x0, z0: p.z0, dx, dz, len2, y0: p.y0, dy: p.y1 - p.y0, hw: p.w / 2, weg });
-                const m = p.w / 2 + R;
-                const [ax0, ax1] = [Math.min(p.x0, p.x1) - m, Math.max(p.x0, p.x1) + m];
-                const [az0, az1] = [Math.min(p.z0, p.z1) - m, Math.max(p.z0, p.z1) + m];
-                rastern(zellen, ax0, ax1, az0, az1, splats.length - 1);
+                const t = { platte: false, x0: p.x0, z0: p.z0, dx, dz, len2, y0: p.y0, dy: p.y1 - p.y0, hw: p.w / 2, weg };
+                splats.push(t);
+                const m = p.w / 2;
+                reichen(Math.min(p.x0, p.x1) - m, Math.max(p.x0, p.x1) + m, Math.min(p.z0, p.z1) - m, Math.max(p.z0, p.z1) + m);
             }
         }
-        return { n: splats.length, splats, zellen, gruende, grundZellen, kellerZellen, hohl, schnitt };
+        // DAS RASTER DER REICHWEITE: je Splat die Zellen seines Kastens samt R (eine Brücke ohne), je Zelle dl (der Abstand der
+        // Zell-Mitte zur Fläche minus die halbe Diagonale, 1e-9 m sicher gegen das Runden) — aufgebaut unter einem kleinen
+        // ganzzahligen Schlüssel im Kasten aller Splats (der Schlüssel der Welt liegt über 2³¹ und kostet je Eintrag ein Zahl-Objekt:
+        // bis hier 0,5 µs je Eintrag), danach EINMAL je Zelle unter den Schlüssel der Welt gelegt
+        erdbauRaster(splats, kasten, zellen, grenzen, freiZellen);
+        return { n: splats.length, splats, zellen, grenzen, freiZellen, gruende, grundZellen, kellerZellen, hohl, schnitt };
+    }
+    // Das Raster der Reichweite (die Normalform, `erdbauNormal`) — eine eigene Funktion, damit die Maschine sie als Ganzes
+    // übersetzt (in der Normalform lief sie als Schleife eines einmal gerufenen Rumpfs, 0,6 µs je Eintrag).
+    function erdbauRaster(splats, kasten, zellen, grenzen, freiZellen) {
+        const R = ERDBAU.reichweiteM;
+        const Z = ERDBAU.zelleM;
+        const B = ERDBAU.boeschung;
+        let aMin = Infinity;
+        let aMax = -Infinity;
+        let bMin = Infinity;
+        for (let i = 0; i < splats.length; i++) {
+            const r = splats[i].frei ? 0 : R;
+            aMin = Math.min(aMin, Math.floor((kasten[4 * i] - r) / Z));
+            aMax = Math.max(aMax, Math.floor((kasten[4 * i + 1] + r) / Z));
+            bMin = Math.min(bMin, Math.floor((kasten[4 * i + 2] - r) / Z));
+        }
+        const nA = aMax - aMin + 1;
+        const lokal = new Map();
+        const halbDiag = Z * Math.SQRT1_2 + 1e-9;
+        for (let i = 0; i < splats.length; i++) {
+            const p = splats[i];
+            const r = p.frei ? 0 : R;
+            const yMin = p.platte ? p.y : Math.min(p.y0, p.y0 + p.dy);
+            const yMax = p.platte ? p.y : Math.max(p.y0, p.y0 + p.dy);
+            const a1 = Math.floor((kasten[4 * i + 1] + r) / Z);
+            const b0 = Math.floor((kasten[4 * i + 2] - r) / Z);
+            const b1 = Math.floor((kasten[4 * i + 3] + r) / Z);
+            for (let a = Math.floor((kasten[4 * i] - r) / Z); a <= a1; a++)
+                for (let b = b0; b <= b1; b++) {
+                    let lo = Infinity;
+                    let hi = -Infinity;
+                    if (!p.frei) {
+                        const x = (a + 0.5) * Z;
+                        const z = (b + 0.5) * Z;
+                        let dc;
+                        if (p.platte) {
+                            const dx = x - p.cx;
+                            const dz = z - p.cz;
+                            const u = Math.max(0, Math.abs(dx * p.c - dz * p.s) - p.ex);
+                            const v = Math.max(0, Math.abs(dx * p.s + dz * p.c) - p.ez);
+                            dc = Math.sqrt(u * u + v * v);
+                        } else {
+                            let q = p.len2 > 0 ? ((x - p.x0) * p.dx + (z - p.z0) * p.dz) / p.len2 : 0;
+                            q = q < 0 ? 0 : q > 1 ? 1 : q;
+                            const ux = x - (p.x0 + p.dx * q);
+                            const uz = z - (p.z0 + p.dz * q);
+                            dc = Math.sqrt(ux * ux + uz * uz) - p.hw;
+                        }
+                        const dl = dc - halbDiag;
+                        if (dl >= R) continue;
+                        if (dl > 0) {
+                            lo = yMax - dl * B;
+                            hi = yMin + dl * B;
+                        }
+                    }
+                    const k = a - aMin + (b - bMin) * nA;
+                    const e = lokal.get(k);
+                    if (e) {
+                        e.i.push(i);
+                        e.g.push(lo, hi);
+                        if (p.frei) (e.f || (e.f = [])).push(i);
+                    } else lokal.set(k, { a, b, i: [i], g: [lo, hi], f: p.frei ? [i] : null });
+                }
+        }
+        for (const e of lokal.values()) {
+            const key = (e.a + 32768) * 65536 + (e.b + 32768);
+            zellen.set(key, e.i);
+            grenzen.set(key, Float64Array.from(e.g));
+            if (e.f && e.f.length) freiZellen.set(key, e.f);
+        }
     }
     // Der Erdbau an (x, z) über der Höhe h (die Normalform E, `erdbauNormal`). `gang` (optional) trägt, ob der Punkt auf einer
     // Fläche liegt (`gang.flaeche`, die Höhe kam aus ihr, nicht aus der Böschung) — die Wand in `hoehe` liest es aus DIESEM Gang.
+    // EINE HÜLLE (erdbau-boeschung): jeder Splat in Reichweite (d > 0) ist ein Band um die Natur h0 — unten l = min(y − d · b,
+    // h0 + steil · (R − d)), oben u = max(y + d · b, h0 − steil · (R − d)) (der Kegel, und wo er die Natur nicht trifft, die
+    // steile Böschung, ERDBAU) —, die Höhe ist h0 im Schnitt aller Bänder [max l, min u]: in keiner Reihenfolge, Platten
+    // nebeneinander stapeln nichts. Wo sich die Bänder nicht schneiden (zwei Flächen näher, als die Böschung ihren
+    // Höhenunterschied trägt), gilt die RAMPE: die Höhe, an der die größte Übersteilung (l − h) · w gegen (h − u) · w am
+    // kleinsten ist, w = (R − d) / (R · d) — an einer Fläche (d → 0) geht sie in ihre Höhe über, an der Reichweite (d → R)
+    // verliert der Splat sein Gewicht: die Hülle ist überall stetig. Wo die Bänder sich schneiden, ist sie der Kegel des
+    // Gesetzes bis K10 (die Folge der Klammern ist dort der Schnitt); bis erdbau-boeschung gewann im Widerspruch der letzte
+    // Splat, und am Rand einer Fläche stand die Stufe (die Stadt an 980,25/141,25: der Plan legt Platten auf 65 m 42 m
+    // neben einen Weg auf 37 m).
+    const ERDBAU_FUSS = { d: 0, y: 0, mitte: 0 };
+    let ERDBAU_BAND = new Float64Array(3 * 64);
+    let ERDBAU_MARKE = new Uint32Array(256);
+    let erdbauFrage = 0;
+    function erdbauFuss(p, x, z) {
+        if (p.platte) {
+            const dx = x - p.cx;
+            const dz = z - p.cz;
+            const u = Math.abs(dx * p.c - dz * p.s) - p.ex;
+            const v = Math.abs(dx * p.s + dz * p.c) - p.ez;
+            ERDBAU_FUSS.d = u > 0 ? (v > 0 ? Math.hypot(u, v) : u) : v > 0 ? v : 0;
+            ERDBAU_FUSS.y = p.y;
+            ERDBAU_FUSS.mitte = 0;
+        } else {
+            let q = p.len2 > 0 ? ((x - p.x0) * p.dx + (z - p.z0) * p.dz) / p.len2 : 0;
+            if (q < 0) q = 0;
+            else if (q > 1) q = 1;
+            const mitte = Math.hypot(x - (p.x0 + p.dx * q), z - (p.z0 + p.dz * q));
+            ERDBAU_FUSS.d = mitte > p.hw ? mitte - p.hw : 0;
+            ERDBAU_FUSS.y = p.y0 + p.dy * q;
+            ERDBAU_FUSS.mitte = mitte;
+        }
+    }
     function erdbauY(E, x, z, h, gang) {
         const Z = ERDBAU.zelleM;
-        const liste = E.zellen.get((Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768));
+        const key = (Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768);
+        const liste = E.zellen.get(key);
         if (gang) gang.flaeche = false;
         if (!liste) return h;
         const R = ERDBAU.reichweiteM;
-        const B = ERDBAU.boeschung;
         let fest = NaN; // die Fläche, auf der der Punkt liegt (der letzte Splat mit d = 0): ihre Höhe ist Gesetz
         let festWeg = -2; // der Weg der Fläche (die Strecken EINES Wegs folgen einander: unter ihnen gilt die nächste Mitte)
         let festMitte = Infinity;
-        for (let k = 0; k < liste.length; k++) {
-            const p = E.splats[liste[k]];
-            if (!p.frei) continue;
-            const dx = x - p.cx;
-            const dz = z - p.cz;
-            if (Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez) return h; // unter der Brücke: der Grund
-        }
-        for (let k = 0; k < liste.length; k++) {
-            const p = E.splats[liste[k]];
-            if (p.frei) continue;
-            let d;
-            let y;
-            let mitte = 0;
-            if (p.platte) {
+        const frei = E.freiZellen.get(key);
+        if (frei)
+            for (let k = 0; k < frei.length; k++) {
+                const p = E.splats[frei[k]];
                 const dx = x - p.cx;
                 const dz = z - p.cz;
-                const u = Math.abs(dx * p.c - dz * p.s) - p.ex;
-                const v = Math.abs(dx * p.s + dz * p.c) - p.ez;
-                d = u > 0 ? (v > 0 ? Math.hypot(u, v) : u) : v > 0 ? v : 0;
-                y = p.y;
-            } else {
-                let q = p.len2 > 0 ? ((x - p.x0) * p.dx + (z - p.z0) * p.dz) / p.len2 : 0;
-                if (q < 0) q = 0;
-                else if (q > 1) q = 1;
-                mitte = Math.hypot(x - (p.x0 + p.dx * q), z - (p.z0 + p.dz * q));
-                d = mitte - p.hw;
-                if (d < 0) d = 0;
-                y = p.y0 + p.dy * q;
+                if (Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez) return h; // unter der Brücke: der Grund
             }
+        const g = E.grenzen.get(key);
+        const h0 = h;
+        if (ERDBAU_MARKE.length < liste.length) ERDBAU_MARKE = new Uint32Array(2 * liste.length);
+        const marke = ++erdbauFrage;
+        const H = ERDBAU_HUELLE;
+        H.h0 = h0;
+        H.lo = -Infinity;
+        H.hi = Infinity;
+        H.n = 0;
+        for (let k = 0; k < liste.length; k++) {
+            if (h0 >= g[2 * k] && h0 <= g[2 * k + 1]) continue; // der Kegel hält h0 in der ganzen Zelle (die Grenze der Normalform)
+            const p = E.splats[liste[k]];
+            if (p.frei) continue;
+            ERDBAU_MARKE[k] = marke;
+            erdbauFuss(p, x, z);
+            const d = ERDBAU_FUSS.d;
+            const y = ERDBAU_FUSS.y;
             if (d > R) continue;
             if (d === 0) {
                 // auf EINEM Weg (dieselbe Weg-Zahl wie die Fläche davor) trägt die Strecke mit der nächsten Mitte — an den Gelenken
                 // überdecken sich die Strecken, und die spätere trüge sonst die Höhe ihres Anfangs (eine Treppe längs des Wegs)
+                const mitte = ERDBAU_FUSS.mitte;
                 if (!p.platte && p.weg >= 0 && p.weg === festWeg) {
                     if (mitte < festMitte) {
                         fest = y;
@@ -2261,12 +3400,90 @@
                 }
                 continue;
             }
-            const b = d * B;
-            if (h > y + b) h = y + b;
-            else if (h < y - b) h = y - b;
+            erdbauBand(d, y);
         }
         if (gang) gang.flaeche = fest === fest;
-        return fest === fest ? fest : h;
+        if (fest === fest) return fest;
+        if (h0 !== h0) return h0; // ohne Natur (die Fläche allein, `erdbauFlaeche`)
+        // Ein übersprungener Splat hält h0, nicht unbedingt die Höhe der Hülle: liegt sie (oder im Widerspruch das Intervall
+        // zwischen min u und max l) außerhalb seiner Grenze, zählt er mit — bis die Hülle steht
+        for (;;) {
+            const a = H.lo <= H.hi ? (h0 < H.lo ? H.lo : h0 > H.hi ? H.hi : h0) : H.hi;
+            const e = H.lo <= H.hi ? a : H.lo;
+            if (a === h0 && e === h0) return h0;
+            const n0 = H.n;
+            for (let k = 0; k < liste.length; k++) {
+                if (ERDBAU_MARKE[k] === marke) continue;
+                if (a >= g[2 * k] && e <= g[2 * k + 1]) continue;
+                const p = E.splats[liste[k]];
+                if (p.frei) continue;
+                ERDBAU_MARKE[k] = marke;
+                erdbauFuss(p, x, z);
+                if (ERDBAU_FUSS.d > R) continue;
+                erdbauBand(ERDBAU_FUSS.d, ERDBAU_FUSS.y);
+            }
+            if (H.n === n0) break;
+        }
+        if (H.lo <= H.hi) return h0 < H.lo ? H.lo : h0 > H.hi ? H.hi : h0;
+        return erdbauRampe(H.n, H.hi, H.lo);
+    }
+    // das Band eines Splats (d > 0, y die Höhe seiner Fläche am Fuß) in die Hülle der Frage (`erdbauY`)
+    const ERDBAU_HUELLE = { h0: 0, lo: 0, hi: 0, n: 0 };
+    function erdbauBand(d, y) {
+        const H = ERDBAU_HUELLE;
+        const R = ERDBAU.reichweiteM;
+        const b = d * ERDBAU.boeschung;
+        const s = (R - d) * ERDBAU.steil;
+        const l = y - b < H.h0 + s ? y - b : H.h0 + s;
+        const u = y + b > H.h0 - s ? y + b : H.h0 - s;
+        if (l > H.lo) H.lo = l;
+        if (u < H.hi) H.hi = u;
+        const n = H.n;
+        if (3 * n + 3 > ERDBAU_BAND.length) {
+            const neu = new Float64Array(2 * ERDBAU_BAND.length);
+            neu.set(ERDBAU_BAND);
+            ERDBAU_BAND = neu;
+        }
+        ERDBAU_BAND[3 * n] = l;
+        ERDBAU_BAND[3 * n + 1] = u;
+        ERDBAU_BAND[3 * n + 2] = (R - d) / (R * d);
+        H.n = n + 1;
+    }
+    // DIE RAMPE im Widerspruch der Bänder (`erdbauY`): die Höhe h in [a, e] (a = min u < e = max l), an der die größte
+    // Übersteilung nach unten, F(h) = max (l − h) · w, der nach oben, G(h) = max (h − u) · w, gleicht — F fällt, G steigt,
+    // die Wurzel ist eindeutig: gehalbiert, dann im bindenden Paar (i, j) genau: h = (l_i · w_i + u_j · w_j) / (w_i + w_j).
+    function erdbauRampe(n, a, e) {
+        const T = ERDBAU_BAND;
+        let unten = a;
+        let oben = e;
+        for (let it = 0; it < 48; it++) {
+            const m = 0.5 * (unten + oben);
+            let F = -Infinity;
+            let G = -Infinity;
+            for (let k = 0; k < n; k++) {
+                const f = (T[3 * k] - m) * T[3 * k + 2];
+                const q = (m - T[3 * k + 1]) * T[3 * k + 2];
+                if (f > F) F = f;
+                if (q > G) G = q;
+            }
+            if (F > G) unten = m;
+            else oben = m;
+        }
+        const m = 0.5 * (unten + oben);
+        let F = -Infinity;
+        let G = -Infinity;
+        let i = 0;
+        let j = 0;
+        for (let k = 0; k < n; k++) {
+            const f = (T[3 * k] - m) * T[3 * k + 2];
+            const q = (m - T[3 * k + 1]) * T[3 * k + 2];
+            if (f > F) (F = f), (i = k);
+            if (q > G) (G = q), (j = k);
+        }
+        const wi = T[3 * i + 2];
+        const wj = T[3 * j + 2];
+        const h = wi + wj > 0 ? (T[3 * i] * wi + T[3 * j + 1] * wj) / (wi + wj) : m;
+        return h >= a && h <= e ? h : m;
     }
     // Die FLÄCHE des Erdbaus an (x, z): die Höhe der Fläche, auf der der Punkt liegt (dieselbe Regel wie `erdbauY`: die letzte
     // gewinnt), oder null abseits jeder Fläche. Leser: der Plan v2 (fachwerk `ortPlan` über ctx.flaeche — Haus und Laterne
@@ -2486,24 +3703,32 @@
     function erdbauWand(L, x, y, z, ny) {
         const E = L.erdbau;
         const Z = ERDBAU.zelleM;
-        const liste = E.zellen.get((Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768));
+        const key = (Math.floor(x / Z) + 32768) * 65536 + (Math.floor(z / Z) + 32768);
+        const liste = E.zellen.get(key);
         if (!liste) return 0;
         const T = ERDBAU.wandM;
         const f = erdbauY(E, x, z, NaN);
         if (f === f && Math.abs(y - f) <= T / 2) return 0;
-        const R = ERDBAU.reichweiteM;
-        const B = ERDBAU.boeschung;
-        let w = 0;
-        for (let k = 0; k < liste.length; k++) {
-            const p = E.splats[liste[k]];
-            let d;
-            let yS;
-            if (p.frei) {
+        const frei = E.freiZellen.get(key);
+        if (frei)
+            for (let k = 0; k < frei.length; k++) {
+                const p = E.splats[frei[k]];
                 const dx = x - p.cx;
                 const dz = z - p.cz;
                 if (Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez) return 0;
-                continue;
             }
+        const R = ERDBAU.reichweiteM;
+        const B = ERDBAU.boeschung;
+        // die Grenze der Normalform mit dem Band der Wand: steht y in ihr um 2 · wandM / ny innen, bleibt e · ny ≤ −2 · wandM
+        const m = ny > 0 ? (2 * T) / ny : Infinity;
+        const grenze = E.grenzen.get(key);
+        let w = 0;
+        for (let k = 0; k < liste.length; k++) {
+            if (y >= grenze[2 * k] + m && y <= grenze[2 * k + 1] - m) continue;
+            const p = E.splats[liste[k]];
+            let d;
+            let yS;
+            if (p.frei) continue;
             if (p.platte) {
                 const dx = x - p.cx;
                 const dz = z - p.cz;
@@ -2721,6 +3946,10 @@
         return {
             hoeheAt: (x, z) => hoehe(L, x, z, true),
             wasserAt: typeof wasserAt === "function" ? wasserAt : (x, z) => hoehe(L, x, z, true) < L.waterLevel,
+            // DIE FLIESSRICHTUNG AM ORT (bruecke-quert): der Lauf des EINEN Fluss-Netzes (`flussAm`: flowX/flowZ, centerness,
+            // breite; null jenseits jeder Krone und ohne Hydrosphäre der Lage) — das Brücken-Etikett des Plans liest, ob seine
+            // Spanne den Lauf quert (fachwerk `ortPlan` → `amUfer`)
+            flussAt: (x, z) => flussAm(L, x, z),
             flaeche: (splats) => {
                 const E = erdbauNormal(splats);
                 return (x, z) => erdbauFlaeche(E, x, z);
@@ -3415,17 +4644,62 @@
     const FELS_CS = Math.cos(FELS.streichen),
         FELS_SN = Math.sin(FELS.streichen),
         FELS_TE = Math.tan(FELS.einfall);
+    // DIE GEOLOGIE DER LAGE (Karte 2 planet.geologie.gebirge#1): die Bank-Fläche s = y + tan(einfall)·h1 + a·sin(k·h1), h1 quer
+    // zum Streichen des Orts (`streichC`/`streichS`, ohne Streichen die Richtung `FELS.streichen`) — ein Faltenzug der Wellenlänge
+    // `FALTUNG.lambda`, dessen Schenkel bis faltung × `FALTUNG.grad` fallen (a·k = tan). Real: Schichten in Falten-Überschiebungs-
+    // Gürteln fallen meist 20–60°, die Tafel-Deckschichten der Kratone < 5° (Ramsay & Huber 1987; Twiss & Moores 2007). Die Heimat
+    // (faltung 0, ohne Streichen) trägt `FELS_GEO_HEIMAT`: dieselbe Fläche wie vorher, bis aufs Bit. Wer keine Lage hat (die
+    // Fels-Gestalten der Foundry, das Gelände-Studio), liest die Heimat; jeder Leser der Welt liest seine Lage.
+    const FALTUNG = Object.freeze({ grad: 60, lambda: 400 });
+    const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0 });
+    const _felsGeoMemo = new WeakMap();
+    function felsGeologie(L) {
+        if (!L || !L.erbgut) throw new Error("felsGeologie: ohne Lage keine Geologie (K10)");
+        let G = _felsGeoMemo.get(L.erbgut);
+        if (G) return G;
+        const P = landformRegler(L);
+        const t0 = L.erbgut.terme && L.erbgut.terme[0];
+        const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
+        const m = Math.hypot(P.streichC, P.streichS);
+        if (!(faltung > 0) && !(m > 0)) G = FELS_GEO_HEIMAT;
+        else {
+            const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
+            const k = TAU / FALTUNG.lambda;
+            G = Object.freeze({
+                te: FELS_TE,
+                cs: Math.cos(fall),
+                sn: Math.sin(fall),
+                amp: Math.tan((faltung * FALTUNG.grad * Math.PI) / 180) / k,
+                k,
+            });
+        }
+        _felsGeoMemo.set(L.erbgut, G);
+        return G;
+    }
+    // Die Bank-Höhe über der Lage (y) an h1 — die Heimat ohne Falte rechnet genau die alte Summe.
+    const bankYO = (o, G, y, h1) => {
+        const s0 = o.add(y, o.mul(G.te, h1));
+        return G.amp === 0 ? s0 : o.add(s0, o.mul(G.amp, o.sin(o.mul(G.k, h1))));
+    };
+    // DAS EINFALLEN an (x, z) der Lage L (rad): die Neigung der Bank-Fläche, |∂s/∂h1| — der Leser der Station (gebirge#1).
+    function felsEinfall(L, x, z) {
+        const G = felsGeologie(L);
+        const h1 = x * G.cs + z * G.sn;
+        return Math.atan(Math.abs(G.te + G.amp * G.k * Math.cos(G.k * h1)));
+    }
     const fz = (a, b, c) => zufall(FELS_SAAT, a, b, c);
     // Trägt ein Netz der Kante `fuss` die Wellenlänge λ? 1 = ganz (fuss ≤ λ/4), 0 = nur ihr Mittel (fuss ≥ λ/2).
     const traegt = (lambda, fuss) => 1 - glatt(0.25 * lambda, 0.5 * lambda, fuss > 0 ? fuss : 0);
     // Die drei Töne eines Felsens aus seinem Grundton (linear): die dunkle Lage und die helle, sandige Bank. Der Grundton
     // liegt im Natur-Band: über `FELS.grundMax` (Leuchtdichte Y) sinken alle drei Töne gemeinsam — mit Bänken, Rinde und
     // Flechte bleibt der Fels ≤ 0,30 (ein heller Sandstein-Ton der Palette war Y 0,33).
-    function felsBasis(basis, dunkel, akzent) {
+    // `erde` (optional, linear): die Erde der Palette (`dirt`, die Heimat) — der Anschnitt des Erdbaus trägt sie (`anschnittErde`)
+    function felsBasis(basis, dunkel, akzent, erde) {
         const Y = 0.2126 * basis[0] + 0.7152 * basis[1] + 0.0722 * basis[2];
         const f = Y > FELS.grundMax ? FELS.grundMax / Y : 1;
         const b = [basis[0] * f, basis[1] * f, basis[2] * f];
         return Object.freeze({
+            erde: erde ? Object.freeze({ dirt: Object.freeze([erde[0], erde[1], erde[2]]) }) : null,
             basis: b,
             dunkel: dunkel ? [dunkel[0] * f, dunkel[1] * f, dunkel[2] * f] : [b[0] * 0.45, b[1] * 0.45, b[2] * 0.45],
             akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * 1.35, b[1] * 1.28, b[2] * 1.18],
@@ -3604,11 +4878,11 @@
     // DIE LAGE IM FELS an (x, y, z) mit der großen Welle `welle` (± 1, Bänke × `fein.welle`): Paket, Bank, die Mächtigkeit der
     // Bank hier und der Abstand zur Fuge unten und oben (m). Die Bank zwischen den Grenzen j − 1 … j + 2 (die Grenzen wandern
     // um weniger als 0,65 Bänke): die oberste darunter, die unterste darüber — wo sich zwei Fugen kreuzen, keilt die Bank aus.
-    function felsLageO(o, x, y, z, welle, aus) {
+    function felsLageO(o, x, y, z, welle, aus, G) {
         const F = FELS;
-        const h1 = o.fest(o.add(o.mul(x, FELS_CS), o.mul(z, FELS_SN))),
-            h2 = o.fest(o.sub(o.mul(z, FELS_CS), o.mul(x, FELS_SN)));
-        const s = o.fest(o.add(o.add(y, o.mul(FELS_TE, h1)), o.mul(o.mul(welle, F.fein.welle), F.bank)));
+        const h1 = o.fest(o.add(o.mul(x, G.cs), o.mul(z, G.sn))),
+            h2 = o.fest(o.sub(o.mul(z, G.cs), o.mul(x, G.sn)));
+        const s = o.fest(o.add(bankYO(o, G, y, h1), o.mul(o.mul(welle, F.fein.welle), F.bank)));
         const p = o.fest(paketAnO(o, s));
         const pa = o.fest(paketGrenzeO(o, p));
         const d = o.fest(paketBankO(o, p));
@@ -3643,7 +4917,7 @@
         aus.oben = o.fest(o.mul(o.sub(hi, u), d));
         return aus;
     }
-    const felsLage = (x, y, z, welle, aus) => felsLageO(ZAHL, x, y, z, welle || 0, aus);
+    const felsLage = (x, y, z, welle, aus, G) => felsLageO(ZAHL, x, y, z, welle || 0, aus, G);
     const _lage = { s: 0, h1: 0, h2: 0, paket: 0, bank: 0, d: 0, dicke: 0, unten: 0, oben: 0 };
     // In der Kluft (0..1, 1 = Mitte): u in Kluft-Abständen, b die halbe Breite.
     const inKluftO = (o, u, b) => o.clamp01(o.sub(1, o.div(o.abs(o.sub(u, o.floor(o.add(u, 0.5)))), b)));
@@ -3683,19 +4957,19 @@
     // Bank relativ zum Grundton). Die große Welle ist DASSELBE Gradienten-Rauschen wie im Vertex (`felsFarbe`, `rausch`) —
     // `felsWelle` an (x, y, z); wer sie schon trägt, reicht sie als `w` (der Shader liest sie EINMAL im Rausch-Atlas, außerhalb
     // der Fels-Funktion: K17-3).
-    function felsWelleO(o, x, y, z) {
+    function felsWelleO(o, x, y, z, G) {
         const F = FELS;
-        const sy = o.add(y, o.mul(FELS_TE, o.add(o.mul(x, FELS_CS), o.mul(z, FELS_SN))));
+        const sy = bankYO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn)));
         return o.mul(F.fein.rausch, o.rausch(o.mul(x, F.fein.xz), o.div(o.mul(sy, F.fein.y), F.bank), o.mul(z, F.fein.xz)));
     }
-    function felsFeinO(o, B, x, y, z, welle) {
+    function felsFeinO(o, B, x, y, z, welle, G) {
         const F = FELS;
         const FM = felsMittelWerte();
         const Yl = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         const aRel = 0.6 * (Yl(B.akzent) / Yl(B.basis) - 1);
         const dRel = 1 - Yl(B.dunkel) / Yl(B.basis);
-        const w = welle === undefined ? felsWelleO(o, x, y, z) : welle;
-        const L = felsLageO(o, x, y, z, w, {});
+        const w = welle === undefined ? felsWelleO(o, x, y, z, G) : welle;
+        const L = felsLageO(o, x, y, z, w, {}, G);
         const K = felsKantenO(o, L, {});
         const hell = o.div(o.add(1, o.mul(F.bankKontrast, o.sub(o.mul(2, fzO(o, L.paket, L.bank, 3)), 1))), FM.hell);
         const akz = o.div(o.add(1, o.mul(aRel, o.sub(1, o.step(F.akzentAnteil, fzO(o, L.paket, L.bank, 5))))), 1 + aRel * FM.akzent);
@@ -3769,7 +5043,7 @@
             he = 0;
         for (let i = 0; i < 64; i++)
             for (let j = 0; j < 64; j++) {
-                const L = felsLage(i * 2.71 + j * 0.37, (i * 64 + j) * 0.0617, j * 1.93 - i * 0.71, 0, _lage);
+                const L = felsLage(i * 2.71 + j * 0.37, (i * 64 + j) * 0.0617, j * 1.93 - i * 0.71, 0, _lage, FELS_GEO_HEIMAT);
                 felsKanten(L, _kanten);
                 ke += _kanten.kehle;
                 ra += _kanten.rand;
@@ -3852,14 +5126,15 @@
         _affinMemo.set(B, A);
         return A;
     }
-    function felsFarbe(B, x, y, z, nx, ny, nz, krumm, himmel, feucht, fuss, out) {
+    function felsFarbe(B, x, y, z, nx, ny, nz, krumm, himmel, feucht, fuss, out, km, G) {
+        if (!G) throw new Error("felsFarbe: die Geologie fehlt (felsGeologie(L) oder FELS_GEO_HEIMAT, K10)");
         const F = FELS;
         const T = traegtSatz(fuss);
-        const sy = y + FELS_TE * (x * FELS_CS + z * FELS_SN);
+        const sy = bankYO(ZAHL, G, y, x * G.cs + z * G.sn);
         let L = null;
         if (T.tb > 0 || T.tf > 0 || T.tj > 0) {
             const w = F.fein.rausch * rauschRaum(x * F.fein.xz, (sy * F.fein.y) / F.bank, z * F.fein.xz);
-            L = felsLage(x, y, z, w, _lage);
+            L = felsLage(x, y, z, w, _lage, G);
         }
         // Bank-Pakete (grob) — ihr Mittel ist 1.
         const m = T.tp > 0 ? 1 + T.tp * F.paketKontrast * (2 * fz(L ? L.paket : paketAn(sy), 11, 0) - 1) : 1;
@@ -3908,11 +5183,10 @@
             r += (F.flechte[0] - r) * wf;
             g += (F.flechte[1] - g) * wf;
             b += (F.flechte[2] - b) * wf;
-            if (fe > 0 && ny > 0.15) {
-                const tm = T.tm;
-                const lm = F.moosLambda;
-                const pm = (tm > 0 ? tm * glatt(0.45, 0.7, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * 0.32;
-                const wm = F.moosDeckung * pm * h * fe * glatt(0.15, 0.7, ny);
+            // das Moos am Sims nach dem EINEN Gesetz der Deckung (`moosDeckung`: Feuchte, Klima `km`, Schatten, Steile)
+            const md = moosDeckung(fe, km > 0 ? km : 0, -nz, ny);
+            if (md > 0) {
+                const wm = F.moosDeckung * moosFleck(x, y, z, T.tm, F.moosLambda) * h * md;
                 r += (F.moos[0] - r) * wm;
                 g += (F.moos[1] - g) * wm;
                 b += (F.moos[2] - b) * wm;
@@ -4005,7 +5279,7 @@
         let s = 0.013;
         let guard = 0;
         while (dicken.length < 2000 && guard++ < 20000) {
-            const L = felsLage(0, s, 0, 0, _lage);
+            const L = felsLage(0, s, 0, 0, _lage, FELS_GEO_HEIMAT);
             if (L.dicke > 1e-3) dicken.push(L.dicke);
             s += L.oben + 1e-4;
         }
@@ -4076,16 +5350,146 @@
         const fe = o && o.feucht != null ? o.feucht : 0.3;
         const tmp = [0, 0, 0];
         for (let i = 0; i < n; i++) {
-            felsFarbe(B, P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], K[i], him, fe, fuss, tmp);
+            felsFarbe(B, P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], K[i], him, fe, fuss, tmp, 0, FELS_GEO_HEIMAT);
             C[3 * i] = tmp[0];
             C[3 * i + 1] = tmp[1];
             C[3 * i + 2] = tmp[2];
         }
         return C;
     }
+    // DIE DECKUNG DES MOOSES (karte2.planet.relief.boden#1) — EIN Gesetz für Fels und Erde: Moos wächst, wo Wasser bleibt.
+    // Das Wasser des Orts ist die Feuchte des Bodens `fe` (die Hydrosphäre, Wirt `_feuchteAt`) ODER das Klima: der Index der
+    // Trockenheit nach de Martonne (1926) I = P / (T + 10) (P Niederschlag mm/a, T Jahresmittel °C) — unter 20 halbtrocken, über
+    // 55 extrem feucht (`MOOS.martonne`, die Heimat 547,5 mm bei 7 °C: I = 32). Der Schatten hält das Wasser: der Nordhang
+    // (Norden = −z, die Fläche schaut nach `nord` = max(0, −n_z)) verdunstet weniger, der Anteil des Klimas steigt dort bis aufs
+    // Doppelte (`MOOS.schatten`: voll ab n_z −0,5). Die wirksame Nässe m = 1 − (1 − fe)·(1 − k·(½ + ½·Schatten)); das Moos deckt
+    // glatt von `nass[0]` bis `nass[1]` und nur, wo die Fläche liegt (`glatt(0,15, 0,7, ny)`, die Steile des Felsen-Simses).
+    // `moosKlima(L)` → k ∈ [0, 1] des Orts (vor der Zeit der Landpflanzen und im Dauer-Frost 0: `wuchs.oase`).
+    // Leser: `felsFarbe` (das Moos am Sims), `felsStoff` (das Moos der Erde je Vertex) und `felsStoffPunkt` (am Punkt).
+    const MOOS = Object.freeze({
+        martonne: Object.freeze([20, 55]),
+        schatten: 0.5,
+        nass: Object.freeze([0.35, 0.8]),
+        gitter: 5.4, // m: die Feuchte der Erde je Chunk auf diesem Gitter (wie der Schutt, `FELS_STOFF.netz.schuttGitter`)
+        // m: der Teppich der Erde — das Netz der Nähe (Kante 1,8 m) trägt erst Flecken ab 2 × 1,8 m halber Welle (`traegt`): der Fleck
+        // des Simses (`FELS.moosLambda` 3,4 m) läge auf der Erde nur als sein Mittel, ein grüner Schleier statt Polstern
+        lambda: 8,
+        gitterMax: 12, // Punkte je Achse höchstens (die groben Stufen)
+    });
+    function moosKlima(L) {
+        const O = ortDer(L);
+        const K = O.klimaHeute;
+        const t = (K.sommer + K.winter) / 2 + 10;
+        const I = K.niederschlagMm / (t > 1 ? t : 1);
+        return glatt(MOOS.martonne[0], MOOS.martonne[1], I) * (O.wuchs ? O.wuchs.oase : 1);
+    }
+    // DIE FARBE DER ERDE NACH DEM KLIMA DES ORTS (karte2.planet.relief.boden#1) — die Erde (`dirt`, die einzige nackte Boden-Klasse der
+    // Palette: `mead`/`wet` sind Wiesen-Grund, der kahle heiße Trockenort trägt `wueste`) ist nie eine Konstante, sie ist das Klima:
+    //   HUMUS   Jenny (1930, Missouri AES Res. Bull. 152; 1941 „Factors of Soil Formation“): der organische Stoff (N) des Oberbodens
+    //           steigt je 10 °C kühlerem Jahresmittel auf das 2- bis 3-Fache (`humusJe10K` 2,5) und mit dem Niederschlag (gesättigt,
+    //           `humusP` 500 mm). h = 2,5^(−T/10)·(1 − e^(−P/500)); die Heimat (7 °C, 547,5 mm) h₀ = 0,350. Der Humus dunkelt: die
+    //           Albedo ∝ (1 + k)/(1 + k·h/h₀) (k 1: der Munsell-Wert 3 der Heimat-Erde 10YR 3/2 steigt im heißen Trockenort zur 5–6
+    //           der Steppenböden, fällt im kalten Nassen zur 2 der Moorerde; geklemmt [0,5, 2,2]).
+    //   RÖTE    Schwertmann, Murad & Schulze (1982, Geoderma 27:209): der Hämatit (2,5YR) wächst mit der Wärme und fällt mit der
+    //           Nässe zugunsten des Goethits (10YR); die Terra rossa Italiens trägt Hämatit ab 8,4 °C Jahresmittel (Clays Clay Min.,
+    //           MAT 8,4–20,3 °C). r = glatt(8, 20, T)·(1 − ½·glatt(800, 2 000, P)); die Röte färbt mit dem Verhältnis 2,5YR 4/6 :
+    //           10YR 4/4 (`hematit`, linear).
+    // RELATIV zur Heimat (die Heimat ist die Identität, byte-gleich): die Palette des Studios trägt die Heimat-Erde, der Ort skaliert
+    // sie. Leser: der Boden-Stoff (`_bodenFarbeAt`, der Worker `bodenFarbe` mit DIESER Funktion); die Wege und der Acker
+    // (stamm/siedlung-wege.js) lesen sie noch nicht (OFFEN, eigener Stempel).
+    const ERDE_KLIMA = Object.freeze({
+        humusJe10K: 2.5,
+        humusP: 500,
+        k: 1,
+        hell: Object.freeze([0.5, 2.2]),
+        rot: Object.freeze([8, 20]),
+        rotNass: Object.freeze([800, 2000]),
+        hematit: Object.freeze([1.45, 0.75, 0.82]),
+        // DER UNTERBODEN (der Anschnitt): der Bw-Horizont der Braunerde unter dem Oberboden (FAO, Guidelines for Soil Description
+        // 2006: Ah 10YR 2/2–3/3, Bw 10YR 4/4–5/6) — der Unterboden der Heimat IST 10YR 4/4 (sRGB ≈ 118/92/58, Y 0,12 nach ASTM D1535),
+        // linear gegen die Erde der Palette (`dirt` 0x5c4a33): [1,693, 1,563, 1,278]; die Erde der Wiesen-Wache bleibt nicht-grün
+        unterboden: Object.freeze([1.693, 1.563, 1.278]),
+    });
+    function erdKlima(K) {
+        const T = (K.sommer + K.winter) / 2;
+        const P = K.niederschlagMm > 0 ? K.niederschlagMm : 0;
+        const E = ERDE_KLIMA;
+        return {
+            humus: Math.pow(E.humusJe10K, -T / 10) * (1 - Math.exp(-P / E.humusP)),
+            rot: glatt(E.rot[0], E.rot[1], T) * (1 - 0.5 * glatt(E.rotNass[0], E.rotNass[1], P)),
+        };
+    }
+    const ERDE_JE = new WeakMap();
+    function ortErde(P, L) {
+        const O = ortDer(L);
+        let je = ERDE_JE.get(O);
+        if (!je) ERDE_JE.set(O, (je = new WeakMap()));
+        let aus = je.get(P);
+        if (aus) return aus;
+        const E = ERDE_KLIMA;
+        const h = erdKlima(O.klimaHeute);
+        const h0 = ORT_HEIMAT_ERDE || (ORT_HEIMAT_ERDE = erdKlima(ortGesetz(null).klimaHeute));
+        if (h.humus === h0.humus && h.rot === h0.rot) aus = P;
+        else {
+            let a = (1 + E.k) / (1 + (E.k * h.humus) / h0.humus);
+            a = a < E.hell[0] ? E.hell[0] : a > E.hell[1] ? E.hell[1] : a;
+            const d = P.dirt;
+            const f = [0, 1, 2].map(
+                (c) => (a * (1 + (E.hematit[c] - 1) * h.rot)) / (1 + (E.hematit[c] - 1) * h0.rot)
+            );
+            const o = {};
+            for (const k of Object.keys(P)) o[k] = P[k];
+            o.dirt = Object.freeze([d[0] * f[0], d[1] * f[1], d[2] * f[2]]);
+            aus = Object.freeze(o);
+        }
+        je.set(P, aus);
+        return aus;
+    }
+    let ORT_HEIMAT_ERDE = null;
+    // DIE ERDE AM ANSCHNITT (boden#1): der Unterboden des Orts — die Erde in der Farbe seines Klimas (`ortErde` über der Erde des
+    // Grundtons `B.erde`) × `ERDE_KLIMA.unterboden`. Leser: `felsStoff` und `felsStoffPunkt` (die Wand des Erdbaus). Ohne die Erde
+    // im Grundton bricht der Anschnitt laut (`felsBasis(…, erde)`).
+    const ANSCHNITT_JE = new WeakMap();
+    function anschnittErde(B, L) {
+        if (!B.erde) throw new Error("anschnittErde: der Grundton trägt keine Erde (`felsBasis(basis, dunkel, akzent, erde)`)");
+        const P = ortErde(B.erde, L);
+        let e = ANSCHNITT_JE.get(P);
+        if (!e) {
+            const U = ERDE_KLIMA.unterboden;
+            e = Object.freeze([P.dirt[0] * U[0], P.dirt[1] * U[1], P.dirt[2] * U[2]]);
+            ANSCHNITT_JE.set(P, e);
+        }
+        return e;
+    }
+    function moosDeckung(fe, km, nord, ny) {
+        if (!(ny > 0.15)) return 0;
+        const s = nord > 0 ? glatt(0, MOOS.schatten, nord) : 0;
+        const f = fe > 0 ? (fe < 1 ? fe : 1) : 0;
+        const m = 1 - (1 - f) * (1 - km * (0.5 + 0.5 * s));
+        return glatt(MOOS.nass[0], MOOS.nass[1], m) * glatt(0.15, 0.7, ny);
+    }
+    // Der Fleck des Mooses (λ `lm`: der Sims `FELS.moosLambda`, die Erde `MOOS.lambda`): wo das Netz ihn trägt (`tm`), sonst sein
+    // Mittel — Fels und Erde teilen die Form. DAS MITTEL IST DAS MITTEL SEINES GESETZES (`moosFleckMittel`): der Erwartungswert von
+    // glatt(0,45, 0,7, wert3) an 65 536 gestreuten Punkten des Rauschens (die Folge R3), einmal gerechnet am selben
+    // Hash — nie eine Zahl daneben. Bis 28.11. stand 0,32 fest, das Gesetz trägt 0,358 (eine Million Punkte, ± 0,0004): die Masche,
+    // die den Fleck nicht trägt, lag 11 % unter der Nähe. Ein Gitter mit festen Schritten traf 0,367 (es tastet das Rauschen in
+    // Mustern); die Linse gate:hoehlen-sicht (q) misst das Fern-Mittel gegen das Nah-Mittel an 16 384 Punkten je λ.
+    let MOOS_FLECK_MITTEL = 0;
+    function moosFleckMittel() {
+        if (MOOS_FLECK_MITTEL > 0) return MOOS_FLECK_MITTEL;
+        // die Folge R3 (Roberts 2018: k · (1/φ₃, 1/φ₃², 1/φ₃³) mod 1, φ₃ die Plastik-Zahl) — gestreut ohne Gitter, ohne Generator
+        const p = 1.2207440846057596;
+        let s = 0;
+        for (let k = 0; k < 65536; k++)
+            s += glatt(0.45, 0.7, wert3(((0.5 + k / p) % 1) * 4096, ((0.5 + k / (p * p)) % 1) * 64, ((0.5 + k / (p * p * p)) % 1) * 4096, FELS_SAAT ^ 0xa3));
+        return (MOOS_FLECK_MITTEL = s / 65536);
+    }
+    function moosFleck(x, y, z, tm, lm) {
+        return (tm > 0 ? tm * glatt(0.45, 0.7, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * moosFleckMittel();
+    }
     // Das Mittel des Stoffs (die Ferne, wo kein Netz eine Bank trägt): ein senkrechter Fels unter dem Himmel.
     function felsMittel(B, feucht) {
-        return felsFarbe(B, 0, 0, 0, 0, 0, 1, 0, 1, feucht != null ? feucht : 0.3, 1e9, [0, 0, 0]);
+        return felsFarbe(B, 0, 0, 0, 0, 0, 1, 0, 1, feucht != null ? feucht : 0.3, 1e9, [0, 0, 0], 0, FELS_GEO_HEIMAT);
     }
 
     // DAS ZIEL DER GRÖBEREN STUFE (K51-2, der Geomorph der Boden-Stufen nach dem CDLOD-Prinzip): je Vertex des feinen Netzes
@@ -5379,6 +6783,7 @@
     // feuchte(x, z, y) die Feuchte des Wirts. → { schutt: Float32Array(n) (das Gewicht des Schutts, der Detail-Term legt sein
     // Korn auf), feuchte (womit das Moos gerechnet wurde; undefined ohne Fels) }.
     function felsStoff(L, B, o, P, N, I, H, C, n, feuchte) {
+        const G = felsGeologie(L);
         const SW = new Float32Array(n);
         let gx0 = Infinity,
             gx1 = -Infinity,
@@ -5421,6 +6826,34 @@
                     const b = Gw[(iv + 1) * nx + iu] + (Gw[(iv + 1) * nx + iu + 1] - Gw[(iv + 1) * nx + iu]) * fu;
                     SW[i] = a + (b - a) * fv;
                 }
+            // DER SCHUTT-FÄCHER UNTER DER WAND (`schuttFaecher`): auf dem Gitter des Fächers (höchstens `gitterMax`² Punkte), bilinear,
+            // nur auf Vertices steiler als `schuttKandidat` (wie der Punkt) — der Schutt der Natur ist das größere aus Hang und Fächer
+            const F = SCHUTT_FAECHER;
+            const fx = Math.min(F.gitterMax, Math.max(2, Math.ceil((gx1 - gx0) / F.gitter) + 1));
+            const fz = Math.min(F.gitterMax, Math.max(2, Math.ceil((gz1 - gz0) / F.gitter) + 1));
+            const fdx = (gx1 - gx0) / (fx - 1) || 1;
+            const fdz = (gz1 - gz0) / (fz - 1) || 1;
+            const Gf = new Float32Array(fx * fz);
+            let jeder = 0;
+            for (let j = 0; j < fz; j++)
+                for (let i = 0; i < fx; i++)
+                    if ((Gf[j * fx + i] = schuttFaecher(L, gx0 + i * fdx, gz0 + j * fdz)) > 0) jeder++;
+            if (jeder)
+                for (let i = 0; i < n; i++) {
+                    if (1 - N[3 * i + 1] < o.schuttKandidat || (H && H[i] < 1)) continue;
+                    let u = (P[3 * i] - gx0) / fdx,
+                        v = (P[3 * i + 2] - gz0) / fdz;
+                    u = u < 0 ? 0 : u > fx - 1 ? fx - 1 : u;
+                    v = v < 0 ? 0 : v > fz - 1 ? fz - 1 : v;
+                    const iu = Math.min(fx - 2, Math.floor(u)),
+                        iv = Math.min(fz - 2, Math.floor(v));
+                    const fu = u - iu,
+                        fv = v - iv;
+                    const a = Gf[iv * fx + iu] + (Gf[iv * fx + iu + 1] - Gf[iv * fx + iu]) * fu;
+                    const b = Gf[(iv + 1) * fx + iu] + (Gf[(iv + 1) * fx + iu + 1] - Gf[(iv + 1) * fx + iu]) * fu;
+                    const f = a + (b - a) * fv;
+                    if (f > SW[i]) SW[i] = f;
+                }
         }
         // DIE WAND DES ERDBAUS (K66): der Vertex unter dem Himmel, steiler als `schuttKandidat`, trägt an der Wand des Erdbaus
         // (`erdbauWand`: Böschung, Kante zwischen zwei Flächen, Absatz an der Reichweite) den Schutt — die Stufe des Dorfs liest
@@ -5434,8 +6867,14 @@
                 if (1 - N[3 * i + 1] < o.schuttKandidat || (H && H[i] < 1)) continue;
                 EW[i] = erdbauWand(L, P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i + 1]);
             }
+        // DAS MOOS DER ERDE (boden#1, `moosDeckung`): je Vertex unter dem Himmel, die Feuchte auf dem Gitter `MOOS.gitter` (bilinear,
+        // wie der Schutthang), der Schatten aus der Normale, der Fleck wie am Sims — vor dem Fels: wo Fels und Schutt liegen, deckt
+        // ihr Gewicht die Erde und ihr Moos.
+        const km = moosKlima(L);
+        const moos = moosErde(L, P, N, H, C, n, feuchte, km, o.fuss);
         const W = new Float32Array(n);
         const KM = new Uint8Array(n);
+        let EA = null;
         let jeder = 0;
         let kante = 0;
         let sx = 0,
@@ -5443,9 +6882,16 @@
             sz = 0,
             sn = 0;
         for (let i = 0; i < n; i++) {
-            const wr = felsSteile(o, 1 - N[3 * i + 1]);
-            const ws = felsSchutt(o, wr, EW ? EW[i] : 0, SW[i]);
+            const st = 1 - N[3 * i + 1];
+            const wr = felsSteile(o, st);
+            const hs = H && H[i] < 1 ? 0 : hangSchutt(P[3 * i], P[3 * i + 2], st);
+            const ew = EW ? EW[i] : 0;
+            const ws = felsSchutt(o, wr, ew, SW[i], hs);
+            const ea = ew > 0 ? felsAnschnitt(o, wr, ew, SW[i], hs) : 0;
+            // `aSchutt` bleibt das Gewicht des Stoffs (K66: die Wand trägt ihn ≥ 0,5, die Wiese wächst dort nicht); die FARBE des
+            // Anschnitts ist Erde (`EA`), sein Korn die Scholle
             SW[i] = ws;
+            if (ea > 0) (EA || (EA = new Float32Array(n)))[i] = ea;
             const w = Math.max(H ? 1 - H[i] : 0, wr + ws);
             if (!(w > 0)) continue;
             W[i] = w;
@@ -5461,21 +6907,85 @@
                 sn++;
             }
         }
-        if (!jeder) return { schutt: SW, feuchte: undefined };
+        if (!jeder) return { schutt: SW, feuchte: undefined, moos };
         const K = kante ? felsKruemmung(P, N, I, n, null, KM) : null;
         const fe = sn ? feuchte(sx / sn, sz / sn, sy / sn) : 0;
         const t = [0, 0, 0];
+        const E = EA ? anschnittErde(B, L) : null;
         for (let i = 0; i < n; i++) {
             const w = W[i];
             if (!(w > 0)) continue;
             const h = H ? H[i] : 1;
             const kr = K && KM[i] ? K[i] : 0;
-            felsFarbe(B, P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], kr, h, h > 0 ? fe : 0, o.fuss, t);
+            felsFarbe(B, P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], kr, h, h > 0 ? fe : 0, o.fuss, t, km, G);
             C[3 * i] += (t[0] - C[3 * i]) * w;
             C[3 * i + 1] += (t[1] - C[3 * i + 1]) * w;
             C[3 * i + 2] += (t[2] - C[3 * i + 2]) * w;
+            // der Anschnitt: sein Anteil am Stoff ist Erde statt Fels (C·(1 − w) + Fels·(w − e) + Erde·e)
+            const e = EA ? EA[i] : 0;
+            if (e > 0) {
+                C[3 * i] += (E[0] - t[0]) * e;
+                C[3 * i + 1] += (E[1] - t[1]) * e;
+                C[3 * i + 2] += (E[2] - t[2]) * e;
+            }
         }
-        return { schutt: SW, feuchte: fe };
+        return { schutt: SW, feuchte: fe, moos };
+    }
+    // Das Moos der Erde eines Netzes (aus `felsStoff`): C ← Moos nach `moosDeckung` je Vertex unter dem Himmel (H ≥ 1). Die Feuchte
+    // liest `feuchte(x, z, y)` auf dem Gitter über den Vertices (höchstens `MOOS.gitterMax`² Rufe), bilinear. → die Zahl der Vertices
+    // mit Moos.
+    function moosErde(L, P, N, H, C, n, feuchte, km, fuss) {
+        let x0 = Infinity,
+            x1 = -Infinity,
+            z0 = Infinity,
+            z1 = -Infinity;
+        for (let i = 0; i < n; i++) {
+            if ((H && H[i] < 1) || !(N[3 * i + 1] > 0.15)) continue;
+            const x = P[3 * i],
+                z = P[3 * i + 2];
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (z < z0) z0 = z;
+            if (z > z1) z1 = z;
+        }
+        if (!(x1 >= x0)) return 0;
+        const nx = Math.min(MOOS.gitterMax, Math.max(2, Math.ceil((x1 - x0) / MOOS.gitter) + 1));
+        const nz = Math.min(MOOS.gitterMax, Math.max(2, Math.ceil((z1 - z0) / MOOS.gitter) + 1));
+        const dx = (x1 - x0) / (nx - 1) || 1;
+        const dz = (z1 - z0) / (nz - 1) || 1;
+        const F = new Float32Array(nx * nz);
+        for (let j = 0; j < nz; j++)
+            for (let i = 0; i < nx; i++) {
+                const gx = x0 + i * dx,
+                    gz = z0 + j * dz;
+                const f = feuchte(gx, gz, hoehe(L, gx, gz, false));
+                F[j * nx + i] = f > 0 ? f : 0;
+            }
+        const tm = traegt(MOOS.lambda, fuss);
+        const M = FELS.moos;
+        let zahl = 0;
+        for (let i = 0; i < n; i++) {
+            const ny = N[3 * i + 1];
+            if ((H && H[i] < 1) || !(ny > 0.15)) continue;
+            let u = (P[3 * i] - x0) / dx,
+                v = (P[3 * i + 2] - z0) / dz;
+            u = u < 0 ? 0 : u > nx - 1 ? nx - 1 : u;
+            v = v < 0 ? 0 : v > nz - 1 ? nz - 1 : v;
+            const iu = Math.min(nx - 2, Math.floor(u)),
+                iv = Math.min(nz - 2, Math.floor(v));
+            const fu = u - iu,
+                fv = v - iv;
+            const a = F[iv * nx + iu] + (F[iv * nx + iu + 1] - F[iv * nx + iu]) * fu;
+            const b = F[(iv + 1) * nx + iu] + (F[(iv + 1) * nx + iu + 1] - F[(iv + 1) * nx + iu]) * fu;
+            const md = moosDeckung(a + (b - a) * fv, km, -N[3 * i + 2], ny);
+            if (!(md > 0)) continue;
+            const wm = FELS.moosDeckung * moosFleck(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda) * md;
+            C[3 * i] += (M[0] - C[3 * i]) * wm;
+            C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;
+            C[3 * i + 2] += (M[2] - C[3 * i + 2]) * wm;
+            zahl++;
+        }
+        return zahl;
     }
     // Das Gewicht des Felsens aus der Steile st (1 − ny): voll ab `rockHi`, 0 bis `rockLo` (der Fels-Stoff je Vertex und am Punkt).
     function felsSteile(o, st) {
@@ -5483,10 +6993,103 @@
         t = t < 0 ? 0 : t > 1 ? 1 : t;
         return t * t * (3 - 2 * t);
     }
-    // … und der Schutt unter ihm: die Wand des Erdbaus ew (voll) oder der Schutthang sw des Schicht-Gesetzes (× `schutt`), je
-    // das größere, wo der Fels ihn nicht deckt.
-    function felsSchutt(o, wr, ew, sw) {
-        return (ew > o.schutt * sw ? ew : o.schutt * sw) * (1 - wr);
+    // DER SCHUTT AM STEILEN (karte2.planet.relief.boden#1): wo der Hang die Erde nicht mehr hält, liegt der Schutt frei — unter
+    // 30° ist der Fels kaum entblößt, darüber steigt der entblößte Anteil steil mit der Neigung, und Schutt-Keile im Schüttwinkel
+    // halten die häufigste Neigung nahe 37° (DiBiase, Heimsath & Whipple 2012, ESPL 37:855, der Index der Entblößung geeicht an
+    // Panorama-Fotos von 500 km² LiDAR der San Gabriel Mountains; der Schüttwinkel des Gerölls 35 … 40°, Statham 1976). Der
+    // Anteil `hangSchuttAnteil(st)` der Fläche bei der Steile st (1 − ny) ist 0 bis `ab`° und 1 ab `voll`°, dazwischen glatt;
+    // jenseits von `rockLo` trägt ihn der Fels (`felsSteile`). Er liegt in FLECKEN, nie als grauer Schleier: `hangSchutt(x, z, st)`
+    // ist 1, wo das Rauschen der Kante `lambda` m unter seinem Quantil des Anteils liegt (das Quantil aus der Verteilung des
+    // Rauschens selbst, beim Laden aus `HANG_SCHUTT.proben` Proben gezogen) — das Mittel der Flecken IST der Anteil.
+    const HANG_SCHUTT = Object.freeze({ ab: 30, voll: 50, lambda: 9, oktave: 0.35, rand: 0.03, proben: 4096 });
+    const HANG_SCHUTT_ST = Object.freeze([
+        1 - Math.cos((HANG_SCHUTT.ab * Math.PI) / 180),
+        1 - Math.cos((HANG_SCHUTT.voll * Math.PI) / 180),
+    ]);
+    const HANG_SCHUTT_SAAT = saatHash("hang-schutt");
+    function hangSchuttRausch(x, z) {
+        const l = HANG_SCHUTT.lambda,
+            l2 = l / 2.7;
+        return (
+            (1 - HANG_SCHUTT.oktave) * wert3(x / l, 0.5, z / l, HANG_SCHUTT_SAAT) +
+            HANG_SCHUTT.oktave * wert3(x / l2, 7.5, z / l2, HANG_SCHUTT_SAAT ^ 0x2f)
+        );
+    }
+    const HANG_SCHUTT_Q = (() => {
+        const v = new Float64Array(HANG_SCHUTT.proben);
+        for (let i = 0; i < v.length; i++)
+            v[i] = hangSchuttRausch(
+                zufall(HANG_SCHUTT_SAAT, i, 1, 0) * 4096 - 2048,
+                zufall(HANG_SCHUTT_SAAT, i, 2, 0) * 4096 - 2048
+            );
+        v.sort();
+        const Q = new Float64Array(65);
+        for (let k = 0; k <= 64; k++) Q[k] = v[Math.round((k / 64) * (v.length - 1))];
+        return Q;
+    })();
+    function hangSchuttAnteil(st) {
+        return glatt(HANG_SCHUTT_ST[0], HANG_SCHUTT_ST[1], st);
+    }
+    function hangSchutt(x, z, st) {
+        if (!(st > HANG_SCHUTT_ST[0])) return 0;
+        const p = hangSchuttAnteil(st);
+        if (p >= 1) return 1;
+        const u = p * 64,
+            k = Math.min(63, Math.floor(u));
+        const q = HANG_SCHUTT_Q[k] + (HANG_SCHUTT_Q[k + 1] - HANG_SCHUTT_Q[k]) * (u - k);
+        return 1 - glatt(q - HANG_SCHUTT.rand, q + HANG_SCHUTT.rand, hangSchuttRausch(x, z));
+    }
+    // DER SCHUTT-FÄCHER UNTER DER WAND (boden#1): was die Wand verliert, liegt unter ihr — der Schutt rollt von der Wand hangab,
+    // bis die Linie von ihrer Krone den Schattenwinkel unterschreitet: Evans & Hungr (1993, Can. Geotech. J. 30:620) messen an
+    // 16 Steinschlag-Hängen den Schattenwinkel (Fuß der Wand → Ende des Schutts) 27,5° im Mittel, 22° am weitesten. Die Wand ist der
+    // Hang, an dem der Schutt voll liegt (`HANG_SCHUTT.voll` 50°, über einen Schritt von 2 m mit Detail gemessen — die Heimat trägt
+    // im Höhenfeld keine Fels-Wand über 55°, `felsSteile`); der Fächer ist 1, wo ein Punkt der Wand bergauf (Richtung des Gefälles,
+    // bis `reichweite` m) über `schatten` ± `rand` Grad über dem Punkt steht. Leser: `felsStoff` (das Gitter der Wand, gedeckelt
+    // `gitterMax`² Punkte, nur auf Vertices steiler als `schuttKandidat`) und `felsStoffPunkt` (dieselbe Schwelle) — der Fächer
+    // geht in den Schutt der Natur ein (`felsSchutt` `sw`, × `schutt` wie der Schutthang).
+    // `reichweite`: der Schatten einer Wand der Höhe H reicht H / tan 27,5° = 1,9 H vor ihren Fuß — 20 m für die Wände der Heimat
+    // (2,4 … 9,9 m hoch, die Sonde vom 27.11. an 2 700 Punkten); `gitter`: der Fächer ist breiter als 10 m (die Kosten: 13 Höhen
+    // je Punkt, ≈ 35 µs; höchstens `gitterMax`² Punkte je Netz)
+    const SCHUTT_FAECHER = Object.freeze({ schatten: 27.5, rand: 2, schritt: 2, reichweite: 20, gitter: 10.8, gitterMax: 8 });
+    const _SF_WAND = Math.tan((HANG_SCHUTT.voll * Math.PI) / 180);
+    const _SF_T0 = Math.tan(((SCHUTT_FAECHER.schatten - SCHUTT_FAECHER.rand) * Math.PI) / 180);
+    const _SF_T1 = Math.tan(((SCHUTT_FAECHER.schatten + SCHUTT_FAECHER.rand) * Math.PI) / 180);
+    function schuttFaecher(L, x, z) {
+        const gx = (hoehe(L, x + 1, z, true) - hoehe(L, x - 1, z, true)) / 2;
+        const gz = (hoehe(L, x, z + 1, true) - hoehe(L, x, z - 1, true)) / 2;
+        const g = Math.hypot(gx, gz);
+        if (!(g > 0.02)) return 0;
+        const ux = gx / g,
+            uz = gz / g,
+            S = SCHUTT_FAECHER.schritt;
+        const h0 = hoehe(L, x, z, true);
+        let hp = h0,
+            wand = false,
+            best = 0;
+        for (let k = 1, n = Math.round(SCHUTT_FAECHER.reichweite / S); k <= n; k++) {
+            const h = hoehe(L, x + ux * k * S, z + uz * k * S, true);
+            if ((h - hp) / S >= _SF_WAND) wand = true;
+            if (wand) {
+                const a = (h - h0) / (k * S);
+                if (a > best) best = a;
+            }
+            hp = h;
+        }
+        return wand ? glatt(_SF_T0, _SF_T1, best) : 0;
+    }
+    // … und der Schutt unter ihm: die Wand des Erdbaus ew (voll), der Schutthang sw des Schicht-Gesetzes oder der Schutt am
+    // Steilen hs (`hangSchutt`, beide × `schutt`), je das größere, wo der Fels ihn nicht deckt.
+    function felsSchutt(o, wr, ew, sw, hs) {
+        const s = o.schutt * (hs > sw ? hs : sw);
+        return (ew > s ? ew : s) * (1 - wr);
+    }
+    // DER ANSCHNITT IST ERDE (boden#1): der Teil des Schutts aus `felsSchutt`, den die Wand des Erdbaus über den Schutt der Natur
+    // hinaus trägt — die Böschung ist loser Boden im Schüttwinkel (`ERDBAU.boeschung`), ihr Anschnitt zeigt den Unterboden
+    // (`anschnittErde`), nie den Fels. Wo die Natur selbst Schutt trägt (Schutthang, der Schutt des Steilen), bleibt er Schutt.
+    // Bis boden#1 trug die Wand den Fels-Schutt (K66: grau wie Stein, gegen die Flecken der Wiese).
+    function felsAnschnitt(o, wr, ew, sw, hs) {
+        const s = o.schutt * (hs > sw ? hs : sw);
+        return ew > s ? (ew - s) * (1 - wr) : 0;
     }
     // DER FELS-STOFF AM PUNKT (w28-pop-treue): derselbe Stoff wie `felsStoff` für EINEN Punkt der obersten Fläche (unter dem
     // Himmel, H = 1) — für den Leser, der das Gesetz an der Welt fragt statt an einem Netz (Stamm `_bodenGruenAt`: der Wurf der
@@ -5496,20 +7099,66 @@
     // der Kante fehlt, sie hellt nur Fels auf, nie Wiese). Die Wand des Erdbaus fragt er wie der Vertex nur steiler als
     // `schuttKandidat`. L die Lage · B `felsBasis` · o wie `felsStoff` · (x, y, z) der Punkt · ny das y seiner Normale ·
     // C [r, g, b] die Säulen-Farbe (wird zum Stoff gemischt) · feuchte(x, z, y) die Feuchte des Wirts → das Gewicht des Stoffs.
+    // DIE FERNE (`fern`, die Naht Nah-Erde ↔ Fern-Mittel: an 17 von 29 Posen der Station, boden#1): derselbe Punkt für den Fern-Ring
+    // (voxel-worker `fernFarbeTeile`), `fern` der Schutthang aus dem Höhen-Ruf des Rufers (`hoehe(…, aus).schutt`, kein zweiter
+    // Ruf) und `o.fuss` die Kante seiner Abtastung — Moos-Fleck und Fels-Ton tragen dort ihr Mittel (`traegt`). Den Fels der Steile
+    // und den Schutt der Kurve legt der Stoff des Rings aus der Steile seiner Masche (stoff-material `_rockW`, `_hangFern`): der
+    // Punkt trägt sie nicht ein zweites Mal (wr = hs = 0). Das Korn des Schutts, das am Chunk der Detail-Term legt
+    // (`_kornFern` × `aSchutt`), trägt die Ferne als sein Mittel (`schuttMittel`) mit dem Gewicht des Schutts.
     const _felsPunkt = [0, 0, 0];
     const _felsPunktAus = {};
-    function felsStoffPunkt(L, B, o, x, y, z, ny, C, feuchte) {
+    function felsStoffPunkt(L, B, o, x, y, z, ny, C, feuchte, aus, nz, fern) {
+        const istFern = typeof fern === "number";
+        if (istFern && !(fern >= 0)) throw new Error("felsStoffPunkt: der Schutthang der Ferne fehlt (" + fern + ")");
         const st = 1 - ny;
-        const wr = felsSteile(o, st);
-        hoehe(L, x, z, false, _felsPunktAus);
-        const sw = _felsPunktAus.schutt > 0 ? _felsPunktAus.schutt : 0;
+        // das Moos der Erde am Punkt (dasselbe Gesetz wie `moosErde` je Vertex; `nz` die Nord-Komponente der Normale, ohne sie flach)
+        const km = moosKlima(L);
+        const fe = feuchte(x, z, y);
+        const md = moosDeckung(fe, km, nz < 0 ? -nz : 0, ny);
+        const wm = md > 0 ? FELS.moosDeckung * moosFleck(x, y, z, traegt(MOOS.lambda, o.fuss), MOOS.lambda) * md : 0;
+        if (wm > 0) {
+            const M = FELS.moos;
+            C[0] += (M[0] - C[0]) * wm;
+            C[1] += (M[1] - C[1]) * wm;
+            C[2] += (M[2] - C[2]) * wm;
+        }
+        const wr = istFern ? 0 : felsSteile(o, st);
+        if (!istFern) hoehe(L, x, z, false, _felsPunktAus);
+        const sh = istFern ? fern : _felsPunktAus.schutt > 0 ? _felsPunktAus.schutt : 0;
+        // der Fächer unter der Wand (`schuttFaecher`), wie am Vertex nur steiler als `schuttKandidat`
+        const sf = st < o.schuttKandidat ? 0 : schuttFaecher(L, x, z);
+        const sw = sf > sh ? sf : sh;
         const ew = L.erdbau && !(st < o.schuttKandidat) ? erdbauWand(L, x, y, z, ny) : 0;
-        const w = wr + felsSchutt(o, wr, ew, sw);
+        const hs = istFern ? 0 : hangSchutt(x, z, st);
+        const ws = felsSchutt(o, wr, ew, sw, hs);
+        const ea = ew > 0 ? felsAnschnitt(o, wr, ew, sw, hs) : 0;
+        const w = wr + ws;
+        // `aus` (optional): was der Punkt trägt — der Fels der Steile und der Schutt (0 … 1, sein Gewicht ÷ `o.schutt`: Schutthang
+        // des Schicht-Gesetzes, Wand des Erdbaus oder Schutt des Steilen, wie der Chunk ihn als `aSchutt` legt)
+        if (aus) {
+            aus.fels = wr;
+            aus.schutt = ws / o.schutt < 1 ? ws / o.schutt : 1;
+            aus.moos = wm * (w < 1 ? 1 - w : 0);
+            aus.anschnitt = ea;
+        }
         if (!(w > 0)) return 0;
-        const t = felsFarbe(B, x, y, z, 0, ny, 0, 0, 1, feuchte(x, z, y), o.fuss, _felsPunkt);
+        const t = felsFarbe(B, x, y, z, 0, ny, nz < 0 ? nz : 0, 0, 1, fe, o.fuss, _felsPunkt, km, felsGeologie(L));
         C[0] += (t[0] - C[0]) * w;
         C[1] += (t[1] - C[1]) * w;
         C[2] += (t[2] - C[2]) * w;
+        if (ea > 0) {
+            const E = anschnittErde(B, L);
+            C[0] += (E[0] - t[0]) * ea;
+            C[1] += (E[1] - t[1]) * ea;
+            C[2] += (E[2] - t[2]) * ea;
+        }
+        if (istFern) {
+            const s = ws / o.schutt;
+            const k = 1 + (schuttMittel() - 1) * (s < 1 ? s : 1);
+            C[0] *= k;
+            C[1] *= k;
+            C[2] *= k;
+        }
         return w;
     }
 
@@ -5751,12 +7400,12 @@
     const ORT_FELDER = Object.freeze({
         klima: Object.freeze(["sommer", "winter", "tagAmp", "sommerPhase", "spendeVerh"]),
         meer: Object.freeze(["waterLevelM"]),
-        wetter: Object.freeze(["regenQuote", "sturmQuote"]),
+        wetter: Object.freeze(["regenQuote", "sturmQuote", "nebelQuote"]),
         wuchs: Object.freeze(["decke", "wald"]),
         eis: Object.freeze(["zeit"]),
     });
     // DIE EIS-ZEIT (Karte 2 planet.kopplung.gegenwart, `eis` der Tafel): 1, wo das Eis des Quartärs den Ort trug (planet-core
-    // `ortEisZeit`: polwärts der Eisgrenze des Planeten in einer der `EIS_ZEITEN`), sonst 0. Die Heimat trägt 0 — ihr Anker liegt
+    // `ortEisZeit`: das Jahresmittel des Orts unter −10 °C in einer der `EIS_ZEITEN`), sonst 0. Die Heimat trägt 0 — ihr Anker liegt
     // nie unter dem Eis (scripts/diag-phyto-tree.cjs fragt den Planeten); am Ziel Heimat + Δ. Leser: der Findling (Stamm
     // `_rockGeologyClass`).
     // DER WUCHS DES ORTS (Reise, Welle 3: Bewuchs und Grund nach Klima) — ein Teil der EINEN Tafel (`ortGesetz(teil).wuchs`): was
@@ -5912,7 +7561,10 @@
         if (teil == null) {
             if (!ORT_HEIMAT) {
                 const klimaHeute = Object.freeze(
-                    Object.assign({}, TEMPERATUR, { spendeMm: PEGEL.spende * 1000 * TEMPERATUR.jahrTage })
+                    Object.assign({}, TEMPERATUR, {
+                        spendeMm: PEGEL.spende * 1000 * TEMPERATUR.jahrTage,
+                        niederschlagMm: NIEDERSCHLAG.heimatMm,
+                    })
                 );
                 ORT_HEIMAT = {
                     kuehlungKJeM: TEMPERATUR.sommer / ((SCHNEE.start + SCHNEE.voll) / 2),
@@ -5959,7 +7611,8 @@
         if (![-1, 0, 1].includes(d.eis.zeit)) nein(`Δ eis.zeit ${d.eis.zeit} (−1, 0 oder 1)`);
         if (!d.wildnis || typeof d.wildnis !== "object") nein("Δ wildnis fehlt");
         for (const id of Object.keys(d.wildnis)) {
-            if (!LANDFORM_REGLER.some((r) => r.id === id)) nein(`Δ des unbekannten Reglers „${id}"`);
+            if (!LANDFORM_REGLER.some((r) => r.id === id) && !ORT_GEOLOGIE.some((r) => r.id === id))
+                nein(`Δ des unbekannten Reglers „${id}"`);
             if (!Number.isFinite(d.wildnis[id])) nein(`Δ wildnis.${id} ist keine Zahl`);
         }
         const H = ortGesetz(null);
@@ -5972,6 +7625,7 @@
                 tagAmp: T.tagAmp + k.tagAmp,
                 sommerPhase: (((T.sommerPhase + k.sommerPhase) % 1) + 1) % 1,
                 spendeMm: T.spendeMm * k.spendeVerh,
+                niederschlagMm: niederschlagAmOrt(d.wetter.regenQuote),
             })
         );
         if (!(klimaHeute.tagAmp >= 0)) nein(`der Tagesgang am Ort ist ${klimaHeute.tagAmp} K`);
@@ -5988,7 +7642,7 @@
                 spendeVerh: k.spendeVerh,
                 schneeBandM: linie(ohneBand) - linie(H),
                 eis: Math.min(1, Math.max(0, H.eis + d.eis.zeit)),
-                wetter: Object.freeze({ regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote }),
+                wetter: Object.freeze({ regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote, nebelQuote: d.wetter.nebelQuote }),
                 wuchs: ortWuchs(klimaHeute, teil.zeitMa, d.wuchs),
                 siedlung: ortSiedlung(teil.zeitMa, ortWuchs(klimaHeute, teil.zeitMa, d.wuchs), false),
                 reglerDelta: Object.freeze(Object.assign({}, d.wildnis)),
@@ -5999,17 +7653,61 @@
         ORT_JE.set(teil, tafel);
         return tafel;
     }
+    // DAS KLIMA DES PLANS (kultur-aus-klima, die EINE Tafel, die der Mensch am Ort liest): aus dem Ort-Gesetz `O` (`ortGesetz(teil)`)
+    // das Tagesmittel des kältesten und des wärmsten Monats am Meer (°C), die Wasser-Spende relativ zur Heimat, der Niederschlag im
+    // Jahr (mm) und der Schneefall am Meer im Mittel des Jahres (mm Wasser je Tag: der Fall des Pegels über seine Frosttage,
+    // `schneeFall`). Die Heimat: −4 / 18 °C, 547,5 mm, 0,42 mm/Tag (102 Frosttage). Leser: der Wirt (`_siedlungKlima`, der Eingang
+    // jedes Plans ohne Wort) und die Linsen, die einen Plan an einem Ort rechnen (gate:settlement Teil R).
+    function ortKlima(O) {
+        if (!O || !O.klimaHeute) throw new Error("gelaende-core ortKlima: kein Ort-Gesetz (`ortGesetz(teil)`)");
+        const k = O.klimaHeute;
+        const L = { waterLevel: 0, ort: O };
+        const W = schneeFall(L, temperaturFeld(L, 0, 0));
+        return {
+            winter: k.winter,
+            sommer: k.sommer,
+            spendeVerh: O.spendeVerh,
+            niederschlagMm: k.niederschlagMm,
+            schneeMmTag: W ? (W.voll * 1000) / k.jahrTage : 0,
+        };
+    }
     // Das Ort-Gesetz der Lage — Pflicht wie ihr Meer: ohne `L.ort` bricht der Leser beim Namen, nie das Klima der Heimat als Ersatz.
     function ortDer(L) {
         const O = L.ort;
         if (!O || !O.klimaHeute) throw new Error("gelaende-core: die Lage trägt kein Ort-Gesetz (`ort`, die Tafel `ortGesetz`)");
         return O;
     }
+    // DIE LANDMARKE FOLGT DER GEOLOGIE (landmarken-geologie): wie dicht eine Fels-Landmarke steht, ist ein Gesetz des Orts, nie ein
+    // Wurf der Streu — je km² aus der Gesteinsklasse (`stil` der Großform: das Tafelland aus harter und weicher Lage, der Sandstein
+    // der Schichtstufe) und dem Klima des Orts (`wuchs.decke`: die Krautschicht aus Niederschlag gegen Verdunstung, trocken = 1 − decke).
+    //   felsbogen  nur im Tafelland: feucht 0,85 je km² (Red River Gorge, USFS, Stand 2026: > 100 Bögen auf 29 000 acres =
+    //              117 km²) bis trocken 6,5 je km² (Arches, NPS, Stand 2026: > 2 000 Bögen auf 76 519 acres = 310 km², die
+    //              dichteste Bogen-Landschaft der Erde)
+    //   felsturm   im Tafelland 3,1 je km² (Sächsische Schweiz: 1 134 freistehende Klettergipfel, Sächsischer Bergsteigerbund,
+    //              Stand 2026, auf 363 km² Naturraum, LfULG), sonst der Tor auf Kuppe und Rücken 0,17 je km² (Dartmoor, DNPA,
+    //              Stand 2026: > 160 Tors auf 954 km²)
+    // Die Glut wirft kein Gesetz des Orts: ein Feuer ohne Menschen ist keine Landmarke (die Feuerstelle ist Bau). → { felsbogen,
+    // felsturm } je km² an (x, z). Leser: die Saat des Wirts (`_landmarkeChunk`) und ihr Richter (scripts/diag-phyto-tree.cjs).
+    const LANDMARKE = Object.freeze({
+        felsbogen: Object.freeze({ feucht: 0.85, trocken: 6.5 }),
+        felsturm: Object.freeze({ tafel: 3.1, sockel: 0.17 }),
+    });
+    function landmarke(L, x, z, aus) {
+        const o = aus || {};
+        const stil = grossformAus(L, x, z).stil;
+        const trocken = 1 - Math.min(1, Math.max(0, ortDer(L).wuchs.decke));
+        const B = LANDMARKE.felsbogen,
+            T = LANDMARKE.felsturm;
+        o.felsbogen = stil * (B.feucht + (B.trocken - B.feucht) * trocken);
+        o.felsturm = stil * T.tafel + (1 - stil) * T.sockel;
+        return o;
+    }
     // DAS ERBGUT DES ORTS (Reise, Schnitt 2): der Wildnis-Term der Heimat (ihre Normalform `heimTerme`, `erbgutNormal`) plus das
     // Δ der Regler des Orts, je Regler geklemmt auf seine Zeile (fehlt er der Heimat: sein def) — EIN Wildnis-Term, die Bühnen-Terme
     // der Heimat (Insel, Rampe, …) stehen an ihren Orten und reisen nicht. Die Geburt der Reise-Welt schreibt es EINMAL in ihr Gesetz
     // (`gesetz.gelaende`): jeder Leser des Erbguts (Wirt, Faden, Netz, Wand, Studio) liest dann die Welt, keiner rechnet Δ nach.
-    function ortErbgut(heimTerme, reglerDelta) {
+    // `gross` (optional): das Feld der Planeten-Höhe des Orts (planet-core `planetGrossFeld`), der Groß-Term der Großform
+    function ortErbgut(heimTerme, reglerDelta, gross) {
         const w = heimTerme && heimTerme[0];
         if (!w || w.art !== "wildnis") throw new Error("ortErbgut: die Heimat trägt keinen Wildnis-Term");
         if (!reglerDelta || typeof reglerDelta !== "object") throw new Error("ortErbgut: das Δ der Regler fehlt");
@@ -6021,6 +7719,17 @@
             const v = dr === undefined ? h : h + dr;
             t[r.id] = Math.min(r.max, Math.max(r.min, v));
         }
+        for (const r of ORT_GEOLOGIE) {
+            const dr = reglerDelta[r.id];
+            if (dr === undefined) {
+                if (w[r.id] !== undefined) t[r.id] = w[r.id];
+                continue;
+            }
+            if (!Number.isFinite(dr)) throw new Error(`ortErbgut: Δ ${r.id} ist keine Zahl`);
+            const v = (w[r.id] !== undefined ? w[r.id] : r.def) + dr;
+            t[r.id] = Math.min(r.max, Math.max(r.min, v));
+        }
+        if (gross !== undefined) t.gross = gross;
         return { terme: [t] };
     }
     function planNormal(roh) {
@@ -6648,6 +8357,7 @@
                         flowZ: B[m].fz,
                         inLake: false,
                         j: laufKlasse(gl.A, weg + B[m].s),
+                        kn: gl.kn === undefined ? NaN : gl.kn,
                     });
                 }
                 lauf += B[B.length - 1].s;
@@ -6933,10 +8643,11 @@
     // Carve-Index für `_hydrosphereCarveAt` + `_hydrosphereLakeAt`: (1) DER KANAL `kanal` — jedes Segment in alle Buckets
     // seiner um die Kanal-Reichweite erweiterten BBox (eine Abfrage liest einen Bucket), gepackt: `seg` je Segment
     // KANAL_FELDER Zahlen (ax az bx bz · hwA hwB · dA dB · sA sB · j: die Lag-Klasse seines Laufs, `pegelHub` — der längste
-    // Lauf eines geteilten Unterlaufs), die Nummern des Buckets k in `idx[ab[k] .. ab[k + 1]]`
+    // Lauf eines geteilten Unterlaufs · kn: der Knoten des Netzes, dessen Glied es trägt, `knotenId` — der Brand seines
+    // Einzugsgebiets, `pegelBrand`; NaN ohne Netz), die Nummern des Buckets k in `idx[ab[k] .. ab[k + 1]]`
     // in der Reihe des Einsortierens — er reist per Transfer, kein Leser klont ihn (Lehre 24); (2) See-Raster
     // `lakeBedCell`, `lakeW`, `lakeNear` (Early-Out). Pure Daten — kein `_terrainDensityAt`, kein Zirkel.
-    const KANAL_FELDER = 11;
+    const KANAL_FELDER = 12;
     function hydroBuildCarveIndex(ctx, H, rivers, lakes) {
         const { dim, originX, originZ, size, waterLevel } = ctx;
         // --- Fluss-Bucket-Grid ---
@@ -6958,7 +8669,7 @@
             if (bj1 >= bucketsDim) bj1 = bucketsDim - 1;
             if (bi1 < bi0 || bj1 < bj0) return; // kein Bucket trägt es (das Segment liegt jenseits der Region)
             const si = zahlen.length / KANAL_FELDER;
-            zahlen.push(seg.ax, seg.az, seg.bx, seg.bz, seg.hwA, seg.hwB, seg.dA, seg.dB, seg.sA, seg.sB, seg.j);
+            zahlen.push(seg.ax, seg.az, seg.bx, seg.bz, seg.hwA, seg.hwB, seg.dA, seg.dB, seg.sA, seg.sB, seg.j, seg.kn);
             for (let bj = bj0; bj <= bj1; bj++) {
                 for (let bi = bi0; bi <= bi1; bi++) {
                     const k = bj * bucketsDim + bi;
@@ -6998,6 +8709,7 @@
                     sA: a.S,
                     sB: b.S,
                     j: klasse.get(segKey),
+                    kn: a.kn === undefined ? NaN : a.kn,
                 });
             }
         }
@@ -7067,7 +8779,49 @@
                 waterY[idx] = waterLevel;
             }
         }
-        return { waterY, waterKind, waterLauf };
+        return { waterY, waterKind, waterLauf, wattK: hydroWatt(ctx) };
+    }
+
+    // DAS WATT (GEZEIT, karte2.planet.wasser.gezeiten #1): je Zelle die FLUT-SCHWELLE k — das Meer erreicht sie, sobald sein Spiegel
+    // k Stufen der Gezeit (`GEZEIT.stufe`) über dem Ruhe-Spiegel steht: der niedrigste Sattel des Wegs vom Ozean (Priority-Flood in
+    // Eimern der Stufe, 8 Nachbarn wie die Ozean-Maske), bis zum höchsten Hochwasser (`GEZEIT.hoch`). 0: nie (der Ozean selbst, das
+    // Land über dem Hochwasser, die Mulde hinter einem höheren Deich). Jede Schwelle liegt über dem Ruhe-Spiegel (k ≥ 1): ohne Gezeit
+    // flutet keine Zelle (byte-neutral). Leser: `spiegelTeile` (die Schwellen der Zelle und des Rands) über `atlasSpiegel`.
+    function hydroWatt(ctx) {
+        const { dim, surf, isOcean, waterLevel } = ctx;
+        const n = dim * dim;
+        const wattK = new Uint8Array(n);
+        const erreicht = Uint8Array.from(isOcean);
+        let offen = [];
+        for (let idx = 0; idx < n; idx++) if (isOcean[idx]) offen.push(idx);
+        const K = Math.ceil(GEZEIT.hoch / GEZEIT.stufe);
+        for (let k = 1; k <= K && offen.length; k++) {
+            const schwelle = waterLevel + k * GEZEIT.stufe;
+            const stapel = offen;
+            const bleibt = [];
+            while (stapel.length) {
+                const c = stapel.pop();
+                const ci = c % dim;
+                const cj = (c / dim) | 0;
+                let rand = false;
+                for (let dj = -1; dj <= 1; dj++)
+                    for (let di = -1; di <= 1; di++) {
+                        const ni = ci + di;
+                        const nj = cj + dj;
+                        if ((di === 0 && dj === 0) || ni < 0 || nj < 0 || ni >= dim || nj >= dim) continue;
+                        const nb = ni + nj * dim;
+                        if (erreicht[nb]) continue;
+                        if (surf[nb] <= schwelle) {
+                            erreicht[nb] = 1;
+                            wattK[nb] = k;
+                            stapel.push(nb);
+                        } else rand = true;
+                    }
+                if (rand) bleibt.push(c);
+            }
+            offen = bleibt;
+        }
+        return wattK;
     }
 
     // ═══ DIE 3D-DICHTE, DIE EDIT-KARTE UND DER WASSER-SPIEGEL (Karte gelaende-k1k4, Lehre 7: Gesetz statt Spiegel) ═══
@@ -7109,8 +8863,19 @@
     // DIE LAG-KLASSEN AM RECHTECK [x0, x1] × [z0, z1] (`pegelHub`): die Klassen jedes Segments in den Buckets, die es berührt, und
     // ihren Nachbarn (die Feuchte des Ufers reicht über die 3×3-Buckets, `flussRand`), und jedes Sees binnen zwei Zellen
     // (`wasserSpiegel` dilatiert 3×3) — aufsteigend, leer wo kein Wasser einen Pegel trägt. Leser: die Marke des Chunks im Wirt.
+    // `knoten`: je Segment das Paar [Klasse, Knoten] (der Brand des Einzugsgebiets trägt seine eigene Reihe, `pegelBrand`).
+    // `band`: je Klasse (Schlüssel j) und je Paar (Schlüssel „j|Knoten“) die Höhen [unten, oben] (m), an denen das Wasser am
+    // Rechteck seinen Hub liest — der Spiegel jedes Segments (sA, sB), die Höhe jedes Sees (`waterY`): die Marke des Chunks liest
+    // den Hub genau dort, nie über Höhen ohne Wasser (über der Krone steigt jede Reihe der Tafel in eigenen Stufen).
     function pegelKlassen(L, x0, z0, x1, z1) {
         const je = new Set();
+        const paare = new Map();
+        const band = new Map();
+        const dehne = (k, a, b) => {
+            const o = band.get(k);
+            if (!o) band.set(k, [Math.min(a, b), Math.max(a, b)]);
+            else [o[0], o[1]] = [Math.min(o[0], a, b), Math.max(o[1], a, b)];
+        };
         const gesehen = new Set();
         for (const [x, z] of [
             [x0, z0],
@@ -7125,13 +8890,25 @@
                 const bs = h.bucketSize;
                 const bd = h.bucketsDim;
                 const { seg, idx, ab } = h.kanal;
-                const i0 = Math.max(0, Math.floor((x0 - h.originX) / bs) - 1);
-                const i1 = Math.min(bd - 1, Math.floor((x1 - h.originX) / bs) + 1);
-                const j0 = Math.max(0, Math.floor((z0 - h.originZ) / bs) - 1);
-                const j1 = Math.min(bd - 1, Math.floor((z1 - h.originZ) / bs) + 1);
+                // … und so viele Ringe, wie die Flut auf der Aue reicht (`auenFlut`: F über Krone + Damm + Böschung hinaus)
+                const H = L.hydroGesetz;
+                const F = auenBreite(AUE.k, AUE.A, landformRegler(L).aue);
+                const nr = Math.max(1, Math.ceil((F - H.dammBreite - H.bankWeite) / bs));
+                const i0 = Math.max(0, Math.floor((x0 - h.originX) / bs) - nr);
+                const i1 = Math.min(bd - 1, Math.floor((x1 - h.originX) / bs) + nr);
+                const j0 = Math.max(0, Math.floor((z0 - h.originZ) / bs) - nr);
+                const j1 = Math.min(bd - 1, Math.floor((z1 - h.originZ) / bs) + nr);
                 for (let bj = j0; bj <= j1; bj++)
                     for (let bi = i0; bi <= i1; bi++)
-                        for (let q = ab[bj * bd + bi]; q < ab[bj * bd + bi + 1]; q++) je.add(seg[idx[q] * KANAL_FELDER + 10]);
+                        for (let q = ab[bj * bd + bi]; q < ab[bj * bd + bi + 1]; q++) {
+                            const o = idx[q] * KANAL_FELDER;
+                            je.add(seg[o + 10]);
+                            dehne(seg[o + 10], seg[o + 8], seg[o + 9]);
+                            if (seg[o + 11] === seg[o + 11]) {
+                                paare.set(seg[o + 10] + "|" + seg[o + 11], [seg[o + 10], seg[o + 11]]);
+                                dehne(seg[o + 10] + "|" + seg[o + 11], seg[o + 8], seg[o + 9]);
+                            }
+                        }
             }
             const W = h.water;
             if (W && W.waterKind) {
@@ -7141,10 +8918,14 @@
                 const j0 = Math.max(0, Math.floor((z0 - h.originZ) / c) - 2);
                 const j1 = Math.min(h.dim - 1, Math.floor((z1 - h.originZ) / c) + 2);
                 for (let j = j0; j <= j1; j++)
-                    for (let i = i0; i <= i1; i++) if (W.waterKind[i + j * h.dim] === 2) je.add(W.waterLauf[i + j * h.dim]);
+                    for (let i = i0; i <= i1; i++)
+                        if (W.waterKind[i + j * h.dim] === 2) {
+                            je.add(W.waterLauf[i + j * h.dim]);
+                            dehne(W.waterLauf[i + j * h.dim], W.waterY[i + j * h.dim], W.waterY[i + j * h.dim]);
+                        }
             }
         }
-        return [...je].sort((a, b) => a - b);
+        return Object.assign([...je].sort((a, b) => a - b), { knoten: [...paare.values()], band });
     }
 
     // DER FLUSS-KANAL an (x, z) → { P, L, k } oder null: P die Höhe des KANALS (Flachboden auf Spiegel − (1 − Freibord) · Tiefe
@@ -7192,6 +8973,49 @@
             if (l > Ld) Ld = l;
         }
         return P < Infinity ? { P, L: Ld, k: fuss } : null;
+    }
+
+    // DIE BANK DES KANALS an (x, z) → { w, spiegel } oder null (karte2.planet.relief.boden#2): w ∈ [0, 1] das Gewicht der Bank,
+    // die der Kanal schneidet (`flussKanal`) — 1 bis zur Krone, smoothstep auf 0 über dammBreite + bankWeite hinter ihr, das
+    // Maximum der Segmente; spiegel der Spiegel des nächsten Segments samt Pegel (wie `spiegelQuer`). Der Fluss-Spiegel
+    // (`flussAm`) endet an der Krone, die Bank, die der Kanal bis bankWeite hinter ihr schneidet, liegt trocken über ihm — dort trug
+    // der Boden bis hier keinen Bezug zum Fluss und so kein Korn: die Wiese deckte das Ufer bis an die Krone. Leser: das Ufer-Band
+    // der Boden-Farbe (`_bodenFarbeAt`, voxel-worker `bodenFarbe`): der Strand des Flusses hängt an der Höhe über DIESEM Spiegel.
+    function flussBank(L, x, z) {
+        const h = hydroRegion(L, x, z);
+        const kb = flussBucket(h, x, z);
+        if (kb < 0) return null;
+        const { seg, idx, ab } = h.kanal;
+        const H = L.hydroGesetz;
+        const weite = H.dammBreite + H.bankWeite;
+        let w = 0;
+        let bestD = Infinity;
+        let spiegel = 0;
+        let j = 0;
+        let kn = NaN;
+        for (let q = ab[kb]; q < ab[kb + 1]; q++) {
+            const o = idx[q] * KANAL_FELDER;
+            const ax = seg[o];
+            const az = seg[o + 1];
+            const ex = seg[o + 2] - ax;
+            const ez = seg[o + 3] - az;
+            const len2 = ex * ex + ez * ez || 1;
+            let t = ((x - ax) * ex + (z - az) * ez) / len2;
+            if (t < 0) t = 0;
+            else if (t > 1) t = 1;
+            const dist = Math.hypot(x - (ax + ex * t), z - (az + ez * t));
+            const dK = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / H.bankNeigung;
+            if (dist >= dK + weite) continue;
+            const u = dist <= dK ? 0 : (dist - dK) / weite;
+            const ws = 1 - u * u * (3 - 2 * u);
+            if (ws > w) w = ws;
+            if (dist < bestD) {
+                bestD = dist;
+                spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
+                [j, kn] = [seg[o + 10], seg[o + 11]];
+            }
+        }
+        return w > 0 ? { w, spiegel: spiegel + pegelHub(L, spiegel, j, kn) } : null;
     }
 
     // DAS SEE-BECKEN an (x, z) → { bedY, w } oder null: bedY die flache, dichte Bett-Höhe, w ∈ [0, 1] die Zugehörigkeit (rampt
@@ -7410,6 +9234,83 @@
         return k.edits;
     }
 
+    // DIE FLUT AUF DER AUE (planet.wetter.extreme): jenseits jeder Krone, solange die Tafel eine Flut trägt (`T.flut`: das Band der
+    // Höhen, in dem ein Hub über der Krone steht — die Suche fragt nur Segmente, deren Spiegel es schneidet), das Wasser
+    // des nächsten Segments binnen der Auen-Breite F (`T.aueF`, dieselbe, mit der der Abfluss über der Krone rechnet,
+    // `pegelBett`), wenn sein Hub über der Krone steht: sein Spiegel + Hub, waagrecht quer; wo es steht, entscheidet der Boden
+    // (`atlasSpiegel`: nur über endlichem Boden — centerness 0, keine Strömung). Die Buckets des Kanals reichen die Krone + Damm +
+    // Böschung weit, die Suche nimmt so viele Ringe dazu, wie F darüber hinaus reicht. Ohne Flut null — die Ruhe ist byte-gleich.
+    // das Band der Spiegel je Bucket des Kanals [unten, oben] (m), einmal je Kanal — die Flut auf der Aue fragt nur Buckets, deren
+    // Band das Band der Flut (`T.flut`) schneidet
+    const KANAL_BAND = new WeakMap();
+    function kanalBand(k) {
+        let b = KANAL_BAND.get(k);
+        if (b) return b;
+        const { seg, idx, ab } = k;
+        b = new Float64Array(2 * (ab.length - 1));
+        for (let kb = 0; kb + 1 < ab.length; kb++) {
+            let [u, o] = [Infinity, -Infinity];
+            for (let q = ab[kb]; q < ab[kb + 1]; q++) {
+                const s = idx[q] * KANAL_FELDER;
+                u = Math.min(u, seg[s + 8], seg[s + 9]);
+                o = Math.max(o, seg[s + 8], seg[s + 9]);
+            }
+            [b[2 * kb], b[2 * kb + 1]] = [u, o];
+        }
+        KANAL_BAND.set(k, b);
+        return b;
+    }
+    function auenFlut(L, h, x, z) {
+        if (!h || !h.ready || !h.kanal) return null;
+        const T = L.pegel;
+        if (!T || !T.flut) return null;
+        const [fu, fo] = T.flut;
+        const H = L.hydroGesetz;
+        const F = T.aueF;
+        const bs = h.bucketSize;
+        const bd = h.bucketsDim;
+        const nr = Math.max(0, Math.ceil((F - H.dammBreite - H.bankWeite) / bs));
+        const bi = Math.floor((x - h.originX) / bs);
+        const bj = Math.floor((z - h.originZ) / bs);
+        const { seg, idx, ab } = h.kanal;
+        const band = kanalBand(h.kanal);
+        let best = -1;
+        let bestD = F;
+        let bestT = 0;
+        for (let j = Math.max(0, bj - nr); j <= Math.min(bd - 1, bj + nr); j++)
+            for (let i = Math.max(0, bi - nr); i <= Math.min(bd - 1, bi + nr); i++) {
+                const kb = j * bd + i;
+                if (band[2 * kb + 1] < fu || band[2 * kb] > fo) continue; // leer oder kein Spiegel im Band der Flut
+                for (let q = ab[kb]; q < ab[kb + 1]; q++) {
+                    const o = idx[q] * KANAL_FELDER;
+                    if (Math.max(seg[o + 8], seg[o + 9]) < fu || Math.min(seg[o + 8], seg[o + 9]) > fo) continue;
+                    const ex = seg[o + 2] - seg[o];
+                    const ez = seg[o + 3] - seg[o + 1];
+                    let t = ((x - seg[o]) * ex + (z - seg[o + 1]) * ez) / (ex * ex + ez * ez || 1);
+                    t = t < 0 ? 0 : t > 1 ? 1 : t;
+                    const d = Math.hypot(x - (seg[o] + ex * t), z - (seg[o + 1] + ez * t));
+                    if (d < bestD) [best, bestD, bestT] = [o, d, t];
+                }
+            }
+        if (best < 0) return null;
+        const o = best;
+        const t = bestT;
+        const spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
+        const hub = pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
+        if (!(hub > T.krone)) return null;
+        const len = Math.hypot(seg[o + 2] - seg[o], seg[o + 3] - seg[o + 1]) || 1;
+        return {
+            flowX: (seg[o + 2] - seg[o]) / len,
+            flowZ: (seg[o + 3] - seg[o + 1]) / len,
+            depth: seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t,
+            surfaceY: spiegel + hub,
+            centerness: 0,
+            ufer: 0,
+            breite: 2 * (seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t),
+            hub,
+            aue: true,
+        };
+    }
     // DER FLUSS an (x, z) → { flowX, flowZ, depth, surfaceY, centerness, ufer, breite } oder null jenseits jeder Krone: der Spiegel der
     // Segmente (linear zwischen ihren Enden — stromab nie steigend, quer waagrecht), gemittelt zur Krone stetig auslaufend, samt
     // dem Pegel (`pegelHub` am gemittelten Spiegel, je Segment in der Klasse seines Laufs, gleich gemittelt); Lauf, Tiefe und Breite des nächsten Segments; centerness [0, 1] (1 Mittellinie, 0 Kanal-Kante — die Strömung trägt nur im Kanal);
@@ -7418,7 +9319,7 @@
     function flussAm(L, x, z) {
         const h = hydroRegion(L, x, z);
         const kb = flussBucket(h, x, z);
-        if (kb < 0) return null;
+        if (kb < 0) return auenFlut(L, h, x, z);
         const { seg, idx, ab } = h.kanal;
         const sN = L.hydroGesetz.bankNeigung;
         let bestD = Infinity;
@@ -7432,6 +9333,7 @@
         // der Abfluss des Laufs der Segmente (die Klassen der Tafel `L.pegel`): eine Reihe für alle, wo er gleich ist
         const Pq = L.pegel ? L.pegel.q : null;
         let jEins = -1;
+        let knEins = NaN;
         let gleich = true;
         for (let q = ab[kb]; q < ab[kb + 1]; q++) {
             const o = idx[q] * KANAL_FELDER;
@@ -7451,8 +9353,8 @@
             const g = (1 - dist / krone) * (1 - dist / krone) + 1e-6;
             gSumme += g;
             sSumme += g * (seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t);
-            if (jEins < 0) jEins = seg[o + 10];
-            else if (Pq && Pq[seg[o + 10]] !== Pq[jEins]) gleich = false;
+            if (jEins < 0) [jEins, knEins] = [seg[o + 10], seg[o + 11]];
+            else if (Pq && (Pq[seg[o + 10]] !== Pq[jEins] || (L.pegel.brand && !Object.is(seg[o + 11], knEins)))) gleich = false;
             const u = dist <= halfW ? 0 : (dist - halfW) / (krone - halfW);
             const uS = 1 - u * u * (3 - 2 * u);
             if (uS > ufer) ufer = uS;
@@ -7465,10 +9367,10 @@
                 bestHalfW = halfW;
             }
         }
-        if (bestD === Infinity) return null;
+        if (bestD === Infinity) return auenFlut(L, h, x, z);
         const spiegel = sSumme / gSumme;
         let hub = 0;
-        if (gleich) hub = pegelHub(L, spiegel, jEins);
+        if (gleich) hub = pegelHub(L, spiegel, jEins, knEins);
         else
             for (let q = ab[kb]; q < ab[kb + 1]; q++) {
                 const o = idx[q] * KANAL_FELDER;
@@ -7478,7 +9380,7 @@
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
                 const dist = Math.hypot(x - (seg[o] + ex * t), z - (seg[o + 1] + ez * t));
                 const krone = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / sN;
-                if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10]);
+                if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
             }
         if (!gleich) hub /= gSumme;
         return {
@@ -7489,6 +9391,7 @@
             centerness: Math.max(0, 1 - bestD / Math.max(bestHalfW, 1)),
             ufer,
             breite: 2 * bestHalfW,
+            hub, // der Pegel über dem Ruhe-Spiegel — er trägt den Abfluss (`gewaesserAm`)
         };
     }
     // DER SPIEGEL QUER: der Spiegel des nächsten Segments an (x, z), auch jenseits der Krone (der Fluss-Spiegel liegt quer
@@ -7501,6 +9404,7 @@
         let bestD = Infinity;
         let spiegel = -Infinity;
         let j = 0;
+        let kn = NaN;
         for (let q = ab[kb]; q < ab[kb + 1]; q++) {
             const o = idx[q] * KANAL_FELDER;
             const ax = seg[o];
@@ -7515,10 +9419,10 @@
             if (dist < bestD) {
                 bestD = dist;
                 spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-                j = seg[o + 10];
+                [j, kn] = [seg[o + 10], seg[o + 11]];
             }
         }
-        return spiegel + pegelHub(L, spiegel, j);
+        return spiegel + pegelHub(L, spiegel, j, kn);
     }
     // DER NÄCHSTE RAND eines Flusses an (x, z) über die 3×3-Buckets (die Feuchte reicht ~26 m, weiter als die Bank) → { dist,
     // halfW, spiegel }: der nächste RAND (Abstand minus die Halbbreite), nie die nächste Mittellinie — zwischen zwei Segmenten
@@ -7536,6 +9440,7 @@
         let bestRand = Infinity;
         let bestSp = NaN;
         let bestJ = 0;
+        let bestKn = NaN;
         for (let dj = -1; dj <= 1; dj++) {
             for (let di = -1; di <= 1; di++) {
                 const bi = bi0 + di;
@@ -7560,12 +9465,12 @@
                         best = dist;
                         bestHw = hw;
                         bestSp = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-                        bestJ = seg[o + 10];
+                        [bestJ, bestKn] = [seg[o + 10], seg[o + 11]];
                     }
                 }
             }
         }
-        return { dist: best, halfW: bestHw, spiegel: bestSp + pegelHub(L, bestSp, bestJ) };
+        return { dist: best, halfW: bestHw, spiegel: bestSp + pegelHub(L, bestSp, bestJ, bestKn) };
     }
     // DER SPIEGEL AM SCHNITT (F3): der Fluss-Spiegel quer (`spiegelQuer`) über einer Spalte, die ein Schnitt der Edit-Karte k
     // berührt (sein Radius + eine halbe Zell-Diagonale der Kante `step`), sonst −Infinity. Leser: das Wasser-Sheet am Graben.
@@ -7758,20 +9663,84 @@
     // in der Klasse des Sees, `waterLauf`). Leser: `atlasSpiegel`, `wasserSpiegel` und die Wasser-Linsen.
     function koerperY(L, h, i) {
         const y = h.water.waterY[i];
-        return h.water.waterKind[i] === 2 ? y + pegelHub(L, y, h.water.waterLauf[i]) : y;
+        const k = h.water.waterKind[i];
+        return k === 2 ? y + pegelHub(L, y, h.water.waterLauf[i]) : k === 1 ? y + gezeitHub(L) : y;
     }
-    // DER BEZUG DER UFER-BÄNDER an (x, z): MAX aus Meer (`waterLevel`, Default überall), See (3×3 der Zellen — die Dilatation
-    // gegen den quantisierten Becken-Rand) und Fluss-Spiegel. `aus` (optional) trägt die beiden Bezüge getrennt: `see`
-    // (Meer/See), `fluss` (der Fluss-Spiegel oder null) und `ufer` (seine Kronen-Blende). KEINE Wasser-Probe: „ist hier Wasser“
-    // fragt jeder Leser `atlasSpiegel` (über den Körper des Stamms).
+
+    // DIE GEZEIT (karte2.planet.wasser.gezeiten #1/#2, Zensus Rang 6 „Nordsee-Watt“): der Spiegel des MEERS schwingt an der Welt-Uhr —
+    // die Summe der zwei halbtägigen Partialtiden der harmonischen Analyse (Doodson 1921): M2 (der Mond, 12,4206012 h) und S2 (die
+    // Sonne, 12,0000 h), η(t) = −Σ A · sin(2π t / T), t die Stunden der Welt-Uhr (`L.gezeit.stunde`: der Wirt reicht
+    // `_gezeitStunde`, die Kalender-Zeit seit der Welt-Uhr 0; der Faden bekommt sie im Stand). Die Schwebung der zwei ist der Spring-Nipp-Takt T_M2·T_S2 / (T_M2 − T_S2) =
+    // 14,765 d (der halbe synodische Monat). DIE AMPLITUDEN der Pegel Cuxhaven (Deutsche Bucht; de.wikipedia „Gezeiten“, Tidenhub
+    // Nipp 2,54 m · Spring 3,48 m): A_M2 = (Spring + Nipp) / 4 = 1,505 m, A_S2 = (Spring − Nipp) / 4 = 0,235 m — der mittlere Hub
+    // 3,01 m. Die Welt beginnt im Mittel, die Ebbe läuft, zur Springtide (t = 0: η = 0 — die Geburt jeder Welt rechnet byte-gleich wie
+    // vor der Gezeit; das erste Niedrigwasser nach 3,1 h, der erste steigende Durchgang durchs Mittel nach 6,2 h). DIE STUFE (`stufe`): der Spiegel geht in Schritten von 5 cm — die gezeichneten Chunks am Meer bauen nur
+    // neu, wenn er eine Stufe wechselt (`_pegelTakt` mit der Marke `_gezeitMarke`: der Preis folgt dem Schirm, nie der Welt). `hoch` das höchste Hochwasser
+    // (die Flut-Schwelle des Watts, `hydroWatt`). Ohne Träger (`L.gezeit`: jede Lage ohne Uhr — der Export, die Saat einer
+    // fremden Welt, jede Linse ohne Zeit) steht der Spiegel: η = 0. Nur das Meer trägt sie — See und Fluss gehen ihren Pegel.
+    const GEZEIT = Object.freeze({
+        teile: Object.freeze([
+            Object.freeze({ name: "M2", stunden: 12.4206012, amp: 1.505 }),
+            Object.freeze({ name: "S2", stunden: 12, amp: 0.235 }),
+        ]),
+        stufe: 0.05,
+        hoch: 1.74,
+    });
+    // der Hub η des Meers in Stufen (ganze Zahl) zur Stunde `t` (die Stunden der Welt-Uhr)
+    function gezeitStufe(t) {
+        if (!Number.isFinite(t)) throw new Error("gelaende-core gezeitStufe: die Stunde der Welt-Uhr fehlt");
+        let eta = 0;
+        for (const p of GEZEIT.teile) eta -= p.amp * Math.sin((2 * Math.PI * t) / p.stunden);
+        return Math.round(eta / GEZEIT.stufe);
+    }
+    // der Hub des Meers über seinem Ruhe-Spiegel (m) zur Stufe k — der EINE Term (die Zelle des Meers `koerperY`, der Spiegel
+    // `spiegelZurStufe`); `gezeitHub` ist er an der Lage, 0 ohne Träger
+    function gezeitHubStufe(k) {
+        return k * GEZEIT.stufe;
+    }
+    function gezeitHub(L) {
+        const g = L.gezeit;
+        return g ? gezeitHubStufe(g.k) : 0;
+    }
+    // der Träger der Gezeit zur Stunde `t`: { stunde, k } — der Wirt legt ihn in die Lage, der Faden bekommt ihn im Stand
+    function gezeitStand(t) {
+        return Object.freeze({ stunde: t, k: gezeitStufe(t) });
+    }
+    // DAS WATT IM BILD (der Bezug der Ufer-Bänder): der Anteil der Zeit, die der Grund `a` Meter über dem Ruhe-Spiegel unter Wasser
+    // liegt (die Überflutungs-Dauer der Küsten-Ökologie) — unter dem Sinus der mittleren Tide A_M2: acos(a / A) / π, 1 unter dem
+    // Niedrigwasser, 0 über dem Hochwasser. Der Schlick des Watts liegt, wo das Meer den Grund mehr als ein Achtel der Zeit deckt
+    // (voll ab der Hälfte); Leser: die Boden-Farbe im Stamm (`_bodenFarbeAt`) und im Faden (`bodenFarbe`) über `aus.watt`
+    // (`wasserSpiegel`: die Lage trägt die Gezeit, die Zelle ist Meer oder erreicht die Flut, `hydroWatt` — eine Niederung im
+    // Land, eine Furt nahe dem Meeresspiegel, bleibt ihr Boden).
+    function wattSchlick(a) {
+        const A = GEZEIT.teile[0].amp;
+        const t = Math.max(-1, Math.min(1, a / A));
+        const p = Math.acos(t) / Math.PI;
+        const u = Math.max(0, Math.min(1, (p - 0.125) / (0.5 - 0.125)));
+        return u * u * (3 - 2 * u);
+    }
+    // DER SPIEGEL DER GEWÄSSER an (x, z): MAX aus Meer (`waterLevel` samt dem Hub der Gezeit der Lage, `gezeitHub` — Default
+    // überall), See (3×3 der Zellen — die Dilatation gegen den quantisierten Becken-Rand) und Fluss-Spiegel. `aus` (optional)
+    // trägt die beiden Bezüge getrennt: `see` (Meer/See), `fluss` (der Fluss-Spiegel oder null) und `ufer` (seine Kronen-Blende).
+    // KEINE Wasser-Probe: „ist hier Wasser“ fragt jeder Leser `atlasSpiegel` (über den Körper des Stamms).
+    // DIE GEZEIT (planet.wasser.gezeiten #1): das Meer steht auf der Stufe des Trägers der Lage (`L.gezeit`) — dasselbe `gezeitHub`,
+    // das `atlasSpiegel` (Körper, Nässe, Bild, Ferne) über `spiegelZurStufe` trägt; eine Lage ohne Uhr bekommt die Stunde als
+    // Träger (`lageZurStunde`). Die Ufer-Bänder lesen denselben Spiegel in RUHE (`uferSpiegel` → `lageRuhe`): Strand, Schlick und
+    // Höhen-Feuchte sind Bezüge, die bleiben (das Watt im Bild trägt `wattSchlick`), byte-gleich wie vor der Gezeit.
     function wasserSpiegel(L, x, z, aus) {
-        let level = typeof L.waterLevel === "number" ? L.waterLevel : 0;
+        const meer = (typeof L.waterLevel === "number" ? L.waterLevel : 0) + gezeitHub(L);
+        let level = meer;
+        let watt = 0;
         const h = hydroRegion(L, x, z);
         if (h && h.ready && h.water && h.water.waterKind) {
             const dim = h.dim;
             const ci = Math.floor((x - h.originX) / h.cell);
             const cj = Math.floor((z - h.originZ) / h.cell);
             const wK = h.water.waterKind;
+            // das Watt der Zelle: das Meer selbst oder eine Zelle, die die Flut erreicht (`hydroWatt`) — nie die Niederung im Land
+            const i0 = ci + cj * dim;
+            const wattK = h.water.wattK;
+            if (ci >= 0 && cj >= 0 && ci < dim && cj < dim) watt = wK[i0] === 1 || (wattK && wattK[i0] > 0) ? 1 : 0;
             for (let dj = -1; dj <= 1; dj++) {
                 for (let di = -1; di <= 1; di++) {
                     const ni = ci + di;
@@ -7784,6 +9753,8 @@
         }
         const river = flussAm(L, x, z);
         if (aus) {
+            // `watt`: die Lage trägt die Gezeit, die Zelle ist Meer oder Watt und der Bezug ist das Meer (der Schlick, `wattSchlick`)
+            if (L.gezeit) aus.watt = watt && level === meer ? 1 : 0;
             aus.see = level;
             aus.fluss = river ? river.surfaceY : null;
             aus.ufer = river ? river.ufer : 0;
@@ -7791,13 +9762,25 @@
         if (river && river.surfaceY > level) level = river.surfaceY;
         return level;
     }
-    // DER SPIEGEL DES WASSERS an (x, z) über dem Boden `terrainTopY` (−Infinity = hier nie Wasser): der Körper der Zelle (Meer,
-    // See) voll in jeder Tiefe; Land neben einem Körper (3×3) dessen Spiegel, wenn der Boden darunter liegt — nur bei ENDLICHEM
-    // Boden („unbekannt“ heißt keine Rand-Erweiterung, nie „immer nass“); jenseits der Region ist das Meer der Default-Körper
-    // (der Ozean ist global, V17.117). Der Fluss zählt mit seiner ganzen Breite, bei unbekanntem Boden nur sein Kanal-Kern.
-    // `aus` (optional) bekommt den Spiegel der Körper ohne den Fluss: `aus.koerper`.
-    function atlasSpiegel(L, x, z, terrainTopY, aus) {
-        let level = -Infinity;
+    // DIE TEILE DES SPIEGELS (planet.wasser.gezeiten): der Spiegel der Körper an (x, z) über dem Boden `terrainTopY`, zerlegt in
+    // das, was die Gezeit nicht bewegt, und die Schwellen des Meers — `SPIEGEL_TEILE` Zahlen ab `o` in `t`: [0] die Stufe, ab der
+    // das Meer die Zelle trägt (−∞ das Meer selbst und der Ozean jenseits der Regionen, die Flut-Schwelle des Watts `hydroWatt`,
+    // +∞ sonst), [1] der Ruhe-Spiegel dieses Meers, [2] der stehende Körper der Zelle ohne Gezeit (der See mit seinem Pegel); am
+    // Rand (3×3, nur wo die Zelle selbst kein Körper ist) [3] der höchste See, [4] der höchste Ruhe-Spiegel des Meers und [5] die
+    // niedrigste Flut-Schwelle des Watts; [6] der Stau (`stauSpiegel`). `spiegelZurStufe` setzt sie zur Stufe k zusammen, und
+    // `atlasSpiegel` IST diese Zusammensetzung zur Stufe der Lage (EIN Gesetz). Wer den Spiegel einmal rechnet und zu jeder
+    // Stunde zeichnet, trägt die Teile: der Fern-Ring (der Faden rechnet sie je Punkt, der Wirt setzt sie bei jedem Wechsel der
+    // Stufe neu zusammen, `_fernRingY`) — bis hier zeichnete er die Ferne zur Stunde ihres Baus.
+    const SPIEGEL_TEILE = 7;
+    const SPIEGEL_HIER = new Float64Array(SPIEGEL_TEILE);
+    function spiegelTeile(L, x, z, terrainTopY, t, o) {
+        t[o] = Infinity;
+        t[o + 1] = 0;
+        t[o + 2] = -Infinity;
+        t[o + 3] = -Infinity;
+        t[o + 4] = -Infinity;
+        t[o + 5] = Infinity;
+        const wl = typeof L.waterLevel === "number" ? L.waterLevel : 0;
         let inRegion = false;
         const h = hydroRegion(L, x, z);
         if (h && h.ready && h.water && h.water.waterKind) {
@@ -7807,30 +9790,140 @@
             if (ci >= 0 && cj >= 0 && ci < dim && cj < dim) {
                 inRegion = true;
                 const wK = h.water.waterKind;
-                const here = wK[ci + cj * dim];
-                if (here === 1 || here === 2) level = koerperY(L, h, ci + cj * dim);
+                const wY = h.water.waterY;
+                const wW = h.water.wattK;
+                const i = ci + cj * dim;
+                if (wK[i] === 1) {
+                    t[o] = -Infinity;
+                    t[o + 1] = wY[i];
+                } else if (wK[i] === 2) t[o + 2] = koerperY(L, h, i);
                 else {
-                    let rim = -Infinity;
+                    if (wW && wW[i] > 0) {
+                        t[o] = wW[i];
+                        t[o + 1] = wl;
+                    }
                     for (let dj = -1; dj <= 1; dj++) {
                         for (let di = -1; di <= 1; di++) {
                             const ni = ci + di;
                             const nj = cj + dj;
                             if (ni < 0 || nj < 0 || ni >= dim || nj >= dim) continue;
-                            const nk = wK[ni + nj * dim];
-                            if ((nk === 1 || nk === 2) && koerperY(L, h, ni + nj * dim) > rim) rim = koerperY(L, h, ni + nj * dim);
+                            const n = ni + nj * dim;
+                            if (wK[n] === 1) {
+                                if (wY[n] > t[o + 4]) t[o + 4] = wY[n];
+                            } else if (wK[n] === 2) {
+                                const y = koerperY(L, h, n);
+                                if (y > t[o + 3]) t[o + 3] = y;
+                            } else if (wW && wW[n] > 0 && wW[n] < t[o + 5]) t[o + 5] = wW[n];
                         }
                     }
-                    if (Number.isFinite(terrainTopY) && rim > -Infinity && terrainTopY < rim) level = rim;
                 }
             }
         }
-        if (h && h.ready && !inRegion) level = typeof L.waterLevel === "number" ? L.waterLevel : 0;
-        const stau = stauSpiegel(L, x, z, terrainTopY);
-        if (stau > level) level = stau;
+        if (h && h.ready && !inRegion) {
+            t[o] = -Infinity;
+            t[o + 1] = wl;
+        }
+        t[o + 6] = stauSpiegel(L, x, z, terrainTopY);
+        return t;
+    }
+    // der Spiegel der Körper aus seinen Teilen zur Stufe k der Gezeit (`wl` der Ruhe-Spiegel des Meers der Lage): die Zelle trägt
+    // das Meer ab ihrer Schwelle, sonst ihren See, sonst den Rand, wenn der Boden darunter liegt; darüber der Stau
+    // `aus` (optional): `aus.meer` 1, wo das Meer samt seinem Hub den Spiegel trägt (∂Spiegel/∂Hub = 1), sonst 0 — der Leser des
+    // gezeichneten Wassers hebt mit ihm den Vertex an der Uhr (`_wasserNetzHoehe`, der Wasser-Stoff `uGezeit`)
+    function spiegelZurStufe(t, o, k, terrainTopY, wl, aus) {
+        const hub = gezeitHubStufe(k);
+        let level;
+        let meer = 0;
+        if (k >= t[o]) (level = t[o + 1] + hub), (meer = 1);
+        else if (t[o + 2] > -Infinity) level = t[o + 2];
+        else {
+            let rim = t[o + 3];
+            if (t[o + 4] + hub > rim) (rim = t[o + 4] + hub), (meer = 1);
+            if (k >= t[o + 5] && wl + hub > rim) (rim = wl + hub), (meer = 1);
+            level = Number.isFinite(terrainTopY) && rim > -Infinity && terrainTopY < rim ? rim : -Infinity;
+            if (level === -Infinity) meer = 0;
+        }
+        if (t[o + 6] > level) (level = t[o + 6]), (meer = 0);
+        if (aus) aus.meer = meer;
+        return level;
+    }
+    // die Teile des Meers allein (der Ruhe-Spiegel `wl`, zu jeder Stufe samt der Gezeit): der Spiegel vor der Hydrosphäre
+    function spiegelMeer(t, o, wl) {
+        t[o] = -Infinity;
+        t[o + 1] = wl;
+        t[o + 2] = -Infinity;
+        t[o + 3] = -Infinity;
+        t[o + 4] = -Infinity;
+        t[o + 5] = Infinity;
+        t[o + 6] = -Infinity;
+        return t;
+    }
+    // der niedrigste Spiegel aus diesen Teilen über den Hub der Gezeit: zum niedrigsten Niedrigwasser — oder zur Stufe, ab der das
+    // Meer die Zelle trägt (darunter trägt sie ihren Rand, der einen See höher halten kann); nass darunter heißt nass zu jeder Stunde
+    function spiegelNiedrigst(t, o, terrainTopY, wl) {
+        const K = GEZEIT_HOCH.k;
+        const tief = spiegelZurStufe(t, o, -K, terrainTopY, wl);
+        return t[o] > -K && t[o] <= K ? Math.min(tief, spiegelZurStufe(t, o, t[o], terrainTopY, wl)) : tief;
+    }
+    // trägt der Spiegel aus diesen Teilen die Gezeit? (eine Schwelle des Meers in ihrem Hub, oder ein Meer am Rand)
+    function spiegelMitGezeit(t, o) {
+        return t[o] <= GEZEIT_HOCH.k || t[o + 4] > -Infinity || t[o + 5] <= GEZEIT_HOCH.k;
+    }
+    // DER SPIEGEL DES WASSERS an (x, z) über dem Boden `terrainTopY` (−Infinity = hier nie Wasser): der Körper der Zelle (Meer,
+    // See) voll in jeder Tiefe; Land neben einem Körper (3×3) dessen Spiegel, wenn der Boden darunter liegt — nur bei ENDLICHEM
+    // Boden („unbekannt“ heißt keine Rand-Erweiterung, nie „immer nass“); jenseits der Region ist das Meer der Default-Körper
+    // (der Ozean ist global, V17.117). Der Fluss zählt mit seiner ganzen Breite, bei unbekanntem Boden nur sein Kanal-Kern.
+    // `aus` (optional) bekommt den Spiegel der Körper ohne den Fluss: `aus.koerper`.
+    // `aus.meer` (spiegelZurStufe): 1, wo das Meer mit seinem Hub den Spiegel trägt — nie, wo der Fluss darüber steht.
+    function atlasSpiegel(L, x, z, terrainTopY, aus) {
+        const g = L.gezeit;
+        const wl = typeof L.waterLevel === "number" ? L.waterLevel : 0;
+        let level = spiegelZurStufe(spiegelTeile(L, x, z, terrainTopY, SPIEGEL_HIER, 0), 0, g ? g.k : 0, terrainTopY, wl, aus);
         if (aus) aus.koerper = level;
         const river = flussAm(L, x, z);
-        if (river && river.surfaceY > level && (terrainTopY !== -Infinity || river.centerness > 0)) level = river.surfaceY;
+        if (river && river.surfaceY > level && (terrainTopY !== -Infinity || river.centerness > 0)) {
+            level = river.surfaceY;
+            if (aus) aus.meer = 0;
+        }
         return level;
+    }
+    // DER SPIEGEL DES LANDS (planet.wasser.gezeiten): was BLEIBT — der Wurf des Walds, der Platz des Orts, Weg, Zaun und Bau —
+    // fragt den Spiegel zum HÖCHSTEN Hochwasser (`lageHochwasser`: das Meer `hoch` über dem Ruhe-Spiegel, das ganze Watt geflutet
+    // — Land ist, was über der Springflut liegt, wie die Salzwiese über dem Watt); nur das Wasser, das jetzt da ist (der Körper,
+    // sein Bild, der Leib darin), liest die Gezeit der Stunde über `atlasSpiegel`. Die Welt ist eine FUNKTION: ein Wurf bei Ebbe
+    // stünde sonst auf dem Grund des Meers, bei Flut fehlte er — je nach der Stunde, in der ein Chunk gebaut wird. Ohne Träger
+    // (die Lage ohne Uhr) steht das Meer, ihr Land ist das der Lage. Der Pegel der Seen bleibt in der Lage (er ist ihr Wetter).
+    // Leser: `_landAt` und der Wald im Stamm, im Faden der Wald, der Genesis-Ort und das Wasser des Orts (`ortNass`).
+    const GEZEIT_HOCH = Object.freeze({ stunde: null, k: Math.round(GEZEIT.hoch / GEZEIT.stufe) });
+    const LAGE_HOCHWASSER = new WeakMap();
+    function lageHochwasser(L) {
+        if (!L.gezeit) return L;
+        let v = LAGE_HOCHWASSER.get(L);
+        if (!v) LAGE_HOCHWASSER.set(L, (v = Object.create(L, { gezeit: { value: GEZEIT_HOCH } })));
+        return v;
+    }
+    function landSpiegel(L, x, z, terrainTopY, aus) {
+        return atlasSpiegel(lageHochwasser(L), x, z, terrainTopY, aus);
+    }
+    // DIE LAGE IN RUHE (planet.wasser.gezeiten #1): der Träger der Stufe 0 — das Meer auf seinem Ruhe-Spiegel, die Lage trägt die
+    // Gezeit weiter (das Watt im Bild, `aus.watt`). Leser: der Bezug der Ufer-Bänder (`uferSpiegel`).
+    const GEZEIT_RUHE = Object.freeze({ stunde: null, k: 0 });
+    const LAGE_RUHE = new WeakMap();
+    function lageRuhe(L) {
+        if (!L.gezeit) return L;
+        let v = LAGE_RUHE.get(L);
+        if (!v) LAGE_RUHE.set(L, (v = Object.create(L, { gezeit: { value: GEZEIT_RUHE } })));
+        return v;
+    }
+    // DIE LAGE ZUR STUNDE `t` der Welt-Uhr (h): der Träger, den der Wirt seiner Lage gibt (`gezeitStand`), für eine Lage ohne Uhr —
+    // die Saat einer fremden Welt (`lageAus`), der Export, jede Linse, die die Gezeit an einer Stunde liest
+    function lageZurStunde(L, t) {
+        return Object.create(L, { gezeit: { value: gezeitStand(t) } });
+    }
+    // DER BEZUG DER UFER-BÄNDER (Strand, Schlick, Pfad, Höhen-Feuchte; die Boden-Farbe in Wirt und Faden, das Blatt der Ferne):
+    // der Spiegel der Gewässer in Ruhe (`wasserSpiegel` an `lageRuhe`)
+    function uferSpiegel(L, x, z, aus) {
+        return wasserSpiegel(lageRuhe(L), x, z, aus);
     }
 
     // ── DAS WELT-FELD (Leben C2a2: EINE Quelle für Stamm und jeden Faden) ───────────────────────────────────────────────────
@@ -7895,7 +9988,96 @@
         };
     }
 
+    // DIE STREICHLÄNGE (planet.wasser.seegang, rein additiv): der Seegang aus dem Wind ist FETCH-begrenzt — Sverdrup–Munk–
+    // Bretschneider (Shore Protection Manual 1984, Gl. 3-33/3-34; JONSWAP, Hasselmann 1973): g·Hs/U² = 1,6·10⁻³ · (g·F/U²)^½,
+    // voll ausgereift 0,243 — bei U = 10 m/s über F = 435 m Hs ≈ 0,11 m, über 50 km 1,14 m. DASSELBE Gesetz wie vehicle-core
+    // `bootWelle` (das Boot am Anleger; `hsA`, `hsVoll` sind seine Zahlen). Die Dünung der Welt ist die der offenen See
+    // (F ≥ `fRef`); ein Wasser mit kürzerer Streichlänge trägt den Anteil Hs(F, U) / Hs(fRef, U) = min(√F, S) / min(√fRef, S) mit
+    // S = √F_voll(U), F_voll = (hsVoll/hsA)² · U²/g = 23 066 · U²/g. Der Kern gibt je Ort f = √(min(F, fRef)/fRef); der Stoff
+    // schließt mit dem Wind am Wasser (`streichUvoll(g)`: U_voll = hsA·√(g·fRef)/hsVoll = 4,61 m/s auf der Erde, darüber ist auch fRef
+    // fetch-begrenzt): k = min(f, U/U_voll) / min(1, U/U_voll).
+    // F je Ort: je Richtung (16, je 22,5°) die Strecke über Wasser bis zum trockenen Ufer (`trocken`: die Höhe ohne Detail über dem
+    // Meeresspiegel; ein Strahl, der auf Land beginnt, zählt ab dem ersten Wasser binnen 100 m), je Wind-Richtung das mit cos²
+    // gewogene Mittel der fünf Strahlen ± 45° (Saville et al. 1962, das Verfahren der effektiven Streichlänge im SPM; auf die offene
+    // See normiert: alle Strahlen fRef → F = fRef) und davon das MAXIMUM über die Richtungen — die See des Orts, wenn der Wind von
+    // dort weht, wo sie am offensten ist. `seegangStreich` liest f bilinear zwischen den Ecken eines 64-m-Gitters (je Ort nur von
+    // der Welt-Lage: Main und Faden rechnen dasselbe, Blätter treffen sich an der Naht).
+    const STREICH = Object.freeze({ fRef: 50000, richtungen: 16, sektor: 2, schritt: 25, wachstum: 0.1, landM: 100, gitter: 64, hsA: 0.0016, hsVoll: 0.243 }); // prettier-ignore
+    // der Wind, über dem auch die offene See fetch-begrenzt ist (m/s), bei der Schwere `g` der Welt (m/s², das Vorzeichen zählt nicht)
+    function streichUvoll(g) {
+        return (STREICH.hsA * Math.sqrt(Math.abs(g) * STREICH.fRef)) / STREICH.hsVoll;
+    }
+    function streichLaenge(L, x, z, trocken) {
+        const S = STREICH;
+        const tr = trocken || ((a, b) => hoehe(L, a, b, false) >= L.waterLevel);
+        // je Strahl erst, wenn ein Sektor ihn fragt (-1: noch nicht gelaufen); trägt ein Sektor die offene See, endet die Suche
+        const strahl = new Float64Array(S.richtungen).fill(-1);
+        const amLand = tr(x, z);
+        const lauf = (k) => {
+            if (strahl[k] >= 0) return strahl[k];
+            const a = (k * 2 * Math.PI) / S.richtungen,
+                dx = Math.cos(a),
+                dz = Math.sin(a);
+            let d = 0,
+                ab = amLand ? -1 : 0,
+                F = S.fRef;
+            while (d - Math.max(ab, 0) < S.fRef) {
+                d += Math.max(S.schritt, S.wachstum * (d - Math.max(ab, 0)));
+                const land = tr(x + dx * d, z + dz * d);
+                if (ab < 0) {
+                    if (!land) ab = d;
+                    else if (d > S.landM) break;
+                } else if (land) {
+                    F = d - ab;
+                    break;
+                }
+            }
+            return (strahl[k] = ab < 0 ? 0 : Math.min(F, S.fRef));
+        };
+        let best = 0;
+        for (let k = 0; k < S.richtungen; k++) {
+            let sw = 0,
+                sf = 0;
+            for (let j = -S.sektor; j <= S.sektor; j++) {
+                const c = Math.cos((j * Math.PI) / (S.richtungen / 2)) ** 2;
+                sw += c;
+                sf += c * lauf((k + j + S.richtungen) % S.richtungen);
+            }
+            if (sf / sw >= S.fRef * 0.999) return S.fRef; // die offene See (das Mittel der Gewichte rundet unter fRef)
+            if (sf / sw > best) best = sf / sw;
+        }
+        return best;
+    }
+    const streichEcken = new WeakMap();
+    function seegangStreich(L, x, z, trocken) {
+        const S = STREICH;
+        // die Ecken gelten der Lage (Saat und Meeresspiegel): die Lage des Wirts ist EIN Objekt über alle Welten der Sitzung
+        const lage = L.seed + "|" + L.waterLevel;
+        let m = streichEcken.get(L);
+        if (!m || m.lage !== lage || m.size > 40000) streichEcken.set(L, (m = Object.assign(new Map(), { lage })));
+        const ecke = (i, j) => {
+            const k = i + "," + j;
+            let f = m.get(k);
+            if (f === undefined) {
+                f = Math.sqrt(Math.min(streichLaenge(L, i * S.gitter, j * S.gitter, trocken), S.fRef) / S.fRef);
+                m.set(k, f);
+            }
+            return f;
+        };
+        const gx = x / S.gitter,
+            gz = z / S.gitter,
+            i = Math.floor(gx),
+            j = Math.floor(gz),
+            u = gx - i,
+            v = gz - j;
+        return (ecke(i, j) * (1 - u) + ecke(i + 1, j) * u) * (1 - v) + (ecke(i, j + 1) * (1 - u) + ecke(i + 1, j + 1) * u) * v;
+    }
+
     root.__gelaendeCore = Object.freeze({
+        STREICH: STREICH,
+        streichLaenge: streichLaenge,
+        streichUvoll: streichUvoll,
+        seegangStreich: seegangStreich,
         WELT_FELD: WELT_FELD,
         weltFeldRausch: weltFeldRausch,
         weltFeld: weltFeld,
@@ -7910,6 +10092,7 @@
         PLAN_VERSION: PLAN_VERSION,
         GRUND: GRUND,
         ortGesetz: ortGesetz,
+        ortKlima: ortKlima, // das Klima des Plans (kultur-aus-klima; Leser: der Wirt `_siedlungKlima`, gate:settlement Teil R)
         ortErbgut: ortErbgut,
         kahlGrund: kahlGrund,
         ortKraut: ortKraut,
@@ -7947,6 +10130,20 @@
         stufeZiel: stufeZiel,
         felsStoff: felsStoff,
         felsStoffPunkt: felsStoffPunkt,
+        HANG_SCHUTT: HANG_SCHUTT,
+        HANG_SCHUTT_ST: HANG_SCHUTT_ST,
+        MOOS: MOOS,
+        moosKlima: moosKlima,
+        ERDE_KLIMA: ERDE_KLIMA,
+        ortErde: ortErde,
+        anschnittErde: anschnittErde,
+        felsAnschnitt: felsAnschnitt,
+        moosDeckung: moosDeckung,
+        moosFleck: moosFleck, // Leser: gate:hoehlen-sicht (q) — das Fern-Mittel gegen das Nah-Mittel
+        hangSchuttAnteil: hangSchuttAnteil,
+        hangSchutt: hangSchutt,
+        SCHUTT_FAECHER: SCHUTT_FAECHER,
+        schuttFaecher: schuttFaecher,
         MULDE: MULDE,
         muldeEcken: muldeEcken,
         felsBasis: felsBasis,
@@ -7959,6 +10156,12 @@
         felsBankung: felsBankung,
         felsFein: felsFeinO,
         felsWelle: felsWelleO,
+        felsGeologie,
+        felsEinfall,
+        FELS_GEO_HEIMAT,
+        FALTUNG,
+        grossTerm,
+        GROSS_FENSTER,
         schuttKorn: schuttKornO,
         schuttMittel: schuttMittel,
         FELS_SAAT: FELS_SAAT,
@@ -7972,10 +10175,20 @@
         flussBreite: flussBreite,
         GEWAESSER_ART: GEWAESSER_ART,
         gewaesserArt: gewaesserArt,
+        gewaesserAm: gewaesserAm,
+        GEWAESSER_OPTIK: GEWAESSER_OPTIK,
+        gewaesserOptik: gewaesserOptik,
+        PLANKTON_GESETZ: PLANKTON_GESETZ,
+        planktonJahr: planktonJahr,
+        plankton: plankton,
+        planktonTyp: planktonTyp,
+        planktonRef: planktonRef,
+        streuSchicht: streuSchicht,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
         LANDFORM_REGLER: LANDFORM_REGLER,
+        ORT_GEOLOGIE: ORT_GEOLOGIE,
         OFFSET_KNOTEN: OFFSET_KNOTEN,
         RELIEF_KNOTEN: RELIEF_KNOTEN,
         NETZ_KANTE: NETZ_KANTE,
@@ -8015,6 +10228,7 @@
         bahnAm: bahnAm, // w11-fahrzeug (rein additiv): der Ort auf der Bahn — der Fahrer und die Garage lesen ihn
         SCHNEE: SCHNEE,
         schnee: schnee,
+        waldStufe: waldStufe, // biome-hoehenstufen — die Höhe am Ort im Maß der Waldgrenze (0 Meer · 1 Schnee-Beginn)
         TEMPERATUR: TEMPERATUR,
         temperatur: temperatur,
         temperaturFeld: temperaturFeld,
@@ -8023,6 +10237,7 @@
         wasserKoerper: wasserKoerper,
         eisDicke: eisDicke,
         SCHMELZE: SCHMELZE,
+        NIEDERSCHLAG: NIEDERSCHLAG,
         schneePegel: schneePegel,
         schneeLinie: schneeLinie,
         schneeVersatz: schneeVersatz,
@@ -8037,20 +10252,45 @@
         LAUF: LAUF,
         laufKlasse: laufKlasse,
         hackLaenge: hackLaenge,
+        korn: korn,
+        kornBett: kornBett,
+        kornKlasse: kornKlasse,
+        KORN: KORN,
+        KORN_KLASSEN: KORN_KLASSEN,
+        HANG: HANG,
+        hangBoden: hangBoden,
+        hangTiefe: hangTiefe,
+        hangDeckung: hangDeckung,
+        hangWurzel: hangWurzel,
+        hangWasser: hangWasser,
+        hangSattheit: hangSattheit,
+        hangHalt: hangHalt,
+        hangFest: hangFest,
+        sedimentFarbe: sedimentFarbe,
+        SOHLE: SOHLE,
+        flussSohle: flussSohle,
         pegelLauf: pegelLauf,
+        pegelKlima: pegelKlima,
         pegelZustand: pegelZustand,
         pegelSchmelze: pegelSchmelze,
         pegelTafel: pegelTafel,
         pegelHub: pegelHub,
         pegelKlassen: pegelKlassen,
+        pegelBrand: pegelBrand,
+        ABFLUSS_CN: ABFLUSS_CN,
+        AUE: AUE,
+        auenBreite: auenBreite,
         koerperY: koerperY,
         LAVA: LAVA,
         waermeGang: waermeGang,
         glutAus: glutAus,
         lava: lava,
         grossform: grossformAus,
+        LANDMARKE: LANDMARKE,
+        landmarke: landmarke,
         landformRegler: landformRegler,
         netzZaehler: netzZaehler,
+        talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
         flussLaeufe: flussLaeufe,
         schichtOrt: schichtOrt,
@@ -8061,6 +10301,7 @@
         hydroBand: hydroBand,
         hydroRegion: hydroRegion,
         flussKanal: flussKanal,
+        flussBank: flussBank,
         seeBecken: seeBecken,
         gewaesserForm: gewaesserForm,
         dichteSpalte: dichteSpalte,
@@ -8082,5 +10323,24 @@
         stauUeberlauf: stauUeberlauf,
         stauWerkY: stauWerkY,
         stauFelder: stauFelder,
+        GEZEIT: GEZEIT,
+        gezeitStufe: gezeitStufe,
+        gezeitHub: gezeitHub,
+        gezeitStand: gezeitStand,
+        spiegelTeile: spiegelTeile,
+        spiegelZurStufe: spiegelZurStufe,
+        spiegelMitGezeit: spiegelMitGezeit,
+        spiegelMeer: spiegelMeer,
+        spiegelNiedrigst: spiegelNiedrigst,
+        gezeitHubStufe: gezeitHubStufe,
+        SPIEGEL_TEILE: SPIEGEL_TEILE,
+        wattSchlick: wattSchlick,
+        hydroWatt: hydroWatt,
+        GEZEIT_HOCH: GEZEIT_HOCH,
+        lageHochwasser: lageHochwasser,
+        landSpiegel: landSpiegel,
+        lageRuhe: lageRuhe,
+        lageZurStunde: lageZurStunde,
+        uferSpiegel: uferSpiegel,
     });
 })(typeof self !== "undefined" ? self : globalThis);

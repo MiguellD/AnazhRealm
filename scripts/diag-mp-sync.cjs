@@ -10,8 +10,9 @@
 //   (b) TÜR       die Absicht trägt die Tür selbst: `initP2PSync` setzte `p2p.enabled` nie, der close-Zweig und
 //                 `_p2pScheduleReconnect` planen den Rejoin nur bei `enabled` — ein nackter Aufruf, dessen erster Aufbau
 //                 scheitert (signaling-server aus), heilte nie. Probe: Server beim Aufbau 3 s aus, dann an; Rejoin
-//                 ≤ 31 s (Backoff-Deckel 30 s + Jitter). Täter, wenn ROT: der Rejoin liest eine Absicht, die die Tür
-//                 nie setzte.
+//                 ≤ 31 s (Backoff-Deckel 30 s + Jitter). Täter, wenn ROT, beim Namen: wer die Absicht nach der Tür fällte —
+//                 jede Schreibung von `p2p.enabled` mit ihrem Rufer, das Lesen der gemerkten Absicht (`p2pLoadPersisted`) und
+//                 der Tausch des Zustands (`_weltAmOrt` ersetzt `state` samt `p2p`) stehen in der Zeile.
 //   (c) GRABEN    das Chat-Graben reist: A tippt „voxel carve" und „voxel fill" im Gespräch, B trägt GENAU dieselben Edits —
 //                 geurteilt im Abdruck von (e) (Täter, wenn einer fehlt: `_chatTryVoxelDebugCommand` schnitzt direkt statt über
 //                 dslRun; wenn B mehr trägt: der Empfang wendet eine Akt-Nachricht mehrfach an).
@@ -40,6 +41,10 @@
 //                 Selbsttest: eine falsch gemerkte Klasse); eine Region über einer Hydro-Kachel, die noch nicht da ist, rechnet
 //                 nicht und merkt nichts (`_bestandBereit`, Selbsttest: das alte Merkbuch). Fällt (f), nennt der BEFUND den Grund
 //                 beim Namen (`lebenBefund`: Moment, Klasse, Bestand, Akte, Folge, Zellen; `pegelBefund`: die Sekunde der Tafel).
+//                 DAS GEDÄCHTNIS DER WERKE (mp-sturm-reload): die Taten bauen/abriss je Seite gleich (`werkUrteil`) — ein Werk nur einer
+//                 Seite senkt das Leben jedes Takts zwischen Bau und Abriss nur dort. Der Selbsttest von (i) (das alte Tor: ein Werk nur
+//                 bei A) lief vor dem Reload und machte „Reload mitten im Sturm: leben VERSCHIEDEN“, sooft ein Takt im Fenster lag; er
+//                 läuft nach dem letzten Vergleich des Lebens und ist zugleich der Selbsttest der Werk-Linse.
 //   (g) STILLE (mp-leitung): ein stiller Partner ist nicht weg. A schweigt 15 s (die Pumpe ruht, der Loop steht wie in einem
 //                 verborgenen Tab), B tickt weiter; zurück ist A, wenn B's Ghost den ersten Anker von A nach der Stille rechnet
 //                 (geurteilt an diesem Ereignis, oder sofort, wenn die Leitung nicht mehr offen steht), und (e) Leib rechnet den
@@ -209,7 +214,16 @@ function abdruck(bauten, nahe) {
         hydro: [...(st.hydroTiles || new Map()).keys()].sort().join(" "),
         pegelSek: r._pegelSek,
     };
-    return { takt: st.faunaLifecycle.feldLetzt, edits, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    // (f) DAS GEDÄCHTNIS DER WERKE (mp-sturm-reload): jede Tat „bauen“/„abriss“ mit Kennung und Stempel — was `_werkStoerungAt` jedem
+    // Takt des Bestands liest, dessen Uhr zwischen beiden liegt; ein Werk nur einer Seite senkt dort das Leben nur auf ihr
+    const werke = ((st.worldMeta && st.worldMeta.taten) || [])
+        .filter((a) => a && (a.tat === "bauen" || a.tat === "abriss"))
+        .map((a) => a.tat + " " + a.id + " @" + a.stempel)
+        .sort();
+    // DER HANG SCHREIBT MIT (leben-formt-planet#2): die Edits der Rutschungen dieser Seite (`_hangRutscht`, gewirkt als Feld-Akt
+    // „hang“) — ein Teil derselben Edit-Karte, im Abdruck gezählt, nie aus ihm gefiltert; die Bilanz des Gesprächs liest ihn
+    const hang = ((r._hangStand && r._hangStand.rutsche) || []).reduce((n, q) => n + q.edits.length, 0);
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -286,10 +300,26 @@ function pegelBefund(A, B) {
             : " — nicht derselbe Moment (die Probe las zwei Sekunden)")
     );
 }
+// (f) DAS URTEIL DER WERKE (Node, aus `werke` zweier Abdrücke): [gleich, Satz] — je Seite die Werk-Taten, die nur sie trägt, beim Namen
+function werkUrteil(A, B) {
+    const [wa, wb] = [new Set(A.werke), new Set(B.werke)];
+    const [nurA, nurB] = [A.werke.filter((x) => !wb.has(x)), B.werke.filter((x) => !wa.has(x))];
+    const ok = !nurA.length && !nurB.length;
+    return [
+        ok,
+        `${A.werke.length} Werk-Taten bei A, ${B.werke.length} bei B` +
+            (nurA.length || nurB.length
+                ? ` · nur A ${nurA.length} (${nurA.slice(0, 2).join(" ; ")}) · nur B ${nurB.length} (${nurB.slice(0, 2).join(" ; ")})` +
+                  " — Täter: ein Werk, das nur eine Seite trägt (sein Programm reiste nicht, `_tatReist`): jeder Takt zwischen Bau und Abriss liest es nur dort (`_werkStoerungAt`)"
+                : "")
+    ];
+}
 function lebenBefund(A, B) {
     const [a, b] = [A.befund, B.befund];
     const teile = [];
     if (A.takt !== B.takt) teile.push(`MOMENT verschieden (feldLetzt A ${A.takt} · B ${B.takt})`);
+    const [wGleich, wSatz] = werkUrteil(A, B);
+    if (!wGleich && (A.werke.length || B.werke.length)) teile.push(`WERKE ${wSatz}`);
     const kl = klasseUrteil(A, B);
     if (kl.rot) teile.push(`KLASSE ${kl.satz}`);
     const bB = new Map(b.bestand.map((x) => [x[0], x]));
@@ -428,6 +458,37 @@ function installiere(alteTuer) {
         ortGesehen: new Set(),
         inits: 0,
     });
+    // DER SCHREIBER DER ABSICHT ((b) beim Namen): die Tür setzt `p2p.enabled` (K04) — fällt die Absicht danach, nennt die Zeile, wer
+    // sie fällte: jede Schreibung mit ihrem Rufer, das Lesen der gemerkten Absicht, den Tausch des Zustands (der neue `p2p` trägt die
+    // Falle nicht mehr — darum der Vergleich mit `mp.zustand`)
+    mp.zustand = r.state;
+    mp.absicht = [];
+    const rufer = () =>
+        new Error().stack
+            .split(String.fromCharCode(10))
+            .slice(3, 6)
+            .map((z) => (z.match(/at ([^ (]+)/) || [])[1])
+            .filter((n) => n && !n.startsWith("pptr:"))
+            .join(" < ");
+    {
+        let an = r.state.p2p.enabled;
+        Object.defineProperty(r.state.p2p, "enabled", {
+            configurable: true,
+            enumerable: true,
+            get: () => an,
+            set(v) {
+                if (v !== an) mp.absicht.push(`${v ? "an" : "aus"} @${Math.round(performance.now())} ms von ${rufer()}`);
+                an = v;
+            },
+        });
+    }
+    for (const f of ["p2pLoadPersisted", "_weltAmOrt"]) {
+        const o = r[f];
+        r[f] = function (...a) {
+            mp.absicht.push(`${f} @${Math.round(performance.now())} ms`);
+            return o.apply(this, a);
+        };
+    }
     const neueTuer = r.initP2PSync;
     r.initP2PSync = function (...a) {
         mp.inits++;
@@ -527,6 +588,8 @@ function bericht(p) {
             ursprungBeispiel,
             inits,
             enabled: p2p.enabled === true,
+            absicht: __mp.absicht.slice(-4),
+            getauscht: r.state !== __mp.zustand,
             connected: p2p.connected === true,
             timer: !!p2p.reconnectTimer,
             knopf: t ? t.getAttribute("aria-pressed") : null,
@@ -611,20 +674,22 @@ hauptLauf(async () => {
         );
         const nachTuer = await bericht(pageA);
         const rejoinS = nachTuer.connected && rejoinMs <= REJOIN_DECKEL_S * 1000 ? rejoinMs / 1000 : null;
-        check(
-            `(b) Tür: der nackte Aufruf heilt nach dem Server-Ausfall (sein erster Aufbau fiel; Rejoin ≤ ${REJOIN_DECKEL_S} s)`,
-            rejoinS !== null,
+        const tuerName = `(b) Tür: der nackte Aufruf heilt nach dem Server-Ausfall (sein erster Aufbau fiel; Rejoin ≤ ${REJOIN_DECKEL_S} s)`;
+        const tuerDetail =
             rejoinS !== null
                 ? `Rejoin ${rejoinS.toFixed(1)} s nach Server-Start, Absicht ${vorTuer}→${nachTuer.enabled}`
-                : `kein Rejoin geplant (enabled=${nachTuer.enabled}) — Täter: _p2pScheduleReconnect / der close-Zweig lesen p2p.enabled, das initP2PSync nie setzt`
-        );
+                : `kein Rejoin (enabled=${nachTuer.enabled}) — Täter: ${nachTuer.getauscht ? "der Zustand wurde getauscht (`_weltAmOrt`: state samt p2p neu) · " : ""}die Absicht ${nachTuer.absicht.join(" · ") || "ohne Schreiber nach der Tür"}`;
+        // im Selbsttest ist das ROT der alten Tür das Soll: es steht IN der SELBSTTEST-Zeile, nie als eigene Urteils-Zeile (der EINE
+        // Leser der Probe, scripts/lib/urteil-zeile.cjs, liest jede gedruckte ROT-Zeile als Urteil — GPU-Probe Job 141262472075)
+        if (!SELBSTTEST) check(tuerName, rejoinS !== null, tuerDetail);
         if (SELBSTTEST) {
             await browser.close();
-            const rot = rejoinS === null;
+            // die Linse nennt den Schreiber: die alte Tür fällt die Absicht im Rufer der Tür
+            const rot = rejoinS === null && nachTuer.absicht.some((z) => z.startsWith("aus"));
             console.log(
                 rot
-                    ? "SELBSTTEST OK: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT"
-                    : "SELBSTTEST ROT: die alte Tür blieb grün — die Probe sieht die Tür nicht"
+                    ? `  OK   (b) Selbsttest: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT, beim Namen: ${nachTuer.absicht.join(" · ")} — die Zeile der Linse: ${tuerDetail}`
+                    : `SELBSTTEST ROT: die alte Tür blieb grün oder ohne Schreiber — die Probe sieht die Tür nicht (${tuerDetail})`
             );
             process.exit(rot ? 0 : 1);
         }
@@ -1020,6 +1085,10 @@ hauptLauf(async () => {
                     (gl("leben") ? "" : ` — BEFUND: ${lebenBefund(A, B)}`) +
                     (gl("pegel") ? "" : ` — PEGEL: ${pegelBefund(A, B)}`)
             );
+            // (f) DAS GEDÄCHTNIS DER WERKE IST AUF BEIDEN SEITEN DASSELBE (mp-sturm-reload): ein Werk, das nur eine Seite trägt, senkt das
+            // Leben jedes Takts zwischen seinem Bau und seinem Abriss nur dort (`_werkStoerungAt`) — „leben VERSCHIEDEN, nur Betrag“, wenn
+            // ein Takt im Fenster lag, sonst still. Das Urteil liest die Ursache, nicht den Zufall des Rasters.
+            check(`(f) ${wann}: das Gedächtnis der Werke (Taten bauen/abriss, die der Takt liest) gleich auf beiden Seiten`, ...werkUrteil(A, B));
             // (f) DIE GEMERKTE BODEN-KLASSE IST DIE FRISCHE (w28-mp-boden): der Bestand merkt die Klasse je Zelle EINMAL
             // (`_bestandFeld`) — gemerkt vor einem fertigen Eingang (die Hydro-Kachel des Orts, der Erdbau), trägt die Seite sie für
             // immer anders als der Mitspieler und als ihr eigener Reload. Gelesen an jeder Zelle der nahen Regionen auf A und B.
@@ -1083,11 +1152,8 @@ hauptLauf(async () => {
         // die drei Akte, bis B den Abdruck von A trägt (höchstens 8 s), dann der Nachlauf (eine zweite Anwendung landet danach)
         const werke = () => (st.architectures || []).filter((e) => e.werk).length;
         const akte = async () => {
-            const [vorA, nA, wB] = [
-                await bautenVon(pageA),
-                (await pageA.evaluate(abdruck, [])).edits.length,
-                await pageB.evaluate(werke),
-            ];
+            const A0 = await pageA.evaluate(abdruck, []);
+            const [vorA, nA, hA, wB] = [await bautenVon(pageA), A0.edits.length, A0.hang, await pageB.evaluate(werke)];
             for (const satz of ["voxel carve", "voxel fill", "bau mir ein haus", "pflege das land"]) await sage(satz);
             const a = (await bautenVon(pageA)).filter((id) => !vorA.includes(id));
             // B trägt so viele Edits wie A und je Bau von A ein neues Werk (das Ereignis, nie die Uhr)
@@ -1107,9 +1173,12 @@ hauptLauf(async () => {
             ).catch(() => {});
             await sleep(GRABEN_NACHLAUF_MS);
             const [A, B] = await moment(a);
+            // die Bilanz der Edits von A im Fenster: was das Gespräch schrieb, neben dem, was der Hang im selben Fenster schrieb
+            // (der Sturm von (f) steht am Ort: der Hang geht ab, auf beiden Seiten als derselbe Akt — (e) liest ihn im Abdruck mit)
             return {
                 a,
-                edits: A.edits.length - nA,
+                edits: A.edits.length - nA - (A.hang - hA),
+                hang: A.hang - hA,
                 A,
                 B,
                 gleich: gleichIn(A, B),
@@ -1121,7 +1190,7 @@ hauptLauf(async () => {
         check(
             "A gräbt, schüttet und baut per Chat (zwei Edits und ein Bau bei A)",
             g.edits === 2 && g.a.length === 1,
-            `${g.edits} Edits, Bauten ${g.a.join(",") || "—"}`
+            `${g.edits} Edits${g.hang ? ` (neben ${g.hang} Edits der Rutschungen im Sturm, \`_hangRutscht\`)` : ""}, Bauten ${g.a.join(",") || "—"}`
         );
         check(
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",
@@ -1261,11 +1330,17 @@ hauptLauf(async () => {
                 r.dslRun(regel, { source: "llm:grok" });
                 const marke = bau("human", 1);
                 if (alt) delete r._tatReist;
-                return { ki, marke, H, regelA: st.worldRules.some((x) => r._regelHash(x) === H) };
+                const T = r.constructor._bestandGesetz().B.taktS;
+                return { ki, marke, H, regelA: st.worldRules.some((x) => r._regelHash(x) === H), takt: (Math.floor(st.spielZeit / T) + 1) * T };
             }, altesTor);
             await waitFor(pageB, (w) => st.architectures.filter((e) => e.werk).length >= w, "B trägt die Marke von A", wB + 1);
-            // das alte Tor hinterlässt bei A ein Werk, das B nie sah: A reißt es ab (der Abdruck des Reloads bleibt gleich)
-            if (altesTor) await pageA.evaluate((ki) => ki.forEach((id) => r.dslRun(["remove_architecture", id], { source: "human" })), a.ki);
+            // das alte Tor hinterlässt bei A ein Werk, das B nie sah: A reißt es ab, NACHDEM seine Folge den nächsten Takt des Rasters
+            // rechnete — das Werk lag über einem Takt, und das Leben von A trägt es (dieselbe Wunde wie in CI: der Abriss kam unter Last
+            // nach einem Takt; geurteilt wird danach nichts mehr, das das Leben beider Seiten vergleicht, außer der Werk-Linse)
+            if (altesTor) {
+                await waitFor(pageA, (z) => st.faunaLifecycle.feldLetzt >= z, "A rechnet den Takt über dem Werk", a.takt);
+                await pageA.evaluate((ki) => ki.forEach((id) => r.dslRun(["remove_architecture", id], { source: "human" })), a.ki);
+            }
             const b = await pageB.evaluate(
                 (ki, H) => ({
                     ki: ki.filter((id) => st.architectures.some((e) => String(e.id) === id)).length,
@@ -1284,12 +1359,9 @@ hauptLauf(async () => {
                 (ki.b.ki < ki.a.ki.length ? " — Täter _tatReist: das Tor liest nur \"human\"" : "") +
                 (ki.b.regel ? " — Täter _tatReist: das Gesetz der KI reist" : "")
         );
-        const alt = await kiTat(true);
-        check(
-            "(i) Selbsttest: das alte Tor (nur \"human\") hält die Tat der KI zurück → B trägt sie nicht",
-            alt.a.ki.length === 1 && alt.b.ki === 0,
-            `Werke der KI bei B ${alt.b.ki}/${alt.a.ki.length}`
-        );
+        // der Selbsttest von (i) (das alte Tor) läuft NACH dem letzten Vergleich der Teil-Simulationen (nach dem Reload): sein Werk
+        // trägt nur A, und jeder Takt unter ihm senkte das Leben nur bei A — vorher lag er hier, und „(f) Reload mitten im Sturm:
+        // leben VERSCHIEDEN, nur Betrag“ fiel, sooft der Abriss unter Last nach einem Takt des Rasters kam (CI 140758214042 u. a.)
 
         // ── (h) DAS GESETZ DES SPIELERS: A schreibt es im Gespräch, B trägt es, beide würfeln gleich, die Wirkung steht bei beiden ──
         await pageB.evaluate(() => (st.dsl.nextRuleId += 3)); // B's Nexus erprobte drei Regeln mehr
@@ -1373,6 +1445,24 @@ hauptLauf(async () => {
             R ? satz(rg) : "B stand nach dem Reload nicht mit dem Bau"
         );
         if (R) teilSim("Reload mitten im Sturm", jetztA, R);
+        // (i) Selbsttest — erst hier, nach dem letzten Vergleich des Lebens (sein Werk lebt nur bei A, siehe oben)
+        const alt = await kiTat(true);
+        check(
+            "(i) Selbsttest: das alte Tor (nur \"human\") hält die Tat der KI zurück → B trägt sie nicht",
+            alt.a.ki.length === 1 && alt.b.ki === 0,
+            `Werke der KI bei B ${alt.b.ki}/${alt.a.ki.length}`
+        );
+        // (f) Selbsttest der Werk-Linse: das Werk des alten Tors (nur bei A, über einem Takt des Rasters gebaut und abgerissen) macht
+        // das Gedächtnis der Werke ROT beim Namen — und das Leben, wie es in CI fiel
+        if (R) {
+            const [wA, wB] = await moment(g.a);
+            const [wGleich, wSatz] = werkUrteil(wA, wB);
+            check(
+                "(f) Selbsttest: ein Werk nur bei A (das alte Tor der Tat) macht das Gedächtnis der Werke ROT beim Namen",
+                !wGleich && /Täter/.test(wSatz),
+                `${wSatz} · leben ${gleichIn(wA, wB)("leben") ? "gleich" : "VERSCHIEDEN — " + lebenBefund(wA, wB).slice(0, 400)}` + (wGleich ? " — GRÜN, die Linse ist blind" : "")
+            );
+        }
         // der Selbsttest: B wendet jede Akt-Nachricht doppelt an und nimmt den Samen des Baus um eins verschoben — die Edits UND die
         // Bauten des Abdrucks fallen ROT (die Probe sieht beide); (f) B nimmt keine Uhr mehr, A springt in den Zug vor einem Sturm
         // drei Züge voraus — nie in den von B, der Zug ROT. Bis ci-wackler-zensus einen voraus: lag der Sturm im nächsten Zug, landete

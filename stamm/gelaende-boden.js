@@ -826,11 +826,305 @@ class AnazhRealm_gelaende_boden {
         return globalThis.__gelaendeCore.hoehe(S.lage, x, z, includeDetail, aus);
     }
 
+    // DER HANG UNTER DEM REGEN (karte2.leben.kopplung.leben-formt-planet#2, „Wurzeln halten den Hang"): das Gesetz ist Kern
+    // (gelaende-core `HANG`: der Regen füllt den Hangboden, die Wurzeln des Bewuchses halten ihn, FS < 1 rutscht er ab); der
+    // Wirt trägt seine Zellen (Kante `HANG.zelleM`) im Ring `HANG.reichM` um den Spieler — die Kosten folgen dem Ort des Spielers
+    // und der Änderung, nie der Welt: je Takt höchstens `HANG.takt` Zellen, nah zuerst, jede über die Zeit seit ihrem letzten
+    // Schritt (der Regen am Ort `_wetterFeldAm`, Stück für Stück je Zug), ein Hang, der auch gesättigt ohne Wurzel hält
+    // (`hangFest`), fragt nie wieder. Was abgeht, ist ein FELD-AKT der Seite (`_feldAkt` „hang", er reist): der Regen am Hang trägt
+    // den Eingriff ihres Spielers (`_wetterFeldAm`), also ist die Rutschung ihre Eingabe — sie wirkt auf jeder Seite zu ihrem Stempel
+    // in der EINEN Folge des Felds (`_feldTakt` → `_hangWirkt`), und erst das Wirken legt sie in die EINE Edit-Karte. Bis hier schrieb
+    // jede Seite ihre eigenen Rutschungen direkt aus ihrem Ring und ihrem Regen (gate:mp-sync (e): „edits VERSCHIEDEN · boden
+    // VERSCHIEDEN“, A 26 Edits für zwei Edits und einen Bau). Gibt zurück, ob ein Hang abging. Leser: der Takt
+    // (`_loopWeatherAndGrowth`) und die Frage nach der Rutschung (`_rutschung`).
+    _hangTakt(budget) {
+        const st = this.state;
+        const G = globalThis.__gelaendeCore;
+        if (!st.worldMeta || !st.playerMesh || !G || !G.HANG) return false;
+        const H = G.HANG;
+        const Z = this._hangStandJetzt();
+        const p = st.playerMesh.position;
+        const s = H.zelleM;
+        const [mx, mz] = [Math.floor(p.x / (4 * s)), Math.floor(p.z / (4 * s))];
+        if (!Z.mitte || Z.mitte[0] !== mx || Z.mitte[1] !== mz) {
+            // der Ring um den Spieler, nah zuerst (neu, wenn er in einen anderen Block von 4 Zellen tritt; der Ring trägt die Diagonale
+            // des Blocks dazu, so deckt er `reichM` um jeden Stand bis zum nächsten Neubau)
+            Z.mitte = [mx, mz];
+            const RM = H.reichM + 4 * s * Math.SQRT2;
+            const R = Math.ceil(RM / s);
+            const [cx0, cz0] = [Math.floor(p.x / s), Math.floor(p.z / s)];
+            const ring = [];
+            for (let i = -R; i <= R; i++)
+                for (let j = -R; j <= R; j++) {
+                    const d = Math.hypot(i, j) * s;
+                    if (d <= RM) ring.push([d, cx0 + i, cz0 + j]);
+                }
+            ring.sort((a, b) => a[0] - b[0]);
+            Z.ring = ring.map((r) => [r[1], r[2]]);
+            Z.i = 0;
+            // was hinter dem Ring liegt, fällt (der Speicher folgt dem Ort, nie dem Weg; ein abgegangener Hang kehrt als `fest`
+            // zurück — sein Abriss steht in der Edit-Karte)
+            for (const [key, c] of Z.zellen) if (Math.hypot(c.x - p.x, c.z - p.z) > RM + 4 * s) Z.zellen.delete(key);
+        }
+        const jetzt = st.spielZeit || 0;
+        const n = Math.min(budget == null ? H.takt : budget, Z.ring.length);
+        const neuMax = budget == null ? H.neuTakt : Infinity;
+        let neu = 0;
+        let ging = false;
+        for (let k = 0; k < n; k++) {
+            const [cx, cz] = Z.ring[Z.i];
+            Z.i = (Z.i + 1) % Z.ring.length;
+            const key = cx * 65536 + cz;
+            let c = Z.zellen.get(key);
+            if (!c) {
+                if (neu >= neuMax) continue;
+                neu++;
+                c = this._hangZelle(cx, cz, jetzt);
+                Z.zellen.set(key, c);
+            }
+            if (c.fest) continue;
+            this._hangSchritt(c, jetzt);
+            if (!ging && c.fs < 1) {
+                c.fest = true; // die Seite fragt die Zelle nie wieder: ihr Akt ist gesandt, sein Wirken legt den Abriss
+                ging = this._feldAkt({ art: "hang", w: jetzt, x: c.x, z: c.z }, true);
+            }
+        }
+        return ging;
+    }
+
+    // DER STAND DES HANGS dieser Welt (die Zellen im Ring, der Ring, die Rutschungen, die Wege): einer je `worldMeta`, frisch mit ihr
+    _hangStandJetzt() {
+        const wm = this.state.worldMeta;
+        const Z = this._hangStand;
+        if (Z && Z.wm === wm) return Z;
+        return (this._hangStand = {
+            wm,
+            zellen: new Map(),
+            ring: [],
+            mitte: null,
+            i: 0,
+            rutsche: [],
+            aus: {},
+            pfad: null,
+        });
+    }
+
+    // DER GRUND DER ZELLE (cx, cz): ihre Mitte, der Hang der Saat und das Korn mit seinem Boden (`hangBoden`) — der Boden ist `null`,
+    // wo nichts abgehen kann: ein Graben (ein Edit „carve" über der Mitte: ein Abriss, ein Spaten) nahm ihn schon, oder der Hang
+    // hält auch gesättigt ohne jede Wurzel (`hangFest`). Eine Funktion von Saat, Gesetz und Edit-Karte — auf jeder Seite dieselbe.
+    _hangGrund(cx, cz) {
+        const G = globalThis.__gelaendeCore;
+        const H = G.HANG;
+        const [x, z] = [(cx + 0.5) * H.zelleM, (cz + 0.5) * H.zelleM];
+        const aus = this._hangGrundAus || (this._hangGrundAus = {});
+        this._terrainSaatY(x, z, true, aus);
+        const g = { x, z, tan: aus.hang || 0, boden: null };
+        const wm = this.state.worldMeta;
+        if (wm.voxelEdits && wm.voxelEdits.length) {
+            const eds = G.editsAm(this._voxelEditKarte(), x, z) || [];
+            if (eds.some((e) => e && e.mode === "carve" && Math.hypot(e.x - x, e.z - z) <= e.r)) return g;
+        }
+        const boden = G.hangBoden(G.korn(this._gelaende(), x, z));
+        if (!G.hangFest(g.tan, boden, this.state.gravity)) g.boden = boden;
+        return g;
+    }
+
+    // DIE HANG-ZELLE (cx, cz): ihr Grund (`_hangGrund`) und ihr Wasser zur Welt-Uhr `jetzt` — die Vorfeuchte aus dem Regen, den die
+    // Front der Welt trug (`_hangVorfeuchte`). Wo der Grund keinen Boden trägt, der abgehen könnte, ist sie fest.
+    _hangZelle(cx, cz, jetzt) {
+        const G = globalThis.__gelaendeCore;
+        const g = this._hangGrund(cx, cz);
+        const { x, z, tan } = g;
+        const c = { x, z, tan, boden: g.boden, W: 0, t: jetzt, fs: Infinity, fest: true, sd: 0 };
+        if (!c.boden) return c;
+        c.fest = false;
+        c.sd = this._forestStandDensity(x, z);
+        c.W = this._hangVorfeuchte(c);
+        c.fs = G.hangHalt(
+            tan,
+            c.boden,
+            G.hangSattheit(c.W, tan),
+            G.hangWurzel(this._hangDeckung(c)),
+            this.state.gravity
+        );
+        // die Welt ist der Stand NACH ihrer Vorgeschichte: ein Hang, der schon unter dem Regen der Vorfeuchte nicht hält, ist
+        // längst abgegangen (sein Boden liegt nicht mehr am Hang) — er rutscht nie bei der Ankunft, nur ein Regen über die
+        // Vorgeschichte hinaus bringt einen haltenden Hang zu Fall
+        if (!(c.fs >= 1)) c.fest = true;
+        return c;
+    }
+
+    // DIE DECKUNG DES BEWUCHSES an der Zelle [0, 1]: die Bestandsdichte des Walds (der EINE Regler gerodet ↔ bewaldet, gelaende-core
+    // `hangDeckung`), gelichtet von der Narbe eines Brands, bis sein Wald nachwuchs (`_brandNarbe`: m die Narbe, wald die Folge)
+    _hangDeckung(c) {
+        const f = globalThis.__gelaendeCore.hangDeckung(c.sd);
+        const n = this._tatIndex().brand.length ? this._brandNarbe(c.x, c.z) : null;
+        return n ? f * (1 - n.m * (1 - n.wald)) : f;
+    }
+
+    // DER SCHRITT EINER ZELLE bis zur Welt-Uhr `jetzt`: der Regen am Ort (`_wetterFeldAm` ohne Relief, die Stärke × `ABFLUSS_CN.mm`
+    // mm/h) Stück für Stück je Wetter-Zug, das Wasser im Boden (`hangWasser`, exakt je Stück) und die Standsicherheit (`hangHalt`)
+    _hangSchritt(c, jetzt) {
+        const G = globalThis.__gelaendeCore;
+        if (!(jetzt > c.t)) {
+            c.t = jetzt;
+            return;
+        }
+        const tagS = this._kalender().tagS;
+        const Zs = AnazhRealm.WETTER_ZUG_SEK;
+        const f = this._hangDeckung(c);
+        const aus = this._hangStand.aus;
+        let t = c.t;
+        while (t < jetzt) {
+            const t1 = Math.min(jetzt, t + Zs);
+            const r = this._wetterFeldAm(c.x, c.z, (t + t1) / 2, aus, false).rain;
+            c.W = G.hangWasser(c.W, r * G.ABFLUSS_CN.mm, ((t1 - t) * 24) / tagS, c.boden, c.tan, f);
+            t = t1;
+        }
+        c.t = jetzt;
+        c.fs = G.hangHalt(c.tan, c.boden, G.hangSattheit(c.W, c.tan), G.hangWurzel(f), this.state.gravity);
+    }
+
+    // DIE VORFEUCHTE einer neuen Zelle (mm): der Regen der Front über das Fenster des Pegels (`LAUF.fenster` Tage, `_regenVergangen`
+    // an der Welt-Mitte — die Vorgeschichte ist EINE der Welt, wie die Nässe-Dosis `_regenSprung`), gefaltet durch den Speicher der
+    // Zelle. Der Weg wird je Wetter-Zug einmal gelegt; die Zelle beginnt nie trocken, wenn die Welt vor ihr regnete.
+    _hangVorfeuchte(c) {
+        const G = globalThis.__gelaendeCore;
+        const Z = this._hangStand;
+        const { normS } = this._kalender();
+        const k1 = this._kalenderZeit();
+        const zug = Math.floor(k1 / AnazhRealm.WETTER_ZUG_SEK);
+        if (!Z.pfad || Z.pfad.zug !== zug)
+            Z.pfad = { zug, k1, S: this._regenVergangen(0, 0, k1 - G.LAUF.fenster * normS, k1, []) };
+        const S = Z.pfad.S;
+        const stunde = normS / 24;
+        const f = this._hangDeckung(c);
+        let W = 0;
+        for (let i = 0; i + 1 < S.length; i += 2) {
+            const t0 = S[i];
+            const t1 = i + 3 < S.length ? S[i + 2] : Z.pfad.k1;
+            if (!(t1 > t0)) continue;
+            const r = i + 3 < S.length ? (S[i + 1] + S[i + 3]) / 2 : S[i + 1];
+            W = G.hangWasser(W, r * G.ABFLUSS_CN.mm, (t1 - t0) / stunde, c.boden, c.tan, f);
+        }
+        return W;
+    }
+
+    // DER HANG GEHT AB (FS < 1): der Boden der Zelle gleitet auf seiner Gleitfläche, der Mächtigkeit `hangTiefe` unter der Fläche —
+    // der Abriss sind Gräben im Gitter `HANG.rutschSchritt` über der Zelle (je ein Edit „carve", sein ebener Grund die Gleitfläche
+    // unter seiner Mitte: hangab treppt er mit dem Hang), die Ablagerung Füllungen hangab am Fuß (je ein Edit „fill"), deren
+    // Krone das Volumen des Abrisses trägt (gelaende-core `editHoehe` misst beide über demselben Gitter). Die Zellen, deren Mitte
+    // im Abriss liegt, tragen danach keinen Boden mehr. Merkt die Rutschung (Lage, Volumen, ihre Edits, ihr Stempel `w`) für
+    // `_rutschung`. Gerufen nur vom Wirken des Akts (`_hangWirkt`).
+    _hangRutscht(c, w) {
+        const G = globalThis.__gelaendeCore;
+        const H = G.HANG;
+        const Z = this._hangStandJetzt();
+        const tiefe = G.hangTiefe(c.tan);
+        // die Fallrichtung des Hangs (die Saat, zentrale Differenzen über 2 m)
+        const e = 2;
+        const gx = this._terrainSaatY(c.x + e, c.z) - this._terrainSaatY(c.x - e, c.z);
+        const gz = this._terrainSaatY(c.x, c.z + e) - this._terrainSaatY(c.x, c.z - e);
+        const gl = Math.hypot(gx, gz) || 1;
+        const [fx, fz] = [-gx / gl, -gz / gl];
+        const flaeche = (x, z) => this._voxelSurfaceY(x, z);
+        const abriss = [];
+        const q = H.rutschSchritt;
+        for (let i = -1; i <= 1; i++)
+            for (let j = -1; j <= 1; j++) {
+                const [x, z] = [c.x + i * q, c.z + j * q];
+                const y = flaeche(x, z);
+                if (!Number.isFinite(y)) continue;
+                abriss.push({ x, y: y - tiefe + H.rutschR, z, r: H.rutschR, mode: "carve" });
+            }
+        if (!abriss.length) {
+            c.fest = true;
+            return false;
+        }
+        // das Gitter der Messung (1 m) über Abriss und Fuß: die Fläche vor dem Abgang, einmal gefragt
+        const L = q + H.rutschR + H.ablageR + 1;
+        const fuss = [c.x + fx * L, c.z + fz * L];
+        const gitter = [];
+        for (const [mx, mz, rr] of [
+            [c.x, c.z, q + H.rutschR],
+            [fuss[0], fuss[1], H.ablageR * 1.8],
+        ])
+            for (let x = Math.ceil(mx - rr); x <= mx + rr; x++)
+                for (let z = Math.ceil(mz - rr); z <= mz + rr; z++) {
+                    const h = flaeche(x, z);
+                    if (Number.isFinite(h)) gitter.push([x, z, h]);
+                }
+        let V = 0;
+        for (const [x, z, h] of gitter) V += Math.max(0, h - G.editHoehe(h, x, z, abriss));
+        // die Ablagerung: drei Füllungen quer am Fuß, ihre Krone so hoch, dass sie das Volumen trägt (Halbierung über der Fläche)
+        const quer = [-fz, fx];
+        const ablage = [-1, 0, 1].map((k) => [fuss[0] + quer[0] * k * H.ablageR, fuss[1] + quer[1] * k * H.ablageR]);
+        const hFuss = flaeche(fuss[0], fuss[1]);
+        const fuelle = (krone) => ablage.map(([x, z]) => ({ x, y: krone - H.ablageR, z, r: H.ablageR, mode: "fill" }));
+        let [lo, hi] = [hFuss, hFuss + 4 * Math.max(0.5, tiefe)];
+        for (let it = 0; it < 24 && Number.isFinite(hFuss); it++) {
+            const m = (lo + hi) / 2;
+            const F = fuelle(m);
+            let v = 0;
+            for (const [x, z, h] of gitter) v += Math.max(0, G.editHoehe(h, x, z, F) - h);
+            if (v < V) lo = m;
+            else hi = m;
+        }
+        const edits = abriss.slice();
+        if (Number.isFinite(hFuss) && V > 0) edits.push(...fuelle((lo + hi) / 2));
+        // die Rutschung trägt, was die Edit-Karte nahm (`_addVoxelEdit` verwirft außerhalb des Höhen-Bands)
+        const gelegt = edits.filter((ed) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode));
+        const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits: gelegt, t: w };
+        Z.rutsche.push(rutsch);
+        c.fest = true;
+        c.rutschM3 = V;
+        // der Abriss nahm den Boden auch der Nachbarn, deren Mitte in ihm liegt
+        for (const n of Z.zellen.values())
+            if (!n.fest && abriss.some((a) => Math.hypot(a.x - n.x, a.z - n.z) <= a.r)) n.fest = true;
+        return true;
+    }
+
+    // DIE RUTSCHUNG WIRKT (der Feld-Akt „hang", `_feldAktWirkt`, zu seinem Stempel `w` in der EINEN Folge): am Grund der Zelle unter
+    // (x, z) — auf jeder Seite derselbe aus Saat, Gesetz und Edit-Karte (`_hangGrund`), gleich, wessen Regen sie fällte. Das Wirken ist
+    // EINES je Hang: ein zweiter Akt derselben Zelle (zwei Seiten fällten sie, ein Akt kam über den Stand oder das Nachholen erneut)
+    // findet den Abriss über ihrer Mitte und schreibt nichts; ein Hang, der auch gesättigt ohne Wurzel hält, geht nie ab.
+    _hangWirkt(x, z, w) {
+        const H = globalThis.__gelaendeCore.HANG;
+        const [cx, cz] = [Math.floor(x / H.zelleM), Math.floor(z / H.zelleM)];
+        const c = this._hangStandJetzt().zellen.get(cx * 65536 + cz);
+        if (c) c.fest = true;
+        const g = this._hangGrund(cx, cz);
+        return g.boden ? this._hangRutscht(g, w) : false;
+    }
+
+    // DIE RUTSCHUNG AM ORT (x, z): das Volumen (m³) der Rutschungen, deren Abriss oder Ablagerung den Ort deckt (0 ohne) — Leser:
+    // die Station der Sprosse leben-formt-planet#2 („Rutschung sichtbar")
+    _rutschung(x, z) {
+        const Z = this._hangStand;
+        if (!Z) return 0;
+        let V = 0;
+        for (const r of Z.rutsche) if (r.edits.some((e) => Math.hypot(e.x - x, e.z - z) <= e.r)) V += r.V;
+        return V;
+    }
+
     // DIE GELÄNDE-LAGE: was das Gesetzbuch liest, unter den Namen des Worker-Zustands — eine LEBENDE Sicht auf
     // `state` (jeder Zugriff liest den Stand von jetzt; kein zweiter Speicher, nichts zu synchronisieren). Der Rausch-
     // Strom entsteht beim ersten Lesen aus der Saat und steht im Gedächtnis der Saat (`_saatJe`, er fällt mit ihr); `erbgut` ist
     // die gemerkte Normalform (sie trägt die Regler der Landform), `regionSize` die Kachel-Kante der Hydrosphäre.
-    _gelaende() {
+    // DIE LAGE IST EINE FUNKTION DER SAAT (same.massstab.spanne#1, M4: die Sicht fragt die Welt als Funktion der Adresse): ohne
+    // Saat oder mit der geladenen die lebende Sicht; jede andere Saat trägt die Lage der Welt, die aus ihr entstünde, bevor ein Ort sie
+    // formt (gelaende-core `lageGrund`: Basis, Meer, Erbgut, Rausch-Strom der Saat, kein Erdbau) — gemerkt im Gedächtnis der Saat
+    // (höchstens GELAENDE_SAATEN Lagen, die älteste weicht). Vorher trug nur die geladene Saat einen Grund: 1 von 21 Adressen.
+    _gelaende(saat) {
+        if (saat != null && saat !== AnazhRealm._saatJe(this)) {
+            const M = AnazhRealm._saatJe(this, "gelaende.saaten", () => new Map());
+            let L = M.get(saat);
+            if (L) M.delete(saat);
+            else L = globalThis.__gelaendeCore.lageGrund(saat, SimplexNoise);
+            M.set(saat, L);
+            if (M.size > AnazhRealm.GELAENDE_SAATEN) M.delete(M.keys().next().value);
+            return L;
+        }
         if (this._gelaendeLage) return this._gelaendeLage;
         const realm = this;
         this._gelaendeLage = {
@@ -881,6 +1175,15 @@ class AnazhRealm_gelaende_boden {
             // der Pegel der Binnen-Gewässer (stoffe.K3-2, `_pegelGilt`: die Tafel des Tags) — der Spiegel des Kerns liest ihn
             get pegel() {
                 return realm._pegelGilt();
+            },
+            // das Klima des Abflusses (`_regenMittel`: das Mittel des abfließenden Regens) — der Lauf des Pegels liest es
+            get abflussMittel() {
+                realm._regenMittel();
+                return realm._regenKlima.abfluss;
+            },
+            // die Gezeit des Meers (planet.wasser.gezeiten, `_gezeitGilt`: { stunde, k } zur Welt-Uhr) — der Spiegel des Kerns liest sie
+            get gezeit() {
+                return realm._gezeitGilt();
             },
         };
         return this._gelaendeLage;
@@ -1645,11 +1948,12 @@ class AnazhRealm_gelaende_boden {
 
     // DIE SAAT DER REISE-WELT (K5, w28-reise-ort): die Reihe der Ort-Saaten des Gelände-Kerns (`ortSaatWahl`) am Teil `ort` mit
     // dem Erbgut, das die Geburt schreibt (`ortErbgut` aus dem Gelände der Heimat `heimGelaende`, der Teil `gelaende` ihres
-    // Gesetzes) — die erste Saat, deren Gesetz an der Ankunft Grund trägt. Leser: die Geburt (`_reiseBetreten`). → die Saat
-    _reiseSaat(ort, heimGelaende) {
+    // Gesetzes, mit dem Feld des Groß-Terms `gross`) — die erste Saat, deren Gesetz an der Ankunft Grund trägt. Leser: die Geburt
+    // (`_reiseBetreten`). → die Saat
+    _reiseSaat(ort, heimGelaende, gross) {
         const K = globalThis.__gelaendeCore;
         const erbgut = K.erbgutNormal(
-            K.ortErbgut(K.erbgutNormal(heimGelaende == null ? undefined : heimGelaende), ort.delta.wildnis)
+            K.ortErbgut(K.erbgutNormal(heimGelaende == null ? undefined : heimGelaende), ort.delta.wildnis, gross)
         );
         const w = K.ortSaatWahl(ort, erbgut, SimplexNoise);
         if (w.k) this.log(`Reise: die Saat ${w.k} der Reihe trägt Grund an der Ankunft (${w.saat})`, "INFO");
@@ -2618,8 +2922,10 @@ class AnazhRealm_gelaende_boden {
         // V9.60-b.2 — Sand-Variation: lazy-laden des deterministischen
         // Welt-Noises (gleiche Instanz wie `_terrainMacroSurfaceY`). Macht
         // Strand-Breite + Intensität regional variabel statt überall gleich.
-        const sandNoise = this._gelaende().noise;
-        const P = AnazhRealm.BODEN_FARBE;
+        const L = this._gelaende();
+        const sandNoise = L.noise;
+        // die Erde in der Farbe des Klimas (gelaende-core `ortErde`, die Heimat die Studio-Palette selbst; der Worker liest dasselbe)
+        const P = globalThis.__gelaendeCore.ortErde(AnazhRealm.BODEN_FARBE, L);
         const stone = P.rock;
         const earth = P.mead;
         const dampEarth = P.wet;
@@ -2649,6 +2955,8 @@ class AnazhRealm_gelaende_boden {
         // Feuchte schiebt den Boden Richtung dampEarth. Reihenfolge im mix-Stack ist Pflicht: nach earth, VOR
         // lava/snow/sed/strand. genVersion-Schleuse via _feuchteAt (< 2 → 0); Vertex-y ist die Surface.
         const feuchte = typeof this._feuchteAt === "function" ? this._feuchteAt(x, z, y) : 0;
+        // die Feuchte dieses Punkts für den nächsten Leser desselben Punkts (`_bodenGruenAt` → das Moos in `felsStoffPunkt`)
+        [this._bfFx, this._bfFz, this._bfFy, this._bfF] = [x, z, y, feuchte];
         const nass = ss(F_VIS_LO, F_VIS_HI, feuchte);
         mix(dampEarth, nass);
         // Kein Kronendach im Vertex: bis 06.10. dunkelte das Kronenlicht-Feld der Platzierung (`_canopyLightAt`, wo
@@ -2681,8 +2989,9 @@ class AnazhRealm_gelaende_boden {
         // Die Schneegrenze ist Gesetz (gelaende-core `schnee`: die Höhe über dem Meer, dieselbe Funktion ruft der Worker
         // in `attachFieldColors`) und liest den Pegel des Schnees (stoffe.K3-2): den Versatz, den die Welt trägt (`_schneeGilt`).
         mix(snow, globalThis.__gelaendeCore.schnee(this._gelaende(), y, x, z, this._schneeGilt()));
-        // Der Seegrund: unter JEDEM Wasser (Meer, See, Fluss — der Spiegel des Orts) liegt Schlick, voll ab 4 m
-        // Tiefe (bis V18.530 nur unter dem Meeresspiegel y < −2: die Bergseen lagen auf Wiese und Streu).
+        // Der Seegrund: unter JEDEM Wasser (Meer, See, Fluss — der Spiegel des Orts) liegt Schlick, im stehenden voll ab 4 m
+        // Tiefe (bis V18.530 nur unter dem Meeresspiegel y < −2: die Bergseen lagen auf Wiese und Streu), im fließenden voll ab
+        // 0,3 m (gelaende-core `flussSohle`: unter der Mittelwasser-Linie wurzelt keine Landpflanze).
         // Schlick und Strand sind Ufer-Bänder über beiden Bezügen (`_waterLevelAt`): See/Meer voll, der Fluss mit seiner
         // Kronen-Blende — stetig über die Krone, wo der Fluss-Spiegel endet.
         const uf = { see: 0, fluss: null, ufer: 0 };
@@ -2690,14 +2999,35 @@ class AnazhRealm_gelaende_boden {
         const aboveWater = y - uf.see;
         const aboveFluss = uf.fluss !== null ? y - uf.fluss : null;
         let schlick = ss(-0.5, -4, aboveWater);
-        if (aboveFluss !== null) schlick = Math.max(schlick, uf.ufer * ss(-0.5, -4, aboveFluss));
+        // DAS KORN DER SOHLE (karte2.planet.relief.boden#2): wo der Fluss den Grund trägt, ist das Sediment sein Korn (gelaende-core
+        // `korn` → `sedimentFarbe`: Kies grau, Sand hell, Schluff der Schlick) — EINE Frage des Felds je Vertex, nur am Fluss; See,
+        // Meer und Watt bleiben Schlick und Strand (byte-gleich). Der Faden rechnet dieselben Zeilen (voxel-worker `bodenFarbe`).
+        const flussSchlick = aboveFluss !== null ? uf.ufer * globalThis.__gelaendeCore.flussSohle(aboveFluss) : 0;
+        const seeSchlick = schlick;
+        if (flussSchlick > schlick) schlick = flussSchlick;
+        let kornFarbe = null;
+        const kornAm = () =>
+            kornFarbe ||
+            (kornFarbe = globalThis.__gelaendeCore.sedimentFarbe(
+                P,
+                globalThis.__gelaendeCore.korn(this._gelaende(), x, z),
+                [0, 0, 0]
+            ));
+        const amFluss = (f, s0, z0) => (f > s0 ? z0.map((v, k) => v + (kornAm()[k] - v) * (1 - s0 / f)) : z0);
+        // Das Watt (die Gezeit, gelaende-core `wattSchlick`): wo das Meer den Grund mehr als ein Achtel der Zeit deckt, liegt Schlick
+        if (uf.watt) schlick = Math.max(schlick, globalThis.__gelaendeCore.wattSchlick(aboveWater));
         // Strand: Glocken-Profil über dem Wasser (`_waterLevelAt` O(1) für Ozean; See-Vertices bekommen den
         // See-Spiegel). Drei Noise-Modulationen statt einer Schwelle: (a) Breite (λ~570 m), (b) Intensität
         // (λ~290 m), (c) karge Fels-Patches ohne Sand. Die Glocke trägt bis 0,6 + 1,9 m — das Fenster schneidet sie nie
         // (bis Welle L endete es bei 2,0 m: ein Sprung im Strand jeder breiten Glocke).
         const imStrand = (a) => a !== null && a > -1.3 && a < 2.5;
-        mix(sed, schlick);
-        if (imStrand(aboveWater) || (uf.ufer > 0 && imStrand(aboveFluss))) {
+        mix(amFluss(flussSchlick, seeSchlick, sed), schlick);
+        // DIE BANK DES KANALS (gelaende-core `flussBank`): jenseits der Krone endet der Fluss-Spiegel, die Bank, die der Kanal
+        // schneidet, trägt ihr Ufer-Band über dem Spiegel ihres Segments (das Gewicht 1 bis zur Krone, 0 am Saum ins Gelände) —
+        // der Strand des Flusses hängt an der Höhe, nie an der Krone; sein Sediment ist das Korn des Orts.
+        const bank = globalThis.__gelaendeCore.flussBank(this._gelaende(), x, z);
+        const aboveBank = bank !== null ? y - bank.spiegel : null;
+        if (imStrand(aboveWater) || (uf.ufer > 0 && imStrand(aboveFluss)) || imStrand(aboveBank)) {
             const widthNoise = (sandNoise.noise2D(x * 0.0018, z * 0.0018) + 1) * 0.5; // [0, 1]
             const intenseNoise = (sandNoise.noise2D(x * 0.0034 + 17, z * 0.0034 - 9) + 1) * 0.5;
             if (widthNoise > 0.18) {
@@ -2705,8 +3035,11 @@ class AnazhRealm_gelaende_boden {
                 const intensity = 0.25 + 0.55 * intenseNoise; // [0.25, 0.8]
                 const glocke = (a) => Math.max(0, 1 - Math.abs(a - 0.6) / width);
                 let shoreBlend = glocke(aboveWater);
-                if (aboveFluss !== null) shoreBlend = Math.max(shoreBlend, uf.ufer * glocke(aboveFluss));
-                mix(sand, shoreBlend * intensity);
+                const seeBlend = shoreBlend;
+                let flussBlend = aboveFluss !== null ? uf.ufer * glocke(aboveFluss) : 0;
+                if (bank !== null) flussBlend = Math.max(flussBlend, bank.w * glocke(aboveBank));
+                if (flussBlend > shoreBlend) shoreBlend = flussBlend;
+                mix(amFluss(flussBlend, seeBlend, sand), shoreBlend * intensity);
             }
             // widthNoise <= 0.18 → karge Stelle, Sand bleibt aus (Stone/
             // Earth gewinnt). Spielt mit den V9.60-b.1-Hochseen zusammen:
@@ -2762,7 +3095,11 @@ class AnazhRealm_gelaende_boden {
         };
         const h = hang == null ? this._slopeAt(x, z, boden, 1) : hang;
         const FS = AnazhRealm.FELS_STOFF;
-        const fe = this._feuchteLeser || (this._feuchteLeser = (px, pz, py) => this._feuchteAt(px, pz, py));
+        // die Feuchte am Punkt: `_bodenFarbeAt` hat sie eben gerechnet (dieselben x, z, y), sonst der Wirt
+        const fe =
+            this._feuchteLeser ||
+            (this._feuchteLeser = (px, pz, py) =>
+                px === this._bfFx && pz === this._bfFz && py === this._bfFy ? this._bfF : this._feuchteAt(px, pz, py));
         globalThis.__gelaendeCore.felsStoffPunkt(
             this._gelaende(),
             FS.basis,
@@ -3150,7 +3487,8 @@ class AnazhRealm_gelaende_boden {
             !GK.FELS
         )
             AnazhRealm._kernPflichtBruch("gelaende:felsFarbe");
-        const basis = GK.felsBasis(AnazhRealm.BODEN_FARBE.rock);
+        // der Grundton des Felsens und die Erde der Palette (der Anschnitt des Erdbaus, gelaende-core `anschnittErde`)
+        const basis = GK.felsBasis(AnazhRealm.BODEN_FARBE.rock, null, null, AnazhRealm.BODEN_FARBE.dirt);
         const G = AnazhRealm.TERRAIN_GEOLOGY;
         return this._einmal(
             "FELS_STOFF",
@@ -3327,6 +3665,9 @@ AnazhRealm.SPALTEN_PLAETZE = 4096;
 // Wand urteilt im halben Meter). `bodenTolM`: so weit darf die Gestalt des Gewässers (gelaende-core `gewaesserForm`) den Boden des Plans
 // unter einem Haus verschieben. `trasseRunden`: so oft rechnet der Export am gewählten Ort neu (`_ortMitTrasse`, siedlung.K3).
 AnazhRealm.ORT_WAHL = Object.freeze({ schrittM: 16, ringe: 8, grobM: 2, bodenTolM: 0.05, trasseRunden: 6 });
+// DIE LAGEN FREMDER SAATEN (`_gelaende(saat)`): so viele hält das Gedächtnis der Saat (eine Lage ist ihr Rausch-Strom, < 1 ms im
+// Bau; der Fächer einer Sprosse ruft jede Saat einmal), die älteste weicht der neuen.
+AnazhRealm.GELAENDE_SAATEN = 8;
 
 // DIE BODEN-STUFEN (K51, K51-2 CDLOD) — die Stufen-Kette des Chunk-Netzes (`_voxelChunkConfig(lod)`: Schritt 1,8 · 3,6 · 7,2 ·
 // 14,4 m) nach dem KASTEN-Abstand des Spielers zum Chunk-Quadrat (Chebyshev, `_voxelChunkLodFor`): `bis` die Grenze der Stufe,

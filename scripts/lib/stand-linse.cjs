@@ -509,7 +509,16 @@ function brandAmSoll(Z) {
 // Anteil, den die älteste Frist schon wartete, nach verzugS alles Fällige) plus EIN Takt am Deckel der Welt-Uhr
 // (`TAKT_DECKEL_S` 0,1 s: so spät kann das Bild kommen, das die Grenze sieht). Das Budget allein hielt den letzten von 52
 // Brüchen 2,6 s, die Grenze 0,27 s; gemessen an der Probe 0,032 s. `DRUCK_SCHLAF_S`: so lange darf die letzte Scherbe wach
-// liegen (gemessen 1,5 s mit 20 Scherben, 2,2 s mit den 70 des Bruch-Gesetzes).
+// liegen (gemessen 1,5 s mit 20 Scherben, 2,2 s mit den 70 des Bruch-Gesetzes) — in der Uhr des Gesetzes, der SIM-UHR: der Löser
+// zählt die Ruhe je festem Schritt (`_freiSchritt`: `ruhe += dt`, FREI.ruheS 0,3 s nach Jolt `mTimeBeforeSleep` 0,5 s).
+// DIE UHR DER PROBE (stand-takt-stetig): `DRUCK_UHR_S` — auf dieser Sim-Uhr beginnt die Probe (der Böen-Anker neu), danach läuft
+// die Uhr des Laufs stetig weiter; `DRUCK_WELT_S` — auf diese Welt-Uhr stellt sie die Welt vorwärts (`_weltUhrNeu`, um Mittag, wie
+// jeder Herd der Brand-Fenster ab 36 900 s). Der Wind am Körper ist eine Funktion der Sim-Uhr (`_windAt`: Richtung, Böe, Drift), die
+// Frist der Front eine der Welt-Uhr; bis hier las die Probe die Uhren, die der Lauf vor ihr gerade erreicht hatte — wie viele Takte
+// die Wartezeiten an der Wanduhr brauchten (`bisDa`, `__weltStehtNach`): am Läufer Sim-Uhr 240,15 s → die letzte Scherbe nach
+// 3,067 s, 238,23 s → 6,8 s, an gleichen Bytes der Physik; lokal je 23–170 Takte Vorgeschichte 0,683–1,417 s bei 2,0–7,0 m/s.
+// Beide vor jeder Uhr, die ein Lauf bis zur Probe erreicht (am Läufer Sim 238–245 s, Welt 12 200–12 300 s).
+const [DRUCK_UHR_S, DRUCK_WELT_S] = [3600, 15000];
 const DRUCK_UMSATZ = 50;
 const DRUCK_WELLE = 80;
 const DRUCK_BLICK = 40;
@@ -528,6 +537,27 @@ const [DRUCK_STAUB_MASSE, DRUCK_STAUB_BILD, DRUCK_STAUB_HOCH] = [0.05, 0.002, 0.
 const DRUCK_VERZUG_S = 0.35;
 const [DRUCK_BILD_GRAD, DRUCK_BILD_MM] = [0.1, 1]; // das Bild der Scherbe gegen die Lage ihres Körpers
 const DRUCK_SCHLAF_S = 3;
+// DER BEWEIS VON DRUCK-SCHLAF (nur im ROT, nur Ausgabe — das Urteil liest ihn nie): die Uhren an der Probe (Welt-Uhr, Sim-Uhr, die
+// Takte seit dem Boot, die Sprünge der Welt-Uhr und die Sim-Zeit, die der feste Schritt am Deckel verwarf), der Wind am Ort und je
+// Körper, der beim Soll noch wach lag, Ort, Tempo, Auflage (die Neigung und Reibung seines Grunds) und Alter in seinem letzten
+// wachen Takt; vorn der Ort der Probe O, die Neigung des Gesetzes dort und die Reste früherer Marken (freie Körper binnen 30 m)
+function druckSchlafBeweis(B) {
+    if (!B) return " — ohne Beweis (die Probe trug keinen)";
+    const z = (v, n = 1) => (v == null ? "?" : (+v).toFixed(n));
+    const O = B.ort || {};
+    const je = (B.wach || []).map(
+        (s) =>
+            `${s.art} [${s.p.join(", ")}] ${z(s.tempo, 3)} m/s auf ${s.auf}${s.grund ? ` (Grund ${z(s.grund.grad, 1)}°, μ ${z(s.grund.mu, 2)})` : ""}, ` +
+            `${z(s.alterS, 2)} s alt, ${z(s.ruheS, 2)} s ruhig, ${s.schlafS == null ? "wach" : `schlief nach ${z(s.schlafS, 2)} s`}`
+    );
+    return (
+        ` — Beweis: Ort O (${z(O.x, 2)}, ${z(O.z, 2)}) Grund ${z(O.y, 2)} m, Neigung ${z(O.grad, 1)}°, ${O.fremd ?? "?"} fremde freie Körper ≤ 30 m (${O.fremdWach ?? "?"} wach) · ` +
+        `Welt-Uhr ${z(B.welt, 2)} s · Sim-Uhr ${z(B.sim, 2)} s · ${B.takte} Takte seit dem Boot · ${B.sprungN} Sprünge der Welt-Uhr (${z(B.sprungS, 2)} s) · ` +
+        `verworfene Sim-Zeit ${z(B.verworfenS, 3)} s · Wind am Ort ${z(B.windMS, 2)} m/s · ` +
+        (B.fenster ? `im Fenster Sim-Uhr ${z(B.fenster.sim, 3)} s, Welt-Uhr ${z(B.fenster.welt, 3)} s · ` : "") +
+        `${B.amSoll} wach beim Soll: ${je.join("; ") || "keiner"}`
+    );
+}
 const druckSoll = (e) =>
     e.art === "umsatz"
         ? DRUCK_UMSATZ
@@ -680,8 +710,51 @@ function druckUrteil(D, v) {
     if (!D.ohr || !(D.ohr.dp > 0) || !(D.ohr.dauer > 0)) v.push("DRUCK-OHR: das Ohr hörte die Welle nicht (`_substanzKlang` „knall“ mit Überdruck und Dauer am Ort des Hörers)");
     // (Lehre 17: `null <= x` ist wahr — ein fehlender Wert ist ROT, nie still grün)
     if (D.verzug == null || !(D.verzug <= DRUCK_VERZUG_S)) v.push(`DRUCK-VERZUG: die letzte Frist fiel ${D.verzug} s nach ihrer Ankunft (Soll ≤ ${DRUCK_VERZUG_S} s) — der Takt hält die Grenze seines Rückstands nicht (\`_tickDruck\`, \`DRUCK.verzugS\`)`);
+    // DAS BUDGET DES TAKTS IN BRÜCHEN (scherbe-liegt): je Bild höchstens `DRUCK.bruecheJeBild` Werke über dem Soll des Rückstands —
+    // an der Uhr des Läufers (`brueche`) und unter stehender Uhr (`uhr`: drei Böcke im Kreis, eine Welle von Hand): bis scherbe-liegt
+    // fielen Fristen, bis `performance.now()` 4 ms über dem Anfang des Takts stand, das Bild eines Bruchs hing am Läufer (DRUCK-SCHLAF
+    // an ort-ausstattung 4 rot in 2 von 3 Versuchen an gleichen Bytes)
+    const [BR, BU] = [D.brueche, D.uhr];
+    if (!BR || !BU) v.push("LEER: die Probe maß das Budget des Takts nicht (je Takt der Welle die fälligen und die gefallenen Werke)");
+    else {
+        if (!(BR.ueber <= 0)) v.push(`DRUCK-BUDGET: ein Bild der Welle trug ${BR.ueber} Brüche über dem Gesetz (\`DRUCK.bruecheJeBild\` und das Soll des Rückstands, \`_tickDruck\`)`);
+        if (!(BU.zugleich >= 2)) v.push(`BLIND: unter stehender Uhr sah kein Takt zwei fällige Werke (${BU.zugleich}) — die drei Böcke der Welle von Hand standen nicht zugleich an`);
+        else if (!(BU.ueber <= 0)) v.push(`DRUCK-WANDUHR: unter stehender Uhr trug ein Bild ${BU.ueber} Brüche über dem Gesetz — das Budget des Takts liest die Wanduhr, das Bild eines Bruchs hängt am Läufer (\`_tickDruck\`)`);
+    }
+    // DIE UHR DES SCHLAFS (stand-takt-stetig): DRUCK-SCHLAF zählt in der Sim-Uhr ab der Welle; die Probe beginnt auf IHRER Uhr
+    // (`DRUCK_UHR_S`, nie die Uhr, die der Lauf vor ihr erreichte), und im Fenster gehen Welt- und Sim-Uhr gleich — ein Sprung der
+    // Welt-Uhr (sein Schreiber beim Namen) oder Sim-Zeit, die der feste Schritt am Deckel verwarf (ein gestauter Takt), ist ein
+    // Fehler der Uhr, nie der Scherbe
+    const SU = D.schlafUhr;
+    if (D.scherben > 0 && (!SU || !SU.fenster)) v.push("LEER: die Probe maß die Uhr ihres Schlafs nicht (Sim- und Welt-Uhr im Fenster, die Uhr ihres Beginns)");
+    else if (SU) {
+        const F = SU.fenster;
+        const uhr = [
+            SU.start === DRUCK_UHR_S ? "" : `die Probe begann an der Sim-Uhr des Laufs (${SU.start} s statt ihrer Uhr ${DRUCK_UHR_S} s) — Wind, Böe und Drift am Körper lesen, wie viele Takte die Wartezeiten vor ihr an der Wanduhr brauchten`,
+            SU.welt === DRUCK_WELT_S ? "" : `die Probe begann an der Welt-Uhr des Laufs (${SU.welt} s statt ihrer Uhr ${DRUCK_WELT_S} s) — die Frist der Front liest, wie viele Takte die Wartezeiten vor ihr an der Wanduhr brauchten`,
+            SU.sprungN > 0 ? `im Fenster sprang die Welt-Uhr ${SU.sprungN}× um ${SU.sprungS} s (Schreiber \`_weltUhrNimm\` aus ${SU.sprungVon || "?"})` : "",
+            SU.verworfenS > 0 ? `im Fenster verwarf der feste Schritt ${SU.verworfenS} s Sim-Zeit am Deckel (\`FIXED_MAX_STEPS\`: ein gestauter Takt)` : "",
+            !(SU.sprungN > 0) && !(SU.verworfenS > 0) && !(Math.abs(F.welt - F.sim) <= 2 / 60) ? `im Fenster ging die Welt-Uhr ${F.welt} s, die Sim-Uhr ${F.sim} s` : "",
+            D.schlafS != null && D.schlafS === F.welt && F.welt !== F.sim ? `der Schlaf zählte in der Welt-Uhr (${D.schlafS} s, im Fenster ging die Sim-Uhr ${F.sim} s)` : "",
+        ].filter(Boolean);
+        if (uhr.length) v.push(`DRUCK-UHR: ${uhr.join("; ")} (Fenster: Sim-Uhr ${F.sim} s, Welt-Uhr ${F.welt} s) — die Probe misst den Schlaf nicht in der Uhr des Gesetzes`);
+    }
     if (!(D.scherben > 0)) v.push("LEER: die Welle der Probe brach keine Scheibe — keine Scherbe, deren Schlaf die Linse misst");
-    else if (D.schlafS == null || !(D.schlafS <= DRUCK_SCHLAF_S)) v.push(`DRUCK-SCHLAF: die letzte der ${D.scherben} Scherben schlief ${D.schlafS == null ? `nie (${D.wach} liegen nach 10 s wach)` : `nach ${D.schlafS} s`} (Soll ≤ ${DRUCK_SCHLAF_S} s)`);
+    else if (D.schlafS == null || !(D.schlafS <= DRUCK_SCHLAF_S)) v.push(`DRUCK-SCHLAF: die letzte der ${D.scherben} Scherben schlief ${D.schlafS == null ? `nie (${D.wach} liegen nach 10 s wach)` : `nach ${D.schlafS} s`} (Soll ≤ ${DRUCK_SCHLAF_S} s)${druckSchlafBeweis(D.schlafBeweis)}`);
+    // DER HAUFEN (die Ruhe der freien Körper): je Saat sechs Quarz-Platten auf dem Ort der Probe, gestreut, der Löser im festen
+    // Schritt ohne Wind — jeder Haufen schläft im Soll von DRUCK-SCHLAF. Die Mutante (schlaf: die Ruhe liest das Tempo des
+    // Augenblicks statt der Kugeln der Testpunkte, `_freiRuhig`) sucht ihre Saat, die das Soll reißt; das Gesetz geht dieselben
+    // Saaten. Bis zum Schnitt schliefen 297 von 300 Haufen binnen 3 s, 3 nie (Saat 20, 84, 264: eine Platte wippte im Grenz-Zyklus).
+    const H = D.haufen;
+    if (!H || !H.echt || !(H.saaten > 0)) v.push("LEER: die Probe legte keinen Haufen (sechs Platten je Saat am Ort der Probe) — der Schlaf des Lösers ungemessen");
+    else {
+        if (!(H.echt.nie === 0) || H.echt.schlafS == null || !(H.echt.schlafS <= DRUCK_SCHLAF_S))
+            v.push(`HAUFEN-SCHLAF: von ${H.saaten} Haufen aus sechs Platten schliefen ${H.echt.nie} nie, der späteste nach ${H.echt.schlafS ?? "?"} s (Saat ${H.echt.saat}, Soll ≤ ${DRUCK_SCHLAF_S} s) — die Ruhe liest das Tempo des Augenblicks: ein Haufen im Grenz-Zyklus reißt ruheMs je Zyklus (\`_freiRuhig\`, die Kugeln der Testpunkte)`);
+        for (const [k, was] of [["schlaf", "das Tempo des Augenblicks statt der Kugeln"]]) {
+            const M = H.mutanten && H.mutanten[k];
+            if (!M || M.saat == null) v.push(`BLIND: die Mutante ${k} (${was}) ${M ? `schlief in allen ${M.n} Saaten binnen ${DRUCK_SCHLAF_S} s` : "lief nicht (der Löser trägt ihren Anker nicht mehr)"} — der Haufen trifft sie nicht`);
+        }
+    }
     const ruhe = D.nachher && D.nachher.sims.druck ? D.nachher.sims.druck.summe : NaN;
     if (!(ruhe === 0)) v.push(`DRUCK-RUHE: nach der Welle arbeitet ihr Takt — ${ruhe} Einheiten`);
 }
@@ -1229,7 +1302,10 @@ module.exports = {
     STAND_INSTALL:
         `window.__standLinseAn = () => (${standLinseAn.toString()})(${JSON.stringify(TAKTE)}, ${JSON.stringify(BLAETTER)}, ${JSON.stringify(EIGENE_UHR)});` +
         `window.__simLinseAn = () => (${simLinseAn.toString()})(${JSON.stringify(SIMS)}, ${JSON.stringify(AKTE)});` +
+        `window.__druckUhrS = ${DRUCK_UHR_S};` +
+        `window.__druckWeltS = ${DRUCK_WELT_S};` +
         `window.__simPhase = ${simPhase.toString()};` +
         `window.__standPhase = ${standPhase.toString()};` +
-        `window.__standLauf = ${standLauf.toString()};`,
+        `window.__standLauf = ${standLauf.toString()};` +
+        `window.__druckSchlafS = ${DRUCK_SCHLAF_S};`,
 };

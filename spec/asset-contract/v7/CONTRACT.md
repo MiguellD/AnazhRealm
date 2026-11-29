@@ -61,3 +61,20 @@ der Gestalt). Wächter: gate:studio-vertrag, gate:kreatur-takt jagdkreis und rud
 Gemüt und die Beute lesen die EINE Masse des Leibs (Volumen der Gestalt × `MASSSTAB.dichteKgM3`, Wirt `_leibMasse`), die
 auch das Impuls-Gesetz liest; `temperamentDerGattung(dials, kg, gattung)`. Wächter: gate:studio-vertrag (die Dial-Masse
 kehrt nicht zurück), gate:kreatur-takt temperament (Täter `temperament-masse`), gate:fahr-leben --koerper (die Masse folgt der EINEN Stoff-Zeile, physik K1).
+
+**Vertrags-Akt 27.11.2026 (wander-spieltag — DAS STREIFGEBIET DER ART):** `tetrapoda-core.js` neu gemintet
+(`9115267c6c32…` → `c6cb6dcac11b…`, klang- und koerper-core byte-gleich). Geändert sind genau 8 Felder in
+`PRESETS.<tier>.fx.verhalten` (wolf · fox · bear · deer): `wandern.leashBaseM` (18) und `wandern.leashSpanM` (10) fielen.
+Ohne diese Felder ist das kanonische JSON byte-gleich (geprüft, Feld für Feld). Die Leine um den Anker ist das Streifgebiet
+der Art (`leben-core` `streifRadiusM(M, kost)` = √(A/π), A nach Lindstedt, Miller & Buskirk 1986); die Grund-Leine
+18 m ± 10 m × bodySize war ihr Zwilling (der Hirsch streifte 13 m am Spieltag, nachher 543 m). Additiv außerhalb der
+Rezepte: `kostDerGattung(g, T)`, die EINE Diät-Schwelle für Temperament und Streifgebiet. Wächter: gate:studio-vertrag
+(`wandern.leashBaseM` kehrt nicht zurück), gate:daten-contract (dieser Fingerabdruck).
+
+**Vertrags-Akt 27.11.2026 (kunst-am-leib 3 — DAS BRETT TRÄGT SEINEN LEIB):** `koerper-core.js` neu gemintet
+(`1827ac1f7d23…` → `94d4f918958c…`, klang- und tetrapoda-core byte-gleich). Additiv genau EINE Wurzel:
+`PRESETS.mensch.fx.motion.presets.brett` (28 Felder, 455 → 483; kein Feld fiel, keines änderte sich). Ohne diese Wurzel
+ist das kanonische JSON byte-gleich (geprüft, Feld für Feld). Der Spieler am Brett trägt einen eigenen Leib (über die
+Partie gebeugt, der Lidschlag des Lesers) statt den des Handwerks (`pwalk`); der Blick am Blindpaar der Station
+mensch.sport.kunst#1 trennte beide Künste vorher nicht. Derselbe Akt in v1: `recipes.json` (+ Manifest). Wächter:
+gate:koerper-kern L7 („drei Künste, drei Leiber“), gate:daten-contract (dieser Fingerabdruck).

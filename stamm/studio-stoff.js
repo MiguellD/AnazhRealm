@@ -435,7 +435,7 @@ class AnazhRealm_studio_stoff {
     // DAS RELIEF: die Höhe der drei Skalen (Meter) kippt die Normale gegen ihren Gradienten — aus den Ableitungen am Schirm
     // (Mikkelsen 2010, kein Tangenten-Raum, wie `_steinRahmen`), begrenzt auf `GEFUEGE_KIPP` (im streifenden Blick wächst die
     // Ableitung über jede Neigung). DIE WÖLBUNG: im Verband steht jeder Stein als Kissen (`woelb` am Rand, zur Fuge fallend), im
-    // Raster des Verbands und mit dessen Fußabdruck. DAS WETTER: die Seite zum Wetter (`wetterVon`) ist gewaschen und gebleicht,
+    // Raster des Verbands und mit dessen Fußabdruck. DAS WETTER: die Seite zum Wetter (`uWetterVon` des Wind-Satzes: gegen den Zug der Fronten, derselbe Wind wie im Alter) ist gewaschen und gebleicht,
     // die Lee-Seite dunkler (± `wetter` über den Kompass, mittelfrei); Holz nimmt dort Silber an (`grau`, bei gleicher
     // Leuchtdichte: die Albedo der Rolle bleibt). DER SPRITZ-SAUM: am Fuß des Baus (die Höhe in der Vorlage) dunkelt die Fläche um
     // den Anteil ihrer Zeile (`spritz`). DER LÄUFER UNTER DEM DACH: nennt die Ecke ihre Tiefe unter der Dachhaut (`V.tiefe`), steht
@@ -484,7 +484,7 @@ class AnazhRealm_studio_stoff {
             !(GG.periode >= 16) ||
             !(holz > 0 && F.ab >= Z.length && F.klassen > 0 && F.toene >= 2) ||
             !(F.ab + F.klassen * F.toene - 1 <= 127) ||
-            ![GG.wetterVon, GG.silber].every((q) => Array.isArray(q) && q.length === 3)
+            !(Array.isArray(GG.silber) && GG.silber.length === 3)
         )
             throw this._stoffBruch("das Gefüge-Gesetz fehlt in fachwerk:GEFUEGE_GESETZ");
         // die Tafel: [Korn quer, längs, Zug quer, längs] · [Wolke quer, längs, Faser, Grund] · [Ton Korn, Zug, Wolke, Wetter] ·
@@ -595,9 +595,8 @@ class AnazhRealm_studio_stoff {
         const [zug] = skala(mass.z, mass.w, 59.0, wolke.mul(rand2.w));
         // DIE BAHN DES LÄUFERS (`lauf.bahn`: schmal, lotrecht, von der Wolke verzogen) — nur unter dem Dach (unten)
         const [bahn] = skala(GG.lauf.bahn[0], GG.lauf.bahn[1], 151.0, wolke.mul(1.5));
-        // das Wetter: die Seite der Fläche gegen die Richtung, aus der es kommt (−1 Lee … 1 Wetterseite)
-        const wl = Math.hypot(...GG.wetterVon) || 1;
-        const wetter = T.dot(nG, T.vec3(...GG.wetterVon.map((x) => x / wl)));
+        // das Wetter: die Seite der Fläche gegen die Richtung, aus der es kommt (−1 Lee … 1 Wetterseite; der EINE Wind der Welt)
+        const wetter = T.dot(nG, this._windUniformsEnsure().uWetterVon);
         // der Spritz-Saum: die Höhe über dem Fuß des Baus (`V.hoch`: die der Ecke — dieselbe in jeder Stufe; ohne Angabe keiner),
         // sein Rand von Wolke und Zug gebrochen (`spritz.rand`: ¾ die Wolke, ¼ der Zug; fern, wo beide ihr Mittel sind, eine
         // gerade Kante: derselbe Anteil der Fläche)
@@ -688,6 +687,24 @@ class AnazhRealm_studio_stoff {
         };
     }
 
+    // DAS GLAS DER SCHEIBE (fahrzeug-gestalt): der Glanz EINER Fläche aus der Zeile glas des Stoff-Gesetzes (schmiede
+    // `STOFF_GESETZ`: Kieselglas 0,74 · Natron 0,16 · Kalk 0,1, n nach Gladstone-Dale 1,49) — F₀ = ((n − 1)/(n + 1))² 0,039 im
+    // Grün des Bilds (die Mitte der Kanäle, wie die Deckung des Wassers) — als EIN Uniform jeder Scheibe der Welt
+    // (`__weltLicht.scheibe`). Eine geänderte Zeile wirkt sofort (`_glasOptikWirkt`).
+    _glasOptikWert() {
+        const SG = globalThis.__schmiedeCore && globalThis.__schmiedeCore.STOFF_GESETZ;
+        const z = SG && SG.zeile("glas");
+        if (!z || !(z.n > 1)) AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ glas (die Brechzahl n)");
+        return SG.fresnel0(SG.kanaele(z)[1]);
+    }
+    _glasOptik() {
+        if (!this._glasOptikU) this._glasOptikU = THREE.TSL.uniform(this._glasOptikWert());
+        return this._glasOptikU;
+    }
+    _glasOptikWirkt() {
+        if (this._glasOptikU) this._glasOptikU.value = this._glasOptikWert();
+    }
+
     // `wiegen` (true, optional): der Stoff einer weichen Boden-Art der Nah-Streu — er wiegt im EINEN Wind mit der Höhe über
     // der Wurzel in Metern (Vorlage × Welt-Skala der Instanz) und dem Rauschen der Pflanze an ihrem Fuß, also für jede
     // Studio-Skala derselbe Stoff.
@@ -706,13 +723,14 @@ class AnazhRealm_studio_stoff {
         if (
             ecken != null &&
             (typeof ecken !== "object" ||
-                Object.entries(ecken).some(
-                    ([k, v]) =>
-                        (k !== "ton" && k !== "jahr" && k !== "verband" && k !== "lage") || typeof v !== "boolean"
+                Object.entries(ecken).some(([k, v]) =>
+                    k === "art"
+                        ? v !== null && typeof v !== "string"
+                        : (k !== "ton" && k !== "jahr" && k !== "verband" && k !== "lage") || typeof v !== "boolean"
                 ))
         )
             throw this._stoffBruch(
-                `die Ecken der Gestalt (${kind}): ein Feld { ton, jahr, verband, lage } aus Wahrheitswerten, nie ` +
+                `die Ecken der Gestalt (${kind}): ein Feld { ton, jahr, verband, lage } aus Wahrheitswerten (dazu art: die Spezies des Jahrs), nie ` +
                     (typeof ecken === "object"
                         ? "{ " +
                           Object.entries(ecken)
@@ -723,6 +741,9 @@ class AnazhRealm_studio_stoff {
             );
         const ton = !!ecken && ecken.ton === true;
         const jahr = !!ecken && ecken.jahr === true;
+        // DIE ART DES JAHRS (jahreslauf#2): die Spezies, deren Phänologie das Laub dieses Stoffs trägt (phyto-core `phaenoArt`;
+        // ohne sie der Bestand) — ein Stoff je Art, EIN Graph (der Stoff-Wert `userData.jahrArt`, `_jahrLage`)
+        const jahrArt = jahr ? (ecken && typeof ecken.art === "string" ? ecken.art : null) : null;
         const satz = !!(mp && mp.satzRegler === true);
         // `ecken.verband` (einheit-relief): die gefaltete Stufe nennt die Zeile des Verband-Gesetzes je Ecke (`aVerband`) und
         // `ecken.lage` ihre Lage in der Wand (`aLage`) — außerhalb des Satzes liest der Stoff sie dort, wie der Satz in seinem
@@ -772,7 +793,7 @@ class AnazhRealm_studio_stoff {
             (satz === true ? "|satz" : "") +
             (_krone ? "|krone" : "") +
             (ton ? "|ton" : "") +
-            (jahr ? "|jahr" : "") +
+            (jahr ? "|jahr" + (jahrArt ? ":" + jahrArt : "") : "") +
             (eckVerband ? (eckLage ? "|eckVb+lage" : "|eckVb") : "");
         if (this._foundryMats[key]) return this._foundryMats[key];
         let mat;
@@ -824,7 +845,9 @@ class AnazhRealm_studio_stoff {
         // zeichnet beide Seiten in EINEM Zug: r184 zieht einen doppelseitig-transparenten Stoff sonst zweimal (Rück-, dann
         // Vorderseite) — gemessen +1 Befehl je Wagen über den Budget-Deckel vehicle draws 12. Das Gesetz steht im Licht-Baustein
         // (welt-licht.js `durchsicht`), die Bühne jedes Studios zeichnet ihr Glas nach demselben (`buehneZeichnet`).
-        if (R.op < 1) __weltLicht.durchsicht(mat, R.op);
+        // Ein Stoff der Seh-Klasse glas ist eine SCHEIBE (`__weltLicht.scheibe`): sein Glanz liest die Zeile glas (`_glasOptik`) —
+        // dasselbe Gesetz am Fenster des Hauses, an der Scheibe des Wagens und am Kopf der Laterne.
+        if (R.op < 1) __weltLicht.durchsicht(mat, R.op, mp && mp.seh === "glas" ? this._glasOptik() : null);
         if (env !== 1) mat.envMapIntensity = env;
         if (emis) {
             mat.emissive = new T.Color(emis[0], emis[1], emis[2]);
@@ -845,7 +868,12 @@ class AnazhRealm_studio_stoff {
         // das Flag, NIE attribute("instanceColor") — der native InstanceNode-Auto-Multiply trägt ihn.
         if (kind === "foliage" || kind === "foliageTex") mat.userData.useInstanceTint = true;
         if (_krone) mat.userData.krone = true;
-        if (jahr === true) mat.userData.jahr = true; // das Laub fällt (`_jahrLage`; der Baum-Wind webt es in seinen Knoten)
+        if (jahr === true) {
+            mat.userData.jahr = true; // das Laub fällt (`_jahrLage`; der Baum-Wind webt es in seinen Knoten)
+            mat.userData.jahrArtName = jahrArt; // die wiegende Nah-Streu baut den Stoff ihrer Art mit derselben Art
+            const ph = globalThis.__phytoCore.phaenoArt(jahrArt || globalThis.__phytoCore.PHAENO_GESETZ.bestand);
+            mat.userData.jahrArt = new THREE.Vector2(ph[0], ph[1]);
+        }
         // DIE WERTE JE STOFF (1310-18): was nur diesen Stoff unterscheidet (das Leucht-Maß, der Ton-Anker der Strähnen-Achse),
         // liest der Graph als Stoff-Wert (`_stoffWert`), nie als eingefaltete Konstante — sonst trüge jeder Stoff seinen
         // eigenen Graphen und r184 baute je Stoff ein Programm.
@@ -1227,6 +1255,12 @@ class AnazhRealm_studio_stoff {
             // env) sind schon oben aus `mp` gesetzt → Kristall glaenzt facettiert, Fels bleibt matt.
             mat.colorNode = TSL.vec4(laubFarbe, 1.0);
         }
+        // DIE ECKE IM KNOTEN (auge-farbe): jeder Zweig oben zeichnet die Vorlagen-Farbe `vcol` im Farb-Knoten — nur der Wurf-Teil
+        // (schwarz, er trägt die Deckung) und das Unbeleuchtete (schwarz, sein Licht ist das Leuchten) nicht. Der Stoff sagt es
+        // mit der EINEN Marke der Klasse (`eckeImKnoten`, wie `stoff-material`) seinen Lesern auf der CPU: das Auge der Art liest
+        // die Albedo, die gezeichnet wird (stamm/kreatur-furcht.js `_sichtZiel`) — bis hier las es die nie gezeichnete
+        // Stoff-Farbe Weiß
+        mat.userData.eckeImKnoten = kind !== "schatten" && !R.ub;
         // DIE REGLER JE ECKE (K43-2, der EINE Satz-Stoff): Rauheit · Metall · Deckkraft aus `aRegler`, das Emissiv × Glut-Stärke
         // aus `aGlut` — vor der Blende (sie multipliziert die Deckung) und vor dem Leucht-Gesetz (es addiert den Licht-Pool
         // auf das Emissiv; ein Stoff des Leucht-Gesetzes `leucht` behält sein Emissiv aus der Farbe).

@@ -264,10 +264,53 @@ async function lebenBuehnen() {
         s.naesse = altNaesse;
         return { brand, orte };
         });
+        // (D) DAS AUGE DER ART (auge-farbe): ein Hirsch 30 m vor dem Spieler liest dessen GEZEICHNETE Farbe — jede Ecke seines Leibs
+        // auf eine Farbe (zurück im selben Takt) gegen den Boden unter ihm (`_kreaturSiehtM`). Orange und Grün gleicher
+        // Leuchtdichte (Y nach BT.709) trennt das Auge des Zweifarben-Sehers kaum (das Warn-Orange der Jäger), Dunkel und Hell
+        // trennt es weit — liest es die Ecke nicht, sieht es alle vier gleich
+        if (taeter === "auge-ecke")
+            decke("_sichtZiel", (alt) => function (z) { return Object.assign({}, alt.call(this, z), { farbe: [1, 1, 1] }); }); // prettier-ignore
+        if (taeter === "auge-helle") {
+            // der Abstand bis auge-farbe: jede Klasse ihre ln-Differenz für sich, die Helle in jeder noch einmal als Farbe
+            const K = globalThis.__tetrapodaCore,
+                neu = K.augeAbstand;
+            K.augeAbstand = (F, a, b) => Math.hypot(...F.fang.map((z) => Math.log(Math.max(0.05, z[0] * a[0] + z[1] * a[1] + z[2] * a[2]) / Math.max(0.05, z[0] * b[0] + z[1] * b[1] + z[2] * b[2])) / 0.05)); // prettier-ignore
+            restore.push(() => (K.augeAbstand = neu));
+        }
+        const auge = await teil("auge", async () => {
+            const ort = frei(70, -40, 20) || land(70, -40);
+            pm.set(ort.x + 30, boden(ort.x + 30, ort.z), ort.z);
+            const c = tier(ort, "wesen", 1);
+            ruhig(c);
+            const Y = (f) => 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+            const or = [1, 0.25, 0];
+            const farben = { orange: or, gruen: [0.05, (Y(or) - 0.2848 * 0.05) / 0.7152, 0.05], dunkel: [0.02, 0.02, 0.02], hell: [0.6, 0.6, 0.6] }; // prettier-ignore
+            const L = s.playerMesh,
+                m = {};
+            for (const [n, f] of Object.entries(farben)) {
+                const ecken = new Map();
+                L.traverse((o) => {
+                    const e = o.isMesh && o.geometry && o.geometry.attributes.color;
+                    if (!e || ecken.has(e)) return;
+                    ecken.set(e, e.array.slice());
+                    for (let k = 0; k < e.count; k++) e.setXYZ(k, f[0], f[1], f[2]);
+                });
+                delete L.userData._sichtZiel;
+                try {
+                    m[n] = rund(r._kreaturSiehtM(c, L), 1);
+                } finally {
+                    for (const [e, a] of ecken) e.array.set(a);
+                    delete L.userData._sichtZiel;
+                }
+            }
+            leer(1);
+            return m;
+        });
         const mittel = (a) => rund(a.reduce(addiere, 0) / a.length, 3);
         return {
+            auge,
             erinnert,
-            witterungM: A._verhaltenGesetz().furcht.noticeRadius,
+            fleeRadiusM: A._verhaltenGesetz().furcht.fleeRadius,
             ort: { aufenthalt: mittel(ort.riss), gegenlauf: mittel(ort.gegenlauf) },
             brand: {
                 flieht: mittel(brand.feuer),
@@ -344,7 +387,7 @@ async function lebenBuehnen() {
                 });
             return o;
         });
-        return async (saat, takte, mitHalb, fern, eingriff, ganzAm) => {
+        return async (saat, takte, mitHalb, fern, eingriff, ganzAm, gezeichnet) => {
             // die Saat setzt die Ströme je Zweck (die Region liest `bestand:<Region>`, aus ihm auch die Größe ihrer Tiere) und den
             // Gau; die Spiel-Zeit beginnt bei 0 (ihre Differenzen sind sonst je Boot andere Fließkomma-Zahlen)
             const rng = new Proxy(Object.create(null), {
@@ -369,6 +412,7 @@ async function lebenBuehnen() {
                 const t0 = performance.now();
                 r.tickFaunaLifecycle();
                 const dt = performance.now() - t0;
+                if (gezeichnet) gezeichnet(nah);
                 // die Antwort des Gaus wird das Bild in ihrem eigenen Ereignis (der Takt bestellt nur, `_gauTakt`): ihre Kosten
                 // stehen neben denen des Takts; ein ganzer Gau gelesen (`ganzAm`) ist die Lesung der Probe, nicht die des Spiels
                 const ganz = !!(ganzAm && ganzAm(k));
@@ -441,6 +485,9 @@ async function lebenBuehnen() {
         // der Täter des Risses: der Gau reißt nicht (der Riss des Kerns fällt aus — der Wolf jagt ins Leere)
         if (taeter === "kaskade-riss")
             await fadenKern("leben-core.js", [["const o = zug(list, wahl, rng);", "const o = (rng(), null);"]]);
+        // der Täter des Aussterbens (erbe-geburt): die Rate der Geburt im Gau falsch geeicht, × ¼ — das Rotwild bricht ein
+        if (taeter === "kaskade-geburt")
+            await fadenKern("leben-core.js", [["const p = ((t.alterS < t.reif + ZEIT.jahrS ? rJ : rA) * t.eig * EIGNUNG_EICH * t.Mw) / t.ww;", "const p = (0.25 * (t.alterS < t.reif + ZEIT.jahrS ? rJ : rA) * t.eig * EIGNUNG_EICH * t.Mw) / t.ww;"]]); // prettier-ignore
         // DAS TAL DER WILDNIS: die Kaskade misst, wo das Feld wirft — keine Zelle des Bestands der nahen Regionen liegt auf einer
         // Fläche des Genesis-Orts (Kern, Ring, Mall, Wiese, Ufer, die Bühnen: dort fällt jede Geburt und jeder Leib,
         // `_kreaturGrundFrei`). Der Zeitraffer steht ganze Regionen westlich der Ankunft, bis keine mehr dort liegt (709 m). Bis
@@ -543,9 +590,16 @@ async function lebenBuehnen() {
                         if (k >= 160 && k < LAUF && !(k % 10)) [...nah, ...fern].forEach((key, j) => (z.orte[j] = (z.orte[j] || 0) + koepfe(key) / ((LAUF - 160) / 10))); // prettier-ignore
                         if (k >= LAUF / 2 && k < LAUF && !(k % 10)) z.aesend += [...nah, ...fern].reduce((n, key) => n + AESEND.reduce((m, g) => m + (r._bestandArt(key, g) || { n: 0 }).n, 0), 0) / (LAUF / 20); // prettier-ignore
                         if (/ohneWolf|kappeHalb/.test(name)) z.spur.push(nah.map((key) => GATTUNGEN.flatMap((g) => (r._bestandArt(key, g) || { tiere: [] }).tiere.map((t) => t.id)).join()).join("|")); // prettier-ignore
+                    },
+                    GANZ[name],
+                    // DIE ZEICHNUNG, gelesen im Augenblick der Zeichnung (erbe-geburt): nach dem Lebenszyklus des Takts, VOR der
+                    // Antwort des Gaus auf den nächsten — jeder Leib wird aus einer nahen Region GEZEICHNET (gezählt, wo er zuerst
+                    // steht: ein Jährling des Gaus, der danach abwandert — Bock 0,80, leben-core Satz 5 —, trägt sein Tier in dessen
+                    // neues Revier, das kann fern sein). Bis erbe-geburt las die Linse nach der Antwort: ein Leib, im Takt k aus der
+                    // nahen Region gezeichnet, stand „fremd“, wenn die Antwort k + 1 sein Tier im selben Takt fortzog (an main
+                    // a615ab5d über 40 Saaten 6 Leiber, 5 Wölfe eines springenden Rudels, 1 Jährling — 3 der 5 Fenster zu 8 Saaten ROT)
+                    (nah) => {
                         z.leiber = Math.max(z.leiber, s.creatures.length);
-                        // jeder Leib wird aus einer nahen Region GEZEICHNET (gezählt, wo er zuerst steht: ein Jährling des Gaus, der danach
-                        // abwandert — Bock 0,80, leben-core Satz 5 —, trägt sein Tier in dessen neues Revier, das kann fern sein)
                         for (const c of s.creatures.filter(
                             (c) =>
                                 c.userData._bestand &&
@@ -555,8 +609,7 @@ async function lebenBuehnen() {
                         ))
                             // prettier-ignore
                             (z.fremd++, (z.fremdWer[c.userData._bestand.g] = (z.fremdWer[c.userData._bestand.g] || 0) + 1));
-                    },
-                    GANZ[name]
+                    }
                 );
                 L[name].push(Object.assign(l, z));
                 // zwischen den Läufen eine Aufgaben-Grenze (der EINE Schlaf der Seite): erst dort räumt die Speicher-Bereinigung die
@@ -588,7 +641,8 @@ async function lebenBuehnen() {
             if (L[b]) richtungen[k] = richtung(b, g, soll);
         const [G, H, ms] = [L.grund, L.kappeHalb, L.grund.flatMap((l) => l.ms).sort(aufsteigend)];
         return {
-            saaten: G.map((l) => Object.fromEntries(GATTUNGEN.map((g) => [g, [l.mittel(80, 160, g), l.mittel(GRUND - 80, GRUND, g)]]))), // prettier-ignore
+            // je Saat und Gattung [Anfang 80–160, Ende, Gründer 0–10] (der Gründer-Bestand: das Rotwild des Gaus steht von Takt 0 an)
+            saaten: G.map((l) => Object.fromEntries(GATTUNGEN.map((g) => [g, [l.mittel(80, 160, g), l.mittel(GRUND - 80, GRUND, g), l.mittel(0, 10, g)]]))), // prettier-ignore
             kappe: Object.values(L)
                 .flat()
                 .reduce((p, l) => p + l.kappe, 0),
@@ -776,7 +830,42 @@ async function lebenBuehnen() {
         restore.push(() => gebaut.forEach((e) => e && r.removeArchitecture(e)));
         if (H.length < 4 || H.some((h) => !h.box))
             return { fehler: "ein Hindernis ohne Hülle (" + H.length + " gebaut)" };
-        // steht der Spieler 1 s, lenkt er 1 s 60° zur Seite
+        // der alte Defekt: eine Sackgasse auf dem ersten Bein (1,0 m Lücke, 1,5 m tief — die Wald-Tasche des Biom-Kopfs 2: Kiefer,
+        // Tanne und Totholz, 0,91 m Lücke), der geführte Spieler läuft hinein und steht
+        if (taeter === "tasche") {
+            const [name, hT, g] = ["_t_folgen_tasche", 3, r.getTerrainHeightAt(P.x + sx * 20, P.z)];
+            const box = (x, z, sx2, sz2) => ({ shape: "box", material: "stein", position: { x, y: hT / 2, z }, size: { x: sx2, y: hT, z: sz2 } }); // prettier-ignore
+            s.blueprints[name] = { name, parts: [box(sx * 0.75, 0, 0.4, 2.2), box(0, -0.7, 1.9, 0.4), box(0, 0.7, 1.9, 0.4)] };
+            restore.push(() => delete s.blueprints[name]);
+            const e = r.spawnArchitecture(name, { x: P.x + sx * 20, y: g - 0.3, z: P.z }, { silent: true });
+            if (!e || !(e.blockerAABBs || []).length) return { fehler: "die Tasche des Täters steht ohne Hülle" };
+            restore.push(() => r.removeArchitecture(e));
+        }
+        // DER WEG DES PARCOURS (biome-hoehenstufen 3): die Bühne misst das Folgen über Hang, Wasser und ihre vier Hindernisse — der
+        // Wald ist nicht ihr Gegenstand. Am Biom-Kopf 2 stand auf ihrem zweiten Bein eine Tasche aus drei Stämmen (Kiefer, Tanne,
+        // Totholz, 0,91 m Lücke, nach Norden zu): der geführte Spieler lief hinein und stand ≥ 520 s, das Tier wartete 3,5 m hinter ihm,
+        // und das Urteil hieß „die Hindernisse halten nicht“. Darum räumt die Bühne ihren Weg wie die Siedlung den ihren
+        // (`_naturRaeumen`, still): jede Natur, deren Box unter Kopfhöhe (2,5 m) der Spur näher kommt als WEG_M, fällt — je Sekunde
+        // das laufende und das nächste Stück (auch, was der Wald unterwegs nachpflanzt). Das Maß (USFS FSH 2309.18 §23.12 Ex. 01,
+        // Pack und Sattel, Klasse 3: Lichtraum 96″ = 2,44 m, Schulter 12–18″): die halbe Breite 1,22 m + Schulter 0,46 m + der
+        // Ausweich-Schritt des Spielers (1 s × 60° ≈ 1,36 m) = 3,0 m.
+        const WEG_M = 3.0;
+        const geraeumt = new Set();
+        const raeumen = (a, b) => {
+            const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
+            for (let j = 0; j <= n; j++) {
+                const [x, zz] = [a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n];
+                const kopf = r.getTerrainHeightAt(x, zz) + 2.5;
+                for (const e of r._blockerUmPlatz(x, zz, WEG_M, [])) {
+                    if (geraeumt.has(e) || !r._istNatur(e)) continue;
+                    const nah = (e.blockerAABBs || []).some((q) => q.botY < kopf && A.prototype._boxAbstand2.call(r, q, x, zz) < WEG_M * WEG_M); // prettier-ignore
+                    if (nah && r.removeArchitecture(e, { still: true })) geraeumt.add(e);
+                }
+            }
+        };
+        // steht der Spieler 1 s, lenkt er 1 s 60° zur Seite; DER WÄCHTER: die längste Folge von Sekunden, in denen er keine 0,3 v
+        // vorankommt, und ihr Ort — ein Spieler, der länger als STEHT_MAX_S steht, trägt den Parcours nicht (ein Mensch am Stock
+        // dreht nach wenigen Sekunden um; die Wand des Parcours umgeht er über ihre Ziele)
         const gehen = (sek, je) => {
             pm.set(P.x, boden(P.x, P.z), P.z);
             if (s.playerVel) s.playerVel.setValue(0, 0, 0);
@@ -784,12 +873,21 @@ async function lebenBuehnen() {
             s.verbTafel.gehalten = { vor: true };
             const t0 = (s._simZeit || 0) + 1;
             let [zi, seite, aus, mark] = [0, 1, 0, [pm.x, pm.z]];
+            const steht = { s: 0, ort: null, folge: 0 };
             try {
                 for (let k = 0; k < sek * 60; k++) {
                     const [zx, zz] = ziele[Math.min(zi, ziele.length - 1)];
                     if (Math.hypot(zx - pm.x, zz - pm.z) < 1.5) zi++;
+                    if (k % 60 === 0) {
+                        const i = Math.min(zi, ziele.length - 1);
+                        raeumen(zi ? ziele[i - 1] : [P.x, P.z], ziele[i]);
+                        if (i + 1 < ziele.length) raeumen(ziele[i], ziele[i + 1]);
+                    }
                     if (k % 60 === 59) {
-                        if (!aus && Math.hypot(pm.x - mark[0], pm.z - mark[1]) < 0.3 * v) [aus, seite] = [60, -seite];
+                        const still = Math.hypot(pm.x - mark[0], pm.z - mark[1]) < 0.3 * v;
+                        if (!aus && still) [aus, seite] = [60, -seite];
+                        steht.folge = still ? steht.folge + 1 : 0;
+                        if (steht.folge > steht.s) [steht.s, steht.ort] = [steht.folge, [rund(pm.x, 2), rund(pm.z, 2)]];
                         mark = [pm.x, pm.z];
                     }
                     s.yaw = Math.atan2(zx - pm.x, zz - pm.z) + (aus > 0 ? (seite * Math.PI) / 3 : 0);
@@ -802,6 +900,7 @@ async function lebenBuehnen() {
             } finally {
                 s.verbTafel.gehalten = tasten;
             }
+            return { s: steht.s, ort: steht.ort };
         };
         const hirsch = (gebunden) => {
             const [hx, hz] = [P.x - sx * 2.8, P.z - sz * 2.8];
@@ -816,7 +915,7 @@ async function lebenBuehnen() {
         const z = { proben: 0, aufgabe: 0, nassS: 0, steilS: 0 };
         const [abstand, leibVon, abstand2] = [[], A.prototype._kreaturLeib, A.prototype._boxAbstand2];
         n.strahlen = 0;
-        gehen(600, (k) => {
+        const steht = gehen(600, (k) => {
             const p = c.position;
             const lb = leibVon.call(r, c);
             const [vx, vz] = [p.x + lb.fx * lb.halb, p.z + lb.fz * lb.halb];
@@ -869,6 +968,8 @@ async function lebenBuehnen() {
             leibRufe: n.leib,
             strahlenJeTakt: rund(n.strahlen / 36000, 3),
             spielerWand: n.spielerWand,
+            steht,
+            geraeumt: geraeumt.size,
         });
         r.removeCreature(c);
         const u = hirsch(false);
@@ -1108,12 +1209,35 @@ async function lebenBuehnen() {
         z.durstAus = tagLauf(["wesen"], 0, 10, { budget: {}, ruhe: [0, 0] }).reduce((a, t) => a + t.trunk, 0);
         return z;
     });
-    // ── lebensraum (Tiere K4; die Geburt fern, außer Blick, in Gruppen): an neun Orten (Raster 300 m) je 25 Geburten — je Tier
-    // Gattung, Boden-Klasse, Abstand, Blick, der Nächste der Gruppe, je Wurf der Bär am Fluss; die Gegenprobe in anderer Saat ──
+    // ── lebensraum (Tiere K4; die Geburt außer Blick, in Gruppen, der Leib am Ort seines Tiers): an neun Orten (Raster 300 m) je
+    // 25 Geburten — je Tier Gattung, Boden-Klasse, Abstand, Blick, der Nächste der Gruppe, je Wurf der Bär am Fluss und der Abstand
+    // seines ersten Leibs zu seinem Tier (tiere-im-blick: bis dahin stand er ≥ CREATURE_SPAWN_FAR_MIN 130 m vom Spieler — die Herde,
+    // deren Tier 31 m vor der Mess-Wiese steht, 135–174 m fern; Täter geburt-fern); die Gegenprobe in anderer Saat ──
     await buehne("lebensraum", async () => {
         if (taeter === "lebensraum")
             decke("_pickFaunaSoulAtPlayer", () => (x, z, rng) => A.CREATURE_SOUL_NAMES[Math.floor(rng() * 4)]);
         if (taeter === "geburt") decke("_bestandLeibOrt", () => () => ({ x: pm.x + 15, z: pm.z }));
+        // der Täter: das Gesetz vor tiere-im-blick — der Leib ≥ 130 m vom Spieler, die Spirale sucht fern und außer Blick
+        // der Täter: das Erscheinen ohne die Schwelle des Schirms — im Blick erscheint jeder Leib, auch nah (Pop-in vor dem Auge)
+        if (taeter === "erscheinen-nah")
+            decke("_bestandErscheint", () => function (x, zz) {
+                return Math.hypot(x - pm.x, zz - pm.z) >= A.CREATURE_SPAWN_CLEAR_M;
+            });
+        if (taeter === "geburt-fern") {
+            decke("_bestandErscheint", (alt) => function (x, zz, g, bs) {
+                return Math.hypot(x - pm.x, zz - pm.z) >= A.CREATURE_SPAWN_FAR_MIN && alt.call(r, x, zz, g, bs);
+            });
+            decke("_bestandLeibOrt", (alt) => function (t) {
+                for (let k = 0; k < 64; k++) {
+                    const x = t.x + Math.cos(k * 2.39996) * 25 * Math.sqrt(k);
+                    const zz = t.z + Math.sin(k * 2.39996) * 25 * Math.sqrt(k);
+                    if (r._kreaturGrundFrei(x, zz) && r._bestandErscheint(x, zz, t.g, r._bestandBs(t))) return { x, z: zz };
+                }
+                return null;
+            });
+        }
+        // die Bühne misst die Zeichnung im Gang, nie die Ankunft (`_bestandAnkunftTakt`: dort erscheint jeder Leib, auch im Blick)
+        aufraeumen.push(leihe(r, { _bestandAnkunft: false }));
         if (taeter === "geburt-einzeln")
             decke(
                 "_creatureNaturalBirth",
@@ -1124,11 +1248,12 @@ async function lebenBuehnen() {
         // der Täter: das Weichen vor w13-kreatur-blick — der Blick am Fuß-Punkt
         if (taeter === "weichen-rand") decke("_bestandAusserBlick", () => (c) => !r._kreaturImBlick(c.position.x, c.position.z)); // prettier-ignore
         const LG = A._lebensraumGesetz();
-        const z = { n: 0, drin: 0, gattung: {}, klasse: {}, geburten: 0, gruppen: 0, journal: 0, minM: Infinity };
+        const z = { n: 0, drin: 0, gattung: {}, klasse: {}, geburten: 0, gruppen: 0, journal: 0, minM: Infinity, amOrt: [0, 0] };
         Object.assign(z, {
             imBlick: 0,
             fensterMax: 0,
-            fernMin: A.CREATURE_SPAWN_FAR_MIN,
+            nahMin: A.CREATURE_SPAWN_CLEAR_M,
+            sichtbarPx: 0,
             baer: { fluss: [0, 0], sonst: [0, 0] },
         });
         const p0 = pm.clone();
@@ -1148,6 +1273,11 @@ async function lebenBuehnen() {
                 const B = z.baer[r._bodenKlasseAt(tiere[0].x, tiere[0].z) === "fluss" ? "fluss" : "sonst"];
                 (B[0]++, (B[1] += tiere[0].g === "bear" ? 1 : 0));
                 const paar = (2 * r._kreaturRaum(neu[0])) / neu[0].userData.bodySize;
+                // DER LEIB AM ORT SEINES TIERS: der erste steht dort, wo sein Tier im Bestand steht (die Spirale weicht nur dem Grund)
+                z.amOrt[1]++;
+                const versatz = ab(neu[0].position, tiere[0]);
+                (z.versatz || (z.versatz = [])).push(rund(versatz, 1));
+                if (versatz <= 1) z.amOrt[0]++;
                 for (const c of neu) {
                     const g = A.TETRAPODA_SOUL_MAP[c.userData.soul],
                         kl = r._bodenKlasseAt(c.position.x, c.position.z);
@@ -1156,7 +1286,14 @@ async function lebenBuehnen() {
                     z.gattung[g] = (z.gattung[g] || 0) + 1;
                     z.klasse[kl] = (z.klasse[kl] || 0) + 1;
                     z.minM = Math.min(z.minM, rund(ab(c.position, pm), 1));
-                    if (imBlick(c.position.x, c.position.y + 0.5, c.position.z)) z.imBlick++;
+                    // KEIN LEIB ERSCHEINT SICHTBAR (Richter-Entscheid tiere-im-blick 2): im Blick zählt er nur, wo seine Höhe am Schirm
+                    // die Erkennens-Schwelle übersteigt (Johnson 1958: 4,0 ± 0,8 Linienpaare, die Oberkante 9,6 px)
+                    if (imBlick(c.position.x, c.position.y + 0.5, c.position.z)) {
+                        const hoehe = r._kreaturLeib(c, 0, {}).hoehe;
+                        const px = (hoehe * A._brennweite(r._schirm().hoehe)) / s.camera.position.distanceTo(c.position);
+                        if (px > 9.6) z.imBlick++;
+                        z.sichtbarPx = rund(Math.max(z.sichtbarPx, px), 1);
+                    }
                     const nn = Math.min(...neu.filter((o) => o !== c).map((o) => ab(c.position, o.position) / paar));
                     if (nn < Infinity) z.fensterMax = rund(Math.max(z.fensterMax, nn), 2);
                 }
@@ -1250,16 +1387,40 @@ async function lebenBuehnen() {
                 feld(1)
             );
         };
-        // (der Fahrer: sein Werk ist sein Wagen — am Steuer oder am Stand neben ihm; der Frühaufsteher geht schon über den Platz;
-        // die Nachtschicht, `versatzH` des Tages-Gesetzes, lebt die Gegen-Stunde: um 10 und 13 Uhr schläft sie, um 23 arbeitet sie)
-        const NACHT = { 6: 18, 10: 23, 13: 23, 18: 6, 23: 10 };
+        // (der Fahrer: sein Werk ist sein Wagen — am Steuer oder am Stand neben ihm; der Frühaufsteher geht schon über den Platz)
+        // DIE STUNDE DES MENSCHEN (koerper TAGES_GESETZ): die Nachtschicht lebt den Tag um `versatzH` versetzt — ihre Stunde ist die
+        // Uhr minus den Versatz, ihr Urteil das der Stunde, in die sie fällt: der Morgen bis nach dem Gang über den Platz, das Werk
+        // bis zum Mittag, das Mittag samt Streuung, dann der Abend. DIE NACHT urteilt nur über den, den der Kern schlafen legt (sein
+        // Plan zur Uhr, `tagesPlan`: die Ruhe seiner Rolle, seine Streuung, der gesellige Abend seines Zugs) — wer noch wach ist, lebt
+        // seinen Abend. Bis hier las die Probe eine Tafel (10 → 23 Uhr) und die Stunde ohne die Wenden des Menschen: der
+        // Nachtwächter um 10 Uhr (sein Tag 22 Uhr, im Akt des Abends vor seiner Tür) und um 23 Uhr drei, deren Zug später ruht,
+        // zählten ohne Ziel (Stadt 10 Uhr 1, 23 Uhr 4 von 145, a62d5eeb; 23 Uhr ebenso am Kopf 3c9bed7f)
+        const TG = window.__koerperCore.TAGES_GESETZ;
+        // DIE STUNDE DES MENSCHEN IST DER AKT SEINES PLANS (tages-gesetz): der Kern trägt die Wenden je Mensch — den Beginn seines
+        // Werks aus der Verteilung der Abfahrten (TAGES_GESETZ.werkAb bis 12 Uhr), den Einkauf seines Haushalts am Markt-Morgen,
+        // seine Ruhe —, die Probe liest zur Uhr den Akt (`tagesPlan`): schlaf → 23, morgen · einkauf → 6, arbeit · spiel → 10,
+        // mittag → 13, jeder andere (Besuch, Abend, das Spiel des Abends) → 18. Bis tages-gesetz las sie den Tag aus den festen Wenden
+        // der Tafel (wach + streuH + morgenPlatzH → 6, mittag → 13) und nur die Nacht aus dem Plan: wer mit dem späten Werk um 10 Uhr
+        // noch daheim ist, zählte ohne Ziel. DER AKT IST DER DES ZIELS, ZU DEM ER GEHT (der EINE Leser der Ziel-Kette, koerper
+        // `tagesZiel` über `_bewohnerKette` — wie der Wirt ihn gehen lässt): wer um die Gehzeit vor seiner Wende aufbricht, lebt schon
+        // den nächsten Abschnitt. Bis hier las die Probe den Plan zur Uhr: der Händler auf dem Weg zum Besuch um 18 Uhr (sein Werk
+        // bis 18,5 Uhr, haendler #936614 → haus#279359) zählte am Werk, also ohne Ziel (CI voll 12/18, Kopf 99b234d7: 18 Uhr 6 %)
+        const stundeVon = (uhr, b) => {
+            const a = window.__koerperCore.tagesZiel(r._bewohnerKette(b, 0), s.timeOfDay * 24).akt;
+            // (die Tat einer Rolle ist ihr Werk: die Runde der Wache, die Jagd, der Fischfang — rollen-des-tages)
+            return a === "schlaf" ? 23 : a === "morgen" || a === "einkauf" ? 6 : a === "arbeit" || a === "spiel" || a === "streife" || a === "jagd" || a === "fischfang" ? 10 : a === "mittag" ? 13 : 18; // prettier-ignore
+        };
         const passt = (o, uhr, b, drinnen) => {
-            const h = (window.__koerperCore.TAGES_GESETZ.rollen[b.rolle] || {}).versatzH ? NACHT[uhr] : uhr;
+            const h = stundeVon(uhr, b);
             const [eigen, hr] = [
                 !!o && o.k === "haus#" + b.heim,
                 (heimVon.get("haus#" + b.heim) || {}).rolle || "wohnhaus",
             ];
             const wagen = !!b.amSteuer || (!!b.wagen && !o);
+            // DER KRANKE IST DAHEIM (mensch.menge.seuche#1): sein Lebenslauf (`b.krank`, am Tag der Prozesse) setzt ihn zu jeder
+            // Stunde vor seine Tür oder hinein — sein Ort ist sein Haus; der Posten hält seine Schicht und misst wie jeder. Bis
+            // bewohner-satz las die Probe den Satz nicht: die Kranken des Tags zählten ohne Ziel (Stadt 10 Uhr 3 von 145, 3c9bed7f)
+            if (b.krank && eigen) return true;
             const werk = wagen || (!!o && o.rolle !== "wohnhaus" && (hr === "wohnhaus" || !o.haus || o.rolle === hr));
             if (h === 6 || h === 23) return (eigen && drinnen) || wagen || (!!o && o.rolle !== "wohnhaus");
             return h === 10 ? werk : h === 13 ? werk || (eigen && drinnen) : !!o || wagen;
@@ -1285,7 +1446,78 @@ async function lebenBuehnen() {
             RG.vor0M + (RG.alle / RG.jeStufe - 1) * RG.stufeM + RG.streuM,
             RG.quer0M + RG.alle / RG.jeStufe - 1
         );
-        const standVon = (b, ziel) => Object.values(b.orte).find((q) => q && q.anker && ab(q, ziel) < 0.05);
+        // (die Runde der Wache ist eine Liste von Ständen, `b.orte.streife` — jeder trägt seine Marke wie jeder andere Stand)
+        const standVon = (b, ziel) => Object.values(b.orte).flat().find((q) => q && q.anker && ab(q, ziel) < 0.05);
+        // DER ORT EINES STANDS AM PLATZ IST DER PLATZ (bewohner-satz): der Stand, den der Wirt dem Platz gibt (`platzStand`), trägt
+        // dessen Mitte als Marke (`anker`); die Schranke ist sein Rand (`platzRandM` + 2 m, wie `ortVon`), jenseits steht er „fern
+        // von seiner Marke" (Täter zielplan-platzfern). Bis hier las die Probe nur die Marke der Tür: der Stand am Rand des Platzes
+        // zählte als „an der Kirche" (die nächste Tür mit Rolle bis 20 m) — Stadt 10 Uhr 1 von 145 (3c9bed7f), mit dem eigenen
+        // Stand des Spiels jedes Kinds 6 von 145
+        const mitte = pz && { x: S.ox + pz.cx, z: S.oz + pz.cz };
+        const platzRandM = A.BEWOHNER.platzRandM + 2;
+        const vomPlatz = (p) => {
+            const [c, sn, dx, dz] = [Math.cos(pz.phi || 0), Math.sin(pz.phi || 0), p.x - mitte.x, p.z - mitte.z];
+            return Math.hypot(Math.max(0, Math.abs(dx * c - dz * sn) - pz.ex), Math.max(0, Math.abs(dx * sn + dz * c) - pz.ez));
+        };
+        // DER STAND HINTER SEINER SCHRANKE (die Täter platzfern · torfern): der Stand st steht mit seinem Ursprung (`ur`) auf dem
+        // ersten Punkt jenseits von R0 um `von`, den der Wirt dort trägt (keine Wand, keine Spur: sonst geht der Mensch ohne ihn,
+        // `_bewohnerOhneStand`, und der Täter fiele an der Wache des Wirts statt an der Linse)
+        const hinaus = (st, von, R0) => {
+            const frei = (p) => !r._bewohnerWand(p, p, true, A.BEWOHNER.standRandM) && !(S.verkehr && r._verkehrAufSpur(S, p.x, p.z)); // prettier-ignore
+            let p = null;
+            for (let d = 8; !p && d <= 48; d += 4)
+                for (let i = 0; !p && i < 16; i++) {
+                    const q = { x: von.x + Math.cos((i * Math.PI) / 8) * (R0 + d), z: von.z + Math.sin((i * Math.PI) / 8) * (R0 + d) }; // prettier-ignore
+                    if (frei(q)) p = q;
+                }
+            const alt = { x: st.x, z: st.z, ur: st.ur && { x: st.ur.x, z: st.ur.z } };
+            Object.assign(st, { x: p.x, z: p.z });
+            if (st.ur) Object.assign(st.ur, { x: p.x, z: p.z });
+            restore.push(() => (Object.assign(st, { x: alt.x, z: alt.z }), alt.ur && Object.assign(st.ur, alt.ur)));
+        };
+        // der erste Stand eines Werks, dessen Marke `marke` trifft — eines Gesunden (der Kranke geht nicht an sein Werk)
+        const werkStand = (marke) => S.liste.map((b) => !b.krank && b.orte.werk).find((q) => q && q.anker && marke(q.anker)); // prettier-ignore
+        // Täter (Selbsttest): der erste Stand am Platz, der dem Werk eines Gesunden gehört, steht jenseits des Rands
+        if (taeter === "zielplan-platzfern")
+            hinaus(werkStand((a) => mitte && ab(a, mitte) < 0.05), mitte, Math.hypot(pz.ex, pz.ez) + platzRandM);
+        // DER POSTEN AM TOR IST EIN ORT DES WERKS (mensch.macht.recht#1, bewohner-satz): der Plan nennt die Tore (`plan.mauer.gates`),
+        // der Posten liegt `torInnenM` innerhalb (LEBENSLAUF.wache), der Stand der Wache trägt ihn als Marke (`anker`, `postenStand`);
+        // die Schranke ist der Ring des Wirts um ihn (LEBENSLAUF.wache.ring), jenseits steht er „fern von seiner Marke" (Täter
+        // zielplan-torfern). Bis hier kannte die Probe kein Tor: der Wächter am Posten zählte als „an seinem eigenen Wohnhaus"
+        // (die nächste Tür bis 20 m) und um 10 und 13 Uhr ohne Ziel (Stadt je 1 von 145, a62d5eeb)
+        const WL = A.LEBENSLAUF.wache;
+        const tore = ((plan.mauer && plan.mauer.gates) || []).flatMap((t, i) => {
+            const R = plan.mauer.R || 0;
+            const [gx, gz] = Number.isFinite(t.x) ? [t.x, t.z] : [Math.cos(t.th) * R, Math.sin(t.th) * R];
+            const l = Math.hypot(gx, gz);
+            return l > WL.torInnenM ? [{ x: S.ox + gx * (1 - WL.torInnenM / l), z: S.oz + gz * (1 - WL.torInnenM / l), k: "tor#" + i }] : []; // prettier-ignore
+        });
+        const torVon = (a) => tore.find((t) => ab(a, t) < 0.05);
+        const torRingM = WL.ring.r0M + (WL.ring.alle / WL.ring.jeStufe - 1) * WL.ring.stufeM;
+        // Täter (Selbsttest): der erste Stand am Posten eines Tors steht jenseits seines Rings
+        if (taeter === "zielplan-torfern") {
+            const st = werkStand(torVon);
+            hinaus(st, st.anker, torRingM);
+        }
+        // DER ORT DER TAT IST EIN ORT DES WERKS (rollen-des-tages, koerper TAGES_GESETZ.rollen[r].tat · werkAm): das Revier hinter
+        // dem Saum der Äcker und das Ufer am Steg (koerper `tagesOrte` — derselbe Ruf wie der Wirt, das Ufer aus dem Anleger des
+        // Orts, `_anlegerOrt`), die Punkte der Runde der Wache (`b.orte.streife`, koerper `tagesStreife`): der Stand dort trägt den
+        // Ort als Marke (`anker`, `postenStand`), die Schranke ist der Ring des Postens (Täter zielplan-tatfern). Bis hier kannte die
+        // Probe keinen Ort der Tat: der Jäger am Revier zählte um 6 und 10 Uhr ohne Ziel (Stadt 2 und 1 von 145, „jaeger → kein
+        // Ort“), der Wächter auf der Runde an der nächsten Tür (`standVon` fand den Stand der Liste nicht)
+        const anl = r._anleger && r._anleger.has("dorf:" + S.key) ? r._anleger.get("dorf:" + S.key) : undefined;
+        const steg = anl === undefined ? r._anlegerOrt(S.ox, S.oz) : anl && anl.a;
+        const wild = steg && steg.a ? { ufer: { x: steg.a.x - S.ox, z: steg.a.z - S.oz } } : null;
+        const taten = window.__koerperCore
+            .tagesOrte(plan, null, wild)
+            .filter((o) => o.art === "revier" || o.art === "ufer")
+            .map((o) => ({ x: S.ox + o.x, z: S.oz + o.z, k: o.art }));
+        const tatVon = (b, st) => taten.find((t) => ab(st.anker, t) < 0.05) || ((b.orte.streife || []).includes(st) ? { k: "runde" } : null); // prettier-ignore
+        // Täter (Selbsttest): der erste Stand am Ort der Tat (der Jäger am Revier) steht jenseits des Rings um ihn
+        if (taeter === "zielplan-tatfern") {
+            const st = werkStand((a) => taten.some((t) => ab(a, t) < 0.05));
+            hinaus(st, st.anker, torRingM);
+        }
         // Täter (Selbsttest): die Marke eines Werk-Stands nennt die fernste Tür der Stadt, er steht, wo er stand
         if (taeter === "zielplan-fremd") {
             const st = S.liste.map((b) => b.orte.werk).find((q) => q && q.anker);
@@ -1337,13 +1569,40 @@ async function lebenBuehnen() {
                 const tuer = st && tueren.find((q) => ab(q, st.anker) < 0.05);
                 const fernM = tuer ? ab(st.ur || st, tuer.ein) : 0;
                 if (fernM > ringM && !fern.some((f) => f.st === st)) fern.push({ st, text: `${wer(b)}: ${q3(fernM)} m von ${tuer.k}` }); // prettier-ignore
+                const amPlatz = !tuer && !!st && !!mitte && ab(st.anker, mitte) < 0.05;
+                const platzM = amPlatz ? vomPlatz(st.ur || st) : 0;
+                if (platzM > platzRandM && !fern.some((f) => f.st === st)) fern.push({ st, text: `${wer(b)}: ${q3(platzM)} m vom Platz` }); // prettier-ignore
+                const tor = !tuer && !amPlatz && !!st && torVon(st.anker);
+                const torM = tor ? ab(st.ur || st, st.anker) : 0;
+                if (torM > torRingM + 0.05 && !fern.some((f) => f.st === st)) fern.push({ st, text: `${wer(b)}: ${q3(torM)} m vom Posten an ${tor.k}` }); // prettier-ignore
+                const tat = !tuer && !amPlatz && !tor && !!st && tatVon(b, st);
+                const tatM = tat ? ab(st.ur || st, st.anker) : 0;
+                if (tatM > torRingM + 0.05 && !fern.some((f) => f.st === st)) fern.push({ st, text: `${wer(b)}: ${q3(tatM)} m vom Ort der Tat ${tat.k}` }); // prettier-ignore
+                // (die Wache auf der Runde hält ihren Posten: sein Stand gilt, solange sie im Werk ist — die Runde wechselt mit ihm,
+                // koerper `tagesStreife`; bis hier sah die Schranke den Posten nur, wenn die Wache zur Stunde dort stand)
+                const pw = b.orte.werk;
+                const pt = tat && tat.k === "runde" && pw && pw.anker && pw !== st && torVon(pw.anker);
+                const pM = pt ? ab(pw.ur || pw, pw.anker) : 0;
+                if (pM > torRingM + 0.05 && !fern.some((f) => f.st === pw)) fern.push({ st: pw, text: `${wer(b)}: ${q3(pM)} m vom Posten an ${pt.k}` }); // prettier-ignore
                 // (der Stand neben dem eigenen Wagen ist der Ort des Fahrers, `_verkehrAnlegen` — kein Haus daneben; am Steuer
                 // ist es der Wagen selbst, `_bewohnerSoll`: kein Haus, an dem er vorbeifährt)
                 const o = tuer
                     ? { k: tuer.k, rolle: tuer.rolle, haus: true }
-                    : b.wagen && (ziel === b.orte.werk || ziel === (b.wagen.entry && b.wagen.entry.position))
-                      ? null
-                      : ortVon(ziel, "haus#" + b.heim);
+                    : amPlatz
+                      ? platzM <= platzRandM
+                          ? { k: "platz", rolle: "platz" }
+                          : null
+                      : tor
+                        ? torM <= torRingM + 0.05
+                            ? { k: tor.k, rolle: "tor" }
+                            : null
+                        : tat
+                        ? tatM <= torRingM + 0.05
+                            ? { k: tat.k, rolle: tat.k }
+                            : null
+                        : b.wagen && (ziel === b.orte.werk || ziel === (b.wagen.entry && b.wagen.entry.position))
+                        ? null
+                        : ortVon(ziel, "haus#" + b.heim);
                 const dort = b.amSteuer || (drinnen ? !!b.drinnen : !b.weg && ab(b.leib.position, ziel) < 1.5);
                 // voran: wer geht, dessen Rest-Weg schrumpfte in den 5 s (oder er ging eben los, wartet in der Tür)
                 const voran = !!b.weg && (rest0.get(b) == null || b.wegRest < rest0.get(b) - 0.5 || b.hinaus);
@@ -1501,7 +1760,48 @@ async function lebenBuehnen() {
             for (const art in zahl) gesetzLeer[art] *= 1 - zahl[art] / GESETZ_PROBEN;
         }
         for (const ro in gesetzLeer) gesetzLeer[ro] = q3(gesetzLeer[ro]);
+        // DIE GANGLINIE DES TAGS (tages-gesetz; der Kern `tagesKette` · `tagesZiel`, die Gehzeit des Wirts `_bewohnerKette`), gelesen
+        // wie die Station mensch.menge.rhythmus#2: je Stunde h ein Fenster von 0,1 h in 30 Schritten, ein Weg beginnt, wenn das Ziel
+        // eines Bewohners um mehr als 2 m springt (drinnen: seine Tür); Wege je Stunde = Beginne ÷ 0,1. Die Spitzen: zusammenhängende
+        // Stunden mit ≥ der Hälfte der höchsten; Spitze zu Tal: die kleinere der zwei höchsten ÷ das Kleinste zwischen ihnen (mindestens
+        // 1 Weg je Fenster)
+        const ganglinie = (() => {
+            const L = liste().map((b) => [b, r._bewohnerKette(b, 0)]);
+            const zielUm = ([b, K], h) => {
+                const p = window.__koerperCore.tagesZiel(K, h);
+                return p.drinnen ? b.orte.tuer : p.ort;
+            };
+            const [je, rollenJe] = [[], []];
+            for (let h = 0; h < 24; h++) {
+                let n = 0;
+                const ro = {};
+                for (const e of L) {
+                    let z0 = zielUm(e, h);
+                    for (let k = 1; k <= 30; k++) {
+                        const z = zielUm(e, h + (k * 0.1) / 30);
+                        if (z !== z0 && z && z0 && ab(z, z0) > 2) (n++, (ro[e[0].rolle] = (ro[e[0].rolle] || 0) + 1));
+                        z0 = z;
+                    }
+                }
+                je.push(Math.round(n / 0.1));
+                rollenJe.push(Object.entries(ro).sort((a, b) => b[1] - a[1]).slice(0, 3));
+            }
+            const max = Math.max(...je);
+            const sp = [];
+            let lauf = null;
+            for (let h = 0; h < 24; h++)
+                if (max > 0 && je[h] >= 0.5 * max) {
+                    if (!lauf) sp.push((lauf = { h, max: je[h] }));
+                    else if (je[h] > lauf.max) [lauf.h, lauf.max] = [h, je[h]];
+                } else lauf = null;
+            // DIE GANGLINIE MELDET, SIE URTEILT NICHT (Koordinator 25.11. 13:06): Fußwege tragen werktags VIER Spitzen (8 · 12 · 15 ·
+            // 18 Uhr ± 1 h), Autofahrten drei (7 · 12 · 17), nur der ÖV zwei — FHWA NHTS 2017, Brief „Non-Motorized Travel“
+            // (rosap.ntl.bts.gov/view/dot/58741). Das frühere Soll „2 Spitzen“ war ohne Herkunft und ein Zwilling der Station rhythmus#2,
+            // die allein urteilt. Die Zeile schreibt jede Spitze mit Stunde, Höhe und den drei Rollen, die sie tragen
+            return { je, spitzen: sp.map((x) => [x.h, x.max, rollenJe[x.h]]), n: L.length };
+        })();
         return {
+            ganglinie,
             haeuser: tueren.length,
             gesamt: liste().length,
             je,
@@ -1513,6 +1813,8 @@ async function lebenBuehnen() {
             bruchN: bruch.length,
             bruch: bruch.slice(0, 3),
             ringM: q3(ringM),
+            platzRandM: q3(platzRandM),
+            torRingM: q3(torRingM),
             fehlt,
             fernN: fern.length,
             fern: fern.slice(0, 3),
@@ -1774,6 +2076,19 @@ async function lebenBuehnen() {
         return { R: R.filter((x, j) => frei[j]), s: (performance.now() - t0) / 1000 };
     };
     const lnM = (t) => Math.log(r._bestandMasseAdult(t) / r._gattungKg(t.g));
+    // DIE FLUCHTDISTANZ EINES TIERS (zivilisation#1, erbe-geburt) am EINEN Leser des Spiels (`_kreaturFluchtDistanzM`: der Leib,
+    // der sein Tier trägt, flieht den Menschen ab ihr) — in m, und als ln des Maßes seiner Gattung (die Achse scheu, je Art um 0)
+    const fluchtM = (t) => r._kreaturFluchtDistanzM({ userData: { gattung: t.g, _bestand: t } });
+    const lnFlucht = (t) => Math.log(fluchtM(t) / A._furchtGesetz().F.fluchtDistanzM[t.g]);
+    // die Korrelation zweier Reihen (Paare [x, y]): r, n — ohne Streuung einer Seite null
+    const korrelation = (P) => {
+        const n = P.length;
+        if (n < 3) return { r: null, n };
+        const [mx, my] = [P.reduce((q, p) => q + p[0], 0) / n, P.reduce((q, p) => q + p[1], 0) / n];
+        let [sxx, sxy, syy] = [0, 0, 0];
+        for (const [x, y] of P) [sxx, sxy, syy] = [sxx + (x - mx) ** 2, sxy + (x - mx) * (y - my), syy + (y - my) ** 2];
+        return { r: sxx > 0 && syy > 0 ? rund(sxy / Math.sqrt(sxx * syy), 3) : null, n };
+    };
     // die Regression y auf x (Steigung, ihr Standardfehler, n)
     const regression = (P) => {
         const n = P.length;
@@ -1784,24 +2099,30 @@ async function lebenBuehnen() {
         for (const [x, y] of P) [sxx, sxy, syy] = [sxx + (x - mx) ** 2, sxy + (x - mx) * (y - my), syy + (y - my) ** 2];
         const b = sxy / sxx;
         const se = Math.sqrt(Math.max(0, (syy - b * sxy) / (n - 2)) / sxx);
-        return { steigung: rund(b, 3), se: rund(se, 3), n };
+        return { steigung: rund(b, 3), se: rund(se, 3), n, sdY: rund(Math.sqrt(syy / (n - 1)), 3) };
     };
     await buehne("erbe", async () => {
+        // der Täter: der Leib flieht beim Maß seiner Gattung (das Spiel bis erbe-geburt) — die Scheu reist nicht zum Kind
+        if (taeter === "scheu-gattung")
+            decke("_kreaturFluchtDistanzM", () => (c) => A._furchtGesetz().F.fluchtDistanzM[r._kreaturGattung(c)]);
         lebenHuelle();
         const keys = await lebenRegionen();
         // ≥ 10 Generationen: die Generation eines Kinds ist die seiner Mutter + 1 (ein Gründer 0)
         const TAKTE = 2160; // 6 Spielstunden je Region (der Fuchs ist reif nach Minuten) — und 82 Jahre des Gaus (26,25 Takte je Jahr)
         // je Tier sein Phänotyp und seine Generation (die Kennung der Mutter `m` nennt sie): die Paare Mutter → Kind
+        // dazu die Scheu (zivilisation#1): ln der Fluchtdistanz am Leser des Spiels, Mutter → Kind, und die Fluchtdistanz der
+        // Hirsche in m (die Streuung im Bild)
         const paare = () => {
             const wer = new Map();
-            const P = { mutter: [], gen: 0 };
+            const P = { mutter: [], scheu: [], hirschM: [], gen: 0 };
             P.sieh = (t, mutterId) => {
                 if (wer.has(t.id)) return;
                 const M = mutterId != null ? wer.get(mutterId) : null;
-                const ich = { p: lnM(t), gen: M ? M.gen + 1 : 0 };
+                const ich = { p: lnM(t), f: lnFlucht(t), gen: M ? M.gen + 1 : 0 };
                 wer.set(t.id, ich);
                 P.gen = Math.max(P.gen, ich.gen);
-                if (M) P.mutter.push([M.p, ich.p]);
+                if (t.g === "deer") P.hirschM.push(fluchtM(t));
+                if (M) (P.mutter.push([M.p, ich.p]), P.scheu.push([M.f, ich.f]));
             };
             return P;
         };
@@ -1830,7 +2151,7 @@ async function lebenBuehnen() {
         for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) gauKeys.push(ix + dx + "," + (iz + dz));
         const GG = [A.GAU.beute, A.GAU.jaeger];
         const erbeGau = async (saat, mutante) => {
-            const zurueck = mutante || taeter === "erbe-kind" ? await fadenKern("leben-core.js", [["kind(mu.a, va.a, normale(rng), normale(rng), normale(rng))", "(normale(rng), normale(rng), gruender(normale(rng)))"]]) : () => {}; // prettier-ignore
+            const zurueck = mutante || taeter === "erbe-kind" ? await fadenKern("leben-core.js", [["kind(mu.a, va.a, normale(rng, ax), normale(rng, ax), normale(rng, ax))", "(normale(rng, ax), normale(rng, ax), gruender(normale(rng, ax)))"]]) : () => {}; // prettier-ignore
             const P = paare();
             const fahrt = gauFahrt(gauKeys, 1e6 + saat);
             const t0 = performance.now();
@@ -1843,7 +2164,7 @@ async function lebenBuehnen() {
             return Object.assign(P, { s: (performance.now() - t0) / 1000 });
         };
         const z = { regionen: 0, gauRegionen: gauKeys.length, saaten: [], s: 0 };
-        const [alle, aus] = [[], []];
+        const [alle, aus, scheu, scheuAus, hirschM] = [[], [], [], [], []];
         for (let i = 1; i <= SAATEN; i++) {
             const [E, M, EG, MG] = [
                 erbeAlt(i, false),
@@ -1853,6 +2174,9 @@ async function lebenBuehnen() {
             ];
             alle.push(...E.mutter, ...EG.mutter);
             aus.push(...M.mutter, ...MG.mutter);
+            scheu.push(...E.scheu, ...EG.scheu);
+            scheuAus.push(...M.scheu, ...MG.scheu);
+            hirschM.push(...EG.hirschM);
             z.regionen = E.regionen;
             z.s += E.s + M.s + EG.s + MG.s;
             z.saaten.push({
@@ -1860,14 +2184,21 @@ async function lebenBuehnen() {
                 mutante: regression([...M.mutter, ...MG.mutter]).steigung,
                 gau: regression(EG.mutter).steigung,
                 alt: regression(E.mutter).steigung,
+                scheu: korrelation([...E.scheu, ...EG.scheu]).r,
                 gen: Math.min(E.gen, EG.gen),
                 paare: [E.mutter.length, EG.mutter.length],
             });
             await sleep(1);
         }
+        const q = (l, p) => (l.length ? rund(l.slice().sort((x, y) => x - y)[Math.floor(p * (l.length - 1))], 1) : null);
         Object.assign(z, {
             erbe: regression(alle),
             mutante: regression(aus),
+            // die Scheu: die Korrelation der Fluchtdistanz Mutter ↔ Kind (ln, je Art um ihr Maß), die Mutante, die Hirsche in m
+            scheu: Object.assign(korrelation(scheu), {
+                mutante: korrelation(scheuAus).r,
+                hirschM: { n: hirschM.length, p10: q(hirschM, 0.1), p50: q(hirschM, 0.5), p90: q(hirschM, 0.9) },
+            }),
             gen: Math.min(...z.saaten.map((q) => q.gen)),
             s: rund(z.s, 1),
             takte: TAKTE,
@@ -1876,32 +2207,47 @@ async function lebenBuehnen() {
     });
     // ── muster#1 (Räuberdruck → Größe; Gegenlauf ohne Räuber): Hirsch und Wolf leben im Gau (Leben C2b) — die Bühne fährt den
     // Gau der 3 × 3 Regionen um den Spieler Takt für Takt (`gauFahrt`, mit den Toden des Takts), 2 600 Takte (≈ 100 Jahre, ≈ 25
-    // Hirsch-Generationen); der Gegenlauf nimmt nach jedem Takt jeden Wolf, der im Bild steht (der Akt „aus“, `_gauAus` — wie der
-    // Eingriff der Kaskade); gemessen das Mittel von ln(M∞ / M_guss) der reifen Hirsche über die zweite Hälfte, gelesen am EINEN
-    // Leser (`_bestandArt`). Das Vorzeichen ist ERGEBNIS — das Tor urteilt nur, dass die Kräfte wirken: der Riss wählt sein Opfer
-    // nach seiner VERWUNDBARKEIT (leben-core ZEIT_JAGD jagd: Kitz und Greis je `jung`/`greis`, sonst 1 — Satz 3 des Gesetzes),
-    // gegen die Erwartung an jeder Wahl im Revier des Risses (wie oft ein Greis, welche Masse) ──
+    // Hirsch-Generationen); der Gegenlauf ist der Gau OHNE Wolf (das Gesetz ohne Jäger, `anfang` jaeger: false — wie der Lauf
+    // ohne Wolf des Gesetz-Beweises S13: kein Rudel im ganzen Gau; bis erbe-geburt nahm er nur die Wölfe im Bild, der Rest des
+    // Gaus jagte weiter und trug seine Kinder herein — die Scheu trennte 3 von 5 Saaten); gemessen das Mittel von ln(M∞ / M_guss)
+    // und die Fluchtdistanz (zivilisation#1) der reifen Hirsche über die zweite Hälfte, gelesen am EINEN Leser (`_bestandArt`).
+    // Das Vorzeichen der Größe ist ERGEBNIS — das Tor urteilt, dass die Kräfte wirken: der Riss wählt sein Opfer nach seiner
+    // VERWUNDBARKEIT (leben-core ZEIT_JAGD jagd: Kitz und Greis je `jung`/`greis`, sonst 1 — Satz 3 des Gesetzes) mal seinem
+    // Fang (`fangGewicht`: der Scheue entkommt), gegen die Erwartung an jeder Wahl im Revier des Risses (wie oft ein Greis, welche
+    // Masse, welche Scheu); die Scheu steigt unter dem Räuber ──
     await buehne("muster", async () => {
-        // der Täter: der Riss nimmt das Älteste (das Opfer bis leben-erbe) — im Kern des Fadens
+        // die Täter rechnen im Kern des Fadens (Lauf und Gegenlauf)
+        const kernPaare = [];
+        // der Täter: der Riss nimmt das Älteste (das Opfer bis leben-erbe)
         if (taeter === "riss-aeltester")
-            await fadenKern("leben-core.js", [["const o = zug(list, wahl, rng);", "const o = (rng(), list.reduce((b, t) => (wahl(t) > 0 && (!b || t.alterS > b.alterS) ? t : b), null));"]]); // prettier-ignore
+            kernPaare.push(["const o = zug(list, wahl, rng);", "const o = (rng(), list.reduce((b, t) => (wahl(t) > 0 && (!b || t.alterS > b.alterS) ? t : b), null));"]); // prettier-ignore
         // der Täter: die Rückkraft fällt — das Kind erbt das Erbe seiner Eltern anderthalbfach (die Größe hat keinen Halt mehr)
         if (taeter === "rueckkraft")
-            await fadenKern("leben-core.js", [["kind(mu.a, va.a, normale(rng), normale(rng), normale(rng))", "kind(mu.a, va.a, normale(rng), normale(rng), normale(rng)).map((v) => 1.5 * v)"]]); // prettier-ignore
+            kernPaare.push(["kind(mu.a, va.a, normale(rng, ax), normale(rng, ax), normale(rng, ax))", "kind(mu.a, va.a, normale(rng, ax), normale(rng, ax), normale(rng, ax)).map((v) => 1.5 * v)"]); // prettier-ignore
+        // der Täter: der Riss fasst den Scheuen wie den Kühnen (das Spiel bis erbe-geburt)
+        if (taeter === "fang-aus") kernPaare.push([" : 1) * t.fang;", " : 1) * 1;"]);
+        if (kernPaare.length) await fadenKern("leben-core.js", kernPaare);
+        const OHNE_WOLF = ["jaeger: opt.jaeger !== false,", "jaeger: false,"];
         const [J, TS] = [L0.zeitJagd().jagd, A._bestandGesetz().B.taktS];
         // die Verwundbarkeit am Takt des Risses (das Alter nach dem Schritt 0 des Takts)
         const klasse = (t) => {
             const a = t.alterS + TS;
             return !(t.r || a >= L0.reifeS(t.M)) ? "jung" : a >= J.greisAb * L0.lebensdauerS(t.M) ? "greis" : "adult";
         };
-        const vw = (t) => (klasse(t) === "adult" ? 1 : J[klasse(t)]);
+        // mal dem Fang-Gewicht seiner Scheu (leben-core `fangGewicht`, erbe-geburt: wer früher flieht, wird seltener gefasst)
+        const vw = (t) => (klasse(t) === "adult" ? 1 : J[klasse(t)]) * L0.fangGewicht(t.a, t.e);
         const greis = (t) => klasse(t) === "greis";
-        const riss = { n: 0, aeltest: 0, pAeltest: 0, vAeltest: 0, kg: 0, kgSoll: 0, kgVar: 0 };
+        // die Scheu eines Kopfs (der Phänotyp der Achse: ln der Fluchtdistanz über dem Maß der Gattung)
+        const scheuP = (t) => t.a[L0.achse("scheu")] + t.e[L0.achse("scheu")];
+        const riss = { n: 0, aeltest: 0, pAeltest: 0, vAeltest: 0, kg: 0, kgSoll: 0, kgVar: 0, scheu: 0, scheuSoll: 0, scheuVar: 0 };
         const keys = await lebenRegionen();
         const [H, W] = [A.GAU.beute, A.GAU.jaeger];
         const TAKTE = 2600;
         const lauf = async (saat, ohneWolf) => {
-            const q = { hirsch: 0, woelfe: 0, proben: 0, mittel: 0, reif: 0, ueber: 0 };
+            const q = { hirsch: 0, woelfe: 0, proben: 0, mittel: 0, flucht: 0, reif: 0, ueber: 0, gen: 0, start: null };
+            // die Generation je Hirsch im Bild: die seiner Mutter + 1, wenn sie im Bild lebte, sonst 0 (eine untere Grenze)
+            const gen = new Map();
+            const zurueck = ohneWolf ? await fadenKern("leben-core.js", [...kernPaare, OHNE_WOLF]) : () => {};
             const fahrt = gauFahrt(keys, 2e6 + saat, { tode: true });
             const t0 = performance.now();
             let pool = new Map(); // je Revier „gau:i“ die Beute vor dem Takt (Kopien: das Bild schreibt seine Datensätze fort)
@@ -1918,6 +2264,8 @@ async function lebenBuehnen() {
                         const p = P.reduce((s, t, i) => s + (greis(t) ? w[i] : 0), 0) / Wsum;
                         const eM = P.reduce((s, t, i) => s + (t.kg * w[i]) / Wsum, 0);
                         const vM = P.reduce((s, t, i) => s + ((t.kg - eM) ** 2 * w[i]) / Wsum, 0);
+                        const eS = P.reduce((s, t, i) => s + (scheuP(t) * w[i]) / Wsum, 0);
+                        const vS = P.reduce((s, t, i) => s + ((scheuP(t) - eS) ** 2 * w[i]) / Wsum, 0);
                         Object.assign(riss, {
                             n: riss.n + 1,
                             aeltest: riss.aeltest + greis(o),
@@ -1926,19 +2274,25 @@ async function lebenBuehnen() {
                             kg: riss.kg + o.kg,
                             kgSoll: riss.kgSoll + eM,
                             kgVar: riss.kgVar + vM,
+                            scheu: riss.scheu + scheuP(o),
+                            scheuSoll: riss.scheuSoll + eS,
+                            scheuVar: riss.scheuVar + vS,
                         });
                     }
                     P.splice(P.indexOf(o), 1); // das nächste Opfer desselben Takts wählt unter den übrigen
                 }
-                if (ohneWolf)
-                    for (const key of keys)
-                        for (const t of (r._bestandArt(key, W) || { tiere: [] }).tiere) r._gauAus(t);
                 pool = new Map();
                 for (const key of keys) {
                     const B = r._bestandArt(key, H);
                     if (!B) continue;
+                    for (const t of B.tiere)
+                        if (!gen.has(t.id)) gen.set(t.id, gen.has(t.m) ? gen.get(t.m) + 1 : 0), (q.gen = Math.max(q.gen, gen.get(t.id))); // prettier-ignore
                     const o = r._gauOrt(...key.split(",").map(Number));
-                    pool.set(o.gx + "," + o.gz + ":" + o.revier, B.tiere.map((t) => ({ id: t.id, r: t.r, alterS: t.alterS, M: t.M, kg: t.kg }))); // prettier-ignore
+                    pool.set(o.gx + "," + o.gz + ":" + o.revier, B.tiere.map((t) => ({ id: t.id, r: t.r, alterS: t.alterS, M: t.M, kg: t.kg, a: t.a, e: t.e }))); // prettier-ignore
+                }
+                if (k === 0) {
+                    const reif0 = keys.flatMap((key) => (r._bestandArt(key, H) || { tiere: [] }).tiere).filter((t) => t.r);
+                    q.start = reif0.length ? rund(reif0.reduce((p, t) => p + lnM(t), 0) / reif0.length, 4) : null;
                 }
                 if (k < TAKTE / 2 || k % 10) continue;
                 const hirsche = keys.flatMap((key) => (r._bestandArt(key, H) || { tiere: [] }).tiere);
@@ -1947,28 +2301,39 @@ async function lebenBuehnen() {
                 q.hirsch += hirsche.length;
                 q.proben++;
                 if (reif.length) q.mittel += reif.reduce((p, t) => p + lnM(t), 0) / reif.length;
+                // die Scheu (zivilisation#1): die Fluchtdistanz der reifen Hirsche am Leser des Spiels, m
+                if (reif.length) q.flucht += reif.reduce((p, t) => p + fluchtM(t), 0) / reif.length;
                 // jenseits der Spanne des Gesetzes: M∞ über dem größten Erwachsenen (+4σ), das der Leib noch zeigt, oder ebenso weit
                 // darunter (−4σ: ohne Rückkraft läuft die Größe nach beiden Seiten — die Mutante trug den Zwerg, ln M̄ −1,2)
                 [q.reif, q.ueber] = [q.reif + reif.length, q.ueber + reif.filter((t) => Math.abs(lnM(t)) > 3 * Math.log(L0.spanne()[1])).length]; // prettier-ignore
             }
-            return {
+            const aus = {
                 lnM: rund(q.mittel / Math.max(1, q.proben), 4),
+                start: q.start,
+                fluchtM: rund(q.flucht / Math.max(1, q.proben), 2),
+                gen: q.gen,
                 hirsch: rund(q.hirsch / Math.max(1, q.proben), 2),
                 woelfe: rund(q.woelfe / Math.max(1, q.proben), 2),
                 ueberSpanne: rund(q.ueber / Math.max(1, q.reif), 3),
                 s: rund((performance.now() - t0) / 1000, 1),
             };
+            zurueck();
+            return aus;
         };
         const z = { regionen: keys.length, takte: TAKTE, saaten: [] };
         // das Ergebnis am Stand: nach dem Lauf mit Wölfen steht der Riss (der Gegenlauf reißt nicht) — dort hält ein Täter, dessen
         // Wort schon steht (Kreatur-Takt 22.11.)
         const ergebnis = () => {
             const D = z.saaten.filter((q) => q.aus).map((q) => q.delta);
+            const S = z.saaten.filter((q) => q.aus).map((q) => q.scheuDelta);
             return {
                 ...z,
                 saaten: [...z.saaten],
                 delta: rund(D.reduce(addiere, 0) / D.length, 4),
                 negativ: D.filter((d) => d < 0).length,
+                // die Scheu: Fluchtdistanz der reifen Hirsche mit Wölfen − ohne (m), je Saat
+                scheuDelta: rund(S.reduce(addiere, 0) / S.length, 2),
+                scheuNegativ: S.filter((d) => !(d > 0)).length,
                 wanduhrMaxS: Math.max(...z.saaten.flatMap((q) => [q.an.s, q.aus ? q.aus.s : 0])),
                 riss: {
                 n: riss.n,
@@ -1978,6 +2343,10 @@ async function lebenBuehnen() {
                 kgZ: rund((riss.kg - riss.kgSoll) / Math.sqrt(Math.max(1e-9, riss.kgVar)), 2),
                 aeltestRel: rund(riss.aeltest / Math.max(1e-9, riss.pAeltest) - 1, 4),
                 kgRel: rund(riss.kg / Math.max(1e-9, riss.kgSoll) - 1, 4),
+                // die Scheu der Opfer gegen die Erwartung des Fangs (z): der Scheue entkommt
+                scheuZ: rund((riss.scheu - riss.scheuSoll) / Math.sqrt(Math.max(1e-9, riss.scheuVar)), 2),
+                scheuOpfer: rund(riss.scheu / Math.max(1, riss.n), 4),
+                scheuSoll: rund(riss.scheuSoll / Math.max(1, riss.n), 4),
             },
             };
         };
@@ -1986,7 +2355,7 @@ async function lebenBuehnen() {
             z.saaten.push({ an });
             await stelle(ergebnis());
             const aus = await lauf(i, true);
-            z.saaten[i - 1] = { delta: rund(an.lnM - aus.lnM, 4), an, aus };
+            z.saaten[i - 1] = { delta: rund(an.lnM - aus.lnM, 4), scheuDelta: rund(an.fluchtM - aus.fluchtM, 2), an, aus };
             await sleep(1);
         }
         return ergebnis();
@@ -2465,10 +2834,15 @@ const GESETZ_LEER = 0.01;
 // B4 — die Welt-Bindung, Saat 1 (gemessen am Feld des Haupt-Fadens: `--bestand-welt`): Wolf und Beute je 4 Jahre, Land, Zellen
 // der Beute und Σ K des Gaus (0, 0) der Heimat — das Soll des Gaus im Faden (G1). Am 20.11. neu gemünzt, seit der Kern den EINEN
 // Strom der Welt zieht (samen-core `samenStrom` statt seines mulberry32): dieselbe Rechnung an anderen Würfen, das Feld
-// gleich (Land 2240 · Zellen 10884 · Σ K 33989); vorher Wolf 27 … 58 · Beute 11339 … 14476 (18.11., Kopf 2672c409)
+// gleich (Land 2240 · Zellen 10884 · Σ K 33989); vorher Wolf 27 … 58 · Beute 11339 … 14476 (18.11., Kopf 2672c409). Am 24.11.
+// wieder gemünzt (erbe-geburt, am Kopf 6a548391: die zweite Achse scheu zieht aus dem Strom der Adresse — der Wurf des Gaus
+// bleibt der von main, Wolf am Anfang 24 —, Nische und Fang lesen sie, `EIGNUNG_EICH` eicht die Geburt), das Feld gleich; vorher
+// Wolf 24 … 58 · Beute 11449 … 14135. Die Münzung vom 23.11. (Wolf 19 … 46, die Achse zog je Vektor zwei Normale aus dem Strom
+// des Gaus) stand einen Kern-Schnitt lang veraltet im Zweig: gemünzt wird NACH dem letzten Schnitt am Kern, am Feld des
+// Haupt-Fadens — der Faden-Lauf der CI und `--bestand-welt` an der Radeon gaben am 24.11. dieselben zwanzig Zahlen
 const GAU_B4 = {
-    wolf: [24, 36, 40, 44, 62, 47, 52, 53, 57, 58],
-    reh: [11449, 11776, 14053, 14199, 14143, 14012, 14157, 14239, 14387, 14135],
+    wolf: [24, 32, 43, 52, 53, 45, 59, 56, 68, 64],
+    reh: [11451, 11883, 14213, 13884, 13925, 14106, 14155, 14147, 14249, 14185],
     feld: { land: 2240, zellen: 10884, kSumme: 33989 },
 };
 function lebenUrteil(name, z, soll) {
@@ -2556,7 +2930,7 @@ function lebenUrteil(name, z, soll) {
             !z.fehlt.length,
             `Lose des Plans stehen nicht: ${z.fehlt.length} von ${z.haeuser} (${z.fehlt.join(" · ")})`
         );
-        soll(!z.fernN, `Stand fern von seiner Tür (Ring ${z.ringM} m): ${z.fernN} (${z.fern.join(" · ")})`);
+        soll(!z.fernN, `Stand fern von seiner Marke (Tür: Ring ${z.ringM} m, Platz: Rand ${z.platzRandM} m, Posten: Ring ${z.torRingM} m): ${z.fernN} (${z.fern.join(" · ")})`); // prettier-ignore
         // der Stand hängt nahe seiner Tür am Netz (pendler-anschluss): über das Netz höchstens umweg × Luftlinie + nahtM
         const [J, JL] = [z.jenseits, z.jenseitsLeben];
         const JR = J.n || !JL.n ? J : JL; // die Liste, die fällt: die neu gestellte zuerst, sonst die nach dem Tag
@@ -2565,6 +2939,8 @@ function lebenUrteil(name, z, soll) {
             `Stand jenseits der Wand: ${JR.n} von ${JR.N} Ständen vor einer Tür erreichen sie über das Netz erst nach mehr als ${z.jenseitsSoll.umweg} × der Luftlinie + ${z.jenseitsSoll.nahtM} m (${JR === J ? "die Liste neu gestellt" : "die Liste nach dem Tag"}: ${JR.erste.join(" · ")})` // prettier-ignore
         );
         soll(z.je[10].am >= 0.5, `um 10 Uhr am Werk-Ort angekommen: ${Math.round(z.je[10].am * 100)} % (Soll ≥ 50 %)`);
+        // die Ganglinie des Tags (`z.ganglinie`: Wege je Stunde, jede Spitze mit Stunde · Höhe · Rollen) steht als Bericht im Ergebnis,
+        // ohne Soll — die Station rhythmus#2 urteilt allein (Koordinator 25.11. 13:06, die Quelle am Messen der Ganglinie)
         // die Leere, die das Gesetz trägt (`gesetzLeer` ≥ GESETZ_LEER: der Wurf lässt die Rolle so oft ohne Fremden), fällt nicht —
         // sie steht benannt in der Zeile; jede andere leere Rolle ist der Täter
         const GL = z.gesetzLeer || {};
@@ -2640,6 +3016,18 @@ function lebenUrteil(name, z, soll) {
             Math.abs(M.steigung) <= Math.max(0.1, 3 * M.se),
             `die Mutante kind → gruender erbt: Steigung ${M.steigung} ± ${M.se} (Soll |·| ≤ ${Math.max(0.1, 3 * M.se)})`
         );
+        // DIE SCHEU (zivilisation#1, erbe-geburt): die Fluchtdistanz am Leser des Spiels korreliert Mutter ↔ Kind im Band
+        // [0,08; 0,35] (das Gesetz: h²/2 = 0,175), die Hirsche fliehen nicht bei EINER Zahl, die Mutante erbt sie nicht
+        const S = z.scheu;
+        const H = S.hirschM;
+        soll(
+            S.r >= 0.08 && S.r <= 0.35 && H.n >= 20 && H.p90 > H.p10,
+            `die Scheu reist nicht von den Eltern zum Kind: Korrelation der Fluchtdistanz Mutter ↔ Kind ${S.r} an ${S.n} Paaren (Soll 0,08–0,35, das Gesetz h²/2 = 0,175), Hirsche ${H.p10}/${H.p50}/${H.p90} m (p10/p50/p90, ${H.n} Tiere; Soll p90 > p10)`
+        );
+        soll(
+            S.mutante != null && Math.abs(S.mutante) <= 0.1,
+            `die Mutante kind → gruender erbt die Scheu: Korrelation ${S.mutante} (Soll |·| ≤ 0,1)`
+        );
     }
     // muster#1: die Kräfte wirken — der Riss wählt nach der Verwundbarkeit (ZEIT_JAGD jagd), gegen die Erwartung des Gesetzes an
     // jeder Wahl im Revier des Risses (wie oft ein Greis, welche Masse: je |z| ≤ 3 — der Täter „das Älteste“ nimmt fast nur
@@ -2656,6 +3044,17 @@ function lebenUrteil(name, z, soll) {
             `der Riss wählt sein Opfer nicht nach der Verwundbarkeit (ZEIT_JAGD jagd): ${Rz.aeltest} von ${Rz.n} ein Greis (Soll ${Rz.aeltestSoll}, ${Rz.aeltestRel}, z ${Rz.aeltestZ}), Masse ${Rz.kgRel} gegen die Erwartung (z ${Rz.kgZ}; Soll je |z| ≤ 3)`
         );
         soll(z.wanduhrMaxS <= 60, `ein Lauf von ${z.takte} Takten dauert ${z.wanduhrMaxS} s (Soll ≤ 60 s)`);
+        // DIE SCHEU (zivilisation#1, erbe-geburt): der Riss fasst den Scheuen seltener (`fangGewicht`: die Scheu seiner Opfer gegen
+        // die Erwartung des Fangs, |z| ≤ 3 — der Täter „Fang aus“ fasst jeden gleich), und unter dem Räuber flieht der reife Hirsch
+        // früher als im Gau ohne Wolf, in jeder Saat
+        soll(
+            Math.abs(Rz.scheuZ) <= 3,
+            `der Riss liest die Scheu nicht (fangGewicht): Scheu der Opfer ${Rz.scheuOpfer} gegen die Erwartung des Fangs ${Rz.scheuSoll} (z ${Rz.scheuZ}, Soll |z| ≤ 3)`
+        );
+        soll(
+            z.saaten.every((q) => q.scheuDelta > 0),
+            `der Räuber macht nicht scheuer: Fluchtdistanz der reifen Hirsche mit Wolf − ohne ${z.saaten.map((q) => q.scheuDelta).join(" · ")} m (${z.saaten.map((q) => q.an.fluchtM + "/" + q.aus?.fluchtM).join(" · ")}; Soll > 0 je Saat)`
+        );
         // DIE GRÖSSE BLEIBT IM GESETZ: mit und ohne Räuber trägt höchstens jeder zwanzigste reife Hirsch ein M∞ jenseits der
         // Spanne des Gesetzes (+4σ, bs 1,31) — die Nische (`eignung`) und das Wurf-Gewicht halten die Art im Gau
         const weg = z.saaten.flatMap((q, i) => [["an", q.an], ["aus", q.aus]].filter(([, l]) => l && !(l.ueberSpanne <= 0.05)).map(([k, l]) => `Saat ${i + 1} ${k}: ln M̄ ${l.lnM}, ${l.ueberSpanne} jenseits`)); // prettier-ignore
@@ -2680,14 +3079,28 @@ function lebenUrteil(name, z, soll) {
                 Math.abs(kgRel) <= 0.05,
             `der Hungertod nimmt nicht, wem die Reserve zuerst ausgeht (Risiko 1/fastenRang), trauert nicht oder schreibt kein Journal: ${T.bestand} Wahlen im Bestand (Soll ≥ 30), das Leichteste ${T.leicht}-mal gegen ${Math.round(T.pLeicht)} erwartet (${leichtRel.toFixed(3)}, Soll |·| ≤ 0,1), Masse ${kgRel.toFixed(3)} gegen die Erwartung (Soll |·| ≤ 0,05); gezeichnet ${T.n}, ${T.trauer} betrauert, ${T.journal} im Journal`
         );
+        // AUSBRUCH UND AUSSTERBEN über der Rausch-Grenze (erbe-geburt): je Saat urteilt das Band [⅓×, 3×] nur über einen Bestand
+        // ab 4 Köpfen; darunter ist das Verhältnis der Zufall weniger Leben (1,61 → 0,2 Bären ist ein Bär, der starb — an main
+        // a615ab5d über 40 Saaten 1, am Kopf 3 solche Brüche, je 8er-Fenster mal ROT, mal grün, ohne dass eine Gattung sich
+        // bewegte: Σe/Σa je Fenster Fuchs 0,88–1,32, Bär 0,95–1,72). Jede Gattung urteilt als Ensemble über alle Saaten
+        // (Σ Ende / Σ Anfang im Band), ein Bestand aus dem Nichts (Anfang < 1) bricht über 3 Köpfe aus. Das Aussterben urteilt
+        // die Gattung auch gegen ihren Gründer-Bestand (Takte 0–10, Σ über die Saaten): ein Rotwild, das schon VOR dem Anfang
+        // einbricht, war dem Band blind (Täter kaskade-geburt, die Geburt des Gaus × ¼: 1,7 statt ~9 Köpfe am Anfang, 2,8 am Ende)
         const paare = z.saaten.flatMap((je, i) =>
-            Object.entries(je).map(([g, [a, e]]) => ({ wo: `Saat ${i + 1} ${g} ${a} → ${e}`, a, e }))
+            Object.entries(je).map(([g, [a, e, n0]]) => ({ wo: `Saat ${i + 1} ${g} ${a} → ${e}`, g, a, e, n0: n0 || 0 }))
         );
+        const band = (a, e) => (a >= 1 ? e >= a / 3 && e <= 3 * a : e <= 3);
         const da = paare.filter((p) => p.a >= 1).length;
-        const bruch = paare.filter((p) => (p.a >= 1 ? !(p.e >= p.a / 3 && p.e <= 3 * p.a) : p.e > 3));
+        const summe = paare.reduce((S, p) => ((S[p.g] = S[p.g] || [0, 0, 0]), (S[p.g][0] += p.a), (S[p.g][1] += p.e), (S[p.g][2] += p.n0), S), {}); // prettier-ignore
+        const bruch = [
+            ...paare.filter((p) => (p.a >= 4 || p.a < 1) && !band(p.a, p.e)).map((p) => p.wo),
+            ...Object.entries(summe)
+                .filter(([, [a, e, n0]]) => !band(a, e) || e < n0 / 3)
+                .map(([g, [a, e, n0]]) => `${g} Σ ${a.toFixed(1)} → ${e.toFixed(1)} (Gründer ${n0.toFixed(1)})`),
+        ];
         soll(
             z.saaten.length >= 8 && da >= 16 && !bruch.length,
-            `der Bestand bricht aus oder stirbt aus: ${bruch.map((p) => p.wo).join(" · ") || da + " Bestände in " + z.saaten.length + " Saaten"} (Soll je Gattung in [⅓×, 3×], 8 Saaten)`
+            `der Bestand bricht aus oder stirbt aus: ${bruch.join(" · ") || da + " Bestände in " + z.saaten.length + " Saaten"} (Soll je Saat ab 4 Köpfen und je Gattung Σ über die Saaten in [⅓×, 3×], Σ Ende ≥ ⅓ der Gründer, 8 Saaten)`
         );
         // DER BESTAND (oekologie.K2#2)
         const B = z.bestand;
@@ -2722,6 +3135,13 @@ function lebenUrteil(name, z, soll) {
         soll(
             z.proben >= 600 && z.aufgabe === z.proben && z.abstand.p95 <= 10,
             `das gebundene Tier folgt nicht: ${z.aufgabe} von ${z.proben} s in der Aufgabe, Abstand p95 ${z.abstand.p95} m, max ${z.abstand.max} m (Soll p95 ≤ 10 m über 600 s)`
+        );
+        // DER WEG TRÄGT DEN PARCOURS (biome-hoehenstufen 3): steht der geführte Spieler, misst kein Hindernis dahinter etwas — das
+        // Urteil nennt ihn, nie „die Hindernisse halten nicht“ allein (Biom-Kopf 2: ≥ 520 s in einer Wald-Tasche, Haus 114,7 m fern)
+        const steht = z.steht || { s: Infinity, ort: null };
+        soll(
+            steht.s <= 10,
+            `der geführte Spieler steht ${steht.s} s bei (${steht.ort}) — sein Weg trägt den Parcours nicht (Soll ≤ 10 s; ${z.geraeumt} Natur-Stücke vom Weg geräumt)`
         );
         const W = z.hindernisse.filter((h) => h.art !== "sockel");
         const bruch = W.filter((h) => !(h.kontakt > 0 && h.drin === 0 && h.quer === 0 && h.vornMinM > 0));
@@ -2766,9 +3186,14 @@ function lebenUrteil(name, z, soll) {
             z.ruhe[0] >= 1000 && z.ruhe[1] < 0.03 * z.ruhe[0],
             `${((100 * z.ruhe[1]) / z.ruhe[0]).toFixed(1)} % bewegt während ruhen (${z.ruhe[0]} Takte)`
         );
+        // DER DURST JE GATTUNG (wander-spieltag): die Leine ist das Streifgebiet der Art (leben-core streifRadiusM — der Fuchs
+        // streift 1,7 km, der Wolf 6,3 km), das Tier trinkt, wo sein Weg das Wasser im Umkreis trinkSuchM (40 m) kreuzt; je Art
+        // dürsten und trinken ihre drei Tiere, jeder Trunk am Wasser. Bis wander-spieltag hielt die Leine 8–28 m jedes Tier am
+        // Ufer, und jedes Einzelne trank (am Kopf des Schnitts 11 von 12, Σ 48)
+        const jeArt = [0, 3, 6, 9].map((i) => z.truenke.slice(i, i + 3).reduce(addiere, 0));
         soll(
-            z.truenke.length >= 12 && z.truenke.every((n) => n >= 1) && z.amWasser === z.truenke.reduce(addiere, 0),
-            `kein Tier trinkt aus Durst: Trünke ${z.truenke}, ${z.amWasser} am Wasser`
+            z.truenke.length >= 12 && jeArt.every((n) => n >= 1) && z.amWasser === z.truenke.reduce(addiere, 0),
+            `kein Tier trinkt aus Durst: Trünke ${z.truenke} (je Art ${jeArt}), ${z.amWasser} am Wasser`
         );
         soll(z.durstAus === 0, `das Trinken folgt dem Durst nicht: ohne Durst ${z.durstAus} Trünke`);
     }
@@ -2778,8 +3203,11 @@ function lebenUrteil(name, z, soll) {
         soll(RB.punktImBlick === false && RB.leibAusser === false, `LEER: kein Leib am Rand des Blicks: ${JSON.stringify(z.rand)}`); // prettier-ignore
         soll(!RB.wich, `ein Leib wich dem Akt vor dem Auge — sein Fuß-Punkt 0,2 m draußen (${JSON.stringify(RB)})`);
         soll(RB.wich || RB.fernWich, "der Leib außer Blick wich dem Akt an der vollen Kappe nicht (vakuös)");
-        soll(z.minM >= 0.99 * z.fernMin, `Geburt ${z.minM} m vor dem Spieler (Soll ≥ ${z.fernMin} m)`);
-        soll(z.imBlick === 0, `${z.imBlick} Geburten im Blick`);
+        soll(z.minM >= 0.99 * z.nahMin, `Geburt ${z.minM} m vor dem Spieler (Soll ≥ ${z.nahMin} m)`);
+        // der Versatz Leib ↔ Tier im Median (das alte Gesetz: 93 m); wo der Ort des Tiers keinen Grund trägt, weicht die Spirale
+        const vm = (z.versatz || []).slice().sort((a, b) => a - b)[Math.floor((z.versatz || []).length / 2)];
+        soll(vm <= 1 && z.amOrt[1] >= 10, `${z.amOrt[0]} von ${z.amOrt[1]} Würfen am Ort ihres Tiers, Versatz im Median ${vm} m (Soll ≤ 1 m)`);
+        soll(z.imBlick === 0, `${z.imBlick} Geburten sichtbar im Blick (> 9,6 px Höhe, größte ${z.sichtbarPx} px)`);
         soll(
             z.gruppen >= 10 && z.gattung.wolf && z.gattung.deer,
             `keine Gruppe: ${z.gruppen} von ${z.geburten} Würfen`
@@ -2808,6 +3236,15 @@ function lebenUrteil(name, z, soll) {
         );
     }
     if (name !== "furcht") return;
+    const Au = z.auge;
+    soll(
+        Au.gruen > 0 && Math.abs(Au.orange - Au.gruen) <= 0.15 * Au.gruen,
+        `das Auge des Hirschs trennt Orange und Grün gleicher Leuchtdichte: ${Au.orange} ↔ ${Au.gruen} m (Soll ±15 %) — die Helle zählt als Farbe`
+    );
+    soll(
+        Math.max(Au.hell, Au.dunkel) >= 1.3 * Math.min(Au.hell, Au.dunkel),
+        `das Auge liest die gezeichnete Ecke nicht: dunkel ${Au.dunkel} m, hell ${Au.hell} m (Soll ≥ 1,3×)`
+    );
     const { kontrolle: K, geschlagen: G, gefuettert: F, gebunden: B, baerRuhig, baerZornig, baerFrieden } = z.erinnert;
     const { wolf: W, fuchs: Fu } = z.erinnert;
     soll(
@@ -2815,11 +3252,12 @@ function lebenUrteil(name, z, soll) {
         `das Gedächtnis reist nicht über den Speicherstand: geschlagen ${G.erinnerungen}, gefüttert ${F.erinnerungen}`
     );
     soll(K.medianM >= 5, `der Kontroll-Hirsch hält keinen Abstand (Median ${K.medianM} m, vakuös)`);
-    // DER MENSCH IST DER SUPER-RÄUBER (leben.tiere.mensch S1): das Wild flieht den gehenden Fremden jenseits der Witterung der
-    // Aura (VERHALTEN.furcht.noticeRadius) — vorher floh der Hirsch erst bei 14 m, Wolf und Bär nie
+    // DER MENSCH IST DER SUPER-RÄUBER (leben.tiere.mensch S1): das Wild flieht den gehenden Fremden jenseits des Flucht-Radius
+    // der Aura (VERHALTEN.furcht.fleeRadius) — vorher floh der Hirsch erst bei 14 m, Wolf und Bär nie. Die Reichweite der Aura
+    // selbst ist seit auge-der-art die Distanz, in der das Auge der Art den Spieler sieht (kein EINER noticeRadius mehr).
     soll(
-        [K, baerRuhig, W, Fu].every((R) => R.fluchtM > z.witterungM),
-        `das Wild flieht den Menschen nicht: Hirsch ab ${K.fluchtM} m, Bär ${baerRuhig.fluchtM} m, Wolf ${W.fluchtM} m, Fuchs ${Fu.fluchtM} m (Soll > ${z.witterungM} m)`
+        [K, baerRuhig, W, Fu].every((R) => R.fluchtM > z.fleeRadiusM),
+        `das Wild flieht den Menschen nicht: Hirsch ab ${K.fluchtM} m, Bär ${baerRuhig.fluchtM} m, Wolf ${W.fluchtM} m, Fuchs ${Fu.fluchtM} m (Soll > ${z.fleeRadiusM} m)`
     );
     soll(
         G.fluchtM >= 2 * K.fluchtM,
@@ -2863,7 +3301,10 @@ module.exports = {
             ["gau-stand", /der Stand des Gaus reist nicht/],
             ["gau-reihe", /der Stand der Seite trägt die Akte des Gaus nicht/],
         ],
-        erbe: [["erbe-kind", /das Erbe reist nicht von den Eltern zum Kind \(kind\)/]],
+        erbe: [
+            ["erbe-kind", /das Erbe reist nicht von den Eltern zum Kind \(kind\)/],
+            ["scheu-gattung", /die Scheu reist nicht von den Eltern zum Kind/],
+        ],
         zerfall: [
             ["zerfall-aas", /der Tod \w+ düngt seine Zelle nicht[\s\S]*Gau-Tode ohne Aas/],
             ["zerfall-gau", /Gau-Tode ohne Aas: 0 gedüngt/],
@@ -2871,6 +3312,7 @@ module.exports = {
         muster: [
             ["riss-aeltester", /nicht nach der Verwundbarkeit \(ZEIT_JAGD jagd\)/],
             ["rueckkraft", /die Größe läuft davon/],
+            ["fang-aus", /der Riss liest die Scheu nicht/],
         ],
         gehege: [
             ["gehege-rand", /Ausbruch: [1-9]/],
@@ -2881,9 +3323,14 @@ module.exports = {
         zielplan: [
             ["zielplan-planlos", /Bewohner ohne Ziel/],
             ["zielplan-einort", /Rollen ohne Ziel-Ort/],
-            ["zielplan-fremd", /Stand fern von seiner Tür/],
+            ["zielplan-fremd", /Stand fern von seiner Marke.*m von haus#/],
+            ["zielplan-platzfern", /Stand fern von seiner Marke.*m vom Platz/],
+            ["zielplan-torfern", /Stand fern von seiner Marke.*m vom Posten an tor#/],
+            ["zielplan-tatfern", /Stand fern von seiner Marke.*m vom Ort der Tat (revier|ufer)/],
             ["zielplan-los", /steht nicht: fiel still/, []],
             ["zielplan-jenseits", /Stand jenseits der Wand: [1-9]/, []],
+            // die Täter „zielplan-wenden“ (der Tag aus fünf festen Wenden) und „zielplan-spitze15“ fielen mit dem Soll der Ganglinie
+            // (Koordinator 25.11. 13:06): die Zeile meldet nur, die Station rhythmus#2 urteilt
         ],
         tagesbudget: [
             ["durst", /kein Tier trinkt aus Durst/],
@@ -2894,6 +3341,7 @@ module.exports = {
         kaskade: [
             ["kaskade-riss", /die Kaskade hirsche/],
             ["kaskade-park", /Tal liegt im Genesis-Ort: [1-9]/],
+            ["kaskade-geburt", /bricht aus oder stirbt aus: .*deer/],
             ["bestand-nahrung", /die Kaskade nahrung:/],
             ["bestand-deckel", /über seine Nahrung aus/],
             ["bestand-kappe", /die Kappe am Schirm ändert den Bestand/],
@@ -2911,13 +3359,16 @@ module.exports = {
             ["sockel", /steht im Sockel/],
             ["gedreht-kontakt", /Parkour-Wand des Spielers/],
             ["gedreht-rahmen", /gedrehten Wand/],
+            ["tasche", /der geführte Spieler steht/],
         ],
         lebensraum: [
             [
                 "lebensraum",
                 /Geburten außerhalb des Lebensraums[\s\S]*Gegenprobe Geburten außerhalb[\s\S]*der Bär sucht den Fluss nicht/,
             ],
-            ["geburt", /vor dem Spieler/],
+            ["geburt", /Würfen am Ort ihres Tiers/],
+            ["erscheinen-nah", /Geburten sichtbar im Blick/],
+            ["geburt-fern", /Würfen am Ort ihres Tiers/],
             ["geburt-einzeln", /keine Gruppe/],
             ["weichen-rand", /ein Leib wich dem Akt vor dem Auge/],
         ],
@@ -2928,6 +3379,8 @@ module.exports = {
             ["furcht-speicher", /reist nicht über den Speicherstand/, ["erinnert"]],
             ["furcht-aura", /die Aura treibt die Furcht nicht/, ["erinnert"]],
             ["brand-flucht", /die Glut ist keine Bedrohung/, ["brand"]],
+            ["auge-ecke", /das Auge liest die gezeichnete Ecke nicht/, ["auge"]],
+            ["auge-helle", /trennt Orange und Grün gleicher Leuchtdichte/, ["auge"]],
         ],
     },
     urteil: lebenUrteil,
@@ -2998,6 +3451,141 @@ if (V) {
     check("Aktions-Profile nutzen nur bekannte MOTION-Felder", fremd.length === 0, fremd.join(","));
     // (die Blöcke des Buchs prüft der EINE Leser _verhaltenGesetz beim Boot, die Rezepte der Umschlag: gate:studio-vertrag)
 }
+// ── DIE STÖRUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, tetrapoda `STOERUNG_GESETZ` · `stoerung`, Leser feld-leben `auraAt` über
+// `_werkStoerungAt`): ein Haus (100 m²) senkt das Leben an jedem der zehn Orte der Station (60 … 1 000 m) um mehr als ihre Auflösung
+// (r3: 0,0005), fallend mit dem Abstand, jenseits `reichM` nichts. Bis hier trug der Kern kein Gesetz: die Tat ohne Leser
+// (GTX 6066c757: orteGeaendert 0 von 10). Selbsttest: die Zone, die vor 1 km endet, fällt ROT ──
+{
+    const RADIEN = [60, 120, 200, 300, 400, 500, 650, 800, 900, 1000];
+    const zone = (K) => {
+        if (!K || typeof K.stoerung !== "function" || !K.STOERUNG_GESETZ) return { fehler: "tetrapoda stoerung fehlt — die Tat ohne Leser (auraAt liest kein Werk)" };
+        const S = K.STOERUNG_GESETZ;
+        const w = RADIEN.map((d) => K.stoerung(d, 100, S));
+        const unter = RADIEN.filter((d, i) => !(w[i] >= 0.0005));
+        if (unter.length) return { fehler: "die Zone eines Hauses unter der Auflösung bei " + unter.join(", ") + " m" };
+        if (!w.every((v, i) => !i || v < w[i - 1])) return { fehler: "die Zone fällt nicht mit dem Abstand: " + w.map((v) => v.toFixed(4)).join(" ") };
+        if (K.stoerung(S.reichM, 100, S) !== 0) return { fehler: "jenseits reichM wirkt das Werk noch" };
+        if (!(K.stoerung(60, 2.56, S) < w[0] / 10)) return { fehler: "ein kleines Werk (2,6 m²) wiegt wie ein Haus" };
+        return { w };
+    };
+    const Z = zone(core);
+    check("Die Störungszone des Baus: ein Haus senkt das Leben an allen 10 Orten bis 1 km, fallend, jenseits reichM nichts", !!Z.w, Z.fehler || "");
+    // der Täter ist das GESETZ mit kurzer Reichweite: `stoerung` nimmt sein Gesetz als Argument, der Kern rechnet ihn selbst (kein Quelltext)
+    const M = Z.w ? zone({ stoerung: core.stoerung, STOERUNG_GESETZ: Object.freeze({ ...core.STOERUNG_GESETZ, reichM: 900 }) }) : { w: "das Gesetz fehlt" };
+    check("Die Störungszone, Selbsttest: die Zone, die vor 1 km endet, fällt ROT", !M.w && /unter der Auflösung bei (\d+, )*1000 m/.test(M.fehler || ""), M.w ? "der Täter blieb grün" : M.fehler);
+    if (Z.w) console.log("  Störungszone Haus 100 m² an den Orten der Station: " + Z.w.map((v) => v.toFixed(4)).join(" "));
+}
+// ── DAS WERK IST EINE TAT IM FELD (same.kopplung.aufwaerts#1, gate:mp-sync (f)): Bau und Abriss treten als gestempelter Akt durch den
+// EINEN Eingang (`_feldAkt` → `_tatSchreiben` „bauen“/„abriss“), die Zone liest der Leser aus den Taten der Welt am Takt des Lesers
+// (`_werkStoerungAt`: stempel ≤ uhr). Zwei Seiten im Stamm (dieselbe Ladung wie gate:blocker-netz): (1) B lädt neu, während das Werk
+// steht — die Taten reisen mit der Welt, B liest gleich wie A, bevor irgendein Respawn lief; (2) der Bau kommt auf B drei Takte später
+// an — B liest an jedem Takt ab dem Stempel gleich wie A, davor wie vor dem Bau. Der Täter (bis 75c7730a): das Werk am Neben-Index,
+// gefüllt von Haken am Ort und Takt der Seite (Leben 154/197 Zellen) — er fällt in beiden Fällen ROT ──
+{
+    const { AnazhRealm: KL } = require("./lib/stamm.cjs").ladeKlasse(root);
+    const P = { x: 45, z: 0 }; // BÜHNE: der Gleichlauf zweier Seiten hängt nicht am Ort, beide tragen dieselbe Saat und dasselbe Werk
+    const ORTE = [60, 120, 200, 300, 400, 500, 650, 800, 900, 1000].map((m, k) => [P.x + m * Math.cos(k * 2.39996), P.z + m * Math.sin(k * 2.39996)]);
+    const haus = () => ({ id: "haus-mp", werk: true, position: { x: P.x, y: 0, z: P.z }, obb: { ex: 5, ez: 5, cx: P.x, cz: P.z }, x: P.x, z: P.z });
+    // der Täter: der Haken füllt einen Neben-Index am Takt der Seite, der Leser liest ihn statt der Taten
+    const nebenIndex = (s) => {
+        s._neben = [];
+        s._werkAkt = function (e, ctx, ein) {
+            if (ein) this._neben.push({ x: e.position.x, z: e.position.z, fl: 100, t: this.state.spielZeit });
+            return true;
+        };
+        s._werkStoerungAt = function (x, z, uhr = this.state.spielZeit) {
+            const LG = KL._lebensraumGesetz();
+            let v = 0;
+            for (const a of this._neben) if (a.t <= uhr) v += LG.stoerung(Math.hypot(a.x - x, a.z - z), a.fl, LG.S);
+            return Math.min(LG.S.kappe, v);
+        };
+    };
+    const seite = (uhr, meta, mutant) => {
+        const s = Object.create(KL.prototype);
+        s.state = { worldMeta: meta ? jsonKlon(meta) : KL._weltGeburt({ taten: [], seed: "anazh-realm-seed" }), spielZeit: uhr, dayLengthMinutes: KL.DAY_LENGTH_DEFAULT_MINUTES };
+        Object.assign(s.state, { playerMesh: { position: { x: 0, y: 0, z: 0 } }, architectures: [], player: { emotions: {} }, faunaLifecycle: {} });
+        for (const m of ["_scheduleEditSave", "_weltRegt", "_nahStreuTat", "_aktSenden"]) s[m] = () => {};
+        s._feldFolgeSteht = () => true; // die warme Welt: die nahen Regionen stehen bis zum Stempel (ihre Folge prüft gate:mp-sync)
+        if (mutant) nebenIndex(s);
+        return s;
+    };
+    const r3 = (v) => Math.round(v * 1e3) / 1e3;
+    const lies = (s, uhr) => ORTE.map(([x, z]) => r3(s.auraAt(x, z, 0, uhr).lebendig));
+    const ungleich = (X, Y) => X.filter((v, i) => v !== Y[i]).length;
+    const W0 = 1000;
+    const T = KL._bestandGesetz().B.taktS;
+    const fall = (mutant) => {
+        // (1) B lädt neu, während das Werk steht
+        const A = seite(W0 + T, null, mutant); // A steht einen Takt nach dem Bau, der Bau trägt den Stempel W0
+        const leer = lies(A, W0);
+        A._werkAkt(haus(), { uhr: W0 }, true);
+        const B = seite(W0 + T, A.state.worldMeta, mutant);
+        const a1 = lies(A, W0 + T);
+        const neu = { wirkt: ungleich(leer, a1), ab: ungleich(a1, lies(B, W0 + T)) };
+        // (2) der Bau kommt auf B drei Takte später an (der Stempel des Programms: ctx.akt.w)
+        const C = seite(W0 + 3 * T, null, mutant);
+        C._werkAkt(haus(), { uhr: W0, akt: { w: W0, von: "A" } }, true);
+        const spaet = [W0 - T, W0, W0 + T, W0 + 3 * T].reduce((n, u) => n + ungleich(lies(A, u), lies(C, u)), 0);
+        return { neu, spaet };
+    };
+    const E = fall(false);
+    check("Das Werk als Tat: B lädt neu, während das Werk steht — B liest gleich wie A (10 Orte, das Werk wirkt an allen)", E.neu.wirkt === 10 && E.neu.ab === 0, "Werk wirkt an " + E.neu.wirkt + "/10, B weicht an " + E.neu.ab + "/10 ab");
+    check("Das Werk als Tat: der Bau kommt auf B drei Takte später an — B liest an jedem Takt gleich wie A (4 Takte × 10 Orte)", E.spaet === 0, "B weicht an " + E.spaet + "/40 ab");
+    const M2 = fall(true);
+    check("Das Werk als Tat, Selbsttest: das Werk am Neben-Index fällt im Neuladen ROT", M2.neu.wirkt === 10 && M2.neu.ab > 0, M2.neu.ab > 0 ? "B weicht an " + M2.neu.ab + "/10 ab" : "der Täter blieb grün");
+    check("Das Werk als Tat, Selbsttest: das Werk am Neben-Index fällt beim späten Bau ROT", M2.spaet > 0, M2.spaet > 0 ? "B weicht an " + M2.spaet + "/40 ab" : "der Täter blieb grün");
+    console.log("  Werk als Tat: Neuladen " + E.neu.ab + "/10 · spät " + E.spaet + "/40 abweichend — Neben-Index " + M2.neu.ab + "/10 · " + M2.spaet + "/40");
+}
+// ── DAS HAUS DES SPIELERS IST EINE TAT, BEVOR SEINE HÜLLE KOMMT (same.kopplung.aufwaerts#1, Leser `_werkAkt` → `_grundrissVon`):
+// ein Haus, wie der Setz-Op es stempelt (Art, Same, ohne Fundament-Zeile, die Hülle kommt noch), trägt den Grundriss des Mass-Baus
+// seiner Art (fachwerk `massBau`), sein Akt schreibt die Tat `bauen`, und die Zone wirkt an allen zehn Orten der Station. Der Täter
+// (bis w2-tat-umkreis): bis die Hülle kam, trug das Haus keinen Grundriss — der Akt fiel still (Radeon: 0 Taten, 0 von 10 Orten).
+// Selbsttest: der Stamm ohne das Gesetz vor der Hülle fällt ROT, sein Akt bricht beim Namen ──
+{
+    const SL = require("./lib/stamm.cjs");
+    const lauf = (taeter) => {
+        const { AnazhRealm: KL, ctx } = SL.ladeKlasse(root, taeter ? { monolith: SL.ersetze(SL.text(root), taeter) } : {});
+        // das Buch ist warm (die Foundry trägt die Zeile des Hauses, die Gestalten aus dem Gesetzbuch der Architektur)
+        KL._studioRenderConfig = { lod: ctx.__fachwerkCore.PORTAL_RENDER_CONFIG.lod };
+        const P = { x: 45, z: 0 }; // BÜHNE: der Akt des Hauses und seine Zone hängen nicht am Ort (ein Stamm ohne Welt, die Zone ist eine Funktion des Abstands)
+        const ORTE = [60, 120, 200, 300, 400, 500, 650, 800, 900, 1000].map((m, k) => [P.x + m * Math.cos(k * 2.39996), P.z + m * Math.sin(k * 2.39996)]);
+        const s = Object.create(KL.prototype);
+        s.state = { worldMeta: KL._weltGeburt({ taten: [], seed: "anazh-realm-seed" }), spielZeit: 1100, dayLengthMinutes: KL.DAY_LENGTH_DEFAULT_MINUTES };
+        Object.assign(s.state, { playerMesh: { position: { x: 0, y: 0, z: 0 } }, architectures: [], player: { emotions: {} }, faunaLifecycle: {} });
+        for (const m of ["_scheduleEditSave", "_weltRegt", "_nahStreuTat", "_aktSenden"]) s[m] = () => {};
+        s._feldFolgeSteht = () => true;
+        s._foundryEnabled = () => true;
+        s._foundry = { ready: true, recipes: { alemannisch: { kind: "haus" } } };
+        const r3 = (v) => Math.round(v * 1e3) / 1e3;
+        const lies = () => ORTE.map(([x, z]) => r3(s.auraAt(x, z, 0, 1100).lebendig));
+        const haus = { id: "haus-spieler", type: "haus_alemannisch", seed: 7, werk: true, position: { x: P.x, y: 0, z: P.z }, rotationY: 0.4 };
+        const vor = lies();
+        let fehler = null;
+        let g = null;
+        try {
+            g = s._grundrissVon(haus);
+            s._werkAkt(haus, { uhr: 1000 }, true);
+        } catch (e) {
+            fehler = String(e.message || e);
+        }
+        const nach = lies();
+        const taten = (s.state.worldMeta.taten || []).filter((t) => t.tat === "bauen" && t.fl > 0).length;
+        return { g, fehler, taten, wirkt: vor.filter((v, i) => v !== nach[i]).length };
+    };
+    const E = lauf(null);
+    check(
+        "Das Haus des Spielers vor der Hülle: Grundriss aus dem Mass-Bau, eine Tat, die Zone an allen 10 Orten",
+        !E.fehler && !!E.g && E.g.ex > 1 && E.g.ez > 1 && E.taten === 1 && E.wirkt === 10,
+        E.fehler || "Grundriss " + JSON.stringify(E.g) + " · Taten " + E.taten + " · wirkt an " + E.wirkt + "/10"
+    );
+    const M = lauf([["_grundrissVon", "if (hausGesetz) {", "if (false) {"]]);
+    check(
+        "Das Haus des Spielers vor der Hülle, Selbsttest: der Stamm ohne das Gesetz vor der Hülle fällt ROT (der Akt bricht beim Namen)",
+        !M.g && M.taten === 0 && /trägt keinen Grundriss/.test(M.fehler || ""),
+        M.g ? "der Täter blieb grün" : M.fehler || "der Akt fiel still"
+    );
+    if (E.g) console.log("  Haus vor der Hülle: Grundriss " + (2 * E.g.ex).toFixed(2) + " × " + (2 * E.g.ez).toFixed(2) + " m · Taten " + E.taten + " · wirkt an " + E.wirkt + "/10 — ohne Gesetz: " + (M.fehler ? "bricht beim Namen" : "still"));
+}
 // ── die Größe ist das Gesetz des Lebens (leben-core `__lebenCore`, leben-erbe): die Spanne des Gesetzes umschließt das Art-Mittel
 // (das Neugeborene unten, das größte Erwachsene bei +4σ oben) — bis leben-erbe vier Größen-Bänder im Buch der Tiere ──
 require(path.join(root, "leben-core.js"));
@@ -3010,6 +3598,48 @@ check(
     "Spanne des Lebens-Gesetzes [Neugeborenes < 1 < größtes Erwachsenes]",
     !!sp && sp[0] > 0 && sp[0] < 1 && sp[1] > 1
 );
+// ── DAS ERBE IM KERN (leben.evolution.erbe#1 · zivilisation#1, erbe-geburt): der Selbsttest des Gesetzes des Lebens am Strom der
+// Welt — je Achse (Größe, Scheu) die Regression Kind auf Eltern = h², das Kind um das Eltern-Mittel mit VA/2 + V_M, gleiche Saat
+// → gleiches Kind; der TÄTER ist das gewürfelte Kind (`kind` zieht einen Gründer — die Größe bis leben-erbe, die Fluchtdistanz bis
+// erbe-geburt), aus dem geänderten Quelltext in einer frischen Hülle: er fällt ROT ──
+{
+    const lauf = (L) => {
+        try {
+            return { st: L.selbsttest(SAMEN_STROM) };
+        } catch (e) {
+            return { fehler: String(e.message || e) };
+        }
+    };
+    const G = lauf(LK);
+    check(
+        "Das Erbe im Kern: Kind auf Eltern = h² je Achse (Größe, Scheu), das Kind zwischen den Eltern, gleiche Saat → gleiches Kind",
+        !!G.st,
+        G.fehler || ""
+    );
+    const fs = require("fs");
+    const vm = require("vm");
+    const quelle = fs.readFileSync(path.join(root, "leben-core.js"), "utf8");
+    const stelle = "a[i] = (aM[i] + v[i]) / 2 + SD_SEG[i] * nSeg[i] + SD_MUT[i] * nMut[i];";
+    const ctx = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder }); // prettier-ignore
+    vm.runInContext(quelle.split(stelle).join("a[i] = SD_A[i] * nSeg[i];"), ctx);
+    const T = quelle.split(stelle).length === 2 && ctx.__lebenCore ? lauf(ctx.__lebenCore) : { st: "die Stelle fehlt" };
+    check(
+        "Das Erbe im Kern, Selbsttest: das gewürfelte Kind (kind zieht einen Gründer) fällt ROT",
+        !T.st && /steigung /.test(T.fehler) && /steigungScheu /.test(T.fehler),
+        T.st ? "der Täter blieb grün: " + JSON.stringify(T.st) : T.fehler
+    );
+    // der Täter der Rate (erbe-geburt): die Nische der Scheu absolut — die neue Achse drückt das Mittel der Geburten um ihr w̄
+    // (Lauf-4-Gau: −5,7 %); die Eichung fällt ROT beim Namen
+    const eich = "* EIGNUNG_EICH * t.Mw) / t.ww;";
+    const ctxE = vm.createContext({ Math, Object, Array, Number, String, Error, Map, Set, Float64Array, Uint8Array, Int32Array, Uint32Array, DataView, ArrayBuffer, JSON, TextEncoder, TextDecoder }); // prettier-ignore
+    vm.runInContext(quelle.split("const EIGNUNG_EICH = ").join("const EIGNUNG_EICH = 1 || "), ctxE);
+    const E = quelle.split(eich).length === 2 && ctxE.__lebenCore ? lauf(ctxE.__lebenCore) : { st: "die Stelle fehlt" };
+    check(
+        "Das Erbe im Kern, Selbsttest: die Nische der neuen Achse ohne Eichung (das Mittel der Rate rückt) fällt ROT",
+        !E.st && /eichung /.test(E.fehler) && !/steigung /.test(E.fehler),
+        E.st ? "der Täter blieb grün: " + JSON.stringify(E.st) : E.fehler
+    );
+}
 
 // ── DER BESTAND IST DAS GESETZ (leben-core `bestand`: das Gesetz der Zeit und der Jagd, sieben Sätze — Blatt und Läufe 1–4 im
 // Zweig koordination, vision/leben). Der Kern rechnet LAUF 4 des Spikes zahlengleich nach; die Welt von Lauf 4 (das Feld des
@@ -3056,14 +3686,19 @@ const LAUF4 = {
             jeSaat: [249.9186, 246.4353, 254.7589, 254.0979, 248.0043, 255.5524, 252.0837, 246.3311],
         },
     },
+    // am 23.11. neu gemünzt (erbe-geburt): das Gesetz trägt die zweite Achse scheu — sie zieht aus dem Strom der Adresse des Kinds
+    // (`normale`, Art 7: der Strom des Takts bleibt byte-gleich), die Nische liest sie relativ zu ihrem Mittel (EIGNUNG_EICH: die
+    // Rate der Art rückt nicht), der Riss wägt den Fang (`fangGewicht`); vorher Saat 1 Wolf 24 … 50 · Beute 11820 … 17690, Saat 2
+    // Wolf 23 … 68 · Beute 11816 … 17401 (der erste Wurf des WIP zog die Scheu aus dem Strom des Takts und trug ihre Nische absolut:
+    // Beute ≈ −4 %)
     spur: {
         1: {
-            wolf: [24, 49, 49, 65, 69, 65, 60, 65, 60, 59, 50],
-            reh: [11820, 14684, 17024, 17022, 16853, 16754, 17342, 17646, 17621, 17348, 17690],
+            wolf: [24, 44, 53, 63, 87, 57, 73, 84, 68, 81, 72],
+            reh: [11817, 14697, 17002, 16762, 16755, 16539, 17154, 17175, 17170, 16999, 17356],
         },
         2: {
-            wolf: [23, 43, 55, 78, 78, 56, 68, 79, 69, 55, 68],
-            reh: [11816, 15114, 17213, 16727, 16499, 16944, 17058, 17082, 17340, 17256, 17401],
+            wolf: [23, 47, 65, 85, 80, 81, 58, 58, 66, 67, 60],
+            reh: [11819, 15154, 17077, 16570, 17036, 16679, 16915, 16588, 17029, 17422, 17560],
         },
     },
 };

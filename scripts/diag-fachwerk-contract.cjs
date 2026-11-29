@@ -1247,10 +1247,10 @@ function raumLinse() {
     //     Stufen echt verschieden UND deckungsgleich (L1 ersetzt L0 ohne Sprung: Hülle ± 8 cm), Boden-Anschluss (jedes
     //     Stück taucht unter y = 0), die Glut leuchtet und wirft nie, jede Zahl auf dem Raster 2^-12 (plattformgleich:
     //     V8 rundet sin/cos auf Linux und Windows verschieden — das Raster macht die Bytes gleich), Determinismus, Goldens.
-    console.log("\n=== DIE AUSSTATTUNG — Feuerstelle · Marktstand · Brunnen · Laterne · Wandlaterne · Grabstein (dasselbe Gesetzbuch) ===");
+    console.log("\n=== DIE AUSSTATTUNG — Feuerstelle · Marktstand · Brunnen · Laterne · Wandlaterne · Grabstein · Schild · Markstein · Hauszeichen · Marktkreuz (dasselbe Gesetzbuch) ===");
     check(
-        `sechs Ausstattungs-Rezepte mit Stufen [0,1,3] und Gestalten (${AUS.join(", ")})`,
-        AUS.length === 6 && JSON.stringify(AUS_LODS) === "[0,1,3]" && AUS_CASES.length >= 34
+        `zehn Ausstattungs-Rezepte mit Stufen [0,1,3] und Gestalten (${AUS.join(", ")})`,
+        AUS.length === 10 && JSON.stringify(AUS_LODS) === "[0,1,3]" && AUS_CASES.length >= 34
     );
     // DIE LATERNE: der Leib und das Licht EINER Quelle — das Rezept trägt das Datum LICHT_GESETZ.laterne, und der
     // Glas-Kopf (Seh-Klasse glas, die Rolle des Fensters: er zündet nachts) umschließt die Licht-Höhe `hoeheM` je Stufe 0/1.
@@ -1385,6 +1385,85 @@ function raumLinse() {
         ausIst["feuerstelle-s1-L0"].sha256 !== ausIst["feuerstelle-s1-L0-ov_fuelle"].sha256
     );
     goldenWand(golden("ausstattung"), 6, ausIst, check, AUS_CASES.length, "buildInstance(ausstattung, seed, lod, ov?) — sha256 je Fall");
+    // 10b) DIE GRENZE IM LAND (w28-grenze-im-land, Leiter mensch.macht.grenze #1): der Rand des Reichs eines Herrn als Haupt- und
+    //      Läufersteine (fachwerk `grenzeImLand`). Das Band: Hauptsteine 250–600 m voneinander (Kreisarchiv Bodenseekreis), ab
+    //      drei je Reich; kein Stein weiter als `laeuferM` vom nächsten; jeder der 360 Punkte des Rands liegt binnen der halben
+    //      größten Steinweite (300 m, die Zählung der Station) eines Steins; derselbe Same dieselben Steine; ein Rand ohne freies
+    //      Land trägt keinen Stein und zählt jeden Stand.
+    {
+        const GL = FC.GRENZE_IM_LAND;
+        const SG = FC.SIEDLUNG;
+        // die Mitte: der Anker der Metropole am Messort stadt-voll (spec/profiband/haushalt.json, `gruendung.anker`) — dort misst die Station
+        const ort = JSON.parse(require("fs").readFileSync(path.join(root, "spec", "profiband", "haushalt.json"), "utf8")).messorte.find((m) => m.id === "stadt-voll");
+        const [ax, az] = ort.gruendung.anker;
+        const ringe = [SG.nHMin, 26, 295, 499].map((nH) => ({ x: ax, z: az, r: FC.siedlungsReich(SG, nH), nH }));
+        let bandOk = true;
+        let deckOk = true;
+        let beispiel = "";
+        for (const A of ringe) {
+            const G = FC.grenzeImLand(A, 0x5eed + A.nH, null);
+            const H = G.steine.filter((s) => s.haupt);
+            const U = 2 * Math.PI * A.r;
+            const hW = U / H.length;
+            const lW = G.abstandM;
+            const band = H.length === G.haupt && H.length >= GL.minHaupt && (H.length === GL.minHaupt || (hW >= 250 && hW <= 600));
+            let im = 0;
+            for (let k = 0; k < 360; k++) {
+                const a = (k * Math.PI) / 180;
+                const [x, z] = [A.x + A.r * Math.cos(a), A.z + A.r * Math.sin(a)];
+                if (G.steine.some((q) => Math.hypot(q.x - x, q.z - z) <= 300)) im++;
+            }
+            if (!band || lW > GL.laeuferM + 1e-9) bandOk = false;
+            if (im !== 360 || G.fehlt) deckOk = false;
+            beispiel += ` · nH ${A.nH}: Reich ${A.r.toFixed(0)} m, ${H.length} Haupt (${hW.toFixed(0)} m), ${G.steine.length} Steine (${lW.toFixed(1)} m), Rand ${im}/360`;
+        }
+        const leer = FC.grenzeImLand(ringe[2], 1, () => false);
+        const zwei = [FC.grenzeImLand(ringe[2], 9, null), FC.grenzeImLand(ringe[2], 9, null)].map((g) => JSON.stringify(g));
+        check(`Die Grenze im Land: Hauptsteine im Band 250–600 m (ab ${GL.minHaupt}), Läufer ≤ ${GL.laeuferM} m${beispiel}`, bandOk);
+        check("Die Grenze im Land: jeder der 360 Punkte des Rands binnen 300 m eines Steins (die Zählung der Station)", deckOk);
+        check("Die Grenze im Land: derselbe Same dieselben Steine; ohne freies Land kein Stein, jeder Stand gezählt", zwei[0] === zwei[1] && leer.steine.length === 0 && leer.fehlt > 0);
+    }
+
+    // 10c) DER GEFALLENE RING WIRD GASSE (mensch.macht.wehrbau#3, `ringGasse`): je Same 1 … der Ort der Gründung im Mittelalter,
+    //      sein Ring im letzten Jahr der Mauern (MAUER_BIS - 1) und seine Straßen im Jahr der Welt 1900. Die Mauer ist gefallen, auch
+    //      wo die Chronik früher endet (das Jahr der Welt urteilt), jeder Punkt des alten Rings (5 je Segment) liegt ≤ 4 m an einer
+    //      Straße, die Ringstraße quert kein Haus; ein Jahr vor MAUER_BIS trägt nie eine.
+    {
+        const ep = FC.epocheImJahr(1320);
+        const dSeg = (px, pz, a, b) => {
+            const [dx, dz] = [b.x - a.x, b.z - a.z];
+            const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz || 1)));
+            return Math.hypot(px - a.x - t * dx, pz - a.z - t * dz);
+        };
+        const R = { fiel: 0, steht: [], deck: [], quer: 0, falsch: [] };
+        for (let seed = 1; seed <= 16; seed++) {
+            const A = FC.exportSettlement({ seed, epoche: ep, jahr: FC.MAUER_BIS - 1 });
+            if (A.roads.some((r) => r.ring)) R.falsch.push(seed + ": Ringstraße vor MAUER_BIS");
+            if (!A.mauer) continue;
+            const B = FC.exportSettlement({ seed, epoche: ep, jahr: 1900 });
+            const ring = B.roads.filter((r) => r.ring);
+            if (B.mauer) R.steht.push(seed + " (Schnitt " + B.jahr + ")");
+            else R.fiel++;
+            let [tot, hit] = [0, 0];
+            for (const s of A.mauer.segs)
+                for (let k = 0; k <= 4; k++) {
+                    const [px, pz] = [s.x0 + ((s.x1 - s.x0) * k) / 4, s.z0 + ((s.z1 - s.z0) * k) / 4];
+                    let best = Infinity;
+                    for (const rd of B.roads) for (let i = 1; i < rd.pts.length; i++) best = Math.min(best, dSeg(px, pz, rd.pts[i - 1], rd.pts[i]));
+                    tot++;
+                    if (best <= 4) hit++;
+                }
+            R.deck.push(+(hit / tot).toFixed(3));
+            for (const rd of ring) for (const q of rd.pts) if (B.slots.some((sl) => FC.distPunktOBB(q.x, q.z, sl.obb) < rd.w / 2 - 1e-6)) R.quer++;
+        }
+        console.log("RINGGASSE " + JSON.stringify(R));
+        check(
+            `Der gefallene Ring wird Gasse: ${R.fiel} Mauern im Jahr der Welt 1900 gefallen, ${R.steht.length} stehen (Soll 0), je Ort der alte Ring an der Straße (min ${Math.min(...R.deck)} ≥ 0,9)`,
+            R.fiel >= 8 && !R.steht.length && Math.min(...R.deck) >= 0.9 && !R.falsch.length,
+            R.falsch.concat(R.steht.map((x) => "Mauer zu viel: " + x)).join(" · ")
+        );
+        check(`Die Ringstraße quert kein Haus (${R.quer} Punkte in einem Grundriss)`, R.quer === 0);
+    }
 
     // 11) PLATTFORM-PROBE (S1 Wände, scripts/lib/plattform-probe.cjs): jeder Probe-Fall baut noch einmal, während die
     //     Transzendenten von Math um ±1 ULP verschoben rechnen. Math.pow kippt kein Byte (die gemessene Klasse, V8 12.4

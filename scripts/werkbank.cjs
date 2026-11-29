@@ -8,7 +8,7 @@
 //                                                           mit `anlauf` schwingt der Ort dort ein (Gründung, Stadt), `dach` stellt aufs Dach
 //   node scripts/werkbank.cjs bild <px> <py> <pz> <lx> <ly> <lz> [--datei f.png] [--w 640 --h 360] [--ziel name] [--wahl N]
 //                                      [--uhr 0..1] [--wetter rainy] [--saison winter] Bühne + echter Frame (Ausgabe-Pfad)
-//                                      [--klasse <regex>] [--spieler] [--abstand] [--ist <id>[:L<n>|:wirkung]] [--fov v]
+//                                      [--klasse <regex>] [--spieler] [--abstand [--kanten 30,60]] [--ist <id>[:L<n>|:wirkung]] [--fov v]
 //                                      [--zeit Δt] [--bewegung KeyW[:m]] | bild --selbsttest  DIE SICHTBARE BÖE (vegetation.K2): Luma-Varianz 0–15 m am Kamm
 //                                                           und im Tal der Böe über dem Rausch-Boden bei Wind 0
 //                                                           DIE KLASSEN IM BILD (spec/abnahme/soll-tafel.json): Teilung, Rauschen und Maße je Klasse;
@@ -95,7 +95,7 @@
 const { fehlerText, statikServer, startePuppeteer, werkbankRuf, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
 const http = require("http");
 const AA = require("./lib/ausgabe-aufnahme.cjs");
-const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest } = AA;
+const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest } = AA;
 const LL = require("./lib/licht-linsen.cjs");
 // die Fälle eines Selbsttests [ist, soll] (soll: Wert oder Muster), die nicht treffen — Nässe und Laub-Licht
 const istSoll = (f) => f.filter(([ist, soll]) => (soll instanceof RegExp ? !soll.test(ist) : ist !== soll));
@@ -111,7 +111,7 @@ const ZL = require("./lib/zerlege-linse.cjs");
 const SK = require("./lib/shader-kosten.cjs");
 const AT = require("./lib/albedo-tafel.cjs");
 // DIE WIESE des Messorts: die EINE Messung und ihr Urteil, in die Seite getragen beim Umstellen
-const { WIESE_INSTALL } = require("./lib/welt-orte.cjs");
+const { WIESE_INSTALL, BELEG_INSTALL } = require("./lib/welt-orte.cjs");
 // DER VRAM-ABGRIFF (jede GPU-Allokation beim Namen, dazu der Grund des Ziel-Zensus) — EINE Quelle für Werkbank und Gates.
 const { vramAbgriff } = require("./lib/vram-abgriff.cjs");
 const ZZ = require("./lib/ziel-zensus.cjs");
@@ -249,6 +249,13 @@ const umstellen = (o) => rufe("/umstellen", o);
 const ergebnis = (a) => a.ergebnis || { fehler: a.fehler || "kein Ergebnis" };
 // DAS ENDE eines Befehls: die Antwort (ein Satz oder das JSON) und der Exit — 0 nur, wenn `gruen`; ein Fehler ist nie grün
 const endeMit = (t, gruen) => (console.log(typeof t === "string" ? t : JSON.stringify(t, null, 1)), process.exit(gruen ? 0 : 1));
+// DAS URTEIL AM ENDE EINES BEFEHLS: `fehler` als Zeichenkette ist sein Versagen, `zeit` das Urteil der Böe (`bild --zeit`, `zeit.rot`).
+// Eine Ausgabe, die unter `zeit` anderes trägt, ist ROT beim Namen, und ihr Inhalt steht trotzdem da — bis 25.11. brach das Ende
+// mit TypeError ab und verlor sie (`umstellen --ort ufer` nach 869 s, die Zeit des Orts unter `zeit`; sie heißt `ortZeit`)
+const befehlUrteil = (o) =>
+    o?.zeit != null && !Array.isArray(o.zeit.rot)
+        ? { gruen: false, befund: "die Ausgabe trägt `zeit` ohne das Urteil der Böe (`zeit.rot`) — die Zeit eines Orts heißt `ortZeit`" }
+        : { gruen: !!o && !(typeof o.fehler === "string" || o.zeit?.rot.length) };
 // `--eigen`: die Welt als Kind von `start` am EINEN Tor (welt-boot `werkbankTor`, bereit am Ereignis), gestoppt am Ende
 const eigeneWelt = async (zusatz, tor) => (hat("eigen") ? ((tor = werkbankTor(PORT, zusatz)), await tor.bereit, tor.stop) : null);
 // `--datei`: das Ergebnis dorthin; das Ende eines Urteils `{ urteil, befunde }` unter seinem Namen
@@ -281,6 +288,16 @@ function boeSelbsttest() {
     for (const [n, kv, tv, b, soll] of [[0.5, 3006, 843, 0, ""], [0.5, 1e-3, 0, 1e-3, "ueber,lauf"], [0.5, 30, 28, 20, "ueber,lauf"], [0.5, 90, 50, 40, ""], [0.5, 1470, 1427, 0, "lauf"], [0.01, 3006, 843, 0, "nah"]]) {
         const rot = boeUrteil({ nahAnteil: n, kamm: { v: kv, boden: b }, tal: { v: tv, boden: b } }).rot.join();
         if (rot !== soll) f.push(`${soll} ≠ ${rot}`);
+    }
+    // das Ende des Befehls liest `zeit` nur als Urteil der Böe — Täter: `umstellen` mit der Zeit des Orts unter `zeit` → ROT beim Namen
+    for (const [n, o, gruen, befund] of [
+        ["Böe grün", { zeit: { rot: [] } }, true, false],
+        ["Böe rot", { zeit: { rot: ["lauf"] } }, false, false],
+        ["Ort mit ortZeit", { ort: { id: "ufer" }, ortZeit: { uhr: 0.35, wetter: "sunny" } }, true, false],
+        ["Täter: die Zeit des Orts unter zeit", { ort: { id: "ufer" }, zeit: { worte: ["setze uhrzeit 0.35"], uhr: 0.35 } }, false, true],
+    ]) {
+        const u = befehlUrteil(o);
+        if (u.gruen !== gruen || !!u.befund !== befund) f.push(`Ende ${n}: ${JSON.stringify(u)}`);
     }
     return f;
 }
@@ -626,14 +643,14 @@ function popGang(treueLicht, wurfWechsel, kachelLoch, groesseWechsel) {
             }
             return m;
         };
-        // die Größe im Stoff (v · s) je Büschel einer Fracht am Auge `A` (`_wieseAuge`): das Gesetz der Ferne in Zahlen
+        // die Größe im Stoff (v · hoehe, `_wieseFernHalm`) je Büschel einer Fracht am Auge `A` (`_wieseAuge`): das Gesetz der Ferne in Zahlen
         const groesse = (liste, A) => {
             const AR = r.constructor, NW = AR.NAH_WIESE, Z = globalThis.__phytoCore.WIND_ZAHLEN;
             return liste.map(([zelle, x, y2, z, gx, gz, o]) => {
                 const d = Math.hypot(x - A.x, z - A.z);
                 const G = AR._wieseFern(Z, d, AR._wieseFuss(Z, x - A.x, y2 - A.y, z - A.z, -gx, 1, -gz, A.h));
                 const v = Math.max(0, Math.min(1, (G.anteil * (1 + NW.fern.rand) - o) / Math.max(1e-6, G.anteil * NW.fern.rand)));
-                return [zelle, d < NW.radius ? 0 : v * G.skala];
+                return [zelle, d < NW.radius ? 0 : v * AR._wieseFernHalm(Z, G.skala).hoehe];
             });
         };
         const aus = { schritte: [], popPixel: 0, kosten: [], wurf: [], groesse: { kacheln: 0, bueschel: 0, sprung: [] } };
@@ -818,6 +835,8 @@ async function starte() {
     if (!ECHT) await page.setViewport(START_FENSTER);
     const spur = { an: null }; // DIE BELEGUNG: der Lauf ruft die Spur vor seinem ersten gemessenen Takt an (`/lauf`)
     let wirt = null; // DIE WIRT-WACHE zwischen `/wirt` nimm und gib: { heapVor } — solange trägt jeder `/eval` die Marke
+    const totArbeit = new Set(); // die Arbeit jedes tragenden Rufers, bis sie in der Seite endet (unten, `x-rufer`; ihr Leser: `/wirt` gib)
+    const TOT_ENDE_MS = 30000; // so lange wartet die Wache auf sie: ein Bild oder ein Schlaf weit, ein synchroner Schritt bis zum Abbruch (≤ 11 s)
     await page.exposeFunction("__spurAn", () => spur.an && spur.an());
     await page.evaluateOnNewDocument(WARTEN_SEITE); // die Seiten-Werkzeuge jeder Seite (`r`, sleep, das Warten), wie welt-boot
     await page.evaluateOnNewDocument(FALTE_INSTALL);
@@ -946,6 +965,32 @@ async function starte() {
         if (!(await steht())) throw new Error(`Messort ${ort.id}: nach dem Wechsel steht die Seite nicht in ${slug}`);
         return { slug, neu: true, id: res.id };
     };
+    // DIE REISE DES ORTS (haushalt.json `reise`, kultur-aus-klima): der Ort liegt an einer anderen Stelle des Planeten der Welt — die
+    // Werkbank spricht den Satz des Spielers („reise <Breite> <Länge>“) durch die EINE Tür der Konsole (`_chatDispatchLegacyCommand`:
+    // der Planet-Faden rechnet den Ort, `_reiseBetreten` gebiert seine Welt, der Wechsel am Ort), wie im Spiel; die Welt des Orts ist eine
+    // Funktion von Samen, Lage und VERSION, nie eine Hand-Pose. Steht die Seite schon an ihm, bleibt sie. Antwortet der Satz mit Meer, der
+    // Form oder einer Absage, oder steht die Seite danach an einem anderen Ort, bricht die Aufstellung laut.
+    const reiseDesOrts = async (ort) => {
+        const [b, l] = ort.reise.split(/\s+/).slice(1).map((s) => Math.round(Number(s.replace(",", ".")) * 100) / 100);
+        const da = () => page.evaluate(([b, l]) => { const t = r._gelaende().ort.teil; return !!t && t.breite === b && t.laenge === l; }, [b, l]); // prettier-ignore
+        if (await da()) return { satz: ort.reise, neu: false };
+        const res = await page.evaluate(async (satz) => {
+            const aus = [];
+            __loop(1);
+            r._chatDispatchLegacyCommand(satz, null, (z) => aus.push(z));
+            await __weltDa(() => aus.length > 0);
+            const zeile = aus.map((z) => (Array.isArray(z) ? z[0] : String(z))).join(" · ");
+            if (!aus.some((z) => Array.isArray(z) && z[0] === "chat.befehl.reise.ziel")) return { fehler: `${zeile} ${JSON.stringify(aus).slice(0, 300)}` };
+            if ((await r.erwacht) === false) return { fehler: "die Welt des Orts erwacht nicht" };
+            await __weltDa(() => r.state.voxelWorkerReady);
+            const t = r._gelaende().ort.teil;
+            return { zeile, welt: r.state.worldMeta.worldId, saat: r.state.worldMeta.seed, ort: t && [t.breite, t.laenge] };
+        }, ort.reise);
+        await loopAus();
+        if (res.fehler) throw new Error(`Messort ${ort.id}: „${ort.reise}“ kam nicht an — ${res.fehler}`);
+        if (!(await da())) throw new Error(`Messort ${ort.id}: nach „${ort.reise}“ steht die Seite bei ${res.ort}, nicht bei ${b} ${l}`);
+        return Object.assign({ satz: ort.reise, neu: true }, res);
+    };
     // Der Adapter-Text des Geräts (WebGPU `adapterInfo`: Hersteller · Architektur · Beschreibung) — EIN Leser für Albedo und Band.
     const geraetInfo = () =>
         page.evaluate(async () => {
@@ -968,6 +1013,8 @@ async function starte() {
                         );
                 }
                 window.__ortTakt = o?.takt || [];
+                // die Zeit des Orts (unten, nach den Worten) — bis dahin hält die Bühne Mittag, Sonne und Sommer
+                window.__ortZeit = null;
                 // DIE STELLGRÖSSEN des Orts (Toggle-Ort, haushalt.json `stell`): der Regler hält sie je Takt fest — sonst
                 // wanderten Lade-Ring (und mit ihm der Laub-Rand, `_laubRand`) je Sitzung (der Ring wächst nur bei Kopfraum und vollem Ring,
                 // `_activeRingRadius`) und mit ihnen die Bank. `ring` setzt Ziel UND aktiven Ring, wie der Null-Renderer es tut.
@@ -1040,6 +1087,49 @@ async function starte() {
                 }
                 if (o) window.__anazhAutoSettlement = o.dorfZug; // der Zug des Orts (haushalt.json `dorfZug`)
                 if (o?.kamera) r.setCameraMode(o.kamera);
+                // DIE ZEIT DES ORTS (haushalt.json `zeit`, messort-zeit): eine Szene ist ein Ort mit Uhr, Tag und Wetter, und dies ist ihr
+                // EINER Leser. Er spricht sie mit den Worten des Spielers (band-urteil `ortZeitWorte`): die Sätze gehen durch den Chat
+                // (`processChatCommand` → DSL, Quelle „human“), der Tag durch den Welt-Akt `set_season` (das Programm der Welt-KI zum
+                // Wort „fruehling“). Der Halt der Messung (`_messHalt`) verweigert jeden Welt-Akt und jedes Wetter-Wort: er weicht nur
+                // für die Worte, wie in der Bühne (`__wetterSetzen`), und der Übergang des Wetters fällt. Dann prüft der Leser die
+                // Welt, nie die Worte: Uhr, Wetter und Saison, die sie nahm, gegen die Zeit des Orts — sonst bricht er laut. Die Bühne
+                // hält danach, was die Welt nahm (`__ortZeit`, ausgabe-aufnahme `buehne`), je Takt und in jedem Bild. NACH DEM SPRUNG
+                // DER UHR WARTET ER, BIS DAS BILD STEHT: der Himmel der neuen Stunde frisch (wie `__weltStehtWarten` vor dem Schuss),
+                // und das Einschwingen unten wartet auf das Licht des Orts (`_bildSichtSteht` in `_weltSteht`) — sonst trüge die
+                // Belichtung die Stunde davor, und der Boden brennt aus.
+                let zeit = null;
+                if (o?.zeit) {
+                    const Z = o.zeit;
+                    for (const s of Z.saetze)
+                        if (!r.parseChatToDsl(s)) throw new Error(`Messort ${o.ort}: „${s}“ ist kein Satz des Spielers (zeit)`);
+                    const halt = st.weatherEffectTime;
+                    st.weatherEffectTime = 0;
+                    const log = [];
+                    try {
+                        for (const s of Z.saetze) r.processChatCommand(s);
+                        for (const a of Z.akte) log.push(...(r.dslRun(a, { source: "human" })?.log || []));
+                    } finally {
+                        st.weatherEffectTime = halt;
+                        window.__wetterHalten();
+                    }
+                    window.__uebergangFaellt(r);
+                    const soll = {
+                        uhr: Z.soll.uhr,
+                        wetter: r.parseChatToDsl(`setze wetter ${Z.soll.wetter}`).program[1],
+                        saison: AnazhRealm.JAHRESZEITEN[String(Z.soll.tag).toLowerCase()],
+                    };
+                    const ist = { uhr: st.timeOfDay, wetter: st.weather, saison: st.season };
+                    const bruch = Object.keys(soll)
+                        .filter((k) => (k === "uhr" ? !(Math.abs(ist.uhr - soll.uhr) <= 1e-9) : ist[k] !== soll[k]))
+                        .map((k) => `${k} ${ist[k]}, der Ort will ${soll[k]}`);
+                    if (bruch.length)
+                        throw new Error(`Messort ${o.ort}: die Zeit steht nicht — ${bruch.join(" · ")} (Log ${JSON.stringify(log).slice(0, 300)})`);
+                    window.__ortZeit = ist;
+                    r._applyDayNightToScene();
+                    await r._himmelFrisch();
+                    r._applyDayNightToScene();
+                    zeit = Object.assign({ worte: [...Z.saetze, ...Z.akte.map((a) => JSON.stringify(a))] }, window.__ortZeit);
+                }
                 // eingeschwungen, wenn der Ring an seinem Ziel gebaut ist, dann DIE WELT STEHT (A9, `__weltStehtNach` hält den Regler) —
                 // in Bau-Ereignissen, nie an der Wanduhr. Der Ort schwingt unter REGLER VOLL ein (die Bedingung der Messung, E): der Ring
                 // steht an seinem Ziel, gehalten wie `stell.ring`, nie nach der Last der Nachbarn auf der geteilten GPU (A9, Mess-Wiese:
@@ -1064,7 +1154,7 @@ async function starte() {
                     });
                     takte += await __weltStehtNach(takt);
                     // die Bahn der Gründung erst, wenn die Welt am Anlauf steht: der Zug legt die Wege der Stadt nach ihrem Gedächtnis
-                    const k = g ? o.bahn : [];
+                    const k = (g && o.bahn) || [];
                     for (let i = 1; i < k.length; i++)
                         for (let s = 0, l = Math.hypot(k[i][0] - k[i - 1][0], k[i][1] - k[i - 1][1]); s <= l; s++) {
                             const x = k[i - 1][0] + ((k[i][0] - k[i - 1][0]) * s) / l, z = k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * s) / l;
@@ -1134,6 +1224,18 @@ async function starte() {
                 } finally {
                     st.perfTargetMs = decke;
                 }
+                // DAS GEHOBENE AUGE (`auge` m, same.massstab.spanne#1): der Ort steht über dem Leib — die Höhe des Verbs `steigen`
+                // (`augeHoehe`, der Leser `_augeHeben` im Loop der Kamera), die Welt schwingt am gehobenen Auge ein. Steht das Auge
+                // nicht auf seiner Höhe über dem Grund der Saat (`_augeAn`), bricht der Ort beim Namen
+                let auge = null;
+                if (o?.auge) {
+                    r.state.augeHoehe = o.auge;
+                    takte += await __weltStehtNach(takt);
+                    const c = r.state.camera.position;
+                    auge = +(c.y - r._augeAn(null, c.x, c.z, 0)).toFixed(2);
+                    if (!(Math.abs(auge - o.auge) <= 0.5))
+                        throw new Error(`Messort ${o.ort}: das Auge steht ${auge} m über dem Grund statt ${o.auge} m (augeHoehe ${r.state.augeHoehe})`);
+                }
                 // ein Dorf, das vor dem Ort losging (ein Ort ohne Dorf-Zug, der Zug lief im Boot): sein Plan schwebt — Wege und
                 // Platz stehen, der Wald weicht, das Dorf wächst nie. Beim Namen (die Folge startet mit `start --ort`).
                 const q = r._autoSettlementQueue;
@@ -1156,6 +1258,11 @@ async function starte() {
                     // der Weg des Spielers: „gegangen“ (über den Anlauf: gegründet oder die Stadt fehlte) · „stand“ (die Stadt stand
                     // am Anker, kein Anlauf) · null (ein Ort ohne Anlauf)
                     anlauf: o?.anlauf ? (gegruendet ? "stand" : "gegangen") : null,
+                    auge,
+                    // die Zeit des Orts: seine Worte und was die Welt nahm (nur ein Ort mit `zeit` trägt sie) — unter `ortZeit` wie
+                    // `__ortZeit`: der Schlüssel `zeit` ist das Urteil der Böe (`bild --zeit`, `zeit.rot` am Ende des Befehls), und
+                    // unter ihm brach `umstellen --ort ufer` nach 869 s am Ende mit TypeError ab (25.11.)
+                    ...(zeit && { ortZeit: zeit }),
                 };
             },
             x,
@@ -1165,6 +1272,12 @@ async function starte() {
 
     const bild = (k) =>
         page.evaluate(async (k) => {
+            // DER TOD DES RUFERS IN DER SEITE (werkbank-abbruch, 29.11.): die Epoche des Abbruchs (welt-boot `seitenAbbruch`) trifft nur
+            // einen Schlaf oder Takt, der VOR ihr begann — das Bild prüft sie darum nach jeder Phase selbst und wirft beim Namen
+            const e0 = globalThis.__abbruchEpoche;
+            const lebt = (wo) => {
+                if (globalThis.__abbruchEpoche !== e0) throw new Error(`ABGEBROCHEN: der Rufer ist fort (${wo})`);
+            };
             const rend = r.state.renderer;
             const boden = (x, z, v) =>
                 typeof v === "string" && v[0] === "+" ? r._voxelSurfaceY(x, z) + Number(v.slice(1)) : Number(v);
@@ -1259,15 +1372,18 @@ async function starte() {
             // verwarf (zweimal Erst-Zeichnung, Rückstrahl, 33 Bilder und Abnahme). Ohne Wahl (`--wahl 0`) wartet der Schuss, bis die Welt
             // an der Pose steht (`__weltStehtWarten`), und jeder Schuss beginnt seine Geschichte neu
             if (wahl > 0 && window.__buehneUhr) await __weltStehtWarten();
+            lebt("die Welt stand");
             let auf;
             try {
                 const gewaehlt = wahl > 0 ? await __blickWahl({ ziel, wahl }) : null;
+                lebt("die Blick-Wahl");
                 try {
                     if (r.state.fernRing) r._tickFeldPass(r.state.fernRing);
                 } catch {}
                 // das ROTE Bild kommt zurück (`rotBild`: die Werkbank legt es als `*-rot.png` ab und meldet ROT), das Bild aus Bewegung
                 // wartet auf keine stehende Welt (`bewegt`)
                 auf = await __ausgabeAufnahme(k.w, k.h, 1, { ziel, wahl: gewaehlt, rotBild: true, bewegt: !!k.bewegt });
+                lebt("die Aufnahme");
             } finally {
                 if (!hielt) window.__gehalten.delete("tiere");
             }
@@ -1889,7 +2005,8 @@ async function starte() {
                         // die Bänder: die festen Ringe des Gesetzes (vegetation.K1: 2–5 · 5–10 · 10–20 · 20–40 m) und der Ring der Nah-Wiese
                         // (ihr Radius in DIESER Welt) sind Kanten
                         const ring = r.constructor.NAH_WIESE ? r.constructor.NAH_WIESE.radius : null;
-                        const baender = [...new Set([0, 2, 5, 10, 20, 40, ring, 80, 200].filter((x) => x != null))].sort(
+                        // `--kanten a,b`: weitere Kanten für EINE Messung (wiese-fern: die Deckung der Ferne 30–60 m)
+                        const baender = [...new Set([0, 2, 5, 10, 20, 40, ring, 80, 200, ...(k.kanten || [])].filter((x) => x != null))].sort( // prettier-ignore
                             (a, b2) => a - b2
                         );
                         const zahl = {},
@@ -2061,8 +2178,7 @@ async function starte() {
                 const U = window.__buehneUhr,
                     T0 = U.T,
                     S = auf.tiefe,
-                    nah = new Uint8Array(W * H),
-                    B = r.constructor.WIND_BOE;
+                    nah = new Uint8Array(W * H);
                 for (let p = 0; p < W * H; p++) {
                     const P = mitte(S, Math.floor(((Math.floor(p / W) + 0.5) * S.th) / H) * S.tw + Math.floor((((p % W) + 0.5) * S.tw) / W));
                     nah[p] = P?.distanceTo(cam.position) <= k.nahM ? 1 : 0;
@@ -2091,7 +2207,7 @@ async function starte() {
                     return o;
                 };
                 try {
-                    zeit = { dt: k.zeit, nahAnteil: nah.reduce(addiere, 0) / (W * H), tempo: B.omega / B.k, kamm: await paar(boe.at(-1)), tal: await paar(boe[0]) };
+                    zeit = { dt: k.zeit, nahAnteil: nah.reduce(addiere, 0) / (W * H), tempo: r._boeWeg(T0 + 1) - r._boeWeg(T0), kamm: await paar(boe.at(-1)), tal: await paar(boe[0]) };
                 } finally {
                     U.T = T0;
                 }
@@ -2142,8 +2258,19 @@ async function starte() {
             // die Werkbank sie ab (welt-boot `seitenAbbruch`). Ein Ruf mit eigener Frist (der Zapfen der Sitzung, die Grundstellung) trägt den Kopf
             // nie: seine Frist ist kein Abbruch. Bis hier rechnete die Seite nach dem Deckel weiter (Radeon 5fb21e29: mensch.K1#1 am
             // Deckel 45 s, die Grundstellung vor mensch.K5#1 „/eval ohne Antwort binnen 60 s“, die Sitzung tot)
-            if (req.headers["x-rufer"] === "traegt")
-                res.on("close", async () => res.writableEnded || console.log(`[abbruch] ${req.url}: der Rufer ist fort, ${await abbrechen()} Abbruch`));
+            // DIE ARBEIT DES RUFERS (rauch-nan Kopf 3): von ihrem Eingang bis zu ihrem Ende in der Seite steht sie in `totArbeit`, mit der
+            // Zeit seines Tods — die Wache (`/wirt` gib, der Läufer ruft sie erst nach dem Ende der Probe) liest erst, wenn keine mehr läuft (an der Radeon las sie den Kontext einer Leiter, die über ihren
+            // Deckel Bild um Bild weiter wartete: „Kontext gehalten“, aufwaerts#1 UNGEMESSEN)
+            const lauf = { weg: req.url, name: "", tot: 0, fertig: false };
+            lauf.ende = new Promise((ja) => (lauf.endet = ja));
+            if (req.headers["x-rufer"] === "traegt") {
+                totArbeit.add(lauf);
+                res.on("close", async () => {
+                    if (res.writableEnded || lauf.fertig) return;
+                    lauf.tot = Date.now();
+                    console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort, ${await abbrechen()} Abbruch`);
+                });
+            }
             // DIE STEMPEL-WACHE (scripts/lib/zerlege-linse.cjs): sobald der Pool steht, zählt sie jede verweigerte Abfrage.
             const stempel = () =>
                 page
@@ -2344,6 +2471,7 @@ async function starte() {
                         aktOrt = ort.id;
                         aktSicht = sicht;
                         const welt = ort.welt ? await weltDesOrts(ort) : null;
+                        const reise = ort.reise ? await reiseDesOrts(ort) : null;
                         // DIE POSE (Toggle-Ort): eine Station des Orts mit eigenem Spieler-Platz und Blick
                         const pose = b.pose ? (ort.posen || []).find((p) => p.id === b.pose) : null;
                         if (b.pose && !pose)
@@ -2365,6 +2493,9 @@ async function starte() {
                             bahn: ort.bahn || null,
                             anlauf: ort.anlauf || null,
                             dach: ort.dach || null,
+                            auge: ort.auge || null,
+                            // die Zeit des Orts (`zeit`): die Worte des EINEN Lesers und die Zeit, gegen die er die Welt prüft
+                            zeit: ort.zeit ? Object.assign(BAND.ortZeitWorte(ort.zeit), { soll: ort.zeit }) : null,
                         });
                         aktStand = o.spieler;
                         // DIE WIESE: ein Ort mit Wiesen-Gesetz (`wiese`) hält es in der Welt, die eben stand — dieselbe
@@ -2387,7 +2518,28 @@ async function starte() {
                             if (wiese.befunde.length)
                                 throw new Error(`Messort ${ort.id} ist keine Wiese: ${wiese.befunde.join(" · ")}`);
                         }
-                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, spieler: stelle.spieler, wiese }, o));
+                        // DER BELEG: ein Ort am Wasser (`beleg`, messort-zeit) hält seine Art in der Welt, die eben stand —
+                        // dieselbe Messung wie gate:profiband H1 (scripts/lib/welt-orte.cjs `belegMessen`): das Meer und der
+                        // Watt-Hang, der Fluss und der Jungwuchs. Die Zahlen urteilt H1 am Gesetz (die Welt hebt den Fluss mit
+                        // ihrem Pegel); hier stehen sie in der Antwort. Ein Ort, der seinen Beleg nicht trägt, bricht laut.
+                        let beleg = null;
+                        if (ort.beleg && !pose) {
+                            beleg = await page.evaluate(
+                                (install, x, z, blick, B) => {
+                                    (0, eval)(install + "\n//# sourceURL=werkbank/beleg.js");
+                                    const m = __belegMessen(r, x, z, blick, __belegSicht(r, __wieseMessen, __wieseGesetz));
+                                    return { messung: m, befunde: __belegUrteil(m, B, false) };
+                                },
+                                BELEG_INSTALL,
+                                ort.spieler[0],
+                                ort.spieler[1],
+                                ort.blick,
+                                ort.beleg
+                            );
+                            if (beleg.befunde.length)
+                                throw new Error(`Messort ${ort.id} trägt seinen Beleg nicht: ${beleg.befunde.join(" · ")}`);
+                        }
+                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, ...(reise && { reise }), spieler: stelle.spieler, wiese, ...(beleg && { beleg }) }, o));
                     }
                     aktOrt = null;
                     aktSicht = null;
@@ -2395,6 +2547,12 @@ async function starte() {
                     return send(await umstellen(+b.x, +b.z));
                 }
                 if (req.url === "/bild") {
+                    // DER TOD DES RUFERS (werkbank-abbruch, 29.11.): der /bild ist eine Kette von Schritten im Knoten (umstellen → bild),
+                    // jeder ein eigener page.evaluate mit frischer Epoche — starb der Rufer dazwischen, lief der nächste Schritt zu Ende
+                    // (platten#1 GTX 1060: „endete 25.3 s · 46.0 s · 30.3 s nach dem Tod des Rufers“). Nach jedem Schritt prüft er `lauf.tot`
+                    const lebt = (wo) => {
+                        if (lauf.tot) throw new Error(`ABGEBROCHEN: der Rufer ist fort (${wo}, ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach seinem Tod)`);
+                    };
                     // DER SPIELER AN DER POSE: Ring, Wald und Stufen-Auge stehen am Spieler — eine Kamera mehr als einen Chunk
                     // neben ihm sah fernen Boden ohne die Bäume der Pose (laub-kante: fimp:atlas:L2 0,6737 bei misch 0). Die Pose
                     // aus dem Leib (`--gesicht`, `--arm`) und der Spieler im Bild (`--spieler`) bleiben, wo er steht.
@@ -2402,6 +2560,7 @@ async function starte() {
                         Math.hypot(p.x - x, p.z - z) > r._voxelChunkConfig(0).span;
                     if (b.gesicht == null && b.arm == null && !b.spieler && (await page.evaluate(fern, +b.px, +b.pz)))
                         await umstellen(+b.px, +b.pz, null);
+                    lebt("umstellen");
                     // DIE BEWEGUNG (`--bewegung <Taste>[:m]`, w28-linse-wahr F): das Bild AUS Bewegung — der Loop läuft mit der gehaltenen
                     // Taste, bis sie den Leib m Meter trug (5; `halteBis`, am Ereignis), dann ruht er MIT der Taste: die Welt friert mitten im
                     // Gang ein (sie steht nie: `bewegt`), der Schuss steht an der Kamera des Spiels. Bis hier ruhte der Loop zwischen den
@@ -2440,16 +2599,20 @@ async function starte() {
                     if (b.zeit != null) await page.evaluate(`window.__boeVarianz = ${boeVarianz}`);
                     let o;
                     try {
+                        lebt("vor dem Bild");
                         o = await bild(Object.assign({ w: 640, h: 360, nahM: BOE.nahM, viertel: BOE.viertel }, b));
                     } finally {
                         if (fenster) await page.setViewport(vp);
                     }
+                    lebt("das Bild");
                     // DAS URTEIL DES BILDS: die Abnahme der Seite (`rot`, das Bild kommt auch ROT zurück), der Inhalt des Orts und seine Ratsche
                     // (`bekannt`: ROT wie an main reißt nicht, `ortUrteil`); ein ROT-Bild liegt als `*-rot.png` neben seinem Grund
                     const m = o.abnahme;
                     const kopfAlt = m.ok ? "ABNAHME GRÜN" : `ABNAHME ROT [${m.rot.map((q) => q.grund).join(" · ")}]`;
                     const rot = m.rot.map((q) => ({ schluessel: AA.rotSchluessel(q, m), grund: q.grund }));
-                    const iu = inhalt && AA.inhaltUrteil(inhalt, spec.haushalt.inhaltBand, o.klasse?.klassen, m.bild.w * m.bild.h, b.uhr);
+                    // die Uhr des Bilds: das Wort der Zelle, sonst die Zeit des Orts, die die Bühne hält (`__ortZeit`), sonst Mittag
+                    const uhrBild = b.uhr != null ? b.uhr : await page.evaluate(() => (window.__ortZeit ? window.__ortZeit.uhr : null));
+                    const iu = inhalt && AA.inhaltUrteil(inhalt, spec.haushalt.inhaltBand, o.klasse?.klassen, m.bild.w * m.bild.h, uhrBild);
                     if (iu) rot.push(...iu.rot), (m.inhalt = iu);
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
                     [m.zeile, m.urteil] = [U.kopf + m.zeile.slice(kopfAlt.length) + (iu ? ` · ${iu.zeile}` : ""), U.u];
@@ -2528,6 +2691,7 @@ async function starte() {
                     // jede Akte nennt so die Stelle der Probe. Der Rumpf endet auf einer eigenen Zeile: ein Text, der mit einem
                     // Zeilen-Kommentar schließt, nimmt das Ende des Rahmens nicht mehr mit.
                     const url = evalName(b);
+                    lauf.name = url;
                     const o = await page.evaluate(
                         (rumpf, code, marke) =>
                             new Function("r", "T", "__wirtMarke", rumpf)(r, THREE, marke ? (0, eval)(`(${marke})`)(window, code) : null),
@@ -2557,12 +2721,21 @@ async function starte() {
                     }
                     const vor = wirt;
                     wirt = null;
+                    // ERST ENDET DIE ARBEIT TOTER RUFER (rauch-nan Kopf 3): sie endet an ihrem nächsten Schlaf oder Bild mit ihrem finally
+                    // (welt-boot `sleep` · `seitenTakt`); eine abgebrochene, deren Versprechen niemand mehr hält, meldet der Collector
+                    // („Promise was collected“). Was nach TOT_ENDE_MS noch läuft, steht beim Namen — UNGEMESSEN, nie ein Urteil über ihr
+                    const t1 = Date.now();
+                    const andere = () => [...totArbeit].filter((l) => l !== lauf); // die Wache selbst (ein Ruf der Werkbank-Zeile trägt) wartet nie auf sich
+                    if (andere().length) await heap();
+                    if (andere().length) await Promise.race([Promise.all(andere().map((l) => l.ende)), sleep(TOT_ENDE_MS)]);
+                    const tot = andere().map((l) => `${l.weg}${l.name ? " " + l.name : ""} (${l.tot ? "Rufer tot seit " + ((Date.now() - l.tot) / 1000).toFixed(1) + " s" : "Rufer lebt"})`);
+                    if (Date.now() - t1 > 100) console.log(`[wirt] wartete ${Date.now() - t1} ms auf die Arbeit der Probe${tot.length ? ", läuft noch: " + tot.join(" | ") : ""}`);
                     let ab = await lies(true);
                     // die Seite ist neu seit `nimm` (eine Probe lud sie): an ihr steht nichts der Probe; das Gedächtnis nimmt der nächste `nimm`
                     if (vor && ab.fehler) ab = { anders: [], wie: {}, erklaert: [], bleibt: [], neu: true };
                     const heapNach = b.heap ? await heap() : null;
                     const haelt = await page.evaluate((m) => (0, eval)(`(${m})`)(window), String(WW.markenLies));
-                    return send(Object.assign(WW.wirtUrteil({ ab: vor ? ab : { fehler: "nimm fehlt" }, haelt, heapVor: vor && vor.heapVor, heapNach }), { neu: !!ab.neu }));
+                    return send(Object.assign(WW.wirtUrteil({ ab: vor ? ab : { fehler: "nimm fehlt" }, haelt, heapVor: vor && vor.heapVor, heapNach, tot }), { neu: !!ab.neu, totMs: Date.now() - t1 }));
                 }
                 if (req.url === "/methode") {
                     // `--quelle <datei>`: die Methode aus einem anderen Stand (die Basis eines A/B in EINER Welt)
@@ -3512,6 +3685,10 @@ async function starte() {
                         .slice(1, 5)
                         .map((s) => s.trim()),
                 });
+            } finally {
+                lauf.fertig = true;
+                lauf.endet();
+                if (totArbeit.delete(lauf) && lauf.tot) console.log(`[abbruch] ${lauf.weg}${lauf.name ? " " + lauf.name : ""}: endete ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach dem Tod des Rufers`);
             }
         });
     });
@@ -3570,7 +3747,7 @@ hauptLauf(async () => {
     else if (cmd === "umstellen")
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });
     else if (cmd === "bild" && SELBST) {
-        selbsttestEnde(boeSelbsttest(), "die Zeit-Linse (`--zeit`) misst ΔY² im Nah-Feld, nennt die Böe der Mess-Wiese GRÜN, Wind 0 am Rausch-Boden, einen Sinus je Schicht an der Laufzeit und ein Bild ohne Nah-Feld beim Namen ROT");
+        selbsttestEnde(boeSelbsttest(), "die Zeit-Linse (`--zeit`) misst ΔY² im Nah-Feld, nennt die Böe der Mess-Wiese GRÜN, Wind 0 am Rausch-Boden, einen Sinus je Schicht an der Laufzeit und ein Bild ohne Nah-Feld beim Namen ROT; das Ende des Befehls nennt die Zeit eines Orts unter `zeit` ROT beim Namen");
         // DIE BILD-LINSEN (w28-linse-wahr): Leib vor der Linse, leeres Ziel, Inhalt des Orts, Leinwand, der Punkt, der durchfällt, die Ratsche,
         // der Leib ganz (leib-nah-ganz)
         selbsttestEnde(await AA.bildLinsenSelbsttest(), "die Bild-Linsen nennen den Leib vor der Linse, das leere Ziel, Gras in Magenta, die hochgerechnete Leinwand, den Fuß unter dem Bild, den Baum des Samens ohne Stufe, den Baum, der nach dem Sprung im Saum seines Orts fällt, und den nahen Leib ohne sein Teil ROT beim Namen, jede Mutante von main besteht nicht");
@@ -3596,6 +3773,7 @@ hauptLauf(async () => {
             ort: opt("--ort"),
             spieler: argv.includes("--spieler"),
             abstand: argv.includes("--abstand"),
+            kanten: opt("--kanten") ? opt("--kanten").split(",").map(Number) : null,
             gesicht: opt("--gesicht"),
             arm: opt("--arm"),
             ist: opt("--ist"),
@@ -3863,7 +4041,7 @@ hauptLauf(async () => {
         // `--datei f.json` die Messung.
         const halt = await eigeneWelt();
         const welt = {};
-        const kurve =(uhren, png) => evalRuf(`return await __tagKurve(${JSON.stringify({ uhren, png })});`);
+        const kurve = (uhren, png, taeter) => evalRuf(`return await __tagKurve(${JSON.stringify({ uhren, png, taeter })});`);
         try {
             for (const wahl of String(opt("--orte", "genesis,wiese")).split(",")) {
                 const [ort, sicht = "ego"] = wahl.split(":");
@@ -3876,6 +4054,12 @@ hauptLauf(async () => {
                 }
                 const f = m.zeilen && (await kurve(LL.tagFeinUhren(m.zeilen), false)).ergebnis;
                 if (f) (m.fein = f.zeilen), Object.assign(m.schreiber, f.schreiber);
+                // DER TÄTER-PASS (licht-stetig): an beiden Uhren jedes reißenden Schritts das Bild in seine Beiträge zerlegt
+                // (`teile`: Sonne, Wurf, Himmel, Sterne, Lampen unter der gehaltenen Kamera) — das Urteil nennt den Träger der Stufe
+                const tu = LL.tagTaeterUhren((m.zeilen || []).concat(m.fein || []));
+                const t = tu.length && (await kurve(tu, false, true)).ergebnis;
+                if (tu.length) m.taeter = (t && t.zeilen) || []; // ohne Zeilen nennt die Wand die Stufe „ohne Täter-Pass“
+                if (t) Object.assign(m.schreiber, t.schreiber);
             }
         } finally {
             if (halt) await halt();
@@ -3913,7 +4097,7 @@ hauptLauf(async () => {
         // Bodenfleck je sichtbarer Quelle in 50 m mit Karte und ohne (der Pool allein), die Kelvin-Farbe je Quelle, die Kosten einer
         // Schrift der Karte; das Urteil `nachtUrteil`, je Ort EINE Zeile `NACHT <ort> ROT|GRUEN:`. `--selbsttest` ohne Welt.
         const fehl = LL.nachtSelbsttest();
-        console.log(`NACHT Selbsttest ${fehl.length ? "ROT: " + fehl.join(" | ") : "7/7"}`);
+        console.log(`NACHT Selbsttest ${fehl.length ? "ROT: " + fehl.join(" | ") : "10/10"}`);
         if (fehl.length || SELBST) process.exit(fehl.length ? 1 : 0);
         const halt = await eigeneWelt();
         const welt = {};
@@ -4407,12 +4591,12 @@ hauptLauf(async () => {
         endeMit(kaputt.length ? `BÜHNE ROT: ${kaputt.join(" · ")}` : "BÜHNE GRÜN — sie misst; das Soll S1–S5 steht oben", !kaputt.length); // prettier-ignore
     } else if (cmd === "lauf") {
         if (SELBST) {
-            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest()], "die Pass-Teilung trennt zwei Gipfel " +
+            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest()], "die Pass-Teilung trennt zwei Gipfel " +
                 "(rein = der untere, anteilOben genau) und lässt einhöckrige Pässe ganz; die Belegung nennt eine Pflicht-Last je " +
                 "Bild beim Klassen-Namen über dem Boden des Geräts (Spiel ohne Last auf einem schnellen und einem langsamen GRÜN, mit 1,0 ms " +
                 "Last auf beiden ROT, mit 0,3 ms GRÜN, ohne Leer-Messung UNGEMESSEN beim Namen) und lässt vertagbare Zeitgeber im " +
                 "Bild-Fenster GRÜN; die Bühne stellt n Tiere im Ring auf Land, " +
-                "füllt nur auf und bricht ohne Platz laut");
+                "füllt nur auf und bricht ohne Platz laut; der Schuss lässt die Leiber am Auge wählen (der Schuss ohne _leiberAmAuge ROT)");
             process.exit(0);
         }
         o = await rufe("/lauf", {
@@ -4556,5 +4740,7 @@ hauptLauf(async () => {
     // `fehler` als Zeichenkette ist das Versagen des Befehls; als Liste ist es das Konsolen-Buch der Sitzung (pageerror und
     // WebGPU-Meldungen, auch INFO) — ein Buch urteilt nicht, und `[]` ist wahr: status · wache · stand · lauf endeten immer mit 1.
     // `bild --zeit`: die Böe ROT (`zeit.rot`) endet mit Exit 1
-    endeMit(o, !(o && (typeof o.fehler === "string" || o.zeit?.rot.length)));
+    const u = befehlUrteil(o);
+    if (u.befund) console.error("ROT: " + u.befund);
+    endeMit(o, u.gruen);
 });

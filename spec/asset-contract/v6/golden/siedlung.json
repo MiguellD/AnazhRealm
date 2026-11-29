@@ -1,14 +1,14 @@
 {
     "{\"seed\":7,\"nH\":12}": {
-        "sha256": "35d053e1c6eed89ee9601125350ac2b945847337c17df064202ceed1afee78c8",
+        "sha256": "e05771b78111ce51048c7ba06a5d57ce0028e145b19bc009d946feea7e3222fa",
         "slots": 16,
-        "name": "Villaalto",
+        "name": "Lusi",
         "groesse": "dorf"
     },
     "{\"seed\":12345,\"nH\":6}": {
-        "sha256": "f364d5294aa9b8419e567d3168e64741c075f777e751d072903a3edad32485e4",
+        "sha256": "a7abde6814e0ad5870fffb670d9eef1ee341f14f00bda108a642793a784adf62",
         "slots": 7,
-        "name": "Grünbach",
+        "name": "Kolenwert",
         "groesse": "weiler"
     }
 }

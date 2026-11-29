@@ -815,9 +815,13 @@ class AnazhRealm_koerper_leib {
     // zieht ab: dx − Ü·(1 − cos φ), dy − Ü·sin φ), längs der Geraden, auf der die Sohle ruht (`probe.kipp`), nie längs der
     // Waagrechten; [vor, hinauf] in Metern. Vorher fehlte am Hang die Steigung × dx (die Falllinie hinauf tauchte der rollende
     // Fuß 3–6 cm ein), und treppab drehte er um die Spitze über der tieferen Stufe (er hob 3–12 cm von der Kante ab).
+    // DIE FERSE UND DER VORFUSS ROLLEN AUCH (nerv-schwung): der Aufsatz des Gesetzes (tetrapoda gangAufsatz — Gehen die Ferse, roll
+    // < 0 um die Ferse; Sprint der Vorfuß, roll > 0 um den Ballen) steht in derselben Rolle; der Überstand der Spitze zählt nur über
+    // den Ballen. Bis hier rollte nur der Ballen: beim Gehen stand der Knöchel der Ferse 1,5 cm höher, als der Lock ihn suchte — die
+    // Kette reichte ihn nicht, der Lock griff erst drei Takte nach dem Aufsetzen, die Ferse stand 2 cm im Boden, der Fuß schlug flach.
     _gaitRollung(rolle, probe, ik) {
-        if (!(rolle && rolle.roll > 0)) return [0, 0];
-        const ue = ik.sohle ? (ik.sohle[ik.sohle.length - 1] - (probe.vorn || 0)) / ik.wpl : 0;
+        if (!(rolle && rolle.roll)) return [0, 0];
+        const ue = rolle.roll > 0 && ik.sohle ? (ik.sohle[ik.sohle.length - 1] - (probe.vorn || 0)) / ik.wpl : 0;
         const [dx, dy] = [rolle.rollDx - ue * (1 - Math.cos(rolle.roll)), rolle.heb - ue * Math.sin(rolle.roll)];
         const [c, s] = [Math.cos(probe.kipp || 0), Math.sin(probe.kipp || 0)];
         return [(dx * c - dy * s) * ik.wpl, (dy * c + dx * s) * ik.wpl];
@@ -853,8 +857,14 @@ class AnazhRealm_koerper_leib {
         if (geht) {
             if (!lock.on) {
                 lock.on = true; // Stance-Beginn: den Fuß-Weltpunkt EINMAL einfrieren, wo seine Sohle am meisten trägt
-                lock.x = foot.x;
-                lock.z = foot.z;
+                // der Lock hält den Knöchel des FLACHEN Fußes (nerv-schwung): setzt der Fuß rollend auf (Ferse oder Vorfuß), steht
+                // sein Knöchel um die Rolle versetzt — sie zieht ab, die Rolle jedes Takts legt sie wieder an (sonst zählte sie doppelt)
+                const r0 =
+                    geht && rolle && rolle.roll
+                        ? this._gaitRollung(rolle, probe, ik)[0] * ((ik.wz || ik.wpl) / ik.wpl)
+                        : 0;
+                lock.x = foot.x - r0 * Math.sin(ik.yaw);
+                lock.z = foot.z - r0 * Math.cos(ik.yaw);
                 this._gaitSetzen(ik, probe, lock);
             }
             tx = lock.x;
@@ -869,7 +879,7 @@ class AnazhRealm_koerper_leib {
         leg.hip.getWorldPosition(hv);
         // der Vorlauf längs in das lotrechte Maß der Kette (das Becken ist längs ungleich skaliert, _gaitBeinMass)
         // der rollende Fuß im Gang (rolle aus der Pose): der Knöchel über der Stelle der Sohle, die trägt, die Sohle gekippt
-        const rollt = geht && rolle && rolle.roll > 0;
+        const rollt = !!(geht && rolle && rolle.roll);
         const [rx, ry] = this._gaitRollung(rollt && rolle, probe, ik);
         const vor =
             ((tx - hv.x) * Math.sin(ik.yaw) + (tz - hv.z) * Math.cos(ik.yaw)) * (ik.wpl / (ik.wz || ik.wpl)) + rx;
@@ -943,9 +953,18 @@ class AnazhRealm_koerper_leib {
         // gangBecken, die Zwei-Knochen-IK auf die gebauten Beine `_gaitBeinMass`), die Arme gegen die Beine, die Becken-Senke.
         const wB = gait && Number.isFinite(gait.w) ? Math.max(0, Math.min(1, gait.w)) : isMoving ? 1 : 0;
         const mp = wB < 0.999 ? this._koerperMotionProfile(false, emotions) : null;
+        // DIE ARME DES TUNS (stand-lebt 2): das Profil, in dem er steht, nennt, was seine Hände tun (koerper `STAND.tun` — der nahe
+        // Leib wie der Satz, der den Stand backt: EIN Weg); im Gehen und ohne Tun null
+        r.standTun = mp ? AnazhRealm._leibTakt().leibStandTun(this._koerperMotionName(false, emotions)) : null;
+        // (stand-lebt 3) die gebackene Zeile nennt ihr tragendes Bein im Gemüt (`_bewohnerStandGemuet` seite) — der lebende Leib keins
+        r.standSeite = emotions && (emotions.seite === 0 || emotions.seite === 1) ? emotions.seite : null;
         const mref = mp ? this._koerperMotionProfile(false, null) : null;
         const SB = wB > 0.001 && gait && gait.S > 0 ? gait.S : 0;
-        AnazhRealm._leibTakt().leibRigPose(
+        // DER GANG LIEST DEN SATZ (leib-liest-satz-2, koerper `leibSatzPose`): die Haltung des Gemüts nennt seinen Satz („pwalk/krank“)
+        // — der Stand trägt ihn im Profil, der Gang dieselbe Zeile über den Beinen des Gesetzes; bis hier ging der Kranke wie der Gesunde
+        const KT = AnazhRealm._leibTakt();
+        const satz = wB > 0.001 && emotions && typeof emotions.haltung === "string" ? KT.leibSatzPose(emotions.haltung) : null; // prettier-ignore
+        KT.leibRigPose(
             r,
             t,
             walkPhase,
@@ -955,7 +974,8 @@ class AnazhRealm_koerper_leib {
             mref,
             SB > 0 ? this._gaitBeinMass(r) : null,
             SB > 0 ? this._gangZeile(true) : null,
-            window.__tetrapodaCore
+            window.__tetrapodaCore,
+            satz
         );
         // DER AUSFALLSCHRITT (koerper-core `leibStossPose`, physik.K5 — dieselbe Funktion setzt das Körper-Studio): die Hüfte rollt
         // jedes Bein quer zu seinem Fuß des Stoß-Zustands, im Schwung hebt das Knie ihn — vor der Fuß-IK, die den Stand hält
@@ -1041,6 +1061,13 @@ class AnazhRealm_koerper_leib {
         const basis = core.GATTUNGEN[recId];
         const buch = this._tetrapodaStudioDials(recId);
         const dials = Object.assign({}, basis, buch || {}, ovOpt && typeof ovOpt === "object" ? ovOpt : {});
+        // DIE SCHWERE DER WELT IM GUSS (Karte 2 leben.evolution.fremde-physik#1): der Leib wird unter dem Gesetz der Welt
+        // gegossen (`state.gravity`, `_weltGesetz` schwere) — tetrapoda `deriveTierParams` liest sie als `schwere` (g/g_Erde, der
+        // Glied-Querschnitt ∝ g^0,80, Biewener 2005). Das Wort der Erde ist der Wert des Dials ohne ihn: an der Erde reist er nicht
+        // (Memo-Schlüssel, IDB-Platte und Bytes der Erd-Gestalt bleiben), jede andere Schwere gießt ihre eigene Vorlage.
+        const gWelt = -this.state.gravity,
+            gErde = -AnazhRealm.WELT_GESETZ_ERDE.schwere;
+        if (gWelt !== gErde) dials.schwere = gWelt / gErde;
         // istDefault steuert den IDB-Pfad: nur die unveränderte Gattungs-Gestalt
         // darf die Platte lesen/schreiben (Regler-Unikate bleiben Unikate, W-A1).
         const istDefault = !ovOpt && JSON.stringify(dials) === JSON.stringify(Object.assign({}, basis));
@@ -2657,8 +2684,11 @@ class AnazhRealm_koerper_leib {
         // der Sub-Strom (`seq`), nie zwei Achsen: Achsen-Namen, die sich nur im letzten Zeichen unterscheiden, tragen fast dieselbe
         // Gleichverteilte (FNV, r ≈ 0,96) — ein Paar daraus ist keine Normale
         const u = this._rollGenome(welt + "/" + String(kennung), "erbe").seq("erbe");
-        const n = () => L.gesetz().achsen.map(() => L.normal(u(), u()));
-        return { a: L.gruender(n()), e: L.umwelt(n()) };
+        // je Achse das Paar (a, e) hintereinander (erbe-geburt): die Größe zieht dieselben vier Gleichverteilten wie vor der
+        // zweiten Achse — der Gründer einer Kennung behält seine Größe, die Scheu kommt dahinter
+        const [na, ne] = [[], []];
+        for (let i = 0; i < L.gesetz().achsen.length; i++) (na.push(L.normal(u(), u())), ne.push(L.normal(u(), u())));
+        return { a: L.gruender(na), e: L.umwelt(ne) };
     }
 
     // Der size-Dial braucht KEINE eigene Achse (ein Doppel-Faktor wäre falsch): er reist durch die EINE
@@ -3085,7 +3115,12 @@ class AnazhRealm_koerper_leib {
         // DIE HALTUNG DES TAGS (w28-mensch-menge, koerper `tagesHaltung`): ein Gemüt mit `haltung` (der Bewohner,
         // `_bewohnerGemuet`) trägt nie den Kampf-Zustand des Spielers; im Stand steht es in der Haltung seines Akts, solange keine
         // Emotion über ihrer Schwelle die Zeile wählt (die Furcht schlägt die Arbeit)
-        const p = m[this._koerperMotionName(moving, emotions)];
+        // DER NAME MIT DEM SATZ (leib-liest-satz): ein Name mit Zusatz („sad/krank“) ist der Grund des Buchs plus das Delta seines
+        // Gesetzes (koerper `leibSatzProfil`, je Buch und Namen dasselbe Objekt)
+        const KC = window.__koerperCore;
+        if (!KC || typeof KC.leibSatzProfil !== "function")
+            return AnazhRealm._kernPflichtBruch("koerper:leibSatzProfil");
+        const p = KC.leibSatzProfil(m, this._koerperMotionName(moving, emotions));
         return p && typeof p === "object" ? p : null;
     }
     // DER NAME DES PROFILS (w28-steh-haltung — die EINE Wahl, die der Leser der Daten `_koerperMotionProfile` und der Stand
@@ -3462,7 +3497,9 @@ AnazhRealm.HAAR_WIND = Object.freeze({
 AnazhRealm.TON_TAFEL = Object.freeze({ zeilen: 4096 });
 // Das Volumen einer GESCHLOSSENEN Fläche (m³ im Rahmen ihrer Geometrie) über den Divergenz-Satz, Σ a · (b × c) / 6 je
 // Dreieck — und ob sie geschlossen ist (jede Kante gerade oft: die glatte Vereinigung der Haut teilt manche Kante mit vier
-// Dreiecken, dicht ist sie trotzdem). Eine offene Fläche (Mähne, Strähnen) hat kein Volumen.
+// Dreiecken, dicht ist sie trotzdem). Eine offene Fläche (Mähne, Strähnen) hat kein Volumen. Ohne Index (je Dreieck eigene
+// Ecken, die Polyeder-Formen des Pools: der Keil des Fischs) ist eine Ecke ihre LAGE — die Kante zählt an den Lagen ihrer Enden;
+// vorher zählte sie am Index, und jede nicht indizierte Gestalt galt als offen (der Fisch trug kein Volumen).
 AnazhRealm._geschlossenesVolumen = function (geo) {
     const pos = geo && geo.attributes && geo.attributes.position;
     if (!pos) return { v: 0, geschlossen: false };
@@ -3471,11 +3508,26 @@ AnazhRealm._geschlossenesVolumen = function (geo) {
     const n = ix ? ix.length : pos.count;
     const N = pos.count;
     const kanten = new Map();
+    let lage = null;
+    if (!ix) {
+        const orte = new Map();
+        lage = new Uint32Array(N);
+        for (let i = 0; i < N; i++) {
+            const k =
+                Math.round(p[3 * i] * 1e6) +
+                "," +
+                Math.round(p[3 * i + 1] * 1e6) +
+                "," +
+                Math.round(p[3 * i + 2] * 1e6);
+            if (!orte.has(k)) orte.set(k, i);
+            lage[i] = orte.get(k);
+        }
+    }
     let v = 0;
     for (let t = 0; t + 2 < n; t += 3) {
-        const a = ix ? ix[t] : t;
-        const b = ix ? ix[t + 1] : t + 1;
-        const c = ix ? ix[t + 2] : t + 2;
+        const a = ix ? ix[t] : lage[t];
+        const b = ix ? ix[t + 1] : lage[t + 1];
+        const c = ix ? ix[t + 2] : lage[t + 2];
         const ax = p[3 * a];
         const ay = p[3 * a + 1];
         const az = p[3 * a + 2];

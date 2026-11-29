@@ -517,7 +517,10 @@ radiusM muendungM`), dazu `guete { faktorVoll faktorLeer }` +
   `gueteFaktor(rezeptId, ov?)` — das Lehren-Urteil der Schmiede als
   Schadens-Faktor; `gueteAnteil(rezeptId, ov?)` (Welle L, additiv) — derselbe
   Lehren-Anteil ∈ [0, 1] als die EINE Güte eines Schmiede-Geräts (Leser
-  `computeBlueprintQuality` → Schaden `_heldGueteFaktor`, Werkstoff-Kraft, Equip-Fold). Alle
+  `computeBlueprintQuality` → Schaden `_heldGueteFaktor`, Werkstoff-Kraft, Equip-Fold);
+  `gueteAnteil(rezeptId, ov?, hand?)` (kunst#2, additiv) — mit der Hand (das Können des
+  Schmieds, 1 = das Band der Guten) mal 1 − `handFehler(hand)` (`HAND.gut` 0,052 / k,
+  Birkmeyer 2013); ohne Hand byte-gleich. Leser: der Zensus der Kette (`stuecke`). Alle
   Blöcke leben NUR im Gesetzbuch — der Stamm trägt keinen Zahlen-Zwilling
   mehr (ZWILLINGS-ABSENZ-WAND).
   Welle L: `trefferUrteil(m, treffer)` — die Treffer-Physik des Prüfstands
@@ -584,7 +587,12 @@ DER PERSÖNLICHE RAUM — je Leib die Körper-Kugel × `raumKugel`, der
   `herde { fensterRaum gewicht maxNachbarn }` (Schwarm-Kohäsion; Welle LF: im
   Paar-Raum zieht niemand, der Zug ist das Mittel × Tempo — `minAbstSq`/`fensterSq`
   fielen) · `wasser` (Ufer-Scheu) · (`furcht.neugierStoppM`
-  fiel: die Neugier hält am Paar-Raum mit dem Spieler) · `stimmung.schwellen`
+  fiel: die Neugier hält am Paar-Raum mit dem Spieler) · (`furcht.noticeRadius`
+  fiel, VERTRAGS-AKT auge-der-art 24.11.: DAS AUGE DER ART — die Distanz, in der
+  ein Wesen den Spieler oder einen hetzenden Jäger sieht, ist eine Funktion
+  seines Leibs, `SINNES_GESETZ` mit `augeDesLeibs` · `augeFang` · `augeSchaerfe`
+  · `augeAbstand` · `augeEntdeckung` im Namensraum; der Wirt liest sie in
+  `_kreaturSiehtM`, die Kette zeichnet sie als Ausgabe `auge` über `_augeDerArt`) · `stimmung.schwellen`
   (die Schwellen-DATEN-Zeile der Stimmungs-Tabelle — KEINE Stimmung,
   Validator/Leser überspringen den Schlüssel). Alle Kern-Pflicht
   (Wand je Block ein Feld; alter Kern → Bruch, nie Misch-Gesetz).
@@ -1018,12 +1026,24 @@ Dials `s`) beim Namen.
 das Feld der Ferne; ohne `fuss` das ganze Netz —, der Term-Auswerter des Erbguts `termY` samt seiner Normalform `erbgutNormal` — mit der Bahn, der Rennstrecke als Term, und ihrem
 Ort `bahnAm`, den der Fahrer der Linie und die Prüfstrecke der Garage lesen —, der Wildnis-Term `wildnisY` = die LANDFORM,
 K16: Großform-Splines `grossform` an den Knoten `OFFSET_KNOTEN`/`RELIEF_KNOTEN` mit den Reglern `LANDFORM_REGLER` — gelesen
-je Lage über `landformRegler` —, das Flussnetz mit den Kanten `NETZ_KANTE`, seinen Läufen `flussLaeufe` und seinen Senken als
+je Lage über `landformRegler` —, die Landmarke des Orts `LANDMARKE`/`landmarke` (landmarken-geologie: Felsbogen und
+Felsturm je km² aus der Großform × der Trockenheit des Orts, die Bänder der Profis; Leser der Wurf je Chunk `_landmarkeChunk`
+und die Phyto-Linse), das Flussnetz mit den Kanten `NETZ_KANTE`, seinen Läufen `flussLaeufe` und seinen Senken als
 den benannten Seen `benannteSeen`, die Arbeit des Netzes `netzZaehler` (Knoten und gebaute Talprofile je Ebene, das
-Einzugsgebiet ohne Leser — der Leser ist die Gelände-Linse „netz“), die Breite des Flusses `FLUSS_BREITE`/`flussBreite`, die Art des Gewässers
+Einzugsgebiet ohne Leser — der Leser ist die Gelände-Linse „netz“), der Tal-Weg eines Orts `talWeg` (das eingefrorene Glied des
+Netzes, über `unter` bis zur Senke seines Einzugsgebiets; Leser der Wirt `_mundartAm` — die Mundart folgt dem Tal, sprache#4), die Breite des Flusses `FLUSS_BREITE`/`flussBreite`, die Art des Gewässers
 `GEWAESSER_ART`/`gewaesserArt` (w13-bach-klar: see · bach · fluss nach der LAWA-Größenklasse, Bach < 100 km² Einzugsgebiet,
-über die Breite — sie wählt `WASSER_GESETZ.koerper` in Welt und Studio), der Mäander `MAEANDER`, das
+über die Breite), das Gewässer am Ort `gewaesserAm` (unter-wasser: der Typ aus der Hydrosphäre — Lauf nach der Breite, sonst
+Meer oder See der Zelle — und der Abfluss Q/Q̄ aus dem Pegel), die Optik der Gewässer `GEWAESSER_OPTIK`/`gewaesserOptik`
+(unter-wasser: je Kanal Absorption, Streuung, Strahl-Schwächung, Rückstreuung und K_d des Typs über der Stoff-Zeile des
+Wassers, schmiede `STOFF_GESETZ.medium`; die Klarheit aus der Mitte seines Bands, der Schwebstoff mit dem Abfluss — sie
+trägt das Medium unter und über dem Spiegel in Welt und Studio; mit `chl` das Phytoplankton, Bricaud 1998 · Loisel & Morel 1998),
+das Plankton `PLANKTON_GESETZ` (plankton-gesetz: die Sverdrup-Säule eines Jahrs `planktonJahr` aus Licht, Durchmischung und
+Nährstoff — die Blüte im Frühjahr, Siegel 2002 I_c 1,3 mol m⁻² d⁻¹, Dandonneau 2004 der Monat je Breite —, der Ort jetzt `plankton`,
+das Chlorophyll des Gewässer-Typs `planktonTyp` um sein Band `planktonRef` (Carlson 1977), die Streuschicht des Zooplanktons
+`streuSchicht` als Isolume, Aksnes 2017; Leser der Wirt `_wasserMedium` und der Planet-Faden `planet-ort`), der Mäander `MAEANDER`, das
 Schicht-Gesetz `schichtOrt`, der Höhlen-Mund `HOEHLEN_MUND`/`hoehlenMund`), die Schneegrenze `SCHNEE`/`schnee`, die
+Höhenstufe des Walds `waldStufe` (biome-hoehenstufen: die Höhe im Maß derselben Schneegrenze, phyto-core `forestStufe` liest sie), die
 Temperatur `TEMPERATUR`/`temperatur` (stoffe.K3: Höhe × Saison × Uhr; das Feld in Wellen `temperaturFeld`, mit der Trägheit
 eines Körpers, ausgewertet von `temperaturAus` unter dem Wetter `WOLKE`, wetter.K4: die Wolke dämpft den Tagesgang, der Regen
 kühlt — die Grillen lesen sie), das Eis `EIS`/`eisDicke` (stoffe.K3-2: die Dicke nach
@@ -1042,17 +1062,43 @@ Spiegel des Kerns liest sie, nie das Bett; `koerperY` der Spiegel jedes stehende
 (wetter.K3: die Faltung der Stempel des Regens über die Welt-Uhr mit der Nash-Ganglinie je Lag-Klasse, dazu der Grund gegen das
 Mittel des Klimas — eine Funktion der Uhr; was vor den Stempeln fiel, trägt der Zustand des Laufs `pegelZustand`, der Grund und
 je Klasse die zwei Speicher der Kaskade, 50 Zahlen im Stand statt jedes Stempels), der Lag-Klasse eines Laufs `laufKlasse` (Snyder aus Lauflänge und
-Einzugsgebiet, die Länge stromauf nach Hack `hackLaenge`; der Kanal trägt sie je Segment, das Wasser-Feld je See-Zelle) und den
+Einzugsgebiet, die Länge stromauf nach Hack `hackLaenge`; der Kanal trägt sie je Segment, das Wasser-Feld je See-Zelle), dem Korn
+nach Herkunft `korn(L, x, z, aus)` (karte2.planet.relief.boden#2: Bett — Sternberg-Abrieb `kornBett` über die Hack-Länge, Aue,
+Hang, Wind; die Tafel `KORN`, die Wentworth-Klassen `KORN_KLASSEN` mit `kornKlasse`, die Farbe des Sediments `sedimentFarbe`, die
+Boden-Farbe am Fluss und `_terrainMaterialAt` lesen es; die Sohle des fließenden Wassers `flussSohle` mit der Tafel `SOHLE`, voll ab
+0,3 m unter dem Spiegel, und die Bank des Kanals `flussBank` bis zum Saum, den er schneidet, tragen sein Korn ins Bild), dem Hang
+unter dem Regen `HANG` (karte2.leben.kopplung.leben-formt-planet#2: der Boden aus dem Korn `hangBoden`, seine Mächtigkeit `hangTiefe`,
+die Deckung des Bewuchses `hangDeckung` und ihre Wurzel-Kohäsion `hangWurzel`, das Wasser im Hangboden `hangWasser` mit seiner
+Sättigung `hangSattheit`, die Standsicherheit der unendlichen Böschung `hangHalt` unter der Schwere der Welt und der Hang, der nie
+rutscht, `hangFest`; der Wirt trägt die Zellen im Ring um den Spieler, `_hangTakt`, und legt die Rutschung in die Edit-Karte) und den
 Klassen am Rechteck `pegelKlassen` (die Marke des Chunks), die
-Generation des Bodens `BODEN_GENERATION` und der Kachel-Schlüssel `kachelSchluessel`. DIE HYDROSPHÄRE (Karte hydro-faden): das
+Generation des Bodens `BODEN_GENERATION` und der Kachel-Schlüssel `kachelSchluessel`. DER PEGEL IM REGEN: der Abflussanteil
+`ABFLUSS_CN` (planet.wetter.extreme: der schnelle Abfluss faltet den Regen jedes Ereignisses nach seinem Anfangsverlust,
+SCS-Curve-Number — NEH-4, TR-55 —, Wiese CN 58, Brandfläche CN 95, ein Ereignis höchstens ein Tag `tagH`; `PEGEL.regen` 10 mm/h des Regens selbst, der Hub über dem Grund des Flusses (trocken steht er im geschnitzten Bett, Hub 0), der Grund trägt im Klima
+den Anteil `PEGEL.bfi` 0,7 des Mittels — der Base-Flow-Index, `pegelKlima`, die Lage `abflussMittel` —: das Mittel bleibt im Bett, 100 mm treten über die Krone), die Aue `AUE`/`auenBreite` (über der Krone trägt der gegliederte Querschnitt
+Q = Q_Bett + R·Q_Aue, R = (2F − B)/B · n_Bett/n_Aue nach Chow 1959; die Tafel trägt `aueF` und, wo ihr höchster Hub über der
+Krone steht, `flut` — dann steht das Wasser in `flussAm` jenseits der Krone binnen F, der Boden entscheidet, die Marke des Chunks
+liest den Hub im Band ihres Wassers `band`, über der Krone in Stufen `AUE.stufe` von 1 ft; ohne Flut byte-gleich), der Abfluss nach Brand `pegelBrand` (same.kopplung.stoerung#3:
+die Taten „brand“ des Wirts, gewogen mit ihrer Asche, stromab durch das Knoten-Netz — je Knoten der verbrannte Anteil b seines
+Einzugsgebiets, der Lauf faltet die Brandfläche mit CN 95, BAER; Moody & Martin 2001 —, die Tafel trägt je verbranntem Knoten
+ihre Reihe, der Kanal je Segment seinen Knoten; ohne Brand liest der Pegel byte-gleich). DIE HYDROSPHÄRE (Karte hydro-faden): das
 Drainage-Netz einer Region `hydrosphaere(L, H, boden, origin)` (Flüsse, Seen, Fälle, der gepackte Kanal `kanal` mit
 `KANAL_FELDER` Zahlen je Segment, Wasser-Feld; `H` das Gesetz des Wirts, `boden` seine gebaute Fläche — der voxel-worker rechnet
 sie), die Bett-Tiefe `flussTiefe` und das Wasser-Band `hydroBand`. DER FELS-STOFF (K17): das Aussehen
 des Felsens `FELS` mit seiner Saat `FELS_SAAT` — `felsStoff` (der Welt-Boden je Chunk im Worker), `felsStoffPunkt` (w28-pop-treue: derselbe Stoff an EINEM Punkt der obersten Fläche — der Wurf der Nah-Wiese liest sein Grün am Gesetz statt am Netz einer Stufe), `felsNetz` (die Gestalten),
 `felsBasis`, `felsFarbe`, `felsKruemmung`, `felsLage`, `felsMittel`/`felsMittelWerte` (die Ferne), `felsFein` (der
 Detail-Term des Shaders) mit seiner Welle `felsWelle` (K17-3: der Shader liest sie EINMAL im Rausch-Atlas und reicht sie
-in die Fels-Funktion), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke), der Schutt
-`schuttKorn`/`schuttMittel`, die Himmels-Sicht der Höhle `HIMMELS_SICHT`/`himmelsSicht`, die Mulde des Bodens `MULDE`/`muldeEcken`
+in die Fels-Funktion), die Geologie der Lage `felsGeologie` (Karte 2 planet.geologie.gebirge#1: Streichen und `FALTUNG` der Bänke aus den
+Reglern `streichC`/`streichS` und dem Feld der Geologie `faltung` im Wildnis-Term — `ORT_GEOLOGIE`, kein Regler des Studios: ihre Farbe trägt nur ein Fuß ≤ 4 m; `FELS_GEO_HEIMAT` die flach lagernde Heimat, bit-gleich) mit ihrem Einfallen `felsEinfall`, der Groß-Term des Orts `grossTerm` (Entscheid 28.11., Karte 2 planet.geologie.platten#1: das Feld der Planeten-Höhe im Wildnis-Term `gross` auf der Grundhöhe K, die Sohle der Ebene 0 steigt mit; `GROSS_FENSTER` die Naht des lokalen Rahmens — innen exakt 0, die Rampe C¹; ohne Feld dieselben Bytes), `felsZahl` (das Rechenwerk des Gesetzes, mit `falte` und `fest`), `felsBankung` (die Messung der Bänke), der Schutt
+`schuttKorn`/`schuttMittel`, die Decke des Bodens nach Steile, Feuchte, Licht und Klima (karte2.planet.relief.boden#1): der Schutt
+am Steilen `HANG_SCHUTT`/`HANG_SCHUTT_ST`/`hangSchuttAnteil`/`hangSchutt` (Flecken, deren Mittel die Kurve der Steile ist; die Ferne
+liest `HANG_SCHUTT_ST` im Boden-Shader) und der Fächer unter der Wand `SCHUTT_FAECHER`/`schuttFaecher` (der Schatten 27,5° ihrer
+Krone, Evans & Hungr 1993; Leser `felsStoff` und `felsStoffPunkt`), das Moos `MOOS`/`moosKlima`/`moosDeckung` (Feuchte des Bodens oder de Martonne des Orts,
+der Nordhang hält das Wasser; Fels und Erde aus EINEM Gesetz) und sein Fleck `moosFleck` (wo die Masche ihn nicht trägt, das Mittel
+seines Gesetzes; Linse `gate:hoehlen-sicht` (q)) und die Erde in der Farbe ihres Klimas `ERDE_KLIMA`/`ortErde` (Humus
+nach Jenny, Hämatit nach Schwertmann, relativ zur Heimat — Leser `_bodenFarbeAt` und der Worker `bodenFarbe`; die
+Wege und der Acker offen), der Anschnitt des Erdbaus als Unterboden `felsAnschnitt`/`anschnittErde` (Bw 10YR 4/4 über der Erde des Orts, der
+Grundton trägt sie: `felsBasis(…, erde)`; Linse `gate:hoehlen-sicht` (o)/(p)), die Himmels-Sicht der Höhle `HIMMELS_SICHT`/`himmelsSicht`, die Mulde des Bodens `MULDE`/`muldeEcken`
 (wetter.K2: die Senke des Gesetzes je Vertex, in der der Regen als Pfütze steht — der voxel-worker rechnet sie je Chunk), die Boden-Karte des gerenderten
 Bodens `bodenKarte` (w4-b-boden: der voxel-worker rastert sie je Chunk, Sync-Bau und Naht-Morph rufen dieselbe Funktion), DER BODEN IM
 FADEN (w4-b-boden2: der voxel-worker hält jedes Netz und rechnet, was bis dahin der Haupt-Faden trug) — die Vertex-Form des Satzes
@@ -1092,6 +1138,20 @@ die Krone `spiegelQuer`, am Rand `flussRand` und im Schnitt `schnittSpiegel`, de
 Kern-Probe (`gate:worker-dichte --kern`) mutiert sie. Die Felder selbst: der Überlauf `stauUeberlauf`, der Spiegel am Werk
 `stauWerkY` (die Wahl der Werke im Stamm) und die Felder der Werke `stauFelder` — jeder Faden rechnet sie, nie der Haupt-Faden
 (`gate:worker-dichte --faden` zählt sie).
+DIE GEZEIT (karte2.planet.wasser.gezeiten): das Gesetz `GEZEIT` (M2 + S2 aus der Kalender-Stunde, der Spiegel in Stufen) mit
+der Stufe `gezeitStufe`, dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, k}`; nur das Meer hebt sich. Der Spiegel in
+seinen Teilen `spiegelTeile` (`SPIEGEL_TEILE` je Punkt) und ihre EINE Zusammensetzung `spiegelZurStufe` — `atlasSpiegel` ruft
+sie, der Fern-Ring setzt mit ihr je Stufe neu — über `spiegelMitGezeit`, `spiegelMeer`, `spiegelNiedrigst` und
+`gezeitHubStufe`; das Watt `hydroWatt` (je Zelle die Flut-Schwelle) mit seinem Schlick `wattSchlick`; das höchste Hochwasser
+`GEZEIT_HOCH` mit der Lage `lageHochwasser` und dem Spiegel des Lands `landSpiegel` (was gesetzt wird, steht nie auf dem Watt).
+Der Export `wasserSpiegel` trägt die Gezeit der Lage (`gezeitHub`); eine Lage ohne Uhr bekommt die Stunde mit `lageZurStunde`, die
+Ufer-Bänder lesen ihn in Ruhe (`uferSpiegel` an `lageRuhe`, der Träger der Stufe 0).
+`gate:worker-dichte --gezeit` misst Hub, Periode, Stamm ↔ Faden und den Ring.
+DIE STREICHLÄNGE (planet.wasser.seegang): der Seegang aus dem Wind ist fetch-begrenzt (SPM 1984, dasselbe Gesetz wie vehicle-core
+`bootWelle`) — `streichLaenge` misst je Ort die effektive Streichlänge über dem Meer (16 Strahlen, cos²-Sektor nach Saville 1962,
+Maximum über die Richtungen), `seegangStreich` gibt f = √(F/fRef) bilinear auf dem Gitter von `STREICH`, `streichUvoll(g)` den
+Wind, über dem auch die offene See fetch-begrenzt ist; beide Blätter (Stamm und Faden) und der Fern-Ring schreiben f als
+`aStreich`, der Wasser-Stoff trägt die Dünung × f und die See des Winds × Hs(F, U)/Hs(fRef, U). `gate:wasser-leben` B11.
 DAS WELT-FELD (Leben C2a2): die vier Stimmen der Saat `weltFeld` an den Strömen `weltFeldRausch` mit den Zahlen `WELT_FELD`
 (Wellenlängen, Domain-Warp) — die Stimme „lebendig“ ist das Substrat der Äsung; Stamm (`worldFieldAt`), jeder Faden und das
 Feld des Gaus lesen sie hier, die Probe `gau` in `gate:kreatur-takt` ändert die Formel EINMAL und sieht Stamm und Faden gleich gehen.
@@ -1105,6 +1165,10 @@ DIESELBE Tafel am Ziel — Heimat + Δ für Klima, Meer, Spende und die Linie de
 phyto-core `wetterAt`; jede Lage trägt sie als Pflichtfeld `L.ort` (`temperaturFeld`, `schnee`, `schneeVersatz`, `pegelTafel`).
 DAS ERBGUT DES ORTS `ortErbgut`: der Wildnis-Term der Heimat plus das Δ der Regler, geklemmt — die Geburt der Reise-Welt schreibt
 es EINMAL in ihr Gesetz, jeder Leser des Erbguts liest die Welt.
+DAS KLIMA DES PLANS `ortKlima` (kultur-aus-klima): aus dem Ort-Gesetz die EINE Tafel, die der Mensch am Ort liest — Winter, Sommer,
+Spende, der Niederschlag im Jahr (`NIEDERSCHLAG`: in der Heimat der Schneefall eines Frosttags × Jahr, 547,5 mm; am Ziel die
+Umkehrung der Regen-Quote des Planeten) und der Schneefall im Mittel des Jahres (der Fall des Pegels über seine Frosttage); der
+Wirt (`_siedlungKlima`) reicht sie in jeden Plan ohne Wort, das Dach liest sie (fachwerk `ortNeigung`, `ortDeckung`).
 DER WUCHS DES ORTS (`ortGesetz(teil).wuchs`, Bewuchs und Grund nach Klima): je Größe ein Faktor, in der Heimat 1 — die
 Krautschicht `decke` und der Wald `wald` (das Verhältnis des Planeten zum Anker, der Niederschlag gegen die Verdunstung), die
 Gräser `gras` und der Laubbaum `laub` nach der Zeit des Orts, das Nadelholz `nadel` und der Sand des kahlen Grunds `sand` nach
@@ -1136,7 +1200,7 @@ Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE BRÜCKE ZUM ORT: de
 davor keinen Ort fand — eine Saat mit Ort bei 512 behält ihn bitgleich; Richter: Zeile anker.jede-saat), die Würfel-Karte um ihn `planetFlaeche`/`planetKarteVon`, der Ort als Differenz zum Anker `planetOrt` (am Anker
 jedes Feld +0, Spende und Wuchs als Verhältnis 1; DER JAHRESZEITEN-VERTRAG: „Sommer“ ist die wärmere Jahreszeit und trägt ihre
 Phase, das Δ des Jahres-Gangs wird zur selben Zeit des Jahres genommen — Heimat + Δ hält Sommer ≥ Winter an jedem Ort, die Phase
-reist als 0 oder 0,5; Richter: `scripts/diag-planet.cjs`, Zeile ort.jahreszeit) und derselbe Boden zu einer anderen Zeit `planetOrtDerZeit`; die Eis-Zeit des Orts `ortEisZeit` (polwärts der Eisgrenze in einer der `EIS_ZEITEN` des Quartärs, als Δ `eis.zeit` im Ort, Leser: der Findling); der Nachklang über Schlüsselbilder `NACHKLANG_MA`.
+reist als 0 oder 0,5; Richter: `scripts/diag-planet.cjs`, Zeile ort.jahreszeit) und derselbe Boden zu einer anderen Zeit `planetOrtDerZeit`; das Feld des Groß-Terms um den Ort `planetGrossFeld` (Gitter `GROSS` — Schritt, halbe Breite, Fuß in km —, in Spiel-Metern der Stauchung des Orts gegen seine Mitte, einmal bei der Geburt im Faden: der Auftrag `planet-ort` mit `gross`; Leser: gelaende-core `grossTerm`); die Eis-Zeit des Orts `ortEisZeit` (polwärts der Eisgrenze in einer der `EIS_ZEITEN` des Quartärs, als Δ `eis.zeit` im Ort, Leser: der Findling); der Nachklang über Schlüsselbilder `NACHKLANG_MA`.
 Die Bytes sind Gesetz: die eigene Mathe `planetMathe`, der Hash `planetHash` und der zählerbasierte Zufall `planetZufall` —
 der Richter (`scripts/diag-planet.cjs --bytes`) hält den SHA je `VERSION`; `_intern` reicht ihm die Terme. Der Planet lebt nur
 im Faden: die Quelle der Fäden lädt ihn spät (`FADEN_QUELLE.spaet`), der Auftrag `planet-anker` des voxel-worker rechnet nach
@@ -1146,8 +1210,12 @@ Skript-Stempel für ihn.
 Mutation, die Exponenten von Lebensdauer, Wachstum, Fasten und Wurf, die Breite der Nische, Geburts-Anteil, Reife, der Zeit-Anker Wolf), die Normale aus zwei
 Gleichverteilten `normal`, das Erbe nach dem Infinitesimal-Modell — der Gründer `gruender`, das Kind aus Mutter und Vater `kind`,
 die Umwelt-Streuung `umwelt`, der gemessene Leib ohne Herkunft `erbeAusLeib` —, der Leib als Physik des Erbes über das Alter — die Masse `masseAdult`, die Lebensdauer
-`lebensdauerS`, die Zeit-Konstante `tau`, das Wachstum `masseZurZeit` und seine Umkehr `alterZurMasse`, die Reife `reifeS` —, die Auslese nach dem Leib
-`fastenRang`/`rissGewicht`/`wurfGewicht` und die Nische der Art `eignung`, die Größen-Grenzen des Gesetzes `spanne` und die Adresse `artId`/`indId`; der Bestand als reine Funktion
+`lebensdauerS`, das Streifgebiet als Reichweite um den Anker `streifRadiusM` (Masse × Kost, Lindstedt et al. 1986), die Zeit-Konstante `tau`, das Wachstum `masseZurZeit` und seine Umkehr `alterZurMasse`, die Reife `reifeS` —, die Auslese nach dem Leib
+`fastenRang`/`rissGewicht`/`wurfGewicht` und die Nische der Art `eignung`, die Größen-Grenzen des Gesetzes `spanne` und die Adresse `artId`/`indId`;
+das Verhalten als Erbe (erbe-geburt, die zweite Achse scheu) — die Stelle einer Achse `achse`, das Maß der Art am Individuum `merkmal` (die
+Fluchtdistanz), das Gewicht im Riss `fangGewicht`, die Wandlung eines Erbes von vor einer Achse `erbeVoll` und die Normalen eines Zugs
+`normale` (die Größe aus dem Strom des Takts, jede Achse jenseits aus dem Strom der Adresse des Kinds — der Strom des Takts bleibt
+byte-gleich, Bestand und Wirt rufen dieselbe Regel); der Bestand als reine Funktion
 (das Gesetz der Zeit und der Jagd: Zustand hinein, Zustand heraus, Futter und Land über den Leser der Welt) — seine Werte `zeitJagd`, die
 Anker-Tafel `anker`, der am Samen verankerte Strom `strom` und die Funktion `bestand`; sein Selbsttest
 `selbsttest`. Rein: der Zufall kommt aus den Strömen des Wirts, im Bestand allein aus `strom`. Geladen vom Stamm (Script-Zeile neben `tetrapoda-core.js`) und

@@ -1113,8 +1113,11 @@ function tafelGanzSelbsttest() {
 // mittags dazu die 18-%-Karte waagrecht 2,5 m vor dem Auge (ihre Luma, der Anker). Ein Spion zählt die Schreiber der
 // Belichtung. Die Uhr läuft die GANZE Bahn in 0,01, um den Horizont in 0,002 nach (`tagFeinUhren`).
 const TAG_UHREN = Array.from({ length: 100 }, (_, i) => i / 100);
-// `--kurz` (gate:tag-achse:echt): Mitternacht, Mittag, der Buckel 0,33, die Sonne 10° beider Seiten und der Horizont
-const TAG_UHREN_KURZ = [0, 0.25, 0.27, 0.28, 0.33, 0.5, 0.72, 0.73, 0.75];
+// `--kurz` (gate:tag-achse:echt): Mitternacht, Mittag, der Buckel 0,33, die Sonne 10° beider Seiten und der Horizont — dazu
+// (licht-stetig) die Wachen der Dämmerung beider Seiten: die bürgerliche (−6°, 0,232/0,234 · 0,766/0,768; die Nachtastung füllt
+// von dort bis zum Horizont) und die astronomische (−18°, 0,2/0,202 · 0,798/0,8). Bis licht-stetig war die Wand dort blind: das
+// Bild sprang bei −18° bis 1,89 EV (das zweite Dämmerlicht, GTX 1feab29c) und brach bei −6° um 0,45 EV ein, die Wand blieb grün
+const TAG_UHREN_KURZ = [0, 0.2, 0.202, 0.232, 0.234, 0.25, 0.27, 0.28, 0.33, 0.5, 0.72, 0.73, 0.75, 0.766, 0.768, 0.798, 0.8];
 function tagKurve(o) {
     return (async () => {
         const T = window.THREE;
@@ -1143,6 +1146,7 @@ function tagKurve(o) {
         const zeilen = [];
         let karte = null;
         let mutant = null;
+        let geschichte = null;
         const bild = () => new Promise((ok) => requestAnimationFrame(ok));
         // DIE LESUNG DER NEUEN UHR (ASYNC, laub-messer): der Messer liest die Sicht des Bildes (`_bildSonnenSicht`) — die Schatten
         // der neuen Stunde zeichnet erst das nächste Bild, seine Lesung kommt danach. Gezählt die BILDER des Spiels vom Uhr-Wort,
@@ -1185,20 +1189,15 @@ function tagKurve(o) {
             for (let i = (H / 2) * W * 4, j = 0; i < W * H * 4; i += 4) a[j++] = vor(luma709([lin[u8[i]], lin[u8[i + 1]], lin[u8[i + 2]]]));
             return a;
         };
-        const flaeche = async (u8, kAn) => {
-            const dl = st.directionalLight;
-            const csm = st.csmNode;
-            const L = dl.position.clone().sub(dl.target.position).normalize();
-            const rref = (luma709([dl.color.r, dl.color.g, dl.color.b]) * dl.intensity * Math.max(0, L.y)) / Math.max(luma709(r._himmelE || [0, 0, 0]), 1e-9);
-            if (!(rref > 0) || !csm || !csm.lights?.length) return null;
-            const an = szene(u8);
-            const schuss = async () => szene((await window.__ausgabeAufnahme(W, H, 1, { satz: "messung", rueckstrahl: "halten" })).u8);
-            const i0 = dl.intensity;
+        // der Schuss unter der gehaltenen Kamera und dem stehenden Rückstrahl (Szenen-Luma je Pixel der unteren Hälfte) und der
+        // Schalter jedes Schattens (Kaskaden, Horizont- und Wolken-Karte): `frei` und die Beiträge des Täter-Passes teilen beide
+        const schuss = async () => szene((await window.__ausgabeAufnahme(W, H, 1, { satz: "messung", rueckstrahl: "halten" })).u8);
+        const schattenSchalter = (csm) => {
             const staerke = csm.lights.map((l) => l.shadow.intensity);
             const karten = [st.horizontKarte, st.wolkenKarte].filter(Boolean);
             const aktiv = karten.map((K) => K.U.aktiv.value);
             const takte = ["_horizontKarteTakt", "_wolkenKarteTakt"].map((m) => [m, Object.hasOwn(r, m), r[m]]);
-            const schatten = (an) => {
+            return (an) => {
                 csm.lights.forEach((l, i) => (l.shadow.intensity = an ? staerke[i] : 0));
                 karten.forEach((K, i) => (K.U.aktiv.value = an ? aktiv[i] : 0));
                 for (const [m, eigen, f] of takte)
@@ -1206,6 +1205,16 @@ function tagKurve(o) {
                     else if (eigen) r[m] = f;
                     else delete r[m];
             };
+        };
+        const flaeche = async (u8, kAn) => {
+            const dl = st.directionalLight;
+            const csm = st.csmNode;
+            const L = dl.position.clone().sub(dl.target.position).normalize();
+            const rref = (luma709([dl.color.r, dl.color.g, dl.color.b]) * dl.intensity * Math.max(0, L.y)) / Math.max(luma709(r._himmelE || [0, 0, 0]), 1e-9);
+            if (!(rref > 0) || !csm || !csm.lights?.length) return null;
+            const an = szene(u8);
+            const i0 = dl.intensity;
+            const schatten = schattenSchalter(csm);
             let aus, frei;
             k = kAn;
             haltK = true;
@@ -1236,6 +1245,70 @@ function tagKurve(o) {
             // unter 2 % der Fläche erreicht die Sonne kein Bild, das einen Schatten trüge: ohne Urteil
             if (zahl < 0.02 * an.length) return null;
             return [+(summe / zahl).toFixed(4), n.map((x) => +(x / an.length).toFixed(4)), +(zahl / an.length).toFixed(3)];
+        };
+        // DER TÄTER-PASS (licht-stetig, `o.taeter`): je Zeile die Beiträge zum Bild unter derselben Kamera und demselben Boden —
+        // das Mittel der Szenen-Luma der unteren Hälfte (Tonkurve zurück, im Maß k · L) mit allem (`an`), ohne jeden Schatten
+        // (`frei`), ohne das Richtlicht (`aus`: Sonne oder Mond), ohne die Lampen (die Plätze des Pools und die Glut), ohne die Sterne
+        // (das Feld und das Sternen-Licht der Tafeln, `U.nachtE`), dazu ohne den Himmel (die Einheit der Tafeln 0: Kuppel, Umgebung,
+        // Luft). Sonne = frei − aus, Wurf = an − frei, Lampen und Sterne je an − ohne, Himmel ohne die Sterne; der Rest ist, was keiner
+        // trägt (der stehende Rückstrahl, Glut ohne Pool). Das Urteil zerlegt damit jede reißende Stufe (`tagTaeter`).
+        const teile = async (kAn) => {
+            const mittel = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+            const dl = st.directionalLight;
+            const csm = st.csmNode;
+            const A = st.atmoLut;
+            const atmo = st.atmoUniforms;
+            const su = st.starFieldUniforms;
+            const i0 = dl.intensity;
+            const schatten = csm && csm.lights?.length ? schattenSchalter(csm) : null;
+            // die Lampen schreibt `_leuchtTakt` je Bild neu (`_loopRender`): der Schalter läuft hinter ihm und legt jeden Platz in
+            // seinen leeren Stand (Farbe 0, kein Himmels-Ersatz, kein Kern) und jede Glut auf 0
+            const leuchtEigen = [Object.hasOwn(r, "_leuchtTakt"), r._leuchtTakt];
+            const lampen = (an) => {
+                if (an) return leuchtEigen[0] ? (r._leuchtTakt = leuchtEigen[1]) : delete r._leuchtTakt;
+                r._leuchtTakt = function () {
+                    leuchtEigen[1].call(this);
+                    if (!atmo) return;
+                    atmo.lichtFarbe.forEach((u, i) => (u.value.set(0, 0, 0, 0), (atmo.lichtErsatz[i].value = 0), (atmo.lichtKern[i].value = 0)));
+                    for (const g of Object.values(atmo.lichtGlut)) g.value.setRGB(0, 0, 0);
+                };
+            };
+            const nachtVor = A ? A.U.nachtE.value.clone() : null;
+            const lichtVor = A ? A.U.licht.value : null;
+            const sternVor = su && su.opacity ? su.opacity.value : null;
+            const m = {};
+            k = kAn;
+            haltK = true;
+            try {
+                m.an = mittel(await schuss());
+                if (schatten) schatten(false);
+                m.frei = mittel(await schuss());
+                if (schatten) schatten(true);
+                dl.intensity = 0;
+                m.aus = mittel(await schuss());
+                dl.intensity = i0;
+                lampen(false);
+                m.lampen = mittel(await schuss());
+                lampen(true);
+                if (A) A.U.nachtE.value.set(0, 0, 0);
+                if (sternVor != null) su.opacity.value = 0;
+                m.sterne = mittel(await schuss());
+                if (A) A.U.licht.value = 0;
+                m.himmel = mittel(await schuss());
+            } finally {
+                if (schatten) schatten(true);
+                dl.intensity = i0;
+                lampen(true);
+                r._leuchtTakt();
+                if (A) A.U.nachtE.value.copy(nachtVor), (A.U.licht.value = lichtVor);
+                if (sternVor != null) su.opacity.value = sternVor;
+                haltK = false;
+                r._himmelSprung = true;
+                r._applyDayNightToScene();
+            }
+            const T = { k: kAn, an: m.an, sonne: m.frei - m.aus, wurf: m.an - m.frei, lampen: m.an - m.lampen, sterne: m.an - m.sterne, himmel: m.sterne - m.himmel };
+            T.rest = T.an - T.sonne - T.wurf - T.lampen - T.sterne - T.himmel;
+            return Object.fromEntries(Object.entries(T).map(([n, v]) => [n, +v.toPrecision(5)]));
         };
         try {
             for (const u of o.uhren) {
@@ -1272,6 +1345,7 @@ function tagKurve(o) {
                 };
                 if (o.png) z.png = __png(u8, W, H);
                 zeilen.push(z);
+                if (o.taeter) z.teile = await teile(kAn);
                 if (u === 0.5) {
                     // DER ANKER: die 18-%-Karte waagrecht, 2,5 m vor dem Auge, 0,6 m unter ihm, ohne Schatten — das Licht der Welt
                     // durch die Belichtung und die Tonkurve, gezählt 3 Pixel in ihrer Mitte
@@ -1319,12 +1393,46 @@ function tagKurve(o) {
                     rend.readRenderTargetPixelsAsync = ur;
                 }
             }
+            // DIE GESCHICHTE NACH DEM WORT DER UHR (GESCHICHTE, belichtung-daemmerung; live, einmal je Ort — der Lauf mit dem Mittag):
+            // unter der Nacht läuft die zeitliche Auflösung im Takt des Spiels an (`_anlauf`: Bilder seit ihrem Beginn), dann springt
+            // die Uhr auf den Mittag — gelesen der kleinste Anlauf bis zum ersten gezeichneten Bild danach (`nach`): 0, sie beginnt
+            // mit dem neuen Licht neu (`_traaReprojektion`: `_lichtSprung`). Ein Holz ohne zeitliche Auflösung trägt keine
+            // Geschichte (`geschichte` null, die Zeile des Orts nennt es).
+            // DER MUTANT (live): derselbe Lauf, das Wort des Lichts erreicht die Geschichte nicht (`_lichtSprung` taub — der Täter
+            // a7b7a4b1): sie zählt über das Wort der Uhr weiter (`mutant`), sonst ist GESCHICHTE blind
+            const tn = st.traaNode;
+            if (o.uhren.includes(0.5) && tn) {
+                const u0 = st.timeOfDay;
+                const sprungLauf = async () => {
+                    r.setTimeOfDay(0, "human");
+                    await lesen();
+                    // 12 Bilder Anlauf vor dem Wort (das Urteil verlangt `TAG_GESCHICHTE_VOR`, 8)
+                    for (let n = 0; n < 240 && tn._anlauf.value < 12; n++) await window.__seitenTakt();
+                    const vor = tn._anlauf.value;
+                    if (r.setTimeOfDay(0.5, "human") !== true) throw new Error("die Uhr nimmt den Spieler nicht (0.5)");
+                    let nach = Infinity;
+                    for (let n = 0, b0 = r._shadowFrame | 0; n < 240 && (r._shadowFrame | 0) === b0; n++) {
+                        await window.__seitenTakt();
+                        nach = Math.min(nach, tn._anlauf.value);
+                    }
+                    await lesen();
+                    return { vor, nach: Number.isFinite(nach) ? nach : 99 };
+                };
+                geschichte = await sprungLauf();
+                Object.defineProperty(r, "_lichtSprung", { configurable: true, get: () => false, set: () => {} });
+                try {
+                    geschichte.mutant = (await sprungLauf()).nach;
+                } finally {
+                    delete r._lichtSprung;
+                }
+                r.setTimeOfDay(u0, "human");
+            }
         } finally {
             // der Spion fällt, die Belichtung schreibt wieder der EINE Schreiber (die Kamera frei, an der Uhr der Seite)
             delete rend.toneMappingExposure;
             r._blendeBestellen(null);
         }
-        return { zeilen, schreiber, karte, mutant, bahn: o.uhren.length === 100 };
+        return { zeilen, schreiber, karte, mutant, geschichte, bahn: o.uhren.length === 100 };
     })();
 }
 
@@ -1342,8 +1450,13 @@ function tagKurve(o) {
 //   (`sofort`) steht als Zahl in der Zeile des Orts, ungeurteilt. Der Mutant (live, je Ort): die Lesung 8 Bilder später muss die
 //   Schranke reißen, sonst ist ASYNC blind. SICHT der Messer liest die Sicht des Bildes: |Sicht des Messers − Flächen-Mittel des
 //   Bild-Schattens| über 0,10 (an den Uhren mit Sonne der Wand).
+//   GESCHICHTE (belichtung-daemmerung): nach dem Wort der Uhr beginnt die zeitliche Auflösung neu — das erste Bild nach dem Wort
+//   Mittag (aus der Nacht) mittelt über kein Bild davor (`geschichte.nach` 0); lief sie vor dem Wort nicht an (unter
+//   `TAG_GESCHICHTE_VOR` Bildern), ist die Probe blind. Bis hier trug sie die Nacht in den Tag (genesis, Radeon, a7b7a4b1, Holz
+//   voll: 54 von 60 Bildern nach dem Wort über 0,5 Stufen zu dunkel, das Bild stieg 1,1 % je Bild).
 const TAG_SOLL = { karte: [110, 130], sprung: 0.1, buckel: 0.15, gold: [-1, -0.5], warm: 1.3, nacht: [-5, -3], nachtLuma: 22, ref: 0.3, async: 0.05, lesung: 3, sicht: 0.1 };
-const TAG_WAND = /^(ANKER|SPRUNG|ASYNC|SICHT|SCHREIBER|BLIND) /;
+const TAG_WAND = /^(ANKER|SPRUNG|ASYNC|SICHT|SCHREIBER|BLIND|GESCHICHTE) /;
+const TAG_GESCHICHTE_VOR = 8; // so viele Bilder trägt die Geschichte mindestens, ehe die Uhr springt
 // DER MESSER DES KOPFS 6113b27e (vor laub-messer: Ellipsen der Karten, Ebene unter dem Auge, 32-m-Gitter) neben dem Flächen-Mittel
 // des Bild-Schattens — GEMESSEN (Radeon 890M, Mess-Wiese Ego, 1920 × 1080, Uhr 0,27, Gier 0): der Mutant „Ellipse zurück“ des Selbsttests.
 // Die Fläche steht am UNTEREN Rand ihres Bands (gezählt an den Schwellen 0,4 · 0,2 · 0,1: 0,249 · 0,319 · 0,386) — ROT auch dort
@@ -1360,6 +1473,33 @@ function tagFeinUhren(zeilen) {
         const reisst = b.uhr - a.uhr < 0.0105 && Math.abs(ev(b.Y, a.Y)) > TAG_SOLL.sprung;
         return horizont || reisst ? Array.from({ length: Math.round((b.uhr - a.uhr) / 0.002) - 1 }, (_, j) => +(a.uhr + 0.002 * (j + 1)).toFixed(3)) : [];
     });
+}
+// DER TÄTER EINER STUFE (licht-stetig, rein): die Stufe des Bilds zwischen zwei Zeilen des Täter-Passes (`teile`) in ihre Beiträge
+// — die Belichtung log2(k_b ÷ k_a), jeder Beitrag des Lichts sein Zuwachs im Licht L = Beitrag ÷ k gegen das mittlere Licht beider
+// Zeilen (in EV; ihre Summe ist die Stufe des Lichts, mit der Belichtung die des Bilds). Der Träger ist der größte Beitrag in der
+// Richtung der Stufe. Bis licht-stetig nannte die Wand nur Uhr und EV: wer die Stufe trug (die Klippe des Dämmerlichts bei −18°,
+// der Einbruch bei −6°), las der Arbeiter aus Rohdaten der Station.
+const TAG_BEITRAEGE = { belichtung: "Belichtung", sonne: "Sonne", wurf: "Wurf", himmel: "Himmel", sterne: "Sterne", lampen: "Lampen", rest: "Rest" };
+function tagTaeter(a, b) {
+    const [A, B] = [a.teile, b.teile];
+    const L = (A.an / A.k + B.an / B.k) / 2;
+    const ev = { belichtung: Math.log2(B.k / A.k) };
+    for (const n of Object.keys(TAG_BEITRAEGE).slice(1)) ev[n] = (B[n] / B.k - A[n] / A.k) / (Math.LN2 * L);
+    const stufe = Math.log2(B.an / A.an);
+    const [traeger] = Object.keys(ev)
+        .filter((n) => Math.sign(ev[n]) === Math.sign(stufe))
+        .sort((x, y) => Math.abs(ev[y]) - Math.abs(ev[x]));
+    return { stufe, ev, traeger: traeger || "rest" };
+}
+// die Uhren des Täter-Passes: beide Zeilen jedes Schritts, der nach dem Urteil reißt (unter 0,0105 der Uhr über `sprung` EV)
+function tagTaeterUhren(zeilen) {
+    const z = [...zeilen].sort((a, b) => a.uhr - b.uhr);
+    const u = new Set();
+    z.forEach((x, i) => {
+        const a = z[i - 1];
+        if (a && x.uhr - a.uhr < 0.0105 && Math.abs(Math.log2(Math.max(x.Y, 1e-9) / Math.max(a.Y, 1e-9))) > TAG_SOLL.sprung) u.add(a.uhr).add(x.uhr);
+    });
+    return [...u].sort((a, b) => a - b);
 }
 function tagKurveUrteil(welt) {
     const S = TAG_SOLL;
@@ -1388,9 +1528,19 @@ function tagKurveUrteil(welt) {
         // der Schritt zur Zeile davor (0 über eine Lücke) und die Spitze eines Maßes [Wert, Uhr]: der größte Betrag
         const schritt = (x, a) => (a && x.uhr - a.uhr < 0.0105 ? e(x) - e(a) : 0);
         const spitze = (f) => alle.reduce((m, x, i) => (Math.abs(f(x, alle[i - 1])) > Math.abs(m[0]) ? [f(x, alle[i - 1]), x.uhr] : m), [0, 0]);
+        // der Täter jeder reißenden Stufe (licht-stetig): ihre Zeilen im Täter-Pass (`m.taeter`), zerlegt in die Beiträge
+        const taeter = (a, b) => {
+            if (!m.taeter) return "";
+            const [ta, tb] = [a, b].map((x) => m.taeter.find((t) => t.uhr === x.uhr && t.teile));
+            if (!ta || !tb) return " — ohne Täter-Pass";
+            const t = tagTaeter(ta, tb);
+            const s = (v) => (v >= 0 ? "+" : "") + r2(v);
+            const liste = Object.entries(TAG_BEITRAEGE).map(([n, w]) => `${w} ${s(t.ev[n])}`).join(" · ");
+            return ` — trägt ${TAG_BEITRAEGE[t.traeger]} ${s(t.ev[t.traeger])} (Täter-Pass ${s(t.stufe)} EV: ${liste})`;
+        };
         alle.forEach((x, i) => {
             const d = schritt(x, alle[i - 1]);
-            if (Math.abs(d) > S.sprung) rot("SPRUNG", `Uhr ${alle[i - 1].uhr} → ${x.uhr} ${r2(d)} EV`);
+            if (Math.abs(d) > S.sprung) rot("SPRUNG", `Uhr ${alle[i - 1].uhr} → ${x.uhr} ${r2(d)} EV${taeter(alle[i - 1], x)}`);
             if (e(x) > S.buckel) rot("BUCKEL", `Uhr ${x.uhr} (Sonne ${x.sonne}°) ${r2(e(x))} EV über dem Mittag`);
             if (Math.abs(ref(x)) > S.ref) rot("REF", `Uhr ${x.uhr} (Sonne ${x.sonne}°) ${r2(ref(x))} Stufen neben der REF`);
             if (!(x.lesung <= S.lesung)) rot("ASYNC", `Uhr ${x.uhr} die Lesung nach ${x.lesung} Bildern (Schranke ${S.lesung})`);
@@ -1399,6 +1549,17 @@ function tagKurveUrteil(welt) {
         });
         // der Mutant der Lesung (live): 8 Bilder später reißt die Schranke — sonst zählte die Linse die Bilder nicht
         if (m.mutant && !(m.mutant.lesung > S.lesung)) rot("ASYNC", `blind: die Lesung des Mutanten (+8 Bilder) nach ${m.mutant.lesung} Bildern`);
+        // die Geschichte nach dem Wort der Uhr (live): sie beginnt mit dem neuen Licht neu — sonst trägt sie die Nacht in den Tag
+        const G = m.geschichte;
+        if (G && !(G.vor >= TAG_GESCHICHTE_VOR)) rot("GESCHICHTE", `blind: vor dem Wort der Uhr trug die Geschichte ${G.vor} Bilder (Soll ≥ ${TAG_GESCHICHTE_VOR})`);
+        else if (G && G.nach !== 0)
+            rot(
+                "GESCHICHTE",
+                `das erste Bild nach dem Wort Mittag (aus der Nacht) mittelt über ${G.nach} Bilder davor (vor dem Wort ${G.vor}; Soll 0) — ` +
+                    "die zeitliche Auflösung trägt das alte Licht in das neue (`_traaReprojektion`: `_lichtSprung`, gesetzt in `_applyDayNightToScene`)"
+            );
+        // der Mutant (live, das Wort des Lichts taub): seine Geschichte zählt über das Wort weiter — sonst unterscheidet die Probe nicht
+        else if (G && G.mutant != null && !(G.mutant >= TAG_GESCHICHTE_VOR)) rot("GESCHICHTE", `blind: der Mutant (das Wort des Lichts taub) mittelt nach dem Wort über ${G.mutant} Bilder`);
         const gold = [];
         for (const s of [alle.filter((x) => x.uhr < 0.5), alle.filter((x) => x.uhr > 0.5)]) {
             const i = s.findIndex((x, j) => j && (s[j - 1].sonne - 10) * (x.sonne - 10) <= 0);
@@ -1424,7 +1585,8 @@ function tagKurveUrteil(welt) {
             `Nacht ${r2(e(nacht))} EV Luma ${nacht.hell} · REF ${mit(spitze(ref))} · ` +
             `Sicht ${mitSicht ? mit(spitze((x) => (x.sicht != null && x.flaeche != null ? x.sicht - x.flaeche : 0))) : "ohne Messung"} · ` +
             `ASYNC ${mit(spitze((x) => ev(x.nach, x.frisch)))} nach ${lesung} Bildern${m.mutant ? ` (Mutant ${m.mutant.lesung})` : ""} · ` +
-            `sofort ${mit(spitze((x) => ev(x.sofort, x.frisch)))} EV${m.bahn ? "" : " · nur die Wand (--kurz)"}`;
+            `sofort ${mit(spitze((x) => ev(x.sofort, x.frisch)))} EV · Geschichte ${G ? `${G.vor} → ${G.nach} Bilder (Mutant ${G.mutant})` : "ohne (kein Lauf mit dem Mittag oder ein Holz ohne zeitliche Auflösung)"}` +
+            `${m.bahn ? "" : " · nur die Wand (--kurz)"}`;
     }
     return { urteil: befunde.length ? "ROT" : "GRUEN", befunde, kurven, zahlen };
 }
@@ -1479,7 +1641,26 @@ function tagKurveSelbsttest() {
         if (fall === "MUTANT") m.mutant = { lesung: 10 };
         if (fall === "MUTANT-BLIND") m.mutant = { lesung: 2 };
         if (fall === "SCHREIBER") m.schreiber._tickPortalMembranes = 1;
+        // GESCHICHTE (belichtung-daemmerung): der Täter a7b7a4b1 (der Anlauf zählt über das Wort der Uhr weiter: 8 → 9) ROT beim
+        // Namen, auch an der Wand; der Neubeginn (8 → 0) grün; ohne Anlauf vor dem Wort (2 → 0) blind
+        if (fall === "GESCHICHTE" || fall === "GESCHICHTE-WAND") Object.assign(m, { geschichte: { vor: 8, nach: 9 }, bahn: fall === "GESCHICHTE" });
+        if (fall === "GESCHICHTE-NEU") m.geschichte = { vor: 8, nach: 0, mutant: 13 };
+        if (fall === "GESCHICHTE-MUTANT-BLIND") m.geschichte = { vor: 8, nach: 0, mutant: 0 };
+        if (fall === "GESCHICHTE-BLIND") m.geschichte = { vor: 2, nach: 0 };
         if (fall === "BLIND") m.zeilen = [];
+        // DER TÄTER (licht-stetig): der Sprung Uhr 0,276 (+0,26 EV) im Täter-Pass — ein Beitrag mit Schalter trägt ihn (die
+        // Belichtung ×1,2 über allem Licht, jeder andere +0,2 des Lichts); die Wand nennt ihn beim Namen. Ohne Zeilen des Passes:
+        // „ohne Täter-Pass“
+        if (/^TAETER/.test(fall)) {
+            const n = fall.split("-")[1];
+            z(0.276).Y *= 1.2;
+            const teile = { k: 1, an: 1, sonne: 0.4, wurf: -0.1, himmel: 0.5, sterne: 0.05, lampen: 0.1, rest: 0.05 };
+            const schalter = (t) => {
+                if (n === "belichtung") return Object.fromEntries(Object.entries(t).map(([s, v]) => [s, v * 1.2]));
+                return { ...t, [n]: t[n] + 0.2, an: t.an + 0.2 };
+            };
+            m.taeter = n ? [0.274, 0.276, 0.278].map((uhr) => ({ uhr, teile: uhr === 0.276 ? schalter(teile) : teile })) : [];
+        }
         return tagKurveUrteil({ wiese: m }).befunde.join();
     };
     const gesetz = (mutante) => {
@@ -1505,6 +1686,12 @@ function tagKurveSelbsttest() {
         [kurve(T.kopf, "MUTANT-BLIND"), /(^|,)ASYNC wiese: blind: die Lesung des Mutanten \(\+8 Bilder\) nach 2 Bildern/],
         [nur(kurve(T.kopf, "SOFORT"), /ASYNC/), ""],
         [nur(kurve(T.kopf, "MUTANT"), /ASYNC/), ""],
+        // GESCHICHTE: der Anlauf über das Wort der Uhr hinweg ROT beim Namen (Bahn und Wand), der Neubeginn GRÜN, ohne Anlauf blind
+        [nur(kurve(T.kopf, "GESCHICHTE"), /GESCHICHTE/), /^GESCHICHTE wiese: das erste Bild nach dem Wort Mittag \(aus der Nacht\) mittelt über 9 Bilder davor .*`_lichtSprung`/],
+        [kurve(T.kopf, "GESCHICHTE-WAND"), /^GESCHICHTE wiese: das erste Bild nach dem Wort Mittag/],
+        [nur(kurve(T.kopf, "GESCHICHTE-NEU"), /GESCHICHTE/), ""],
+        [nur(kurve(T.kopf, "GESCHICHTE-MUTANT-BLIND"), /GESCHICHTE/), /^GESCHICHTE wiese: blind: der Mutant \(das Wort des Lichts taub\) mittelt nach dem Wort über 0 Bilder/],
+        [nur(kurve(T.kopf, "GESCHICHTE-BLIND"), /GESCHICHTE/), /^GESCHICHTE wiese: blind: vor dem Wort der Uhr trug die Geschichte 2 Bilder/],
         // SICHT: der Messer des Kopfs 6113b27e neben dem Bild-Schatten ROT, der Messer der Sicht des Bildes GRÜN
         [kurve(T.kopf, "SICHT"), /(^|,)SICHT wiese: Uhr 0\.27 der Messer /],
         [nur(kurve(T.kopf, "SICHT-BILD"), /SICHT/), ""],
@@ -1515,8 +1702,140 @@ function tagKurveSelbsttest() {
         [nur(kurve(T.kopf, "FEIN-OHNE"), /SPRUNG/), "SPRUNG wiese: Uhr 0.4 → 0.41 0.30 EV"],
         [nur(kurve(T.kopf, "FEIN-SPRUNG"), /SPRUNG/), "SPRUNG wiese: Uhr 0.408 → 0.41 0.30 EV"],
         [nur(kurve(T.kopf, "FEIN-RAMPE"), /SPRUNG/), ""],
+        // DER TÄTER (licht-stetig): jeder Beitrag mit Schalter trägt die Stufe beim Namen, die Wand ohne Täter-Pass sagt es
+        ...Object.entries(TAG_BEITRAEGE).map(([n, w]) => [nur(kurve(T.kopf, `TAETER-${n}`), /SPRUNG/), new RegExp(`^SPRUNG wiese: Uhr 0\\.274 → 0\\.276 0\\.\\d\\d EV — trägt ${w} \\+0\\.\\d\\d \\(Täter-Pass \\+0\\.26 EV: `)]),
+        [nur(kurve(T.kopf, "TAETER"), /SPRUNG/), /^SPRUNG wiese: Uhr 0\.274 → 0\.276 0\.\d\d EV — ohne Täter-Pass,/],
         [gesetz(), ""],
         [gesetz({ steigung: 1, stufen: [[10, 0], [-20, 0]] }), /GESETZ Sonne 10°/],
+        ...raumBlendeSelbsttest(),
+    ];
+}
+
+// DIE BELICHTUNG IM RAUM (w28-haus-innen-lesbar, headless, EIN Lader; Familie der Tag-Kurve: `licht --laub --selbsttest`).
+// (1) DAS GESETZ (welt-licht `belichtungRaum`) am Band seiner Quelle: die Karte im Raum gegen die Karte im Schatten vor der Tür
+// (Himmel 21 400 lx) steht bei 300 lx −0,61, bei 100 lx −0,98, bei 10 lx −2,41 Stufen (Krawczyk, Myszkowski, Seidel 2005: der
+// Schlüssel α(L) = 1,03 − 2 ÷ (2 + log10(L + 1))); an der Schwelle stetig, ohne Licht am Boden des Messers, nachts keine Öffnung,
+// das Feld der Öffnungen schließt unter einer halben Stufe. (2) DER LESER im Stamm an einem Wirt ohne Bild, über den EINEN
+// Schreiber (`_dayNightApplyBelichtung` → `_belichtungAusLicht`, `_raumBlendeTakt`): draußen bitgleich das Gesetz des Orts, im
+// Raum die Karte im Band — mit und ohne Sonne im Bild dieselbe —, über die Schwelle mit τ `RAUM.blendeS` hinein und
+// `RAUM.blendeHellS` hinaus, danach wieder bitgleich. DIE TÄTER BEIM NAMEN, in den Leser gespielt: ALT (w28-innenlicht, main
+// b1f0de0e: die Steigung des Tags über die fehlenden Stufen — 300 lx standen −1,54 Stufen), VOLL (die volle Adaption: jeder Raum
+// liest wie draußen), BODENLOS (kein Boden des Messers), NACHT (der Boden schließt die Nacht).
+const RAUM_BAND = [[300, -0.61, 0.3], [100, -0.98, 0.35], [10, -2.41, 0.5]];
+let raumWirt = null;
+function raumBlendeUrteil(fall, root = __dirname + "/../..") {
+    const vm = require("vm");
+    const K = raumWirt && raumWirt.root === root ? raumWirt : (raumWirt = Object.assign(require("./stamm.cjs").ladeKlasse(root), { root }));
+    const { AnazhRealm: A, ctx } = K;
+    const WL0 = K.WL || (K.WL = vm.runInContext("__weltLicht", ctx));
+    const B = WL0.BELICHTUNG, LX = WL0.EINHEIT_LX, KN = B.nachtKnotenE;
+    const E = 21400 / LX;
+    const key = (x) => 1.03 - 2 / (2 + Math.log10((0.18 / Math.PI) * x * LX + 1));
+    const taeter = {
+        ALT: (k, e, er, f = 0) => (er < e ? k * Math.max(2 ** (B.stufen[B.stufen.length - 1][1] / (1 - B.steigung)), er / e + f) ** -B.steigung : k),
+        VOLL: (k, e, er) => (er < e ? (k * e) / Math.max(er, 1e-12) : k),
+        BODENLOS: (k, e, er, f = 0, b = B) => WL0.belichtungRaum(k, e, er, f, Object.assign({}, b, { nachtKnotenE: 0 })),
+        NACHT: (k, e, er, f = 0) => {
+            if (!(er < e)) return k;
+            const r = Math.max(e ** f * Math.max(er, 1e-12) ** (1 - f), KN);
+            return (k * (e / r) * key(r)) / key(e);
+        },
+    };
+    const WL = fall ? Object.assign({}, WL0, { belichtungRaum: taeter[fall] }) : WL0;
+    const bef = [];
+    const band = (wer, s) => RAUM_BAND.filter(([lx]) => s(lx) != null).forEach(([lx, soll, tol]) => Math.abs(s(lx) - soll) <= tol || bef.push(`${wer} ${lx} lx: die Karte ${s(lx).toFixed(2)} Stufen gegen die Karte davor (Band ${soll} ± ${tol})`));
+    if (typeof WL.belichtungRaum !== "function") bef.push("RAUM GESETZ: welt-licht trägt kein belichtungRaum");
+    else {
+        const mal = (er, f, e = E) => WL.belichtungRaum(1, e, er, f || 0, B);
+        band("RAUM", (lx) => Math.log2((lx / LX / E) * mal(lx / LX)));
+        if (!(Math.abs(Math.log2(mal(E * 0.999))) < 0.01) || mal(E) !== 1) bef.push(`RAUM SCHWELLE: an der Schwelle öffnet die Kamera ${Math.log2(mal(E * 0.999)).toFixed(2)} Stufen`);
+        const [b0, b1] = [mal(0), mal(KN)];
+        if (!Number.isFinite(b0) || b0 !== b1) bef.push(`RAUM BODEN: ohne Licht öffnet die Kamera ${b0.toExponential(2)}-fach, am Boden des Messers ${b1.toExponential(2)}-fach`);
+        const n = mal(KN * 0.01, 0, KN * 0.5);
+        if (n !== 1) bef.push(`RAUM NACHT: unter dem Boden des Messers stellt der Raum die Blende ${Math.log2(n).toFixed(2)} Stufen`);
+        const f = Math.log2(mal(300 / LX, 0.05) / mal(300 / LX));
+        if (!(f < 0 && f > -0.5)) bef.push(`RAUM FELD: 5 % Öffnungen im Feld stellen die Blende ${f.toFixed(2)} Stufen (Band −0,5 … 0)`);
+    }
+    // DER LESER: ein Wirt mit dem Messer des Mittags (Himmel 21 400 lx, die Sonne 6 Einheiten im Bild), der Raum mit `lx` am Auge
+    const r = Object.create(A.prototype);
+    const lage = { D: null, feld: 0, sicht: 1 };
+    const [SONNE, EA, e] = [6, 7.75, Math.sin((74 * Math.PI) / 180)];
+    let uhr = 0;
+    const [uhrVor, wlVor] = [ctx.performance, ctx.__weltLicht];
+    Object.assign(ctx, { performance: { now: () => uhr }, __weltLicht: WL });
+    try {
+        Object.assign(r, {
+            state: { renderer: {}, directionalLight: { color: { r: 1, g: 1, b: 1 }, intensity: SONNE }, camera: { position: vm.runInContext("new THREE.Vector3()", ctx) } },
+            _waagrechtIrradianz(out) {
+                const so = this._belichtungSonne || (this._belichtungSonne = [0, 0, 0]);
+                for (let i = 0; i < 3; i++) out[i] = E + (so[i] = SONNE * lage.sicht);
+                return out;
+            },
+            _belichtungAnker: () => EA,
+            _poolAmBild: (w, aus) => Object.assign(aus, w),
+            _sonnenAnkerFragen() {},
+            _mondDurchlass: () => 1,
+            _bildSichtSteht: () => true,
+            _dachTakt() {},
+            _raumSonneTakt() {},
+            _raumAmAuge() {
+                this._raumFeldAmAuge = lage.feld;
+                return lage.D;
+            },
+        });
+        // `takte` Takte des EINEN Schreibers, je `dt` s, das Auge je Takt `gang` m weiter → die Belichtung am Renderer
+        const takt = (takte, dt, gang) => {
+            for (let i = 0; i < takte; i++) {
+                uhr += dt * 1000;
+                r.state.camera.position.x += gang;
+                r._dayNightApplyBelichtung({ e });
+            }
+            return r.state.renderer.toneMappingExposure;
+        };
+        const ort = (x) => WL0.belichtung([x, x, x], EA, e, (h, q) => A._belichtungStufen(h, q), A.BELICHTUNG, 0);
+        const [kOrt, kSchatten] = [ort(E + SONNE), ort(E)];
+        const draussen = takt(2, 0.1, 0);
+        if (draussen !== kOrt) bef.push(`RAUM LESER: draußen ${draussen} statt des Gesetzes des Orts ${kOrt}`);
+        const raum = {};
+        for (const [lx] of RAUM_BAND) {
+            Object.assign(lage, { D: lx / 21400, sicht: 1 });
+            raum[lx] = takt(2, 0.1, 10);
+            lage.sicht = 0;
+            const ohne = takt(2, 0.1, 0);
+            if (!(Math.abs(ohne / raum[lx] - 1) < 1e-9)) bef.push(`RAUM LESER ${lx} lx: die Sonne im Bild stellt die Blende im Raum (${raum[lx].toFixed(3)} gegen ${ohne.toFixed(3)})`);
+        }
+        band("RAUM LESER", (lx) => Math.log2((lx / 21400) * (raum[lx] / kSchatten)));
+        // die Schwelle: aus dem Raum (10 lx) ins Freie nach `blendeHellS`, aus dem Freien in den Raum nach `blendeS` je 1 − 1/e des Wegs
+        const weg = (k, von, nach) => Math.log2(k / von) / Math.log2(nach / von);
+        const R = A.RAUM;
+        Object.assign(lage, { D: null, sicht: 1 });
+        const hinaus = weg(takt(Math.round(R.blendeHellS / 0.05) + 1, 0.05, 0.1), raum[10], kOrt);
+        const frei = takt(80, 0.1, 0.1);
+        if (frei !== kOrt) bef.push(`RAUM LESER: nach dem Raum ${frei} statt des Gesetzes des Orts ${kOrt}`);
+        lage.D = 10 / 21400;
+        const hinein = weg(takt(Math.round(R.blendeS / 0.05) + 1, 0.05, 0.1), kOrt, raum[10]);
+        for (const [wer, w, tau] of [["hinaus", hinaus, R.blendeHellS], ["hinein", hinein, R.blendeS]])
+            if (!(Math.abs(w - (1 - 1 / Math.E)) <= 0.03)) bef.push(`RAUM LESER SCHWELLE ${wer}: nach ${tau} s ${(w * 100).toFixed(0)} % des Wegs in Stufen (Soll 63 ± 3)`);
+        // die offene Halle (Raum-Licht 1: der Kasten ohne Haus-Hülle — Marktstand, Brunnen, Tor; `_dachTakt`): der Messer liest
+        // ohne Richtlicht, die Blende öffnet nicht
+        Object.assign(lage, { D: 1, sicht: 1 });
+        const halle = takt(2, 0.1, 10);
+        if (!(Math.abs(halle / kSchatten - 1) < 1e-9)) bef.push(`RAUM LESER HALLE: unter der offenen Halle ${halle.toFixed(3)} statt des Gesetzes ohne Richtlicht ${kSchatten.toFixed(3)}`);
+    } catch (x) {
+        bef.push(`RAUM LESER: ${String(x && x.message).slice(0, 160)}`);
+    } finally {
+        Object.assign(ctx, { performance: uhrVor, __weltLicht: wlVor });
+    }
+    return bef.join();
+}
+function raumBlendeSelbsttest(root) {
+    const u = (f) => raumBlendeUrteil(f, root);
+    return [
+        [u(), ""],
+        [u("ALT"), /(^|,)RAUM 300 lx: die Karte -1\.54 Stufen.*,RAUM LESER 300 lx: die Karte -1\.54 Stufen/],
+        [u("VOLL"), /(^|,)RAUM 300 lx: die Karte -?0\.00 Stufen.*,RAUM BODEN: .*,RAUM LESER 10 lx: die Karte -?0\.00 Stufen/],
+        [u("BODENLOS"), /(^|,)RAUM BODEN: ohne Licht öffnet die Kamera /],
+        [u("NACHT"), /(^|,)RAUM NACHT: unter dem Boden des Messers stellt der Raum die Blende -/],
     ];
 }
 
@@ -3475,7 +3794,7 @@ function kontaktSelbsttest() {
 // sichtbar, gut, anteil, ohneKarte {gut, anteil}, kelvin [{art, soll, ist, abw}], karte {schriften, ms, zellen}, plaetze, png? }
 function nachtSicht(o) {
     return (async () => {
-        o = Object.assign({ uhr: 0, nahM: 50, ringeM: [0.8, 1.4, 2], sichtAb: 3, W: 1920, H: 1080 }, o || {});
+        o = Object.assign({ uhr: 0, wurfUhr: 0.95, nahM: 50, ringeM: [0.8, 1.4, 2], sichtAb: 3, W: 1920, H: 1080 }, o || {});
         const [r, T] = [window.anazhRealm, window.THREE];
         const st = r.state;
         const { renderer: rend, camera: cam, scene: sc } = st;
@@ -3484,8 +3803,9 @@ function nachtSicht(o) {
         const { W, H } = o;
         const pp = st.playerMesh.position.clone();
         const proto = Object.getPrototypeOf(r);
-        // die Quellen der Welt um den Spieler: dieselbe Wahl wie der Pool, ohne Kegel (jede brennende, auch hinter dem Auge)
-        const alle = r._leuchtQuellen(pp.x, pp.y, pp.z, o.nahM, null).filter((q) => q.quelle !== "auge" && q.quelle !== "stahl" && !(q.L && q.L.ersatz) && Math.hypot(q.x - pp.x, q.z - pp.z) <= o.nahM);
+        // die Quellen der Welt um den Spieler: dieselbe Wahl wie der Pool, ohne Kegel (jede brennende, auch hinter dem Auge); das wache
+        // Glas (`normale`, nacht-fenster-glas) hat keinen Fuß, um den ein Ring läge — sein Licht trägt die Karte vor der Wand
+        const alle = r._leuchtQuellen(pp.x, pp.y, pp.z, o.nahM, null).filter((q) => !q.normale && q.quelle !== "auge" && q.quelle !== "stahl" && !(q.L && q.L.ersatz) && Math.hypot(q.x - pp.x, q.z - pp.z) <= o.nahM);
         const aus = { uhr: o.uhr, ort: [Math.round(pp.x), Math.round(pp.z)], quellen: alle.length, plaetze: window.anazhRealm.constructor.LICHT_POOL.plaetze, je: [] };
         const pkt = [];
         for (const [i, q] of alle.entries())
@@ -3616,7 +3936,37 @@ function nachtSicht(o) {
                 r._leuchtQuellen = wahl;
                 if (r._leuchtQuellen === proto._leuchtQuellen) delete r._leuchtQuellen;
             }
-            const gruenIn = (b, i) => i >= 0 && b[4 * i + 1] > 0.5 && b[4 * i + 1] - Math.max(b[4 * i], b[4 * i + 2]) > 0.4;
+            // DER WURF AM FREIEN BODEN (nacht#1, nacht-boden-licht): der Faktor des Würfel-Schattens (`_lichtWurf`) nimmt dem Boden um
+            // seine Quelle nur, was ein Werfer verdeckt — der Ring um ihren Fuß ist frei, sein Median mit Wurf gleich dem ohne. Gemessen
+            // zur Uhr `wurfUhr`, wenn der aktive Himmelskörper unter dem Horizont steht (`uSunDir`.y < 0): dort löschte ein Haken des
+            // Himmels auf dem Würfel den Boden (r184 `ShadowNode.setup` legte die Zuwendung des Bodens, `receivedShadowNode`, auf JEDEN
+            // Schatten-Knoten — GTX 26.11., Dorf 0,95: Boden im Ring 2 m Luma 5 neben Gras 123); um Mitternacht stand der Mond, und der
+            // Haken trug 1. Derselbe Ring, dieselbe Pose, die Wahl des Spiels
+            const WK = r._lichtWurf();
+            const wurfTakt = r._lichtWurfTakt;
+            let wMit = null,
+                wOhne = null,
+                wQ = -1,
+                sonneY = NaN;
+            try {
+                window.__buehne({ uhr: o.wurfUhr });
+                await takt();
+                sonneY = st.windUniforms.uSunDir.value.y;
+                const h = WK.platz.value >= 0 ? r._leuchtPool.halter[WK.platz.value] : null;
+                wQ = h ? alle.findIndex((q) => q.id === h.id) : -1;
+                wMit = await schuss();
+                r._lichtWurfTakt = function () {
+                    this._lichtWurf().platz.value = -1;
+                };
+                WK.platz.value = -1;
+                await takt();
+                wOhne = await schuss();
+            } finally {
+                r._lichtWurfTakt = wurfTakt;
+                if (r._lichtWurfTakt === proto._lichtWurfTakt) delete r._lichtWurfTakt;
+                window.__buehne({ uhr: o.uhr });
+            }
+            const gruenIn =(b, i) => i >= 0 && b[4 * i + 1] > 0.5 && b[4 * i + 1] - Math.max(b[4 * i], b[4 * i + 2]) > 0.4;
             const gesehen = (i) => gruenIn(mark, i);
             const med = (a) => (a.length ? rang(a.slice().sort(aufsteigend)) : null);
             const ev = (a, b) => (b > 0 ? Math.log2(Math.max(a, 1e-12) / b) : a > 0 ? 99 : 0);
@@ -3650,8 +4000,13 @@ function nachtSicht(o) {
                     const [a, b, c] = [mit, ohne, ohneK].map((bild) => med(meine.map((j) => Y(bild, j))));
                     e.ev = +ev(a, b).toFixed(2);
                     e.evOhneKarte = +ev(c, b).toFixed(2);
+                    // DER ANTEIL DER KARTE am Fleck (nacht-gasse-licht): ohne Karte steht ein Fleck nur, wenn er ohne sie um weniger als
+                    // 1 EV fällt — fällt er weiter, trug ihn die Karte. Seit die Laterne ihren Lichtstrom trägt (70 m Reichweite), hebt das
+                    // Licht der vier Plätze JEDEN Fleck über die Umgebung: „≥ 1 EV über dunkel“ allein sah die Karte nicht mehr (dorf
+                    // ego und third ohne Karte 5/5 = 1, die Linse blind) — und eine Karte, die nichts schreibt, stand grün.
+                    e.evKarte = +ev(a, c).toFixed(2);
                     if (e.ev >= 1) gut++;
-                    if (e.evOhneKarte >= 1) gutOhneK++;
+                    if (e.evOhneKarte >= 1 && e.evKarte < 1) gutOhneK++;
                 }
                 // die Karte der Quelle: ihre Mitte im Bild, gesehen (nicht verdeckt: die Karte steht in beiden Schüssen, die Differenz trägt
                 // nur, wo sie liegt) — die Farbe ihres Lichts, mit minus ohne die Lichter des Orts
@@ -3666,6 +4021,17 @@ function nachtSicht(o) {
                 aus.je.push(e);
             }
             Object.assign(aus, { sichtbar, gut, anteil: sichtbar ? +(gut / sichtbar).toFixed(3) : null, ohneKarte: { gut: gutOhneK, anteil: sichtbar ? +(gutOhneK / sichtbar).toFixed(3) : null }, kelvin, kartenVerdeckt });
+            aus.wurf = { uhr: o.wurfUhr, sonneY: +sonneY.toFixed(3) };
+            if (!(sonneY < 0)) aus.wurf.ungemessen = `der Himmelskörper steht zur Uhr ${o.wurfUhr} über dem Horizont`;
+            else if (!(wQ >= 0)) aus.wurf.ungemessen = "kein Platz wirft (`_lichtWurfTakt`)";
+            else {
+                const q = alle[wQ];
+                const meine = pkt.filter((s) => s.i === wQ && gesehen(px(s.m))).map((s) => px(s.p)).filter((j) => j >= 0);
+                const [a, b] = [wMit, wOhne].map((bild) => med(meine.map((j) => Y(bild, j))));
+                Object.assign(aus.wurf, { art: q.quelle, d: +Math.hypot(q.x - pp.x, q.z - pp.z).toFixed(1), punkte: meine.length });
+                if (meine.length >= o.sichtAb) aus.wurf.ev = +ev(a, b).toFixed(2);
+                else aus.wurf.ungemessen = `${meine.length} gesehene Punkte um ${q.quelle} (Soll ≥ ${o.sichtAb})`;
+            }
             kartenGruen.dispose();
             if (o.png) {
                 karten.visible = zeichen.visible = false;
@@ -3692,9 +4058,12 @@ function nachtSicht(o) {
 
 // DAS URTEIL DER NACHT (erleben.bild.nacht S2 und S1-Kelvin) je Ort: der Anteil sichtbarer Quellen in 50 m mit Bodenfleck ≥ 1 EV
 // ≥ 0,9; die Kelvin-Farbe je Quelle (Median der Abweichung) ≤ 200 K; DIE LINSE SIEHT DEN TÄTER: wo mehr Quellen sichtbar sind als der
-// Pool Plätze hat, MUSS die Pose ohne Karte unter dem Soll liegen (sonst misst die Linse den Pool, nie die Karte — ROT beim Namen).
+// Pool Plätze hat, MUSS die Pose ohne Karte unter dem Soll liegen (sonst misst die Linse den Pool, nie die Karte — ROT beim Namen);
+// ohne Karte zählt ein Fleck, der ohne sie ≥ 1 EV über der Umgebung steht UND um weniger als 1 EV fällt (`evKarte`).
 // Ein Ort ohne sichtbare Quelle urteilt nichts (die Wildnis: nur die Kosten).
-const NACHT_SOLL = { anteil: 0.9, ev: 1, kelvin: 200 };
+// `wurfEv`: der Wurf am freien Boden um seine Quelle (`nachtSicht` → `wurf`), der Median mit gegen ohne Wurf — ein Werfer im Ring
+// nimmt einzelne Punkte, nie den Median
+const NACHT_SOLL = { anteil: 0.9, ev: 1, kelvin: 200, wurfEv: -0.5 };
 // die Kelvin-Farbe DER GASSE (S1 „Gasse in der Kelvin-Farbe“): die Leuchten an Weg und Wand, der Median ihrer Abweichung; das Feuer
 // steht als Zahl daneben. EINE Regel für das Gate und die Station der Punkte-Maschine (karte2.erleben.bild.nacht#1)
 function nachtKelvin(m) {
@@ -3705,6 +4074,8 @@ function nachtUrteil(welt) {
     const befunde = [];
     const zahlen = {};
     if (!welt || !Object.keys(welt).length) return { urteil: "ROT", befunde: ["keine Messung"], zahlen };
+    let wurfGemessen = 0;
+    const wurfOffen = [];
     for (const [ort, m] of Object.entries(welt)) {
         if (!m || m.fehler) {
             befunde.push(`${ort}: ${(m && m.fehler) || "keine Messung"}`);
@@ -3712,6 +4083,7 @@ function nachtUrteil(welt) {
         }
         const { kMed, kel } = nachtKelvin(m);
         zahlen[ort] = `Bodenfleck ${m.gut}/${m.sichtbar} sichtbar (${m.quellen} in 50 m) = ${m.anteil} · ohne Karte ${m.ohneKarte.gut}/${m.sichtbar} = ${m.ohneKarte.anteil} · Kelvin ±${kMed} K (${kel.length})${m.karte ? ` · Karte: ein Fleck ${m.karte.einerMs} ms, Takt höchstens ${m.karte.taktMaxMs} ms, Bau der Mitte ${m.karte.bauMs} ms` : ""}`;
+        if (m.wurf) zahlen[ort] += ` · Wurf am freien Boden ${m.wurf.ev != null ? `${m.wurf.ev} EV (${m.wurf.art} ${m.wurf.d} m, Uhr ${m.wurf.uhr})` : `ungemessen (${m.wurf.ungemessen})`}`;
         if (!m.sichtbar) continue;
         if (!(m.anteil >= NACHT_SOLL.anteil)) {
             const dunkel = (m.je || []).filter((e) => e.ev != null && e.ev < NACHT_SOLL.ev).slice(0, 3).map((e) => `${e.art} ${e.d} m ${e.ev} EV`);
@@ -3721,7 +4093,16 @@ function nachtUrteil(welt) {
         if (m.sichtbar > m.plaetze && !(m.ohneKarte.anteil < NACHT_SOLL.anteil))
             befunde.push(`${ort}: ohne Karte ${m.ohneKarte.anteil} — die Linse sieht den Täter nicht (${m.sichtbar} sichtbare Quellen, ${m.plaetze} Plätze)`);
         if (kel.length && !(kMed <= NACHT_SOLL.kelvin)) befunde.push(`${ort}: Kelvin-Farbe ±${kMed} K (Soll ±${NACHT_SOLL.kelvin})`);
+        // DER WURF AM FREIEN BODEN (nacht-boden-licht): der Faktor des Würfels löscht den Boden um seine Quelle nie — ROT beim Täter
+        const w = m.wurf;
+        if (w && w.ev != null && !(w.ev >= NACHT_SOLL.wurfEv))
+            befunde.push(`${ort}: der Wurf löscht den Boden um ${w.art} ${w.d} m (${w.ev} EV gegen den Pool ohne Wurf, Uhr ${w.uhr}, Himmelskörper y ${w.sonneY}; Soll ≥ ${NACHT_SOLL.wurfEv}) — Täter der Faktor des Wurfs (\`_lichtWurf\`: ein Haken des Stoffs auf dem Würfel, r184 \`ShadowNode.setup\` → \`receivedShadowNode\`)`);
+        if (w && w.ev != null) wurfGemessen++;
+        else wurfOffen.push(`${ort}: ${w ? w.ungemessen : "die Linse trägt ihn nicht (`nachtSicht` → `wurf`)"}`);
     }
+    // die Sonde ohne Messung ist ROT (Lehre 6) — je LAUF: an einer Pose kann die Quelle, die das Spiel wirft, ihren Ring hinter dem
+    // Auge tragen (Dorf third, GTX 26.11.: 0 Punkte gesehen), ein anderer Ort misst ihn
+    if (wurfOffen.length && !wurfGemessen) befunde.push(`der Wurf am freien Boden an keinem Ort gemessen — ${wurfOffen.join("; ")}`);
     return { urteil: befunde.length ? "ROT" : "GRUEN", befunde, zahlen };
 }
 
@@ -3730,7 +4111,8 @@ function nachtUrteil(welt) {
 // falschen Lichts ROT, die Wildnis ohne Quelle urteilt nichts.
 function nachtSelbsttest() {
     const je = (n, ev) => Array.from({ length: n }, (_, i) => ({ art: "laterne", d: 10 + i, ev: i < ev ? 2 : 0.2 }));
-    const m = (sichtbar, gut, ohneGut, schriften = 3, kelvin = [{ art: "laterne_dorf", abw: 60 }]) => ({ quellen: sichtbar + 2, sichtbar, gut, anteil: +(gut / sichtbar).toFixed(3), ohneKarte: { gut: ohneGut, anteil: +(ohneGut / sichtbar).toFixed(3) }, plaetze: 4, je: je(sichtbar, gut), kelvin, karte: { schriften, ms: 4 } });
+    const m = (sichtbar, gut, ohneGut, schriften = 3, kelvin = [{ art: "laterne_dorf", abw: 60 }]) => ({ quellen: sichtbar + 2, sichtbar, gut, anteil: +(gut / sichtbar).toFixed(3), ohneKarte: { gut: ohneGut, anteil: +(ohneGut / sichtbar).toFixed(3) }, plaetze: 4, je: je(sichtbar, gut), kelvin, karte: { schriften, ms: 4 }, wurf: { uhr: 0.95, sonneY: -0.253, art: "laterne_dorf", d: 5.7, punkte: 16, ev: -0.04 } });
+    const mitWurf = (wurf) => Object.assign(m(4, 4, 4, 1), { wurf });
     const U = (w) => nachtUrteil(w).befunde.join(" | ");
     return [
         [U({ gasse: m(40, 38, 4) }), /^$/],
@@ -3740,6 +4122,11 @@ function nachtSelbsttest() {
         [U({ dorf: m(4, 4, 4, 1, [{ art: "laterne_dorf", abw: 700 }, { art: "wandlaterne_dorf", abw: 650 }, { art: "glutbrunnen", abw: 20 }]) }), /^dorf: Kelvin-Farbe ±700 K/],
         [U({ wildnis: { quellen: 0, sichtbar: 0, gut: 0, anteil: null, ohneKarte: { gut: 0, anteil: null }, plaetze: 4, kelvin: [] } }), /^$/],
         [nachtUrteil({}).urteil, /^ROT$/],
+        // DIE MUTANTE „der Haken des Himmels auf dem Würfel“ (main 45bad33f, GTX 26.11. Dorf 0,95: Boden im Ring 5 → 72 Luma mit dem Schnitt)
+        [U({ dorf: mitWurf({ uhr: 0.95, sonneY: -0.253, art: "laterne_dorf", d: 5.7, punkte: 16, ev: -3.8 }) }), /^dorf: der Wurf löscht den Boden um laterne_dorf 5\.7 m \(-3\.8 EV .*Täter der Faktor des Wurfs \(`_lichtWurf`/],
+        [U({ dorf: mitWurf({ uhr: 0.95, sonneY: 0.21, ungemessen: "der Himmelskörper steht zur Uhr 0.95 über dem Horizont" }) }), /^der Wurf am freien Boden an keinem Ort gemessen — dorf: der Himmelskörper steht/],
+        // ein Ort, dessen Wurf-Quelle ihren Ring hinter dem Auge trägt, färbt nichts, solange ein anderer misst
+        [U({ dorf: mitWurf({ uhr: 0.95, sonneY: -0.286, art: "laterne_dorf", d: 2.5, punkte: 0, ungemessen: "0 gesehene Punkte um laterne_dorf (Soll ≥ 3)" }), gasse: m(40, 38, 4) }), /^$/],
     ]
         .filter(([ist, soll]) => !soll.test(ist))
         .map(([ist, soll]) => `${soll} ≠ ${ist}`);
@@ -3773,6 +4160,9 @@ module.exports = {
     tagKurveUrteil,
     tagKurveSelbsttest,
     tagFeinUhren,
+    tagTaeter,
+    tagTaeterUhren,
+    TAG_BEITRAEGE,
     TAG_UHREN,
     TAG_UHREN_KURZ,
     kronenObenUrteil,

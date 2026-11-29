@@ -783,30 +783,28 @@ class AnazhRealm_feld_leben {
         if (vc === "voxel carve" || vc === "voxel fill") {
             const pm = this.state.playerMesh;
             if (pm) {
-                if (vc === "voxel fill") {
-                    // Phase 3c — pfad: kostet Material; frieden/schöpfer frei.
-                    const matGate = this._voxelFillGate();
-                    if (!matGate.ok) {
-                        this.log("Aufschütten: kein Material im Inventar — erst graben.", "INFO");
-                        return true;
-                    }
-                    // Das Chat-Graben reist wie jedes Graben (K23): über den DSL-Op, der den Mitspielern broadcastet;
-                    // der Material-Konsum bleibt lokal (wie beim Aufschütten mit der Hand).
-                    this.dslRun(["voxel_fill", pm.position.x, pm.position.y - 1.5, pm.position.z, 5], {
-                        source: "human",
-                    });
+                // Das Chat-Graben reist wie jedes Graben (K23): über den EINEN Weg des Erdbaus (`_erdbauAkt`: der DSL-Op, der den
+                // Mitspielern broadcastet; Phase 3c — pfad: das Aufschütten kostet Material, erst nach dem Edit, den das Feld
+                // trägt; frieden/schöpfer frei). Der Satz an den Spieler sagt, was geschah.
+                const fill = vc === "voxel fill";
+                const akt = this._erdbauAkt(
+                    fill ? "fill" : "carve",
+                    pm.position.x,
+                    pm.position.y - 1.5,
+                    pm.position.z,
+                    5
+                );
+                if (!akt.gate.ok) this.log("Aufschütten: kein Material im Inventar — erst graben.", "INFO");
+                else if (!akt.getan)
+                    this.log(`${fill ? "Aufschütten" : "Graben"}: der Boden blieb, wie er war.`, "INFO");
+                else if (!fill) this.log("Voxel-Terrain gegraben — eine Mulde unter dir.", "INFO");
+                else
                     this.log(
-                        matGate.free
+                        akt.gate.free
                             ? "Voxel-Terrain aufgeschüttet — ein Hügel unter dir."
-                            : `Voxel-Terrain aufgeschüttet (${matGate.cost}× Material verbraucht).`,
+                            : `Voxel-Terrain aufgeschüttet (${akt.gate.cost}× Material verbraucht).`,
                         "INFO"
                     );
-                } else {
-                    this.dslRun(["voxel_carve", pm.position.x, pm.position.y - 1.5, pm.position.z, 5], {
-                        source: "human",
-                    });
-                    this.log("Voxel-Terrain gegraben — eine Mulde unter dir.", "INFO");
-                }
             }
             return true;
         }
@@ -1236,7 +1234,7 @@ class AnazhRealm_feld_leben {
                         ]);
                         return null;
                     }
-                    return this._planetAnker().then(
+                    return this._planetAnker("Satz").then(
                         (a) => {
                             const grad = (rad) => (rad * 180) / Math.PI;
                             const w = this._reiseWorte(grad(a.breite), grad(a.laenge), 0, a);
@@ -1293,9 +1291,12 @@ class AnazhRealm_feld_leben {
                     }
                     const samen = this._planetSamen();
                     return Promise.all([
-                        this._planetAnker(),
+                        this._planetAnker("Satz"),
                         this._fadenQuelle().then(() =>
-                            this._planetAuftrag({ type: "planet-ort", samen, breite, laenge, zeitMa })
+                            this._planetAuftrag(
+                                { type: "planet-ort", samen, breite, laenge, zeitMa, gross: true },
+                                "Satz"
+                            )
                         ),
                     ]).then(
                         ([a, o]) => {
@@ -1309,9 +1310,17 @@ class AnazhRealm_feld_leben {
                                 return;
                             }
                             if (!o.land) {
+                                // das Plankton des Meers am Ort (der Planet-Faden, gelaende-core `planktonJahr`/`streuSchicht`):
+                                // der Monat der Blüte und der Hub der Streuschicht stehen im Satz
+                                const pl = o.plankton;
                                 append([
                                     "chat.befehl.reise.meer",
-                                    Object.assign(w, { kueste: this._reiseZahl(-o.kuesteKm, 0) }),
+                                    Object.assign(w, {
+                                        kueste: this._reiseZahl(-o.kuesteKm, 0),
+                                        bluete: this._reiseZahl(pl.bluetheMonat, 1),
+                                        dslTag: this._reiseZahl(pl.dslMittagM, 0),
+                                        dslNacht: this._reiseZahl(pl.dslNachtM, 0),
+                                    }),
                                 ]);
                                 return;
                             }
@@ -1800,7 +1809,8 @@ class AnazhRealm_feld_leben {
     // === Welt-Affinitäts-Feld ===
     // Keine Biome-Tabelle: vier SimplexNoise-Schichten (lebendig, dichte, glut, magieleitung) in der
     // MATERIAL_TAG_KEYS-Sprache; Baupläne spawnen, wo ihre Compound-Tags resonieren (lebendig → Wald,
-    // dichte → stein_block, magieleitung → kristall_geode, glut → glutbrunnen). Seltenheit emergiert aus
+    // dichte → stein_block, magieleitung → kristall_geode; die Glut wirft keinen Körper — die Feuerstelle setzt der Mensch,
+    // `FELD_WURF`; die Felsbögen und -türme folgen dem Gesetz des Orts, `_landmarkeChunk`). Seltenheit emergiert aus
     // dem Noise. state.worldMeta.seed fließt in die Noise → jede Welt eigen, Multi-User-deterministisch.
     worldFieldAt(x, z) {
         const seed = AnazhRealm._saatJe(this);
@@ -1841,6 +1851,8 @@ class AnazhRealm_feld_leben {
         const brand = bf && bf.size ? bf.get(this._lifeCellKey(x, z)) : null;
         // DIE LAVA (stoffe.K3-2) glüht in der glut ihrer Zelle, bis sie erkaltet (`_lavaAt`)
         const lava = this._lavaAt(x, z, uhr);
+        // DAS WERK STÖRT (same.kopplung.aufwaerts#1): die Bauten des Menschen senken es in ihrer Zone (`_werkStoerungAt`)
+        const werk = this._werkStoerungAt(x, z, uhr);
         let emotion = e;
         if (imp) {
             emotion = {};
@@ -1850,13 +1862,59 @@ class AnazhRealm_feld_leben {
         }
         return {
             lebendig:
-                overlay || narbe > 0 || gau ? Math.max(0, Math.min(1, f.lebendig + overlay + gau - narbe)) : f.lebendig,
+                overlay || narbe > 0 || gau || werk > 0
+                    ? Math.max(0, Math.min(1, f.lebendig + overlay + gau - narbe - werk))
+                    : f.lebendig,
             dichte: f.dichte,
             glut: brand || lava ? Math.min(1, f.glut + (brand ? brand.glut : 0) + (lava ? lava.glut : 0)) : f.glut,
             magieleitung: f.magieleitung,
             emotion,
             t,
         };
+    }
+
+    // DIE STÖRUNG DER WERKE an (x, z) zur Welt-Uhr `uhr` (same.kopplung.aufwaerts#1, tetrapoda `stoerung`): Σ der Zonen der
+    // gebauten Werke im Umkreis `reichM`, gekappt. Das Werk ist eine TAT der Welt (`bauen`, sein Abriss `abriss`, `_werkAkt`):
+    // gestempelt mit der Welt-Uhr des Akts (`stempel`), gespeichert im Gedächtnis der Taten (`worldMeta.taten`) und mit ihm
+    // geladen — die Zone ist eine Funktion von Ort, Grundfläche (`fl`) und Stempel, nie gespeichert. Jeder Leser zu einer Uhr
+    // vor dem Stempel (der Takt des Felds) sieht das Werk nicht, nach dem Stempel des Abrisses nicht mehr. Die Frage kostet die
+    // 3 × 3 Zellen der Kante `reichM` um den Ort (`_tatIndex`.werk), nie die Welt.
+    _werkStoerungAt(x, z, uhr = this.state.spielZeit) {
+        const I = this._tatIndex();
+        if (!I.werk.size) return 0;
+        const LG = AnazhRealm._lebensraumGesetz();
+        const R = LG.S.reichM;
+        const [cx, cz] = [Math.floor(x / R), Math.floor(z / R)];
+        let s = 0;
+        for (let i = -1; i <= 1; i++)
+            for (let j = -1; j <= 1; j++) {
+                const zelle = I.werk.get((cx + i) * 2097152 + cz + j);
+                if (!zelle) continue;
+                for (const a of zelle) {
+                    if (!(a.stempel <= uhr)) continue;
+                    const ab = I.abriss.get(a.id);
+                    if (ab != null && ab <= uhr) continue;
+                    s += LG.stoerung(Math.hypot(a.x - x, a.z - z), a.fl, LG.S);
+                }
+            }
+        return Math.min(LG.S.kappe, s);
+    }
+
+    // DER AKT DES WERKS (same.kopplung.aufwaerts#1): ein gebautes Werk mit Grundriss, das steht (kein Wagen), tritt als FELD-AKT
+    // in die EINE Folge (`_feldAkt`) — zur Welt-Uhr des Programms (`ctx.uhr`: der Stempel des Absenders, wo es von einem Mitspieler
+    // kam), sonst jetzt; sein Programm reist selbst (`dslRun`), darum reist der Akt nicht. Er wirkt als Tat (`_feldAktWirkt` →
+    // `_tatSchreiben` `bauen` / `abriss`). Rufer: der Setz-Op `spawn_studio` (Bau) und `remove_architecture` (Abriss).
+    _werkAkt(e, ctx, ein) {
+        if (!e || e.werk !== true || e._fahrAchseX || !e.position) return false;
+        const g = this._grundrissVon(e);
+        // ein Werk mit Grundriss-Gesetz (Haus, Ausstattung) trägt immer einen — fehlt er, bricht der Akt beim Namen, nie still
+        if (!g && this._grundrissGesetz(e.type))
+            throw new Error(`_werkAkt: das Werk ${e.type} (${e.id}) trägt keinen Grundriss — sein Akt fiele still`);
+        if (!g) return false;
+        const r2 = (v) => Math.round(v * 100) / 100;
+        const w = ctx && ctx.uhr != null ? ctx.uhr : this.state.spielZeit;
+        const akt = { art: ein ? "werk" : "werkAus", w, x: r2(e.position.x), z: r2(e.position.z), a: r2(4 * g.ex * g.ez), id: String(e.id) }; // prettier-ignore
+        return this._feldAkt(akt, false, true, !!(ctx && ctx.akt));
     }
 
     // === DIE LEBENDIGE WERTUNG: Wohl-Maß + gleitende Baseline ===
@@ -2128,6 +2186,16 @@ class AnazhRealm_feld_leben {
             return zahl(f.x) && zahl(f.z)
                 ? this._feldAkt({ art: "brand", w, x: f.x, z: f.z }, false, sofort, true)
                 : false;
+        // die Rutschung eines Hangs (`_hangTakt`): der Ort ihrer Zelle — ob dort etwas abgehen kann, sagt ihr Grund (`_hangWirkt`)
+        if (f.art === "hang")
+            return zahl(f.x) && zahl(f.z)
+                ? this._feldAkt({ art: "hang", w, x: f.x, z: f.z }, false, sofort, true)
+                : false;
+        // der offene Akt eines Werks (`_werkAkt`, aus dem Stand nachgeholt): Ort, Fläche und Kennung
+        if (f.art === "werk" || f.art === "werkAus")
+            return zahl(f.x) && zahl(f.z) && zahl(f.a) && f.a > 0 && typeof f.id === "string" && f.id.length <= 96
+                ? this._feldAkt({ art: f.art, w, x: f.x, z: f.z, a: f.a, id: f.id }, false, sofort, true)
+                : false;
         const key = typeof f.key === "string" && /^-?\d+,-?\d+$/.test(f.key) ? f.key : null;
         const id = typeof f.id === "string" && f.id.length <= 96 ? f.id : null;
         if (!key || !id) return false;
@@ -2140,7 +2208,8 @@ class AnazhRealm_feld_leben {
         // Seite (leben-erbe)
         if (!this._lebenErbeGilt(t.a) || !this._lebenErbeGilt(t.e) || ![t.alterS, t.x, t.z].every(zahl)) return false;
         if (t.m != null && !(typeof t.m === "string" && t.m.length <= 96)) return false;
-        const tier = { soul: t.soul.slice(0, 48), g: t.g, a: t.a.slice(), e: t.e.slice(), m: t.m == null ? null : t.m };
+        const LK = AnazhRealm._lebenKern();
+        const tier = { soul: t.soul.slice(0, 48), g: t.g, a: LK.erbeVoll(t.a), e: LK.erbeVoll(t.e), m: t.m == null ? null : t.m }; // prettier-ignore
         Object.assign(tier, { alterS: t.alterS, x: t.x, z: t.z });
         tier.v = typeof t.v === "string" ? t.v.slice(0, 48) : null;
         tier.name = typeof t.name === "string" ? t.name.slice(0, 48) : undefined;
@@ -2156,10 +2225,11 @@ class AnazhRealm_feld_leben {
     // Regionen ab leer nach, ihr Feld trug 0 von 1 172 Zellen des Mitspielers. Mit dem Nahen reist die Region jedes gezeichneten
     // Tiers (`_bestandReist`): kein Leib des Stands kehrt ohne sein Tier wieder.
     // DAS ERBE AUS FREMDER HAND (Stand, Draht): ein Vektor endlicher Zahlen, je Achse des Gesetzes des Lebens eine
-    // (`__lebenCore.gesetz().achsen`) — alles andere ist kein Erbe.
+    // (`__lebenCore.gesetz().achsen`) — oder weniger: ein Stand von vor einer Achse (erbe-geburt: [lnM] vor [lnM, scheu]) trägt
+    // die neuen nicht, sie lesen als das Art-Mittel (`__lebenCore.erbeVoll`, die benannte Wandlung). Alles andere ist kein Erbe.
     _lebenErbeGilt(a) {
         const n = AnazhRealm._lebenKern().gesetz().achsen.length;
-        return Array.isArray(a) && a.length === n && a.every((x) => typeof x === "number" && Number.isFinite(x));
+        return Array.isArray(a) && a.length >= 1 && a.length <= n && a.every((x) => typeof x === "number" && Number.isFinite(x)); // prettier-ignore
     }
     // DIE WANDLUNG DES ALTEN STANDS (leben-erbe — benannt, deterministisch, nie still): ein Tier eines Stands von vor dem Erbe
     // trägt kein `a`, nur seine gewürfelte Größe `bs` — es wird als GRÜNDER SEINER KENNUNG gelesen (`_erbeGruender(id)`: a und e
@@ -2168,15 +2238,16 @@ class AnazhRealm_feld_leben {
     // Tier ERWACHSEN bei alterS 0 ein und lebte die eine Spanne refS (35 min) — es steht jetzt reif plus derselbe Anteil seines
     // eigenen erwachsenen Lebens, reifeS + (alterS / refS)·(lebensdauerS − reifeS): kein altes Tier schrumpft beim Laden zum
     // Kalb, und keines stirbt im ersten Takt nur, weil seine Art kürzer lebt. Die alte Größe fällt ungelesen (sie war ein Wurf
-    // der Bänder, kein Erbe). Ein Tier mit Erbe kehrt wieder, wie es reiste.
+    // der Bänder, kein Erbe). Ein Tier mit Erbe kehrt wieder, wie es reiste — ein Erbe von vor einer Achse (erbe-geburt: ohne die
+    // Scheu) mit dem Art-Mittel auf ihr (`__lebenCore.erbeVoll`).
     _lebenWandeln(t) {
         const tier = Object.assign({}, t, { v: t.v == null ? null : String(t.v) });
         delete tier.bs;
+        const LK = AnazhRealm._lebenKern();
         if (t.a !== undefined)
-            return Object.assign(tier, { a: t.a.slice(), e: t.e.slice(), m: t.m == null ? null : t.m });
+            return Object.assign(tier, { a: LK.erbeVoll(t.a), e: LK.erbeVoll(t.e), m: t.m == null ? null : t.m });
         Object.assign(tier, this._erbeGruender(t.id), { m: null });
-        const L = AnazhRealm._lebenKern();
-        const [E, anteil] = [this._bestandErbe(tier), Math.min(1, Math.max(0, t.alterS) / L.gesetz().refS)];
+        const [E, anteil] = [this._bestandErbe(tier), Math.min(1, Math.max(0, t.alterS) / LK.gesetz().refS)];
         tier.alterS = E.reif + anteil * (E.tod - E.reif);
         return tier;
     }
@@ -2366,6 +2437,11 @@ class AnazhRealm_feld_leben {
             for (const [k, w] of gewirkt) if (w < jetzt - 2 * AnazhRealm.AKT_NACHHOL_S) gewirkt.delete(k);
         if (akt.art === "leben") return void this._depositLife(akt.x, akt.z, akt.a, akt.w);
         if (akt.art === "brand") return this._brandFangen(akt.x, akt.z, akt.ein, akt.w);
+        // die Rutschung eines Hangs legt Abriss und Ablagerung in die EINE Edit-Karte (`_hangWirkt`: einmal je Hang)
+        if (akt.art === "hang") return this._hangWirkt(akt.x, akt.z, akt.w);
+        // das Werk wird Tat am Stempel seines Akts (`_werkAkt`): auf jeder Seite dieselbe Zeile im Gedächtnis der Welt
+        if (akt.art === "werk" || akt.art === "werkAus")
+            return void this._tatSchreiben(akt.art === "werk" ? "bauen" : "abriss", akt.x, akt.z, { h: Math.round(this._weltStunde(akt.w) * 1e4) / 1e4, id: akt.id, fl: akt.a, stempel: akt.w }); // prettier-ignore
         const R = this._bestandRegion(akt.key, false, 0, Infinity, null, akt.w);
         if (akt.art === "annahme") {
             const offen = this._annahmeOffen && this._annahmeOffen.get(akt.id);
@@ -2777,6 +2853,8 @@ class AnazhRealm_feld_leben {
                 lava: [], // die Lava-Taten (das Licht fragt sie, `_leuchtQuellen`)
                 brand: [], // die Aschen (die Boden-Decke malt sie, `_ascheStufeMalen`; die Sukzession weckt sie)
                 bestellen: [], // die bestellten Stücke der Äcker (der Körper des Ackers legt sie, `_ackerKoerperTakt`)
+                werk: new Map(), // die gebauten Werke je Zelle der Kante STOERUNG_GESETZ.reichM (`_werkStoerungAt`)
+                abriss: new Map(), // je Werk (id) der Stempel seines Abrisses
             };
         const N = AnazhRealm.TAT_NARBE;
         J.baut = true; // der Nährstoff jeder neuen Tat liest nur die Taten vor ihr (`_naehrstoffAt`)
@@ -2790,6 +2868,14 @@ class AnazhRealm_feld_leben {
             if (a.tat === "lava") J.lava.push(a);
             if (a.tat === "brand") J.brand.push(a);
             if (a.tat === "bestellen") J.bestellen.push(a);
+            if (a.tat === "bauen" && Number.isFinite(a.stempel) && a.fl > 0) {
+                const R = AnazhRealm._lebensraumGesetz().S.reichM;
+                const kz = Math.floor(a.x / R) * 2097152 + Math.floor(a.z / R);
+                if (!J.werk.has(kz)) J.werk.set(kz, []);
+                J.werk.get(kz).push(a);
+            }
+            if (a.tat === "abriss" && Number.isFinite(a.stempel) && !(J.abriss.get(a.id) <= a.stempel))
+                J.abriss.set(a.id, a.stempel);
             if (a.tat === "ernten" && typeof a.kachel === "string") {
                 if (!J.kachel.has(a.kachel)) J.kachel.set(a.kachel, new Set());
                 J.kachel.get(a.kachel).add(a.id);
@@ -3121,6 +3207,8 @@ AnazhRealm.KEYBINDING_LABELS = Object.freeze({
     sprint: "taste.sprinten",
     rutschen: "taste.rutschen",
     zoom: "taste.fernglas",
+    steigen: "taste.steigen",
+    sinken: "taste.sinken",
     hud: "taste.hud",
     slotVor: "taste.slot-vor",
     slotZurueck: "taste.slot-zurueck",
@@ -3209,6 +3297,8 @@ AnazhRealm.TAT_NARBE = Object.freeze({
     brand: Object.freeze({ tiefe: 0.3, stunden: 72, naehr: 0.4 }), // die Asche (`_brandSchritt`): solange sie liegt, brennt die Zelle nicht; sie düngt
     lava: Object.freeze({ tiefe: 0.5, stunden: Infinity }), // die Lava (`_lavaGiessen`): erstarrt bleibt sie Stein
     riss: Object.freeze({ tiefe: 0.03, stunden: 24, naehr: 0.2 }), // ein Tod von Spieler-Hand (`_creatureCombatDeath`): ein Leben fehlt dem Ort, sein Leichnam nährt ihn
+    bauen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein gebautes Werk (`_werkAkt`): seine Störungszone senkt das Leben, bis sein Abriss kommt (`_werkStoerungAt`)
+    abriss: Object.freeze({ tiefe: 0, stunden: Infinity }), // der Abriss eines Werks: von seinem Stempel an wirkt das Werk nicht mehr
     bestellen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein Stück Acker, gepflügt und gesät (`_ackerBestellen`): es trägt seine Frucht ab seiner Stunde (phyto ackerStand)
     aas: Object.freeze({ tiefe: 0, stunden: 24, naehr: 0.2 }), // der Leichnam jedes Tods des Bestands (`_aasTat`, keine Tat: ein Feld des Lebens): er nährt wie der des Risses; das Leben gibt der Tod selbst (`_bestandStirbt`)
     max: 0.6,

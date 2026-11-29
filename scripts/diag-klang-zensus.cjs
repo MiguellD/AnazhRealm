@@ -3,7 +3,8 @@
 // diag-klang-zensus.cjs — DIE KLANG-LINSE (npm run gate:klang-zensus): was hört man je Ort, trägt jede
 // klingende Quelle ein GESETZ, und kostet sie nur, solange man sie hört?
 //  (O) ORTE aus dem Gesetz (Null-Renderer): Wiese = Messort · Seeufer 3–7 m vor stillem Wasser · Wald = höchste
-//      Deckung der Kronen-Karte `_kronenStreuAt`, geprüft am Bestand ≤ 15 m · Dorf 4 m neben dem nächsten Glut-Bau.
+//      Deckung der Kronen-Karte `_kronenStreuAt`, geprüft am Bestand ≤ 15 m · Dorf 4 m neben dem nächsten Glut-Bau (die
+//      Feuerstelle des Menschen: die Linse setzt sie als Werk jenseits der Hörweite der Wiese und ihrer Wege).
 //  (Z) ZENSUS je Ort (Mittag · Sonne · Sommer, die Musik ruht): jede Quelle mit Erzeuger, Gesetz-Stimmen, Ausgang je Oktavband.
 //  (G) HERKUNFT: gebaut in klang-core.js oder ein Wirt-Leser eines klang-Gesetzes, sonst STAMM-LITERAL beim Namen
 //      (dazu statisch jede Quellen-Stelle im Stamm).
@@ -22,10 +23,21 @@
 //  (N) UHR × WETTER × GANG an der Wiese (klang.K1 Staffel 2): nachts (Grillen, kein Vogel), im Regen, gehend und fahrend
 //      (im Sattel des GT) — Wetter und Uhr als Wort des Spielers, je Szene das Soll und der Weg in Bewegung.
 //  (Ra) RAUM AM OHR (klang.K3 Staffel 1): Tier-Ruf und Glut links und rechts — ILD-Vorzeichen und Pegel über den Abstand.
-//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S17 unten), Stubs restauriert.
+//  (V) DER WEG ZUM OHR (klang-leib): Laufzeit über den Weg d/c(T), Luft nach ISO 9613-1, kein Panner ohne Kopf.
+//  (St) DIE STIMME AUS DEM LEIB (klang-leib): Grundton und Formanten am Abgriff gegen Peterson & Barney 1952, ±15 %.
+//  (Dn) DER DONNER AUS DEM BLITZ (klang-leib): der Einsatz am Abgriff gegen d/c(T) vom nächsten Punkt des Kanals, ±2 %.
+//  (Db) DER BLITZ FOLGT DEM FELD AM ORT (klang-leib): der Anteil des Sturms im Feld am Ort, exakt im Kern, fern wortfrei.
+//  (Da) DER REGEN AUF DEM DACH (regen-dach, erleben.kopplung.klang#1): je Deckung des Baus ein eigener Regenklang, der Pegel
+//      folgt der Regenstärke (r ≥ 0,9), unter dem nächsten Haus der Stadt des Markts trägt das Ohr dessen Deckung; Täter S32, S33.
+//  (Mk) DER MARKT AUS SEINER MENGE (markt-klang): nach dem Zensus auf derselben Seite am Ort stadt-voll (an `marktSeite`; allein:
+//      `--markt [--sek n]`, 600 = die 10 Minuten der Karte): Stimmen zugleich, L_Aeq gegen die Wochenmärkte, Spitze, Duck am
+//      Bus, wer duckt, Lombard; Täter S24–S27.
+//  (Sp) DIE LAUTUNG DER REDE (sprache#5): je Familie %V der Rede (≤ 0,70; das Band 0,40–0,54 nach Ramus et al. 1999 je Zeile)
+//      und der Gipfel je Frikativ gegen Jongman et al. 2000, ±15 %; Täter S29.
+//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28 und S29 unten; S24–S27, S29–S33 am Markt), Stubs restauriert.
 //  (T) KLANG-TAKT IN BEWEGUNG: der eigene Lauf `--takt` (an `taktSeite`).
 //  (U) GESEHEN = GEHÖRT am Bach und im Regen: der eigene Lauf `--gesehen` (an `gesehenSeite`, klang.K2 Staffel 2).
-//   node scripts/diag-klang-zensus.cjs [--selftest] [--takt [--echt] [--minuten <n>] | --gesehen] [--json <datei>]
+//   node scripts/diag-klang-zensus.cjs [--selftest] [--takt [--echt] [--minuten <n>] | --gesehen | --markt [--sek <n>]] [--json <datei>]
 //   (KLANG_WURZEL=<baum> misst einen anderen Arbeitsbaum unter derselben Linse)
 // ─────────────────────────────────────────────────────────────────────────
 "use strict";
@@ -160,7 +172,7 @@ function werkzeug() {
         return n;
     };
     // DIE ORTE aus dem Gesetz.
-    W.orte = async (wx, wz) => {
+    W.orte = async (wx, wz, wegWiese = 0) => {
         const orte = { wiese: { x: wx, z: wz } };
         const O = __klangCore.UMWELT.ohr;
         // die Nässe ist die des Klangs (`_nassAt`: der Boden unter der EINEN Wasser-Wahrheit am Körper), nie nachgerechnet
@@ -245,8 +257,54 @@ function werkzeug() {
             await sleep(0);
         }
         if (wald) orte.wald = wald;
-        // Dorf: der nächste Glut-Bau (aus der gestreamten Welt um die Wiese), 4 m davor. Die Bauten streamen nach den
-        // Chunks (Pflanz-/Bau-Takt): der Loop läuft weiter, bis einer im Umkreis von 160 m steht (der Deckel zählt Takte).
+        // Dorf: der nächste Glut-Bau um die Wiese, 4 m davor. DIE FEUERSTELLE SETZT DER MENSCH (landmarken-geologie): die Glut
+        // ist kein Wurf des Felds mehr (gelaende-core `landmarke`: ein Feuer ohne Menschen ist keine Landmarke) — bis hier war
+        // das Dorf der Linse die nächste Glut des Felds (main: ein Glutbrunnen 8 m vor dem Messort; der Dorf-Zug der Wiese ruht,
+        // die Seite trägt keinen Ort), danach fand sie keine („DER BAU STEHT NICHT: eine Glut in Hörweite nach 3000 Takten“).
+        // Die Linse setzt sie als Werk (`glutbrunnen` ohne Marke `feldWurf`) an die erste trockene, ebene Stelle jenseits der
+        // Hörweite der Wiese um den Messort (Ringe ab Hörweite + `wegWiese` + 8 m — der weiteste Weg ihrer Szenen, `SZENEN`:
+        // fahrend 30 m —, Schritt 6 m: die Wiese bleibt der Messort, auch im Sattel; 34 m vor ihr verfehlte die Szene fahrend
+        // „Glut trägt nicht“) und wartet, bis die Glut im Verzeichnis steht, aus dem das Ohr sie liest (`_blockerMit("glut")`).
+        const glutWeite = __klangCore.UMWELT.stimmen.glut.hoerweiteM;
+        const feuerHaelt = (x, z) => {
+            if (!r._landAt(x, z, 0.4)) return false;
+            let lo = Infinity,
+                hi = -Infinity;
+            for (let k = 0; k <= 8; k++)
+                for (const rad of k === 8 ? [0] : [3, 6]) {
+                    const a = (k / 8) * Math.PI * 2;
+                    const px = x + Math.sin(a) * rad,
+                        pz = z + Math.cos(a) * rad;
+                    if (r._nassAt(px, pz)) return false;
+                    const y = r._voxelSurfaceY(px, pz);
+                    if (y == null) return false;
+                    if (rad > 3) continue;
+                    lo = Math.min(lo, y);
+                    hi = Math.max(hi, y);
+                }
+            return hi - lo <= 1;
+        };
+        let feuer;
+        for (let rr = glutWeite + wegWiese + 8; rr <= 160 && !feuer; rr += 6) {
+            const n = Math.round((2 * Math.PI * rr) / 6);
+            for (let q = 0; q < n && !feuer; q++) {
+                const a = (q / n) * Math.PI * 2;
+                const x = wx + Math.cos(a) * rr,
+                    z = wz + Math.sin(a) * rr;
+                if (feuerHaelt(x, z)) feuer = { x, z };
+            }
+        }
+        const werk = feuer
+            ? r.spawnArchitecture(
+                  "glutbrunnen",
+                  { x: feuer.x, y: r.getTerrainHeightAt(feuer.x, feuer.z) + 0.5, z: feuer.z },
+                  { silent: true, precise: true, id: "klang-feuerstelle" }
+              )
+            : null;
+        for (const weiter = __deckel("die Feuerstelle im Verzeichnis der Glut", 600); werk && !r._blockerMit("glut").includes(werk) && weiter();) {
+            W.takt();
+            await sleep(30);
+        }
         const sucheGlut = () => {
             let g;
             for (const e of st.architectures || []) {
@@ -358,7 +416,7 @@ function werkzeug() {
     // (Ü) die Zeilen der Untertitel bisher · die Namen des Gesetzes ohne Satz in der Tafel
     W.zeilen = () => (st._untertitel ? st._untertitel.zeilen : 0);
     W.luecken = (K = __klangCore) =>
-        [["stimme", K.UMWELT.stimmen], ["ruf", K.UMWELT.tier.rufProMin], ["substanz", K.SUBSTANZ]].flatMap(([a, t]) =>
+        [["stimme", K.UMWELT.stimmen], ["ruf", K.UMWELT.tier.rufProMin], ["substanz", K.SUBSTANZ], ["laut", K.STIMME.laute]].flatMap(([a, t]) =>
             Object.keys(t).filter((n) => !AnazhRealm.UNTERTITEL[a][n]).map((n) => a + ":" + n)
         );
     // Die EREIGNIS-KLÄNGE der Welt, je einmal ausgelöst über ihre echten Wege: welche Quellen entstehen, wer baut sie,
@@ -1419,7 +1477,7 @@ async function raumSeite(dorf, mut) {
                     // der Pegel-Unterschied dort, wo der Kopf schattet: über f0 = c/(2πa) (ein Hochpass 2. Ordnung, RBJ, in
                     // f0) — darunter beugt sich der Schall um den Kopf, dort trägt die Laufzeit die Seite
                     const [hl, hr] = [kl, kr].map((c) => {
-                        const w = (2 * Math.PI * K.UMWELT.ohr.schallMs) / (2 * Math.PI * K.UMWELT.ohr.kopfRadiusM) / 48000;
+                        const w = (2 * Math.PI * K.schallC()) / (2 * Math.PI * K.UMWELT.ohr.kopfRadiusM) / 48000;
                         const [cw, al] = [Math.cos(w), Math.sin(w) / Math.SQRT2];
                         const [b0, b1, a0, a1, a2] = [(1 + cw) / 2, -(1 + cw), 1 + al, -2 * cw, 1 - al];
                         let [x1, x2, y1, y2, e] = [0, 0, 0, 0, 0];
@@ -1454,6 +1512,448 @@ async function raumSeite(dorf, mut) {
         pm.position.copy(p0);
     }
     return { rot, proben: zahl };
+}
+
+// (V) DER WEG ZUM OHR (klang-leib, das Raum-Gesetz `raumWeg`): je Ruf der Einsatz am Ohr gegen d / c(T) (Rw: ±0,5 ms oder
+// ±2 % an 3, 20, 50 m bei −10, 20, 35 °C), je Weg die Höhen gegen ISO 9613-1 (Rl: ein Sinus 0,5–4 kHz über 300, 1 000 und
+// 3 000 m, ±3 dB, wo die Norm ≤ 12 dB dämpft — die Leiter der Luft), kein StereoPanner im Graph aller Stimmen und im Nachhall
+// (Rp). Die Täter: S18 der Ruf startet sofort (die Laufzeit über den Weg fehlt), S19 die Leiter flach (kappeDb 0: die Höhen
+// reisen ungedämpft), S20 ein Panner im Weg.
+async function wegSeite(mut) {
+    const [K, P, B, rot, zahl] = [__klangCore, BaseAudioContext.prototype, AudioBufferSourceNode.prototype, [], []];
+    const [start, bq, mg] = [B.start, P.createBiquadFilter, P.createChannelMerger];
+    let panner = 0;
+    const sp = P.createStereoPanner;
+    P.createStereoPanner = function () {
+        panner++;
+        return sp.call(this);
+    };
+    if (mut === "weg")
+        B.start = function (when, ...rest) {
+            return start.call(this, 0, ...rest);
+        };
+    const kappe = K.SCHALLWEG.leiter.kappeDb;
+    if (mut === "luft") K.SCHALLWEG.leiter.kappeDb = 0; // die Luft ohne Daempfung: die Leiter steht flach
+    if (mut === "panner")
+        P.createChannelMerger = function (...a) {
+            this.createStereoPanner();
+            return mg.apply(this, a);
+        };
+    try {
+        for (const T of [-10, 20, 35])
+            for (const d of [3, 20, 50]) {
+                const ctx = new OfflineAudioContext(2, 48000 * 0.6, 48000);
+                const ruf = K.tierRuf(ctx, ctx.destination, { laengeM: 1, stimmung: "ruhe", d, pan: 0, saat: 7, temperatur: T });
+                const buf = await ctx.startRendering();
+                const A = buf.getChannelData(0);
+                let [peak, ein] = [0, -1];
+                for (const x of A) peak = Math.max(peak, Math.abs(x));
+                for (let i = 0; i < A.length && ein < 0; i++) if (Math.abs(A[i]) > 0.01 * peak) ein = i;
+                const soll = (d / K.schallC(T)) * 48000;
+                zahl.push(`${T} °C ${d} m Einsatz ${ein}/${soll.toFixed(0)}`);
+                // der Einsatz des Rufs selbst (die Hülle hebt ihn in 0,06 · 0,32 s): 1,6 ms nach seinem Start
+                if (!ruf || !(Math.abs(ein - soll - 77) <= Math.max(24, 0.02 * soll))) rot.push(`Rw tier ${d} m bei ${T} °C: Einsatz ${(ein / 48).toFixed(1)} ms, Soll d/c(T) ${(soll / 48).toFixed(1)} ms + 1,6 ms (klang-core raumWeg, die Laufzeit über den Weg)`);
+            }
+        for (const D of [300, 1000, 3000])
+            for (const f of [500, 1000, 2000, 4000]) {
+                const iso = K.luftAlpha(f, 20, 70) * D;
+                if (iso > 12) continue;
+                const db = [];
+                for (const d of [0, D]) {
+                    const ctx = new OfflineAudioContext(2, 48000 * 0.3, 48000);
+                    const o = ctx.createOscillator();
+                    o.frequency.value = f;
+                    const w = K.raumWeg(ctx, { d, pan: 0, temperatur: 20, feuchte: 70 }, 0);
+                    o.connect(w.eingang);
+                    w.ausgang.connect(ctx.destination);
+                    o.start(0);
+                    const c = (await ctx.startRendering()).getChannelData(0).subarray(4800);
+                    db.push(10 * Math.log10(c.reduce((v, x) => v + x * x, 0) / c.length + 1e-15));
+                }
+                const ist = db[0] - db[1];
+                zahl.push(`Luft ${f} Hz ${D} m ${ist.toFixed(1)}/${iso.toFixed(1)} dB`);
+                if (!(Math.abs(ist - iso) <= 3)) rot.push(`Rl ${f} Hz über ${D} m: ${ist.toFixed(1)} dB gedämpft, ISO 9613-1 ${iso.toFixed(1)} dB (klang-core luftLeiter, die Luft des Wegs)`);
+            }
+        const ctx = new OfflineAudioContext(2, 4800, 48000);
+        const mix = K.umweltMischung(K.UMWELT.orte.sturm);
+        for (const k of Object.keys(K.UMWELT.stimmen)) if (mix[k]) mix[k].db = Math.max(mix[k].db, K.UMWELT.hoerschwelleDb + 10);
+        K.umweltGraph(ctx, ctx.destination).anwenden(mix, 0);
+        K.umweltRaum(ctx, ctx.createGain(), ctx.destination);
+        zahl.push(`Panner ${panner}`);
+        if (panner) rot.push(`Rp ${panner} StereoPanner im Graph und im Nachhall: ein Weg ohne Kopf und ohne Laufzeit (klang-core raumWeg)`);
+    } finally {
+        [B.start, P.createBiquadFilter, P.createChannelMerger, P.createStereoPanner] = [start, bq, mg, sp];
+        K.SCHALLWEG.leiter.kappeDb = kappe;
+    }
+    return { rot, proben: zahl };
+}
+
+// (St) DIE STIMME AUS DEM LEIB (klang-leib, das Stimm-Gesetz `stimmPuffer`, erleben.klang.stimme#1): je Sprecher-Gruppe der Tafel
+// von Peterson & Barney 1952 (die Mittel der 1 520 Messungen, CRAN phonTools `pb52` — 33 Männer, 28 Frauen, 15 Kinder; ihre
+// Leibmaße K.STIMME.bezug, K.STIMME.bezugFrau und ein Kind von zehn Jahren, 1,35 m) und je Vokal ein gehaltener Laut über den
+// EINEN Weg zum Ohr (`rufSpielen`, 1 m) gerendert; am Abgriff der Grundton (YIN über 92 ms) und F1–F3 im freien Ausklingen
+// nach dem letzten Puls (Kovarianz 14. Ordnung über 8 ms — die Pole, gleich welcher Grundton; die Autokorrelation sähe bei
+// hohem f0 nur die Harmonischen). Je Wert ±15 % zur Tafel (St); Mann und Frau sind die Eichung der Formen, das Kind die
+// Vorhersage des Gesetzes aus seinem Leib. Der Täter: S21 Rachen und Kehle des Manns ohne Pubertät (rachen 0, kehle 0).
+// prettier-ignore
+const PB_BAND = {"mann":{"i":[136,267,2294,2937],"I":[136,392,1993,2569],"E":[128,526,1854,2481],"ae":[125,664,1727,2420],"A":[124,718,1091,2442],"O":[127,568,836,2403],"U":[136,437,1023,2245],"u":[139,307,876,2239],"V":[129,631,1192,2377],"er":[133,489,1360,1709]},"frau":{"i":[231,310,2783,3312],"I":[232,441,2474,3063],"E":[220,608,2334,2999],"ae":[208,863,2049,2832],"A":[212,864,1229,2783],"O":[217,587,915,2736],"U":[234,469,1162,2685],"u":[235,378,961,2666],"V":[223,758,1409,2768],"er":[219,503,1641,1977]},"kind":{"i":[270,360,3178,3763],"I":[270,534,2744,3604],"E":[259,700,2616,3564],"ae":[248,1017,2334,3366],"A":[258,1030,1383,3188],"O":[259,694,1064,3263],"U":[273,560,1402,3332],"u":[278,432,1193,3250],"V":[263,855,1592,3328],"er":[264,569,1806,2194]}};
+const PB_LEIB = { kind: { hoeheM: 1.35, sex: 0.5, jahre: 10 } }; // Mann und Frau: K.STIMME.bezug, K.STIMME.bezugFrau
+// (St) DIE RÄNDER DES LEIBS (stimme-leib-2): der kleinste und der größte Leib des Genoms (koerper kh 0,215 · (1 ± 0,08) · 8 =
+// 1,58 / 1,86 m) am weichen und am harten Rand jedes Pols der Gestalten (Mann sex 0,25 / 0, Frau 0,75 / 1) gegen die Tafel seines
+// Geschlechts, ±15 % — die Stimme eines Erwachsenen folgt seinem Geschlecht und nur schwach seiner Höhe (Pisanski et al. 2014:
+// f0 < 2 % der Varianz der Höhe innerhalb eines Geschlechts). Der Täter: S28 die Falte folgt der Höhe voll (falteExp 1, das
+// Gesetz bis stimme-leib-2) — der kleine Mann und die große Frau fallen beim Namen.
+const PB_RAND = { mannKlein: { hoeheM: 1.5824, sex: 0.25, jahre: 30 }, mannGross: { hoeheM: 1.8576, sex: 0, jahre: 30 }, frauKlein: { hoeheM: 1.5824, sex: 0.75, jahre: 30 }, frauGross: { hoeheM: 1.8576, sex: 1, jahre: 30 } }; // prettier-ignore
+const PB_RAND_BAND = Object.fromEntries(Object.keys(PB_RAND).map((g) => [g, PB_BAND[g.startsWith("mann") ? "mann" : "frau"]]));
+// (Sp) DIE LAUTUNG DER REDE (sprache#5, klang `stimmRede` + `stimmPuffer` ← fachwerk `sprachSilben`): je Familie der Sprache 24
+// Sätze ihrer Ursprache (Mann und Frau im Wechsel) als Rede der Menge gerechnet; aus den Segmenten des Puffers der Anteil der
+// Vokal-Zeit %V, am Puffer der Gipfel jedes Frikativs nach Jongmans Messung (40 ms Hamming, Vorbetonung 98 %). Die Wand: %V ≤ 0,70
+// in jeder Familie (die Rede aus Kernen allein trägt %V nahe 1 — jede gemessene Sprache 0,40–0,54: Ramus, Nespor & Mehler 1999,
+// die Mittel der Klassen 41,2 · 44,2 · 53,1 % bei Dellwo et al., Abb. 1; das Band druckt die Zeile je Familie) und der Gipfel je
+// Frikativ ±15 % zu Jongman, Wayland & Wong 2000 (Tafel 1, das Mittel über Stimme und Geschlecht). Der Täter: S29 die Rede ohne
+// An- und Abglied (die Stimme bis sprache#5, nur die Kerne).
+const SP_JONGMAN = { f: 7678, v: 7678, "θ": 7503, s: 6882, z: 6882, "ʃ": 3712 };
+const SP_BAND = [0.4, 0.54];
+async function redeSeite(arg) {
+    const { mut, jongman } = arg;
+    const K = __klangCore, FC = __fachwerkCore, rot = [], je = [], gipfel = {};
+    for (const R of Object.keys(FC.SPRACHE_GESETZ)) {
+        const L = FC.spracheVon(R, null);
+        let [T, V, kons] = [0, 0, 0];
+        for (let i = 0; i < 24; i++) {
+            let lautung = FC.sprachSilben(FC.sprachSatz(L, `rede${i}:${i % 7}`), L);
+            if (mut === "vokale") lautung = lautung.map((sb) => ({ ...sb, an: [], ab: [] }));
+            const rede = K.stimmRede(lautung, L.gesetz.einsatz).slice(0, K.MENGE.silbenMax);
+            const p = K.stimmPuffer({ leib: i % 2 ? K.STIMME.bezugFrau : K.STIMME.bezug, laut: K.MENGE.laut, rede, einsatz: L.gesetz.einsatz, saat: i + 1 }); // prettier-ignore
+            const N = Math.round(0.04 * p.sr);
+            for (const sg of p.segmente) {
+                const d = sg.bis - sg.von;
+                T += d;
+                if (sg.art === "vokal") V += d;
+                else kons++;
+                const a = Math.round(((sg.von + sg.bis) / 2) * p.sr) - (N >> 1);
+                if (!jongman[sg.l] || d < 0.04 || a < 1 || a + N > p.daten.length) continue;
+                let [best, bk] = [0, 0];
+                for (let k = 4; k < N / 2; k++) {
+                    let [re, im] = [0, 0];
+                    for (let j = 0; j < N; j++) {
+                        const x = (p.daten[a + j] - 0.98 * p.daten[a + j - 1]) * (0.54 - 0.46 * Math.cos((2 * Math.PI * j) / (N - 1)));
+                        re += x * Math.cos((2 * Math.PI * k * j) / N);
+                        im -= x * Math.sin((2 * Math.PI * k * j) / N);
+                    }
+                    if (re * re + im * im > best) [best, bk] = [re * re + im * im, k];
+                }
+                (gipfel[sg.l] ||= []).push((bk * p.sr) / N);
+            }
+        }
+        const pV = +(V / T).toFixed(3);
+        je.push({ R, pV, kons });
+        if (!(pV <= 0.7)) rot.push(`Sp ${R}: %V ${pV} — die Rede spricht nur ihre Kerne (${kons} Konsonanten in 24 Sätzen; klang stimmPuffer ← stimmRede ← fachwerk sprachSilben)`); // prettier-ignore
+    }
+    const mitte = {};
+    for (const [l, a] of Object.entries(gipfel)) {
+        mitte[l] = Math.round(rang(a.sort(aufsteigend)));
+        if (Math.abs(mitte[l] / jongman[l] - 1) > 0.15) rot.push(`Sp Gipfel ${l} ${mitte[l]} Hz gegen ${jongman[l]} Hz (Jongman et al. 2000, ±15 %; klang STIMME.reibung)`); // prettier-ignore
+    }
+    if (!Object.keys(mitte).length) rot.push("Sp Gipfel: kein Frikativ im Puffer (klang stimmPuffer ohne Reibung)");
+    return { rot, je, mitte };
+}
+async function stimmSeite(arg) {
+    const { band, leiber, mut } = arg;
+    const K = __klangCore, S = K.STIMME, rot = [], je = [], alt = { rachen: S.rachen, kehle: S.kehle, falteExp: S.falteExp };
+    if (mut === "pubertaet") [S.rachen, S.kehle] = [0, 0];
+    if (mut === "hoehe") S.falteExp = 1;
+    const sr = S.sr;
+    // die Kovarianz-Methode (Prony): das freie Ausklingen ist eine Summe gedämpfter Schwingungen an den Polen — exakt, gleich
+    // welcher Grundton (die Autokorrelation sieht bei hohem f0 nur die Harmonischen)
+    const kovarianz = (x, p) => {
+        const M = Array.from({ length: p }, () => new Float64Array(p + 1));
+        for (let i = 1; i <= p; i++)
+            for (let j = 0; j <= p; j++) {
+                let s = 0;
+                for (let n = p; n < x.length; n++) s += x[n - i] * x[n - j];
+                M[i - 1][j === 0 ? p : j - 1] = j === 0 ? -s : s;
+            }
+        for (let c = 0; c < p; c++) {
+            let m = c;
+            for (let r = c + 1; r < p; r++) if (Math.abs(M[r][c]) > Math.abs(M[m][c])) m = r;
+            [M[c], M[m]] = [M[m], M[c]];
+            for (let r = 0; r < p; r++)
+                if (r !== c) {
+                    const f = M[r][c] / M[c][c];
+                    for (let k = c; k <= p; k++) M[r][k] -= f * M[c][k];
+                }
+        }
+        return [1].concat(M.map((z, i) => z[p] / z[i]));
+    };
+    try {
+        for (const gruppe of Object.keys(band)) {
+            const leib = leiber[gruppe] || (gruppe === "frau" ? S.bezugFrau : S.bezug);
+            for (const v of Object.keys(band[gruppe])) {
+                const ctx = new OfflineAudioContext(2, sr * 0.9, sr);
+                const tex = K.stimmPuffer({ leib, laut: "halten", vokal: v, saat: 5 });
+                const ruf = K.rufSpielen(ctx, ctx.destination, { leib, d: 1, pan: 0, temperatur: 20 }, tex);
+                const A = (await ctx.startRendering()).getChannelData(0);
+                // der Grundton: YIN (de Cheveigné & Kawahara 2002) über 92 ms des gehaltenen Tons ab 0,2 s, die normierte Differenz
+                const i0 = Math.round(0.2 * sr), W = Math.round(0.092 * sr), dif = [1];
+                let summe = 0, tau = 0;
+                for (let L = 1; L <= Math.ceil(sr / 50); L++) {
+                    let s = 0;
+                    for (let i = 0; i < W; i++) s += (A[i0 + i] - A[i0 + i + L]) ** 2;
+                    summe += s;
+                    dif.push((s * L) / summe);
+                }
+                // die tiefste Senke, dann ihr kürzester Teiler, der ebenso tief sinkt (die Periode, nie ihr Vielfaches)
+                const L0 = Math.floor(sr / 600);
+                for (let L = L0; L < dif.length - 1; L++) if (!tau || dif[L] < dif[tau]) tau = L;
+                for (let k = 5; k >= 2; k--) {
+                    let c = Math.round(tau / k);
+                    for (let L = c - 2; L <= c + 2; L++) if (L >= L0 && dif[L] < dif[c]) c = L;
+                    if (c >= L0 && dif[c] <= dif[tau] + 0.03) {
+                        tau = c;
+                        break;
+                    }
+                }
+                const bestL = tau + (dif[tau - 1] - dif[tau + 1]) / (2 * (dif[tau - 1] - 2 * dif[tau] + dif[tau + 1]) || 1);
+                // die Formanten: das freie Ausklingen nach dem letzten Puls (die Silbe endet bei tex: 0,6 s, dazu der Weg),
+                // 8 ms, Kovarianz 14. Ordnung, die Wurzeln (Durand–Kerner): Winkel → Frequenz, Betrag → Bandbreite (< 400 Hz)
+                const mul = (u, w) => [u[0] * w[0] - u[1] * w[1], u[0] * w[1] + u[1] * w[0]];
+                const div = (u, w) => { const d = w[0] * w[0] + w[1] * w[1]; return [(u[0] * w[0] + u[1] * w[1]) / d, (u[1] * w[0] - u[0] * w[1]) / d]; }; // prettier-ignore
+                const pole = (vers) => {
+                    const t0 = Math.round((0.6 + ruf.verzug + vers) * sr), N = Math.round(0.008 * sr), x = new Float64Array(N);
+                    let gross = 0;
+                    for (let i = 0; i < N; i++) gross = Math.max(gross, Math.abs((x[i] = A[t0 + i])));
+                    for (let i = 0; i < N; i++) x[i] /= gross || 1;
+                    const a = kovarianz(x, 14), p = a.length - 1;
+                    let z = Array.from({ length: p }, (_, k) => [Math.pow(0.9, k) * Math.cos(0.4 + 0.9 * k), Math.pow(0.9, k) * Math.sin(0.4 + 0.9 * k)].map((q) => q * 0.999));
+                    // bis 800 Schritte, bis kein Wurzel-Schritt 1e-13 übersteigt (die Wurzeln stehen; drei Fenster je Laut)
+                    for (let it = 0, schritt = 1; it < 800 && schritt > 1e-13; it++) {
+                        schritt = 0;
+                        z = z.map((zi, i) => {
+                            let f = [1, 0];
+                            for (let k = 1; k <= p; k++) f = [mul(f, zi)[0] + a[k], mul(f, zi)[1]];
+                            let q = [1, 0];
+                            z.forEach((zj, j) => j !== i && (q = mul(q, [zi[0] - zj[0], zi[1] - zj[1]])));
+                            const d = div(f, q);
+                            schritt = Math.max(schritt, Math.hypot(d[0], d[1]));
+                            return [zi[0] - d[0], zi[1] - d[1]];
+                        });
+                    }
+                    return z
+                        .filter((w) => w[1] > 0)
+                        .map((w) => [(Math.atan2(w[1], w[0]) * sr) / (2 * Math.PI), (-Math.log(Math.hypot(w[0], w[1])) * sr) / Math.PI])
+                        .filter(([f, b]) => f > 150 && b < 400)
+                        .map(([f]) => f)
+                        .sort((u, w) => u - w);
+                };
+                // DER POL, DER BLEIBT (stimme-leib-2): das freie Ausklingen ist eine Summe FESTER gedämpfter Moden (Prony) — ein
+                // Formant steht in jedem Fenster des Ausklingens, ein Pol der Überanpassung (14. Ordnung für fünf Resonatoren) nur in
+                // einem. Je Formant der Median aus drei Fenstern ab 3, 4 und 5 ms (am Dorf 1,1 sah das EINE Fenster bei 4 ms an
+                // einer Frau 1,67 m einen Pol bei 702 Hz als F2 von /i/, 75 %; die Fenster bei 3 und 5 ms und jede andere Ordnung
+                // 2694 Hz)
+                const FF = [0.003, 0.004, 0.005].map(pole), mitte = (k) => FF.map((f) => f[k]).filter(Number.isFinite).sort((u, w) => u - w)[1];
+                const F = [0, 1, 2].map(mitte);
+                const ist = [sr / bestL, F[0], F[1], F[2]], soll = band[gruppe][v];
+                const abw = ist.map((q, i) => (Number.isFinite(q) ? Math.abs(q / soll[i] - 1) : 1));
+                je.push({ gruppe, v, ist: ist.map((q) => Math.round(q)), soll, abw: abw.map((q) => +(100 * q).toFixed(1)) });
+                ["f0", "F1", "F2", "F3"].forEach((n, i) => {
+                    if (!(abw[i] <= 0.15)) rot.push(`St ${gruppe} /${v}/ ${n} ${Math.round(ist[i])} Hz, Peterson & Barney ${soll[i]} Hz (${(100 * abw[i]).toFixed(0)} %, klang-core STIMME: der Leib der Stimme)`);
+                });
+            }
+        }
+    } finally {
+        Object.assign(S, alt);
+    }
+    const alle = je.flatMap((z) => z.abw);
+    return { rot, je, mittelPct: +(alle.reduce((s, q) => s + q, 0) / alle.length).toFixed(2), maxPct: Math.max(...alle), innerhalbPct: +((100 * alle.filter((q) => q <= 15).length) / alle.length).toFixed(1) };
+}
+
+// (Dn) DER DONNER AUS DEM BLITZ (klang-leib, das Gesetz `donnerPuffer`, erleben.kopplung.ein-ereignis#2): je Blitz an 400,
+// 1 500, 5 000 und 12 000 m bei −10, 20 und 35 °C der Donner über den EINEN Weg zum Ohr (`rufSpielen`, der Blitz bei t0 = 0)
+// gerendert; am Abgriff der erste Laut gegen den Weg vom nächsten Punkt des Kanals, d / c(T): das Verhältnis ±2 % (Dn). Der
+// Täter: S22 der Donner startet sofort (der Einsatz ohne die Laufzeit über den Weg).
+async function donnerSeite(mut) {
+    const [K, B, rot, je] = [__klangCore, AudioBufferSourceNode.prototype, [], []];
+    const start = B.start;
+    if (mut === "sofort")
+        B.start = function (when, ...rest) {
+            return start.call(this, 0, ...rest);
+        };
+    try {
+        const sr = K.DONNER.sr;
+        for (const T of [-10, 20, 35])
+            for (const d of [400, 1500, 5000, 12000]) {
+                const ruf = { blitz: {}, d, pan: 0.3, saat: 9 + d, t0: 0, temperatur: T };
+                const tex = K.donnerPuffer(ruf);
+                const soll = tex.dNah / K.schallC(T);
+                const ctx = new OfflineAudioContext(2, Math.ceil(sr * (soll + tex.sek + 0.5)), sr);
+                const q = K.rufSpielen(ctx, ctx.destination, ruf, tex);
+                const A = (await ctx.startRendering()).getChannelData(0);
+                let ein = -1;
+                for (let i = 0; i < A.length && ein < 0; i++) if (Math.abs(A[i]) > 1e-9) ein = i;
+                const verh = ein / sr / soll;
+                je.push(+verh.toFixed(4));
+                if (!q || !(Math.abs(verh - 1) <= 0.02))
+                    rot.push(`Dn ${d} m bei ${T} °C: Einsatz ${(ein / sr).toFixed(3)} s, Soll d/c(T) ${soll.toFixed(3)} s vom nächsten Punkt des Kanals (${tex.dNah.toFixed(0)} m; klang-core donnerPuffer → rufSpielen, der Anschlag des Wegs)`);
+            }
+    } finally {
+        B.start = start;
+    }
+    return { rot, je };
+}
+
+// (Da) DER REGEN AUF DEM DACH (regen-dach, Karte 2 erleben.kopplung.klang#1, Leser: klang-core `umweltMischung` ← `regenDach`,
+// der Wirt `_dachAmOhr` in `_umweltLageZwei`): der Kern — die Tafel UMWELT.stimmen.regen.dach.stoffe deckt genau die Deckungen
+// von fachwerk DECKUNG_GESETZ, je Deckung unter vollem Dach (anteil 1) ein eigener Regenklang (Pegel/Eckfrequenz, so wie ihn die
+// Station zählt), je Deckung der Pegel über die Regenstärke 0 … 1 mit r ≥ 0,9 (die Stärke, die das Bild zeichnet) — und die Welt:
+// das Ohr unter der größten Decke des nächsten Hauses (`_klangBauten` am Ort, die Bauten des Schwenks) trägt die Deckung der
+// Hülle (`huelle.deckung`) mit anteil ≥ 0,5, und der Regen klingt dort anders als unter offenem Himmel — gefahren an der Stadt des
+// Markts (stadt-voll, nach `marktSeite`: dort stehen Häuser). Die Täter: S32 die Tafel trägt einen Stoff (alle Deckungen klingen
+// gleich), S33 das Ohr liest kein Dach (`_dachAmOhr` → null).
+const DA_R_SOLL = 0.9;
+async function dachSeite(arg) {
+    const { mut, rSoll } = arg;
+    const [K, FC, st, rot, je] = [__klangCore, self.__fachwerkCore, r.state, [], { klaenge: 0, deckungen: 0, rMin: null, welt: null }];
+    const D = K.UMWELT.stimmen.regen.dach;
+    if (!D) return { rot: ["Da Kern: die Regenstimme trägt kein Gesetz des Dachs — der Regen klingt auf jedem Dach gleich (klang UMWELT.stimmen.regen.dach fehlt, umweltMischung liest regen und deckung)"], je }; // prettier-ignore
+    const stoffeAlt = D.stoffe;
+    const dachAlt = Object.hasOwn(r, "_dachAmOhr");
+    const dachFn = r._dachAmOhr;
+    if (mut === "ein-stoff") D.stoffe = Object.fromEntries(Object.keys(stoffeAlt).map((k) => [k, stoffeAlt.biber]));
+    if (mut === "taub") r._dachAmOhr = () => null;
+    const pm = st.playerMesh.position;
+    const pos = pm.clone();
+    try {
+        const deck = Object.keys(FC.DECKUNG_GESETZ);
+        const tafel = Object.keys(D.stoffe);
+        je.deckungen = deck.length;
+        const fehlt = deck.filter((k) => !tafel.includes(k)).concat(tafel.filter((k) => !deck.includes(k)));
+        if (fehlt.length) rot.push(`Da Tafel: ${fehlt.join("·")} nicht in beiden (klang UMWELT.stimmen.regen.dach.stoffe ↔ fachwerk DECKUNG_GESETZ)`);
+        const klang = (m) => (Number.isFinite(m.db) ? m.db.toFixed(2) + "/" + Math.round(m.hz) : "stumm");
+        const kl = new Set();
+        const amp = (db) => (Number.isFinite(db) ? 10 ** (db / 20) : 0);
+        for (const stoff of deck.filter((k) => tafel.includes(k))) {
+            kl.add(klang(K.umweltMischung({ regen: 1, deckung: 0, dach: { stoff, anteil: 1 } }).regen));
+            const x = [0, 0.12, 0.25, 0.5, 0.6, 0.75, 1];
+            const y = x.map((regen) => amp(K.umweltMischung({ regen, deckung: 0, dach: { stoff, anteil: 1 } }).regen.db));
+            const [mx, my] = [x, y].map((v) => v.reduce((a, b) => a + b, 0) / v.length);
+            let [sxy, sxx, syy] = [0, 0, 0];
+            for (let i = 0; i < x.length; i++) ((sxy += (x[i] - mx) * (y[i] - my)), (sxx += (x[i] - mx) ** 2), (syy += (y[i] - my) ** 2));
+            const rr = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+            je.rMin = je.rMin === null ? rr : Math.min(je.rMin, rr);
+            if (!(rr >= rSoll)) rot.push(`Da ${stoff}: Regenstärke ↔ Pegel r ${rr.toFixed(3)} < ${rSoll} (klang umweltMischung regen)`);
+        }
+        je.klaenge = kl.size;
+        if (kl.size !== deck.length) rot.push(`Da Kern: ${kl.size} Regenklänge an ${deck.length} Deckungen — der Regen klingt auf mehreren Dächern gleich (klang regenDach)`);
+        // die Welt: das nächste Haus mit Hülle und Decke
+        const haus = (st.architectures || [])
+            .filter((e) => e && e.position && e._hausHuelle && r._deckenVon(e).length)
+            .sort((a, b) => Math.hypot(a.position.x - pos.x, a.position.z - pos.z) - Math.hypot(b.position.x - pos.x, b.position.z - pos.z))[0];
+        if (!haus) rot.push("Da Welt: kein Haus mit Hülle und Decke in der Welt der Linse");
+        else {
+            const Dk = r._deckenVon(haus).reduce((a, b) => (b.ex * b.ez > a.ex * a.ez ? b : a));
+            const um = st.symphony.umwelt;
+            const fy = r.getTerrainHeightAt(Dk.x, Dk.z);
+            pm.set(Dk.x, fy + AnazhRealm.PLAYER_FOOT_OFFSET, Dk.z);
+            r._klangBauten(um.raumStrahl, Dk.x, Dk.z, AnazhRealm._umweltGesetz().UMWELT.raum.weiteM);
+            const L = r._umweltLage();
+            const soll = haus._hausHuelle.deckung;
+            const mit = K.umweltMischung(Object.assign({}, L, { regen: 1 })).regen;
+            const ohne = K.umweltMischung(Object.assign({}, L, { regen: 1, dach: null })).regen;
+            je.welt = { haus: haus.type || haus.kind, deckung: soll || null, dach: L && L.dach, mit: klang(mit), ohne: klang(ohne) };
+            if (!soll) rot.push(`Da Welt: die Hülle von ${je.welt.haus} trägt keine Deckung (fachwerk buildInstance → huelle.deckung)`);
+            else if (!L || !L.dach) rot.push(`Da Welt: unter der Decke von ${je.welt.haus} (${soll}) liest das Ohr kein Dach (stamm/klang _dachAmOhr in _umweltLageZwei)`);
+            else if (L.dach.stoff !== soll || !(L.dach.anteil >= 0.5))
+                rot.push(`Da Welt: unter ${je.welt.haus} trägt das Ohr ${L.dach.stoff} mit Anteil ${L.dach.anteil.toFixed(2)}, Soll ${soll} ≥ 0,5 (stamm/klang _dachAmOhr)`);
+            else if (klang(mit) === klang(ohne)) rot.push(`Da Welt: unter ${soll} klingt der Regen wie unter offenem Himmel (${klang(mit)})`);
+        }
+    } finally {
+        D.stoffe = stoffeAlt;
+        if (dachAlt) r._dachAmOhr = dachFn;
+        else delete r._dachAmOhr;
+        pm.copy(pos);
+        const um = st.symphony.umwelt;
+        if (um && um.raumStrahl) r._klangBauten(um.raumStrahl, pos.x, pos.z, AnazhRealm._umweltGesetz().UMWELT.raum.weiteM);
+    }
+    return { rot, je };
+}
+
+// (Db) DER BLITZ FOLGT DEM FELD AM ORT (klang-leib, `blitzAnteil` über `_wetterFeldAm`, erleben.kopplung.ein-ereignis#2): der
+// Kern — je Zeile der EINEN Tafel WEATHER_FIELD der Anteil 1 (Sturm) oder 0, je Mischung des Sturms mit jeder Zeile (¼, ½, ¾)
+// ihr Gewicht, im Lee 0,4 das Gewicht × 0,6, je ±1e-9 — und die Welt über den Leser des Donners (`_blitzAnteilAm`): am
+// Spieler unter dem Sturm-Wort 1, unter Sonne 0; 12 km fern in acht Richtungen derselbe Anteil unter beiden Worten (die Front
+// am Ort), im Lee des Eingriffs unter dem Sturm nie mehr als unter der Sonne. Der Täter: S23 das Wort gilt überall (der Leser
+// fragt das Feld des Spielers statt des Felds am Ort — der Stand von klang-leib vor wetter-am-ort).
+async function blitzSeite(mut) {
+    const [K, F, st, rot, je] = [__klangCore, AnazhRealm.WEATHER_FIELD, r.state, [], { kern: 0, welt: [], lee: 0 }];
+    const eigen = Object.hasOwn(r, "_wetterFeldAm");
+    const feld = r._wetterFeldAm;
+    if (mut === "wort-ueberall")
+        r._wetterFeldAm = function () {
+            return Object.assign({ lee: 0 }, this._weatherFieldFor());
+        };
+    const alt = { weather: st.weather, wetterWort: st.wetterWort, weatherTransition: st.weatherTransition };
+    const wort = (w) => Object.assign(st, { weather: w, wetterWort: w, weatherTransition: null });
+    try {
+        const misch = (a, b, t) => Object.fromEntries(Object.keys(a).map((c) => [c, a[c] * (1 - t) + b[c] * t]));
+        for (const w of Object.keys(F)) {
+            const a = K.blitzAnteil(F[w], F, "stormy");
+            const soll = w === "stormy" ? 1 : 0;
+            je.kern++;
+            if (!(Math.abs(a - soll) <= 1e-9))
+                rot.push(
+                    `Db Zeile ${w}: Anteil ${a}, Soll ${soll} (klang-core blitzAnteil, der duale Vektor der Tafel)`
+                );
+            if (w === "stormy") continue;
+            for (const t of [0.25, 0.5, 0.75]) {
+                const f = misch(F[w], F.stormy, t);
+                const b = K.blitzAnteil(f, F, "stormy");
+                const c = K.blitzAnteil(Object.assign({}, f, { rain: f.rain * 0.6, lee: 0.4 }), F, "stormy");
+                je.kern += 2;
+                if (!(Math.abs(b - t) <= 1e-9))
+                    rot.push(`Db ${w}↔stormy ${t}: Anteil ${b}, Soll ${t} (klang-core blitzAnteil, die Mischung)`);
+                if (!(Math.abs(c - 0.6 * t) <= 1e-9))
+                    rot.push(
+                        `Db ${w}↔stormy ${t} im Lee 0,4: Anteil ${c}, Soll ${0.6 * t} (klang-core blitzAnteil, das Lee nimmt den Sturm mit dem Regen)`
+                    );
+            }
+        }
+        const pm = st.playerMesh;
+        const [px, pz] = [pm.position.x, pm.position.z];
+        wort("stormy");
+        const hierS = r._blitzAnteilAm(px, pz);
+        wort("sunny");
+        const hierK = r._blitzAnteilAm(px, pz);
+        je.hier = [+hierS.toFixed(4), +hierK.toFixed(4)];
+        if (!(Math.abs(hierS - 1) <= 1e-6 && hierK <= 1e-6))
+            rot.push(
+                `Db am Spieler: Anteil unter dem Sturm-Wort ${hierS}, unter Sonne ${hierK} (stamm/klang _blitzAnteilAm: am Spieler gilt sein Wort)`
+            );
+        const lee = (x, z) => feld.call(r, x, z, st.spielZeit, undefined, false).lee;
+        for (let k = 0; k < 8; k++) {
+            const [x, z] = [px + 12000 * Math.cos((k * Math.PI) / 4), pz + 12000 * Math.sin((k * Math.PI) / 4)];
+            wort("stormy");
+            const [s, ls] = [r._blitzAnteilAm(x, z), lee(x, z)];
+            wort("sunny");
+            const [k0, lk] = [r._blitzAnteilAm(x, z), lee(x, z)];
+            je.welt.push([k * 45, +s.toFixed(4), +k0.toFixed(4)]);
+            if (ls !== 0 || lk !== 0) {
+                je.lee++;
+                if (!(s <= k0 + 1e-9))
+                    rot.push(
+                        `Db 12 km ${k * 45}° im Lee: Anteil unter dem Sturm-Wort ${s.toFixed(3)} über dem unter Sonne ${k0.toFixed(3)} (stamm/klang _blitzAnteilAm: das Lee trocknet den Sturm)`
+                    );
+            } else if (!(Math.abs(s - k0) <= 1e-9))
+                rot.push(
+                    `Db 12 km ${k * 45}°: Anteil unter dem Sturm-Wort ${s.toFixed(3)}, unter Sonne ${k0.toFixed(3)} — das Wort gilt fern (stamm/klang _blitzAnteilAm: die Front am Ort, nie das Wort überall)`
+                );
+        }
+    } finally {
+        if (eigen) r._wetterFeldAm = feld;
+        else delete r._wetterFeldAm;
+        Object.assign(st, alt);
+    }
+    return { rot, je };
 }
 
 // (U) GESEHEN = GEHÖRT AM BACH UND IM REGEN (`--gesehen`, klang.K2 Staffel 2): der Spieler geht im echten Spiel (Ego, W und S
@@ -1622,6 +2122,421 @@ async function gesehen(page, erg) {
     return !rot.length && feuert ? 0 : 1;
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// (Mk) DER MARKT AUS SEINER MENGE (markt-klang, erleben.klang.getuemmel#1 — klang:MENGE): der Markt der Metropole (Messort
+// stadt-voll, „dorf 7 300“ am Anker, die Pose `platz` des Profi-Bands, 10 Uhr) am Abgriff der Spitzen-Wand (`s.spitze.ausgang`)
+// über `--sek` Sekunden Klang (Vorgabe 30; 600 = die 10 Minuten der Karte), die Musik spielt. Je 250 ms: die Stimmen
+// zugleich (der Graph · die klingenden Laute der Werkstatt · die Fahrt), der Pegel am Abgriff (A-bewertet über die Terz-Bänder,
+// IEC 61672) und der Gain des Duck-Busses. L_Aeq in dB(A) über die EICHUNG des Gesetzes (`mengeDbA`: die Sprechstimme 60 dB(A)
+// in 1 m), am Abgriff gelesen: der Gain von Master und Welt-Bus heraus, die A-Bewertung der Sprechstimme selbst (ihr Laut,
+// `stimmPuffer`) heraus. DER DUCK wie die Station (der Mess-Ton 15 kHz −60 dBFS durch den Duck-Bus, `_musikDuck("gespraech", 30)`)
+// und am Gain des Busses — der Gain ist das Urteil, die Linie die Zeugin. SOLL: ≥ 7 Stimmen zugleich im Median · L_Aeq im Band
+// der Wochenmärkte (MENGE.markt) · Spitze ≤ 0 dBFS · Duck 8–12 dB am Bus · kein Laut der Menge duckt · die Menge spricht (Sprecher
+// in Rede, ihr Lärm über dem Knick hebt die Stimme: Lombard). Selbst-Test: S24 der Duck 13,27 dB (die Zahl der Station) · S25 die
+// Menge stumm · S26 die Menge duckt die Musik · S27 Lombard aus — je beim Namen.
+const MARKT = argv.includes("--markt");
+const MARKT_SEK = Number(argOpt("--sek")) || 30;
+const FRIST = Math.max(600000, (MARKT_SEK + 400) * 1000); // die Protokoll-Frist trägt den längsten Lauf einer Seite
+async function marktSeite(o) {
+    const s = r.state, pm = s.playerMesh.position;
+    const K = window.__klangCore;
+    const leute = (dt) => (r._bewohnerWerkTakt(Infinity), r._tickBewohner(dt));
+    const W = window.__markt || (window.__markt = {});
+    const __handTakt = () => {
+        try {
+            r._gameLoopTick(performance.now());
+        } catch (e) {
+            r._loopErrorBoundary(e);
+        }
+    };
+    // DIE STADT (einmal je Seite): das Wort am Anker, bis jeder Bewohner seinen Leib trägt; die Pose des Platzes; die Uhr
+    if (!W.S) {
+        const H = await (await fetch("spec/profiband/haushalt.json")).json();
+        const M = H.messorte.find((m) => m.id === o.ort);
+        const w = M.gruendung.wort.split(" ");
+        const [seed, nH, [ax, az]] = [+w[1], +w[2], M.gruendung.anker];
+        const S0 = () => [...(r._bewohnerSiedlungen || new Map()).values()].find((q) => q.plan.seed === seed && Math.hypot(q.ox - ax, q.oz - az) < 200);
+        if (!S0()) await r.spawnSettlement({ seed, nH, position: { x: ax, y: 0, z: az } });
+        const S = S0();
+        if (!S) return { fehler: `keine Stadt aus „${M.gruendung.wort}“ am Anker` };
+        pm.set(S.ox, r.getTerrainHeightAt(S.ox, S.oz) + 1, S.oz);
+        const da = () => !!S.liste && S.liste.every((b) => b.leib && !b.ankunft);
+        for (let i = 0; i < 4 * nH && !da(); i++) (__handTakt(), leute(0), await sleep(2));
+        let [pose, warum] = [null, ""];
+        for (let i = 0; i < 4000 && !pose; i++)
+            try {
+                pose = r._ortPose([ax, az], "platz");
+            } catch (e) {
+                warum = e.message;
+                if (!e.warten) break;
+                (__handTakt(), leute(1 / 60), await sleep(2));
+            }
+        if (!pose) return { fehler: `keine Pose am Platz: ${warum}` };
+        pm.set(pose.x, r.getTerrainHeightAt(pose.x, pose.z) + 1, pose.z);
+        for (const t of [o.uhr + 12, o.uhr]) (r._uhrSetzen((t % 24) / 24, "regler"), leute(0));
+        for (let i = 0; i < 4 * nH && !da(); i++) leute(0);
+        for (let i = 0; i < 300; i++) (__handTakt(), i % 10 || (await sleep(1)));
+        if (!s.symphony || !s.symphony.enabled) r.initSymphony();
+        Object.assign(W, { S, pose, liste: S.liste.length });
+    }
+    const nahListe = () => W.S.liste.filter((b) => b.leib && b.leib.position && !b.drinnen && Math.hypot(b.leib.position.x - pm.x, b.leib.position.z - pm.z) < K.STIMME.pegel.hoerweiteM);
+    const nahBei = () => nahListe().length;
+    const sy = s.symphony, ctx = sy.ctx, um = sy.umwelt, SR = ctx.sampleRate, N = 4096;
+    if (um.kern !== K) return { fehler: "der Kern der Umwelt ist nicht __klangCore — die Mutanten träfen ins Leere" };
+    if (ctx.state !== "running") await ctx.resume();
+    // DIE MUTANTEN (Selbst-Test), zurück im finally
+    const zurueck = [];
+    const tausche = (o2, k, v) => {
+        const [a, eigen] = [o2[k], Object.prototype.hasOwnProperty.call(o2, k)];
+        zurueck.push(() => (eigen ? (o2[k] = a) : delete o2[k]));
+        o2[k] = v;
+    };
+    const DG = r.constructor._musikGesetz().duck; // die Tafel, die der Duck liest (`_musikDuck`)
+    if (o.mut === "duck") tausche(DG.gespraech, "db", -13.27);
+    if (o.mut === "stumm") tausche(K, "mengeRedet", () => null);
+    if (o.mut === "lombard") tausche(K.MENGE.lombard, "dbJeDb", 0);
+    // S29: die Rede verliert die Silben ihres Satzes, ihr Einsatz bleibt (die Stimme spricht Vokale ohne Sprache, das Gesetz bis sprache-saaten-2) ·
+    // S30: die Rede spricht einen fremden Satz (die Nummer daneben — nicht der Satz, den der Wirt ihr gibt)
+    if (o.mut === "satzlos") tausche(r, "_bewohnerLaut", ((alt) => function (b, laut, rede) {
+        return alt.call(this, b, laut, rede && { ...rede, rede: undefined });
+    })(r._bewohnerLaut));
+    // S31: der Satz vergisst seinen Akt (der Wirt reicht `b.akt` nicht an fachwerk `sprachSatz`)
+    if (o.mut === "handlungslos") tausche(r, "_bewohnerLauf", ((alt) => function (S, b, feld, tag) {
+        return alt.call(this, S, feld === "rede" ? Object.assign(Object.create(b), { akt: undefined }) : b, feld, tag);
+    })(r._bewohnerLauf));
+    if (o.mut === "fremd") tausche(r, "_bewohnerLauf", ((alt) => function (S, b, feld, tag) {
+        return alt.call(this, S, b, feld, feld === "rede" ? tag + 1 : tag);
+    })(r._bewohnerLauf));
+    const duckGesetz = Object.entries(DG).filter(([, v]) => v && typeof v.db === "number").map(([k, v]) => [k, v.db]);
+    if (o.mut === "duckt")
+        tausche(r, "_bewohnerLaut", ((alt) => function (b, laut, rede) {
+            const ruf = alt.call(this, b, laut, rede);
+            if (ruf) this._musikDuck("ruf");
+            return ruf;
+        })(r._bewohnerLaut));
+    // die Zeugen: jeder gespielte Ruf (Einsatz, Ende, Rede?), jeder Duck nach Art — und wer ihn griff (ein Laut der Menge?)
+    const rufe = [], ducks = {};
+    let inMenge = false;
+    tausche(r, "_bewohnerLaut", ((alt) => function () {
+        inMenge = true;
+        try {
+            return alt.apply(this, arguments);
+        } finally {
+            inMenge = false;
+        }
+    })(r._bewohnerLaut));
+    tausche(um.kern, "rufSpielen", ((alt) => function (c, aus, ruf) {
+        const e = alt.apply(this, arguments);
+        if (e) rufe.push({ t0: e.einsatz, t1: e.einsatz + e.sek, rede: !!(ruf && ruf.einsatz), an: (ruf && ruf.anstrengungDb) || 0, silben: ruf && Array.isArray(ruf.rede) ? ruf.rede.length : 0 }); // prettier-ignore
+        return e;
+    })(um.kern.rufSpielen));
+    tausche(r, "_musikDuck", ((alt) => function (art) {
+        const k = inMenge ? "menge" : art;
+        ducks[k] = (ducks[k] || 0) + 1;
+        return alt.apply(this, arguments);
+    })(r._musikDuck));
+    // die Terz-Bänder 25 Hz … 20 kHz, ihre A-Bewertung (IEC 61672)
+    const mitten = [];
+    for (let k = -16; k <= 13; k++) mitten.push(1000 * Math.pow(2, k / 3));
+    const aW = mitten.map((f) => {
+        const f2 = f * f;
+        const ra = (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2));
+        return Math.pow(10, (20 * Math.log10(ra) + 2.0) / 10);
+    });
+    const bandVon = (sr, n) => {
+        const bb = new Int16Array(n / 2).fill(-1);
+        for (let i = 1; i < n / 2; i++)
+            for (let b = 0; b < mitten.length; b++) if ((i * sr) / n >= mitten[b] / Math.pow(2, 1 / 6) && (i * sr) / n < mitten[b] * Math.pow(2, 1 / 6)) bb[i] = b;
+        return bb;
+    };
+    const aAnteil = (band) => {
+        let [ea, el] = [0, 0];
+        for (let b = 0; b < band.length; b++) (ea += band[b] * aW[b], el += band[b]);
+        return el > 0 ? ea / el : 0;
+    };
+    // DIE A-BEWERTUNG DER SPRECHSTIMME (die Eichung liest sie heraus): ihr Laut im Gesetz, Hann-Fenster je 4096, eine DFT der Bänder
+    // (sprache#5: die Rede trägt ihre Konsonanten — die Eichung hört einen Satz der Sprache des Markts, den ersten des Wirts)
+    const LS = window.__fachwerkCore.spracheVon(W.S.plan.region, W.S.plan.mundart);
+    const refRede = K.stimmRede(window.__fachwerkCore.sprachSilben(r._bewohnerLauf(W.S, W.S.liste[0], "rede", 1), LS), LS.gesetz.einsatz);
+    const ref = K.stimmPuffer({ leib: K.STIMME.bezug, laut: K.MENGE.laut, rede: refRede.slice(0, K.MENGE.silbenMax), einsatz: LS.gesetz.einsatz, saat: 7 });
+    const rb = new Float64Array(mitten.length), rbb = bandVon(ref.sr, N);
+    const fft = (re, im) => {
+        for (let i = 1, j = 0; i < N; i++) {
+            let b = N >> 1;
+            for (; j & b; b >>= 1) j ^= b;
+            j ^= b;
+            if (i < j) ([re[i], re[j]] = [re[j], re[i]], [im[i], im[j]] = [im[j], im[i]]);
+        }
+        for (let l = 2; l <= N; l <<= 1)
+            for (let i = 0; i < N; i += l)
+                for (let k = 0; k < l / 2; k++) {
+                    const w = (-2 * Math.PI * k) / l, [c, sn] = [Math.cos(w), Math.sin(w)], [a, b] = [i + k, i + k + l / 2];
+                    const [xr, xi] = [re[b] * c - im[b] * sn, re[b] * sn + im[b] * c];
+                    [re[b], im[b], re[a], im[a]] = [re[a] - xr, im[a] - xi, re[a] + xr, im[a] + xi];
+                }
+    };
+    for (let a0 = 0; a0 + N <= ref.daten.length; a0 += N / 2) {
+        const [re, im] = [new Float64Array(N), new Float64Array(N)];
+        for (let n = 0; n < N; n++) re[n] = ref.daten[a0 + n] * (0.5 - 0.5 * Math.cos((2 * Math.PI * n) / N));
+        fft(re, im);
+        for (let i = 1; i < N / 2; i++) if (rbb[i] >= 0) rb[rbb[i]] += re[i] * re[i] + im[i] * im[i];
+    }
+    const aSprache = 10 * Math.log10(aAnteil(rb));
+    const an = ctx.createAnalyser();
+    an.fftSize = N;
+    an.smoothingTimeConstant = 0;
+    sy.spitze.ausgang.connect(an);
+    const td = new Float32Array(N), fd = new Float32Array(N / 2), bb = bandVon(SR, N);
+    const proben = [], spek = [];
+    let [spitze, eZ, eA, nE] = [0, 0, 0, 0];
+    const D0 = { ...ducks };
+    let laeuft = true;
+    const spiel = () => laeuft && (__handTakt(), requestAnimationFrame(spiel));
+    requestAnimationFrame(spiel);
+    // die Menge tritt aus den Häusern auf den Platz (die Uhr sprang auf o.uhr): gemessen wird, sobald sie in Hörweite steht —
+    // über das EINE Warten (`__weltDa`, ohne Frist: hängt es, nennt die Stall-Akte die Bedingung)
+    const tW = ctx.currentTime;
+    await window.__weltDa(() => nahBei() > 0);
+    const wartete = +(ctx.currentTime - tW).toFixed(1);
+    const tA = ctx.currentTime;
+    const probe = () => {
+        an.getFloatTimeDomainData(td);
+        let [p, e] = [0, 0];
+        for (let i = 0; i < N; i++) ((p = Math.max(p, Math.abs(td[i]))), (e += td[i] * td[i]));
+        spitze = Math.max(spitze, p);
+        an.getFloatFrequencyData(fd);
+        const band = new Float64Array(mitten.length);
+        for (let i = 1; i < N / 2; i++) if (bb[i] >= 0) band[bb[i]] += Math.pow(10, fd[i] / 10);
+        const ea = (e / N) * aAnteil(band);
+        const lz = 10 * Math.log10(e / N + 1e-20);
+        [eZ, eA, nE] = [eZ + e / N, eA + ea, nE + 1];
+        if (o.spek) spek.push(Array.from(band, (v) => +(10 * Math.log10(v + 1e-20)).toFixed(1)));
+        const jetzt = ctx.currentTime;
+        const graph = um.graph.zensus().filter((v) => v.an).length;
+        const fliegen = rufe.filter((q) => q.t0 <= jetzt && q.t1 > jetzt);
+        const m = sy.menge || {};
+        const redner = nahListe().filter((b) => b.genom && !b.amSteuer && K.mengeRedet(b.akt, b.rolle) != null).length;
+        proben.push({
+            t: +(jetzt - tA).toFixed(2),
+            la: +(10 * Math.log10(ea + 1e-20)).toFixed(1),
+            l: +lz.toFixed(1),
+            p: +(20 * Math.log10(p + 1e-12)).toFixed(1),
+            graph,
+            rede: fliegen.filter((q) => q.rede).length,
+            laute: fliegen.filter((q) => !q.rede).length,
+            fahrt: sy.fahrt ? sy.fahrt.size : 0,
+            sprecher: m.sprecher || 0,
+            redner,
+            laerm: Number.isFinite(m.laermDbA) ? +m.laermDbA.toFixed(1) : null,
+            ohr: Number.isFinite(m.ohrDbA) ? +m.ohrDbA.toFixed(1) : null,
+            lombard: +(m.lombardDb || 0).toFixed(2),
+            rest: +(m.rest || 0).toFixed(3),
+            duck: +sy.lofi.duck.gain.value.toFixed(3),
+        });
+    };
+    // DER DUCK wie die Station: der Mess-Ton durch den Duck-Bus, Linie und Gain vor und 300 ms nach dem Gespräch
+    const duckProbe = async () => {
+        const Lf = sy.lofi, an2 = ctx.createAnalyser();
+        an2.fftSize = 4096;
+        an2.smoothingTimeConstant = 0;
+        const k = Math.round(15000 / (SR / an2.fftSize));
+        const ton = ctx.createOscillator(), tonG = ctx.createGain();
+        ton.frequency.value = (k * SR) / an2.fftSize;
+        tonG.gain.value = 1e-3;
+        ton.connect(tonG);
+        tonG.connect(Lf.duck);
+        Lf.duck.connect(an2);
+        ton.start();
+        const f2 = new Float32Array(an2.frequencyBinCount);
+        const linie = async () => {
+            let q = 0;
+            for (let i = 0; i < 3; i++) (await sleep(60), an2.getFloatFrequencyData(f2), (q += Math.pow(10, f2[k] / 10)));
+            return 10 * Math.log10(q / 3);
+        };
+        await sleep(200);
+        for (let i = 0; i < 60 && Lf.duckBis > ctx.currentTime; i++) await sleep(50);
+        const frei = !(Lf.duckBis > ctx.currentTime);
+        const [l0, g0] = [await linie(), Lf.duck.gain.value];
+        r._musikDuck("gespraech", 30);
+        await sleep(300);
+        const [l1, g1] = [await linie(), Lf.duck.gain.value];
+        ton.stop();
+        tonG.disconnect();
+        Lf.duck.disconnect(an2);
+        return { linieDb: +(l0 - l1).toFixed(2), busDb: +(20 * Math.log10(g0 / g1)).toFixed(2), g0: +g0.toFixed(4), frei };
+    };
+    const duckProben = [];
+    try {
+        const iv = setInterval(probe, 250);
+        let naechster = 3;
+        while (ctx.currentTime - tA < o.sek) {
+            await sleep(200);
+            if (ctx.currentTime - tA > naechster && duckProben.length < o.ducks)
+                (duckProben.push(await duckProbe()), (naechster += o.sek / o.ducks));
+        }
+        clearInterval(iv);
+    } finally {
+        laeuft = false;
+        sy.spitze.ausgang.disconnect(an);
+        while (zurueck.length) zurueck.pop()();
+    }
+    // DER SATZ DER REDE (sprache#2): je Sprecher der Stadt, dessen Rede einen Satz trägt (`_mengeRede`: Nummer und Satz), der Satz
+    // des Wirts mit derselben Nummer (`_bewohnerLauf` „rede“, die Mutanten sind zurück) — gleich, Wort für Wort; die Vokale der Kerne
+    // aus dem Gesetz seiner Sprache (fachwerk `spracheVon(region, mundart).gesetz.vokale`)
+    // DER SATZ AM AKT (sprache#5): der Akt, in dem der Satz fiel (`z.akt`), trägt sein Verb (fachwerk SATZ_GESETZ.handlung) — das
+    // Wort der Sprache steht in einem Wort des Satzes (Zeit und Verneinung kleben an ihm; Doppel-Laute einfach gelesen)
+    const satz = { saetze: (sy.menge && sy.menge.saetze) || 0, sprecher: 0, gleich: 0, fremd: [], beispiel: [], vokaleFremd: [], mitAkt: 0, amAkt: 0, ohneVerb: [] }; // prettier-ignore
+    const FC = window.__fachwerkCore;
+    const vokale = new Set(LS.gesetz.vokale.join(""));
+    const einfach = (w) => w.toLowerCase().replace(/([^aeiouyäöüøåæ])\1+/g, "$1");
+    for (const b of W.S.liste) {
+        const z = r._mengeRede && r._mengeRede.get(b);
+        if (!z || typeof z.satz !== "string") continue;
+        satz.sprecher++;
+        if (z.akt != null) {
+            satz.mitAkt++;
+            const verb = (FC.SATZ_GESETZ.handlung || {})[z.akt];
+            const w = verb && einfach(FC.sprachWort(LS, verb));
+            if (w && z.satz.split(/[^\p{L}]+/u).some((t) => einfach(t).includes(w))) satz.amAkt++;
+            else if (satz.ohneVerb.length < 3) satz.ohneVerb.push(`${z.akt} → ${verb || "kein Verb"} in „${z.satz}“`);
+        }
+        const soll = r._bewohnerLauf(W.S, Object.assign(Object.create(b), { akt: z.akt }), "rede", z.nr);
+        if (soll === z.satz) satz.gleich++;
+        else if (satz.fremd.length < 3) satz.fremd.push(`„${z.satz}“ statt „${soll}“`);
+        if (satz.beispiel.length < 4) satz.beispiel.push(z.satz);
+        for (const sb of FC.sprachSilben(z.satz, FC.spracheVon(W.S.plan.region, W.S.plan.mundart))) for (const c of sb.k) if (!vokale.has(c) && satz.vokaleFremd.length < 3) satz.vokaleFremd.push(`${c} in „${z.satz}“`); // prettier-ignore
+    }
+    const G = 20 * Math.log10(sy.masterGain.gain.value * um.bus.gain.value);
+    const dbA = (lTap) => +(lTap - G - aSprache + K.mengeDbA(0)).toFixed(2);
+    const zugleich = proben.map((q) => q.graph + q.rede + q.laute + q.fahrt).sort((a, b) => a - b);
+    const nahe = nahBei();
+    const duckNach = Object.fromEntries(Object.entries(ducks).map(([k, v]) => [k, v - (D0[k] || 0)]));
+    return {
+        mut: o.mut || null,
+        ort: [+W.pose.x.toFixed(1), +W.pose.z.toFixed(1)],
+        uhr: +(s.timeOfDay * 24).toFixed(2),
+        sek: +(ctx.currentTime - tA).toFixed(1),
+        liste: W.liste,
+        nahe,
+        wartete,
+        lAeqDbA: dbA(10 * Math.log10(eA / nE)),
+        leqDbfs: +(10 * Math.log10(eZ / nE)).toFixed(2),
+        spitzeDbfs: +(20 * Math.log10(spitze)).toFixed(2),
+        zugleichP50: rang(zugleich),
+        zugleichMax: zugleich[zugleich.length - 1],
+        zugleichMin: zugleich[0],
+        redeMax: Math.max(...proben.map((q) => q.rede)),
+        sprecherP50: rang(proben.map((q) => q.sprecher).sort(aufsteigend)),
+        rednerP50: rang(proben.map((q) => q.redner).sort(aufsteigend)),
+        redeAnteilP50: +rang(proben.filter((q) => q.redner > 0).map((q) => q.sprecher / q.redner).sort(aufsteigend))?.toFixed(3),
+        redeSoll: +(K.MENGE.rede.sprechSek / (K.MENGE.rede.sprechSek + K.MENGE.rede.pauseSek)).toFixed(3),
+        laermDbA: proben.length ? proben[proben.length - 1].laerm : null,
+        lombardDb: Math.max(...proben.map((q) => q.lombard)),
+        anMax: +Math.max(0, ...rufe.filter((q) => q.rede).map((q) => q.an)).toFixed(2),
+        restP50: rang(proben.map((q) => q.rest).sort(aufsteigend)),
+        duckGesetz,
+        rufe: rufe.length,
+        rede: rufe.filter((q) => q.rede).length,
+        redeOhneSilben: rufe.filter((q) => q.rede && !q.silben).length,
+        satz,
+        region: W.S.plan.region,
+        ducks: duckNach,
+        duckAnteil: +(proben.filter((q) => q.duck < 0.99).length / proben.length).toFixed(3),
+        duckProben,
+        aSprache: +aSprache.toFixed(2),
+        mitten: o.spek ? mitten.map((f) => +f.toFixed(1)) : undefined,
+        proben: o.spek ? proben : undefined,
+        spek: o.spek ? spek : undefined,
+    };
+}
+// DAS URTEIL des Markts: je verfehltes Soll EINE Zeile mit Täter-Namen
+function marktUrteil(m) {
+    const rot = [];
+    if (m.fehler) return [`Mk markt: ${m.fehler}`];
+    const K = m.gesetz;
+    const [lo, hi] = K.markt;
+    // die Menge redet im Anteil des Gesetzes (P.59: Rede / (Rede + Pause)); die Hälfte ist die Wand (der Median über n Redner
+    // streut um √(p(1−p)/n) — bei 10 Rednern 0,15)
+    if (!(m.sprecherP50 > 0) || !(m.redeAnteilP50 >= m.redeSoll / 2))
+        rot.push(`Mk Menge stumm: im Median ${m.sprecherP50} Sprecher in Rede von ${m.rednerP50} Rednern in Hörweite (Anteil ${m.redeAnteilP50}, P.59 trägt ${m.redeSoll}; klang:MENGE mengeRedet)`);
+    if (!(m.zugleichP50 >= 7)) rot.push(`Mk zugleich: ${m.zugleichP50} Stimmen im Median (max ${m.zugleichMax}), Soll ≥ 7 — Rede ${m.redeMax} zugleich`);
+    if (!(m.lAeqDbA >= lo && m.lAeqDbA <= hi)) rot.push(`Mk L_Aeq ${m.lAeqDbA} dB(A) außerhalb der Wochenmärkte ${lo}–${hi} (MENGE.markt)`);
+    if (!(m.spitzeDbfs <= 0)) rot.push(`Mk Spitze ${m.spitzeDbfs} dBFS hinter der Wand`);
+    for (const [art, db] of m.duckGesetz) if (db < -12) rot.push(`Mk Duck-Gesetz: MUSIK.duck.${art} senkt ${-db} dB, tiefer als 12`);
+    const bus = m.duckProben.map((d) => d.busDb);
+    for (const d of bus) if (!(d >= 8 && d <= 12)) rot.push(`Mk Duck ${d} dB am Bus bei Stimme (MUSIK.duck.gespraech), Soll 8–12`);
+    if (!bus.length) rot.push("Mk Duck: keine Probe des Busses");
+    const menge = m.ducks.menge || 0;
+    if (menge > 0) rot.push(`Mk die Menge duckt die Musik: ${menge}× \`_musikDuck("ruf")\` aus Lauten der Menge in ${m.sek} s (Bus ${Math.round(m.duckAnteil * 100)} % gesenkt)`);
+    if (m.laermDbA > K.lombardAb && !(m.lombardDb > 0 && m.anMax > 0))
+        rot.push(`Mk Lombard aus: Lärm ${m.laermDbA} dB(A) am Sprecher über dem Knick ${K.lombardAb}, die Stimme hebt sich um ${m.lombardDb} dB (Rede bis ${m.anMax} dB)`);
+    // DER SATZ DER REDE (sprache#2): jede Rede der Menge trägt die Silben eines Satzes, jeder Satz ist der des Wirts in den Vokalen seiner Sprache
+    const Z = m.satz;
+    if (m.redeOhneSilben > 0 || !(Z.sprecher > 0))
+        rot.push(`Mk Rede ohne Satz: ${m.redeOhneSilben} von ${m.rede} Reden der Menge ohne die Silben eines Satzes, ${Z.sprecher} Sprecher mit Satz (klang.js _bewohnerLautTakt ← fachwerk sprachSatz/sprachSilben)`); // prettier-ignore
+    if (Z.sprecher > 0 && Z.gleich < Z.sprecher)
+        rot.push(`Mk Satz ≠ Wirt: ${Z.sprecher - Z.gleich} von ${Z.sprecher} Sätzen der Rede sind nicht der Satz des Wirts (_bewohnerLauf „rede“): ${Z.fremd.join(" · ")}`); // prettier-ignore
+    if (!(Z.mitAkt > 0) || !(Z.amAkt / Z.mitAkt >= 0.8))
+        rot.push(`Mk Satz ↔ Handlung: ${Z.amAkt} von ${Z.mitAkt} Sätzen tragen das Verb ihres Akts (Soll ≥ 0,8, sprache#5; fachwerk SATZ_GESETZ.handlung ← stamm/siedlung-bewohner.js „rede“ b.akt): ${Z.ohneVerb.join(" · ")}`); // prettier-ignore
+    if (Z.vokaleFremd.length) rot.push(`Mk Satz fremder Laute: Vokale außerhalb der Sprache ${m.region}: ${Z.vokaleFremd.join(" · ")}`);
+    return rot;
+}
+async function markt(page, erg) {
+    const lauf = async (mut, sek, ducks) => {
+        const m = await page.evaluate(marktSeite, { ort: "stadt-voll", uhr: 10, sek, ducks, mut, spek: !!JSON_AUS && !mut });
+        const g = await page.evaluate(() => ({ markt: __klangCore.MENGE.markt.lAeqDbA, lombardAb: __klangCore.MENGE.lombard.abDbA }));
+        return Object.assign(m, { gesetz: g });
+    };
+    const m = (erg.markt = await lauf(null, MARKT_SEK, Math.max(2, Math.round(MARKT_SEK / 20))));
+    const rot = marktUrteil(m);
+    const { proben, spek, mitten, ...kopf } = m;
+    console.log(`── (Mk) DER MARKT AUS SEINER MENGE: ${JSON.stringify(kopf)}`);
+    // (Da) der Regen auf dem Dach an der Stadt des Markts: je Deckung ein Klang, der Pegel folgt der Stärke, das Ohr unter dem Haus
+    // trägt dessen Deckung
+    const da = (erg.dach = await page.evaluate(dachSeite, { mut: false, rSoll: DA_R_SOLL }));
+    rot.push(...da.rot);
+    console.log(
+        `── (Da) DER REGEN AUF DEM DACH: ${da.je.klaenge} Regenklänge an ${da.je.deckungen} Deckungen · r min ${da.je.rMin == null ? "—" : da.je.rMin.toFixed(3)} (Soll ≥ ${DA_R_SOLL}) · Welt ${JSON.stringify(da.je.welt)}`
+    );
+    let fehl = [];
+    if (SELBSTTEST) {
+        console.log("\n── SELBST-TEST (Mk)");
+        for (const [mut, re, was] of [
+            ["duck", /^Mk Duck 13\.27 dB/, "S24: der Duck 13,27 dB"],
+            ["stumm", /^Mk Menge stumm/, "S25: die Menge stumm"],
+            ["duckt", /^Mk die Menge duckt/, "S26: die Menge duckt die Musik"],
+            ["lombard", /^Mk Lombard aus/, "S27: Lombard aus"],
+            ["satzlos", /^Mk Rede ohne Satz/, "S29: die Rede spricht Vokale ohne Satz"],
+            ["fremd", /^Mk Satz ≠ Wirt/, "S30: die Rede spricht einen fremden Satz"],
+            ["handlungslos", /^Mk Satz ↔ Handlung/, "S31: der Satz vergisst seinen Akt"],
+        ]) {
+            const u = marktUrteil(await lauf(mut, 8, 1));
+            const t = u.find((z) => re.test(z));
+            if (!t) fehl.push(`${was} bleibt unbemerkt (${u.join(" · ") || "GRÜN"})`);
+            else console.log(`   ${was} → ${t}`);
+        }
+        // S32: die Tafel trägt EINEN Stoff (jede Deckung wie Biber) — der Regen klingt auf jedem Dach gleich; S33: das Ohr liest kein
+        // Dach (`_dachAmOhr` → null, der Stand vor regen-dach) — beide → ROT beim Namen
+        for (const [mut, re, was] of [
+            ["ein-stoff", /^Da Kern: 1 Regenklänge/, "S32: ein Stoff für alle Dächer"],
+            ["taub", /^Da Welt: unter der Decke /, "S33: das Ohr ohne Dach"],
+        ]) {
+            const u = (await page.evaluate(dachSeite, { mut, rSoll: DA_R_SOLL })).rot;
+            const t = u.find((z) => re.test(z));
+            if (!t) fehl.push(`${was} bleibt unbemerkt (${u.join(" · ") || "GRÜN"})`);
+            else console.log(`   ${was} → ${t}`);
+        }
+        for (const t of fehl) console.log("   ❌ " + t);
+        if (!fehl.length) console.log("   ✅ S24–S27, S29–S33 nennen jeden Täter beim Namen");
+    }
+    console.log("");
+    if (rot.length) {
+        console.log(`❌ ROT — ${rot.length} Befund(e) am Markt:`);
+        for (const t of rot) console.log("   " + t);
+    } else console.log("✅ GRÜN — der Markt klingt aus seiner Menge");
+    return !rot.length && !fehl.length ? 0 : 1;
+}
+
 // DER ZENSUS (O · Z · G · H · S · K · E · L · W · A · P) an den Orten aus dem Gesetz.
 async function zensus(page, browser, ergebnis) {
     await page.evaluate(AUSGABE_INSTALL);
@@ -1641,7 +2556,7 @@ async function zensus(page, browser, ergebnis) {
     // Die Orte.
     let s0 = await syn();
     await kW("umstellen", MESS.x, MESS.z);
-    const orte = await kW("orte", MESS.x, MESS.z);
+    const orte = await kW("orte", MESS.x, MESS.z, Math.max(...Object.values(SZENEN).map((z) => z.weg || 0)));
     phasen.anreise = (await syn()) - s0;
     const daten = {};
     const offline = {};
@@ -1700,6 +2615,39 @@ async function zensus(page, browser, ergebnis) {
     rot.push(...ra.rot);
     console.log(
         `── (Ra) DER RAUM AM OHR: ${ra.proben.length - ra.rot.length}/${ra.proben.length} Proben GRÜN · ${ra.proben.join(" · ")}`
+    );
+    // (V) der Weg zum Ohr: Laufzeit über den Weg, Luft nach ISO 9613-1, kein Panner ohne Kopf
+    const wg = (ergebnis.weg = await page.evaluate(wegSeite, false));
+    rot.push(...wg.rot);
+    console.log(`── (V) DER WEG ZUM OHR: ${wg.proben.length - wg.rot.length}/${wg.proben.length} Proben GRÜN · ${wg.proben.join(" · ")}`);
+    // (Dn) der Donner aus dem Blitz: der Einsatz am Abgriff gegen d / c(T)
+    const dn = (ergebnis.donner = await page.evaluate(donnerSeite, false));
+    rot.push(...dn.rot);
+    console.log(`── (Dn) DER DONNER AUS DEM BLITZ: ${dn.je.length - dn.rot.length}/${dn.je.length} Einsätze ±2 % zu d/c(T) · Verhältnis ${Math.min(...dn.je)}…${Math.max(...dn.je)}`);
+    // (Db) der Blitz folgt dem Feld am Ort: der Anteil des Sturms im Kern und über den Leser des Donners in der Welt
+    const db = (ergebnis.blitz = await page.evaluate(blitzSeite, false));
+    rot.push(...db.rot);
+    console.log(
+        `── (Db) DER BLITZ FOLGT DEM FELD AM ORT: Kern ${db.je.kern} Anteile exakt · am Spieler Sturm ${db.je.hier[0]} / Sonne ${db.je.hier[1]} · 12 km je 45° (Sturm-Wort/Sonne) ${db.je.welt.map((w) => `${w[0]}° ${w[1]}/${w[2]}`).join(" · ")} · im Lee ${db.je.lee} von 8`
+    );
+    // (St) die Stimme aus dem Leib: Grundton und Formanten am Abgriff gegen Peterson & Barney 1952
+    const sm = (ergebnis.stimme = await page.evaluate(stimmSeite, { band: PB_BAND, leiber: PB_LEIB, mut: false }));
+    rot.push(...sm.rot);
+    console.log(
+        `── (St) DIE STIMME AUS DEM LEIB: ${sm.je.length * 4 - sm.rot.length}/${sm.je.length * 4} Werte ±15 % zu Peterson & Barney · Mittel ${sm.mittelPct} % · max ${sm.maxPct} % · Kind max ${Math.max(...sm.je.filter((z) => z.gruppe === "kind").flatMap((z) => z.abw))} %`
+    );
+    // (St) die Ränder des Leibs: der kleinste und der größte Erwachsene am weichen und harten Rand jedes Pols
+    const sRand = (ergebnis.stimmeRand = await page.evaluate(stimmSeite, { band: PB_RAND_BAND, leiber: PB_RAND, mut: false }));
+    rot.push(...sRand.rot);
+    const randMax = (g) => Math.max(...sRand.je.filter((z) => z.gruppe === g).flatMap((z) => z.abw));
+    console.log(
+        `── (St) DIE RÄNDER DES LEIBS: ${sRand.je.length * 4 - sRand.rot.length}/${sRand.je.length * 4} Werte ±15 % · max ${sRand.maxPct} % · ${Object.keys(PB_RAND).map((g) => `${g} ${randMax(g)} %`).join(" · ")}`
+    );
+    // (Sp) die Lautung der Rede: %V je Familie, der Gipfel je Frikativ
+    const sp = (ergebnis.rede = await page.evaluate(redeSeite, { mut: false, jongman: SP_JONGMAN }));
+    rot.push(...sp.rot);
+    console.log(
+        `── (Sp) DIE LAUTUNG DER REDE: %V ${sp.je.map((z) => `${z.R} ${z.pV}${z.pV >= SP_BAND[0] && z.pV <= SP_BAND[1] ? "" : " (außer Band)"}`).join(" · ")} — Band ${SP_BAND.join("–")} (Ramus et al. 1999) · Gipfel ${Object.entries(sp.mitte).map(([l, f]) => `${l} ${f}/${SP_JONGMAN[l]}`).join(" · ")} Hz`
     );
     Object.assign(ergebnis, { orte, daten, offline, kosten: kostenErg, lab, ereig, rot });
 
@@ -1856,13 +2804,31 @@ async function zensus(page, browser, ergebnis) {
         for (const q of ["tier", "glut"]) nennt(u15, new RegExp(`^Ra ${q} `), `S15: ${q} ohne Schatten des Kopfs`);
         const u17 = (await page.evaluate(raumSeite, orte.dorf, "laufzeit")).rot;
         for (const q of ["tier", "glut"]) nennt(u17, new RegExp(`^Ra ${q} `), `S17: ${q} ohne Laufzeit je Ohr`);
+        // S18: der Ruf startet sofort (die Laufzeit über den Weg fehlt); S19: die Leiter der Luft flach; S20: ein Panner im Weg
+        for (const [mut, re, was] of [
+            ["weg", /^Rw tier /, "S18: der Ruf ohne Laufzeit über den Weg"],
+            ["luft", /^Rl /, "S19: die Luft ohne Dämpfung der Höhen"],
+            ["panner", /^Rp /, "S20: ein StereoPanner im Weg"],
+        ])
+            nennt((await page.evaluate(wegSeite, mut)).rot, re, was);
+        // S22: der Donner startet sofort — der Einsatz ohne die Laufzeit über den Weg
+        nennt((await page.evaluate(donnerSeite, "sofort")).rot, /^Dn /, "S22: der Donner ohne Laufzeit");
+        nennt((await page.evaluate(blitzSeite, "wort-ueberall")).rot, /^Db 12 km /, "S23: das Wort gilt überall");
+        // S21: der Mann ohne Pubertät (Rachen und Kehle wie die Frau) — sein Grundton fällt beim Namen
+        nennt((await page.evaluate(stimmSeite, { band: PB_BAND, leiber: PB_LEIB, mut: "pubertaet" })).rot, /^St mann /, "S21: der Mann ohne Pubertät");
+        // S28: die Falte folgt der Höhe voll (das Gesetz bis stimme-leib-2) — der Grundton des kleinen Manns fällt beim Namen
+        nennt((await page.evaluate(stimmSeite, { band: PB_RAND_BAND, leiber: PB_RAND, mut: "hoehe" })).rot, /^St mannKlein \/\S+\/ f0 /, "S28: die Falte folgt der Höhe voll");
+        // S29: die Rede ohne An- und Abglied (die Stimme bis sprache#5: nur die Kerne) — jede Familie fällt beim Namen
+        const u29 = (await page.evaluate(redeSeite, { mut: "vokale", jongman: SP_JONGMAN })).rot;
+        nennt(u29, /^Sp mitteleuropa: %V /, "S29: die Rede ohne Konsonanten");
+        nennt(u29, /^Sp Gipfel: kein Frikativ/, "S29: die Rede ohne Reibung");
         // S16: die Untertitel aus — der Ton spielt, die Zeile schweigt: jedes klingende Ereignis und jede Stimme fallen beim Namen
         const e16 = await mitZwilling("_untertitelZeile", "zeileAus");
         const u16 = untertitelUrteil(e16, { wiese: await messeOrt(page, "wiese", orte.wiese, { ohneZeile: true }) }, []).rot;
         for (const re of [/^Ü treffer: klingt ohne/, /^Ü auftrag: klingt ohne/, /^Ü wiese\/\S+: klingt ohne/])
             nennt(u16, re, `S16: die Untertitel aus (${re})`);
         for (const t of fehl) console.log("   ❌ " + t);
-        if (!fehl.length) console.log("   ✅ S1–S17 nennen jeden Täter beim Namen");
+        if (!fehl.length) console.log("   ✅ S1–S23, S28 und S29 nennen jeden Täter beim Namen");
         selbstOk = !fehl.length;
         ergebnis.selbsttest = fehl;
     }
@@ -1884,14 +2850,14 @@ async function zensus(page, browser, ergebnis) {
     const browser = await starteBrowser({
         art: ECHT ? "echt" : "null",
         headless: !ECHT,
-        frist: 600000,
+        frist: FRIST,
         zusatz: ["--autoplay-policy=no-user-gesture-required"],
     });
     let exit = 1;
     const ergebnis = {};
     try {
         const page = await browser.newPage();
-        page.setDefaultTimeout(590000);
+        page.setDefaultTimeout(FRIST - 10000);
         if (!ECHT) await nullRenderer(page);
         // der Quellen-Abgriff kostet je Quelle einen Stapel — der Takt misst ohne ihn
         if (!TAKT) await page.evaluateOnNewDocument(quellenAbgriff);
@@ -1901,7 +2867,18 @@ async function zensus(page, browser, ergebnis) {
             ? takt(page, ergebnis)
             : GESEHEN
               ? gesehen(page, ergebnis)
-              : zensus(page, browser, ergebnis));
+              : MARKT
+                ? markt(page, ergebnis)
+                : zensus(page, browser, ergebnis).then(async (z) => {
+                      // der Markt auf einer FRISCHEN Seite: die Bühne des Zensus (ausgabe-aufnahme `buehne`) hält danach Tag,
+                      // Bild-Zeit und Wetter — auf ihr hörte die Wand eine erstarrte Menge (2 Sprecher in Rede statt 47)
+                      await page.close().catch(() => {});
+                      const p2 = await browser.newPage();
+                      p2.setDefaultTimeout(FRIST - 10000);
+                      await nullRenderer(p2);
+                      await warteAufWelt(p2, 180000, server);
+                      return (await markt(p2, ergebnis)) || z;
+                  }));
     } catch (e) {
         console.log("FEHLER:", e?.stack || e);
     } finally {

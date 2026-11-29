@@ -54,8 +54,10 @@ class AnazhRealm_wasser_hydro {
     // Ufer-Band (Strand, Schlick, Pfad, Höhen-Feuchte) ist das Maximum aus dem Band über `see` und dem Band über `fluss`
     // × `ufer` — stetig über die Krone, wo der Fluss-Spiegel endet (bis Welle L lasen die Bänder das Maximum der Spiegel:
     // an der Krone sprang der Bezug auf den Meeresspiegel, die Bank trug ein Rauten-Schachbrett).
+    // DIE GEZEIT (planet.wasser.gezeiten #1): der Bezug steht in RUHE (gelaende-core `uferSpiegel`: `wasserSpiegel` an der Lage der
+    // Stufe 0) — das Meer der Stunde trägt `wasserSpiegel` an der Lage selbst, der Körper liest es über `atlasSpiegel`.
     _waterLevelAt(x, z, aus) {
-        return globalThis.__gelaendeCore.wasserSpiegel(this._gelaende(), x, z, aus);
+        return globalThis.__gelaendeCore.uferSpiegel(this._gelaende(), x, z, aus);
     }
 
     // Wasser-Spiegel für die Voxel-Cell-Klassifikation (gelaende-core `atlasSpiegel`; ohne den Schatten der 3×3-Dilatation von
@@ -68,6 +70,13 @@ class AnazhRealm_wasser_hydro {
         return globalThis.__gelaendeCore.atlasSpiegel(this._gelaende(), x, z, terrainTopY, aus);
     }
 
+    // Der Spiegel des LANDS (gelaende-core `landSpiegel`: `atlasSpiegel` zum höchsten Hochwasser) — was bleibt, fragt die Welt
+    // zeitlos: ein Ort, ein Baum, ein Fundament stehen über der Springflut, nie auf dem Watt, das die Ebbe gerade freigibt. Leser: `_landAt` (das
+    // Gesetz im Land eines Werks) und der Wald (`waterYAt`, der Zwilling des Fadens `landWaterLevelAt`).
+    _landSpiegelAt(x, z, terrainTopY) {
+        return globalThis.__gelaendeCore.landSpiegel(this._gelaende(), x, z, terrainTopY);
+    }
+
     // DER PEGEL DER WELT (stoffe.K3-2, wetter.K3, gelaende-core `pegelTafel`): der Hub jedes Sees und Flusses über seinem
     // Ruhe-Spiegel je Höhe und Lag-Klasse seines Laufs — die Schmelze am Tag der Saison auf dem Feld dieser Naht (je Tag der Welt,
     // `pegelSchmelze`) und der Lauf des Regens zur Welt-Uhr (`pegelLauf`: die Faltung der Stempel des Regens, `_regenStempel`,
@@ -76,6 +85,11 @@ class AnazhRealm_wasser_hydro {
     // ist die Tafel, die die Welt trägt: der Spiegel des Kerns liest sie über die Lage (`L.pegel`) im Main und im Faden (`pegel`
     // im Stand), bit-gleich; `_pegelTakt` zieht sie nach — gerufen vom Takt der Saison, vom Takt der Nässe (`_naesseTakt`) und
     // je Sekunde der Welt-Uhr (`_pegelUhr`: der Bach fällt nach dem Regen, die Dürre senkt ihn, auch wenn das Wetter ruht).
+    // DER BRAND IM EINZUGSGEBIET (same.kopplung.stoerung#3, gelaende-core `pegelBrand`): jede Tat „brand“ (das Gedächtnis des
+    // Brands, es reist im Stand) ist eine verbrannte Zelle des Lebens, gewogen mit ihrer Asche (`_sukzession`: dieselbe Uhr, mit der
+    // Gras, Busch und Wald zurückkehren) — der Kern führt sie stromab durch das Netz (je Knoten der verbrannte Anteil b), der
+    // Regen der Brandfläche fließt nach ihrem kleinen Anfangsverlust ab (CN 95 gegen die Wiese CN 58, `ABFLUSS_CN`).
+    // Neu gerechnet, wenn sich die Taten oder eine Stufe ihrer Asche ändern, nie je Bild.
     _pegelTafel() {
         const K = globalThis.__gelaendeCore;
         const L = this._gelaende();
@@ -96,7 +110,20 @@ class AnazhRealm_wasser_hydro {
             c && c.tag === tag && c.feld === this._temperaturFeld && c.wl === L.waterLevel
                 ? c.schmelze
                 : K.pegelSchmelze(L, tag, (y, tr) => this._temperaturFeld(y, tr));
-        const tafel = c && c.schmelze === schmelze && c.q === q ? c.tafel : K.pegelTafel(L, schmelze, lauf);
+        const I = this._tatIndex();
+        const cs = AnazhRealm.LIFE_FIELD.cell;
+        const fl = [];
+        let bk = I.L ? 0 : -1;
+        for (const a of I.brand) {
+            const asche = this._sukzession(a).asche;
+            if (asche > 0) (fl.push([a.x, a.z, cs * cs * asche]), (bk += asche + a.x * 1e-3 + a.z * 1e-6));
+        }
+        const bKey = fl.length + ":" + bk;
+        const brand = c && c.bKey === bKey && c.bL === I.L ? c.brand : K.pegelBrand(L, fl);
+        const tafel =
+            c && c.schmelze === schmelze && c.q === q && c.brand === brand
+                ? c.tafel
+                : K.pegelTafel(L, schmelze, lauf, brand);
         this._pegelStand = {
             tag,
             feld: this._temperaturFeld,
@@ -110,6 +137,9 @@ class AnazhRealm_wasser_hydro {
             Z,
             lauf,
             q,
+            bKey,
+            bL: I.L,
+            brand,
             tafel,
         };
         return tafel;
@@ -191,7 +221,10 @@ class AnazhRealm_wasser_hydro {
             S.push(a, ra);
         }
         if (rampe) S.push(t1, r1);
-        if (S.length !== n0 || i < n0) this._regenGen = (this._regenGen | 0) + 1;
+        // die Marke des Regens (`_regenGen`, der Pegel liest sie) wechselt nur mit dem Weg der WELT (`state.regenStempel`): ein
+        // eigener Weg eines Lesers (`_regenVergangen`: die Vergangenheit des Pegels, der Sprung der Welt-Uhr) ist Rechnung, kein
+        // Wechsel des Wetters. Bis front-stoff kippte jeder Knoten eines solchen Wegs die Marke der Welt
+        if (S === st.regenStempel && (S.length !== n0 || i < n0)) this._regenGen = (this._regenGen | 0) + 1;
     }
 
     // DIE VERGANGENHEIT DES PEGELS (wetter.K3): eine Welt ohne Gedächtnis des Pegels (kein `pegelZustand` — die Geburt, ein Stand
@@ -209,21 +242,62 @@ class AnazhRealm_wasser_hydro {
         const st = this.state;
         if (st.pegelZustand) return;
         const K = globalThis.__gelaendeCore;
-        const [Z, normS, dauer] = [AnazhRealm.WETTER_ZUG_SEK, this._kalender().normS, AnazhRealm.WETTER_UEBERGANG_S];
-        // die Vergangenheit liegt in der Kalender-Zeit: das Raster der Züge läuft über die `fenster` Tage des Kalenders vor dem
-        // ersten Stempel (je Tag `normS` ÷ Zug Schritte, gleich bei jeder Tag-Länge — auch unter dem angehaltenen Tag der Bühne),
-        // das Wort und der Weg des Regens zur Welt-Uhr ihres Augenblicks (`_kalenderUhr`; am Standard-Tag die Kalender-Zeit selbst)
+        const normS = this._kalender().normS;
         const t0 = this._regenStempel()[0];
+        const S = this._regenVergangen(x, z, t0 - K.LAUF.fenster * normS, t0, []);
+        st.pegelZustand = K.pegelZustand(S, t0, normS, this._regenMittel(), null);
+    }
+
+    // DER REGEN, DEN DIE FRONT TRUG (wetter.K3, stoffe.K4): über das Fenster [k0, k1) der Kalender-Zeit am Ort (x, z) Zug für Zug
+    // derselbe Weg, den der Zug legt (`_wetterAmOrt`, `_regenWeg`, der Übergang des Gesetzes) — die Knoten in `S`. Die Vergangenheit
+    // liegt in der Kalender-Zeit: das Raster der Züge läuft über das Fenster des Kalenders (je Tag `normS` ÷ Zug Schritte, gleich
+    // bei jeder Tag-Länge — auch unter dem angehaltenen Tag der Bühne), das Wort und der Weg des Regens zur Welt-Uhr ihres
+    // Augenblicks (`_kalenderUhr`; am Standard-Tag die Kalender-Zeit selbst). Leser: die Vergangenheit des Pegels
+    // (`_pegelVergangenheit`) und die Nässe-Dosis eines Sprungs der Welt-Uhr (`_regenSprung`).
+    _regenVergangen(x, z, k0, k1, S) {
+        const [Z, dauer] = [AnazhRealm.WETTER_ZUG_SEK, AnazhRealm.WETTER_UEBERGANG_S];
         const U = (k) => this._kalenderUhr(k * Z);
-        const S = [];
         let von = null;
-        for (let k = Math.floor((t0 - K.LAUF.fenster * normS) / Z); k * Z < t0; k++) {
+        for (let k = Math.floor(k0 / Z); k * Z < k1; k++) {
             if (von === null) von = this._wetterAmOrt(x, z, U(k - 1));
             const nach = this._wetterAmOrt(x, z, U(k));
             this._regenWeg(von, nach, U(k), von === nach ? 0 : dauer, -Infinity, S);
             von = nach;
         }
-        st.pegelZustand = K.pegelZustand(S, t0, normS, this._regenMittel(), null);
+        return S;
+    }
+
+    // DIE REGEN-TAGE EINES SPRUNGS DER WELT-UHR von `u0` nach `u1` (stoffe.K4, die Nässe-Dosis der Werke, `_naesseTakt`): der Regen
+    // der Front über die gesprungenen Tage — die letzten `LAUF.fenster` Tage Zug für Zug (`_regenVergangen`, ihr Integral
+    // `_regenTage`), davor das Mittel des Klimas (`_regenMittel`; die Regel des Pegels: das Fenster genau, davor das Klima). Bis
+    // front-stoff trug ein Sprung das Wort seines Augenblicks über alle Tage (der Regen ruhte: kein Tropfen; es regnete: jeder Tag
+    // ein voller Regen-Tag) — die Welt-Uhr der Station sprang um 30 Tage im Sonnenschein, die Werke alterten trocken, Moos und
+    // Algen der Nord- und der Wetterseite wuchsen nie (same.gedaechtnis.alter#1: Seiten Δ 0,0021–0,0027).
+    _regenSprung(u0, u1) {
+        const normS = this._kalender().normS;
+        const [k0, k1] = [this._kalenderZeit(u0), this._kalenderZeit(u1)];
+        if (!(k1 > k0)) return 0;
+        const ab = Math.max(k0, k1 - globalThis.__gelaendeCore.LAUF.fenster * normS);
+        // AM ORT DES KLIMAS (`_regenMittel`, die Welt-Mitte): die Dosis ist EINE Zahl der Welt (`nassTage`, reist im Stand) — sie folgt
+        // aus Saat und Welt-Uhr, nie aus dem Ort des einen Spielers (M1 Adresse, M6 eine Quelle). Bis hier rechnete jede Seite am
+        // Ort ihres Spielers (500 m Ost 10,37, Süd 12,46 Regen-Tage je 30 d): zwei Seiten, zwei Dosen
+        const S = this._regenVergangen(0, 0, ab, k1, []);
+        return AnazhRealm._regenTage(S, ab, k1, normS) + ((ab - k0) / normS) * this._regenMittel();
+    }
+
+    // DIE REGEN-TAGE EINES WEGS `S` (die Knoten [t, r, …] in Kalender-Zeit, `_regenWeg`) über [a, b): das Integral seines Regens —
+    // linear zwischen zwei Knoten, nach dem letzten gehalten (vor dem ersten: nichts) — in Tagen des Kalenders (`normS`)
+    static _regenTage(S, a, b, normS) {
+        let s = 0;
+        for (let i = 0; i + 1 < S.length; i += 2) {
+            const [t0, r0] = [S[i], S[i + 1]];
+            const [t1, r1] = i + 3 < S.length ? [S[i + 2], S[i + 3]] : [Infinity, r0];
+            const [lo, hi] = [Math.max(a, t0), Math.min(b, t1)];
+            if (!(hi > lo)) continue;
+            const r = (t) => (t1 === Infinity ? r0 : r0 + ((r1 - r0) * (t - t0)) / (t1 - t0));
+            s += ((r(lo) + r(hi)) / 2) * (hi - lo);
+        }
+        return s / normS;
     }
 
     // DER ZUSTAND DES PEGELS ZUR WELT-UHR (speicher.K3, gelaende-core `pegelZustand`, reist im Stand als `pegelZustand`): die Stempel
@@ -246,15 +320,22 @@ class AnazhRealm_wasser_hydro {
 
     // DAS MITTEL DES KLIMAS (wetter.K3, der Grund des Pegels): der Regen der Front (`_wetterAmOrt`, das Wort der Welt über ihre
     // Wetter-Tafel, sein Feld `WEATHER_FIELD`) über `REGEN_KLIMA_ZUEGE` Züge der Welt-Uhr — eine Zahl je Welt (Saat und Gesetz).
+    // Aus denselben Zügen das Mittel des abfließenden Regens (`abfluss`, gelaende-core `pegelKlima`): der Fluss führt im Mittel,
+    // was sein Klima abfließen lässt — die Lage trägt es (`abflussMittel`), der Lauf bezieht den Hub darauf.
     _regenMittel() {
         const wm = this.state.worldMeta || null;
         const c = this._regenKlima;
         if (c && c.wm === wm) return c.mittel;
         let s = 0;
-        const N = AnazhRealm.REGEN_KLIMA_ZUEGE;
-        for (let k = 0; k < N; k++)
-            s += AnazhRealm.WEATHER_FIELD[this._wetterAmOrt(0, 0, k * AnazhRealm.WETTER_ZUG_SEK)].rain;
-        this._regenKlima = { wm, mittel: s / N };
+        const [N, Z] = [AnazhRealm.REGEN_KLIMA_ZUEGE, AnazhRealm.WETTER_ZUG_SEK];
+        const S = [];
+        for (let k = 0; k < N; k++) {
+            const r = AnazhRealm.WEATHER_FIELD[this._wetterAmOrt(0, 0, k * Z)].rain;
+            s += r;
+            S.push(k * Z, r, (k + 1) * Z, r);
+        }
+        const abfluss = globalThis.__gelaendeCore.pegelKlima(S, this._kalender().normS);
+        this._regenKlima = { wm, mittel: s / N, abfluss };
         return s / N;
     }
 
@@ -268,19 +349,98 @@ class AnazhRealm_wasser_hydro {
     }
 
     // Die Marke des Pegels am Chunk (cx, cz) — sein Platten-Schlüssel und die Probe seines Auftrags: der Hub der Tafel T in jeder
-    // Lag-Klasse, deren Wasser den Chunk erreicht (gelaende-core `pegelKlassen`, je Chunk und Region gemerkt), über den Höhen, die
-    // sein Wasser tragen kann (die Makro-Höhe seiner Mitte ± PEGEL_RAND_M); "" wo nichts steigt oder fällt und wo kein Lauf und kein
-    // See den Chunk erreicht (der Schlüssel bleibt).
+    // Lag-Klasse, deren Wasser den Chunk erreicht (gelaende-core `pegelKlassen`, je Chunk und Region gemerkt), über den Höhen, an
+    // denen sein Wasser den Hub liest (`band` der Klassen: die Spiegel seiner Segmente, die Höhen seiner Seen — über der Krone steigt
+    // jede Reihe der Tafel in eigenen Stufen, eine Marke über Höhen ohne Wasser fiele mit jeder); "" wo nichts steigt oder fällt und
+    // wo kein Lauf und kein See den Chunk erreicht (der Schlüssel bleibt).
+    // DIE GEZEIT TRÄGT DIESELBE MARKE (planet.wasser.gezeiten): ein Chunk am Meer trägt die Stufe des Meers (`g` + k), ein Chunk
+    // im Watt, sobald die Flut seine niedrigste Schwelle erreicht — der Platten-Schlüssel hält je Stufe die Bytes ihres Spiegels,
+    // ein Auftrag, unter dem die Stufe wechselte, verfällt, und der Takt baut genau die Chunks, deren Stufe wechselt.
     _pegelMarke(cx, cz) {
-        return this._pegelMarkeVon(this._pegelGilt(), cx, cz);
+        return this._pegelMarkeVon(this._pegelGilt(), cx, cz) + this._gezeitMarke(this._gezeitGilt(), cx, cz);
+    }
+    // DIE GEZEIT DES MEERS (planet.wasser.gezeiten #1/#2, gelaende-core `GEZEIT`): der Träger { stunde, k } zur Welt-Uhr — die
+    // Stunde der Gezeit (`_gezeitStunde`), k die Stufe des Hubs. Der Träger wechselt nur mit der Stufe (`_pegelTakt`: je Sekunde
+    // der Welt-Uhr gefragt); die Lage liest ihn (`_gelaende().gezeit`), der Faden bekommt ihn im Stand.
+    _gezeitStand() {
+        const t = this._gezeitStunde();
+        const alt = this._gezeitTraeger;
+        if (alt && alt.k === globalThis.__gelaendeCore.gezeitStufe(t)) return alt;
+        return globalThis.__gelaendeCore.gezeitStand(t);
+    }
+    // DIE STUNDE DER GEZEIT: die Kalender-Zeit (`_kalenderZeit`: die Welt-Uhr, sie reist mit dem Stand, geht nie zurück, stetig
+    // über den Regler der Tag-Länge) in Stunden des Kalenders seit der Welt-Uhr 0 — jede Geburt beginnt im Mittel (η = 0, byte-
+    // gleich wie vor der Gezeit), auch ein Stand von vor dem Schnitt (sein Null-Punkt `tagNull` eicht den Tag der Prozesse auf den
+    // Tag der Sicht, die Prüfbühne bootete so zur Stunde 12, +0,30 m an ihrer Furt). Die Uhr des Spielers bewegt kein Meer.
+    // Leser: `_gezeitStand` und die Linse (gate:worker-dichte --gezeit).
+    _gezeitStunde() {
+        const K = this._kalender();
+        return (K.tagStunden * this._kalenderZeit()) / K.normS;
+    }
+    _gezeitGilt() {
+        if (this._gezeitTraeger === undefined) this._gezeitTraeger = this._gezeitStand();
+        return this._gezeitTraeger;
+    }
+    // DER HUB, DEN DAS MEER JETZT TRÄGT (planet.wasser.gezeiten #1): der Hub der Stufe des Trägers — EIN Wert für Bild und Körper.
+    // Das gezeichnete Sheet legt sein Meer in die Ruhe-Höhe (`_computeWaterSheetData`, Gewicht `aMeer`); der Wasser-Stoff hebt es
+    // um diesen Hub (Uniform `gezeit`, `_ensureHydroSurfaceMaterial`, geschrieben im `_pegelTakt`), der Körper ebenso
+    // (`_wasserBildAt` → `_wasserNetzHoehe`). Das Sheet einer anderen Stufe steht damit am Schirm und im Körper auf der Stufe der Uhr.
+    _gezeitHubBild() {
+        return globalThis.__gelaendeCore.gezeitHubStufe(this._gezeitGilt().k);
+    }
+    // Die Marke der Gezeit am Chunk (cx, cz) unter dem Träger g: "" ohne Meer und ohne geflutetes Watt in seinem Fuß (die
+    // Hydro-Zellen unter ihm samt Rand, je Chunk und Region gemerkt — `_gezeitOrt`), sonst die Stufe.
+    _gezeitMarke(g, cx, cz) {
+        if (!g) return "";
+        const o = this._gezeitOrt(cx, cz);
+        return o.meer || (o.watt > 0 && g.k >= o.watt) ? "g" + g.k : "";
+    }
+    _gezeitOrt(cx, cz) {
+        const K = globalThis.__gelaendeCore;
+        const L = this._gelaende();
+        const { span } = this._voxelChunkConfig();
+        const key = cx + "," + cz;
+        const [x0, z0, x1, z1] = [cx * span, cz * span, (cx + 1) * span, (cz + 1) * span];
+        const reg = [
+            [x0, z0],
+            [x1, z0],
+            [x0, z1],
+            [x1, z1],
+        ].map(([x, z]) => K.hydroRegion(L, x, z));
+        if (!this._gezeitOrte) this._gezeitOrte = new Map();
+        const o = this._gezeitOrte.get(key);
+        if (o && !o.reg.some((h, i) => h !== reg[i])) return o;
+        let meer = false;
+        let watt = 0;
+        for (const h of new Set(reg)) {
+            if (!h || !h.ready || !h.water) {
+                meer = true; // jenseits der Regionen ist das Meer der Default-Körper (`atlasSpiegel`)
+                continue;
+            }
+            const c = h.cell;
+            const i0 = Math.max(0, Math.floor((x0 - h.originX) / c) - 1);
+            const i1 = Math.min(h.dim - 1, Math.floor((x1 - h.originX) / c) + 1);
+            const j0 = Math.max(0, Math.floor((z0 - h.originZ) / c) - 1);
+            const j1 = Math.min(h.dim - 1, Math.floor((z1 - h.originZ) / c) + 1);
+            if (i0 > i1 || j0 > j1) continue;
+            for (let j = j0; j <= j1; j++)
+                for (let i = i0; i <= i1; i++) {
+                    const idx = i + j * h.dim;
+                    if (h.water.waterKind[idx] === 1) meer = true;
+                    const w = h.water.wattK ? h.water.wattK[idx] : 0;
+                    if (w > 0 && (watt === 0 || w < watt)) watt = w;
+                }
+        }
+        const neu = { reg, meer, watt };
+        this._gezeitOrte.set(key, neu);
+        return neu;
     }
     _pegelMarkeVon(T, cx, cz) {
         if (!T) return "";
-        // DIE MERKER TRAGEN DEN STAND DES ERDBAUS (w28-mp-boden): die Höhe der Chunk-Mitte liest das Gelände SAMT Erdbau der Orte
-        // (`_terrainMacroSurfaceY`) — legt ein Ort seinen Erdbau, fallen Marke und Ort (bis dahin hielt die Seite, die vorher
-        // fragte, die alte Höhe, bis ihre Hydro-Region wechselte)
+        // DIE MERKER TRAGEN DEN STAND DES ERDBAUS (w28-mp-boden): legt ein Ort seinen Erdbau, fallen Marke und Ort (die Region
+        // seines Bodens baut neu)
         const erd = this._erdbauStand | 0;
-        if (this._pegelMarkenErd !== erd) [this._pegelMarken, this._pegelMarkenErd] = [null, erd];
+        if (this._pegelMarkenErd !== erd) [this._pegelMarken, this._pegelAue, this._pegelMarkenErd] = [null, null, erd];
         if (!this._pegelMarken) this._pegelMarken = new WeakMap();
         let je = this._pegelMarken.get(T);
         if (!je) this._pegelMarken.set(T, (je = new Map()));
@@ -298,23 +458,43 @@ class AnazhRealm_wasser_hydro {
         ].map(([x, z]) => K.hydroRegion(L, x, z));
         if (!this._pegelOrte) this._pegelOrte = new Map();
         let o = this._pegelOrte.get(key);
-        if (!o || o.erd !== erd || o.reg.some((h, i) => h !== reg[i])) {
-            const y = this._terrainMacroSurfaceY((cx + 0.5) * span, (cz + 0.5) * span, false);
-            this._pegelOrte.set(key, (o = { reg, erd, y, klassen: K.pegelKlassen(L, x0, z0, x1, z1) }));
-        }
-        const R = AnazhRealm.PEGEL_RAND_M;
+        if (!o || o.erd !== erd || o.reg.some((h, i) => h !== reg[i]))
+            this._pegelOrte.set(key, (o = { reg, erd, klassen: K.pegelKlassen(L, x0, z0, x1, z1) }));
+        // die Reihen der Tafel, zwischen denen der Hub am Band [unten, oben] liest (`pegelHub` mischt die zwei Nachbarn)
         const n = T.a.length;
-        const i0 = Math.max(0, Math.floor((o.y - R - T.y0) / T.dy));
-        const i1 = Math.min(n - 1, Math.ceil((o.y + R - T.y0) / T.dy));
+        const reihen = (b) => [
+            Math.max(0, Math.min(n - 1, Math.floor((b[0] - T.y0) / T.dy))),
+            Math.max(0, Math.min(n - 1, Math.ceil((b[1] - T.y0) / T.dy))),
+        ];
         const P = { pegel: T };
-        let h = 0;
-        for (const j of o.klassen)
+        let [h, aue] = [0, false];
+        for (const j of o.klassen) {
+            const [i0, i1] = reihen(o.klassen.band.get(j));
             for (let i = i0; i <= i1; i++) {
                 const v = K.pegelHub(P, T.y0 + i * T.dy, j);
                 if (v !== 0) h = (Math.imul(h ^ (i + 512 * j), 31) + Math.round(v * 100)) | 0;
+                if (v > T.krone) aue = true;
             }
+        }
+        // der Brand im Einzugsgebiet (`pegelBrand`): ein Segment, dessen Knoten brennt, trägt seine eigene Reihe
+        if (T.brand)
+            for (const [j, kn] of o.klassen.knoten)
+                if (T.brand.has(kn)) {
+                    const [i0, i1] = reihen(o.klassen.band.get(j + "|" + kn));
+                    for (let i = i0; i <= i1; i++) {
+                        const v = K.pegelHub(P, T.y0 + i * T.dy, j, kn);
+                        h = (Math.imul(h ^ (i + 512 * j + 7), 31) + Math.round(v * 100)) | 0;
+                        if (v > T.krone) aue = true;
+                    }
+                }
         const marke = h ? (h >>> 0).toString(36) : "";
         je.set(key, marke);
+        // die Flut erreicht den Chunk (ein Hub an seinem Wasser über der Krone): auch der trockene baut neu (`_pegelTakt`)
+        if (aue) {
+            if (!this._pegelAue) this._pegelAue = new WeakMap();
+            if (!this._pegelAue.has(T)) this._pegelAue.set(T, new Set());
+            this._pegelAue.get(T).add(key);
+        }
         return marke;
     }
 
@@ -322,23 +502,40 @@ class AnazhRealm_wasser_hydro {
     // die neue Tafel — der Faden bekommt sie als Änderung (`_voxelZustandPost`), neu gebaut werden genau die gezeichneten Chunks mit
     // Wasser, deren Marke wechselt (ihr Lauf, ihr See, ihre Höhen), und die Netze im Vorrat mit Wasser und gewechselter Marke
     // fallen. Es kostet, was der Hub überstreicht (Gebot 7): kein Chunk ohne Wasser, kein Wasser eines anderen Laufs.
+    // DIE GEZEIT GEHT DENSELBEN TAKT (planet.wasser.gezeiten): wechselt die Stufe des Meers, trägt die Welt den neuen Träger (der
+    // Faden bekommt ihn als Änderung), neu gebaut werden die gezeichneten Chunks, deren Marke der Gezeit wechselt — Meer und
+    // geflutetes Watt, mit oder ohne Wasser (das Watt bekommt es) —, und das Fern-Wasser baut neu (sein Stempel trägt den Träger).
     _pegelTakt() {
         const alt = this._pegelTafelGilt;
         if (alt === undefined) return;
         const neu = this._pegelTafel();
-        if (neu === alt) return;
+        const gAlt = this._gezeitTraeger;
+        const gNeu = gAlt === undefined ? undefined : this._gezeitStand();
+        if (neu === alt && gNeu === gAlt) return;
         this._pegelTafelGilt = neu;
-        this._voxelZustandPost({ type: "state-update", delta: { pegel: neu } });
+        this._gezeitTraeger = gNeu;
+        const delta = {};
+        if (neu !== alt) delta.pegel = neu;
+        if (gNeu !== gAlt) delta.gezeit = gNeu;
+        this._voxelZustandPost({ type: "state-update", delta });
         const st = this.state;
+        if (gNeu !== gAlt && st.hydroSurfaceUniforms && st.hydroSurfaceUniforms.gezeit)
+            st.hydroSurfaceUniforms.gezeit.value = this._gezeitHubBild();
         const WATER = AnazhRealm.CELL_STATE.WATER;
-        // trägt der Eintrag `e` (ein gezeichneter Chunk, ein Netz im Vorrat) Wasser, und wechselt die Marke seines Chunks?
+        // trägt der Eintrag `e` (ein gezeichneter Chunk, ein Netz im Vorrat) Wasser, und wechselt die Marke seines Chunks? Die Marke
+        // der Gezeit trifft jeden Chunk, dessen Stufe wechselt — auch den trockenen im Watt, den die Flut erreicht.
         const trifft = (e, key) => {
-            const w = e && e.waterCells;
+            if (!e) return false;
+            const [cx, cz] = key.split(",").map(Number);
+            if (gNeu !== gAlt && this._gezeitMarke(gAlt, cx, cz) !== this._gezeitMarke(gNeu, cx, cz)) return true;
+            if (neu === alt) return false;
+            const w = e.waterCells;
             if (!w || !w.length) return false;
             if (e._nass === undefined) e._nass = w.includes(WATER);
-            if (!e._nass) return false;
-            const [cx, cz] = key.split(",").map(Number);
-            return this._pegelMarkeVon(alt, cx, cz) !== this._pegelMarkeVon(neu, cx, cz);
+            const wechselt = this._pegelMarkeVon(alt, cx, cz) !== this._pegelMarkeVon(neu, cx, cz);
+            // die Flut tritt auf die Aue (`auenFlut`): den trockenen Chunk baut sie neu, wo ein Hub an seinem Wasser über der Krone steht
+            const flut = (T) => !!(T && T.flut && this._pegelAue && this._pegelAue.get(T)?.has(key));
+            return wechselt && (e._nass || flut(alt) || flut(neu));
         };
         if (st.voxelChunks && st.voxelChunks.size) {
             if (!st.dirtyVoxelChunks) st.dirtyVoxelChunks = new Set();
@@ -600,13 +797,67 @@ class AnazhRealm_wasser_hydro {
         return globalThis.__gelaendeCore.flussAm(this._gelaende(), x, z);
     }
 
-    // DIE ART DES WASSERS an (x, z) (w13-bach-klar) — der EINE Leser der Welt: das Gesetz des Kerns (gelaende-core
-    // `gewaesserArt`) über der Breite des Laufs an der Stelle (`_hydroRiverAt(...).breite`), sonst stehendes Wasser. Sie wählt
-    // den Körper des Wassers (`WASSER_GESETZ.koerper[art]`, die Trübung je Art: bach · see · fluss). Leser: das Medium der
-    // Kamera (`_applyDayNightToScene`). Bis dahin entschied der Leser selbst („im Kanal → fluss"): Sicht am Bach 1,1 m.
+    // DIE ART DES WASSERS an (x, z) (w13-bach-klar, unter-wasser) — der EINE Leser der Welt: das Gewässer der Hydrosphäre
+    // (gelaende-core `gewaesserAm`: der Lauf nach seiner Breite, sonst die Zelle — Meer, See). Leser: das Medium der Kamera
+    // (`_wasserMedium`), die Linsen. Bis w13-bach-klar entschied der Leser selbst („im Kanal → fluss"): Sicht am Bach 1,1 m; bis
+    // unter-wasser war jedes stehende Wasser „see" — der Körper des Sees zeichnete das Meer.
     _wasserArtAt(x, z) {
-        const rv = this._hydroRiverAt(x, z);
-        return globalThis.__gelaendeCore.gewaesserArt(rv ? rv.breite : 0);
+        return globalThis.__gelaendeCore.gewaesserAm(this._gelaende(), x, z).art;
+    }
+
+    // DAS MEDIUM DES WASSERS (unter-wasser) — der EINE Leser der Optik für den Blick unter und über dem Spiegel: das Gesetz der
+    // Gewässer (gelaende-core `gewaesserOptik`) über der Stoff-Zeile des Wassers (schmiede `STOFF_GESETZ.medium`, Süß- und
+    // Meerwasser) an den Kanälen des Bilds → { art, abfluss, a, b, bb, c, kd, ss } je Kanal. `x, z` liest das Gewässer an der
+    // Stelle (Art und Abfluss des Laufs: der Regen trübt den Bach), `art` allein den Typ bei mittlerem Abfluss (der Wasser-Stoff
+    // über dem Spiegel: seine Ecken kennen den Lauf nicht). Je Typ und Abfluss EIN Objekt (das Spektrum der Luft rechnet nur je
+    // Wechsel neu, `_dayNightApplyLuft`). Bis unter-wasser trug die Welt zwei Hand-Tafeln: unter dem Spiegel
+    // `WASSER_GESETZ.koerper` je Art (das Meer im Körper des Sees), darüber die Look-Zahl `wK` (für jedes Wasser dieselbe).
+    // DAS PLANKTON (karte2.leben.wasser.netz#2): stehendes Wasser trägt das Chlorophyll des EINEN Plankton-Gesetzes (gelaende-core
+    // `planktonTyp`) an der Breite der Welt (der Anker der Sonne, `_sonnenAnker`; vor ihm die Bühne wie die Sonne), der Phase des
+    // Jahrs (`seasonPhase`) und der Säule an (x, z) (Spiegel über dem Bett; `art` allein: die Säule des Typs) — der See blüht im
+    // Sommer, das Meer im Frühjahr; Bach und Fluss tragen keins. Je Klasse des Chlorophylls (2 %) EIN Objekt. Bis plankton-gesetz
+    // war die Trübe des Sees über vier Jahreszeiten dieselbe (1,061 1/m am Null-Renderer, 0,47 an der GTX 1060).
+    _wasserMedium(x, z, art) {
+        const K = globalThis.__gelaendeCore;
+        const g = art ? { art, abfluss: 1 } : K.gewaesserAm(this._gelaende(), x, z);
+        let chl = null;
+        if (K.planktonRef(g.art)) {
+            const A = this._sonnenAnker;
+            const breite = A ? A.breite : __weltLicht.BUEHNE_BAHN.breite;
+            const neigung = A ? A.koerper.neigungRad : 0;
+            const p = typeof this.state.seasonPhase === "number" ? this.state.seasonPhase : 0.375;
+            let saeule = 0;
+            if (!art) {
+                const bett = this._voxelSurfaceY(x, z);
+                saeule = this._koerperWasser(x, z, bett) - bett;
+            }
+            const roh = K.planktonTyp(
+                g.art,
+                breite,
+                neigung,
+                p,
+                saeule > 0.05 ? saeule : 0,
+                Math.abs(this.state.gravity)
+            );
+            chl = Math.exp(Math.round(Math.log(Math.max(roh, 1e-3)) / 0.02) * 0.02);
+        }
+        const memo = this._wasserMediumMemo || (this._wasserMediumMemo = new Map());
+        const key = g.art + ":" + g.abfluss + ":" + (chl === null ? "-" : chl.toFixed(4));
+        let m = memo.get(key);
+        if (!m) {
+            const SG = globalThis.__schmiedeCore.STOFF_GESETZ;
+            const o = K.gewaesserOptik(
+                g.art,
+                (salz) => SG.medium("wasser", salz),
+                SG.KANAL.map((l) => l * 1e9),
+                g.abfluss,
+                AnazhRealm.LUFT.kontrast,
+                chl
+            );
+            if (memo.size > 64) memo.clear();
+            memo.set(key, (m = Object.freeze(Object.assign({ art: g.art, abfluss: g.abfluss, chl }, o))));
+        }
+        return m;
     }
 
     // DER SPIEGEL QUER (Gegenprüfung 07.10., Runde 3): der Spiegel des nächsten Fluss-Segments an (x, z), auch jenseits der
@@ -692,8 +943,8 @@ class AnazhRealm_wasser_hydro {
     }
 
     // DAS EIS (stoffe.K3): die feste Phase der EINEN Wasser-Wahrheit — der Spiegel am Körper (`_koerperWasser` über jedem
-    // Grund) trägt als Fläche, wo das Bild tragendes Eis zeigt: über der Linie `voll` des Gesetzes (`_eisLinien`) an der
-    // Säule unter ihm (`_eisLinieBei`, dieselbe Deckung wie der Stoff, `_eisDeckung`; der Gefrierpunkt und die Trägheit aus den
+    // Grund) trägt als Fläche, wo das Gesetz tragendes Eis rechnet: die Dicke der Säule unter ihm (`_eisDickeAt`, `eisDicke`
+    // des Kerns ≥ `EIS.traegt`; die Linien `_eisLinien` sind nur die billigen Filter und die Deckung des Bilds, `_eisDeckung`; der Gefrierpunkt und die Trägheit aus den
     // Zeilen wasser und eis der Stoff-Tafel, stoffe.K1, `_wasserStoff`). Rückgabe: der Grund unter `y0` binnen
     // `maxDist` (wie `_fieldSurfaceBelow`; ohne `y0` von oben), sonst null. Kein zweites Wasser: dieselbe Fläche, die das Auge
     // sieht und durch die der Körper taucht, solange sie offen ist.
@@ -713,7 +964,29 @@ class AnazhRealm_wasser_hydro {
         // einem Spiegel, den er nie berührt.
         const g = Number.isFinite(grund) ? grund : this._voxelSurfaceY(x, z);
         if (!(g < spiegel)) return null;
-        return spiegel >= E.voll[3] || spiegel >= this._eisLinieBei(E.voll, spiegel - g) ? spiegel : null;
+        // DAS TRAG-URTEIL IST DIE DICKE DES GESETZES (spiegel-eis, planet.wasser.eis#2): über der Linie der tiefsten Säule trägt
+        // jedes Wasser; dazwischen urteilt die Dicke der EINEN Säule unter dem Körper (`_eisDickeAt`), nie die Linie zwischen
+        // zwei Knoten. Bis hier las der Körper die Linie in log-Tiefe interpoliert: am See 1816/−6168 (3,43 m) trug das Eis
+        // zwei Tage nach dem Gesetz (die Linie 1,74 m über der wahren am Tag 275, an 1,5 m Säule 2,03 m).
+        return spiegel >= E.voll[3] || this._eisDickeAt(spiegel, spiegel - g) >= globalThis.__gelaendeCore.EIS.traegt
+            ? spiegel
+            : null;
+    }
+
+    // DIE DICKE DES EISES über der Säule `tiefe` am Spiegel `y` (m): das Gesetz des Kerns (`eisDicke`) zur Stunde der Linien
+    // (`_eisLinien().saison`), auf dem Feld dieser Naht und dem Stoff der Welt — die EINE Dicke, die das Trag-Urteil (`_eisAt`)
+    // und die Linse lesen. Leser: `_eisAt`, gate:wasser-leben (N2 EIS), die Station planet.wasser.eis#2.
+    _eisDickeAt(y, tiefe) {
+        const K = globalThis.__gelaendeCore;
+        const E = this._eisLinien();
+        return K.eisDicke(
+            this._gelaende(),
+            y,
+            E.saison,
+            tiefe,
+            (tr) => this._temperaturFeld(y, tr),
+            this._wasserStoff()
+        );
     }
 
     // Die Linie (`_eisLinien`: je Knoten der Säule eine Höhe) an der Säule `tiefe` — logarithmisch zwischen den Knoten
@@ -920,6 +1193,177 @@ class AnazhRealm_wasser_hydro {
         }
         return boden !== null && Number.isFinite(boden) && boden < this._koerperWasser(x, z, boden) + marge;
     }
+
+    // DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): am Ufer eines Orts der Steg (fachwerk `stegfeld`,
+    // Felder auf festen Jochen) und an seinem Kopf das Boot (vehicle-core `boot`, sein Rumpf aus dem Wasser vor dem Steg). Beide
+    // lesen DIESELBE Welle: die Streichlänge des Wassers vor dem Ufer (`_anlegerStreich`) gibt Hs (vehicle-core `bootWelle`) —
+    // sie formt den Rumpf (ruhiger See: der Kahn; offene See: das Spitzboot) und hebt die Bahn des Stegs über den Spiegel. Der Steg
+    // reicht vom Ufer, bis das Wasser das Boot trägt (die Flachwasserzone, wo das Schilf steht); das Boot schwimmt am Spiegel, den
+    // der Fuß liest (`_koerperWasser`), je Takt gelesen (`_anlegerTakt`), mit dem Tiefgang seines Gesetzes (`bootRumpf` Tleer).
+
+    // DIE STREICHLÄNGE vor dem Ufer (m): je Strahl im Fächer ±`faecherRad` um die Richtung `u` hinaus, bis das Gelände des Gesetzes
+    // (`_terrainMacroSurfaceY`) trocken liegt (das EINE Urteil „ist hier Wasser", `_nassAt` über diesem Boden — nie der Bezug der
+    // Ufer-Bänder: der trägt den Meeresspiegel überall und den See 3×3 geweitet, die Welle liefe über trockenes Land) oder
+    // `streichM` endet — gemittelt nach cos θ (die effektive Streichlänge der Küsteningenieure, SPM 1977: der Wind trägt die
+    // Welle nur in seiner Richtung). Leser: `_anlegerOrt`.
+    _anlegerStreich(x0, z0, ux, uz) {
+        const A = AnazhRealm.ANLEGER;
+        let summe = 0,
+            gewicht = 0;
+        for (let k = -A.strahlen; k <= A.strahlen; k++) {
+            const th = (k / A.strahlen) * A.faecherRad,
+                [c, s] = [Math.cos(th), Math.sin(th)],
+                [rx, rz] = [ux * c - uz * s, uz * c + ux * s];
+            let d = A.streichSchrittM;
+            for (; d < A.streichM; d += A.streichSchrittM) {
+                const [x, z] = [x0 + rx * d, z0 + rz * d];
+                if (!this._nassAt(x, z, undefined, this._terrainMacroSurfaceY(x, z, false))) break;
+            }
+            summe += d * c;
+            gewicht += c;
+        }
+        return summe / gewicht;
+    }
+
+    // DER ORT DES ANLEGERS am Ufer bei (x0, z0): je Richtung (`ANLEGER.richtungen`) vom Ort hinaus das Ufer (der erste nasse Punkt
+    // binnen `sucheM`), von dort hinaus der Steg, bis die Säule das Boot mit `luftM` unter dem Kiel trägt (höchstens `stegMaxM`),
+    // längs neben seinem Kopf das Boot (die Säule an seiner Mitte trägt es) — die nächste Richtung gewinnt. Rückgabe
+    // { a, b, y, phi, hs, F, boot: { x, z, phi, grund, T, ov } } oder null (kein Wasser, kein tragender Platz).
+    _anlegerOrt(x0, z0) {
+        const A = AnazhRealm.ANLEGER;
+        const VC = globalThis.__vehicleCore;
+        const SG = AnazhRealm.Gesetz("fachwerk:STEG_GESETZ");
+        const saeule = (x, z) => {
+            const s = this._koerperWasser(x, z, -Infinity);
+            if (!(s > -Infinity)) return null;
+            const g = this._voxelSurfaceY(x, z);
+            return g !== null && Number.isFinite(g) && s > g ? { s, g } : null;
+        };
+        let best = null;
+        for (let k = 0; k < A.richtungen; k++) {
+            const [ux, uz] = [Math.cos((2 * Math.PI * k) / A.richtungen), Math.sin((2 * Math.PI * k) / A.richtungen)];
+            let d = 0;
+            while (d <= A.sucheM && !saeule(x0 + ux * d, z0 + uz * d)) d += A.schrittM;
+            if (d > A.sucheM || (best && d >= best.d)) continue;
+            const [ax, az] = [x0 + ux * (d - A.landM), z0 + uz * (d - A.landM)];
+            const F = this._anlegerStreich(ax, az, ux, uz);
+            const hs = VC.bootWelle(F);
+            const ov0 = { welle: hs, last: A.last };
+            const R = VC.bootRumpf(ov0);
+            const ov = F >= A.segelL * R.L ? Object.assign({ segel: 1 }, ov0) : ov0; // das Segel auf weitem Wasser
+            const traegt = (x, z) => {
+                const q = saeule(x, z);
+                return q && q.s - q.g >= R.Tleer + R.kiel + A.luftM ? q : null;
+            };
+            let L = SG.feldM;
+            while (L < A.stegMaxM && !traegt(ax + ux * L, az + uz * L)) L += SG.feldM;
+            const n = Math.round(L / SG.feldM);
+            const kopf = n * SG.feldM;
+            // das Boot liegt längs am Kopf des Stegs, sein Bug zum Wasser, quer um die halbe Bahn, den halben Rumpf und den Fender
+            const quer = SG.lichtM / 2 + 0.1 + R.B / 2 + A.fenderM;
+            const laengs = kopf - R.L / 2 - A.fenderM;
+            let boot = null;
+            for (const sg of [1, -1]) {
+                const [bx, bz] = [ax + ux * laengs - uz * quer * sg, az + uz * laengs + ux * quer * sg];
+                const q = traegt(bx, bz);
+                if (q) {
+                    boot = { x: bx, z: bz, phi: Math.atan2(-uz, ux), grund: q.g, T: R.Tleer, ov };
+                    break;
+                }
+            }
+            if (!boot) continue;
+            const q = saeule(ax + ux * kopf, az + uz * kopf) || saeule(ax + ux * d, az + uz * d);
+            if (!q) continue;
+            // die Bahn steht über dem Spiegel um die Welle vor ihr, mindestens um den kleinsten Freibord des Boots (dieselbe Hs)
+            const y = q.s + Math.max(VC.BOOT_GESETZ.fMin, hs);
+            best = {
+                d,
+                a: { x: ax, z: az, y },
+                b: { x: ax + ux * (kopf - 1e-3), z: az + uz * (kopf - 1e-3), y },
+                y,
+                phi: Math.atan2(-uz, ux),
+                hs,
+                F,
+                felder: n,
+                boot,
+            };
+        }
+        return best;
+    }
+
+    // DIE LAGE DES BOOTS (`position.y`, Basis + ½ wie `spawnArchitecture`): der Spiegel am Körper an seiner Mitte − sein Tiefgang;
+    // fällt das Wasser unter ihn, liegt er auf dem Grund. EINE Funktion des Spiegels, je Takt gelesen (`_anlegerTakt`) und von
+    // der Linse.
+    _anlegerLage(b) {
+        return Math.max(this._koerperWasser(b.x, b.z, -Infinity) - b.T, b.grund) + 0.5;
+    }
+
+    // DER ANLEGER LIEGT: am Ufer bei (x, z) die Felder des Stegs (`brueckenFelder` am Feld des Stegs) und das Boot als Werke der
+    // Welt aus dem Gesetz (je Schlüssel einmal je Sitzung, wie die Brücke); das Boot trägt seine Welle als Stempel (`studioOv`).
+    // Leser: das Erlebnis eines Orts (`_dorfErlebnis`), die Linse. Rückgabe { a, felder, boot } oder null.
+    _anlegerLegen(x, z, schluessel) {
+        const A = AnazhRealm.ANLEGER;
+        const M = this._anleger || (this._anleger = new Map());
+        if (M.has(schluessel)) return M.get(schluessel);
+        const bp = this.state.blueprints || {};
+        if (!bp[A.steg] || !bp[A.boot])
+            return this._wartetAufBauplan([A.steg, A.boot], () => this._anlegerLegen(x, z, schluessel));
+        M.set(schluessel, null);
+        const a = this._anlegerOrt(x, z);
+        if (!a) return null;
+        const same = this._rollGenome(schluessel, "anleger");
+        const SG = AnazhRealm.Gesetz("fachwerk:STEG_GESETZ");
+        const felder = AnazhRealm.Gesetz("fachwerk:brueckenFelder")(a.a, a.b, SG.feldM)
+            .map((f, i) =>
+                this.spawnArchitecture(
+                    A.steg,
+                    { x: f.x, y: f.y + 0.5, z: f.z },
+                    {
+                        seed: Math.floor(same.axis("steg:" + i) * 4294967296) >>> 0,
+                        rotationY: f.phi,
+                        silent: true,
+                        precise: true,
+                        ausGesetz: true,
+                    }
+                )
+            )
+            .filter(Boolean);
+        const boot = this.spawnArchitecture(
+            A.boot,
+            { x: a.boot.x, y: this._anlegerLage(a.boot), z: a.boot.z },
+            {
+                seed: Math.floor(same.axis("boot") * 4294967296) >>> 0,
+                rotationY: a.boot.phi,
+                silent: true,
+                precise: true,
+                ausGesetz: true,
+                studioOv: a.boot.ov,
+            }
+        );
+        const e = { a, felder, boot };
+        M.set(schluessel, e);
+        return e;
+    }
+
+    // DER TAKT DES ANLEGERS (im Sim-Schritt): je Anleger die Lage des Boots am Spiegel; weicht es um mehr als `ANLEGER.folgtM` ab,
+    // folgt es — Höhe, Hülle und Bild. Der Steg steht auf seinen Jochen. Ohne Anleger zahlt er einen Vergleich.
+    _anlegerTakt() {
+        if (!this._anleger || !this._anleger.size) return;
+        const eps = AnazhRealm.ANLEGER.folgtM;
+        for (const A of this._anleger.values()) {
+            const e = A && A.boot;
+            if (!e || !e.position) continue;
+            const y = this._anlegerLage(A.a.boot);
+            if (!(Math.abs(e.position.y - y) > eps)) continue;
+            e.position.y = y;
+            if (e.blockerAABBs) {
+                this._populateBlockerAABBs(e);
+                e._blockerStampAt = null;
+            }
+            if (e.mesh) e.mesh.position.y = y - 0.5;
+            else if (e.instanced) this._archInstanceUpdate.call(this, e);
+        }
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_wasser_hydro]);
 
@@ -932,9 +1376,31 @@ _stammZonen(AnazhRealm, [AnazhRealm_wasser_hydro]);
 AnazhRealm._flussTiefe = function (p) {
     return globalThis.__gelaendeCore.flussTiefe(AnazhRealm.HYDROSPHERE, p);
 };
-// DER RAND DER PEGEL-MARKE (`_pegelMarke`): so weit über und unter der Makro-Höhe seiner Mitte kann das Wasser eines Chunks stehen
-// (die Kante von 43,2 m an einem Hang, ein See über seinem Becken).
-AnazhRealm.PEGEL_RAND_M = 40;
 // DAS KLIMA DES REGENS (`_regenMittel`): so viele Züge der Front mittelt die Welt (die Wellen der Front kehren in 230–2 800 s der
 // Welt-Uhr wieder, 2 000 Züge sind 67 Stunden).
 AnazhRealm.REGEN_KLIMA_ZUEGE = 2000;
+// DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): die Baupläne von Steg und Boot (fachwerk `stegfeld`,
+// vehicle-core `boot`), die Suche nach dem Ufer (16 Richtungen, je 3 m bis 200 m vom Ort, der Steg liegt 1 m auf dem Ufer und
+// reicht höchstens 6 Felder hinaus), die Streichlänge (7 Strahlen im Fächer ±30°, je 50 m bis 10 km), die Luft unter dem Kiel
+// (0,15 m), der Fender zwischen Steg und Boot (0,25 m), die Last des Boots (zwei Sitzende, 160 kg) und die Schwelle, ab der das
+// Boot dem Spiegel folgt (5 mm — die Stufe des Pegels ist 1 cm, gelaende-core `PEGEL.stufe`). DAS SEGEL (same.physik.flug#3): reicht
+// die Streichlänge vor dem Steg `segelL` Bootslängen weit (Raum zum Kreuzen: je Schlag ein Vielfaches der Länge, ANNAHME), trägt das
+// Boot Mast, Spritsegel und Seitenschwerter (vehicle-core `bootSegel`) — auf dem Teich bleibt es das Ruderboot.
+AnazhRealm.ANLEGER = Object.freeze({
+    segelL: 20,
+    steg: "steg_stegfeld",
+    boot: "fahrzeug_boot",
+    richtungen: 16,
+    sucheM: 200,
+    schrittM: 3,
+    landM: 1,
+    stegMaxM: 22.2,
+    strahlen: 3,
+    faecherRad: Math.PI / 6,
+    streichM: 10000,
+    streichSchrittM: 50,
+    luftM: 0.15,
+    fenderM: 0.25,
+    last: 160,
+    folgtM: 0.005,
+});

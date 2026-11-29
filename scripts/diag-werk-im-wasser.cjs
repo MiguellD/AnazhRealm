@@ -22,7 +22,7 @@
 //       der Wald liest den Bezug nie als Wasser, kein Bau weckt den Automaten am Setz-Punkt, der Stempel läuft nie den ganzen
 //       Bestand, keine Wurzel sagt still ab, `natur_weicht` ist fort (die gefallenen Namen trägt gate:altlasten).
 //   K — DER KONSUM AM RUF: am Ort des Spielers ruft jeder Leser sein Gesetz — `_feuchteAt` den Bezug, der Wald
-//       `_atlasWaterLevelAt`, der Zell-Stempel `_blockerNahe`, Tempel und Bauplan `_werkOrtSuchen`, der Baum
+//       `_landSpiegelAt` (der Spiegel des Lands: `atlasSpiegel` zum höchsten Hochwasser, wie `_landAt`), der Zell-Stempel `_blockerNahe`, Tempel und Bauplan `_werkOrtSuchen`, der Baum
 //       `_setzErgebnis`, der losgelassene Wagen `_fahrTiefe`.
 //   F — DER WAGEN IM WASSER: der GT fährt im echten Sim-Schritt mit Vollgas aus 26 m Anlauf in 0,5–0,75 m Wasser (eine
 //       Furt um den Schau-Ort, gesucht). Soll: 1 s nach dem Eintauchen
@@ -75,6 +75,13 @@ const brueckeLage = (tiefe, x0, z0, ry, S) => {
         ? { wo: "liegt längs", tiefe: tM, punkte: `das Ufer quer ${quer} m, längs ${laengs} m` }
         : null;
 };
+// DIE LAGE EINES STEGFELDS IM WASSER (Z, rein — dieselbe Funktion in der Seite und im Selbsttest): der Steg des Anlegers steht nach
+// seinem Gesetz IM Wasser und läuft LÄNGS hinaus (fachwerk STEG_GESETZ: vom Ufer über den Schilfgürtel an das offene Wasser, zwei
+// Pfähle je Joch bis `pfahlM` unter die Bahn) — „Fundament im Wasser“ und „liegt längs“ sind bei ihm kein Befund (die Batterie am
+// 852e16aa nannte den Steg des Dorfs am Ufer als Täter: 0,80 m Wasser unter 49 von 49 Punkten). Befund ist allein das Wasser, das
+// tiefer steht, als sein Pfahl reicht — dieselbe Lesart wie am Joch der Brücke. `tiefeMax` = das tiefste Wasser unter seiner Hülle.
+const stegLage = (tiefeMax, S) =>
+    tiefeMax > S.pfahlM ? { wo: "steht tiefer als sein Pfahl,", tiefe: tiefeMax, punkte: `der Pfahl trägt ${S.pfahlM} m` } : null;
 const { messort } = require("./lib/welt-orte.cjs");
 
 const SCHWELLE = {
@@ -606,6 +613,9 @@ async function probe(A) {
     // Bis N1 suchte der Zensus an ihm die Box am Boden: „wandlaterne_dorf stand ohne Hülle".
     const FCw = globalThis.__fachwerkCore;
     const brueckeLage = (0, eval)("(" + A.brueckeLageSrc + ")");
+    const stegLage = (0, eval)("(" + A.stegLageSrc + ")");
+    // der Steg beim Namen seines Gesetzes (der Wirt: `ANLEGER.steg`; ein Stand ohne Anleger kennt keinen)
+    const STEG_TYP = (r.constructor.ANLEGER || {}).steg;
     const anDerWand = (e) => {
         const bp = st.blueprints && st.blueprints[e.type];
         const p =
@@ -689,6 +699,14 @@ async function probe(A) {
                         if (t > max) max = t;
                     }
             }
+            // DER STEG STEHT IM WASSER (fahrzeug-gattung, `stegLage`): sein Fundament im Wasser ist sein Gesetz — Befund ist das
+            // Wasser unter seiner Hülle, das tiefer steht, als sein Pfahl reicht (fachwerk STEG_GESETZ.pfahlM)
+            if (STEG_TYP && e.type === STEG_TYP) {
+                const lage = stegLage(max, { pfahlM: FCw.STEG_GESETZ.pfahlM });
+                if (lage && zensus.imWasser.length < 40)
+                    zensus.imWasser.push({ typ: e.type, id: e.id, x: e.position.x, z: e.position.z, ...lage, quelle: w.quelle });
+                continue;
+            }
             if (max > A.tiefeFundament && zensus.imWasser.length < 40)
                 zensus.imWasser.push({
                     typ: e.type,
@@ -753,13 +771,17 @@ async function probe(A) {
             satz.saetze.push({ spieler: [+PX.toFixed(1), +PZ.toFixed(1)], ms: +ms.toFixed(1), chat: zeile, haeuser });
         }
     };
-    // Strömen an einen Ort (Sync-Bau, Worker ausgehängt — wie die Wasser-Linse)
-    const stroemen = async (X, Z, nachlauf) => {
-        // die Kacheln des Orts aus dem Faden (der Haupt-Faden rechnet sie nie): für die Bestellung hängt er ein
+    // die Kacheln eines Orts aus dem Faden (der Haupt-Faden rechnet sie nie): für die Bestellung hängt er ein — eine Bestellung
+    // ohne Faden wartet auf seine Geburt (`_hydroBestellen` → `_hydroWarte`), und die Probe hat ihn ausgehängt
+    const kacheln = async (X, Z) => {
         const aus = st.voxelWorker;
         st.voxelWorker = faden;
         await __weltDa(() => !r._ensureHydroTilesAround(X, Z, 2048));
         st.voxelWorker = aus;
+    };
+    // Strömen an einen Ort (Sync-Bau, Worker ausgehängt — wie die Wasser-Linse)
+    const stroemen = async (X, Z, nachlauf) => {
+        await kacheln(X, Z);
         stelle(X, Z);
         let last = -1;
         let still = 0;
@@ -1043,6 +1065,11 @@ async function probe(A) {
         if (soll("zensus"))
             try {
                 zensus.quelle = "Dorf";
+                // DIE KACHELN DES DORFS (landmarken-geologie-3): seine Ort-Wahl fragt das Wasser ihrer Suche (`_ortWahlImFaden`),
+                // die Kacheln fern des Spielers räumt der Ring (w28-speicher-ring; die Ansaug-Probe steht am See, 5,5 km fern).
+                // Das Dorf am ersten Ufer −102/−845 (179 m vor der Kachel-Kante) wartete ewig auf eine Bestellung ohne Faden — bis
+                // hier trug das Ufer Feld-Glutbrunnen (main: Bauten 4 · 3 · 14), die Wahl fiel ans vierte (−209/−728, 296 m davor)
+                await kacheln(X, Z);
                 await r.spawnSettlement({ seed: 7, nH: 18, position: { x: X, y: r._voxelSurfaceY(X, Z), z: Z } });
                 zensus.quelle = "strom";
             } catch (e) {
@@ -1644,7 +1671,7 @@ async function probe(A) {
                             cz = Math.floor(Z / C) + j;
                         // die geborenen Darts der Zelle (w4-b-pflanzen: der Bestand urteilt über sie, sein Gedächtnis
                         // merkt sie) — gefragt ohne Gedächtnis, wie der Plan des Walds sie wirft
-                        wald = ruft(r, "_forestGeborene", "_atlasWaterLevelAt", [cx, cz, r._forestSeedInt(), true]) || wald;
+                        wald = ruft(r, "_forestGeborene", "_landSpiegelAt", [cx, cz, r._forestSeedInt(), true]) || wald;
                     }
                 const cfg = r._voxelChunkConfig(0);
                 const zellen = new Uint8Array(cfg.dim * cfg.dim * cfg.dimY);
@@ -1653,7 +1680,7 @@ async function probe(A) {
                 const oy = (st.terrainBaseHeight || 0) - cfg.floorDrop;
                 const K = {
                     "_feuchteAt → _waterLevelAt": ruft(r, "_feuchteAt", "_waterLevelAt", [X, Z, Y]),
-                    "_forestGeborene → _atlasWaterLevelAt": wald,
+                    "_forestGeborene → _landSpiegelAt": wald,
                     "_stampArchitectureSolidCellsInto → _blockerNahe": ruft(
                         r,
                         "_stampArchitectureSolidCellsInto",
@@ -2228,6 +2255,20 @@ function selbsttest() {
         flussLage,
         { fehler }
     );
+    // DER STEG (`stegLage`, rein): im flachen Wasser am Ufer steht er nach seinem Gesetz (kein Befund — die Lesart „Fundament im
+    // Wasser“ nannte ihn am 852e16aa als Täter), im Wasser über seinem Pfahl steht er zu tief. Wer die Schwelle des Fundaments
+    // an ihn legt, fällt am ersten Fall ROT; wer ihn ganz ausnimmt, am zweiten GRÜN — beide Fälle stehen hier.
+    taeterFaelle(
+        [
+            { name: "Z Steg im Flachwasser (0,80 m unter der ganzen Hülle)", z: 0.8 },
+            { name: "Z Steg tiefer als sein Pfahl (3,1 m Wasser)", z: 3.1, muss: /steht tiefer als sein Pfahl, 3\.10 m im Wasser \(der Pfahl trägt 2\.6 m\)/ },
+        ],
+        (tief) => {
+            const u = stegLage(tief, { pfahlM: 2.6 });
+            return u ? [`Z: steg_stegfeld ${u.wo} ${u.tiefe.toFixed(2)} m im Wasser (${u.punkte})`] : [];
+        },
+        { fehler }
+    );
     selbsttestEnde(fehler);
     process.exit(0);
 }
@@ -2413,6 +2454,7 @@ async function lauf() {
             aussteigTief: SCHWELLE.aussteigTiefMin, // A: so tief steht der Wagen mindestens beim Aussteigen (tiefste Stelle der Rampe)
             gitterR: 18,
             brueckeLageSrc: brueckeLage.toString(),
+            stegLageSrc: stegLage.toString(),
             brueckeSuchM: 40, // Z: so weit sucht ein nasses Brückenfeld sein Ufer (längs und quer zu seiner Achse)
             brueckeQuer: 0.5, // Z: liegt das Ufer quer näher als dieser Bruchteil des Wegs längs, liegt die Brücke im Wasser, statt es zu queren
             wandM: 0.6, // Z: so weit liegt die Hülle des tragenden Hauses höchstens von der Achse eines Werks an der Wand (armM 0,4 m)
