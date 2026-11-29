@@ -17586,10 +17586,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 213,
-    "heute": 29,
+    "heute": 28,
     "kern": 1,
     "kernDazu": 1,
-    "anteilHeute": 12.9,
+    "anteilHeute": 12.4,
     "anteilKern": 1
    },
    "perspektiven": [
@@ -19039,14 +19039,13 @@
        "richter": "Bildpaar zweier Planeten (roter/heller Stern): Vegetationsfarbe und Augenspektren unterscheiden sich gesetzmäßig, N = 20 Paare ≥ 0,8"
       }
      ],
-     "heute": 2,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Wolf findet Beute über Witterung; Gegenlauf in der alten Karte (§8.K4) — headless. — KARTE: 0 — dieselbe Messgröße wie erleben.sinne.geruch Sprosse 1 (R9), headless.",
      "alt": [],
      "heuteSprossen": [
-      1,
-      2
+      1
      ],
      "kernSprossen": []
     },
@@ -20100,11 +20099,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 168,
+  "heute": 167,
   "davonKopplungen": 33,
   "kern": 2,
   "kernDazu": 2,
-  "anteilHeute": 8.8,
+  "anteilHeute": 8.7,
   "anteilKern": 0.2,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20115,7 +20114,7 @@
   },
   "gliederLeitern": 9,
   "beide": 78,
-  "nachwache": 90
+  "nachwache": 89
  },
  "zusammengelegt": [
   {
