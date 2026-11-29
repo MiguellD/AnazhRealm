@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 29.11. 18:39 — heil-3 GELANDET (main da8e1e70, V18.546.472, 18:33) · heil-4 fährt · Karte 2: 167 von 1 718
+
+- **Landung:** Bündel heil-3 Kopf 1 0d9dfaa9 (Batterie 46269981032 Versuch 3: 21 von 21). Der erste Stempel 437bac46 stand am Zug („Probe-Tag ohne gate:studio-begehen“, mein Ruf trug vier freie Tore). Heilung ohne vierte Batterie: Ruf-Kopf 4a02eaab (Probe studio-begehen grün) → Puls-Kopf 0da2d229 → Stempel 693e1aba (18:12) → Zug z829 18:14 → GELANDET 18:33. Riegel ab jetzt: `A/wz/pflicht-waende.cjs` vor jedem Bündel-Schub (in `S/heil4/los.sh`).
+- **Bündel heil-4** (auf da8e1e70; `S/heil4/los.sh`, Log `S/heil4/los.log`, Kette fw5 stempelt `w28-buendel-heil-4`): heil-begegnung 1 238e5f57 · grossstadt-ferne 2 2b855ab8 · klee-stickstoff 3 f5d37561. Ruf: pruefbuehne-licht, weltbild-frost:echt, studio-begehen, webgl-probe.
+- **Draußen mit eigenem Rot:** jungtier 1 da95915d (V1-Pfad, Stand-Takt nahStreu; Bahn still seit 14:38) · seuche 2 01fdf9bd (Kreatur-Linse `schreck`: Schreck-Front 8,58 m/s gegen Soll 3–8, zwei Versuche gleich) → lokaler Macher „Seuche Kopf 3“ seit 18:41 im Baum buendel (Frist 75 min), eicht zugleich an Groks Band (Influenza R0 Ziel 1,8 statt 2,5; Schnupfen R0 1,16–2,04; Symptome Schnupfen 0,56).
+- **`begegnung` war DOCH ein Rennen** (17:11 falsch gemeldet, 18:36 in `alle.md` berichtigt); Wurzel: `_bewohnerPlatz` maß nur gegen die Strecke bis `voraus`; Heiler im Bündel heil-4.
+- **Station gesetzt:** karte2.erleben.kopplung.wahrnehmung#2 (pm e2713951, 18:35) — Akte bei OMEN zuerst bestellt (18:36). Stations-Kandidat fisch 2 (netz#3, rhythmen#3; Pose S3 am tiefsten Punkt): Wand läuft (`S/stn/fisch2.wand.log`), danach Vorab bei OMEN, dann setzen.
+- **Lokale Macher:** bewohner-sohle (Baum auge-main, seit 17:48) · Seuche Kopf 3 (Baum buendel).
+- **Geräte:** OMEN-Reihe: Akte wahrnehmung#2 → flucht-anschluss auf da8e1e70 → Stations-Diff stand#1 + spanne#1 → form#4. GTX 1050: grossstadt-ferne Kopf 3 (Kisten-Baum, Fenster; Stand 413 ms gegen 250 ms), meldete sich 18:40.
+- **Grok:** Auftrag 7/7b verbraucht (Post 18:37, vier Bänder in `cloud-post/baender/`), Auftrag 8 Schreck-Welle gestellt.
+- **Budget 18:14:** Woche 57 % · Fable 38 %.
+
 ### NACHTRAG 17:12 (29.11.) — heil-3 Versuch 2: 20 grün · 1 rot (nur `begegnung`) · Bündel heil-4 wächst auf dreizehn Köpfe · Seuche Kopf 2 bestellt · Karte 2 gebucht 167 von 1 718
 
 - **Budget 16:59:** Woche 54 % · Fable 36 % (seit 14:48 +2 / +1, ≈ 1 %/h); Kontext nach dem Schnitt 34 %.
