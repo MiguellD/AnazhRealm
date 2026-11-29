@@ -5658,7 +5658,7 @@
         // 187:991–997, doi:10.1164/rccm.201209-1686OC; 33 Erwachsene mit akutem Infekt der oberen Atemwege, Leicester Cough Monitor
         // über 24 h): 14,9 Stöße je Stunde (geometrisches Mittel am ersten Besuch) — `jeH`. Je Fenster `fensterS` ein Wurf aus dem
         // Samen des Kranken (Poisson der Rate), sein Beginn im Fenster aus demselben Samen; `dauerS` und die Pose des Stoßes (der
-        // Rumpf krümmt sich, der Kopf fällt vor) ANGENOMMEN
+        // Rumpf krümmt sich, der Kopf fällt vor) — Annahme, Band bestellt
         krank: Object.freeze({ pose: Object.freeze({ headX: 0.0436, kneeL: -0.0325, kneeR: -0.0325, armLX: -0.0262, armRX: -0.0262 }), tempo: -0.185, husten: Object.freeze({ jeH: 14.9, fensterS: 2, dauerS: 0.45, pose: Object.freeze({ spineX: 0.26, headX: 0.21 }) }) }), // prettier-ignore
         // DIE BÄNDER DES GANGS im fernen Satz (`leibSatzBand`): je Wort eines, das den Gang ändert, ein Band — der Gesunde, der Kranke
         baender: Object.freeze([null, "krank"]),
@@ -6581,7 +6581,9 @@
             var weg = W.absage[akt];
             if (regen && !drinnen && !posten && (weg == null || _tagZahl(same, "regen" + akt) < weg))
                 return { ort: heim, wo: "heim", akt: akt, drinnen: true };
-            if (krank && !posten && (o || heim) !== heim) return { ort: heim, wo: "heim", akt: "abend", drinnen: false };
+            // der Kranke ruht daheim — auch, wessen Werk im eigenen Haus steht (das Kind, das daheim hilft: bis seuche 2 stand es
+            // krank am Werk, „werk/werk/werk“ — gate:kreatur-takt seuche, einer von 254 Kranken der Spitze)
+            if (krank && !posten && o && (o !== heim || wo !== "heim")) return { ort: heim, wo: "heim", akt: "abend", drinnen: false };
             return { ort: o || heim, wo: o ? wo : "heim", akt: akt, drinnen: !!drinnen };
         };
         // (der Häusliche ohne Besuch außer Haus empfängt am Abend, drinnen — zuege `empfaengt`, `tagesBindung`)
@@ -6762,13 +6764,14 @@
     // latentT 2), Beschwerden 7–10 d (Heikkinen & Järvinen 2003, Lancet 361:51, doi:10.1016/S0140-6736(03)12162-9 — ansteckT 7:
     // so lange liegt er daheim). Reisende und Markt tragen ihn herein, über die Tage des Fensters verteilt (`einschleppT`); in der
     // Stadt trägt er sich über dieselben Kontakte weiter, doch seine Kette erlischt (R unter 1: die Stadt kennt die kreisenden
-    // Typen — Band und Anteil mit Symptomen ANGENOMMEN). Wie viele er hereinträgt, folgt aus dem Krankenstand, den er trägt
+    // Typen — Band und Anteil mit Symptomen: Annahme, Band bestellt). Wie viele er hereinträgt, folgt aus dem Krankenstand, den er trägt
     // (`krankAnteil`: die Kranken-Kassen der Friendly Societies, Neuseeland 1890 — 1,416 Krankheits-Wochen je Mitglied und Jahr,
     // 2,7 % der Zeit): je Fenster anteil · n · zyklusT ÷ (symptom · ansteckT ÷ (1 − R)) Indexfälle. Bis hier warf der Satz je
     // Woche aus dem Samen (LEBENSLAUF.krank): 43 von 1 357 lagen krank, und keiner hatte ihn von einem anderen.
     var SEUCHE_GESETZ = Object.freeze({
         zellM: 4,
         fruehAnteil: 0.1,
+        eichLaeufe: 5,
         erreger: Object.freeze({
             influenza: Object.freeze({ name: "Influenza", salz: 0, r0: Object.freeze([2, 3]), latentT: 2, ansteckT: 4, symptom: 0.669, einschleppung: 3, einschleppT: 0, zyklusT: 365, beginnT: 60, fensterT: 305 }), // prettier-ignore
             schnupfen: Object.freeze({ name: "Schnupfen", salz: 0x5c0f, r0: Object.freeze([0.6, 0.8]), latentT: 2, ansteckT: 7, symptom: 0.75, krankAnteil: 0.027, einschleppT: 30, zyklusT: 30, beginnT: 1, fensterT: 90 }), // prettier-ignore
@@ -6855,13 +6858,42 @@
             hi = 1;
         while (R(hi) < ziel && hi < 64) hi *= 2;
         for (var it = 0; it < 30; it++) (R((lo + hi) / 2) < ziel ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2));
-        var beta = (lo + hi) / 2;
-        var tag = [],
-            von = [];
-        for (i = 0; i < n; i++) (tag.push(-1), von.push(-1));
+        var beta0 = (lo + hi) / 2;
         var mit = [];
         for (i = 0; i < n; i++) if (K[i].geht.length || K[i].liegt.length) mit.push(i);
         if (!mit.length) return null;
+        // DIE EICHUNG AM BAUM (seuche 2): der Erwartungswert über die Stadt zählt jeden Kontakt als empfänglich — im Haus aber
+        // steckt der erste Kranke die Seinen an, ehe der zweite sie trifft: die Erschöpfung im Haushalt senkt die Folgefälle unter
+        // den Erwartungswert der Einzelnen (Ball, Mollison & Scalia-Tomba 1997, Ann Appl Probab 7:46 — „two levels of mixing“).
+        // Gemessen an stadt: β der Erwartung 2,5 trug R0 der frühen Fälle 1,96–2,01, am Rand des Bands. Darum eicht β am
+        // gemessenen Baum selbst: die Sekante auf R0 der frühen Fälle (höchstens `eichLaeufe` Läufe, β je Schritt höchstens ×4),
+        // bis R0 die Mitte auf ein Zehntel des Bands trifft; es gilt der Lauf, der ihr am nächsten liegt (an stadt-voll, Ausbruch
+        // −1 bis 2: R0 2,35–2,53 statt 1,96–2,01; der Schnupfen 0,67–0,72 statt 0,60–0,66)
+        var lauf = function (beta) {
+            return _seucheLauf(K, n, s0, ER, G, symptom, mit, einschleppung, beta);
+        };
+        var A = lauf(beta0),
+            best = A,
+            b = beta0,
+            vor = null;
+        for (var ei = 1; ei < SEUCHE_GESETZ.eichLaeufe && Math.abs(A.r0 - ziel) > (G.r0[1] - G.r0[0]) / 10; ei++) {
+            // die Sekante durch die zwei letzten Läufe, solange R0 mit β steigt; sonst (und im ersten Schritt) das Verhältnis
+            var nb = vor && A.r0 > vor.r0 && A.beta !== vor.beta ? A.beta + ((ziel - A.r0) * (A.beta - vor.beta)) / (A.r0 - vor.r0) : b * (ziel / Math.max(A.r0, ziel / 4)); // prettier-ignore
+            b = Math.min(64, Math.min(4 * b, Math.max(b / 4, nb)));
+            vor = A;
+            A = lauf(b);
+            if (Math.abs(A.r0 - ziel) < Math.abs(best.r0 - ziel)) best = A;
+        }
+        best.beta0 = beta0;
+        return best;
+    }
+    // EIN Lauf des Ausbruchs mit der Ansteckung β je Kontakt-Stunde (seucheAusbruch): die Indexfälle, die Tage, der Baum, R0 der
+    // frühen Fälle, das Wachstum und die Form
+    function _seucheLauf(K, n, s0, ER, G, symptom, mit, einschleppung, beta) {
+        var i, t;
+        var tag = [],
+            von = [];
+        for (i = 0; i < n; i++) (tag.push(-1), von.push(-1));
         // die Indexfälle: am Beginn (die Influenza) oder über die Tage `einschleppT` verteilt (der Schnupfen: Reisende und Markt)
         var index = [],
             letzt = 0;

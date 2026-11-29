@@ -1557,7 +1557,7 @@
             seufzer:  { silben: 1, vokale: ["A"], sek: [0.45, 0.6], pause: 0, f0: [1.0, 0.74], gipfel: 0, hauch: 0.5 },
             halten:   { silben: 1, vokale: ["A"], sek: [0.6, 0.6], pause: 0, f0: [1, 1], gipfel: 0, hauch: 0.03 },
             // der Stoß des Kranken (mensch.menge.seuche#1): EIN behauchter Laut, wann ihn sein Leib stößt (koerper `leibHustenAb`,
-            // 14,9 je Stunde nach Lee et al. 2013) — die Gestalt des Lauts (Dauer, Atem, Bogen) ANGENOMMEN
+            // 14,9 je Stunde nach Lee et al. 2013) — die Gestalt des Lauts (Dauer, Atem, Bogen): Annahme, Band bestellt
             husten:   { silben: 1, vokale: ["V"], sek: [0.3, 0.4], pause: 0, f0: [1.3, 0.9], gipfel: 0, hauch: 0.8 }
         },
         // der Tag spricht (koerper TAGES_GESETZ, `b.akt` des Bewohners): je Akt sein Laut und seine Rate je Minute; ein
