@@ -10,8 +10,9 @@
 //   (b) TÜR       die Absicht trägt die Tür selbst: `initP2PSync` setzte `p2p.enabled` nie, der close-Zweig und
 //                 `_p2pScheduleReconnect` planen den Rejoin nur bei `enabled` — ein nackter Aufruf, dessen erster Aufbau
 //                 scheitert (signaling-server aus), heilte nie. Probe: Server beim Aufbau 3 s aus, dann an; Rejoin
-//                 ≤ 31 s (Backoff-Deckel 30 s + Jitter). Täter, wenn ROT: der Rejoin liest eine Absicht, die die Tür
-//                 nie setzte.
+//                 ≤ 31 s (Backoff-Deckel 30 s + Jitter). Täter, wenn ROT, beim Namen: wer die Absicht nach der Tür fällte —
+//                 jede Schreibung von `p2p.enabled` mit ihrem Rufer, das Lesen der gemerkten Absicht (`p2pLoadPersisted`) und
+//                 der Tausch des Zustands (`_weltAmOrt` ersetzt `state` samt `p2p`) stehen in der Zeile.
 //   (c) GRABEN    das Chat-Graben reist: A tippt „voxel carve" und „voxel fill" im Gespräch, B trägt GENAU dieselben Edits —
 //                 geurteilt im Abdruck von (e) (Täter, wenn einer fehlt: `_chatTryVoxelDebugCommand` schnitzt direkt statt über
 //                 dslRun; wenn B mehr trägt: der Empfang wendet eine Akt-Nachricht mehrfach an).
@@ -457,6 +458,37 @@ function installiere(alteTuer) {
         ortGesehen: new Set(),
         inits: 0,
     });
+    // DER SCHREIBER DER ABSICHT ((b) beim Namen): die Tür setzt `p2p.enabled` (K04) — fällt die Absicht danach, nennt die Zeile, wer
+    // sie fällte: jede Schreibung mit ihrem Rufer, das Lesen der gemerkten Absicht, den Tausch des Zustands (der neue `p2p` trägt die
+    // Falle nicht mehr — darum der Vergleich mit `mp.zustand`)
+    mp.zustand = r.state;
+    mp.absicht = [];
+    const rufer = () =>
+        new Error().stack
+            .split(String.fromCharCode(10))
+            .slice(3, 6)
+            .map((z) => (z.match(/at ([^ (]+)/) || [])[1])
+            .filter((n) => n && !n.startsWith("pptr:"))
+            .join(" < ");
+    {
+        let an = r.state.p2p.enabled;
+        Object.defineProperty(r.state.p2p, "enabled", {
+            configurable: true,
+            enumerable: true,
+            get: () => an,
+            set(v) {
+                if (v !== an) mp.absicht.push(`${v ? "an" : "aus"} @${Math.round(performance.now())} ms von ${rufer()}`);
+                an = v;
+            },
+        });
+    }
+    for (const f of ["p2pLoadPersisted", "_weltAmOrt"]) {
+        const o = r[f];
+        r[f] = function (...a) {
+            mp.absicht.push(`${f} @${Math.round(performance.now())} ms`);
+            return o.apply(this, a);
+        };
+    }
     const neueTuer = r.initP2PSync;
     r.initP2PSync = function (...a) {
         mp.inits++;
@@ -556,6 +588,8 @@ function bericht(p) {
             ursprungBeispiel,
             inits,
             enabled: p2p.enabled === true,
+            absicht: __mp.absicht.slice(-4),
+            getauscht: r.state !== __mp.zustand,
             connected: p2p.connected === true,
             timer: !!p2p.reconnectTimer,
             knopf: t ? t.getAttribute("aria-pressed") : null,
@@ -645,15 +679,16 @@ hauptLauf(async () => {
             rejoinS !== null,
             rejoinS !== null
                 ? `Rejoin ${rejoinS.toFixed(1)} s nach Server-Start, Absicht ${vorTuer}→${nachTuer.enabled}`
-                : `kein Rejoin geplant (enabled=${nachTuer.enabled}) — Täter: _p2pScheduleReconnect / der close-Zweig lesen p2p.enabled, das initP2PSync nie setzt`
+                : `kein Rejoin (enabled=${nachTuer.enabled}) — Täter: ${nachTuer.getauscht ? "der Zustand wurde getauscht (`_weltAmOrt`: state samt p2p neu) · " : ""}die Absicht ${nachTuer.absicht.join(" · ") || "ohne Schreiber nach der Tür"}`
         );
         if (SELBSTTEST) {
             await browser.close();
-            const rot = rejoinS === null;
+            // die Linse nennt den Schreiber: die alte Tür fällt die Absicht im Rufer der Tür
+            const rot = rejoinS === null && nachTuer.absicht.some((z) => z.startsWith("aus"));
             console.log(
                 rot
-                    ? "SELBSTTEST OK: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT"
-                    : "SELBSTTEST ROT: die alte Tür blieb grün — die Probe sieht die Tür nicht"
+                    ? `SELBSTTEST OK: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT, beim Namen: ${nachTuer.absicht.join(" · ")}`
+                    : "SELBSTTEST ROT: die alte Tür blieb grün oder ohne Schreiber — die Probe sieht die Tür nicht"
             );
             process.exit(rot ? 0 : 1);
         }
