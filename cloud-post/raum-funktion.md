@@ -45,6 +45,11 @@ Laufweg — ein Kommentar mitten in der dims-Zeile schluckte `stairX0 · stairX1
 NaN. Die Linse nennt ihn jetzt beim Namen (W10 Schacht ohne Maß, Selbsttest „schacht“ → ROT); dims der Wohnhäuser 180 von 180 byte-gleich
 mit dem main, kein Schlüssel des main fehlt an einem der 309 Bauten.
 
+Bündel heil-2 (Lauf 46264819437, Kopf 291cfb36), die roten Glieder gegen Kopf 2 gelesen, keines aus diesem Diff: voll 3/18 Fahr-Linse
+(geerbt) · voll 7/18 Selbst-Test Hülle „greift 0×“ (die Mutanten zielen auf `fensterTeile`, das ein anderer Kopf des Bündels neu schnitt;
+an 3637b5e4 und am main stehen ihre Anker) · voll 9/18 Kreatur-Linse Teil 3 (Rennen laut alle.md) · voll 13/18 Gelaende-Linse (an
+3637b5e4 lokal GRÜN) · voll 14/18 Satz-Wand (lokal mit dem Kern des main und des Kopfs derselbe Protokoll-Timeout — Container).
+
 Station: Kandidat `cloud-post/raum-funktion-station/` (Blick entlang der Tür-Normale; 53 von 309 Slots weichen heute > 20° ab).
 
 Offen (mit Grund): das Urteil des Blind-Prüfers (Klasse P, Radeon) · der Flur-Lauf steht mittig im Blick, sein Antritt 0,9 m vor dem
