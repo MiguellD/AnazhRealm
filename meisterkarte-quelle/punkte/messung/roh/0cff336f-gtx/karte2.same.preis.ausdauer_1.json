@@ -1,0 +1,150 @@
+{
+ "art": "dauer",
+ "sekunden": 42.7,
+ "uhrS": 87,
+ "schritte": [
+  [
+   "ende",
+   42.7
+  ]
+ ],
+ "offen": [],
+ "fehler": {},
+ "strom": {
+  "bloecke": 139,
+  "bilder": 703,
+  "seiten": 1,
+  "fehler": 0,
+  "verloren": 0
+ },
+ "dauer": {
+  "anfang": true,
+  "ende": true,
+  "torbau": {
+   "bau": true,
+   "tor": true,
+   "heim": true
+  },
+  "nacht": {
+   "nacht": 1.0555083333333806e-14,
+   "mittag": 0.5000000000000085
+  },
+  "heapKurve": {
+   "n": 26,
+   "min": 1.33,
+   "steigung": 74.61,
+   "von": 245.5,
+   "bis": 346.2,
+   "max": 410.3
+  },
+  "spielgang": {
+   "ziel": 70,
+   "deckel": 93,
+   "vorher": 58.6,
+   "eigen": 18.8,
+   "fenster": 1
+  },
+  "minuten": 1.54,
+  "seiten": 1,
+  "proben": 2,
+  "last": {
+   "n": 691,
+   "frame": 58.31,
+   "p99": 108.32,
+   "max": 891.98,
+   "ueber33": 88,
+   "ueber100": 8,
+   "takt": 48.15,
+   "vram": 156.4,
+   "gpu": 10.1,
+   "gpuN": 79,
+   "befehle": 162,
+   "dreiecke": 415719,
+   "voll": 0.657,
+   "halt": false,
+   "last": 0,
+   "sicht": [
+    1,
+    2
+   ],
+   "sichtWechsel": 8,
+   "sattel": "01010",
+   "wetter": [
+    "sunny"
+   ],
+   "buehne": 0
+  },
+  "weg": 252,
+  "gegangen": 112,
+  "fahren": true,
+  "nachtImStrom": true,
+  "anker": {
+   "a": {
+    "n": 86,
+    "frame": 33.4,
+    "p99": 58.35,
+    "max": 58.35,
+    "ueber33": 3,
+    "ueber100": 0,
+    "takt": 29.25,
+    "vram": 144.4,
+    "gpu": 7.62,
+    "gpuN": 8,
+    "befehle": 125,
+    "dreiecke": 278818,
+    "voll": 1,
+    "halt": false,
+    "last": 0.99,
+    "sicht": [
+     1
+    ],
+    "sichtWechsel": 0,
+    "sattel": "0",
+    "wetter": [
+     "sunny"
+    ],
+    "buehne": 0
+   },
+   "b": {
+    "n": 89,
+    "frame": 33.38,
+    "p99": 41.65,
+    "max": 41.65,
+    "ueber33": 2,
+    "ueber100": 0,
+    "takt": 21.52,
+    "vram": 143.9,
+    "gpu": 7.55,
+    "gpuN": 8,
+    "befehle": 158,
+    "dreiecke": 340843,
+    "voll": 1,
+    "halt": false,
+    "last": 0.89,
+    "sicht": [
+     1
+    ],
+    "sichtWechsel": 0,
+    "sattel": "0",
+    "wetter": [
+     "sunny"
+    ],
+    "buehne": 0
+   },
+   "laeufe": 2
+  },
+  "gang": [
+   "heap: +61.2 MB/min > 5 — Halter: r._fahrLeibKoerper[].userData._tierBaum.straehnen[].geometry +4.5 MB · r._foundry.cache[].children[].geometry.attributes +2.7 MB · r.state.renderer._nodes.nodeBuilderCache[].updateNodes[] +2.3 MB",
+   "vram: +2.4 MB zurück am Start — buf:szene:geometrie-arena +6.6 MB · buf:verwaist:instanzMatrix +2.8 MB · buf:szene:kamm-krone +1.8 MB",
+   "buf:verwaist 7.67 MB"
+  ],
+  "heap": [
+   239.6,
+   333.8
+  ],
+  "vramGC": [
+   141.2,
+   143.9
+  ]
+ }
+}
