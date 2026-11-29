@@ -2841,6 +2841,9 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         // Saat auf ihrem Planeten — die Frage fällt mit, die neue Welt fragt neu (der Merker je Samen am Wirt antwortet sofort)
         "_sonnenAnker",
         "_sonnenAnkerFrage",
+        // der Wind der Heimat reist mit dem Anker (`_windOrt`, Karte 2 planet.wetter.lagen#4) und fällt mit ihm
+        "_windAnker",
+        "_windOrtMerk",
     ]),
 });
 // must-preserve (taille-spec §2): Größen-Wand für unbekannte Felder (ein Riesen-Feld ist ein

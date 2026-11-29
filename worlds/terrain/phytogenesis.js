@@ -1879,7 +1879,7 @@ function buildForest() {
         const wFels = Math.max(sstep(0.16, 0.3, sl), sstep(0.5, 0.85, rk) * 0.7);
         if (wFels > 0) {
             // die Normale der Ebene (lokal z oben) in der Welt: (nx, nz, −ny)
-            GK.felsFarbe(felsB, wx, tp.getZ(i), wz, tn.getX(i), tn.getZ(i), -tn.getY(i), felsK[i], 1, moistAt(wx, wz), TS / SEG, felsT);
+            GK.felsFarbe(felsB, wx, tp.getZ(i), wz, tn.getX(i), tn.getZ(i), -tn.getY(i), felsK[i], 1, moistAt(wx, wz), TS / SEG, felsT, 0, GK.FELS_GEO_HEIMAT);
             c.r += (felsT[0] - c.r) * wFels;
             c.g += (felsT[1] - c.g) * wFels;
             c.b += (felsT[2] - c.b) * wFels;
@@ -3409,7 +3409,7 @@ function updateWorld(dt) {
         // Auge, im Zeitraffer x30 (eine Front von 6,6 km zieht in 20 s vorbei): ihre Zeile ist das Ziel, die Kanaele gleiten
         // wie bei der Preset-Wahl. Bis wetter.K1 drifteten hier drei eigene Sinus um das Preset.
         _wxUhr += dt * 30;
-        WWEATHER = window.__phytoCore.wetterAt("labor:" + SEED, camera.position.x, camera.position.z, _wxUhr).zeile;
+        WWEATHER = window.__phytoCore.wetterAt("labor:" + SEED, window.__phytoCore.BUEHNE_WIND, camera.position.x, camera.position.z, _wxUhr).zeile;
         _wxBase = _wxPick(WWEATHER);
     }
     wxFogT = _wxBase.fog;
