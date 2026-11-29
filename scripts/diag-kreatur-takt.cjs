@@ -71,7 +71,7 @@ const DAUER_S = {
     werkort: 480,
     mengebild: 458,
     schreck: 332,
-    seuche: 344,
+    seuche: 432, // seuche 1: ein dritter Täter (r0-kurve) zu je 88 s — lokal mit allen drei 330 s
     gehege: 67,
     erbe: 83,
     muster: 131,

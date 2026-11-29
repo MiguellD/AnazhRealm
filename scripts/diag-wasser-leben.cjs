@@ -1461,8 +1461,24 @@ function selbsttest() {
             },
         });
         const mr2 = reist ? null : hangReistUrteil(sturm, trocken, ohneGrund);
-        const okR2 = !reist && /^RUTSCHUNG REIST NICHT/.test(mr1 || "") && /^ZWEI ABRISSE/.test(mr2 || "");
-        console.log(`  ${okR2 ? "✅" : "❌"} R2 HANG reist: ${reist || "A " + sturm.zahl.rutsche + " Akte „hang“ → B dieselben " + sturm.zahl.edits + " Edits, Byte für Byte; jeder Akt zweimal: nichts"} · Mutante Rutschung direkt → ${mr1 || "blieb grün"} · Mutante Wirken ohne Grund → ${mr2 || "blieb grün"}`); // prettier-ignore
+        // R2 DIE LAGE DER SEITE (heil-mp-akte, gate:mp-sync (e) „edits VERSCHIEDEN“ bei gleicher Zahl): B trägt eine andere Lage als
+        // A — die Fläche 0,5 m höher, wie unter einem Erdbau eines Orts oder einer Hydro-Kachel, die nur B schon trägt — und
+        // empfängt dieselben Akte; die Rutschung misst auf Saat, Gesetz und Edit-Karte, B trägt A's Edit-Karte Byte für Byte.
+        // Die Mutante: die Rutschung misst auf der Lage der Seite (`_voxelSurfaceY`, main bis heil-mp-akte) → ZWEI WELTEN
+        const lageB = (w) => Object.assign(Object.create(w), { _voxelSurfaceY: (x, z) => w._voxelSurfaceY(x, z) + 0.5 });
+        const anders = hangLauf({ regen: 0, fremd: sturm.gesandt, mutiere: lageB });
+        const lage0 = reist ? null : hangReistUrteil(sturm, anders);
+        const lage = lage0 && "LAGE DER SEITE: B mit 0,5 m anderer Fläche — " + lage0 + " — Täter `_hangRutscht`: die Rutschung misst auf der Lage der Seite (`_voxelSurfaceY`), nie auf Saat und Edit-Karte"; // prettier-ignore
+        const flaecheSeite = (w) => {
+            const m = lageB(w);
+            m._terrainSaatY = function (x, z, d, aus) {
+                return aus ? w._terrainSaatY(x, z, d, aus) : this._voxelSurfaceY(x, z);
+            };
+            return m;
+        };
+        const mr3 = reist ? null : hangReistUrteil(sturm, hangLauf({ regen: 0, fremd: sturm.gesandt, mutiere: flaecheSeite }));
+        const okR2 = !reist && !lage && /^RUTSCHUNG REIST NICHT/.test(mr1 || "") && /^ZWEI ABRISSE/.test(mr2 || "") && /^ZWEI WELTEN/.test(mr3 || "");
+        console.log(`  ${okR2 ? "✅" : "❌"} R2 HANG reist: ${reist || lage || "A " + sturm.zahl.rutsche + " Akte „hang“ → B dieselben " + sturm.zahl.edits + " Edits, Byte für Byte, auch mit 0,5 m anderer Lage; jeder Akt zweimal: nichts"} · Mutante Fläche der Seite → ${mr3 || "blieb grün"} · Mutante Rutschung direkt → ${mr1 || "blieb grün"} · Mutante Wirken ohne Grund → ${mr2 || "blieb grün"}`); // prettier-ignore
         if (!okR2) fehler.push("R2 HANG reist (_hangTakt · _feldAkt „hang“ · _hangWirkt): " + (reist || "die Mutante fiel nicht"));
         const m1 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangDeckung: () => 0 }), deckel: 12 }), null);
         const m2 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangTakt: () => false }) }), null);

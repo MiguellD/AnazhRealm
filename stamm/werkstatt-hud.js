@@ -3198,6 +3198,7 @@ AnazhRealm.UNTERTITEL = Object.freeze({
         muehe: "untertitel.laut.muehe",
         seufzer: "untertitel.laut.seufzer",
         halten: "untertitel.laut.halten",
+        husten: "untertitel.laut.husten",
     },
     // der Donner eines Blitzes (klang:DONNER, `_blitz`), wenn er am Ohr ankommt
     wetter: { donner: "untertitel.wetter.donner" },
