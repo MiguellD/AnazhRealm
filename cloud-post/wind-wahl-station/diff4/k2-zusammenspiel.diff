@@ -1,0 +1,115 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+index cea7814c..5dbba7b3 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+@@ -5538,7 +5538,31 @@ L.perspektive("erleben", (() => {
+                         // witterungJagd: r.setGameMode("pfad")); bis hier stellte JAGD_AN ihn nie, und am Gerät hetzte kein Rudel
+                         // (OMEN 5d732aef: hetzenOhne 0, risseOhne 0 in 15 Jagden). Der Modus der Sitzung kehrt im finally zurück
+                         const modusAlt = typeof r.getGameMode === "function" ? r.getGameMode() : null;
+-                        const dt = 1 / 60;
++                        // DAS BILD DER JAGD (wind-wahl 4): wie im Spiel steppt der Leib-Löser im festen Schritt (`_stepFixedSim`, FIXED_DT
++                        // 1/60 s), der Kreatur-Takt einmal je Bild mit dem Bild-Delta (`_loopWeatherAndGrowth` → updateCreatures(delta),
++                        // delta ≤ TAKT_DECKEL_S 0,1 s). Das Bild 3 × FIXED_DT = 50 ms: das Spiel bei 20 Bildern je Sekunde, halb unter
++                        // seinem Deckel; die Spur altert je SCENT.spurTaktS 1 s (_scentSpur: r ≤ v·τ trägt jedes Bild ≤ 1 s). Der
++                        // Kreatur-Takt trägt 97 % der Arbeit (Kreatur-Linse windwahl: 60,4 von 62,5 s, der Leib-Löser 1,4 s, der Aufbau
++                        // 7 ms je Jagd); je Bild statt je Schritt fällt er auf 26,4 s, der Faktor bleibt (Saat 0 / 1: 1,54 / 1,65 an
++                        // 1/60 s, 1,74 / 1,65 an 50 ms)
++                        const dt = A.FIXED_DT || 1 / 60;
++                        const bild = 3;
++                        const PN = () => performance.now();
++                        const zeit = { t0: PN(), takt: 0, rufe: 0, schritte: 0 };
++                        let aus = null;
++                        // ein Bild: bild Schritte des Leib-Lösers, dann EIN Kreatur-Takt über das Bild
++                        const bildTakt = () => {
++                            const t = PN();
++                            s._simZeit += dt * bild;
++                            for (let b = 0; b < bild; b++) {
++                                r._kreaturStossSchritt(dt);
++                                r._leibKontakte();
++                            }
++                            r.updateCreatures(dt * bild);
++                            zeit.takt += PN() - t;
++                            zeit.rufe++;
++                            zeit.schritte += bild;
++                        };
+                         const setze = (w) => {
+                             s.weatherEffectTime = 0;
+                             r._setWeather(w, "human");
+@@ -5570,12 +5594,9 @@ L.perspektive("erleben", (() => {
+                             // die Rast der Lage: 1,1 × furcht.windWahlLageS trägt sie mit 3 s Rand (Kreatur-Linse windwahl: die Lage stand
+                             // in 41–46 von 48 Jagden); bis wind-wahl 2 rastete das Kitz 1,5 ×, ein Drittel der Arbeit, die niemand las
+                             const rast = (1.1 * V0.furcht.windWahlLageS) / dt;
+-                            for (let k = 0; k < rast; k++) {
++                            for (let k = 0; k < rast; k += bild) {
+                                 if (s.player.emotions) Object.assign(s.player.emotions, { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+-                                s._simZeit += dt;
+-                                r._kreaturStossSchritt(dt);
+-                                r._leibKontakte();
+-                                r.updateCreatures(dt);
++                                bildTakt();
+                             }
+                             const b0 = { x: beute.position.x, z: beute.position.z };
+                             const anlauf = 0.9 * V0.jagd.scentRangeM;
+@@ -5595,21 +5616,19 @@ L.perspektive("erleben", (() => {
+                             // Schritte fallen, 0 Risse danach (bei 1,0 × und 5 s riss 1 von 96 noch); die Saaten 0–3 messen 1,54 · 1,65 · 1,90 · 1,64
+                             const fernM = 1.5 * V0.jagd.scentRangeM;
+                             let hetze = 0, riss = 0, k = 0, ruhigS = 0;
+-                            for (; k < mit.schritte; k++) {
++                            for (; k < mit.schritte; k += bild) {
+                                 if (s.player.emotions) Object.assign(s.player.emotions, { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+-                                s._simZeit += dt;
+-                                r._kreaturStossSchritt(dt);
+-                                r._leibKontakte();
+-                                r.updateCreatures(dt);
++                                bildTakt();
+                                 if (!hetze && woelfe.some((c) => c.userData._motionZustand === "hetzen")) hetze = 1;
+                                 if ((s.leichname || []).includes(beute)) {
+                                     riss = 1;
+                                     break;
+                                 }
+                                 const fern = beute.userData._motionZustand !== "flucht" && woelfe.every((c) => c.userData._motionZustand !== "jagd" && c.userData._motionZustand !== "hetzen" && Math.hypot(c.position.x - beute.position.x, c.position.z - beute.position.z) > fernM); // prettier-ignore
+-                                if ((ruhigS = fern ? ruhigS + dt : 0) >= 5) break;
++                                if ((ruhigS = fern ? ruhigS + dt * bild : 0) >= 5) break;
+                             }
+-                            return { lebt: 1 - riss, riss, hetze, rissS: riss ? +(k * dt).toFixed(1) : null, k: +kWind.toFixed(2), windWahl: A._verhaltenGesetz().furcht.windWahl };
++                            aus = { lebt: 1 - riss, riss, hetze, rissS: riss ? +(k * dt).toFixed(1) : null, k: +kWind.toFixed(2), windWahl: A._verhaltenGesetz().furcht.windWahl, schritte: zeit.schritte, rufe: zeit.rufe, msTakt: +zeit.takt.toFixed(1) };
++                            return aus;
+                         } finally {
+                             A._verhaltenGesetzMemo = V0;
+                             setze(wetterAlt);
+@@ -5621,6 +5640,8 @@ L.perspektive("erleben", (() => {
+                             for (const c of arr.slice()) r.removeCreature(c);
+                             arr.splice(0, arr.length, ...andere);
+                             for (const c of (s.leichname || []).slice()) if (!leichAlt.has(c)) r.removeCreature(c);
++                            // die Uhr der Adresse (wind-wahl 4): alles außer dem Takt ist Aufbau — Kitz, Rudel, Wetter, das Aufräumen
++                            if (aus) aus.msAufbau = +(PN() - zeit.t0 - zeit.takt).toFixed(1);
+                         }
+                     };
+                     let R2j = null;
+@@ -5642,6 +5663,10 @@ L.perspektive("erleben", (() => {
+                                     kMit: { wie: "mittel", feld: "k", nur: mitW },
+                                     windWahlMit: { wie: "erste", feld: "windWahl", nur: mitW },
+                                     windWahlOhne: { wie: "erste", feld: "windWahl", nur: ohneW },
++                                    schritte: { wie: "summe", feld: "schritte" },
++                                    rufe: { wie: "summe", feld: "rufe" },
++                                    msTakt: { wie: "summe", feld: "msTakt" },
++                                    msAufbau: { wie: "mittel", feld: "msAufbau" },
+                                 },
+                                 ungemessen: ["die Flucht quer aus der Fahne im Bild (am Gerät)"],
+                             });
+@@ -5653,13 +5678,13 @@ L.perspektive("erleben", (() => {
+                     const k = (R2w && R2w.werte) || {};
+                     if (U[2]) {
+                         const j = (R2j && R2j.werte) || {};
+-                        roh[2] = { werte: {}, zeuge: { laeufe: k.laeufe || 0, windRufe: k.windRufe, lageWindM: k.lageWindM, lageRauschM: k.lageRauschM, wegM: k.wegM, jagden: Math.min(j.jagdenMit || 0, j.jagdenOhne || 0), lebenMit: j.lebenMit, lebenOhne: j.lebenOhne, risseOhne: j.risseOhne || 0, hetzenOhne: j.hetzenOhne, kMit: j.kMit, windWahl: j.windWahlMit, windWahlOhne: j.windWahlOhne, fehler: (R2w && R2w.fehler && R2w.fehler.length ? R2w.fehler[0].fehler : null) || (R2j && R2j.fehler && R2j.fehler.length ? R2j.fehler[0].fehler : null) || (R2j && R2j.fehlt) || w.fehler, akte: [R2w && R2w.akte, R2j && R2j.akte].filter(Boolean).join(" ║ ") } };
++                        roh[2] = { werte: {}, zeuge: { laeufe: k.laeufe || 0, windRufe: k.windRufe, lageWindM: k.lageWindM, lageRauschM: k.lageRauschM, wegM: k.wegM, jagden: Math.min(j.jagdenMit || 0, j.jagdenOhne || 0), lebenMit: j.lebenMit, lebenOhne: j.lebenOhne, risseOhne: j.risseOhne || 0, hetzenOhne: j.hetzenOhne, kMit: j.kMit, schritte: j.schritte || 0, rufe: j.rufe || 0, msSchritt: j.rufe > 0 ? +(j.msTakt / j.rufe).toFixed(3) : null, msAufbau: Number.isFinite(j.msAufbau) ? +j.msAufbau.toFixed(1) : null, windWahl: j.windWahlMit, windWahlOhne: j.windWahlOhne, fehler: (R2w && R2w.fehler && R2w.fehler.length ? R2w.fehler[0].fehler : null) || (R2j && R2j.fehler && R2j.fehler.length ? R2j.fehler[0].fehler : null) || (R2j && R2j.fehlt) || w.fehler, akte: [R2w && R2w.akte, R2j && R2j.akte].filter(Boolean).join(" ║ ") } };
+                         // der Faktor nur, wenn beide Läufe dieselben Jagden zählen, der Regler im Gegenlauf 0 steht und der Gegenlauf Zähne hat
+                         if (j.jagdenMit >= 16 && j.jagdenOhne === j.jagdenMit && j.windWahlOhne === 0 && j.windWahlMit > 0 && j.lebenOhne > 0)
+                             roh[2].werte.ueberlebenFaktor = +(j.lebenMit / j.lebenOhne).toFixed(2);
+                         // das Richter-Wort nennt die Lücke beim Namen (wind-wahl 2): die Jagden, die fehlen, und den Gegenlauf ohne Zähne
+                         else if (R2j && !R2j.fehlt && !(R2j.fehler && R2j.fehler.length))
+-                            roh[2].nicht = "Überleben ungemessen: jagden " + Math.min(j.jagdenMit || 0, j.jagdenOhne || 0) + " von 16 (mit " + (j.jagdenMit || 0) + ", ohne " + (j.jagdenOhne || 0) + ") · risseOhne " + (j.risseOhne || 0) + " · hetzenOhne " + (j.hetzenOhne || 0) + " · windWahl mit " + (j.windWahlMit || 0) + ", ohne " + (j.windWahlOhne || 0) + (j.lebenOhne > 0 ? "" : " — der Gegenlauf hat keine Zähne: kein Kitz überlebt ohne Wind-Wahl, der Faktor ist unendlich") + ((j.risseOhne || 0) === 0 ? " — der Gegenlauf reißt nie: das Rudel jagt nicht (stamm/kreatur-verhalten.js _kreaturJagdBereit)" : "");
++                            roh[2].nicht = "Überleben ungemessen: jagden " + Math.min(j.jagdenMit || 0, j.jagdenOhne || 0) + " von 16 (mit " + (j.jagdenMit || 0) + ", ohne " + (j.jagdenOhne || 0) + ") · risseOhne " + (j.risseOhne || 0) + " · hetzenOhne " + (j.hetzenOhne || 0) + " · windWahl mit " + (j.windWahlMit || 0) + ", ohne " + (j.windWahlOhne || 0) + " · schritte " + (j.schritte || 0) + " in " + (j.rufe || 0) + " Bildern · ms je Bild " + (j.rufe > 0 ? (j.msTakt / j.rufe).toFixed(3) : "—") + " · ms Aufbau je Adresse " + (Number.isFinite(j.msAufbau) ? j.msAufbau.toFixed(1) : "—") + (j.lebenOhne > 0 ? "" : " — der Gegenlauf hat keine Zähne: kein Kitz überlebt ohne Wind-Wahl, der Faktor ist unendlich") + ((j.risseOhne || 0) === 0 ? " — der Gegenlauf reißt nie: das Rudel jagt nicht (stamm/kreatur-verhalten.js _kreaturJagdBereit)" : "");
+                         if (k.laeufe >= 3 && Number.isFinite(k.lageWindM) && Number.isFinite(k.lageRauschM)) {
+                             roh[2].werte.lageWindM = +k.lageWindM.toFixed(3);
+                             if (!(k.windRufe > 0 && k.lageWindM > k.lageRauschM + 0.05)) roh[2].nicht = "die Beute wählt keine Lage gegen den Wind: der Kreatur-Takt rief _windAt in " + k.laeufe + " × 300 Schritten an 5 Orten " + k.windRufe + "×; mit gedrehtem Wind steht das Kitz nach 5 s im Mittel " + k.lageWindM.toFixed(2) + " m anders, im Rauschen zweier gleicher Läufe " + k.lageRauschM.toFixed(2) + " m (stamm/kreatur-furcht.js:119 witterung ist ein Kreis, kein Wind)";

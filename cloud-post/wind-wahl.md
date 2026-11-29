@@ -3,6 +3,14 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Stations-Diff 4 (Auftrag 09:38, gegen pm 75805dd9) — 08:55 UTC
+- Am Gerät mit Diff 2: jagden 7 von 16, 2,20 s je Adresse (Soll ≤ 0,94 s). Die Zeit liegt im Kreatur-Takt: im Nachbau 60,4 von 62,5 s (97 %) in updateCreatures, Leib-Löser 1,4 s, Aufbau 7 ms je Jagd. (c) „Aufbau je Saat“ trägt also nichts und fällt mit dieser Zahl.
+- (b) Das Bild: der Leib-Löser steppt fest in FIXED_DT, der Kreatur-Takt einmal je Bild über 3 × FIXED_DT = 50 ms, wie das Spiel (`_stepFixedSim` / `_loopWeatherAndGrowth`). Grenzen aus dem Gesetz: die Spur schreibt je SCENT.spurTaktS 1 s, das Spiel ruft den Takt bis TAKT_DECKEL_S 0,1 s.
+- Gemessen am Nachbau (Saat 0 / 1): 1/60 s 1,54 / 1,65 · 1/30 s 1,54 / 1,91 · 50 ms 1,74 / 1,65. Der Kreatur-Takt 60,4 → 33,3 → 26,4 s. Mit 50 ms an den Saaten 0–3: 1,74 · 1,65 · 1,90 · 1,54.
+- (a) Die Uhr der Adresse: schritte · rufe · ms je Bild · ms Aufbau stehen im Zeugen und im Richter-Wort.
+- Schätzung am Gerät ≈ 0,72 s je Adresse (an 1/30 s ≈ 0,88 s, 6 % Rand). Wand = Basis. Diff: `cloud-post/wind-wahl-station/diff4/`.
+- Der Nachbau trägt dasselbe Bild; Selbsttest windwahl 2 von 2, 32 s. Kopf wind-wahl 3 folgt mit statik und Linse.
+
 ## Kopf wind-wahl 2 (auf main 91d79ae2) — 08:38 UTC, Vorprüfung
 - Ein Linsen-Kopf ohne Spiel-Byte (scripts/lib/kreatur-proben.cjs, scripts/diag-kreatur-takt.cjs, dieses Blatt, die Stations-Diffs). Grund: main misst den Gegenlauf an der stehenden Uhr, 1,37 gegen die Ratsche 1,2.
 - Probe windwahl: die Uhr der Jagd, die Rast 1,1 ×, das Ende der entschiedenen Jagd, Täter windwahl-uhr, Ratsche 1,5. Saaten 0–3: 1,54 · 1,65 · 1,90 · 1,64; Selbsttest 2 von 2 Täter, 69 s.

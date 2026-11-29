@@ -1,0 +1,28 @@
+Stations-Diff 4 der Station karte2.erleben.kopplung.wahrnehmung#2 (Cloud-Bahn wind-wahl) — ZWISCHENSTAND
+Basis: punkte-maschine 75805dd9 (trägt Diff 2 und Diff 3), meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js, JAGD_AN,
+der Fächer von S2 und das Richter-Wort. Diff: k2-zusammenspiel.diff in diesem Verzeichnis (+40 −15). Nie auf punkte-maschine geschoben.
+Wand `node punkte.cjs liste`: 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 — wie die Basis, rot nur gelaende.K2#1/#2 (HAKEN).
+Alles in EINEM Diff (der Abdruck aller 42 Stationen des Moduls wechselt einmal). Die 16 Jagden bleiben, das Soll bleibt, der Deckel bleibt.
+
+DER BEFUND AM GERÄT (GTX 1060, Diff 2): jagden 7 von 16 · 14 von 32 Adressen in 30 836 ms = 2,20 s je Adresse gegen ≤ 0,94 s.
+
+WO DIE ZEIT LIEGT (gemessen, Kreatur-Linse windwahl, dieselbe Jagd, headless, Saat 0, 96 Jagden, mit Uhr je Teil):
+- der Kreatur-Takt updateCreatures 60,4 s von 62,5 s = 97 % (422 587 Rufe, 0,143 ms je Ruf);
+- der Leib-Löser (_kreaturStossSchritt + _leibKontakte) 1,4 s;
+- der Aufbau (Kitz, Rudel, Ort) 0,7 s = 7 ms je Jagd.
+Also trägt (c) „Aufbau einmal je Saat“ keine Zeit (1 %) — verworfen mit dieser Zahl. Die Arbeit liegt im Kreatur-Takt je Schritt.
+
+WAS DER DIFF TUT
+(b) DAS BILD: wie im Spiel steppt der Leib-Löser im festen Schritt (stamm/dirigent-takt.js `_stepFixedSim`, FIXED_DT 1/60 s), der
+    Kreatur-Takt einmal je Bild mit dem Bild-Delta (`_loopWeatherAndGrowth` → updateCreatures(delta); delta ≤ TAKT_DECKEL_S 0,1 s).
+    Das Bild ist 3 × FIXED_DT = 50 ms: das Spiel bei 20 Bildern je Sekunde.
+    Die Grenze aus dem Gesetz: die Spur schreibt je SCENT.spurTaktS = 1 s einen Ort (stamm/koerper-seele.js `_duftSpurSchreiben`), jedes
+    Bild ≤ 1 s trägt sie; das Spiel selbst ruft den Kreatur-Takt mit bis zu TAKT_DECKEL_S = 0,1 s. 50 ms ist die Hälfte davon.
+    Gemessen (Saat 0 / 1): Faktor an 1/60 s 1,54 / 1,65 · an 1/30 s 1,54 / 1,91 · an 50 ms 1,74 / 1,65; der Kreatur-Takt 60,4 → 33,3 →
+    26,4 s (der Ruf wird teurer: 0,143 → 0,165 → 0,193 ms). Mit 50 ms im Nachbau an den Saaten 0–3: 1,74 · 1,65 · 1,90 · 1,54.
+(a) DIE UHR DER ADRESSE: JAGD_AN gibt schritte · rufe (Bilder) · msTakt · msAufbau zurück; der Fächer summiert sie, der Zeuge trägt
+    schritte, rufe, msSchritt (ms je Bild), msAufbau (Mittel je Adresse), und das Richter-Wort „Überleben ungemessen“ nennt
+    „schritte n in m Bildern · ms je Bild x · ms Aufbau je Adresse y“. Die nächste Hand-Station nennt die Wurzel beim Namen.
+
+SCHÄTZUNG AM GERÄT: 2,20 s × (1 − 0,29 Diff 3) × (0,03 + 0,97 × 26,4/60,4) ≈ 0,72 s je Adresse, 32 Adressen ≈ 23 s unter 30 s.
+An 1/30 s wären es ≈ 0,88 s (6 % Rand) — darum 50 ms. Das ist eine Schätzung aus dem Nachbau; das Gerät misst, und (a) sagt wo.

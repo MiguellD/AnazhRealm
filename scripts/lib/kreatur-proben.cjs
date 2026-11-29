@@ -3491,6 +3491,18 @@ async function kreaturProben(r, T, opts) {
                     },
                 ab
             );
+            // DAS BILD DER JAGD (wind-wahl 4, dieselbe Regel wie JAGD_AN der Station): der Leib-Löser im festen Schritt FIXED_DT,
+            // der Kreatur-Takt einmal je Bild über 3 × FIXED_DT = 50 ms — das Spiel bei 20 Bildern je Sekunde, unter seinem Deckel
+            // TAKT_DECKEL_S 0,1 s; die Spur altert je SCENT.spurTaktS 1 s. Der Kreatur-Takt trug 97 % der Arbeit (60,4 von 62,5 s)
+            const BILD = 3;
+            const bildTakt = () => {
+                s._simZeit += uhrDt * BILD;
+                for (let b = 0; b < BILD; b++) {
+                    r._kreaturStossSchritt(dt);
+                    r._leibKontakte();
+                }
+                r.updateCreatures(dt * BILD);
+            };
             const lauf = (gegen) => {
                 const V = A._verhaltenGesetzMemo;
                 if (gegen) A._verhaltenGesetzMemo = Object.assign({}, V, { furcht: Object.assign({}, V.furcht, { windWahl: 0 }) });
@@ -3510,10 +3522,9 @@ async function kreaturProben(r, T, opts) {
                         ruhig(beute);
                         // DIE RAST VOR DER JAGD: das Kitz allein, RAST_S Kreatur-Zeit — es wählt seine Lage (mit Wind-Wahl) oder steht
                         // windblind (ohne); dann das Rudel ANLAUF_M um den Ort, an dem es steht
-                        for (let k = 0; k < RAST_S / dt; k++) {
+                        for (let k = 0; k < RAST_S / dt; k += BILD) {
                             ruhigSpieler();
-                            s._simZeit += uhrDt;
-                            takt(dt);
+                            bildTakt();
                         }
                         const b0 = beute.position;
                         const woelfe = [];
@@ -3535,10 +3546,9 @@ async function kreaturProben(r, T, opts) {
                         // Saaten 0–3 messen 1,54 · 1,65 · 1,90 · 1,64: die folgenden Jagden lesen andere Würfe, kein Riss fiel weg)
                         const fernM = 1.5 * V.jagd.scentRangeM;
                         let ruhigS = 0;
-                        for (let k = 0; k < 5400; k++) {
+                        for (let k = 0; k < 5400; k += BILD) {
                             ruhigSpieler();
-                            s._simZeit += uhrDt;
-                            takt(dt);
+                            bildTakt();
                             if (woelfe.some((c) => c.userData._motionZustand === "hetzen")) hetze = true;
                             if (s.leichname.includes(beute)) {
                                 o.risse++;
@@ -3546,7 +3556,7 @@ async function kreaturProben(r, T, opts) {
                                 break;
                             }
                             const fern = beute.userData._motionZustand !== "flucht" && woelfe.every((c) => c.userData._motionZustand !== "jagd" && c.userData._motionZustand !== "hetzen" && Math.hypot(c.position.x - beute.position.x, c.position.z - beute.position.z) > fernM); // prettier-ignore
-                            if ((ruhigS = fern ? ruhigS + dt : 0) >= 5) break;
+                            if ((ruhigS = fern ? ruhigS + dt * BILD : 0) >= 5) break;
                         }
                         if (hetze) o.jagden++;
                     }
@@ -4820,8 +4830,9 @@ function urteil(name, z) {
     if (name === "windwahl") {
         // DIE BEUTE WÄHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2): der Takt liest den Wind, gedreht steht
         // das Kitz anders als im Rauschen zweier gleicher Läufe, und mit der Wind-Wahl überlebt die Beute ≥ 1,5× (der Richter der
-        // Sprosse) — an der laufenden Uhr, an der die Beute den Jäger riecht (wind-wahl 2, Rast 1,1 × und das Ende der entschiedenen
-        // Jagd: Saat 0 Risse 8 ↔ 22 = 1,54, die Saaten 1–3 1,65 · 1,90 · 1,64; an der stehenden Uhr roch sie ihn nie, 1,24–1,37)
+        // Sprosse) — an der laufenden Uhr, an der die Beute den Jäger riecht (wind-wahl 4: Rast 1,1 ×, das Ende der entschiedenen
+        // Jagd, das Bild 50 ms: Saat 0 Risse 8 ↔ 25 = 1,74, die Saaten 1–3 1,65 · 1,90 · 1,54; an der stehenden Uhr roch sie ihn nie,
+        // 1,24–1,37)
         const L = z.lage;
         soll(!!L, "die Lage fehlt");
         if (L)
