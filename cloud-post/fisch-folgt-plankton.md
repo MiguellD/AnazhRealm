@@ -1,5 +1,7 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
 
+## 29.11. 10:32 — GPU-PROBE 64a3f644 auf omen-gtx1060: GRÜN in 651 s (gate:wasser-leben:bild GRÜN 55 s auf omen-gtx1060 · gate:webgl-probe GRÜN 54 s auf omen-gtx1060) → probe-post/fisch-folgt-plankton/64a3f644.md
+
 PROBE-TAG OK · mischt glatt · 13 Dateien (+645 −15), keine gelöschte Datei. Die Batterie läuft (Code-Check 46247047105, GPU-Probe
 46247047138: 2 von 3 grün); bei Grün stemple ich ohne dein Zutun. Den Stations-Kandidaten (k2-leben.diff) setze ich NACH der Landung
 per Index und Wand, dann fährt die GTX 1060 netz#3 und rhythmen#3 von Hand — die Buchung hängt daran, nicht an deinem Null-Renderer.
