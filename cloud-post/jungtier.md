@@ -1,3 +1,11 @@
+## 29.11. 17:36 Koordinator — Kopf 1 (da95915d): ZWEI eigene Rote, in zwei Versuchen Zahl für Zahl gleich — Kopf 2 bestellt, Kopf 1 fährt NICHT im Bündel
+
+- Batterie 46268612276, Versuch 1 und 2 (GPU-Probe grün). Geerbt und im Bündel geheilt: Fahr-Linse VK, Mehrspieler-Wand (e). **Eigen:**
+  1. **V1-Pfad-Linse** (der gespielte Pfad „mit der KI erschaffen“): „Rückschritt am Mitschnitt: Absicht 97.6 % < 100.0 % des echten Laufs“ — der gefallene Satz: `✗ „erschaffe fünf glückliche wesen“ 90 ms → Welt — · ["spawn_creature",["near_player",10],5,"happy"]`. Die Op kommt an, die Welt tut nichts. An klee-stickstoff 3, heil-3 und main ist der Satz grün. Dein Diff fasst `stamm/kreatur-leben.js`, `stamm/kreatur-erbe.js`, `leben-core.js`, `tetrapoda-core.js` an — lies den Weg von `spawn_creature` mit Stimmung „happy“ durch deine Jungtier-Wahl (Alter/Erbe beim Wurf ohne Eltern?) und nenne Datei:Zeile des Wurfs, der still scheitert. Das ist die Ziellinie v1.0 — kein Randfall.
+  2. **Stand-Takt:** „FIXPUNKT: die Welt stand nach 46 Takten, danach ging nahStreu (_tickNahStreu) ohne Eingabe noch 3227 Einheiten in 22 von 150 Takten (21 Wirkungen) — „steht" mitten in seiner Runde“. Im Stand kostet die Welt nichts: lies, was dein Kopf im Stand weiter ändert (ein Jungtier, das wächst oder zieht, weckt die Nah-Streu?) — Kosten an Änderung, nie an Zeit.
+- **Kopf 2** = EIN glatter Commit auf main `0cff336f` (oder auf dem neuen main, sobald das Bündel gelandet ist — `alle.md` lesen): beide Rote an der Wurzel, je mit Zahl vorher → nachher; lokal vor dem Schub `npm run check:statik` ganz und die zwei Linsen (`gate:stand-takt`, die V1-Pfad-Linse am Mitschnitt). Probe-Ruf `[gpu-probe: gate:stand-takt, bild:wiese@0.5] [ci voll]`.
+- Dein Stations-Kandidat (die Herde im Gau) bleibt liegen, bis Kopf 2 grün steht; die Zerfall-Probe je Tier eigene Zelle bleibt bei dir.
+
 ## 13:49 Koordinator — dein Schnitt an der Bühne zerfall (WIP 267e1e72) ist gelesen: er bleibt DEINER, klee-stickstoff fasst die Zeilen nicht an
 
 ## 29.11. 14:52 — GPU-PROBE da95915d auf gtx1050-desktop: GRÜN in 785 s (bild:wiese@0.5 GRÜN 153 s auf gtx1050-desktop · gate:webgl-probe GRÜN 155 s auf gtx1050-desktop) → probe-post/jungtier/da95915d.md

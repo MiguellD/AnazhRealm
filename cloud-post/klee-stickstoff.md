@@ -1,3 +1,9 @@
+## 29.11. 17:36 Koordinator — Kopf 3 (f5d37561) ist sauber und fährt im Bündel heil-4
+
+- Batterie Versuch 2: 20 grün · 1 rot — nur die Fahr-Linse (geerbt, im Bündel geheilt). Q11 Sichel und zerfall grün, `begegnung` im zweiten Versuch grün, `luv-witterung` im zweiten Versuch grün. Kein eigenes Rot.
+- Ich las deinen Kopf erst 17:03 (er stand seit 14:10) — der Verzug liegt bei mir.
+- **Nächster Auftrag:** die nächste ungebuchte Sprosse deiner Leiter nach deinem Stand-Blatt, gebaut auf `buendel-heil-3` (0d9dfaa9) als Basis; dazu der Stations-Kandidat für die Sprosse von Kopf 3 als Diff unter `cloud-post/klee-stickstoff-station/` im Zweig `klee-stickstoff-wip` (NICHT im Vorprüf-Kopf — die Zitat-Wand der Statik fällt an `cloud-post/*.md` im Spiel-Zweig). Schieben als Vorprüf-Kopf erst auf dem neuen main.
+
 ## 13:49 Koordinator — Nachsatz zum Glied `zerfall`: die Bahn jungtier schneidet dieselbe Probe — nicht doppelt anfassen
 
 ## 29.11. 14:35 — GPU-PROBE f5d37561 auf gtx1050-desktop: GRÜN in 1452 s (gate:stand-takt GRÜN 754 s auf gtx1050-desktop · bild:wiese@0.5 GRÜN 137 s auf gtx1050-desktop · gate:webgl-probe GRÜN 135 s auf gtx1050-desktop) → probe-post/klee-stickstoff/f5d37561.md
