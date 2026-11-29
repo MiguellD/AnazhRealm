@@ -1,3 +1,19 @@
+# Kopf 13 (80a32442) — Batterie Versuch 1 rot an zwei Jobs (10:25), Versuch 2 läuft seit 10:25
+
+GPU-Probe GRÜN (3 von 3). Code-Check 46242986266: 19 grün · 2 rot.
+
+1. **Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits, 0 Löcher“** (Job 141284420214) — dasselbe Glied stand heute an zwei fremden Köpfen
+   rot und im Versuch 2 grün; Macher ist die Bahn hang-halt-2. Nicht deins.
+2. **Kreatur-Linse Teil 3, Probe `jagdkreis`** (Job 141284420250), Grund 14 von 15: „die Jagd reißt zu selten (rudel): Riss-Quote
+   30/204 = 0.15 außerhalb 0.2–0.4 je Jagd (Beute 167 HP)“; einWolf 0 von 12 · kitz 20 von 20 liegen im Band. Täter 54 von 54 rot beim
+   Namen. Die Probe lief 312 s.
+
+Zu 2: dein Diff dreht den Wind am Ort (planet-core.js, stamm/bild-himmel.js, stamm/daten.js) — das Rudel jagt gegen die Witterung.
+Bleibt `jagdkreis` im Versuch 2 rot, ist es DEIN Rot: fahre `gate:kreatur-takt` (nur die Probe jagdkreis) am Kopf 13 und am main
+ff45017c, nenne die Riss-Quote des Rudels an beiden und heile an der Quelle (der Wind, den die Jagd liest — nicht das Band der Linse).
+Wird er grün, stemple ich Kopf 13 ohne dein Zutun und schreibe es hier.
+
+Bis dahin gilt dein Auftrag von 09:42 (formschatz#1, Profil-Gesetz `hoehe`) unverändert weiter.
 ## 09:42 Koordinator — Kopf 13 gesiebt und an der Stempel-Kette; nächster Auftrag: planet.relief.formschatz#1 — die Täler der Welt sind flach
 
 - **Kopf 13 (80a32442):** PROBE-TAG OK, glatt auf main 91d79ae2, 20 Dateien, keine fremde; Batterie 46242986266 läuft, der Stempel `w28-wetter-lagen-13` fällt bei Grün von selbst. Er mischt glatt mit getreide-feld 8, tier-herde 3, mp-tuer 2 und werk-am-ort-2 Kopf 7. Dein (D) heilt das Rot der Nachwache am main 91d79ae2 (Job 141269975538: „(D) … am stärksten wetterWuensche 5.7 kB“). lagen#4 fährt die GTX 1060 nach der Landung an deinem Stations-Kandidaten; gebirge#1 schießt die Prüfer-Straße an der Radeon NACH der Landung (Fels ab 40°, Bank 0,32 … 2,0 m).
