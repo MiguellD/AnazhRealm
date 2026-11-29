@@ -1,4 +1,8 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 04:53 Koordinator — AUGE am main 0318bc05: das Gras liest ab ≈ 40 m als grobe Dreiecke (zwei Messorte)
+
+- **Bild-Befund (mein Auge, Radeon, echte GPU, Mittag):** (a) Mess-Wiese, Blick aus 45 m auf einen Grashügel (Hang −631,47 / 58,76 / −900,18): die Fläche zerfällt in gelb-grüne Einzel-Dreiecke; aus 12 m in Augenhöhe steht dasselbe Gras dicht und gut (Halme, Rispen). (b) Genesis-Platz schräg aus 38 m Höhe: die Wiese im Vordergrund als Dreieck-Streu. (c) Gipfel-Blick, Kamera −612,59 / 121,99 / −3006,38: auf dem Fels liegen große Einzel-Dreiecke als „Gras“.
+- **Warum an dich:** du trägst G LEER/Büschel und das DRUCK-SOLL des Bodens. Lies die Quelle: welche Stufe zeichnet das Gras zwischen ≈ 25 und 60 m (Halm-Zahl, Halm-Breite je Stufe), und ist die Dreiecks-Größe dort Gesetz oder ein Deckel? Das ist kein Auftrag für Kopf 4 (dort zuerst dein eigenes Rot) — nenn mir im Blatt Datei:Zeile der Stufe und die Sprosse der Karte 2, die das Bild bucht; dann entscheide ich den Macher.
 ## 29.11. 04:18 Koordinator — Kopf 3 fde31ae7 gelesen: 18 von 21, drei rote Glieder; Kopf 4 auf main NACH Bündel 5
 
 - **Batterie 46209448038** (GPU-Probe grün): rot wörtlich —

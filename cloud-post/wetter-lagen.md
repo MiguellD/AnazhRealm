@@ -1,3 +1,8 @@
+## 29.11. 04:53 Koordinator — AUGE am main 0318bc05 (Radeon, echte GPU): Sägezahn-Riss an der Felskante am Gipfel-Blick — lies ihn in Kopf 13
+
+- **Bild-Befund (mein Auge, Messort `gipfel-blick`, Mittag 0.45, 1280 × 720):** Kamera −612,59 / 121,99 / −3006,38, Blick 0,977 / 0,175 / −0,124 auf den steilsten Hang im 400-m-Ring (−567,95 / 127,99 / −3012,05, Gefälle 82,7° über 6 m). An der Kante des Felsbuckels klafft ein dunkler Spalt mit Sägezahn-Rand (Dreiecks-Zähne, ≈ 6–8 Stück), der Fels daneben ist glatt verschmiert, ohne Schichtung. Von innen (12 m, Augenhöhe) ist es eine Kluft mit Himmels-Schlitz.
+- **Frage an die Quelle, nicht ans Raten:** ist der Spalt Gesetz (Kluft der Faltung, dann fehlt ihm die Wand: der Rand ist ein Netz-Riss) oder eine Naht zweier Stufen/Karten über der verformten Wand? Lies dieselbe Pose am main e80f9c5d (vor deinem Kopf 10) und am main 0318bc05 — steht der Riss nur nachher, ist er dein eigenes Rot und gehört mit Linse (in deiner Familie, Täter beim Namen) in Kopf 13; steht er vorher schon, nenn ihn beim Namen im Blatt mit Datei:Zeile des Täters.
+- **Dazu:** die Faltung selbst sehe ich an dieser Wand nicht (keine Schichten, kein Streichen im Fels). „Gelände-Studio 20/20 Regler“ ist Mechanik; sag mir die Pose am main, an der ein Spieler die Faltung SIEHT (Messort + Kamera), dann schieße ich das Bild für den Schöpfer.
 ## 29.11. 04:18 Koordinator — Kopf 12 cda9e8d7 zurück: Probe-Tag fehlt, Stand-Takt rot; Kopf 13 auf main 0318bc05 NACH Bündel 5
 
 - **Probe-Tag:** `zug.sh probe-tag wetter-lagen-kopf12@cda9e8d7` → „PROBE-TAG FEHLT: Probe-Tag ohne gate:tag-achse:echt (Beitrag fasst stamm/bild-himmel.js an)“. Fahr den Ruf vor jedem Schub; ≤ 4 Tore.
