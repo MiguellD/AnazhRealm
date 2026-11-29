@@ -177,6 +177,7 @@ function ortAufWelt(dp, plan, lay, hoehe){
     if(!sl||sl.x!==q.x||sl.z!==q.z||sl.phi!==q.phi) throw new Error('fachwerk: das Labor-Layout weicht vom Export ab (Haus '+i+')');
     ys.push(sl.y); q.y=sl.y; }
   if(k!==v2.slots.length) throw new Error('fachwerk: der Export trägt '+v2.slots.length+' Häuser, das Labor '+k);
+  if(v2.felder) lay.felder=v2.felder;                                                            // DIE ÄCKER DES ORTS (getreide-feld): der Plan v2 rückt den Acker am Steilhang (`ortPlan` Schritt 5) — das Labor malt, was die Welt legt
   const yRef=(v2.platz&&Number.isFinite(v2.platz.y))? v2.platz.y : ys.slice().sort((a,b)=>a-b)[ys.length>>1];
   for(let i=0;i<plan.houses.length;i++){ const q=lay.pl[i]; if(!geparkt(q)) q.y-=yRef; }
   return {v2, ort:WELT.ort, yRef, L:Object.assign({},L,{erdbau:GK.erdbauNormal(v2.erdbau)})}; }

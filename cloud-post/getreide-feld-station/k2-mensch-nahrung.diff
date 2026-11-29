@@ -1,0 +1,16 @@
+--- a/k2-mensch-nahrung.js	2026-11-29 01:48:18.725488645 +0000
++++ b/k2-mensch-nahrung.js	2026-11-29 01:48:26.255668602 +0000
+@@ -746,6 +746,13 @@
+             await K.schritt(1, async () => {
+                 if (kultur() < 1) return K.nicht(1, { n: 0, fehlt: "eine Kulturpflanze auf einem Acker: der gemalte Acker trägt keine Halme der Frucht (" + artText() + ", Kontrolle im Ring " + (r().ring + r().wiRing) + ") — der Körper des Ackers (siedlung-wege `_ackerKoerperTakt`) stellt keine Frucht" });
+                 const b = await K.bild(1, r().pose, { wahl: 0 });
++                // die Reihen im Bildspektrum (Richter „≥ 3σ“): der Leser cloud-post/getreide-feld-station/reihen-spektrum.cjs
++                // (Perspektiv-Faltung zum Fluchtpunkt, Null aus zyklisch versetzten Zeilen) am Bild der Pose — der Teil der Bahn
++                const { reihenSpektrum } = require(require("path").join(__dirname, "../../..", "cloud-post/getreide-feld-station/reihen-spektrum.cjs"));
++                const { pngLesen } = require(require("path").join(__dirname, "../../..", "scripts/lib/abnahme-urteil.cjs"));
++                const sp = reihenSpektrum(pngLesen(require("fs").readFileSync(b.datei)));
++                H.zeile("Reihen im Bildspektrum: z " + sp.z + " gegen 3σ (S " + sp.echt + ", Null " + sp.nullM + " ± " + sp.nullS + ")");
++                if (!(sp.z >= 3)) return K.nicht(1, { n: kultur(), fehlt: "Reihen im Bildspektrum z " + sp.z + " < 3σ an der Pose S1 (" + artText() + ")" });
+                 K.auge(1, { bild: b.datei, pose: "3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte", mass: kultur() + " Pflanzen im Acker (" + artText() + ")" });
+             });
+         },

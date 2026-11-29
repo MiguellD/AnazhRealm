@@ -1,0 +1,38 @@
+Kandidat getreide-feld · karte2.mensch.nahrung.frucht#1 · der Leser „Reihen im Bildspektrum ≥ 3σ“
+
+Was fehlt: die Station frucht S1 (meisterkarte-quelle/punkte/stationen/k2-mensch-nahrung.js:703) richtet nur das Blindurteil
+(K.auge); den Teil „Reihen im Bildspektrum ≥ 3σ“ liest niemand.
+
+Der Leser (reihen-spektrum.cjs, Familie scripts/lib/abnahme-urteil.cjs `pngLesen`): Reihen auf dem Acker laufen zu EINEM
+Fluchtpunkt am Horizont; an der Bildzeile y schneiden sie in u = (x − xv)/(y − yh) gleich weit. Er faltet jede Zeile unter dem
+Horizont ins u-Raster (256 Proben, Hann), weißt jedes Periodogramm (Bin ÷ gleitender Median ±8 Bins), mittelt, nimmt die Spitze
+über 17 Kandidaten xv; die Null ist dasselbe Bild mit zyklisch zufällig versetzten Zeilen (Phase der Reihen zerfällt, Textur und
+Spektren bleiben), 12 Läufe. z = (S − Mittel_null) / σ_null, Urteil z ≥ 3. Laufzeit ≈ 1,5 s je Bild (480 px).
+
+Gemessen an Fotos (Wikimedia Commons, 960 px, Profi-Band):
+- „Rows of winter wheat“ (geograph 7594527, junger Weizen in Drillreihen): z 6,2 → GRÜN
+- „Rows of winter wheat in the fields of Tullich Steading“ (geograph 4290227): z 10,3 → GRÜN
+- „Wheat field rows“ (Flickr RaeAllen, reifer Weizen, Reihen nur in der Fahrgasse): z 3,0 → an der Schwelle
+- „Wheat field“ (geograph 6764044, geschlossene Decke ≈ BBCH 60, Reihen nur fern in Fahrgassen): z 0,8 → ROT
+Selbsttest: Reihen stark z 16,4 und schwach (Amplitude 12 gegen Rauschen ±30) z 10,0 GRÜN; Rauschen z −0,9 und glatt z 0 ROT.
+Der erste Ansatz (Einzelzeilen-Spektren, Gumbel-Schwelle) las JEDES Foto ROT (z 0,0–1,6) — verworfen.
+
+Was das Profi-Band lehrt: sobald die Decke sich schließt (≈ BBCH 30–40) liest der Bestand aus Augenhöhe als Decke; Reihen tragen nur Feldrand
+und Fahrgasse. Das Vorbild der Sprosse sagt „Weizen BBCH 30–60“ — die Station sollte S1 an einem Stand dieses Fensters fahren, nicht
+am reifen Feld (Reife 1). Am reifen Feld wäre z < 3 die WAHRHEIT des Fotos, kein Fehler des Ackers.
+
+Offen (benannt): periodische Texturen ohne Fluchtpunkt-Bezug (Pflaster, Ziegel) können feuern (synthetischer Sinus-Boden z 20);
+der Acker der Welt trägt keine solche Textur, der Ring der Station prüft den Bildausschnitt nicht. Die Station-Änderung ist nicht
+gefahren: die Werkbank-Welt steht in der Wolke nicht (GPU-Prozess). Probe am Radeon-PNG von bild:acker@0.5, sobald es da ist.
+
+Die Äcker am Messort dorf (Frage des Koordinators 04:11; Werkbank, Spieler am Zell-Ort −841/−861, 3 000 Takte, dieselben
+Bedingungen an Kopf 4 und Kopf 5; Gefälle in Klammern, Pflug-Grenze 0,18 USDA-NRCS):
+- Kopf 4 (2b2ffd1b): der Plan trägt 10 Äcker / 1 861 m², 3 liegen (530 m²), 7 malt das Register nicht.
+- Kopf 5: der Plan (fachwerk `ortPlan` Schritt 5 über gelaende-core `ortCtx.ackerLiegt`) legt 7 / 1 332 m², alle liegen.
+  Geblieben byte-gleich: 44/−205 (0,04) · −89/−121 (0,17) · −817/−1027 (0,05, der Acker des Messorts acker).
+  Gerückt: 60/−187 (0,63) → 67/−212 (0,15), 26 m · −117/−154 (0,32) → −120/−151 (0,15), 4 m · −84/−101 (0,53) →
+  −91/−87 (0,15), 16 m · −805/−1041 (0,20) → −813/−1045 (0,16), 9 m.
+  Gefallen (kein tragender, freier Grund in 24 m): −122/−217 (0,47) · −641/−811 (0,42) · −626/−823 (0,49), zusammen 529 m²
+  (`felderGefallen` im Plan v2).
+Der Messort acker blickt auf −816,5/−1027,1: dieser Acker liegt (0,05) und bleibt an seinem Ort; die Pose nagelt keinen
+Zufalls-Acker, sie steht auf dem Acker, den der Plan nicht rückt.
