@@ -1,7 +1,7 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "gtx",
- "zeit": "2026-11-29T23:29:58.714Z",
+ "zeit": "2026-11-29T23:38:05.355Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2697,78 +2697,175 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\73aadcca-ac63-4ea3-993c-b11eba52cfb9.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\73aadcca-ac63-4ea3-993c-b11eba52cfb9.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T22:13:47.643Z",
+   "zahl": "Deckel 139 s gerissen: Stille seit 15 s nach 165.9 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 3.4 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 146.4 s)",
+   "exit": 1,
+   "minuten": 2.77,
+   "grund": "Deckel 139 s gerissen: Stille seit 15 s nach 165.9 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 3.4 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 146.4 s)",
+   "s": 166,
+   "fremd": {
+    "s": 171.5,
+    "takte": 79,
+    "fremdS": 33.16,
+    "kerne": 0.193,
+    "fensterKerne": 0.6,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.5
+     ],
+     [
+      "Explorer.EXE",
+      4.52
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.92
+     ]
+    ],
+    "dienerS": 34.95,
+    "diener": [
+     [
+      "System",
+      16.53
+     ],
+     [
+      "dwm.exe",
+      9.41
+     ]
+    ],
+    "geraetS": 60.63,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      42.36
+     ],
+     [
+      "svchost.exe",
+      15.38
+     ],
+     [
+      "SearchIndexer.exe",
+      1.16
+     ]
+    ],
+    "eigenS": 441.08,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.228,
+     "nach": 0.121,
+     "station": 1.155
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 85.2,
+     "alle": 231.6,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.75,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       5.86,
+       5.2,
+       3.71,
+       2.75,
+       3.18,
+       2.33
+      ]
+     },
+     "spanne": [
+      1795995487368,
+      1795995487799
+     ]
+    },
+    "nach": {
+     "ein": 106.9,
+     "alle": 241.3,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.49,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       3.75,
+       2.61,
+       2.88,
+       2.83,
+       2.84,
+       1.79
+      ]
+     },
+     "spanne": [
+      1795995653837,
+      1795995654304
+     ]
+    },
+    "ruhe": {
+     "ein": 89,
+     "alle": 218.1,
+     "n": 1190,
+     "von": "2026-11-17"
+    },
+    "f": 1.201,
+    "fEin": 1.201,
+    "fAlle": 1.106,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-29T23:38:05.355Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "5476@mx2e2leb"
+   "modus": "session"
   }
  },
  "sitzung": {
-  "start": "2026-11-29T22:06:39.924Z",
-  "ordner": "sitzung-20261129-230639",
+  "start": "2026-11-29T23:37:27.130Z",
+  "ordner": "sitzung-20261130-003727",
   "port": 7804,
   "warten": 0.02,
-  "bootS": 6.8,
-  "grundstellungS": [
-   0.1
-  ],
-  "proben": 2,
+  "bootS": 6.3,
+  "grundstellungS": [],
+  "proben": 1,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
-  "offen": [
-   "karte2.same.kopplung.ereignis#2",
-   "karte2.same.kopplung.gewalt#1",
-   "karte2.same.kopplung.kohaerenz#1",
-   "karte2.same.kopplung.terraform#1",
-   "karte2.leben.wasser.bild#1",
-   "karte2.same.entfaltung.abwesenheit#1",
-   "karte2.same.entfaltung.schirm#1"
-  ],
   "orte": [
    {
     "ort": null,
-    "vor": "karte2.same.physik.feuer#2",
-    "s": 28.1,
-    "takte": 783,
+    "vor": "karte2.same.entfaltung.schirm#1",
+    "s": 26.3,
+    "takte": 804,
     "chunks": 81,
     "nach": null
-   },
-   {
-    "ort": null,
-    "vor": "karte2.leben.kopplung.stadt-im-netz#2",
-    "s": 16.4,
-    "takte": 640,
-    "chunks": 81,
-    "nach": "der Grundstellung"
    }
   ],
   "wegeTueren": [],
   "felder": [
    {
-    "probe": "karte2.same.physik.feuer#2",
+    "probe": "karte2.same.entfaltung.schirm#1",
     "weg": [
      "__ortZeit",
      "__weltaktSpionBuch",
      "__wetterSpionBuch",
-     "__buehneUhr"
+     "__buehneUhr",
+     "__bandDecke",
+     "__zensusCalls"
     ]
    }
   ],
   "wirt": [
    {
-    "probe": "karte2.same.physik.feuer#2",
+    "probe": "karte2.same.entfaltung.schirm#1",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
@@ -2791,71 +2888,43 @@
     },
     "haelt": [],
     "heap": [
-     203.7,
-     246.3
+     203.6,
+     319.3
     ],
     "ungemessen": null
    }
   ],
   "messHalt": [
    {
-    "probe": "karte2.same.physik.feuer#2",
+    "probe": "karte2.same.entfaltung.schirm#1",
     "halt": -1000000000,
     "zurueck": 0
    }
   ],
-  "felderBlind": [
-   {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\73aadcca-ac63-4ea3-993c"
-   }
-  ],
-  "wirtBlind": [
-   {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\73aadcca-ac63-4ea3-993c-b11eba52cfb9.dmp"
-   }
-  ],
-  "zeichnerBlind": [
-   {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\73aadcca-ac63-4ea3-993c-b11eba52cfb9.dmp"
-   }
-  ],
-  "grund": "die Welt trägt nicht mehr vor karte2.same.kopplung.ereignis#2: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\73aadcca-ac63-4ea3-993c-b11eba52cfb9.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea — offen: karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.leben.wasser.bild#1, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1",
-  "ciBlicke": 3,
+  "ciBlicke": 2,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 0,
-   "frameP95": null,
-   "taktP95": null,
-   "vramMax": null,
+   "bilder": 497,
+   "frameP95": 33.52,
+   "taktP95": 22.4,
+   "vramMax": 142.9,
    "seiten": 1,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.same.physik.feuer#2",
-     "m": 1083,
+     "probe": "karte2.same.entfaltung.schirm#1",
+     "m": 1090,
      "ringVor": 4,
      "ringMin": -1
-    },
-    {
-     "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-     "m": 340,
-     "ringVor": 4,
-     "ringMin": 0
     }
    ],
-   "zapfen": 152,
-   "luecken": 30,
-   "letzteLuecke": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\73aadcca-ac63-4ea3-993c"
+   "zapfen": 202,
+   "luecken": 0,
+   "letzteLuecke": null
   },
-  "fahrtS": 422.2,
-  "minuten": 7.18
+  "fahrtS": 206,
+  "minuten": 3.57
  }
 }
