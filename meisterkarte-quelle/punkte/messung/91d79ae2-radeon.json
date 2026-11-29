@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "radeon",
- "zeit": "2026-11-29T12:35:52.509Z",
+ "zeit": "2026-11-29T13:15:03.382Z",
  "host": "MiguellD",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -2580,18 +2580,132 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\46ca5ee5-614f-4101-87a8-cb0520f693be.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\46ca5ee5-614f-4101-87a8-cb0520f693be.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T12:35:12.067Z",
+   "zahl": "Deckel 114 s gerissen: Stille seit 15 s nach 130.7 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 9.3 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego 115.5 s)",
+   "exit": 1,
+   "minuten": 2.19,
+   "grund": "Deckel 114 s gerissen: Stille seit 15 s nach 130.7 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 9.3 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego 115.5 s)",
+   "s": 131.5,
+   "fremd": {
+    "s": 135.6,
+    "takte": 42,
+    "fremdS": 116.23,
+    "kerne": 0.857,
+    "fensterKerne": 2.503,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      30.55
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      12.94
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.73
+     ]
+    ],
+    "dienerS": 149.97,
+    "diener": [
+     [
+      "dwm.exe",
+      64.94
+     ],
+     [
+      "WmiPrvSE.exe",
+      56.59
+     ]
+    ],
+    "geraetS": 116.83,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      45.7
+     ],
+     [
+      "SearchIndexer.exe",
+      34.02
+     ],
+     [
+      "svchost.exe",
+      33.42
+     ]
+    ],
+    "eigenS": 329.39,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 0.743,
+     "nach": 2.639,
+     "station": 4.935
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 103,
+     "alle": 283.6,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.95,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       6.8,
+       4.96,
+       9.02,
+       5.77,
+       3.11,
+       2.79
+      ]
+     },
+     "spanne": [
+      1795958103384,
+      1795958103920
+     ]
+    },
+    "nach": {
+     "ein": 217.8,
+     "alle": 431.1,
+     "cpuEin": 219,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.32,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.41,
+       1.39,
+       2.44,
+       1.08,
+       0.36,
+       0.27
+      ]
+     },
+     "spanne": [
+      1795958235417,
+      1795958236316
+     ]
+    },
+    "ruhe": {
+     "ein": 83.5,
+     "alle": 258,
+     "n": 1192,
+     "von": "2026-11-16"
+    },
+    "f": 2.608,
+    "fEin": 2.608,
+    "fAlle": 1.671,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-29T13:15:03.382Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "87368@mx1ti9qe"
+   "modus": "session"
   },
   "karte2.erleben.kopplung.wahrnehmung#2": {
    "gruen": false,
@@ -2606,10 +2720,10 @@
   }
  },
  "sitzung": {
-  "start": "2026-11-29T12:31:03.514Z",
-  "ordner": "sitzung-20261129-133103",
+  "start": "2026-11-29T13:08:26.651Z",
+  "ordner": "sitzung-20261129-140826",
   "port": 7804,
-  "warten": 0.07,
+  "warten": 5.98,
   "bootS": 5.3,
   "grundstellungS": [],
   "proben": 1,
@@ -2619,67 +2733,92 @@
    "adapter": "AMD Radeon(TM) 890M Graphics",
    "preis": true
   },
-  "offen": [
-   "karte2.same.massstab.sprung#1",
-   "karte2.same.entfaltung.schirm#1"
-  ],
   "orte": [
    {
     "ort": null,
-    "vor": "karte2.leben.kopplung.stadt-im-netz#2",
-    "s": 25.9,
-    "takte": 1186,
+    "vor": "karte2.same.entfaltung.schirm#1",
+    "s": 26.1,
+    "takte": 1091,
     "chunks": 81,
     "nach": null
    }
   ],
   "wegeTueren": [],
-  "felderBlind": [
+  "felder": [
    {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\46ca5ee5-614f-4101-87a8-cb0520f693be.dmp"
+    "probe": "karte2.same.entfaltung.schirm#1",
+    "weg": [
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
+     "__bandDecke",
+     "__zensusCalls"
+    ]
    }
   ],
-  "wirtBlind": [
+  "wirt": [
    {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\46ca5ee5-614f-4101-87a8-cb0520f693be.dmp"
+    "probe": "karte2.same.entfaltung.schirm#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     205.3,
+     311.4
+    ],
+    "ungemessen": null
    }
   ],
-  "zeichnerBlind": [
+  "messHalt": [
    {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\46ca5ee5-614f-4101-87a8-cb0520f693be.dmp"
+    "probe": "karte2.same.entfaltung.schirm#1",
+    "halt": -1000000000,
+    "zurueck": 0
    }
   ],
-  "grund": "die Welt trägt nicht mehr vor karte2.same.massstab.sprung#1: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\46ca5ee5-614f-4101-87a8-cb0520f693be.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\ — offen: karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
   "ciBlicke": 2,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 0,
-   "frameP95": null,
-   "taktP95": null,
-   "vramMax": null,
+   "bilder": 344,
+   "frameP95": 58.53,
+   "taktP95": 21.94,
+   "vramMax": 144,
    "seiten": 1,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-     "m": 340,
+     "probe": "karte2.same.entfaltung.schirm#1",
+     "m": 1083,
      "ringVor": 4,
-     "ringMin": 0
+     "ringMin": -1
     }
    ],
-   "zapfen": 90,
-   "luecken": 20,
-   "letzteLuecke": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\46ca5ee5-614f-4101-87a8-cb0520f693be.dmp"
+   "zapfen": 166,
+   "luecken": 0,
+   "letzteLuecke": null
   },
-  "fahrtS": 241.2,
-  "minuten": 4.2
+  "fahrtS": 169.1,
+  "minuten": 8.96
  }
 }
