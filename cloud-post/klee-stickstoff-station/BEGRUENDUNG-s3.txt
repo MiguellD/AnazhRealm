@@ -18,6 +18,8 @@ Was der Kandidat tut (Diff: k2-leben-s3.diff gegen punkte-maschine, Datei als Ei
 
 Gemessen am Kern (Samen anazh-realm-seed, Gitter 2,5° × 7,5°, diag-planet --anker Zeile ort.kohlenstoff): Tropenwald (Af) 177,0 t C/ha
 an 50 Orten · Steppe (BS) 6,0 an 112 Orten. Der Kern vor dem Schnitt: ROT „planetOrt trägt keinen Kohlenstoff an 759 Land-Orten“.
+Die Seiten-Funktion `kohle` selbst, gefahren in der echten Seite (Werkbank, Faden `planet-ort`): land 759 · ohne 0 · Af 50 · BS 112 ·
+cTropenwald 177,01 · cSteppe 5,99 t C/ha · 1,0 s — bit-gleich mit der Linse, beide Werte im Band.
 
 Ehrlich offen: Savanne (Aw) liegt bei 70–104 t C/ha gegen IPCC 29, Tundra (ET) bei 19–38 gegen 6,3 — der Anteil des Walds
 (`pflanzenDeckung`) liest den Jahres-Niederschlag gegen die PET, nicht die Trockenzeit; der Boden-Kohlenstoff ist nicht gerechnet.
