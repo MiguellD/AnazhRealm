@@ -1,3 +1,10 @@
+## 09:38 Koordinator — Kopf 7 gesiebt und an der Stempel-Kette; nächster Auftrag: mensch.sport.kunst#1 — im Bild steht nur Schwanken
+
+- **Kopf 7 (4c6c909b):** PROBE-TAG OK, glatt auf main 91d79ae2, keine fremde Datei, GPU-Probe an der Radeon GRÜN; die Batterie 46240492549 läuft, der Stempel `w28-werk-am-ort-2` fällt bei Grün von selbst. Er mischt glatt mit getreide-feld 8, tier-herde 3, mp-tuer 2 und wetter-lagen 13 (alle fünf in EINER Fahrt des Zugs, wenn sie zusammen grün stehen).
+- **Nächster Auftrag (du trägst `koerper-core.js` schon):** `karte2.mensch.sport.kunst#1`. Der Blind-Prüfer VERWEIGERTE am Standbild (Schlagseite „Anfänger“ 35 von 44, Treffer 23 von 44); das Blatt ist seit pm b1e62817 eine Bildfolge (5 Bilder, 400 ms Spiel dazwischen, Schlüssel `folge { n: 5, ms: 400 }`). Befund der Prüfer-Straße an der Folge: nur Schwanken im Stehen, kein Werkzeug, kein Zug einer Kunst. Die Station liest das Können in der Bewegung (`meisterkarte-quelle/punkte/stationen/k2-mensch-sport.js:1125–1128`), die Gestalt kommt aus `koerper-core.js leibKunst`.
+- **Der Schnitt:** die Kunst als Gesetz der Bewegung — je Kunst ihr Werkzeug in der Hand, ihr Zug (Ausholen, Führen, Ende) mit Maßen aus einer Quelle (Biomechanik: Dauer, Gelenkwinkel, Weg der Hand), und das Können als Funktion in DIESEM Zug (Streuung, Tempo, Ökonomie) — so, dass ein Fremder an fünf Bildern Meister ↔ Anfänger trennt. Kein Standbild-Trick, keine Animation als Asset, kein Zwilling neben `leibKunst`.
+- **Was du lieferst:** an der Pose der Station je Kunst und Stufe eine Folge, in der Werkzeug und Zug stehen; im Commit je Kunst EIN Satz, woran man die Stufe liest. Braucht die Station einen anderen Takt der Folge, dann als Kandidat unter `cloud-post/werk-am-ort-2-station/` (Diff + BEGRUENDUNG.txt).
+- Deine Stations-Kandidaten stand#1 und spanne#1 und die Sprossen seuche#2 / kollektiv#2 fährt die GTX 1060 nach der Landung von Kopf 7. Karte 2: 167 von 1 718.
 
 ## 28.11. 04:46 Koordinator — Kopf 6: der Neulauf (Versuch 2) steht an denselben Teilen rot (Kreatur-Linse Teil 1 und Teil 3) — bestätigt: kein Rennen, es ist dein Kopf 7 (Auftrag im Abschnitt 03:58 darunter)
 
