@@ -1,7 +1,7 @@
 {
  "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
  "geraet": "gtx",
- "zeit": "2026-11-29T06:54:30.826Z",
+ "zeit": "2026-11-29T07:09:38.235Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2657,6 +2657,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.physik.koerper#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,697 (Soll ≤ 1) · ✅ spalt_cm 0,374 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.374 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,697 statt ≤ 1",
+   "exit": 0,
+   "minuten": 2.85,
+   "grund": "ROT: S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,697 (Soll ≤ 1) · ✅ spalt_cm 0,374 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.374 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,697 statt ≤ 1",
+   "gpu": "nvidia/pascal",
+   "konsum": "k037717809c18",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kd484c41761a8",
+   "s": 170,
+   "fremd": {
+    "s": 173.8,
+    "takte": 79,
+    "fremdS": 45.33,
+    "kerne": 0.261,
+    "fensterKerne": 0.708,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.33
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      6.3
+     ]
+    ],
+    "dienerS": 29.72,
+    "diener": [
+     [
+      "System",
+      10.91
+     ],
+     [
+      "dwm.exe",
+      9.42
+     ]
+    ],
+    "geraetS": 71.69,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      44.5
+     ],
+     [
+      "svchost.exe",
+      24.16
+     ],
+     [
+      "SearchIndexer.exe",
+      1.42
+     ]
+    ],
+    "eigenS": 620.52,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T07:09:38.235Z",
+   "abdruck": "10e27827b664",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -3974,21 +4044,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.same.physik.koerper#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\d652904f-09ec-4302-81c7-a69d5960eecd.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\d652904f-09ec-4302-81c7-a69d5960eecd.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-29T06:54:30.692Z",
-   "abdruck": "10e27827b664",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "10812@mx1h6i4u"
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
