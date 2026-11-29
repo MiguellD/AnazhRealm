@@ -1665,7 +1665,7 @@ function feldwegQuertUrteil(FC) {
 // westlich der Achse x = 0 (Gefälle 0,4), flach östlich; drei Äcker — A liegt schon (flach, bleibt byte-gleich), B am Steilhang mit
 // flachem Grund in Reichweite (rückt, liegt nach dem Gesetz der Land-Klasse und steht frei vom Weg, der ihm den nächsten Platz
 // sperrt), C tief im Steilhang (fällt, gezählt in `felderGefallen`). Leser: fachwerk `ortPlan` über `ctx.ackerLiegt` (gelaende-core
-// `ortCtx`), der Wirt `_ackerLiegt`.
+// `ortCtx`) — er allein (der Wirt urteilt den Hang nie ein zweites Mal, gate:altlasten).
 function ackerHangUrteil(FC, Gb) {
     const hoeheAt = (x, z) => (x < 0 ? -x * 0.4 : 0) + z * 0.02;
     const ctx = {

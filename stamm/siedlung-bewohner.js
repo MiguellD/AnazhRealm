@@ -1076,7 +1076,7 @@ class AnazhRealm_siedlung_bewohner {
             plan,
             (si) => tuerVon.has(si),
             wild,
-            (j) => this._ackerLiegt(S.ox + fe[j].cx, S.oz + fe[j].cz, fe[j])
+            (j) => this._ackerLiegt(S.ox + fe[j].cx, S.oz + fe[j].cz)
         );
         const ortVon = new Map(orte.map((o, i) => [o.slot, i]));
         // KEIN ZIEL OHNE PLAN (tetrapoda `wegTeile` über den Grund des Wege-Netzes, `_wegeNetzGrund`): der Teil, an dem ein Stand

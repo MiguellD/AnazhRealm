@@ -1197,6 +1197,16 @@ const ZWILLINGE = [
         verboten: STAMM,
         fiel: "getreide-feld — ein Takt zählt an der Welt-Uhr (state.spielZeit), die Bild-Uhr hält die Bühne",
     },
+    // getreide-feld 8 — DEN HANG DES ACKERS URTEILT DER PLAN: fachwerk `ortPlan` legt jeden Acker, wo der Pflug trägt (`ortCtx.ackerLiegt`
+    // über gelaende-core `ackerHangTraegt` · `ackerGefaelle`) und zählt, was fällt (`felderGefallen`). Ein zweites Urteil im Stamm verwirft
+    // still, was ein Plan ausdrücklich stellt: bis Kopf 7 tat es `_ackerLiegt` (siedlung-wege) — gate:weg-boden an der Welt der CI
+    // „Acker 0 · Ecke 0“, die Wiese stand im Acker wie ohne ihn
+    {
+        muster: /\b(?:KG|G|\w*[Gg]elaende\w*)\.acker(?:HangTraegt|Gefaelle)\(/,
+        gefallen: true,
+        verboten: STAMM,
+        fiel: "getreide-feld 8 — den Hang des Ackers urteilt der Plan (fachwerk ortPlan · ortCtx.ackerLiegt), nie der Wirt",
+    },
 ];
 
 // Die Leser des Samen-Baums (Welle SAMEN): jede Wurzel-Datei samt dem Gesetzbuch (`einmal`), jedes Skript, jede Linse, jedes
@@ -3993,6 +4003,8 @@ function main() {
             still(STAMM[0], "t ^= t + Math.imul(t ^ (t >>> 7), t | 61);") &&
             // getreide-feld: der Takt an der Bild-Uhr (die Form des Ackers bis e0300346), der Takt an der Welt-Uhr bleibt still
             feuert(STAMM[0], "const t = this._bildZeit || 0; if (K.takt != null && t - K.takt < AK.taktS) return;", "Welt-Uhr") &&
+            // getreide-feld 8: das zweite Hang-Urteil im Wirt (die Form von `_ackerLiegt` bis Kopf 7) feuert
+            feuert(STAMM[0], "const g = KG.ackerGefaelle((x, z) => this.getTerrainHeightAt(x, z), wx, wz, fd.ex, fd.ez, 0); if (!KG.ackerHangTraegt(g)) return false;", "urteilt der Plan") &&
             !scanZwillinge({ [STAMM[0]]: probe + "const t = this.state.spielZeit || 0; if (K.takt != null && t - K.takt < AK.taktS) return;\n" }).some((e) => e.includes(STAMM[0] + ":"));
         console.log(
             zwillingFeuert
