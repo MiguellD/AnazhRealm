@@ -977,6 +977,9 @@ class AnazhRealm_koerper_leib {
             window.__tetrapodaCore,
             satz
         );
+        // DER HUSTEN DES KRANKEN (mensch.menge.seuche#1, koerper `leibHusten`): das Gemüt nennt den Samen des Kranken (`husten`,
+        // `_bewohnerGemuet`) — auf der Uhr seines Leibs (t) krümmt ihn der Stoß, derselbe, den sein Laut hören lässt
+        if (emotions && emotions.husten != null) KT.leibHustenPose(r, KT.leibHusten(emotions.husten, t));
         // DER AUSFALLSCHRITT (koerper-core `leibStossPose`, physik.K5 — dieselbe Funktion setzt das Körper-Studio): die Hüfte rollt
         // jedes Bein quer zu seinem Fuß des Stoß-Zustands, im Schwung hebt das Knie ihn — vor der Fuß-IK, die den Stand hält
         if (gait && gait.ik)
