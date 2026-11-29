@@ -1,7 +1,7 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "gtx",
- "zeit": "2026-11-29T20:18:09.932Z",
+ "zeit": "2026-11-29T20:37:12.866Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1071,6 +1071,134 @@
    },
    "zeit": "2026-11-29T20:18:09.932Z",
    "abdruck": "c23e51a638e2",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.sprache#5": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "exit": 2,
+   "minuten": 0.33,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 18.9,
+   "fremd": {
+    "s": 21.5,
+    "takte": 10,
+    "fremdS": 4.86,
+    "kerne": 0.226,
+    "fensterKerne": 0.258,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.22
+     ],
+     [
+      "Explorer.EXE",
+      0.67
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.41
+     ]
+    ],
+    "dienerS": 3.94,
+    "diener": [
+     [
+      "System",
+      1.83
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.86
+     ]
+    ],
+    "geraetS": 7.67,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.95
+     ],
+     [
+      "svchost.exe",
+      2.95
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.19
+     ]
+    ],
+    "eigenS": 51.88,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T20:36:50.814Z",
+   "abdruck": "5d0e67824753",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.sinne.hoeren#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "exit": 0,
+   "minuten": 0,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 0.1,
+   "fremd": {
+    "s": 2.1,
+    "takte": 1,
+    "fremdS": 0.59,
+    "kerne": 0.279,
+    "fensterKerne": 0.279,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.23
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-da8e1e70-w213301 x listen/kandidat-gtx-da8e1e70-w213301.txt",
+      0.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.08
+     ]
+    ],
+    "dienerS": 0.77,
+    "diener": [
+     [
+      "dwm.exe",
+      0.36
+     ],
+     [
+      "System",
+      0.33
+     ]
+    ],
+    "geraetS": 1.39,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      0.95
+     ],
+     [
+      "svchost.exe",
+      0.33
+     ],
+     [
+      "SearchIndexer.exe",
+      0.05
+     ]
+    ],
+    "eigenS": 9.17,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T20:37:12.866Z",
+   "abdruck": "eafb322d3e9d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
