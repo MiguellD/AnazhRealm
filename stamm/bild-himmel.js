@@ -2873,6 +2873,7 @@ class AnazhRealm_bild_himmel {
         const cam = this.state.camera;
         const kameraUnterWasser = !!cam && this._nassAt(cam.position.x, cam.position.z, 0, cam.position.y);
         this.state.kameraUnterWasser = kameraUnterWasser;
+        this._wasserTypTakt();
         const luft = this._luftEnsure();
         if (luft) {
             const L = AnazhRealm.LUFT;
