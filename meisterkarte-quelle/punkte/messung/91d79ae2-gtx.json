@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T11:14:55.784Z",
+ "zeit": "2026-11-29T11:16:17.869Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -996,6 +996,269 @@
    "abdruck": "99ff8c872f75",
    "port": 7804,
    "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.ereignis#2": {
+   "gruen": false,
+   "zahl": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 107.965 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 107.965 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16648",
+   "s": 609.2,
+   "fremd": {
+    "s": 609.7,
+    "takte": 283,
+    "fremdS": 113.59,
+    "kerne": 0.186,
+    "fensterKerne": 0.392,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      21.38
+     ],
+     [
+      "Explorer.EXE",
+      11.3
+     ],
+     [
+      "conhost.exe 0x4",
+      5.69
+     ]
+    ],
+    "dienerS": 79.03,
+    "diener": [
+     [
+      "System",
+      36.34
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.77
+     ]
+    ],
+    "geraetS": 289.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      156.88
+     ],
+     [
+      "svchost.exe",
+      126.45
+     ],
+     [
+      "SearchIndexer.exe",
+      1.84
+     ]
+    ],
+    "eigenS": 963.27,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T11:16:17.869Z",
+   "abdruck": "91d325ab0f2c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.gewalt#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter) · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16648",
+   "s": 609.2,
+   "fremd": {
+    "s": 609.7,
+    "takte": 283,
+    "fremdS": 113.59,
+    "kerne": 0.186,
+    "fensterKerne": 0.392,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      21.38
+     ],
+     [
+      "Explorer.EXE",
+      11.3
+     ],
+     [
+      "conhost.exe 0x4",
+      5.69
+     ]
+    ],
+    "dienerS": 79.03,
+    "diener": [
+     [
+      "System",
+      36.34
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.77
+     ]
+    ],
+    "geraetS": 289.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      156.88
+     ],
+     [
+      "svchost.exe",
+      126.45
+     ],
+     [
+      "SearchIndexer.exe",
+      1.84
+     ]
+    ],
+    "eigenS": 963.27,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T11:16:17.869Z",
+   "abdruck": "03f31b2bbc4d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.kohaerenz#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor` · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor`",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16648",
+   "s": 609.2,
+   "fremd": {
+    "s": 609.7,
+    "takte": 283,
+    "fremdS": 113.59,
+    "kerne": 0.186,
+    "fensterKerne": 0.392,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      21.38
+     ],
+     [
+      "Explorer.EXE",
+      11.3
+     ],
+     [
+      "conhost.exe 0x4",
+      5.69
+     ]
+    ],
+    "dienerS": 79.03,
+    "diener": [
+     [
+      "System",
+      36.34
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.77
+     ]
+    ],
+    "geraetS": 289.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      156.88
+     ],
+     [
+      "svchost.exe",
+      126.45
+     ],
+     [
+      "SearchIndexer.exe",
+      1.84
+     ]
+    ],
+    "eigenS": 963.27,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T11:16:17.869Z",
+   "abdruck": "d7937693d96f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.terraform#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16648",
+   "s": 609.2,
+   "fremd": {
+    "s": 609.7,
+    "takte": 283,
+    "fremdS": 113.59,
+    "kerne": 0.186,
+    "fensterKerne": 0.392,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      21.38
+     ],
+     [
+      "Explorer.EXE",
+      11.3
+     ],
+     [
+      "conhost.exe 0x4",
+      5.69
+     ]
+    ],
+    "dienerS": 79.03,
+    "diener": [
+     [
+      "System",
+      36.34
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.77
+     ]
+    ],
+    "geraetS": 289.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      156.88
+     ],
+     [
+      "svchost.exe",
+      126.45
+     ],
+     [
+      "SearchIndexer.exe",
+      1.84
+     ]
+    ],
+    "eigenS": 963.27,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T11:16:17.869Z",
+   "abdruck": "73e0dee56188",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session"
   }
  },

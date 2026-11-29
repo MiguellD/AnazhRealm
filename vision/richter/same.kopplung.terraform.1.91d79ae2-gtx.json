@@ -1,0 +1,89 @@
+{
+ "leiter": "same.kopplung.terraform",
+ "sprosse": 1,
+ "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
+ "datum": "2026-11-29T11:33:21.513Z",
+ "soll": "Bildpaar mit und ohne Eingriff an derselben Saat: Regenmenge im Zielgebiet höher, im Lee tiefer; Bilanz ±10 %",
+ "station": "karte2.same.kopplung.terraform#1",
+ "lauf": "karte2.same.kopplung.ereignis#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-29T11:16:17.869Z",
+     "bis": "2026-11-29T11:33:21.513Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.35,
+     "fEin": 1.179,
+     "fAlle": 1.35,
+     "vor": {
+      "ein": 103.3,
+      "alle": 176.3,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.08,
+       "soll": 3,
+       "reihe": [
+        0.13,
+        0.18,
+        0.1,
+        0.07,
+        0.07,
+        0.1
+       ]
+      }
+     },
+     "nach": {
+      "ein": 105.8,
+      "alle": 297.8,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.06,
+       "soll": 3,
+       "reihe": [
+        1.12,
+        1.07,
+        1.14,
+        1.06,
+        1.08,
+        1.04
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 89.7,
+      "alle": 220.6,
+      "n": 1190,
+      "von": "2026-11-16"
+     },
+     "nachGruendung": {
+      "f": 1.152,
+      "ein": 103.3,
+      "alle": 176.3,
+      "fahrten": 1,
+      "s": 0.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
