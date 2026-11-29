@@ -155,6 +155,9 @@ sind allein die Fels-Landmarken des Kopfs — recipes.json `felsturm`, `felsboge
 `placement.scale.felsbogen` (1) · manifest.json ihre zwei sha256. daten.json v7 steht byte-gleich.
 `zug.sh probe-tag` liegt nicht in diesem Container — der PROBE-TAG steht darum nicht im Kopf; ehrlich benannt.
 
+Geschoben: `landmarken-9-4` acabc0ab (06:32 UTC). GPU-Probe Kopf 4 (Lauf 46233903234, radeon-890m, 06:38–06:48 UTC): GRÜN —
+pruefbuehne-licht · weltbild-frost:echt · tag-achse:echt · studio-begehen. Der Code-Check (Lauf 46233903199) steht seit 06:32 in der Warteschlange.
+
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
 Gegen punkte-maschine 43919e90, 7 Dateien, 239 + / 29 −; verträgt sich mit dem wegfindung-Kandidaten (beide glatt, node --check grün).
