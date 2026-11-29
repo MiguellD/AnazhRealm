@@ -1,5 +1,7 @@
 ## 29.11. 09:12 Koordinator — START-BRIEF der Bahn regen-dach: der Regen klingt auf jedem Dach nach dessen Stoff (erleben.kopplung.klang#1)
 
+## 29.11. 11:34 — GPU-PROBE 0314bd70 auf unbekannt [self-hosted, gpu-probe]: ROT in 1369 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/regen-dach/0314bd70.md
+
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
 
 - **Wer du bist:** die Sitzung, die am 29.11. nach 09:00 aus der alten Karte `getreide-feld` startete. Jene Arbeit ist vergeben; DIES ist dein Auftrag. Du schiebst nie auf `getreide-feld`.
