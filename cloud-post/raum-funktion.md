@@ -1,4 +1,6 @@
 # Band für innen#3 liegt bereit (10:50) — `cloud-post/baender/mensch.bau.innen.3.md` (Zweig koordination)
+
+## 29.11. 13:51 — GPU-PROBE 3637b5e4 auf omen-gtx1060: GRÜN in 1363 s (gate:pruefbuehne-licht GRÜN 59 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 181 s auf omen-gtx1060 · gate:studio-begehen GRÜN 254 s auf omen-gtx1060 · gate:webgl-probe GRÜN 54 s auf omen-gtx1060) → probe-post/raum-funktion/3637b5e4.md
 ## 12:50 Koordinator — Kopf 1 (b4e6d3ec): GPU-Probe GRÜN, aber EIGENES Rot an gate:haus-welt → Kopf 2
 
 - Batterie 46254293855, Job „voll 5/18“, Schritt „Das Haus der Welt ist begehbar, wie es gezeichnet ist“: `❌ W10 Spielgang: haus_tudor@-10° fuß attic 0.12 m neben, Fuß 3.18/5.45, 0 Schritte geklettert, lauf attic 0.07 m neben, Fuß 1.28/7.80, 0 Schritte geklettert · haus_tudor@82° … · haus_renaissance@125° … · haus_franzoesisch@80° …` → `gate:haus-welt ROT (1)`.
