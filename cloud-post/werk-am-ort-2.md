@@ -4,6 +4,22 @@
 
 - Basis: `werk-am-ort-2-k6` bc0d3aff + main e80f9c5d (merge-tree glatt, 0 Konflikte) + der WIP-Stand 8c66469c (Stations-Kandidat stand#1 · spanne#1, `-s ours`, nur cloud-post).
 - Täter-Zahl fährt: `node scripts/diag-kreatur-takt.cjs --proben bewohner,seuche,begegnung --selftest` am vereinten Baum.
+- 29.11. bewohner (die zwei Steckenbleiber der Stadt am main e80f9c5d), zwei Gesetze, je mit Täter:
+  - `_bewohnerSteht` — WER WARTET, STEHT (Weg, Tempo 0/0): die Zeit achtet ihn auch ohne Vorrang, der Umweg kennt ihn; beiseite
+    tritt weiter nur, wer keinen Weg hat (der Platz für Wartende: 102 Steckenbleiber im Start-Dorf). Der Grund: kind #304883 um
+    8,76 Uhr 0,8 m vor wohnhaus #651003 (Weg 33/40, Wahl 0/0), kind #619833 ruhte 1,2 m daneben — Gegenprobe ohne das Gesetz:
+    2 Steckenbleiber, mit ihm 0.
+  - `_bewohnerWahl` — die Wahl fragt die `ausweichWahl` Besten mit freiem SCHRITT nach dem Bein (bis hier die sechs Besten, auch
+    die in der Wand): wohnhaus #431015 um 15,68 Uhr an der Fassade von haus_italienisch #91693, 22 Tempi frei, die sechs besten in
+    der Wand.
+  - Täter `bewohner-stadt-wartet` als Szene „der Wartende im Weg“ (8,5 Uhr, vor dem Tag der Stadt): das Fenster 5–9 Uhr an einem
+    anderen Tag traf die Begegnung nie (`_weltTag` folgt der Welt-Uhr, die Täter-Seite lief die Dorf-Täter zuvor: 0 Steckenbleiber,
+    ab Uhr 7, 13, 15,5 ebenso); in der offenen Gasse ging der mit Vorrang mit beiden Gesetzen vorbei (1,2 m und 0,73 m, Takt 8).
+    Die Enge des Grunds nachgebaut (zwei Ruhende 1,2 und 1,6 m quer, das Auge 6 m daneben): mit dem Gesetz 0,44 Spielminuten bis
+    vorbei, mit dem alten 4,96 (Stadt allein) bzw. > 6 (Selbsttest).
+  - Selbsttest bewohner: **Täter 26 von 26 rot beim Namen · Grund 1 von 1** (933 s; Kopf 6: `bewohner-ohne-weg` rot ohne seine Zeile, der Grund rot mit 2 Steckenbleibern; neu `bewohner-stadt-wartet`, `bewohner-stadt-wandwahl`).
+  - DAUER_S gemessen: bewohner 878 → 943, seuche 310 → 268, begegnung 54 → 53 — die vier Teile 988–989 s geplant, werkort Teil 3,
+    seuche Teil 2 (check.yml unberührt).
 
 Zweig `werk-am-ort-2` = Baum von Kopf 5 (`werk-am-ort-kopf5` cecf1d71) vereint mit `origin/main` eef726c (V18.546.450). EIN Konflikt
 in `stamm/siedlung-bewohner.js`: main gab `_bewohnerStrecke` das Wort `wer` (die Zeile ohne Weg nennt den Bewohner), Kopf 5 zog den
