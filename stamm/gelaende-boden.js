@@ -1072,8 +1072,9 @@ class AnazhRealm_gelaende_boden {
         }
         const edits = abriss.slice();
         if (Number.isFinite(hFuss) && V > 0) edits.push(...fuelle((lo + hi) / 2));
-        for (const ed of edits) this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode);
-        const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits, t: w };
+        // die Rutschung trägt, was die Edit-Karte nahm (`_addVoxelEdit` verwirft außerhalb des Höhen-Bands)
+        const gelegt = edits.filter((ed) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode));
+        const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits: gelegt, t: w };
         Z.rutsche.push(rutsch);
         c.fest = true;
         c.rutschM3 = V;

@@ -53,7 +53,7 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
 
 ## Wartezimmer (ab 00:08 UTC, Kopf e8edac5c)
 
-- GPU-Probe omen-gtx1060 GRÜN: gate:stand-takt 263 s · gate:webgl-probe 52 s (probe-post/hang-halt/e8edac5c.md).
+- GPU-Probe omen-gtx1060 GRÜN: gate:stand-takt 263 s · gate:webgl-probe 52 s (der Probe-Post am Zweig koordination).
 - Code-Check: kopf · puls 1/2 (check:statik 680 s) · puls 2/2 GRÜN; voll 1–18 in der Schlange.
 - merge-tree e8edac5c gegen main 6a96e908 und gegen buendel-krone-3 1697d150: 0 Konflikte.
 - Kandidat gehoben auf punkte-maschine 5d7aef80 (6a30d754 zurückgenommen): wendet sauber, liste Fehler 0, trocken EXIT 0.
@@ -63,7 +63,7 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
     Seite aus ihrem Ring und ihrem Regen (`_wetterFeldAm` trägt den Eingriff des eigenen Spielers). Schnitt in Arbeit: die Rutschung
     ist ein FELD-AKT (`_feldAkt` art „hang“, reist, wirkt in der EINEN Folge zur selben Welt-Zeit; das Wirken idempotent am Abriss).
   - GEERBT `gate:wetter-wache` (voll 13/18): „(A) KRONE: … Median 0.2 m (Krone 0.2 m)“ — Kopf auf e80f9c5d, geheilt im main 6a96e908.
-  - RENNEN `gate:kampf-gefuehl` (voll 14/18): „LF Posten 5: der Biss trifft — biss-weg: jagd — kein Biss im Takt“ — nicht eigen (alle.md).
+  - RENNEN `gate:kampf-gefuehl` (voll 14/18): „LF Posten 5: der Biss trifft — biss-weg: jagd — kein Biss im Takt“ — nicht eigen (Post des Koordinators 02:32: ein Rennen am main).
 
 ## Kopf 2 (auf main 6a96e908, Post 02:32)
 
@@ -78,5 +78,15 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
   ZWEI ABRISSE … 336 statt 168 Edits (`_hangWirkt` ohne Grund). Selbsttest 17,4 s.
 - Station: Kandidat + warme Welt des Sturms (`r._feldFolgeSteht` im Sturm, wie der Brand am Entfachen): GRÜN gerodet 0,479 m ↔
   bewaldet 0 m, 323 m³, 17 Akte gewirkt; ohne die warme Welt ROT (17 Akte warten in `feldAkte`).
+- gate:mp-sync am Kopf 2: GRÜN 269 s — „A gräbt, schüttet und baut per Chat (zwei Edits und ein Bau bei A) — 2 Edits (neben 48
+  Edits der Rutschungen im Sturm, `_hangRutscht`)“ · „(e) Peers: … edits gleich · bauten gleich · boden gleich · zug gleich“ ·
+  „(e) Reload: … edits gleich · bauten gleich · boden gleich · zug gleich“. Die Bilanz des Gesprächs zählt die Edits des Hangs aus
+  dem Abdruck (`abdruck.hang`), der Byte-Vergleich (e) trägt sie ungefiltert.
+
+
+## Wartezimmer Kopf 2 (ab 02:12 UTC, `hang-halt-2` cd45cb87)
+
+- merge-tree gegen main 6a96e908, buendel-krone-3 1697d150, buendel-krone-4 3e475de7, stadt-zehntausend-4 a69d622d: 0 Konflikte; PROBE-TAG OK.
+- GPU-Probe omen: der Job probe (gate:stand-takt · gate:webgl-probe) success; Code-Check in der Schlange.
 
 Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
