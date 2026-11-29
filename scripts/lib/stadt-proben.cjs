@@ -263,7 +263,7 @@ async function stadtStand(o) {
     st.playerMesh.position.set(sx, st.playerMesh.position.y, sz);
     // DIE ZEIT DER STADT (`--zeit`, grossstadt-ferne): je Plan das Warten ab der Bestellung und die Zeit im Werk-Faden (vom Senden bis zur
     // Antwort, samt der Aufträge vor ihm), je Hülle am Haupt-Faden, je Ferne-Takt, das Warten des Orts aufs Wasser
-    const Z = (window.__zeit = { faden: [], fadenAnderes: [], raster: [], export: [], plan: [], huelle: [], huelleH: 0, takt: 0, taktMs: 0, taktMax: 0, ortOffen: 0, ortMs: 0, tick: 0, tickMs: 0 });
+    const Z = (window.__zeit = { faden: [], fadenAnderes: [], raster: [], export: [], plan: [], huelle: [], huelleH: 0, takt: 0, taktMs: 0, taktMax: 0, ortOffen: 0, ortMs: 0, tick: 0, tickMs: 0, tickL: [] });
     const hk = (n, f) => { const alt = r[n].bind(r); r[n] = (...a) => f(alt, a); };
     if (o.zeit) {
         hk("_foundryRequestSettlement", (alt, a) => { const t = performance.now(); return alt(...a).then((x) => (Z.plan.push(performance.now() - t), x)); });
@@ -273,7 +273,7 @@ async function stadtStand(o) {
         hk("_nebenAuftrag", (alt, a) => { if (a[0] !== "ort") return alt(...a); const t = performance.now(); return alt(...a).then((x) => (Z.raster.push(performance.now() - t), x)); });
         hk("_foundryAuftrag", (alt, a) => { if (a[1] !== "stl-") return alt(...a); const t = performance.now(); return alt(...a).then((x) => (Z.export.push(performance.now() - t), x)); });
         hk("_foundryDienst", (alt, a) => { const [f, id] = a; const t0 = f.gesendet && f.gesendet.get(id); if (t0 !== undefined) (/stl-/.test(id) ? Z.faden : Z.fadenAnderes).push(performance.now() - t0); return alt(...a); });
-        hk("_gameLoopTick", (alt, a) => { const t = performance.now(); const x = alt(...a); Z.tick++; Z.tickMs += performance.now() - t; return x; });
+        hk("_gameLoopTick", (alt, a) => { const t = performance.now(); const x = alt(...a); const d = performance.now() - t; Z.tick++; Z.tickMs += d; Z.tickL.push(d); return x; });
     }
     const t0 = performance.now();
     let treib = true;
@@ -337,7 +337,7 @@ async function stadtStand(o) {
     treib = false;
     const m = zaehle() || { fehler: "keine Stadt am Anker" };
     const zehn = reihe.find(([, n]) => n >= 1e4);
-    return { wort: o.wort, sek: o.sek, sekIst: +((performance.now() - t0) / 1e3).toFixed(1), ...m, zehntausendS: zehn ? zehn[0] : null, reihe, zeit: o.zeit ? (() => { const q = (xs, f) => (xs.length ? +rang(xs.slice().sort(aufsteigend), f).toFixed(1) : null); return { raster: Z.raster.length, rasterMedianMs: q(Z.raster, 0.5), rasterP95Ms: q(Z.raster, 0.95), exporte: Z.export.length, exportMedianMs: q(Z.export, 0.5), exportP95Ms: q(Z.export, 0.95), imFaden: Z.faden.length, fadenMedianMs: q(Z.faden, 0.5), fadenP95Ms: q(Z.faden, 0.95), fadenSummeMs: +Z.faden.reduce(addiere, 0).toFixed(0), anderes: Z.fadenAnderes.length, anderesSummeMs: +Z.fadenAnderes.reduce(addiere, 0).toFixed(0), werke: 1 + ((r._foundry && r._foundry.helfer) || []).filter((h) => h.bereit).length, plaene: Z.plan.length, planMedianMs: q(Z.plan, 0.5), planP95Ms: q(Z.plan, 0.95), huellen: Z.huelle.length, huelleH: Z.huelleH, huelleSummeMs: +Z.huelle.reduce(addiere, 0).toFixed(0), huelleP95Ms: q(Z.huelle, 0.95), takt: Z.takt, taktMs: +Z.taktMs.toFixed(0), taktMaxMs: +Z.taktMax.toFixed(1), ortOffen: Z.ortOffen, ortMs: +Z.ortMs.toFixed(0), ticks: Z.tick, tickMs: +Z.tickMs.toFixed(0) }; })() : null, heapMB: Math.round(performance.memory ? performance.memory.usedJSHeapSize / 1048576 : -1) }; // prettier-ignore
+    return { wort: o.wort, sek: o.sek, sekIst: +((performance.now() - t0) / 1e3).toFixed(1), ...m, zehntausendS: zehn ? zehn[0] : null, reihe, zeit: o.zeit ? (() => { const q = (xs, f) => (xs.length ? +rang(xs.slice().sort(aufsteigend), f).toFixed(1) : null); return { raster: Z.raster.length, rasterMedianMs: q(Z.raster, 0.5), rasterP95Ms: q(Z.raster, 0.95), exporte: Z.export.length, exportMedianMs: q(Z.export, 0.5), exportP95Ms: q(Z.export, 0.95), imFaden: Z.faden.length, fadenMedianMs: q(Z.faden, 0.5), fadenP95Ms: q(Z.faden, 0.95), fadenSummeMs: +Z.faden.reduce(addiere, 0).toFixed(0), anderes: Z.fadenAnderes.length, anderesSummeMs: +Z.fadenAnderes.reduce(addiere, 0).toFixed(0), werke: 1 + ((r._foundry && r._foundry.helfer) || []).filter((h) => h.bereit).length, plaene: Z.plan.length, planMedianMs: q(Z.plan, 0.5), planP95Ms: q(Z.plan, 0.95), huellen: Z.huelle.length, huelleH: Z.huelleH, huelleSummeMs: +Z.huelle.reduce(addiere, 0).toFixed(0), huelleP95Ms: q(Z.huelle, 0.95), takt: Z.takt, taktMs: +Z.taktMs.toFixed(0), taktMaxMs: +Z.taktMax.toFixed(1), ortOffen: Z.ortOffen, ortMs: +Z.ortMs.toFixed(0), ticks: Z.tick, tickMs: +Z.tickMs.toFixed(0), tickP95Ms: q(Z.tickL, 0.95), tickMaxMs: q(Z.tickL, 1) }; })() : null, heapMB: Math.round(performance.memory ? performance.memory.usedJSHeapSize / 1048576 : -1) }; // prettier-ignore
 }
 const STAND = { wort: "dorf 7 10000", ort: "stadt-voll", sek: 60, jeS: 5 };
 // DAS URTEIL: jede Kachel mit Plan, an deren Losen nichts steht, beim Namen (leer = GRÜN); eine Stadt ohne Plan jenseits des Kerns
@@ -384,7 +384,7 @@ function planKosten(FC, o = PLAN) {
         for (const sl of p.slots) FC.massBau(Object.assign({}, sl.ov));
         je.push({ kachel: i + "," + k, haeuser: p.slots.length, s: +s.toFixed(3), massS: +((performance.now() - t1) / 1e3).toFixed(3) });
     }
-    const med = (xs) => (xs.length ? xs.slice().sort((a, b) => a - b)[xs.length >> 1] : null);
+    const med = (xs) => (xs.length ? rang(xs.slice().sort(aufsteigend)) : null); // der EINE Rang (welt-boot), der Median
     return { kacheln: je.length, medianS: med(je.map((q) => q.s)), maxS: Math.max(0, ...je.map((q) => q.s)), massMedianS: med(je.map((q) => q.massS)), haeuser: je.reduce((n, q) => n + q.haeuser, 0), je }; // prettier-ignore
 }
 // DAS URTEIL: der Plan einer Kachel über dem Budget, beim Namen des Teils, der ihn trägt (der Mass-Bau oder das Legen der Lose)

@@ -2398,7 +2398,10 @@ hauptLauf(async () => {
         const xz = (n) => (process.argv.includes(n) ? arg(n).split(",").map(Number) : null);
         const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)), anker: xz("--anker"), spieler: xz("--spieler"), zeit: process.argv.includes("--zeit") }; // prettier-ignore
         const server = statikServer();
-        const { browser, page } = await nullWelt(server, { port: Number(process.env.SETTLEMENT_PORT || 4436), frist: 900000 }); // prettier-ignore
+        // `--kerne N`: die Seite meldet N Kerne (die Werk-Fäden folgen ihnen, `_foundryFaedenZahl`) — die Frage 2 ↔ 3 ↔ 4 Fäden am Gerät
+        const kerne = Number(arg("--kerne", 0));
+        const vor = kerne ? `Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { configurable: true, get: () => ${kerne} });` : undefined; // prettier-ignore
+        const { browser, page } = await nullWelt(server, { port: Number(process.env.SETTLEMENT_PORT || 4436), frist: 900000, vor }); // prettier-ignore
         const m = await page.evaluate(stadtStand, o);
         await browser.close();
         server.close();

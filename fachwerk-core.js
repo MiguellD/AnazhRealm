@@ -346,7 +346,11 @@
     function massKistenStand() {
         return [MASS_KISTEN.mesh.n, MASS_KISTEN.gruppe.n];
     }
-    function massKistenZurueck(n) {
+    // `alle` (der Mass-Bau des Plans, `massBauExport` → `massBau(p, true)`): im Plan einer Kachel baut kein Bau neben ihm, kein Leser hält
+    // einen Flügel danach (B trägt kein Object3D, gezählt über 32 Rezepte × 6 Gestalten) — auch Flügel und Kette gehen zurück; bis
+    // grossstadt-ferne baute jeder Mass-Bau des Plans sie neu. Jeder andere Ruf behält sie: der Türblatt-Fang von gate:haus-fern T hält
+    // die Flügel des Mass-Baus in der L1 (mit `alle` an jedem Ruf: 45 Fälle Türblätter L0 3 ≠ L1 4–6).
+    function massKistenZurueck(n, alle) {
         var K = MASS_KISTEN,
             halt = null,
             o,
@@ -355,7 +359,7 @@
             V;
         for (j = 0; j < 2; j++)
             for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++)
-                if (V.frei[i].userData.door) for (o = V.frei[i]; o; o = o.parent) (halt || (halt = new Set())).add(o);
+                if (!alle && V.frei[i].userData.door) for (o = V.frei[i]; o; o = o.parent) (halt || (halt = new Set())).add(o);
         for (j = 0; j < 2; j++) {
             for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++) {
                 var m = V.frei[i],
@@ -539,22 +543,32 @@
     const _fl2=(typeof P!=='undefined'&&P&&P.flaechig);   // FLÄCHEN-STUFE (Stufe 1): je Reihe EIN Ziegel-Band (Kehl-/Gauben-Lücken bleiben Segmente), keine Lattung darunter
     const _cv=(typeof P!=='undefined'&&P&&P.roofCurve>0)?P.roofCurve:0, _cA=0;   // SCHWUNG global im deform-Feld   // SCHWUNG IM GESETZ: jede Fläche (Haupt/Flügel/Gaube/Balkon) konkav, relativ zur EIGENEN Traufe — keine Liste, nichts vergessen
     const nC=Math.max(4,Math.round(o.eZ/(cs*Math.cos(th)))+1);
+    // DIE REIHEN DER FLÄCHE (grossstadt-ferne, Mass-Hülle): ein Ziegel oder eine Latte gleicher Lage quer und gleichen Maßes steht in jeder
+    // Reihe um (Höhe, Schräge) verschoben, beide linear in der Reihe — ihre Welt-Box ist monoton darin (reine y-Drehungen der Gruppen
+    // darüber, wie die Fenster-Zeile); die erste und die letzte Reihe tragen sie (`_xr`, gelegt nach der letzten Reihe)
+    const _xr=(_HG&&!_fl2)?[new Map(),new Map()]:null, _xb=(t,k1,k2,a)=>{ let M=_xr[t].get(k1); if(!M)_xr[t].set(k1,M=new Map()); const f=M.get(k2); if(!f)M.set(k2,[a,null]); else f[1]=a; };   // [Ziegel, Latten]: Lage quer → Maß → [erste, letzte]
     for(let i=0;i<nC;i++){ const dd=o.eZ-i*cs*Math.cos(th); if(dd<-0.06)break; const y=o.rY-slope*dd+(_cA>0?_cA*Math.pow(Math.max(0,dd)/Math.max(0.1,o.eZ),2.2):0), alo=o.zMid+o.sign*dd;   // alo = Position auf der Schräg-Achse (z fürs Hauptdach, x fürs Querdach)
       const rg=o.xRangeAt(y), pa=rg[0], pb=rg[1], span=pb-pa; if(span<0.05)continue; const pc=(pa+pb)/2, ox=(i%2)*tw*0.5, n=Math.ceil(span/tw)+1;   // pa..pb = Quer-Achse
       if(i%2===0&&!_fl2){ const _st=tw*0.5; let _rs=null;   // Lattung als SEGMENTE — spart die Kehle aus (o.skip galt nur fuer Ziegel → Staebe ragten frei ins entziegelte Notch)
-        const _fl=(a,bq)=>{ if(bq-a<0.10)return; const _cc=(a+bq)/2, _ll=Math.max(0.1,bq-a-0.05); if(ax==='z')beam(g,_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung'); else beam(g,alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung'); };
+        const _fl=(a,bq)=>{ if(bq-a<0.10)return; const _cc=(a+bq)/2, _ll=Math.max(0.1,bq-a-0.05); if(_xr){ _xb(1,_cc,_ll,ax==='z'?[_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung']:[alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung']); return; } if(ax==='z')beam(g,_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung'); else beam(g,alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung'); };
         for(let _p=pa; _p<=pb+1e-6; _p+=_st){ const _sk=o.skip&&o.skip(ax==='z'?_p:alo, ax==='z'?alo:_p); if(!_sk){ if(_rs==null)_rs=_p; } else if(_rs!=null){ _fl(_rs,_p-_st); _rs=null; } }
         if(_rs!=null)_fl(_rs,pb); }   // Lattung
-      const _hr=(_HG&&!_fl2)?new Map():null;
+      const _hr=(_HG&&!_fl2)?[]:null;
       let _rA=null,_rB=null; const _band=()=>{ if(_rA==null)return; const _w=_rB-_rA, _c=(_rA+_rB)/2; if(ax==='z')beam(g,_c,y+lift,alo,_w,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,_c,tl,tt,_w,'ziegel',[0,0,-o.sign*th]); _rA=null; };
-      for(let p=Math.floor((pa-ox-tw/2)/tw)*tw+ox+tw/2; p<pb+tw; p+=tw){ const inner=p-tw*0.46, outer=p+tw*0.46;   // VERBAND-GESETZ: Fugenraster WELTFEST + ox-Halbverband — ein Muster für Haupt UND Flügel (vorher pa-verankert → Fugen fluchteten am Flügel zu Streifen) if(inner>pb-0.02||outer<pa+0.02)continue;
-        let ww=tw*0.92, pcc=p; if(o.trim){ const vb=0.05; if(outer>pb-vb){ ww=Math.max(0.05,(pb-vb)-inner); pcc=inner+ww/2; } else if(inner<pa+vb){ ww=Math.max(0.05,outer-(pa+vb)); pcc=outer-ww/2; } }   // 5cm Verge-Inset: Endkante unter dem Windbrett, kein Sägezahn
-        if(o.skip && o.skip(ax==='z'?pcc:alo, ax==='z'?alo:pcc)){ if(_fl2)_band(); continue; }                                  // Kehltal-Notch
+      const _p0=Math.floor((pa-ox-tw/2)/tw)*tw+ox+tw/2;   // VERBAND-GESETZ: Fugenraster WELTFEST + ox-Halbverband — ein Muster für Haupt UND Flügel (vorher pa-verankert → Fugen fluchteten am Flügel zu Streifen) if(inner>pb-0.02||outer<pa+0.02)continue;
+      const _zt=p=>{ const inner=p-tw*0.46, outer=p+tw*0.46;
+          let ww=tw*0.92, pcc=p; if(o.trim){ const vb=0.05; if(outer>pb-vb){ ww=Math.max(0.05,(pb-vb)-inner); pcc=inner+ww/2; } else if(inner<pa+vb){ ww=Math.max(0.05,outer-(pa+vb)); pcc=outer-ww/2; } }   // 5cm Verge-Inset: Endkante unter dem Windbrett, kein Sägezahn
+        return (o.skip && o.skip(ax==='z'?pcc:alo, ax==='z'?alo:pcc))?null:[pcc,ww]; };   // der Ziegel am Raster p — null im Kehltal-Notch
+      if(_hr){ const ps=[]; for(let p=_p0; p<pb+tw; p+=tw) ps.push(p);   // MASS-HÜLLE: die Kanten der Ziegel steigen mit p (auch geschnitten) — die Reihe sucht ihre äußersten von beiden Enden her, auf 1 µm (siehe unten)
+        let kL=-1, lo=null; for(let k=0;k<ps.length;k++){ const t=_zt(ps[k]); if(!t)continue; const le=t[0]-t[1]/2; if(lo===null)lo=le; else if(le>lo+1e-6)break; _hr.push(t[0],t[1]); kL=k; }
+        let hi=null; for(let k=ps.length-1;k>kL;k--){ const t=_zt(ps[k]); if(!t)continue; const re=t[0]+t[1]/2; if(hi===null)hi=re; else if(re<hi-1e-6)break; _hr.push(t[0],t[1]); } }
+      else for(let p=_p0; p<pb+tw; p+=tw){ const t=_zt(p); if(!t){ if(_fl2)_band(); continue; } const pcc=t[0], ww=t[1];
         if(_fl2){ if(_rA==null)_rA=pcc-ww/2; _rB=pcc+ww/2; continue; }
-        if(_hr){ const _f=_hr.get(ww); if(!_f)_hr.set(ww,[pcc,pcc]); else _f[1]=pcc; continue; }   // MASS-HÜLLE: Ziegel gleichen Maßes einer Reihe sind EINE Box, längs verschoben — die Welt-Box ist monoton im Versatz, ihre Enden tragen die Hülle
         if(ax==='z')beam(g,pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]); }
-      if(_hr){ _hr.forEach((f,ww)=>{ for(const pcc of (f[0]===f[1]?[f[0]]:f)){ if(ax==='z')beam(g,pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]); } }); _hr.clear(); }
-      if(_fl2)_band(); } }
+      if(_hr&&_hr.length){ let lo=Infinity, hi=-Infinity; for(let j=0;j<_hr.length;j+=2){ lo=Math.min(lo,_hr[j]-_hr[j+1]/2); hi=Math.max(hi,_hr[j]+_hr[j+1]/2); }   // DIE ÄUSSERSTEN ZIEGEL DER REIHE (grossstadt-ferne): bis hier legte die Reihe je Maß beide Enden — die Innen-Ziegel und die geschnittenen am Ortgang, vier je Reihe; jetzt nur, was auf 1 µm an ihr Ende reicht (die Rundung der Welt-Matrix kann zwei so nahe Kanten tauschen, keine fernere)
+        for(let j=0;j<_hr.length;j+=2){ const pcc=_hr[j], ww=_hr[j+1]; if(pcc-ww/2>lo+1e-6&&pcc+ww/2<hi-1e-6)continue; _xb(0,pcc,ww,ax==='z'?[pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]]:[alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]]); } _hr.length=0; }
+      if(_fl2)_band(); }
+    if(_xr)for(const X of _xr)X.forEach(M=>M.forEach(f=>{ beam(g,...f[0]); if(f[1])beam(g,...f[1]); })); }
   // ════ NORM · Wohnbau (SIA 500 / DIN 18065) — öffentliche Mindestwerte, GESETZT, nicht verhandelbar ════
   const NORM={flur:1.00, treppe:0.90, auftritt:0.26, steigung:0.19, steigungSpar:0.21, schritt:0.62, podest:0.90, kopf:2.00, kopfSpar:1.90, eingang:1.30};
   const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar;          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
@@ -591,9 +605,13 @@
   // ════ EINHEITLICHES PRIMITIV · jeder Eckpunkt durch deform — die Box biegt wie der Ziegel, kein Sonderfall ════
   // ════ DIE MASS-HÜLLE (`__nurMass`, nur massBau): der Mass-Bau zählt nur seine Box (Box3.setFromObject = Vereinigung der Geometrie-Boxen unter der Welt-Matrix) — ungebogen teilt jede Box gleichen Maßes EINE Geometrie (gleiche Float32-Ecken ⇒ dieselbe Box), ohne Tint; die Ziegelreihe legt je Maß nur ihre Enden (eindeckenFlaeche). Der Export bleibt byte-gleich (gate:settlement), der Mass-Bau fällt ~6× ════
   const _HG=(P.__nurMass&&DEF_bk===0&&DEF_cv===0)?new Map():null;
+  let _GR=null;   // das Teilsystem, das gerade baut („MK“)
+  const _STUMM=(_HG&&!P.flaechig&&!P.__nahtBasis)?(P.__stumm!==undefined?P.__stumm:MASS_STUMM):null;   // die Basis eines Stapels nicht: die Naht liest ihre ganze Box (wie „_FL“); `__stumm` setzt NUR die Linse (gate:fachwerk-contract 16: voll = null, je Eintrag allein)
+  function _stumm(role){ const r=_STUMM[_GR]; if(!r)return null; if(r!=='*'&&r[_roleByMat.get(mat(role))]!==1)return null; const m=MASS_STUMM_M||(MASS_STUMM_M=new THREE.Mesh(massBox(THREE,1,1,1),null)); m.children.length=0; return m; }
   function _hgBox(lx,ly,lz){ return massBox(THREE,lx,ly,lz); }   // EINE Geometrie je Maß über jeden Mass-Bau (`massBox`)
   const _BF=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,7,3],[0,4,7],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]];
   function beam(g,cx,cy,cz,lx,ly,lz,role,rot){ const rx=(rot&&rot[0])||0, ry=(rot&&rot[1])||0, rz=(rot&&rot[2])||0;
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
     if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=_HG?massKiste(THREE,_hgBox(lx,ly,lz),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
     const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, N=defSeg(Ln, Ln*defYZ(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)), 0.9, 0.4, 32, cy+Math.abs(rotE(1,0,0,rx,ry,rz)[1])*hx+Math.abs(rotE(0,1,0,rx,ry,rz)[1])*hy+Math.abs(rotE(0,0,1,rx,ry,rz)[1])*hz, Ln*Math.abs(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)[0])), P=[];
     const wc=(x,y,z)=>{ const r=rotE(x,y,z,rx,ry,rz); return deform(cx+r[0],cy+r[1],cz+r[2]); };
@@ -613,6 +631,7 @@
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
   function tri(g,a,b,c,role){
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
     if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); if(_HG){ const m=massKiste(THREE,geo,mat(role)); g.add(m); return m; }   // die Mass-Hülle liest nur die Box der Ecken: keine Normale, kein Ton, die Kiste aus dem Vorrat (wie `beam`)
       geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
     const e1=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]), e2=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]), e3=Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2]), em=Math.max(e1,e2,e3);
@@ -1387,6 +1406,7 @@
     if(kurve==='stich'){ const rho=(R*R+f*f)/(2*f), be=Math.asin(Math.min(1,R/rho)), a=Math.PI/2+be-2*be*s; return [rho*Math.cos(a), f-rho+rho*Math.sin(a), Math.cos(a), Math.sin(a)]; }
     const a=Math.PI*s; return [-R*Math.cos(a), R*Math.sin(a), -Math.cos(a), Math.sin(a)]; }
   function prisma(g,polys,eb,role,merk){   // ebene Polygone (konvex oder sternförmig von der ersten Ecke, gegen den Uhrzeiger in u-v) um die Tiefe w0…w1 — EIN Mesh, jeder Punkt durch deform
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
     const W=(u,v,w)=>deform(eb.horiz?eb.cx+u:eb.cx+w, v, eb.horiz?eb.cz+w:eb.cz+u), P=[], sp=eb.horiz;   // x-y-Ebene: (u, v, w) rechtshändig; z-y-Ebene: gespiegelt — die Wicklung kehrt
     const push=(a,b,c)=>{ if(sp)P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]); else P.push(a[0],a[1],a[2],c[0],c[1],c[2],b[0],b[1],b[2]); };
     let mu=0,mv=0,k=0;
@@ -1690,7 +1710,8 @@
         if(P.flaechig){ beam(g,x,y+lift,zc,tcl,0.03,z1e-z0e,'ziegel',[0,0,-sx*th]); continue; }   // FLÄCHEN-STUFE: das Pultdach trägt je Reihe EIN Ziegel-Band wie das Hauptdach, keine Lattung (vorher trug die L1 des Anbaus seine L0: pueblo annexN=2 L1/L0 0,544)
         if(i%2===0)beam(g,x,y+lift-0.04,zc,0.05,0.03,z1e-z0e,'lattung');
         const off=(i%2)*tcw*0.5, nz=Math.ceil((z1e-z0e)/tcw)+1;
-        for(let j=0;j<nz;j++){ const z=z0e+off+j*tcw+tcw/2; if(z>z1e+0.02)continue; beam(g,x,y+lift,z,tcl,0.03,tcw*0.92,'ziegel',[0,0,-sx*th]); } } }
+        let jE=-1; for(let j=0;j<nz;j++){ const z=z0e+off+j*tcw+tcw/2; if(z>z1e+0.02)continue; if(_HG&&j>0){ jE=j; continue; } beam(g,x,y+lift,z,tcl,0.03,tcw*0.92,'ziegel',[0,0,-sx*th]); }   // MASS-HÜLLE: die Ziegel der Reihe sind EINE Box längs z verschoben (die Drehung um z mischt z nicht) — der erste und der letzte tragen ihre Welt-Box
+        if(jE>0) beam(g,x,y+lift,z0e+off+jE*tcw+tcw/2,tcl,0.03,tcw*0.92,'ziegel',[0,0,-sx*th]); } }
     beam(g,xin+sx*0.06,yHigh+0.07,zc,0.18,0.12,gd+0.1,'ziegel');                    // Anschlussziegel an der Hauswand
     [z0-ovZ,z1+ovZ].forEach(zz=>strut(g,xoO,yOut+0.05,zz,xin,yHigh+0.05,zz,0.09,'holz'));
     }
@@ -1812,7 +1833,7 @@
       sol(aB,bd/2,yF+0.0,2*bw,bd,0.12);
       const railA=(a0,a1,o0,o1)=>{ const h=1.0,la=Math.abs(a1-a0),lo=Math.abs(o1-o0),hor=la>=lo,am=(a0+a1)/2,om=(o0+o1)/2;   // Brüstung als Segment im Frame
         bm(am,om,yF+h, hor?la:0.08, hor?0.08:lo, 0.08,'holz'); bm(am,om,yF+0.5, hor?la:0.06, hor?0.06:lo,0.04,'holz');
-        const n=Math.max(2,Math.round(Math.hypot(la,lo)/0.28)); for(let t=0;t<=n;t++){ const f=t/n; bm(a0+(a1-a0)*f,o0+(o1-o0)*f,yF+0.5, 0.05,0.05,1.0,'holz'); }
+        const n=Math.max(2,Math.round(Math.hypot(la,lo)/0.28)); for(let t=0;t<=n;t++){ if(_HG&&t>0&&t<n)continue; const f=t/n; bm(a0+(a1-a0)*f,o0+(o1-o0)*f,yF+0.5, 0.05,0.05,1.0,'holz'); }   // MASS-HÜLLE: die Stäbe sind EINE Box, linear längs der Brüstung verschoben — der erste und der letzte tragen ihre Welt-Box
         sol(am,om,yF+0.5, hor?la:0.12, hor?0.12:lo,1.0); };
       railA(aB-bw,aB+bw, bd,bd); railA(aB-bw,aB-bw, 0,bd); railA(aB+bw,aB+bw, 0,bd);                    // Brüstung 3 Seiten
       if(_isTop && !modern){ const ry=yF+2.05; bm(aB,0.1,ry,2*bw+0.5,0.16,0.1,'holz');                 // Pultdächlein nur auf dem obersten Balkon
@@ -2174,7 +2195,7 @@
   // DER FLÜGEL FÄNGT NICHT MEHR STILL (w28-bau-rezept): bis hier schluckte ein catch seinen Fehler (console.warn, das Haus ohne Flügel —
   // fail-soft); gezählt an main 0 Fänge über 32 Kulturen × 16 Samen und 324 Häuser der Pläne Messort + s7. Treibt das Raumprogramm die
   // Flügel, bricht ein Flügel jetzt beim Namen.
-  const MK=(k,f)=>(P.nur&&P.nur[k]===false)?grp():f();   // LAZY-KERN: Mass-Modus baut Verdichter gar nicht erst
+  const MK=(k,f)=>{ if(P.nur&&P.nur[k]===false) return grp(); const a=_GR; _GR=k; try{ return f(); } finally{ _GR=a; } };   // LAZY-KERN: Mass-Modus baut Verdichter gar nicht erst
   const _mkSubs=()=>({ fundament:MK('fundament',fundament), gelaende:MK('gelaende',gelaende), geruest:MK('geruest',geruest), riegel:MK('riegel',riegel), streben:MK('streben',streben), zimmermann:MK('zimmermann',zimmermann),
     gefache:MK('gefache',gefache), giebel:MK('giebel',giebel), dachwerk:MK('dachwerk',dachwerk), dachdeckung:MK('dachdeckung',dachdeckung),
     boeden:MK('boeden',boeden), innenwaende:MK('innenwaende',innenwaende), herd:MK('herd',herd), treppe:MK('treppe',treppe), tueren:MK('tueren',tueren), fenster:MK('fenster',fenster), moebel:MK('moebel',moebel),
@@ -3160,6 +3181,17 @@
     // prettier-ignore
     const TURMNUR={fern:true,gefache:false,riegel:false,streben:false,zimmermann:false,fenster:false,geruest:false,boeden:false,innenwaende:false,treppe:false,moebel:false}; // Turm-Fassade: Paneele x 11 Geschosse waren die Masse
     // prettier-ignore
+    // DIE STUMMEN TEILE DER MASS-HÜLLE (grossstadt-ferne): was der Mass-Bau baut, aber kein Feld der Hülle bewegt — je Teilsystem die
+    // Stoffe (Rolle des Materials), deren Teile nie über die Box ihres Körpers reichen (das Glas im Rahmen, die zweite Ziegel-Lage unter
+    // der ersten, das Dachwerk unter der Deckung, der Boden des Balkons zwischen Platte und Brüstung). Ihr Code läuft (Daten, Würfel,
+    // Solids), ihre Kiste fällt nicht in die Gruppe („_stumm“). Gemessen an „dorf 7 10000“ (acht Kacheln, 1 281 Mass-Bauten): je Gruppe ×
+    // Rolle allein weggelassen bewegte keine ext oder reich; zusammen byte-gleich über 4 960 Mass-Bauten und den Export der Kacheln.
+    // Was ext/reich trägt, bleibt: dachdeckung ziegel/lattung/stein, tueren stein, fenster putz (reich), giebel putz, anbau ziegel/putz …
+    // Die Türblätter bleiben (tueren nur das Glas des Oberlichts): gate:haus-fern T fängt die Flügel des Mass-Baus als Zeugen der L1, die
+    // ihre eigenen in die Rollen bakt — stumm fielen 30 Fälle „Türblätter L0 3 ≠ L1 0“. Die Linse: gate:fachwerk-contract (16) DIE STUMMEN TEILE.
+    const MASS_STUMM=(function(){ const T={dachwerk:'*', balkon:'boden lattung ziegel2', dachdeckung:'ziegel2 putz', tueren:'glas', fluegel:'putz lattung boden ziegel2 dunkel glas glasdunkel metall', fenster:'glas glasdunkel', giebel:'glas glasdunkel', anbau:'lattung stein ziegel2 boden glas glasdunkel', hof:'glas ziegel glasdunkel boden weg', veranda:'boden ziegel lattung', turm:'glas glasdunkel', arkade:'weg'};
+      const R={}; for(const k in T){ if(T[k]==='*'){ R[k]='*'; continue; } R[k]={}; for(const r of T[k].split(' ')) R[k][r]=1; } return R; })();
+    let MASS_STUMM_M=null;   // die EINE Kiste, die ein stummes Teil zurückgibt (nie in einer Gruppe; der Rufer darf an ihr schreiben)
     const MASSNUR={geruest:false,riegel:false,streben:false,zimmermann:false,gefache:false,boeden:false,innenwaende:false,treppe:false,moebel:false}; // MASS-BUILD: 9 Verdichter aus, 4 Maß-Träger (dachdeckung/tueren/fenster/herd) eager — Δext=0 über 96 Kombos bewiesen                                                              // Destillat: Kleinst-Prims (Einzelziegel, Latten) fallen
     // prettier-ignore
     const _MM={};
@@ -8217,7 +8249,7 @@
     //    Z.„MASS-BUILD liefert ext/dims — identisch zu buildDorf": stapelBau
     //    (MASSNUR, LOD1F) einmal bauen, Hülle vermessen, sofort entsorgen.
     //    B trägt die Sonden-Identität (q am Ursprung, hofGap 2.5). ──
-    function massBau(p) {
+    function massBau(p, planAllein) {
         var kisten = massKistenStand();
         var mass = stapelBau(Object.assign({}, p, { nur: MASSNUR, __nurMass: true }), LOD1F);
         var bx = koerperHuelle(mass.g);
@@ -8251,7 +8283,7 @@
         mass.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
-        massKistenZurueck(kisten); // die Gruppe ist gelesen: ihre Kisten dienen dem nächsten Bau
+        massKistenZurueck(kisten, planAllein === true); // die Gruppe ist gelesen: ihre Kisten dienen dem nächsten Bau (im Plan auch die Flügel)
         return B;
     }
 
@@ -12813,15 +12845,86 @@
                 setze(stand(H[k], Math.max(-H[k].hw + ecke, Math.min(H[k].hw - ecke, t.x + 1.1)), sz * H[k].hd, 0, sz));
             }
         }
+        // DIE MARKE FRAGT NUR IHRE NÄHE (grossstadt-ferne): die Laternen und die Häuser liegen in einem Gitter (`MG`, 16 m) — die
+        // nächste Laterne sucht in Ringen um die Marke, bis kein Ring näher sein kann (das Minimum bleibt dasselbe), und ein Haus, das
+        // weiter liegt als die nächste Laterne plus die größte Reichweite einer Wand (`reichMax`), konnte nie näher kommen (die Probe
+        // „näher als der beste kommt er nicht“ ließ es aus); die übrigen gehen in der Reihe der Häuser. Bis dahin fragte jede dunkle
+        // Marke jede Laterne und jedes Haus der Kachel (an „dorf 7 10000“ 404 Marken × 160 Häuser × 2 Wände, 41 ms je Kachel).
+        var MG = 16,
+            mg = function (v) {
+                return Math.floor(v / MG);
+            },
+            gitterL = new Map(),
+            gitterH = new Map(),
+            reichMax = 0,
+            insGitter = function (G, x, z, v) {
+                if (!isFinite(x) || !isFinite(z)) return false;
+                var gk = mg(x) + "," + mg(z),
+                    gz = G.get(gk);
+                if (gz) gz.push(v);
+                else G.set(gk, [v]);
+                return true;
+            },
+            nLat = 0;
+        for (t = 0; t < lay.laternen.length; t++) if (insGitter(gitterL, lay.laternen[t].x, lay.laternen[t].z, lay.laternen[t])) nLat++;
+        var ohneOrtH = false;
+        for (k = 0; k < H.length; k++) {
+            if (!insGitter(gitterH, H[k].q.x, H[k].q.z, k)) ohneOrtH = true;
+            reichMax = Math.max(reichMax, Math.hypot(H[k].hw + a, H[k].hd + a));
+        }
+        var setzeAlt = setze;
+        setze = function (l) {
+            if (l && insGitter(gitterL, l.x, l.z, l)) nLat++;
+            return setzeAlt(l);
+        };
+        var naechsteLaterne = function (m) {
+            if (nLat !== lay.laternen.length || !isFinite(m.x) || !isFinite(m.z)) {
+                // eine Laterne (oder Marke) ohne Ort liegt in keiner Zelle: die Frage geht an jede (wie bis hier)
+                for (var d = Infinity, u = 0; u < lay.laternen.length; u++) d = Math.min(d, Math.hypot(lay.laternen[u].x - m.x, lay.laternen[u].z - m.z));
+                return d;
+            }
+            var best = Infinity,
+                cx0 = mg(m.x),
+                cz0 = mg(m.z),
+                gesehen = 0;
+            for (var ring = 0; gesehen < nLat && (ring - 1) * MG < best; ring++)
+                for (var cx = cx0 - ring; cx <= cx0 + ring; cx++)
+                    for (var cz = cz0 - ring; cz <= cz0 + ring; cz++) {
+                        if (Math.max(Math.abs(cx - cx0), Math.abs(cz - cz0)) !== ring) continue;
+                        var Z = gitterL.get(cx + "," + cz);
+                        if (Z)
+                            for (var e = 0; e < Z.length; e++) {
+                                gesehen++;
+                                best = Math.min(best, Math.hypot(Z[e].x - m.x, Z[e].z - m.z));
+                            }
+                    }
+            return best;
+        };
+        var hausNah = function (m, d0) {
+            var Rn = d0 + reichMax + 1e-3,
+                L = [];
+            if (ohneOrtH || !isFinite(Rn) || Rn > 64 * MG) {
+                for (var u = 0; u < H.length; u++) L.push(u);
+                return L;
+            }
+            for (var cx = mg(m.x - Rn); cx <= mg(m.x + Rn); cx++)
+                for (var cz = mg(m.z - Rn); cz <= mg(m.z + Rn); cz++) {
+                    var Z = gitterH.get(cx + "," + cz);
+                    if (Z) for (var e = 0; e < Z.length; e++) if (Math.hypot(m.x - H[Z[e]].q.x, m.z - H[Z[e]].q.z) < Rn) L.push(Z[e]);
+                }
+            return L.sort(function (x, y) {
+                return x - y;
+            });
+        };
         var M = lay.marken || [];
         for (var mi = 0; mi < M.length; mi++) {
             var m = M[mi],
-                d0 = Infinity;
-            for (t = 0; t < lay.laternen.length; t++) d0 = Math.min(d0, Math.hypot(lay.laternen[t].x - m.x, lay.laternen[t].z - m.z));
+                d0 = naechsteLaterne(m);
             if (!(d0 > m.r)) continue;
-            var kand = [];
-            for (k = 0; k < H.length; k++) {
-                var h = H[k],
+            var kand = [],
+                nah = hausNah(m, d0);
+            for (var kn = 0; kn < nah.length; kn++) {
+                var h = H[nah[kn]],
                     dx = m.x - h.q.x,
                     dz = m.z - h.q.z,
                     px = dx * h.c - dz * h.s,
@@ -13010,22 +13113,56 @@
         for (a = 0; a < wege.length; a++)
             for (var u = 0, p = true; p; u += 0.5)
                 for (var sk = -1; sk <= 1; sk += 2) if ((p = quer(wege[a], u, sk * (rand(wege[a]) + 0.6)))) raender.push(p);
+        // DER NÄCHSTE RAND ZUERST, NUR UM DEN BRUNNEN (grossstadt-ferne): die Ränder liegen in einem Gitter (`RG`, 4 m); die Suche
+        // geht in Bändern um den Brunnen und prüft je Band, was näher liegt als sein Radius, nach (Abstand, Reihe) — dieselbe Folge wie
+        // die stabile Sortierung aller Ränder, ohne sie. Bis dahin sortierte jeder Brunnen jeden Rand der Kachel (an „dorf 7 10000“
+        // 148 Brunnen × 11 583 Ränder = 1,7 Mio. Einträge, 142 ms je Kachel); jetzt kostet die Suche die Ränder bis zum Stand.
+        var RG = 4,
+            gitter = new Map(),
+            nG = 0,
+            gx = function (v) {
+                return Math.floor(v / RG);
+            };
+        for (a = 0; a < raender.length; a++) {
+            if (!isFinite(raender[a].x) || !isFinite(raender[a].z)) continue; // ein Rand ohne Ort liegt in keiner Zelle
+            nG++;
+            var gk = gx(raender[a].x) + "," + gx(raender[a].z),
+                gz = gitter.get(gk);
+            if (gz) gz.push(a);
+            else gitter.set(gk, [a]);
+        }
+        var naechster = function (b) {
+            var vorbei = new Uint8Array(raender.length),
+                n = 0;
+            for (var m = 1; n < nG; m++) {
+                var R = m * RG,
+                    band = [];
+                for (var cx = gx(b.x - R); cx <= gx(b.x + R); cx++)
+                    for (var cz = gx(b.z - R); cz <= gx(b.z + R); cz++) {
+                        var zelle = gitter.get(cx + "," + cz);
+                        if (zelle)
+                            for (var e = 0; e < zelle.length; e++) {
+                                var j = zelle[e];
+                                if (vorbei[j]) continue;
+                                var d = Math.hypot(raender[j].x - b.x, raender[j].z - b.z);
+                                if (d < R) band.push([d, j]);
+                            }
+                    }
+                band.sort(function (e1, e2) {
+                    return e1[0] - e2[0] || e1[1] - e2[1];
+                });
+                for (e = 0; e < band.length; e++) {
+                    vorbei[band[e][1]] = 1;
+                    n++;
+                    var p1 = raender[band[e][1]];
+                    if (frei(p1.x, p1.z)) return p1;
+                }
+            }
+            return null;
+        };
         for (k = 0; k < (lay.brunnen || []).length; k++) {
             var b = lay.brunnen[k],
-                stand = frei(b.x, b.z) ? b : null;
-            if (!stand) {
-                var nach = raender
-                    .map(function (p1) {
-                        return [Math.hypot(p1.x - b.x, p1.z - b.z), p1];
-                    })
-                    .sort(function (e1, e2) {
-                        return e1[0] - e2[0];
-                    })
-                    .map(function (e1) {
-                        return e1[1];
-                    });
-                for (a = 0; !stand && a < nach.length; a++) if (frei(nach[a].x, nach[a].z)) stand = nach[a];
-            }
+                stand = frei(b.x, b.z) ? b : raender.length ? naechster(b) : null;
             if (stand && stand !== b) aus.gerueckt++;
             if (stand) neu.push({ x: stand.x, z: stand.z });
             else aus.gestrichen++;
@@ -13205,7 +13342,7 @@
         if (B) massGedaechtnis.delete(k);
         else {
             if (massGedaechtnis.size >= MASS_GEDAECHTNIS) massGedaechtnis.delete(massGedaechtnis.keys().next().value);
-            B = massBau(Object.assign({}, hp));
+            B = massBau(Object.assign({}, hp), true);
         }
         massGedaechtnis.set(k, B);
         return Object.assign({}, B, { p: hp, q: { phi: 0, x: 0, y: 0, z: 0, obb: { cx: 0, cz: 0 } }, meshes: [] });
@@ -16907,6 +17044,12 @@
         // Bake-Vokabular (Sonde + Dorf der Shell bauen aus DIESER Quelle)
         KULLVOL: KULLVOL,
         MASSNUR: MASSNUR,
+        massGedaechtnisBauten: function () {
+            return Array.from(massGedaechtnis.values(), function (B) {
+                return B.p;
+            });
+        }, // die Häuser, die der Plan als Mass-Bau baute (die P des Gedächtnisses) — Leser: gate:fachwerk-contract (16)
+        MASS_STUMM: MASS_STUMM, // die Tafel der stummen Teile der Mass-Hülle — Leser: gate:fachwerk-contract (16) DIE STUMMEN TEILE
         LOD1F: LOD1F,
         _colFor: _colFor,
         _noise01: _noise01,
