@@ -1,0 +1,89 @@
+{
+ "leiter": "same.kopplung.kohaerenz",
+ "sprosse": 1,
+ "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+ "datum": "2026-11-29T23:18:31.118Z",
+ "soll": "100 Saaten × 50 Punkte: Wasserläufe bergab in Senke oder Meer ≥ 95 %",
+ "station": "karte2.same.kopplung.kohaerenz#1",
+ "lauf": "karte2.same.kopplung.ereignis#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor` · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 430.9 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 426.9 s",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-29T23:01:28.699Z",
+     "bis": "2026-11-29T23:18:31.118Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.13,
+     "fEin": 1.056,
+     "fAlle": 1.13,
+     "vor": {
+      "ein": 86.4,
+      "alle": 185.2,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.16,
+       "soll": 3,
+       "reihe": [
+        0.12,
+        0.09,
+        0.21,
+        0.16,
+        0.2,
+        0.12
+       ]
+      }
+     },
+     "nach": {
+      "ein": 94,
+      "alle": 246.5,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.1,
+       "soll": 3,
+       "reihe": [
+        1.15,
+        1.17,
+        1.11,
+        1.11,
+        1.12,
+        1.09
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 89,
+      "alle": 218.1,
+      "n": 1190,
+      "von": "2026-11-17"
+     },
+     "nachGruendung": {
+      "f": 1,
+      "ein": 86.4,
+      "alle": 185.2,
+      "fahrten": 1,
+      "s": 0.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
