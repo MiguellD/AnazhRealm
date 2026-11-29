@@ -2,6 +2,15 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 13:22 (29.11.) — form-Schnitt 2 gesetzt (pm 7017f6b8) · OMEN-Platte geheilt · Bündel heil-1 trägt ein DRITTES geerbtes Rot (Fahr-Linse „stumm 8“) · Leser läuft
+
+- **form „Großstadt nur für #2, letzter Akt“:** OMENs Diff (station-haengende-probe 1e257170, `cloud-post/station-form2/form-letzter-akt.diff`) per Index gesetzt: pm 7017f6b8 auf b3b8d8ee; Wand 1976 · 420 · fehlt 15, ROT-Zeilen 679 ↔ 679. OMEN fährt #4 · #5 · #6 · #7 in EINEM Lauf, dann #2, dann seuche#2 → kollektiv#2 → stand#1/spanne#1. Offene Frage an OMEN: trägt „S2 an der Frist ausgelassen“ das Urteil UNGEMESSEN mit dem Satz als Grund (sonst throw in K.schritt(2)).
+- **OMEN-Platte 12:57:** C: 22 → 2,3 GB durch `git worktree add` von pm im Scratch (18,9 GB, 83 491 Dateien, abgebrochener checkout); nach Probe entfernt (`git worktree remove -f -f`), 22 GB frei um 13:00. Lehre bei OMEN notiert: nie worktree add von pm/koordination; Diffs im Leser-Baum pmw. seuche#2 (verwaister Lauf) UNGEMESSEN, wird neu gereiht.
+- **GTX 1050 Kopf 2 (Zwischenstand):** Brunnen 142 → 57 ms je Kachel byte-gleich (70 Pläne), Wandlaterne 41 → < 8 ms; Plan 1,32 → 1,23 s; Träger bleibt massBauExport 928 ms je Kachel. Auftrag: die 1 079 Kisten je Gruppe gegen die elf Felder der Hülle, Ziel Mass-Bau ≤ 250 ms; danach Fäden 2 ↔ 3 ↔ 4 (`_foundryFaedenZahl` = min(4, floor(Kerne/4))).
+- **Bündel heil-1 (Lauf 46257743601):** GPU-Probe GRÜN; Batterie 13:16: 7 grün · 1 rot = Fahr-Linse `VK … der Verkehr im Ohr: stumm 8 von 17899 Bildern, Stimmen [0,4] (Soll ≤ 4)`. Dasselbe Glied an klee-stickstoff 2 und raum-funktion 1 (beide auf 0cff336f) und an wind-wahl 4 (db711ae0) → nicht vom Bündel. Kette umgestellt: `S/bd/kette-vorfahr-fw3.sh` (fw2 + Fahr-Linse in der Rennen-Liste, EIN Neulauf), Hintergrund b1zo84xmj, Log S/heil/kette-fw3.log; die alte Kette bnbub0dge ist gestoppt.
+- **klee-stickstoff 2 (f8744418):** Batterie rot an vier Schritten (Fahr-Linse · Kamera-Laub K06/Kreatur-Linse Teil 3 · Mehrspieler-Wand · Kampf und Maus); raum-funktion 1 ebenfalls Kreatur-Linse Teil 3 + Fahr-Linse neben dem eigenen W10. Ob K06/Kreatur 3/Kampf vom main geerbt sind (seit tier-herde-3?), liest ein lokaler Leser (champion · sonnet · medium, nur lesend, 25 min): Tabelle Glied × Kopf → GEERBT / RENNEN / EIGEN, Wurzel-Verdacht mit Datei:Zeile. Achtung beim Lesen: Selbsttest-Zeilen „❌ … [Täter x]“ sind kein Rot.
+
+
 ### NACHTRAG 12:51 (29.11.) — form#2 am Gerät: 5 880 von 10⁴ @ 40,2 s (ROT, ehrlich) · #4/#5 UNGEMESSEN am Deckel → Entscheid: Großstadt nur in #2, zuletzt · grossstadt-ferne 1 angenommen
 
 - **OMEN formA (0cff336f, pm 3b4e0672 ⊇ 960eed49):** form#2 ROT 5 880 von 10 000 @ 40,2 s (132 gebaut · 5 748 Hülle · 53 von 161 Kacheln mit Plan) am eigenen Ort 4400/438; Preis ROT p95 50,02 ms · Heap 673 MB · Einlauf 348 s. form#4/#5 UNGEMESSEN: Deckel der Leiter 93 s, danach `K.messort("stadt-voll")` in der Welt mit 5 880 Häusern (254 s statt 33 s). #6/#7 gestrichen (dieselbe Wand).
