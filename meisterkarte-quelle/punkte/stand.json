@@ -27022,7 +27022,7 @@
   },
   "karte2.planet.geologie.einschlag": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.einschlag#1 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#1 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#2 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#2 gtx: ungemessen (R10) · karte2.planet.geologie.einschlag#3 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#4 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#5 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#6 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#7 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.einschlag#1 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#1 gtx: ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.planet.geologie.einschlag#2 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#2 gtx: ungemessen (R10) · karte2.planet.geologie.einschlag#3 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#4 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#5 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#6 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#7 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.geologie.einschlag#1",
@@ -27038,10 +27038,10 @@
      "id": "karte2.planet.geologie.einschlag#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "r6": "naehe",
      "beide": true
     },
     {
@@ -27290,7 +27290,7 @@
   },
   "karte2.planet.geologie.inneres": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.inneres#1 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#1 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#2 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#2 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#3 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#4 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#5 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#6 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.inneres#1 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#1 gtx: ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.planet.geologie.inneres#2 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#2 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#3 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#4 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#5 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#6 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.geologie.inneres#1",
@@ -27306,10 +27306,10 @@
      "id": "karte2.planet.geologie.inneres#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "r6": "naehe",
      "beide": true
     },
     {
@@ -37572,6 +37572,8 @@
    "ultiversum.K4#2 headless",
    "ultiversum.K5#1 headless",
    "ultiversum.K5#2 headless",
+   "karte2.planet.geologie.einschlag#1 gtx",
+   "karte2.planet.geologie.inneres#1 gtx",
    "karte2.planet.geologie.vulkan#1 gtx",
    "karte2.planet.zeit.klimageschichte#1 gtx",
    "karte2.same.kopplung.ereignis#2 radeon",
@@ -37584,10 +37586,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3235
+  "ohne": 3233
  },
  "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-28T23:52:57.316Z",
+ "zeit": "2026-11-29T00:09:50.198Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],
