@@ -187,7 +187,7 @@ Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald
   des Geomorphs (stamm/stoff-material.js:2336, `stufeAuge`) messen am Auge DIESES Takts, die Stufe eines Chunks gilt seit seinem Bau. Bis das
   Streaming die Stufen nachzieht, steht ein L0 im L2-Gebiet neben L1, beide voll gemorpht (L0 → L1-Form, L1 → L2-Form): 0,54 m Saum an
   216/44,1 (Ankunft 184,-34, Auge 198/−68,5). Gemessen nur im Takt NACH dem Sprung; nach `__weltStehtNach` 0 von 792 in 9 Läufen. Der
-  Schnitt wäre ein Stufen-Gewicht, das der Stufe des Chunks folgt (CDLOD: Wahl und Morph am selben Auge) — im Kern, mit gate:chunk-seam
+  Schnitt wäre ein Stufen-Gewicht, das der Stufe des Chunks folgt (CDLOD: Wahl und Morph am selben Auge) — im Kern, mit gate:seam
   und der GPU als Richter; nicht in diesem Kopf. Der früher hier genannte Rand-Morph (`bodenMorph` :5835/:5973) ist an diesem Saum NICHT der Täter.
 - Die Gesamt-Arbeit im Faden: p95 4 061 ms Wald-Faden je Ankunft (die Spirale × Wald, phyto-core `landmarkeAnkunft`:4521, voxel-worker
   `ankunftRechnen`:1780); die 7 Saaten ohne Marke kosten zusammen ~30,7 s Faden-Zeit, ehe „keine“ steht.
