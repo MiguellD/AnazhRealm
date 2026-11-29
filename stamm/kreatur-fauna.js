@@ -644,7 +644,11 @@ class AnazhRealm_kreatur_fauna {
         const bett = this._voxelSurfaceY(x, z);
         const y = this._koerperWasser(x, z, bett);
         const wl = Number.isFinite(L.waterLevel) ? L.waterLevel : (L.baseHeight || 0) - K.GRUND.meerUnterBasis;
-        const fluss = this._temperaturFeld(y, K.wasserKoerper(L, y, Math.max(0, y - bett), stoff).traegTage);
+        // ohne Wasser an (x, z) kein Lauf (der Satz der Reise fragt am Spieler: dort gilt nur das Meer)
+        const fluss =
+            Number.isFinite(y) && y > bett
+                ? this._temperaturFeld(y, K.wasserKoerper(L, y, y - bett, stoff).traegTage)
+                : null;
         const meer = this._temperaturFeld(wl, K.wasserKoerper(L, wl, K.EIS.meerSchicht, stoff).traegTage);
         return FG.zug(fluss, meer, this._kalender().jahrTage, FG.F);
     }
