@@ -1,5 +1,16 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 03:26 MEZ — Kopf 12 cda9e8d7 abgegeben: Kopf 11 wies der Einlass ab, die Marke an der Wurzel rein
+
+- Rot von Kopf 11 (eigen): der Einlass der GPU-Probe liest `[gpu-probe: …]` als Komma-Liste; der Zusatz „; stamm-Diff trägt …“
+  wurde der Name „gate:studio-begehen; stamm-Diff trägt gate:pruefbuehne-licht“ → ABGEWIESEN, keine GPU geweckt.
+- Geschnitten: `wetter-lagen-kopf12` = derselbe Baum + der Satz mit der reinen Marke `[gpu-probe: gate:pruefbuehne-licht,
+  gate:weltbild-frost:echt, gate:studio-begehen]`; die stamm-Pflicht steht im Leib. Kopf 11 bleibt unberührt (kein Zwang).
+- Gemessen: der EINE Leser (EINLASS_JS aus gpu-probe.yml, `node -e` wie im Lauf) weist Kopf 11 beim Namen ab und lässt Kopf 12
+  ein (Plan: die drei Tore + gate:webgl-probe) · check:statik EXIT 0 · merge-tree gegen main 6a96e908 glatt, gegen 1697d150 nur
+  der Satz (add/add).
+- Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 02:41 MEZ — Kopf 11 27219af2 abgegeben: `wetter-lagen-kopf11`, EIN Commit auf main 6a96e908
 
 - Geschnitten: der Wind des Orts aus EINER Quelle (Anker + Δ durch planetOrtAuftrag → ORT_FELDER.wetter → windAmOrt) plus Kopf 10,
