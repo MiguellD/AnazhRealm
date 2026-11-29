@@ -28,3 +28,14 @@ die Seiten-Funktion lief als Kopie in der Werkbank.
 VORHERSAGE AM GELANDETEN KOPF (Regel 29.11. 22:17): am main a14fef7d (Kopf 3 im Bündel heil-4) naehrKanaele 2 · jahre 5 ·
 wuchsUnterschied +0,050 (vor +0,000; Linse stand-takt K1 an a14fef7d: Wuchs 0,75 → 0,788). Mit Kopf 4 (2b64af5e, die Eichung
 am Jena-Band) steigt er auf +0,124 (Wuchs 0,75 → 0,843, N 1 → 2,974); naehrKanaele und jahre bleiben.
+
+FASSUNG 3 — DAS AUGE (Koordinator 30.11. 00:28; OMEN a14fef7d: Richter GRÜN, Bild ROT „kein nahWiese im Bild: 0.0 % < 15.0 %“):
+Täter: `M.auge("oeko-stoffe-s2", { ort: "wiese" })` trug keine Pose — das Auge schoss an der Kamera des Spiels, nie auf die Wiese.
+Schnitt: die Seite `klee` gibt den Ort des Spielers (`spieler`) und je Paar die Zelle (`ort`) zurück; das Auge steht, wo der Spieler
+steht (dort wächst die Nah-Wiese, NAH_WIESE.radius 24 m; `/bild` stellt ihn nicht um), und blickt mit `M.amGrund` auf den Grund der
+Klee-Zelle mit der dichtesten Wiese der Messung (`gA.n` nach 5 Jahren) — Ort aus der Welt der Sitzung; `// BÜHNE:` nur Augenhöhe
+1,7 m und Ziel 0 m über Grund; `ort: "wiese"` trägt das Inhalts-Urteil. Werkbank (Kopf 5, Mess-Wiese): Spieler −280,4/−1045,6, Ziel
+die Zelle −328/−1048 (47,7 m, 484 Büschel), wuchsUnterschied +0,1244 in allen 8 Paaren, Zustand wieder hergestellt.
+VORHERSAGE der Abnahme: nahWiese ≈ 35 % des Bilds (Soll ≥ 15 %); geometrische Decke 47,7 % (Blick −2,0°, Sichtfeld 75°: unter
+der Grenze der 24 m liegt 47,7 % der Bildhöhe, die Deckung der Halme darin geschätzt ~ 3/4). Am main a14fef7d bleiben die Werte
++0,050 · 5 · 2. Ungesehen: der Cloud-Render (swiftshader) stürzt im GPU-Prozess, `/bild` antwortete in 400 s nicht.

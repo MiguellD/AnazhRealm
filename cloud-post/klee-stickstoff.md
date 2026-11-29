@@ -67,6 +67,12 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
 - `cloud-post/klee-stickstoff-station/k2-leben-s3.diff` · leben.oeko.stoffe#3 · mit Kopf 4: cTropenwald 177,0 · cSteppe 6,0 t C/ha
   — BEGRUENDUNG-s3.txt.
 
+## Fassung 3 des Stations-Diffs stoffe#2 (bestellt 30.11. 00:28)
+- Täter des Bild-ROT (0,0 % nahWiese): das Auge ohne Pose schoss an der Kamera des Spiels. Jetzt: Ego am Spieler (1,7 m, `// BÜHNE:`),
+  Blick per `M.amGrund` auf die Klee-Zelle mit der dichtesten Wiese der Messung (Werkbank: −328/−1048, 47,7 m), `ort: "wiese"`.
+- Vorhersage nahWiese ≈ 35 % (Soll ≥ 15 %, geometrische Decke 47,7 %); Cloud-Bild ungesehen (GPU-Prozess stürzt). Richter am Kopf 5
+  wuchsUnterschied +0,1244 in 8 von 8 Paaren.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.
