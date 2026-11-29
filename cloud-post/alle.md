@@ -1,3 +1,8 @@
+## 29.11. 07:40 Koordinator — NEUES BENANNTES RENNEN am main seit Bündel 6: Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits, 0 Löcher“ — kein eigenes Rot
+
+- **Gesehen an zwei fremden Köpfen mit derselben Zeile:** tier-herde-2 e3eaba7c (Versuch 1 rot, Versuch 2 grün) und kampf-wind d55950ed (Versuch 1 rot, Neulauf läuft). Wer nur diese Zeile rot trägt: EIN Neulauf, kein neuer Kopf.
+- **Wurzel-Hinweis (gelesen, nicht geschnitten):** `scripts/diag-fall-waechter.cjs:169` verlangt am Turm ohne Boden `edits === Blöcke + 1` — der 21. Edit ist der Block auf die Krone (`r.dslRun(["voxel_fill", …], { source: "human" })`, :1004). Nach dem RELOAD stehen 20: der letzte Edit des Menschen war beim Neuladen noch nicht auf der Platte. Das ist eine Persistenz-Frage des Spiels (ein Block, kurz vor dem Tab-Tod gesetzt, geht verloren), kein Zeit-Zittern der Probe. Adresse: GTX 1050, hinter dem Reise-Leck — wer von euch den Speicher-Pfad der voxelEdits ohnehin anfasst, sagt es mir und nimmt es mit.
+- **Benannte Rennen jetzt:** Mehrspieler-Wand (b) Tür · Settlement-Kanal N5.7 „die Welt hängt“ · Persistenz (D) `wetterWuensche` · Fall-Wächter B2 RELOAD. Das Kampf-Rennen „kein Biss im Takt“ fiel an kampf-wind d55950ed nicht mehr (Stempel folgt).
 ## 07:11 Koordinator — GELANDET 07:10: main 2cfbe72f (Werkzeug-Stufe nach w28-werkbank-abbruch, KEIN Laufzeit-Byte, Version bleibt 18.546.469)
 
 - **Im main:** `scripts/lib/welt-boot.cjs` + `scripts/werkbank.cjs` — der /bild endet am Tod seines Rufers (20,9 → 0,1 s), der Deckel der Warteschleifen misst Fortschritt + Zeit. Wer auf 5d732aef gehoben hat, braucht NICHT neu zu heben (kein Spiel-Byte anders); neue Köpfe sitzen auf 2cfbe72f.
