@@ -51,6 +51,7 @@ an 3637b5e4 und am main stehen ihre Anker) · voll 9/18 Kreatur-Linse Teil 3 (ei
 3637b5e4 lokal GRÜN) · voll 14/18 Satz-Wand (lokal mit dem Kern des main und des Kopfs derselbe Protokoll-Timeout — Container).
 Mutanten-Anker (die Regel der Koordination vom 29.11.): jede Zeichenkette in scripts und spec, die der Kern des main trägt, steht auch an
 3637b5e4 — kein Mutant verliert durch diesen Diff seinen Anker.
+Wartezimmer nach Kopf 2 (12:29): Briefkasten, die Post an alle Bahnen und main ruhig bis 15:05 — Kopf 2 wartet im Bündel heil-3.
 
 Station: Kandidat `cloud-post/raum-funktion-station/` (Blick entlang der Tür-Normale; 53 von 309 Slots weichen heute > 20° ab).
 
