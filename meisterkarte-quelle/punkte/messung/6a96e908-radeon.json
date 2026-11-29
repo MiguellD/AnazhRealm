@@ -1,0 +1,441 @@
+{
+ "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
+ "geraet": "radeon",
+ "zeit": "2026-11-29T00:38:26.984Z",
+ "host": "MiguellD",
+ "je": {
+  "profiband.K4#1": {
+   "gruen": true,
+   "zahl": "Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms",
+   "exit": 0,
+   "minuten": 0.89,
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 92.19,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "k5f7a84a93edb",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 52.4,
+   "fremd": {
+    "s": 57.5,
+    "takte": 21,
+    "fremdS": 169.59,
+    "kerne": 2.948,
+    "fensterKerne": 3.351,
+    "namen": [
+     [
+      "node scripts/diag-fachwerk-contract.cjs",
+      83.05
+     ],
+     [
+      "node.exe pruefer/pruefer.cjs --selftest",
+      31.98
+     ],
+     [
+      "OneDrive.Sync.Service.exe",
+      9.69
+     ]
+    ],
+    "dienerS": 64.53,
+    "diener": [
+     [
+      "System",
+      29.25
+     ],
+     [
+      "WmiPrvSE.exe",
+      20.38
+     ]
+    ],
+    "geraetS": 141.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      96.44
+     ],
+     [
+      "SearchIndexer.exe",
+      23.13
+     ],
+     [
+      "svchost.exe",
+      20.75
+     ]
+    ],
+    "eigenS": 289.55,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 2.629,
+     "nach": 2.377,
+     "station": 4.38
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 130.6,
+     "alle": 323.1,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 5.26,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.03,
+       0.13,
+       1.65,
+       6.19,
+       7.55,
+       1.95
+      ]
+     },
+     "spanne": [
+      1795912518289,
+      1795912518963
+     ]
+    },
+    "nach": {
+     "ein": 102.1,
+     "alle": 287.1,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 5.16,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.21,
+       3.28,
+       4.27,
+       4.44,
+       4.65,
+       6.42
+      ]
+     },
+     "spanne": [
+      1795912572171,
+      1795912572709
+     ]
+    },
+    "ruhe": {
+     "ein": 83.5,
+     "alle": 258.2,
+     "n": 1192,
+     "von": "2026-11-16"
+    },
+    "f": 1.564,
+    "fEin": 1.564,
+    "fAlle": 1.251,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "grund": "GRÜN trotz Last: Referenz f 1,564 (Faden 1,564 · alle Kerne 1,251; vor 130,6/323,1 ms, nach 102,1/287,1 ms, Ruhe 83,5/258,2 ms seit 2026-11-16) · fremd: node scripts/diag-fachwerk-contract.cjs 83,1 CPU-s · node.exe pruefer/pruefer.cjs --selftest 32,0 CPU-s · OneDrive.Sync.Service.exe 9,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 96,4 CPU-s · SearchIndexer.exe 23,1 CPU-s · svchost.exe 20,8 CPU-s",
+   "zeit": "2026-11-29T00:35:18.286Z",
+   "abdruck": "67957095b356",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "profiband.K4#2": {
+   "gruen": false,
+   "zahl": "Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms",
+   "exit": 0,
+   "minuten": 0.89,
+   "grund": "ROT: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,564 (Faden 1,564 · alle Kerne 1,251; vor 130,6/323,1 ms, nach 102,1/287,1 ms, Ruhe 83,5/258,2 ms seit 2026-11-16) · fremd: node scripts/diag-fachwerk-contract.cjs 83,1 CPU-s · node.exe pruefer/pruefer.cjs --selftest 32,0 CPU-s · OneDrive.Sync.Service.exe 9,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 96,4 CPU-s · SearchIndexer.exe 23,1 CPU-s · svchost.exe 20,8 CPU-s — auch entlastet: Fahrt Frame max ms roh 226, entlastet ≥ 113 (÷ 2, Karte), Schwelle ≤ 100",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 92.19,
+     "soll": 100
+    },
+    {
+     "wort": "Fahrt Frame max ms",
+     "wert": 225.97,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "k5f7a84a93edb",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 52.4,
+   "fremd": {
+    "s": 57.5,
+    "takte": 21,
+    "fremdS": 169.59,
+    "kerne": 2.948,
+    "fensterKerne": 3.351,
+    "namen": [
+     [
+      "node scripts/diag-fachwerk-contract.cjs",
+      83.05
+     ],
+     [
+      "node.exe pruefer/pruefer.cjs --selftest",
+      31.98
+     ],
+     [
+      "OneDrive.Sync.Service.exe",
+      9.69
+     ]
+    ],
+    "dienerS": 64.53,
+    "diener": [
+     [
+      "System",
+      29.25
+     ],
+     [
+      "WmiPrvSE.exe",
+      20.38
+     ]
+    ],
+    "geraetS": 141.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      96.44
+     ],
+     [
+      "SearchIndexer.exe",
+      23.13
+     ],
+     [
+      "svchost.exe",
+      20.75
+     ]
+    ],
+    "eigenS": 289.55,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 2.629,
+     "nach": 2.377,
+     "station": 4.38
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 130.6,
+     "alle": 323.1,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 5.26,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.03,
+       0.13,
+       1.65,
+       6.19,
+       7.55,
+       1.95
+      ]
+     },
+     "spanne": [
+      1795912518289,
+      1795912518963
+     ]
+    },
+    "nach": {
+     "ein": 102.1,
+     "alle": 287.1,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 5.16,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.21,
+       3.28,
+       4.27,
+       4.44,
+       4.65,
+       6.42
+      ]
+     },
+     "spanne": [
+      1795912572171,
+      1795912572709
+     ]
+    },
+    "ruhe": {
+     "ein": 83.5,
+     "alle": 258.2,
+     "n": 1192,
+     "von": "2026-11-16"
+    },
+    "f": 1.564,
+    "fEin": 1.564,
+    "fAlle": 1.251,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-29T00:35:18.286Z",
+   "abdruck": "464abdde1514",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "profiband.K4#1",
+   "modus": "session"
+  },
+  "karte2.mensch.geist.gespraech#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.24,
+   "grund": "ROT: S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "k3a29b08f1ebb",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 14,
+   "fremd": {
+    "s": 18.3,
+    "takte": 7,
+    "fremdS": 47.69,
+    "kerne": 2.604,
+    "fensterKerne": 2.635,
+    "namen": [
+     [
+      "node.exe scripts/diag-haus-fern.cjs",
+      21.38
+     ],
+     [
+      "git stash create",
+      9.64
+     ],
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf 6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
+      3.86
+     ]
+    ],
+    "dienerS": 15.59,
+    "diener": [
+     [
+      "System",
+      6.31
+     ],
+     [
+      "WmiPrvSE.exe",
+      6.06
+     ]
+    ],
+    "geraetS": 16.33,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      9.67
+     ],
+     [
+      "svchost.exe",
+      6.13
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 32.92,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T00:38:26.984Z",
+   "abdruck": "73cec9f86a69",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "k5f7a84a93edb": "bVVdb6MwEPwvebweXT6LsdQHUyI1UntKf8Ia1kBDILJJqHK6/36ChKRA9w2xw8zOjs3f1QHTHeb0+GmaesVXv1a/VwZPZBnSJ9KPn2bFV1HquORx8SH6AiHES9+W6vLQGqhKCShrLPZkHXVLZfWYDjD1hHYgOXRrkW8BFJwh6Z6f59BKUtZYLSoagTZ5ASM+bzyaHCVZeFQD2bVZhr7DUg5DsUS8J3CtfHjeJBDDJ8w+JrHOpmodJ8KnkItu8yLEx1xlViK1VlXWZuR1sjBSNh/JoHtfYDR21hmpqEhfQcQcx5ej2Li3s7dmBlTV0ZgJGfOywGUcIJr35mTKtGitg24k1aMnkRs6yOOl2/nhaKnvilBKZHLudYFU56QnGmwvVU9Or10N8o27VV9MiFjMSXa4J41WjcUVGtle6Mq7VwDwutRWDYMMlOMgvsdc5kyA/VLh1BueiUltx6VfSnXji/TWkosFqUmLUu+n9imfXNvjb0uJpsCMtLVrTHvr9ij0bckHgk0CFy0sniPvw407RUT2LUDAQLyyBWOj2g41WfnhOIbIpyAMuBCbRXOL+/1NlsfQ42JR6x9QdTaR5kYqCHwO8HA5TEsjLkfHOlNZ0S3baehF8ySdNO4tlLkulRrTIINURT+FuaOqtWTTtKMOz7bToLeo/h6AP8NqN99mSvIPv63ibj0ddbOI5sDQ6PZ2e6D0fJ+rPGEATM27S91aHabF2B56ksjj8LXY05l0RTlNbFSOg27GobscGDgzIbbh9bpQD5NQn5dfLKk3uDZHMzqcoi8D/sNKOtI7ifXudlQx8wL+JoSI38X2bkici/VL3h8NODGYepWcLvFYv169S4RImLoSHSiFg25U2d+cUODRFFi199/Gv/8=",
+  "k0ac82d40df13": "lZXBcpswEIbfxcemZMFAEJrJQTaZxu24TfsGK1gBNgaPBKHjTt+9g22wgVy6Jx/+1f58+0v+szhivMeUHnemKhd88WnxeWHwnSxD+p30484s+CKMnSW5XFwKhBBfOlms82NtoMgloCwxO5DV6Jry4jE+t6kntH3JoX0R6RuAghNErRhqLZ6fp8cUkpLKqlFRf4hNrs+IT4WNSVGShY06D76KZeA5LOZwLhaJbQTXSgGYEJsIVrCDyWESy2Ts3HFCfAq4aDdCiJ9Tl0mOVFtFXpp+rpMEobJ5Pwza7axHY2udkLKC9LWJmON4sje76pB0mCaNqmiMGQ1jbuIvGQcIp9qUTB5ntXXUlaSyZxIuAwf5qp3RTo+Npe4doZTI5JR1hlSmpEcebDdWTw6H32x66B4PpNEqMbtKQ9sNlvLGBgBe516Ks/HziN6457Ilc0aN3VIvgBMxqrd+yZdSQ8ziQZLO42biLNeHMS7l0dJ2pwxMhglpa1+ZelC6FHi2vNyKTQQXH2w17bx9WL8/RGR3YQEG4nXG0VSqblGTlR6bPjAe+YHPRTpLl6nxcBhsuQznH1B3Ib+3sQyV73sc4OGKdIbnciWsE+UFDZmNAzfk68ibit81HiyUqc6V6jcv/ViFHwW1paK2ZFXVvRfXtmOfgwvl/bK/t2ItxPbuyYiKX15dfH14Ga//m/j60YRK18PLgNL1PK7aiAEwNVXnurZajLNeHriSaAbxRLqglEYYlePgMuHQ3pImIq//8TAK72m25VNOHeDSNKYnHKMn/Us6rinejJPbkt5LLPfDVcTE9bkQUSq24u2Oyg8hdkfViv+odN0NOlIMR12pvHsZIcPGZFjUt7+Iv/8A",
+  "k3a29b08f1ebb": "bVXBcpswFPwXH9uSBwiC0EwOckkbz9Sd5BOe4AmIMXgkbDru9N87YOMYiA72gX3aZXcl/q4OmO4wp4d329Qrsfqy+rayeCLHkjmReXi3K7GKU88nJvpHqSkPrYWqVICqxmJPztG0VFYP6QDVj+iGSkD3LPNXAA1nSLqnp/lopShrnBY1jYMusZDTguNoc1Tk4FEPZFewigKPpwKGxRO5TeC6cgAu5SaBNbzDbDOFdTZV63kxPkZCdhsp5dtcZVYitU5V1nbk9bIo1q4YyaDbLmYMds4ZqajIXIeIe16gRrFrKeVgzWxQV0drJ2ScZaHPBUA8x+Zky7RonYNpFNWjJ7EfeSjWS7fzw9HR94pQKeRq7nWBVOdkJhpclupHT8AfPt90h3sy6NRYXKGxyyJffXgDAC9LLdUgfKAYhQeM+9ybDPahwqk3OJOT9TqGfFm6Gx+kN0guF6Q2LUqzn9qlA/JdJn4tJdoCMzLOrrHtDc0oClwlBoJNAhctfD2f/Hi5MUNE5HeFAQ7yZeGlbXTboSEnPxzH0gQURqGQcrMAt7jf32QxjouDadu+6Pcy/FiHYSAAvl4OyvKlL8fCOVNZ0a23acTi+eYng3sHVW5KrcfkVZjq+LOidlS1jmqadtTBXDcNBTCo78P+PcS4ucs5yd+C7Q+ZP0/j38i57oGhMe3tZkDFgkDoPOEAXM/RpWmdDtNihEdMETHR920GPZOpKKeJjdrz0M8EdNe2JX0LoutVoL9OCnxepHwuqTe4tkc7OpxioELxSSQdmZ3Cenc7hpixcKjfeitfp6Z8z/tjACcOU6+S0/C//Tnik8vPhehAKRxMo8v+VoQCj7bAqv34DPz7Dw=="
+ },
+ "ungemessen": {
+  "karte2.mensch.kultur.sprache#5": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionContext.js:391:56)\",\"at a",
+   "exit": 2,
+   "minuten": 0.3,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionContext.js:391:56)\",\"at a",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 17.6,
+   "fremd": {
+    "s": 20.9,
+    "takte": 8,
+    "fremdS": 51.84,
+    "kerne": 2.478,
+    "fensterKerne": 2.703,
+    "namen": [
+     [
+      "node.exe scripts/diag-haus-fern.cjs",
+      25.88
+     ],
+     [
+      "git stash create",
+      4.48
+     ],
+     [
+      "chrome.exe --type=renderer --user-data-dir=anazh-36424-profil-GK0CZl --no-pre-read-main-dl",
+      1.42
+     ]
+    ],
+    "dienerS": 17.7,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      7.31
+     ],
+     [
+      "System",
+      7.14
+     ]
+    ],
+    "geraetS": 29.67,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.94
+     ],
+     [
+      "svchost.exe",
+      9.56
+     ],
+     [
+      "SearchIndexer.exe",
+      0.69
+     ]
+    ],
+    "eigenS": 52.33,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T00:38:06.807Z",
+   "abdruck": "5d0e67824753",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ }
+}
