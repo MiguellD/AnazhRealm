@@ -1,0 +1,232 @@
+{
+ "serie": [
+  {
+   "schuss": 1,
+   "abstand": 45.9,
+   "spieler": 43.1,
+   "glieder": 11,
+   "fliehen": 11,
+   "takte": 1639,
+   "kamera": [
+    -622.14,
+    41.41,
+    -774.34,
+    -588.41,
+    57.34,
+    -801.01
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 45.86 m · Luma 85.4 σ 49.5 schwarz 0.1 % weiß 0.0 % · Stand 18.546.471 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 14 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 136,
+    "tier:bestaeuber": 22,
+    "tier:wesen": 109
+   },
+   "pulk": {
+    "glieder": 11,
+    "sichtbar": 11,
+    "je": [
+     60,
+     48,
+     28,
+     83,
+     50,
+     79,
+     46,
+     33,
+     115,
+     67,
+     41
+    ],
+    "flecken": 1,
+    "kruemel": 3,
+    "pixel": 267,
+    "leibPx": 35.6
+   },
+   "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\0cff336f-radeon\\karte2.leben.tiere.masse_1-herde-1.png",
+   "bisS": 44.3
+  },
+  {
+   "schuss": 2,
+   "abstand": 41.1,
+   "spieler": 43.9,
+   "glieder": 11,
+   "fliehen": 11,
+   "takte": 1669,
+   "kamera": [
+    -622.14,
+    41.41,
+    -774.34,
+    -591.68,
+    55.76,
+    -797.93
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 41.11 m, verdeckt nur von Leibern: 1 Punkt, nächster 37.7 m (Leib tier:wesen) · Luma 85.1 σ 49.7 schwarz 0.1 % weiß 0.0 % · Stand 18.546.471 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 1 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 374,
+    "tier:bestaeuber": 9,
+    "tier:wesen": 253
+   },
+   "pulk": {
+    "glieder": 11,
+    "sichtbar": 11,
+    "je": [
+     153,
+     175,
+     117,
+     147,
+     152,
+     172,
+     114,
+     150,
+     216,
+     169,
+     123
+    ],
+    "flecken": 1,
+    "kruemel": 3,
+    "pixel": 636,
+    "leibPx": 39.5
+   },
+   "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\0cff336f-radeon\\karte2.leben.tiere.masse_1-herde-2.png",
+   "bisS": 59.2
+  },
+  {
+   "schuss": 3,
+   "abstand": 36.3,
+   "spieler": 45.2,
+   "glieder": 11,
+   "fliehen": 11,
+   "takte": 1699,
+   "kamera": [
+    -622.14,
+    41.41,
+    -774.34,
+    -594.94,
+    53.92,
+    -794.85
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 36.29 m · Luma 84.5 σ 49.8 schwarz 0.1 % weiß 0.0 % · Stand 18.546.471 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 1 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 467,
+    "tier:bestaeuber": 17,
+    "tier:wesen": 176
+   },
+   "pulk": {
+    "glieder": 11,
+    "sichtbar": 11,
+    "je": [
+     200,
+     189,
+     134,
+     133,
+     164,
+     167,
+     125,
+     180,
+     182,
+     148,
+     107
+    ],
+    "flecken": 1,
+    "kruemel": 2,
+    "pixel": 660,
+    "leibPx": 45
+   },
+   "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\0cff336f-radeon\\karte2.leben.tiere.masse_1-herde-3.png",
+   "bisS": 67.9
+  }
+ ],
+ "zeiten": {
+  "herdeS": 10.7,
+  "szeneS": 11.2
+ },
+ "szene": {
+  "kamera": [
+   -615.08,
+   60.47,
+   -834.74,
+   -588.41,
+   57.34,
+   -801.01
+  ],
+  "abstand": 43.1,
+  "punkte": [
+   [
+    -588.38,
+    57.65,
+    -800.87
+   ],
+   [
+    -587.32,
+    58.39,
+    -803.38
+   ],
+   [
+    -588.18,
+    57.1,
+    -798.43
+   ],
+   [
+    -591.74,
+    57.12,
+    -802.33
+   ],
+   [
+    -585.4,
+    58.59,
+    -802.12
+   ],
+   [
+    -590.44,
+    56.51,
+    -798.13
+   ],
+   [
+    -589.57,
+    58.38,
+    -804.74
+   ],
+   [
+    -584.94,
+    58.1,
+    -799
+   ],
+   [
+    -592.68,
+    56.44,
+    -800.22
+   ],
+   [
+    -585.76,
+    59.09,
+    -805.6
+   ],
+   [
+    -588.09,
+    56.64,
+    -796.29
+   ]
+  ],
+  "glieder": 11,
+  "fliehen": 11,
+  "takte": 1639,
+  "hang": {
+   "x": -591.7,
+   "z": -800.8,
+   "neigung": 20.1,
+   "lebensraum": false,
+   "bestand": 0.526,
+   "suchMs": 107
+  },
+  "wurf": 11,
+  "fluchtBei": 22.5
+ },
+ "ende": {
+  "ende": true,
+  "max": 20,
+  "takt": true
+ }
+}
