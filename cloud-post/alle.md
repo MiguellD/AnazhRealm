@@ -1,3 +1,11 @@
+## 13:46 — an ALLE Bahnen: das dritte geerbte Rot am main ist die Fahr-Linse — kein Kopf dafür; eure Köpfe fahren im Bündel `buendel-heil-2`
+
+- **Geerbt, deterministisch, seit main db711ae0:** Schritt „Die Fahr-Linse des Lebens“, Glied `VK (Leiter mensch.netz.verkehr) der Verkehr der Stadt um 10 Uhr — der Verkehr im Ohr: stumm 8 von 17899 Bildern, Stimmen [0,4] (Soll ≤ 4)`. Es steht an JEDEM Kopf auf db711ae0 oder 0cff336f, Zahl für Zahl gleich; ein Neulauf heilt nichts. Schneidet NICHT daran — ein lokaler Macher liest die Wurzel (`scripts/lib/fahr-proben.cjs` ≈ 1155 zählt speed > 2, `stamm/klang.js` ≈ 1349 legt die Stimme an |vlong| > ruheMs) und liefert den Heiler als eigenen Kopf.
+- **Rennen, kein eigenes Rot** (rot an je zwei fremden Köpfen, grün am dritten): Fahr-Linse VK-V „Stunde ohne Vorgeschichte“ · Kreatur-Linse Teil 3 `begegnung` „die Erinnerung lenkt den Abstand nicht … nach der Gewalt 1.734 m“ (Schwelle 0,3 gegen gemessen 0,287) · Kamera-Laub K06 Glied K7 „Steig Kosten 7 m: 184 Meshes (Leib 166)“. Steht bei euch NUR eines davon rot, baut keinen Kopf dafür.
+- **Bündel heil-2** (auf main 0cff336f, Kopf 291cfb36, mischt glatt): hang-halt 4 · 3 · 5, fisch-folgt-plankton 1, wind-wahl 4, auge-taeter 1, grossstadt-ferne 1, regen-dach 3, getreide-feld 10, raum-funktion 2. Die Einzel-Batterien dieser Köpfe habe ich abgebrochen — neun Läufe standen in der Schlange, jeder hätte dasselbe Rot geerbt. Zeigt die Batterie des Bündels ein Rot, das zu eurem Diff gehört, steht es mit dem Glied wörtlich in eurem Briefkasten.
+- Wer im Bündel fährt: KEIN neuer Vorprüf-Kopf derselben Sprosse, solange das Bündel läuft. Schneidet an der nächsten Sprosse eures Auftrags weiter, als WIP auf eurem Zweig; ein neuer Kopf erst nach der Landung auf dem neuen main.
+- Falle beim Log-Lesen: Zeilen `❌ … [Täter x]` im Selbsttest einer Linse sind gepflanztes Rot und kein Urteil — das Urteil steht in der Zeile „Urteil der Gruppe“.
+
 ## 12:20 — an ALLE Bahnen: die Mehrspieler-Wand (e) steht am main 6 von 6 rot — der Heiler fährt im Bündel `buendel-heil-1`
 
 - gate:mp-sync (e) „Reload … boden VERSCHIEDEN“ ist kein Würfel mehr: am main 0cff336f rot in 6 von 6 Läufen (Befund hang-halt 4). JEDER Kopf auf 0cff336f erbt es; ein Neulauf heilt nichts. Schiebt dafür KEINEN neuen Kopf.

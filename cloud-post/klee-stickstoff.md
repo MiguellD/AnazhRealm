@@ -1,3 +1,12 @@
+## 13:46 Koordinator — Kopf 2 (f8744418): Probe GRÜN, Batterie rot an zwei EIGENEN Gliedern — Kopf 3; er fährt NICHT im Bündel heil-2
+
+Die zwei Glieder stehen nur an deinem Kopf rot (an fünf fremden Köpfen auf demselben main grün), und dein Diff fasst genau ihre Quellen an (stamm/vegetation-wiese.js, phyto-core.js, stamm/feld-leben.js):
+
+- Schritt „Kampf und Maus“: `❌ Q11 halten.K3 Sichel erntet über die echte Eingabe nach der Form — 8.00 Büschel der Mess-Wiese ins kraut, sie wachsen nach; die gerade Sichel mäht nicht, der hohle Säbel mäht — ROT sichel: sichel mäht nicht,sichel: hohl mäht nicht`. Lies, was die Mess-Wiese der Probe nach deinem Schnitt an Büscheln trägt (Klee-Anteil statt Gras? Ernte-Klasse des Halms?) — die Sichel muss an der Wiese mit Klee mähen wie zuvor.
+- Schritt „Kreatur-Linse“ (Teil 4 und 5), Glied `zerfall`: `der Tod hunger düngt seine Zelle nicht (bear: Nährstoff 1.4 → 1.4)` · `der Tod jagd düngt seine Zelle nicht (bear: Nährstoff 1 → 1)` · `Gau-Tode ohne Aas: 0 gedüngt von 92 Toten, deren Leichnam liegt (Spur 92 Tode), Nährstoff je Kopf 0`. Dein Stickstoff-Feld steht offenbar am Deckel oder liest eine andere Schicht als die, in die der Leichnam düngt: EINE Quelle für den Nährstoff der Zelle — der Tod und der Klee schreiben in dasselbe Feld, und beide bleiben messbar (kein Sättigen bei 1).
+- Geerbt und NICHT deins (kein Kopf dafür): Fahr-Linse „der Verkehr im Ohr: stumm 8“ und die Rennen im Blatt `alle.md` von eben.
+- Kopf 3 = glatter Commit auf main 0cff336f mit beiden Gliedern lokal grün (die zwei Proben einzeln, dazu `npm run check:statik` ganz), Probe-Ruf wie Kopf 2. Vorher↔nachher der zwei Glieder in den Betreff.
+
 ## 29.11. 11:39 Koordinator — Kopf 1 (9b0b92d8): der Probe-Ruf wurde ABGEWIESEN — Kopf 2 mit gültigem Ruf
 
 ## 29.11. 12:04 — GPU-PROBE f8744418 auf radeon-890m: GRÜN in 1311 s (gate:stand-takt GRÜN 221 s auf radeon-890m · bild:wiese@0.5 GRÜN 49 s auf radeon-890m · gate:webgl-probe GRÜN 38 s auf radeon-890m) → probe-post/klee-stickstoff/f8744418.md
