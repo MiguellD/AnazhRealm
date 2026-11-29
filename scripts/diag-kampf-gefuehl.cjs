@@ -335,7 +335,7 @@ function bissGesteVerdict(B) {
             v.push(
                 `biss-weg: ${art} — kein Biss im Takt` +
                     (J
-                        ? ` (Ort ${J.P.join("/")}, ${J.weg} m vom Start ${J.start.join("/")}, Bauten ${J.bauten}, Karte − Gesetz an Spieler/Wolf ${(J.sicht || []).join("/")} m, Spieler-Fuß über Kopf+Sprung ≥ ${J.minUeber} m, Wolf ${J.wolfY0} m über Grund` +
+                        ? ` (Ort ${J.P.join("/")}, ${J.weg} m vom Start ${J.start.join("/")}, Bauten ${J.bauten}, Wind ${J.wind ? `${J.wind[0]} m/s gegen σ ${J.wind[1]}` : "—"} (der Wolf windab), Karte − Gesetz an Spieler/Wolf ${(J.sicht || []).join("/")} m, Spieler-Fuß über Kopf+Sprung ≥ ${J.minUeber} m, Wolf ${J.wolfY0} m über Grund` +
                           `${J.wolfNass0 ? ", im Wasser" : ""}, nass ${J.nassTakte} von ${J.takte} Takten, Zustände ${JSON.stringify(J.zustaende)},` +
                           ` Ansprünge ${J.anspruenge}, kleinster Spalt ${J.minSpalt} m, Mitten ≥ ${J.minXz} m, Uhr ${J.uhr.join("/")})`
                         : "")
@@ -354,6 +354,19 @@ function bissGesteVerdict(B) {
             );
     }
     return v;
+}
+// (T23 Gegen-Posten, kampf-wind) der Wolf 6 m im LUV des Spielers: die Nase findet gegen den Wind nichts, sobald u > σ
+// (koerper-seele `_scentAt`) — dort ist „kein Zustand der Jagd, kein Ansprung, kein Biss“ das Soll; in Windstille (u ≤ σ) trägt
+// die Fahne rundum, dort jagt er. Ein Urteil in beide Richtungen, aus dem Gesetz der Fahne.
+function luvVerdict(V) {
+    if (!V) return ["luv keine Probe"];
+    const [u, sigma] = V.wind;
+    const jagte = Object.keys(V.zustaende).some((z) => z === "jagd" || z === "hetzen") || V.anspruenge > 0 || V.bisse > 0;
+    const lage = `Wind ${u} m/s gegen σ ${sigma}, Zustände ${JSON.stringify(V.zustaende)}, Ansprünge ${V.anspruenge}, Bisse ${V.bisse} in ${V.takte} Takten`;
+    if (u > sigma && jagte)
+        return [`luv-witterung: der Wolf im Luv fand den Spieler gegen den Wind (${lage}) — die Witterung trägt ohne Wind-Fahne`];
+    if (!(u > sigma) && !jagte) return [`luv-still: in Windstille (u ≤ σ) jagte der Wolf im Luv nicht (${lage}) — die Fahne trägt rundum`];
+    return [];
 }
 // (T25) die Wunde reist als Anteil des Lebens (voll, halb, 30 % je ± 0,01).
 function wundeVerdict(W) {
@@ -616,7 +629,7 @@ function q14Verdict(K) {
 // abdruck-am-takt 1,5 s nach der Wanduhr: unter Last schnitt der Reload den Put ab), der Reload, das erste Bild der geladenen
 // Welt (ohne Bild-Schleife von Hand, `__seitenTakt`), ihr Abdruck
 async function k5Lauf(page) {
-    const k5 = await page.evaluate(`(${K5_VOR})(${K5_ABDRUCK})`);
+    const k5 = await page.evaluate(`(${K5_VOR})(${K5_ABDRUCK}, ${JAEGER_WINDAB})`);
     await page.evaluate(() => r._speicherStill().then(() => true));
     await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
     await warteAufWelt(page, 180000);
@@ -663,7 +676,7 @@ async function k5Ende(browser, k5) {
     process.exit(ok ? 0 : 1);
 }
 
-const { WELLE_L, K5_VOR, K5_ABDRUCK, K1_BILD, K1_LABOR } = require("./lib/kampf-proben.cjs");
+const { WELLE_L, K5_VOR, K5_ABDRUCK, K1_BILD, K1_LABOR, JAEGER_WINDAB } = require("./lib/kampf-proben.cjs");
 // (Q13) `--k5` fährt nur Sturz, Tod und Wiederkehr — mit dem echten Renderer (die Station halten.K5 am Gerät)
 const NUR_K5 = process.argv.includes("--k5");
 // (Q15) `--k1` fährt nur den Treffer im Bild je Mutation und das Labor — mit dem echten Renderer (die Station halten.K1 am Gerät)
@@ -1098,10 +1111,9 @@ async function k1Ende(browser, K) {
 
             return o;
         });
-        welle = await page.evaluate(
-            WELLE_L,
-            require("../spec/profiband/haushalt.json").messorte.find((o) => o.id === "wiese")
-        );
+        // der Jäger windab (kampf-wind): WELLE_L bekommt den EINEN Helfer des Orts als Argument
+        const wiese = require("../spec/profiband/haushalt.json").messorte.find((o) => o.id === "wiese");
+        welle = await page.evaluate(`(${WELLE_L})(${JSON.stringify(wiese)}, ${JAEGER_WINDAB})`);
         k5 = await k5Lauf(page).catch((e) => console.log("  (Q13) ABBRUCH " + e.message));
     } catch (e) {
         out = { error: fehlerText(e) };
@@ -1747,6 +1759,21 @@ async function k1Ende(browser, K) {
         // "LF Posten 5: der Biss trifft, wo die Geste schnappt — auf jedem Biss-Weg im Ansprung und mit dem Kopf am Leib" +
         // (bgv.length ? " — " + bgv.join(" · ") : "")
         check(bgv.length === 0, "LF Posten 5: der Biss trifft " + (bgv.length ? " — " + bgv.join(" · ") : ""));
+        // "LF Posten 5 Gegen-Posten: im Luv wittert der Wolf den Spieler nur in Windstille" + (luvV.length ? " — " + luvV.join(" · ") : "")
+        const luvV = luvVerdict(bgz.luv);
+        if (bgz.luv) console.log(`  (T23 Luv) ${JSON.stringify(bgz.luv)}`);
+        check(luvV.length === 0, "LF Posten 5 Gegen-Posten: im Luv wittert der Wolf den Spieler nur in Windstille" + (luvV.length ? " — " + luvV.join(" · ") : ""));
+        // "Selbst-Test T23 Luv: die Mutante „Witterung ohne Wind-Fahne“ (der Luv-Wolf jagt bei 3 m/s) wird ROT beim Namen, der
+        // stille Luv-Wolf bei 3 m/s und der jagende in Windstille bleiben grün"
+        const luvRot = luvVerdict({ wind: [3, 0.51], zustaende: { hetzen: 40, "–": 560 }, anspruenge: 2, bisse: 1, takte: 600 });
+        check(
+            luvRot.length === 1 &&
+                luvRot[0].startsWith("luv-witterung") &&
+                luvVerdict({ wind: [3, 0.51], zustaende: { "–": 600 }, anspruenge: 0, bisse: 0, takte: 600 }).length === 0 &&
+                luvVerdict({ wind: [0, 0.5], zustaende: { jagd: 300, hetzen: 300 }, anspruenge: 1, bisse: 1, takte: 600 }).length === 0 &&
+                luvVerdict({ wind: [0, 0.5], zustaende: { "–": 600 }, anspruenge: 0, bisse: 0, takte: 600 })[0].startsWith("luv-still"),
+            "Selbst-Test T23 Luv: die Mutante „Witterung ohne Wind-Fahne“ wird ROT beim Namen"
+        );
         const befundBiss = [
             { geste: "keine", spalt: 1.02, xz: 2.39 },
             { geste: "pounce", spalt: 0.61, xz: 1.36 },
@@ -1766,6 +1793,7 @@ async function k1Ende(browser, K) {
                 start: [1, 3],
                 weg: 0,
                 bauten: 7,
+                wind: [2.5, 0.6],
                 sicht: [0, 0],
                 minUeber: -1,
                 wolfY0: 0,
@@ -1783,7 +1811,7 @@ async function k1Ende(browser, K) {
             bgvGut.length === 0 &&
                 ["biss-geste", "biss-ferne", "biss-weg"].every((t) => bgvAlt.some((x) => x.startsWith(t))) &&
                 jagdLeer.length === 1 &&
-                ["Ort 1/2/3", "Bauten 7", "im Wasser", '{"hetzen":9}', "Ansprünge 0"].every((t) => jagdLeer[0].includes(t)),
+                ["Ort 1/2/3", "Bauten 7", "Wind 2.5 m/s gegen σ 0.6", "im Wasser", '{"hetzen":9}', "Ansprünge 0"].every((t) => jagdLeer[0].includes(t)),
             "Selbst-Test T23: der Befund (Biss"
         );
         console.log(`  (T25) Wunde über den Reload: ${JSON.stringify(z.wunde || null)}`);
