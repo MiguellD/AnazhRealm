@@ -1,7 +1,7 @@
 {
  "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
  "geraet": "gtx",
- "zeit": "2026-11-29T17:43:54.647Z",
+ "zeit": "2026-11-29T17:58:05.343Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1518,66 +1518,270 @@
   },
   "karte2.same.kopplung.ereignis#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen; die Probe sah: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 73.61 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.j",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen: Stille seit 431.2 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 427.3 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16164",
+   "s": 609.1,
+   "fremd": {
+    "s": 611,
+    "takte": 285,
+    "fremdS": 133.16,
+    "kerne": 0.218,
+    "fensterKerne": 0.821,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      23.78
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      19.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      18.3
+     ]
+    ],
+    "dienerS": 87.56,
+    "diener": [
+     [
+      "System",
+      39
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.14
+     ]
+    ],
+    "geraetS": 201.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      129.81
+     ],
+     [
+      "svchost.exe",
+      66.77
+     ],
+     [
+      "SearchIndexer.exe",
+      1.95
+     ]
+    ],
+    "eigenS": 993.25,
+    "rechnerKerne": 12
+   },
    "ungemessen": true,
-   "zeit": "2026-11-29T17:43:54.585Z",
+   "zeit": "2026-11-29T17:44:34.599Z",
    "abdruck": "91d325ab0f2c",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 3,
-   "fahrt": "18388@mx24fsj8"
+   "modus": "session"
   },
   "karte2.same.kopplung.gewalt#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen; die Probe sah: S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen: Stille seit 431.2 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 427.3 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16164",
+   "s": 609.1,
+   "fremd": {
+    "s": 611,
+    "takte": 285,
+    "fremdS": 133.16,
+    "kerne": 0.218,
+    "fensterKerne": 0.821,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      23.78
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      19.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      18.3
+     ]
+    ],
+    "dienerS": 87.56,
+    "diener": [
+     [
+      "System",
+      39
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.14
+     ]
+    ],
+    "geraetS": 201.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      129.81
+     ],
+     [
+      "svchost.exe",
+      66.77
+     ],
+     [
+      "SearchIndexer.exe",
+      1.95
+     ]
+    ],
+    "eigenS": 993.25,
+    "rechnerKerne": 12
+   },
    "ungemessen": true,
-   "zeit": "2026-11-29T17:43:54.585Z",
+   "zeit": "2026-11-29T17:44:34.599Z",
    "abdruck": "03f31b2bbc4d",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
-   "modus": "session",
-   "offen": 3,
-   "fahrt": "18388@mx24fsj8"
+   "modus": "session"
   },
   "karte2.same.kopplung.kohaerenz#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen; die Probe sah: S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punk",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen: Stille seit 431.2 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 427.3 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16164",
+   "s": 609.1,
+   "fremd": {
+    "s": 611,
+    "takte": 285,
+    "fremdS": 133.16,
+    "kerne": 0.218,
+    "fensterKerne": 0.821,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      23.78
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      19.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      18.3
+     ]
+    ],
+    "dienerS": 87.56,
+    "diener": [
+     [
+      "System",
+      39
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.14
+     ]
+    ],
+    "geraetS": 201.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      129.81
+     ],
+     [
+      "svchost.exe",
+      66.77
+     ],
+     [
+      "SearchIndexer.exe",
+      1.95
+     ]
+    ],
+    "eigenS": 993.25,
+    "rechnerKerne": 12
+   },
    "ungemessen": true,
-   "zeit": "2026-11-29T17:43:54.585Z",
+   "zeit": "2026-11-29T17:44:34.599Z",
    "abdruck": "d7937693d96f",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
-   "modus": "session",
-   "offen": 3,
-   "fahrt": "18388@mx24fsj8"
+   "modus": "session"
   },
   "karte2.same.kopplung.terraform#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen; die Probe sah: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 431.2 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, ke",
+   "exit": 1,
+   "minuten": 10.15,
+   "grund": "die Welt der Sitzung endete während der Probe (die Werkbank :27804 nimmt keine Verbindung mehr an) — ungemessen",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 609 s gerissen: Stille seit 431.2 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 427.3 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 16164",
+   "s": 609.1,
+   "fremd": {
+    "s": 611,
+    "takte": 285,
+    "fremdS": 133.16,
+    "kerne": 0.218,
+    "fensterKerne": 0.821,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      23.78
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      19.56
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      18.3
+     ]
+    ],
+    "dienerS": 87.56,
+    "diener": [
+     [
+      "System",
+      39
+     ],
+     [
+      "WmiPrvSE.exe",
+      23.14
+     ]
+    ],
+    "geraetS": 201.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      129.81
+     ],
+     [
+      "svchost.exe",
+      66.77
+     ],
+     [
+      "SearchIndexer.exe",
+      1.95
+     ]
+    ],
+    "eigenS": 993.25,
+    "rechnerKerne": 12
+   },
    "ungemessen": true,
-   "zeit": "2026-11-29T17:43:54.585Z",
+   "zeit": "2026-11-29T17:44:34.599Z",
    "abdruck": "73e0dee56188",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
-   "modus": "session",
-   "offen": 3,
-   "fahrt": "18388@mx24fsj8"
+   "modus": "session"
   },
   "karte2.mensch.kultur.sprache#5": {
    "gruen": false,
@@ -2586,12 +2790,12 @@
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (sie endete während karte2.same.kopplung.ereignis#2: die Werkbank :27804 nimmt keine Verbindung mehr an) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (sie endete während karte2.same.kopplung.ereignis#2: die Werkbank :27804 nimmt keine Verbindung mehr an) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T17:43:54.615Z",
+   "zeit": "2026-11-29T17:58:05.315Z",
    "abdruck": "148f77bd11af",
    "port": 7804,
    "bahn": "sitzung",
@@ -2601,12 +2805,12 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (sie endete während karte2.same.kopplung.ereignis#2: die Werkbank :27804 nimmt keine Verbindung mehr an) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (sie endete während karte2.same.kopplung.ereignis#2: die Werkbank :27804 nimmt keine Verbindung mehr an) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T17:43:54.647Z",
+   "zeit": "2026-11-29T17:58:05.343Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
