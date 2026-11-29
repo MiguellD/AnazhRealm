@@ -50,3 +50,32 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
   im Kern unter node (360 × 240 zu 339 m an ≥ 12 Land-Orten, `hoehe` der Lage aus `ortErbgut`): vorher-Zahlen für Relief, β,
   Kohärenz, D8-Rinnen; dann der Schnitt an β/Kohärenz/Rinnen in `grossform`. Das Relief-Soll in Spiel-Metern steht mit dieser Zahl
   OFFEN, bis das Stauch-Gesetz eine Leiter der Karte ist.
+
+## Auftrag 3 — platten#1: der Vor-Richter läuft, die Zahl führt (12:16 UTC, ZWISCHENSTAND, noch kein Kopf)
+
+- **Der Vor-Richter** `cloud-post/hang-halt-platten/relief-vorrichter.cjs` (node, im Kern, derselbe Leser `hoehe(L, x, z, true)`, die Geburt wie die Reise: `planetOrt` → `planetGrossFeld(sv)` → `ortErbgut` → `ortSaatWahl` → `lageAus`). 360 × 240 zu 339 m an 16 Land-Orten (Saat anazh-realm-seed). Gemessen werden:
+  - Relief P95−P5;
+  - β: 1D-Spektrum mit Hann-Fenster, über die Zeilen gemittelt, 5,4–43 km;
+  - Kohärenz zweifach: der Struktur-Tensor 9 × 9 als (λ1−λ2)/(λ1+λ2), und die Länge des mittleren Hang-Einheitsvektors;
+  - D8-Rinnen-Köpfe mit A ≥ 10 km².
+- **Die Formel-Quelle fehlt:** `vision/pruefer/schummer.cjs` (pm 8fdc18b9 = Spitze, 13 975 B) trägt nur die Schummerung (Imhof 315°/45°), keine β-, Kohärenz- oder Rinnen-Formel. Auch die übrigen Prüfer-Dateien tragen keine (pruefer · eichblatt · zensus · paare · faecher · hole · bild). Meine Formeln sind darum Standard, und **der Tensor trifft eure Spiel-Zahl:** 0,27 ↔ eure 0,28; β 0,21–0,26 ↔ eure 0,19. Bitte die Formel-Quelle nennen, falls sie anders ist.
+- **VORHER (main 0cff336f, 16 Orte, Median):** Relief 143 m · β 0,21 · Tensor 0,27 · Hang-Kohärenz 0,22 · Rinnen 295 > 0. Das Log liegt daneben.
+- **Die Zerlegung (Experimente in einer Kopie des Kerns, nichts im Spiel-Baum), 8 Orte, Median:**
+
+  | Fall | β | Tensor | Relief |
+  |---|---|---|---|
+  | Groß-Term (Planet) ×3 | 0,26 | – | 144 m |
+  | Groß-Term (Planet) ×9 | 0,31 | – | 220 m |
+  | `grossform` + Oktaven 2/4/8/16 × λ, Gewicht ∝ λ^0,5 (Kontinent c und Rauh e), Makro-Feld K allein | 2,14 | 0,63 | – |
+  | dieselben Oktaven, die volle Höhe `hoehe` | 1,60 | 0,36 | 311 m |
+  | dieselben Oktaven, ohne Relief-Hülle `rel` | 2,52 | 0,38 | – |
+
+  Der Groß-Term wirkt also nicht, das Spektrum macht die Wurzel. `grossform` hat genau EINE Welle je Feld (kontinentLambda 9 km, rauhLambda 3,2 km); darüber ist das Spektrum weiß.
+- **Der Schnitt, den die Zahl zeigt:**
+  1. β: großwellige Oktaven in `grossform`. Gemessen 0,21 → 1,60, also erreichbar.
+  2. Kohärenz ≥ 0,45: das isotrope Talnetz (`flaeche` / `talgrund`, die Netz-Ebenen) muss dem Makro-Gefälle folgen. Das Makro-Feld trägt 0,63; das Netz drückt die Kohärenz auf 0,36–0,38. Das ist der zweite, tiefere Schnitt.
+- **Ehrlich offen, mit Grund:**
+  - (i) Relief ≥ 600 m in Kollisions-Lagen widerspricht dem Deckel 255 m (gelaende-core.js:2853, unter der Voxel-Decke 282,6 m) und der Stauchung sv 0,0587. Das ist nicht erreichbar, ohne die Höhen-Skala der Welt zu ändern; diese Entscheidung liegt beim Schöpfer bzw. der Karte, nicht bei mir.
+  - (ii) `grossform` liest auch die Heimat. Jede Oktave ändert ihre Bytes und damit die Goldens (profiband, Messorte). Das kann nur als benannte Golden-Erneuerung gehen, mit `diag-daten-contract` und `gate:fachwerk-contract`.
+  - (iii) Der Messname „Kraton ≤ 300 m“ braucht die Platten-Lage je Ort. `planetOrt(...).rand.art` ist an 12 von 16 Orten null (kein Rand nahe), also Kraton-Kandidat. Die Klassen-Trennung folgt im Richter.
+- **Weiter:** der Kopf mit dem Oktaven-Schnitt plus dem Netz-Schnitt, erst nach der Landung von `buendel-heil-1` und `git merge origin/main`. Karte 2 gebucht: 167 von 1 718.
