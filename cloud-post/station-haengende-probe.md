@@ -63,3 +63,21 @@ Auftrag Koordinator Radeon (Konto 22), 22:56: die Klasse „hängende Probe“ a
 - Die 40 Shell-Vorlagen `W=$(( {PORT} + 20000 )); export WERKBANK_PORT=$W` überschreiben den Port der Wache: g1.js:1199 · 3761 · 3783 · 4397; g2.js:332 · 481 · 950 · 1186 · 1242 · 1470 · 1654 · 1887 · 2191 · 2204 · 2228 · 2240 · 2369 · 2815 · 4333 · 4410 · 4760 · 4908 · 4927 · 5020 · 5853 · 5866 · 6094 · 6177 · 6216 · 6579 · 6652 · 6887 · 6958 · 6972; g3.js:98; g4.js:438 · 447; g5.js:11 · 18 · 3489. Eine davon (g1.js:3761) startet selbst eine Werkbank. Dort hält weiter die Stille der Leine, ohne den Namen des Rufs.
 
 **Das Flackern** (gelesen): `satzSchrumpft` schreibt `stamm/siedlung-bauten.js:2192–2198` `_chunkSatzVerdichten` (`ueberSeit` = Takt, solange die Kapazität über Schwelle × Ziel liegt; −1 nach `ruheTakte`). Es ist das Echo des Chunks, der immer neu eintritt. Das Offene, das nie schließt, ist `chunkBau` = `voxelMeshPending` (`stamm/gelaende-chunks.js:942/954/975`). Die Zählung mit dem echten `/bild` der Probe (Treiber `flacker.cjs`) folgt.
+
+## Nachtrag 29.11. 03:5x — die Flut hält nichts; das Auge bricht seinen Ruf ab (`punkte-auge.diff`)
+
+**A/B an der GTX 1060** (main 6a96e908, die Pose von vulkan#1, Sprung nach [0,0] ohne Einschwingen; Roh: OMEN p3/n2411/wechsel fl0.txt · fl1.txt):
+
+| | /bild-Antwort | voxelMeshPending 0 | das Offene leer |
+|---|---|---|---|
+| ohne Flut (fl0) | 19,2 s | 6 s | 13 s |
+| mit Flut (fl1, 40 s planet-ort: 358 800 Aufträge in 1 495 Runden) | 21,3 s | 5 s | 14 s |
+
+Die Chunks verhungern nicht, und die Flut hält den /bild nicht auf (+2,1 s). Den Chunk stellt EIN Auftraggeber: `_tickVoxelChunkStreaming` gelaende-chunks.js:2999 → `_ensureVoxelChunkAt` :2069 → `_acquireVoxelChunkBuild` :1556 (324 Aufträge auf 164 Schlüssel, je Schlüssel ≤ 3). Ein Spiel-Schnitt im voxel-worker entfällt.
+
+**Der Schnitt** (`punkte-auge.diff`, pm cf6ec628 = punkte-maschine bc026856 in diesen drei Dateien):
+
+6. `M.auge(name, pose, o, frist)` trägt seinen Deckel `{ bis, grund }` selbst: an `bis` (M.uhr) bricht es seinen Ruf ab. Der Weg: AbortSignal → `H.ruf(weg, o, signal)` (seite.cjs) → `werkbankRuf`; die Ruf-Wache trägt den Abriss weiter (res close → up.destroy), die Werkbank bricht /bild ab, wenn ihr Rufer geht. Die Antwort ist dann `{ bild: null, grund: "… (der Ruf brach ab)" }`. Treffer des grep über stationen/: **9 Rennen** M.auge ↔ Timer, alle in dieser EINEN Form: k2-planet 7 (:693 Helfer der Leiter → platten · vulkan · gebirge · unterwelt · lagerstaette · inneres · einschlag), k2-zusammenspiel 2 (:7456 Helfer · :7840 same-erdsaat-ort).
+7. **Die Pose am Grund** (vulkan#1 3/3 „Ziel Blickziel verdeckt von Gelände in 9.32 m“, Sicht 0,0 %: Auge y 95, Ziel y 88 als feste Zahlen, das Ziel lag unter dem Grund). **Von den 9 Rennen tragen 7 eine feste Pose.** Die 4 am Grund (vulkan · gebirge · unterwelt · lagerstaette) bekommen `M.amGrund(x, z, auf, lx, lz, ziel)`: Auge und Ziel stehen über Grund (werkbank /bild `+h` = `_voxelSurfaceY + h`), dazu die EINE Blick-Wahl (`wahl` 42 wie `freiePose` in g1.js). Die 3 im Orbit (platten · inneres · einschlag, 1800 m) stehen über jedem Gelände und bleiben. Die 2 Rennen in zusammenspiel tragen Posen aus der Welt (x.pose, lv.ort) oder einen Messort.
+
+**Wand:** `punkte.cjs liste` Basis cf6ec628 ↔ Kandidat: 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 gleich. Es ändern sich nur die Zeilen des geschnittenen Texts und die 601 Code-Abdrücke der Stationen, die ihn tragen. `selbsttest --ohne 3c` **GRÜN 291/291** · `zensus --pruefe` GRÜN 367 · `pruefer --selbsttest` 36/0.
