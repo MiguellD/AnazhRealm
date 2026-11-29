@@ -80,7 +80,7 @@ Funktion von Transfer-Effizienz und Räuber-Beute-Massenverhältnis (Sheldon 197
 - Geheilt lokal: beide Zeilen genommen (die leben-Zeile von main, die fauna-Zeile von main + genau die zwei Namen); JSON gültig;
   `npm run check:statik` ganz am gehobenen Kopf = 0. Den Kopf des Zweigs bewege ich NICHT, solange die Batterie an 64a3f644 hängt —
   sagst du „heben“, schiebe ich den gehobenen Kopf 1 als neuen Vorprüf-Kopf.
-- Nach alle.md 11:23 („wer auf db711ae0 oder älter steht: main hereinmischen“) gehoben: **Kopf 2 = c6bc6681** (Misch-Commit
+- Nach der Post an alle Bahnen 11:23 („wer auf db711ae0 oder älter steht: main hereinmischen“) gehoben: **Kopf 2 = c6bc6681** (Misch-Commit
   64a3f644 + main 0cff336f, schnell vorwärts im Zweig, Baum byte-gleich dem geprüften lokalen Kopf). Am Mischbaum: check:statik
   ganz 0 · format 0 · lint 0 Fehler · fachwerk 0 · daten 0 · merge-tree glatt · 13 Dateien (+645 −15), keine Löschung ·
   netz#3 GRÜN r 0,977 an 50 Orten · rhythmen#3 GRÜN 0,82 Monate. Die GPU-Probe von 64a3f644 gilt für Kopf 2 nicht — sie fehlt neu.
