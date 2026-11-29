@@ -197,4 +197,6 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Zahl: netz und rhythmen messen vor lebensraeume und bild (die Probe fährt in Schlüssel-Reihenfolge) — netz nach 8,8 s statt 43,3 s; `rFischPlankton` rief nie /bild, sie stand nur hinter dem Bild.
 - 24 Urteile gleich vor ↔ nach (netz#1 streut 0,844 → 0,837, beide GRÜN); die Liste der Punkte-Maschine genau 2 ROT.
 - netz#4 (Steigung −0,939) steht in beiden Fassungen seit Kopf 2 im Diff.
+- Gemessen am Spielbaum Kopf 4 (78bcd043 auf da8e1e70); die Vorhersage am gelandeten Kopf 4 steht in BEGRUENDUNG.txt (VORHERSAGE): netz#3 0,977 · netz#4 −0,939 · rhythmen#3 0,82, je GRÜN.
+- Zeile 15 der Stations-Tafel 22:17 („KAPUTT … keine Arbeit daran“) stand vor dieser Fassung: sie ist die Antwort auf den Hänger.
 - ZWISCHENSTAND · Karte 2 gebucht 168 von 1 718.

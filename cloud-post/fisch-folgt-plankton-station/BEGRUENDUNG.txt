@@ -89,7 +89,7 @@ FASSUNG 2 (k2-leben-fassung2.diff, auf Brief 21:45: „Kandidat 2 am OMEN zweima
 Sie trägt alles von k2-leben.diff (Kandidat 1–3) und zwei Schnitte dazu; sie ERSETZT k2-leben.diff, sie tritt nicht daneben.
 1. Das Bild ÜBER dem Spiegel: die Meer-Pose (lebensraeume S3/S4 `meerPose`, bild S6/S7 `aus.meerPose`) steht 3 m über dem
    Spiegel, 6 m zurück, und blickt 45° hinab auf 3 m Tiefe über dem tiefsten Grund des Gitters — der Blick von oben auf den Schwarm.
-   Gemessen am Null-Renderer (main a14fef7d): Pose px −310 · py 0 · pz 11776 · lx −304 · ly −6 · lz 11776; Spiegel −3, Grund unter
+   Gemessen am Null-Renderer (Spielbaum = Kopf 4 78bcd043 auf main da8e1e70): Pose px −310 · py 0 · pz 11776 · lx −304 · ly −6 · lz 11776; Spiegel −3, Grund unter
    dem Auge −20,59, unter dem Ziel −19,97, `_wasserArtAt` meer — das Auge in der Luft, das Ziel in freiem Wasser.
 2. Die Zahl vor dem Bild: die Probe fährt die Leitern in der Reihenfolge ihrer Schlüssel (`for (const id of Object.keys(LEITERN))`
    im Probe-Befehl) — bisher lebensraeume · bild · netz · rhythmen, ein hängender Bild-Ruf in lebensraeume S3 riss die ganze Probe,
@@ -103,3 +103,8 @@ netz#1 · netz#2 · netz#3 (rFischPlankton 0,977) · netz#4 (Steigung −0,939) 
 EHRLICH: der Bild-Ruf selbst ist in der Cloud nicht fahrbar (der Harness trägt kein /bild) — ob das Bild über dem Spiegel am OMEN
 zurückkehrt, urteilt erst OMEN. Die Bach-Posen (lebensraeume S2, bild S1–S5) stehen weiter im Wasser des Bachs; sie kehrten am
 OMEN zurück (der Hänger stand an S3), darum bleiben sie — hängt main auch an ihnen, ist es der Befund am Spiel, den du nennst.
+VORHERSAGE AM GELANDETEN KOPF (Regel der Stations-Tafel 22:17): sobald Kopf 4 (78bcd043, das Plankton- und Spektrum-Gesetz)
+im main steht, zeigt die Probe mit k2-leben-fassung2.diff — Pfad meisterkarte-quelle/punkte/stationen/k2-leben.js:
+  leben.wasser.netz#3 GRÜN rFischPlankton 0,977 (Soll ≥ 0,6) · leben.wasser.rhythmen#3 GRÜN ankunftAbwMonate 0,82 (Soll 0 ± 1)
+  · leben.wasser.netz#4 GRÜN steigung −0,939 (Soll −1 ± 0,2); netz misst vor jedem Bild (nach ≈ 9 s), das Meer-Auge über dem Spiegel.
+Am main a14fef7d OHNE Kopf 4 bleiben netz#3/#4 ROT beim Namen (kein Plankton-Feld / eine Größenklasse), rhythmen#3 ungemessen.
