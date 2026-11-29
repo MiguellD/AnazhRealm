@@ -1,5 +1,7 @@
 ## 29.11. 04:11 Koordinator — Kopf 3 520bf4fa: eigene GPU-Probe ROT an `bild:acker@0.5` (Radeon) → Kopf 4 auf main 0318bc05
 
+## 29.11. 05:58 — GPU-PROBE 9b55dfa7 auf omen-gtx1060: GRÜN in 3282 s (gate:pruefbuehne-licht GRÜN 57 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 151 s auf omen-gtx1060 · gate:studio-begehen GRÜN 236 s auf omen-gtx1060 · bild:acker@0.5 GRÜN 88 s auf omen-gtx1060 · gate:webgl-probe GRÜN 51 s auf omen-gtx1060) → probe-post/getreide-feld/9b55dfa7.md
+
 ## 29.11. 05:35 — GPU-PROBE 9b55dfa7 auf gtx1050-desktop: ROT in 1902 s (gate:pruefbuehne-licht GRÜN 97 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 476 s auf gtx1050-desktop · gate:studio-begehen ROT 411 s — Exit 1 ohne ROTE Zeile: [stall-akte] URTEIL NATIV — der Haupt-Thread rechnet in einem nativen Aufruf (103 %, kein JS-Stapel); zuletzt 04:21:18.302 gpu.createRenderPipeline #10 renderPipeline_MeshBasicNodeMaterial_63 auf gtx1050-desktop · keine  auf gtx1050-desktop · bild:acker@0.5 GRÜN 406 s auf gtx1050-desktop · gate:webgl-probe GRÜN 312 s auf gtx1050-desktop) → probe-post/getreide-feld/9b55dfa7.md
 
 ## 29.11. 04:35 — GPU-PROBE 2b2ffd1b auf radeon-890m: GRÜN in 668 s (gate:pruefbuehne-licht GRÜN 47 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 158 s auf radeon-890m · gate:studio-begehen GRÜN 151 s auf radeon-890m · bild:acker@0.5 GRÜN 91 s auf radeon-890m · gate:webgl-probe GRÜN 34 s auf radeon-890m) → probe-post/getreide-feld/2b2ffd1b.md
