@@ -1,0 +1,89 @@
+{
+ "leiter": "same.kopplung.gewalt",
+ "sprosse": 1,
+ "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+ "datum": "2026-11-29T23:18:31.118Z",
+ "soll": "100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate",
+ "station": "karte2.same.kopplung.gewalt#1",
+ "lauf": "karte2.same.kopplung.ereignis#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter) · gemessen vor dem Abbruch: Deckel 609 s gerissen: Stille seit 430.9 s nach 609 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 426.9 s",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-29T23:01:28.699Z",
+     "bis": "2026-11-29T23:18:31.118Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.13,
+     "fEin": 1.056,
+     "fAlle": 1.13,
+     "vor": {
+      "ein": 86.4,
+      "alle": 185.2,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.16,
+       "soll": 3,
+       "reihe": [
+        0.12,
+        0.09,
+        0.21,
+        0.16,
+        0.2,
+        0.12
+       ]
+      }
+     },
+     "nach": {
+      "ein": 94,
+      "alle": 246.5,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.1,
+       "soll": 3,
+       "reihe": [
+        1.15,
+        1.17,
+        1.11,
+        1.11,
+        1.12,
+        1.09
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 89,
+      "alle": 218.1,
+      "n": 1190,
+      "von": "2026-11-17"
+     },
+     "nachGruendung": {
+      "f": 1,
+      "ein": 86.4,
+      "alle": 185.2,
+      "fahrten": 1,
+      "s": 0.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
