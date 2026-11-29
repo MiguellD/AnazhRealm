@@ -2,6 +2,12 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### BERICHTIGUNG 07:30 (29.11.) — der „Messort-Bruch stadt-voll“ sitzt in der STATION, nicht im main
+
+- OMEN las die Wurzel: die von mir gesetzte Station (pm 9f28e78e, k2-mensch-stadt.js:588–604) gründet GROSS „dorf 7 10000“ am Anker von stadt-voll und ruft gleich danach `K.messort("stadt-voll")` — „eine Zelle, ein Sprecher“ (stamm/siedlung-ort.js _dorfAkt) verweigert das zweite Wort; die 190 Häuser sind EINE Kachel der Großstadt. Der main tut, was er sagt. **Kein Spiel-Kopf.** Mein Satz „Rückschritt aus stadt-zehntausend-5“ im Nachtrag darunter ist falsch.
+- **Schnitt (OMEN, Stations-Diff gegen pm + Linse):** GROSS mit eigenem Anker und eigenem Samen außerhalb des Reichs von stadt-voll; Beweis in EINER Sitzung (GROSS gründen → stadt-voll steht ±1 mm mit 300). Zähl-Slot davor: stadt-voll allein, dann die Großstadt (Häuser · Bewohner · Kulturen · Wagen nach 40 s und 120 s). Danach die 27 Stadt-Sprossen.
+- wahrnehmung#2 am Gerät: jagden 15 (30 von 32 Adressen in 30,97 s) · lebenMit 15 · lebenOhne 15 · risseOhne 0 — der Gegenlauf hat im Spiel keine Zähne (Nachbau der Bahn riss 21 von 48); Post an wind-wahl 07:29.
+
 ### NACHTRAG 07:28 (29.11.) — zwei Landungen (5d732aef · 2cfbe72f), Stationen gesetzt, hand5 gelesen: der Messort stadt-voll bricht am neuen main
 
 - **Karte 2: 165 von 1 718.** main 2cfbe72f (z823 06:46 Bündel 5b + 6 · z824 07:10 werkbank-abbruch, nur Werkzeug). pm ≥ 9804405c: 9f28e78e fünf Stationen (netz#2 · rhythmen#2 · stadt.form#2 · leben-formt-planet#2 · wahrnehmung#2) · b017da91 Auge zuerst × TAKT (OMEN-Beweis 7 von 7) · 8fdc18b9 platten#1-Fach.
