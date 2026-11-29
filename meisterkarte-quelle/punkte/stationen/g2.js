@@ -342,7 +342,7 @@ async function herdeHang() {
     const cp = require("child_process");
     const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const [aus, port, szene, pulk] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     const B = aus.replace(/\.json$/, "");
     const erg = { serie: [] };
     const t0 = Date.now();
@@ -487,7 +487,7 @@ async function schwarmLauf() {
     const path = require("path");
     const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const [aus, port, szene] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     const erg = {};
     // die Welt der Sitzung (punkte.cjs fahreSitzung): ihr Log nennt die Karte; sie startet und endet nie hier
     const tor = { log: fs.readFileSync(process.env.PUNKTE_SITZUNG_LOG, "utf8"), bereit: Promise.resolve(), stop: () => {} };
@@ -962,7 +962,7 @@ async function wertLauf() {
     const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const M = require(path.resolve("scripts/lib/welt-orte.cjs")).messort("wiese");
     const [aus, port, art, szene] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     const erg = { art, laeufe: [] };
     const ruf = async (o) => {
         const a = await werkbankRuf(W, "/eval", { code: "return (" + szene + ")(r, T, " + JSON.stringify({ x: M.x, z: M.z, ...o }) + ");" });
@@ -1250,7 +1250,7 @@ async function boeLauf() {
     const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const M = require(path.resolve("scripts/lib/welt-orte.cjs")).messort("wiese");
     const [aus, port, mutante] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     // die Welt der Sitzung (punkte.cjs fahreSitzung): ihr Log nennt die Karte; sie startet und endet nie hier
     const tor = { log: fs.readFileSync(process.env.PUNKTE_SITZUNG_LOG, "utf8"), bereit: werkbankRuf(W, "/umstellen", { ort: "wiese" }).then((a) => { if (!a || a.fehler) throw new Error("umstellen --ort wiese: " + JSON.stringify(a).slice(0, 200)); }), stop: () => {} };
     let erg;
@@ -1508,7 +1508,7 @@ async function warumLauf() {
     const path = require("path");
     const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const [aus, port, szene] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     const satz = "warum regnet es?";
     let erg;
     try {
@@ -2390,7 +2390,7 @@ async function vegetationLauf() {
     // `zaehlen`: "ohne-budget", wo kein Urteil des Laufs das Budget der Nah-Wiese liest — das Jahr (`jahrUrteil`) liest es nie,
     // vegetation.K1 (`wieseUrteil`) immer
     const [aus, port, plan, zaehlen] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     const B = aus.replace(/\.json$/, "");
     const erg = { schuesse: [] };
     // ein Wurf der Wege, die Ort und Seite stellen, trägt `messort` (punkte.cjs keinUrteil (d): die EINE Marke im catch unten)
@@ -4413,7 +4413,7 @@ async function fellHaushaltLauf() {
     const path = require("path");
     const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const [aus, port, szene] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     let erg;
     try {
         for (const z of fs.readFileSync(process.env.PUNKTE_SITZUNG_LOG, "utf8").split(/\r?\n/)) if (/^\[linse-gpu\] /.test(z)) console.log(z);

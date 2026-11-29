@@ -203,7 +203,11 @@ const STILLE_S = 15;
 // supervisor, systemd WatchdogSec — ein Lebenszeichen zählt nur, wenn der Dienst es aus seiner Arbeit gibt); der Weg ab WELT_SCHRITT_M
 // (ein Schritt des Spielers ≈ 0,7–0,8 m, Gehen 1,4 m/s — die Sitzung zapft je 1 s)
 const WELT_SCHRITT_M = 1;
-// vor/nach: { gerendert, ort: [x, z], ring, chunks } zweier Zapfen derselben Seite → was stieg ("Weg 41.0 m · Bilder +3"), sonst null
+// vor/nach: { gerendert, ort: [x, z], ring, chunks } zweier Zapfen derselben Seite → was stieg ("Weg 41.0 m · Ring +1"), sonst null.
+// DIE BILDER SIND KEIN SCHRITT (28.11., platten#1 an der GTX 1060 e80f9c5d, Sitzung 20261128-105604): jede wartende Schleife der Probe
+// zeichnet selbst (`__weltStehtWarten` → `__seitenTakt` → `_gpuLeine.gerendert`) — 16 min stand der Spieler bei [0,0], Ring 4,
+// Chunks 81, 0 Zeilen der Probe, nur gerendert 3 715 → 26 168 (+24/s): die Leine hielt die hängende Probe am Leben bis zum Slot-Ende.
+// Ein Schritt ist Weg, Ring oder Chunks, die STIEGEN; `gerendert` bleibt im Strom (der Leser des Preises), nie ein Lebenszeichen
 function weltSchritt(vor, nach) {
     if (!vor || !nach) return null;
     const zahl = (v) => typeof v === "number" && Number.isFinite(v);
@@ -212,9 +216,61 @@ function weltSchritt(vor, nach) {
         const weg = Math.hypot(nach.ort[0] - vor.ort[0], nach.ort[1] - vor.ort[1]);
         if (weg >= WELT_SCHRITT_M) s.push("Weg " + weg.toFixed(1) + " m");
     }
-    for (const [k, name] of [["gerendert", "Bilder"], ["ring", "Ring"], ["chunks", "Chunks"]])
+    for (const [k, name] of [["ring", "Ring"], ["chunks", "Chunks"]])
         if (zahl(vor[k]) && zahl(nach[k]) && nach[k] > vor[k]) s.push(name + " +" + (nach[k] - vor[k]));
     return s.length ? s.join(" · ") : null;
+}
+// DIE RUF-WACHE DER SITZUNG (28.11., Koordinator: „die Leine sieht jeden Ruf und nennt Ruf, ms, Pose“): die Probe ruft die Werkbank
+// über diese Wache (WERKBANK_PORT der Probe = ihr Port); sie reicht jeden Ruf Byte für Byte weiter (Kopf `x-rufer` mit: stirbt die Probe,
+// schließt die Wache den Ruf, und die Werkbank bricht seine Arbeit ab) und hält je Ruf Weg, Name, Beginn und Pose. `steht()` nennt den
+// ältesten offenen Ruf. Der Zapfen und die Grundstellung der Sitzung rufen die Werkbank direkt — sie sind nie ein Ruf der Probe.
+// Das Maß der Profis: der Watchdog je Anfrage (gRPC deadline je Call, Envoy per-request timeout) — die Frist gilt dem Ruf, der steht.
+function rufName(b) {
+    if (b && typeof b.name === "string" && b.name) return b.name.slice(0, 60);
+    const c = b && typeof b.code === "string" ? b.code : "";
+    const f = /(?:async\s+)?function\s+([\w$]+)/.exec(c) || /\bconst\s+([\w$]+)\s*=/.exec(c);
+    return f ? f[1] : (b && b.datei ? require("path").basename(String(b.datei)) : "");
+}
+function rufPose(b) {
+    const k = ["ort", "px", "py", "pz", "lx", "ly", "lz"].filter((x) => b && b[x] != null && (x === "ort" ? typeof b[x] === "string" : Number.isFinite(Number(b[x]))));
+    return k.length ? k.map((x) => x + " " + (x === "ort" ? b[x] : +Number(b[x]).toFixed(1))).join(" · ") : "";
+}
+function rufText(r) {
+    return r ? r.weg + (r.name ? " " + r.name : "") + " steht seit " + (r.ms / 1000).toFixed(1) + " s" + (r.pose ? " (Pose " + r.pose + ")" : "") : "";
+}
+function rufWache(ziel) {
+    const http = require("http"), offen = new Map(), w = { port: null, zuletzt: 0, rufe: 0 };
+    let n = 0;
+    const srv = http.createServer((req, res) => {
+        const teile = [];
+        req.on("data", (c) => teile.push(c));
+        req.on("end", () => {
+            const buf = Buffer.concat(teile), id = ++n;
+            let b = {};
+            try { b = buf.length ? JSON.parse(buf.toString("utf8")) : {}; } catch (_e) { b = {}; }
+            offen.set(id, { weg: req.url, name: rufName(b), t0: Date.now(), pose: rufPose(b) });
+            w.rufe++;
+            w.zuletzt = Date.now();
+            const zu = () => { if (offen.delete(id)) w.zuletzt = Date.now(); };
+            const up = http.request({ host: "127.0.0.1", port: ziel, path: req.url, method: req.method, headers: req.headers, agent: false }, (r) => {
+                res.writeHead(r.statusCode, r.headers);
+                r.pipe(res);
+                r.on("end", zu);
+            });
+            // reißt die Werkbank unter dem Ruf (die Welt endet, die Vorfahrt der OMEN), reißt die Wache den Ruf der Probe mit — nie eine
+            // erfundene Antwort: die Probe sieht denselben Riss wie ohne Wache (ECONNRESET, ihr Exit ≠ 0)
+            up.on("error", () => { zu(); res.destroy(); });
+            res.on("close", () => { zu(); if (!res.writableEnded) up.destroy(); });
+            up.end(buf);
+        });
+    });
+    w.steht = () => {
+        let alt = null;
+        for (const r of offen.values()) if (!alt || r.t0 < alt.t0) alt = r;
+        return alt ? { ...alt, ms: Date.now() - alt.t0 } : null;
+    };
+    w.zu = () => new Promise((ok) => { if (typeof srv.closeAllConnections === "function") srv.closeAllConnections(); srv.close(() => ok()); });
+    return new Promise((ok, nein) => { srv.on("error", nein); srv.listen(0, "127.0.0.1", () => ok(Object.assign(w, { port: srv.address().port }))); });
 }
 // DIE SEITE WARF (14.11., Koordinator 23:16): an 68d24688 meldete gelaende.K2#1 auf der GTX „Ferne {"fehler":"Cannot read properties of
 // undefined (reading 'length')"}“, danach „third FEHLER Runtime.callFunctionOn timed out“ — die Probe fing den Wurf, lief weiter und hing
@@ -2146,7 +2202,7 @@ function fahreGruppeEinmal(sts, ctx) {
         let argv = befehlVon(st).map((a) => ersetze(a, { ...ctx, sek: deckelS }));
         const env = { ...process.env };
         // die Werkbank der Bahn: wer sie ohne --port ruft, trifft die seines Bands (nie die 4490 einer Nachbar-Bahn)
-        if (ctx.port) env.WERKBANK_PORT = String(ctx.port + 20000);
+        if (ctx.port) env.WERKBANK_PORT = String(sitz && sitz.rufPort ? sitz.rufPort : ctx.port + 20000);
         // in der Sitzung: das Log der Welt (die Karte) und die Grundstellung als Befehl (`node "$PUNKTE_MASCHINE" grundstellung`:
         // eine Probe, die selbst mehrere frische Welten braucht — je nH, je Lauf —, holt sie so, nie mit eigenem Boot)
         // DER DECKEL DES LAUFS (PUNKTE_PROBE_DECKEL_S, w4-linsen-a): die eigene Frist einer Probe folgt ihm, nie dem `sek` der Station —
@@ -2261,8 +2317,13 @@ function fahreGruppeEinmal(sts, ctx) {
             // (`sitz.lebt` trägt ihn, weltSchritt: ein steigender Zähler des Zapfens — die reisende Probe in einem /eval lebt, die stehende fällt)
             const leben = Math.max(tLeben, (sitz && typeof sitz.lebt === "function" && sitz.lebt()) || 0);
             const k = kind, t = Date.now(), lauf = (t - tA) / 1000, still = (t - leben) / 1000;
-            if (lauf >= deckelS || (lauf >= grundS && still >= stilleS)) {
-                riss = lauf >= deckelS ? { art: "deckel" } : { art: "stille", still: +still.toFixed(1), lauf: +lauf.toFixed(1) };
+            // DER STEHENDE RUF (Ruf-Wache): ein Ruf der Probe, der länger als ihr Grund-Deckel steht, während die Welt keinen Schritt tut
+            // (`sitz.schritt`: Weg, Ring, Chunks, Bild im Loop — nie die Zeilen der Probe, nie gezeichnete Bilder), fällt beim Namen
+            const ruf = sitz && typeof sitz.ruf === "function" ? sitz.ruf() : null;
+            const weltStill = sitz && typeof sitz.schritt === "function" ? (t - Math.max(tA, sitz.schritt() || 0)) / 1000 : 0;
+            const rufSteht = !!ruf && lauf >= grundS && ruf.ms / 1000 >= grundS && weltStill >= stilleS;
+            if (lauf >= deckelS || rufSteht || (lauf >= grundS && still >= stilleS)) {
+                riss = lauf >= deckelS ? { art: "deckel", ruf } : rufSteht ? { art: "ruf", ruf, lauf: +lauf.toFixed(1) } : { art: "stille", still: +still.toFixed(1), lauf: +lauf.toFixed(1), ruf };
                 tot = true;
                 return baumTot(k.pid);
             }
@@ -2350,7 +2411,9 @@ function fahreGruppeEinmal(sts, ctx) {
             if (tot && wurf && wurf.fiel) return rot("die Seite warf: " + wurfVoran(wurf.zeile) +" — die Probe lief " + wurfGnadeS + " s danach noch" + imTeil + ", beendet", code);
             // DER DECKEL DER LEINE: UNGEMESSEN beim Namen — außer der Sprosse der Karte 2, deren Ergebnis schon in der Ausgabe steht
             // (keinUrteil (e)): die Ausgabe wird unten gelesen, jede Station ohne Ergebnis trägt diesen Grund wörtlich
-            const deckelRiss = tot && sitz ? (riss && riss.art === "stille" ? "Deckel " + grundS + " s gerissen: Stille seit " + riss.still + " s nach " + riss.lauf + " s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt)"
+            const rufZeile = riss && riss.ruf ? " — es stand der Ruf " + rufText(riss.ruf) : "";
+            const deckelRiss = tot && sitz ? (riss && riss.art === "ruf" ? "Deckel " + grundS + " s gerissen: der Ruf " + rufText(riss.ruf) + " ohne Schritt der Welt nach " + riss.lauf + " s"
+                : riss && riss.art === "stille" ? "Deckel " + grundS + " s gerissen: Stille seit " + riss.still + " s nach " + riss.lauf + " s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt)" + rufZeile
                 : fahrtKappt ? "Deckel der Fahrt " + (sitz.fahrtMaxS || FAHRT_MAX_S) + " s gerissen nach " + deckelS + " s der Probe"
                     : "Deckel " + deckelS + " s gerissen" + (deckelS > grundS ? " (der Anteil der Fahrt, mit Lebenszeichen)" : "")) + imTeil : null;
             const deckelGrund = deckelRiss && deckelRiss + " — beendet, UNGEMESSEN" + wobei;
@@ -4154,6 +4217,9 @@ async function fahreSitzung(gruppen0, ctx, melde) {
     // und der letzte Schritt der Welt (weltSchritt: ein Zähler des Zapfens stieg — die Probe reist, der Ring baut, die Welt zeichnet;
     // nur innerhalb DERSELBEN Seite verglichen: eine neue Seite beginnt ihre Zähler neu)
     let bildZuletzt = 0, schrittZuletzt = 0, weltVor = null;
+    // DIE RUF-WACHE (rufWache): je Sitzung EINE, vor der Werkbank — die Leine liest den ältesten offenen Ruf der Probe
+    let rufW = null;
+    try { rufW = await rufWache(W); } catch (_e) { rufW = null; }
     let aktuell = "(sitzung)", laeuft = null, ruht = false, seite = null;
     const zapf = (probe) => {
         laeuft = (laeuft || Promise.resolve()).then(() => stromZapfen(W, strom, probe)).then((z) => {
@@ -4475,7 +4541,7 @@ async function fahreSitzung(gruppen0, ctx, melde) {
         if (felderVor.fehler) (kopf.felderBlind = kopf.felderBlind || []).push({ probe: schluessel(g[0]), wann: "vor", fehler: felderVor.fehler });
         const zeit = new Date().toISOString();
         aktuell = schluessel(g[0]);
-        const es = await fahreGruppe(g, { ...ctx, ...aus, sitzung: { log, zeuge, strom, grund, probe: aktuell, restS: restS(), anteilS: anteil(gruppen.indexOf(g)), fahrtMaxS, lebt: () => Math.max(bildZuletzt, schrittZuletzt), konsumWelt } });
+        const es = await fahreGruppe(g, { ...ctx, ...aus, sitzung: { log, zeuge, strom, grund, probe: aktuell, restS: restS(), anteilS: anteil(gruppen.indexOf(g)), fahrtMaxS, lebt: () => Math.max(bildZuletzt, schrittZuletzt), schritt: () => Math.max(bildZuletzt, schrittZuletzt), rufPort: rufW && rufW.port, ruf: () => (rufW ? rufW.steht() : null), konsumWelt } });
         if (stellungVon(g) === "anfang") (anfangLief.add(schluessel(g[0])), (anfangHier = true)); // DIE SITZUNG TRÄGT (b): er fuhr in diesem Lauf
         if (es.some((e) => /^Deckel der Fahrt /.test(e.grund || ""))) (gerissen = "in " + aktuell), kopf.offen.push(...g.map(schluessel));
         // DIE PROBE RÄUMT, WAS SIE AUF WINDOW LEGTE (probeFelder), VOR der Wache: jedes neue Daten-Feld fällt beim Namen (im Kopf `felder`)
@@ -4604,6 +4670,7 @@ async function fahreSitzung(gruppen0, ctx, melde) {
     }
     akteLaeuft("sitzung", null);
     clearInterval(takt);
+    if (rufW) await rufW.zu();
     if (ci.laeuft && ci.laeuft.kind && ci.laeuft.kind.exitCode == null) baumTot(ci.laeuft.kind.pid); // kein Blick überlebt die Sitzung
     kopf.ciBlicke = ci.n;
     await zapf(aktuell);
@@ -9042,6 +9109,7 @@ async function selbsttest(o = {}) {
             '  if (seiteTot && q.url !== "/stop") return s({ fehler: "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild stub.dmp" });',
             // eine Probe greift in die Seite („seite: <code>“, r = die Welt), die Zeichenkette der Sitzung läuft in ihr — beide wie /eval der Werkbank
             '  const inSeite = (c) => { try { return s({ ergebnis: new Function("r", "window", c)(seite.welt, seite.win) }); } catch (e) { return s({ fehler: String(e && e.message) }); } };',
+            '  if (q.url === "/bild" && b.steht) { const iv = setInterval(() => seite.welt._gpuLeine.gerendert++, 40); return setTimeout(() => { clearInterval(iv); s({ datei: "x.png" }); }, Number(b.steht)); }',
             '  if (q.url === "/eval") { if (/^seite: /.test(b.code)) return inSeite(b.code.slice(7)); if (/__punkteZeichner|__punkteHaengerLeihe|__punkteMessHalt|__punkteSpielerStand|__punkteFelder/.test(b.code)) return inSeite(b.code);',
             '    if (/_grundstellung\\(\\)/.test(b.code)) { n("nimm"); return s({ ergebnis: { grund: "{}", n: 3, ms: 1, welt: "w1", seite: [], wege: { flaechen: [], keys: [] } } }); }',
             '    if (/_grundstellung\\("/.test(b.code)) { n("grund"); return s({ ergebnis: { ok: true, anders: (art === "anders" || (art === "anders-ort" && !geladen) ? ["augenblick.brand"] : []).concat(weg()), neu: {}, ms: 1, welt: "w1" } }); }',
@@ -9221,13 +9289,29 @@ async function selbsttest(o = {}) {
                 [S("p.K1", 1, { befehl: reist("return r.state.playerMesh.position.x;"), sek: 2 }, nN)]], "gut");
             const [eg, ep] = ["g.K1#1", "p.K1#1"].map((id) => rr.es[id] || {});
             const o = (x, z, g, ring, chunks) => ({ ort: [x, z], gerendert: g, ring, chunks });
-            const gesetz = weltSchritt(o(0, 0, 5, 4, 81), o(41, 0, 5, 4, 81)) === "Weg 41.0 m" && weltSchritt(o(0, 0, 5, -1, 13), o(0, 0, 8, 0, 20)) === "Bilder +3 · Ring +1 · Chunks +7" &&
+            const gesetz = weltSchritt(o(0, 0, 5, 4, 81), o(41, 0, 5, 4, 81)) === "Weg 41.0 m" && weltSchritt(o(0, 0, 5, -1, 13), o(0, 0, 8, 0, 20)) === "Ring +1 · Chunks +7" && weltSchritt(o(0, 0, 5, 4, 81), o(0, 0, 26168, 4, 81)) === null &&
                 weltSchritt(o(0, 0, 5, 4, 81), o(0.5, 0, 5, -1, 13)) === null && weltSchritt(o(0, 0, 5, 4, 81), o(0, 0, 5, 4, 81)) === null &&
                 weltSchritt(null, o(0, 0, 5, 4, 81)) === null && weltSchritt(o(0, 0, null, null, null), o(0, 0, null, null, null)) === null;
             pruef("LEINE DER SCHRITT DER WELT: die Probe, die 3 s ohne Zeile und ohne Loop reist (je 0,25 s 40 m), misst über ihrem Grund-Deckel 2 s GRÜN; die, die nur fragt " +
-                "(Herzschlag ohne Wirkung), fällt an der Stille beim Namen; nur ein steigender Zähler ist ein Schritt (Weg ≥ " + WELT_SCHRITT_M + " m, Bilder, Ring, Chunks — nie ein fallender, nie die Stelle)",
+                "(Herzschlag ohne Wirkung), fällt an der Stille beim Namen; nur ein steigender Zähler ist ein Schritt (Weg ≥ " + WELT_SCHRITT_M + " m, Ring, Chunks — nie ein fallender, nie die Stelle, nie gezeichnete Bilder)",
                 eg.gruen === true && !eg.ungemessen && eg.s >= 3 && ep.ungemessen === true && stille.test(ep.grund || "") && gesetz,
                 JSON.stringify([["g.K1#1", eg.gruen, eg.s, eg.grund || eg.zahl], ["p.K1#1", ep.gruen, ep.s, ep.grund || ep.zahl], gesetz]));
+        }
+        // DER STEHENDE RUF (28.11., platten#1 an der GTX 1060 e80f9c5d: 16 min ein /bild in `__weltStehtWarten`, gerendert +24/s, 0 Zeilen,
+        // Leine hielt bis zum Slot-Ende): EIN /bild der Probe steht 5 s und zeichnet je 40 ms ein Bild ohne Loop — h schreibt dabei je
+        // 0,25 s eine Zeile, z schweigt. Beide fallen über dem Grund-Deckel 2 s beim Namen des Rufs (Weg, Datei, Sekunden, Pose), ehe er
+        // antwortet. DIE MUTANTE (die Leine bis hier: Bilder ein Schritt, keine Ruf-Wache) maß beide nach 5 s GRÜN
+        {
+            const steht = (zeilen) => ["node", "-e", 'const fs = require("fs"), http = require("http"); ' + (zeilen ? 'const iv = setInterval(() => console.log("@@ lebt"), 250); ' : "const iv = null; ") +
+                'http.request({ host: "127.0.0.1", port: Number(process.env.WERKBANK_PORT), path: "/bild", method: "POST", agent: false }, (r) => { r.resume(); r.on("end", () => { if (iv) clearInterval(iv); ' +
+                'fs.writeFileSync(process.argv[1], JSON.stringify({ n: 0 })); }); }).end(JSON.stringify({ steht: 5000, px: 0, py: 1800, pz: 2600, datei: "auge-geologie-platten.png" }));', "{AUS}"];
+            const rs = await lauf([[S("h.K1", 1, { befehl: steht(true), sek: 2 }, nN)], [S("z.K1", 1, { befehl: steht(false), sek: 2 }, nN)]], "gut");
+            const [eh, ez] = ["h.K1#1", "z.K1#1"].map((id) => rs.es[id] || {});
+            const rufGrund = /^Deckel 2 s gerissen: der Ruf \/bild auge-geologie-platten\.png steht seit [\d.]+ s \(Pose px 0 · py 1800 · pz 2600\) ohne Schritt der Welt nach [\d.]+ s — beendet, UNGEMESSEN/;
+            const stilleRuf = /^Deckel 2 s gerissen: Stille seit [\d.]+ s nach [\d.]+ s \(kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt\) — es stand der Ruf \/bild auge-geologie-platten\.png steht seit [\d.]+ s \(Pose px 0 · py 1800 · pz 2600\) — beendet, UNGEMESSEN/;
+            pruef("LEINE DER STEHENDE RUF: ein /bild, das 5 s steht und Bilder ohne Loop zeichnet, fällt über dem Grund-Deckel 2 s beim Namen (Ruf, Sekunden, Pose) — mit Zeilen der Probe (h) am stehenden Ruf, ohne (z) an der Stille, die den Ruf nennt; Bilder halten keine Probe",
+                eh.ungemessen === true && rufGrund.test(eh.grund || "") && eh.s < 5 && ez.ungemessen === true && stilleRuf.test(ez.grund || "") && ez.s < 5,
+                JSON.stringify([["h.K1#1", eh.gruen, eh.s, eh.grund || eh.zahl], ["z.K1#1", ez.gruen, ez.s, ez.grund || ez.zahl]]));
         }
         const vSt = S("v.K1", 1, { befehl: schweigt(false), sek: 2 }, nN);
         pruef("LEINE DER DECKEL DES GERÄTS: dieselbe stille Probe (3 s, Grund 2 s) reißt mit Faktor 1 (Radeon) und misst mit dem Takt-Faktor der GTX (Grund an der Leine " +

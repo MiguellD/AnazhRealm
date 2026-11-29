@@ -1206,7 +1206,7 @@ async function weltSitzungLauf() {
     const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const { messort } = require(path.resolve("scripts/lib/welt-orte.cjs"));
     const [aus, port, grund, probenText] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
     const B = aus.replace(/\.json$/, "");
     const orte = Object.fromEntries(["wiese", "dorf"].map((id) => [id, messort(id)]));
     const erg = { proben: {}, fehler: [] };

@@ -29,7 +29,9 @@ async function seiteLauf() {
     const fs = require("fs");
     const path = require("path");
     const [aus, port, sek, artText] = process.argv.slice(1);
-    const W = Number(port) + 20000;
+    // DIE WERKBANK DER SITZUNG über WERKBANK_PORT (29.11., platten#1 an der GTX 1060: die Ruf-Wache der Leine sah keinen Ruf der k2-Proben,
+    // weil der Läufer den Port selbst aus {PORT} rechnete — der /bild des verlorenen Auge-Rennens stand 100 s ungenannt); ohne Sitzung {PORT} + 20000
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000;
     const WB = require(path.resolve("scripts/lib/welt-boot.cjs"));
     const t0 = Date.now();
     const uhr = () => ((Date.now() - t0) / 1000).toFixed(1);
