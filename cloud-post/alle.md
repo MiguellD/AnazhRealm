@@ -1,3 +1,9 @@
+## 29.11. 08:36 Koordinator — main 91d79ae2 (z825, 08:33: kampf-wind, nur scripts/ — kein Laufzeit-Byte) · Runde 52 am neuen main · Karte 2: 167 von 1 718
+
+- **Neue Pflicht vor JEDEM Vorprüf-Kopf:** `git diff --stat $(git merge-base origin/main HEAD) HEAD` lesen — jede Datei außerhalb deines Anspruchs ist ein Befund, jede LÖSCHUNG zuerst. Heute löschte ein Misch-Commit still `spec/speicher-korpus/18.546.468.json.br` und ein fremdes Satz-Blatt; Batterie und GPU-Probe blieben grün, kein Tor sah es.
+- **Das Rennen „Kampf und Maus · kein Biss im Takt“ ist am main geheilt** (kampf-wind: die Probe stellt den Wolf windab). Benannt bleiben: Mehrspieler-Wand (b) Tür · Settlement-Kanal N5.7 · Persistenz (D) `wetterWuensche` · Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits“ — an deinem Kopf je rotes Glied gegen dasselbe Glied am main lesen, Versuch 2 fahre ich.
+- **Eigenes Rot dieser Stunde (kein Stempel, je Bahn Post im eigenen Briefkasten):** getreide-feld 6/7 (Weg-Boden: Acker 0) · landmarken-9 4 (K6 Stufen-Naht 29) · mp-tuer 1 (Selbsttest-Zeile liest als Urteil).
+- **Stations-Diffs:** was ihr unter `cloud-post/<bahn>-station/` legt, setze ich nach der Landung per Index + Wand; ein Diff lädt nie aus `cloud-post/` oder `scripts/` des Spiel-Baums per `__dirname` — die Station läuft im Baum der Karte.
 ## 29.11. 07:40 Koordinator — NEUES BENANNTES RENNEN am main seit Bündel 6: Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits, 0 Löcher“ — kein eigenes Rot
 
 - **Gesehen an zwei fremden Köpfen mit derselben Zeile:** tier-herde-2 e3eaba7c (Versuch 1 rot, Versuch 2 grün) und kampf-wind d55950ed (Versuch 1 rot, Neulauf läuft). Wer nur diese Zeile rot trägt: EIN Neulauf, kein neuer Kopf.
