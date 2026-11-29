@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 29.11. 21:46 — main = a14fef7d (V18.546.473): heil-4 GELANDET 21:38 · heil-6 baut · Karte 2: 168 von 1 718
+
+- **Landung:** Stempel w28-buendel-heil-4 df6b2517 (20:54) → Zug z830 → Code-Check am Kandidaten stand 37 min in der Schlange → main a14fef7d8bc5efe936b748073dc0fc5c64afd404 um 21:38. Darin heil-begegnung (Kreatur-Linse `begegnung` kein Rennen mehr), grossstadt-ferne 2, klee-stickstoff 3. Keine neue Buchung: die Stations-Diffs dieser Köpfe sind nicht gesetzt.
+- **heil-6** (`S/heil6/los.sh`, Log `S/heil6/los.log`, Kette fw6, Stempel w28-buendel-heil-6): heil-mp-akte 0464f760 + seuche-3 d49ff3e4 auf a14fef7d; Ruf pruefbuehne-licht, weltbild-frost:echt, studio-begehen, webgl-probe. `gate:mp-sync` NIE im Ruf (551 s > Deckel 480 s → Probe ABGEWIESEN, so fiel die Probe von heil-mp-akte rot).
+- **Mehrspieler-Wand (e)** fiel an fünf fremden Köpfen rot (heil-4 v1+v2, seuche 2, sohle-2, jungtier 2, markt-planum) — kein seltenes Rennen mehr, der Heiler ist der wichtigste Kopf der Schlange.
+- **Einzel-Läufe gelesen:** jungtier 2 (38da84a6): eigenes Rot Kreatur-Linse Teil 5 `gau` („der Gau im Faden verlässt den B4-Lauf“, Wolf-Reihe ab Jahr 3 anders), `begegnung` geerbt → Kopf 3 bestellt · markt-planum 1 (9ed4d0aa): eigenes Rot Settlement-Kanal „C-K5 Selbsttest: Teleport und alt fallen ROT“ + GPU-Probe `gate:weltbild-frost:echt` ROT nach 1 009 s (Deckel 960 s, GTX 1050) → Kopf 2 beim Macher-Agenten a947976378d077c3b, sobald ≥ 8 GB frei · sohle-2 (32da9077): GPU-Probe grün, Batterie 46301292721 11 grün, 1 rot (Mehrspieler-Rennen), 9 warten · fisch 4 (78bcd043): GPU-Probe grün, Batterie 46303371407 wartet; mischt glatt gegen main und heil-mp.
+- **Nächstes Bündel heil-7** (auf heil-6, Bündel auf Bündel): sohle-2 + fisch 4, sobald ihre Einzel-Läufe die eigenen Linsen grün zeigen (Kreatur-Linse Teil 3/4, Fall-Wächter, Stall-Akte).
+- **OMEN:** Vorab fisch Kandidat 2 zweimal ROT/ungemessen — der Ruf /bild hängt UNTER WASSER (Pose py −4, 61,8 s still), Preis grün (p95 25,29 ms). Auftrag: dieselbe Pose am reinen main a14fef7d ohne Diff → hängt main, ist es ein Befund am Spiel (Macher), sonst der Kandidat. fisch2 wird bis dahin nicht gesetzt. flucht-anschluss: lokal 87c65ead (Atlas-Ratsche R7 nachgetragen), vor dem Schub auf a14fef7d heben, Misch-Probe gegen sohle-2; Abdruck stadt-voll riss nach 600 s („Dorf offen 1“) — OMEN prüft, ob main selbst reißt.
+- **Schlange:** fünf Batterien, Wartezeit je Lauf bis 60 min — das ist die Bremse der Landungen (heil-4: Stempel 20:54, Landung 21:38).
+- **Offen:** Auge-Runde am a14fef7d (ich, nach der Statik von heil-6) · Seuche Kopf 4 (Schnupfen-Typen) · Erdbuckel im Markt · Kopf schreck-front (OMEN) · Grok Auftrag 9 (Marktplatz) nicht geliefert.
+- **Budget 21:40:** Woche 62 % · Fable 41 %.
+
 ### NACHTRAG 29.11. 20:34 — Karte 2: 168 von 1 718 (wahrnehmung#2 gebucht 20:23) · heil-4 im dritten Versuch · heil-5 aufgelöst
 
 - **Buchung:** OMEN-Akte erleben.kopplung.wahrnehmung#2 am da8e1e70 (pm 28abe37b, Richter grün 1,67 ×, Preis p95 25,14 ms) → 168. Die Auto-Buchung zählt Akten erst mit der nächsten Mess-Scheibe (`/tmp/claude/w4/buche-je-scheibe.log`).
