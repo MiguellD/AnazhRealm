@@ -2168,17 +2168,22 @@ L.perspektive("leben", (() => {
                                 const z = pm.z + d * Math.sin((k * Math.PI) / 12);
                                 if (r._bodenKlasseAt(x, z) !== "hang") continue;
                                 const sd = r._forestStandDensity(x, z);
-                                if (sd >= LG.L.waldSd) { if (wald.length < a.n) wald.push([x, z, sd, "wald"]); }
-                                else if (sd < LG.L.randSd && offen.length < a.n) offen.push([x, z, sd, "offen"]);
+                                // die Höhe VOR jedem Sturm am Ort (ort[4]): der Fächer fährt die Orte nacheinander, ein früherer Sturm darf keinen Abtrag verbergen
+                                if (sd >= LG.L.waldSd) { if (wald.length < a.n) wald.push([x, z, sd, "wald", r._voxelSurfaceY(x, z)]); }
+                                else if (sd < LG.L.randSd && offen.length < a.n) offen.push([x, z, sd, "offen", r._voxelSurfaceY(x, z)]);
                             }
                         // im Wechsel: reißt die Frist den Fächer, fehlt keiner der beiden Arme ganz
                         const reihe = [];
                         for (let i = 0; i < Math.max(wald.length, offen.length); i++) reihe.push(...[wald[i], offen[i]].filter(Boolean));
                         return reihe;
                     };
-                    // DAS GESETZ AN EINER ADRESSE (S2): die Höhe, die das Spiel am Hang liest (`_voxelSurfaceY`), vor und nach Takten des
-                    // Spiels im Starkregen (`__wetterSetzen("stormy")`, der EINE Kanal des Wetters; das Wort kehrt im finally zurück); die
-                    // Rutschung fragt die Fähigkeit der Welt, die abgegangenes Material trägt — fehlt sie, nennt die Adresse ihr Fehlen
+                    // DAS GESETZ AN EINER ADRESSE (S2): die Höhe, die das Spiel am Hang liest (`_voxelSurfaceY`), vor (ort[4], vor jedem
+                    // Sturm) und nach einem Starkregen von `mit.stunden` Welt-Stunden (`__wetterSetzen("stormy")`, der EINE Kanal des
+                    // Wetters; das Wort kehrt im finally zurück). Das Fenster ist ein Gesetz-Maß, nie Wanduhr: der Regen der Stärke 1 trägt
+                    // 10 mm/h, ein Hang sättigt in Stunden — 20 Takte waren 8 Spiel-Sekunden und 0,02 mm. Die Welt-Uhr geht in Schritten
+                    // unter ihrem Sprung (`WELT_UHR_SPRUNG_S`: kein Bestand springt), je Schritt ein Takt, Vor- und Nachlauf `mit.takte`
+                    // Takte (der Ring des Hangs steht, jede Zelle holt ihre Zeit ein). Die Rutschung fragt die Fähigkeit der Welt, die
+                    // abgegangenes Material trägt — fehlt sie, nennt die Adresse ihr Fehlen
                     const ABTRAG_AN = async (r, T, a, mit) => {
                         const s = r.state;
                         if (a.zeit.k === "rutschung") {
@@ -2186,14 +2191,26 @@ L.perspektive("leben", (() => {
                             if (!fn) return { fehlt: "kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen Wurzel-Term (_forestStandDensity), kein _rutschung" };
                             return { rutschungM3: +r[fn](a.ort[0], a.ort[1]) || 0, wald: a.ort[3] === "wald" ? 1 : 0 };
                         }
-                        const h0 = r._voxelSurfaceY(a.ort[0], a.ort[1]);
+                        const h0 = Number.isFinite(a.ort[4]) ? a.ort[4] : r._voxelSurfaceY(a.ort[0], a.ort[1]);
                         const w0 = s.weather;
                         const uhr0 = s.spielZeit;
+                        const schritt = Math.max(1, (r.constructor.WELT_UHR_SPRUNG_S || 60) - 1);
+                        const ende = uhr0 + (mit.stunden * r._kalender().tagS) / 24;
                         let t = performance.now();
                         try {
                             window.__wetterSetzen("stormy");
+                            // DIE STATION FÜHRT DIE UHR VON HAND (wie der Brand am Entfachen, `_brandEntfachen`): die Rutschung ist ein Feld-Akt
+                            // (`_hangTakt` → `_feldAkt` „hang“), am Eingang an der Reihe, wenn die nahen Regionen bis zu seinem Stempel
+                            // stehen — im Spiel holen sie ihre Takte über die Bilder ein, hier rafft die Station die Zeit: die warme Welt
+                            r._feldFolgeSteht = () => true;
+                            for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
+                            while (s.spielZeit < ende) {
+                                r._weltUhrNimm(Math.min(ende, s.spielZeit + schritt));
+                                r._gameLoopTick((t += 1000 / 60));
+                            }
                             for (let i = 0; i < mit.takte; i++) r._gameLoopTick((t += 1000 / 60));
                         } finally {
+                            delete r._feldFolgeSteht;
                             window.__wetterSetzen(w0);
                         }
                         const h1 = r._voxelSurfaceY(a.ort[0], a.ort[1]);
@@ -2404,7 +2421,7 @@ L.perspektive("leben", (() => {
                         const R2l = await FAECHER((c) => H.seite(c), {
                             gesetz: { fn: ABTRAG_AN, export: "r._voxelSurfaceY nach r._gameLoopTick im Wetter „stormy“ (window.__wetterSetzen) · r._rutschung", leser: "stamm/gelaende-boden.js:316 (die Hydrosphäre füllt das Gelände — „keine Erosions-Simulation“) · gelaende-core.js hoehe" },
                             adressen: { orte: orte2, zeiten: [{ k: "sturm" }, { k: "rutschung" }] },
-                            mit: { takte: U[2].takte },
+                            mit: { takte: U[2].takte, stunden: U[2].stunden },
                             ms: 12000,
                             masse: {
                                 erosionGerodetM: { wie: "mittel", feld: "dh", nur: (a) => a.zeit.k === "sturm" && a.ort[3] === "offen" },
@@ -2422,14 +2439,16 @@ L.perspektive("leben", (() => {
                         const w2l = R2l.werte;
                         const ew = w2l.erosionBewaldetM;
                         const eo = w2l.erosionGerodetM;
-                        const werte = { erosionGerodetM: eo, erosionBewaldetM: ew, hangPunkte: (w2l.nWald || 0) + (w2l.nOffen || 0), takte: U[2].takte };
-                        if (ew > 0 && Number.isFinite(eo)) werte.erosionVerhaeltnis = eo / ew;
+                        const werte = { erosionGerodetM: eo, erosionBewaldetM: ew, hangPunkte: (w2l.nWald || 0) + (w2l.nOffen || 0), takte: U[2].takte, sturmH: U[2].stunden };
+                        // das Verhältnis über der Auflösung der Höhe (1 mm): ein Wald, der nichts verliert, ist kein Nenner von null — der
+                        // gerodete Hang muss trotzdem selbst abtragen (eo > 0)
+                        if (ew >= 0 && eo > 0) werte.erosionVerhaeltnis = eo / Math.max(ew, 0.001);
                         if (!R2l.fehlt) werte.rutschungM3 = w2l.rutschungM3;
                         const p0 = orte2.find((o) => o[3] === "offen") || orte2[0];
                         const y0 = p0 ? await H.seite("return r._voxelSurfaceY(" + p0[0] + ", " + p0[1] + ");").catch(() => 0) : 0;
                         const roh = { werte, zeuge: Object.assign(Z(werte.hangPunkte, w2l.sdSpanne, eo, ew), { akte: R2l.akte, wetterZurueck: w2l.zurueck }), auge: await A("leben-hang-s2", pose(p0 ? [p0[0] + 30, y0 + 25, p0[1] + 30, p0[0], y0, p0[1]] : null), { wetter: "stormy" }) };
                         if (!(w2l.nWald >= 3 && w2l.nOffen >= 3)) roh.nicht = "nur " + (w2l.nWald || 0) + " bewaldete und " + (w2l.nOffen || 0) + " offene Hang-Punkte im Umkreis " + U[2].radius + " m";
-                        else if (!(eo > 0)) roh.nicht = "kein Abtrag unter Starkregen: Δh 0 m an " + werte.hangPunkte + " Hang-Orten nach je " + U[2].takte + " Takten Sturm (bewaldet " + ew + " m, offen " + eo + " m)" + (R2l.fehlt ? " — " + R2l.fehlt : "");
+                        else if (!(eo > 0)) roh.nicht = "kein Abtrag unter Starkregen: Δh 0 m an " + werte.hangPunkte + " Hang-Orten nach je " + U[2].stunden + " h Sturm (bewaldet " + ew + " m, offen " + eo + " m)" + (R2l.fehlt ? " — " + R2l.fehlt : "");
                         aus[2] = roh;
                     } catch (e) {
                         aus[2] = { werte: {}, zeuge: {}, nicht: warf(e) };
@@ -2524,7 +2543,7 @@ L.perspektive("leben", (() => {
                 },
                 sprossen: {
                     2: {
-                        u: { radius: 400, n: 12, takte: 20 },
+                        u: { radius: 400, n: 12, takte: 40, stunden: 12 },
                         // ZAHL (auge-klasse.cjs): die Zahl urteilt, das Bild ist Beleg — die sichtbare Hälfte des Satzes ist ein eigenes Soll (ungemessen: ROT)
                         soll: [K.soll(LF, 2, "Erosion gerodet ≥ 5× bewaldet", { key: "erosionVerhaeltnis", einheit: "×" }), K.soll(LF, 2, "Rutschung sichtbar", { key: "rutschungM3", rel: ">", zahl: 0, refQuelle: "der Richter: „Rutschung sichtbar“ — am gerodeten Hang ist Material abgegangen (abgerutschtes Volumen > 0 m³)", einheit: "m³" })],
                         auge: { pose: "der offene Hang im Starkregen (stormy), 30 m seitlich und 25 m über dem Hangpunkt", vorbild: "Rutschung sichtbar am gerodeten, nicht am bewaldeten Hang (Prüfer-Satz R11, 2AFC gerodet ↔ bewaldet)" },
@@ -5361,7 +5380,8 @@ L.perspektive("erleben", (() => {
             // über ihren Takt (`_bestaeuberTakt`, Blüten der Nah-Streu); die Gattungen des Bestands; Laternen und Gäste; die Vogelstimme des
             // Gesetzes mit ↔ ohne Lärm in der Lage; der Stern an 20 Saaten des Planet-Fadens.
             [W]: {
-                sek: 25,
+                // der Deckel der Leiter: S2 trägt den Gegenlauf der Jagd (2 × 16 Jagden ≈ 30 s, KITZ_AN 12 s), S3–S6 ≈ 13 s — 60 s, die Wand
+                sek: 60,
                 faecher: true,
                 mutiert: true,
                 pfad: ["stamm/kreatur-verhalten.js", "stamm/kreatur-fauna.js", "stamm/kreatur-leben.js", "tetrapoda-core.js", "klang-core.js", "stamm/klang.js", "stamm/siedlung-ort.js", "planet-core.js", "voxel-worker.js"],
@@ -5418,7 +5438,16 @@ L.perspektive("erleben", (() => {
                         ort.y = r._voxelSurfaceY(ort.x, ort.z);
                         const dt = 1 / 60;
                         let rufe = 0;
+                        const wetterAlt = s.weather;
+                        const setze = (w) => {
+                            s.weatherEffectTime = 0;
+                            r._setWeather(w, "human");
+                            if (window.__uebergangFaellt) window.__uebergangFaellt(r);
+                        };
                         try {
+                            // im Wind eines bewölkten Tags (wind-wahl): unter dem fühlbaren Wind (Beaufort 2, furcht.windWahlFuehlMS) hat
+                            // die Beute keine Seite zu wählen — der sonnige Tag der Sitzung trägt in Nasen-Höhe 0,2–1,2 m/s
+                            if (mit.wetter) setze(mit.wetter);
                             r._windAt = function () {
                                 rufe++;
                                 const w = windAlt.apply(this, arguments);
@@ -5438,6 +5467,7 @@ L.perspektive("erleben", (() => {
                             r.removeCreature(k);
                             return { p, rufe, weg: Math.hypot(p[0] - ort.x, p[1] - ort.z) };
                         } finally {
+                            if (mit.wetter) setze(wetterAlt);
                             if (eigen) r._windAt = windAlt;
                             else delete r._windAt;
                             for (const c of arr.slice()) r.removeCreature(c);
@@ -5458,7 +5488,7 @@ L.perspektive("erleben", (() => {
                             R2w = await FAECHER((c) => H.seite(c), {
                                 gesetz: { fn: KITZ_AN, export: "r.updateCreatures (der Kreatur-Takt) mit r._windAt als Hülle (gedreht, gezählt)", leser: "stamm/kreatur-furcht.js:119 witterung (NAT.noticeRadius × Furcht) · stamm/kreatur-verhalten.js:190 _creatureScentHuntDir (den Wind liest der Jäger)" },
                                 adressen: { orte: [[40, 25], [-35, 30], [30, -40], [-45, -20], [60, 0]], zeiten: [{ k: "wind" }, { k: "rausch" }, { k: "dreh", dreh: 1 }] },
-                                mit: { schritte: 300 },
+                                mit: { schritte: 300, wetter: "cloudy" },
                                 ms: 12000,
                                 masse: {
                                     laeufe: { wie: "anzahl", feld: "rufe" },
@@ -5475,10 +5505,132 @@ L.perspektive("erleben", (() => {
                             R2w = { werte: {}, fehler: [{ fehler: kurz(e) }], akte: kurz(e) };
                         }
                     }
+                    // S2 DER GEGENLAUF AM RISS (wind-wahl, Kandidat): die Jagden der Station #1 (g2.js witterungJagd — vier Wölfe um ein
+                    // Kitz, verbunden, der Spieler 150 m fern, ≤ 90 s Kreatur-Takt) an 16 Orten um den Spieler, je zweimal: mit der
+                    // Wind-Wahl des Gesetzes und mit furcht.windWahl 0 im Memo des Verhaltens-Gesetzes (derselbe EINE Regler, wie
+                    // scentRangeM 0 den Gegenlauf der Witterung trägt). Das Kitz rastet zuerst allein 1,5 × furcht.windWahlLageS (es
+                    // wählt seine Lage — oder steht windblind), dann steht das Rudel im Anlauf: 0,9 × jagd.scentRangeM um es, in seiner
+                    // Witterung, vor der Pirsch (im Hetz-Ring entscheidet der Sprint, nie die Lage). Beide im Wind eines bewölkten Tags
+                    // (das Wort des Spielers, ohne Übergang): in der Windstille trägt die Fahne nach allen Seiten, die Lage gegen sie hat
+                    // keine Seite (k 0). Gezählt die Überlebenden; die anderen Kreaturen, das Gesetz, das Wetter, der Spieler und die
+                    // Leichname kehren im finally zurück
+                    const JAGD_AN = async (r, T, a, mit) => {
+                        const s = r.state;
+                        const A = r.constructor;
+                        const pm = s.playerMesh.position;
+                        const p0 = { x: pm.x, y: pm.y, z: pm.z };
+                        const arr = s.creatures;
+                        const andere = arr.splice(0, arr.length);
+                        const leichAlt = new Set(s.leichname || []);
+                        A._verhaltenGesetz();
+                        const V0 = A._verhaltenGesetzMemo;
+                        const wetterAlt = s.weather;
+                        const lebenAlt = s.faunaLifecycle && s.faunaLifecycle.lastTick;
+                        const maxAlt = s.maxCreatures;
+                        const dt = 1 / 60;
+                        const setze = (w) => {
+                            s.weatherEffectTime = 0;
+                            r._setWeather(w, "human");
+                            if (window.__uebergangFaellt) window.__uebergangFaellt(r);
+                        };
+                        const ruhe = (c) => (c.userData.emotions = { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+                        try {
+                            if (!V0 || !V0.furcht || !(V0.furcht.windWahl >= 0) || !(V0.furcht.windWahlLageS > 0)) return { fehlt: "kein Regler furcht.windWahl und keine Rast windWahlLageS im Verhaltens-Gesetz (tetrapoda VERHALTEN.furcht)" };
+                            if (a.zeit.gegen) A._verhaltenGesetzMemo = Object.assign({}, V0, { furcht: Object.assign({}, V0.furcht, { windWahl: 0 }) });
+                            setze(mit.wetter);
+                            if (s.faunaLifecycle) s.faunaLifecycle.lastTick = 1e12;
+                            s.maxCreatures = Math.max(maxAlt || 0, 12);
+                            s.creatureAnimationTime = 100;
+                            r._creatureAiFrame = 0;
+                            s.emotionField = undefined;
+                            const w = (2 * Math.PI * a.ort) / mit.jagden;
+                            let ort = null;
+                            for (let k = 0; k < 12 && !ort; k++) {
+                                const x = p0.x - 60 + Math.cos(w) * (80 + 4 * k), z = p0.z + 40 + Math.sin(w) * (80 + 4 * k);
+                                if (r._landAt(x, z) && r._landAt(x + 25, z) && r._landAt(x - 25, z)) ort = { x, y: r._voxelSurfaceY(x, z), z };
+                            }
+                            if (!ort) return { fehlt: "kein Land am Jagd-Ort " + a.ort };
+                            pm.set(ort.x + 150, r._voxelSurfaceY(ort.x + 150, ort.z + 20) + 1.8, ort.z + 20);
+                            const beute = r.spawnCreatureAt(ort.x, ort.y, ort.z, "happy", "wesen", { precise: true, bodySize: 0.6 });
+                            if (!beute) return { fehlt: "kein Kitz am Ort (spawnCreatureAt gab nichts)" };
+                            ruhe(beute);
+                            const rast = (1.5 * V0.furcht.windWahlLageS) / dt;
+                            for (let k = 0; k < rast; k++) {
+                                if (s.player.emotions) Object.assign(s.player.emotions, { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+                                r._kreaturStossSchritt(dt);
+                                r._leibKontakte();
+                                r.updateCreatures(dt);
+                            }
+                            const b0 = { x: beute.position.x, z: beute.position.z };
+                            const anlauf = 0.9 * V0.jagd.scentRangeM;
+                            const woelfe = [];
+                            for (let j = 0; j < 4; j++) {
+                                const q = Math.PI + (j - 1.5) * 0.5 + a.ort * 0.7, x = b0.x + Math.cos(q) * anlauf, z = b0.z + Math.sin(q) * anlauf;
+                                const c = r.spawnCreatureAt(x, r._voxelSurfaceY(x, z), z, "happy", "wolf", { precise: true, bodySize: 1 });
+                                if (!c) return { fehlt: "kein Wolf am Ort (spawnCreatureAt gab nichts)" };
+                                ruhe(c);
+                                woelfe.push(c);
+                            }
+                            r._kreaturVerbinden(woelfe);
+                            const kWind = typeof r._kreaturWindWahl === "function" ? r._kreaturWindWahl(beute).k : 0;
+                            let hetze = 0, riss = 0, k = 0;
+                            for (; k < mit.schritte; k++) {
+                                if (s.player.emotions) Object.assign(s.player.emotions, { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+                                r._kreaturStossSchritt(dt);
+                                r._leibKontakte();
+                                r.updateCreatures(dt);
+                                if (!hetze && woelfe.some((c) => c.userData._motionZustand === "hetzen")) hetze = 1;
+                                if ((s.leichname || []).includes(beute)) {
+                                    riss = 1;
+                                    break;
+                                }
+                            }
+                            return { lebt: 1 - riss, riss, hetze, rissS: riss ? +(k * dt).toFixed(1) : null, k: +kWind.toFixed(2), windWahl: A._verhaltenGesetz().furcht.windWahl };
+                        } finally {
+                            A._verhaltenGesetzMemo = V0;
+                            setze(wetterAlt);
+                            if (s.faunaLifecycle) s.faunaLifecycle.lastTick = lebenAlt;
+                            s.maxCreatures = maxAlt;
+                            pm.set(p0.x, p0.y, p0.z);
+                            for (const c of arr.slice()) r.removeCreature(c);
+                            arr.splice(0, arr.length, ...andere);
+                            for (const c of (s.leichname || []).slice()) if (!leichAlt.has(c)) r.removeCreature(c);
+                        }
+                    };
+                    let R2j = null;
+                    if (U[2]) {
+                        try {
+                            const mitW = (q) => q.zeit.k === "mit", ohneW = (q) => q.zeit.k === "ohne";
+                            R2j = await FAECHER((c) => H.seite(c), {
+                                gesetz: { fn: JAGD_AN, export: "r.updateCreatures (der Kreatur-Takt) mit tetrapoda VERHALTEN.furcht.windWahl und ihrem Gegenlauf 0 im Memo", leser: "stamm/kreatur-furcht.js _kreaturWindWahl (die Fahne des Jägers als Lage der Beute) · _creatureWarinessEigen (die Wacht windab) · stamm/kreatur-verhalten.js _creatureCharacterWander · updateCreatures (der Fluchtweg)" },
+                                adressen: { orte: Array.from({ length: 16 }, (_, i) => i), zeiten: [{ k: "mit" }, { k: "ohne", gegen: 1 }] },
+                                mit: { jagden: 16, schritte: 5400, wetter: "cloudy" },
+                                ms: 30000,
+                                masse: {
+                                    jagdenMit: { wie: "anzahl", feld: "lebt", nur: mitW },
+                                    jagdenOhne: { wie: "anzahl", feld: "lebt", nur: ohneW },
+                                    lebenMit: { wie: "summe", feld: "lebt", nur: mitW },
+                                    lebenOhne: { wie: "summe", feld: "lebt", nur: ohneW },
+                                    risseOhne: { wie: "summe", feld: "riss", nur: ohneW },
+                                    hetzenOhne: { wie: "summe", feld: "hetze", nur: ohneW },
+                                    kMit: { wie: "mittel", feld: "k", nur: mitW },
+                                    windWahlMit: { wie: "erste", feld: "windWahl", nur: mitW },
+                                    windWahlOhne: { wie: "erste", feld: "windWahl", nur: ohneW },
+                                },
+                                ungemessen: ["die Flucht quer aus der Fahne im Bild (am Gerät)"],
+                            });
+                        } catch (e) {
+                            R2j = { werte: {}, fehler: [{ fehler: kurz(e) }], akte: kurz(e) };
+                        }
+                    }
                     const roh = M.teil || {}; // die Knoten-Seite legt die Sprossen in M.teil, bevor das Auge (S6) kommt — nie die Seite
                     const k = (R2w && R2w.werte) || {};
                     if (U[2]) {
-                        roh[2] = { werte: {}, zeuge: { laeufe: k.laeufe || 0, windRufe: k.windRufe, lageWindM: k.lageWindM, lageRauschM: k.lageRauschM, wegM: k.wegM, fehler: (R2w && R2w.fehler && R2w.fehler.length ? R2w.fehler[0].fehler : null) || w.fehler, akte: R2w && R2w.akte } };
+                        const j = (R2j && R2j.werte) || {};
+                        roh[2] = { werte: {}, zeuge: { laeufe: k.laeufe || 0, windRufe: k.windRufe, lageWindM: k.lageWindM, lageRauschM: k.lageRauschM, wegM: k.wegM, jagden: Math.min(j.jagdenMit || 0, j.jagdenOhne || 0), lebenMit: j.lebenMit, lebenOhne: j.lebenOhne, risseOhne: j.risseOhne || 0, hetzenOhne: j.hetzenOhne, kMit: j.kMit, windWahl: j.windWahlMit, windWahlOhne: j.windWahlOhne, fehler: (R2w && R2w.fehler && R2w.fehler.length ? R2w.fehler[0].fehler : null) || (R2j && R2j.fehler && R2j.fehler.length ? R2j.fehler[0].fehler : null) || (R2j && R2j.fehlt) || w.fehler, akte: [R2w && R2w.akte, R2j && R2j.akte].filter(Boolean).join(" ║ ") } };
+                        // der Faktor nur, wenn beide Läufe dieselben Jagden zählen, der Regler im Gegenlauf 0 steht und der Gegenlauf Zähne hat
+                        if (j.jagdenMit >= 16 && j.jagdenOhne === j.jagdenMit && j.windWahlOhne === 0 && j.windWahlMit > 0 && j.lebenOhne > 0)
+                            roh[2].werte.ueberlebenFaktor = +(j.lebenMit / j.lebenOhne).toFixed(2);
                         if (k.laeufe >= 3 && Number.isFinite(k.lageWindM) && Number.isFinite(k.lageRauschM)) {
                             roh[2].werte.lageWindM = +k.lageWindM.toFixed(3);
                             if (!(k.windRufe > 0 && k.lageWindM > k.lageRauschM + 0.05)) roh[2].nicht = "die Beute wählt keine Lage gegen den Wind: der Kreatur-Takt rief _windAt in " + k.laeufe + " × 300 Schritten an 5 Orten " + k.windRufe + "×; mit gedrehtem Wind steht das Kitz nach 5 s im Mittel " + k.lageWindM.toFixed(2) + " m anders, im Rauschen zweier gleicher Läufe " + k.lageRauschM.toFixed(2) + " m (stamm/kreatur-furcht.js:119 witterung ist ein Kreis, kein Wind)";
@@ -5534,12 +5686,12 @@ L.perspektive("erleben", (() => {
                     2: {
                         u: {},
                         soll: [K.soll(W, 2, "Beute mit Wind-Wahl überlebt ≥ 1,5×", { key: "ueberlebenFaktor", einheit: "×" })],
-                        zeuge: zeugeMin([["laeufe", 15, "nicht 5 Orte × drei Läufe des Kitzes (Wind, Rauschen, gedrehter Wind)"], ["windRufe", 1, "der Kreatur-Takt liest den Wind nie"], ["lageWindM", 0.05, "gedrehter Wind ändert die Lage der Beute nicht"]]),
+                        zeuge: zeugeMin([["laeufe", 15, "nicht 5 Orte × drei Läufe des Kitzes (Wind, Rauschen, gedrehter Wind)"], ["windRufe", 1, "der Kreatur-Takt liest den Wind nie"], ["lageWindM", 0.05, "gedrehter Wind ändert die Lage der Beute nicht"], ["jagden", 16, "nicht 16 Jagden je Lauf mit ↔ ohne Wind-Wahl"], ["risseOhne", 2, "der Gegenlauf ohne Wind-Wahl reißt kaum — der Gegenlauf hat keine Zähne"]]),
                         taeter: "stamm/kreatur-furcht.js _creatureWarinessSpieler (die Witterung der Beute ohne Wind)",
                         nicht: "die Beute wählt keine Lage gegen den Wind",
                         leser: "stamm/kreatur-furcht.js:119 witterung — die Witterung der Beute ist ein Kreis (NAT.noticeRadius × Furcht), kein Wind; den Wind liest nur der Jäger (stamm/kreatur-verhalten.js:190 _creatureScentHuntDir)",
-                        gruen: { werte: { ueberlebenFaktor: 1.7 }, zeuge: { laeufe: 15, windRufe: 4500, lageWindM: 4.2, lageRauschM: 0.1 } },
-                        attrappen: [A("Überleben 1,7× ohne Lauf", { ueberlebenFaktor: 1.7 }, { laeufe: 0 }), A("Überleben 1,7×, aber der Wind ändert nichts", { ueberlebenFaktor: 1.7 }, { laeufe: 3, windRufe: 0, lageWindM: 0 })],
+                        gruen: { werte: { ueberlebenFaktor: 1.7 }, zeuge: { laeufe: 15, windRufe: 4500, lageWindM: 4.2, lageRauschM: 0.1, jagden: 16, risseOhne: 8 } },
+                        attrappen: [A("Überleben 1,7× ohne Lauf", { ueberlebenFaktor: 1.7 }, { laeufe: 0 }), A("Überleben 1,7×, aber der Wind ändert nichts", { ueberlebenFaktor: 1.7 }, { laeufe: 3, windRufe: 0, lageWindM: 0 }), A("Überleben 1,7× ohne Jagd", { ueberlebenFaktor: 1.7 }, { laeufe: 15, windRufe: 4500, lageWindM: 4.2, jagden: 0, risseOhne: 0 }), A("Überleben 1,7×, aber ohne Wind-Wahl reißt das Rudel nie", { ueberlebenFaktor: 1.7 }, { laeufe: 15, windRufe: 4500, lageWindM: 4.2, jagden: 16, risseOhne: 0 })],
                     },
                     3: {
                         u: {},
