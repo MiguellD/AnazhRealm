@@ -46,6 +46,10 @@ gezeigt (Hang-Urteil „trägt nie“: wörtlich dasselbe Rot), am geheilten Bau
 Plan (fachwerk `ortPlan` Schritt 5, zählt `felderGefallen`), der Wirt urteilt Land und Wuchs. Linse gate:altlasten Zwillings-Wand
 „den Hang des Ackers urteilt der Plan“: ROT am Kopf 7 bei siedlung-wege.js:3065, Selbsttest feuert an der Täter-Form.
 
+Kopf 9 (Post 08:37): der Leser der Reihen zog in den Spiel-Baum (`scripts/lib/reihen-spektrum.cjs`, Selbsttest in gate:koerper-kern
+C7, Täter „blind“), der Stations-Diff lädt ihn und `pngLesen` per `path.resolve`; S1 fährt am Stand der Bühne (Sommer, Tag 137, BBCH 89).
+Am PNG bild:acker@0.5: z 8,0 (GTX 1060 230f051f, GTX 1050 9b55dfa7) · 8,4 (Radeon 8f9ab78e). GPU-Probe 230f051f GRÜN 5/5.
+
 Nächste Sprosse: karte2.mensch.nahrung.frucht#2 (Kulturart über 1 Spieljahr, Abweichung Höhe und Farbe gegen die BBCH-Kurve ≤ 0,15).
 
 Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
@@ -66,7 +70,8 @@ Für den Koordinator: Messort `acker` (spec/profiband/haushalt.json), Ego 1,7 m,
 Offen:
 - 3 von 10 Äckern am Messort dorf fallen (kein tragender, freier Grund in 24 m) — Messname `felderGefallen`.
 - Bild im Spiel aus der Wolke: der GPU-Prozess der Werkbank stürzt bei jedem Boot — die Probe fährt `bild:acker@0.5`.
-- Leser „Reihen im Bildspektrum ≥ 3σ“ als Kandidat (cloud-post/getreide-feld-station/), nicht in der Station; BBCH-Station (frucht#2).
+- Leser „Reihen im Bildspektrum ≥ 3σ“ im Spiel-Baum (scripts/lib/reihen-spektrum.cjs), der Stations-Diff wartet aufs Setzen; BBCH-Station (frucht#2).
+- Am Reife-Stand liest der Acker z 8 gegen das reife Foto 0,8–3,0 (zu regelmäßig für Vollreife?) — Messname: Blindurteil S1.
 - Die Kante des Ackers zum Spieler als brauner Sockel, die Ähre kaum lesbar (PNG 9b55dfa7 gtx1050) — Messname: bild:acker@0.5.
 - Der native Stall von gate:studio-begehen an der GTX 1050 (createRenderPipeline #10) — gerätegebunden, Messname: Stall-Akte.
 - Tris am Messort acker 308 k → 529 k (der gerückte Acker −813/−1045 steht im Kreis ums Auge) gegen das Profi-Band p95 ≤ 33 ms an der GTX 1050: ungemessen.
