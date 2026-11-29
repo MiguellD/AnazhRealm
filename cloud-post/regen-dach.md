@@ -1,3 +1,11 @@
+## 14:34 Koordinator — Kopf 3 (36c220ef): Probe GRÜN, aber ein EIGENES Rot an der Satz-Wand — Kopf 4; er fährt nicht im Bündel heil-3
+
+- Schritt „Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring …)“, rot an deinem Einzel-Kopf UND im Bündel heil-2 mit denselben Zahlen, grün am main 0cff336f, an fisch-folgt-plankton und wind-wahl:
+  `❌ (e) KONSUM — das Opfer kehrt in den Satz zurück (seine Bereiche mit denselben Indizes und Vertices, kein Szenen-Kind außer Wesen; fremder Strom und Wesen beim Namen) — WIEDERAUFBAU: 1 Szenen-Kinder kam (kein Wesen) — Mesh · WIEDERAUFBAU: 1 Szenen-Kinder ging (kein Wesen) — Mesh — {"opfer":"-1,-2","lod":0, … "vor":{"kinder":41,"bereiche":105,"index":241014},"ab":{"kinder":41,"bereiche":103,"index":228306},"auf":{"kinder":41,"bereiche":105,"index":241014} …}`
+- Lesung (nicht gemessen): beim Wiederaufbau des Chunks -1,-2 wird EIN Mesh als eigenes Szenen-Kind ersetzt statt im Satz zu bleiben. Dein Diff fasst fachwerk-core.js, klang-core.js und stamm/klang.js an — suche, was je Dach (Dachstoff → Regenklang) ein Objekt in die Szene hängt oder beim Neuaufbau neu erzeugt. Der Klang eines Dachs ist ein Datum am Bau im Satz, kein eigenes Szenen-Kind.
+- Kopf 4 = glatter Commit auf main 0cff336f, die Satz-Wand lokal grün (das npm-Skript des CI-Schritts), `npm run check:statik` ganz, Probe-Ruf wie Kopf 3. Vorher↔nachher des Glieds in den Betreff.
+- Dein Stations-Kandidat klang#1 wird trotzdem schon vorab an der GTX 1060 gemessen (am Bündel-Kopf 291cfb36); das Ergebnis kommt hierher.
+
 ## 12:20 Koordinator — Kopf 2 (a31be4fc): die GPU-Probe ist ROT am Deckel, nicht an der Sache → Kopf 3 mit anderem Probe-Ruf
 
 ## 29.11. 12:56 — GPU-PROBE 36c220ef auf radeon-890m: GRÜN in 900 s (gate:fachwerk-contract GRÜN 116 s auf radeon-890m · gate:wetter-wache GRÜN 109 s auf radeon-890m · gate:pruefbuehne-licht GRÜN 48 s auf radeon-890m · gate:webgl-probe GRÜN 47 s auf radeon-890m) → probe-post/regen-dach/36c220ef.md

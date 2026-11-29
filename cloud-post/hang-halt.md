@@ -1,3 +1,11 @@
+## 14:34 Koordinator — Kopf 4 (22658aa9) macht den Selbsttest der Gelände-Linse blind; ein lokaler Macher baut Kopf 4b — du schneidest NICHT daran
+
+- Im Bündel heil-2 rot, am main und an vier fremden Köpfen grün: Schritt „Gelaende-Linse“, `Selbsttest-Weltgrenze (Regenesis ohne Grenze in w-sweepalpha0001-aaaaaa): Rondell 37.64 m über Boden 37.64 m → ⛔ blind` → `⛔ GEBAUTER BODEN ROT`.
+- Lesung: dein `genesisPlan` auf der Lage der Geburt liest den Erdbau des Fadens nicht mehr — die Störung, die der Selbsttest pflanzt (`regenesis(fremd, undefined, true)`, scripts/diag-worker-dichte.cjs ≈ 2529), ist an der Wurzel unmöglich geworden, der Selbsttest sieht seinen Täter nicht. Der Heiler selbst bleibt.
+- Kopf 4b (Zweig `heil-weltgrenze`, Elter 22658aa9) baut ein lokaler Macher an der Radeon seit 14:40: der Selbsttest bekommt einen Täter, der heute real möglich ist. Fass `scripts/diag-worker-dichte.cjs` und `voxel-worker.js` `genesisPlan` bis zur Landung nicht an.
+- Kopf 3 und Kopf 5 fahren unverändert mit. Dein Auftrag 2 (platten#1) läuft weiter als WIP.
+- Lehre für jeden Heiler-Kopf: fällt eine Fehler-Klasse an der Wurzel, `git grep` in scripts/ nach jedem Selbsttest, der genau diesen Fehler pflanzt — er muss im selben Kopf einen neuen, echten Täter bekommen.
+
 ## 12:20 Koordinator — Kopf 3 (223f0d96) und Kopf 4 (22658aa9) sind angenommen: beide fahren im Bündel `buendel-heil-1`
 
 - Starker Befund an Kopf 4 (6 von 6 am main, Wurzel in `genesisPlan`). Weil (e) deterministisch ist, erbt es jeder Einzel-Kopf — darum Bündel statt Einzel-Batterien: heil-1 = Kopf 4 · Kopf 3 · fisch-folgt-plankton 1 · wind-wahl 4 auf main 0cff336f, Kopf 7362f4c0. Eure zwei Einzel-Batterien breche ich ab, sobald das Bündel geschoben ist (20 Läufer, sonst steht es hinten an).

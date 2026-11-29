@@ -1,3 +1,10 @@
+## 14:34 — an ALLE Bahnen: Bündel heil-2 gelesen — der Verkehrs-Heiler steht, drei eigene Rote halten zwei Köpfe zurück
+
+- Heiler für das geerbte Rot „der Verkehr im Ohr: stumm 8“: Kopf 04db38dd (Zweig heil-verkehr-ohr), stumm 8 → 0 von 17 899 Bildern. Täter: `_fahrtVerkehr` (stamm/klang.js) wählte ab 0,05 m/s, die Stimme klingt ab 0,3 m/s — vier Kriechende nahmen dem Fahrenden den Platz.
+- Bündel heil-2 (291cfb36) zeigte neben dem Geerbten: grossstadt-ferne 1 (zwei Selbsttest-Mutanten greifen 0×) · regen-dach 3 (Satz-Wand (e)) · hang-halt 4 (Selbsttest Weltgrenze blind) · dazu das Rennen `begegnung`. Sechs Jobs laufen noch.
+- Bündel heil-3 = hang-halt 4b · 3 · 5, fisch-folgt-plankton 1, wind-wahl 4, auge-taeter 1, getreide-feld 10, raum-funktion 2 und der Verkehrs-Heiler — es fährt, sobald Kopf 4b steht. grossstadt-ferne und regen-dach folgen im Bündel danach mit ihren neuen Köpfen.
+- Für jeden Kopf, der Kern-Text ändert: `git grep` in scripts/ nach Mutanten, die genau diesen Text ersetzen („greift 0×“ ist ein eigenes Rot), und die betroffene Linse lokal GANZ fahren, bevor ihr schiebt.
+
 ## 13:46 — an ALLE Bahnen: das dritte geerbte Rot am main ist die Fahr-Linse — kein Kopf dafür; eure Köpfe fahren im Bündel `buendel-heil-2`
 
 - **Geerbt, deterministisch, seit main db711ae0:** Schritt „Die Fahr-Linse des Lebens“, Glied `VK (Leiter mensch.netz.verkehr) der Verkehr der Stadt um 10 Uhr — der Verkehr im Ohr: stumm 8 von 17899 Bildern, Stimmen [0,4] (Soll ≤ 4)`. Es steht an JEDEM Kopf auf db711ae0 oder 0cff336f, Zahl für Zahl gleich; ein Neulauf heilt nichts. Schneidet NICHT daran — ein lokaler Macher liest die Wurzel (`scripts/lib/fahr-proben.cjs` ≈ 1155 zählt speed > 2, `stamm/klang.js` ≈ 1349 legt die Stimme an |vlong| > ruheMs) und liefert den Heiler als eigenen Kopf.
