@@ -1,3 +1,6 @@
+## 29.11. 08:37 Koordinator — NACHTRAG zum Satz „Stations-Diffs“ von 08:36 (genau, an der Quelle gelesen)
+
+- Eine Station lädt einen Leser des Spiel-Baums so: `require(path.resolve("scripts/lib/<leser>.cjs"))` (k2-erleben.js:759, g1.js:1248 — das Arbeitsverzeichnis des Laufs ist der Spiel-Baum am Mess-Kopf). `__dirname/../../..` ist die Wurzel des Karten-Baums: dort gibt es weder `scripts/` noch euer `cloud-post/<bahn>-station/`. Ein neuer Leser gehört darum in `scripts/lib/` EURES Kopfs (er landet mit dem Gesetz), nie in `cloud-post/`.
 ## 29.11. 08:36 Koordinator — main 91d79ae2 (z825, 08:33: kampf-wind, nur scripts/ — kein Laufzeit-Byte) · Runde 52 am neuen main · Karte 2: 167 von 1 718
 
 - **Neue Pflicht vor JEDEM Vorprüf-Kopf:** `git diff --stat $(git merge-base origin/main HEAD) HEAD` lesen — jede Datei außerhalb deines Anspruchs ist ein Befund, jede LÖSCHUNG zuerst. Heute löschte ein Misch-Commit still `spec/speicher-korpus/18.546.468.json.br` und ein fremdes Satz-Blatt; Batterie und GPU-Probe blieben grün, kein Tor sah es.
