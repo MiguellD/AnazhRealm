@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T10:40:52.344Z",
+ "zeit": "2026-11-29T11:14:55.784Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -1738,6 +1738,70 @@
    },
    "zeit": "2026-11-29T10:40:52.344Z",
    "abdruck": "6962415f034e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.leib.gesicht#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48.4 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "exit": 0,
+   "minuten": 0.82,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48.4 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 48.5,
+   "fremd": {
+    "s": 52,
+    "takte": 24,
+    "fremdS": 9.72,
+    "kerne": 0.187,
+    "fensterKerne": 0.241,
+    "namen": [
+     [
+      "Explorer.EXE",
+      2.06
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.95
+     ],
+     [
+      "OverlayHelper.exe",
+      0.63
+     ]
+    ],
+    "dienerS": 9.42,
+    "diener": [
+     [
+      "System",
+      4.7
+     ],
+     [
+      "WmiPrvSE.exe",
+      2.23
+     ]
+    ],
+    "geraetS": 18.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      12.19
+     ],
+     [
+      "svchost.exe",
+      5.41
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      0.42
+     ]
+    ],
+    "eigenS": 172.03,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T11:14:55.784Z",
+   "abdruck": "08f546754b85",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
