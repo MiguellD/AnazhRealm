@@ -1307,6 +1307,9 @@
             return FELD;
         };
         const ZERFALL = FELD ? Math.exp(-FELD.zerfallJeS * TAKT_S) : NaN;
+        // die Takte zum Stand der Fraß-Schicht höchstens (`gauAnfang`): der Rest des Anfangs (|O| ≤ 1) fällt je Takt um ZERFALL, bis
+        // epsilon; der Stand steht, sobald der Rest aller Takte danach (die Änderung ÷ (1 − ZERFALL)) unter epsilon fällt
+        const STAND_TAKTE = FELD ? Math.ceil(Math.log(FELD.epsilon) / Math.log(ZERFALL)) + 1 : 0;
         const aesVon = (s, o) => Math.min(1, Math.max(0, s + o));
         const JE = new Float64Array(FELD ? FELD.zellen : 0);
         // das Feld eines Gaus aus den Zellen der Welt: { W, H, S, LR } (Float64Array, W·H·zellen) → eingefroren, mit C = Zellen der Beute je Revier
@@ -1360,10 +1363,23 @@
             g.leser = { land: (i) => F.C[i] > 0, futter: (i) => g.Kap[i] };
             return g;
         }
-        // der Gau am Takt 0: der volle Gründer-Bestand (anfang), die Fraß-Schicht leer
+        // der Gau am Takt 0: der volle Gründer-Bestand (anfang) und die Fraß-Schicht im STAND seines Fraßes (lebenszyklus#2 — wie
+        // der Gründer im Alter des stehenden Bestands): Zerfall und Fraß der Gründer (der Fraß ihres ersten Takts) bis zum Fixpunkt,
+        // die Änderung je Zelle unter epsilon. Bis lebenszyklus#2 stand sie leer und tiefte sich in jeder neuen Welt über Minuten
+        // (je Takt bis 30 % bei gleichen Köpfen): die Nah-Streu würfelte im Stand neu (gate:stand-takt FIXPUNKT, 21 Wirkungen)
         function gauAnfang(F, saat, opt) {
             const g = gauLeer(F, saat);
             g.z = anfang({ W: F.W, H: F.H, saat, jaeger: opt ? opt.jaeger : undefined, nutz: opt ? opt.nutz : undefined }, g.leser);
+            feldTakt(F, g.O, g.Kap);
+            const fr = schritt(klon(g.z), saat, g.z.takt, g.leser).frass;
+            const vor = new Float64Array(g.O.length);
+            for (let k = 0, d = Infinity; d >= FELD.epsilon * (1 - ZERFALL) && k < STAND_TAKTE; k++) {
+                vor.set(g.O);
+                feldTakt(F, g.O, g.Kap);
+                feldAesen(F, g.O, fr);
+                d = 0;
+                for (let j = 0; j < vor.length; j++) d = Math.max(d, Math.abs(g.O[j] - vor[j]));
+            }
             return g;
         }
         function gauSchritt(g) {

@@ -94,8 +94,15 @@ class AnazhRealm_kreatur_leben {
         // Tier des Bestands, das gehen darf (`_bestandWeicht`), als Zahl in sein Tier; die Obergrenze fällt nur, wenn keiner weichen
         // darf. Bis w5-studios-k1 sagte spawn_studio „die Welt trägt nicht mehr Kreaturen", sobald der Bestand die Plätze gezeichnet
         // hatte — an der OMEN prägte keine Gattung ein Werk (gate:praegung-welt (K): kreatur 0/5, Grund obergrenze, 147 von 152).
+        // Ein AKT (`opts.akt`, das Programm: `_dslWesenSetzen`) fällt an ihr nie, solange Leiber des Bestands sie tragen: steht keiner
+        // außer Blick, wartet ihr Platz — die Zeichnung zählt den Leib des Akts (`_bestandHaelt`: ohne Bestand) und gibt die Kappe
+        // zurück, sobald der Blick einen gehen lässt; über ihr stehen höchstens so viele Leiber, wie der Bestand zeichnet. Bis
+        // lebenszyklus#2 fiel der fünfte Wurf von „erschaffe fünf glückliche wesen" an der Herde mit Kälbern im Blick (V1-Pfad, 4 von 5).
         let weicht = null;
-        if (this.state.creatures.length >= this.state.maxCreatures && !(weicht = this._bestandWeicht()))
+        const traegt =
+            opts.akt === true &&
+            this.state.creatures.filter((c) => !c.userData._bestand).length < this.state.maxCreatures;
+        if (this.state.creatures.length >= this.state.maxCreatures && !(weicht = this._bestandWeicht()) && !traegt)
             return nein("obergrenze");
         // SPIELER-KLEMME: kein Wesen materialisiert IM Spieler — näher als CREATURE_SPAWN_CLEAR_M wird
         // radial auf den Ring geschoben (deckungsgleich → Goldwinkel über den Platz im Wurf, nie über die laufende Nummer).

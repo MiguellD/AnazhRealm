@@ -31,7 +31,8 @@
 //       See, „pflanz mir sechs birken" (bis zwei Teil-Ergebnisse). Soll: der Chat sagt die tatsächliche Zahl
 //       („2 von 6 Birke gewachsen — 4 nicht: …"), bei 0 „nichts", die gewünschte nur, wenn alles steht.
 //   E — DAS ERGEBNIS JEDES SETZ-OPS: je Op ein erzwungener Fehl-Grund, gesprochen wie der Spieler —
-//       „spawne kreaturen 10" an der Obergrenze (3 frei, 0 frei; der Bestand ruht als Zahl, kein Leib weicht dem Akt),
+//       „spawne kreaturen 3" an der vollen Kappe, die gezeichnete Leiber des Bestands tragen (kein Leib weicht: der Akt
+//       setzt alle 3), „spawne kreaturen 10" an der Obergrenze (3 frei, 0 frei; der Bestand ruht als Zahl, kein Leib weicht dem Akt),
 //       Tempel und Fraktal bei kaltem Buch, Damm und Wasserfall
 //       ohne Bauplan, der Tempel mitten im See, „baue dorf hier" im See (es folgt). Soll: die tatsächliche Zahl mit dem
 //       Grund aus der EINEN Tafel (`SETZ_GRUND`), nie der Wunsch, nie eine Absage ohne Grund; das Dorf sagt „wird gebaut" und
@@ -264,6 +265,13 @@ function urteil(b) {
                 v.push(`E: ${wo} — der Satz nennt den Grund nicht („${x.grund}"): „${x.chat}"`);
             if (/ohne benannten Grund/.test(x.chat)) v.push(`E: ${wo} — eine Absage ohne Grund: „${x.chat}"`);
         }
+        const AK = E.akt;
+        if (!AK) v.push("E: der Akt an der vollen Kappe lief nicht");
+        else if (!(AK.traeger > 0)) v.push("E LEER: kein Leib des Bestands gezeichnet — der Akt an der vollen Kappe prüft nichts");
+        else if (AK.gesetzt < AK.gewollt)
+            v.push(
+                `E: der Akt an der vollen Kappe, die ${AK.traeger} Leiber des Bestands tragen, setzte ${AK.gesetzt} von ${AK.gewollt} — \`spawnCreatureAt\` lässt ihn an der Obergrenze fallen, kein Leib wich (die Kappe wählt, wer gezeichnet wird — nie, ob ein Akt geschieht): „${AK.chat}"`
+            );
         const DF = E.dorf;
         if (!DF) v.push("E: das Dorf im See lief nicht");
         else {
@@ -1352,6 +1360,27 @@ async function probe(A) {
                 // 10 von 10, kein Fehl-Grund).
                 const maxAlt = st.maxCreatures;
                 try {
+                    // E0 der Akt an der vollen Kappe, die der Bestand trägt (oekologie.K2#2: die Kappe wählt, wer gezeichnet wird —
+                    // nie, ob ein Akt geschieht): kein Leib weicht (`_bestandWeicht` leer, wie die Herde mit Kälbern im Blick), und
+                    // der Akt setzt doch alle, solange gezeichnete Leiber des Bestands die Kappe tragen. Bis lebenszyklus#2 fiel er
+                    // an der Obergrenze (V1-Pfad: „erschaffe fünf glückliche wesen" 4 von 5)
+                    {
+                        const traeger = st.creatures.filter((c) => c.userData._bestand).length;
+                        const gewollt = Math.min(traeger, 3);
+                        const vorK = new Set(st.creatures);
+                        let chat = "";
+                        if (gewollt > 0) {
+                            st.maxCreatures = st.creatures.length;
+                            r._bestandWeicht = () => null; // der Blick hält jeden Leib
+                            try {
+                                chat = sprich(`spawne kreaturen ${gewollt}`);
+                            } finally {
+                                delete r._bestandWeicht;
+                            }
+                        }
+                        const gesetzt = st.creatures.filter((c) => !vorK.has(c)).length;
+                        E.akt = { traeger, gewollt, gesetzt, chat };
+                    }
                     for (const c of st.creatures.slice()) if (c.userData._bestand) r._bestandEntkoerpern(c);
                     for (const frei of [3, 0]) {
                         st.maxCreatures = st.creatures.length + frei;
@@ -1936,6 +1965,7 @@ function selbsttest() {
                     chat: "> baue tempel hierHier steht nichts: das Studio-Buch ist noch nicht geladen.",
                 },
             ],
+            akt: { traeger: 4, gewollt: 3, gesetzt: 3, chat: "> spawne kreaturen 33 Kreaturen gespawnt (am Spieler)" },
             dorf: {
                 sofort: "> baue dorf hierDas Dorf wird gebaut — es meldet sich, wenn es steht.",
                 sofortGesetzt: 0,
@@ -2138,6 +2168,13 @@ function selbsttest() {
             ["setzen.faelle.1.chat=", "> baue tempel hierHier steht nichts: das Studio-Buch ist noch nicht geladen; ohne benannten Grund (das Log der Welt nennt ihn)."],
             /E: Tempel bei kaltem Buch .* eine Absage ohne Grund/,
         ],
+        [
+            "E Akt fällt an der Kappe",
+            ["setzen.akt.gesetzt=", 2],
+            /E: der Akt an der vollen Kappe, die 4 Leiber des Bestands tragen, setzte 2 von 3 — `spawnCreatureAt`/,
+        ],
+        ["E Akt ohne Träger", ["setzen.akt.traeger=", 0], /E LEER: kein Leib des Bestands gezeichnet/],
+        ["E Akt lief nicht", ["setzen.akt"], /E: der Akt an der vollen Kappe lief nicht/],
         ["E Fehl-Grund griff nicht", ["setzen.faelle.1.gesetzt=", 1], /E LEER: Tempel bei kaltem Buch/],
         [
             "E Dorf sofort gebaut",
@@ -2180,8 +2217,8 @@ function selbsttest() {
             "Wurzel sagt still ab (die Obergrenze)",
             (s) =>
                 s.replace(
-                    '!(weicht = this._bestandWeicht()))\n            return nein("obergrenze");',
-                    "!(weicht = this._bestandWeicht()))\n            return null;"
+                    '!(weicht = this._bestandWeicht()) && !traegt)\n            return nein("obergrenze");',
+                    "!(weicht = this._bestandWeicht()) && !traegt)\n            return null;"
                 ),
             /die Wurzel `spawnCreatureAt` sagt still ab/,
         ],

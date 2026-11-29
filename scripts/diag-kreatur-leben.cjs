@@ -2943,10 +2943,12 @@ const GESETZ_LEER = 0.01;
 // des Gaus) stand einen Kern-Schnitt lang veraltet im Zweig: gemünzt wird NACH dem letzten Schnitt am Kern, am Feld des
 // Haupt-Fadens — der Faden-Lauf der CI und `--bestand-welt` an der Radeon gaben am 24.11. dieselben zwanzig Zahlen
 // Am 29.11. wieder gemünzt (lebenszyklus#2: Gründer im Alter des stehenden Bestands, Geburt und Wurf in der Setzzeit — die
-// Geburt liest die Dichte am Tief des Jahrs), das Feld gleich; vorher Wolf 24 … 64 · Beute 11451 … 14185
+// Geburt liest die Dichte am Tief des Jahrs), das Feld gleich; vorher Wolf 24 … 64 · Beute 11451 … 14185. Am selben Tag wieder
+// gemünzt (lebenszyklus#2 Kopf 2: die Fraß-Schicht beginnt im Stand des Gründer-Fraßes, `gauAnfang` — sie stand leer), das Feld
+// gleich; vorher Wolf 20 … 92 · Beute 11207 … 16825
 const GAU_B4 = {
-    wolf: [20, 49, 69, 89, 78, 74, 73, 63, 94, 92],
-    reh: [11207, 15091, 16690, 16633, 16745, 16713, 17118, 17078, 17080, 16825],
+    wolf: [20, 49, 57, 78, 73, 78, 56, 62, 75, 89],
+    reh: [10338, 14809, 16429, 16611, 16805, 16905, 17089, 17061, 16948, 16987],
     feld: { land: 2240, zellen: 10884, kSumme: 33989 },
 };
 function lebenUrteil(name, z, soll) {

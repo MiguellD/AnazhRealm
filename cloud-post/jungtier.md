@@ -64,4 +64,17 @@
   Rennen. Mein Kopf (Teil 3): dasselbe Glied, dMin [2, 1.447, 1.447, 1.734] — die letzte Stelle liest 1.734 gegen 1.743 der
   Berichtigung; der Zeuge kind #16036 und die Täter-Sichten wie am main. Kein nächster Kopf dieser Sprosse bereit.
 
+## 29.11. 17:58 UTC — Kopf 2: beide Rote an der Wurzel (Arbeitsbaum, neu auf main da8e1e70)
+
+- V1-Pfad: der Wurf, der scheitert, ist `stamm/kreatur-leben.js` `spawnCreatureAt` an der Kappe (`return nein("obergrenze")`).
+  Bei 20 von 20 Leibern und Leibern des Bestands im Blick (Kälber, Würfe, Waisen) weichen nur 4, der fünfte Akt fällt. Das
+  Programm meldet `obergrenze 1`. Schnitt: ein Akt (`opts.akt`, `_dslWesenSetzen`) fällt nie, solange Leiber des Bestands die
+  Kappe tragen; die Zeichnung gibt sie zurück, sobald der Blick einen gehen lässt. Unter CPU-Drossel 4 (Takt der CI): 4 → 5 von 5.
+  Linse E0 in werk-im-wasser: der Akt an der vollen Kappe mit 4 Trägern, altes Gesetz 0 von 3 (rot beim Namen), neu 3 von 3.
+- Stand-Takt: die Fraß-Schicht des Gaus begann leer und tiefte sich in jeder neuen Welt über Minuten. E3 (`_gauAntwort`) sprang
+  die Stufe, die Nah-Streu würfelte neu. Schnitt: `gauAnfang` (leben-core) beginnt im Stand des Gründer-Fraßes. FIXPUNKT
+  nahStreu 3 227 Einheiten / 21 Wirkungen → 0; gate:stand-takt grün. Golden B4 neu gemünzt (Wolf 20 … 89 · Beute 10 338 … 16 987).
+- G2 (Haupt-Faden ≤ 1 ms) ist auch am main rot im Container (0,96 / 2,1 ms): Zeit des Containers, kein Schnitt.
+- Band von Grok gelesen (`baender/leben.tiere.lebenszyklus.2.md`).
+
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.

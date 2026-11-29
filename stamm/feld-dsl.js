@@ -2170,7 +2170,7 @@ class AnazhRealm_feld_dsl {
         // Der Zähler synchroner Bauten (`_fadenUmgangen`) zählt den Guss einer Gattung vor dem Ofen-Vorrat, er hält die Geburt nie
         // auf: bis heil-zaehler sagte die Nexus-Geburt vor dem Vorrat „vorrat" ab, und kein Tier entstand (gate:weltakt-wache F).
         const absage = (g) => (gruende[g] = (gruende[g] || 0) + 1);
-        const opts = dialsOv ? { absage, dialsOv } : { absage };
+        const opts = dialsOv ? { absage, dialsOv, akt: true } : { absage, akt: true }; // ein Akt (die Kappe, `spawnCreatureAt`)
         for (let i = 0; i < n; i++) {
             if (ctx.budget.spawnsLeft <= 0) {
                 ctx.log.push({ event: "budget_exceeded", budget: "spawns", program_id: ctx.programId });
