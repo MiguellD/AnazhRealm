@@ -1,5 +1,7 @@
 ## 28.11. 23:45 Koordinator — START-BRIEF der Bahn hang-halt: Wurzeln halten den Hang — Abtrag unter Starkregen als Gesetz
 
+## 29.11. 01:19 — GPU-PROBE e8edac5c auf omen-gtx1060: GRÜN in 638 s (gate:stand-takt GRÜN 263 s auf omen-gtx1060 · gate:webgl-probe GRÜN 52 s auf omen-gtx1060) → probe-post/hang-halt/e8edac5c.md
+
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
 
 - **Vor dem ersten Werkzeug:** das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann diesen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/hang-halt.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte). Briefkasten und alle.md liest du alle ≈ 30 min und vor jedem Schub neu.
