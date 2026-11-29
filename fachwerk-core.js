@@ -665,6 +665,11 @@
     (cuts||[]).forEach(([c0,c1])=>{ const out=[]; segs.forEach(([a,b])=>{ if(c1<=a||c0>=b)out.push([a,b]); else { if(a<c0-0.02)out.push([a,c0]); if(c1+0.02<b)out.push([c1,b]); } }); segs=out; });
     segs.forEach(([a,b])=>{ if(b-a>0.06) beam(g,cx,cy,(a+b)/2,lx,ly,b-a,role); }); }
   // ── Treppe & Schacht ABGELEITET aus NORM (Schrittmaßregel) — die Maße FOLGEN der Norm, werden nicht gewählt ──
+  const RP=P.programm?raumProgramm(P.programm,P.grundriss):null;
+  // DER ANTRITT HINTER DEM BLICK (raum-funktion): trägt das Erdgeschoss an der Tür einen Werk-Raum (RAUM_OFFEN), steht der Eintretende
+  // 1,6 m in der Tür (RAUM_GERAET.blick, Underhill) und vor ihm ein Gang (ASR A1.8, 0,9 m) — erst dahinter tritt die Treppe an; sonst
+  // stünde er auf ihrer Antrittsstufe und ihr Geländer verdeckte das Gerät an beiden Wänden. Das Wohnprogramm behält den Eingang der NORM.
+  const EINGANG=RP&&RP.eg.some(z=>RAUM_OFFEN[z.klasse])?Math.max(NORM.eingang,RAUM_GERAET.blick.tief+RAUM_GERAET.gang):NORM.eingang;
   const stFloorH = levels[0].h;
   const availRun = Dp - 1.9;                                            // GESETZ: max Lauflänge, die MIT Antritts-/Austrittspodest in die Haustiefe passt
   let stN   = Math.max(3, Math.ceil(stFloorH / NORM.steigung));         // Stufenzahl aus Steigung ≤ Norm
@@ -689,8 +694,8 @@
   const zBandTop = (Dp/2)*(1 - NORM.kopfSpar/Math.max(0.6,ridgeY-eaveY));         // wo das Dach 1.9 m über Estrich liegt
   const KNIESTOCK = Math.abs(zBandTop)>0.6 && Math.abs(zBandTop)<(Dp/2-0.08)-0.3;                               // steht dort der Kniestock (die Drempelwand des Estrichs, boeden), oder liegt der Stehraum bis an die Wand
   // GESETZ Austritt-Podest: Haupttreppe mündet so weit hinten, dass HINTER ihr ein freier OG-Boden ≥ NORM.podest bleibt → man kommt in den ersten Stock. Loft (RECHTS daneben) kehrt -z zum First zurück.
-  let stZ0  = hasLoft ? clamp(DiF-NORM.podest, -Dp/2+NORM.eingang+stRun, DiF-0.4) - stRun
-                      : clamp(Math.min(zBandTop-0.45, 1.3) - stRun, -Dp/2+NORM.eingang, -0.6);
+  let stZ0  = hasLoft ? clamp(DiF-NORM.podest, -Dp/2+EINGANG+stRun, DiF-0.4) - stRun
+                      : clamp(Math.min(zBandTop-0.45, 1.3) - stRun, -Dp/2+EINGANG, -0.6);
   stZ0 = clamp(stZ0, -DiF+0.35, DiF-0.35-stRun);                        // GESETZ: Antritt UND Austritt bleiben im Innenraum → kein Lauf endet in der Wand
   const wz1 = stZ0+stRun;
   const STAIR = { x0:wx0-0.05, x1:wx1+0.05, z0:stZ0-0.22, z1:wz1+0.30 };   // Schacht-Grundriss (Boden-/Deckenloch)
@@ -943,8 +948,13 @@
   const rooms=[];
   layout.forEach((lay,k)=>{ const y=levels[k].y,h=levels[k].h; [['L',lay.L],['R',lay.R]].forEach(([side,s])=>{ const zs=[zMinI,...s.cuts,zMaxI];
       for(let i=0;i<zs.length-1;i++){ const z0=zs[i],z1=zs[i+1]; if(z1-z0<1.2)continue; rooms.push({side,x0:s.x0,x1:s.x1,z0,z1,floor:k,y,h,cx:(s.x0+s.x1)/2,cz:(z0+z1)/2,func:null}); } }); });
-  // Raumfunktionen vergeben
-  { const eg=rooms.filter(r=>r.floor===0); let kueche=null,kd=1e9;
+  // Raumfunktionen vergeben — DIE NUTZUNG SETZT SIE (raum-funktion): trägt das Programm des Baus eine Werk-Klasse (`raumProgramm`),
+  // vergibt `raumFunktionen` die Räume nach seinen Zeilen; das Wohnprogramm (kein Programm oder nur Wohn-Klassen) wie es stand
+  if(RP){ const eg=rooms.filter(r=>r.floor===0); let herd=null,kd=1e9;
+    eg.forEach(r=>{ const d=Math.hypot(r.cx-hearthX,r.cz-hearthZ); if(d<kd){kd=d;herd=r;} });
+    if(herd) hearthOZ = Math.sign(herd.cz - hearthZ) || hearthOZ;
+    raumFunktionen(RP, rooms, herd); }
+  else { const eg=rooms.filter(r=>r.floor===0); let kueche=null,kd=1e9;
     eg.forEach(r=>{ const d=Math.hypot(r.cx-hearthX,r.cz-hearthZ); if(d<kd){kd=d;kueche=r;} });
     if(kueche)kueche.func='kueche';
     if(kueche) hearthOZ = Math.sign(kueche.cz - hearthZ) || hearthOZ;                                 // GESETZ: Feuer öffnet in den Raum, dem der Herd dient (nächste Küche), nicht stur Richtung z=0
@@ -1239,17 +1249,24 @@
         if(yh>0.05){beam(g,f,yc,c,t,yh,dW+0.2,'gefach');addSolid(f,yc,c,t,yh,dW+0.2);} lg=grp(); bohle(lg,0,y0+dH/2,lw/2,lw,lh,false,'holz'); lg.position.set(...deform(f,0,c-dW/2+0.04)); block=[f-0.08,y0,c-dW/2,f+0.08,y0+dH,c+dW/2]; }
       lg.rotation.y=openA; lg.userData={door:true,preOpen:true,openA,block}; g.add(lg);
       if(h) addCircR(c-dW/2, f-0.8, c+dW/2, f+0.8, curK,'tür'); else addCircR(f-0.8, c-dW/2, f+0.8, c+dW/2, curK,'tür'); };   // Türschwung = volle Blattlänge ~0.8 m → kein Möbel im Schwenkbereich
-    const wallZ=(x,z0,z1,ds,hh,y0)=>{ const cz=(!modern && Math.abs(x-hearthX)<0.85)?[hearthZ-0.65,hearthZ+0.65]:null;   // GESETZ (Synergie): Kaminfeld = Wandlücke (der Stein steht dort), keine Tür hinein — Innenwand liest dieselbe Kamin-Quelle wie die Fenster
-      const ops=[]; ds.forEach(d=>{ if(cz && d>=cz[0]-dW/2 && d<=cz[1]+dW/2)return; ops.push({a:d-dW/2,b:d+dW/2,c:d,door:true}); });
-      if(cz)ops.push({a:cz[0],b:cz[1],door:false}); ops.sort((p,q)=>p.a-q.a); let z=z0;
+    const wallZ=(x,z0,z1,ds,hh,y0,teil)=>{ const cz=(!modern && Math.abs(x-hearthX)<0.85)?[hearthZ-0.65,hearthZ+0.65]:null;   // GESETZ (Synergie): Kaminfeld = Wandlücke (der Stein steht dort), keine Tür hinein — Innenwand liest dieselbe Kamin-Quelle wie die Fenster
+      let ops=[]; ds.forEach(d=>{ if(cz && d>=cz[0]-dW/2 && d<=cz[1]+dW/2)return; ops.push({a:d-dW/2,b:d+dW/2,c:d,door:true}); });
+      if(cz)ops.push({a:cz[0],b:cz[1],door:false}); if(teil) ops=ops.filter(o=>o.b>z0&&o.a<z1).map(o=>o.door?o:{a:Math.max(o.a,z0),b:Math.min(o.b,z1),door:false});   // ein Stück der Flurwand (der offene Werk-Raum trägt keine): die Kaminlücke endet an seinem Rand
+      ops.sort((p,q)=>p.a-q.a); let z=z0;
       ops.forEach(o=>{ seg(false,x,z,Math.max(z,o.a),hh,y0); if(o.door)door(false,x,o.c,y0,hh); z=Math.max(z,o.b); }); seg(false,x,z,z1,hh,y0); };
     const wallX=(z,x0,x1,ds,hh,y0)=>{ const cs=ds.map(d=>[d-dW/2,d+dW/2]).sort((a,b)=>a[0]-b[0]); let x=x0; cs.forEach(([a,b])=>{seg(true,z,x,a,hh,y0);door(true,z,(a+b)/2,y0,hh);x=b;}); seg(true,z,x,x1,hh,y0); };
     levels.forEach((L,k)=>{ curK=k; const hh=L.h-0.05, y0=L.y; const lay=layout[k];
       [['L',-fw,lay.L,-W/2+0.1],['R',fw,lay.R,W/2-0.1]].forEach(([side,xf,s,xOut])=>{
         const zs=[zMinI,...s.cuts,zMaxI]; const centers=[];
         for(let i=0;i<zs.length-1;i++){ if(zs[i+1]-zs[i]>=1.2) centers.push((zs[i]+zs[i+1])/2); }
+        const offen=rooms.filter(r=>r.offen&&r.floor===k&&r.side===side).sort((a,b)=>a.z0-b.z0);
+        if(!offen.length){
         wallZ(xf,-Dp/2+0.1,Dp/2-0.1,centers,hh,y0);                              // Flurwand: je Raum eine Tür
-        s.cuts.forEach(zc=>wallX(zc,Math.min(xf,xOut),Math.max(xf,xOut),[],hh,y0)); }); }); // Querwände (Vollwand)
+        s.cuts.forEach(zc=>wallX(zc,Math.min(xf,xOut),Math.max(xf,xOut),[],hh,y0)); } // Querwände (Vollwand)
+        else { const za=-Dp/2+0.1, zb=Dp/2-0.1, zu=[]; let z=za;                 // DER OFFENE WERK-RAUM (raum-funktion): die Flurwand steht nur vor den geschlossenen Zellen
+          offen.forEach(r=>{ const a=r.z0<=zMinI+1e-6?za:r.z0, b=r.z1>=zMaxI-1e-6?zb:r.z1; if(a>z+0.05) zu.push([z,a]); z=Math.max(z,b); }); if(zb>z+0.05) zu.push([z,zb]);
+          zu.forEach(([a,b])=>wallZ(xf,a,b,centers.filter(c=>c>a&&c<b),hh,y0,true));
+          s.cuts.forEach(zc=>{ if(offen.some(r=>Math.abs(r.z1-zc)<1e-6)&&offen.some(r=>Math.abs(r.z0-zc)<1e-6)) return; wallX(zc,Math.min(xf,xOut),Math.max(xf,xOut),[],hh,y0); }); } }); }); // die Querwand zwischen zwei offenen Zellen fällt
     return g; }
 
   // DER STEIN DES HERDS IM RAUM (haus-stoff, Heilung 24.11.): Feuerraum, die zwei Stufen des Rauchsammlers und der Schornstein bis
@@ -1569,40 +1586,188 @@
       fass:(x,y,z,vert,nx,nz,S)=>{ S=S||{}; const r=(S.L?S.L/2:0.27)*jit(1,0.10),H=(S.H||0.78)*jit(1,0.08),n=11; for(let i=0;i<n;i++){const a=i/n*Math.PI*2; B('moebel',x+Math.cos(a)*r,y+H/2,z+Math.sin(a)*r,0.085,H,0.085,[0,a,0]);}
         [0.16,0.5,0.84].forEach(f=>B('dunkel',x,y+H*f,z,r*2.08,0.045,r*2.08)); B('moebel',x,y+H-0.01,z,r*1.7,0.03,r*1.7); if(rndI()<0.4)clutterOn(x,y+H,z,r*0.55,r*0.55,1); furniture.push(aabb(x,y+H/2,z,r*2.1,H,r*2.1)); },
     };
+    // ════ DAS GERÄT DER FUNKTION (raum-funktion): je Stück sein Maß aus RAUM_GERAET, gestellt im Rahmen der Wand (u längs, n in den
+    //      Raum; die Wand bei n = −Tiefe/2), jedes trägt seine Marke `geraet` in `furniture` (die Linse liest sie am Bau) ════
+    const GM=RAUM_GERAET;
+    // DER STOFF DES STÜCKS: das Gerät trägt das Holz der Möbel (`moebel`), nie den Stoff der Fassade — der Stil malt `holz` in die Wand
+    // (STILMODE.RM: stein · modern → putz, glas → metall, klinker → backstein); das Gestell der Wache stand weiß auf weißem Putz
+    const GERAET_STOFF={holz:'moebel'};
+    const RAHMEN=(x,z,vert,nx,nz)=>{ const s=vert?(nx||1):(nz||1), p=(u,n)=>vert?[x+n*s,z+u]:[x+u,z+n*s];
+      return { p, b:(role,u,n,yc,lu,ly,ln,rot)=>{ const q=p(u,n); B(GERAET_STOFF[role]||role,q[0],yc,q[1],vert?ln:lu,ly,vert?lu:ln,rot); }, kipp:a=>vert?[0,0,-a*s]:[a*s,0,0] }; };
+    const marke=(name,x,y,z,w,h,d)=>furniture.push(Object.assign(aabb(x,y+h/2,z,w,h,d),{geraet:name}));
+    const werkzeugAn=(o,id,u,n,yb)=>{ const m=werkzeugMass(THREE,id), kl=m.L-m.griff;   // die Gattung der Schmiede, Kopf nach oben
+      o.b('holz',u,n,yb+m.griff/2,0.035,m.griff,0.035);
+      if(m.kopf) o.b('metall',u,n,yb+m.griff+kl/2,m.breit,kl,m.dick);
+      else { o.b('dunkel',u,n,yb+m.griff,m.breit,0.03,m.dick); o.b('metall',u,n,yb+m.griff+kl/2,0.045,kl,0.008); }   // die Klinge 4,5 cm (das Maß des Stücks), die Parierstange aus dem Hüllquader
+      return m.L; };
+    const G={
+      // die Werkbank (BGN-Band) mit Zange am Kopf und dem Werkzeugbrett über ihr: die Gattungen der Klasse
+      werkbank:(x,y,z,vert,nx,nz,S,cls)=>{ const L=S.L, T=S.W, h=GM.werkbank.h, o=RAHMEN(x,z,vert,nx,nz);
+        o.b('moebel',0,0,y+h-0.04,L,0.08,T); [-1,1].forEach(su=>[-1,1].forEach(sn=>o.b('moebel',su*(L/2-0.12),sn*(T/2-0.10),y+(h-0.08)/2,0.09,h-0.08,0.09)));
+        o.b('moebel',0,0,y+0.20,L-0.30,0.06,0.06); o.b('dunkel',L/2-0.10,T/2+0.05,y+h-0.10,0.18,0.16,0.22);
+        o.b('holz',0,-T/2+0.02,y+h+0.62,L*0.9,0.72,0.03); const ids=GM.werkzeug[cls]||GM.werkzeug.werk;
+        ids.forEach((id,i)=>werkzeugAn(o,id,-L*0.4+(i+0.5)*L*0.8/ids.length,-T/2+0.06,y+h+0.30));
+        const c=o.p(0,0); clutterOn(c[0],y+h,c[1],(vert?T:L)*0.4,(vert?L:T)*0.4,2+((rndI()*2)|0));
+        marke('werkbank',x,y,z,vert?T:L,h,vert?L:T); },
+      // die Esse (FAO, iforgeiron) mit Rauchfang und Balg, ihr Amboss einen Schritt vor ihr, der Löschtrog daneben
+      esse:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, e=GM.esse, o=RAHMEN(x,z,vert,nx,nz), ne=-T/2+e.t/2, na=Math.min(-T/2+e.t+GM.amboss.ab,T/2-0.3), ue=L/2-e.b/2;   // die Esse am +u-Ende des Rahmens (ihr Blickpunkt, ESSE_BLICK)
+        o.b('stein',ue,ne,y+e.h/2,e.b,e.h,e.t); o.b('dunkel',ue,ne,y+e.h+0.015,e.b*0.62,0.03,e.t*0.62); o.b('feuer',ue,ne,y+e.h+0.035,e.b*0.34,0.03,e.t*0.34);
+        o.b('backstein',ue,ne-0.05,y+1.85,e.b+0.12,0.55,e.t*0.8); o.b('backstein',ue,-T/2+0.25,y+2.35,0.45,0.5,0.4);
+        o.b('dunkel',ue-e.b/2-0.30,ne,y+0.95,0.42,0.22,0.75,o.kipp(-0.18));
+        o.b('holz',ue,na,y+(GM.amboss.h-0.20)/2,0.42,GM.amboss.h-0.20,0.42); o.b('metall',ue,na,y+GM.amboss.h-0.16,0.20,0.10,0.14);
+        o.b('metall',ue,na,y+GM.amboss.h-0.05,0.56,0.11,0.17); o.b('metall',ue-0.36,na,y+GM.amboss.h-0.04,0.18,0.06,0.08);
+        o.b('holz',-L/2+0.45,ne+0.05,y+0.21,0.85,0.42,0.48); o.b('glas',-L/2+0.45,ne+0.05,y+0.40,0.75,0.02,0.38);
+        GM.werkzeug.esse.forEach((id,i)=>werkzeugAn(o,id,-L/2+0.75+i*0.32,-T/2+0.05,y+0.95));
+        const c=o.p(ue,ne), a=o.p(ue,na); marke('esse',c[0],y,c[1],e.b,e.h,e.t); marke('amboss',a[0],y,a[1],0.56,GM.amboss.h,0.56); },
+      // die Stirn des Backofens im Vorraum (Stralsund): der Mund auf Herdhöhe, der Schlot darüber
+      backofen:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, k=GM.backofen, o=RAHMEN(x,z,vert,nx,nz);
+        o.b('stein',0,0,y+k.sohle/2,L,k.sohle,T+0.04); o.b('lehm',0,-0.05,y+k.sohle+(k.h-k.sohle)/2,L-0.1,k.h-k.sohle,T-0.1);
+        o.b('dunkel',0,T/2+0.01,y+k.sohle+k.mund.h/2,k.mund.b,k.mund.h,0.04); o.b('backstein',0,T/2+0.02,y+k.sohle+k.mund.h+0.05,k.mund.b+0.20,0.10,0.07); o.b('backstein',0,T/2+0.03,y+k.sohle-0.03,k.mund.b+0.24,0.06,0.10);
+        o.b('backstein',-L/2+0.35,-T/2+0.25,y+k.h+0.45,0.40,0.9,0.40); o.b('holz',L/2-0.25,T/2+0.25,y+0.9,0.06,1.8,0.06,o.kipp(0.12));   // der Schieber lehnt am Mund
+        marke('backofen',x,y,z,vert?T:L,k.h,vert?L:T); },
+      teigtrog:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz);
+        [-1,1].forEach(su=>[-1,1].forEach(sn=>o.b('moebel',su*(L/2-0.08),sn*(T/2-0.08),y+0.30,0.07,0.60,0.07))); o.b('moebel',0,0,y+0.72,L,0.30,T); o.b('lehm',0,0,y+0.86,L-0.12,0.03,T-0.12);
+        marke('teigtrog',x,y,z,vert?T:L,0.88,vert?L:T); },
+      // das Brot- und Warenregal: Wangen, Böden, je Boden die Ware der Klasse
+      warenregal:(x,y,z,vert,nx,nz,S,ware)=>{ const L=S.L, T=S.W, H=2.0, o=RAHMEN(x,z,vert,nx,nz), nb=5;
+        [-1,1].forEach(su=>o.b('moebel',su*L/2,0,y+H/2,0.04,H,T)); o.b('moebel',0,-T/2+0.015,y+H/2,L,H,0.03);
+        for(let i=0;i<=nb;i++){ const sy=y+0.08+i*(H-0.1)/nb; o.b('moebel',0,0,sy,L*0.98,0.03,T*0.96); if(i===nb) break;
+          const n=4+((rndI()*3)|0); for(let j=0;j<n;j++){ const u=-L/2+0.12+(j+0.5)*(L-0.24)/n, r=ware==='brot'?'lehm':(j+i)%3===0?'gefach':(j+i)%3===1?'dunkel':'holz';
+            o.b(r,u,0.02,sy+0.09,(L-0.3)/n*0.8,0.16,T*0.7); } }
+        marke(ware==='brot'?'brotregal':'warenregal',x,y,z,vert?T:L,H,vert?L:T); },
+      // der Bottich der Wasserwerkstatt und die Lohgrube (das Maß des Programms), der Schabebaum, die Häute an der Stange
+      bottich:(x,y,z,vert,nx,nz,S)=>{ const r=Math.min(S.L,S.W)/2-0.02, H=0.95, n=14; for(let i=0;i<n;i++){ const a=i/n*Math.PI*2; B(GERAET_STOFF.holz,x+Math.cos(a)*r,y+H/2,z+Math.sin(a)*r,0.10,H,0.10,[0,a,0]); }
+        [0.2,0.75].forEach(f=>B('dunkel',x,y+H*f,z,r*2.08,0.05,r*2.08)); B('lehm',x,y+H-0.12,z,r*1.8,0.03,r*1.8); marke('bottich',x,y,z,2*r,H,2*r); },
+      lohgrube:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, h=GM.lohgrube.h, o=RAHMEN(x,z,vert,nx,nz);
+        [-1,1].forEach(s=>{ o.b('holz',s*(L/2-0.04),0,y+h/2,0.08,h,T); o.b('holz',0,s*(T/2-0.04),y+h/2,L,h,0.08); }); o.b('lehm',0,0,y+h-0.08,L-0.16,0.03,T-0.16);
+        o.b('dunkel',L*0.15,T*0.1,y+h-0.05,L*0.5,0.03,T*0.4); marke('lohgrube',x,y,z,vert?T:L,h,vert?L:T); },
+      schabebaum:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz);
+        o.b('holz',0,0,y+0.62,L,0.22,0.22,vert?[-0.5,0,0]:[0,0,0.5]); o.b('lehm',L*0.1,0,y+0.78,L*0.55,0.03,0.55,vert?[-0.5,0,0]:[0,0,0.5]);
+        o.b('holz',-L/2+0.15,0,y+0.30,0.10,0.60,0.10); o.b('holz',0,-T/2+0.06,y+1.75,L,0.06,0.06); [-0.25,0.25].forEach(u=>o.b('lehm',u*L,-T/2+0.08,y+1.25,0.75,0.95,0.02));
+        werkzeugAn(o,GM.werkzeug.gerb[0],L/2-0.2,-T/2+0.06,y+0.9); marke('schabebaum',x,y,z,vert?T:L,1.8,vert?L:T); },
+      // die Theke des Ladens und der Schank (BGN-Band), die Waage auf der Platte, die Krüge
+      theke:(x,y,z,vert,nx,nz,S,art)=>{ const L=S.L, T=S.W, h=(art==='schank'?GM.schank:GM.theke).h, o=RAHMEN(x,z,vert,nx,nz);
+        o.b('moebel',0,0,y+(h-0.04)/2,L,h-0.04,T); o.b('holz',0,0.04,y+h-0.02,L+0.08,0.04,T+0.08);
+        for(let i=0;i<4;i++) o.b('dunkel',-L/2+(i+0.5)*L/4,T/2+0.005,y+(h-0.04)/2,L/4-0.08,h-0.24,0.02);
+        if(art==='schank'){ [-0.32,0,0.32].forEach(u=>{ o.b('dunkel',u*L,0,y+h+0.08,0.09,0.16,0.09); o.b('dunkel',u*L,0,y+h+0.17,0.05,0.03,0.05); }); }
+        else { o.b('metall',L*0.25,0,y+h+0.18,0.03,0.36,0.03); o.b('metall',L*0.25,0,y+h+0.36,0.44,0.02,0.02); [-0.2,0.2].forEach(u=>o.b('metall',L*0.25+u,0,y+h+0.20,0.15,0.01,0.15)); }
+        marke(art==='schank'?'schanktisch':'theke',x,y,z,vert?T:L,h,vert?L:T); },
+      fasslager:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz), n=Math.max(2,Math.floor(L/0.62));
+        o.b('holz',0,0,y+0.18,L,0.08,T*0.9); [-1,1].forEach(su=>o.b('holz',su*(L/2-0.06),0,y+0.09,0.08,0.18,T*0.9));
+        for(let i=0;i<n;i++){ const q=o.p(-L/2+(i+0.5)*L/n,0); F.fass(q[0],y+0.22,q[1],false,0,0,{L:Math.min(0.56,L/n-0.04),H:0.78}); }
+        marke('fasslager',x,y,z,vert?T:L,1.0,vert?L:T); },
+      // die Ware des Lagers: Säcke in Lagen, Kisten mit Band
+      stapel:(x,y,z,vert,nx,nz,S,hoch)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz), n=Math.max(1,Math.floor(L/0.62));   // hoch: bis zur Schulter (GM.schulter, das Lager)
+        for(let i=0;i<n;i++){ const u=-L/2+(i+0.5)*L/n, kiste=(i%2===1); const lg=kiste?(hoch?Math.floor(hoch/0.58):2):(hoch?Math.floor(hoch/0.27)-1:2)+((rndI()*2)|0);
+          for(let j=0;j<lg;j++){ if(kiste){ o.b('holz',u,0,y+0.29+j*0.58,0.56,0.56,Math.min(0.56,T)); o.b('dunkel',u,0,y+0.29+j*0.58,0.58,0.05,Math.min(0.58,T+0.02)); }
+            else o.b('stroh',u,0,y+0.14+j*0.27,0.56,0.27,Math.min(0.42,T),[0,(rndI()-0.5)*0.3,0]); } }   // der Sack: Jute und Korn (`stroh`), nie der Putz der Fassade
+        marke('stapel',x,y,z,vert?T:L,hoch||1.1,vert?L:T); },
+      // das Stehpult des Kontors (das Maß des Stücks), die Akten im Regal
+      pult:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, h=GM.pult.h, o=RAHMEN(x,z,vert,nx,nz);
+        o.b('moebel',0,-0.05,y+(h-0.15)/2,L,h-0.15,T-0.1); o.b('moebel',0,0,y+h-0.06,L+0.04,0.03,T+0.06,o.kipp(0.22)); o.b('gefach',L*0.1,0.05,y+h-0.03,0.30,0.01,0.22,o.kipp(0.22));
+        o.b('dunkel',-L*0.3,-T/2+0.1,y+h+0.06,0.06,0.10,0.06); marke('pult',x,y,z,vert?T:L,h,vert?L:T); },
+      aktenregal:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, H=2.0, o=RAHMEN(x,z,vert,nx,nz), nb=5;
+        [-1,1].forEach(su=>o.b('moebel',su*L/2,0,y+H/2,0.04,H,T)); o.b('moebel',0,-T/2+0.015,y+H/2,L,H,0.03);
+        for(let i=0;i<=nb;i++){ const sy=y+0.08+i*(H-0.1)/nb; o.b('moebel',0,0,sy,L*0.98,0.03,T*0.96); if(i===nb) break;
+          const n=6+((rndI()*4)|0); for(let j=0;j<n;j++) o.b(j%3?'dunkel':'gefach',-L/2+0.08+(j+0.5)*(L-0.16)/n,0,sy+0.16,(L-0.16)/n*0.8,0.28,T*0.75); }
+        marke('aktenregal',x,y,z,vert?T:L,H,vert?L:T); },
+      // die Bankreihe (MVStättV-Band), y-bezogen; der Altar am tiefen Ende
+      reihe:(x,y,z,vert,nx,nz,S,name)=>{ const L=S.L, o=RAHMEN(x,z,vert,nx,nz), sz=GM.bankreihe.sitz;
+        o.b('moebel',0,0,y+0.45,L,0.05,sz-0.05); [-1,1].forEach(su=>o.b('moebel',su*(L/2-0.05),0,y+0.22,0.06,0.45,sz-0.08)); o.b('moebel',0,-sz/2+0.03,y+0.75,L,0.42,0.04);
+        marke(name||'bank',x,y,z,vert?sz:L,0.9,vert?L:sz); },
+      altar:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz);
+        o.b('stein',0,0,y+0.08,L+0.5,0.16,T+0.6); o.b('stein',0,0,y+0.16+0.47,L,0.94,T); o.b('gefach',0,0,y+1.12,L+0.04,0.03,T+0.04);
+        [-0.35,0.35].forEach(u=>{ o.b('dunkel',u*L,0,y+1.22,0.06,0.18,0.06); o.b('feuer',u*L,0,y+1.34,0.025,0.05,0.025); });
+        o.b('dunkel',0,-T/2+0.06,y+1.75,0.07,1.0,0.05); o.b('dunkel',0,-T/2+0.06,y+1.95,0.55,0.07,0.05); marke('altar',x,y,z,vert?T:L,1.2,vert?L:T); },
+      // der Waffenständer der Wache: die Gattungen der Schmiede stehen im Gestell
+      waffenstaender:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz), ids=GM.werkzeug.wehr, kurz=GM.werkzeug.wehrKurz, li=L-0.12,
+          n=Math.max(3,Math.floor(li/GM.waffenfach)), m=Math.max(2,Math.floor(li/(2*GM.waffenfach)));   // je Fach EINE Waffe (GM.waffenfach)
+        o.b('holz',0,-T/2+0.02,y+0.95,L,1.9,0.04); o.b('holz',0,0,y+0.04,L,0.08,T); o.b('holz',0,0,y+1.0,L,0.06,0.08); [-1,1].forEach(su=>o.b('holz',su*(L/2-0.04),0,y+0.95,0.08,1.9,T));
+        for(let i=0;i<n;i++) werkzeugAn(o,ids[i%ids.length],-li/2+(i+0.5)*li/n,0,y+0.08);
+        o.b('holz',0,-T/2+0.07,y+1.12,li,0.05,0.06); for(let i=0;i<m;i++) werkzeugAn(o,kurz[i%kurz.length],-li/2+(i+0.5)*li/m,-T/2+0.10,y+1.15);   // die kurzen an der Rückwand
+        marke('waffenstaender',x,y,z,vert?T:L,1.9,vert?L:T); },
+      // die Krippe mit der Raufe darüber, Heu darin, die Wand des Stands
+      krippe:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, k=GM.krippe, o=RAHMEN(x,z,vert,nx,nz);
+        o.b('holz',0,0,y+k.h-0.15,L,0.30,T); [-1,1].forEach(su=>o.b('holz',su*(L/2-0.06),0,y+(k.h-0.3)/2,0.10,k.h-0.3,0.10)); o.b('stroh',0,0,y+k.h+0.02,L-0.1,0.12,T-0.12);
+        for(let i=0;i<7;i++) o.b('holz',-L/2+0.15+i*(L-0.3)/6,-T/2+0.15,y+k.h+0.55,0.04,0.80,0.04,o.kipp(0.35)); o.b('holz',0,-T/2+0.05,y+k.h+0.95,L,0.06,0.06); o.b('stroh',0,-T/2+0.12,y+k.h+0.55,L-0.2,0.5,0.18);
+        o.b('holz',L/2+0.05,-T/2+0.8,y+0.7,0.06,1.4,1.6); GM.werkzeug.stall.forEach((id,i)=>werkzeugAn(o,id,-L/2+0.2+i*0.25,-T/2+0.04,y));
+        marke('krippe',x,y,z,vert?T:L,k.h+1.0,vert?L:T); },
+    };
     const hearthBox=[hearthX-0.9,hearthZ-0.7,hearthX+0.9,hearthZ+0.7];
-    const tryWall=(room,wall,W_,D_)=>{ const ins=0.16;   // INNENFLÄCHEN-GESETZ: Korpus samt Gesims steht VOR der Wand
-      if(wall==='outer'){ const at=room.side==='L'?room.x0:room.x1, dir=room.side==='L'?1:-1, cx=at+dir*(D_/2+ins), lo=room.z0+ins+W_/2, hi=room.z1-ins-W_/2; if(hi<lo)return null; const cz=lo+rndI()*(hi-lo); return {cx,cz,vert:true,nx:dir,nz:0,fp:[cx-D_/2,cz-W_/2,cx+D_/2,cz+W_/2]}; }
-      const at=wall==='z0'?room.z0:room.z1, dir=wall==='z0'?1:-1, cz=at+dir*(D_/2+ins), lo=room.x0+ins+W_/2, hi=room.x1-ins-W_/2; if(hi<lo)return null; const cx=lo+rndI()*(hi-lo); return {cx,cz,vert:false,nx:0,nz:dir,fp:[cx-W_/2,cz-D_/2,cx+W_/2,cz+D_/2]}; };
+    // BL (raum-funktion): der Kegel der Sichtachse vom Eingang (RAUM_GERAET.blick) — die Mitte des Stücks steht vor dem Auge des Eintretenden
+    const BL=RAUM_GERAET.blick, blZ=-Dp/2+BL.tief, blTief=x=>blZ+Math.abs(x-doorX)/BL.k+BL.rand, blWeit=z=>BL.k*(z-blZ)-BL.rand;
+    // DER SCHATTEN DES LAUFS (raum-funktion): was im Erdgeschoss über Augenhöhe der Diele steht — jeder Lauf samt Geländer, das
+    // Kellermaul mit seiner Brüstung, der Herd — sperrt den Blick; das Gerät steht nie dahinter (die Sichtlinie vom Auge
+    // zur Mitte des Stücks schneidet keinen ihrer Grundrisse)
+    const BLICK_SPERRE=flights.filter(f=>Math.abs(f.base-levels[0].y)<0.01).map(f=>{ const za=f.zFoot, zb=f.zFoot+f.dir*f.N*f.go; return [f.x0,Math.min(za,zb),f.x1,Math.max(za,zb)]; })
+      .concat(KELLERRAUM?[[KELLERRAUM.holeX0,KELLERRAUM.holeZ0,KELLERRAUM.holeX1,KELLERRAUM.holeZ1]]:[], [hearthBox]);
+    const blickFrei=(cx,cz)=>BLICK_SPERRE.every(r=>{ const dx=cx-doorX, dz=cz-blZ; let t0=0,t1=1;
+      for(const [a,d,lo,hi] of [[doorX,dx,r[0],r[2]],[blZ,dz,r[1],r[3]]]){ if(Math.abs(d)<1e-9){ if(a<lo||a>hi) return true; continue; } let u=(lo-a)/d,v=(hi-a)/d; if(u>v)[u,v]=[v,u]; t0=Math.max(t0,u); t1=Math.min(t1,v); if(t0>t1) return true; }
+      return false; });
+    // der Blickpunkt eines Stücks im Rahmen (u längs, n in den Raum): die Mitte, die Esse ihr Herd am +u-Ende — der Kegel fragt ihn
+    const ESSE_BLICK=(L,T)=>[L/2-RAUM_GERAET.esse.b/2,-T/2+RAUM_GERAET.esse.t/2];
+    const tryWall=(room,wall,W_,D_,bl,f)=>{ const q=f==null?null:f; const ins=0.16, bp=bl&&bl.bp?bl.bp(W_,D_):[0,0];   // INNENFLÄCHEN-GESETZ: Korpus samt Gesims steht VOR der Wand
+      if(wall==='diele'){ const L=room.side==='L', cx=L?room.x1+0.05+D_/2:room.x0-0.05-D_/2, nx=L?1:-1; if(L?cx+D_/2>doorX-RAUM_GERAET.gang/2:cx-D_/2<doorX+RAUM_GERAET.gang/2) return null;   // DIE DIELE (raum-funktion): das Gerät steht an der offenen Kante des Raums im Flur, die Mitte bleibt Verkehrsweg (RAUM_GERAET.gang)
+        const hi=room.z1-ins-W_/2; let lo=room.z0+ins+W_/2; if(bl) lo=Math.max(lo,blTief(cx+bp[1]*nx)-bp[0]); if(hi<lo)return null; const cz=hi-(q==null?rndI()*0.35:q)*(hi-lo); return {cx,cz,vert:true,nx,nz:0,diele:true,fp:[cx-D_/2,cz-W_/2,cx+D_/2,cz+W_/2]}; }
+      if(wall==='flur'){ const at=room.side==='L'?room.x1:room.x0, dir=room.side==='L'?-1:1, cx=at+dir*(D_/2+ins), hi=room.z1-ins-W_/2; let lo=room.z0+ins+W_/2; if(bl) lo=Math.max(lo,blTief(cx+bp[1]*dir)-bp[0]); if(hi<lo)return null; const cz=hi-(q==null?rndI()*0.35:q)*(hi-lo); return {cx,cz,vert:true,nx:room.offen?-dir:dir,nz:0,fp:[cx-D_/2,cz-W_/2,cx+D_/2,cz+W_/2]}; }   // im offenen Raum steht dort keine Wand: das Stück wendet seine Front dem Flur zu (der Eintretende sieht Theke, Gestell, Bank von vorn, nie ihre Rückwand)   // DER RAND ZUM FLUR (raum-funktion): der offene Werk-Raum stellt sein Gerät an den Flur, zum tiefen Ende der Zelle — dort, wo der Blick aus der Tür es trifft
+      if(wall==='outer'){ const at=room.side==='L'?room.x0:room.x1, dir=room.side==='L'?1:-1, cx=at+dir*(D_/2+ins), hi=room.z1-ins-W_/2; let lo=room.z0+ins+W_/2; if(bl) lo=Math.max(lo,blTief(cx+bp[1]*dir)-bp[0]); if(hi<lo)return null; const cz=lo+(q==null?rndI():1-q)*(hi-lo); return {cx,cz,vert:true,nx:dir,nz:0,fp:[cx-D_/2,cz-W_/2,cx+D_/2,cz+W_/2]}; }
+      const at=wall==='z0'?room.z0:room.z1, dir=wall==='z0'?1:-1, cz=at+dir*(D_/2+ins); let lo=room.x0+ins+W_/2, hi=room.x1-ins-W_/2; if(bl){ const w=blWeit(cz+bp[1]*dir); lo=Math.max(lo,doorX-w-bp[0]); hi=Math.min(hi,doorX+w-bp[0]); } if(hi<lo)return null; const cx=lo+(q==null?rndI():q)*(hi-lo); return {cx,cz,vert:false,nx:0,nz:dir,fp:[cx-W_/2,cz-D_/2,cx+W_/2,cz+D_/2]}; };
     const furnish=room=>{ const {floor,y}=room; const local=[];
-      const fits=fp=>{ if(fp[0]<room.x0+0.05||fp[2]>room.x1-0.05||fp[1]<room.z0+0.05||fp[3]>room.z1-0.05)return false;
+      const fits=(fp,diele)=>{ if((!diele&&(fp[0]<room.x0+0.05||fp[2]>room.x1-0.05))||fp[1]<room.z0+0.05||fp[3]>room.z1-0.05)return false;
         for(const p of local)if(fp[0]<p[2]&&fp[2]>p[0]&&fp[1]<p[3]&&fp[3]>p[1])return false;
         for(const q of GBLK) if((q.f===-1||q.f===floor) && fp[0]<q.fp[2]&&fp[2]>q.fp[0]&&fp[1]<q.fp[3]&&fp[3]>q.fp[1]) return false;
         if(floor===0 && fp[0]<hearthBox[2]&&fp[2]>hearthBox[0]&&fp[1]<hearthBox[3]&&fp[3]>hearthBox[1])return false;
         if(chimney && fp[0]<chimney.max[0]&&fp[2]>chimney.min[0]&&fp[1]<chimney.max[2]&&fp[3]>chimney.min[2])return false;
         for(const c of circR){ if(c.floor===floor && fp[0]<c.x1&&fp[2]>c.x0&&fp[1]<c.z1&&fp[3]>c.z0)return false; }
         return true; };
-      const put=(piece,L_,S_,walls,fr)=>{ const Lj=jit(L_,fr==null?0.12:fr), Sj=jit(S_,fr==null?0.10:fr);
-        for(const wl of walls)for(let t=0;t<5;t++){ const pl=tryWall(room,wl,Lj,Sj); if(pl&&fits(pl.fp)){ const ret=piece(pl.cx,y,pl.cz,pl.vert,pl.nx,pl.nz,{L:Lj,W:Sj}); local.push(pl.fp); return ret||true; } } return false; };
+      // im Blick (bl): nach fünf Würfen geht die Suche die Wand entlang (¼ … 1 der Spanne), bis die Sicht frei ist (blickFrei)
+      const put=(piece,L_,S_,walls,fr,bl)=>{ const Lj=jit(L_,fr==null?0.12:fr), Sj=jit(S_,fr==null?0.10:fr);
+        for(const wl of walls)for(let t=0;t<(bl?9:5);t++){ const pl=tryWall(room,wl,Lj,Sj,bl,bl&&t>=5?(t-4)/4:null); if(pl&&fits(pl.fp,pl.diele)&&(!bl||blickFrei(pl.cx,pl.cz))){ const ret=piece(pl.cx,y,pl.cz,pl.vert,pl.nx,pl.nz,{L:Lj,W:Sj}); local.push(pl.fp); return ret||true; } } return false; };
+      const putB=(piece,L_,S_,walls,fr,bp)=>put(piece,L_,S_,walls,fr,room.offen&&room.floor===0&&{bp});   // das Gerät DER Funktion: im Kegel der Sichtachse (BL)
+      const vor=(piece,L_,S_,walls,fr,Lm)=>putB(piece,L_,S_,walls,fr)||(Lm&&putB(piece,Lm,S_,walls,fr))||(room.offen&&room.floor===0&&(putB(piece,L_,S_,['diele'],fr)||(Lm&&putB(piece,Lm,S_,['diele'],fr))))||put(piece,L_,S_,walls,fr)||(Lm&&put(piece,Lm,S_,walls,fr));   // im Kegel, wo er die Zelle trifft, sonst an der Kante der Diele; sonst an ihrer Wand — volle Länge, dann EIN Platz (`Lm`, RAUM_GERAET.platz)
       const putCenter=(piece,w_,d_)=>{ const wj=jit(w_,0.12), dj=jit(d_,0.10); const cx=(room.x0+room.x1)/2,cz=(room.z0+room.z1)/2,fp=[cx-wj/2,cz-dj/2,cx+wj/2,cz+dj/2]; if(fits(fp)){const ret=piece(cx,y,cz,false,0,0,{L:wj,W:dj});local.push(fp);return {cx,cz,ret};} return null; };
       const chairsAround=(cx,cz,tw,td)=>{ [[0,-1],[0,1],[-1,0],[1,0]].forEach(([ox,oz])=>{ if(rndI()<0.30)return;
           const sx=cx+ox*(tw/2+0.27), sz=cz+oz*(td/2+0.27), fp=[sx-0.24,sz-0.24,sx+0.24,sz+0.24]; if(fits(fp)){ F.stuhl(sx,y,sz,ox,oz); local.push(fp); } }); };
+      // DAS GERÄT JE FUNKTION (raum-funktion): der offene Raum stellt es an den Flur und an seine Rückwand (dort trifft es der Blick
+      // aus der Tür), der geschlossene an seine Wände; ein Werk-Raum ohne Platz für sein Gerät bleibt leer — die Linse nennt ihn
+      const WO=room.offen?['flur','z1','outer']:['outer','z1','z0'], WR=room.offen?['z1','outer','flur']:['z1','outer','z0'], WA=['outer','z1','flur'];
+      const tafel=(L_,D_,zeichen)=>{ const tc=putCenter(F.tisch,L_,D_); if(tc&&tc.ret&&tc.ret.w){ chairsAround(tc.cx,tc.cz,tc.ret.w,tc.ret.d); if(zeichen) marke('tafel',tc.cx,y,tc.cz,tc.ret.w,0.8,tc.ret.d); } return tc; };
+      const GER={
+        werk:()=>{ vor((...a)=>G.werkbank(...a,'werk'),GM.werkbank.l,GM.werkbank.t,WO,0.06,GM.platz); put(G.stapel,1.2,0.56,WR,0.05); if(rndI()<0.5) put((...a)=>G.werkbank(...a,'werk'),GM.werkbank.l*0.8,GM.werkbank.t,WA,0.06); },
+        esse:()=>{ putB(G.esse,2.5,2.3,WO,0.03,ESSE_BLICK) || putB(G.esse,2.1,2.0,WA,0.03,ESSE_BLICK) || put(G.esse,2.5,2.3,WO,0.03) || put(G.esse,2.1,2.0,WA,0.03); put((...a)=>G.werkbank(...a,'esse'),GM.werkbank.l*0.8,GM.werkbank.t,WR,0.06); },
+        back:()=>{ putB(G.backofen,GM.backofen.l,GM.backofen.t,WA,0.04) || putB(G.backofen,GM.backofen.l*0.8,GM.backofen.t,WO,0.04) || put(G.backofen,GM.backofen.l,GM.backofen.t,WA,0.04) || put(G.backofen,GM.backofen.l*0.8,GM.backofen.t,WO,0.04); put(G.teigtrog,1.6,0.62,WO,0.06); put((...a)=>G.warenregal(...a,'brot'),1.2,0.42,WR,0.06); },
+        gerb:()=>{ vor(G.lohgrube,GM.lohgrube.l,GM.lohgrube.t,WO,0.04); put(G.bottich,1.15,1.15,WR,0.04); put(G.schabebaum,1.7,0.9,WA,0.05); put(G.lohgrube,GM.lohgrube.l,GM.lohgrube.t,['z0','outer'],0.04); },
+        laden:()=>{ vor((...a)=>G.theke(...a,'laden'),GM.theke.l,GM.theke.t,WO,0.06,GM.platz); put((...a)=>G.warenregal(...a,'ware'),1.6,0.45,WA,0.06); put(G.stapel,1.2,0.56,WR,0.05); },
+        schank:()=>{ vor((...a)=>G.theke(...a,'schank'),GM.schank.l,GM.schank.t,WO,0.06,GM.platz); put(G.fasslager,1.9,0.7,WA,0.05); tafel(1.4,0.85); },
+        lager:()=>{ const hoch=(...a)=>G.stapel(...a,GM.schulter); vor(hoch,1.9,0.58,WO,0.05,0.62); put(hoch,1.3,0.58,WR,0.05); put(hoch,1.3,0.58,WA,0.05); put(F.fass,0.55,0.55,['z0','z1']); },
+        amt:()=>{ vor(G.pult,GM.pult.l,GM.pult.t,WO,0.06); vor(G.aktenregal,1.4,0.40,WA,0.06); put(F.truhe,1.1,0.55,WR); },
+        saal:()=>{ tafel(2.6,0.9,true); put(F.truhe,1.2,0.6,WA); put(G.aktenregal,1.2,0.40,WR,0.06); },
+        // sakral: die Reihen lassen die Fensternische an der Außenwand frei (circR 0,4 m), der Altar am tiefen Ende
+        sakral:()=>{ if(room.z1>=zMaxI-1e-3) put(G.altar,1.6,0.8,['z1']);
+          for(let zr=room.z0+0.45; zr<room.z1-0.45; zr+=GM.bankreihe.teil){ const x0=room.x0+(room.side==='L'?0.45:0.25), x1=room.x1-(room.side==='L'?0.25:0.45), fp=[x0,zr-GM.bankreihe.sitz/2,x1,zr+GM.bankreihe.sitz/2]; if(x1-x0<0.8||!fits(fp)) continue;
+            G.reihe((x0+x1)/2,y,zr,false,0,1,{L:x1-x0},'kirchenbank'); local.push(fp); } },
+        wehr:()=>{ vor(G.waffenstaender,1.4,0.45,WR,0.05,0.8); tafel(1.2,0.8); put(F.truhe,1.1,0.55,WA); },
+        stall:()=>{ vor(G.krippe,GM.krippe.l,GM.krippe.t,WA,0.05,GM.krippe.stand); put(G.krippe,GM.krippe.l,GM.krippe.t,WO,0.05); put(G.stapel,1.3,0.58,WR,0.05); },
+      };
       if(room.func==='kammer'){ put(F.bett,1.95,1.0,['outer','z1','z0']); put(F.truhe,1.1,0.55,['z1','z0','outer']); if(rndI()<0.78)put(F.schrank,1.1,0.55,['z0','z1','outer']); if(rndI()<0.55)put(F.kommode,1.05,0.5,['z1','z0','outer']); if(rndI()<0.4)put(F.hocker,0.36,0.36,['z0','z1']); if(rndI()<0.45)put(F.regal,1.0,0.34,['z1','z0']); }
       else if(room.func==='stube'){ const tc=putCenter(F.tisch,1.4,0.85); if(tc&&tc.ret&&tc.ret.w){ chairsAround(tc.cx,tc.cz,tc.ret.w,tc.ret.d);
           const bz1=[tc.cx-tc.ret.w/2,tc.cz+tc.ret.d/2,tc.cx+tc.ret.w/2,tc.cz+tc.ret.d/2+0.36]; if(fits(bz1)){F.bank(tc.cx,y,tc.cz+tc.ret.d/2+0.2,false);local.push(bz1);} }
         put(F.schrank,1.1,0.55,['outer','z0','z1']); if(rndI()<0.65)put(F.regal,1.0,0.34,['z1','z0']); if(rndI()<0.55)put(F.truhe,1.1,0.55,['z0','z1']); if(rndI()<0.5)put(F.kommode,1.05,0.5,['outer','z1']); }
       else if(room.func==='kueche'){ put(F.tisch,1.25,0.8,['z1','z0','outer']);
         put(F.regal,1.0,0.34,['z0','z1','outer']); put(F.fass,0.55,0.55,['z0','z1']); if(rndI()<0.6)put(F.fass,0.55,0.55,['z1','z0']); if(rndI()<0.6)put(F.bank,1.0,0.36,['outer']); if(rndI()<0.55)put(F.kommode,1.0,0.5,['z0','z1']); if(rndI()<0.5)put(F.hocker,0.36,0.36,['z1','z0']); }
+      else if(GER[room.func]) GER[room.func]();
       else { put(F.truhe,1.1,0.55,['outer','z0','z1']); put(F.fass,0.55,0.55,['z0']); put(F.fass,0.55,0.55,['z1']); put(F.regal,1.0,0.34,['outer','z0']); if(rndI()<0.65)put(F.truhe,1.05,0.5,['z1','outer']); if(rndI()<0.5)put(F.kommode,1.0,0.5,['z0','z1']); }
-      if(local.length===0){ put(F.regal,1.0,0.34,['outer','z0','z1']) || put(F.kommode,1.0,0.5,['outer','z0','z1']) || put(F.hocker,0.36,0.36,['outer','z0','z1']) || put(F.truhe,0.9,0.5,['outer','z0','z1']); } };
+      if(local.length===0 && !GER[room.func]){ put(F.regal,1.0,0.34,['outer','z0','z1']) || put(F.kommode,1.0,0.5,['outer','z0','z1']) || put(F.hocker,0.36,0.36,['outer','z0','z1']) || put(F.truhe,0.9,0.5,['outer','z0','z1']); } };
     const GBLK=[];   // BEWEGUNGSFLÄCHEN-GESETZ (Realität: DIN-Bewegungsflächen): vor jeder Tür, vor dem Feuer, am Treppen-Antritt bleibt Stellfläche frei
     WALLS.forEach(w=>{ if(w.type==='door'||w.type==='wingdoor'||w.type==='balkdoor'){ const wc=(w.lo+w.hi)/2, dw=Math.max(1.0,(w.hi-w.lo)*0.6), fl=(w.type==='balkdoor')?1:0; GBLK.push({f:fl, fp: w.horiz?[wc-dw/2,w.fixed-1.05,wc+dw/2,w.fixed+1.05]:[w.fixed-1.05,wc-dw/2,w.fixed+1.05,wc+dw/2]}); } });
     { const fO=hearthX+hearthNX*(hearthBD/2); GBLK.push({f:0, fp:[Math.min(fO,fO+hearthNX*1.0), hearthZ-hearthBW/2-0.15, Math.max(fO,fO+hearthNX*1.0), hearthZ+hearthBW/2+0.15]}); }   // HERD-BEDIENFLÄCHE — vor der Feueröffnung (x-Normale)
     GBLK.push({f:-1, fp:[wx0-0.10, stZ0-1.10, wx1+0.10, wz1+0.10]});                                  // TREPPEN-Antritt + Lauf — SCHACHT-GESETZ: über ALLE Geschosse frei (f:-1)
     if(P.keller) GBLK.push({f:-1, fp:[lxL-0.10, stZ0-1.10, lxR+0.10, wz1+0.20]});                     // Keller-Zustieg — geschossübergreifend
     if(backDoor) GBLK.push({f:0, fp:[backDoor.cx-0.70, Dp/2-1.05, backDoor.cx+0.70, Dp/2+0.12]});     // HINTERTÜR-Bewegungsfläche (eigener Mechanismus, nicht in WALLS-type)
-    rooms.forEach(r=>{ const b=furniture.length; furnish(r); for(let i=b;i<furniture.length;i++) furniture[i].floor=r.floor; });
+    const nurTuer=!!(P.nur&&P.nur.moebel==='tuer');   // die sparende Stufe (stufe0Param): nur der Werk-Raum an der Tür, sein Gerät
+    (nurTuer?rooms.filter(r=>r.offen&&r.floor===0):rooms).forEach(r=>{ const b=furniture.length; furnish(r); for(let i=b;i<furniture.length;i++){ furniture[i].floor=r.floor; if(furniture[i].geraet) furniture[i].funk=r.func; } });   // das Gerät trägt die Funktion seines Raums (die Linse liest sie)
     // ════ KELLER liest DASSELBE F.*-System (kein hardcoded Parallel-Inventar mehr) ════
-    if(P.keller && KELLERRAUM){ const kr=KELLERRAUM, ky=kr.floorY; const kl=[];
+    if(P.keller && KELLERRAUM && !nurTuer){ const kr=KELLERRAUM, ky=kr.floorY; const kl=[];
       const kfits=fp=> fp[0]>kr.x0+0.16&&fp[2]<kr.x1-0.16&&fp[1]>kr.z0+0.16&&fp[3]<kr.z1-0.16 && !kl.some(p=>fp[0]<p[2]&&fp[2]>p[0]&&fp[1]<p[3]&&fp[3]>p[1]) && !(fp[0]<kr.holeX1&&fp[2]>kr.holeX0&&fp[1]<kr.holeZ1&&fp[3]>kr.holeZ0);
       const kput=(piece,wd,dp,side)=>{ for(let t=0;t<8;t++){ const vert=side==='x'; const cx=vert?(rndI()<0.5?kr.x0+0.26+dp/2:kr.x1-0.26-dp/2):(kr.x0+0.5+rndI()*(kr.x1-kr.x0-1)); const cz=vert?(kr.z0+0.5+rndI()*(kr.z1-kr.z0-1)):(rndI()<0.5?kr.z0+0.20+dp/2:kr.z1-0.20-dp/2);
           const w=vert?dp:wd, d=vert?wd:dp, fp=[cx-w/2,cz-d/2,cx+w/2,cz+d/2]; if(kfits(fp)){ piece(cx,ky,cz,vert,vert?(cx<0?1:-1):0,vert?0:(cz<0?1:-1),{}); kl.push(fp); return true; } } return false; };
@@ -2207,7 +2372,7 @@
     grundriss: P.grundriss,
     dims:{W,D:Dp,eaveY,ridgeY,baseY,egTop:levels[0].top, storeys:P.storeys, dachRaum,   /*DER DACHRAUM ALS AUSSAGE (front-technik, 22.11.): das Gesetz sagt, ob ueber dem Estrich ein nutzbarer Dachraum steht — gate:studio-begehen B3 Dach misst die Aussage am gebauten Dach, ob der Speicherlauf offen ist oder nicht*/ hip:P.hip, brace:P.brace, fw, balcDoorX:balcDoor?balcDoor.cx:null, backDoorX:backDoor?backDoor.cx:null,
       tuer:(ROUND?null:{x:0,z:-Dp/2,w:doorW,h:doorH,y:baseY, hinten:(backDoor?{x:backDoor.cx,z:Dp/2,w:Math.min(1.0,backDoor.hi-backDoor.lo-0.2)}:null)}),   // DORF-ERLEBNIS (17.07., additiv): die TÜR-ZEILE — Position/Maß der Haustür (Front −z, tueren()-Wahrheit) + Hintertür; exportSettlement reicht sie je Slot an den Host (Blocker-Tür-Lücke + Betreten). ROUND-Bauten tragen keine Haustür (tueren() baut dort nichts).
-      rooms:rooms.map(r=>({side:r.side,cx:r.cx,cz:r.cz,floor:r.floor,x0:r.x0,x1:r.x1,z0:r.z0,z1:r.z1,y:r.y,func:r.func})), stairX0:wx0, stairX1:wx1, stairZ0:stZ0, stairZ1:wz1,
+      rooms:rooms.map(r=>({side:r.side,cx:r.cx,cz:r.cz,floor:r.floor,x0:r.x0,x1:r.x1,z0:r.z0,z1:r.z1,y:r.y,func:r.func})), ...(RP?{funktion:RP.funktion}:{}),   // DIE FUNKTION DES BAUS (raum-funktion, `raumProgramm`): ihr Gerät steht im Blick aus der Tür stairX0:wx0, stairX1:wx1, stairZ0:stZ0, stairZ1:wz1,
       flights:flights.map(f=>({base:f.base,x0:f.x0,x1:f.x1,zFoot:f.zFoot,dir:f.dir,N:f.N,rise:f.rise,go:f.go,isLoft:f.isLoft,atLevel:f.atLevel,tr:f.tr})), levelsY:levels.map(L=>L.y),
       loft:LOFT?{x0:LOFT.x0,x1:LOFT.x1,z0:LOFT.z0,z1:LOFT.z1,xc:LOFT.xc,base:LOFT.base,top:LOFT.top,N:LOFT.N,rise:LOFT.rise,go:LOFT.go,versatz:LOFT.versatz}:null}, furniture, chimney, roofY, masse,
       rahmen:(function(){ const m=mat('holz'); return (m&&m.__role)||_roleByMat.get(m)||'holz'; })(),   // der Rahmen-Stoff des Stils (das Fern-Fenster liest ihn)
@@ -2999,11 +3164,127 @@
       // DIE BAUTEN VOR DER GRAMMATIK (w28-bau-rezept, das Schreiber-Ende): bis hier schrieb DORF sie als Literale nach dem Rezept —
       // der Turm der Moderne (DOWNTOWN), die Halle des Gewerbes, die Kirche der Epoche, der Palas des Herrn, die Scheune des Hofs
       turm:{ zeile:'moderne:buerohaus', geschosse:[8,23], grundriss:['I'], personen:60, raeume:[['buero','p',12,4,'og','kern'],['foyer','b',80,0,'eg','strasse'],['kern','s',30,0,'alle','kern']], mass:[['dachTyp','setze','flach'],['grundriss','setze','I'],['balcony','setze',0],['keller','setze',0],['annexN','setze',0],['arm','setze',0],['turmbau','setze',1]] },
-      halle:{ zeile:'werk:fabrikhalle', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['halle','b',110,0,'eg','kern'],['lager','b',30,0,'eg','kern'],['kontor','b',15,0,'eg','strasse']], mass:[['stil','setze','klinker'],['pitchDeg','setze',14],['grundriss','setze','I'],['balcony','setze',0],['annexN','setze',0],['arm','setze',1],['turmbau','setze',0]] },
+      halle:{ zeile:'werk:fabrikhalle', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['werkhalle','b',110,0,'eg','kern'],['lager','b',30,0,'eg','kern'],['kontor','b',15,0,'eg','strasse']], mass:[['stil','setze','klinker'],['pitchDeg','setze',14],['grundriss','setze','I'],['balcony','setze',0],['annexN','setze',0],['arm','setze',1],['turmbau','setze',0]] },
       kirche:{ zeile:'sakral:kirche', geschosse:[1,2], grundriss:['I'], personen:1, raeume:[['schiff','b',110,0,'eg','kern'],['chor','b',30,0,'eg','kern'],['sakristei','b',12,0,'eg','hinten']], mass:[['mark','setze',1],['keller','setze',0]] },   // der Turm der Kirche ist ihre Marke (markBei), kein Raum: ein Turm-Raum hebt ihn in die L2 als eigenen Draw
       burg:{ zeile:'herrschaft:palas', geschosse:[3,3], grundriss:['I'], personen:12, raeume:[['saal','b',90,0,'og','kern'],['kammer','s',14,0,'og','kern',4],['kueche','b',30,0,'eg','hinten'],['wache','b',20,0,'eg','strasse']], mass:[['turm','setze',1],['zinnen','setze',1],['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['grundriss','setze','I'],['arm','setze',0]] },
       scheune:{ zeile:'hof:scheune', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['tenne','b',14,0,'eg','kern'],['stall','b',8,0,'eg','kern']], mass:[['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['grundriss','setze','I']] },
     };
+    // ═══ DIE FUNKTION DES RAUMS (raum-funktion, Karte mensch.bau.innen#3) ═══
+    // Die Nutzung setzt die Funktion ihrer Räume, die Funktion ihr Gerät: jeder Raum des Programms trägt seine KLASSE (`RAUM_KLASSE`),
+    // `moebel` stellt je Klasse ihr Gerät aus Maßen (`RAUM_GERAET`). Ein Programm, dessen Körper nur Wohn-Klassen trägt (wohnen ·
+    // kammer · kueche · vorrat — das Wohnhaus, Reihen- und Hofhaus), baut das Wohnprogramm, wie es stand; trägt es eine Werk-Klasse,
+    // vergibt `raumFunktionen` die Räume je Geschoss nach seinen Zeilen: die Zeile an der Straße nimmt die Zellen an der Tür, dann der
+    // Kern, dann der Rest, je Zeile ihr Anteil an der Fläche (m² wie `bauProgramm`, wohl 1); die Küche des Programms steht am Herd.
+    // Im Körper liegt, was `bauProgramm` in ihn packt: nicht Keller, Dach, getrennt, offen, Laube, Anbau — und Flügel und Hof-Umlauf
+    // nur im Grundriss I (sonst trägt sie der Flügel). Ein Werk-Raum im Erdgeschoss ist OFFEN zum Flur (`RAUM_OFFEN`: keine Flurwand,
+    // von der Tür steht man im Gerät). Bis hier vergab der Bau jedem Haus Küche, EINE Stube und Vorrat: an der Stadt „dorf 7 300“
+    // zeigten 124 Werk-Bauten in 18 Rollen aus der Tür denselben Flur. Ein Programm ohne Zeile, ein Raum ohne Klasse und ein
+    // Erdgeschoss ohne Raum brechen beim Namen. Leser: HAUS (`raumFunktionen` → `innenwaende`, `moebel`), gate:settlement Teil I.
+    // prettier-ignore
+    const RAUM_KLASSE={
+      wohnen:'wohnen', wohnen_og:'wohnen', wohnung:'wohnen', wohnen_wirt:'wohnen', oikos:'wohnen', andron:'wohnen', salon:'wohnen', pastas:'wohnen', loggia:'wohnen',
+      kammer:'kammer', kammer_gast:'kammer', dienstbotenkammer:'kammer', herberge:'kammer', dienerkammer:'kammer',
+      kueche:'kueche', vorrat:'vorrat', bad:'vorrat', abort:'vorrat', keller:'vorrat', kohlenkeller:'vorrat', zisterne:'vorrat', ratskeller:'vorrat',
+      werkraum:'werk', werkstatt_hof:'werk', schuppen:'werk', beschlagstand:'werk', werkhalle:'werk',
+      esse_werkraum:'esse', ofen:'back', vorraum:'back', teigraum:'back', wasserwerkstatt:'gerb', lohgrube:'gerb',
+      laden:'laden', laden_lager:'laden', gaststube:'schank', trinkstube:'schank',
+      lager:'lager', speicher:'lager', magazin:'lager', schuettboden:'lager', trockenboden:'lager', remise:'lager',
+      kontor:'amt', amtsstube:'amt', archiv:'amt', zollstube:'amt', buero:'amt', foyer:'amt',
+      halle:'saal', ratssaal:'saal', sala:'saal', saal:'saal', schiff:'sakral', chor:'sakral', sakristei:'sakral',
+      wachstube:'wehr', wache:'wehr', ruestkammer:'wehr', verlies:'wehr', eingang:'wehr', torkammer:'wehr', arrest:'wehr', durchfahrt:'wehr', wehrplatte:'wehr',
+      stall:'stall', stall_remise:'stall', tenne:'stall',
+      hof:null, werkhof:null, treppe:null, treppenhaus:null, kern:null, uhrturm:null,   // kein Raum: der Hof, die Treppe, der Kern des Turms
+    };
+    const RAUM_WOHNEN={wohnen:1,kammer:1,kueche:1,vorrat:1};
+    const RAUM_OFFEN={werk:1,esse:1,back:1,gerb:1,laden:1,schank:1,lager:1,amt:1,saal:1,sakral:1,wehr:1,stall:1};
+    const RAUM_LAGE={strasse:0,kern:1,oben:1,turm:2,fluegel:3,hof_umlauf:3,hinten:4};
+    // DAS MASS DES GERÄTS (die Profis beim Namen; was keine Quelle trägt, trägt das Maß des Stücks):
+    //   (das Band „mensch.bau.innen.3“ der Koordination, Zweig koordination, 29.11.: Primärquellen vorindustrieller Werk-Bauten)
+    //   werkbank        Roubo 1769 (L'Art du menuisier I, S. 55, doi:10.3931/e-rara-13467): die Hobelbank 2½ pieds = 0,81 m hoch, „nicht
+    //                   höher als der Oberschenkel“, die Platte 20–22 pouces = 0,54–0,60 m tief, 6–12 pieds = 1,95–3,90 m lang; Nicholson
+    //                   1845 (S. 88–89) dieselbe Höhe 2 ft 8 in — die Bank 0,81 × 0,60 × 2,0 m (die kurze Bank des Bands: die Zelle trägt sie)
+    //   theke           BGN „Ergonomie konkret: Bedienungstheken“ und Branchenwissen a2_20: Arbeitshöhe im Stehen 840–1100 mm, Tiefe
+    //                   üblich 60 cm, der Überstand ≥ 8 cm (das Band der Koordination trägt für den Laden kein Maß: die heutige Norm steht)
+    //   pult            dasselbe BGN-Band, sein oberer Rand: das Stehpult des Kontors 1,10 m (das Band der Koordination trägt kein Kontor)
+    //   schank          Walkerton (VA), NRHP-Nomination 1984: die Käfig-Schank 6–7 ft ≈ 1,8–2,1 m im Geviert in der hinteren Ecke der
+    //                   Schankstube — der Schanktisch 2,1 m lang; seine Höhe trägt keine Quelle des Bands: die BGN-Theke oben (der Gast steht)
+    //   esse/amboss     Moxon 1703 (Mechanick Exercises, „Of setting up a Smith's Forge“) und Nicholson 1845 (S. 260): der Herd 2 ft 6 in
+    //                   bis 2 ft 9 in = 0,76–0,84 m hoch (FAO ah637e: die Esse ≈ 1 m im Geviert); die Amboss-Bahn ≈ 2 ft = 0,61 m (Moxon)
+    //                   bis 30 in = 0,76 m (Shearer 1918, „die Knöchel streifen die Bahn“). Esse-Mitte ↔ Amboss-Mitte belegt nur Shearer 1918
+    //                   mit 1,83 m (vorindustriell unbelegt): der Rahmen der Esse (2,3 m) trägt 1,5 m — ein Schritt vor der Esse
+    //   backofen        Gemeinde-Backhaus Hellental (Weber; Backofen-Verordnung Braunschweig-Wolfenbüttel 1744): der Mund 58 × 21 cm
+    //                   (1744: 1 Elle × 1½ Viertel = 57 × 21 cm), die Herdsohle ≈ 3,20 × 2,60 m; Stralsund (Mitt. DGAMN 17697): Backfläche
+    //                   ≈ 5,3 bis 9 m² — im Vorraum steht die Stirn 2,6 m breit mit dem Mund auf Herdhöhe, die Kuppel liegt im Anbau
+    //   lohgrube        Vertrag des Gerbers Peter Weir 1762 (Sprouse 1975, S. 90–91): die kleinen Lohgruben („handlers“) 4 × 4 ft = 1,22 m
+    //                   im Geviert, 4 ft = 1,22 m tief (Eton, Grube 667: ≤ 1,06 m tief) — die Grube steht als Bottich 0,55 m über dem Boden
+    //                   (der Boden des Baus ist eine Platte: die Tiefe im Grund trägt er nicht); BAU_NUTZUNG.gerberei 4 m² je Grube mit Gang
+    //   platz           ASR A1.2 (5.1, Fassung 2015): nebeneinander liegende Arbeitsplätze je Platz ≥ 1,20 m breit — trägt die Zelle die volle
+    //                   Bank, Theke, den Stand nicht, steht EIN Platz
+    //   krippe          KTBL, Verfahrensblatt Anbindehaltung (RMV0001): der Anbindestand 1,7 m × 1,1 m, der Fressplatz 1,1 m — die Krippe
+    //                   zweier Stände 2,2 m, EIN Stand 1,1 m
+    //   gang            ASR A1.8 (2022, Tab. 2): der Verkehrsweg bis 5 Personen ≥ 0,90 m licht — in der Diele des Werk-Baus (der Flur
+    //                   zwischen den offenen Räumen) bleibt die Mitte so breit frei, an ihren Kanten steht das Gerät, wo die Zelle es nicht trägt
+    //   waffenfach      DIN 33402-2 (Körpermaße): die Handbreite ≈ 9–10 cm, mit dem Griff der Waffe ≈ 15 cm je Fach — das Gestell der Wache
+    //                   steht dicht, die Gattungen der Schmiede Seite an Seite, die kurzen an der Rückwand darüber
+    //   schulter        DIN 33402-2: die Schulterhöhe (Männer, P50) ≈ 1,45 m — bis dorthin stapelt die Hand Säcke und Kisten im Lager
+    //   bankreihe       MVStättV 2005 § 10: zwischen den Reihen ≥ 0,40 m frei, der Sitz 0,50 m breit — Sitz 0,45 + Durchgang = 0,90 m je Reihe
+    //   blick           DIE SICHTACHSE VOM EINGANG (Ladenbau; Underhill, „Why We Buy“ 1999: hinter der Schwelle liegt die Übergangszone von
+    //                   5–15 ft ≈ 1,5–4,5 m, in der der Eintretende noch nicht schaut): sein Auge steht 1,6 m hinter der Tür, sein Feld
+    //                   ±51° um die Achse des Flurs (das binokulare Feld ±60°, die Kamera der Welt fov 75° bei 16:9 ±53,7° — das engere
+    //                   mit Rand, k = tan 51° ≈ 1,25) — das Gerät der Funktion steht in diesem Kegel, jenseits der Zone
+    // prettier-ignore
+    const RAUM_GERAET={ werkbank:{h:0.81,t:0.60,l:2.0}, theke:{h:0.95,t:0.60,l:2.2}, schank:{h:1.05,t:0.60,l:2.1}, esse:{h:0.79,b:1.0,t:1.0}, amboss:{h:0.76,ab:1.0},
+      backofen:{l:2.6,t:1.2,h:1.5,sohle:0.75,mund:{b:0.58,h:0.21}}, lohgrube:{l:1.22,t:1.22,h:0.55}, bankreihe:{teil:0.90,sitz:0.45}, pult:{h:1.10,t:0.60,l:1.0}, krippe:{h:0.75,t:0.55,l:2.2,stand:1.1}, platz:1.2, gang:0.9, blick:{tief:1.6,k:1.25,rand:0.2}, waffenfach:0.15, schulter:1.45,
+      werkzeug:{ werk:['beil','faellaxt','messer'], esse:['vorschlaghammer','sichel','spaten'], wehr:['langschwert','kriegshammer','grossschwert','kriegsaxt','degen'], wehrKurz:['streitkolben','kriegsaxt','keule'], gerb:['messer','messer'], stall:['schaufel','spaten'] } };
+    const NUTZUNG_ZEILE={}; for(const k in BAU_NUTZUNG) NUTZUNG_ZEILE[BAU_NUTZUNG[k].zeile]=k;
+    // das Programm im Körper eines Baus: null, wenn er nur Wohn-Klassen trägt (das Wohnprogramm); sonst je Geschoss (eg, og) seine Zeilen
+    // prettier-ignore
+    function raumProgramm(zeile, grundriss){
+  const nz=NUTZUNG_ZEILE[zeile]; if(!nz) throw new Error('fachwerk: das Raumprogramm „'+zeile+'“ trägt keine Zeile in BAU_NUTZUNG');
+  const N=BAU_NUTZUNG[nz], P=isFinite(N.personen)?Math.max(1,N.personen):4, eg=[], og=[]; let werk=false;
+  for(const [id,je,m2,mw,g,lage,zahl] of N.raeume){
+    if(!(id in RAUM_KLASSE)) throw new Error('fachwerk: der Raum „'+id+'“ der Nutzung '+nz+' trägt keine Klasse in RAUM_KLASSE');
+    const klasse=RAUM_KLASSE[id]; if(!klasse) continue;
+    if(g==='keller'||g==='dach'||lage==='keller'||lage==='dach'||lage==='getrennt'||lage==='offen'||lage==='laube'||lage==='anbau') continue;
+    if((lage==='fluegel'||lage==='hof_umlauf')&&grundriss&&grundriss!=='I') continue;
+    const z={id,klasse,lage,a:(je==='p'?P*(m2+mw):m2)*(zahl||1)}; if(!RAUM_WOHNEN[klasse]) werk=true;
+    if(g==='eg'||g==='alle') eg.push(z); if(g==='og'||g==='alle') og.push(z); }
+  if(!werk) return null;
+  const rang=z=>(z.lage in RAUM_LAGE)?RAUM_LAGE[z.lage]:2;
+  eg.sort((a,b)=>rang(a)-rang(b)); og.sort((a,b)=>rang(a)-rang(b));
+  // die FUNKTION des Baus: seine Haupt-Nutzung — die Werk-Klasse mit der größten Fläche im Erdgeschoss (sonst im Obergeschoss), bei
+  // Gleichstand die an der Straße (die Schmiede ist ihre Esse, nicht ihr Beschlagstand); das Lager dient der Nutzung, es ist sie nur, wo
+  // der Bau nichts anderes trägt (der Speicher; das Kontor ist sein Pult, nicht sein Lager)
+  const haupt=L=>{ const A={}; let best=null; for(const z of L) if(RAUM_OFFEN[z.klasse]&&(z.klasse!=='lager'||L.every(y=>y.klasse==='lager'||!RAUM_OFFEN[y.klasse]))){ A[z.klasse]=(A[z.klasse]||0)+z.a; if(best==null||A[z.klasse]>A[best]+1e-9) best=z.klasse; } return best; };
+  return {zeile, nutzung:nz, eg, og, funktion:haupt(eg)||haupt(og)}; }
+    // die Räume des Baus nach seinem Programm (ohne Würfel): `herd` die Zelle am Herd; je Geschoss die Zellen von der Tür (−z) nach
+    // hinten, je Zeile ihr Anteil an den Zellen nach ihrer Fläche, mindestens eine — die Zeile an der Straße zuerst
+    // prettier-ignore
+    function raumFunktionen(RP, rooms, herd){
+  const nF=rooms.reduce((m,r)=>Math.max(m,r.floor),-1);
+  for(let k=0;k<=nF;k++){ const cells=rooms.filter(r=>r.floor===k); if(!cells.length) continue;
+    let rows=(k===0?RP.eg:RP.og).slice();
+    if(!rows.length){ if(k===0) throw new Error('fachwerk: das Programm „'+RP.zeile+'“ trägt im Erdgeschoss keinen Raum'); cells.forEach(r=>{ r.func='lager'; r.offen=false; }); continue; }   // ein Obergeschoss ohne Zeile ist der Boden des Werks: Lager
+    let frei=cells;
+    if(k===0&&herd){ const kz=rows.find(z=>z.klasse==='kueche'); if(kz){ herd.func='kueche'; herd.offen=false; frei=cells.filter(r=>r!==herd); rows=rows.filter(z=>z!==kz); } }
+    if(!rows.length){ frei.forEach(r=>{ r.func='vorrat'; r.offen=false; }); continue; }
+    frei=frei.slice().sort((a,b)=>(Math.abs(a.z0-b.z0)>1e-6?a.z0-b.z0:0)||((b.z1-b.z0)-(a.z1-a.z0))||(a.side<b.side?-1:a.side>b.side?1:0));   // von der Tür nach hinten; an der Front die tiefere Zelle zuerst (die Funktion an der Straße nimmt den größeren Raum)
+    const n=frei.length, T=rows.reduce((s,z)=>s+z.a,0), q=rows.map(z=>z.a/T*n), c=rows.map((z,j)=>j<n?Math.max(1,Math.floor(q[j])):0);   // je Zeile ihre Zellen: ihr Anteil, mindestens eine (bis die Zellen enden), der Rest nach dem größten Rest
+    let sum=c.reduce((s,v)=>s+v,0);
+    while(sum>n){ let j=-1; for(let i=0;i<c.length;i++) if(c[i]>1&&(j<0||c[i]>c[j])) j=i; if(j<0) break; c[j]--; sum--; }
+    while(sum<n){ let j=0; for(let i=1;i<c.length;i++) if(q[i]-c[i]>q[j]-c[j]) j=i; c[j]++; sum++; }
+    let i=0; rows.forEach((z,j)=>{ for(let m=0;m<c[j]&&i<n;m++,i++){ const r=frei[i];
+      r.func=z.klasse==='wohnen'?(k===0?'stube':'kammer'):z.klasse; r.offen=k===0&&!!RAUM_OFFEN[r.func]; r.raum=z.id; } }); } }
+    // DAS WERKZEUG AN DER WAND: die Gattung der Schmiede (schmiede-core `kampfMasze`: Länge, Griff, Kopf; die Quer-Maße am Hüllquader
+    // EINES gebauten Stücks, je Gattung einmal im Faden) — der Bau zeichnet ihren Umriss (Holz bis zum Kopf, Eisen darüber), kein Nachbau
+    const _werkzeugMass={};
+    // prettier-ignore
+    function werkzeugMass(THREE, id){ if(_werkzeugMass[id]) return _werkzeugMass[id];
+  const S=globalThis.__schmiedeCore; if(!S||!S.kampfMasze||!S.buildInstance) throw new Error('fachwerk: das Werkzeug der Werk-Räume liest die Gattung der Schmiede (schmiede-core kampfMasze) — der Kern ist nicht geladen');
+  const k=S.kampfMasze(id); if(!k) throw new Error('fachwerk: das Werkzeug „'+id+'“ ist keine Gattung der Schmiede');
+  const s=k.mess.S, b=new THREE.Box3().setFromObject(S.buildInstance(id,1,0)), q=[b.max.y-b.min.y,b.max.z-b.min.z].sort((a,c)=>c-a);
+  const x0=s.xHead0!=null?s.xHead0:s.xBlade0!=null?s.xBlade0:s.xGripEnd;
+  return (_werkzeugMass[id]={L:s.L, griff:x0, kopf:s.xHead0!=null, breit:Math.max(0.02,q[0]), dick:Math.max(0.01,q[1])}); }
     // DIE NUTZUNG DES WOHN-LOSES (rahmen): die erste Zeile, deren Bedingungen alle treffen — das Hofhaus der Antike und des Südens,
     // wo der Haushalt es trägt (wohl ≥ 1), in der dichten Stadt das Reihenhaus, ab dem Baujahr 1850 das Mietshaus, sonst das Wohnhaus
     // prettier-ignore
@@ -8556,7 +8837,13 @@
         // ≡ promoteBauen (Lab): RING-A-WÜRDE — Türme und Armut (p.arm, Dorf-Daten) sparen Möbel; sonst der VOLLE Bau.
         // Die Innenwände baut die Nahstufe immer (w25-lod-pop-3, lod.K5): ohne sie sah man durch die offenen Flügel des
         // hohlen Turms den Himmel (die Hochhaus-L1 stand an der Diagonale 50,7 px neben ihrer L0); Hochhaus L0 75 856 → 79 456.
-        return Object.assign({}, p, { nur: (p.storeys || 1) >= 6 || p.arm ? { moebel: false } : {} });
+        // NIE DAS GERÄT DER FUNKTION (raum-funktion): trägt das Erdgeschoss an der Tür einen Werk-Raum (`raumProgramm`, RAUM_OFFEN),
+        // stellt moebel() ihn allein (`moebel: "tuer"`) — der Laden im Wohnturm, die Wache im Bergfried, der Speicher des Armen
+        // standen in der Welt leer, während das Gesetz ihr Gerät trug (Wohnturm 869092: 0 Ecken im Kasten der Theke)
+        var spart = (p.storeys || 1) >= 6 || p.arm,
+            rp = spart && p.programm ? raumProgramm(p.programm, p.grundriss) : null,
+            tuer = !!rp && rp.eg.some(function (z) { return RAUM_OFFEN[z.klasse]; });
+        return Object.assign({}, p, { nur: spart ? { moebel: tuer ? "tuer" : false } : {} });
     }
     function stufe0Bau(hp2, backe) {
         return (hp2.storeys || 1) > 11
@@ -16856,6 +17143,7 @@
         // Vertrags-/Paritäts-Fläche (der Gate komponiert die Lab-Pfade selbst)
         LAB_SEED: LAB_SEED,
         hausParams: hausParams,
+        stufe0Param: stufe0Param, // die Parameter der Nahstufe (Türme und Armut sparen Möbel, nie das Gerät an der Tür) — die Linse baut wie die Welt
         massBau: massBau,
         koerperHuelle: koerperHuelle, // DIE EINE Hülle des Baukörpers (los-huelle): Leser massBau und das Labor (worlds/fachwerk buildDorf, buildHausLOD)
         grundVon: grundVon, // das Grund-Datum (S4) — die Linse liest es wie die Welt

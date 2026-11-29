@@ -1,0 +1,17 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-bau.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-bau.js
+@@ -43,10 +43,10 @@
+             const tu = sl.tuer || { x: 0, z: 0 };
+             const tx = wx + tu.x * c + tu.z * sn;
+             const tz = wz - tu.x * sn + tu.z * c;
+-            const mx = sl.obb ? S.ox + sl.obb.cx : wx;
+-            const mz = sl.obb ? S.oz + sl.obb.cz : wz;
+-            const ul = Math.hypot(tx - mx, tz - mz) || 1;
+-            O.haeuser.push({ rolle, typ: e.type, x: wx, z: wz, y: e.position.y, tx, tz, ux: (tx - mx) / ul, uz: (tz - mz) / ul, tuer: !!e.tuer });
++            // die Normale der Haustür: der Bau trägt seine Tür an der Front (−z im Rahmen des Hauses, fachwerk `dims.tuer`), in der
++            // Welt um phi gedreht nach (−sin φ, −cos φ) — nie die Richtung aus der Mitte des Grundrisses (`sl.obb`): trägt der
++            // Grundriss Hof oder Anbau, liegt seine Mitte neben der Achse der Tür, und der Blick liefe die Fassade entlang
++            O.haeuser.push({ rolle, typ: e.type, x: wx, z: wz, y: e.position.y, tx, tz, ux: -sn, uz: -c, tuer: !!e.tuer });
+         }
+         for (const b of Array.isArray(S.liste) ? S.liste : []) {
+             O.bewohner++;
