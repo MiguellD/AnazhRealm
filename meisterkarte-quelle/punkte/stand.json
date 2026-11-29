@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 48 Bilder · max 92.16 ms · 97.92 % > 33 ms · Fahrt 31 Bilder · max 159.18 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 97.92 % > 33 ms | Fahrt: 12 Bild(er) > 100 ms (max 159.18), 100.00 % > 33 ms an 91d79ae2 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,632 (Faden 1,632 · alle Kerne 1,272; vor 136,3/328,6 ms, nach 117,4/305,6 ms, Ruhe 83,5/258,3 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj · profiband.K4#2 gtx: ROT: Gehen 89 Bilder · max 108.24 ms · 16.85 % > 33 ms · Fahrt 54 Bilder · max 124.99 ms · 68.52 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.24), 16.85 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 68.52 % > 33 ms an 91d79ae2",
+   "beleg": "Maschine: Gehen 48 Bilder · max 92.16 ms · 97.92 % > 33 ms · Fahrt 31 Bilder · max 159.18 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 97.92 % > 33 ms | Fahrt: 12 Bild(er) > 100 ms (max 159.18), 100.00 % > 33 ms an 91d79ae2 radeon · Gehen 93 Bilder · max 66.65 ms · 11.83 % > 33 ms · Fahrt 49 Bilder · max 216.67 ms · 73.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 11.83 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 216.67), 73.47 % > 33 ms an 91d79ae2 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,632 (Faden 1,632 · alle Kerne 1,272; vor 136,3/328,6 ms, nach 117,4/305,6 ms, Ruhe 83,5/258,3 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj · profiband.K4#2 gtx: ROT: Gehen 93 Bilder · max 66.65 ms · 11.83 % > 33 ms · Fahrt 49 Bilder · max 216.67 ms · 73.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 11.83 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 216.67), 73.47 % > 33 ms an 91d79ae2",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3016,10 +3016,10 @@
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
-     "gruen": false,
-     "zahl": "Gehen 89 Bilder · max 108.24 ms · 16.85 % > 33 ms · Fahrt 54 Bilder · max 124.99 ms · 68.52 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.24), 16.85 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 68.52 % > 33 ms",
+     "gruen": true,
+     "zahl": "Gehen 93 Bilder · max 66.65 ms · 11.83 % > 33 ms · Fahrt 49 Bilder · max 216.67 ms · 73.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 11.83 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 216.67), 73.47 % > 33 ms",
      "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
-     "grund": "ROT: Gehen 89 Bilder · max 108.24 ms · 16.85 % > 33 ms · Fahrt 54 Bilder · max 124.99 ms · 68.52 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.24), 16.85 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 68.52 % > 33 ms",
+     "grund": null,
      "r6": "konsum"
     },
     {
@@ -3036,9 +3036,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 89 Bilder · max 108.24 ms · 16.85 % > 33 ms · Fahrt 54 Bilder · max 124.99 ms · 68.52 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.24), 16.85 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 68.52 % > 33 ms",
+     "zahl": "Gehen 93 Bilder · max 66.65 ms · 11.83 % > 33 ms · Fahrt 49 Bilder · max 216.67 ms · 73.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 11.83 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 216.67), 73.47 % > 33 ms",
      "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
-     "grund": "ROT: Gehen 89 Bilder · max 108.24 ms · 16.85 % > 33 ms · Fahrt 54 Bilder · max 124.99 ms · 68.52 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.24), 16.85 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 68.52 % > 33 ms",
+     "grund": "ROT: Gehen 93 Bilder · max 66.65 ms · 11.83 % > 33 ms · Fahrt 49 Bilder · max 216.67 ms · 73.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 11.83 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 216.67), 73.47 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -36670,7 +36670,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an b3740dd5: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,298 (Faden 1,146 · alle Kerne 1,298; vor 95,5/273,7 ms, nach 102,8/286,7 ms, Ruhe 89,7/220,9 ms seit 2026-11-27) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36688,7 +36688,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an b3740dd5: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,298 (Faden 1,146 · alle Kerne 1,298; vor 95,5/273,7 ms, nach 102,8/286,7 ms, Ruhe 89,7/220,9 ms seit 2026-11-27) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37628,8 +37628,8 @@
   "ohne": 3350
  },
  "kopfVoll": "ff45017c9157c185fa47dc1ad551a46417ed58f3",
- "zeit": "2026-11-29T09:12:52.114Z",
- "vorher": "91d79ae2",
+ "zeit": "2026-11-29T09:19:58.779Z",
+ "vorher": "ff45017c",
  "bilanz": {
   "gewinn": [],
   "fall": [],
