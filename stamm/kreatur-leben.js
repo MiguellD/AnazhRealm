@@ -2789,7 +2789,11 @@ class AnazhRealm_kreatur_leben {
             const bs = this._bestandBs(t);
             if (!(Math.abs(bs / c.userData.bodySize - 1) <= AnazhRealm.LEIB_WUCHS_TOLERANZ))
                 this._kreaturGroesseSetzen(c, bs);
-            if (AnazhRealm._wuchsStufe(bs) !== c.userData.wuchs && this._wuchsBereit([t]) && this._bestandAusserBlick(c))
+            if (
+                AnazhRealm._wuchsStufe(bs) !== c.userData.wuchs &&
+                this._wuchsBereit([t]) &&
+                this._bestandAusserBlick(c)
+            )
                 this._bestandEntkoerpern(c);
         }
     }

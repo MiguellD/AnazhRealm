@@ -2936,9 +2936,11 @@ const GESETZ_LEER = 0.01;
 // Wolf 24 … 58 · Beute 11449 … 14135. Die Münzung vom 23.11. (Wolf 19 … 46, die Achse zog je Vektor zwei Normale aus dem Strom
 // des Gaus) stand einen Kern-Schnitt lang veraltet im Zweig: gemünzt wird NACH dem letzten Schnitt am Kern, am Feld des
 // Haupt-Fadens — der Faden-Lauf der CI und `--bestand-welt` an der Radeon gaben am 24.11. dieselben zwanzig Zahlen
+// Am 29.11. wieder gemünzt (lebenszyklus#2: Gründer im Alter des stehenden Bestands, Geburt und Wurf in der Setzzeit — die
+// Geburt liest die Dichte am Tief des Jahrs), das Feld gleich; vorher Wolf 24 … 64 · Beute 11451 … 14185
 const GAU_B4 = {
-    wolf: [24, 32, 43, 52, 53, 45, 59, 56, 68, 64],
-    reh: [11451, 11883, 14213, 13884, 13925, 14106, 14155, 14147, 14249, 14185],
+    wolf: [20, 49, 69, 89, 78, 74, 73, 63, 94, 92],
+    reh: [11207, 15091, 16690, 16633, 16745, 16713, 17118, 17078, 17080, 16825],
     feld: { land: 2240, zellen: 10884, kSumme: 33989 },
 };
 function lebenUrteil(name, z, soll) {
@@ -3805,14 +3807,18 @@ const LAUF4 = {
     // Rate der Art rückt nicht), der Riss wägt den Fang (`fangGewicht`); vorher Saat 1 Wolf 24 … 50 · Beute 11820 … 17690, Saat 2
     // Wolf 23 … 68 · Beute 11816 … 17401 (der erste Wurf des WIP zog die Scheu aus dem Strom des Takts und trug ihre Nische absolut:
     // Beute ≈ −4 %)
+    // am 29.11. neu gemünzt (lebenszyklus#2): die Gründer stehen im Alter des stehenden Bestands (`alterImBestand`), die Geburt
+    // der Beute fällt in die Setzzeit (`setzAnteil`), das Rudel wirft in ihr (`setzTag`). Die Geburt liest die Dichte am Tief des
+    // Jahrs vor dem Setzen: Beute im Gleichgewicht ~17 000 → ~20 400, Wolf ~70 → ~90 (der Gegenlauf `setzT = 1 / TJ` gibt Saat 1
+    // Beute 17 085 am Jahr 40); vorher Saat 1 Wolf 24 … 72 · Beute 11817 … 17356, Saat 2 Wolf 23 … 60 · Beute 11819 … 17560
     spur: {
         1: {
-            wolf: [24, 44, 53, 63, 87, 57, 73, 84, 68, 81, 72],
-            reh: [11817, 14697, 17002, 16762, 16755, 16539, 17154, 17175, 17170, 16999, 17356],
+            wolf: [20, 63, 87, 91, 84, 90, 73, 87, 101, 106, 92],
+            reh: [11551, 19044, 20453, 20343, 20356, 20448, 20838, 20630, 20665, 20382, 20801],
         },
         2: {
-            wolf: [23, 47, 65, 85, 80, 81, 58, 58, 66, 67, 60],
-            reh: [11819, 15154, 17077, 16570, 17036, 16679, 16915, 16588, 17029, 17422, 17560],
+            wolf: [20, 61, 66, 103, 82, 92, 80, 89, 108, 91, 84],
+            reh: [11556, 19138, 20952, 20430, 20480, 20462, 20343, 20502, 20573, 20303, 20466],
         },
     },
 };
@@ -3851,11 +3857,13 @@ function bestandTreiber(T, L, gesetz) {
             beute: {
                 M: M_ART.deer,
                 verband: T.VERHALTEN.herde.wurf.deer,
+                setzzeit: T.VERHALTEN.herde.setzzeit.deer,
                 frassJeJahr: T.bestandFrass(DIET.deer, B) * TJ,
             },
             jaeger: {
                 M: M_ART.wolf,
                 verband: T.VERHALTEN.herde.wurf.wolf,
+                setzzeit: T.VERHALTEN.herde.setzzeit.wolf,
                 beuteMasse: T.VERHALTEN.jagd.beuteMasse,
                 jagdKg: TG.jagdKg,
             },
