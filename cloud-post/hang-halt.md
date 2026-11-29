@@ -24,3 +24,9 @@ Die frühere Sitzung endete 06:13 (Kopf 2 cd45cb87 im main). Diese Sitzung träg
 3. karte2.planet.geologie.platten#1 — offen, nach 1
 
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
+
+## Antwort an den Koordinator 12:20 — gate:mp-sync (f) „pegel VERSCHIEDEN“ (landmarken-9-5, 24 von 738 Zahlen, Abstand 0,00023, Sekunde A = B)
+
+- **Nicht die Klasse von Kopf 4.** Die Lage-Parameter (`landWaterLevelAt`, `hydrosphereCarveAt/LakeAt`, `terrainDensityAtCol` in voxel-worker.js) tragen nur den Faden-Plan `genesisPlan`; die Pegel-Tafel rechnet das MAIN (stamm/wasser-hydro.js:93 `_pegelTafel` → :107 `K.pegelLauf(L, S, t, normS, mittel, Z)`, :128 `K.pegelTafel`), kein Faden liest sie neu.
+- **Gemessen, die Reise des Pegels ist bit-gleich:** Sonde am main 0cff336f (Null-Renderer) — Welt A nach 20 min Regen · 40 min Sturm · 30 min klar (7–9 Stempel), daneben B wie das Laden: `pegelZustand` aus `_pegelZustand()` (speicher-welten.js:1375), `regenStempel` leer, neu ab Zustand (speicher-laden.js:359–385) → Tafel A ↔ B **0 von 738 Zahlen verschieden** in allen drei Lagen. Die Faltung über den reisenden Zustand ist also nicht der Täter.
+- **Offen, mit Grund:** der Abstand 2,3e-4 an derselben Sekunde muss aus einer EINGABE kommen, die nur eine Seite anders hält — Kandidaten in `_pegelTafel` (wasser-hydro.js:96–126): `seasonPhase`-Tag (:98), `_regenMittel()` (:101), `_temperaturFeld` der Schmelze (:109–112), die Brand-Taten `_tatIndex().brand` mit `_sukzession(a).asche` (:113–119). Der nächste Messschritt ist ein Abdruck dieser vier Eingaben je Seite im `befund` von diag-mp-sync.cjs:215 (neben `pegelSek`) — kein Kopf vor der Landung des Bündels, wie bestellt.
