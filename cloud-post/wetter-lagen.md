@@ -1,5 +1,12 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 03:49 MEZ — Kopf 12 cda9e8d7: GPU-Probe GRÜN (radeon-890m, 1379 s, 4/4 Tore)
+
+- gate:pruefbuehne-licht GRÜN 66 s · gate:weltbild-frost:echt GRÜN 190 s · gate:studio-begehen GRÜN 171 s · gate:webgl-probe
+  GRÜN 50 s (`probe-post/wetter-lagen-kopf12/cda9e8d7.md` im Zweig `koordination`). Der stamm-Diff trägt seine drei Pflicht-Wände grün.
+- Offen: lagen#4 ROT, bis die Station am Gerät fährt (Kandidat 80,0 % von 500); gebirge#1 · platten#1 Station nicht gefahren (R11).
+- Karte 2 gebucht 162 von 1 718. Wartezimmer läuft.
+
 ## 29.11. 03:26 MEZ — Kopf 12 cda9e8d7 abgegeben: Kopf 11 wies der Einlass ab, die Marke an der Wurzel rein
 
 - Rot von Kopf 11 (eigen): der Einlass der GPU-Probe liest `[gpu-probe: …]` als Komma-Liste; der Zusatz „; stamm-Diff trägt …“
