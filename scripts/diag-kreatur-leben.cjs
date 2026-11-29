@@ -2852,7 +2852,11 @@ async function lebenBuehnen() {
             for (let i = 0; i < 100 && !r._bestandBereit(k0); i++) await sleep(50);
             const R = r._bestandRegion(k0, false);
             for (let k = 0; k < 360; k++) r._bestandSchritt(k0, R, true, []);
-            for (const t of r._bestandFreie(R).slice(0, 3 - tiere.length)) tiere.push([R, t]);
+            // je Tier eine eigene Zelle: der Nährstoff einer Zelle steht am Deckel, ein zweiter Tod am selben Anker (die Gruppe
+            // teilt ihn, seit lebenszyklus#2 auch Gründer und Kind) düngt dort nichts mehr — bis lebenszyklus#2 die ersten drei
+            for (const t of r._bestandFreie(R))
+                if (tiere.length < 3 && !tiere.some(([, o]) => r._lifeCellKey(o.x, o.z) === r._lifeCellKey(t.x, t.z)))
+                    tiere.push([R, t]);
             tal.push(k0);
         }
         const t1 = performance.now();
