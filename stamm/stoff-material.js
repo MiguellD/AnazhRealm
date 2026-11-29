@@ -350,13 +350,38 @@ class AnazhRealm_stoff_material {
     // zur selben Bild-Uhr — dasselbe Objekt, kein Neubau je Frage (die Leser schreiben es nie).
     _windDirAt(tSec) {
         const saat = AnazhRealm._saatJe(this);
-        const M = this._windDirMerk || (this._windDirMerk = { t: NaN, saat: null, d: null });
-        if (M.t !== tSec || M.saat !== saat) {
-            M.d = globalThis.__phytoCore.windRichtung(saat, tSec);
+        const wind = this._windOrt();
+        const M = this._windDirMerk || (this._windDirMerk = { t: NaN, saat: null, wind: null, d: null });
+        if (M.t !== tSec || M.saat !== saat || M.wind !== wind) {
+            M.d = globalThis.__phytoCore.windRichtung(saat, wind, tSec);
             M.t = tSec;
             M.saat = saat;
+            M.wind = wind;
         }
         return M.d;
+    }
+
+    // DER WIND DES ORTS (Karte 2 planet.wetter.lagen#4): der EINE Zugang jedes Wind-Lesers der Welt zum Wind des Planeten —
+    // der Anker der Heimat (`_windAnker`, die Antwort des Planet-Fadens mit der Sonne, `_sonnenAnkerFragen`) plus das Δ des
+    // Orts einer Reise (`_gelaende().ort.wetter` windX/windZ/front; die Heimat: null) → phyto-core `windAmOrt` { x, z, front }.
+    // Vor der Antwort des Ankers weht der Wind der Bühne (phyto-core `BUEHNE_WIND`, wie die Sonne am Ort der Bühne steht,
+    // `BUEHNE_BAHN`); die Ankunft wartet auf den Anker (Term „licht“). EIN Objekt je Anker und Ort (die Leser fragen je Bild
+    // hunderte Male und schreiben es nie). Leser: `_windDirAt` (Gras, Krone, Wasser, Rauch, Tuch, Ohr, Nase), das Wetter am
+    // Ort (`_wetterAmOrt`, `_wetterFeldAm`), der Zug der Wolken (`_wolkenWind`), die Wärme der Lage (`_luftmasseWaerme`), die
+    // Wetterseite des Alters (`_alterWind`). DER WIND ÄNDERT SICH MIT DER LAGE, NICHT JE PUNKT: der Merker hängt am Anker und am
+    // Gesetz der Welt (`worldMeta.gesetz` — die Reise und `_weltGesetzSetzen` setzen es neu, nie in sich), so dass ein Treffer kein
+    // `_gelaende()` liest; bis hier fragte jeder Wind-Leser das Ort-Gesetz neu (gate:stand-takt BRAND-ZÜNDUNG: 471 > 456 Einheiten
+    // je Zündung, `_gelaende` 78 Leser).
+    _windOrt() {
+        const A = this._windAnker;
+        if (!A) return globalThis.__phytoCore.BUEHNE_WIND;
+        const wm = this.state.worldMeta;
+        const g = wm ? wm.gesetz : null;
+        const M = this._windOrtMerk;
+        if (M && M.anker === A && M.wm === wm && M.gesetz === g) return M.wind;
+        const wind = Object.freeze(globalThis.__phytoCore.windAmOrt(A, this._gelaende().ort.wetter));
+        this._windOrtMerk = { anker: A, wm, gesetz: g, wind };
+        return wind;
     }
 
     // DER EINE WIND AM ORT (wetter.K5) — jeder Wind-Leser der Welt liest ihn (Gras und Krone über die Uniforms, Wasser,

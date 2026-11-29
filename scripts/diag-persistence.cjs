@@ -508,8 +508,12 @@ async function wegSeite(km, min, edits) {
     const stand = async () => {
         r.saveState();
         r.saveState(); // der .bak trägt denselben Stand
+        // die volle Serialisierung im SELBEN Takt wie der Ruf (`_standSichern` reicht die Änderung synchron): was danach kommt,
+        // gehört dem nächsten Stand. Bis hier las die Probe sie nach dem Warten auf den Faden — ein Ergebnis eines Arbeiters
+        // dazwischen (`worldMeta.settlementCells.start`, nH 17) las sich als Verlust des Stands.
+        const voll = r.buildStateSnapshot();
         const json = await __stand();
-        const [voll, s] = [r.buildStateSnapshot(), r._standNormal(JSON.parse(json))];
+        const s = r._standNormal(JSON.parse(json));
         abw.push(Object.keys({ ...voll, ...s }).filter((k) => sortiert(voll[k]) !== sortiert(s[k])));
         S.push([json, (await r._idbGetWorld(st.worldMeta.worldId + ".bak")).json]);
     };
@@ -527,6 +531,14 @@ async function wegSeite(km, min, edits) {
         const z = p.z + 0.15 * (x - p.x);
         st.playerMesh.position.set(x, r._terrainMacroSurfaceY(x, z) + AnazhRealm.PLAYER_FOOT_OFFSET + 0.05, z);
         spur.push({ x, z, t });
+        // DIE STIMMEN DER WELT WÜNSCHEN IM GANG (Bündel 6, (D) „am stärksten wetterWuensche 5.7 kB“): fünf Gesetze des Nexus je 3 s
+        // ein Wort über den EINEN Schreiber (`_setWeather`, Quelle „rule:…“ = Welt) — die Liste trägt die Eingabe des Zugs, nie
+        // jeden Akt. Am main 0318bc05 ROT an ihrem Namen (wetterWuensche 5,8 kB, Platte 13,1 kB), mit dem Schnitt 138 B.
+        if (i % 30 === 0)
+            r._setWeather(["rainy", "sunny", "stormy"][(i / 30) % 3], "rule:stimme-" + ((i / 30) % 5), {
+                von: st.weather,
+                beginn: st.spielZeit,
+            });
     });
     await stand();
     p.copy(pm.position);

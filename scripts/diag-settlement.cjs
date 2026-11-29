@@ -469,7 +469,7 @@ function regenKlima(dq, kalt = 0) {
         wildnis: {},
         meer: { waterLevelM: 0 },
         klima: { sommer: kalt, winter: kalt, tagAmp: 0, sommerPhase: 0, spendeVerh: 1 },
-        wetter: { regenQuote: dq, sturmQuote: 0, nebelQuote: 0 },
+        wetter: { regenQuote: dq, sturmQuote: 0, nebelQuote: 0, windX: 0, windZ: 0, front: 0 },
         wuchs: { decke: 1, wald: 1 },
         eis: { zeit: 0 },
     };

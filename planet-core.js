@@ -3026,7 +3026,7 @@
   // am Anker ist jedes Feld +0 (x − x) und das Verhältnis 1 — die Heimat bleibt byte-gleich ohne Bedingung. Kein Aufrufer rechnet Δ nach.
   // Die Jahres-Phase reist als Δ wie jede Größe (Reise K): 0, wo der Sommer des Orts in der Phase der Heimat liegt, sonst 0,5 — ein
   // Leser, der die absolute Phase läse, gäbe einer Heimat mit Süd-Anker den Sommer im Winter.
-  const ORT_DELTA_WETTER = ['windX', 'windZ', 'regenQuote', 'sturmQuote', 'nebelQuote'];
+  const ORT_DELTA_WETTER = ['windX', 'windZ', 'front', 'regenQuote', 'sturmQuote', 'nebelQuote'];
   // Reise, Welle 3: der Wuchs des Orts reist als Verhältnis zum Anker wie die Spende — am Anker genau 1 (x / x). Trägt der Anker
   // selbst nichts (0), fehlt das Maß: das Verhältnis ist 1, der Wuchs der Heimat gilt (immer endlich — der Ort reist als JSON).
   const ORT_WUCHS = ['decke', 'wald'];
@@ -3156,7 +3156,13 @@
     o.auftrieb = K.auftrieb;
     const aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
     const wl = Math.sqrt(K.windOst * K.windOst + K.windNord * K.windNord);
+    // DIE FRONT DES ORTS (Karte 2 planet.wetter.lagen#4): der Anteil der Zyklonen-Familie der Polarfront (Bjerknes & Solberg 1922) —
+    // sie zieht in der Westwind-Zone (dieselbe Zone wie planetKlimaR `wwZ`: flach von 1,4·w bis 1,9·w, Rampen bis w und 2,3·w), im
+    // Passat und im polaren Ost-Wind keine. Leser: phyto-core `windSaat` (die Drehung der Lage am Ort, ψ ∝ front); der Wind des Orts
+    // reist wie jede Größe: der Anker trägt ihn der Heimat (voxel-worker `planetAnker`), die Reise ihr Δ (Ort − Anker).
+    const wz = G.zellBreite, front = glatt(wz, 1.4 * wz, aphi) * glatt(2.3 * wz, 1.9 * wz, aphi);
     o.wetter = { windX: wl > 1e-9 ? -K.windOst / wl : 0, windZ: wl > 1e-9 ? K.windNord / wl : 0,   // wohin der Wind weht, Spiel-(x Ost, z Süd)
+      front,
       regenQuote: K.niederschlagMm / (K.niederschlagMm + 900),   // gesetzt
       // klima-kontinent: der Sturm ist Wind UND Regen (WX_GESETZ sturm.rain 1) — sein Regen fällt nach demselben Relief wie der
       // Niederschlag (Sperre · Föhn · Hub, K.relief; ohne Anstieg luvwärts genau 1). Der Nebel ist der Anteil der regenfreien Zeit

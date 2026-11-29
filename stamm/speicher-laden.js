@@ -348,11 +348,20 @@ class AnazhRealm_speicher_laden {
             typeof state.wetterWort === "string" && state.wetterWort in AnazhRealm.WEATHER_INTENSITY
                 ? state.wetterWort
                 : null;
-        // die Wünsche der Welt reisen (feld.K2#2): der Zug, den der Stand mitten in seinem Fenster lädt, zieht denselben Wunsch
-        this.state.wetterWuensche = (Array.isArray(state.wetterWuensche) ? state.wetterWuensche : [])
-            .filter((x) => x && x.wort in AnazhRealm.WEATHER_INTENSITY && Number.isFinite(x.w))
-            .slice(-64)
-            .map((x) => ({ wort: x.wort, quelle: String(x.quelle).slice(0, 80), w: x.w }));
+        // die Wünsche der Welt reisen (feld.K2#2): der Zug, den der Stand mitten in seinem Fenster lädt, zieht denselben Wunsch —
+        // je Fenster der eine, den sein Zug zieht (`_wunschVor`; ein Stand vor dieser Generation trug jeden Akt)
+        const Z = AnazhRealm.WETTER_ZUG_SEK;
+        const je = new Map();
+        for (const x of Array.isArray(state.wetterWuensche) ? state.wetterWuensche : []) {
+            if (!x || !(x.wort in AnazhRealm.WEATHER_INTENSITY) || !Number.isFinite(x.w)) continue;
+            const y = { wort: x.wort, quelle: String(x.quelle).slice(0, 80), w: x.w };
+            const f = Math.floor(y.w / Z);
+            if (!je.has(f) || this._wunschVor(y, je.get(f))) je.set(f, y);
+        }
+        this.state.wetterWuensche = [...je.keys()]
+            .sort((a, b) => a - b)
+            .slice(-2)
+            .map((f) => je.get(f));
         // der Zustand des Pegels (wetter.K3, speicher.K3, gelaende-core `pegelZustand`): die Uhr, der Grund und je Lag-Klasse zwei
         // Speicher, endliche Zahlen — sonst keiner (der Pegel beginnt am Klima). Die Stempel des Regens beginnen an ihm neu; die
         // Stempel eines Stands von 18.546.199 (`regenStempel`) gelten nicht mehr, sein Pegel beginnt am Klima.

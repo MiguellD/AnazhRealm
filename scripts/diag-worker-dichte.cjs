@@ -21,6 +21,8 @@
 //                                                      die Gezeit am Watt (Kopf von `gezeitProbe`)
 //   node scripts/diag-worker-dichte.cjs --boeschung [--selftest] [--wurzel dir]
 //                                                      die Böschungs-Linse ohne Browser (Kopf von `boeschung`)
+//   node scripts/diag-worker-dichte.cjs --inseln [--selftest]
+//                                                      die Insel-Linse ohne Browser (Kopf von `inseln`)
 //   node scripts/diag-worker-dichte.cjs --abdruck datei [--wurzel dir]
 //                                                      der BYTE-ABDRUCK beider Welten (SHA-256 je Gitter, Main UND
 //                                                      Worker, und der Makro-Höhe auf einem 64×64-Gitter für drei
@@ -1943,6 +1945,164 @@ function boeschung() {
     return rot ? 1 : 0;
 }
 
+// ── DIE INSEL-LINSE (karte2.planet.geologie.gebirge#1, `--inseln`): kein Fels schwebt als Platte EINER Zeile frei in der Luft.
+// Am Gitter der Stufe 0 (1,8 m, der Raster der Chunks) die 6-verbundenen Fels-Komponenten der Dichte (`dichteBasis` über
+// `dichteSpalte`, das EINE Gesetz von Faden und Stamm), die weder den Grund der Kiste noch ihren Rand berühren: ROT je Platte,
+// die in der Senkrechten nur EINE Zeile trägt (das Netz löst sie in Vierecke ohne Nachbarn auf — Prüfer-Straße Radeon 29.11.,
+// Lage 9 „flache Platten frei in der Luft“; main 5d732aef am Gipfel-Blick 14 davon), beim Namen mit (x, y, z). Dickere schwebende
+// Körper (eine Säule, eine Spalte breit) nennt die Linse als Zahl und Ort, ohne Urteil — die Öffnung des Kerns ist senkrecht.
+// Der Konsum-Leser: `dichteGitter` im Faden (voxel-worker computeDensityGrid) und `_voxelEditedDensityGrid` im Stamm.
+//   --inseln [--selftest]   Selbsttest: der Kern ohne die Öffnung (`if (nb < d) d = nb;` gestrichen) MUSS rot werden
+// Die Kiste kommt aus der Welt (die Orts-Wand): der Messort des Haushalts (`messort`, welt-orte) und um ihn der steilste Hang des
+// Gesetzes im Ring `ring` (das Gefälle über `schritt` m an der Fläche von `dichteSpalte`) — dort sah das Auge der Radeon den Riss
+// (Post 29.11. 04:53: Gipfel-Blick, der steilste Hang im 400-m-Ring, 82,7° über 6 m).
+const INSELN = Object.freeze({
+    zeile: 1.8,
+    kisten: [
+        { name: "Gipfel-Blick", messort: "gipfel-blick", ring: 400, schritt: 6, halb: 90 },
+        { name: "Riss am Gipfel-Blick", x: -575, z: -3012, halb: 90 }, // BÜHNE: die Pose des Befunds (Post 04:53, das Auge der Radeon am gebauten Netz, 82,7° an der Mündung — das Gesetz der Fläche liest dort 43°, kein Messort trägt sie)
+    ],
+    unten: 40,
+    oben: 8,
+    mutante: ["if (nb < d) d = nb;", ""],
+});
+// die Mitte der Kiste: der steilste Hang im Ring um den Messort → { x, z, grad }
+function inselnMitte(G, L, kiste) {
+    const m = require("./lib/welt-orte.cjs").messort(kiste.messort);
+    const s = kiste.schritt;
+    const n = Math.ceil(kiste.ring / s);
+    const w = 2 * n + 2;
+    const flaeche = new Float64Array(w * w).fill(NaN);
+    const H = (i, k) => {
+        const q = (k + n) * w + (i + n);
+        if (Number.isNaN(flaeche[q])) flaeche[q] = G.dichteSpalte(L, m.x + i * s, m.z + k * s, {}).surf;
+        return flaeche[q];
+    };
+    let best = null;
+    for (let k = -n; k <= n; k++)
+        for (let i = -n; i <= n; i++) {
+            if (Math.hypot(i, k) * s > kiste.ring) continue;
+            const h = H(i, k);
+            const g = Math.max(Math.abs(H(i + 1, k) - h), Math.abs(H(i, k + 1) - h));
+            if (!best || g > best.g) best = { g, x: m.x + i * s, z: m.z + k * s };
+        }
+    return { x: best.x, z: best.z, grad: Math.round((Math.atan(best.g / s) * 1800) / Math.PI) / 10 };
+}
+function inselnKiste(G, L, kiste) {
+    const h = INSELN.zeile;
+    const i0 = Math.round((kiste.x - kiste.halb) / h);
+    const k0 = Math.round((kiste.z - kiste.halb) / h);
+    const n = Math.round((2 * kiste.halb) / h);
+    const spalten = [];
+    let ymin = Infinity;
+    let ymax = -Infinity;
+    for (let k = 0; k < n; k++)
+        for (let i = 0; i < n; i++) {
+            const c = G.dichteSpalte(L, (i0 + i) * h, (k0 + k) * h, {});
+            spalten.push(c);
+            ymin = Math.min(ymin, c.surf);
+            ymax = Math.max(ymax, c.surf);
+        }
+    const j0 = Math.floor((ymin - INSELN.unten) / h);
+    const ny = Math.ceil((ymax + INSELN.oben) / h) - j0;
+    const fest = new Uint8Array(n * n * ny);
+    for (let k = 0; k < n; k++)
+        for (let i = 0; i < n; i++) {
+            const c = spalten[k * n + i];
+            for (let j = 0; j < ny; j++) fest[(j * n + k) * n + i] = G.dichteBasis((i0 + i) * h, (j0 + j) * h, (k0 + k) * h, c) > 0 ? 1 : 0;
+        }
+    const komp = new Int32Array(fest.length).fill(-1);
+    const platten = [];
+    const koerper = [];
+    const stapel = [];
+    const ort = (s) => [(i0 + (s % n)) * h, (j0 + Math.floor(s / (n * n))) * h, (k0 + (Math.floor(s / n) % n)) * h].map((v) => v.toFixed(1)).join(" / ");
+    for (let s = 0; s < fest.length; s++) {
+        if (!fest[s] || komp[s] >= 0) continue;
+        komp[s] = s;
+        stapel.push(s);
+        let zahl = 0;
+        let rand = false;
+        let jLo = Infinity;
+        let jHi = -Infinity;
+        while (stapel.length) {
+            const q = stapel.pop();
+            zahl++;
+            const i = q % n;
+            const k = Math.floor(q / n) % n;
+            const j = Math.floor(q / (n * n));
+            jLo = Math.min(jLo, j);
+            jHi = Math.max(jHi, j);
+            if (i === 0 || k === 0 || i === n - 1 || k === n - 1 || j === 0) rand = true;
+            for (const [a, b, c] of [
+                [i + 1, k, j],
+                [i - 1, k, j],
+                [i, k + 1, j],
+                [i, k - 1, j],
+                [i, k, j + 1],
+                [i, k, j - 1],
+            ]) {
+                if (a < 0 || b < 0 || c < 0 || a >= n || b >= n || c >= ny) continue;
+                const t = (c * n + b) * n + a;
+                if (fest[t] && komp[t] < 0) {
+                    komp[t] = s;
+                    stapel.push(t);
+                }
+            }
+        }
+        if (rand) continue;
+        (jHi === jLo ? platten : koerper).push({ zahl, zeilen: jHi - jLo + 1, ort: ort(s) });
+    }
+    return { proben: fest.length, platten, koerper };
+}
+function inselnLauf(mutiert) {
+    if (mutiert && String(kernQuelle(root)).split(INSELN.mutante[0]).length !== 2) return null;
+    const K = gelaendeKern(root, mutiert ? INSELN.mutante : undefined);
+    require("./lib/welt-boot.cjs").studioKern("fachwerk-core.js", "__fachwerkCore");
+    const L = K.G.lageGrund(globalThis.__samenCore.EINGANG, K.SimplexNoise);
+    return INSELN.kisten.map((k) => {
+        const t0 = Date.now();
+        const kiste = k.messort ? { ...k, ...inselnMitte(K.G, L, k) } : k;
+        return { kiste, ...inselnKiste(K.G, L, kiste), ms: Date.now() - t0 };
+    });
+}
+function inselnZeile(z) {
+    const p = z.platten;
+    const kz = z.koerper;
+    return (
+        `${z.kiste.name} (` +
+        (z.kiste.messort
+            ? `der steilste Hang im ${z.kiste.ring}-m-Ring um den Messort ${z.kiste.messort}: ${z.kiste.x.toFixed(1)} / ${z.kiste.z.toFixed(1)}, ` +
+              `${String(z.kiste.grad).replace(".", ",")}° über ${z.kiste.schritt} m; `
+            : `die Pose des Befunds ${z.kiste.x} / ${z.kiste.z}; `) +
+        `${2 * z.kiste.halb} × ${2 * z.kiste.halb} m, ${z.proben} Proben, ${z.ms} ms): ` +
+        `schwebende Platten einer Zeile ${p.length}${p.length ? ` — ${p.slice(0, 4).map((x) => x.ort).join(" · ")}` : ""} · ` +
+        `dickere schwebende Körper ${kz.length}${kz.length ? ` (${kz.map((x) => `${x.zahl} Proben, ${x.zeilen} Zeilen bei ${x.ort}`).join(" · ")})` : ""}`
+    );
+}
+function inseln() {
+    console.log(`\n========= DIE INSEL-LINSE — kein Fels schwebt als Platte einer Zeile (Gitter ${String(INSELN.zeile).replace(".", ",")} m, 6-verbunden) =========`);
+    console.log("  Konsum-Leser: dichteGitter im Faden (voxel-worker computeDensityGrid) · _voxelEditedDensityGrid im Stamm");
+    let rot = false;
+    for (const z of inselnLauf(false)) {
+        const r = z.platten.length > 0;
+        rot = rot || r;
+        console.log(`  ${r ? "⛔ PLATTE" : "✅"} ${inselnZeile(z)}`);
+    }
+    if (SELBSTTEST) {
+        const je = inselnLauf(true);
+        if (!je) {
+            console.log("  ⛔ SELBSTTEST: der Anker der Mutante (die Öffnung der Senkrechten in dichteBasis) steht nicht genau einmal im Kern");
+            rot = true;
+        } else {
+            const sieht = je.every((z) => z.platten.length > 0);
+            console.log(`  ${sieht ? "✅" : "⛔"} SELBSTTEST (der Kern ohne die Öffnung der Senkrechten): ${sieht ? "ROT beim Namen" : "BLIEB UNSICHTBAR"} — ${je.map(inselnZeile).join(" | ")}`);
+            rot = rot || !sieht;
+        }
+    }
+    console.log(`\n${rot ? "⛔ INSEL-LINSE ROT" : `✅ INSEL-LINSE GRÜN: ${INSELN.kisten.length} Kiste(n) ohne schwebende Platte einer Zeile`}\n`);
+    return rot ? 1 : 0;
+}
+
 // ── DIE STUDIO-PROBE (K16b, `--studio`): das Gelände-Studio auf der Welt-Engine (`index.html?studio=gelaende`) trägt EINEN
 // Plan in die Welt. Die Probe fährt die Bedienung wie der Gestalter — jeder Regler aus `LANDFORM_REGLER` einmal über sein
 // Schieber-Element, nach jedem Griff die Zahl-Leiste (die Statistik des Kerns) und der Raster-Abdruck des Studios (ein
@@ -3484,6 +3644,7 @@ async function faden(page, url) {
 hauptLauf(async () => {
     if (argv.includes("--realismus")) process.exit(realismus());
     if (argv.includes("--boeschung")) process.exit(boeschung());
+    if (argv.includes("--inseln")) process.exit(inseln());
     await server.lausche(PORT);
     // `--faden --echt`: das Fenster an der echten GPU (die Adapter-Zeile `[linse-gpu]`), jede andere Probe am Null-Renderer
     const browser = await starteBrowser({ art: ECHT ? "echt" : "standard", headless: !ECHT, frist: 900000 });

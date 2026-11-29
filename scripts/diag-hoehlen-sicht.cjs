@@ -1063,8 +1063,12 @@ const server = statikServer();
                     ]) {
                         const m = mundAn(x + ox, z + oz);
                         if (!m) continue;
-                        if (!mundListe.some((q) => Math.hypot(q.x - m.x, q.z - m.z) < 25))
-                            mundListe.push(Object.assign(m, { hangGrad }));
+                        // zwei näher als 25 m sind EINE Mündung: es zählt die tiefere (der längere Gang) — nie die zuerst
+                        // gefundene, sonst wählte die Reihenfolge der Suche den Mund (29.11.: ein Mund mit 12,6 m Gang
+                        // verdrängte den mit 30,6 m, sobald eine Platte einer Zeile über dem Hang fiel)
+                        const nah = mundListe.findIndex((q) => Math.hypot(q.x - m.x, q.z - m.z) < 25);
+                        if (nah < 0) mundListe.push(Object.assign(m, { hangGrad }));
+                        else if (m.tief > mundListe[nah].tief) mundListe[nah] = Object.assign(m, { hangGrad });
                         break;
                     }
                 }

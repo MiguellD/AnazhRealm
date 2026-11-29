@@ -1675,6 +1675,13 @@ class AnazhRealm_bild_himmel {
             (a) => {
                 if (this._sonnenAnkerFrage !== frage) return;
                 const t = frage.teil;
+                // der Wind der Heimat reist in derselben Antwort (Karte 2 planet.wetter.lagen#4): der Wind des Planeten am Anker,
+                // die Reise trägt ihr Δ im Ort (`_windOrt`) — ohne ihn bricht die Frage beim Namen, und die Sonne bleibt am Ort der
+                // Bühne (der Term „licht“ bleibt offen, der Deckel der Ankunft nennt ihn)
+                const w = a.wind;
+                if (!(w && Number.isFinite(w.x) && Number.isFinite(w.z) && Number.isFinite(w.front)))
+                    return this._bruchMelden("WIND: der Anker des Planeten trägt den Wind { x, z, front } nicht");
+                this._windAnker = Object.freeze({ x: w.x, z: w.z, front: w.front });
                 this._sonnenAnker = {
                     breite: t ? (t.breite * Math.PI) / 180 : a.breite,
                     koerper: { neigungRad: a.neigungRad, drehsinn: a.drehsinn, radiusKm: a.radiusKm },
@@ -3238,6 +3245,7 @@ class AnazhRealm_bild_himmel {
         // die Verteilung des Orts (Reise): das Δ der Tafel `ortGesetz` (die Heimat: null — die Stufen der Heimat)
         const zeile = globalThis.__phytoCore.wetterAt(
             AnazhRealm._saatVon(wm),
+            this._windOrt(),
             x,
             z,
             t,
@@ -3312,6 +3320,7 @@ class AnazhRealm_bild_himmel {
         }
         return globalThis.__phytoCore.wetterFeldAm(
             AnazhRealm._saatVon(st.worldMeta || {}),
+            this._windOrt(),
             x,
             z,
             t,
@@ -3332,8 +3341,9 @@ class AnazhRealm_bild_himmel {
         const P = globalThis.__phytoCore;
         const saat = AnazhRealm._saatJe(this);
         const [s0, v] = [this._wolkenSaat(), P.WIND_FELD.front.zugMS];
-        const d = P.windRichtung(saat, tW - s0);
-        const w = P.windWeg(saat, -s0, tW - s0);
+        const wind = this._windOrt();
+        const d = P.windRichtung(saat, wind, tW - s0);
+        const w = P.windWeg(saat, wind, -s0, tW - s0);
         return { ms: [d.x * v, d.z * v], weg: [w.x * v, w.z * v] };
     }
 
@@ -3372,7 +3382,7 @@ class AnazhRealm_bild_himmel {
             W = P.WETTER_LAGE.block.waerme,
             tau = traegTage > 0 ? traegTage * this._kalender().normS : 0;
         return (
-            P.lageWaerme(AnazhRealm._saatVon(this.state.worldMeta || {}), x, z, this.state.spielZeit) /
+            P.lageWaerme(AnazhRealm._saatVon(this.state.worldMeta || {}), this._windOrt(), x, z, this.state.spielZeit) /
             (1 + tau / W.aufS)
         );
     }
@@ -3691,17 +3701,25 @@ class AnazhRealm_bild_himmel {
             this._aktSenden({ type: "dsl", program: ["weather", wort], w, quelle });
     }
 
-    // Ein Wunsch tritt in die Liste (je Stempel, Wort und Quelle EINMAL — ein doppelt empfangener Akt ist einer); sie trägt nur die
-    // Fenster, die ein Zug noch zieht. Kam er spät (sein Fenster ist das des Zugs, der schon zog — der Mitspieler war voraus), zieht
-    // der Zug neu: das Wetter ist eine Funktion des Fensters, nie der Ankunft. → ob er neu war
+    // Ein Wunsch tritt in die Liste: je Fenster steht NUR der Wunsch, den sein Zug zieht (`_wunschVor`: der späteste Stempel, bei
+    // gleichem das größere Wort|Quelle) — die Liste ist die Eingabe des Zugs, kein Sack der Akte (≤ 2 Fenster, ≤ 2 Wünsche). Bis hier
+    // trat jeder Akt ein, ein Gesetz des Nexus wünschte je Takt neu: `wetterWuensche` 5,7 kB in 6 min ohne Edit (Bündel 6, (D)). Das
+    // Maximum ist gleich in jeder Folge der Ankunft, also derselbe Zug auf jeder Seite; ein doppelt empfangener Akt und ein Wunsch, den
+    // das Fenster schon schlägt, ändern nichts. Kam er spät (sein Fenster ist das des Zugs, der schon zog — der Mitspieler war voraus),
+    // zieht der Zug neu: das Wetter ist eine Funktion des Fensters, nie der Ankunft. → ob er das Fenster änderte
     _wunschNimm(wunsch) {
         const st = this.state;
         const Z = AnazhRealm.WETTER_ZUG_SEK;
         if (!(wunsch.wort in AnazhRealm.WEATHER_INTENSITY) || !Number.isFinite(wunsch.w)) return false;
+        const neu = { wort: wunsch.wort, quelle: String(wunsch.quelle).slice(0, 80), w: wunsch.w };
+        const fenster = Math.floor(neu.w / Z);
         const L = (st.wetterWuensche || []).filter((x) => Math.floor(x.w / Z) >= Math.floor(st.spielZeit / Z) - 1);
-        if (L.some((x) => x.w === wunsch.w && x.wort === wunsch.wort && x.quelle === wunsch.quelle)) return false;
-        L.push({ wort: wunsch.wort, quelle: String(wunsch.quelle).slice(0, 80), w: wunsch.w });
-        st.wetterWuensche = L;
+        const alt = L.find((x) => Math.floor(x.w / Z) === fenster);
+        if (alt && !this._wunschVor(neu, alt)) {
+            st.wetterWuensche = L;
+            return false;
+        }
+        st.wetterWuensche = L.filter((x) => x !== alt).concat([neu]);
         if (this._wetterZug !== undefined && Math.floor(wunsch.w / Z) === this._wetterZug - 1 && !this._messHalt())
             this._wetterZugZiehen(this._wetterZug);
         return true;
@@ -3713,12 +3731,14 @@ class AnazhRealm_bild_himmel {
         const Z = AnazhRealm.WETTER_ZUG_SEK;
         let best = null;
         for (const x of this.state.wetterWuensche || [])
-            if (
-                Math.floor(x.w / Z) === zug - 1 &&
-                (!best || x.w > best.w || (x.w === best.w && x.wort + "|" + x.quelle > best.wort + "|" + best.quelle))
-            )
-                best = x;
+            if (Math.floor(x.w / Z) === zug - 1 && (!best || this._wunschVor(x, best))) best = x;
         return best;
+    }
+
+    // Schlägt der Wunsch a den Wunsch b im selben Fenster? Der spätere Stempel, bei gleichem das größere Wort|Quelle — EIN Gesetz
+    // für den Zug (`_wunschDesZugs`), die Liste (`_wunschNimm`) und das Laden.
+    _wunschVor(a, b) {
+        return a.w > b.w || (a.w === b.w && a.wort + "|" + a.quelle > b.wort + "|" + b.quelle);
     }
 
     // [ATMOSPHERE] Startet einen Cross-Fade. Default-Dauer via _emotionModulate aus den Emotionen

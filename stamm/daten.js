@@ -644,8 +644,14 @@ class AnazhRealm_daten {
         return this._einmal(
             "TERRAIN_GEOLOGY",
             Object.freeze({
-                rockLo: 0.42, // ab dieser Steile (≈55°) beginnt der Fels
-                rockHi: 0.7, // ab hier (≈73°) voll Fels (die Klippe/der Grat)
+                // DER FELS BEGINNT ÜBER DEM SCHÜTTWINKEL (karte2.planet.geologie.gebirge#1): loser Schutt hält höchstens 35 … 40°
+                // (Statham 1976; Schutt-Keile halten die häufigste Neigung nahe 37°, DiBiase, Heimsath & Whipple 2012, ESPL 37:855),
+                // und ihr Index der Entblößung zählt, was darüber frei liegt, als FELS (der Boden hält dort nicht mehr). Ab 40° bricht
+                // der Fels durch, ab 50° — wo der Schutt des Steilen voll ist (`HANG_SCHUTT.voll`) — trägt er die Wand ganz. Bis
+                // hier begann er bei 55° (voll 73°): die Wand der gefalteten Zone (38 … 50°) trug das Korn des Gerölls, keine Bank
+                // (Prüfer-Straße Radeon 29.11., gebirge.1-b1: „Kopfstein, kein Gestein“).
+                rockLo: 1 - Math.cos((40 * Math.PI) / 180), // 0,234: ab 40° beginnt der Fels
+                rockHi: 1 - Math.cos((50 * Math.PI) / 180), // 0,357: ab 50° voll Fels
                 // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt (gelaende-core `hoehe(…, aus).schutt`: der Abschnitt
                 // Schutthang der Treppe × Stil), nie nach der Steile der Masche — `schutt` sein Gewicht im Vertex (`_felsStoff`, an
                 // `aSchutt` weitergereicht, der Detail-Term legt sein Korn auf). Das Gesetz fragt der Chunk nur, wo ein Vertex unter

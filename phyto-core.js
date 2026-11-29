@@ -4913,10 +4913,12 @@
     // (wie der Himmel des Labors zur Decke lerpt).
     var WX_LICHT = { sockel: 0.35, sonne: 0.65, direktHoch: 3, himmelHub: 0.35, himmelGrau: 0.82 };
 
-    // DER EINE WIND UND DIE FRONT (wetter.K5 · wetter.K1, rein additiv — kein bestehender Wert bewegt sich). Die RICHTUNG des
-    // Winds ist eine Funktion der Saat und der Zeit: θ(t) = θ0 + 0,5·sin(0,009·t + φ1) + 0,22·sin(0,0257·t + φ2), ±41° Mäander
-    // um die Grundrichtung θ0; θ0 · φ1 · φ2 aus FNV-1a über saat + "-wind-dir" (ein eigener Strom der Saat). Der Vektor
-    // (sin θ, cos θ) zeigt, wohin der Wind weht. Bis wetter.K5 rechnete der Stamm sie selbst (`_windDirAt`, dieselben Bytes).
+    // DER EINE WIND UND DIE FRONT (wetter.K5 · wetter.K1). Die RICHTUNG des Winds ist eine Funktion des Orts, der Saat und der
+    // Zeit: θ(t) = θ0 + 0,5·sin(0,009·t + φ1) + 0,22·sin(0,0257·t + φ2) + ψ(t), ±41° Mäander um die Grundrichtung θ0 und die
+    // Drehung der Lage ψ; θ0 ist der Wind des Planeten am Ort (`wind`, planet-core `planetOrt(...).wetter` windX/windZ: der Anker
+    // der Heimat plus das Δ der Reise, `windAmOrt`), φ1 · φ2 aus FNV-1a über saat + "-wind-dir" (ein eigener Strom der Saat). Der
+    // Vektor (sin θ, cos θ) zeigt, wohin der Wind weht. Bis Karte 2 planet.wetter.lagen#4 war auch θ0 ein Hash der Saat: jede
+    // Welt wehte in eine Richtung ohne Planet, der Passat erreichte keinen Leser.
     // DIE FRONT: das Wetter am Ort zur Zeit ist EINE Funktion wetterAt(saat, x, z, t) — Bänder der Saat (drei Wellen längs
     // der Grundrichtung θ0, die Front-Linie quer gebogen), die mit dem Höhenwind `zugMS` windab ziehen: was an A regnet,
     // regnet am Ort d windab nach d / zugMS. Die Front-Stärke (0…1) wählt die Zeile der Tafel WX_GESETZ — sturm · regen ·
@@ -5109,8 +5111,8 @@
     // Anomalien über 5 K (STARDEX), Auxerre acht Tage in Folge über 40 °C. `aufS` 2 Spieltage, `abS` 1 Spieltag (die Kaltfront
     // nach dem Block). Leser: gelaende-core `temperaturAus` über die Welt (`_temperaturAt`, `_bewohnerTracht`).
     var _waermeL = [];
-    function lageWaerme(saat, x, z, t) {
-        var ws = windSaat(saat),
+    function lageWaerme(saat, wind, x, z, t) {
+        var ws = windSaat(saat, wind),
             zr = lageZr(ws, frontWeg(ws, x, z, t)),
             L = WETTER_LAGE,
             B = L.block,
@@ -5156,9 +5158,43 @@
         for (var i = 0; i < s.length; i++) h = ((h ^ s.charCodeAt(i)) * 16777619) >>> 0;
         return h;
     }
-    var _windSaatMerk = { saat: null, w: null };
-    function windSaat(saat) {
-        if (_windSaatMerk.saat === saat) return _windSaatMerk.w;
+    // DER WIND DES ORTS (Karte 2 planet.wetter.lagen#4): `wind` = { x, z, front } — wohin der Planet am Ort weht (x Ost, z Süd,
+    // planet-core `planetOrt(...).wetter` windX/windZ) und der Anteil der Polarfront dort (`front`, 0 im Passat, 1 in der Zone
+    // der Westwinde: die Zyklonen-Familie der Polarfront, Bjerknes & Solberg 1922). Die Lage dreht den Wind nur, wo ihre Front
+    // zieht: ψ trägt `drehGrad` · front — im Passat bleibt der Mäander allein, seine Beständigkeit (der resultierende Wind durch
+    // den mittleren Betrag) J0(0,5)·J0(0,22) = 0,928; das Band: der Passat des Nordost hält 80–90 % (Riehl et al. 1951, „steadiness“).
+    // DIE BÜHNE (die Studios, das Labor, die Welt vor der Antwort ihres Ankers): der Passat an der Breite der Bühne (welt-licht
+    // `BUEHNE_BAHN`, 15,8° N): er weht aus Nordost, ohne Front. Leser: der Stamm (`_windOrt`), das Labor (worlds/terrain).
+    var BUEHNE_WIND = Object.freeze({ x: -Math.SQRT1_2, z: Math.SQRT1_2, front: 0 });
+    // Der Wind am Ort einer Welt: der Anker der Heimat (`anker`, die Antwort des Planet-Fadens `planetAnker(...).wind`) plus das Δ
+    // ihres Orts (`delta`, gelaende-core `ortGesetz(teil).wetter` windX/windZ/front; die Heimat: null) — die Richtung normiert, die
+    // Front in [0, 1]. Leser: der Stamm (`_windOrt`), die Station der Sprosse.
+    function windAmOrt(anker, delta) {
+        if (!(anker && Number.isFinite(anker.x) && Number.isFinite(anker.z) && Number.isFinite(anker.front)))
+            throw new Error("windAmOrt: der Anker trägt den Wind { x, z, front } nicht");
+        var x = anker.x,
+            z = anker.z,
+            f = anker.front;
+        if (delta != null) {
+            if (!(Number.isFinite(delta.windX) && Number.isFinite(delta.windZ) && Number.isFinite(delta.front)))
+                throw new Error("windAmOrt: das Δ des Orts trägt windX, windZ, front nicht");
+            x += delta.windX;
+            z += delta.windZ;
+            f += delta.front;
+        }
+        var b = Math.hypot(x, z);
+        if (!(b > 1e-9)) throw new Error("windAmOrt: der Wind am Ort hat keine Richtung (" + x + ", " + z + ")");
+        return { x: x / b, z: z / b, front: f < 0 ? 0 : f > 1 ? 1 : f };
+    }
+    var _windSaatMerk = { saat: null, x: NaN, z: NaN, front: NaN, w: null };
+    function windSaat(saat, wind) {
+        if (!(wind && Number.isFinite(wind.x) && Number.isFinite(wind.z) && wind.front >= 0 && wind.front <= 1))
+            throw new Error(
+                "windSaat: der Wind des Orts { x, z, front ∈ [0, 1] } fehlt (" + JSON.stringify(wind) + ")"
+            );
+        var M = _windSaatMerk;
+        if (M.saat === saat && M.x === wind.x && M.z === wind.z && M.front === wind.front) return M.w;
+        if (!(Math.hypot(wind.x, wind.z) > 1e-9)) throw new Error("windSaat: der Wind des Orts hat keine Richtung");
         var h = saatFnv(saat + "-wind-dir");
         var g = saatFnv(saat + "-front") || 1;
         var lcg = function () {
@@ -5166,7 +5202,7 @@
             return (g / 4294967296) * Math.PI * 2;
         };
         var w = {
-            t0: (h / 4294967296) * Math.PI * 2,
+            t0: Math.atan2(wind.x, wind.z),
             p1: (((h >>> 5) & 1023) / 1023) * Math.PI * 2,
             p2: (((h >>> 15) & 1023) / 1023) * Math.PI * 2,
             wellen: WIND_FELD.front.wellen.map(lcg),
@@ -5176,18 +5212,21 @@
         };
         // die Drehung der Lage an der Uhr: ψ(t) = drehGrad · sin(ω·t + phase), ζ am Anker (0, 0) wächst mit t ÷ zyklusS
         // rechts dreht der Wind, wenn θ fällt (Spiel: x Ost, z Süd — von Süd nach Ost ist links herum): ψ trägt das Minus
-        w.dreh = (-WETTER_LAGE.drehGrad * Math.PI) / 180;
+        w.dreh = (-WETTER_LAGE.drehGrad * wind.front * Math.PI) / 180;
         w.drehW = (2 * Math.PI) / WETTER_LAGE.zyklusS;
         w.drehPh =
             w.lage -
             2 * Math.PI * WETTER_LAGE.drehMitte -
             (2 * Math.PI * WIND_FELD.front.biegeM * Math.sin(w.biege)) / (WIND_FELD.front.zugMS * WETTER_LAGE.zyklusS);
-        _windSaatMerk.saat = saat;
-        _windSaatMerk.w = w;
+        M.saat = saat;
+        M.x = wind.x;
+        M.z = wind.z;
+        M.front = wind.front;
+        M.w = w;
         return w;
     }
-    function windRichtung(saat, t) {
-        var w = windSaat(saat);
+    function windRichtung(saat, wind, t) {
+        var w = windSaat(saat, wind);
         var tt = Number.isFinite(t) ? t : 0;
         var theta =
             w.t0 +
@@ -5197,8 +5236,8 @@
         return { x: Math.sin(theta), z: Math.cos(theta) };
     }
     // Die Grundrichtung θ0 als Vektor: wohin die Fronten ziehen (das Zeit-Mittel des Mäanders)
-    function windGrund(saat) {
-        var w = windSaat(saat);
+    function windGrund(saat, wind) {
+        var w = windSaat(saat, wind);
         return { x: Math.sin(w.t0), z: Math.cos(w.t0) };
     }
     // DIE VERTEILUNG DES WETTERS AM ORT (Reise, rein additiv — ohne `ort` bewegt sich kein Wert): `ort` ist das Δ des Planeten
@@ -5325,11 +5364,11 @@
     function lageZr(w, s) {
         return w.lage / (2 * Math.PI) - s / (WIND_FELD.front.zugMS * WETTER_LAGE.zyklusS);
     }
-    function wetterAt(saat, x, z, t, ort) {
+    function wetterAt(saat, wind, x, z, t, ort) {
+        var w = windSaat(saat, wind); // zuerst der Wind des Orts: ein Rufer ohne ihn fällt bei seinem Namen
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterAt: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var F = WIND_FELD.front;
-        var w = windSaat(saat);
         var s = frontWeg(w, x, z, t);
         var b = 0,
             sw = 0;
@@ -5437,8 +5476,8 @@
     }
     // Die Natur am Ort: die Front (`wetterAt`) stetig über ihre Stufen — klar ↔ nebel über der Feuchte, dann bewoelkt · regen ·
     // sturm über der Front-Stärke, je Schwelle ±kante weich (die Schwellen des Orts: `wetterVersatz`).
-    function wetterNatur(saat, x, z, t, ort, Z, o) {
-        var w = wetterAt(saat, x, z, t, ort);
+    function wetterNatur(saat, wind, x, z, t, ort, Z, o) {
+        var w = wetterAt(saat, wind, x, z, t, ort);
         var st = WIND_FELD.front.stufen,
             k = WETTER_ORT.kante;
         var stSturm = st.sturm,
@@ -5468,9 +5507,9 @@
         return o;
     }
     // Der Steigungsregen am Ort: der Faktor des Regens aus dem Hang windauf (Grundrichtung der Saat)
-    function wetterRelief(saat, x, z, hoehe) {
+    function wetterRelief(saat, wind, x, z, hoehe) {
         var R = WETTER_ORT.relief,
-            g = windGrund(saat);
+            g = windGrund(saat, wind);
         var h0 = hoehe(x, z),
             h1 = hoehe(x - g.x * R.schrittM, z - g.z * R.schrittM);
         if (!(Number.isFinite(h0) && Number.isFinite(h1)))
@@ -5484,18 +5523,18 @@
     var _wxP = {},
         _wxQ = {},
         _wxZug = { d: 0, zahlt: 0, rp: 0, rq: 0 };
-    function wetterZug(saat, px, pz, t, ort, Z, E, H, g) {
+    function wetterZug(saat, wind, px, pz, t, ort, Z, E, H, g) {
         var W = WETTER_ORT,
-            gw = windGrund(saat),
+            gw = windGrund(saat, wind),
             qx = px + gw.x * W.leeM,
             qz = pz + gw.z * W.leeM;
-        var rp = wetterNatur(saat, px, pz, t, ort, Z, _wxP).rain,
-            rq = wetterNatur(saat, qx, qz, t, ort, Z, _wxQ).rain,
+        var rp = wetterNatur(saat, wind, px, pz, t, ort, Z, _wxP).rain,
+            rq = wetterNatur(saat, wind, qx, qz, t, ort, Z, _wxQ).rain,
             T = H.feld.rain;
         if (E.hoehe) {
-            var fp = wetterRelief(saat, px, pz, E.hoehe);
+            var fp = wetterRelief(saat, wind, px, pz, E.hoehe);
             rp = Math.min(1, rp * fp);
-            rq = Math.min(1, rq * wetterRelief(saat, qx, qz, E.hoehe));
+            rq = Math.min(1, rq * wetterRelief(saat, wind, qx, qz, E.hoehe));
             T = Math.min(1, T * fp);
         }
         var d = g * (T - rp);
@@ -5505,7 +5544,8 @@
         _wxZug.rq = rq;
         return _wxZug;
     }
-    function wetterFeldAm(saat, x, z, t, ort, ein, aus) {
+    function wetterFeldAm(saat, wind, x, z, t, ort, ein, aus) {
+        windSaat(saat, wind); // zuerst der Wind des Orts (gemerkt: die Leser darunter fragen denselben)
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterFeldAm: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var E = ein || {},
@@ -5530,7 +5570,7 @@
         // IM EINGRIFF (g > 0; bis hierM[0] voll): die Kanäle laufen ins Feld des Eingriffs, der Regen ist die Natur am Hang plus der
         // Zug — im Kern das Wort am Hang, an jeder Uhr (das Lee zahlt, was es trägt, den Rest bringt die Front des Worts)
         if (g > 0) {
-            V = wetterZug(saat, x, z, t, ort, Z, E, H, g);
+            V = wetterZug(saat, wind, x, z, t, ort, Z, E, H, g);
             for (i = 0; i < WX_KANAELE.length; i++) {
                 var c = WX_KANAELE[i];
                 o[c] = _wxP[c] + (H.feld[c] - _wxP[c]) * g;
@@ -5542,16 +5582,16 @@
             o.hier = g;
             return o;
         }
-        wetterNatur(saat, x, z, t, ort, Z, o);
-        if (E.hoehe) o.rain = Math.min(1, o.rain * wetterRelief(saat, x, z, E.hoehe));
+        wetterNatur(saat, wind, x, z, t, ort, Z, o);
+        if (E.hoehe) o.rain = Math.min(1, o.rain * wetterRelief(saat, wind, x, z, E.hoehe));
         if (!H) return o;
         // IM LEE: der Partner p = (x, z) − leeM windab liegt im Eingriff — hier fehlt, was er zog
-        var gw = windGrund(saat),
+        var gw = windGrund(saat, wind),
             px = x - gw.x * W.leeM,
             pz = z - gw.z * W.leeM;
         var gp = 1 - wxGlatt(W.hierM[0], W.hierM[1], Math.hypot(px - H.x, pz - H.z));
         if (gp > 0) {
-            V = wetterZug(saat, px, pz, t, ort, Z, E, H, gp);
+            V = wetterZug(saat, wind, px, pz, t, ort, Z, E, H, gp);
             o.lee = o.rain > 0 ? V.zahlt / o.rain : 0;
             o.rain = V.rq - V.zahlt;
         }
@@ -5573,11 +5613,11 @@
         }
         return n < 0 && k % 2 ? -s : s;
     }
-    function windWeg(saat, t0, t1) {
+    function windWeg(saat, wind, t0, t1) {
+        var w = windSaat(saat, wind);
         if (!(Number.isFinite(t0) && Number.isFinite(t1)))
             throw new Error("windWeg: die Uhr ist endlich (" + t0 + ", " + t1 + ")");
-        var w = windSaat(saat),
-            Mq = WETTER_ORT.maeander,
+        var Mq = WETTER_ORT.maeander,
             K = WETTER_LAGE.drehGlieder;
         var re = 0,
             im = 0,
@@ -8544,7 +8584,9 @@
         WX_VIS: WX_VIS,
         WX_LICHT: WX_LICHT,
         WIND_FELD: WIND_FELD, // wetter.K5 · K1 — der Wind am Ort in m/s und die Front
-        windRichtung: windRichtung, // wetter.K5 — DIE EINE Wind-Richtung (Saat, Zeit)
+        windRichtung: windRichtung, // wetter.K5 — DIE EINE Wind-Richtung (Saat, Wind des Orts, Zeit)
+        windAmOrt: windAmOrt, // planet.wetter.lagen#4 — der Wind am Ort: Anker der Heimat + Δ der Reise
+        BUEHNE_WIND: BUEHNE_WIND, // planet.wetter.lagen#4 — der Wind der Bühne (Studios, Labor, die Welt vor ihrem Anker)
         windGrund: windGrund, // wetter.K1 — die Grundrichtung, mit der die Fronten ziehen
         wetterAt: wetterAt, // wetter.K1 — DAS Wetter am Ort (Saat, Ort, Zeit) → Zeile von WX_GESETZ
         WETTER_LAGE: WETTER_LAGE, // planet.wetter.lagen#2 — der Durchzug: Phase, Front-Stärke, Druck, Drehung

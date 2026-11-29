@@ -2765,7 +2765,10 @@
     }
     // `kn` (optional): der Knoten des Netzes, dessen Glied das Segment trägt (`KANAL_FELDER` Feld 11) — sein Brand (`T.brand`)
     function pegelHub(L, y, j, kn) {
-        const P = L.pegel;
+        return pegelHubIn(L.pegel, y, j, kn);
+    }
+    // die Tafel `P` schon gelesen (`flussAm`: EIN Zugriff auf `L.pegel` je Frage — die Tafel wechselt je Tag, nie je Segment)
+    function pegelHubIn(P, y, j, kn) {
         if (!P || !Number.isFinite(y)) return 0;
         const hub = pegelReihe(P, j, kn);
         const n = hub.length;
@@ -4582,7 +4585,9 @@
         streichen: 0.6, // Streich-Richtung (rad gegen +x)
         // DIE BANKUNG ist unregelmäßig (Nachbesserung K17: gleich hohe Bänke mit geraden Fugen und je Bank versetzten
         // Klüften lasen sich als Ziegelmauer). Die Natur: die Mächtigkeit streut stark — dünnbankige und massige Pakete —,
-        // jede Fuge wellt für sich und keilt aus, die Klüfte laufen schräg durch die Bänke eines Pakets.
+        // jede Fuge wellt für sich und keilt aus, die Klüfte laufen schräg durch die Bänke eines Pakets. Die Größe: Ingram
+        // (1954, GSA Bulletin 65:937) teilt die Bankung in mittel 10–30 cm · dick 30–100 cm · sehr dick > 1 m; `bank` ×
+        // `paketDicke` spannt 0,32 … 2,0 m — dickbankig bis massig, wie die Kalke und Sandsteine gefalteter Gebirge.
         paket: 5.5, // mittlere Mächtigkeit eines Bank-Pakets (m): die groben Lagen, die das 1,8-m-Netz trägt
         paketStreu: 0.6, // die Paket-Grenze wandert je Paket um ± paketStreu/2 Pakete
         paketKontrast: 0.2,
@@ -7400,7 +7405,7 @@
     const ORT_FELDER = Object.freeze({
         klima: Object.freeze(["sommer", "winter", "tagAmp", "sommerPhase", "spendeVerh"]),
         meer: Object.freeze(["waterLevelM"]),
-        wetter: Object.freeze(["regenQuote", "sturmQuote", "nebelQuote"]),
+        wetter: Object.freeze(["regenQuote", "sturmQuote", "nebelQuote", "windX", "windZ", "front"]),
         wuchs: Object.freeze(["decke", "wald"]),
         eis: Object.freeze(["zeit"]),
     });
@@ -7642,7 +7647,14 @@
                 spendeVerh: k.spendeVerh,
                 schneeBandM: linie(ohneBand) - linie(H),
                 eis: Math.min(1, Math.max(0, H.eis + d.eis.zeit)),
-                wetter: Object.freeze({ regenQuote: d.wetter.regenQuote, sturmQuote: d.wetter.sturmQuote, nebelQuote: d.wetter.nebelQuote }),
+                wetter: Object.freeze({
+                    regenQuote: d.wetter.regenQuote,
+                    sturmQuote: d.wetter.sturmQuote,
+                    nebelQuote: d.wetter.nebelQuote,
+                    windX: d.wetter.windX,
+                    windZ: d.wetter.windZ,
+                    front: d.wetter.front,
+                }),
                 wuchs: ortWuchs(klimaHeute, teil.zeitMa, d.wuchs),
                 siedlung: ortSiedlung(teil.zeitMa, ortWuchs(klimaHeute, teil.zeitMa, d.wuchs), false),
                 reglerDelta: Object.freeze(Object.assign({}, d.wildnis)),
@@ -9083,7 +9095,7 @@
         let ceilOffset = -24;
         if (wild > 0) {
             const wl = typeof L.waterLevel === "number" ? L.waterLevel : base + 4;
-            ceilOffset = surf < wl + 1 ? -24 : -16 + HOEHLEN_MUND.hub * hoehlenMund(SPALTE_HANG.hang);
+            ceilOffset = surf < wl + 1 ? -24 : -HOEHLEN_DECKE + HOEHLEN_MUND.hub * hoehlenMund(SPALTE_HANG.hang);
         }
         const h = L.hydrosphere;
         const aktiv = !!(h && h.ready && !L.hydroComputing);
@@ -9099,24 +9111,52 @@
     }
     // DIE DICHTE OHNE EDITS an (x, y, z) über der Spalte ctx (> 0 Fels, < 0 Luft): die Fläche − y, Rauheit und Höhle als
     // Wildnis (Wurm, Kaverne, Halle unter der Hülle aus Boden und Decke; ohne ihr Gewicht kein noise3D), danach das Gewässer.
+    // DIE HÖHLE an (x, y, z) der Spalte (surf, ceilOffset, base, wild): die Fläche − y, davon Wurm, Kaverne und Halle unter der Hülle
+    // aus Boden und Decke (ohne ihr Gewicht kein noise3D; ohne Wildnis bitgleich die Fläche − y) — EIN Rechner für den Punkt
+    // `dichteBasis` und seine Nachbarn der Öffnung (y ± `PLATTE_ZEILE`).
+    function hoehlenDichte(n, x, y, z, surf, ceilOffset, base, wild) {
+        let d = surf - y;
+        const caveFloor = Math.max(0, Math.min(1, (y - (base - 28)) / 8));
+        const caveCeil = Math.max(0, Math.min(1, (surf + ceilOffset - y) / 8));
+        const caveEnv = caveFloor * caveCeil * wild;
+        if (caveEnv > 0) {
+            const ridge = 1 - Math.abs(n.noise3D(x * 0.03, y * 0.034, z * 0.03));
+            const cave = Math.max(0, (ridge - 0.7) / 0.3);
+            d -= cave * caveEnv * 36;
+            const cavern = n.noise3D(x * 0.013, y * 0.018, z * 0.013);
+            const cavernCarve = Math.max(0, (cavern - 0.55) / 0.45);
+            d -= cavernCarve * caveEnv * 46;
+            const hall = n.noise3D(x * 0.0045 + 71.3, y * 0.006 - 12.7, z * 0.0045 + 5.1);
+            const hallCarve = Math.max(0, (hall - 0.5) / 0.5);
+            d -= hallCarve * caveEnv * 72;
+        }
+        return d;
+    }
+    // KEINE PLATTE DÜNNER ALS EINE ZEILE DES GITTERS (karte2.planet.geologie.gebirge#1): Fels, der in der Senkrechten nur EINE Zeile des
+    // Netzes der Stufe 0 (`PLATTE_ZEILE`, 1,8 m) trägt — Hohlraum darüber UND darunter —, löst das Netz nicht als Fels auf: er zerfällt
+    // in Zellen ohne Nachbarn, Vierecke frei in der Luft. Unter der Wand der gefalteten Zone hob die Mündung (K16) die Decke bis über
+    // den Boden, der Wurm lief 0,7 m unter der Haut (Prüfer-Straße Radeon 29.11., Lage 9 −39,74/115,08: 5 Inseln binnen 8 m unter dem
+    // Boden, mit `hub` 0 keine; die Heimat am Gipfel-Blick 14 in 180 × 180 m, je eine Zeile dick). Darum ist ein Punkt nur Fels, wo
+    // es auch einer seiner Nachbarn eine Zeile darüber oder darunter ist: d(y) = min(d(y), 8 · max(d(y − 1,8), d(y + 1,8))) — die
+    // Öffnung der Senkrechten (min und max stetiger Dichten: stetig; das × 8 hält die Nullfläche und lässt die Werte des dicken
+    // Fels über einem Hohlraum, an der Mündung 93,6/50,4/−187,2 ändern sich 14 Werte statt 4 193). Eine dickere Bank bleibt, wie
+    // sie ist; der Boden ohne Hohlraum bleibt bis aufs Bit (darunter d + 1,8: das max ist größer als d). Sie gilt NUR, wo die
+    // Mündung die Decke hob — über `HOEHLEN_DECKE` unter dem Boden (die Decke ohne Mund; dort schnitzt sonst nichts): die
+    // dünnen Bänke tief im Höhlen-System (zwischen Wurm und Kaverne, unter dem See) tragen ihre Nachbarn und bleiben (an der
+    // Mündung 93,6/50,4/−187,2 kippen mit dieser Grenze 23 Vorzeichen gegen den Kern ohne Öffnung, ohne sie 91).
+    const PLATTE_ZEILE = 1.8;
+    const PLATTE_STEIL = 8;
+    const HOEHLEN_DECKE = 16;
     function dichteBasis(x, y, z, ctx) {
         const surf = ctx.surf;
-        let d = surf - y;
-        if (ctx.wild > 0) {
-            const n = ctx.n;
-            const caveFloor = Math.max(0, Math.min(1, (y - (ctx.base - 28)) / 8));
-            const caveCeil = Math.max(0, Math.min(1, (surf + ctx.ceilOffset - y) / 8));
-            const caveEnv = caveFloor * caveCeil * ctx.wild;
-            if (caveEnv > 0) {
-                const ridge = 1 - Math.abs(n.noise3D(x * 0.03, y * 0.034, z * 0.03));
-                const cave = Math.max(0, (ridge - 0.7) / 0.3);
-                d -= cave * caveEnv * 36;
-                const cavern = n.noise3D(x * 0.013, y * 0.018, z * 0.013);
-                const cavernCarve = Math.max(0, (cavern - 0.55) / 0.45);
-                d -= cavernCarve * caveEnv * 46;
-                const hall = n.noise3D(x * 0.0045 + 71.3, y * 0.006 - 12.7, z * 0.0045 + 5.1);
-                const hallCarve = Math.max(0, (hall - 0.5) / 0.5);
-                d -= hallCarve * caveEnv * 72;
+        const h = PLATTE_ZEILE;
+        let d = hoehlenDichte(ctx.n, x, y, z, surf, ctx.ceilOffset, ctx.base, ctx.wild);
+        if (ctx.wild > 0 && d > 0 && y > surf - HOEHLEN_DECKE && y - h < surf + ctx.ceilOffset) {
+            const du = hoehlenDichte(ctx.n, x, y - h, z, surf, ctx.ceilOffset, ctx.base, ctx.wild);
+            if (du < d) {
+                const dob = hoehlenDichte(ctx.n, x, y + h, z, surf, ctx.ceilOffset, ctx.base, ctx.wild);
+                const nb = (du > dob ? du : dob) * PLATTE_STEIL;
+                if (nb < d) d = nb;
             }
         }
         if (ctx.hydroActive) d = gewaesserForm(d, y, ctx.hydroCarve, ctx.lake);
@@ -9331,7 +9371,10 @@
         let sSumme = 0;
         let ufer = 0;
         // der Abfluss des Laufs der Segmente (die Klassen der Tafel `L.pegel`): eine Reihe für alle, wo er gleich ist
-        const Pq = L.pegel ? L.pegel.q : null;
+        // die Tafel EINMAL je Frage (gate:stand-takt BRAND-ZÜNDUNG: bis hier las jedes Segment `L.pegel` neu — am Fluss 49 Leser
+        // `_pegelGilt` je Zündung statt 27)
+        const P = L.pegel;
+        const Pq = P ? P.q : null;
         let jEins = -1;
         let knEins = NaN;
         let gleich = true;
@@ -9354,7 +9397,7 @@
             gSumme += g;
             sSumme += g * (seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t);
             if (jEins < 0) [jEins, knEins] = [seg[o + 10], seg[o + 11]];
-            else if (Pq && (Pq[seg[o + 10]] !== Pq[jEins] || (L.pegel.brand && !Object.is(seg[o + 11], knEins)))) gleich = false;
+            else if (Pq && (Pq[seg[o + 10]] !== Pq[jEins] || (P.brand && !Object.is(seg[o + 11], knEins)))) gleich = false;
             const u = dist <= halfW ? 0 : (dist - halfW) / (krone - halfW);
             const uS = 1 - u * u * (3 - 2 * u);
             if (uS > ufer) ufer = uS;
@@ -9370,7 +9413,7 @@
         if (bestD === Infinity) return auenFlut(L, h, x, z);
         const spiegel = sSumme / gSumme;
         let hub = 0;
-        if (gleich) hub = pegelHub(L, spiegel, jEins, knEins);
+        if (gleich) hub = pegelHubIn(P, spiegel, jEins, knEins);
         else
             for (let q = ab[kb]; q < ab[kb + 1]; q++) {
                 const o = idx[q] * KANAL_FELDER;
@@ -9380,7 +9423,7 @@
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
                 const dist = Math.hypot(x - (seg[o] + ex * t), z - (seg[o + 1] + ez * t));
                 const krone = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / sN;
-                if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
+                if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHubIn(P, spiegel, seg[o + 10], seg[o + 11]);
             }
         if (!gleich) hub /= gSumme;
         return {
