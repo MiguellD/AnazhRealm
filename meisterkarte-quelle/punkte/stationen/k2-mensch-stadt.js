@@ -540,6 +540,11 @@ const ANKER_URTEIL = (g, lage, leiter) => {
     return f.length ? "DER ANKER BRICHT in der Leiter " + leiter + ": „" + g.wort + "“ an " + ax.toFixed(2) + "/" + az.toFixed(2) + " — " + f.join(" · ") : null;
 };
 
+// WER DIE GROSSSTADT FRAGT (mensch.stadt.form, Koordinator 29.11. 12:55): die Sitzung nennt der Probe die Stationen ihres Laufs
+// (PUNKTE_STATIONEN, punkte.cjs fahreGruppeEinmal); die 10⁴-Stadt gründet die Probe nur, wenn #2 darunter ist — ohne Nennung (Hand,
+// Selbsttest) immer
+const GROSS_GEFRAGT = (gefragt) => !String(gefragt || "").trim() || String(gefragt).split(/[\s,]+/).some((k) => /(^|\.)mensch\.stadt\.form#2$/.test(k));
+
 const PFAD = ["stamm/siedlung-*.js", "stamm/studio-bruecke.js", "stamm/gelaende-kollision.js", "stamm/gelaende-boden.js", "fachwerk-core.js", "spec/profiband/haushalt.json", "scripts/lib/stadt-proben.cjs"];
 const KARTE = "[linse-gpu] amd/rdna-3 (Probe)";
 
@@ -645,11 +650,11 @@ module.exports = (F) => [
         sek: 60,
         mutiert: true,
         pfad: PFAD,
-        seite: { STADT, STADT_GANZ, ANKER_LAGE, ANKER_URTEIL },
+        seite: { STADT, STADT_GANZ, ANKER_LAGE, ANKER_URTEIL, GROSS_GEFRAGT },
         messe: async (H, K) => {
             // S2 DIE GROSSSTADT ALS GANZES: das Wort, das 10⁴ Häuser trägt (das Größen-Gesetz: die Zahl des Worts ist die Summe seiner
             // Kacheln), gegründet mit EIGENEM Samen jenseits der Reiche um den Anker von stadt-voll (`frei`, STADT_GANZ) in der Welt
-            // des Messorts dorf — bis 29.11. stand sie mit Same 7 an seinem Anker und brach ihn (eine Zelle, ein Sprecher); gezählt nach
+            // von stadt-voll — bis 29.11. stand sie mit Same 7 an seinem Anker und brach ihn (eine Zelle, ein Sprecher); gezählt nach
             // `sek` s die Union der Kacheln, Bau oder Hülle an ihrem Los. Das Soll steht hier und nur hier (SOLL_GROSS), die Zahl der
             // Welt ist die Zahl des Worts. DIE FRIST AUS DER SACHE: die Probe wartet `sek` s Welt, davor die Gründung (GTX 1060
             // 4,6–4,8 s, `gruendungS` mit Faktor 3), danach Zählung und Pose (`reserveS`) — nie die 30 s der K.welt-Vorgabe (form#2
@@ -657,46 +662,11 @@ module.exports = (F) => [
             const SOLL_GROSS = 1e4;
             const GROSS = { wort: "dorf 9 10000", ort: "stadt-voll", frei: true, sek: 40, gruendungS: 15, reserveS: 30 };
             const FRIST_GROSS = (GROSS.sek + GROSS.gruendungS + GROSS.reserveS) * 1000;
-            await K.messort("dorf");
-            let G;
-            try {
-                G = await K.welt("return await (" + H.seite.STADT_GANZ + ")(r, T, " + JSON.stringify(GROSS) + ");", FRIST_GROSS);
-            } catch (e) {
-                G = { fehler: String((e && e.message) || e).slice(0, 200) };
-            }
-            H.zeile("Großstadt „" + GROSS.wort + "“" + (G && G.frei ? " am eigenen Ort " + G.frei.x + "/" + G.frei.z + " (" + G.frei.abstandM + " m vom Anker von stadt-voll, Reich " + G.frei.reichStadtM + " + " + G.frei.reichMessortM + " m)" : "") + ": " + (G && !G.fehler ? G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s und " + G.takte + " Takten (" + G.haus + " gebaut, " + G.huelle + " Hülle, " + G.mitPlan + " von " + G.kacheln + " Kacheln mit Plan)" : (G && G.fehler) || "ohne Antwort"));
-            await K.schritt(2, async () => {
-                if (!G || G.fehler) throw new Error("die Großstadt: " + ((G && G.fehler) || "ohne Antwort"));
-                if (!(G.soll >= SOLL_GROSS)) throw new Error("das Wort „" + GROSS.wort + "“ trägt " + G.soll + " Häuser, Soll " + SOLL_GROSS);
-                if (G.steht < SOLL_GROSS) return void K.nicht(2, { n: G.steht, fehlt: "Großstadt 10⁴ Häuser binnen " + GROSS.sek + " s: „" + GROSS.wort + "“ steht mit " + G.steht + " Häusern (" + G.haus + " gebaut, " + G.huelle + " Hülle) nach " + G.sekIst + " s und " + G.takte + " Takten" }); // prettier-ignore
-                const b = await K.bild(2, G.pose, { wahl: 0, uhr: 0.5 });
-                K.auge(2, { bild: b.datei, pose: "die Großstadt „" + GROSS.wort + "“ am eigenen Ort " + JSON.stringify(G.frei) + " jenseits der Reiche um den Anker von stadt-voll: im Kern, Auge 1,7 m, Blick 300 m nach Osten " + JSON.stringify(G.pose) + ", Mittag", mass: "die Stadt als Ganzes " + G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s · " + G.haus + " gebaut, " + G.huelle + " Hülle · " + G.mitPlan + " von " + G.kacheln + " Kacheln" + (b.abnahme ? " · Abnahme " + b.abnahme : "") }); // prettier-ignore
-            });
-            // DER ZEUGE (die Linse des Ankers, ANKER_LAGE + ANKER_URTEIL): stadt-voll steht nach der Großstadt in derselben Sitzung
-            // ±1 mm an seinem Anker mit seiner Zahl und ohne fremde Stadt im Reich — bricht der Ort, nennt die Linse, was dort liegt
-            const anker = async () => {
-                let L;
-                try {
-                    L = await K.welt("return await (" + H.seite.ANKER_LAGE + ")(r, T, " + JSON.stringify({ ort: "stadt-voll" }) + ");", 15000);
-                } catch (e) {
-                    L = { fehler: String((e && e.message) || e).slice(0, 200) };
-                }
-                if (!L || L.fehler) return { bruch: null, zeuge: "die Lage am Anker ist nicht lesbar: " + ((L && L.fehler) || "ohne Antwort") };
-                const bruch = new Function("return (" + H.seite.ANKER_URTEIL + ")")()(L.g, L, "mensch.stadt.form");
-                const [, sd] = String(L.g.wort).split(" ").map(Number);
-                const c = (L.zellen || []).find((z) => Number(z.seed) === sd && Math.hypot(z.x - L.g.anker[0], z.z - L.g.anker[1]) <= 1e-3);
-                return { bruch, zeuge: "„" + L.g.wort + "“ am Anker ±1 mm, " + (c ? c.stadt || c.nH : "?") + " Häuser, keine fremde Stadt im Reich" };
-            };
-            try {
-                await K.messort("stadt-voll");
-            } catch (e) {
-                const a = await anker();
-                if (a.bruch && e && typeof e.message === "string") e.message += " — " + a.bruch;
-                throw e;
-            }
-            const A = await anker();
-            if (A.bruch) throw new Error(A.bruch);
-            H.zeile("stadt-voll nach der Großstadt: " + A.zeuge);
+            // DER LETZTE AKT (Koordinator 29.11. 12:55, OMEN GTX 1060 am 0cff336f: S4/S5 rissen „Deckel 93 s: Stille seit 15 s nach
+            // 104,3 s“ — nach der Großstadt stellte die Probe stadt-voll um, mit 5 880 lebenden Häusern 254 s): zuerst alles an
+            // stadt-voll (S4 S5 S7 S6), dann die Großstadt — nach ihr kein Messort mehr; sie gehört NUR S2 und läuft nur, wenn die
+            // Sitzung S2 fragt (PUNKTE_STATIONEN, GROSS_GEFRAGT): für S4–S7 keine Gründung, kein Ballast im Preis
+            await K.messort("stadt-voll");
             let W;
             try {
                 W = await K.welt("return await (" + H.seite.STADT + ")(r, T, " + JSON.stringify({ strasse: true, strasseM: 40 }) + ");");
@@ -725,6 +695,42 @@ module.exports = (F) => [
                     pose: "stadt-voll, Straße nächst dem Spieler (" + S.klasse + ", " + S.dSpieler + " m vom Spieler): Auge 1,7 m, Blick längs der Straße " + JSON.stringify(S.pose) + ", Mittag",
                     mass: "Straßen der Stadt " + W.strassen + " (das Bild zeigt eine) · an den ersten " + S.laengeM + " m: Fassaden " + S.fassaden + ", Gewerbe " + S.gewerbe + ", Menschen " + S.menschen + ", Wagen " + S.wagen + (b.abnahme ? " · Abnahme " + b.abnahme : ""),
                 });
+            });
+            const gefragt = String(process.env.PUNKTE_STATIONEN || "");
+            if (!new Function("return (" + H.seite.GROSS_GEFRAGT + ")")()(gefragt)) return void H.zeile("S2 ohne Großstadt: die Sitzung fragt „" + gefragt + "“ — die 10⁴-Stadt gehört nur mensch.stadt.form#2");
+            if (H.rest() < GROSS.gruendungS + GROSS.sek) return void H.zeile("S2 an der Frist ausgelassen: " + H.rest().toFixed(1) + " s Rest < Gründung " + GROSS.gruendungS + " s + " + GROSS.sek + " s Welt (" + H.sek() + " s)");
+            // DER ZEUGE (die Linse des Ankers, ANKER_LAGE + ANKER_URTEIL): stadt-voll steht nach der Großstadt in derselben Sitzung
+            // ±1 mm an seinem Anker mit seiner Zahl und ohne fremde Stadt im Reich — gelesen, nie umgestellt; bricht der Ort, wirft S2
+            // den Satz der Linse (S2 ungemessen beim Namen, S4–S7 stehen schon)
+            const anker = async () => {
+                let L;
+                try {
+                    L = await K.welt("return await (" + H.seite.ANKER_LAGE + ")(r, T, " + JSON.stringify({ ort: "stadt-voll" }) + ");", 15000);
+                } catch (e) {
+                    L = { fehler: String((e && e.message) || e).slice(0, 200) };
+                }
+                if (!L || L.fehler) return { bruch: null, zeuge: "die Lage am Anker ist nicht lesbar: " + ((L && L.fehler) || "ohne Antwort") };
+                const bruch = new Function("return (" + H.seite.ANKER_URTEIL + ")")()(L.g, L, "mensch.stadt.form");
+                const [, sd] = String(L.g.wort).split(" ").map(Number);
+                const c = (L.zellen || []).find((z) => Number(z.seed) === sd && Math.hypot(z.x - L.g.anker[0], z.z - L.g.anker[1]) <= 1e-3);
+                return { bruch, zeuge: "„" + L.g.wort + "“ am Anker ±1 mm, " + (c ? c.stadt || c.nH : "?") + " Häuser, keine fremde Stadt im Reich" };
+            };
+            let G;
+            try {
+                G = await K.welt("return await (" + H.seite.STADT_GANZ + ")(r, T, " + JSON.stringify(GROSS) + ");", FRIST_GROSS);
+            } catch (e) {
+                G = { fehler: String((e && e.message) || e).slice(0, 200) };
+            }
+            H.zeile("Großstadt „" + GROSS.wort + "“" + (G && G.frei ? " am eigenen Ort " + G.frei.x + "/" + G.frei.z + " (" + G.frei.abstandM + " m vom Anker von stadt-voll, Reich " + G.frei.reichStadtM + " + " + G.frei.reichMessortM + " m)" : "") + ": " + (G && !G.fehler ? G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s und " + G.takte + " Takten (" + G.haus + " gebaut, " + G.huelle + " Hülle, " + G.mitPlan + " von " + G.kacheln + " Kacheln mit Plan)" : (G && G.fehler) || "ohne Antwort"));
+            await K.schritt(2, async () => {
+                if (!G || G.fehler) throw new Error("die Großstadt: " + ((G && G.fehler) || "ohne Antwort"));
+                if (!(G.soll >= SOLL_GROSS)) throw new Error("das Wort „" + GROSS.wort + "“ trägt " + G.soll + " Häuser, Soll " + SOLL_GROSS);
+                const A = await anker();
+                if (A.bruch) throw new Error(A.bruch);
+                H.zeile("stadt-voll nach der Großstadt: " + A.zeuge);
+                if (G.steht < SOLL_GROSS) return void K.nicht(2, { n: G.steht, fehlt: "Großstadt 10⁴ Häuser binnen " + GROSS.sek + " s: „" + GROSS.wort + "“ steht mit " + G.steht + " Häusern (" + G.haus + " gebaut, " + G.huelle + " Hülle) nach " + G.sekIst + " s und " + G.takte + " Takten" }); // prettier-ignore
+                const b = await K.bild(2, G.pose, { wahl: 0, uhr: 0.5 });
+                K.auge(2, { bild: b.datei, pose: "die Großstadt „" + GROSS.wort + "“ am eigenen Ort " + JSON.stringify(G.frei) + " jenseits der Reiche um den Anker von stadt-voll: im Kern, Auge 1,7 m, Blick 300 m nach Osten " + JSON.stringify(G.pose) + ", Mittag", mass: "die Stadt als Ganzes " + G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s · " + G.haus + " gebaut, " + G.huelle + " Hülle · " + G.mitPlan + " von " + G.kacheln + " Kacheln" + (b.abnahme ? " · Abnahme " + b.abnahme : "") }); // prettier-ignore
             });
         },
         sprossen: {
@@ -1064,3 +1070,4 @@ module.exports = (F) => [
 ];
 // das reine Urteil der Linse für den Selbsttest (punkte.cjs ANKER DES MESSORTS)
 module.exports.ankerUrteil = ANKER_URTEIL;
+module.exports.grossGefragt = GROSS_GEFRAGT;
