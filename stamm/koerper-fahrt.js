@@ -114,6 +114,9 @@ class AnazhRealm_koerper_fahrt {
             group.rotation.x = 0;
         }
         this._animateHumanoidRig(group.userData.rig, t, walkPhase, isMoving, underwater, emotions, gait);
+        // (kunst-am-leib 4) das Werkzeug seines Werks zeigt die Hand, solange der Zug seiner Kunst es führt (koerper `STAND.arme[…].werkzeug`)
+        const wz = group.userData.werkzeugMesh;
+        if (wz && wz.userData.kunstWerkzeug) wz.visible = !!(group.userData.rig.standTun && group.userData.rig.standTun.werkzeug === wz.userData.kunstWerkzeug); // prettier-ignore
         // DIE POSE DES VERBS (w4-koerper-park, NUR der lokale Spieler — der EINE Takt trägt seinen Zustand): über der Gang-Pose die
         // Luft (Sprung, Doppelsprung-Hocke, Wand-Kick), der Rutsch (parkour.slidePose: die Gruppe lehnt) und das Balancieren
         // (koerper-core `leibLuftPose`, absolut nach dem Rig gesetzt — kein Drift); an einem Gerät setzt der EINE Löser Wurzel

@@ -5689,8 +5689,15 @@
             korrektur: Object.freeze([0, 1]),
             nach: 0.45,
             kurz: 0.25,
-            // Steife (Einfrieren der Freiheitsgrade, Vereijken et al. 1992, J Mot Behav 24:133 — die Richtung; `schulter` ihr genommener Anteil am Zug, ANGENOMMEN)
+            // Steife (Einfrieren der Freiheitsgrade, Vereijken et al. 1992, J Mot Behav 24:133 — die Richtung). (kunst-am-leib 4) Wo
+            // sie im Zug sitzt: der Anfänger schlägt aus Schulter und Ellbogen und hält das Handgelenk fest, der Geübte schlägt aus dem
+            // Handgelenk — Fragaszy et al. 2016, Dev Psychobiol (Steinschlagen, mit der Übung mehr Handgelenk, weniger Schulter und
+            // Ellbogen, ruhigere Haltung); Bril et al. 2010, J Exp Psychol Hum Percept Perform 36(4):825 (Experten halten die Energie
+            // des Schlags fest, Ungeübte streuen und schlagen mit MEHR Energie). `proximal` der Zuschlag an Schulter (ganz) und
+            // Ellbogen (halb), `distal` der genommene Anteil der Hand — ANGENOMMEN (die Quellen geben die Richtung)
             steife: Object.freeze([0, 1]),
+            proximal: 0.6,
+            distal: 0.75,
             // (kunst-am-leib 3) DIE HALTUNG DES ANFÄNGERS IM STANDBILD (`pose`, rad je Achse des Profils beim Lehrling, × `steife`) —
             // der Prüfer sieht EIN Bild, nicht den Takt: Takayasu et al. 2019, Am J Surg 217:12–16 (Naht am Laparoskop, 20 Chirurgen,
             // Experte ↔ Novize, optische Bewegungserfassung): der Experte hält die Arme ~7° lockerer am Leib, beugt die Ellbogen ~10°
@@ -5698,7 +5705,6 @@
             // (armL/armR 0,122), die Ellbogen 10° gestreckter (−0,175). Der Kopf gesenkt zum Werk (+0,16) und die Knie (−0,04)
             // ANGENOMMEN. Bis hier beugte der Lehrling die Ellbogen 0,3 MEHR — gegen die Quelle.
             pose: Object.freeze({ headX: 0.16, spineX: 0.175, armL: 0.122, armR: 0.122, elbowL: -0.175, elbowR: -0.175, kneeL: -0.04, kneeR: -0.04 }), // prettier-ignore
-            schulter: 0.6,
         }),
         // DIE TRACHT DES TAGS — das Soll der Kleidung aus der Luft um 6 Uhr (Schiavon & Lee 2013, Building and Environment 59:250–260,
         // Gl. 10: < −5 °C 1,00 clo · −5 … 5 °C 0,818 − 0,0364·t · 5 … 26 °C 10^(−0,1635 − 0,0066·t) · ab 26 °C 0,46); die Isolation
@@ -5792,6 +5798,10 @@
                 p.freq = (Number(p.freq) || 0) * KL.takt;
                 p.sway = (Number.isFinite(p.sway) ? p.sway : MOTION.idle.sway) * KL.schwanken;
                 for (var sk in SP) p[sk] = (Number(p[sk]) || 0) + SP[sk] * KL.steife;
+                // (kunst-am-leib 4) die Haltung des Zugs seiner Kunst (`STAND.arme[…].halt`): die Hände am Werk, aus der der Zug ausholt
+                var HZ = STAND.arme[STAND.kunstTun[teile[0]]],
+                    HA = HZ && HZ.halt;
+                for (var hk in HA) p[hk] = (Number(p[hk]) || 0) + HA[hk];
             }
         }
         p = Object.freeze(p);
@@ -9584,19 +9594,38 @@
         ruhe: Object.freeze({ pronation: 1.2, ellbogen: 0.25, daumen: 0.035, daumenBis: 0.2 }), // rad: die Arme hängen (stand-lebt 3)
         blick: Object.freeze({ rad: Object.freeze([0, 0.56, -0.56]), wende: 0.4 }), // die Gier des Kopfs je Fixation, s je Wende
         tun: Object.freeze({ showcase: "reden", pwalk: "hand", brett: "setzen" }), // je Profil des Stands die Arbeit der Hände
-        // (kunst-am-leib) die Tat einer Kunst, wo das Profil selbst keine trägt: nur ein Name mit der Stufe einer Kunst
-        // (LEIB_SATZ.stufe) führt sie — wer im Zweikampf steht, stößt aus der Deckung; der Spieler in Garde („fight“ ohne Stufe)
-        // stößt nie von selbst. 3 Stöße je Seite und Zyklus (ein Stoß je 1,2 s, die Seiten im Wechsel), der Ellbogen streckt (−)
-        kunstTun: Object.freeze({ fight: "stoss" }),
+        // (kunst-am-leib) DIE TAT EINER KUNST: ein Name mit der Stufe einer Kunst (LEIB_SATZ.stufe) führt den ZUG seiner Kunst — vor
+        // dem Tun seines Profils (wer am Werk steht und sein Handwerk übt, schlägt; wer ohne Stufe dort steht, rührt die Hände); der
+        // Spieler in Garde („fight“ ohne Stufe) stößt nie von selbst
+        kunstTun: Object.freeze({ pwalk: "werk", fight: "stoss", brett: "setzen" }),
         arme: Object.freeze({
             reden: Object.freeze({ je: 2, hub: 0.5, schulter: 0.35, ellbogen: 1.2 }), // rad: Beugung vor, Ellbogen
             hand: Object.freeze({ je: 4, hub: 0.6, schulter: 0.5, ellbogen: 0.9 }),
-            stoss: Object.freeze({ je: 3, hub: 0.35, schulter: 0.55, ellbogen: -1.1 }),
+            // (kunst-am-leib 4, mensch.sport.kunst#1 — der Blind-Prüfer sah an der Folge „nur Schwanken im Stehen, kein Werkzeug, kein
+            // Zug einer Kunst“) DER ZUG EINER KUNST (`zug`, je Anteil des Takts: Ausholen · Führen · Ende · Rückkehr; `ziel` der Stand
+            // des Zugs am Ende des Ausholens und am Ende des Führens, 0 die Haltung `halt`, 1 der volle Ausschlag): die Schulter um
+            // `schulter`, der Ellbogen um `ellbogen`, das Handgelenk um `hand` (rad; + beugt die Schulter vor, + beugt den Ellbogen,
+            // + kippt die Hand zur Daumenseite — der Hammer holt aus). Das Ausholen fährt im Glockenprofil der Geschwindigkeit (die
+            // Glättung 3u² − 2u³), das Führen beschleunigt bis ins Ziel (der Stumpf der Glocke: die Spitze im Aufschlag) — Petrič et
+            // al. 2017, Front Comput Neurosci 11:45 („Hammering does not fit Fitts' law“, Hämmern am Metronom 1–5 Hz): das Anheben
+            // glockenförmig, der Schlag ein abgeschnittenes Glockenprofil, bei 1 Hz ruht die Hand nach jedem Aufschlag (das Ende).
+            // DAS WERK (`werk`): der Schlag des Handwerks mit EINER Hand (`seite` 1, die rechte), das Werkzeug in ihr (`werkzeug`, die
+            // Gattung der Schmiede: das Beil, der Einhand-Schlag der Werkzeug-Gattungen — die Schmiede trägt keinen Handhammer); 7 Schläge
+            // je Zyklus (0,97 Hz, die Frequenz der Quelle bei 1 Hz: 0,99), das Ausholen 0,30, der Schlag 0,15 des Takts (0,31 s · 0,15 s,
+            // Rest Ruhe auf dem Werk); die Winkel ANGENOMMEN (die Hand hebt das Blatt um ~0,4 m); die linke hält das Werkstück (`halt`)
+            werk: Object.freeze({ je: 7, seite: 1, zug: Object.freeze([0.3, 0.15, 0, 0]), ziel: Object.freeze([1, 0]), schulter: 0.5, ellbogen: 0.75, hand: -0.9, griff: Object.freeze([1.2, 0.6]), werkzeug: "beil", halt: Object.freeze({ armRX: -0.25, elbowR: 0.9, armLX: -0.45, elbowL: 1.1, headX: 0.12 }) }), // prettier-ignore
+            // DER STOSS des Zweikampfs (Ringen: der Handkampf stößt gegen die Schulter des Gegners) aus der Deckung — das Ziel ist der
+            // gestreckte Arm am Ende des Führens, er hält (`zug` Ende 0,1) und kehrt in die Deckung zurück; 3 Stöße je Seite und
+            // Zyklus (ein Stoß je 1,2 s, die Seiten im Wechsel), der Ellbogen streckt (−); die Hand bleibt (kein Werkzeug: das Ringen
+            // trägt keins)
+            stoss: Object.freeze({ je: 3, zug: Object.freeze([0.06, 0.1, 0.12, 0.16]), ziel: Object.freeze([0, 1]), schulter: 0.8, ellbogen: -1.6, hand: 0 }), // prettier-ignore
             // (kunst-am-leib 3) der Spieler am Brett setzt mit EINER Hand (`seite` 1, die rechte: links schreiben 10,6 %, Papadatou-Pastou
             // et al. 2020, Psychol Bull 146:481): je Zug der Partie zwei Griffe — in die Schale, aufs Feld —, die Welt rafft die Partie
             // auf zwei Züge je Zyklus (zugS 8 s, ANGENOMMEN); die Schulter beugt vor zum Brett, der Ellbogen beugt wenig (die Hand
-            // wendet sich dem Feld zu — gestreckt holte er die Hand des steifen Lehrlings zurück: Hub 4 statt 23 cm)
-            setzen: Object.freeze({ je: 4, hub: 0.3, schulter: 0.7, ellbogen: 0.2, seite: 1 }),
+            // wendet sich dem Feld zu — gestreckt holte er die Hand des steifen Lehrlings zurück: Hub 4 statt 23 cm). (kunst-am-leib 4)
+            // Sein Zug: das Ausholen greift in die Schale (halber Ausschlag), das Führen trägt den Stein aufs Feld, das Ende setzt ihn
+            // (die Hand ruht 0,1 des Takts auf dem Feld), die Rückkehr holt die Hand zurück
+            setzen: Object.freeze({ je: 4, seite: 1, zug: Object.freeze([0.2, 0.16, 0.1, 0.2]), ziel: Object.freeze([0.5, 1]), schulter: 1, ellbogen: 0.3, hand: 0, halt: Object.freeze({ armRX: -0.2, elbowR: 0.6, armLX: -0.15, elbowL: 0.5 }) }), // prettier-ignore
         }),
     });
     // das Bein, das trägt (+1: das rechte trägt, das linke ist das Spielbein — die Pose des Labors; −1 gespiegelt), zur Uhr t der
@@ -9633,13 +9662,23 @@
             st = null;
         for (var i = 1; i < teile.length; i++)
             for (var j = 0; j < LEIB_SATZ.stufe.length; j++) if (LEIB_SATZ.stufe[j].wort === teile[i]) st = LEIB_SATZ.stufe[j];
-        var A = STAND.arme[STAND.tun[teile[0]] || (st && STAND.kunstTun[teile[0]])] || null;
+        var A = STAND.arme[(st && STAND.kunstTun[teile[0]]) || STAND.tun[teile[0]]] || null;
         return (_standTunMerk[name] = A && st ? leibTunKunst(A, leibKunst(st.k)) : A);
+    }
+    // DAS WERKZEUG DER KUNST EINES AKTS (kunst-am-leib 4): die Gattung der Schmiede, die der Zug der Kunst des Akts `akt` in der Hand
+    // führt (`STAND.arme[…].werkzeug`), oder null (der Akt übt keine Kunst, ihr Zug trägt kein Werkzeug). Leser: die EINE Hand des
+    // Wirts (`_stoffstromHand`: wer kein Werkzeug der Kette und keine Waffe hält, dem hängt sie das Werkzeug seines Werks an)
+    function leibAktWerkzeug(akt) {
+        var h = LEIB_SATZ.kunst[akt] ? TAGES_GESETZ.haltung[akt] : null,
+            A = h ? STAND.arme[STAND.kunstTun[h]] : null;
+        return (A && A.werkzeug) || null;
     }
     // DIE ARME DES TUNS IM GESETZ DES KÖNNENS (kunst-am-leib, `leibKunst`): die Züge je Zyklus im Takt der Stufe, und je Seite und
     // Zug — fest aus seiner Zahl im Zyklus, wie der Ausschlag der Geste — sein Beginn (`zeit`: Anteil des Takts, so gestreckt, dass
     // die Intervalle der Seite um `periode` streuen), sein Ausschlag (`aus`: das Mittel des Bands, SD `ende`) und ob eine zweite
-    // Teilbewegung nachsetzt (`nach`: der Anteil `korrektur`); die Steife nimmt der Schulter ihren Anteil am Zug, der Ellbogen trägt ihn
+    // Teilbewegung nachsetzt (`nach`: der Anteil `korrektur`); (kunst-am-leib 4) die Steife legt den Zug in die nahen Gelenke —
+    // Schulter und Ellbogen schlagen mehr, die Hand weniger (LEIB_SATZ.koennen `proximal`, `distal`: Fragaszy 2016, Bril 2010).
+    // Bis hier nahm sie der Schulter 60 % und gab sie dem Ellbogen: gegen die Quelle, die Hand des Lehrlings hob sich kaum.
     function leibTunKunst(A, KL) {
         var G = LEIB_SATZ.koennen,
             je = Math.max(1, Math.round(A.je * KL.takt)),
@@ -9674,40 +9713,62 @@
                 zeit: Object.freeze(zeit),
                 aus: Object.freeze(aus),
                 nach: Object.freeze(nach),
-                schulter: A.schulter * (1 - G.schulter * KL.steife),
-                ellbogen: A.ellbogen * (1 + G.schulter * KL.steife * 0.5),
+                schulter: A.schulter * (1 + G.proximal * KL.steife),
+                ellbogen: A.ellbogen * (1 + G.proximal * KL.steife * 0.5),
+                hand: (A.hand || 0) * (1 - G.distal * KL.steife),
             })
         );
     }
     // der Anteil, den die Arme des Tuns A zur Uhr t an der Seite s heben (0 … 1): ganze Takte je Zyklus wie die Geste
     // (`leibGesteWert`), die rechte Seite um `GESTE.versatz` versetzt, der Ausschlag je Takt aus seiner Zahl im Zyklus.
-    // (kunst-am-leib) Ein Tun im Gesetz des Könnens (`leibTunKunst`) beginnt jeden Zug zu seiner Zeit, mit seinem Ausschlag; wer
-    // nachkorrigiert, dessen erste Teilbewegung fällt um `kurz` kürzer und niedriger, und die zweite (`nach` hoch) setzt auf ihrem
-    // Rückweg an — zwei Gipfel je Zug statt einem.
+    // (kunst-am-leib) Ein Tun im Gesetz des Könnens (`leibTunKunst`) beginnt jeden Zug zu seiner Zeit, mit seinem Ausschlag; die
+    // Gestalt des Zugs einer Kunst ist ihr Zug (`leibZugWert`, kunst-am-leib 4) — bis hier ein Bogen sin² je Zug, gleich für Schlag,
+    // Stoß und Griff: an fünf Bildern im Abstand von 400 ms hingen die Arme in vier.
     // (kunst-am-leib 3) Ein Tun EINER Hand (`seite`) trägt keinen Versatz: er teilt die Takte zweier Hände; die eine Hand greift im
     // Takt der linken Seite, den die Zeilen des Satzes nahe ihrer Spitze treffen (`leibStandZeile` — versetzt fiele die rechte
     // bei 4 Griffen je Zyklus auf u 0 und ⅓, beide außerhalb des Hubs 0,3: die ferne Hand stünde still)
     function leibTunWert(t, s, A) {
         var x = leibStandPhase(t) * A.je + (s && A.seite == null ? GESTE.versatz : 0),
             n = Math.floor(x),
-            u = x - n;
-        if (A.zeit) {
-            var i = n % A.je,
-                G = LEIB_SATZ.koennen,
-                k = A.nach[s][i] ? 1 - G.kurz : 1,
-                v = u - A.zeit[s][i],
-                h1 = A.hub * k,
-                a0 = 0.85 * h1,
-                h2 = 0.5 * A.hub,
-                w = 0;
-            if (v >= 0 && v < h1) w += k * Math.pow(Math.sin((Math.PI * v) / h1), 2);
-            if (k < 1 && v >= a0 && v < a0 + h2) w += G.nach * Math.pow(Math.sin((Math.PI * (v - a0)) / h2), 2);
-            return A.aus[s][i] * w;
-        }
+            u = x - n,
+            i = n % A.je,
+            h = Math.sin((i + 1) * 12.9898 + (s ? 78.233 : 0)) * 43758.5453,
+            aus = A.aus ? A.aus[s][i] : GESTE.ausschlag[0] + (GESTE.ausschlag[1] - GESTE.ausschlag[0]) * (h - Math.floor(h));
+        if (A.zug) return aus * leibZugWert(A.zeit ? u - A.zeit[s][i] : u, A, !!(A.nach && A.nach[s][i]));
         if (!(u < A.hub)) return 0;
-        var h = Math.sin(((n % A.je) + 1) * 12.9898 + (s ? 78.233 : 0)) * 43758.5453,
-            b = Math.sin((Math.PI * u) / A.hub);
-        return (GESTE.ausschlag[0] + (GESTE.ausschlag[1] - GESTE.ausschlag[0]) * (h - Math.floor(h))) * b * b;
+        var b = Math.sin((Math.PI * u) / A.hub);
+        return aus * b * b;
+    }
+    // DER ZUG EINER KUNST (kunst-am-leib 4, `STAND.arme[…].zug`): der Stand des Zugs A (0 die Haltung, 1 der volle Ausschlag) zur
+    // Zeit v (Anteil des Takts seit seinem Beginn) — das Ausholen im Glockenprofil auf `ziel[0]`, das Führen beschleunigt auf
+    // `ziel[1]` (der Stumpf der Glocke, Petrič 2017), das Ende hält, die Rückkehr gleitet in die Haltung. Wer nachkorrigiert (`nach`,
+    // LEIB_SATZ.koennen `korrektur`: Meyer et al. 1988, Psychol Rev 95:340 — die erste Teilbewegung fällt zu kurz, eine zweite setzt
+    // nach), dessen Führen endet um `kurz` des Wegs vor dem Ziel, die Hand weicht um `nach` davon zurück und führt in der halben
+    // Zeit neu ins Ziel — zwei Gipfel je Zug statt einem, und ein Zögern, das ein Bild trägt.
+    function leibZugWert(v, A, nach) {
+        if (!(v >= 0)) return 0;
+        var Z = A.zug,
+            a = A.ziel[0],
+            b = A.ziel[1],
+            G = LEIB_SATZ.koennen,
+            q;
+        if (v < Z[0]) return a * (q = v / Z[0]) * q * (3 - 2 * q);
+        v -= Z[0];
+        var f = Z[1];
+        if (nach) {
+            var m = a + (b - a) * (1 - G.kurz),
+                r = m - (b - a) * G.kurz * G.nach;
+            if (v < f) return a + (m - a) * (q = v / f) * q;
+            if ((v -= f) < f / 2) return m + (r - m) * (q = (2 * v) / f) * q * (3 - 2 * q);
+            if ((v -= f / 2) < f / 2) return r + (b - r) * (q = (2 * v) / f) * q;
+            v -= f / 2;
+        } else {
+            if (v < f) return a + (b - a) * (q = v / f) * q;
+            v -= f;
+        }
+        if (v < Z[2]) return b;
+        v -= Z[2];
+        return v < Z[3] ? b * (1 - (q = v / Z[3]) * q * (3 - 2 * q)) : 0;
     }
     function leibStandAtem(mp, mref) {
         var f = mp && mref && Number.isFinite(mp.freq) && mref.freq > 0 ? mp.freq / mref.freq : 1;
@@ -9967,9 +10028,15 @@
                 if (AT.seite != null && si !== AT.seite) continue; // (kunst-am-leib 3) das Tun EINER Hand
                 var arm = si ? r.armR : r.armL,
                     hb = leibTunWert(t, si, AT) * (1 - w);
+                // (kunst-am-leib 4) die Hand am Griff (`griff`): der Unterarm aus der Mittelstellung der Ruhe zurück gedreht (der Daumen
+                // oben, die Schwung-Ebene längs des Leibs), das Handgelenk zur Kleinfinger-Seite — der Kopf des Werkzeugs liegt im
+                // Aufschlag vorn auf dem Werk
+                if (arm && AT.griff) (add(arm.elbow, "y", (si ? -1 : 1) * AT.griff[0] * (1 - w)), add(arm.wrist, "x", AT.griff[1] * (1 - w)));
                 if (!hb || !arm) continue;
                 add(arm.shoulder, "x", -AT.schulter * hb);
                 add(arm.elbow, "x", -AT.ellbogen * hb);
+                // (kunst-am-leib 4) das Handgelenk des Zugs: der Hammer holt zur Daumenseite aus und schlägt zurück (`hand`)
+                if (AT.hand) add(arm.wrist, "x", AT.hand * hb);
             }
         if (r.hips) {
             if (r._baseHipY == null) r._baseHipY = r.hips.position.y;
@@ -12609,6 +12676,8 @@
         leibStandBein: leibStandBein,
         leibStandBlick: leibStandBlick,
         leibStandTun: leibStandTun,
+        leibAktWerkzeug: leibAktWerkzeug,
+        leibZugWert: leibZugWert,
         leibTunWert: leibTunWert,
         leibGeste: leibGeste,
         leibStandAtem: leibStandAtem,

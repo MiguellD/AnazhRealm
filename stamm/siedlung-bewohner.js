@@ -1819,13 +1819,30 @@ class AnazhRealm_siedlung_bewohner {
     // an die rechte Hand; ohne Leib trägt er es im Zustand (`b.werkzeug`), sein Leib zeigt es, sobald er ihn trägt. DIE WACHE TRÄGT
     // IHRE WAFFE (mensch.macht.krieg#1, bewohner-satz): wer kein Werkzeug der Kette hält, dem hängt dieselbe Hand die Waffe seines
     // Lebenslaufs an (`b.waffe`: die Waffe der Epoche, nur die Wache) — die Klinge der Schmiede, derselbe Bau wie die des Spielers.
+    // DAS WERKZEUG SEINES WERKS (kunst-am-leib 4, mensch.sport.kunst#1): wer weder ein Werkzeug der Kette noch eine Waffe hält und
+    // ein Werk übt (`uebung.haupt`), dem hängt dieselbe Hand die Gattung an, die der Zug seiner Kunst führt (koerper
+    // `leibAktWerkzeug`) — sichtbar, solange er im Zug steht (`_animateHuman`); reicht ihm die Kette ihr Werkzeug, tritt es an
+    // dessen Stelle.
     _stoffstromHand(b) {
         const g = b && b.leib;
-        const art = b.werkzeug || b.waffe;
-        if (!art || !g || !g.userData.rig || g.userData.werkzeugMesh) return;
+        const werk =
+            !b.werkzeug && !b.waffe && b.uebung && b.uebung.haupt
+                ? window.__koerperCore.leibAktWerkzeug("arbeit")
+                : null;
+        const art = b.werkzeug || b.waffe || werk;
+        if (!art || !g || !g.userData.rig) return;
+        const alt = g.userData.werkzeugMesh;
+        if (alt && (werk || !alt.userData.kunstWerkzeug)) return;
+        if (alt) {
+            if (alt.parent) alt.parent.remove(alt);
+            this._disposeSoulGroup(alt);
+            g.userData.werkzeugMesh = null;
+        }
         const bp = this._stoffstromBauplan(art);
         if (!bp) return;
-        g.userData.werkzeugMesh = this._geraetInHand(g, bp, "right") || null;
+        const m = this._geraetInHand(g, bp, "right") || null;
+        if (m && werk) m.userData.kunstWerkzeug = werk;
+        g.userData.werkzeugMesh = m;
     }
 
     // der Bauplan des Werkzeugs der Kette in der Welt: die Gattung der Schmiede trägt den Präfix ihrer Domäne (die Waffen- und
