@@ -343,7 +343,7 @@ async function lebenBuehnen() {
                 for (const g in b) Object.assign(b[g], { geburt: 1, tod: 0 });
                 return b;
             });
-        let halb = false;
+        let [halb, saatNun] = [false, 0];
         decke("worldFieldAt", (wfa) => (x, z) => {
             const f = wfa.call(r, x, z);
             return halb ? Object.assign({}, f, { lebendig: f.lebendig / 2 }) : f;
@@ -353,25 +353,33 @@ async function lebenBuehnen() {
             const w = alt.call(r, kg);
             return halb ? Object.assign({}, w, { feld: Object.assign({}, w.feld, { ha: w.feld.ha / 2 }) }) : w;
         });
-        const tod = { n: 0, trauer: 0, journal: 0, bestand: 0, leicht: 0, pLeicht: 0, kg: 0, kgSoll: 0 };
+        const tod = { n: 0, trauer: 0, journal: 0, bestand: 0, leicht: 0, pLeicht: 0, vLeicht: 0, kg: 0, kgSoll: 0, kgVar: 0 };
+        const gezogen = new Set(); // je Zug EINMAL: Saat, Nahrung, Takt und Opfer (die Szenarien ohneWolf und kappeHalb fahren dieselben Tiere)
         // DAS OPFER DES HUNGERS im Verzeichnis der Altlast (leben-erbe): wem die Reserve zuerst ausgeht — gezogen mit dem Risiko
         // 1/fastenRang seiner Masse unter den Freien seiner Gattung in seiner Region; gemessen gegen die Erwartung dieses Zugs je
         // Wahl (wie oft das Leichteste, welche Masse). Bis leben-erbe nahm der Hunger das Älteste, bis zur Heilung von leben-erbe
-        // immer genau das Leichteste (eine Auslese unendlicher Schärfe: ohne Wölfe lief die Größe davon).
+        // immer genau das Leichteste (eine Auslese unendlicher Schärfe: ohne Wölfe lief die Größe davon). Gemessen wird als z über die
+        // Streuung des Zugs (wie beim Riss), je Zug einmal: bis lebenszyklus#2 urteilte ein festes Band (±5 % der Masse, ±10 % des
+        // Leichtesten) über doppelt gezählte Züge — die Kälber der Setzzeit streuen die Masse, das Band stand bei 2σ (Kopf 2: −0,080
+        // bei σ 2,6 %, z −3,13 über die Doppel)
         const LK = A._lebenKern();
         decke("_bestandStirbt", (alt) => (R, t, ursache, ...rest) => {
-            const kand = ursache === "hunger" ? r._bestandFreie(R).filter((o) => o.g === t.g) : [];
+            const zug = `${saatNun}|${halb}|${R.t}|${t.id}`;
+            const kand = ursache === "hunger" && !gezogen.has(zug) && gezogen.add(zug) ? r._bestandFreie(R).filter((o) => o.g === t.g) : []; // prettier-ignore
             if (kand.length > 1) {
                 const m = kand.map((o) => r._bestandKg(o));
                 const w = m.map((x) => 1 / LK.fastenRang(x));
                 const W = w.reduce(addiere, 0);
                 const il = m.indexOf(Math.min(...m));
+                const [pl, eM] = [w[il] / W, m.reduce((q, x, i) => q + (x * w[i]) / W, 0)];
                 Object.assign(tod, {
                     bestand: tod.bestand + 1,
                     leicht: tod.leicht + (kand[il] === t),
-                    pLeicht: tod.pLeicht + w[il] / W,
+                    pLeicht: tod.pLeicht + pl,
+                    vLeicht: tod.vLeicht + pl * (1 - pl),
                     kg: tod.kg + r._bestandKg(t),
-                    kgSoll: tod.kgSoll + m.reduce((q, x, i) => q + (x * w[i]) / W, 0),
+                    kgSoll: tod.kgSoll + eM,
+                    kgVar: tod.kgVar + m.reduce((q, x, i) => q + ((x - eM) ** 2 * w[i]) / W, 0),
                 });
             }
             return alt.call(r, R, t, ursache, ...rest);
@@ -397,7 +405,7 @@ async function lebenBuehnen() {
             [s._creatureNetSeq, s.faunaLifecycle] = [1e4 * saat, { lastTick: 0 }];
             r._weltUhrNeu(0); // je Saat eine neue Welt-Uhr: bestellt bei der Welt (nur die Geburt stellt sie zurück)
             [s.lifeField, s.faunaBestand] = [];
-            halb = !!mitHalb;
+            [halb, saatNun] = [!!mitHalb, saat];
             const [n, ms, msGau, nah] = [[], [], [], r._bestandNah()];
             // leer gelesen AN DER UHR 0 (seit w27-tiere-sicht beginnt eine junge Region eine Stunde davor)
             for (const k of nah) r._bestandRegion(k, false).t = 0;
@@ -479,6 +487,9 @@ async function lebenBuehnen() {
         if (taeter === "bestand-kappe") decke("_creatureNaturalBirth", (alt) => (...a) => (s.creatures.length < s.maxCreatures ? alt.apply(r, a) : [])); // prettier-ignore
         // der Täter der Dichte (tiere.K5): das Revier auf dem Land von vor w27-tiere-sicht (Kachel 354 m)
         if (taeter === "bestand-duenn") decke("_bestandSeite", () => () => 354);
+        // der Täter des Hungers (bis zur Heilung von leben-erbe): er nimmt immer genau das Leichteste seiner Gattung
+        if (taeter === "hunger-leichtest")
+            decke("_bestandHungerOpfer", () => (tiere, g) => tiere.filter((t) => t.g === g).reduce((a, t) => (!a || r._bestandKg(t) < r._bestandKg(a) ? t : a), null)); // prettier-ignore
         // der Täter der jungen Welt: die Region beginnt ohne ihre Stunde (bis w27-tiere-sicht frühestens an der Welt-Uhr 0)
         if (taeter === "bestand-jung")
             aufraeumen.push(leihe(A, { BESTAND_REGION: { ...A.BESTAND_REGION, aufholS: 0 } }));
@@ -3188,14 +3199,15 @@ function lebenUrteil(name, z, soll) {
         );
         const T = z.hungertod;
         const [leichtRel, kgRel] = [T.leicht / Math.max(1e-9, T.pLeicht) - 1, T.kg / Math.max(1e-9, T.kgSoll) - 1];
+        const [leichtZ, kgZ] = [(T.leicht - T.pLeicht) / Math.sqrt(Math.max(1e-9, T.vLeicht)), (T.kg - T.kgSoll) / Math.sqrt(Math.max(1e-9, T.kgVar))]; // prettier-ignore
         soll(
             T.n >= 1 &&
                 T.trauer === T.n &&
                 T.journal === T.n &&
                 T.bestand >= 30 &&
-                Math.abs(leichtRel) <= 0.1 &&
-                Math.abs(kgRel) <= 0.05,
-            `der Hungertod nimmt nicht, wem die Reserve zuerst ausgeht (Risiko 1/fastenRang), trauert nicht oder schreibt kein Journal: ${T.bestand} Wahlen im Bestand (Soll ≥ 30), das Leichteste ${T.leicht}-mal gegen ${Math.round(T.pLeicht)} erwartet (${leichtRel.toFixed(3)}, Soll |·| ≤ 0,1), Masse ${kgRel.toFixed(3)} gegen die Erwartung (Soll |·| ≤ 0,05); gezeichnet ${T.n}, ${T.trauer} betrauert, ${T.journal} im Journal`
+                Math.abs(leichtZ) <= 3 &&
+                Math.abs(kgZ) <= 3,
+            `der Hungertod nimmt nicht, wem die Reserve zuerst ausgeht (Risiko 1/fastenRang), trauert nicht oder schreibt kein Journal: ${T.bestand} Wahlen im Bestand (Soll ≥ 30), das Leichteste ${T.leicht}-mal gegen ${Math.round(T.pLeicht)} erwartet (${leichtRel.toFixed(3)}, z ${leichtZ.toFixed(2)}), Masse ${kgRel.toFixed(3)} gegen die Erwartung (z ${kgZ.toFixed(2)}; Soll je |z| ≤ 3); gezeichnet ${T.n}, ${T.trauer} betrauert, ${T.journal} im Journal`
         );
         // AUSBRUCH UND AUSSTERBEN über der Rausch-Grenze (erbe-geburt): je Saat urteilt das Band [⅓×, 3×] nur über einen Bestand
         // ab 4 Köpfen; darunter ist das Verhältnis der Zufall weniger Leben (1,61 → 0,2 Bären ist ein Bär, der starb — an main
@@ -3476,6 +3488,7 @@ module.exports = {
             ["bestand-fern", /fern lebt keine Zahl/],
             ["bestand-duenn", /der Bestand ist dünn/],
             ["bestand-jung", /die junge Welt ist leer/],
+            ["hunger-leichtest", /der Hungertod nimmt nicht, wem die Reserve zuerst ausgeht/],
         ],
         folgen: [
             ["folgen", /das gebundene Tier folgt nicht/],
