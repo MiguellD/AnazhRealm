@@ -600,6 +600,7 @@ st_lauf() { # $1 = Mutante (leer = echt); druckt je Fall „OK <fall> …“ ode
     offen-nur-rot) sed 's|^    const urteilAnders = .*$|    const urteilAnders = (s) => !!ma \&\& urteil(ma, s) === "ROT";|' "$RUNDE_CJS" >"$X/runde-alt.cjs" ;; # die Regel bis 23.11.: GRÜN wird nachgemessen
     offen-ungemessen) sed 's|^    const urteilAnders = .*$|    const urteilAnders = (s) => !!(((ma \|\| {}).je \|\| {})[s] \|\| ((ma \|\| {}).ungemessen \|\| {})[s]);|' "$RUNDE_CJS" >"$X/runde-alt.cjs" ;; # jeder Eintrag überspringt, auch UNGEMESSEN
     reihe-gtx) sed 's|^        const um = ids.slice().reverse();$|        const um = ids.slice();|' "$RUNDE_CJS" >"$X/runde-alt.cjs" ;; # die Liste in der Reihe der GTX
+    fremd-ueber) sed 's|^    const eigenGeaendert = .*$|    const eigenGeaendert = (rel, b) => !!b \&\& b !== blobAm(rel);|' "$RUNDE_CJS" >"$X/runde-alt.cjs" ;; # die Regel bis 29.11.: jede Abweichung vom Ursprung ist „ungepusht“
     esac
     if [ -f "$X/runde-alt.cjs" ]; then
         cmp -s "$X/runde-alt.cjs" "$RUNDE_CJS" && { echo "FEHL ${1}: die Mutante griff nicht (sed fand die Zeile nicht) — sie bleibt GRÜN"; command rm -rf "$X"; return; }
@@ -1061,17 +1062,39 @@ STUMMEL
         echo "OK u  Rettung in einem Zug: ungepusht $u0 in $tu1 ms, push-pfade - brachte $u0 Pfade in $tu2 ms nach origin (Deckel je 60 s), danach 0"
     else echo "ROT u  Rettung: ungepusht vorher ${u0:-?} (Soll ≥ 2 400) in $tu1 ms, push-pfade $tu2 ms (Deckel 60 000), danach $u1 (Soll 0), am Ursprung $nu — $(tail -n 1 "$X/u.out" | cut -c1-100)"; fi
     fi
+    if nur f; then
+    # f — DIE FREMDE FASSUNG BLEIBT STEHEN (Flacker 29.11.: groesse#1, huelle#1, ausdruck#1 am e80f9c5d wechselten 12-mal zwischen der
+    # Hand-Buchung 0782bd2c und der alten Akte, je „Messungen eines gescheiterten Pushs“ — `*` hielt jede Abweichung vom Ursprung für
+    # eine eigene Messung, baum_frisch setzte den Baum auf den Ursprung VOR dem eigenen Push). Der Baum misst ALT und pusht, eine Hand
+    # bucht GUT darüber, der Baum steht danach auf dem Stand VOR der Hand (wie reset an den alten Fetch): ungepusht = 0, `*` unverändert,
+    # der Ursprung trägt GUT; eine neue Messung des Geräts geht weiter mit
+    local FB=$X/f.git FP=$X/f/pm FH=$X/f/hand FA=vision/richter/w.f.1.aaaaaaaa-radeon.json FN=vision/richter/w.g.1.aaaaaaaa-radeon.json f0 f1 f2 f3 fb
+    local GA="-c user.name=t -c user.email=t@t"
+    git init -q --bare "$FB" && git clone -q "$FB" "$FH" 2>/dev/null && git -C "$FH" checkout -q -b punkte-maschine &&
+        mkdir -p "$FH/vision/richter" && echo '{"bild_p95_ms":108.76}' >"$FH/$FA" && git -C "$FH" add -A && git $GA -C "$FH" commit -qm alt && git -C "$FH" push -q origin punkte-maschine &&
+        git clone -q -c core.autocrlf=false -b punkte-maschine "$FB" "$FP" && # der Mess-Baum wie an der Radeon: Bytes wie im Blob
+        git -C "$FH" checkout -q punkte-maschine && echo '{"bild_p95_ms":33.36}' >"$FH/$FA" && git $GA -C "$FH" commit -qam hand && git -C "$FH" push -q origin punkte-maschine
+    f0=$(node "$RUNDE_CJS" ungepusht "$FP" punkte-maschine radeon "$X/f.seit" 2>/dev/null | cut -d' ' -f1)
+    f1=$(node "$RUNDE_CJS" push-pfade "$FP" punkte-maschine radeon "*" "fremd im Selbsttest" 2>&1 | tail -n 1)
+    fb=$(git -C "$FB" show "punkte-maschine:$FA" 2>/dev/null)
+    echo '{"bild_p95_ms":31.0}' >"$FP/$FN"
+    f2=$(node "$RUNDE_CJS" push-pfade "$FP" punkte-maschine radeon "*" "neu im Selbsttest" 2>&1 | tail -n 1)
+    f3=$(git -C "$FB" show "punkte-maschine:$FN" 2>/dev/null)
+    if [ "$f0" = 0 ] && [ "$fb" = '{"bild_p95_ms":33.36}' ] && [ "$f3" = '{"bild_p95_ms":31.0}' ] && [ "$(git -C "$FB" show "punkte-maschine:$FA" 2>/dev/null)" = '{"bild_p95_ms":33.36}' ]; then
+        echo "OK f  die fremde Fassung bleibt: ungepusht 0, „*“ ${f1:0:40}, der Ursprung trägt die Hand-Buchung; die neue Messung ging mit (${f2:0:40})"
+    else echo "ROT f  push-pfade „*“ schreibt eine fremde Fassung über: ungepusht ${f0:-?} (Soll 0), „*“ ${f1:0:60}, am Ursprung $fb (Soll 33.36), neue Messung ${f3:-fehlt} — Täter runde.cjs eigenGeaendert"; fi
+    fi
     nur -
     command rm -rf "$X"
 }
 selbsttest() {
     local echt m r rot=0 mz=0 mr=0 O
     O=$(mktemp -d)
-    local MUT=${ST_MUTANTEN-"von-vorn rest warter pid reihe ziel bild still-push pushe-still referenz-rechner liste-als-argument offen-blind offen-nur-rot offen-ungemessen reihe-gtx altes-gesetz warte lauf-fremd warter-ohne-baum zeilen"} # ST_MUTANTEN="" fährt nur die Fälle (die Mutanten getrennt, wenn der Zug wenig Zeit lässt)
+    local MUT=${ST_MUTANTEN-"von-vorn rest warter pid reihe ziel bild still-push pushe-still referenz-rechner liste-als-argument offen-blind offen-nur-rot offen-ungemessen reihe-gtx altes-gesetz warte lauf-fremd warter-ohne-baum zeilen fremd-ueber"} # ST_MUTANTEN="" fährt nur die Fälle (die Mutanten getrennt, wenn der Zug wenig Zeit lässt)
     # DIE FANG-TAFEL (22.11., wie landung-dienst.sh): jede Mutante fährt nur den Fall, an dem sie fällt — ST_NUR wählt die Fälle von
     # echt; ST_ECHT=0 fährt nur die Mutanten. Höchstens VIER Sandkästen zugleich (Koordinator 22.11. 09:11: 14 nebeneinander verstopften
     # den Laptop 2 h 13 min) — die Mutanten in Gruppen per ST_MUTANTEN
-    local FANG="von-vorn:a rest:a3 warter:b pid:c reihe:d ziel:z bild:r still-push:p pushe-still:p referenz-rechner:p,q liste-als-argument:t offen-blind:o,g offen-nur-rot:o,g offen-ungemessen:o,g reihe-gtx:g altes-gesetz:g warte:g1 lauf-fremd:h warter-ohne-baum:h zeilen:k"
+    local FANG="von-vorn:a rest:a3 warter:b pid:c reihe:d ziel:z bild:r still-push:p pushe-still:p referenz-rechner:p,q liste-als-argument:t offen-blind:o,g offen-nur-rot:o,g offen-ungemessen:o,g reihe-gtx:g altes-gesetz:g warte:g1 lauf-fremd:h warter-ohne-baum:h zeilen:k fremd-ueber:f"
     fang() { local p; for p in $FANG; do [ "${p%%:*}" = "$1" ] && { echo "${p#*:}"; return; }; done; }
     if [ "${ST_ECHT:-1}" = 0 ]; then : >"$O/echt"; else (st_lauf "" >"$O/echt" 2>&1) & fi
     for m in $MUT; do (ST_NUR=${ST_NUR:-$(fang "$m")}; st_lauf "$m" >"$O/$m" 2>&1) & done
@@ -1080,7 +1103,7 @@ selbsttest() {
     [ -n "$echt" ] && echo "$echt" | sed 's/^/  /'
     echt=$(echo "$echt" | grep -v "^ZEIT")
     echo "$echt" | grep -q "^ROT" && rot=1
-    [ -n "$ST_NUR" ] || [ "${ST_ECHT:-1}" = 0 ] || [ "$(echo "$echt" | grep -c "^OK")" = 19 ] || rot=1
+    [ -n "$ST_NUR" ] || [ "${ST_ECHT:-1}" = 0 ] || [ "$(echo "$echt" | grep -c "^OK")" = 20 ] || rot=1
     for m in $MUT; do
         mz=$((mz + 1))
         r=$(grep "^ROT" "$O/$m" | cut -c1-160)
@@ -1088,7 +1111,7 @@ selbsttest() {
         if [ -n "$r" ]; then mr=$((mr + 1)); echo "  Mutante „$m“ ROT an: $(echo "$r" | cut -c5-110 | tr '\n' '|' | sed 's/|$//;s/|/ · /g') $zt"; else echo "  Mutante „$m“ bleibt GRÜN $zt"; fi
     done
     rm -rf "$O"
-    local nf="19 Fälle grün"
+    local nf="20 Fälle grün"
     [ -n "$ST_NUR" ] && nf="die Fälle $ST_NUR grün"
     [ "${ST_ECHT:-1}" = 0 ] && nf="ohne echt"
     if [ $rot = 0 ] && [ $mr = $mz ]; then echo "radeon-dienst SELBSTTEST GRÜN: $nf, $mr/$mz Mutanten ROT"; return 0; fi

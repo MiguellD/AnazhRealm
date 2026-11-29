@@ -732,13 +732,24 @@ if (was === "lies") {
     const amUrsprung = new Map();
     for (const z of git(["ls-tree", "-r", ref, "--", MDIR, "vision/richter"]).split("\n")) { const m = z.match(/^\d+ blob ([0-9a-f]{40})\t(.+)$/); if (m) amUrsprung.set(m[2], m[1]); }
     const blobAm = (rel) => amUrsprung.get(rel) || "";
+    // EIGEN GEÄNDERT heißt: abweichend von der BASIS des Baums, nie bloß vom Ursprung (Flacker 29.11.: radeon-dienst baum_frisch
+    // setzte den Baum per reset auf den VOR dem eigenen Push geholten Ursprung; „*“ schrieb danach dessen Fassung zurück, je Runde im
+    // Wechsel — groesse#1 p95 33,36 ↔ 108,76 ms in 12 Commits 08:36–11:01, Karte 2 167 ↔ 164; der Auslöser 08:36:59 schrieb die
+    // Hand-Buchung 0782bd2c über). Die Basis = merge-base(HEAD, Ursprung): was der Baum zuletzt vom Ursprung sah, plus eigene Commits;
+    // eine Datei, die dort schon so lag, ist keine Messung des Geräts — eine jüngere fremde Fassung am Ursprung bleibt stehen.
+    // Ohne gemeinsame Basis (frischer Baum, HEAD ungeboren) hat der Baum nichts vom Ursprung gesehen: jede Datei ist eigen.
+    const anBasis = new Map();
+    let basisSha = "";
+    try { basisSha = git(["merge-base", "HEAD", ref]); } catch { basisSha = ""; }
+    if (basisSha) for (const z of git(["ls-tree", "-r", basisSha, "--", MDIR, "vision/richter"]).split("\n")) { const m = z.match(/^\d+ blob ([0-9a-f]{40})\t(.+)$/); if (m) anBasis.set(m[2], m[1]); }
+    const eigenGeaendert = (rel, b) => !!b && b !== blobAm(rel) && b !== (anBasis.get(rel) || "");
     const hashe = (rels, schreiben) => (rels.length ? git(["hash-object", "--no-filters", ...(schreiben ? ["-w"] : []), "--stdin-paths"], { input: rels.map((rel) => path.join(baum, rel)).join("\n") + "\n" }).split(/\r?\n/) : []);
     if (was === "ungepusht") {
         const nur = (rel) => eigen(rel, "-") && !/\/roh\//.test(rel) && !/referenz-/.test(rel); // die Messungen selbst: Mess-Dateien und Akten
         // nur Messungen der letzten 48 h: eine Datei, die seit Tagen ungepusht liegt (n0611-pm trägt messung/0ab95ff4-gtx.json vom 10.11.,
         // am WIP-Kopf eines Zweigs, 0 Urteile), ist kein stiller Push von heute — sie zählt nicht und wird nicht einmal gehasht
         const alt = Date.now() - 48 * 3600e3, kand = liste.filter((rel) => nur(rel)), jung = kand.filter((rel) => fs.statSync(path.join(baum, rel)).mtimeMs > alt);
-        const b = hashe(jung, false), ab = jung.filter((rel, i) => b[i] !== blobAm(rel));
+        const b = hashe(jung, false), ab = jung.filter((rel, i) => eigenGeaendert(rel, b[i]));
         if (kand.length > jung.length) process.stderr.write("eigene Mess-Dateien älter als 48 h (nicht geprüft): " + (kand.length - jung.length) + "\n");
         if (ab.length) process.stderr.write("ungepusht: " + ab.slice(0, 20).join(" ") + (ab.length > 20 ? " …" : "") + "\n");
         const n = ab.length, sd = arg[3];
@@ -765,7 +776,7 @@ if (was === "lies") {
             const basis = git(["rev-parse", ref]);
             fs.rmSync(IDX, { force: true });
             git(["read-tree", basis], { env });
-            const neu = mein.map((rel, i) => [rel, blobs[i]]).filter(([rel, b]) => b && b !== blobAm(rel));
+            const neu = mein.map((rel, i) => [rel, blobs[i]]).filter(([rel, b]) => eigenGeaendert(rel, b));
             const n = neu.length;
             if (n) git(["update-index", "--index-info"], { env, input: neu.map(([rel, b]) => "100644 blob " + b + "\t" + rel).join("\n") + "\n" });
             if (!n) { fs.rmSync(IDX, { force: true }); console.log("unverändert (" + mein.length + " eigene Pfade wie am Ursprung)"); process.exit(0); }
