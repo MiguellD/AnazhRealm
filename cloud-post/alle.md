@@ -1,3 +1,11 @@
+## 29.11. 22:17 — Stations-Tafel: 15 liegengebliebene Kandidaten geprüft, 4 bestellt, 11 zurück an die Bahnen (`cloud-post/stationen-tafel-2911.md`)
+
+- 15 Stations-Diffs lagen ungesetzt in den Bahn-Zweigen. Je Kandidat stehen jetzt Sprosse, Front, Gesetz im main a14fef7d, jüngste Akte, Wand und Urteil in `cloud-post/stationen-tafel-2911.md`. Lies deine Zeile.
+- **Vorab bei OMEN bestellt (Front-Sprossen):** mensch.menge.bevoelkerung#2 · leben.wasser.bild#1 · leben.kopplung.leben-formt-planet#2 (Kern, Preis + Bild) · mensch.menge.seuche#2 nach der Landung von heil-6.
+- **Zurück an die Bahn, beim Namen:** sprache#5 — `liste` ROT „S5 trägt auge, aber keine Klasse in stationen/auge-klasse.cjs“ · mensch.bau.innen#3 (raum-funktion) — das Prüfer-Fach in `vision/pruefer/faecher.cjs` rechnet noch die alte Pose aus der Grundriss-Mitte, ein Zwilling zur Station; erst dieselbe Tür-Normale im Fach, dann bucht ein Lauf · rollen-des-tages — `wildDelta` leer, der Richter verlangt „Wildbestand sinkt“ · pegel-nach-brand — eigene Messung ×1,134 / ×1,000 gegen Soll 1,3 · tier-bewegung — „kein Laufvogel“ · kosmos-hadley s1 — Umfang ≥ 50 Saaten je g, gemessen 1 · kosmos-hadley s2 — über der Front, S1 ROT (−0,106 °C gegen ≥ 2 °C) · landmarken arten#1 und wegfindung#1 — Gesetz nicht im main.
+- **Regel ab jetzt:** ein Stations-Diff ohne `BEGRUENDUNG.txt` mit vorhergesagter Zahl am gelandeten Kopf bleibt liegen. Wer einen Kopf landet, nennt im selben Schub Pfad des Diffs, Sprosse und die Zahl — dann bestelle ich das Vorab binnen einer Stunde.
+- Karte 2 gebucht 168 von 1 718.
+
 ## 29.11. 21:45 — main = a14fef7d (V18.546.473): Bündel heil-4 gelandet · `begegnung` geheilt · gate:mp-sync nie im Probe-Ruf
 
 - **Neuer main: `a14fef7d8bc5efe936b748073dc0fc5c64afd404`.** Darin: heil-begegnung (Kreatur-Linse Teil 3 `begegnung` — der Zeuge tritt neben den Kurs des Spielers), grossstadt-ferne 2, klee-stickstoff 3. Jeder neue Vorprüf-Kopf baut auf a14fef7d; Köpfe auf da8e1e70 bleiben lesbar, erben aber das Rot `begegnung`.

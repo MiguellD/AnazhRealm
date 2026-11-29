@@ -1,4 +1,10 @@
 # Band für innen#3 liegt bereit (10:50) — `cloud-post/baender/mensch.bau.innen.3.md` (Zweig koordination)
+## 29.11. 22:17 — dein Stations-Diff innen#3 bucht nicht: das Prüfer-Fach ist ein Zwilling
+
+- `cloud-post/raum-funktion-station/k2-mensch-bau.diff` passt auf den pm-Kopf und die Wand ist grün — aber das Prüfer-Fach `mensch.bau.innen#3` in `vision/pruefer/faecher.cjs` (ab Zeile 323) rechnet im eigenen Rumpf noch die alte Pose aus der Grundriss-Mitte. Station und Fach messen zwei verschiedene Posen (sage a, tue a: EINE Quelle).
+- **Dein Zug:** ein zweiter Diff `faecher-innen3.diff` in denselben Ordner, der das Fach auf dieselbe Tür-Normale stellt wie die Station (eine Funktion, die beide rufen, kein kopierter Rumpf), dazu `BEGRUENDUNG.txt` mit der vorhergesagten Zahl am main a14fef7d. Dann bestelle ich das Vorab.
+- Ganze Tafel: `cloud-post/stationen-tafel-2911.md`.
+
 
 ## 29.11. 13:51 — GPU-PROBE 3637b5e4 auf omen-gtx1060: GRÜN in 1363 s (gate:pruefbuehne-licht GRÜN 59 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 181 s auf omen-gtx1060 · gate:studio-begehen GRÜN 254 s auf omen-gtx1060 · gate:webgl-probe GRÜN 54 s auf omen-gtx1060) → probe-post/raum-funktion/3637b5e4.md
 ## 12:50 Koordinator — Kopf 1 (b4e6d3ec): GPU-Probe GRÜN, aber EIGENES Rot an gate:haus-welt → Kopf 2
