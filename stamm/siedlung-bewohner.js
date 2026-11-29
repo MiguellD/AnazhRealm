@@ -3248,7 +3248,22 @@ class AnazhRealm_siedlung_bewohner {
         for (const x of S.liste)
             for (const q of AnazhRealm.BEWOHNER.staende.map((k) => x.orte[k]))
                 if (q && !gesehen.has(q) && !belegt.has(q) && Math.hypot(q.x - o.x, q.z - o.z) >= R) { gesehen.add(q); fort.push([Math.hypot(q.x - p.x, q.z - p.z), q]); } // prettier-ignore
-        let [, ort] = fort.sort((a, c) => a[0] - c[0]).find(([, q]) => fern(this._bewohnerStrecke(S, { ...p }, q, 0, 0, true, b))) || []; // prettier-ignore
+        // DER ERSTE SCHRITT IST JEDEM WEG ÜBER DAS NETZ GLEICH (flucht-anschluss): jenseits der Geraden (`direktM`) beginnt jede
+        // Strecke vom Zeugen (`v`, EIN Ort für alle) an seinem Ort am Netz (`_bewohnerAmNetz`: Anschluss oder Ausweg) — liegt der
+        // neben der Fahrbahn (die Strecke streicht ihn nie) und führt schon dieser Schritt näher an die Tat, trägt keiner der
+        // fernen Orte (`netzFern` falsch): die Strecke fragt nur, wo die Gerade tragen kann. Dasselbe Urteil — bis hier ging die
+        // Flucht ihre Orte nah zuerst Strecke um Strecke durch (an stadt-voll 666 Strecken, 103 396 Proben der Fahrbahn je Takt).
+        const v = { ...p };
+        let netzFern = null;
+        const fragen = (q) => {
+            if (Math.hypot(q.x - v.x, q.z - v.z) < AnazhRealm.BEWOHNER.direktM) return true;
+            if (netzFern === null) {
+                const N = this._bewohnerNetz(S), A = this._bewohnerAmNetz(N, v, true), f = A.aus || (A.k >= 0 ? N.knoten[A.k] : null); // prettier-ignore
+                netzFern = !!f && ((S.verkehr && this._verkehrAufSpur(S, f.x, f.z, 0)) || fern([f]));
+            }
+            return netzFern;
+        };
+        let [, ort] = fort.sort((a, c) => a[0] - c[0]).find(([, q]) => fragen(q) && fern(this._bewohnerStrecke(S, v, q, 0, 0, true, b))) || []; // prettier-ignore
         for (const w of ort ? [] : [0, 0.5, -0.5, 1, -1]) {
             const [c, n, d] = [Math.cos(w), Math.sin(w), Math.sqrt(d2 + 1e-6) || 1], [vx, vz] = [((p.x - o.x) * c - (p.z - o.z) * n) / d, ((p.x - o.x) * n + (p.z - o.z) * c) / d]; // prettier-ignore
             const q = { x: o.x + vx * R, z: o.z + vz * R, blick: Math.atan2(vx, vz) };
@@ -3977,12 +3992,7 @@ class AnazhRealm_siedlung_bewohner {
         }
         // DER AUSWEG (mensch.K3 Staffel 2): erreicht ein Ort keinen Knoten frei (der Baum, der Fels des Wald-Takts kam nach der
         // Liste), geht der Weg über den nächsten freien Punkt bei ihm, der einen erreicht (`_bewohnerAusweg`)
-        let a = this._bewohnerAnschluss(N, von);
-        let e = this._bewohnerAnschluss(N, ziel);
-        const ausA = a < 0 ? this._bewohnerAusweg(N, von, !!this._bewohnerWand(von, von)) : null;
-        const ausE = e < 0 ? this._bewohnerAusweg(N, ziel) : null;
-        if (ausA) a = this._bewohnerAnschluss(N, ausA);
-        if (ausE) e = this._bewohnerAnschluss(N, ausE);
+        const [{ k: a, aus: ausA }, { k: e, aus: ausE }] = [this._bewohnerAmNetz(N, von, true), this._bewohnerAmNetz(N, ziel)];
         // DIE FRAGE MELDET KEINEN BRUCH (`_bewohnerAnschluss`: −1 heißt „kein Knoten frei“, der Rufer liest es): erst ein Ort, der
         // weder einen Anschluss noch einen Ausweg hat, ist ein Bruch — EINE Zeile je Bewohner und Ort (das Buch zählt ihre
         // Wiederkehr, `_bruchMelden`; die Linse bewohner liest sie dort). Bis hier meldete jede Frage, auch die nach einem Punkt im
@@ -5166,23 +5176,26 @@ class AnazhRealm_siedlung_bewohner {
         return a;
     }
 
-    // Der Anschluss ist gemerkt AM NETZ N (`N.anschluss`, je Ort für seinen Punkt und den Stand der Wache, `N.stand`): fällt
-    // das Netz, fällt die Zahl mit ihm (netz-index — bis hier lag sie am Ort, `o._knoten`, und überlebte den Tausch des Plans).
-    // −1: kein Knoten frei. DIE FRAGE MELDET KEINEN BRUCH — ihre Rufer lesen −1 ausdrücklich (`_bewohnerStrecke` mit dem Ausweg,
-    // `_bewohnerAusweg` je Punkt des Rings, `_bewohnerStandPruefen` am Ursprung); den Bruch meldet die Strecke, wo auch kein Ausweg
-    // trägt. Bis hier meldete jede Frage „erreicht keinen Weg frei“, auch wo der Ausweg danach trug.
+    // DER ANSCHLUSS EINES ORTS ans Netz N: der erste der `anschlussN` nächsten Knoten, den o frei erreicht — die Knoten aus dem
+    // EINEN Raster des Grunds (`_bewohnerGrundAn`: `N.grund.raster`, je Siedlung einmal, `_knotenRaster`: dieselben n in
+    // derselben Ordnung wie die Reihe über alle). −1: kein Knoten frei. DIE FRAGE MELDET KEINEN BRUCH — ihre Rufer lesen −1
+    // ausdrücklich (`_bewohnerStrecke` mit dem Ausweg, `_bewohnerAusweg` je Punkt des Rings, `_bewohnerStandPruefen` am Ursprung);
+    // den Bruch meldet die Strecke, wo auch kein Ausweg trägt. Bis flucht-anschluss ordnete jede Frage JEDEN Knoten des Netzes
+    // (map + sort), gemerkt am Objekt des Orts — die Flucht fragt frische Punkte: an stadt-voll 1 327 Fragen je Takt, 366 ms
+    // des Takts (GTX 1060, kollektiv#2 Preis p95 41,63 ms).
     _bewohnerAnschluss(N, o) {
-        const M = N.anschluss || (N.anschluss = new WeakMap());
-        const m = M.get(o);
-        if (m && m.stand === N.stand && m.x === o.x && m.z === o.z) return m.k;
-        const nah = N.knoten
-            .map((q, i) => ({ i, d: (q.x - o.x) ** 2 + (q.z - o.z) ** 2 }))
-            .sort((a, b) => a.d - b.d)
-            .slice(0, AnazhRealm.BEWOHNER.anschlussN);
-        const frei = nah.find((c) => !this._bewohnerWand(o, N.knoten[c.i]));
-        const k = frei ? frei.i : -1;
-        M.set(o, { k, stand: N.stand, x: o.x, z: o.z });
-        return k;
+        const c = this._bewohnerGrundAn(N.grund, o);
+        return c ? c.i : -1;
+    }
+
+    // DER ORT AM NETZ, von dem ein Weg ausgeht: sein Anschluss (`_bewohnerAnschluss`) — erreicht er keinen Knoten frei, der seines
+    // Auswegs (`_bewohnerAusweg`; `ausDerWand`: steht er selbst in einer Hülle, zählt seine Linie nicht). {k, aus}: k −1, wo auch
+    // der Ausweg keinen trägt. Leser: `_bewohnerStrecke` (Anfang und Ziel) und `_bewohnerWeichOrt` (der erste Schritt jedes Wegs).
+    _bewohnerAmNetz(N, o, ausDerWand = false) {
+        const k = this._bewohnerAnschluss(N, o);
+        if (k >= 0) return { k, aus: null };
+        const aus = this._bewohnerAusweg(N, o, ausDerWand && !!this._bewohnerWand(o, o));
+        return { k: aus ? this._bewohnerAnschluss(N, aus) : -1, aus };
     }
 
     // DER AUSWEG eines Orts, der keinen Knoten frei erreicht (`_bewohnerStrecke`): der nächste Punkt im Ring um ihn (bis
