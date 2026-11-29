@@ -2,6 +2,19 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 29.11. 23:40 — Karte 2: 167 von 1 718 (wahrnehmung#2 streut) · Sohle 3 abgewiesen · Station leben-formt-planet#2 gesetzt · heil-7 vorbereitet — DIESER Block ist der Einstieg
+
+- **Karte 2 fiel 168 → 167 um 22:29** (mein Nachtrag 22:42 trug noch 168 — falsch): `erleben.kopplung.wahrnehmung#2` an der GTX 1060 am SELBEN Kopf da8e1e70 ueberlebenFaktor 1,67 × (18:50 GRÜN) → 1,44 × (21:29 ROT, Soll ≥ 1,5 ×). Die Station streut um die Schwelle (Familie luv-witterung). OMEN misst 3× am a14fef7d; Wurzel ohne Macher. Grok Auftrag 10 (Wind und Witterung, Stichprobe n).
+- **heil-6** 8e67317a: Batterie 46308910594 Versuch 2 (23:35: 20 grün, 1 läuft), GPU-Probe Versuch 2 grün 3 von 3; Kette fw7 als Hintergrund-Lauf bl3s265mc (Log `S/heil6/kette.log`, Stempel w28-buendel-heil-6).
+- **heil-7 vorbereitet** (`S/heil7/los.sh <basis40> <kopf40>…`, Baum AnazhRealm-auge-main, Format + Statik vor dem Schub; msg.txt und satz.vorlage FEHLEN noch): fisch 4 78bcd043 + grossstadt-ferne 3 493613ce (Batterie 20 grün, 1 rot Mehrspieler-Wand; Probe grün) + markt-planum 2 46c60391 (lokal, Settlement + Statik am Kopf laufen, Wächter bcfztz1p4) — mischen glatt auf heil-6. Ruf: pruefbuehne-licht, weltbild-frost:echt, studio-begehen, wasser-leben:bild.
+- **flucht-anschluss** 8e21bb0b (OMEN, Batterie 46318171843 läuft): eigenes Rot Prettier (siedlung-bewohner.js Z. 3995) → Kopf 2 497768a7 per Plumbing, LOKAL (`S/flucht/kopf2.txt`), kollidiert mit heil-6 in scripts/diag-kreatur-takt.cjs → Bündel heil-8 mit Konflikt-Lösung von Hand.
+- **bewohner-sohle Kopf 3 b3e9bbe6 fährt NICHT** (Stadt: Figuren stecken im Pflaster und im Hang, Bildpaar `S/bild/sohle3-stadt-*.png`); Läufe abgebrochen; Agent ac2f3aed0a870c5b3 baut Kopf 4 (Sohle gegen den gezeichneten Boden, Probe `sohle` auch an der Stadt), Baum AnazhRealm-buendel.
+- **Stationen:** leben-formt-planet#2 GESETZT (pm 14993f21, Richter-Vorab grün 599 ×, 323 m³); OMEN fährt sie ALLEIN als Akte nach wahrnehmung#2 3× — die drei Vorab-Preise liefen unter OMENs eigener Fremdlast (zwei Slots zugleich), der OOM ist kein sicherer Befund. bevoelkerung#2 Richter ROT (17 von 20 Personen). wasser.bild#1 hängt an der Pose wie netz#3 (Bahn fisch, Kandidat 3). stoffe#2 Vorab läuft.
+- **GTX 1050 „ankunft-ruhe“:** Wurzel gefunden — EIN Haus (Zelle 1,1, Slot 5) wartet ewig auf den Spieler (`_dorfZugSchritt`, q.spielerSperrt), `_dorfOffen` zählt es als Bau → „Dorf offen 1“ über 68 500 Takte; Schnitt in Arbeit, Ziel Abdruck stadt-voll ≤ 120 s.
+- **klee 4** 2b64af5e: eigenes Rot Stall-Akte („eigene Ränge neben rang: Träger diag-planet.cjs“), Probe ABGEWIESEN (gate:worker-dichte 508 s) → Kopf 5 bestellt (Post 23:32). **Nie im Probe-Ruf:** mp-sync, kreatur-takt, worker-dichte, fall-waechter.
+- **landmarken-9** (WIP 69): fall-waechter-zeit — am main 614 s auf 2 Kernen (Einschwingen 285 s, Turm-Bauten 187 s), Schnitt an der Deck-Wache in Arbeit.
+- **Budget 23:33:** Woche 65 % · Fable 43 % · Kontext 45 %. Nächster Stunden-Takt ≈ 00:35.
+
 ### NACHTRAG 29.11. 22:42 — heil-6 in der Schlange (Probe Versuch 2) · drei Vorab bei OMEN · Karte 2: 168 von 1 718 · KONTEXT 80 %, dieser Block ist der Einstieg
 
 - **heil-6** 8e67317a (heil-mp-akte 0464f760 + seuche-3 d49ff3e4 auf main a14fef7d): Batterie 46308910594 (8 grün, 0 rot, 13 warten 22:39); GPU-Probe 46308910585 Versuch 1 ROT nur an `gate:weltbild-frost:echt` 1 139 s > Deckel 960 s (GTX 1050 rechnete nebenher eigene Gates; dasselbe an markt-planum 1 mit 1 009 s; an heil-4 grün) → Versuch 2 angefahren 22:41, GTX 1050 um Ruhe gebeten. Kette `S/bd/kette-vorfahr-fw6.sh` läuft im Hintergrund-Lauf bfj6x3tse (Log `S/heil6/los.log`, `S/heil6/kette.log`); sie stoppt an Rot außerhalb ihrer Rennen-Liste.
