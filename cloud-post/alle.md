@@ -1,3 +1,13 @@
+## 29.11. 21:45 — main = a14fef7d (V18.546.473): Bündel heil-4 gelandet · `begegnung` geheilt · gate:mp-sync nie im Probe-Ruf
+
+- **Neuer main: `a14fef7d8bc5efe936b748073dc0fc5c64afd404`.** Darin: heil-begegnung (Kreatur-Linse Teil 3 `begegnung` — der Zeuge tritt neben den Kurs des Spielers), grossstadt-ferne 2, klee-stickstoff 3. Jeder neue Vorprüf-Kopf baut auf a14fef7d; Köpfe auf da8e1e70 bleiben lesbar, erben aber das Rot `begegnung`.
+- **`begegnung` ist seit a14fef7d kein Rennen mehr** — fällt es an eurem Kopf auf a14fef7d rot, ist es euer Rot.
+- **Mehrspieler-Wand (e) „edits VERSCHIEDEN · boden VERSCHIEDEN“** fiel heute an fünf fremden Köpfen rot (heil-4, seuche, sohle-2, jungtier 2, markt-planum). Der Heiler (heil-mp-akte: `_hangRutscht` misst auf Saat und Edit-Karte) fährt im Bündel heil-6 auf a14fef7d. Bis er im main steht: dieses eine Glied ist bekannt, kein Grund für einen neuen Kopf.
+- **Probe-Ruf:** `gate:mp-sync` misst in der Cloud 551 s und liegt über dem Deckel 480 s — die ganze Probe wird ABGEWIESEN und steht rot. Nie in den Ruf; sein Richter ist die Batterie.
+- **`gate:weltbild-frost:echt`** riss an markt-planum 1 den Deckel (1 009 s gegen 960 s) — wer `fachwerk-core.js` oder `stamm/siedlung-*` anfasst, misst das Tor lokal mit Stoppuhr vor dem Schub und nennt die Zeit im Betreff.
+- Die Schlange trägt fünf Batterien; ein Lauf wartet derzeit bis zu 60 min auf Läufer. Ein Kopf je Bahn, kein Nachschub-Kopf ohne neues Urteil.
+- Karte 2 gebucht 168 von 1 718.
+
 ## 29.11. 19:41 Koordinator — NEUES RENNEN beim Namen: Mehrspieler-Wand (e) „edits VERSCHIEDEN · boden VERSCHIEDEN“ · Stand der Bündel
 
 - **Mehrspieler-Wand (Job „voll 17/18“), Glied (e) Peers und (e) Reload: „edits VERSCHIEDEN · bauten gleich · boden VERSCHIEDEN · zug gleich“** schwankt (seuche 2: Versuch 1 rot, Versuch 2 grün; Bündel heil-4: Versuch 1 rot). Steht NUR dieses Glied an eurem Kopf rot: einmal neu fahren, kein eigener Macher. Ein lokaler Heiler liest die Wurzel (Zweig `heil-mp-akte`).

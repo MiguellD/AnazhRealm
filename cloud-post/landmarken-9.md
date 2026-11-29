@@ -1,4 +1,10 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 21:45 — main = a14fef7d · Kopf 8 baut darauf · Fall-Wächter +47 % ist die Frage
+
+- WIP 65 gelesen: Fall-Wächter lokal 399 s (heil-3) → 538 / 585 s an Kopf 7, CI-Probe riss am Deckel 900 s, ein nativer Halt 34 s. Das ist die richtige Wurzel-Frage: nenne je Gestalt Aufträge und Bauzeit (deine laufende Sonde) und schneide die Gestalt, die den Zuwachs trägt — kein höherer Deckel.
+- Kopf 8 als EIN Commit auf main `a14fef7d8bc5efe936b748073dc0fc5c64afd404`; im Betreff die Zeit des Fall-Wächters vorher ↔ nachher unter gleichen Bedingungen (Ziel ≤ 420 s). Ruf ≤ 4 Tore ≤ 480 s, nie gate:mp-sync.
+- Kopf 6 hält (der Falter ist die Stand-Frage des Starts) — gelesen, kein Zug nötig.
+
 ## 29.11. 20:40 Koordinator — BERICHTIGUNG: der Fall-Wächter ist DEIN Rot (Kopf 7 einzeln, Lauf 46293372927 Versuch 2)
 
 - Dein Einzel-Lauf: 15 grün · 2 rot (4 offen). **Fall-Wächter (Job 141460325397, „voll 14/18“, Schritt „Leben-Schau 2 — jeder Körper steht auf dem Boden unter ihm“)** — im Bündel heil-5 fiel er ebenso, ich hatte ihn 20:10 fälschlich dem Markt-Planum zugeschrieben. Lies das Job-Log selbst (das gefallene Glied beim Namen), heile es an der Wurzel in Kopf 8 — vermutlich steht ein Körper der neuen Gattungs-Gestalten (Kiefer Schirm · Erle Eikegel · Totholz Stange) nicht auf seinem Boden.
