@@ -240,6 +240,9 @@ function satzUrteil(mutante = null) {
         if (mutante === "leibOhneKunst") { const stufen = K.LEIB_SATZ.stufe.map((s) => s.wort), ohne = (nm) => nm.split(K.LEIB_SATZ.trenner).filter((w) => !stufen.includes(w)).join(K.LEIB_SATZ.trenner), tun = K.leibStandTun, pr = K.leibSatzProfil; K.leibStandTun = (nm) => tun(typeof nm === "string" ? ohne(nm) : nm); K.leibSatzProfil = (M, nm) => pr(M, typeof nm === "string" ? ohne(nm) : nm); } // prettier-ignore
         // (kunst-am-leib 3) das Brett im Leib des Werks: der Spieler am Brett steht wie der Handwerker (der Stand von Kopf 2)
         if (mutante === "standbildWieMeister") { const pr = K.leibSatzProfil, keys = Object.keys(K.LEIB_SATZ.koennen.pose), merk = new Map(); K.leibSatzProfil = (M, nm) => { const p = pr(M, nm); if (typeof nm !== "string" || !p || !/lehrling|geselle/.test(nm)) return p; if (!merk.has(p)) { const q = pr(M, nm.replace(/lehrling|geselle/, "meister")); merk.set(p, Object.freeze(Object.assign({}, p, Object.fromEntries(keys.map((k) => [k, q[k]]))))); } return merk.get(p); }; } // prettier-ignore
+        // (kunst-am-leib 4) der Zug als Bogen: das Tun einer Kunst ohne Zug, Hand und Griff — der sin²-Bogen über Schulter und Ellbogen (der Stand vor kunst-am-leib 4)
+        if (mutante === "zugAlsBogen") { const tun = K.leibStandTun, merk = new Map(); K.leibStandTun = (nm) => { const T = tun(nm); if (!T || !T.zug) return T; if (!merk.has(T)) merk.set(T, Object.freeze(Object.assign({}, T, { zug: null, hand: 0, griff: null, hub: 0.35 }))); return merk.get(T); }; } // prettier-ignore
+        if (mutante === "ohneWerkzeug") K.leibAktWerkzeug = () => null;
         if (mutante === "brettWieWerk") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => th(akt === "brett" ? "arbeit" : akt, ro, satz); } // prettier-ignore
         // (kunst-am-leib 2) die Kunst hängt am Tor der Rolle: die Rolle ohne Haltung steht in jedem Akt neutral, auch im Zweikampf (der Stand vor Kopf 2)
         if (mutante === "kunstAmTor") { const th = K.tagesHaltung; K.tagesHaltung = (akt, ro, satz) => { const R = K.TAGES_GESETZ.rollen[ro]; return R && R.haltung === false ? (satz && satz.krank === true ? "idle" + K.LEIB_SATZ.trenner + "krank" : null) : th(akt, ro, satz); }; } // prettier-ignore
@@ -419,7 +422,7 @@ function satzUrteil(mutante = null) {
     {
         const qM = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; // prettier-ignore
         const qR = (q, v) => qM(qM(q, [v[0], v[1], v[2], 0]), [-q[0], -q[1], -q[2], q[3]]).slice(0, 3);
-        const lage = (J, nm) => { let p = [0, 0, 0]; for (let j = J[nm]; j; j = J[j.parent]) { p = qR(j.quat, p.map((x, i) => x * j.scale[i])); p = p.map((x, i) => x + j.pos[i]); } return p; }; // prettier-ignore
+        const lage = (J, nm, p0 = [0, 0, 0]) => { let p = p0; for (let j = J[nm]; j; j = J[j.parent]) { p = qR(j.quat, p.map((x, i) => x * j.scale[i])); p = p.map((x, i) => x + j.pos[i]); } return p; }; // prettier-ignore
         const sub = (a, b) => a.map((v, i) => v - b[i]), mit = (a, b) => a.map((v, i) => (v + b[i]) / 2); // prettier-ignore
         const wk = (a, b) => (Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b))))) * 180) / Math.PI; // prettier-ignore
         const J0 = Object.fromEntries(K.leibGussGestellt(guss, (rig) => K.leibRigNeutral(rig)).userData.__skelett.joints.map((j) => [j.name, j])); // prettier-ignore
@@ -446,6 +449,35 @@ function satzUrteil(mutante = null) {
             const n = je.filter(Boolean).length;
             aus.standbild.push(`${akt} ${n} von 20 [${zaehlt.join(" · ") || "kein Merkmal"}]`);
             if (n < 16) rot.push(`L7 der Leib zeigt sein Können nicht im Standbild: ${akt} trennbar an ${n} von 20 Phasen [${zaehlt.join(" · ") || "kein Merkmal über Streuung und Schwelle"}] (Soll ≥ 16) — Täter: koerper LEIB_SATZ.koennen.pose · leibSatzProfil`); // prettier-ignore
+        }
+        // (kunst-am-leib 4, mensch.sport.kunst#1 — der Blind-Prüfer an der Folge: „nur Schwanken im Stehen, kein Werkzeug, kein Zug
+        // einer Kunst“) DIE FOLGE: der Prüfer sieht fünf Bilder im Abstand von 400 ms Spiel (das Blatt der Station, `folge { n: 5,
+        // ms: 400 }`). Je Kunst und Stufe an denselben 20 Starts: eine Hand wandert über die fünf Bilder ≥ 20 cm (der Zug steht im
+        // Bild — ANGENOMMEN: 20 cm sind aus 3 m 3,8°); am Werk führt die Hand das Werkzeug seiner Kunst (`leibAktWerkzeug`), und sein
+        // Kopf (die Griff-Achse der EINEN Hand, HELD_MESH.neigung, 0,45 m) steht in einem Bild ≥ 20 cm über der Hand (das Ausholen)
+        // und in einem ≤ 10 cm (das Ende auf dem Werk). Soll je Zeile ≥ 16 von 20. Bis kunst-am-leib 4: der Meister am Werk holte nie
+        // aus (0 von 20, kein Werkzeug), die Hand des Lehrlings wanderte in 9, die des Meisters im Zweikampf in 0 von 20.
+        const ng = A.HELD_MESH.neigung, L0 = 0.45, unterarm = Math.hypot(...J0["hand-1"].pos.map((x, i) => x * J0["elbow-1"].scale[i])); // prettier-ignore
+        const me = cm / 100; // Meter je Einheit des Gusses
+        const hand = (gem, t) => {
+            const J = Object.fromEntries(K.leibGussGestellt(guss, (rig) => r._animateHumanoidRig(rig, t, 0, false, false, gem)).userData.__skelett.joints.map((j) => [j.name, j])); // prettier-ignore
+            const mi = [0, -0.35 * unterarm, 0], L = L0 / me / (J["hand-1"].scale[0] || 1); // die Hand-Mitte, die Länge des Werkzeugs in Einheiten des Gelenks
+            return { l: lage(J, "hand1", mi).map((x) => x * me), r: lage(J, "hand-1", mi).map((x) => x * me), kopf: lage(J, "hand-1", [0, mi[1] - Math.sin(ng) * L, Math.cos(ng) * L]).map((x) => x * me) }; // prettier-ignore
+        };
+        const spanne = (P) => 100 * Math.max(...[0, 1, 2].map((a) => Math.max(...P.map((p) => p[a])) - Math.min(...P.map((p) => p[a]))));
+        aus.folge = [];
+        for (const akt of ["arbeit", "zweikampf", "brett"]) {
+            const wz = K.leibAktWerkzeug(akt);
+            for (const k of [1.05, 0.3]) {
+                const gem = r._bewohnerGemuet({ akt, rolle: null, krank: false, uebung: gut(k), leib: null });
+                const F = PH.map((t0) => [0, 1, 2, 3, 4].map((i) => hand(gem, t0 + 0.4 * i)));
+                const zug = F.filter((f) => Math.max(spanne(f.map((x) => x.l)), spanne(f.map((x) => x.r))) >= 20).length;
+                const hub = F.map((f) => f.map((x) => 100 * (x.kopf[1] - x.r[1])));
+                const werk = akt === "arbeit" ? hub.filter((h) => Math.max(...h) >= 20 && Math.min(...h) <= 10).length : null;
+                const z = `${akt} ${gem.haltung}: Zug ${zug} von 20${werk === null ? "" : ` · ${wz || "kein Werkzeug"} holt aus und ruht ${werk} von 20`}`;
+                aus.folge.push(z);
+                if (zug < 16 || (werk !== null && (!wz || werk < 16))) rot.push(`L7 der Leib zeigt sein Können nicht in der Folge: ${z} (Soll je ≥ 16, am Werk ein Werkzeug) — Täter: koerper STAND.arme (zug · hand · griff · werkzeug) · leibZugWert · leibAktWerkzeug`); // prettier-ignore
+            }
         }
     }
     const posten = [];
@@ -1654,7 +1686,7 @@ if (SELBSTTEST) {
     const eTaeter = [[jederMorgenVon(core.tagesPlan), null, "M1", "jederMorgen"], [ausWerkVon(core.tagesPlan), null, "M1", "ausWerk"], [fuerSichVon(core.tagesPlan), null, "M1", "fuerSich"], [spaeterMarktVon(core, core.tagesPlan), null, "M2", "spaeterMarkt"], [core.tagesPlan, kindKauftVon(core.tagesEinkaeufer), "M5", "kindKauft"]].map(([P, E, m, name]) => [!ekGut.length && einkaufRot(einkaufUrteil(core, P, E || core.tagesEinkaeufer)).some((z) => z.startsWith(m + " ")), `Einkauf ${name} ${m}`]); // prettier-ignore
     // der Satz des Leibs: das Gesetz hält, jeder Täter fällt ROT beim Namen (leib-liest-satz)
     const saGut = !satzUrteil().rot.length;
-    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
+    const satzTaeter = [["alt", "L1 der Kranke steht wie der Gesunde"], ["ohneStufe", "L2 der Lehrling steht wie der Meister"], ["einmalRate", "L3 die Güte steht über der Übung still"], ["ohneWetter", "L4 die Tracht liest das Wetter nicht"], ["ohneZeile", "L5 der ferne Satz trägt die Namen des Satzes nicht"], ["tatOhneKunst", "L6 die Tat der Rolle liest den Satz nicht"], ["leibOhneKunst", "L7 der Leib zeigt sein Können nicht"], ["kunstAmTor", "L7 der Leib zeigt sein Können nicht"], ["brettWieWerk", "L7 der Leib zeigt sein Können nicht als drei Künste"], ["standbildWieMeister", "L7 der Leib zeigt sein Können nicht im Standbild"], ["zugAlsBogen", "L7 der Leib zeigt sein Können nicht in der Folge"], ["ohneWerkzeug", "L7 der Leib zeigt sein Können nicht in der Folge"]].map(([m, z]) => { const rr = satzUrteil(m).rot; console.log(`  ${saGut && rr.some((x) => x.startsWith(z)) ? "✅" : "⛔"} Satz-Täter „${m}“ → ROT an ${z.split(" ")[0]}`); return [saGut && rr.some((x) => x.startsWith(z)), "Satz " + m + " " + z]; }); // prettier-ignore
     const ankGut = ankunftUrteil(core, 0.4), ankWende = ankunftUrteil(core, 0.4, "zurWende");
     const uGut = eigeneUhr(stammTexte()), uTaeter = eigeneUhr([["stamm/probe.js", "        const soll = KC.tagesPlan(b.same, b.rolle, stunde, o, regen, b.krank);"]]);
     // die Rolle und ihr Tages-Angebot: das Gesetz hält, jeder Täter fällt ROT beim Namen
@@ -1666,7 +1698,7 @@ if (SELBSTTEST) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle fünfundsiebzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, drei Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle siebenundsiebzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, drei Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zwölf Täter des Satzes des Leibs).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);
@@ -1677,7 +1709,7 @@ if (verb.length < 2) st.rot.push(`VERB die Stadt um 12 Uhr steht in ${verb.lengt
 console.log(`  VERB die Stadt um 12 Uhr: ${verb.join(" · ")}`);
 const sa = satzUrteil();
 for (const z of sa.rot) st.rot.push("SATZ " + z);
-console.log(`  SATZ des Leibs: L1 ${sa.krank.anders} von ${sa.krank.n} Kranken stehen anders · L2 ${sa.paare.length} von 3 Künsten trennen Meister und Lehrling [${sa.paare.join(" · ")}] · L3 R² ${sa.uebung.r2 == null ? "—" : sa.uebung.r2.toFixed(3)} über ${sa.uebung.spanne.toFixed(0)} h (Steigung ${sa.uebung.steigung == null ? "—" : sa.uebung.steigung.toFixed(4)}, Band ${Number.isFinite(sa.uebung.soll) ? sa.uebung.soll.toFixed(4) : "—"}) · L4 Lagen am Dorf Sommer ${sa.lagen.sommer.toFixed(3)} · Winter ${sa.lagen.winter.toFixed(3)} · Regen ${sa.lagen.regen.toFixed(3)} · L5 ${sa.namen} Namen im Satz · L6 ${sa.tat.length} Rollen mit Tat lesen den Satz [${sa.tat.join(" · ")}] · L7 der Leib zeigt sein Können [${sa.kunst.join(" · ")}] · ${sa.posten} · Leiber ${sa.leiber} · Standbild ${(sa.standbild || []).join(" · ")}`);
+console.log(`  SATZ des Leibs: L1 ${sa.krank.anders} von ${sa.krank.n} Kranken stehen anders · L2 ${sa.paare.length} von 3 Künsten trennen Meister und Lehrling [${sa.paare.join(" · ")}] · L3 R² ${sa.uebung.r2 == null ? "—" : sa.uebung.r2.toFixed(3)} über ${sa.uebung.spanne.toFixed(0)} h (Steigung ${sa.uebung.steigung == null ? "—" : sa.uebung.steigung.toFixed(4)}, Band ${Number.isFinite(sa.uebung.soll) ? sa.uebung.soll.toFixed(4) : "—"}) · L4 Lagen am Dorf Sommer ${sa.lagen.sommer.toFixed(3)} · Winter ${sa.lagen.winter.toFixed(3)} · Regen ${sa.lagen.regen.toFixed(3)} · L5 ${sa.namen} Namen im Satz · L6 ${sa.tat.length} Rollen mit Tat lesen den Satz [${sa.tat.join(" · ")}] · L7 der Leib zeigt sein Können [${sa.kunst.join(" · ")}] · ${sa.posten} · Leiber ${sa.leiber} · Standbild ${(sa.standbild || []).join(" · ")} · Folge ${(sa.folge || []).join(" · ")}`);
 const be = bestandUrteil(core);
 for (const z of be.rot) st.rot.push("BESTAND " + z + " — Täter: koerper BESTAND_GESETZ");
 const ak = typeof core.scheuneFassen === "function" && typeof globalThis.__phytoCore.ackerStand === "function"

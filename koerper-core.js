@@ -9618,7 +9618,7 @@
             // gestreckte Arm am Ende des Führens, er hält (`zug` Ende 0,1) und kehrt in die Deckung zurück; 3 Stöße je Seite und
             // Zyklus (ein Stoß je 1,2 s, die Seiten im Wechsel), der Ellbogen streckt (−); die Hand bleibt (kein Werkzeug: das Ringen
             // trägt keins)
-            stoss: Object.freeze({ je: 3, zug: Object.freeze([0.06, 0.1, 0.12, 0.16]), ziel: Object.freeze([0, 1]), schulter: 0.8, ellbogen: -1.6, hand: 0 }), // prettier-ignore
+            stoss: Object.freeze({ je: 3, zug: Object.freeze([0.06, 0.1, 0.12, 0.16]), ziel: Object.freeze([0, 1]), schulter: 1.8, ellbogen: -2.4, hand: 0, halt: Object.freeze({ armLX: 0.25, armRX: 0.25, elbowL: 0.45, elbowR: 0.45 }) }), // prettier-ignore
             // (kunst-am-leib 3) der Spieler am Brett setzt mit EINER Hand (`seite` 1, die rechte: links schreiben 10,6 %, Papadatou-Pastou
             // et al. 2020, Psychol Bull 146:481): je Zug der Partie zwei Griffe — in die Schale, aufs Feld —, die Welt rafft die Partie
             // auf zwei Züge je Zyklus (zugS 8 s, ANGENOMMEN); die Schulter beugt vor zum Brett, der Ellbogen beugt wenig (die Hand
