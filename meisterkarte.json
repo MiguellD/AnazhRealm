@@ -7,7 +7,7 @@
   "max": 330,
   "maschine": {
     "kopf": "91d79ae2",
-    "zeit": "2026-11-29T08:54:34.610Z",
+    "zeit": "2026-11-29T09:06:15.254Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -3794,7 +3794,7 @@
           "punkte": 1,
           "staffel": "1 = eine Bewegungsart an einem Gerät in ≥ 3 von 4 Sitzungen ohne Frame > 100 ms · 2 = 0 Frames > 100 ms und ≤ 1 % > 33 ms über Gehen und Fahrt (mit Sicht-Wechsel, Einsteigen) an beiden Geräten",
           "messung": "`werkbank haenger 60 --regler frei --wandern bahn` plus Fahrt-Bahn, 4 Sitzungen je Gerät; jeder Frame > 100 ms beim Namen (`scripts/lib/haenger-linse.cjs`). Der Regler ist der des Spielers (R8): ohne Angabe fährt `haenger` voll; `--wandern kreis` kennt der Kopf nicht.",
-          "beleg": "Maschine: Gehen 48 Bilder · max 92.16 ms · 97.92 % > 33 ms · Fahrt 31 Bilder · max 159.18 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 97.92 % > 33 ms | Fahrt: 12 Bild(er) > 100 ms (max 159.18), 100.00 % > 33 ms an 91d79ae2 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,394 (Faden 1,394 · alle Kerne 1,145; vor 116,4/295,5 ms, nach 107/281,5 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: node.exe punkte.cjs liste 29,8 CPU-s · Claude.exe --type=ren · profiband.K4#2 gtx: ROT: Gehen 89 Bilder · max 108.24 ms · 16.85 % > 33 ms · Fahrt 54 Bilder · max 124.99 ms · 68.52 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.24), 16.85 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 68.52 % > 33 ms an 91d79ae2",
+          "beleg": "Maschine: Gehen 48 Bilder · max 92.16 ms · 97.92 % > 33 ms · Fahrt 31 Bilder · max 159.18 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 97.92 % > 33 ms | Fahrt: 12 Bild(er) > 100 ms (max 159.18), 100.00 % > 33 ms an 91d79ae2 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,632 (Faden 1,632 · alle Kerne 1,272; vor 136,3/328,6 ms, nach 117,4/305,6 ms, Ruhe 83,5/258,3 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj · profiband.K4#2 gtx: ROT: Gehen 89 Bilder · max 108.24 ms · 16.85 % > 33 ms · Fahrt 54 Bilder · max 124.99 ms · 68.52 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.24), 16.85 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 68.52 % > 33 ms an 91d79ae2",
           "schlupfloch": "Hänger in ungemessene Übergänge legen (Sicht-Wechsel, Einsteigen, Tor): die Bahn enthält jeden Übergang, jeder Frame zählt; den Regler auf voll stellen, um den Spieler-Takt zu meiden: R8 fährt den Regler des Spielers.",
           "aenderung": "Gemessen 0 → 1 (M29, e5003509, GTX, Regler des Spielers): kein Schnitt, die Messung am Kopf; nach R6 (fahrt-takt 36ef06e6) 22.10. 1 → 0; an b0b2d8ed gemessen (M34) 22.10. 0 → 1.; nach R6 (stadt-takt, fahrt-takt-Folge-Morphs, 16dd81d0) 23.10. 1 → 0.",
           "maschine": true
