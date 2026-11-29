@@ -8,25 +8,32 @@ Die Station füllt roh[2].werte aber NIE mit ueberlebenFaktor; sie misst nur die
 die Sprosse auf keinem Kopf grün werden, auch wenn die Welt den Richter trägt — die Station misst den Richter nicht.
 
 WAS DER KANDIDAT TUT (additiv, an S2)
-- JAGD_AN über den Fächer (stationen/faecher.js): die Jagden der Station #1 (g2.js witterungJagd — vier Wölfe 25 m um ein Kitz,
+- JAGD_AN über den Fächer (stationen/faecher.js): die Jagden der Station #1 (g2.js witterungJagd — vier Wölfe um ein Kitz,
   verbunden, der Spieler 150 m fern, ≤ 5 400 Schritte = 90 s Kreatur-Takt) an 16 Orten um den Spieler × zwei Läufe:
   „mit“ (das Gesetz, tetrapoda VERHALTEN.furcht.windWahl) und „ohne“ (derselbe EINE Regler 0 im Memo des Verhaltens-Gesetzes,
   wie scentRangeM 0 den Gegenlauf der Witterung in g2.js trägt). Kein Flag, kein Zwilling.
-- Beide Läufe im Wind eines bewölkten Tags (das Wort des Spielers „cloudy“, ohne Übergang, im finally zurück). Grund mit Zahl:
-  an der Mess-Wiese trägt der sonnige Tag in Nasen-Höhe (1 m) 0,24–1,16 m/s, der bewölkte 1,48–5,24 m/s; die Fahne ist
-  σ = √(0,5² + (0,176·u)²) breit — in der Windstille (u ≤ σ) trägt sie nach allen Seiten, die Lage gegen sie hat keine Seite.
+- Das Kitz rastet zuerst allein 1,5 × furcht.windWahlLageS (es wählt seine Lage — oder steht windblind); dann steht das Rudel
+  im Anlauf, 0,9 × jagd.scentRangeM um es: in seiner Witterung, vor der Pirsch. Im Hetz-Ring (25 m, jagd.hetzM 6 m) entscheidet
+  der Sprint, nie die Lage — dort maß der Nachbau 11/16 ↔ 10/16.
+- Beide Teile (lage KITZ_AN und jagd JAGD_AN) im Wind eines bewölkten Tags (das Wort des Spielers „cloudy“, ohne Übergang, im
+  finally zurück). Grund mit Zahl: an der Mess-Wiese trägt der sonnige Tag in Nasen-Höhe (1 m) 0,24–1,16 m/s, der bewölkte
+  1,48–5,24 m/s; die Beute wählt erst im fühlbaren Wind (furcht.windWahlFuehlMS 1,6 m/s, Beaufort 2 „leichte Brise“: Wind im
+  Gesicht fühlbar; Stufe 1 „leiser Zug“ 0,3–1,5 m/s zeigt die Richtung nur im Rauch). Im sonnigen Tag der Sitzung misst der
+  Lage-Teil am Kopf darum 0 m — die Beute ist dort bit-gleich zu main.
 - ueberlebenFaktor = lebenMit / lebenOhne, nur wenn beide Läufe ≥ 16 gleiche Jagden zählen, windWahl im Gegenlauf 0 und im Lauf > 0.
 - Zeuge zusätzlich: jagden ≥ 16, risseOhne ≥ 2 (ein Gegenlauf ohne Risse hat keine Zähne). Zwei neue Attrappen (ohne Jagd;
   ohne Risse im Gegenlauf) stehen ROT, das Grün-Beispiel trägt die neuen Felder.
-- Auf main e80f9c5d (ohne _kreaturWindWahl, ohne Regler) meldet JAGD_AN „fehlt: kein Regler furcht.windWahl im
+- Auf main e80f9c5d (ohne Regler) meldet JAGD_AN „fehlt: kein Regler furcht.windWahl und keine Rast windWahlLageS im
   Verhaltens-Gesetz“ — der Täter beim Namen.
 
-GEMESSEN (Nachbau in der Kreatur-Linse, Probe windwahl, scripts/lib/kreatur-proben.cjs, headless Null-Renderer)
-- main e80f9c5d: lage 0 Wind-Rufe, gedreht 0 m; Gegenlauf 5/16 ↔ 5/16 überleben, Faktor 1,0.
-- wind-wahl: lage gedreht 0,258 m (Rauschen 0); Gegenlauf unter Wolken-Wind 13/16 ↔ 8/16 überleben (3 ↔ 8 Risse), Faktor 1,63.
+GEMESSEN (Nachbau in der Kreatur-Linse, Probe windwahl, scripts/lib/kreatur-proben.cjs, headless Null-Renderer, bewölkt)
+- main e80f9c5d: lage 0 Wind-Rufe, gedreht 0 m; die Beute liest keinen Wind (Faktor 1,0).
+- wind-wahl: lage 30 Wind-Rufe, gedreht 0,469 m (Rauschen 0) — grün; Gegenlauf 48 Jagden: 36/48 ↔ 29/48 überleben,
+  12 ↔ 19 Risse (−37 %), Faktor 1,24 — ROT (Soll ≥ 1,5). An 16 Jagden streut der Faktor 1,1–1,3 (der Kandidat fährt 16, die
+  Wand der Leiter ≤ 60 s).
 
 KOSTEN
-32 Adressen × ≤ 5 400 Schritte; die Linse maß ≈ 19 s für beide Läufe; die Frist ms 45 000.
+32 Adressen × (2 700 Rast + ≤ 5 400 Jagd) Schritte; die Linse maß ≈ 30 s für 2 × 16 Jagden; die Frist ms 60 000.
 
 STATION NICHT GEFAHREN: die Station läuft in der Sitzung der Werkbank (punkte.cjs fahreSitzung, PUNKTE_SITZUNG_LOG, Port+20000)
 am Spiel-Baum des Zweigs punkte-maschine — diese Cloud-Bahn trägt die Sitzung nicht und holt den Zweig nicht (Auftrag: Stationen
