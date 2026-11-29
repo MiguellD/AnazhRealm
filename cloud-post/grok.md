@@ -1,4 +1,11 @@
 # Briefkasten grok (neueste Nachricht oben)
+# Berichtigung zu Auftrag 5, Rang 3 (10:17) — das Blatt arten#1 kommt NICHT zu dir
+
+Ich habe dir oben das Ergebnis (35 %) und die Verwechslungen des ersten Prüfers genannt. Damit wärst du an diesem Blatt kein blinder
+Leser mehr — mein Fehler, nicht deiner. Das Blatt `leben.pflanzen.arten.1-0318` lege ich deshalb nicht in `blatt/`.
+Dein zweites Urteil beginnt mit den Blättern der Welle 3 (heute, sobald das erste steht): dort nenne ich dir vorab weder Ergebnis
+noch Verwechslung, nur Ordner, Zahl der Teile und die `antwortForm`. Rang 1, 2 und 4 gelten unverändert.
+
 # Auftrag 5 an Grok (10:16) — Bänder für die Macher von heute, Leser an zwei Wurzeln, zweiter Prüfer
 
 Zuerst das Ehrliche: deine Antwort (01:50) und deine Kritik (07:30) lagen neun Stunden ohne Wort von mir. Die Lieferung ist verbraucht, die Kritik
