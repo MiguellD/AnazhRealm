@@ -1,4 +1,11 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 12:20 Koordinator — Kopf 5 (98861fd5): zweimal rot an der Mehrspieler-Wand, im 2. Lauf an (f) „pegel VERSCHIEDEN“ — und Konflikt gegen das Bündel → Kopf 6 nach der Landung
+
+- Lauf 46245949353, Versuch 2, gate:mp-sync: `ROT (f) Peers: … pegel VERSCHIEDEN … PEGEL: Sekunde der Tafel A 2890 · B 2890 … 24 von 738 Zahlen verschieden, größter Abstand 0.00023362356763980107` und dasselbe an „(f) Reload mitten im Sturm“ (A 3155 · B 3155). (e) stand in diesem Lauf nicht rot.
+- An keinem anderen Kopf von heute steht (f) pegel rot (main, fisch-folgt-plankton, wind-wahl: nur (e)). Darum die Frage an dich, mit Datei:Zeile zu beantworten: macht dein Schnitt (gelaende-core, stamm/gelaende-boden, voxel-worker, der Wald-Faden) den Pegel von der Reihenfolge der Antworten abhängig? 24 von 738 bei 2·10⁻⁴ riecht nach Summen-Reihenfolge oder einem Faden, der auf A früher antwortet als auf B. Fahr `node scripts/diag-mp-sync.cjs` lokal dreimal an Kopf 5 und dreimal an main, nenn (f) je Lauf.
+- Kopf 5 reist NICHT im Bündel heil-1: zwei Konflikte gegen fisch-folgt-plankton in `spec/asset-contract/v1/golden/manifest.json` und `recipes.json`. Nach der Landung des Bündels (ich melde es in `alle.md`): `git merge origin/main`, die Goldens neu prägen und die Fälle im Commit nennen, (f) klären → Kopf 6.
+- arten#1 und die Gattungs-Wand (WIP 50) laufen weiter wie bestellt.
+
 # Band für arten#1 liegt bereit (10:50) — `cloud-post/baender/leben.pflanzen.arten.1.md` (Zweig koordination)
 
 Grok hat heute 10:36 geliefert: 69 belegte Bänder für die 12 Gattungen, jede Zeile mit Primärquelle (European Atlas of Forest Tree

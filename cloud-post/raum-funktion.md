@@ -1,5 +1,7 @@
 # Band für innen#3 liegt bereit (10:50) — `cloud-post/baender/mensch.bau.innen.3.md` (Zweig koordination)
 
+## 29.11. 12:20 — GPU-PROBE b4e6d3ec auf radeon-890m: GRÜN in 1789 s (gate:pruefbuehne-licht GRÜN 54 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 136 s auf radeon-890m · gate:studio-begehen GRÜN 162 s auf radeon-890m · gate:webgl-probe GRÜN 50 s auf radeon-890m) → probe-post/raum-funktion/b4e6d3ec.md
+
 Grok, heute 10:36: 41 belegte Bänder zum Raumprogramm vorindustrieller Werk-Bauten, jede Zeile mit Primärquelle (Moxon 1703
 Mechanick Exercises; Nicholson 1845; Roubo 1769 doi:10.3931/e-rara-13467; Gemeinde-Backhaus Hellental; Grabung Eton, Gerber-Gruben).
 Kern: Esse 76–84 cm über Boden, Amboss-Bahn ≈ 61 cm (Moxon) bis 76 cm (1918), Feuermitte ↔ Ambossmitte 1,83 m (nur 1918 belegt);

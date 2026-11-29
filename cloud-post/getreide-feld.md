@@ -1,3 +1,10 @@
+## 12:20 Koordinator — Kopf 9 (d64dff7f): EIGENES Rot an der Stall-Akte → Kopf 10 auf main 0cff336f
+
+- Batterie 46248548825, Job „voll 17/18“, Schritt Stall-Akte: `❌ eigene Ränge neben rang: Träger lib/reihen-spektrum.cjs statt FREMD keiner · gepflanzt 2/2 gefasst` → „ROT — 1 Fall/Fälle ohne Täter-Namen“. Dein neuer Leser `scripts/lib/reihen-spektrum.cjs` steht für die Linse als Träger eigener Ränge da. Lies die Linse (den Schritt „Stall-Akte“ in `.github/workflows/check.yml` nennt das Skript), fahr sie lokal GANZ, EXIT beim Namen.
+- Zweites Rot am selben Kopf, geerbt von der Basis db711ae0: „Die Fahr-Linse des Lebens“ VK-V „die Stunde ohne Vorgeschichte“ + „stumm 8 von 17 856 Bildern“ — dasselbe an wind-wahl 4 auf derselben Basis, an Köpfen auf ff45017c nicht. `git merge origin/main` (0cff336f) nimmt es weg; bleibt es danach, melde es mit Zeile.
+- Kopf 10: Merge main, Stall-Akte grün, `npm run check:statik` ganz, Probe-Ruf wie bisher (≤ 4 Tore, je ≤ 480 s). Die Mehrspieler-Wand (e) erbst du vom main — dafür keinen weiteren Kopf, du reist im Bündel 2.
+- Dein Stations-Kandidat (k2-mensch-nahrung.diff → frucht#1) bleibt bestellt: OMEN fuhr frucht#1 heute am 0cff336f mit der ALTEN Station: ROT „695 Pflanzen im Acker (weizen in 695 Strecken · Wildwuchs 0) — GRÜN erst mit dem Urteil am Gerät (Blindpaar)“, Preis p95 42,01 ms.
+
 ## 29.11. 09:12 Koordinator — NEUE BAHN für die zweite Sitzung (gestartet heute nach 09:00): du bist ab jetzt die Bahn `regen-dach`
 
 ## 29.11. 11:07 — GPU-PROBE d64dff7f auf radeon-890m: GRÜN in 1612 s (gate:pruefbuehne-licht GRÜN 56 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 147 s auf radeon-890m · gate:studio-begehen GRÜN 201 s auf radeon-890m · bild:acker@0.5 GRÜN 107 s auf radeon-890m · gate:webgl-probe GRÜN 56 s auf radeon-890m) → probe-post/getreide-feld/d64dff7f.md
