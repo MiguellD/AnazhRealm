@@ -30,6 +30,8 @@
 //       die Büschel je Pixel ≤ 2× der Übergabe
 //   P-Ferne-Halm DIE HALM-HÖHE DER FERNE (wiese-fern, tiere.K5#1): bei 20 · 30 · 40 m 0,9–1,1× der nahen, die Fläche s² in der
 //       Breite (`_wieseFernHalm`); den Konsum des Stoffs beweist das Bild
+//   P-Halm-Band DER HALM AM SCHIRM (auge-taeter): die Halme der Studio-Stufen L1 · L2 durch `_halmBand` der echten Klasse — die L2
+//       und ihre Ferne (× s²) stehen 1 bis 2 Pixel breit (nie ein Splitter über max(2 px, 40 mm)), die L1 im Kreis stufe1 unverändert
 //   H9  DAS SOLL DES TURMS (hochhaus-dach-speicher) am Kern des Werk-Fadens: die Fern-Stufen L2 · L3 · L1 eines frischen
 //       Klinker-Turms (modern, 22 Geschosse) legen zusammen höchstens die Ecken seiner Stufe 0 an — der Warm-Pfad `sollTon`
 //       baut die Stufe 0 je Bau einmal, nie je Auftrag (der Müll von 1,1–1,7 GB je Auftrag brach den Renderer der Metropole)
@@ -806,6 +808,61 @@ function ferneHalmWand(A) {
     const zeile = `Halm-Höhe der Ferne ${je.map((j) => `${j.d} m ${r2(j.hoehe)}×`).join(" · ")} der nahen · Fläche ${je.map((j) => r2(j.flaeche)).join(" · ")} × s²`; // prettier-ignore
     const rot = je.some((j) => !(j.hoehe >= 0.9 && j.hoehe <= 1.1) || !(j.flaeche >= 0.99));
     return { errs: rot ? [`P-Ferne-Halm: ${zeile} (Soll 0,9–1,1× · ≥ 1 × s²) — Täter _wieseFernHalm`] : [], je, zeile }; // prettier-ignore
+}
+
+// P-Halm-Band — DER HALM AM SCHIRM (auge-taeter): die Halme der Studio-Stufen L1 und L2 (gebaut im Faden der Kerne, die zwei Gestalten
+// der Nah-Wiese) gehen durch das Gesetz `_halmBand` der echten Klasse — die L2 vor der Übergabe (5 · 8 m), die Ferne dahinter mit der
+// Breite ihres Gesetzes (`_wieseFernHalm` × `_wieseFern`, 10 · 20 · 40 · 80 m), der Pixel des Stufen-Schirms (`_brennweite` × SZENE_SKALA).
+// ROT: ein gezeichneter Halm breiter als max(`halmBand.px` Pixel, `nahM`) — der Splitter (bis auge-taeter die L2 106 mm ab 5 m, × s²
+// bis 1,1 m), schmaler als ein Pixel, oder ein Halm der L1 im Kreis `stufe1`, den das Band verändert.
+function halmBandWand(A, halme) {
+    const Z = A.constructor("return globalThis")().__phytoCore.WIND_ZAHLEN;
+    const NW = A.NAH_WIESE,
+        HB = NW.halmBand,
+        pxM = 1 / (A._brennweite() * A.SZENE_SKALA);
+    const errs = [];
+    const max = (v) => v.reduce((a, b) => Math.max(a, b), 0);
+    const zeichne = (w, d, breite) => 2 * Z.max(Z.k(0), A._halmBand(Z, (w / 2) * breite, d * pxM));
+    const mm = (x) => Math.round(x * 1000);
+    const je = [];
+    for (const d of [5, 8, 10, 20, 40, 80]) {
+        const breite = d < NW.radius ? 1 : A._wieseFernHalm(Z, A._wieseFern(Z, d, d).skala).breite;
+        const roh = max(halme.L2) * breite,
+            gez = max(halme.L2.map((w) => zeichne(w, d, breite))),
+            px = gez / (d * pxM);
+        je.push({ d, roh, gez, px });
+        if (gez > Math.max(HB.px * d * pxM, HB.nahM) * 1.0001) errs.push(`P-Halm-Band: L2 in ${d} m ${mm(gez)} mm (${px.toFixed(1)} px) — Splitter über max(${HB.px} px, ${mm(HB.nahM)} mm), Täter _halmBand`); // prettier-ignore
+        const schmal = Math.min(...halme.L2.map((w) => zeichne(w, d, breite)));
+        if (schmal < d * pxM * 0.9999) errs.push(`P-Halm-Band: L2 in ${d} m ${mm(schmal)} mm unter einem Pixel — Täter _halmBand`); // prettier-ignore
+    }
+    const l1 = [1, 2.5, NW.stufe1].map((d) => max(halme.L1.map((w) => Math.abs(zeichne(w, d, 1) - Math.max(w, d * pxM)))));
+    if (max(l1) > 1e-6) errs.push(`P-Halm-Band: die L1 im Kreis ${NW.stufe1} m vom Band verändert (${mm(max(l1))} mm) — Täter _halmBand`);
+    const zeile = `Halm der L2 am Schirm ${je.map((j) => `${j.d} m ${mm(j.roh)} → ${mm(j.gez)} mm (${j.px.toFixed(1)} px)`).join(" · ")} · L1 bis ${NW.stufe1} m unverändert (${mm(max(halme.L1))} mm breitester Halm)`; // prettier-ignore
+    return { errs, je, zeile };
+}
+// Die Halme der Gras-Gestalten (Saat 1 und 2, die Vorlagen der Nah-Wiese) je Stufe: die Breite jedes Blatts an seinem Fuß in Welt-Metern
+// (die kürzeste Kante jedes Dreiecks am Grund, × die Welt-Skala `placement.scale.gras`) — gebaut im Faden der Kerne, wie der Wirt sie liefert.
+function grasHalme() {
+    const { fadenScope, OFEN_KERNE } = require("./lib/welt-boot.cjs");
+    const sb = fadenScope([...OFEN_KERNE, "foundry-bruecke.js"]);
+    const vm = require("vm");
+    const S = vm.runInContext("PORTAL_RENDER_CONFIG.placement.scale.gras", sb);
+    const aus = { L1: [], L2: [] };
+    for (const lod of [1, 2])
+        for (const saat of [1, 2])
+            sb.buildInstance("gras", saat, lod, {}).traverse((o) => {
+                if (!o.isMesh) return;
+                const P = o.geometry.attributes.position,
+                    C = o.geometry.attributes.aCenter,
+                    I = o.geometry.index;
+                for (let i = 0; i + 2 < I.count; i += 3) {
+                    const k = [I.getX(i), I.getX(i + 1), I.getX(i + 2)];
+                    if (k.some((j) => C.getY(j) > 1e-4)) continue; // die Ähre trägt kein Band
+                    const fuss = k.filter((j) => Math.abs(P.getY(j) - Math.min(...k.map((q) => P.getY(q)))) < 1e-9);
+                    if (fuss.length === 2) aus["L" + lod].push(Math.hypot(P.getX(fuss[0]) - P.getX(fuss[1]), P.getZ(fuss[0]) - P.getZ(fuss[1])) * S); // prettier-ignore
+                }
+            });
+    return aus;
 }
 
 // P-Fächer — DER FÄCHER DER NAH-WIESE (stufe-ein-auge) an der echten Klasse: die Kacheln der Nähe stehen im Sicht-Kegel des EINEN
@@ -1970,6 +2027,11 @@ function selbsttest() {
         // P-Ferne-Halm: die gleichförmige Skala (bis wiese-fern, Höhe × s bis 2,5) → ROT beim Namen
         const hGleich = ferneHalmWand(klasseVon(stammLib.ersetze(st, "_wieseFernHalm", "return { breite: A.mul(s, s), hoehe: A.k(1) };", "return { breite: s, hoehe: s };"))); // prettier-ignore
         t(`Halm-Höhe der Ferne: ${ferneHalmWand(A).zeile}; gleichförmige Skala → ${hGleich.errs.length ? "ROT" : "still"} (${hGleich.zeile})`, !ferneHalmWand(A).errs.length && hGleich.errs.some((e) => /Halm-Höhe der Ferne 20 m 1,2\d× · 30 m 1,8\d× · 40 m 2,\d+×.*Täter _wieseFernHalm/.test(e))); // prettier-ignore
+        // P-Halm-Band: das Band ohne obere Kante (der Halm der Stufe, wie bis auge-taeter) → ROT beim Namen „Splitter“, die untere fehlt → „unter einem Pixel“
+        const halme = grasHalme();
+        const hbOffen = halmBandWand(klasseVon(stammLib.ersetze(st, "_halmBand", "A.min(halb, kappe)", "halb")), halme);
+        const hbOhne = halmBandWand(klasseVon(stammLib.ersetze(st, "_halmBand", "return A.max(A.mul(px, A.k(0.5)), A.min(halb, kappe));", "return A.min(halb, kappe);")), { L1: halme.L1, L2: halme.L2.concat([0.001]) }); // prettier-ignore
+        t(`Halm-Band am Schirm: ${halmBandWand(A, halme).zeile}; ohne Kappe → ${hbOffen.errs.length ? "ROT" : "still"} (${hbOffen.zeile}); ohne Boden → ${hbOhne.errs.some((e) => /unter einem Pixel/.test(e)) ? "ROT" : "still"}`, !halmBandWand(A, halme).errs.length && hbOffen.errs.some((e) => /L2 in 40 m \d+ mm .*Splitter.*Täter _halmBand/.test(e)) && hbOhne.errs.some((e) => /unter einem Pixel/.test(e))); // prettier-ignore
         // die Ordnung ohne den Bayer-Rang der Zelle (die PCG allein, bis w19-saum-lai) reißt das Teil-Gitter
         // P-Fächer: der Fächer hält; der RING (jede Kachel im Fächer) macht „hinter dem Auge“ rot, der Saum ohne Dreh-Rate die Drehung
         const fRing = faecherWand(
@@ -2269,6 +2331,10 @@ function main() {
     const fh = ferneHalmWand(A);
     errs.push(...fh.errs);
     console.log(`P-Ferne-Halm ${fh.zeile}`);
+    // P-Halm-Band — der Halm der Studio-Stufen am Schirm: 1 bis 2 Pixel, nie ein Splitter (auge-taeter)
+    const hb = halmBandWand(A, grasHalme());
+    errs.push(...hb.errs);
+    console.log(`P-Halm-Band ${hb.zeile}`);
     // P-Fächer — die Nähe der Wiese steht im Kegel des EINEN Auges, nie dahinter (stufe-ein-auge)
     const fw = faecherWand(A);
     errs.push(...fw.errs);

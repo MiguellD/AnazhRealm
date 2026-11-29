@@ -101,3 +101,18 @@ Gemessen am Null-Renderer am Kopf 3 (main 0cff336f + Kopf 1 + netz#4), Heimat-Sa
   weiterzulaufen — der Einzug eines Sees fließt nie in den Unterlauf; Lehner & Grill 2013 HydroLAKES: der weit überwiegende
   Teil der Seen hat einen Abfluss). Dieser Schnitt bewegt das Netz, das die Täler schneidet — jede Bahn erbt ihn. Ich schneide
   ihn NICHT neben netz#4, ohne dein Wort; er steht hier mit Zahl und Messort.
+
+## Kandidat 2 bereit: die Pose des Meeres (Antwort auf den OMEN-Vorab am Bündel-Kopf 291cfb36)
+
+- Befund: **die Pose, nicht die Route.** Die Pose S3 stand in der Lagune O.meer (0,1 m Wasser: Spiegel −3, Grund −3,1); Auge −3,5
+  und Ziel −4 lagen 0,4 / 0,9 m im Grund. scripts/lib/ausgabe-aufnahme.cjs:960 setzt h0 = max(0,35, Auge − Grund) = 0,35 m, und
+  :968–970 stellt jede der 42 Posen (scripts/werkbank.cjs:1365, gerufen :1378) auf Grund + 0,35 = −2,75 — das Ziel im Grund ist aus
+  keiner frei, die Wahl läuft alle 42 Stufen und reißt den Deckel 116 s. Die Ruhe der Welt an der Pose tritt ein (9 s am Null-Renderer).
+- Schnitt im Stations-Diff (beide Stellen): die Pose am tiefsten Punkt `tief` des Gitters, Auge 1 m, Ziel 2 m unter dem Spiegel,
+  ohne ≥ 4 m Säule keine Pose. Neu: px −304 · py −4 · pz 11776 · lx −298 · ly −5 · lz 11776, Säule 16,97 m, Wasserart meer, die
+  Welt steht nach 7,4 s, Kamera unter Wasser. Kein Wert, kein Soll, kein `nicht` ändert sich.
+- Leiter: lebensraeume#2–7 · bild#1–7 · netz#3/#4 + rhythmen#3 je 36 s; die Liste der Punkte-Maschine genau 2 ROT gelaende.K2#1/#2.
+- Kopf 3 (netz#4) liegt auf buendel-heil-3 0d9dfaa9 bereit: check:statik ganz 0 (2 115 Zeilen) · format 0 · lint 0 Fehler ·
+  fachwerk 0 · daten 0 · B15 GRÜN. Vorprüf-Kopf erst nach der Landung (Elter = neuer main).
+
+Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.

@@ -515,6 +515,11 @@ class AnazhRealm_daten {
                 // die Narbe am Fuß des Halms (Λ, foundry-core `__halmNarbe`: 1,86 und 2,51 je Büschel-Art) — der sichtbare Grund liegt in
                 // der Lücke, er trägt die lichtere; sein Himmel ist `halmNarbe(Λ).himmel` (0,27), der Grund der Wiese liest ihn
                 fussNarbe: 1.86,
+                // DAS BAND DES HALMS AM SCHIRM (`_halmBand`, auge-taeter): jeder gezeichnete Halm steht mindestens 1 und höchstens
+                // max(`px` Pixel der Szene, `nahM`) breit — `nahM` über dem breitesten Halm der L1 (38,8 mm, Gestalten 1 und 2: die
+                // L1 bleibt, wie das Studio sie baut), `px` ein Strich, keine Fläche (1080p, Skala 0,75: 1,89 mm je Pixel und Meter —
+                // der Median der L1, 23,8 mm, steht an `stufe1` 5 m 2,5 Pixel breit)
+                halmBand: Object.freeze({ px: 2, nahM: 0.04 }),
                 vorlauf: 2.5,
                 kachelnJeTakt: 1,
                 // DER FÄCHER DES AUGES (`_wieseFaecher`, stufe-ein-auge): die Kacheln der Nähe stehen im Sicht-Kegel des EINEN

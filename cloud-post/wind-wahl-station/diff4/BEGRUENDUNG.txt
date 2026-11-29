@@ -1,0 +1,41 @@
+Stations-Diff 4 der Station karte2.erleben.kopplung.wahrnehmung#2 (Cloud-Bahn wind-wahl) — ZWISCHENSTAND
+Basis: punkte-maschine 75805dd9 (trägt Diff 2 und Diff 3; die Datei ist am pm-Kopf 2b5b7134 byte-gleich), meisterkarte-quelle/
+punkte/stationen/k2-zusammenspiel.js, JAGD_AN, der Fächer von S2 und das Richter-Wort. Diff: k2-zusammenspiel.diff in diesem
+Verzeichnis (+40 −15). Nie auf punkte-maschine geschoben.
+Wand `node punkte.cjs liste`: 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 — wie die Basis, rot nur gelaende.K2#1/#2 (HAKEN).
+Alles in EINEM Diff (der Abdruck aller 42 Stationen des Moduls wechselt einmal). Die 16 Jagden bleiben, das Soll bleibt, der Deckel bleibt.
+
+DER BEFUND AM GERÄT (GTX 1060, Diff 2): jagden 7 von 16 · 14 von 32 Adressen in 30 836 ms = 2,20 s je Adresse gegen ≤ 0,94 s.
+
+WO DIE ZEIT LIEGT (gemessen, Kreatur-Linse windwahl, dieselbe Jagd, headless, Saat 0, 96 Jagden, mit Uhr je Teil):
+- der Kreatur-Takt updateCreatures 60,4 s von 62,5 s = 97 % (422 587 Rufe, 0,143 ms je Ruf);
+- der Leib-Löser (_kreaturStossSchritt + _leibKontakte) 1,4 s;
+- der Aufbau (Kitz, Rudel, Ort) 0,7 s = 7 ms je Jagd.
+Also trägt (c) „Aufbau einmal je Saat“ keine Zeit (1 %) — verworfen mit dieser Zahl. Die Arbeit liegt im Kreatur-Takt je Schritt.
+
+WAS DER DIFF TUT
+(b) DAS BILD: wie im Spiel steppt der Leib-Löser im festen Schritt (stamm/dirigent-takt.js `_stepFixedSim`, FIXED_DT 1/60 s), der
+    Kreatur-Takt einmal je Bild mit dem Bild-Delta (`_loopWeatherAndGrowth` → updateCreatures(delta); delta ≤ TAKT_DECKEL_S 0,1 s).
+    Das Bild ist 3 × FIXED_DT = 50 ms: das Spiel bei 20 Bildern je Sekunde.
+    Die Grenze aus dem Gesetz: die Spur schreibt je SCENT.spurTaktS = 1 s einen Ort (stamm/koerper-seele.js `_duftSpurSchreiben`), jedes
+    Bild ≤ 1 s trägt sie; das Spiel selbst ruft den Kreatur-Takt mit bis zu TAKT_DECKEL_S = 0,1 s. 50 ms ist die Hälfte davon.
+    Gemessen (Saat 0 / 1): Faktor an 1/60 s 1,54 / 1,65 · an 1/30 s 1,54 / 1,91 · an 50 ms 1,74 / 1,65; der Kreatur-Takt 60,4 → 33,3 →
+    26,4 s (der Ruf wird teurer: 0,143 → 0,165 → 0,193 ms). Mit 50 ms im Nachbau an den Saaten 0–3: 1,74 · 1,65 · 1,90 · 1,54.
+(a) DIE UHR DER ADRESSE: JAGD_AN gibt schritte · rufe (Bilder) · msTakt · msAufbau zurück; der Fächer summiert sie, der Zeuge trägt
+    schritte, rufe, msSchritt (ms je Schritt), msBild (ms je Bild), msAufbau (Mittel je Adresse), und das Richter-Wort
+    „Überleben ungemessen“ nennt „schritte n in m Bildern · ms je Schritt x (je Bild y) · ms Aufbau je Adresse z“.
+
+SCHÄTZUNG AM GERÄT (neu an OMENs Diff-3-Zahl, wahr3 10:31): 1,12 s je Adresse × (0,03 + 0,97 × 26,4/60,4) ≈ 0,51 s, 32 Adressen
+≈ 16 s unter 30 s. Der Aufbau trägt die fehlenden 0,18 s nicht: im Nachbau 7 ms je Jagd von ≈ 650 ms, am Gerät der erste Fächer
+15 Adressen in 334 ms. Die Zeit liegt im Kreatur-Takt; (a) druckt „schritte n in m Bildern · ms je Schritt x (je Bild y) · ms
+Aufbau je Adresse z“, und OMENs nächster Lauf nennt den Täter mit Zahl.
+
+WAS DIE DREI FEHLENDEN JAGDEN TRAGEN (gerechnet, binomial, an den Raten des Geräts: mit 12 von 14 leben, ohne 8 von 13): es fehlen
+2 Jagden mit und 3 ohne. Erwartet 13,7 ↔ 9,8 = 1,39; P(Faktor ≥ 1,5) = 26 %. Das 1,50 des Geräts ist ein Zwischenstand, kein Halt.
+
+DER RICHTER AN 16 JAGDEN (gemessen, Nachbau mit Diff 3 + Diff 4, `--jagden 16`, Saat 0–3, bewölkt): Risse mit ↔ ohne 4↔7 · 6↔7
+· 2↔9 · 2↔11 = Faktor 1,33 · 1,11 · 2,0 · 2,8 — rot an 2 von 4 Saaten. An 48 Jagden halten dieselben Saaten 1,74 · 1,65 · 1,90 ·
+1,54. Der Abstand zum Soll ist echt (Überleben 83 % ↔ 48 % an Saat 0), aber 16 Jagden lesen ihn mit zu großem Würfel: ein Kitz mehr
+oder weniger je Seite kippt das Urteil. Diff 4 bringt die 16 Jagden unter den Deckel; dass ihr Faktor hält, trägt Diff 4 nicht.
+Die Wurzel ist die Größe der Wirkung im Gesetz der Wind-Wahl (tetrapoda VERHALTEN.furcht.windWahl 0,5, Rast windWahlLageS), nicht
+die Zeit; die Jagden bleiben 16, das Soll bleibt 1,5. Der nächste Kopf schneidet dort und misst die Saaten 0–7 an 16 Jagden.

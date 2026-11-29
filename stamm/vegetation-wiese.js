@@ -768,6 +768,22 @@ class AnazhRealm_vegetation_wiese {
         return { breite: A.mul(s, s), hoehe: A.k(1) };
     }
 
+    // DAS BAND DES HALMS AM SCHIRM (rein, über der Algebra A — der Stoff `_halmImJahr` in TSL, die Linse gate:profiband
+    // P-Halm-Band in Zahlen): `halb` die halbe Breite des Halms an seinem Fuß in Welt-Metern (wie Vorlage, Stufe und Ferne sie
+    // legen), `px` ein Pixel der Szene in Metern an seinem Abstand → die gezeichnete halbe Breite: mindestens ein halbes Pixel
+    // (der Halm hält EINEN Pixel), höchstens max(`halmBand.px` / 2 Pixel, `halmBand.nahM` / 2). Die Stufe L2 trägt die Fläche
+    // ihres Büschels auf einem Drittel der Füße in EINEM Dreieck je Fuß (foundry-core HALM_STUFEN): ihr Halm 131 mm breit im
+    // Median (p90 162, bis 177 mm) bei 311 mm Länge, die Ferne × s² bis 6,25 — ab 5 m vor dem Auge lasen sich die Halme als flache,
+    // gelbgrüne Splitter (bis 1,1 m, Radeon, Stadt und Acker 0cff336f). Die Natur trägt 1–6 mm (Lolium perenne, Go Botany),
+    // die Profis halten den fernen Halm schmal und tauschen Zahl gegen Breite nur, solange er unter dem Auflösbaren bleibt
+    // (Ghost of Tsushima, GDC 2021: doppelte Breite für die halbe Zahl). Die Fläche, die das Band nimmt, trägt der Grund (der
+    // Wiesen-Grund ist das Mittel des Halms, `WIESEN_GRUND`); die L1 (bis 38,8 mm) steht unberührt.
+    static _halmBand(A, halb, px) {
+        const HB = AnazhRealm.NAH_WIESE.halmBand;
+        const kappe = A.max(A.mul(px, A.k(HB.px / 2)), A.k(HB.nahM / 2));
+        return A.max(A.mul(px, A.k(0.5)), A.min(halb, kappe));
+    }
+
     // DIE GESETZE DER FERNE ALS WGSL (w25-gpu-wahl, die Wahl der GPU: Art 6 die Büschel der Ferne, `PASS_WAHL_WGSL`):
     // `_wieseFuss` und `_wieseFern` über der WGSL-Algebra (`_wgslAlgebra`) — dieselbe Quelle wie der Stoff (TSL) und die CPU
     // (Zahlen); die Zahlen des Gesetzes (`NAH_WIESE.fern`) stehen als Literale darin.

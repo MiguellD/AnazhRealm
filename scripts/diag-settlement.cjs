@@ -27,6 +27,7 @@ const {
 } = require("./lib/welt-boot.cjs");
 const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
+const { raumFunktion, raumUrteil, raumSelbsttest } = require("./lib/raum-proben.cjs");
 const { losProben, huelleProben, wurfProben, brandwandProben, kernMutante, kernAusText } = require("./lib/los-proben.cjs");
 const {
     gassenGefaelle,
@@ -2376,6 +2377,9 @@ hauptLauf(async () => {
                 v.slice(0, 2).join(" · ")
             );
         }
+        // Selbst-Test I (raum-funktion, mensch.bau.innen#3): der Flur zu, das Gerät fort, das Wohnprogramm für alle, die Nahstufe ohne
+        // Gerät, der Bau ohne Programm und das Wohnhaus mit Laden fallen je beim Namen (lib/raum-proben.cjs `raumSelbsttest`)
+        raumSelbsttest(FC, kernText(), check);
         selbsttestEnde(errs);
         process.exit(0);
     }
@@ -2421,6 +2425,16 @@ hauptLauf(async () => {
     // Teil J urteilt über das Gesetz und seine Mutanten: ohne Erbe bricht die Überdeckung, der Turm von 1455 (bis K4 die
     // Ring-Stadt) und ein Export ohne Tracht fallen beim Namen
     const [nur, ww] = [(t) => process.argv.includes("--nur-" + t), process.argv.includes("--nur-ww")];
+    // Teil I (`--nur-i` allein): DIE FUNKTION DES RAUMS (raum-funktion, mensch.bau.innen#3) — an stadt-voll zeigt jeder Werk-Bau aus
+    // der Tür-Pose der Station das Gerät seiner Funktion, jedes Wohnhaus bleibt im Wohnprogramm (lib/raum-proben.cjs)
+    if (nur("i") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !nur("f") && !ww)) {
+        console.log("=== TEIL I: DIE FUNKTION DES RAUMS (mensch.bau.innen#3, raum-funktion) ===");
+        const R = raumFunktion(FC);
+        console.log("RAUM " + JSON.stringify({ werk: R.werk, rollen: R.rollen, wohn: R.wohn, je: R.je }));
+        raumUrteil(R, check);
+        console.log(`  Teil I: ${(R.ms / 1000).toFixed(1)} s`);
+        if (nur("i")) wandEnde(errs, "DIE FUNKTION DES RAUMS (Teil I).");
+    }
     // Teil F (`--nur-f` allein): DAS WACHE GLAS IST EINE QUELLE — die Familie des Dorf-Lichts in Node (lib/ort-proben.cjs
     // `fensterLicht`: der Stamm im vm, die Häuser des Plans durch den EINEN Eintritt der Hülle, Mitternacht)
     if (nur("f") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !ww)) {

@@ -3,7 +3,9 @@ Kandidat getreide-feld · karte2.mensch.nahrung.frucht#1 · der Leser „Reihen 
 Was fehlt: die Station frucht S1 (meisterkarte-quelle/punkte/stationen/k2-mensch-nahrung.js:703) richtet nur das Blindurteil
 (K.auge); den Teil „Reihen im Bildspektrum ≥ 3σ“ liest niemand.
 
-Der Leser (reihen-spektrum.cjs, Familie scripts/lib/abnahme-urteil.cjs `pngLesen`): Reihen auf dem Acker laufen zu EINEM
+Der Leser (scripts/lib/reihen-spektrum.cjs im Spiel-Baum, Familie scripts/lib/abnahme-urteil.cjs `pngLesen`; er landet mit dem Gesetz,
+die Station lädt beide per `path.resolve("scripts/lib/…")` wie k2-erleben.js:759; sein Selbsttest steht in gate:koerper-kern C7, Täter
+„blind“ ROT beim Namen): Reihen auf dem Acker laufen zu EINEM
 Fluchtpunkt am Horizont; an der Bildzeile y schneiden sie in u = (x − xv)/(y − yh) gleich weit. Er faltet jede Zeile unter dem
 Horizont ins u-Raster (256 Proben, Hann), weißt jedes Periodogramm (Bin ÷ gleitender Median ±8 Bins), mittelt, nimmt die Spitze
 über 17 Kandidaten xv; die Null ist dasselbe Bild mit zyklisch zufällig versetzten Zeilen (Phase der Reihen zerfällt, Textur und
@@ -17,13 +19,19 @@ Gemessen an Fotos (Wikimedia Commons, 960 px, Profi-Band):
 Selbsttest: Reihen stark z 16,4 und schwach (Amplitude 12 gegen Rauschen ±30) z 10,0 GRÜN; Rauschen z −0,9 und glatt z 0 ROT.
 Der erste Ansatz (Einzelzeilen-Spektren, Gumbel-Schwelle) las JEDES Foto ROT (z 0,0–1,6) — verworfen.
 
+Der Stand, an dem S1 fährt: die Bühne der Werkbank hält jedes Bild auf Mittag · Sonne · Sommer (`__buehne`, k4-bild.cjs:16) — Phase
+0,375 = Tag 137 nach der Frühlings-Saat, BBCH 89 Vollreife (0,85 m, Deckung 0,8; phyto-core ACKER_GESETZ.frucht.stuetzen). Die Sprosse
+stellt keine eigene Jahreszeit.
+Am Bild der Probe bild:acker@0.5 (dieselbe Bühne) liest der Acker der Welt an diesem Stand z 8,0 (GTX 1060, 230f051f; GTX 1050,
+9b55dfa7) und 8,4 (Radeon, 8f9ab78e) — GRÜN.
 Was das Profi-Band lehrt: sobald die Decke sich schließt (≈ BBCH 30–40) liest der Bestand aus Augenhöhe als Decke; Reihen tragen nur Feldrand
-und Fahrgasse. Das Vorbild der Sprosse sagt „Weizen BBCH 30–60“ — die Station sollte S1 an einem Stand dieses Fensters fahren, nicht
-am reifen Feld (Reife 1). Am reifen Feld wäre z < 3 die WAHRHEIT des Fotos, kein Fehler des Ackers.
+und Fahrgasse (das reife Foto z 0,8 bzw. 3,0). Der Acker der Welt liest am Reife-Stand stärker als das reife Foto und wie der junge
+Bestand (z 6,2 / 10,3): die Reihen stehen, ob sie für Vollreife zu regelmäßig stehen, richtet das Blindurteil (≤ 65 %).
 
 Offen (benannt): periodische Texturen ohne Fluchtpunkt-Bezug (Pflaster, Ziegel) können feuern (synthetischer Sinus-Boden z 20);
-der Acker der Welt trägt keine solche Textur, der Ring der Station prüft den Bildausschnitt nicht. Die Station-Änderung ist nicht
-gefahren: die Werkbank-Welt steht in der Wolke nicht (GPU-Prozess). Probe am Radeon-PNG von bild:acker@0.5, sobald es da ist.
+der Acker der Welt trägt keine solche Textur, der Ring der Station prüft den Bildausschnitt nicht. Die Station selbst ist nicht
+gefahren (die Werkbank-Welt zeichnet in der Wolke nicht); ihre Ladezeile ist im Spiel-Baum gefahren (cwd = Wurzel des Kopfs) am PNG
+230f051f: z 8 GRÜN, und der Diff passt am Stand punkte-maschine (patch --dry-run).
 
 Die Äcker am Messort dorf (Frage des Koordinators 04:11; Werkbank, Spieler am Zell-Ort −841/−861, 3 000 Takte, dieselben
 Bedingungen an Kopf 4 und Kopf 5; Gefälle in Klammern, Pflug-Grenze 0,18 USDA-NRCS):
