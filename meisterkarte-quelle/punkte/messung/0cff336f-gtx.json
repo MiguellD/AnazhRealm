@@ -1,7 +1,7 @@
 {
  "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
  "geraet": "gtx",
- "zeit": "2026-11-29T18:23:06.408Z",
+ "zeit": "2026-11-29T18:28:28.476Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2853,28 +2853,142 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (sie endete während karte2.same.kopplung.ereignis#2: die Werkbank :27804 nimmt keine Verbindung mehr an) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (sie endete während karte2.same.kopplung.ereignis#2: die Werkbank :27804 nimmt keine Verbindung mehr an) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-29T17:58:05.343Z",
+   "zahl": "Deckel 139 s gerissen: Stille seit 15 s nach 169.5 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 2.7 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 148.4 s)",
+   "exit": 1,
+   "minuten": 2.83,
+   "grund": "Deckel 139 s gerissen: Stille seit 15 s nach 169.5 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 2.7 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 148.4 s)",
+   "s": 169.6,
+   "fremd": {
+    "s": 173.9,
+    "takte": 80,
+    "fremdS": 41.83,
+    "kerne": 0.241,
+    "fensterKerne": 0.654,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.67
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.98
+     ],
+     [
+      "Explorer.EXE",
+      4.39
+     ]
+    ],
+    "dienerS": 59.06,
+    "diener": [
+     [
+      "dwm.exe",
+      31.11
+     ],
+     [
+      "System",
+      18.84
+     ]
+    ],
+    "geraetS": 66.98,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      45.98
+     ],
+     [
+      "svchost.exe",
+      18.34
+     ],
+     [
+      "SearchIndexer.exe",
+      1.23
+     ]
+    ],
+    "eigenS": 433.33,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.185,
+     "nach": 0.216,
+     "station": 1.195
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 130.4,
+     "alle": 241.6,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.79,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       5.42,
+       6.94,
+       5.53,
+       2.9,
+       3.28,
+       2.19
+      ]
+     },
+     "spanne": [
+      1795976908477,
+      1795976908991
+     ]
+    },
+    "nach": {
+     "ein": 99.3,
+     "alle": 248.8,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.03,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       3.07,
+       2.57,
+       3.09,
+       2.92,
+       2.59,
+       0.61
+      ]
+     },
+     "spanne": [
+      1795977078603,
+      1795977079081
+     ]
+    },
+    "ruhe": {
+     "ein": 89.2,
+     "alle": 219.7,
+     "n": 1190,
+     "von": "2026-11-29"
+    },
+    "f": 1.462,
+    "fEin": 1.462,
+    "fAlle": 1.132,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-29T18:28:28.476Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "18388@mx24fsj8"
+   "modus": "session"
   }
  },
  "sitzung": {
-  "start": "2026-11-29T17:36:58.970Z",
-  "ordner": "sitzung-20261129-183658",
+  "start": "2026-11-29T18:22:27.514Z",
+  "ordner": "sitzung-20261129-192227",
   "port": 7804,
   "warten": 0.01,
-  "bootS": 6.8,
+  "bootS": 5.8,
   "grundstellungS": [
-   0.1
+   25.8
   ],
   "proben": 2,
   "freigaben": [],
@@ -2883,47 +2997,77 @@
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
-  "offen": [
-   "karte2.same.kopplung.ereignis#2",
-   "karte2.same.kopplung.gewalt#1",
-   "karte2.same.kopplung.kohaerenz#1",
-   "karte2.same.kopplung.terraform#1",
-   "karte2.same.entfaltung.abwesenheit#1",
-   "karte2.same.entfaltung.schirm#1"
-  ],
   "orte": [
    {
     "ort": null,
-    "vor": "karte2.same.physik.feuer#2",
-    "s": 24.3,
-    "takte": 677,
+    "vor": "karte2.same.entfaltung.abwesenheit#1",
+    "s": 27.4,
+    "takte": 779,
     "chunks": 81,
     "nach": null
    },
    {
     "ort": null,
-    "vor": "karte2.leben.kopplung.stadt-im-netz#2",
-    "s": 16.5,
-    "takte": 641,
+    "vor": "karte2.same.entfaltung.schirm#1",
+    "s": 22.4,
+    "takte": 738,
     "chunks": 81,
-    "nach": "der Grundstellung"
+    "nach": "der Tür"
    }
   ],
   "wegeTueren": [],
   "felder": [
    {
-    "probe": "karte2.same.physik.feuer#2",
+    "probe": "karte2.same.entfaltung.abwesenheit#1",
     "weg": [
      "__ortZeit",
      "__weltaktSpionBuch",
      "__wetterSpionBuch",
      "__buehneUhr"
     ]
+   },
+   {
+    "probe": "karte2.same.entfaltung.schirm#1",
+    "weg": [
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
+     "__bandDecke",
+     "__zensusCalls"
+    ]
    }
   ],
   "wirt": [
    {
-    "probe": "karte2.same.physik.feuer#2",
+    "probe": "karte2.same.entfaltung.abwesenheit#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [
+     "return await (async function abwesenheitTag(r, T, o) { const s = r.state, A = r.constructor, pm = s."
+    ],
+    "heap": [
+     203.8,
+     430.7
+    ],
+    "ungemessen": "den Kontext der Probe hält noch: return await (async function abwesenheitTag(r, T, o) { const s = r.state, A = r.constructor, pm = s. — Heap nach der Rücknahme 203.8 → 430.7 MB (+226.9 > 64)"
+   },
+   {
+    "probe": "karte2.same.entfaltung.schirm#1",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
@@ -2946,71 +3090,61 @@
     },
     "haelt": [],
     "heap": [
-     203.6,
-     246.5
+     207.4,
+     321.2
     ],
     "ungemessen": null
    }
   ],
   "messHalt": [
    {
-    "probe": "karte2.same.physik.feuer#2",
+    "probe": "karte2.same.entfaltung.abwesenheit#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.same.entfaltung.abwesenheit#1",
+    "gehalten": [],
+    "offen": [
+     "bewohner"
+    ]
+   },
+   {
+    "probe": "karte2.same.entfaltung.schirm#1",
     "halt": -1000000000,
     "zurueck": 0
    }
   ],
-  "felderBlind": [
-   {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547"
-   }
-  ],
-  "wirtBlind": [
-   {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp"
-   }
-  ],
-  "zeichnerBlind": [
-   {
-    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp"
-   }
-  ],
-  "grund": "die Welt trägt nicht mehr vor karte2.same.kopplung.ereignis#2: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\fc64775f-597e-48b7-9547-b667997dcf2c.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea — offen: karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1",
   "ciBlicke": 3,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 0,
-   "frameP95": null,
-   "taktP95": null,
-   "vramMax": null,
-   "seiten": 1,
+   "bilder": 485,
+   "frameP95": 33.63,
+   "taktP95": 21.08,
+   "vramMax": 143.3,
+   "seiten": 2,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.same.physik.feuer#2",
-     "m": 1083,
+     "probe": "karte2.same.entfaltung.schirm#1",
+     "m": 1090,
      "ringVor": 4,
-     "ringMin": 0
+     "ringMin": -1
     },
     {
-     "probe": "karte2.leben.kopplung.stadt-im-netz#2",
-     "m": 340,
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "m": 883,
      "ringVor": 4,
-     "ringMin": 0
+     "ringMin": -1
     }
    ],
-   "zapfen": 157,
-   "luecken": 29,
-   "letzteLuecke": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\fc64775f-597e-48b7-9547"
+   "zapfen": 316,
+   "luecken": 10,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 410.9,
-  "minuten": 6.96
+  "fahrtS": 529.8,
+  "minuten": 8.96
  }
 }
