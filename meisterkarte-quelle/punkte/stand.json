@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms an 6a96e908 radeon · Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 6a96e908 gtx — offen: profiband.K4#2 radeon: ROT: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,564 (Faden 1,564 · alle Kerne 1,251; vor 130,6/323,1 ms, nach 102,1/287,1 ms, Ruhe 83,5/258,2 ms seit 2026-11-16) · fremd: node scripts/diag-fachwerk-contract.cjs 83,1 CPU-s · node.exe pruefer/pruefer.cjs --selftest 32,0 CPU-s · OneDrive.Sync.Service.exe 9,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 96,4 CPU-s · SearchIndexer.exe 23,1 CPU-s · svchost.exe 20,8 CPU-s — auch entlastet: Fahrt Frame max ms roh 226, entlastet ≥ 113 (÷ 2, Karte), Schwelle ≤ 100 an 6a96e908 · profiband.K4#2 gtx: ROT: Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 6a96e908",
+   "beleg": "Maschine: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms an 6a96e908 radeon · Gehen 96 Bilder · max 75.03 ms · 12.50 % > 33 ms · Fahrt 35 Bilder · max 158.32 ms · 88.57 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.50 % > 33 ms | Fahrt: 7 Bild(er) > 100 ms (max 158.32), 88.57 % > 33 ms an 6a96e908 gtx — offen: profiband.K4#2 radeon: ROT: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,564 (Faden 1,564 · alle Kerne 1,251; vor 130,6/323,1 ms, nach 102,1/287,1 ms, Ruhe 83,5/258,2 ms seit 2026-11-16) · fremd: node scripts/diag-fachwerk-contract.cjs 83,1 CPU-s · node.exe pruefer/pruefer.cjs --selftest 32,0 CPU-s · OneDrive.Sync.Service.exe 9,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 96,4 CPU-s · SearchIndexer.exe 23,1 CPU-s · svchost.exe 20,8 CPU-s — auch entlastet: Fahrt Frame max ms roh 226, entlastet ≥ 113 (÷ 2, Karte), Schwelle ≤ 100 an 6a96e908 · profiband.K4#2 gtx: ROT: Gehen 96 Bilder · max 75.03 ms · 12.50 % > 33 ms · Fahrt 35 Bilder · max 158.32 ms · 88.57 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 12.50 % > 33 ms | Fahrt: 7 Bild(er) > 100 ms (max 158.32), 88.57 % > 33 ms an 6a96e908",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3017,7 +3017,7 @@
      "id": "profiband.K4#1",
      "geraet": "gtx",
      "gruen": true,
-     "zahl": "Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
+     "zahl": "Gehen 96 Bilder · max 75.03 ms · 12.50 % > 33 ms · Fahrt 35 Bilder · max 158.32 ms · 88.57 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.50 % > 33 ms | Fahrt: 7 Bild(er) > 100 ms (max 158.32), 88.57 % > 33 ms",
      "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
      "grund": null,
      "r6": "konsum"
@@ -3035,9 +3035,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
+     "zahl": "Gehen 96 Bilder · max 75.03 ms · 12.50 % > 33 ms · Fahrt 35 Bilder · max 158.32 ms · 88.57 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 12.50 % > 33 ms | Fahrt: 7 Bild(er) > 100 ms (max 158.32), 88.57 % > 33 ms",
      "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
-     "grund": "ROT: Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
+     "grund": "ROT: Gehen 96 Bilder · max 75.03 ms · 12.50 % > 33 ms · Fahrt 35 Bilder · max 158.32 ms · 88.57 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 12.50 % > 33 ms | Fahrt: 7 Bild(er) > 100 ms (max 158.32), 88.57 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -23496,7 +23496,7 @@
   },
   "karte2.mensch.sport.kunst": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.sport.kunst#1 radeon: ROT: S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 13.711 ↔ 16.184 mrad · kampf fight/mei (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil) · gemessen 0 · [linse-gpu] amd/rdna-3 an e80f9c5d · karte2.mensch.sport.kunst#1 gtx: ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.mensch.sport.kunst#2 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#2 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#3 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#4 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#5 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#6 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.sport.kunst#1 radeon: ROT: S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 13.711 ↔ 16.184 mrad · kampf fight/mei (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil) · gemessen 0 · [linse-gpu] amd/rdna-3 an e80f9c5d · karte2.mensch.sport.kunst#1 gtx: ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal an 6a96e908 · karte2.mensch.sport.kunst#2 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#2 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#3 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#4 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#5 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#6 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.sport.kunst#1",
@@ -23513,7 +23513,7 @@
      "geraet": "gtx",
      "gruen": false,
      "zahl": "S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
      "grund": "ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
@@ -37537,7 +37537,7 @@
   "ohne": 3350
  },
  "kopfVoll": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
- "zeit": "2026-11-29T00:57:44.674Z",
+ "zeit": "2026-11-29T01:19:16.109Z",
  "vorher": "6a96e908",
  "bilanz": {
   "gewinn": [],
