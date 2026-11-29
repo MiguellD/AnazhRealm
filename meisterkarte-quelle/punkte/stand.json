@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 64 Bilder · max 83.69 ms · 68.75 % > 33 ms · Fahrt 51 Bilder · max 108.79 ms · 98.04 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 68.75 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 108.79), 98.04 % > 33 ms an 0cff336f radeon · Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms an da8e1e70 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an da8e1e70: Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir= · profiband.K4#2 gtx: ROT: Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms an da8e1e70",
+   "beleg": "Maschine: gehalten: Gehen 64 Bilder · max 83.69 ms · 68.75 % > 33 ms · Fahrt 51 Bilder · max 108.79 ms · 98.04 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 68.75 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 108.79), 98.04 % > 33 ms an 0cff336f radeon · Gehen 87 Bilder · max 74.99 ms · 12.64 % > 33 ms · Fahrt 43 Bilder · max 141.69 ms · 88.37 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.64 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.69), 88.37 % > 33 ms an da8e1e70 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an da8e1e70: Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir= · profiband.K4#2 gtx: ROT: Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms an da8e1e70",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3018,9 +3018,9 @@
      "id": "profiband.K4#1",
      "geraet": "gtx",
      "gruen": true,
-     "zahl": "Gehen 164 Bilder · max 91.68 ms · 18.29 % > 33 ms · Fahrt 118 Bilder · max 125.03 ms · 54.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.29 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.03), 54.24 % > 33 ms",
+     "zahl": "Gehen 87 Bilder · max 74.99 ms · 12.64 % > 33 ms · Fahrt 43 Bilder · max 141.69 ms · 88.37 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.64 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 141.69), 88.37 % > 33 ms",
      "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
-     "grund": null,
+     "grund": "GRÜN trotz Last: Referenz f 1,4 (Faden 1,4 · alle Kerne 1,048; vor 124,7/229,4 ms, nach 112/223,7 ms, Ruhe 89,1/218,9 ms seit 2026-11-18) · fremd: Explorer.EXE 3,3 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 3,3 CPU-s · git fetch -q origin runde/koord 2,9 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 26,2 CPU-s · svchost.exe 10,1 CPU-s · SearchIndexer.exe 2,7 CPU-s",
      "r6": "konsum"
     },
     {
@@ -14424,7 +14424,7 @@
   },
   "karte2.leben.tiere.masse": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ GRÜN am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 107 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (267 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (636 px) · 36.3 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (660 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an 0cff336f radeon — offen: karte2.leben.tiere.masse#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-leben.cjs +14) — zuletzt an 0cff336f: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ GRÜN am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 107 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (267 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (636 px) · 36.3 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (660 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an 0cff336f radeon — offen: karte2.leben.tiere.masse#1 gtx: ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 185 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (407 px) · 39.9 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (1529 px) · 36.8 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2013 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal an da8e1e70 · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.tiere.masse#1",
@@ -14441,10 +14441,9 @@
      "id": "karte2.leben.tiere.masse#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-leben.cjs +14) — zuletzt an 0cff336f: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 185 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (407 px) · 39.9 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (1529 px) · 36.8 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2013 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+     "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+     "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 185 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (407 px) · 39.9 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (1529 px) · 36.8 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2013 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -36692,7 +36691,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,341 (Faden 1,341 · alle Kerne 1,273; vor 111,6/328,2 ms, nach 104,2/309,7 ms, Ruhe 83,2/257,9 · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an 91d79ae2: Last: Referenz f 1,298 (Faden 1,146 · alle Kerne 1,298; vor 95,5/273,7 ms, nach 102,8/286,7 ms, Ruhe 89,7/220,9 ms seit 2026-11-27) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 0cff336f: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,341 (Faden 1,341 · alle Kerne 1,273; vor 111,6/328,2 ms, nach 104,2/309,7 ms, Ruhe 83,2/257,9 · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an da8e1e70: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,4 (Faden 1,4 · alle Kerne 1,048; vor 124,7/229,4 ms, nach 112/223,7 ms, Ruhe 89,1/218,9 ms se · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36710,7 +36709,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an 91d79ae2: Last: Referenz f 1,298 (Faden 1,146 · alle Kerne 1,298; vor 95,5/273,7 ms, nach 102,8/286,7 ms, Ruhe 89,7/220,9 ms seit 2026-11-27) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjx",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an da8e1e70: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,4 (Faden 1,4 · alle Kerne 1,048; vor 124,7/229,4 ms, nach 112/223,7 ms, Ruhe 89,1/218,9 ms se",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37662,7 +37661,7 @@
   "ohne": 3331
  },
  "kopfVoll": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
- "zeit": "2026-11-29T19:57:58.611Z",
+ "zeit": "2026-11-29T20:09:16.843Z",
  "vorher": "da8e1e70",
  "bilanz": {
   "gewinn": [],
