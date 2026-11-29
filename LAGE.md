@@ -2,7 +2,7 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
-### NACHTRAG 08:58 (29.11.) — Karte 2 = 167 von 1 718 · z825 gelandet · Runde 52 · OMEN steht an der Platte · Prüfer-Straße: fünf Macher-Befunde, keine Buchung
+### NACHTRAG 08:54 (29.11.) — Karte 2 = 167 von 1 718 · z825 gelandet · Runde 52 · OMEN steht an der Platte · Prüfer-Straße: fünf Macher-Befunde, keine Buchung
 
 - **Karte:** 167 — seit 07:59 KEINE Buchung. Rate dieses Kontos 160 → 167 in 10 h (0,7 je Stunde) gegen 3,6 nötig. Ursache in Zahlen: von 239 Fronten stehen 96 an „Umfang nicht erzeugbar“, 62 an gemessenem ROT, 49 an „Leser fehlt“ — die Front braucht MACHER-Schnitte, nicht Läufe; dazu steht OMEN (der Bucher) seit 08:22 an der Platte. Handlung: jede Prüfer-Front bekommt ihren Macher mit Datei:Zeile (unten), Hand-Slots an OMEN laufen ohne Landung weiter, zwei Cloud-Karten warten auf den Klick des Schöpfers.
 - **main 91d79ae2 (z825, 08:33):** kampf-wind gelandet (Werkzeug-Stufe, kein Laufzeit-Byte gegen 2cfbe72f, V18.546.469) — heilt das Rennen „Kampf und Maus“. **Runde 52** am 91d79ae2 (Sprung 08:35; ich sprang fünf Stunden zu spät, Radeon stand seit 03:05 „durch 50/50“): radeon 1/38 „weicht“, gtx offen 0/0 (Platten-Halt).
