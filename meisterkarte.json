@@ -7,7 +7,7 @@
   "max": 330,
   "maschine": {
     "kopf": "6a96e908",
-    "zeit": "2026-11-29T00:39:22.586Z",
+    "zeit": "2026-11-29T00:46:15.639Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -3794,7 +3794,7 @@
           "punkte": 1,
           "staffel": "1 = eine Bewegungsart an einem Gerät in ≥ 3 von 4 Sitzungen ohne Frame > 100 ms · 2 = 0 Frames > 100 ms und ≤ 1 % > 33 ms über Gehen und Fahrt (mit Sicht-Wechsel, Einsteigen) an beiden Geräten",
           "messung": "`werkbank haenger 60 --regler frei --wandern bahn` plus Fahrt-Bahn, 4 Sitzungen je Gerät; jeder Frame > 100 ms beim Namen (`scripts/lib/haenger-linse.cjs`). Der Regler ist der des Spielers (R8): ohne Angabe fährt `haenger` voll; `--wandern kreis` kennt der Kopf nicht.",
-          "beleg": "Maschine: gehalten: Gehen 67 Bilder · max 75.59 ms · 62.69 % > 33 ms · Fahrt 59 Bilder · max 117.17 ms · 72.88 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 62.69 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 117.17), 72.88 % > 33 ms an e80f9c5d radeon · Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 6a96e908 gtx — offen: profiband.K4#2 radeon: Station seit der Messung geändert — zuletzt an e80f9c5d: Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,086; vor 109,8/280,8 ms, nach 102/257,4 ms, Ruhe 83,5/258,5 ms seit 2026-11-16) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 1838289 claude/gpu- · profiband.K4#2 gtx: ROT: Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 6a96e908",
+          "beleg": "Maschine: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms an 6a96e908 radeon · Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 6a96e908 gtx — offen: profiband.K4#2 radeon: ROT: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,564 (Faden 1,564 · alle Kerne 1,251; vor 130,6/323,1 ms, nach 102,1/287,1 ms, Ruhe 83,5/258,2 ms seit 2026-11-16) · fremd: node scripts/diag-fachwerk-contract.cjs 83,1 CPU-s · node.exe pruefer/pruefer.cjs --selftest 32,0 CPU-s · OneDrive.Sync.Service.exe 9,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 96,4 CPU-s · SearchIndexer.exe 23,1 CPU-s · svchost.exe 20,8 CPU-s — auch entlastet: Fahrt Frame max ms roh 226, entlastet ≥ 113 (÷ 2, Karte), Schwelle ≤ 100 an 6a96e908 · profiband.K4#2 gtx: ROT: Gehen 82 Bilder · max 91.58 ms · 25.61 % > 33 ms · Fahrt 7 Bilder · max 133.34 ms · 85.71 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 25.61 % > 33 ms | Fahrt: blind (7 Bilder in 2.5 s), 1 Bild(er) > 100 ms (max 133.34), 85.71 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 6a96e908",
           "schlupfloch": "Hänger in ungemessene Übergänge legen (Sicht-Wechsel, Einsteigen, Tor): die Bahn enthält jeden Übergang, jeder Frame zählt; den Regler auf voll stellen, um den Spieler-Takt zu meiden: R8 fährt den Regler des Spielers.",
           "aenderung": "Gemessen 0 → 1 (M29, e5003509, GTX, Regler des Spielers): kein Schnitt, die Messung am Kopf; nach R6 (fahrt-takt 36ef06e6) 22.10. 1 → 0; an b0b2d8ed gemessen (M34) 22.10. 0 → 1.; nach R6 (stadt-takt, fahrt-takt-Folge-Morphs, 16dd81d0) 23.10. 1 → 0.",
           "maschine": true
@@ -4387,8 +4387,8 @@
     "art": {
       "linse": 1,
       "ungemessen": 8,
-      "rot": 1,
-      "anderes": 38
+      "rot": 2,
+      "anderes": 37
     }
   },
   "ohneHebel": [
