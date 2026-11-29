@@ -312,7 +312,8 @@ const server = statikServer({ root: ROOT });
 // der Selbsttest feuerte 1 von 2 Mal (K69-2 N2, gates/koerper-stand.log blind, ks-nachher.log 0,533).
 const K7_UMFANG = Object.freeze({ bueschel: 1000, pflanzen: 500 });
 
-async function proben(mitWiese) {
+async function proben(mitWiese, mitKombi) {
+    const K6_KOMBI_ORT = [192.8, -171.85]; // die Ecke der CI-Naht 1122 (Kopf 4, Job 141258917447)
     const s = st;
     const T = window.THREE;
     const A = AnazhRealm;
@@ -768,6 +769,16 @@ async function proben(mitWiese) {
     // Boden 0,7 m hangab, 10–60 cm): ein stehender Wolf, Blick hangauf, Sohlen und Leib gegen die GEZEICHNETEN Dreiecke (ein
     // Strahl lotrecht auf das Mesh des Eigners und seiner unteren Nachbarn — nie durch den Leser, den der Schnitt heilt) ──
     {
+        // K6 liest die Nah-Zone um die Mitte: der Spieler steht wieder an der Mitte, die Welt steht (das EINE Einschwingen) —
+        // K4/K5 setzten den Leib an den Hang und die ebene Stelle, das Auge sprang mit; ohne Einschwingen maß K6 den Übergang
+        // (die Stufen-Gewichte folgen dem Auge sofort, die Stufe der Chunks erst dem Streaming: Reihe 0 noch L0 neben L1, beide
+        // voll gemorpht — ein Sprung von 0,54 m im Saum)
+        const vel = s.playerVel;
+        s.playerVel = savedVel;
+        pm.position.set(mitte.x, r._voxelSurfaceY(mitte.x, mitte.z) + 2, mitte.z);
+        savedVel.setValue(0, 0, 0);
+        await __weltStehtNach(takt);
+        s.playerVel = vel;
         const G = window.__gezeichnet;
         const gezeichnet = (x, z) => G(r, x, z);
         const cx0 = Math.floor(mitte.x / span);
@@ -845,10 +856,11 @@ async function proben(mitWiese) {
         };
         const innen = (cx, cz) => [-1, 0, 1].every((a) => [-1, 0, 1].every((b) => netz(cx + a, cz + b)));
         const laengs = [0.6, 1.5, 2.5, 4, 12, 20, 28, 36, span - 2.5, span - 1.5, span - 0.6];
-        for (const [k, E] of s.voxelChunks) {
-            if (!E || E.empty || !E.mesh) continue;
+        // je Chunk seine zwei unteren Nähte (zum x- und zum z-Nachbarn), in den Satz `naht`
+        const nahtChunk = (k, E, naht) => {
+            if (!E || E.empty || !E.mesh) return;
             const [cx, cz] = k.split(",").map(Number);
-            if (!innen(cx, cz)) continue;
+            if (!innen(cx, cz)) return;
             // die Stufen der vier Karten der Lesung: Eigner, x-Nachbar, z-Nachbar, Diagonale
             const art = [0, 1, 2, 3].map((q) => netz(cx - (q & 1), cz - (q >> 1)).lod || 0).join("");
             for (const ach of [0, 1]) {
@@ -892,8 +904,59 @@ async function proben(mitWiese) {
                         if (naht.orte.length < 8) naht.orte.push(`${x.toFixed(2)}|${z.toFixed(2)} Stufen ${art} ohne ${ohne.join("")} Netz ${weit.join("/")}`); // prettier-ignore
                     }
             }
-        }
+        };
+        for (const [k, E] of s.voxelChunks) nahtChunk(k, E, naht);
         o.k6naht = { ...naht, abMaxCm: Math.round(naht.abMax * 1000) / 10 };
+        // DIE STUFEN DER VIER KARTEN, ALLE 81 (landmarken-9 Kopf 5): die Naht, die der Ring trägt, hängt am Streaming — an der
+        // Ankunft 184/−34 trug die CI (Ring 4) die Stufen 1122 bei 192,8/−171,85, die Werkbank (Ring 2) nie (9 Paare, die „0“ war
+        // leer). Die Linse erzwingt darum jede Kombination der Stufen 0–2 an den vier Chunks um DIESE Ecke (K6_KOMBI_ORT; Eigner,
+        // x-, z-Nachbar, Diagonale): sie leiht die EINE Wahl der Stufe (`_voxelChunkLodFor`), der Streaming-Takt tauscht die Stufe
+        // auf dem Weg des Spiels, die Welt steht (`__weltStehtNach`), und der Leser antwortet an jeder Naht der vier — wie oben.
+        // DORT, nicht an der Mitte: an der Ecke der Mitte las auch der Leser vor dem Saum alle 81 ohne null (241 562 Punkte) — die
+        // Klasse ist nicht die Kombination, sondern das Netz des Nachbarn, das über seine Kante in ein Loch des Eigners zeichnet.
+        // Nur im Lauf ohne Täter (`mitKombi` „alle“, 86 s) und im Täter „naht“ („erst“: er hält an der ersten roten Kombination).
+        if (mitKombi) {
+            const [kx, kz] = [Math.floor(K6_KOMBI_ORT[0] / span), Math.floor(K6_KOMBI_ORT[1] / span)];
+            const vier = [0, 1, 2, 3].map((q) => `${kx - (q & 1)},${kz - (q >> 1)}`);
+            const zwang = new Map();
+            const P = Object.getPrototypeOf(r);
+            const zurueck = window.leihe(r, {
+                _voxelChunkLodFor(cx, cz, ...rest) {
+                    const z = zwang.get(`${cx},${cz}`);
+                    return z !== undefined ? z : P._voxelChunkLodFor.call(this, cx, cz, ...rest);
+                },
+            });
+            const kombi = { geprueft: 0, n: 0, null: 0, arten: {}, nichtErreicht: [], wo: null, ms: 0 };
+            const t0 = performance.now();
+            const vel = s.playerVel;
+            s.playerVel = savedVel; // der echte Takt mit der echten Bewegung (wie das Einschwingen vor K6)
+            try {
+                for (let c = 0; c < 81; c++) {
+                    const stufen = [c % 3, ((c / 3) | 0) % 3, ((c / 9) | 0) % 3, ((c / 27) | 0) % 3];
+                    vier.forEach((k, q) => zwang.set(k, stufen[q]));
+                    r._weltRegt(true); // die Wahl regt die Welt: die Stand-Wache des Stroms (`_standRuht` „strom“) geht wieder
+                    const steht = () => vier.every((k, q) => (netz(...k.split(",").map(Number)) || {}).lod === stufen[q]);
+                    for (let w = 0; w < 4 && !steht(); w++) r._weltRegt(true), await __weltStehtNach(takt);
+                    if (!steht()) {
+                        kombi.nichtErreicht.push(stufen.join(""));
+                        continue;
+                    }
+                    kombi.geprueft++;
+                    const satz = { paare: 0, n: 0, null: 0, abMax: 0, ab: { n: 0, summeCm: 0, ueber5: 0, ueber25: 0 }, wo: null, arten: {}, zellen: {}, orte: [] }; // prettier-ignore
+                    for (const k of vier) nahtChunk(k, s.voxelChunks.get(k), satz);
+                    kombi.n += satz.n;
+                    kombi.null += satz.null;
+                    if (satz.null) kombi.arten[stufen.join("")] = satz.null;
+                    if (satz.null && !kombi.wo) kombi.wo = `${satz.wo}, erzwungen ${stufen.join("")}`;
+                    if (satz.null && mitKombi === "erst") break;
+                }
+            } finally {
+                zurueck();
+                s.playerVel = vel;
+            }
+            kombi.ms = Math.round(performance.now() - t0);
+            o.k6kombi = kombi;
+        }
     }
     pm.position.set(start.x, start.y, start.z);
     kapsel(30);
@@ -1347,6 +1410,16 @@ function urteil(o) {
         f.push(
             `K6 Leser an der Stufen-Naht: ${N6.null} von ${N6.n} Punkten, an denen ein Netz zeichnet, antworten null (je Stufen Eigner·x·z·Diagonale ${JSON.stringify(N6.arten)}, zuerst ${N6.wo}) — Täter: der Leser nimmt die Ecke nicht von der Karte, die sie trägt, oder führt die Zelle nicht über den Riss der Netze (_bodenSichtAt, _bodenKarteEcke)`
         );
+    // die 81 erzwungenen Stufen der vier Karten (wo gemessen): jede erreicht, und der Leser antwortet an jeder Naht
+    const K6K = o.k6kombi;
+    if (K6K && K6K.geprueft < 81)
+        f.push(`K6 Kombinationen der Stufen: ${K6K.geprueft} von 81 erreicht (nicht erreicht: ${K6K.nichtErreicht.slice(0, 8).join(", ")})`); // prettier-ignore
+    if (K6K && !(K6K.n >= 81 * 20))
+        f.push(`K6 Kombinationen der Stufen: ${K6K.n} Punkte mit Netz in ${K6K.geprueft} Kombinationen (Soll ≥ ${81 * 20})`);
+    else if (K6K && K6K.null > 0)
+        f.push(
+            `K6 Kombinationen der Stufen: ${K6K.null} von ${K6K.n} Punkten antworten null (je Stufen Eigner·x·z·Diagonale ${JSON.stringify(K6K.arten)}, zuerst ${K6K.wo}) — Täter: _bodenSichtAt, _bodenKarteEcke, _bodenKarteSaum`
+        );
     // K7 dort, wo gemessen (der Lauf ohne Defekt und der Defekt „wiese“): Wiese und Streu im Band ±10 % oder drei Unschärfen,
     // was weiter ist — EINE Regel; die Unschärfe ist seit w27-k7-l2-rand der Jackknife über die Chunks (`zaehle`). Die Wiese hielt
     // ±10 % fest, gerechnet auf ≈ 3 % Unschärfe bei 1 000 Büscheln (Poisson); in der Aue
@@ -1450,7 +1523,7 @@ hauptLauf(async () => {
             );
             const o = k8
                 ? await page.evaluate(rollen, K8_UMFANG)
-                : await page.evaluate(proben, inj == null || inj === "wiese");
+                : await page.evaluate(`(${proben})(${inj == null || inj === "wiese"}, ${inj == null ? '"alle"' : inj === "naht" ? '"erst"' : false})`);
             await kontext.close();
             return { o };
         };
@@ -1464,7 +1537,7 @@ hauptLauf(async () => {
                 fuge: ["K4 Fuge"],
                 stab: ["K4 Trittfläche"],
                 rand: ["K6 Leser im Rand-Streifen"],
-                naht: ["K6 Leser an der Stufen-Naht"],
+                naht: ["K6 Leser an der Stufen-Naht", "K6 Kombinationen der Stufen"],
                 wiese: ["K7 Wiese im Rand-Streifen", "K7 Streu im Rand-Streifen"],
                 rolle: ["K8 streu wiese", "K8 streu hang", "K8 huf hang", "K8 rad hang"],
                 sohle: ["K8 huf hang"],
