@@ -2210,8 +2210,10 @@ function fahreGruppeEinmal(sts, ctx) {
         // (Radeon 379e5f56: „masse-traf, schneide-traf“, die Eich-Zahl zensiert)
         // DER TAKT-FAKTOR DER KARTE (PUNKTE_TAKT, Koordinator 27.11.): derselbe, den `grundDeckel` dem Deckel der Probe gibt (`taktVon`) —
         // die Deckel IN der Probe (jede Leiter einer Perspektive, stationen/k2-planet.js) messen mit ihm, nie mit einer zweiten Zahl
+        // DIE STATIONEN DES LAUFS (PUNKTE_STATIONEN, Koordinator 29.11.): die Zwillinge, die dieser Lauf urteilt — eine Leiter misst den
+        // Akt einer Sprosse, die niemand fragt, nicht (mensch.stadt.form: die 10⁴-Stadt nur für #2)
         if (sitz) Object.assign(env, { PUNKTE_SITZUNG_LOG: sitz.log, PUNKTE_MASCHINE: __filename.split(path.sep).join("/"), PUNKTE_SITZUNG_GRUND: sitz.grund || "",
-            PUNKTE_PROBE_DECKEL_S: String(deckelS), PUNKTE_TAKT: String(taktVon(ctx.geraet)), ...(sitz.strom ? { PUNKTE_SITZUNG_STROM: sitz.strom, PUNKTE_PROBE: sitz.probe } : {}) });
+            PUNKTE_PROBE_DECKEL_S: String(deckelS), PUNKTE_TAKT: String(taktVon(ctx.geraet)), PUNKTE_STATIONEN: sts.map(schluessel).join(" "), ...(sitz.strom ? { PUNKTE_SITZUNG_STROM: sitz.strom, PUNKTE_PROBE: sitz.probe } : {}) });
         // headless läuft ohne Karte: starteBrowser griffe lokal sonst die GPU (scripts/lib/software-gpu.cjs) — ohne Schloss
     if (!st.gpu) env.LINSE_GPU = "software";
     for (const [k, v] of Object.entries(st.env || {})) env[k] = ersetze(v, { ...ctx, sek: deckelS });
@@ -8575,6 +8577,15 @@ async function selbsttest(o = {}) {
                 /Same 7 \(nH 300\) liegt 1\.00 m neben dem Anker/.test(u[2] || "") && /das Wort gekappt: 190 statt 300 Häuser/.test(u[3] || "") &&
                 /die Stadt Same 9 \(10000 Häuser\) bei 1500\/438 deckt den Anker \(664 m ≤ Reich 3100 m\)/.test(u[4] || ""),
                 JSON.stringify(u));
+        }
+        // WER DIE GROSSSTADT FRAGT (grossGefragt, Koordinator 29.11.): #2 im Lauf oder keine Nennung → ja; #4–#7 allein, eine fremde
+        // Leiter mit #2 → nein
+        {
+            const gg = require("./stationen/k2-mensch-stadt.js").grossGefragt;
+            const f = ["", "karte2.mensch.stadt.form#2", "karte2.mensch.stadt.form#4 karte2.mensch.stadt.form#2", "karte2.mensch.stadt.form#4 karte2.mensch.stadt.form#5",
+                "karte2.mensch.stadt.groesse#2", "karte2.mensch.stadt.form#20"].map(gg);
+            pruef("GROSSSTADT NUR FÜR #2 die Probe der Leiter mensch.stadt.form gründet die 10⁴-Stadt nur, wenn der Lauf #2 urteilt (ohne Nennung immer)",
+                JSON.stringify(f) === "[true,true,true,false,false,false]", JSON.stringify(f));
         }
         const gs = spawnSync(process.execPath, [__filename, "grundstellung", "--port", String(zuPort), "--grund", path.join(tmp, "kein-grund.json")], { encoding: "utf8", timeout: 60000 });
         pruef("MESSORT das Tor, das Werkzeug der Seite und die Grundstellung tragen die Marke beim Namen; ein Wurf daneben (der Anker der Linse) bleibt ROT, das Maß GRÜN",
