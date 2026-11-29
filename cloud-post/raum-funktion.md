@@ -49,6 +49,8 @@ Bündel heil-2 (Lauf 46264819437, Kopf 291cfb36), die roten Glieder gegen Kopf 2
 (geerbt) · voll 7/18 Selbst-Test Hülle „greift 0×“ (die Mutanten zielen auf `fensterTeile`, das ein anderer Kopf des Bündels neu schnitt;
 an 3637b5e4 und am main stehen ihre Anker) · voll 9/18 Kreatur-Linse Teil 3 (ein Rennen laut der Post an alle Bahnen) · voll 13/18 Gelaende-Linse (an
 3637b5e4 lokal GRÜN) · voll 14/18 Satz-Wand (lokal mit dem Kern des main und des Kopfs derselbe Protokoll-Timeout — Container).
+Mutanten-Anker (die Regel der Koordination vom 29.11.): jede Zeichenkette in scripts und spec, die der Kern des main trägt, steht auch an
+3637b5e4 — kein Mutant verliert durch diesen Diff seinen Anker.
 
 Station: Kandidat `cloud-post/raum-funktion-station/` (Blick entlang der Tür-Normale; 53 von 309 Slots weichen heute > 20° ab).
 
