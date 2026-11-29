@@ -2,6 +2,20 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 13:46 (29.11.) — Leser-Tabelle: main trägt DREI geerbte Rot, eines ohne Heiler · Heiler läuft lokal · Bündel heil-2 (zehn Köpfe, 291cfb36) ersetzt neun Einzel-Läufe · Karte 2 gebucht 167 von 1 718
+
+- **Ursache des Stillstands in Zahlen:** seit 07:59 keine Buchung, weil seit main db711ae0 (Landungen getreide-feld + werk-am-ort-2) KEIN Kopf grün werden kann. Tabelle des Lesers (Logs im Scratch `erb/`):
+  - GEERBT deterministisch, ohne Heiler bis jetzt: Fahr-Linse `VK … der Verkehr im Ohr: stumm 8 von 17899 Bildern, Stimmen [0,4] (Soll ≤ 4)` — die Linse zählt speed > 2 (`scripts/lib/fahr-proben.cjs` ≈ 1155), die Stimme entsteht an |vlong| > ruheMs (`stamm/klang.js` ≈ 1349, `_fahrtVerkehr`). Heiler: lokaler champion (opus · high) im Baum AnazhRealm-auge-main, Zweig `heil-verkehr-ohr`, gestartet 13:40.
+  - GEERBT mit Heiler im Bündel: gate:mp-sync (e) „boden VERSCHIEDEN“ 6 von 6 (hang-halt 4) · Fall-Wächter B2 (hang-halt 3).
+  - RENNEN (rot an zwei fremden Köpfen, grün am dritten): Fahr-Linse VK-V „Stunde ohne Vorgeschichte“ · Kreatur-Linse Teil 3 `begegnung` (Schwelle 0,3 gegen 0,287, `scripts/lib/kreatur-mensch.cjs` ≈ 2338, Wanduhr) · Kamera-Laub K06 K7 „184 Meshes (Leib 166)“. Der Heiler nimmt beide mit, wenn die Wurzel in 30 min benennbar ist.
+  - EIGEN: klee-stickstoff 2 (Q11 Sichel „mäht nicht“; zerfall „düngt seine Zelle nicht“, 0 von 92) → Kopf 3 bestellt (Post 51).
+  - Falle: Selbsttest-Zeilen `❌ … [Täter x]` sind kein Urteil.
+- **Bündel heil-2:** Kopf 291cfb36 auf 0cff336f, zehn Köpfe glatt gemischt (heil-1 + auge-taeter ffca0c8d · grossstadt-ferne 95e5860f · regen-dach 3 36c220ef · getreide-feld 10 75f7baa8 · raum-funktion 2 3637b5e4 · hang-halt 5 d9f51c91), 52 Dateien; Statik am Kopf läuft, dann Schub; abgebrochen werden die sieben Einzel-Läufe inklusive heil-1. Die Batterie bleibt am Schritt Fahr-Linse rot, bis der Heiler als Bündel heil-3 mitfährt — erst das stempelt.
+- **Stadt-Leiter (OMEN, GTX 1060):** nach Schnitt 2 (pm 7017f6b8) form#4 · #5 · #7 ROT „Umfang nicht erzeugbar: 1 von 100 Saaten“, Preis GRÜN p95 33,4 ms; #6 Auge-Sprosse. OMEN fährt #2 allein, dann seuche#2 → kollektiv#2 → stand#1/spanne#1; danach Macher-Auftrag S4 (100 Saaten mit Plan in einer Sitzung, Kennzahlen aus dem Straßen-Graphen). Das Band dazu ist Groks Auftrag 6 (Post 50, 13:36; Eingang um 13:45 noch leer).
+- **GTX 1050:** grossstadt-ferne Kopf 2 in Arbeit (Mass-Bau 928 ms je Kachel → Ziel ≤ 250 ms, danach Fäden 2 ↔ 3 ↔ 4).
+- **Budget 13:44:** Woche 50 % · Fable 33 % (12:22: 47 % · 31 % → 2,2 % je Stunde; 98 % bei dieser Rate am 30.11. gegen 11:30). Keine neue Cloud-Bahn, bis die Welle bucht.
+- **Offen beim Namen:** Stempel heil-3 · Stations-Kandidaten nach der Landung (fisch → netz#3/rhythmen#3, wind-wahl Diff 4 → wahrnehmung#2, regen-dach → klang#1, getreide-feld → frucht#1) · landmarken-9 Kopf 6 · wetter-lagen 14 · jungtier · Augen-Runde „Herde weicht“ mit laufender Welt · Kronen-Schlieren ohne Macher.
+
 ### NACHTRAG 13:22 (29.11.) — form-Schnitt 2 gesetzt (pm 7017f6b8) · OMEN-Platte geheilt · Bündel heil-1 trägt ein DRITTES geerbtes Rot (Fahr-Linse „stumm 8“) · Leser läuft
 
 - **form „Großstadt nur für #2, letzter Akt“:** OMENs Diff (station-haengende-probe 1e257170, `cloud-post/station-form2/form-letzter-akt.diff`) per Index gesetzt: pm 7017f6b8 auf b3b8d8ee; Wand 1976 · 420 · fehlt 15, ROT-Zeilen 679 ↔ 679. OMEN fährt #4 · #5 · #6 · #7 in EINEM Lauf, dann #2, dann seuche#2 → kollektiv#2 → stand#1/spanne#1. Offene Frage an OMEN: trägt „S2 an der Frist ausgelassen“ das Urteil UNGEMESSEN mit dem Satz als Grund (sonst throw in K.schritt(2)).
