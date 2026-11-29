@@ -35,6 +35,12 @@ const SCHWELLEN = Object.freeze({
         { feld: "bild.schwarz", op: "<=", wert: 0.6 },
         { feld: "bild.weiss", op: "<=", wert: 0.25 },
         { feld: "sicht.deckung", op: "<=", wert: 0.02 },
+        // DIE LINSE IM BAU (auge-taeter): kein Bau näher als 0,15 m an der Linse — die Kamera der Profis hält eine Probe-Kugel von
+        // 12 cm frei (Unreal SpringArm `ProbeSize` 12, Nah-Ebene 10 cm). Darunter steht die Linse im Relief der Fassade, und ein
+        // Splitter davor liest als schwebender Körper: die Stadt an 0cff336f, Kamera 619,6/66,05/388,88, 0,35 m vor der Front von
+        // haus_provenzalisch #70 in 3,5 m Höhe — 13 cm eines offenen Fensterflügels in 0,12 m standen als „Stein-Stele am Himmel“
+        // (Sicht 1,0 %, unter der Schwelle 2 % GRÜN)
+        { feld: "sicht.bauNah.d", op: ">=", wert: 0.15, wenn: "sicht.bauNah" },
         { feld: "sicht.vordergrund.deckung", op: "<=", wert: 0.25, wenn: "ziel" },
         { feld: "ziel.imBild", op: "==", wert: true, wenn: "ziel" },
         { feld: "ziel.frei", op: "==", wert: true, wenn: "ziel" },
@@ -72,7 +78,7 @@ function abnahmeUrteil(m, S) {
     else if (!regeln) rot.push({ feld: "satz", grund: `unbekannter Satz „${satz}"` });
     else
         for (const s of regeln) {
-            if (s.wenn && m[s.wenn] == null) continue;
+            if (s.wenn && lies(s.wenn) == null) continue;
             const v = lies(s.feld);
             if (v == null || (typeof v === "number" && !Number.isFinite(v))) {
                 rot.push({ feld: s.feld, grund: `${s.feld} ungemessen` });
@@ -92,6 +98,8 @@ function abnahmeUrteil(m, S) {
             let grund = `${s.feld} ${typeof v === "number" ? +v.toFixed(4) : JSON.stringify(v)} ${s.op === "==" ? "≠" : s.op === "<=" ? ">" : "<"} ${s.wert}`;
             if (s.feld === "sicht.deckung")
                 grund = `Sicht verdeckt ${pct(v)} (Laub · Rinde · Fels · Böschung näher als ${m.sicht.radius} m, Bau als ${m.sicht.radius / 2} m): ${namen(m.sicht.taeter) || "ohne Namen"}`;
+            if (s.feld === "sicht.bauNah.d")
+                grund = `Linse im Bau: ${m.sicht.bauNah.name} in ${v} m vor der Linse (${pct(m.sicht.bauNah.deckung)} des Schirms, Soll ≥ ${s.wert} m) — ein Splitter, der als schwebender Körper liest`;
             if (s.feld === "ziel.frei")
                 grund = `Ziel ${m.ziel.name} verdeckt von ${m.ziel.vor || "?"} in ${m.ziel.vorAbstand} m`;
             if (s.feld === "sicht.vordergrund.deckung")
@@ -109,6 +117,7 @@ function abnahmeUrteil(m, S) {
         t.push(
             `Sicht ${pct(m.sicht.deckung)}${m.sicht.taeter && Object.keys(m.sicht.taeter).length ? ` (${namen(m.sicht.taeter)})` : ""}`
         );
+    if (m?.sicht?.bauNah) t.push(`Bau nah ${m.sicht.bauNah.d} m (${m.sicht.bauNah.name})`);
     // DER LEIB IM VORDERGRUND (w28-ziel-plan): ein Bewohner am Platz ist Szene, nie Deckung der Sicht — gemeldet mit Anteil und Namen,
     // geurteilt nur im Vordergrund (≤ 25 %) und am Ziel (`ziel.frei`)
     if (m?.sicht?.vordergrund?.leib?.deckung > 0)
@@ -274,6 +283,14 @@ function abnahmeSelbsttest(fixtureDir) {
     });
     const g = abnahmeUrteil(gesund(), SCHWELLEN);
     if (!g.ok) v.push(`gesund: fälschlich ROT — ${g.zeile}`);
+    // die Gasse: eine Wand 0,6 m neben der Linse ist Bild, kein Splitter — GRÜN, gemeldet
+    {
+        const m = gesund();
+        m.sicht.bauNah = { d: 0.6, name: "haus_provenzalisch", deckung: 0.004 };
+        const u = abnahmeUrteil(m, SCHWELLEN);
+        if (!u.ok) v.push(`Wand 0,6 m neben der Linse: fälschlich ROT — ${u.zeile}`);
+        else if (!u.zeile.includes("Bau nah 0.6 m (haus_provenzalisch)")) v.push(`Wand 0,6 m: GRÜN ohne Meldung — ${u.zeile}`);
+    }
     const schwarz = new Uint8Array(W * H * 4);
     const weiss = new Uint8Array(W * H * 4).fill(255);
     const flach = new Uint8Array(W * H * 4).fill(128);
@@ -341,6 +358,13 @@ function abnahmeSelbsttest(fixtureDir) {
         ],
         ["Bühne ungemessen", (m) => delete m.buehne, "buehne.wetter", "buehne.wetter ungemessen"],
         ["Sicht ungemessen (null)", (m) => (m.sicht = null), "sicht.deckung", "sicht.deckung ungemessen"],
+        // DIE LINSE IM BAU (auge-taeter): der Fensterflügel von haus_provenzalisch #70 in 0,12 m (1,0 % des Schirms) ist ROT beim Namen
+        [
+            "Linse im Bau (der Schweber der Stadt)",
+            (m) => (m.sicht.bauNah = { d: 0.12, name: "haus_provenzalisch", deckung: 0.01 }),
+            "sicht.bauNah.d",
+            "Linse im Bau: haus_provenzalisch in 0.12 m",
+        ],
         ["Gerät ungemessen", (m) => (m.geraet = {}), "geraet.backend", "geraet.backend ungemessen"],
     ];
     for (const [name, fn, feld, wort] of faelle) {
