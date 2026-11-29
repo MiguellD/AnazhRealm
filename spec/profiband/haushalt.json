@@ -202,6 +202,15 @@
             ]
         },
         {
+            "id": "acker",
+            "titel": "Der Acker des Dorfs (getreide-feld, Karte 2 mensch.nahrung.frucht#1): die Pose der Station frucht S1 — der Spieler 3 m vor der Kante des Ackers −816,5/−1027,1 (Gefälle 5 %, der dem Dorf nächste, den ein Pflug trägt), Ego 1,7 m, der Blick auf seine Mitte. Der Dorf-Zug baut das Dorf der Zelle −4,−4 vom Anlauf (der Stand des Messorts dorf), dann tritt der Spieler an den Acker.",
+            "anlauf": [-841, -861],
+            "spieler": [-821.02, -1033.03],
+            "blick": [-816.5, -1027.07],
+            "dorfZug": true,
+            "ortTakt": []
+        },
+        {
             "id": "buehne",
             "titel": "DIE PRÜFBÜHNE als GPU-Messort (1110-6): die geborene Welt aus spec/pruefbuehne/welt.json (Welt-Tor importWorldBeside + aktiv + Reload, wie im Spiel). Fester Inhalt: die Saat, kein Feld-Wurf, keine ungesetzten Tiere (gate:pruefbuehne); feste Uhr und Sonne (__buehne); feste Stellgrößen des Reglers (`stell`, je Takt gehalten — an der Wiese wanderte der Laub-Radius je Sitzung 50 ↔ 55 m, der Baum-Inhalt 1,7–3,1 ms); feste Posen je Station, alle aus der Reichweite des Genesis-Rings am Ursprung (seine Tore L0 trugen an s0 +6 ms je nachdem, ob sie beim Messen schon standen); fester Lade-Ring (`stell.ring`: an derselben Pose 25 oder 81–93 Chunks je Sitzung, 0,8–1,0 ms). Der Ort der Toggle-Urteile unter 0,3 ms. Kein Band-Ort: keine Ratsche, das Profi-Band richten Wiese und Genesis.",
             "welt": "pruefbuehne/welt.json",
