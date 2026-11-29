@@ -113,7 +113,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 218723,
+       "pixel": 218716,
        "objekte": 1
       }
      }
@@ -169,7 +169,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 200049,
+       "pixel": 200057,
        "objekte": 1
       }
      }
@@ -213,7 +213,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 922613,
+       "pixel": 922650,
        "objekte": 1
       }
      }
@@ -235,7 +235,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 1090438,
+       "pixel": 1090450,
        "objekte": 1
       }
      }
@@ -340,7 +340,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 173982,
+       "pixel": 173999,
        "objekte": 1
       }
      }
@@ -359,7 +359,7 @@
      ],
      "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
      "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\0cff336f-radeon\\karte2.planet.relief.grossform_1-laeufe-13.png",
-     "fehler": "ABNAHME ROT [Sicht verdeckt 35.9 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 34.8 %, Rinde baum_erle 1.1 % · Vordergrund 42.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 39.9 %, Rinde baum_erle 2.4 %] · beweis · Sicht 35.9 % (Laub baum_erle 34.8 %, Rinde baum_erle 1.1 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 80 σ 36.1 schwarz 0.0 % weiß 0.0 % · Stand 18.546.471 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\0cff336f-radeon\\karte2.planet.relief.grossform_1-laeufe-13-rot.png",
+     "fehler": "ABNAHME ROT [Sicht verdeckt 35.9 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 34.8 %, Rinde baum_erle 1.1 % · Vordergrund 42.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 39.9 %, Rinde baum_erle 2.4 %] · beweis · Sicht 35.9 % (Laub baum_erle 34.8 %, Rinde baum_erle 1.1 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 80 σ 35.9 schwarz 0.0 % weiß 0.0 % · Stand 18.546.471 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\0cff336f-radeon\\karte2.planet.relief.grossform_1-laeufe-13-rot.png",
      "klassen": null
     },
     {
@@ -379,7 +379,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 542465,
+       "pixel": 542456,
        "objekte": 1
       }
      }
@@ -401,7 +401,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 928018,
+       "pixel": 928022,
        "objekte": 1
       }
      }
@@ -423,7 +423,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 903499,
+       "pixel": 903497,
        "objekte": 1
       }
      }
@@ -445,7 +445,7 @@
      "fehler": null,
      "klassen": {
       "wasserSatz": {
-       "pixel": 239015,
+       "pixel": 239013,
        "objekte": 1
       }
      }
@@ -512,7 +512,7 @@
      }
     }
    ],
-   "sek": 431.3
+   "sek": 475.8
   }
  },
  "fehler": []

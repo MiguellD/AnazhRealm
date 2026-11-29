@@ -68,13 +68,13 @@
  "bild": {
   "w": 1920,
   "h": 1080,
-  "mittel": 79.6,
-  "sigma": 30,
-  "schwarz": 0.0011,
+  "mittel": 79.7,
+  "sigma": 29.9,
+  "schwarz": 0.001,
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 7.21 m · Luma 79.6 σ 30 schwarz 0.1 % weiß 0.0 % · Stand 18.546.471 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3",
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 7.21 m · Luma 79.7 σ 29.9 schwarz 0.1 % weiß 0.0 % · Stand 18.546.471 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3",
  "rot": [],
  "urteil": "GRÜN",
  "klasse": {
@@ -90,8 +90,8 @@
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 923,
-   "wechsel": 1163110
+   "ms": 1145,
+   "wechsel": 1163121
   },
   "rinde": null,
   "toene": [
