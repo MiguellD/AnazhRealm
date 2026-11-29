@@ -114,3 +114,4 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
   Dazu kommen Golden-Erneuerung und Contract-Gates, nach der Landung von `buendel-heil-1`.
 - **Nachtrag 12:42:** Die Knoten-Streuung (Jitter 0,7 → 0,2 der Zelle) hebt den Tensor nur von 0,36 auf 0,39. Die Wurzel ist also nicht die Lage der Knoten. Die Wurzel ist, dass der Einschnitt der Ebenen 0–1 seine Wände gegen das Makro-Gefälle stellt; der Gradient² gewichtet die steilsten Formen, also die Talwände.
 - **Gelesen 12:50 (alle.md 13:46):** Die Köpfe hang-halt 4 · 3 · 5 fahren im Bündel `buendel-heil-2` (Kopf 291cfb36). Solange das Bündel läuft, gibt es keinen neuen Vorprüf-Kopf; platten#1 läuft weiter als WIP. Die geerbten Rote (Fahr-Linse VK stumm 8 von 17 899) gehören nicht zu meinem Diff.
+- **Lebenszeichen 13:31:** Wartezimmer. Briefkasten und main unverändert (main 0cff336f), das Bündel heil-2 läuft; platten#1 bleibt WIP.
