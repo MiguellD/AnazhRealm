@@ -207,3 +207,14 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Beweis, dass es nicht der Kopf ist: dasselbe Glied „voll 6/18“ stand am Kopf 3 (Lauf 46291684457, Job 141460334474) GRÜN; Kopf 4 unterscheidet sich von Kopf 3 nur in scripts/diag-wasser-leben.cjs (eine Linse, kein Spiel-Code) und cloud-post/ — nichts davon schreibt in den Stand. Der größte Posten ist `wetterWuensche`, ein Feld der Wetter-Bahn, das dieser Kopf nicht berührt.
 - Lesart: ein Rennen der Wetter-Wünsche im 6-min-Gang (wie die Mehrspieler-Wand (e)) — einmal neu fahren; der Täter-Name für den Heiler: der Stand-Zuwachs von `wetterWuensche` ohne Edit.
 - ZWISCHENSTAND · Karte 2 gebucht 168 von 1 718.
+
+## Fassung 3 des Stations-Diffs bereit (Brief 22:21): die Probe misst im Ring der Wiese, das Auge blickt auf den Trupp
+
+- Datei: cloud-post/fisch-folgt-plankton-station/k2-leben-fassung3.diff (trägt Fassung 2 und ersetzt sie), Begründung im Abschnitt FASSUNG 3 der BEGRUENDUNG.txt, mit der Vorhersage am main a14fef7d.
+- Wurzel: die Wasser-Probe nannte keinen Messort, die Sitzung ließ den Spieler am Spawn, und jedes Auge zog ihn im Deckel fort (Bach 1 159 m, Meer 9–12 km).
+- Schnitt 1: netz ruft `/umstellen { ort: "wiese" }`. Die Ort-Muster der Punkte-Maschine lesen „wiese“ für 24 von 24 Sprossen, also steht der Spieler vor dem Deckel an der Wiese.
+- Schnitt 2: die Meer-Augen (lebensraeume S3/S4, bild S6/S7) blicken von oben auf den Bach der Sitzung. Das Meer bleibt offen im `nicht` beim Namen.
+- Schnitt 3: das Auge blickt auf den Trupp mit den meisten Fischen, 6 m stromauf und 4 m über dem Spiegel (EINE Quelle `TRUPP_INSTALL`). Im Kegel 1 → 20 von 21 Fischen; bild S2 hat 7, der nächste 0,6 m.
+- Gemessen am main a14fef7d (Null-Renderer, 24 Sprossen in 37,2 s): weitester Ort 83 m vom Stand (vorher 1 083 m), `rFischPlankton` 0,977 GRÜN, rhythmen#3 0,82 GRÜN, netz#4 ROT beim Namen (das trägt Kopf 4); die Liste der Punkte-Maschine genau 2 ROT.
+- Offen mit Grund: das Bild selbst urteilt OMEN. Die Werkbank auf swiftshader stürzte in der Cloud (GPU-Prozess), der Kegel ist der Beweis der Geometrie.
+- ZWISCHENSTAND · Karte 2 gebucht 168 von 1 718.

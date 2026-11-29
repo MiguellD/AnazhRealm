@@ -108,3 +108,35 @@ im main steht, zeigt die Probe mit k2-leben-fassung2.diff — Pfad meisterkarte-
   leben.wasser.netz#3 GRÜN rFischPlankton 0,977 (Soll ≥ 0,6) · leben.wasser.rhythmen#3 GRÜN ankunftAbwMonate 0,82 (Soll 0 ± 1)
   · leben.wasser.netz#4 GRÜN steigung −0,939 (Soll −1 ± 0,2); netz misst vor jedem Bild (nach ≈ 9 s), das Meer-Auge über dem Spiegel.
 Am main a14fef7d OHNE Kopf 4 bleiben netz#3/#4 ROT beim Namen (kein Plankton-Feld / eine Größenklasse), rhythmen#3 ungemessen.
+
+FASSUNG 3 (k2-leben-fassung3.diff, auf Brief 22:21: „S3 (und S2) messen im Ring der Sitzung … das Auge-Bild braucht einen Blick,
+der den Schwarm zeigt“). Sie trägt alles von Fassung 2 und ERSETZT sie (und k2-leben.diff); sie tritt nicht daneben.
+Die Wurzel: die Wasser-Probe nannte keinen Messort — `probeOrt` (Liste der Punkte-Maschine, ORT_MUSTER) fand in ihrem Befehl kein
+`/umstellen { ort }`, die Sitzung ließ den Spieler am Spawn [0, 0], und jedes Auge zog ihn im Deckel fort: der Bach 1 159 m, das
+Meer 9–12 km. Drei Schnitte:
+1. Der Ort der Probe: netz ruft zuerst `/umstellen { ort: "wiese" }` — `probeOrt` liest es, die Sitzung stellt alle 24 Sprossen VOR
+   dem Deckel an die Wiese (gemessen mit den ORT_MUSTER der Quelle: 24 von 24 = wiese); `zurueck()` kehrt dorthin, nie zum Spawn.
+2. Das Meer-Auge im Ring: das Meer liegt 8,9–11,8 km von der Wiese, kein Ring reicht hin — die Augen der Meer-Sprossen
+   (lebensraeume S3/S4, bild S6/S7) blicken von OBEN auf das Wasser der Sitzung mit Fisch; das Meer bleibt offen im `nicht` der
+   Sprosse (Umfang nicht erzeugbar), beim Namen.
+3. Der Blick auf den Schwarm (`TRUPP_INSTALL`, EINE Quelle, sie reist im `u` von lebensraeume S3 und bild S2 — die Art trägt je
+   Leiter nur sek · auge · U · mess): die Fische eines Stands schwimmen als Trupp im Rahmen seiner Strömung (kreatur-fauna.js
+   `_fischTakt`, FISCH_GESETZ.truppM 1,6 × 0,9 m). Der Stand der ersten Zelle um den Bach trug EINEN Fisch, und das Auge 4 m östlich
+   blickte nach Westen — der Trupp schwamm stromab in seinem Rücken. Jetzt der Stand mit den meisten Gliedern (S.n 4) in 11 × 11
+   Zellen um den Bach, 25 m von seiner Mitte; das Auge 6 m stromauf (−u), 4 m über dem Spiegel, 34° hinab auf den Stand.
+Gemessen am Null-Renderer, Spielbaum = main a14fef7d (sauberer Arbeitsbaum), alle 24 Sprossen in einem Lauf (37,2 s, Exit 0):
+  der Weg: weitester Ort des Spielers 83 m vom Stand der Wiese (vorher 1 083 m: der Spawn) — Grenze ORT_IM_DECKEL 250 m;
+  der Kegel des Auges (fov 75°, 16 : 9) gegen die Fische des Gesetzes, freie Sichtlinie über dem Gelände:
+    Meer-Augen (LR S3/S4, BI S6/S7) 1 → 20 von 21 Fischen, alle 7–19 cm unter dem Spiegel, 6,1 / 16 / 44,6 m fern (min/Median/max);
+    bild S2 (1 m vor dem Stand, auf Fisch-Höhe) 7 Fische im Kegel, der nächste 0,6 m, Median 1,4 m (vorher der Stand mit 1 Fisch).
+  Die Urteile gleich Fassung 2 Wort für Wort, außer den Posen der Augen. GRÜN: netz#1 · netz#2 · netz#3 · rhythmen#2 · rhythmen#3.
+  Die Liste der Punkte-Maschine genau 2 ROT gelaende.K2#1/#2 „Wand HAKEN“; die Probe 37,2 s (netz nach 7,6 s, rhythmen nach 9,2 s).
+EHRLICH: das Bild selbst ist in der Cloud nicht fahrbar — die Werkbank auf swiftshader startete, der GPU-Prozess stürzte
+(Ausnahme 0xffffffff), /umstellen stand > 200 s; der Kegel ist der Beweis der Geometrie, das Bild urteilt OMEN. Der Bach ist an
+der Stelle 0,30 m tief (Spiegel 25,96, Bett 25,66): das Auge sieht durch 30 cm Wasser auf Bett und Trupp, nicht ins Freiwasser.
+lebensraeume S2 (die Pose in der Mitte des Bachs, auf halber Säule) blieb, wie sie war.
+VORHERSAGE AM GELANDETEN KOPF main a14fef7d (Regel der Stations-Tafel 22:17) — Pfad meisterkarte-quelle/punkte/stationen/k2-leben.js
+mit k2-leben-fassung3.diff:
+  leben.wasser.netz#3 GRÜN rFischPlankton 0,977 (Soll ≥ 0,6), orte 50 · leben.wasser.rhythmen#3 GRÜN ankunftAbwMonate 0,82
+  (Soll 0 ± 1) · leben.wasser.netz#4 ROT steigung ungemessen („eine Größenklasse im Wasser“, Täter tetrapoda-core.js
+  FISCH_GESETZ.spektrum — das trägt Kopf 4); kein Auge zieht den Spieler weiter als 250 m vom Stand der Wiese.
