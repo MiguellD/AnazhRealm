@@ -132,8 +132,41 @@ function formschatzGesetz() {
     let profil = fang("async (r, T, a, mit) => {", "\n                const zahl = (aus, f)", p0).trim().replace(/;$/, "");
     const alt = "y: R3(h0) };";
     if (!profil.includes(alt)) throw new Error("Gesetz fehlt: PROFIL_AN gibt „" + alt + "“ nicht mehr zurück");
-    profil = profil.replace(alt, () => "y: R3(h0), fx: q.fx, fz: q.fz, ly: R3(K.hoehe(L, q.x - q.fx * 60, q.z - q.fz * 60, true)) };");
+    // dazu der QUERSCHNITT selbst (die Normale nx/nz und die Abstände des Gesetzes, je Seite die Höhe über der Sohle h0): aus ihm stellt
+    // QUER die Pose — kein zweiter Gradient
+    if (!/const nx = -q\.fz, nz = q\.fx, h0 = /.test(profil) || !/for \(const d of mit\.abstaende\)/.test(profil)) throw new Error("Gesetz fehlt: PROFIL_AN trägt die Normale nx/nz oder die Abstände des Querschnitts nicht mehr");
+    profil = profil.replace(alt, () => "y: R3(h0), fx: q.fx, fz: q.fz, nx, nz, prof: mit.abstaende.map((d) => [d, R3(K.hoehe(L, q.x + nx * d, q.z + nz * d, true) - h0), R3(K.hoehe(L, q.x - nx * d, q.z - nz * d, true) - h0)]) };");
     return { profil, punkt: fang("const lagePunkt = (k) =>", "\n", a), orte: fang("for (let k0 = 0; orte.length < 50 && k0 < 2000;", "\n", a) };
+}
+// DIE POSE AM QUERSCHNITT (29.11., formschatz#1 am 0318bc05: „Ego 8 m über der Sohle, Blick talauf“ zeigte in 4 von 4 Bildern eine flache
+// Aue ohne Flanke, V-Tal und Trog gleich): das Ego steht auf der höheren Flanke QUER zur Talachse (die Normale des Gesetzes), dort, wo
+// ihr Hang die Höhe F × Rand erreicht (Rand = die niedrigere der beiden Randhöhen des Querschnitts, das Tal trägt beide Flanken bis
+// dorthin), Augenhöhe 1,7 m; der Blick geht über die Sohle auf die Gegenflanke an derselben Höhe, gesenkt auf F/2 — im Rahmen stehen
+// der eigene Hang, die Sohle und die Gegenflanke bis zum Rand. Kein Meter-Wert: Höhe und Abstand kommen aus dem Querschnitt.
+// Die Klasse lebt im Querprofil (Svensson 1959: y = a·x^b, Trog Lapporten b 2,05–2,18; Amerson et al. 2007: fluvial 1,28, glazial 1,54
+// im Mittel) — darum steht der Rahmen quer zur Achse, nie talauf
+const QUER_F = 0.5;
+function QUER(w, F) {
+    const P = (w.prof || []).filter((p) => Number.isFinite(p[1]) && Number.isFinite(p[2]));
+    if (P.length < 2 || !Number.isFinite(w.nx) || !Number.isFinite(w.nz)) return null;
+    const rand = (j) => Math.max(...P.map((p) => p[j]));
+    const s = rand(1) >= rand(2) ? 1 : 2, o = 3 - s, H = Math.min(rand(1), rand(2));
+    if (!(H > 0)) return null;
+    const an = (j, z) => {
+        let a = [0, 0];
+        for (const p of P) {
+            if (p[j] >= z) return a[0] + ((z - a[1]) / (p[j] - a[1] || 1)) * (p[0] - a[0]);
+            a = [p[0], p[j]];
+        }
+        return null;
+    };
+    const dE = an(s, F * H), dO = an(o, F * H);
+    if (!(dE > 0) || !(dO > 0)) return null;
+    const sg = s === 1 ? 1 : -1, r2 = (v) => +v.toFixed(2);
+    return {
+        rand: r2(H), dE: r2(dE), dO: r2(dO), neigung: r2((Math.atan((F * H) / dE) * 180) / Math.PI),
+        pose: { px: r2(w.x + sg * w.nx * dE), py: r2(w.y + F * H + 1.7), pz: r2(w.z + sg * w.nz * dE), lx: r2(w.x - sg * w.nx * dO), ly: r2(w.y + (F * H) / 2), lz: r2(w.z - sg * w.nz * dO) },
+    };
 }
 
 // DAS BODEN-GESETZ DER STATION (k2-planet.js, Leiter planet.relief.boden S1, im Rumpf der Planet-Probe, kein `seite`-Export): am
@@ -490,7 +523,8 @@ const SPROSSEN = {
     "planet.relief.formschatz#1": {
         ort: "wiese",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-planet.js:2686",
-        faecher: "20 Land-Saaten × 3 Stellen des größten Laufs (k2-planet.js:2691), Ego 8 m über der Sohle, Blick 60 m talauf, je Saat eine Reise",
+        faecher: "20 Land-Saaten × 3 Stellen des größten Laufs (k2-planet.js:2691), Ego auf der höheren Flanke quer zur Talachse in 0,5 × Randhöhe des Querschnitts, Augenhöhe 1,7 m, Blick über die Sohle auf die Gegenflanke (QUER), je Saat eine Reise",
+        ordner: "planet.relief.formschatz.1-b2",
         frage: "Welche Talform zeigt das Bild?",
         mehr: {},
         wahl: 0,
@@ -500,11 +534,11 @@ const SPROSSEN = {
             return (
                 SAAT +
                 "const samen = r._planetSamen(); await r._fadenQuelle();" + G.punkt + "const orte = [];" + G.orte +
-                "const punkte = orte.slice(0, 20).map((o) => [o.breite, o.laenge]), PROFIL_AN = " + G.profil + ", mit = { punkte, abstaende: [20, 40, 80, 160, 320, 640, 1280] }, posen = [], je = {}; let ohne = 0;" +
+                "const punkte = orte.slice(0, 20).map((o) => [o.breite, o.laenge]), PROFIL_AN = " + G.profil + ", QUER = " + QUER + ", mit = { punkte, abstaende: [20, 40, 80, 160, 320, 640, 1280] }, posen = [], je = {}; let ohne = 0, ohneFlanke = 0;" +
                 "for (let s = 0; s < punkte.length; s++) for (const ort of [0.25, 0.5, 0.75]) { let w = null; try { w = await PROFIL_AN(r, T, { saat: s, ort }, mit); } catch (e) { w = null; } if (!w || !w.klasse) { ohne++; continue; }" +
-                " const fl = Math.hypot(w.fx, w.fz) || 1, ux = -w.fx / fl, uz = -w.fz / fl, k = w.klasse === 'vtal' ? 'V-Tal' : 'Trogtal'; je[k] = (je[k] || 0) + 1;" +
-                " posen.push({ klasse: k, reise: 'reise ' + punkte[s][0] + ' ' + punkte[s][1], pose: { px: w.x, py: +(w.y + 8).toFixed(2), pz: w.z, lx: +(w.x + ux * 60).toFixed(2), ly: +((Number.isFinite(w.ly) ? w.ly : w.y) + 2).toFixed(2), lz: +(w.z + uz * 60).toFixed(2) }, wort: 'Saat ' + s + ' (' + punkte[s].join(' ') + ') Stelle ' + ort + ': b ' + w.b + ', Aue ' + w.aue + ' m, Ego 8 m über der Sohle, Blick talauf' }); }" +
-                "return { saat, posen, lage: punkte.length + ' Land-Saaten, ' + posen.length + ' Querschnitte (' + JSON.stringify(je) + '), ohne Lauf oder Profil ' + ohne };"
+                " const q = QUER(w, " + QUER_F + "); if (!q) { ohneFlanke++; continue; } const k = w.klasse === 'vtal' ? 'V-Tal' : 'Trogtal'; je[k] = (je[k] || 0) + 1;" +
+                " posen.push({ klasse: k, reise: 'reise ' + punkte[s][0] + ' ' + punkte[s][1], pose: q.pose, quer: { b: w.b, rand: q.rand, dE: q.dE, dO: q.dO, neigung: q.neigung }, wort: 'Saat ' + s + ' (' + punkte[s].join(' ') + ') Stelle ' + ort + ': b ' + w.b + ', Aue ' + w.aue + ' m, Rand ' + q.rand + ' m, Ego auf der Flanke quer zur Achse ' + q.dE + ' m von der Sohle in ' + " + QUER_F + " + ' × Randhöhe (Hang ' + q.neigung + '°), Blick auf die Gegenflanke ' + q.dO + ' m' }); }" +
+                "return { saat, posen, lage: punkte.length + ' Land-Saaten, ' + posen.length + ' Querschnitte mit Flanke (' + JSON.stringify(je) + '), ohne Lauf oder Profil ' + ohne + ', ohne Flanke ' + ohneFlanke };"
             );
         },
     },
@@ -982,6 +1016,12 @@ function selbsttest() {
     t("die Rümpfe tragen die Seiten-Funktionen der Stationen und sind gültiger Text" + (rumpf.startsWith("FEHLER") ? " — " + rumpf : ""), !rumpf.startsWith("FEHLER") && /_bewohnerSiedlungen/.test(rumpf) && /aus\.alle/.test(rumpf) && /i < 16/.test(rumpf));
     const boden = rumpf.startsWith("FEHLER") ? "" : SPROSSEN["planet.relief.boden#1"].rumpf();
     t("der Boden am Hang liest das Gesetz der Station: BODEN_AN, HANG_BLICK und den Strom der Saat 12345 (100 Posen), nie eine eigene Formel", /BODEN_AN = async \(r, T, a, mit\) =>/.test(boden) && /HANG_BLICK = \(r, x, z\) =>/.test(boden) && /let sz = 12345;/.test(boden) && /p < N; p\+\+/.test(boden) && !/u1\.posen/.test(boden));
+    // DIE POSE AM QUERSCHNITT: ein V (h ∝ d) und ein Trog (h ∝ d²) mit Rand 60 m — das Ego steht auf der höheren Flanke in 0,5 × Rand,
+    // der Blick quert die Achse auf die Gegenflanke; eine Ebene ohne Rand gibt keine Pose, der alte Blick talauf ist fort
+    const ab = [20, 40, 80, 160, 320, 640, 1280], quer = (f, g) => ({ x: 0, y: 100, z: 0, nx: 1, nz: 0, prof: ab.map((d) => [d, f(d), g(d)]) });
+    const V = QUER(quer((d) => Math.min(80, d / 8), (d) => Math.min(60, d / 8)), QUER_F), U = QUER(quer((d) => Math.min(60, (d / 160) ** 2 * 10), (d) => Math.min(70, (d / 160) ** 2 * 10)), QUER_F);
+    const flach = QUER(quer(() => 0, () => -1), QUER_F), fsch = rumpf.startsWith("FEHLER") ? "" : SPROSSEN["planet.relief.formschatz#1"].rumpf();
+    t("formschatz: die Pose steht quer zur Talachse auf der höheren Flanke in 0,5 × Randhöhe, der Blick auf die Gegenflanke; ohne Rand keine Pose", !!V && V.rand === 60 && V.pose.px === 240 && V.pose.py === 131.7 && V.pose.lx === -240 && V.pose.ly === 115 && V.pose.pz === 0 && !!U && U.pose.px < 0 && U.pose.lx > 0 && U.pose.py === 131.7 && flach === null && /QUER = function QUER\(w, F\)/.test(fsch) && /prof: mit\.abstaende\.map/.test(fsch) && !/w\.y \+ 8\)/.test(fsch));
     let wurf = "";
     try {
         seiteVon("k2-mensch-stadt.js", "mensch.stadt.groesse", "GIBTESNICHT");
