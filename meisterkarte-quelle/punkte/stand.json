@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms an 6a96e908 radeon · gehalten: Gehen 92 Bilder · max 74.99 ms · 10.87 % > 33 ms · Fahrt 37 Bilder · max 208.31 ms · 94.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 10.87 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 208.31), 94.59 % > 33 ms an 6a96e908 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +41) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
+   "beleg": "Maschine: gehalten: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms an 6a96e908 radeon · gehalten: Gehen 92 Bilder · max 74.99 ms · 10.87 % > 33 ms · Fahrt 37 Bilder · max 208.31 ms · 94.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 10.87 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 208.31), 94.59 % > 33 ms an 6a96e908 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,296 (Faden 1,296 · alle Kerne 1,146; vor 108,2/295,9 ms, nach 103,2/290,8 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +41) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3010,7 +3010,7 @@
      "gruen": true,
      "zahl": "Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms",
      "sha": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +41) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +41) — zuletzt an 91d79ae2: Last: Referenz f 1,296 (Faden 1,296 · alle Kerne 1,146; vor 108,2/295,9 ms, nach 103,2/290,8 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3030,7 +3030,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +18) — zuletzt an 91d79ae2: Last: Referenz f 1,296 (Faden 1,296 · alle Kerne 1,146; vor 108,2/295,9 ms, nach 103,2/290,8 ms, Ruhe 83,5/258,1 ms seit 2026-11-16) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -5488,7 +5488,7 @@
   },
   "karte2.erleben.bild.nacht": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +6) · karte2.erleben.bild.nacht#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/feld-leben.js +1) · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: ROT: S2 · ROT ✅ bodenfleck_anteil 0,923 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,5 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.19 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.94 · p75 0.21 · p90 -0.59 · p99 4.07 — Belichtung k 4383, Mittelgrau bei 0.6607 cd/m² · gasse_dev_median 2,5 statt ≤ 0,5 an 91d79ae2 · karte2.erleben.bild.nacht#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, scripts/werkbank.cjs, stamm/feld-leben.js +1) · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.nacht#1",
@@ -5514,10 +5514,9 @@
      "id": "karte2.erleben.bild.nacht#2",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/licht-linsen.cjs, scripts/lib/welt-boot.cjs +6)",
-     "ungemessen": true,
+     "zahl": "S2 · ROT ✅ bodenfleck_anteil 0,923 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,5 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.19 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.94 · p75 0.21 · p90 -0.59 · p99 4.07 — Belichtung k 4383, Mittelgrau bei 0.6607 cd/m² · gasse_dev_median 2,5 statt ≤ 0,5",
+     "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
+     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 0,923 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,5 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.19 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.94 · p75 0.21 · p90 -0.59 · p99 4.07 — Belichtung k 4383, Mittelgrau bei 0.6607 cd/m² · gasse_dev_median 2,5 statt ≤ 0,5",
      "r6": "konsum"
     },
     {
@@ -37639,8 +37638,8 @@
   "ohne": 3350
  },
  "kopfVoll": "91d79ae2479175c4be3e815b8314810bf4e37208",
- "zeit": "2026-11-29T07:34:35.388Z",
- "vorher": "2cfbe72f",
+ "zeit": "2026-11-29T07:51:34.500Z",
+ "vorher": "91d79ae2",
  "bilanz": {
   "gewinn": [],
   "fall": [],
