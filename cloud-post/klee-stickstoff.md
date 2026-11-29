@@ -51,6 +51,11 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
   (ohne Stand-Blatt) · lint · format.
 - Offen: die geschlossene Narbe legt die ganze Masse in die Höhe (Halm ×3) — Bild nicht gesehen (swiftshader stürzt).
 
+## Kopf 4 = 2b64af5e auf main a14fef7d (stoffe#3 + Eichung stoffe#2 in EINEM Commit, ohne cloud-post)
+- Am Kopf GRÜN: gate:worker-dichte (ort.kohlenstoff Af 177,0 · BS 6,0), stand-takt --narbe (K1-JENA Masse 2,974), Selbsttests
+  diag-planet und stand-takt, Kreatur-Proben zerfall · gau, gate:kampf-gefuehl, check:statik, lint, format, daten-contract.
+- Probe-Ruf: gate:stand-takt, gate:worker-dichte, bild:wiese@0.5.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.
@@ -60,4 +65,4 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Klee ist nicht als eigene Pflanze gezeichnet — sichtbar ist der Wuchs der Wiese (Höhe/Dichte), nicht das Kleeblatt.
 - Die Station-Leiter im Karten-Baum nicht gefahren (punkte-maschine holen > 300 s); die Seiten-Funktion lief als Kopie.
 
-Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND
+Karte 2 gebucht 168 von 1 718 · Status ZWISCHENSTAND
