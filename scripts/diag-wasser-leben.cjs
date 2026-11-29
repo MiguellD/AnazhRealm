@@ -31,6 +31,10 @@
 //                   dem Spiegel, in Ruhe auf ihm; der Automat ruht binnen Takten; die Wiese daneben fällt nie.
 //   G6 · G7 · G8    der Damm aus dem Verb (gelaende.K2 (b), (d)): stromauf steht der Stausee auf der Überlaufhöhe (±0,1 m),
 //                   stromab fließt der Fluss auf seinem Spiegel; der Fern-Ring trägt den Edit aus dem Faden und am neuen Anker (--bild).
+//   R (leben-formt-planet#2) der Hang unter dem Regen (--selftest, der Wirt in node): 12 h Sturm reißen den offenen Hang —
+//                   Abriss und Fuß in der EINEN Edit-Karte, `_rutschung` > 0 —, kein Wald geht, trocken geht nichts.
+//   R2              die Rutschung reist (gate:mp-sync (e)): je Rutschung EIN Feld-Akt „hang“, die Seite, die ihn empfängt,
+//                   trägt dieselbe Edit-Karte Byte für Byte, ein zweiter Akt derselben Zelle schreibt nichts.
 // Die Proben rufen die Chokepoints selbst (scripts/lib/wasser-linse.cjs): den Spiegel (`_atlasWaterLevelAt`), den
 // Sim-Schritt `_stepFixedSim`, den Schritt-Klang `_schrittKlangTick`, das ECHTE Wasser-Material.
 //
@@ -105,6 +109,100 @@ function wasserWirt(kachel) {
         st.hydroTiles = new Map([[rx + "," + rz, hyd({ x: rx * size - half, z: rz * size - half })]]);
     }
     return { r, G };
+}
+
+// R DER HANG UNTER DEM REGEN (Karte 2 leben.kopplung.leben-formt-planet#2, „Wurzeln halten den Hang", ohne Browser: der Wirt in
+// node): der Spieler am Stand des Wirts, der Ring des Hangs (`_hangTakt`, alle Zellen je
+// Schritt) über `stunden` Welt-Stunden in Schritten unter dem Sprung der Welt-Uhr (59 s), der Regen am Ort gestellt (`regen`, die
+// Stärke des Sturms 1 = 10 mm/h — der Eingang, nie das Gesetz; das Wetter-Wort selbst prüft gate:wetter-wache). Gelesen wird,
+// was jeder Leser liest: die Höhe `_voxelSurfaceY` am Abriss und am Fuß der ersten Rutschung (der Ort kommt aus der Welt) gegen
+// den unberührten Wirt, `_rutschung`, die Bestandsdichte am Abriss.
+// `mutiere(r)` gibt die Mutante (Object.create über dem Wirt), `deckel` endet nach so vielen Rutschungen (die Mutante ohne
+// Deckung reißt 231 Hänge, 24 s — ihr Urteil braucht einen Wald). → { fehler, zahl }
+let hangNull = null; // der unberührte Wirt: die Höhe vor jeder Rutschung
+// `fremd`: die Akte einer anderen Seite ({ w, feld }), jeder zu ihrem Stempel empfangen wie über den dsl-Kanal (`_feldAktFremd`)
+function hangLauf({ regen, stunden = 12, mutiere, deckel = Infinity, fremd = [] } = {}) {
+    const { r: w } = wasserWirt(null);
+    const r = mutiere ? mutiere(w) : w;
+    const st = r.state;
+    if (typeof w._hangTakt !== "function") return { fehler: "KEIN HANG-GESETZ: der Wirt trägt kein `_hangTakt` — der Hang kennt keinen Regen", zahl: {} };
+    const feld = w._wetterFeldAm;
+    r._wetterFeldAm = function (x, z, t, aus, rel) {
+        const f = feld.call(this, x, z, t, aus, rel);
+        f.rain = regen;
+        return f;
+    };
+    // die warme Welt: die nahen Regionen stehen bis zum Stempel — die Rutschung ist ein Feld-Akt (`_feldAkt` art „hang“), am
+    // Eingang an der Reihe; ihre Folge hinter den Takten prüft gate:mp-sync, ihr Reisen Teil R2 unten
+    w._feldFolgeSteht = () => true;
+    const gesandt = [];
+    w._aktSenden = (m) => gesandt.push(jsonKlon(m));
+    const kommt = fremd.slice();
+    let ging = 0;
+    const voll = () => ging >= deckel;
+    const takt = () => {
+        while (kommt.length && kommt[0].w <= (st.spielZeit || 0)) r._feldAktFremd(kommt[0].feld, kommt.shift().w);
+        return r._hangTakt(Infinity) ? 1 : 0;
+    };
+    for (let i = 0; i < 4 && !voll(); i++) ging += takt();
+    const ende = (st.spielZeit || 0) + (stunden * r._kalender().tagS) / 24;
+    while ((st.spielZeit || 0) < ende && !voll()) {
+        r._weltUhrNimm(Math.min(ende, (st.spielZeit || 0) + 59));
+        ging += takt();
+    }
+    for (let i = 0, n = 1; i < 200 && (n || kommt.length) && !voll(); i++) ging += n = takt();
+    const Z = r._hangStand || { rutsche: [] };
+    hangNull = hangNull || wasserWirt(null).r;
+    const waldSd = w.constructor._lebensraumGesetz().L.waldSd;
+    const rutsche = Z.rutsche.map((q) => ({ x: q.x, z: q.z, V: q.V, sd: r._forestStandDensity(q.x, q.z), fuss: q.fuss }));
+    const wald = rutsche.filter((q) => q.sd >= waldSd);
+    const ort = rutsche[0];
+    const dy = ort ? r._voxelSurfaceY(ort.x, ort.z) - hangNull._voxelSurfaceY(ort.x, ort.z) : 0;
+    const fussDy = ort ? r._voxelSurfaceY(...ort.fuss) - hangNull._voxelSurfaceY(...ort.fuss) : 0;
+    const zahl = {
+        rutsche: rutsche.length,
+        wald: wald.length,
+        sdMax: +Math.max(0, ...rutsche.map((q) => q.sd)).toFixed(2),
+        m3: Math.round(rutsche.reduce((q, s) => q + s.V, 0)),
+        ortDy: +dy.toFixed(2),
+        fussDy: +fussDy.toFixed(2),
+        rutschungM3: ort ? Math.round(r._rutschung(ort.x, ort.z)) : 0,
+        edits: (st.worldMeta.voxelEdits || []).length,
+        ging,
+    };
+    return { zahl, wald, gesandt, wirt: r };
+}
+// das Urteil des Hangs: im Sturm geht der offene Hang ab (≥ 1 Rutschung, am Ort ≥ 0,3 m tiefer, der Fuß höher, `_rutschung` > 0),
+// KEIN Wald (sd ≥ waldSd des Lebensraum-Gesetzes) geht; trocken geht nichts (die Ankunft rutscht nie)
+function hangUrteil(sturm, trocken) {
+    if (sturm.fehler) return sturm.fehler;
+    const z = sturm.zahl;
+    if (z.wald > 0) return "WURZEL OHNE HALT: " + z.wald + " Rutschungen im Wald (sd bis " + z.sdMax + ") " + JSON.stringify(z);
+    if (!(z.rutsche >= 1 && z.ortDy <= -0.3 && z.rutschungM3 > 0)) return "KEIN ABTRAG: der offene Hang geht im Sturm nicht ab " + JSON.stringify(z);
+    if (!(z.fussDy > 0)) return "KEIN FUSS: das Abgegangene liegt nicht am Fuß " + JSON.stringify(z);
+    if (trocken && trocken.gesandt && trocken.gesandt.length) return "ANKUNFT RUTSCHT: ohne Regen gehen " + trocken.gesandt.length + " Hänge ab";
+    return null;
+}
+// R2 DIE RUTSCHUNG REIST (gate:mp-sync (e) an e8edac5c: „edits VERSCHIEDEN · boden VERSCHIEDEN“): der Regen am Hang trägt den
+// Eingriff des eigenen Spielers, also ist jede Rutschung ein Feld-Akt ihrer Seite. Die Seite im Sturm (`sturm`) sendet je
+// Rutschung EINEN Akt „hang“; die trockene Seite (`trocken`, sie empfing die Akte zu ihren Stempeln) trägt danach dieselbe
+// Edit-Karte, Byte für Byte; jeder Akt ein zweites Mal (nachgeholt, über den Stand) schreibt nichts — auch nicht, wenn die
+// Seite vergaß, dass sie ihn wirkte (`_feldAktGewirkt` leer): der Abriss über der Mitte ist der Grund (`_hangGrund`).
+// `wirkt` (optional) ist die Mutante der Seite, an der das zweite Wirken geprüft wird (Object.create über `trocken.wirt`).
+function hangReistUrteil(sturm, trocken, wirkt) {
+    const akte = sturm.gesandt.filter((m) => m && m.feld && m.feld.art === "hang");
+    if (!(sturm.zahl.rutsche >= 1) || akte.length !== sturm.zahl.rutsche)
+        return "RUTSCHUNG REIST NICHT: " + sturm.zahl.rutsche + " Rutschungen, " + akte.length + " Akte „hang“ gesandt (`_hangTakt` → `_feldAkt`)";
+    const kette = (r) => JSON.stringify(r.state.worldMeta.voxelEdits || []);
+    const [a, b] = [kette(sturm.wirt), kette(trocken.wirt)];
+    if (a !== b) return "ZWEI WELTEN: A " + sturm.zahl.edits + " Edits ↔ B " + (trocken.wirt.state.worldMeta.voxelEdits || []).length + " nach denselben Akten (`_hangWirkt`)";
+    const r = wirkt || trocken.wirt;
+    for (const m of akte) if (r._feldAktFremd(m.feld, m.w)) return "DOPPELT EMPFANGEN: der Akt " + m.feld.x + "/" + m.feld.z + " trat zweimal in die Folge (`_feldAkt`)";
+    r._feldAktGewirkt = new Map();
+    for (const m of akte) r._feldAktFremd(m.feld, m.w);
+    const n = (r.state.worldMeta.voxelEdits || []).length;
+    if (kette(r) !== b) return "ZWEI ABRISSE: derselbe Akt ein zweites Mal gewirkt → " + n + " statt " + sturm.zahl.edits + " Edits (`_hangWirkt` ohne Grund)";
+    return null;
 }
 
 // N1 DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): am ersten Ufer des Meers auf dem Strahl der Station
@@ -1148,6 +1246,36 @@ function selbsttest() {
         const ok2 = !n2.fehler && !!m2.fehler && !!m3.fehler;
         console.log(`  ${ok2 ? "✅" : "❌"} N2 EIS an der Quelle: ${n2.fehler || "das Eis trägt nach der Feldregel " + JSON.stringify(n2.zahl)} · Mutante Summe von H = 20 (L × 0,695) → ${m2.fehler || "blieb grün"} · Mutante Summe des Stefan ohne Übergang (L × 0,22) → ${m3.fehler || "blieb grün"}`);
         if (!ok2) fehler.push("N2 EIS (gelaende-core eisDicke · _eisAt): " + (n2.fehler || "die Mutante fiel nicht"));
+    }
+    // R DER HANG an der lebenden Quelle (ohne Browser, der Wirt in node): 12 h Sturm reißen den offenen Hang, der Wald hält, trocken
+    // geht nichts — und jede Mutante fällt beim Namen: der Bewuchs ohne Deckung (`_hangDeckung` 0: die Wurzel ohne Halt), der Hang
+    // ohne Gesetz (`_hangTakt` leer, main bis hang-halt)
+    {
+        const sturm = hangLauf({ regen: 1 });
+        const trocken = hangLauf({ regen: 0, fremd: sturm.gesandt });
+        const r0 = hangUrteil(sturm, trocken);
+        // R2 die Rutschung reist: B empfängt die Akte von A und trägt A's Edit-Karte; die Mutanten — die Rutschung schreibt direkt
+        // (der Hang vor dem Akt: `_feldAkt` „hang“ wirkt nur am Ort, nichts reist) und das Wirken ohne Grund (ein zweiter Akt
+        // gräbt einen zweiten Abriss) — fallen beim Namen
+        const reist = hangReistUrteil(sturm, trocken);
+        const direkt = hangLauf({ regen: 1, deckel: 3, mutiere: (w) => Object.assign(Object.create(w), { _feldAkt(akt, ...a) { return akt.art === "hang" ? this._hangWirkt(akt.x, akt.z, akt.w) : w._feldAkt.call(this, akt, ...a); } }) }); // prettier-ignore
+        const mr1 = hangReistUrteil(direkt, trocken);
+        const ohneGrund = Object.assign(Object.create(trocken.wirt), {
+            _hangWirkt(x, z, w) {
+                const aus = {};
+                this._terrainSaatY(x, z, true, aus);
+                return this._hangRutscht({ x, z, tan: aus.hang || 0 }, w);
+            },
+        });
+        const mr2 = reist ? null : hangReistUrteil(sturm, trocken, ohneGrund);
+        const okR2 = !reist && /^RUTSCHUNG REIST NICHT/.test(mr1 || "") && /^ZWEI ABRISSE/.test(mr2 || "");
+        console.log(`  ${okR2 ? "✅" : "❌"} R2 HANG reist: ${reist || "A " + sturm.zahl.rutsche + " Akte „hang“ → B dieselben " + sturm.zahl.edits + " Edits, Byte für Byte; jeder Akt zweimal: nichts"} · Mutante Rutschung direkt → ${mr1 || "blieb grün"} · Mutante Wirken ohne Grund → ${mr2 || "blieb grün"}`); // prettier-ignore
+        if (!okR2) fehler.push("R2 HANG reist (_hangTakt · _feldAkt „hang“ · _hangWirkt): " + (reist || "die Mutante fiel nicht"));
+        const m1 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangDeckung: () => 0 }), deckel: 12 }), null);
+        const m2 = hangUrteil(hangLauf({ regen: 1, mutiere: (w) => Object.assign(Object.create(w), { _hangTakt: () => false }) }), null);
+        const ok = !r0 && /^WURZEL OHNE HALT/.test(m1 || "") && /^KEIN ABTRAG/.test(m2 || "");
+        console.log(`  ${ok ? "✅" : "❌"} R HANG an der Quelle: ${r0 || "12 h Sturm: " + JSON.stringify(sturm.zahl) + " · trocken " + trocken.gesandt.length + " eigene Rutschungen"} · Mutante Bewuchs ohne Deckung → ${m1 || "blieb grün"} · Mutante Hang ohne Gesetz → ${m2 || "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("R HANG (gelaende-core HANG · _hangTakt · _hangRutscht): " + (r0 || "die Mutante fiel nicht"));
     }
     // die Teile zusammen urteilen wie das Ganze: der grüne Befund in zwei Teilen bleibt grün, jede Zahl wie vorher (die Zeile
     // trägt [Quellen aus 2 Teilen, Breite p50, max, die abweichenden Felder, die erste Röte])
