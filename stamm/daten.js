@@ -515,6 +515,11 @@ class AnazhRealm_daten {
                 // die Narbe am Fuß des Halms (Λ, foundry-core `__halmNarbe`: 1,86 und 2,51 je Büschel-Art) — der sichtbare Grund liegt in
                 // der Lücke, er trägt die lichtere; sein Himmel ist `halmNarbe(Λ).himmel` (0,27), der Grund der Wiese liest ihn
                 fussNarbe: 1.86,
+                // DAS BAND DES HALMS AM SCHIRM (`_halmBand`, auge-taeter): jeder gezeichnete Halm steht mindestens 1 und höchstens
+                // max(`px` Pixel der Szene, `nahM`) breit — `nahM` über dem breitesten Halm der L1 (38,8 mm, Gestalten 1 und 2: die
+                // L1 bleibt, wie das Studio sie baut), `px` ein Strich, keine Fläche (1080p, Skala 0,75: 1,89 mm je Pixel und Meter —
+                // der Median der L1, 23,8 mm, steht an `stufe1` 5 m 2,5 Pixel breit)
+                halmBand: Object.freeze({ px: 2, nahM: 0.04 }),
                 vorlauf: 2.5,
                 kachelnJeTakt: 1,
                 // DER FÄCHER DES AUGES (`_wieseFaecher`, stufe-ein-auge): die Kacheln der Nähe stehen im Sicht-Kegel des EINEN
@@ -1008,8 +1013,8 @@ class AnazhRealm_daten {
             "chat.befehl.reise.vor": [" vor {ma} Mio. Jahren", " {ma} million years ago"],
             "chat.befehl.reise.nach": [" in {ma} Mio. Jahren", " {ma} million years from now"],
             "chat.befehl.reise.hier-ort": ["Diese Welt ist ein Ort ihres Planeten bei {breite}° {ns} · {laenge}° {ow}{zeit} (Samen „{samen}\", Kern {version}); „reise heim\" führt zurück.", "This world is a place of its planet at {breite}° {ns} · {laenge}° {ow}{zeit} (seed “{samen}”, core {version}); “reise heim” leads back."],
-            "chat.befehl.reise.ziel": ["Du reist nach {breite}° {ns} · {laenge}° {ow}{zeit}: Sommer {sommer} °C, Winter {winter} °C am Meer, Schnee ab {schnee} m, das Meer bei {meer} m.", "You travel to {breite}° {ns} · {laenge}° {ow}{zeit}: summer {sommer} °C, winter {winter} °C at the sea, snow from {schnee} m, the sea at {meer} m."],
-            "chat.befehl.reise.meer": ["Bei {breite}° {ns} · {laenge}° {ow}{zeit} liegt Meer, {kueste} km vor der Küste — dort ist kein Ort. Sein Plankton blüht {bluete} Monate nach dem Frühlingsbeginn, die Streuschicht steigt nachts aus {dslTag} m auf {dslNacht} m.", "At {breite}° {ns} · {laenge}° {ow}{zeit} lies open sea, {kueste} km off the coast — there is no place there. Its plankton blooms {bluete} months after the start of spring, the scattering layer rises at night from {dslTag} m to {dslNacht} m."],
+            "chat.befehl.reise.ziel": ["Du reist nach {breite}° {ns} · {laenge}° {ow}{zeit}: Sommer {sommer} °C, Winter {winter} °C am Meer, Schnee ab {schnee} m, das Meer bei {meer} m, in den Pflanzen {kohle} t Kohlenstoff je Hektar.", "You travel to {breite}° {ns} · {laenge}° {ow}{zeit}: summer {sommer} °C, winter {winter} °C at the sea, snow from {schnee} m, the sea at {meer} m, {kohle} t of carbon per hectare in the plants."],
+            "chat.befehl.reise.meer": ["Bei {breite}° {ns} · {laenge}° {ow}{zeit} liegt Meer, {kueste} km vor der Küste — dort ist kein Ort. Sein Plankton blüht {bluete} Monate nach dem Frühlingsbeginn, die Streuschicht steigt nachts aus {dslTag} m auf {dslNacht} m. Die Säule erzeugt {pp} g Kohlenstoff je m² im Jahr; über {stufen} Stufen trägt sie {schwarm} g Schwarmfisch und {raeuber} g Räuber je m². Die Bartenwale erreichen den polaren Futtergrund {walPol} Monate nach dem Frühlingsbeginn und die Tropen nach {walTropen}.", "At {breite}° {ns} · {laenge}° {ow}{zeit} lies open sea, {kueste} km off the coast — there is no place there. Its plankton blooms {bluete} months after the start of spring, the scattering layer rises at night from {dslTag} m to {dslNacht} m. The column produces {pp} g of carbon per m² a year; over {stufen} steps it carries {schwarm} g of schooling fish and {raeuber} g of predators per m². The baleen whales reach the polar feeding grounds {walPol} months after the start of spring and the tropics after {walTropen}."],
             "chat.befehl.reise.heim": ["Du reist heim nach „{welt}\".", "You travel home to “{welt}”."],
             "chat.befehl.reise.daheim": ["Du bist daheim — „reise <Breite> <Länge> [<Zeit in Mio. Jahren>]\" führt an einen anderen Ort dieses Planeten.", "You are home — “reise <latitude> <longitude> [<time in Ma>]” leads to another place of this planet."],
             "chat.befehl.reise.form": ["So reist du: „reise <Breite> <Länge> [<Zeit in Mio. Jahren>]\" (Grad, Süden und Westen negativ oder mit N/S/O/W, die Zeit −4000 bis 1000), „reise\" sagt den Ort, „reise heim\" führt zurück.", "To travel: “reise <latitude> <longitude> [<time in Ma>]” (degrees, south and west negative or with N/S/E/W, time −4000 to 1000), “reise” tells the place, “reise heim” leads back."],
@@ -3212,7 +3217,6 @@ class AnazhRealm_daten {
             "tat.kreaturen-groesse": ["wiegt die Kreaturen-Größe um {n} (die bodySize-Achse, im Größen-Band)", "scales the creatures' size by {n} (the bodySize axis, within the size band)"],
             "tat.kreaturen-tempo": ["wiegt das Kreaturen-Tempo um {n} (im Wander-Band)", "scales the creatures' pace by {n} (within the wander band)"],
             "tat.lava": ["gießt Lava bei ({x}, {z})", "pours lava at ({x}, {z})"],
-            "tat.klee": ["sät Klee bei ({x}, {z})", "sows clover at ({x}, {z})"],
             "tat.leben": ["trägt Leben ins Feld {ort}", "carries life into the field {ort}"],
             "tat.mal": ["{n}× {tat}", "{n}× {tat}"],
             "tat.material": ["definiert ein neues Material „{was}“", "defines a new material “{was}”"],

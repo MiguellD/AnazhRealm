@@ -1353,17 +1353,26 @@ class AnazhRealm_klang {
         const alle = this._bewohnerSiedlungen;
         if (!alle || !alle.size || !pm) return nah;
         const K = AnazhRealm.FAHRT_VERKEHR_K;
-        const H = AnazhRealm._umweltGesetz().kern.FAHRT_OHR.hoerweiteM;
+        const { kern } = AnazhRealm._umweltGesetz();
+        const H = kern.FAHRT_OHR.hoerweiteM;
         const p = pm.position;
+        const roll = this._fahrtVerkehrRoll || (this._fahrtVerkehrRoll = { v: 0, luft: false });
         for (const S of alle.values()) {
             if (!S.verkehr) continue;
             for (const W of S.verkehr.wagen) {
                 const e = W.entry;
-                // nur wer rollt: der Wartende an der Haltelinie schweigt (die Stimme hört das Abrollen, `fahrtImOhr`) und nähme
-                // dem Fahrenden dahinter den Platz (Linse VK: 5 von 1800 Bildern stumm, ein Wagen rollte binnen 40 m)
-                if (W.zustand !== "faehrt" || !e || !e._fahr || !(Math.abs(e._fahr.vlong) > AnazhRealm.VERKEHR.ruheMs))
-                    continue;
-                const d = (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2;
+                // nur wer klingt: der Wartende an der Haltelinie schweigt und nähme dem Fahrenden dahinter den Platz (Linse VK:
+                // 5 von 1800 Bildern stumm, ein Wagen rollte binnen 40 m). Die Wahl fragt DASSELBE Gesetz wie die Stimme
+                // (`_fahrtKlangTick`: hörbar, wessen Abrollen klingt, `fahrtImOhr`, ab |vlong| ≥ klang:FAHRT.abrollen.vMin
+                // 0,3 m/s) — bis heil-verkehr-ohr wählte sie ab VERKEHR.ruheMs 0,05 m/s: vier Kriechende hielten die Plätze ohne
+                // Stimme, und Wagen 12 fuhr mit 8 m/s 38–40 m vom Ohr stumm (main 0cff336f, 10 Uhr, 8 von 17 899 Bildern)
+                if (W.zustand !== "faehrt" || !e || !e._fahr || !e._fahrSatz) continue;
+                [roll.v, roll.luft] = [e._fahr.vlong, !!e._fahr.luft];
+                if (!(kern.fahrtImOhr(roll).rollDb > -Infinity)) continue;
+                // der Abstand der Stimme (`fahrtAmOhr`: die Lage des Fahr-Zustands gegen das Ohr, im Raum) — derselbe Rand der Hörweite
+                const fz = e._fahr;
+                const fy = Number.isFinite(fz.y) ? fz.y : e.position.y;
+                const d = (fz.x - p.x) ** 2 + (fy - p.y) ** 2 + (fz.z - p.z) ** 2;
                 if (!(d < H * H) || (nah.length === K && d >= d2[K - 1])) continue;
                 let i = Math.min(nah.length, K - 1); // die Liste voll: der fernste fällt
                 for (; i > 0 && d2[i - 1] > d; i--) [nah[i], d2[i]] = [nah[i - 1], d2[i - 1]];

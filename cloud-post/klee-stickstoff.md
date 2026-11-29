@@ -27,6 +27,16 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
   Nachbar-Büschel. Schnitt: die stehende Narbe liest `_wieseNaehrAt` = min(Nstand, Pstand) desselben Rechners (eigener Grund +
   Fixierer), der Wuchs der Narbe weiter den Puls (`_naehrstoffAt`).
 
+## Sprosse #3 (WIP auf buendel-heil-3): Kohlenstoff der Pflanzen — Tropenwald ~200 t C, Steppe ~10 t
+- Täter vorher: planet-core `planetOrt` trägt keinen Kohlenstoff (Station: `cKanaele` 0, festes `nicht`).
+- Schnitt: planet-core `KOHLENSTOFF_GESETZ` · `pflanzenKohlenstoff` (Miami-Modell Lieth 1975 × Verweilzeit Gras 2 ↔ Wald 20 Jahre
+  nach Whittaker 1975 über den Wald-Anteil des Orts × C-Anteil 0,47 IPCC 2006); planetOrt trägt `kohlenstoff`, der Faden gibt ihn mit
+  `biom.koeppenName` zurück, der Satz der Reise nennt ihn („in den Pflanzen 227 t Kohlenstoff je Hektar“ an 0° N 120° O, Werkbank).
+- Linse: diag-planet `--anker` (gate:worker-dichte) Zeile ort.kohlenstoff — vorher ROT (759 Land-Orte ohne C), nachher Af 177,0 · BS 6,0
+  t C/ha; Selbsttest 2 Täter (Verweilzeit, C-Anteil) ROT beim Namen.
+- Kandidat: cloud-post/klee-stickstoff-station/k2-leben-s3.diff + BEGRUENDUNG-s3.txt.
+- Offen: Savanne 70–104 gegen IPCC 29, Tundra 19–38 gegen 6,3 (der Wald-Anteil liest keine Trockenzeit); Boden-C nicht gerechnet.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.

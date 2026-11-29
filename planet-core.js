@@ -2722,6 +2722,23 @@
     o.veg = veg; o.decke = glatt(0, 0.55, veg); o.wald = glatt(0.45, 1, veg);
     return o;
   }
+  // DER KOHLENSTOFF DER PFLANZEN (Karte 2 leben.oeko.stoffe#3, additiv): die lebende Biomasse des Orts in t C je Hektar, EINE Funktion
+  // seines Klimas. Die Netto-Primärproduktion nach dem MIAMI-MODELL (Lieth 1975, in Lieth & Whittaker, Primary Productivity of the
+  // Biosphere): NPP = min(3000 / (1 + e^(1,315 − 0,119·T)), 3000 · (1 − e^(−0,000664·N))) g Trockenmasse je m² und Jahr, T das
+  // Jahresmittel in °C, N der Niederschlag in mm — die Wärme und das Wasser, die das Klima des Orts schon trägt (`planetKlima`). Die
+  // Biomasse ist die Produktion mal ihre VERWEILZEIT (das Verhältnis Biomasse ÷ Produktion, Whittaker 1975, Communities and
+  // Ecosystems: Grasland 1–3 Jahre, reifer Wald 20–50): zwischen Gras und Wald nach dem Anteil des Walds (`pflanzenDeckung`, dieselbe
+  // Rechnung wie der Wuchs des Orts) — `verweilGras` die Mitte des Graslands, `verweilWald` der untere Rand des reifen Walds (der
+  // Tropenwald setzt schnell um). Kohlenstoff ist der Anteil `cAnteil` der Trockenmasse (IPCC 2006, Bd. 4 Kap. 4: 0,47).
+  // Der Boden-Kohlenstoff ist nicht gerechnet (offen).
+  const KOHLENSTOFF_GESETZ = Object.freeze({ npp: Object.freeze({ max: 3000, a: 1.315, b: 0.119, c: 0.000664 }), verweilGras: 2, verweilWald: 20, cAnteil: 0.47 });
+  function pflanzenKohlenstoff(tJ, P, wald) {
+    const B = KOHLENSTOFF_GESETZ, n = B.npp;
+    const nppG = Math.max(0, Math.min(n.max / (1 + Math.exp(n.a - n.b * tJ)), n.max * (1 - Math.exp(-n.c * Math.max(0, P)))));
+    const w = Math.max(0, Math.min(1, wald)), verweil = B.verweilGras + w * (B.verweilWald - B.verweilGras);
+    // g/m² → t/ha ist ÷ 100
+    return { nppG, verweilJahre: verweil, pflanzeTHa: (nppG / 100) * verweil * B.cAnteil };
+  }
   function biomFarbe(tJ, tS, P, out) {
     pflanzenDeckung(tJ, P, _pd);
     const warm = glatt(0, 24, tJ);
@@ -3166,6 +3183,8 @@
     o.eis = { zeit: ortEisZeit(plan, breite, K.tJahrC, S.zeitMa) };   // das Eis des Quartärs liest das Jahresmittel des Orts
     // der Wuchs, den das Klima des Orts trägt — die stetige Form des Bioms, dieselbe Rechnung wie die Farbe des Atlas (`pflanzenDeckung`)
     pflanzenDeckung(K.tJahrC, K.niederschlagMm, _pd); o.wuchs = { decke: _pd.decke, wald: _pd.wald };
+    // der Kohlenstoff der Pflanzen aus demselben Klima und demselben Wald (stoffe#3, `pflanzenKohlenstoff`)
+    o.kohlenstoff = pflanzenKohlenstoff(K.tJahrC, K.niederschlagMm, _pd.wald);
     // DIE FRAGE BINDET DIE KOSTEN (Karte 2 planet.kopplung.gegenwart#2): hier standen Leit-Stützen 9×9 über 64 km — 81 von 83
     // planetPunktR je Ort (96 % der Punkt-Zeit), gelesen von keinem Leser (der Faden gibt delta.leit nie zurück, gelaende-core liest
     // sie nie). Sie fallen ganz; wer die Höhe neben dem Ort braucht, fragt planetPunktR an planetFlaeche selbst.
@@ -3255,7 +3274,7 @@
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
     planetPlan, planetScheibe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
-    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm,
+    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenKohlenstoff,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

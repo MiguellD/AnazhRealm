@@ -538,6 +538,9 @@ function nahDeckungInSeite(o) {
     let deckung = 0;
     const jeKlasse = {};
     const jeName = {};
+    // DER NÄCHSTE BAU (auge-taeter): die kürzeste Strecke, in der ein gezählter Bau-Strahl trifft — die Abnahme urteilt sie
+    // (abnahme-urteil `sicht.bauNah.d`)
+    let bauNah = null;
     const { x: ex, y: ey, z: ez } = E;
     for (let cy = 0; cy < gh; cy++)
         for (let cx = 0; cx < gw; cx++) {
@@ -582,6 +585,7 @@ function nahDeckungInSeite(o) {
                         deckung += a;
                         jeKlasse[me.k.klasse] = (jeKlasse[me.k.klasse] || 0) + a;
                         jeName[me.k.name] = (jeName[me.k.name] || 0) + a;
+                        if (me.k.klasse === "Bau" && !(bauNah && bauNah.d <= h.d)) bauNah = { d: h.d, name: me.k.name };
                     }
                     m = w;
                 }
@@ -604,6 +608,7 @@ function nahDeckungInSeite(o) {
         jeKlasse: kl,
         taeter: nm,
         leib: jeKlasse.Leib ? { deckung: rund(jeKlasse.Leib), taeter: Object.fromEntries(leibNamen.map(([k, v]) => [k, rund(v)])) } : null,
+        bauNah: bauNah ? { d: +bauNah.d.toFixed(3), name: bauNah.name, deckung: rund(jeKlasse.Bau || 0) } : null,
         taeterDreiecke: meta.filter((me) => TAETER[me.k.klasse]).length,
         auge: [E.x, E.y, E.z].map((v) => +v.toFixed(2)),
         fremd: meta.some((me) => maskeArt(me) === "fremd"),

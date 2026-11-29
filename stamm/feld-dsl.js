@@ -216,7 +216,6 @@ class AnazhRealm_feld_dsl {
                 "voxel_carve",
                 "voxel_fill",
                 "lava",
-                "klee",
                 // schwere Struktur-Spawns (zu teuer für eine wiederholt feuernde Regel)
                 "spawn_village",
                 "spawn_temple",
@@ -1025,13 +1024,6 @@ class AnazhRealm_feld_dsl {
             },
             // lava(x, y, z): der Schreib-Akt der Lava (stoffe.K3-2, `_lavaGiessen`) — die 16-m-Zelle am Ort trägt eine Decke
             // geschmolzenen Steins, die über die glut-Achse zu Stein erstarrt (broadcastable wie jeder Welt-Akt).
-            // klee(x, y, z): die Ansaat des Klees (stoffe#2, `_kleeSaeen`) — die 16-m-Zelle am Ort bindet ab jetzt Stickstoff
-            // (broadcastable wie jeder Welt-Akt; die Tat reist im worldMeta)
-            klee: ([x, y, z], ctx) => {
-                const p = this.dslEvalPos(["at", x, y, z], ctx);
-                const a = this._kleeSaeen(p.x, p.z);
-                ctx.log.push({ event: "klee", x: a.x, z: a.z, h: a.h });
-            },
             lava: ([x, y, z], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const a = this._lavaGiessen(p.x, p.z);
@@ -2493,7 +2485,6 @@ AnazhRealm.DSL_WELTAKTE = Object.freeze([
     "voxel_carve",
     "voxel_fill",
     "lava",
-    "klee",
     "terrain_steepness",
     "terrain_base_height",
     "gravity",
