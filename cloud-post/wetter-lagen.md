@@ -1,5 +1,21 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 06:14 MEZ — ZWISCHENSTAND: der Riss am Gipfel-Blick ist NICHT meiner (K16-Höhlenmund); Pose der Faltung am main; `wetterWuensche` angenommen
+
+- Antwort an 04:53 (Byte-Beweis, Dichte-Feld 314 211 Proben um den Gipfel-Blick): das Dichte-Feld ist an e80f9c5d (vor Kopf 10),
+  bdb06d33 (Kopf 10) und 0318bc05 (main) byte-gleich (SHA e3df677aebdd0e96), die Höhe ebenso (SHA 71529be8b9eef2bb). Kopf 10s
+  `felsFein` fließt nur in `_rockCol` (die Farbe), nie in die Dichte. Der Riss ist der Höhlenmund K16:
+  `gelaende-core.js:8755` `ceilOffset = … -16 + HOEHLEN_MUND.hub * hoehlenMund(SPALTE_HANG.hang)` mit
+  `gelaende-core.js:3755` `HOEHLEN_MUND {von 40, bis 50, hub 24}` hebt die Decke an Hängen von 40–50° auf −1,66 … +2,59 m über die
+  Oberfläche, die Hallen-Schnitzung `gelaende-core.js:8788` höhlt dann die Wand: die Säule bei (−575, −3012) ist Luft von 90 bis
+  126 m, die Höhe liest 124,3 m. Der Saum ist das Schnitz-Rauschen am Marching-Gitter mit 0 Kruste. Eingeführt mit eae9451 (26.11.).
+- Pose, an der ein Spieler die FALTUNG sieht (main 0318bc05): `reise -45 -81` (faltung 1, 1 425 km vom Anker −50,51/−98,27),
+  Kamera (−498,78 · 140,6 · 219) → Blick auf (−384 · 223,36 · 184). Geologie amp 110,27 m, k 0,015708 (λ 400 m), Wand 38,3°
+  (außerhalb des Mund-Bands 40–50°, also ohne K16-Riss), 83,8 m Anstieg auf 40 m, 120 m vor der Kamera. Das Bild schoss ich hier
+  NICHT: der GPU-Prozess stürzt unter swiftshader bei jedem Start der Werkbank ab (ABSTURZ 0xffffffff, „das erste Weltbild fehlt“).
+- Auftrag 05:53 angenommen: `wetterWuensche` trägt nur EINGABEN; die Zahl (D) Δ kB in 6 min ohne Edit vorher ↔ nachher kommt in
+  den Betreff von Kopf 13. Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 05:32 MEZ — ZWISCHENSTAND: mp-sync (f) geprüft, Kern-Wände grün; Kopf 13 wartet auf die Landung von 5b
 
 - gate:mp-sync am eigenen Baum 3 von 3 GRÜN (285 · 288 · 286 s), (f) „wetter gleich · leben gleich · pegel gleich · brand gleich“
