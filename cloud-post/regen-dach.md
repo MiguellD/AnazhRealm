@@ -1,6 +1,6 @@
 # Stand regen-dach — ZWISCHENSTAND
 
-Sprosse: `karte2.erleben.kopplung.klang#1` (Regen auf jedem Dach nach dessen Stoff). Kopf auf main db711ae0.
+Sprosse: `karte2.erleben.kopplung.klang#1` (Regen auf jedem Dach nach dessen Stoff). Kopf 2 auf main 0cff336f (Kopf 1 0314bd70 auf db711ae0 gemischt).
 
 ## Täter-Zahl am main (vorher)
 - `klang-core.js` umweltMischung → regen liest nur `regen` und `deckung`; `stamm/klang.js` `_umweltLageZwei` trägt kein Feld des Dachs.
@@ -38,3 +38,7 @@ Himmel: Regen fällt von −34,8 dB/2 784 Hz auf −26,0 dB/5 000 Hz.
 - Die Akte am f68dbf09 („Start: spawn ENAMETOOLONG“) betrifft den Apparat, nicht diese Bahn.
 
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
+
+## GPU-Probe Kopf 1 (0314bd70)
+ROT „ohne Urteil" am Läufer radeon-890m: der Job lief 10:22–10:33 ohne einen einzigen Schritt (kein Log, kein Artefakt) — er fiel vor
+dem ersten Schritt, am Start-Hook; klee-stickstoff 9b0b92d8 fiel im selben Fenster ebenso. Kein Tor hat geurteilt; Kopf 2 ruft dieselben vier.
