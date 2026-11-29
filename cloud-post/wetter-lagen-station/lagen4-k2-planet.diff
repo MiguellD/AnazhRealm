@@ -1,0 +1,119 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-planet.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-planet.js
+@@ -5255,7 +5255,7 @@
+                     let d = peil(r._windDirAt((on + 3) * Z)) - peil(r._windDirAt((on - 3) * Z));
+                     while (d > 180) d -= 360;
+                     while (d < -180) d += 360;
+-                    const zeile = P.wetterAt(A._saatVon(wm), 0, 0, (on - 3) * Z, r._gelaende().ort.wetter), zeile1 = P.wetterAt(A._saatVon(wm), 0, 0, on * Z, r._gelaende().ort.wetter);
++                    const zeile = P.wetterAt(A._saatVon(wm), r._windOrt(), 0, 0, (on - 3) * Z, r._gelaende().ort.wetter), zeile1 = P.wetterAt(A._saatVon(wm), r._windOrt(), 0, 0, on * Z, r._gelaende().ort.wetter);
+                     const p0 = druckAn ? druckAn((on - 3) * Z) : Number.isFinite(zeile.druck) ? zeile.druck : null;
+                     const p1 = druckAn ? druckAn(on * Z) : Number.isFinite(zeile1.druck) ? zeile1.druck : null;
+                     return { saat: a.saat, passage: { on, vor: vor.join(","), anstieg, schauer, dreh: Math.round(d * 10) / 10, druckFall: p0 != null && p1 != null ? p0 - p1 : null, zeileSchluessel: Object.keys(zeile).join(",") }, spell, worte: [...worte] };
+@@ -5360,16 +5360,31 @@
+ antworten++;
+ let O = null;
+ try { O = G.ortGesetz(o); } catch (e) { abgelehnt++; continue; }
+-for (let k = 0; k < 40; k++) { const z = P.wetterAt(seed, 0, 0, k * 3 * Z, O.wetter).zeile; const w = WW[z]; n++; if (w === "cloudy" || w === "rainy" || w === "stormy") d++; }
++const WO = P.windAmOrt(anker.wind, O.wetter);
++for (let k = 0; k < 40; k++) { const z = P.wetterAt(seed, WO, 0, 0, k * 3 * Z, O.wetter).zeile; const w = WW[z]; n++; if (w === "cloudy" || w === "rainy" || w === "stormy") d++; }
+ }
+ deck.push(d / n);
+ }
+ const phi = anker.breite * 180 / Math.PI;
+-const ziel = Math.abs(phi) < 30 || Math.abs(phi) > 60 ? 270 : 90;
+-let treffer = 0;
++// DER PASSAT (lagen#4): der Wind der Welt an den Orten des Passats (|φ| < 30°, die Orte des Fadens oben) — der Leser der Welt
++// (phyto-core windRichtung am Wind des Orts: der Anker der Heimat + das Δ des Orts, windAmOrt, derselbe Zugang wie _windOrt)
++// gegen die Passatrichtung des Planeten dort (planet-core windX/windZ), ±30°; der Quadrant: die Richtung des Planeten weht aus
++// Nordost (Nordhalbkugel, nach 225°) bzw. Südost (Südhalbkugel, nach 315°), ±45°. Der Konsum: die Welt der Heimat liest
++// denselben Wind (_windOrt = Anker, _windDirAt = windRichtung am Wind des Orts).
++const peil = (d) => { let b = Math.atan2(d.x, -d.z) * 180 / Math.PI; return b < 0 ? b + 360 : b; };
++const ab = (u, v) => { let x = Math.abs(u - v) % 360; return x > 180 ? 360 - x : x; };
++const pas = [];
++for (let i = 0; i < breiten.length; i++) if (Math.abs(breiten[i]) < 30) for (let j = 0; j < laengen.length; j++) {
++let O = null; try { O = G.ortGesetz(a[i * laengen.length + j]); } catch (e) { continue; }
++pas.push({ b: breiten[i], W: P.windAmOrt(anker.wind, O.wetter) });
++}
++const saat = A._saatJe(r);
++let treffer = 0, quadrant = 0, frontMax = 0;
+ const N = ${Number(u4.proben) || 500};
+-for (let k = 0; k < N; k++) { const d = r._windDirAt(k * 61); let b = Math.atan2(d.x, -d.z) * 180 / Math.PI; if (b < 0) b += 360; let x = Math.abs(b - ziel); if (x > 180) x = 360 - x; if (x <= 30) treffer++; }
+-return { breiten, deck, antworten, abgelehnt, phi, ziel, treffer, N, version: a[0].version };
++for (let k = 0; k < N && pas.length; k++) { const o = pas[k % pas.length], z = peil(o.W); if (ab(peil(P.windRichtung(saat, o.W, k * 61)), z) <= 30) treffer++; if (ab(z, o.b > 0 ? 225 : 315) <= 45) quadrant++; frontMax = Math.max(frontMax, o.W.front); }
++const heim = P.windAmOrt(anker.wind, null), wo = r._windOrt(), wd = r._windDirAt(61), wk = P.windRichtung(saat, heim, 61);
++const konsum = !r._gelaende().ort.teil && wo.x === heim.x && wo.z === heim.z && wo.front === heim.front && wd.x === wk.x && wd.z === wk.z ? 1 : 0;
++return { breiten, deck, antworten, abgelehnt, phi, treffer, quadrant, frontMax, orte: pas.length, konsum, N, version: a[0].version };
+ `);
+             const mittel = (x) => (x.length ? x.reduce((s, v) => s + v, 0) / x.length : NaN);
+             const streu = (x) => (x.length > 1 ? Math.sqrt(mittel(x.map((v) => (v - mittel(x)) ** 2))) : 0);
+@@ -5401,9 +5416,9 @@
+             const ISCCP = { "-85": 0.55, "-75": 0.62, "-65": 0.84, "-55": 0.85, "-45": 0.79, "-35": 0.66, "-25": 0.56, "-15": 0.56, "-5": 0.62, "5": 0.66, "15": 0.56, "25": 0.48, "35": 0.55, "45": 0.66, "55": 0.73, "65": 0.72, "75": 0.67, "85": 0.62 };
+             const erde = planet.breiten.map((b) => ISCCP[String(b)]);
+             aus[4] = {
+-                werte: { bedeckungR: streu(planet.deck) < 1e-9 ? 0 : R(pearson(planet.deck, erde)), zonalHeimatProzent: R((100 * planet.treffer) / planet.N), passatProben: planet.N },
+-                zeuge: { antworten: planet.antworten, abgelehnt: planet.abgelehnt, streuDeckung: R(streu(planet.deck)), proben: planet.N, deckung: planet.deck.map(R), heimatBreite: R(planet.phi), zielPeilung: planet.ziel, version: planet.version },
+-                nicht: "der Wind des Planeten erreicht die Welt nicht: der Faden trägt nur regenQuote und sturmQuote (voxel-worker.js:1202), die Richtung des Passats (planet-core.js:2336 windX/windZ) liest kein Leser — gemessen ist nur die Zone der Heimat (" + R(planet.phi) + "°)",
++                werte: { bedeckungR: streu(planet.deck) < 1e-9 ? 0 : R(pearson(planet.deck, erde)), passatProzent: planet.orte ? R((100 * planet.treffer) / planet.N) : null, passatProben: planet.orte ? planet.N : 0 },
++                zeuge: { antworten: planet.antworten, abgelehnt: planet.abgelehnt, streuDeckung: R(streu(planet.deck)), proben: planet.orte ? planet.N : 0, passatOrte: planet.orte, quadrantProzent: R((100 * planet.quadrant) / planet.N), frontMax: R(planet.frontMax), konsum: planet.konsum, deckung: planet.deck.map(R), heimatBreite: R(planet.phi), version: planet.version },
++                ...(planet.konsum ? {} : { taeter: "Leser fehlt: die Welt der Heimat liest den Wind ihres Ankers nicht (stamm/stoff-material.js _windOrt ≠ phyto-core windAmOrt(anker.wind)) — der Wind der Bühne weht" }),
+             };
+             // S5 Wirbelstürme: die Welt trägt keinen Wirbel — gezählt sind die Sturm-Einsätze am Ort je Spieljahr über 100 Saaten
+             aus[5] = {
+@@ -5460,14 +5475,15 @@
+                     K.soll(LA, 4, "Passatrichtung ±30° in ≥ 70 % von 500 Proben", { key: "passatProzent", rel: "≥", zahl: 70, einheit: "%" }),
+                     K.soll(LA, 4, "Passatrichtung ±30° in ≥ 70 % von 500 Proben", { key: "passatProben", rel: "≥", zahl: 500 }),
+                 ],
+-                zeuge: zMinStreu({ antworten: 100, proben: 500 }, ["streuDeckung"]),
+-                taeter: "voxel-worker.js planetOrtAuftrag (der Wind des Planeten fällt am Faden)",
+-                nicht: "der Passat des Planeten erreicht die Welt nicht",
+-                leser: "voxel-worker.js:1202 — planetOrtAuftrag gibt delta.wetter nur regenQuote/sturmQuote weiter, nicht windX/windZ (planet-core.js:2336)",
+-                gruen: { werte: { bedeckungR: 0.78, passatProzent: 74, passatProben: 500 }, zeuge: { antworten: 144, streuDeckung: 0.1, proben: 500 } },
++                zeuge: zMinStreu({ antworten: 100, proben: 500, passatOrte: 24, quadrantProzent: 70, konsum: 1 }, ["streuDeckung"]),
++                taeter: "phyto-core.js windRichtung (der Wind der Welt am Wind des Orts: windAmOrt, Anker + Δ)",
++                leser: "stamm/stoff-material.js _windOrt → phyto-core windRichtung (Gras, Krone, Wasser, Rauch, Tuch, Ohr, Nase) · voxel-worker.js planetOrtAuftrag trägt windX/windZ/front im Δ, planetAnker den Wind der Heimat",
++                gruen: { werte: { bedeckungR: 0.78, passatProzent: 74, passatProben: 500 }, zeuge: { antworten: 144, streuDeckung: 0.1, proben: 500, passatOrte: 48, quadrantProzent: 93, konsum: 1 } },
+                 attrappen: [
+                     { name: "r 0,78 aus einer Tabelle", roh: leer({ bedeckungR: 0.78, passatProzent: 74, passatProben: 500 }) },
+-                    { name: "dieselbe Bedeckung an jeder Breite", roh: { werte: { bedeckungR: 0.78, passatProzent: 74, passatProben: 500 }, zeuge: { antworten: 144, streuDeckung: 0, proben: 500 } } },
++                    { name: "dieselbe Bedeckung an jeder Breite", roh: { werte: { bedeckungR: 0.78, passatProzent: 74, passatProben: 500 }, zeuge: { antworten: 144, streuDeckung: 0, proben: 500, passatOrte: 48, quadrantProzent: 93, konsum: 1 } } },
++                    { name: "der Passat gemessen, die Welt liest ihn nicht", roh: { werte: { bedeckungR: 0.78, passatProzent: 74, passatProben: 500 }, zeuge: { antworten: 144, streuDeckung: 0.1, proben: 500, passatOrte: 48, quadrantProzent: 93, konsum: 0 } } },
++                    { name: "ein Wind, der nicht aus dem Passat-Quadranten weht", roh: { werte: { bedeckungR: 0.78, passatProzent: 74, passatProben: 500 }, zeuge: { antworten: 144, streuDeckung: 0.1, proben: 500, passatOrte: 48, quadrantProzent: 20, konsum: 1 } } },
+                 ],
+             },
+             5: {
+@@ -5592,7 +5608,7 @@
+                 const peil = (d) => { let b = (Math.atan2(d.x, -d.z) * 180) / Math.PI; return b < 0 ? b + 360 : b; };
+                 try {
+                     if (a.saat != null) wm.seed = "wetter-s" + a.saat;
+-                    const g = P.windGrund(A._saatJe(r)), k = -P.WIND_FELD.front.zugMS / ((1 + HG.projY) * W.hoeheM);
++                    const g = P.windGrund(A._saatJe(r), r._windOrt()), k = -P.WIND_FELD.front.zugMS / ((1 + HG.projY) * W.hoeheM);
+                     const t = a.zeit * mit.schrittS, zx = g.x * k, zz = g.z * k;
+                     const ms = Math.hypot(zx, zz) * (1 + HG.projY) * W.hoeheM;
+                     let d = peil({ x: -zx, z: -zz }) - peil(r._windDirAt(t));
+@@ -6098,7 +6114,7 @@
+ // DIE HITZE DER STRECKE (planet.wetter.extreme#2): die Temperatur je Takt am Ort (Sommer, Nachmittag) unter dem Wort UND der Wärme
+ // der Luftmasse (phyto-core lageWaerme: der Block der Lage sammelt Wärme über Tage), gelesen wie die Welt sie liest (gelaende-core
+ // temperaturAus, 5. Glied); die Amplitude ist das Mittel über die längste klare Strecke über dem Mittel aller Takte
+-const lw = typeof P.lageWaerme === "function" ? P.lageWaerme : null, saatW = A._saatVon(wm);
++const lw = typeof P.lageWaerme === "function" ? (s, x, z, t) => P.lageWaerme(s, r._windOrt(), x, z, t) : null, saatW = A._saatVon(wm);
+ const Tt = lw ? W.map((w, i) => G.temperaturAus(r._temperaturFeld(wl), 0.375, 0.6, FELD[w], lw(saatW, 0, 0, i * Z))) : null;
+ let hitze = null;
+ if (Tt) {
+@@ -6118,7 +6134,7 @@
+ try {
+ for (let k = 0; k < ${Number(u4.saaten) || 100}; k++) {
+ wm.seed = "wetter-s" + k;
+-const g = P.windGrund(wm.seed), qx = -g.z, qz = g.x, D = 5000000;
++const g = P.windGrund(wm.seed, r._windOrt()), qx = -g.z, qz = g.x, D = 5000000;
+ const a = [], b = [];
+ for (let y = 0; y < 30; y++) { let na = 0, nb = 0; for (let i = 0; i < jeJahr; i++) { const t = (y * jeJahr + i) * Z; if (r._weatherIsWet(r._wetterAmOrt(0, 0, t))) na++; if (r._weatherIsWet(r._wetterAmOrt(D * qx, D * qz, t))) nb++; } a.push(na / jeJahr); b.push(nb / jeJahr); }
+ tele.push([a, b]);
+@@ -6386,7 +6402,7 @@
+ const zwilling = [];
+ for (let k = 0; k < 100; k++) { const t0 = 5000 + k * 3331; const z = []; for (const L of [1, 2, 4, 7, 10, 14]) z.push([nass(r._wetterAmOrt(0, 0, t0 + L * tagS)) ? 1 : 0, nass(r._wetterAmOrt(1, 0, t0 + L * tagS)) ? 1 : 0]); zwilling.push(z); }
+ out.zwilling = zwilling;
+-const g = P.windGrund(s0);
++const g = P.windGrund(s0, r._windOrt());
+ const A0 = [], B0 = [];
+ for (let t = 0; t < 4000; t += 5) { A0.push(nass(r._wetterAmOrt(0, 0, t)) ? 1 : 0); B0.push(nass(r._wetterAmOrt(3000 * g.x, 3000 * g.z, t)) ? 1 : 0); }
+ let best = [-1, 0];

@@ -1,0 +1,32 @@
+Kandidat der Station planet.geologie.platten (S1, das Blindpaar der Region) — wetter-lagen, 28.11. 04:45 MEZ, DREI Dateien gegen
+punkte-maschine d35d07e7 (gebirge#1 dort gesetzt: 5e895684 + Heilung 8c0ec40d; je Datei EIN Diff, patch exakt):
+faecher.diff · quellen.diff · k2-planet.diff. Selbsttest des Fachs am Kopf mit dem Kandidaten 21 GRÜN · 0 ROT (neu: „die Region liest
+die Zone der Station wörtlich, reist je Lage und überfliegt die Ankunft 1 800 m hoch nach Norden, je Klasse 10 × 2 Uhren“).
+
+DAS FACH (faecher.cjs, Sprosse planet.geologie.platten#1): die Station schießt „Überflug 1 800 m über dem Spawn, Blick nach Norden“
+(k2-planet.js:1116). Die Region trägt den Planeten nur in der Reise-Welt — der Groß-Term (Entscheid 03:13; Zweig wetter-lagen
+7b94d89, Kopf wetter-lagen-kopf9): planet-core `planetGrossFeld` legt das Feld der Planeten-Höhe ±128 km um die Ankunft in den
+Wildnis-Term, gelaende-core `grossTerm` auf die Grundhöhe; die Heimat trägt es nicht. Also reist der Fächer: 200 Lagen der
+Fibonacci-Kugel der Saat der Welt (auf 0,01°, die Körnung von „reise“), je Land-Lage der Zone der Station — die Zeile `const zone`
+aus FELS_AN wörtlich (`zonenGesetz()`, nie eine Abschrift): Kollision → Klasse „Gürtel“, Kraton → „Kraton“ — eine Reise, die Pose
+{ px 0, py "+1800", pz 0, lx 0, ly "+0", lz −6000 } (die Werkbank liest „+“ über dem Boden; Norden = −z), Klassen im Wechsel,
+je 10 Lagen × Uhren 0,42 · 0,58 = 40 Bilder an 20 Reisen. Frage: „Liegen die Kämme im Bild in langen Zügen oder ohne Richtung?“
+
+ORT UND PREIS (Regel 03:03): der billigste Ort, den das Gesetz erlaubt, ist die Reise-Welt — die Heimat hat keine Region (kein Feld,
+keine Zone). Gezählt an der Saat anazh-realm-seed (planet-core wie der Faden, fuss 16): von 200 Lagen 134 Meer, 66 Land: Kollision 11,
+Kraton 24, sonst 31 → je Klasse 10 = 40 Bilder. Ohne die Zone des Fadens (main vor Kopf 9: der Faden reicht orogenAktiv nicht) wird
+jede Lage „sonst“ und der Fächer meldet laut „Umfang nicht erzeugbar: 0 von MIN“ — kein stilles Bild.
+
+DAS VORBILD (k2-planet.diff, S1 auge.vorbild): „Schummerung einer realen Gebirgsregion 10⁴ km² (Copernicus DEM)“ → „Luftbilder realer
+Gebirge aus dem Überflug“. Grund: das Blindpaar vergleicht dieselbe Sicht — eine Karten-Schummerung neben dem Überflug-Bild wäre
+am Medium unterscheidbar, nie am Gelände. Die Pose bleibt wörtlich. Geprüft und verworfen: NASA SRTM „Shaded Relief“ (images-api:
+486 Treffer zu „SRTM“, davon 29 reine Schummerungen, gemischt Land/Kontinent/Insel — unter 40 und kein Gebirge-Maßstab); Commons
+trägt keine Kategorie der Schummerung je Gebirge.
+
+DER SATZ (quellen.json, ueberflug-gebirge, 2afc, soll 40): Commons-Kategorie „Aerial photographs of mountains“ — 118 Dateien
+unmittelbar (18 Unterkategorien liest der Holer nicht), nach `ohne` 114 Titel; Reserve „Aerial photographs of the Alps“ 138 Dateien.
+Gezählt 28.11. an der Commons-API (categoryinfo, categorymembers); nicht geholt — geholt wird am Gerät (`--nur ueberflug-gebirge`).
+
+EHRLICH OFFEN: (1) das Fach braucht den Groß-Term und die Zone im Faden — beide stehen in wetter-lagen-kopf9 (gestapelt auf Kopf 8),
+nicht im main. (2) Der Überflug sieht ±20 km, nicht 10⁴ km²: die Region steht im Fern-Ring der Welt; das Relief der 10-km-Skala trägt
+der Planet mit 3–19 m Spiel (real 22–25 m nach Stauchung), der Deckel des Voxel-Bands 255 m schneidet die Gipfel (Flanke 14,7 %).

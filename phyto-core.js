@@ -5365,10 +5365,10 @@
         return w.lage / (2 * Math.PI) - s / (WIND_FELD.front.zugMS * WETTER_LAGE.zyklusS);
     }
     function wetterAt(saat, wind, x, z, t, ort) {
+        var w = windSaat(saat, wind); // zuerst der Wind des Orts: ein Rufer ohne ihn fällt bei seinem Namen
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterAt: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var F = WIND_FELD.front;
-        var w = windSaat(saat, wind);
         var s = frontWeg(w, x, z, t);
         var b = 0,
             sw = 0;
@@ -5545,6 +5545,7 @@
         return _wxZug;
     }
     function wetterFeldAm(saat, wind, x, z, t, ort, ein, aus) {
+        windSaat(saat, wind); // zuerst der Wind des Orts (gemerkt: die Leser darunter fragen denselben)
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterFeldAm: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var E = ein || {},
@@ -5613,10 +5614,10 @@
         return n < 0 && k % 2 ? -s : s;
     }
     function windWeg(saat, wind, t0, t1) {
+        var w = windSaat(saat, wind);
         if (!(Number.isFinite(t0) && Number.isFinite(t1)))
             throw new Error("windWeg: die Uhr ist endlich (" + t0 + ", " + t1 + ")");
-        var w = windSaat(saat, wind),
-            Mq = WETTER_ORT.maeander,
+        var Mq = WETTER_ORT.maeander,
             K = WETTER_LAGE.drehGlieder;
         var re = 0,
             im = 0,
