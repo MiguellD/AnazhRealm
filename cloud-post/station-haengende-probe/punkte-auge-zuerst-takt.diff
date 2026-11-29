@@ -1,0 +1,283 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-planet.js b/meisterkarte-quelle/punkte/stationen/k2-planet.js
+index ddbd8d0a48..4246554933 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-planet.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-planet.js
+@@ -295,6 +295,21 @@ const KERN = (() => {
+         // Ziel `ziel` m über dem Grund an (lx, lz) (werkbank /bild „+h“ = r._voxelSurfaceY + h), dazu die EINE Blick-Wahl der Aufnahme
+         // (`wahl` 42 wie freiePose, g1.js: Azimut um Azimut die freie Sichtlinie auf das Ziel); nie eine feste Höhe
+         M.amGrund = (x, z, auf, lx, lz, ziel) => ({ px: x, py: "+" + auf, pz: z, lx, ly: "+" + ziel, lz, wahl: 42 });
++        // DAS AUGE ZUERST (Koordinator 29.11., Entscheid b; platten#1 GTX 1060 an 6a96e908: das Auge stand als letztes Glied hinter der
++        // Arbeit, begann nach seinem Deckel und bekam 0,5 s — 5 von 7 Augen der geologie ohne Bild): eine Leiter ARBEITET in ≤ 60 s
++        // (`sek`), ihr Auge (`L.auge` { name, art, pose }) fährt DAVOR mit dem Anteil `M.AUGE_A[art]`, danach rückt M.t0 um die
++        // GEMESSENE Augen-Dauer vor (nie pauschal A): jede absolute Frist der Arbeit steht wie zuvor, der Deckel der Leiter beginnt nach
++        // dem Auge. Ein Auge über A bricht seinen Ruf ab („Auge > A s“), die Arbeit läuft trotzdem voll
++        M.AUGE_A = { grund: 15, orbit: 25 };
++        // A × TAKT (Koordinator 29.11.): A läuft durch dieselbe EINE Geräte-Funktion wie die Leiter (`amGeraet` ← PUNKTE_TAKT,
++        // TAKT_KARTE gtx 1,54 · radeon 1) — die Tabelle bleibt das Maß der Radeon, an der GTX trägt sie gebirge 17,7 s (A 15 riss)
++        M.vorAuge = async (L, amGeraet) => {
++            const A = amGeraet(M.AUGE_A[L.auge.art]);
++            const pose = L.auge.art === "grund" ? M.amGrund(...L.auge.pose) : L.auge.pose;
++            const t = Date.now();
++            const bild = await M.auge(L.auge.name, pose, {}, { bis: M.uhr() + A, grund: "Auge > " + A + " s" });
++            return { bild, s: (Date.now() - t) / 1000 };
++        };
+         M.auge = async (name, pose, o = {}, frist = null) => {
+             const datei = require("path").join(require("path").dirname(H.aus), "auge-" + name + ".png");
+             if (M.swift) return { bild: null, pose: JSON.stringify(pose), grund: "swiftshader: kein Schuss ohne Gerät (ungefahren am Gerät)" };
+@@ -310,7 +325,7 @@ const KERN = (() => {
+                 const b = await H.ruf("/bild", Object.assign({ w: 1920, h: 1080, wahl: 0, datei }, p, o), ab && ab.signal);
+                 return { bild: b.datei || datei, pose: JSON.stringify(p) };
+             } catch (e) {
+-                if (ab && ab.signal.aborted) return { bild: null, pose: JSON.stringify(pose), grund: (frist.grund || "kein Bild im Deckel des Auges") + " (der Ruf brach ab)" };
++                if (ab && ab.signal.aborted) return { bild: null, pose: JSON.stringify(pose), grund: (frist.grund || "kein Bild im Deckel des Auges") + " — der Ruf brach ab" };
+                 return { bild: null, pose: JSON.stringify(pose), grund: String((e && e.message) || e).slice(0, 200) };
+             } finally {
+                 clearTimeout(uhrAb);
+@@ -447,6 +462,14 @@ const KERN = (() => {
+             let uhr = null, deckel = false;
+             const sekL = amGeraet(L.sek);
+             await rafferStellen(H, sekL);
++            // das Auge zuerst (M.vorAuge), dann die Arbeit auf derselben Uhr, um die Augen-Dauer vorgerückt
++            M.bildVorab = null;
++            let augeS = null;
++            if (L.auge) {
++                const v = await M.vorAuge(L, amGeraet);
++                [M.bildVorab, augeS] = [v.bild, v.s];
++                M.t0 += Math.round(v.s * 1000);
++            }
+             try {
+                 const r = await Promise.race([
+                     L.mess(H, L.U, M),
+@@ -457,9 +480,10 @@ const KERN = (() => {
+                 aus.leitern[id] = Object.assign({ s: (Date.now() - M.t0) / 1000, warf: String((e && e.message) || e).split("\n")[0].slice(0, 300) }, deckel ? { deckel: true } : {}, { sprossen: Object.assign({}, M.teil) });
+             }
+             clearTimeout(uhr);
++            if (augeS != null) aus.leitern[id].auge = augeS;
+             const kurz = await rafferKurz(H);
+             if (kurz.length) aus.leitern[id].raffer = kurz;
+-            H.schritt(id);
++            H.schritt(id, augeS != null ? "Auge " + augeS.toFixed(1) + " s · Arbeit " + aus.leitern[id].s.toFixed(1) + " s" : "");
+             fs.writeFileSync(H.aus, JSON.stringify(aus));
+         }
+         const fremd = await zurueck("ende");
+@@ -513,7 +537,7 @@ const KERN = (() => {
+             if (typeof L.mess !== "function") throw new Error(id + ": mess ist keine Funktion");
+             const U = {};
+             for (const [nr] of x.sprossen) if (L.sprossen[nr]) U[nr] = L.sprossen[nr].u || {};
+-            stuecke.push(JSON.stringify(id) + ": { sek: " + L.sek + ", U: " + JSON.stringify(U) + ", mess: " + knapp(L.mess) + " }");
++            stuecke.push(JSON.stringify(id) + ": { sek: " + L.sek + (L.auge ? ", auge: " + JSON.stringify(L.auge) : "") + ", U: " + JSON.stringify(U) + ", mess: " + knapp(L.mess) + " }"); // das Auge zuerst reist mit (M.vorAuge)
+             sek += L.sek;
+             mutiert = mutiert || !!L.mutiert;
+             dorf = dorf || !!L.dorf;
+@@ -672,6 +696,7 @@ L.perspektive("geologie", (() => {
+     // ════════════════════════════════════════ PLATTEN ════════════════════════════════════════
+     const platten = {
+         sek: 60,
++        auge: { name: "geologie-platten", art: "orbit", pose: { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 } },
+         pfad: PFAD_PLANET,
+         ungefahren: "die Bilder (Schummerung, Orbit, Fach-Panel, Ursachen-Probe aus dem Orbitbild) und die Bilddifferenz benachbarter Zeiten (S5) schießt die Probe nur am Gerät; die Saat-Zahl hängt am Tempo des Planet-Fadens (headless ~2 ms je Lage)",
+         mess: async function (H, U, M) {
+@@ -705,8 +730,6 @@ L.perspektive("geologie", (() => {
+                 return P;
+             };
+             const saat = (i) => "erde-" + String(i + 1).padStart(2, "0");
+-            const auge = async (name, pose, bis) =>
+-                M.auge(name, pose, {}, { bis: bis, grund: "kein Bild im Deckel der Leiter" });
+             const frage = (L, zeit) =>
+                 H.seite("await r._fadenQuelle(); const L = " + JSON.stringify(L) + "; const a = await Promise.all(L.map((q) => r._planetAuftrag({ type: \"planet-ort\", samen: q[0], breite: Math.max(-89.99, Math.min(89.99, q[1])), laenge: ((q[2] + 540) % 360) - 180, zeitMa: " + zeit + " }))); " +
+                     "return a.map((x) => [Math.round(x.hoeheM), Math.round(x.kuesteKm), x.version]);");
+@@ -938,7 +961,6 @@ L.perspektive("geologie", (() => {
+                 return g ? F.filter((f) => f.achse >= 4).reduce((u, f) => u + f.n, 0) / g : NaN;
+             });
+             const bSaaten = zust.filter((Z) => !Z.komp).length;
+-            const auge1 = { pose: { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 } };
+             aus[1] = {
+                 werte: { saaten: bSaaten, guertelProzent: r3(flaeche ? (100 * formen.filter((f) => f.achse >= 4).reduce((u, f) => u + f.n, 0)) / flaeche : NaN), achseP30: r3(quant(gewichtet, 0.3)) },
+                 zeuge: {
+@@ -1088,7 +1110,7 @@ L.perspektive("geologie", (() => {
+                     "const G = r._gelaende && r._gelaende(); return { dh: b.hoeheM - a.hoeheM, h: a.hoeheM, hAlt: c.hoeheM, schluessel: !!(G && G.ort && G.ort.teil && G.ort.teil.erdSchluessel), schl: Object.keys(a).sort().join(\",\"), delta: Object.keys(a.delta).sort().join(\",\") };"
+             );
+             const koerper = Math.abs(e.dh) > 0;
+-            const bild = await auge("geologie-platten", auge1.pose, U[1].augeBis);
++            const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
+             aus[1].auge = bild;
+             aus[3] = {
+                 werte: {},
+@@ -1118,7 +1140,7 @@ L.perspektive("geologie", (() => {
+         },
+         sprossen: {
+             1: {
+-                u: { saaten: 30, kante: 80, rand: 50, deckel: 1000, jeSaat: 1500, minZellen: 8, bis: 24, augeBis: 58 },
++                u: { saaten: 30, kante: 80, rand: 50, deckel: 1000, jeSaat: 1500, minZellen: 8, bis: 24 },
+                 soll: [
+                     K.soll(PL, 1, "30 Saaten", { key: "saaten", rel: "≥" }),
+                     K.soll(PL, 1, "Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1", { key: "achseP30" }),
+@@ -1255,6 +1277,7 @@ L.perspektive("geologie", (() => {
+     // ════════════════════════════════════════ VULKAN ════════════════════════════════════════
+     const vulkan = {
+         sek: 14,
++        auge: { name: "geologie-vulkan", art: "grund", pose: [0, 12, 6, 0, 0, 1.5] },
+         faecher: true,
+         pfad: PFAD_ORT,
+         ungefahren: "das Glutbild und die Blindpaare (Glut, Clip, Oberfläche, Ursachen-Probe) schießt die Probe nur am Gerät",
+@@ -1307,7 +1330,7 @@ L.perspektive("geologie", (() => {
+             const glut = [W1.glutAnfang, W1.glutEnde];
+             const spanne = Number.isFinite(W1.tMax) && Number.isFinite(W1.tMin) ? W1.tMax - W1.tMin : null;
+             const vulkanAmFaden = /vulkan/.test(v.ortSchl + "," + v.deltaSchl);
+-            const bild = await M.auge("geologie-vulkan", M.amGrund(0, 12, 6, 0, 0, 1.5), {}, { bis: U[1].augeBis, grund: "kein Bild im Deckel der Leiter" });
++            const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
+             const kein = "der Planet-Faden trägt keinen Vulkan (Antwort: " + v.ortSchl + " · delta " + v.deltaSchl + "), die Welt keinen Leser eines Ausbruchs (" + (v.vulkanLeser.join(", ") || "0 Methoden") + ")";
+             return {
+                 sprossen: {
+@@ -1327,7 +1350,7 @@ L.perspektive("geologie", (() => {
+         },
+         sprossen: {
+             1: {
+-                u: { augeBis: 13, jeDekade: 20, ms: 4000 },
++                u: { jeDekade: 20, ms: 4000 },
+                 soll: [
+                     K.soll(VU, 1, "nach der Abkühlkurve gemessener Laven ±30 %", { key: "tKrusteS", ref: HON_S, refQuelle: "Erde: Hon et al. 1994 (Kīlauea-Pāhoehoe), Kruste H = 0,0779·√t (m, h) — die 1-m-Decke durch-erstarrt nach 165 h", einheit: "s" }),
+                     K.soll(VU, 1, "2AFC ≤ 85 %", { key: "afcProzent", einheit: "%" }),
+@@ -1420,6 +1443,7 @@ L.perspektive("geologie", (() => {
+     // ════════════════════════════════════════ GEBIRGE ════════════════════════════════════════
+     const gebirge = {
+         sek: 48,
++        auge: { name: "geologie-gebirge", art: "grund", pose: [0, 260, 50, 0, 0, 5] },
+         faecher: true,
+         pfad: PFAD_ORT,
+         ungefahren: "die Blindpaare (Felswand, Feldfoto) schießt die Probe nur am Gerät",
+@@ -1534,7 +1558,7 @@ L.perspektive("geologie", (() => {
+             };
+             // DAS BILD VOR DEM FÄCHER: 200 Lagen × 1 km² brauchen den Deckel der Leiter — geschossen danach, lag kein Bild mehr darin
+             // (Nachtrag 01:09: „Bild fehlt (kein Bild im Deckel der Leiter)“); die Pose steht in der Heimat, die Lagen reisen nicht
+-            const bild = await M.auge("geologie-gebirge", M.amGrund(0, 260, 50, 0, 0, 5), {}, { bis: U[1].augeBis, grund: "kein Bild im Deckel der Leiter" });
++            const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
+             const RF = await FAECHER((c) => H.seite(c), {
+                 gesetz: { fn: FELS_AN, export: "voxel-worker.js planetOrtAuftrag (die Zone: orogenAktiv · orogenStaerke · krusteAlterMa) · gelaende-core.js felsEinfall (das Einfallen der Lage)", leser: "gelaende-core.js felsGeologie (die Bänke im Fels-Stoff: Vertex felsStoff und Shader felsFein/felsWelle)" },
+                 adressen: { orte: Array.from({ length: U[1].orte }, (_, j) => j) },
+@@ -1642,7 +1666,7 @@ L.perspektive("geologie", (() => {
+         },
+         sprossen: {
+             1: {
+-                u: { augeBis: 46, orte: 200, halb: 500, ms: 6000 },
++                u: { orte: 200, halb: 500, ms: 6000 },
+                 soll: [K.soll(GE, 1, "2AFC ≤ 85 %", { key: "afcProzent", einheit: "%" }), K.soll(GE, 1, "in Kollisionszonen ≥ 80 % der Wände verformt", { key: "verformtProzent", einheit: "%" }), K.soll(GE, 1, "im alten Kraton ≤ 20 %", { key: "kratonProzent", einheit: "%" })],
+                 zeuge: zMin({ antworten: 1000, waende: 20, zonen: 2, einfallStreuGrad: 0.5 }),
+                 auge: { pose: "Ego 45 m über dem Spawn vor der nächsten Felswand, Blick auf sie", vorbild: "Fotos von Felswänden in Faltengebirgen und Kratonen (Feldfotos je Gestein), Blindpaar R11" },
+@@ -1722,6 +1746,7 @@ L.perspektive("geologie", (() => {
+     // ════════════════════════════════════════ UNTERWELT ════════════════════════════════════════
+     const unterwelt = {
+         sek: 28,
++        auge: { name: "geologie-unterwelt", art: "grund", pose: [0, 160, 30, 0, 0, 5] },
+         faecher: true,
+         pfad: ["gelaende-core.js", "stamm/gelaende-*.js", "stamm/bild-sicht.js", "stamm/bau-buch.js", "scripts/werkbank.cjs"],
+         ungefahren: "der Mund im Bild, das Karstfeld und die Halle (Blindpaare) schießt die Probe nur am Gerät",
+@@ -1820,7 +1845,7 @@ L.perspektive("geologie", (() => {
+             );
+             const W1 = RF.werte;
+             const m = Object.assign(m0, { km2: W1.km2 || 0, n: W1.n || 0, kand: W1.kand || 0, spalten: W1.spalten || 0, fels: W1.fels || 0, hang: W1.hang || [], ms: RF.ms, saaten: W1.saaten || 0, akte: RF.akte.slice(0, 600) });
+-            const bild = await M.auge("geologie-unterwelt", M.amGrund(0, 160, 30, 0, 0, 5), {}, { bis: u.augeBis, grund: "kein Bild im Deckel der Leiter" });
++            const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
+             const gestein = m.gestein.join(", ") || "keins";
+             const karst = "kein lösliches Gestein: die Stoff-Tafel trägt an Gestein " + gestein + " (" + (m.loeslich.length ? m.loeslich.join(", ") : "kein Karbonat, kein Gips, kein Salz") + "); die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m";
+             return {
+@@ -1840,7 +1865,7 @@ L.perspektive("geologie", (() => {
+         },
+         sprossen: {
+             1: {
+-                u: { saaten: 3, kacheln: 4, kachelM: 125, ms: 14000, augeBis: 26 },
++                u: { saaten: 3, kacheln: 4, kachelM: 125, ms: 14000 },
+                 soll: [
+                     K.soll(UW, 1, "an 3 Saaten", { key: "saaten", rel: "≥", zahl: 3 }),
+                     ohneZahl(UW, 1, "Mündungen je km²", "muendungenJeKm2"),
+@@ -1917,6 +1942,7 @@ L.perspektive("geologie", (() => {
+     // ════════════════════════════════════════ LAGERSTÄTTE ════════════════════════════════════════
+     const lagerstaette = {
+         sek: 12,
++        auge: { name: "geologie-lagerstaette", art: "grund", pose: [0, 260, 50, 0, 0, 5] },
+         faecher: true,
+         pfad: ["gelaende-core.js", "foundry-core.js", "stamm/bau-buch.js", "stamm/gelaende-*.js", "scripts/werkbank.cjs"],
+         ungefahren: "die Jury, die geologische Karte, der Abbau und die Mineral-Stufe (Blindpaare) urteilen nur am Gerät",
+@@ -1951,7 +1977,7 @@ L.perspektive("geologie", (() => {
+                     "return { stoffe: N.length, gestein: N.filter((k) => /^(stein|fels|kalk|granit|basalt|marmor|schiefer|sandstein|gneis|tuff|obsidian)$/.test(k)), erz: N.filter((k) => /^(erz|kohle|salz|kupfer|gold|zinn|silber|eisen|quarz|mineral|kristall)/.test(k)), " +
+                     "leser: L.filter((k) => /lagerst|prospekt|bohrung|bohrloch|abbau|bergbau|kohle|mineral|kristall|genese/i.test(k) || /^_erz|Erz(?![a-zäöü])/.test(k)), spalten: n, fels, felsFarbe: typeof G.felsFarbe === \"function\" };"
+             );
+-            const bild = await M.auge("geologie-lagerstaette", M.amGrund(0, 260, 50, 0, 0, 5), {}, { bis: U[1].augeBis, grund: "kein Bild im Deckel der Leiter" });
++            const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
+             const gestein = g.gestein.join(", ") || "keins";
+             const erz = g.erz.join(", ") || "keins";
+             const kein = "die Stoff-Tafel trägt " + g.stoffe + " Stoffe, Gestein: " + gestein + ", Roh-Stoffe: " + erz + " (Bau-Stoffe ohne Fundort); " + (g.leser.length ? "Leser: " + g.leser.slice(0, 6).join(", ") : "0 Leser einer Lagerstätte, einer Bohrung, eines Abbaus oder eines Funds");
+@@ -1973,7 +1999,7 @@ L.perspektive("geologie", (() => {
+         },
+         sprossen: {
+             1: {
+-                u: { augeBis: 11, orte: 30, ms: 3000 },
++                u: { orte: 30, ms: 3000 },
+                 soll: [K.soll(LA, 1, "Jury trennt drei Genesen ≥ 80 %", { key: "juryProzent", einheit: "%" }), K.soll(LA, 1, "Genese passt zur Geschichte des Orts ≥ 85 %", { key: "passtProzent", einheit: "%" })],
+                 zeuge: zMin({ antworten: 1000, genesen: 3 }),
+                 auge: { pose: "Ego 45 m über dem Spawn vor der nächsten Felswand", vorbild: "Feldfotos magmatischer, sedimentärer und metamorpher Wände (Jury, Prüfer-Satz R11)" },
+@@ -2047,6 +2073,7 @@ L.perspektive("geologie", (() => {
+     // ════════════════════════════════════════ INNERES ════════════════════════════════════════
+     const inneres = {
+         sek: 16,
++        auge: { name: "geologie-inneres", art: "orbit", pose: { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 } },
+         faecher: true,
+         pfad: ["stamm/bild-himmel.js", "gelaende-core.js", "stamm/gelaende-*.js", "planet-core.js", "voxel-worker.js", "scripts/werkbank.cjs"],
+         ungefahren: "die Ursachen-Probe (Bild) urteilt nur am Gerät; der Kompass im Bild am schlechtesten Ort ebenso",
+@@ -2101,7 +2128,7 @@ L.perspektive("geologie", (() => {
+             const g = (i.T[4][1] - i.T[0][1]) / 0.1;
+             const tiefe = i.sy - i.boden;
+             const kein = (was, liste) => was + ": " + (liste.length ? liste.join(", ") : "0 Leser in der Welt") + " — der Faden antwortet mit " + i.ort;
+-            const bild = await M.auge("geologie-inneres", { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 }, {}, { bis: U[6].augeBis, grund: "kein Bild im Deckel der Leiter" });
++            const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
+             return {
+                 sprossen: {
+                     1: s1,
+@@ -2183,7 +2210,7 @@ L.perspektive("geologie", (() => {
+                 attrappen: [{ name: "das PREM-Modell als Zahl", roh: leer({ kmgRadius: 0.55, bildMsMax: 40 }) }],
+             },
+             6: {
+-                u: { augeBis: 7 },
++                u: {},
+                 soll: [K.soll(IN, 6, "erstarrter Kern → kein Feld in ≥ 95 %", { key: "keinFeldProzent", einheit: "%" }), K.soll(IN, 6, "Ursachen-Probe an 1 000 Saaten", { key: "saaten", rel: "≥", zahl: 1000 })],
+                 zeuge: zMin({ antworten: 1000 }),
+                 auge: { pose: "Orbitbild je Saat (heute nicht erzeugbar; geschossen im Überflug 1 800 m über dem Spawn)", vorbild: "Ursachen-Probe R10: Feldstärke aus Kern und Rotation (Sondenmessungen Merkur, Mars, Ganymed)" },
+@@ -2199,6 +2226,7 @@ L.perspektive("geologie", (() => {
+     // ════════════════════════════════════════ EINSCHLAG ════════════════════════════════════════
+     const einschlag = {
+         sek: 24,
++        auge: { name: "geologie-einschlag", art: "orbit", pose: { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 } },
+         faecher: true,
+         pfad: ["planet-core.js", "voxel-worker.js", "gelaende-core.js", "stamm/gelaende-*.js", "scripts/werkbank.cjs"],
+         ungefahren: "das Blindpaar gegen das Kraterfoto urteilt nur am Gerät; der Napf im Bild an der schlechtesten Adresse ebenso",
+@@ -2296,7 +2324,7 @@ L.perspektive("geologie", (() => {
+                     "await r._fadenQuelle(); const o = await r._planetAuftrag({ type: \"planet-ort\", samen: r._planetSamen(), breite: 10, laenge: 20, zeitMa: 0 }); " +
+                     "const G = globalThis.__gelaendeCore; return { leser: L.filter((n) => /krater|crater|einschlag|impakt|impact|meteor|asteroid|bolid/i.test(n)), kern: Object.keys(G).filter((n) => /krater|crater|einschlag|impakt/i.test(n)), ort: Object.keys(o).sort().join(\",\"), delta: Object.keys(o.delta.wildnis).sort().join(\",\") };"
+             );
+-            const bild = await M.auge("geologie-einschlag", { px: 0, py: 1800, pz: 2600, lx: 0, ly: 0, lz: -2600 }, {}, { bis: U[2].augeBis, grund: "kein Bild im Deckel der Leiter" });
++            const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
+             const kein = "kein Krater: " + (e.leser.length || e.kern.length ? "Leser " + e.leser.concat(e.kern).join(", ") : "0 Leser eines Einschlags in Welt und Gelände-Kern") + "; der Faden antwortet mit " + e.ort + " (wildnis " + e.delta + ") — die „Krater“ im Code sind Grab-Taten des Spielers";
+             const je = {};
+             for (const nr of [2, 3, 4, 5, 6, 7]) je[nr] = { werte: {}, zeuge: { antworten: 2, leser: e.leser.length + e.kern.length }, nicht: kein };
+@@ -2325,7 +2353,7 @@ L.perspektive("geologie", (() => {
+                 proben: [{ name: "die Welt ohne Krater: 0 Näpfe, das Maß ungemessen (ROT beim Täter)", roh: { werte: { tiefeDurchmesser: null, profilAbwProzent: null }, zeuge: { antworten: 9000, senken: 380, welten: 11, naepfe: 0 }, taeter: "kein Krater-Term" } }],
+             },
+             2: {
+-                u: { augeBis: 5 },
++                u: {},
+                 soll: [K.soll(EI, 2, "Krater-Durchmesser gegen Energie nach Pi-Skalierung ±30 %", { key: "durchmesserVerh", ref: 1, refQuelle: "Pi-Skalierung nach Holsapple & Schmidt (1987): gemessener ÷ vorhergesagter Durchmesser = 1" })],
+                 zeuge: zMin({ antworten: 10, leser: 1 }),
+                 auge: { pose: "Ego am Kraterrand nach dem Einschlag (heute nicht erzeugbar; geschossen im Überflug über dem Spawn)", vorbild: "Kraterfotos (Meteor Crater, Barringer), Blindpaar R11" },
+diff --git a/meisterkarte-quelle/punkte/stationen/seite.cjs b/meisterkarte-quelle/punkte/stationen/seite.cjs
+index 2a3d7de326..da51cd382c 100644
+--- a/meisterkarte-quelle/punkte/stationen/seite.cjs
++++ b/meisterkarte-quelle/punkte/stationen/seite.cjs
+@@ -47,7 +47,7 @@ async function seiteLauf() {
+         return a;
+     };
+     H.seite = async (code) => (await H.ruf("/eval", { code })).ergebnis;
+-    H.schritt = (n) => console.log("@@PUNKTE@@ ZEIT " + n + " " + uhr() + " s");
++    H.schritt = (n, zu) => console.log("@@PUNKTE@@ ZEIT " + n + " " + uhr() + " s" + (zu ? " · " + zu : ""));
+     H.quelle = (datei, namen, mit = {}, extra = "") => {
+         const acorn = require(path.resolve("node_modules/acorn"));
+         const t = fs.readFileSync(path.resolve(datei), "utf8");
