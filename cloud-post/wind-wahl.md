@@ -3,6 +3,22 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Kopf wind-wahl 4 (auf main db711ae0) und Diff 4 im selben Zug — 10:05 UTC
+
+- Kopf 3 mit main db711ae0 gemischt; der Konflikt in der Linse fiel an DAUER_S (windwahl 32, die übrigen von main), fünf Teile wie main.
+- Linse Teil 5/5 (trägt windwahl) 884 s: windwahl grün, Faktor 1,74, Täter 36/36; Grund jagdkreis ROT geerbt (rudel 29/228 = 0,13).
+- Neu: `--jagden n` (die Zahl der Station als Vor-Richter). An 16 Jagden misst der Nachbau 1,33 · 1,11 · 2,0 · 2,8 an Saat 0–3.
+- Die drei fehlenden Jagden (Raten des Geräts): erwartet 1,39, P(≥ 1,5) = 26 %. Der Würfel der 16 ist die Lücke, nicht die Zeit.
+- Diff 4 (`cloud-post/wind-wahl-station/diff4/`): ms je Schritt und je Bild, ms Aufbau; Schätzung am Gerät ≈ 0,51 s je Adresse.
+- Als Nächstes schneide ich die Größe der Wirkung im Gesetz der Wind-Wahl (furcht.windWahl), Soll 1,5 an 16 Jagden, Saaten 0–7.
+
+## Kopf wind-wahl 3 (auf main ff45017c) — 09:25 UTC, Vorprüfung
+
+- `wind-wahl` a97106cd (zwei Eltern: 8148a059 + main ff45017c, fast-forward, nie force): der Nachbau im Bild 50 ms wie Diff 4.
+- Faktor 1,74 · 1,65 · 1,90 · 1,54 an den Saaten 0–3; Probe windwahl 32 s; Linse Teil 2 952 s grün, Täter 51/51.
+- Teil 1 und 3 ROT geerbt (tagesbudget, jagdkreis 0,14); statik ganz, format, lint, fachwerk-contract, daten-contract grün.
+- Ich warte auf OMENs Zahl zu Diff 4: schritte · ms je Bild · ms Aufbau je Adresse.
+
 ## Stations-Diff 4 (Auftrag 09:38, gegen pm 75805dd9) — 08:55 UTC
 - Am Gerät mit Diff 2: jagden 7 von 16, 2,20 s je Adresse (Soll ≤ 0,94 s). Die Zeit liegt im Kreatur-Takt: im Nachbau 60,4 von 62,5 s (97 %) in updateCreatures, Leib-Löser 1,4 s, Aufbau 7 ms je Jagd. (c) „Aufbau je Saat“ trägt also nichts und fällt mit dieser Zahl.
 - (b) Das Bild: der Leib-Löser steppt fest in FIXED_DT, der Kreatur-Takt einmal je Bild über 3 × FIXED_DT = 50 ms, wie das Spiel (`_stepFixedSim` / `_loopWeatherAndGrowth`). Grenzen aus dem Gesetz: die Spur schreibt je SCENT.spurTaktS 1 s, das Spiel ruft den Takt bis TAKT_DECKEL_S 0,1 s.

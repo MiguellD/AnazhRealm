@@ -9,15 +9,17 @@
 //               dem Grund) und hält, wo sein Wort steht und im Grund an derselben Stelle nicht (Kreatur-Takt 22.11.: am OMEN die drei
 //               Teile 2 659 → 2 045 s Uhr, 132 von 132 Tätern rot beim Namen)
 //   --saat n    die Saat des Zufalls der Proben, die eine tragen (windwahl: die Uhr der Jagden, `T0` — der Vor-Richter an zwei Saaten)
+//   --jagden n  die Zahl der Jagden je Lauf (windwahl: 48; die Station zählt 16 — der Vor-Richter an ihrer Zahl)
 //   --teil=k/n  Teil k: die längste Probe (DAUER_S) zuerst in den leichtesten Teil, jede in GENAU einem
 "use strict";
 const { statikServer, CODE_OF_SEITE, werkbankRuf, teilAus, ROOT: root, hauptLauf, nullWelt, urteilEnde, argOpt: opt, weltTor, path, SELBSTTEST, jsonLesen } = require("./lib/welt-boot.cjs"); // prettier-ignore
-const { KREATUR_PROBEN_SRC, PROBEN, TAETER, EIN_LAUF, urteil } = require("./lib/kreatur-proben.cjs");
+const { KREATUR_PROBEN_SRC, PROBEN, TAETER, EIN_LAUF, STADT_ORT, urteil } = require("./lib/kreatur-proben.cjs");
 
 const PORT = Number(process.env.KREATUR_TAKT_PORT || 4478);
 const argv = process.argv.slice(2);
 const WERKBANK = opt("--werkbank", null);
 const SAAT = opt("--saat", null);
+const JAGDEN = opt("--jagden", null);
 // DER ORT der Probe (`--ort stadt-voll`: die volle Stadt der Probe bewohner, am Schirm des Profi-Bands; `--ort genesis`: ihr
 // Start-Dorf ohne die Stadt) und seine Täter
 const ORT = opt("--ort", null);
@@ -27,50 +29,54 @@ const BUEHNE_DATEI = path.join(root, "spec", "pruefbuehne", "welt.json");
 const RAMPE = jsonLesen("spec/pruefbuehne/stationen.json").stationen.find((s) => s.id === "s2-hang30");
 if (!RAMPE || !Number.isFinite(RAMPE.winkel))
     throw new Error("die Rampe s2-hang30 fehlt in spec/pruefbuehne/stationen.json");
-// Sekunden je Probe samt Täter und fremder Welt, die Zeilen „Sekunden je Probe" ohne --teil (056330d8), unter 1 s zählt 1
+// Sekunden je Probe samt Täter, fremder Welt und dem Wechsel des Messorts (er zählt bei der ersten Probe danach), die Zeilen
+// „Sekunden je Probe" der drei Teile mit --selftest (werk-am-ort-2 Lauf 5, Cloud-Container, 27.11.: 1 416 · 1 458 · 1 092 s), unter
+// 1 s zählt 1. Die Stadt-Proben trugen hier ihr Fünffaches (seuche 60 → 310, zielplan 80 → 330; je Täter-Lauf
+// seuche 88 s, zielplan 29–35 s), die Teile der CI rissen die Frist (Kopf 3: Teil 1 > 1 568 s) — vier Teile. Neu gemessen
+// (werk-am-ort-2 Kopf 7, main 0318bc05, Cloud-Container, 29.11.: von vier Teilen Teil 1 allein 1 209 s, bewohner allein
+// 1 013 s, Teil 2 1 207 s, Teil 3 961 s; jagdkreis mit der Verlängerung auf 4 · n Jagden 372 s, ohne 132 s) — fünf Teile
 const DAUER_S = {
     geister: 1,
     sattel: 1,
     reload: 1,
-    huepfer: 1,
+    huepfer: 4,
     wachsen: 1,
-    gier: 5,
-    jagd: 207,
-    herde: 44,
-    schwarm: 4,
+    gier: 6,
+    jagd: 80,
+    herde: 37,
+    schwarm: 15,
     peer: 1,
     zufall: 1,
     nexus: 1,
     temperament: 1,
-    abstand: 1,
-    jagdkreis: 281,
-    // (w4-stationen-schnell-a: an derselben Maschine jagdkreis 50 + 79 s, mahl 11 + 30 s — mahl im Maß von jagdkreis)
-    mahl: 89,
-    // (witterung-windab: headless an der Cloud-Maschine, samt dem Täter — 17 s Uhr der Lauf, die Probe unter 1 s)
+    abstand: 3,
+    jagdkreis: 372,
+    mahl: 17,
     witterung: 1,
     windwahl: 32,
-    rudel: 7,
-    querhang: 13,
+    rudel: 11,
+    querhang: 15,
     ferngang: 1,
     gestalt: 1,
     todlage: 1,
-    bewohner: 660,
-    begegnung: 10,
-    tiersatz: 7,
-    furcht: 31,
-    lebensraum: 21,
-    tagesbudget: 15,
-    kaskade: 400,
-    folgen: 59,
-    zielplan: 80,
-    gehege: 70,
-    // (herde-gesetz: headless an der Laptop-Maschine unter fremder Last, eine Saat, ohne Täter — der Bestand liest den Gau)
-    erbe: 26,
-    muster: 62,
-    // (leben-gau C2a: headless an der Laptop-Maschine, samt den vier Tätern in EINEM Lauf)
-    gau: 35,
-    // (oeko-kreislauf: headless an der Laptop-Maschine, samt den zwei Tätern — 33 s Uhr der Lauf, die Probe 6 s)
-    zerfall: 6,
+    bewohner: 1013,
+    begegnung: 42,
+    tiersatz: 8,
+    furcht: 33,
+    lebensraum: 22,
+    tagesbudget: 63,
+    kaskade: 605,
+    folgen: 83,
+    zielplan: 386,
+    werkort: 480,
+    mengebild: 458,
+    schreck: 332,
+    seuche: 344,
+    gehege: 67,
+    erbe: 83,
+    muster: 131,
+    gau: 44,
+    zerfall: 2,
 };
 const TEIL = teilAus(argv);
 const gewaehlt = (() => {
@@ -140,8 +146,21 @@ async function headless(laeufe) {
     try {
         await bereit();
         await einschwingen();
+        // der Messort der Stadt (`STADT_ORT`, „stadt" folgt `--ort`): wechselt er, fährt der Lauf in einer frischen Welt —
+        // die Stadt des vorigen bleibt sonst stehen (dieselbe Platte, die der erste Lauf las)
+        let stadt = null;
         // ein Täter mit Teilen liest die Teile seines Grund-Laufs (er lief vor ihm auf derselben Seite)
         for (const l of laeufe) {
+            const o = STADT_ORT[l.proben[0]];
+            const ort = o === "stadt" ? l.ort || o : o;
+            if (ort && stadt && ort !== stadt)
+                await zeit(l.proben[0], async () => {
+                    await page.evaluate(() => localStorage.clear());
+                    await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+                    await bereit();
+                    await einschwingen();
+                });
+            stadt = ort || stadt;
             const grundTeile = l.grundVon != null ? aus[l.grundVon]?.[l.proben[0]]?.__teile : undefined;
             aus.push(await zeit(l.proben[0], () => lauf(grundTeile ? { ...l, grundTeile } : l)));
         }
@@ -225,6 +244,7 @@ hauptLauf(async () => {
         for (const [t, re, traegt] of T) faelle.push({ li: ein ? laeufe.length - 1 : laeufe.push({ proben: [p], taeter: t, ort: ORT, art, ...(traegt && { traegt, grundVon: g }) }) - 1, t, re }); // prettier-ignore
     }
     if (SAAT != null) for (const l of laeufe) l.saat = Number(SAAT);
+    if (JAGDEN != null) for (const l of laeufe) l.jagden = Number(JAGDEN);
     const t0 = Date.now();
     const { aus, dauer } = WERKBANK ? await imFenster(laeufe) : await headless(laeufe);
     console.log(
