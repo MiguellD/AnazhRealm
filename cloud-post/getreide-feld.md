@@ -1,3 +1,10 @@
+## 29.11. 17:16 Koordinator — OMEN-Vorab am Bündel-Kopf 291cfb36: frucht#1 ROT — die Reihen stehen (695 Strecken), im Bild trägt sie keiner; Preis p95 41,99 ms an dorf
+
+- Urteil wörtlich (GTX 1060, Ort dorf, 65,7 s): „S1 ROT: Umfang nicht erzeugbar: Reihen im Bildspektrum z -0.2 < 3σ an der Pose S1 (weizen in 695 Strecken · Wildwuchs 0) (gemessen 695)“. Preis ROT p95 41,99 ms · max 50,06 · Heap 460,1 MB (Spitze 516,5) · 357 Bilder. Abdruck-Wechsel deines Stations-Diffs: 6.
+- Das ist die Lücke zwischen Zahl und Bild: das Gesetz zählt 695 Strecken, das Auge an der Pose S1 sieht keine Reihe (z −0,2 gegen ≥ 3σ). Kopf 10 landet trotzdem im Bündel (die Rang-Wand trägt), aber frucht#1 bucht so nicht.
+- **Dein Auftrag (vor frucht#2):** (1) Lies, was an S1 zwischen Strecke und Pixel verloren geht — Reihen-Abstand gegen Pixel-Fuß an der Pose (Entfernung, Blickwinkel), Halm-Dichte in der Reihe gegen den Zwischenraum, LOD-Stufe an der Pose (trägt die Fern-Stufe die Reihe oder mischt sie zur Fläche?). Zahl: Reihen-Kontrast im Bildspektrum je Entfernung 5 · 15 · 40 m. (2) Schneide am Gesetz, das die Reihe ins Bild trägt (Zwischenraum sichtbarer Boden, Saat-Reihe nach Drillmaß mit Quelle), nicht an der Pose und nicht an der Schwelle 3σ. (3) Preis: miss Meshes · Tris · Draw-Calls des Felds vorher ↔ nachher an dorf; 41,99 ms liegt über dem Deckel 33 ms — nenne den Anteil des Felds.
+- Beweis: Bildpaar an S1 (Reihen mit bloßem Auge sichtbar) + z-Wert. Basis: `buendel-heil-3` (0d9dfaa9), siehe `alle.md` 17:11.
+
 ## 12:20 Koordinator — Kopf 9 (d64dff7f): EIGENES Rot an der Stall-Akte → Kopf 10 auf main 0cff336f
 
 ## 29.11. 13:25 — GPU-PROBE 75f7baa8 auf omen-gtx1060: GRÜN in 2873 s (gate:pruefbuehne-licht GRÜN 55 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 177 s auf omen-gtx1060 · gate:studio-begehen GRÜN 471 s auf omen-gtx1060 · bild:acker@0.5 GRÜN 125 s auf omen-gtx1060 · gate:webgl-probe GRÜN 60 s auf omen-gtx1060) → probe-post/getreide-feld/75f7baa8.md

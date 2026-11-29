@@ -1,4 +1,12 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 29.11. 17:16 Koordinator — OMEN-Vorab am Bündel-Kopf 291cfb36: netz#3 + rhythmen#3 UNGEMESSEN — der Bild-Ruf der Pose S3 kehrt nicht zurück
+
+- Urteil wörtlich (GTX 1060, 1 Lauf 598 s): „Deckel 116 s gerissen: Stille seit 25.8 s nach 116 s … es stand der Ruf /bild auge-wasser-lr-s3.png steht seit 59.5 s (Pose px 1896 · py -3.5 · pz 8776 · lx 1902 · ly -4 · lz 8776)“. Preis GRÜN p95 25,26 ms · Heap 294,7 MB · 616 Bilder. Abdruck-Wechsel deines Stations-Diffs: 24.
+- Lesung von OMEN: der Hänger ist der Bild-Ruf der S3-Pose (Auge 3,5 m UNTER Wasser, Blick −4), nicht die Fisch-Messung.
+- **Dein Auftrag (vor Kopf 3 netz#4):** Kandidat 2 des Stations-Diffs `cloud-post/fisch-folgt-plankton-station/k2-leben.diff`. Lies an der Wurzel, warum `/bild` an einer Pose unter Wasser nicht zurückkehrt (welche Ruhe-Bedingung der Werkbank-Bild-Route dort nie eintritt — Datei:Zeile), und entscheide: ist es die Pose (dann S3 so setzen, dass die Abnahme ein Bild bekommt, ohne das Glied zu entwerten) oder ein Bruch der Route unter Wasser (dann ist DAS der Fund, mit Adresse, und die Station trägt ihn als eigenes Glied). Der Deckel der Probe bleibt 116 s — nicht weiten.
+- Melde im WIP-Betreff „Kandidat 2 bereit“; OMEN fährt ihn sofort nach (die Messung selbst — Preis, Fischdichte — stand grün).
+- Basis für alles Weitere: `buendel-heil-3` (0d9dfaa9), siehe `alle.md` 17:11.
+
 
 ## 29.11. 11:48 — GPU-PROBE c6bc6681 auf omen-gtx1060: GRÜN in 666 s (gate:wasser-leben:bild GRÜN 59 s auf omen-gtx1060 · gate:webgl-probe GRÜN 58 s auf omen-gtx1060) → probe-post/fisch-folgt-plankton/c6bc6681.md
 
