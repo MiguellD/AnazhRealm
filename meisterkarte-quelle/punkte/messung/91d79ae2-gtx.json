@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T10:36:27.492Z",
+ "zeit": "2026-11-29T10:40:52.344Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -1674,6 +1674,70 @@
    },
    "zeit": "2026-11-29T10:36:27.492Z",
    "abdruck": "1fee50cfa72d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.leib.stoff#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 57.9 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "exit": 0,
+   "minuten": 0.97,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 57.9 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 58,
+   "fremd": {
+    "s": 59.3,
+    "takte": 27,
+    "fremdS": 62.36,
+    "kerne": 1.052,
+    "fensterKerne": 1.531,
+    "namen": [
+     [
+      "node.exe punkte.cjs selbsttest --ohne 3c",
+      47.7
+     ],
+     [
+      "Explorer.EXE",
+      2.14
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.09
+     ]
+    ],
+    "dienerS": 13.44,
+    "diener": [
+     [
+      "System",
+      6.55
+     ],
+     [
+      "WmiPrvSE.exe",
+      3.11
+     ]
+    ],
+    "geraetS": 26.11,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.3
+     ],
+     [
+      "svchost.exe",
+      8.89
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      0.67
+     ]
+    ],
+    "eigenS": 181.53,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T10:40:52.344Z",
+   "abdruck": "6962415f034e",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
