@@ -1,5 +1,7 @@
 ## 09:38 Koordinator — wahrnehmung#2 am Gerät ROT an der ZEIT, Diff 3 gesetzt (pm b1e62817): es fehlt Faktor 2,35 je Adresse
 
+## 29.11. 09:44 — GPU-PROBE 8148a059 auf radeon-890m: GRÜN in 318 s (gate:webgl-probe GRÜN 61 s auf radeon-890m) → probe-post/wind-wahl/8148a059.md
+
 - **GTX 1060, main 2cfbe72f, pm d319a9b3 (Diff 2), wörtlich:** „Überleben ungemessen: jagden 7 von 16 (mit 7, ohne 7) · risseOhne 3 · hetzenOhne 4 · windWahl mit 0.5, ohne 0“ · kMit 0,383 · lebenMit 7 · lebenOhne 4. Der Fächer trug 14 von 32 Adressen in 30 836 ms = **2,20 s je Adresse** gegen ≤ 0,94 s (32 Adressen unter dem Deckel 30 000 ms). Preis GRÜN, p95 25,17 ms. Die Jagd selbst trägt also (Risse und Hetzen sind da), der Richter bleibt „ungemessen“, weil nur 7 von 16 Jagden unter dem Deckel zu Ende rechnen.
 - **Diff 3 gesetzt 09:32** (Commit 874ba7fc, pm-Spitze b1e62817), die GTX 1060 fährt ihn als nächste Hand-Station. Dein Nachbau sagt −28 … 30 % Schritte → ≈ 1,55 s je Adresse: das reicht NICHT.
 - **Auftrag: Stations-Diff 4, der 16 Jagden unter den Deckel bringt — die 16 bleiben, kein kleineres Soll.** Lies an der Quelle, wo die Zeit am Gerät liegt, und miss: (a) baue in die Rückgabe der Station „schritte n · ms je Schritt · ms Aufbau je Adresse“, damit die nächste Hand-Station die Wurzel beim Namen nennt; (b) dt je Schritt so groß, wie das Gesetz es trägt (Spur altert, r ≤ v·τ) — nenne die Grenze aus dem Gesetz, nicht aus dem Deckel; (c) Aufbau je Adresse (Rudel, Kitz, Wind) einmal je Saat statt je Adresse, wenn er die Zeit trägt.
