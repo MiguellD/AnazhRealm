@@ -93,7 +93,7 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
   3. ein Netz, das dem Makro-Gefälle folgt.
   
   Dazu kommen die benannte Golden-Erneuerung und die Contract-Gates. Das ist kein Kopf vor der Landung von `buendel-heil-1`.
-- **Korrektur 12:45 — der Befund „Einzugsgebiet unbegrenzt / knotenA rekursiv wirft“ ist ZURÜCKGEZOGEN.**
+- **Korrektur 12:37 — der Befund „Einzugsgebiet unbegrenzt / knotenA rekursiv wirft“ ist ZURÜCKGEZOGEN.**
   - Der Wurf kam aus meinem Experiment-Eingriff: die Schleifen-Grenze von `flaeche` überging `kmax`, sodass `knotenHp` der Ebene 1 seine eigene Ebene erneut baute. Das ist ein Zyklus des Eingriffs, nicht des Kerns.
   - Mit `min(kmax, …)` laufen alle Orte ohne Wurf.
   - Ein iteratives `knotenA` habe ich trotzdem gemessen: byte-gleich (SHA 3a0d15e6 über Heimat + 16 Orte, je 360 × 240, main = Schnitt). Es ist aber nicht nötig und fällt aus dem Kopf.
@@ -112,3 +112,4 @@ Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
   2. der Einschnitt der Ebenen 0–1 folgt dem Makro-Gefälle.
 
   Dazu kommen Golden-Erneuerung und Contract-Gates, nach der Landung von `buendel-heil-1`.
+- **Nachtrag 12:42:** Die Knoten-Streuung (Jitter 0,7 → 0,2 der Zelle) hebt den Tensor nur von 0,36 auf 0,39. Die Wurzel ist also nicht die Lage der Knoten. Die Wurzel ist, dass der Einschnitt der Ebenen 0–1 seine Wände gegen das Makro-Gefälle stellt; der Gradient² gewichtet die steilsten Formen, also die Talwände.
