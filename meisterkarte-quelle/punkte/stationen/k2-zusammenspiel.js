@@ -5527,6 +5527,17 @@ L.perspektive("erleben", (() => {
                         const wetterAlt = s.weather;
                         const lebenAlt = s.faunaLifecycle && s.faunaLifecycle.lastTick;
                         const maxAlt = s.maxCreatures;
+                        // DIE UHR DER JAGD (wind-wahl 2): die Sim-Uhr läuft mit jedem Takt, wie der Schritt der Welt sie stellt — an
+                        // ihr altert die Spur des Jägers, und erst die gealterte Spur trägt der Beute seine Fahne zu (`_scentSpur`:
+                        // r ≤ v·τ). Jede Jagd beginnt an derselben Uhr 100 s + Ort × 200 s, mit wie ohne Wind-Wahl (derselbe Wind,
+                        // nur der Regler anders). An der stehenden Uhr roch die Beute den Jäger nie (Kreatur-Linse windwahl, Täter
+                        // windwahl-uhr: 1,24–1,37 → 1,83 / 1,75 an zwei Saaten)
+                        const uhrAlt = s._simZeit;
+                        // DER MODUS DER JAGD (wind-wahl 2): nur im Pfad ist ein Jäger jagdbereit (stamm/kreatur-verhalten.js
+                        // _kreaturJagdBereit: getGameMode() !== "pfad" → keine Jagd) — wie die Jagden der Station #1 (g2.js
+                        // witterungJagd: r.setGameMode("pfad")); bis hier stellte JAGD_AN ihn nie, und am Gerät hetzte kein Rudel
+                        // (OMEN 5d732aef: hetzenOhne 0, risseOhne 0 in 15 Jagden). Der Modus der Sitzung kehrt im finally zurück
+                        const modusAlt = typeof r.getGameMode === "function" ? r.getGameMode() : null;
                         const dt = 1 / 60;
                         const setze = (w) => {
                             s.weatherEffectTime = 0;
@@ -5538,11 +5549,13 @@ L.perspektive("erleben", (() => {
                             if (!V0 || !V0.furcht || !(V0.furcht.windWahl >= 0) || !(V0.furcht.windWahlLageS > 0)) return { fehlt: "kein Regler furcht.windWahl und keine Rast windWahlLageS im Verhaltens-Gesetz (tetrapoda VERHALTEN.furcht)" };
                             if (a.zeit.gegen) A._verhaltenGesetzMemo = Object.assign({}, V0, { furcht: Object.assign({}, V0.furcht, { windWahl: 0 }) });
                             setze(mit.wetter);
+                            if (modusAlt !== "pfad") r.setGameMode("pfad");
                             if (s.faunaLifecycle) s.faunaLifecycle.lastTick = 1e12;
                             s.maxCreatures = Math.max(maxAlt || 0, 12);
                             s.creatureAnimationTime = 100;
                             r._creatureAiFrame = 0;
                             s.emotionField = undefined;
+                            s._simZeit = 100 + a.ort * 200;
                             const w = (2 * Math.PI * a.ort) / mit.jagden;
                             let ort = null;
                             for (let k = 0; k < 12 && !ort; k++) {
@@ -5554,9 +5567,12 @@ L.perspektive("erleben", (() => {
                             const beute = r.spawnCreatureAt(ort.x, ort.y, ort.z, "happy", "wesen", { precise: true, bodySize: 0.6 });
                             if (!beute) return { fehlt: "kein Kitz am Ort (spawnCreatureAt gab nichts)" };
                             ruhe(beute);
-                            const rast = (1.5 * V0.furcht.windWahlLageS) / dt;
+                            // die Rast der Lage: 1,1 × furcht.windWahlLageS trägt sie mit 3 s Rand (Kreatur-Linse windwahl: die Lage stand
+                            // in 41–46 von 48 Jagden); bis wind-wahl 2 rastete das Kitz 1,5 ×, ein Drittel der Arbeit, die niemand las
+                            const rast = (1.1 * V0.furcht.windWahlLageS) / dt;
                             for (let k = 0; k < rast; k++) {
                                 if (s.player.emotions) Object.assign(s.player.emotions, { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+                                s._simZeit += dt;
                                 r._kreaturStossSchritt(dt);
                                 r._leibKontakte();
                                 r.updateCreatures(dt);
@@ -5576,6 +5592,7 @@ L.perspektive("erleben", (() => {
                             let hetze = 0, riss = 0, k = 0;
                             for (; k < mit.schritte; k++) {
                                 if (s.player.emotions) Object.assign(s.player.emotions, { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+                                s._simZeit += dt;
                                 r._kreaturStossSchritt(dt);
                                 r._leibKontakte();
                                 r.updateCreatures(dt);
@@ -5591,6 +5608,8 @@ L.perspektive("erleben", (() => {
                             setze(wetterAlt);
                             if (s.faunaLifecycle) s.faunaLifecycle.lastTick = lebenAlt;
                             s.maxCreatures = maxAlt;
+                            s._simZeit = uhrAlt;
+                            if (modusAlt && r.getGameMode() !== modusAlt) r.setGameMode(modusAlt);
                             pm.set(p0.x, p0.y, p0.z);
                             for (const c of arr.slice()) r.removeCreature(c);
                             arr.splice(0, arr.length, ...andere);
@@ -5631,6 +5650,9 @@ L.perspektive("erleben", (() => {
                         // der Faktor nur, wenn beide Läufe dieselben Jagden zählen, der Regler im Gegenlauf 0 steht und der Gegenlauf Zähne hat
                         if (j.jagdenMit >= 16 && j.jagdenOhne === j.jagdenMit && j.windWahlOhne === 0 && j.windWahlMit > 0 && j.lebenOhne > 0)
                             roh[2].werte.ueberlebenFaktor = +(j.lebenMit / j.lebenOhne).toFixed(2);
+                        // das Richter-Wort nennt die Lücke beim Namen (wind-wahl 2): die Jagden, die fehlen, und den Gegenlauf ohne Zähne
+                        else if (R2j && !R2j.fehlt && !(R2j.fehler && R2j.fehler.length))
+                            roh[2].nicht = "Überleben ungemessen: jagden " + Math.min(j.jagdenMit || 0, j.jagdenOhne || 0) + " von 16 (mit " + (j.jagdenMit || 0) + ", ohne " + (j.jagdenOhne || 0) + ") · risseOhne " + (j.risseOhne || 0) + " · hetzenOhne " + (j.hetzenOhne || 0) + " · windWahl mit " + (j.windWahlMit || 0) + ", ohne " + (j.windWahlOhne || 0) + (j.lebenOhne > 0 ? "" : " — der Gegenlauf hat keine Zähne: kein Kitz überlebt ohne Wind-Wahl, der Faktor ist unendlich") + ((j.risseOhne || 0) === 0 ? " — der Gegenlauf reißt nie: das Rudel jagt nicht (stamm/kreatur-verhalten.js _kreaturJagdBereit)" : "");
                         if (k.laeufe >= 3 && Number.isFinite(k.lageWindM) && Number.isFinite(k.lageRauschM)) {
                             roh[2].werte.lageWindM = +k.lageWindM.toFixed(3);
                             if (!(k.windRufe > 0 && k.lageWindM > k.lageRauschM + 0.05)) roh[2].nicht = "die Beute wählt keine Lage gegen den Wind: der Kreatur-Takt rief _windAt in " + k.laeufe + " × 300 Schritten an 5 Orten " + k.windRufe + "×; mit gedrehtem Wind steht das Kitz nach 5 s im Mittel " + k.lageWindM.toFixed(2) + " m anders, im Rauschen zweier gleicher Läufe " + k.lageRauschM.toFixed(2) + " m (stamm/kreatur-furcht.js:119 witterung ist ein Kreis, kein Wind)";
