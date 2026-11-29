@@ -44,3 +44,32 @@ Bedingungen an Kopf 4 und Kopf 5; Gefälle in Klammern, Pflug-Grenze 0,18 USDA-N
   (`felderGefallen` im Plan v2).
 Der Messort acker blickt auf −816,5/−1027,1: dieser Acker liegt (0,05) und bleibt an seinem Ort; die Pose nagelt keinen
 Zufalls-Acker, sie steht auf dem Acker, den der Plan nicht rückt.
+
+Kandidat getreide-feld · karte2.mensch.nahrung.frucht#2 · „Abweichung Höhe und Farbe gegen die BBCH-Kurve ≤ 0,15“ (WIP, nach der
+Post 13:46 an alle: die nächste Sprosse als WIP, solange Kopf 10 im Bündel heil-2 fährt; die Bestätigung der Sprosse steht aus)
+
+Was fehlt: S2 meldet `K.nicht` — niemand liest den Jahresgang der Frucht.
+
+Das Band (EINE Quelle: phyto-core ACKER_GESETZ.frucht.bbch, die Stützen des Wuchses leiten sich aus ihm ab):
+- Tage ab Saat: DWD Phänologie, Jahresmelder Landwirtschaft, Sommerweizen 1961–1990 (opendata.dwd.de CDC phenology
+  annual_reporters crops historical), Median der Tage ab „Bestellung Beginn“ je Stationsjahr: Auflaufen 17 (13–22, n 31 368) ·
+  Schossen 56 (45–69, n 22 913) · Ährenschieben 83 (73–95, n 26 927) · Gelbreife 135 (123–147, n 23 039) · Vollreife 142
+  (131–154, n 18 633) · Ernte 147 (135–158, n 24 110).
+- Stadien dazwischen: SDSU Extension iGrow Wheat Kap. 3 Tab. 3.1 (Sommerweizen, Tage nach Z10: Z31 32 · Z39 44 · Z59 54 · Z69 60
+  · Z79 69 · Z87 84 „head loses green color“ · Z89 89) als Anteil des Wegs Auflaufen → Vollreife auf die Tage des DWD gelegt —
+  Z31 trifft so 62 (DWD 56), Z87 135 (DWD-Gelbreife 135).
+- Höhe: Kronenberg et al. 2021 (ETH, PMC7853599: das Schossen beginnt bei 15 % und endet bei 95 % der Endhöhe); AHDB „Measurement
+  of stem extension“ (die Endhöhe steht zur Blüte GS61). Farbe: UMN Extension Spring wheat growth guide (grün durch die Milchreife).
+
+Der Richter: scripts/lib/bbch-kurve.cjs (Spiel-Baum) — je Probe-Tag |Höhe/Endhöhe − Band| und |Reife − Band|, die Reife der Farbe
+in sRGB als Anteil auf dem Weg grün → reif (das gezeichnete Linear zurück über die sRGB-Kennlinie), das Maximum über das Jahr bis zur
+Ernte des Bands. Selbsttest: das Band 0 · 3 Tage spät 0,111 GRÜN; 20 Tage früh 0,741 · grün bis zur Ernte 1,0 ROT. Linse: gate:koerper-kern
+C8 (die Kurve des Gesetzes über `ackerStand`, Täter „frueh“ ROT beim Namen; am alten Kern ROT „der Kern trägt keine BBCH-Kurve“).
+
+Die Station (Diff S2 + Seite `BBCH`): an der Pose von FRUCHT je dritten Tag ab der Saat bis zur Ernte die Phase des Jahrs, der Takt
+des Ackers baut seinen Körper neu, gelesen wird das GEZEICHNETE (Pool siedlung-frucht: Skala y, Instanz-Farbe), dann die Phase zurück.
+Gemessen in der Werkbank (Messort dorf, Spieler −821,02/−1033,03, 50 Proben): das alte Gesetz 0,844 (am Tag 141 Stoppel, die Ernte
+des Bands am 147; die Farbe 0,32: gelb ab Tag 93) → das neue 0,004 (Farbe, Rundung der Instanz-Farbe). Die Seite der Station selbst
+gefahren (ihr Rumpf aus dem Diff): 49 Tage, Halme an 43, Abweichung 0,004. `erwartet: "nicht"` der Sprosse 2 setzt der Karten-Baum.
+
+Der Reife-Stand der Bühne (Tag 137) bleibt gelb und reif; die Halme stehen dort 0,90 m statt 0,85 m (das Band kennt kein Sinken).

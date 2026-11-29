@@ -8082,26 +8082,44 @@
     // DER ACKER UND SEINE FRUCHT (Meisterkarte 2 mensch.nahrung frucht S1 · hand S2, additiv): ein bestellter Acker trägt die Spur
     // der Arbeit und den Wuchs der Kulturpflanze als FUNKTION der Tage seit seiner Saat — kein Zustand, keine Liste. `furche`: die
     // Kämme des Pflugs quer zur Zugrichtung gereiht (Abstand der Furchen eines Beetpflugs 0,25–0,35 m, der frisch gewendete Kamm
-    // 15–25 cm über der Sohle); `frucht`: die Kulturpflanze (Sommerweizen, Mitteleuropa) gedrillt in Reihen auf den Kämmen, ihr Wuchs über die
-    // Stützen [Tag, Höhe m, Reife 0 grün … 1 gelb, Deckung der Reihe] nach dem BBCH-Gang (Auflaufen BBCH 10 nach ~12 Tagen,
-    // Bestockung 21–29 bis ~45, Schossen 30–39 bis ~75, Ähre und Blüte 51–69 bis ~95, Milch- und Teigreife 71–87 bis ~125,
-    // Vollreife 89 ~135), am `ernteTag` gemäht: dann steht die Stoppel bis zur nächsten Saat. `saatPhase` ist die Phase des Jahrs,
+    // 15–25 cm über der Sohle); `frucht`: die Kulturpflanze (Sommerweizen, Mitteleuropa) gedrillt in Reihen auf den Kämmen, ihr Wuchs
+    // nach der BBCH-KURVE (`bbch`, getreide-feld frucht#2 — das äußere Band, EINE Quelle: die Stützen [Tag, Höhe m, Reife, Deckung]
+    // leiten sich aus ihm ab, Höhe = Anteil × `endM`), am `ernteTag` gemäht: dann steht die Stoppel bis zur nächsten Saat. Die Zahlen des
+    // Bands: Tage ab Saat aus DWD Phänologie, Jahresmelder Sommerweizen 1961–1990 (opendata.dwd.de, Median der Stationsjahre: Auflaufen
+    // 17 · Schossen 56 · Ährenschieben 83 · Gelbreife 135 · Vollreife 142 · Ernte 147); die Stadien dazwischen aus SDSU Extension iGrow
+    // Wheat Tab. 3.1 (Z59 54 · Z61 ≈ 56 · Z75 ≈ 65 · Z89 89 Tage nach Z10, als Anteil auf den Weg Auflaufen → Vollreife des DWD gelegt);
+    // die Höhe aus Kronenberg et al. 2021 (ETH, das Schossen beginnt bei 15 % und endet bei 95 % der Endhöhe) und AHDB (die Endhöhe
+    // steht zur Blüte GS61); die Farbe aus UMN Extension (grün durch die Milchreife, Z87 „head losing green color“). Bis getreide-feld
+    // frucht#2 trugen Hand-Stützen den Gang: Abweichung 0,84 gegen das Band (Ernte am Tag 140, gelb ab Tag 93, geschosst am Tag 56 auf
+    // 37 % statt 15 %). Der Richter: scripts/lib/bbch-kurve.cjs (gate:koerper-kern C8, Station frucht S2). `saatPhase` ist die Phase des Jahrs,
     // in der das Dorf sät (SAISON_GESETZ: 0 Frühling) — wer selbst bestellt, setzt die Saat seiner Stunde. Farben sRGB (der
     // Wirt linearisiert). Leser: der Wirt (`_ackerStand`, `_ackerKoerperTakt`) und gate:koerper-kern (die Kurve).
+    // die BBCH-Kurve des Sommerweizens [BBCH, Tag ab Saat, Höhe als Anteil der Endhöhe, Reife 0 grün … 1 gelb, Deckung der Reihe]
+    // und seine Endhöhe in m (die Quellen oben; die Deckung ist das Maß des Bilds, frucht#1)
+    var WEIZEN_END_M = 0.9;
+    var WEIZEN_BBCH = Object.freeze([
+        Object.freeze([0, 0, 0, 0, 0]),
+        Object.freeze([10, 17, 0, 0, 0.12]),
+        Object.freeze([31, 56, 0.15, 0, 0.45]),
+        Object.freeze([59, 93, 0.95, 0, 0.75]),
+        Object.freeze([61, 96, 1, 0, 0.8]),
+        Object.freeze([75, 108, 1, 0, 0.8]),
+        Object.freeze([87, 135, 1, 1, 0.8]),
+        Object.freeze([89, 142, 1, 1, 0.8]),
+    ]);
     var ACKER_GESETZ = Object.freeze({
         furche: Object.freeze({ abstandM: 0.3, hoeheM: 0.2, breiteM: 0.3 }),
         frucht: Object.freeze({
             art: "weizen",
-            stuetzen: Object.freeze([
-                Object.freeze([0, 0, 0, 0]),
-                Object.freeze([12, 0.04, 0, 0.12]),
-                Object.freeze([45, 0.18, 0, 0.45]),
-                Object.freeze([75, 0.6, 0, 0.7]),
-                Object.freeze([95, 0.9, 0.1, 0.8]),
-                Object.freeze([125, 0.9, 0.6, 0.8]),
-                Object.freeze([135, 0.85, 1, 0.8]),
-            ]),
-            ernteTag: 140,
+            endM: WEIZEN_END_M,
+            bbch: WEIZEN_BBCH,
+            // die Stützen des Wuchses [Tag, Höhe m, Reife, Deckung] — abgeleitet aus der BBCH-Kurve, nie von Hand
+            stuetzen: Object.freeze(
+                WEIZEN_BBCH.map(function (b) {
+                    return Object.freeze([b[1], b[2] * WEIZEN_END_M, b[3], b[4]]);
+                })
+            ),
+            ernteTag: 147,
             stoppel: Object.freeze({ hoeheM: 0.14, deckung: 0.35 }),
             gruen: 0x55732e,
             reif: 0xc9a456,

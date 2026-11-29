@@ -1,6 +1,74 @@
 --- a/k2-mensch-nahrung.js	2026-11-29 08:10:30.921816257 +0000
-+++ b/k2-mensch-nahrung.js	2026-11-29 08:11:22.326571606 +0000
-@@ -746,6 +746,19 @@
++++ b/k2-mensch-nahrung.js	2026-11-29 13:01:21.474477352 +0000
+@@ -318,6 +318,41 @@
+     return { innen, ring, wiInnen, wiRing, kinds, takte, halme, kaemme, stand, pose: { px: +ex.toFixed(2), py: +(grund(ex, ez) + 1.7).toFixed(2), pz: +ez.toFixed(2), lx: f.x, ly: +(grund(f.x, f.z) + 0.3).toFixed(2), lz: f.z } };
+ };
+ 
++// DER ACKER ÜBER EIN SPIELJAHR (frucht S2, getreide-feld): an der Pose von FRUCHT (3 m vor der Kante des nächsten Ackers) je dritten Tag
++// ab der Saat des Dorfs bis zur Ernte die Phase des Jahrs (`seasonPhase`, die EINE Uhr, `ackerTage`), der Takt des Ackers baut seinen
++// Körper neu (`_ackerKoerperTakt`, ohne Bild dazwischen: die Bühne hält die Phase nicht), gelesen wird das GEZEICHNETE — die Instanzen
++// des Pools siedlung-frucht: mittlere Höhe (Skala y) und mittlere Farbe (linear). Danach die Phase zurück.
++const BBCH = async (r, T, arg) => {
++    const s = r.state;
++    const A = r.constructor;
++    const P = globalThis.__phytoCore;
++    const G = P.ACKER_GESETZ;
++    const jt = r._gelaende().ort.klimaHeute.jahrTage;
++    const alt = s.seasonPhase;
++    const p = s.playerMesh.position;
++    const proben = [];
++    try {
++        for (let d = 0; d < G.frucht.ernteTag; d += 3) {
++            s.seasonPhase = (((G.saatPhase + d / jt) % 1) + 1) % 1;
++            if (s.ackerKoerper) [s.ackerKoerper.takt, s.ackerKoerper.schluessel] = [null, null];
++            r._ackerKoerperTakt(p);
++            const m = s.ackerKoerper && s.ackerKoerper.halmMesh;
++            const n = m ? m.count : 0;
++            const M = m && m.instanceMatrix.array, C = m && m.instanceColor && m.instanceColor.array;
++            let [h, cr, cg, cb] = [0, 0, 0, 0];
++            for (let i = 0; i < n; i++) {
++                h += Math.hypot(M[i * 16 + 4], M[i * 16 + 5], M[i * 16 + 6]);
++                [cr, cg, cb] = [cr + C[i * 3], cg + C[i * 3 + 1], cb + C[i * 3 + 2]];
++            }
++            proben.push([d, n ? h / n : 0, n ? [cr / n, cg / n, cb / n] : null, n]);
++        }
++    } finally {
++        s.seasonPhase = alt;
++        if (s.ackerKoerper) [s.ackerKoerper.takt, s.ackerKoerper.schluessel] = [null, null];
++    }
++    return { proben, jt, art: G.frucht.art };
++};
++
+ // DAS GEBUNDENE TIER ÜBER DEM HANG (tier S1): ein Hang von 10–30° nahe dem Spieler mit ≥ 3 m Anstieg über 16 m (Land, frei von
+ // Grundrissen); zwei Tiere der Seele „wesen“ neben dem Spieler — das eine bindet die Geste des Spielers (`assignCreatureTask`
+ // follow_player, NICHT still: der Bond der Geste), das andere bleibt ungebunden (der Gegenlauf). Der Spieler geht 1,4 m/s bergauf,
+@@ -737,7 +772,24 @@
+             // die Kultur sind die Halme der Frucht im Körper des Ackers; Wildwuchs im Acker (Nah-Streu, Nah-Wiese) ist keine
+             const kultur = () => r().halme || 0;
+             const artText = () => (r().halme ? "weizen in " + r().halme + " Strecken" : "keine") + " · Wildwuchs " + (r().innen + r().wiInnen) + (Object.keys(r().kinds).length ? " (" + Object.entries(r().kinds).map(([k, v]) => k + " " + v).join(", ") + ")" : "");
+-            await K.schritt(2, async () => K.nicht(2, { n: kultur(), fehlt: "eine Kulturart über ein Spieljahr: im Acker stehen " + kultur() + " Pflanzen (Arten: " + artText() + ") — der Takt räumt jeden Wuchs vom Acker, das Boden-Gesetz trägt keine Kulturart" }));
++            // S2 DIE KULTURART ÜBER EIN SPIELJAHR (getreide-feld): das gezeichnete Feld je dritten Tag von der Saat bis zur Ernte gegen die
++            // BBCH-Kurve des Sommerweizens (phyto-core ACKER_GESETZ.frucht.bbch: DWD Phänologie 1961–1990 u. a.); der Richter ist
++            // scripts/lib/bbch-kurve.cjs im Spiel-Baum (Höhe als Anteil der Endhöhe, Farbe in sRGB als Anteil grün → reif, das Maximum)
++            await K.schritt(2, async () => {
++                if (kultur() < 1) return K.nicht(2, { n: kultur(), fehlt: "eine Kulturart über ein Spieljahr: im Acker stehen " + kultur() + " Pflanzen (Arten: " + artText() + ") — der Takt räumt jeden Wuchs vom Acker, das Boden-Gesetz trägt keine Kulturart" });
++                const J = await ruf("BBCH", {});
++                const BK = require(require("path").resolve("scripts/lib/bbch-kurve.cjs"));
++                const F = globalThis.__phytoCore.ACKER_GESETZ.frucht;
++                const w = BK.abweichungDesBilds(J.proben.map(([d, h, c]) => [d, h, c]), F.endM, F.gruen, F.reif);
++                const halm = J.proben.filter((q) => q[3] > 0).length;
++                H.zeile("BBCH: " + J.proben.length + " Tage (je 3 ab Saat, Jahr " + J.jt + " Tage), Halme an " + halm + "; Abweichung " + w.abw.toFixed(3) + " am Tag " + w.tag + " (" + w.art + "; Höhe bis " + w.hoehe.toFixed(3) + ", Farbe bis " + w.farbe.toFixed(3) + ")");
++                K.zahl(2, {
++                    n: halm ? 1 : 0,
++                    werte: { bbch: +w.abw.toFixed(3) },
++                    beleg: J.art + " über " + J.proben.length + " Tage ab der Saat, gezeichnet (Pool siedlung-frucht): Abweichung " + w.abw.toFixed(3) + " am Tag " + w.tag + " (" + w.art + ")",
++                    taeter: w.abw <= BK.SOLL ? null : "der Acker wächst gegen die BBCH-Kurve am Tag " + w.tag + " (" + w.art + "): phyto-core ackerStand · siedlung-wege _ackerKoerperTakt",
++                });
++            });
+             await K.schritt(3, async () => K.nicht(3, { n: 1, fehlt: "32 Saaten × 4 Klimazonen mit ihren Pflanzen: die Sitzung trägt eine Saat und eine Zone, " + z().felder.length + " Äcker ohne Kulturart" }));
+             await K.schritt(4, async () => K.nicht(4, { n: z().felder.length, fehlt: "10³ Felder mit eigenem Schicksal (Ertrag, Dürre): die Welt am Messort trägt " + z().felder.length + " Äcker ohne Ertrag" }));
+             await K.schritt(5, async () => K.nicht(5, { n: 0, fehlt: "Domestikation über 10⁴ Jahre (Ähre −9000…2020): " + kultur() + " Pflanzen im Acker, keine Kulturart, keine Ähre — kein Jahr Domestikation" }));
+@@ -746,10 +798,23 @@
              await K.schritt(1, async () => {
                  if (kultur() < 1) return K.nicht(1, { n: 0, fehlt: "eine Kulturpflanze auf einem Acker: der gemalte Acker trägt keine Halme der Frucht (" + artText() + ", Kontrolle im Ring " + (r().ring + r().wiRing) + ") — der Körper des Ackers (siedlung-wege `_ackerKoerperTakt`) stellt keine Frucht" });
                  const b = await K.bild(1, r().pose, { wahl: 0 });
@@ -20,3 +88,8 @@
                  K.auge(1, { bild: b.datei, pose: "3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte", mass: kultur() + " Pflanzen im Acker (" + artText() + ")" });
              });
          },
+-        seite: { ZENSUS, FRUCHT },
++        seite: { ZENSUS, FRUCHT, BBCH },
+         sprossen: {
+             1: { auge: { pose: "3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte", vorbild: "Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65 %" }, erwartet: "nicht", fehlt: "keine Kulturpflanze auf dem Acker" },
+             2: { umfang: { soll: 1, wort: "Kulturart über 1 Spieljahr" }, masse: [{ key: "bbch", wort: "Abweichung Höhe und Farbe gegen BBCH-Kurve", soll: 0.15, richtung: "≤" }], erwartet: "nicht", fehlt: "keine Kulturart" },

@@ -57,7 +57,10 @@ welt-boot fasste im Leser einen eigenen Median (`nb[nb.length >> 1]` in `weiss`)
 Kopf 10 75f7baa8 geschoben 11:37 UTC; GPU-Probe omen-gtx1060 GRÜN 5/5 (studio-begehen 471 s, bild:acker@0.5 siedlung-frucht 30,8 %,
 am PNG z 8,0 — das Bild wie am Kopf 8, kein Laufzeit-Byte).
 
-Nächste Sprosse: karte2.mensch.nahrung.frucht#2 (Kulturart über 1 Spieljahr, Abweichung Höhe und Farbe gegen die BBCH-Kurve ≤ 0,15).
+Kopf 10 fährt im Bündel heil-2 (Post 13:46). frucht#2 als WIP (Zweig getreide-feld-wip, kein Vorprüf-Kopf): die BBCH-Kurve des
+Sommerweizens ist das Band im Gesetz (phyto-core `ACKER_GESETZ.frucht.bbch`, DWD Phänologie 1961–1990 · SDSU · ETH · AHDB · UMN),
+die Stützen leiten sich ab; Richter scripts/lib/bbch-kurve.cjs, Linse gate:koerper-kern C8, Station-Kandidat S2 mit Seite `BBCH`.
+Gemessen am gezeichneten Acker über die Saison (Werkbank, 50 Proben): 0,844 → 0,004 (Soll ≤ 0,15).
 
 Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
 von fachwerk `ortPlan` — `var` hob ihn über die Feldweg-Funktion `gelegt` desselben Rumpfs; mit einem Fremd-Slot (`ctx.fest`) warf der
@@ -77,7 +80,8 @@ Für den Koordinator: Messort `acker` (spec/profiband/haushalt.json), Ego 1,7 m,
 Offen:
 - 3 von 10 Äckern am Messort dorf fallen (kein tragender, freier Grund in 24 m) — Messname `felderGefallen`.
 - Bild im Spiel aus der Wolke: der GPU-Prozess der Werkbank stürzt bei jedem Boot — die Probe fährt `bild:acker@0.5`.
-- Leser „Reihen im Bildspektrum ≥ 3σ“ im Spiel-Baum (scripts/lib/reihen-spektrum.cjs), der Stations-Diff wartet aufs Setzen; BBCH-Station (frucht#2).
+- Leser „Reihen im Bildspektrum ≥ 3σ“ im Spiel-Baum (scripts/lib/reihen-spektrum.cjs), der Stations-Diff wartet aufs Setzen.
+- frucht#2 (WIP): Station-Kandidat S2 (Seite `BBCH`) wartet aufs Setzen und auf die Bestätigung der Sprosse; Messname bbch.
 - Die Station frucht#1 am ALTEN Stand (OMEN): ROT „695 Pflanzen im Acker … GRÜN erst mit dem Urteil am Gerät (Blindpaar)“, p95 42,01 ms
   gegen das Band ≤ 33 ms — Messname: S1 Blindurteil, p95 am Messort acker.
 - Am Reife-Stand liest der Acker z 8 gegen das reife Foto 0,8–3,0 (zu regelmäßig für Vollreife?) — Messname: Blindurteil S1.
