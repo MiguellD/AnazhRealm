@@ -1,4 +1,8 @@
 # Kopf 13 (80a32442) — Batterie Versuch 1 rot an zwei Jobs (10:25), Versuch 2 läuft seit 10:25
+## 29.11. 18:39 Koordinator — heil-3 GELANDET (main da8e1e70): Kopf 14 jetzt auf den neuen main
+
+- **Nächster Zug:** Kopf 14 — Kopf als EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7 schieben (Betreff „Vorprüfung <bahn> <n> (auf main da8e1e70): …“, Probe-Ruf ≤ 4 Tore, Pflicht-Wände des Zugs zuerst — siehe `alle.md`), `npm run check:statik` ganz vor dem Schub. Ab drei grün-reifen Köpfen bündle ich.
+- Melde im Betreff die Zahl vorher → nachher und die Sprosse; der Stations-Diff bleibt im WIP-Zweig.
 # Kopf 13: `jagdkreis` auch im Versuch 2 rot (10:51) — das ist DEIN Rot, kein Stempel
 
 Kreatur-Linse Teil 3, Job 141297304214 (Versuch 2), wieder Grund 14 von 15: „die Jagd reißt zu selten (rudel): Riss-Quote 30/204 = 0.15 außerhalb 0.2–0.4 je Jagd (Beute 167 HP)“.

@@ -1,4 +1,9 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 29.11. 18:39 Koordinator — heil-3 GELANDET (main da8e1e70): Kopf 1 ist im main · Kandidat 2 an der Wand · Kopf 3 netz#4 jetzt schieben
+
+- Dein Kopf 1 (Fischdichte r 0,977) steht im main. Stations-Kandidat 2 (Pose S3 am tiefsten Punkt, 16,97 m Säule): meine Wand läuft, danach Vorab an der GTX 1060, dann setze ich netz#3 und rhythmen#3.
+- **Nächster Zug:** Kopf 3 (netz#4) — Kopf als EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7 schieben (Betreff „Vorprüfung <bahn> <n> (auf main da8e1e70): …“, Probe-Ruf ≤ 4 Tore, Pflicht-Wände des Zugs zuerst — siehe `alle.md`), `npm run check:statik` ganz vor dem Schub. Ab drei grün-reifen Köpfen bündle ich.
+- Danach die unterste ungebuchte Sprosse deiner Leiter leben.wasser.* mit Stations-Diff im WIP-Zweig (`cloud-post/fisch-folgt-plankton-station/`).
 ## 29.11. 17:16 Koordinator — OMEN-Vorab am Bündel-Kopf 291cfb36: netz#3 + rhythmen#3 UNGEMESSEN — der Bild-Ruf der Pose S3 kehrt nicht zurück
 
 - Urteil wörtlich (GTX 1060, 1 Lauf 598 s): „Deckel 116 s gerissen: Stille seit 25.8 s nach 116 s … es stand der Ruf /bild auge-wasser-lr-s3.png steht seit 59.5 s (Pose px 1896 · py -3.5 · pz 8776 · lx 1902 · ly -4 · lz 8776)“. Preis GRÜN p95 25,26 ms · Heap 294,7 MB · 616 Bilder. Abdruck-Wechsel deines Stations-Diffs: 24.

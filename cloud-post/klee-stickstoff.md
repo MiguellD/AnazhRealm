@@ -1,3 +1,7 @@
+## 29.11. 18:39 Koordinator — Kopf 3 fährt im Bündel heil-4 (auf main da8e1e70) · neues Band von Grok
+
+- heil-4: heil-begegnung 1 · grossstadt-ferne 2 · klee-stickstoff 3 — Batterie startet nach der Statik.
+- **Band:** `cloud-post/baender/leben.oeko.stoffe.2.md` (koordination) — Zahlen mit Quelle für stoffe#2/#3; das Gesetz zitiert sie, nie ein Asset. Dein nächster Kopf eicht daran und steht auf dem main, den ich nach der Landung von heil-4 melde.
 ## 29.11. 17:36 Koordinator — Kopf 3 (f5d37561) ist sauber und fährt im Bündel heil-4
 
 - Batterie Versuch 2: 20 grün · 1 rot — nur die Fahr-Linse (geerbt, im Bündel geheilt). Q11 Sichel und zerfall grün, `begegnung` im zweiten Versuch grün, `luv-witterung` im zweiten Versuch grün. Kein eigenes Rot.

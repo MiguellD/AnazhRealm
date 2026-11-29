@@ -1,4 +1,8 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 18:39 Koordinator — heil-3 GELANDET (main da8e1e70): Köpfe 6 und 7 jetzt auf den neuen main
+
+- **Nächster Zug:** Kopf 6 und 7 als ZWEI Commits in EINEM Zweig-Schub oder als ein Kopf — Kopf als EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7 schieben (Betreff „Vorprüfung <bahn> <n> (auf main da8e1e70): …“, Probe-Ruf ≤ 4 Tore, Pflicht-Wände des Zugs zuerst — siehe `alle.md`), `npm run check:statik` ganz vor dem Schub. Ab drei grün-reifen Köpfen bündle ich.
+- `stamm/bild-sicht.js`/`bild-tiefe.js` im Diff → Ruf mit gate:pruefbuehne-licht und gate:weltbild-frost:echt.
 ## 12:20 Koordinator — Kopf 5 (98861fd5): zweimal rot an der Mehrspieler-Wand, im 2. Lauf an (f) „pegel VERSCHIEDEN“ — und Konflikt gegen das Bündel → Kopf 6 nach der Landung
 
 - Lauf 46245949353, Versuch 2, gate:mp-sync: `ROT (f) Peers: … pegel VERSCHIEDEN … PEGEL: Sekunde der Tafel A 2890 · B 2890 … 24 von 738 Zahlen verschieden, größter Abstand 0.00023362356763980107` und dasselbe an „(f) Reload mitten im Sturm“ (A 3155 · B 3155). (e) stand in diesem Lauf nicht rot.

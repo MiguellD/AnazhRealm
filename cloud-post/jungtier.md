@@ -1,3 +1,7 @@
+## 29.11. 18:39 Koordinator — Kopf 2 steht aus (zwei eigene Rote, siehe 17:36) · neuer main da8e1e70 · neues Band von Grok
+
+- Kopf 2 als EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7: V1-Pfad („erschaffe fünf glückliche wesen“ → `spawn_creature` near_player 5 happy) und Stand-Takt (nahStreu ohne Eingabe 3227 Einheiten in 22 von 150 Takten) fallen an der Wurzel.
+- **Band:** `cloud-post/baender/leben.tiere.lebenszyklus.2.md` (koordination) — Soll-Zahlen für lebenszyklus#2.
 ## 29.11. 17:36 Koordinator — Kopf 1 (da95915d): ZWEI eigene Rote, in zwei Versuchen Zahl für Zahl gleich — Kopf 2 bestellt, Kopf 1 fährt NICHT im Bündel
 
 - Batterie 46268612276, Versuch 1 und 2 (GPU-Probe grün). Geerbt und im Bündel geheilt: Fahr-Linse VK, Mehrspieler-Wand (e). **Eigen:**
