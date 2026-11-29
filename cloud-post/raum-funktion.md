@@ -47,8 +47,10 @@ mit dem main, kein Schlüssel des main fehlt an einem der 309 Bauten.
 
 Station: Kandidat `cloud-post/raum-funktion-station/` (Blick entlang der Tür-Normale; 53 von 309 Slots weichen heute > 20° ab).
 
-Offen (mit Grund): das Urteil des Blind-Prüfers (Klasse P, Radeon) · der Flur-Lauf steht in vielen Bildern mittig im Blick (das Gerät
-steht daneben frei) · Wehr-Bauten (bergfried) lesen am schwächsten (dunkle Waffenwand) · die drei Wände des Stations-Kandidaten (die Liste der Punkte-Maschine, Leiter
+Offen (mit Grund): das Urteil des Blind-Prüfers (Klasse P, Radeon) · der Flur-Lauf steht mittig im Blick, sein Antritt 0,9 m vor dem
+Auge (`EINGANG`), in 10 von 19 Bildern der Tür-Pose an Kopf 2 (bergfried, burg, gasthaus, gerberei, kapelle, kaufhaus, kontor, rathaus,
+torhaus, wache; eigenes Auge, swiftshader) — das Gerät steht daneben frei; der Lauf an die Wand ist ein Schnitt der Treppe und des
+Obergeschosses, nicht dieses Kopfs · Wehr-Bauten (bergfried) lesen am schwächsten (dunkle Waffenwand) · die drei Wände des Stations-Kandidaten (die Liste der Punkte-Maschine, Leiter
 ≤ 60 s) fuhren nicht: punkte-maschine lässt sich im Container nicht holen (flach Abbruch nach 300 s) · `zug.sh probe-tag` liegt in keinem
 Zweig (wie gezeiten-3, fahrzeug-medium): der Ruf folgt dem Brief, drei Tore ≤ 480 s (43 · 135 · 185 s). Lokal (swiftshader, xvfb): studio-begehen GRÜN (218 s);
 pruefbuehne-licht ROT an „S0 Himmel“ (Bestrahlung 1,16e-7 ↔ Himmel 1,07e-7) und weltbild-frost:echt ROT („DER BAU STEHT NICHT“ nach
