@@ -495,6 +495,7 @@ class AnazhRealm_kreatur_fauna {
             this._fischZelle(fk, e.value);
         }
         const t = st.spielZeit;
+        const sp = st.seasonPhase;
         const h = Math.min(0.25, Math.max(0, dt || 0));
         const liste = fk.liste;
         const lebt = fk.lebt;
@@ -516,8 +517,14 @@ class AnazhRealm_kreatur_fauna {
                 }
                 const S = c.stand;
                 if (!S || Math.hypot(S.x - px, S.z - pz) > F.nahM) continue;
-                for (let i = 0; i < S.n; i++) {
+                // DER LACHSZUG (FISCH_GESETZ.zug, `fischZug`): im Fenster des Stands [an, bis] der Jahres-Phase stehen zugGlieder Lachse
+                // mehr im Lauf, ihr Leib leibM (f.mass gegen den Leib des Gesetzes); außerhalb fallen sie
+                const Z2 = S.lachs;
+                const zieht = !!Z2 && (Z2.an <= Z2.bis ? sp >= Z2.an && sp <= Z2.bis : sp >= Z2.an || sp <= Z2.bis);
+                const nAlle = S.n + (zieht ? Z2.n : 0);
+                for (let i = 0; i < nAlle; i++) {
                     const key = k * 8 + i;
+                    const lachs = i >= S.n;
                     const ph = FG.wurf(fk.saat, ix, iz, 10 + i);
                     // sein Platz im Trupp, längs und quer im Rahmen der Strömung des Stands, quer pendelnd
                     const a = (FG.wurf(fk.saat, ix, iz, 20 + i) - 0.5) * F.truppM[0];
@@ -538,6 +545,7 @@ class AnazhRealm_kreatur_fauna {
                                 bis: -Infinity,
                             })
                         );
+                    f.mass = lachs ? FG.lachsMass : 1;
                     lebt.add(key);
                     // DIE FLUCHT: der Spieler binnen fluchtM — fort längs des Laufs, solange er binnen wegM bleibt, und ruheS danach
                     const dp = Math.hypot(f.x - px, f.z - pz);
@@ -559,7 +567,7 @@ class AnazhRealm_kreatur_fauna {
                         v.y = f.y;
                         v.z = glied[3 * j + 1];
                         v.gier = glied[3 * j + 2];
-                        v.g = gm[j];
+                        v.g = f.mass > 1 ? FG.gliederLachs[j] : gm[j];
                         n++;
                     }
                 }
@@ -571,6 +579,9 @@ class AnazhRealm_kreatur_fauna {
     // DER STAND EINER FISCH-ZELLE (FISCH_GESETZ): ihr Wurf, ob dort ein Stand ist; von standWuerfe Würfen im Lauf (Strömung des
     // EINEN Lesers, nass über `_nassAt`) der Kolk (`fischStand`), seine Tiefe (tiefe der Wassersäule über dem Bett, `_koerperWasser`),
     // die Richtung des Laufs dort und die Zahl seiner Fische.
+    // DER SCHWARM IM STEHENDEN WASSER (karte2.leben.wasser.netz#3): liegt kein Wurf im Lauf, aber einer im stehenden Wasser (See,
+    // Meer — ohne Strömung), trägt die Zelle einen Schwarm mit anteil × `fischNetz(…).voll`: die Biomasse folgt der Primärproduktion
+    // der Säule am Ort (gelaende-core `produktionTyp`), der Stand liegt auf dem ersten stehenden Wurf, je Stand schwarmGlieder Fische.
     _fischZelle(fk, c) {
         const FG = AnazhRealm._fischGesetz();
         const F = FG.F;
@@ -579,25 +590,82 @@ class AnazhRealm_kreatur_fauna {
         if (!(w(0) < F.anteil)) return c;
         const proben = [];
         const orte = [];
+        let still = -1;
         for (let k = 0; k < F.standWuerfe; k++) {
             const x = (c.ix + w(1 + 2 * k)) * F.zelleM;
             const z = (c.iz + w(2 + 2 * k)) * F.zelleM;
             const s = this._waterFlowAt(x, z);
+            const nass = this._nassAt(x, z);
             orte.push([x, z, s]);
-            proben.push(s && this._nassAt(x, z) ? Math.hypot(s.x, s.z) : null);
+            proben.push(s && nass ? Math.hypot(s.x, s.z) : null);
+            if (still < 0 && nass && !s) still = k;
         }
         const i = FG.stand(proben, F);
-        if (i < 0) return c;
+        if (i < 0) {
+            if (still < 0) return c;
+            const [x, z] = orte[still];
+            const N = this._fischNetzAt(x, z);
+            if (!(w(0) < F.anteil * N.voll)) return c;
+            const g = w(16) * 6.283185307179586;
+            const SG = F.netz.schwarmGlieder;
+            c.stand = {
+                x,
+                y: this._fischTiefeY(x, z, F),
+                z,
+                u: { x: Math.sin(g), z: Math.cos(g) },
+                n: SG[0] + Math.floor(w(15) * (SG[1] - SG[0] + 1)),
+                schwarm: true,
+            };
+            return c;
+        }
         const [x, z, s] = orte[i];
         const m = proben[i];
+        const ZG = F.zug.lachs.zugGlieder;
+        const lauf = this._fischZugAt(x, z).lachs;
         c.stand = {
             x,
             y: this._fischTiefeY(x, z, F),
             z,
             u: { x: s.x / m, z: s.z / m },
             n: F.glieder[0] + Math.floor(w(15) * (F.glieder[1] - F.glieder[0] + 1)),
+            lachs: lauf && { an: lauf.an, bis: lauf.bis, n: ZG[0] + Math.floor(w(17) * (ZG[1] - ZG[0] + 1)) },
         };
         return c;
+    }
+    // DIE ZÜGE AM ORT (tetrapoda `fischZug`, FISCH_GESETZ.zug): das Temperatur-Feld des Wassers an (x, z) mit der Trägheit seines
+    // Körpers (`wasserKoerper` über der Säule Spiegel − Bett), das des Meers mit der Trägheit seiner Schicht (EIS.meerSchicht am
+    // Meeres-Spiegel) und das Jahr des Kalenders → { lachs: { an, bis } | null, walPol, walTropen, reise } in Phasen des Jahrs.
+    // Leser: der Stand im Lauf (`_fischZelle`), die Antwort des Orts (`fischZugAm`).
+    _fischZugAt(x, z) {
+        const K = globalThis.__gelaendeCore;
+        const FG = AnazhRealm._fischGesetz();
+        const L = this._gelaende();
+        const stoff = this._wasserStoff();
+        const bett = this._voxelSurfaceY(x, z);
+        const y = this._koerperWasser(x, z, bett);
+        const wl = Number.isFinite(L.waterLevel) ? L.waterLevel : (L.baseHeight || 0) - K.GRUND.meerUnterBasis;
+        const fluss = this._temperaturFeld(y, K.wasserKoerper(L, y, Math.max(0, y - bett), stoff).traegTage);
+        const meer = this._temperaturFeld(wl, K.wasserKoerper(L, wl, K.EIS.meerSchicht, stoff).traegTage);
+        return FG.zug(fluss, meer, this._kalender().jahrTage, FG.F);
+    }
+    // DAS NETZ AM ORT (tetrapoda `fischNetz`, FISCH_GESETZ.netz): die Primärproduktion des stehenden Wassers an (x, z) — der Typ
+    // des Gewässers (`gewaesserAm`), die Säule über dem Bett, die Breite der Welt (der Anker der Sonne, vor ihm die Bühne), die Schiefe
+    // und die Schwere der Welt; dieselben Argumente wie das Plankton des Wasser-Mediums (`_wasserMedium`). Fließendes Wasser: kein Netz.
+    _fischNetzAt(x, z) {
+        const K = globalThis.__gelaendeCore;
+        const FG = AnazhRealm._fischGesetz();
+        const art = K.gewaesserAm(this._gelaende(), x, z).art;
+        const A = this._sonnenAnker;
+        const bett = this._voxelSurfaceY(x, z);
+        const saeule = this._koerperWasser(x, z, bett) - bett;
+        const pp = K.produktionTyp(
+            art,
+            A ? A.breite : __weltLicht.BUEHNE_BAHN.breite,
+            A ? A.koerper.neigungRad : 0,
+            saeule > 0.05 ? saeule : 0,
+            Math.abs(this.state.gravity)
+        );
+        return FG.netz(pp, FG.F);
     }
     // DIE TIEFE DES FISCHS (FISCH_GESETZ.tiefe der Säule über dem Bett — er folgt dem Pegel): die Mitte des Leibs höchstens
     // eine Leib-Höhe unter dem Spiegel (der Rücken bricht nie durch, auch am flachen Ufer-Kolk), nie tiefer als ein halber
@@ -844,10 +912,19 @@ AnazhRealm._fischGesetz = function () {
         F.flucht &&
         F.leib &&
         F.welle &&
+        F.netz &&
+        F.zug &&
         Array.isArray(F.leib.glieder) &&
-        ["vogelWurf", "fischStand", "fischSchritt", "fischFlucht", "fischWelle", "fischLeib"].every(
-            (f) => typeof k[f] === "function"
-        )
+        [
+            "vogelWurf",
+            "fischStand",
+            "fischSchritt",
+            "fischFlucht",
+            "fischWelle",
+            "fischLeib",
+            "fischNetz",
+            "fischZug",
+        ].every((f) => typeof k[f] === "function")
     ) {
         // die Ausdehnung je Glied: Quer und Hoch nach seinem Maß im Leib, die Länge ueberlapp × L/n (die Keile greifen ineinander)
         const [gx, gy, gz] = F.leib.groesse;
@@ -862,6 +939,9 @@ AnazhRealm._fischGesetz = function () {
         if (!form.geschlossen || !(form.v > 0))
             return AnazhRealm._kernPflichtBruch("leib:Keil des Fischs ohne geschlossene Haut");
         const leibV = glieder.reduce((a, g) => a + form.v * g[0] * g[1] * g[2], 0);
+        // der Leib des Lachses (FISCH_GESETZ.zug.lachs.leibM): dieselbe Gestalt im Maß leibM / Leib des Gesetzes
+        const lachsMass = F.zug.lachs.leibM / gz;
+        const gliederLachs = Object.freeze(glieder.map((g) => Object.freeze(g.map((v) => v * lachsMass))));
         return (AnazhRealm._fischGesetzMemo = Object.freeze({
             leibV,
             F,
@@ -871,7 +951,11 @@ AnazhRealm._fischGesetz = function () {
             flucht: k.fischFlucht,
             welle: k.fischWelle,
             leib: k.fischLeib,
+            netz: k.fischNetz,
+            zug: k.fischZug,
             glieder,
+            lachsMass,
+            gliederLachs,
         }));
     }
     return AnazhRealm._kernPflichtBruch("tetrapoda:FISCH_GESETZ");
