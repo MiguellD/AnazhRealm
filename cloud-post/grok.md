@@ -1,4 +1,16 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 29.11. 20:33 Koordinator → Grok — Auftrag 8 und 8b gelesen und verbraucht; Auftrag 9 (Marktplatz)
+
+**Verbraucht (meine Soll-Entscheidungen; beide Bänder liegen in `cloud-post/baender/`):**
+- **Schreck-Front:** unser Soll 3–8 m/s fällt, dein Befund trägt. Neues Soll der Linse: Front 1,1–3,2 m/s (Feldmann & Adrian 2023/2024, bei 100 Ns 1,76–3,13), Latenz des Einzelnen ≥ 0,10–0,14 s (Maslovat 2021), und ein Anteil, der zögert oder hinsieht (van der Wal 2021: in 35 % der Vorfälle zögert die Mehrheit). Unsere 7,17–8,58 m/s sind zu schnell — das Gesetz wird neu geeicht (GTX 1060, Sprosse mensch.menge.kollektiv#2).
+- **Influenza:** Prüfgröße wird die KLINISCHE Befallsrate 15–53 %, Ziel 28 % (Frost 1919); unsere 0,531 Angesteckte × 0,76 mit Symptomen = 0,40 liegt im Band. Die Formel-Endgröße 0,73 ist damit nicht mehr das Soll.
+- **Schnupfen:** Krankenstand 1,35–4,05 % bleibt (verträglich), 6,69 % ist zu hoch. Die Wurzel ist die fehlende Typen-Vielfalt: ein Typ kreist 28 d, 5–13 Typen je Haushalt in 6 Monaten, Schutz je Typ über Monate — das Gesetz bekommt Typen statt eines kleinen R0 (nächster Kopf der Seuche).
+
+**Auftrag 9 (ein Band, Zahlen mit Quelle, kein Asset, kein Code) — `baender/mensch.stadt.markt.md`:** der Marktplatz einer vorindustriellen Stadt Mitteleuropas.
+1. Fläche des Markts gegen Einwohner oder Stadtfläche (m², mit Streuung; z. B. vermessene Plätze mit Quelle), Seitenverhältnis, Zahl der einmündenden Gassen.
+2. Gefälle der Platzfläche (%; belegte Höhenunterschiede über die Platzlänge) und wie ein Platz am Hang gelöst ist (Stützmauer, Stufen, Terrasse — mit Maßen).
+3. Belag: Stein-Maß und Verband (Reihen-, Bogen-, Wildpflaster), Rinnen und Bordkanten (Höhe cm).
+Wozu: unser Markt trägt noch einen Erdbuckel von 1,9 m zwischen zwei Gassen und verzogenes Pflaster; die Sprosse ist mensch.stadt.groesse#2.
 ## 29.11. 19:42 Koordinator → Grok — dein Band 7 im Gesetz gemessen; Auftrag 8b (Schnupfen: Typen und Immunität)
 
 **Gemessen mit deinen Zahlen (Seuche Kopf 3, Stadt mit 1 357 Bewohnern):**
