@@ -1537,6 +1537,15 @@ function planetOrtAuftrag(msg) {
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
         stauchung: o.stauchung,
+        // DIE ZONE DES ORTS (Karte 2 planet.geologie.gebirge#1): Kollision (das aktive Orogen) oder Kraton (alte Kruste ohne Orogen) —
+        // der Leser der Station misst daran das Einfallen der Wände (gelaende-core `felsEinfall`); dieselbe Probe wie `hoeheM`
+        orogenAktiv: p.orogenAktiv,
+        orogenAlterMa: p.orogenAlterMa,
+        orogenStaerke: p.orogenStaerke,
+        krusteAlterMa: o.krusteAlterMa,
+        // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
+        // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
+        ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
         delta: {
             klima: {
                 sommer: d.klima.sommer,
@@ -1555,6 +1564,32 @@ function planetOrtAuftrag(msg) {
             eis: { zeit: d.eis.zeit },
             wildnis: Object.assign({}, d.wildnis),
         },
+        // DAS PLANKTON DES MEERS AM ORT (karte2.leben.wasser.netz#2, rhythmen#2): das EINE Gesetz (gelaende-core `planktonJahr`,
+        // `streuSchicht`) über der Säule des Orts (die Tiefe des Planeten-Punkts), der Breite, der Schiefe und der Schwere des Körpers und dem
+        // kalten Auftrieb des Rand-Stroms (planet-core `auftrieb`, × 1 m/d über 30 m Schicht: Huyer 1983, 1–10 m/d) — der Monat der
+        // Blüte nach dem lokalen Frühjahr und die Tiefe der Streuschicht am Mittag und um Mitternacht der Tag-und-Nacht-Gleiche
+        // (phase 0). An Land null. Leser: der Satz der Reise auf das Meer (stamm `chat.befehl.reise.meer`).
+        plankton: p.hoeheM > 0 ? null : planktonAmOrt(msg.breite * RAD, plan.koerper, -p.hoeheM, o.auftrieb),
+    };
+}
+function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
+    const neigung = koerper.neigungRad;
+    const g = koerper.g;
+    const zufuhr = (auftrieb || 0) / 30;
+    const t = Math.max(1, tiefeM);
+    const J = G.planktonJahr(breite, neigung, t, zufuhr, g);
+    let iMax = 0;
+    for (let i = 1; i < J.chl.length; i++) if (J.chl[i] > J.chl[iMax]) iMax = i;
+    const tag = G.streuSchicht(breite, neigung, 0, 0.5, t, zufuhr, g);
+    const nacht = G.streuSchicht(breite, neigung, 0, 0, t, zufuhr, g);
+    return {
+        bluetheMonat: Math.round(((iMax + 0.5) / J.chl.length) * 12 * 100) / 100,
+        chlMax: Math.round(J.chl[iMax] * 1000) / 1000,
+        chlMittel: Math.round(J.mittel * 1000) / 1000,
+        dslMittagM: Math.round(tag.tiefeM),
+        dslNachtM: Math.round(nacht.tiefeM),
+        tiefeM: Math.round(t),
+        zufuhr: Math.round(zufuhr * 1e4) / 1e4,
     };
 }
 

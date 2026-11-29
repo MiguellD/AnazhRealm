@@ -1293,7 +1293,10 @@ class AnazhRealm_feld_leben {
                     return Promise.all([
                         this._planetAnker("Satz"),
                         this._fadenQuelle().then(() =>
-                            this._planetAuftrag({ type: "planet-ort", samen, breite, laenge, zeitMa }, "Satz")
+                            this._planetAuftrag(
+                                { type: "planet-ort", samen, breite, laenge, zeitMa, gross: true },
+                                "Satz"
+                            )
                         ),
                     ]).then(
                         ([a, o]) => {
@@ -1307,9 +1310,17 @@ class AnazhRealm_feld_leben {
                                 return;
                             }
                             if (!o.land) {
+                                // das Plankton des Meers am Ort (der Planet-Faden, gelaende-core `planktonJahr`/`streuSchicht`):
+                                // der Monat der Blüte und der Hub der Streuschicht stehen im Satz
+                                const pl = o.plankton;
                                 append([
                                     "chat.befehl.reise.meer",
-                                    Object.assign(w, { kueste: this._reiseZahl(-o.kuesteKm, 0) }),
+                                    Object.assign(w, {
+                                        kueste: this._reiseZahl(-o.kuesteKm, 0),
+                                        bluete: this._reiseZahl(pl.bluetheMonat, 1),
+                                        dslTag: this._reiseZahl(pl.dslMittagM, 0),
+                                        dslNacht: this._reiseZahl(pl.dslNachtM, 0),
+                                    }),
                                 ]);
                                 return;
                             }
@@ -2175,6 +2186,11 @@ class AnazhRealm_feld_leben {
             return zahl(f.x) && zahl(f.z)
                 ? this._feldAkt({ art: "brand", w, x: f.x, z: f.z }, false, sofort, true)
                 : false;
+        // die Rutschung eines Hangs (`_hangTakt`): der Ort ihrer Zelle — ob dort etwas abgehen kann, sagt ihr Grund (`_hangWirkt`)
+        if (f.art === "hang")
+            return zahl(f.x) && zahl(f.z)
+                ? this._feldAkt({ art: "hang", w, x: f.x, z: f.z }, false, sofort, true)
+                : false;
         // der offene Akt eines Werks (`_werkAkt`, aus dem Stand nachgeholt): Ort, Fläche und Kennung
         if (f.art === "werk" || f.art === "werkAus")
             return zahl(f.x) && zahl(f.z) && zahl(f.a) && f.a > 0 && typeof f.id === "string" && f.id.length <= 96
@@ -2421,6 +2437,8 @@ class AnazhRealm_feld_leben {
             for (const [k, w] of gewirkt) if (w < jetzt - 2 * AnazhRealm.AKT_NACHHOL_S) gewirkt.delete(k);
         if (akt.art === "leben") return void this._depositLife(akt.x, akt.z, akt.a, akt.w);
         if (akt.art === "brand") return this._brandFangen(akt.x, akt.z, akt.ein, akt.w);
+        // die Rutschung eines Hangs legt Abriss und Ablagerung in die EINE Edit-Karte (`_hangWirkt`: einmal je Hang)
+        if (akt.art === "hang") return this._hangWirkt(akt.x, akt.z, akt.w);
         // das Werk wird Tat am Stempel seines Akts (`_werkAkt`): auf jeder Seite dieselbe Zeile im Gedächtnis der Welt
         if (akt.art === "werk" || akt.art === "werkAus")
             return void this._tatSchreiben(akt.art === "werk" ? "bauen" : "abriss", akt.x, akt.z, { h: Math.round(this._weltStunde(akt.w) * 1e4) / 1e4, id: akt.id, fl: akt.a, stempel: akt.w }); // prettier-ignore
