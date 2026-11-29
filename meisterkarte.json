@@ -1,13 +1,13 @@
 {
   "stand": "2026-11-29",
-  "kopf": "6a96e908",
-  "version": "V18.546.467",
+  "kopf": "0318bc05",
+  "version": "V18.546.468",
   "skala": "2.0",
   "summe": 218,
   "max": 330,
   "maschine": {
-    "kopf": "6a96e908",
-    "zeit": "2026-11-29T03:08:40.303Z",
+    "kopf": "0318bc05",
+    "zeit": "2026-11-29T03:15:46.225Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -1017,7 +1017,7 @@
           "punkte": 0,
           "staffel": "1 = ≥ 3 Tier-Sichtungen im Ausgabe-Bild je 10 Spielminuten an einem Gerät · 2 = dazu eine Herde ≥ 20 im Bild in 30 min, updateCreatures ≤ 1,0 ms p95 bei 150 Tieren im 500-m-Ring an der GTX, die Ratsche tier eingerastet, beide Geräte",
           "messung": "Spielgang über 10 Spielminuten (werkbank lauf --wandern kreis, Ego und Third) an Wiese und Genesis; Sichtung = Klassen-Maske tier ≥ 200 px; kein Tier erscheint im Blick; Kosten beim Namen über werkbank zerlegen/takt in Bau-Ereignissen; Prüfbühne mit fester Herde für die Ratsche.",
-          "beleg": "Maschine: 0 — offen: tiere.K5#1 radeon: Station seit der Messung geändert · tiere.K5#1 gtx: ROT: ego (first) 0 Sichtungen in 601 Spiel-s (), 613 Prüfungen, 25 Masken, Bestand bis 20, im Blick erschienen 0 | third (third) 5 Sichtungen in 600 Spiel-s (baer 359 px 34 m 143 s · baer 328 px 33 m 146 s · fuchs 290 px 21 m 419 s · wesen 220 px 39 m 586 s · wesen 238 px 38 m 589 s), 620 Prüfungen, 40 Masken, Bestand bis 20, im Blick erschienen 0 an e80f9c5d",
+          "beleg": "Maschine: 0 — offen: tiere.K5#1 radeon: Station seit der Messung geändert · tiere.K5#1 gtx: Konsum seit der Messung geändert (R6: stamm/feld-leben.js)",
           "schlupfloch": "„≥ 150 im 500-m-Ring“ erfüllen Tiere hinter dem Hügel: gezählt werden Sichtungen im Ausgabe-Bild; die frei-Ratsche versteckte die Kosten, die Prüfbühne mit fester Herde schließt das.",
           "maschine": true
         }
@@ -1918,7 +1918,7 @@
           "punkte": 0,
           "staffel": "1 = alle Zeilen Welt/Labor 0,9–1,1 und im realen Band, beide Seiten --echt, an einem Gerät · 2 = beide Geräte, Eichung Karte 0,180",
           "messung": "werkbank albedo --tafel + diag-albedo-tafel.cjs --labor --echt, beide Seiten auf echter GPU, ≤ 3 min je Gerät.",
-          "beleg": "Maschine: 0 — offen: material.K1#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +128) — zuletzt an fe885d9d: Frist der Probe 84 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: Welt/Labor 0,9–1,1: 0/0 · im realen Band beidseits: 0/0 · echt NEIN · [linse-gpu] amd/rdna-3) · Täter: @@ 84 s · Labor: Protocol · material.K1#1 gtx: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +129) — zuletzt an 5096d179: GPU-Schloss nie bekommen: gpu-lauf.sh schwieg 600 s beim Warten · material.K1#2 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +128) — zuletzt an 63655917: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]}}) — offen, UNGEMESSEN · material.K1#2 gtx: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +129)",
+          "beleg": "Maschine: 0 — offen: material.K1#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +129) — zuletzt an fe885d9d: Frist der Probe 84 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: Welt/Labor 0,9–1,1: 0/0 · im realen Band beidseits: 0/0 · echt NEIN · [linse-gpu] amd/rdna-3) · Täter: @@ 84 s · Labor: Protocol · material.K1#1 gtx: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +130) — zuletzt an 5096d179: GPU-Schloss nie bekommen: gpu-lauf.sh schwieg 600 s beim Warten · material.K1#2 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +129) — zuletzt an 63655917: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]}}) — offen, UNGEMESSEN · material.K1#2 gtx: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-core.js +130)",
           "schlupfloch": "Labor und Welt mit derselben falschen Eichung wären gleich und trotzdem falsch: zusätzlich das reale Band je Klasse; der Ersatz-Renderer verbirgt Präzision und Ton: beide Seiten --echt.",
           "maschine": true
         },
@@ -3794,7 +3794,7 @@
           "punkte": 1,
           "staffel": "1 = eine Bewegungsart an einem Gerät in ≥ 3 von 4 Sitzungen ohne Frame > 100 ms · 2 = 0 Frames > 100 ms und ≤ 1 % > 33 ms über Gehen und Fahrt (mit Sicht-Wechsel, Einsteigen) an beiden Geräten",
           "messung": "`werkbank haenger 60 --regler frei --wandern bahn` plus Fahrt-Bahn, 4 Sitzungen je Gerät; jeder Frame > 100 ms beim Namen (`scripts/lib/haenger-linse.cjs`). Der Regler ist der des Spielers (R8): ohne Angabe fährt `haenger` voll; `--wandern kreis` kennt der Kopf nicht.",
-          "beleg": "Maschine: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms an 6a96e908 radeon · Gehen 92 Bilder · max 74.99 ms · 10.87 % > 33 ms · Fahrt 37 Bilder · max 208.31 ms · 94.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 10.87 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 208.31), 94.59 % > 33 ms an 6a96e908 gtx — offen: profiband.K4#2 radeon: ROT: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms · ROT trotz Last: Referenz f 1,564 (Faden 1,564 · alle Kerne 1,251; vor 130,6/323,1 ms, nach 102,1/287,1 ms, Ruhe 83,5/258,2 ms seit 2026-11-16) · fremd: node scripts/diag-fachwerk-contract.cjs 83,1 CPU-s · node.exe pruefer/pruefer.cjs --selftest 32,0 CPU-s · OneDrive.Sync.Service.exe 9,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 96,4 CPU-s · SearchIndexer.exe 23,1 CPU-s · svchost.exe 20,8 CPU-s — auch entlastet: Fahrt Frame max ms roh 226, entlastet ≥ 113 (÷ 2, Karte), Schwelle ≤ 100 an 6a96e908 · profiband.K4#2 gtx: ROT: Gehen 92 Bilder · max 74.99 ms · 10.87 % > 33 ms · Fahrt 37 Bilder · max 208.31 ms · 94.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 10.87 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 208.31), 94.59 % > 33 ms · ROT trotz Last: Referenz f 1,292 (Faden 1,183 · alle Kerne 1,292; vor 105,9/285,3 ms, nach 104,5/222,7 ms, Ruhe 89,5/220,9 ms seit 2026-11-27) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 5,5 CPU-s · claude.exe --output-format stream-json --verbose --input-format stream-json --effort=high  3,6 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 2,6 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 26,9 CPU-s · svchost.exe 9,3 CPU-s · SearchIndexer.exe 1,8 CPU-s — auch entlastet: Fahrt Frame max ms roh 208,3, entlastet ≥ 104,2 (÷ 2, Karte), Schwelle ≤ 100 an 6a96e908",
+          "beleg": "Maschine: gehalten: Gehen 57 Bilder · max 92.19 ms · 82.46 % > 33 ms · Fahrt 38 Bilder · max 225.97 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 82.46 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 225.97), 100.00 % > 33 ms an 6a96e908 radeon · gehalten: Gehen 92 Bilder · max 74.99 ms · 10.87 % > 33 ms · Fahrt 37 Bilder · max 208.31 ms · 94.59 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 10.87 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 208.31), 94.59 % > 33 ms an 6a96e908 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, planet-core.js +6) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +39) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
           "schlupfloch": "Hänger in ungemessene Übergänge legen (Sicht-Wechsel, Einsteigen, Tor): die Bahn enthält jeden Übergang, jeder Frame zählt; den Regler auf voll stellen, um den Spieler-Takt zu meiden: R8 fährt den Regler des Spielers.",
           "aenderung": "Gemessen 0 → 1 (M29, e5003509, GTX, Regler des Spielers): kein Schnitt, die Messung am Kopf; nach R6 (fahrt-takt 36ef06e6) 22.10. 1 → 0; an b0b2d8ed gemessen (M34) 22.10. 0 → 1.; nach R6 (stadt-takt, fahrt-takt-Folge-Morphs, 16dd81d0) 23.10. 1 → 0.",
           "maschine": true
@@ -4387,8 +4387,8 @@
     "art": {
       "linse": 1,
       "ungemessen": 8,
-      "rot": 2,
-      "anderes": 37
+      "rot": 0,
+      "anderes": 39
     }
   },
   "ohneHebel": [
@@ -4606,7 +4606,7 @@
     },
     {
       "stand": "2026-11-29",
-      "kopf": "6a96e908",
+      "kopf": "0318bc05",
       "summe": 218,
       "max": 330,
       "skala": "2.0",
@@ -4614,7 +4614,7 @@
     }
   ],
   "text": {
-    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 29.11.2026, Kopf main 6a96e908 (V18.546.467)",
+    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 29.11.2026, Kopf main 0318bc05 (V18.546.468)",
     "einleitung": [
       "Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend.",
       "",
