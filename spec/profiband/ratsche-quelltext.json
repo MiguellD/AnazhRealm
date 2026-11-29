@@ -141,6 +141,10 @@
             "zweck": "Messung: führt _diaetRefresh aus dem Stamm gegen r184 aus (Konsum statt Zitat)",
             "stamm": 1
         },
+        "scripts/diag-wasser-leben.cjs": {
+            "zweck": "Messung: führt planktonAmOrt aus voxel-worker.js im Faden (vm) mit gelaende- und tetrapoda-core aus (B13: der Schwarm des Planet-Fadens ist das Netz seiner Produktion), mit der Mutante des Fadens ohne Netz",
+            "datei": 1
+        },
         "scripts/diag-werk-im-wasser.cjs": {
             "zweck": "Messung: führt vehicle-core im vm mit eingeschmuggelten Tätern aus (Kern-Linse K), die Leser-Absenzen über den Helfer",
             "datei": 1

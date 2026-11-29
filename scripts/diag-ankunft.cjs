@@ -13,6 +13,12 @@
 //       (`_tickHuellenNach`); unter dem Ladeschirm baut der Ring ein Stück außer Bild nur im Leerlauf (`_ringLeerlauf`).
 //       DIE KRONE VOR DER KACHEL (w28-krone-vor-kachel): eine Kachel der Nah-Wiese, ihrer Ferne oder der Nah-Streu wächst erst,
 //       wenn über ihr keine Krone mehr kommt (`_kroneKommt`) — je Bauer gebaut ÷ stehend = 1, keine fällt mit einer Krone.
+//   L0  DER ORT DER GEBURT (hang-halt 3, das Rennen beim Neuladen) — der Plan des Genesis-Orts ist eine Funktion der GEBURT der
+//       Welt (Saat, Gesetz), nie des Stands, den sie seither trägt: dieselbe Welt fragt den Faden zweimal neu (`_genesisPlanBestellen`,
+//       wie jedes Neuladen, nachdem ihr eigener Erdbau, ihre Edits und ihr Stau im Faden liegen), ihr Schlüssel bleibt der erste.
+//       Zieht er um, plant `genesisPlan` (voxel-worker.js) auf der Lage des Fadens — der Leser `_genesisPlanAn` lässt dann bei
+//       jedem Neuladen den Erdbau des Orts fallen und legt einen anderen: der Boden unter einer Rutschung im Kreis des Orts ist nach
+//       dem Laden ein anderer als davor (gate:mp-sync (e) „boden VERSCHIEDEN“), Bauten folgen einem fremden Grund (fall-wächter B2).
 //   L1  DAS FADENKREUZ — `#fadenkreuz` steht in der Bildmitte (dort trifft `_blickZiel`), weicht einer offenen Schublade.
 //   L2b DIE HILFE — „hilfe" / „help" / „?" nennt jedes Beispiel der EINEN Tafeln (`chatDslPatterns`, `chatSystemPatterns`,
 //       ihre `hilfe`-Sätze) und jede Taste (`KEYBINDING_LABELS`); der Satz für Unbekanntes trägt keine zweite Liste.
@@ -538,6 +544,17 @@ function kroneVerdict(c) {
         !Object.values(c.mutant).some(([gebaut, stehend]) => gebaut > stehend) && "die Krone vor der Kachel: ohne die Frage baut nichts doppelt (die Probe sieht den Täter nicht)",
         c.chunk[0] ? `im Chunk mit offener Pflanzung wachsen ${c.chunk[0]} Kacheln (\`_pflanzungOffen\`)` : !c.chunk[1] && "im gepflanzten Chunk wächst keine Kachel",
         !(c.ausser > 0) && "außerhalb des Takts wartet die Kachel auf eine Krone, die dort nie landet (`_imTakt`: der ruhende Loop, der Playtest)",
+    ].filter(Boolean);
+}
+// L0 DER ORT DER GEBURT: `k` die Schlüssel des Orts — der der Geburt, dann je eine neue Frage derselben Welt an den Faden; `splats`
+// der Erdbau des ersten (ohne ihn läge kein Stand im Faden, gegen den der Plan rechnen könnte: die Probe wäre blind)
+function ortVerdict(m) {
+    if (!m || !Array.isArray(m.k) || m.k.length < 3) return [`der Ort der Geburt: keine Probe${m && m.err ? " — " + m.err : ""}`];
+    if (!m.k.every((k) => typeof k === "string" && k.startsWith("genesis:"))) return [`der Ort der Geburt: ein Plan kam ohne Ort (${m.k.join(" → ")})`];
+    return [
+        !(m.splats > 0) && "der Ort der Geburt: sein Plan legt keinen Erdbau (die Probe ist blind — kein Stand im Faden, gegen den er planen könnte)",
+        new Set(m.k).size > 1 &&
+            `der Plan derselben Welt zieht den Ort um (${m.k.map((k) => k.split(":").pop()).join(" → ")}): \`genesisPlan\` (voxel-worker.js) plant auf der Lage des Fadens — dem eigenen Erdbau, den Edits, dem Stau — statt auf der Lage der Geburt; jedes Neuladen lässt den Erdbau des Orts fallen (\`_genesisPlanAn\` → \`_erdbauOrtFaellt\`)`,
     ].filter(Boolean);
 }
 function huelleVerdict(m) {
@@ -2409,6 +2426,19 @@ async function probe(arg) {
     } catch (e) {
         out.dorf = Object.assign(out.dorf || {}, { err: fehlerStapel(e) });
     }
+    // ── L0: der Ort der Geburt — zuletzt, nachdem die Welt ihren Stand trägt (der Erdbau des Orts liegt im Faden): zwei neue Fragen ──
+    try {
+        const wm = st.worldMeta;
+        const k = [wm.genesisOrt && wm.genesisOrt.key];
+        const splats = k[0] && wm.erdbau && Array.isArray(wm.erdbau[k[0]]) ? wm.erdbau[k[0]].length : 0;
+        for (let i = 0; i < 2; i++) {
+            await r._genesisPlanBestellen();
+            k.push(wm.genesisOrt && wm.genesisOrt.key);
+        }
+        out.ort = { gestartet: true, k, splats };
+    } catch (e) {
+        out.ort = { err: fehlerStapel(e) };
+    }
     return out;
 }
 
@@ -2727,6 +2757,19 @@ hauptLauf(async () => {
                     ["keine EINE Formel", { durchsicht: { formel: false } }, "Durchsicht: keine EINE Formel"],
                 ],
             ],
+            [
+                "L0",
+                ortVerdict,
+                { gestartet: true, k: ["genesis:7:0,0:4b9e99ac", "genesis:7:0,0:4b9e99ac", "genesis:7:0,0:4b9e99ac"], splats: 51 },
+                [
+                    // der Stand vor hang-halt 3 (main ff45017, 3 von 3 Läufen): jede Frage zieht den Ort um
+                    ["der Plan liest den Erdbau des Fadens (main ff45017)", { k: ["genesis:7:0,0:4b9e99ac", "genesis:7:0,0:5a4f6978", "genesis:7:0,0:3a02b730"] }, "der Plan derselben Welt zieht den Ort um (4b9e99ac → 5a4f6978 → 3a02b730)"],
+                    ["erst die zweite Frage zieht um", { k: ["genesis:7:0,0:4b9e99ac", "genesis:7:0,0:4b9e99ac", "genesis:7:0,0:5a4f6978"] }, "der Plan derselben Welt zieht den Ort um"],
+                    ["der Plan legt keinen Erdbau", { splats: 0 }, "der Ort der Geburt: sein Plan legt keinen Erdbau"],
+                    ["eine Frage kam ohne Plan", { k: ["genesis:7:0,0:4b9e99ac", "ankunft:3,4", "genesis:7:0,0:4b9e99ac"] }, "der Ort der Geburt: ein Plan kam ohne Ort"],
+                    ["ohne Probe", { k: undefined }, "der Ort der Geburt: keine Probe"],
+                ],
+            ],
             ["LH", huelleVerdict, { h: [0, 0, 0, 3, 0], g: [0, true], r: [false, true, true, true], k: { x: [0, 9] }, krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, [["Gestalt wartet", { h: [0, 0, 0, 0, 0], g: [120, false] }, "die Gestalt des Baums kam nie"], ["ohne Gestalt-Probe", { g: null }, "die Gestalt des Baums: keine Probe"], ["vor dem Bild", { h: [1, 0, 0, 3, 0] }, "die Hülle wuchs vor"], ["ohne Leib", { h: [0, 3, 3, 3, 0] }, "die Hülle wuchs ohne"], ["fern", { h: [0, 0, 3, 3, 0] }, "die Hülle wuchs fern"], ["Ring", { r: [true, true, false, true] }, "der Ring baut außer"], ["wartet nie", { k: { x: [3, 9] } }, "x baut 3"], ["blind", { k: { x: [0, 0] } }, "x baut nichts"], ["ohne", { k: null }, "die Kacheln um"], ["Krone doppelt", { krone: { je: { x: [12, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x baut 12 Kacheln für 9"], ["unter der Krone", { krone: { je: { x: [9, 9, 3, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x baut 3 Kacheln unter einer Krone"], ["wartet weiter", { krone: { je: { x: [9, 9, 0, 2] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x: unter der gelandeten Krone stehen 2"], ["Krone blind", { krone: { je: { x: [9, 9, 0, 0] }, mutant: { x: [12, 9, 0, 0] }, chunk: [0, 5], ausser: 6 } }, "die Krone vor der Kachel: unter der Krone wuchs nichts"], ["Täter unsichtbar", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [9, 9, 0, 3] }, chunk: [0, 5], ausser: 6 } }, "die Krone vor der Kachel: ohne die Frage baut nichts doppelt"], ["Chunk offen", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [4, 5], ausser: 6 } }, "im Chunk mit offener Pflanzung wachsen 4"], ["Chunk nie", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 0], ausser: 6 } }, "im gepflanzten Chunk wächst keine"], ["wartet außerhalb des Takts", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 0 } }, "außerhalb des Takts wartet die Kachel"], ["ohne Krone-Probe", { krone: null }, "die Krone vor der Kachel: keine Probe"]]], // prettier-ignore
             ["D8", kanalVerdict, { gestartet: true, siedlungImLog: true, zeilen: ["> dorf 7", "(Welt verändert: 1× Birke)"] }, [["Siedlungs-Zahlen im Chat", { zeilen: ["Seed 7"] }, "Telemetrie im Chat"], ["rohes Programm", { zeilen: ['["spawn_studio",'] }, "Telemetrie im Chat"], ["interne id", { zeilen: ["baum_birke"] }, "interne id im Chat"], ["Ereignis-Name", { zeilen: ["op_exception"] }, "Telemetrie im Chat"]]],
             [
@@ -2853,6 +2896,7 @@ hauptLauf(async () => {
             ((K) => (K?.leib ? ` · Köpfe (B5): Bild-Rang ${K.orte.filter((o) => o.blick).length}/${K.orte.length} im Blick, Leib bestellt ${K.leib.bestellt.join(" · ")}, baut ${(K.leib.baut || []).join(" · ")}, Dorf-Export mit dem Buch ${!!K.dorf.export}` : ""))(m.koepfe) +
             (m.tastenHinter ? ` · hinter dem Ladeschirm: W ${m.tastenHinter.w ? "läuft" : "ruht"}, Enter → ${m.tastenHinter.enter}, Strg+K → Omnibox ${m.tastenHinter.omnibox ? "offen" : "zu"}` : "")
     );
+    zeige("L0", "der Ort der Geburt: derselbe Plan, sooft die Welt den Faden neu fragt (wie jedes Neuladen, ihr Erdbau liegt im Faden)", out.ort, ortVerdict, (m) => `Schlüssel ${(m.k || []).map((k) => String(k).split(":").pop()).join(" → ")} · ${m.splats} Splats des Orts`); // prettier-ignore
     zeige("LH", "was das Bild nicht liest, hält es nicht: die Hülle am Leib, der Ring außer Bild im Leerlauf", out.huelle, huelleVerdict, (m) => `Gestalt nach ${m.g && m.g[0]} Takten ${m.g && m.g[1] ? "steht" : "fehlt"} · Hülle ${m.h} · Ring [hinten ohne Leerlauf, vorn, Ruf, hinten mit] ${m.r} · Kacheln ${JSON.stringify(m.k)} · Krone vor der Kachel [gebaut, stehend, unter der kommenden, unter der gelandeten] ${JSON.stringify(m.krone && m.krone.je)} · Mutante ${JSON.stringify(m.krone && m.krone.mutant)} · Chunk [offen, gepflanzt] ${JSON.stringify(m.krone && m.krone.chunk)} · außerhalb des Takts unter der kommenden Krone gebaut ${m.krone && m.krone.ausser}`); // prettier-ignore
     zeige("L1", "das Fadenkreuz steht in der Bildmitte und weicht der Schublade", out.kreuz, kreuzVerdict, (m) => `da ${m.da} · Mitte ${m.dx}/${m.dy} px · mit Werkstatt ${m.mitSchublade} · danach ${m.nachSchublade}`);
     zeige("L2b", "„hilfe\" nennt die EINEN Tafeln und die Tasten", out.hilfe, hilfeVerdict, (m) => Object.entries(m.antworten || {}).map(([w, z]) => `„${w}": ${z.unbekannt ? "unbekannt" : `${(z.fehlt || []).length} fehlen`}`).join(" · "));

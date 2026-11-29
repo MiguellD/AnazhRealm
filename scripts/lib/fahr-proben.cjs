@@ -1141,7 +1141,7 @@ async function probeLeben(expected) {
             // Mutante (`mutanteOhr`): das Ohr hört den Verkehr nicht (vor dem Schnitt)
             if (o.mutanteOhr) r._fahrtVerkehr = () => [];
             const sy = st.symphony;
-            const KL = { n: [Infinity, 0], stumm: 0, nah: 0, ms: [], vor: { ctx: sy.ctx, masterGain: sy.masterGain, fahrt: sy.fahrt } };
+            const KL = { n: [Infinity, 0], stumm: 0, nah: 0, leer: 0, leerWer: null, ms: [], vor: { ctx: sy.ctx, masterGain: sy.masterGain, fahrt: sy.fahrt } };
             const ohrCtx = new OfflineAudioContext(1, 48000, 48000);
             Object.assign(sy, { ctx: ohrCtx, masterGain: ohrCtx.destination, fahrt: null });
             const ohr = (k) => {
@@ -1154,6 +1154,16 @@ async function probeLeben(expected) {
                 const p = st.playerMesh.position;
                 const nah = VK.wagen.some((W) => W.zustand === "faehrt" && W.entry && W.entry._fahr && W.entry._fahr.speed > 2 && Math.hypot(W.entry.position.x - p.x, W.entry.position.z - p.z) < o.ohrM); // prettier-ignore
                 [KL.nah, KL.stumm] = [KL.nah + nah, KL.stumm + (nah && !n)];
+                // DER PLATZ OHNE STIMME (heil-verkehr-ohr): jeder Wagen, den das Ohr unter die `ohrK` nächsten wählt
+                // (`_fahrtVerkehr`), klingt — sonst nimmt ein Stummer (der Kriechende an der Haltelinie, |vlong| unter der
+                // Schwelle des Abrollens) dem Fahrenden dahinter den Platz: am main 0cff336f fuhr Wagen 12 mit 8 m/s 38–40 m vom
+                // Ohr stumm, vier Plätze trugen Wagen ohne Stimme [Bild, Wagen, |vlong| m/s, Platz-Wagen ohne Stimme]
+                const wahl = r._fahrtVerkehr(st.playerMesh);
+                const ohne = wahl.filter((e) => !(sy.fahrt && sy.fahrt.has(e)));
+                if (ohne.length) {
+                    KL.leer++;
+                    if (!KL.leerWer) KL.leerWer = [k, ...ohne.slice(0, 2).map((e) => [e._verkehrWagen ? e._verkehrWagen.nr : e.id, +Math.abs(e._fahr.vlong).toFixed(3)])]; // prettier-ignore
+                }
             };
             const ziele0 = new Map(VK.wagen.map((W) => [W, W.ziele]));
             const stoss0 = { ...VK.zahl.stoss };
@@ -1509,7 +1519,7 @@ async function probeLeben(expected) {
                 stufe: SK,
                 bildRuck: { max: RK.max, n: RK.n, ueber: RK.ueber || 0, aufgeschoben: VK.zahl.aufgeschoben || 0 },
                 // die Wanduhr der Seite rastert 0,1 ms (nicht isoliert): das p95 ist eine Stufe des Rasters, das Mittel über die Stunde nicht
-                ohr: { stimmen: KL.n, nah: KL.nah, stumm: KL.stumm, ms95: +(KL.ms.sort((a, b) => a - b)[Math.floor(0.95 * (KL.ms.length - 1))] || 0).toFixed(3), msMittel: +(KL.ms.reduce((s, x) => s + x, 0) / Math.max(1, KL.ms.length)).toFixed(4), raster: !self.crossOriginIsolated }, // prettier-ignore
+                ohr: { stimmen: KL.n, nah: KL.nah, stumm: KL.stumm, leer: KL.leer, leerWer: KL.leerWer, ms95: +(KL.ms.sort((a, b) => a - b)[Math.floor(0.95 * (KL.ms.length - 1))] || 0).toFixed(3), msMittel: +(KL.ms.reduce((s, x) => s + x, 0) / Math.max(1, KL.ms.length)).toFixed(4), raster: !self.crossOriginIsolated }, // prettier-ignore
                 sek: o.sek,
                 ziele: {
                     erreicht: VK.wagen.reduce((s, W) => s + W.ziele - ziele0.get(W), 0),

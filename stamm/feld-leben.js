@@ -1311,8 +1311,13 @@ class AnazhRealm_feld_leben {
                             }
                             if (!o.land) {
                                 // das Plankton des Meers am Ort (der Planet-Faden, gelaende-core `planktonJahr`/`streuSchicht`):
-                                // der Monat der Blüte und der Hub der Streuschicht stehen im Satz
+                                // der Monat der Blüte und der Hub der Streuschicht stehen im Satz, dazu das Netz der Säule (tetrapoda
+                                // `fischNetz`: der Fisch folgt der Primärproduktion, karte2.leben.wasser.netz#3)
                                 const pl = o.plankton;
+                                // die Züge des Jahrs (tetrapoda `fischZug`, karte2.leben.wasser.rhythmen#3): der Bartenwal am
+                                // Futtergrund im warmen Halbjahr des Meers, danach der Weg in die Tropen — Monate nach dem Frühlingsbeginn
+                                const pm = (this.state.playerMesh || this.state.camera).position;
+                                const zug = this._fischZugAt(pm.x, pm.z);
                                 append([
                                     "chat.befehl.reise.meer",
                                     Object.assign(w, {
@@ -1320,6 +1325,12 @@ class AnazhRealm_feld_leben {
                                         bluete: this._reiseZahl(pl.bluetheMonat, 1),
                                         dslTag: this._reiseZahl(pl.dslMittagM, 0),
                                         dslNacht: this._reiseZahl(pl.dslNachtM, 0),
+                                        pp: this._reiseZahl(pl.ppGC, 0),
+                                        stufen: this._reiseZahl(pl.fisch.stufen, 1),
+                                        schwarm: this._reiseZahl(pl.fisch.schwarmG, pl.fisch.schwarmG < 1 ? 3 : 1),
+                                        raeuber: this._reiseZahl(pl.fisch.raeuberG, pl.fisch.raeuberG < 1 ? 3 : 1),
+                                        walPol: this._reiseZahl(zug.walPol * 12, 1),
+                                        walTropen: this._reiseZahl(zug.walTropen * 12, 1),
                                     }),
                                 ]);
                                 return;

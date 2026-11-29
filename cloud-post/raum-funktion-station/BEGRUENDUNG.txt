@@ -1,0 +1,15 @@
+Kandidat der Bahn raum-funktion für die Station karte2.mensch.bau.innen#3 (meisterkarte-quelle/punkte/stationen/k2-mensch-bau.js)
+— NICHT auf punkte-maschine geschoben; der Koordinator entscheidet.
+
+Befund: die Tür-Pose („in der Tür, Auge 1,4 m, Blick 7 m ins Haus“) leitet die Blickrichtung aus der Mitte des Grundrisses ab
+(Zeile 46–49: u = Tür − sl.obb-Mitte). Fachwerk trägt die Haustür jedes Baus an der Front, −z im Rahmen des Hauses
+(dims.tuer; sl.tuer.z < 0 an 309 von 309 Slots des Messorts stadt-voll, „dorf 7 300“), ihre Normale in der Welt ist
+(−sin φ, −cos φ). Trägt der Grundriss Hof, Anbau oder Winkel, liegt die Mitte des obb neben der Tür-Achse:
+53 von 309 Slots weichen um mehr als 20° von der Tür-Normale ab, der größte um 180° (der Blick ginge zur Tür HINAUS).
+An diesen Bauten blickt die Station die Fassade entlang oder durch die Wand, und das Gerät der Funktion steht außerhalb.
+
+Der Schnitt: ux/uz = die Normale der Haustür, (−sin φ, −cos φ) — dieselbe Pose, die die Linse
+(scripts/lib/raum-proben.cjs `poseVon`, Teil I der Settlement-Linse) im Rahmen des Hauses rechnet: 1,6 m hinter der Tür,
+Auge 1,4 m, Ziel 7 m ins Haus. Die Pose haus10 (10 m vor der Tür) folgt derselben Normale und blickt damit frontal auf die Tür.
+
+Der Diff: k2-mensch-bau.diff (gegen den Stand der Station vom 29.11., 595 Zeilen; die Station lädt keine Datei aus cloud-post/).

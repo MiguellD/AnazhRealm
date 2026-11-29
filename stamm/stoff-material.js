@@ -56,10 +56,10 @@ class AnazhRealm_stoff_material {
     // dem Büschel (× v).
     // DAS BÜSCHEL WÄCHST NIE IN DIE HÖHE (wiese-fern): die Fläche, die die Kappe an Zahl nimmt, trägt es WAAGRECHT
     // (`_wieseFernHalm`: Füße und Breite der Halme × s², die Höhe × 1 — die Spitze 0,74 m wie die Nähe; Spike 1 nur mit der
-    // Breite, die Füße am Ort: die Halme deckten einander, 30–60 m 77,7 % statt 97,1 %), und quer hält jeder mindestens einen Pixel (Ghost of Tsushima: das Blatt hält mindestens EINEN Pixel der Szene): längs
-    // seiner Breiten-Richtung t = Y × n (u wächst längs t, wie im Halm-Stoff `_halmStoff`; uv.x zählt die Adern seiner halben
-    // Breite, u · aderM je Welt-Meter) rückt jede Ecke höchstens bis zum halben Pixel an ihrem Abstand (`_halmFernePixel`, aus dem
-    // EINEN Schirm `_schirm` × der Szenen-Skala), die Spitze (u = 0) und die Ähre bleiben. Bis w28-wiese-schale spreizte der Stoff
+    // Breite, die Füße am Ort: die Halme deckten einander, 30–60 m 77,7 % statt 97,1 %), und quer steht jeder im BAND DES SCHIRMS
+    // (`_halmImJahr` mit `breite`, `_halmBand`: 1 bis 2 Pixel der Szene, aus dem EINEN Schirm `_schirm` × der Szenen-Skala) — bis
+    // auge-taeter hielt die Ferne nur die untere Kante (Pixel × s) selbst, die obere fehlte: der Halm der L2 × s² stand bis 1,1 m
+    // breit. Die Spitze (u = 0) und die Ähre bleiben. Bis w28-wiese-schale spreizte der Stoff
     // die Füße der Halme um die Streckung des Gesetzes (bis 14-fach, begrenzt von `_wieseFernGrenzen` in der vierten Zeile der
     // Instanz-Matrix), bis w22-strauch-karte wurde der Halm quer um sie breiter (Keile von 2,5 m Breite im mittleren Gras), bis
     // w14-wiese-saum streckte er jede waagrechte Lage (der Halm lag 12° über dem Boden).
@@ -84,7 +84,7 @@ class AnazhRealm_stoff_material {
             const G = AnazhRealm._wieseFern(A, d, AnazhRealm._wieseFuss(A, v0.x, v0.y, v0.z, n.x, n.y, n.z, auge.w)); // prettier-ignore
             // der Halm der Ferne (`_wieseFernHalm`): das Büschel waagrecht × breite (Füße und Breite der Halme), senkrecht × hoehe
             const H = AnazhRealm._wieseFernHalm(A, G.skala);
-            const [anteil, s] = [G.anteil, G.skala];
+            const anteil = G.anteil;
             const v = anteil
                 .mul(1 + F.rand)
                 .sub(o)
@@ -93,23 +93,11 @@ class AnazhRealm_stoff_material {
                 .mul(T.step(NW.radius, d));
             const c = T.attribute("aCenter", "vec3");
             const sk = this._foundryWorldScaleMatrix("gras").elements[0];
-            const nG = T.normalGeometry;
-            const quer = T.vec3(nG.z, 0, nG.x.negate());
-            const ql = quer.length();
-            const t = quer.div(ql.max(1e-4)).mul(T.smoothstep(0.02, 0.12, ql));
-            // der Pixel der Szene in Metern je Meter Abstand (0 ohne Schirm: dann bleibt der Halm des Studios)
-            this._halmFernePixel = T.uniform(0);
-            const u = T.uv().x;
-            const halb = u.abs().mul(globalThis.__phytoCore.HALM_GESETZ.aderM / sk);
-            const pixHalb = v0.length().mul(this._halmFernePixel).mul(0.5).div(naht.skala.mul(s).max(1e-6));
-            // die halbe Breite des Halms vor dem Maß: höchstens bis zum halben Pixel ÷ skala — waagrecht × breite (s²) steht er
-            // dann max(eigene × s², Pixel × s) breit: die Fläche, die er gleichförmig (Pixel × s in der Höhe) trug
-            const breit = T.sign(u).mul(pixHalb.sub(halb).max(0)).mul(T.step(c.y, 1e-4));
-            const lage = T.positionLocal.add(t.mul(breit));
-            // die Gestalt des Halms im Jahr, wie die Nähe (vegetation.K5#2, `_halmImJahr`): um seinen Fuß
+            // die Gestalt des Halms im Jahr und sein Band am Schirm, wie die Nähe (vegetation.K5#2, `_halmImJahr`): um seinen
+            // Fuß, die Breite im Maß der Waagrechten (× breite, s²) — der Halm steht 1 bis `halmBand.px` Pixel breit
             const ha = this._ensureSeasonUniforms().uLaubPraesenz.z;
             const sway = this._windSwayOffset(T, { hoehe: T.positionGeometry.y.mul(sk).mul(ha) });
-            const jahr = this._halmImJahr(T, T.vec3(c.x, 0, c.z), lage);
+            const jahr = this._halmImJahr(T, T.vec3(c.x, 0, c.z), T.positionLocal, H.breite);
             // die Gestalt um den Fuß des Büschels: waagrecht × breite — die Füße streuen mit der Breite der Halme (keine Klumpung,
             // Nilsons Ω = 1) —, senkrecht × hoehe (1: so hoch wie die Nähe), ihr Wiegen mit ihr
             this._halmFerneKnoten = jahr.add(sway).mul(T.vec3(H.breite, H.hoehe, H.breite).mul(v));
@@ -129,9 +117,28 @@ class AnazhRealm_stoff_material {
     // Ganzes um den Fuß ihres Stängels (ihr Anker, geboren in emitGrass). Leser: der Gras-Stoff der Nah-Wiese (`_foundryTreeMaterial`)
     // und ihre Ferne (`_halmFerne`). Bis hierher staute jeder Leser nur y: Neigung und Fußabdruck blieben, die Wiese deckte im
     // Winter von oben wie im Sommer (Radeon 87537d3f: LAI 2–10 m Winter 0,567 × Sommer).
-    _halmImJahr(T, fuss, lage) {
+    // DAS BAND AM SCHIRM (auge-taeter, `_halmBand`): vor dem Jahr rückt jede Ecke eines Halms (nie der Ähre: aCenter y > 0) längs
+    // seiner Breiten-Richtung t = Y × n (u wächst längs t, `_halmStoff`; uv.x zählt die Adern seiner halben Breite am Fuß, u ·
+    // aderM je Welt-Meter) auf die halbe Breite des Bands — gemessen in Welt-Metern (die Vorlage × die Instanz-Skala × `breite`,
+    // die Waagrechte der Ferne, `_wieseFernHalm`), der Pixel an seinem Abstand vom Auge der Wiese (`_halmFerneAuge`, der Pixel
+    // `_halmFernePixel`, beide aus `_wieseAugeTakt`). Bis auge-taeter hielt nur die Ferne den Halm über einem Pixel, die Breite
+    // der Stufe L2 (106 mm) und ihr s² stand ungebremst: flache Splitter ab 5 m.
+    _halmImJahr(T, fuss, lage, breite = 1) {
         const ha = this._ensureSeasonUniforms().uLaubPraesenz.z;
         const n = T.normalGeometry;
+        this._halmFerneAuge = this._halmFerneAuge || T.uniform(new THREE.Vector4());
+        this._halmFernePixel = this._halmFernePixel || T.uniform(0);
+        const naht = this._weltNaht(T);
+        const quer = T.vec3(n.z, 0, n.x.negate());
+        const ql = quer.length();
+        const t = quer.div(ql.max(1e-4)).mul(T.smoothstep(0.02, 0.12, ql));
+        const u = T.uv().x;
+        const welt = naht.skala.mul(breite).max(1e-6);
+        const halb = u.abs().mul(globalThis.__phytoCore.HALM_GESETZ.aderM / this._foundryWorldScaleMatrix("gras").elements[0]).mul(welt); // prettier-ignore
+        const px = naht.anker.sub(this._halmFerneAuge.xyz).length().mul(this._halmFernePixel);
+        const ziel = AnazhRealm._halmBand(AnazhRealm._windTsl(T), halb, px);
+        const halm = T.step(T.attribute("aCenter", "vec3").y, 1e-4);
+        lage = lage.add(t.mul(T.sign(u).mul(ziel.sub(halb).div(welt)).mul(halm)));
         const o = lage.sub(fuss);
         const aehre = T.step(1e-4, T.attribute("aCenter", "vec3").y);
         const J = globalThis.__phytoCore.halmImJahr(AnazhRealm._windTsl(T), ha, o.x, o.y, o.z, n.x, n.z, aehre);

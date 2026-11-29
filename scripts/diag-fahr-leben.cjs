@@ -1194,6 +1194,9 @@ const verkehrVerdict = (m) =>
         // Rasters (GTX 1060, Probe 28fe4dcf: „p95 0,4 ms" bei 0,11 ms im Mittel) und das Mittel der Stunde urteilt
         [!!m.bildRuck && m.bildRuck.n > 0 && m.bildRuck.max[0] <= VERKEHR.ruckM, m.bildRuck ? `das Bild springt ${m.bildRuck.max[0]} m ${JSON.stringify(m.bildRuck)} (Soll ≤ ${VERKEHR.ruckM} m)` : "das Bild ungezählt"], // prettier-ignore
         [!!m.ohr && m.ohr.nah > 0 && !m.ohr.stumm && m.ohr.stimmen[1] <= VERKEHR.ohrK, m.ohr ? `der Verkehr im Ohr: stumm ${m.ohr.stumm} von ${m.ohr.nah} Bildern, Stimmen ${JSON.stringify(m.ohr.stimmen)} (Soll ≤ ${VERKEHR.ohrK})` : "das Ohr ungezählt"], // prettier-ignore
+        // DER PLATZ OHNE STIMME (heil-verkehr-ohr): jeder Wagen, den das Ohr unter die ohrK nächsten wählt (`_fahrtVerkehr`), klingt
+        // (`_fahrtKlangTick`) — ein Stummer auf dem Platz nimmt ihn dem Fahrenden dahinter [Bild, je Platz-Wagen Nr. und |vlong| m/s]
+        [!m.ohr || m.ohr.leer === 0, m.ohr && m.ohr.leer == null ? "der Platz im Ohr ohne Stimme ungezählt" : `der Platz im Ohr ohne Stimme: ${m.ohr && m.ohr.leer} Bilder (zuerst Bild ${m.ohr && m.ohr.leerWer && m.ohr.leerWer[0]}: ${m.ohr && m.ohr.leerWer ? m.ohr.leerWer.slice(1).map(([w, v]) => `Wagen ${w} |vlong| ${v} m/s`).join(" · ") : "—"}) — der Gewählte schweigt, der Fahrende dahinter ist stumm`], // prettier-ignore
         [!(m.zeit ?? ZEIT) || (!!m.ohr && (m.ohr.raster ? m.ohr.msMittel : m.ohr.ms95) <= VERKEHR.ohrMs), `Fahrt-Stimme ${m.ohr && m.ohr.raster ? `im Mittel ${m.ohr.msMittel} ms (Raster 0,1 ms; p95 ${m.ohr.ms95})` : `p95 ${m.ohr && m.ohr.ms95} ms`} (Soll ≤ ${VERKEHR.ohrMs} ms, das Band-Gerät)`], // prettier-ignore
         [m.enden >= 1 && m.wenden === m.enden, `Wenden ${m.wenden} an ${m.enden} Enden`],
         [!m.stufen.length, `Stufen der Spuren ${JSON.stringify(m.stufen)}`],
@@ -3024,7 +3027,7 @@ hauptLauf(async () => {
                 wurf: [0, null],
                 graph: { kreise: [] },
                 bildRuck: { max: [0.107, 9, 658, 4, 7.6], n: 14172 },
-                ohr: { stimmen: [2, 4], nah: 1800, stumm: 0, ms95: 0.3 },
+                ohr: { stimmen: [2, 4], nah: 1800, stumm: 0, leer: 0, ms95: 0.3 },
             };
             const brueche = [
                 // stadt-voll 10 Uhr ohne die Regel des Warte-Graphen: 8 hinter 17, 17 hinter 8, 235 s ab Bild 21900
@@ -3091,11 +3094,14 @@ hauptLauf(async () => {
                 // die Mutanten von w28-verkehr-bild (`--mutante-sprung --mutante-ohr`, 10 Uhr 60 s): das Bild zeigt die Sim-Lage, das Ohr hört den Verkehr nicht
                 [{ bildRuck: { max: [0.478, 16, 2413, 4, 8.2], n: 14171 } }, /das Bild springt 0.478 m/],
                 [{ bildRuck: undefined }, /das Bild ungezählt/],
-                [{ ohr: { stimmen: [0, 0], nah: 1800, stumm: 1800, ms95: 0.1 } }, /im Ohr: stumm 1800 von 1800/],
-                [{ ohr: { stimmen: [2, 7], nah: 1800, stumm: 0, ms95: 0.3 } }, /Stimmen \[2,7\]/],
+                [{ ohr: { stimmen: [0, 0], nah: 1800, stumm: 1800, leer: 0, ms95: 0.1 } }, /im Ohr: stumm 1800 von 1800/],
+                [{ ohr: { stimmen: [2, 7], nah: 1800, stumm: 0, leer: 0, ms95: 0.3 } }, /Stimmen \[2,7\]/],
                 [{ ohr: undefined }, /das Ohr ungezählt/],
-                [{ ohr: { stimmen: [2, 4], nah: 1800, stumm: 0, ms95: 0.9 }, zeit: true }, /Fahrt-Stimme p95 0.9 ms/],
-                [{ ohr: { stimmen: [2, 4], nah: 1800, stumm: 0, ms95: 0.9, msMittel: 0.5, raster: true }, zeit: true }, /Fahrt-Stimme im Mittel 0.5 ms/],
+                // heil-verkehr-ohr: der Platz ohne Stimme (am main 0cff336f, 10 Uhr: Wagen 12 mit 8 m/s stumm, vier Plätze ohne Stimme)
+                [{ ohr: { stimmen: [0, 4], nah: 17899, stumm: 0, leer: 37, leerWer: [7864, [5, 0.12], [9, 0.2]], ms95: 0.25 } }, /Platz im Ohr ohne Stimme: 37 Bilder \(zuerst Bild 7864: Wagen 5 \|vlong\| 0\.12 m\/s · Wagen 9/],
+                [{ ohr: { stimmen: [2, 4], nah: 1800, stumm: 0, ms95: 0.3 } }, /Platz im Ohr ohne Stimme ungezählt/],
+                [{ ohr: { stimmen: [2, 4], nah: 1800, stumm: 0, leer: 0, ms95: 0.9 }, zeit: true }, /Fahrt-Stimme p95 0.9 ms/],
+                [{ ohr: { stimmen: [2, 4], nah: 1800, stumm: 0, leer: 0, ms95: 0.9, msMittel: 0.5, raster: true }, zeit: true }, /Fahrt-Stimme im Mittel 0.5 ms/],
             ].filter(([an, soll]) => !((v) => v.length === 1 && soll.test(v[0]))(verkehrVerdict({ ...g, ...an })));
             // ALT ROT, NEU GRÜN an EINEM Täter (w4-verkehr-c2 am Merge 826271b3, 10 Uhr, 10 min): an der einzigen Kreuzung der
             // Metropole standen zwei Laternen 6,6 und 6,8 m von der Mitte im Bogen jedes Abbiegers — das Gesetz verbot 7 von 12,
