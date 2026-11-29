@@ -102,7 +102,9 @@ class AnazhRealm_gelaende_boden {
         // der Zelle nicht, liest die Zelle die Ebene ihrer drei tragenden Ecken; vorher fiel die ganze Zelle (3,2 m² in Stufe 2).
         // Tragen ZWEI Ecken EINER Kante nicht (der Riss läuft längs der Raster-Linie — gate:koerper-stand K6b: 59 Punkte in zwei
         // Zellen an einem 30-cm-Riss), setzt die Zelle die Ebene der Nachbar-Zelle hinter ihrer tragenden Kante fort (je Ecke
-        // 2 · Kante − Nachbar); trägt auch die nicht, fehlt die Diagonale oder fehlen drei, bleibt die Zelle leer.
+        // 2 · Kante − Nachbar). TRÄGT NUR EINE ECKE (landmarken-9: das Netz des Nachbarn zeichnet bis 1 m über seine Kante in ein
+        // Loch des Eigners, 173,75/85,8 Stufen 1100 — gate:koerper-stand K6b), setzt die Zelle die Ebene hinter ihr längs beider
+        // Achsen fort (2 · Ecke − dahinter, die Diagonale aus beiden); trägt auch die nicht oder fehlt die Diagonale, bleibt die Zelle leer.
         const luecken =
             (a > -Infinity ? 0 : 1) + (b > -Infinity ? 0 : 1) + (c > -Infinity ? 0 : 1) + (d > -Infinity ? 0 : 1);
         let traegt = luecken <= 1;
@@ -127,6 +129,22 @@ class AnazhRealm_gelaende_boden {
                 else if (B && D) [a, c] = [u, v];
                 else if (A && B) [c, d] = [u, v];
                 else [a, b] = [u, v];
+                traegt = true;
+            }
+        } else if (luecken === 3) {
+            // die tragende Ecke (ti, tj) und ihre Nachbarn hinter ihr längs x und z
+            const t = a > -Infinity ? 0 : b > -Infinity ? 1 : c > -Infinity ? 2 : 3;
+            const [ti, tj, y0] = [t & 1, t >> 1, [a, b, c, d][t]];
+            const hx = this._bodenFlaeche(n, gx + (ti ? 2 : -1), gz + tj, lod);
+            const hz = this._bodenFlaeche(n, gx + ti, gz + (tj ? 2 : -1), lod);
+            if (hx > -Infinity && hz > -Infinity) {
+                const [ex, ez] = [2 * y0 - hx, 2 * y0 - hz]; // die Ecke gegenüber längs x, längs z
+                const Y = [];
+                Y[t] = y0;
+                Y[t ^ 1] = ex;
+                Y[t ^ 2] = ez;
+                Y[t ^ 3] = ex + ez - y0;
+                [a, b, c, d] = Y;
                 traegt = true;
             }
         }
@@ -183,6 +201,11 @@ class AnazhRealm_gelaende_boden {
     // eine Ecke ihrer Zelle nicht (dort zeichnet das Netz des Nachbarn): sie nimmt sie von den anderen Karten an DEMSELBEN
     // Welt-Punkt (`_bodenFlaeche` im eigenen Raster — die feinere trägt ihn selbst) und nur, wo sie selbst eine Ecke trägt; vorher
     // fiel der Punkt, den ihr Netz zwischen zwei Punkten ihres Rasters zeichnet.
+    // DER SAUM DER GRÖBEREN ZELLE (landmarken-9): ihr Netz zeichnet über ihren letzten Rasterpunkt hinaus (die Ankunft 184/−34,
+    // Naht L1 über L2 bei 192,8/−171,85: das L2-Netz zeichnet bis 1,25 m jenseits seiner Kante, die Karte des L1-Eigners trägt dort
+    // nichts) — trägt auch keine andere Karte die Ecke, setzt die gröbere Karte ihre eigene Zelle über die Kante fort (je Ecke
+    // 2 · Kante − dahinter, dasselbe Gesetz wie die Fuge der Netze im Leser, `_bodenSichtAt`); vorher fiel die Ecke, und der Leser
+    // antwortete null, wo der Boden gezeichnet ist (gate:koerper-stand K6b: 29 von 41 295 Punkten, Stufen 1122).
     // −Infinity, wo die Karte keinen Boden trägt oder nicht hinreicht. Der Leser: `_bodenFlaeche`.
     _bodenKarteEcke(k, n, G, J, c) {
         const { m, M } = k;
@@ -213,11 +236,31 @@ class AnazhRealm_gelaende_boden {
         if (!eigen) return -Infinity;
         for (let q = 0; luecke && q < 4; q++) {
             if (!(luecke & (1 << q))) continue;
-            const y = this._bodenFlaeche(n, i0 + (q & 1), j0 + (q >> 1), k.el);
+            const [qi, qj] = [i0 + (q & 1), j0 + (q >> 1)];
+            let y = this._bodenFlaeche(n, qi, qj, k.el);
+            if (!(y > -Infinity)) y = this._bodenKarteSaum(k, qi + k.i0, qj + k.j0, q & 1 ? -1 : 1, q >> 1 ? -1 : 1);
             if (!(y > -Infinity)) return -Infinity;
             s += y * ((q & 1 ? u : 1 - u) * (q >> 1 ? v : 1 - v));
         }
         return s;
+    }
+    // der Saum der Karte `k` an ihrem Index (i, j), der nichts trägt: die Fortsetzung ihrer Zelle von innen (`si`, `sj`: die
+    // Richtung ins Innere der gelesenen Zelle) — 2 · Nachbar − Übernächster längs der Achse, deren beide Punkte tragen; −Infinity sonst
+    _bodenKarteSaum(k, i, j, si, sj) {
+        const { m, M } = k;
+        const K = this._bodenKarten;
+        const at = (a, b) => {
+            if (a < 0 || b < 0 || a >= M || b >= M) return -Infinity;
+            if (k.st === undefined) k.st = this._bodenStufeMisch(k.E, k.ax, k.az, K.x, K.z, K.stufe);
+            const y = k.st ? k.st(m, a + b * M) : m[a + b * M];
+            return y > -Infinity ? y : -Infinity;
+        };
+        for (const [di, dj] of [[0, sj], [si, 0]]) {
+            const a = at(i + di, j + dj);
+            const b = at(i + 2 * di, j + 2 * dj);
+            if (a > -Infinity && b > -Infinity) return 2 * a - b;
+        }
+        return -Infinity;
     }
     // Die Karte EINES Chunks (ax, az) bilinear am Punkt in ihrem eigenen Raster (Schritt ihrer Stufe / Teilung): die Höhe oder
     // null (der Punkt liegt nicht über der Karte, eine Ecke ohne Boden). Die Leser: die Linsen, die eine Karte allein fragen
@@ -261,7 +304,11 @@ class AnazhRealm_gelaende_boden {
             if (!E.surfMapZiel) return null;
         }
         const mz = E.surfMapZiel;
-        return (m, o) => (m[o] > -Infinity && mz[o] > -Infinity ? m[o] + (mz[o] - m[o]) * w : m[o]);
+        // TRÄGT NUR EIN ENDE (landmarken-9): das Netz zeichnet dort das nähere Ende des Geomorphs — die Lage unter w = ½, das Ziel
+        // darüber. Bis hier las die Mischung dann stets die Lage: an der Naht L1 über L2 (184/−34, w = 1) zeichnete das L1-Netz sein
+        // Ziel 1,8–3,5 m über der Kante, die Lage trug dort nichts — der Leser antwortete null (gate:koerper-stand K6b, 17 Punkte)
+        return (m, o) =>
+            m[o] > -Infinity && mz[o] > -Infinity ? m[o] + (mz[o] - m[o]) * w : w < 0.5 ? m[o] : mz[o];
     }
     // DIE KARTEN DES BODEN-LESERS über einem Rechteck (Welt-XZ): jeder Chunk, dessen Karte `_bodenSichtAt` dort liest — der
     // Eigner und, in den ersten zwei Zellen-Schritten des Chunks (so weit reicht der Saum einer Karte herüber), seine unteren

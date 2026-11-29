@@ -158,8 +158,13 @@ sind allein die Fels-Landmarken des Kopfs — recipes.json `felsturm`, `felsboge
 Geschoben: `landmarken-9-4` acabc0ab (06:32 UTC). GPU-Probe Kopf 4 (Lauf 46233903234, radeon-890m, 06:38–06:48 UTC): GRÜN —
 pruefbuehne-licht · weltbild-frost:echt · tag-achse:echt · studio-begehen. Code-Check (Lauf 46233903199): K6 GRÜN (0 von 792, max 7,1 cm) · **K6b ROT (eigenes Rot, nicht geheilt): 29 null von 41 295
 Punkten, 42 Paare, 192,8/−171,85 und 200,8/−171,85, Stufen 1122 (Eigner L1 · x L1 · z L2 · Diagonale L2), alle 4 Ecken der Zelle
-„ohne Karte“** — der Kopf-4-Betreff „K6b 29 → 0“ ist falsch: lokal stand im Ring keine L1/L2-Naht (9 Paare). Die Arbeit daran läuft
-(Leser an der L1/L2-Naht, `_bodenSichtAt` stamm/gelaende-boden.js:84–99 gegen 6a96e908). voll 18/18 rot: (b) Tür (benanntes Rennen)
+„ohne Karte“** — der Kopf-4-Betreff „K6b 29 → 0“ ist falsch: lokal stand im Ring keine L1/L2-Naht (9 Paare). Wurzel gemessen (lokal mit `anazhHolz=voll`, Ring 4 wie die CI — lokal wählte die Holz-Wahl
+„kienspan“, Ring 2: darum 9 Paare): die 29 Punkte zeichnet das Netz des NACHBARN über seine Kante hinaus (L2 4,−5 bis 1,25 m
+jenseits, L1 3,1 bis 1 m), der Eigner trägt dort ein Loch; der Leser verlangte die Karte an Rasterpunkten, die kein Netz mehr
+trägt. Drei Klassen, ein Gesetz (der Saum setzt die eigene Zelle fort): `_bodenKarteSaum` (die gröbere Karte über ihre Kante, 12),
+`_bodenStufeMisch` (trägt nur ein Ende des Geomorphs, das nähere: w < ½ die Lage, sonst das Ziel — 11), `_bodenSichtAt` (trägt nur
+eine Ecke: die Ebene hinter ihr längs beider Achsen — 6). Gleicher Baum, gleicher Lauf vorher↔nachher: null 29 → 0 · Abweichung
+≥ 1 m 693 → 438 · über 25 cm 79 → 50 · K6 0 von 792 bleibt. Der Kopf 5 trägt es. voll 18/18 rot: (b) Tür (benanntes Rennen)
 und (f) Peers pegel VERSCHIEDEN 24/738 (nicht meins).
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
