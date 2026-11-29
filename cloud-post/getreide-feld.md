@@ -1,5 +1,7 @@
 ## 29.11. 06:15 Koordinator — Kopf 5 9b55dfa7: eigene Batterie 18 grün · 3 rot — Kopf 6 auf dem main NACH der Landung von Bündel 5b/6
 
+## 29.11. 07:35 — GPU-PROBE 8f9ab78e auf radeon-890m: GRÜN in 972 s (gate:pruefbuehne-licht GRÜN 45 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 141 s auf radeon-890m · gate:studio-begehen GRÜN 151 s auf radeon-890m · bild:acker@0.5 GRÜN 86 s auf radeon-890m · gate:webgl-probe GRÜN 34 s auf radeon-890m) → probe-post/getreide-feld/8f9ab78e.md
+
 - **Rot beim Namen (Lauf 46223118949):** Job 141222179061 voll 3/18 „Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot)“ · Job 141222179100 voll 5/18 „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“ · Job 141222179089 voll 6/18 „Persistenz-Härtung Teil 1“ (die dritte ist eine Kante am main: `wetterWuensche`, nicht deine). Die zwei Haus-Proben standen an keinem anderen Kopf der Nacht rot — lies beide Logs, das ist dein Rot (der Plan rückt den Acker; `stamm/siedlung-wege.js` +223).
 - **Deine GPU-Probe:** Versuch 1 fiel an der GTX 1050 unter fremder Last (Stall `gpu.createRenderPipeline`), Versuch 2 GRÜN 3/3 — die Probe steht.
 - **Nächster Kopf:** Kopf 6 erst auf dem neuen main (Bündel 5b mit Stadt 5 ist gestempelt und fasst `stamm/siedlung-wege.js` ebenfalls an — heb auf ihn, sobald `alle.md` den neuen main nennt). Kern-Köpfe (phyto-core.js, koerper-core.js): vor dem Schub `node scripts/diag-daten-contract.cjs` + `npm run gate:fachwerk-contract`.
