@@ -139,7 +139,7 @@ GPU-Probe Kopf 3 (fde31ae7, Lauf 46209448003, omen-gtx1060, 01:05–01:17 UTC): 
 | voll 13/18 gate:koerper-stand | K6 Rand-Streifen 5 von 792 (57,1 cm bei 224/44,05, L1,L1,L0,L0) · K6b Stufen-Naht 29 null (192,8/−171,85, Stufen 1122) | K6 rot in 4–7 von 10 Läufen | ECHT, streaming-abhängig, Wurzel gemessen: die Linse maß K6/K6b im Übergang nach dem Sprung des Auges (Zeile oben); geheilt am Einschwingen vor K6 — der Übergang selbst steht unten, Ehrlich offen |
 
 
-## Kopf 4 (auf main 5d732aef V18.546.469 — Bündel 5 `buendel-krone-5b` 17e91074 und Bündel 6 darin) — K6/K6b, Regler, Gras-Befund
+## Kopf 4 (auf main 2cfbe72f V18.546.469 — Bündel 5 `buendel-krone-5b` 17e91074, Bündel 6 und w28-werkbank-abbruch darin) — K6/K6b, Regler, Gras-Befund
 
 | Glied | Kopf 3 | Kopf 4 | Schnitt |
 |---|---|---|---|
