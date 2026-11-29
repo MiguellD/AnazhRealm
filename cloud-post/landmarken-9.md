@@ -130,7 +130,14 @@ nur K10 LEER (am main in derselben Werkbank gleich rot) · Kreatur-Linse 1/3 GR�
 `jagdkreis` ROT (Rudel 216 Jagden · 35 Risse = 0,16, Band 0,2–0,4): an der unberührten Kopf-2-Wurzel 5bfc76d4 hier byte-gleich rot,
 in der CI am Kopf 2 (Job 140851393161) 51 · 10 grün, main hier 55 · 11 grün — die Werkbank in der Wolke, kein Schnitt von Kopf 3.
 
-GPU-Probe Kopf 3 (fde31ae7, Lauf 46209448003, omen-gtx1060, 01:05–01:17 UTC): GRÜN — pruefbuehne-licht · weltbild-frost:echt · tag-achse:echt · studio-begehen. Die Batterie (Code-Check 46209448038) steht seit 01:04 UTC in der Reihe (02:43 noch nicht gestartet, vor ihr fährt buendel-krone-4).
+GPU-Probe Kopf 3 (fde31ae7, Lauf 46209448003, omen-gtx1060, 01:05–01:17 UTC): GRÜN — pruefbuehne-licht · weltbild-frost:echt · tag-achse:echt · studio-begehen. Die Batterie (Code-Check 46209448038, 02:47–03:09 UTC): ROT an drei Gliedern, main 6a96e908 ist in derselben Lage nur an voll 7/18 (Settlement-Kanal) rot.
+
+| Glied | CI am Kopf 3 | lokal am selben Baum (allein) | Lesart |
+|---|---|---|---|
+| voll 1/18 gate:mp-sync | (f) Peers · Reload: pegel VERSCHIEDEN, 24 von 738 Zahlen | GRÜN 289 s (pegel gleich) | Wackler der Wolke; am Kopf 2 in der CI grün |
+| voll 17/18 Regler wirkt Teil 1 | SELBST-TEST Leser: heil 110 (das Ohr, klang `space`) | GRÜN 250 s (heil 111) | Wackler der Wolke; der Kopf berührt keinen Klang |
+| voll 13/18 gate:koerper-stand | K6 Rand-Streifen 5 von 792 (57,1 cm bei 224/44,05, L1,L1,L0,L0) · K6b Stufen-Naht 29 null (192,8/−171,85, Stufen 1122) | K6 rot in 4–7 von 10 Läufen | ECHT, streaming-abhängig: der Leser ist wertgleich zu Kopf 2 (Code-Diff nur der eine Gang `E4`), am Kopf 2 fiel derselbe Stand grün. Die Wurzel ist der Netz-Saum (unten, Ehrlich offen) |
+
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
