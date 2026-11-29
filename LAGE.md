@@ -2,6 +2,15 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 12:51 (29.11.) — form#2 am Gerät: 5 880 von 10⁴ @ 40,2 s (ROT, ehrlich) · #4/#5 UNGEMESSEN am Deckel → Entscheid: Großstadt nur in #2, zuletzt · grossstadt-ferne 1 angenommen
+
+- **OMEN formA (0cff336f, pm 3b4e0672 ⊇ 960eed49):** form#2 ROT 5 880 von 10 000 @ 40,2 s (132 gebaut · 5 748 Hülle · 53 von 161 Kacheln mit Plan) am eigenen Ort 4400/438; Preis ROT p95 50,02 ms · Heap 673 MB · Einlauf 348 s. form#4/#5 UNGEMESSEN: Deckel der Leiter 93 s, danach `K.messort("stadt-voll")` in der Welt mit 5 880 Häusern (254 s statt 33 s). #6/#7 gestrichen (dieselbe Wand).
+- **Entscheid (an OMEN 12:55):** jede Station der Leiter gründete die 10⁴-Stadt — sie gehört NUR #2 und steht als letzter Akt; #4–#7 messen ohne sie; der Preis von #2 bleibt mit lebender Großstadt (nicht räumen = nicht schönen); Anker-Linse ohne umstellen. OMEN baut EINEN Diff → ich setze per Index (`A/kand/wand-m.sh` + `setze-m.sh`), dann #4 · #5 · #6 · #7 · #2, danach seuche#2 → kollektiv#2 → stand#1/spanne#1.
+- **GTX 1050 grossstadt-ferne 1 (95e5860f auf 0cff336f):** massBau baut nur, was die Hülle liest (1 819 → 1 079 Kisten), Plan 1,884 → 1,492 s je Kachel (Soll 0,4; 27 % des Wegs), headless Häuser @ 40,5 s 2 105 → ≈ 2 650; Fund: `massKiste` reichte `noDeform` weiter (gebogene Häuser ±1,93 m). Mischt glatt gegen main, Bündel, auge-taeter → Bündel 2. Auftrag Kopf 2: Lose legen (≈ 0,6 s je Kachel: brunnenWeicht · wandLaternen · dorfLayout) + Zahl und Rang der Werk-Fäden (2 ↔ 3 ↔ 4, Häuser @ 40 s und p95) — VOR dem Mutanten-Fahrer.
+- **raum-funktion 1 (b4e6d3ec):** Probe GRÜN, eigenes Rot gate:haus-welt W10 (Dachboden-Treppe, 0 Schritte geklettert an vier Haus-Typen) → Kopf 2 bestellt (Post 49, 26792549).
+- **Bündel 2 (sobald heil-1 grün):** auge-taeter ffca0c8d · grossstadt-ferne 95e5860f · klee-stickstoff 2 f8744418 (Probe GRÜN, Batterie 11/22 grün, 0 rot um 12:49) · Folge-Köpfe regen-dach 3, getreide-feld 10, raum-funktion 2 nach eigener Batterie.
+
+
 ### NACHTRAG 12:42 (29.11.) — Herde-Auge am 0cff336f: KEINE Herde gesehen (Messort acker) · neuer Sicht-Befund Kronen-Schlieren
 
 - Radeon --echt, Ort acker, Mittag (S/auge-0cff-herde/, Skript S/auge-0cff-herde.cjs, 1 min): `r.state.creatures` trägt 14 Gruppen, die nächste 33 m (ein Bestäuber im Gras), die übrigen einzeln 119–280 m — keine Gruppe am Ort. Die Bühne hält die Tiere („Tiere gehalten“), nach 6 s Zugehen Abstand 16,2 m unverändert: das Weichen der Herde (tier-herde-3) ist an diesem Ort mit dieser Bühne NICHT zu sehen. Offen: Auge am Messort der Linse von tier-herde-3 mit laufender Welt (`bild --bewegung`), Bilder an den Schöpfer.
