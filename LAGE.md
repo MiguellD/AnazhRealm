@@ -3,6 +3,15 @@
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
 
+### NACHTRAG 05:54 (29.11.) — drei Punkte gebucht (Karte 2: 165), der Deckel „f ≤ 1,1“ gefallen, Bündel 5b/6 im Neulauf
+
+- **Karte 2: 165 von 1 718** (pm 0782bd2c: Akten Radeon am e80f9c5d — groesse#1 p95 33,36 ms · huelle#1 33,94 ms (Wiederholung, vsync-Kante) · leib.ausdruck#1 33,51 ms; `buche-2 --trocken` am Kandidaten: 165, Nachwache GTX 1060 offen). main unverändert 0318bc05.
+- **Lehre (im Gedächtnis konto22):** „f ≤ 1,1“ war mein Deckel — Gesetz `REFERENZ_RUHE_BAND = 1.2`, „f darüber → GRÜN gilt“. Der Preis braucht ein rohes p95 am Gerät OHNE lokalen Macher; referenz-kern-klasse.patch bleibt liegen (Selbsttest ROT, widerlegt).
+- **pm seit dem letzten Nachtrag:** 81a85970 Auge-Schnitt · 0b2a534e Prüfer-Werkzeug Welle 2 (eindeutig · leib-am-leib · reserve) · 0782bd2c Akten. **Kandidaten bereit, NICHT geschoben:** `S/st3/kand-az.txt` (Auge zuerst, OMEN-Diff 75e39814, a5d494b3 auf eaee3cf8 — wartet auf OMENs Beweis-Zeile der platten-Leiter) · `S/st3/kand-5b.txt` (netz#2 + rhythmen#2 + stadt.form#2, 69350f7a auf cfbc6958 — nach der Landung von 5b neu auf die Spitze heben).
+- **Bündel 5b 17e91074:** Versuch 1 = 19 grün · 2 rot (Kampf „kein Biss im Takt“ · Mehrspieler-Wand), Neulauf seit 05:37, Kette bnsw10a8x stempelt `w28-buendel-krone-5b`. **Bündel 6 4956efb6:** 20 grün · 1 rot (Persistenz D: Platte 12,7 kB gegen Soll ≤ 10 kB, `wetterWuensche` 5,7 kB — Kante, Post an wetter-lagen für Kopf 13), Neulauf seit 05:53, Kette b9syyur1p stempelt `w28-buendel-krone-6`.
+- **Kampf-Wurzel (GTX 1050):** die Probe stellt den Wolf fest +z (kampf-proben.cjs:2336), im Luv wittert er nie (koerper-seele.js:1668) → Kopf `kampf-wind` bestellt (Wolf windab als Funktion der Welt + Luv-Gegen-Posten). **Bündel 7 (noch nicht gebaut):** werkbank-abbruch d4841a6f (OMEN: /bild-Abriss 20,9 → 0,1 s, Probe-Tag OK, glatt auf 6) + getreide-feld Kopf 5 9b55dfa7 (GPU-Probe Neulauf 46223118945 nach Stall an der 1050) + tier-herde-2 e3eaba7c (noch nicht am Server).
+- **Lokal zwei Arbeiter:** Prüfer-Straße a336bd08633328971 (Welle 2 am main 0318bc05: gebirge#1 zuerst, dann bedarf#1 · macht.stand#1 · sport.kunst#1 · lebenszyklus#2 · arten#1 · innen#3 · formschatz#1; meldet „BLATT BEREIT“ in `AnazhRealm-zuordnung/e80f/STAND.md`, die Prüfer-Kontexte starte ich) · platten#1-Fach a7dc6999a90e913bb (EIN Schummerer für Spiel- und DEM-Seite, Stand `AnazhRealm-zuordnung/platten1/STAND.md`, Spiel-Baum AnazhRealm-buendel am main).
+
 ### NACHTRAG 05:01 (29.11.) — Auge-Schnitt gesetzt, Bündel 6 geschoben, Preis-Ursache eingekreist
 
 - **Karte 2: 162 von 1 718** · main 0318bc05 (V18.546.468) · pm **81a85970** (Auge-Schnitt OMEN: M.auge mit Deckel + AbortSignal, M.amGrund; Wand gleich 1976 · 420 · fehlt 15 · Fehler 2).
