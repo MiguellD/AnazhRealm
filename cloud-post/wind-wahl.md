@@ -16,7 +16,8 @@ Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am
 ## Gemessen (Kopf, bewölkter Tag)
 - lage: 0 → 30 Wind-Rufe, gedreht 0 → 0,469 m (Rauschen 0) — grün am Nachbau.
 - jagd (48 Jagden, Kitz rastet 45 s, Rudel im Anlauf 45 m): mit ↔ ohne Wind-Wahl 36/48 ↔ 29/48 überleben, 12 ↔ 19 Risse (−37 %), Faktor 1,24 — ROT (Soll ≥ 1,5; ohne überleben schon 60 %, 1,5× verlangt ≤ 4 Risse in 48).
-- Nachbar witterung (#1) grün; jagdkreis · rudel · furcht · herde: Lauf folgt.
+- Nachbarn grün: witterung (#1), jagdkreis (rudel 11/55 = main), rudel, furcht, herde.
+- Auf main 6a96e908 gehoben: check:statik ganz grün (553 s), format · lint · stamm:lint · fachwerk · daten grün; Linse kreatur-takt --selftest Teil 1/3 grün 997 s, 2/3 und 3/3 laufen.
 
 ## Offen
 - `karte2.erleben.kopplung.wahrnehmung#2` · ROT · Überleben-Faktor 1,24 (Soll ≥ 1,5) — Probe `windwahl` Teil jagd.
