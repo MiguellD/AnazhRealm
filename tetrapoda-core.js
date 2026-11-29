@@ -3003,11 +3003,19 @@
         // SCHWARM IM STEHENDEN WASSER (stamm `_fischZelle`): eine Zelle trägt ihn mit anteil × Biomasse ÷ Biomasse der
         // Auftriebs-Provinz (der volle Schwarm), je Stand schwarmGlieder Fische.
         netz: Object.freeze({
-            provinzen: Object.freeze([Object.freeze([50, 5, 0.1]), Object.freeze([100, 3, 0.15]), Object.freeze([300, 1.5, 0.2])]),
+            provinzen: Object.freeze([Object.freeze([50, 5, 0.1, 2]), Object.freeze([100, 3, 0.15, 10]), Object.freeze([300, 1.5, 0.2, 50])]),
             nassJeC: 10,
             pb: 1,
             schwarmGlieder: Object.freeze([4, 8]),
         }),
+        // DAS GRÖSSENSPEKTRUM (karte2.leben.wasser.netz#4, fischSpektrum): die vierte Spalte der Provinzen ist der Durchmesser der
+        // Zelle, die die Produktion trägt — 2 µm im offenen Ozean (Picoplankton, Chisholm 1992), 10 µm an der Küste, 50 µm im Auftrieb
+        // (Diatomeen-Ketten, Malone 1980; Rythers Grund für die kurze Kette); die Zelle mit der Dichte 1 g/cm³. Der Schwarmfisch
+        // fischG 15 g (Sardelle bis Hering, 12–20 g), der Wal walG 3·10⁷ g (Buckelwal 30 t, die schwerste Klasse); P/B ∝ m^−0,25
+        // (Banse & Mosher 1980, Ecol. Monogr. 50:355; Brown et al. 2004). Das Spektrum folgt daraus — Sheldon et al. 1972 (Limnol.
+        // Oceanogr. 17:327): je logarithmischer Klasse etwa gleiche Biomasse, das normalisierte Spektrum fällt mit −1; die Theorie
+        // log TE ÷ log PPMR − 0,75 (Jennings & Mackinson 2003, Ecol. Lett. 6:971).
+        spektrum: Object.freeze({ fischG: 15, walG: 3e7, pbExp: -0.25, dichte: 1 }),
         // DIE ZÜGE DES JAHRS (karte2.leben.wasser.rhythmen#3): Funktionen der Jahreszeit und des Planeten (fischZug), gelesen über das
         // Temperatur-Feld des Wassers (gelaende-core `temperaturFeld` mit der Trägheit des Wasserkörpers, `wasserKoerper`).
         // DER LACHS (anadrom, Quinn 2005 „The Behavior and Ecology of Pacific Salmon and Trout“): er steigt zum Laichen flussauf, wenn
@@ -3059,31 +3067,53 @@
     // DAS NETZ AN EINEM ORT (FISCH_GESETZ.netz, Ryther 1969): pp = die Primärproduktion der Säule (gC m⁻² a⁻¹, gelaende-core
     // `planktonJahr` .pp) → { stufen, transfer, fischC (gC m⁻² a⁻¹, die Produktion des Schwarms), schwarmG und raeuberG (g Frisch-
     // gewicht m⁻², Biomasse), voll (0..1: der Schwarm gegen die Auftriebs-Provinz) }. Ohne Produktion (0, null) trägt der Ort keinen.
+    // DIE PROVINZ DER PRODUKTION (Ryther 1969): je Spalte der Provinz-Zeile [PP, Stufen, Transfer, Zelle µm] ihr Wert bei pp —
+    // zwischen zwei Provinzen über ln PP, jenseits gehalten. Der EINE Leser der Provinzen (fischNetz, fischSpektrum).
+    function netzProvinz(pp, P, j) {
+        var n = P.length;
+        if (pp <= P[0][0]) return P[0][j];
+        if (pp >= P[n - 1][0]) return P[n - 1][j];
+        for (var i = 1; i < n; i++)
+            if (pp <= P[i][0]) {
+                var w = Math.log(pp / P[i - 1][0]) / Math.log(P[i][0] / P[i - 1][0]);
+                return j === 3 ? Math.exp(Math.log(P[i - 1][3]) * (1 - w) + Math.log(P[i][3]) * w) : P[i - 1][j] + w * (P[i][j] - P[i - 1][j]);
+            }
+        return P[n - 1][j];
+    }
     function fischNetz(pp, F) {
         var N = F.netz,
             P = N.provinzen,
-            n = P.length;
-        var top = P[n - 1],
+            top = P[P.length - 1],
             vollG = (top[0] * Math.pow(top[2], top[1]) * N.nassJeC) / N.pb;
         if (!(pp > 0)) return { stufen: null, transfer: null, fischC: 0, schwarmG: 0, raeuberG: 0, voll: 0 };
-        var st, tr;
-        if (pp <= P[0][0]) {
-            st = P[0][1];
-            tr = P[0][2];
-        } else if (pp >= top[0]) {
-            st = top[1];
-            tr = top[2];
-        } else
-            for (var i = 1; i < n; i++)
-                if (pp <= P[i][0]) {
-                    var w = Math.log(pp / P[i - 1][0]) / Math.log(P[i][0] / P[i - 1][0]);
-                    st = P[i - 1][1] + w * (P[i][1] - P[i - 1][1]);
-                    tr = P[i - 1][2] + w * (P[i][2] - P[i - 1][2]);
-                    break;
-                }
+        var st = netzProvinz(pp, P, 1),
+            tr = netzProvinz(pp, P, 2);
         var fischC = pp * Math.pow(tr, st),
             schwarmG = (fischC * N.nassJeC) / N.pb;
         return { stufen: st, transfer: tr, fischC: fischC, schwarmG: schwarmG, raeuberG: schwarmG * tr, voll: Math.min(1, schwarmG / vollG) };
+    }
+    // DAS GRÖSSENSPEKTRUM AN EINEM ORT (FISCH_GESETZ.spektrum, karte2.leben.wasser.netz#4): pp und phytoC (gelaende-core
+    // `planktonJahr` .pp, .phytoC) → { klassen: [[Masse g, Biomasse g Frischgewicht m⁻²], …] vom Produzenten bis zum Wal, ppmr (das
+    // Räuber-Beute-Massenverhältnis je Stufe), zelleUm }. Die Klasse 0 ist der Bestand des Phytoplanktons (phytoC × nassJeC, aus
+    // dem Chlorophyll-Feld); jede Stufe k darüber trägt die Produktion pp · Transferᵏ, ihre Biomasse die Produktion ÷ P/B(m), P/B des
+    // Schwarms pb an seiner Masse und ∝ m^pbExp (Banse & Mosher 1980; Brown et al. 2004) — an der Stufe des Schwarms ist sie schwarmG.
+    // Die Masse je Stufe wächst um ppmr = (fischG ÷ Zelle)^(1/Stufen): kleine Zellen im offenen Ozean, lange Ketten im Auftrieb
+    // (Ryther 1969), bis zur Klasse des Wals. Ohne Produktion trägt der Ort kein Spektrum (null).
+    function fischSpektrum(pp, phytoC, F) {
+        var N = F.netz,
+            S = F.spektrum;
+        if (!(pp > 0) || !(phytoC > 0)) return null;
+        var st = netzProvinz(pp, N.provinzen, 1),
+            tr = netzProvinz(pp, N.provinzen, 2),
+            d = netzProvinz(pp, N.provinzen, 3) * 1e-4;
+        var m0 = (Math.PI / 6) * d * d * d * S.dichte,
+            ppmr = Math.pow(S.fischG / m0, 1 / st),
+            klassen = [[m0, phytoC * N.nassJeC]];
+        for (var k = 1; m0 * Math.pow(ppmr, k - 0.5) <= S.walG; k++) {
+            var m = m0 * Math.pow(ppmr, k);
+            klassen.push([m, (pp * Math.pow(tr, k) * N.nassJeC) / (N.pb * Math.pow(m / S.fischG, S.pbExp))]);
+        }
+        return { klassen: klassen, ppmr: ppmr, zelleUm: d * 1e4 };
     }
     // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
     // (st null ohne Tempo — der stehende Fisch schlägt nicht).
@@ -6142,6 +6172,7 @@
         FISCH_GESETZ: FISCH_GESETZ,
         fischStand: fischStand,
         fischNetz: fischNetz,
+        fischSpektrum: fischSpektrum,
         fischZug: fischZug,
         fischSchritt: fischSchritt,
         fischFlucht: fischFlucht,

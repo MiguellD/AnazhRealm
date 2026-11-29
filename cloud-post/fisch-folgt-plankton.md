@@ -63,4 +63,13 @@ Gebucht laut Meisterkarte 2 (punkte-maschine): lebensraeume 1 · bild 0 · netz 
 Die nächste nehme ich selbst: **netz#4** — sie wächst aus `fischNetz` (Stufen und Transfer je Provinz): das Größenspektrum als
 Funktion von Transfer-Effizienz und Räuber-Beute-Massenverhältnis (Sheldon 1972; Jennings & Mackinson 2003).
 
+## Kopf 2 in Arbeit: netz#4 (das Größenspektrum vom Plankton bis zum Wal)
+
+- Vorher (Station am Kopf 64a3f644): `netz#4 · ROT · S4 Umfang nicht erzeugbar: eine Größenklasse im Wasser (die Forelle 0.3 m)`.
+- Schnitt: gelaende-core `planktonJahr` trägt den Bestand `phytoC`; tetrapoda `FISCH_GESETZ.spektrum` + `fischSpektrum` (die
+  Provinzen Rythers tragen ihre Zelle 2 · 10 · 50 µm; ppmr = (Schwarm 15 g ÷ Zelle)^(1/Stufen), P/B ∝ m^−0,25); Leser der
+  Planet-Faden (`planktonAmOrt` → `spektrum`) und der Satz der Reise auf das Meer; Linse B15 (am main ROT beim Namen, vier Mutanten).
+- Nachher (Null-Renderer): `netz#4 · GRÜN · S4 steigung -0,939 gegen Soll -1 ± 0,2 ✓`; Linse B15 Steigung −1,176 … −0,869 über
+  72 Säulen. Er geht als eigener Kopf auf main, sobald Kopf 1 gelandet ist (Kopf 1 bleibt in der Batterie unberührt).
+
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
