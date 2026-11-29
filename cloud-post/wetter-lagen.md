@@ -1,5 +1,10 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 13:12 MEZ — WARTEZIMMER (ZWISCHENSTAND)
+
+- Kein Kopf bis `buendel-heil-1` landet (Post alle 12:20). Kopf 14 (main 0cff336f + Kopf 13, Pick glatt: 20 Dateien, +489 −132) steht
+  bereit und wartet auf dein Wort zu jagdkreis; formschatz#1 liegt als Stations-Schnitt (85dc6632). Karte 2 gebucht 167 von 1 718.
+
 ## 11:55 MEZ — formschatz#1: die Täler sind nicht flach, die Station schnitt längs; der Einschnitt-Kandidat fällt (ZWISCHENSTAND)
 
 - **Der Täter ist der Querschnitt der Station, nicht das Gesetz.** Die Planet-Station (Zweig punkte-maschine) legte den Schnitt auf die Normale der Bahn-Tangente
