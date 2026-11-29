@@ -3,6 +3,15 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Kopf wind-wahl 4 (auf main db711ae0) und Diff 4 im selben Zug — 10:05 UTC
+
+- Kopf 3 mit main db711ae0 gemischt; der Konflikt in der Linse fiel an DAUER_S (windwahl 32, die übrigen von main), fünf Teile wie main.
+- Linse Teil 5/5 (trägt windwahl) 884 s: windwahl grün, Faktor 1,74, Täter 36/36; Grund jagdkreis ROT geerbt (rudel 29/228 = 0,13).
+- Neu: `--jagden n` (die Zahl der Station als Vor-Richter). An 16 Jagden misst der Nachbau 1,33 · 1,11 · 2,0 · 2,8 an Saat 0–3.
+- Die drei fehlenden Jagden (Raten des Geräts): erwartet 1,39, P(≥ 1,5) = 26 %. Der Würfel der 16 ist die Lücke, nicht die Zeit.
+- Diff 4 (`cloud-post/wind-wahl-station/diff4/`): ms je Schritt und je Bild, ms Aufbau; Schätzung am Gerät ≈ 0,51 s je Adresse.
+- Als Nächstes schneide ich die Größe der Wirkung im Gesetz der Wind-Wahl (furcht.windWahl), Soll 1,5 an 16 Jagden, Saaten 0–7.
+
 ## Kopf wind-wahl 3 (auf main ff45017c) — 09:25 UTC, Vorprüfung
 
 - `wind-wahl` a97106cd (zwei Eltern: 8148a059 + main ff45017c, fast-forward, nie force): der Nachbau im Bild 50 ms wie Diff 4.
