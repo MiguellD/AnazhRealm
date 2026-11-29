@@ -123,7 +123,7 @@ Die lokalen Rötungen licht S0 und tag „3601 Takte“ sind an der GPU grün: d
 | gate:stand-takt DRUCK-SOLL Staub (Soll ≤ 4 507) | 8 666 Einheiten, `_bodenFlaeche` 6 144 Rufe an 384 Ballen | 4 058, GRÜN | `_bodenSichtAt` (stamm/gelaende-boden.js): je Ecke EIN Gang über die Karten, `_bodenFlaeche` legt die Fläche jeder Karte in `E4[q][Ecke]` — vier Rufe je Zelle wie vor Kopf 2, derselbe Leser |
 | gate:wasser-leben G LEER (CI voll 14/18 am Kopf 2, Job 140851393174: eigenes Rot, keine Frist) | Graben 1 m: 0 Büschel neben dem Hieb (main 3) | 3 · Graben 3 m 81; die ganze Wand lokal nur K10 LEER, am main e80f9c5d in derselben Werkbank gleich rot | scripts/lib/wasser-linse.cjs `wasserGraben`: die Nah-Wiese wählt ihre Kacheln im Fächer des Blicks, die Probe erbte die Gier der Ankunft (Kopf 2: der Blick auf die Landmarke) — der Spieler blickt jetzt ins Land, wo die Wiese wächst (zum Wasser 0, stromauf 0, stromab 3, ins Land 3 · 81); jede Kachel trug an Kopf und main dieselben Büschel |
 
-| gate:koerper-stand K6 Rand-Streifen an der Ankunft 184,-34 (streaming-abhängig) | Kopf-2-Ausschluss: 5 von 792 in ~7 von 10 Läufen (224/43,75–44,05, 57 cm) | offen — reines Maximum 6 von 792 in 4 von 6 (216/43,35–44,05, 0,47 m); Eigner hält 1–3 in 4 von 6 | die Karten sind an jeder Ecke = ihr Netz; die Netze klaffen im Eck-Quadrat [216, 216,9] × [43,2, 44,1] zwischen (4,0) L0 und (4,1) L1 — die Wurzel ist der Netz-Saum (gelaende-core `bodenMorph`), kein Leser heilt sie |
+| gate:koerper-stand K6 Rand-Streifen + K6b Stufen-Naht an der Ankunft 184,-34 | Kopf 3: K6 5–6 von 792 in 4–7 von 10 Läufen · K6b 29 null (CI) | K6 0 von 792 · K6b 0 null in 6 von 6 (Probe-Baum) und 3 von 3 (Kopf-Baum) | scripts/diag-koerper-stand.cjs vor K6: der Spieler steht wieder an der Mitte, `__weltStehtNach(takt)` — K4/K5 setzten den Leib an Hang und Ebene, das Auge (`_lodAuge`, die Kamera) sprang mit, K6 maß ohne Einschwingen den Übergang: die Stufen-Gewichte folgen dem Auge im selben Takt (`_stufeAugeTakt`, stamm/gelaende-chunks.js:2947), die Stufe der Chunks erst dem Streaming — Reihe 0 noch L0 neben L1, beide mit f = 1 (Abstand 112,5 > L1 bis 100) — der Saum klafft 0,54 m. Grüne Läufe trugen dort schon L1. Der Leser ist unverändert |
 
 Am Baum des Kopfs 3 (auf 6a96e908, lokal, je allein): check:statik GRÜN 559 s · gate:stand-takt GRÜN 237 s · gate:wasser-leben 399 s
 nur K10 LEER (am main in derselben Werkbank gleich rot) · Kreatur-Linse 1/3 GRÜN 1 024 s · 2/3 GRÜN 910 s · 3/3 1 011 s im Grund
@@ -135,8 +135,8 @@ GPU-Probe Kopf 3 (fde31ae7, Lauf 46209448003, omen-gtx1060, 01:05–01:17 UTC): 
 | Glied | CI am Kopf 3 | lokal am selben Baum (allein) | Lesart |
 |---|---|---|---|
 | voll 1/18 gate:mp-sync | (f) Peers · Reload: pegel VERSCHIEDEN, 24 von 738 Zahlen | GRÜN 289 s (pegel gleich) | Wackler der Wolke; am Kopf 2 in der CI grün |
-| voll 17/18 Regler wirkt Teil 1 | SELBST-TEST Leser: heil 110 (das Ohr, klang `space`) | GRÜN 250 s (heil 111) | Wackler der Wolke; der Kopf berührt keinen Klang |
-| voll 13/18 gate:koerper-stand | K6 Rand-Streifen 5 von 792 (57,1 cm bei 224/44,05, L1,L1,L0,L0) · K6b Stufen-Naht 29 null (192,8/−171,85, Stufen 1122) | K6 rot in 4–7 von 10 Läufen | ECHT, streaming-abhängig: der Leser ist wertgleich zu Kopf 2 (Code-Diff nur der eine Gang `E4`), am Kopf 2 fiel derselbe Stand grün. Die Wurzel ist der Netz-Saum (unten, Ehrlich offen) |
+| voll 17/18 Regler wirkt Teil 1 | SELBST-TEST Leser: heil 110 (das Ohr, klang `space`) | GRÜN 250 s (heil 111) | Gegenbeweis (29.11.): derselbe Baum lokal heil 111 in 250 s; `git diff --name-only 6a96e908 HEAD` trifft keine Datei mit klang · audio · ohr · regler — die Ohr-Kette (`leserMessen`, scripts/diag-regler-wirkt.cjs:291, OfflineAudioContext) liest nichts, was der Kopf ändert. Kein eigenes ROT |
+| voll 13/18 gate:koerper-stand | K6 Rand-Streifen 5 von 792 (57,1 cm bei 224/44,05, L1,L1,L0,L0) · K6b Stufen-Naht 29 null (192,8/−171,85, Stufen 1122) | K6 rot in 4–7 von 10 Läufen | ECHT, streaming-abhängig, Wurzel gemessen: die Linse maß K6/K6b im Übergang nach dem Sprung des Auges (Zeile oben); geheilt am Einschwingen vor K6 — der Übergang selbst steht unten, Ehrlich offen |
 
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
@@ -166,14 +166,12 @@ Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald
   „S0 Himmel … 1.16e-7 / 1.07e-7“ (68 s main, 76 s Kopf) · gate:tag-achse:echt „DIE WELT STEHT NICHT nach 3601 Takten“ (637 / 585 s) ·
   koerper-stand K7 Aufbau 415/33, blind wiese/ring, K8 streu wiese p95 3,3 cm (447 / 582 s). gate:weltbild-frost:echt startet hier
   nur unter xvfb und stand 27 min an der ersten Zeile — abgebrochen (eigene PID); Richter ist die GPU-Probe.
-- K6 an der Ankunft 184,-34 (streaming-abhängig, lokal rot in 4–7 von 10 Läufen, CI am Kopf 2 grün): die Karten sind an jeder Ecke =
-  ihr Netz (gemessen je Netz und Ecke), die NETZE klaffen. Im Eck-Quadrat [216, 216,45] × [43,65, 44,1] überdecken sich (4,0) L0 und
-  (4,1) L1 mit 0,54 m Höhen-Abstand (L1 82,073, L0 81,529 an 216/44,1); die Netze der Spalte 5 zeichnen dort nicht. Der Rand-Morph
-  (gelaende-core.js `bodenMorph` :5835 `closestPtTri`, :5973 „ein näheres Face gewann“) zieht jeden Rand-Vertex auf den nächsten Punkt
-  IM RAUM der groben Seite — auf geschichtetem Boden (Höhle 48–57 m unter dem Boden 81–83 m) springen Ziele um bis 2,7 m in x und
-  2,5 m in y, die getroffenen Dreiecke sind 2–6 m breit (L0-Schritt 0,45). Zweite Stelle 152/0,05: nur ein 1,8-m-Dreieck des L0 zeichnet,
-  die Ecke daneben trägt die Höhlen-Schicht 73,47. Kein Leser heilt das; der Schnitt ist der Morph im Kern (das Ziel auf der Fläche
-  DERSELBEN Schicht), mit gate:chunk-seam und der GPU als Richter — nicht in diesem Kopf.
+- Der Übergang nach einem Sprung des Auges (Teleport, Ankunft): `_stufeGewicht` (stamm/gelaende-boden.js:3083) und sein Shader-Zwilling
+  des Geomorphs (stamm/stoff-material.js:2336, `stufeAuge`) messen am Auge DIESES Takts, die Stufe eines Chunks gilt seit seinem Bau. Bis das
+  Streaming die Stufen nachzieht, steht ein L0 im L2-Gebiet neben L1, beide voll gemorpht (L0 → L1-Form, L1 → L2-Form): 0,54 m Saum an
+  216/44,1 (Ankunft 184,-34, Auge 198/−68,5). Gemessen nur im Takt NACH dem Sprung; nach `__weltStehtNach` 0 von 792 in 9 Läufen. Der
+  Schnitt wäre ein Stufen-Gewicht, das der Stufe des Chunks folgt (CDLOD: Wahl und Morph am selben Auge) — im Kern, mit gate:chunk-seam
+  und der GPU als Richter; nicht in diesem Kopf. Der früher hier genannte Rand-Morph (`bodenMorph` :5835/:5973) ist an diesem Saum NICHT der Täter.
 - Die Gesamt-Arbeit im Faden: p95 4 061 ms Wald-Faden je Ankunft (die Spirale × Wald, phyto-core `landmarkeAnkunft`:4521, voxel-worker
   `ankunftRechnen`:1780); die 7 Saaten ohne Marke kosten zusammen ~30,7 s Faden-Zeit, ehe „keine“ steht.
 - Die Aufzählung der Marken im Haupt-Faden ~45 ms je Ankunft (`_landmarkenDesChunks` stamm/vegetation-baum.js:2642, je Zelle

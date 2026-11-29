@@ -768,6 +768,16 @@ async function proben(mitWiese) {
     // Boden 0,7 m hangab, 10–60 cm): ein stehender Wolf, Blick hangauf, Sohlen und Leib gegen die GEZEICHNETEN Dreiecke (ein
     // Strahl lotrecht auf das Mesh des Eigners und seiner unteren Nachbarn — nie durch den Leser, den der Schnitt heilt) ──
     {
+        // K6 liest die Nah-Zone um die Mitte: der Spieler steht wieder an der Mitte, die Welt steht (das EINE Einschwingen) —
+        // K4/K5 setzten den Leib an den Hang und die ebene Stelle, das Auge sprang mit; ohne Einschwingen maß K6 den Übergang
+        // (die Stufen-Gewichte folgen dem Auge sofort, die Stufe der Chunks erst dem Streaming: Reihe 0 noch L0 neben L1, beide
+        // voll gemorpht — ein Sprung von 0,54 m im Saum)
+        const vel = s.playerVel;
+        s.playerVel = savedVel;
+        pm.position.set(mitte.x, r._voxelSurfaceY(mitte.x, mitte.z) + 2, mitte.z);
+        savedVel.setValue(0, 0, 0);
+        await __weltStehtNach(takt);
+        s.playerVel = vel;
         const G = window.__gezeichnet;
         const gezeichnet = (x, z) => G(r, x, z);
         const cx0 = Math.floor(mitte.x / span);
