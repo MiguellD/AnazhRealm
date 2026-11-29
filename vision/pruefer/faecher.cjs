@@ -132,8 +132,41 @@ function formschatzGesetz() {
     let profil = fang("async (r, T, a, mit) => {", "\n                const zahl = (aus, f)", p0).trim().replace(/;$/, "");
     const alt = "y: R3(h0) };";
     if (!profil.includes(alt)) throw new Error("Gesetz fehlt: PROFIL_AN gibt „" + alt + "“ nicht mehr zurück");
-    profil = profil.replace(alt, () => "y: R3(h0), fx: q.fx, fz: q.fz, ly: R3(K.hoehe(L, q.x - q.fx * 60, q.z - q.fz * 60, true)) };");
+    // dazu der QUERSCHNITT selbst (die Normale nx/nz und die Abstände des Gesetzes, je Seite die Höhe über der Sohle h0): aus ihm stellt
+    // QUER die Pose — kein zweiter Gradient
+    if (!/const nx = -q\.fz, nz = q\.fx, h0 = /.test(profil) || !/for \(const d of mit\.abstaende\)/.test(profil)) throw new Error("Gesetz fehlt: PROFIL_AN trägt die Normale nx/nz oder die Abstände des Querschnitts nicht mehr");
+    profil = profil.replace(alt, () => "y: R3(h0), fx: q.fx, fz: q.fz, nx, nz, prof: mit.abstaende.map((d) => [d, R3(K.hoehe(L, q.x + nx * d, q.z + nz * d, true) - h0), R3(K.hoehe(L, q.x - nx * d, q.z - nz * d, true) - h0)]) };");
     return { profil, punkt: fang("const lagePunkt = (k) =>", "\n", a), orte: fang("for (let k0 = 0; orte.length < 50 && k0 < 2000;", "\n", a) };
+}
+// DIE POSE AM QUERSCHNITT (29.11., formschatz#1 am 0318bc05: „Ego 8 m über der Sohle, Blick talauf“ zeigte in 4 von 4 Bildern eine flache
+// Aue ohne Flanke, V-Tal und Trog gleich): das Ego steht auf der höheren Flanke QUER zur Talachse (die Normale des Gesetzes), dort, wo
+// ihr Hang die Höhe F × Rand erreicht (Rand = die niedrigere der beiden Randhöhen des Querschnitts, das Tal trägt beide Flanken bis
+// dorthin), Augenhöhe 1,7 m; der Blick geht über die Sohle auf die Gegenflanke an derselben Höhe, gesenkt auf F/2 — im Rahmen stehen
+// der eigene Hang, die Sohle und die Gegenflanke bis zum Rand. Kein Meter-Wert: Höhe und Abstand kommen aus dem Querschnitt.
+// Die Klasse lebt im Querprofil (Svensson 1959: y = a·x^b, Trog Lapporten b 2,05–2,18; Amerson et al. 2007: fluvial 1,28, glazial 1,54
+// im Mittel) — darum steht der Rahmen quer zur Achse, nie talauf
+const QUER_F = 0.5;
+function QUER(w, F) {
+    const P = (w.prof || []).filter((p) => Number.isFinite(p[1]) && Number.isFinite(p[2]));
+    if (P.length < 2 || !Number.isFinite(w.nx) || !Number.isFinite(w.nz)) return null;
+    const rand = (j) => Math.max(...P.map((p) => p[j]));
+    const s = rand(1) >= rand(2) ? 1 : 2, o = 3 - s, H = Math.min(rand(1), rand(2));
+    if (!(H > 0)) return null;
+    const an = (j, z) => {
+        let a = [0, 0];
+        for (const p of P) {
+            if (p[j] >= z) return a[0] + ((z - a[1]) / (p[j] - a[1] || 1)) * (p[0] - a[0]);
+            a = [p[0], p[j]];
+        }
+        return null;
+    };
+    const dE = an(s, F * H), dO = an(o, F * H);
+    if (!(dE > 0) || !(dO > 0)) return null;
+    const sg = s === 1 ? 1 : -1, r2 = (v) => +v.toFixed(2);
+    return {
+        rand: r2(H), dE: r2(dE), dO: r2(dO), neigung: r2((Math.atan((F * H) / dE) * 180) / Math.PI),
+        pose: { px: r2(w.x + sg * w.nx * dE), py: r2(w.y + F * H + 1.7), pz: r2(w.z + sg * w.nz * dE), lx: r2(w.x - sg * w.nx * dO), ly: r2(w.y + (F * H) / 2), lz: r2(w.z - sg * w.nz * dO) },
+    };
 }
 
 // DAS BODEN-GESETZ DER STATION (k2-planet.js, Leiter planet.relief.boden S1, im Rumpf der Planet-Probe, kein `seite`-Export): am
@@ -410,8 +443,12 @@ const SPROSSEN = {
     "mensch.sport.kunst#1": {
         ort: "stadt-voll",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-mensch-sport.js:1134",
-        faecher: "jeder Bewohner der vollen Stadt im Akt einer Kunst um 10 Uhr draußen (Werk, Jagd, Fischfang, Zweikampf, Brett), 3 m vor ihm in seiner Blickrichtung, Augenhöhe 1,6 m, Blick auf 1,5 m, Klassen im Wechsel mit Reserve (bis 2 × je Posen je Klasse, höchstens je tragende Bilder je Klasse), 10 Uhr",
-        ordner: "mensch.sport.kunst.1-b2",
+        faecher: "jeder Bewohner der vollen Stadt im Akt einer Kunst um 10 Uhr draußen (Werk, Jagd, Fischfang, Zweikampf, Brett), 3 m vor ihm in seiner Blickrichtung, Augenhöhe 1,6 m, Blick auf 1,5 m, Klassen im Wechsel mit Reserve (bis 2 × je Posen je Klasse, höchstens je tragende Bilder je Klasse), 10 Uhr, je Pose eine Folge von 5 Bildern an derselben Kamera, 0,4 s Spiel dazwischen",
+        ordner: "mensch.sport.kunst.1-b3",
+        // die Station trennt Meister und Anfänger nur in der BEWEGUNG (k2-mensch-sport.js:1125: Züge, Streuung des Ausschlags,
+        // Teilbewegungen, Hüfte) — das Standbild trug sie nicht (29.11. am 0318bc05: 23 von 44, Schlagseite „Anfänger“ 35 von 44):
+        // je Pose eine Folge von 5 Bildern an derselben Kamera, 0,4 s Spiel zwischen je zweien (2 s, ein Zug der Kunst)
+        folge: { n: 5, ms: 400 },
         uhren: [10 / 24],
         frage: "Ist der Mensch in der Bildmitte ein Meister oder ein Anfänger seiner Kunst?",
         je: 22,
@@ -490,7 +527,8 @@ const SPROSSEN = {
     "planet.relief.formschatz#1": {
         ort: "wiese",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-planet.js:2686",
-        faecher: "20 Land-Saaten × 3 Stellen des größten Laufs (k2-planet.js:2691), Ego 8 m über der Sohle, Blick 60 m talauf, je Saat eine Reise",
+        faecher: "20 Land-Saaten × 3 Stellen des größten Laufs (k2-planet.js:2691), Ego auf der höheren Flanke quer zur Talachse in 0,5 × Randhöhe des Querschnitts, Augenhöhe 1,7 m, Blick über die Sohle auf die Gegenflanke (QUER), je Saat eine Reise",
+        ordner: "planet.relief.formschatz.1-b2",
         frage: "Welche Talform zeigt das Bild?",
         mehr: {},
         wahl: 0,
@@ -500,11 +538,11 @@ const SPROSSEN = {
             return (
                 SAAT +
                 "const samen = r._planetSamen(); await r._fadenQuelle();" + G.punkt + "const orte = [];" + G.orte +
-                "const punkte = orte.slice(0, 20).map((o) => [o.breite, o.laenge]), PROFIL_AN = " + G.profil + ", mit = { punkte, abstaende: [20, 40, 80, 160, 320, 640, 1280] }, posen = [], je = {}; let ohne = 0;" +
+                "const punkte = orte.slice(0, 20).map((o) => [o.breite, o.laenge]), PROFIL_AN = " + G.profil + ", QUER = " + QUER + ", mit = { punkte, abstaende: [20, 40, 80, 160, 320, 640, 1280] }, posen = [], je = {}; let ohne = 0, ohneFlanke = 0;" +
                 "for (let s = 0; s < punkte.length; s++) for (const ort of [0.25, 0.5, 0.75]) { let w = null; try { w = await PROFIL_AN(r, T, { saat: s, ort }, mit); } catch (e) { w = null; } if (!w || !w.klasse) { ohne++; continue; }" +
-                " const fl = Math.hypot(w.fx, w.fz) || 1, ux = -w.fx / fl, uz = -w.fz / fl, k = w.klasse === 'vtal' ? 'V-Tal' : 'Trogtal'; je[k] = (je[k] || 0) + 1;" +
-                " posen.push({ klasse: k, reise: 'reise ' + punkte[s][0] + ' ' + punkte[s][1], pose: { px: w.x, py: +(w.y + 8).toFixed(2), pz: w.z, lx: +(w.x + ux * 60).toFixed(2), ly: +((Number.isFinite(w.ly) ? w.ly : w.y) + 2).toFixed(2), lz: +(w.z + uz * 60).toFixed(2) }, wort: 'Saat ' + s + ' (' + punkte[s].join(' ') + ') Stelle ' + ort + ': b ' + w.b + ', Aue ' + w.aue + ' m, Ego 8 m über der Sohle, Blick talauf' }); }" +
-                "return { saat, posen, lage: punkte.length + ' Land-Saaten, ' + posen.length + ' Querschnitte (' + JSON.stringify(je) + '), ohne Lauf oder Profil ' + ohne };"
+                " const q = QUER(w, " + QUER_F + "); if (!q) { ohneFlanke++; continue; } const k = w.klasse === 'vtal' ? 'V-Tal' : 'Trogtal'; je[k] = (je[k] || 0) + 1;" +
+                " posen.push({ klasse: k, reise: 'reise ' + punkte[s][0] + ' ' + punkte[s][1], pose: q.pose, quer: { b: w.b, rand: q.rand, dE: q.dE, dO: q.dO, neigung: q.neigung }, wort: 'Saat ' + s + ' (' + punkte[s].join(' ') + ') Stelle ' + ort + ': b ' + w.b + ', Aue ' + w.aue + ' m, Rand ' + q.rand + ' m, Ego auf der Flanke quer zur Achse ' + q.dE + ' m von der Sohle in ' + " + QUER_F + " + ' × Randhöhe (Hang ' + q.neigung + '°), Blick auf die Gegenflanke ' + q.dO + ' m' }); }" +
+                "return { saat, posen, lage: punkte.length + ' Land-Saaten, ' + posen.length + ' Querschnitte mit Flanke (' + JSON.stringify(je) + '), ohne Lauf oder Profil ' + ohne + ', ohne Flanke ' + ohneFlanke };"
             );
         },
     },
@@ -658,6 +696,8 @@ function pngMass(b) {
     return { breite: b.readUInt32BE(16), zeilen: b.readUInt32BE(20) };
 }
 const ordner = (s) => String(s).replace("#", ".");
+// der Takt zwischen zwei Bildern einer Folge: die Welt läuft ms Millisekunden im Loop des Spiels (`__loop`, scripts/werkbank.cjs:888), dann ruht sie
+const FOLGE_TAKT = (ms) => "__loop(true); try { await new Promise((ok) => setTimeout(ok, " + Math.round(+ms) + ")); } finally { __loop(false); } return true;";
 const nr = (i) => String(i + 1).padStart(2, "0");
 const sha256 = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
@@ -787,7 +827,7 @@ async function schiesse() {
             const s = stand();
             if (s.traegt >= max) break;
             if (s.A[i] || s.fest.has(P.basis) || voll(D, s.A, P)) continue;
-            if (Date.now() + 35000 > frist) {
+            if (Date.now() + 35000 * (D.folge ? D.folge.n : 1) > frist) {
                 frei = false;
                 break;
             }
@@ -847,7 +887,23 @@ async function schiesse() {
                     throw new Error(id + " Bild " + nr(i) + ": " + (m ? m.zeilen : 0) + " Zeilen < " + ZEILEN);
                 }
                 Object.assign(akte, { breite: m.breite, zeilen: m.zeilen, sha256: sha256(b), traegt: motiv(abnahme, P) });
-                if (!akte.traegt) fs.renameSync(datei, path.join(hier, "nicht", nr(i) + ".png"));
+                // DIE FOLGE (D.folge { n, ms }): trägt das erste Bild, schießt der Fächer an DERSELBEN Kamera n − 1 weitere, zwischen je
+                // zweien läuft die Welt ms Millisekunden (`__loop`, der Takt des Spiels) — das Blatt zeigt den Zug, nie ein Standbild
+                if (akte.traegt && D.folge) {
+                    akte.folge = [{ datei: path.basename(datei), sha256: akte.sha256 }];
+                    for (let k = 1; k < D.folge.n && akte.traegt; k++) {
+                        await evalSeite(port, FOLGE_TAKT(D.folge.ms), D.folge.ms + 30000);
+                        const dk = datei.replace(/\.png$/, "-" + (k + 1) + ".png"), rk = dk.replace(/\.png$/, "-rot.png");
+                        const ak = await ruf(port, "/bild", Object.assign({ datei: dk, w: 1280, h: 720 }, P.pose, P.mehr, D.wahl != null ? { wahl: D.wahl } : {}), 90000).catch((e) => ({ verbindung: e.message }));
+                        if (ak && ak.verbindung) throw new Error(id + " Bild " + nr(i) + " Folge " + (k + 1) + ": die Werkbank antwortet nicht (" + ak.verbindung + ")");
+                        const fk = [ak && ak.datei, dk, rk].find((f) => f && fs.existsSync(f)), bk = fk ? fs.readFileSync(fk) : null, mk = bk && pngMass(bk);
+                        if (fk && fk !== dk) fs.renameSync(fk, dk);
+                        const ok = !!mk && mk.zeilen >= ZEILEN && motiv(String(ak.abnahme || ak.fehler || "").slice(0, 300), P);
+                        if (bk) akte.folge.push({ datei: path.basename(dk), sha256: sha256(bk), abnahme: String(ak.abnahme || ak.fehler || "").slice(0, 200) });
+                        if (!ok) Object.assign(akte, { traegt: false, fehler: "Folge " + (k + 1) + " von " + D.folge.n + " trägt das Motiv nicht" });
+                    }
+                }
+                if (!akte.traegt) for (const f of [path.basename(datei)].concat((akte.folge || []).slice(1).map((x) => x.datei))) if (fs.existsSync(path.join(hier, "bild", f))) fs.renameSync(path.join(hier, "bild", f), path.join(hier, "nicht", f));
             }
             akte.sek = +((Date.now() - t) / 1000).toFixed(1);
             fs.writeFileSync(akteVon(i), JSON.stringify(akte, null, 1));
@@ -982,6 +1038,16 @@ function selbsttest() {
     t("die Rümpfe tragen die Seiten-Funktionen der Stationen und sind gültiger Text" + (rumpf.startsWith("FEHLER") ? " — " + rumpf : ""), !rumpf.startsWith("FEHLER") && /_bewohnerSiedlungen/.test(rumpf) && /aus\.alle/.test(rumpf) && /i < 16/.test(rumpf));
     const boden = rumpf.startsWith("FEHLER") ? "" : SPROSSEN["planet.relief.boden#1"].rumpf();
     t("der Boden am Hang liest das Gesetz der Station: BODEN_AN, HANG_BLICK und den Strom der Saat 12345 (100 Posen), nie eine eigene Formel", /BODEN_AN = async \(r, T, a, mit\) =>/.test(boden) && /HANG_BLICK = \(r, x, z\) =>/.test(boden) && /let sz = 12345;/.test(boden) && /p < N; p\+\+/.test(boden) && !/u1\.posen/.test(boden));
+    // DIE POSE AM QUERSCHNITT: ein V (h ∝ d) und ein Trog (h ∝ d²) mit Rand 60 m — das Ego steht auf der höheren Flanke in 0,5 × Rand,
+    // der Blick quert die Achse auf die Gegenflanke; eine Ebene ohne Rand gibt keine Pose, der alte Blick talauf ist fort
+    const ab = [20, 40, 80, 160, 320, 640, 1280], quer = (f, g) => ({ x: 0, y: 100, z: 0, nx: 1, nz: 0, prof: ab.map((d) => [d, f(d), g(d)]) });
+    const V = QUER(quer((d) => Math.min(80, d / 8), (d) => Math.min(60, d / 8)), QUER_F), U = QUER(quer((d) => Math.min(60, (d / 160) ** 2 * 10), (d) => Math.min(70, (d / 160) ** 2 * 10)), QUER_F);
+    const flach = QUER(quer(() => 0, () => -1), QUER_F), fsch = rumpf.startsWith("FEHLER") ? "" : SPROSSEN["planet.relief.formschatz#1"].rumpf();
+    t("formschatz: die Pose steht quer zur Talachse auf der höheren Flanke in 0,5 × Randhöhe, der Blick auf die Gegenflanke; ohne Rand keine Pose", !!V && V.rand === 60 && V.pose.px === 240 && V.pose.py === 131.7 && V.pose.lx === -240 && V.pose.ly === 115 && V.pose.pz === 0 && !!U && U.pose.px < 0 && U.pose.lx > 0 && U.pose.py === 131.7 && flach === null && /QUER = function QUER\(w, F\)/.test(fsch) && /prof: mit\.abstaende\.map/.test(fsch) && !/w\.y \+ 8\)/.test(fsch));
+    // DIE FOLGE: Meister oder Anfänger trägt je Pose 5 Bilder an derselben Kamera, der Takt läuft den Loop des Spiels und hält ihn danach an
+    // (gültiger Seiten-Text); der Rumpf der Sprosse bleibt EINER (kein Zwilling), die Folge liegt in einem neuen Ordner
+    const KF = SPROSSEN["mensch.sport.kunst#1"], takt = FOLGE_TAKT(400);
+    t("die Folge: Meister oder Anfänger schießt je Pose 5 Bilder, 0,4 s Spiel dazwischen, der Loop läuft und ruht danach", !!KF.folge && KF.folge.n === 5 && KF.folge.ms === 400 && KF.ordner === "mensch.sport.kunst.1-b3" && /Folge von 5 Bildern/.test(KF.faecher) && /__loop\(true\)/.test(takt) && /finally \{ __loop\(false\); \}/.test(takt) && /setTimeout\(ok, 400\)/.test(takt) && (() => { try { new (Object.getPrototypeOf(async function () {}).constructor)(takt); return true; } catch { return false; } })() && Object.values(SPROSSEN).filter((d) => d.folge).length === 1);
     let wurf = "";
     try {
         seiteVon("k2-mensch-stadt.js", "mensch.stadt.groesse", "GIBTESNICHT");

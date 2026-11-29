@@ -113,8 +113,11 @@ async function klasseBlatt(arg, P, bild, z, id, ziel, aus, zuWurzel, saat) {
         if (sha(b) !== a.sha256) throw new Error("falscher Hash: " + f + " ist nicht das Bild seiner Akte");
         if (!(a.zeilen >= 720)) throw new Error(f + ": " + a.zeilen + " Zeilen < 720");
         if (gesehen.has(a.sha256)) continue;
+        // DIE FOLGE (faecher.cjs D.folge): die Aufgabe trägt alle Bilder der Pose in ihrer Reihe, jedes mit dem Hash seiner Akte
+        const folge = F.folge ? folgeVon(a, F.folge.n).map((x) => ({ x, b: fs.readFileSync(path.join(dir, "bild", x.datei)) })) : null;
+        if (folge) for (const { x, b: bk } of folge) if (sha(bk) !== x.sha256) throw new Error("falscher Hash: " + x.datei + " ist nicht das Bild seiner Folge");
         gesehen.add(a.sha256), kopf.add(a.sha), geraet.add(a.geraet);
-        bilder.push({ a, b, f });
+        bilder.push({ a, b, f, folge });
     }
     if (kopf.size > 1 || geraet.size > 1) throw new Error("der Fächer trägt nicht EINEN Kopf und EIN Gerät: " + [...kopf].join(" | ") + " · " + [...geraet].join(" | "));
     if (bilder.length < P.MIN_PAARE) throw new Error("Umfang nicht erzeugbar: " + bilder.length + " von " + P.MIN_PAARE + " Bildern tragen das Motiv (" + dir + ")");
@@ -129,9 +132,9 @@ async function klasseBlatt(arg, P, bild, z, id, ziel, aus, zuWurzel, saat) {
         fs.mkdirSync(pd, { recursive: true });
         const aufgaben = [];
         for (let i = 0; i < bilder.length; i++) {
-            const n = "k" + String(i + 1).padStart(2, "0") + ".jpg", x = bilder[i];
-            fs.writeFileSync(path.join(pd, n), await B.norm(x.b, { w: W, h: H, stufe: 0, vor: W }));
-            aufgaben.push({ bilder: [n], wahr: String(x.a.klasse), quelle: ["faecher: " + path.basename(dir) + "/bild/" + path.basename(x.f) + " · " + x.a.wort + " · Uhr " + x.a.uhr] });
+            const x = bilder[i], k = "k" + String(i + 1).padStart(2, "0"), namen = x.folge ? x.folge.map((_, j) => k + "-" + (j + 1) + ".jpg") : [k + ".jpg"];
+            for (let j = 0; j < namen.length; j++) fs.writeFileSync(path.join(pd, namen[j]), await B.norm(x.folge ? x.folge[j].b : x.b, { w: W, h: H, stufe: 0, vor: W }));
+            aufgaben.push({ bilder: namen, wahr: String(x.a.klasse), quelle: ["faecher: " + path.basename(dir) + "/bild/" + path.basename(x.f) + " · " + x.a.wort + " · Uhr " + x.a.uhr] });
         }
         const je = {};
         for (const x of aufgaben) je[x.wahr] = (je[x.wahr] || 0) + 1;
@@ -154,8 +157,18 @@ async function klasseBlatt(arg, P, bild, z, id, ziel, aus, zuWurzel, saat) {
 const median = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : 0; };
 const spielGrau = (spielBunt) => median(spielBunt) < BUNT_MIN;
 const gleicheBuntheit = (spielBunt, fotoBunt) => (spielGrau(spielBunt) ? fotoBunt < BUNT_MIN : fotoBunt >= BUNT_MIN);
+// die Folge einer Akte (faecher.cjs D.folge): genau n Bilder, das erste ist das Bild der Akte (ihr Hash) — sonst kein Blatt, beim Namen
+function folgeVon(a, n) {
+    const f = a.folge;
+    if (!Array.isArray(f) || f.length !== n) throw new Error("Folge fehlt: Akte " + a.nr + " trägt " + (Array.isArray(f) ? f.length : 0) + " von " + n + " Bildern");
+    if (f[0].sha256 !== a.sha256 || f[0].datei !== String(a.nr).padStart(2, "0") + ".png") throw new Error("Folge falsch: das erste Bild der Akte " + a.nr + " ist nicht ihr Bild");
+    return f;
+}
 function selbsttest() {
+    const fa = { nr: 3, sha256: "aa", folge: [{ datei: "03.png", sha256: "aa" }, { datei: "03-2.png", sha256: "bb" }, { datei: "03-3.png", sha256: "cc" }] };
+    const wirft = (f) => { try { f(); return false; } catch (e) { return true; } };
     const farbigesSpiel = [20, 31, 4, 18], grauesSpiel = [0, 0, 0.4, 0], F = [
+        ["die Folge: eine Akte mit n Bildern, das erste ihr eigenes, trägt; eine kürzere oder eine mit fremdem ersten Bild wirft beim Namen", folgeVon(fa, 3).length === 3 && wirft(() => folgeVon(fa, 5)) && wirft(() => folgeVon(Object.assign({}, fa, { sha256: "zz" }), 3)) && wirft(() => folgeVon({ nr: 1, sha256: "aa" }, 3))],
         ["farbiges Spiel: ein farbiges Foto trägt, ein schwarz-weißes nicht (die Regel vor dem 29.11.)", gleicheBuntheit(farbigesSpiel, 12) && !gleicheBuntheit(farbigesSpiel, 1)],
         ["graues Spiel (Schummerung): ein graues Raster-Bild trägt, eine farbige Karte nicht", gleicheBuntheit(grauesSpiel, 0) && !gleicheBuntheit(grauesSpiel, 25)],
         ["Attrappe der alten Regel (nur ≥ BUNT_MIN): an grauem Spiel fiele jedes graue Foto — ROT", !(0 >= BUNT_MIN) && gleicheBuntheit(grauesSpiel, 0)],
@@ -167,4 +180,4 @@ function selbsttest() {
 }
 if (require.main === module && process.argv.includes("--selftest")) process.exitCode = selbsttest();
 else if (require.main === module) haupt(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 2; });
-module.exports = { gleicheBuntheit, spielGrau };
+module.exports = { gleicheBuntheit, spielGrau, folgeVon };
