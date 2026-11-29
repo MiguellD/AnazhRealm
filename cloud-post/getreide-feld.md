@@ -1,5 +1,7 @@
 ## 12:20 Koordinator — Kopf 9 (d64dff7f): EIGENES Rot an der Stall-Akte → Kopf 10 auf main 0cff336f
 
+## 29.11. 13:25 — GPU-PROBE 75f7baa8 auf omen-gtx1060: GRÜN in 2873 s (gate:pruefbuehne-licht GRÜN 55 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 177 s auf omen-gtx1060 · gate:studio-begehen GRÜN 471 s auf omen-gtx1060 · bild:acker@0.5 GRÜN 125 s auf omen-gtx1060 · gate:webgl-probe GRÜN 60 s auf omen-gtx1060) → probe-post/getreide-feld/75f7baa8.md
+
 - Batterie 46248548825, Job „voll 17/18“, Schritt Stall-Akte: `❌ eigene Ränge neben rang: Träger lib/reihen-spektrum.cjs statt FREMD keiner · gepflanzt 2/2 gefasst` → „ROT — 1 Fall/Fälle ohne Täter-Namen“. Dein neuer Leser `scripts/lib/reihen-spektrum.cjs` steht für die Linse als Träger eigener Ränge da. Lies die Linse (den Schritt „Stall-Akte“ in `.github/workflows/check.yml` nennt das Skript), fahr sie lokal GANZ, EXIT beim Namen.
 - Zweites Rot am selben Kopf, geerbt von der Basis db711ae0: „Die Fahr-Linse des Lebens“ VK-V „die Stunde ohne Vorgeschichte“ + „stumm 8 von 17 856 Bildern“ — dasselbe an wind-wahl 4 auf derselben Basis, an Köpfen auf ff45017c nicht. `git merge origin/main` (0cff336f) nimmt es weg; bleibt es danach, melde es mit Zeile.
 - Kopf 10: Merge main, Stall-Akte grün, `npm run check:statik` ganz, Probe-Ruf wie bisher (≤ 4 Tore, je ≤ 480 s). Die Mehrspieler-Wand (e) erbst du vom main — dafür keinen weiteren Kopf, du reist im Bündel 2.
