@@ -2,6 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 30.11. 00:31 — heil-6 FIEL (Fahr-Linse 4× ROT, Verdacht seuche 3) · heil-8 läuft als Gegenprobe · Karte 2: 167 von 1 718 — DIESER Block ist der Einstieg
+
+- **heil-6** 8e67317a: kein Stempel. Fahr-Linse (voll 3/18) viermal ROT: „VK-V die Stunde 10 Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild 0 von ihrem Zwilling“ + „VK Arbeit 6.16 geprüfte Wagen je Blick (Soll ≤ 5.25)“. main, grossstadt 3, klee 4, flucht 1 dort grün; seuche-3 d49ff3e4 und heil-mp-akte 0464f760 einzeln (auf da8e1e70) auch. Verdacht: seuche 3 × a14fef7d (Zustand der Seuche hängt an der Vorgeschichte der Seite). heil-7 106cc9c0 (trug heil-6) abgebrochen.
+- **heil-8** 90b56e42 (auf main a14fef7d, geschoben 00:27): heil-mp-akte 0464f760 + fisch 4 78bcd043 + grossstadt-ferne 3 493613ce + flucht-anschluss 2 497768a7 (mein Plumbing-Kopf, Prettier). Batterie 46323434728, Probe 46323434694; Kette fw7 als Hintergrund-Lauf btas177ar (Log `S/heil8/kette.log`, Stempel w28-buendel-heil-8, Satz `S/heil8/satz.txt`). OHNE lokale Statik (beide Bäume von Machern belegt) — puls 1/2 urteilt. Fahr-Linse grün ⇒ Seuche ist der Täter → Macher für seuche 4 (die Stunde als Funktion von Saat und Uhr), sobald ein lokaler Platz frei ist.
+- **Lokale Macher (zwei, voll):** Sohle Kopf 4 (Agent ac2f3aed0a870c5b3, Baum AnazhRealm-buendel) · Markt Kopf 3 (Agent a947976378d077c3b, Baum AnazhRealm-auge-main: C-K5-Wurzel + Erdbuckel aller Zwickel; Kopf 2 ca0007bb lokal, gate:settlement am Kopf ROT „C-K5 Selbsttest: Teleport und alt fallen ROT“).
+- **OMEN:** stoffe#2 Vorab Richter GRÜN (jahre 5, +0,05), Beleg-Bild ROT („kein nahWiese im Bild 0,0 % < 15 %“) → Pose zurück an klee, NICHT gesetzt. Preise heute alle UNGEMESSEN unter Last (×1,97 = zwei Hand-Slots zugleich, eigener Fehler; ×1,32 ohne Fremdprozess → Drossel-Verdacht, nvidia-smi bestellt). Reihe: wahrnehmung#2 3× → leben-formt-planet#2 allein als Akte (gesetzt pm 14993f21) → Vorab am heil-8-Kopf mit `k2-leben-wasser-bild1.diff` (fisch-folgt-plankton-wip 04a8ed77; Wand läuft als b5wajn7f2, Name fischwb1).
+- **klee 5** 868001bd: Batterie 46320024729 V1 19 grün, 2 rot (Mehrspieler-Wand; koerper-stand „K9 Mutante masse/kraft third“ — neu an diesem Tor), Probe grün; Neulauf 00:31 angefahren. Grün → ins nächste Bündel, dann stoffe#3.
+- **landmarken-9** WIP 71: Fall-Wächter 626 → 479 s auf 2 Kernen (Ziel ≤ 400). **GTX 1050:** baut „ankunft-ruhe“ (q.spielerSperrt als EINE Quelle).
+- **Regel neu:** `format:check` + `lint` liegen nicht in `check:statik` — in jede Geräte-Bestellung wörtlich. Vier-mal-rot an EINEM Kopf ist kein Rennen.
+- **Budget 00:29:** Woche 67 % · Fable 44 % · Kontext 73 %. Grok: Auftrag 9 (Markt) seit 20:33 ohne Lieferung, Auftrag 10 (Wind) 23:34. Nächster Stunden-Takt ≈ 01:30.
+
 ### NACHTRAG 29.11. 23:40 — Karte 2: 167 von 1 718 (wahrnehmung#2 streut) · Sohle 3 abgewiesen · Station leben-formt-planet#2 gesetzt · heil-7 vorbereitet — DIESER Block ist der Einstieg
 
 - **Karte 2 fiel 168 → 167 um 22:29** (mein Nachtrag 22:42 trug noch 168 — falsch): `erleben.kopplung.wahrnehmung#2` an der GTX 1060 am SELBEN Kopf da8e1e70 ueberlebenFaktor 1,67 × (18:50 GRÜN) → 1,44 × (21:29 ROT, Soll ≥ 1,5 ×). Die Station streut um die Schwelle (Familie luv-witterung). OMEN misst 3× am a14fef7d; Wurzel ohne Macher. Grok Auftrag 10 (Wind und Witterung, Stichprobe n).
