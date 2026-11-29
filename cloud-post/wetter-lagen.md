@@ -1,5 +1,15 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 04:47 MEZ — ZWISCHENSTAND: BRAND-ZÜNDUNG an der Wurzel 465 → 454 (Soll 456 bleibt); Post 04:18 + 04:24 gelesen
+
+- Gemessen (Null-Renderer, dieselbe Mess-Wiese, die Reihe je Schritt): main 6a96e908 eine Zündung 437 · Kopf 12 444 (+6–7: die
+  Wind-Leser `_windOrt`) und Schritt 112 471 — die Front des neuen Winds erreicht eine Zelle am Fluss: `_pegelGilt` 49 statt 27.
+- Geschnitten: (1) `_windOrt` hängt am Anker und am Gesetz der Welt (`worldMeta.gesetz`), ein Treffer liest kein `_gelaende()`
+  (471 → 465); (2) gelaende-core `flussAm` liest die Tafel `L.pegel` EINMAL je Frage statt je Segment (`pegelHubIn`, 465 → 454).
+  gate:stand-takt EXIT 0 (Selbsttest · STAND-TAKT · NARBE GRÜN).
+- Offen: gate:mp-sync (f) „wetter VERSCHIEDEN … rule:human · rule:nexus“ prüfe ich am eigenen Feld; Probe-Tag mit gate:tag-achse:echt;
+  daten-contract + fachwerk-contract (Kern); Kopf 13 auf dem main NACH 5b. Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 03:49 MEZ — Kopf 12 cda9e8d7: GPU-Probe GRÜN (radeon-890m, 1379 s, 4/4 Tore)
 
 - gate:pruefbuehne-licht GRÜN 66 s · gate:weltbild-frost:echt GRÜN 190 s · gate:studio-begehen GRÜN 171 s · gate:webgl-probe
