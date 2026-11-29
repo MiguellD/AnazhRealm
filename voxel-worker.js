@@ -1599,6 +1599,10 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
     if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
     const T = self.__tetrapodaCore;
     const N = T.fischNetz(J.pp, T.FISCH_GESETZ);
+    // DAS GRÖSSENSPEKTRUM DER SÄULE (karte2.leben.wasser.netz#4): vom Phytoplankton der Mischschicht bis zum Wal (tetrapoda
+    // `fischSpektrum`) — [Masse g, Biomasse g/m²] je Stufe; der Satz der Reise nennt seine Klassen
+    const S = T.fischSpektrum(J.pp, J.phytoC, T.FISCH_GESETZ);
+    const sig = (v) => Number(v.toPrecision(4));
     return {
         bluetheMonat: Math.round(((iMax + 0.5) / J.chl.length) * 12 * 100) / 100,
         chlMax: Math.round(J.chl[iMax] * 1000) / 1000,
@@ -1613,6 +1617,11 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
             transfer: Math.round(N.transfer * 1000) / 1000,
             schwarmG: Number(N.schwarmG.toPrecision(4)),
             raeuberG: Number(N.raeuberG.toPrecision(4)),
+        },
+        spektrum: S && {
+            klassen: S.klassen.map(([m, bm]) => [sig(m), sig(bm)]),
+            ppmr: sig(S.ppmr),
+            zelleUm: Math.round(S.zelleUm * 10) / 10,
         },
     };
 }
