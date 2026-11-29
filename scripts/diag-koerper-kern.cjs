@@ -761,6 +761,7 @@ function ackerUrteil(C0, P0, mutante = null) {
     // die Täter des Bestands: der alte Stand (je 0,3-m-Kamm 30 Blätter je 1,5 m: 67 Halme/m²) und der Acker an jedem Hang
     if (mutante === "duenn") P.ackerBestand = () => ({ pflanzenM2: 22, halmeM2: 30 / (0.3 * 1.5), reiheM: 0.3, jeReiheM: 22 * 0.3 });
     if (mutante === "steil") P.ackerHangTraegt = () => true;
+    if (mutante === "phantom") C.tagesOrte = (plan, steht, wild) => C0.tagesOrte(plan, steht, wild);
     const rot = [];
     const h0 = 3 * 24;
     const werke = [12345, 4242].map((s) => C.bestandHalter("werk", "kraut", h0, 0, s, "wohnhaus", "feld"));
@@ -811,6 +812,11 @@ function ackerUrteil(C0, P0, mutante = null) {
     // C5 DER HANG, DEN EIN PFLUG TRÄGT: 10 % trägt einen Acker, 42 % (der Median am Messort dorf bis getreide-feld) nicht
     const hang = typeof P.ackerHangTraegt === "function" ? [P.ackerHangTraegt(0.1), P.ackerHangTraegt(0.42)] : null;
     if (!hang || !hang[0] || hang[1]) rot.push(`C5 der Acker liegt am Steilhang: ${hang ? "10 % trägt " + hang[0] + ", 42 % trägt " + hang[1] : "der Kern trägt kein Hang-Maß (phyto ackerHangTraegt)"} (Soll: ≤ 18 % USDA-NRCS)`);
+    // C6 KEIN ACKER OHNE LAGE (getreide-feld): ein Acker, den der Wirt verwirft (`_ackerLiegt` → `feldLiegt`), ist kein Ort der
+    // Bewohner — bis hier gingen sie zur Arbeit auf die 7 Äcker am Steilhang, die das Register nicht mehr malt
+    const fo = C.tagesOrte({ slots: [], felder: [{ cx: 40, cz: 0, ex: 8, ez: 5 }, { cx: -40, cz: 0, ex: 8, ez: 5 }] }, null, null, (j) => j === 0);
+    const fl = fo.filter((o) => o.art === "feld").map((o) => o.feld);
+    if (fl.length !== 1 || fl[0] !== 0) rot.push(`C6 die Bewohner arbeiten auf einem Acker, der nicht liegt: Orte der Äcker [${fl.join(", ")}] (Soll [0]: der Wirt verwirft Acker 1)`);
     return { rot, ernten: S.ernten, steigt: steigt.size, faellt: faellt.size, voll: C.bestandAm(S, he), hoch, buch, halmeM2: BS ? BS.halmeM2 : 0, reiheM: BS ? BS.reiheM : 0 };
 }
 
@@ -1648,7 +1654,7 @@ if (SELBSTTEST) {
     const bestandTaeter = [["ohneHerstellung", "B2 der Bestand füllt sich ohne Herstellung"], ["ohneLadung", "B3 der Wagen fährt ohne Ladung"], ["erzeugt", "B1 der Tausch erzeugt Ware"]].map(([m, z]) => [bGut && bestandUrteil(core, m).rot.some((r) => r.startsWith(z)), z]);
     // die Acker-Kette: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const aGut = !ackerUrteil(core, globalThis.__phytoCore).rot.length;
-    const ackerTaeter = [["ohneErnte", "C1 die Scheune erntet nicht"], ["erzeugt", "C2 die Ernte erzeugt Ware"], ["flach", "C3 der Acker wächst nicht"], ["duenn", "C4 der Bestand steht dünn"], ["steil", "C5 der Acker liegt am Steilhang"]].map(([m, z]) => [aGut && ackerUrteil(core, globalThis.__phytoCore, m).rot.some((r) => r.startsWith(z)), z]);
+    const ackerTaeter = [["ohneErnte", "C1 die Scheune erntet nicht"], ["erzeugt", "C2 die Ernte erzeugt Ware"], ["flach", "C3 der Acker wächst nicht"], ["duenn", "C4 der Bestand steht dünn"], ["steil", "C5 der Acker liegt am Steilhang"], ["phantom", "C6 die Bewohner arbeiten auf einem Acker, der nicht liegt"]].map(([m, z]) => [aGut && ackerUrteil(core, globalThis.__phytoCore, m).rot.some((r) => r.startsWith(z)), z]);
     // das Können: das Gesetz hält, jeder Täter fällt ROT beim Namen
     const kGut = !koennenUrteil(core).rot.length;
     const koennenTaeter = [["ohneKoennen", "K2 das Können folgt dem Muskel nicht"], ["ohneAlter", "K2 das Können folgt dem Alter nicht"], ["ohneMasse", "K2 das Können folgt der Masse nicht"], ["mitHoehe", "K3 die Höhe bleibt im Tempo"], ["bezugStart", "K5 der Median der Bevölkerung mit 30 J"]].map(([m, z]) => [kGut && koennenUrteil(core, m).rot.some((r) => r.startsWith(z)), z]);
@@ -1679,7 +1685,7 @@ if (SELBSTTEST) {
             console.log(`⛔ Selbsttest: ${n}-Injektion NICHT erkannt`);
             fails++;
         }
-    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle siebenundsiebzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, fünf Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs).`);
+    urteilEnde(fails, "❌ ROT — die Linse ist blind.", `✅ Selbsttest: alle achtundsiebzig injizierten Abweichungen erkannt (${t1.diffs}/${t2.diffs}/${t3.diffs} Treffer, die Wache, das Verb, fünf Täter des Stoßes, drei Täter des Bestands, sechs Täter der Acker-Kette, fünf Täter des Könnens, zehn Täter der Stoffstrom-Kette, sieben Täter der Verben aus der Gestalt, neun Täter der Regel-Grammatik, sieben Täter des Einkaufs und der Ankunft zur Stunde, elf Täter der Rolle und ihres Tages-Angebots, zehn Täter des Satzes des Leibs).`);
 }
 
 const r = runVergleich(neuMorph, core.labProportionen, core.labLandmarks);
@@ -1696,7 +1702,7 @@ for (const z of be.rot) st.rot.push("BESTAND " + z + " — Täter: koerper BESTA
 const ak = typeof core.scheuneFassen === "function" && typeof globalThis.__phytoCore.ackerStand === "function"
     ? ackerUrteil(core, globalThis.__phytoCore)
     : { rot: ["C0 der Kern trägt keine Acker-Kette (koerper scheuneHalter/scheuneFassen, phyto ackerStand)"] };
-for (const z of ak.rot) st.rot.push("ACKER " + z + " — Täter: koerper scheuneFassen · phyto ACKER_GESETZ");
+for (const z of ak.rot) st.rot.push("ACKER " + z + " — Täter: koerper scheuneFassen · tagesOrte · phyto ACKER_GESETZ");
 if (!ak.rot.length) console.log(`  ACKER Scheune: ${ak.ernten} Ernten in 5 Tagen, steigt an ${ak.steigt}, fällt an ${ak.faellt} Tagen, am Ende ${ak.voll.toFixed(2)} · Frucht bis ${ak.hoch.toFixed(2)} m · Bestand ${ak.halmeM2.toFixed(0)} Halme/m² in Reihen zu ${ak.reiheM} m`);
 const sk = stoffstromUrteil(core, globalThis.__schmiedeCore);
 for (const z of sk.rot) st.rot.push("STOFFSTROM " + z + " — Täter: koerper stoffstromHalter · stoffstromFassen · schmiede STOFFSTROM");

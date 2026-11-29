@@ -2843,26 +2843,12 @@ class AnazhRealm_siedlung_wege {
                 });
         }
         // Die ÄCKER (felder-Schicht): je OBB ein gedrehtes Acker-Rechteck (Kanal G) — die Layout-Wahrheit des
-        // Gesetzbuchs lebt im Boden. DER ACKER TRÄGT DEN WUCHS DES ORTS (Reise, w28-reise-ort: gelaende-core `ortKraut` ≥
-        // `ORT_SIEDLUNG.naehrt`, die Heimat 1): wo der Grund an seiner Mitte die Krautschicht nicht trägt (die Wüste fern vom Wasser),
-        // liegt kein Acker — in der Heimat jeder.
-        const WO = this._gelaende().ort.wuchs;
-        const KG = globalThis.__gelaendeCore;
+        // Gesetzbuchs lebt im Boden, wo der Wirt sie liegen lässt (`_ackerLiegt`, dasselbe Urteil liest die Orte der Bewohner).
         for (const fd of plan.felder || []) {
             if (!fd || !Number.isFinite(fd.cx) || !Number.isFinite(fd.ex)) continue;
             const wx = origin.x + fd.cx;
             const wz = origin.z + fd.cz;
-            if (!this._landAt(wx, wz, 0.2)) continue;
-            // DER ACKER FOLGT DEM HANG, DEN EIN PFLUG TRÄGT (getreide-feld, phyto `ackerHangTraegt`): das Gefälle der Ebene durch die
-            // vier Ecken seines Rechtecks — am Steilhang liegt kein Acker, sein Grund bleibt Wiese. Bis hier lagen am Messort dorf 8
-            // von 10 Äckern über 18 % (Median 42 %): das Korn stand als schmales Band am Steilhang (frucht#1 R11 am e80f9c5d)
-            if (!globalThis.__phytoCore.ackerHangTraegt(this._ackerGefaelle(wx, wz, fd.ex, fd.ez, fd.phi || 0)))
-                continue;
-            if (WO.decke < KG.ORT_SIEDLUNG.naehrt) {
-                const wy = this.getTerrainHeightAt(wx, wz);
-                if (!(Number.isFinite(wy) && KG.ortKraut(WO, this._ortNass(wx, wz, wy)) >= KG.ORT_SIEDLUNG.naehrt))
-                    continue;
-            }
+            if (!this._ackerLiegt(wx, wz, fd)) continue;
             form({
                 typ: "kasten",
                 kanal: 1,
@@ -3053,6 +3039,23 @@ class AnazhRealm_siedlung_wege {
         return n;
     }
 
+    // OB EIN ACKER LIEGT (das EINE Urteil des Wirts; Leser: das Register `_stlWegeBuild` und die Orte der Bewohner
+    // `_bewohnerListe` → koerper `tagesOrte` feldLiegt): auf Land; DER ACKER FOLGT DEM HANG, DEN EIN PFLUG TRÄGT (getreide-feld,
+    // phyto `ackerHangTraegt`: das Gefälle der Ebene durch die vier Ecken — am Steilhang liegt kein Acker, sein Grund bleibt Wiese;
+    // bis hier lagen am Messort dorf 8 von 10 Äckern über 18 %, Median 42 %: das Korn stand als schmales Band am Steilhang, frucht#1
+    // R11 am e80f9c5d); DER ACKER TRÄGT DEN WUCHS DES ORTS (Reise, w28-reise-ort: gelaende-core `ortKraut` ≥ `ORT_SIEDLUNG.naehrt`,
+    // die Heimat 1): wo der Grund an seiner Mitte die Krautschicht nicht trägt (die Wüste fern vom Wasser), liegt kein Acker.
+    _ackerLiegt(wx, wz, fd) {
+        if (!this._landAt(wx, wz, 0.2)) return false;
+        if (!globalThis.__phytoCore.ackerHangTraegt(this._ackerGefaelle(wx, wz, fd.ex, fd.ez, fd.phi || 0)))
+            return false;
+        const WO = this._gelaende().ort.wuchs;
+        const KG = globalThis.__gelaendeCore;
+        if (WO.decke >= KG.ORT_SIEDLUNG.naehrt) return true;
+        const wy = this.getTerrainHeightAt(wx, wz);
+        return Number.isFinite(wy) && KG.ortKraut(WO, this._ortNass(wx, wz, wy)) >= KG.ORT_SIEDLUNG.naehrt;
+    }
+
     // DAS GEFÄLLE EINES ACKERS (tan, rein über dem Gesetz der Höhe): die Ebene durch die Höhen an den vier Ecken seines Rechtecks
     // (Mitte x, z · halbe Maße ex, ez · Drehung phi, dieselbe Lage wie `_ackerWelt`), ihr Betrag
     _ackerGefaelle(x, z, ex, ez, phi) {
@@ -3148,12 +3151,14 @@ class AnazhRealm_siedlung_wege {
     // Strecke auf den nächsten Takt). Neu gelegt nur, wenn sich das Bild ändert (die nahen Äcker, der Stand auf `stufeTage`, die
     // Stücke): die Kosten tragen der Schirm und die Änderung, nie die Welt (Gebot 7). Bis hier lag jeder Acker als brauner
     // Anstrich im Boden: keine Furche, keine Frucht (frucht#1 GTX f68dbf09: 2 Blumen im Acker). `K.je` nennt je Acker die Zahlen
-    // seines Bilds (die Leser: die Stationen der Leiter, gate:koerper-kern).
+    // seines Bilds (die Leser: die Stationen der Leiter, gate:koerper-kern). Der Takt zählt an der WELT-Uhr (`spielZeit`): die
+    // Bühne hält die Bild-Uhr (`uhrHalten`, T 12,5 s) — an ihr gedrosselt, baute der Takt nach dem Sprung vom Anlauf an den Acker
+    // nie neu (getreide-feld, GTX 1050 am e0300346: bild:acker „kein gezeichnetes Objekt“ siedlung-frucht, der Pool stand bei 0)
     _ackerKoerperTakt(p) {
         const st = this.state;
         if (!st.aecker || !st.aecker.size || !st.scene) return;
         const AK = AnazhRealm.ACKER_KOERPER;
-        const t = this._bildZeit || 0;
+        const t = st.spielZeit || 0;
         const K =
             st.ackerKoerper ||
             (st.ackerKoerper = { mesh: null, cap: 0, n: 0, takt: null, schluessel: null, fehlt: 0, je: new Map() });

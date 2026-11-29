@@ -1070,7 +1070,14 @@ class AnazhRealm_siedlung_bewohner {
             this._anleger && this._anleger.has("dorf:" + S.key) ? this._anleger.get("dorf:" + S.key) : undefined;
         const steg = anl === undefined ? this._anlegerOrt(S.ox, S.oz) : anl && anl.a;
         const wild = steg && steg.a ? { ufer: { x: steg.a.x - S.ox, z: steg.a.z - S.oz } } : null;
-        const orte = KC.tagesOrte(plan, (si) => tuerVon.has(si), wild);
+        // der Acker ist ein Ort, wo der Wirt ihn liegen lässt (`_ackerLiegt`, dasselbe Urteil wie das Register der Äcker)
+        const fe = plan.felder || [];
+        const orte = KC.tagesOrte(
+            plan,
+            (si) => tuerVon.has(si),
+            wild,
+            (j) => this._ackerLiegt(S.ox + fe[j].cx, S.oz + fe[j].cz, fe[j])
+        );
         const ortVon = new Map(orte.map((o, i) => [o.slot, i]));
         // KEIN ZIEL OHNE PLAN (tetrapoda `wegTeile` über den Grund des Wege-Netzes, `_wegeNetzGrund`): der Teil, an dem ein Stand
         // hängt — sein nächster frei erreichter Knoten, die Frage von `_bewohnerAnschluss`; zerfällt das Netz des Plans, trägt
@@ -1961,10 +1968,11 @@ class AnazhRealm_siedlung_bewohner {
         return (b.bestandBild = G);
     }
 
-    // DER TAKT DES BILDS DER STÄNDE (je `taktS` der Bild-Uhr, nur die Stände im Kreis `nahM` um das Auge): der Verbrauch leert den
-    // Stand an der Welt-Uhr, das Bild folgt ihm; ein Stand, der den Kreis verlässt, verbirgt seine Kisten
+    // DER TAKT DES BILDS DER STÄNDE (je `taktS` der Welt-Uhr `spielZeit`, nur die Stände im Kreis `nahM` um das Auge): der Verbrauch
+    // leert den Stand an der Welt-Uhr, das Bild folgt ihm; ein Stand, der den Kreis verlässt, verbirgt seine Kisten. Bis getreide-feld
+    // zählte er an der Bild-Uhr, die die Bühne hält (`uhrHalten`): nach einem Sprung an einen Stand folgte das Bild nie
     _bestandBildTakt(S) {
-        const t = this._bildZeit || 0;
+        const t = this.state.spielZeit || 0;
         if (S.bestandTakt != null && t - S.bestandTakt < AnazhRealm.BESTAND_BILD.taktS) return;
         S.bestandTakt = t;
         const p = this._lodAuge() || this.state.playerMesh.position;

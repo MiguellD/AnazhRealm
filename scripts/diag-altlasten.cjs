@@ -1187,6 +1187,16 @@ const ZWILLINGE = [
         verboten: samenLeser(),
         fiel: "Welle SAMEN — jede Kopie ruft den EINEN Generator (samen-core `mulberry32` · `mulberrySchritt` · `salzStrom`)",
     },
+    // getreide-feld — KEIN TAKT DER WELT DROSSELT AN DER BILD-UHR: die Bühne hält `_bildZeit` (`uhrHalten`, T 12,5 s); ein Takt, der an
+    // ihr zählt, baut unter ihr nach einem Sprung nie neu. Der Acker (`_ackerKoerperTakt`) und das Bild der Stände (`_bestandBildTakt`)
+    // zählten an ihr: GTX 1050 am e0300346 bild:acker „kein gezeichnetes Objekt“ — der Halm-Pool stand nach dem Sprung vom Anlauf bei 0.
+    // Ein Takt zählt an der Welt-Uhr (`state.spielZeit`); die Bild-Uhr lesen Shader, Wind und Flackern
+    {
+        muster: /\bconst (\w+) = this\._bildZeit\b[^]{0,400}?\b\1 - [\w.]+[Tt]akt\w* </,
+        gefallen: true,
+        verboten: STAMM,
+        fiel: "getreide-feld — ein Takt zählt an der Welt-Uhr (state.spielZeit), die Bild-Uhr hält die Bühne",
+    },
 ];
 
 // Die Leser des Samen-Baums (Welle SAMEN): jede Wurzel-Datei samt dem Gesetzbuch (`einmal`), jedes Skript, jede Linse, jedes
@@ -3980,7 +3990,10 @@ function main() {
             feuert("porta-core.js", "var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;", "EINEN Generator") &&
             feuert("scripts/diag-regler-wirkt.cjs", "t ^= t + Math.imul(t ^ (t >>> 7), t | 61);", "EINEN Generator") &&
             feuert("samen-core.js", "t = Math.imul(t ^ (t >>> 7), 61 | t); ".repeat(2), "neben 2 .*EINEN Generator") &&
-            still(STAMM[0], "t ^= t + Math.imul(t ^ (t >>> 7), t | 61);");
+            still(STAMM[0], "t ^= t + Math.imul(t ^ (t >>> 7), t | 61);") &&
+            // getreide-feld: der Takt an der Bild-Uhr (die Form des Ackers bis e0300346), der Takt an der Welt-Uhr bleibt still
+            feuert(STAMM[0], "const t = this._bildZeit || 0; if (K.takt != null && t - K.takt < AK.taktS) return;", "Welt-Uhr") &&
+            !scanZwillinge({ [STAMM[0]]: probe + "const t = this.state.spielZeit || 0; if (K.takt != null && t - K.takt < AK.taktS) return;\n" }).some((e) => e.includes(STAMM[0] + ":"));
         console.log(
             zwillingFeuert
                 ? "✅ SELBST-TEST: die Zwillings-Wand feuert — jeder Abdruck mit Zeile, der Kommentar nicht"
