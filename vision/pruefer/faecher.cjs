@@ -558,6 +558,33 @@ const SPROSSEN = {
             " w.bilder.forEach((s, rang) => { je[klasse] = (je[klasse] || 0) + 1; posen.push({ rang, klasse, reise: 'reise ' + w.breite + ' ' + w.laenge, pose: { px: +(s.x - s.fx * 40).toFixed(2), py: +(s.yEgo + 1.7).toFixed(2), pz: +(s.z - s.fz * 40).toFixed(2), lx: s.x, ly: +(s.y + 4).toFixed(2), lz: s.z }, wort: 'Lage ' + ort + ' (' + w.breite + ' ' + w.laenge + ', ' + w.zone + '): Wand ' + (rang + 1) + ' der steilsten von ' + w.waende + ' Wänden ≥ 40°, ihre Bänke fallen ' + s.einfall + '°, Ego 40 m hangab' }); }); }" +
             "return { saat, posen, lage: fehlt ? 'Leser fehlt: ' + fehlt : '200 Lagen: ' + JSON.stringify(je) + ', Meer ' + meer + ', weder Kollision noch Kraton ' + sonst + ', ohne Wand ≥ 40° ' + ohneWand };",
     },
+    // die Schummerung der Region (planet.geologie.platten#1): die Station schießt den Überflug 1 800 m über dem Spawn, Blick nach Norden
+    // (k2-planet.js:1129, Vorbild „Schummerung einer realen Gebirgsregion 10⁴ km²“) — der Fächer liest die Region um den Spawn als
+    // HÖHENRASTER aus dem Leser, auf dem der Spieler läuft (`_voxelSurfaceY`, Zeile 0 = Norden = −z, Spalte 0 = Westen = −x), im Maß des
+    // Schummerers (schummer.cjs REGION) und schummert sie durch DENSELBEN Schummerer wie die reale Seite (hole.cjs, NOAA NCEI ETOPO 2022); die
+    // Regionen: die Heimat der Welt, dann die Land-Orte der Fibonacci-Kugel der Saat (das Gesetz des Formschatzes, k2-planet.js lagePunkt
+    // und die Land-Orte, bis 50), je Ort eine Reise. Das Motiv trägt eine Region mit Land ≥ 50 % über dem Meeresspiegel der Welt
+    // (`state.waterLevel`) und Relief P95 − P5 ≥ 100 m; Meer und Ebene stehen mit ihrer Zahl in der Akte
+    "planet.geologie.platten#1": {
+        ort: "wiese",
+        gesetz: "meisterkarte-quelle/punkte/stationen/k2-planet.js:1129",
+        faecher: "die Heimat und die Land-Orte der Fibonacci-Kugel der Saat der Welt (k2-planet.js lagePunkt, bis 50), je Ort eine Reise, die Region um den Spawn als Höhenraster aus _voxelSurfaceY im Maß des Schummerers (360 × 240 Zellen zu 339 m), geschummert durch schummer.cjs (Licht 315°/45°)",
+        ordner: "planet.geologie.platten.1-b1",
+        uhren: [0.5],
+        raster: true,
+        wahl: 0,
+        mehr: {},
+        motiv: (a) => /^RASTER GRÜN/.test(a),
+        rumpf: () => {
+            const G = formschatzGesetz();
+            return (
+                SAAT +
+                "const samen = r._planetSamen(); await r._fadenQuelle();" + G.punkt + "const orte = [];" + G.orte +
+                "const posen = [{ pose: { cx: 0, cz: 0 }, wort: 'Heimat der Welt: die Region um den Spawn' }].concat(orte.map((o, k) => ({ reise: 'reise ' + o.breite + ' ' + o.laenge, pose: { cx: 0, cz: 0 }, wort: 'Land-Ort ' + k + ' (' + o.breite + ' ' + o.laenge + (Number.isFinite(o.hoeheM) ? ', ' + Math.round(o.hoeheM) + ' m' : '') + '): die Region um den Spawn der Reise-Welt' })));" +
+                "return { saat, posen, lage: 'Heimat und ' + orte.length + ' Land-Orte der Fibonacci-Kugel' };"
+            );
+        },
+    },
     // die Glut: die Station setzt ihre Lava-Tat selbst und schießt am Spawn (k2-planet.js:1228); das Gesetz der Welt stellt keinen
     // Vulkan (kein Schlüssel am Planet-Faden, kein Leser eines Ausbruchs) — Adressen der Glut sind nur die Lava-Zellen, die die Welt trägt
     "planet.geologie.vulkan#1": {
@@ -612,6 +639,19 @@ const voll = (D, A, P) => !!D.je && P.klasse != null && A.filter((a) => a && a.t
 // (nie bei „kamm-krone“: die schwarzen Punkte, die das Spiel ab ≈ 2 min Sitzung über den Himmel zeichnet, sind kein Ort)
 const ORT_FEST = (abnahme) => /verdeckt von (Gelände|Formation)|Sicht verdeckt|Vordergrund/.test(abnahme);
 const umfang = (n, gesetz, lage) => (n >= MIN ? null : "Umfang nicht erzeugbar: " + n + " von " + MIN + " (" + gesetz + (lage ? " — " + lage : "") + ")");
+// DAS MOTIV DES HÖHENRASTERS: Land ≥ 50 % der Zellen über dem Meeresspiegel der Welt und Relief (P95 − P5 der Land-Höhen) ≥ 100 m —
+// die flachste reale Region des Satzes schummerung-3dep trägt mehr (die Zahl steht im Satz); fehlt dem Leser > 1 % der Zellen, ist es
+// kein Motiv, sondern ein Loch des Lesers beim Namen
+const RASTER_LAND = 0.5, RASTER_RELIEF = 100;
+function rasterUrteil(z, meer) {
+    const land = [];
+    let leer = 0;
+    for (const v of z) if (!Number.isFinite(v)) leer++; else if (!Number.isFinite(meer) || v > meer) land.push(v);
+    land.sort((a, b) => a - b);
+    const q = (p) => land[Math.min(land.length - 1, Math.floor(p * (land.length - 1)))], relief = land.length ? q(0.95) - q(0.05) : 0, anteil = land.length / z.length;
+    const grund = leer / z.length > 0.01 ? "Leser ohne Höhe an " + leer + " Zellen" : anteil < RASTER_LAND ? "Meer: Land " + (100 * anteil).toFixed(1) + " % < 50 %" : relief < RASTER_RELIEF ? "Ebene: Relief " + Math.round(relief) + " m < 100 m" : null;
+    return { leer, land: +(100 * anteil).toFixed(1), relief: Math.round(relief), abnahme: (grund ? "RASTER ROT [" + grund + "]" : "RASTER GRÜN") + " · Land " + (100 * anteil).toFixed(1) + " % · Relief P95−P5 " + Math.round(relief) + " m · leer " + leer };
+}
 // Breite und Zeilen eines PNG aus seinem Kopf (IHDR)
 function pngMass(b) {
     if (!b || b.length < 24 || b.readUInt32BE(0) !== 0x89504e47) return null;
@@ -762,6 +802,31 @@ async function schiesse() {
                 if (!R || R.fehler) throw new Error(id + " Bild " + nr(i) + ": „" + P.reise + "“ kam nicht an — " + ((R && R.fehler) || "ohne Antwort"));
                 if (R.neu) console.log(id + ": " + P.reise + " → Welt " + R.welt + " (" + R.ms + " ms)");
             }
+            // DAS HÖHENRASTER (D.raster, planet.geologie.platten#1): kein Kamera-Bild — die Region im Maß des Schummerers aus dem Leser
+            // `_voxelSurfaceY` der lebenden Seite, je 40 Zeilen ein Ruf, dann DERSELBE Schummerer wie die reale Seite (schummer.cjs);
+            // das Raster liegt als raster/NN.tif neben dem Bild (dieselbe Form wie die Kacheln der realen Seite)
+            if (D.raster) {
+                const SCH = require("./schummer.cjs"), { w: RW, h: RH, mPx } = SCH.REGION, z = new Float32Array(RW * RH);
+                let meer = null, welt = null;
+                for (let y0 = 0; y0 < RH; y0 += 40) {
+                    const teil = await evalSeite(port, "const W = " + RW + ", H = " + RH + ", M = " + mPx + ", cx = " + P.pose.cx + ", cz = " + P.pose.cz + ", y1 = " + Math.min(RH, y0 + 40) + ", z = [];" +
+                        " for (let y = " + y0 + "; y < y1; y++) for (let x = 0; x < W; x++) { const v = r._voxelSurfaceY(cx + (x - (W - 1) / 2) * M, cz + (y - (H - 1) / 2) * M); z.push(Number.isFinite(v) ? Math.round(v * 100) / 100 : null); }" +
+                        " return { z, meer: r.state.waterLevel, welt: r.state.worldMeta && r.state.worldMeta.worldId };", 120000);
+                    teil.z.forEach((v, k) => (z[y0 * RW + k] = v == null ? NaN : v));
+                    meer = teil.meer;
+                    welt = teil.welt;
+                }
+                const U = rasterUrteil(z, meer), b = SCH.png(SCH.schummer(z, RW, RH, mPx), RW, RH), traegt = motiv(U.abnahme, P);
+                fs.mkdirSync(path.join(hier, "raster"), { recursive: true });
+                fs.writeFileSync(path.join(hier, "raster", nr(i) + ".tif"), SCH.tiffF32(z, RW, RH));
+                fs.writeFileSync(traegt ? datei : path.join(hier, "nicht", nr(i) + ".png"), b);
+                const akte = Object.assign({ sprosse: id, nr: i + 1, basis: P.basis, sha: S.sha, geraet: S.lage.adapter, version: S.lage.version, ort: D.ort, saat: G.saat, gesetz: D.gesetz, pose: P.pose, reise: P.reise || null, welt, wort: P.wort, abnahme: U.abnahme, meer, mPx, breite: RW, zeilen: RH, sha256: sha256(b), traegt }, { land: U.land, relief: U.relief, leer: U.leer });
+                akte.sek = +((Date.now() - t) / 1000).toFixed(1);
+                akte.datum = new Date().toISOString();
+                fs.writeFileSync(akteVon(i), JSON.stringify(akte, null, 1));
+                console.log(id + " " + nr(i) + ": " + U.abnahme + " · " + akte.sek + " s");
+                continue;
+            }
             let a = null, da = null;
             // ein Wurf der Werkbank an einer Pose: EIN zweiter Versuch, dann steht die Pose mit ihrem Fehler in der Akte
             for (let v = 0; v < 2 && !da; v++) {
@@ -870,6 +935,16 @@ function selbsttest() {
     t("eine Pose mit eigener Uhr schießt EINMAL zu ihr, die anderen über die Uhren des Fächers", ub.length === 3 && ub.filter((x) => x.basis === 0).length === 1 && ub.find((x) => x.basis === 0).mehr.uhr === 0.72 && ub.find((x) => x.basis === 0).klasse === "Arbeit" && ub.filter((x) => x.basis === 1).map((x) => x.mehr.uhr).join() === "0.5,0.6");
     const AU = seiteVon("k2-mensch-leib.js", "mensch.leib.ausdruck", "AUSDRUCK");
     t("Akt und Gemüt: die Klasse ist der Name, den der Leib steht (Wahl des Wirts), je Pose ihre Uhr, seitlich am LEIB nach dem Sprung der Uhr (nie am Ziel des Solls), Blick auf die Brust, ≥ 20 je Klasse", AU.includes('for (const t of [h + 12, h]) (r._uhrSetzen((t % 24) / 24, "regler"), r._tickBewohner(0));') && AU.includes("const lx = g.position.x, lz = g.position.z, y = g.rotation.y;") && AU.includes("ly: +(gy + 1.3)") && !AU.includes("const z = s.ziel;") && AU.includes('r._uhrSetzen(uhr0, "regler");') &&/_koerperMotionName\(false, \{ haltung: KC\.tagesHaltung\(s\.akt, b\.rolle, b\)/.test(AU) && /basis === "sad" && s\.akt === "abend" \? "Müde"/.test(AU) && /uhr: h \/ 24/.test(AU) && /Math\.cos\(y\) \* 3\.5/.test(AU) && /uhr: p\.uhr/.test(SPROSSEN["mensch.leib.ausdruck#1"].rumpf()) && SPROSSEN["mensch.leib.ausdruck#1"].je >= 20);
+    // die Schummerung: der Rumpf reist an die Land-Orte des Gesetzes (lagePunkt, die Land-Orte bis 50), die Heimat zuerst; das Motiv
+    // trennt Land mit Relief von Meer, Ebene und dem Loch des Lesers — die Attrappen (ein Meer, eine Ebene, ein Leser ohne Höhe) sind ROT
+    t("die Schummerung: Heimat und Land-Orte des Formschatz-Gesetzes, je Ort eine Reise; Land mit Relief trägt, Meer, Ebene und Loch nicht", (() => {
+        try {
+            const D = SPROSSEN["planet.geologie.platten#1"], g = D.rumpf(), W = 60, H = 40;
+            const feld = (f) => Float32Array.from({ length: W * H }, (_, i) => f(i % W, Math.floor(i / W)));
+            const berg = rasterUrteil(feld((x, y) => 50 + 20 * x + 5 * y), 0), meer = rasterUrteil(feld((x) => (x < 40 ? -30 : 400 + x)), 0), ebene = rasterUrteil(feld((x) => 10 + x * 0.5), 0), loch = rasterUrteil(feld((x, y) => (y === 0 ? NaN : 500 + 30 * x)), 0);
+            return D.raster && /const lagePunkt = \(k\) =>/.test(g) && /orte\.length < 50/.test(g) && /reise: 'reise ' \+ o\.breite/.test(g) && /Heimat der Welt/.test(g) && D.motiv(berg.abnahme) && !D.motiv(meer.abnahme) && /Meer: Land 33\.3 %/.test(meer.abnahme) && !D.motiv(ebene.abnahme) && /Ebene/.test(ebene.abnahme) && !D.motiv(loch.abnahme) && /Leser ohne Höhe an 60 Zellen/.test(loch.abnahme);
+        } catch (e) { return false; }
+    })());
     t("die Felswand liest das Gesetz der Station: FELS_AN wörtlich (Zone und die steilsten Wände), die Klasse aus der Zone des Planet-Fadens, je Lage eine Reise", (() => { try { const g = SPROSSEN["planet.geologie.gebirge#1"].rumpf(); return /const FELS_AN = async \(r, T, a, mit\) =>/.test(g) && /w\.zone === 'kollision' \? 'gefaltet' : w\.zone === 'kraton' \? 'flach'/.test(g) && /reise: 'reise '/.test(g) && SPROSSEN["planet.geologie.gebirge#1"].je >= 20; } catch (e) { return false; } })());
     // das Ziel eindeutig: der Rahmen läuft mit einer Spiel-Attrappe (Ziel 6 m hoch, 10 m vor dem Auge, Blickwinkel 50°) — ein Nachbar
     // gleicher Höhe 6 m daneben nimmt die Ansicht, ein Schuppen von 2 m, ein Bau 50 m dahinter und einer im Rücken nicht

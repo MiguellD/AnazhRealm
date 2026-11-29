@@ -19922,6 +19922,1407 @@
    "liegenGeblieben": [],
    "stand": "geholt 25 von 25 · gesichtet am Kontaktbogen (28.11., Koordinator): 11 tragen das Motiv, 14 fielen (nicht)",
    "ablage": "2afc/wikimedia-commons/ricke"
+  },
+  {
+   "id": "schummerung-ncei",
+   "art": "2afc",
+   "quelle": "NOAA NCEI",
+   "fuer": [
+    "planet.geologie.platten#1"
+   ],
+   "soll": 60,
+   "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30 (frei mit Nennung, je Datei)",
+   "motiv": "die Schummerung einer realen Region im Maß des Schummerers (vision/pruefer/schummer.cjs: 360 × 240 Zellen zu 339 m = 9 929 km², Licht 315°/45°, Norden oben) — über die tektonischen Lagen gestreut (je Lage: Faltengürtel 8 · Orogen 13 · Vulkanbogen 7 · Hotspot 4 · Grabenbruch 11 · Transform 3 · Akkretionskeil 2 · Tafel 7 · Schild 5)",
+   "abfrage": {
+    "art": "hoehe",
+    "regionen": [
+     [
+      "Valley and Ridge, Pennsylvania",
+      "Faltengürtel",
+      40.4,
+      -77.6
+     ],
+     [
+      "Valley and Ridge, Virginia",
+      "Faltengürtel",
+      37.9,
+      -79.6
+     ],
+     [
+      "Valley and Ridge, Tennessee",
+      "Faltengürtel",
+      36.3,
+      -83.3
+     ],
+     [
+      "Ouachita Mountains, Arkansas",
+      "Faltengürtel",
+      34.6,
+      -94
+     ],
+     [
+      "Salt River Range, Wyoming (Überschiebungsgürtel)",
+      "Faltengürtel",
+      42.8,
+      -110.9
+     ],
+     [
+      "Sawtooth Range, Montana (Überschiebungsgürtel)",
+      "Faltengürtel",
+      47.7,
+      -112.7
+     ],
+     [
+      "Arbuckle Mountains, Oklahoma",
+      "Faltengürtel",
+      34.4,
+      -97.15
+     ],
+     [
+      "Front Range, Colorado",
+      "Orogen",
+      39.75,
+      -105.65
+     ],
+     [
+      "Wind River Range, Wyoming",
+      "Orogen",
+      43.1,
+      -109.6
+     ],
+     [
+      "Uinta Mountains, Utah",
+      "Orogen",
+      40.75,
+      -110.4
+     ],
+     [
+      "Sierra Nevada, Kalifornien",
+      "Orogen",
+      37.1,
+      -118.65
+     ],
+     [
+      "Alaska Range (Denali)",
+      "Orogen",
+      63.1,
+      -151
+     ],
+     [
+      "Brooks Range, Alaska",
+      "Orogen",
+      68,
+      -150.5
+     ],
+     [
+      "Chugach Mountains, Alaska",
+      "Orogen",
+      61.3,
+      -147
+     ],
+     [
+      "Great Smoky Mountains (Blue Ridge)",
+      "Orogen",
+      35.6,
+      -83.5
+     ],
+     [
+      "White Mountains, New Hampshire",
+      "Orogen",
+      44.2,
+      -71.4
+     ],
+     [
+      "Adirondacks, New York (Dom)",
+      "Orogen",
+      44.1,
+      -74
+     ],
+     [
+      "Mount Rainier (Kaskaden)",
+      "Vulkanbogen",
+      46.85,
+      -121.75
+     ],
+     [
+      "Mount Shasta (Kaskaden)",
+      "Vulkanbogen",
+      41.4,
+      -122.2
+     ],
+     [
+      "Three Sisters (Kaskaden)",
+      "Vulkanbogen",
+      44.1,
+      -121.75
+     ],
+     [
+      "Lassen (Kaskaden)",
+      "Vulkanbogen",
+      40.48,
+      -121.5
+     ],
+     [
+      "Katmai, Alaska (Aleuten-Bogen)",
+      "Vulkanbogen",
+      58.3,
+      -155
+     ],
+     [
+      "Mount Spurr, Alaska (Aleuten-Bogen)",
+      "Vulkanbogen",
+      61.3,
+      -152.25
+     ],
+     [
+      "Cordillera Central, Puerto Rico (Inselbogen)",
+      "Vulkanbogen",
+      18.2,
+      -66.55
+     ],
+     [
+      "Mauna Loa, Hawaii",
+      "Hotspot",
+      19.45,
+      -155.55
+     ],
+     [
+      "Mauna Kea und Kohala, Hawaii",
+      "Hotspot",
+      19.8,
+      -155.5
+     ],
+     [
+      "Yellowstone-Caldera",
+      "Hotspot",
+      44.55,
+      -110.5
+     ],
+     [
+      "San Francisco Volcanic Field, Arizona",
+      "Hotspot",
+      35.35,
+      -111.65
+     ],
+     [
+      "Toiyabe Range, Nevada (Basin and Range)",
+      "Grabenbruch",
+      39.2,
+      -117.1
+     ],
+     [
+      "Ruby Mountains, Nevada (Basin and Range)",
+      "Grabenbruch",
+      40.5,
+      -115.45
+     ],
+     [
+      "Death Valley und Panamint Range",
+      "Grabenbruch",
+      36.3,
+      -117
+     ],
+     [
+      "Wasatch Front, Utah",
+      "Grabenbruch",
+      40.6,
+      -111.75
+     ],
+     [
+      "Sandia Mountains (Rio-Grande-Graben)",
+      "Grabenbruch",
+      35.2,
+      -106.45
+     ],
+     [
+      "Teton Range, Wyoming",
+      "Grabenbruch",
+      43.75,
+      -110.8
+     ],
+     [
+      "Owens Valley, Kalifornien",
+      "Grabenbruch",
+      37.35,
+      -118.4
+     ],
+     [
+      "Santa Catalina Mountains, Arizona (Basin and Range)",
+      "Grabenbruch",
+      32.4,
+      -110.75
+     ],
+     [
+      "Carrizo Plain (San-Andreas-Störung)",
+      "Transform",
+      35.2,
+      -119.85
+     ],
+     [
+      "San Gabriel Mountains (Transverse Ranges)",
+      "Transform",
+      34.3,
+      -117.95
+     ],
+     [
+      "Diablo Range (Coast Ranges)",
+      "Transform",
+      37.3,
+      -121.65
+     ],
+     [
+      "Olympic Mountains (Akkretionskeil)",
+      "Akkretionskeil",
+      47.8,
+      -123.6
+     ],
+     [
+      "Klamath Mountains",
+      "Akkretionskeil",
+      41.25,
+      -123.2
+     ],
+     [
+      "Grand Canyon (Colorado-Plateau)",
+      "Tafel",
+      36.1,
+      -112.1
+     ],
+     [
+      "Canyonlands (Colorado-Plateau)",
+      "Tafel",
+      38.3,
+      -109.9
+     ],
+     [
+      "Appalachen-Plateau, West Virginia",
+      "Tafel",
+      38.4,
+      -81
+     ],
+     [
+      "Cumberland Plateau, Kentucky",
+      "Tafel",
+      37.2,
+      -83.4
+     ],
+     [
+      "Boston Mountains (Ozark-Plateau)",
+      "Tafel",
+      35.8,
+      -93.4
+     ],
+     [
+      "Badlands, South Dakota",
+      "Tafel",
+      43.8,
+      -102.25
+     ],
+     [
+      "Channeled Scablands (Columbia-Plateau)",
+      "Tafel",
+      47.7,
+      -119.2
+     ],
+     [
+      "Arrowhead, Minnesota (Kanadischer Schild)",
+      "Schild",
+      47.7,
+      -91.5
+     ],
+     [
+      "Huron Mountains, Michigan (Kanadischer Schild)",
+      "Schild",
+      46.75,
+      -87.95
+     ],
+     [
+      "Llano-Hebung, Texas",
+      "Schild",
+      30.75,
+      -98.65
+     ],
+     [
+      "Black Hills, South Dakota (Dom)",
+      "Schild",
+      43.9,
+      -103.6
+     ],
+     [
+      "Driftless Area, Wisconsin",
+      "Schild",
+      43.4,
+      -90.8
+     ],
+     [
+      "Chisos Mountains, Texas (Big Bend)",
+      "Grabenbruch",
+      29.25,
+      -103.3
+     ],
+     [
+      "Zagros, Iran",
+      "Faltengürtel",
+      30,
+      52.5
+     ],
+     [
+      "Himalaya, Khumbu (Nepal)",
+      "Orogen",
+      27.9,
+      86.9
+     ],
+     [
+      "Berner Alpen, Schweiz",
+      "Orogen",
+      46.55,
+      8
+     ],
+     [
+      "Ostafrikanischer Graben, Natron (Tansania)",
+      "Grabenbruch",
+      -2.5,
+      36
+     ],
+     [
+      "Reykjanes und Hengill, Island",
+      "Grabenbruch",
+      64.1,
+      -21.3
+     ],
+     [
+      "Hoher Atlas, Marokko",
+      "Orogen",
+      31.2,
+      -7.5
+     ]
+    ]
+   },
+   "dateien": [
+    {
+     "datei": "001.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-78.320569%2C40.034173%2C-76.879431%2C40.765827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Valley and Ridge, Pennsylvania",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "495dec637307c9678da77a8581762eea95d1647c00194d1e49c114b2a86d189f",
+     "bytes": 57225,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Valley and Ridge, Pennsylvania (40.4° -77.6°)",
+     "raster": {
+      "datei": "001.tif",
+      "sha256": "b56dd77734383326f38ba8ea9cc3c93a1941a5b862c3bcda06bfb837fef2f4bf",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "002.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-80.295415%2C37.534173%2C-78.904585%2C38.265827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Valley and Ridge, Virginia",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "55e8fd403508d7d2f34c5ec8efe5800e335bba2dbafd0c57f4d92c8f54f00ab9",
+     "bytes": 63065,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Valley and Ridge, Virginia (37.9° -79.6°)",
+     "raster": {
+      "datei": "002.tif",
+      "sha256": "596bc28687dadee1d20cdbce7050accb7c9443cb2b5780f016d4f0163818b47b",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "003.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-83.980881%2C35.934173%2C-82.619119%2C36.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Valley and Ridge, Tennessee",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "72a716070af41217a977b063763fa1e911c507091c5f52dac6657b00deace982",
+     "bytes": 54889,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Valley and Ridge, Tennessee (36.3° -83.3°)",
+     "raster": {
+      "datei": "003.tif",
+      "sha256": "2b1b4bb7d333c8dbde791abac368e0994d01b3251307e4d631d8f663d939da30",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "004.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-94.666647%2C34.234173%2C-93.333353%2C34.965827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Ouachita Mountains, Arkansas",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "6aa964c03a2a391f889c4ff984dbbc41ca10761fe7a5aa7b7168a712db8f288b",
+     "bytes": 45469,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Ouachita Mountains, Arkansas (34.6° -94°)",
+     "raster": {
+      "datei": "004.tif",
+      "sha256": "a31296cdb7fcf8cf4d72334852b9f39cf2d22b7ad39dea7e3c7d31e862044f2a",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "005.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-111.647879%2C42.434173%2C-110.152121%2C43.165827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Salt River Range, Wyoming (Überschiebungsgürtel)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "561a419c24f9b7f6a1404d8ebe481c1190c2bb9817e8bbec72aadf14070c1e0f",
+     "bytes": 62909,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Salt River Range, Wyoming (Überschiebungsgürtel) (42.8° -110.9°)",
+     "raster": {
+      "datei": "005.tif",
+      "sha256": "8bc264007dc23ca069f5a129ab96ecd0a526f4ccaaeb59d37f6d5ae828fc7183",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "006.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-113.51535%2C47.334173%2C-111.88465%2C48.065827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Sawtooth Range, Montana (Überschiebungsgürtel)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "915c697d84dcbf04dc0f3fd68dae1e5c90e5e26500fc05dfefa0671b1fb70b08",
+     "bytes": 62017,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Sawtooth Range, Montana (Überschiebungsgürtel) (47.7° -112.7°)",
+     "raster": {
+      "datei": "006.tif",
+      "sha256": "b1b047d64de7d449edaa438e5165548ad409813cd8c2e4d156d68844b10c9e9e",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "007.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-97.815049%2C34.034173%2C-96.484951%2C34.765827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Arbuckle Mountains, Oklahoma",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "346352fb5fe871cbc34f67475c3aa85ce36f061cfbcdb7ebc49a972c38c51956",
+     "bytes": 28088,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Arbuckle Mountains, Oklahoma (34.4° -97.15°)",
+     "raster": {
+      "datei": "007.tif",
+      "sha256": "65772f932976e3e4769aadec71c13aab655ea6bccd606215cc57cf15747b3185",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "008.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-106.363724%2C39.384173%2C-104.936276%2C40.115827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Front Range, Colorado",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "5a196c77a1fedc632907efa9373f258312a1f8352d14d29e596ca329516e6dbc",
+     "bytes": 65499,
+     "wahrheit": "Orogen",
+     "beleg": "Front Range, Colorado (39.75° -105.65°)",
+     "raster": {
+      "datei": "008.tif",
+      "sha256": "a10d8db547eb05a9ffcc955bb12a1200f38ab4190684a22db3fc79ce22e8edfb",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "009.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-110.351533%2C42.734173%2C-108.848467%2C43.465827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Wind River Range, Wyoming",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "15e434d7e10ff10038efb338473931f482b2e3d942f24490432d34d9beeb3183",
+     "bytes": 60613,
+     "wahrheit": "Orogen",
+     "beleg": "Wind River Range, Wyoming (43.1° -109.6°)",
+     "raster": {
+      "datei": "009.tif",
+      "sha256": "daaf69e5c97e62966771d2a895a0e2d823b87d335eeb2d9cf414cec2b626ceb5",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "010.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-111.124348%2C40.384173%2C-109.675652%2C41.115827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Uinta Mountains, Utah",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "4008ed7fb85b2f5ddc55d2f1c755ebdc5ed07329f425d70e9bbbe295d687f601",
+     "bytes": 59909,
+     "wahrheit": "Orogen",
+     "beleg": "Uinta Mountains, Utah (40.75° -110.4°)",
+     "raster": {
+      "datei": "010.tif",
+      "sha256": "cfc345f34f811b0aa5d6d5a700b4dba927814ec08508d90c59e1ce2005c975be",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "011.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-119.338004%2C36.734173%2C-117.961996%2C37.465827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Sierra Nevada, Kalifornien",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "014e380868f2421e07d153ecde43a156e3efad04263f59a666f1ca36041260c1",
+     "bytes": 70939,
+     "wahrheit": "Orogen",
+     "beleg": "Sierra Nevada, Kalifornien (37.1° -118.65°)",
+     "raster": {
+      "datei": "011.tif",
+      "sha256": "f62d5739dd71d1a6cd34aab4afb350a63e36af79bee3ef574852ef839cb08fee",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "012.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-152.212862%2C62.734173%2C-149.787138%2C63.465827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Alaska Range (Denali)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "a8cac073f786af999017d1f779419b1088ebfd3296992d723e5b9fb2966a5ca9",
+     "bytes": 61720,
+     "wahrheit": "Orogen",
+     "beleg": "Alaska Range (Denali) (63.1° -151°)",
+     "raster": {
+      "datei": "012.tif",
+      "sha256": "8fa7ace9412895d21cabf3ea2144f9d50265a135f2564ee58e5dbaf04d3e9716",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "013.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-151.964846%2C67.634173%2C-149.035154%2C68.365827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Brooks Range, Alaska",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "dffe58691459967dea975bb9bd5adc227fd81f81898f2c2e423079686953e1a6",
+     "bytes": 69442,
+     "wahrheit": "Orogen",
+     "beleg": "Brooks Range, Alaska (68° -150.5°)",
+     "raster": {
+      "datei": "013.tif",
+      "sha256": "87994b1f7c0926bf3d847b64e05b6b4977633a0c6effc1b2263fe9e9208d4e6b",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "014.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-148.142678%2C60.934173%2C-145.857322%2C61.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Chugach Mountains, Alaska",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "5bfd304c78cef06294ca6316d38ccdec991e6a0cb6b8a4a78773c801f200dc6d",
+     "bytes": 74429,
+     "wahrheit": "Orogen",
+     "beleg": "Chugach Mountains, Alaska (61.3° -147°)",
+     "raster": {
+      "datei": "014.tif",
+      "sha256": "eacc47185bece2be8ef7dac819584200d4ea6b40bb9423ab1ac1ab653423716d",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "015.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-84.174875%2C35.234173%2C-82.825125%2C35.965827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Great Smoky Mountains (Blue Ridge)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "1fab9e5e53baa1745c976b6c265ae6bc213ca88fee795f0151ff0138774da2bd",
+     "bytes": 63362,
+     "wahrheit": "Orogen",
+     "beleg": "Great Smoky Mountains (Blue Ridge) (35.6° -83.5°)",
+     "raster": {
+      "datei": "015.tif",
+      "sha256": "f4913192e44bfe55ff3c2c84b187d6a912b3038be770af56eb8ea77dc7a99666",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "016.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-72.165425%2C43.834173%2C-70.634575%2C44.565827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "White Mountains, New Hampshire",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "ad9ea68ea3f02e1728b20d0a544ae3a7b8111086b1a5187c8d18b8b8fadcefd3",
+     "bytes": 63092,
+     "wahrheit": "Orogen",
+     "beleg": "White Mountains, New Hampshire (44.2° -71.4°)",
+     "raster": {
+      "datei": "016.tif",
+      "sha256": "2aedaee5c51c3b06c738d16f57e234311a77e315fb45d639dfd8a15f5b9be61b",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "017.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-74.764129%2C43.734173%2C-73.235871%2C44.465827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Adirondacks, New York (Dom)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "7f25152cd0ae23cbf30413f521ebd3422e61fcbca8c2f74264d88279c64f7cf0",
+     "bytes": 56949,
+     "wahrheit": "Orogen",
+     "beleg": "Adirondacks, New York (Dom) (44.1° -74°)",
+     "raster": {
+      "datei": "017.tif",
+      "sha256": "f915982ed57dcda0fdb58fbd4766ff70108d5c0c33fda704f79816ed19cc0816",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "018.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-122.552358%2C46.484173%2C-120.947642%2C47.215827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Mount Rainier (Kaskaden)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "8c84526b814e19885b3711790a046fa3d6e1d329d945d6d4e2ba48e6d8a5ac99",
+     "bytes": 71955,
+     "wahrheit": "Vulkanbogen",
+     "beleg": "Mount Rainier (Kaskaden) (46.85° -121.75°)",
+     "raster": {
+      "datei": "018.tif",
+      "sha256": "2157224eb21cdca4cd23fdf7bc1bcf23393a1c7d767b98d1c64593591c173e41",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "019.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-122.931546%2C41.034173%2C-121.468454%2C41.765827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Mount Shasta (Kaskaden)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "0ef08234b9bc7b3533d625e0aea45d9da403cbbca3d8cf0e5587174660564819",
+     "bytes": 63944,
+     "wahrheit": "Vulkanbogen",
+     "beleg": "Mount Shasta (Kaskaden) (41.4° -122.2°)",
+     "raster": {
+      "datei": "019.tif",
+      "sha256": "89691cd4f62bb7f6e0b9e66eb85dbc87669906f52453eeee3161ca1c7399cf44",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "020.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-122.514129%2C43.734173%2C-120.985871%2C44.465827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Three Sisters (Kaskaden)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "d70624d08accd8c47fc282fea4ce7cacf76c731f0f617d75bb6570037445ff15",
+     "bytes": 60031,
+     "wahrheit": "Vulkanbogen",
+     "beleg": "Three Sisters (Kaskaden) (44.1° -121.75°)",
+     "raster": {
+      "datei": "020.tif",
+      "sha256": "450b20e995bb5272a7a5bcd2b7125394c9b79e370730214d25a5d0ac3745d298",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "021.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-122.221427%2C40.114173%2C-120.778573%2C40.845827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Lassen (Kaskaden)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "affec586770ff7f7f44a9d9e46c7b2e77e5983082f4086fea1f5cb861bf1defc",
+     "bytes": 57896,
+     "wahrheit": "Vulkanbogen",
+     "beleg": "Lassen (Kaskaden) (40.48° -121.5°)",
+     "raster": {
+      "datei": "021.tif",
+      "sha256": "ba3eb297b4c8897a004db7c6a8e900a6a9836485829d7b18feaf93af2e44e079",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "022.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-156.044283%2C57.934173%2C-153.955717%2C58.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Katmai, Alaska (Aleuten-Bogen)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "79bf703fb548a7af6197ebfb183c31a8281676ab6b23c3d0c59d96c3f0817908",
+     "bytes": 61124,
+     "wahrheit": "Vulkanbogen",
+     "beleg": "Katmai, Alaska (Aleuten-Bogen) (58.3° -155°)",
+     "raster": {
+      "datei": "022.tif",
+      "sha256": "81ea1da50b27c30d132a6b01fc7024096b09e2914f260d9481a3c2a55528366a",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "023.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-153.392678%2C60.934173%2C-151.107322%2C61.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Mount Spurr, Alaska (Aleuten-Bogen)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "3362d7214a678dca91d706f8775ba3cbfb61b27a0c3a31b600152ac5f0322a0d",
+     "bytes": 66859,
+     "wahrheit": "Vulkanbogen",
+     "beleg": "Mount Spurr, Alaska (Aleuten-Bogen) (61.3° -152.25°)",
+     "raster": {
+      "datei": "023.tif",
+      "sha256": "70e09aad26e137e996c35285deea68b684d2a3407d6706943850017b7fb8dafb",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "024.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-67.127639%2C17.834173%2C-65.972361%2C18.565827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Cordillera Central, Puerto Rico (Inselbogen)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "e7e1b688a5fd083bece4e50502f37d91f63258ffd028b21ebd40ed54d2c8fc7d",
+     "bytes": 53681,
+     "wahrheit": "Vulkanbogen",
+     "beleg": "Cordillera Central, Puerto Rico (Inselbogen) (18.2° -66.55°)",
+     "raster": {
+      "datei": "024.tif",
+      "sha256": "0467cdb3fee860619d615751f9d26edd74bb0308bb9b0edc01be4972fd5a3d12",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "025.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-156.131952%2C19.084173%2C-154.968048%2C19.815827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Mauna Loa, Hawaii",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "f1381be100107cd63dedc457a23be42de84cb07a6e9add99b1c48c3ea853f15a",
+     "bytes": 50994,
+     "wahrheit": "Hotspot",
+     "beleg": "Mauna Loa, Hawaii (19.45° -155.55°)",
+     "raster": {
+      "datei": "025.tif",
+      "sha256": "75ac6b197c427f0c8febcfac9854acf2b7ad2a14565e97612532fc2f72426bf4",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "026.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-156.083221%2C19.434173%2C-154.916779%2C20.165827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Mauna Kea und Kohala, Hawaii",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "dbbad1ab8a948526d48c5bd20bccd05d549afd0603c517836ca8870683dc6ad6",
+     "bytes": 47592,
+     "wahrheit": "Hotspot",
+     "beleg": "Mauna Kea und Kohala, Hawaii (19.8° -155.5°)",
+     "raster": {
+      "datei": "026.tif",
+      "sha256": "c1f172b98a0b9a5243db123529791813be1f06ef3cc96b1e886ce5c918f0c12c",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "027.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-111.270013%2C44.184173%2C-109.729987%2C44.915827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Yellowstone-Caldera",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "3f0607111c916ba2a0054cffeb65598b2ad4dde174e85e8712b1326aab4eaeef",
+     "bytes": 65001,
+     "wahrheit": "Hotspot",
+     "beleg": "Yellowstone-Caldera (44.55° -110.5°)",
+     "raster": {
+      "datei": "027.tif",
+      "sha256": "ad584bfc43a44b8769eea0e3a3d894bfef17fcbdbacdec2fbab2e4cdefabe006",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "028.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-112.322779%2C34.984173%2C-110.977221%2C35.715827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "San Francisco Volcanic Field, Arizona",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "9f6f477b146066dfb0f36178c883fe6d7c0858235d2b27e6050b31a977731154",
+     "bytes": 42640,
+     "wahrheit": "Hotspot",
+     "beleg": "San Francisco Volcanic Field, Arizona (35.35° -111.65°)",
+     "raster": {
+      "datei": "028.tif",
+      "sha256": "1be3e232b8443dfd0d0c11d78bdd1933059552d25949f979197ee5fd9e292298",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "029.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-117.808104%2C38.834173%2C-116.391896%2C39.565827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Toiyabe Range, Nevada (Basin and Range)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "e5e9399bf2c90fce0019d1e58cda1a6bfa3fd74061c341ae9686768ecd203b8e",
+     "bytes": 51063,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Toiyabe Range, Nevada (Basin and Range) (39.2° -117.1°)",
+     "raster": {
+      "datei": "029.tif",
+      "sha256": "ec8458a69cfe6f61a8ad85d207b0052fbad9128e42a9c62a2087272a88f1628d",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "030.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-116.171642%2C40.134173%2C-114.728358%2C40.865827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Ruby Mountains, Nevada (Basin and Range)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "b7fdec65310720cce89e1618798eb047e428477d2e8292236f7c3c26098e52e1",
+     "bytes": 49064,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Ruby Mountains, Nevada (Basin and Range) (40.5° -115.45°)",
+     "raster": {
+      "datei": "030.tif",
+      "sha256": "238d83b932d72b8ce09fd51b1d38269663fb7fe99814b58471fe2c418da20e4f",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "031.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-117.680881%2C35.934173%2C-116.319119%2C36.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Death Valley und Panamint Range",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "bea811b0a35d8608e81326e6ae40b70ad781a672248fcdb542dbb985264e5984",
+     "bytes": 54409,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Death Valley und Panamint Range (36.3° -117°)",
+     "raster": {
+      "datei": "031.tif",
+      "sha256": "5733dc414fa8814029ac25dba8bdcbd5e91ddfd034f743b63a84377fc69804cf",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "032.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-112.472721%2C40.234173%2C-111.027279%2C40.965827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Wasatch Front, Utah",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "f5a0bcc50f08467d9164cca08586188592ab0b35cc2e17ecaab8f1e253f67e37",
+     "bytes": 52764,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Wasatch Front, Utah (40.6° -111.75°)",
+     "raster": {
+      "datei": "032.tif",
+      "sha256": "669334aaeb5ce2dd3453fc03dd993866c7b8350fc7c4c9d28eb1276c406e736c",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "033.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-107.121535%2C34.834173%2C-105.778465%2C35.565827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Sandia Mountains (Rio-Grande-Graben)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "9d0cafbb6dfd65dd966365542fa494cdfc885d3826f8fe6f7ded7919adfb1fdb",
+     "bytes": 39671,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Sandia Mountains (Rio-Grande-Graben) (35.2° -106.45°)",
+     "raster": {
+      "datei": "033.tif",
+      "sha256": "7a54eb62c4e6613308686dc8d372e3887d81d33014c9773fa52423fad68c8a61",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "034.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-111.559646%2C43.384173%2C-110.040354%2C44.115827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Teton Range, Wyoming",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "1504299bb79a287abf9b126fefe0dad3478d5250a8b65c18da42a17da032fcdf",
+     "bytes": 64350,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Teton Range, Wyoming (43.75° -110.8°)",
+     "raster": {
+      "datei": "034.tif",
+      "sha256": "12ea1e6a9d0c11078ff06d1304357780227fda68ffd03b4312473e22084265f3",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "035.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-119.090289%2C36.984173%2C-117.709711%2C37.715827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Owens Valley, Kalifornien",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "b21a33098ec46fa335e2ae2eccf127d02c7f7c1c2f211f5e216ea25bbda41b89",
+     "bytes": 67004,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Owens Valley, Kalifornien (37.35° -118.4°)",
+     "raster": {
+      "datei": "035.tif",
+      "sha256": "a4d4f23076cabcdf7ebb24c38300a3fcf8bcf67b59b317b1ce7ffad06aac5778",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "036.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-111.399915%2C32.034173%2C-110.100085%2C32.765827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Santa Catalina Mountains, Arizona (Basin and Range)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "ad1f2a347324c6fe97c4fe2b96d93d8db992d8a57246d60db9b7e1b5b3556a89",
+     "bytes": 41701,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Santa Catalina Mountains, Arizona (Basin and Range) (32.4° -110.75°)",
+     "raster": {
+      "datei": "036.tif",
+      "sha256": "a031f8dc533e5e72676bf5b4d6cd057005d6987864f6a1f63f112f785264c621",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "037.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-120.521535%2C34.834173%2C-119.178465%2C35.565827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Carrizo Plain (San-Andreas-Störung)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "1e50d4e6182931b74e0ba9cc2ee28648d126d09f0951b923c3d5be5e0b58dfd3",
+     "bytes": 45756,
+     "wahrheit": "Transform",
+     "beleg": "Carrizo Plain (San-Andreas-Störung) (35.2° -119.85°)",
+     "raster": {
+      "datei": "037.tif",
+      "sha256": "667a67ae74df145ce764ed65605176d689da43e75f4bba09c6d9a1506b13c34a",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "038.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-118.614256%2C33.934173%2C-117.285744%2C34.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "San Gabriel Mountains (Transverse Ranges)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "75fc0474e823dc71e2ee120b83b6e9e966a3347bcbae66d469182045cf8799a9",
+     "bytes": 46176,
+     "wahrheit": "Transform",
+     "beleg": "San Gabriel Mountains (Transverse Ranges) (34.3° -117.95°)",
+     "raster": {
+      "datei": "038.tif",
+      "sha256": "c7a5b58a04d5834cba1139456e69c4f3b1ef01666c2316c1d5b2015417626320",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "039.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-122.339829%2C36.934173%2C-120.960171%2C37.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Diablo Range (Coast Ranges)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "13044a25dc50f1616cf37a07a048e9a31cb67209d4254d9ee4b0c377ce909545",
+     "bytes": 47504,
+     "wahrheit": "Transform",
+     "beleg": "Diablo Range (Coast Ranges) (37.3° -121.65°)",
+     "raster": {
+      "datei": "039.tif",
+      "sha256": "97b8b5864362b4cb140f8260d6f573212fe1537b573b0ebe3badd4e274126eb4",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "040.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-124.416919%2C47.434173%2C-122.783081%2C48.165827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Olympic Mountains (Akkretionskeil)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "9b0cc1082ade11e385defaaa4180821f034b1eb43badc8aac3090f6c0a749730",
+     "bytes": 66476,
+     "wahrheit": "Akkretionskeil",
+     "beleg": "Olympic Mountains (Akkretionskeil) (47.8° -123.6°)",
+     "raster": {
+      "datei": "040.tif",
+      "sha256": "8ffed7c2e896444e90115539fcb84d2134bfb7ae3339b81875eedc42aaf2ded9",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "041.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-123.929864%2C40.884173%2C-122.470136%2C41.615827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Klamath Mountains",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "e1cab17ec98f16088263597267b9541138c03d1b4ab08d50e42253917ad3ca6c",
+     "bytes": 76489,
+     "wahrheit": "Akkretionskeil",
+     "beleg": "Klamath Mountains (41.25° -123.2°)",
+     "raster": {
+      "datei": "041.tif",
+      "sha256": "029bab75e89828df86fb1f97e49d60b60aaee065d5d263ead18a9edbdd3035ad",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "042.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-112.779143%2C35.734173%2C-111.420857%2C36.465827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Grand Canyon (Colorado-Plateau)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "99ad06c9c74acc87d5388ea41641bba4a860ef3f29861244926de9226220a5fb",
+     "bytes": 51885,
+     "wahrheit": "Tafel",
+     "beleg": "Grand Canyon (Colorado-Plateau) (36.1° -112.1°)",
+     "raster": {
+      "datei": "042.tif",
+      "sha256": "f5d802bb238418e0ca21a2f6d756e99ac9aa9500bac303a7d01c2c131f6aa633",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "043.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-110.599232%2C37.934173%2C-109.200768%2C38.665827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Canyonlands (Colorado-Plateau)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "d66bae3a546e4a6cf0802e1c1a31b760860b38e7552b408a8df598752d8da143",
+     "bytes": 59510,
+     "wahrheit": "Tafel",
+     "beleg": "Canyonlands (Colorado-Plateau) (38.3° -109.9°)",
+     "raster": {
+      "datei": "043.tif",
+      "sha256": "98f05d70d0a4c6bff131d905137b480c1f3ca1a96567b180cba7954621c28a30",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "044.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-81.700199%2C38.034173%2C-80.299801%2C38.765827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Appalachen-Plateau, West Virginia",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "3fcfad6318cec11cfb075022a67ef77685bca5bbbd58662a8080f73f7eb065fb",
+     "bytes": 56502,
+     "wahrheit": "Tafel",
+     "beleg": "Appalachen-Plateau, West Virginia (38.4° -81°)",
+     "raster": {
+      "datei": "044.tif",
+      "sha256": "1626ee7a6383ef5b8f2bcfde7c3f82f44e6378800a76c62dedc1753700b6a3fb",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "045.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-84.088914%2C36.834173%2C-82.711086%2C37.565827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Cumberland Plateau, Kentucky",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "85333a32e91f77ab496d5fff22cc3c66a133b05eded62c9dda0ed04c58e5f885",
+     "bytes": 57423,
+     "wahrheit": "Tafel",
+     "beleg": "Cumberland Plateau, Kentucky (37.2° -83.4°)",
+     "raster": {
+      "datei": "045.tif",
+      "sha256": "fc5a9569580a3ef4305a0f311c93b78395d911bad54cf636555749e16a03823e",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "046.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-94.076569%2C35.434173%2C-92.723431%2C36.165827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Boston Mountains (Ozark-Plateau)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "cc944dc6bf75240ed3af19d31cfbfd6dd48c14421791db56a0e84d569bd69a46",
+     "bytes": 54995,
+     "wahrheit": "Tafel",
+     "beleg": "Boston Mountains (Ozark-Plateau) (35.8° -93.4°)",
+     "raster": {
+      "datei": "046.tif",
+      "sha256": "32e800ba943f4514ceb293e67c4903696041ca1ef5d333f6a86357e15b6488a8",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "047.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-103.010282%2C43.434173%2C-101.489718%2C44.165827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Badlands, South Dakota",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "0cc1be6024b4dfa1962cdbd14aa9f6a072e6faf7830e3886774325db11f7e20c",
+     "bytes": 33854,
+     "wahrheit": "Tafel",
+     "beleg": "Badlands, South Dakota (43.8° -102.25°)",
+     "raster": {
+      "datei": "047.tif",
+      "sha256": "2e47174faa7977d34eb0d3f3513ac6d3ea6224bb32169a5085bf88bc92ed2d54",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "048.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-120.01535%2C47.334173%2C-118.38465%2C48.065827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Channeled Scablands (Columbia-Plateau)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "e546c912976128098d74f05f70cc9f8f64b440d44934db350fe276c50813a9f0",
+     "bytes": 48781,
+     "wahrheit": "Tafel",
+     "beleg": "Channeled Scablands (Columbia-Plateau) (47.7° -119.2°)",
+     "raster": {
+      "datei": "048.tif",
+      "sha256": "40107449294c25099fa6fac90c5bc4b98427b3cd820978a0b3fc84b4bb072a07",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "049.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-92.31535%2C47.334173%2C-90.68465%2C48.065827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Arrowhead, Minnesota (Kanadischer Schild)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "c90c66ef6c125a6ca0298ad270d728043737d71174728da8346fdea298208de5",
+     "bytes": 33255,
+     "wahrheit": "Schild",
+     "beleg": "Arrowhead, Minnesota (Kanadischer Schild) (47.7° -91.5°)",
+     "raster": {
+      "datei": "049.tif",
+      "sha256": "8c61b39565e200c009700fc23d2c50e76460b359f14ef3cc7823f9769714508d",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "050.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-88.750868%2C46.384173%2C-87.149132%2C47.115827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Huron Mountains, Michigan (Kanadischer Schild)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "67f1e5f5e6e3657c79d1133d44b9f567b1751fd5fb7029bea52f86c06184a7a2",
+     "bytes": 31242,
+     "wahrheit": "Schild",
+     "beleg": "Huron Mountains, Michigan (Kanadischer Schild) (46.75° -87.95°)",
+     "raster": {
+      "datei": "050.tif",
+      "sha256": "03a04be1b780a8b7cc601d87e4bb0e6da91a4399af8ba0bc657307b85f104f44",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "051.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-99.288512%2C30.384173%2C-98.011488%2C31.115827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Llano-Hebung, Texas",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "114199b6290751534fefc1084bf80c56ca42ae5b8e1843c9010e14ac2d2c67e9",
+     "bytes": 37281,
+     "wahrheit": "Schild",
+     "beleg": "Llano-Hebung, Texas (30.75° -98.65°)",
+     "raster": {
+      "datei": "051.tif",
+      "sha256": "f890a7a67c5a2048f7d7ed4c1b298e837cc18edc9d4cceeb70c56a875da9d82c",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "052.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-104.361557%2C43.534173%2C-102.838443%2C44.265827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Black Hills, South Dakota (Dom)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "a10822bae36ded2d07139c5fe2954635af2bee31ebfc606a2594f12187802f26",
+     "bytes": 46735,
+     "wahrheit": "Schild",
+     "beleg": "Black Hills, South Dakota (Dom) (43.9° -103.6°)",
+     "raster": {
+      "datei": "052.tif",
+      "sha256": "2ba22dbd4ec149d0ecbf1d0e613a14796ebd96dfcb294aced79d1b2d50b43c9a",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "053.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-91.555244%2C43.034173%2C-90.044756%2C43.765827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Driftless Area, Wisconsin",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "a9c18cf956da3032795139880f81d70ec4e49d14115a6ac61c9ee2cfce10d9a8",
+     "bytes": 44837,
+     "wahrheit": "Schild",
+     "beleg": "Driftless Area, Wisconsin (43.4° -90.8°)",
+     "raster": {
+      "datei": "053.tif",
+      "sha256": "f0a148cc9fe7751c1996e06ed058db49ea46b2336d04cdd1856a2ca1c6fff02e",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "054.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-103.928932%2C28.884173%2C-102.671068%2C29.615827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Chisos Mountains, Texas (Big Bend)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "b8d622977751789072f379ec1d46d4f9838623ee94dfba3e46ac8e4228eab324",
+     "bytes": 50197,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Chisos Mountains, Texas (Big Bend) (29.25° -103.3°)",
+     "raster": {
+      "datei": "054.tif",
+      "sha256": "cf10fc186eefc4d4cb6750652f79d7297bbf8535bd30831d1545b6e00d139434",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "055.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=51.866368%2C29.634173%2C53.133632%2C30.365827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Zagros, Iran",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "eeb421e623b7cadc0e9547b26e76fcb7f40f9e51d1b5b4ac1746cbc1509dcd62",
+     "bytes": 50679,
+     "wahrheit": "Faltengürtel",
+     "beleg": "Zagros, Iran (30° 52.5°)",
+     "raster": {
+      "datei": "055.tif",
+      "sha256": "1ab8a8c9fc2b0dbab90dc0c879fc5ef1422edb2099be6cbcdaa895acd14fadce",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "056.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=86.279088%2C27.534173%2C87.520912%2C28.265827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Himalaya, Khumbu (Nepal)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "540bc5c13d0b8bce7388e5563164f9edb921d97b555be5d09dd12bfe8e77e301",
+     "bytes": 82030,
+     "wahrheit": "Orogen",
+     "beleg": "Himalaya, Khumbu (Nepal) (27.9° 86.9°)",
+     "raster": {
+      "datei": "056.tif",
+      "sha256": "4c9b8b65c55d325e8dcbb66402360e73c6536ba0cd3865787934fef6ed43a46b",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "057.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=7.202088%2C46.184173%2C8.797912%2C46.915827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Berner Alpen, Schweiz",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "b77bc507f933811496dfecd72f232539b49c352ffe5a8adb11188be2085b2d4e",
+     "bytes": 80345,
+     "wahrheit": "Orogen",
+     "beleg": "Berner Alpen, Schweiz (46.55° 8°)",
+     "raster": {
+      "datei": "057.tif",
+      "sha256": "21c21eee04a40f95ed96fc878379669e59338b55a3411a0743cba5df4b478313",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "058.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=35.450736%2C-2.865827%2C36.549264%2C-2.134173&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Ostafrikanischer Graben, Natron (Tansania)",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "79c9e775c5aeaba440a3c6fd15d27c3617b9bd3e549ab47465b1833e484984e1",
+     "bytes": 46437,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Ostafrikanischer Graben, Natron (Tansania) (-2.5° 36°)",
+     "raster": {
+      "datei": "058.tif",
+      "sha256": "1b91e30123a335abced7ac42a5c5a3efa685241e45eae854b60d2ae78c4c7465",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "059.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-22.55627%2C63.734173%2C-20.04373%2C64.465827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Reykjanes und Hengill, Island",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "70c9df4302201c36b2efae7ff78318bc9c7e12736100da3fc3835d430fdb4e99",
+     "bytes": 39723,
+     "wahrheit": "Grabenbruch",
+     "beleg": "Reykjanes und Hengill, Island (64.1° -21.3°)",
+     "raster": {
+      "datei": "059.tif",
+      "sha256": "be260eb9f33dcec09cf1e2bbdf807f308c526698fcb53b61d57bfda15cc111c7",
+      "bytes": 394070
+     }
+    },
+    {
+     "datei": "060.png",
+     "adresse": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer/exportImage?bbox=-8.141529%2C30.834173%2C-6.858471%2C31.565827&bboxSR=4326&imageSR=4326&size=360%2C240&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+     "seite": "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+     "titel": "Hoher Atlas, Marokko",
+     "lizenz": "gemeinfrei (NOAA NCEI, Werk der US-Regierung) · die Land-Höhe der ETOPO 2022 enthält Copernicus GLO-30: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA",
+     "urheber": "NOAA National Centers for Environmental Information (ETOPO 2022, DEM Global Mosaic)",
+     "sha256": "92c0699d0b799844904633b4715c9cb70c5befd62d8d9abb8f6761c6d29e6020",
+     "bytes": 63560,
+     "wahrheit": "Orogen",
+     "beleg": "Hoher Atlas, Marokko (31.2° -7.5°)",
+     "raster": {
+      "datei": "060.tif",
+      "sha256": "6fd8099841c5ff851a56c51dfd518918a3caed04170c583f141c919990e1fbc7",
+      "bytes": 394070
+     }
+    }
+   ],
+   "liegenGeblieben": [],
+   "stand": "geholt 60 von 60 · gesichtet am Kontaktbogen (29.11., platten1, eigenes Auge): 60 tragen das Motiv (die Schummerung einer realen Region; 007 Arbuckle, 047 Badlands und 049 Arrowhead flach, Relief P95−P5 151 · 257 · 180 m), 0 fielen",
+   "ablage": "2afc/noaa-ncei/schummerung-ncei"
   }
  ],
  "liegenGebliebenQuellen": [
@@ -19950,7 +21351,7 @@
    ],
    "quelle": "USGS 3DEP (gemeinfrei) · Copernicus DEM GLO-30 (frei mit Nennung) · NOAA ETOPO 2022 (gemeinfrei)",
    "umfang": "je Region eine Kachel ≤ 30 MB (tif)",
-   "grund": "nicht geholt: die Schummerung aus dem Höhenraster braucht einen tif-Leser, den das Repo nicht trägt"
+   "grund": "geholt für planet.geologie.platten#1 am 29.11.: Satz schummerung-ncei (60 Regionen, NOAA NCEI DEM Global Mosaic — USGS 3DEP antwortete auf 10⁴ km² mit HTTP 504), der tif-Leser und der Schummerer ist vision/pruefer/schummer.cjs; same.kopplung.erdsaat#1 nicht geholt (eigene Regionen der Erd-Saat)"
   },
   {
    "art": "2afc",
@@ -20162,9 +21563,9 @@
   }
  ],
  "summe": {
-  "saetze": 44,
-  "dateien": 1548,
-  "bytes": 524542784,
+  "saetze": 45,
+  "dateien": 1608,
+  "bytes": 527875815,
   "liegenGeblieben": 90
  },
  "fronten2afc": [
@@ -20172,14 +21573,16 @@
    "id": "planet.geologie.platten#1",
    "satz": "Blindpaar Schummerung gegen reale Region",
    "a": "≤ 85 %",
-   "fotos": 0,
-   "b": false,
+   "fotos": 60,
+   "b": true,
    "c": "einzelbild",
    "station": "k2-planet.js auge „Überflug 1 800 m über dem Spawn“",
    "motiv": "Schummerung der Region aus dem Überflug",
-   "saetze": [],
-   "bereitBisAufDenFaecher": false,
-   "fehlt": "b: Schummerungen realer Regionen (Höhenraster, plan)"
+   "saetze": [
+    "schummerung-ncei"
+   ],
+   "bereitBisAufDenFaecher": true,
+   "fehlt": "nur der Lauf: Fächer am Messort schießen (faecher.cjs planet.geologie.platten#1, Höhenraster aus _voxelSurfaceY), Blatt bauen, Prüfer (b steht am 29.11.: 60 Schummerungen realer Regionen aus NOAA NCEI ETOPO 2022 im Maß des Schummerers schummer.cjs, Faltengürtel 8 · Orogen 13 · Vulkanbogen 7 · Hotspot 4 · Grabenbruch 11 · Transform 3 · Akkretionskeil 2 · Tafel 7 · Schild 5)"
   },
   {
    "id": "planet.geologie.vulkan#1",
