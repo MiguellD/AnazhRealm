@@ -262,3 +262,10 @@ Offen: der Lauf am Gerät (Bild + Prüfer-Urteil), das Holen der Sätze ort-wald
 
 Geschoben: `landmarken-9-5` 98861fd5 (09:08 UTC) auf main ff45017c. Statik 705 s GRÜN · koerper-stand mit Selbsttest (Ring 4) GRÜN,
 16 von 16 Tätern rot, 1 161 s parallel zur Statik — der Lauf allein läuft nach.
+
+**Nachtrag Kopf 5 (09:30 UTC):** koerper-stand mit Selbsttest (Ring 4) ALLEIN 1 115 s (≤ 1 150), GRÜN, 16 von 16 Tätern rot. CI an 98861fd5: GPU-Probe läuft, Code-Check in der Schlange.
+
+## Im Bau: leben.pflanzen.arten#1 (Koordinator 09:38) — Zwischenstand
+- Das Auge stand still: `blick:werk <rezept>` brach an main für JEDEN Baum („Die Saat der Welt fehlt“ — der Baum-Stoff liest den Wind der Saat seit wind-boee-haus, der Wirt der Bühne trug keine). Schnitt: `worlds/huelle/huelle.js` der Wirt der Bühne heilt seine Welt (`_weltMetaHeil`). eiche 15 s GRÜN.
+- Kiefer und Erle tragen eigene Gestalt (foundry-core `kiefer`, `erle`; STREU_NAMEN; FOREST_SPECIES Labor-Namen kiefer/erle; phytogenesis). Kiefer: Kronen-Anteil im Bestand 0,34 (vorher 0,6 des Gesetzes), Mantel t^0,35 (Kegel 1), Krone 3,2 m (gewachsen 3,31). Erle: monopodial api 0,68, Krone gewachsen 3,66 → Tafel 3,65 (vorher 5,65 der Weide). Totholz: die Stange (api 0,68). gate:pflanzen-nah GRÜN 35 Fälle.
+- Kosten L0/L1 △: Kiefer 8 496 / 1 962 (Fichte 7 088 / 1 712) · Erle 5 126 / 1 554 (Weide 6 922 / 3 160) · Totholz 1 920 / 948 — Budget Baum 12 000 / 2 900.
