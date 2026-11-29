@@ -1,4 +1,6 @@
 # OMENs Zahl zu Diff 3 (wahr3, gebucht 10:31) — wahrnehmung#2 ROT, es fehlen 5 Adressen und 3 Jagden
+
+## 29.11. 10:37 — GPU-PROBE a97106cd auf omen-gtx1060: GRÜN in 906 s (gate:webgl-probe GRÜN 53 s auf omen-gtx1060) → probe-post/wind-wahl/a97106cd.md
 # Sieb Kopf 3 (a97106cd) gegen main db711ae0 (10:32): KONFLIKT in scripts/diag-kreatur-takt.cjs
 
 PROBE-TAG OK, 9 Dateien (+441 −232), keine gelöschte Datei. `git merge-tree` gegen db711ae0: Konflikt in
