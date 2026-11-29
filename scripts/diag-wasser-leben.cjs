@@ -863,9 +863,24 @@ function netzUrteil(quelle, kern) {
     if (!(auf >= 100 * offen)) v.push(`der Auftrieb trägt ${auf.toPrecision(3)} g/m² gegen ${offen.toPrecision(3)} im offenen Ozean (Soll ≥ 100 ×)`);
     if (stammLib.fehlt("_fischZelle", /this\._fischNetzAt\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischZelle` liest `_fischNetzAt` nicht");
     if (stammLib.fehlt("_fischNetzAt", /\.produktionTyp\(/, quelle)) v.push("der Schwarm ohne Netz: `_fischNetzAt` liest die Produktion (`produktionTyp`) nicht");
-    const vw = require("fs").readFileSync(require("path").resolve(__dirname, "..", "voxel-worker.js"), "utf8");
+    // der Planet-Faden IM FADEN (vm, wie diag-phyto-tree die Kasse): `planktonAmOrt` aus voxel-worker.js läuft mit denselben
+    // Kernen; sein Schwarm ist das Netz der Produktion SEINER Säule (`ppGC`), und der Auftrieb trägt ≥ 100 × den offenen Ozean
+    const vw = (quelle || ((t) => t))(require("./lib/welt-boot.cjs").ausDatei("voxel-worker.js"));
     const i = vw.indexOf("function planktonAmOrt(");
-    if (!(i >= 0 && /\.fischNetz\(J\.pp/.test(vw.slice(i, vw.indexOf("\n}\n", i))))) v.push("der Planet-Faden ohne Netz: `planktonAmOrt` liest `fischNetz` nicht");
+    if (i < 0) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
+    else {
+        const sb = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "tetrapoda-core.js"]);
+        sb.G = sb.__gelaendeCore;
+        sb.importScripts = () => {};
+        require("vm").runInContext(vw.slice(i, vw.indexOf("\n}\n", i) + 2), sb, { filename: "voxel-worker.planktonAmOrt.js" });
+        const K = { neigungRad: 0.4091, g: 9.80665 };
+        const [o, a] = [0, 1].map((z) => sb.planktonAmOrt(0, K, 3682, z));
+        const soll = (p) => sb.__tetrapodaCore.fischNetz(p.ppGC, sb.__tetrapodaCore.FISCH_GESETZ).schwarmG;
+        const nah = (p) => p && p.fisch && Math.abs(p.fisch.schwarmG - soll(p)) <= 0.01 * soll(p) + 1e-9;
+        aus.faden = { offen: o.fisch && o.fisch.schwarmG, auf: a.fisch && a.fisch.schwarmG };
+        if (!(nah(o) && nah(a) && a.fisch.schwarmG >= 100 * o.fisch.schwarmG))
+            v.push(`der Planet-Faden ohne Netz: \`planktonAmOrt\` sagt Schwarm ${aus.faden.offen} (offen) / ${aus.faden.auf} g/m² (Auftrieb) — nicht das Netz seiner Produktion ${o.ppGC} / ${a.ppGC} gC`);
+    }
     return { v, aus };
 }
 
@@ -1386,8 +1401,9 @@ function selbsttest() {
         const p = netzUrteil();
         const m = netzUrteil((t) => t.replace(/\.produktionTyp\(/g, ".planktonRef("));
         const f = netzUrteil(null, ({ G, T }) => ({ G, T: Object.assign({}, T, { fischNetz: (pp, F) => T.fischNetz(pp > 0 ? 100 : 0, F) }) })); // prettier-ignore
-        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Schwarm ohne Netz")) && f.v.some((x) => x.startsWith("der Schwarm folgt")); // prettier-ignore
-        console.log(`  ${ok ? "✅" : "❌"} B13 NETZ an der Quelle: ${p.v.join(" · ") || `log Schwarm ↔ log Produktion r ${p.aus.r} über ${p.aus.saeulen} Säulen, Auftrieb ${p.aus.auf.toPrecision(3)} gegen offen ${p.aus.offen.toPrecision(3)} g/m²`} · Mutante Schwarm ohne Netz → ${m.v.find((x) => x.startsWith("der Schwarm ohne")) ? "ist ROT" : "blieb grün"} · Mutante Netz ohne Produktion → ${f.v.find((x) => x.startsWith("der Schwarm folgt")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        const w = netzUrteil((t) => t.replace(/\.fischNetz\(J\.pp/g, ".fischNetz(100"));
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Schwarm ohne Netz")) && f.v.some((x) => x.startsWith("der Schwarm folgt")) && w.v.some((x) => x.startsWith("der Planet-Faden ohne Netz")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B13 NETZ an der Quelle: ${p.v.join(" · ") || `log Schwarm ↔ log Produktion r ${p.aus.r} über ${p.aus.saeulen} Säulen, Auftrieb ${p.aus.auf.toPrecision(3)} gegen offen ${p.aus.offen.toPrecision(3)} g/m², im Faden ${p.aus.faden.auf} gegen ${p.aus.faden.offen}`} · Mutante Schwarm ohne Netz → ${m.v.find((x) => x.startsWith("der Schwarm ohne")) ? "ist ROT" : "blieb grün"} · Mutante Netz ohne Produktion → ${f.v.find((x) => x.startsWith("der Schwarm folgt")) ? "ist ROT" : "blieb grün"} · Mutante Faden ohne Netz → ${w.v.find((x) => x.startsWith("der Planet-Faden ohne")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
         if (!ok) fehler.push("B13 NETZ: " + (p.v[0] || "eine Mutante fiel nicht"));
     }
     // B14 ZUG an der Quelle (ohne Browser, der Wirt in node): Lachs und Wal kommen in ihrem Monat ±1, der Lauf zeichnet das Fenster,
