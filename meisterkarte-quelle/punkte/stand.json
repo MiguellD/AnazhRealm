@@ -1,5 +1,5 @@
 {
- "kopf": "e80f9c5d",
+ "kopf": "6a96e908",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -3020,7 +3020,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 67 Bilder · max 75.59 ms · 62.69 % > 33 ms · Fahrt 59 Bilder · max 117.17 ms · 72.88 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 62.69 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 117.17), 72.88 % > 33 ms an e80f9c5d radeon · Gehen 80 Bilder · max 100 ms · 20.00 % > 33 ms · Fahrt 51 Bilder · max 108.34 ms · 88.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 20.00 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.34), 88.24 % > 33 ms an e80f9c5d gtx — offen: profiband.K4#2 radeon: Station seit der Messung geändert — zuletzt an e80f9c5d: Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,086; vor 109,8/280,8 ms, nach 102/257,4 ms, Ruhe 83,5/258,5 ms seit 2026-11-16) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 1838289 claude/gpu- · profiband.K4#2 gtx: ROT: Gehen 80 Bilder · max 100 ms · 20.00 % > 33 ms · Fahrt 51 Bilder · max 108.34 ms · 88.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 20.00 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.34), 88.24 % > 33 ms an e80f9c5d",
+   "beleg": "Maschine: gehalten: Gehen 67 Bilder · max 75.59 ms · 62.69 % > 33 ms · Fahrt 59 Bilder · max 117.17 ms · 72.88 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 62.69 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 117.17), 72.88 % > 33 ms an e80f9c5d radeon · gehalten: Gehen 80 Bilder · max 100 ms · 20.00 % > 33 ms · Fahrt 51 Bilder · max 108.34 ms · 88.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 20.00 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.34), 88.24 % > 33 ms an e80f9c5d gtx — offen: profiband.K4#2 radeon: Station seit der Messung geändert — zuletzt an e80f9c5d: Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,086; vor 109,8/280,8 ms, nach 102/257,4 ms, Ruhe 83,5/258,5 ms seit 2026-11-16) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 1838289 claude/gpu- · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +36) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3028,7 +3028,8 @@
      "gruen": true,
      "zahl": "Gehen 67 Bilder · max 75.59 ms · 62.69 % > 33 ms · Fahrt 59 Bilder · max 117.17 ms · 72.88 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 62.69 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 117.17), 72.88 % > 33 ms",
      "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "GRÜN trotz Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,086; vor 109,8/280,8 ms, nach 102/257,4 ms, Ruhe 83,5/258,5 ms seit 2026-11-16) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 1838289 claude/gpu-schloss.wache.1838289 10,7 CPU-s · sh.exe dienst/radeon-dienst.sh 4,5 CPU-s · nordvpn-service.exe 1,8 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 18,1 CPU-s · MsMpEng.exe 14,8 CPU-s · SearchProtocolHost.exe 9,5 CPU-s",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +36) — zuletzt an 27d2f60e: Last: Referenz f 1,331 (Faden 1,331 · alle Kerne 1,147; vor 111,1/297,2 ms, nach 105,8/278,1 ms, Ruhe 83,5/259,2 ms seit 2026-11-16) · fremd: bash.exe scratchpad/wache-0331.sh 27,9 CPU-s · bash.exe we",
+     "gehalten": true,
      "r6": "konsum"
     },
     {
@@ -3037,7 +3038,8 @@
      "gruen": true,
      "zahl": "Gehen 80 Bilder · max 100 ms · 20.00 % > 33 ms · Fahrt 51 Bilder · max 108.34 ms · 88.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 20.00 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.34), 88.24 % > 33 ms",
      "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": null,
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +36)",
+     "gehalten": true,
      "r6": "konsum"
     },
     {
@@ -3053,9 +3055,10 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 80 Bilder · max 100 ms · 20.00 % > 33 ms · Fahrt 51 Bilder · max 108.34 ms · 88.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 20.00 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.34), 88.24 % > 33 ms",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: Gehen 80 Bilder · max 100 ms · 20.00 % > 33 ms · Fahrt 51 Bilder · max 108.34 ms · 88.24 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 20.00 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.34), 88.24 % > 33 ms",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +36) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
+     "ungemessen": true,
      "r6": "konsum"
     }
    ]
@@ -3516,7 +3519,7 @@
      "gruen": true,
      "zahl": "✅ (K) Reload mit kaltem Buch: das Haus mit Zahlen-id kehrt zurück 139/139 | ✅ (K) Gegenprobe: das kalte Buch blockiert beim Restore den frischen Studio-Spawn 139/139 | ✅ (W) Werke auf der Lichtung nach dem Reload, Stände 139/139 | ✅ Dichte über den Reload: Linie 502 Löcher, 0 korrupt",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +283)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +284)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3552,7 +3555,7 @@
      "gruen": true,
      "zahl": "✅ (U) Boden-Umzug: Stände eines alten Bodens stehen auf dem neuen 7/7 | ✅ (U) Gegenprobe: Stände desselben Bodens ziehen nicht um 132/132",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +283)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +284)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3562,7 +3565,7 @@
      "gruen": true,
      "zahl": "✅ (V) Korpus: 138 Stände 18.530.0 … 18.546.202 und 1 Kopf laden am Kopf — Bauten 695/695 · Gruben 417/417 · Inventar 402/402 · ganz 139/139 | ✅ (V) Versions-Stufe 18.546.202: ihr Stand steht im Korpus (bump-version.cjs)",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +283)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +284)",
      "gehalten": true,
      "r6": "naehe"
     }
@@ -4802,7 +4805,7 @@
   },
   "karte2.erleben.bild.auge": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.auge#1 radeon: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +45) · karte2.erleben.bild.auge#1 gtx: ROT: ❌ über Schwelle (Spanne > 18 Luma) 2.95 % der ruhenden Fläche (44218 px, Soll ≤ 1 %) · ruhend 72.3 % des Bilds (≥ 50 %) · 16/16 Bilder · 1920×1080 · Uhr 0.5 sunny · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.erleben.bild.auge#2 radeon: ungemessen (R10) · karte2.erleben.bild.auge#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.auge#3 radeon: ungemessen (R10) · karte2.erleben.bild.auge#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.auge#4 radeon: ungemessen (R10) · karte2.erleben.bild.auge#4 gtx: ungemessen (R10) · karte2.erleben.bild.auge#5 radeon: ungemessen (R10) · karte2.erleben.bild.auge#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.auge#6 radeon: ungemessen (R10) · karte2.erleben.bild.auge#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.auge#1 radeon: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +45) · karte2.erleben.bild.auge#1 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +46) · karte2.erleben.bild.auge#2 radeon: ungemessen (R10) · karte2.erleben.bild.auge#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.auge#3 radeon: ungemessen (R10) · karte2.erleben.bild.auge#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.auge#4 radeon: ungemessen (R10) · karte2.erleben.bild.auge#4 gtx: ungemessen (R10) · karte2.erleben.bild.auge#5 radeon: ungemessen (R10) · karte2.erleben.bild.auge#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.auge#6 radeon: ungemessen (R10) · karte2.erleben.bild.auge#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.auge#1",
@@ -4819,9 +4822,10 @@
      "id": "karte2.erleben.bild.auge#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "❌ über Schwelle (Spanne > 18 Luma) 2.95 % der ruhenden Fläche (44218 px, Soll ≤ 1 %) · ruhend 72.3 % des Bilds (≥ 50 %) · 16/16 Bilder · 1920×1080 · Uhr 0.5 sunny · [linse-gpu] nvidia/pascal",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: ❌ über Schwelle (Spanne > 18 Luma) 2.95 % der ruhenden Fläche (44218 px, Soll ≤ 1 %) · ruhend 72.3 % des Bilds (≥ 50 %) · 16/16 Bilder · 1920×1080 · Uhr 0.5 sunny · [linse-gpu] nvidia/pascal",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +46)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -6396,7 +6400,7 @@
   },
   "karte2.erleben.kopplung.bild": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.bild#1 radeon: Station seit der Messung geändert — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.kopplung.bild#1 gtx: ROT: ❌ größter Sprung an markierten Stufenwechseln 2.9 % (1 Wechsel) · an den übrigen Schritten 6.4 % (Soll an jedem ≤ 5 %) · der größte bei 850 m · 4/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 36 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 1950 m Natur baum_birke in 62.17 m, 1900 m Rinde baum_eiche in 28.17 m, 1850 m Natur baum_tanne in 12.57 m, … · Gefälle 0.137 · Ziel 1000/53.4/1732.1 · UNGÜLTIG · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.erleben.kopplung.bild#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#2 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#3 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.bild#1 radeon: Station seit der Messung geändert — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.kopplung.bild#1 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +46) · karte2.erleben.kopplung.bild#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#2 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#3 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.bild#1",
@@ -6412,9 +6416,10 @@
      "id": "karte2.erleben.kopplung.bild#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "❌ größter Sprung an markierten Stufenwechseln 2.9 % (1 Wechsel) · an den übrigen Schritten 6.4 % (Soll an jedem ≤ 5 %) · der größte bei 850 m · 4/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 36 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 1950 m Natur baum_birke in 62.17 m, 1900 m Rinde baum_eiche in 28.17 m, 1850 m Natur baum_tanne in 12.57 m, … · Gefälle 0.137 · Ziel 1000/53.4/1732.1 · UNGÜLTIG · [linse-gpu] nvidia/pascal",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: ❌ größter Sprung an markierten Stufenwechseln 2.9 % (1 Wechsel) · an den übrigen Schritten 6.4 % (Soll an jedem ≤ 5 %) · der größte bei 850 m · 4/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 36 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 1950 m Natur baum_birke in 62.17 m, 1900 m Rinde baum_eiche in 28.17 m, 1850 m Natur baum_tanne in 12.57 m, … · Gefälle 0.137 · Ziel 1000/53.4/1732.1 · UNGÜLTIG · [linse-gpu] nvidia/pascal",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +46)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -8187,7 +8192,7 @@
   },
   "karte2.erleben.sinn.legenden": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.legenden#1 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +19) · karte2.erleben.sinn.legenden#2 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#2 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#3 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#4 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#5 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#6 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#7 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.legenden#1 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#1 gtx: ROT: S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {\"genesis\":1,\"ritual\":2,\"architecture\":1,\"creatures\":1,\"growth\":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 6) an e80f9c5d · karte2.erleben.sinn.legenden#2 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#2 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#3 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#4 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#5 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#6 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.legenden#7 radeon: ungemessen (R10) · karte2.erleben.sinn.legenden#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.legenden#1",
@@ -8203,10 +8208,9 @@
      "id": "karte2.erleben.sinn.legenden#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +19)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {\"genesis\":1,\"ritual\":2,\"architecture\":1,\"creatures\":1,\"growth\":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 6)",
+     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+     "grund": "ROT: S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {\"genesis\":1,\"ritual\":2,\"architecture\":1,\"creatures\":1,\"growth\":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 6)",
      "r6": "konsum",
      "beide": true
     },
@@ -12025,7 +12029,7 @@
   },
   "karte2.leben.kopplung.evolution-planet": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.kopplung.evolution-planet#1 radeon: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#1 gtx: ROT: S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-evo-s1.png · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse) an e80f9c5d · karte2.leben.kopplung.evolution-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#2 gtx: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#5 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.leben.kopplung.evolution-planet#1 radeon: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.leben.kopplung.evolution-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#2 gtx: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#5 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.leben.kopplung.evolution-planet#1",
@@ -12041,9 +12045,10 @@
      "id": "karte2.leben.kopplung.evolution-planet#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-evo-s1.png · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 anteilImRaum ungemessen gegen Soll ≥ 0,9 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-evo-s1.png · Täter: stamm/kreatur-leben.js _pickFaunaSoulAtPlayer (die Gattung aus der Boden-Klasse)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -12141,7 +12146,7 @@
   },
   "karte2.leben.kopplung.leben-formt-planet": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243143 → 62449 px, daneben 342242 → 342242 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243179 → 62461 px, daneben 342262 → 342262 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.leben.kopplung.leben-formt-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#2 gtx: ROT: S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term) an e80f9c5d · karte2.leben.kopplung.leben-formt-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#3 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.leben-formt-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#5 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243143 → 62449 px, daneben 342242 → 342242 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243179 → 62461 px, daneben 342262 → 342262 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.leben.kopplung.leben-formt-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.leben.kopplung.leben-formt-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#3 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.leben-formt-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#5 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.kopplung.leben-formt-planet#1",
@@ -12176,9 +12181,10 @@
      "id": "karte2.leben.kopplung.leben-formt-planet#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 Umfang nicht erzeugbar: kein Abtrag unter Starkregen: Δh 0 m an 17 Hang-Orten nach je 20 Takten Sturm (bewaldet 0 m, offen 0 m) — kein Abtrag, keine Rutschung: stamm/gelaende-boden.js:316 „keine Erosions-Simulation“ — die Höhe (gelaende-core.js hoehe) trägt keinen Regen- und keinen W · erosionVerhaeltnis ungemessen gegen Soll ≥ 5 × ✗ · rutschungM3 ungemessen gegen Soll > 0 m³ ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-leben-hang-s2.png · Täter: gelaende-core.js hoehe (die Höhe ohne Regen- und Wurzel-Term)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -12793,7 +12799,7 @@
   },
   "karte2.leben.oeko.stoffe": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.oeko.stoffe#1 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#1 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#2 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#2 gtx: ROT: S2 Umfang nicht erzeugbar: N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N · jahre 0 gegen Soll ≥ 5 ✗ · wuchsUnterschied ungemessen gegen Soll > 0 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-stoffe-s2.png · Täter: stamm/vegetation-wiese.js _naehrstoffAt (EIN Skalar, kein N und P) an e80f9c5d · karte2.leben.oeko.stoffe#3 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#3 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#4 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#4 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#5 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#5 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#6 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#6 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#7 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.oeko.stoffe#1 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#1 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#2 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.leben.oeko.stoffe#3 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#3 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#4 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#4 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#5 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#5 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#6 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#6 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#7 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.oeko.stoffe#1",
@@ -12828,9 +12834,10 @@
      "id": "karte2.leben.oeko.stoffe#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 Umfang nicht erzeugbar: N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N · jahre 0 gegen Soll ≥ 5 ✗ · wuchsUnterschied ungemessen gegen Soll > 0 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-stoffe-s2.png · Täter: stamm/vegetation-wiese.js _naehrstoffAt (EIN Skalar, kein N und P)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 Umfang nicht erzeugbar: N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N · jahre 0 gegen Soll ≥ 5 ✗ · wuchsUnterschied ungemessen gegen Soll > 0 ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-oeko-stoffe-s2.png · Täter: stamm/vegetation-wiese.js _naehrstoffAt (EIN Skalar, kein N und P)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -14423,15 +14430,16 @@
   },
   "karte2.leben.tiere.masse": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.tiere.masse#1 radeon: ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.2 m: 46.6 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (253 px) · 50.5 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (319 px) · 54.6 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (301 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an e80f9c5d · karte2.leben.tiere.masse#1 gtx: ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.1 m: 46.5 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (256 px) · 49.8 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (476 px) · 54.6 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (231 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal an e80f9c5d · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.tiere.masse#1 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-leben.cjs +44) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, ...rest) { const ) — kein Urteil, UNGEMESSEN (d · karte2.leben.tiere.masse#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-leben.cjs +59) — zuletzt an 52937c92: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.tiere.masse#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.2 m: 46.6 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (253 px) · 50.5 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (319 px) · 54.6 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (301 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.2 m: 46.6 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (253 px) · 50.5 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (319 px) · 54.6 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (301 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-leben.cjs +44) — zuletzt an 54b89949: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, ...rest) { const ) — kein Urteil, UNGEMESSEN (d",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -14439,9 +14447,10 @@
      "id": "karte2.leben.tiere.masse#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.1 m: 46.5 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (256 px) · 49.8 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (476 px) · 54.6 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (231 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.1 m: 46.5 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (256 px) · 49.8 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (476 px) · 54.6 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (231 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-leben.cjs +59) — zuletzt an 52937c92: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -15441,7 +15450,7 @@
   },
   "karte2.mensch.bau.bauen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.bau.bauen#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-bruecke.js +123) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.bau.bauen#1 gtx: ROT: fachwerk Labor ↔ Welt an derselben Kamera: 45.2 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4519 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal an e80f9c5d · karte2.mensch.bau.bauen#2 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#2 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#3 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#3 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#4 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#4 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#5 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#5 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#6 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.bau.bauen#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-bruecke.js +123) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.bau.bauen#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +79) · karte2.mensch.bau.bauen#2 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#2 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#3 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#3 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#4 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#4 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#5 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#5 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#6 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.bau.bauen#1",
@@ -15458,9 +15467,10 @@
      "id": "karte2.mensch.bau.bauen#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "fachwerk Labor ↔ Welt an derselben Kamera: 45.2 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4519 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: fachwerk Labor ↔ Welt an derselben Kamera: 45.2 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4519 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +79)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -25870,7 +25880,7 @@
   },
   "karte2.mensch.zeit.erleben": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Bildpaar an der Kamera -238.1,38.6,-1046.6,-248,26.6,-1064: 91 % des Ausschnitts um ≥ 30 % dunkler (Soll ≥ 50 %) · Asche 1 (Soll ≥ 0,99) · [linse-gpu] amd/rdna-3 an d39e0d6e radeon · Bildpaar an der Kamera -238.1,38.6,-1046.6,-248,26.6,-1064: 88 % des Ausschnitts um ≥ 30 % dunkler (Soll ≥ 50 %) · Asche 1 (Soll ≥ 0,99) · [linse-gpu] nvidia/pascal an e80f9c5d gtx — offen: karte2.mensch.zeit.erleben#2 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#2 gtx: ungemessen (R10) · karte2.mensch.zeit.erleben#3 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#3 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erleben#4 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#4 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erleben#5 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#5 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erleben#6 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: Bildpaar an der Kamera -238.1,38.6,-1046.6,-248,26.6,-1064: 91 % des Ausschnitts um ≥ 30 % dunkler (Soll ≥ 50 %) · Asche 1 (Soll ≥ 0,99) · [linse-gpu] amd/rdna-3 an d39e0d6e radeon · gehalten: Bildpaar an der Kamera -238.1,38.6,-1046.6,-248,26.6,-1064: 88 % des Ausschnitts um ≥ 30 % dunkler (Soll ≥ 50 %) · Asche 1 (Soll ≥ 0,99) · [linse-gpu] nvidia/pascal an e80f9c5d gtx — offen: karte2.mensch.zeit.erleben#2 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#2 gtx: ungemessen (R10) · karte2.mensch.zeit.erleben#3 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#3 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erleben#4 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#4 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erleben#5 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#5 gtx: Station seit der Messung geändert · karte2.mensch.zeit.erleben#6 radeon: ungemessen (R10) · karte2.mensch.zeit.erleben#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.zeit.erleben#1",
@@ -25888,7 +25898,8 @@
      "gruen": true,
      "zahl": "Bildpaar an der Kamera -238.1,38.6,-1046.6,-248,26.6,-1064: 88 % des Ausschnitts um ≥ 30 % dunkler (Soll ≥ 50 %) · Asche 1 (Soll ≥ 0,99) · [linse-gpu] nvidia/pascal",
      "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "gehalten": true,
      "r6": "konsum",
      "beide": true
     },
@@ -27022,7 +27033,7 @@
   },
   "karte2.planet.geologie.einschlag": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.einschlag#1 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#1 gtx: ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.planet.geologie.einschlag#2 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#2 gtx: ungemessen (R10) · karte2.planet.geologie.einschlag#3 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#4 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#5 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#6 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#7 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.einschlag#1 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#1 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.geologie.einschlag#2 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#2 gtx: ungemessen (R10) · karte2.planet.geologie.einschlag#3 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#4 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#5 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#6 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#7 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.geologie.einschlag#1",
@@ -27038,9 +27049,10 @@
      "id": "karte2.planet.geologie.einschlag#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -27290,7 +27302,7 @@
   },
   "karte2.planet.geologie.inneres": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.inneres#1 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#1 gtx: ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.planet.geologie.inneres#2 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#2 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#3 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#4 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#5 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#6 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.inneres#1 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#1 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.geologie.inneres#2 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#2 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#3 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#4 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#5 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#6 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.geologie.inneres#1",
@@ -27306,9 +27318,10 @@
      "id": "karte2.planet.geologie.inneres#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -27808,7 +27821,7 @@
   },
   "karte2.planet.geologie.vulkan": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.vulkan#1 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#1 gtx: ROT: S1 tKrusteS 1778,279 gegen Soll 5,93e+5 ± 30 % ✗ · afcProzent ungemessen gegen Soll ≤ 85 % ✗ · auge: Pose {\"px\":0,\"py\":95,\"pz\":12,\"lx\":0,\"ly\":88,\"lz\":0} · Vorbild Lava-Fotos (Kīlauea, USGS HVO), 2AFC ≤ 85 %, Prüfer-Satz R11 · Bild fehlt (/bild: {\"ms\":3928,\"fehler\":\"DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: Fege-Takt nahWiese 0/1) — R11 Prüfer („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN an e80f9c5d · karte2.planet.geologie.vulkan#2 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#2 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#3 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#4 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#4 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#5 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#6 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#7 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.vulkan#1 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#1 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.geologie.vulkan#2 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#2 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#3 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#4 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#4 gtx: ungemessen (R10) · karte2.planet.geologie.vulkan#5 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#6 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.vulkan#7 radeon: ungemessen (R10) · karte2.planet.geologie.vulkan#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.geologie.vulkan#1",
@@ -27824,9 +27837,10 @@
      "id": "karte2.planet.geologie.vulkan#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 tKrusteS 1778,279 gegen Soll 5,93e+5 ± 30 % ✗ · afcProzent ungemessen gegen Soll ≤ 85 % ✗ · auge: Pose {\"px\":0,\"py\":95,\"pz\":12,\"lx\":0,\"ly\":88,\"lz\":0} · Vorbild Lava-Fotos (Kīlauea, USGS HVO), 2AFC ≤ 85 %, Prüfer-Satz R11 · Bild fehlt (/bild: {\"ms\":3928,\"fehler\":\"DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: Fege-Takt nahWiese 0/1) — R11 Prüfer („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN · gemessen vor dem Abbruch: Deckel 985 s gerissen (der Anteil der Fahrt, mit Lebenszeichen)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 tKrusteS 1778,279 gegen Soll 5,93e+5 ± 30 % ✗ · afcProzent ungemessen gegen Soll ≤ 85 % ✗ · auge: Pose {\"px\":0,\"py\":95,\"pz\":12,\"lx\":0,\"ly\":88,\"lz\":0} · Vorbild Lava-Fotos (Kīlauea, USGS HVO), 2AFC ≤ 85 %, Prüfer-Satz R11 · Bild fehlt (/bild: {\"ms\":3928,\"fehler\":\"DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: Fege-Takt nahWiese 0/1) — R11 Prüfer („Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)“): das Urteil spricht der Blind-Prüfer, die Station behauptet kein GRÜN",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -27942,7 +27956,7 @@
   },
   "karte2.planet.kopplung.bahn-klima": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.858 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.84 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.23 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.416 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.574 m (Soll ≥ 100) · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.859 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.841 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.285 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.242 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.629 m (Soll ≥ 100) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S3 rLaskar 0,978 gegen Soll ≥ 0,7 ✓ · Zeuge: die Welt geändert an 45bad33f gtx — offen: karte2.planet.kopplung.bahn-klima#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#4 gtx: ROT: S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite) an e80f9c5d · karte2.planet.kopplung.bahn-klima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.858 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.84 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.23 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.416 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.574 m (Soll ≥ 100) · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.859 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.841 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.285 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.242 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.629 m (Soll ≥ 100) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S3 rLaskar 0,978 gegen Soll ≥ 0,7 ✓ · Zeuge: die Welt geändert an 45bad33f gtx — offen: karte2.planet.kopplung.bahn-klima#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#4 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.bahn-klima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.bahn-klima#1",
@@ -28013,9 +28027,10 @@
      "id": "karte2.planet.kopplung.bahn-klima#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28058,7 +28073,7 @@
   },
   "karte2.planet.kopplung.ereignis-spur": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.ereignis-spur#1 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#1 gtx: ROT: S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge) an e80f9c5d · karte2.planet.kopplung.ereignis-spur#2 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#3 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#4 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#5 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#6 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.ereignis-spur#1 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.ereignis-spur#2 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#3 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#4 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#5 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#6 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.ereignis-spur#1",
@@ -28074,9 +28089,10 @@
      "id": "karte2.planet.kopplung.ereignis-spur#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -28174,7 +28190,7 @@
   },
   "karte2.planet.kopplung.gegenwart": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 ursacheProzent 100 % gegen Soll = 100 % ✓ · Zeuge: die Welt geändert an 45bad33f gtx · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab radeon · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab gtx · gehalten: S6 ohneUrsache 0 gegen Soll = 0 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.gegenwart#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.gegenwart#3 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#3 gtx: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 gtx: ROT: S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief) an e80f9c5d · karte2.planet.kopplung.gegenwart#5 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#5 gtx: ROT: S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort) an e80f9c5d · karte2.planet.kopplung.gegenwart#6 radeon: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 ursacheProzent 100 % gegen Soll = 100 % ✓ · Zeuge: die Welt geändert an 45bad33f gtx · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab radeon · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab gtx · gehalten: S6 ohneUrsache 0 gegen Soll = 0 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.gegenwart#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.gegenwart#3 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#3 gtx: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.gegenwart#5 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#5 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.gegenwart#6 radeon: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.gegenwart#1",
@@ -28245,9 +28261,10 @@
      "id": "karte2.planet.kopplung.gegenwart#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28263,9 +28280,10 @@
      "id": "karte2.planet.kopplung.gegenwart#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3101,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28290,7 +28308,7 @@
   },
   "karte2.planet.kopplung.kaskade": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.kaskade#1 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#1 gtx: ROT: S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße) an e80f9c5d · karte2.planet.kopplung.kaskade#2 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#6 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.kaskade#1 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.kaskade#2 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#6 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.kaskade#1",
@@ -28306,9 +28324,10 @@
      "id": "karte2.planet.kopplung.kaskade#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 Umfang nicht erzeugbar: keine Rutschung: kein Glied _rutschung/_bergsturz in der Welt; der Akt voxel_fill (stamm/feld-dsl.js:1003) füllt eine Kugel ≤ 12 m, kein Glied macht daraus eine Sperre (stamm/siedlung-ort.js:3413 _wegenetzLegen liest kein Ereignis) — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2932,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -28424,7 +28443,7 @@
   },
   "karte2.planet.kopplung.land-meer-luft": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S4 dT 6,921 K gegen Soll ≥ 5 K ✓ · Zeuge: die Welt geändert an 2da17e2e gtx — offen: karte2.planet.kopplung.land-meer-luft#1 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#1 gtx: ROT: S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag an e80f9c5d · karte2.planet.kopplung.land-meer-luft#2 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#2 gtx: ROT: S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten) an e80f9c5d · karte2.planet.kopplung.land-meer-luft#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#4 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#5 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#5 gtx: ROT: S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a) an e80f9c5d · karte2.planet.kopplung.land-meer-luft#6 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#6 gtx: ROT: S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR an e80f9c5d",
+   "beleg": "Maschine: gehalten: S4 dT 6,921 K gegen Soll ≥ 5 K ✓ · Zeuge: die Welt geändert an 2da17e2e gtx — offen: karte2.planet.kopplung.land-meer-luft#1 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.land-meer-luft#2 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.land-meer-luft#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#4 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#5 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#5 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.land-meer-luft#6 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#6 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.land-meer-luft#1",
@@ -28440,9 +28459,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3111,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -28459,9 +28479,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28513,9 +28534,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2998,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28531,16 +28553,17 @@
      "id": "karte2.planet.kopplung.land-meer-luft#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     }
    ]
   },
   "karte2.planet.kopplung.siedlungslage": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.siedlungslage#1 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#1 gtx: ROT: S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser) an e80f9c5d · karte2.planet.kopplung.siedlungslage#2 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein) an e80f9c5d · karte2.planet.kopplung.siedlungslage#3 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#3 gtx: ROT: S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste) an e80f9c5d · karte2.planet.kopplung.siedlungslage#4 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#4 gtx: ROT: S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz) an e80f9c5d · karte2.planet.kopplung.siedlungslage#5 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#5 gtx: ROT: S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein) an e80f9c5d · karte2.planet.kopplung.siedlungslage#6 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#6 gtx: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.siedlungslage#1 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.siedlungslage#2 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.siedlungslage#3 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#3 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.siedlungslage#4 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#4 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.siedlungslage#5 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#5 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.siedlungslage#6 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#6 gtx: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.siedlungslage#1",
@@ -28556,9 +28579,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-gtx\\auge-siedlungslage-s1.png · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -28575,9 +28599,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5082,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 2.3 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28593,9 +28618,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 3,8 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 3,8 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28611,9 +28637,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S4 Umfang nicht erzeugbar: kein Bergsturz sperrt einen Pass: kein _bergsturz/_rutschung/_passSperren/_felssturz in der Welt, und stamm/siedlung-ort.js:3413 _wegenetzLegen legt Kanten nur zwischen geladenen Orten — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orte · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28629,9 +28656,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28674,7 +28702,7 @@
   },
   "karte2.planet.kopplung.stadtklima": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 abweichungGrad 1,976 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert an 38194f83 gtx — offen: karte2.planet.kopplung.stadtklima#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#2 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe) an e80f9c5d · karte2.planet.kopplung.stadtklima#3 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 abweichungGrad 1,976 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert an 38194f83 gtx — offen: karte2.planet.kopplung.stadtklima#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#2 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.stadtklima#3 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.stadtklima#1",
@@ -28709,9 +28737,10 @@
      "id": "karte2.planet.kopplung.stadtklima#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2943,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28790,7 +28819,7 @@
   },
   "karte2.planet.kopplung.wetter-welt": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.143 (0.0463/0.3233, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG GRUEN (licht.K5) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.144 (0.0465/0.3229, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG ROT (licht.K5) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S2 streuungGrad 0 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: {\"ms\":4322,\"fehler\":\"ABNAHME ROT [Vordergrund 28.1 % näher als 8 m (der h) an e1a54023 gtx · gehalten: S3 lumaVerh 0,717 gegen Soll 0,5–0,8 ✓ · rPfuetze 0,676 gegen Soll ≥ 0,5 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.wetter-welt#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#4 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#4 gtx: ROT: S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters) an e80f9c5d · karte2.planet.kopplung.wetter-welt#5 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#5 gtx: ROT: S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter) an e80f9c5d · karte2.planet.kopplung.wetter-welt#6 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#6 gtx: ROT: S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee) an e80f9c5d",
+   "beleg": "Maschine: gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.143 (0.0463/0.3233, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG GRUEN (licht.K5) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.144 (0.0465/0.3229, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG ROT (licht.K5) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S2 streuungGrad 0 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: {\"ms\":4322,\"fehler\":\"ABNAHME ROT [Vordergrund 28.1 % näher als 8 m (der h) an e1a54023 gtx · gehalten: S3 lumaVerh 0,717 gegen Soll 0,5–0,8 ✓ · rPfuetze 0,676 gegen Soll ≥ 0,5 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.wetter-welt#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#4 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#4 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.wetter-welt#5 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#5 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.kopplung.wetter-welt#6 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#6 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.wetter-welt#1",
@@ -28861,9 +28890,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3255,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28879,9 +28909,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3004,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -28897,9 +28928,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     }
    ]
@@ -30345,15 +30377,16 @@
   },
   "karte2.planet.relief.grossform": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.relief.grossform#1 radeon: ROT: Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 15/20 FEHLER ABNAHME ROT [Sicht verdeckt 24.2 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 24.2 % · Vordergrund 47.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 47.4 %] · beweis · Sicht 24.2 % (Laub baum_erle 24.2 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 72 σ 42.8 schwarz 0.1 % weiß 0.0 % · Stand 18.546.466 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-radeon\\karte2.planet.relief.grossform_1-laeufe-2-rot.png · [linse-gpu] amd/rdna-3 an e80f9c5d · karte2.planet.relief.grossform#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 76 s unter dem Grund-Deckel 355 s von karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.planet.relief.grossform#2 radeon: ungemessen (R10) · karte2.planet.relief.grossform#2 gtx: Station seit der Messung geändert · karte2.planet.relief.grossform#3 radeon: ungemessen (R10) · karte2.planet.relief.grossform#3 gtx: Station seit der Messung geändert · karte2.planet.relief.grossform#4 radeon: ungemessen (R10) · karte2.planet.relief.grossform#4 gtx: Station seit der Messung geändert · karte2.planet.relief.grossform#5 radeon: ungemessen (R10) · karte2.planet.relief.grossform#5 gtx: ungemessen (R10) · karte2.planet.relief.grossform#6 radeon: ungemessen (R10) · karte2.planet.relief.grossform#6 gtx: ungemessen (R10) · karte2.planet.relief.grossform#7 radeon: ungemessen (R10) · karte2.planet.relief.grossform#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.relief.grossform#1 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js) — zuletzt an b3740dd5: Deckel 180 s gerissen: Stille seit 179.8 s nach 180 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt) — beendet, UNGEMESSEN (zuletzt: [linse-gpu] amd/rdna-3) · karte2.planet.relief.grossform#1 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: die Fahrt riss 1800 s (der Rest 76 s unter dem Grund-Deckel 355 s von karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.planet.relief.grossform#2 radeon: ungemessen (R10) · karte2.planet.relief.grossform#2 gtx: Station seit der Messung geändert · karte2.planet.relief.grossform#3 radeon: ungemessen (R10) · karte2.planet.relief.grossform#3 gtx: Station seit der Messung geändert · karte2.planet.relief.grossform#4 radeon: ungemessen (R10) · karte2.planet.relief.grossform#4 gtx: Station seit der Messung geändert · karte2.planet.relief.grossform#5 radeon: ungemessen (R10) · karte2.planet.relief.grossform#5 gtx: ungemessen (R10) · karte2.planet.relief.grossform#6 radeon: ungemessen (R10) · karte2.planet.relief.grossform#6 gtx: ungemessen (R10) · karte2.planet.relief.grossform#7 radeon: ungemessen (R10) · karte2.planet.relief.grossform#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.relief.grossform#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": "Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 15/20 FEHLER ABNAHME ROT [Sicht verdeckt 24.2 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 24.2 % · Vordergrund 47.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 47.4 %] · beweis · Sicht 24.2 % (Laub baum_erle 24.2 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 72 σ 42.8 schwarz 0.1 % weiß 0.0 % · Stand 18.546.466 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-radeon\\karte2.planet.relief.grossform_1-laeufe-2-rot.png · [linse-gpu] amd/rdna-3",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 15/20 FEHLER ABNAHME ROT [Sicht verdeckt 24.2 % (Laub · Rinde · Fels · Böschung näher als 2 m, Bau als 1 m): Laub baum_erle 24.2 % · Vordergrund 47.4 % näher als 3.61 m (der halbe Ziel-Abstand): Laub baum_erle 47.4 %] · beweis · Sicht 24.2 % (Laub baum_erle 24.2 %) · Ziel Blickziel im Bild frei 7.21 m · Luma 72 σ 42.8 schwarz 0.1 % weiß 0.0 % · Stand 18.546.466 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · ROT-Bild C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\e80f9c5d-radeon\\karte2.planet.relief.grossform_1-laeufe-2-rot.png · [linse-gpu] amd/rdna-3",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js) — zuletzt an b3740dd5: Deckel 180 s gerissen: Stille seit 179.8 s nach 180 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt) — beendet, UNGEMESSEN (zuletzt: [linse-gpu] amd/rdna-3)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -30747,7 +30780,7 @@
   },
   "karte2.planet.wasser.gezeiten": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 periodeH 12,353 gegen Soll 12,42 ± 2 % ✓ · Zeuge: der Fächer: ≥ 200 Adressen an ≥ 5 Küsten über 25 Stunden (die Heimat unter ihrer Uhr), der Spiegel stieg und fiel, das W an 7e73426e gtx — offen: karte2.planet.wasser.gezeiten#1 radeon: Station seit der Messung geändert · karte2.planet.wasser.gezeiten#2 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#2 gtx: ROT: S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond) an e80f9c5d · karte2.planet.wasser.gezeiten#3 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#3 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 periodeH 12,353 gegen Soll 12,42 ± 2 % ✓ · Zeuge: der Fächer: ≥ 200 Adressen an ≥ 5 Küsten über 25 Stunden (die Heimat unter ihrer Uhr), der Spiegel stieg und fiel, das W an 7e73426e gtx — offen: karte2.planet.wasser.gezeiten#1 radeon: Station seit der Messung geändert · karte2.planet.wasser.gezeiten#2 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.wasser.gezeiten#3 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#3 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#4 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#5 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#6 gtx: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 radeon: ungemessen (R10) · karte2.planet.wasser.gezeiten#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.gezeiten#1",
@@ -30782,9 +30815,10 @@
      "id": "karte2.planet.wasser.gezeiten#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 Umfang nicht erzeugbar: kein Mondlauf: der Mond steht der Sonne an 31 Tagen gegenüber (Winkel 180°, Spanne 0°; stamm/bild-himmel.js:1150 moonDir = −sunDir) — keine Spring- und Nipptide · springNippTage ungemessen gegen Soll 14,77 ± 2 % ✗ · tage 31 d gegen Soll ≥ 30 d ✓ · Täter: stamm/bild-himmel.js _applyDayNightToScene (moonDir = −sunDir: ewiger Vollmond)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -30881,7 +30915,7 @@
   },
   "karte2.planet.wasser.kreislauf": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145509 → 381700 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.62 ↔ 1.033 Spielstunden (×1.67, Erd-Band 1.62–2.06; Schwerpunkt 1.236 ↔ 2.138) · Bilanz 0.971 / 0.993 (Soll 0,9–1,1; 3.8 ↔ 3.7 / 19.2 ↔ 19.1 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145491 → 381682 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.6 ↔ 1.073 Spielstunden (×1.79, Erd-Band 1.62–2.06; Schwerpunkt 1.152 ↔ 1.9) · Bilanz 1.004 / 0.977 (Soll 0,9–1,1; 3.8 ↔ 3.9 / 19.2 ↔ 18.8 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.planet.wasser.kreislauf#2 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#2 gtx: ROT: S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät) an e80f9c5d · karte2.planet.wasser.kreislauf#3 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#3 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145509 → 381700 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.62 ↔ 1.033 Spielstunden (×1.67, Erd-Band 1.62–2.06; Schwerpunkt 1.236 ↔ 2.138) · Bilanz 0.971 / 0.993 (Soll 0,9–1,1; 3.8 ↔ 3.7 / 19.2 ↔ 19.1 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Bach +0.2 m nach 20 min Sturm (Soll ≥ 0,15) · Wasser im Bild 145491 → 381682 px (×2.62, Soll ≥ 1,05) · A 0.16 ↔ 0.8 km² (×5.0) · Scheitel 0.6 ↔ 1.073 Spielstunden (×1.79, Erd-Band 1.62–2.06; Schwerpunkt 1.152 ↔ 1.9) · Bilanz 1.004 / 0.977 (Soll 0,9–1,1; 3.8 ↔ 3.9 / 19.2 ↔ 18.8 m³) · Niesel auf dem Weg 10 s (Soll 10 ± 0,5) · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.planet.wasser.kreislauf#2 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.wasser.kreislauf#3 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#3 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#4 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#5 gtx: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 radeon: ungemessen (R10) · karte2.planet.wasser.kreislauf#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.kreislauf#1",
@@ -30916,9 +30950,10 @@
      "id": "karte2.planet.wasser.kreislauf#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 grubeAbwM 1 m gegen Soll 0 ± 0,1 m ✗ · quellenProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js:7799 atlasSpiegel füllt eine Grube nur am Rand 3×3 der Zellen eines Körpers, aus einem Fluss oder Stau (0 von 8 Gruben ab 80 m bis zum Spiegel des Sees ±0,1 m, 0 überhaupt benetzt) — kein Grundwasser-Spiegel, also keine Quelle am Spiegel-Austritt (die Quelle eines Laufs ist ein Knoten ohne Oberlieger, gelaende-core.js:1953 flussLaeufe) · Fächer 180/180 Adressen (8 Saaten × 20 Orte + 20) in 1011 ms · Leser stamm/wasser-hydro.js:67 _atlasWaterLevelAt (der Spiegel, den die Zellen des Wassers lesen) · Gesetz gelaende-core.js:7799 atlasSpiegel (Körper, Rand 3×3 der Zellen, Stau, Fluss) über der Hydrosphäre gelaende-core.js:6107 hydrosphaere · schlechteste {\"saat\":\"heim\",\"ort\":[0,24],\"zeit\":null} abw 1 · Bild dort Ego am Rand einer Grube 24 m vom Ufer des Sees der Soll-Tafel (Boden 1 m unter dem Spiegel 0.93 m), Blick hinein · ungemessen: das Bild der vollgelaufenen Grube an der Bohrung (am Gerät)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -30997,7 +31032,7 @@
   },
   "karte2.planet.wasser.seegang": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.seegang#1 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#1 gtx: ROT: S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht an e80f9c5d · karte2.planet.wasser.seegang#2 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#2 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#3 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#3 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#4 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#4 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#5 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#5 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#6 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#6 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#7 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#7 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#8 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.seegang#1 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.wasser.seegang#2 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#2 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#3 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#3 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#4 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#4 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#5 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#5 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#6 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#6 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#7 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#7 gtx: ungemessen (R10) · karte2.planet.wasser.seegang#8 radeon: ungemessen (R10) · karte2.planet.wasser.seegang#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.seegang#1",
@@ -31013,9 +31048,10 @@
      "id": "karte2.planet.wasser.seegang#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 spiegelTreue ungemessen gegen Soll ≥ 0,6 ✗ · posen ungemessen gegen Soll ≥ 12 ✗ · Täter: stamm/wasser-hydro.js _wasserBlick (der Spiegel-Pass) an der Bucht",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -31149,7 +31185,7 @@
   },
   "karte2.planet.wasser.stroemung": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.stroemung#2 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#2 gtx: ROT: S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss) an e80f9c5d · karte2.planet.wasser.stroemung#3 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#3 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#4 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#4 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#5 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#5 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#6 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#6 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#7 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.wasser.stroemung#2 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.wasser.stroemung#3 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#3 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#4 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#4 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#5 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#5 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#6 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#6 gtx: ungemessen (R10) · karte2.planet.wasser.stroemung#7 radeon: ungemessen (R10) · karte2.planet.wasser.stroemung#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wasser.stroemung#2",
@@ -31164,9 +31200,10 @@
      "id": "karte2.planet.wasser.stroemung#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 laengsQuer ungemessen gegen Soll ≥ 1,5 ✗ · richtungAbwGrad ungemessen gegen Soll 0 ± 20 ° ✗ · bildPosen ungemessen gegen Soll ≥ 12 ✗ · Täter: scripts/werkbank.cjs /bild (kein optischer Fluss)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -31379,7 +31416,7 @@
   },
   "karte2.planet.wetter.extreme": {
    "punkte": 0,
-   "beleg": "Maschine: S2 dauerTage 6,9 gegen Soll 6 ± 50 % ✓ · amplitudeK 6,517 gegen Soll 5 ± 50 % ✓ · Zeuge: die Welt geändert an e80f9c5d gtx — offen: karte2.planet.wetter.extreme#1 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#1 gtx: Station seit der Messung geändert · karte2.planet.wetter.extreme#2 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#4 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#4 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#5 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#5 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#6 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S2 dauerTage 6,9 gegen Soll 6 ± 50 % ✓ · amplitudeK 6,517 gegen Soll 5 ± 50 % ✓ · Zeuge: die Welt geändert an e80f9c5d gtx — offen: karte2.planet.wetter.extreme#1 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#1 gtx: Station seit der Messung geändert · karte2.planet.wetter.extreme#2 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#3 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#4 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#4 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#5 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#5 gtx: ungemessen (R10) · karte2.planet.wetter.extreme#6 radeon: ungemessen (R10) · karte2.planet.wetter.extreme#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.wetter.extreme#1",
@@ -31416,7 +31453,8 @@
      "gruen": true,
      "zahl": "S2 dauerTage 6,9 gegen Soll 6 ± 50 % ✓ · amplitudeK 6,517 gegen Soll 5 ± 50 % ✓ · Zeuge: die Welt geändert",
      "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "gehalten": true,
      "r6": "konsum"
     },
     {
@@ -32279,7 +32317,7 @@
   },
   "karte2.planet.zeit.klimageschichte": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.zeit.klimageschichte#1 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kreatur-proben.cjs +5) · karte2.planet.zeit.klimageschichte#1 gtx: ROT: S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3 m (planet-core.js:2092 planetKlimaGlobal: Sternfluss und Walker-Thermostat über Ma, kein CO₂-Antrieb in Jahren) · Fächer 122/136 Adressen (48 Saaten × 2 Zeiten + 40) in 159 ms · Leser stamm/feld-leben.js:1298 _planetAuftrag planet-ort (die Reise: Ort und Zeit der Welt) · Gesetz voxel-worker.js:1446 planetOrtAuftrag → planet-core.js:2092 planetKlimaGlobal · gelaende-core.js:5911 ortGesetz (Sommer, Winter, schneeBandM) · 14 ohne Fähigkeit (kein Küstenpunkt k13 unter 800 Lagen (planet-ort kuesteKm)) · schlechteste {\"saat\":1,\"ort\":null,\"zeit\":0.0001} schnee -0.934 · Bild dort Ego an der Schneegrenze des Punkts [78.28,-180] (-0.934 m) zur Zeit +100 a, Blick hangauf · ungemessen: das Bildpaar der Schneegrenze heute / +100 a (am Gerät); der Sprung ≤ 5 s des Preises (die Maschine) an e80f9c5d · karte2.planet.zeit.klimageschichte#2 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#2 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#3 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#3 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#4 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#4 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#5 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#5 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#6 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#6 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#7 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#7 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#8 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#8 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#9 radeon: ungemessen (R10) · karte2.planet.zeit.klimageschichte#9 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.zeit.klimageschichte#1 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kreatur-proben.cjs +5) · karte2.planet.zeit.klimageschichte#1 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.planet.zeit.klimageschichte#2 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#2 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#3 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#3 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#4 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#4 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#5 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#5 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#6 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#6 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#7 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#7 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#8 radeon: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#8 gtx: Station seit der Messung geändert · karte2.planet.zeit.klimageschichte#9 radeon: ungemessen (R10) · karte2.planet.zeit.klimageschichte#9 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.zeit.klimageschichte#1",
@@ -32296,9 +32334,10 @@
      "id": "karte2.planet.zeit.klimageschichte#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3 m (planet-core.js:2092 planetKlimaGlobal: Sternfluss und Walker-Thermostat über Ma, kein CO₂-Antrieb in Jahren) · Fächer 122/136 Adressen (48 Saaten × 2 Zeiten + 40) in 159 ms · Leser stamm/feld-leben.js:1298 _planetAuftrag planet-ort (die Reise: Ort und Zeit der Welt) · Gesetz voxel-worker.js:1446 planetOrtAuftrag → planet-core.js:2092 planetKlimaGlobal · gelaende-core.js:5911 ortGesetz (Sommer, Winter, schneeBandM) · 14 ohne Fähigkeit (kein Küstenpunkt k13 unter 800 Lagen (planet-ort kuesteKm)) · schlechteste {\"saat\":1,\"ort\":null,\"zeit\":0.0001} schnee -0.934 · Bild dort Ego an der Schneegrenze des Punkts [78.28,-180] (-0.934 m) zur Zeit +100 a, Blick hangauf · ungemessen: das Bildpaar der Schneegrenze heute / +100 a (am Gerät); der Sprung ≤ 5 s des Preises (die Maschine) · gemessen vor dem Abbruch: Deckel 150 s gerissen",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 dT100aGrad -0,106 °C gegen Soll ≥ 2 °C ✗ · schneegrenzeDeltaM -1,37 gegen Soll 300 ± 30 % ✗ · kuesteJeSoll 2,351 gegen Soll 1 ± 25 % ✗ · Täter: keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um -0.106 °C, die Schneegrenze wandert -1.37 m, die Küste 3 m (planet-core.js:2092 planetKlimaGlobal: Sternfluss und Walker-Thermostat über Ma, kein CO₂-Antrieb in Jahren) · Fächer 122/136 Adressen (48 Saaten × 2 Zeiten + 40) in 159 ms · Leser stamm/feld-leben.js:1298 _planetAuftrag planet-ort (die Reise: Ort und Zeit der Welt) · Gesetz voxel-worker.js:1446 planetOrtAuftrag → planet-core.js:2092 planetKlimaGlobal · gelaende-core.js:5911 ortGesetz (Sommer, Winter, schneeBandM) · 14 ohne Fähigkeit (kein Küstenpunkt k13 unter 800 Lagen (planet-ort kuesteKm)) · schlechteste {\"saat\":1,\"ort\":null,\"zeit\":0.0001} schnee -0.934 · Bild dort Ego an der Schneegrenze des Punkts [78.28,-180] (-0.934 m) zur Zeit +100 a, Blick hangauf · ungemessen: das Bildpaar der Schneegrenze heute / +100 a (am Gerät); der Sprung ≤ 5 s des Preises (die Maschine)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -33940,7 +33979,7 @@
   },
   "karte2.same.kopplung.ereignis": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Guss -268,-1046: Glut R/G 2.483 (Soll ≥ 2), Luma 0.122, glut-Achse 1 · erstarrt nach 2 Schritten (Soll 1–15) · dunkel nach dem Gesetz nach 10 Schritten = 4 h Welt (Soll 1–60), Schuss bei 24 h, Gesetz-glut 0 (Soll 0): R/G 0.98 (Soll ≤ 1,25), Luma 0.062, Stoff stein · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Guss -268,-1046: Glut R/G 2.733 (Soll ≥ 2), Luma 0.119, glut-Achse 1 · erstarrt nach 1 Schritten (Soll 1–15) · dunkel nach dem Gesetz nach 1 Schritten = 0.007 h Welt (Soll 1–60), Schuss bei 0.492 h, Gesetz-glut 0 (Soll 0): R/G 0.989 (Soll ≤ 1,25), Luma 0.053, Stoff stein · Brand am Guss 8 Zellen, auf seiner Uhr 20000 s, danach um den Guss 0 brennend (die Front lebt fern: 34 Zellen) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.kopplung.ereignis#2 radeon: ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 29 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) an e80f9c5d · karte2.same.kopplung.ereignis#2 gtx: ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 47.12 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) an e80f9c5d · karte2.same.kopplung.ereignis#3 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#3 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#4 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#4 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#5 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#5 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#6 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#6 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#7 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Guss -268,-1046: Glut R/G 2.483 (Soll ≥ 2), Luma 0.122, glut-Achse 1 · erstarrt nach 2 Schritten (Soll 1–15) · dunkel nach dem Gesetz nach 10 Schritten = 4 h Welt (Soll 1–60), Schuss bei 24 h, Gesetz-glut 0 (Soll 0): R/G 0.98 (Soll ≤ 1,25), Luma 0.062, Stoff stein · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Guss -268,-1046: Glut R/G 2.733 (Soll ≥ 2), Luma 0.119, glut-Achse 1 · erstarrt nach 1 Schritten (Soll 1–15) · dunkel nach dem Gesetz nach 1 Schritten = 0.007 h Welt (Soll 1–60), Schuss bei 0.492 h, Gesetz-glut 0 (Soll 0): R/G 0.989 (Soll ≤ 1,25), Luma 0.053, Stoff stein · Brand am Guss 8 Zellen, auf seiner Uhr 20000 s, danach um den Guss 0 brennend (die Front lebt fern: 34 Zellen) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.kopplung.ereignis#2 radeon: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.same.kopplung.ereignis#2 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN · karte2.same.kopplung.ereignis#3 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#3 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#4 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#4 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#5 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#5 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#6 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#6 gtx: ungemessen (R10) · karte2.same.kopplung.ereignis#7 radeon: ungemessen (R10) · karte2.same.kopplung.ereignis#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.ereignis#1",
@@ -33966,18 +34005,20 @@
      "id": "karte2.same.kopplung.ereignis#2",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 29 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 395 s gerissen",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 29 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe"
     },
     {
      "id": "karte2.same.kopplung.ereignis#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 47.12 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 691 s gerissen (der Anteil der Fahrt, mit Lebenszeichen)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: Frame p95 47.12 ms während des Brands über dem Preis P (REGELN R8, Klasse Ort: p95 ≤ 34 ms) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+     "ungemessen": true,
      "r6": "naehe"
     },
     {
@@ -34074,15 +34115,16 @@
   },
   "karte2.same.kopplung.gewalt": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.gewalt#1 radeon: ROT: S1 die Leiter same.kopplung.gewalt ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.same.kopplung.gewalt#1 gtx: ROT: S1 die Leiter same.kopplung.gewalt ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.same.kopplung.gewalt#2 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#2 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#3 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#3 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#4 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#4 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#5 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#5 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#6 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.gewalt#1 radeon: Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: der Deckel der Leiter riss nach 40,071 s vor dem Wert der Sprosse — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 40,071 s vor dem Wert der Sprosse · der Deckel der Leiter · karte2.same.kopplung.gewalt#1 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.same.kopplung.gewalt#2 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#2 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#3 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#3 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#4 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#4 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#5 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#5 gtx: ungemessen (R10) · karte2.same.kopplung.gewalt#6 radeon: ungemessen (R10) · karte2.same.kopplung.gewalt#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.gewalt#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": "S1 die Leiter same.kopplung.gewalt ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter same.kopplung.gewalt ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: der Deckel der Leiter riss nach 40,071 s vor dem Wert der Sprosse — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 40,071 s vor dem Wert der Sprosse · der Deckel der Leiter",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -34090,9 +34132,10 @@
      "id": "karte2.same.kopplung.gewalt#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 die Leiter same.kopplung.gewalt ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 691 s gerissen (der Anteil der Fahrt, mit Lebenszeichen)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter same.kopplung.gewalt ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -34324,15 +34367,16 @@
   },
   "karte2.same.kopplung.kohaerenz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.kohaerenz#1 radeon: ROT: S1 die Leiter same.kopplung.kohaerenz ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.same.kopplung.kohaerenz#1 gtx: ROT: S1 die Leiter same.kopplung.kohaerenz ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.same.kopplung.kohaerenz#2 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#2 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#3 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#3 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#4 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#4 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#5 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#5 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#6 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#6 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#7 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.kohaerenz#1 radeon: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.same.kopplung.kohaerenz#1 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN · karte2.same.kopplung.kohaerenz#2 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#2 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#3 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#3 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#4 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#4 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#5 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#5 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#6 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#6 gtx: ungemessen (R10) · karte2.same.kopplung.kohaerenz#7 radeon: ungemessen (R10) · karte2.same.kopplung.kohaerenz#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.kohaerenz#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": "S1 die Leiter same.kopplung.kohaerenz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter same.kopplung.kohaerenz ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -34340,9 +34384,10 @@
      "id": "karte2.same.kopplung.kohaerenz#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 die Leiter same.kopplung.kohaerenz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 691 s gerissen (der Anteil der Fahrt, mit Lebenszeichen)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter same.kopplung.kohaerenz ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -34592,15 +34637,16 @@
   },
   "karte2.same.kopplung.terraform": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.terraform#1 radeon: ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.same.kopplung.terraform#1 gtx: ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) an e80f9c5d · karte2.same.kopplung.terraform#2 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#2 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#3 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#3 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#4 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#4 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#5 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#5 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#6 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.terraform#1 radeon: Pfad seit der Messung geändert (R6: gelaende-core.js) · karte2.same.kopplung.terraform#1 gtx: Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN · karte2.same.kopplung.terraform#2 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#2 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#3 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#3 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#4 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#4 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#5 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#5 gtx: ungemessen (R10) · karte2.same.kopplung.terraform#6 radeon: ungemessen (R10) · karte2.same.kopplung.terraform#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.terraform#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -34608,9 +34654,10 @@
      "id": "karte2.same.kopplung.terraform#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 691 s gerissen (der Anteil der Fahrt, mit Lebenszeichen)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Pfad seit der Messung geändert (R6: gelaende-core.js) — zuletzt an 27d2f60e: die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+     "ungemessen": true,
      "r6": "naehe",
      "beide": true
     },
@@ -35094,7 +35141,7 @@
   },
   "karte2.same.massstab.spanne": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ steig_s 12,15 (Soll ≤ 30) · ✅ Umfang verlangt 20 Saaten, die Welt erzeugte 21 an 45bad33f radeon — offen: karte2.same.massstab.spanne#1 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#2 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#2 gtx: ROT: S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 57 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21) an e80f9c5d · karte2.same.massstab.spanne#3 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#3 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#4 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#4 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#5 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#5 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#6 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#6 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#7 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#7 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#8 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#8 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#9 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ steig_s 12,15 (Soll ≤ 30) · ✅ Umfang verlangt 20 Saaten, die Welt erzeugte 21 an 45bad33f radeon — offen: karte2.same.massstab.spanne#1 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#2 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#2 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) · karte2.same.massstab.spanne#3 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#3 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#4 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#4 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#5 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#5 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#6 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#6 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#7 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#7 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#8 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#8 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#9 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.massstab.spanne#1",
@@ -35130,9 +35177,10 @@
      "id": "karte2.same.massstab.spanne#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 57 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21)",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 57 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21)",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js)",
+     "ungemessen": true,
      "r6": "konsum"
     },
     {
@@ -36614,7 +36662,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an e80f9c5d: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,086; vor 109,8/280,8 ms, nach 102/257,4 ms, Ruhe 83,5/258,5 m · karte2.same.preis.ausdauer#1 gtx: ROT: Spielgang 1.32 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 63.5 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 235 → 328.6 MB: 70.9 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 1.09 min, 250.6 → 379.4 MB (max 399.2), roh 105.52 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 235 → 328.6 MB: 70.9 MB/min > 50 · ROT trotz Last: Referenz f 1,391 (Faden 1,391 · alle Kerne 1,2; vor 89,6/218,1 ms, nach 124,1/264,9 ms, Ruhe 89,2/220,7 ms seit 2026-11-27) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,5 CPU-s · Explorer.EXE 1,3 CPU-s · bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \" 1,3 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 11,2 CPU-s · svchost.exe 4,3 CPU-s · SearchIndexer.exe 0,3 CPU-s — auch entlastet: Heap nach dem Collector MB/min roh 70,9 (fest), Schwelle ≤ 50 an e80f9c5d · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an e80f9c5d: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,086; vor 109,8/280,8 ms, nach 102/257,4 ms, Ruhe 83,5/258,5 m · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js) — zuletzt an b3740dd5: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36630,9 +36678,10 @@
      "id": "karte2.same.preis.ausdauer#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Spielgang 1.32 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 63.5 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 235 → 328.6 MB: 70.9 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 1.09 min, 250.6 → 379.4 MB (max 399.2), roh 105.52 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 235 → 328.6 MB: 70.9 MB/min > 50",
-     "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
-     "grund": "ROT: Spielgang 1.32 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 63.5 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 235 → 328.6 MB: 70.9 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 1.09 min, 250.6 → 379.4 MB (max 399.2), roh 105.52 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 235 → 328.6 MB: 70.9 MB/min > 50 · ROT trotz Last: Referenz f 1,391 (Faden 1,391 · alle Kerne 1,2; vor 89,6/218,1 ms, nach 124,1/264,9 ms, Ruhe 89,2/220,7 ms seit 2026-11-27) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,5 CPU-s · Explorer.EXE 1,3 CPU-s · bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \" 1,3 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 11,2 CPU-s · svchost.exe 4,3 CPU-s · SearchIndexer.exe 0,3 CPU-s — auch entlastet: Heap nach dem Collector MB/min roh 70,9 (fest), Schwelle ≤ 50",
+     "zahl": null,
+     "sha": null,
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js) — zuletzt an b3740dd5: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7",
+     "ungemessen": true,
      "r6": "konsum",
      "beide": true
     },
@@ -37588,8 +37637,8 @@
   ],
   "ohne": 3233
  },
- "kopfVoll": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
- "zeit": "2026-11-29T00:09:50.198Z",
+ "kopfVoll": "6a96e9080308a7edc5f8b7d4b5483ddc3ef8dbd6",
+ "zeit": "2026-11-29T00:17:48.272Z",
  "vorher": "e80f9c5d",
  "bilanz": {
   "gewinn": [],

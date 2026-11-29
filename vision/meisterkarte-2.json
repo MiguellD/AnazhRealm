@@ -5568,10 +5568,10 @@
     "kriterien": 84,
     "sprossen": 569,
     "heute": 59,
-    "kern": 0,
-    "kernDazu": 0,
+    "kern": 1,
+    "kernDazu": 1,
     "anteilHeute": 9.9,
-    "anteilKern": 0
+    "anteilKern": 0.1
    },
    "perspektiven": [
     {
@@ -7751,7 +7751,7 @@
       }
      ],
      "heute": 0,
-     "kern": 0,
+     "kern": 1,
      "fuss": "gemessen",
      "beleg": "Start-Dorf 12 Häuser in den E-Messorten (GTX 16,8 ms); Stadt des Worts 300 Häuser, 1,08 Mio. Dreiecke, P an der vollen Stadt nie gemessen; GROESSE_WAND 500 (fachwerk-core.js:3354); Häuser lesen als weiße Kästen mit Fenstern (14.11.) — KARTE: 0 — kein Blindpaar gegen ein Foto gefahren; P an der vollen Stadt nie gemessen.",
      "alt": [
@@ -20101,8 +20101,8 @@
   "sprossen": 1718,
   "heute": 162,
   "davonKopplungen": 33,
-  "kern": 0,
-  "kernDazu": 0,
+  "kern": 1,
+  "kernDazu": 1,
   "anteilHeute": 8.4,
   "anteilKern": 0,
   "kapitel": 7,
