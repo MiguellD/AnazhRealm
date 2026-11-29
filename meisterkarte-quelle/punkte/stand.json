@@ -33492,7 +33492,7 @@
   },
   "karte2.same.gedaechtnis.pfad": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243143 → 62449 px, daneben 342242 → 342242 px · Büschel Weg 13 → 3, daneben 17 → 17 (Soll Weg ≤ 40 %, daneben 0,85–1,15 ×, im Bild und in der Liste) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243289 → 62461 px, daneben 342262 → 342262 px · Büschel Weg 13 → 3, daneben 17 → 17 (Soll Weg ≤ 40 %, daneben 0,85–1,15 ×, im Bild und in der Liste) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.gedaechtnis.pfad#2 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.gedaechtnis.pfad#2 gtx: Station seit der Messung geändert — zuletzt an e80f9c5d: Frist der Probe 162 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.pfad) · Täter: @@PUNKTE@@ FRIST 162 s der Probe gerissen — A · karte2.same.gedaechtnis.pfad#3 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#3 gtx: ungemessen (R10) · karte2.same.gedaechtnis.pfad#4 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#4 gtx: ungemessen (R10) · karte2.same.gedaechtnis.pfad#5 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#5 gtx: ungemessen (R10) · karte2.same.gedaechtnis.pfad#6 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243143 → 62449 px, daneben 342242 → 342242 px · Büschel Weg 13 → 3, daneben 17 → 17 (Soll Weg ≤ 40 %, daneben 0,85–1,15 ×, im Bild und in der Liste) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243289 → 62461 px, daneben 342262 → 342262 px · Büschel Weg 13 → 3, daneben 17 → 17 (Soll Weg ≤ 40 %, daneben 0,85–1,15 ×, im Bild und in der Liste) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.gedaechtnis.pfad#2 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.gedaechtnis.pfad#2 gtx: Konsum seit der Messung geändert (R6: stamm/feld-leben.js, stamm/siedlung-wege.js) — zuletzt an e80f9c5d: Frist der Probe 162 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.pfad) · Täter: @@PUNKTE@@ FRIST 162 s der Probe gerissen — A · karte2.same.gedaechtnis.pfad#3 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#3 gtx: ungemessen (R10) · karte2.same.gedaechtnis.pfad#4 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#4 gtx: ungemessen (R10) · karte2.same.gedaechtnis.pfad#5 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#5 gtx: ungemessen (R10) · karte2.same.gedaechtnis.pfad#6 radeon: ungemessen (R10) · karte2.same.gedaechtnis.pfad#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.gedaechtnis.pfad#1",
@@ -33529,8 +33529,9 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an e80f9c5d: Frist der Probe 162 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.pfad) · Täter: @@PUNKTE@@ FRIST 162 s der Probe gerissen — A",
-     "ungemessen": true
+     "grund": "Konsum seit der Messung geändert (R6: stamm/feld-leben.js, stamm/siedlung-wege.js) — zuletzt an e80f9c5d: Frist der Probe 162 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.pfad) · Täter: @@PUNKTE@@ FRIST 162 s der Probe gerissen — A",
+     "ungemessen": true,
+     "r6": "konsum"
     },
     {
      "id": "karte2.same.gedaechtnis.pfad#3",
@@ -37518,7 +37519,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 327,
+  "konsum": 328,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37641,10 +37642,10 @@
    "karte2.same.kopplung.zeitreise#3 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3340
+  "ohne": 3339
  },
  "kopfVoll": "0318bc051717491f153b1893b754bc2ea83f1eb6",
- "zeit": "2026-11-29T03:26:51.728Z",
+ "zeit": "2026-11-29T03:32:57.767Z",
  "vorher": "0318bc05",
  "bilanz": {
   "gewinn": [],
