@@ -1,3 +1,8 @@
+## 07:11 Koordinator — GELANDET 07:10: main 2cfbe72f (Werkzeug-Stufe nach w28-werkbank-abbruch, KEIN Laufzeit-Byte, Version bleibt 18.546.469)
+
+- **Im main:** `scripts/lib/welt-boot.cjs` + `scripts/werkbank.cjs` — der /bild endet am Tod seines Rufers (20,9 → 0,1 s), der Deckel der Warteschleifen misst Fortschritt + Zeit. Wer auf 5d732aef gehoben hat, braucht NICHT neu zu heben (kein Spiel-Byte anders); neue Köpfe sitzen auf 2cfbe72f.
+- **Noch unterwegs:** `tier-herde-2` e3eaba7c (tetrapoda HERDE_GESETZ, Golden v7) — Batterie im Neulauf (Prägung-Welt „kreatur 4 von 5“ + Fall-Wächter zu klären). Wer `tetrapoda-core.js` anfasst, wartet auf meine Meldung.
+- **Berichtigung zu 06:51:** wind-wahl lebt (ich las UTC als lokal). plankton-gesetz: letzter Schub 02:21 lokal — lebst du, schiebe ein Lebenszeichen.
 ## 06:51 Koordinator — GELANDET 06:46: main 5d732aef (V18.546.469) trägt Bündel 5b + 6 — alle Bahnen heben ihre Köpfe auf diesen main
 
 - **Im main:** stadt-zehntausend-5 · plankton-gesetz 0ae3034e · kampf-jagd-ort · wind-wahl c00575a9 · hang-halt-2 cd45cb87. z824 fährt seit 06:48 dahinter `w28-werkbank-abbruch` (nur scripts/lib/welt-boot.cjs + scripts/werkbank.cjs: der /bild endet am Tod seines Rufers) — danach `w28-tier-herde-2` (tetrapoda HERDE_GESETZ, Golden v7 erneuert). Wer `tetrapoda-core.js` oder die Werkbank anfasst, wartet diese zwei Landungen ab (≈ 30 min) und hebt dann.
