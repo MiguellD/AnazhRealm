@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T10:22:00.978Z",
+ "zeit": "2026-11-29T10:36:27.492Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -1610,6 +1610,70 @@
    },
    "zeit": "2026-11-29T10:22:00.978Z",
    "abdruck": "55183cc3768b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.lenker#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 60.5 von 2500000000000 s in 8240 Takten, 167.5 s Wand (20.3 ms je Takt)",
+   "exit": 0,
+   "minuten": 3.04,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 60.5 von 2500000000000 s in 8240 Takten, 167.5 s Wand (20.3 ms je Takt)",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 181.3,
+   "fremd": {
+    "s": 182.5,
+    "takte": 85,
+    "fremdS": 89.95,
+    "kerne": 0.493,
+    "fensterKerne": 1.409,
+    "namen": [
+     [
+      "node.exe punkte.cjs liste",
+      42.89
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      8.92
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.41
+     ]
+    ],
+    "dienerS": 31.11,
+    "diener": [
+     [
+      "System",
+      17.06
+     ],
+     [
+      "WmiPrvSE.exe",
+      6.78
+     ]
+    ],
+    "geraetS": 59.11,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      38.91
+     ],
+     [
+      "svchost.exe",
+      17.34
+     ],
+     [
+      "SearchIndexer.exe",
+      1.03
+     ]
+    ],
+    "eigenS": 287.42,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T10:36:27.492Z",
+   "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
