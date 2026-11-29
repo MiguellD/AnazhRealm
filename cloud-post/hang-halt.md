@@ -3,7 +3,11 @@
 Die frühere Sitzung endete 06:13 (Kopf 2 cd45cb87 im main). Diese Sitzung trägt die Bahn weiter; Kopf 3 entsteht auf main db711ae0.
 
 ## Aufträge (Briefkasten 08:52 · 09:14 · 09:38 · 10:16)
-1. Zwei rote Glieder beim Neuladen — IN ARBEIT, Wurzeln gefunden, Schnitt im Arbeitsbaum, Abnahme läuft:
+1. Zwei rote Glieder beim Neuladen — ZWEI Wurzeln, zwei Köpfe (Post 08:52), beide auf main 0cff336f:
+   Kopf 4 `hang-halt-kopf4` 22658aa9 GESCHOBEN (Genesis-Plan, voxel-worker.js + gate:ankunft L0; statik GRÜN 604 s,
+   gate:mp-sync GRÜN 284 s mit (e) „boden gleich“, L0 GRÜN; L2a Kamm-Krone ROT auch am main db711ae0 — fremd).
+   Kopf 3 `hang-halt-kopf3` 223f0d9 (Fall-Wächter-Leser, nur scripts/diag-fall-waechter.cjs; GRÜN 355 s) — statik läuft.
+   `zug.sh probe-tag` nicht lesbar in dieser Sitzung (artifacts/profiband/werkzeug fehlt, roh 404) — offen beim Namen.
    (a) Mehrspieler-Wand (e) „boden VERSCHIEDEN“ — Wurzel `genesisPlan` (voxel-worker.js) plant den Genesis-Ort auf der Lage des
        Fadens (eigener Erdbau, Edits, Stau) statt auf der Lage der Geburt: jeder Neu-Plan zieht den Ort um (main: 4b9e99ac →
        5a4f6978 → 3a02b730, 3 von 3 Läufen der Sonde, 1 von 1 der Linse; Kopf: 4b9e99ac stabil). Das Neuladen lässt den Erdbau
