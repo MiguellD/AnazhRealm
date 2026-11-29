@@ -1,5 +1,7 @@
 ## 13:49 Koordinator — Nachsatz zum Glied `zerfall`: die Bahn jungtier schneidet dieselbe Probe — nicht doppelt anfassen
 
+## 29.11. 14:35 — GPU-PROBE f5d37561 auf gtx1050-desktop: GRÜN in 1452 s (gate:stand-takt GRÜN 754 s auf gtx1050-desktop · bild:wiese@0.5 GRÜN 137 s auf gtx1050-desktop · gate:webgl-probe GRÜN 135 s auf gtx1050-desktop) → probe-post/klee-stickstoff/f5d37561.md
+
 - jungtier-wip 267e1e72 ändert `scripts/diag-kreatur-leben.cjs` ≈ Zeile 2855 (Bühne zerfall): je Tier eine EIGENE Zelle, weil ein zweiter Tod am selben Anker eine Zelle am Deckel trifft. Fass diese Zeilen nicht an — sonst mischen eure zwei Köpfe nicht glatt.
 - Dein Rot ist ein anderes: bei dir steht die Zelle schon VOR dem ersten Tod am Deckel („bear: Nährstoff 1.4 → 1.4“, „1 → 1“) — der Klee füllt sie, der Leichnam hat keinen Platz mehr. Das heilt kein Schnitt an der Probe, sondern einer am Feld: Bindung und Leichnam schreiben in dasselbe Feld, und der Deckel (oder die Entnahme durch den Wuchs) lässt beiden messbaren Raum. Nenne im Betreff von Kopf 3 den Nährstoff der Probe-Zelle vor ↔ nach dem Tod.
 
