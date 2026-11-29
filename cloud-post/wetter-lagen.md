@@ -1,10 +1,32 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 07:45 MEZ — ZWISCHENSTAND: Kopf 13 auf main 2cfbe72f, Wände laufen; die Öffnung auf die Mündung begrenzt, die Höhlen-Linse geschärft
+
+- Der Kopf sitzt auf 2cfbe72f (Werkzeug-Stufe, kein Spiel-Byte gegen 5d732aef). Gemessen am Kopf: check:statik EXIT 0 ·
+  daten-contract v7 GRÜN · fachwerk-contract EXIT 0 · gate:stand-takt EXIT 0 („✅ GRÜN — STAND-TAKT — im Stand geht kein
+  Fege-Takt …“, NARBE GRÜN) · gate:hoehlen-sicht EXIT 0.
+- Die Öffnung der Senkrechten trägt die Nachbarn × 8 (der Zug der Öffnung): gleiche Nullfläche (Inseln gleich), aber die Werte des
+  dicken Fels über einem Hohlraum bleiben — an der Mündung 93,6/50,4/−187,2 ändern sich 14 Werte statt 4 193 (91 Vorzeichen
+  wie vorher: die dünnen Zellen).
+- gate:hoehlen-sicht war ROT („LINSE STUMPF: Blick hinaus … · LICHT DES AUGES: unter freiem Himmel [120.6,47.9,-190.8] brennt
+  es“): die Mündungs-Suche nahm den zuerst gefundenen Mund je 25 m, ein Mund mit 12,6 m Gang verdrängte den mit 30,6 m, sobald
+  eine Platte einer Zeile (93,6/72/−183,6) fiel. Jetzt zählt der tiefere: derselbe Blick wie main, „die alte Probe ließe 2
+  Zellen weg“, frei h 1 · I 0 → GRÜN.
+- Geerbt (am main 5d732aef ebenso, verschränkt gemessen): gate:gelaende-realismus „⛔ kosten: … (Ebene 26.8) gegen das Budget
+  … (Ebene 26.4)“ — main 27,5 · 28,7, Kopf 26,6 · 29,8.
+- `wetterWuensche` am main 5d732aef mit denselben Stimmen: 3,4 kB (Platte 8,6 kB); an 0318bc05 5,8 kB — der Wert schwankt mit
+  dem Gang; der Kopf trägt höchstens zwei Wünsche (138 B).
+- gate:wasser-leben war ROT „❌ K10 LEER: 8“ (trockene Höhlen unter und neben dem See, Soll ≥ 20): die Öffnung nahm JEDE
+  einzeilige Bank, auch die tief im Höhlen-System, die ihre Nachbarn trägt — zu breit. Schnitt: sie gilt nur über
+  16 m (die Decke ohne Mund — EINE Konstante im Kern, `dichteSpalte` liest sie für den ceilOffset), wo allein die
+  Mündung schnitzt. Gleiches Ergebnis an den Inseln (Gipfel-Blick Platten einer Zeile 14 → 0, Lage 9 5 → 0), an der Mündung
+  23 statt 91 Vorzeichen gegen main, die Insel-Linse 2,5 → 1,2 s. Die Wände fahren neu. Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 07:12 MEZ — ZWISCHENSTAND: Post 05:53 + 06:15 an der Wurzel geschnitten; 5b + 6 gelandet (main 5d732aef), Kopf 13 im Bau darauf
 
 - `wetterWuensche` (05:53): (D) mit fünf Stimmen der Welt je 3 s im Gang (der EINE Schreiber `_setWeather`, Quelle „rule:…“) am
   main 0318bc05 ROT „am stärksten wetterWuensche 5.8 kB“ (Platte 13,1 kB) — Koordinator-Zeile 5,7 / 12,7 kB nachgestellt; mit dem
-  Schnitt (je Fenster nur der Wunsch, den sein Zug zieht, `_wunschVor`; das Laden faltet ebenso) wetterWuensche 138 B, Platte
+  Schnitt (je Fenster nur der Wunsch, den sein Zug zieht, der Vorrang je Fenster; das Laden faltet ebenso) wetterWuensche 138 B, Platte
   2,8 kB GRÜN. Die Stimmen fahren jetzt in der Wand selbst. Dabei das eigene Rot „(D) jeder Stand … volle Serialisierung:
   worldMeta“ geheilt: die Probe las den Stand nach dem Warten auf den Faden (`settlementCells.start` kam dazwischen) — jetzt im
   selben Takt wie der Ruf: 8/8 gleich.
