@@ -42,3 +42,24 @@ Auftrag Koordinator Radeon (Konto 22), 22:56: die Klasse „hängende Probe“ a
 - **Die Leinen-Probe am Gerät (platten#1 Lauf b mit dem Kandidaten) ist nicht gefahren.** Der pm-Kopf 6a30d754 (00:19, Schwellen-Satz) bricht beim Laden: „planet.wetter.fremde-atmosphaeren S1: der Richter trägt eine Zahl — das Soll gehört K.soll“. Slot leinep 00:23, Lauf b EXIT 2 nach 8 s. Gemeldet; die Fahrt folgt, sobald der pm lädt.
 - **Gerätezeit einer legitimen Probe:** Ein Ruf, der länger als der Grund-Deckel steht, während die Welt keinen Schritt tut (z. B. eine lange Rechnung in EINEM /eval ohne Reise), fällt jetzt beim Namen. Vorher hielten ihn Zeilen der Probe oder gezeichnete Bilder. Die Wand liste zeigt keine Änderung am Plan; ob am Gerät eine Station daran fällt, zeigt die nächste Runde am gesetzten Kandidaten.
 - **welt-boot `deckel`:** Ein Bau, der mehr als 3600 Gänge am Stück irgendetwas offen hält, ohne dass das Offene einmal leer wird, wirft jetzt „DIE WELT HÄNGT“. Bisher hielt ihn jeder Wechsel des Offenen am Leben. Gemessen ist das nur im Selbsttest; CI und Gerät sprechen am Vorprüf-Kopf.
+
+## Nachtrag 29.11. 01:0x — die Leinen-Probe am Gerät und der Schnitt -2
+
+**Leinen-Probe** (GTX 1060, platten#1 Lauf b am e80f9c5d, Kandidat `punkte-leine.diff`, Slot leinep2): Die Probe fällt nach **327 s** (vorher 16 min bis zum Slot-Ende): „Deckel 327 s gerissen: Stille seit 97.7 s nach 327 s (kein Lebenszeichen …)“. Die Zeile nennt **keinen Ruf**. Das Werkbank-Log zeigt beim Tod der Probe zwei offene `/bild` und ein `/umstellen` („endete 0.0 s nach dem Tod des Rufers“). Strom: der letzte Schritt der Welt um 23:36:49Z (Chunks 81, Ring 4 an [0,0]), danach flackert `chunkBau` ↔ `chunkBau+satzSchrumpft` bis zum Ende — dieselbe Signatur wie am 28.11.
+
+**Warum die Ruf-Wache blind war:** `meisterkarte-quelle/punkte/stationen/seite.cjs:32` `const W = Number(port) + 20000` — der Läufer aller k2-Proben rechnet den Port der Werkbank selbst aus {PORT} und liest `WERKBANK_PORT` nie. `k2-same.js:250` las schon `Number(process.env.WERKBANK_PORT) || H.W`.
+
+**Der stehende Ruf von platten#1:** `stationen/k2-planet.js:693–697` `auge` = `Promise.race([M.auge(…), Timer])`. Gewinnt der Timer („kein Bild im Deckel der Leiter“), bleibt `H.ruf("/bild")` offen und wird nie abgebrochen. Der `/bild` wartet in `__weltStehtWarten` auf eine Welt, die an [0,0] mit der Kamera bei (0, 1800, 2600) nie steht; die nächsten Rufe der Probe stehen dahinter.
+
+**Der Schnitt -2** (`punkte-leine-2.diff`, auf pm 4d7c87ce-Blob von punkte.cjs):
+
+5. `seite.cjs:32` und die 8 Läufer in g1/g2, die nur die Werkbank der Sitzung rufen (g1.js:1209, g2.js:345 · 490 · 965 · 1253 · 1511 · 2393 · 4416): `Number(process.env.WERKBANK_PORT) || Number(port) + 20000` — EINE Zeile je Läufer.
+
+**Wand -2:** `punkte.cjs liste` Basis ↔ Kandidat: 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 gleich, ROT-Zeilen 679 ↔ 679. Es ändern sich nur die Zeilen des Läufer-Texts und die 632 Code-Abdrücke der Stationen, die ihn tragen. `punkte.cjs selbsttest --ohne 3c`: **GRÜN 291/291** (8,0 min).
+
+**Offen beim Namen (bleiben, mit Grund):**
+
+- Die vier Läufer, die mit `werkbankTor(W)` eine EIGENE Werkbank starten, brauchen den echten Port: g2.js:1195 · 2823 · 4341, g5.js:3759.
+- Die 40 Shell-Vorlagen `W=$(( {PORT} + 20000 )); export WERKBANK_PORT=$W` überschreiben den Port der Wache: g1.js:1199 · 3761 · 3783 · 4397; g2.js:332 · 481 · 950 · 1186 · 1242 · 1470 · 1654 · 1887 · 2191 · 2204 · 2228 · 2240 · 2369 · 2815 · 4333 · 4410 · 4760 · 4908 · 4927 · 5020 · 5853 · 5866 · 6094 · 6177 · 6216 · 6579 · 6652 · 6887 · 6958 · 6972; g3.js:98; g4.js:438 · 447; g5.js:11 · 18 · 3489. Eine davon (g1.js:3761) startet selbst eine Werkbank. Dort hält weiter die Stille der Leine, ohne den Namen des Rufs.
+
+**Das Flackern** (gelesen): `satzSchrumpft` schreibt `stamm/siedlung-bauten.js:2192–2198` `_chunkSatzVerdichten` (`ueberSeit` = Takt, solange die Kapazität über Schwelle × Ziel liegt; −1 nach `ruheTakte`). Es ist das Echo des Chunks, der immer neu eintritt. Das Offene, das nie schließt, ist `chunkBau` = `voxelMeshPending` (`stamm/gelaende-chunks.js:942/954/975`). Die Zählung mit dem echten `/bild` der Probe (Treiber `flacker.cjs`) folgt.
