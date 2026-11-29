@@ -460,7 +460,23 @@ const STADT_GANZ = async (r, T, o) => {
             }
         return m;
     };
-    while (performance.now() - t0 < o.sek * 1000) await sleep(500);
+    // DIE WELT GEHT, während die Probe wartet: die Werkbank der Sitzung hält die Schleife zwischen ihren Befehlen an (`__loop()`,
+    // scripts/werkbank.cjs) — ohne sie baut die Stadt nur, was spawnSettlement im eigenen Ruf legt (GTX 1060, 29.11.: 115 Häuser
+    // nach 40 s und nach 120 s, kein Takt; der Ferne-Takt `_stadtFerneTakt` lief nie). Die Takte der Wartezeit zählt die Probe
+    // selbst: null Takte ist ein Fehler der Probe, kein Urteil über die Stadt.
+    if (typeof window.__loop !== "function") return { fehler: "die Seite trägt keinen Loop der Werkbank (window.__loop)" };
+    let takte = 0;
+    const eigen = Object.prototype.hasOwnProperty.call(r, "_gameLoopTick"), roh = r._gameLoopTick;
+    r._gameLoopTick = function (t) { takte++; return roh.call(this, t); }; // prettier-ignore
+    window.__loop(1);
+    try {
+        while (performance.now() - t0 < o.sek * 1000) await sleep(500);
+    } finally {
+        window.__loop();
+        if (eigen) r._gameLoopTick = roh;
+        else delete r._gameLoopTick;
+    }
+    if (!takte) return { fehler: "die Welt ging in " + o.sek + " s keinen Takt (der Loop der Werkbank zog nicht)" };
     const m = zaehle();
     if (!m) return { fehler: "keine Stadt des Worts „" + o.wort + "“ am Anker von " + o.ort };
     // die Pose des Bilds: im Kern der Stadt, Auge 1,7 m über Grund, der Blick 300 m nach Osten über ihre Kacheln
@@ -470,7 +486,7 @@ const STADT_GANZ = async (r, T, o) => {
     const yk = r.getTerrainHeightAt(kx, kz);
     const r2 = (v) => Math.round(v * 100) / 100;
     const pose = { px: r2(kx), py: r2(yk + 1.7), pz: r2(kz), lx: r2(kx + 300), ly: r2(r.getTerrainHeightAt(kx + 300, kz) + 1.7), lz: r2(kz) };
-    return Object.assign(m, { wort: o.wort, pose, sekIst: Math.round((performance.now() - t0) / 100) / 10 });
+    return Object.assign(m, { wort: o.wort, pose, takte, sekIst: Math.round((performance.now() - t0) / 100) / 10 });
 };
 
 const PFAD = ["stamm/siedlung-*.js", "stamm/studio-bruecke.js", "stamm/gelaende-kollision.js", "stamm/gelaende-boden.js", "fachwerk-core.js", "spec/profiband/haushalt.json", "scripts/lib/stadt-proben.cjs"];
@@ -593,11 +609,11 @@ module.exports = (F) => [
             } catch (e) {
                 G = { fehler: String((e && e.message) || e).slice(0, 200) };
             }
-            H.zeile("Großstadt „" + GROSS.wort + "“: " + (G && !G.fehler ? G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s (" + G.haus + " gebaut, " + G.huelle + " Hülle, " + G.mitPlan + " von " + G.kacheln + " Kacheln mit Plan)" : (G && G.fehler) || "ohne Antwort"));
+            H.zeile("Großstadt „" + GROSS.wort + "“: " + (G && !G.fehler ? G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s und " + G.takte + " Takten (" + G.haus + " gebaut, " + G.huelle + " Hülle, " + G.mitPlan + " von " + G.kacheln + " Kacheln mit Plan)" : (G && G.fehler) || "ohne Antwort"));
             await K.schritt(2, async () => {
                 if (!G || G.fehler) throw new Error("die Großstadt: " + ((G && G.fehler) || "ohne Antwort"));
                 if (!(G.soll >= SOLL_GROSS)) throw new Error("das Wort „" + GROSS.wort + "“ trägt " + G.soll + " Häuser, Soll " + SOLL_GROSS);
-                if (G.steht < SOLL_GROSS) return void K.nicht(2, { n: G.steht, fehlt: "Großstadt 10⁴ Häuser binnen " + GROSS.sek + " s: „" + GROSS.wort + "“ steht mit " + G.steht + " Häusern (" + G.haus + " gebaut, " + G.huelle + " Hülle) nach " + G.sekIst + " s" }); // prettier-ignore
+                if (G.steht < SOLL_GROSS) return void K.nicht(2, { n: G.steht, fehlt: "Großstadt 10⁴ Häuser binnen " + GROSS.sek + " s: „" + GROSS.wort + "“ steht mit " + G.steht + " Häusern (" + G.haus + " gebaut, " + G.huelle + " Hülle) nach " + G.sekIst + " s und " + G.takte + " Takten" }); // prettier-ignore
                 const b = await K.bild(2, G.pose, { wahl: 0, uhr: 0.5 });
                 K.auge(2, { bild: b.datei, pose: "die Großstadt „" + GROSS.wort + "“ am Anker von stadt-voll: im Kern, Auge 1,7 m, Blick 300 m nach Osten " + JSON.stringify(G.pose) + ", Mittag", mass: "die Stadt als Ganzes " + G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s · " + G.haus + " gebaut, " + G.huelle + " Hülle · " + G.mitPlan + " von " + G.kacheln + " Kacheln" + (b.abnahme ? " · Abnahme " + b.abnahme : "") }); // prettier-ignore
             });
