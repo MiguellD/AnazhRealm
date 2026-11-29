@@ -81,3 +81,20 @@ Die Chunks verhungern nicht, und die Flut hält den /bild nicht auf (+2,1 s). De
 7. **Die Pose am Grund** (vulkan#1 3/3 „Ziel Blickziel verdeckt von Gelände in 9.32 m“, Sicht 0,0 %: Auge y 95, Ziel y 88 als feste Zahlen, das Ziel lag unter dem Grund). **Von den 9 Rennen tragen 7 eine feste Pose.** Die 4 am Grund (vulkan · gebirge · unterwelt · lagerstaette) bekommen `M.amGrund(x, z, auf, lx, lz, ziel)`: Auge und Ziel stehen über Grund (werkbank /bild `+h` = `_voxelSurfaceY + h`), dazu die EINE Blick-Wahl (`wahl` 42 wie `freiePose` in g1.js). Die 3 im Orbit (platten · inneres · einschlag, 1800 m) stehen über jedem Gelände und bleiben. Die 2 Rennen in zusammenspiel tragen Posen aus der Welt (x.pose, lv.ort) oder einen Messort.
 
 **Wand:** `punkte.cjs liste` Basis cf6ec628 ↔ Kandidat: 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 gleich. Es ändern sich nur die Zeilen des geschnittenen Texts und die 601 Code-Abdrücke der Stationen, die ihn tragen. `selbsttest --ohne 3c` **GRÜN 291/291** · `zensus --pruefe` GRÜN 367 · `pruefer --selbsttest` 36/0.
+
+## Nachtrag 29.11. 05:4x — das Auge zuerst (`punkte-auge-zuerst.diff`, auf pm cfbc6958)
+
+**Gerätezeile platten#1 am Diff -3** (GTX 1060, main 6a96e908): die Leiter hängt nicht mehr (7 Leitern in 217 s statt 16 min). Richter ROT nur am fehlenden Bild, Preis GRÜN p95 25,11 ms. Was die 208 s stand:
+
+- (a) Das Auge kam als letztes Glied NACH seinem Deckel (platten augeBis 58 s auf M.t0, die Arbeit davor lief am Gerät bis ≈ 67 s) und bekam 0,5 s. Von den 7 Augen trugen 2 ein Bild.
+- (b) Die Werkbank brach nur kooperativ ab („endete 25,3 · 46,0 · 30,3 s nach dem Tod des Rufers“). Das schneidet der Vorprüf-Kopf welt-boot-deckel 2 + werkbank-abbruch.
+
+**Der Schnitt (Koordinator, Entscheid b):** eine Leiter ARBEITET in ≤ 60 s; ihr Auge davor trägt höchstens A. Die EINE Tabelle ist `M.AUGE_A` { grund 15 · orbit 25 }.
+
+- Je Leiter steht `auge: { name, art, pose }` in der Kopfzeile. Sie reist im Text der Leiter mit (`stuecke` k2-planet.js:538).
+- `M.vorAuge(L)` fährt nach `rafferStellen` und vor dem Rennen der Leiter. Danach rückt `M.t0` um die GEMESSENE Augen-Dauer vor: jede absolute Frist der Arbeit bleibt Byte für Byte, der Deckel der Leiter beginnt nach dem Auge (= sekL + Auge).
+- Ein Auge über A bricht seinen Ruf ab: „Auge > A s — der Ruf brach ab“. Die Arbeit läuft trotzdem voll.
+- Die ZEIT-Zeile nennt beides getrennt: `@@PUNKTE@@ ZEIT <id> <t> s · Auge x s · Arbeit y s` (seite.cjs `H.schritt(n, zu)`; kein Leser parst sie).
+- Die 7 `augeBis` der Umfänge fallen, ebenso der Helfer `auge` und `auge1` der platten-Leiter. Das Glied in der Arbeit liest `M.bildVorab`.
+
+**Wand** (Basis cfbc6958): liste 1976 · 420 · fehlt 15 · Fehler 2 gleich; selbsttest --ohne 3c GRÜN 291/291; zensus --pruefe 367; pruefer 36/0.
