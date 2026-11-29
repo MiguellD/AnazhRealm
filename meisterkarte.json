@@ -1,13 +1,13 @@
 {
   "stand": "2026-11-29",
-  "kopf": "da8e1e70",
-  "version": "V18.546.472",
+  "kopf": "a14fef7d",
+  "version": "V18.546.473",
   "skala": "2.0",
   "summe": 218,
   "max": 330,
   "maschine": {
-    "kopf": "da8e1e70",
-    "zeit": "2026-11-29T20:39:31.845Z",
+    "kopf": "a14fef7d",
+    "zeit": "2026-11-29T20:46:06.918Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -3794,7 +3794,7 @@
           "punkte": 1,
           "staffel": "1 = eine Bewegungsart an einem Gerät in ≥ 3 von 4 Sitzungen ohne Frame > 100 ms · 2 = 0 Frames > 100 ms und ≤ 1 % > 33 ms über Gehen und Fahrt (mit Sicht-Wechsel, Einsteigen) an beiden Geräten",
           "messung": "`werkbank haenger 60 --regler frei --wandern bahn` plus Fahrt-Bahn, 4 Sitzungen je Gerät; jeder Frame > 100 ms beim Namen (`scripts/lib/haenger-linse.cjs`). Der Regler ist der des Spielers (R8): ohne Angabe fährt `haenger` voll; `--wandern kreis` kennt der Kopf nicht.",
-          "beleg": "Maschine: Gehen 60 Bilder · max 83.75 ms · 76.67 % > 33 ms · Fahrt 53 Bilder · max 117.24 ms · 88.68 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 76.67 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 117.24), 88.68 % > 33 ms an da8e1e70 radeon · Gehen 98 Bilder · max 66.67 ms · 10.20 % > 33 ms · Fahrt 43 Bilder · max 125.01 ms · 93.02 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 10.20 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 125.01), 93.02 % > 33 ms an da8e1e70 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +30) — zuletzt an da8e1e70: Last: Referenz f 1,281 (Faden 1,281 · alle Kerne 1,152; vor 106,6/297,1 ms, nach 102,1/262,1 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: WorkloadsSessionHost.exe 4,9 CPU-s · AutoCatHost.exe 4,4 C · profiband.K4#2 gtx: ROT: Gehen 98 Bilder · max 66.67 ms · 10.20 % > 33 ms · Fahrt 43 Bilder · max 125.01 ms · 93.02 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 10.20 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 125.01), 93.02 % > 33 ms an da8e1e70",
+          "beleg": "Maschine: gehalten: Gehen 60 Bilder · max 83.75 ms · 76.67 % > 33 ms · Fahrt 53 Bilder · max 117.24 ms · 88.68 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 76.67 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 117.24), 88.68 % > 33 ms an da8e1e70 radeon · gehalten: Gehen 98 Bilder · max 66.67 ms · 10.20 % > 33 ms · Fahrt 43 Bilder · max 125.01 ms · 93.02 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 10.20 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 125.01), 93.02 % > 33 ms an da8e1e70 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +31) — zuletzt an da8e1e70: Last: Referenz f 1,281 (Faden 1,281 · alle Kerne 1,152; vor 106,6/297,1 ms, nach 102,1/262,1 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: WorkloadsSessionHost.exe 4,9 CPU-s · AutoCatHost.exe 4,4 C · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +47) — zuletzt an b3740dd5: Last: Referenz f 1,446 (Faden 1,446 · alle Kerne 1,185; vor 122,1/261,6 ms, nach 128,8/249,9 ms, Ruhe 89,1/220,7 ms seit 2026-11-16) · fremd: bash.exe sk/wacht6.sh 4,1 CPU-s · bash.exe -c echo \\ [lins",
           "schlupfloch": "Hänger in ungemessene Übergänge legen (Sicht-Wechsel, Einsteigen, Tor): die Bahn enthält jeden Übergang, jeder Frame zählt; den Regler auf voll stellen, um den Spieler-Takt zu meiden: R8 fährt den Regler des Spielers.",
           "aenderung": "Gemessen 0 → 1 (M29, e5003509, GTX, Regler des Spielers): kein Schnitt, die Messung am Kopf; nach R6 (fahrt-takt 36ef06e6) 22.10. 1 → 0; an b0b2d8ed gemessen (M34) 22.10. 0 → 1.; nach R6 (stadt-takt, fahrt-takt-Folge-Morphs, 16dd81d0) 23.10. 1 → 0.",
           "maschine": true
@@ -4387,8 +4387,8 @@
     "art": {
       "linse": 1,
       "ungemessen": 8,
-      "rot": 1,
-      "anderes": 38
+      "rot": 0,
+      "anderes": 39
     }
   },
   "ohneHebel": [
@@ -4606,7 +4606,7 @@
     },
     {
       "stand": "2026-11-29",
-      "kopf": "da8e1e70",
+      "kopf": "a14fef7d",
       "summe": 218,
       "max": 330,
       "skala": "2.0",
@@ -4614,7 +4614,7 @@
     }
   ],
   "text": {
-    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 29.11.2026, Kopf main da8e1e70 (V18.546.472)",
+    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 29.11.2026, Kopf main a14fef7d (V18.546.473)",
     "einleitung": [
       "Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend.",
       "",
