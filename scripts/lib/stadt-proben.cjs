@@ -257,24 +257,9 @@ async function stadtStand(o) {
     const [, seed, nH] = o.wort.split(" ").map(Number);
     // der Anker der Großstadt ist der des Messorts (die Gründung von stadt-voll, wie die Breite); das Wort ist ihr Umfang
     const ort = (await (await fetch("spec/profiband/haushalt.json")).json()).messorte.find((q) => q.id === o.ort);
-    const [ax, az] = o.anker || ort.gruendung.anker;
-    const [sx, sz] = o.spieler || [ax, az];
+    const [ax, az] = ort.gruendung.anker;
     window.__anazhAutoSettlement = true; // der Takt der Orte (die Null-Welt ruht ohne ihn)
-    st.playerMesh.position.set(sx, st.playerMesh.position.y, sz);
-    // DIE ZEIT DER STADT (`--zeit`, grossstadt-ferne): je Plan das Warten ab der Bestellung und die Zeit im Werk-Faden (vom Senden bis zur
-    // Antwort, samt der Aufträge vor ihm), je Hülle am Haupt-Faden, je Ferne-Takt, das Warten des Orts aufs Wasser
-    const Z = (window.__zeit = { faden: [], fadenAnderes: [], raster: [], export: [], plan: [], huelle: [], huelleH: 0, takt: 0, taktMs: 0, taktMax: 0, ortOffen: 0, ortMs: 0, tick: 0, tickMs: 0 });
-    const hk = (n, f) => { const alt = r[n].bind(r); r[n] = (...a) => f(alt, a); };
-    if (o.zeit) {
-        hk("_foundryRequestSettlement", (alt, a) => { const t = performance.now(); return alt(...a).then((x) => (Z.plan.push(performance.now() - t), x)); });
-        hk("_stadtFerneBauen", (alt, a) => { const t = performance.now(); const e = alt(...a); Z.huelle.push(performance.now() - t); Z.huelleH += e && e.anH ? e.anH.length : 0; return e; });
-        hk("_stadtFerneTakt", (alt, a) => { const t = performance.now(); const x = alt(...a); const d = performance.now() - t; Z.takt++; Z.taktMs += d; if (d > Z.taktMax) Z.taktMax = d; return x; });
-        hk("_zellOrt", (alt, a) => { const t = performance.now(); const x = alt(...a); Z.ortMs += performance.now() - t; if (x === undefined) Z.ortOffen++; return x; });
-        hk("_nebenAuftrag", (alt, a) => { if (a[0] !== "ort") return alt(...a); const t = performance.now(); return alt(...a).then((x) => (Z.raster.push(performance.now() - t), x)); });
-        hk("_foundryAuftrag", (alt, a) => { if (a[1] !== "stl-") return alt(...a); const t = performance.now(); return alt(...a).then((x) => (Z.export.push(performance.now() - t), x)); });
-        hk("_foundryDienst", (alt, a) => { const [f, id] = a; const t0 = f.gesendet && f.gesendet.get(id); if (t0 !== undefined) (/stl-/.test(id) ? Z.faden : Z.fadenAnderes).push(performance.now() - t0); return alt(...a); });
-        hk("_gameLoopTick", (alt, a) => { const t = performance.now(); const x = alt(...a); Z.tick++; Z.tickMs += performance.now() - t; return x; });
-    }
+    st.playerMesh.position.set(ax, st.playerMesh.position.y, az);
     const t0 = performance.now();
     let treib = true;
     (async () => {
@@ -332,12 +317,12 @@ async function stadtStand(o) {
     for (let i = Math.ceil(o.sek / o.jeS); i > 0; i--) {
         await sleep(o.jeS * 1e3);
         const z = zaehle();
-        reihe.push([+((performance.now() - t0) / 1e3).toFixed(1), z ? z.steht : 0, z ? z.mitPlan : 0]); // [s, Häuser, Kacheln mit Plan]
+        reihe.push([+((performance.now() - t0) / 1e3).toFixed(1), z ? z.steht : 0]);
     }
     treib = false;
     const m = zaehle() || { fehler: "keine Stadt am Anker" };
     const zehn = reihe.find(([, n]) => n >= 1e4);
-    return { wort: o.wort, sek: o.sek, sekIst: +((performance.now() - t0) / 1e3).toFixed(1), ...m, zehntausendS: zehn ? zehn[0] : null, reihe, zeit: o.zeit ? (() => { const q = (xs, f) => (xs.length ? +rang(xs.slice().sort(aufsteigend), f).toFixed(1) : null); return { raster: Z.raster.length, rasterMedianMs: q(Z.raster, 0.5), rasterP95Ms: q(Z.raster, 0.95), exporte: Z.export.length, exportMedianMs: q(Z.export, 0.5), exportP95Ms: q(Z.export, 0.95), imFaden: Z.faden.length, fadenMedianMs: q(Z.faden, 0.5), fadenP95Ms: q(Z.faden, 0.95), fadenSummeMs: +Z.faden.reduce(addiere, 0).toFixed(0), anderes: Z.fadenAnderes.length, anderesSummeMs: +Z.fadenAnderes.reduce(addiere, 0).toFixed(0), werke: 1 + ((r._foundry && r._foundry.helfer) || []).filter((h) => h.bereit).length, plaene: Z.plan.length, planMedianMs: q(Z.plan, 0.5), planP95Ms: q(Z.plan, 0.95), huellen: Z.huelle.length, huelleH: Z.huelleH, huelleSummeMs: +Z.huelle.reduce(addiere, 0).toFixed(0), huelleP95Ms: q(Z.huelle, 0.95), takt: Z.takt, taktMs: +Z.taktMs.toFixed(0), taktMaxMs: +Z.taktMax.toFixed(1), ortOffen: Z.ortOffen, ortMs: +Z.ortMs.toFixed(0), ticks: Z.tick, tickMs: +Z.tickMs.toFixed(0) }; })() : null, heapMB: Math.round(performance.memory ? performance.memory.usedJSHeapSize / 1048576 : -1) }; // prettier-ignore
+    return { wort: o.wort, sek: o.sek, sekIst: +((performance.now() - t0) / 1e3).toFixed(1), ...m, zehntausendS: zehn ? zehn[0] : null, reihe, heapMB: Math.round(performance.memory ? performance.memory.usedJSHeapSize / 1048576 : -1) }; // prettier-ignore
 }
 const STAND = { wort: "dorf 7 10000", ort: "stadt-voll", sek: 60, jeS: 5 };
 // DAS URTEIL: jede Kachel mit Plan, an deren Losen nichts steht, beim Namen (leer = GRÜN); eine Stadt ohne Plan jenseits des Kerns
@@ -367,46 +352,4 @@ function standSelbsttest(taeterFaelle) {
     );
 }
 
-// ── DER PLAN IM FADEN (grossstadt-ferne): was eine Kachel der Großstadt im Werk-Faden kostet — derselbe Kern in Node (`exportSettlement`
-// der Kachel, wie der Faden ihn rechnet: `__replySettlement`), frisch geladen, je Kachel die Sekunden des Plans und darin der Mass-Bau
-// jedes Hauses (`massBau` je Vektor des Slots, der Leser von `massBauExport`). Bis grossstadt-ferne trug der Mass-Bau 72 % des Plans
-// (CPU-Profil an db711ae0: 5,58 von 7,78 s), 1,43 s je Kachel in Node, 2,54 s im Faden der Seite (Median, GTX 1050, zwei Fäden):
-// 161 Pläne brauchten 120 s statt der 25 s, in denen 10⁴ Häuser nach 40 s stehen. Das Soll ist das Budget je Plan im Faden. ──
-const PLAN = { samen: 7, nH: 10000, kacheln: [[-1, -2], [0, -2], [1, -2], [-2, -1], [-1, -1], [1, 1], [2, 1], [0, 2]], sollS: 0.4 }; // prettier-ignore
-function planKosten(FC, o = PLAN) {
-    const je = [];
-    for (const [i, k] of o.kacheln) {
-        const t0 = performance.now();
-        const p = FC.exportSettlement({ kachel: { samen: o.samen, nH: o.nH, i, k } });
-        const s = (performance.now() - t0) / 1e3;
-        if (!p || !p.slots) continue;
-        const t1 = performance.now();
-        for (const sl of p.slots) FC.massBau(Object.assign({}, sl.ov));
-        je.push({ kachel: i + "," + k, haeuser: p.slots.length, s: +s.toFixed(3), massS: +((performance.now() - t1) / 1e3).toFixed(3) });
-    }
-    const med = (xs) => (xs.length ? xs.slice().sort((a, b) => a - b)[xs.length >> 1] : null);
-    return { kacheln: je.length, medianS: med(je.map((q) => q.s)), maxS: Math.max(0, ...je.map((q) => q.s)), massMedianS: med(je.map((q) => q.massS)), haeuser: je.reduce((n, q) => n + q.haeuser, 0), je }; // prettier-ignore
-}
-// DAS URTEIL: der Plan einer Kachel über dem Budget, beim Namen des Teils, der ihn trägt (der Mass-Bau oder das Legen der Lose)
-function planUrteil(m, o = PLAN) {
-    if (!m || !m.kacheln) return ["kein Plan: keine Kachel der Großstadt trägt Slots"];
-    if (!(m.medianS > o.sollS)) return [];
-    const anteil = Math.round((100 * m.massMedianS) / m.medianS);
-    const traeger = anteil >= 50 ? `massBauExport (der Mass-Bau jedes Hauses, ${anteil} %)` : `das Legen der Lose (dorfLayout · brunnenWeicht · wandLaternen, ${100 - anteil} %)`; // prettier-ignore
-    return [`der Plan einer Kachel kostet ${m.medianS} s (Median über ${m.kacheln}, max ${m.maxS} s; Soll ≤ ${o.sollS} s) — Täter: ${traeger}`];
-}
-function planSelbsttest(taeterFaelle) {
-    const gruen = { kacheln: 8, medianS: 0.31, maxS: 0.52, massMedianS: 0.12, haeuser: 1100 };
-    return taeterFaelle(
-        [
-            ["das Layout wird teuer", (z) => Object.assign(z, { medianS: 0.9, massMedianS: 0.2 }), /kostet 0.9 s .*Täter: das Legen der Lose/],
-            ["keine Kachel trägt Slots", (z) => (z.kacheln = 0), /kein Plan/],
-            // gemessen in Node an db711ae0 (vier Kacheln des Worts aus der Seite): 0,38 · 2,20 · 1,43 · 1,48 s, der Mass-Bau 72 %
-            { name: "main vor grossstadt-ferne (der volle Rahmen jedes Fensters)", z: { kacheln: 4, medianS: 1.43, maxS: 2.2, massMedianS: 1.03, haeuser: 562 }, muss: [/kostet 1.43 s .*Täter: massBauExport .*72 %/] }, // prettier-ignore
-        ],
-        planUrteil,
-        { gruen }
-    );
-}
-
-module.exports = { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN }; // prettier-ignore
+module.exports = { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND }; // prettier-ignore

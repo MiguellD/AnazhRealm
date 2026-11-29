@@ -466,37 +466,7 @@
                       refDb: -14, dRef: 5, dMin: 2, hRef: 6, hoerweiteM: 90, hzFern: 600, hzNah: 3600, hzHalbM: 20, kalibHz: 3600 },
             // Regen: der rain-Kanal des Wetter-Felds; unter Kronen heller (Tropfen auf Laub).
             regen:  { textur: ["regen"], sr: 32000, sek: 5.9, saat: 61, quellen: 2, spreizung: 0.8, filter: "lowpass",
-                      refDb: -26, deckungDb: 3, hzBasis: 5000, hzDeckung: 4000, kalibHz: 7000,
-                      // DER REGEN AUF DEM DACH (Karte 2 erleben.kopplung.klang#1, regen-dach): der Tropfen schlägt auf den STOFF der
-                      // Deckung, unter der das Ohr steht (lage.dach = { stoff, anteil }: die Deckung des Baus, fachwerk `deckungVon` →
-                      // die Hülle `deckung`, und der Anteil des Himmels, den sie dem Ohr nimmt — der Raumwinkel ihrer Decken). Kein
-                      // Sample je Stoff: Pegel und Helligkeit folgen aus drei Größen der Deckung (`stoffe`, je Schlüssel von fachwerk
-                      // DECKUNG_GESETZ — die Linse klang-zensus (Da) hält beide Tafeln gleich):
-                      // PEGEL — das Massengesetz der Platte unter dem Kraftstoß des Tropfens (Cremer & Heckl, Körperschall: die
-                      // Schnelle ∝ 1/m''): L = bezugLiA − 20·lg(m''/bezugMasse). BEZUG die Messung des Regenschalls nach EN ISO 10140
-                      // (künstlicher Starkregen 40 mm/h) an Wellblech 0,6–0,75 mm: LiA 67–72 dB(A), Mitte 69,5 bei m'' 5,5 kg/m²
-                      // (7 850 kg/m³ × 0,7 mm) — Demanet, Dubois, Fehr, Moore, De Smedt, „Rain noise from agricultural roofing“ (IOA
-                      // Proceedings). Dieselbe Messung trägt Faserzement 6,5 mm mit 59 dB(A) (m'' ≈ 10,4 kg/m²): das Gesetz sagt 64,0 —
-                      // die 5 dB Rest schreiben die Autoren Masse UND Profil zu; das Band der Masse ist ±5 dB, benannt.
-                      // `poroesDb`: der Halm schluckt den Schlag (Reet: der Tropfen fällt in die Packung, keine Platte schwingt).
-                      // HELLIGKEIT — die Härte der Fläche: die Hertz'sche Stoßzeit τ ∝ E^(−2/5), die Eckfrequenz des Schlags ∝ 1/τ:
-                      // hz = bezugHz · (E/bezugE)^(2/5), Bezug Stahl 210 GPa → 8 kHz (der helle Schlag auf Blech).
-                      // DER OFFENE GRUND: `grundLiA` ist der Pegel, den die Stimme ohne Dach am Bezug (refDb, Regen 1) trägt — eine
-                      // gesetzte Eichung (keine Messung, offen benannt): unter dem Dach klingt Blech lauter als der offene Regen, Lehm leiser.
-                      // DIE MISCHUNG: Leistung (1 − anteil)·Grund + anteil·Dach; die Helligkeit leistungs-gewichtet (log); beide ∝ Regen² —
-                      // die Stärke, die das Bild zeichnet, und der Pegel, den das Ohr hört, lesen DIESELBE Zahl des Wetters.
-                      // Flächenmasse m'' (kg/m², Deckung samt Lattung) · E (GPa, der Stoff der Fläche) · poroesDb:
-                      // prettier-ignore
-                      dach: { bezugLiA: 69.5, bezugMasse: 5.5, bezugHz: 8000, bezugE: 210, grundLiA: 60,
-                              stoffe: {
-                                  reet:        { masse: 70,  e: 0.05, poroesDb: 6 },  // Reet 30–35 cm Packung (DECKUNG_GESETZ.traufe), ≈ 200 kg/m³
-                                  moenchnonne: { masse: 90,  e: 15,   poroesDb: 0 },  // gebrannter Ton, zwei Lagen Hohlziegel
-                                  biber:       { masse: 75,  e: 15,   poroesDb: 0 },  // Biberschwanz Doppeldeckung
-                                  schiefer:    { masse: 50,  e: 60,   poroesDb: 0 },  // Tonschiefer altdeutsch, der harte Stein
-                                  schindel:    { masse: 25,  e: 10,   poroesDb: 0 },  // Holzschindel dreilagig
-                                  hohlziegel:  { masse: 45,  e: 15,   poroesDb: 0 },  // Coppi, eine Lage auf Lattung
-                                  flach:       { masse: 255, e: 1,    poroesDb: 0 },  // Lehmschlag 15 cm × 1 700 kg/m³
-                              } } },
+                      refDb: -26, deckungDb: 3, hzBasis: 5000, hzDeckung: 4000, kalibHz: 7000 },
             // Glut: Punkt-Quelle (Poisson-Knistern + Glut-Rauschen); Staerke = √(Brenn-Flaeche / Flaeche des Bezugs-
             // Glutbetts), ≤ 1. Ein Bett-Feuer setzt Waerme — und mit ihr das Knistern der platzenden Harz- und Wasser-
             // Taschen — proportional zu seiner BRENNENDEN Flaeche frei (Q = q''·A): Schall-Leistung ∝ A. Bezug ist das
@@ -905,19 +875,6 @@
     // lage = { windFeld, boe, deckung, regen, sonne, temperatur (°C, ohne sie keine Waerme), voegel:[{d, pan}] (die singenden
     //          Leiber), ufer:{d, anteil, pan}, fluss:{d, tempo, pan}, fall:{d, hoehe, pan}, glut:{d, flaeche (m², Brenn-Flaeche), pan},
     //          antwort:{d, delta} (die Antwort der Wertung, optional) }
-    // DER REGEN AUF DEM DACH (regen-dach, UMWELT.stimmen.regen.dach): lage.dach { stoff, anteil } → { anteil ∈ [0, 1], db (gegen den
-    // offenen Grund am Bezug), hz (die Eckfrequenz des Schlags) }. Ohne Dach (null) anteil 0; ein Stoff, den die Tafel nicht kennt, ist
-    // ein Bruch beim Namen (fail-closed) — nie ein stiller Grund.
-    function regenDach(dach) {
-        if (dach == null) return { anteil: 0, db: 0, hz: 0 };
-        var D = UMWELT.stimmen.regen.dach, S = typeof dach === "object" ? D.stoffe[dach.stoff] : null;
-        if (!S) throw new Error("klang regenDach: der Dachstoff „" + (dach && dach.stoff) + "“ steht nicht in UMWELT.stimmen.regen.dach.stoffe");
-        var a = typeof dach.anteil === "number" && isFinite(dach.anteil) ? Math.max(0, Math.min(1, dach.anteil)) : NaN;
-        if (!(a === a)) throw new Error("klang regenDach: der Anteil des Dachs „" + dach.anteil + "“ ist keine Zahl");
-        var liA = D.bezugLiA - 20 * Math.log10(S.masse / D.bezugMasse) - S.poroesDb;
-        return { anteil: a, db: liA - D.grundLiA, hz: D.bezugHz * Math.pow(S.e / D.bezugE, 0.4), liA: liA };
-    }
-
     function umweltMischung(lage) {
         var U = UMWELT, W = U.stimmen, L = lage || {};
         var zahl = function (v, d) { return typeof v === "number" && isFinite(v) ? v : d; };
@@ -962,14 +919,8 @@
         var Sa = W.fall, fa = L.fall || {}, da = zahl(fa.d, Infinity), hoehe = Math.max(0, zahl(fa.hoehe, 0));
         setze("fall", hoehe > 0 ? Sa.refDb + abstand(Sa, da, false) + 10 * Math.log10(hoehe / Sa.hRef) : -Infinity, hell(Sa, da), 0.707, zahl(fa.pan, 0), 1, da);
         // Regen
-        // Regen: der offene Grund (unter Kronen heller) und — steht das Ohr unter einer Deckung — ihr Stoff (`regenDach`)
-        var Sr = W.regen, rd = regenDach(L.dach), hzGrund = Sr.hzBasis + Sr.hzDeckung * deck;
-        if (!(rd.anteil > 0)) setze("regen", regen > 0 ? Sr.refDb + db(regen) + Sr.deckungDb * deck : -Infinity, hzGrund, 0.707);
-        else {
-            var pGrund = (1 - rd.anteil) * Math.pow(10, (Sr.deckungDb * deck) / 10), pDach = rd.anteil * Math.pow(10, rd.db / 10), pRegen = pGrund + pDach;
-            setze("regen", regen > 0 ? Sr.refDb + db(regen) + 10 * Math.log10(pRegen) : -Infinity,
-                  Math.exp((pGrund * Math.log(hzGrund) + pDach * Math.log(rd.hz)) / pRegen), 0.707);
-        }
+        var Sr = W.regen;
+        setze("regen", regen > 0 ? Sr.refDb + db(regen) + Sr.deckungDb * deck : -Infinity, Sr.hzBasis + Sr.hzDeckung * deck, 0.707);
         // Glut (Punkt)
         var Sg = W.glut, gl = L.glut || {}, dg = zahl(gl.d, Infinity);
         var staerke = c01(Math.sqrt(Math.max(0, zahl(gl.flaeche, 0)) / ((Math.PI / 4) * Sg.bettRefM * Sg.bettRefM)));
@@ -2708,7 +2659,6 @@
         umweltPaket: umweltPaket,
         umweltSynthese: umweltSynthese,
         umweltMischung: umweltMischung,
-        regenDach: regenDach, // regen-dach: der Regen auf dem Stoff der Deckung (Leser: umweltMischung, die Linse klang-zensus Da)
         umweltGraph: umweltGraph,
         umweltSpitze: umweltSpitze,
         umweltRaum: umweltRaum,

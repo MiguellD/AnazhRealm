@@ -27,14 +27,12 @@
 //  (St) DIE STIMME AUS DEM LEIB (klang-leib): Grundton und Formanten am Abgriff gegen Peterson & Barney 1952, ±15 %.
 //  (Dn) DER DONNER AUS DEM BLITZ (klang-leib): der Einsatz am Abgriff gegen d/c(T) vom nächsten Punkt des Kanals, ±2 %.
 //  (Db) DER BLITZ FOLGT DEM FELD AM ORT (klang-leib): der Anteil des Sturms im Feld am Ort, exakt im Kern, fern wortfrei.
-//  (Da) DER REGEN AUF DEM DACH (regen-dach, erleben.kopplung.klang#1): je Deckung des Baus ein eigener Regenklang, der Pegel
-//      folgt der Regenstärke (r ≥ 0,9), unter dem nächsten Haus der Stadt des Markts trägt das Ohr dessen Deckung; Täter S32, S33.
 //  (Mk) DER MARKT AUS SEINER MENGE (markt-klang): nach dem Zensus auf derselben Seite am Ort stadt-voll (an `marktSeite`; allein:
 //      `--markt [--sek n]`, 600 = die 10 Minuten der Karte): Stimmen zugleich, L_Aeq gegen die Wochenmärkte, Spitze, Duck am
 //      Bus, wer duckt, Lombard; Täter S24–S27.
 //  (Sp) DIE LAUTUNG DER REDE (sprache#5): je Familie %V der Rede (≤ 0,70; das Band 0,40–0,54 nach Ramus et al. 1999 je Zeile)
 //      und der Gipfel je Frikativ gegen Jongman et al. 2000, ±15 %; Täter S29.
-//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28 und S29 unten; S24–S27, S29–S33 am Markt), Stubs restauriert.
+//  SELBST-TEST (--selftest): je Wand ein gepflanzter Täter (die Zeile S1–S23, S28 und S29 unten), Stubs restauriert.
 //  (T) KLANG-TAKT IN BEWEGUNG: der eigene Lauf `--takt` (an `taktSeite`).
 //  (U) GESEHEN = GEHÖRT am Bach und im Regen: der eigene Lauf `--gesehen` (an `gesehenSeite`, klang.K2 Staffel 2).
 //   node scripts/diag-klang-zensus.cjs [--selftest] [--takt [--echt] [--minuten <n>] | --gesehen | --markt [--sek <n>]] [--json <datei>]
@@ -1802,82 +1800,6 @@ async function donnerSeite(mut) {
     return { rot, je };
 }
 
-// (Da) DER REGEN AUF DEM DACH (regen-dach, Karte 2 erleben.kopplung.klang#1, Leser: klang-core `umweltMischung` ← `regenDach`,
-// der Wirt `_dachAmOhr` in `_umweltLageZwei`): der Kern — die Tafel UMWELT.stimmen.regen.dach.stoffe deckt genau die Deckungen
-// von fachwerk DECKUNG_GESETZ, je Deckung unter vollem Dach (anteil 1) ein eigener Regenklang (Pegel/Eckfrequenz, so wie ihn die
-// Station zählt), je Deckung der Pegel über die Regenstärke 0 … 1 mit r ≥ 0,9 (die Stärke, die das Bild zeichnet) — und die Welt:
-// das Ohr unter der größten Decke des nächsten Hauses (`_klangBauten` am Ort, die Bauten des Schwenks) trägt die Deckung der
-// Hülle (`huelle.deckung`) mit anteil ≥ 0,5, und der Regen klingt dort anders als unter offenem Himmel — gefahren an der Stadt des
-// Markts (stadt-voll, nach `marktSeite`: dort stehen Häuser). Die Täter: S32 die Tafel trägt einen Stoff (alle Deckungen klingen
-// gleich), S33 das Ohr liest kein Dach (`_dachAmOhr` → null).
-const DA_R_SOLL = 0.9;
-async function dachSeite(arg) {
-    const { mut, rSoll } = arg;
-    const [K, FC, st, rot, je] = [__klangCore, self.__fachwerkCore, r.state, [], { klaenge: 0, deckungen: 0, rMin: null, welt: null }];
-    const D = K.UMWELT.stimmen.regen.dach;
-    if (!D) return { rot: ["Da Kern: die Regenstimme trägt kein Gesetz des Dachs — der Regen klingt auf jedem Dach gleich (klang UMWELT.stimmen.regen.dach fehlt, umweltMischung liest regen und deckung)"], je }; // prettier-ignore
-    const stoffeAlt = D.stoffe;
-    const dachAlt = Object.hasOwn(r, "_dachAmOhr");
-    const dachFn = r._dachAmOhr;
-    if (mut === "ein-stoff") D.stoffe = Object.fromEntries(Object.keys(stoffeAlt).map((k) => [k, stoffeAlt.biber]));
-    if (mut === "taub") r._dachAmOhr = () => null;
-    const pm = st.playerMesh.position;
-    const pos = pm.clone();
-    try {
-        const deck = Object.keys(FC.DECKUNG_GESETZ);
-        const tafel = Object.keys(D.stoffe);
-        je.deckungen = deck.length;
-        const fehlt = deck.filter((k) => !tafel.includes(k)).concat(tafel.filter((k) => !deck.includes(k)));
-        if (fehlt.length) rot.push(`Da Tafel: ${fehlt.join("·")} nicht in beiden (klang UMWELT.stimmen.regen.dach.stoffe ↔ fachwerk DECKUNG_GESETZ)`);
-        const klang = (m) => (Number.isFinite(m.db) ? m.db.toFixed(2) + "/" + Math.round(m.hz) : "stumm");
-        const kl = new Set();
-        const amp = (db) => (Number.isFinite(db) ? 10 ** (db / 20) : 0);
-        for (const stoff of deck.filter((k) => tafel.includes(k))) {
-            kl.add(klang(K.umweltMischung({ regen: 1, deckung: 0, dach: { stoff, anteil: 1 } }).regen));
-            const x = [0, 0.12, 0.25, 0.5, 0.6, 0.75, 1];
-            const y = x.map((regen) => amp(K.umweltMischung({ regen, deckung: 0, dach: { stoff, anteil: 1 } }).regen.db));
-            const [mx, my] = [x, y].map((v) => v.reduce((a, b) => a + b, 0) / v.length);
-            let [sxy, sxx, syy] = [0, 0, 0];
-            for (let i = 0; i < x.length; i++) ((sxy += (x[i] - mx) * (y[i] - my)), (sxx += (x[i] - mx) ** 2), (syy += (y[i] - my) ** 2));
-            const rr = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
-            je.rMin = je.rMin === null ? rr : Math.min(je.rMin, rr);
-            if (!(rr >= rSoll)) rot.push(`Da ${stoff}: Regenstärke ↔ Pegel r ${rr.toFixed(3)} < ${rSoll} (klang umweltMischung regen)`);
-        }
-        je.klaenge = kl.size;
-        if (kl.size !== deck.length) rot.push(`Da Kern: ${kl.size} Regenklänge an ${deck.length} Deckungen — der Regen klingt auf mehreren Dächern gleich (klang regenDach)`);
-        // die Welt: das nächste Haus mit Hülle und Decke
-        const haus = (st.architectures || [])
-            .filter((e) => e && e.position && e._hausHuelle && r._deckenVon(e).length)
-            .sort((a, b) => Math.hypot(a.position.x - pos.x, a.position.z - pos.z) - Math.hypot(b.position.x - pos.x, b.position.z - pos.z))[0];
-        if (!haus) rot.push("Da Welt: kein Haus mit Hülle und Decke in der Welt der Linse");
-        else {
-            const Dk = r._deckenVon(haus).reduce((a, b) => (b.ex * b.ez > a.ex * a.ez ? b : a));
-            const um = st.symphony.umwelt;
-            const fy = r.getTerrainHeightAt(Dk.x, Dk.z);
-            pm.set(Dk.x, fy + AnazhRealm.PLAYER_FOOT_OFFSET, Dk.z);
-            r._klangBauten(um.raumStrahl, Dk.x, Dk.z, AnazhRealm._umweltGesetz().UMWELT.raum.weiteM);
-            const L = r._umweltLage();
-            const soll = haus._hausHuelle.deckung;
-            const mit = K.umweltMischung(Object.assign({}, L, { regen: 1 })).regen;
-            const ohne = K.umweltMischung(Object.assign({}, L, { regen: 1, dach: null })).regen;
-            je.welt = { haus: haus.type || haus.kind, deckung: soll || null, dach: L && L.dach, mit: klang(mit), ohne: klang(ohne) };
-            if (!soll) rot.push(`Da Welt: die Hülle von ${je.welt.haus} trägt keine Deckung (fachwerk buildInstance → huelle.deckung)`);
-            else if (!L || !L.dach) rot.push(`Da Welt: unter der Decke von ${je.welt.haus} (${soll}) liest das Ohr kein Dach (stamm/klang _dachAmOhr in _umweltLageZwei)`);
-            else if (L.dach.stoff !== soll || !(L.dach.anteil >= 0.5))
-                rot.push(`Da Welt: unter ${je.welt.haus} trägt das Ohr ${L.dach.stoff} mit Anteil ${L.dach.anteil.toFixed(2)}, Soll ${soll} ≥ 0,5 (stamm/klang _dachAmOhr)`);
-            else if (klang(mit) === klang(ohne)) rot.push(`Da Welt: unter ${soll} klingt der Regen wie unter offenem Himmel (${klang(mit)})`);
-        }
-    } finally {
-        D.stoffe = stoffeAlt;
-        if (dachAlt) r._dachAmOhr = dachFn;
-        else delete r._dachAmOhr;
-        pm.copy(pos);
-        const um = st.symphony.umwelt;
-        if (um && um.raumStrahl) r._klangBauten(um.raumStrahl, pos.x, pos.z, AnazhRealm._umweltGesetz().UMWELT.raum.weiteM);
-    }
-    return { rot, je };
-}
-
 // (Db) DER BLITZ FOLGT DEM FELD AM ORT (klang-leib, `blitzAnteil` über `_wetterFeldAm`, erleben.kopplung.ein-ereignis#2): der
 // Kern — je Zeile der EINEN Tafel WEATHER_FIELD der Anteil 1 (Sturm) oder 0, je Mischung des Sturms mit jeder Zeile (¼, ½, ¾)
 // ihr Gewicht, im Lee 0,4 das Gewicht × 0,6, je ±1e-9 — und die Welt über den Leser des Donners (`_blitzAnteilAm`): am
@@ -2491,13 +2413,6 @@ async function markt(page, erg) {
     const rot = marktUrteil(m);
     const { proben, spek, mitten, ...kopf } = m;
     console.log(`── (Mk) DER MARKT AUS SEINER MENGE: ${JSON.stringify(kopf)}`);
-    // (Da) der Regen auf dem Dach an der Stadt des Markts: je Deckung ein Klang, der Pegel folgt der Stärke, das Ohr unter dem Haus
-    // trägt dessen Deckung
-    const da = (erg.dach = await page.evaluate(dachSeite, { mut: false, rSoll: DA_R_SOLL }));
-    rot.push(...da.rot);
-    console.log(
-        `── (Da) DER REGEN AUF DEM DACH: ${da.je.klaenge} Regenklänge an ${da.je.deckungen} Deckungen · r min ${da.je.rMin == null ? "—" : da.je.rMin.toFixed(3)} (Soll ≥ ${DA_R_SOLL}) · Welt ${JSON.stringify(da.je.welt)}`
-    );
     let fehl = [];
     if (SELBSTTEST) {
         console.log("\n── SELBST-TEST (Mk)");
@@ -2515,19 +2430,8 @@ async function markt(page, erg) {
             if (!t) fehl.push(`${was} bleibt unbemerkt (${u.join(" · ") || "GRÜN"})`);
             else console.log(`   ${was} → ${t}`);
         }
-        // S32: die Tafel trägt EINEN Stoff (jede Deckung wie Biber) — der Regen klingt auf jedem Dach gleich; S33: das Ohr liest kein
-        // Dach (`_dachAmOhr` → null, der Stand vor regen-dach) — beide → ROT beim Namen
-        for (const [mut, re, was] of [
-            ["ein-stoff", /^Da Kern: 1 Regenklänge/, "S32: ein Stoff für alle Dächer"],
-            ["taub", /^Da Welt: unter der Decke /, "S33: das Ohr ohne Dach"],
-        ]) {
-            const u = (await page.evaluate(dachSeite, { mut, rSoll: DA_R_SOLL })).rot;
-            const t = u.find((z) => re.test(z));
-            if (!t) fehl.push(`${was} bleibt unbemerkt (${u.join(" · ") || "GRÜN"})`);
-            else console.log(`   ${was} → ${t}`);
-        }
         for (const t of fehl) console.log("   ❌ " + t);
-        if (!fehl.length) console.log("   ✅ S24–S27, S29–S33 nennen jeden Täter beim Namen");
+        if (!fehl.length) console.log("   ✅ S24–S27, S29–S31 nennen jeden Täter beim Namen");
     }
     console.log("");
     if (rot.length) {
