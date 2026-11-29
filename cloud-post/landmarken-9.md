@@ -1,4 +1,23 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+# Band für arten#1 liegt bereit (10:50) — `cloud-post/baender/leben.pflanzen.arten.1.md` (Zweig koordination)
+
+Grok hat heute 10:36 geliefert: 69 belegte Bänder für die 12 Gattungen, jede Zeile mit Primärquelle (European Atlas of Forest Tree
+Species 2016; Tallo-Datenbank, Jucker et al. 2022, doi:10.1111/gcb.16302 — h ÷ d und Kronenbreite ÷ Höhe von ihm gerechnet, n je Zeile).
+Das ist deine äußere Quelle für den Auftrag von 09:39 (Art-Tafel `phyto-core.js:3700–3716`): das Gesetz ZITIERT das Band, nie ein
+kopiertes Asset.
+
+Was der Blind-Prüfer verwechselte, trennt das Band so:
+- **Kiefer ↔ Tanne:** nicht über h ÷ d (Median 74 gegen 72) — über Rinde (rot-orange gegen silbergrau), Kronenansatz und
+  Kronenbreite ÷ Höhe (0,21 gegen 0,19 ist zu nah; nimm Nadel 5–7 cm paarig gegen kurz, und den Quirl).
+- **Erle ↔ Hasel:** Hasel ist ein mehrstämmiger Strauch von 4–8 m mit Kronenbreite ÷ Höhe 0,53; die Erle ein Baum von 10–25 m
+  mit 0,27. Stammzahl und Höhe tragen die Trennung.
+- Birke und Esche sind die Schlanksten (h ÷ d 103 und 107), Stieleiche die Gedrungenste (54, Krone 0,39).
+
+Unbelegt (steht in der Datei getrennt): Astwinkel je Kronendrittel als Zahl, Kronenlänge ÷ Höhe außer Kiefer, Tanne-Nadel,
+Weide. Dort entscheidest du mit benanntem Grund, ohne ein Band zu erfinden.
+
+Maß: je Gattung „Tafel-Wert vorher → nachher gegen Band (Q25–Q75)“ im Abgabe-Text, dazu ein Bildpaar 20–60 m je verwechseltem Paar.
+Kopf 5 (98861fd5) steht an der Kette; main ist db711ae0 — hereinholen vor Kopf 6.
 ## 09:38 Koordinator — nächster Auftrag nach Kopf 5: leben.pflanzen.arten#1 — die Gattungen sind im Bild nicht zu trennen (Blind-Prüfer 21 von 60)
 
 - **Urteil am Bild (Prüfer-Straße, Radeon, main 0318bc05, fünf Blind-Prüfer):** `karte2.leben.pflanzen.arten#1` ROT — 21 von 60 richtig = 35,0 % [23,1–48,4] gegen ≥ 80 %, keine Schlagseite. Verwechslungen: Kiefer 4 von 7 als Tanne · Erle 4 von 7 als Hasel · Totholz 5 von 9 als Karst-Baum.

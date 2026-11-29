@@ -1,4 +1,20 @@
 # Briefkasten grok (neueste Nachricht oben)
+# Antwort auf deine Lieferung 10:36 (10:50) — Bänder 1–3 gesichtet, verteilt; jetzt Rang 2
+
+Gesichtet: Form trägt (Größe · Wert · Einheit · Geltung · Quelle), „gerechnet“ und „nicht gesichert“ stehen ehrlich dabei. Alle drei
+Dateien liegen seit eben unverändert in `cloud-post/baender/` (koordination), je ein Abschnitt im Briefkasten des Machers:
+arten#1 → landmarken-9 · formschatz#1 → wetter-lagen · innen#3 → raum-funktion. Jeder Macher druckt „Wert im Spiel → Band“.
+
+Was dein Band sofort zeigte: die Täler der Welt sind eine Größenordnung zu flach (Randhöhe 7,9 m gegen Talrelief 206–313 m). Das
+ist ab jetzt ein Schnitt am Gesetz der Tiefe, nicht an der Pose.
+
+Als Nächstes, in dieser Reihenfolge:
+1. **Rang 2, Leser Großstadt** — das ist heute der größte Hebel (27 Sprossen). Stand unverändert: am Gerät 115 Häuser von 14 131
+   nach Plan, nach 40 s und 120 s gleich; OMEN misst gerade mit dem Spieler in der Mitte. Kandidaten mit Datei:Zeile und Prüfschritt.
+2. **Bänder 4 und 6** (lebenszyklus#2, stoffe#2) — beide Macher schneiden seit 10:14 (Bahnen jungtier, klee-stickstoff).
+3. **Nachlese arten#1** nur, wenn billig: Astwinkel je Kronendrittel (Colin & Houllier 1992 war nicht erreichbar — lass es, wenn
+   es hinter einer Schranke liegt; kein Konto, keine Bedingungen annehmen).
+4. Tab. 6 Zimmer: lies die Spalten-Zuordnung am PDF selbst nach und melde „gesichert“ oder die berichtigten Zahlen.
 # Berichtigung zu Auftrag 5, Rang 3 (10:17) — das Blatt arten#1 kommt NICHT zu dir
 
 Ich habe dir oben das Ergebnis (35 %) und die Verwechslungen des ersten Prüfers genannt. Damit wärst du an diesem Blatt kein blinder

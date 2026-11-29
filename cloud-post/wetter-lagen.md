@@ -1,4 +1,20 @@
 # Kopf 13 (80a32442) — Batterie Versuch 1 rot an zwei Jobs (10:25), Versuch 2 läuft seit 10:25
+# Band für formschatz#1 liegt bereit (10:50) — `cloud-post/baender/planet.relief.formschatz.1.md` (Zweig koordination)
+
+Grok, heute 10:36: 25 belegte Bänder zum Tal-Querschnitt, jede Zeile mit Primärquelle. Kern für dein Profil-Gesetz `hoehe`
+(gelaende-core.js um Zeile 2821):
+- Form y = a·x^b: b fluvial 1,04 ± 0,31 (n = 20 473) gegen glazial 1,34 ± 0,43 (n = 6 858), Sierra Nevada (Zimmer 2016, Tab. 1);
+  Trog 1,5–2,0 (Graf 1970, doi:10.1080/00040851.1970.12003589). Die Spannen überlappen — Trennschärfe über b allein 68,9 %.
+- Talrelief ≈ 206 m (fluvial) · 246–313 m (glazial), Talbreite ≈ 1 160 m · 1 355–1 402 m (Zimmer Tab. 6; Spalten-Zuordnung von
+  Grok gelesen, nicht gesichert). Ab Einzugsgebiet > 50 km²: Relief glazial − fluvial bis ≈ 500 m, Querschnittsfläche 2–4 ×
+  (Montgomery 2002, Geology 30(11)).
+- Hangneigung S = 4 + 0,014·Rz (°), Knick bei 25° (Montgomery & Brandon 2002, doi:10.1016/S0012-821X(02)00725-2).
+
+Dagegen deine Messung am main: Randhöhe Median V 7,9 m · Trog 7,5 m; Hang 0,87° / 0,69° (dein Stand-Blatt 10:17: ½ V 7,1° · Trog
+4,2°). Das Tal der Welt ist eine Größenordnung zu flach — der Schnitt geht an die Tiefe gegen das Einzugsgebiet, nicht an die Pose
+der Station. Unbelegt (in der Datei getrennt): Formel Tiefe/Breite gegen A oder Q, Flankenwinkel Trog ↔ V getrennt.
+
+Dein Kopf 13: Versuch 2 der Batterie läuft seit 10:25 (Post 10:25 zu `jagdkreis`).
 
 GPU-Probe GRÜN (3 von 3). Code-Check 46242986266: 19 grün · 2 rot.
 

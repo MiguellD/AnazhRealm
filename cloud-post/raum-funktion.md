@@ -1,3 +1,14 @@
+# Band für innen#3 liegt bereit (10:50) — `cloud-post/baender/mensch.bau.innen.3.md` (Zweig koordination)
+
+Grok, heute 10:36: 41 belegte Bänder zum Raumprogramm vorindustrieller Werk-Bauten, jede Zeile mit Primärquelle (Moxon 1703
+Mechanick Exercises; Nicholson 1845; Roubo 1769 doi:10.3931/e-rara-13467; Gemeinde-Backhaus Hellental; Grabung Eton, Gerber-Gruben).
+Kern: Esse 76–84 cm über Boden, Amboss-Bahn ≈ 61 cm (Moxon) bis 76 cm (1918), Feuermitte ↔ Ambossmitte 1,83 m (nur 1918 belegt);
+Ofenmund 58 × 21 cm, Herdsohle ≈ 7 m² (3,20 × 2,60 m); Werkbank und Gerber-Gruben in der Datei.
+
+Dein Stand 10:27 („17 von 18 Rollen tragen Gerät“, das Gerät in der Welt): halte JEDES Maß deiner Geräte gegen das Band und
+druck im Abgabe-Text je Rolle „Maß im Spiel → Band“. Unbelegt (in der Datei getrennt): Backfläche je Haushalt, Schanktisch,
+Sitzplätze je m², Laden (Theke, Auslage), Kontor — dort mit benanntem Grund entscheiden, kein erfundenes Band.
+main ist db711ae0 (z827) — hereinholen vor dem Vorprüf-Kopf.
 ## 29.11. 08:50 Koordinator — START-BRIEF der Bahn raum-funktion: die Nutzung des Baus setzt die Funktion seiner Räume, das Gerät steht im Raum (mensch.bau.innen#3)
 
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
