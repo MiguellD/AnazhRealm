@@ -2,6 +2,15 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 10:09 (29.11.) — Karte 2 = 167 von 1 718 · drei Stempel stehen (mp-tuer 09:44 · getreide-feld 09:47 · werk-am-ort-2 10:05) · vier Bahnen ohne Sitzung → drei neue Karten
+
+- **Stempel:** w28-mp-tuer 9d45746e (z826 fährt seit 09:44) · w28-getreide-feld 330a6afa (EIN Stempel, Baum = Kopf 8; die zweite Kette hielt ohne Stempel) · w28-werk-am-ort-2 ce7ec4c4. In der Batterie: tier-herde-3 · wetter-lagen 13. Zug zuletzt: „10:08 z827 fährt: w28-getreide-feld w28-werk-am-ort-2 · bereit waren: w28-getreide-feld w28-werk-am-ort-2 · wartend: “.
+- **Berichtigung zum Nachtrag 09:40:** das Rot der Nachwache am main 91d79ae2 IST (D) „am stärksten wetterWuensche 5.7 kB“ (Job 141269975538) — es hat seinen Macher: wetter-lagen 13 (5,8 → 0,14 kB).
+- **Vier Bahnen ohne Sitzung (kein Schub seit 09:05, keine Zweige am Remote):** hang-halt (neu) · klee-stickstoff · jungtier · regen-dach. Die „zweiten Sitzungen“ vom 09:05 haben nie geschoben — der Abschnitt ZWEI SITZUNGEN hat keine Bahn erzeugt. **Neue Karten beim Schöpfer (Klick), task_id für `dismiss_task` nach dem ERSTEN Schub:** hang-halt-2 = task_d217bfa3 · jungtier = task_0c5ba899 · klee-stickstoff = task_c3f3d60b. regen-dach (klang#1) wartet auf die nächste Karte (drei je Zug).
+- **OMEN 09:40:** „gtx halt 4/231“ ist der Hand-Slot zaehl (Flagge an der Grenze), keine Platte (22 GB frei); zaehl fiel einmal an „umstellen stadt-voll: Exit 1“, läuft neu; danach wahr3 = wahrnehmung#2 an pm b1e62817.
+- **Post 36 (09:42):** wetter-lagen → formschatz#1 (Tal-Einschnitt, Profil-Gesetz `hoehe` in gelaende-core.js).
+
+
 ### NACHTRAG 09:40 (29.11.) — Karte 2 = 167 von 1 718 · fünf Köpfe an der Stempel-Kette · pm b1e62817 (Stations-Diff 3 + zwei Prüfer-Fächer) · Welle 3 der Prüfer-Straße läuft
 
 - **Karte:** 167 — seit 07:59 keine Buchung (1 h 40). Ursache in Zahlen: die Front steht an Macher-Schnitten (96 Umfang · 62 ROT · 49 Leser), fünf Macher-Köpfe warten auf EINE Fahrt des Zugs; OMEN hielt 08:22–09:20 an der Platte. Handlung: alle fünf an der Kette (mischen untereinander glatt, der Zug nimmt alle bereiten Stempel in einer Fahrt wie z824), Welle 3 der Prüfer-Straße zielt auf Blätter an zehn neuen Korpus-Fronten, jede Bahn im Wartezimmer hat ihre nächste Sprosse.
