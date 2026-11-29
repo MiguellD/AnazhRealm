@@ -17587,10 +17587,10 @@
     "kriterien": 33,
     "sprossen": 213,
     "heute": 28,
-    "kern": 0,
-    "kernDazu": 0,
+    "kern": 1,
+    "kernDazu": 1,
     "anteilHeute": 12.4,
-    "anteilKern": 0
+    "anteilKern": 1
    },
    "perspektiven": [
     {
@@ -18297,7 +18297,7 @@
       }
      ],
      "heute": 1,
-     "kern": 0,
+     "kern": 1,
      "fuss": "gemessen",
      "beleg": "Trampelpfad: 17 → 3 Büschel nach 100 Gängen (alte Stoffe K4) — Zahl belegt, Bildpaar im Fenster fehlt.",
      "alt": [
@@ -20101,10 +20101,10 @@
   "sprossen": 1718,
   "heute": 165,
   "davonKopplungen": 33,
-  "kern": 0,
-  "kernDazu": 0,
+  "kern": 1,
+  "kernDazu": 1,
   "anteilHeute": 8.5,
-  "anteilKern": 0,
+  "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
   "fuss": {

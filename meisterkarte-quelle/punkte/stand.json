@@ -30014,7 +30014,7 @@
   },
   "karte2.planet.kosmos.welten": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.welten#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.planet.kosmos.welten#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/licht-linsen.cjs +20) — zuletzt an 6a96e908: Messort: /umstellen wiese steht nicht nach 52.7 s: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht) — kein Urteil, UNGEMESSEN — offen, · karte2.planet.kosmos.welten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.welten#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.planet.kosmos.welten#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/welt-boot.cjs, scripts/werkbank.cjs +7) — zuletzt an e80f9c5d: Last: Referenz f 1,228 (Faden 1,228 · alle Kerne 1,191; vor 109,7/263 ms, nach 88/236,9 ms, Ruhe 89,3/220,9 ms seit 2026-11-26) · fremd: Explorer.EXE 4,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdna-3/ · karte2.planet.kosmos.welten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.welten#1",
@@ -30032,7 +30032,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/licht-linsen.cjs +20) — zuletzt an 6a96e908: Messort: /umstellen wiese steht nicht nach 52.7 s: Messort wiese ist keine Wiese: Wiese -280.4/-1045.6: das Gras ist ungemessen (die Boden-Karte steht im Ring nicht) — kein Urteil, UNGEMESSEN — offen,",
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/welt-boot.cjs, scripts/werkbank.cjs +7) — zuletzt an e80f9c5d: Last: Referenz f 1,228 (Faden 1,228 · alle Kerne 1,191; vor 109,7/263 ms, nach 88/236,9 ms, Ruhe 89,3/220,9 ms seit 2026-11-26) · fremd: Explorer.EXE 4,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdna-3/",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37637,8 +37637,8 @@
   "ohne": 3352
  },
  "kopfVoll": "2cfbe72fc4d259444df8b69baf5c665a65d3be05",
- "zeit": "2026-11-29T06:15:46.952Z",
- "vorher": "5d732aef",
+ "zeit": "2026-11-29T06:31:58.158Z",
+ "vorher": "2cfbe72f",
  "bilanz": {
   "gewinn": [],
   "fall": [],
