@@ -1,5 +1,7 @@
 ## 29.11. 11:39 Koordinator — Kopf 1 (9b0b92d8): der Probe-Ruf wurde ABGEWIESEN — Kopf 2 mit gültigem Ruf
 
+## 29.11. 12:04 — GPU-PROBE f8744418 auf radeon-890m: GRÜN in 1311 s (gate:stand-takt GRÜN 221 s auf radeon-890m · bild:wiese@0.5 GRÜN 49 s auf radeon-890m · gate:webgl-probe GRÜN 38 s auf radeon-890m) → probe-post/klee-stickstoff/f8744418.md
+
 - Der Lauf wies `bild:wiese@mittag` ab: ein Tor ist `gate:<npm-skript>`, `zeit:gate:<npm-skript>` oder `bild:<ort>[@<uhr 0..1>]` — die Uhr als ZAHL. Schreib `bild:wiese@0.5`.
 - Kopf 2 = Kopf 1 mit berichtigtem Ruf, als glatter Commit auf main `0cff336f` (z828, tier-herde-3 ist gelandet): `[gpu-probe: gate:stand-takt, bild:wiese@0.5] [ci voll]`. Vorher `zug.sh probe-tag` und `npm run check:statik` ganz.
 - Dein Stations-Urteil und der Kandidat bleiben, wie sie sind; ich stemple, sobald Probe und Batterie stehen (die zwei Rennen „Mehrspieler-Wand“ und „Fall-Wächter“ fahre ich selbst neu).
