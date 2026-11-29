@@ -63,6 +63,8 @@ die Stützen leiten sich ab; Richter scripts/lib/bbch-kurve.cjs, Linse gate:koer
 Gemessen am gezeichneten Acker über die Saison (Werkbank, 50 Proben): 0,844 → 0,004 (Soll ≤ 0,15).
 Post 14:34: Kopf 10 fährt im Bündel heil-3 (kein eigenes Rot). Der WIP ändert Kern-Text (phyto-core die Stützen und `ernteTag`): `git grep`
 in scripts/ nach Mutanten auf genau diesen Text — 0 Treffer; check:statik am WIP-Baum ganz EXIT 0.
+Wartezimmer bis 14:37 UTC (3 h nach dem Schub von Kopf 10): keine neue Order. Stand beim Gehen: Kopf 10 75f7baa8 (main 0cff336f) im
+Bündel heil-3; der WIP (getreide-feld-wip) trägt frucht#2 auf Kopf 10 — er wird nach der Landung auf dem neuen main ein Vorprüf-Kopf.
 
 Kopf 6 (Heilung des CI-Rots von 9b55dfa7, voll 3/18 und 5/18 „Das Haus der Welt“): Täter `var gelegt = []` des Schritts 5 im Rumpf
 von fachwerk `ortPlan` — `var` hob ihn über die Feldweg-Funktion `gelegt` desselben Rumpfs; mit einem Fremd-Slot (`ctx.fest`) warf der
