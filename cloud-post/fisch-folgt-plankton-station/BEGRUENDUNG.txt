@@ -140,3 +140,28 @@ mit k2-leben-fassung3.diff:
   leben.wasser.netz#3 GRÜN rFischPlankton 0,977 (Soll ≥ 0,6), orte 50 · leben.wasser.rhythmen#3 GRÜN ankunftAbwMonate 0,82
   (Soll 0 ± 1) · leben.wasser.netz#4 ROT steigung ungemessen („eine Größenklasse im Wasser“, Täter tetrapoda-core.js
   FISCH_GESETZ.spektrum — das trägt Kopf 4); kein Auge zieht den Spieler weiter als 250 m vom Stand der Wiese.
+
+WASSER.BILD#1 (k2-leben-wasser-bild1.diff, auf Brief 23:32: „wasser.bild#1 hängt an derselben Pose wie netz#3 — Kandidat 3
+heilt beide … ein Diff je Station“). Beide Stationen stehen in DERSELBEN Datei und fahren in DERSELBEN Probe (eine Art für die
+24 Sprossen der vier Leitern leben.wasser.*): ein Diff je Station heißt hier zwei Diffs, die sich überdecken. Darum:
+  netz#3       → k2-leben-fassung3.diff (Fassung 3, oben).
+  wasser.bild#1 → k2-leben-wasser-bild1.diff = Fassung 3 + der Patch der Bahn unter-wasser (Zweig unter-wasser d708188d,
+                 cloud-post/unter-wasser-station/k2-leben.patch, 25.11.: die Wasser-Körper aus `GEWAESSER_OPTIK` statt
+                 WASSER_GESETZ.koerper; seine fünf Stücke greifen unverändert, nur versetzt). Er trägt netz#3 GANZ mit —
+                 gesetzt wird EINER der beiden, nie beide (sie decken dieselben Zeilen).
+Die Wurzel des Hängers am OMEN („der Ruf /bild auge-wasser-lr-s2.png steht seit 73.5 s, Pose px −267.2 · py 25.8 · pz −1127.4“):
+die Pose ist das Auge von lebensraeume S2 (Mitte des Bachs, halbe Säule). lebensraeume fährt in der Probe vor bild; ohne Messort
+stand die Sitzung am Spawn, 1 159 m von dieser Pose — /bild stellte den Spieler im Deckel um und stand im kalten Ring. Mit
+Fassung 3 stellt die Sitzung vor dem Deckel an die Wiese: dieselbe Pose liegt 82 m vom Stand (die Werkbank stellt erst ab einem
+Chunk um, der Ring der Wiese trägt sie). Dieselbe Klasse, derselbe Schnitt — die Pose selbst bleibt.
+Gemessen am Null-Renderer, Spielbaum = main a14fef7d, alle 24 Sprossen in einem Lauf (40,0 s, Exit 0): weitester Ort 83 m vom
+Stand; die Urteile gleich Fassung 3, außer wo der Patch der Bahn unter-wasser sie trägt (lebensraeume#3/#7 und bild#4 nennen
+4 Wasser-Körper bach/see/fluss/meer statt 3; bild#5 ohne den Satz zum See-Körper); netz#3 0,977 GRÜN, rhythmen#3 0,82 GRÜN.
+Die Liste der Punkte-Maschine genau 2 ROT gelaende.K2#1/#2 „Wand HAKEN“.
+VORHERSAGE AM GELANDETEN KOPF main a14fef7d — Pfad meisterkarte-quelle/punkte/stationen/k2-leben.js mit k2-leben-wasser-bild1.diff:
+  leben.wasser.bild#1 GEMESSEN (nicht mehr ungemessen), ROT beim Namen „Umfang nicht erzeugbar: kein Fluss am Messort: der
+  breiteste Lauf in 9 geladenen Hydro-Regionen um die Mess-Wiese ist 18.69 m, ein Fluss beginnt bei 27.828 m (gelaende-core.js:762
+  gewaesserArt)“ · sichtBachM 8,655 m (Soll 5–20 m ✓) · sichtSeeM 2,891 m (Soll 2–16 m ✓) · sichtFlussM ungemessen (Soll 1–1,5 m);
+  dazu leben.wasser.netz#3 GRÜN rFischPlankton 0,977 und leben.wasser.rhythmen#3 GRÜN 0,82 wie Fassung 3.
+OFFEN mit Grund: bild#1 wird nicht GRÜN, solange am Ring der Wiese kein Fluss liegt (der See-Überlauf, Frage an dich seit Fassung 2);
+das Bild selbst urteilt OMEN.
