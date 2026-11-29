@@ -501,6 +501,10 @@ function urteil(b) {
             if (!typen.every((t) => M[t] && M[t].unter) || !M.oben || M.oben.unter !== false) rot("K5 MEDIUM", k.medium || null);
             else if (typen.some((t) => M[t].art !== t || M[t].kern !== t || !(Math.abs(M[t].sichtM / M[t].soll - 1) <= 0.01)) || !(M.bach.sichtM >= S.bachSicht))
                 rot("K5 TRÜBUNG", k.medium);
+            // K5 JAHR (plankton-gesetz): das Chlorophyll des Mediums ist das des Kerns am selben Ort und Monat (± die 2-%-Stufe
+            // des Lesers), der Bach trägt keins — ein Wirt, der das Plankton nicht liest oder es einfriert, fällt beim Namen
+            else if (typen.some((t) => (M[t].chlKern == null ? M[t].chl != null : !(Math.abs(Math.log(M[t].chl / M[t].chlKern)) <= 0.015))))
+                rot("K5 JAHR", typen.map((t) => [t, M[t].chl, M[t].chlKern]));
             else if (new Set(typen.map((t) => JSON.stringify(M[t].c))).size < typen.length || typen.some((t) => !Array.isArray(M[t].c)))
                 rot("K5 EIN KÖRPER", typen.map((t) => [t, M[t].c]));
         }
@@ -667,6 +671,56 @@ function streichUrteil(quelle) {
     return { v, see, k10: Math.sqrt(see / S.fRef) };
 }
 
+// B12 DAS PLANKTON (karte2.leben.wasser.netz#2, rhythmen#2, ohne Browser): das EINE Gesetz des Kerns (gelaende-core
+// `planktonJahr`) blüht im Frühjahr — der Monat des Chlorophyll-Maximums der offenen Säule (3 682 m) bei 50,5° S und 50° N liegt
+// ±1 Monat am Monat der Ozeanfarben-Zeitreihe (Dandonneau et al. 2004, SeaWiFS: 50° S Dezember = 2,76, 50° N Mai = 1,81 Monate
+// nach dem lokalen Frühlings-Äquinoktium), das Jahr hebt das Chlorophyll mindestens auf das Doppelte; die Streuschicht
+// (`streuSchicht`) hebt sich von Mittag zu Mitternacht um ≥ 200 m (Aksnes 2017: Tagestiefe 200–1 000 m); die Optik
+// (`gewaesserOptik` mit `chl`) trübt den See mit dem Plankton und hält am Band (chl = chlRef) ihre Bytes; der Wirt liest das
+// Gesetz (`_wasserMedium` → `planktonTyp`) und der Wasser-Stoff folgt ihm (`_dayNightApplyLuft` → `_wasserTypTakt`).
+// `quelle` (ein Wandel des Stamms) die Mutante „der Wirt ohne Plankton“, `kern` (ein Wandel des Kerns) die Mutante „ein Jahr
+// ohne Jahreszeit“. → die Abweichungen beim Namen
+function planktonUrteil(quelle, kern) {
+    const G0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "schmiede-core.js"]);
+    const G = kern ? kern(G0.__gelaendeCore) : G0.__gelaendeCore;
+    const v = [];
+    if (typeof G.planktonJahr !== "function") return { v: ["gelaende-core trägt kein Plankton-Gesetz (planktonJahr fehlt) — die Trübe ist eine Konstante des Typs"] };
+    const RAD = Math.PI / 180;
+    const g = 9.80665;
+    const aus = {};
+    for (const [b, ref] of [[-50.5, 2.76], [50, 1.81]]) {
+        const J = G.planktonJahr(b * RAD, 0.4091, 3682, 0, g);
+        let i = 0;
+        let j = 0;
+        J.chl.forEach((x, k) => ((i = x > J.chl[i] ? k : i), (j = x < J.chl[j] ? k : j)));
+        const monat = ((i + 0.5) / J.chl.length) * 12;
+        const abw = Math.abs(((((monat - ref + 6) % 12) + 12) % 12) - 6);
+        aus[b] = { monat: Math.round(monat * 100) / 100, hub: Math.round((J.chl[i] / Math.max(J.chl[j], 1e-9)) * 10) / 10 };
+        if (!(J.chl[i] >= 2 * J.chl[j])) v.push(`keine Blüte bei ${b}°: das Chlorophyll des Jahrs ${J.chl[j].toFixed(3)} … ${J.chl[i].toFixed(3)} mg/m³`);
+        else if (!(abw <= 1)) v.push(`die Blüte bei ${b}° im Monat ${monat.toFixed(2)} gegen ${ref} der Ozeanfarben (±1)`);
+    }
+    // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30, die Fahr-Linse fährt g = 0): das Gesetz antwortet bei
+    // g = 0 (kein Auftrieb, die Schicht steht), nur eine fehlende Schwere wirft (plankton-gesetz Kopf 1: der Wurf im Spiel-Takt)
+    try {
+        const J0 = G.planktonJahr(-50.5 * RAD, 0.4091, 3682, 0, 0);
+        if (!Number.isFinite(J0.mittel)) v.push(`das Gesetz ohne Antwort bei g = 0 (mittel ${J0.mittel})`);
+    } catch (e) {
+        v.push(`das Gesetz wirft in einer Welt ohne Schwere (g = 0): ${String(e.message || e).slice(0, 90)}`);
+    }
+    const tag = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0.5, 3682, 0, g).tiefeM;
+    const nacht = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0, 3682, 0, g).tiefeM;
+    aus.hubM = Math.round(tag - nacht);
+    if (!(tag - nacht >= 200)) v.push(`die Streuschicht hebt sich nur ${(tag - nacht).toFixed(0)} m (Mittag ${tag.toFixed(0)}, Mitternacht ${nacht.toFixed(0)} m; Soll ≥ 200)`);
+    const SG = G0.__schmiedeCore.STOFF_GESETZ;
+    const optik = (chl) => G.gewaesserOptik("see", (salz) => SG.medium("wasser", salz), SG.KANAL.map((l) => l * 1e9), 1, 0.008, chl);
+    const ref = G.planktonRef("see");
+    if (JSON.stringify(optik(ref)) !== JSON.stringify(optik())) v.push("die Optik verlässt am Band (chl = chlRef) ihre Bytes");
+    if (!(optik(4 * ref).c[1] > optik(ref).c[1] * 1.2)) v.push(`das Plankton trübt den See nicht: c(550) ${optik(ref).c[1].toFixed(3)} → ${optik(4 * ref).c[1].toFixed(3)} 1/m bei 4 × chlRef`);
+    if (stammLib.fehlt("_wasserMedium", /\.planktonTyp\(/, quelle)) v.push("der Wirt ohne Plankton: `_wasserMedium` liest `planktonTyp` nicht");
+    if (stammLib.fehlt("_dayNightApplyLuft", /this\._wasserTypTakt\(\)/, quelle)) v.push("der Wasser-Stoff folgt dem Plankton nicht (`_dayNightApplyLuft` ruft `_wasserTypTakt` nicht)");
+    return { v, aus };
+}
+
 // ── SELBSTTEST: ein grüner Befund bleibt grün, jeder Täter fällt beim Namen rot ──
 function selbsttest() {
     const gut = {
@@ -808,10 +862,10 @@ function selbsttest() {
             kraulen: { mps: 0.97, soll: 0.977, anteil: 0.99 },
             eintauchen: { landung: { material: "wasser" }, eintauchVy: -10.6 },
             medium: {
-                see: { unter: true, art: "see", kern: "see", abfluss: 1, sichtM: 3.689, soll: 3.689, c: [1.176, 1.061, 1.509] },
+                see: { unter: true, art: "see", kern: "see", abfluss: 1, sichtM: 2.891, soll: 2.891, chl: 3.004, chlKern: 2.998, c: [1.523, 1.354, 1.915] }, // prettier-ignore
                 oben: { unter: false },
-                bach: { unter: true, art: "bach", kern: "bach", abfluss: 1, sichtM: 9.033, soll: 9.033, c: [0.548, 0.433, 0.881] },
-                meer: { unter: true, art: "meer", kern: "meer", abfluss: 1, sichtM: 2.915, soll: 2.915, c: [1.544, 1.342, 1.329] },
+                bach: { unter: true, art: "bach", kern: "bach", abfluss: 1, sichtM: 9.033, soll: 9.033, chl: null, chlKern: null, c: [0.548, 0.433, 0.881] }, // prettier-ignore
+                meer: { unter: true, art: "meer", kern: "meer", abfluss: 1, sichtM: 2.754, soll: 2.754, chl: 2.611, chlKern: 2.605, c: [1.635, 1.421, 1.402] }, // prettier-ignore
             },
             tier: ["wesen", "wolf", "fuchs", "baer"].flatMap((seele) =>
                 [8, 120].map((abstand) => ({
@@ -929,6 +983,10 @@ function selbsttest() {
         ["K5 TRÜBUNG", ["koerper.medium.meer", { art: "see", kern: "see", sichtM: 8.32, soll: 8.32 }]],
         ["K5 TRÜBUNG", ["koerper.medium.meer.art=", "see"]],
         ["K5 MEDIUM", ["koerper.medium.meer.unter=", false]],
+        // plankton-gesetz: der Wirt friert das Plankton am Band ein (chl = chlRef des Sees 1,571, das Gesetz sagt im Monat 2,998) —
+        // die Sicht folgt dem eingefrorenen Wert, Sicht = Soll: das JAHR fällt beim Namen; dazu der Bach mit Plankton
+        ["K5 JAHR", ["koerper.medium.see", { chl: 1.571, sichtM: 3.688, soll: 3.688 }]],
+        ["K5 JAHR", ["koerper.medium.bach.chl=", 1.2]],
         // die Mutante der Bahn: alle drei Gewässer gleich trüb (eine Zeile des Gesetzes für jedes Wasser — Sicht = Soll, die Arten
         // stimmen, der Bach klar): EIN KÖRPER beim Namen
         [
@@ -1125,6 +1183,17 @@ function selbsttest() {
         const ok = !s.v.length && m.v.some((x) => x.startsWith("Fetch ohne Wirkung"));
         console.log(`  ${ok ? "✅" : "❌"} B11 STREICHLÄNGE an der Quelle: ${s.v.join(" · ") || `der See von 435 m trägt F ${s.see.toFixed(0)} m, k ${s.k10.toFixed(3)} der offenen See`} · Mutante Fetch ohne Wirkung → ${m.v.find((x) => x.startsWith("Fetch")) || "blieb grün"}`); // prettier-ignore
         if (!ok) fehler.push("B11 STREICHLÄNGE: " + (s.v[0] || "die Mutante fiel nicht"));
+    }
+    // B12 PLANKTON an der Quelle (ohne Browser): das Gesetz blüht im Monat der Ozeanfarben, die Streuschicht wandert, die Optik und
+    // der Wirt lesen es — die Mutanten „der Wirt ohne Plankton“ und „ein Jahr ohne Jahreszeit“ fallen beim Namen
+    {
+        const p = planktonUrteil();
+        const m = planktonUrteil((t) => t.replace(/\.planktonTyp\(/g, ".planktonRef("));
+        const f = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { const J = G.planktonJahr(b, n, t, z, g); const c = new Float64Array(J.chl.length).fill(J.mittel); return { chl: c, h: J.h, mittel: J.mittel }; } })); // prettier-ignore
+        const w = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { if (!(g > 0)) throw new Error("keine Schwere der Welt (g)"); return G.planktonJahr(b, n, t, z, g); } })); // prettier-ignore
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Wirt ohne Plankton")) && f.v.some((x) => x.startsWith("keine Blüte")) && w.v.some((x) => x.startsWith("das Gesetz wirft")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B12 PLANKTON an der Quelle: ${p.v.join(" · ") || `Blüte 50,5° S im Monat ${p.aus[-50.5].monat} (×${p.aus[-50.5].hub}), 50° N im Monat ${p.aus[50].monat}, Streuschicht-Hub ${p.aus.hubM} m`} · Mutante Wirt ohne Plankton → ${m.v.find((x) => x.startsWith("der Wirt")) ? "ist ROT" : "blieb grün"} · Mutante Jahr ohne Jahreszeit → ${f.v.find((x) => x.startsWith("keine Blüte")) ? "ist ROT" : "blieb grün"} · Mutante Wurf bei g = 0 → ${w.v.find((x) => x.startsWith("das Gesetz wirft")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        if (!ok) fehler.push("B12 PLANKTON: " + (p.v[0] || "eine Mutante fiel nicht"));
     }
     // N1 an der lebenden Quelle (ohne Browser, der Wirt in node): das Boot des Anlegers folgt dem Spiegel — und die Mutante fällt
     // beim Namen: der beim Bau eingefrorene Spiegel (die Lage des Boots fest)

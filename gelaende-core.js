@@ -1148,11 +1148,24 @@
         bpRueck: 0.0183, // B_p, das Petzold-Mittel (Mobley 2002; gemessen 0,005–0,035, Boss 2004)
         rating: 1.4,
         kirk: Object.freeze({ mu0: 0.856, G: 0.162 }), // K_d(av) im diffusen Licht (Kirk 1984)
+        // das Phytoplankton (Plankton-Gesetz): a_ph(440) = 0,0654 · Chl^0,728 (Bricaud 1998), â(λ)/â(440) (Prieur &
+        // Sathyendranath 1981), b_p(550) = 0,416 · Chl^0,766 (Loisel & Morel 1998)
+        phyto: Object.freeze({
+            a440: 0.0654,
+            aExp: 0.728,
+            formNm: Object.freeze([400, 440, 460, 500, 550, 600, 650, 675, 700]),
+            form: Object.freeze([0.69, 1, 0.92, 0.71, 0.29, 0.2, 0.27, 0.51, 0.08]),
+            b550: 0.416,
+            bExp: 0.766,
+        }),
     });
     // → { a, b, bb, c, kd, ss } je Kanal (1/m; ss g/m³) des Typs `art`; `stoff(salz)` die reine Phase je Kanal ({ a, b, bb }),
     // `kanalNm` die Kanäle (nm), `abfluss` Q/Q̄ des Laufs (`gewaesserAm`; stehendes Wasser trägt keinen Strom), `kontrast` die
-    // Schwelle der Sicht der Welt (foundry-core `ATMO_GESETZ.luft.kontrast`).
-    function gewaesserOptik(art, stoff, kanalNm, abfluss, kontrast) {
+    // Schwelle der Sicht der Welt (foundry-core `ATMO_GESETZ.luft.kontrast`); `chl` das Chlorophyll des Plankton-Gesetzes
+    // (`planktonTyp`, mg/m³): der Typ hält sein Band bei chlRef, das Plankton darüber und darunter trägt seine Absorption
+    // a_ph(λ) = 0,0654 · Chl^0,728 · â(λ) (Bricaud et al. 1998 bei 440 nm, die Form â nach Prieur & Sathyendranath 1981) und
+    // seine Streuung b_p(550) = 0,416 · Chl^0,766 · (550/λ) (Loisel & Morel 1998) als Unterschied zu chlRef.
+    function gewaesserOptik(art, stoff, kanalNm, abfluss, kontrast, chl) {
         const G = GEWAESSER_OPTIK;
         const A = G.arten[art];
         if (!A) throw new Error("gelaende-core gewaesserOptik: kein Gewässer-Typ " + art);
@@ -1170,9 +1183,224 @@
         const ss = A.fliesst && abfluss > 0 ? ss0 * Math.pow(abfluss, G.rating) : ss0;
         const b = kanalNm.map((l, k) => w.b[k] + ss * bpEins(l));
         const bb = kanalNm.map((l, k) => w.bb[k] + G.bpRueck * ss * bpEins(l));
+        const ref = chl == null ? null : planktonRef(art);
+        if (chl != null) {
+            if (!(ref && chl >= 0)) throw new Error("gelaende-core gewaesserOptik: " + art + " trägt kein Plankton (chl)");
+            const F = G.phyto;
+            const form = (l) => {
+                let i = 1;
+                while (i < F.formNm.length - 1 && F.formNm[i] < l) i++;
+                const t = (l - F.formNm[i - 1]) / (F.formNm[i] - F.formNm[i - 1]);
+                return F.form[i - 1] + (F.form[i] - F.form[i - 1]) * Math.max(0, Math.min(1, t));
+            };
+            const dA = F.a440 * (Math.pow(chl, F.aExp) - Math.pow(ref, F.aExp));
+            const dB = F.b550 * (Math.pow(chl, F.bExp) - Math.pow(ref, F.bExp));
+            kanalNm.forEach((l, k) => {
+                aG[k] += dA * form(l);
+                b[k] += dB * (550 / l);
+                bb[k] += G.bpRueck * dB * (550 / l);
+            });
+        }
         const c = aG.map((a, k) => a + b[k]);
         const kd = aG.map((a, k) => Math.sqrt(a * a + G.kirk.G * a * b[k]) / G.kirk.mu0);
         return { a: aG, b, bb, c, kd, ss };
+    }
+
+    // DAS PLANKTON (karte2.leben.wasser.netz#2, rhythmen#2) — EIN Gesetz als FUNKTION von Ort und Zeit, nie ein gespeichertes Feld:
+    // das Phytoplankton der durchmischten Schicht über ein Jahr und die Streuschicht des Zooplanktons im Tag. Die Säule (Breite φ,
+    // Tiefe der Wassersäule, Zufuhr aus Auftrieb und Mündung) läuft je Tag des Jahrs: das Licht der Sonne am Boden (die Tages-Summe
+    // der Einstrahlung über φ und Deklination, der Durchlass der Atmosphäre am Boden, PAR 43 % zu µmol nach McCree 1972) treibt
+    // Erwärmung und Wachstum. DIE DURCHMISCHUNG ist die Bilanz der Wärme Q (die Einstrahlung des Tags gegen ihr Jahresmittel, das
+    // die Abstrahlung trägt): kühlt das Wasser (Q < 0), vertieft die Konvektion die Schicht (h² wächst mit 2·B·t/N², B = g·α·Q/ρc_p,
+    // Turner 1973), wärmt es, flacht sie auf die Monin-Obukhov-Tiefe L = u*³/(κ·B) (Kraus & Turner 1967), nie tiefer als die Säule.
+    // DAS WACHSTUM: μ = μmax · Ī/(Ī + I_k) · N/(N + k_N), Ī das Licht im Mittel der Schicht (Riley 1957: I₀(1 − e^(−K·h))/(K·h),
+    // K_d aus dem Chlorophyll, Morel & Maritorena 2001); die Verluste m = 2·m_c · Ī/(Ī + I_c) mit m_c = μmax · I_c/(I_c + I_k) setzen
+    // die KRITISCHE Einstrahlung I_c = 1,3 mol m⁻² d⁻¹ (Siegel, Doney & Yoder 2002, Science 296:730 — Sverdrup 1953: die Blüte
+    // beginnt, wenn Ī über I_c steigt; im Dunkel ruht die Zelle, ihre Verluste fallen mit dem Licht), dazu der Fraß, der mit der
+    // Beute wächst (m₂ · P, die quadratische Schließung, Steele & Henderson 1992); was stirbt, kehrt bis auf den Export (e 0,3,
+    // Laws 2000: 0,1–0,5) als Nährstoff zurück — reicht die Schicht bis zum Grund, kehrt alles zurück (das Sediment). Vertieft sich
+    // die Schicht, mischt sie Wasser von unten ein
+    // (Nitrat N(z) = N_tief · (1 − e^(−z/z_N))) und verdünnt das Plankton; Auftrieb und Mündung (`zufuhr`, 1/d) ziehen N zu N_tief.
+    // Das Jahr ist periodisch eingeschwungen (vier Jahre, gelesen das letzte). Die Bänder: die Blüte des Nordatlantiks bei 50° N im
+    // Mai, des Südozeans bei 50° S im Dezember (Dandonneau et al. 2004, Deep-Sea Res. II 51:303, SeaWiFS) — das Gesetz trifft bei
+    // 50,5° den Monat 2,4 nach dem Frühlings-Äquinoktium (Mai ≈ 1,8, Dezember ≈ 2,8); die Subtropen (Maximum im Winter, 20°: Juli
+    // bzw. Januar) trifft es nicht (es blüht dort im Frühjahr: N² und Nitraklin sind ein Band, keine Funktion der Breite).
+    // DIE STREUSCHICHT folgt einer Isolume: das Zooplankton steht, wo das Licht E_iso = 10⁻⁷ µmol m⁻² s⁻¹ beträgt (Aksnes et al.
+    // 2017, Sci. Adv. 3:e1602468: der Median der Tagestiefe, K 0,033–0,064 m⁻¹, Tiefe 200–1 000 m; Klevjer et al. 2016: 350–590 m),
+    // unter der Schicht klares Wasser K_w, in ihr K_d des Chlorophylls; nachts steigt es mit dem Dämmer- und Sternlicht. Die
+    // Säule begrenzt sie (am Grund steht die Schicht still). Leser: das Medium des Wassers (`gewaesserOptik` mit `chl`, über den
+    // Wirt `_wasserMedium`: Trübe und Farbe des Sees, des Meers, der Ferne) und der Planet-Faden (die Antwort des Orts, `delta.plankton`).
+    const PLANKTON_GESETZ = Object.freeze({
+        // die Einstrahlung: Solarkonstante 1 361 W/m² (Kopp & Lean 2011), am Boden 185 von 340 W/m² im globalen Mittel (Wild et al.
+        // 2013, Clim. Dyn. 40:3107 → 0,54), PAR 43 % des Kurzwelligen, 4,57 µmol/J (McCree 1972) → mol je Tag 0,395 je W/m²
+        s0: 1361,
+        durchlass: 0.54,
+        par: 0.43,
+        umolJeJ: 4.57,
+        // die Durchmischung: α 2·10⁻⁴ 1/K (Meerwasser 10–15 °C), ρc_p 4,09 MJ m⁻³ K⁻¹, u* 0,0087 m/s (Wind 7 m/s, C_D 1,3·10⁻³),
+        // κ 0,4 (von Kármán), N² 10⁻⁵ s⁻² (die Hauptsprungschicht), die flachste Schicht 10 m (der Wind hält sie offen)
+        alpha: 2e-4,
+        rhoCp: 1025 * 3990,
+        uStern: 0.0087,
+        kappa: 0.4,
+        n2: 1e-5,
+        hMin: 10,
+        // das Wachstum: μmax 0,76 1/d (Eppley 1972 bei 4 °C, dem Wasser der Frühjahrs-Blüte: 0,851·1,066^T Verdopplungen),
+        // I_k 4 mol m⁻² d⁻¹ (100 µmol m⁻² s⁻¹ über 12 h, Sakshaug et al. 1997: 50–150), k_N 0,5 mmol N/m³ (Eppley 1969: 0,1–1)
+        muMax: 0.76,
+        ic: 1.3,
+        ik: 4,
+        kN: 0.5,
+        // der Fraß wächst mit der Beute: g/K_g = 1 d⁻¹/(1 mmol N m⁻³) (Fasham, Ducklow & McKelvie 1990) × Z:P 0,3 (gesetzt)
+        m2: 0.3,
+        export: 0.3,
+        // das Nitrat unter der Schicht: 15 mmol/m³ (World Ocean Atlas, mittlere und hohe Breiten 10–20), die Nitraklin-Skala 100 m;
+        // Chlorophyll je Stickstoff 1,58 mg/mmol (C:N 6,6 Redfield, C:Chl 50)
+        nTief: 15,
+        zN: 100,
+        chlJeN: 1.58,
+        // K_d(490) = 0,0166 + 0,0773 · Chl^0,6715 (Morel & Maritorena 2001); unter der Schicht klares Wasser K 0,033 (Aksnes 2017)
+        kdW: 0.0166,
+        kdChl: Object.freeze([0.0773, 0.6715]),
+        kTief: 0.033,
+        // die Säule des Typs, wenn der Leser keinen Ort reicht: das Meer der offene Ozean, im Mittel 3 682 m (Charette & Smith 2010,
+        // Oceanography 23:112), der See im Mittel 3,9 m (Messager et al. 2016, Nat. Commun. 7:13603, HydroLAKES)
+        saeule: Object.freeze({ meer: 3682, see: 3.9 }),
+        // die Streuschicht: E_iso 10⁻⁷ µmol m⁻² s⁻¹ (Aksnes 2017); das Licht am Spiegel: die Sonne (1 361 · sin h · 0,54 · 0,43 ·
+        // 4,57 µmol), im Horizont 7,6 µmol (400 lx, 53 lx je µmol), die Dämmerung fällt 0,4 Dekaden je Grad (Rozenberg 1966), das
+        // Sternlicht 2·10⁻⁵ µmol (10⁻³ lx)
+        eIso: 1e-7,
+        eHorizont: 7.6,
+        daemmerDekJeGrad: 0.4,
+        eStern: 2e-5,
+        tage: 365,
+        jahre: 4,
+        schritte: 8,
+    });
+    const _planktonMemo = new Map();
+    function _planktonEinstrahlung(phi, p, neigung) {
+        const P = PLANKTON_GESETZ;
+        const d = Math.asin(Math.sin(neigung) * Math.sin(2 * Math.PI * p));
+        const c = -Math.tan(phi) * Math.tan(d);
+        const h0 = c >= 1 ? 0 : c <= -1 ? Math.PI : Math.acos(c);
+        return (P.s0 / Math.PI) * (h0 * Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.sin(h0)) * P.durchlass;
+    }
+    // DAS JAHR DER SÄULE → { chl, h } je Tag (Float64Array, Tag 0 = das lokale Frühlings-Äquinoktium, `seasonPhase` 0), `mittel`
+    // das Jahresmittel des Chlorophylls. Die Breite |φ| (die Phase ist lokal: beide Halbkugeln blühen in ihrem Frühjahr), `neigung` die
+    // Schiefe des Planeten (rad), `tiefeM` die Säule, `zufuhr` Auftrieb + Mündung (1/d), `g` die Schwere der Welt (m/s², der Auftrieb
+    // der Konvektion B = g·α·Q/ρc_p — je Welt ihr Gesetz). Der Speicher hält die FUNKTION je Klasse
+    // (½°, 5 % Tiefe, 0,005/d), nie ein Feld der Welt.
+    function planktonJahr(breite, neigung, tiefeM, zufuhr, g) {
+        const P = PLANKTON_GESETZ;
+        if (!(tiefeM > 0)) throw new Error("gelaende-core planktonJahr: keine Säule (tiefeM)");
+        // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30): g = 0 ist ein Gesetz (kein Auftrieb, B = 0 — die
+        // Säule mischt nicht konvektiv, die Schicht bleibt stehen), nur eine FEHLENDE Schwere wirft
+        if (!(Number.isFinite(g) && g >= 0)) throw new Error("gelaende-core planktonJahr: keine Schwere der Welt (g)");
+        const bQ = Math.round((Math.abs(breite) * 180) / Math.PI / 0.5) * 0.5;
+        const tQ = Math.exp(Math.round(Math.log(tiefeM) / 0.05) * 0.05);
+        const zQ = Math.round((zufuhr || 0) / 0.005) * 0.005;
+        const nQ = Math.round(neigung * 1e4) / 1e4;
+        const key = bQ + ":" + tQ.toFixed(3) + ":" + zQ + ":" + nQ + ":" + g;
+        let J = _planktonMemo.get(key);
+        if (J) return J;
+        const phi = (bQ * Math.PI) / 180;
+        const T = P.tage;
+        const Qs = new Float64Array(T);
+        let Qm = 0;
+        for (let t = 0; t < T; t++) Qm += Qs[t] = _planktonEinstrahlung(phi, (t + 0.5) / T, nQ);
+        Qm /= T;
+        const nAt = (z) => P.nTief * (1 - Math.exp(-z / P.zN));
+        const mVerlust = (P.muMax * P.ic) / (P.ic + P.ik);
+        const molJeW = (P.par * P.umolJeJ * 86400) / 1e6;
+        const dt = 1 / P.schritte;
+        let h = Math.min(tQ, P.hMin),
+            N = nAt(h),
+            Ph = 0.1;
+        const chl = new Float64Array(T);
+        const hs = new Float64Array(T);
+        for (let j = 0; j < P.jahre; j++)
+            for (let t = 0; t < T; t++) {
+                const Q = Qs[t] - Qm;
+                const B = (g * P.alpha * Math.abs(Q)) / P.rhoCp;
+                let h2 = h;
+                if (Q < 0) h2 = Math.sqrt(h * h + (2 * B * 86400) / P.n2);
+                else if (B > 0) {
+                    const L = (P.uStern * P.uStern * P.uStern) / (P.kappa * B);
+                    if (L < h) h2 = Math.max(L, P.hMin);
+                }
+                h2 = Math.min(h2, tQ);
+                if (h2 > h) {
+                    // die Einmischung: das Nitrat der Lage h … h2 (das Integral von N(z)), das Plankton verdünnt
+                    const nE = (P.nTief * (h2 - h) - P.nTief * P.zN * (Math.exp(-h / P.zN) - Math.exp(-h2 / P.zN))) / (h2 - h);
+                    N = (N * h + nE * (h2 - h)) / h2;
+                    Ph = (Ph * h) / h2;
+                }
+                h = h2;
+                const I0 = Qs[t] * molJeW;
+                for (let s = 0; s < P.schritte; s++) {
+                    const kd = P.kdW + P.kdChl[0] * Math.pow(Math.max(Ph * P.chlJeN, 1e-4), P.kdChl[1]);
+                    const I = (I0 * (1 - Math.exp(-kd * h))) / (kd * h);
+                    const mu = P.muMax * (I / (I + P.ik)) * (N / (N + P.kN));
+                    const m = (2 * mVerlust * I) / (I + P.ic) + P.m2 * Ph;
+                    const dP = (mu - m) * Ph * dt;
+                    const e = h < tQ ? P.export : 0;
+                    N = Math.max(0, N + (-mu * Ph + (1 - e) * m * Ph) * dt + zQ * (P.nTief - N) * dt);
+                    Ph = Math.max(1e-4, Ph + dP);
+                }
+                if (j === P.jahre - 1) {
+                    chl[t] = Ph * P.chlJeN;
+                    hs[t] = h;
+                }
+            }
+        let mittel = 0;
+        for (let t = 0; t < T; t++) mittel += chl[t];
+        J = Object.freeze({ chl, h: hs, mittel: mittel / T, tiefeM: tQ });
+        if (_planktonMemo.size > 256) _planktonMemo.clear();
+        _planktonMemo.set(key, J);
+        return J;
+    }
+    // DAS PLANKTON AM ORT JETZT → { chl (mg/m³), mld (m) }: die Säule am Tag der Phase (linear zwischen den Tagen)
+    function plankton(breite, neigung, phase, tiefeM, zufuhr, g) {
+        const J = planktonJahr(breite, neigung, tiefeM, zufuhr, g);
+        const T = PLANKTON_GESETZ.tage;
+        const f = (((phase % 1) + 1) % 1) * T - 0.5;
+        const i0 = (Math.floor(f) + T) % T;
+        const i1 = (i0 + 1) % T;
+        const w = f - Math.floor(f);
+        return { chl: J.chl[i0] * (1 - w) + J.chl[i1] * w, mld: J.h[i0] * (1 - w) + J.h[i1] * w, mittel: J.mittel };
+    }
+    // DAS PLANKTON DES GEWÄSSER-TYPS: die KLARHEIT des Typs ist sein Band (`GEWAESSER_OPTIK`, im Jahresmittel), das Gesetz trägt
+    // den Gang des Jahrs — chl = chlRef · chl(t)/chl̄; chlRef der Trophie-Index des Bands (Carlson 1977: TSI = 10 · (6 − ln SD/ln 2)
+    // = 10 · (6 − (2,04 − 0,68 · ln Chl)/ln 2)). Fließendes Wasser trägt kein Plankton (die Verweilzeit, Reynolds 1994): null.
+    function planktonTyp(art, breite, neigung, phase, tiefeM, g) {
+        const r = planktonRef(art);
+        if (!r) return null;
+        const t = tiefeM > 0 ? tiefeM : PLANKTON_GESETZ.saeule[art];
+        const o = plankton(breite, neigung, phase, t, 0, g);
+        return (r * o.chl) / o.mittel;
+    }
+    function planktonRef(art) {
+        const A = GEWAESSER_OPTIK.arten[art];
+        if (!A || A.fliesst) return null;
+        const sd = Math.sqrt(A.band[0] * A.band[1]);
+        const tsi = 10 * (6 - Math.log(sd) / Math.LN2);
+        return Math.exp((2.04 - (6 - tsi / 10) * Math.LN2) / 0.68);
+    }
+    // DIE STREUSCHICHT AM ORT JETZT → { tiefeM, lichtUmol }: die Tiefe der Isolume E_iso unter dem Licht am Spiegel (`tag` 0..1,
+    // 0,5 der Mittag) über K_d der Schicht (mld, chl) und K_w darunter, begrenzt von der Säule
+    function streuSchicht(breite, neigung, phase, tag, tiefeM, zufuhr, g) {
+        const P = PLANKTON_GESETZ;
+        const o = plankton(breite, neigung, phase, tiefeM, zufuhr, g);
+        const phi = Math.abs(breite);
+        const d = Math.asin(Math.sin(neigung) * Math.sin(2 * Math.PI * phase));
+        const sh = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(2 * Math.PI * (tag - 0.5));
+        const hGrad = (Math.asin(Math.max(-1, Math.min(1, sh))) * 180) / Math.PI;
+        const sonne = P.s0 * Math.max(0, sh) * P.durchlass * P.par * P.umolJeJ;
+        const E = sonne + P.eHorizont * Math.pow(10, P.daemmerDekJeGrad * Math.min(0, hGrad)) + P.eStern;
+        const tau = Math.log(E / P.eIso);
+        const kd = P.kdW + P.kdChl[0] * Math.pow(Math.max(o.chl, 1e-4), P.kdChl[1]);
+        const z = tau <= kd * o.mld ? tau / kd : o.mld + (tau - kd * o.mld) / P.kTief;
+        return { tiefeM: Math.min(z, tiefeM), lichtUmol: E, chl: o.chl, mld: o.mld };
     }
 
     // DER MÄANDER (K16, Prüfung Runde 2: „ein linealgerader Fluss — der Kern hat keinen Mäander-Term"): die Bahn eines Fluss-
@@ -9847,6 +10075,12 @@
         gewaesserAm: gewaesserAm,
         GEWAESSER_OPTIK: GEWAESSER_OPTIK,
         gewaesserOptik: gewaesserOptik,
+        PLANKTON_GESETZ: PLANKTON_GESETZ,
+        planktonJahr: planktonJahr,
+        plankton: plankton,
+        planktonTyp: planktonTyp,
+        planktonRef: planktonRef,
+        streuSchicht: streuSchicht,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

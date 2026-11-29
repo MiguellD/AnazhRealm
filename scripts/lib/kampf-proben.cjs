@@ -2337,7 +2337,55 @@ async function WELLE_L(ort) {
                 if (wolf) {
                     wolf.rotation.set(0, Math.PI, 0);
                     mitBiss.spieler = wolf;
-                    for (let k = 0; k < 1500 && bisse.jagd.length < 3; k++) tickT23();
+                    // DIE LINSE DER JAGD (kampf-jagd-ort): bleibt jagd leer, nennt die Akte den Ort und den Lauf beim Namen — der Ort P
+                    // und sein Weg vom Start, die Bauten beim Start, Wasser an Spieler und Wolf, die Zustände des Wolfs, der kleinste
+                    // Spalt, die Welt-Uhr
+                    const nass = (c) => r._kreaturSchwimmt(c, r._creatureGroundY(c)) !== null;
+                    const L = (bisse.jagdLage = {
+                        P: [+P.x.toFixed(1), +P.y.toFixed(2), +P.z.toFixed(1)],
+                        start: [+savedT23.ort.x.toFixed(1), +savedT23.ort.z.toFixed(1)],
+                        weg: +Math.hypot(P.x - savedT23.ort.x, P.z - savedT23.ort.z).toFixed(1),
+                        bauten: s.architectures.length,
+                        wolfY0: +(wolf.position.y - r.getTerrainHeightAt(wolf.position.x, wolf.position.z)).toFixed(2),
+                        wolfNass0: nass(wolf),
+                        uhr: [+(s.spielZeit || 0).toFixed(1), +(s.timeOfDay || 0).toFixed(3)],
+                        // die gezeichnete Boden-Karte (_standSicht, auf der die Gestalt steht) gegen das Gesetz an P und am Wolf
+                        sicht: [
+                            [P.x, P.z],
+                            [P.x + 0.4, P.z + 6],
+                        ].map(([x, z]) => {
+                            const gy = r.getTerrainHeightAt(x, z);
+                            return +(r._standSicht(x, z, gy, false) - gy).toFixed(2);
+                        }),
+                        minUeber: Infinity,
+                        zustaende: {},
+                        nassTakte: 0,
+                        minSpalt: Infinity,
+                        minXz: Infinity,
+                        anspruenge: 0,
+                        takte: 0,
+                    });
+                    let letzteA = null;
+                    for (let k = 0; k < 1500 && bisse.jagd.length < 3; k++) {
+                        tickT23();
+                        const z0 = wolf.userData._motionZustand || "–";
+                        L.zustaende[z0] = (L.zustaende[z0] || 0) + 1;
+                        if (nass(wolf)) L.nassTakte++;
+                        L.minSpalt = Math.min(L.minSpalt, spaltSpieler(wolf));
+                        L.minXz = Math.min(L.minXz, xz(wolf, pm));
+                        const m = r._kreaturMaul(wolf, {});
+                        if (m && !(wolf.userData._hopH > 0))
+                            L.minUeber = Math.min(
+                                L.minUeber,
+                                r._spielerKapsel({}).y0 -
+                                    (Math.max(m.ay, m.by) + m.r + (A._bissGesetz().geste.hop ? r._kreaturSprungHoehe(wolf) : 0))
+                            );
+                        const VA = wolf.userData._verhaltenAktion;
+                        if (VA?.bissAkt && VA !== letzteA) ((letzteA = VA), L.anspruenge++);
+                        L.takte = k + 1;
+                    }
+                    L.minSpalt = +L.minSpalt.toFixed(3);
+                    L.minUeber = +L.minUeber.toFixed(2);
                     mitBiss.spieler = null;
                     r.removeCreature(wolf);
                 }
