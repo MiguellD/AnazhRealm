@@ -2152,7 +2152,8 @@ class AnazhRealm_siedlung_wege {
         const V = this._dorfVorraete;
         let darf = ++F.takt % A.jeTakte === 0;
         let weg = F.takt % A.jeTakte === 3; // EINE Kachel je Takt-Runde legt oder löst ihre Straßen
-        let [planNah, bahn] = [null, null]; // die Kachel ohne Plan, die der Bahn am nächsten liegt (der EINE Rang)
+        const planNah = []; // die Kacheln ohne Plan, nach ihrem Weg zur Bahn (der EINE Rang)
+        let bahn = null;
         for (const s of staedte) {
             if (Math.hypot(s.x - playerPos.x, s.z - playerPos.z) > A.reichM + s.ringe * M) continue;
             for (let k = -s.ringe; k <= s.ringe; k++)
@@ -2173,10 +2174,10 @@ class AnazhRealm_siedlung_wege {
                         (w && w.da && w.v2 && Array.isArray(w.v2.slots) ? { plan: w.v2, ox: w.x, oz: w.z } : null) ||
                         (S0 && S0.gemeldet && S0.plan && Array.isArray(S0.plan.slots) ? S0 : null);
                     let e = F.je.get(key);
-                    if (!S2 && !w && !F.flug && (i || k) && !F.ohneOrt.has(key)) {
-                        // DER NÄCHSTE PLAN DER FERNE: die Kachel ohne Plan, die der Bahn am nächsten liegt, bestellt ihn (unten)
+                    if (!S2 && !w && !F.flug.has(key) && (i || k) && !F.ohneOrt.has(key)) {
+                        // DIE NÄCHSTEN PLÄNE DER FERNE: die Kacheln ohne Plan, die der Bahn am nächsten liegen, bestellen ihn (unten)
                         const d = this._bedarfWeg(s.x + i * M, s.z + k * M, bahn || (bahn = this._bedarfBahn()));
-                        if (!(planNah && planNah.d <= d)) planNah = { d, key, s, i, k };
+                        planNah.push({ d, key, s, i, k });
                     }
                     if (S2 && !(e && e.los && e.plan === S2.plan && e.ox === S2.ox && e.oz === S2.oz)) {
                         // STUFE 2: dieselben Massen an den ECHTEN Losen — sofort, ehe das erste Haus des Zugs steht; kommt ein
@@ -2245,19 +2246,30 @@ class AnazhRealm_siedlung_wege {
                     }
                 }
         }
-        // EIN PLAN DER FERNE ZUR ZEIT (stadt-zehntausend): die nächste Kachel ohne Plan meldet sich (`_ortMelden`, der Export im
-        // Faden im EINEN Rang am Ort der Kachel: der nahe Wald und der Export des Erwachens gehen vor) — EINER im Flug.
+        // JE WERK-FADEN EIN PLAN DER FERNE (stadt-zehntausend-2): die nächsten Kacheln ohne Plan melden sich (`_ortMelden`, der
+        // Export im Faden im EINEN Rang am Ort der Kachel: der nahe Wald und der Export des Erwachens gehen vor) — so viele im Flug,
+        // wie die Maschine Werk-Fäden trägt (`_foundryFaedenZahl`). Eine Kachel, deren Ort auf ihr Wasser wartet (`_zellOrt`
+        // undefined), hält die nächste nicht auf. Bis hier flog EIN Plan, und die nächste Kachel wartete, bis er stand: headless an
+        // „dorf 7 9310“ (Radeon-Laptop, Null-Welt) kam ab 42 s je 0,4–1,1 s EINE Kachel (Raster 0,2–0,4 s, Export 0,3–0,6 s), ≈ 107
+        // Häuser je Sekunde — 9 310 brauchten so 87 s, auch ohne jedes Warten davor.
         // Das Band: die City Sample (Epic, Big_City_LLV der Matrix Awakens) streamt ihre Stadt in Zellen der World Partition, jedes
         // Gebäude aus 2–3 Akteuren mit Dutzenden instanzierter Teile (ISM; Unreal-Forum, Beobachtung, keine Doku) — hier EINE Instanz je Haus. Die Stelle der
         // Kachel ist ihr Platz im Raster (`_zellOrt`, offen solange ihr Wasser bestellt ist); trägt sie keinen Ort, steht sie leer.
-        if (planNah) {
-            const { key, s } = planNah;
-            const info = this._viertelInfo(s.cx + planNah.i, s.cz + planNah.k);
-            const o = info ? this._zellOrt(key) : null;
-            if (!o) {
-                if (o === null) F.ohneOrt.add(key);
-            } else
-                F.flug = this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, { x: o.x, z: o.z }).finally(() => (F.flug = null)); // prettier-ignore
+        const platz = this._foundryFaedenZahl() - F.flug.size;
+        if (platz > 0 && planNah.length) {
+            planNah.sort((a, b) => a.d - b.d);
+            // je Takt höchstens zweimal so viele Fragen nach dem Ort, wie Plätze frei sind (eine offene Kachel bestellt ihr Wasser)
+            for (let j = 0, frei = platz; j < planNah.length && j < 2 * platz && frei > 0; j++) {
+                const { key, s, i, k } = planNah[j];
+                const info = this._viertelInfo(s.cx + i, s.cz + k);
+                const o = info ? this._zellOrt(key) : null;
+                if (!o) {
+                    if (o === null) F.ohneOrt.add(key);
+                    continue;
+                }
+                frei--;
+                F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, { x: o.x, z: o.z }).finally(() => F.flug.delete(key))); // prettier-ignore
+            }
         }
         this._stadtMasseStand();
     }
@@ -2307,7 +2319,7 @@ class AnazhRealm_siedlung_wege {
                 los: new Map(),
                 von: new Map(),
                 schmutz: new Set(),
-                flug: null, // der Plan der Ferne im Flug (`_ortMelden`)
+                flug: new Map(), // die Pläne der Ferne im Flug, je Kachel (`_ortMelden`)
                 ohneOrt: new Set(), // die Kacheln, deren Platz keinen Ort trägt (`_zellOrt` null)
             })
         );
