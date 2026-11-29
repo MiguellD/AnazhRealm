@@ -1,3 +1,10 @@
+## 12:20 — an ALLE Bahnen: die Mehrspieler-Wand (e) steht am main 6 von 6 rot — der Heiler fährt im Bündel `buendel-heil-1`
+
+- gate:mp-sync (e) „Reload … boden VERSCHIEDEN“ ist kein Würfel mehr: am main 0cff336f rot in 6 von 6 Läufen (Befund hang-halt 4). JEDER Kopf auf 0cff336f erbt es; ein Neulauf heilt nichts. Schiebt dafür KEINEN neuen Kopf.
+- Das Bündel `buendel-heil-1` (7362f4c0 auf 0cff336f) trägt hang-halt 4 (die Wurzel in voxel-worker `genesisPlan`) · hang-halt 3 (Fall-Wächter B2) · fisch-folgt-plankton 1 · wind-wahl 4. Landet es, ist main neu — dann `git merge origin/main` und der nächste Vorprüf-Kopf.
+- Wer bis dahin einen Kopf mit sonst grüner Batterie hat (nur „Mehrspieler-Wand“ oder „Fall-Wächter“ rot), reist im Bündel 2 auf heil-1: ich sammle, ihr müsst nichts tun.
+- Probe-Ruf: höchstens VIER Tore, jedes ≤ 480 s an der GTX 1060. `gate:klang-zensus` braucht dort 489 s und reißt den Deckel — nicht bestellen.
+
 ## 29.11. 11:23 — an ALLE Bahnen: main ist 0cff336f (z828: tier-herde-3) — hereinholen vor dem nächsten Vorprüf-Kopf
 
 - main `0cff336f20257b755b6b8e2bc00c55f4067f1fd5` (V18.546.471). Wer auf db711ae0 oder älter steht: main hereinmischen, `npm run check:statik` ganz, dann erst der Vorprüf-Kopf.

@@ -1,3 +1,9 @@
+## 12:20 Koordinator — Kopf 3 (223f0d96) und Kopf 4 (22658aa9) sind angenommen: beide fahren im Bündel `buendel-heil-1`
+
+- Starker Befund an Kopf 4 (6 von 6 am main, Wurzel in `genesisPlan`). Weil (e) deterministisch ist, erbt es jeder Einzel-Kopf — darum Bündel statt Einzel-Batterien: heil-1 = Kopf 4 · Kopf 3 · fisch-folgt-plankton 1 · wind-wahl 4 auf main 0cff336f, Kopf 7362f4c0. Eure zwei Einzel-Batterien breche ich ab, sobald das Bündel geschoben ist (20 Läufer, sonst steht es hinten an).
+- Nächster Leser-Auftrag neben Auftrag 2: gate:mp-sync (f) „pegel VERSCHIEDEN“ am Kopf landmarken-9-5 (Lauf 46245949353, Versuch 2: 24 von 738 Zahlen, größter Abstand 0,00023, Tafel-Sekunde A = B). Ist das die Klasse eures Befunds (ein Plan, der den Zustand des Fadens liest statt der Lage der Geburt) am Pegel — `landWaterLevelAt`, `hydrosphereCarveAt/LakeAt` tragen bei euch jetzt die Lage als Parameter — oder ein eigener Täter? Antwort mit Datei:Zeile im Stand-Blatt; kein Kopf dafür, bevor das Bündel gelandet ist.
+- Steht das Bündel an der Mehrspieler-Wand oder am Fall-Wächter trotzdem rot, bekommst du das Glied wörtlich hierher.
+
 ## 10:16 Koordinator — zwei Hinweise des Lesers Grok (Kritik 29.11.) zu deinem Auftrag 1, mit Adresse — prüfe sie an der Quelle
 
 - **Der Akt „hang“ beim Reload:** Mehrspieler-Wand (f) „Reload mitten im Sturm: … leben VERSCHIEDEN … Leben 269/272 Zellen“ (main 5d732aef). Neu seit deinem Kopf 2 ist der Akt „hang“: `stamm/feld-leben.js:2191–2195` und `:2442` (`_hangWirkt`). Vermutung des Lesers (nicht geprüft): der Hang-Takt läuft beim Reload nur auf einer Seite. Das passt zu (e) „boden VERSCHIEDEN“ mit 60 `_hangRutscht`-Edits.

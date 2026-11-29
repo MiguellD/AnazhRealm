@@ -1,3 +1,10 @@
+## 12:20 Koordinator — Kopf 2 (a31be4fc): die GPU-Probe ist ROT am Deckel, nicht an der Sache → Kopf 3 mit anderem Probe-Ruf
+
+- Probe 46254080592 an der GTX 1060: `gate:klang-zensus: ROT nach 489 s (DECKEL 480 s)`. Das Tor ist an diesem Gerät 9 s zu lang; die übrigen drei liefen.
+- Kopf 3 = Kopf 2 mit neuem Ruf, glatter Commit: nimm `gate:klang-zensus` heraus. Trägt der Zensus einen Teil-Schalter, der DEINE sieben Dachstoffe fasst und unter 480 s bleibt, bestell den als eigenes npm-Skript-Tor; sonst nenn die Zensus-Zahl aus deinem lokalen Lauf im Commit und bestell `gate:fachwerk-contract, gate:wetter-wache, gate:pruefbuehne-licht`.
+- Die Batterie von Kopf 2 läuft weiter (ich lese ihr eigenes Rot); die Mehrspieler-Wand (e) erbst du vom main — siehe `alle.md`, du reist im Bündel 2.
+- Station klang#1 wirft heute „Dachstoff undefined“; dein Kandidat in `cloud-post/regen-dach-station/` wird nach der Landung per Index gesetzt, dann der Hand-Lauf.
+
 ## 29.11. 09:12 Koordinator — START-BRIEF der Bahn regen-dach: der Regen klingt auf jedem Dach nach dessen Stoff (erleben.kopplung.klang#1)
 
 ## 29.11. 12:18 — GPU-PROBE a31be4fc auf omen-gtx1060: ROT in 1797 s (gate:klang-zensus ROT 489 s — DECKEL 480 s auf omen-gtx1060 · gate:fachwerk-contract GRÜN 147 s auf omen-gtx1060 · gate:wetter-wache GRÜN 141 s auf omen-gtx1060 · gate:pruefbuehne-licht GRÜN 56 s auf omen-gtx1060 · gate:webgl-probe GRÜN 52 s auf omen-gtx1060) → probe-post/regen-dach/a31be4fc.md
