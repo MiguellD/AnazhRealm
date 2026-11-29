@@ -84,3 +84,22 @@ OFFEN mit Grund: der Welt-Schnitt am Schilf. Ein Prototyp (Ufer-Band auf den gez
 96 m um den Bach 97 → 225 (andere Arten unverändert), machte aber die Linse U3 SCHILF-SPRUNG ROT (46 Sprünge > 0,1 zwischen
 2-cm-Nachbarn) — verworfen. Die Krone selbst zu weiten bewegt die Ufer-Farbe (U1/U3) JEDER Bahn — nicht ohne Wort des Koordinators.
 `klassifikatorProzent` bleibt ungemessen: ohne den eingefrorenen Klassifikator (R11) kein Maß.
+
+FASSUNG 2 (k2-leben-fassung2.diff, auf Brief 21:45: „Kandidat 2 am OMEN zweimal rot: der Ruf /bild hängt UNTER WASSER“)
+Sie trägt alles von k2-leben.diff (Kandidat 1–3) und zwei Schnitte dazu; sie ERSETZT k2-leben.diff, sie tritt nicht daneben.
+1. Das Bild ÜBER dem Spiegel: die Meer-Pose (lebensraeume S3/S4 `meerPose`, bild S6/S7 `aus.meerPose`) steht 3 m über dem
+   Spiegel, 6 m zurück, und blickt 45° hinab auf 3 m Tiefe über dem tiefsten Grund des Gitters — der Blick von oben auf den Schwarm.
+   Gemessen am Null-Renderer (main a14fef7d): Pose px −310 · py 0 · pz 11776 · lx −304 · ly −6 · lz 11776; Spiegel −3, Grund unter
+   dem Auge −20,59, unter dem Ziel −19,97, `_wasserArtAt` meer — das Auge in der Luft, das Ziel in freiem Wasser.
+2. Die Zahl vor dem Bild: die Probe fährt die Leitern in der Reihenfolge ihrer Schlüssel (`for (const id of Object.keys(LEITERN))`
+   im Probe-Befehl) — bisher lebensraeume · bild · netz · rhythmen, ein hängender Bild-Ruf in lebensraeume S3 riss die ganze Probe,
+   ehe netz maß. Jetzt `leitern: Object.assign({ [NE]: null, [RH]: null }, { … })`: netz und rhythmen (kein `M.auge`) messen zuerst.
+   `rFischPlankton` (netz S3) rief nie /bild — sie stand nur HINTER dem Bild. Gemessen: netz steht nach 8,8 s, rhythmen nach 10,5 s
+   (vorher nach 43,3 / 44,7 s).
+Die 24 Urteile der vier Leitern gleich vor (Kandidat 3) ↔ nach (Fassung 2), Wort für Wort, außer der Streuung von netz#1
+(fischHubJePegelHub 0,844 → 0,837, fluchtAbstandM 8,354 → 8,4 m: netz misst jetzt an der frischen Welt; beide GRÜN). GRÜN:
+netz#1 · netz#2 · netz#3 (rFischPlankton 0,977) · netz#4 (Steigung −0,939) · rhythmen#2 · rhythmen#3 (0,82 Monate).
+`punkte.cjs liste` genau 2 ROT gelaende.K2#1/#2 (1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2); die Leiter 44,5 s.
+EHRLICH: der Bild-Ruf selbst ist in der Cloud nicht fahrbar (der Harness trägt kein /bild) — ob das Bild über dem Spiegel am OMEN
+zurückkehrt, urteilt erst OMEN. Die Bach-Posen (lebensraeume S2, bild S1–S5) stehen weiter im Wasser des Bachs; sie kehrten am
+OMEN zurück (der Hänger stand an S3), darum bleiben sie — hängt main auch an ihnen, ist es der Befund am Spiel, den du nennst.

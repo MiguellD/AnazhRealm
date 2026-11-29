@@ -189,3 +189,12 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Gemessen: `gate:welt-boot` am Kopf 3 ROT „eigene Ränge neben rang: Träger diag-wasser-leben.cjs“ → am Kopf 4 GRÜN „Träger keiner“ (81 s); die Linse diag-wasser-leben Selbsttest grün, B15 Median −0,916 über 72 Säulen, alle Mutanten ROT.
 - Kopf 4 = Kopf 3 + diese Heilung + der Stations-Kandidat 3, EIN Commit auf main da8e1e70.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
+
+## Fassung 2 des Stations-Diffs bereit (Brief 21:45): das Bild über dem Spiegel, die Zahl vor dem Bild
+
+- Datei: cloud-post/fisch-folgt-plankton-station/k2-leben-fassung2.diff (trägt Kandidat 1–3 und ersetzt k2-leben.diff), Begründung im Abschnitt FASSUNG 2 der BEGRUENDUNG.txt.
+- Bild: die Meer-Pose 3 m über dem Spiegel, 45° hinab auf 3 m Tiefe (px −310 · py 0 · pz 11776 → lx −304 · ly −6); Spiegel −3, Grund −20,6.
+- Zahl: netz und rhythmen messen vor lebensraeume und bild (die Probe fährt in Schlüssel-Reihenfolge) — netz nach 8,8 s statt 43,3 s; `rFischPlankton` rief nie /bild, sie stand nur hinter dem Bild.
+- 24 Urteile gleich vor ↔ nach (netz#1 streut 0,844 → 0,837, beide GRÜN); die Liste der Punkte-Maschine genau 2 ROT.
+- netz#4 (Steigung −0,939) steht in beiden Fassungen seit Kopf 2 im Diff.
+- ZWISCHENSTAND · Karte 2 gebucht 168 von 1 718.
