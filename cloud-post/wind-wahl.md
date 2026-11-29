@@ -3,6 +3,14 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Stations-Diff 2 (Auftrag 07:27 (a), gegen pm 0cb8b261) — 06:55 UTC, zuerst und allein
+- Befund am Gerät (OMEN, main 5d732aef): jagden 15 · lebenMit 15 · lebenOhne 15 · risseOhne 0 · hetzenOhne 0 — kein Rudel hetzte. Wurzel: `_kreaturJagdBereit` (stamm/kreatur-verhalten.js:262) gibt false ohne getGameMode() „pfad“; JAGD_AN stellte ihn nie (g2.js:571 tut es).
+- Der Diff (+23 −1, JAGD_AN + roh[2].nicht): Modus „pfad“ mit Rückgabe im finally · die Uhr der Jagd · Rast 1,5 → 1,1 × windWahlLageS · Richter-Wort „Überleben ungemessen: jagden n von 16 (mit m, ohne o) · risseOhne n · hetzenOhne n“.
+- Windab verworfen mit Zahl: Wölfe 45 m windab (Stellung JAEGER_WINDAB aus kampf-wind) → ohne Wind-Wahl 0/48 leben, Faktor unendlich, `lebenOhne > 0` verweigert ihn.
+- Wand `punkte.cjs liste`: 1976 · 420 · fehlt 15 · Fehler 2 = Basis (nur gelaende.K2#1/#2 HAKEN).
+- Nachbau mit Rast 1,1 ×: Saat 0 1,58 · 1 1,72 · 2 1,85 · 3 1,86 (Streuung 1,58–1,86); Lage in 41–46 von 48 Jagden.
+- Als Nächstes (b): Vorprüfung wind-wahl 2 auf main 2cfbe72f (Linse --selftest drei Teile, statik, webgl-probe).
+
 ## Kopf 2 (wind-wahl 2, auf main 2cfbe72f) — 06:52 UTC, Linse läuft
 - WARUM die Kitze starben (Probe `windwahl`, Riss je Jagd geloggt: Lage des Rudels gegen windab, Flucht-Beginn, Hetz-Beginn): an der stehenden Uhr 12 Risse mit Wind-Wahl — 8 an Orten unter 1,6 m/s (Wind-Wahl aus, Rudel aus dem Lee, gemerkt erst beim Hetzen auf 5,8 m), 4 aus Luv und Seite (cos ≤ 0,17, gemerkt auf 3–7 m).
 - DER BRUCH: die Jagd der Probe rief nur `updateCreatures`, die Sim-Uhr `_simZeit` stand auf 100 s. Jede Spur trug τ = 0 — die Nase der Beute (die Spur des Jägers, `_scentSpur`) roch NIE; der Wolf riecht die Beute über die Fahne ohne Laufzeit. Das Kitz, das gegen den Wind äst, lief taub in das Rudel im Luv. Dazu erbte der Lauf ohne Wind-Wahl die Uhr des Laufs mit ihr (ein anderer Wind an derselben Jagd: u 1,31 ↔ 2,44).
