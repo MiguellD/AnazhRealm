@@ -1,0 +1,27 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+index 2eb77b35..1112723c 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+@@ -5589,7 +5589,12 @@ L.perspektive("erleben", (() => {
+                             }
+                             r._kreaturVerbinden(woelfe);
+                             const kWind = typeof r._kreaturWindWahl === "function" ? r._kreaturWindWahl(beute).k : 0;
+-                            let hetze = 0, riss = 0, k = 0;
++                            // DAS ENDE DER ENTSCHIEDENEN JAGD (wind-wahl 3): flieht das Kitz nicht, pirscht und hetzt kein Wolf, und steht
++                            // das ganze Rudel 5 s lang weiter als 1,5 × jagd.scentRangeM von ihm, ist die Jagd entschieden — der Rest bis
++                            // mit.schritte ist Arbeit, die niemand liest. Kreatur-Linse windwahl (48 Jagden, Saat 0 / 1): 30 % / 28 % der
++                            // Schritte fallen, 0 Risse danach (bei 1,0 × und 5 s riss 1 von 96 noch), der Faktor bleibt 1,58 / 1,72
++                            const fernM = 1.5 * V0.jagd.scentRangeM;
++                            let hetze = 0, riss = 0, k = 0, ruhigS = 0;
+                             for (; k < mit.schritte; k++) {
+                                 if (s.player.emotions) Object.assign(s.player.emotions, { joy: 0, awe: 0, sorrow: 0, hope: 0, peace: 0, chaos: 0 });
+                                 s._simZeit += dt;
+@@ -5601,6 +5606,8 @@ L.perspektive("erleben", (() => {
+                                     riss = 1;
+                                     break;
+                                 }
++                                const fern = beute.userData._motionZustand !== "flucht" && woelfe.every((c) => c.userData._motionZustand !== "jagd" && c.userData._motionZustand !== "hetzen" && Math.hypot(c.position.x - beute.position.x, c.position.z - beute.position.z) > fernM); // prettier-ignore
++                                if ((ruhigS = fern ? ruhigS + dt : 0) >= 5) break;
+                             }
+                             return { lebt: 1 - riss, riss, hetze, rissS: riss ? +(k * dt).toFixed(1) : null, k: +kWind.toFixed(2), windWahl: A._verhaltenGesetz().furcht.windWahl };
+                         } finally {

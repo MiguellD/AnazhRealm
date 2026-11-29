@@ -3,6 +3,13 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Diff 3 bereit (für „jagden 15 von 16“, gegen pm 6330baf0) — 07:43 UTC
+- `cloud-post/wind-wahl-station/diff3/` (+8 −1, die Jagd-Schleife von JAGD_AN): die entschiedene Jagd endet. Kriterium: das Kitz flieht nicht, kein Wolf pirscht oder hetzt, und das ganze Rudel steht 5 s lang weiter als 1,5 × jagd.scentRangeM vom Kitz. Der Deckel bleibt.
+- Gemessen am Nachbau (je Jagd: wann das Kriterium hält, und ob danach noch ein Riss kommt): Saat 0 spart 30,3 % der Schritte, Saat 1 27,9 %; 0 späte Risse, der Faktor bleibt 1,58 / 1,72. Verworfen: 1,0 × spart 33–38 %, verschluckt aber an Saat 1 einen Riss.
+- Wand `punkte.cjs liste` = Basis. Schätzung am Gerät ≈ 0,53 s je Adresse statt 1,03 s; OMEN misst.
+- Statt „Orte ohne fühlbaren Wind vorab verwerfen“: eine windstille Jagd kostet dieselben Schritte wie jede andere (beide Läufe gleich, Riss oder Deckel). Am Deckel kostet die Jagd ohne Riss, also fällt dort die Arbeit. Ein Ort-Filter hebt den Faktor, spart aber keine Schritte.
+- Geerbt ROT, nicht von hier: Linse Teil 1/3 `tagesbudget` „kein Tier trinkt aus Durst: Trünke 4,8,2,3,9,10,1,2,0,0,0,0 (je Art 14,22,3,0)“ — byte-gleich an main 2cfbe72f ohne wind-wahl (55 s, Port 4591). Teil 2/3 riss den Deckel (Abbruch nach 1 200 s; an 6a96e908 1 079 s); er wird ohne Neben-Last neu gemessen.
+
 ## Gesetzt und gelesen — 07:12 UTC
 - Stations-Diff 2 gesetzt (pm 6330baf0, unverändert). OMEN fährt ihn; bis zu seiner Zahl kein Spiel-Kopf für #2. Der Nachbau-Kopf (Probe: die Uhr der Jagd, Täter windwahl-uhr, Ratsche 1,5, Rast 1,1 ×) liegt lokal: Selbsttest windwahl 2 von 2 Täter beim Namen, Grund 1,58 an Saat 0, 101 s. Die drei Linsen-Teile laufen. Er ist ein reiner Linsen-Kopf (scripts/lib/kreatur-proben.cjs, scripts/diag-kreatur-takt.cjs).
 - Die nächste Sprosse wahrnehmung#3. Umfang „Bestäubung: UV-Saftmal ↔ Biene, koevolviert“, Tiefe „Saftmal entsteht aus dem Bestäuber-Sinn“, Richter „Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6“. Zeuge: blueten ≥ 1, besuche ≥ 1, saaten ≥ 50. Leser an der Station: tetrapoda-core.js bestaeuberBesuch.
@@ -10,7 +17,7 @@ Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am
   - Die Besuchs-Zahl: `bestaeuberBesuch(h, t, aktiv, feuchte, B, out, leben)` (tetrapoda-core.js:3156) liest Wurf, Uhr, Aktivität, Feuchte und Leben. Farbe und Mal liest sie nicht.
   - Das Saftmal ist nur Bild: phyto-core.js:1767 `BLUETEN_BLATT` (Grund tiefer und satter, potenz 1,6 bis grundBis 0,38) tönt im sichtbaren Spektrum. Es hat keine UV-Spalte und keinen Bienen-Sinn (UV · Blau · Grün), und keine Blüte entsteht aus dem Sinn ihres Bestäubers.
   - Also gibt es keinen Gegenlauf „Saftmal aus“ (kein Leser) und keinen Anteil im Bienenspektrum (kein Spektrum).
-- Diff 3 bereit für „jagden 15 von 16“: er kürzt an der Arbeit (Orte ohne fühlbaren Wind vorab verwerfen), nie am Deckel. Er wird gebaut, wenn OMENs Zahl ihn verlangt.
+- Diff 3 bereit für „jagden 15 von 16“ (siehe oben).
 
 ## Stations-Diff 2 (Auftrag 07:27 (a), gegen pm 0cb8b261) — 06:55 UTC, zuerst und allein
 - Befund am Gerät (OMEN, main 5d732aef): jagden 15 · lebenMit 15 · lebenOhne 15 · risseOhne 0 · hetzenOhne 0 — kein Rudel hetzte. Wurzel: `_kreaturJagdBereit` (stamm/kreatur-verhalten.js:262) gibt false ohne getGameMode() „pfad“; JAGD_AN stellte ihn nie (g2.js:571 tut es).
