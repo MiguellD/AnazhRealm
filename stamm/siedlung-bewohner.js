@@ -360,62 +360,98 @@ class AnazhRealm_siedlung_bewohner {
     // DIE SEUCHE DER STADT (mensch.menge.seuche#2, koerper SEUCHE_GESETZ): der Ausbruch k einer Siedlung ist eine FUNKTION ihres
     // Samens und der Ketten ihrer Bewohner — wer wen trifft, sagt der Tag jedes Bewohners (`_bewohnerSeucheKontakte`), wer wen
     // ansteckt, der Kern (`seucheAusbruch`); gerechnet beim ersten Leser im Fenster des Ausbruchs, gehalten an der Siedlung
-    // (`S.seuche`, bis ihre Liste sich ändert). Leser: der Kranke des Tags (`_bewohnerSeucheKrank` → `_bewohnerLauf` „krank“ →
-    // `tagesPlan`: er liegt daheim), die Station seuche#2.
-    _bewohnerSeuche(S, k) {
+    // (`S.seuche`, solange ihre Orte stehen). Leser: der Kranke des Tags (`_bewohnerSeucheKrank` → `_bewohnerLauf` „krank“ →
+    // `tagesPlan`: er liegt daheim), die Station seuche#2. DIE ERREGER sind EINE Tafel (koerper SEUCHE_GESETZ.erreger): die
+    // Influenza (die Seuche, ein Ausbruch je Jahr) und der Schnupfen (der Kranke des Alltags, Reisende tragen ihn herein) — `e`
+    // nennt ihn, `k` seinen Ausbruch. Kosten: die Kontakte EINMAL je Siedlung und Stand ihrer Orte im Werk der Liste
+    // (`_bewohnerSeucheWerk`, an stadt-voll ≈ 60 ms in der Frist der Bau-Arbeit), je Ausbruch ≈ 2–7 ms beim ersten Leser des Tags.
+    _bewohnerSeuche(S, e, k) {
         const KC = window.__koerperCore;
         const L = S.liste || [];
         let c = S.seuche;
-        if (!c || c.n !== L.length) c = S.seuche = { n: L.length, K: this._bewohnerSeucheKontakte(S), wer: new Map(L.map((b, i) => [b, i])), aus: new Map() }; // prettier-ignore
-        if (!c.aus.has(k)) c.aus.set(k, KC.seucheAusbruch(c.K, S.plan.seed >>> 0, k));
-        return c.aus.get(k);
+        if (!c || c.n !== L.length) c = this._bewohnerSeucheSetzen(S, this._bewohnerSeucheKontakte(S));
+        const id = e + ":" + k;
+        if (!c.aus.has(id)) c.aus.set(id, KC.seucheAusbruch(c.K, S.plan.seed >>> 0, k, e));
+        return c.aus.get(id);
     }
-    // DIE KONTAKTE AUS DER KETTE (seuche#2): je Bewohner, gezeichnet oder nicht, sein gesunder und sein kranker Tag (koerper
-    // `tagesKette` ohne Regen, die Wege ohne Zeit) je Viertelstunde als Ort — drinnen das Haus, draußen die Zelle `zellM` seines
-    // Stands (bis hier je Stunde ein Augenblick: an stadt-voll 3,79 Kontakte je Bewohner, β an der Decke)
-    _bewohnerSeucheKontakte(S) {
+    _bewohnerSeucheSetzen(S, K) {
+        const L = S.liste || [];
+        return (S.seuche = { n: L.length, K, wer: new Map(L.map((b, i) => [b, i])), aus: new Map() });
+    }
+    // DIE KONTAKTE IM WERK DER LISTE (seuche 1): wenn die Stände der neuen Liste stehen (`_bewohnerStandPruefen` setzt Werk und
+    // Stand, das Anlegen den Einkauf), rechnet das Werk der Liste (`_bewohnerWerkTakt`, die EINE Frist der Bau-Arbeit, Lehre 14)
+    // die Tage jedes Bewohners in Schritten zu 32 und setzt die Kontakte NEU — EINMAL je Liste: ein Wechsel der Wege
+    // (`_bewohnerWechsel`) rückt Stände um Meter, nie wen einer trifft; rechnete er neu, wechselte der Kranke mitten im Tag
+    // (gemessen: an stadt-voll 10 Uhr 5 von 27 Kranken außer Haus). So hängt der Ausbruch an den gesetzten Orten, nie am Takt des
+    // ersten Lesers (bis hier hielt der Leser des Tags 0 die Kontakte halber Orte fest: Ausbruch 0 815 statt 842 Fälle, R0 1,96
+    // statt 2,01), und kein Bild trägt die 60 ms der Kontakte
+    *_bewohnerSeucheWerk(S) {
+        const L = S.liste || [];
+        const je = { g: [], k: [] };
+        for (let i = 0; i < L.length; i++) {
+            je.g.push(this._bewohnerSeucheTag(L[i], false));
+            je.k.push(this._bewohnerSeucheTag(L[i], true));
+            if (i % 32 === 31) yield;
+        }
+        yield;
+        this._bewohnerSeucheSetzen(S, this._bewohnerSeucheKontakte(S, je));
+    }
+    // DER TAG EINES BEWOHNERS ALS ORTE (seuche#2): sein gesunder oder sein kranker Tag (koerper `tagesKette` ohne Regen, die Wege
+    // ohne Zeit) je Viertelstunde als Ort — drinnen das Haus, draußen die Zelle `zellM` seines Stands
+    _bewohnerSeucheTag(b, krank) {
         const KC = window.__koerperCore;
         const zM = KC.SEUCHE_GESETZ.zellM;
-        const zelle = (z) =>
-            z && z.ort ? (z.drinnen ? "d" : "o") + Math.round(z.ort.x / zM) + "/" + Math.round(z.ort.z / zM) : null;
-        const tag = (b, krank) => {
-            const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, krank, () => 0);
-            const je = [];
-            for (let q = 0; q < 96; q++) je.push(zelle(KC.tagesZiel(K, (q + 0.5) / 4)));
-            return je;
-        };
+        const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, krank, () => 0);
+        const je = [];
+        for (let q = 0; q < 96; q++) {
+            const z = KC.tagesZiel(K, (q + 0.5) / 4);
+            je.push(
+                z && z.ort ? (z.drinnen ? "d" : "o") + Math.round(z.ort.x / zM) + "/" + Math.round(z.ort.z / zM) : null
+            );
+        }
+        return je;
+    }
+    // DIE KONTAKTE AUS DER KETTE (seuche#2): je Bewohner, gezeichnet oder nicht, wer mit wem eine Viertelstunde an einem Ort ist
+    // (bis hier je Stunde ein Augenblick: an stadt-voll 3,79 Kontakte je Bewohner, β an der Decke); `je` trägt die Tage aus dem
+    // Werk, ohne sie rechnet der Leser sie selbst (die Probe, die die Kontakte neu verlangt)
+    _bewohnerSeucheKontakte(S, je) {
+        const KC = window.__koerperCore;
         const L = S.liste || [];
         return KC.seucheKontakte(
-            L.map((b) => tag(b, false)),
-            L.map((b) => tag(b, true))
+            je ? je.g : L.map((b) => this._bewohnerSeucheTag(b, false)),
+            je ? je.k : L.map((b) => this._bewohnerSeucheTag(b, true))
         );
     }
-    // krank am Tag d durch die Seuche: der Ausbruch, dessen Fenster d trägt, hält ihn mit Symptomen ansteckend
+    // krank am Tag d: ein Ausbruch eines Erregers, dessen Fenster d trägt (koerper `seucheFenster`), hält ihn mit Symptomen
+    // ansteckend — angesteckt von einem, den er traf, oder von draußen hereingetragen
     _bewohnerSeucheKrank(S, b, d) {
         const KC = window.__koerperCore;
-        const G = KC.SEUCHE_GESETZ;
         if (!S || !S.plan || !Number.isFinite(d)) return false;
-        const k = Math.floor(d / G.zyklusT);
-        const t = Math.floor(d) - KC.seucheBeginn(S.plan.seed >>> 0, k);
-        if (t < 0 || t >= G.zyklusT - G.beginnT) return false;
-        const A = this._bewohnerSeuche(S, k);
-        const i = A && S.seuche.wer.get(b);
-        if (i == null) return false;
-        const a = A.tag[i];
-        return A.symptom[i] && a >= 0 && t >= a + G.latentT && t < a + G.latentT + G.ansteckT;
+        const same = S.plan.seed >>> 0;
+        const t0 = Math.floor(d);
+        for (const e in KC.SEUCHE_GESETZ.erreger) {
+            const E = KC.SEUCHE_GESETZ.erreger[e];
+            for (const [k, beginn] of KC.seucheFenster(same, t0, e)) {
+                const A = this._bewohnerSeuche(S, e, k);
+                const i = A && S.seuche.wer.get(b);
+                if (i == null) continue;
+                const a = A.tag[i];
+                const t = t0 - beginn;
+                if (A.symptom[i] && a >= 0 && t >= a + E.latentT && t < a + E.latentT + E.ansteckT) return true;
+            }
+        }
+        return false;
     }
     _bewohnerLauf(S, b, feld, tag) {
         const L = AnazhRealm.LEBENSLAUF;
         if (feld === "krank") {
-            // je Spanne von `krank.tage` Tagen (versetzt um seinen Samen) EIN Wurf: krank mit dem Anteil der Kranken-Kassen. Der
-            // Tag ist der der Prozesse (`_weltTag`): die Uhr des Spielers bewegt keine Krankheit (bis hier der Tag der Sicht
-            // `worldMeta.tag` — ein Zug am Regler über Mitternacht machte den Kranken gesund, die Wiederkehr fand ihn 34 m fort)
+            // DER KRANKE IST ANGESTECKT (mensch.menge.seuche#2): krank ist, wen ein Erreger am Tag d mit Symptomen trägt
+            // (`_bewohnerSeucheKrank`) — kein Wurf aus seinem Samen (bis hier je Woche einer mit dem Anteil der Kranken-Kassen,
+            // LEBENSLAUF.krank: der Anteil ist nun das Band, das der Schnupfen trägt, koerper SEUCHE_GESETZ). Der Tag ist der der
+            // Prozesse (`_weltTag`): die Uhr des Spielers bewegt keine Krankheit (bis hier der Tag der Sicht `worldMeta.tag` — ein Zug
+            // am Regler über Mitternacht machte den Kranken gesund, die Wiederkehr fand ihn 34 m fort)
             const d = Number.isFinite(tag) ? tag : Math.floor(this._weltTag());
-            const sp = Math.floor((d + (b.same % L.krank.tage)) / L.krank.tage);
-            let h = (b.same ^ Math.imul(sp, 0x9e3779b1)) >>> 0;
-            h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-            h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-            return ((h ^ (h >>> 16)) >>> 0) / 4294967296 < L.krank.anteil || this._bewohnerSeucheKrank(S, b, d);
+            return this._bewohnerSeucheKrank(S || b.sied, b, d);
         }
         if (feld === "waffe") {
             if (!L.wache.rollen.includes(b.rolle)) return null;
@@ -2733,9 +2769,11 @@ class AnazhRealm_siedlung_bewohner {
                 this._bewohnerWacheSetzen(S);
                 if (S.plan.staedtisch) this._verkehrAnlegen(S); // die Wagen der Stadt und ihre Fahrer (Leiter mensch.netz.verkehr)
                 this._einkaufAnlegen(S); // der Einkäufer je Haushalt (koerper `tagesEinkaeufer`), wenn jede Rolle steht
-                // die Stände, dann die Pfade der Ketten (`_bewohnerPfadeWerk`, werk-am-ort): die Ankunft liest sie gemerkt
+                // die Stände, die Kontakte der Seuche (`_bewohnerSeucheWerk`), dann die Pfade der Ketten (`_bewohnerPfadeWerk`,
+                // werk-am-ort): die Ankunft liest sie gemerkt
                 S.listeWerk = (function* (realm) {
                     yield* realm._bewohnerStandPruefen(S, null);
+                    yield* realm._bewohnerSeucheWerk(S);
                     yield* realm._bewohnerPfadeWerk(S);
                 })(this);
                 continue;
@@ -3614,7 +3652,7 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerGemuet(b) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.tagesHaltung !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesHaltung");
-        const g = b.gemuet || (b.gemuet = { haltung: null, sorrow: 0, chaos: 0, schluessel: null });
+        const g = b.gemuet || (b.gemuet = { haltung: null, sorrow: 0, chaos: 0, schluessel: null, husten: null });
         const tag = Math.floor(this._weltTag());
         if (
             g.schluessel === null ||
@@ -3623,6 +3661,8 @@ class AnazhRealm_siedlung_bewohner {
             g.schluessel.tag !== tag
         ) {
             g.haltung = KC.tagesHaltung(b.akt, b.rolle, b);
+            // (seuche#1) wer krank ist, hustet: der Same seines Stoßes (koerper `leibHusten`) — Leib und Laut lesen ihn hier
+            g.husten = b.krank === true ? b.same >>> 0 : null;
             g.schluessel = { akt: b.akt, rolle: b.rolle, tag };
             this._bewohnerGang(b); // (der Gang liest denselben Satz am selben Tag)
         }
@@ -5675,8 +5715,6 @@ AnazhRealm.LEBENSLAUF = Object.freeze({
     }),
     // Statute of Artificers 1563: die Lehre dauert sieben Jahre und endet nicht vor dem 24. Lebensjahr
     ziel: Object.freeze({ lehreJ: 7, bisJ: 24 }),
-    // die Kranken-Kassen der Friendly Societies (Neuseeland 1890): 1,416 Krankheits-Wochen je Mitglied und Jahr — 2,7 % der Zeit, je Spanne eine Woche
-    krank: Object.freeze({ anteil: 0.027, tage: 7 }),
     // Statute of Winchester 1285 (jedes Tor bewacht, die Wache hält den Fremden an) · die Londoner Ward-Wache ~1 Posten je 400 Köpfe · die Waffe: das Schwert bis zum Metropolitan Police Act 1829, danach der Knüppel
     wache: Object.freeze({
         jeKoepfe: 400,

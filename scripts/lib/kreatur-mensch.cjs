@@ -2083,7 +2083,7 @@ async function menschBuehnen() {
     });
 
     // ── seuche (mensch.menge.seuche#2): DER AUSBRUCH DER VOLLEN STADT — der Leser des Kandidaten der Station (cloud-post/
-    // werk-am-ort-2-station): der Ausbruch 0 der Stadt (`_bewohnerSeuche`: die Kontakte aus der Kette jedes Bewohners, gezeichnet
+    // werk-am-ort-2-station, seuche-station): der Ausbruch 0 der Influenza (`_bewohnerSeuche`: die Kontakte aus der Kette jedes Bewohners, gezeichnet
     // oder nicht, koerper `seucheAusbruch`) — wie viele er trifft, ob die Kurve S-I-R ist, R0 der frühen Fälle im Band des Erregers;
     // und der Konsum: am Tag seiner Spitze ist jeder, den er mit Symptomen ansteckend hält, im Satz krank (`b.krank` des Tags) und
     // sein Tag (`tagesKette` krank) hält ihn um 10, 12 und 15 Uhr daheim (oder am Posten, den er wie im Regen hält)
@@ -2092,13 +2092,32 @@ async function menschBuehnen() {
         if (G.fehler) return G;
         const S = G.S;
         const KC = window.__koerperCore;
-        const SG = KC.SEUCHE_GESETZ;
+        const SG = KC.SEUCHE_GESETZ.erreger.influenza;
+        const SN = KC.SEUCHE_GESETZ.erreger.schnupfen;
         const lauf = () => {
             const t0 = performance.now();
-            const A = r._bewohnerSeuche(S, 0);
+            const A = r._bewohnerSeuche(S, "influenza", 0);
             const ms = Math.round(performance.now() - t0);
             if (!A) return { fehler: "kein Ausbruch: keiner der Stadt hat einen Kontakt" };
-            const beginn = KC.seucheBeginn(S.plan.seed >>> 0, 0);
+            const beginn = KC.seucheBeginn(S.plan.seed >>> 0, 0, "influenza");
+            // DER KRANKE DES ALLTAGS (seuche#1/#2, der Schnupfen): je Tag 0 … 59 die Kranken der Stadt, die er trägt (die Fenster des
+            // Tags, koerper `seucheFenster`) — sein Mittel gegen den Krankenstand, den er trägt (`krankAnteil`), der Tag mit den wenigsten;
+            // und am Tag 0 ist krank im Satz (`b.krank`), wen ein Erreger trägt — kein Wurf daneben
+            const t1 = performance.now();
+            const alltag = [];
+            for (let d = 0; d < 60; d++) {
+                let n = 0;
+                for (const [k, b0] of KC.seucheFenster(S.plan.seed >>> 0, d, "schnupfen")) {
+                    const Z = r._bewohnerSeuche(S, "schnupfen", k);
+                    if (Z) S.liste.forEach((b, i) => (n += Z.symptom[i] && Z.tag[i] >= 0 && d - b0 >= Z.tag[i] + SN.latentT && d - b0 < Z.tag[i] + SN.latentT + SN.ansteckT ? 1 : 0)); // prettier-ignore
+                }
+                alltag.push(n);
+            }
+            const msAlltag = Math.round(performance.now() - t1);
+            const anteil = +(alltag.reduce((x, y) => x + y, 0) / alltag.length / S.liste.length).toFixed(4);
+            const d0 = Math.floor(r._weltTag());
+            const satz0 = S.liste.filter((b) => b.krank === true).length;
+            const seuche0 = S.liste.filter((b) => r._bewohnerSeucheKrank(S, b, d0)).length;
             const d = beginn + A.spitze;
             const L = S.liste;
             const krankHeute = [];
@@ -2123,7 +2142,7 @@ async function menschBuehnen() {
                 return ![10, 12, 15].every((h) => KC.tagesZiel(K, h).wo === "heim" || amPosten(KC.tagesZiel(K, h)));
             }).slice(0, 4).map((b) => b.rolle + " " + [10, 12, 15].map((h) => KC.tagesZiel(KC.tagesKette(b.same, b.rolle, b.orte, 0, true, () => 0), h).wo).join("/")); // prettier-ignore
             const r0 = A.r0 == null ? null : +A.r0.toFixed(2);
-            return { bewohner: L.length, faelle: A.faelle, ungezeichnet: L.filter((b, i) => A.tag[i] >= 0 && !b.leib).length, sir: A.sir, r0, band: SG.r0, imBand: r0 != null && r0 >= SG.r0[0] && r0 <= SG.r0[1], wachstum: A.wachstum == null ? null : +A.wachstum.toFixed(3), spitze: A.spitze, tage: A.kurve.length, beginn, krankHeute: krankHeute.length, imSatz, daheim, kurveI5: q, beta: +A.beta.toFixed(5), ms, grad, nichtDaheim }; // prettier-ignore
+            return { bewohner: L.length, faelle: A.faelle, ungezeichnet: L.filter((b, i) => A.tag[i] >= 0 && !b.leib).length, sir: A.sir, r0, band: SG.r0, imBand: r0 != null && r0 >= SG.r0[0] && r0 <= SG.r0[1], wachstum: A.wachstum == null ? null : +A.wachstum.toFixed(3), spitze: A.spitze, tage: A.kurve.length, beginn, krankHeute: krankHeute.length, imSatz, daheim, kurveI5: q, beta: +A.beta.toFixed(5), ms, grad, nichtDaheim, alltag: { anteil, soll: SN.krankAnteil, min: Math.min(...alltag), max: Math.max(...alltag), je10: alltag.filter((x, t) => t % 10 === 0), ms: msAlltag }, tag0: { d: d0, satz: satz0, seuche: seuche0 } }; // prettier-ignore
         };
         if (!taeter) return lauf();
         const sicht = {};
@@ -2138,6 +2157,16 @@ async function menschBuehnen() {
             }], // prettier-ignore
             // der Satz liest die Seuche nicht (das Gesetz vor werk-am-ort-2: krank nur der Wurf der Woche)
             "seuche-ungelesen": ["_bewohnerSeucheKrank", () => () => false],
+            // R0 über ALLE Fälle statt der frühen (die Kurve statt des Baums, Anderson & May 1991): jeder Fall außer den
+            // Eingeschleppten hat EINEN Ansteckenden — das Mittel fällt unter 1, fern vom Band des Erregers
+            "r0-kurve": ["_bewohnerSeuche", (f) => function (S, e, k) {
+                const A = f.apply(this, arguments);
+                if (!A || e !== "influenza") return A;
+                const folge = new Map();
+                A.von.forEach((v) => v >= 0 && folge.set(v, (folge.get(v) || 0) + 1));
+                const alle = A.tag.map((t, i) => [t, i]).filter(([t]) => t >= 0);
+                return { ...A, r0: alle.reduce((x, [, i]) => x + (folge.get(i) || 0), 0) / Math.max(1, alle.length) };
+            }], // prettier-ignore
         })) {
             const zurueck = [];
             S.seuche = null;
@@ -2174,6 +2203,11 @@ function menschUrteil(name, z, soll) {
         soll(z.sir, `Kurve in der Form S-I-R: ${z.sir} (Spitze am Tag ${z.spitze} von ${z.tage})`);
         soll(z.imBand, `R0 der frühen Fälle aus dem Baum der Ansteckung ${z.r0} (Soll ${z.band.join("–")}, Mills 2004), Wachstum r ${z.wachstum} je Tag, β ${z.beta}`);
         soll(z.krankHeute >= 1 && z.imSatz === z.krankHeute && z.daheim === z.krankHeute, `Kranke am Tag der Spitze ${z.krankHeute}: krank im Satz ${z.imSatz}, daheim (oder am Posten) um 10/12/15 Uhr ${z.daheim}${(z.nichtDaheim || []).length ? " — fort: " + z.nichtDaheim.join(" · ") : ""}; Netz je Bewohner ${JSON.stringify(z.grad)}`); // prettier-ignore
+        // DER KRANKE DES ALLTAGS: der Schnupfen trägt den Krankenstand (Mittel über 60 Tage im Band ½ … 1½ des Anteils der
+        // Kranken-Kassen), an jedem Tag liegt einer krank, und am Tag des Messers ist krank im Satz genau, wen ein Erreger trägt
+        const A = z.alltag || {};
+        soll(A.anteil >= A.soll / 2 && A.anteil <= (A.soll * 3) / 2 && A.min >= 1, `der Kranke des Alltags (Schnupfen): Anteil krank ${A.anteil} über 60 Tage (Soll ${A.soll / 2}–${(A.soll * 3) / 2}, Kranken-Kassen ${A.soll}), je Tag ${A.min}–${A.max}, je 10 Tage ${(A.je10 || []).join(" ")} (${A.ms} ms)`); // prettier-ignore
+        soll(z.tag0 && z.tag0.satz === z.tag0.seuche && z.tag0.satz >= 1, `am Tag ${z.tag0 && z.tag0.d} krank im Satz ${z.tag0 && z.tag0.satz}, davon von einem Erreger getragen ${z.tag0 && z.tag0.seuche} (Soll gleich, ≥ 1: kein Wurf daneben)`); // prettier-ignore
         return;
     }
     // DIE SCHRECK-FRONT (kollektiv#2): die Station am Markt — ≥ 100 Zeugen, Front 3–8 m/s, ≥ 90 % der Zeugen auf der Flucht weg
@@ -2410,8 +2444,10 @@ module.exports = {
         ],
         seuche: [
             ["kontakt-leer", /Bewohner im Ausbruch \d{1,2} von \d+ \(Soll ≥ 100\)/],
-            // im Satz bleibt nur, wer seinen gewöhnlichen kranken Tag hat (`LEBENSLAUF.krank.anteil`): weniger als die Kranken
+            // im Satz bleibt keiner krank (der Wurf der Woche fiel mit seuche#2): weniger als die Kranken
             ["seuche-ungelesen", /Kranke am Tag der Spitze ([1-9]\d*): krank im Satz (?!\1,)\d+,/],
+            // der Leser zählt R0 über die ganze Kurve: das Mittel der Folgefälle fällt unter 1 (gemessen 0,996, gerundet 1)
+            ["r0-kurve", /R0 der frühen Fälle aus dem Baum der Ansteckung [01](\.\d+)? \(Soll 2–3/],
         ],
         schreck: [["kunde-takt", /Schreck-Front (999|\d{2,}(\.\d+)?) m\/s \(Soll 3–8\)/]],
         mengebild: [

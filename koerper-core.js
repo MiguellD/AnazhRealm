@@ -5654,7 +5654,12 @@
         // des Placebos). Schrittlänge und Schrittzeit tragen KEINE eigene Zahl: sie folgen aus dem Tempo im EINEN Gang-Gesetz
         // (tetrapoda `gangSchritt`) — geprüft gegen den Doppelschritt −0,093 m [−0,117; −0,070]; die Schrittzeit +27,9 ms [13,1; 42,7]
         // mittelt zwei Läufe am Metronom (76 Schritte/min, feste Kadenz) mit dem freien (gate:mensch-anatomie gang.krank).
-        krank: Object.freeze({ pose: Object.freeze({ headX: 0.0436, kneeL: -0.0325, kneeR: -0.0325, armLX: -0.0262, armRX: -0.0262 }), tempo: -0.185 }), // prettier-ignore
+        // DER HUSTEN (mensch.menge.seuche#1, Tiefe „Haltung, Husten“, `leibHusten`): Lee et al. 2013 (Am J Respir Crit Care Med
+        // 187:991–997, doi:10.1164/rccm.201209-1686OC; 33 Erwachsene mit akutem Infekt der oberen Atemwege, Leicester Cough Monitor
+        // über 24 h): 14,9 Stöße je Stunde (geometrisches Mittel am ersten Besuch) — `jeH`. Je Fenster `fensterS` ein Wurf aus dem
+        // Samen des Kranken (Poisson der Rate), sein Beginn im Fenster aus demselben Samen; `dauerS` und die Pose des Stoßes (der
+        // Rumpf krümmt sich, der Kopf fällt vor) ANGENOMMEN
+        krank: Object.freeze({ pose: Object.freeze({ headX: 0.0436, kneeL: -0.0325, kneeR: -0.0325, armLX: -0.0262, armRX: -0.0262 }), tempo: -0.185, husten: Object.freeze({ jeH: 14.9, fensterS: 2, dauerS: 0.45, pose: Object.freeze({ spineX: 0.26, headX: 0.21 }) }) }), // prettier-ignore
         // DIE BÄNDER DES GANGS im fernen Satz (`leibSatzBand`): je Wort eines, das den Gang ändert, ein Band — der Gesunde, der Kranke
         baender: Object.freeze([null, "krank"]),
         // DAS KÖNNEN — die Kunst, die ein Akt übt (`kunst`: „haupt“ die Kunst seines Werks, LEBENSLAUF.uebung), und seine Stufe auf
@@ -5825,6 +5830,44 @@
             t = v + (w ? LEIB_SATZ[w].tempo : 0);
         if (!(t > 0)) throw new Error("koerper leibSatzTempo: der Satz nimmt dem Gang sein Tempo (" + v + " → " + t + ") — fail-closed");
         return t;
+    }
+    // DER STOSS DES HUSTENS (LEIB_SATZ.krank.husten): der Beginn (s) des Stoßes im Fenster w des Samens same, −1 ohne Stoß. Drei
+    // Leser derselben Uhr (die Uhr seines Leibs, `uhr + atem`): `leibHusten(same, sek)` die Hülle 0 … 1 des Stoßes zur Sekunde,
+    // `leibHustenAb(same, s0, s1)` die Stöße, die in (s0, s1] beginnen (der Laut, `_bewohnerLautTakt`), `leibHustenPose(r, h)` die
+    // Pose des Stoßes am Rig über die Zuordnung der Profile (MOTION_RIG_MAP, × h) — der nahe Leib krümmt sich, wenn er hustet
+    function _hustenAn(same, w) {
+        var H = LEIB_SATZ.krank.husten,
+            s = (same ^ Math.imul(w + 1, 0x9e3779b1)) >>> 0;
+        if (_tagZahl(s, "husten") >= 1 - Math.exp((-H.jeH * H.fensterS) / 3600)) return -1;
+        return w * H.fensterS + _tagZahl(s, "husten:an") * (H.fensterS - H.dauerS);
+    }
+    function leibHusten(same, sek) {
+        var H = LEIB_SATZ.krank.husten;
+        if (!Number.isFinite(sek)) return 0;
+        var a = _hustenAn(same >>> 0, Math.floor(sek / H.fensterS));
+        return a < 0 || sek < a || sek >= a + H.dauerS ? 0 : Math.sin((Math.PI * (sek - a)) / H.dauerS);
+    }
+    function leibHustenAb(same, s0, s1) {
+        var H = LEIB_SATZ.krank.husten,
+            n = 0;
+        if (!(Number.isFinite(s0) && s1 > s0)) return 0;
+        for (var w = Math.floor(s0 / H.fensterS), e = Math.floor(s1 / H.fensterS); w <= e; w++) {
+            var a = _hustenAn(same >>> 0, w);
+            if (a > s0 && a <= s1) n++;
+        }
+        return n;
+    }
+    function leibHustenPose(r, h) {
+        if (!r || !(h > 0)) return;
+        var P = LEIB_SATZ.krank.husten.pose;
+        for (var i = 0; i < MOTION_RIG_MAP.length; i++) {
+            var row = MOTION_RIG_MAP[i],
+                v = P[row.key];
+            if (!v) continue;
+            var seg = row.bone.split("."),
+                bone = seg.length === 2 ? r[seg[0]] && r[seg[0]][seg[1]] : r[seg[0]];
+            if (bone && bone.rotation) bone.rotation[row.axis] += v * h * row.mul;
+        }
     }
     // DIE NAMEN DES SATZES (leib-liest-satz): jeder Name mit Zusatz, den `tagesHaltung` nennen kann — je Grund (neutral und jede
     // Haltung des Akts) der Kranke, je Haltung eines Akts mit Kunst jede Stufe, gesund und krank. Leser: die Stände des Satzes
@@ -6702,7 +6745,8 @@
         return Math.max(G.minS, G.reaktS + G.streuS * _spielNormal(same >>> 0, "schreck"));
     }
     // DIE SEUCHE (mensch.menge.seuche#2; Leser: der Wirt `_bewohnerSeuche`, sein Kranker `_bewohnerLauf` „krank“ → `tagesPlan`
-    // daheim): der Erreger der Epoche ist die Influenza — Mills, Robins & Lipsitch 2004 (Nature 432:904, 1918 in 45 Städten): R
+    // daheim): der Erreger der Seuche ist die Influenza — Mills, Robins & Lipsitch 2004 (Nature 432:904, doi:10.1038/nature03063,
+    // 1918 in 45 Städten; Influenza-Epidemien tragen die Chroniken seit dem 16. Jahrhundert): R
     // 2–3, Latenz 1,9 d, ansteckend 4,1 d (hier je Tag des Takts: latentT 2, ansteckT 4); Symptome trägt 66,9 % der Infizierten
     // (Carrat et al. 2008, Am J Epidemiol 167:775) — wer sie trägt, geht seinen kranken Tag (`tagesPlan` krank: daheim, der Posten
     // am Posten) und steckt an, wer dort steht; wer ohne sie ansteckt, geht seinen gesunden Tag. Die Kontakte sind die Ketten des
@@ -6711,9 +6755,31 @@
     // je Kontakt-Stunde (β) folgt aus dem Band: der Erwartungswert der Folgefälle über die Stadt trifft seine Mitte (Bisektion);
     // der gemessene R0 (die Folgefälle der frühen Fälle, bis `fruehAnteil` der Stadt infiziert ist) und die Form S-I-R entstehen
     // aus dem Netz. Ein Ausbruch je `zyklusT` Tage, sein Beginn und seine `einschleppung` Indexfälle aus dem Samen des Orts
-    // (ANGENOMMEN: drei Reisende tragen ihn herein — ein einzelner erlischt bei R 2–3 oft im ersten Haus). Bis hier kannte der Satz
-    // nur den Wurf der Woche (LEBENSLAUF.krank): keiner steckte einen anderen an.
-    var SEUCHE_GESETZ = Object.freeze({ erreger: "Influenza", r0: Object.freeze([2, 3]), latentT: 2, ansteckT: 4, symptom: 0.669, zellM: 4, einschleppung: 3, fruehAnteil: 0.1, zyklusT: 365, beginnT: 60 }); // prettier-ignore
+    // (ANGENOMMEN: drei Reisende tragen ihn herein — ein einzelner erlischt bei R 2–3 oft im ersten Haus); er hält, wen er krank
+    // macht, höchstens `fensterT` Tage nach seinem Beginn.
+    // DER SCHNUPFEN (seuche#1/#2 — die Erreger sind EINE Tafel, `erreger`): der Kranke des Alltags ist kein Wurf mehr, er ist
+    // angesteckt. Rhinoviren: Inkubation 1,9 d (Lessler et al. 2009, Lancet Infect Dis 9:291, doi:10.1016/S1473-3099(09)70069-6 —
+    // latentT 2), Beschwerden 7–10 d (Heikkinen & Järvinen 2003, Lancet 361:51, doi:10.1016/S0140-6736(03)12162-9 — ansteckT 7:
+    // so lange liegt er daheim). Reisende und Markt tragen ihn herein, über die Tage des Fensters verteilt (`einschleppT`); in der
+    // Stadt trägt er sich über dieselben Kontakte weiter, doch seine Kette erlischt (R unter 1: die Stadt kennt die kreisenden
+    // Typen — Band und Anteil mit Symptomen ANGENOMMEN). Wie viele er hereinträgt, folgt aus dem Krankenstand, den er trägt
+    // (`krankAnteil`: die Kranken-Kassen der Friendly Societies, Neuseeland 1890 — 1,416 Krankheits-Wochen je Mitglied und Jahr,
+    // 2,7 % der Zeit): je Fenster anteil · n · zyklusT ÷ (symptom · ansteckT ÷ (1 − R)) Indexfälle. Bis hier warf der Satz je
+    // Woche aus dem Samen (LEBENSLAUF.krank): 43 von 1 357 lagen krank, und keiner hatte ihn von einem anderen.
+    var SEUCHE_GESETZ = Object.freeze({
+        zellM: 4,
+        fruehAnteil: 0.1,
+        erreger: Object.freeze({
+            influenza: Object.freeze({ name: "Influenza", salz: 0, r0: Object.freeze([2, 3]), latentT: 2, ansteckT: 4, symptom: 0.669, einschleppung: 3, einschleppT: 0, zyklusT: 365, beginnT: 60, fensterT: 305 }), // prettier-ignore
+            schnupfen: Object.freeze({ name: "Schnupfen", salz: 0x5c0f, r0: Object.freeze([0.6, 0.8]), latentT: 2, ansteckT: 7, symptom: 0.75, krankAnteil: 0.027, einschleppT: 30, zyklusT: 30, beginnT: 1, fensterT: 90 }), // prettier-ignore
+        }),
+    });
+    // der Erreger beim Namen (fail-closed)
+    function seucheErreger(e) {
+        var E = SEUCHE_GESETZ.erreger[e];
+        if (!E) throw new Error("koerper seuche: der Erreger „" + e + "“ steht nicht in SEUCHE_GESETZ.erreger — fail-closed");
+        return E;
+    }
     // die Kontakte der Stadt: je Bewohner seine Orts-Schlüssel des gesunden Tags (`stunden`) und des kranken (`krank`), je
     // gleich viele Schritte über 24 h (null = nirgends) → je Bewohner { geht: [[j, Stunden]], liegt: [[j, Stunden]] } — geht: wer im
     // selben Schritt am selben Ort steht wie er gesund; liegt: wer (gesund) dort steht, wo er krank ist (sein Haus, oder der Posten,
@@ -6759,14 +6825,17 @@
             return { geht: liste(g), liegt: liste(liegt[j]) };
         });
     }
-    // der Ausbruch k (0, 1, …) einer Stadt aus ihren Kontakten (seucheKontakte) und ihrem Samen: je Bewohner der Tag der Ansteckung
-    // (−1 nie), ob er Symptome trägt, von wem er es hat; die Kurve S-E-I-R je Tag ab dem Beginn; R0 gemessen; ob die Form S-I-R ist
-    function seucheAusbruch(K, same, k) {
-        var G = SEUCHE_GESETZ,
+    // der Ausbruch k (…, −1, 0, 1, …) des Erregers e einer Stadt aus ihren Kontakten (seucheKontakte) und ihrem Samen: je Bewohner
+    // der Tag der Ansteckung (−1 nie), ob er Symptome trägt, von wem er es hat; die Kurve S-E-I-R je Tag ab dem Beginn; R0 gemessen;
+    // ob die Form S-I-R ist
+    function seucheAusbruch(K, same, k, e) {
+        var ER = seucheErreger(e),
+            G = { r0: ER.r0, latentT: ER.latentT, ansteckT: ER.ansteckT, symptom: ER.symptom, fruehAnteil: SEUCHE_GESETZ.fruehAnteil },
             n = K.length,
-            s0 = (same ^ Math.imul((k | 0) + 1, 0x9e3779b1)) >>> 0,
+            s0 = ((same ^ ER.salz) ^ Math.imul((k | 0) + 1, 0x9e3779b1)) >>> 0,
             i,
             t;
+        var einschleppung = ER.krankAnteil ? Math.max(1, Math.round((ER.krankAnteil * n * ER.zyklusT * (1 - (ER.r0[0] + ER.r0[1]) / 2)) / (ER.symptom * ER.ansteckT))) : ER.einschleppung; // prettier-ignore
         var symptom = [];
         for (i = 0; i < n; i++) symptom.push(_tagZahl(s0 ^ Math.imul(i + 1, 0x85ebca6b), "symptom") < G.symptom);
         // β: die Mitte des Bands als Erwartung der Folgefälle eines Falls über die Stadt (je Kontakt die Wahrscheinlichkeit über
@@ -6793,14 +6862,16 @@
         var mit = [];
         for (i = 0; i < n; i++) if (K[i].geht.length || K[i].liegt.length) mit.push(i);
         if (!mit.length) return null;
-        var index = [];
-        for (i = 0; index.length < Math.min(G.einschleppung, mit.length) && i < 64; i++) {
+        // die Indexfälle: am Beginn (die Influenza) oder über die Tage `einschleppT` verteilt (der Schnupfen: Reisende und Markt)
+        var index = [],
+            letzt = 0;
+        for (i = 0; index.length < Math.min(einschleppung, mit.length) && i < Math.max(64, 4 * einschleppung); i++) {
             var x = mit[Math.floor(_tagZahl(s0, "index:" + i) * mit.length)];
-            if (index.indexOf(x) < 0) (index.push(x), (tag[x] = 0));
+            if (index.indexOf(x) < 0) (index.push(x), (tag[x] = ER.einschleppT ? Math.floor(_tagZahl(s0, "an:" + i) * ER.einschleppT) : 0), (letzt = Math.max(letzt, tag[x]))); // prettier-ignore
         }
         var kurve = [],
             offen = true;
-        for (t = 0; offen && t < 400; t++) {
+        for (t = 0; (offen || t <= letzt) && t < 400; t++) {
             var S = 0,
                 E = 0,
                 I = 0,
@@ -6867,10 +6938,21 @@
         var sir = mono && spitze > 0 && spitze < kurve.length - 1 && kurve[kurve.length - 1][2] === 0 && faelle.length >= 2;
         return { tag: tag, von: von, symptom: symptom, kurve: kurve, beta: beta, r0: folgeR, wachstum: wachstum, sir: sir, spitze: spitze, faelle: faelle.length, index: index }; // prettier-ignore
     }
-    // der Beginn des Ausbruchs k einer Stadt (Tag der Prozesse) und, für einen Tag d, welcher Ausbruch ihn trägt
-    function seucheBeginn(same, k) {
-        var G = SEUCHE_GESETZ;
-        return k * G.zyklusT + Math.floor(_tagZahl((same ^ Math.imul((k | 0) + 1, 0x9e3779b1)) >>> 0, "beginn") * G.beginnT);
+    // der Beginn des Ausbruchs k des Erregers e einer Stadt (Tag der Prozesse)
+    function seucheBeginn(same, k, e) {
+        var ER = seucheErreger(e);
+        return k * ER.zyklusT + Math.floor(_tagZahl(((same ^ ER.salz) ^ Math.imul((k | 0) + 1, 0x9e3779b1)) >>> 0, "beginn") * ER.beginnT); // prettier-ignore
+    }
+    // die Ausbrüche des Erregers e, die den Tag d tragen können: [k, Beginn] je Ausbruch, dessen Fenster `fensterT` d einschließt
+    // (auch die der Geschichte der Stadt vor dem Tag 0 — die Welt beginnt nicht mit ihrem ersten Kranken)
+    function seucheFenster(same, d, e) {
+        var ER = seucheErreger(e),
+            aus = [];
+        for (var k = Math.floor(d / ER.zyklusT); k >= Math.floor(d / ER.zyklusT) - Math.ceil(ER.fensterT / ER.zyklusT); k--) {
+            var b = seucheBeginn(same, k, e);
+            if (d >= b && d - b < ER.fensterT) aus.push([k, b]);
+        }
+        return aus;
     }
     // die Normal-Zahl des Samens zu einem Wort (Box-Muller über zwei Zahlen aus `_tagZahl`)
     function _spielNormal(same, wort) {
@@ -12502,6 +12584,8 @@
         seucheKontakte: seucheKontakte,
         seucheAusbruch: seucheAusbruch,
         seucheBeginn: seucheBeginn,
+        seucheFenster: seucheFenster,
+        seucheErreger: seucheErreger,
         // rollen-des-tages — die Tat der Rolle: das Revier der Streife, die Haushalte mit Jäger, die Beute des Tags (Leser: _bewohnerListe, _bewohnerBeute)
         tagesStreife: tagesStreife,
         tagesJagdHaushalte: tagesJagdHaushalte,
@@ -12516,6 +12600,10 @@
         leibSatzPose: leibSatzPose,
         leibSatzTempo: leibSatzTempo,
         leibSatzBand: leibSatzBand,
+        // seuche#1 — DER HUSTEN DES KRANKEN (Leser: _animateHumanoidRig, _bewohnerLautTakt)
+        leibHusten: leibHusten,
+        leibHustenAb: leibHustenAb,
+        leibHustenPose: leibHustenPose,
         trachtSoll: trachtSoll,
         trachtClo: trachtClo,
         trachtDesTags: trachtDesTags,

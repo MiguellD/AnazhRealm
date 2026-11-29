@@ -849,12 +849,14 @@ class AnazhRealm_klang {
         if (!(dt > 0) || !alle || !alle.size || !pm) return;
         const { kern, UMWELT } = AnazhRealm._umweltGesetz();
         const ST = kern.STIMME;
+        const KCH = window.__koerperCore;
         const R = kern.MENGE.rede;
         const H = ST.pegel.hoerweiteM;
         const reich = AnazhRealm.AUTO_SETTLEMENT.nearM + H;
         const p = pm.position;
         const gruss = this._bewohnerGruss || (this._bewohnerGruss = new WeakSet());
         const rede = this._mengeRede || (this._mengeRede = new WeakMap());
+        const huste = this._bewohnerHustUhr || (this._bewohnerHustUhr = new WeakMap());
         const s = this.state.symphony;
         const M =
             s.menge ||
@@ -883,6 +885,14 @@ class AnazhRealm_klang {
                     rede.delete(b);
                     continue;
                 }
+                // DER HUSTEN (mensch.menge.seuche#1, koerper `leibHustenAb`): wer krank ist, hustet auf der Uhr seines Leibs — der
+                // Stoß, der in diesem Takt beginnt, ist derselbe, der ihn krümmt (`_animateHumanoidRig`)
+                // (je Leib die Uhr des letzten Takts: kein Stoß fällt zwischen zwei Takte, keiner klingt zweimal)
+                const gm = this._bewohnerGemuet(b);
+                const u = (b.uhr || 0) + (b.atem || 0);
+                const u0 = huste.has(b) ? huste.get(b) : u;
+                huste.set(b, u);
+                if (gm && gm.husten != null && KCH.leibHustenAb(gm.husten, u0, u)) this._bewohnerLaut(b, "husten");
                 if (d < ST.grussM && !gruss.has(b)) {
                     gruss.add(b);
                     this._bewohnerLaut(b, "gruss");
