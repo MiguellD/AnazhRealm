@@ -944,6 +944,109 @@
         }
         return D;
     }
+    // DER HANG UNTER DEM REGEN (karte2.leben.kopplung.leben-formt-planet#2, „Wurzeln halten den Hang") — EIN Gesetz der flachen
+    // Rutschung: der Regen füllt den Hangboden, der Bewuchs hält ihn. Je Ort drei Größen: der Boden aus seinem Korn (`korn`: der
+    // Reibungswinkel φ', die Kohäsion c' und die Durchlässigkeit K_s, log-stetig zwischen den Stützen der Wentworth-Klassen —
+    // Ton φ' 22°, Schluff 30°, Sand 34°, Kies 38° (Das 2010, Principles of Geotechnical Engineering, Tafel 11.1: 20–40°); K_s
+    // Ton 0,5 mm/h … Kies 3 000 mm/h (Freeze & Cherry 1979, Tafel 2.2: 10⁻⁹ … 10⁻² m/s)); der Regen in den Boden (die Krone hält
+    // `interzeption` des Starkregens, Gash 1979: 10–30 %; einsickert höchstens K_s) und das Wasser im Boden W (mm, die
+    // drainierbaren Poren `porenFrei` der Mächtigkeit `bodenM`: Sättigung m = W/W_max) als linearer Speicher, der hangab über
+    // `laengeM` entwässert (τ = L·n_d/(K_s·sin β), exakt je Schritt bei stetigem Regen); die Standsicherheit der unendlichen
+    // Böschung (Skempton & DeLory 1957) FS = (c' + c_W + (γ − m·γ_w)·z·cos²β·tan φ') / (γ·z·sin β·cos β) mit der Kohäsion der
+    // Wurzeln c_W aus der Deckung des Bewuchses (Schmidt et al. 2001, Oregon Coast Range: Wald 6,8–23,2 kPa; die Grasnarbe
+    // 0–5 kPa) — gerodet ↔ bewaldet ist EIN Regler, die Bestandsdichte am Ort (`deckungSd`). FS < 1 ist die Rutschung: der Boden
+    // geht ab (der Wirt legt Abriss und Ablagerung in die EINE Edit-Karte, `_hangRutscht`). Die Probe der Profis: 10 mm/h (der
+    // Regen der Stärke 1, `ABFLUSS_CN.mm`) überschreitet die Schwelle nach Caine 1980 (I = 14,82·D^−0,39 mm/h) ab D ≈ 10 h —
+    // der offene Sandhang von 25° sättigt hier nach 11 h und geht ab (FS 0,95), der Wald daneben steht (FS 2,0). Die Lasten sind
+    // Dichte × die Schwere DER WELT (γ = ρ·g, der Wirt reicht `state.gravity`: auf der Erde γ 19 kN/m³, γ_w 9,81 — eine Welt
+    // geringerer Schwere trägt steilere Hänge, die Kohäsion wiegt dort mehr).
+    const HANG = Object.freeze({
+        bodenM: 1,
+        felsTan: Object.freeze([Math.tan((35 * Math.PI) / 180), Math.tan((45 * Math.PI) / 180)]),
+        porenFrei: 0.1,
+        laengeM: 30,
+        dichteT: 1.94,
+        wasserT: 1,
+        wurzelKPa: Object.freeze([1, 15]),
+        deckungSd: Object.freeze([0.35, 0.8]),
+        interzeption: 0.2,
+        // [D mm, φ' °, c' kPa, K_s mm/h]
+        boden: Object.freeze([
+            Object.freeze([0.002, 22, 8, 0.5]),
+            Object.freeze([0.06, 30, 3, 5]),
+            Object.freeze([2, 34, 0.5, 100]),
+            Object.freeze([64, 38, 0, 3000]),
+        ]),
+        zelleM: 8,
+        reichM: 400,
+        takt: 256,
+        neuTakt: 128,
+        rutschSchritt: 3,
+        rutschR: 2.6,
+        ablageR: 3,
+    });
+    // der Boden aus seinem Korn D (mm) → { phi (rad), c (kPa), ks (mm/h) }: log-stetig zwischen den Stützen, außen gehalten
+    function hangBoden(D) {
+        const B = HANG.boden;
+        const l = Math.log(Math.max(1e-6, D));
+        let i = 0;
+        while (i < B.length - 2 && l > Math.log(B[i + 1][0])) i++;
+        const [a, b] = [B[i], B[i + 1]];
+        const t = Math.min(1, Math.max(0, (l - Math.log(a[0])) / (Math.log(b[0]) - Math.log(a[0]))));
+        const lin = (k) => a[k] + (b[k] - a[k]) * t;
+        return Object.freeze({
+            phi: (lin(1) * Math.PI) / 180,
+            c: lin(2),
+            ks: Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * t),
+        });
+    }
+    // die Mächtigkeit des Hangbodens (m) am Hang tan β: steiler als `felsTan` trägt der Hang keinen Boden mehr, der Fels tritt
+    // aus (Heimsath et al. 1997, Nature 388: der Boden dünnt mit der Krümmung und Steile; Catani et al. 2010: über ≈ 40° Fels) —
+    // wo kein Boden liegt, rutscht keiner
+    function hangTiefe(tan) {
+        return HANG.bodenM * (1 - glatt(HANG.felsTan[0], HANG.felsTan[1], tan));
+    }
+    // die Deckung des Bewuchses [0, 1] aus der Bestandsdichte sd (phyto-core forestStandDensity) — der EINE Regler
+    function hangDeckung(sd) {
+        return glatt(HANG.deckungSd[0], HANG.deckungSd[1], sd);
+    }
+    // die Kohäsion der Wurzeln (kPa) einer Deckung f
+    function hangWurzel(f) {
+        return HANG.wurzelKPa[0] + (HANG.wurzelKPa[1] - HANG.wurzelKPa[0]) * f;
+    }
+    // das Wasser im Hangboden nach dtH Stunden Regen der Stärke iMmH (mm/h) über dem Boden `b` (hangBoden) am Hang tan β unter
+    // der Deckung f: der lineare Speicher W' = W_eq + (W − W_eq)·e^(−dt/τ), W_eq = i_ein·τ, gekappt an W_max (der Rest fließt ab)
+    function hangWasser(W, iMmH, dtH, b, tan, f) {
+        const Wmax = HANG.porenFrei * hangTiefe(tan) * 1000;
+        const sin = tan / Math.sqrt(1 + tan * tan);
+        const tau = (HANG.laengeM * HANG.porenFrei) / (Math.max(1e-6, (b.ks / 1000) * Math.max(0.05, sin)));
+        const ein = Math.min(b.ks, Math.max(0, iMmH) * (1 - HANG.interzeption * f));
+        const eq = ein * tau;
+        const w = eq + ((Number.isFinite(W) ? W : 0) - eq) * Math.exp(-Math.max(0, dtH) / tau);
+        return w < 0 ? 0 : w > Wmax ? Wmax : w;
+    }
+    // die Sättigung m eines Wassers W am Hang tan β
+    function hangSattheit(W, tan) {
+        const Wmax = HANG.porenFrei * hangTiefe(tan) * 1000;
+        return Wmax > 0 ? Math.min(1, Math.max(0, W / Wmax)) : 0;
+    }
+    // die Standsicherheit FS der unendlichen Böschung am Hang tan β, Boden b, Sättigung m, Wurzel-Kohäsion cW (kPa), unter der
+    // Schwere g der Welt (m/s², das Vorzeichen zählt nicht)
+    function hangHalt(tan, b, m, cW, g) {
+        const cos2 = 1 / (1 + tan * tan);
+        const sincos = tan * cos2;
+        const z = hangTiefe(tan);
+        if (!(z > 0)) return Infinity;
+        const gN = Math.abs(g);
+        const halt = b.c + cW + (HANG.dichteT - m * HANG.wasserT) * gN * z * cos2 * Math.tan(b.phi);
+        const zug = HANG.dichteT * gN * z * sincos;
+        return zug > 0 ? halt / zug : Infinity;
+    }
+    // der Hang hält auch gesättigt und ohne jede Wurzel (FS ≥ 1 bei m = 1, c_W = 0): dort rutscht nie etwas — der Wirt fragt ihn nie
+    function hangFest(tan, b, g) {
+        return hangHalt(tan, b, 1, 0, g) >= 1;
+    }
+
     // DIE FARBE DES SEDIMENTS nach seinem Korn (Leser: Sohle und Bank in `_bodenFarbeAt` und voxel-worker `bodenFarbe`): aus der
     // Boden-Palette, kein eigener Ton — Schluff der Schlick (`sediment`), Sand der Strand (`sand`), Kies zwischen Sand und Fels
     // (`rock`), Steine und Blöcke der Fels; zwischen den Klassen log-stetig im Korn.
@@ -9747,6 +9850,15 @@
         kornKlasse: kornKlasse,
         KORN: KORN,
         KORN_KLASSEN: KORN_KLASSEN,
+        HANG: HANG,
+        hangBoden: hangBoden,
+        hangTiefe: hangTiefe,
+        hangDeckung: hangDeckung,
+        hangWurzel: hangWurzel,
+        hangWasser: hangWasser,
+        hangSattheit: hangSattheit,
+        hangHalt: hangHalt,
+        hangFest: hangFest,
         sedimentFarbe: sedimentFarbe,
         SOHLE: SOHLE,
         flussSohle: flussSohle,

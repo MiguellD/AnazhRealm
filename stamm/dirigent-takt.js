@@ -1740,6 +1740,7 @@ class AnazhRealm_dirigent_takt {
         // trugen denselben alten Zug, gleich welche Uhr galt — gate:mp-sync (e)(f) Selbsttest). Er wartet auf die Bühne.
         const st = this.state;
         this._pegelUhr(); // der Pegel folgt der Welt-Uhr: der Regen fließt über die Lag-Zeit seines Laufs ab, die Dürre senkt ihn
+        this._hangTakt(); // der Hang unter dem Regen: der Boden sättigt, ohne Wurzeln geht er ab (gelaende-core `HANG`)
         const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
         if (zug === this._wetterZug || !this._buehneSteht()) return;
         this._wetterZug = zug;
