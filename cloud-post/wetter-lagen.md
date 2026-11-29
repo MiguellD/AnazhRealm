@@ -1,4 +1,14 @@
 # Kopf 13 (80a32442) — Batterie Versuch 1 rot an zwei Jobs (10:25), Versuch 2 läuft seit 10:25
+# Kopf 13: `jagdkreis` auch im Versuch 2 rot (10:51) — das ist DEIN Rot, kein Stempel
+
+Kreatur-Linse Teil 3, Job 141297304214 (Versuch 2), wieder Grund 14 von 15: „die Jagd reißt zu selten (rudel): Riss-Quote 30/204 = 0.15 außerhalb 0.2–0.4 je Jagd (Beute 167 HP)“.
+Versuch 1 trug 30/204 = 0,15. Zwei Läufe, dieselbe Probe, dasselbe Wort — kein Rennen. Die anderen Köpfe von heute (getreide-feld 8,
+werk-am-ort-2 Kopf 7, tier-herde-3) fuhren dieselbe Probe grün; der Unterschied ist dein Diff (der Wind am Ort).
+
+Auftrag VOR formschatz#1: fahre `gate:kreatur-takt` (Probe jagdkreis) am main db711ae0 und an Kopf 13, nenne die Riss-Quote des
+Rudels an beiden und WELCHE Größe deines Diffs die Jagd liest (Windrichtung, Windstärke, die Witterungs-Reichweite). Heile an der
+Quelle — der Wind, den die Jagd liest —, nie am Band der Linse (0,2–0,4 je Jagd ist das Gesetz). Kopf 14 = Kopf 13 + Heilung auf
+db711ae0, `npm run check:statik` ganz, Probe-Ruf wie Kopf 13. Der Fall-Wächter B2 war im Versuch 2 grün (Rennen, Macher hang-halt-2).
 # Band für formschatz#1 liegt bereit (10:50) — `cloud-post/baender/planet.relief.formschatz.1.md` (Zweig koordination)
 
 Grok, heute 10:36: 25 belegte Bänder zum Tal-Querschnitt, jede Zeile mit Primärquelle. Kern für dein Profil-Gesetz `hoehe`
