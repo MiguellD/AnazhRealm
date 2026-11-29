@@ -1,7 +1,7 @@
 {
  "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
  "geraet": "gtx",
- "zeit": "2026-11-28T23:48:04.394Z",
+ "zeit": "2026-11-29T00:07:03.635Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -12085,6 +12085,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.planet.geologie.inneres#1",
+   "modus": "session"
+  },
+  "karte2.erleben.sinn.legenden#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {\"genesis\":1,\"ritual\":2,\"architecture\":1,\"creatures\":1,\"growth\":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 6)",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "ROT: S1 · ROT Umfang nicht erzeugbar: das Tagebuch der Sitzung trägt 6 Zeilen (Deckel 200, {\"genesis\":1,\"ritual\":2,\"architecture\":1,\"creatures\":1,\"growth\":1}), 0 davon mit Ort — 200 Zeilen verlangt (verlangt 200 Zeilen des Tagebuchs der Welt, die Welt erzeugte 6)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k6416aad5f212",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k1ca930620453",
+   "s": 0.2,
+   "fremd": {
+    "s": 2.2,
+    "takte": 1,
+    "fremdS": 1.02,
+    "kerne": 0.461,
+    "fensterKerne": 0.461,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.48
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.23
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.11
+     ]
+    ],
+    "dienerS": 0.25,
+    "diener": [
+     [
+      "System",
+      0.14
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.08
+     ]
+    ],
+    "geraetS": 0.78,
+    "geraet": [
+     [
+      "svchost.exe",
+      0.34
+     ],
+     [
+      "MsMpEng.exe",
+      0.31
+     ],
+     [
+      "SearchIndexer.exe",
+      0.08
+     ]
+    ],
+    "eigenS": 5.3,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T00:07:03.635Z",
+   "abdruck": "9a2940e39f2a",
+   "port": 7804,
+   "bahn": "sitzung",
    "modus": "session"
   }
  },
