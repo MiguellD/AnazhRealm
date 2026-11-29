@@ -1,5 +1,38 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 07:12 MEZ — ZWISCHENSTAND: Post 05:53 + 06:15 an der Wurzel geschnitten; 5b + 6 gelandet (main 5d732aef), Kopf 13 im Bau darauf
+
+- `wetterWuensche` (05:53): (D) mit fünf Stimmen der Welt je 3 s im Gang (der EINE Schreiber `_setWeather`, Quelle „rule:…“) am
+  main 0318bc05 ROT „am stärksten wetterWuensche 5.8 kB“ (Platte 13,1 kB) — Koordinator-Zeile 5,7 / 12,7 kB nachgestellt; mit dem
+  Schnitt (je Fenster nur der Wunsch, den sein Zug zieht, `_wunschVor`; das Laden faltet ebenso) wetterWuensche 138 B, Platte
+  2,8 kB GRÜN. Die Stimmen fahren jetzt in der Wand selbst. Dabei das eigene Rot „(D) jeder Stand … volle Serialisierung:
+  worldMeta“ geheilt: die Probe las den Stand nach dem Warten auf den Faden (`settlementCells.start` kam dazwischen) — jetzt im
+  selben Takt wie der Ruf: 8/8 gleich.
+- gebirge#1 (06:15) — Lagen-Frage aus der Quelle: die Station trifft die Welt, kein Leser-Fehler. 200 Lagen: Meer 149 (74,5 %, Erde
+  71 %), Land 51: Kollision 5 (9,8 %), Kraton 16, sonst 30; Kollision mit Wand ≥ 40°: 3 (Lage 9 · 54 · 109), Lage 153 und 198 ohne
+  Wand im km². Lage 9: 4 858 Wände, Median 48,2°, 92,6 % verformt (Einfallen ≥ 10°) — das Gesetz faltet, der Stoff zeigt es nicht.
+- Kopfstein statt Bank, die Wurzel: der Fels begann erst bei 55° (`stamm/daten.js:647` rockLo 0,42, voll 73°), die Wand der Zone
+  (38 … 50°) trug das Korn des Gerölls. Loser Schutt hält ≤ 35 … 40° (Statham 1976; DiBiase, Heimsath & Whipple 2012 zählen
+  darüber den Fels). Schnitt: Fels ab 40°, voll ab 50°. Wände mit Fels-Gewicht ≥ ½ (der Detail-Term der Bänke trägt sie): Lage 9 180 → 3 207 von
+  4 858 (mittleres Gewicht 0,051 → 0,672), Lage 109 269 → 685 von 1 051 (0,257 → 0,674).
+- Schwebende Platten, die Wurzel: die Mündung K16 (`gelaende-core.js` HOEHLEN_MUND) hebt an jeder Wand ≥ 50° die Decke auf +8 m,
+  der Wurm läuft 0,7 m unter der Haut, eine Zeile Fels (d +0,1) zwischen Luft. Mit `hub` 0 an Lage 9 keine Insel. Schnitt in
+  `dichteBasis` (der EINE Rechner von Stamm und Faden): die senkrechte Öffnung min(d, max(d(y−1,8), d(y+1,8))). Gezählt
+  (6-verbundener Fels ohne Boden und Rand am Gitter 1,8 m): Lage 9 5 → 0; Heimat am Gipfel-Blick 180 × 180 m 14 → 1 (eine
+  Säule aus zwei Zellen übereinander, keine Platte). Zwei Fehlversuche verworfen: der Schnitt nur in der Haut (5 → 2) und das
+  Heben der Decke (14 → 195: es verschob die dünnen Dächer nur).
+- Die Linse (Insel-Linse, `node scripts/diag-worker-dichte.cjs --inseln --selftest`, in gate:gelaende-realismus, 5 s): je
+  Kiste die 6-verbundenen schwebenden Fels-Komponenten am Gitter 1,8 m, ROT je Platte EINER Zeile beim Ort. Kopf 13 auf 5d732aef
+  „schwebende Platten einer Zeile 0 · dickere schwebende Körper 1 (2 Proben, 2 Zeilen bei -601.2 / 73.8 / -2980.8)“; Selbsttest
+  (der Kern ohne die Öffnung) „ROT beim Namen — … 14“. Die Säule (eine Spalte breit) bleibt offen: eine dreizeilige Öffnung
+  verschob sie nur (−631,8 / 79,2 / −2993,4) — sie ist waagrecht dünn, die Öffnung des Kerns sieht nur die Senkrechte.
+- Kopf 13 auf main 5d732aef: der Squash von Kopf 12 + Zündung + diese Schnitte setzt glatt auf (nur die Satz-Datei stand
+  doppelt — sie bleibt, wie main sie hat). Kern-Wände dort: daten-contract v7 GRÜN · fachwerk-contract EXIT 0. persistence
+  (Korpus) EXIT 0 in 1 756 s am Baum davor. Offen: der Anteil der Wand-Pixel mit lesbarer Bankung an den fünf Posen — kein Bild
+  hier (der GPU-Prozess stürzt unter swiftshader), die Zahl oben ist das Gewicht des Fels-Stoffs je Wand. Wände am Kopf laufen:
+  wasser-leben (F7 liest rockLo) · hoehlen-sicht · settlement (Erdbau liest rockLo) · stand-takt · wetter-wache · mp-sync.
+  Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 06:14 MEZ — ZWISCHENSTAND: der Riss am Gipfel-Blick ist NICHT meiner (K16-Höhlenmund); Pose der Faltung am main; `wetterWuensche` angenommen
 
 - Antwort an 04:53 (Byte-Beweis, Dichte-Feld 314 211 Proben um den Gipfel-Blick): das Dichte-Feld ist an e80f9c5d (vor Kopf 10),
