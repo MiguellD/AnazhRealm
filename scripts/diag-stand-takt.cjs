@@ -1119,6 +1119,10 @@ function sukzessionUrteil(s) {
         ["ERNTE", e.n >= 3 && e.N < e.N0 - 0.04 && e.W < e.W0, e],
         ["RÜCKGABE", n.asche >= 1.2 && n.leichnam >= 1.1, n],
         ["MUTANTE-NÄHRSTOFF", n.mutante.W === n.mutante.W0, n.mutante],
+        // DER KLEE (stoffe#2): 5 Spieljahre nach der Saat trägt die Zelle mehr N (P begrenzt, P ≥ 1), sie wächst schneller, ihre
+        // Halme stehen höher; die Mutante ohne Fixierer liest N und Wuchs des Grunds
+        ["KLEE", n.klee?.N5 > n.klee.N0 && n.klee.P >= 1 && n.klee.W5 > n.klee.W0 && n.klee.h5 > n.klee.h0, n.klee],
+        ["MUTANTE-KLEE", n.klee?.mutante.N === n.klee.N0 && n.klee.mutante.W === n.klee.W0, n.klee?.mutante],
         ["SÄMLING", J.length === 5 && J[0].alter === 0 && waechst && jung.at(-1).alter > jung[0].alter && J[4].alter === 1 && J[4].skala === 1, J],
         ["GESTALT", S.gestalt && S.gestalt[0][0] < S.gestalt[1][0] && S.gestalt[0][1] < S.gestalt[1][1], S.gestalt],
         ["MUTANTE-GESTALT", S.mutante && S.mutante[0][1] === S.mutante[1][1], S.mutante],
@@ -1235,6 +1239,30 @@ async function brandSeite(MESS) {
         pflanzen((q, it) => zelle(it.x, it.z).join(",") === hx + 1 + "," + hz && r._harvestScatterPick(q) && gepflueckt++);
         N.ernte = { n: gepflueckt, N0: r3(N0), W0: r3(W0), N: r3(r._naehrstoffAt(...E)), W: r3(r._wuchsAt(...E)) };
         N.mutante = { W0: r3(W0m), W: r3(fest(() => r._wuchsAt(...E))) };
+        // DER KLEE (stoffe#2): die Zelle nördlich der Ernte trägt die Ansaat von vor 5 Spieljahren (`_kleeSaeen`, die Stunde der Tat
+        // zurückgelegt — die Welt ist eine Funktion der Uhr): N und P (`_bodenStoffeAt`), der Wuchs und die Höhe der Halme ihrer Wiese
+        // (`_nahWieseKachelBueschel`) vorher ↔ nachher; die Mutante (der Klee bindet nicht: das Gesetz ohne Fixierer) lässt N und Wuchs
+        const K2 = xz(hx + 1, hz + 1);
+        const halme = () => {
+            const [KW, x0, z0] = [C.NAH_WIESE.kachel, (hx + 1) * cs, (hz + 1) * cs];
+            let [n, h] = [0, 0];
+            for (let tx = Math.floor(x0 / KW); tx * KW < x0 + cs; tx++)
+                for (let tz = Math.floor(z0 / KW); tz * KW < z0 + cs; tz++)
+                    for (const q of r._nahWieseKachelBueschel(tx, tz) || []) if (q.x >= x0 && q.x < x0 + cs && q.z >= z0 && q.z < z0 + cs) (n++, (h += q.s));
+            return n ? r3(h / n) : 0;
+        };
+        const kv = { S: r._bodenStoffeAt(...K2), W: r._wuchsAt(...K2), h: halme() };
+        const kt = r._kleeSaeen(...K2);
+        kt.h -= 5 * C._spieljahrStunden();
+        r._tatIdx = null;
+        const PC = globalThis.__phytoCore;
+        const [bs, kn] = [PC.bodenStoffe, { S: r._bodenStoffeAt(...K2), W: r._wuchsAt(...K2), h: halme() }];
+        PC.bodenStoffe = (q) => bs(Object.assign({}, q, { klee: -1, erle: 0 }));
+        const km = { N: r3(r._bodenStoffeAt(...K2).N), W: r3(r._wuchsAt(...K2)) };
+        PC.bodenStoffe = bs;
+        L.splice(L.indexOf(kt), 1);
+        r._tatIdx = null;
+        N.klee = { N0: r3(kv.S.N), N5: r3(kn.S.N), P: r3(kn.S.P), W0: r3(kv.W), W5: r3(kn.W), h0: kv.h, h5: kn.h, mutante: km };
         leer();
         // HALT: der Herd windauf des Flusses nächst der Mess-Wiese — längs des Strahls gegen den Wind vom Fluss aus (die Spitze läuft
         // ihn zurück): Wasser, dann nasses Bett, dann ununterbrochen trockenes Bett bis zum Herd (Boden-Feuchte ≤ 0,05, ≥ 2 Zellen
@@ -2495,7 +2523,7 @@ if (SELBSTTEST) {
                 sukzessionUrteil,
                 {
                     asche: { vor: { halme: 40, kraut: 6 }, asche: { voll: 0.8, halmeVoll: 0, krautVoll: 0 }, gras: { halme: 38, kraut: 1 }, busch: { kraut: 6 } },
-                    naehr: { ernte: { n: 5, N0: 1, N: 0.9, W0: 0.8, W: 0.78 }, asche: 1.4, leichnam: 1.2, mutante: { W0: 0.8, W: 0.8 } },
+                    naehr: { ernte: { n: 5, N0: 1, N: 0.9, W0: 0.8, W: 0.78 }, asche: 1.4, leichnam: 1.2, mutante: { W0: 0.8, W: 0.8 }, klee: { N0: 1, N5: 2.463, P: 1.4, W0: 0.75, W5: 0.788, h0: 1.06, h5: 1.48, mutante: { N: 1, W: 0.75 } } },
                     saemling: {
                         stufen: [0, 0.06, 0.18, 0.4, 1].map((v) => ({ alter: v, skala: v })),
                         gestalt: [[4, 600], [8, 2100]],
@@ -2503,7 +2531,7 @@ if (SELBSTTEST) {
                     },
                     wald: { vor: 6, brand: 0, jung: 5, heil: 6 },
                 },
-                [["ASCHE", "asche.asche.halmeVoll", 30], ["GRAS", "asche.gras.kraut", 6], ["BUSCH", "asche.busch.kraut", 1], ["ERNTE", "naehr.ernte.N", 1], ["RÜCKGABE", "naehr.asche", 1], ["MUTANTE-NÄHRSTOFF", "naehr.mutante.W", 0.7], ["SÄMLING", "saemling.stufen.0.alter", 0.5], ["SÄMLING", "saemling.stufen.2.skala", 1], ["GESTALT", "saemling.gestalt.0.0", 8], ["MUTANTE-GESTALT", "saemling.mutante.0.1", 600], ["WALD", "wald.brand", 2]]
+                [["ASCHE", "asche.asche.halmeVoll", 30], ["GRAS", "asche.gras.kraut", 6], ["BUSCH", "asche.busch.kraut", 1], ["ERNTE", "naehr.ernte.N", 1], ["RÜCKGABE", "naehr.asche", 1], ["MUTANTE-NÄHRSTOFF", "naehr.mutante.W", 0.7], ["SÄMLING", "saemling.stufen.0.alter", 0.5], ["SÄMLING", "saemling.stufen.2.skala", 1], ["GESTALT", "saemling.gestalt.0.0", 8], ["MUTANTE-GESTALT", "saemling.mutante.0.1", 600], ["WALD", "wald.brand", 2], ["KLEE", "naehr.klee.N5", 1], ["KLEE", "naehr.klee.h5", 1.06], ["MUTANTE-KLEE", "naehr.klee.mutante.W", 0.788]]
             ),
             // die Narbe-Linse (`--narbe`): der grüne Befund der Mess-Wiese und je Fall sein Täter — die Zahlen der Täter sind die
             // des Stands vor w28-brand-bild (die brennende Zelle trägt 0, das Ende am Kopf, das Licht über der Mitte, kein Abruf)
