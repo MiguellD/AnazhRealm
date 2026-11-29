@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T12:47:28.330Z",
+ "zeit": "2026-11-29T13:12:28.867Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -2690,6 +2690,150 @@
    "ungemessen": true,
    "zeit": "2026-11-29T12:13:17.815Z",
    "abdruck": "624782505670",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.massstab.sprung#1": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,302 (Faden 1,232 · alle Kerne 1,302; vor 86,4/211,2 ms, nach 110,4/286,6 ms, Ruhe 89,6/220,2 ms seit 2026-11-28) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 12,9 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 11,4 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 9,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 54,1 CPU-s · svchost.exe 21,5 CPU-s · SearchIndexer.exe 1,6 CPU-s — unscharf unter Last: frame_p95_ms roh 33,24, entlastet ≥ 16,62 (÷ 2, Karte), Schwelle ≤ 33 — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT ❌ ganz_s — (Soll ≤ 30) · ❌ frame_p95_ms 33,24 (Soll ≤ 33) · ✅ Umfang verlangt 1 km Teleport, die Welt erzeugte 1 — Täter: 1 km: ganz null s (Wanduhr 96.877 s, Loop 30 s), 1595 Bilder · offen {\"foundry\":0,\"chunks\":0,\"wald\":788,\"kart)",
+   "exit": 0,
+   "minuten": 3.55,
+   "grund": "Last: Referenz f 1,302 (Faden 1,232 · alle Kerne 1,302; vor 86,4/211,2 ms, nach 110,4/286,6 ms, Ruhe 89,6/220,2 ms seit 2026-11-28) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 12,9 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 11,4 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 9,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 54,1 CPU-s · svchost.exe 21,5 CPU-s · SearchIndexer.exe 1,6 CPU-s — unscharf unter Last: frame_p95_ms roh 33,24, entlastet ≥ 16,62 (÷ 2, Karte), Schwelle ≤ 33 — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT ❌ ganz_s — (Soll ≤ 30) · ❌ frame_p95_ms 33,24 (Soll ≤ 33) · ✅ Umfang verlangt 1 km Teleport, die Welt erzeugte 1 — Täter: 1 km: ganz null s (Wanduhr 96.877 s, Loop 30 s), 1595 Bilder · offen {\"foundry\":0,\"chunks\":0,\"wald\":788,\"kart) · keine Wiederholung: die Probe mutiert die Welt",
+   "mass": [
+    {
+     "wort": "frame_p95_ms",
+     "wert": 33.24,
+     "soll": 33
+    }
+   ],
+   "gpu": "nvidia/pascal",
+   "konsum": "k1fd652ef9997",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 212.1,
+   "fremd": {
+    "s": 221,
+    "takte": 102,
+    "fremdS": 61.13,
+    "kerne": 0.277,
+    "fensterKerne": 0.523,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      12.92
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      11.39
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      9.11
+     ]
+    ],
+    "dienerS": 77.17,
+    "diener": [
+     [
+      "dwm.exe",
+      44.7
+     ],
+     [
+      "System",
+      21.31
+     ]
+    ],
+    "geraetS": 79.33,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      54.08
+     ],
+     [
+      "svchost.exe",
+      21.52
+     ],
+     [
+      "SearchIndexer.exe",
+      1.61
+     ]
+    ],
+    "eigenS": 523.95,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.294,
+     "nach": 0.337,
+     "station": 1.052
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 86.4,
+     "alle": 211.2,
+     "cpuEin": 77,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.23,
+      "s": 4,
+      "soll": 3,
+      "reihe": [
+       4.76,
+       3.56,
+       3.02,
+       2.86,
+       3.13,
+       0.71
+      ]
+     },
+     "spanne": [
+      1795957952881,
+      1795957953293
+     ]
+    },
+    "nach": {
+     "ein": 110.4,
+     "alle": 286.6,
+     "cpuEin": 108,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.42,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       3.51,
+       3.27,
+       2.85,
+       2.78,
+       2.57,
+       1.91
+      ]
+     },
+     "spanne": [
+      1795958166132,
+      1795958166665
+     ]
+    },
+    "ruhe": {
+     "ein": 89.6,
+     "alle": 220.2,
+     "n": 1190,
+     "von": "2026-11-28"
+    },
+    "f": 1.302,
+    "fEin": 1.232,
+    "fAlle": 1.302,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-29T13:12:28.867Z",
+   "abdruck": "7f54477500db",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
