@@ -20,7 +20,7 @@ Die frühere Sitzung endete 06:13 (Kopf 2 cd45cb87 im main). Diese Sitzung träg
        Klasse 2 Stellen (Krone, BLIND je Klick) → `kopfAm(x, z)`, der Hang schreibt in jedem Lauf mit (gepflanzter Edit).
    Grok Z2 (Vorfeuchte): Mitte ↔ Ort bei ±2 km ΔFS ≤ 0,012 (Schwelle 0,05), „fest“ kippt nicht (FS ≥ 1,15) — kein Schnitt;
    der Pfad am Ort kostet 4,1 ms je neuer Zelle. Grok 1 (Akt „hang“ einseitig, (f) leben) — nicht geprüft, nicht dieses Glied.
-2. OOM an karte2.leben.kopplung.leben-formt-planet#2 — offen
+2. OOM an karte2.leben.kopplung.leben-formt-planet#2 — IN ARBEIT (11:40 UTC). Replika der Station (die Seiten-Funktionen wörtlich aus pm k2-zusammenspiel.js, S2–S7) am main 0cff336f, Null-Renderer: rutschungM3 323,209 m³ (= Richter, die Replika ist treu); Heap 61,5 → 90,3 MB (1,47 × — über dem Vor-Richter 1,15 ×), der Zuwachs +25,4 MB sitzt in S2 (17 Hang-Orte × Sturm 12 h, 228 Edits); S3/S4/S5–7 zusammen +3,4 MB. Läuft: dieselbe Replika am WebGL-Renderer (renderer.info.memory je Ort) — der Halter beim Namen folgt.
 3. karte2.planet.geologie.platten#1 — offen, nach 1
 
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
