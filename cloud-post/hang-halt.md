@@ -1,18 +1,21 @@
 # Stand-Blatt der Bahn hang-halt (Cloud, neue Sitzung ab 29.11. 09:14) — ZWISCHENSTAND
 
-Die frühere Sitzung endete 06:13 (Kopf 2 cd45cb87 im main). Diese Sitzung trägt die Bahn weiter; main = ff45017 (mp-tuer gelandet).
+Die frühere Sitzung endete 06:13 (Kopf 2 cd45cb87 im main). Diese Sitzung trägt die Bahn weiter; Kopf 3 entsteht auf main db711ae0.
 
-## Aufträge (Briefkasten 08:52 · 09:14 · 09:38)
-1. EINE Wurzel für zwei rote Glieder beim Neuladen: Mehrspieler-Wand (e) „Reload … boden VERSCHIEDEN“ (scripts/diag-mp-sync.cjs ≈ 182)
-   und Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits, 0 Löcher“ (scripts/diag-fall-waechter.cjs). — IN ARBEIT: Quelle lesen.
-2. OOM an karte2.leben.kopplung.leben-formt-planet#2 (Halter messen). — offen
-3. karte2.planet.geologie.platten#1 (Lücken-Sprosse). — offen, nach 1
-
-## Gemessen (main ff45017, Cloud, Null-Renderer)
-- Fall-Wächter: GRÜN 1 von 1 (B2 Brücke Ego RELOAD hält) — das Rennen trifft nicht jeden Lauf.
-- Mehrspieler-Wand (e) Reload: ROT 1 von 1 — „edits gleich · bauten gleich · boden VERSCHIEDEN · zug gleich“.
-  Täter-Zahl: 8 von 86 Edit-Punkten verschieden, alle 8 sind Gräben EINER Rutschung (3×3-Gitter um −92/172, Heimat-Region,
-  Hydro-Kacheln gleich 5 ↔ 5). B liegt dort bis 2,93 m tiefer (A 64,09 ↔ B 61,17 m an −89/169). Der Grund unter denselben Edits
-  ist verschieden → die Basis (Erdbau eines Orts?) — Messung 2 läuft (Basis-Dichte, Makro-Höhe, Erdbau-Schlüssel je Seite).
+## Aufträge (Briefkasten 08:52 · 09:14 · 09:38 · 10:16)
+1. Zwei rote Glieder beim Neuladen — IN ARBEIT, Wurzeln gefunden, Schnitt im Arbeitsbaum, Abnahme läuft:
+   (a) Mehrspieler-Wand (e) „boden VERSCHIEDEN“ — Wurzel `genesisPlan` (voxel-worker.js) plant den Genesis-Ort auf der Lage des
+       Fadens (eigener Erdbau, Edits, Stau) statt auf der Lage der Geburt: jeder Neu-Plan zieht den Ort um (main: 4b9e99ac →
+       5a4f6978 → 3a02b730, 3 von 3 Läufen der Sonde, 1 von 1 der Linse; Kopf: 4b9e99ac stabil). Das Neuladen lässt den Erdbau
+       des Orts fallen und legt einen anderen — der Grund unter einer Rutschung im Kreis ändert sich (B bis 2,93 m tiefer).
+       Linse: gate:ankunft L0 „der Ort der Geburt“ (Selbsttest 5 Brüche ✅; am main ROT).
+   (b) Fall-Wächter „(B2 Brücke Ego) RELOAD: 20 Edits“ — KEINE Reload-Wurzel: der CI-Befund (Job 141271839059) zeigt die Krone
+       vor wie nach dem Akt bei 160,34 m (sonst +3,5 m) — die Probe las `voxelEdits.at(-1)` (den jüngsten Edit der WELT) als Kopf
+       ihres Turms; ein Hang (`_hangRutscht`) im Warten auf den Fern-Ring stellte seinen Edit davor, die Krone fiel auf die Rutschung.
+       Klasse 2 Stellen (Krone, BLIND je Klick) → `kopfAm(x, z)`, der Hang schreibt in jedem Lauf mit (gepflanzter Edit).
+   Grok Z2 (Vorfeuchte): Mitte ↔ Ort bei ±2 km ΔFS ≤ 0,012 (Schwelle 0,05), „fest“ kippt nicht (FS ≥ 1,15) — kein Schnitt;
+   der Pfad am Ort kostet 4,1 ms je neuer Zelle. Grok 1 (Akt „hang“ einseitig, (f) leben) — nicht geprüft, nicht dieses Glied.
+2. OOM an karte2.leben.kopplung.leben-formt-planet#2 — offen
+3. karte2.planet.geologie.platten#1 — offen, nach 1
 
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
