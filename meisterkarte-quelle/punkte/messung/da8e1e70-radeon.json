@@ -1,7 +1,7 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "radeon",
- "zeit": "2026-11-29T22:36:30.154Z",
+ "zeit": "2026-11-29T22:57:20.116Z",
  "host": "MiguellD",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -774,6 +774,269 @@
    "abdruck": "402ca39405d6",
    "port": 7804,
    "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.ereignis#2": {
+   "gruen": false,
+   "zahl": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 34 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 34 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 123572",
+   "s": 395.8,
+   "fremd": {
+    "s": 400.3,
+    "takte": 115,
+    "fremdS": 540.5,
+    "kerne": 1.35,
+    "fensterKerne": 3.338,
+    "namen": [
+     [
+      "node scripts/diag-phyto-tree.cjs",
+      55.14
+     ],
+     [
+      "node scripts/diag-kreatur-leben.cjs",
+      34.8
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      32.23
+     ]
+    ],
+    "dienerS": 316.48,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      234.02
+     ],
+     [
+      "System",
+      49.84
+     ]
+    ],
+    "geraetS": 249.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      121.45
+     ],
+     [
+      "svchost.exe",
+      88.94
+     ],
+     [
+      "SearchIndexer.exe",
+      29.92
+     ]
+    ],
+    "eigenS": 670.09,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T22:57:20.116Z",
+   "abdruck": "91d325ab0f2c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.gewalt#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 123572",
+   "s": 395.8,
+   "fremd": {
+    "s": 400.3,
+    "takte": 115,
+    "fremdS": 540.5,
+    "kerne": 1.35,
+    "fensterKerne": 3.338,
+    "namen": [
+     [
+      "node scripts/diag-phyto-tree.cjs",
+      55.14
+     ],
+     [
+      "node scripts/diag-kreatur-leben.cjs",
+      34.8
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      32.23
+     ]
+    ],
+    "dienerS": 316.48,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      234.02
+     ],
+     [
+      "System",
+      49.84
+     ]
+    ],
+    "geraetS": 249.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      121.45
+     ],
+     [
+      "svchost.exe",
+      88.94
+     ],
+     [
+      "SearchIndexer.exe",
+      29.92
+     ]
+    ],
+    "eigenS": 670.09,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T22:57:20.116Z",
+   "abdruck": "03f31b2bbc4d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.kohaerenz#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor` · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor`",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 123572",
+   "s": 395.8,
+   "fremd": {
+    "s": 400.3,
+    "takte": 115,
+    "fremdS": 540.5,
+    "kerne": 1.35,
+    "fensterKerne": 3.338,
+    "namen": [
+     [
+      "node scripts/diag-phyto-tree.cjs",
+      55.14
+     ],
+     [
+      "node scripts/diag-kreatur-leben.cjs",
+      34.8
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      32.23
+     ]
+    ],
+    "dienerS": 316.48,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      234.02
+     ],
+     [
+      "System",
+      49.84
+     ]
+    ],
+    "geraetS": 249.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      121.45
+     ],
+     [
+      "svchost.exe",
+      88.94
+     ],
+     [
+      "SearchIndexer.exe",
+      29.92
+     ]
+    ],
+    "eigenS": 670.09,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T22:57:20.116Z",
+   "abdruck": "d7937693d96f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.terraform#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 123572",
+   "s": 395.8,
+   "fremd": {
+    "s": 400.3,
+    "takte": 115,
+    "fremdS": 540.5,
+    "kerne": 1.35,
+    "fensterKerne": 3.338,
+    "namen": [
+     [
+      "node scripts/diag-phyto-tree.cjs",
+      55.14
+     ],
+     [
+      "node scripts/diag-kreatur-leben.cjs",
+      34.8
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      32.23
+     ]
+    ],
+    "dienerS": 316.48,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      234.02
+     ],
+     [
+      "System",
+      49.84
+     ]
+    ],
+    "geraetS": 249.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      121.45
+     ],
+     [
+      "svchost.exe",
+      88.94
+     ],
+     [
+      "SearchIndexer.exe",
+      29.92
+     ]
+    ],
+    "eigenS": 670.09,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T22:57:20.116Z",
+   "abdruck": "73e0dee56188",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session"
   }
  },
@@ -1863,69 +2126,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.same.kopplung.ereignis#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-29T22:36:30.034Z",
-   "abdruck": "91d325ab0f2c",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "122328@mx2ex0sk"
-  },
-  "karte2.same.kopplung.gewalt#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-29T22:36:30.034Z",
-   "abdruck": "03f31b2bbc4d",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.same.kopplung.ereignis#2",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "122328@mx2ex0sk"
-  },
-  "karte2.same.kopplung.kohaerenz#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-29T22:36:30.034Z",
-   "abdruck": "d7937693d96f",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.same.kopplung.ereignis#2",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "122328@mx2ex0sk"
-  },
-  "karte2.same.kopplung.terraform#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-29T22:36:30.034Z",
-   "abdruck": "73e0dee56188",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.same.kopplung.ereignis#2",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "122328@mx2ex0sk"
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
