@@ -674,21 +674,22 @@ hauptLauf(async () => {
         );
         const nachTuer = await bericht(pageA);
         const rejoinS = nachTuer.connected && rejoinMs <= REJOIN_DECKEL_S * 1000 ? rejoinMs / 1000 : null;
-        check(
-            `(b) Tür: der nackte Aufruf heilt nach dem Server-Ausfall (sein erster Aufbau fiel; Rejoin ≤ ${REJOIN_DECKEL_S} s)`,
-            rejoinS !== null,
+        const tuerName = `(b) Tür: der nackte Aufruf heilt nach dem Server-Ausfall (sein erster Aufbau fiel; Rejoin ≤ ${REJOIN_DECKEL_S} s)`;
+        const tuerDetail =
             rejoinS !== null
                 ? `Rejoin ${rejoinS.toFixed(1)} s nach Server-Start, Absicht ${vorTuer}→${nachTuer.enabled}`
-                : `kein Rejoin (enabled=${nachTuer.enabled}) — Täter: ${nachTuer.getauscht ? "der Zustand wurde getauscht (`_weltAmOrt`: state samt p2p neu) · " : ""}die Absicht ${nachTuer.absicht.join(" · ") || "ohne Schreiber nach der Tür"}`
-        );
+                : `kein Rejoin (enabled=${nachTuer.enabled}) — Täter: ${nachTuer.getauscht ? "der Zustand wurde getauscht (`_weltAmOrt`: state samt p2p neu) · " : ""}die Absicht ${nachTuer.absicht.join(" · ") || "ohne Schreiber nach der Tür"}`;
+        // im Selbsttest ist das ROT der alten Tür das Soll: es steht IN der SELBSTTEST-Zeile, nie als eigene Urteils-Zeile (der EINE
+        // Leser der Probe, scripts/lib/urteil-zeile.cjs, liest jede gedruckte ROT-Zeile als Urteil — GPU-Probe Job 141262472075)
+        if (!SELBSTTEST) check(tuerName, rejoinS !== null, tuerDetail);
         if (SELBSTTEST) {
             await browser.close();
             // die Linse nennt den Schreiber: die alte Tür fällt die Absicht im Rufer der Tür
             const rot = rejoinS === null && nachTuer.absicht.some((z) => z.startsWith("aus"));
             console.log(
                 rot
-                    ? `SELBSTTEST OK: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT, beim Namen: ${nachTuer.absicht.join(" · ")}`
-                    : "SELBSTTEST ROT: die alte Tür blieb grün oder ohne Schreiber — die Probe sieht die Tür nicht"
+                    ? `  OK   (b) Selbsttest: die alte Tür (initP2PSync ohne Absicht) macht (b) ROT, beim Namen: ${nachTuer.absicht.join(" · ")} — die Zeile der Linse: ${tuerDetail}`
+                    : `SELBSTTEST ROT: die alte Tür blieb grün oder ohne Schreiber — die Probe sieht die Tür nicht (${tuerDetail})`
             );
             process.exit(rot ? 0 : 1);
         }
