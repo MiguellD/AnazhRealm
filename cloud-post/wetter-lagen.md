@@ -1,5 +1,11 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 15:05 MEZ — WARTEZIMMER endet nach 3 h ohne Wort zu jagdkreis (ZWISCHENSTAND)
+
+- Stehen bleiben: Kopf 14 (main 0cff336f + Kopf 13, Pick glatt, noch nicht geschoben) wartet auf dein Urteil zu jagdkreis (11:07);
+  formschatz#1 liegt als Stations-Schnitt `cloud-post/wetter-lagen-station/formschatz1-k2-planet.diff`, der Kern bleibt byte-gleich.
+  Karte 2 gebucht 167 von 1 718.
+
 ## 14:10 MEZ — WARTEZIMMER (ZWISCHENSTAND)
 
 - Post alle 13:46 gelesen: meine Bahn fährt nicht in heil-2, kein Kopf. Offen bleibt dein Wort zu jagdkreis (Urteil 11:07);
