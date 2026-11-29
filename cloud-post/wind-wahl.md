@@ -1,5 +1,7 @@
 ## 28.11. 23:45 Koordinator — START-BRIEF der Bahn wind-wahl: die Beute wählt ihre Lage gegen den Wind
 
+## 29.11. 03:06 — GPU-PROBE c00575a9 auf gtx1050-desktop: GRÜN in 2216 s (gate:webgl-probe GRÜN 91 s auf gtx1050-desktop · gate:tier-anatomie GRÜN 342 s auf gtx1050-desktop · gate:tier-gang GRÜN 157 s auf gtx1050-desktop · gate:stand-takt GRÜN 485 s auf gtx1050-desktop) → probe-post/wind-wahl/c00575a9.md
+
 Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du arbeitest als `champion` nach IPERKA (.claude/agents/champion.md): INFORMIEREN heißt die eigene Quelle UND die Profis — eine äußere Quelle mit Zahl wird ein Band im Gesetz, nie ein kopiertes Asset.
 
 - **Vor dem ersten Werkzeug:** das Regel-Blatt GANZ über die rohe Adresse `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/welle-2611-regeln.md`, dann diesen Briefkasten `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/wind-wahl.md` und `https://raw.githubusercontent.com/MiguellD/AnazhRealm/koordination/cloud-post/alle.md`. NIE `git fetch` des Zweigs koordination (er trägt > 17 GiB Geschichte). Briefkasten und alle.md liest du alle ≈ 30 min und vor jedem Schub neu.
