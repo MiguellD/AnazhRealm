@@ -123,6 +123,8 @@ Die lokalen Rötungen licht S0 und tag „3601 Takte“ sind an der GPU grün: d
 | gate:stand-takt DRUCK-SOLL Staub (Soll ≤ 4 507) | 8 666 Einheiten, `_bodenFlaeche` 6 144 Rufe an 384 Ballen | 4 058, GRÜN | `_bodenSichtAt` (stamm/gelaende-boden.js): je Ecke EIN Gang über die Karten, `_bodenFlaeche` legt die Fläche jeder Karte in `E4[q][Ecke]` — vier Rufe je Zelle wie vor Kopf 2, derselbe Leser |
 | gate:wasser-leben G LEER (CI voll 14/18 am Kopf 2, Job 140851393174: eigenes Rot, keine Frist) | Graben 1 m: 0 Büschel neben dem Hieb (main 3) | 3 · Graben 3 m 81; die ganze Wand lokal nur K10 LEER, am main e80f9c5d in derselben Werkbank gleich rot | scripts/lib/wasser-linse.cjs `wasserGraben`: die Nah-Wiese wählt ihre Kacheln im Fächer des Blicks, die Probe erbte die Gier der Ankunft (Kopf 2: der Blick auf die Landmarke) — der Spieler blickt jetzt ins Land, wo die Wiese wächst (zum Wasser 0, stromauf 0, stromab 3, ins Land 3 · 81); jede Kachel trug an Kopf und main dieselben Büschel |
 
+| gate:koerper-stand K6 Rand-Streifen an der Ankunft 184,-34 (streaming-abhängig) | Kopf-2-Ausschluss: 5 von 792 in ~7 von 10 Läufen (224/43,75–44,05, 57 cm) | offen — reines Maximum 6 von 792 in 4 von 6 (216/43,35–44,05, 0,47 m); Eigner hält 1–3 in 4 von 6 | die Karten sind an jeder Ecke = ihr Netz; die Netze klaffen im Eck-Quadrat [216, 216,9] × [43,2, 44,1] zwischen (4,0) L0 und (4,1) L1 — die Wurzel ist der Netz-Saum (gelaende-core `bodenMorph`), kein Leser heilt sie |
+
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
 Gegen punkte-maschine 43919e90, 7 Dateien, 239 + / 29 −; verträgt sich mit dem wegfindung-Kandidaten (beide glatt, node --check grün).
