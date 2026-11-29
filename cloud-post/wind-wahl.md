@@ -3,12 +3,14 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
-## Kopf 2 (wind-wahl 2, auf main 5d732aef) — 06:21 UTC, in Arbeit
+## Kopf 2 (wind-wahl 2, auf main 2cfbe72f) — 06:52 UTC, Linse läuft
 - WARUM die Kitze starben (Probe `windwahl`, Riss je Jagd geloggt: Lage des Rudels gegen windab, Flucht-Beginn, Hetz-Beginn): an der stehenden Uhr 12 Risse mit Wind-Wahl — 8 an Orten unter 1,6 m/s (Wind-Wahl aus, Rudel aus dem Lee, gemerkt erst beim Hetzen auf 5,8 m), 4 aus Luv und Seite (cos ≤ 0,17, gemerkt auf 3–7 m).
 - DER BRUCH: die Jagd der Probe rief nur `updateCreatures`, die Sim-Uhr `_simZeit` stand auf 100 s. Jede Spur trug τ = 0 — die Nase der Beute (die Spur des Jägers, `_scentSpur`) roch NIE; der Wolf riecht die Beute über die Fahne ohne Laufzeit. Das Kitz, das gegen den Wind äst, lief taub in das Rudel im Luv. Dazu erbte der Lauf ohne Wind-Wahl die Uhr des Laufs mit ihr (ein anderer Wind an derselben Jagd: u 1,31 ↔ 2,44).
 - Geschnitten (Probe, kein Gesetz): die Sim-Uhr läuft mit jedem Takt, jede Jagd i beginnt an T0 + i·200 s in beiden Läufen; T0 ist die Saat (`--saat n`). Neue Linse: Täter `windwahl-uhr` (die Uhr steht) — rot beim Namen „die Nase der Beute steht im Gegenlauf: mit Wind-Wahl 0, ohne 0“; Ratsche Faktor ≥ 1,5 (der Richter der Sprosse).
-- Gemessen (das Gesetz von main unverändert, windWahlFuehlMS 1,6): Saat 0 42/48 ↔ 23/48 = 1,83 · Saat 1 1,75; Nase der Beute 258 ↔ 945 Witterungen. Die Fahne als einziges Kriterium (Schwelle 0) gab 1,65 / 1,79 — kein Gewinn über die Streuung, das Gesetz bleibt.
-- Offen: die Station `JAGD_AN` (pm 9f28e78e) trägt dieselbe stehende Uhr — Kandidat folgt unter `cloud-post/wind-wahl-station/`.
+- Gemessen (das Gesetz von main unverändert, windWahlFuehlMS 1,6): Saat 0 42/48 ↔ 23/48 = 1,83 · Saat 1 1,75 · Saat 2 2,16 · Saat 3 1,63 (Streuung 1,63–2,16); Nase der Beute 258 ↔ 945 Witterungen an Saat 0 (an Saat 3 mit Wind-Wahl 0: das Auge windab hat den Jäger, ehe die Nase gefragt wird). Die Fahne als einziges Kriterium (Schwelle 0) gab 1,65 / 1,79 — kein Gewinn über die Streuung, das Gesetz bleibt, kein Golden bewegt.
+- Selbsttest windwahl: Täter 2 von 2 rot beim Namen (windwahl-aus, windwahl-uhr: „mit Wind-Wahl 0, ohne 0“), 103 s.
+- Auf main 2cfbe72f: check:statik ganz grün (562 s), format · lint · fachwerk-contract · diag-daten-contract grün; Linse --selftest Teil 1–3 läuft.
+- Station: Kandidat 2 unter `cloud-post/wind-wahl-station/` (gegen pm 0cb8b261, +10 Zeilen in `JAGD_AN`: die Uhr der Jagd); `punkte.cjs liste` Basis = Kandidat 1976 · 420 · fehlt 15 · Fehler 2 (nur gelaende.K2#1/#2 HAKEN).
 
 ## Täter-Zahl (main e80f9c5d, headless, Probe `windwahl` der Kreatur-Linse — Nachbau der Station)
 - `_windAt` im Kreatur-Takt der allein stehenden Beute: 0 Rufe in 15 × 300 Schritten an 5 Orten; gedreht 0 m, Rauschen 0 m.
@@ -40,4 +42,4 @@ Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am
 
 Weitermachen: `node scripts/diag-kreatur-takt.cjs --proben windwahl`
 
-Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
+Karte 2 gebucht 165 von 1 718 · Status ZWISCHENSTAND

@@ -1,51 +1,27 @@
-Kandidat der Station karte2.erleben.kopplung.wahrnehmung#2 (Cloud-Bahn wind-wahl) — ZWISCHENSTAND
-Basis: punkte-maschine 39ca3418 (Koordinator 29.11. 04:47), meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js (S2 ≈ Z. 5405–5545).
-Diff: k2-zusammenspiel.diff in diesem Verzeichnis. Nie auf punkte-maschine geschoben.
+Kandidat 2 der Station karte2.erleben.kopplung.wahrnehmung#2 (Cloud-Bahn wind-wahl) — ZWISCHENSTAND
+Basis: punkte-maschine 0cb8b261 (trägt Kandidat 1 seit 9f28e78e), meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js, JAGD_AN.
+Diff: k2-zusammenspiel.diff in diesem Verzeichnis (+10 Zeilen, nur JAGD_AN). Nie auf punkte-maschine geschoben.
 
 WARUM
-Der Richter der Sprosse heißt „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב, das Soll ist K.soll(..., { key: "ueberlebenFaktor" }).
-Die Station füllt roh[2].werte aber NIE mit ueberlebenFaktor; sie misst nur die Lage (lageWindM, die rote Zeile). Damit kann
-die Sprosse auf keinem Kopf grün werden, auch wenn die Welt den Richter trägt — die Station misst den Richter nicht.
+JAGD_AN rief je Schritt nur _kreaturStossSchritt · _leibKontakte · updateCreatures — die Sim-Uhr s._simZeit stand. An ihr altert
+die Spur jedes Leibs (_duftSpurSchreiben je SCENT.spurTaktS), und die Nase der Beute riecht den Jäger nur über seine Spur
+(_creatureWarinessEigen → _scentAt → _scentSpur: ein Punkt trägt erst, wenn seine Front da ist, r ≤ v·τ). An der stehenden Uhr
+ist τ = 0: die Beute roch den Jäger NIE, das Kitz, das gegen den Wind äst, lief taub in das Rudel im Luv. Der Wolf riecht die Beute
+über die Fahne ohne Laufzeit — die Station maß einen Gegenlauf, in dem nur eine Seite eine Nase hatte. Im Spiel stellt der Schritt
+der Welt die Uhr je Takt (stamm/koerper-bewegung.js `_simZeit = currentTime`).
 
-WAS DER KANDIDAT TUT (additiv, an S2)
-- JAGD_AN über den Fächer (stationen/faecher.js): die Jagden der Station #1 (g2.js witterungJagd — vier Wölfe um ein Kitz,
-  verbunden, der Spieler 150 m fern, ≤ 5 400 Schritte = 90 s Kreatur-Takt) an 16 Orten um den Spieler × zwei Läufe:
-  „mit“ (das Gesetz, tetrapoda VERHALTEN.furcht.windWahl) und „ohne“ (derselbe EINE Regler 0 im Memo des Verhaltens-Gesetzes,
-  wie scentRangeM 0 den Gegenlauf der Witterung in g2.js trägt). Kein Flag, kein Zwilling.
-- Das Kitz rastet zuerst allein 1,5 × furcht.windWahlLageS (es wählt seine Lage — oder steht windblind); dann steht das Rudel
-  im Anlauf, 0,9 × jagd.scentRangeM um es: in seiner Witterung, vor der Pirsch. Im Hetz-Ring (25 m, jagd.hetzM 6 m) entscheidet
-  der Sprint, nie die Lage — dort maß der Nachbau 11/16 ↔ 10/16.
-- Beide Teile (lage KITZ_AN und jagd JAGD_AN) im Wind eines bewölkten Tags (das Wort des Spielers „cloudy“, ohne Übergang, im
-  finally zurück). Grund mit Zahl: an der Mess-Wiese trägt der sonnige Tag in Nasen-Höhe (1 m) 0,24–1,16 m/s, der bewölkte
-  1,48–5,24 m/s; die Beute wählt erst im fühlbaren Wind (furcht.windWahlFuehlMS 1,6 m/s, Beaufort 2 „leichte Brise“: Wind im
-  Gesicht fühlbar; Stufe 1 „leiser Zug“ 0,3–1,5 m/s zeigt die Richtung nur im Rauch). Im sonnigen Tag der Sitzung misst der
-  Lage-Teil am Kopf darum 0 m — die Beute ist dort bit-gleich zu main.
-- ueberlebenFaktor = lebenMit / lebenOhne, nur wenn beide Läufe ≥ 16 gleiche Jagden zählen, windWahl im Gegenlauf 0 und im Lauf > 0.
-- Zeuge zusätzlich: jagden ≥ 16, risseOhne ≥ 2 (ein Gegenlauf ohne Risse hat keine Zähne). Zwei neue Attrappen (ohne Jagd;
-  ohne Risse im Gegenlauf) stehen ROT, das Grün-Beispiel trägt die neuen Felder.
-- Auf main e80f9c5d (ohne Regler) meldet JAGD_AN „fehlt: kein Regler furcht.windWahl und keine Rast windWahlLageS im
-  Verhaltens-Gesetz“ — der Täter beim Namen.
+WAS DER KANDIDAT TUT
+- Jede Jagd beginnt an derselben Uhr 100 s + Ort × 200 s, mit wie ohne Wind-Wahl (derselbe Wind, dieselben Böen, nur der Regler
+  anders); die Uhr rückt mit jedem Schritt um dt, in Rast und Jagd; das finally stellt die Uhr der Sitzung zurück.
+- Kein Flag, kein Zwilling, kein neues Feld; Zeuge, Soll und Attrappen bleiben.
 
-GEMESSEN (Nachbau in der Kreatur-Linse, Probe windwahl, scripts/lib/kreatur-proben.cjs, headless Null-Renderer, bewölkt)
-- main e80f9c5d: lage 0 Wind-Rufe, gedreht 0 m; die Beute liest keinen Wind (Faktor 1,0).
-- wind-wahl auf main 6a96e908: lage 30 Wind-Rufe, gedreht 0,755 m (Rauschen 0) — grün; Gegenlauf 48 Jagden: 37/48 ↔ 27/48
-  überleben, 11 ↔ 21 Risse (−48 %), Faktor 1,37 — ROT (Soll ≥ 1,5). Auf e80f9c5d derselbe Kopf 1,24 (36/48 ↔ 29/48); an 16
-  Jagden streut der Faktor 1,1–1,4 (der Kandidat fährt 16, die Wand der Leiter ≤ 60 s).
+GEMESSEN (derselbe Gegenlauf in der Kreatur-Linse, Probe windwahl, headless, bewölkt, 48 Jagden, das Gesetz von main unverändert)
+- stehende Uhr: Faktor 1,24 (main 0318bc05) · 1,37 (6a96e908); an Saat 0 12 Risse mit Wind-Wahl — 8 an Orten unter 1,6 m/s,
+  4 aus Luv und Seite, gemerkt 3–7 m vor dem Biss.
+- laufende Uhr: Saat 0 42/48 ↔ 23/48 = 1,83 · Saat 1 1,75 · Saat 2 2,16 · Saat 3 1,63 (Streuung 1,63–2,16); die Nase der Beute
+  258 ↔ 945 Witterungen an Saat 0. Der neue Täter windwahl-uhr (die Uhr steht) ist ROT beim Namen.
 
 KOSTEN — die Leiter ≤ 60 s
-32 Adressen × (2 700 Rast + ≤ 5 400 Jagd) Schritte; die Linse maß ≈ 0,75 s je Adresse (96 Adressen ≈ 72 s), 2 × 16 ≈ 24 s.
-Die Leiter wahrnehmung misst S2–S6 in EINEM Lauf: ihr Deckel sek 25 → 60 (die Wand k2-same: eine Leiter ≤ 60 s in warmer Welt),
-JAGD_AN ms 30 000 (KITZ_AN 12 000, S3–S6 ≈ 13 s). Reißt die Frist, bleiben die letzten Orte UNGEMESSEN (gezählt), mit und ohne
-laufen je Ort nacheinander — der Zeuge jagden ≥ 16 nennt dann den Riss beim Namen, nie ein halber Gegenlauf als Zahl.
-
-LISTE (node punkte.cjs liste, Kopf origin/main 0318bc05, dünner Baum meisterkarte-quelle/punkte + src + vision/*.json|*.cjs)
-- Basis 39ca3418: 1 976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 (gelaende.K2#1/#2 window.__zielen, Wand HAKEN) — 26 s.
-- Kandidat: 1 976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 (dieselben) — 28 s. Kein Nachbau des Gesetzes: JAGD_AN ruft den
-  Kreatur-Takt der Welt (updateCreatures), der Gegenlauf ist derselbe Regler 0 im Memo.
-- Anders als die Basis: nur der Eintrag [W] (sek 25 → 60, der Block S2); weil die Perspektive erleben EINE Sitzung fährt, tragen
-  ihre 42 Stationen (emergenz · wahrnehmung#2–6 · bild · klang · geteilter-sinn · ein-ereignis · epoche-ganz) die abgeleitete
-  Sitzung ≤ 333 → 368 s im Abdruck; wahrnehmung#1 (g2) unverändert.
-
-STATION NICHT GEFAHREN: die Station läuft in der Sitzung der Werkbank (punkte.cjs fahreSitzung, PUNKTE_SITZUNG_LOG, Port+20000)
-am Spiel-Baum des Zweigs punkte-maschine — diese Cloud-Bahn trägt die Sitzung nicht und holt den Zweig nicht (Auftrag: Stationen
-einzeln über die rohe Adresse). Der Nachbau (Probe windwahl) ist der Richter, bis der Koordinator den Kandidaten fährt.
+Die Spur trägt jetzt bis SCENT.spurN Punkte statt einem; die Linse maß 80–84 s → 77–91 s je 96 Jagden (an fünf Läufen im Mittel +5 %). Die Leiter (Schätzung
+des Koordinators 55 s) steigt damit um ≈ 2 s. Reißt sie am Gerät die 60 s, fällt zuerst die Arbeit, die niemand liest (der Rest
+einer Jagd, deren Kitz geflohen und deren Rudel außer Witterung ist), nie der Deckel.

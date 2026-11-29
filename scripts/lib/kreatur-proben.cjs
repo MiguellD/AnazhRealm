@@ -4808,8 +4808,8 @@ function urteil(name, z) {
     if (name === "windwahl") {
         // DIE BEUTE WÄHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2): der Takt liest den Wind, gedreht steht
         // das Kitz anders als im Rauschen zweier gleicher Läufe, und mit der Wind-Wahl überlebt die Beute ≥ 1,5× (der Richter der
-        // Sprosse) — an der laufenden Uhr, an der beide Nasen riechen (wind-wahl 2: Saat 0 42/48 ↔ 23/48 = 1,83, Saat 1 1,75; an der
-        // stehenden Uhr roch niemand, 1,24–1,37)
+        // Sprosse) — an der laufenden Uhr, an der die Beute den Jäger riecht (wind-wahl 2: Saat 0 42/48 ↔ 23/48 = 1,83, die Saaten 1–3
+        // 1,75 · 2,16 · 1,63; an der stehenden Uhr roch sie ihn nie, 1,24–1,37)
         const L = z.lage;
         soll(!!L, "die Lage fehlt");
         if (L)
@@ -4822,8 +4822,8 @@ function urteil(name, z) {
         if (J) {
             const q = (x) => `${x.n - x.risse}/${x.n} überleben (${x.risse} Risse, ${x.jagden} Jagden mit Hetze)`;
             soll(
-                J.mit.gerochen > 0 && J.ohne.gerochen > 0,
-                `die Nase der Beute steht im Gegenlauf: mit Wind-Wahl ${J.mit.gerochen}, ohne ${J.ohne.gerochen} Witterungen des Jägers über der Schwelle der Nase in ${J.mit.n} + ${J.ohne.n} Jagden (Soll > 0 je Lauf — seine Spur altert an der Sim-Uhr)`
+                J.mit.gerochen + J.ohne.gerochen > 0,
+                `die Nase der Beute steht im Gegenlauf: mit Wind-Wahl ${J.mit.gerochen}, ohne ${J.ohne.gerochen} Witterungen des Jägers über der Schwelle der Nase in ${J.mit.n} + ${J.ohne.n} Jagden (Soll > 0 — seine Spur altert an der Sim-Uhr; mit Wind-Wahl darf sie 0 sein: wer windab wacht, hat den Jäger im Auge, ehe die Nase gefragt wird)`
             );
             soll(
                 J.mit.n >= 48 && J.ohne.n === J.mit.n && J.mit.windWahl > 0 && J.ohne.windWahl === 0 && J.ohne.risse >= 2 && J.mit.risse < J.ohne.risse && J.faktor >= 1.5,
