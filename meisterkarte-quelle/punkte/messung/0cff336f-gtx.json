@@ -1,7 +1,7 @@
 {
  "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
  "geraet": "gtx",
- "zeit": "2026-11-29T15:55:33.840Z",
+ "zeit": "2026-11-29T16:17:14.970Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1467,6 +1467,70 @@
    "ungemessen": true,
    "zeit": "2026-11-29T15:54:26.561Z",
    "abdruck": "603824216635",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.lenker#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 55.8 von 2500000000000 s in 7980 Takten, 166.7 s Wand (20.9 ms je Takt)",
+   "exit": 0,
+   "minuten": 3.03,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 55.8 von 2500000000000 s in 7980 Takten, 166.7 s Wand (20.9 ms je Takt)",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 181.2,
+   "fremd": {
+    "s": 186.1,
+    "takte": 86,
+    "fremdS": 82.16,
+    "kerne": 0.441,
+    "fensterKerne": 0.761,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      21.8
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      17.2
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      7.8
+     ]
+    ],
+    "dienerS": 43.02,
+    "diener": [
+     [
+      "System",
+      17.86
+     ],
+     [
+      "dwm.exe",
+      15.25
+     ]
+    ],
+    "geraetS": 69.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      44.86
+     ],
+     [
+      "svchost.exe",
+      19.67
+     ],
+     [
+      "SearchIndexer.exe",
+      2.55
+     ]
+    ],
+    "eigenS": 300.91,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T16:17:14.970Z",
+   "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
