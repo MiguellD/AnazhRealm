@@ -146,6 +146,7 @@ die Kopf-2-Spur `jagdSpur` fällt in sie) · spec/stamm/modul-karte.json (Studio
 Kern-Regel 04:24: `node scripts/diag-daten-contract.cjs` GRÜN 1 s · `npm run gate:fachwerk-contract` GRÜN 121 s · check:statik GRÜN 586 s
 (der erste Lauf fiel an der ZITAT-WAND über mein eigenes Zitat `gate:chunk-seam` — heißt `gate:seam`). Die Goldens bewegen sich nicht.
 `zug.sh probe-tag` liegt nicht in diesem Container — der PROBE-TAG steht darum nicht im Kopf; ehrlich benannt.
+Wartezimmer: main 0318bc05 unverändert von 04:11 bis 05:23 (Blick alle ≤ 9 min, Briefkasten und ls-remote).
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
 
