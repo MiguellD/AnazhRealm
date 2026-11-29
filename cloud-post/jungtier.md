@@ -57,4 +57,11 @@
 - Station (headless, derselbe Leser): Region 1 von 10 = 10,0 % an der Wiese — die Herde (Rotwild im Gau) liest sie nicht: 10 von 26
   Kälber. Kandidat mit Begründung unter `cloud-post/jungtier-station/` (zusammen 11 von 36 = 30,6 %).
 
+## 29.11. 16:20 UTC — Wartezimmer: Abgabe da95915d im Bündel heil-4
+
+- GPU-Probe da95915d GRÜN (gtx1050-desktop, 785 s). Berichtigung des Koordinators 17:11 gelesen: `begegnung` (dMin [2, 1.447,
+  1.447, 1.743]) ist kein Rennen, sondern am main 0cff336f je Quelltext-Stand fest geerbt — die Zeile 13:40 unten nennt es noch
+  Rennen. Mein Kopf (Teil 3): dasselbe Glied, dMin [2, 1.447, 1.447, 1.734] — die letzte Stelle liest 1.734 gegen 1.743 der
+  Berichtigung; der Zeuge kind #16036 und die Täter-Sichten wie am main. Kein nächster Kopf dieser Sprosse bereit.
+
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
