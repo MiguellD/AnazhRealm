@@ -87,13 +87,13 @@
    "pixel": 0,
    "max": 0
   },
-  "misch": 790,
+  "misch": 805,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 1415,
-   "wechsel": 686224
+   "ms": 1036,
+   "wechsel": 686220
   },
   "rinde": null,
   "toene": [
@@ -103,11 +103,11 @@
   "klassen": {
    "bodenSatz": {
     "objekte": 1,
-    "pixel": 918279,
+    "pixel": 918271,
     "farbe": [
-     0.04709,
-     0.03038,
-     0.02695
+     0.04702,
+     0.03035,
+     0.02693
     ]
    },
    "fern-ring": {

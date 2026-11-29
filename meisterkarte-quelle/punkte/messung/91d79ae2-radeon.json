@@ -2592,6 +2592,17 @@
    "modus": "session",
    "offen": 1,
    "fahrt": "87368@mx1ti9qe"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#2": {
+   "gruen": false,
+   "zahl": "UNGEMESSEN: Läufer starb (Exit 0xC0000409 STATUS_STACK_BUFFER_OVERRUN, der Fail-Fast — der node-Prozess stürzte ab, Git-bash meldet 127) · Kind 90008 nach 7.2 min · letzte Zeile: SITZUNG karte2.erleben.kopplung.wahrnehmung#2 — die Probe ließ stehen: r._bildZeit (getauscht: () => S.T → der Wert 12.5) · r._wolkenZeit (getauscht: () => S.T → der Wert 12.5) · r._weltaktGehalten (neu: function (op, ctx) { buche({ art: \"v · die laufende Probe",
+   "exit": 3221226505,
+   "minuten": 7.08,
+   "grund": "UNGEMESSEN: Läufer starb (Exit 0xC0000409 STATUS_STACK_BUFFER_OVERRUN, der Fail-Fast — der node-Prozess stürzte ab, Git-bash meldet 127) · Kind 90008 nach 7.2 min · letzte Zeile: SITZUNG karte2.erleben.kopplung.wahrnehmung#2 — die Probe ließ stehen: r._bildZeit (getauscht: () => S.T → der Wert 12.5) · r._wolkenZeit (getauscht: () => S.T → der Wert 12.5) · r._weltaktGehalten (neu: function (op, ctx) { buche({ art: \"v · die laufende Probe",
+   "ungemessen": true,
+   "zeit": "2026-11-29T12:49:33.868Z",
+   "bahn": "tod",
+   "host": "MiguellD"
   }
  },
  "sitzung": {

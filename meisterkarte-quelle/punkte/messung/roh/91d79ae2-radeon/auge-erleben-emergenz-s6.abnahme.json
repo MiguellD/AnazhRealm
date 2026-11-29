@@ -72,28 +72,28 @@
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 108.2 σ 24.8 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Inhalt nahWiese 54.7 % (≥ 15.0 %) h 109° Luma 115",
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 108.2 σ 24.8 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Inhalt nahWiese 36.0 % (≥ 15.0 %) h 106° Luma 121",
  "rot": [],
  "inhalt": {
   "rot": [],
-  "zeile": "Inhalt nahWiese 54.7 % (≥ 15.0 %) h 109° Luma 115"
+  "zeile": "Inhalt nahWiese 36.0 % (≥ 15.0 %) h 106° Luma 121"
  },
  "urteil": "GRÜN",
  "klasse": {
   "ausdruck": "^nahWiese([-_:].*)?$",
   "schwelle": 18,
   "rauschen": {
-   "anteil": 0.717521,
-   "pixel": 1487851,
-   "max": 427
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
   },
-  "misch": 1239668,
+  "misch": 79301,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 3811,
-   "wechsel": 685648
+   "ms": 1527,
+   "wechsel": 610979
   },
   "rinde": null,
   "toene": [
@@ -104,29 +104,29 @@
   "klassen": {
    "nahWiese:L1": {
     "objekte": 2,
-    "pixel": 971821,
+    "pixel": 263090,
     "farbe": [
-     0.1876,
-     0.19518,
-     0.03921
+     0.19001,
+     0.22138,
+     0.02745
     ]
    },
    "nahWiese:L2": {
     "objekte": 2,
-    "pixel": 109522,
+    "pixel": 282290,
     "farbe": [
-     0.09396,
-     0.13107,
-     0.1297
+     0.17092,
+     0.17102,
+     0.01638
     ]
    },
    "nahWiese:Lf": {
     "objekte": 2,
-    "pixel": 52128,
+    "pixel": 202143,
     "farbe": [
-     0.13729,
-     0.15654,
-     0.15505
+     0.26228,
+     0.26388,
+     0.03171
     ]
    }
   },
