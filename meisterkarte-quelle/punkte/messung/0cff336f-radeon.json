@@ -1,7 +1,7 @@
 {
  "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
  "geraet": "radeon",
- "zeit": "2026-11-29T16:27:16.532Z",
+ "zeit": "2026-11-29T17:35:19.334Z",
  "host": "MiguellD",
  "je": {
   "profiband.K4#1": {
@@ -774,6 +774,269 @@
    "abdruck": "4390c21f8e7b",
    "port": 7804,
    "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.ereignis#2": {
+   "gruen": false,
+   "zahl": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 38 ↔ 22 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 38 ↔ 22 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 96160",
+   "s": 395.9,
+   "fremd": {
+    "s": 402.6,
+    "takte": 114,
+    "fremdS": 1447.41,
+    "kerne": 3.595,
+    "fensterKerne": 8.762,
+    "namen": [
+     [
+      "node scripts/diag-koerper-kern.cjs --selftest",
+      185.31
+     ],
+     [
+      "node scripts/diag-altlasten.cjs --selftest",
+      158.94
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      92.17
+     ]
+    ],
+    "dienerS": 382.36,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      202.16
+     ],
+     [
+      "System",
+      108.25
+     ]
+    ],
+    "geraetS": 480.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      269.06
+     ],
+     [
+      "svchost.exe",
+      130.58
+     ],
+     [
+      "SearchIndexer.exe",
+      66.95
+     ]
+    ],
+    "eigenS": 734.69,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T17:35:19.334Z",
+   "abdruck": "91d325ab0f2c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.gewalt#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 96160",
+   "s": 395.9,
+   "fremd": {
+    "s": 402.6,
+    "takte": 114,
+    "fremdS": 1447.41,
+    "kerne": 3.595,
+    "fensterKerne": 8.762,
+    "namen": [
+     [
+      "node scripts/diag-koerper-kern.cjs --selftest",
+      185.31
+     ],
+     [
+      "node scripts/diag-altlasten.cjs --selftest",
+      158.94
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      92.17
+     ]
+    ],
+    "dienerS": 382.36,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      202.16
+     ],
+     [
+      "System",
+      108.25
+     ]
+    ],
+    "geraetS": 480.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      269.06
+     ],
+     [
+      "svchost.exe",
+      130.58
+     ],
+     [
+      "SearchIndexer.exe",
+      66.95
+     ]
+    ],
+    "eigenS": 734.69,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T17:35:19.334Z",
+   "abdruck": "03f31b2bbc4d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.kohaerenz#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor` · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor`",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 96160",
+   "s": 395.9,
+   "fremd": {
+    "s": 402.6,
+    "takte": 114,
+    "fremdS": 1447.41,
+    "kerne": 3.595,
+    "fensterKerne": 8.762,
+    "namen": [
+     [
+      "node scripts/diag-koerper-kern.cjs --selftest",
+      185.31
+     ],
+     [
+      "node scripts/diag-altlasten.cjs --selftest",
+      158.94
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      92.17
+     ]
+    ],
+    "dienerS": 382.36,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      202.16
+     ],
+     [
+      "System",
+      108.25
+     ]
+    ],
+    "geraetS": 480.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      269.06
+     ],
+     [
+      "svchost.exe",
+      130.58
+     ],
+     [
+      "SearchIndexer.exe",
+      66.95
+     ]
+    ],
+    "eigenS": 734.69,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T17:35:19.334Z",
+   "abdruck": "d7937693d96f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.terraform#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 229.5 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 225.9 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 96160",
+   "s": 395.9,
+   "fremd": {
+    "s": 402.6,
+    "takte": 114,
+    "fremdS": 1447.41,
+    "kerne": 3.595,
+    "fensterKerne": 8.762,
+    "namen": [
+     [
+      "node scripts/diag-koerper-kern.cjs --selftest",
+      185.31
+     ],
+     [
+      "node scripts/diag-altlasten.cjs --selftest",
+      158.94
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      92.17
+     ]
+    ],
+    "dienerS": 382.36,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      202.16
+     ],
+     [
+      "System",
+      108.25
+     ]
+    ],
+    "geraetS": 480.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      269.06
+     ],
+     [
+      "svchost.exe",
+      130.58
+     ],
+     [
+      "SearchIndexer.exe",
+      66.95
+     ]
+    ],
+    "eigenS": 734.69,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T17:35:19.334Z",
+   "abdruck": "73e0dee56188",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session"
   }
  },
