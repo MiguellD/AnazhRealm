@@ -10,7 +10,7 @@
   "uhr": 0.5,
   "bildUhr": 12.5,
   "tiereGehalten": true,
-  "weltTakte": 740,
+  "weltTakte": 37,
   "zeilen": 1080
  },
  "geraet": {
@@ -22,13 +22,15 @@
   ]
  },
  "sicht": {
-  "radius": 1,
+  "radius": 2,
   "deckung": 0,
   "taeter": {},
   "vordergrund": {
-   "radius": 1,
-   "deckung": 0,
-   "taeter": {},
+   "radius": 8,
+   "deckung": 0.0608,
+   "taeter": {
+    "fern-ring": 0.0608
+   },
    "leib": {
     "deckung": 0,
     "taeter": {}
@@ -37,48 +39,56 @@
  },
  "ziel": {
   "name": "Blickziel",
-  "imBild": true,
+  "imBild": false,
   "ndc": [
-   0,
-   0
+   -0.175,
+   0.078
   ],
-  "frei": true,
-  "vor": null,
-  "vorAbstand": null,
+  "frei": false,
+  "vor": "Boden-Schicht",
+  "vorAbstand": 4.32,
   "leiber": null,
-  "abstand": 2,
+  "abstand": 1161.05,
   "gestalt": [
-   "wasser"
+   "wasser UNGEZEICHNET"
   ],
-  "gezeichnet": true
+  "gezeichnet": false
  },
  "pose": {
   "kamera": [
-   -267.2,
-   25.76,
-   -1127.4
+   0,
+   93.197,
+   0
   ],
   "blick": [
-   -1,
    0,
-   0.00005
+   0,
+   1
   ]
  },
  "seitenfehler": 0,
  "bild": {
   "w": 1920,
   "h": 1080,
-  "mittel": 98.7,
-  "sigma": 3.2,
+  "mittel": 187.2,
+  "sigma": 19.9,
   "schwarz": 0,
   "weiss": 0
  },
  "ok": false,
- "zeile": "ABNAHME ROT [bild.sigma 3.2 < 4] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 2 m · Luma 98.7 σ 3.2 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3",
+ "zeile": "ABNAHME ROT [Ziel Blickziel nicht im Bild (ndc [-0.175,0.078]) · Ziel Blickziel verdeckt von Boden-Schicht in 4.32 m · Ziel Blickziel nicht gezeichnet: wasser UNGEZEICHNET] · beweis · Sicht 0.0 % · Ziel Blickziel NICHT im Bild VERDECKT 1161.05 m · Luma 187.2 σ 19.9 schwarz 0.0 % weiß 0.0 % · Stand 18.546.469 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3",
  "rot": [
   {
-   "feld": "bild.sigma",
-   "grund": "bild.sigma 3.2 < 4"
+   "feld": "ziel.imBild",
+   "grund": "Ziel Blickziel nicht im Bild (ndc [-0.175,0.078])"
+  },
+  {
+   "feld": "ziel.frei",
+   "grund": "Ziel Blickziel verdeckt von Boden-Schicht in 4.32 m"
+  },
+  {
+   "feld": "ziel.gezeichnet",
+   "grund": "Ziel Blickziel nicht gezeichnet: wasser UNGEZEICHNET"
   }
  ],
  "urteil": "ROT"
