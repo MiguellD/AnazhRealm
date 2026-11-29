@@ -2750,7 +2750,11 @@ class AnazhRealm_kreatur_leben {
         // ein offener Riss hält Opfer UND Jäger am Leib (das Maul reißt den Körper; ein Jäger, der Zahl wird, ließe sein Opfer
         // ohne Maul fallen)
         const jagen = this._bestandJagen();
-        for (const c of st.creatures) if (this._bestandHaelt(c, jagen)) bleibt.add(c);
+        // DER OFFENE DATENSATZ (`zu`: der Akt der Annahme reist, `_bestandAdoptieren`/`_gauAnnahme`) hält seinen Leib in der ZEICHNUNG:
+        // sein Tier steht noch in keiner Gruppe des Bilds (das Verzeichnis, das Bild des Gaus), die Zeichnung hätte keinen Platz für
+        // ihn — bis die Antwort ihn trägt. Das ist ein Grund der Zeichnung, nicht des Weichens (`_bestandHaelt`, unten)
+        for (const c of st.creatures)
+            if (this._bestandHaelt(c, jagen) || (c.userData._bestand && c.userData._bestand.zu)) bleibt.add(c);
         let platz = st.maxCreatures - bleibt.size;
         const soll = new Set();
         for (const G of reihe) for (const t of G.tiere) if (!(t.leib && bleibt.has(t.leib)) && platz-- > 0) soll.add(t);
@@ -2787,21 +2791,25 @@ class AnazhRealm_kreatur_leben {
         }
     }
     // WER BLEIBT GEZEICHNET (die EINE Frage der Zeichnung und des Weichens): ein Leib außerhalb des Bestands, einer im Riss (Opfer
-    // oder Jäger), gebunden, mit Auftrag oder im Nah-Kreis. `jagen` = die Jäger der offenen Risse (`_bestandJagen`).
+    // oder Jäger), gebunden, mit Auftrag oder im Nah-Kreis. `jagen` = die Jäger der offenen Risse (`_bestandJagen`). Liefert den
+    // GRUND beim Namen (falsch: der Leib darf gehen) — die Linse der Prägung zählt ihn an der vollen Kappe (gate:praegung-welt).
+    // Der OFFENE Datensatz (`zu`) hält hier nicht: sein Leib darf einem Akt weichen wie beim Sprung (`_bestandSprung`
+    // entkörpert ihn) — der Datensatz bleibt offen, die Antwort seines Takts trägt das Tier ohne Leib in den Bestand, die
+    // Zeichnung setzt es danach. Bis tier-herde 3 hielt `zu` jeden frisch angenommenen Leib: stand die volle Kappe nur aus
+    // Gattungen des Gesetzes (die Herde des Orts, Rotwild 15 + Wolf 5), wich kein Leib, und der Akt sagte „obergrenze“
+    // (gate:praegung-welt kreatur:size „ohneWerk“, Halte-Gründe zu 20 von 20).
     _bestandJagen() {
         return new Set(this.state.creatures.map((c) => c.userData._rissVon).filter(Boolean));
     }
     _bestandHaelt(c, jagen) {
         const ud = c.userData;
-        return !!(
-            !ud._bestand ||
-            ud._bestand.zu ||
-            ud._rissVon ||
-            jagen.has(c) ||
-            ud.bond > 0 ||
-            (ud.task && ud.task.name !== "wander") ||
-            this._kreaturNah(c)
-        );
+        if (!ud._bestand) return "ohne Bestand";
+        if (ud._rissVon) return "Riss";
+        if (jagen.has(c)) return "Jäger im Riss";
+        if (ud.bond > 0) return "gebunden";
+        if (ud.task && ud.task.name !== "wander") return "Auftrag " + ud.task.name;
+        if (this._kreaturNah(c)) return "Nah-Kreis";
+        return false;
     }
     // DARF DER LEIB `c` VOR DEM AUGE GEHEN (die EINE Frage der Zeichnung und des Weichens an den Blick)? Ohne Frustum ja, sonst
     // nur, wenn der Leib selbst außer Blick steht — seine Kugel samt Saum und dem Rand des Blicks (`_kreaturAusserBlick`,
