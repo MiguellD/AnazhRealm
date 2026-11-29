@@ -1,7 +1,7 @@
 {
  "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
  "geraet": "gtx",
- "zeit": "2026-11-29T10:19:27.924Z",
+ "zeit": "2026-11-29T10:22:00.978Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "karte2.mensch.geist.gespraech#2": {
@@ -1546,6 +1546,70 @@
    "ungemessen": true,
    "zeit": "2026-11-29T10:19:27.924Z",
    "abdruck": "603824216635",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.verstaendigung#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50.9 s · S1 warf: /eval ohne Antwort binnen 40 s",
+   "exit": 0,
+   "minuten": 0.85,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50.9 s · S1 warf: /eval ohne Antwort binnen 40 s",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 51,
+   "fremd": {
+    "s": 53.9,
+    "takte": 25,
+    "fremdS": 18.47,
+    "kerne": 0.343,
+    "fensterKerne": 0.437,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      4.92
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.48
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.78
+     ]
+    ],
+    "dienerS": 8.31,
+    "diener": [
+     [
+      "System",
+      3.25
+     ],
+     [
+      "dwm.exe",
+      2.23
+     ]
+    ],
+    "geraetS": 20.48,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      14.13
+     ],
+     [
+      "svchost.exe",
+      5.95
+     ],
+     [
+      "SearchIndexer.exe",
+      0.19
+     ]
+    ],
+    "eigenS": 82,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T10:22:00.978Z",
+   "abdruck": "55183cc3768b",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
