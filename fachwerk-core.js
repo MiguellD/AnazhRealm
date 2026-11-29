@@ -8827,6 +8827,9 @@
         // (`kamin` [x, y, z], null = kein Kamin) — der Wirt baut kein Haus im Haupt-Faden, um sie zu finden (`_hausHuelleSetzen`).
         // Ebenso die Tür-Zeile (`tuer`, bauen.K5, null = keine Haustür): was der Slot des Dorfs aus dem Export bringt.
         if (g.userData.__huelle && gm.__decken) g.userData.__huelle.decken = gm.__decken; // jede Stufe, auch die 3 (ohne Kamin-Zeile)
+        // DIE DECKUNG REIST MIT DER HÜLLE (regen-dach, additiv, must-ignore): der Stoff des Dachs (`deckungVon`, die EINE Quelle, die
+        // HAUS malt) — der Regen am Ohr klingt nach ihm (klang `regenDach`, der Wirt `_dachAmOhr`)
+        if (g.userData.__huelle) g.userData.__huelle.deckung = deckungVon(p);
         // DIE WACHEN FENSTER REISEN MIT DER HÜLLE (nacht-fenster-glas, additiv, must-ignore): je Fenster [cx, cy, cz, w, h, nx, nz]
         // (`fensterZeile`), jede Stufe dieselbe Zeile — der Licht-Takt des Wirts liest sie (`_fensterVon`)
         if (g.userData.__huelle && gm.__fenster) g.userData.__huelle.fenster = gm.__fenster;

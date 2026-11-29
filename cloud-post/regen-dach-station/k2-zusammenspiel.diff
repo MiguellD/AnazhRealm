@@ -1,0 +1,36 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js	2026-11-29 09:26:19.815617675 +0000
++++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js	2026-11-29 09:26:19.841161285 +0000
+@@ -6046,9 +6046,10 @@
+                             const L = Object.assign({}, L0, { regen: a.zeit.regen });
+                             if (!a.zeit.dach) L.deckung = a.ort;
+                             else if (a.zeit.regen > 0) {
+-                                const df = felder(L0, /dach|stoff|stil/i);
+-                                if (!df.length) return { fehlt: "kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt " + Object.keys(L0).join("·") + " — keinen Stil des Baus (fachwerk-core.js:186); klang-core.js:917 regen liest regen und deckung" };
+-                                for (const f of df) if (f in L0) L[f] = a.ort; else L.raum = Object.assign({}, L0.raum, { [f]: a.ort });
++                                // DER DACHSTOFF AM OHR (regen-dach): das Feld `dach` der Lage ({ stoff, anteil }, stamm/klang.js _dachAmOhr) —
++                                // die Adresse setzt die Deckung des Baus (fachwerk DECKUNG_GESETZ) unter vollem Dach (anteil 1)
++                                if (!(L0 && "dach" in L0)) return { fehlt: "kein Dachstoff am Ohr: stamm/klang.js _umweltLage trägt " + Object.keys(L0 || {}).join("·") + " — keine Deckung des Baus (fachwerk-core.js DECKUNG_GESETZ); klang-core.js regen liest regen und deckung" };
++                                L.dach = { stoff: a.ort, anteil: 1 };
+                             }
+                             const m = G.kern.umweltMischung(L).regen;
+                             return { regen: a.zeit.regen, db: Number.isFinite(m.db) ? m.db : null, amp: Number.isFinite(m.db) ? Math.pow(10, m.db / 20) : 0, klang: Number.isFinite(m.db) ? m.db.toFixed(2) + "/" + Math.round(m.hz) : "stumm", stumm: Number.isFinite(m.db) ? 0 : 1 };
+@@ -6141,7 +6142,9 @@
+                         an = await S(ohr, { an: true });
+                         if (U[1] || U[2]) wt = await S(wetter, { wetter: ["sunny", "cloudy", "foggy", "rainy", "stormy"], takte: 25, sturmTakte: 150 });
+                         if (U[1]) {
+-                            const stile = ["alt", "modern", "huette", "stein", "glas", "klinker", "stroh"];
++                            // die Dachstoffe: die Deckungen der EINEN Stoff-Quelle des Hauses (fachwerk DECKUNG_GESETZ, `deckungVon`) — nicht die
++                            // Baustile (sieben Stile tragen fünf Deckungen; der Ort wechselt die Deckung mit dem Klima)
++                            const stile = await H.seite("return Object.keys(self.__fachwerkCore.DECKUNG_GESETZ);");
+                             FA[1] = await F(
+                                 { orte: [0, 0.5, 1], zeiten: [0, 0.25, 0.5, 0.75, 1].map((regen) => ({ s: 1, regen })), dazu: stile.map((ort) => ({ ort, zeit: { s: 1, regen: 1, dach: 1 } })) },
+                                 {
+@@ -6301,7 +6304,7 @@
+                         zeuge: zeugeMin([["wetter", 5, "nicht alle fünf Wetter gefahren"], ["trocken", 1, "kein Gegenlauf: kein trockenes Wetter ohne Regenstimme"], ["nass", 2, "der Regen trägt im Ohr keine Stimme"]]),
+                         taeter: "klang-core.js umweltMischung (die Regenstimme ohne Dachstoff)",
+                         nicht: "der Regen klingt auf jedem Dach gleich",
+-                        leser: "klang-core.js:917 regen — die Regenstimme liest regen und deckung, keinen Dachstoff (stamm/stoff-dach.js reicht keinen ans Ohr)",
++                        leser: "klang-core.js regenDach ← umweltMischung regen — die Regenstimme liest regen, deckung und den Dachstoff der Lage (stamm/klang.js _dachAmOhr ← huelle.deckung ← fachwerk deckungVon)",
+                         gruen: { werte: { r: 0.97, dachKlaenge: 3 }, zeuge: { wetter: 5, trocken: 2, nass: 3 } },
+                         attrappen: [A("r 0,97 ohne Gegenlauf", { r: 0.97, dachKlaenge: 3 }, { wetter: 5, trocken: 0, nass: 3 }), A("r 0,97 ohne Wetter", { r: 0.97, dachKlaenge: 3 }, { wetter: 0 })],
+                     },
