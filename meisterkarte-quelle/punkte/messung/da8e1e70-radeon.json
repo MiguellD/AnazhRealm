@@ -1,0 +1,381 @@
+{
+ "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+ "geraet": "radeon",
+ "zeit": "2026-11-29T19:09:14.701Z",
+ "host": "MiguellD",
+ "je": {
+  "karte2.erleben.bild.nacht#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT ✅ bodenfleck_anteil 0,921 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,31 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.29 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.02 · p75 0.15 · p90 -0.6 · p99 4.03 — Belichtung k 4520, Mittelgrau bei 0.6407 cd/m² · gasse_dev_median 2,31 statt ≤ 0,5",
+   "exit": 0,
+   "minuten": 1.38,
+   "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 0,921 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,31 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.29 EV): ΔEV p10 -4.39 · p25 -4.13 · p50 0.02 · p75 0.15 · p90 -0.6 · p99 4.03 — Belichtung k 4520, Mittelgrau bei 0.6407 cd/m² · gasse_dev_median 2,31 statt ≤ 0,5",
+   "gpu": "amd/rdna-3",
+   "konsum": "k304391a5ccdc",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 82.6,
+   "fremd": {
+    "s": 85.3,
+    "takte": 25,
+    "fremdS": 192.03,
+    "kerne": 2.25,
+    "fensterKerne": 2.624,
+    "namen": [
+     [
+      "node scripts/diag-koerper-kern.cjs --selftest",
+      75.52
+     ],
+     [
+      "node scripts/diag-altlasten.cjs",
+      32.77
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      12.06
+     ]
+    ],
+    "dienerS": 95.11,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      66.55
+     ],
+     [
+      "dwm.exe",
+      14.28
+     ]
+    ],
+    "geraetS": 82.17,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      34.36
+     ],
+     [
+      "svchost.exe",
+      29.86
+     ],
+     [
+      "SearchIndexer.exe",
+      14.28
+     ]
+    ],
+    "eigenS": 189.09,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T19:09:14.701Z",
+   "abdruck": "9cea296aa33d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "kfe31c79e49de": "bVXBbqNADP2XHHeXOgQIw0g9DE2lRmrV9Lo3D3iAhEA0A6Gb1f77ChKSAPEFAc+852d7+Ds7YLTDhJ62pixmfPZj9mtm8EiWIX0k/bQ1Mz4LIntBDhfnACHESwuLdHaoDOSZBJQFpnuyal1Rlj9FXZoKYjdYcmhehdgAAGzhrXl+HqfmkuLSqlBRnzgnx2PEx8DaJCjJwlp1ZBcwUuDikkMXbCU+VnCJpLtfryCELYw+JrGIh2ptO8Clz0WzfhHia6wyzpAqK88K0/PasR+oOe/JoPmY5GhsrBNSmpO+JBGzbVf2YsPWzmQDY3Eqr40ZkDEn9haMAwRjbEImi9LKOuhSUnGBy2Dh28jDqdvJobbUvSKUEpkce50iFQnpgYa5E6ml3WpXnXzzZ6O+mRChGJPscE8arQLTvmwP/WV88wrg0STkXSEdZV+I67AFsweJbVPh2Boei0Fs+qafQzX9i+gKScSE1ERppvdD+5RLi7nD35MpOsWYtLUrTXVFO+S7c3nejvUKzlpYOM68Fdf3FBHZ3QABA/HGJoylqhrUZCWHunfTJc/3uBDrCbjC/f4qy2F4Xdq7eH2QVcQDaYtAeZ7LAX6el2naq/PqWCfKcrrOduQ7wXiSjhr3FspEZ0pdgIH0IhU8GuaG8sqSZVn1FrG5y7rdLu4H4NieKOGwqje7NJ9NMin2EUOpq160ROm4LlfJigEwNUZnurIajNIe7juSyOHwbcaGnEjnlNDARmXbuIg5NOeFgRMTYuNfjgv1czDUp0nnTxm1BhemNr3DEbrS4w9a0pDeSSx2fVWO4yubvwshwg+xudkRJuL1JWlXA44MhlatlPhqr1+/Lw8+hVg10Jzn5UARHHSpsvbkhBRrk2Je3X4b//4D",
+  "kab95e3ff6541": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uutm4tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
+  "k304391a5ccdc": "bVXRjqJAEPwXH++ObRGQYZJ9GJfNrcmZuJ/QAz2AIpAZkI2X+/cLCq6A/aBEq6drqmqGv4sKoyMm9HIwZbHgix+LXwuDZ7IM6TPpl4NZ8EUQ2StyuLgVCCHeOliks6o2kGcSUBaYnshqdE1Z/hJd21QQu8GaQ/suxB4A4AAf7evrtDWXFJdWjYqGxiU5HiM+BTYmQUkWNuo6rAcjBS6uOVyLhWIXQl8JABNiG8IGDjBZTGIRj9nadoBrn4t2K4T4nLKMM6TayrPCDHPt2A/Ukg/DoN3NejS21gUpzUn3TcRs25UD2U0nZ7KHKTmVN8aMhjEn9laMAwRTbEImi9LaqnQpqejhMlj5NvLNXO2kaiz1yAilRCanWqdIRUJ6xGHpRGptc/hi00WPeCKNVoHpsE0P/XX8rQ3AM+fzK/HriIG467AVs0eNnak3gWMxqv1g8q1UO/wR3SHJ/Sm84doZdxOlmT6N5VMurZYO/zOnbFKMSVvH0tR3tEO+u5S307EN4caNbaad35sdPEVE9hAgYCA+5vxKVbeoyUqqZlDXJc/3uBDbGbjG0+lOy2HoTI01dRf8RxqrQHmeywF+9jLPNn07JtaFspzuOY58J+BvoTsFnzWeLJSJzpTqwYH0IhU8C29LeW3JsqwHSdjSZWsODhSPATh3N8hm7P7HV2l+Pxjc1/uzCaWuB+ISpeO6XCUhA2Bqis50bbUYpQPcdySRw7sMTqAX0jklNJJS2TauYg5tn8CwS4LfXw/q5yjUl5nTl4w6kQvTmEHlCF3p8Se2tKSPEovjsCvH8ZV9jeBmJ/ZjSQ5VdzTgzGD8e6jEZ/f9Cb2Mu+vHRlwHVRRBpUuVdTclpNiYFPP6+zXx7z8="
+ },
+ "ungemessen": {
+  "profiband.K4#1": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no- 61,8 CPU-s · node scripts/diag-phyto-tree.cjs 46,1 CPU-s · node scripts/diag-kamera-laub.cjs --selftest 38,8 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 27,6 CPU-s · MsMpEng.exe 22,6 CPU-s · SearchIndexer.exe 9,1 CPU-s — unscharf unter Last: Gehen Frame max ms roh 117,1, entlastet ≥ 58,57 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 102 Bilder · max 117.14 ms · 95.10 % > 33 ms · Fahrt 76 Bilder · max 184.09 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 3 Bild(er) > 100 ms (max 117.14), 95.10 % > 33 ms | Fahrt)",
+   "exit": 0,
+   "minuten": 0.57,
+   "grund": "Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no- 61,8 CPU-s · node scripts/diag-phyto-tree.cjs 46,1 CPU-s · node scripts/diag-kamera-laub.cjs --selftest 38,8 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 27,6 CPU-s · MsMpEng.exe 22,6 CPU-s · SearchIndexer.exe 9,1 CPU-s — unscharf unter Last: Gehen Frame max ms roh 117,1, entlastet ≥ 58,57 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 102 Bilder · max 117.14 ms · 95.10 % > 33 ms · Fahrt 76 Bilder · max 184.09 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 3 Bild(er) > 100 ms (max 117.14), 95.10 % > 33 ms | Fahrt)",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 117.14,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "kfe31c79e49de",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 34.2,
+   "fremd": {
+    "s": 39.4,
+    "takte": 10,
+    "fremdS": 223.73,
+    "kerne": 5.671,
+    "fensterKerne": 6.6,
+    "namen": [
+     [
+      "chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no-",
+      61.83
+     ],
+     [
+      "node scripts/diag-phyto-tree.cjs",
+      46.13
+     ],
+     [
+      "node scripts/diag-kamera-laub.cjs --selftest",
+      38.78
+     ]
+    ],
+    "dienerS": 74.97,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      30.92
+     ],
+     [
+      "System",
+      21.77
+     ]
+    ],
+    "geraetS": 61.55,
+    "geraet": [
+     [
+      "svchost.exe",
+      27.61
+     ],
+     [
+      "MsMpEng.exe",
+      22.63
+     ],
+     [
+      "SearchIndexer.exe",
+      9.14
+     ]
+    ],
+    "eigenS": 103.69,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 4.255,
+     "nach": 4.706,
+     "station": 8.801
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 139.3,
+     "alle": 348.3,
+     "cpuEin": 140,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.11,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       4.24,
+       4.31,
+       4.83,
+       5.86,
+       3.85,
+       0.12
+      ]
+     },
+     "spanne": [
+      1795979152155,
+      1795979152832
+     ]
+    },
+    "nach": {
+     "ein": 145.5,
+     "alle": 406.6,
+     "cpuEin": 140,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.91,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.99,
+       0.65,
+       1.21,
+       2.28,
+       2.59,
+       3.23
+      ]
+     },
+     "spanne": [
+      1795979187263,
+      1795979188009
+     ]
+    },
+    "ruhe": {
+     "ein": 83.2,
+     "alle": 257.9,
+     "n": 1170,
+     "von": "2026-11-16"
+    },
+    "f": 1.749,
+    "fEin": 1.749,
+    "fAlle": 1.577,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "wiederholt": "Last: Referenz f 2,2 (Faden 2,2 · alle Kerne 2,079; vor 142,6/367,2 ms, nach 183/536,1 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-XRloQo --no- 163,9 CPU-s · chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no- 57,1 CPU-s · git pack-objects --exclude-promisor-objects-best-effort",
+   "zeit": "2026-11-29T19:04:41.777Z",
+   "abdruck": "67957095b356",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "profiband.K4#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no- 61,8 CPU-s · node scripts/diag-phyto-tree.cjs 46,1 CPU-s · node scripts/diag-kamera-laub.cjs --selftest 38,8 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 27,6 CPU-s · MsMpEng.exe 22,6 CPU-s · SearchIndexer.exe 9,1 CPU-s — unscharf unter Last: Gehen Frame max ms roh 117,1, entlastet ≥ 58,57 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 184,1, entlastet ≥ 92,05 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 102 Bilder · max 117.14 ms · 95.10 % > 33 ms · Fahrt 76 Bilder · max 184.09 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 3 Bild(er) > 100 ms (max 117.14), 95.10 % > 33 ms | Fahrt)",
+   "exit": 0,
+   "minuten": 0.57,
+   "grund": "Last: Referenz f 1,749 (Faden 1,749 · alle Kerne 1,577; vor 139,3/348,3 ms, nach 145,5/406,6 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no- 61,8 CPU-s · node scripts/diag-phyto-tree.cjs 46,1 CPU-s · node scripts/diag-kamera-laub.cjs --selftest 38,8 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 27,6 CPU-s · MsMpEng.exe 22,6 CPU-s · SearchIndexer.exe 9,1 CPU-s — unscharf unter Last: Gehen Frame max ms roh 117,1, entlastet ≥ 58,57 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 184,1, entlastet ≥ 92,05 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 102 Bilder · max 117.14 ms · 95.10 % > 33 ms · Fahrt 76 Bilder · max 184.09 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 3 Bild(er) > 100 ms (max 117.14), 95.10 % > 33 ms | Fahrt)",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 117.14,
+     "soll": 100
+    },
+    {
+     "wort": "Fahrt Frame max ms",
+     "wert": 184.09,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "kfe31c79e49de",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 34.2,
+   "fremd": {
+    "s": 39.4,
+    "takte": 10,
+    "fremdS": 223.73,
+    "kerne": 5.671,
+    "fensterKerne": 6.6,
+    "namen": [
+     [
+      "chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no-",
+      61.83
+     ],
+     [
+      "node scripts/diag-phyto-tree.cjs",
+      46.13
+     ],
+     [
+      "node scripts/diag-kamera-laub.cjs --selftest",
+      38.78
+     ]
+    ],
+    "dienerS": 74.97,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      30.92
+     ],
+     [
+      "System",
+      21.77
+     ]
+    ],
+    "geraetS": 61.55,
+    "geraet": [
+     [
+      "svchost.exe",
+      27.61
+     ],
+     [
+      "MsMpEng.exe",
+      22.63
+     ],
+     [
+      "SearchIndexer.exe",
+      9.14
+     ]
+    ],
+    "eigenS": 103.69,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 4.255,
+     "nach": 4.706,
+     "station": 8.801
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 139.3,
+     "alle": 348.3,
+     "cpuEin": 140,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.11,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       4.24,
+       4.31,
+       4.83,
+       5.86,
+       3.85,
+       0.12
+      ]
+     },
+     "spanne": [
+      1795979152155,
+      1795979152832
+     ]
+    },
+    "nach": {
+     "ein": 145.5,
+     "alle": 406.6,
+     "cpuEin": 140,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.91,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.99,
+       0.65,
+       1.21,
+       2.28,
+       2.59,
+       3.23
+      ]
+     },
+     "spanne": [
+      1795979187263,
+      1795979188009
+     ]
+    },
+    "ruhe": {
+     "ein": 83.2,
+     "alle": 257.9,
+     "n": 1170,
+     "von": "2026-11-16"
+    },
+    "f": 1.749,
+    "fEin": 1.749,
+    "fAlle": 1.577,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "wiederholt": "Last: Referenz f 2,2 (Faden 2,2 · alle Kerne 2,079; vor 142,6/367,2 ms, nach 183/536,1 ms, Ruhe 83,2/257,9 ms seit 2026-11-16) · fremd: chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-XRloQo --no- 163,9 CPU-s · chrome.exe --type=renderer --noerrdialogs --user-data-dir=anazh-107944-profil-vyS8F9 --no- 57,1 CPU-s · git pack-objects --exclude-promisor-objects-best-effort",
+   "zeit": "2026-11-29T19:04:41.777Z",
+   "abdruck": "464abdde1514",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "profiband.K4#1",
+   "modus": "session"
+  }
+ }
+}
