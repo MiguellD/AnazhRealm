@@ -1691,6 +1691,20 @@ function ackerHangUrteil(FC, Gb) {
         if (FC.distPunktOBB && roads[0].pts.some((p) => FC.distPunktOBB(p.x, p.z, b) < roads[0].w / 2)) fehl.push(`der Acker B liegt auf dem Weg bei ${b.cx}/${b.cz}`);
     }
     if (v2.felderGefallen !== 1) fehl.push(`gefallen ${v2.felderGefallen} (Soll 1: C tief im Steilhang)`);
+    // AH2 DER SCHRITT TEILT KEINEN NAMEN MIT DEM RUMPF: derselbe Plan mit einem Fremd-Slot (`ctx.fest`) und einem Feldweg — der
+    // Pfad, auf dem `ortPlan` die Feldwege um die Fremd-Slots legt (`gelegt(fw, …)`). Am Kopf 9b55dfa7 überschrieb ein `var` des
+    // Schritts 5 diese Funktion; der Ort-Faden warf „gelegt is not a function“ (CI voll 3/18 + 5/18, Start-Dorf ohne Ort-Wahl).
+    const feldweg = { w: 3, pts: [-30, -10, 10, 30].map((x) => ({ x, z: 20 })) };
+    try {
+        const v2b = FC.ortPlan(
+            { slots: [], roads, laternen: [], felder: [A, B, C], feldwege: [feldweg] },
+            { x: 0, z: 0 },
+            Object.assign({}, ctx, { fest: [{ cx: 0, cz: 21, phi: 0, ex: 2, ez: 2 }] })
+        ); // BÜHNE: reines ortPlan-Fixture am Hang mit Fremd-Slot
+        if (!Array.isArray(v2b.feldwege) || v2b.feldwege.length !== 1) fehl.push(`der Feldweg um den Fremd-Slot fehlt im Plan (${JSON.stringify(v2b.feldwege)})`);
+    } catch (e) {
+        fehl.push(`der Plan mit Fremd-Slot und Feldweg wirft: ${e.message}`);
+    }
     return { gruen: !fehl.length, wo: fehl.join(" · "), je: f.map((q) => [q.cx, q.cz]), gefallen: v2.felderGefallen };
 }
 
@@ -2218,6 +2232,16 @@ hauptLauf(async () => {
                 ah.gruen && !!u && !u.gruen && /Äcker im Plan|am Hang/.test(u.wo),
                 `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
             );
+            // die Täter-Form von 9b55dfa7: ein `var` des Schritts im Rumpf von `ortPlan` überschreibt die Feldweg-Funktion `gelegt`
+            const m2 = kernMutante(kernText(), [
+                ["        var acker = aeckerAmHang(plan, ox, oz, ctx);", "        var gelegt = [];\n        var acker = aeckerAmHang(plan, ox, oz, ctx);"],
+            ]);
+            const u2 = m2.text ? ackerHangUrteil(kernAusText(m2.text, "acker-name"), globalThis.__gelaendeCore) : null;
+            check(
+                "Selbst-Test AH2 DER SCHRITT TEILT KEINEN NAMEN: der Kern, dessen Schritt 5 `gelegt` im Rumpf von ortPlan überschreibt, ROT beim Namen",
+                !!u2 && !u2.gruen && /gelegt is not a function/.test(u2.wo),
+                `Mutante: ${u2 ? u2.wo || "grün (die Linse sieht ihn nicht)" : m2.fehlt}`
+            );
         }
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz
         // GRÜN; ROT beim Namen ZIPF: gleich große Siedlungen, jede Stufe so groß wie die erste, ein Export ohne Graph, einer
@@ -2530,7 +2554,7 @@ hauptLauf(async () => {
         const AH = ackerHangUrteil(FC, globalThis.__gelaendeCore);
         console.log("ACKER-HANG " + JSON.stringify({ je: AH.je, gefallen: AH.gefallen }));
         check(
-            `AH1 ACKER AM HANG: der liegende Acker bleibt byte-gleich, der am Steilhang rückt auf tragenden Grund frei vom Weg, der tief im Hang fällt gezählt — ${AH.wo || "grün"}`,
+            `AH1 ACKER AM HANG: der liegende Acker bleibt byte-gleich, der am Steilhang rückt auf tragenden Grund frei vom Weg, der tief im Hang fällt gezählt; AH2 mit Fremd-Slot und Feldweg wirft der Plan nicht — ${AH.wo || "grün"}`,
             AH.gruen
         );
         if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
