@@ -1,5 +1,5 @@
 Kandidat der Station karte2.erleben.kopplung.wahrnehmung#2 (Cloud-Bahn wind-wahl) — ZWISCHENSTAND
-Basis: origin/punkte-maschine f096a319, meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js (S2 ≈ Z. 5405–5545).
+Basis: punkte-maschine 39ca3418 (Koordinator 29.11. 04:47), meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js (S2 ≈ Z. 5405–5545).
 Diff: k2-zusammenspiel.diff in diesem Verzeichnis. Nie auf punkte-maschine geschoben.
 
 WARUM
@@ -32,8 +32,19 @@ GEMESSEN (Nachbau in der Kreatur-Linse, Probe windwahl, scripts/lib/kreatur-prob
   überleben, 11 ↔ 21 Risse (−48 %), Faktor 1,37 — ROT (Soll ≥ 1,5). Auf e80f9c5d derselbe Kopf 1,24 (36/48 ↔ 29/48); an 16
   Jagden streut der Faktor 1,1–1,4 (der Kandidat fährt 16, die Wand der Leiter ≤ 60 s).
 
-KOSTEN
-32 Adressen × (2 700 Rast + ≤ 5 400 Jagd) Schritte; die Linse maß ≈ 30 s für 2 × 16 Jagden; die Frist ms 60 000.
+KOSTEN — die Leiter ≤ 60 s
+32 Adressen × (2 700 Rast + ≤ 5 400 Jagd) Schritte; die Linse maß ≈ 0,75 s je Adresse (96 Adressen ≈ 72 s), 2 × 16 ≈ 24 s.
+Die Leiter wahrnehmung misst S2–S6 in EINEM Lauf: ihr Deckel sek 25 → 60 (die Wand k2-same: eine Leiter ≤ 60 s in warmer Welt),
+JAGD_AN ms 30 000 (KITZ_AN 12 000, S3–S6 ≈ 13 s). Reißt die Frist, bleiben die letzten Orte UNGEMESSEN (gezählt), mit und ohne
+laufen je Ort nacheinander — der Zeuge jagden ≥ 16 nennt dann den Riss beim Namen, nie ein halber Gegenlauf als Zahl.
+
+LISTE (node punkte.cjs liste, Kopf origin/main 0318bc05, dünner Baum meisterkarte-quelle/punkte + src + vision/*.json|*.cjs)
+- Basis 39ca3418: 1 976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 (gelaende.K2#1/#2 window.__zielen, Wand HAKEN) — 26 s.
+- Kandidat: 1 976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2 (dieselben) — 28 s. Kein Nachbau des Gesetzes: JAGD_AN ruft den
+  Kreatur-Takt der Welt (updateCreatures), der Gegenlauf ist derselbe Regler 0 im Memo.
+- Anders als die Basis: nur der Eintrag [W] (sek 25 → 60, der Block S2); weil die Perspektive erleben EINE Sitzung fährt, tragen
+  ihre 42 Stationen (emergenz · wahrnehmung#2–6 · bild · klang · geteilter-sinn · ein-ereignis · epoche-ganz) die abgeleitete
+  Sitzung ≤ 333 → 368 s im Abdruck; wahrnehmung#1 (g2) unverändert.
 
 STATION NICHT GEFAHREN: die Station läuft in der Sitzung der Werkbank (punkte.cjs fahreSitzung, PUNKTE_SITZUNG_LOG, Port+20000)
 am Spiel-Baum des Zweigs punkte-maschine — diese Cloud-Bahn trägt die Sitzung nicht und holt den Zweig nicht (Auftrag: Stationen

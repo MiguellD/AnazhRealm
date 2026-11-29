@@ -1,6 +1,18 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
+index 744441d..41741b5 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
-@@ -5418,7 +5418,16 @@
+@@ -5361,7 +5361,8 @@ L.perspektive("erleben", (() => {
+             // über ihren Takt (`_bestaeuberTakt`, Blüten der Nah-Streu); die Gattungen des Bestands; Laternen und Gäste; die Vogelstimme des
+             // Gesetzes mit ↔ ohne Lärm in der Lage; der Stern an 20 Saaten des Planet-Fadens.
+             [W]: {
+-                sek: 25,
++                // der Deckel der Leiter: S2 trägt den Gegenlauf der Jagd (2 × 16 Jagden ≈ 30 s, KITZ_AN 12 s), S3–S6 ≈ 13 s — 60 s, die Wand
++                sek: 60,
+                 faecher: true,
+                 mutiert: true,
+                 pfad: ["stamm/kreatur-verhalten.js", "stamm/kreatur-fauna.js", "stamm/kreatur-leben.js", "tetrapoda-core.js", "klang-core.js", "stamm/klang.js", "stamm/siedlung-ort.js", "planet-core.js", "voxel-worker.js"],
+@@ -5418,7 +5419,16 @@ L.perspektive("erleben", (() => {
                          ort.y = r._voxelSurfaceY(ort.x, ort.z);
                          const dt = 1 / 60;
                          let rufe = 0;
@@ -17,7 +29,7 @@
                              r._windAt = function () {
                                  rufe++;
                                  const w = windAlt.apply(this, arguments);
-@@ -5438,6 +5447,7 @@
+@@ -5438,6 +5448,7 @@ L.perspektive("erleben", (() => {
                              r.removeCreature(k);
                              return { p, rufe, weg: Math.hypot(p[0] - ort.x, p[1] - ort.z) };
                          } finally {
@@ -25,7 +37,7 @@
                              if (eigen) r._windAt = windAlt;
                              else delete r._windAt;
                              for (const c of arr.slice()) r.removeCreature(c);
-@@ -5458,7 +5468,7 @@
+@@ -5458,7 +5469,7 @@ L.perspektive("erleben", (() => {
                              R2w = await FAECHER((c) => H.seite(c), {
                                  gesetz: { fn: KITZ_AN, export: "r.updateCreatures (der Kreatur-Takt) mit r._windAt als Hülle (gedreht, gezählt)", leser: "stamm/kreatur-furcht.js:119 witterung (NAT.noticeRadius × Furcht) · stamm/kreatur-verhalten.js:190 _creatureScentHuntDir (den Wind liest der Jäger)" },
                                  adressen: { orte: [[40, 25], [-35, 30], [30, -40], [-45, -20], [60, 0]], zeiten: [{ k: "wind" }, { k: "rausch" }, { k: "dreh", dreh: 1 }] },
@@ -34,7 +46,7 @@
                                  ms: 12000,
                                  masse: {
                                      laeufe: { wie: "anzahl", feld: "rufe" },
-@@ -5475,10 +5485,132 @@
+@@ -5475,10 +5486,132 @@ L.perspektive("erleben", (() => {
                              R2w = { werte: {}, fehler: [{ fehler: kurz(e) }], akte: kurz(e) };
                          }
                      }
@@ -138,7 +150,7 @@
 +                                gesetz: { fn: JAGD_AN, export: "r.updateCreatures (der Kreatur-Takt) mit tetrapoda VERHALTEN.furcht.windWahl und ihrem Gegenlauf 0 im Memo", leser: "stamm/kreatur-furcht.js _kreaturWindWahl (die Fahne des Jägers als Lage der Beute) · _creatureWarinessEigen (die Wacht windab) · stamm/kreatur-verhalten.js _creatureCharacterWander · updateCreatures (der Fluchtweg)" },
 +                                adressen: { orte: Array.from({ length: 16 }, (_, i) => i), zeiten: [{ k: "mit" }, { k: "ohne", gegen: 1 }] },
 +                                mit: { jagden: 16, schritte: 5400, wetter: "cloudy" },
-+                                ms: 60000,
++                                ms: 30000,
 +                                masse: {
 +                                    jagdenMit: { wie: "anzahl", feld: "lebt", nur: mitW },
 +                                    jagdenOhne: { wie: "anzahl", feld: "lebt", nur: ohneW },
@@ -168,7 +180,7 @@
                          if (k.laeufe >= 3 && Number.isFinite(k.lageWindM) && Number.isFinite(k.lageRauschM)) {
                              roh[2].werte.lageWindM = +k.lageWindM.toFixed(3);
                              if (!(k.windRufe > 0 && k.lageWindM > k.lageRauschM + 0.05)) roh[2].nicht = "die Beute wählt keine Lage gegen den Wind: der Kreatur-Takt rief _windAt in " + k.laeufe + " × 300 Schritten an 5 Orten " + k.windRufe + "×; mit gedrehtem Wind steht das Kitz nach 5 s im Mittel " + k.lageWindM.toFixed(2) + " m anders, im Rauschen zweier gleicher Läufe " + k.lageRauschM.toFixed(2) + " m (stamm/kreatur-furcht.js:119 witterung ist ein Kreis, kein Wind)";
-@@ -5534,12 +5666,12 @@
+@@ -5534,12 +5667,12 @@ L.perspektive("erleben", (() => {
                      2: {
                          u: {},
                          soll: [K.soll(W, 2, "Beute mit Wind-Wahl überlebt ≥ 1,5×", { key: "ueberlebenFaktor", einheit: "×" })],
