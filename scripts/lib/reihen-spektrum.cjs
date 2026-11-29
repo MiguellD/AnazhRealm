@@ -1,5 +1,6 @@
-// DIE REIHEN IM BILDSPEKTRUM (Kandidat getreide-feld für karte2.mensch.nahrung.frucht#1, Richter „Reihen im Bildspektrum ≥ 3σ“):
-// der Leser, den die Station frucht S1 nicht trägt (K.auge hält nur das Blindurteil). Reihen auf dem Acker laufen zu EINEM
+// DIE REIHEN IM BILDSPEKTRUM (getreide-feld, karte2.mensch.nahrung.frucht#1, Richter „Reihen im Bildspektrum ≥ 3σ“): der Leser
+// der Station frucht S1 am Bild ihrer Pose (k2-mensch-nahrung, geladen per `path.resolve("scripts/lib/reihen-spektrum.cjs")` im
+// Spiel-Baum des Mess-Kopfs); K.auge hält das Blindurteil. Reihen auf dem Acker laufen zu EINEM
 // Fluchtpunkt (xv, yh) am Horizont; an der Bildzeile y schneiden sie in u = (x − xv)/(y − yh) gleich weit. Der Leser findet den
 // Horizont (stärkster Sprung im Zeilen-Mittel), faltet je Kandidat xv jede Zeile unter dem Horizont ins u-Raster (N Proben, Hann),
 // weißt jedes Periodogramm (Bin ÷ gleitender Median ±8 Bins / ln 2 — ein roter Boden wird flach) und mittelt; die Spitze über alle
@@ -9,7 +10,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const { pngLesen } = require(path.join(__dirname, "../../scripts/lib/abnahme-urteil.cjs"));
+const { pngLesen } = require(path.join(__dirname, "abnahme-urteil.cjs"));
 
 const REIHEN = Object.freeze({ sigma: 3, proben: 256, nullLaeufe: 12, fluchtSchritte: 16, breite: 480 });
 
@@ -104,21 +105,25 @@ function synth(W, H, A, saat) {
         }
     return { W, H, u8 };
 }
-function selbsttest() {
+// `rs` der Leser (ohne: dieser), `leise` ohne Zeilen — { ok, je: [[Fall, z, Soll]] }. Leser: gate:koerper-kern C7 (die Acker-Kette;
+// Täter „blind“: ein Leser, der überall Reihen sieht) und `--selftest` dieser Datei.
+function selbsttest(rs = reihenSpektrum, leise = false) {
     const faelle = [["reihen stark", 50, true], ["reihen schwach (12 gegen Rauschen ±30)", 12, true], ["rauschen", 0, false], ["glatt", null, false]]; // prettier-ignore
     let ok = true;
+    const je = [];
     for (const [name, A, soll] of faelle) {
-        const u = reihenSpektrum(synth(480, 320, A, 3));
+        const u = rs(synth(480, 320, A, 3));
         const gruen = u.z >= REIHEN.sigma;
         ok = ok && gruen === soll;
-        console.log(`${gruen === soll ? "✅" : "❌"} Selbsttest „${name}“ → z ${u.z} (Soll ${soll ? "≥" : "<"} ${REIHEN.sigma})`);
+        je.push([name, u.z, soll]);
+        if (!leise) console.log(`${gruen === soll ? "✅" : "❌"} Selbsttest „${name}“ → z ${u.z} (Soll ${soll ? "≥" : "<"} ${REIHEN.sigma})`);
     }
-    return ok;
+    return { ok, je };
 }
 
 if (require.main === module) {
     const a = process.argv.slice(2);
-    if (a[0] === "--selftest") process.exit(selbsttest() ? 0 : 1);
+    if (a[0] === "--selftest") process.exit(selbsttest().ok ? 0 : 1);
     for (const p of a) {
         const u = reihenSpektrum(pngLesen(fs.readFileSync(p)));
         console.log(`Reihen im Bildspektrum z ${u.z} gegen ${REIHEN.sigma}σ (S ${u.echt}, Null ${u.nullM} ± ${u.nullS}, Horizont ${u.yh}) · ${path.basename(p)}`);
