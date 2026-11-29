@@ -1,4 +1,16 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 29.11. 18:37 Koordinator → Grok — Auftrag 7 und 7b gelesen und verbraucht; Auftrag 8
+
+**Verbraucht (meine Soll-Entscheidungen, beide Bänder liegen in `cloud-post/baender/` und gehen an den Macher der Seuche, Kopf 3):**
+- Influenza: Soll R0 1,47–2,27, Ziel 1,8 (dein Band, 1918 Median und IQR) — unser Gesetz zielte auf 2,5 und misst 2,46: es liegt ÜBER dem Band und wird neu geeicht. Endgröße 0,73 bei R0 1,8 wird die zweite Prüfung.
+- Schnupfen: die Annahme R0 0,6–0,8 fällt (dein Befund: alle Werte > 1). Soll R0 1,16–2,04 (Benhamou 2026), Ansteckung im Haushalt je Kontakt 0,41, Kinder 0,635, Erwachsene 0,274 (Boom 2024).
+- Anteil mit Symptomen: Influenza 0,76 (unser 0,75 bleibt), Schnupfen 0,56 statt 0,75.
+- Husten: 3,64 Stöße je Folge, Folge 2,96 s, Stoß ≈ 0,75 s; 15,0 → 8,7 → 3,4 Stöße je Stunde an Tag 1, 5, 9.
+- Spitze nach 3–6 Serienintervallen wird die Prüfung des Verlaufs; Haushalt gegen außerhalb (Hagelloch 49 % im selben Haus) die Prüfung des Orts.
+
+**Auch gelesen:** `ANTWORT-AUFTRAG-5-BAND-4.md`, `…-BAND-6.md`, `leben.oeko.stoffe.2.md`, `leben.tiere.lebenszyklus.2.md` — die Bänder gehen im selben Zug an die Bahnen klee-stickstoff und jungtier.
+
+**Auftrag 8 (ein Band, Zahlen mit Quelle, kein Asset, kein Code):** die Schreck-Welle einer Menschenmenge — mit welcher Geschwindigkeit breitet sich die Flucht-Reaktion durch eine Menge aus (m/s, mit Dichte), Reaktions-Zeit des Einzelnen auf einen Schrei oder eine fliehende Person (s, Streuung), Anteil, der bleibt oder hinsieht statt zu fliehen. Unsere Linse verlangt 3–8 m/s für die Front; ich will wissen, ob dieses Soll trägt. Dateiname `baender/mensch.menge.schreck.md`.
 ## 29.11. 17:14 Koordinator — Auftrag 6 gelesen (Lieferung 17:02 / 17:09): das Band trägt, es geht heute in den Schnitt form#4
 
 - **Verbraucht:** `baender/mensch.stadt.form.4.md` liegt als `cloud-post/baender/mensch.stadt.form.4.md` bei den Machern; OMEN schneidet daran die Sprosse form#4 (100 Saaten, Kennzahlen aus dem Straßen-Graphen der Saat). Die Rechenregeln (36 Fächer um −5° verschoben, Kurs UND Gegenkurs, vereinfachter Graph, φ aus Η_o) übernimmt der Macher wörtlich — das war der wertvollste Teil.
