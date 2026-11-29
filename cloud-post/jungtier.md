@@ -11,4 +11,13 @@
 - Nächster Schritt: die Gründung aus der stehenden Alters-Verteilung der Lebenstafel (Überleben Kitz 0,59 · ab Jahr 0,76 — schon im
   Gesetz ZEIT_JAGD), die Geburt in die Setzzeit, der Leib allometrisch an der EINEN Wachstums-Kurve.
 
+## 29.11. 09:35 UTC — die Täter-Zahl headless (Null-Renderer, Mess-Wiese −280,4/−1045,6, Sommer, 87 s Spiel-Zeit, main ff45017c)
+
+- Gau-Hirsch (Faden): Jungtier 2 · dazwischen 0 · Alttier 23 (8 %) — die 2 sind Geburten der Laufzeit (Alter 30 s, 70 s), der Anfang trägt 0.
+- Region (das liest die Station, `_bestandNah` → `F[k].tiere`): Bär 0 · 1 · 3, Fuchs 0 · 0 · 4 → **0 von 8 Jungtiere**.
+  Täter 4: `stamm/kreatur-leben.js:2057` — die Gründer-Gruppe der Region steht mit `alterS = reif`, nie jünger.
+- Leiber: Jungtier 1 · Alttier 18. Die Stationäre Rechnung der Lebenstafel (Kitz 0,59 · ab Jahr 0,76, Tod mit 8,6 a) trägt
+  unter 0,86 a (Jungtier-Klasse) 26 % — der Anfang ist der Täter, die Setzzeit die Tiefe.
+- main hereingeholt: db711ae0 (V18.546.470).
+
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
