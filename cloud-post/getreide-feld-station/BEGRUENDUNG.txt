@@ -17,7 +17,7 @@ Gemessen an Fotos (Wikimedia Commons, 960 px, Profi-Band):
 Selbsttest: Reihen stark z 16,4 und schwach (Amplitude 12 gegen Rauschen ±30) z 10,0 GRÜN; Rauschen z −0,9 und glatt z 0 ROT.
 Der erste Ansatz (Einzelzeilen-Spektren, Gumbel-Schwelle) las JEDES Foto ROT (z 0,0–1,6) — verworfen.
 
-Was das Profi-Band lehrt: ab Decken-Schluss (≈ BBCH 30–40) liest der Bestand aus Augenhöhe als Decke; Reihen tragen nur Feldrand
+Was das Profi-Band lehrt: sobald die Decke sich schließt (≈ BBCH 30–40) liest der Bestand aus Augenhöhe als Decke; Reihen tragen nur Feldrand
 und Fahrgasse. Das Vorbild der Sprosse sagt „Weizen BBCH 30–60“ — die Station sollte S1 an einem Stand dieses Fensters fahren, nicht
 am reifen Feld (Reife 1). Am reifen Feld wäre z < 3 die WAHRHEIT des Fotos, kein Fehler des Ackers.
 

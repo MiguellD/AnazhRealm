@@ -16,5 +16,8 @@ stehen 3 von 10 Äckern (Hang 0,037 · 0,166 · 0,05), 7 fallen am Hang-Maß. ga
 
 Messort `acker` (spec/profiband/haushalt.json): Pose der Station S1, Ego 1,7 m, Blick auf die Mitte; Stand reif (Tag 137 nach Saat).
 
+Vorprüfung 1 ad4732d6: Probe ROT nur an bild:acker („kein imBild“) — Vorprüfung 2 trägt imBild siedlung-frucht ≥ 15 % und das
+Band h 70–130° (Fotos: reif 90°, grün 108–109°). Kandidat des Lesers „Reihen im Bildspektrum“: cloud-post/getreide-feld-station/.
+
 Offen: Bild im Spiel (Wolke: der GPU-Prozess der Werkbank stürzt bei jedem Boot — die Radeon fährt `bild:acker@0.5`);
-Leser „Reihen im Bildspektrum ≥ 3σ“ (frucht#1, kein Leser in K.auge); BBCH-Station (frucht#2); fern > 45 m nur Kämme (flur#1/frucht#1).
+Leser „Reihen im Bildspektrum ≥ 3σ“ als Kandidat, nicht in der Station; BBCH-Station (frucht#2); fern > 45 m nur Kämme (flur#1/frucht#1).

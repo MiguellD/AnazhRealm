@@ -207,6 +207,7 @@
             "anlauf": [-841, -861],
             "spieler": [-821.02, -1033.03],
             "blick": [-816.5, -1027.07],
+            "imBild": { "siedlung-frucht": 0.15 },
             "dorfZug": true,
             "ortTakt": []
         },
@@ -520,6 +521,7 @@
     "inhaltBand": {
         "zweck": "DAS BAND DER FARBE je Klasse eines imBild (w28-linse-wahr, D der Augen-Karte: Gras in Magenta, Türkis und Violett stand GRÜN, P50 0136ab62): am Tag (Uhr 0,25–0,75) liegt das Mittel ihrer Pixel im Band — `farbton` h = atan2(b*, a*) in Grad (CIELAB D65, ab Buntheit 5), `luma` Rec. 709 0–255. Leser: werkbank bild --ort (scripts/lib/ausgabe-aufnahme.cjs `inhaltUrteil`); eine Klasse ohne Band ist ROT.",
         "nahWiese": { "farbton": [70, 160], "luma": [30, 200] },
+        "siedlung-frucht": { "farbton": [70, 130], "luma": [40, 230] },
         "bodenSatz": { "luma": [25, 235] },
         "bauSatz": { "luma": [15, 240] },
         "bewohner": { "luma": [10, 245] },
