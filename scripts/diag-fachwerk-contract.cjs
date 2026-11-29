@@ -523,6 +523,84 @@ function posenLinse() {
     check(`POSEN: jede Station hält ihre Pose (${P.posen.length - P.fehl.length}/${P.posen.length}, Plan-Hash ${FC.ortHash(plan)}; leer ist ROT)`, P.posen.length > 0 && !P.fehl.length, P.fehl.map((u) => u.text).join(" | "));
 }
 
+// ── DIE STUMMEN TEILE DER MASS-HÜLLE (grossstadt-ferne): `MASS_STUMM` nennt je Teilsystem die Stoffe, deren Teile der Mass-Bau
+//    rechnet, aber nicht in die Gruppe legt, weil sie kein Feld der Hülle bewegen (der Plan der Kachel baut je Haus einen Mass-Bau,
+//    `massBauExport`). Die Tafel ist eine Behauptung über jedes Haus — diese Linse hält sie: jedes Haus-Rezept × 31 Gestalten
+//    (Samen 7) zweimal gebaut, voll (`__stumm: null`) und mit der Tafel, und verglichen in jedem Feld, das ein Leser des Mass-Baus
+//    liest (ext · reich · dims · fp · masse · grund · wandX · fenster · raum · spawnL · chimney), byte-genau. Weicht ein Fall ab,
+//    baut sie ihn je Eintrag der Tafel allein stumm und nennt Gruppe/Rolle und Feld beim Namen (bewegt nur die Summe, heißt sie so).
+//    SELBST-TEST: die Tafel mit stummem Ziegel der Deckung (`dachdeckung/ziegel` trägt ext) ist ROT beim Namen. Leser: der Plan der
+//    Kachel und wer die Tafel erweitert.   node scripts/diag-fachwerk-contract.cjs --stumm
+const STUMM_FELDER = ["ext", "reich", "dims", "fp", "masse", "grund", "wandX", "fenster", "raum", "spawnL", "chimney"];
+// prettier-ignore
+const STUMM_GESTALT = [{}, { storeys: 1 }, { storeys: 3 }, { storeys: 6 }, { storeys: 9 }, { storeys: 14 }, { grundriss: "L" }, { grundriss: "U" }, { grundriss: "T" }, { annexN: 2 }, { doppel: 1 }, { bogenTyp: "rund" }, { bogenTyp: "spitz", storeys: 4 }, { bogenTyp: "stich" }, { bogenTyp: "hufeisen" }, { turm: 1 }, { balcony: 1 }, { arkade: 1 }, { veranda: 1 }, { portikus: 1 }, { zinnen: 1 }, { kuppel: 1 }, { treppgiebel: 1 }, { hip: 1 }, { roofCurve: 0.5 }, { bend: 0.4 }, { pilotis: 1 }, { terrasse: 1 }, { keller: 1, stil: "stein", pitchDeg: 50 }, { stil: "glas", storeys: 10 }, { W: 14, D: 12, storeys: 5, brandwand: { x0: 1 } }];
+function stummFaelle() {
+    const out = [];
+    for (const [name, pre] of Object.entries(FC.PRESETS))
+        if (pre.kind === "haus") for (const ov of STUMM_GESTALT) out.push([name + " " + JSON.stringify(ov), FC.hausParams(pre, Object.assign({ seed: 7 }, ov))]);
+    // die Häuser, die der Plan wirklich baut (Programm, Rolle, Baujahr, Leute — kein Rezept trägt sie): je Plan die neuen P im
+    // Gedächtnis von `massBauExport`. Ohne sie sah die Linse `dachdeckung/dunkel` nicht (8 Reihenhäuser in „Samen 3, 4 750“ 1,0).
+    const vor = new Set(FC.massGedaechtnisBauten());
+    for (const [n, dp] of STUMM_PLAENE) {
+        FC.exportSettlement(dp);
+        for (const p of FC.massGedaechtnisBauten()) if (!vor.has(p)) vor.add(p), out.push([n + " " + (p.kultur || "") + "/" + (p.programm || p.rolle || ""), p]);
+    }
+    return out;
+}
+const STUMM_PLAENE = [
+    ["Kachel Samen 3 · 4 750 · 1,0", { kachel: { samen: 3, nH: 4750, i: 1, k: 0 } }],
+    ["Kachel Samen 9 · 10 000 · 0,0", { kachel: { samen: 9, nH: 10000, i: 0, k: 0 } }],
+    ["Dorf 1 · 60", { seed: 1, nH: 60 }],
+];
+function stummFelder(p, tafel) {
+    const B = FC.massBau(Object.assign({}, p, { __stumm: tafel }));
+    return STUMM_FELDER.map((k) => JSON.stringify(B[k]));
+}
+const stummEintraege = (t) => Object.keys(t).flatMap((g) => (t[g] === "*" ? [[g, "*"]] : Object.keys(t[g]).map((r) => [g, r])));
+const stummTafel = (e) => (e[1] === "*" ? { [e[0]]: "*" } : { [e[0]]: { [e[1]]: 1 } });
+function stummBefunde(tafel, faelle) {
+    const je = new Map();
+    const trag = (n, felder, fall) => {
+        const j = je.get(n) || { n: 0, felder: new Set(), fall };
+        j.n++;
+        felder.forEach((x) => j.felder.add(x));
+        je.set(n, j);
+    };
+    const welche = (a, b) => STUMM_FELDER.filter((_, i) => a[i] !== b[i]);
+    for (const [name, p] of faelle) {
+        const voll = stummFelder(p, null),
+            mit = welche(voll, stummFelder(p, tafel));
+        if (!mit.length) continue;
+        let einer = false;
+        for (const e of stummEintraege(tafel)) {
+            const k = welche(voll, stummFelder(p, stummTafel(e)));
+            if (k.length) (einer = true), trag(e.join("/"), k, name);
+        }
+        if (!einer) trag("(die Summe der Tafel)", mit, name);
+    }
+    return [...je].map(([n, j]) => `STUMM ${n} bewegt ${[...j.felder].join(" · ")} (${j.n} Fälle, zuerst ${j.fall})`);
+}
+function stummLinse() {
+    const t0 = performance.now(),
+        faelle = stummFaelle(),
+        T = FC.MASS_STUMM;
+    const ziegel = JSON.parse(JSON.stringify(T));
+    (ziegel.dachdeckung || (ziegel.dachdeckung = {})).ziegel = 1;
+    const dunkel = JSON.parse(JSON.stringify(T));
+    (dunkel.dachdeckung || (dunkel.dachdeckung = {})).dunkel = 1;
+    const plan = faelle.filter((f) => f[0].startsWith(STUMM_PLAENE[0][0]));
+    const fehler = taeterFaelle(
+        [
+            { name: "der Ziegel der Deckung stumm (Rezepte)", z: ziegel, muss: /^STUMM dachdeckung[/]ziegel bewegt ext/ },
+            { name: "das Dunkel der Deckung stumm (die Reihenhäuser des Plans)", z: dunkel, muss: /^STUMM dachdeckung[/]dunkel bewegt ext/ },
+        ],
+        (t) => stummBefunde(t, t === ziegel ? faelle.slice(0, 3) : plan)
+    );
+    check("STUMM SELBST-TEST: die gepflanzte stumme Rolle ist ROT beim Namen", !fehler.length, fehler.join(" · "));
+    const b = stummBefunde(T, faelle);
+    check(`STUMM: kein stummes Teil der Mass-Hülle bewegt ein Feld (${faelle.length} Häuser — Rezepte × Gestalten und die Pläne dreier Orte — voll ↔ mit der Tafel, ${stummEintraege(T).length} Einträge, ${((performance.now() - t0) / 1000).toFixed(1)} s)`, !b.length, b.join(" | "));
+}
+
 // ── DIE HASPEL (brunnen-haspel, mensch.fahrzeug.maschine#1): die Welle mit Kurbel des Ziehbrunnens ist Gesetz des Kerns
 //    (fachwerk `HASPEL`), ihr Verb `kurbeln` hängt im EINEN Klick des Wirts. Je Brunnen (Gestalt 1 und 2, dazu Gestalt 1 mit
 //    Fülle 0,2 und Größe 1,2):
@@ -863,8 +941,8 @@ function raumLinse() {
 }
 
 (async function main() {
-    // EINE Teil-Linse allein (`--bogen` · `--posen`)
-    const teil = process.argv.includes("--bogen") ? bogenLinse : process.argv.includes("--posen") ? posenLinse : null;
+    // EINE Teil-Linse allein (`--bogen` · `--posen` · `--stumm`)
+    const teil = process.argv.includes("--bogen") ? bogenLinse : process.argv.includes("--posen") ? posenLinse : process.argv.includes("--stumm") ? stummLinse : null;
     if (teil) {
         console.log(`=== ${teil.name} (fachwerk-core) ===`);
         teil();
@@ -1485,6 +1563,9 @@ function raumLinse() {
 
     // 15) DIE HASPEL DES ZIEHBRUNNENS (brunnen-haspel)
     haspelLinse();
+
+    // 16) DIE STUMMEN TEILE DER MASS-HÜLLE (grossstadt-ferne)
+    stummLinse();
 
     wandEnde(errs, "der Haus-Asset-Vertrag steht (cv:6) — jede Prüfung oben.");
 })();

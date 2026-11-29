@@ -1630,7 +1630,7 @@ const LAVA_RAND_M = 12;
 const LAVA_EIN = 9;
 function lavaUrteil(b) {
     const [z, k, s, h, q, u] = [b.l1, b.l2, b.l3, b.l4, b.l5, b.l6 || {}];
-    const [ur, us] = [u.regler || {}, u.sprung || {}];
+    const [ur, us, kk] = [u.regler || {}, u.sprung || {}, b.k1 || {}];
     const [km, qm, sv, sh] = [k.mutante, q.mutante, s.voll || {}, s.halb || {}];
     return [
         z.betten >= 1 && z.kalt?.tK < z.tZuend?.[0] && z.lau?.tK > z.tZuend?.[1] ? "" : `L1-LEER: keine Messung der Zündung: ${z.betten} Nachbarinnen der Decke tragen ein Bett, das sie zündet (Decke ${z.tK} K, tZuend ${z.tZuend}); die kalte Decke steht bei ${z.kalt?.tK} K, die laue bei ${z.lau?.tK} K`,
@@ -1665,6 +1665,10 @@ function lavaUrteil(b) {
         us.leer === 0 ? "" : `L6-SCHLEIFE: der Brand holt den Sprung Takt um Takt: ${us.leer} von ${us.schritte} Schritten für ${us.s} s fallen im Sprung auf kein Ereignis (verlangt 0: jeder Schritt erreicht eine Ankunft oder das Ziel; ${us.zuend} Zündungen) — stamm/feld-brand.js _tickBrand (BRAND.sprungS, _brandNach)`,
         u.mutanteSicht?.regler?.dStunde >= 3.9 ? "" : `MUTANTE-L6-SICHT: mit dem Tag der Sicht in _weltTag liest die Linse nach dem Regler 10 → 14 Uhr ${u.mutanteSicht?.regler?.dStunde} h — sie sieht den Zwilling nicht`,
         u.mutanteSchleife?.sprung?.leer >= us.s / 2 ? "" : `MUTANTE-L6-SCHLEIFE: mit dem Schritt je schrittS zählt die Linse ${u.mutanteSchleife?.sprung?.leer} leere von ${u.mutanteSchleife?.sprung?.schritte} Schritten für ${us.s} s — sie sieht die Schleife nicht`,
+        // DER KLEE (stoffe#2): 5 Spieljahre nach der Saat trägt die Zelle mehr N (P ≥ 1 aus dem Gestein), sie wächst schneller, ihre
+        // Halme stehen höher; die Mutante ohne Fixierer liest N und Wuchs des Grunds
+        kk.N5 > kk.N0 && kk.P >= 1 && kk.W5 > kk.W0 && kk.h5 > kk.h0 ? "" : `K1-KLEE: der Klee bindet keinen Stickstoff: 5 Spieljahre nach der Saat N ${kk.N0} → ${kk.N5}, P ${kk.P}, Wuchs ${kk.W0} → ${kk.W5}, Halm ${kk.h0} → ${kk.h5} (verlangt je mehr, P ≥ 1) — phyto-core.js bodenStoffe · stamm/vegetation-wiese.js _bodenStoffeAt · _nahWieseKachelBueschel`,
+        kk.mutante?.N === kk.N0 && kk.mutante?.W === kk.W0 ? "" : `MUTANTE-K1: ohne Fixierer liest die Linse N ${kk.mutante?.N} (Grund ${kk.N0}), Wuchs ${kk.mutante?.W} (Grund ${kk.W0}) — sie misst einen anderen Leser`,
     ];
 }
 
@@ -1732,6 +1736,36 @@ async function narbeSeite(MESS) {
         r._naesseTakt = () => (st.naesse = 0);
         st.naesse = 0;
         await stehen(MESS);
+        // DER KLEE (stoffe#2, K1): die Zelle nordöstlich der Mess-Wiese trägt die Ansaat von vor 5 Spieljahren (`_kleeSaeen`, die
+        // Stunde der Tat zurückgelegt — die Welt ist eine Funktion der Uhr): N und P (`_bodenStoffeAt`), der Wuchs und die Höhe der
+        // Halme ihrer Wiese (`_nahWieseKachelBueschel`) vorher ↔ nachher; die Mutante (das Gesetz ohne Fixierer) lässt N und Wuchs
+        {
+            const K2 = [(hx + 1.5) * cs, (hz + 1.5) * cs];
+            const halme = () => {
+                const [KW, x0, z0] = [C.NAH_WIESE.kachel, (hx + 1) * cs, (hz + 1) * cs];
+                let [n, h] = [0, 0];
+                for (let tx = Math.floor(x0 / KW); tx * KW < x0 + cs; tx++)
+                    for (let tz = Math.floor(z0 / KW); tz * KW < z0 + cs; tz++)
+                        for (const q of r._nahWieseKachelBueschel(tx, tz) || []) if (q.x >= x0 && q.x < x0 + cs && q.z >= z0 && q.z < z0 + cs) (n++, (h += q.s));
+                return n ? r3(h / n) : 0;
+            };
+            // der Boden vor dem Schnitt trägt EINEN Nährstoff und keinen Klee (main ff45017c): dort liest die Linse den Skalar als N
+            // und kein P, und die Saat fällt aus — sie fällt ROT beim Namen statt an einem fehlenden Glied abzustürzen
+            const PC = globalThis.__phytoCore;
+            const bs = PC.bodenStoffe;
+            const stoffe = (x, z) => (r._bodenStoffeAt ? r._bodenStoffeAt(x, z) : { N: r._naehrstoffAt(x, z), P: NaN });
+            const kv = { S: stoffe(...K2), W: r._wuchsAt(...K2), h: halme() };
+            const kt = r._kleeSaeen ? r._kleeSaeen(...K2) : null;
+            if (kt) kt.h -= 5 * C._spieljahrStunden();
+            r._tatIdx = null;
+            const kn = { S: stoffe(...K2), W: r._wuchsAt(...K2), h: halme() };
+            if (bs) PC.bodenStoffe = (q) => bs(Object.assign({}, q, { klee: -1, erle: 0 }));
+            const km = { N: r3(stoffe(...K2).N), W: r3(r._wuchsAt(...K2)) };
+            if (bs) PC.bodenStoffe = bs;
+            if (kt) L.splice(L.indexOf(kt), 1);
+            r._tatIdx = null;
+            aus.k1 = { N0: r3(kv.S.N), N5: r3(kn.S.N), P: r3(kn.S.P), W0: r3(kv.W), W5: r3(kn.W), h0: kv.h, h5: kn.h, mutante: km };
+        }
         r._feldFolgeSteht = () => true;
         r._feuchteAt = () => 0;
         r.setTimeOfDay(0.5, "regler");
@@ -2527,6 +2561,7 @@ if (SELBSTTEST) {
                     l3: { ort: "probe", voll: { leb: 0.802, aura: 0.802, iwSoll: 4200, anteil: 1, faengt: true, gras: 400, stein: 380, iw: 4200, R: 0.076, s: 250, narbe: [1, 1] }, halb: { leb: 0.802, aura: 0.802, iwSoll: 4200, anteil: 0.5, faengt: true, gras: 400, stein: 0, iw: 4200, R: 0.076, s: 250, narbe: [1, 0] }, mutanteLast: { leb: 0.401, aura: 0.802, iwSoll: 4200, anteil: 0.5, faengt: true, gras: 300, stein: 0, iw: 2100, R: 0.04, s: 400, narbe: [1, 0] }, mutanteFlaeche: { leb: 0.802, aura: 0.802, iwSoll: 4200, anteil: 0.5, faengt: true, gras: 400, stein: 380, iw: 4200, R: 0.076, s: 250, narbe: [1, 1] } },
                     l4: { punkte: 32, max: 0, decke: [0.043, 0.962], aussen: 1, asche: 0, mutante: { max: 0.957, ueber0: 32 } },
                     l5: { quellen: 1, max: 7.4, min: 5.6, kern: 8, kernSoll: 8, zeit: 0, hoch: 0, herd: 45, glut: 1, soll: 6.495, mutante: { quellen: 1, max: 0.03, min: 0.02, kern: 0.76, kernSoll: 8, zeit: 1, hoch: 1, herd: 45, glut: 1, soll: 6.495 } },
+                    k1: { N0: 1, N5: 2.463, P: 1.4, W0: 0.75, W5: 0.788, h0: 1.06, h5: 1.48, mutante: { N: 1, W: 0.75 } },
                     l6: { regler: { dStunde: 0, dTemp: 0, dUhr: 0, dAschen: 0 }, sprung: { s: 600, dStunde: 4, tempVor: 1377, tempNach: 900, dBrandUhr: 600, schritte: 30, leer: 0, zuend: 110, takte: 40, aschen: 35 }, mutanteSicht: { regler: { dStunde: 4, dTemp: -400, dUhr: 0, dAschen: 0 } }, mutanteSchleife: { sprung: { schritte: 600, leer: 500 } } },
                 },
                 [["N1-LEER", "n1.brennt", false], ["N1-LEER", "n1.s", 3], ["N1-LEER", "n1.fernAn", 12], ["N1-WARTET", "n1.zuend", 0], ["N1-QUADRAT", "n1.fern", 0.9], ["MUTANTE-N1-WARTET", "n1.mutanteWartet.zuend", 1], ["MUTANTE-N1-QUADRAT", "n1.mutanteQuadrat.fern", 0], ["N2-ENDE", "n2.dauer", 31.5], ["MUTANTE-N2", "n2.mutante.dauer", 52.4], ["MUTANTE-N2", "n2.mutante", null], ["N3-LEER", "n3.gemessen", 0], ["N3-LICHT", "n3.max", 5.3, "n3.mitte", true], ["MUTANTE-N3", "n3.mutante.max", 0], ["N4-LEER", "n4.gebaut", false], ["N4-ZEILE", "n4.abrufe", 0], ["MUTANTE-N4", "n4.mutante", 1], ["N5-LEER", "n5.paare", 2], ["N5-LEER", "n5.mass", null], ["N5-SAUM", "n5.mass", 1.6, "n5.abstand", 1.123, "n5.breite", 0.702], ["MUTANTE-N5", "n5.mutante.mass", 1.187], ["MUTANTE-N5", "n5.mutante.paare", 2], ["MUTANTE-N5", "n5.mutante", null], ["N6-LEER", "n6.flammen", 3], ["N6-LEER", "n6.sigma", null], ["N6-BAND", "n6.sigma", 0, "n6.min", 1, "n6.max", 1], ["MUTANTE-N6", "n6.mutante.sigma", 0.246], ["MUTANTE-N6", "n6.mutante.flammen", 3], ["MUTANTE-N6", "n6.mutante", null], ["N7-UHR", "n7.tag", 16], ["MUTANTE-N7-TON", "n7.mutanteTon.tag", 2.2], ["N7-LEER", "n7.quellen", 0], ["N7-LEER", "n7.herd", 1], ["N7-SCHEIN", "n7.max", 460], ["N7-SCHEIN", "n7.zeit", 4], ["N7-DUNKEL", "n7.max", 1], ["MUTANTE-N7", "n7.mutante.max", 3.2], ["MUTANTE-N7", "n7.mutante.zeit", 0], ["MUTANTE-N7", "n7.mutante", null],
@@ -2547,6 +2582,8 @@ if (SELBSTTEST) {
                     // die Täter der Lava-Linse: je Fall der Stand vor w28-lava-zuendet (L2-DECKE: der Kopf 163a65de — alle Eintritte 2 m in der Zelle der Lava)
                     ["LEER", "l3", null], ["L1-LEER", "l1.betten", 0, "l1.brennend", 0], ["L1-LEER", "l1.kalt.tK", 600], ["L1-LEER", "l1.lau", null], ["L1-ZÜNDUNG", "l1.brennend", 0], ["L1-ZÜNDUNG", "l1.brennend", 5], ["L1-KALT", "l1.kalt.brennend", 8], ["L1-LAU", "l1.lau.brennend", 0], ["MUTANTE-L1", "l1.mutante", 8], ["L2-LEER", "l2.kanten", 0], ["L2-LEER", "l2.uhr", 12], ["L2-EIN", "l2.ein", 0], ["L2-DECKE", "l2.decke", 1, "l2.tief", [-1.99, -1.99]], ["L2-DECKE", "l2.decke", 0.3], ["L2-ABSEITS", "l2.amRand", 0], ["L2-SPANNE", "l2.spanne", 9.25], ["MUTANTE-L2", "l2.mutante.einMax", 9], ["MUTANTE-L2", "l2.mutante.spanneMax", 16], ["MUTANTE-L2", "l2.mutante", null], ["L3-LEER", "l3.voll", null], ["L3-LEER", "l3.voll.narbe", [1, 0]], ["L3-LEER", "l3.halb.faengt", false], ["L3-LEER", "l3.halb.gras", 2], ["L3-LEER", "l3.halb.anteil", 1], ["L3-LAST", "l3.halb.iw", 2100, "l3.halb.leb", 0.401], ["L3-LAST", "l3.halb.leb", 0.401], ["L3-FLAMME", "l3.halb.stein", 25], ["L3-NARBE", "l3.halb.narbe", [1, 0.946]], ["L3-NARBE", "l3.halb.narbe", [0, 0]], ["MUTANTE-L3-LAST", "l3.mutanteLast.iw", 4200], ["MUTANTE-L3-LAST", "l3.mutanteLast", null], ["MUTANTE-L3-FLAECHE", "l3.mutanteFlaeche.stein", 0], ["MUTANTE-L3-FLAECHE", "l3.mutanteFlaeche.narbe", [1, 0]], ["MUTANTE-L3-FLAECHE", "l3.mutanteFlaeche", null], ["L4-LEER", "l4.punkte", 0], ["L4-LEER", "l4.aussen", 0], ["L4-HALM", "l4.max", 0.957], ["MUTANTE-L4", "l4.mutante.max", 0], ["MUTANTE-L4", "l4.mutante", null], ["L5-LEER", "l5.quellen", 0], ["L5-LEER", "l5.herd", 1], ["L5-SCHEIN", "l5.max", 519.05], ["L5-SCHEIN", "l5.zeit", 1], ["L5-DUNKEL", "l5.max", 1], ["L5-KERN", "l5.kern", 0.76], ["L5-HÖHE", "l5.hoch", 1], ["MUTANTE-L5", "l5.mutante.max", 6.5], ["MUTANTE-L5", "l5.mutante.zeit", 0], ["MUTANTE-L5", "l5.mutante.hoch", 0], ["MUTANTE-L5", "l5.mutante", null],
                     ["L6-LEER", "l6.sprung.tempVor", 20], ["L6-SICHT", "l6.regler.dStunde", 4], ["L6-SICHT", "l6.regler.dTemp", -400], ["L6-SICHT", "l6.regler.dUhr", 600], ["L6-SPRUNG", "l6.sprung.dStunde", 0], ["L6-SPRUNG", "l6.sprung.tempNach", 1377], ["L6-SPRUNG", "l6.sprung.dBrandUhr", 0], ["L6-SCHLEIFE", "l6.sprung.leer", 1], ["MUTANTE-L6-SICHT", "l6.mutanteSicht.regler.dStunde", 0], ["MUTANTE-L6-SICHT", "l6.mutanteSicht", null], ["MUTANTE-L6-SCHLEIFE", "l6.mutanteSchleife.sprung.leer", 0],
+                    // die Täter des Klees: der Stand am main ff45017c (kein Fixierer: N und Halm des Grunds), die Mutante, die den Klee mitliest
+                    ["K1-KLEE", "k1.N5", 1], ["K1-KLEE", "k1.h5", 1.06], ["K1-KLEE", "k1.P", 0], ["MUTANTE-K1", "k1.mutante.W", 0.788],
                 ]
             ),
         ],

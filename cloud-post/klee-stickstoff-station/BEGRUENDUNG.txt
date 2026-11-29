@@ -1,0 +1,26 @@
+Kandidat der Station leben.oeko.stoffe (meisterkarte-quelle/punkte/stationen/k2-leben.js), Sprosse #2 — Bahn klee-stickstoff
+
+Warum die Station sich ändern muss: sie trägt für #2 `jahre: 0` fest verdrahtet und `wuchsUnterschied` ungemessen, ihr `nicht`
+nennt „der Boden trägt EINEN Nährstoff". Sie konnte das neue Gesetz nicht lesen, weil es vorher keinen Klee gab, den sie säen kann.
+
+Was der Kandidat tut (Diff: k2-leben.diff gegen punkte-maschine, Datei als Einzeldatei über die rohe Adresse geholt):
+1. Eine Seiten-Funktion `klee`: 8 Paare im Ring (Abstand 40 m) um den Spieler; je Paar liest sie dieselbe Zelle im GEGENLAUF —
+   ohne Klee → Klee gesät (die Tat `klee`, `_kleeSaeen`, der Weg des Spielers über die DSL-Op `klee`) → die Uhr der Welt um
+   5 Spieljahre weiter (`spielZeit` + 5 · jahrK · tagS / normS aus `_kalender()`) → Tat entfernt → ohne Klee nach 5 Jahren.
+   Gelesen werden Wuchs (`_wuchsAt`), N und P (`_bodenStoffeAt`) und die Büschel der Nah-Wiese (`_nahWieseKachelBueschel`).
+   Im Sandkasten: Taten, Index, Sukzession und Uhr werden im finally zurückgesetzt, Schreiber (Speichern, Streu, Ring) gestubbt.
+2. `aus[2]` liefert `werte: { naehrKanaele, jahre, wuchsUnterschied }`, wuchsUnterschied = min über die Paare von
+   (nach.wA − ohne5.wA) / ohne5.wA, also derselbe Ort mit und ohne Klee in demselben Jahr, nicht zwei Orte mit verschiedenem
+   Licht (der erste Entwurf A-gegen-Nachbar B gab dort negative Unterschiede, weil das Licht der Nachbarzelle anders fällt).
+   Zeuge: antworten, Streuung des Wuchses, `vor` (der Unterschied im Jahr der Saat, Soll 0: N baut sich erst auf), nach, wiesen.
+   `nicht` fällt nur, wenn weniger als 2 Kanäle stehen.
+3. Die Sprossen-Definition #2: `taeter`/`leser` zeigen auf phyto-core `bodenStoffe` und stamm/vegetation-wiese.js
+   `_bodenStoffeAt`; das feste `nicht` fiel.
+
+Fenster: in Spieljahren des Gesetzes (5), nie in Sekunden der Wanduhr; die Funktion liest synchron, sie dauert < 1 s.
+
+Gemessen in der Werkbank (Mess-Wiese −280/−1046, main ff45017c + Bahn): naehrKanaele 2, jahre 5, wuchsUnterschied +0,0500
+(vor: +0,0000), N 1,000 → 2,462, P 1,40 (nun begrenzend), Wiese geschlossen 484 Büschel 1,06 → 1,48 hoch.
+
+Nicht gefahren: die Leiter im Karten-Baum selbst — das Holen von punkte-maschine dauert in der Cloud > 300 s und brach ab;
+die Seiten-Funktion lief als Kopie in der Werkbank.
