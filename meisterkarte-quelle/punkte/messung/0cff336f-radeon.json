@@ -1,7 +1,7 @@
 {
  "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
  "geraet": "radeon",
- "zeit": "2026-11-29T18:09:31.788Z",
+ "zeit": "2026-11-29T18:24:20.584Z",
  "host": "MiguellD",
  "je": {
   "profiband.K4#1": {
@@ -2224,6 +2224,177 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.kopplung.stadt-im-netz#2": {
+   "gruen": false,
+   "zahl": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":141555,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\ 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 30,026 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":141555,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\ 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 30,026 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\wor",
+   "exit": 2,
+   "minuten": 4.67,
+   "grund": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":141555,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\ 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 30,026 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":141555,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\ 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 30,026 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\wor",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 279,
+   "fremd": {
+    "s": 285,
+    "takte": 81,
+    "fremdS": 845.02,
+    "kerne": 2.965,
+    "fensterKerne": 8.369,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      170.17
+     ],
+     [
+      "node scripts/diag-phyto-tree.cjs",
+      117.3
+     ],
+     [
+      "node scripts/diag-kreatur-leben.cjs",
+      78.78
+     ]
+    ],
+    "dienerS": 323.39,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      173.08
+     ],
+     [
+      "System",
+      92.03
+     ]
+    ],
+    "geraetS": 281.42,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      146.81
+     ],
+     [
+      "svchost.exe",
+      101.66
+     ],
+     [
+      "SearchIndexer.exe",
+      23.23
+     ]
+    ],
+    "eigenS": 646.53,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-29T18:19:37.795Z",
+   "abdruck": "47cb04d3a478",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.massstab.sprung#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-29T18:24:20.493Z",
+   "abdruck": "7f54477500db",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "110040@mx25vblv"
+  },
+  "karte2.same.entfaltung.schirm#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-29T18:24:20.584Z",
+   "abdruck": "0b389cec986f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "110040@mx25vblv"
   }
+ },
+ "sitzung": {
+  "start": "2026-11-29T18:17:11.460Z",
+  "ordner": "sitzung-20261129-191711",
+  "port": 7804,
+  "warten": 1.74,
+  "bootS": 6.4,
+  "grundstellungS": [],
+  "proben": 1,
+  "freigaben": [],
+  "geraet": {
+   "name": "Radeon 890M",
+   "adapter": "AMD Radeon(TM) 890M Graphics",
+   "preis": true
+  },
+  "offen": [
+   "karte2.same.massstab.sprung#1",
+   "karte2.same.entfaltung.schirm#1"
+  ],
+  "orte": [
+   {
+    "ort": null,
+    "vor": "karte2.leben.kopplung.stadt-im-netz#2",
+    "s": 27.9,
+    "takte": 1272,
+    "chunks": 81,
+    "nach": null
+   }
+  ],
+  "wegeTueren": [],
+  "felderBlind": [
+   {
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp"
+   }
+  ],
+  "wirtBlind": [
+   {
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp"
+   }
+  ],
+  "zeichnerBlind": [
+   {
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp"
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr vor karte2.same.massstab.sprung#1: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\ — offen: karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
+  "ciBlicke": 2,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 1,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [
+    {
+     "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+     "m": 340,
+     "ringVor": 4,
+     "ringMin": 0
+    }
+   ],
+   "zapfen": 127,
+   "luecken": 25,
+   "letzteLuecke": "ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\bc23a7aa-ccf5-4249-96a8-edfc450efb8e.dmp"
+  },
+  "fahrtS": 319.8,
+  "minuten": 7.21
  }
 }
