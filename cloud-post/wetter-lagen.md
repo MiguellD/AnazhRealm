@@ -1,5 +1,15 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 02:41 MEZ — Kopf 11 27219af2 abgegeben: `wetter-lagen-kopf11`, EIN Commit auf main 6a96e908
+
+- Geschnitten: der Wind des Orts aus EINER Quelle (Anker + Δ durch planetOrtAuftrag → ORT_FELDER.wetter → windAmOrt) plus Kopf 10,
+  20 Dateien +506/−126. Probe-Ruf: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen.
+- Gemessen am Kopf: check:statik EXIT 0 · gate:wetter-wache EXIT 0 (KRONE GRÜN) · diag-planet --anker EXIT 0 (SHA 45badbca =
+  vorher) · gate:worker-dichte EXIT 0 · gate:welt-boot EXIT 0. merge-tree gegen main 6a96e908 glatt; gegen buendel-krone-3
+  1697d150 nur der Satz `cloud-post/wetter-lagen-satz.txt` (Kopf 10 ↔ Kopf 11), der Code glatt.
+- Offen: lagen#4 ROT, bis die Station am Gerät fährt (Kandidat 80,0 % von 500); gebirge#1 · platten#1 Station nicht gefahren (R11).
+- Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 01:40 MEZ — ZWISCHENSTAND lagen#4: die Station gefahren (80,0 %), zwei Leser an zwei Orten in der Seite
 
 - **Sichtbar zuerst (die Seite, Null-Renderer, anazh-realm-seed, ein Samen — „reise 17.09 61.93“ und heim):** der Wind der Welt (`_windOrt`) Heimat {x 0,912 · z 0,411 · front 1} ↔ Passat-Ort {x −0,930 · z 0,368 · front 0}. Leser 1, das Gras (`_windDirAt`, Mittel aus 500 Uhren): **109,7° ↔ 248,3°** (Δ 138,6°; der Passat weht aus ENE). Leser 2, der Zug der Wolken (`_wolkenWind`, Weg über 10 Lagen): **114,2° ↔ 248,3°**; die Wetterseite des Alters (`_alterWind`) 114,3° ↔ 248,4°. Beständigkeit 0,523 ↔ 0,927. Nach „reise heim“ die Heimat bitgleich (alle Zahlen wie vorher). Die Welt liest den Anker schon bei der Ankunft (vor der Probe: der Wind des Ankers, nicht `BUEHNE_WIND`).
