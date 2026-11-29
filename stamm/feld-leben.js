@@ -268,6 +268,7 @@ class AnazhRealm_feld_leben {
             voxel_carve: (a) => ["tat.schnitzt", { x: s(a[0]), y: s(a[1]), z: s(a[2]), r: s(a[3]) }],
             voxel_fill: (a) => ["tat.schuettet", { x: s(a[0]), y: s(a[1]), z: s(a[2]), r: s(a[3]) }],
             lava: (a) => ["tat.lava", { x: s(a[0]), z: s(a[2]) }],
+            klee: (a) => ["tat.klee", { x: s(a[0]), z: s(a[2]) }],
             set_time_of_day: (a) => ["tat.uhr", { n: s(a[0]) }],
             set_season: (a) => ["tat.saison", { saison: s(a[0]) }],
             skybox_color: () => ["tat.himmel"],
@@ -2590,6 +2591,15 @@ class AnazhRealm_feld_leben {
         return this._tatSchreiben("lava", x, z, { y: Math.round(y * 100) / 100, wasser });
     }
 
+    // DIE ANSAAT DES KLEES (stoffe#2, der Schreib-Akt der DSL-Op `klee`): die 16-m-Zelle am Ort trägt ab dieser Stunde einen
+    // Klee-Rasen (Trifolium repens) — er bindet Stickstoff, seine Bindung wächst mit den Spieljahren (phyto-core `bodenStoffe`,
+    // `_bodenStoffeAt`), die Wiese der Zelle wächst danach (`_nahWieseKachelBueschel`). Eine Zelle wird nur einmal besät.
+    _kleeSaeen(x, z) {
+        const k = this._lifeCellKey(x, z);
+        for (const a of this._tatIndex().je.get(k) || []) if (a.tat === "klee") return a;
+        return this._tatSchreiben("klee", x, z);
+    }
+
     // Die Decke der Zelle unter (x, z) — der Zustand ihrer jüngsten Lava (`temperatur` °C, `glut` 0…1, `erstarrt`, `dampf`,
     // `alterS`) oder null ohne Lava.
     _lavaAt(x, z, uhr) {
@@ -2823,7 +2833,7 @@ class AnazhRealm_feld_leben {
         const a = Object.assign({ tat, x: r2(x, 100), z: r2(z, 100), h: r2(this._weltStunde(), 1e4) }, mehr);
         this._weltRegt(); // der Weckruf vor jedem Schreiben
         wm.taten.push(a);
-        const folge = tat === "brand" || tat === "faellen";
+        const folge = tat === "brand" || tat === "faellen" || tat === "klee";
         const ende = folge ? this._sukzessionNaechste(a) : a.h + this._tatIndex().dauer.get(a);
         if (!(this._nachwuchsFaellig <= ende)) this._nachwuchsFaellig = ende;
         if (tat === "faellen") this._nahStreuTat(a);
@@ -3300,6 +3310,7 @@ AnazhRealm.TAT_NARBE = Object.freeze({
     bauen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein gebautes Werk (`_werkAkt`): seine Störungszone senkt das Leben, bis sein Abriss kommt (`_werkStoerungAt`)
     abriss: Object.freeze({ tiefe: 0, stunden: Infinity }), // der Abriss eines Werks: von seinem Stempel an wirkt das Werk nicht mehr
     bestellen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein Stück Acker, gepflügt und gesät (`_ackerBestellen`): es trägt seine Frucht ab seiner Stunde (phyto ackerStand)
+    klee: Object.freeze({ tiefe: 0, stunden: Infinity }), // die Ansaat des Klees (`_kleeSaeen`, stoffe#2): er bindet N, seine Folge geht in Spieljahren (`_sukzession`), er vergeht nicht
     aas: Object.freeze({ tiefe: 0, stunden: 24, naehr: 0.2 }), // der Leichnam jedes Tods des Bestands (`_aasTat`, keine Tat: ein Feld des Lebens): er nährt wie der des Risses; das Leben gibt der Tod selbst (`_bestandStirbt`)
     max: 0.6,
     lebMin: 0.1,

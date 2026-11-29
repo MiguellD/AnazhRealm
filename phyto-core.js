@@ -8400,6 +8400,50 @@
             scale: sb + streuPcgFloat(cellX, cellZ, 4) * sv,
         };
     }
+    // DIE STOFFE DES BODENS (Karte 2 leben.oeko.stoffe#2, additiv): Stickstoff N und Phosphor P getrennt je Zelle, beide im Maß
+    // des EIGENEN GRUNDS — 1 ist das N-Angebot der ungedüngten Wiese ohne Fixierer, das ihren Wuchs begrenzt (terrestrische
+    // Systeme der gemäßigten Zone sind N-limitiert: Vitousek & Howarth 1991, Biogeochemistry 13). Der Wuchs liest das MINIMUM
+    // beider (Liebig). Die Einheit des N-Kanals `wieseKgN`: die N-Aufnahme der ungedüngten Wiese, 4 t TM/ha·a × 2 % N = 80 kg N.
+    // DIE FIXIERER binden N aus der Luft: der WEISSKLEE (Trifolium repens) in der Grasnarbe nach der Regression der Feld-Studien
+    // Nfix = 0,031 · TM + 24 kg N/ha·a (TM die Trockenmasse des Klees; Carlsson & Huss-Danell 2003, Plant and Soil 253: 353–372;
+    // Spitzen bis 545 kg), der Klee einer Ansaat mit `dmKg` TM bindet 117 kg N = 1,46 Einheiten; im Ansaatjahr bindet er wenig,
+    // die Bindung baut sich mit `aufbauJahre` auf (1 − e^(−t/τ), dieselbe Studie: die Variation zwischen den Jahren). Die ERLE
+    // (Alnus glutinosa, Frankia) im Reinbestand 53 kg N/ha·a (Schottland, der einzige Bestandswert der Schwarz-Erle) im Band der
+    // Erlen 40–300 kg (Übersicht Trees 2015). P kommt aus dem GESTEIN: P_gestein ist die Mischung der Bänke des Orts (die
+    // tonige Lage `ton`, die sandige Bank `sand`, ppm P: Tonschiefer 700, Sandstein 170 — Turekian & Wedepohl 1961, GSA Bull. 72),
+    // gemischt nach dem Anteil der sandigen Bänke des Fels-Gesetzes (gelaende-core `FELS.akzentAnteil`); die Wiese der Heimat
+    // trägt N:P `npWiese`, die N-Limitierung endet an `npGrenze` (Koerselman & Meuleman 1996, J. Appl. Ecol. 33: N:P < 14
+    // N-begrenzt, > 16 P-begrenzt) — P erlaubt dem N also das 1,4-fache des eigenen Grunds, bevor P begrenzt. Mit dem Alter
+    // verarmt der Boden an P (Walker & Syers 1976, Geoderma 15) — heute trägt der Ort kein Boden-Alter (offen).
+    // `stufen`: die Bindung des Klees steigt in Achteln (nur dort ändert sich ein Leser, die Wiese baut dort neu).
+    var BODEN_STOFF_GESETZ = Object.freeze({
+        wieseKgN: 80,
+        klee: Object.freeze({ dmKg: 3000, a: 0.031, b: 24, aufbauJahre: 1 }),
+        erleKgN: 53,
+        npWiese: 10,
+        npGrenze: 14,
+        gestein: Object.freeze({ ton: 700, sand: 170 }),
+        stufen: 8,
+    });
+    // DIE BINDUNG DES KLEES `jahre` nach seiner Saat (rein) ∈ [0, 1] in Stufen: 0 vor der Saat und in ihrem Augenblick.
+    function kleeStufe(jahre) {
+        var B = BODEN_STOFF_GESETZ;
+        if (!(jahre > 0)) return 0;
+        return Math.ceil((1 - Math.exp(-jahre / B.klee.aufbauJahre)) * B.stufen) / B.stufen;
+    }
+    // DIE STOFFE AM ORT (rein): q = { n0 (das N der Taten und Leichname, 1 der eigene Grund), klee (Jahre seit der Saat, < 0 ohne),
+    // erle (Anteil der Erle am Ort ∈ [0, 1]), sand (Anteil sandiger Bänke des Orts), sandHeimat (der der Heimat) } →
+    // { N, P, kleeN, erleN }.
+    function bodenStoffe(q) {
+        var B = BODEN_STOFF_GESETZ;
+        var kleeN = (kleeStufe(q.klee) * (B.klee.a * B.klee.dmKg + B.klee.b)) / B.wieseKgN;
+        var erleN = (Math.max(0, Math.min(1, q.erle || 0)) * B.erleKgN) / B.wieseKgN;
+        var pg = function (s) {
+            return (1 - s) * B.gestein.ton + s * B.gestein.sand;
+        };
+        var P = ((B.npGrenze / B.npWiese) * pg(q.sand)) / pg(q.sandHeimat);
+        return { N: q.n0 + kleeN + erleN, P: P, kleeN: kleeN, erleN: erleN };
+    }
     const STREU_WURF = 9;
     function streuFelder(B, L) {
         const R = B.res;
@@ -8676,5 +8720,8 @@
         halmQuer: halmQuer, // die Steigung des Querschnitts (Kiel + Rippen) über einer Algebra
         halmAder: halmAder, // der Faktor der Adern und der Mittel-Rippe auf die Albedo über einer Algebra
         halmNarbe: halmNarbe, // das Licht in der Narbe (direkt · Himmel) über einer Algebra — Halm und Boden darunter
+        BODEN_STOFF_GESETZ: BODEN_STOFF_GESETZ, // stoffe#2 — N und P je Zelle: Fixierer (Klee, Erle), P aus dem Gestein, N:P-Grenze
+        kleeStufe: kleeStufe, // stoffe#2 — die Bindung des Klees n Jahre nach seiner Saat (Achtel)
+        bodenStoffe: bodenStoffe, // stoffe#2 — N und P am Ort (rein); der Wuchs liest ihr Minimum
     };
 })(typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : this);
