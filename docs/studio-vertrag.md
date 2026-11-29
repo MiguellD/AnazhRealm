@@ -1066,7 +1066,11 @@ Einzugsgebiet, die Länge stromauf nach Hack `hackLaenge`; der Kanal trägt sie 
 nach Herkunft `korn(L, x, z, aus)` (karte2.planet.relief.boden#2: Bett — Sternberg-Abrieb `kornBett` über die Hack-Länge, Aue,
 Hang, Wind; die Tafel `KORN`, die Wentworth-Klassen `KORN_KLASSEN` mit `kornKlasse`, die Farbe des Sediments `sedimentFarbe`, die
 Boden-Farbe am Fluss und `_terrainMaterialAt` lesen es; die Sohle des fließenden Wassers `flussSohle` mit der Tafel `SOHLE`, voll ab
-0,3 m unter dem Spiegel, und die Bank des Kanals `flussBank` bis zum Saum, den er schneidet, tragen sein Korn ins Bild) und den
+0,3 m unter dem Spiegel, und die Bank des Kanals `flussBank` bis zum Saum, den er schneidet, tragen sein Korn ins Bild), dem Hang
+unter dem Regen `HANG` (karte2.leben.kopplung.leben-formt-planet#2: der Boden aus dem Korn `hangBoden`, seine Mächtigkeit `hangTiefe`,
+die Deckung des Bewuchses `hangDeckung` und ihre Wurzel-Kohäsion `hangWurzel`, das Wasser im Hangboden `hangWasser` mit seiner
+Sättigung `hangSattheit`, die Standsicherheit der unendlichen Böschung `hangHalt` unter der Schwere der Welt und der Hang, der nie
+rutscht, `hangFest`; der Wirt trägt die Zellen im Ring um den Spieler, `_hangTakt`, und legt die Rutschung in die Edit-Karte) und den
 Klassen am Rechteck `pegelKlassen` (die Marke des Chunks), die
 Generation des Bodens `BODEN_GENERATION` und der Kachel-Schlüssel `kachelSchluessel`. DER PEGEL IM REGEN: der Abflussanteil
 `ABFLUSS_CN` (planet.wetter.extreme: der schnelle Abfluss faltet den Regen jedes Ereignisses nach seinem Anfangsverlust,

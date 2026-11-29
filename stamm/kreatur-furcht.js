@@ -95,6 +95,19 @@ class AnazhRealm_kreatur_furcht {
             if (fluchtM < 0) fluchtM = this._kreaturFluchtDistanzM(creature);
             // das Auge wird nur gefragt, wo es zählt: in der Fluchtdistanz (die Kosten folgen der Nähe, nie dem Bestand)
             let sicht = !hetzt ? sichtPirsch : d < fluchtM ? Math.min(fluchtM, this._kreaturSiehtM(creature, j)) : 0;
+            // DAS AUGE WACHT, WO DIE NASE NICHT TRÄGT (wahrnehmung#2, `_kreaturWindWahl`): die Beute, die ihre Lage gegen den Wind
+            // gewählt hat (lage 1: die Rast im Wind steht), deckt das Luv mit der Nase und wacht mit den Augen über alles, was ihr der
+            // Wind nicht zuträgt — am meisten windab, woher der Jäger ihre Fahne wittert: ein pirschender Jäger fällt ihr bis zu
+            // k · (1 + cosθ)/2 des Wegs vom Pirsch-Rand zu ihrem Auge früher auf (θ gegen windab). Die eben angekommene Beute hat keine
+            // Lage (witterung: ihr bleibt der pirschende Jäger windab ungemerkt)
+            if (!hetzt && d < fluchtM) {
+                const WW = this._kreaturWindWahl(creature);
+                if (WW.k > 0 && WW.lage && d > 1e-6) {
+                    const c =
+                        ((j.position.x - creature.position.x) * WW.x + (j.position.z - creature.position.z) * WW.z) / d;
+                    sicht += (WW.k * (1 + c) * Math.max(0, Math.min(fluchtM, this._kreaturSiehtM(creature, j)) - sichtPirsch)) / 2; // prettier-ignore
+                }
+            }
             // die Nase ebenso nur in der Fluchtdistanz, und nur, wo das Auge ihn nicht schon hat (Lehre 25: billige Filter zuerst)
             if (!(d < sicht) && d < fluchtM) {
                 quelle[0].x = j.position.x;
@@ -111,6 +124,51 @@ class AnazhRealm_kreatur_furcht {
         von.z = J.position.z;
         von.r = sichtJ;
         return NAT.combatFearWariness;
+    }
+
+    // DIE WIND-WAHL DER BEUTE (Karte 2 erleben.kopplung.wahrnehmung#2, tetrapoda VERHALTEN.furcht.windWahl): der Wind, den ihre
+    // Fahne trägt — DERSELBE wie die Witterung des Jägers (`_rauchWindAt` in Nasen-Höhe SCENT.hoeheM auf der Sim-Uhr, `_scentAt`) —
+    // als Richtung windab (x, z) und das Gewicht k = windWahl × (1 − σ/u), σ = √(σ0² + (i·u)²) die Breite der Fahne: in der
+    // Windstille (u ≤ σ) trägt die Fahne nach allen Seiten, und unter dem fühlbaren Wind (furcht.windWahlFuehlMS, Beaufort 2) hat
+    // die Beute keine Seite zu wählen (k 0); im starken Wind 1 − √(i² + …) ≈
+    // 0,82 × windWahl. Leser: der Kurs des Wanderns (`_creatureCharacterWander`: sie äst gegen den Wind), die Wacht windab
+    // (`_creatureWarinessEigen`: die Seite, die ihr die Nase nicht trägt, bewacht das Auge) und der Fluchtweg (`updateCreatures`:
+    // quer aus der Fahne, in der der Jäger steht). Nur die Beute (nicht wild); ein Jäger liest den Wind an seiner Nase
+    // (`_creatureScentHuntDir`). Gemerkt je Leib und Schritt der Kreatur-Uhr (creatureAnimationTime) — EIN Ruf je Takt und Leib;
+    // der Wind selbst steht auf der Sim-Uhr.
+    _kreaturWindWahl(creature) {
+        const ud = creature.userData;
+        const t = this.state._simZeit;
+        const W =
+            ud._windWahl || (ud._windWahl = { takt: NaN, x: 0, z: 0, k: 0, lageS: 0, stillS: 0, lage: 0, floh: false });
+        const takt = this.state.creatureAnimationTime;
+        if (W.takt === takt) return W;
+        const dtK = takt - W.takt > 0 ? takt - W.takt : 0; // 0 beim ersten Ruf: die Lage beginnt bei 0
+        W.takt = takt;
+        const F = AnazhRealm._verhaltenGesetz().furcht;
+        const g = F.windWahl;
+        if (!(g > 0) || this._creatureTemperament(creature) === "wild") return ((W.k = W.lageS = W.lage = 0), W);
+        const S = AnazhRealm.SCENT;
+        const w = this._rauchWindAt(creature.position.x, creature.position.z, t, S.hoeheM, null, this._windWahlAus || (this._windWahlAus = {})); // prettier-ignore
+        const u = Math.max(0, w.ms);
+        const n = Math.hypot(w.x, w.z);
+        const sig = Math.hypot(S.meanderMS, S.turbulenz * u);
+        // DER GEFÜHLTE WIND BLEIBT EINE RAST LANG (furcht.windWahlLageS): eine Böen-Pause unter dem fühlbaren Wind löscht weder die
+        // Richtung noch die Lage — erst eine Stille über die Rast hinaus (k 0, die Lage beginnt neu)
+        if (n > 1e-9 && u >= F.windWahlFuehlMS && u > sig) {
+            [W.k, W.x, W.z, W.stillS] = [g * (1 - sig / u), w.x / n, w.z / n, 0];
+        } else if ((W.stillS += dtK) > F.windWahlLageS) W.k = W.lageS = 0;
+        // DIE LAGE STEHT ERST NACH IHRER RAST (furcht.windWahlLageS): die Zeit der Kreatur-Uhr, die die Beute ohne Flucht in einem
+        // gefühlten Wind (k > 0) verbracht hat (je Ruf die Zeit seit dem letzten: wer äst, fragt selten); die Flucht trägt sie (quer
+        // aus der Fahne, `updateCreatures`) und beginnt sie an ihrem Ende neu. Die Lage steht (lage 1), wenn die Rast voll ist —
+        // davor wacht das Auge wie ohne Wahl: die eben angekommene Beute hat keine Lage gewählt (witterung: der pirschende Jäger
+        // windab bleibt ihr ungemerkt)
+        const flieht = ud._motionZustand === "flucht";
+        if (W.floh && !flieht) W.lageS = 0;
+        else if (W.k > 0 && !flieht) W.lageS += dtK;
+        W.floh = flieht;
+        W.lage = W.lageS >= F.windWahlLageS ? 1 : 0;
+        return W;
     }
 
     // Die nächste glühende Zelle des Brands in der Fluchtdistanz des Tiers (`_kreaturFluchtDistanzM`, das Maß seiner Gattung am
