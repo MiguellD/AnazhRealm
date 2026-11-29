@@ -1,5 +1,33 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 11:55 MEZ — formschatz#1: die Täler sind nicht flach, die Station schnitt längs; der Einschnitt-Kandidat fällt (ZWISCHENSTAND)
+
+- **Der Täter ist der Querschnitt der Station, nicht das Gesetz.** Die Planet-Station (Zweig punkte-maschine) legte den Schnitt auf die Normale der Bahn-Tangente
+  am Glied-Mittel (`-q.fz, q.fx`) — dort wendet der Mäander, die Tangente stand im Median 63° schief, der Schnitt lief großteils talab.
+  Derselbe Kern (main), dieselben 60 Profile (20 Saaten × Ort 0,25/0,5/0,75), nur die Normale der Glied-Sehne:
+  Randhöhe Median 34,5 → 78,5 m · Hang ½ 4,5° → 12,5° (V 12,1° · Trog 28,6°) · b Median 1,204 → 1,057 (Band fluvial 1,04 ± 0,31,
+  Zimmer 2016 Tab. 1; Trog 1,62 im Band 1,5–2,0, Graf 1970) · Aue ≥ 20 m 40 → 58 von 60 · V 40 → 51, Trog 19 → 9.
+  Die Zahl „Randhöhe 7,9 m, Hang 0,87°" (Band-Datei C, aus meinem Blatt 10:17) war dieselbe schiefe Achse — eine Größenordnung lag im Messer.
+  Der Schnitt: `cloud-post/wetter-lagen-station/formschatz1-k2-planet.diff` (45 Zeilen, drei Stellen: Profil-Fächer, `quer` der Eis-Probe,
+  der Lauf-Blick), für den Zweig punkte-maschine.
+- **Der Kern-Kandidat (Einschnitt nach Flint × Hack, Playfair-Mündung) fällt — gemessen, nicht gemeint:** der Einschnitt je Knoten der
+  Ebene 0 ist an der Heimat 177 Knoten lang FAST KONSTANT: A 2,6 km² Median 24,4–26,3 m · A 5–31 km² 28,9 m (h − θ = 0,15 — das Gesetz
+  wächst kaum mit A); die Randhöhe der 60 Profile folgt A in keinem der beiden Kerne (Rand ∝ A^−0,18 alt · A^−0,17 Kandidat, r −0,22/−0,29).
+  Er hebt nur: Heimat 0/0 90,3 → 112,6 m, Nahhang ±200 m p50 17,2 → 31,6 %, Dorfplätze mittelgebirge 83 → 64 · tafelland 72 → 55,
+  fachwerk POSEN 30/32 (S10f, S11: GRUND über der Sichtlinie), Tröge 9 → 4. Montgomery & Brandon 2002 (S = 4° + 0,014·Rz, Fenster 10 km Ø):
+  der main steht an vier Orten der Heimat schon 1,0–1,4° über der Geraden, der Kandidat 2,2–2,6° — tiefer schneiden macht die Heimat
+  steiler, als ihr Relief trägt. Die Band-Datei nennt „Tiefe/Breite als Formel gegen A oder Q" selbst UNBELEGT (B, Montgomery 2002 nur als
+  Grafik): ein Einschnitt ohne Band wäre erfunden. Der Kern bleibt byte-gleich.
+- **Die Klassen am Kopf:** V-Tal ✓ (b 1,03, Hang 12,1°) · Trog ✓ (b 1,62, Hang 28,6°) · Aue ✓ (58 von 60 ≥ 20 m, Median 216 m) — der
+  Ego-Hang ≥ 10° an V und Trog hält am main mit der quergelegten Station.
+- **Ehrlich offen:** die Randhöhe 78,5 m gegen Zimmer Tab. 6 ≈ 206 m (Sierra Nevada, Spalten-Zuordnung ungesichert; die Heimat ist
+  Mittelgebirge, M&B sagt dort schon steiler als das Relief) · die Blind-Klassifikation der Ego-Bilder (R11, am Gerät) — Station nicht
+  gefahren: R11 Blind-Prüfer am Gerät. Kein Vorprüf-Kopf für formschatz#1: am main ändert sich kein Byte, der Schnitt gehört der Station.
+- **jagdkreis:** das Urteil von 11:07 steht (die Jagd liest nur θ0; 0,156 über fünf Richtungen; der main hält 0,20 an seiner Hash-Richtung).
+  Kopf 14 wartet auf dein Wort; main 0cff336f (Post 11:23) mische ich vor jedem Kopf herein.
+
+Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
+
 ## 11:07 MEZ — jagdkreis zuerst (Post 10:51), formschatz#1 im Kandidaten (ZWISCHENSTAND)
 
 - **jagdkreis, der Leser:** die Nase (`_scentAt`) liest `_rauchWindAt` → `_windAt` → `_windForm`: das Gelände lenkt und bremst den Wind JE RICHTUNG (Lee, Düse). Mein Diff dreht nur θ0 (`windSaat` t0 = die Richtung des Planeten-Winds statt des Saat-Hashs); am Kopf 13 lokal mit t0 auf den Hash zurück: rudel 11/55 = 0,20 wie main ff45017c (11/55), mit dem Planeten-Wind 25/229 = 0,11 (CI 30/204 = 0,15). Die Stärke des Diffs allein bewegt die Quote nicht.

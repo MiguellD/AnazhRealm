@@ -1,0 +1,45 @@
+--- k2-planet.js	2026-11-29 08:48:00.749448742 +0000
++++ k2-planet.formschatz.js	2026-11-29 09:46:06.538263512 +0000
+@@ -2740,7 +2740,7 @@
+ let b = null, aue = null;
+ if (best) {
+ const g = best.glieder[best.glieder.length >> 1], q = g.bahn[g.bahn.length >> 1];
+-const nx = -q.fz, nz = q.fx, h0 = K.hoehe(L, q.x, q.z, true);
++const sl = Math.hypot(g.bx - g.ax, g.bz - g.az) || 1, nx = -(g.bz - g.az) / sl, nz = (g.bx - g.ax) / sl, h0 = K.hoehe(L, q.x, q.z, true);
+ const ds = [20, 40, 80, 160, 320], px = [], py = [];
+ for (const d of ds) { const h = (K.hoehe(L, q.x + nx * d, q.z + nz * d, true) + K.hoehe(L, q.x - nx * d, q.z - nz * d, true)) / 2 - h0; if (h > 0.5) { px.push(Math.log(d)); py.push(Math.log(h)); } }
+ if (px.length >= 3) { const mx = px.reduce((s, v) => s + v, 0) / px.length, my = py.reduce((s, v) => s + v, 0) / py.length; let sxy = 0, sxx = 0; for (let i = 0; i < px.length; i++) { sxy += (px[i] - mx) * (py[i] - my); sxx += (px[i] - mx) ** 2; } b = sxx > 0 ? sxy / sxx : null; }
+@@ -2776,6 +2776,8 @@
+             // (gelaende-core `hoehe` über `flussLaeufe`: Exponent b von h − h₀ ∝ d^b — V < 1,5 ≤ Trog —, die Aue als Boden ≤ 1 m über der
+             // Sohle, die Schichtstufe `schichtOrt` der Saat) — die Lage aus planet-ort → lageAus wie die Reise sie baut; die Klasse je Bild
+             // spricht das Panel (R11), der Fächer liefert die Klassen, die das Gesetz an den 20 Saaten erzeugt, und ihre Posen
++            // DER QUERSCHNITT LÄUFT QUER ZUR TALACHSE (formschatz#1): die Normale der Sehne des Glieds — die Tangente der Bahn am Glied-Mittel
++            // ist die Wende des Mäanders und stand im Median 63° schief (der Schnitt lief zum großen Teil talab: Hang ½ V 7,1° statt 12,1°).
+             const u1 = U[1];
+             if (u1) {
+                 const PROFIL_AN = async (r, T, a, mit) => {
+@@ -2796,13 +2798,13 @@
+                     }
+                     if (!S.best) return { welt: S.saat, schicht: S.schicht, lauf: 0 };
+                     const L = S.L, gl = S.best.glieder, g = gl[Math.min(gl.length - 1, Math.floor(gl.length * a.ort))], q = g.bahn[g.bahn.length >> 1];
+-                    const nx = -q.fz, nz = q.fx, h0 = K.hoehe(L, q.x, q.z, true), px = [], py = [];
++                    const sl = Math.hypot(g.bx - g.ax, g.bz - g.az) || 1, nx = -(g.bz - g.az) / sl, nz = (g.bx - g.ax) / sl, h0 = K.hoehe(L, q.x, q.z, true), px = [], py = [];
+                     for (const d of mit.abstaende) { const h = (K.hoehe(L, q.x + nx * d, q.z + nz * d, true) + K.hoehe(L, q.x - nx * d, q.z - nz * d, true)) / 2 - h0; if (h > 0.5) { px.push(Math.log(d)); py.push(Math.log(h)); } }
+                     let b;
+                     if (px.length >= 3) { const mx = px.reduce((s, v) => s + v, 0) / px.length, my = py.reduce((s, v) => s + v, 0) / py.length; let sxy = 0, sxx = 0; for (let i = 0; i < px.length; i++) { sxy += (px[i] - mx) * (py[i] - my); sxx += (px[i] - mx) ** 2; } if (sxx > 0) b = sxy / sxx; }
+                     let aue;
+                     for (let d = 2; d <= 400 && aue === undefined; d += 2) { const h = Math.min(K.hoehe(L, q.x + nx * d, q.z + nz * d, true), K.hoehe(L, q.x - nx * d, q.z - nz * d, true)) - h0; if (h > 1) aue = 2 * d; }
+-                    return { welt: S.saat, lauf: 1, schicht: S.schicht, b: R3(b), grenze: b === undefined ? undefined : R3(Math.abs(b - 1.5)), klasse: b === undefined ? undefined : b < 1.5 ? "vtal" : "trog", aue, x: R3(q.x), z: R3(q.z), y: R3(h0) };
++                    return { welt: S.saat, lauf: 1, schicht: S.schicht, b: R3(b), grenze: b === undefined ? undefined : R3(Math.abs(b - 1.5)), klasse: b === undefined ? undefined : b < 1.5 ? "vtal" : "trog", aue, x: R3(q.x), z: R3(q.z), y: R3(h0), nx: R3(nx), nz: R3(nz) };
+                 };
+                 const zahl = (aus, f) => aus.filter((x) => f(x.w)).length;
+                 const RP = await FAECHER((c) => H.seite(c), {
+@@ -3269,7 +3271,7 @@
+ aus.kueste = kp.map(([p, km], i) => R3(Math.abs(kq[i].kuesteKm - km) * 1000));
+ const kalt = []; for (let k = 0; kalt.length < 10 && k < 600; k++) { const p = lagePunkt(k); if (Math.abs(p[0]) < 40) continue; const a = await ort(p, 0); if (!a.land) continue; const x = lage(a); if (x.O.klimaHeute.sommer < 12) kalt.push([p, a, x]); }
+ const lgm = await Promise.all(kalt.map(([p]) => ort(p, -0.021)));
+-const quer = (L) => { const lf = K.flussLaeufe(L, -2000, -2000, 2000, 2000, 50); let best = null; for (const l of lf) if (l.k === 0 && (!best || l.glieder.length > best.glieder.length)) best = l; if (!best) return [null, null]; const g = best.glieder[best.glieder.length >> 1], q = g.bahn[g.bahn.length >> 1]; const nx = -q.fz, nz = q.fx, h0 = K.hoehe(L, q.x, q.z, true); const px = [], py = []; for (const d of [20, 40, 80, 160, 320]) { const h = (K.hoehe(L, q.x + nx * d, q.z + nz * d, true) + K.hoehe(L, q.x - nx * d, q.z - nz * d, true)) / 2 - h0; if (h > 0.5) { px.push(Math.log(d)); py.push(Math.log(h)); } } if (px.length < 3) return [null, R3(h0)]; const mx = px.reduce((s, v) => s + v, 0) / px.length, my = py.reduce((s, v) => s + v, 0) / py.length; let sxy = 0, sxx = 0; for (let i = 0; i < px.length; i++) { sxy += (px[i] - mx) * (py[i] - my); sxx += (px[i] - mx) ** 2; } return [sxx > 0 ? R3(sxy / sxx) : null, R3(h0)]; };
++const quer = (L) => { const lf = K.flussLaeufe(L, -2000, -2000, 2000, 2000, 50); let best = null; for (const l of lf) if (l.k === 0 && (!best || l.glieder.length > best.glieder.length)) best = l; if (!best) return [null, null]; const g = best.glieder[best.glieder.length >> 1], q = g.bahn[g.bahn.length >> 1]; const sl = Math.hypot(g.bx - g.ax, g.bz - g.az) || 1, nx = -(g.bz - g.az) / sl, nz = (g.bx - g.ax) / sl, h0 = K.hoehe(L, q.x, q.z, true); const px = [], py = []; for (const d of [20, 40, 80, 160, 320]) { const h = (K.hoehe(L, q.x + nx * d, q.z + nz * d, true) + K.hoehe(L, q.x - nx * d, q.z - nz * d, true)) / 2 - h0; if (h > 0.5) { px.push(Math.log(d)); py.push(Math.log(h)); } } if (px.length < 3) return [null, R3(h0)]; const mx = px.reduce((s, v) => s + v, 0) / px.length, my = py.reduce((s, v) => s + v, 0) / py.length; let sxy = 0, sxx = 0; for (let i = 0; i < px.length; i++) { sxy += (px[i] - mx) * (py[i] - my); sxx += (px[i] - mx) ** 2; } return [sxx > 0 ? R3(sxy / sxx) : null, R3(h0)]; };
+ aus.eis = kalt.map(([p, a, x], i) => { const y = lage(lgm[i]); return [R3(x.O.klimaHeute.sommer), R3(y.O.klimaHeute.sommer), R3(K.SCHNEE.start + x.O.schneeBandM), R3(K.SCHNEE.start + y.O.schneeBandM), R3(a.delta.meer.waterLevelM), R3(lgm[i].delta.meer.waterLevelM), x.saat === y.saat].concat(quer(x.L)); });
+ const warm = []; for (let k = 0; warm.length < 10 && k < 600; k++) { const p = lagePunkt(k); if (Math.abs(p[0]) > 35) continue; const a = await ort(p, 0); if (!a.land) continue; const x = lage(a); if (x.O.klimaHeute.sommer > 18) warm.push(quer(x.L)); }
+ aus.warm = warm;
