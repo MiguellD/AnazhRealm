@@ -164,7 +164,9 @@ jenseits, L1 3,1 bis 1 m), der Eigner trägt dort ein Loch; der Leser verlangte 
 trägt. Drei Klassen, ein Gesetz (der Saum setzt die eigene Zelle fort): `_bodenKarteSaum` (die gröbere Karte über ihre Kante, 12),
 `_bodenStufeMisch` (trägt nur ein Ende des Geomorphs, das nähere: w < ½ die Lage, sonst das Ziel — 11), `_bodenSichtAt` (trägt nur
 eine Ecke: die Ebene hinter ihr längs beider Achsen — 6). Gleicher Baum, gleicher Lauf vorher↔nachher: null 29 → 0 · Abweichung
-≥ 1 m 693 → 438 · über 25 cm 79 → 50 · K6 0 von 792 bleibt. Der Kopf 5 trägt es. voll 18/18 rot: (b) Tür (benanntes Rennen)
+≥ 1 m 693 → 438 · über 25 cm 79 → 50 · K6 0 von 792 bleibt. Der Kopf 5 trägt es. 08:36-Auftrag: die Linse erzwingt jetzt ALLE 81 Stufen
+der vier Karten um die Ecke der Mitte (Leihe der EINEN Wahl `_voxelChunkLodFor`, der Strom tauscht auf dem Weg des Spiels): 81 von 81
+erreicht, 241 562 Punkte, 0 null, 86 s; Gegenprobe am Leser ohne Schnitt und Selbsttest laufen. voll 18/18 rot: (b) Tür (benanntes Rennen)
 und (f) Peers pegel VERSCHIEDEN 24/738 (nicht meins).
 
 ## Stations-Kandidat erleben.sinn.entdeckung#1 (`cloud-post/landmarken-9-station/entdeckung/`)
