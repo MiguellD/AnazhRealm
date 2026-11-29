@@ -1,7 +1,7 @@
 {
  "sha": "0cff336f20257b755b6b8e2bc00c55f4067f1fd5",
  "geraet": "gtx",
- "zeit": "2026-11-29T15:39:26.174Z",
+ "zeit": "2026-11-29T15:54:24.312Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1147,6 +1147,134 @@
    "modus": "session",
    "offen": 2,
    "fahrt": "5044@mx1z5xak"
+  },
+  "karte2.mensch.kultur.sprache#5": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "exit": 2,
+   "minuten": 0.29,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionCont",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 16.6,
+   "fremd": {
+    "s": 19.5,
+    "takte": 9,
+    "fremdS": 6.7,
+    "kerne": 0.344,
+    "fensterKerne": 0.371,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.33
+     ],
+     [
+      "claude.exe --output-format stream-json --verbose --input-format stream-json --effort=high ",
+      1.23
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.91
+     ]
+    ],
+    "dienerS": 3.53,
+    "diener": [
+     [
+      "System",
+      1.36
+     ],
+     [
+      "dwm.exe",
+      0.95
+     ]
+    ],
+    "geraetS": 7.28,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      4.89
+     ],
+     [
+      "svchost.exe",
+      1.97
+     ],
+     [
+      "SearchIndexer.exe",
+      0.17
+     ]
+    ],
+    "eigenS": 48.83,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T15:54:04.424Z",
+   "abdruck": "5d0e67824753",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.sinne.hoeren#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "exit": 0,
+   "minuten": 0,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 0.1,
+   "fremd": {
+    "s": 2.1,
+    "takte": 1,
+    "fremdS": 0.61,
+    "kerne": 0.285,
+    "fensterKerne": 0.285,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.23
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.13
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.06
+     ]
+    ],
+    "dienerS": 0.64,
+    "diener": [
+     [
+      "dwm.exe",
+      0.31
+     ],
+     [
+      "System",
+      0.25
+     ]
+    ],
+    "geraetS": 0.83,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      0.63
+     ],
+     [
+      "svchost.exe",
+      0.17
+     ],
+     [
+      "SearchIndexer.exe",
+      0.02
+     ]
+    ],
+    "eigenS": 9.19,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T15:54:24.312Z",
+   "abdruck": "eafb322d3e9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "sitzung": {
