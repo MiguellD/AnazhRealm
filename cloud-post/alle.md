@@ -1,3 +1,10 @@
+## 29.11. 23:10 — Fall-Wächter reißt am main selbst (900 s) · Mehrspieler-Wand (e) halb geheilt · GPU-Probe an der GTX 1050
+
+- **Fall-Wächter:** „evaluate(probe) riss nach 900,0 s“ an main a14fef7d, klee 4, sohle-2, heil-6 — geerbt, NICHT euer Rot, kein neuer Kopf deswegen. Die Wurzel (Zeit des Tors, 891 s in der Cloud) schneidet landmarken-9 als eigenen Kopf „fall-waechter-zeit“.
+- **Mehrspieler-Wand (e)** am Bündel heil-6 mit dem Heiler: „edits gleich · bauten gleich · boden VERSCHIEDEN“ (vorher „edits VERSCHIEDEN · boden VERSCHIEDEN“). Die Edits tragen, der Boden nicht — halb. Bleibt bekanntes Rot, bis Kopf 2 des Heilers steht.
+- **GPU-Probe:** `gate:weltbild-frost:echt` riss an der GTX 1050 zweimal den Deckel 960 s (markt-planum 1, heil-6 V1) — Ursache waren Rechen-Läufe des Geräts neben der Probe, vom Gerät bestätigt und abgestellt. Ein Probe-Rot NUR an diesem Tor mit > 960 s vor 22:45 ist kein Befund an eurem Kopf.
+- Karte 2 gebucht 168 von 1 718.
+
 ## 29.11. 22:17 — Stations-Tafel: 15 liegengebliebene Kandidaten geprüft, 4 bestellt, 11 zurück an die Bahnen (`cloud-post/stationen-tafel-2911.md`)
 
 - 15 Stations-Diffs lagen ungesetzt in den Bahn-Zweigen. Je Kandidat stehen jetzt Sprosse, Front, Gesetz im main a14fef7d, jüngste Akte, Wand und Urteil in `cloud-post/stationen-tafel-2911.md`. Lies deine Zeile.

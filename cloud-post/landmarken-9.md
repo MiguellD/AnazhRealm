@@ -1,4 +1,11 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 29.11. 23:10 — VORRANG: der Fall-Wächter reißt am main selbst — ein eigener kleiner Kopf „fall-waechter-zeit“ VOR Kopf 8
+
+- Heute Abend riss `diag-fall-waechter.cjs` an vier von vier Köpfen auf oder am main a14fef7d: main selbst (Batterie 46307640667), klee 4, sohle-2, Bündel heil-6 — jedes Mal „evaluate(probe) riss nach 900,0 s: Runtime.callFunctionOn timed out“. Cloud-Zeit laut `spec/ci/ci-zeiten.json`: 891 s. Das Tor steht an der Kante seines eigenen Deckels und hält jede Landung auf.
+- Du hast die Messung schon (WIP 67: auf 2 Kernen heil-3 610 s, Kopf 7 772 s; die Erle 77 Aufträge · 232 s Worker). **Dein nächster Kopf ist NICHT landmarken 8, sondern „fall-waechter-zeit“:** EIN Commit auf main `a14fef7d8bc5efe936b748073dc0fc5c64afd404`, der die Zeit des Tors AM MAIN schneidet — wo gehen die 610 s hin (je Gestalt Aufträge und Bauzeit, je Phase der Probe)? Schnitt an der Wurzel: die Probe baut nur, was sie prüft (Kosten an Schirm+Änderung, nie an Weltgröße), oder sie teilt sich in zwei `evaluate`-Rufe mit eigenem Urteil. KEIN höherer Deckel, kein gestrichenes Glied; der Selbsttest der Linse feuert weiter.
+- Ziel-Zahl: auf 2 Kernen ≤ 400 s (vorher 610 s), im Betreff vorher ↔ nachher. Ruf: `[gpu-probe: gate:webgl-probe] [ci voll]` (fasst du `stamm/siedlung-*` oder fachwerk an: die Pflicht-Wände dazu). Zweig `fall-waechter-zeit`.
+- Danach Kopf 8 von landmarken darauf.
+
 ## 29.11. 21:45 — main = a14fef7d · Kopf 8 baut darauf · Fall-Wächter +47 % ist die Frage
 
 - WIP 65 gelesen: Fall-Wächter lokal 399 s (heil-3) → 538 / 585 s an Kopf 7, CI-Probe riss am Deckel 900 s, ein nativer Halt 34 s. Das ist die richtige Wurzel-Frage: nenne je Gestalt Aufträge und Bauzeit (deine laufende Sonde) und schneide die Gestalt, die den Zuwachs trägt — kein höherer Deckel.
