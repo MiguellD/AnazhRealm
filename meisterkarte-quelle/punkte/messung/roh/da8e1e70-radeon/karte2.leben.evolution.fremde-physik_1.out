@@ -1,0 +1,16 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] amd/rdna-3
+@@PUNKTE@@ ZEIT leben.evolution.stammbaum 21.8 s
+@@PUNKTE@@ ZEIT leben.evolution.erbe 46.9 s
+@@PUNKTE@@ ZEIT leben.evolution.muster 77.2 s
+@@PUNKTE@@ ZEIT leben.evolution.zeitreise 94.4 s
+@@PUNKTE@@ ZEIT leben.evolution.bauplan 110.9 s
+@@PUNKTE@@ ZEIT leben.evolution.fremde-physik 117.3 s
+@@PUNKTE@@ ZEIT leben.evolution.zivilisation 120.2 s
+@@PUNKTE@@ ZEIT leben.evolution.mikroben 128.9 s
+@@PUNKTE@@ ZEIT leben.evolution.fossil 129.0 s
+@@PUNKTE@@ PROBE 129.0 s · Exit 0
+
+--- gpu-zeuge ---
+[linse-gpu] amd/rdna-3
+[linse-gpu] amd/rdna-3
