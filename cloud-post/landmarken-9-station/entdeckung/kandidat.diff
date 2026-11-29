@@ -1,0 +1,478 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-erleben.js b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
+index e71c177..855f47f 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-erleben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-erleben.js
+@@ -2369,7 +2369,53 @@ const LANDMARKE_AN = async (r, T, a) => {
+                     const ruinen = nah.filter((a) => /ruin/i.test(a.type)).length;
+                     const welten = new Set((r.worldsIndexLoad ? r.worldsIndexLoad() : []).map((w) => w.worldId));
+                     if (st.worldMeta && st.worldMeta.worldId) welten.add(st.worldMeta.worldId);
++                    // DIE ORTE DES FELDS FÜR DAS AUGE (S1, Fach des Prüfers, vision/pruefer/faecher.cjs entdeckung#1): je Ring 200–1 200 m × 16
++                    // Richtungen die vorherrschende Achse am Ort und 400 m weiter (dieselbe Wahl wie `art`) — lebendig wächst Wald, dichte
++                    // Fels, magieleitung Kristall (feld-leben.js `worldFieldAt`); die Glut wirft keinen Körper (`FELD_WURF`) und kein Bild.
++                    // Die Pose: Ego 1,7 m, 25 m vor dem Ort zur Mitte hin, Blick auf 1 m über seinem Grund — ein Ort unter Wasser zählt nass
++                    const KL = { lebendig: "Wald", dichte: "Fels", magieleitung: "Kristall" };
++                    const achse = (x, z) => {
++                        const f = r.worldFieldAt(x, z);
++                        let k = "lebendig";
++                        for (const q of Object.keys(f)) if (f[q] > f[k]) k = q;
++                        return k;
++                    };
++                    const orte = [];
++                    const je = { Wald: 0, Fels: 0, Kristall: 0 };
++                    let glut = 0,
++                        nass = 0;
++                    for (let rr = 200; rr <= 1200; rr += 200)
++                        for (let i = 0; i < 16; i++) {
++                            const a = (i * Math.PI) / 8,
++                                [ux, uz] = [Math.cos(a), Math.sin(a)];
++                            const [qx, qz] = [p.x + rr * ux, p.z + rr * uz];
++                            const k = achse(qx, qz);
++                            if (!KL[k]) {
++                                glut++;
++                                continue;
++                            }
++                            const gq = r.getTerrainHeightAt(qx, qz);
++                            if (gq < st.waterLevel) {
++                                nass++;
++                                continue;
++                            }
++                            const [ex, ez] = [qx - 25 * ux, qz - 25 * uz];
++                            const nb = achse(qx + 400 * ux, qz + 400 * uz);
++                            je[KL[k]]++;
++                            orte.push({
++                                klasse: KL[k],
++                                anders: nb !== k,
++                                d: rr,
++                                richtung: i,
++                                pose: { px: +ex.toFixed(2), py: +(r.getTerrainHeightAt(ex, ez) + 1.7).toFixed(2), pz: +ez.toFixed(2), lx: +qx.toFixed(2), ly: +(gq + 1).toFixed(2), lz: +qz.toFixed(2) },
++                                wort: KL[k] + " " + rr + " m bei " + i * 22.5 + "° (" + Math.round(qx) + "/" + Math.round(qz) + "), 400 m weiter " + (KL[nb] || "Glut"),
++                            });
++                        }
+                     return {
++                        orte,
++                        je,
++                        glut,
++                        nass,
+                         mitte,
+                         ring,
+                         anders: ring.filter((x) => x !== mitte).length,
+@@ -2383,12 +2429,19 @@ const LANDMARKE_AN = async (r, T, a) => {
+                     };
+                 };
+                 const f = await L.ev("return (" + feldFn + ")(r);");
+-                L.zeile("entdeckung Welt " + JSON.stringify(f));
++                const orte = f.orte;
++                delete f.orte;
++                L.zeile("entdeckung Welt " + JSON.stringify(f) + " · Orte des Auges " + orte.length + " (anders als 400 m weiter " + orte.filter((o) => o.anders).length + ")");
+                 const funde = f.wesen + f.selten + f.ruinen;
+                 // ── S1 · ein Ort, der sich aus der Saat vom Nachbarn unterscheidet ──
+                 await L.je(1, async () => {
+                     if (f.anders < P.sprossen[1].umfang.verlangt)
+                         return L.umfang(1, f.anders, "an der Pose " + JSON.stringify(f.pos) + " trägt kein Ort 400 m weiter ein anderes Feld der Saat (" + f.mitte + " gegen " + f.ring.join(", ") + ")");
++                    // das Urteil spricht der Prüfer (auge-klasse.cjs P, Fach entdeckung#1): er nennt am Bild die Art des Orts (Wald · Fels ·
++                    // Kristall); unter zwei Klassen mit Körper hat er nichts zu unterscheiden — die Station nennt den Leser beim Namen
++                    const klassen = Object.keys(f.je).filter((k) => f.je[k] > 0);
++                    if (klassen.length < 2)
++                        return L.leser(1, "das Feld der Saat trägt um " + JSON.stringify(f.pos) + " < 2 Arten mit Körper (" + JSON.stringify(f.je) + ", Glut " + f.glut + ", nass " + f.nass + "): Wald, Fels und Kristall wachsen aus lebendig, dichte und magieleitung (`worldFieldAt`, stamm/feld-leben.js:1804), die Glut wirft keinen Körper");
+                     await L.auge(1, { erzeugt: f.anders });
+                 });
+                 // ── S2 · ein Fund je 100 m Weg ──
+diff --git a/vision/pruefer/faecher.cjs b/vision/pruefer/faecher.cjs
+index 46b47c4..5218002 100644
+--- a/vision/pruefer/faecher.cjs
++++ b/vision/pruefer/faecher.cjs
+@@ -153,6 +153,19 @@ function gebirgeGesetz() {
+     return fn;
+ }
+ 
++// DAS FELD DER ENTDECKUNG (erleben.sinn.entdeckung#1): `feldFn` der Station (k2-erleben.js, im Lauf der Leiter, kein `seite`-Export) — die
++// vorherrschende Achse des Welt-Felds je Ort (Ring 200–1 200 m × 16 Richtungen um den Spieler), Wald · Fels · Kristall, und die Pose 25 m vor
++// dem Ort; der Fächer ruft sie wörtlich, nie eine Abschrift — ändert die Station den Wortlaut, wirft er
++function entdeckungGesetz() {
++    const t = fs.readFileSync(path.join(STATIONEN, "k2-erleben.js"), "utf8");
++    const a = t.indexOf("const feldFn = function (r) {");
++    const e = a < 0 ? -1 : t.indexOf("\n                };\n", a);
++    if (a < 0 || e < 0) throw new Error("Gesetz fehlt: k2-erleben.js trägt feldFn in der Entdeckung nicht mehr");
++    const fn = t.slice(a + "const feldFn = ".length, e + 18).trim();
++    if (!/orte\.push\(\{/.test(fn)) throw new Error("Gesetz fehlt: feldFn gibt die Orte des Auges („orte“) nicht zurück");
++    return fn;
++}
++
+ // JE SPROSSE: der Messort, die Zeile des Gesetzes, der Rumpf in der Seite (r = Welt, T = THREE) → { saat, posen: [{ pose, wort }], lage }
+ const SPROSSEN = {
+     // der Ortsrand: die Station nimmt von 8 Richtungen die mit den meisten Häusern im Kegel der Kamera (k2-mensch-stadt.js:224–236,
+@@ -536,6 +549,35 @@ const SPROSSEN = {
+             " w.bilder.forEach((s, rang) => { je[klasse] = (je[klasse] || 0) + 1; posen.push({ rang, klasse, reise: 'reise ' + w.breite + ' ' + w.laenge, pose: { px: +(s.x - s.fx * 40).toFixed(2), py: +(s.yEgo + 1.7).toFixed(2), pz: +(s.z - s.fz * 40).toFixed(2), lx: s.x, ly: +(s.y + 4).toFixed(2), lz: s.z }, wort: 'Lage ' + ort + ' (' + w.breite + ' ' + w.laenge + ', ' + w.zone + '): Wand ' + (rang + 1) + ' der steilsten von ' + w.waende + ' Wänden ≥ 40°, ihre Bänke fallen ' + s.einfall + '°, Ego 40 m hangab' }); }); }" +
+             "return { saat, posen, lage: fehlt ? 'Leser fehlt: ' + fehlt : '200 Lagen: ' + JSON.stringify(je) + ', Meer ' + meer + ', weder Kollision noch Kraton ' + sonst + ', ohne Wand ≥ 40° ' + ohneWand };",
+     },
++    // der Ort, der sich aus der Saat vom Nachbarn unterscheidet (der Satz: „Blind-Agent nennt in 10 min ≥ 1 Ort ‚anders als der vorige‘
++    // und begründet es am Bild“): die Station liest das Welt-Feld je Ort (k2-erleben.js feldFn — die vorherrschende Achse von
++    // `worldFieldAt`: lebendig wächst Wald, dichte Fels, magieleitung Kristall; die Glut wirft keinen Körper). DER WEG DER 10 MIN: je
++    // Richtung die Orte der Ringe in der Folge, in der ein Gehender sie erreicht, nur so weit, wie der Leib in 600 s geht (das Gehtempo
++    // des Gesetzes, `state.speed` = `_bewegungsKoeff("speed")` base + leicht, stamm/dirigent-ankunft.js:33) — je Ort seine `stelle`
++    // (Ring/Richtung) und die `vorige` Stelle desselben Wegs. Der Prüfer nennt am Bild die Art jedes Orts; der Ort zählt (pruefer.cjs
++    // Maß „anzahl“), wo er und der vorige richtig benannt sind und verschieden — die Benennung IST die Begründung am Bild. Der
++    // billigste Ort, den das Gesetz erlaubt (Post 28.11. 03:03): das Dorf der Zelle −4,−4. Der Fächer schießt Weg um Weg (ohne Wechsel
++    // der Klassen: die Wahl zerrisse die Wege), bis 44 Bilder tragen
++    "erleben.sinn.entdeckung#1": {
++        ort: "dorf",
++        gesetz: "meisterkarte-quelle/punkte/stationen/k2-erleben.js:2353",
++        faecher: "16 Wege vom Spieler am Dorf, je Weg die Orte der Ringe 200 m, 400 m, … in Geh-Folge bis zur Reichweite von 10 min Gehen im Tempo des Leibs, je Ort die vorherrschende Achse des Welt-Felds (Wald · Fels · Kristall, die Glut ohne Körper fällt), Ego 1,7 m 25 m vor dem Ort zur Mitte hin, Blick auf 1 m über seinem Grund",
++        ordner: "erleben.sinn.entdeckung.1-b2",
++        uhren: [0.5],
++        frage: "Was wächst an diesem Ort: Wald, Fels oder Kristall?",
++        mehr: {},
++        wahl: 0,
++        motiv: (a) => AN_DER_POSE(a) && GRUEN(a),
++        rumpf: () =>
++            SAAT +
++            "const F = (" + entdeckungGesetz() + ")(r);" +
++            "const tempo = r.state.speed, WEG = 600 * tempo;" +
++            "if (!(WEG > 0)) return { saat, posen: [], lage: 'Leser fehlt: der Leib trägt kein Gehtempo (state.speed ' + tempo + ', stamm/dirigent-ankunft.js:33)' };" +
++            "const da = new Map(F.orte.map((o) => [o.d + '/' + o.richtung, o])), posen = []; let weit = 0;" +
++            "for (let i = 0; i < 16; i++) for (let rr = 200; rr <= 1200; rr += 200) { const o = da.get(rr + '/' + i); if (!o) continue; if (o.d > WEG) { weit++; continue; }" +
++            " const v = da.get(rr - 200 + '/' + i); posen.push({ pose: o.pose, klasse: o.klasse, wort: o.wort, stelle: rr + '/' + i, vorige: v ? rr - 200 + '/' + i : null }); }" +
++            "return { saat, posen, lage: 'Weg 10 min ' + Math.round(WEG) + ' m (Tempo ' + tempo + ' m/s), 16 Wege um ' + JSON.stringify(F.pos) + ': ' + JSON.stringify(F.je) + ', Glut ' + F.glut + ', nass ' + F.nass + ', jenseits des Wegs ' + weit + ', mit vorigem Ort ' + posen.filter((p) => p.vorige).length };",
++    },
+     // die Glut: die Station setzt ihre Lava-Tat selbst und schießt am Spawn (k2-planet.js:1228); das Gesetz der Welt stellt keinen
+     // Vulkan (kein Schlüssel am Planet-Faden, kein Leser eines Ausbruchs) — Adressen der Glut sind nur die Lava-Zellen, die die Welt trägt
+     "planet.geologie.vulkan#1": {
+@@ -560,7 +602,7 @@ function faechern(basis, uhren, mehr) {
+     // die KLASSE (ordnen × klasse): die Wahrheit des Gesetzes an der Adresse reist mit der Pose in die Akte — nie von Hand gesetzt
+     // DIE UHR DER POSE: trägt eine Pose ihre eigene Uhr (die Klasse gilt nur zu ihr: der Akt zur Stunde, mensch.leib.ausdruck#1),
+     // schießt der Fächer sie EINMAL zu dieser Uhr, nie über die Uhren des Fächers
+-    const zu = (b, i, u) => aus.push(Object.assign({ basis: i, pose: b.pose, wort: b.wort, mehr: Object.assign({}, mehr, { uhr: u }) }, b.klasse != null ? { klasse: b.klasse } : {}, b.ziel ? { ziel: b.ziel } : {}, b.reise ? { reise: b.reise } : {})); // prettier-ignore
++    const zu = (b, i, u) => aus.push(Object.assign({ basis: i, pose: b.pose, wort: b.wort, mehr: Object.assign({}, mehr, { uhr: u }) }, b.klasse != null ? { klasse: b.klasse } : {}, b.ziel ? { ziel: b.ziel } : {}, b.reise ? { reise: b.reise } : {}, b.stelle ? { stelle: b.stelle, vorige: b.vorige || null } : {})); // prettier-ignore
+     for (const u of uhren) basis.forEach((b, i) => b.uhr == null && zu(b, i, u));
+     basis.forEach((b, i) => b.uhr != null && zu(b, i, b.uhr));
+     return aus;
+@@ -741,7 +783,7 @@ async function schiesse() {
+                 da = [a && a.datei, datei, rot].find((f) => f && fs.existsSync(f));
+             }
+             const abnahme = String((a && (a.abnahme || a.fehler)) || "").slice(0, 300);
+-            const akte = Object.assign({ sprosse: id, nr: i + 1, basis: P.basis, sha: S.sha, geraet: S.lage.adapter, version: S.lage.version, ort: D.ort, saat: G.saat, gesetz: D.gesetz, pose: P.pose, uhr: P.mehr.uhr, wort: P.wort, abnahme, sek: 0, datum: new Date().toISOString() }, P.klasse != null ? { klasse: P.klasse } : {});
++            const akte = Object.assign({ sprosse: id, nr: i + 1, basis: P.basis, sha: S.sha, geraet: S.lage.adapter, version: S.lage.version, ort: D.ort, saat: G.saat, gesetz: D.gesetz, pose: P.pose, uhr: P.mehr.uhr, wort: P.wort, abnahme, sek: 0, datum: new Date().toISOString() }, P.klasse != null ? { klasse: P.klasse } : {}, P.stelle ? { stelle: P.stelle, vorige: P.vorige } : {});
+             if (!da) Object.assign(akte, { traegt: false, fehler: "kein Bild nach zwei Versuchen" });
+             else {
+                 if (da !== datei) fs.renameSync(da, datei);
+@@ -841,6 +883,8 @@ function selbsttest() {
+     const AU = seiteVon("k2-mensch-leib.js", "mensch.leib.ausdruck", "AUSDRUCK");
+     t("Akt und Gemüt: die Klasse ist der Name, den der Leib steht (Wahl des Wirts), je Pose ihre Uhr, seitlich, ≥ 20 je Klasse", /_koerperMotionName\(false, \{ haltung: KC\.tagesHaltung\(s\.akt, b\.rolle, b\)/.test(AU) && /basis === "sad" && s\.akt === "abend" \? "Müde"/.test(AU) && /uhr: h \/ 24/.test(AU) && /Math\.cos\(y\) \* 3\.5/.test(AU) && /uhr: p\.uhr/.test(SPROSSEN["mensch.leib.ausdruck#1"].rumpf()) && SPROSSEN["mensch.leib.ausdruck#1"].je >= 20);
+     t("die Felswand liest das Gesetz der Station: FELS_AN wörtlich (Zone und die steilsten Wände), die Klasse aus der Zone des Planet-Fadens, je Lage eine Reise", (() => { try { const g = SPROSSEN["planet.geologie.gebirge#1"].rumpf(); return /const FELS_AN = async \(r, T, a, mit\) =>/.test(g) && /w\.zone === 'kollision' \? 'gefaltet' : w\.zone === 'kraton' \? 'flach'/.test(g) && /reise: 'reise '/.test(g) && SPROSSEN["planet.geologie.gebirge#1"].je >= 20; } catch (e) { return false; } })());
++    t("der Ort der Entdeckung liest das Feld der Station: feldFn wörtlich (die Achse von worldFieldAt, Wald · Fels · Kristall, die Glut ohne Körper), Ringe 200–1 200 m × 16, der Weg der 10 min im Tempo des Leibs", (() => { try { const g = SPROSSEN["erleben.sinn.entdeckung#1"].rumpf(); return /const F = \(function \(r\) \{/.test(g) && /const KL = \{ lebendig: "Wald", dichte: "Fels", magieleitung: "Kristall" \}/.test(g) && /for \(let rr = 200; rr <= 1200; rr \+= 200\)/.test(g) && /richtung: i,/.test(g) && /WEG = 600 \* tempo/.test(g) && !SPROSSEN["erleben.sinn.entdeckung#1"].je; } catch (e) { return false; } })());
++    t("der Weg reist in die Akte: je Pose ihre Stelle und die vorige Stelle desselben Wegs, über jede Uhr", (() => { const w = faechern([{ pose: { px: 1 }, wort: "a", klasse: "Wald", stelle: "200/0", vorige: null }, { pose: { px: 2 }, wort: "b", klasse: "Fels", stelle: "400/0", vorige: "200/0" }], [0.5, 0.4], {}); return w.length === 4 && w[1].stelle === "400/0" && w[1].vorige === "200/0" && w[0].vorige === null && w[3].vorige === "200/0" && !("stelle" in faechern([{ pose: {}, wort: "c" }], [0.5], {})[0]); })());
+     t("jede Klassen-Sprosse trägt ihre Frage", Object.values(SPROSSEN).filter((d) => d.je).every((d) => /\?$/.test(d.frage || "")));
+     t("eine feste Uhr (Erntetag) fächert nur über Adressen", faechern(basis(12), [10 / 24], { uhr: 1 }).length === 12 && faechern(basis(12), [10 / 24], {})[0].mehr.uhr === 10 / 24);
+     const png = Buffer.alloc(24);
+diff --git a/vision/pruefer/paare.cjs b/vision/pruefer/paare.cjs
+index fc15c9c..d8b5465 100644
+--- a/vision/pruefer/paare.cjs
++++ b/vision/pruefer/paare.cjs
+@@ -91,7 +91,8 @@ async function haupt(argv) {
+ // vision/pruefer/faecher.cjs). Es zählt nur ein Bild, dessen Akte „traegt“ sagt (die Abnahme der Werkbank nennt das Motiv), dessen
+ // Bytes die Akte nennt (sha256) und das ≥ 720 Zeilen trägt; die Wahrheit je Bild ist die KLASSE, die das Gesetz der Adresse in die
+ // Akte schrieb (nie von Hand), die Frage steht am Fächer der Sprosse. Jedes Bild durch denselben Canvas wie die Eichung ordnen × klasse
+-// (480 × 320, Stufe 0), dann Teile zu 25. Fang-Aufgaben verlangt das Urteil nur, wo ein ratender Prüfer GRÜN läse (stumpf „gruen“) —
++// (480 × 320, Stufe 0), dann Teile zu 25. Trägt die Akte den Weg (`stelle`, `vorige`: der Fächer der Entdeckung), reist er in die
++// Zuordnung — das Maß „anzahl“ des Prüfers zählt an ihm, das Blatt sieht ihn nie. Fang-Aufgaben verlangt das Urteil nur, wo ein ratender Prüfer GRÜN läse (stumpf „gruen“) —
+ // dort verweigert dieser Weg beim Namen, bis ein Fang-Satz der Klasse gebaut ist.
+ async function klasseBlatt(arg, P, bild, z, id, ziel, aus, zuWurzel, saat) {
+     if (!z.schwelle.mass) throw new Error("verweigert: " + id + " — " + z.schwelle.grund);
+@@ -126,7 +127,7 @@ async function klasseBlatt(arg, P, bild, z, id, ziel, aus, zuWurzel, saat) {
+         for (let i = 0; i < bilder.length; i++) {
+             const n = "k" + String(i + 1).padStart(2, "0") + ".jpg", x = bilder[i];
+             fs.writeFileSync(path.join(pd, n), await B.norm(x.b, { w: W, h: H, stufe: 0, vor: W }));
+-            aufgaben.push({ bilder: [n], wahr: String(x.a.klasse), quelle: ["faecher: " + path.basename(dir) + "/bild/" + path.basename(x.f) + " · " + x.a.wort + " · Uhr " + x.a.uhr] });
++            aufgaben.push({ bilder: [n], wahr: String(x.a.klasse), ...(x.a.stelle ? { stelle: x.a.stelle, vorige: x.a.vorige == null ? null : x.a.vorige } : {}), quelle: ["faecher: " + path.basename(dir) + "/bild/" + path.basename(x.f) + " · " + x.a.wort + " · Uhr " + x.a.uhr] });
+         }
+         const je = {};
+         for (const x of aufgaben) je[x.wahr] = (je[x.wahr] || 0) + 1;
+diff --git a/vision/pruefer/pruefer.cjs b/vision/pruefer/pruefer.cjs
+index 14aa24f..4abbdf3 100644
+--- a/vision/pruefer/pruefer.cjs
++++ b/vision/pruefer/pruefer.cjs
+@@ -141,6 +141,20 @@ function sprosseVon(id, zensus) {
+     return Z.sprossen.find((z) => z.id === id) || null;
+ }
+ const urteilVon = (quote, s) => (s.op === "≤" ? quote <= s.wert : s.op === "≥" ? quote >= s.wert : s.op === "band" ? quote >= s.wert[0] && quote <= s.wert[1] : weg("Schwelle unlesbar: " + JSON.stringify(s))) ? "GRÜN" : "ROT";
++// DAS MASS „ANZAHL“ (erleben.sinn.entdeckung#1, landmarken-9): die Schwelle zählt Orte eines Wegs („nennt ≥ 1 Ort ‚anders als der
++// vorige‘ und begründet es am Bild“). Ein Ort zählt, wo der Prüfer ihn UND den vorigen Ort desselben Wegs (`stelle`/`vorige` der
++// Zuordnung, die Wahrheit kennt der Same) richtig benennt und die beiden verschieden sind — die Benennung am Bild ist die Begründung.
++// Die Begründung trägt nur, wo der Prüfer über alle Orte scharf benennt (Treffer ≥ SCHARF): ein ratender Prüfer, der zufällig zwei
++// Orte trifft, liest ROT (stumpf „rot“). Maß der Profis: Isola u. a. 2017 (40 Urteile je Sitzung), die Schärfe der Eichung 0,8.
++const anzahlUrteil = (k, quote, s) => (urteilVon(k, s) === "GRÜN" && quote >= SCHARF ? "GRÜN" : "ROT");
++function wegZaehlen(mess) {
++    const mit = mess.filter((x) => x.stelle != null);
++    if (mit.length !== mess.length) weg("Weg fehlt: " + (mess.length - mit.length) + " von " + mess.length + " Aufgaben tragen keine Stelle — das Maß „anzahl“ zählt Orte, die sich vom vorigen desselben Wegs unterscheiden");
++    const S = new Map(mit.map((x) => [x.stelle, x]));
++    if (S.size !== mit.length) weg("Weg doppelt: " + (mit.length - S.size) + " Stellen stehen zweimal im Blatt — je Ort EIN Bild");
++    const zaehlt = mit.filter((x) => { const v = x.vorige == null ? null : S.get(x.vorige); return v && x.treffer && v.treffer && x.richtig !== v.richtig; });
++    return { k: zaehlt.length, glieder: mit.filter((x) => x.vorige != null && S.has(x.vorige)).length, anders: mit.filter((x) => { const v = x.vorige == null ? null : S.get(x.vorige); return v && x.richtig !== v.richtig; }).length, treffer: mit.filter((x) => x.treffer).length };
++}
+ // was die Quote zählt: Treffer (der Prüfer trifft die Wahrheit), Fehler (er lässt sich täuschen: „Verwechslung ≥“, „als Foto ≥“),
+ // Ja (skala: der Anteil der ersten Option, „plausibel“)
+ function zaehltVon(z) {
+@@ -218,7 +232,7 @@ function blattBauen(paareDir, ausDir, zuDir, saat, Pvor) {
+         if (P.form === "klasse" && richtig !== null && !P.optionen.includes(richtig)) weg("Aufgabe " + (i + 1) + ": wahr „" + richtig + "“ steht nicht in optionen");
+         if (a.fang && richtig === null) weg("Aufgabe " + (i + 1) + ": eine Fang-Aufgabe trägt ihre Wahrheit");
+         blattAufgaben.push({ nr, bilder: namen });
+-        zu.push({ nr, richtig, fang: !!a.fang, quelle: folge.map((j) => roh[j].n), sha256: folge.map((j) => roh[j].sha), blattSha256: folge.map((j) => sha256(roh[j].rein)) });
++        zu.push({ nr, richtig, fang: !!a.fang, ...(a.stelle ? { stelle: String(a.stelle), vorige: a.vorige == null ? null : String(a.vorige) } : {}), quelle: folge.map((j) => roh[j].n), sha256: folge.map((j) => roh[j].sha), blattSha256: folge.map((j) => sha256(roh[j].rein)) });
+     });
+     // jedes Bild des Blatts in derselben Bytezahl und Dateizeit (das Größen-Leck)
+     const mass = Math.max(...bilder.map((b) => b.rein.length + FUELL_KOPF[b.format === "png" ? "png" : "jpg"]));
+@@ -416,7 +430,13 @@ function urteil(blattDir, zuDir, antwortDatei, eichOrt, datum, zensus, auftrag)
+     if (n < MIN_PAARE) weg("zu wenige Paare: " + n + " < " + MIN_PAARE + " (R11)");
+     const zaehlt = zaehltVon(z);
+     let k, quote, wert;
+-    if (z.schwelle.mass === "median") {
++    let W = null;
++    if (z.schwelle.mass === "anzahl") {
++        if (R.Z.form !== "klasse") weg("das Maß „anzahl“ zählt benannte Orte eines Wegs: es verlangt die Form „klasse“, das Blatt ist „" + R.Z.form + "“");
++        W = wegZaehlen(R.mess);
++        k = W.k;
++        quote = Math.round((W.treffer / n) * 1e4) / 1e4;
++    } else if (z.schwelle.mass === "median") {
+         const v = R.mess.map((x) => +x.antwort).sort((a, b) => a - b);
+         if (v.some((x) => !Number.isFinite(x))) weg("Skala: jede Antwort ist eine Zahl");
+         quote = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
+@@ -426,14 +446,15 @@ function urteil(blattDir, zuDir, antwortDatei, eichOrt, datum, zensus, auftrag)
+         k = zaehlt === "ja" ? R.mess.filter((x) => x.antwort === R.Z.optionen[0]).length : zaehlt === "fehler" ? R.mess.filter((x) => !x.treffer).length : R.mess.filter((x) => x.treffer).length;
+         quote = Math.round((k / n) * 1e4) / 1e4;
+     }
+-    const iv = k === undefined ? null : intervall(k, n);
++    const iv = W ? intervall(W.treffer, n) : k === undefined ? null : intervall(k, n);
+     const zwei = R.Z.form === "paar";
+     const lesart = iv && zwei ? (iv[0] <= 0.5 && iv[1] >= 0.5 ? "ununterscheidbar (50 % liegt im 95-%-Intervall)" : "unterscheidbar (50 % liegt außerhalb des 95-%-Intervalls)") : null;
+-    const u = urteilVon(quote, z.schwelle);
+-    if (k !== undefined) wert = (zaehlt === "ja" ? "„" + R.Z.optionen[0] + "“" : zaehlt === "fehler" ? "getäuscht" : "Treffer") + " " + k + " von " + n + " = " + (quote * 100).toFixed(1).replace(".", ",") + " % [" + iv.map((x) => (x * 100).toFixed(1).replace(".", ",")).join("–") + "] gegen „" + z.schwelle.wort + "“" + (lesart ? " · " + lesart : "");
++    const u = W ? anzahlUrteil(k, quote, z.schwelle) : urteilVon(quote, z.schwelle);
++    if (W) wert = "Orte anders als der vorige, beide richtig benannt: " + k + " gegen „" + z.schwelle.wort + "“ (" + W.anders + " Orte des Wegs sind anders als der vorige, " + W.glieder + " Glieder) · Treffer " + W.treffer + " von " + n + " = " + (quote * 100).toFixed(1).replace(".", ",") + " % [" + iv.map((x) => (x * 100).toFixed(1).replace(".", ",")).join("–") + "] gegen die Schärfe " + SCHARF + " (die Begründung am Bild)";
++    else if (k !== undefined) wert = (zaehlt === "ja" ? "„" + R.Z.optionen[0] + "“" : zaehlt === "fehler" ? "getäuscht" : "Treffer") + " " + k + " von " + n + " = " + (quote * 100).toFixed(1).replace(".", ",") + " % [" + iv.map((x) => (x * 100).toFixed(1).replace(".", ",")).join("–") + "] gegen „" + z.schwelle.wort + "“" + (lesart ? " · " + lesart : "");
+     const [leiter, nr] = R.Z.sprosse.split("#");
+     return mitSumme({ pruefer: R.A.pruefer, leiter, sprosse: +nr, teil: z.teil, art: z.art, form: R.Z.form, schwelle: z.schwelle, zaehlt, stumpf: z.stumpf || null, sha: R.Z.sha, geraet: R.Z.geraet, datum, modell: R.A.pruefer.modell, auftragSha256: auftrag || null, bauer: R.Z.bauer, frage: R.Z.frage, teile: R.teile,
+-        paare: n, gezaehlt: k === undefined ? null : k, quote, intervall95: iv, lesart, fang: R.fang, schlagseite: R.schlagseite, eichung: { datei: path.basename(eichName), sha256: sha256(eichRoh) }, blatt: { zuordnungSha256: R.blatt.zuordnungSha256, bilder: R.zeilen.flatMap((x) => x.sha256) }, wert, urteil: u });
++        paare: n, gezaehlt: k === undefined ? null : k, ...(W ? { treffer: W.treffer, weg: { anders: W.anders, glieder: W.glieder } } : {}), quote, intervall95: iv, lesart, fang: R.fang, schlagseite: R.schlagseite, eichung: { datei: path.basename(eichName), sha256: sha256(eichRoh) }, blatt: { zuordnungSha256: R.blatt.zuordnungSha256, bilder: R.zeilen.flatMap((x) => x.sha256) }, wert, urteil: u });
+ }
+ 
+ // ── DER LESER (buche-2 fahrtUrteil): hält die Prüfer-Akte einer Fahrt? → null oder der Grund beim Namen ──
+@@ -459,9 +480,9 @@ function akteGueltig(ref, erwartet, o = {}) {
+     if (z.stumpf === "gruen" && !(a.fang && a.fang.n >= MIN_FANG)) return "Fang-Aufgaben fehlen (ein ratender Prüfer läse hier GRÜN)";
+     if (a.fang && a.fang.n && a.fang.treffer / a.fang.n < SCHARF) return "Fang-Aufgaben verfehlt: " + a.fang.treffer + " von " + a.fang.n;
+     if (!a.pruefer || !a.pruefer.kontext || [].concat(a.pruefer.kontext).includes(a.bauer)) return "Bauer = Prüfer (oder Prüfer ohne Kennung)";
+-    const quote = a.schwelle.mass === "median" ? a.quote : Math.round((a.gezaehlt / a.paare) * 1e4) / 1e4;
++    const quote = a.schwelle.mass === "median" ? a.quote : Math.round(((a.schwelle.mass === "anzahl" ? a.treffer : a.gezaehlt) / a.paare) * 1e4) / 1e4;
+     if (quote !== a.quote || zaehltVon(z) !== a.zaehlt) return "die Quote der Akte widerspricht ihren Zahlen";
+-    const u = urteilVon(quote, z.schwelle);
++    const u = a.schwelle.mass === "anzahl" ? anzahlUrteil(a.gezaehlt, quote, z.schwelle) : urteilVon(quote, z.schwelle);
+     if (u !== a.urteil) return "das Urteil der Akte („" + a.urteil + "“) widerspricht ihren Zahlen (nachgerechnet " + u + ")";
+     if (a.urteil !== erwartet.urteil) return "die Fahrt sagt " + erwartet.urteil + ", die Prüfer-Akte " + a.urteil;
+     const ef = path.join(eichDir, path.basename(String((a.eichung || {}).datei || "")));
+@@ -505,6 +526,7 @@ function selftest() {
+     const ZENSUS_T = { sprossen: [
+         { id: "t.tief#1", art: "2afc", teil: "2AFC ≤ 55 %", schwelle: { mass: "anteil", op: "≤", wert: 0.55, wort: "≤ 55 %" }, stumpf: "gruen" },
+         { id: "t.hoch#1", art: "ordnen", teil: "erkannt ≥ 80 %", schwelle: { mass: "anteil", op: "≥", wert: 0.8, wort: "≥ 80 %" }, stumpf: "rot" },
++        { id: "t.weg#1", art: "ordnen", teil: "nennt ≥ 1 Ort „anders als der vorige“ und begründet es am Bild", schwelle: { mass: "anzahl", op: "≥", wert: 1, wort: "≥ 1 Ort" }, stumpf: "rot" },
+         { id: "t.ohne#1", art: "2afc", teil: "Bildvergleich gegen Foto", schwelle: { mass: null, grund: "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)" }, stumpf: "rot" },
+     ] };
+     let lfd = 0;
+@@ -619,6 +641,50 @@ function selftest() {
+     pruefe("Täter KLASSEN-EICHUNG AN FOLGE-SPROSSE: 200 von 200 Klassen-Ankern scharf, das Blatt der Sprosse ist eine Folge — verweigert", () => { const E = eichAkte({ art: "ordnen", form: "klasse" }); return E.E.scharf ? verweigert(/^ungeeicht: die Eichung gilt der Form „klasse“, das Blatt ist „folge“/, () => U(lauf({ n: 40, form: "folge", sprosse: "t.hoch#1", art: "ordnen", denkt: siehtFolge }), E.f)) : E.E.grund; });
+     pruefe("Folge: mit der EIGENEN Folge-Eichung urteilt der Prüfer dieselbe Sprosse GRÜN (40 von 40 exakt)", () => { const a = U(lauf({ n: 40, form: "folge", sprosse: "t.hoch#1", art: "ordnen", denkt: siehtFolge }), eichAkte({ art: "ordnen", form: "folge" }).f); return a.urteil === "GRÜN" && a.form === "folge" && a.gezaehlt === 40 ? true : a.wert; });
+     pruefe("Täter ANDERER AUFTRAGS-TEXT: geeicht mit Text 1, geurteilt mit Text 2 — verweigert (ein anderer Text ist ein anderes Modell)", () => verweigert(/^ungeeicht: die Eichung gilt dem Auftrags-Text [0-9a-f]{12}, geurteilt wurde mit [0-9a-f]{12}/, () => U(lauf({ n: 40, sprosse: "t.hoch#1", art: "ordnen", denkt: sieht }), eichAkte({ art: "ordnen" }).f, sha256("ein anderer Text"))));
++    // DAS MASS „ANZAHL“ (der Weg der Entdeckung): 10 Wege zu 4 Orten, je Weg „Foto, Foto, Render, Render“ — ein Ort je Weg ist anders
++    // als der vorige (der Täter am vorigen: 5 Wege zu 8, die Hälfte je Klasse); die Klassen-Eichung ordnen × klasse
++    {
++        const KL_E = eichAkte({ art: "ordnen", form: "klasse" });
++        const wegLauf = (o) => {
++            const d = path.join(X, "w" + ++lfd), paare = path.join(d, "paare"), blatt = path.join(d, "blatt"), zu = path.join(d, "zu");
++            fs.mkdirSync(paare, { recursive: true });
++            const aufgaben = [];
++            const lang = o.lang || 4;
++            for (let w = 0; w < 40 / lang; w++)
++                for (let j = 0; j < lang; j++) {
++                    const foto = o.gleich ? true : j < lang / 2, n = w + "-" + j + ".png";
++                    fs.writeFileSync(path.join(paare, n), foto ? png(200, 30, 30) : png(30, 30, 200));
++                    aufgaben.push({ bilder: [n], wahr: foto ? "Foto" : "Render", ...(o.ohneWeg && w === 0 && j === 1 ? {} : { stelle: j + "/" + w, vorige: j ? j - 1 + "/" + w : null }) });
++                }
++            fs.writeFileSync(path.join(paare, "paare.json"), JSON.stringify({ sprosse: "t.weg#1", art: "ordnen", form: "klasse", frage: "Was ist das Bild: Foto oder Render?", optionen: ["Foto", "Render"], bauer: "bauer-kontext-1", sha: "2da17e2e72aa", geraet: "Radeon 890M", herkunft: "spiel", aufgaben }));
++            const B = blattBauen(paare, blatt, zu, 11);
++            const Z = lies(path.join(zu, "zuordnung.json")), r = zufall(5), bl = lies(path.join(blatt, "blatt.json"));
++            const antworten = Z.aufgaben.map((a) => ({ nr: a.nr, antwort: o.denkt(a, r, fs.readFileSync(path.join(blatt, bl.aufgaben.find((x) => x.nr === a.nr).bilder[0]))) }));
++            const af = path.join(d, "antworten.json");
++            fs.writeFileSync(af, JSON.stringify({ blatt: B.zuordnungSha256, pruefer: { modell: "modell-fest-1", kontext: "pruefer-kontext-9" }, antworten }));
++            return { d, blatt, zu, af, B, Z };
++        };
++        pruefe("ANZAHL: der Weg reist in die Zuordnung (Stelle, vorige), nie ins Blatt", () => { const L = wegLauf({ denkt: siehtKlasse }); return L.Z.aufgaben.every((a) => /^\d\/\d$/.test(a.stelle)) && !/stelle|vorige/.test(fs.readFileSync(path.join(L.blatt, "blatt.json"), "utf8")) ? true : "Weg fehlt in der Zuordnung oder steht im Blatt"; });
++        pruefe("ANZAHL: der sehende Prüfer nennt an 10 Wegen je den Ort, der anders ist als der vorige — 10 gegen „≥ 1 Ort“, Treffer 40 von 40, GRÜN", () => { const a = U(wegLauf({ denkt: siehtKlasse }), KL_E.f); return a.urteil === "GRÜN" && a.gezaehlt === 10 && a.treffer === 40 && a.quote === 1 && a.weg.anders === 10 ? true : a.wert; });
++        pruefe("Täter RATENDER PRÜFER: er trifft zufällig Orte, die anders sind als der vorige, benennt aber nicht scharf (< 0,8) — ist ROT", () => { const a = U(wegLauf({ denkt: (x, r) => (r() < 0.5 ? "Foto" : "Render") }), KL_E.f); return a.urteil === "ROT" && a.quote < SCHARF ? true : a.wert; });
++        pruefe("Täter WEG OHNE WECHSEL: jeder Ort gleich dem vorigen — 0 gegen „≥ 1 Ort“, ist ROT", () => { const a = U(wegLauf({ gleich: true, denkt: siehtKlasse }), KL_E.f); return a.urteil === "ROT" && a.gezaehlt === 0 && a.quote === 1 ? true : a.wert; });
++        pruefe("Täter DER VORIGE FALSCH: an 5 Wegen zu 8 Orten nennt der Prüfer den vierten Ort falsch, sonst alles richtig (Treffer 35 von 40 ≥ 0,8) — der fünfte, der anders ist, zählt nicht: 0 gegen „≥ 1 Ort“, ist ROT", () => { const a = U(wegLauf({ lang: 8, denkt: (x, r, b) => (/^3\//.test(x.stelle) ? "Render" : siehtKlasse(x, r, b)) }), KL_E.f); return a.urteil === "ROT" && a.gezaehlt === 0 && a.quote >= SCHARF && a.weg.anders === 5 ? true : a.wert; });
++        pruefe("Täter OHNE WEG: eine Aufgabe ohne Stelle — verweigert beim Namen", () => verweigert(/^Weg fehlt: 1 von 40 Aufgaben tragen keine Stelle/, () => U(wegLauf({ ohneWeg: true, denkt: siehtKlasse }), KL_E.f)));
++        pruefe("ANZAHL im Leser: die Akte hält, ihr Urteil folgt aus Anzahl und Schärfe; ein getauschtes Urteil und ein von Hand geändertes „gezaehlt“ fallen beim Namen", () => {
++            const L = wegLauf({ denkt: siehtKlasse }), a = U(L, KL_E.f), dir = path.join(X, "akten-weg"), ed = path.join(X, "eich-weg");
++            fs.mkdirSync(dir, { recursive: true }), fs.mkdirSync(ed, { recursive: true });
++            fs.copyFileSync(KL_E.f, path.join(ed, a.eichung.datei));
++            const roh = JSON.stringify(a) + "\n";
++            fs.writeFileSync(path.join(dir, "t.weg.1.json"), roh);
++            const o = { akten: dir, eichung: ed, zensus: ZENSUS_T }, erw = { leiter: "t.weg", sprosse: 1, sha: "2da17e2e72aa", geraet: "Radeon 890M", urteil: "GRÜN" };
++            const mit = akteGueltig({ akte: "t.weg.1.json", sha256: sha256(roh) }, erw, o);
++            if (mit !== null) return "die gültige GRÜN-Akte hält nicht: " + mit;
++            if (!/^die Fahrt sagt ROT/.test(akteGueltig({ akte: "t.weg.1.json", sha256: sha256(roh) }, { ...erw, urteil: "ROT" }, o))) return "getauschtes Urteil hält";
++            const b = { ...a, gezaehlt: 0 }, rohB = JSON.stringify(b) + "\n";
++            fs.writeFileSync(path.join(dir, "t.weg.1.json"), rohB);
++            return /^falscher Hash: die Prüfsumme der Prüfer-Akte/.test(akteGueltig({ akte: "t.weg.1.json", sha256: sha256(rohB) }, erw, o)) ? true : "die von Hand gesenkte Akte hält";
++        });
++    }
+     pruefe("Akten-Ordner: `urteil` wählt die Akte der Art × Form × des Modells; liegt nur die Klassen-Akte dort, verweigert es die Folge beim Namen", () => {
+         const ed = path.join(X, "eich-ordner");
+         fs.mkdirSync(ed, { recursive: true });
+diff --git a/vision/pruefer/quellen.json b/vision/pruefer/quellen.json
+index e7046e2..1b59761 100644
+--- a/vision/pruefer/quellen.json
++++ b/vision/pruefer/quellen.json
+@@ -17527,6 +17527,44 @@
+    "liegenGeblieben": [],
+    "stand": "geholt 25 von 25 · gesichtet am Kontaktbogen (28.11., Koordinator): 11 tragen das Motiv, 14 fielen (nicht)",
+    "ablage": "2afc/wikimedia-commons/ricke"
++  },
++  {
++   "id": "ort-wald",
++   "art": "2afc",
++   "quelle": "Wikimedia Commons",
++   "fuer": [
++    "erleben.sinn.entdeckung#1"
++   ],
++   "soll": 40,
++   "breite": 1280,
++   "lizenz": "je Datei (gemeinfrei · CC0 · CC BY · CC BY-SA)",
++   "motiv": "ein Wald aus 25 m auf Augenhöhe, Stämme und Kronen im Bild, Tageslicht, Sommer — die Klasse Wald des Fachs (lebendig im Welt-Feld)",
++   "abfrage": {
++    "art": "commons",
++    "kategorie": "Forests in Germany",
++    "ohne": "map|diagram|chart|logo|poster|painting|drawing|stamp|sign|museum|statue|sculpture|engraving|illustration|lithograph|postcard|Google Art Project|aerial|drone|satellite|sign|trail marker|hut|tower|winter|snow"
++   },
++   "dateien": [],
++   "stand": "ungeholt — geholt wird am Gerät (`--nur ort-wald`), nie in der Sitzung des Machers · die Kategorie trägt 240 Dateien unmittelbar (Commons categoryinfo 28.11.; 44 Unterkategorien liest der Holer nicht)"
++  },
++  {
++   "id": "ort-fels",
++   "art": "2afc",
++   "quelle": "Wikimedia Commons",
++   "fuer": [
++    "erleben.sinn.entdeckung#1"
++   ],
++   "soll": 40,
++   "breite": 1280,
++   "lizenz": "je Datei (gemeinfrei · CC0 · CC BY · CC BY-SA)",
++   "motiv": "ein Blockfeld (Felsenmeer) aus 25 m auf Augenhöhe, Blöcke auf dem Boden, Tageslicht — die Klasse Fels des Fachs (dichte im Welt-Feld: stein_block)",
++   "abfrage": {
++    "art": "commons",
++    "kategorie": "Boulder fields",
++    "ohne": "map|diagram|chart|logo|poster|painting|drawing|stamp|sign|museum|statue|sculpture|engraving|illustration|lithograph|postcard|Google Art Project|aerial|drone|satellite"
++   },
++   "dateien": [],
++   "stand": "ungeholt — geholt wird am Gerät (`--nur ort-fels`), nie in der Sitzung des Machers · die Kategorie trägt 40 Dateien unmittelbar (Commons categoryinfo 28.11.; 14 Unterkategorien liest der Holer nicht) — knapp am Soll: fällt der Holer unter 40, ist das Blatt „Umfang nicht erzeugbar“ beim Namen; die Klasse Kristall trägt kein Foto-Band in der Weite der Pose (Commons „Geodes“ 206 Dateien, Handstücke aus der Nähe) — sie urteilt nur im Klassen-Blatt des Fachs"
+   }
+  ],
+  "liegenGebliebenQuellen": [
+diff --git a/vision/pruefer/zensus.cjs b/vision/pruefer/zensus.cjs
+index 8691380..65cf9ac 100644
+--- a/vision/pruefer/zensus.cjs
++++ b/vision/pruefer/zensus.cjs
+@@ -69,6 +69,7 @@ const HAND = {
+     "same.gedaechtnis.alter#7": ["ordnen", "das Luftbild ist ein Bild des Spiels", { lauf: "spiel" }],
+     "erleben.schoepfen.gespraech#2": ["ordnen", "die Endfassung wird unter den Fassungen als die nächste am Wunsch gewählt", { lauf: "spiel" }],
+     "mensch.kultur.schrift#3": ["ordnen", "das Gewerbe wird am Schild benannt", { lauf: "spiel", teil: "nennen das Gewerbe" }],
++    "erleben.sinn.entdeckung#1": ["ordnen", "der Blind-Agent geht den Weg der 10 min und benennt jeden Ort am Bild (Wald · Fels · Kristall): der Ort, den er wie den vorigen richtig und anders benennt, ist „anders als der vorige“ und am Bild begründet — die Wahrheit kennt der Same (das Feld der Saat), das Maß ist die Anzahl solcher Orte (pruefer.cjs „anzahl“)", { lauf: "spiel" }],
+ };
+ // Bänder, die aus einer veröffentlichten ZAHL leben (kein Bild, keine Datei) — die Literatur-Zahl steht in quellen.json
+ const BAND_LITERATUR = new Set(["planet.geologie.unterwelt#1", "leben.pflanzen.kraft#4", "leben.pflanzen.jahreslauf#4", "leben.pflanzen.lebenslauf#6", "same.kopplung.ereignis#6"]);
+@@ -107,7 +108,9 @@ function schwelleVon(teil) {
+     if ((m = /median ≥ (\d+)/i.exec(teil))) return { mass: "median", op: "≥", wert: +m[1], wort: m[0] };
+     if ((m = /(≥|≤) (\d+) von (\d+)/.exec(teil))) return { mass: "anteil", op: m[1], wert: +m[2] / +m[3], wort: m[0] };
+     if ((m = /(≥|≤) (\d+)× (Zufall|Basisrate)/.exec(teil))) return { mass: "faktor", op: m[1], wert: +m[2], wort: m[0] };
+-    if (/Fehler ≤|Faktor \d|± 1 Jh|IoU|ΔE|≥ \d+ (verschiedene|benennbare|Ereignisse|Ziel)|≥ 1 Ort|≥ 5$|≥ \d+ Stoffe|≥ 20 je/.test(teil) && !/%/.test(teil)) return { mass: null, grund: "Schwelle anderer Art (Fehler, Faktor, Anzahl) — das Maß trägt pruefer.cjs noch nicht: „" + teil.slice(0, 90) + "“" };
++    // die Anzahl benannter Orte eines Wegs (pruefer.cjs `wegZaehlen`): „≥ N Ort“ — der Ort zählt, wo er und der vorige richtig und verschieden benannt sind
++    if ((m = /(≥) (\d+) Ort\b/.exec(teil)) && !/%/.test(teil)) return { mass: "anzahl", op: m[1], wert: +m[2], wort: m[0] };
++    if (/Fehler ≤|Faktor \d|± 1 Jh|IoU|ΔE|≥ \d+ (verschiedene|benennbare|Ereignisse|Ziel)|≥ 5$|≥ \d+ Stoffe|≥ 20 je/.test(teil) && !/%/.test(teil)) return { mass: null, grund: "Schwelle anderer Art (Fehler, Faktor, Anzahl) — das Maß trägt pruefer.cjs noch nicht: „" + teil.slice(0, 90) + "“" };
+     const alle = [...teil.matchAll(/(≥|≤) ?[„"]?[a-zäöüß]*[“"]? ?(?:bei )?(\d+(?:,\d+)?) ?(%)?/gi)].filter((x) => x[3] === "%" || zahl(x[2]) <= 1);
+     if (alle.length) {
+         const x = alle[alle.length - 1];
+diff --git a/vision/pruefer/zensus.json b/vision/pruefer/zensus.json
+index 58e4924..2112eb8 100644
+--- a/vision/pruefer/zensus.json
++++ b/vision/pruefer/zensus.json
+@@ -33,18 +33,18 @@
+    }
+   },
+   "ordnen": {
+-   "sprossen": 105,
+-   "front": 32,
+-   "P": 65,
++   "sprossen": 106,
++   "front": 33,
++   "P": 66,
+    "K": 0,
+    "wort": 40,
+-   "laufSpiel": 103,
++   "laufSpiel": 104,
+    "laufFremd": 2,
+    "laufLiteratur": 0,
+    "ohneSchwelle": 3,
+    "massOffen": 5,
+    "medium": {
+-    "bild": 97,
++    "bild": 98,
+     "film": 2,
+     "text": 1,
+     "klang": 5
+@@ -112,18 +112,18 @@
+    }
+   },
+   "spieler": {
+-   "sprossen": 16,
+-   "front": 4,
+-   "P": 4,
++   "sprossen": 15,
++   "front": 3,
++   "P": 3,
+    "K": 0,
+    "wort": 12,
+-   "laufSpiel": 14,
++   "laufSpiel": 13,
+    "laufFremd": 2,
+    "laufLiteratur": 0,
+    "ohneSchwelle": 0,
+-   "massOffen": 16,
++   "massOffen": 15,
+    "medium": {
+-    "spiel": 16
++    "spiel": 15
+    }
+   }
+  },
+@@ -5536,14 +5536,19 @@
+   {
+    "id": "erleben.sinn.entdeckung#1",
+    "klasse": "P",
+-   "art": "spieler",
++   "art": "ordnen",
+    "teil": "Blind-Agent nennt in 10 min ≥ 1 Ort „anders als der vorige\" und begründet es am Bild",
+-   "medium": "spiel",
++   "hand": "der Blind-Agent geht den Weg der 10 min und benennt jeden Ort am Bild (Wald · Fels · Kristall): der Ort, den er wie den vorigen richtig und anders benennt, ist „anders als der vorige“ und am Bild begründet — die Wahrheit kennt der Same (das Feld der Saat), das Maß ist die Anzahl solcher Orte (pruefer.cjs „anzahl“)",
++   "medium": "bild",
+    "lauf": "spiel",
+    "schwelle": {
+-    "mass": null,
+-    "grund": "ein spielendes Wesen: das Protokoll trägt pruefer.cjs noch nicht"
++    "mass": "anzahl",
++    "op": "≥",
++    "wert": 1,
++    "wort": "≥ 1 Ort"
+    },
++   "stumpf": "rot",
++   "anker": "klasse",
+    "station": "karte2.erleben.sinn.entdeckung#1",
+    "leiterHeute": 0,
+    "leiterSprossen": 7,
