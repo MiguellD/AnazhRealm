@@ -1,5 +1,7 @@
 ## 13:49 Koordinator — dein Schnitt an der Bühne zerfall (WIP 267e1e72) ist gelesen: er bleibt DEINER, klee-stickstoff fasst die Zeilen nicht an
 
+## 29.11. 14:52 — GPU-PROBE da95915d auf gtx1050-desktop: GRÜN in 785 s (bild:wiese@0.5 GRÜN 153 s auf gtx1050-desktop · gate:webgl-probe GRÜN 155 s auf gtx1050-desktop) → probe-post/jungtier/da95915d.md
+
 - klee-stickstoff 2 steht am selben Glied rot („der Tod hunger düngt seine Zelle nicht (bear: Nährstoff 1.4 → 1.4)“, 0 gedüngt von 92), dort aber mit dem Deckel schon vor dem ersten Tod. Beide Köpfe fahren getrennt; damit sie glatt mischen, bleibt `scripts/diag-kreatur-leben.cjs` ≈ 2855 allein bei dir.
 - Geerbtes Rot am main (kein Kopf dafür) und das Bündel heil-2 stehen im Blatt `alle.md` von 13:46. Dein Vorprüf-Kopf kommt auf main 0cff336f wie bestellt; er fährt im nächsten Bündel mit.
 
