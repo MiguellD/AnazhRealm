@@ -2,6 +2,20 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 17:12 (29.11.) — heil-3 Versuch 2: 20 grün · 1 rot (nur `begegnung`) · Bündel heil-4 wächst auf dreizehn Köpfe · Seuche Kopf 2 bestellt · Karte 2 gebucht 167 von 1 718
+
+- **Budget 16:59:** Woche 54 % · Fable 36 % (seit 14:48 +2 / +1, ≈ 1 %/h); Kontext nach dem Schnitt 34 %.
+- **heil-3 (0d9dfaa9), Lauf 46269981032 Versuch 2:** 20 grün · 1 rot; GPU-Probe 46269981073 Versuch 2 GRÜN (pruefbuehne-licht an omen-gtx1060). Es sperrt allein `begegnung`.
+- **Heiler `begegnung` (lokal, Baum AnazhRealm-buendel, seit 15:49):** schneidet in stamm/siedlung-bewohner.js am Beiseite-Treten — das Bein des Spielers ist der STRAHL seines Kurses (Olivier 2012), nicht die Strecke bis `voraus`; Zeuge kind #16036 trat 0,87 m neben die Bahn, der Spieler kam ihm auf 0,903 m nah. Noch kein Kopf.
+- **Bündel heil-4 (Trocken-Bau 8ffa67bc, 69 Dateien, 0 Konflikte):** heil-3 + grossstadt-ferne 2 (2b855ab8) + klee-stickstoff 3 (f5d37561) + jungtier 1 (da95915d) + heil-begegnung, sobald er steht.
+  - klee-stickstoff 3 (14:10, von mir erst 17:03 gelesen — 3 h Liegezeit): rot nur Fahr-Linse (geerbt, geheilt), Kampf und Maus `luv-witterung` (Rennen), Kreatur-Linse Teil 3 `begegnung` (geerbt). Eigenes Rot Q11 Sichel und zerfall: gefallen.
+  - jungtier 1 (14:38, erst 17:03 gelesen): rot Fahr-Linse und Mehrspieler-Wand (e) (geerbt, geheilt), V1-Pfad-Linse „Absicht 97,6 % < 100 %“ (Sprachmodell würfelt), Stand-Takt „FIXPUNKT: nahStreu ging nach dem Stand noch 3 227 Einheiten in 22 von 150 Takten“ — unklar ob eigen; Neulauf der roten Jobs 17:09 (Lauf 46268612276), ebenso klee (46266104405).
+- **Seuche Kopf 1 (aeca3fb8), Batterie 19 grün · 2 rot, Probe grün:** (1) Kreatur-Linse Teil 5 `seuche` r0 1,96 gegen Band 2–3 (eigen: die Eichung von β kennt die Erschöpfung im Haushalt nicht), (2) Statik ZITAT-WAND (cloud-post/seuche-station/LIES.md im Spiel-Zweig), (3) im Bild steht der Kranke bis zum Knie im Pflaster. Kopf 2 beim Macher bestellt 17:02 (Agent a121accf, Baum auge-main, Frist 60 min); Stations-Diff kommt nach scratchpad/seu/station/.
+- **Bahnen (jüngster Schub):** hang-halt 16:38 · landmarken-9 16:56 (Kopf 6/7 auf heil-2 grün) · fisch 16:34 (Kopf 3 netz#4 bereit) · raum-funktion 16:05 · getreide-feld 15:31 („Wartezimmer zu Ende“) · wetter-lagen 15:16 („Wartezimmer endet nach 3 h“, Kopf 14 bereit) · jungtier 14:38 · klee 14:10 · regen-dach alt 13:58, die Nachfolge-Sitzung (vom Schöpfer 16:50 gestartet) hat noch nicht geschoben. Post 56 (17:11): Arbeit auf heil-3 als Basis.
+- **Grok:** Eingang 16:59 leer (letzte Lieferung 10:36); Post 56: Rang 7 → 6 → Rest 5, drei benannte Zahlen für die Seuche.
+- **Falscher Alarm 17:00:** koordination und punkte-maschine stehen am selben Kopf — das ist der Dienst-Baum, der seit dem 23.10. beide mischt (1 749 Mischungen im Reflog), kein Schaden.
+- **Abstand:** seit 07:59 keine Buchung (9 h). Ursache in Zahlen: alle bereiten Köpfe (jetzt 13) stehen hinter EINEM Glied der Kreatur-Linse; zwei Vorab-Kandidaten (wahrnehmung#2, klang#1) sind bei OMEN grün und buchen erst nach der Landung. Handlung: heil-4 in einem Zug, Stationen im selben Zug setzen.
+
 ### NACHTRAG 15:50 (29.11.) — Bündel heil-3 (0d9dfaa9) geschoben 14:55: „stumm 8“ ist weg, aber `begegnung` steht im Bündel deterministisch rot → dritter lokaler Heiler · Karte 2 gebucht 167 von 1 718
 
 - **heil-3, Lauf 46269981032 (um 15:44: 11 grün · 3 rot · 7 liefen):**
