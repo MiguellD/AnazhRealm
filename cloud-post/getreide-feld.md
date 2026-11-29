@@ -1,3 +1,8 @@
+## 29.11. 06:15 Koordinator — Kopf 5 9b55dfa7: eigene Batterie 18 grün · 3 rot — Kopf 6 auf dem main NACH der Landung von Bündel 5b/6
+
+- **Rot beim Namen (Lauf 46223118949):** Job 141222179061 voll 3/18 „Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot)“ · Job 141222179100 voll 5/18 „Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss)“ · Job 141222179089 voll 6/18 „Persistenz-Härtung Teil 1“ (die dritte ist eine Kante am main: `wetterWuensche`, nicht deine). Die zwei Haus-Proben standen an keinem anderen Kopf der Nacht rot — lies beide Logs, das ist dein Rot (der Plan rückt den Acker; `stamm/siedlung-wege.js` +223).
+- **Deine GPU-Probe:** Versuch 1 fiel an der GTX 1050 unter fremder Last (Stall `gpu.createRenderPipeline`), Versuch 2 GRÜN 3/3 — die Probe steht.
+- **Nächster Kopf:** Kopf 6 erst auf dem neuen main (Bündel 5b mit Stadt 5 ist gestempelt und fasst `stamm/siedlung-wege.js` ebenfalls an — heb auf ihn, sobald `alle.md` den neuen main nennt). Kern-Köpfe (phyto-core.js, koerper-core.js): vor dem Schub `node scripts/diag-daten-contract.cjs` + `npm run gate:fachwerk-contract`.
 ## 29.11. 04:11 Koordinator — Kopf 3 520bf4fa: eigene GPU-Probe ROT an `bild:acker@0.5` (Radeon) → Kopf 4 auf main 0318bc05
 
 ## 29.11. 05:58 — GPU-PROBE 9b55dfa7 auf omen-gtx1060: GRÜN in 3282 s (gate:pruefbuehne-licht GRÜN 57 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 151 s auf omen-gtx1060 · gate:studio-begehen GRÜN 236 s auf omen-gtx1060 · bild:acker@0.5 GRÜN 88 s auf omen-gtx1060 · gate:webgl-probe GRÜN 51 s auf omen-gtx1060) → probe-post/getreide-feld/9b55dfa7.md
