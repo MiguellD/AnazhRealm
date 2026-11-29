@@ -2,6 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 29.11. 20:34 — Karte 2: 168 von 1 718 (wahrnehmung#2 gebucht 20:23) · heil-4 im dritten Versuch · heil-5 aufgelöst
+
+- **Buchung:** OMEN-Akte erleben.kopplung.wahrnehmung#2 am da8e1e70 (pm 28abe37b, Richter grün 1,67 ×, Preis p95 25,14 ms) → 168. Die Auto-Buchung zählt Akten erst mit der nächsten Mess-Scheibe (`/tmp/claude/w4/buche-je-scheibe.log`).
+- **heil-4** f38be1a3 (heil-begegnung 1 · grossstadt-ferne 2 · klee-stickstoff 3): Versuch 1 und 2 nur an Rennen rot (Kampf und Maus; Mehrspieler-Wand (e) zweimal), Versuch 3 läuft; Kette `S/bd/kette-vorfahr-fw6.sh` (Rennen-Liste + Mehrspieler-Wand, 3 Versuche) stempelt `w28-buendel-heil-4`, Log `S/heil4/kette.log`. Fällt Versuch 3: neues Bündel MIT heil-mp-akte.
+- **heil-5** f2e8f691 ROT an fünf Schritten und AUFGELÖST (mein Fehler: drei ungesehene Köpfe gebündelt, Memory `buendel-ab-drei-koepfen` ergänzt). Zuordnung: Stall-Akte „eigene Ränge neben rang: Träger diag-wasser-leben.cjs“ = fisch 3 (Kopf 4 bestellt) · Settlement-Kanal „C-K5 Selbsttest: Teleport und alt fallen ROT“, Kreatur-Linse `seuche` R0 1,99 (Soll 2–3), Fall-Wächter = vermutlich markt-planum (unbewiesen) · Fahr-Linse VK-V = Rennen. Einzel-Läufe neu angefahren 20:09: landmarken-9-7 eba4eebc (46293372927) · fisch 3 fc36d157 (46291684457) · markt-planum 9ed4d0aa (46294291881).
+- **Bereit für das nächste Bündel (auf dem main nach heil-4):** seuche-3 d49ff3e4 (20 von 22 grün, einziges Rot Mehrspieler-Rennen; R0 2,46 → 1,79) · heil-mp-akte 0464f7603d (Kopf da, Bericht des Machers steht aus) · bewohner-sohle-2 32da9077 (Bühne bewohner lokal zweimal grün; Einzel-Lauf 46301292721 läuft; fasst stamm/siedlung-* an → erst einzeln lesen) · flucht-anschluss (OMEN, lokal ead9df72) · landmarken 7, wenn einzeln grün.
+- **Grok 20:31:** Auftrag 8 (Schreck: Soll 3–8 m/s NICHT belegt → neues Soll 1,1–3,2 m/s, an OMEN für einen Kopf „schreck-front“ nach flucht-anschluss) und 8b (Schnupfen braucht Typen; Influenza klinische Befallsrate 15–53 %) verbraucht, Bänder in `cloud-post/baender/`, Auftrag 9 (Marktplatz) gestellt.
+- **Offen ohne Macher:** markt-planum Kopf 2 (nach dem Einzel-Lauf; Macher-Agent fortsetzen) + Erdbuckel (mensch.stadt.groesse#2) · Seuche Kopf 4 (Schnupfen-Typen) · jungtier Kopf 2 (Bahn still) · Auge-Runde am main da8e1e70 (nur Bildpaare der Macher gesehen).
+- **Geräte:** OMEN: Vorab fisch Kandidat 2 → flucht-anschluss → schreck-front → stand#1/spanne#1 → form#4. GTX 1050: grossstadt-ferne Kopf 3 (288 ms gegen 250). Runde 54 am da8e1e70: gtx 4/231, radeon 3/34.
+- **Budget 20:32:** Woche 61 % · Fable 40 %.
+
 ### NACHTRAG 29.11. 19:23 — heil-4 in der Batterie · heil-5 (Bündel auf Bündel) in der Statik · Karte 2: 167 von 1 718
 
 - **heil-4** Kopf f38be1a3 (auf main da8e1e70): heil-begegnung 1 · grossstadt-ferne 2 · klee-stickstoff 3. Geschoben 18:46, GPU-Probe 46291438497 grün, Batterie 46291438495 läuft; Kette fw5 stempelt `w28-buendel-heil-4` (Hintergrund-Lauf, Log `S/heil4/los.log`).
