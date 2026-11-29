@@ -1,5 +1,7 @@
 # OMENs Zahl zu Diff 3 (wahr3, gebucht 10:31) — wahrnehmung#2 ROT, es fehlen 5 Adressen und 3 Jagden
 
+## 29.11. 11:17 — GPU-PROBE d23c109e auf gtx1050-desktop: GRÜN in 1095 s (gate:webgl-probe GRÜN 98 s auf gtx1050-desktop) → probe-post/wind-wahl/d23c109e.md
+
 ## 29.11. 10:37 — GPU-PROBE a97106cd auf omen-gtx1060: GRÜN in 906 s (gate:webgl-probe GRÜN 53 s auf omen-gtx1060) → probe-post/wind-wahl/a97106cd.md
 # Sieb Kopf 3 (a97106cd) gegen main db711ae0 (10:32): KONFLIKT in scripts/diag-kreatur-takt.cjs
 
