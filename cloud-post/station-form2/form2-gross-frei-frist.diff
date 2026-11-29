@@ -1,0 +1,193 @@
+diff --git a/meisterkarte-quelle/punkte/punkte.cjs b/meisterkarte-quelle/punkte/punkte.cjs
+index 0e42ef8720..c535116887 100644
+--- a/meisterkarte-quelle/punkte/punkte.cjs
++++ b/meisterkarte-quelle/punkte/punkte.cjs
+@@ -8553,6 +8553,29 @@ async function selbsttest(o = {}) {
+         pruef("FRIST IM MESSORT reißt die Frist der Probe, während /umstellen läuft, nennt der Grund Weg und Ort (die Marke von vorher: ohne Ort)",
+             fl.ungemessen === true && /^Frist der Probe 6 s gerissen im \/umstellen stadt-voll \(der Ruf lief \d+\.\d s: der Messort trug die Frist\) — /.test(fl.grund) &&
+             flugAlt === "Frist der Probe 6 s gerissen", JSON.stringify([fl.grund, flugAlt]));
++        // DER ANKER DES MESSORTS (K.ankerUrteil, OMEN 29.11. am 5d732aef): stadt-voll „dorf 7 300“ am Anker GRÜN (auch neben einer fernen
++        // Stadt); die Lage von 5d732aef (die Großstadt des Samens 7, ihre Mitte 219 m neben dem Anker) ROT beim Namen der Leiter; Mutanten:
++        // der Ort 1 m daneben · das Wort gekappt (190 statt 300) · eine fremde Stadt deckt den Anker
++        {
++            const KW = { ankerUrteil: require("./stationen/k2-mensch-stadt.js").ankerUrteil };
++            const g = { wort: "dorf 7 300", anker: [836.0867207453832, 438.24283067541955] };
++            const zelle = (seed, nH, x, z, stadt) => ({ seed, nH, stadt, x, z });
++            const dorf = zelle(4291161376, 13, -720.31, -927.96);
++            const u = [
++                KW.ankerUrteil(g, { zellen: [dorf, zelle(7, 300, g.anker[0], g.anker[1])], staedte: [] }, "x"),
++                KW.ankerUrteil(g, { zellen: [dorf, zelle(7, 190, 879.4, 653.1, 10000)], staedte: [{ seed: 7, nH: 10000, x: 879.4, z: 653.1, reichM: 3100 }] }, "mensch.stadt.form"),
++                KW.ankerUrteil(g, { zellen: [zelle(7, 300, g.anker[0] + 1, g.anker[1])], staedte: [] }, "m1"),
++                KW.ankerUrteil(g, { zellen: [zelle(7, 190, g.anker[0], g.anker[1])], staedte: [] }, "m2"),
++                KW.ankerUrteil(g, { zellen: [zelle(7, 300, g.anker[0], g.anker[1])], staedte: [{ seed: 9, nH: 10000, x: 1500, z: 438, reichM: 3100 }] }, "m3"),
++                KW.ankerUrteil(g, { zellen: [zelle(7, 300, g.anker[0], g.anker[1])], staedte: [{ seed: 9, nH: 10000, x: 6000, z: 438, reichM: 3100 }] }, "fern"),
++            ];
++            pruef("ANKER DES MESSORTS das Wort am Anker mit seiner Zahl GRÜN (auch neben einer fernen Stadt); die Großstadt des Samens am Anker ROT beim Namen der Leiter; Mutanten 1 m daneben · gekappt · fremde Stadt deckt den Anker ROT",
++                u[0] === null && u[5] === null &&
++                /^DER ANKER BRICHT in der Leiter mensch\.stadt\.form: „dorf 7 300“ an 836\.09\/438\.24 — Same 7 \(nH 10000\) liegt 2\d\d\.\d\d m neben dem Anker · die Stadt Same 7 \(10000 Häuser\) bei 879\/653 deckt den Anker/.test(u[1] || "") &&
++                /Same 7 \(nH 300\) liegt 1\.00 m neben dem Anker/.test(u[2] || "") && /das Wort gekappt: 190 statt 300 Häuser/.test(u[3] || "") &&
++                /die Stadt Same 9 \(10000 Häuser\) bei 1500\/438 deckt den Anker \(664 m ≤ Reich 3100 m\)/.test(u[4] || ""),
++                JSON.stringify(u));
++        }
+         const gs = spawnSync(process.execPath, [__filename, "grundstellung", "--port", String(zuPort), "--grund", path.join(tmp, "kein-grund.json")], { encoding: "utf8", timeout: 60000 });
+         pruef("MESSORT das Tor, das Werkzeug der Seite und die Grundstellung tragen die Marke beim Namen; ein Wurf daneben (der Anker der Linse) bleibt ROT, das Maß GRÜN",
+             tm.ungemessen === true && /^Messort: \/umstellen: Messort wiese: der Ring 120 m steht nicht nach 300 Takten — kein Urteil, UNGEMESSEN/.test(tm.grund) &&
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-stadt.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-stadt.js
+index abe77f971e..6819c643d5 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-stadt.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-stadt.js
+@@ -424,9 +424,28 @@ const STADT_GANZ = async (r, T, o) => {
+     const [, seed, nH] = String(o.wort).split(" ").map(Number);
+     const ort = ((await (await fetch("spec/profiband/haushalt.json")).json()).messorte || []).find((q) => q.id === o.ort);
+     if (!ort || !ort.gruendung) return { fehler: "der Messort " + o.ort + " trägt keine Gründung" };
+-    const [ax, az] = ort.gruendung.anker;
++    let [ax, az] = ort.gruendung.anker;
++    // DER EIGENE ORT (`o.frei`, OMEN 29.11., GTX 1060 am main 5d732aef und db711ae0): eine Stadt im Reich des Ankers eines Messorts
++    // bricht ihn — „eine Zelle, ein Sprecher“ (stamm/siedlung-ort.js `_dorfAkt`): GROSS „dorf 7 10000“ am Anker von stadt-voll, und
++    // `K.messort("stadt-voll")` derselben Sitzung warf „„dorf 7 300" steht nicht am Anker“ (Same 7 nH 190 bei 879/653, eine Kachel
++    // der Großstadt). Mit `frei` gründet das Wort jenseits beider Reiche: die Ecke ihres äußersten Rings ((stadtRinge + 1) · cellM
++    // · √2) + das Reich des Messort-Worts (siedlungsReich) + eine Zelle, der erste Punkt auf Land in 8 Richtungen (bis zwei Zellen
++    // weiter) — ein Gesetz der Welt, keine Zahl von Hand (GTX 1060: 2 896 + 411 + 256 → 3 564 m, „dorf 9 10000“ bei 4400/438)
++    let frei = null;
++    if (o.frei) {
++        const S = AnazhRealm._siedlungGesetz(), reich = AnazhRealm.Gesetz("fachwerk:siedlungsReich");
++        const nM = Number(String(ort.gruendung.wort).split(" ")[2]);
++        const RG = (AnazhRealm.Gesetz("fachwerk:stadtRinge")(nH) + 1) * S.cellM * Math.SQRT2, RM = reich(S, nM), D = Math.ceil(RG + RM + S.cellM);
++        for (let k = 0; k < 3 && !frei; k++)
++            for (let w = 0; w < 8 && !frei; w++) {
++                const a = (w / 8) * 2 * Math.PI, d = D + k * S.cellM, x = ax + Math.cos(a) * d, z = az + Math.sin(a) * d;
++                if (r._landAt(x, z, 0.2)) frei = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, abstandM: Math.round(d), reichStadtM: Math.round(RG), reichMessortM: Math.round(RM) };
++            }
++        if (!frei) return { fehler: "kein Ort auf Land jenseits der Reiche (" + D + " m) um den Anker von " + o.ort };
++        [ax, az] = [frei.x, frei.z];
++    }
+     const y = r.getTerrainHeightAt(ax, az);
+-    st.playerMesh.position.set(ax, Number.isFinite(y) ? y + 1 : st.playerMesh.position.y, az); // der Spieler steht am Anker (wie die Linse)
++    st.playerMesh.position.set(ax, Number.isFinite(y) ? y + 1 : st.playerMesh.position.y, az); // der Spieler steht am Ort der Gründung
+     const t0 = performance.now();
+     await r.spawnSettlement({ seed, nH, position: { x: ax, y: 0, z: az } });
+     const stadt = () => r._staedte().find((s) => s.nH === nH && Math.hypot(s.x - ax, s.z - az) < 400);
+@@ -478,7 +497,7 @@ const STADT_GANZ = async (r, T, o) => {
+     }
+     if (!takte) return { fehler: "die Welt ging in " + o.sek + " s keinen Takt (der Loop der Werkbank zog nicht)" };
+     const m = zaehle();
+-    if (!m) return { fehler: "keine Stadt des Worts „" + o.wort + "“ am Anker von " + o.ort };
++    if (!m) return { fehler: "keine Stadt des Worts „" + o.wort + "“ " + (frei ? "am eigenen Ort " + frei.x + "/" + frei.z : "am Anker von " + o.ort) };
+     // die Pose des Bilds: im Kern der Stadt, Auge 1,7 m über Grund, der Blick 300 m nach Osten über ihre Kacheln
+     const s = stadt();
+     const K0 = (r._bewohnerSiedlungen || new Map()).get(s.key);
+@@ -486,7 +505,39 @@ const STADT_GANZ = async (r, T, o) => {
+     const yk = r.getTerrainHeightAt(kx, kz);
+     const r2 = (v) => Math.round(v * 100) / 100;
+     const pose = { px: r2(kx), py: r2(yk + 1.7), pz: r2(kz), lx: r2(kx + 300), ly: r2(r.getTerrainHeightAt(kx + 300, kz) + 1.7), lz: r2(kz) };
+-    return Object.assign(m, { wort: o.wort, pose, takte, sekIst: Math.round((performance.now() - t0) / 100) / 10 });
++    return Object.assign(m, { wort: o.wort, frei, pose, takte, sekIst: Math.round((performance.now() - t0) / 100) / 10 });
++};
++
++// DER ANKER DES MESSORTS (OMEN 29.11., GTX 1060 am main 5d732aef: mensch.stadt.form#2 gründete „dorf 7 10000“ am Anker von
++// stadt-voll, danach warf `K.messort("stadt-voll")` „„dorf 7 300" steht nicht am Anker“, und niemand nannte, was dort lag: Same 7 bei
++// 879/653, die Mitte der eigenen Großstadt — „eine Zelle, ein Sprecher“, stamm/siedlung-ort.js `_dorfAkt`). ANKER_LAGE liest in der
++// Seite die Gründung des Orts (haushalt.json), die Zellen der Welt und die Städte mit ihrem Reich ((stadtRinge + 1) · cellM · √2, dasselbe
++// Maß wie STADT_GANZ `frei`); ANKER_URTEIL (rein, im Selbsttest) urteilt: ROT, wenn der Same des Worts NEBEN dem Anker liegt (> 1 mm),
++// das Wort am Anker weniger Häuser trägt als es nennt (`stadt` oder `nH`), eine Stadt eines anderen Eintrags den Anker in ihrem Reich
++// trägt, oder am Anker nichts steht → null oder der Satz beim Namen der Leiter
++const ANKER_LAGE = async (r, T, o) => {
++    const g = ((await (await fetch("spec/profiband/haushalt.json")).json()).messorte || []).find((q) => q.id === o.ort);
++    if (!g || !g.gruendung) return { fehler: "der Messort " + o.ort + " trägt keine Gründung" };
++    const S = AnazhRealm._siedlungGesetz();
++    const zellen = Object.values(r.state.worldMeta.settlementCells || {}).map((c) => ({ seed: c.seed, nH: c.nH, stadt: c.stadt, x: c.x, z: c.z }));
++    const staedte = r._staedte().map((s) => ({ seed: s.seed, nH: s.nH, x: s.x, z: s.z, reichM: (s.ringe + 1) * S.cellM * Math.SQRT2 }));
++    return { g: g.gruendung, zellen, staedte };
++};
++const ANKER_URTEIL = (g, lage, leiter) => {
++    if (!g || !Array.isArray(g.anker)) return null;
++    const [, seed, nH] = String(g.wort).split(" ").map(Number);
++    const [ax, az] = g.anker, ab = (x, z) => Math.hypot(x - ax, z - az);
++    const zellen = (lage && lage.zellen) || [], f = [];
++    const am = zellen.find((c) => Number(c.seed) === seed && ab(c.x, c.z) <= 1e-3);
++    for (const c of zellen)
++        if (Number(c.seed) === seed && ab(c.x, c.z) > 1e-3) f.push("Same " + seed + " (nH " + (c.stadt || c.nH) + ") liegt " + ab(c.x, c.z).toFixed(2) + " m neben dem Anker");
++    const zahl = am ? Number(am.stadt || am.nH) : null;
++    if (am && Number.isFinite(nH) && zahl < nH) f.push("das Wort gekappt: " + zahl + " statt " + nH + " Häuser");
++    for (const s of (lage && lage.staedte) || [])
++        if (!(Number(s.seed) === seed && ab(s.x, s.z) <= 1e-3) && ab(s.x, s.z) <= s.reichM)
++            f.push("die Stadt Same " + s.seed + " (" + s.nH + " Häuser) bei " + Math.round(s.x) + "/" + Math.round(s.z) + " deckt den Anker (" + Math.round(ab(s.x, s.z)) + " m ≤ Reich " + Math.round(s.reichM) + " m)");
++    if (!am && !f.length) f.push("kein „" + g.wort + "“ am Anker");
++    return f.length ? "DER ANKER BRICHT in der Leiter " + leiter + ": „" + g.wort + "“ an " + ax.toFixed(2) + "/" + az.toFixed(2) + " — " + f.join(" · ") : null;
+ };
+ 
+ const PFAD = ["stamm/siedlung-*.js", "stamm/studio-bruecke.js", "stamm/gelaende-kollision.js", "stamm/gelaende-boden.js", "fachwerk-core.js", "spec/profiband/haushalt.json", "scripts/lib/stadt-proben.cjs"];
+@@ -594,30 +645,58 @@ module.exports = (F) => [
+         sek: 60,
+         mutiert: true,
+         pfad: PFAD,
+-        seite: { STADT, STADT_GANZ },
++        seite: { STADT, STADT_GANZ, ANKER_LAGE, ANKER_URTEIL },
+         messe: async (H, K) => {
+             // S2 DIE GROSSSTADT ALS GANZES: das Wort, das 10⁴ Häuser trägt (das Größen-Gesetz: die Zahl des Worts ist die Summe seiner
+-            // Kacheln), gegründet am Anker von stadt-voll in der Welt des Messorts dorf (stadt-voll trägt „dorf 7 300“ an demselben
+-            // Anker: eine Zelle, ein Sprecher); gezählt nach `sek` s die Union der Kacheln, Bau oder Hülle an ihrem Los. Das Soll
+-            // steht hier und nur hier (SOLL_GROSS), die Zahl der Welt ist die Zahl des Worts.
++            // Kacheln), gegründet mit EIGENEM Samen jenseits der Reiche um den Anker von stadt-voll (`frei`, STADT_GANZ) in der Welt
++            // des Messorts dorf — bis 29.11. stand sie mit Same 7 an seinem Anker und brach ihn (eine Zelle, ein Sprecher); gezählt nach
++            // `sek` s die Union der Kacheln, Bau oder Hülle an ihrem Los. Das Soll steht hier und nur hier (SOLL_GROSS), die Zahl der
++            // Welt ist die Zahl des Worts. DIE FRIST AUS DER SACHE: die Probe wartet `sek` s Welt, davor die Gründung (GTX 1060
++            // 4,6–4,8 s, `gruendungS` mit Faktor 3), danach Zählung und Pose (`reserveS`) — nie die 30 s der K.welt-Vorgabe (form#2
++            // am db711ae0: „/eval ohne Antwort binnen 30 s“ nach 50,8 s)
+             const SOLL_GROSS = 1e4;
+-            const GROSS = { wort: "dorf 7 10000", ort: "stadt-voll", sek: 40 };
++            const GROSS = { wort: "dorf 9 10000", ort: "stadt-voll", frei: true, sek: 40, gruendungS: 15, reserveS: 30 };
++            const FRIST_GROSS = (GROSS.sek + GROSS.gruendungS + GROSS.reserveS) * 1000;
+             await K.messort("dorf");
+             let G;
+             try {
+-                G = await K.welt("return await (" + H.seite.STADT_GANZ + ")(r, T, " + JSON.stringify(GROSS) + ");");
++                G = await K.welt("return await (" + H.seite.STADT_GANZ + ")(r, T, " + JSON.stringify(GROSS) + ");", FRIST_GROSS);
+             } catch (e) {
+                 G = { fehler: String((e && e.message) || e).slice(0, 200) };
+             }
+-            H.zeile("Großstadt „" + GROSS.wort + "“: " + (G && !G.fehler ? G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s und " + G.takte + " Takten (" + G.haus + " gebaut, " + G.huelle + " Hülle, " + G.mitPlan + " von " + G.kacheln + " Kacheln mit Plan)" : (G && G.fehler) || "ohne Antwort"));
++            H.zeile("Großstadt „" + GROSS.wort + "“" + (G && G.frei ? " am eigenen Ort " + G.frei.x + "/" + G.frei.z + " (" + G.frei.abstandM + " m vom Anker von stadt-voll, Reich " + G.frei.reichStadtM + " + " + G.frei.reichMessortM + " m)" : "") + ": " + (G && !G.fehler ? G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s und " + G.takte + " Takten (" + G.haus + " gebaut, " + G.huelle + " Hülle, " + G.mitPlan + " von " + G.kacheln + " Kacheln mit Plan)" : (G && G.fehler) || "ohne Antwort"));
+             await K.schritt(2, async () => {
+                 if (!G || G.fehler) throw new Error("die Großstadt: " + ((G && G.fehler) || "ohne Antwort"));
+                 if (!(G.soll >= SOLL_GROSS)) throw new Error("das Wort „" + GROSS.wort + "“ trägt " + G.soll + " Häuser, Soll " + SOLL_GROSS);
+                 if (G.steht < SOLL_GROSS) return void K.nicht(2, { n: G.steht, fehlt: "Großstadt 10⁴ Häuser binnen " + GROSS.sek + " s: „" + GROSS.wort + "“ steht mit " + G.steht + " Häusern (" + G.haus + " gebaut, " + G.huelle + " Hülle) nach " + G.sekIst + " s und " + G.takte + " Takten" }); // prettier-ignore
+                 const b = await K.bild(2, G.pose, { wahl: 0, uhr: 0.5 });
+-                K.auge(2, { bild: b.datei, pose: "die Großstadt „" + GROSS.wort + "“ am Anker von stadt-voll: im Kern, Auge 1,7 m, Blick 300 m nach Osten " + JSON.stringify(G.pose) + ", Mittag", mass: "die Stadt als Ganzes " + G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s · " + G.haus + " gebaut, " + G.huelle + " Hülle · " + G.mitPlan + " von " + G.kacheln + " Kacheln" + (b.abnahme ? " · Abnahme " + b.abnahme : "") }); // prettier-ignore
++                K.auge(2, { bild: b.datei, pose: "die Großstadt „" + GROSS.wort + "“ am eigenen Ort " + JSON.stringify(G.frei) + " jenseits der Reiche um den Anker von stadt-voll: im Kern, Auge 1,7 m, Blick 300 m nach Osten " + JSON.stringify(G.pose) + ", Mittag", mass: "die Stadt als Ganzes " + G.steht + " von " + G.soll + " Häusern nach " + G.sekIst + " s · " + G.haus + " gebaut, " + G.huelle + " Hülle · " + G.mitPlan + " von " + G.kacheln + " Kacheln" + (b.abnahme ? " · Abnahme " + b.abnahme : "") }); // prettier-ignore
+             });
+-            await K.messort("stadt-voll");
++            // DER ZEUGE (die Linse des Ankers, ANKER_LAGE + ANKER_URTEIL): stadt-voll steht nach der Großstadt in derselben Sitzung
++            // ±1 mm an seinem Anker mit seiner Zahl und ohne fremde Stadt im Reich — bricht der Ort, nennt die Linse, was dort liegt
++            const anker = async () => {
++                let L;
++                try {
++                    L = await K.welt("return await (" + H.seite.ANKER_LAGE + ")(r, T, " + JSON.stringify({ ort: "stadt-voll" }) + ");", 15000);
++                } catch (e) {
++                    L = { fehler: String((e && e.message) || e).slice(0, 200) };
++                }
++                if (!L || L.fehler) return { bruch: null, zeuge: "die Lage am Anker ist nicht lesbar: " + ((L && L.fehler) || "ohne Antwort") };
++                const bruch = new Function("return (" + H.seite.ANKER_URTEIL + ")")()(L.g, L, "mensch.stadt.form");
++                const [, sd] = String(L.g.wort).split(" ").map(Number);
++                const c = (L.zellen || []).find((z) => Number(z.seed) === sd && Math.hypot(z.x - L.g.anker[0], z.z - L.g.anker[1]) <= 1e-3);
++                return { bruch, zeuge: "„" + L.g.wort + "“ am Anker ±1 mm, " + (c ? c.stadt || c.nH : "?") + " Häuser, keine fremde Stadt im Reich" };
++            };
++            try {
++                await K.messort("stadt-voll");
++            } catch (e) {
++                const a = await anker();
++                if (a.bruch && e && typeof e.message === "string") e.message += " — " + a.bruch;
++                throw e;
++            }
++            const A = await anker();
++            if (A.bruch) throw new Error(A.bruch);
++            H.zeile("stadt-voll nach der Großstadt: " + A.zeuge);
+             let W;
+             try {
+                 W = await K.welt("return await (" + H.seite.STADT + ")(r, T, " + JSON.stringify({ strasse: true, strasseM: 40 }) + ");");
+@@ -983,3 +1062,5 @@ module.exports = (F) => [
+         },
+     }),
+ ];
++// das reine Urteil der Linse für den Selbsttest (punkte.cjs ANKER DES MESSORTS)
++module.exports.ankerUrteil = ANKER_URTEIL;
