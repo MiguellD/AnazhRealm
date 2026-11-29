@@ -200,3 +200,10 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Gemessen am Spielbaum Kopf 4 (78bcd043 auf da8e1e70); die Vorhersage am gelandeten Kopf 4 steht in BEGRUENDUNG.txt (VORHERSAGE): netz#3 0,977 · netz#4 −0,939 · rhythmen#3 0,82, je GRÜN.
 - Zeile 15 der Stations-Tafel 22:17 („KAPUTT … keine Arbeit daran“) stand vor dieser Fassung: sie ist die Antwort auf den Hänger.
 - ZWISCHENSTAND · Karte 2 gebucht 168 von 1 718.
+
+## Batterie Kopf 4 (46303371407): ein Rot, kein eigenes — Persistenz (D) schwankt an `wetterWuensche`
+
+- Stand 21:5x: 19 Jobs grün, 1 rot, 1 läuft. Rot: „voll 6/18“, Schritt „Persistenz-Härtung Teil 1“, wörtlich „❌ (D) 1.0 km in 6 min ohne Edit, Soll ≤ 10 kB: ohne Leben Δ roh 6.4 kB, Platte 12.7 kB, am stärksten wetterWuensche 5.7 kB“ (20/21 Invarianten).
+- Beweis, dass es nicht der Kopf ist: dasselbe Glied „voll 6/18“ stand am Kopf 3 (Lauf 46291684457, Job 141460334474) GRÜN; Kopf 4 unterscheidet sich von Kopf 3 nur in scripts/diag-wasser-leben.cjs (eine Linse, kein Spiel-Code) und cloud-post/ — nichts davon schreibt in den Stand. Der größte Posten ist `wetterWuensche`, ein Feld der Wetter-Bahn, das dieser Kopf nicht berührt.
+- Lesart: ein Rennen der Wetter-Wünsche im 6-min-Gang (wie die Mehrspieler-Wand (e)) — einmal neu fahren; der Täter-Name für den Heiler: der Stand-Zuwachs von `wetterWuensche` ohne Edit.
+- ZWISCHENSTAND · Karte 2 gebucht 168 von 1 718.
