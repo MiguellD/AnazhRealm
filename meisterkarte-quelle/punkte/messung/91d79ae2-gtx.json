@@ -1,0 +1,379 @@
+{
+ "sha": "91d79ae2479175c4be3e815b8314810bf4e37208",
+ "geraet": "gtx",
+ "zeit": "2026-11-29T08:14:32.946Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.mensch.geist.gespraech#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.23,
+   "grund": "ROT: S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke4c8d0f2144b",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 14,
+   "fremd": {
+    "s": 17.2,
+    "takte": 8,
+    "fremdS": 8.89,
+    "kerne": 0.516,
+    "fensterKerne": 0.529,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.31
+     ],
+     [
+      "find.exe profiband/wt-archiv -type f -printf %s/n",
+      1.31
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.28
+     ]
+    ],
+    "dienerS": 3.97,
+    "diener": [
+     [
+      "dwm.exe",
+      1.7
+     ],
+     [
+      "System",
+      1.14
+     ]
+    ],
+    "geraetS": 5.72,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      4.53
+     ],
+     [
+      "svchost.exe",
+      0.84
+     ],
+     [
+      "SearchIndexer.exe",
+      0.17
+     ]
+    ],
+    "eigenS": 39.78,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-29T08:14:32.946Z",
+   "abdruck": "73cec9f86a69",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "kb423e936c65a": "bVVdb6MwEPwvebweXT6LsdQHp0RqpFZNf8Ia1kBDILIh9HK6/34iCUmB7Btih5mdHZu/iz0mW8zo8cvU1YIvfi1+LwweyDKkD6Qfv8yCL6LEccnj4lP0BUKIl74t0cW+MVAWElBWmO/IanVDRfmYnGDqCe1AcuhWItsAKDhC3D0/T6GlpLS2GlQ0AG3yAkZ82tiaDCVZ2KoT2aVZhr7DEg6nYrF4j+FS2el5HcMSvmDyMYlVOlbrOBE+hVx06xchPqcq0wKpscqiMgOvk4aRsvlABt37DKOxs45IeUn6AiLmOL4cxC57O3trJkBVtsaMyJiXBi7jANG0NyNTJHlj7XUtqRo8idzQQb6cu53tW0v9VIRSIpNTr3OkKiM90mB7iXpyeu3qJN/82ahvJsRSTEm2uCONVoX5BRrZXujKm1cA8DrXVp4GOVEOg/gec5kzAvZLhUNveCpGtRmWfi7VDS+Sa0smZqQmyQu9G9unfHJtj7/NJZocU9LWtjbNtduj0LclPxGsYzhrYcsp8jbcsFNEZD8CBAzEK5sx1qrpUJOV7dshRD4FYcCFWM+aG9ztrrI8hh4Xs1rdQVXpSJobqSDwOcDD+TDNjTgfHetIRUnXbCehF02TdNC4s1BmulBqSIMMEhXdC3NHZWPJum4Gi5jts6feoupnAA7dqo/dqF6d2nx02WzYewy1bq63B0rP97nKYgbA1LS70I3VYZIP7aEniTwO37M9HUmXlNHIRuU46KYcuvOBgSMTYhNergv1MAr1cf7FgnqDK9OaweEEfRnwOyvpSG8lVtthKs8LlcPfhBDLd7G52bHMxOol648GHBiMrYrV+YL/HM7VhxBxB905L3tKYK9rVfQ3J+TYmhzL5vbb+Pcf",
+  "kab6c575eaa2d": "jZXLcptAEEX/Rcs4uHmKYaq8GBlXrIUT+RN6oAeQEFAzIFJK5d9TeiAJ8CK9YnF7+s7pC/xZNJjsMKPnramrBV98W3xfGDyQZUgfSD9vzYIvosRxyePiUiCE+HGSJbpoWgNlIQFlhfmerE63VJTPyblNLdEOJIf+TWQbAAVHiHtxq1fx8jI9ppSU1laLioZDbPICRnwq7EyGkizs1HnwVSxD32EJh3OxWHzEcK0MgAmxjmEFW5gcJrFKx84dJ8JlyEW/FkJ8Tl2mBVJrlUVlhrlOGkbK5sMw6D9mPRp764iUl6SvTcQcx5eD2dUJyQnTpFGVnTGjYcxLA5dxgGiqzcgUSd5aja4lVQOTyA0d5Kt+RjtrOks9OkIpkckp6xypykiPPNheopYOh99seugO96TRqjC/SiPbC115ZwMA73Mv5dn4ecRg3PeYy5xR42mpF8CpGNVmWPKl1C1myU2SzeNmkrzQ+zEu5ZNre1MGJseUtLWrTXtTehT6try8FesYLj7Yatp5v9iwP0RkD2EBBuJ9xtHUqu1Rk5U13RAYn4Iw4CKbpcu0uN/fbHkM5xdoTyF/tOFGKgh8DvB0RTrDc3klrCMVJd0ym4RexF9jfyo+aNxbKDNdKDVsXgaJir4Kak9la8m6bgckzPbZkoMH1eOyD/3bp1hlj4uuN05tfvW79/H+Vz+/mlDr9vZlQOn5Pld9zACYmqoL3Vo9JvkgDz1JNIN4JF1SRiOMynHQTTn096SJ2B8enkbhPc62fCzoBLgynRkIJ+jL4JKOa4rX4+T2pHcSq91wM88LlcOFiDPxITYPUH4JsW1UL/6/XsX6NKihBBpdq+L0ZYQcO5Nj2d5/EX//AQ==",
+  "ke4c8d0f2144b": "bVXRbqMwEPyXPN4d3YAhGEt9cEp1jXSR2k9YkzWQEEA2CVVO9+8nQkgDdB9Agll2PDM2fxc1JgdM6Wlvq3IhFj8WvxYWz+RYMmcyT3u7EIsocT1iQvYFUsqXDpaYvG4sFLkCVCVmR3JOpqG8eEqubXqFy0AJaF9l+g6g4QJx+/w8bS0U7SqnQU1D45JYwElMgSeboiIHT/o67AZWoe/yRMC1eCy3MdwqBeBSbmJYwx4mH1NY7sZsXTfCVShku5FSfkxZ7nKkxiny0g5z3V0Y6aUYhkG7nfUYbJ0LUlaQuTURd11fDWTXnZydNJNGXZysHQ3jbBd4XABEU2xKNk+yxqlNpagcNIm80EWxnqud1idHPzJCpZCrqdYZUpmSGXFYskSvXAGffPrRAx7JoFNidoNGSxZ66ksbAHibcymuxK8jBuI+4x53R42dqXDuBN7JUb0PJvel2+FFcoekcjbUJllujmO5tE/ekok/c4o2wx0Z51DZ5o5mFPpL1e+GTQw9F76edn4tbvAQEflDYICDfJtpaSvdtGjISevTEBqfgjAQUm5m4AaPxzstxpFNjbRNF/RHGl6kg8AXAD/7jTJfdL8tnAvlBd1zm4QsEi+xnILPBo8OqtTkWg/uqyDR0XdhbaloHFVVzSAJX/p8JYBB+Wj4uX2Vcj12++2zsr9lKif1+t2EyjT30wEV832h05gDcD1F56ZxWkyyAR4yRcREl7kJ9EKmoJRGUmrXRW8noL0lLu6SEN6OA/1zFOLLzOlLTp3IpT3ZQeUEfRWIb2xpyRwUlodhVYyF2r1GcL2V72NJ9nW3FeDMYfw81vKju3/ATcZtf+kH1ZRAbSqddycjZHiyGRbN12/h338="
+ },
+ "ungemessen": {
+  "profiband.K4#1": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,335 (Faden 1,335 · alle Kerne 1,209; vor 119,6/266,6 ms, nach 101,4/246,4 ms, Ruhe 89,6/220,6 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 8,5 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 7,7 CPU-s · Explorer.EXE 7,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 37,5 CPU-s · SearchIndexer.exe 3,8 CPU-s · svchost.exe 3,8 CPU-s — unscharf unter Last: Gehen Frame max ms roh 166,8, entlastet ≥ 83,38 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 77 Bilder · max 166.75 ms · 24.68 % > 33 ms · Fahrt 43 Bilder · max 199.9 ms · 93.02 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.75), 24.68 % > 33 ms | Fahrt)",
+   "exit": 0,
+   "minuten": 1.05,
+   "grund": "Last: Referenz f 1,335 (Faden 1,335 · alle Kerne 1,209; vor 119,6/266,6 ms, nach 101,4/246,4 ms, Ruhe 89,6/220,6 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 8,5 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 7,7 CPU-s · Explorer.EXE 7,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 37,5 CPU-s · SearchIndexer.exe 3,8 CPU-s · svchost.exe 3,8 CPU-s — unscharf unter Last: Gehen Frame max ms roh 166,8, entlastet ≥ 83,38 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 77 Bilder · max 166.75 ms · 24.68 % > 33 ms · Fahrt 43 Bilder · max 199.9 ms · 93.02 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.75), 24.68 % > 33 ms | Fahrt)",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 166.75,
+     "soll": 100
+    }
+   ],
+   "gpu": "nvidia/pascal",
+   "konsum": "kb423e936c65a",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 62.4,
+   "fremd": {
+    "s": 72.9,
+    "takte": 31,
+    "fremdS": 46.48,
+    "kerne": 0.638,
+    "fensterKerne": 0.988,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      8.45
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.69
+     ],
+     [
+      "Explorer.EXE",
+      7.47
+     ]
+    ],
+    "dienerS": 38.84,
+    "diener": [
+     [
+      "System",
+      21
+     ],
+     [
+      "dwm.exe",
+      12.94
+     ]
+    ],
+    "geraetS": 45.84,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      37.52
+     ],
+     [
+      "SearchIndexer.exe",
+      3.83
+     ],
+     [
+      "svchost.exe",
+      3.8
+     ]
+    ],
+    "eigenS": 336.13,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.777,
+     "nach": 1.089,
+     "station": 1.168
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 119.6,
+     "alle": 266.6,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.47,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       3.41,
+       4.46,
+       6.85,
+       4.24,
+       2.63,
+       0.46
+      ]
+     },
+     "spanne": [
+      1795939807843,
+      1795939808377
+     ]
+    },
+    "nach": {
+     "ein": 101.4,
+     "alle": 246.4,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.93,
+      "s": 4,
+      "soll": 3,
+      "reihe": [
+       5.48,
+       4.07,
+       2.84,
+       6.51,
+       2.06,
+       0.15
+      ]
+     },
+     "spanne": [
+      1795939875612,
+      1795939876097
+     ]
+    },
+    "ruhe": {
+     "ein": 89.6,
+     "alle": 220.6,
+     "n": 1190,
+     "von": "2026-11-17"
+    },
+    "f": 1.335,
+    "fEin": 1.335,
+    "fAlle": 1.209,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-29T08:10:05.832Z",
+   "abdruck": "3b3c71fffc8f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "profiband.K4#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,335 (Faden 1,335 · alle Kerne 1,209; vor 119,6/266,6 ms, nach 101,4/246,4 ms, Ruhe 89,6/220,6 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 8,5 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 7,7 CPU-s · Explorer.EXE 7,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 37,5 CPU-s · SearchIndexer.exe 3,8 CPU-s · svchost.exe 3,8 CPU-s — unscharf unter Last: Gehen Frame max ms roh 166,8, entlastet ≥ 83,38 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 199,9, entlastet ≥ 99,95 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 77 Bilder · max 166.75 ms · 24.68 % > 33 ms · Fahrt 43 Bilder · max 199.9 ms · 93.02 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.75), 24.68 % > 33 ms | Fahrt)",
+   "exit": 0,
+   "minuten": 1.05,
+   "grund": "Last: Referenz f 1,335 (Faden 1,335 · alle Kerne 1,209; vor 119,6/266,6 ms, nach 101,4/246,4 ms, Ruhe 89,6/220,6 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 8,5 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 7,7 CPU-s · Explorer.EXE 7,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 37,5 CPU-s · SearchIndexer.exe 3,8 CPU-s · svchost.exe 3,8 CPU-s — unscharf unter Last: Gehen Frame max ms roh 166,8, entlastet ≥ 83,38 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 199,9, entlastet ≥ 99,95 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 77 Bilder · max 166.75 ms · 24.68 % > 33 ms · Fahrt 43 Bilder · max 199.9 ms · 93.02 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.75), 24.68 % > 33 ms | Fahrt)",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 166.75,
+     "soll": 100
+    },
+    {
+     "wort": "Fahrt Frame max ms",
+     "wert": 199.9,
+     "soll": 100
+    }
+   ],
+   "gpu": "nvidia/pascal",
+   "konsum": "kb423e936c65a",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab6c575eaa2d",
+   "s": 62.4,
+   "fremd": {
+    "s": 72.9,
+    "takte": 31,
+    "fremdS": 46.48,
+    "kerne": 0.638,
+    "fensterKerne": 0.988,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      8.45
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.69
+     ],
+     [
+      "Explorer.EXE",
+      7.47
+     ]
+    ],
+    "dienerS": 38.84,
+    "diener": [
+     [
+      "System",
+      21
+     ],
+     [
+      "dwm.exe",
+      12.94
+     ]
+    ],
+    "geraetS": 45.84,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      37.52
+     ],
+     [
+      "SearchIndexer.exe",
+      3.83
+     ],
+     [
+      "svchost.exe",
+      3.8
+     ]
+    ],
+    "eigenS": 336.13,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.777,
+     "nach": 1.089,
+     "station": 1.168
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 119.6,
+     "alle": 266.6,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.47,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       3.41,
+       4.46,
+       6.85,
+       4.24,
+       2.63,
+       0.46
+      ]
+     },
+     "spanne": [
+      1795939807843,
+      1795939808377
+     ]
+    },
+    "nach": {
+     "ein": 101.4,
+     "alle": 246.4,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.93,
+      "s": 4,
+      "soll": 3,
+      "reihe": [
+       5.48,
+       4.07,
+       2.84,
+       6.51,
+       2.06,
+       0.15
+      ]
+     },
+     "spanne": [
+      1795939875612,
+      1795939876097
+     ]
+    },
+    "ruhe": {
+     "ein": 89.6,
+     "alle": 220.6,
+     "n": 1190,
+     "von": "2026-11-17"
+    },
+    "f": 1.335,
+    "fEin": 1.335,
+    "fAlle": 1.209,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-29T08:10:05.832Z",
+   "abdruck": "6fe61218623e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "profiband.K4#1",
+   "modus": "session"
+  }
+ }
+}
