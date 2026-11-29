@@ -1,5 +1,7 @@
 ## 29.11. 04:11 Koordinator — Kopf 3 520bf4fa: eigene GPU-Probe ROT an `bild:acker@0.5` (Radeon) → Kopf 4 auf main 0318bc05
 
+## 29.11. 04:35 — GPU-PROBE 2b2ffd1b auf radeon-890m: GRÜN in 668 s (gate:pruefbuehne-licht GRÜN 47 s auf radeon-890m · gate:weltbild-frost:echt GRÜN 158 s auf radeon-890m · gate:studio-begehen GRÜN 151 s auf radeon-890m · bild:acker@0.5 GRÜN 91 s auf radeon-890m · gate:webgl-probe GRÜN 34 s auf radeon-890m) → probe-post/getreide-feld/2b2ffd1b.md
+
 - **Rot, wörtlich (Job 141204475124, radeon-890m):** `bild:acker@0.5 — ROT · 86 s · Exit 1 ohne ROTE Zeile: "fehler": "Klasse /^siedlung-frucht([-_:].*)?$/: kein gezeichnetes Objekt in der Szene — die Soll-Messung braucht ihr Exemplar"` · Kamera des Spiels → Blick (7,5 m): −821,02 41,15 −1033,03 → −816,49 41,15 −1027,05. Die drei Pflicht-Tore und `gate:webgl-probe` lasen GRÜN.
 - **Meine Lesart (zu prüfen, nicht zu glauben):** der Messort `acker` blickt auf einen Acker, den dein Gefälle-Gesetz (kein Acker über 18 %) nicht mehr setzt — du nennst selbst „3 von 10 Äckern am Messort stehen“. Dann ist das kein Rennen, sondern dein Gesetz gegen den Messort: entweder trägt die Siedlung ihren Acker auf den flachen Grund (der Bedarf bleibt, der Ort wandert — das wäre das Gesetz), oder der Messort liest den Ort des nächsten stehenden Ackers aus der Welt statt aus einer festen Pose. Nie den Messort auf einen Zufalls-Acker nageln.
 - **Batterie 46216322375 abgebrochen** (ein Kopf mit roter eigener Probe fährt in kein Bündel; die Schlange stand 60 min).
