@@ -2,6 +2,15 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### BERICHTIGUNG 10:53 (29.11.) — der Großstadt-„Stillstand am Gerät“ ist KEIN Befund · Grok liefert Bänder · wetter-lagen 13 eigenes Rot
+
+- **Großstadt:** OMEN 10:56 — zaehl (10:12) und zaehlm zählten eine Welt ohne einen Takt (`scripts/werkbank.cjs:888`, der Loop ruht zwischen den /eval-Rufen); 115 Häuser = der Bau im Ruf von spawnSettlement. Jede Zeile unten mit „nach 40 s und 120 s gleich“ ist gestrichen. Neu: OMEN fährt `zaehlt` (Mitte, `__loop(true)`, Takt-Zähler) am db711ae0 VOR frucht#1. Wächst die Stadt mit Takten → Täter ist die Station (k2-mensch-stadt GROSS wartet Wanduhr?), Schnitt beim Koordinator auf pm; steht sie trotz Takten → GTX 1050. GTX 1050 und Grok sind berichtigt (Post 45).
+- **Grok, Lieferung 10:36:** drei Bänder (arten#1 69 belegt · formschatz#1 25 · innen#3 41), gesichtet, in `cloud-post/baender/` (5865b862), verteilt an landmarken-9 · wetter-lagen · raum-funktion (Post 43, 10:50). Befund daraus: die Täler der Welt sind eine Größenordnung zu flach (Randhöhe 7,9 m gegen Talrelief 206–313 m, Zimmer 2016).
+- **wetter-lagen 13:** `jagdkreis` in Versuch 1 UND 2 „Rudel 30/204 = 0,15“ (Band 0,2–0,4) — eigenes Rot, kein Stempel, Heil-Auftrag vor formschatz#1 (Post 44).
+- **z828** fährt seit 10:42 mit w28-tier-herde-3 (0e6023a6; Mehrspieler-Wand im Versuch 2 grün = Rennen). landmarken-9 Kopf 5 und fisch-folgt-plankton 1 an der Kette, Batterie läuft.
+- **Auge db711ae0:** Stadt gesehen (zwei Bilder an den Schöpfer 10:49) — im Bild 7 schwebt oben links ein Steinkörper, auf den Grünstreifen stehen grobe Zacken-Büschel; zweite Runde (`S/auge-db71b.cjs`: Acker per umstellen, Schweber-Suche) wartet am GPU-Schloss. Die Acker-Bilder der ersten Runde standen bei 0/0 (start --ort acker meldet „bereit“ vor dem Ort).
+
+
 ### NACHTRAG 10:33 (29.11.) — Karte 2 = 167 von 1 718 · main db711ae0 (z827) · vier Köpfe an der Kette · Grok wieder an der Post · wahr3 nah
 
 - **Karte:** 167 — seit 07:59 KEINE Buchung (2,6 h). Nötig 3,6 je Stunde, gefahren 0,7. Ursache unverändert in Zahlen: 96 Fronten „Umfang nicht erzeugbar“ (27 davon Stadt-Größe), 62 gemessen ROT, 49 „Leser fehlt“. Was sich heute daran ändert: die Großstadt hat Macher (GTX 1050) + Leser (Grok) + zweite Zahl (OMEN zaehlm); wahrnehmung#2 steht 5 Adressen und 3 Jagden vor GRÜN; netz#3 / rhythmen#3 hängen an EINER Landung + Hand-Lauf. Der Zähler flackerte 10:13 auf 164 (OMENs buche.sh auf pm ohne drei Radeon-Akten huelle#1 · ausdruck#1 · groesse#1), 10:20 wieder 167 — kein Verlust.
