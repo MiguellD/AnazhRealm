@@ -3,10 +3,24 @@
 Sprosse: `karte2.erleben.kopplung.wahrnehmung#2` — Umfang „Räuber + Beute, Sicht + Geruch“ · Tiefe „Beute wählt die Lage gegen den Wind“ · Richter „Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5ב.
 Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am Zweig punkte-maschine f096a319); Kandidat unter `cloud-post/wind-wahl-station/`.
 
+## Stations-Diff 4 (Auftrag 09:38, gegen pm 75805dd9) — 08:55 UTC
+- Am Gerät mit Diff 2: jagden 7 von 16, 2,20 s je Adresse (Soll ≤ 0,94 s). Die Zeit liegt im Kreatur-Takt: im Nachbau 60,4 von 62,5 s (97 %) in updateCreatures, Leib-Löser 1,4 s, Aufbau 7 ms je Jagd. (c) „Aufbau je Saat“ trägt also nichts und fällt mit dieser Zahl.
+- (b) Das Bild: der Leib-Löser steppt fest in FIXED_DT, der Kreatur-Takt einmal je Bild über 3 × FIXED_DT = 50 ms, wie das Spiel (`_stepFixedSim` / `_loopWeatherAndGrowth`). Grenzen aus dem Gesetz: die Spur schreibt je SCENT.spurTaktS 1 s, das Spiel ruft den Takt bis TAKT_DECKEL_S 0,1 s.
+- Gemessen am Nachbau (Saat 0 / 1): 1/60 s 1,54 / 1,65 · 1/30 s 1,54 / 1,91 · 50 ms 1,74 / 1,65. Der Kreatur-Takt 60,4 → 33,3 → 26,4 s. Mit 50 ms an den Saaten 0–3: 1,74 · 1,65 · 1,90 · 1,54.
+- (a) Die Uhr der Adresse: schritte · rufe · ms je Bild · ms Aufbau stehen im Zeugen und im Richter-Wort.
+- Schätzung am Gerät ≈ 0,72 s je Adresse (an 1/30 s ≈ 0,88 s, 6 % Rand). Wand = Basis. Diff: `cloud-post/wind-wahl-station/diff4/`.
+- Der Nachbau trägt dasselbe Bild; Selbsttest windwahl 2 von 2, 32 s. Kopf wind-wahl 3 folgt mit statik und Linse.
+
+## Kopf wind-wahl 2 (auf main 91d79ae2) — 08:38 UTC, Vorprüfung
+- Ein Linsen-Kopf ohne Spiel-Byte (scripts/lib/kreatur-proben.cjs, scripts/diag-kreatur-takt.cjs, dieses Blatt, die Stations-Diffs). Grund: main misst den Gegenlauf an der stehenden Uhr, 1,37 gegen die Ratsche 1,2.
+- Probe windwahl: die Uhr der Jagd, die Rast 1,1 ×, das Ende der entschiedenen Jagd, Täter windwahl-uhr, Ratsche 1,5. Saaten 0–3: 1,54 · 1,65 · 1,90 · 1,64; Selbsttest 2 von 2 Täter, 69 s.
+- Linse --selftest: Teil 1 1 069 s (ROT geerbt tagesbudget) · Teil 2 862 s grün · Teil 3 679 s (ROT geerbt jagdkreis „rudel“).
+- Grün: check:statik ganz 583 s, format, lint, gate:fachwerk-contract, diag-daten-contract, gate:webgl-probe 274 s.
+
 ## Diff 3 bereit (für „jagden 15 von 16“, gegen pm 6330baf0) — 07:43 UTC
 - `cloud-post/wind-wahl-station/diff3/` (+8 −1, die Jagd-Schleife von JAGD_AN): die entschiedene Jagd endet. Kriterium: das Kitz flieht nicht, kein Wolf pirscht oder hetzt, und das ganze Rudel steht 5 s lang weiter als 1,5 × jagd.scentRangeM vom Kitz. Der Deckel bleibt.
 - Gemessen am Nachbau (je Jagd: wann das Kriterium hält, und ob danach noch ein Riss kommt): Saat 0 spart 30,3 % der Schritte, Saat 1 27,9 %; 0 späte Risse. Mit dem Ende im Lauf messen die Saaten 0–3 1,54 · 1,65 · 1,90 · 1,64 (ohne das Ende 1,58 · 1,72 · 1,85 · 1,86): kein Riss fiel weg, die folgenden Jagden lesen andere Würfe. Die Probe braucht 52–69 s statt 101 s; der Nachbau trägt dasselbe Ende. Verworfen: 1,0 × spart 33–38 %, verschluckt aber an Saat 1 einen Riss.
-- Wand `punkte.cjs liste` = Basis. Schätzung am Gerät ≈ 0,53 s je Adresse statt 1,03 s; OMEN misst.
+- Wand die Liste der Karte (punkte-maschine) = Basis. Schätzung am Gerät ≈ 0,53 s je Adresse statt 1,03 s; OMEN misst.
 - Statt „Orte ohne fühlbaren Wind vorab verwerfen“: eine windstille Jagd kostet dieselben Schritte wie jede andere (beide Läufe gleich, Riss oder Deckel). Am Deckel kostet die Jagd ohne Riss, also fällt dort die Arbeit. Ein Ort-Filter hebt den Faktor, spart aber keine Schritte.
 - Geerbt ROT, nicht von hier: Linse Teil 1/3 `tagesbudget` „kein Tier trinkt aus Durst: Trünke 4,8,2,3,9,10,1,2,0,0,0,0 (je Art 14,22,3,0)“ — byte-gleich an main 2cfbe72f ohne wind-wahl (55 s, Port 4591). Teil 2/3 riss den Deckel (Abbruch nach 1 200 s; an 6a96e908 1 079 s); er wird ohne Neben-Last neu gemessen. Teil 3/3 679 s: 14 von 15 grün, rot nur `jagdkreis` „rudel“ 33/231 = 0,14 (geerbt; Teil 3 fährt keine windwahl, mein Schnitt liegt nur in ihrer Bühne). Täter 44/44 und 55/55 beim Namen.
 
@@ -20,10 +34,10 @@ Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am
 - Diff 3 bereit für „jagden 15 von 16“ (siehe oben).
 
 ## Stations-Diff 2 (Auftrag 07:27 (a), gegen pm 0cb8b261) — 06:55 UTC, zuerst und allein
-- Befund am Gerät (OMEN, main 5d732aef): jagden 15 · lebenMit 15 · lebenOhne 15 · risseOhne 0 · hetzenOhne 0 — kein Rudel hetzte. Wurzel: `_kreaturJagdBereit` (stamm/kreatur-verhalten.js:262) gibt false ohne getGameMode() „pfad“; JAGD_AN stellte ihn nie (g2.js:571 tut es).
+- Befund am Gerät (OMEN, main 5d732aef): jagden 15 · lebenMit 15 · lebenOhne 15 · risseOhne 0 · hetzenOhne 0 — kein Rudel hetzte. Wurzel: `_kreaturJagdBereit` (stamm/kreatur-verhalten.js:262) gibt false ohne getGameMode() „pfad“; JAGD_AN stellte ihn nie (die Jagd von Station #1, witterungJagd, tut es).
 - Der Diff (+23 −1, JAGD_AN + roh[2].nicht): Modus „pfad“ mit Rückgabe im finally · die Uhr der Jagd · Rast 1,5 → 1,1 × windWahlLageS · Richter-Wort „Überleben ungemessen: jagden n von 16 (mit m, ohne o) · risseOhne n · hetzenOhne n“.
 - Windab verworfen mit Zahl: Wölfe 45 m windab (Stellung JAEGER_WINDAB aus kampf-wind) → ohne Wind-Wahl 0/48 leben, Faktor unendlich, `lebenOhne > 0` verweigert ihn.
-- Wand `punkte.cjs liste`: 1976 · 420 · fehlt 15 · Fehler 2 = Basis (nur gelaende.K2#1/#2 HAKEN).
+- Wand die Liste der Karte (punkte-maschine): 1976 · 420 · fehlt 15 · Fehler 2 = Basis (nur gelaende.K2#1/#2 HAKEN).
 - Nachbau mit Rast 1,1 ×: Saat 0 1,58 · 1 1,72 · 2 1,85 · 3 1,86 (Streuung 1,58–1,86); Lage in 41–46 von 48 Jagden.
 - Als Nächstes (b): Vorprüfung wind-wahl 2 auf main 2cfbe72f (Linse --selftest drei Teile, statik, webgl-probe).
 
@@ -34,7 +48,7 @@ Station: k2-zusammenspiel der Meisterkarte (wahrnehmung S2 ≈ Z. 5405–5545 am
 - Gemessen (das Gesetz von main unverändert, windWahlFuehlMS 1,6): Saat 0 42/48 ↔ 23/48 = 1,83 · Saat 1 1,75 · Saat 2 2,16 · Saat 3 1,63 (Streuung 1,63–2,16); Nase der Beute 258 ↔ 945 Witterungen an Saat 0 (an Saat 3 mit Wind-Wahl 0: das Auge windab hat den Jäger, ehe die Nase gefragt wird). Die Fahne als einziges Kriterium (Schwelle 0) gab 1,65 / 1,79 — kein Gewinn über die Streuung, das Gesetz bleibt, kein Golden bewegt.
 - Selbsttest windwahl: Täter 2 von 2 rot beim Namen (windwahl-aus, windwahl-uhr: „mit Wind-Wahl 0, ohne 0“), 103 s.
 - Auf main 2cfbe72f: check:statik ganz grün (562 s), format · lint · fachwerk-contract · diag-daten-contract grün; Linse --selftest Teil 1–3 läuft.
-- Station: Kandidat 2 unter `cloud-post/wind-wahl-station/` (gegen pm 0cb8b261, +10 Zeilen in `JAGD_AN`: die Uhr der Jagd); `punkte.cjs liste` Basis = Kandidat 1976 · 420 · fehlt 15 · Fehler 2 (nur gelaende.K2#1/#2 HAKEN).
+- Station: Kandidat 2 unter `cloud-post/wind-wahl-station/` (gegen pm 0cb8b261, +10 Zeilen in `JAGD_AN`: die Uhr der Jagd); die Liste der Karte (punkte-maschine) Basis = Kandidat 1976 · 420 · fehlt 15 · Fehler 2 (nur gelaende.K2#1/#2 HAKEN).
 
 ## Täter-Zahl (main e80f9c5d, headless, Probe `windwahl` der Kreatur-Linse — Nachbau der Station)
 - `_windAt` im Kreatur-Takt der allein stehenden Beute: 0 Rufe in 15 × 300 Schritten an 5 Orten; gedreht 0 m, Rauschen 0 m.
