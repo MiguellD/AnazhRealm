@@ -1,0 +1,89 @@
+{
+ "leiter": "same.kopplung.gewalt",
+ "sprosse": 1,
+ "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
+ "datum": "2026-11-29T23:13:37.091Z",
+ "soll": "100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate",
+ "station": "karte2.same.kopplung.gewalt#1",
+ "lauf": "karte2.same.kopplung.ereignis#2",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 262.8 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 260.8 s",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-29T22:57:20.116Z",
+     "bis": "2026-11-29T23:13:37.091Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.311,
+     "fEin": 1.311,
+     "fAlle": 1.057,
+     "vor": {
+      "ein": 107.2,
+      "alle": 229.4,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.12,
+       "soll": 6,
+       "reihe": [
+        0.18,
+        1.98,
+        0.13,
+        0.14,
+        0.1,
+        0.14
+       ]
+      }
+     },
+     "nach": {
+      "ein": 108.8,
+      "alle": 272.2,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.03,
+       "soll": 6,
+       "reihe": [
+        1.13,
+        1.13,
+        1.02,
+        1.09,
+        1.05,
+        1
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 83,
+      "alle": 257.4,
+      "n": 1150,
+      "von": "2026-11-17"
+     },
+     "nachGruendung": {
+      "f": 1.335,
+      "ein": 110.8,
+      "alle": 295.4,
+      "fahrten": 9,
+      "s": 165.4,
+      "ruhig": false
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
