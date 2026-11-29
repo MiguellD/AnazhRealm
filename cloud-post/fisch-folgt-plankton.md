@@ -87,3 +87,17 @@ Funktion von Transfer-Effizienz und Räuber-Beute-Massenverhältnis (Sheldon 197
 - netz#4 heißt damit Kopf 3: am gehobenen Kopf B15 GRÜN (−1,176 … −0,869 über 72 Säulen, vier Mutanten ROT, Selbsttest 33 s).
 
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
+
+## Befund bild#1 (die unterste Sprosse der Leiter bild, heute 0): die Welt trägt keinen Fluss — die Wurzel ist das Netz
+
+Gemessen am Null-Renderer am Kopf 3 (main 0cff336f + Kopf 1 + netz#4), Heimat-Saat:
+- Hydro-Kacheln in Ringen um die Mess-Wiese geladen: 15 · 29 · 85 · 169 Regionen (R 2 · 4 · 8 · 12 km) — der breiteste Lauf
+  bleibt **18,69 m** (bei 2534, −5121); kein Punkt mit `gewaesserArt` „fluss“. Ein Fluss beginnt bei 27,83 m
+  (`flussBreite(GEWAESSER_ART.bachBisKm2 = 100 km²)`, Dunne & Leopold 1978).
+- `flussLaeufe` über 16 × 16 km und 60 × 60 km (Zelle 256 m): größtes Einzugsgebiet **35,8 km² bzw. 64 km²**, kein Glied
+  ≥ 100 km² auf 3 600 km² Land und Meer; von 15 710 Läufen enden 865 in einem See, 304 im Meer, 393 am Rand, 14 148 als Mündung.
+- Die Station sagt darum zu Recht „kein Fluss am Messort“; eine weitere Suche der Station heilt nichts. Der Täter steht im
+  Gelände-Netz (gelaende-core `knotenFluss`/`knotenA`: die Ebene 0 endet am See `senke = 1`, statt über seinen Abfluss
+  weiterzulaufen — der Einzug eines Sees fließt nie in den Unterlauf; Lehner & Grill 2013 HydroLAKES: der weit überwiegende
+  Teil der Seen hat einen Abfluss). Dieser Schnitt bewegt das Netz, das die Täler schneidet — jede Bahn erbt ihn. Ich schneide
+  ihn NICHT neben netz#4, ohne dein Wort; er steht hier mit Zahl und Messort.
