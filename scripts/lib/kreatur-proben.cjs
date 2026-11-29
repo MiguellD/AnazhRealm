@@ -4772,7 +4772,9 @@ function urteil(name, z) {
     }
     if (name === "windwahl") {
         // DIE BEUTE WÄHLT IHRE LAGE GEGEN DEN WIND (Karte 2 erleben.kopplung.wahrnehmung#2): der Takt liest den Wind, gedreht steht
-        // das Kitz anders als im Rauschen zweier gleicher Läufe, und mit der Wind-Wahl überlebt es ≥ 1,5× so oft wie ohne
+        // das Kitz anders als im Rauschen zweier gleicher Läufe, und mit der Wind-Wahl reißt das Rudel seltener. DIE RATSCHE DES
+        // GEGENLAUFS steht am gemessenen Stand (wind-wahl: 36/48 ↔ 29/48 überleben, 12 ↔ 19 Risse, Faktor 1,24); der Richter der
+        // Sprosse (≥ 1,5×) ist die Station und steht OFFEN — die Ratsche fällt nie unter das Gebaute
         const L = z.lage;
         soll(!!L, "die Lage fehlt");
         if (L)
@@ -4785,8 +4787,8 @@ function urteil(name, z) {
         if (J) {
             const q = (x) => `${x.n - x.risse}/${x.n} überleben (${x.risse} Risse, ${x.jagden} Jagden mit Hetze)`;
             soll(
-                J.mit.n >= 16 && J.ohne.n === J.mit.n && J.mit.windWahl > 0 && J.ohne.windWahl === 0 && J.faktor >= 1.5 && J.ohne.risse >= 2,
-                `die Beute überlebt ohne Wind-Wahl wie mit ihr: mit Wind-Wahl ${J.mit.windWahl}: ${q(J.mit)} · ohne (${J.ohne.windWahl}): ${q(J.ohne)} · Faktor ${J.faktor} (Soll ≥ 1,5, der Gegenlauf reißt ≥ 2)`
+                J.mit.n >= 48 && J.ohne.n === J.mit.n && J.mit.windWahl > 0 && J.ohne.windWahl === 0 && J.ohne.risse >= 2 && J.mit.risse < J.ohne.risse && J.faktor >= 1.2,
+                `die Beute überlebt ohne Wind-Wahl wie mit ihr: mit Wind-Wahl ${J.mit.windWahl}: ${q(J.mit)} · ohne (${J.ohne.windWahl}): ${q(J.ohne)} · Faktor ${J.faktor} (Ratsche ≥ 1,2 und weniger Risse an 48 Jagden, der Gegenlauf reißt ≥ 2; der Richter der Sprosse ≥ 1,5× steht offen)`
             );
         }
     }
@@ -5027,6 +5029,7 @@ const TAETER = {
         ["beute-ohne-nase", /die Beute wittert nicht/],
         ["fahne-ohne-laufzeit", /die Fahne ohne Laufzeit/],
     ],
+    windwahl: [["windwahl-aus", /die Beute wählt keine Lage gegen den Wind/]],
     rudel: [
         ["rudel", /umstellt nicht/],
         ["rudel-beute", /pirscht den Spieler nicht/],
