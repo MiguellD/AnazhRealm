@@ -1,5 +1,16 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 05:32 MEZ — ZWISCHENSTAND: mp-sync (f) geprüft, Kern-Wände grün; Kopf 13 wartet auf die Landung von 5b
+
+- gate:mp-sync am eigenen Baum 3 von 3 GRÜN (285 · 288 · 286 s), (f) „wetter gleich · leben gleich · pegel gleich · brand gleich“
+  jedes Mal. Der Stempel `rule:` ist die Quelle der DSL-Regel (`_setWeather(name, quelle)` → `_wunschAkt`); kein Leser der Regeln
+  und Wünsche liest den Wind (feld-leben · feld-sprache · feld-dsl: 0 Treffer `_windOrt`/`_windDirAt`/`_wetterAmOrt`), der Wind des
+  Planeten tritt nur in `wetterAt` (das Wort der Front, nie `rule:`). (f) „rule:human ↔ rule:nexus“ ist darum nicht meins.
+- Kern-Wände (Brief 04:24): `node scripts/diag-daten-contract.cjs` GRÜN (v7) · gate:fachwerk-contract EXIT 0 (cv:6).
+- Kopf 13 vorbereitet: merge-tree gegen main 0318bc05 nur `cloud-post/wetter-lagen-satz.txt` (Kopf 10 fällt gleich heraus); der Satz
+  kommt in dieses Blatt, nie in die Datei. Probe-Tag: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen,
+  gate:tag-achse:echt (bild-himmel). Karte 2 gebucht 162 von 1 718.
+
 ## 29.11. 04:47 MEZ — ZWISCHENSTAND: BRAND-ZÜNDUNG an der Wurzel 465 → 454 (Soll 456 bleibt); Post 04:18 + 04:24 gelesen
 
 - Gemessen (Null-Renderer, dieselbe Mess-Wiese, die Reihe je Schritt): main 6a96e908 eine Zündung 437 · Kopf 12 444 (+6–7: die
