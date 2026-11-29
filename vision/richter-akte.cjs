@@ -83,8 +83,15 @@ const PREIS_S = 20;
 const brauchtPreisLauf = (station, tafel, geraet) => {
     if (!geraet || geraet.preis !== true) return false;
     const namen = new Set([].concat(station));
-    return (tafel || JSON.parse(fs.readFileSync(TAFEL, "utf8"))).zeilen.some((z) => namen.has(z.station) && z.richter === "gleich");
+    return (tafel || JSON.parse(fs.readFileSync(TAFEL, "utf8"))).zeilen.some((z) => namen.has(z.station) && (z.richter === "gleich" || pruefSprosse(z)));
 };
+// DIE PRÜFER-SPROSSE TRÄGT IHREN PREIS (29.11., mensch.stadt.groesse#1 an e80f9c5d: Prüfer-Akte GRÜN 36 von 44, der Punkt stand
+// „höchstens Kern“): eine Zeile „fehlt“ mit dem Grund „R11 Prüfer“ urteilt am Bild der Blind-Prüfer (vision/pruefer/pruefer.cjs urteil
+// --vorlage), ihr Preis aber ist der der Station an ihrer Pose. Bis hier fuhr kein Lauf ihn (brauchtPreisLauf las nur „gleich“) und
+// nichts schrieb die Vorlage — jetzt fährt die Sitzung den Preis-Lauf auch nach ihr und legt die VORLAGE { leiter, sprosse, sha,
+// datum, soll, station, geraet, preis } nach vorlagen/ (RICHTER_VORLAGEN), nie eine Akte: GRÜN spricht die Station dort nie selbst
+const pruefSprosse = (z) => z.richter === "fehlt" && /^R11 Prüfer/.test(z.grund || "");
+const VORLAGEN = process.env.RICHTER_VORLAGEN || path.join(__dirname, "pruefer", "vorlagen");
 
 // dasselbe p95 wie der Kopf des Stroms (punkte.cjs p95Von): Rang floor(0,95 · n) der sortierten Werte
 const p95 = (a) => {
@@ -171,16 +178,17 @@ function akten(o) {
     const aus = [];
     for (const z of zeilen) {
         const wo = z.leiter + " S " + z.sprosse;
-        if (z.richter !== "gleich") {
+        const vorlage = pruefSprosse(z);
+        if (z.richter !== "gleich" && !vorlage) {
             aus.push({ kein: true, sprosse: wo, grund: "der Richter fehlt in der Station: " + (z.grund || "ohne Grund") });
             continue;
         }
-        if (!G.name) {
-            aus.push({ kein: true, sprosse: wo, grund: G.grund });
+        if (!G.name || (vorlage && !G.preis)) {
+            aus.push({ kein: true, sprosse: wo, grund: G.name ? "die Prüfer-Sprosse braucht den Preis, " + G.name + ": " + G.grund : G.grund });
             continue;
         }
         const e = o.eintrag || {};
-        if (e.ungemessen || typeof e.gruen !== "boolean") {
+        if (e.ungemessen || (!vorlage && typeof e.gruen !== "boolean")) {
             aus.push({ kein: true, sprosse: wo, grund: "die Station ist ungemessen: " + String(e.grund || "ohne Urteil").slice(0, 160) });
             continue;
         }
@@ -206,6 +214,10 @@ function akten(o) {
             preis.urteil = buche.preisUrteil(preis, T, wo, sp.klasse);
             if (T.fassung) preis.treppe = T.fassung;
         }
+        if (vorlage) {
+            aus.push({ datei, vorlage: { ...kopf, geraet: G.name, preis } });
+            continue;
+        }
         aus.push({ datei, akte: { ...kopf, geraete: [{ geraet: G.name, richter, preis }] } });
     }
     return aus;
@@ -217,6 +229,13 @@ function schreibe(o) {
     for (const a of akten(o)) {
         if (a.kein) {
             zeilen.push("KARTE2 keine Akte " + a.sprosse + " (" + o.station + "): " + a.grund);
+            continue;
+        }
+        if (a.vorlage) {
+            const vd = o.vorlagen || VORLAGEN, p = a.vorlage.preis;
+            fs.mkdirSync(vd, { recursive: true });
+            fs.writeFileSync(path.join(vd, a.datei), JSON.stringify(a.vorlage, null, 1) + "\n");
+            zeilen.push(`KARTE2 Vorlage ${path.join(vd, a.datei)}: Preis ${p.fehlt ? (p.urteil || "FEHLT") + " — " + p.fehlt : (p.urteil || "ohne Klasse") + ": p95 " + p.bild_p95_ms + " ms · max " + p.bild_max_ms + " ms"}`);
             continue;
         }
         fs.mkdirSync(dir, { recursive: true });
@@ -432,6 +451,19 @@ function selbsttest() {
         const b = [...bilder.filter((x) => x.probe !== "klang.K4#2")].map((x) => (x.probe === "vegetation.K2#1" ? { ...x, probe: "klang.K4#2" } : x));
         const a = akten({ ...basis, station: "klang.K4#2", bilder: b });
         return a.length === 2 && a.every((x) => x.akte) && a.map((x) => x.akte.sprosse).join() === "2,1" ? true : JSON.stringify(a).slice(0, 300);
+    });
+    pruefe("PRÜFER-SPROSSE (R11): der Preis-Lauf fährt nach ihr, sie schreibt KEINE Akte, sondern die Vorlage mit dem Preis des Stücks; der Richter-Rechner legt keine", () => {
+        const T = { zeilen: [{ station: "schein.pruefer#1", leiter: "leben.pflanzen.kraft", sprosse: 1, richter: "fehlt", grund: "R11 Prüfer: „Panel-2AFC“ — Schein" }] };
+        const b = bilder.map((x) => (x.probe === "vegetation.K2#1" ? { ...x, probe: "schein.pruefer#1" } : x));
+        const a = akten({ ...basis, station: "schein.pruefer#1", tafel: T, bilder: b, eintrag: { gruen: false, zahl: "Bild gelegt" } });
+        const v = a[0] && a[0].vorlage, soll = erwartet.akte.geraete[0].preis;
+        const vd = path.join(X, "vorlagen"), z = schreibe({ ...basis, station: "schein.pruefer#1", tafel: T, bilder: b, dir: path.join(X, "akten-r11"), vorlagen: vd });
+        const g50 = akten({ ...basis, station: "schein.pruefer#1", tafel: T, bilder: b, adapter: ADAPTER.gtx1050, geraet: "gtx" });
+        return brauchtPreisLauf("schein.pruefer#1", T, geraetVon("radeon", ADAPTER.radeon)) && !brauchtPreisLauf("schein.pruefer#1", T, geraetVon("gtx", ADAPTER.gtx1050)) &&
+            a.length === 1 && !a[0].akte && v && v.leiter === "leben.pflanzen.kraft" && v.sprosse === 1 && v.geraet === "Radeon 890M" && v.sha === "7f778d44c1aa" &&
+            v.preis.bild_p95_ms === soll.bild_p95_ms && v.preis.urteil === soll.urteil && !fs.existsSync(path.join(X, "akten-r11")) &&
+            fs.existsSync(path.join(vd, "leben.pflanzen.kraft.1.7f778d44-radeon.json")) && /KARTE2 Vorlage .*Preis GRÜN: p95/.test(z[0]) && g50[0].kein && /braucht den Preis/.test(g50[0].grund)
+            ? true : JSON.stringify({ a, z, g50 }).slice(0, 400);
     });
     pruefe("der Preis-Lauf fährt nur nach Stationen mit einer „gleich“-Zeile der Tafel", () =>
         [geraetVon("radeon", ADAPTER.radeon)].every((G) => brauchtPreisLauf("vegetation.K2#1", scheinTafel, G) && !brauchtPreisLauf("schein.fehlt#1", scheinTafel, G) &&

@@ -1,0 +1,100 @@
+{
+ "pruefer": {
+  "modell": "claude-haiku-5-5·low",
+  "kontext": [
+   "k22-leib1-e80f-t1",
+   "k22-leib1-e80f-t2",
+   "k22-leib1-e80f-t3",
+   "k22-leib1-e80f-t4"
+  ]
+ },
+ "leiter": "mensch.leib.ausdruck",
+ "sprosse": 1,
+ "teil": "Prüfer errät Akt/Gemüt aus der Silhouette ≥ 60 %",
+ "art": "ordnen",
+ "form": "klasse",
+ "schwelle": {
+  "mass": "anteil",
+  "op": "≥",
+  "wert": 0.6,
+  "wort": "≥ 60 %"
+ },
+ "zaehlt": "treffer",
+ "stumpf": "rot",
+ "sha": "e80f9c5d0c5db273352ab3dcda920df4b149fe59",
+ "geraet": "Radeon 890M",
+ "datum": "2026-11-29T01:54:24.074Z",
+ "modell": "claude-haiku-5-5·low",
+ "auftragSha256": "562ce6769fcd70fa24534a90bea616768d1890699a7250eb2cc8d5ab6bc3c7ed",
+ "bauer": "pm-pruefer-strasse-a682",
+ "frage": "Was zeigt die Haltung des Menschen in der Bildmitte: arbeitet er, ist er müde vom Tag, oder fürchtet er sich?",
+ "teile": 4,
+ "paare": 43,
+ "gezaehlt": 28,
+ "quote": 0.6512,
+ "intervall95": [
+  0.4907,
+  0.7899
+ ],
+ "lesart": null,
+ "fang": {
+  "n": 0,
+  "treffer": 0
+ },
+ "schlagseite": [],
+ "eichung": {
+  "datei": "ordnen.klasse.claude-haiku-5-5-low.d568b019.json",
+  "sha256": "5f675be2f952134655c4632c5766dfaae3828f3e93030301e0ec2e9ef9e95930"
+ },
+ "blatt": {
+  "zuordnungSha256": "002964ba71bf0a1837adc5f34e5818b932eb6a8342a31cdd67b1a64ed2487818",
+  "bilder": [
+   "6ac56ed91f9ebc38efb99751563c94e7ce1ce955eb92f41e9731cc9e0914ff98",
+   "748ae00c8c81d8039e700f261e438540740c900b2ed628b328ff65a7c161490b",
+   "fbea96b7a60dbcfbeef4bebeb6d4a2c8b62fadbe7f0653338f19cb4b8446dc21",
+   "297f52fa166d278b42fc81ec62573d556f0b1a62f501b806b5608a9fff3fbf68",
+   "c7f1e65741c0bbe513e67c9bd0be5746ec828c57673530e9d589d9261f98947b",
+   "b6db58a75d7e14157cc3144b56e78bb727938614ff33afe181d12fa010e300f2",
+   "74a9c5d74f2c174e27504a91cb86d0697027c74a5cf3bcaefc0c099eb6efe17b",
+   "f2c35b61eef73d3cd01e27e0c683893d79cf0e2800b0e2674cd8a98d198c370c",
+   "b9ab7dbd16e55f59a995dca23c4a28695b2511a76147adb2cf0eee86c81762e8",
+   "fd27a1b3a0afe53d71ccd5811b5d448f19e2514beb3cc2b088a85244013dfeb4",
+   "063a99414c62817e27f1aa71f074f022ad9b8ab5189214b0a8237bb1aefd3df8",
+   "9fff16229b3ce244f3ce8181a9cadf4e98152b23caad22f23660091165b78982",
+   "5c688fd3481d27f6b8f423dff1d3a97165c76f8e3a5266d008b5b951edccc0d1",
+   "32f9fde887930da320c3ce9493764d5099eed9be548ba309d867d0b6dbbc17f8",
+   "52e4a3f2f3b00c36bf8ebae800484831dcb001cb4a7df4840408406f7c65b545",
+   "dc230caa5eba732a88a5765e9aa82cfcb5ba03890f0f47e2106f4a1a9428865c",
+   "90f80d19cedc0a821658f705d8e30310e308d91e44d879c24b7c1f70afbe6796",
+   "5f3f09f6cb06ef3203203f17eef55f27a5de15783fd1e07ddc9f731b1d2236ed",
+   "fc01d53870da82523ac30a126edaca7e7d631f6b4df36baa75144389aeb8ae80",
+   "18fdc86286410b66c765ff72c24613db73e7d80a10274e8125551923d04a2595",
+   "075e2081a73b37a84c23c5b3fdb361e87efb7ff63e49670e1e20e4768054713d",
+   "33c39f8bd41349920043b4f0f35584515567c075fdfaf8565f96f8a8accbee89",
+   "7668aa89e18f7723b7a333dcb5a807d5245008a5f18570c29ea8fac6df6953d5",
+   "d399d354297e5e69191582c1653f4ad9426bfa4841cfb579ecbdb0e9a21088c3",
+   "1dbb7c3acb3d5eaad4edc1bb56efd3b9190ee4d16eb5dee32d368b706a952062",
+   "4d48034e1f686063f5e883a827dfe304c6c6548b33cd5888acc88c9068a18a9f",
+   "76bb83bcec20702963947470ed99ee80ee2c8d064e88fe3f4a8fe7cb80d99009",
+   "c833c1e0734ff05e26ef3a81ebefc92b60f6d6c4e691663f0e35d587c18431a7",
+   "97b02d32c9ec873afd9ea4ec776e825f28aac136ea8442eb8e39b1ca34a488e3",
+   "5394eca401c16ef5fd83e43f09d71d852853dae67f0055055ea5714a15de82c8",
+   "f4d517a77d006d42414fe00971417f1646b58bf60fc131b20670497fc9981472",
+   "2cd4d78b038306dd13bad4970cfdc622efffab0b0c08147316f3bc2aa5211924",
+   "715783c90868d36d5748c5d4913ec7e1e78b935a5dcb84c364df27f0f8f156f4",
+   "3fb3ab2eb6ccd3d6aef890a5e50bf4ce5c571e3d2732a84146968c4f6b85ff97",
+   "79d19d8ef92336a3a68f80193a010e553f7dc95afa2f19e7854f7ba059c661b1",
+   "4da2ef4d206a33ae223f723f6c63aba8511490c357029b8f12a83b770896393c",
+   "90c90997a8db754507c34958c69838961b2243d3e18e38951b9d74cdf826a98f",
+   "a3da552bf0123c6094bd7d6cb4bf97f1e65d926c572154da6448635b8e2dd419",
+   "3c986a68c003fe9b5bc31d54f2a57a46d2663a0cb78a0f38a17cf31e71bbb759",
+   "3513e2ca1133c37b7ce2a4af96f609f9d4ac8b0a2452414b8b3c6b82c2b7d860",
+   "5675ddf3ebd2b19dd880b760521b6da38d70a5d5db10d0b7e1d45e6cc461f2ed",
+   "72138e0235c1c32f2aee8407664452d90e57f773f250637261ae70e67a5a4e34",
+   "0aa42d762e78e8f649f15bd1d8c8376195d0d51b832e647eb658a977c532203d"
+  ]
+ },
+ "wert": "Treffer 28 von 43 = 65,1 % [49,1–79,0] gegen „≥ 60 %“",
+ "urteil": "GRÜN",
+ "pruefsumme": "891ea04a4c14b4bc65aa7e0096202a21a1939a447f42d2894040cb99b0b52cad"
+}

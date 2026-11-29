@@ -19,7 +19,9 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const MANIFEST = path.join(__dirname, "quellen.json");
-const W = 480, H = 320, JE_TEIL = 25, FANG = 10, FANG_STUFE = 3, BUNT_MIN = 6;
+// JE TEIL 12 (29.11., mensch.stadt.groesse#1 an e80f9c5d: ein Prüfer-Kontext verweigerte einen Teil zu 25 Paaren — 50 Bilder auf einmal; der
+// Koordinator legt seither `blatt --teil 12`): ein Kontext sieht höchstens 24 Bilder
+const W = 480, H = 320, JE_TEIL = 12, FANG = 10, FANG_STUFE = 3, BUNT_MIN = 6;
 const FRAGE = "Welches der beiden Bilder ist das Foto?"; // die Frage der Eichung 2afc × paar — eine andere Frage wäre eine andere Aufgabe
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const zufall = (saat) => { let s = saat >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
