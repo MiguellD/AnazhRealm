@@ -126,6 +126,35 @@ Gemessen am Null-Renderer am Kopf 3 (main 0cff336f + Kopf 1 + netz#4), Heimat-Sa
 - Probe-Ruf `gate:wasser-leben:bild` (Tafel 24 s). Keine Pflicht-Wand des Zugs (kein stamm/siedlung-*, kein fachwerk-/samen-core,
   kein bild-himmel/welt-licht). `probe-tag` des Zug-Werkzeugs ist in keinem lesbaren Zweig — die Tore nach den Pfaden gewählt.
 
+## Die unterste Sprosse (Brief 18:39): bild#1 — der See läuft über, gemessen; der Schnitt bewegt das Gelände JEDER Bahn
+
+Stand der Leitern am Kopf 3 (Null-Renderer, je 37 s): GRÜN und nur ungebucht, weil das Geräte-Urteil fehlt — netz#1
+(fischHubJePegelHub 0,837 · fluchtAbstandM 8,4 m) · netz#2 (phaseAbwMonate 0,26) · rhythmen#2 (hubM 559 m) · netz#3 · netz#4 ·
+rhythmen#3. ROT am Gesetz, die unterste: **bild#1** (S1, `sichtFlussM` ungemessen: kein Fluss am Messort). lebensraeume#2 (S2)
+urteilt der R11-Prüfer am Bild (`klassifikatorProzent`) — keine Stations- oder Welt-Zeile kippt sie allein.
+
+Schnitt als Probe (cloud-post/fisch-folgt-plankton-befund/see-ueberlauf.patch, 73 Zeilen, gegen Kopf 3): die Senke der Ebene 0
+über dem Meer (gelaende-core.js:759 `senke = 1`) gibt ihr Einzugsgebiet an ihren Ausfluss weiter — Füllung vom Seegrund in
+Höhe-Reihenfolge, Ausfluss ist die erste Zelle, deren Fall in das Meer oder eine tiefere Senke führt (Reihenfolge der Senken
+streng → kein Zyklus), Radius 12 Knoten; der Leser ist allein `knotenA` (die EINE Stelle, aus der Breite und Sohle wachsen).
+Der See bleibt (seine Sohle ist seine Grundhöhe), sein Wasser fließt weiter (Lehner & Grill 2013: der weit überwiegende Teil
+der Seen hat einen Abfluss).
+
+Gemessen, Heimat-Saat, vorher → nachher:
+- größtes Einzugsgebiet 16 km: 35,8 → **174 km²**; 60 km: 64 → **834 km²**; Glieder ≥ 100 km² (60 km): 0 → **127**;
+  Läufe, die im See enden: 865 → 865 (die Seen stehen).
+- um die Mess-Wiese: breitester Lauf binnen 4 km 18,69 → 22,53 m; der erste Fluss (28,66 m, Wasserart fluss, nass) bei
+  (4148, 10164) — 12 km fort. Die Station sucht in 10 Hydro-Regionen: bild#1 bliebe ROT ohne eine weitere Suche der Station.
+- **das Gelände wandert:** auf 81 × 81 Punkten (200 m) um die Mess-Wiese ändern sich 43,3 % (Median 0,68 m, Spitze 104,35 m),
+  an der Mess-Wiese selbst bis 2,18 m; der See der Orte wandert (1816, −6168) → (1912, −6056), das Meer (1896, 8776) →
+  (1624, 8312). Die Wurzel: die Sohle der Ebene 0 steigt mit S = ks·U·A^−θ (gelaende-core.js:851) — mehr Einzug, flachere
+  Sohle, jede Höhe stromauf neu. Ein Zwilling (A nur für die Breite) wäre das Pflaster.
+
+Entscheid: der Schnitt ist richtig und klein im Code, aber er verschiebt die Welt, an der jede Bahn misst (Seen, Meer,
+Ufer, die Referenzen der GPU-Proben). Er gehört als EIGENER Kopf in einen Zug, den du allein setzt — ich schiebe ihn nicht
+neben die Bahnen. Sagst du „See-Überlauf“, setze ich ihn als Kopf 4 auf main mit der Stations-Suche bis zum nächsten Fluss
+(bild#1) und messe die Drift aller Stationen der Leiter leben.wasser.* vorher ↔ nachher.
+
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 
 Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
