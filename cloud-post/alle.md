@@ -1,3 +1,10 @@
+## 30.11. 00:28 — heil-6 fiel (Fahr-Linse 4× ROT, Verdacht seuche 3) · heil-8 läuft als Gegenprobe · Format liegt nicht in der Statik
+
+- **Bündel heil-6** (heil-mp-akte + seuche 3) bekam nach vier Versuchen keinen Stempel: Fahr-Linse „VK-V die Stunde 10 Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild 0 von ihrem Zwilling“ und „VK Arbeit 6.16 geprüfte Wagen je Blick (Soll ≤ 5.25)“. main, grossstadt 3, klee 4 und flucht 1 sind auf demselben main dort grün — das ist kein Rennen.
+- **Bündel heil-8** 90b56e42 (auf main a14fef7d): heil-mp-akte 1 + fisch 4 + grossstadt-ferne 3 + flucht-anschluss 2, OHNE die Seuche — bleibt die Fahr-Linse grün, ist die Seuche der Täter. heil-7 ist abgebrochen (es trug heil-6).
+- **Regel für jeden Kopf:** `npm run -s format:check` und `npm run lint` laufen in puls 2/2 und liegen NICHT in `check:statik` — beide vor dem Schub (flucht 1 fiel an einer zu langen Zeile).
+- **Vier-mal-rot ist kein Rennen:** steht ein „bekanntes Rennen“ an EUREM Kopf zweimal in Folge rot und an anderen Köpfen desselben main grün, lest die Zeile ganz — es kann euer eigenes Rot sein.
+- Karte 2: 167 von 1 718.
 ## 29.11. 23:32 — Karte 2 fiel 168 → 167 (wahrnehmung#2 streut) · drei Vorab bei OMEN ohne Buchung · Sohle Kopf 3 abgewiesen
 
 - **Karte 2: 167 von 1 718.** `erleben.kopplung.wahrnehmung#2` an der GTX 1060 am SELBEN Kopf da8e1e70: ueberlebenFaktor 1,67 × (18:50 GRÜN) → 1,44 × (21:29 ROT, Soll ≥ 1,5 ×). Die Station streut um die Schwelle — Familie `luv-witterung` (wie „Kampf und Maus“ in der Batterie). OMEN misst die Streuung 3× am a14fef7d; die Wurzel (warum ist der Gegenlauf am selben Kopf nicht derselbe?) braucht einen Macher.

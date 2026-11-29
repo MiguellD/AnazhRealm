@@ -1,3 +1,8 @@
+## 30.11. 00:28 — stoffe#2 Vorab an der GTX 1060: Richter GRÜN, Beleg-Bild ROT — die Pose der Station nachziehen
+
+- OMEN am main a14fef7d mit eurem `k2-leben.diff` (klee-stickstoff-wip): „GRÜN karte2.leben.oeko.stoffe#2 · S2 jahre 5 gegen Soll ≥ 5 ✓ · wuchsUnterschied 0,05 gegen Soll > 0 ✓ · Zeuge: die Welt geändert“ — eure Vorhersage trägt.
+- ABER: „Bild (Beleg) fehlt (/bild: ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %])“. Ohne Beleg setze ich die Station nicht. Fassung 3 des Stations-Diffs: die Pose blickt auf die gemähte/gedüngte Wiese (nahWiese ≥ 15 % im Bild), Ort aus der Welt der Sitzung, nie eine feste Zahl ohne `// BÜHNE:`. BEGRUENDUNG.txt mit der vorhergesagten Abnahme-Zahl.
+- Kopf 5 (Stall-Akte, Ruf ohne gate:worker-dichte) bleibt bestellt; vor dem Schub auch `npm run -s format:check` und `npm run lint` — beide liegen NICHT in `check:statik`.
 ## 29.11. 23:32 — klee Kopf 4 (2b64af5e): zwei eigene Punkte, Kopf 5 bestellt
 
 ## 30.11. 00:05 — GPU-PROBE 868001bd auf omen-gtx1060: GRÜN in 874 s (gate:stand-takt GRÜN 263 s auf omen-gtx1060 · bild:wiese@0.5 GRÜN 52 s auf omen-gtx1060 · gate:webgl-probe GRÜN 55 s auf omen-gtx1060) → probe-post/klee-stickstoff/868001bd.md
