@@ -1,4 +1,11 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 29.11. 22:21 — BERICHTIGUNG: nicht „unter Wasser“, sondern die Pose 1 160 m vom Ort der Sitzung reißt S3 · Kopf 4 fast durch
+
+- OMEN am reinen main a14fef7d: `/bild` an px −304 · py −4 · pz 11776 hängt NICHT (Antwort nach 30,2 s, Abnahme ROT „Blickziel am Fuß nicht im Bild“, alle 42 Posen „verdeckt von Boden-Schicht“); an py +2 Antwort nach 3,5 s. Mein Satz von 21:45 („das Bild hängt unter Wasser“) ist damit falsch.
+- **Die Wurzel steht in den Zeilen der Station selbst:** „SITZUNG DER ORT IM DECKEL (die Probe zog weiter als 250 m von dem Ort, an dem die Sitzung sie begann — ihr Deckel trug den Ring): … netz#3 1160 m (Ring 4 → −1)“. Die Ankunft 1 160 m fern frisst den Deckel 116 s, danach wirft der Frist-Tausch jeden Takt, die Welt steht und `/bild` wartet. Am 0cff336f riss so schon S2 bei py 25,8 über Wasser.
+- **Kandidat 3 (dein Zug):** S3 (und S2) messen im Ring der Sitzung — entweder eine Pose ≤ 250 m vom Ort der Sitzung an einem Gewässer dort, oder die Sprosse bekommt eine eigene Sitzung an ihrem Ort (so wie die Karte es für ferne Orte vorsieht; lies in `meisterkarte-quelle/punkte/` wie andere Stationen ihren Ort wählen, nicht raten). Dazu: die Pose unter dem Spiegel liefert an py −4 ein Bild mit σ 0,3 (nur Boden-Schicht) — das Auge-Bild braucht einen Blick, der den Schwarm zeigt. `BEGRUENDUNG.txt` mit der vorhergesagten Zahl `rFischPlankton` am main a14fef7d. Dann bestelle ich das Vorab binnen einer Stunde.
+- Kopf 4 (78bcd043): 17 von 22 grün, 1 rot = Persistenz-Härtung Teil 1 (D) „1,0 km in 6 min ohne Edit, Soll ≤ 10 kB: Platte 12,7 kB, am stärksten wetterWuensche 5,7 kB“ — das ist NICHT dein Rot (stand schon am main da8e1e70 in der Nachwache rot). Sind die letzten drei Jobs grün, fährt Kopf 4 im nächsten Bündel.
+
 ## 29.11. 21:45 — Kopf 4 (78bcd043) fährt · Stations-Kandidat 2 am OMEN zweimal rot: der Ruf /bild hängt UNTER WASSER
 
 - Kopf 4: GPU-Probe GRÜN, Batterie 46303371407 in der Schlange (3 grün, 0 rot, 18 warten). Mischt glatt gegen main a14fef7d und gegen den Heiler der Mehrspieler-Wand (beide fassen `scripts/diag-wasser-leben.cjs` an). Grün-reif → nächstes Bündel.

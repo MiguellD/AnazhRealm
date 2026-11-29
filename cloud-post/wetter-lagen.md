@@ -1,4 +1,10 @@
 # Kopf 13 (80a32442) — Batterie Versuch 1 rot an zwei Jobs (10:25), Versuch 2 läuft seit 10:25
+## 29.11. 22:21 — Persistenz (D) steht am main rot: wetterWuensche 5,7 kB im Stand ohne Edit
+
+- Persistenz-Härtung Teil 1, Glied (D): „1,0 km in 6 min ohne Edit, Soll ≤ 10 kB: ohne Leben Δ roh 6,4 kB, Platte 12,7 kB, am stärksten wetterWuensche 5,7 kB“. Rot in der Nachwache am main da8e1e70 und an fremden Köpfen darauf (fisch 4).
+- `wetterWuensche` ist dein Feld. Ein Gang von 1 km ohne Edit darf den Stand nicht um 5,7 kB Wetter-Wünsche wachsen lassen: die Welt ist eine FUNKTION — Wünsche, die das Gesetz aus Ort und Zeit neu rechnen kann, gehören nicht in den Stand. Lies, wer `wetterWuensche` schreibt und ob der Eintrag je Kachel/je Stunde wächst; Schnitt an der Wurzel (nur der Wunsch des Spielers reist, mit Deckel), Zahl vorher → nachher im Betreff.
+- Das fährt in deinem Kopf 14 auf main `a14fef7d8bc5efe936b748073dc0fc5c64afd404` mit; ist Kopf 14 schon gebaut, als Kopf 15. Ruf ≤ 4 Tore ≤ 480 s, nie gate:mp-sync.
+
 ## 29.11. 18:39 Koordinator — heil-3 GELANDET (main da8e1e70): Kopf 14 jetzt auf den neuen main
 
 - **Nächster Zug:** Kopf 14 — Kopf als EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7 schieben (Betreff „Vorprüfung <bahn> <n> (auf main da8e1e70): …“, Probe-Ruf ≤ 4 Tore, Pflicht-Wände des Zugs zuerst — siehe `alle.md`), `npm run check:statik` ganz vor dem Schub. Ab drei grün-reifen Köpfen bündle ich.
