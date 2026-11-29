@@ -89,6 +89,8 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
 - merge-tree gegen main 6a96e908, buendel-krone-3 1697d150, buendel-krone-4 3e475de7, stadt-zehntausend-4 a69d622d: 0 Konflikte; PROBE-TAG OK.
 - GPU-Probe omen: GRÜN (Lauf 46214719080: probe gate:stand-takt · gate:webgl-probe success, post success); Code-Check 46214719094 in der Schlange.
 - main 0318bc05 (04:11) und Bündel 5 57fc7043: merge-tree von cd45cb87 gegen beide 0 Konflikte; Bündel 5 berührt keines von `_feldAkt` · `_feldTakt` · `_feldFolgeSteht` · `_hang*` · `_addVoxelEdit`.
+- Batterie 46214719094 (03:38): 11 grün · 1 rot · 9 laufend — voll 14/18 `gate:kampf-gefuehl` „LF Posten 5: der Biss trifft — biss-weg: jagd — kein Biss im Takt“ = das benannte Rennen (nicht eigen, das Jagd-Gesetz bleibt unberührt); voll 13/18 Wasser-Leben GRÜN.
+- Brief-Satz 04:24 (Kern-Köpfe): `node scripts/diag-daten-contract.cjs` GRÜN („DER DATEN-VERTRAG v7 STEHT“) und `gate:fachwerk-contract` GRÜN am Kopf 2; kein Golden bewegt.
 
 ## Nächste Sprosse (Post 04:18): leben-formt-planet#3 „Biber staut, Aue entsteht, Wald stirbt im Stau“ — Täter-Zahl
 
@@ -100,5 +102,11 @@ Stations-Kandidat: `cloud-post/hang-halt-station/` (Diff gegen punkte-maschine 5
 - Der Schnitt (drei Glieder, EINE Wurzel „das Tier baut ein Werk, das der Stau liest“): die Gattung Biber im Gesetzbuch (additiv,
   Byte-Beweis Lehre 11) · der Damm des Bestands als Werk am Fluss-Abschnitt (derselbe Stau wie der Damm aus dem Verb, G6–G8) ·
   der Bestand des Walds liest den Spiegel (Totholz im Stau). Stand: 0 von 3 Gliedern.
+- Gelesen für den Schnitt: `stauFelder` (gelaende-core:9209) sperrt jede Spalte am Boden „samt Edits: ein Damm aus Füllungen steht
+  darin“, gewählt je Werk über Wasser (`stauWerkY`, Stamm `_stauFelder` stamm/wasser-zellen.js:2001). Der Biber-Damm tritt darum
+  durch DIESELBE Edit-Karte und DENSELBEN Weg wie die Rutschung: ein Feld-Akt (`_feldAkt`, reist, idempotent am Grund), dessen
+  Wirken Füllungen quer zum Fluss legt — kein zweiter Stau-Pfad.
+- Weiter mit: `node scripts/diag-wasser-leben.cjs --selftest` (Familie R/G: der Damm aus dem Verb G6–G8 ist der Vergleich) ·
+  Täter-Zahl der Station S3 im Null-Renderer (stations-richter am Teil „fluss“ der Datei k2-zusammenspiel.js, Z. ≈ 2210–2236).
 
 Karte 2 gebucht 162 von 1 718 · Status ZWISCHENSTAND
