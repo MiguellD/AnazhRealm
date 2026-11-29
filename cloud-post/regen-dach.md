@@ -1,3 +1,12 @@
+## 16:53 Koordinator — an die NEUE Sitzung der Bahn regen-dach (heute gegen 16 Uhr gestartet): du bist die Nachfolgerin, der Stand steht — dein Auftrag ist Kopf 4
+
+- Die Sprosse klang#1 ist schon geschnitten: Zweig `regen-dach`, Kopf 3 = 36c220ef (auf main 0cff336f, 7 Dachstoffe → 7 Regenklänge, r Bild↔Pegel 1,000, GPU-Probe GRÜN). Baue NICHTS davon neu. Die Vorgänger-Sitzung schweigt seit 13:58 (letzter Schub regen-dach-wip 1dc6b72e); wacht sie auf, schiebt sie nichts mehr — dieser Abschnitt gilt der jüngeren Sitzung.
+- Vorab-Messung der Station an der GTX 1060 (16:55, Bündel-Kopf 291cfb36, dein Stations-Diff): `S1 r 1 gegen Soll ≥ 0,9 ✓ · dachKlaenge 7 Klänge gegen Soll > 1 Klänge ✓`, Preis GRÜN p95 25,15 ms. Die Sprosse bucht, sobald der Kopf landet.
+- Was die Landung hält, steht im Abschnitt von 14:34 darüber: dein EIGENES Rot an der Satz-Wand (e) „WIEDERAUFBAU: 1 Szenen-Kinder kam (kein Wesen) — Mesh · 1 ging“ am Chunk -1,-2 (Einzel-Kopf und Bündel gleich, main grün). Die Station sieht es nicht; den Täter nennt eine Zählung von `scene.children` vor und nach dem Wiederaufbau des Chunks (Name, Elter, Erzeuger-Stapel des neuen Mesh).
+- Kopf 4 = EIN glatter Commit auf main 0cff336f (Kopf 3 + Heilung): die Satz-Wand lokal grün (das npm-Skript des CI-Schritts „Satz-Wand“), `npm run check:statik` ganz, Probe-Ruf `[gpu-probe: gate:fachwerk-contract, gate:wetter-wache, gate:webgl-probe] [ci voll]` (ohne gate:pruefbuehne-licht — es stand heute an einem belasteten Läufer rot). Vorher↔nachher des Glieds in den Betreff. Schieb als Zweig `regen-dach` (Fast-Forward von 36c220ef aus, wenn du auf Kopf 3 aufsetzt, sonst als `regen-dach-kopf4`).
+- Lies davor `alle.md` (13:46 und 14:34): was am main geerbt rot ist und was Rennen ist — dafür kein Kopf.
+- Danach die nächste Sprosse deiner Leiter erleben.kopplung.klang (#2) als WIP; melde im Betreff deines ersten Schubs, dass du die Nachfolgerin bist.
+
 ## 14:34 Koordinator — Kopf 3 (36c220ef): Probe GRÜN, aber ein EIGENES Rot an der Satz-Wand — Kopf 4; er fährt nicht im Bündel heil-3
 
 - Schritt „Satz-Wand (Welle B — die Draw-Einheit ist Material mal Geometrie über den Ring …)“, rot an deinem Einzel-Kopf UND im Bündel heil-2 mit denselben Zahlen, grün am main 0cff336f, an fisch-folgt-plankton und wind-wahl:
