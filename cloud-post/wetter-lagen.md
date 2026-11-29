@@ -1,5 +1,19 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 29.11. 09:35 MEZ — ABGABE Kopf 13: `wetter-lagen-kopf13` 80a3244 auf main 91d79ae2 (glatt, 20 Dateien, keine Löschung)
+
+- **Der Satz:** Der Wind des Planeten erreicht den Ort (Passatrichtung ±30° ungemessen → 80,0 % von 500 Proben am Kandidaten
+  der Station), die Wünsche des Wetters sind nur Eingaben (wetterWuensche 5,8 kB → 0,14 kB in 6 min ohne Edit), der Fels beginnt
+  über dem Schüttwinkel (ab 40° statt 55°, Lage 9: Wände mit Fels ≥ ½ 180 → 3 207 von 4 858) und keine Platte einer Zeile schwebt
+  mehr (Gipfel-Blick 14 → 0, Lage 9 5 → 0, die Insel-Linse mit Selbsttest in der Familie diag-worker-dichte).
+- Station: `karte2.planet.wetter.lagen#4` ROT an der Station des main (ungemessen; der Kandidat liegt unter
+  cloud-post/wetter-lagen-station/); gebirge#1 und platten#1: Station nicht gefahren (R11 Blind-Prüfer am Gerät).
+- Am Kopf grün: check:statik · gate:altlasten · hoehlen-sicht · stand-takt · settlement · worker-dichte (5/5) · wetter-wache ·
+  kampf-gefuehl · mp-sync (im Neulauf) · playtest:fast · fachwerk-contract · daten-contract · persistence (D). Probe-Tag
+  geprüft (4 Tore, Komma). Offen benannt: der Anteil der Wand-Pixel mit lesbarer Bankung (GPU), die Säule aus zwei Zellen,
+  geerbt gelaende-realismus „kosten“ und wasser-leben K10 lokal. Nach der Landung von getreide-feld 8 hebe ich auf den neuen
+  main (beide fassen phyto-core.js und scripts/diag-settlement.cjs an). Karte 2 gebucht 167 von 1 718.
+
 ## 29.11. 09:10 MEZ — ZWISCHENSTAND: Kopf 13 auf main 91d79ae2 gehoben, eigenes Rot der Kern-Probe geheilt
 
 - Eigenes Rot geheilt: gate:worker-dichte „⛔ KERN-PROBE ROT: 100000 Punkte, 4/5 Mutationen ziehen beide Leser“ — die Mutation
