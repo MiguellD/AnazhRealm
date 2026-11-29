@@ -2295,12 +2295,12 @@ class AnazhRealm_siedlung_wege {
         if (flug.has(k)) return flug.get(k);
         const zug = this._foundryRequestSettlement(dp, false, wo) // Region und Name: Same, Epoche, Klima (fachwerk DORF), nie der Ort
             .then((p) => {
-                if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k)) return;
+                if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k) || flug.get(k) !== zug) return;
                 if (!p || !Array.isArray(p.slots)) return void this._bruchMelden(`ORT: ${wer} trägt keinen Plan — die Foundry gab keinen`); // prettier-ignore
                 B.set(k, { key: k, plan: p, ox: ort.x, oz: ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
             })
             .catch((e) => this._stoffBruch(`der Plan: ${wer}`, e))
-            .finally(() => flug.delete(k));
+            .finally(() => flug.get(k) === zug && flug.delete(k));
         flug.set(k, zug);
         return zug;
     }
@@ -2462,7 +2462,11 @@ class AnazhRealm_siedlung_wege {
             const sl = plan ? plan.slots[h] : null;
             if (!(W > 0)) continue;
             const y = sl && Number.isFinite(sl.y) ? sl.y : this.getTerrainHeightAt(x, z);
-            if (!Number.isFinite(y) || (!sl && !this._landAt(x, z, 0.2))) continue;
+            if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
+            // DIE WÄNDE DES HAUSES (stadt-zehntausend-4): die Hülle steht, wo das Haus stünde — nie auf einer Fläche des Genesis-Orts
+            // (`_genesisFlaeche`, die Bau-Wand jedes Slots, `_bauFrei`), nie im Wasser (die Wasser-Wand, auch an den Losen des Plans:
+            // die Kachel urteilt das Wasser je Haus, `_autoSettlementFindSite`)
+            if (sl && this._genesisFlaeche(x, z, Math.hypot(W, D) / 2 + 2)) continue;
             if (sl) F.los.set(AnazhRealm._stadtLosKey(ox + sl.x, oz + sl.z), { e, j: h, weg: false });
             e.anH[h] = 1;
             quat.setFromAxisAngle(auf, gier);
