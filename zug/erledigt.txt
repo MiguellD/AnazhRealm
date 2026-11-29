@@ -3222,3 +3222,4 @@ omen-gtx-gtx-91d79ae2-w113258-1-91d79ae2 UNGEMESSEN 0 GRÜN / 0 ROT / 2 UNGEMESS
 2026-11-29 11:57 landung Runde 52 am 91d79ae2: misst 19 von 231 Stationen (vorn; 19 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
 2026-11-29 12:01 RUNDE 52 ALARM radeon: ohne Fortschritt seit 16 min (weicht, 19/38, Station -, Kopf 91d79ae2) — gesehen von radeon (radeon-dienst)
 2026-11-29 12:02 RUNDE 52 ALARM gtx: ohne Fortschritt seit 16 min (laeuft, 19/231, Station karte2.mensch.leib.stoff#1, Kopf 91d79ae2) — gesehen von radeon (radeon-dienst)
+2026-11-29 12:34 RUNDE 52 ALARM gtx: ohne Fortschritt seit 17 min (laeuft, 20/231, Station karte2.mensch.leib.gesicht#1, Kopf 91d79ae2) — gesehen von gtx (landung-dienst) · RUNDE 52 ALARM radeon: ohne Fortschritt seit 17 min (laeuft, 20/38, Station -, Kopf 91d79ae2) — gesehen von gtx (landung-dienst)
