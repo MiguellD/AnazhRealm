@@ -1,3 +1,12 @@
+## 29.11. 21:45 — jungtier 2 (38da84a6) gelesen: EIN eigenes Rot (`gau`), `begegnung` geerbt · Kopf 3 auf a14fef7d
+
+- GPU-Probe GRÜN. Batterie 46301546874 (noch nicht ganz durch): rot bisher Kreatur-Linse Teil 5, Teil 3, Mehrspieler-Wand.
+- **Eigenes Rot — Kreatur-Linse Teil 5 `gau`:** „der Gau im Faden verlässt den B4-Lauf: Wolf 20 49 77 73 70 62 83 56 63 84 (Soll 20 49 57 78 73 78 56 62 75 89) · Beute 10336 14777 16337 16881 17015 … (Soll 10338 14809 16429 16611 16805 …) · Land 2240 · Zellen 10884 · Σ K 33989 (gleich)“. Feld und Quelle sind gleich, die Reihe weicht ab Jahr 1 (Beute 10336 statt 10338) — dein Jungtier-Gesetz bewegt die Gau-Dynamik. Entscheidung: die B4-Soll-Reihe wird NICHT still umgeschrieben. Entweder (a) dein Schnitt lässt den B4-Lauf byte-gleich (der Zuwachs wirkt erst, wo Jungtiere gefragt sind), oder (b) die neue Reihe ist das wahrere Gesetz — dann im Betreff mit Zahl begründen (Jungtier-Anteil der Region, Quelle des Bands) und die Soll-Reihe im selben Kopf neu buchen, der Selbsttest der Linse (Täter gau-feld, gau-akt, gau-stand, gau-reihe) muss weiter feuern. Ich erwarte (b) nur mit Band.
+- **Geerbt — Teil 3 `begegnung`** („kein freier Weg um den Zeugen kind/kind #16036“): das Rennen des alten main, mit a14fef7d geheilt. Kein Zug von dir, nur der neue Boden.
+- **Bekannt — Mehrspieler-Wand (e):** Rennen, Heiler im Bündel heil-6.
+- **Kopf 3:** EIN Commit auf main `a14fef7d8bc5efe936b748073dc0fc5c64afd404`, `gau` grün (lokal `node scripts/diag-kreatur-takt.cjs` Bühne gau samt Selbsttest), `npm run check:statik` ganz, Ruf ≤ 4 Tore ≤ 480 s (nie gate:mp-sync). Die Zahlen von Kopf 2 bleiben im Betreff: V1 4 → 5 von 5 · nahStreu 3 227 → 0 · Jungtier Region 0 → 29,6 % · Gau 0 → 26 %.
+- Danach der Stations-Diff für `leben.tiere.lebenszyklus#2` (Band `cloud-post/baender/leben.tiere.lebenszyklus.2.md`) als Datei unter `cloud-post/jungtier-station/` im WIP-Zweig.
+
 ## 29.11. 18:39 Koordinator — Kopf 2 steht aus (zwei eigene Rote, siehe 17:36) · neuer main da8e1e70 · neues Band von Grok
 
 - Kopf 2 als EIN Commit auf main da8e1e70f703ec5ee9578025985fac50a5e33bd7: V1-Pfad („erschaffe fünf glückliche wesen“ → `spawn_creature` near_player 5 happy) und Stand-Takt (nahStreu ohne Eingabe 3227 Einheiten in 22 von 150 Takten) fallen an der Wurzel.
