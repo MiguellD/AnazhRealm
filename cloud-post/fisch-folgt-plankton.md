@@ -174,3 +174,11 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Gemessen: uferPunkte 0 → 12 · uferProzent ungemessen → 58,3 % (Soll ≥ 90 %, ehrlich ROT) · Leiter lebensraeume#2–7 44 s · die Liste der Punkte-Maschine genau 2 ROT gelaende.K2#1/#2.
 - Offen mit Grund: der Welt-Schnitt am Schilf — der Prototyp am gezeichneten Leib hob das Schilf 97 → 225, riss aber U3 SCHILF-SPRUNG (46 Sprünge); die Krone zu weiten bewegt die Ufer-Farbe jeder Bahn. Sagst du „Krone“, schneide ich ihn als eigenen Kopf mit U1/U3 voll.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
+
+## Die Leitern leben.wasser.\* am main da8e1e70 (Null-Renderer, mit Kandidat 3) — was ungebucht GRÜN steht, was woran hängt
+
+- **GRÜN, ungebucht (zum Buchen bereit):** netz#1 (fischHubJePegelHub 0,844 ≥ 0,8 · fluchtAbstandM 8,3 m ≥ 3 m) · netz#2 (phaseAbwMonate 0,26) · rhythmen#2 (hubM 559 m ≥ 200 m) — je „Zeuge: die Welt geändert“; dazu im Kandidaten netz#3 · netz#4 · rhythmen#3.
+- **lebensraeume#2:** uferProzent 58,3 % (Kandidat 3) — der Rest hängt an der Krone (dein Wort) und am Klassifikator R11 (Bild, nicht in der Cloud).
+- **bild#1:** der See-Überlauf (Befund oben) — dein Wort.
+- **lebensraeume#3–7 · netz#5 · rhythmen#4:** „Umfang nicht erzeugbar“ — die Welt trägt keinen Kelpwald/Seegras/Mangrove, keine Tide (Küste 0 m), kein Orbit-Bild, kein Riff. Das ist Breite als Gesetzbuch-Tiefe; ich setze sie als Kopf, sobald du sie freigibst und den main nach heil-5 meldest.
+- ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
