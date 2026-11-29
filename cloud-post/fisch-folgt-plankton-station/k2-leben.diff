@@ -1,0 +1,197 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
+@@ -4657,6 +4657,51 @@
+                         const ant = await Promise.all([0, 1, 2, 3, 4].map((i) => r._planetAuftrag({ type: "planet-ort", samen: "leben-wasser-" + i, breite: ((i * 37) % 150) - 75, laenge: ((i * 53) % 360) - 180, zeitMa: 0 })));
+                         aus.planetFelder = Object.keys((ant[0] && ant[0].delta) || {});
+                         aus.planetAntworten = ant.length;
++                        // DAS NETZ AN 50 ORTEN (fisch-folgt-plankton): der Planet-Faden des Spiels am Ort (`planet-ort` → `plankton`: das
++                        // Chlorophyll der Säule im Jahresmittel und `fisch` — tetrapoda `fischNetz` über ihrer Primärproduktion, derselbe
++                        // Wert, den der Satz der Reise auf das Meer sagt) auf der Fibonacci-Kugel des Planeten der Welt, bis a.orte
++                        // Meeres-Punkte antworten (höchstens 4 × a.orte Fragen) — das Feld als Funktion, keine Reise je Ort
++                        const samen = r._planetSamen();
++                        const nMax = 4 * a.orte;
++                        aus.netzOrte = [];
++                        for (let i = 0; i < nMax && aus.netzOrte.length < a.orte; i++) {
++                            const b = (Math.asin(1 - (2 * (i + 0.5)) / nMax) * 180) / Math.PI;
++                            const l = ((((i * 137.50776405) % 360) + 540) % 360) - 180;
++                            const o = await r._planetAuftrag({ type: "planet-ort", samen, breite: R3(b), laenge: R3(l), zeitMa: 0 });
++                            if (!o.land && o.plankton && o.plankton.fisch) aus.netzOrte.push([R3(b), R3(l), o.plankton.chlMittel, o.plankton.fisch.schwarmG, o.plankton.fisch.raeuberG, o.plankton.ppGC]);
++                        }
++                        aus.netzFragen = Math.min(nMax, aus.netzOrte.length ? nMax : 0);
++                        // DER SCHWARM IN DER WELT: die Stände im stehenden Wasser (stamm `_fischZelle` → `_fischNetzAt`) — 9 × 9 Zellen, die
++                        // Fische je nasser Zelle — am tiefsten Meer binnen 3 km um den Meer-Ort (die Säule des Makro-Grunds unter dem Spiegel,
++                        // 150-m-Ringe zu 24 Strahlen: dort trägt die Produktion), in der Lagune am Meer-Ort selbst und am See der Mess-Wiese
++                        aus.schwarm = {};
++                        let tief = null;
++                        if (O.meer) {
++                            const wl = Number.isFinite(r.state.waterLevel) ? r.state.waterLevel : 0;
++                            for (let dd = 0; dd <= 3000; dd += 150)
++                                for (let k = 0; k < (dd ? 24 : 1); k++) {
++                                    const x = O.meer[0] + dd * Math.cos((k / 24) * 2 * Math.PI);
++                                    const z = O.meer[1] + dd * Math.sin((k / 24) * 2 * Math.PI);
++                                    const t = wl - r._terrainMacroSurfaceY(x, z, false);
++                                    if (!tief || t > tief[2]) tief = [x, z, t];
++                                }
++                            aus.schwarmTiefeM = R3(tief[2]);
++                        }
++                        for (const [nm, pt] of [["meer", tief], ["lagune", O.meer], ["see", O.see && O.see.mitte]]) {
++                            if (!pt) continue;
++                            await __weltDa(() => !r._ensureHydroTilesAround(pt[0], pt[1], 64));
++                            const ix0 = Math.floor(pt[0] / F.zelleM);
++                            const iz0 = Math.floor(pt[1] / F.zelleM);
++                            let n = 0;
++                            let nass = 0;
++                            for (let i = -4; i <= 4; i++)
++                                for (let j = -4; j <= 4; j++) {
++                                    if (r._nassAt((ix0 + i + 0.5) * F.zelleM, (iz0 + j + 0.5) * F.zelleM)) nass++;
++                                    const c = r._fischZelle(fk, { ix: ix0 + i, iz: iz0 + j });
++                                    if (c.stand && c.stand.schwarm) n += c.stand.n;
++                                }
++                            aus.schwarm[nm] = nass ? R3(n / nass) : null;
++                        }
+                         return aus;
+                     };
+                     const N = await seite(netz, { orte: 50 });
+@@ -4687,6 +4732,31 @@
+                     const tb = (N.trueb || []).map((x) => x[1]).filter((x) => x !== null);
+                     const tMit = tb.length ? tb.reduce((q, x) => q + x, 0) / tb.length : 0;
+                     const truebHub = tb.length && tMit > 0 ? Math.round(((Math.max(...tb) - Math.min(...tb)) / tMit) * 1000) / 1000 : undefined;
++                    // DIE KORRELATION (Pearson) über die Meeres-Orte, in log10 — Biomasse und Chlorophyll streuen über Größenordnungen
++                    // (Chassot et al. 2010, Ecol. Lett. 13:495: log Fang gegen log Primärproduktion je Meeres-Ökosystem)
++                    const no = (N.netzOrte || []).filter((x) => x[2] > 0 && x[3] > 0 && x[5] > 0);
++                    const pearson = (X, Y) => {
++                        const n = X.length;
++                        if (n < 3) return undefined;
++                        const mx = X.reduce((q, v) => q + v, 0) / n;
++                        const my = Y.reduce((q, v) => q + v, 0) / n;
++                        let sxy = 0;
++                        let sxx = 0;
++                        let syy = 0;
++                        for (let k = 0; k < n; k++) {
++                            sxy += (X[k] - mx) * (Y[k] - my);
++                            sxx += (X[k] - mx) * (X[k] - mx);
++                            syy += (Y[k] - my) * (Y[k] - my);
++                        }
++                        return sxx > 0 && syy > 0 ? Math.round((sxy / Math.sqrt(sxx * syy)) * 1000) / 1000 : undefined;
++                    };
++                    const lg = (v) => Math.log10(v);
++                    // das Plankton-Feld als seine Produktion (die Tiefe der Karte: „Fischdichte folgt der Primärproduktion“, Chassot 2010)
++                    // und daneben als sein Bestand (Chlorophyll im Jahresmittel, Friedland et al. 2012 PLoS ONE 7:e28945) — beide stehen
++                    const rNetz = pearson(no.map((x) => lg(x[5])), no.map((x) => lg(x[3])));
++                    const rChl = pearson(no.map((x) => lg(x[2])), no.map((x) => lg(x[3])));
++                    const rRaeuber = pearson(no.map((x) => lg(x[3])), no.map((x) => lg(x[4])));
++                    const fStreu = no.length ? Math.round((Math.max(...no.map((x) => lg(x[3]))) - Math.min(...no.map((x) => lg(x[3])))) * 1000) / 1000 : 0;
+                     const d = N.dichte || [];
+                     const dm = d.reduce((q, x) => q + x, 0) / Math.max(1, d.length);
+                     const dStreu = Math.sqrt(d.reduce((q, x) => q + (x - dm) * (x - dm), 0) / Math.max(1, d.length));
+@@ -4711,11 +4781,19 @@
+                             };
+                             if (!bluete) roh.nicht = "kein Plankton-Feld: das Meer der Welt trägt über das Jahr kein Chlorophyll (" + jm.length + " Phasen), die Trübe des Sees ist über vier Jahreszeiten " + (N.trueb || []).map((x) => x[0] + " " + x[1]).join(", ");
+                         } else if (u.mass === "kette") {
+-                            roh = {
+-                                werte: { orte: d.length },
+-                                zeuge: { antworten: d.length, streuung: Math.round(dStreu * 1000) / 1000 },
+-                                nicht: "kein Plankton-Feld, gegen das die Fischdichte korrelierte — die Dichte an " + d.length + " Orten streut " + Math.round(dStreu * 1000) / 1000 + " Fische/Zelle aus dem Wurf der Zelle (FISCH_GESETZ.anteil), kein Räuber im Wasser",
+-                            };
++                            // der Zeuge: die Meeres-Orte, die mit Plankton UND Fisch antworten, und die Streuung der Biomasse (Dekaden);
++                            // dazu der gezeichnete Schwarm im Meer und im See der Welt (Fische je nasser Zelle) und die Kette zum Räuber
++                            const sw = N.schwarm || {};
++                            roh = no.length
++                                ? {
++                                      werte: { orte: no.length, rFischPlankton: rNetz, rFischChlorophyll: rChl, rRaeuberSchwarm: rRaeuber, schwarmMeer: sw.meer, schwarmMeerTiefeM: N.schwarmTiefeM, schwarmLagune: sw.lagune, schwarmSee: sw.see, fragen: N.netzFragen },
++                                      zeuge: { antworten: no.length, streuung: fStreu },
++                                  }
++                                : {
++                                      werte: { orte: d.length },
++                                      zeuge: { antworten: d.length, streuung: Math.round(dStreu * 1000) / 1000 },
++                                      nicht: "kein Plankton-Feld, gegen das die Fischdichte korrelierte — die Dichte an " + d.length + " Orten streut " + Math.round(dStreu * 1000) / 1000 + " Fische/Zelle aus dem Wurf der Zelle (FISCH_GESETZ.anteil), kein Räuber im Wasser",
++                                  };
+                         } else if (u.mass === "spektrum") {
+                             roh = {
+                                 werte: { groessenklassen: N.groessen.length },
+@@ -4770,9 +4848,9 @@
+                         u: { mass: "kette" },
+                         soll: [K.soll(NE, 3, "an 50 Orten", { key: "orte", rel: "≥", einheit: "Orte" }), K.soll(NE, 3, "räumliche Korrelation Fischbiomasse ↔ Plankton r ≥ 0,6 an 50 Orten", { key: "rFischPlankton" })],
+                         zeuge: zeugeWelt(50),
+-                        taeter: "tetrapoda-core.js FISCH_GESETZ.anteil (die Dichte ist der Wurf der Zelle)",
++                        taeter: "tetrapoda-core.js FISCH_GESETZ.netz (fischNetz: Ryther 1969 über gelaende-core planktonJahr .pp)",
+                         nicht: "kein Plankton, kein Räuber im Wasser",
+-                        leser: "stamm/kreatur-fauna.js:562 _fischZelle — der Stand liest Strömung und Wurf, keine Primärproduktion",
++                        leser: "voxel-worker.js planktonAmOrt → plankton.fisch (tetrapoda fischNetz) — der Satz der Reise auf das Meer; stamm/kreatur-fauna.js _fischZelle → _fischNetzAt — der Schwarm im stehenden Wasser",
+                         gruen: gut({ orte: 52, rFischPlankton: 0.68 }, 52),
+                         attrappen: [{ name: "r 0,68 ohne einen Ort", roh: flach({ orte: 52, rFischPlankton: 0.68 }) }],
+                     },
+@@ -4868,6 +4946,22 @@
+                                 for (let i = 0; i < 12; i++) r._fischTakt(1 / 60);
+                                 aus.jahr.push([w, gezeichnet(O.bach.x, O.bach.z, 40).length]);
+                             }
++                            // DER LACHSZUG AM BACH (FISCH_GESETZ.zug, `fischZug` → `_fischZelle` stand.lachs → `_fischTakt`): die Zellen
++                            // stehen einmal, dann je Halbmonat des Jahrs (48 Phasen, 0 = das lokale Frühlings-Äquinoktium) die Fische
++                            // mit dem Leib des Lachses (f.mass > 1) binnen 40 m — die Ankunft ist die erste Phase, an der sie stehen
++                            if (r._fischKarte) r._fischKarte.zellen.clear();
++                            s.autoSeason = false;
++                            for (let i = 0; i < 40; i++) r._fischTakt(1 / 60);
++                            aus.lachs = [];
++                            for (let i = 0; i < 48; i++) {
++                                s.seasonPhase = (i + 0.5) / 48;
++                                r._fischTakt(1 / 60);
++                                r._fischTakt(1 / 60);
++                                let n = 0;
++                                for (const f of r._fischKarte.fische.values()) if (f.mass > 1 && Math.hypot(f.x - O.bach.x, f.z - O.bach.z) <= 40) n++;
++                                aus.lachs.push(n);
++                            }
++                            aus.zug = typeof r._fischZugAt === "function" ? r._fischZugAt(O.bach.x, O.bach.z) : null;
+                         } finally {
+                             s.season = sa.season;
+                             s.seasonPhase = sa.phase;
+@@ -4907,6 +5001,18 @@
+                     const jz = (Z.jahr || []).map((x) => x[1]);
+                     const jm = jz.reduce((q, x) => q + x, 0) / Math.max(1, jz.length);
+                     const jahrHub = jz.length && jm > 0 ? Math.round(((Math.max(...jz) - Math.min(...jz)) / jm) * 1000) / 1000 : undefined;
++                    // DIE ANKÜNFTE DER ZÜGE (Monate nach dem lokalen Frühlings-Äquinoktium, je Halbkugel ihr Frühling) gegen den Feldkalender:
++                    // der Lachs am Bach gezeichnet (die erste Phase nach einer leeren mit Lachs-Leibern), der Bartenwal aus dem Gesetz am Ort
++                    // (`_fischZugAt`: Futtergrund und Tropen — derselbe Wert, den der Satz der Reise auf das Meer sagt)
++                    const FELD = { lachs: 6.7, walPol: 3.3, walTropen: 10.8 };
++                    const ls = Z.lachs || [];
++                    let lachsAn;
++                    for (let i = 0; i < ls.length && lachsAn === undefined; i++) if (ls[i] > 0 && !(ls[(i + ls.length - 1) % ls.length] > 0)) lachsAn = ((i + 0.5) / ls.length) * 12;
++                    const zg = Z.zug || null;
++                    const an = { lachs: lachsAn, walPol: zg ? zg.walPol * 12 : undefined, walTropen: zg ? zg.walTropen * 12 : undefined };
++                    const abw = Object.keys(FELD).map((k) => (Number.isFinite(an[k]) ? Math.abs(((an[k] - FELD[k] + 18) % 12) - 6) : undefined));
++                    const ankunftAbw = abw.every(Number.isFinite) ? Math.round(Math.max(...abw) * 100) / 100 : undefined;
++                    const lachsMax = ls.length ? Math.max(...ls) : 0;
+                     const aus = M.teil || {};
+                     for (const nr of Object.keys(U)) {
+                         const u = U[nr];
+@@ -4920,11 +5026,13 @@
+                             };
+                             if (!dsl.length) roh.nicht = "keine Vertikalwanderung: kein Meeres-Punkt der Breite der Welt antwortet mit Plankton (planet-ort), die Fische stehen mittags und mitternachts bei " + (mittag && mittag.y) + " / " + (nacht && nacht.y) + " m";
+                         } else if (u.mass === "jahr") {
++                            const R2 = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+                             roh = {
+-                                werte: { bestandJahresHub: jahrHub, zuege: 0 },
+-                                zeuge: { antworten: jz.length, streuung: jahrHub || 0 },
+-                                nicht: "kein Zug im Jahr: die gezeichneten Fische am Bach zählen über vier Jahreszeiten " + (Z.jahr || []).map((x) => x[0] + " " + x[1]).join(", ") + " — kein Lachs, kein Wal, keine Blüte",
++                                werte: { ankunftAbwMonate: ankunftAbw, lachsAnMonat: R2(an.lachs), walPolMonat: R2(an.walPol), walTropenMonat: R2(an.walTropen), lachsMax, bestandJahresHub: jahrHub },
++                                zeuge: { antworten: ls.length, streuung: lachsMax, vor: Math.min(...ls), nach: lachsMax },
+                             };
++                            if (ankunftAbw === undefined)
++                                roh.nicht = "kein Zug im Jahr: am Bach über 48 Phasen " + (lachsMax ? "Lachse ohne Ankunft (immer da)" : "kein Lachs-Leib") + (zg ? "" : ", kein Gesetz der Züge (`_fischZugAt`)") + " — die vier Jahreszeiten zählen " + (Z.jahr || []).map((x) => x[0] + " " + x[1]).join(", ");
+                         } else {
+                             roh = { werte: { bestandJahresHub: jahrHub }, zeuge: { antworten: jz.length, streuung: jahrHub || 0 }, nicht: u.fehlt + " — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten " + jz.join("/") + " Fische" };
+                         }
+@@ -4945,11 +5053,11 @@
+                     },
+                     3: {
+                         u: { mass: "jahr" },
+-                        soll: [K.soll(RH, 3, "Ankunft der Züge in ihrem Monat ±1", { key: "ankunftAbwMonate", ref: 0, refQuelle: "Feldkalender der Art (Lachszug, Walwanderung): Abweichung 0 Monate", einheit: "Monate" })],
++                        soll: [K.soll(RH, 3, "Ankunft der Züge in ihrem Monat ±1", { key: "ankunftAbwMonate", ref: 0, refQuelle: "Feldkalender der Art (Lachszug, Walwanderung): Abweichung 0 Monate — Rotlachs am Laichgrund Anfang–Mitte Oktober (Adams River, Quinn 2005) = 6,7 Monate nach dem Frühlings-Äquinoktium; Buckelwal am antarktischen Futtergrund Dez.–Jan. = 3,3, an den Brutgründen (Tonga, Großes Barriereriff) im August = 10,8 (Dawbin 1966, Noad & Cato 2007)", einheit: "Monate" })],
+                         zeuge: zeugeWelt(4),
+-                        taeter: "tetrapoda-core.js FISCH_GESETZ (keine Jahreszeit, kein Zug)",
++                        taeter: "tetrapoda-core.js FISCH_GESETZ.zug / fischZug (die Ankunft der Züge aus dem Temperatur-Feld des Wassers)",
+                         nicht: "kein Zug im Jahr",
+-                        leser: "stamm/kreatur-fauna.js:461 _fischTakt — der Bestand liest keine Jahreszeit",
++                        leser: "stamm/kreatur-fauna.js _fischTakt (der Lachs-Leib im Fenster stand.lachs) · _fischZugAt — der Satz der Reise auf das Meer (die Wale)",
+                         gruen: gut({ ankunftAbwMonate: 0.6 }, 4),
+                         attrappen: [{ name: "Ankunft ohne Jahreszeit", roh: flach({ ankunftAbwMonate: 0.6 }) }],
+                     },

@@ -8,6 +8,8 @@
 //               sie ROT machen, beim Namen genannt — er fährt nur die Teile seines Urteils (die dritte Spalte; die übrigen liest er aus
 //               dem Grund) und hält, wo sein Wort steht und im Grund an derselben Stelle nicht (Kreatur-Takt 22.11.: am OMEN die drei
 //               Teile 2 659 → 2 045 s Uhr, 132 von 132 Tätern rot beim Namen)
+//   --saat n    die Saat des Zufalls der Proben, die eine tragen (windwahl: die Uhr der Jagden, `T0` — der Vor-Richter an zwei Saaten)
+//   --jagden n  die Zahl der Jagden je Lauf (windwahl: 48; die Station zählt 16 — der Vor-Richter an ihrer Zahl)
 //   --teil=k/n  Teil k: die längste Probe (DAUER_S) zuerst in den leichtesten Teil, jede in GENAU einem
 "use strict";
 const { statikServer, CODE_OF_SEITE, werkbankRuf, teilAus, ROOT: root, hauptLauf, nullWelt, urteilEnde, argOpt: opt, weltTor, path, SELBSTTEST, jsonLesen } = require("./lib/welt-boot.cjs"); // prettier-ignore
@@ -16,6 +18,8 @@ const { KREATUR_PROBEN_SRC, PROBEN, TAETER, EIN_LAUF, STADT_ORT, urteil } = requ
 const PORT = Number(process.env.KREATUR_TAKT_PORT || 4478);
 const argv = process.argv.slice(2);
 const WERKBANK = opt("--werkbank", null);
+const SAAT = opt("--saat", null);
+const JAGDEN = opt("--jagden", null);
 // DER ORT der Probe (`--ort stadt-voll`: die volle Stadt der Probe bewohner, am Schirm des Profi-Bands; `--ort genesis`: ihr
 // Start-Dorf ohne die Stadt) und seine Täter
 const ORT = opt("--ort", null);
@@ -49,7 +53,7 @@ const DAUER_S = {
     jagdkreis: 372,
     mahl: 17,
     witterung: 1,
-    windwahl: 95,
+    windwahl: 32,
     rudel: 11,
     querhang: 15,
     ferngang: 1,
@@ -239,6 +243,8 @@ hauptLauf(async () => {
         if (ein) laeufe.push({ proben: [p], taeter: T.map(([t]) => t), ort: ORT });
         for (const [t, re, traegt] of T) faelle.push({ li: ein ? laeufe.length - 1 : laeufe.push({ proben: [p], taeter: t, ort: ORT, art, ...(traegt && { traegt, grundVon: g }) }) - 1, t, re }); // prettier-ignore
     }
+    if (SAAT != null) for (const l of laeufe) l.saat = Number(SAAT);
+    if (JAGDEN != null) for (const l of laeufe) l.jagden = Number(JAGDEN);
     const t0 = Date.now();
     const { aus, dauer } = WERKBANK ? await imFenster(laeufe) : await headless(laeufe);
     console.log(
