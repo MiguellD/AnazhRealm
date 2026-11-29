@@ -73,6 +73,7 @@ const DAUER_S = {
     muster: 131,
     gau: 44,
     zerfall: 2,
+    jungtier: 8,
 };
 const TEIL = teilAus(argv);
 const gewaehlt = (() => {

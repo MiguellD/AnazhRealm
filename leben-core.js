@@ -1256,7 +1256,8 @@
                                 else z.frei--;
                                 offen[x] = 0;
                             }
-                            const N = rudelNeu(z, terr, terr[0], setzTag(SETZ.jaeger, tS + TRAGZEIT_S, rng()) / TAKT_S);
+                            // der Wurf-Tag des neuen Rudels: in der Setzzeit nach einer Tragzeit, aus eigenem Strom (Art 3, je Herkunft-Rudel)
+                            const N = rudelNeu(z, terr, terr[0], setzTag(SETZ.jaeger, tS + TRAGZEIT_S, strom(saat, takt, 3, R.id, SAMEN)()) / TAKT_S);
                             N.tiere.push(t);
                             if (ids.size) gibAb(z, ids, offen, marke);
                             land = 0;

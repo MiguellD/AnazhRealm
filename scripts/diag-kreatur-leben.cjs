@@ -2708,6 +2708,92 @@ async function lebenBuehnen() {
     // an den Ankern, und dieselbe Antwort ein zweites Mal düngt nicht. Kein Tod schreibt eine Tat (`worldMeta.taten`: ein
     // Welt-Prozess ist Funktion der Zeit, kein Eintrag im Stand des Spielers). Die Taten der Welt, ihr Index, das Feld der
     // Leichname und das Speichern ruhen in der Bühne.
+    // ── jungtier (leben.tiere.lebenszyklus#2): der Bestand trägt Jungtiere, die wachsen — (R) die Regionen um den Spieler von der
+    // Welt-Uhr 0 zwei Jahre der Lebenstafel bis in den Frühsommer (50 Takte, Phase 0,28 ≈ Mitte Juni): der Anteil der Jungtiere (die
+    // Klasse der Station: Alter < min(0,1 · Tod, Reife)) und der Geburtstag jedes Tiers in der Setzzeit seiner Gattung (tetrapoda
+    // `herde.setzzeit`, ± ein Takt); (G) der Gau derselben Regionen im Faden zur Welt-Zeit eines Takts (der Anfang) und nach zwei
+    // Jahren (die Geburt); (W) derselbe Hirsch als Kitz (bs 0,45) und alt (bs 1): die Hüft-Höhe der Gestalt (vor der Größe, `_tierBaum.beinL`) und
+    // Höhe ÷ Länge der Leib-Box (die Probe der Station). Bis lebenszyklus#2 gründete jede Region und jeder Gau nur Erwachsene, die
+    // Geburt fiel in jeden Takt, und der Leib wuchs nur isometrisch (Mess-Wiese: Jungtier 0 · Alttier 12) ──
+    await buehne("jungtier", async () => {
+        const [L0, SZ, B] = [A._lebenKern(), A._verhaltenGesetz().herde.setzzeit, A._bestandGesetz().B];
+        // die Täter: die Gründer der Region an der Reife · die Geburt ohne Setzzeit (Stamm und Faden) · der Gründer des Gaus
+        // erwachsen · der Guss ohne die Größe (isometrisch)
+        if (taeter === "jungtier-region")
+            decke("_creatureNaturalBirth", (alt) => function (...x) {
+                const g = alt.apply(this, x);
+                for (const t of g) if (t.m == null) t.alterS = this._bestandErbe(t).reif;
+                return g;
+            });
+        if (taeter === "jungtier-setzzeit")
+            aufraeumen.push(leihe(A, { _lebenKernMemo: Object.freeze(Object.assign({}, L0, { setzAnteil: (b, u0, u1) => (u1 - u0) / L0.jahrS() })) })); // prettier-ignore
+        const kern = [];
+        if (taeter === "jungtier-gau") kern.push(["TAFEL[g][1], rng(), rng(), anker ? t.reif : 0)", "TAFEL[g][1], rng(), rng(), t.reif)"]); // prettier-ignore
+        if (taeter === "jungtier-setzzeit") kern.push(["const setzT = setzAnteil(SETZ.beute, takt * TAKT_S, tS);", "const setzT = 1 / TJ;"]); // prettier-ignore
+        if (taeter === "jungtier-isometrisch") decke("_ofenKreaturDials", (alt) => function (recId, ov) { return alt.call(this, recId, ov); }); // prettier-ignore
+        const TAKTE = 50;
+        const jung = (t) => {
+            const E = r._bestandErbe(t);
+            return t.alterS < Math.min(0.1 * E.tod, E.reif);
+        };
+        // der Geburtstag im Fenster: die Phase der Geburt (Welt-Zeit − Alter) liegt in der Setzzeit der Gattung, ± ein Takt
+        const imFenster = (t, uhr) => {
+            const b = SZ[t.g];
+            if (!b) return false;
+            const p0 = L0.jahrPhase(uhr - t.alterS);
+            const [pa, w, d] = [(((b[0] - 60) / 365) % 1 + 1) % 1, (b[1] - b[0] + 1) / 365, B.taktS / L0.jahrS()];
+            return ((p0 - pa + d + 2) % 1) <= w + 2 * d;
+        };
+        const zaehle = (tiere, uhr) => {
+            const n = tiere.length;
+            const j = tiere.filter(jung).length;
+            const f = tiere.filter((t) => imFenster(t, uhr)).length;
+            return { n, jung: j, prozent: n ? rund((100 * j) / n, 1) : null, fenster: n ? rund(f / n, 3) : null };
+        };
+        const z = {};
+        // (R) die Regionen
+        const keys = await lebenRegionen();
+        // vier Saaten: je Lauf trägt eine Region eine Handvoll Tiere (Bär und Fuchs) — die Klasse braucht ihre Zahl
+        const tR = [];
+        let uhrR = 0;
+        for (const saat of [1, 2, 3, 4]) {
+            const l = lebenLauf(saat, keys, TAKTE);
+            for (const R of l.R) {
+                uhrR = R.t;
+                for (const t of R.tiere) if (!r._gauRolle(t.g)) tR.push(Object.assign({ uhr: R.t }, t));
+            }
+        }
+        const [grR, kiR] = [tR.filter((t) => t.m == null), tR.filter((t) => t.m != null)];
+        z.region = Object.assign(zaehle(tR, uhrR), { phase: rund(L0.jahrPhase(uhrR), 3), regionen: keys.length }); // prettier-ignore
+        z.gruender = zaehle(grR, uhrR);
+        z.kinder = zaehle(kiR, uhrR);
+        // (G) der Gau im Faden (dieselbe Saat, der Kern des Täters im Faden)
+        const zurueck = kern.length ? await fadenKern("leben-core.js", kern) : () => {};
+        const fahrt = gauFahrt(keys, 1e6 + 1);
+        const gauBei = async (takt) => {
+            await fahrt(takt);
+            const T = [];
+            for (const key of keys)
+                for (const g of [A.GAU.beute, A.GAU.jaeger]) T.push(...(r._bestandArt(key, g) || { tiere: [] }).tiere);
+            return zaehle(T, takt * B.taktS);
+        };
+        z.gauAnfang = await gauBei(1);
+        z.gauFrueh = await gauBei(TAKTE);
+        zurueck();
+        // (W) der Wuchs der Gestalt: derselbe Hirsch als Kitz und alt
+        const ort = land(30, 30);
+        const gestalt = (bs) => {
+            s.maxCreatures = Math.max(s.maxCreatures || 0, s.creatures.length + 2);
+            const c = tier(ort, "wesen", bs);
+            const g = new T.Box3().setFromObject(c).getSize(new T.Vector3());
+            const aus = { beinL: c.userData._tierBaum.beinL, form: g.y / Math.max(g.x, g.z), wuchs: c.userData.wuchs };
+            r.removeCreature(c);
+            return aus;
+        };
+        const [K, H] = [gestalt(0.45), gestalt(1)];
+        z.wuchs = { bein: rund(K.beinL / H.beinL, 3), form: rund(Math.abs(K.form / H.form - 1) * 100, 1), stufe: K.wuchs, alt: H.wuchs };
+        return z;
+    });
     await buehne("zerfall", async () => {
         const wm = s.worldMeta;
         aufraeumen.push(leihe(wm, { taten: [] }), leihe(s, { aasFeld: new Map() }), leihe(r, { _tatIdx: null, _sukzessionNeu: null, _nachwuchsFaellig: Infinity, _aasFrist: null })); // prettier-ignore
@@ -2856,6 +2942,18 @@ const GAU_B4 = {
     feld: { land: 2240, zellen: 10884, kSumme: 33989 },
 };
 function lebenUrteil(name, z, soll) {
+    if (name === "jungtier") {
+        const [R, GR, KI, GA, GF, W] = [z.region, z.gruender, z.kinder, z.gauAnfang, z.gauFrueh, z.wuchs];
+        soll(R.n >= 20 && KI.n >= 5, `die Regionen tragen ${R.n} Tiere, ${KI.n} Kinder nach 50 Takten (vakuös, Soll ≥ 20 · ≥ 5)`); // prettier-ignore
+        soll(R.prozent >= 10, `die Region trägt im Frühsommer zu wenig Jungtiere: ${R.jung} von ${R.n} (${R.prozent} %, Phase ${R.phase}; Soll ≥ 10 %)`); // prettier-ignore
+        soll(GR.fenster >= 0.95, `die Region gründet nur Erwachsene: ${GR.fenster} der ${GR.n} Gründer mit dem Geburtstag in der Setzzeit ihrer Gattung (Soll ≥ 0,95)`); // prettier-ignore
+        soll(KI.fenster >= 0.95, `die Geburt der Region fällt nicht in die Setzzeit: ${KI.fenster} der ${KI.n} Kinder mit dem Geburtstag im Fenster ihrer Gattung (Soll ≥ 0,95)`); // prettier-ignore
+        soll(GA.n >= 10 && GA.fenster >= 0.95 && GA.prozent >= 10, `der Gau gründet nur Erwachsene: Jungtiere ${GA.jung} von ${GA.n} (${GA.prozent} %, Soll ≥ 10 %), ${GA.fenster} mit dem Geburtstag in der Setzzeit am Anfang (Soll ≥ 0,95)`); // prettier-ignore
+        soll(GF.n >= 10 && GF.prozent >= 10, `der Gau trägt im Frühsommer Jungtiere ${GF.jung} von ${GF.n} (${GF.prozent} %, Soll ≥ 10 %)`); // prettier-ignore
+        soll(GF.fenster >= 0.95, `die Geburt des Gaus fällt nicht in die Setzzeit: ${GF.fenster} der Tiere mit dem Geburtstag im Fenster nach zwei Jahren (Soll ≥ 0,95)`); // prettier-ignore
+        soll(W.stufe < 1 && W.alt === 1, `die Stufe des Wuchses fehlt am Leib: Kitz ${W.stufe}, Alt ${W.alt}`);
+        soll(W.bein >= 1.1 && W.form >= 5, `der Guss liest die Größe nicht, der Leib wächst isometrisch: Hüft-Höhe der Gestalt (vor der Größe) Kitz ÷ Alt ${W.bein} (Soll ≥ 1,1), Höhe ÷ Länge weicht ${W.form} % ab (Soll ≥ 5 %)`); // prettier-ignore
+    }
     if (name === "zerfall") {
         soll(z.tode.length >= 3, `nur ${z.tode.length} Tode der Altlast im Tal ${z.tal} (Soll je Ursache einer: Riss, Alter, Hunger)`);
         for (const d of z.tode) {
@@ -3301,7 +3399,7 @@ function lebenUrteil(name, z, soll) {
 const lebenQuelle = lebenBuehnen.toString();
 module.exports = {
     BUEHNEN: `await (${lebenQuelle})();`,
-    PROBEN: ["furcht", "lebensraum", "tagesbudget", "kaskade", "folgen", "gehege", "erbe", "muster", "gau", "zerfall"],
+    PROBEN: ["furcht", "lebensraum", "tagesbudget", "kaskade", "folgen", "gehege", "erbe", "muster", "gau", "zerfall", "jungtier"],
     // die Probe mit EINEM Lauf im Selbsttest (alle Täter in ihm, das Urteil je Täter an seiner Sicht)
     EIN_LAUF: ["gau"],
     TAETER: {
@@ -3314,6 +3412,12 @@ module.exports = {
         erbe: [
             ["erbe-kind", /das Erbe reist nicht von den Eltern zum Kind \(kind\)/],
             ["scheu-gattung", /die Scheu reist nicht von den Eltern zum Kind/],
+        ],
+        jungtier: [
+            ["jungtier-region", /die Region gründet nur Erwachsene/],
+            ["jungtier-setzzeit", /die Geburt der Region fällt nicht in die Setzzeit[\s\S]*die Geburt des Gaus fällt nicht in die Setzzeit/],
+            ["jungtier-gau", /der Gau gründet nur Erwachsene/],
+            ["jungtier-isometrisch", /der Guss liest die Größe nicht[\s\S]*der Leib wächst isometrisch/],
         ],
         zerfall: [
             ["zerfall-aas", /der Tod \w+ düngt seine Zelle nicht[\s\S]*Gau-Tode ohne Aas/],

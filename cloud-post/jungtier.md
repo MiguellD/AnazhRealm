@@ -20,7 +20,7 @@
   unter 0,86 a (Jungtier-Klasse) 26 % — der Anfang ist der Täter, die Setzzeit die Tiefe.
 - main hereingeholt: db711ae0 (V18.546.470).
 
-## 29.11. 10:15 UTC — der Schnitt steht im Arbeitsbaum (headless gemessen, 60 s Spiel-Zeit, Mess-Wiese)
+## 29.11. 09:44 UTC — der Schnitt steht im Arbeitsbaum (headless gemessen, 60 s Spiel-Zeit, Mess-Wiese)
 
 - leben-core: `alterImBestand` (Gründung aus Setzzeit + Lebenstafel), `setzAnteil`/`setzTag` (Geburt in der Setzzeit), Gau-Beute und
   Wolf-Wurf-Tag lesen sie; tetrapoda `herde.setzzeit` je Gattung (Rotwild 20.5.–30.6. Clutton-Brock et al. 1982 …);
@@ -29,5 +29,15 @@
   (`_wuchsStufe`), gegossen im Werk, die Gruppe wartet auf ihren Guss (`_wuchsBereit`).
 - Zahl: Region Jungtier 0 → 2 von 9 · Gau-Hirsch 2 → 10 von 26 · Proportion klein/groß (Station) 0 % → 6,9 %.
 - Offen: Linse (Familie diag-kreatur-leben), Station am eigenen Kopf, Goldens des Gaus.
+
+## 29.11. 09:53 UTC — die Linse steht (Familie diag-kreatur-leben, Probe `jungtier`)
+
+- Probe `jungtier` in `scripts/diag-kreatur-leben.cjs`, 21 s mit Selbsttest: Täter 4 von 4 rot beim Namen (Region-Gründer an der
+  Reife · Geburt ohne Setzzeit in Stamm und Faden · Gau-Gründer erwachsen · Guss isometrisch).
+- Grund: Region Jungtier 5 von 25 (20 %, Phase 0,28 = Mitte Juni, 4 Saaten) · Gründer und Kinder 1,0 im Fenster · Gau 10 von 38
+  am Anfang, 9 von 40 nach zwei Jahren · Hüft-Höhe der Gestalt Kitz ÷ Alt 1,188 · Höhe ÷ Länge 10,1 %.
+- Fund der Linse am eigenen Schnitt: der Wurf-Tag des abwandernden Rudels zog `rng()` außerhalb seines Stroms (ReferenceError im Faden,
+  sobald ein Wolf abwandert) — jetzt eigener Strom Art 3 je Herkunft-Rudel.
+- Offen: die Gau-Linsen (gau · erbe · muster), Station am eigenen Kopf, Goldens des Gaus, die Statik.
 
 Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
