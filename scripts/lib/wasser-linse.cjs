@@ -308,12 +308,31 @@ async function wasserKoerper(o = {}) {
                 const unter = luft.U.hoehe.value >= 1e8;
                 if (!unter) return { unter };
                 const g = GK.gewaesserAm(r._gelaende(), x, z);
+                // DAS JAHR DES WASSERS (plankton-gesetz): das Soll folgt dem Gesetz am selben Ort und Monat — das Chlorophyll des
+                // Kerns (`planktonTyp` über Breite und Neigung des Sonnen-Ankers, `seasonPhase`, die Säule am Ort und die Schwere
+                // der Welt) gegen das des Mediums (`chl`, in 2-%-Stufen), die Sicht gegen die Optik bei diesem Chlorophyll
+                const W = luft.wasser;
+                const anker = r._sonnenAnker;
+                const bett = r._voxelSurfaceY(x, z);
+                const tiefe = r._koerperWasser(x, z, bett) - bett;
+                const chlKern = GK.planktonRef(g.art)
+                    ? GK.planktonTyp(
+                          g.art,
+                          anker ? anker.breite : window.__weltLicht.BUEHNE_BAHN.breite,
+                          anker ? anker.koerper.neigungRad : 0,
+                          typeof st.seasonPhase === "number" ? st.seasonPhase : 0.375,
+                          tiefe > 0.05 ? tiefe : 0,
+                          Math.abs(st.gravity)
+                      )
+                    : null;
+                const chl = W && W.chl != null ? W.chl : null;
                 const c = GK.gewaesserOptik(
                     g.art,
                     (salz) => SG.medium("wasser", salz),
                     SG.KANAL.map((l) => l * 1e9),
                     g.abfluss,
-                    A.LUFT.kontrast
+                    A.LUFT.kontrast,
+                    chl === null ? undefined : chl
                 ).c;
                 return {
                     unter,
@@ -322,6 +341,8 @@ async function wasserKoerper(o = {}) {
                     abfluss: R(g.abfluss),
                     sichtM: R(r._luftSichtM(camY)),
                     soll: R(-Math.log(A.LUFT.kontrast) / c[1]),
+                    chl: chl === null ? null : R(chl),
+                    chlKern: chlKern === null ? null : R(chlKern),
                     c: luft.wasser ? Array.from(luft.wasser.c, (v) => R(v)) : null,
                 };
             };

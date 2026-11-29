@@ -1202,7 +1202,9 @@
     function planktonJahr(breite, neigung, tiefeM, zufuhr, g) {
         const P = PLANKTON_GESETZ;
         if (!(tiefeM > 0)) throw new Error("gelaende-core planktonJahr: keine Säule (tiefeM)");
-        if (!(g > 0)) throw new Error("gelaende-core planktonJahr: keine Schwere der Welt (g)");
+        // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30): g = 0 ist ein Gesetz (kein Auftrieb, B = 0 — die
+        // Säule mischt nicht konvektiv, die Schicht bleibt stehen), nur eine FEHLENDE Schwere wirft
+        if (!(Number.isFinite(g) && g >= 0)) throw new Error("gelaende-core planktonJahr: keine Schwere der Welt (g)");
         const bQ = Math.round((Math.abs(breite) * 180) / Math.PI / 0.5) * 0.5;
         const tQ = Math.exp(Math.round(Math.log(tiefeM) / 0.05) * 0.05);
         const zQ = Math.round((zufuhr || 0) / 0.005) * 0.005;

@@ -1,5 +1,6 @@
 Stations-Kandidat der Bahn plankton-gesetz — meisterkarte-quelle/punkte/stationen/k2-leben.js (Diff: k2-leben.diff daneben)
-Basis des Diffs: die Datei am Zweig punkte-maschine, wie sie am 28.11. stand (roh gelesen, byte-gleich).
+Basis des Diffs: die Datei am Zweig punkte-maschine nach f9056cc3 (die zwölf 2afc-Schwellen, 29.11.; roh gelesen, byte-gleich) —
+der Inhalt gleich dem Kandidaten zu a95b1010 (Versatz −1 Zeile); netz#2 und rhythmen#2 tragen ihr K.soll im selben Diff.
 
 WARUM die Station sich ändert
 - netz#2 („bluete“) las die Trübe des Sees an vier Jahreszeiten; die Welt trug ein Plankton ohne Zeit, darum schrieb die Station

@@ -1,6 +1,6 @@
 --- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
-@@ -4604,6 +4604,19 @@
+@@ -4603,6 +4603,19 @@
                                      trueb.push([w, s.kameraUnterWasser ? R3(luft.U.beta.value) : null]);
                                  }
                              }
@@ -20,7 +20,7 @@
                          } finally {
                              s.season = sa.season;
                              s.seasonPhase = sa.phase;
-@@ -4648,6 +4661,30 @@
+@@ -4647,6 +4660,30 @@
                          return aus;
                      };
                      const N = await seite(netz, { orte: 50 });
@@ -51,7 +51,7 @@
                      const tb = (N.trueb || []).map((x) => x[1]).filter((x) => x !== null);
                      const tMit = tb.length ? tb.reduce((q, x) => q + x, 0) / tb.length : 0;
                      const truebHub = tb.length && tMit > 0 ? Math.round(((Math.max(...tb) - Math.min(...tb)) / tMit) * 1000) / 1000 : undefined;
-@@ -4665,11 +4702,15 @@
+@@ -4664,11 +4701,15 @@
                                  zeuge: { antworten: N.fische, streuung: N.anteilStreu, vor: fl.vor, nach: fl.nach },
                              };
                          } else if (u.mass === "bluete") {
@@ -70,7 +70,7 @@
                          } else if (u.mass === "kette") {
                              roh = {
                                  werte: { orte: d.length },
-@@ -4718,11 +4759,11 @@
+@@ -4717,11 +4758,11 @@
                      },
                      2: {
                          u: { mass: "bluete" },
@@ -85,7 +85,7 @@
                          gruen: gut({ phaseAbwMonate: 0.5 }, 4),
                          attrappen: [{ name: "Phase ohne Jahreszeit", roh: flach({ phaseAbwMonate: 0.5 }) }],
                      },
-@@ -4843,11 +4884,27 @@
+@@ -4842,11 +4883,27 @@
                          if (O.meer) for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) tief = Math.max(tief, wl - r._terrainMacroSurfaceY(O.meer[0] + i * 200, O.meer[1] + j * 200, false));
                          aus.tiefeM = R3(tief);
                          aus.standFelder = ["x", "y", "z", "u", "n"].length;
@@ -114,7 +114,7 @@
                      const jz = (Z.jahr || []).map((x) => x[1]);
                      const jm = jz.reduce((q, x) => q + x, 0) / Math.max(1, jz.length);
                      const jahrHub = jz.length && jm > 0 ? Math.round(((Math.max(...jz) - Math.min(...jz)) / jm) * 1000) / 1000 : undefined;
-@@ -4856,11 +4913,13 @@
+@@ -4855,11 +4912,13 @@
                          const u = U[nr];
                          let roh;
                          if (u.mass === "tag") {
@@ -131,7 +131,7 @@
                          } else if (u.mass === "jahr") {
                              roh = {
                                  werte: { bestandJahresHub: jahrHub, zuege: 0 },
-@@ -4879,9 +4938,9 @@
+@@ -4878,9 +4937,9 @@
                          u: { mass: "tag" },
                          soll: [K.soll(RH, 2, "Hub ≥ 200 m", { key: "hubM", einheit: "m" })],
                          zeuge: zeugeWelt(3, true),
