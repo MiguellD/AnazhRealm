@@ -3192,3 +3192,4 @@ omen-gtx-gtx-6a96e908-w080751-1-6a96e908 ROT 0 GRÜN / 1 ROT / 0 UNGEMESSEN · R
 2026-11-29 08:37 PLATTE 5.0 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
 2026-11-29 08:51 PLATTE 5.2 GB — wartet (unter 15 GB; die Landungs-Schleife steht)
 2026-11-29 08:51 RUNDE 52 ALARM gtx: ohne Fortschritt seit 16 min (offen, 0/0, Station -, Kopf 91d79ae2) — gesehen von radeon (radeon-dienst)
+2026-11-29 08:52 RUNDE 52 ALARM radeon: RADEON: 3 Messungen ungepusht seit 00:00 — weicht 1/38, Station -, Kopf 91d79ae2; die Runde setzt an derselben Station fort — gesehen von radeon (radeon-dienst)
