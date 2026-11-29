@@ -1,5 +1,5 @@
 diff --git a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
-index 2eb77b35..1112723c 100644
+index 2eb77b35..cea7814c 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-zusammenspiel.js
 @@ -5589,7 +5589,12 @@ L.perspektive("erleben", (() => {
@@ -10,7 +10,7 @@ index 2eb77b35..1112723c 100644
 +                            // DAS ENDE DER ENTSCHIEDENEN JAGD (wind-wahl 3): flieht das Kitz nicht, pirscht und hetzt kein Wolf, und steht
 +                            // das ganze Rudel 5 s lang weiter als 1,5 × jagd.scentRangeM von ihm, ist die Jagd entschieden — der Rest bis
 +                            // mit.schritte ist Arbeit, die niemand liest. Kreatur-Linse windwahl (48 Jagden, Saat 0 / 1): 30 % / 28 % der
-+                            // Schritte fallen, 0 Risse danach (bei 1,0 × und 5 s riss 1 von 96 noch), der Faktor bleibt 1,58 / 1,72
++                            // Schritte fallen, 0 Risse danach (bei 1,0 × und 5 s riss 1 von 96 noch); die Saaten 0–3 messen 1,54 · 1,65 · 1,90 · 1,64
 +                            const fernM = 1.5 * V0.jagd.scentRangeM;
 +                            let hetze = 0, riss = 0, k = 0, ruhigS = 0;
                              for (; k < mit.schritte; k++) {

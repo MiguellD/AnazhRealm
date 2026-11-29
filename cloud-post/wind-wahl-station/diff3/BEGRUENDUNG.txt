@@ -14,7 +14,8 @@ neues Feld; Zeuge, Soll und Attrappen bleiben. Der Deckel mit.schritte bleibt.
 GEMESSEN (dieselbe Jagd in der Kreatur-Linse, Probe windwahl, headless, bewölkt, 48 Jagden je Lauf, das Gesetz von main): je Jagd zählt
 die Probe, wann das Kriterium zum ersten Mal hält, und ob danach noch ein Riss kam („spät“ — der Riss, den das Ende verschluckte).
 - 1,5 × scentRangeM, 5 s: Saat 0 spart 30,3 % der Schritte (mit 107 599, ohne 67 611 von 577 313), Saat 1 27,9 % (101 867 + 67 056 von
-  604 914); spät 0 an beiden Saaten — der Faktor bleibt 1,58 / 1,72.
+  604 914); spät 0 an beiden Saaten. Mit dem Ende im Lauf messen die Saaten 0–3 1,54 · 1,65 · 1,90 · 1,64 (ohne das Ende 1,58 · 1,72 ·
+  1,85 · 1,86): kein Riss fiel weg, die folgenden Jagden lesen andere Würfe — jede Saat bleibt ≥ 1,5. Die Probe braucht 52–69 s statt 101 s.
 - Verworfen mit Zahl: 1,0 × scentRangeM mit 5 s oder 10 s spart 33–38 %, verschluckt aber an Saat 1 einen Riss (spät 1 von 96: das
   Rudel kehrte zurück); 0 m oder 30 m mit 5–10 s verschlucken 5–10 Risse je Lauf. Auch 1,0 × mit 20 s und 1,5 × mit 10 s halten spät 0,
   sparen aber weniger (25–27 %); 2,0 × mit 5 s spart 22–24 %.
