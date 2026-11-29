@@ -330,7 +330,16 @@ function bissGesteVerdict(B) {
     for (const art of ["jagd", "beute", "gegenwehr"]) {
         const L = B[art] || [];
         if (!L.length) {
-            v.push(`biss-weg: ${art} — kein Biss im Takt`);
+            // die Linse der Jagd (kampf-jagd-ort): der leere Weg nennt seinen Ort und Lauf beim Namen
+            const J = art === "jagd" && B.jagdLage;
+            v.push(
+                `biss-weg: ${art} — kein Biss im Takt` +
+                    (J
+                        ? ` (Ort ${J.P.join("/")}, ${J.weg} m vom Start ${J.start.join("/")}, Bauten ${J.bauten}, Karte − Gesetz an Spieler/Wolf ${(J.sicht || []).join("/")} m, Spieler-Fuß über Kopf+Sprung ≥ ${J.minUeber} m, Wolf ${J.wolfY0} m über Grund` +
+                          `${J.wolfNass0 ? ", im Wasser" : ""}, nass ${J.nassTakte} von ${J.takte} Takten, Zustände ${JSON.stringify(J.zustaende)},` +
+                          ` Ansprünge ${J.anspruenge}, kleinster Spalt ${J.minSpalt} m, Mitten ≥ ${J.minXz} m, Uhr ${J.uhr.join("/")})`
+                        : "")
+            );
             continue;
         }
         const ohne = L.filter((b) => b.geste !== "pounce");
@@ -1747,9 +1756,34 @@ async function k1Ende(browser, K) {
         const bgvGut = bissGesteVerdict({ jagd: gutBiss, beute: gutBiss, gegenwehr: gutBiss });
         // "Selbst-Test T23: der Befund (Biss ohne Geste, aus 2,39 m, ein Weg ohne Biss) nennt Geste, Ferne und Weg; ein
         // Biss im Ansprung am Leib bleibt grün"
+        // die Linse der Jagd (kampf-jagd-ort): ein leerer Jagd-Weg mit Lage nennt Ort, Bauten, Karte und Zustände des Wolfs
+        const jagdLeer = bissGesteVerdict({
+            jagd: [],
+            beute: gutBiss,
+            gegenwehr: gutBiss,
+            jagdLage: {
+                P: [1, 2, 3],
+                start: [1, 3],
+                weg: 0,
+                bauten: 7,
+                sicht: [0, 0],
+                minUeber: -1,
+                wolfY0: 0,
+                wolfNass0: true,
+                nassTakte: 9,
+                takte: 9,
+                zustaende: { hetzen: 9 },
+                anspruenge: 0,
+                minSpalt: 0.5,
+                minXz: 0.9,
+                uhr: [20, 0.5],
+            },
+        });
         check(
             bgvGut.length === 0 &&
-                ["biss-geste", "biss-ferne", "biss-weg"].every((t) => bgvAlt.some((x) => x.startsWith(t))),
+                ["biss-geste", "biss-ferne", "biss-weg"].every((t) => bgvAlt.some((x) => x.startsWith(t))) &&
+                jagdLeer.length === 1 &&
+                ["Ort 1/2/3", "Bauten 7", "im Wasser", '{"hetzen":9}', "Ansprünge 0"].every((t) => jagdLeer[0].includes(t)),
             "Selbst-Test T23: der Befund (Biss"
         );
         console.log(`  (T25) Wunde über den Reload: ${JSON.stringify(z.wunde || null)}`);
