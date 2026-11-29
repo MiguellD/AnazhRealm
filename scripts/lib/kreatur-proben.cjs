@@ -1269,7 +1269,7 @@ async function kreaturProben(r, T, opts) {
 
     // ── herde-bild: DIE ISOLIERTE BÜHNE DER HERDE, das Messgerät (Wort des Schöpfers 19.11.: „Bewegungen schienen schwach, wenig
     // Tiere in der Kamera … nichts isoliert geprüft?“). Kein Zwilling: derselbe Wurf wie `herde` (`_kreaturWurf`, die volle Kopfzahl
-    // des Kerns — Hirsch 7, Wolf 6 —, gezogen, bis der Wurf sie trägt), derselbe Kreatur-Takt (`takt`: `tierPose`, `verbandZug`, der
+    // der Spalte wald des Kerns — Hirsch 7, Wolf 6 —, gezogen, bis der Wurf sie trägt), derselbe Kreatur-Takt (`takt`: `tierPose`, `verbandZug`, der
     // Satz), kein Tier gehalten (`__offen` tiere gegen den Halter der Werkbank), im Modus des Spiels (`pfad`: nur dort flieht das
     // Wild den Menschen, `_kreaturMenschFlucht`). DIE KAMERA H: fest 40 m quer zur Anker-Achse (x durch den Wurf-Ort), 1,6 m über dem
     // Grund, der Blick auf den Schwerpunkt des Verbands (das Muster `kamera.A` der Rampe s2-hang30); dort steht der Spieler, wie im
@@ -1295,7 +1295,10 @@ async function kreaturProben(r, T, opts) {
             const wolfArt = opts?.art === "wolf";
             const seele = wolfArt ? "wolf" : "wesen";
             const gattung = A.TETRAPODA_SOUL_MAP[seele];
-            const soll = A._verhaltenGesetz().herde.wurf[gattung][1];
+            // die Kopfzahl der Bühne: das Maximum der Spalte wald des Kerns (tetrapoda HERDE_GESETZ — Hirsch 7, Wolf 6); die Bühne misst
+            // den Gang, nie die Größe der Herde (die misst tiere.masse#1 am offenen Hang)
+            const LH = A._lebensraumGesetz();
+            const soll = LH.herdeSpanne(gattung, 0, LH.H)[1];
             const KAM_M = taeter === "herde-bild-fern" ? 140 : 40; // Täter: die alte Kamera, 140 m fern
             const ZUST = ["stehen", "aesen", "ziehen", "flucht"];
             const ZEIGT = A._lebensraumGesetz().E.zeigt;
