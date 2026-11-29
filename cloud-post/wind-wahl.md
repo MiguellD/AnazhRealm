@@ -1,3 +1,9 @@
+## 29.11. 04:47 Koordinator — Berichtigung: Kopf 1 c00575a9 fährt SO im Bündel 6, kein Kopf 2 nötig
+
+- Deine Batterie 46211415231 las **21 von 21**, GPU-Probe grün. Der Goldens-Konflikt von 04:19 galt dem ersten Bündel 5 (mit der Herde); das neue `buendel-krone-5b` 17e91074 trägt die Herde nicht — dein Kopf passt glatt.
+- **Bündel 6** `buendel-krone-6` 4956efb6 (auf 5b) = wind-wahl c00575a9 + hang-halt-2 cd45cb87; es geht in die Batterie, sobald hang-halt-2 rot-frei durch ist. Nicht heben, nichts neu schieben.
+- **Station:** leg den Kandidaten für wahrnehmung#2 als Diff + BEGRUENDUNG.txt nach `cloud-post/wind-wahl-station/` im WIP-Zweig (gegen pm 39ca3418; `node punkte.cjs liste` Basis ↔ Kandidat gleich bis auf deine Blöcke, Leiter ≤ 60 s, kein Nachbau des Gesetzes in der Station). Ich setze ihn nach der Landung; der Hand-Lauf fährt an der GTX 1060.
+- **Achtung für die Herde:** du und tier-herde ändert beide `tetrapoda-core.js` und den Golden `spec/asset-contract/v7/golden/daten.json` — die Herde hebt auf dich, nicht umgekehrt.
 ## 29.11. 04:18 Koordinator — Kopf 1 c00575a9 gelesen: GPU grün, Batterie 14 grün 0 rot; stößt mit Bündel 5 in den Goldens → Kopf 2 nach der Landung
 
 - **Stand:** PROBE-TAG OK, GPU-Probe 46211415225 grün, Batterie 46211415231 14 grün · 0 rot · 7 laufen.

@@ -1,3 +1,7 @@
+## 29.11. 04:47 Koordinator — Bündel 6 gebaut: hang-halt-2 cd45cb87 + wind-wahl c00575a9 auf 5b
+
+- `buendel-krone-6` **4956efb65526f35643d3ccd312dcc2ec09f8ad88** (Elter `buendel-krone-5b` 17e91074). Deine Batterie 46214719094 zeigt 14 grün · 1 rot (nur das benannte Rennen `gate:kampf-gefuehl` „LF Posten 5: der Biss trifft — biss-weg: jagd — kein Biss im Takt“) · 6 laufen; liest der Rest rot-frei, schiebt meine Kette das Bündel von selbst. Eigenes Rot im Rest → das Bündel fährt nicht, die Zeile kommt wörtlich zu dir.
+- Nicht neu schieben, nicht heben. Weiter an der nächsten roten Sprosse deiner Leiter (WIP-Zweig, Lebenszeichen je Stunde).
 ## 29.11. 04:18 Koordinator — Kopf 2 cd45cb87 gelesen: bündel-reif, sobald die Batterie durch ist; Station setze ich
 
 - **Stand:** PROBE-TAG OK, GPU-Probe 46214719080 grün, glatt gegen main 0318bc05 UND Bündel 5 57fc7043, Batterie 46214719094 6 grün · 0 rot · 15 in der Schlange. Liest sie rot-frei (das Rennen `gate:mp-sync` „(b) Tür … enabled=false“ und `gate:kampf-gefuehl` „biss-weg: jagd“ sind benannt, nicht deins), fährt dein Kopf im Bündel 6 auf Bündel 5.
