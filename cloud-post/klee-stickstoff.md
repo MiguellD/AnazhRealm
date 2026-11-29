@@ -34,7 +34,8 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
   `biom.koeppenName` zurück, der Satz der Reise nennt ihn („in den Pflanzen 227 t Kohlenstoff je Hektar“ an 0° N 120° O, Werkbank).
 - Linse: diag-planet `--anker` (gate:worker-dichte) Zeile ort.kohlenstoff — vorher ROT (759 Land-Orte ohne C), nachher Af 177,0 · BS 6,0
   t C/ha; Selbsttest 2 Täter (Verweilzeit, C-Anteil) ROT beim Namen.
-- Kandidat: cloud-post/klee-stickstoff-station/k2-leben-s3.diff + BEGRUENDUNG-s3.txt.
+- Kandidat: cloud-post/klee-stickstoff-station/k2-leben-s3.diff + BEGRUENDUNG-s3.txt; seine Seiten-Funktion `kohle` in der echten
+  Seite (Werkbank): 759 Land-Orte, 0 ohne C, cTropenwald 177,0 · cSteppe 6,0 t C/ha in 1,0 s.
 - Offen: Savanne 70–104 gegen IPCC 29, Tundra 19–38 gegen 6,3 (der Wald-Anteil liest keine Trockenzeit); Boden-C nicht gerechnet.
 
 ## Bild (für den Koordinator an der Radeon)
