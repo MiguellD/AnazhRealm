@@ -377,11 +377,6 @@ async function menschBuehnen() {
                       ["bewohner-voll-leer", "_feldGrenzen", () => () => ({ erste: 3, grenzen: [] })],
                   ]
                 : [
-                      // (wer wartet, steht nicht: der mit Vorrang geht durch den Wartenden, kein Umweg kennt ihn, die Wache hält
-                      // beide — der Stand vor dem Gesetz `_bewohnerSteht`, kind #304883 vor wohnhaus #651003 um 8,76 Uhr. ALS ERSTER
-                      // nach dem Tag des Grunds, von 5 Uhr an vier Stunden: hinter einem anderen Täter (rempeln: drei Stunden ohne
-                      // Ausweichen) oder ab dem Sprung der Uhr auf 7, 13 oder 15,5 trafen sich die zwei nie)
-                      ["bewohner-stadt-wartet", "_bewohnerSteht", () => (o) => !o.weg, 5, 4],
                       ["bewohner-stadt-rempeln", "_bewohnerAusweichen"],
                       // (die Wahl fragt die sechs Besten, auch die in der Wand: wer an der Fassade steht, wartet — der Stand vor dem
                       // Gesetz `_bewohnerWahl`, wohnhaus #431015 an haus_italienisch #91693 um 15,68 Uhr)
@@ -473,6 +468,48 @@ async function menschBuehnen() {
                 for (const f of ab2) f();
                 if (!taeter) sicht[undefined].stadt.rueckkehr = rueckkehr;
                 else if (hat("bewohner-platz-wartet")) sicht["bewohner-platz-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, rueckkehr } }; // prettier-ignore
+                // DER WARTENDE IM WEG (`_bewohnerSteht`: wer wartet, steht): um 8,5 Uhr stellt die Probe je Gehenden mit Vorrang
+                // (bis 4; das Bein zum nächsten Punkt ≥ 4 m, frei von jeder Wand, 1 m beiderseits) einen anderen Gehenden 1,2 m
+                // vor ihn auf das Bein — er wartet in seiner Frist (Weg, Tempo 0/0, `halte`), ohne Rückstand; der mit Vorrang
+                // liegt 60 s hinter seinem Tag. Nach 6 Spielminuten ist jeder an ihm vorbei. Bis zum Gesetz ging der mit Vorrang
+                // durch den Wartenden, als wiche er, die Wache hielt ihn, kein Umweg kannte ihn (Stadt, main e80f9c5d: kind
+                // #304883 vor wohnhaus #651003 um 8,76 Uhr — die Begegnung kommt nur am Tag des Grunds, `_weltTag` folgt der
+                // Welt-Uhr). Täter (Selbsttest): `_bewohnerSteht` ohne den Wartenden — das alte Gesetz
+                const ab3 = [];
+                if (hat("bewohner-stadt-wartet")) decke("_bewohnerSteht", () => (o) => !o.weg, ab3);
+                await uhrAuf(8.5, `bewohner: ${ort} der Wartende`, da, 4 * nH);
+                const geher = S.liste.filter((b) => b.leib && !b.drinnen && b.weg && b.wi < b.weg.length && !b.amSteuer && !b.platz && !b.kR && b.wagen == null); // prettier-ignore
+                const frei = (P) => !r._bewohnerWand(P, P, true);
+                const [szenen, belegt] = [[], new Set()];
+                for (const a of geher) {
+                    if (szenen.length >= 4 || belegt.has(a)) continue;
+                    const [p, q] = [{ x: a.leib.position.x, z: a.leib.position.z }, a.weg[a.wi]];
+                    const L = Math.hypot(q.x - p.x, q.z - p.z);
+                    if (!(L >= 4) || r._bewohnerWand(p, q)) continue;
+                    const [dx, dz] = [(q.x - p.x) / L, (q.z - p.z) / L];
+                    const um = [0, 1, 2, 3].flatMap((s) => [-1, 1].map((k) => ({ x: p.x + dx * s - dz * k, z: p.z + dz * s + dx * k }))); // prettier-ignore
+                    if (!um.every(frei) || um.some((P) => r._bewohnerWand(p, P))) continue;
+                    const W = { x: p.x + dx * 1.2, z: p.z + dz * 1.2 };
+                    const w = geher.find((o) => o !== a && !belegt.has(o) && S.liste.every((x) => x === a || x === o || x.drinnen || !x.leib || ab(x.leib.position, W) > 3)); // prettier-ignore
+                    if (!w) continue;
+                    belegt.add(a).add(w);
+                    szenen.push({ a, w, p, d: [dx, dz], zielUhr: [a.zielUhr, w.zielUhr], wegA: a.weg });
+                    w.leib.position.set(W.x, w.leib.position.y, W.z);
+                    Object.assign(w, { vx: 0, vz: 0, zielUhr: NaN, frist: { q: w.weg[w.wi], bis: w.uhr + 600, c: { vx: 0, vz: 0 }, weg: false } }); // prettier-ignore
+                    a.zielUhr -= 60;
+                    r._bewohnerRasterLage(S, w);
+                }
+                for (let i = 0; i < takte; i++) takt(DT, { messen: () => {} });
+                const wartende = {
+                    n: szenen.length,
+                    stehen: szenen
+                        .filter(({ a, p, d, wegA }) => a.weg === wegA && (a.leib.position.x - p.x) * d[0] + (a.leib.position.z - p.z) * d[1] < 2.2) // prettier-ignore
+                        .map(({ a, w }) => `${wer(a)} ${q3(ab(a.leib.position, w.leib.position))} m vor ${wer(w)}, der wartet`),
+                };
+                for (const { a, w, zielUhr } of szenen) [a.zielUhr, w.zielUhr, w.frist] = [...zielUhr, null];
+                for (const f of ab3) f();
+                if (!taeter) sicht[undefined].stadt.wartende = wartende;
+                else if (hat("bewohner-stadt-wartet")) sicht["bewohner-stadt-wartet"] = { stadt: { haeuser: haeuserIn(S.plan.slots, S.ox, S.oz).length, wartende } }; // prettier-ignore
             }
             return taeter ? null : sicht[undefined].stadt;
         };
@@ -2150,6 +2187,7 @@ function menschUrteil(name, z, soll) {
     if (st && st.stapel) soll(!st.stapel.length, `Stadt: Stände gestapelt: ${st.stapel.length} näher als raumM (${st.stapel.slice(0, 4)})`); // prettier-ignore
     if (st && st.imStueck) soll(!st.imStueck.length, `Stadt: Stände in einem Stück des Platzes: ${st.imStueck.length} (${st.imStueck.slice(0, 4)})`); // prettier-ignore
     if (st && st.rueckkehr) soll(st.rueckkehr.n >= 1 && !st.rueckkehr.wartet.length, `Stadt: die Rückkehr an einen gehaltenen Punkt: ${st.rueckkehr.wartet.length} von ${st.rueckkehr.n} warten beiseite (${st.rueckkehr.wartet.slice(0, 2)})`); // prettier-ignore
+    if (st && st.wartende) soll(st.wartende.n >= 1 && !st.wartende.stehen.length, `Stadt: der Wartende im Weg: ${st.wartende.stehen.length} von ${st.wartende.n} mit Vorrang stehen vor ihm (${st.wartende.stehen.slice(0, 2)})`); // prettier-ignore
     if (st && st.haendler) soll(!st.haendler.length, `Stadt: Stände ohne Händler: ${st.haendler.length} von ${st.staende} (${st.haendler.slice(0, 4)})`); // prettier-ignore
     // DIE VOLLE STADT (mensch.K1 Staffel 2, ihr Nah-Ring): ≥ 200 Bewohner, ≥ 40 im Nah-Ring mit laufendem Gang
     const ri = st && st.ring;
@@ -2328,7 +2366,7 @@ module.exports = {
             ["bewohner-wiederkehr", /Wiederkehr nach 1 h Abwesenheit: [1-9]/],
             ["bewohner-stadt-blind", /Stadt: Durchdringung: [1-9]/],
             ["bewohner-stadt-rempeln", /Berührung: [1-9]/],
-            ["bewohner-stadt-wartet", /Stadt: Wege [^\n]*?, [1-9]\d* Steckenbleiber \([^#)]+ #\d+ um [\d.]+ Uhr bei/],
+            ["bewohner-stadt-wartet", /Stadt: der Wartende im Weg: [1-9]\d* von \d+ mit Vorrang stehen vor ihm \(\S+ #\d+ [\d.]+ m vor \S+ #\d+, der wartet/], // prettier-ignore
             ["bewohner-stadt-wandwahl", /Stadt: Wege [^\n]*?, [1-9]\d* Steckenbleiber \([^#)]+ #\d+ um [\d.]+ Uhr bei/],
             ["bewohner-tuer", /Stadt: nicht über die Tür: [1-9]\d* von \d+ \([^·]*drinnen soll true, [\d.]+ m von seiner Tür/],
             ["bewohner-ohne-weg", /Stadt: ohne Weg: [1-9]\d* Bruch-Zeilen „erreicht keinen Weg frei“ im Buch des Melders \(\d+×; [^#]+ #\d+ — der Ort/], // prettier-ignore
