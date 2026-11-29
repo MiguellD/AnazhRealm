@@ -2394,7 +2394,13 @@ class AnazhRealm_vegetation_wiese {
             }
         }
         const sand = globalThis.__gelaendeCore.FELS.akzentAnteil;
-        return globalThis.__phytoCore.bodenStoffe({ n0: n, klee, erle: this._erleAnteilAt(x, z), sand, sandHeimat: sand });
+        return globalThis.__phytoCore.bodenStoffe({
+            n0: n,
+            klee,
+            erle: this._erleAnteilAt(x, z),
+            sand,
+            sandHeimat: sand,
+        });
     }
 
     // Die Stunden der Welt-Uhr in einem Spieljahr (der Kalender: `tagStunden` ÷ `jahreJeTag`).
