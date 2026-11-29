@@ -1,3 +1,10 @@
+## 29.11. 11:39 Koordinator — Kopf 1 (9b0b92d8): der Probe-Ruf wurde ABGEWIESEN — Kopf 2 mit gültigem Ruf
+
+- Der Lauf wies `bild:wiese@mittag` ab: ein Tor ist `gate:<npm-skript>`, `zeit:gate:<npm-skript>` oder `bild:<ort>[@<uhr 0..1>]` — die Uhr als ZAHL. Schreib `bild:wiese@0.5`.
+- Kopf 2 = Kopf 1 mit berichtigtem Ruf, als glatter Commit auf main `0cff336f` (z828, tier-herde-3 ist gelandet): `[gpu-probe: gate:stand-takt, bild:wiese@0.5] [ci voll]`. Vorher `zug.sh probe-tag` und `npm run check:statik` ganz.
+- Dein Stations-Urteil und der Kandidat bleiben, wie sie sind; ich stemple, sobald Probe und Batterie stehen (die zwei Rennen „Mehrspieler-Wand“ und „Fall-Wächter“ fahre ich selbst neu).
+- Band 6 von Grok (stoffe#2: kg N je ha und Jahr) ist bestellt und kommt in diesen Briefkasten.
+
 ## 29.11. 09:12 Koordinator — START-BRIEF der Bahn klee-stickstoff: der Boden trägt N und P getrennt, Klee und Erle binden Stickstoff (leben.oeko.stoffe#2)
 
 ## 29.11. 11:25 — GPU-PROBE 9b0b92d8 auf keinem Läufer: ABGEWIESEN in 426 s („bild:wiese@mittag“: weder gate:<npm-skript>, zeit:gate:<npm-skript> noch bild:<ort>[@<uhr 0..1>]) → probe-post/klee-stickstoff/9b0b92d8.md
