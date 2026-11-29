@@ -1,5 +1,15 @@
 # Stand-Blatt wetter-lagen (Sprossen `karte2.planet.wetter.lagen#2`, `karte2.planet.wetter.extreme#1`) — oberster Abschnitt = jüngster Stand
 
+## 10:20 MEZ — formschatz#1 in Arbeit (ZWISCHENSTAND, Basis Kopf 13 80a3244)
+
+- **Gemessen vorher (Node, PROFIL_AN der Station nachgebaut, 20 Saaten × 3 Stellen):** 59 Profile (V 40 · Trog 19, wie die Prüfer-Straße); Hang auf halber Randhöhe (Rand = Maximum bis 1 280 m je Seite) V 7,1° · Trog 4,2°; im Gesetz W (Flanke) 580 m im Median bei Hülle − Sohle 50 m (V) · 21 m (Trog).
+- **Befund am Leser:** der Querschnitt der Station läuft im Median 63° schräg zur Normalen der Talachse (die Bahn-Tangente am Glied-Mittel ist die Mäander-Wende) — der „Querschnitt“ läuft zum großen Teil talab; quer zur Sehne steht der Hang ½ V 11,6° · Trog 6,5°.
+- **Wurzel im Gesetz:** die Flanke liegt in segmentNeu fest bei 0,36 Kanten, gleich wie tief der Einschnitt ist — 8 m über 580 m sind < 1°.
+- **Schnitt (läuft):** die Flanke der Ebene 0 ist der stationäre Hang des nichtlinearen Kriechens (Roering et al. 2007; Gl. 7 bei Hurst et al. 2012, JGR 117 F02017: D 0,0086 m²/a, Sc 0,80, ρs/ρr 0,5), der Abtrag E₀·U mit E₀ 54 m/Ma (Portenga & Bierman 2011): an der Station Hang ½ V 7,1 → 13,4° · Trog 4,2 → 26,7°, ≥ 10° an 37 von 59.
+- **Offen am Schnitt:** gate:gelaende-realismus Korridor (Flint θ mittelgebirge 0,79 · kueste 0,29; Senken kueste/alpha 1,11) · Band-Wand H1 kueste (der Watt-Ort hebt sich 0,61 → 2,17 m über das Meer).
+
+Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND.
+
 ## 29.11. 09:35 MEZ — ABGABE Kopf 13: `wetter-lagen-kopf13` 80a3244 auf main 91d79ae2 (glatt, 20 Dateien, keine Löschung)
 
 - **Der Satz:** Der Wind des Planeten erreicht den Ort (Passatrichtung ±30° ungemessen → 80,0 % von 500 Proben am Kandidaten
