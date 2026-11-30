@@ -2151,10 +2151,11 @@ function applyStateSnapshot(snap) {
 function applyStateDelta(delta) {
     if (!delta) return;
     // Delta-Update: nur explizit gesetzte Felder werden ersetzt. voxelEdits wird
-    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit (append) — ohne Deckel, wie im Main.
+    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit — ohne Deckel, wie im Main, an SEINER Stelle der EINEN
+    // Folge (mp-folge, gelaende-core `editEinreihen`: Stempel und Schlüssel reisen mit) — dieselbe Liste wie im Haupt-Faden
     if (delta.voxelEditAppend) {
         if (!Array.isArray(state.voxelEdits)) state.voxelEdits = [];
-        state.voxelEdits.push(delta.voxelEditAppend);
+        G.editEinreihen(state.voxelEdits, delta.voxelEditAppend, editKarte, null);
         return;
     }
     // DER WALD FÄLLT IM KASTEN (w14-strom-tempo, `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die
