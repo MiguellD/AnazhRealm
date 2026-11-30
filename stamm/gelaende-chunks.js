@@ -1259,7 +1259,7 @@ class AnazhRealm_gelaende_chunks {
             this._voxelZustandPost({
                 type: "state-update",
                 delta: {
-                    voxelEditAppend: { x: ed.x, y: ed.y, z: ed.z, r: ed.r, mode: ed.mode },
+                    voxelEditAppend: { x: ed.x, y: ed.y, z: ed.z, r: ed.r, mode: ed.mode, w: ed.w, k: ed.k },
                 },
             });
         } catch (e) {
@@ -3030,7 +3030,9 @@ class AnazhRealm_gelaende_chunks {
     // `editForm`: Radius r, halbe Höhe r, oben und unten eben) — beide über `_addVoxelEdit`. Der Edit landet in
     // worldMeta.voxelEdits (persistiert), `_terrainDensityAt` trägt ihn (Grube/Schacht/Turm); die betroffenen Chunks werden neu
     // gemesht.
-    _addVoxelEdit(x, y, z, r, mode) {
+    // `folge` {w, von, n}: der Stempel des Akts, sein Urheber und die Nummer des Edits im Akt (`_editFolge`, die Rutschung
+    // `_hangRutscht`) — ohne ihn der Spieler dieser Seite zur Welt-Uhr
+    _addVoxelEdit(x, y, z, r, mode, folge = null) {
         if (!this.state.worldMeta) return false;
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
         if (!Array.isArray(this.state.worldMeta.voxelEdits)) this.state.worldMeta.voxelEdits = [];
@@ -3047,10 +3049,15 @@ class AnazhRealm_gelaende_chunks {
         const Y_MAX = ceilY + radius + 8;
         if (y < Y_MIN || y > Y_MAX) return false;
         const yClamped = Math.max(floorY - radius, Math.min(ceilY + radius, y));
-        const newEdit = { x, y: yClamped, z, r: radius, mode: mode === "fill" ? "fill" : "carve" };
+        const art = mode === "fill" ? "fill" : "carve";
+        // DIE STELLE IN DER EINEN FOLGE (mp-folge, gelaende-core `editEinreihen`): der Edit trägt seinen Stempel und Schlüssel und
+        // tritt an seine Stelle — auf jeder Seite dieselbe, gleich, wann er ankam
+        const F = folge || this._editFolge(null);
+        const k = `${F.von}|${String(F.n | 0).padStart(4, "0")}|${art}|${radius}|${x}|${yClamped}|${z}`;
+        const newEdit = { x, y: yClamped, z, r: radius, mode: art, w: F.w, k };
         // Kein Deckel (K23): jeder Edit bleibt, Main und Worker tragen dieselbe Liste; die Leser fragen je Chunk (die
         // Karte, `_voxelEditKarte`). Bis K23 verdrängte ein FIFO-Deckel (256) still den ersten — nur im Main.
-        edits.push(newEdit);
+        globalThis.__gelaendeCore.editEinreihen(edits, newEdit, this._voxelEditKarte(), this._editGen);
         this._editWirkt(newEdit, true);
         // Fill unter sich darf den Spieler nicht begraben (sonst steckt er Meter unter der neuen
         // Oberfläche im Fels) → Rettung. Nur fill schließt ein; carve öffnet.
@@ -3059,6 +3066,17 @@ class AnazhRealm_gelaende_chunks {
         // Anhang. Der Edit liegt schon in `worldMeta.voxelEdits`; jeder andere Save nimmt ihn sofort mit.
         this._scheduleEditSave();
         return true;
+    }
+
+    // DIE FOLGE EINES EDITS IM AKT `ctx` (mp-folge): sein Stempel ist die Welt-Uhr des Akts (der Mitspieler: die beim Absender,
+    // `ctx.akt.w`; der Spieler: der Beginn seines Programms, `ctx.startTime` — derselbe Takt, zu dem es reist, `dslRun`), sein
+    // Urheber die Kennung des Spielers, der ihn schrieb, `n` die Nummer des Edits im Akt — auf jeder Seite dieselben drei
+    _editFolge(ctx) {
+        const st = this.state;
+        const a = ctx && ctx.akt;
+        if (ctx) ctx.editN = (ctx.editN | 0) + 1;
+        const w = a ? a.w : ctx ? ctx.startTime : st.spielZeit;
+        return { w, von: a ? a.von : (st.p2p && st.p2p.peerId) || "", n: ctx ? ctx.editN : 0 };
     }
 
     // DIE WIRKUNG EINES EDITS (der EINE Reaktiv-Pfad): Faden, Stau, Gras, Neubau, Wasser — für den neuen Edit (`neu`: der Faden
@@ -3111,12 +3129,12 @@ class AnazhRealm_gelaende_chunks {
         }
     }
 
-    carveVoxel(x, y, z, r) {
-        return this._addVoxelEdit(x, y, z, r, "carve");
+    carveVoxel(x, y, z, r, folge = null) {
+        return this._addVoxelEdit(x, y, z, r, "carve", folge);
     }
 
-    fillVoxel(x, y, z, r) {
-        return this._addVoxelEdit(x, y, z, r, "fill");
+    fillVoxel(x, y, z, r, folge = null) {
+        return this._addVoxelEdit(x, y, z, r, "fill", folge);
     }
 
     // DER ERDBAU DES SPIELERS (erdbau#1, 27.11.): EIN Weg für Graben und Aufschütten aus Hand und Wort — der DSL-Op (er reist zu
