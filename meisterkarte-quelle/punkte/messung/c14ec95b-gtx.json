@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T17:20:08.291Z",
+ "zeit": "2026-11-30T17:20:47.816Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2497,18 +2497,66 @@
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T17:20:08.268Z",
+   "zahl": "Deckel 182 s gerissen: Stille seit 95 s nach 182 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 0 s · same.entfaltung.abwesenheit S7 umfang {\"art\":\"umfang\",\"erzeugt\":1,\"was\":\"die Sitzung trägt eine Welt (Saat anazh-realm-seed) — Besuche an zufälligen We) · Wirt-Wache: den Kontext der Probe hält noch: return await (async function abwesenheitTag(r, T, o) { const s = r.state, A = r.constructor, pm = s. — Heap nach der Rücknahme 202.7 → 445.3 MB (+242.6 > 64)",
+   "exit": 1,
+   "minuten": 3.04,
+   "grund": "Deckel 182 s gerissen: Stille seit 95 s nach 182 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — beendet, UNGEMESSEN (zuletzt: @@ 0 s · same.entfaltung.abwesenheit S7 umfang {\"art\":\"umfang\",\"erzeugt\":1,\"was\":\"die Sitzung trägt eine Welt (Saat anazh-realm-seed) — Besuche an zufälligen We) · Wirt-Wache: den Kontext der Probe hält noch: return await (async function abwesenheitTag(r, T, o) { const s = r.state, A = r.constructor, pm = s. — Heap nach der Rücknahme 202.7 → 445.3 MB (+242.6 > 64)",
+   "s": 182.1,
+   "fremd": {
+    "s": 183.7,
+    "takte": 83,
+    "fremdS": 43.8,
+    "kerne": 0.238,
+    "fensterKerne": 0.645,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.61
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      7.13
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      4.92
+     ]
+    ],
+    "dienerS": 29.55,
+    "diener": [
+     [
+      "System",
+      11.14
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.69
+     ]
+    ],
+    "geraetS": 60.27,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      38.16
+     ],
+     [
+      "svchost.exe",
+      19.81
+     ],
+     [
+      "SearchIndexer.exe",
+      0.89
+     ]
+    ],
+    "eigenS": 568.81,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T17:20:47.816Z",
    "abdruck": "148f77bd11af",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "3732@mx3j1fhm"
+   "modus": "session"
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
