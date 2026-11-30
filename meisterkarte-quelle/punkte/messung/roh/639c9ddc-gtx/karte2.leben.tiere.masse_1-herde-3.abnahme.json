@@ -1,0 +1,244 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.476",
+  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Herde",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 35.24,
+  "gestalt": [
+   "tier:wesen 0",
+   "tier:wesen 1",
+   "tier:wesen 2",
+   "tier:wesen 3",
+   "tier:wesen 4",
+   "tier:wesen 5",
+   "tier:wesen 6",
+   "tier:wesen 7",
+   "tier:wesen 8",
+   "tier:wesen 9",
+   "tier:wesen 10"
+  ],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   -628.676,
+   44.883,
+   -799.581
+  ],
+  "blick": [
+   0.95721,
+   0.2564,
+   0.13422
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 92.3,
+  "sigma": 35.9,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 9,
+  "gewaehlt": 5,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     -622.14,
+     41.41,
+     -774.34
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von an Punkt 10 Gelände in 32.51 m"
+    ],
+    "ms": 1722
+   },
+   {
+    "k": 11,
+    "kamera": [
+     -590.209,
+     64.403,
+     -828.586
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Natur baum_totholz in 18.39 m"
+    ],
+    "ms": 146
+   },
+   {
+    "k": 13,
+    "kamera": [
+     -567.74,
+     63.488,
+     -815.36
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 14.63 m"
+    ],
+    "ms": 170
+   },
+   {
+    "k": 12,
+    "kamera": [
+     -561.204,
+     59.804,
+     -790.119
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 15.92 m"
+    ],
+    "ms": 170
+   },
+   {
+    "k": 9,
+    "kamera": [
+     -615.45,
+     57.519,
+     -822.05
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von an Punkt 4 Natur baum_totholz in 13.47 m"
+    ],
+    "ms": 139
+   },
+   {
+    "k": 10,
+    "kamera": [
+     -574.43,
+     51.902,
+     -767.65
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Rinde fscatter:tanne:L1 in 19.01 m"
+    ],
+    "ms": 138
+   },
+   {
+    "k": 7,
+    "kamera": [
+     -626.302,
+     48.741,
+     -808.151
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 31.28 m"
+    ],
+    "ms": 140
+   },
+   {
+    "k": 8,
+    "kamera": [
+     -590.778,
+     47.514,
+     -761.039
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 30.67 m"
+    ],
+    "ms": 160
+   },
+   {
+    "k": 5,
+    "kamera": [
+     -628.676,
+     44.883,
+     -799.581
+    ],
+    "rot": [],
+    "ms": 4040
+   }
+  ],
+  "ms": 6823
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 35.24 m · Luma 92.3 σ 35.9 schwarz 0.0 % weiß 0.0 % · Stand 18.546.476 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 9 Posen",
+ "rot": [],
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^tier",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
+  },
+  "misch": 42,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 1709,
+   "wechsel": 877330
+  },
+  "rinde": null,
+  "toene": [
+   "tier-satz=255/80/80",
+   "tier:bestaeuber=80/255/80",
+   "tier:fisch=80/120/255",
+   "tier:wesen=255/220/60"
+  ],
+  "klassen": {
+   "tier-satz": {
+    "objekte": 4,
+    "pixel": 1488
+   },
+   "tier:bestaeuber": {
+    "objekte": 1,
+    "pixel": 72
+   },
+   "tier:wesen": {
+    "objekte": 121,
+    "pixel": 546
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-gtx\\karte2.leben.tiere.masse_1-herde-3.maske.png"
+ }
+}
