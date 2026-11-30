@@ -64,10 +64,10 @@ ci() { tasklist -FI "IMAGENAME eq Runner.Worker.exe" 2>/dev/null | grep -qi Runn
 # IN der Sperre, und eine Verdrängung des fremden Laufs zählte als seine.
 # (nur eine Sperre, deren Halter LEBT: am 10.11. 23:19–23:31 standen Landung und Richter 11 min vor der Sperre eines beendeten
 # Laufs — punkte.cjs selbst übernimmt eine tote pid, die bloße Ordner-Frage tat es nicht)
+# (und nur als pid + START, gemein.sh halter_lebt — 30.11.: eine neu vergebene PID hielt die Sperre eines gefallenen Laufs 48 min)
 sperre_lebt() {
-    local p
-    p=$(cat "$R/.claude/worktrees/punkte-$GERAET.sperre/pid" 2>/dev/null | tr -dc 0-9)
-    [ -n "$p" ] && tasklist -FI "PID eq $p" -NH 2>/dev/null | grep -qw "$p"
+    local f="$R/.claude/worktrees/punkte-$GERAET.sperre/pid"
+    (. "$D/gemein.sh" >/dev/null 2>&1 && halter_lebt "$f")
 }
 frei() {
     sperre_lebt && return 1

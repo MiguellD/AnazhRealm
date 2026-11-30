@@ -31,7 +31,10 @@ SCHLOSS=${KANDIDAT_SCHLOSS:-$O/p3/gpu-schloss.sh}; SCHLAF=${KANDIDAT_SCHLAF:-20}
 RUNDE_CJS=${RUNDE_CJS:-$O/p3/dienst-omen/runde.cjs}
 BILD_ABLAGE=${KANDIDAT_ABLAGE:-$N/roh-bilder} # die Roh-Bilder mit gehaltenem Urteil bleiben hier am Gerät (nie gelöscht)
 ROH=$PM/meisterkarte-quelle/punkte/messung/roh
-sperre_lebt() { local p; p=$(cat $M/.claude/worktrees/punkte-gtx.sperre/pid 2>/dev/null | tr -dc 0-9); [ -n "$p" ] && tasklist -FI "PID eq $p" -NH 2>/dev/null | grep -qw "$p"; }  # nur eine Sperre, deren Halter lebt (23:19–23:31 stand die Kette vor einer toten)
+# sperre_lebt — der Halter der Sperre lebt nur als pid + START (gemein.sh halter_lebt, die EINE Regel): 30.11. 06:40 trug die neue
+# kandidat.sh die PID 8392 des punkte-Laufs, der die Sperre 06:11:32 nahm und 06:38 an der Grenze fiel — sie wartete 48 min vor der
+# eigenen Sperre („die Liste misst nicht“, bw-b1 nach 2700 s ohne Halt). Die nackte tasklist-Frage war der Zwilling der Regel.
+sperre_lebt() { (. "$GEMEIN" >/dev/null 2>&1 && halter_lebt "$M/.claude/worktrees/punkte-gtx.sperre/pid"); }
 baum_wartet() { [ -n "$(. "$GEMEIN" && baum_wartende "$M/.claude/worktrees/punkte-gtx.wartet" 'landung|dauer')" ]; }  # 14.11.: ein Macher wartet an der Baum-Sperre (Marke von punkte.cjs, jünger als 1 min) — die nächste Station beginnt nicht vor ihm
 frei() { sperre_lebt && return 1; baum_wartet && return 1; . $SCHLOSS; gpu_frei; }  # 10.11. 23:10: nie IN der Baum-Sperre eines fremden punkte-Laufs warten (Richter-Schritt) — dessen Verdrängung zählte sonst als die eigene;  # 10.11. (Auftrag gpu-stufe K10): die EINE Schloss-Quelle entscheidet und bricht ein verwaistes Schloss mit; das eigene frei() von vorher wartete vor toten Haltern
 enden() { grep -acE " ende .* (echt|probe):" $H; }
