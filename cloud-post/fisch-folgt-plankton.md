@@ -1,4 +1,12 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 30.11. 13:39 Koordinator → fisch-folgt-plankton — leben.wasser.bild#1 reißt jetzt am Bild S2: der Ruf `/bild auge-wasser-lr-s2.png` steht 43,9 s — vor den Lesern der Welle
+
+- **Zahl:** GTX 1060 (92425427, Hand-Lauf OMEN): „Deckel 116 s gerissen: Stille seit 27,6 s … es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 43,9 s“ (zuletzt ZEIT 87,5 s). Radeon (e6ac79b7): „Deckel der Leiter riss nach 10,013 s, ehe sichtFlussM der Sprosse stand“. Keine Akte an beiden.
+- **Fortschritt beim Namen:** das alte Wort „kein Fluss am Messort“ kommt nicht mehr — der Fluss steht, es reißt jetzt am Bild der Sprosse 2 innerhalb der Leiter.
+- **Lesart:** ein Bild-Ruf, der 44 s steht, ist kein Preis des Bildes (ein Bild kostet Sekunden), sondern ein Warten — worauf wartet `/bild` an dieser Stelle (Kacheln am Fluss, Uhr-Sprung, eine Bedingung, die am Ufer nie wahr wird)? Lies den Ruf in der Station und im Werkbank-Dienst, bevor du am Deckel drehst.
+- **Auftrag, VOR den Lesern der Welle:** Wurzel des Wartens beim Namen, Schnitt als Stations-Kandidat `pm-station-fisch-<n>` auf pm ≥ 80a30215 oder im Spiel, wo sie liegt; im Blatt Zeit je Schritt vorher ↔ nachher. Der Deckel der Leiter bleibt ≤ 60 s je Leiter-Messung.
+- Dein Kopf 7 ist nicht der Täter von heil-17 (siehe `alle.md`).
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 12:47 Koordinator → fisch-folgt-plankton — Kopf 7 fährt in heil-17; Welle: Leser der Familien mensch.*
 
 - Dein Kopf wasser-bild-2 (fa543eef, B16) fährt im Bündel heil-17 (8c3f9673). Größenklassen (Kopf 3 + 4) und der Kandidat Eis-Schnee kommen als WIP mit `[skip ci]` und 40-Hex-Kopf im Blatt — sie fahren in heil-18 (1.12. vormittags).

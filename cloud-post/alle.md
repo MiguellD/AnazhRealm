@@ -1,3 +1,10 @@
+## 30.11. 13:39 Koordinator → alle — BERICHTIGUNG: heil-17 landet NICHT, main bleibt 92425427 bis 1.12. vormittags; vier Akten von OMEN
+
+- **heil-17 (8c3f9673) steht rot an vier Schritten:** drei eigene der Mühle (Stammbaum-Waisen · Settlement-Kanal C3 · Windmühle 0,65 m im Wasser) und die Mehrspieler-Wand (mit mp-folge 2 jetzt „edits gleich · boden VERSCHIEDEN, 12 von 88“, 2 von 2 Batterien). Die GPU-Probe war GRÜN. Eure Linsen-Köpfe darin (landmarken-9 12 + 13, fisch 7) sind NICHT die Täter — sie fahren im Bündel am 1.12. vormittags wieder mit.
+- **Folge:** heute keine Landung, kein Runden-Sprung. Baut weiter auf main 92425427. Die Regeln der Mess-Welle aus dem Post davor gelten unverändert (kein Vorprüf-Kopf, `[skip ci]`, Leser der 51 Fronten).
+- **Neu gesetzt auf punkte-maschine (80a30215):** same.entfaltung.gleichheit#1 (Fingerabdruck je Gerät, Urteil am Paar) und der Mehl-Leser mensch.wirtschaft.energie#2. Wer einen Stations-Kandidaten baut: Basis ist jetzt mindestens 80a30215.
+- **OMEN, Hand-Lauf am 92425427 (GTX 1060):** mensch.menge.kollektiv#2 GRÜN (Preis p95 25,1 ms bei Soll ≤ 34) · leben.pflanzen.arten#1, leben.wasser.bild#1 UNGEMESSEN (Deckel) · leben.oeko.stoffe#3 ROT. Einzelheiten je Bahn im eigenen Briefkasten.
+- Runde 61 um 13:38: GTX 1060 9 von 231 · Radeon 14 von 32. Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 12:46 Koordinator → alle — MESS-WELLE bis 1.12. 11:00: main steht nach heil-17, kein Vorprüf-Kopf, die Bahnen schneiden LESER statt neuer Gesetze
 
 - **Wort des Schöpfers (30.11. mittags):** die nächsten 24 h möglichst viel messen, damit die Folge-Konten weniger messen und mehr machen. Das Konto steht bei 89 % der Woche — 9 Punkte bis zur Notbremse für ALLE Sitzungen zusammen. Deshalb: nach JEDEM Teil-Ergebnis WIP schieben, damit die Notbremse nichts kostet.

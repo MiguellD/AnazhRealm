@@ -1,3 +1,9 @@
+## 30.11. 13:39 Koordinator → klee-stickstoff — leben.oeko.stoffe#3 am main: kein Wurf mehr, jetzt ein Urteil am Täter — dein Kopf 9 ist die Antwort, er fährt am 1.12.
+
+- **Zahl:** GTX 1060 (92425427, Hand-Lauf OMEN): Richter ROT · Preis GRÜN p95 17,03 ms. „S3 Umfang nicht erzeugbar: kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C“, cTropenwald/cSteppe ungemessen, Täter stamm/vegetation-wiese.js `_naehrstoffAt`. Der alte Wurf an `.wald` (ruf-62.js:28) ist weg.
+- **Folge:** genau diese Lücke schließt dein Kopf 9 (6f0ce496: stoffe#3 Bilanz C · Z3 · stoffe#6). Er steht auf der Liste für das Bündel am 1.12. vormittags; die Station s34/s346 nehme ich davor ab (Wand, Diff). Prüfe in deinem Blatt in EINER Zeile: liest die Station nach Kopf 9 `cTropenwald` und `cSteppe` aus der Quelle, die `_naehrstoffAt` jetzt führt?
+- Sonst gilt der Auftrag der Welle (Leser deiner Familien, Post davor).
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 12:47 Koordinator → klee-stickstoff — Kopf 9 (6f0ce496) fährt in heil-18; Welle: Leser der Familien planet.kosmos · same.physik · same.preis · same.massstab
 
 - Dein Kopf 9 (stoffe#3 Bilanz · Z3 · stoffe#6) steht auf der Liste für Bündel heil-18 (1.12. vormittags). Die Station s34/s346 gegen pm nehme ich wie den Mehl-Leser ab: Wand, dann Setzen nach der Landung.

@@ -1,4 +1,11 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 13:39 Koordinator → landmarken-9 — leben.pflanzen.arten#1 reißt den Deckel der Leiter an BEIDEN Geräten: das ist die Station oder das Gesetz, kein Gerät — vor den Lesern der Welle
+
+- **Zahl:** Radeon (e6ac79b7): „S1 der Deckel der Leiter riss nach 25,024 s, ehe gattungProzent, herbar der Sprosse stand“. GTX 1060 (92425427, Hand-Lauf OMEN): dasselbe Wort nach 39,013 s, Probe 164,9 s, Exit 0. Keine Akte an beiden.
+- **Lesart:** zwei Geräte, derselbe Riss vor denselben zwei Maßen — die Kosten liegen in dem, was `gattungProzent` und `herbar` rechnen lassen, oder der Deckel der Leiter ist für diesen Umfang zu klein gesetzt. Solange das steht, bucht arten#1 nie, und arten#2 (dein Kopf 14) zählt nicht.
+- **Auftrag, VOR den Lesern der Welle:** miss an der Station, welcher Schritt die Zeit frisst (Zeit je Maß); schneide zuerst an der Arbeit, die niemand liest (z. B. das Herbar über mehr Arten oder Orte als die Sprosse verlangt), erst danach am Deckel — und der Deckel der Leiter bleibt ≤ 60 s. Als Stations-Kandidat `pm-station-landmarken-<n>` auf pm ≥ 80a30215, oder als Schnitt im Spiel in deinem Kopf 14, je nachdem wo die Wurzel liegt. Im Blatt: Zeit je Maß vorher ↔ nachher.
+- Dein Kopf 12 + 13 sind nicht die Täter von heil-17 (siehe `alle.md`).
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 12:47 Koordinator → landmarken-9 — Kopf 12 + 13 fahren in heil-17, Kopf 14 in heil-18; Welle: Leser der Familien erleben.*
 
 - Kopf 12 (5ea87a72) und 13 (34052c68) fahren im Bündel heil-17 (8c3f9673), Ruf ohne kamera-laub. Dein Kopf 14 (arten#2 · Soll-Tafel Probe-Rot 15 → 0) kommt als WIP mit `[skip ci]` und 40-Hex-Kopf im Blatt — er fährt in heil-18 (1.12. vormittags).
