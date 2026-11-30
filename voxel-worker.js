@@ -1579,6 +1579,9 @@ function planetOrtAuftrag(msg) {
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die
         // Produktion (g Trockenmasse je m² und Jahr) und ihre Verweilzeit — der Satz der Reise nennt ihn
         kohlenstoff: Object.assign({}, o.kohlenstoff),
+        // DIE CO₂-SÄGE der Halbkugel des Orts (karte2.leben.oeko.stoffe#4, planet-core `co2Saege`): ppm von Spitze zu Spitze im Jahr —
+        // der Satz der Reise nennt sie
+        co2: Object.assign({}, o.co2),
         // das Biom des Orts (planet-core `planetBiom`: Köppen mit Namen, Hauptklasse, Whittaker) — die Station liest daran Tropenwald (Af) und Steppe (BS)
         biom: Object.assign({ koeppenName: P.KOEPPEN[o.biom.koeppen] }, o.biom),
         // DAS PLANKTON DES MEERS AM ORT (karte2.leben.wasser.netz#2, rhythmen#2): das EINE Gesetz (gelaende-core `planktonJahr`,

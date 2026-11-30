@@ -1199,7 +1199,9 @@ Richtung `planetRichtung`/`planetBreiteLaenge`, die Hülle `planetHuelle`, das M
 `planetVulkane`, die Karte `planetKarte`/`planetKarteAusschnitt` mit ihren Schichten `SCHICHT` und Bild-Arten `BILD_ART`; das
 Klima `KLIMA` (`planetKlimaGlobal`, `planetKlima`, `planetKlimaR`) mit den Klassen `KOEPPEN` und dem Biom `planetBiom` nach
 `WHITTAKER`; die EINE Verdunstung `planetPet` (Wuchs und Wasser lesen sie); der Kohlenstoff der Pflanzen `pflanzenKohlenstoff`
-(`KOHLENSTOFF_GESETZ`: Miami-Modell × Verweilzeit aus dem Klima und dem Wald des Orts, t C je Hektar; `planetOrt` trägt ihn); das Wasser auf EINEM Gitter je Scheibe
+(`KOHLENSTOFF_GESETZ`: Miami-Modell × Verweilzeit aus dem Klima und dem Wald des Orts, t C je Hektar; `planetOrt` trägt ihn); die CO₂-Säge `co2Saege`
+(`CO2_SAEGE_GESETZ`: dasselbe Miami-Modell am Sommer und Winter je Land-Ort, das Flächen-Mittel je Halbkugel, ppm von Spitze zu Spitze, EINE
+Rechnung je Plan und Zeit; `planetOrt` trägt die Säge seiner Halbkugel als `co2.saegePpm`); das Wasser auf EINEM Gitter je Scheibe
 `planetWasserGitter` (`PLANET_WASSER_N` Zellen, fest, nie die Weltgröße: Einzugsgebiet, Seen, Überlauf gegen die PET) und an der
 Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
 `ortGesetz`; JEDE Saat des Spiels trägt ihn: die Suche steigt eine Treppe 512 · 2 048 · 8 192 · 32 768 Proben, je nur wenn die Stufe

@@ -1629,11 +1629,23 @@ function kohlenstoffZeile(Q, og) {
     const k = Q.KOEPPEN[o.biom.koeppen];
     if (k === 'Af') je.Af.push(c); else if (k === 'BSh' || k === 'BSk') je.BS.push(c);
   }
-  const med = (L) => (L.length ? L.slice().sort((a, b) => a - b)[L.length >> 1] : NaN), f = (v) => (Number.isFinite(v) ? v.toFixed(1) : '—');
+  const med = (L) => (L.length ? rang(L.slice().sort((a, b) => a - b), 0.5) : NaN), f = (v) => (Number.isFinite(v) ? v.toFixed(1) : '—');
   if (ohne) return { ok: false, wert: 'planetOrt trägt keinen Kohlenstoff an ' + ohne + ' Land-Orten (Kern ' + Q.VERSION + ') — Täter: planet-core.js planetOrt · pflanzenKohlenstoff' };
   const t = med(je.Af), g = med(je.BS), im = (v, [a, z]) => v >= a && v <= z;
   return { ok: im(t, KOHLE_BAND.Af) && im(g, KOHLE_BAND.BS),
     wert: 'Pflanzen-C Median: Tropenwald (Af) ' + f(t) + ' t C/ha (' + je.Af.length + ' Orte) · Steppe (BS) ' + f(g) + ' (' + je.BS.length + ') — planet-core.js pflanzenKohlenstoff' };
+}
+// DIE CO₂-SÄGE (Karte 2 leben.oeko.stoffe#4): planetOrt trägt die Säge der Luft seiner Halbkugel (planet-core `co2Saege`, das Land
+// atmet im Jahr); gelesen an der Heimat-Saat bei ±20° (die Breite von Mauna Loa 19,5° N und Samoa 14° S) über planetOrt — die Säge im
+// Norden über der im Süden (die Heimat trägt im Norden das jahreszeitliche Land), beide im Band der Stationen der NOAA GML (Südpol ~1,
+// Barrow ~16 ppm von Spitze zu Spitze; Keeling 1960, Tellus 12). Leser im Spiel: der Satz der Reise (Feld `saege`).
+const SAEGE_BAND = Object.freeze([0.5, 16]);
+function co2Zeile(Q, og) {
+  const plan = planQ(Q, 'anazh-realm-seed'), S = Q.planetScheibe(plan, 0), RAD = Math.PI / 180, f = (v) => (Number.isFinite(v) ? v.toFixed(2) : String(v));
+  const am = (b) => { const o = Q.planetOrt(S, b * RAD, 10 * RAD, og, undefined, plan); return o.co2 ? o.co2.saegePpm : NaN; };
+  const n = am(20), s = am(-20), im = (v) => v >= SAEGE_BAND[0] && v <= SAEGE_BAND[1];
+  if (!Number.isFinite(n) || !Number.isFinite(s)) return { ok: false, wert: 'planetOrt trägt keine CO₂-Säge (Nord ' + f(n) + ' · Süd ' + f(s) + ', Kern ' + Q.VERSION + ') — Täter: planet-core.js planetOrt · co2Saege' };
+  return { ok: n - s > 0 && im(n) && im(s), wert: 'CO₂-Säge Nord ' + f(n) + ' ppm · Süd ' + f(s) + ' ppm (Nord − Süd ' + f(n - s) + ') — planet-core.js co2Saege' };
 }
 function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--anker --selftest`: beide Täter fallen beim Namen
   const og = ortGesetz(), U = [], zeile = (name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle });
@@ -1642,6 +1654,7 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const H = hadleyZeile(P); zeile('klima.hadley', H.ok, H.wert, '45°/23,44° in ×' + HADLEY_BAND[0].toFixed(4) + '…×' + HADLEY_BAND[1] + ' (Guendelman & Kaspi 2019 · Lindzen & Hou 1988), nie schmaler, nie mehr Zellen, Erde bit-gleich');
     const AE = ankerEis(P, og); zeile('anker.eis', AE.ok, AE.wert, '0 unter dem Eis, der Anker des Spiels bit-gleich (B5, die Stufe der Eis-Zeit)');
     const KC = kohlenstoffZeile(P, og); zeile('ort.kohlenstoff', KC.ok, KC.wert, 'Median Tropenwald Af [90, 250] · Steppe BS [5,4; 12,5] t C/ha (IPCC 2000 120 · 7,2 − 25 % … Karte ~200 · ~10 + 25 %)');
+    const C2 = co2Zeile(P, og); zeile('ort.co2', C2.ok, C2.wert, 'Nord − Süd > 0 · beide in [0,5; 16] ppm (NOAA GML Südpol ~1 … Barrow ~16; Keeling 1960)');
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
     return U; }
   // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
@@ -1673,6 +1686,15 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('ort.kohlenstoff feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const KC = kohlenstoffZeile(QM, og); zeile('ort.kohlenstoff feuert', !KC.ok, 'gepflanzt: ' + was + (KC.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + KC.wert);
+  }
+  // die Täter der Säge: das Land atmet nicht im Jahr (der Fluss 0), die Halbkugeln vertauscht (Süd liest den Norden)
+  for (const [re, ersatz, marke, was] of [
+    [/fx\[h\] \+= w \* npp \* \(tS - tW\) \/ \(tS \+ tW\);/, 'fx[h] += 0;', 'saege-atem', 'das Land atmet nicht im Jahr (der Fluss 0)'],
+    [/o\.co2 = \{ saegePpm: sued \? C2\.suedPpm : C2\.nordPpm \};/, 'o.co2 = { saegePpm: sued ? C2.nordPpm : C2.suedPpm };', 'saege-halbkugel', 'die Halbkugeln vertauscht'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('ort.co2 feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const C2 = co2Zeile(QM, og); zeile('ort.co2 feuert', !C2.ok, 'gepflanzt: ' + was + (C2.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + C2.wert);
   }
   // die Täter der Hadley-Kante: die Krümmung des Jahresmittels (der Kern vor dem Schnitt), die Zelle ohne Sonnwende, die Erde ohne Eichung
   for (const [re, ersatz, marke, was] of [

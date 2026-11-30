@@ -4650,7 +4650,19 @@ class AnazhRealm_siedlung_bewohner {
         if (o.platz && o.weg) return true; // er tritt schon beiseite
         const K = 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01;
         const g = { x: o.leib.position.x, z: o.leib.position.z };
-        const bein = Array.isArray(p) ? p : [p, q];
+        const rMax = Math.max(1.81, kF + 0.61);
+        // DER SPIELER HÄLT SEINEN KURS (Olivier et al. 2012, Gait & Posture 36: die kleinste vorhergesagte Distanz — so nah kommen
+        // sich zwei, wenn jeder Tempo und Richtung hält; unter ~1 m passt der Gehende seinen Weg an): sein Bein ist der Strahl über
+        // `voraus` hinaus, bis jenseits jedes Punkts der Ringe — nie die Strecke, die `ausweichS` voraus endet. Bis hier lag der
+        // Punkt hinter ihrem Ende „frei“ und mitten auf seinem Kurs: der Zeuge kind #16036 (Furcht 1, sein Abstand 1,835 m) trat
+        // auf einen Punkt 0,87 m neben der Bahn, der Spieler kam ihm auf 0,903 m nah — näher als ohne Erinnerung (1,447 m;
+        // Kreatur-Linse begegnung allein am main 0cff336f, in ihrem Teil 3 der CI je nach dem Stand davor 1,734 · 1,743 m)
+        let bein = Array.isArray(p) ? p : [p, q];
+        if (fuer && fuer.spieler && !Array.isArray(p)) {
+            const [lx, lz] = [q.x - p.x, q.z - p.z];
+            const [L, R] = [Math.hypot(lx, lz), Math.hypot(g.x - p.x, g.z - p.z) + rMax + kF + 0.1];
+            if (L > 1e-6 && R > L) bein = [p, { x: p.x + (lx * R) / L, z: p.z + (lz * R) / L }];
+        }
         const dr = fuer && fuer.spieler ? 0.3 : 0.6; // dem Spieler auf 0,3 m genau: sein Abstand trägt die Erinnerung
         // BEISEITE HEISST: NIE IN DEN STAND EINES ANDEREN (steckenbleiber): die Stände um ihn — von jedem anderen seiner
         // Siedlung das Ziel (`ziel`: wo er steht oder wohin er geht) und das Ende seines Wegs (der Punkt, auf den er selbst
@@ -4659,36 +4671,57 @@ class AnazhRealm_siedlung_bewohner {
         // #91693 trat um 19,81 Uhr von 663,9/428,2 auf 662,7/428,2, den Stand von werkstatt #946741, beide gingen auf denselben
         // Punkt, keiner kam an; um 18,44 Uhr lag der Punkt von kaufhaus #936614 0,69 m neben dem Stand von rathaus #619833
         // (Kreatur-Linse bewohner, Stadt am main 54b89949: je 1 Steckenbleiber).
-        const rMax = Math.max(1.81, kF + 0.61);
         // die Liste lebt nur in diesem Ruf: ein Feld am Spiel hielte Ziel und Weg-Ende einer Siedlung über ihren Abschied
         // (Band-Wand H10 `_bewohnerFort`: die ferne Siedlung hielt 1 Kopf über `_bewohnerPlatzStaende`)
         const staende = [];
         for (const w of S.liste)
             for (const z of w === o ? [] : [w.ziel, w.weg && w.weg[w.weg.length - 1]])
                 if (z && (z.x - g.x) ** 2 + (z.z - g.z) ** 2 < (rMax + K) ** 2) staende.push(z);
+        // der Abstand² eines Punkts zum Bein (dem Wagen: zum nächsten Stück seiner Bahn)
+        const ab2 = (P) => {
+            const pkt = { minX: P.x, maxX: P.x, minZ: P.z, maxZ: P.z };
+            let m = Infinity;
+            for (let k = 1; k < bein.length; k++)
+                m = Math.min(m, this._streckeBoxAbstand2(pkt, bein[k - 1].x, bein[k - 1].z, bein[k].x, bein[k].z));
+            return m;
+        };
+        // WO DER ORT DEN GANZEN RAUM NICHT TRÄGT (dem Spieler): der freie Punkt mit dem weitesten Raum zu seinem Kurs, wenn er
+        // ihn um mehr als 0,1 m weitet — wer zwischen Fahrbahn und Hauswand steht, tritt an die Wand, so weit sie es lässt.
+        // Mit dem Strahl allein blieb er stehen, wo kein Punkt den ganzen Abstand trug: am Weich-Ort des Zeugen kind #16036
+        // (Fahrbahn +z ab 2,1 m, eine Wand −z) kam der Spieler ihm auf 0,007 m nah, 45 Takte Berührung — jetzt 1,849 m (sein
+        // Abstand 1,835 m), ohne Erinnerung 1,457 m
+        const [kF2, c0] = [(kF + 0.1) ** 2, fuer && fuer.spieler ? Math.sqrt(ab2(g)) + 0.1 : Infinity];
+        let [best, bc2, br] = [null, c0 * c0, 0];
         for (let r = dr; r <= rMax; r += dr)
             for (let i = 0; i < 12; i++) {
                 const P = { x: g.x + Math.cos((i * Math.PI) / 6) * r, z: g.z + Math.sin((i * Math.PI) / 6) * r };
-                const pkt = { minX: P.x, maxX: P.x, minZ: P.z, maxZ: P.z };
-                if (bein.some((c, k) => k && this._streckeBoxAbstand2(pkt, bein[k - 1].x, bein[k - 1].z, c.x, c.z) < (kF + 0.1) ** 2)) continue; // prettier-ignore
+                const c2 = ab2(P);
+                if (c2 < kF2 && !(c2 > bc2)) continue;
                 if (S.verkehr && this._verkehrAufSpur(S, P.x, P.z, 0)) continue; // beiseite heißt: aus der Fahrbahn, nie in sie
                 if (this._bewohnerNaechster(S, o, P.x, P.z) < K) continue;
                 if (staende.some((z) => (z.x - P.x) ** 2 + (z.z - P.z) ** 2 < K * K)) continue;
                 if (this._bewohnerWand(P, P, true) || this._bewohnerWand(g, P)) continue;
-                Object.assign(o, {
-                    weg: [P],
-                    linie: g,
-                    wi: 0,
-                    wegRestAb: new Float64Array(1),
-                    wegRest: r,
-                    da: false,
-                    stand: null,
-                });
-                o.platz = fuer;
-                this._bewohnerWecken(S, o);
-                return true;
+                if (c2 < kF2) {
+                    [best, bc2, br] = [P, c2, r];
+                    continue;
+                }
+                [best, br] = [P, r];
+                r = rMax + 1;
+                break;
             }
-        return false;
+        if (!best) return false;
+        Object.assign(o, {
+            weg: [best],
+            linie: g,
+            wi: 0,
+            wegRestAb: new Float64Array(1),
+            wegRest: br,
+            da: false,
+            stand: null,
+        });
+        o.platz = fuer;
+        this._bewohnerWecken(S, o);
+        return true;
     }
 
     // DER HOF-GANG TRÄGT EINEN ZUR ZEIT (tages-gesetz 2; der Hof `orte.ein`, `_bewohnerWeg`): die Achse vom Punkt vor der Tür bis

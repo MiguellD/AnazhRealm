@@ -2739,6 +2739,42 @@
     // g/m² → t/ha ist ÷ 100
     return { nppG, verweilJahre: verweil, pflanzeTHa: (nppG / 100) * verweil * B.cAnteil };
   }
+  // DIE CO₂-SÄGE (Karte 2 leben.oeko.stoffe#4, additiv): das Land atmet im Jahr — im Sommer der Halbkugel bindet es mehr, als es im
+  // Winter bindet; die Luft der Halbkugel trägt den Unterschied als Säge (Keeling 1960, Tellus 12; Mauna Loa). Je Land-Ort dasselbe
+  // Miami-Modell wie der Kohlenstoff (`KOHLENSTOFF_GESETZ.npp`), gelesen am Sommer und am Winter des Orts (`planetKlima` tSommerC /
+  // tWinterC, die Höhe nach KLIMA.lapse wie `ortRoh`): das Wasser begrenzt die Produktion des JAHRES (NPP am Jahresmittel), die Wärme
+  // verteilt sie über das Jahr — die Amplitude des Netto-Flusses ist A = NPP · (n_S − n_W) / (n_S + n_W), n das Wärme-Glied am Sommer
+  // und am Winter (die Atmung folgt dem Jahresmittel: über das Jahr bindet das Land netto nichts). Ein Fluss A·sin(2πt) hebt die Luft
+  // von Spitze zu Spitze um A/π Jahr; × `cAnteil` in g C/m². Die Halbkugel mischt ihre Luft in Wochen (Zonal-Wind), über den Äquator
+  // in rund einem Jahr: je Halbkugel das Flächen-Mittel über ihr Gitter (`gitterRad`, die Fläche cos φ, Meer bindet 0), geteilt durch
+  // die Säule `saeuleGCm2` (g C je m² und ppm: 2,124 Pg C je ppm, Ballantyne 2012 · Prather 2012, auf 5,10·10¹⁴ m²). EINE Rechnung je
+  // Plan und Zeit (`memoVon`), der Ort liest die Säge seiner Halbkugel. Offen: die Atmung im Jahres-Gang (Q10), der Wasser-Takt der
+  // Savanne, der Austausch über den Äquator (die Gegen-Phase der anderen Halbkugel), der Gang mit der Breite in der Halbkugel.
+  const CO2_SAEGE_GESETZ = Object.freeze({ gitterRad: PI / 36, fussKm: 200, saeuleGCm2: 2.124e15 / 5.10e14 });
+  const _co2P = {}, _co2K = {}, _co2r = new Float64Array(3);
+  function co2Saege(S) {
+    const M = memoVon(S.plan); if (!M.co2Saege) M.co2Saege = new Map();
+    if (M.co2Saege.has(S.zeitMa)) return M.co2Saege.get(S.zeitMa);
+    const B = CO2_SAEGE_GESETZ, C = KOHLENSTOFF_GESETZ, n = C.npp, g = B.gitterRad, fl = [0, 0], fx = [0, 0];
+    const nT = (t) => n.max / (1 + Math.exp(n.a - n.b * t));
+    for (let b = -HALBPI + 0.5 * g; b < HALBPI; b += g) {
+      const w = kcos(b), h = b < 0 ? 1 : 0;
+      for (let l = -PI + 0.5 * g; l < PI; l += g) {
+        fl[h] += w;
+        planetRichtung(b, l, _co2r);
+        const hKm = planetPunktR(S, _co2r[0], _co2r[1], _co2r[2], B.fussKm, _co2P);
+        if (!(hKm > 0)) continue;
+        planetKlimaR(S, _co2r[0], _co2r[1], _co2r[2], -1, _co2K, _co2P);
+        const hk = _co2P.hoeheKm > 0 ? _co2P.hoeheKm : 0, dt = KLIMA.lapse * hk;
+        const npp = Math.min(nT(_co2K.tJahrC + dt), n.max * (1 - Math.exp(-n.c * Math.max(0, _co2K.niederschlagMm))));
+        const tS = nT(_co2K.tSommerC + dt), tW = nT(_co2K.tWinterC + dt);
+        fx[h] += w * npp * (tS - tW) / (tS + tW);
+      }
+    }
+    const ppm = (i) => Math.abs((fx[i] / fl[i]) * C.cAnteil / PI) / B.saeuleGCm2;
+    const r = Object.freeze({ nordPpm: ppm(0), suedPpm: ppm(1) });
+    M.co2Saege.set(S.zeitMa, r); return r;
+  }
   function biomFarbe(tJ, tS, P, out) {
     pflanzenDeckung(tJ, P, _pd);
     const warm = glatt(0, 24, tJ);
@@ -3185,6 +3221,8 @@
     pflanzenDeckung(K.tJahrC, K.niederschlagMm, _pd); o.wuchs = { decke: _pd.decke, wald: _pd.wald };
     // der Kohlenstoff der Pflanzen aus demselben Klima und demselben Wald (stoffe#3, `pflanzenKohlenstoff`)
     o.kohlenstoff = pflanzenKohlenstoff(K.tJahrC, K.niederschlagMm, _pd.wald);
+    // die Säge der Luft seiner Halbkugel (stoffe#4, `co2Saege`: EINE Rechnung je Plan und Zeit)
+    const C2 = co2Saege(S); o.co2 = { saegePpm: sued ? C2.suedPpm : C2.nordPpm };
     // DIE FRAGE BINDET DIE KOSTEN (Karte 2 planet.kopplung.gegenwart#2): hier standen Leit-Stützen 9×9 über 64 km — 81 von 83
     // planetPunktR je Ort (96 % der Punkt-Zeit), gelesen von keinem Leser (der Faden gibt delta.leit nie zurück, gelaende-core liest
     // sie nie). Sie fallen ganz; wer die Höhe neben dem Ort braucht, fragt planetPunktR an planetFlaeche selbst.
@@ -3274,7 +3312,7 @@
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
     planetPlan, planetScheibe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
-    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenKohlenstoff,
+    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenKohlenstoff, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

@@ -8458,7 +8458,9 @@
         var d = function (v) {
             return Math.max(0, Math.min(B.decke, v));
         };
-        return { N: d(Nstand + puls), P: d(Pstand + puls), kleeN: kleeN, erleN: erleN, Nstand: d(Nstand), Pstand: d(Pstand) };
+        var Nd = d(Nstand);
+        var Pd = d(Pstand);
+        return { N: d(Nstand + puls), P: d(Pstand + puls), kleeN: kleeN, erleN: erleN, Nstand: Nd, Pstand: Pd };
     }
     const STREU_WURF = 9;
     function streuFelder(B, L) {

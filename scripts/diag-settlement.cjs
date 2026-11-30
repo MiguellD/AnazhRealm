@@ -25,7 +25,7 @@ const {
     fehlerStapel,
     taeterFaelle,
 } = require("./lib/welt-boot.cjs");
-const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND } = require("./lib/stadt-proben.cjs"); // prettier-ignore
+const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
 const { raumFunktion, raumUrteil, raumSelbsttest } = require("./lib/raum-proben.cjs");
 const { losProben, huelleProben, wurfProben, brandwandProben, kernMutante, kernAusText } = require("./lib/los-proben.cjs");
@@ -2328,6 +2328,7 @@ hauptLauf(async () => {
         check("Selbst-Test C2", !dorfZugAmOrt({ still: 1 }) && dorfZugAmOrt({ ohne: 1, still: 1 }));
         errs.push(...breiteSelbsttest(taeterFaelle, breiteRollen)); // die Breite der Stadt: der grüne Gang und seine Täter
         errs.push(...standSelbsttest(taeterFaelle)); // der Stand der Stadt: die Kachel mit Plan, an deren Losen nichts steht
+        errs.push(...planSelbsttest(taeterFaelle)); // der Plan im Faden: die Kachel über dem Budget beim Namen dessen, was sie trägt
         huelleProben(FC, check, { kernText: kernText(), golden: loseGolden, taeter: true }); // die Hülle vor dem Schnitt fällt beim Namen
         wurfProben(check, { kernText: kernText(), taeter: true }); // der EINE Strom der Lose (vor Welle SAMEN) fällt beim Los
         brandwandProben(FC, check, { kernText: kernText(), taeter: true }); // die Brandwand an dims (vor los-huelle-2) fällt beim Namen
@@ -2387,11 +2388,24 @@ hauptLauf(async () => {
     // zählt, was steht und im Bild ist (lib/stadt-proben.cjs) =====
     // `--stadt [--wort "dorf 7 10000"] [--sek 60]` allein: DER STAND DER STADT — die Union ihrer Kacheln, Bau oder Hülle ihres Plans
     // (lib/stadt-proben.cjs `stadtStand`, die Zeile `STAND {…}`)
+    // `--plan` (auch vor `--stadt`): DER PLAN IM FADEN — die Kacheln der Großstadt in Node, s je Plan und der Mass-Bau darin
+    // (lib/stadt-proben.cjs `planKosten`, die Zeile `PLAN {…}`)
+    if (process.argv.includes("--plan") || process.argv.includes("--stadt")) {
+        const m = planKosten(FC);
+        const v = planUrteil(m);
+        check(`PLAN (grossstadt-ferne) die Kachel der Großstadt „dorf ${PLAN.samen} ${PLAN.nH}“ plant im Faden in ≤ ${PLAN.sollS} s: ${m.medianS} s je Plan (Median über ${m.kacheln}, max ${m.maxS} s), davon massBauExport ${m.massMedianS} s`, !v.length, v.join(" · ")); // prettier-ignore
+        console.log(`PLAN ${JSON.stringify(m)}`);
+        if (!process.argv.includes("--stadt")) process.exit(errs.length ? 1 : 0);
+    }
     if (process.argv.includes("--stadt")) {
         const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
-        const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)) };
+        const xz = (n) => (process.argv.includes(n) ? arg(n).split(",").map(Number) : null);
+        const o = { ...STAND, wort: arg("--wort", STAND.wort), sek: Number(arg("--sek", STAND.sek)), anker: xz("--anker"), spieler: xz("--spieler"), zeit: process.argv.includes("--zeit") }; // prettier-ignore
         const server = statikServer();
-        const { browser, page } = await nullWelt(server, { port: Number(process.env.SETTLEMENT_PORT || 4436), frist: 900000 }); // prettier-ignore
+        // `--kerne N`: die Seite meldet N Kerne (die Werk-Fäden folgen ihnen, `_foundryFaedenZahl`) — die Frage 2 ↔ 3 ↔ 4 Fäden am Gerät
+        const kerne = Number(arg("--kerne", 0));
+        const vor = kerne ? `Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { configurable: true, get: () => ${kerne} });` : undefined; // prettier-ignore
+        const { browser, page } = await nullWelt(server, { port: Number(process.env.SETTLEMENT_PORT || 4436), frist: 900000, vor }); // prettier-ignore
         const m = await page.evaluate(stadtStand, o);
         await browser.close();
         server.close();
