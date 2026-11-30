@@ -1,0 +1,82 @@
+{
+ "sha": "bbb97563d3b4da78980f60877f897a22cdba51d1",
+ "geraet": "gtx",
+ "zeit": "2026-11-28T04:37:24.275Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.leben.tiere.masse#1": {
+   "gruen": false,
+   "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.1 m: 43 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (149 px) · 46.3 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (287 px) · 50 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (310 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.25,
+   "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 4 s) · Bild-Serie „Herde am Hang“ ROT am Hang 21.2° -550.6/-889.6, Flucht bei 11.1 m: 43 m 5/5 fliehen, 5 sichtbar, 2 Fleck(en) (149 px) · 46.3 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (287 px) · 50 m 5/5 fliehen, 5 sichtbar, 1 Fleck(en) (310 px) · Glieder im Pulk je Schuss 5/5/5 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "ka0ebb9227f64",
+   "konsumN": 34,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k0ac82d40df13",
+   "s": 74.1,
+   "fremd": {
+    "s": 75.8,
+    "takte": 35,
+    "fremdS": 17.94,
+    "kerne": 0.237,
+    "fensterKerne": 0.429,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      5.28
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.91
+     ],
+     [
+      "Explorer.EXE",
+      1.69
+     ]
+    ],
+    "dienerS": 17.47,
+    "diener": [
+     [
+      "System",
+      7.78
+     ],
+     [
+      "dwm.exe",
+      5.72
+     ]
+    ],
+    "geraetS": 26.83,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      19.92
+     ],
+     [
+      "svchost.exe",
+      5.86
+     ],
+     [
+      "SearchIndexer.exe",
+      0.42
+     ]
+    ],
+    "eigenS": 181.08,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T04:37:24.275Z",
+   "abdruck": "5f316e994d1d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "ka0ebb9227f64": "tVVNj5swEP0vObZlzWcwlnpwQqpN25Wyxx7HZgxsCEQ2LFWq/vcKErIBslJVqXNKpDczb97MM78WR5B7SPHhxVTlgi0+LD4tDLyiZVC/on54MQu2iKTjosf4OQjnfN3BpM6PtSFJDqm11wh1o60CBZYPsk9LxFKoiJH/Ee2mo/LMh4j5mm9W/D1aNezrCyuFUQA2W6Wct/zz55uMIhcERAnZAa1G15gXQ8oS7ECwrmm6I0SRE4nba2u+uVOmEJhUVg0KhyI2egFFNgU2JgWBFjSqb3wBi9B3qLxIR2P+FA+Dp4RQzrcxWZEX0rd/nnUXUCbjCRwngmXIeLtddwkTfJID1laRl2bo7yRhpOy31bVPsxwNrXUCzArUlySkjuOLgfSq49bJNUlURWPMqBn1ksCljJBoik3R5DKrraOu3s5KRG7oAFu1s7nTY2OpW0YgBFAx1TwDLFPUIw62J9XSYeQnnRbdwwE1WCVkF2hke6ErRmf9OOcyXN4BSyOz6+0B+v/iCKreKT9SJqJeIJeM/22sR/9Wf53XLZZvfkwoFf2qelEHQr5HXepM5qUxee1OKhlX3A3nfQ51NZi8aTqT2cgs14exDMpH1/bY9/lSTAYJamtfmfqK9jD0bXEWbRufLbWjq2nm23DD1QIAvbEIoYQ/zq7HVKpuQaOVHpvBJj4GYcA4387ANRwOV1oeBe/uLlM+c6OpO8vf0nMjFQQ+I+Tj+emYi3F+IKwT5gVeHSxDL2Lr2J+CXzUcLBCpzpUark0Esn/eZ7ZtsagtUVXDk+t6ti2DTqry9hB2/Yq3N5PF6bP/9IWnm/HA3/ijms/cd6l0fX0zQXi+z1Qb0zuGaXNdWy3IbICHnkD07jn+hLrAFEdyKscBN2GklTds/eHHx9GBn+YVc+yELk1jBqUl+CJgd1bTot4LKPfXhwkSL2BfO4M+8d1YmHXa2aS30yR6c5v9Y1f4iJIcdaXy7rtAMmhMBkU9+uKfIQ0q0WBWYndPdV6VWL6hfv8B",
+  "k0ac82d40df13": "lZXBcpswEIbfxcemZMFAEJrJQTaZxu24TfsGK1gBNgaPBKHjTt+9g22wgVy6Jx/+1f58+0v+szhivMeUHnemKhd88WnxeWHwnSxD+p30484s+CKMnSW5XFwKhBBfOlms82NtoMgloCwxO5DV6Jry4jE+t6kntH3JoX0R6RuAghNErRhqLZ6fp8cUkpLKqlFRf4hNrs+IT4WNSVGShY06D76KZeA5LOZwLhaJbQTXSgGYEJsIVrCDyWESy2Ts3HFCfAq4aDdCiJ9Tl0mOVFtFXpp+rpMEobJ5Pwza7axHY2udkLKC9LWJmON4sje76pB0mCaNqmiMGQ1jbuIvGQcIp9qUTB5ntXXUlaSyZxIuAwf5qp3RTo+Npe4doZTI5JR1hlSmpEcebDdWTw6H32x66B4PpNEqMbtKQ9sNlvLGBgBe516Ks/HziN6457Ilc0aN3VIvgBMxqrd+yZdSQ8ziQZLO42biLNeHMS7l0dJ2pwxMhglpa1+ZelC6FHi2vNyKTQQXH2w17bx9WL8/RGR3YQEG4nXG0VSqblGTlR6bPjAe+YHPRTpLl6nxcBhsuQznH1B3Ib+3sQyV73sc4OGKdIbnciWsE+UFDZmNAzfk68ibit81HiyUqc6V6jcv/ViFHwW1paK2ZFXVvRfXtmOfgwvl/bK/t2ItxPbuyYiKX15dfH14Ga//m/j60YRK18PLgNL1PK7aiAEwNVXnurZajLNeHriSaAbxRLqglEYYlePgMuHQ3pImIq//8TAK72m25VNOHeDSNKYnHKMn/Us6rinejJPbkt5LLPfDVcTE9bkQUSq24u2Oyg8hdkfViv+odN0NOlIMR12pvHsZIcPGZFjUt7+Iv/8A"
+ }
+}
