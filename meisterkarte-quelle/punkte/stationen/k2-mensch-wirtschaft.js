@@ -566,12 +566,30 @@ const STROM7 = async (r, T, arg) => {
     return { arten: Object.keys(tage[7]).length, waren: imStrom.size, hinein, hinaus, tage: h0 != null && h1 != null ? +((h1 - h0) / 24).toFixed(3) : null };
 };
 
+// DIE WAREN DES MARKTS (markt S2 „1 Markt, 10 Waren, Knappheit treibt Preis“; der Leser des Spiels: der Bestand der Stände aus
+// `_bestandAnlegen`, sein Gesetz koerper `BESTAND_GESETZ.herstellung` — je Beruf, der herstellt, EINE Ware, der Stand trägt sie der
+// Reihe nach): die Stände der nächsten Siedlung mit Plan, ihre Waren, die Waren des Gesetzes und jeder Preis, den Kern oder Halter
+// tragen (ein Name mit „preis“ im Kern, ein Feld „preis“ am Bestand eines Stands) — trägt keiner einen, ist das Gesetz der Knappheit
+// nicht gebaut, und die Station sagt es mit der Zahl der Waren
+const MARKT_WAREN = async (r) => {
+    const KC = window.__koerperCore;
+    const pm = r.state.playerMesh.position;
+    const S = [...(r._bewohnerSiedlungen || new Map()).values()]
+        .filter((S) => S && S.plan && Array.isArray(S.liste))
+        .sort((a, b) => Math.hypot(a.ox - pm.x, a.oz - pm.z) - Math.hypot(b.ox - pm.x, b.oz - pm.z))[0];
+    const staende = S ? S.liste.filter((b) => b && b.bestand && b.bestand.art === "stand") : [];
+    const gesetz = KC && KC.BESTAND_GESETZ ? [...new Set(Object.values(KC.BESTAND_GESETZ.herstellung).map((P) => P.ware))].sort() : [];
+    const preis = Object.keys(KC || {}).filter((k) => /preis/i.test(k));
+    if (staende.some((b) => Object.keys(b.bestand).some((k) => /preis/i.test(k)))) preis.push("bestand.preis");
+    return { staende: staende.length, m: S ? Math.round(Math.hypot(S.ox - pm.x, S.oz - pm.z)) : null, waren: [...new Set(staende.map((b) => b.bestand.ware))].sort(), gesetz, preis };
+};
+
 module.exports = (F) => [
     // ───────── DER STOFFSTROM: Erz → Barren → Werkzeug, die Waren über die Zeit ─────────
     F.leiter("mensch.wirtschaft.stoffstrom", {
         sek: 45,
         mutiert: true,
-        pfad: [...STADT_PFAD, "stamm/feld-leben.js", "stamm/dirigent-takt.js"],
+        pfad: [...STADT_PFAD, "stamm/feld-leben.js", "stamm/dirigent-takt.js", "schmiede-core.js"],
         messe: async (H, K) => {
             await K.messort("stadt-voll");
             const ms = () => Math.max(5000, Math.floor((H.rest() - 3) * 1000));
@@ -588,7 +606,6 @@ module.exports = (F) => [
             };
             const arten = () => Object.keys(z().inventar).length;
             H.zeile("Stadt: " + (Z ? Z.bewohner + " Bewohner, " + Z.haeuser + " Häuser, " + Z.schmieden + " Schmieden, Bestände des Spielers " + Object.keys(Z.inventar).length + " Arten" : "kein Zensus (" + zf + ")"));
-            await K.schritt(1, async () => K.leser(1, { n: z().schmieden, fehlt: "keine Kette Erz → Barren → Werkzeug: die Esse wärmt den gehaltenen Stahl, sie schmilzt kein Erz und gibt keinen Barren — keine Halde, kein Barren am Ofen (" + z().schmieden + " Schmieden in der Stadt)", wo: "stamm/feld-leben.js:2499" }));
             await K.schritt(3, async () => K.nicht(3, { n: arten(), fehlt: "10² Waren mit Warenkorb je Geologie (20 Saaten): die Welt trägt " + arten() + " Warenarten, alle im Inventar des Spielers — kein Bewohner, kein Stand, kein Haus hat einen Bestand" }));
             await K.schritt(4, async () => {
                 if (arten() < 1000) return K.nicht(4, { n: arten(), fehlt: "10³ Waren in der Werkstatt: " + arten() + " Warenarten in der Welt, " + z().schmieden + " Schmieden ohne Werkstück" });
@@ -599,6 +616,24 @@ module.exports = (F) => [
             await K.schritt(5, async () => K.nicht(5, { n: arten(), fehlt: "10⁴ Waren mit Kette bis zum Gestein (Gussteil, Chip): " + arten() + " Warenarten, keine Kette" }));
             await K.schritt(6, async () => K.nicht(6, { n: arten(), fehlt: "10⁷ Warenformen über 10 Epochen × 100 Saaten: " + arten() + " Warenarten einer Saat, Jahre der Pläne " + z().jahre.join("/") }));
             await K.schritt(7, async () => K.nicht(7, { n: arten(), fehlt: "10⁹ Waren über Sonnensysteme, ≥ 10³ im Blick: " + arten() + " Warenarten" }));
+            // S1 AM ORT DER KARTE („P · Dorf“), vor den gerafften Tagen: die Metropole stadt-voll trägt keine Schmiede (Bericht
+            // stoffstrom-kette), der Messort dorf trägt Schmiede und Rennofen-Kette. Der Leser des Wirts ist derselbe wie energie#1
+            // (RENNOFEN: `_stoffstromZensus` an der nächsten Kette, die Uhr der Welt gestellt auf jetzt und sieben Tage später) — die
+            // Halde schrumpft, Barren liegen am Ofen, Werkzeug liegt in den Händen der Leute (`_stoffstromHand`). Bis hier stand hier
+            // „keine Kette Erz → Barren → Werkzeug“ wörtlich, ohne dass ein Leser fragte — der Kern trägt sie seit stoffstrom-kette 1
+            await K.schritt(1, async () => {
+                await K.messort("dorf");
+                const o = await ruf("RENNOFEN", { tage: 7 });
+                if (!o.ketten) return K.leser(1, { n: 0, fehlt: "kein Rennofen am Messort dorf: keine Kette (ohne Schmiede oder ohne Fels binnen 420 m trägt der Ort keine)", wo: "stamm/siedlung-bewohner.js:1781" });
+                H.zeile("Kette: " + o.ketten + " am Ort, in " + o.tage + " Tagen Halde " + o.haldeKg.join(" → ") + " kg, Barren am Ofen " + o.barren.join(" → ") + ", Werkzeug in Händen " + o.werkzeug.join(" → ") + ", " + o.erzKg + " kg Erz, " + o.eisenKg + " kg Eisen");
+                const halde = o.haldeKg[1] < o.haldeKg[0] ? 1 : 0;
+                K.zahl(1, {
+                    n: o.ketten,
+                    werte: { halde, barren: o.barren[1], werkzeug: o.werkzeug[1] },
+                    beleg: o.tage + " Tage: Halde " + o.haldeKg.join(" → ") + " kg, Barren " + o.barren.join(" → ") + ", Werkzeug " + o.werkzeug.join(" → ") + ", " + o.reisen + " Ofenreisen",
+                    taeter: !halde ? "die Halde schrumpft nicht (koerper stoffstromFassen)" : !(o.barren[1] >= 1) ? "kein Barren am Ofen (koerper bestandAm der Öfen)" : !(o.werkzeug[1] >= 1) ? "kein Werkzeug in der Hand (Wirt _stoffstromFassen → _stoffstromHand)" : null,
+                });
+            });
             // S2 zuletzt: die sieben gerafften Tage (die Sitzung stellt danach den Grund)
             await K.schritt(2, async () => {
                 const w = await ruf("STROM7");
@@ -607,9 +642,9 @@ module.exports = (F) => [
                 K.zahl(2, { n: w.waren, werte: { bilanz: (w.hinein - w.hinaus) / Math.max(1, w.hinein + w.hinaus) }, beleg: w.tage + " Tage, hinein " + w.hinein + ", hinaus " + w.hinaus, taeter: null });
             });
         },
-        seite: { STADT, STROM7 },
+        seite: { STADT, STROM7, RENNOFEN },
         sprossen: {
-            1: { umfang: { soll: 1, wort: "Kette Erz → Barren → Werkzeug" }, masse: [{ key: "halde", wort: "Halde kleiner im Zeitraffer (ja = 1)", soll: 1, richtung: "≥" }, { key: "barren", wort: "Barren am Ofen", soll: 1, richtung: "≥" }, { key: "werkzeug", wort: "Werkzeug in der Hand", soll: 1, richtung: "≥" }], erwartet: "leser", fehlt: "keine Schmelze, kein Barren", wo: "stamm/feld-leben.js:2499" },
+            1: { umfang: { soll: 1, wort: "Kette Erz → Barren → Werkzeug" }, masse: [{ key: "halde", wort: "Halde kleiner im Zeitraffer (ja = 1)", soll: 1, richtung: "≥" }, { key: "barren", wort: "Barren am Ofen", soll: 1, richtung: "≥" }, { key: "werkzeug", wort: "Werkzeug in der Hand", soll: 1, richtung: "≥" }], erwartet: "zahl" },
             2: { umfang: { soll: 10, wort: "Waren im Strom über 7 Tage" }, masse: [{ key: "bilanz", wort: "hinein − hinaus über 7 Tage (relativ)", soll: 0, tol: 0.1 }], erwartet: "nicht", fehlt: "keine Ware fließt" },
             3: { umfang: { soll: 100, wort: "Waren" }, masse: [{ key: "geologie", wort: "Warenkorb passt zur Geologie (20 Saaten)", soll: 0.9, richtung: "≥" }, { key: "H", wort: "Kettentiefe H", soll: 10, richtung: "≥" }], erwartet: "nicht", fehlt: "10² Waren" },
             4: { auge: { pose: "6 m diagonal vor der ersten Schmiede, Ego 1,7 m", vorbild: "Foto einer realen Werkstatt (Schmiede mit Werkstücken, Halde und Ofen): „echt“ ≥ 70 % im Blindpaar; Kettentiefe H ≥ 10²" }, erwartet: "nicht", fehlt: "10³ Waren" },
@@ -618,6 +653,13 @@ module.exports = (F) => [
             7: { umfang: { soll: 1e9, wort: "Waren über Sonnensysteme" }, masse: [{ key: "imBlick", wort: "Waren im Blick, je Kette abrufbar", soll: 1000, richtung: "≥" }, { key: "H", wort: "Kettentiefe H", soll: 1e5, richtung: "≥" }], erwartet: "nicht", fehlt: "10⁹ Waren" },
         },
         proben: {
+            1: [
+                { name: "das Dorf (Bericht stoffstrom-kette, 7 Tage): Halde 1 521,2 → 521,4 kg, Barren 0 → 29, Werkzeug 0 → 63", j: { leiter: "mensch.wirtschaft.stoffstrom", adapter: PROBE, sprossen: { 1: { art: "zahl", n: 1, werte: { halde: 1, barren: 29, werkzeug: 63 } } } }, gruen: true },
+                { name: "TÄTER: die Halde schrumpft nicht (Eisen aus dem Nichts)", j: { leiter: "mensch.wirtschaft.stoffstrom", adapter: PROBE, sprossen: { 1: { art: "zahl", n: 1, werte: { halde: 0, barren: 29, werkzeug: 63 }, taeter: "die Halde schrumpft nicht (koerper stoffstromFassen)" } } }, gruen: false, zahl: /ROT an Halde kleiner im Zeitraffer \(ja = 1\) 0 / },
+                { name: "TÄTER: kein Barren am Ofen", j: { leiter: "mensch.wirtschaft.stoffstrom", adapter: PROBE, sprossen: { 1: { art: "zahl", n: 1, werte: { halde: 1, barren: 0, werkzeug: 63 } } } }, gruen: false, zahl: /ROT an Barren am Ofen 0 / },
+                { name: "TÄTER: kein Werkzeug in der Hand (main 9f3fe35f: Werkzeug 0 → 0)", j: { leiter: "mensch.wirtschaft.stoffstrom", adapter: PROBE, sprossen: { 1: { art: "zahl", n: 1, werte: { halde: 1, barren: 29, werkzeug: 0 } } } }, gruen: false, zahl: /ROT an Werkzeug in der Hand 0 / },
+                { name: "kein Rennofen am Messort dorf", j: { leiter: "mensch.wirtschaft.stoffstrom", adapter: PROBE, sprossen: { 1: { art: "leser", fehlt: "kein Rennofen am Messort dorf: keine Kette", wo: "stamm/siedlung-bewohner.js:1781", n: 0 } } }, gruen: false, zahl: /fehlender Leser: kein Rennofen am Messort dorf/ },
+            ],
             2: [{ name: "ATTRAPPE: zehn Waren fließen hinein, ein Drittel geht nie hinaus (der Bestand wächst aus dem Nichts)", j: { leiter: "mensch.wirtschaft.stoffstrom", adapter: PROBE, sprossen: { 2: { art: "zahl", n: 10, werte: { bilanz: 0.3 } } } }, gruen: false, zahl: /ROT an hinein − hinaus über 7 Tage \(relativ\) 0\.3 / }],
         },
     }),
@@ -696,7 +738,16 @@ module.exports = (F) => [
                 return Z;
             };
             H.zeile("Markt: " + (Z ? Z.maerkte + " Markt/Märkte, " + Z.staende + " Stände, " + Z.haendler + " Händler unter " + Z.bewohner + " Bewohnern" : "kein Zensus (" + zf + ")"));
-            await K.schritt(2, async () => K.leser(2, { n: z().staende, fehlt: "kein Preis: der Stand ist Gestalt (Plane und Waren als Teile), er trägt weder Preis noch Bestand — keine Missernte hebt das Brot (" + z().staende + " Stände)", wo: "stamm/bau-vorlagen.js:1128" }));
+            // S2 „1 Markt, 10 Waren, Knappheit treibt Preis“ (Mess-Welle 30.11.): seit markt S1 trägt der Stand einen Bestand (koerper
+            // BESTAND_GESETZ, `_bestandAnlegen`) — das alte Wort „weder Preis noch Bestand“ war stale. Der Leser zählt die Waren an den
+            // Ständen des Markts und fragt Kern und Halter nach einem Preis; trägt keiner einen, ist die Knappheit nicht gebaut (koerper-core
+            // nennt die Sprosse selbst als nächste Zeile des Gesetzes) — „nicht“ mit der Zahl, nie ein Leser ohne Gesetz
+            await K.schritt(2, async () => {
+                const w = await ruf("MARKT_WAREN");
+                H.zeile("Waren des Markts: " + w.waren.length + " an " + w.staende + " Ständen (" + w.waren.join(", ") + "), das Gesetz der Herstellung " + w.gesetz.length + " (" + w.gesetz.join(", ") + "), Preis: " + (w.preis.join(", ") || "keiner"));
+                if (w.preis.length) return K.leser(2, { n: w.waren.length, fehlt: "ein Preis steht (" + w.preis.join(", ") + "), kein Leser der Missernte an " + w.waren.length + " Waren", wo: "koerper-core.js:7272" });
+                K.nicht(2, { n: w.waren.length, fehlt: "kein Preis: die " + w.staende + " Stände des Markts tragen " + w.waren.length + " Waren (" + w.waren.join(", ") + ") als Menge ohne Preis, das Gesetz der Herstellung " + w.gesetz.length + " (koerper-core.js BESTAND_GESETZ.herstellung) — keine Knappheit hebt das Brot, kein Brot am Stand" });
+            });
             await K.schritt(3, async () => K.nicht(3, { n: z().maerkte, fehlt: "10 Märkte mit Münze: " + z().maerkte + " Markt in " + z().siedlungen + " Siedlung(en), keine Münze, kein Wegkosten-Preis" }));
             await K.schritt(4, async () => K.nicht(4, { n: z().maerkte, fehlt: "10³ Märkte mit Kredit und Bank: " + z().maerkte + " Markt, keine Bank" }));
             await K.schritt(5, async () => {
@@ -724,10 +775,10 @@ module.exports = (F) => [
                 });
             });
         },
-        seite: { STADT, TAUSCH, AM_ORT },
+        seite: { STADT, TAUSCH, AM_ORT, MARKT_WAREN },
         sprossen: {
             1: { umfang: { soll: 1, wort: "Tausch Spieler ↔ Bewohner" }, masse: [{ key: "sinkt", wort: "Änderung des Bestands des Bewohners beim Tausch", soll: 0, richtung: "<" }, { key: "ohneHerstellung", wort: "Gegenlauf: Füllung ohne Herstellung", soll: 0, richtung: "≤" }], erwartet: "leser", fehlt: "kein Bestand der Bewohner", wo: "stamm/siedlung-bewohner.js:887" },
-            2: { umfang: { soll: 10, wort: "Waren an einem Markt" }, masse: [{ key: "brotPlus", wort: "Brotpreis 3 Tage nach Missernte (relativ)", soll: 0.3, richtung: "≥" }, { key: "nachErnte", wort: "Änderung des Brotpreises nach der Ernte", soll: 0, richtung: "<" }], erwartet: "leser", fehlt: "kein Preis am Stand", wo: "stamm/bau-vorlagen.js:1128" },
+            2: { umfang: { soll: 10, wort: "Waren an einem Markt" }, masse: [{ key: "brotPlus", wort: "Brotpreis 3 Tage nach Missernte (relativ)", soll: 0.3, richtung: "≥" }, { key: "nachErnte", wort: "Änderung des Brotpreises nach der Ernte", soll: 0, richtung: "<" }], erwartet: "nicht", fehlt: "kein Preis am Stand" },
             3: { umfang: { soll: 10, wort: "Märkte mit Münze" }, masse: [{ key: "r", wort: "Preis ↔ Wegkosten (r)", soll: 0.7, richtung: "≥" }], erwartet: "nicht", fehlt: "10 Märkte" },
             4: { umfang: { soll: 1000, wort: "Märkte mit Kredit und Bank" }, masse: [{ key: "spanneTage", wort: "Tage, bis die Spanne sich halbiert", soll: 30, richtung: "≤" }], erwartet: "nicht", fehlt: "10³ Märkte" },
             5: { auge: { pose: "20 m südlich der Mitte der Stadt, Ego 1,7 m", vorbild: "Fotos realer Krisen im Straßenbild (Schlangen, geschlossene Läden; 1929, 2008) an 20 Saaten: erkannt ≥ 80 %, Renditen mit fetten Rändern ≥ 80 %" }, erwartet: "nicht", fehlt: "10⁵ Märkte mit Börse" },
