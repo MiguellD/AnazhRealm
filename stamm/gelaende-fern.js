@@ -1748,7 +1748,7 @@ class AnazhRealm_gelaende_fern {
     _fernWasserBlickNode(_T) {
         this._ensureHydroSurfaceMaterial();
         const U = this.state.hydroSurfaceUniforms;
-        if (!U || !U.sunCol || !U.sunDir || !U.light || !U.eisNull || !U.eisVoll)
+        if (!U || !U.sunCol || !U.sunDir || !U.light || !U.eisNull || !U.eisVoll || !U.eisSchnee)
             throw new Error("Fern-Ring: der Blick des Wassers braucht den Wasser-Stoff (hydroSurfaceUniforms)");
         const WG =
             AnazhRealm.Gesetz("terrain:WASSER_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ");
@@ -1767,6 +1767,7 @@ class AnazhRealm_gelaende_fern {
             sunDir: U.sunDir,
             light: U.light,
             eis: this._eisDeckung(_T, U, _T.positionWorld.y, _T.float(AnazhRealm.FAR_WATER.depth)),
+            eisSchnee: this._eisSchneeDeckung(_T, U, _T.positionWorld.y),
         }).eigen;
     }
     // Der Wasser-Körper R∞ des Gesetzes für die CPU-Leser der Ferne (`_wasserKoerper`, EINE Formel mit dem Wasser-Stoff): das
