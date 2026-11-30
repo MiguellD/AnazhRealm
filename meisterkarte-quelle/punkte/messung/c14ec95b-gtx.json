@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T21:17:13.450Z",
+ "zeit": "2026-11-30T21:23:24.508Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10334,18 +10334,67 @@
   },
   "karte2.same.gedaechtnis.alter#1": {
    "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 269 s unter dem Grund-Deckel 545 s von karte2.same.gedaechtnis.alter#1) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 269 s unter dem Grund-Deckel 545 s von karte2.same.gedaechtnis.alter#1) — offen, UNGEMESSEN",
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.alter) · Täter: @@ 232.6 s · same.gedaechtnis.alter S1 warf: /lauf ohne Antwort binnen 61 s",
+   "exit": 0,
+   "minuten": 8.39,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.gedaechtnis.alter) · Täter: @@ 232.6 s · same.gedaechtnis.alter S1 warf: /lauf ohne Antwort binnen 61 s",
+   "gpu": "nvidia/pascal",
    "ungemessen": true,
-   "zeit": "2026-11-30T21:17:08.668Z",
+   "s": 502.7,
+   "fremd": {
+    "s": 506.7,
+    "takte": 231,
+    "fremdS": 104.81,
+    "kerne": 0.207,
+    "fensterKerne": 0.515,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      20.38
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      15.06
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      10.94
+     ]
+    ],
+    "dienerS": 70.19,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      24.42
+     ],
+     [
+      "System",
+      24.33
+     ]
+    ],
+    "geraetS": 140.75,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      93.52
+     ],
+     [
+      "svchost.exe",
+      42.02
+     ],
+     [
+      "SearchIndexer.exe",
+      2.98
+     ]
+    ],
+    "eigenS": 1298.77,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:23:24.508Z",
    "abdruck": "c727e42b3f0d",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "11644@mx3qttot"
+   "modus": "session"
   }
  },
  "sitzung": {
