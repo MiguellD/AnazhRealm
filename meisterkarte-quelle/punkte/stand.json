@@ -10178,7 +10178,7 @@
   },
   "karte2.erleben.spieler.nichtleib": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.nichtleib#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.spieler.nichtleib#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an e80f9c5d: Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen · karte2.erleben.spieler.nichtleib#2 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#3 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#4 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#5 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#5 gtx: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#7 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.nichtleib#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.erleben.spieler.nichtleib#1 gtx: ROT: S1 · ROT Leser fehlt: Perspektive Ding: kein Haken, der den Spieler zum Fluss macht — die Seele wechselt nur zwischen Leibern (stamm/koerper-seele.js:437 `_getSoulDef`, 1 Seelen (human), 0 ohne Leib); den Lauf nach dem Gefälle trägt das Gesetz der Flüsse (gelaende-core.js:1953 `flussLaeufe`) an c14ec95b · karte2.erleben.spieler.nichtleib#2 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#3 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#4 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#5 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#5 gtx: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.nichtleib#7 radeon: ungemessen (R10) · karte2.erleben.spieler.nichtleib#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.nichtleib#1",
@@ -10194,10 +10194,9 @@
      "id": "karte2.erleben.spieler.nichtleib#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an e80f9c5d: Frist der Probe 108 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.nichtleib) · Täter: @@PUNKTE@@ FRIST 108 s der Probe gerissen",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Perspektive Ding: kein Haken, der den Spieler zum Fluss macht — die Seele wechselt nur zwischen Leibern (stamm/koerper-seele.js:437 `_getSoulDef`, 1 Seelen (human), 0 ohne Leib); den Lauf nach dem Gefälle trägt das Gesetz der Flüsse (gelaende-core.js:1953 `flussLaeufe`)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: Perspektive Ding: kein Haken, der den Spieler zum Fluss macht — die Seele wechselt nur zwischen Leibern (stamm/koerper-seele.js:437 `_getSoulDef`, 1 Seelen (human), 0 ohne Leib); den Lauf nach dem Gefälle trägt das Gesetz der Flüsse (gelaende-core.js:1953 `flussLaeufe`)",
      "r6": "konsum",
      "beide": true
     },
@@ -37598,7 +37597,7 @@
   "ohne": 3253
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T23:13:55.477Z",
+ "zeit": "2026-11-30T23:20:19.301Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
