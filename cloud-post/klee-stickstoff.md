@@ -151,6 +151,6 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Inhalt = Kopf 7 (stoffe#5, planetRodung); EIN Konflikt mit Kopf 6: die Export-Zeile von planet-core.js — beide Glieder stehen.
 - Neu dazu, gemessen: die CO₂-Säge (Kopf 6) merkt sich ihr Ergebnis je Plan und Zeit. Ohne Schutz hätte die erste Frage einer Saat mit `rodung` eine gerodete Säge gemerkt. Jetzt liest `co2Saege` an einer gerodeten Scheibe die ungerodete: derselbe Wert (Nord 3,29 · Süd 1,45) für beide.
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
-- stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %); statik läuft. Er wird Kopf 9 auf dein Wort.
+- stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
 Karte 2 gebucht 171 von 1 718 · Status ZWISCHENSTAND
