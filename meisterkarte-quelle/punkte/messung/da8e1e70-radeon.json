@@ -1,7 +1,7 @@
 {
  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
  "geraet": "radeon",
- "zeit": "2026-11-29T22:57:20.116Z",
+ "zeit": "2026-11-30T00:08:29.421Z",
  "host": "MiguellD",
  "je": {
   "karte2.erleben.bild.nacht#2": {
@@ -1037,6 +1037,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.abwesenheit#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ lage_max_m 240,027 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 477 — Täter: wohnhaus/patrizierhaus #240093:2863860164 um 18.5 Uhr 240.03 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1908 Lagen) · lage_max_m 240,027 statt ≤ 1",
+   "exit": 0,
+   "minuten": 3.8,
+   "grund": "ROT: S1 · ROT ❌ lage_max_m 240,027 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 477 — Täter: wohnhaus/patrizierhaus #240093:2863860164 um 18.5 Uhr 240.03 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1908 Lagen) · lage_max_m 240,027 statt ≤ 1",
+   "gpu": "amd/rdna-3",
+   "konsum": "k49387a3206fd",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 227,
+   "fremd": {
+    "s": 232.8,
+    "takte": 64,
+    "fremdS": 222.47,
+    "kerne": 0.956,
+    "fensterKerne": 1.285,
+    "namen": [
+     [
+      "WorkloadsSessionHost.exe",
+      21.27
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… \"; while true; do a=$(grep -c |EXIT/|",
+      19.52
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      19.25
+     ]
+    ],
+    "dienerS": 231.53,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      173.98
+     ],
+     [
+      "System",
+      28.92
+     ]
+    ],
+    "geraetS": 155.61,
+    "geraet": [
+     [
+      "svchost.exe",
+      78.09
+     ],
+     [
+      "MsMpEng.exe",
+      68.98
+     ],
+     [
+      "SearchIndexer.exe",
+      3.13
+     ]
+    ],
+    "eigenS": 560.28,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T00:08:29.421Z",
+   "abdruck": "148f77bd11af",
+   "port": 7804,
+   "bahn": "sitzung",
    "modus": "session"
   }
  },
@@ -2126,21 +2196,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.same.entfaltung.abwesenheit#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\33c98afc-f503-4c9c-a058-1b304cd5db69.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\.claude\\\\worktrees\\\\punkte-radeon\\\\scripts\\\\) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-29T22:36:30.067Z",
-   "abdruck": "148f77bd11af",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "122328@mx2ex0sk"
   },
   "karte2.leben.wasser.bild#1": {
    "gruen": false,
