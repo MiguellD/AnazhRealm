@@ -1,0 +1,88 @@
+{
+ "leiter": "mensch.nahrung.strom",
+ "sprosse": 2,
+ "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+ "datum": "2026-11-30T21:45:44.692Z",
+ "soll": "Korb Feld → Teller verfolgt; Gericht ≤ 65 % vom Foto trennbar",
+ "station": "karte2.mensch.nahrung.strom#2",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "S2 ROT: Umfang nicht erzeugbar: 10² Bewohner beim Mahl: um 12:30 Uhr essen 15 draußen (89 Bewohner) — und kein Korb trägt Speise vom Feld zum Teller (gemessen 15) · [linse-gpu] amd/rdna-3",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-30T21:40:31.362Z",
+     "bis": "2026-11-30T21:45:44.692Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.181,
+     "fEin": 1.181,
+     "fAlle": 1.059,
+     "vor": {
+      "ein": 75.8,
+      "alle": 233.1,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.61,
+       "soll": 6,
+       "reihe": [
+        3.3,
+        3.08,
+        2.01,
+        2.52,
+        2.05,
+        1.18
+       ]
+      }
+     },
+     "nach": {
+      "ein": 97.4,
+      "alle": 269.9,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.06,
+       "soll": 6,
+       "reihe": [
+        1.04,
+        1.13,
+        1.08,
+        1.01,
+        1.03,
+        1.08
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 82.5,
+      "alle": 254.9,
+      "n": 956,
+      "von": "2026-11-17"
+     },
+     "nachGruendung": {
+      "f": 1,
+      "ein": 75.8,
+      "alle": 233.1,
+      "fahrten": 1,
+      "s": 0.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
