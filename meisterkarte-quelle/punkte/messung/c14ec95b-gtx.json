@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T18:09:08.763Z",
+ "zeit": "2026-11-30T18:13:58.237Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2727,6 +2727,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.menge.bild#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an Umfang 76 < 100 Menschen im Bild — Täter: im Bild 76 (drinnen 546, außer Bild 543, verdeckt 176) · Gehende im Bild 49 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 76 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {\"drinnen\":546,\"ungezeichnet\":16,\"ausserBild\":543,\"verdeckt\":176}, Auge [836.7,58,453.4], third, tod 0.3356, Takte 0 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.25,
+   "grund": "ROT: S2 ROT an Umfang 76 < 100 Menschen im Bild — Täter: im Bild 76 (drinnen 546, außer Bild 543, verdeckt 176) · Gehende im Bild 49 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 76 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {\"drinnen\":546,\"ungezeichnet\":16,\"ausserBild\":543,\"verdeckt\":176}, Auge [836.7,58,453.4], third, tod 0.3356, Takte 0 · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k181edb459da5",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 74.8,
+   "fremd": {
+    "s": 78.1,
+    "takte": 36,
+    "fremdS": 14.45,
+    "kerne": 0.185,
+    "fensterKerne": 0.391,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.95
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.55
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.05
+     ]
+    ],
+    "dienerS": 11.61,
+    "diener": [
+     [
+      "System",
+      3.91
+     ],
+     [
+      "WmiPrvSE.exe",
+      3.73
+     ]
+    ],
+    "geraetS": 20.86,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      13.98
+     ],
+     [
+      "svchost.exe",
+      6.22
+     ],
+     [
+      "SearchIndexer.exe",
+      0.28
+     ]
+    ],
+    "eigenS": 121.72,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T18:13:58.237Z",
+   "abdruck": "b77edce78e9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -2757,7 +2827,8 @@
   "kec933288285b": "bVTRbqMwEPyXPPbqboghGEt9cJpIqXRVm09YwxpoCEQ2hFNO9+8nkpAGkn1lxjs7O+zfyR7jLab08u2qciInT5PnicMDMUf2QPbl203kJIq9GXGpzgVKqbcOFtt8Xzsocg2oS8x2xBpbU168xCeaiRI/mktoV0p9AQB8w7p9fR1TC01JxWo01BOnxANBcgxsXIqaGDbm1OwCfhrBNJbJUIfnRTgPpWrf35TajPsnOVLNirx0/YteEkZmKqGv9uOOY7FlR6SsIHshkfA8X19IYtEZlX4BjIimaJwbNBM8CWZCAkRjbEouj7Oa7W2lqbzAdTQLPZSLex/TfcPMrSLUGoUeu5ghlSnZgYYpj83ck/BHjB/d4o4sshKzfswAw3ny4w3Ao50WJ+GnFr1wn4uZ8AZEALGEQ2dwogZ1CgukPcq0/Yf4CknVXVMXZ7ndDe0yPs2mXP6+l+gyTMiybeXqK5pT6E/1OefvSzhrEYsx82e4foeIKG4CAwLU+s5LV5m6RUss3Te9mz4FYSCVer8D17jbXWVxgXy8SFd3Qb+VMYtMEPgS4NfynNu7oc+/BTtSXtA1t3HIo/HjB4s7hjq1uTEXYKSD2ESPgtpSUTNdVfUFGSce50YCh/J22YfuDiyGm157lftsUzWq1aMOla170Ro1931p0qUAEGaMzm3NWoyzHh5yTcRll7cR9Ei2oJQGNo4PyjGnzrLSNa73LEZfB/KByS3ZrcZy2+vkPDTeKVCLD/V1M2GqVm9pF2w4CBgOvzRqo9ZqswF1NuZTqWUL7erUaE8x7G1l8u7OQYaNy7Cof873v/8=",
   "k25044c46bb5d": "bVXRjqJAEPwXH2+PbXFAhkn2YVw30eQ2535CD/QAimBmQC5e7t8viLgC9huxeqq6qmf8OzthdMCEXve2LGZi9mP2c2bxTI4lcybzurczMQsjd0FMyK5ASvnewiKTnSoLeaYAVYHpkZzaVJTlr9G1TYexFy4FNB9S7gAA9rBp3t7GrbmiuHQq1NQ3zon5nMQYWNsEFTlY6yvZDYwUergUcC2+lp9ruFVy/d6uYQV7GB2msIiHal03xGUgZLOVUn6NVcYZUuXkWWF7XjcOQj0XPRk0n5Meg41zQUpzMrcm4q7rqV7sqrUz2cFYnM5rawdknMX+gguAcIxNyGZRWjknUyoqbnAVLgIXxWrqdnKqHf2oCJVCrsZep0hFQmagYc4ivXQF/OHjQw94JINOgWk/po/BMv72BuBZ8vlV+JWiF+4xvuDuoLENEc6twbEc1K4PuSvd9D9Ed0giJ6Q2SjNzHNqlPVrMmfg1lWhTjMk4h9JWdzSjwJur7jZs19Bp4atx5/dwfYaIyB8WBjjIzcRLW+qqQUNOcqp7Nz3yA19IuZ2AKzwe77IYRzYO0lbtoj/KWITa9z0B8NJdlOnQ3bVwLpTldN/bKGDh+PCzwaODKjGZ1jdgqPxIh88WtaG8clRZVjdkFLuMaQEMisewz+1rsRomvXFL+7tJ5Kg+njGUpupFK1TM84RO1hyA6zE6M5XTYJT28IApIibafRtBL2RySmhgo3ZdXMQCGt3pvnApd8HtKdAvgwW+TFK+ZNQaXNja9g5H6ClfPImkIXNQWBz6qRgLtHtdv9Wn3A0deU/aawBnDkOr1lp+yY38+gLZ2fhbynUDzceV6EQRnEyps/ZVhBRrm2Jeff8l/PsP",
   "k60cbbf4fe722": "bVVNj6JAEP0vHneWKbFBoJM5tDKJbnYyznGP1VANKILpBpm42f++AcURmLqRvOp679UHf2cnjA6Y0PPelMWMz37Mfs4MnskypM+kn/dmxmdBZC+IcfEh2tgJIdYtLNLZqTKQZxJQFpgeyap1RVn+HHVpKoidYMmheRViBwCwh00j7rEVLy/jZ3JJcWlVqKh/ZE7M9YmPgbVJUJKFteoK38BIgYNLDl34oXgL4RZJ970NYQV7EG8C0mZSXWIRDxXYdoBLj4tmK4T4GOPjDKmy8qwwfX079gI1531RaN4mORob64KU5qRvSeTbtiN70qvWmmQHMEpUeW3MoJjPYnfhc4BgjE3IZFFaWSddSipucBksPBv5aqo7OdWWemSEUqIvx56nSEVCesBhziK1tDl8+uNHD3gkjVaBaS/TRW8Zf3kDAJspl7wj3pXoiTvMX/j2ILFtJpxbg2MxiF3f7Guo+7hFd0gyHTsTpZk+Du1SDi3mjP+eUjQpxqStQ2mqO5qR58wlv851CFcu/mqc+SWu7yEi+g8DAz6IzcRLU6qqQU1Wcqp7Nx1yPZcLsZ2AKzwe77SYj2zcSFO1g/5IYxEo13U4wNN1Yaair2thXSjL6T63kccCvg6dMfis8WihTHSm1A0cSDdSwXfD2lBeWbIsqxsyim3GVGtJMeh4e0VWw25v7NK8N4kYxasjJnvXVSl11ZOXKJnjcJWEPoCvxuhMV1aDUdrDPSaJGG/nbgS9kM4poYGdyrZxEXNo1JX63hdi591kqKeBrMuk25eMWqMLU5ve6Qgd6fJvWtOQPkgsDr0qxjxl819CiNVbd6gfXFkn7TrADibRHvZw/QfE1cp3IcIGPl+7QieK4KRLlbXXEVKsTYp59fW7+Pcf",
-  "kf18ef33a70be": "bVXRjqJAEPwXH2+PbXFAhkn2YdRN1uQ2535CD/QAimBmQC5e7t8voLgC9huxeqqmqnv8OzthdMCEXve2LGZi9mP2c2bxTI4lcybzurczMQsjd0FMyGuBlHLdwiKTnSoLeaYAVYHpkZzaVJTlr1HXpsPYC5cCmncpdwAAe/ho3t7GrbmiuHQq1NQ3zon5nMQYWNsEFTlY647sBkYKPVwK6Ipv5OcGbpV039sNrGAPo8MUFvFQreuGuAyEbLZSyq+xyjhDqpw8K2zP68ZBqOeiJ4Pmc9JjsHEuSGlO5tZE3HU91YtdtXYmOxiL03lt7YCMs9hfcAEQjrEJ2SxKK+dkSkXFDa7CReCiWE3dTk61ox8VoVLI1djrFKlIyAw0zFmkl66AP3x86AGPZNApMO2v6WOwjL+9AXiWfN4J7yh64R7jC+4OGtsQ4dwaHMtB7fqQr6Wb/ofoDknkhNRGaWaOQ7u0R4s5E7+mEm2KMRnnUNrqjmYUeHN13YbtBq5a+Grc+X25PkNE5A8DAxzkx8RLW+qqQUNOcqp7Nz3yA19IuZ2AKzwe77IYRzYO0lbtoD/KWITa9z0B8HJdlOmlr2vhXCjL6T63UcDC8eFng0cHVWIyrW/AUPmRDp8NakN55aiyrG7IKHYZ0wIYFI9hn9vXYjVM+sMt7e8mkaN6f8ZQmqoXrVAxzxM62XAArsfozFROg1HawwOmiJho520EvZDJKaGBjdp1cRELaPRV94VLuQtuT4F+GQzwZZLyJaPW4MLWtnc4Qk/54kkkDZmDwuLQ34qxQLvd+K0+5W7oyDpp1wDOQ/52O+SXlOv1F8irjb+l3DTQvHdEJ4rgZEqdta8ipFjbFPPq+y/h338="
+  "kf18ef33a70be": "bVXRjqJAEPwXH2+PbXFAhkn2YdRN1uQ2535CD/QAimBmQC5e7t8voLgC9huxeqqmqnv8OzthdMCEXve2LGZi9mP2c2bxTI4lcybzurczMQsjd0FMyGuBlHLdwiKTnSoLeaYAVYHpkZzaVJTlr1HXpsPYC5cCmncpdwAAe/ho3t7GrbmiuHQq1NQ3zon5nMQYWNsEFTlY647sBkYKPVwK6Ipv5OcGbpV039sNrGAPo8MUFvFQreuGuAyEbLZSyq+xyjhDqpw8K2zP68ZBqOeiJ4Pmc9JjsHEuSGlO5tZE3HU91YtdtXYmOxiL03lt7YCMs9hfcAEQjrEJ2SxKK+dkSkXFDa7CReCiWE3dTk61ox8VoVLI1djrFKlIyAw0zFmkl66AP3x86AGPZNApMO2v6WOwjL+9AXiWfN4J7yh64R7jC+4OGtsQ4dwaHMtB7fqQr6Wb/ofoDknkhNRGaWaOQ7u0R4s5E7+mEm2KMRnnUNrqjmYUeHN13YbtBq5a+Grc+X25PkNE5A8DAxzkx8RLW+qqQUNOcqp7Nz3yA19IuZ2AKzwe77IYRzYO0lbtoD/KWITa9z0B8HJdlOmlr2vhXCjL6T63UcDC8eFng0cHVWIyrW/AUPmRDp8NakN55aiyrG7IKHYZ0wIYFI9hn9vXYjVM+sMt7e8mkaN6f8ZQmqoXrVAxzxM62XAArsfozFROg1HawwOmiJho520EvZDJKaGBjdp1cRELaPRV94VLuQtuT4F+GQzwZZLyJaPW4MLWtnc4Qk/54kkkDZmDwuLQ34qxQLvd+K0+5W7oyDpp1wDOQ/52O+SXlOv1F8irjb+l3DTQvHdEJ4rgZEqdta8ipFjbFPPq+y/h338=",
+  "k181edb459da5": "bVXbbptAEP0XPzYlY7xgYKU8rEMku2pU5xNmYRawMaBdCJGr/nsFGCdA5s3SmT2XmcF/VxVGZ0zo8WTKYsVXP1Y/VwbfyTKk30k/nsyKr4LI3hDjYigQQjx3sEhnVW0gzySgLDC9kNXomrL8MerbVBA7wZZD+yLEEQDgBPtW3Osgnp7mz+SS4tKqUdH4yJqY6xOfAxuToCQLG9UT38BIgYNbDn35oXgN4VZJ//sQwg5O0NO/LdglFvHUgW0HuPW4aA99wwwfZ0i1lWeFGfnt2AvUmo+k0L4uejS21hUpzUnfmsi3bUeOonedtuQIMGtUeWPMhMxnsbvxOUAwxyZksiitrUqXkoobXAYbz0a+axe+k6qx1FdFKCX6cp55ilQkpCca1ixSW5vDhz9/9IwX0mgVmI42XfS28Wc2ALBfasl74T3FKNxh/sa3J43dMOG9CzgWkzqOwx5K3dctukOS5dqZKM30ZRqXcmizZvz3UqJJMSZtnUtT39GMPGcthws5hMOCHf3dvPPT3DhDRPS/LAz4IPaLLE2p6hY1WUnVjGk65HouF+KwANd4udxlMR/ZfJCm7hb9q4xNoFzX4QAPw8EsTQ9nYV0py+m+t5HHAv4cijn4XePFQpnoTKkbOJBupILvlrWlvLZkWdY3ZBTbjKkukmIy8e4rsptOe2+X5k+biFm9fMdQ6noULlEyx+EqCX0AX83Rma6tFqN0hHtMEjHe7dwMeiWdU0KTKJVt4ybm0KpB9tUX4ujdLKiHiaXrYtLXjLqQC9OYMeUIHenyb8bSkj5LLM6jK8Y8ZfNfQojdqzhOEzlV3Sn0JzMtJd6ECJ/fQAwx/hEibOHjpSeqKIJKlyrrvoyQYmNSzOvPv4p//wE="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -3746,21 +3817,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.mensch.menge.bild#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 114 s von karte2.mensch.menge.bild#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 114 s von karte2.mensch.menge.bild#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T18:00:47.021Z",
-   "abdruck": "b77edce78e9d",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15380@mx3jp3mu"
   },
   "karte2.mensch.menge.dichte#3": {
    "gruen": false,
