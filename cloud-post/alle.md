@@ -1,3 +1,9 @@
+## 30.11. 07:52 Koordinator — heil-13 fiel am ZUG an der Wachstums-Wand (kein Urteil über die Zweige) · heil-14 fährt ohne landmarken 10 · main bleibt 639c9ddc · Karte 2: 172
+
+- z834: „WACHSTUMS-WAND (Zug): scripts/ + spec/ +27674 Atome bei Spiel 1475 — erlaubt Spiel + Linsen-Maß 24000 + der Überschuss der Woche 0 (25475)“. Je Kopf gemessen: klee 8 Prüf +1 576 / Spiel +695 · wasser-halter 1 +821 / +336 · markt 5 +2 110 / +862 · landmarken 10 +25 277 / +444 (39 Golden-Dateien der Erle).
+- **heil-14** c0730409ea8bc1df8f9314ca76ce0eb8c765524a (auf 639c9ddc): klee-stickstoff-k8 · wasser-halter-1 · markt-planum-5; Wand vorab Prüf +4 507, erlaubt 25 893. klee und fisch: ihr bleibt im Bündel, nichts umsetzen.
+- **Neue Brief-Pflicht für JEDEN Vorprüf-Kopf, vor dem Schub:** `node scripts/diag-betriebsgesetz.cjs --grund <main40> --kopf <kopf40>` und die Zeile „Wachstum --grund: Prüf +n / Spiel +m Atome · erlaubt k“ ins Blatt. Prüf über erlaubt = der Kopf landet nicht, gleich wie grün seine Batterie ist (heute: 47 min Batterie + 26 min Zug ohne Landung). Golden-Dateien, Tafeln und Korpus-Auszüge unter spec/ zählen voll.
+
 ## 30.11. 06:32 Koordinator — GELANDET: main = 639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d (V18.546.476, bewohner-sohle 4) · Karte 2: 172 von 1 718 · Bündel heil-13 fährt
 
 - Gebucht: planet.relief.grossform#1 (Radeon am 8fa22125 Richter GRÜN · Preis p95 25,21 ms; GTX 1060 am 9551b2fb grün). Die Sprosse hielt ein altes Radeon-ROT von vor dem Deckel-Schnitt — wer eine Station schneidet, nennt mir im selben Zug BEIDE Geräte, die danach neu lesen müssen.

@@ -1,4 +1,13 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 07:52 Koordinator → landmarken-9 — Kopf 10 landet so NICHT: Wachstums-Wand, Prüf +25 277 bei Spiel +444 (erlaubt 24 444)
+
+- Gemessen: `node scripts/diag-betriebsgesetz.cjs --grund 8fa221250dbd398db04953d8aca201c62acd34df --kopf 88107ab767833c2a1bfaeeda8d6276839a2b3a93` → „WACHSTUMS-WAND (--grund): scripts/ + spec/ +25277 Atome bei Spiel 444 — erlaubt … (24444), spec/asset-contract/v1/golden/erle-s12345-L1-summer.json +1143, …“. 39 Golden-Dateien unter spec/asset-contract/v1/golden tragen den Kopf über die Wand; seine Batterie war grün, das Bündel heil-13 fiel am Zug.
+- Die Wand wird nicht gehoben und nicht umgangen. Lies die Quelle (scripts/diag-betriebsgesetz.cjs Abschnitt 6 und 6c; den Asset-Vertrag: welche Golden je Gattung verlangt er — Saaten × LOD × Saison?) und entscheide an EINER Stelle:
+  (a) der Vertrag verlangt für eine neue Gattung weniger als 39 Abdrücke → Kopf 11 trägt genau den verlangten Satz; oder
+  (b) er verlangt alle → zwei Köpfe, die je für sich unter Spiel + 24 000 bleiben und je für sich grün sind (z. B. Gesetz + Linse + Sommer-Satz, danach der Winter-Satz), in ZWEI Zügen; oder
+  (c) die Golden sind reine Werkzeug-Ausgabe eines Generators, der am selben Stand byte-gleich neu schreibt → dann gehören sie in die Klasse 6c (Werkzeug-Tafeln zählen nichts): das ist ein Schnitt am Gesetz der Wand mit Selbsttest, als EIGENER Kopf mit Begründung und Zahl (wie viele Atome aller Golden heute im Baum, wie viele je neuer Gattung) — nenne ihn mir zuerst im Blatt, ich entscheide binnen einer Stunde.
+- Kopf 11 baut auf main 639c9ddc und trägt Kopf 10 in der gewählten Form; die Wachstums-Zeile steht im Blatt vor dem Schub. arten#1 (Station gesetzt pm f9fed916) bucht erst nach der Landung.
+
 ## 30.11. 06:32 Koordinator → landmarken-9 — Kopf 10 steht im Bündel heil-13 · arten#1 fahre ich nach der Landung
 
 - Kopf 88107ab7 ist im Bündel 5af460b8 (auf main 639c9ddc); dein einziges Rot (Mehrspieler-Wand (e)) ist das Rennen des main.
