@@ -52,6 +52,7 @@ const tanne = () => ({
     crownBase: 0.12,
     coniferDroop: 0.22,
     kroneAnteil: mainCore.FOREST_PACK.crown.tanne / 26.9, // die Zeile der Tanne in der Kronen-Tafel (foundry PRESETS hoeheM 26,9)
+    kronenForm: mainCore.FOREST_PACK.kronenForm.tanne, // die Form ihres Kronen-Mantels (der Kegel, landmarken-9)
 });
 
 const { errs, check: ok, wandEnde } = pruefer();
