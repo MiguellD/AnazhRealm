@@ -1697,6 +1697,35 @@ function kohlenstoffZeile(Q, og) {
 // Norden über der im Süden (die Heimat trägt im Norden das jahreszeitliche Land), beide im Band der Stationen der NOAA GML (Südpol ~1,
 // Barrow ~16 ppm von Spitze zu Spitze; Keeling 1960, Tellus 12). Leser im Spiel: der Satz der Reise (Feld `saege`).
 const SAEGE_BAND = Object.freeze([0.5, 16]);
+// DIE NPP DES BERGORTS (Z3, Gebot 4): die Säge (planet-core `co2Saege`) und der Kohlenstoff (`pflanzenKohlenstoff`) lesen EINE NPP an
+// der Luft des Orts in seiner Höhe (`planetKlima` tJahrC trägt die Höhe nach KLIMA.lapse). Die Linse rechnet die Säge der Heimat-Saat
+// nach — dasselbe Gitter, je Land-Ort die NPP des Kohlenstoff-Gesetzes am Jahresmittel des Orts, das Wärme-Glied am Sommer und Winter
+// des Orts — und verlangt dieselbe Zahl wie `co2Saege` (rel. ≤ 1e-9). Dazu je Höhenband 1 · 2 · 3 km ≥ 5 Bergorte: ihre NPP am Ort
+// gegen die am Meer (die Höhe kühlt, NPP Ort < Meer). Täter vorher: die Säge rechnete Miami ein zweites Mal mit der Luft am Meer.
+function bergNppZeile(Q) {
+  const plan = planQ(Q, 'anazh-realm-seed'), S = Q.planetScheibe(plan, 0), n = Q.KOHLENSTOFF_GESETZ.npp, Bg = Q.CO2_SAEGE_GESETZ, g = Bg.gitterRad;
+  const nT = (t) => n.max / (1 + Math.exp(n.a - n.b * t)), r = new Float64Array(3), Pp = {}, K = {}, fl = [0, 0], fx = [0, 0];
+  for (let b = -Math.PI / 2 + 0.5 * g; b < Math.PI / 2; b += g) for (let l = -Math.PI + 0.5 * g; l < Math.PI; l += g) {
+    const w = Math.cos(b), h = b < 0 ? 1 : 0; fl[h] += w; Q.planetRichtung(b, l, r);
+    if (!(Q.planetPunktR(S, r[0], r[1], r[2], Bg.fussKm, Pp) > 0)) continue;
+    Q.planetKlimaR(S, r[0], r[1], r[2], -1, K, Pp);
+    const npp = Q.pflanzenKohlenstoff(K.tJahrC, K.niederschlagMm, 0).nppG, tS = nT(K.tSommerC), tW = nT(K.tWinterC);
+    fx[h] += w * npp * (tS - tW) / (tS + tW);
+  }
+  const ppm = (i) => Math.abs((fx[i] / fl[i]) * Q.KOHLENSTOFF_GESETZ.cAnteil / Math.PI) / Bg.saeuleGCm2, soll = [ppm(0), ppm(1)];
+  const ist = Q.co2Saege(S), d = Math.max(Math.abs(ist.nordPpm - soll[0]) / soll[0], Math.abs(ist.suedPpm - soll[1]) / soll[1]);
+  const RAD = Math.PI / 180, band = { 1: [], 2: [], 3: [] }, P1 = {}, K1 = {};
+  for (let b = -60; b <= 60; b += 1.5) for (let l = -180; l < 180; l += 3.7) {
+    Q.planetPunkt(S, b * RAD, l * RAD, 16, P1); const hk = P1.hoeheKm, k = Math.round(hk);
+    if (!(k >= 1 && k <= 3) || Math.abs(hk - k) > 0.25 || band[k].length >= 6) continue;
+    Q.planetKlima(S, b * RAD, l * RAD, -1, K1, P1); if (!(K1.niederschlagMm > 200)) continue;
+    band[k].push([Q.pflanzenKohlenstoff(K1.tJahrC, K1.niederschlagMm, 0).nppG, Q.pflanzenKohlenstoff(K1.tJahrC + Q.KLIMA.lapse * hk, K1.niederschlagMm, 0).nppG]);
+  }
+  const med = (L) => L.slice().sort((x, y) => x - y)[L.length >> 1], je = [1, 2, 3].map((k) => band[k]);
+  const kuehlt = je.every((L) => L.length >= 5 && L.every(([o, m]) => o < m));
+  return { ok: d <= 1e-9 && kuehlt,
+    wert: 'Säge nachgerechnet aus pflanzenKohlenstoff am Ort: Nord ' + soll[0].toFixed(3) + ' · Süd ' + soll[1].toFixed(3) + ' ppm ↔ co2Saege ' + ist.nordPpm.toFixed(3) + ' · ' + ist.suedPpm.toFixed(3) + ' (rel. ' + d.toExponential(1) + ') · Bergorte 1/2/3 km: ' + je.map((L) => L.length + '× NPP Ort ' + (L.length ? Math.round(med(L.map((x) => x[0]))) : '—') + ' ↔ Meer ' + (L.length ? Math.round(med(L.map((x) => x[1]))) : '—')).join(' · ') + ' g/m² — planet-core.js co2Saege · pflanzenNpp' };
+}
 function co2Zeile(Q, og) {
   const plan = planQ(Q, 'anazh-realm-seed'), S = Q.planetScheibe(plan, 0), RAD = Math.PI / 180, f = (v) => (Number.isFinite(v) ? v.toFixed(2) : String(v));
   const am = (b) => { const o = Q.planetOrt(S, b * RAD, 10 * RAD, og, undefined, plan); return o.co2 ? o.co2.saegePpm : NaN; };
@@ -1712,6 +1741,7 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const AE = ankerEis(P, og); zeile('anker.eis', AE.ok, AE.wert, '0 unter dem Eis, der Anker des Spiels bit-gleich (B5, die Stufe der Eis-Zeit)');
     const KC = kohlenstoffZeile(P, og); zeile('ort.kohlenstoff', KC.ok, KC.wert, 'Median Tropenwald Af [90, 250] · Steppe BS [5,4; 12,5] t C/ha (IPCC 2000 120 · 7,2 − 25 % … Karte ~200 · ~10 + 25 %)');
     const C2 = co2Zeile(P, og); zeile('ort.co2', C2.ok, C2.wert, 'Nord − Süd > 0 · beide in [0,5; 16] ppm (NOAA GML Südpol ~1 … Barrow ~16; Keeling 1960)');
+    const BN = bergNppZeile(P); zeile('ort.berg-npp', BN.ok, BN.wert, 'die Säge = Nachrechnung aus der NPP des Kohlenstoffs am Ort (rel. ≤ 1e-9) · je Band 1/2/3 km ≥ 5 Bergorte, NPP Ort < Meer (Gebot 4, Z3)');
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
     const RO = rodungZeile(P, og); zeile('ort.rodung', RO.ok, RO.wert, 'Lee-Mittel und KI oben < 0 an ≥ 12 Orten · Luv Δ 0 (Spracklen u. a. 2012: über Wald ≥ 2× Regen, Amazonas −12 … −21 %)');
     const O2 = sauerstoffZeile(P, og); zeile('ort.sauerstoff', O2.ok, O2.wert, '≥ 70 % von 200 Saaten im Fenster 2,5–2,0 Ga · σ ≥ 50 Ma · Heimat im Fenster, Bändereisen > 0 · Luft 10⁻⁵ → 1 PAL (Gumsley 2017 · Pavlov & Kasting 2002)');
@@ -1745,6 +1775,15 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('ort.kohlenstoff feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const KC = kohlenstoffZeile(QM, og); zeile('ort.kohlenstoff feuert', !KC.ok, 'gepflanzt: ' + was + (KC.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + KC.wert);
+  }
+  // die Täter der Bergort-NPP: die Säge liest die Luft am Meer (der Kern vor dem Schnitt, + KLIMA.lapse · Höhe), ihr eigenes Miami-Glied
+  for (const [re, ersatz, marke, was] of [
+    [/const tS = nppWaerme\(_co2K\.tSommerC\), tW = nppWaerme\(_co2K\.tWinterC\);/, 'const dt = KLIMA.lapse * (_co2P.hoeheKm > 0 ? _co2P.hoeheKm : 0), tS = nppWaerme(_co2K.tSommerC + dt), tW = nppWaerme(_co2K.tWinterC + dt);', 'berg-saege', 'die Säge liest Sommer und Winter am Meer'],
+    [/const npp = pflanzenNpp\(_co2K\.tJahrC, _co2K\.niederschlagMm\);/, 'const npp = pflanzenNpp(_co2K.tJahrC + KLIMA.lapse * (_co2P.hoeheKm > 0 ? _co2P.hoeheKm : 0), _co2K.niederschlagMm);', 'berg-npp', 'die NPP der Säge am Jahresmittel des Meers'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('ort.berg-npp feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const BN = bergNppZeile(QM); zeile('ort.berg-npp feuert', !BN.ok, 'gepflanzt: ' + was + (BN.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + BN.wert);
   }
   // die Täter der Säge: das Land atmet nicht im Jahr (der Fluss 0), die Halbkugeln vertauscht (Süd liest den Norden)
   for (const [re, ersatz, marke, was] of [

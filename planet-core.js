@@ -2808,9 +2808,13 @@
   // Tropenwald setzt schnell um). Kohlenstoff ist der Anteil `cAnteil` der Trockenmasse (IPCC 2006, Bd. 4 Kap. 4: 0,47).
   // Der Boden-Kohlenstoff ist nicht gerechnet (offen).
   const KOHLENSTOFF_GESETZ = Object.freeze({ npp: Object.freeze({ max: 3000, a: 1.315, b: 0.119, c: 0.000664 }), verweilGras: 2, verweilWald: 20, cAnteil: 0.47 });
+  // DIE EINE NPP (Miami): das Wärme-Glied an der Temperatur `t` des Orts — IHRER Höhe (planetKlima trägt die Höhe nach KLIMA.lapse,
+  // `tJahrC` ist die Luft am Ort, nie am Meer) — und das Wasser-Glied am Niederschlag; der Kohlenstoff und die Säge lesen sie hier
+  function nppWaerme(t) { const n = KOHLENSTOFF_GESETZ.npp; return n.max / (1 + Math.exp(n.a - n.b * t)); }
+  function pflanzenNpp(tJ, P) { const n = KOHLENSTOFF_GESETZ.npp; return Math.max(0, Math.min(nppWaerme(tJ), n.max * (1 - Math.exp(-n.c * Math.max(0, P))))); }
   function pflanzenKohlenstoff(tJ, P, wald) {
-    const B = KOHLENSTOFF_GESETZ, n = B.npp;
-    const nppG = Math.max(0, Math.min(n.max / (1 + Math.exp(n.a - n.b * tJ)), n.max * (1 - Math.exp(-n.c * Math.max(0, P)))));
+    const B = KOHLENSTOFF_GESETZ;
+    const nppG = pflanzenNpp(tJ, P);
     const w = Math.max(0, Math.min(1, wald)), verweil = B.verweilGras + w * (B.verweilWald - B.verweilGras);
     // g/m² → t/ha ist ÷ 100
     return { nppG, verweilJahre: verweil, pflanzeTHa: (nppG / 100) * verweil * B.cAnteil };
@@ -2818,7 +2822,7 @@
   // DIE CO₂-SÄGE (Karte 2 leben.oeko.stoffe#4, additiv): das Land atmet im Jahr — im Sommer der Halbkugel bindet es mehr, als es im
   // Winter bindet; die Luft der Halbkugel trägt den Unterschied als Säge (Keeling 1960, Tellus 12; Mauna Loa). Je Land-Ort dasselbe
   // Miami-Modell wie der Kohlenstoff (`KOHLENSTOFF_GESETZ.npp`), gelesen am Sommer und am Winter des Orts (`planetKlima` tSommerC /
-  // tWinterC, die Höhe nach KLIMA.lapse wie `ortRoh`): das Wasser begrenzt die Produktion des JAHRES (NPP am Jahresmittel), die Wärme
+  // tWinterC — die Luft am Ort in seiner Höhe, wie der Kohlenstoff: `pflanzenNpp`): das Wasser begrenzt die Produktion des JAHRES (NPP am Jahresmittel), die Wärme
   // verteilt sie über das Jahr — die Amplitude des Netto-Flusses ist A = NPP · (n_S − n_W) / (n_S + n_W), n das Wärme-Glied am Sommer
   // und am Winter (die Atmung folgt dem Jahresmittel: über das Jahr bindet das Land netto nichts). Ein Fluss A·sin(2πt) hebt die Luft
   // von Spitze zu Spitze um A/π Jahr; × `cAnteil` in g C/m². Die Halbkugel mischt ihre Luft in Wochen (Zonal-Wind), über den Äquator
@@ -2834,8 +2838,7 @@
     const S = S0.rodung ? Object.getPrototypeOf(S0) : S0;
     const M = memoVon(S.plan); if (!M.co2Saege) M.co2Saege = new Map();
     if (M.co2Saege.has(S.zeitMa)) return M.co2Saege.get(S.zeitMa);
-    const B = CO2_SAEGE_GESETZ, C = KOHLENSTOFF_GESETZ, n = C.npp, g = B.gitterRad, fl = [0, 0], fx = [0, 0];
-    const nT = (t) => n.max / (1 + Math.exp(n.a - n.b * t));
+    const B = CO2_SAEGE_GESETZ, C = KOHLENSTOFF_GESETZ, g = B.gitterRad, fl = [0, 0], fx = [0, 0];
     for (let b = -HALBPI + 0.5 * g; b < HALBPI; b += g) {
       const w = kcos(b), h = b < 0 ? 1 : 0;
       for (let l = -PI + 0.5 * g; l < PI; l += g) {
@@ -2844,9 +2847,8 @@
         const hKm = planetPunktR(S, _co2r[0], _co2r[1], _co2r[2], B.fussKm, _co2P);
         if (!(hKm > 0)) continue;
         planetKlimaR(S, _co2r[0], _co2r[1], _co2r[2], -1, _co2K, _co2P);
-        const hk = _co2P.hoeheKm > 0 ? _co2P.hoeheKm : 0, dt = KLIMA.lapse * hk;
-        const npp = Math.min(nT(_co2K.tJahrC + dt), n.max * (1 - Math.exp(-n.c * Math.max(0, _co2K.niederschlagMm))));
-        const tS = nT(_co2K.tSommerC + dt), tW = nT(_co2K.tWinterC + dt);
+        const npp = pflanzenNpp(_co2K.tJahrC, _co2K.niederschlagMm);
+        const tS = nppWaerme(_co2K.tSommerC), tW = nppWaerme(_co2K.tWinterC);
         fx[h] += w * npp * (tS - tW) / (tS + tW);
       }
     }
@@ -3394,7 +3396,7 @@
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
-    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenKohlenstoff, CO2_SAEGE_GESETZ, co2Saege,
+    KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenNpp, pflanzenKohlenstoff, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
