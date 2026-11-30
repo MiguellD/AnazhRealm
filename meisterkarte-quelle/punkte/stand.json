@@ -5733,7 +5733,7 @@
   },
   "karte2.erleben.klang.getuemmel": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.getuemmel#1 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +6) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 96 s von karte2.erleben.klang.getuemmel#1) — offen, UNGEMESSEN · karte2.erleben.klang.getuemmel#2 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#2 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#3 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#4 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#5 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#6 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.getuemmel#1 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#1 gtx: ROT: S1 · ROT ✅ spitze_dbfs -11,7 (Soll ≤ 0) · ❌ dauer_min 0,235 (Soll ≥ 10) · ✅ duck_db 10,18 (Soll ≥ 8) · ✅ duck_db_bis 10,18 (Soll ≤ 12) · ❌ Umfang verlangt 7 Stimmen zugleich, die Welt erzeugte 2 — Täter: nur 2 Stimmen zugleich an der Wiese im Regen (wind, regen) · die Leiter hört 0.235 min — 10 min übersteigen den Deckel einer Leiter (60 s) · dauer_min 0,235 statt ≥ 10 · gemessen unter dem Umfang (verlangt 7 Stimmen zugleich, die Welt erzeugte 2) an c14ec95b · karte2.erleben.klang.getuemmel#2 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#2 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#3 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#3 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#4 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#5 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.getuemmel#6 radeon: ungemessen (R10) · karte2.erleben.klang.getuemmel#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.klang.getuemmel#1",
@@ -5749,10 +5749,9 @@
      "id": "karte2.erleben.klang.getuemmel#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +6) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 96 s von karte2.erleben.klang.getuemmel#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ✅ spitze_dbfs -11,7 (Soll ≤ 0) · ❌ dauer_min 0,235 (Soll ≥ 10) · ✅ duck_db 10,18 (Soll ≥ 8) · ✅ duck_db_bis 10,18 (Soll ≤ 12) · ❌ Umfang verlangt 7 Stimmen zugleich, die Welt erzeugte 2 — Täter: nur 2 Stimmen zugleich an der Wiese im Regen (wind, regen) · die Leiter hört 0.235 min — 10 min übersteigen den Deckel einer Leiter (60 s) · dauer_min 0,235 statt ≥ 10 · gemessen unter dem Umfang (verlangt 7 Stimmen zugleich, die Welt erzeugte 2)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT ✅ spitze_dbfs -11,7 (Soll ≤ 0) · ❌ dauer_min 0,235 (Soll ≥ 10) · ✅ duck_db 10,18 (Soll ≥ 8) · ✅ duck_db_bis 10,18 (Soll ≤ 12) · ❌ Umfang verlangt 7 Stimmen zugleich, die Welt erzeugte 2 — Täter: nur 2 Stimmen zugleich an der Wiese im Regen (wind, regen) · die Leiter hört 0.235 min — 10 min übersteigen den Deckel einer Leiter (60 s) · dauer_min 0,235 statt ≥ 10 · gemessen unter dem Umfang (verlangt 7 Stimmen zugleich, die Welt erzeugte 2)",
      "r6": "konsum",
      "beide": true
     },
@@ -7456,7 +7455,7 @@
   },
   "karte2.erleben.schoepfen.hebel": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.hebel#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 93 s von karte2.erleben.schoepfen.hebel#1) — offen, UNGEMESSEN · karte2.erleben.schoepfen.hebel#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#4 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#7 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#7 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#8 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#8 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#9 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.hebel#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#1 gtx: ROT: S1 · ROT ❌ wille_bild_s 24,219 (Soll ≤ 1) · ✅ eingaben 2 (Soll ≤ 3) — Täter: Wille → Bild 24.219 s, 2 Eingaben · wille_bild_s 24,219 statt ≤ 1 an c14ec95b · karte2.erleben.schoepfen.hebel#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#3 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#4 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#6 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#7 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#7 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#8 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#8 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.hebel#9 radeon: ungemessen (R10) · karte2.erleben.schoepfen.hebel#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.hebel#1",
@@ -7472,10 +7471,9 @@
      "id": "karte2.erleben.schoepfen.hebel#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 93 s von karte2.erleben.schoepfen.hebel#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ❌ wille_bild_s 24,219 (Soll ≤ 1) · ✅ eingaben 2 (Soll ≤ 3) — Täter: Wille → Bild 24.219 s, 2 Eingaben · wille_bild_s 24,219 statt ≤ 1",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT ❌ wille_bild_s 24,219 (Soll ≤ 1) · ✅ eingaben 2 (Soll ≤ 3) — Täter: Wille → Bild 24.219 s, 2 Eingaben · wille_bild_s 24,219 statt ≤ 1",
      "r6": "konsum",
      "beide": true
     },
@@ -37636,7 +37634,7 @@
   "ohne": 3319
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T18:50:03.389Z",
+ "zeit": "2026-11-30T18:56:46.839Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
