@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T17:08:51.997Z",
+ "zeit": "2026-11-30T17:20:08.291Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2433,65 +2433,107 @@
   },
   "karte2.leben.kopplung.stadt-im-netz#2": {
    "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 655 s von karte2.leben.kopplung.stadt-im-netz#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 655 s von karte2.leben.kopplung.stadt-im-netz#2) — offen, UNGEMESSEN",
+   "zahl": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":226985,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,011 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":226985,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,011 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\",
+   "exit": 2,
+   "minuten": 5.98,
+   "grund": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":226985,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,011 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":226985,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0x 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,011 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\",
+   "gpu": "nvidia/pascal",
    "ungemessen": true,
-   "zeit": "2026-11-30T17:08:11.581Z",
+   "s": 357.9,
+   "fremd": {
+    "s": 359.9,
+    "takte": 165,
+    "fremdS": 83.36,
+    "kerne": 0.232,
+    "fensterKerne": 0.634,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      14.23
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      12.09
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      7.78
+     ]
+    ],
+    "dienerS": 54.89,
+    "diener": [
+     [
+      "System",
+      23.91
+     ],
+     [
+      "WmiPrvSE.exe",
+      16.73
+     ]
+    ],
+    "geraetS": 106.11,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      68.66
+     ],
+     [
+      "svchost.exe",
+      31.36
+     ],
+     [
+      "SearchIndexer.exe",
+      3.72
+     ]
+    ],
+    "eigenS": 687.73,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T17:14:08.607Z",
    "abdruck": "2d3bd21374c2",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "7068@mx3hvlug"
+   "modus": "session"
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 182 s von karte2.same.entfaltung.abwesenheit#1) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 182 s von karte2.same.entfaltung.abwesenheit#1) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T17:08:11.611Z",
+   "zeit": "2026-11-30T17:20:08.268Z",
    "abdruck": "148f77bd11af",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "7068@mx3hvlug"
+   "offen": 2,
+   "fahrt": "3732@mx3j1fhm"
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 171 s unter dem Grund-Deckel 139 s von karte2.same.entfaltung.schirm#1) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 171 s unter dem Grund-Deckel 139 s von karte2.same.entfaltung.schirm#1) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T17:08:11.636Z",
+   "zeit": "2026-11-30T17:20:08.291Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "7068@mx3hvlug"
+   "offen": 2,
+   "fahrt": "3732@mx3j1fhm"
   }
  },
  "sitzung": {
-  "start": "2026-11-30T16:40:58.272Z",
-  "ordner": "sitzung-20261130-174058",
+  "start": "2026-11-30T17:13:29.736Z",
+  "ordner": "sitzung-20261130-181329",
   "port": 7804,
   "warten": 0.02,
-  "bootS": 6.3,
-  "grundstellungS": [
-   5.2,
-   4.5,
-   4.6,
-   6.9,
-   7,
-   5.3
-  ],
-  "proben": 9,
+  "bootS": 6.8,
+  "grundstellungS": [],
+  "proben": 1,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
@@ -2499,446 +2541,66 @@
    "preis": true
   },
   "offen": [
-   "karte2.same.massstab.sprung#1",
-   "karte2.leben.kopplung.stadt-im-netz#2",
    "karte2.same.entfaltung.abwesenheit#1",
    "karte2.same.entfaltung.schirm#1"
   ],
   "orte": [
    {
-    "ort": "stadt-voll",
-    "vor": "karte2.mensch.kultur.sprache#5",
-    "s": 179.2,
-    "takte": 1815,
+    "ort": null,
+    "vor": "karte2.leben.kopplung.stadt-im-netz#2",
+    "s": 25,
+    "takte": 521,
     "chunks": 81,
     "nach": null
-   },
-   {
-    "ort": "stadt-voll",
-    "vor": "karte2.mensch.fahrzeug.lenker#1",
-    "s": 155.4,
-    "takte": 1269,
-    "chunks": 81,
-    "nach": "der Tür"
-   },
-   {
-    "ort": "dorf",
-    "vor": "karte2.mensch.nahrung.frucht#1",
-    "s": 71.7,
-    "takte": 1815,
-    "chunks": 95,
-    "nach": "der Tür"
-   },
-   {
-    "ort": "dorf",
-    "vor": "karte2.mensch.leib.stoff#1",
-    "s": 52.7,
-    "takte": 1044,
-    "chunks": 95,
-    "nach": "der Tür"
-   },
-   {
-    "ort": "dorf",
-    "vor": "karte2.mensch.leib.gesicht#1",
-    "s": 47.4,
-    "takte": 863,
-    "chunks": 95,
-    "nach": "der Tür"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.erleben.kopplung.wahrnehmung#2",
-    "s": 21.1,
-    "takte": 496,
-    "chunks": 81,
-    "nach": "der Tür"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.same.physik.feuer#2",
-    "s": 23.5,
-    "takte": 558,
-    "chunks": 81,
-    "nach": "der Tür"
    }
   ],
-  "wegeTueren": [
+  "wegeTueren": [],
+  "felderBlind": [
    {
-    "vor": "karte2.mensch.fahrzeug.lenker#1",
-    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
-    "s": 5.2
-   },
-   {
-    "vor": "karte2.mensch.nahrung.frucht#1",
-    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
-    "s": 4.5
-   },
-   {
-    "vor": "karte2.mensch.leib.stoff#1",
-    "wege": "wege +9 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-775,-1336.8,-708.5,-1187.1/25] …",
-    "s": 4.6
-   },
-   {
-    "vor": "karte2.mensch.leib.gesicht#1",
-    "wege": "wege +6 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-787,-1208.9,-508.4,-1122.6/112] …",
-    "s": 6.9
-   },
-   {
-    "vor": "karte2.erleben.kopplung.wahrnehmung#2",
-    "wege": "wege +6 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-787,-1208.9,-508.4,-1122.6/112] …",
-    "s": 7
-   },
-   {
-    "vor": "karte2.same.physik.feuer#2",
-    "wege": "wege +2 [-1.2,-31.2,206.5,0/2] [-27.7,-58.3,231.6,16/91]",
-    "s": 5.3
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\dbd70720-c4e8-4b5c-9b6a"
    }
   ],
-  "wirt": [
+  "wirtBlind": [
    {
-    "probe": "karte2.mensch.kultur.sprache#5",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     533.7,
-     570.8
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.menge.kollektiv#3",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     570.7,
-     537.6
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.fahrzeug.lenker#1",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     533.8,
-     515.6
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.nahrung.frucht#1",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     382.6,
-     432.9
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.leib.stoff#1",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     383.6,
-     324.4
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.leib.gesicht#1",
-    "anders": [
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     381.2,
-     322.9
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r.state.weather",
-     "window.__raffer",
-     "window.__rafferRest",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
-     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     204.5,
-     367.8
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.same.physik.feuer#2",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r.state.weather",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     203.6,
-     248.6
-    ],
-    "ungemessen": null
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp"
    }
   ],
-  "messHalt": [
+  "zeichnerBlind": [
    {
-    "probe": "karte2.mensch.menge.kollektiv#3",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.nahrung.frucht#1",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.leib.stoff#1",
-    "gehalten": [
-     "skala",
-     "spiegel"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.leib.gesicht#1",
-    "gehalten": [
-     "skala",
-     "spiegel"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.same.physik.feuer#2",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.same.physik.feuer#2",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp"
    }
   ],
-  "felder": [
-   {
-    "probe": "karte2.mensch.nahrung.frucht#1",
-    "weg": [
-     "__imSchuss",
-     "__nahSpeicher",
-     "__letzteSpiegel"
-    ]
-   },
-   {
-    "probe": "karte2.mensch.leib.stoff#1",
-    "weg": [
-     "__imSchuss",
-     "__nahSpeicher",
-     "__letzteSpiegel",
-     "__k2Praegung"
-    ]
-   },
-   {
-    "probe": "karte2.mensch.leib.gesicht#1",
-    "weg": [
-     "__imSchuss",
-     "__nahSpeicher",
-     "__letzteSpiegel",
-     "__k2Praegung"
-    ]
-   },
-   {
-    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
-    "weg": [
-     "__dorfDerProbe",
-     "__rafferEnde",
-     "__rafferKurz",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr",
-     "__imSchuss",
-     "__nahSpeicher",
-     "__letzteSpiegel",
-     "__letzteTeilung",
-     "__ortZeit"
-    ]
-   },
-   {
-    "probe": "karte2.same.physik.feuer#2",
-    "weg": [
-     "__ortZeit",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr"
-    ]
-   }
-  ],
-  "wanderung": [
-   {
-    "probe": "karte2.mensch.nahrung.frucht#1",
-    "ort": "dorf",
-    "m": 291.05,
-    "dreh": 0
-   },
-   {
-    "probe": "karte2.mensch.leib.stoff#1",
-    "ort": "dorf",
-    "m": 456.82,
-    "dreh": 3.374
-   },
-   {
-    "probe": "karte2.mensch.leib.gesicht#1",
-    "ort": "dorf",
-    "m": 456.82,
-    "dreh": 3.374
-   }
-  ],
-  "anOrt": [
-   {
-    "vor": "karte2.same.physik.feuer#2",
-    "anders": [
-     "playerPathBuckets"
-    ],
-    "wie": {
-     "playerPathBuckets": "{\"height\":{\"low\":0,\"mid\":0,\"high\":1},\"distance\":{\"center\":1,\"mid\":0,\"edge\":0},\"w → {\"height\":{\"low\":0,\"mid\":0,\"high\":1},\"distance\":{\"center\":1,\"mid\":0,\"edge\":0},\"w"
-    }
-   }
-  ],
-  "ciBlicke": 10,
+  "grund": "die Welt trägt nicht mehr vor karte2.same.entfaltung.abwesenheit#1: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea — offen: karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1",
+  "ciBlicke": 2,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 9803,
-   "frameP95": 33.39,
-   "taktP95": 28.31,
-   "vramMax": 219.9,
-   "seiten": 7,
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 1,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.same.physik.feuer#2",
-     "m": 1083,
-     "ringVor": 4,
-     "ringMin": -1
-    },
-    {
-     "probe": "karte2.mensch.leib.stoff#1",
-     "m": 457,
-     "ringVor": 4,
-     "ringMin": 0
-    },
-    {
-     "probe": "karte2.mensch.leib.gesicht#1",
-     "m": 457,
-     "ringVor": 4,
-     "ringMin": 0
-    },
-    {
-     "probe": "karte2.mensch.nahrung.frucht#1",
-     "m": 291,
+     "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+     "m": 340,
      "ringVor": 4,
      "ringMin": 0
     }
    ],
-   "zapfen": 1402,
-   "luecken": 13,
-   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+   "zapfen": 99,
+   "luecken": 33,
+   "letzteLuecke": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\dbd70720-c4e8-4b5c-9b6a"
   },
-  "fahrtS": 1628.3,
-  "grund": "die Fahrt riss 1800 s am Grund-Deckel von karte2.same.massstab.sprung#1, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1 — offen: karte2.same.massstab.sprung#1, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1",
-  "minuten": 27.28
+  "fahrtS": 392.5,
+  "minuten": 6.7
  }
 }
