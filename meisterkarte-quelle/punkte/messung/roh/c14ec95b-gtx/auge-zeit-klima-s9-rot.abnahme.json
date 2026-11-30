@@ -1,0 +1,138 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.480",
+  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0.125,
+   "taeter": {
+    "UNBENANNT:Mesh": 0.0538,
+    "Leib bewohner": 0.0365,
+    "bauSatz": 0.0347
+   },
+   "leib": {
+    "deckung": 0.0365,
+    "taeter": {
+     "Leib bewohner": 0.0365
+    }
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 20,
+  "gestalt": [
+   "haus_provenzalisch 476"
+  ],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   842.487,
+   57.569,
+   451.793
+  ],
+  "blick": [
+   0.98502,
+   0,
+   -0.17241
+  ]
+ },
+ "seitenfehler": 0,
+ "leiber": {
+  "nahM": 6,
+  "n": 3,
+  "halb": 0,
+  "teile": 22,
+  "ganz": true,
+  "fehlt": []
+ },
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 105.2,
+  "sigma": 40.7,
+  "schwarz": 0.0003,
+  "weiss": 0
+ },
+ "ok": true,
+ "zeile": "ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Leib im Vordergrund 3.6 % (Leib bewohner 3.6 %) · Leiber näher als 6 m: 3 von 3 ganz (22 Teile) · Ziel Blickziel im Bild frei 20 m · Luma 105.2 σ 40.7 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 0.0 % (≥ 15.0 %) h 104° Luma 116",
+ "rot": [],
+ "inhalt": {
+  "rot": [
+   {
+    "schluessel": "imBild.nahWiese",
+    "grund": "kein nahWiese im Bild: 0.0 % < 15.0 %"
+   }
+  ],
+  "zeile": "Inhalt nahWiese 0.0 % (≥ 15.0 %) h 104° Luma 116"
+ },
+ "urteil": "ROT",
+ "klasse": {
+  "ausdruck": "^nahWiese([-_:].*)?$",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
+  },
+  "misch": 0,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 638,
+   "wechsel": 745347
+  },
+  "rinde": null,
+  "toene": [
+   "nahWiese:Lf=255/80/80"
+  ],
+  "klassen": {
+   "nahWiese:Lf": {
+    "objekte": 2,
+    "pixel": 558,
+    "farbe": [
+     0.19322,
+     0.18779,
+     0.03722
+    ]
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\c14ec95b-gtx\\auge-zeit-klima-s9-rot.maske.png"
+ }
+}
