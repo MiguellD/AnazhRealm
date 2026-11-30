@@ -4014,6 +4014,34 @@ L.perspektive("wasser", (() => {
     const gut = (werte, n, extra) => ({ werte, zeuge: Object.assign({ antworten: n, streuung: 1.7 }, extra || {}) });
     const flach = (werte) => ({ werte, zeuge: { antworten: 0, streuung: 0 } });
     return {
+        // DER STAND DER AUGEN (30.11., GTX 1060 an main 92425427: „/bild auge-wasser-lr-s2.png steht seit 43,9 s“, Deckel 116 s): die sechs
+        // Augen der Probe (LR S2–S4, BI S2/S6/S7) blicken auf den Bach und seinen Trupp (−269/−1127), 82 m von der Wiese — mehr als EIN
+        // Chunk (43,2 m), und jedes Auge dort trug den Spieler in seinem Ruf zum Bach (werkbank /bild `fern`), jeder Rückweg vor der
+        // nächsten Leiter zur Wiese: vier Ankünfte. Die Sitzung steht an der Wiese (der Messort, `messort("wiese")` in k2-planet), die Probe
+        // stellt den Spieler EINMAL vor der ersten Leiter auf das trockene Ufer neben der Quelle des Bachs (`__wasserOrte` an derselben
+        // Mitte wie jede Leiter): von dort stehen die Augen 1,4 m (LR S2), 18,9 m (Trupp-Blick) und 25,7 m (BI S2) fern — alle im Chunk.
+        // Der Deckel des Stands: 30 s (an der GTX 1060 46 s) für die eine Ankunft mit dem Ring bei REGLER VOLL — das Auge LR S2 stand mit
+        // seiner Ankunft 55,3 s, davon 51,8 s still; reißt er, bricht der Ruf ab und kein Auge reist (k2-planet `M.ohneReise`)
+        stand: {
+            sek: 30,
+            ort: "wiese",
+            ziel: async function (H, mitte) {
+                await H.seite(require(require("path").resolve("scripts/lib/wasser-linse.cjs")).WASSER_INSTALL + "\nreturn true;");
+                const ufer = async (r, mitte) => {
+                    const O = await window.__wasserOrte({ mess: mitte });
+                    if (!O.bach) return { fehler: "kein Bach um den Messort " + mitte.join("/") + " (__wasserOrte)" };
+                    for (let d = 1; d <= 40; d += 0.5)
+                        for (let k = 0; k < 16; k++) {
+                            const w = (k / 16) * 2 * Math.PI;
+                            const x = O.bach.x + Math.cos(w) * d;
+                            const z = O.bach.z + Math.sin(w) * d;
+                            if (!r._nassAt(x, z)) return { x, z, warum: "das trockene Ufer " + d + " m neben der Quelle des Bachs " + O.bach.x + "/" + O.bach.z };
+                        }
+                    return { fehler: "kein trockener Grund ≤ 40 m um die Quelle des Bachs " + O.bach.x + "/" + O.bach.z };
+                };
+                return await H.seite("return await (" + ufer.toString() + ")(r, " + JSON.stringify(mitte) + ");");
+            },
+        },
         // DIE ZAHL VOR DEM BILD: die Probe fährt die Leitern in der Reihenfolge ihrer Schlüssel (`for (const id of Object.keys(LEITERN))`),
         // und ein Bild-Ruf, der nicht zurückkehrt, reißt den Deckel der GANZEN Probe — am OMEN (GTX 1060, main da8e1e70) hing
         // /bild auge-wasser-lr-s3 61,8 s, „die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr)“.
@@ -4609,12 +4637,8 @@ L.perspektive("wasser", (() => {
                 ungefahren: "der Pegel-Hub selbst (Sturm bis +5 cm, ~240 s Spielzeit) passt nicht in den Deckel — S1 liest den Hub aus der Lage der gezeichneten Fische in der Säule; die Flucht im Bild am Gerät",
                 mess: async function (H, U, M) {
                     const seite = (fn, a) => H.seite("return await (" + fn.toString() + ")(r, T, " + JSON.stringify(a || {}) + ");");
-                    // DER MESSORT DER PROBE (Brief 22:21: „die Pose 1 160 m vom Ort der Sitzung reißt S3“): die Wasser-Probe nannte keinen Ort,
-                    // die Sitzung ließ den Spieler, wo die Probe davor ihn ließ (am Spawn [0, 0]), und der Bach (−269/−1127) lag 1 159 m fern —
-                    // das erste Bild am Bach trug den Spieler im Deckel dorthin und zahlte den kalten Ring. Die Probe nennt jetzt die Wiese
-                    // (punkte.cjs `probeOrt` liest diesen Ruf, die Sitzung stellt VOR dem Deckel um, wie für die Pflanzen): der Bach liegt 82 m
-                    // vom Stand, im Ring; jede Leiter beginnt dort (`zurueck`). Die erste Leiter der Probe ist das Netz (die Zahl vor dem Bild).
-                    await H.ruf("/umstellen", { ort: "wiese", sicht: "ego" });
+                    // DER MESSORT DER PROBE ist die Wiese, der STAND der Probe das Ufer des Bachs (`stand` der Perspektive, oben): die Leiter
+                    // beginnt dort, wo ihre Augen stehen. Die erste Leiter der Probe ist das Netz (die Zahl vor dem Bild).
                     await H.seite(require(require("path").resolve("scripts/lib/wasser-linse.cjs")).WASSER_INSTALL + "\nreturn true;");
                     const netz = async (r, T, a) => {
                         const s = r.state;

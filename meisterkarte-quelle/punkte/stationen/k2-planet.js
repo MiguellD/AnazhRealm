@@ -310,13 +310,25 @@ const KERN = (() => {
             const bild = await M.auge(L.auge.name, pose, {}, { bis: M.uhr() + A, grund: "Auge > " + A + " s" });
             return { bild, s: (Date.now() - t) / 1000 };
         };
+        // DER DECKEL DER LEITER IST DIE FRIST JEDES AUGES (30.11., leben.wasser an der GTX 1060, main 92425427: der Deckel der Leiter
+        // lebensraeume riss nach 54 s, ihr Auge S2 aber stand weiter — „es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55,3 s“ —,
+        // bis der Deckel der ganzen Probe nach 116 s riss und die Leiter bild nie maß): ein Auge ohne eigene Frist gibt am Deckel seiner
+        // Leiter auf (`M.deckelBis`, die Uhr der Leiter) und bricht seinen Ruf ab — es überlebt seine Leiter nie. DER STAND DER AUGEN KAM
+        // NICHT AN (`M.ohneReise`, probeRumpf `STAND`): dann trägt kein Auge den Spieler mehr fort — eine Pose mehr als einen Chunk neben
+        // ihm antwortet beim Namen ohne Ruf /bild, statt die Ankunft, die eben riss, im Ruf des Auges ein zweites Mal zu zahlen
         M.auge = async (name, pose, o = {}, frist = null) => {
+            if (!frist && Number.isFinite(M.deckelBis)) frist = { bis: M.deckelBis, grund: "der Deckel der Leiter " + M.deckelBis + " s" };
             const datei = require("path").join(require("path").dirname(H.aus), "auge-" + name + ".png");
             if (M.swift) return { bild: null, pose: JSON.stringify(pose), grund: "swiftshader: kein Schuss ohne Gerät (ungefahren am Gerät)" };
             const ab = frist && Number.isFinite(Number(frist.bis)) ? new AbortController() : null;
             const uhrAb = ab ? setTimeout(() => ab.abort(), Math.max(500, (Number(frist.bis) - M.uhr()) * 1000)) : null;
             try {
                 let p = pose || {};
+                if (M.ohneReise && Number.isFinite(Number(p.px))) {
+                    const q = (await H.ruf("/eval", { code: "const q = r.state.playerMesh.position; return [q.x, q.z, r._voxelChunkConfig(0).span];" }, ab && ab.signal)).ergebnis;
+                    const m = Array.isArray(q) ? Math.hypot(Number(p.px) - q[0], Number(p.pz) - q[1]) : NaN;
+                    if (!(m <= q[2])) return { bild: null, pose: JSON.stringify(p), grund: "die Pose steht " + Math.round(m) + " m neben dem Spieler, und der Stand der Augen kam nicht an (" + M.ohneReise + ") — kein Auge trägt ihn hin" };
+                }
                 if (!Number.isFinite(Number(p.px))) {
                     const k = (await H.ruf("/eval", { code: "r._loopCamera(performance.now()); const c = r.state.camera; return [...c.position.toArray(), ...c.getWorldDirection(new T.Vector3()).multiplyScalar(20).add(c.position).toArray()];" }, ab && ab.signal)).ergebnis;
                     if (!Array.isArray(k) || k.length !== 6 || !k.every(Number.isFinite)) throw new Error("die Kamera des Spiels ist nicht lesbar: " + JSON.stringify(k).slice(0, 80));
@@ -396,7 +408,7 @@ const KERN = (() => {
     }
     // DER RUMPF DER PROBE: die Leitern nacheinander, jede unter ihrem Deckel; nach jeder Leiter steht das JSON ({AUS}) — eine gerissene
     // Frist behält, was gemessen ist
-    async function probeRumpf(H, M, LEITERN, DORF) {
+    async function probeRumpf(H, M, LEITERN, DORF, STAND) {
         const fs = require("fs");
         await H.frist();
         // EIN MASSSTAB FÜR JEDEN DECKEL (Koordinator 27.11., Schnitt A): der Deckel der Probe trägt den Takt-Faktor der Karte
@@ -432,7 +444,45 @@ const KERN = (() => {
         // der Spieler darum an den Stand zurück und die Welt schwingt dort ein (`/umstellen` wartet, bis sie steht) — AUSSERHALB des
         // Deckels der Leiter, gezählt in `heim`; kommt er nicht an, wirft die Leiter mit dem Grund (am Ende die Probe), nie misst sie
         // still im fremden Ring. Ohne Welt (der Sandkasten des Selbsttests (g)) steht kein Spieler und kein Stand
-        const stand = await H.seite("if (typeof r === 'undefined') return null; const p = r.state.playerMesh.position; return [p.x, p.z, r._voxelChunkConfig(0).span];");
+        const standLesen = () => H.seite("if (typeof r === 'undefined') return null; const p = r.state.playerMesh.position; return [p.x, p.z, r._voxelChunkConfig(0).span];");
+        let stand = await standLesen();
+        // DER STAND DER AUGEN (30.11., leben.wasser an der GTX 1060, main 92425427: „Deckel 116 s gerissen … es stand der Ruf /bild
+        // auge-wasser-lr-s2.png steht seit 43,9 s“): die Augen einer Perspektive stehen, wo ihr Gegenstand ist — die sechs Augen des
+        // Wassers am Bach (−269/−1127), 82 m von der Wiese, dem Ort der Sitzung. Die Werkbank stellt den Spieler um, sobald die Kamera mehr
+        // als EINEN Chunk (43,2 m) neben ihm steht (werkbank /bild `fern` → `umstellen`: der Ring unter REGLER VOLL, dann die Welt steht)
+        // — „im Ring“ ist kein Maß der Ankunft. So zahlte die Probe die Ankunft im Ruf des Auges ohne Frist (LR S2), trug der Rückweg
+        // vor BI den Spieler zur Wiese (`zurueck`), das Auge BI S2 ihn wieder zum Bach und der Rückweg am Ende zurück: vier Ankünfte, die
+        // erste im Deckel einer Leiter. Eine Perspektive mit `stand` ({ sek, ort, ziel }) nennt den Ort ihrer Augen als Funktion der Welt
+        // (`ziel(H, mitte)` → { x, z, warum }, die Mitte ist der Messort der Sitzung aus der EINEN Quelle der Orte); der Rumpf stellt den
+        // Spieler EINMAL dorthin, vor der ersten Leiter, außerhalb ihrer Deckel, unter dem eigenen Deckel `sek` (am Gerät), und der Stand
+        // der Sitzung ist ab da dieser — jede Leiter beginnt dort, kein Auge trägt ihn fort. Steht der Spieler nicht am Ort der Sitzung,
+        // findet die Seite keinen Stand oder kommt er nicht an, steht der Grund in `aus.stand.fehler`, und die Leitern messen vom Stand
+        // der Sitzung aus wie zuvor (ihre Augen ziehen ihn dann selbst) — beim Namen, nie still
+        if (STAND && stand) {
+            const t = Date.now(), sekS = amGeraet(STAND.sek), mitte = STAND.mitte();
+            const S = (aus.stand = { ort: STAND.ort, mitte, sek: sekS });
+            const ab = new AbortController();
+            let uhr = null;
+            try {
+                const vonOrt = Math.hypot(stand[0] - mitte[0], stand[1] - mitte[1]);
+                if (vonOrt > stand[2]) throw new Error("der Spieler steht " + Math.round(vonOrt) + " m neben dem Ort der Sitzung " + STAND.ort + " (" + mitte.join("/") + ")");
+                const ziel = await STAND.ziel(H, mitte);
+                if (!ziel || ziel.fehler || !Number.isFinite(ziel.x) || !Number.isFinite(ziel.z)) throw new Error("die Seite nennt keinen Stand der Augen: " + ((ziel && ziel.fehler) || JSON.stringify(ziel)).slice(0, 200));
+                Object.assign(S, { ziel: [Math.round(ziel.x * 10) / 10, Math.round(ziel.z * 10) / 10], m: Math.round(Math.hypot(ziel.x - stand[0], ziel.z - stand[1])), warum: ziel.warum });
+                await Promise.race([
+                    H.ruf("/umstellen", { x: ziel.x, z: ziel.z }, ab.signal),
+                    new Promise((_, nein) => (uhr = setTimeout(() => (nein(new Error("der Deckel des Stands " + sekS + " s")), ab.abort()), sekS * 1000))),
+                ]);
+                stand = await standLesen();
+            } catch (e) {
+                S.fehler = String((e && e.message) || e).split("\n")[0].slice(0, 300);
+                M.ohneReise = S.fehler;
+            }
+            clearTimeout(uhr);
+            S.s = (Date.now() - t) / 1000;
+            H.schritt("stand", S.fehler ? "der Stand der Augen: " + S.fehler : "der Stand der Augen " + S.m + " m in " + S.s.toFixed(1) + " s");
+            fs.writeFileSync(H.aus, JSON.stringify(aus));
+        }
         const zurueck = async (vor) => {
             if (!stand) return null;
             const weg = await H.seite("const p = r.state.playerMesh.position; return Math.hypot(p.x - " + stand[0] + ", p.z - " + stand[1] + ");");
@@ -461,6 +511,7 @@ const KERN = (() => {
             M.teil = {};
             let uhr = null, deckel = false;
             const sekL = amGeraet(L.sek);
+            M.deckelBis = undefined;
             await rafferStellen(H, sekL);
             // das Auge zuerst (M.vorAuge), dann die Arbeit auf derselben Uhr, um die Augen-Dauer vorgerückt
             M.bildVorab = null;
@@ -470,6 +521,7 @@ const KERN = (() => {
                 [M.bildVorab, augeS] = [v.bild, v.s];
                 M.t0 += Math.round(v.s * 1000);
             }
+            M.deckelBis = sekL;
             try {
                 const r = await Promise.race([
                     L.mess(H, L.U, M),
@@ -549,7 +601,16 @@ const KERN = (() => {
             mutiert = true;
         }
         const DORF = dorf ? "{ code: " + JSON.stringify(knapp(dorfSeite)) + ", a: " + JSON.stringify(DORF_A) + ", sek: " + DORF_S + " }" : "null";
-        const art = "async (H) => { " + (faecher ? "const FAECHER = " + knapp(FAECHER) + "; " : "") + "const M = (" + knapp(probeHilfen) + ")(H); const LEITERN = {" + stuecke.join(",\n") + "}; return (" + knapp(probeRumpf) + ")(H, M, LEITERN, " + DORF + "); }";
+        // der Stand der Augen (probeRumpf `STAND`): sein Deckel zählt zur Probe; der Messort reist als Wort `messort("…")` (welt-orte, die EINE
+        // Quelle der Orte) — punkte.cjs `probeOrt` liest es und stellt die Sitzung VOR dem Deckel dorthin
+        const ST = def.stand || null;
+        if (ST) {
+            if (!(Number.isInteger(ST.sek) && ST.sek >= 1 && ST.sek <= 60)) throw new Error(kapitel + "." + pid + ": stand.sek " + ST.sek + " — der Stand der Augen kommt in ≤ 60 s an");
+            if (!/^[a-z0-9_-]+$/.test(ST.ort || "") || typeof ST.ziel !== "function") throw new Error(kapitel + "." + pid + ": stand verlangt ort (ein Messort) und ziel(H, mitte)");
+            sek += ST.sek;
+        }
+        const STAND = ST ? "{ sek: " + ST.sek + ", ort: " + JSON.stringify(ST.ort) + ', mitte: () => ((o) => [o.x, o.z])(require(require("path").resolve("scripts/lib/welt-orte.cjs")).messort("' + ST.ort + '")), ziel: ' + knapp(ST.ziel) + " }" : "null";
+        const art = "async (H) => { " + (faecher ? "const FAECHER = " + knapp(FAECHER) + "; " : "") + "const M = (" + knapp(probeHilfen) + ")(H); const LEITERN = {" + stuecke.join(",\n") + "}; return (" + knapp(probeRumpf) + ")(H, M, LEITERN, " + DORF + ", " + STAND + "); }";
         const probe = seiteProbe(sek, art, mutiert ? { mutiert: true } : {});
         const stationen = [];
         const B = belegt();
@@ -632,12 +693,17 @@ const KERN = (() => {
                     if (d.leitern[id]) throw new Error(id + ": zwei Teile der Perspektive " + name + "." + pid + " bauen dieselbe Leiter (Gebot 4)");
                     d.leitern[id] = def.leitern[id];
                 }
+                // der Stand der Augen (probeRumpf `STAND`): EINER je Perspektive
+                if (def && def.stand) {
+                    if (d.stand) throw new Error("zwei Teile der Perspektive " + name + "." + pid + " nennen einen Stand der Augen (Gebot 4)");
+                    d.stand = def.stand;
+                }
                 defs.set(pid, d);
             },
             stationen: () => [...defs].flatMap(([pid, d]) => perspektive(name, pid, d).map((st) => mitDeckelProben(st, d))),
         };
     }
-    return { kapitel, soll, zahlVon, zahlenIn, sprosseVon, leiterVon, perspektiveVon, belegt, haelt, deutsch, leitern, urteilBauen, probenBauen, knapp, probeRumpf };
+    return { kapitel, soll, zahlVon, zahlenIn, sprosseVon, leiterVon, perspektiveVon, belegt, haelt, deutsch, leitern, urteilBauen, probenBauen, knapp, probeRumpf, probeHilfen };
 })();
 
 const K = KERN;
