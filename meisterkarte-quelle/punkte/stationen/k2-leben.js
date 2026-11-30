@@ -6781,7 +6781,79 @@ L.perspektive("oeko", (() => {
                         const gas = [...schl].filter((k) => /co2|kohlen|carbon|sauer|o2\b|oxy|methan|stick|nitro|phosph|atmo|gas|bio/i.test(k));
                         return { gas, fehler, schluessel: schl.size, fremdN: fremd.length, fruehN: frueh.length, ms: Math.round(performance.now() - t0), hoehen: heute.concat(fremd).map((x) => x.hoeheM), regen: heute.map((x) => (x.delta && x.delta.wetter ? x.delta.wetter.regenQuote : null)), wald: heute.map((x) => (x.delta && x.delta.wuchs ? x.delta.wuchs.wald : null)), fruehLand: frueh.map((x) => x.land), n: heute.length + frueh.length + fremd.length };
                     };
+                    // DER KLEE IM GEGENLAUF (S2): je Paar zwei Nachbar-Zellen der Wiese, in A der Klee gesät (die Tat `klee`, `_kleeSaeen`),
+                    // B ohne — im Sandkasten der Taten, die Uhr um `jahre` Spieljahre weiter (der Kalender: `jahrK`); gelesen der Wuchs
+                    // (`_wuchsAt`), N und P (`_bodenStoffeAt`) und die Wiese selbst (die Büschel der Nah-Wiese je Zelle, `_nahWieseKachelBueschel`)
+                    const klee = async (r, T, a) => {
+                        const s = r.state;
+                        const A = r.constructor;
+                        const wm = s.worldMeta;
+                        const pm = s.playerMesh.position;
+                        const cs = A.LIFE_FIELD.cell;
+                        const KW = A.NAH_WIESE.kachel;
+                        const alt = { L0: wm.taten, nf: r._nachwuchsFaellig, sn: r._sukzessionNeu, idx: r._tatIdx, sz: s.spielZeit, st: r._sukzStand };
+                        const stubs = ["_scheduleEditSave", "_nahStreuTat", "_weltRegt", "_nahRingNeuIn"].map((m) => [m, Object.prototype.hasOwnProperty.call(r, m), r[m]]);
+                        const K = r._kalender();
+                        const jahrS = (K.jahrK * K.tagS) / K.normS;
+                        const wiese = (x0, z0) => {
+                            let n = 0;
+                            let h = 0;
+                            for (let tx = Math.floor(x0 / KW); tx * KW < x0 + cs; tx++)
+                                for (let tz = Math.floor(z0 / KW); tz * KW < z0 + cs; tz++) {
+                                    const b = r._nahWieseKachelBueschel(tx, tz);
+                                    if (!b) continue;
+                                    for (const q of b) if (q.x >= x0 && q.x < x0 + cs && q.z >= z0 && q.z < z0 + cs) (n++, (h += q.s));
+                                }
+                            return { n, s: n ? h / n : 0 };
+                        };
+                        const paare = [];
+                        let kanaele = 0;
+                        try {
+                            for (const [m] of stubs) r[m] = () => 0;
+                            wm.taten = Array.isArray(alt.L0) ? alt.L0.slice() : [];
+                            r._sukzessionNeu = [];
+                            const S0 = r._bodenStoffeAt(pm.x, pm.z);
+                            kanaele = ["N", "P"].filter((k) => Number.isFinite(S0[k])).length;
+                            const orte = [];
+                            for (let i = 0; i < a.paare; i++) {
+                                const w = (i / a.paare) * Math.PI * 2;
+                                const x = Math.floor((pm.x + Math.cos(w) * a.abstand) / cs) * cs;
+                                const z = Math.floor((pm.z + Math.sin(w) * a.abstand) / cs) * cs;
+                                orte.push({ ax: x, az: z, bx: x + cs, bz: z });
+                            }
+                            // je Zelle A ihr Wuchs OHNE den Klee (der Gegenlauf derselben Zelle) und MIT ihm; B die Wiese daneben
+                            const lies = () =>
+                                orte.map((o) => {
+                                    const [A2, B2] = [[o.ax + cs / 2, o.az + cs / 2], [o.bx + cs / 2, o.bz + cs / 2]];
+                                    const [SA, SB] = [r._bodenStoffeAt(...A2), r._bodenStoffeAt(...B2)];
+                                    return { wA: r._wuchsAt(...A2), wB: r._wuchsAt(...B2), NA: SA.N, NB: SB.N, PA: SA.P, PB: SB.P, gA: wiese(o.ax, o.az), gB: wiese(o.bx, o.bz) };
+                                });
+                            const ohne = lies();
+                            for (const o of orte) r._kleeSaeen(o.ax + cs / 2, o.az + cs / 2);
+                            const vor = lies();
+                            s.spielZeit = alt.sz + a.jahre * jahrS;
+                            r._tatIdx = null;
+                            const nach = lies();
+                            for (const o of orte) wm.taten = wm.taten.filter((t) => !(t.tat === "klee" && Math.floor(t.x / cs) * cs === o.ax && Math.floor(t.z / cs) * cs === o.az));
+                            r._tatIdx = null;
+                            const ohne5 = lies();
+                            for (let i = 0; i < orte.length; i++) paare.push({ ohne: ohne[i], vor: vor[i], nach: nach[i], ohne5: ohne5[i], ort: orte[i] });
+                        } finally {
+                            wm.taten = alt.L0;
+                            s.spielZeit = alt.sz;
+                            r._nachwuchsFaellig = alt.nf;
+                            r._sukzessionNeu = alt.sn;
+                            r._tatIdx = alt.idx;
+                            r._sukzStand = alt.st;
+                            for (const [m, e, f] of stubs) {
+                                if (e) r[m] = f;
+                                else delete r[m];
+                            }
+                        }
+                        return { paare, kanaele, jahrS, wieder: wm.taten === alt.L0 && s.spielZeit === alt.sz, spieler: [pm.x, pm.z], zelle: cs };
+                    };
                     const E = await seite(ernte, { orte: 8, abstand: 45, ernten: 15 });
+                    const KL = await seite(klee, { paare: 8, abstand: 40, jahre: 5 });
                     const P = await seite(faden, { breiten: [-60, -45, -20, 0, 20, 45, 60], zeiten: [-2500, -2000], fremd: 32, budgetMs: 14000 });
                     const O = E.orte;
                     const vor = Math.min(...O.map((o) => o.vor));
@@ -6790,7 +6862,32 @@ L.perspektive("oeko", (() => {
                     const aus = M.teil || {};
                     const ws = O.map((o) => o.wv);
                     aus[1] = { werte: { naehrVor: Math.round(vor * 1000) / 1000, naehrNach: Math.round(nach * 1000) / 1000, wuchsMinus: Math.round(wMinus * 1e4) / 1e4 }, zeuge: { antworten: O.length, streuung: Math.round((Math.max(...ws) - Math.min(...ws)) * 1e4) / 1e4, vor: Math.round(vor * 1000) / 1000, nach: Math.round(nach * 1000) / 1000, orte: O }, auge: await M.auge("oeko-stoffe-s1", { ort: "wiese" }) };
-                    aus[2] = { werte: { naehrKanaele: E.kanal === "number" ? 1 : 0, jahre: 0 }, zeuge: { antworten: O.length, streuung: 0 }, auge: await M.auge("oeko-stoffe-s2", { ort: "wiese" }), nicht: "N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N" };
+                    // S2: der Wuchs-Unterschied je Paar nach `jahre` (Klee A gegen ohne B, relativ zu B) — das schwächste Paar urteilt; der
+                    // Zeuge: vor der Bindung (im Augenblick der Saat) ↔ nach den Jahren, die Streuung über die Paare
+                    const KP = KL.paare;
+                    // der Wuchs-Unterschied derselben Zelle mit Klee gegen ohne (relativ), nach den Jahren und im Augenblick der Saat
+                    const rel = (mit, oh) => (mit.wA - oh.wA) / Math.max(1e-9, oh.wA);
+                    const r4 = (v) => Math.round(v * 1e4) / 1e4;
+                    const nach2 = KP.map((p) => rel(p.nach, p.ohne5));
+                    const vor2 = KP.map((p) => rel(p.vor, p.ohne));
+                    const unt = KP.length ? Math.min(...nach2) : 0;
+                    const wiesen = KP.map((p) => ({ klee: p.nach.gA, ohne: p.ohne5.gA, daneben: p.nach.gB, N: [r4(p.nach.NA), r4(p.ohne5.NA)], P: r4(p.nach.PA) }));
+                    const wv = KP.map((p) => p.nach.wA);
+                    // DAS AUGE AN DER NAHT DES PAARS (Fassung 4; OMEN a14fef7d Fassung 3: das Ego am Spieler blickte 40 m flach auf die
+                    // Klee-Zelle, „kein nahWiese im Bild: 3.3 % < 15.0 %“ — die Nah-Wiese steht nur um die Kamera, die Ferne zeigt Himmel):
+                    // das Ego steht AUF der Naht zwischen Klee-Zelle A und ihrer Nachbarin B (x = bx), 10 m vor der Mitte der Naht auf der
+                    // Seite des Spielers, 1,7 m über dem Grund, und blickt längs der Naht auf ihre Mitte am Grund — links A, rechts B (oder
+                    // umgekehrt), die Nah-Wiese der Kamera trägt das Bild. 10 m und 1,7 m sind die Geometrie des Messorts wiese, dessen
+                    // Inhalt (`imBild` nahWiese ≥ 15 %) die Abnahme urteilt (spec/profiband/haushalt.json: Spieler → Blick 10,0 m).
+                    // Das Paar mit der dichtesten Wiese der Messung (`gA.n` nach den Jahren); die Blick-Wahl (`wahl` in M.amGrund) nur, wo
+                    // ein Baum die Naht verdeckt
+                    const kz = KP.length ? KP.reduce((m, p) => (p.nach.gA.n > m.nach.gA.n ? p : m)).ort : null;
+                    const h = KL.zelle / 2;
+                    const naht = kz ? [kz.bx, kz.az + h] : null;
+                    const seite2 = naht && KL.spieler[1] < naht[1] ? -1 : 1;
+                    const pose2 = naht ? Object.assign({ ort: "wiese" }, M.amGrund(naht[0], naht[1] + seite2 * 10, 1.7, naht[0], naht[1], 0)) : { ort: "wiese" };
+                    aus[2] = { werte: { naehrKanaele: KL.kanaele, jahre: KL.wieder ? 5 : 0, wuchsUnterschied: r4(unt) }, zeuge: { antworten: KP.length, streuung: r4(Math.max(...wv) - Math.min(...wv)), vor: r4(Math.min(...vor2)), nach: r4(unt), wiesen }, auge: await M.auge("oeko-stoffe-s2", pose2) };
+                    if (KL.kanaele < 2) aus[2].nicht = "N und P nicht getrennt — der Boden trägt " + KL.kanaele + " Kanal (`_bodenStoffeAt`)";
                     const zg = { antworten: P.n, streuung: Math.round((Math.max(...P.hoehen) - Math.min(...P.hoehen)) * 10) / 10, gas: P.gas, schluessel: P.schluessel };
                     aus[3] = { werte: { cKanaele: P.gas.length }, zeuge: zg, nicht: "kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (" + P.schluessel + " Schlüssel der Antwort, davon Stoff: " + (P.gas.join(", ") || "keiner") + ")" };
                     aus[4] = { werte: { gasKanaele: P.gas.length }, zeuge: zg, nicht: "keine CO₂-Säge: keine Atmosphäre aus Stoffen im Planet-Faden (" + P.gas.length + " Stoff-Schlüssel)" };
@@ -6817,10 +6914,9 @@ L.perspektive("oeko", (() => {
                     2: {
                         u: { auge: { ort: "wiese" } },
                         soll: [K.soll(ST, 2, "nach 5 Spieljahren", { key: "jahre", rel: "≥", zahl: 5 }), K.soll(ST, 2, "Wuchs-Unterschied", { key: "wuchsUnterschied", rel: ">", zahl: 0, refQuelle: "der Richter: Wuchs-Unterschied Klee gegen ohne > 0" })],
-                        auge: { pose: "Ego zwischen zwei Wiesen (mit und ohne Klee)", vorbild: "Bildpaar nach 5 Spieljahren: Wuchs-Unterschied (Prüfer-Satz R11)" },
-                        taeter: "stamm/vegetation-wiese.js _naehrstoffAt (EIN Skalar, kein N und P)",
-                        nicht: "N und P nicht getrennt",
-                        leser: "stamm/vegetation-wiese.js:2097 _naehrstoffAt — ein Nährstoff; keine Bindung von N durch Leguminosen, kein P aus Gestein",
+                        auge: { pose: "Ego auf der Naht von Klee-Zelle und Nachbarin (1,7 m), 10 m vor ihrer Mitte, Blick längs der Naht auf den Grund", vorbild: "Bildpaar nach 5 Spieljahren: Wuchs-Unterschied (Prüfer-Satz R11)" },
+                        taeter: "stamm/vegetation-wiese.js _bodenStoffeAt (N und P je Zelle) · phyto-core bodenStoffe",
+                        leser: "stamm/vegetation-wiese.js _nahWieseKachelBueschel — die Büschel der Wiese stehen im Nährstoff der Zelle (Minimum von N und P)",
                         // ZAHL (auge-klasse.cjs): die Station urteilt die Zahl, das Bild ist Beleg
                         zeuge: zeugeWelt(1, true),
                         gruen: gut({ jahre: 5, wuchsUnterschied: 0.2, naehrKanaele: 2 }, 8),

@@ -1199,6 +1199,7 @@ const weltZeile = (j, lauf, name) => (j && j.proben && j.proben[name]) || jsonZe
 // wie weltProbeLauf, aber in der EINEN warmen Welt der Sitzung (Werkbank {PORT}+20000, `/eval`), nie mit eigenem Boot. Gibt eine Probe
 // `bilder: [{ kamera: [px, py, pz, lx, ly, lz], klasse }]` zurück, schießt der Lauf je Eintrag das Bild des Ausgabe-Pfads mit der
 // Klassen-Maske (`/bild --klasse`, nurPixel, die genannte Pose; `wetter`, `uhr`, `saison` des Eintrags sind das Wort der Bühne des Schusses) — Pixel und Objekte je Klasse in `bilder[i].klassen`, das Bild neben {AUS}.
+// `wahl` n des Eintrags: die Blick-Wahl der Aufnahme sucht bis zu n Posen um den Blick-Punkt, die genannte zuerst (ohne: die genannte Pose allein; nie mit `streifen`).
 // Dieselbe Zeile „WELTPROBE <name> {…}“ wie der Lauf am Null-Renderer.
 async function weltSitzungLauf() {
     const fs = require("fs");
@@ -1235,10 +1236,12 @@ async function weltSitzungLauf() {
                         const v = await werkbankRuf(W, "/eval", { code: "return await window.__vorBild(..." + JSON.stringify(b.vor) + ");" });
                         if (!v || v.fehler) throw new Error("vorBild: " + JSON.stringify(v).slice(0, 200));
                         b.vor = v.ergebnis;
+                        // die Welt des Bilds wählte die Pose (`kamera` in der Antwort, laeufe: das erste freie Auge auf der Bahn des Laufs)
+                        if (b.vor && Array.isArray(b.vor.kamera) && b.vor.kamera.length === 6) b.kamera = b.vor.kamera;
                     }
                     const [px, py, pz, lx, ly, lz] = b.kamera;
                     const datei = B + "-" + name + "-" + (i + 1) + ".png";
-                    const q = await werkbankRuf(W, "/bild", { px, py, pz, lx, ly, lz, klasse: b.klasse, wahl: 0, datei, nurPixel: true, ...Object.fromEntries(["wetter", "uhr", "saison", "fov"].filter((k) => b[k] != null).map((k) => [k, b[k]])) });
+                    const q = await werkbankRuf(W, "/bild", { px, py, pz, lx, ly, lz, klasse: b.klasse, wahl: 0, datei, nurPixel: true, ...Object.fromEntries(["wetter", "uhr", "saison", "fov", "wahl"].filter((k) => b[k] != null).map((k) => [k, b[k]])) });
                     Object.assign(b, { datei, fehler: (q && q.fehler) || null,
                         klassen: q && q.klasse ? Object.fromEntries(Object.entries(q.klasse.klassen || {}).map(([k, v]) => [k, { pixel: v.pixel, objekte: v.objekte }])) : null });
                     // DER STREIFEN (`streifen`: { links, rechts } Welt-Punkte zweier Kanten am Boden, `fov` des Schusses): die Pixel der Klasse
@@ -2832,7 +2835,7 @@ const kreislaufRoh = (aendern, ad = "[linse-gpu] amd/rdna-3 (Probe)") => ad + "\
 // Probe wie gelaende.K4#2 headless, kein Zwilling) in der EINEN warmen Welt der Sitzung: jeder Lauf des Gesetzes (`flussLaeufe` ±3 km)
 // bis zu seiner Senke verfolgt, jede Senke nass. Dazu 20 Orte: je Lauf (längste zuerst) der erste nasse Punkt seiner Bahn, je ≥ 500 m
 // auseinander; an jedem steht der Spieler 8 m daneben (`__vorBild`, die Welt lädt dort), und die Sitzung schießt das Bild mit den Klassen
-// des gezeichneten Wassers — die Kamera 6 m schräg, 4 m über dem Spiegel, der Blick auf den Ort; je Ort das Ende SEINES Laufs.
+// des gezeichneten Wassers — die Kamera auf der Bahn des Laufs 8 m stromab in Augenhöhe, der Blick auf den Ort; je Ort das Ende SEINES Laufs.
 async function laeufeSitzungProbe(r, T, o, G) {
     const K = globalThis.__gelaendeCore;
     const L = r._gelaende();
@@ -2850,23 +2853,49 @@ async function laeufeSitzungProbe(r, T, o, G) {
             gefragt++;
             await window.__weltDa(() => !r._ensureHydroTilesAround(q.x, q.z, 64));
             if (!r._nassAt(q.x, q.z)) continue;
-            orte.push({ x: q.x, z: q.z });
+            orte.push({ x: q.x, z: q.z, bahn, i });
             break;
         }
     }
-    window.__vorBild = async (x, z) => {
+    // `posen`: die Augen auf der Bahn des Laufs (unten); steht der Spieler, urteilt die Abnahme der Aufnahme jede in IHRER Welt (die
+    // Blick-Wahl über genau diese eine Pose, `wahl` 1) — die erste freie ist die Kamera des Schusses (`kamera`, weltSitzungLauf)
+    window.__vorBild = async (x, z, posen, S) => {
         await G.stehen(x + 8, z);
-        return { nass: r._nassAt(x, z) };
+        const cam = r.state.camera;
+        const ziel = { x, y: S, z, name: "Blickziel" };
+        for (const [i, p] of (posen || []).entries()) {
+            cam.position.set(...p);
+            cam.lookAt(x, S, z + 1e-4);
+            cam.updateMatrixWorld(true);
+            if ((await window.__blickWahl({ ziel, wahl: 1 })).gewaehlt === 0) return { nass: r._nassAt(x, z), frei: i, kamera: [...p, x, S, z].map(R) };
+        }
+        return { nass: r._nassAt(x, z), frei: -1 };
     };
     const klasse = "^(wasserSatz|chunk-water-[a-z]+)$";
     aus.orte = orte.map((p) => [R(p.x), R(p.z)]);
     // DIE KAMERA ÜBER DEM WASSER (Vorarbeiter 9, 17.11.; GTX 7de938ab: 15/20 Orte, der Schuss ABNAHME ROT „Sicht verdeckt 40,9 % Laub
     // baum_erle, Ziel verdeckt von Rinde baum_eiche in 1,53 m“): bis hier stand sie fest 6 m nordöstlich am Ufer — dort wachsen die Erlen
-    // des Ufers. Jetzt die erste der acht Richtungen, deren Punkt in 6 m nass ist (im Wasser steht kein Baum); ohne eine die alte Pose
+    // des Ufers. Dann die erste der acht Richtungen, deren Punkt in 6 m nass ist — Radeon da8e1e70: 15/20, drei Orte ohne nasse Richtung
+    // standen auf der Ersatz-Pose am Ufer, und über dem Wasser hing die Erlen-Krone (Bild 13: „Sicht verdeckt 35,9 % Laub baum_erle“).
+    // DER SPIELER, DER DEM LAUF FOLGT: die Kamera steht AUF SEINER BAHN in Augenhöhe über dem Spiegel und blickt längs des Laufs auf
+    // den Ort — Augenhöhe stehend 1,6 m (NCSU-Ergocenter nach Gordon et al. 1988: Median Mann 1,64 m, Frau 1,52 m, Band P5 Frau 1,42 …
+    // P95 Mann 1,75 m). Die Augen: der erste Punkt der Bahn jenseits 8 · 12 · 16 · 24 · 32 m Weg stromab, dann ebenso stromauf; die erste,
+    // deren Abnahme in ihrer Welt frei ist, steht (`__vorBild`). Radeon a14fef7d mit dem Auge bei 8 m allein: 20/20, doch an 10 Orten
+    // nahm die Blick-Wahl die Runde 8 m höher — das Bild von oben durch die Erlen-Krone. Ist keine Pose der Bahn frei, wählt die EINE
+    // Blick-Wahl der Aufnahme (`wahl`, ausgabe-aufnahme `__blickWahl`, Lehre 17) die erste freie Pose um den Ort — dieselbe Abnahme wie
+    // der Schuss, keine eigene Baum-Liste
     aus.bilder = orte.map((p) => {
         const S = r._atlasWaterLevelAt(p.x, p.z, r._voxelSurfaceY(p.x, p.z));
-        const d = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.cos((k * Math.PI) / 4) * 6, Math.sin((k * Math.PI) / 4) * 6]).find(([dx, dz]) => r._nassAt(p.x + dx, p.z + dz)) || [6, 6];
-        return { vor: [p.x, p.z], kamera: [p.x + d[0], S + 4, p.z + d[1], p.x, S, p.z].map(R), klasse };
+        const auge = (q) => [q.x, Math.max(r._voxelSurfaceY(q.x, q.z), r._atlasWaterLevelAt(q.x, q.z, r._voxelSurfaceY(q.x, q.z))) + 1.6, q.z].map(R);
+        const posen = [];
+        for (const s of [1, -1])
+            for (let k = p.i + s, w = 0, m = 0, M = [8, 12, 16, 24, 32]; k >= 0 && k < p.bahn.length && m < M.length; k += s) {
+                w += Math.hypot(p.bahn[k].x - p.bahn[k - s].x, p.bahn[k].z - p.bahn[k - s].z);
+                if (w >= M[m]) posen.push(auge(p.bahn[k]));
+                while (m < M.length && w >= M[m]) m++;
+            }
+        const k0 = posen[0] || auge({ x: p.x + 8, z: p.z });
+        return { vor: [p.x, p.z, posen, R(S)], kamera: [...k0, p.x, S, p.z].map(R), klasse, wahl: 42 };
     });
     return aus;
 }
