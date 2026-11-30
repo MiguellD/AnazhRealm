@@ -1,0 +1,121 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.480",
+  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 58,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 5.29,
+   "deckung": 0.0417,
+   "taeter": {
+    "Laub grown_busch_hazel_v1": 0.033,
+    "Rinde baum_eiche": 0.0087
+   },
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": {
+   "n": 1,
+   "naechster": 7.37,
+   "name": "Leib spieler"
+  },
+  "abstand": 10.57,
+  "gestalt": [
+   "baum_kiefer 1584"
+  ],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   -280.4,
+   31.626,
+   -995.6
+  ],
+  "blick": [
+   0,
+   -0.32496,
+   -0.94573
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 74.7,
+  "sigma": 43.8,
+  "schwarz": 0.0011,
+  "weiss": 0
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 10.57 m, verdeckt nur von Leibern: 1 Punkt, nächster 7.37 m (Leib spieler) · Luma 74.7 σ 43.8 schwarz 0.1 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal",
+ "rot": [],
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^tier:bestaeuber|blume",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
+  },
+  "misch": 0,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 2069,
+   "wechsel": 1097178
+  },
+  "rinde": null,
+  "toene": [
+   "f:blume:L2=255/80/80",
+   "f:blume:L2:holz=80/255/80",
+   "fscatter:blume:L2=80/120/255",
+   "streuNah:blume=255/220/60",
+   "tier:bestaeuber=255/80/255"
+  ],
+  "klassen": {
+   "streuNah:blume": {
+    "objekte": 8,
+    "pixel": 136
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\c14ec95b-gtx\\luftwasser.K4_1-partner-6.maske.png"
+ }
+}
