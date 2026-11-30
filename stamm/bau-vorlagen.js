@@ -1106,6 +1106,22 @@ class AnazhRealm_bau_vorlagen {
                 studioGestalt: "feuerstelle",
                 parts: glutbrunnenParts,
             },
+            // DIE MÜHLEN DES ORTS (Meisterkarte 2 mensch.wirtschaft.energie#2): die Substanz baut das Gesetzbuch (fachwerk
+            // `muehleSubstanz`: die Bockwindmühle des offenen Lands, der Galerieholländer des dichten Orts, die Wassermühle mit dem
+            // unterschlächtigen Rad); Teil 0 ist das Kreuz bzw. das Rad an EINER Verbindung — sein Gelenk dreht der Trieb aus Wind
+            // oder Abfluss (`_muehleWinkel`). Ohne Instanz-Gestalt: jedes Teil ist ein Kind des Leibs, das Gelenk greift.
+            muehle_wind: Object.assign(
+                { name: "muehle_wind", etikett: ["bau.windmuehle"], builtIn: true },
+                globalThis.__fachwerkCore.muehleSubstanz("wind")
+            ),
+            muehle_turm: Object.assign(
+                { name: "muehle_turm", etikett: ["bau.turmmuehle"], builtIn: true },
+                globalThis.__fachwerkCore.muehleSubstanz("turm")
+            ),
+            muehle_wasser: Object.assign(
+                { name: "muehle_wasser", etikett: ["bau.wassermuehle"], builtIn: true },
+                globalThis.__fachwerkCore.muehleSubstanz("wasser")
+            ),
             // DORF-BRUNNEN: Welt-Körper der brunnen-Schicht aus fachwerk exportSettlement, gehoben über den EINEN
             // Chokepoint `_spawnSettlementErlebnis` → `spawnArchitecture`. Die GESTALT baut das Gesetzbuch (fachwerk
             // `brunnen`, Architektur-Welle 05.10.); die Parts sind ihre unsichtbare Substanz in ihren Maßen (Kranz außen
