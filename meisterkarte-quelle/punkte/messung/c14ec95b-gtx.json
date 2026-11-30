@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T17:54:27.815Z",
+ "zeit": "2026-11-30T17:56:35.055Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2374,6 +2374,76 @@
    },
    "zeit": "2026-11-30T17:54:27.815Z",
    "abdruck": "8b25433a2a61",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.wissen#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: fehlender Leser: kein Technikstand je Ort: die Epoche eines Jahrs (epocheBei) setzt den Bau, kein Stand wächst aus Bevölkerung und Vernetzung (fachwerk-core.js:4168) · gemessen 11 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.13,
+   "grund": "ROT: S1 ROT: fehlender Leser: kein Technikstand je Ort: die Epoche eines Jahrs (epocheBei) setzt den Bau, kein Stand wächst aus Bevölkerung und Vernetzung (fachwerk-core.js:4168) · gemessen 11 · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k25044c46bb5d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 7.4,
+   "fremd": {
+    "s": 9.1,
+    "takte": 4,
+    "fremdS": 6.52,
+    "kerne": 0.716,
+    "fensterKerne": 0.716,
+    "namen": [
+     [
+      "Explorer.EXE",
+      1.91
+     ],
+     [
+      "git fetch -q origin runde/push-punkte-maschine",
+      1.25
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      1.05
+     ]
+    ],
+    "dienerS": 1.7,
+    "diener": [
+     [
+      "System",
+      0.72
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.55
+     ]
+    ],
+    "geraetS": 4.58,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.63
+     ],
+     [
+      "svchost.exe",
+      1.64
+     ],
+     [
+      "SearchIndexer.exe",
+      0.2
+     ]
+    ],
+    "eigenS": 19.63,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T17:56:35.055Z",
+   "abdruck": "cb3943faae14",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
