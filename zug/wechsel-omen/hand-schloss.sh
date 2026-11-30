@@ -7,7 +7,9 @@
 # Gebrauch: . hand-schloss.sh; hand_schloss_nehmen <name> <winpid>; … ; hand_schloss_geben <winpid>
 # Selbsttest: bash hand-schloss.sh --selbsttest
 HAND_SCHLOSS=${HAND_SCHLOSS:-/c/Users/micha/Desktop/AnazhRealm-OMEN/p3/dienst-omen/zustand/hand.schloss}
-hs_lebt() { [ -n "$1" ] && tasklist //FI "PID eq $1" //NH 2>/dev/null | grep -q " $1 "; }
+# hs_lebt <pid> — der Besitzer lebt als pid + START an besitzer.txt (gemein.sh halter_lebt_pid; 30.11.: die nackte tasklist-Frage hielt
+# eine neu vergebene Nummer für den Besitzer). In der Subshell: gemein.sh setzt R/T/S.
+hs_lebt() { [ -n "$1" ] && (. /c/Users/micha/Desktop/AnazhRealm-OMEN/p3/dienst-omen/gemein.sh >/dev/null 2>&1 && halter_lebt_pid "$1" "$HAND_SCHLOSS/besitzer.txt"); }
 hand_schloss_nehmen() {
     local n=$1 me=$2 t0=$(date +%s) gesagt=0 b
     until mkdir "$HAND_SCHLOSS" 2>/dev/null; do
@@ -37,6 +39,10 @@ if [ "$1" = "--selbsttest" ]; then
     # (b) verwaist: ein Besitzer mit toter PID fällt laut
     mkdir "$HAND_SCHLOSS"; echo "TOT 999999 2026-01-01" > "$HAND_SCHLOSS/besitzer.txt"
     out=$(hand_schloss_nehmen C $W); if echo "$out" | grep -q "verwaist" && grep -q "^C " "$HAND_SCHLOSS/besitzer.txt"; then echo "  ✅ verwaist fällt laut: $(echo "$out" | head -1 | cut -c1-90)"; else echo "  ❌ verwaist blieb: $out"; ok=1; fi
+    hand_schloss_geben $W
+    # (d) neu vergebene Nummer: der Besitzer trägt eine LEBENDE pid, deren Prozess erst nach besitzer.txt begann — er fällt laut
+    mkdir "$HAND_SCHLOSS"; echo "ALT $W 2026-01-01" > "$HAND_SCHLOSS/besitzer.txt"; touch -d '-1 hour' "$HAND_SCHLOSS/besitzer.txt"
+    out=$(hand_schloss_nehmen D $W); if echo "$out" | grep -q "verwaist" && grep -q "^D " "$HAND_SCHLOSS/besitzer.txt"; then echo "  ✅ neu vergebene Nummer fällt laut: $(echo "$out" | head -1 | cut -c1-90)"; else echo "  ❌ neu vergebene Nummer hielt das Schloss"; ok=1; fi
     hand_schloss_geben $W
     # (c) MUTANTE: ohne Schloss (nehmen = immer ja) laufen beide zugleich — der Test (a) muss das sehen
     : >$L; hand_schloss_nehmen() { return 0; }

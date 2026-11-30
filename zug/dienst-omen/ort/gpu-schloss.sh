@@ -20,7 +20,9 @@ GPU_HOOK_LOG=/c/actions-runner/hooks/hook.log
 ci_wartet() { tail -n 1 "$GPU_HOOK_LOG" 2>/dev/null | grep -q "wartet auf Schloss"; }
 ci_worker() { tasklist -FI "IMAGENAME eq Runner.Worker.exe" 2>/dev/null | grep -qi Runner.Worker; }
 schloss_erster() { head -n 1 "$GPU_SCHLOSS/besitzer.txt" 2>/dev/null | tr -d '\r'; }
-pid_lebt() { tasklist -FI "PID eq $1" -NH 2>/dev/null | grep -q " $1 "; }
+# pid_lebt <pid> — der Halter lebt als pid + START an seiner Marke besitzer.txt (gemein.sh halter_lebt_pid, die EINE Regel; 30.11.:
+# die nackte tasklist-Frage hielt eine neu vergebene Nummer für den Halter). In der Subshell: gemein.sh setzt R/T/S.
+pid_lebt() { (. /c/Users/micha/Desktop/AnazhRealm-OMEN/p3/dienst-omen/gemein.sh >/dev/null 2>&1 && halter_lebt_pid "$1" "$GPU_SCHLOSS/besitzer.txt"); }
 # ein Halter mit pid, die nicht lebt: nach erneutem Lesen desselben Besitzers geloest
 schloss_vor_neustart() { local boot=$(( $(date +%s) - $(cut -d. -f1 /proc/uptime) )); [ -f "$GPU_SCHLOSS/besitzer.txt" ] && [ "$(stat -c %Y "$GPU_SCHLOSS/besitzer.txt")" -lt "$boot" ]; }
 # EIN LÄUFER FÄHRT EINEN JOB ZUR ZEIT (10.11., Auftrag gpu-stufe K10; dieselbe Regel wie koordination werkzeug/gpu-schloss.sh

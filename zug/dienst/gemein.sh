@@ -17,10 +17,17 @@ mkdir -p "$S" "$T/w3" "$W"
 # Groß/klein) — bis 14.11. war es ein Teilwort („sh.exe“ traf auch pwsh.exe und ssh.exe). Antwortet die Prozess-Tafel
 # nicht, gilt er als lebend — eine lebende Schleife bekommt nie einen Zwilling, weil eine Frage ohne Antwort blieb.
 START_SPIEL_S=2
+# halter_lebt_pid <pid> <marke> [bild] — dieselbe Regel, die Nummer steht NEBEN der Marke (besitzer.txt des GPU- und des Hand-Schlosses
+# tragen Name, Nummer und Zeit; 30.11.: kandidat.sh, richter.sh, gpu-schloss.sh pid_lebt und hand-schloss.sh hs_lebt fragten die nackte
+# tasklist — die Runde 58 stand 48 min an der Sperre eines gefallenen Laufs, dessen Nummer die neue kandidat.sh trug).
 halter_lebt() {
-    local m=$1 bild=$2 p z s i
+    local m=$1
     [ -f "$m" ] || return 1
-    p=$(tr -dc 0-9 <"$m")
+    halter_lebt_pid "$(tr -dc 0-9 <"$m")" "$m" "$2"
+}
+halter_lebt_pid() {
+    local p=$1 m=$2 bild=$3 z s i
+    [ -f "$m" ] || return 1
     [ -n "$p" ] || return 1
     z=$(tasklist //FI "PID eq $p" //NH 2>/dev/null | grep -w "$p") || return 1
     if [ -n "$bild" ]; then
