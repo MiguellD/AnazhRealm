@@ -1,7 +1,7 @@
 {
  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
  "geraet": "radeon",
- "zeit": "2026-11-30T09:33:18.843Z",
+ "zeit": "2026-11-30T09:55:00.940Z",
  "host": "MiguellD",
  "je": {
   "karte2.mensch.sport.kunst#1": {
@@ -1060,6 +1060,147 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.wasser.netz#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld",
+   "exit": 0,
+   "minuten": 1.2,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld",
+   "gpu": "amd/rdna-3",
+   "konsum": "k30706802bcf1",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 72,
+   "fremd": {
+    "s": 81.2,
+    "takte": 16,
+    "fremdS": 411.72,
+    "kerne": 5.071,
+    "fensterKerne": 8.939,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      141.06
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      25.45
+     ],
+     [
+      "cleanmgr.exe",
+      22.55
+     ]
+    ],
+    "dienerS": 191.5,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      133.5
+     ],
+     [
+      "System",
+      35.89
+     ]
+    ],
+    "geraetS": 124.88,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      57.86
+     ],
+     [
+      "svchost.exe",
+      43.38
+     ],
+     [
+      "SearchIndexer.exe",
+      20.19
+     ]
+    ],
+    "eigenS": 210.11,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T09:55:00.940Z",
+   "abdruck": "d3b36d33750f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.rhythmen#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff)",
+   "exit": 0,
+   "minuten": 1.2,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff)",
+   "gpu": "amd/rdna-3",
+   "konsum": "k30706802bcf1",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 72,
+   "fremd": {
+    "s": 81.2,
+    "takte": 16,
+    "fremdS": 411.72,
+    "kerne": 5.071,
+    "fensterKerne": 8.939,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      141.06
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      25.45
+     ],
+     [
+      "cleanmgr.exe",
+      22.55
+     ]
+    ],
+    "dienerS": 191.5,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      133.5
+     ],
+     [
+      "System",
+      35.89
+     ]
+    ],
+    "geraetS": 124.88,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      57.86
+     ],
+     [
+      "svchost.exe",
+      43.38
+     ],
+     [
+      "SearchIndexer.exe",
+      20.19
+     ]
+    ],
+    "eigenS": 210.11,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T09:55:00.940Z",
+   "abdruck": "7d26907ffcec",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1079,7 +1220,9 @@
   "kd05ba8b505df": "bVXbjqJAEP0XH3eWKRGQppN5aIdJdLOTdT6hGqoBRTDdIBM3++8bQByBqTfMqa5zTl38uzhjdMSEng+mLBZ88WPxc2HwQpYhfSH9fDALvggie0UOFx+ijb0Q4rWFRTo7VwbyTALKAtMTWbWuKMufoy5NBbEbrDk0b0LsAQAOsG3EPXbi5WX6TC4pLq0KFQ2PLMnxGPEpsDYJSrKwVl3hGxgpcHHNoQsWivcQbpF037sQNnCA9ve0mVWXWMRjBbYd4NrnotkJIT6m+DhDqqw8K8xQ3479QC35UBSa91mOxsa6IqU56VsSMdt25UB601qT7AEmiSqvjRkVY07srRgHCKbYhEwWpZV11qWk4gaXwcq3kW/mupNzbalHRiglMjn1PEUqEtIjDksnUmubwyebPnrEE2m0CkwHmR766/jLGwDYzrnkHfGuxEDcddiK2aPEtplwaQ2OxSj2Q7P7UPdxi+6QZD52JkozfRrbpVxaLR3+e07RpBiTto6lqe5oh3x3KXk/1yH0XNhmmvklbughIrKHgQEGYjvz0pSqalCTlZzrwU2XPN/jQuxm4ApPpzsth6EzbaSp2kF/pLEKlOe5HOCpX5i56H4trCtlOd3nNvKdgL+G7hR80XiyUCY6U+oGDqQXqeC7YW0oryxZltVgCVu6rNvhYtTx9opsxt3e2qX50yRiEm+umO1dV6XU1UBeonRcl6skZABMTdGZrqwGo3SA+44kcni7nxPolXROCY3sVLaNq5hDo3rqVybE3r/JUE8jWddZt68ZtUYXpjaD0xG60uPftKYhfZRYHAdVjuMrm/8SQmzeu0P94Mpr0q5DtzaTaA97GLogeiv/CBE28PnWFTpTBGddqqy9jpBibVLMq6+/i3//AQ==",
   "k8ece1301e2ef": "tVVRb5swEP4vedzmOgQTjKU+OKFaM61S+xPOcAYaApENpeq0/z5B4iRAJ+1l95Sg7+6++3yf/WtxhGQPGd692rpaiMWXxbeFhTckFs0bmrtXuxCLKPFW6At5Ciql3PawxBTHxtK0gIzsDULTGlKiwuouGdKSgEVRIOj/iO6hp5JJF9/lg9xt5Q2tslAUVAX5AUlrGizKMy0dpSxai6HEc1/rlT52l0JyJ+/vp2VKhWlNGtDoiizRDziKKbC1GSgk0Oqh8RkMGDFYn4XgsXyK3RgZpVzKXUw39JX23/Nu1l1BlY4n8LwI1qGQ3U5K+TLFpwVgQ8qisq6/l4aRXl4Ponua5RjoyAdgXqI5JyH3PKYc6c0g9zOlk0RdttaOmnE/DVZcUBpNsRnaIskbcjT1dUlUtAo9EJv53NmxJfqWESgFXE01zwGrDM2Iw9JP9NoT9J1Pi+7hgAZIBbkbM4BwnY6W9HHOxa33ASubuNTQUxit/8N+881f2o+VWzEVciH/Nbajf5t/zrtEPLVXORznILwjxXy+4t5EEx7Tt37t0nG9Z2eBU+iLCZMLJJub0SZ5YQ5jKTTD1dIXP+cHZ3NI0ZB9bZsL2seQLdVJuF1MT1xmmtvrcG6zAYDf2IhyKh9nG2Zr3XRgkGTH1u0YwyAMhJS7GbiBw+FCy+fgf3qemZw51jb9tXBLbxXpIGCC0q+n62UuxukSIR9YlHhxeRL6kdjGbAp+M3AgoDJTaH0GRypIdPSZtTssG6LqunFS8SXjgzWq0Sb0d+5k8x7fa/twc5Of44HNZx661KZx5BUonzGhs5hTyvUUXZiGdJDkDh76CtH/7Fb4QFNihiM5tefBKhW0u26jjJn78XU01se8YoG90JVtrVM6AabOr+H4aDo0ewXV3k3l+6H2xI/epE/yeSzLNuttMthpEvJFyjhmegTfyKHRERN6NLUu+reE5tDaHMrm+ub//gM=",
   "k3495f693c906": "bVXbjqMwDP2XPs4u41KghEjzkA6rbaWt1PkEBxygpYASKKOu9t9XvdByqZ8QHPscHzvh7ywqNZn3IxaZIlO/701ZzPjsbfZzVmF0wIT6rwyeyDKkT6Tf92bGZ0FkL8jh4hYghPi8wCKdVbWBOMPEkmVZW6a+VIquOW89RJ5JQFlgeiSr0TVl+R2kgtgNlhzarRA7AIA9rNuPj3FqLikurRoVdYlzcjxGfAxsTIKSLGzUlewORgpcXHK4BgvFNoR7JABMiE0IK9jDqJjEIh6qte0Al/7dhq+xyjhDqq08K0zHa8d+oOa8I4N2O8nR2FpnpDQnfU8iZtuu7MSuLlTJDsbiVN4YMyBjTuwtGAcIxtiETBaltVXpUlJxh8tg4dvIV1O3k6qxVF8RSolMjr1OkYqE9EDD3InU0ubwzcZFD3gkjVaBademh/4yfnoD8Gry+VX4laIT7jpswexB4mWocLoYHItB7Loh30K13YfoAUnEhNREaaaPQ7uUS4u5w/9MJZoUY9LWoTT1A+2Q787lbVE2Idy0sNU489lcN0NEZL2FAQZiPfHSlKpuUZOVVE3npkue73EhNhNwjcfjQ5bD0BkP0tSXRe/LWATK81wO8ON2UKZN346FdaYsp8feRr4T8M/QHYNPGo8WykRnSt3BgfQiFbxa1pby+nqZdJawucuWHM5QDCbe/voSq+G019+l+S0SMYrNK4ZS151widJxXa6SkAEwNUZnurZajNIO7juSyHm142fSOSU0sFLZNi5iDu1z40Todg8/Bi2dpxUzuphcmMZ0LkfoSo+/GEtL+iCxOHRdOY6v7OsKrrZi1/MjEWJfPY9CP0IlvsRaiC81eL0SV6KKIqh0qbLLzQgpNibFvPcv+fcf",
-  "kb1e038b3ac74": "bVXRjqJAEPwXH++ObRGQYZJ9GJfNaXKb6Cf0QA+gCGQGZOPl/v2CigrYTwSqp6uruoe/swqjAyb0tjdlMeOzH7NfM4MnsgzpE+m3vZnxWRDZC3K4uAYIIT46WKSzqjaQZxJQFpgeyWp0TVn+Fl3SVBC7wZJD+ynEFgBgD+v2/X2cmkuKS6tGRX3inByPER8DG5OgJAsbdSl2AyMFLi45XIKF4iuEWyQATIhNCCvYw+gwiUU8ZGvbAS59LtrNhxC7Mcs4Q6qtPCtMX9eO/UDNeV8M2q9JjsbWOiOlOelbEjHbdmVPdtXJmWxhTE7ljTGDYsyJvQXjAMEYm5DJorS2Kl1KKm5wGSx8G/lqqnZSNZZ6ZoRSIpNjrVOkIiE94DB3IrW0OXyz8aEHPJJGq8C0b9NDfxk/tAF45Xx+IX4p0RN3HbZg9iCxMxVOncCxGMS2N/kaqu0/RHdIIiZFTZRm+jiUS7m0mDv8z5SiSTEmbR1KU9/RDvnuXF63YRPClQtbjTMfzfUeIiJ7GhhgINYTLU2p6hY1WUnV9Gq65PkeF2IzAdd4PN5pOQydsZGm7gb9mcYiUJ7ncoCf10WZNn1dC+tMWU73uY18J+AfoRiDTxqPFspEZ0rdwIH0IhW8GtaW8tqSZVn3krC5y5YcHCieDT91N8Zq6Pb6uzS/RSJG8fmqQqnrnrhE6bguV0nIAJgaozNdWy1GaQ/3HUnk8G43R9Az6ZwSGkipbBsXMYf2MXEidPuHn4MhPk+cPmfUiVyYxvQqR+hKj7+wpSV9kFgc+q4cx1f2ZQRXX2I7lGRfdasAJwbD96ESO7EWux2I5Hp4RRFUulRZdxtCio1JMa8fv4J//wE="
+  "kb1e038b3ac74": "bVXRjqJAEPwXH++ObRGQYZJ9GJfNaXKb6Cf0QA+gCGQGZOPl/v2CigrYTwSqp6uruoe/swqjAyb0tjdlMeOzH7NfM4MnsgzpE+m3vZnxWRDZC3K4uAYIIT46WKSzqjaQZxJQFpgeyWp0TVn+Fl3SVBC7wZJD+ynEFgBgD+v2/X2cmkuKS6tGRX3inByPER8DG5OgJAsbdSl2AyMFLi45XIKF4iuEWyQATIhNCCvYw+gwiUU8ZGvbAS59LtrNhxC7Mcs4Q6qtPCtMX9eO/UDNeV8M2q9JjsbWOiOlOelbEjHbdmVPdtXJmWxhTE7ljTGDYsyJvQXjAMEYm5DJorS2Kl1KKm5wGSx8G/lqqnZSNZZ6ZoRSIpNjrVOkIiE94DB3IrW0OXyz8aEHPJJGq8C0b9NDfxk/tAF45Xx+IX4p0RN3HbZg9iCxMxVOncCxGMS2N/kaqu0/RHdIIiZFTZRm+jiUS7m0mDv8z5SiSTEmbR1KU9/RDvnuXF63YRPClQtbjTMfzfUeIiJ7GhhgINYTLU2p6hY1WUnV9Gq65PkeF2IzAdd4PN5pOQydsZGm7gb9mcYiUJ7ncoCf10WZNn1dC+tMWU73uY18J+AfoRiDTxqPFspEZ0rdwIH0IhW8GtaW8tqSZVn3krC5y5YcHCieDT91N8Zq6Pb6uzS/RSJG8fmqQqnrnrhE6bguV0nIAJgaozNdWy1GaQ/3HUnk8G43R9Az6ZwSGkipbBsXMYf2MXEidPuHn4MhPk+cPmfUiVyYxvQqR+hKj7+wpSV9kFgc+q4cx1f2ZQRXX2I7lGRfdasAJwbD96ESO7EWux2I5Hp4RRFUulRZdxtCio1JMa8fv4J//wE=",
+  "k30706802bcf1": "bVXRjqJAEPwXH++ObRGQYZJ9GGVza3KbuJ/QAz2AIpgZlI2X+/cLKCrD9hOBarqmqhr+zo6Y7DGjl52pqxmf/Zj9mhk8k2NIn0m/7MyMz6LEXZDHxbVACLHuYIkujo2BspCAssL8QM5JN1SUL0nfpqLUj5Yc2jchtgAAO3hvX1/t1lJSWjsNKhoa5+QFjLgNPJkMJTl4Uv2wGxgp8nHJoS8Wi48YbpUBMCE2MaxgB9bLJFbpmK3rRrgMuWg3ayE+bZZpgdQ4ZVGZYa6bhpGa82EYtB+THo2tc0HKS9K3JmKu68uB7KqTM9uCTU6VJ2NGw5iXBgvGASIbm5EpkrxxjrqWVN3gMlqELvLVVO3seHLUMyOUEpm0tc6Rqoz0iMPcS9TS5fDF7Jfu8UAanQrz4ZgBhsv0oQ3Ad86XPfF+xEDc99iCuaPGzlQ4dwKnYlTbweRrqXZ4kNwhmZgMNUle6MNYLuXTYu7xP1OKJseUtLOvTXNHexT6c3ndhk0MVy5sZXc+Djd4iIjsKTDAQLxPtDS1alrU5GTH06CmT0EYcCE2E3CDh8OdlsfQs400TRf0ZxqLSAWBzwF+XhdleujrWjgXKkq65zYJvYivY98GnzUeHJSZLpS6gSMZJCr6LqwtGmOlKpJqGS4tx+1iILbx6E48pd1S2TiyrptBbzb32ZKDB9Vz57n7HK3GUXr/qs1vkY1vivWbP13qfkqtm4G/ROn5PldtzACYstGFbpwWk3yAh54k8ngXagt6IV1SRiNxlOviIuXQPiItYn+4+DlS5DKJ0qWgzsXKnMxgY4K+DPg3vrek9xKr/XAqzwuV22d89SG2Y112x27X+p20SnwKEX9+wkjKlegHHSmBo65V0X16IceTybFsHv+df/8B",
+  "kcd992d5d8299": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0u+rBxa/Or370P97/6+dWEWrfWuETp+T5XfcwAmBqrC906PSa5lYeeJJpAPJIuKaMBRuW6uEg59Pekidi3D0+D8B4nWz4WdAJcmc5Ywgn6Mrik45ri9TC5PemdxGpnb+Z5oXK5EHEmPsTmAcovIbaN6sX/16tYnwY1lECja1WcvoyQY2dyLNv7L+LvPw=="
  },
  "ungemessen": {
   "karte2.mensch.kultur.sprache#5": {
@@ -2253,6 +2396,135 @@
    "abdruck": "7b30f40cd9b8",
    "port": 7804,
    "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.abwesenheit#1": {
+   "gruen": false,
+   "zahl": "Frist der Probe 227 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.entfaltung.abwesenheit) · Täter: @@ 224 s · same.entfaltung.abwesenheit S1 warf: /eval ohne Antwort binnen 123 s",
+   "exit": 3,
+   "minuten": 3.8,
+   "grund": "Frist der Probe 227 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.entfaltung.abwesenheit) · Täter: @@ 224 s · same.entfaltung.abwesenheit S1 warf: /eval ohne Antwort binnen 123 s",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 227.1,
+   "fremd": {
+    "s": 234.7,
+    "takte": 51,
+    "fremdS": 705.5,
+    "kerne": 3.006,
+    "fensterKerne": 7.6,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      151.03
+     ],
+     [
+      "cleanmgr.exe",
+      102.36
+     ],
+     [
+      "node scripts/diag-kreatur-leben.cjs",
+      52.11
+     ]
+    ],
+    "dienerS": 394.16,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      257.91
+     ],
+     [
+      "System",
+      99.91
+     ]
+    ],
+    "geraetS": 257.61,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      115.19
+     ],
+     [
+      "svchost.exe",
+      94.27
+     ],
+     [
+      "SearchIndexer.exe",
+      42.19
+     ]
+    ],
+    "eigenS": 612.88,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T09:50:15.787Z",
+   "abdruck": "148f77bd11af",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.bild#1": {
+   "gruen": false,
+   "zahl": "der Deckel der Leiter riss nach 10,028 s, ehe sichtFlussM der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 10,028 s, ehe sichtFlussM der Sprosse stand · der Deckel der Leiter 10 s) · Täter: @@PUNKTE@@ PROBE 71.6 s · Exit 0",
+   "exit": 0,
+   "minuten": 1.2,
+   "grund": "der Deckel der Leiter riss nach 10,028 s, ehe sichtFlussM der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 10,028 s, ehe sichtFlussM der Sprosse stand · der Deckel der Leiter 10 s) · Täter: @@PUNKTE@@ PROBE 71.6 s · Exit 0",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 72,
+   "fremd": {
+    "s": 81.2,
+    "takte": 16,
+    "fremdS": 411.72,
+    "kerne": 5.071,
+    "fensterKerne": 8.939,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      141.06
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      25.45
+     ],
+     [
+      "cleanmgr.exe",
+      22.55
+     ]
+    ],
+    "dienerS": 191.5,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      133.5
+     ],
+     [
+      "System",
+      35.89
+     ]
+    ],
+    "geraetS": 124.88,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      57.86
+     ],
+     [
+      "svchost.exe",
+      43.38
+     ],
+     [
+      "SearchIndexer.exe",
+      20.19
+     ]
+    ],
+    "eigenS": 210.11,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T09:55:00.940Z",
+   "abdruck": "0b2b02ce2b9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
    "modus": "session"
   }
  }
