@@ -4241,7 +4241,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                 );
                 L.zeile("Fläche der Sitzung: " + JSON.stringify(z));
                 await L.je(3, async () =>
-                    L.leser(3, "Tageslichtquotient (E innen ÷ E außen hinter einem Fenster bekannter Größe) im Bild: kein Leser — der Raum am Auge steuert nur die Blende (stamm/bild-himmel.js:1968 _raumBlendeTakt), keine Messung der Beleuchtungsstärke im Raum")
+                    L.leser(3, "Tageslichtquotient (E innen ÷ E außen hinter einem Fenster bekannter Größe) im Bild: kein Leser — der Raum am Auge steuert nur die Blende (stamm/bild-himmel.js:2398 `_raumBlendeTakt`), keine Messung der Beleuchtungsstärke im Raum; das Licht trägt seine Einheit (welt-licht.js:77 EINHEIT_LX = 16 090 lx je Welt-Einheit) — der Leser misst E an zwei Punkten im Maß der Welt, ein Stations-Kandidat")
                 );
                 await L.je(4, async () => {
                     if (!z.siedlung) throw new Error("keine Siedlung in der Welt der Sitzung (_bewohnerSiedlungen leer)");
@@ -4335,7 +4335,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                 );
                 L.zeile("Himmel der Sitzung: " + JSON.stringify(z));
                 await L.je(1, async () =>
-                    L.leser(1, "Himmels-Leuchtdichte in cd/m² gegen den gemessenen Klarhimmel: kein Leser — die Bild-Maße tragen kein geeichtes k; die Tag-Achse (scripts/lib/licht-linsen.cjs:1078 tagKurve) liest die untere Bildhälfte, nicht den Himmel")
+                    L.leser(1, "Himmels-Leuchtdichte in cd/m² gegen den gemessenen Klarhimmel: kein Leser — die Welt trägt den Wert (die Himmels-Sicht `himmelTexel` auf der GPU-Tafel rtSV, welt-licht.js:751, × das Licht E0 × EINHEIT_LX 16 090 cd/m² je Einheit, welt-licht.js:77), doch kein Leser liest ihn an Zenit und Sonnen-Abstand zurück, und kein Band des Klarhimmels (CIE S 011) steht in spec/farbe; die Tag-Achse (scripts/lib/licht-linsen.cjs:1121 `tagKurve`) liest die untere Bildhälfte, nicht den Himmel")
                 );
                 await L.je(3, async () =>
                     L.leser(
