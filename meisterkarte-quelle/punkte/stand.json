@@ -7219,7 +7219,7 @@
   },
   "karte2.erleben.schoepfen.gesetz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gesetz#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 45 s von karte2.erleben.schoepfen.gesetz#1) — offen, UNGEMESSEN · karte2.erleben.schoepfen.gesetz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gesetz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gesetz#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#1 gtx: ROT: S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s an c14ec95b · karte2.erleben.schoepfen.gesetz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gesetz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.gesetz#1",
@@ -7235,10 +7235,9 @@
      "id": "karte2.erleben.schoepfen.gesetz#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 45 s von karte2.erleben.schoepfen.gesetz#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: die Wirkung bei Mitspieler B: die Sitzung trägt 0 Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „wann immer es regnet, dann setze wetter sunny“ feuerte 1×, Wetter rainy → sunny nach 0.5 Spiel-s",
      "r6": "konsum",
      "beide": true
     },
@@ -8708,7 +8707,7 @@
   },
   "karte2.erleben.sinn.tod": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ rueckkehr_s 3,51 (Soll ≤ 5) an f68dbf09 radeon · gehalten: S1 · GRÜN ✅ rueckkehr_s 3,21 (Soll ≤ 5) an f68dbf09 gtx — offen: karte2.erleben.sinn.tod#2 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +23) · karte2.erleben.sinn.tod#3 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinn.tod#3) — offen, UNGEMESSEN · karte2.erleben.sinn.tod#4 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#4 gtx: ungemessen (R10) · karte2.erleben.sinn.tod#5 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#6 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#7 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ rueckkehr_s 3,51 (Soll ≤ 5) an f68dbf09 radeon · gehalten: S1 · GRÜN ✅ rueckkehr_s 3,21 (Soll ≤ 5) an f68dbf09 gtx — offen: karte2.erleben.sinn.tod#2 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +23) · karte2.erleben.sinn.tod#3 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#3 gtx: ROT: S3 · ROT Leser fehlt: Zeugen erzählen den Tod, der Täter steigt im Ruf: kein Bewohner trägt ein Gedächtnis gesehener Taten, kein Ruf eines Täters — der Tod steht nur im Tagebuch (stamm/koerper-seele.js:379 journalAppend „loss“) an c14ec95b · karte2.erleben.sinn.tod#4 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#4 gtx: ungemessen (R10) · karte2.erleben.sinn.tod#5 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#6 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#7 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.tod#1",
@@ -8762,10 +8761,9 @@
      "id": "karte2.erleben.sinn.tod#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinn.tod#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S3 · ROT Leser fehlt: Zeugen erzählen den Tod, der Täter steigt im Ruf: kein Bewohner trägt ein Gedächtnis gesehener Taten, kein Ruf eines Täters — der Tod steht nur im Tagebuch (stamm/koerper-seele.js:379 journalAppend „loss“)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 · ROT Leser fehlt: Zeugen erzählen den Tod, der Täter steigt im Ruf: kein Bewohner trägt ein Gedächtnis gesehener Taten, kein Ruf eines Täters — der Tod steht nur im Tagebuch (stamm/koerper-seele.js:379 journalAppend „loss“)",
      "r6": "konsum"
     },
     {
@@ -9210,7 +9208,7 @@
   },
   "karte2.erleben.sinne.geruch": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ suchzeit_faktor_aus 3,2 (Soll ≥ 3) · ✅ suchzeit_faktor_wind 3,2 (Soll ≥ 3) an 54b89949 gtx — offen: karte2.erleben.sinne.geruch#1 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.geruch#2) — offen, UNGEMESSEN · karte2.erleben.sinne.geruch#3 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#4 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#5 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#6 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ suchzeit_faktor_aus 3,2 (Soll ≥ 3) · ✅ suchzeit_faktor_wind 3,2 (Soll ≥ 3) an 54b89949 gtx — offen: karte2.erleben.sinne.geruch#1 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 gtx: ROT: S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers an c14ec95b · karte2.erleben.sinne.geruch#3 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#4 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#5 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#6 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.geruch#1",
@@ -9246,10 +9244,9 @@
      "id": "karte2.erleben.sinne.geruch#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.geruch#2) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Leser fehlt: der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers",
      "r6": "konsum"
     },
     {
@@ -35114,7 +35111,7 @@
   },
   "karte2.same.massstab.spanne": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ steig_s 12,15 (Soll ≤ 30) · ✅ Umfang verlangt 20 Saaten, die Welt erzeugte 21 an 45bad33f radeon — offen: karte2.same.massstab.spanne#1 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#2 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#2 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 77 s von karte2.same.massstab.spanne#2) — offen, UNGEMESSEN · karte2.same.massstab.spanne#3 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#3 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#4 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#4 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#5 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#5 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#6 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#6 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#7 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#7 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#8 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#8 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#9 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ steig_s 12,15 (Soll ≤ 30) · ✅ Umfang verlangt 20 Saaten, die Welt erzeugte 21 an 45bad33f radeon — offen: karte2.same.massstab.spanne#1 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#2 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#2 gtx: ROT: S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 37 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21) an c14ec95b · karte2.same.massstab.spanne#3 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#3 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#4 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#4 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#5 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#5 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#6 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#6 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#7 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#7 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#8 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#8 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#9 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.massstab.spanne#1",
@@ -35150,10 +35147,9 @@
      "id": "karte2.same.massstab.spanne#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 77 s von karte2.same.massstab.spanne#2) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 37 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Leser fehlt: die Welt-Kamera schneidet unter 0.1 m ab (state.camera.near, stamm/dirigent-ankunft.js:468): 1 cm Bildbreite verlangt 3.67e-3 m Abstand — in 21 von 21 Adressen (21 verschiedene Gründe, nahe Ebene 0.1 m, Auge über dem Grund 2.1 m; Fächer 21/21 Adressen (20 Saaten + 1) in 37 ms · Leser stamm/koerper-bewegung.js:1759 _loopCamera · Gesetz gelaende-core.js hoehe über _gelaende (stamm/gelaende-boden.js:833) · schlechteste {\"saat\":\"same.massstab.spanne-s1-1\",\"ort\":null,\"zeit\":null} steig_s 12.15 · Bild dort Saat same.massstab.spanne-s1-1 an der Wiese, ego (das Auge am Leib) · ungemessen: die Bruch-Bedingungen im BILD des Flugs (Pop, Loch, Stufen-Wechsel: die Sitzung zeichnet je Höhe kein Ausgabe-Bild); der Flug an den 20 fremden Saaten (sie tragen Grund und Gesetz, nicht die gezeichnete Welt)) (verlangt 20 Saaten, die Welt erzeugte 21)",
      "r6": "konsum"
     },
     {
@@ -37608,7 +37604,7 @@
   "ohne": 3258
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T22:11:56.084Z",
+ "zeit": "2026-11-30T22:18:29.914Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
