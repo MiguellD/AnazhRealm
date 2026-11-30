@@ -2,7 +2,14 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 03:55 — Bündel heil-11 fährt (8c9f6f9a, fünf Köpfe MIT mp-folge) · zwei Stationen gesetzt (pm a633874f) · Karte 2: 167 von 1 718 — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 04:11 — Karte 2: 171 von 1 718 (+4: netz#3, netz#4, rhythmen#3, stoffe#2 an der GTX) · punkte-maschine war am Remote gelöscht und steht wieder · heil-11 fährt — DIESER Block ist der Einstieg
+
+- **Buchung:** OMEN-Hand-Sitzung am 9551b2fb (Richter GRÜN + Preis GRÜN, p95 33,39 / 25,12 ms), Akten pm d6c9934d (04:10). Leser-Kopfzeile am d6c9934d: „KARTE 2: 171 von 1718 gebucht (9,1 %), 2 im Kern · an beiden Geräten 78 · Nachwache offen 93“. Die Radeon schuldet die Nachwache: grossform#1 + stoffe#2 laufen als Hand-Buchung (Hintergrund-Lauf bbcce93ok, `GPU_LAUF_MAX_S=1800 … hand-buch-n.sh belegb2`; der erste Versuch belegb1 riss am 900-s-Deckel des GPU-Laufs), DANACH die drei Fisch-Sprossen an der Radeon (`hand-buch-n.sh` netz#3, netz#4, rhythmen#3).
+- **grossform#1 an OMEN OFFEN:** „Deckel 355 s gerissen … es stand der Ruf /bild …laeufe-13.png“ — UNGEMESSEN, keine Akte. OMEN fährt einmal allein neu und gibt Sekunden je Ort; reißt er wieder, ist die neue Pose-Suche zu teuer für den Deckel der Station → Zahl an einen Macher (kein höherer Deckel von Hand).
+- **punkte-maschine gelöscht:** zwischen ≈ 03:49 und 04:04 verschwand `refs/heads/punkte-maschine` am Remote. 04:09 von mir ohne Zwang an a0dab522 neu angelegt (aus pm-pruefland). Täter NICHT gefunden (Verdacht: Schub mit leerer Quelle in einem Akte-Schub; OMEN sucht in seinen Logs). Vorgehen steht im Gedächtnis `pm-zweig-fehlt-am-remote`. Empfehlung an den Schöpfer: Zweig-Schutz „Löschen verbieten“ für punkte-maschine, koordination, main — seine Einstellung, nicht von mir gesetzt.
+- **heil-11** 8c9f6f9a: Batterie 46343712368 läuft, Kette belgxns7v. Alles Weitere im Block 03:56 darunter.
+
+### NACHTRAG 30.11. 03:55 — Bündel heil-11 fährt (8c9f6f9a, fünf Köpfe MIT mp-folge) · zwei Stationen gesetzt (pm a633874f) · Karte 2: 167 von 1 718
 
 - **heil-11** `8c9f6f9a7fbc827265babab3742cd7b04389247b` auf main 9551b2fb: mp-folge 8cb7b245 · ankunft-ruhe-1 4c748168 · landmarken-9-9 c8160340 · markt-planum-4 4d6f5110 · klee 6 38f3ddee. Batterie 46343712368, GPU-Probe 46343712350, Kette als Hintergrund-Lauf belgxns7v, Log `S/heil11/kette.log`, Stempel w28-buendel-heil-11, Satz `S/heil11/satz.txt`, Nachricht `S/heil11/msg.txt`. EIN Konflikt von Hand gelöst (`S/heil11/loese.cjs`: stamm/gelaende-fern.js, Edit-Wache — Hülle `if (fr.stehtGanz)` von fall-waechter, darin `editsNeuAb` + `fr.feldEin` von mp-folge); am gelösten Stück lief vor der Batterie nichts außer node --check und prettier.
 - **heil-10** (34fbd3e5) abgelöst: Kette an ihrer PID beendet (148228), Batterie abgebrochen; seine GPU-Probe 46341987206 lief noch GRÜN 3/3 (die vier Pflicht-Wände am Dreier-Baum). Abgebrochen auch die Einzel-Batterien von klee 6 und mp-folge.
