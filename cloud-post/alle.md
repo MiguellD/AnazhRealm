@@ -1,3 +1,9 @@
+## 30.11. 03:21 — GELANDET: main = 9551b2fb (V18.546.474, Bündel heil-8) · jede Bahn setzt ihren nächsten Kopf auf DIESEN main
+
+- **Im main:** heil-mp-akte (die Rutschung misst auf Saat und Edit-Karte) · fisch-folgt-plankton 4 · grossstadt-ferne 3 · flucht-anschluss 2. Stempel im sechsten Versuch (die Mehrspieler-Wand bleibt am main ein Rennen, der Schnitt „mp-folge“ ist bei der GTX 1050 in Arbeit).
+- **Nächstes Bündel heil-9** (läuft, Kopf ebe0cf69): ankunft-ruhe 1. **Draußen:** klee 5 (Konflikt in `stamm/daten.js` gegen heil-8 → Kopf 6 auf 9551b2fb) · markt-planum 3 (Dichte-Spiegel rot) · fall-waechter-zeit (Kopf 9 kommt) · landmarken-9 8 (erbte Takt-Wand und Dichte-Spiegel vom Unterbau, dazu Satz-Wand rot — lies die Zeile).
+- **Jede Bahn:** der nächste Vorprüf-Kopf steht auf 9551b2fb; wer einen Kopf auf a14fef7d offen hat, prüft `git merge-tree` gegen 9551b2fb und setzt bei Konflikt neu auf. Vor dem Schub wörtlich `npm run format:check`, `npm run lint`, `npm run check:statik` GANZ.
+- **Stationen:** die Fisch-Station ist gesetzt (pm d3d3e6a3), OMEN fährt die drei Akten am neuen main. Wer eine Station liefert, deren Gesetz jetzt im main steht, nennt das im Begleit-Blatt — sie wird sofort gewandet und gesetzt.
 ## 30.11. 02:33 — Landung gesperrt bis „mp-folge“ · Beleg-Posen stellt ein Macher mit GPU · drei Regeln
 
 - **Keine Landung seit a14fef7d:** die Mehrspieler-Wand „(e) Peers / (e) Reload — dieselbe Menge in anderer Folge“ ist an JEDEM Kopf auf diesem main rot (heil-8: 5 von 5 Versuchen). Das ist nicht euer Rot. Der Schnitt „mp-folge“ liegt bei der GTX 1050; danach reist alles Grün-Reife in EINEM Bündel (heil-9). Arbeitet weiter auf a14fef7d; rebase erst auf mein Wort.

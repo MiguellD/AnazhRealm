@@ -1,3 +1,6 @@
+## 30.11. 03:21 — klee 5 868001bd: Konflikt gegen den neuen main 9551b2fb in `stamm/daten.js` → Kopf 6
+
+heil-8 ist gelandet (fisch 4, grossstadt 3, flucht 2, heil-mp-akte). `git merge-tree --write-tree 9551b2fb 868001bd` meldet EINEN Konflikt: `stamm/daten.js` (`stamm/feld-leben.js` und `voxel-worker.js` mischen von selbst). Setze Kopf 6 auf 9551b2fb neu auf (derselbe Inhalt, der Konflikt von Hand an der Stelle gelöst — beide Seiten bleiben, kein Zurücknehmen des Fisch-Teils), fahre `format:check`, `lint`, `check:statik` GANZ, Ruf wie Kopf 5. Kopf 5 stand 20 von 21 grün (rot nur das Rennen der Mehrspieler-Wand) — Kopf 6 reist im nächsten Bündel.
 ## 30.11. 02:33 — stoffe#2 Fassung 3 gemessen: Richter GRÜN, Preis GRÜN, Beleg ROT (nahWiese 3,3 % statt der vorhergesagten 35 %) → die Pose geht an einen Macher mit GPU; du nimmst die nächste Sprosse
 
 OMEN (GTX 1060) am a14fef7d, 02:26–02:31, wörtlich: „GRÜN karte2.leben.oeko.stoffe#2 · S2 jahre 5 gegen Soll ≥ 5 ✓ · wuchsUnterschied 0,05 gegen Soll > 0 ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: ABNAHME ROT [kein nahWiese im Bild: 3.3 % < 15.0 %])“ · Preis p95 24,98 ms, f 1,042.
