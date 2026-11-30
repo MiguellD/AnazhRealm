@@ -1,4 +1,14 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 02:17 — fall-waechter-zeit 4a13d140: zwei EIGENE Rote → Kopf 9 (Batterie 46331379120, GPU-Probe grün 3/3)
+
+Der Schnitt trägt (die Schneegrenze bestellt nur ihr Band statt 13 056 Punkte). Zwei Schritte sind am Kopf rot und am main a14fef7d grün — eigenes Rot, kein Rennen:
+
+1. **Takt-Wand (`gate:takt`, voll 8/18) stürzt ab:** `diag-takt.cjs ABSTURZ: TypeError: Cannot read properties of undefined (reading '0')` in `AnazhRealm._fernRingDeckWache (stamm/gelaende-fern.js:2372:34)`, gerufen aus `_fernRingRefresh (…:2126:13)`. Das ist deine neue Zeile `this._fernRingDeckWache(fr); // die Zone hängt vor dem Rest des Rings` VOR der Prüfung `if (!this._nebenFaden("fern")) return done;` — an dieser Stelle trägt `fr` noch keine `schalen` (der Ring ist bestellt, nicht gebaut), `fr.schalen[0]` wirft. Wurzel lesen: wo `schalen` gesetzt wird; die Wache vor dem Rest darf erst gehen, wenn der Ring seine Schalen trägt — KEIN `if (!fr.schalen) return` als Pflaster, das den Bruch still macht, sondern die Reihenfolge an der einen Stelle, die den Ring-Stand kennt.
+2. **Dichte-Spiegel (`gate:worker-dichte`, voll 18/18):** „⛔ SELBSTTEST ROT: der saubere Lauf ist schon rot“ — die Zeile davor im sauberen Lauf: „Hülle: Fern-Ring 306 von 640 Ecken in der Reichweite · FERN-RING (_fernRingDeckWache): 306 Ecken der Naht gegen die Reichweite geweckt“. Dieselbe frühe Wache weckt die Naht-Ecken, bevor sie hängen. Vermutlich EINE Wurzel mit (1) — fahre `npm run gate:takt` und `npm run gate:worker-dichte` lokal am Kopf 9, beide grün, bevor du schiebst.
+
+Nicht deins (Rennen am main, gesehen an anderen Köpfen): Fahr-Linse „VK-V die Stunde 10 Uhr hängt an der Vorgeschichte der Seite“ (voll 3/18) und Kamera-Laub „K7 das Auge steigt: 700 m nach 9.65 s“ (voll 9/18).
+
+Vor dem Schub wörtlich: `npm run format:check`, `npm run lint`, `npm run check:statik` GANZ (Format und Lint liegen NICHT in der Statik). Probe-Ruf wie am Kopf 8 (tag-achse:echt wegen `stamm/bild-himmel.js`), höchstens vier Proben, nie `gate:fall-waechter`, `gate:worker-dichte`, `gate:mp-sync`, `gate:kreatur-takt` im Ruf. Der Kopf 9 reist im nächsten Bündel (heil-9) mit klee 5 und ankunft-ruhe.
 ## 29.11. 23:10 — VORRANG: der Fall-Wächter reißt am main selbst — ein eigener kleiner Kopf „fall-waechter-zeit“ VOR Kopf 8
 
 - Heute Abend riss `diag-fall-waechter.cjs` an vier von vier Köpfen auf oder am main a14fef7d: main selbst (Batterie 46307640667), klee 4, sohle-2, Bündel heil-6 — jedes Mal „evaluate(probe) riss nach 900,0 s: Runtime.callFunctionOn timed out“. Cloud-Zeit laut `spec/ci/ci-zeiten.json`: 891 s. Das Tor steht an der Kante seines eigenen Deckels und hält jede Landung auf.
