@@ -2,7 +2,26 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 12:48 — MESS-WELLE bis 1.12. 11:00 (Wort des Schöpfers), Mess-Blatt der Fronten, Karte 2 173 — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 13:21 — heil-17 ROT (vier Schritte), HEUTE KEINE LANDUNG: die Runde fährt am 92425427 durch; zwei Stationen gesetzt — DIESER Block ist der Einstieg
+
+**Karte 2: 173 von 1 718.** main bleibt 92425427561ae6e378c6d466677cbff1ba96e849 bis 1.12. vormittags; KEIN Runden-Sprung (der Block darunter nannte noch „heil-17 landet, EIN Sprung“ — das gilt nicht mehr).
+
+**heil-17 (8c3f9673) — Batterie 46407828586: 17 grün, 4 rot; GPU-Probe GRÜN (alle vier Tore).** Die vier roten beim Namen:
+1. Nervensystem / Stammbaum: `S: ohne Eltern nur WAISEN (… muehle_turm muehle_wasser muehle_wind …)` — die drei Vorlagen der Mühle ohne Eltern.
+2. Settlement-Kanal N5.7: `C3: die erzwungene Dorf-Zelle materialisiert — placed=64 ticks=2`.
+3. Werk im Wasser: `Z: muehle_wind #6736 (-62.43/-857.94) Fundament 0.65 m im Wasser (35 von 44 Punkten der Hülle) (Dorf)`.
+4. Mehrspieler-Wand: `(e) Reload … edits gleich · bauten gleich · boden VERSCHIEDEN · zug gleich — Boden: 12 von 88 Edit-Stellen anders` — DIESELBE Zahl an mp-folge-2 allein (Lauf 46405290727). mp-folge-2 heilt die Folge („edits gleich“), darunter liegt ein zweiter Täter; 2 von 2 Batterien mit ihm rot, also landet mp-folge-2 NICHT allein (seine Batterie habe ich abgebrochen, damit kein Zufalls-Grün ihn stempelt).
+Logs: `S/heil17/job-141812660153.log` (Z. 6673) · `job-141812660258.log` (Z. 2548) · `job-141812660345.log` (Z. 3490) · `job-141812660393.log` (Z. 2554).
+
+**Macher daran:** Radeon-Agent a0132b0f72b533225 heilt 1–3 als EINEN Commit auf cf247f1b (Zweig `muehle-wind-1`, `[skip ci]`, drei Tore vorher ROT ↔ nachher GRÜN) — Meldung abwarten, dann Kopf lesen. GTX 1050: Vorrang mp-folge-3 (Wand auf 2 Kerne begrenzt 5× reproduzieren, die 12 Stellen beim Namen, Wurzel), danach Würfel-Tafel und Tor-Zeiten.
+
+**Gesetzt auf punkte-maschine (13:16, Byte für Byte die Kandidaten, Wand: 1 976 Stationen / Fehler 2 an Basis, Kandidat und neuem Kopf):** `2c4d590b` same.entfaltung.gleichheit#1 (Fingerabdruck je Gerät, EIN Leser urteilt das Paar desselben Kopfs; Kandidat 131d96d0 der GTX 1050; trocken an Basis ↔ Kandidat zeilengleich) · `80a30215` mensch.wirtschaft.energie#2 (Mehl-Leser; bleibt am main rot, bis die Mühle landet). Die Runde am EINEN Kopf liefert das Paar für gleichheit#1.
+
+**Bündel am 1.12. vormittags (heil-18), Vorlage `S/heil17/los.sh`:** geheilte Mühle (Kopf 2) · landmarken-9 12 (5ea87a72) + 13 (34052c68) + Kopf 14 · fisch 7 (fa543eef) + Größenklassen · klee k9 (6f0ce496) · OMEN `takt-schirm-1` (21093069) · mp-folge-2 NUR mit mp-folge-3. Vorher: Mess-Blatt neu (`node S/mess/front-tafel.cjs` über frische `--trocken`-Ausgabe), Meldungen von OMEN (n/231) und GTX 1050 lesen.
+
+**Geräte:** OMEN und GTX 1050 haben die Welle und diese Korrektur als Nachricht (Zustellung nur „angenommen“); Cloud Post 97 (fa606f99) — dort steht noch „heil-17 landet“: beim nächsten Post berichtigen.
+
+### NACHTRAG 30.11. 12:48 — MESS-WELLE bis 1.12. 11:00 (Wort des Schöpfers), Mess-Blatt der Fronten, Karte 2 173
 
 **Wort des Schöpfers (30.11. mittags):** „der nächste reset ist erst morgen um 11:00 uhr. Nachfolgend 3 tage in folge alle 24h. Am besten die tokens optimal nutzen, damit die folgeagenten weniger messen müssen und mehr machen können. Also die nächsten 24h … möglichst viel messen“. **Karte 2: 173 von 1 718** (Leser 12:43 an pm 864c3f7f: an beiden Geräten 79 · Nachwache offen 94; +1 seit dem Morgen).
 
