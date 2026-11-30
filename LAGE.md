@@ -2,7 +2,29 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 10:09 — Stempel heil-15, Zug z835 mit altem Stempel, zwei Ketten — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 11:10 — heil-15 GELANDET (main e6ac79b7), Budget 87 % — DIESER Block ist der Einstieg
+
+**Karte 2: 172 von 1 718.** main = e6ac79b7c9d12795c499f430141dce3ac1c04cd5 (V18.546.477, Zug z836 um 10:50: klee-stickstoff 8 · wasser-halter 1 · markt-planum 5 · wunsch-fenster 1 · landmarken 9-11). Runde 59 am e6ac79b7 (koordination 74609c54). Post 95 gebucht (5a242a91): alle, klee-stickstoff (Front = leben.oeko.stoffe#3, nicht #5), landmarken-9 (arten#2), fisch-folgt-plankton (Größenklassen auf neuen main).
+
+**BUDGET 11:08: Woche 87 % (+3 in der letzten Stunde) · Fable 59 % · Kontext 70 % (Schnitt bei 91 %).** Bis zur Notbremse (98 %) 11 Punkte = bei dieser Rate ≈ 3,5 h; Rücksetzung 5.12. 21:00; Zusatz-Nutzung aus (Entscheid des Schöpfers, Frage seit 09:14 offen). Folge für mich: nur noch Züge mit Folge (Landung, Stempel, Buchung), keine Lese-Runden dazwischen; kein zweiter lokaler Macher.
+
+**Unterwegs zum main:**
+- Zug z837 (seit 10:52) fährt `w28-stunde-funktion-1` 2ed9a76f (Heiler VK-V). Wächter b4272gi2o.
+- `kollektiv-preis-2` f78a83dc: Batterie 46386292582 Versuch 1 = 20 grün, 1 rot (benanntes Rennen), Neulauf 10:45; Kette `S/kp/kette.log`, Stempel-Name w28-kollektiv-preis-2. Nach der Landung: mensch.menge.kollektiv#2 als erste Station bei OMEN.
+- **Bündel heil-16 = 68788267589c38a9c816c9f1316787adbb13ce98** auf e6ac79b7 (landmarken-9 12 5ea87a72 luv-witterung · landmarken-9 13 34052c68 K7 · fisch 7 fa543eef B16; nur scripts/, Prüf +3 752), Batterie 46395236822, Kette `S/heil16/kette.log`, Stempel-Name w28-buendel-heil-16, Satz `S/heil16/satz.txt`. Wächter byo0fzbky.
+- Lehre z835 (in Memory `buendel-ruf-pflicht-waende`): ein an der Wachstums-Wand gefallener Stempel gehört SOFORT in `/tmp/claude/w4/zug-kopf-ruht.txt`; heil-13 steht dort, z836 fuhr heil-15 danach allein in 17 min.
+
+**Hand-Buchung Radeon am e6ac79b7 (h15a, 10:52–11:07): KEINE Akte.** leben.pflanzen.arten#1 UNGEMESSEN („der Deckel der Leiter riss nach 25,024 s, ehe gattungProzent, herbar der Sprosse stand“ — Station k2-leben.js:278, Laptop unter Last des Mühlen-Machers); leben.wasser.bild#1 ohne Zeile im Log. Nachlauf h15b (bild#1 allein) läuft seit 11:08 (Hintergrund bfb4ririq, Log `A/wao/hand.log`). Den PUNKT bucht OMENs Akte: OMEN fährt am e6ac79b7 arten#1 → wasser.bild#1 → oeko.stoffe#3 als Hand-Läufe mit Akte, danach lfp#2 einmal mit Wache.
+
+**Macher in Arbeit:**
+- Radeon lokal (Agent, opus/high): Mühle = karte2.mensch.wirtschaft.energie#2 (Station: „keine Architektur mit Rad oder Segel in der Stadt — kein Mehl“), Baum C:/Users/micha/AnazhRealm-muehle, Abgabe-Zweig `muehle-wind-1`.
+- OMEN: `takt-schirm-1` = 9a673bf0 lokal auf e6ac79b7 (NUR Dorf-Rauch: Wind am Boden einmal je Kamin, Linse gate:brennglas-takt (D) am main ROT „bis 52 Fragen bei 2 Kaminen“ → 2; statik grün); GPU vorher ↔ nachher bw4-a/b läuft, dann Schub + SHA an mich → Kette. Tuch: nur Messzahl (≤ 2 nahe Leiber rechnen, `_tuchFolgen` 2,02 ms), dann mein Wort. Halter-Fix installiert 10:58.
+- GTX 1050: mp-folge-2 (Linse `feldGrund`, +468/−36, 12 Dateien) als EIN Commit auf e6ac79b7 → Schub; danach Stations-Kandidat same.entfaltung.gleichheit#1 (Leser Gerät ↔ Gerät am Haken vision/buche-2.cjs:261; #1 steht an „Leser fehlt“, #2/#4 am selben Leser) und mp-folge-3 (Wurzel: `_bestandGauSteht` kreatur-leben.js:2416 wartet auf `_gauBeuteAm` kreatur-erbe.js:374, Gau-Zeile FEHLT auf B; nach Reload kommen die Hydro-Kacheln nie). Eigene Klasse danach: Kennung „1800“ kollidiert (`architectureNextId`, stamm/siedlung-satz.js:1362).
+- Cloud: klee (Kandidat Kopf 9 e7631e1f „Z3 auf stoffe#6“ im Zweig klee-stickstoff-s6b), landmarken-9, fisch leben; wetter-lagen, jungtier, raum-funktion still seit 29.11.
+
+**Nächste Züge in dieser Folge:** z837 Landung → Sprung · Stempel kp-2 und heil-16 → Landung → Sprung → kollektiv#2 bei OMEN bestellen · Augen-Runde am dann aktuellen main (Ort `ufer` zusätzlich im Sommer; das Weiß dort ist laut Fisch-Bahn das Eis des Gesetzes im Frühling) mit Bildern an den Schöpfer · Köpfe muehle-wind-1, takt-schirm-1, mp-folge-2 bei Ankunft: merge-tree gegen main, Wachstum, Zeilen-Decke siedlung-bewohner.js (5 999 mit kp-2 + vkv), dann EIN Bündel.
+
+### NACHTRAG 30.11. 10:09 — Stempel heil-15, Zug z835 mit altem Stempel, zwei Ketten
 
 **Karte 2: 172 von 1 718** (Leser 09:12 an pm 9a3b665d). main = 639c9ddc (V18.546.476), Runde 58 (GTX 22/231, Radeon 22/36). Budget 10:06: Woche 84 % · Fable 58 % · Kontext 35 %; die Woche stieg in der letzten Stunde um 2 Punkte, bis zur Notbremse (98 %) bleiben 14 Punkte, Rücksetzung 5.12. 21:00. Zusatz-Nutzung aus (die Frage steht seit 09:14 beim Schöpfer, nicht wiederholen).
 
