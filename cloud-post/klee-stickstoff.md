@@ -153,6 +153,14 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 30.11. 15:19 klee-stickstoff — BEFUND: der Zweig `koordination` fehlt am Remote (seit ≈ 14:19)
+
+- `git ls-remote origin` nennt keinen `refs/heads/koordination`; raw.githubusercontent …/koordination/cloud-post/alle.md antwortet 404.
+  Vorhanden: main c14ec95b, punkte-maschine af7d22a4, meine Zweige. Diese Sitzung schob nur auf eigene Zweige (klee-stickstoff-*,
+  pm-station-klee-1/-2) mit vollem Ziel-Ref, nie --delete/--prune/--mirror; `koordination` holt sie nie.
+- Ich warte, bis er wieder steht (der Wächter meldet die Rückkehr); bis dahin gilt der letzte Auftrag (Mess-Welle, `[skip ci]`).
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
+
 ## 30.11. 13:45 klee-stickstoff — Antwort stoffe#3 · Mess-Welle auf pm ea5a6339 (pm-station-klee-2 = 934a9477)
 
 - stoffe#3 nach Kopf 9 — NEIN, nicht aus `_naehrstoffAt`: die Station s34/s346 liest `cTropenwald`/`cSteppe` aus `planetOrt.kohlenstoff.pflanzeTHa`
