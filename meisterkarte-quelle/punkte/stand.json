@@ -3002,26 +3002,24 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 60 Bilder · max 92.06 ms · 80.00 % > 33 ms · Fahrt 57 Bilder · max 91.97 ms · 89.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 80.00 % > 33 ms | Fahrt: 89.47 % > 33 ms an 639c9ddc radeon · gehalten: Gehen 89 Bilder · max 83.32 ms · 21.35 % > 33 ms · Fahrt 48 Bilder · max 108.33 ms · 81.25 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.35 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.33), 81.25 % > 33 ms an e6ac79b7 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an e6ac79b7: Last: Referenz f 1,337 (Faden 1,335 · alle Kerne 1,337; vor 109,5/342,6 ms, nach 109/295,8 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjj · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an e6ac79b7: Last: Referenz f 1,227 (Faden 1,227 · alle Kerne 1,002; vor 100,1/206 ms, nach 108,6/216,5 ms, Ruhe 88,5/216,1 ms seit 2026-11-18) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --u",
+   "beleg": "Maschine: Gehen 64 Bilder · max 91.94 ms · 76.56 % > 33 ms · Fahrt 40 Bilder · max 125.49 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 76.56 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 125.49), 100.00 % > 33 ms an 6c9c5979 radeon · Gehen 88 Bilder · max 83.26 ms · 17.05 % > 33 ms · Fahrt 52 Bilder · max 133.29 ms · 73.08 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 17.05 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 133.29), 73.08 % > 33 ms an 6c9c5979 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an 6c9c5979: Last: Referenz f 1,379 (Faden 1,379 · alle Kerne 1,27; vor 103,7/298,1 ms, nach 113,1/325,4 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: cleanmgr.exe 25,9 CPU-s · Claude.exe --type=renderer --user-d · profiband.K4#2 gtx: ROT: Gehen 88 Bilder · max 83.26 ms · 17.05 % > 33 ms · Fahrt 52 Bilder · max 133.29 ms · 73.08 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 17.05 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 133.29), 73.08 % > 33 ms an 6c9c5979",
    "stationen": [
     {
      "id": "profiband.K4#1",
      "geraet": "radeon",
      "gruen": true,
-     "zahl": "Gehen 60 Bilder · max 92.06 ms · 80.00 % > 33 ms · Fahrt 57 Bilder · max 91.97 ms · 89.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 80.00 % > 33 ms | Fahrt: 89.47 % > 33 ms",
-     "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an 639c9ddc: Last: Referenz f 1,379 (Faden 1,379 · alle Kerne 1,205; vor 113,1/308,7 ms, nach 104,1/281,5 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxf",
-     "gehalten": true,
+     "zahl": "Gehen 64 Bilder · max 91.94 ms · 76.56 % > 33 ms · Fahrt 40 Bilder · max 125.49 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 76.56 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 125.49), 100.00 % > 33 ms",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": "GRÜN trotz Last: Referenz f 1,379 (Faden 1,379 · alle Kerne 1,27; vor 103,7/298,1 ms, nach 113,1/325,4 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: cleanmgr.exe 25,9 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 8,0 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 777526 claude/gpu-schloss.wache.777526 5,9 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 31,0 CPU-s · svchost.exe 19,0 CPU-s · SearchIndexer.exe 2,8 CPU-s",
      "r6": "konsum"
     },
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
      "gruen": true,
-     "zahl": "Gehen 89 Bilder · max 83.32 ms · 21.35 % > 33 ms · Fahrt 48 Bilder · max 108.33 ms · 81.25 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.35 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.33), 81.25 % > 33 ms",
-     "sha": "e6ac79b7c9d12795c499f430141dce3ac1c04cd5",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an a14fef7d: Deckel 104 s gerissen — beendet, UNGEMESSEN (zuletzt: [linse-gpu] nvidia/pascal)",
-     "gehalten": true,
+     "zahl": "Gehen 88 Bilder · max 83.26 ms · 17.05 % > 33 ms · Fahrt 52 Bilder · max 133.29 ms · 73.08 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 17.05 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 133.29), 73.08 % > 33 ms",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": null,
      "r6": "konsum"
     },
     {
@@ -3030,7 +3028,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an e6ac79b7: Last: Referenz f 1,337 (Faden 1,335 · alle Kerne 1,337; vor 109,5/342,6 ms, nach 109/295,8 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjj",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an 6c9c5979: Last: Referenz f 1,379 (Faden 1,379 · alle Kerne 1,27; vor 103,7/298,1 ms, nach 113,1/325,4 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: cleanmgr.exe 25,9 CPU-s · Claude.exe --type=renderer --user-d",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -3038,10 +3036,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an e6ac79b7: Last: Referenz f 1,227 (Faden 1,227 · alle Kerne 1,002; vor 100,1/206 ms, nach 108,6/216,5 ms, Ruhe 88,5/216,1 ms seit 2026-11-18) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --u",
-     "ungemessen": true,
+     "zahl": "Gehen 88 Bilder · max 83.26 ms · 17.05 % > 33 ms · Fahrt 52 Bilder · max 133.29 ms · 73.08 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 17.05 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 133.29), 73.08 % > 33 ms",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": "ROT: Gehen 88 Bilder · max 83.26 ms · 17.05 % > 33 ms · Fahrt 52 Bilder · max 133.29 ms · 73.08 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 17.05 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 133.29), 73.08 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -5488,7 +5485,7 @@
   },
   "karte2.erleben.bild.nacht": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,32 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.18 · p75 0.17 · p90 -0.6 · p99 4.04 — Belichtung k 4457, Mittelgrau bei 0.6498 cd/m² · gasse_dev_median 2,32 statt ≤ 0,5 an 639c9ddc · karte2.erleben.bild.nacht#2 gtx: ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.19 · p75 0.17 · p90 -0.6 · p99 4.59 — Belichtung k 4487, Mittelgrau bei 0.6455 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5 an 639c9ddc · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ schatten_kontrast 4,6456 (Soll ≥ 3) · ✅ kelvin_abw 38 (Soll ≤ 200) · ✅ Umfang verlangt 1 Leuchtquellen, die Welt erzeugte 482 an 2a2e8a54 radeon — offen: karte2.erleben.bild.nacht#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#2 radeon: ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,3 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4 — Belichtung k 4615, Mittelgrau bei 0.6276 cd/m² · gasse_dev_median 2,3 statt ≤ 0,5 an 6c9c5979 · karte2.erleben.bild.nacht#2 gtx: ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1546 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4.67 — Belichtung k 4528, Mittelgrau bei 0.6396 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5 an 6c9c5979 · karte2.erleben.bild.nacht#3 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#4 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#5 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#6 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#7 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.nacht#8 radeon: ungemessen (R10) · karte2.erleben.bild.nacht#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.nacht#1",
@@ -5514,18 +5511,18 @@
      "id": "karte2.erleben.bild.nacht#2",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": "S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,32 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.18 · p75 0.17 · p90 -0.6 · p99 4.04 — Belichtung k 4457, Mittelgrau bei 0.6498 cd/m² · gasse_dev_median 2,32 statt ≤ 0,5",
-     "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
-     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,32 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.18 · p75 0.17 · p90 -0.6 · p99 4.04 — Belichtung k 4457, Mittelgrau bei 0.6498 cd/m² · gasse_dev_median 2,32 statt ≤ 0,5",
+     "zahl": "S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,3 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4 — Belichtung k 4615, Mittelgrau bei 0.6276 cd/m² · gasse_dev_median 2,3 statt ≤ 0,5",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,3 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4 — Belichtung k 4615, Mittelgrau bei 0.6276 cd/m² · gasse_dev_median 2,3 statt ≤ 0,5",
      "r6": "konsum"
     },
     {
      "id": "karte2.erleben.bild.nacht#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.19 · p75 0.17 · p90 -0.6 · p99 4.59 — Belichtung k 4487, Mittelgrau bei 0.6455 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5",
-     "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
-     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.19 · p75 0.17 · p90 -0.6 · p99 4.59 — Belichtung k 4487, Mittelgrau bei 0.6455 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5",
+     "zahl": "S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1546 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4.67 — Belichtung k 4528, Mittelgrau bei 0.6396 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1546 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4.67 — Belichtung k 4528, Mittelgrau bei 0.6396 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5",
      "r6": "konsum"
     },
     {
@@ -16798,7 +16795,7 @@
   },
   "karte2.mensch.geist.gespraech": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.gespraech#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +35) · karte2.mensch.geist.gespraech#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +35) · karte2.mensch.geist.gespraech#3 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#4 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#5 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#6 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#7 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.gespraech#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +35) · karte2.mensch.geist.gespraech#2 gtx: ROT: S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal an 6c9c5979 · karte2.mensch.geist.gespraech#3 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#3 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#4 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#5 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#6 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.gespraech#7 radeon: ungemessen (R10) · karte2.mensch.geist.gespraech#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.geist.gespraech#2",
@@ -16814,10 +16811,9 @@
      "id": "karte2.mensch.geist.gespraech#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +35)",
-     "ungemessen": true,
+     "zahl": "S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": "ROT: S2 ROT an Umfang 0 < 10 sprechende Bewohner — Täter: stamm/feld-nexus.js maybeAnswerCreature → llmCallCreature — die Antwort ist der Lauf des Modells (ohne Schlüssel: „keine Stimme“); keine Antwort ist gegen den Lebenslauf geprüft, kein Gespräch erinnert die vorige Begegnung (der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · Faktentreue der Antworten — (Soll ≥ 0.95) · Anteil Gespräche mit Bezug auf die vorige Begegnung — (Soll ≥ 1) · Umfang 0 (Soll ≥ 10 sprechende Bewohner) · der Ruf trifft 30 von 30 gerufenen Bewohnern beim Vornamen (stamm/feld-nexus.js _findCreatureByName), 30 Personae tragen den Lebenslauf (_buildCreaturePersonaPrompt); Stimme der Welt aus (state.llm); 1357 Bewohner · [linse-gpu] nvidia/pascal",
      "r6": "konsum"
     },
     {
@@ -18777,7 +18773,7 @@
   },
   "karte2.mensch.kultur.sprache": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Namen richtig zugeordnet 0.99686 (Soll ≥ 0.9) · Saaten der Namen 4 (Soll ≥ 2) · Umfang 1273 (Soll ≥ 100 Namen (Orts- und Personennamen) aus 2 Saaten) · Saaten mediterran/alpin/mitteleuropa/nordisch · [linse-gpu] nvidia/pascal an 45bad33f gtx · gehalten: S2 GRÜN · Sprachen an Sätzen getrennt 0.92308 (Soll ≥ 0.85) · Sätze 20 (Soll ≥ 20) · Umfang 26 (Soll ≥ 10 Sprachen (U_eff)) · 26 Sprachen aus 4 Familien (alpin/mitteleuropa/mediterran/nordisch) · 48 von 52 Hälften richtig (C&T N 1–5, P 400) · die Rede der Menge: 7 von 7 Sprechern sprechen den Satz des Lesers (7 Sätze, 1686 ms) · „Dastau moscau cau samau tom sore li da baup.“ · „Po momau pe li cau pani.“ · „Mau cogramau.“ · [linse-gpu] nvidia/pascal an 031f4700 gtx · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] amd/rdna-3 an 45bad33f radeon · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] nvidia/pascal an 45bad33f gtx — offen: karte2.mensch.kultur.sprache#1 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#2 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#4 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#4 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#5 radeon: ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#5 gtx: ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#6 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#6 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#7 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Namen richtig zugeordnet 0.99686 (Soll ≥ 0.9) · Saaten der Namen 4 (Soll ≥ 2) · Umfang 1273 (Soll ≥ 100 Namen (Orts- und Personennamen) aus 2 Saaten) · Saaten mediterran/alpin/mitteleuropa/nordisch · [linse-gpu] nvidia/pascal an 45bad33f gtx · gehalten: S2 GRÜN · Sprachen an Sätzen getrennt 0.92308 (Soll ≥ 0.85) · Sätze 20 (Soll ≥ 20) · Umfang 26 (Soll ≥ 10 Sprachen (U_eff)) · 26 Sprachen aus 4 Familien (alpin/mitteleuropa/mediterran/nordisch) · 48 von 52 Hälften richtig (C&T N 1–5, P 400) · die Rede der Menge: 7 von 7 Sprechern sprechen den Satz des Lesers (7 Sätze, 1686 ms) · „Dastau moscau cau samau tom sore li da baup.“ · „Po momau pe li cau pani.“ · „Mau cogramau.“ · [linse-gpu] nvidia/pascal an 031f4700 gtx · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] amd/rdna-3 an 45bad33f radeon · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] nvidia/pascal an 45bad33f gtx — offen: karte2.mensch.kultur.sprache#1 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#2 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#4 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#4 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#5 radeon: ungemessen (R10) — zuletzt an 6c9c5979: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#5 gtx: ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#6 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#6 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#7 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.sprache#1",
@@ -18860,7 +18856,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is ",
+     "grund": "ungemessen (R10) — zuletzt an 6c9c5979: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is ",
      "ungemessen": true
     },
     {
@@ -23580,16 +23576,15 @@
   },
   "karte2.mensch.sport.kunst": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.sport.kunst#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) · karte2.mensch.sport.kunst#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) · karte2.mensch.sport.kunst#2 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#2 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#3 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#4 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#5 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#6 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.sport.kunst#1 radeon: ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3 an 6c9c5979 · karte2.mensch.sport.kunst#1 gtx: ROT: S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 13.711 ↔ 16.184 mrad · kampf fight/mei (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil) · gemessen 0 · [linse-gpu] nvidia/pascal an 6c9c5979 · karte2.mensch.sport.kunst#2 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#2 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#3 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#4 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#5 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#6 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.sport.kunst#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7)",
-     "ungemessen": true,
+     "zahl": "S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": "ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
      "r6": "konsum",
      "beide": true
     },
@@ -23597,10 +23592,9 @@
      "id": "karte2.mensch.sport.kunst#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7)",
-     "ungemessen": true,
+     "zahl": "S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 13.711 ↔ 16.184 mrad · kampf fight/mei (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil) · gemessen 0 · [linse-gpu] nvidia/pascal",
+     "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
+     "grund": "ROT: S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 13.711 ↔ 16.184 mrad · kampf fight/mei (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil) · gemessen 0 · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -37668,7 +37662,7 @@
   "ohne": 3326
  },
  "kopfVoll": "6c9c59797ab457704278fde4bda41be316e454d4",
- "zeit": "2026-11-30T10:28:12.168Z",
+ "zeit": "2026-11-30T10:45:12.393Z",
  "vorher": "6c9c5979",
  "bilanz": {
   "gewinn": [],
