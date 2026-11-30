@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56), 94.12 % > 33 ms an 92425427 radeon · Gehen 92 Bilder · max 83.32 ms · 15.22 % > 33 ms · Fahrt 40 Bilder · max 150.02 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 15.22 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 150.02), 90.00 % > 33 ms an 92425427 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pac · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an 92425427: Last: Referenz f 1,243 (Faden 1,147 · alle Kerne 1,243; vor 101,5/267,1 ms, nach 84,7/218,7 ms, Ruhe 88,5/214,9 ms seit 2026-11-28) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLight",
+   "beleg": "Maschine: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56), 94.12 % > 33 ms an 92425427 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pac · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms an 92425427",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3016,10 +3016,10 @@
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
-     "gruen": true,
-     "zahl": "Gehen 92 Bilder · max 83.32 ms · 15.22 % > 33 ms · Fahrt 40 Bilder · max 150.02 ms · 90.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 15.22 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 150.02), 90.00 % > 33 ms",
+     "gruen": false,
+     "zahl": "Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
      "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
-     "grund": "GRÜN trotz Last: Referenz f 1,243 (Faden 1,147 · alle Kerne 1,243; vor 101,5/267,1 ms, nach 84,7/218,7 ms, Ruhe 88,5/214,9 ms seit 2026-11-28) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 2,6 CPU-s · Explorer.EXE 2,0 CPU-s · OverlayHelper.exe 0,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 20,8 CPU-s · svchost.exe 6,6 CPU-s · SearchIndexer.exe 0,7 CPU-s",
+     "grund": "ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
      "r6": "konsum"
     },
     {
@@ -3036,10 +3036,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an 92425427: Last: Referenz f 1,243 (Faden 1,147 · alle Kerne 1,243; vor 101,5/267,1 ms, nach 84,7/218,7 ms, Ruhe 88,5/214,9 ms seit 2026-11-28) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLight",
-     "ungemessen": true,
+     "zahl": "Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
+     "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
+     "grund": "ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -20341,7 +20340,7 @@
   },
   "karte2.mensch.macht.megastadt": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.macht.megastadt#1 radeon: ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] amd/rdna-3 an 92425427 · karte2.mensch.macht.megastadt#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8) · karte2.mensch.macht.megastadt#2 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#2 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#3 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#3 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#4 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#4 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#5 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#5 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#6 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#6 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#7 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.macht.megastadt#1 radeon: ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] amd/rdna-3 an 92425427 · karte2.mensch.macht.megastadt#1 gtx: ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal an 92425427 · karte2.mensch.macht.megastadt#2 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#2 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#3 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#3 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#4 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#4 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#5 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#5 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#6 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#6 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#7 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.macht.megastadt#1",
@@ -20357,10 +20356,9 @@
      "id": "karte2.mensch.macht.megastadt#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8)",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+     "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
+     "grund": "ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -37533,7 +37531,9 @@
    ]
   }
  },
- "rueckfall": [],
+ "rueckfall": [
+  "profiband.K4#1 gtx: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms an 92425427 (grün gebucht an 92425427)"
+ ],
  "r6": {
   "haelften": 3787,
   "konsum": 340,
@@ -37663,7 +37663,7 @@
   "ohne": 3326
  },
  "kopfVoll": "92425427561ae6e378c6d466677cbff1ba96e849",
- "zeit": "2026-11-30T11:45:05.708Z",
+ "zeit": "2026-11-30T11:56:33.818Z",
  "vorher": "92425427",
  "bilanz": {
   "gewinn": [],
