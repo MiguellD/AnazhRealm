@@ -73,6 +73,20 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
 - Vorhersage nahWiese ≈ 35 % (Soll ≥ 15 %, geometrische Decke 47,7 %); Cloud-Bild ungesehen (GPU-Prozess stürzt). Richter am Kopf 5
   wuchsUnterschied +0,1244 in 8 von 8 Paaren.
 
+## Antwort 30.11. 02:33 — die Zahl der Feld-Literatur und wo mein Wert steht
+- Pose ungesehen: keine vierte Fassung von mir; der Macher an der Radeon stellt Fassung 4 auf c0151b60. Meine Prozent-Vorhersage (35 %) ist zurückgezogen, sie war keine Zahl.
+- Feld: die Jena-Wiese im 5. Jahr, ungedüngt, zweimal gemäht, trägt mit Leguminosen 708 g/m²·a gegen 236 ohne: das 3,0-fache
+  (Weisser & Weigelt 2015, PANGAEA doi:10.1594/PANGAEA.846582); Band über die Pflanzungen 1,6–3,3 (die Linse K1-JENA in gate:stand-takt).
+- Mein Wert, gemessen am Kopf 5 (868001bd) in den 8 Zellen der Station (Werkbank, Mess-Wiese): die Masse der Wiese (Büschel × Höhe,
+  `gA` des Zeugen) mit Klee gegen ohne nach 5 Spieljahren 2,97 · 2,97 · 3,25 · 2,65 · 2,97 · 3,13 · 2,97 · 3,14 — Minimum 2,65,
+  Median 2,97, alle im Band. Halm 1,06 → 3,1 m hoch in der geschlossenen Wiese (484 Büschel).
+- Der Richter der Station liest NICHT die Masse, sondern den Wuchs `_wuchsAt` (die Rate der Narbe): +0,124 am Kopf 5, +0,050 am
+  main a14fef7d. Das sichtbare Bildpaar ist die Masse. Vorschlag für Fassung 4 (an den Macher, Richter bleibt sonst unverändert):
+  ein zweites Soll `masseFaktor` = min über die Paare von (n·s)_Klee / (n·s)_ohne aus dem schon gelieferten Zeugen `wiesen`, Soll ≥ 1,6
+  (Band Jena 1,6–3,3). Am main a14fef7d (ohne Kopf 4/5) ungemessen.
+- Nächste rote Front meiner Leiter: leben.oeko.stoffe#4 (die CO₂-Säge: Amplitude nördlich > südlich, Mauna Loa), Täter planet-core.js
+  planetOrt ohne Atmosphäre aus Stoffen. Basis a14fef7d.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.
