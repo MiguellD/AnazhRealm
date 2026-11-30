@@ -13281,6 +13281,7 @@
     }
     function zwickelPlanum(wege, P) {
         var aus = [];
+        aus.flaechen = []; // die Fläche des Zwickels: [cx, cz, ex, ez] je Rechteck aus Zellen des Gesetzes (der Stoff, `ortPlan`)
         if (!P || !P.pz) return aus;
         var quere = zwickelQuere(wege, P);
         var pz = P.pz;
@@ -13356,6 +13357,30 @@
             block(i + h2, j + h2, h2);
         };
         for (var bi = 0; bi < n; bi += ZWICKEL.block) for (var bj = 0; bj < n; bj += ZWICKEL.block) block(bi, bj, ZWICKEL.block); // prettier-ignore
+        // die Fläche: je Spalte die Läufe der Zellen im Zwickel (`innen`, ohne den Rand — was dahinter liegt, trägt seinen eigenen
+        // Belag), ein Lauf, der in der nächsten Spalte gleich liegt, wächst mit ihr zu EINEM Rechteck
+        var offen = new Map();
+        var schliesse = function (r) {
+            aus.flaechen.push([x0 + ((r[0] + r[1]) / 2) * g, z0 + ((r[2] + r[3]) / 2) * g, ((r[1] - r[0] + 1) * g) / 2, ((r[3] - r[2] + 1) * g) / 2]);
+        };
+        for (var fi = 0; fi <= n; fi++) {
+            var jetzt = new Map();
+            for (var fj = 0; fi < n && fj < n; fj++) {
+                if (innen[fi * n + fj] !== innen[fi * n + fj]) continue;
+                var fe = fj;
+                while (fe + 1 < n && innen[fi * n + fe + 1] === innen[fi * n + fe + 1]) fe++;
+                var lauf = fj * 4096 + fe;
+                var r0 = offen.get(lauf);
+                if (r0) {
+                    r0[1] = fi;
+                    offen.delete(lauf);
+                } else r0 = [fi, fi, fj, fe];
+                jetzt.set(lauf, r0);
+                fj = fe;
+            }
+            offen.forEach(schliesse);
+            offen = jetzt;
+        }
         return aus;
     }
     // DIE WANDLATERNE IM DORF (K66-2) — KONSUM BEIDSEITIG wie reihenSnap: buildDorf (Lab) und exportSettlement rufen sie NACH
@@ -15980,9 +16005,21 @@
             wege.push(weg);
             if (platzY !== null && !bruecken.length) zwickelWege.push({ pts: pts, ys: ys, hw: hw });
         }
-        zwickelPlanum(zwickelWege, platzY === null ? null : { pz: pz, saum: saumZonen, imPlatz: imPlatz, slots: plan.slots || [], saumM: O.saumM }).forEach(function (t) {
+        var zwickel = zwickelPlanum(zwickelWege, platzY === null ? null : { pz: pz, saum: saumZonen, imPlatz: imPlatz, slots: plan.slots || [], saumM: O.saumM });
+        zwickel.forEach(function (t) {
             wegSaeume.push({ art: "trasse", x0: r6(ox + t[0]), z0: r6(oz + t[1]), y0: r6(t[2]), x1: r6(ox + t[3]), z1: r6(oz + t[4]), y1: r6(t[5]), w: r6(t[6]), weg: ZWICKEL.weg });
         });
+        // DER ZWICKEL TRÄGT DEN STOFF DES PLATZES (markt-planum 5): seine Fläche (`zwickel.flaechen`, die Zellen des Gesetzes zu
+        // Rechtecken gefasst) steht als Zone `platzzwickel` im Belag des Platzes (`platzBelag`, wie sein Saum, `platzSaum`) — der
+        // Leser ist der Boden des Wirts (`_stlWegeBuild` malt jede Fläche mit Belag, die Natur-Wand liest sie). Bis hier lag der
+        // Zwickel eben, aber als nackte Erde zwischen dem Pflaster der Gassen und des Platzes (Bild markt3-nachher).
+        var zwickelBelag = zwickel.flaechen.length ? platzBelag(Object.assign({}, plan, { platz: pz })) : null;
+        var zwickelZonen =
+            zwickelBelag && zwickelBelag !== "gras"
+                ? zwickel.flaechen.map(function (f) {
+                      return zoneVon("platzzwickel", "flaeche", "kasten", { cx: r6(f[0]), cz: r6(f[1]), phi: 0, ex: r6(f[2]), ez: r6(f[3]) }, zwickelBelag);
+                  })
+                : [];
         // DER PLATZ WIE JEDER WEG (Welle SAMEN): sein Saum liegt VOR den Grundrissen (`wegSaeume`), sein Kern danach — bis hier lag
         // die EINE Platte samt Saum hinter den Häusern und schnitt den Rand eines Hauses am Platz auf seine Höhe (Auto-Dorf −4,−4 am
         // Würfel je Los: Slot 9 stand mit dem Rand seiner obb 0,87 m über dem Saum des Platzes, gate:settlement O)
@@ -16266,6 +16303,7 @@
                 for (var ti = 0; ti < tore.length; ti++) if (tore[ti].q === q && tore[ti].y !== null) return Object.assign({}, q, { y: tore[ti].y });
                 return q;
             });
+        if (zwickelZonen.length) v2.zonen = (v2.zonen || []).concat(zwickelZonen); // der Zwickel im Stoff des Platzes (oben)
         // die Feldwege weichen den Fremd-Slots wie die Gassen (sie tragen kein Profil); `fest`: die Fremd-Slots, denen ein Weg wich
         var fw0 = Array.isArray(plan.feldwege) ? plan.feldwege : [];
         if (fest.length || fw0.some(function (fw) { return fw.lauf; }))

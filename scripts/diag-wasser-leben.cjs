@@ -34,6 +34,8 @@
 //                   dem Spiegel, in Ruhe auf ihm; der Automat ruht binnen Takten; die Wiese daneben fällt nie.
 //   G6 · G7 · G8    der Damm aus dem Verb (gelaende.K2 (b), (d)): stromauf steht der Stausee auf der Überlaufhöhe (±0,1 m),
 //                   stromab fließt der Fluss auf seinem Spiegel; der Fern-Ring trägt den Edit aus dem Faden und am neuen Anker (--bild).
+//   G9              der Halter der Hydro-Kacheln (wasser-halter): solange ein Wartender fragt (± 2 048 m, 150 m neben dem Fluss),
+//                   wirft der Räum-Gang keine Kachel seines Kastens, keine kommt zweimal, keine Frage findet eine Lücke.
 //   R (leben-formt-planet#2) der Hang unter dem Regen (--selftest, der Wirt in node): 12 h Sturm reißen den offenen Hang —
 //                   Abriss und Fuß in der EINEN Edit-Karte, `_rutschung` > 0 —, kein Wald geht, trocken geht nichts.
 //   R2              die Rutschung reist (gate:mp-sync (e)): je Rutschung EIN Feld-Akt „hang“, die Seite, die ihn empfängt,
@@ -692,6 +694,13 @@ function urteil(b) {
     else if (fehlt.length) v.push(`G8 FERNE: das Feld ${fehlt.map((k) => "ferne.ring." + k).join(", ")} fehlt`);
     else if (b.ferne && !(f.punkte >= 3 && f.anders === f.punkte && f.hubM >= 1 && f.faden === f.punkte))
         rot("G8 FERNE", f);
+    // G9 — DER HALTER DER HYDRO-KACHELN (wasser-halter): solange ein Wartender fragt, fällt keine Kachel seines Kastens, keine
+    // wird zweimal bestellt, keine Frage nach dem Strom findet eine Lücke
+    const h = b.halter;
+    if (h && (h.fehler || !(h.kasten >= 1))) v.push(`G9: ${h.fehler || "der Kasten trägt keine Kachel"}`);
+    else if (h && h.geworfen > 0) rot("G9 GEWORFEN", h);
+    else if (h && h.bestelltMax > 1) rot("G9 NEU BESTELLT", h);
+    else if (h && h.luecken > 0) rot("G9 LÜCKE", h);
     return v;
 }
 
@@ -1130,6 +1139,8 @@ function selbsttest() {
             stromab: [6, 12].map((d) => ({ d, wasser: 24.63, fluss: 24.63 })),
         },
         ferne: { saeulen: 21, ring: { punkte: 5, anders: 5, hubM: 2.84, faden: 5 } },
+        // am Fluss −258 | −1133 mit dem Halter (main 9551b2fb + wasser-halter): 20 s gefragt, nichts fiel
+        halter: { kasten: 8, reichweiteM: 1280, stromS: 7.05, luecken: 0, geworfen: 0, bestelltMax: 1 },
         koerper: {
             hinein: { tiefGeerdet: 0, augenUnterGeerdet: 0, maxTiefeGeerdetM: 0, schwimmFrames: 400 },
             lage: { fussUnterSpiegelP50: 1.2, sollFussUnterSpiegel: 1.224, augenUnter: 0 },
@@ -1395,6 +1406,12 @@ function selbsttest() {
         ["G8 FERNE", ["ferne.ring", { anders: 0, hubM: 0, faden: 0 }]],
         // z43/z44: der Ferne-Teil lieferte Felder, die es nicht gab — die Wand nennt das fehlende beim Namen
         ["G8 FERNE: das Feld ferne.ring.faden fehlt", ["ferne.ring.faden"]],
+        // der Täter am main 9551b2fb ohne den Halter: der Räum-Gang warf die Reihe z = −2 dreimal, jede kam zweimal, fünf Fragen
+        // fanden die Lücke (20 s; in 60 s neunmal, 4 · 3 · 5-mal bestellt)
+        ["G9 GEWORFEN", ["halter", { geworfen: 3, bestelltMax: 2, luecken: 5 }]],
+        ["G9 NEU BESTELLT", ["halter", { bestelltMax: 2 }]],
+        ["G9 LÜCKE", ["halter.luecken=", 5]],
+        ["G9: der Kasten trägt keine Kachel", ["halter.kasten=", 0]],
         ["B6 HASH", ["hashSin=", hashSin(HASH_ALT)]],
         // DIE TEILE: die Quell-Probe in Seiten nebeneinander — ein Teil mit anderen Kacheln bricht beim Namen, ein
         // trockener Ursprung in nur EINEM Teil bleibt rot im Ganzen
@@ -1777,6 +1794,9 @@ async function lauf() {
                         }),
                     ORTE
                 );
+            // G9 nach den Proben am Meer (sie taktet die Welt 400-mal, die Gezeit der Küste liefe sonst vor E5 und K5 weiter — dort
+            // stand das Meer trocken): der Halter der Hydro-Kacheln am Fluss des Damms
+            if (soll("halter")) befund.halter = await page.evaluate((f) => window.__wasserHalter({ fluss: f }), ORTE.fluss);
             // ganz zuletzt (sie schneiden und schütten die Welt): der Graben am Fluss (F3), 60 m stromab der Damm (gelaende.K2)
             if (soll("graben")) {
                 await page.evaluate((f) => window.__wasserStrom([f.x, f.z], 0.6), ORTE.fluss);

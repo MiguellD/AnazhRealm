@@ -1203,7 +1203,9 @@ Klima `KLIMA` (`planetKlimaGlobal`, `planetKlima`, `planetKlimaR`) mit den Klass
 (`CO2_SAEGE_GESETZ`: dasselbe Miami-Modell am Sommer und Winter je Land-Ort, das Flächen-Mittel je Halbkugel, ppm von Spitze zu Spitze, EINE
 Rechnung je Plan und Zeit; `planetOrt` trägt die Säge seiner Halbkugel als `co2.saegePpm`); das Wasser auf EINEM Gitter je Scheibe
 `planetWasserGitter` (`PLANET_WASSER_N` Zellen, fest, nie die Weltgröße: Einzugsgebiet, Seen, Überlauf gegen die PET) und an der
-Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
+Adresse `planetWasserR` (Abfluss und See-Tiefe, stetig). DIE RODUNG `planetRodung` (`RODUNG_GESETZ`: dieselbe Scheibe, deren
+Rückführung der Feuchte über dem gerodeten Wald fällt — das Lee trocknet, die Scheibe ohne Rodung ist der Gegenlauf; `planetOrt` trägt
+`regenMm`). DIE BRÜCKE ZUM ORT: der Anker `planetAnker` (der Ort, an dem das Ort-Gesetz der Heimat wahr ist, gelaende-core
 `ortGesetz`; JEDE Saat des Spiels trägt ihn: die Suche steigt eine Treppe 512 · 2 048 · 8 192 · 32 768 Proben, je nur wenn die Stufe
 davor keinen Ort fand — eine Saat mit Ort bei 512 behält ihn bitgleich; Richter: Zeile anker.jede-saat), die Würfel-Karte um ihn `planetFlaeche`/`planetKarteVon`, der Ort als Differenz zum Anker `planetOrt` (am Anker
 jedes Feld +0, Spende und Wuchs als Verhältnis 1; DER JAHRESZEITEN-VERTRAG: „Sommer“ ist die wärmere Jahreszeit und trägt ihre

@@ -3700,8 +3700,17 @@ class AnazhRealm_bild_himmel {
         if (!(wunsch.wort in AnazhRealm.WEATHER_INTENSITY) || !Number.isFinite(wunsch.w)) return false;
         const L = (st.wetterWuensche || []).filter((x) => Math.floor(x.w / Z) >= Math.floor(st.spielZeit / Z) - 1);
         if (L.some((x) => x.w === wunsch.w && x.wort === wunsch.wort && x.quelle === wunsch.quelle)) return false;
-        L.push({ wort: wunsch.wort, quelle: String(wunsch.quelle).slice(0, 80), w: wunsch.w });
-        st.wetterWuensche = L;
+        // DER STAND TRÄGT JE FENSTER NUR DEN WUNSCH, DEN SEIN ZUG ZIEHT (speicher.K3, Linse (D)): `_wunschDesZugs` liest je
+        // Fenster den spätesten Stempel (bei gleichem Stempel das größere Wort|Quelle) — jeder andere Wunsch desselben Fensters hat
+        // keinen Leser. Das Maximum ist dasselbe, gleich in welcher Folge die Akte ankamen (Lockstep bleibt); ein Akt, der dem
+        // Wunsch seines Fensters nicht vorgeht, ist keiner (auch nach `_akteNachholen`). Bis 30.11. hielt die Liste JEDEN Wunsch
+        // zweier Fenster: 1,0 km in 6 min ohne Edit schrieb 3,8 oder 5,7 kB in den Stand, je nachdem, wo der Gang im Fenster
+        // endete — (D) stand an fremden Köpfen rot (CI 141619018449, 141682511001, 141693436677: Platte 12,7 kB gegen 10 kB).
+        const neu = { wort: wunsch.wort, quelle: String(wunsch.quelle).slice(0, 80), w: wunsch.w };
+        const fenster = Math.floor(neu.w / Z);
+        const geht = (a, b) => a.w > b.w || (a.w === b.w && a.wort + "|" + a.quelle > b.wort + "|" + b.quelle);
+        if (L.some((x) => Math.floor(x.w / Z) === fenster && !geht(neu, x))) return false;
+        st.wetterWuensche = L.filter((x) => Math.floor(x.w / Z) !== fenster).concat(neu);
         if (this._wetterZug !== undefined && Math.floor(wunsch.w / Z) === this._wetterZug - 1 && !this._messHalt())
             this._wetterZugZiehen(this._wetterZug);
         return true;

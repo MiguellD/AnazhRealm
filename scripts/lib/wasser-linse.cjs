@@ -1172,6 +1172,56 @@ async function wasserDamm(o = {}) {
     return aus;
 }
 
+// ── G9: DER HALTER DER HYDRO-KACHELN (wasser-halter) ── Keine Kachel fällt, solange ein Wartender sie hält: der Strom an den
+// Ort 150 m neben dem Fluss (`wasserStrom`, seine Frage ± 2 048 m wie `__wasserDamm` mit `ferne`), dann fragt der Wartende
+// `o.fragen` (400) Mal je 50 ms weiter, Takt um Takt der Welt (`_gameLoopTick`, darin der Räum-Gang der Zell-Gedächtnisse). Gezählt
+// je Kachel des Kastens: die Würfe des Räum-Gangs (`_hydroGeht`), die neuen Bestellungen (`_hydroBestellen` eines Schlüssels
+// ohne Bestellung) und die Fragen, die nach dem Strom eine Lücke fanden. Am main 9551b2fb, ohne den Halter: in 60 s neunmal
+// geworfen, 4 · 3 · 5-mal bestellt (die Reihe z = −2 jenseits der 1 280 m von `_hydroReichweite`).
+async function wasserHalter(o = {}) {
+    const R = 2048;
+    const ort = [o.fluss.x + 150, o.fluss.z];
+    const size = r.constructor.HYDROSPHERE.regionSize;
+    const kasten = [];
+    for (let rx = Math.floor((ort[0] - R + size / 2) / size); rx <= Math.floor((ort[0] + R + size / 2) / size); rx++)
+        for (let rz = Math.floor((ort[1] - R + size / 2) / size); rz <= Math.floor((ort[1] + R + size / 2) / size); rz++)
+            if (rx || rz) kasten.push(rx + "," + rz);
+    const geworfen = new Map();
+    const bestellt = new Map();
+    const [geht, bestellen] = [r._hydroGeht, r._hydroBestellen];
+    const zurueck = leihe(r, {
+        _hydroGeht(keys) {
+            for (const k of keys) if (kasten.includes(k)) geworfen.set(k, (geworfen.get(k) || 0) + 1);
+            return geht.call(r, keys);
+        },
+        _hydroBestellen(k, origin) {
+            if (kasten.includes(k) && !(r._hydroBestellt && r._hydroBestellt.has(k))) bestellt.set(k, (bestellt.get(k) || 0) + 1);
+            return bestellen.call(r, k, origin);
+        },
+    });
+    try {
+        const t0 = performance.now();
+        await window.__wasserStrom(ort, 3);
+        const stromS = Math.round(performance.now() - t0) / 1000;
+        let luecken = 0;
+        for (let n = 0; n < (o.fragen || 400); n++, await sleep(50)) {
+            r._gameLoopTick(performance.now());
+            if (r._ensureHydroTilesAround(ort[0], ort[1], R)) luecken++;
+        }
+        return {
+            kasten: kasten.length,
+            reichweiteM: r._hydroReichweite(),
+            stromS,
+            luecken,
+            geworfen: [...geworfen.values()].reduce((a, b) => a + b, 0),
+            bestelltMax: Math.max(0, ...bestellt.values()),
+            bestellt: Object.fromEntries(bestellt),
+        };
+    } finally {
+        zurueck();
+    }
+}
+
 // ── Q7-Gestalt: die Ufer-Farbe ──
 // Quer zum Fluss, vom Kanal bis 3 m jenseits der Krone in 2-cm-Schritten auf dem Boden (`_voxelSurfaceY`): die EINE
 // Boden-Farbe (`_bodenFarbeAt`) darf dort keinen Sprung tragen — Strand, Schlick, Pfad und Höhen-Feuchte lesen die Höhe
@@ -3736,6 +3786,7 @@ module.exports = {
             __wasserFlussNah,
             wasserGraben,
             wasserDamm,
+            wasserHalter,
             wasserUferFarbe,
             wasserKoerper,
             wasserBild,
