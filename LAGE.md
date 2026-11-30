@@ -2,7 +2,23 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 11:10 — heil-15 GELANDET (main e6ac79b7), Budget 87 % — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 12:10 — main 92425427 (drei Landungen seit 10:50), heil-16 ohne Stempel, Budget 89 % — DIESER Block ist der Einstieg
+
+**Karte 2: 172 von 1 718** (heute weiter 5 Buchungen; seit dem Morgen keine neue). main = 92425427561ae6e378c6d466677cbff1ba96e849: z836 heil-15 (10:50) · z837 stunde-funktion 1 (11:14) · z838 kollektiv-preis 2 (12:01). Runde 61 am 92425427 (koordination f7f77457).
+
+**BUDGET 12:06: Woche 89 % (+2/h) · Fable 60 % · Kontext 80 % (Schnitt bei 91 %).** 9 Punkte bis zur Notbremse (98 %) ≈ 4 h; Rücksetzung 5.12. 21:00; Zusatz-Nutzung aus (Entscheid des Schöpfers, gemeldet 09:14 und 11:10, nicht erneut fragen). Ich ziehe nur noch bei Ereignissen mit Folge.
+
+**In der Kette:** `mp-folge-2` = b883a8df292af6646d12d98434064a7d0446163c (GTX 1050; EIN Commit auf 6c9c5979, 12 Dateien +485 −40, u. a. gelaende-core.js `editEinreihen`: EINE Folge der Edit-Liste nach Stempel und Urheber; gate:mp-sync 8 Kerne grün, Welt 0 von 2 197 Punkten anders; Wachstum Prüf +5 368 / Spiel +1 325). Code-Check 46405290727, GPU-Probe 46405290970 (Ruf gate:webgl-probe), Kette `S/mp2/kette.log`, Stempel-Name w28-mp-folge-2, Satz `S/mp2/satz.txt`, Wächter bqkoe2gto. Landet er, ist das Mehrspieler-Rennen (e) an der CI-Batterie voraussichtlich weg — erst an zwei Batterien danach prüfen.
+
+**Bündel heil-16 (68788267) ROT — kein Stempel (12:05):** Batterie 46395236822 = 20 grün, 1 rot (Mehrspieler-Wand, Rennen des main); GPU-Probe an der GTX 1060: kampf-gefuehl GRÜN · wasser-leben:bild GRÜN · webgl-probe GRÜN · **kamera-laub ROT**, obwohl die Linse grün steht (K1, K7) — die SOLL-TAFEL im selben Log druckt „14 von 14 Klassen ROT“ (veraltete/ungemessene Klassen), der Leser scripts/lib/urteil-zeile.cjs liest das als Rot der Probe. `gate:kamera-laub` taugt bis zur Heilung NICHT als Probe-Ruf. **Plan:** kein Neulauf; die drei Köpfe (landmarken-9-12 5ea87a72 · landmarken-9-13 34052c68 · fisch wasser-bild-2 fa543eef) fahren im NÄCHSTEN Bündel heil-17 mit den Geräte-Köpfen (OMEN `takt-schirm-1`, Radeon `muehle-wind-1`, sobald geschoben), Ruf kampf-gefuehl · wasser-leben:bild + Pflicht-Wände der neuen Köpfe (≤ 4). Vorlage `S/heil16/los.sh` (Basis und Köpfe anpassen). Post 96 an landmarken-9 nennt den Auftrag (Soll-Tafel aus dem Urteils-Log).
+
+**Hand-Läufe Radeon am e6ac79b7: zweimal UNGEMESSEN** (arten#1 Deckel 25 s, wasser.bild#1 Deckel 10 s; Laptop unter Last des Mühlen-Machers). Keine Hand-Läufe an der Radeon, solange der Macher läuft. Den Punkt buchen OMENs Akten: bestellt am 92425427 in dieser Reihe: mensch.menge.kollektiv#2 (Preis an der GTX 1060, vorher p95 41,63 > 34 ms) → leben.pflanzen.arten#1 → leben.wasser.bild#1 → leben.oeko.stoffe#3 → lfp#2 einmal mit Wache. NACH OMENs Meldung: Leser fahren (`node vision/buche-2.cjs --trocken` im Baum pm-pruefland), Kopfzeile lesen.
+
+**Macher:** Radeon lokal Mühle (energie#2, Zweig `muehle-wind-1`, läuft seit 10:11, noch kein Ergebnis) · OMEN `takt-schirm-1` 9a673bf0 lokal (nur Dorf-Rauch, auf 92425427 umzusetzen, Messung bw4-a/b, dann Schub) · GTX 1050: Stations-Kandidat same.entfaltung.gleichheit#1 (Zweig `mp-station-gleichheit-1`), dann mp-folge-3 (`_bestandGauSteht`). Cloud: klee (stoffe#3), landmarken-9 (arten#2), fisch (Größenklassen); Post 95 = 5a242a91.
+
+**Augen-Runde:** am 92425427 noch NICHT gefahren (Radeon belegt); fällig, sobald der Mühlen-Macher abgibt — Ort `ufer` zusätzlich im Sommer, stadt-voll am Markt (Pflaster, Bewohner nach dem Uhr-Sprung), vier Bilder an den Schöpfer.
+
+### NACHTRAG 30.11. 11:10 — heil-15 GELANDET (main e6ac79b7), Budget 87 %
 
 **Karte 2: 172 von 1 718.** main = e6ac79b7c9d12795c499f430141dce3ac1c04cd5 (V18.546.477, Zug z836 um 10:50: klee-stickstoff 8 · wasser-halter 1 · markt-planum 5 · wunsch-fenster 1 · landmarken 9-11). Runde 59 am e6ac79b7 (koordination 74609c54). Post 95 gebucht (5a242a91): alle, klee-stickstoff (Front = leben.oeko.stoffe#3, nicht #5), landmarken-9 (arten#2), fisch-folgt-plankton (Größenklassen auf neuen main).
 
