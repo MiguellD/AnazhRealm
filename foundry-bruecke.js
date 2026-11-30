@@ -1009,7 +1009,8 @@ const foundryKanal = (() => {
                     meshes.push({ kind: __bp, huelle: g.userData[__bp] });
             // DIE KRONE REIST MIT (D10, Beipack `__krone`, must-ignore): jeder Baum und Strauch trägt die Krone, die er
             // zeichnet — der Spiegel des Wassers liest sie (das Kronen-Buch des Wirts), nie eine Ableitung im Haupt-Faden.
-            if (!isZweitKern && PRESETS[msg.presetId] && /^(tree|shrub)$/.test(PRESETS[msg.presetId].kind))
+            const __art = isZweitKern ? null : __artVon(msg.presetId); // die Art des Buchs oder aus der Saat (foundry-core `__artVon`)
+            if (__art && /^(tree|shrub)$/.test(__art.kind))
                 meshes.push({ kind: "__krone", huelle: __kroneDerMeshes(meshes) });
         } catch (e) {
             // DER BRUCH BEIM NAMEN (w28-leib-kanon): ein Guss, der wirft, antwortet mit seinem Grund (Art, Stufe, Satz) — nie mit
