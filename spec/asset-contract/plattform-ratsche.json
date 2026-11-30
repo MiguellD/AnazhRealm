@@ -3,8 +3,8 @@
     "saetze": {
         "v1": {
             "kern": "foundry-core.js + phyto-core.js (Pflanzen, Chrome-Worker)",
-            "faelle": 43,
-            "probe": "jeder Golden-Fall mit Samen 7 im Sommer (21 Arten, alle Stufen)",
+            "faelle": 49,
+            "probe": "jeder Golden-Fall mit Samen 7 im Sommer (23 Arten, alle Stufen). Gehoben um SECHS Faelle (landmarken-9, leben.pflanzen.arten#1: Kiefer und Erle tragen eigene Gestalt, je drei Stufen, 43 -> 49): der Nenner waechst, kein Fall kippt neu (pow 2 · hypot 10 · sin 4 · cos 1 unveraendert)",
             "powWirt": "das gepinnte Chrome (puppeteer aus package-lock, 148.0.7778.97) - CI und lokal dieselbe V8; ein Chrome-Wechsel ist der Ausloeser, pow kippt dann 16 Faelle",
             "kippt": {
                 "pow": 2,

@@ -103,6 +103,12 @@
         const kroneTraegt = weltMass && !P.conifer;
         if (weltMass && P.conifer && !(P.hd > 0))
             throw new Error("[phyto] die Konifere im Welt-Maß trägt keine Schlankheit hd");
+        if (weltMass && !(P.kroneBestand > 0 && P.kroneBestand < 1))
+            throw new Error(
+                "[phyto] der Baum im Welt-Maß trägt keinen Kronen-Anteil seines Bestands (kroneBestand, treeParams)"
+            );
+        if (P.conifer && !(P.kronenForm > 0))
+            throw new Error("[phyto] die Konifere trägt keine Form ihres Kronen-Mantels (kronenForm, treeParams)");
         // DER BESTAND (T2, BESTAND unten): ein Laubbaum im Bestand wächst kurze Seitenäste und trägt seine Krone hoch und schmal.
         const bestand = kroneTraegt && !frei && bestandArt(P);
         const horst = P.basalStems > 1; // der Strauch (STRAUCH_WUCHS unten)
@@ -124,7 +130,8 @@
         const kegelAst = (uy, wb) => {
             const fAst = lerp(0.72, 0.8, P.apical),
                 cb = P.crownBase || 0;
-            const reich = P.kroneAnteil * kegelHoehe * clamp((1 - uy) / Math.max(1e-3, 1 - cb), 0, 1);
+            const reich =
+                P.kroneAnteil * kegelHoehe * Math.pow(clamp((1 - uy) / Math.max(1e-3, 1 - cb), 0, 1), P.kronenForm);
             return (reich * (1 - fAst)) / Math.max(0.2, Math.sin(wb));
         };
 
@@ -412,7 +419,7 @@
                     leaves,
                     runMeta,
                     P.hoeheM / P.weltSkala,
-                    bestand || P.conifer ? BESTAND.krone : 0,
+                    bestand || P.conifer ? P.kroneBestand : 0,
                     P.alter > 0
                 );
         // (die Konifere im Bestand trägt ihre Krone über BESTAND.krone der Höhe wie der Laubbaum — der Kronen-Ansatz folgt dem
@@ -423,7 +430,8 @@
                 leaves,
                 runMeta,
                 P.kroneAnteil * (frei ? KONIFERE_KEGEL.frei : 1),
-                P.whorlSpacing * P.height
+                P.whorlSpacing * P.height,
+                P.kronenForm
             );
         // DER STAMM AUS DER KRONE: der Radius des Stamms aus dem Schirm, den die Krone nach Wuchs und Hub spannt (vor dem
         // Blatt-Budget: jede Stufe misst dieselben Anker), jeder Strang reist mit seinem Anteil.
@@ -492,7 +500,7 @@
     // Fichte 83 % ihrer Nadeln: die Spitzen der Rekursion lagen jenseits). `frei`: der Solitär trägt die breitere Krone
     // (UNGEPRÜFT, die Tafel kennt nur den Bestand).
     const KONIFERE_KEGEL = Object.freeze({ frei: 1.4, streck: 2.5 });
-    function koniferenKegel(segs, leaves, runMeta, anteil, trieb) {
+    function koniferenKegel(segs, leaves, runMeta, anteil, trieb, form) {
         if (!(anteil > 0))
             throw new Error("[phyto] der Kegel der Konifere: die Krone ihrer Art fehlt (kroneAnteil, KERN-PFLICHT)");
         let H = 0;
@@ -541,7 +549,10 @@
         let yFuss = H;
         for (const A of aeste.values()) if (A.a && A.nadeln.length) yFuss = Math.min(yFuss, A.a[1]);
         if (!(yFuss < H)) return;
-        const R = (y) => anteil * H * Math.min(1, Math.max(0, (Hk - y) / (Hk - yFuss)));
+        // DIE FORM DES MANTELS (landmarken-9): r(t) = anteil · H · t^form, t der Abstand vom Wipfel als Anteil der Kronen-Länge —
+        // form 1 der Kegel (Fichte, Tanne, Mammut: byte-gleich), ½ das Paraboloid der gewölbten Krone (die Kiefer), die Zeile der
+        // Krone in FOREST_PACK.kronenForm (treeParams `kronenForm`)
+        const R = (y) => anteil * H * Math.pow(Math.min(1, Math.max(0, (Hk - y) / (Hk - yFuss))), form);
         for (const A of aeste.values()) {
             if (!A.a) continue;
             const a = A.a;
@@ -2495,6 +2506,8 @@
             basalStems: isShrub ? Math.round(lerp(STRAUCH_WUCHS.triebe[0], STRAUCH_WUCHS.triebe[1], api / 0.22)) : 1,
             maxDepth: Math.round(lerp(7, 10, leaf * 0.4 + slim * 0.3 + api * 0.3)),
             windGain: isCon ? lerp(0.45, 0.7, slim) : lerp(0.85, 1.3, slim * 0.5 + weep * 0.5),
+            // der Kronen-Anteil im Bestand (der Schaft-Hub, BESTAND.krone): das Gesetz; die Lichtbaumart trägt ihre Zeile (die Kiefer)
+            kroneBestand: BESTAND.krone,
         };
         // DIE KRONE DER KONIFERE AUS IHREM PHÄNOTYP (fachwerk-buehne, gate:studio-huelle H3): die Dials machen jeden Baum zur
         // Konifere (api > 0,72), ihre Zeile der Kronen-Tafel trug bis hier nur die Art (`art.ph.krone`) — die Eiche des Terrain-
@@ -2643,6 +2656,9 @@
             // in der EINEN Kronen-Tafel FOREST_PACK.crown (m, Größe 1) durch die Höhe der Größe 1 (`ph.hoeheM`); growSkeleton
             // `koniferenKegel` stellt jeden Ast in diesen Kegel. Eine Konifere ohne ihre Zeile bricht laut (KERN-PFLICHT).
             kroneAnteil: ph.conifer ? konifereKroneAnteil(ph) : undefined,
+            // die Form ihres Mantels (FOREST_PACK.kronenForm: 1 der Kegel, ½ das Paraboloid) und der Kronen-Anteil im Bestand
+            kronenForm: ph.conifer ? FOREST_PACK.kronenForm[ph.krone] : undefined,
+            kroneBestand: ph.kroneBestand,
             flare: ph.flare,
             // Das Totholz trägt seine L1 mit den Wurzeln seiner L0 (w28-nadel-stufe, lod.K5): ohne Krone ist der Fuß die halbe
             // Silhouette — vier dickere Wurzeln statt fünf standen am Haushalt 12 m über einen Bildpunkt neben der L0.
@@ -3293,11 +3309,13 @@
     // gleichaltrige Kronen T = Krone·s dünnen sich mit dem Alter aus, N ~ D^−1,6 (Reineke 1933, J. Agric. Res. 46: 627–638:
     // log N = −1,605·log D + k). Wer in der Konkurrenz starb und vor `tau` Jahren noch stand, STEHT als Totholz (`forestStehende`).
     // Die Tafeln: WBR 86 Tab. 3 (Niedersachsen), Bestandesmittelhöhen, untere Grenzwerte je Leistungsklasse — Eiche JÜTTNER 1955,
-    // Buche SCHOBER 1967 (auch Karst, „sonstige Laubbäume“ → Buche), Birke SCHWAPPACH 1903/26, Erle MITSCHERLICH 1945 (die Weide
-    // der Erlen-Nische), Fichte WIEDEMANN 1936/42 (auch Kiefer-Nische), Tanne SCHMIDT 1955. `r` = h(A)/hoeheM in 5-Jahres-Schritten
+    // Buche SCHOBER 1967 (auch Karst, „sonstige Laubbäume“ → Buche), Birke SCHWAPPACH 1903/26, Erle MITSCHERLICH 1945 (die Erle
+    // und die Weide der Erlen-Nische), Fichte WIEDEMANN 1936/42, Kiefer WIEDEMANN 1953, Tanne SCHMIDT 1955. `r` = h(A)/hoeheM in 5-Jahres-Schritten
     // ab `ab` (hoeheM: die Höhe der Größe 1, foundry PRESETS; gate:phyto-core hält beide gleich). DIE BONITÄT `kl`: die Klasse,
     // deren Tafel-Ende die Mitte der Natur-Spanne trägt (nordstern §4.5, gate:pflanzen-nah H: Buche 30–45 · Fichte 30–50 · Eiche
-    // 15–35 · Birke 15–25 m; Fichte über der obersten Klasse → Lkl 13); die Tanne ohne Spanne: hoeheM im Alter 100; die Solitäre
+    // 15–35 · Birke 15–25 m; Fichte über der obersten Klasse → Lkl 13; die Kiefer und die Erle an ihrer Spanne aus dem European
+    // Atlas of Forest Tree Species 2016, foundry PRESETS: Kiefer 23–27 m → Lkl 5,67 zwischen 5 und 6, Erle 10–25 m unter der
+    // untersten Klasse → Lkl 4); die Tanne ohne Spanne: hoeheM im Alter 100; die Solitäre
     // (Weide, Karst) tragen die Form der untersten Klasse, Größe 1 im Alter 100. `tau`: die Standzeit des Totholz, 45 a Zerfall
     // (Buche 30–60 a) × 1/(1 + 5) aus stehend : liegend = 1 : 5 (Commarmot et al. 2013, Uholka-Inventur, WSL). Der Mammut steht
     // außerhalb der Tafel (sein Wurf `forestMammutRoll`; WBR führt Seqg unter der Fichte, 39,9 m liegen über Lkl 13).
@@ -3349,6 +3367,27 @@
                     1.5385,
                 ]),
             }),
+            kiefer: Object.freeze({
+                tafel: "kiefer",
+                kl: 5.67,
+                hoeheM: 23.4,
+                ab: 20,
+                r: Object.freeze([
+                    0.238, 0.3065, 0.3734, 0.4347, 0.4888, 0.543, 0.5929, 0.6385, 0.6841, 0.7211, 0.7582, 0.7881, 0.818,
+                    0.8465, 0.8721, 0.8964, 0.9177, 0.9377, 0.9576, 0.9747, 0.9918, 1.0075, 1.0203, 1.0332, 1.0417,
+                    1.0503, 1.0574, 1.0645, 1.0688,
+                ]),
+            }),
+            erle: Object.freeze({
+                tafel: "erle",
+                kl: 4,
+                hoeheM: 19.5,
+                ab: 15,
+                r: Object.freeze([
+                    0.2051, 0.3692, 0.441, 0.5026, 0.5487, 0.5897, 0.6308, 0.6718, 0.7077, 0.7436, 0.7744, 0.8051,
+                    0.8359, 0.8667, 0.8923, 0.9077, 0.9231, 0.9385,
+                ]),
+            }),
             weide: Object.freeze({
                 tafel: "erle",
                 kl: 4,
@@ -3382,14 +3421,16 @@
                 ]),
             }),
         }),
-        // die Art des Walds (Wirts-Name) → ihre Kurve; „sonstige Laubbäume“ (WBR) → Buche; der Mammut trägt keine
+        // die Art des Walds (Wirts-Name) → ihre Kurve; „sonstige Laubbäume“ (WBR) → Buche; der Mammut trägt keine. Kiefer und
+        // Erle wachsen auf ihrer eigenen Tafel (landmarken-9, nachgelesen in WBR 86 Tab. 3: Kiefer S. 11, Erle S. 6), nicht mehr
+        // auf der der Fichte und der Weide.
         art: Object.freeze({
-            baum_kiefer: "fichte",
+            baum_kiefer: "kiefer",
             baum_fichte: "fichte",
             baum_tanne: "tanne",
             baum_eiche: "eiche",
             baum_birke: "birke",
-            baum_erle: "weide",
+            baum_erle: "erle",
             baum_weide: "weide",
             baum_buche: "buche",
             baum_karst: "karst",
@@ -3475,7 +3516,7 @@
         if (rng() < 0.05) rng();
         return forestErtragGroesse(sp, u);
     }
-    // Mammut-Promotion. Species-Gate (Lab weide / Host baum_erle) bleibt Caller-lokal —
+    // Mammut-Promotion. Species-Gate (Lab erle / Host baum_erle) bleibt Caller-lokal —
     // NUR dann aufrufen, sonst ändert sich die Host-rng-Reihenfolge (prio/keep/totRoll/rotY).
     // Short-circuit wie heute: rng() nur wenn sd>0.72 && clim>0.5; s-rng nur bei promote.
     function forestMammutRoll(rng, sd, clim) {
@@ -3488,7 +3529,7 @@
         return { promote: promote, s: s };
     }
     // Convenience: size first (die Tafel der Art `sp` in der Phase `u`), then mammut — SAME order as today.
-    // Nur aufrufen wenn Species Mammut erlaubt (nicht weide/baum_erle).
+    // Nur aufrufen wenn Species Mammut erlaubt (nicht erle/baum_erle).
     function forestSizeAndMammut(rng, sd, clim, sp, u) {
         let s = forestTreeSize(rng, sp, u);
         const m = forestMammutRoll(rng, sd, clim);
@@ -3521,18 +3562,27 @@
         cell: 12, // Lab Poisson-Zellgröße; Host F.cell bleibt lokal (gleicher Wert, andere Nutzung)
         crown: {
             eiche: 4.0,
+            // OFFEN (landmarken-9, leben.pflanzen.arten#1): die Birke trägt Kronenbreite ÷ Höhe 0,46 (gewachsen 3,26 m auf 14,2 m,
+            // Größe 1) gegen das Band 0,21–0,29 (TALLO, Jucker et al. 2022, n 704) — die Breite der Laubkrone hat kein Gesetz je
+            // Art im Wuchs (growSkeleton); die Regler tragen sie nicht (api 0,62 · trop 0,5 → 3,74 m, slim 0,9 · delta 1,8 → 3,40 m)
             birke: 3.45,
             buche: 4.05,
             karst: 4.2,
             weide: 5.65,
+            erle: 3.65,
             tanne: 2.95,
             fichte: 2.75,
+            kiefer: 3.2,
             mammut: 9.2,
         },
+        // DIE FORM DES KRONEN-MANTELS der Konifere je Zeile ihrer Krone (`koniferenKegel`): der Exponent b des Profils r ∝ t^b
+        // (t der Abstand vom Wipfel) — der Kegel 1, das Paraboloid ½ (Pretzsch 2009, Forest Dynamics, Growth and Yield, Kap. 6:
+        // die Kronen-Mantel-Form; die Kiefer gewölbt, Fichte und Tanne kegelig; die Exponenten je Art UNGEPRÜFT)
+        kronenForm: { fichte: 1, tanne: 1, mammut: 1, kiefer: 0.35 },
         // DIE SCHLANKHEIT H/D DER KONIFERE je Zeile ihrer Krone (`ph.krone`, treeParams `P.hd`): Bestand 40–100 (waldwissen,
         // McMahon 1973), der Mammut gedrungen — EINE Quelle für die Art und die Konifere der Dials (bis fachwerk-buehne je Art
         // in foundry-core; die Eiche mit api 1 trug keine und brach im Bau, gate:studio-huelle H3)
-        schlank: { fichte: 70, tanne: 65, mammut: 18 },
+        schlank: { fichte: 70, tanne: 65, mammut: 18, kiefer: 70 },
         // DIE SCHICHTEN DES BESTANDS (vegetation.K3, w16-wald-innen): ein Dart, den die Kronen-Schüchternheit aus dem Dach
         // nimmt (`forestSteht`), stirbt nicht, wenn er unter dem Schirm einer Dach-Krone steht — er wächst im Zwischen- und
         // Unterstand (Kraft'sche Baumklassen 3–5) im größten Alter `alter` (die Stufen der Jugend-Gestalt, stamm
@@ -3696,28 +3746,29 @@
         shadeMulOther: 1.25, // shadeR = big.T * (mammut ? shadeMulMammut : shadeMulOther)
         killChance: 0.92, // rng() < (1 - d/shadeR) * killChance
     };
-    // FOREST_SPECIES — EINE named table Lab-Kurzname ↔ Host baum_* (.112).
+    // FOREST_SPECIES — EINE named table Lab-Kurzname ↔ Host baum_* (.112). Der Kurzname IST die Studio-Art der Gestalt
+    // (landmarken-9: die Kiefer heißt kiefer, die Erle erle — bis hier fichte und weide, und die Welt zeichnete sie so).
     // Lab hält Kurzname intern (CROWN / Verjüngung); Host pick-strings unverändert (RNG/Determinismus).
     // Optional map via forestLabToHost / forestHostToLab — fail-soft identity if unknown.
     const FOREST_SPECIES = {
         labToHost: {
-            fichte: "baum_kiefer",
+            kiefer: "baum_kiefer",
             tanne: "baum_tanne",
             eiche: "baum_eiche",
             birke: "baum_birke",
-            weide: "baum_erle",
+            erle: "baum_erle",
             mammut: "baum_mammut",
         },
         hostToLab: {
-            baum_kiefer: "fichte",
+            baum_kiefer: "kiefer",
             baum_tanne: "tanne",
             baum_eiche: "eiche",
             baum_birke: "birke",
-            baum_erle: "weide",
+            baum_erle: "erle",
             baum_mammut: "mammut",
         },
-        labNames: ["fichte", "tanne", "eiche", "birke", "weide", "mammut"],
-        verjPool: ["birke", "eiche", "fichte", "tanne"],
+        labNames: ["kiefer", "tanne", "eiche", "birke", "erle", "mammut"],
+        verjPool: ["birke", "eiche", "kiefer", "tanne"],
     };
     function forestLabToHost(id) {
         return FOREST_SPECIES.labToHost[id] || id;
@@ -4286,7 +4337,7 @@
             if (!(wsum > 0)) continue;
             let pick = rng() * wsum;
             let sp;
-            // pick strings Host-lokal (RNG heilig) — Lab-Zwilling fichte via FOREST_SPECIES.labToHost
+            // pick strings Host-lokal (RNG heilig) — der Labor-Name kiefer via FOREST_SPECIES.labToHost
             if ((pick -= wF) < 0) sp = "baum_kiefer";
             else if ((pick -= wT) < 0) sp = "baum_tanne";
             else if ((pick -= wE) < 0) sp = "baum_eiche";
