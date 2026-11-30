@@ -237,3 +237,12 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Am gelandeten main 9551b2fb (das Gesetz der Station steht jetzt im main): 24 Sprossen in 40,6 s, netz#3 0,977 · netz#4 −0,939 · rhythmen#3 0,82 je GRÜN, bild#1 ROT beim Namen; die Liste der Punkte-Maschine genau 2 ROT. Der Diff ist auf diesen Kopf nachgezogen (Zeile von `flussLaeufe`).
 - Offen mit Grund: bild#1 wird erst GRÜN, wenn die Welt einen Lauf ≥ 100 km² trägt. Das ist eine Frage an das Gesetz der Läufe (gelaende-core `knotenA`, die Senken), nicht an die Station. Pose ungesehen.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
+
+## Die offene Kachel der Wasser-Wand (alle 03:55): `-1,-2 · 0,-2 · 1,-2`, bestellt jenseits der Reichweite ihrer Leser
+
+- Die Zeile: `wasserStrom` (scripts/lib/wasser-linse.cjs:956) wartet auf `_ensureHydroTilesAround(ort, 2048)`. Die Reichweite der Kachel-Leser ist aber 1 280 m (`_hydroReichweite`, hier `_siedlungReichweite`; Ring 2 · Fern-Wasser 720 · Streu 576). Die Zell-Gedächtnisse (`_zellGedaechtnisGeht`, Kasten ± Reichweite um den Spieler) werfen deshalb jede Kachel, die nur der Kasten ± 2 048 m trifft. Danach bestellt die Warte sie neu: eine Bestell-Räum-Schleife.
+- Gemessen am main 9551b2fb (Null-Renderer, der Fluss der Wand −258 | −1133, der Spieler 150 m daneben wie `ferne`): in 60 s fehlten die drei Kacheln der Reihe z = −2 siebenmal, `_hydroGeht` warf sie neunmal, `_hydroBestellen` bestellte sie 4 · 3 · 5-mal.
+- Hier fand die Warte nach 2 s ein Fenster, in dem alle drei zugleich standen. Ein Räum-Gang folgt jeder Ankunft nach `ZELL_RAEUMEN.nachMs` 2 000 ms. Braucht der Faden je Kachel länger (die Nachwache, der Faden voll mit Chunks), stehen die drei nie zugleich, und das sind die 900 s.
+- Die Klasse sind dieselben Warten an Orten, deren Kasten über die Reichweite um den Spieler reicht: wasser-linse.cjs:2483 (eine ganze Kachel + 256 m), :2835, :3540 und :3619 (1 024 m um einen fernen Punkt).
+- Der Schnitt gehört an die EINE Stelle: entweder hält die Bestellung ihre Kachel, bis der Wartende sie gelesen hat, oder die Warte bestellt höchstens `_hydroReichweite()`. Kein Diff von mir, die Wand ist nicht meine Bahn.
+- ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
