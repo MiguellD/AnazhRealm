@@ -15443,7 +15443,7 @@
   },
   "karte2.mensch.bau.bauen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.bau.bauen#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-bruecke.js +124) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.bau.bauen#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +80) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 190 s von karte2.mensch.bau.bauen#1) — offen, UNGEMESSEN · karte2.mensch.bau.bauen#2 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#2 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#3 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#3 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#4 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#4 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#5 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#5 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#6 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.bau.bauen#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, foundry-bruecke.js +124) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.bau.bauen#1 gtx: ROT: fachwerk Labor ↔ Welt an derselben Kamera: 44.5 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4454 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal an c14ec95b · karte2.mensch.bau.bauen#2 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#2 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#3 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#3 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#4 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#4 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#5 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#5 gtx: ungemessen (R10) · karte2.mensch.bau.bauen#6 radeon: ungemessen (R10) · karte2.mensch.bau.bauen#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.bau.bauen#1",
@@ -15460,10 +15460,9 @@
      "id": "karte2.mensch.bau.bauen#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +80) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 190 s von karte2.mensch.bau.bauen#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "fachwerk Labor ↔ Welt an derselben Kamera: 44.5 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4454 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: fachwerk Labor ↔ Welt an derselben Kamera: 44.5 % (Soll ≤ 2,1 % über der Gestalt beider Seiten) [Differenz 0.4454 > 0.021 Albedo ungemessen (die Differenz liegt über dem Soll)] · WebGPU pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -33593,7 +33592,7 @@
   },
   "karte2.same.gedaechtnis.schicht": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.gedaechtnis.schicht#1 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 77 s von karte2.same.gedaechtnis.schicht#1) — offen, UNGEMESSEN · karte2.same.gedaechtnis.schicht#2 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#2 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#3 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#3 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#4 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#4 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#5 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#5 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#6 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.gedaechtnis.schicht#1 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#1 gtx: ROT: S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrappe: tiefe_m 0 < 1 (Tiefe der gegrabenen Grube (m)) — die Welt änderte sich nicht · schichten 1 statt ≥ 3 · gemessen unter dem Umfang (verlangt 1 Grube, die Welt erzeugte 0) an c14ec95b · karte2.same.gedaechtnis.schicht#2 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#2 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#3 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#3 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#4 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#4 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#5 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#5 gtx: Station seit der Messung geändert · karte2.same.gedaechtnis.schicht#6 radeon: ungemessen (R10) · karte2.same.gedaechtnis.schicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.gedaechtnis.schicht#1",
@@ -33609,10 +33608,9 @@
      "id": "karte2.same.gedaechtnis.schicht#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 77 s von karte2.same.gedaechtnis.schicht#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrappe: tiefe_m 0 < 1 (Tiefe der gegrabenen Grube (m)) — die Welt änderte sich nicht · schichten 1 statt ≥ 3 · gemessen unter dem Umfang (verlangt 1 Grube, die Welt erzeugte 0)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT ❌ schichten 1 (Soll ≥ 3) · ❌ Umfang verlangt 1 Grube, die Welt erzeugte 0 — Täter: die Wand der Grube (0 m) trägt erde ab 0.05 m — das Material wechselt erst 12 m unter dem Grund zu Stein (stamm/vegetation-wiese.js:2362 `_terrainMaterialAt`) · Attrappe: tiefe_m 0 < 1 (Tiefe der gegrabenen Grube (m)) — die Welt änderte sich nicht · schichten 1 statt ≥ 3 · gemessen unter dem Umfang (verlangt 1 Grube, die Welt erzeugte 0)",
      "r6": "konsum",
      "beide": true
     },
@@ -37634,7 +37632,7 @@
   "ohne": 3319
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T18:56:46.839Z",
+ "zeit": "2026-11-30T19:02:58.620Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
