@@ -5310,10 +5310,13 @@ class AnazhRealm_siedlung_bewohner {
         }
     }
 
-    // DER GANG DES AUSWEGS (Lehre 14: schwere Arbeit in Raten): je Punkt, der am Anschluss scheitert (`anschlussN` Strecken
-    // gegen die Wand), und je `auswegSchritt` Punkten ein Schritt (`yield`) — die Geburt der Liste (`listeWerk`) hält so ihre
-    // Frist auch IN einer Suche. Bis hier war die Suche eines Stands ein Stück: an der Stadt (`dorf 7 120`) trug ein Stand der
-    // Geburt 121–273 ms in einem Takt, 77 Punkte scheiterten am Anschluss (Radeon, headless).
+    // DER GANG DES AUSWEGS (Lehre 14: schwere Arbeit in Raten): JE PUNKT ein Schritt (`yield`) — der teuerste Schritt ist EIN
+    // Punkt mit seinen Proben (das Gesetz, die Wand, der Anschluss), und die EINE Frist (`_bewohnerWerkTakt`) schneidet nach
+    // ihm; die Geburt der Liste (`listeWerk`) und das Werk der Wache halten so ihre Frist auch IN einer Suche. Bis
+    // kollektiv-preis-1 trat der Gang je gescheitertem Anschluss und je 512 Punkten einen Schritt, das Gesetz des Postens
+    // (`gilt`, bis 60 m über den Boden) lief dazwischen: an stadt-voll trug EIN Schritt der Wache 90–234 ms
+    // (karte2.mensch.menge.kollektiv#2, Radeon 890M). Das Band: 33,3 ms je Bild mit 1 200 Leuten je Zone (GDC 2012
+    // „Crowds in Hitman“). Bis w4-stadt-gehen war die Suche eines Stands ein Stück (121–273 ms in einem Takt).
     *_bewohnerAuswegGang(
         N,
         o,
@@ -5331,11 +5334,10 @@ class AnazhRealm_siedlung_bewohner {
         if (m && m.stand === N.stand && m.x === o.x && m.z === o.z) return m.p;
         const BW = AnazhRealm.BEWOHNER;
         let gefunden = null;
-        let punkte = 0;
         for (let r = 0.6, drin = 1; r <= weit + 1e-6 && !gefunden && drin; r += 0.6) {
             drin = gesetz ? 0 : 1;
             for (let i = 0, n = Math.max(12, Math.ceil((2 * Math.PI * r) / 0.6)); i < n && !gefunden; i++) {
-                if (++punkte % BW.auswegSchritt === 0) yield;
+                yield;
                 const q = {
                     x: o.x + Math.cos((i * 2 * Math.PI) / n) * r,
                     z: o.z + Math.sin((i * 2 * Math.PI) / n) * r,
@@ -5355,7 +5357,6 @@ class AnazhRealm_siedlung_bewohner {
                 // (`amTuer` (q, k): der Stand an einer Tür hängt nahe ihr am Netz, `_bewohnerAnTuer`)
                 const k = this._bewohnerAnschluss(N, q);
                 if (k >= 0 && (!amTuer || amTuer(q, k))) gefunden = q;
-                else yield;
             }
         }
         M.set(o, { p: gefunden, stand: N.stand, x: o.x, z: o.z });
@@ -5763,7 +5764,7 @@ AnazhRealm.RAUCH_BILD = Object.freeze({
 // der Tür steht keiner, wenn er aus ihr tritt · aufholen = so viel schneller (je Tempo) eilt, wer hinter seinem Tag ist (`_bewohnerGehen`) · gasseFreiM = so fern
 // von der Mitte jeder Gasse steht jeder Stand, gasseZelleM = die Zelle ihres Rasters (`amWeg`) · anschlussN = so viele Knoten fragt
 // der Anschluss eines Orts (`_bewohnerAnschluss`) · auswegM = so weit sucht ein Ort ohne freien Anschluss seinen Ausweg
-// (`_bewohnerAusweg`; je auswegSchritt Punkten ein Schritt seines Gangs, `_bewohnerAuswegGang`), spurAuswegM ein Stand in der Spur eines Wagens (`_verkehrAufSpur`), gesetzAuswegM er, wo die Gasse daneben
+// (`_bewohnerAusweg`; je Punkt ein Schritt seines Gangs, `_bewohnerAuswegGang`), spurAuswegM ein Stand in der Spur eines Wagens (`_verkehrAufSpur`), gesetzAuswegM er, wo die Gasse daneben
 // keinen Ort seines Gesetzes trägt (der Platz endet früher, am Ring ohne einen Punkt seines Gesetzes) · standRandM = so viel Raum hält jeder Stand zu jeder Wand über die Kapsel hinaus: ein Gehender
 // passt zwischen beide (`_bewohnerStandPruefen`) · umRandM = so weit über zwei Kapseln geht er am Stehenden vorbei
 // (`_bewohnerUm`) · linieM = so weit voraus auf seinem Bein liegt der Punkt, auf den zurückgeht, wer auswich
@@ -5930,7 +5931,6 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // Bis w28-stadt-grammatik standen die Zahlen im Rumpf der Schleife, und die Linse des Ziel-Plans las einen eigenen Ring
     // (20 m, der Wirt reicht bis 30,8 m).
     ring: Object.freeze({ vor0M: 1.2, stufeM: 1.5, streuM: 2, quer0M: 2, jeStufe: 8, amRand: 64, alle: 128 }),
-    auswegSchritt: 512,
     spurAuswegM: 15,
     gesetzAuswegM: 60,
     standRandM: 0.75,
