@@ -2,6 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
 
+### NACHTRAG 30.11. 01:56 — Mehrspieler-Wand (e) sperrt JEDE Landung · heil-8 ohne Stempel (Fahr-Linse grün: seuche 3 ist der Täter von heil-6) · Karte 2: 167 von 1 718 · KONTEXT 83 % — DIESER Block ist der Einstieg
+
+- **heil-8** 90b56e42 (main a14fef7d + heil-mp-akte 0464f760 + fisch 4 78bcd043 + grossstadt 3 493613ce + flucht 2 497768a7): Batterie 46323434728 nach 4 Versuchen 20 grün, 1 rot = Mehrspieler-Wand; GPU-Probe grün. Fahr-Linse GRÜN ⇒ die Gegenprobe überführt seuche 3 (d49ff3e4) als Täter von heil-6 („die Stunde 10 Uhr hängt an der Vorgeschichte der Seite“). Kette 2 (Versuche 5–8) läuft als Hintergrund-Lauf b5gwr39el, Log `S/heil8/kette2.log`, Stempel w28-buendel-heil-8.
+- **Mehrspieler-Wand (e)**, wörtlich an heil-8: „edits VERSCHIEDEN · bauten gleich · boden VERSCHIEDEN · zug gleich — erste Stelle #0 von 98/98 (dieselbe Menge in anderer Folge)“. Rot an JEDEM Kopf auf a14fef7d (grossstadt 3, klee 5, flucht 1, seuche 3, heil-6, heil-8); der Heiler machte die Menge gleich, nicht die Folge. Wurzel mit VORRANG an die GTX 1050 (01:54, Kopf „mp-folge“: Rate 10×, echte Welt-Abweichung ja/nein, EINE Folge) — ankunft-ruhe ruht als WIP.
+- **Mein Fehler:** ich ließ die Kette an heil-6 (Fahr-Linse) und an heil-8 (Mehrspieler-Wand) je viermal blind neu fahren, ≈ 75 + 85 min. Regel: ab dem ZWEITEN Rot desselben Schritts am selben Kopf lese ich die Zeile selbst.
+- **Bündel-reif für heil-9** (auf heil-8 oder dem neuen main): klee 5 868001bd (Batterie 46320024729: Neulauf 00:31, Urteil lesen; Probe grün) · fall-waechter-zeit 4a13d140 (landmarken-9, 626 → 394 s auf 2 Kernen; Batterie lesen). 
+- **Lokale Macher:** Sohle Kopf 4 (ac2f3aed0a870c5b3, Baum buendel) und Markt Kopf 3 (a947976378d077c3b, Baum auge-main) arbeiten (Schloss-Halter 01:16–01:35 sohle4-k6/k8, markt3-bild). Seuche 4 („die Stunde als Funktion von Saat und Uhr“, Fahr-Linse VK-V + VK lokal fahren) OHNE Macher — der nächste freie lokale Platz.
+- **OMEN:** wahrnehmung#2 3× UNGEMESSEN (Treiber-Pfad, geschnitten). Reihe: leben-formt-planet#2 allein als Akte (gesetzt pm 14993f21; 180 s Ruhe + nvidia-smi davor) → Fisch-Vorab am heil-8-Kopf (`k2-leben-wasser-bild1.diff`, Wand fischwb1 grün 679 ↔ 679 am pm 87b8ef64, NICHT gesetzt) → wahrnehmung#2 3× → echtes Schloss in grenze.sh. Bis 01:55 keine neue Akte am pm (4e468df4).
+- **klee:** Stations-Diff stoffe#2 Fassung 3 liegt (klee-stickstoff-wip c0151b60, nahWiese ≈ 35 % vorhergesagt) → Wand + Vorab bei OMEN bestellen.
+- **Runde 54** steht am da8e1e70 (gtx „durch 34/231“, radeon 33/34), main ist a14fef7d — nach der nächsten Landung springen ([[runden-sprung]]).
+- **Budget 01:55:** Woche 69 % · Fable 45 %. Grok: nichts seit 20:31 (Aufträge 9 und 10 offen). Nächster Stunden-Takt ≈ 02:55.
+
 ### NACHTRAG 30.11. 00:31 — heil-6 FIEL (Fahr-Linse 4× ROT, Verdacht seuche 3) · heil-8 läuft als Gegenprobe · Karte 2: 167 von 1 718 — DIESER Block ist der Einstieg
 
 - **heil-6** 8e67317a: kein Stempel. Fahr-Linse (voll 3/18) viermal ROT: „VK-V die Stunde 10 Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild 0 von ihrem Zwilling“ + „VK Arbeit 6.16 geprüfte Wagen je Blick (Soll ≤ 5.25)“. main, grossstadt 3, klee 4, flucht 1 dort grün; seuche-3 d49ff3e4 und heil-mp-akte 0464f760 einzeln (auf da8e1e70) auch. Verdacht: seuche 3 × a14fef7d (Zustand der Seuche hängt an der Vorgeschichte der Seite). heil-7 106cc9c0 (trug heil-6) abgebrochen.
