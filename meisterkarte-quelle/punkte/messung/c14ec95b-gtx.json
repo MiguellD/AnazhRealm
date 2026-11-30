@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T20:42:15.428Z",
+ "zeit": "2026-11-30T20:50:52.748Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9200,6 +9200,85 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.geist.tag#2": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 28 s · S2 warf: /eval ohne Antwort binnen 18 s",
+   "exit": 0,
+   "minuten": 0.47,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 28 s · S2 warf: /eval ohne Antwort binnen 18 s",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 28.2,
+   "fremd": {
+    "s": 30.4,
+    "takte": 14,
+    "fremdS": 7.19,
+    "kerne": 0.236,
+    "fensterKerne": 0.317,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.89
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.45
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.09
+     ]
+    ],
+    "dienerS": 4,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      1.34
+     ],
+     [
+      "System",
+      1.31
+     ]
+    ],
+    "geraetS": 7.88,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      5.13
+     ],
+     [
+      "svchost.exe",
+      2.56
+     ],
+     [
+      "SearchIndexer.exe",
+      0.09
+     ]
+    ],
+    "eigenS": 52.47,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:50:23.426Z",
+   "abdruck": "8014547aa618",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.kultur.verstaendigung#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 6 s unter dem Grund-Deckel 70 s von karte2.mensch.kultur.verstaendigung#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 6 s unter dem Grund-Deckel 70 s von karte2.mensch.kultur.verstaendigung#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T20:50:52.748Z",
+   "abdruck": "55183cc3768b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "7252@mx3pqf1f"
   }
  },
  "sitzung": {
