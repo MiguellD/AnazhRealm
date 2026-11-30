@@ -5041,9 +5041,15 @@
     // geschlossen) läuft an ihrer Uhr weiter und kennt den Stau nicht. Leser: `wetterAt` (Zeile, Front, Druck), `frontVerteilung`;
     // die Linse: gate:wetter-wache (X) STARKREGEN.
     // der Zufall der Lage n im Strom `strom` der Saat, gleichverteilt in (0, 1): FNV-1a über saat + strom, mit n · φ·2³² gemischt,
-    // der Avalanche von MurmurHash3 (Leser: `lageStauTakte`, `lageBlockLaenge`)
+    // der Avalanche von MurmurHash3 (Leser: `lageStauTakte`, `lageBlockLaenge`). Der Hash von saat + strom steht je Strom fest
+    // (`_zufallMerk`, je Saat neu): bis fall-waechter-zeit baute jeder Ruf die Zeichenkette und ihren Hash neu — das Wetter am Ort
+    // (`lageBlock`: je Ruf bis 3 · `block.bis` Längen) trug ihn je Rauch-Teilchen, Tuch und Schritt des Hangs, 13,4 s von 485 s
+    // des Fall-Wächters (Profil, Null-Renderer, 2 Kerne)
+    var _zufallMerk = {};
     function lageZufall(saat, strom, n) {
-        var h = saatFnv(saat + strom) ^ Math.imul(n, 0x9e3779b9);
+        var m = _zufallMerk[strom];
+        if (!m || m.saat !== saat) m = _zufallMerk[strom] = { saat: saat, h: saatFnv(saat + strom) };
+        var h = m.h ^ Math.imul(n, 0x9e3779b9);
         h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
         h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
         return (((h ^ (h >>> 16)) >>> 0) + 0.5) / 4294967296;

@@ -271,7 +271,10 @@ async function probe(page, welt, mitAbdruck, zwilling = false) {
             }
             r._addVoxelEdit(tx + 6, y0, tz - 2, 2.5, "carve");
             const alle = s.worldMeta.voxelEdits;
+            // der STEHENDE Ring (`stehtGanz`): die Edit-Wache geht mit dem ganzen Ring — rollt er, bestellt der Refresh die Ecken
+            // um die Edits selbst (`_fernRingUmEdits`), und die Wache schreibt keinen Edit-Stand (fall-waechter-zeit)
             const fr = {
+                stehtGanz: true,
                 zoneVerts: 640,
                 teilung: { randV: new Uint8Array(640).fill(1) },
                 feldY: new Float32Array(640),
