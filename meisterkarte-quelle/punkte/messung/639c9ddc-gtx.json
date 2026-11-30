@@ -1,7 +1,7 @@
 {
  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
  "geraet": "gtx",
- "zeit": "2026-11-30T09:05:57.348Z",
+ "zeit": "2026-11-30T09:26:53.649Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1143,6 +1143,143 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.preis.ankunft#2": {
+   "gruen": false,
+   "zahl": "4 Kalt-Boots, 0 ganz (≤ 2 % Lücke gegen die Ruhe, nichts offen) in ≤ 20 s: Boot 1: t(Kontrolle) kalt 12.96 s von außen (Eigenmeldung 12.68 s), Bild 2.43 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 2: t(Kontrolle) kalt 12.79 s von außen (Eigenmeldung 12.49 s), Bild 2.44 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 3: t(Kontrolle) kalt 12.23 s von außen (Eigenmeldung 11.85 s), Bild 2.39 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 4: t(Kontrolle) kalt 12.07 s von außen (Eigenmeldung 11.79 s), Bild 2.40 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.75,
+   "grund": "ROT: 4 Kalt-Boots, 0 ganz (≤ 2 % Lücke gegen die Ruhe, nichts offen) in ≤ 20 s: Boot 1: t(Kontrolle) kalt 12.96 s von außen (Eigenmeldung 12.68 s), Bild 2.43 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 2: t(Kontrolle) kalt 12.79 s von außen (Eigenmeldung 12.49 s), Bild 2.44 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 3: t(Kontrolle) kalt 12.23 s von außen (Eigenmeldung 11.85 s), Bild 2.39 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht | Boot 4: t(Kontrolle) kalt 12.07 s von außen (Eigenmeldung 11.79 s), Bild 2.40 % Lücke bis zur Ruhe, offen im Bild 4 Wald-Stücke warten auf ihre Gestalt — das Bild der Kontrolle ist nicht ganz (ankunft.K2), t zählt nicht · [linse-gpu] nvidia/pascal",
+   "mass": [],
+   "gpu": "nvidia/pascal",
+   "konsum": "k3495f693c906",
+   "konsumN": 31,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 4
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 103.4,
+   "fremd": {
+    "s": 121.1,
+    "takte": 53,
+    "fremdS": 75.86,
+    "kerne": 0.626,
+    "fensterKerne": 1.478,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      16.59
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      11.05
+     ],
+     [
+      "Runner.Worker.exe spawnclient 2376 2856",
+      6.77
+     ]
+    ],
+    "dienerS": 49.64,
+    "diener": [
+     [
+      "dwm.exe",
+      23.34
+     ],
+     [
+      "System",
+      17.02
+     ]
+    ],
+    "geraetS": 71.66,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      49.88
+     ],
+     [
+      "svchost.exe",
+      16.91
+     ],
+     [
+      "SearchIndexer.exe",
+      3.06
+     ]
+    ],
+    "eigenS": 683.91,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.263,
+     "nach": 0.235,
+     "station": 2.165
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 104.1,
+     "alle": 213.3,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.12,
+      "s": 4,
+      "soll": 3,
+      "reihe": [
+       7.79,
+       5.62,
+       4.06,
+       3.26,
+       2.75,
+       0.34
+      ]
+     },
+     "spanne": [
+      1796030817667,
+      1796030818106
+     ]
+    },
+    "nach": {
+     "ein": 94.5,
+     "alle": 246.9,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.52,
+      "s": 8,
+      "soll": 3,
+      "reihe": [
+       3.38,
+       4.99,
+       6.83,
+       3.31,
+       0.79,
+       0.35
+      ]
+     },
+     "spanne": [
+      1796030931184,
+      1796030931653
+     ]
+    },
+    "ruhe": {
+     "ein": 88.5,
+     "alle": 216.1,
+     "n": 1190,
+     "von": "2026-11-18"
+    },
+    "f": 1.176,
+    "fEin": 1.176,
+    "fAlle": 1.143,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T09:26:53.649Z",
+   "abdruck": "624782505670",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1158,7 +1295,8 @@
   "k58e596cb6f91": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+XqX8mrKMM6TKybPCDnXdOAj1UgzFoPmc5RhsnAtSmpO5JhF3XU8NZDdPOy6THUzJ6by2dlSMs9hfcQEQTrEJ2SxKK+dkSkXFFa7CVeCi2MzVTk61o+8ZoVLI1VTrFKlIyIw4LFmk166AP3x66AGPZNApMB3a9DFYx9/aADxyPu+IdyUG4h7jK+6OElsT4dwKHMtR7AaT+9DN8CG6QRI5K2qjNDPHsVzao9WSiV9zijbFmIxzKG11QzMKvKXqt+FjCz0Xvplmfjc3eIiI/G5ggIN8n2lpS101aMhJTvWgpkd+4AspP2bgCo/HGy3GkU2NtFU76Pc0VqH2fU8APPWLMm+6XwvnQllOt7mNAhZODz8bPDqoEpNpfQWGyo90+GhQG8orR5VlNcjBlx5fC2BQ3Jt9bm+Lzdjpd7e0v5tETuLtUYXSVANphYp5ntDJlgNwPUVnpnIajNIBHjBFxEQ7bxPohUxOCY1k1K6Lq1hAo3veFy7lLrheBfppNMCXmcuXjFqBC1vbQeEIPeWLB5Y0ZA4Ki8PQFWOBdrvx23zK3ViR17JdAzhzGEu11fKrfX6B7GX8LeW2geatK3SiCE6m1Fl7K0KKtU0xr75/Cf/+Aw==",
   "k6ce5e3345104": "bVTRbqMwEPyXPF7P3RAgGEt9cC6VWukq5T5hDWsgIRDZEKqc7t9PkLgJ0H1CYnZ3dnbWfxcnTA6Y0fPe1tVCLH4sfi4snolZMmcyz3u7EIs48Vbki/5XYopTY6EsFKCqMD8Sa01DRfmcDFAdp0G8FtC9SrkDANjDW/fyMk0tFaU1a1CTS1ySH3Ka9WhthooYtnpodgMjxQGuBQzBt/JjC7fIALiU71vYwB4mxRRW6Zit58W4joQc4s+UZVogNawsKuv6emkU66VwzaD7mOUY7NgFKS/J3JKIe16gHNlN3yrbwZScLltrR824n4YrLgDiKTYjWyR5w06mVlTd4CpeRR6KzVzt7NQy/cgIlUKuplrnSFVGZsRh6Sd67Qn45NOiBzySQVZh7sYMMVqnd20Avtt8ORAfWjjigc9X3Bsl9kuFcy9wKkexc0u+hu7cj+QLkslZU5vkhTmO5dIBrZa++D2naHNMybBDbZsvtE9RsFRXo7xv4cqFb6aZ9+HcDhGRPxgGOMi3mZa21k2Hhlh2ap2aAYVRKKR8n4EbPB6/aPkcZ4dpm97ojzRWsQ7DQAA8XQ9lPvT1LNiFipK+fJtEfjwtfjZ4ZKgyU2h9A8YqTHT8nVE7Khum6rpxcvBlwNcCLlA9Lvvcvxab8abfPmv7KrMpz6FibRpHUqHyg0DobMsBuJ6iC9OwDpPcwSNfEfmiv8MJ9EKmpIxGsmnPw1UqoLu7S24D9/E0MuxlttVLQb2glW2tUzTBQIXimxV0ZA4Kq4Obyvcj7Q1223zI3ViZX/Ju+8fYavlneMdAZtfiJ0rgZGpd9C8f5NjaHMvm/tT/+w8=",
   "kcd9b548c3f23": "tVXbjpswFPyXPLb1OgQTjKU+OMuqm6or7Ur9gWM4BhICkQ1Llar/XkHiJEAr9aXnKUFzbuMZ++fiCMkeMnzY2bpaiMWHxaeFhXckFs07moedXYhFlHgr9IU8B5VSPvawxBTHxtK0gIzsDULTGlKiwuohGdKSgEVRIOj/iO6pHyWTLr7IJ7l9lHdjlYWioCrID0ha02BRXsbSUcqitRhKvPa1dvS5uxaSW/n587RMqTCtSQMaXZEl+gFHMQW2NgOFBFo9NL6AASMG6wsRPJYvsVsjo5RLuY3phu5o/z3vZt0VVOl4A8+LYB0K2W2llG9TfFoANqQsKuv6e2kY6eXtILqXWY6BjpwA8xLNJQm55zHlht4MdL9SOknUZWvtqBn302DFBaXRFJuhLZK8IUdT30SiolXogdjM986OLdH3E4FSwNWU8xywytCMZlj6iV57gv7g06J7OKABUkHu1gwgXKcjkT7PZ3HyPmBlE5caegqj9X/QN9/8pf2YuRVTIRfyX+Nx9G/zz3nXiKf2KofjHIh3QzGfr7g34YTH9L2XXTqu9+oscA59NWFyhWRzM9okL8xhTIVmuFr64tv84GwOKRqyr21zRfsYsqU6E7eN6XmWGef2tpxTNgDwOxtRTuXzTGG21k0HBkl2bJ3GGAZhIKTczsANHA7XsXwO/h/PM5Mzx9qmvxbux1tFOgiYoPTj+XqZk3G+RMgJixKvLk9CPxKPMZuC3w0cCKjMFFpfwJEKEh39ydodlg1Rdd04qviS8cEa1UgJ/Z07Ud7zj9p+ubvJL/HE5jsPXWrTuOEVKJ8xobOYU8r1FF2YhnSQ5A4e+grRF70eJ9ATmhIzHNGpPQ9WqaDdTY0yZu7Hx9Fap5kKTgX2RFe2tY7pBJi6vIbjo+nQ7BVUe7eV74faE197k77I1zEtu2Nvk8FOk5BvUsbfGR1RuZFDoyMm9GhqXfRvCc2htTmUze3N//Ub",
-  "k6971f8cefc79": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uut64tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw=="
+  "k6971f8cefc79": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uut64tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
+  "k3495f693c906": "bVXbjqMwDP2XPs4u41KghEjzkA6rbaWt1PkEBxygpYASKKOu9t9XvdByqZ8QHPscHzvh7ywqNZn3IxaZIlO/701ZzPjsbfZzVmF0wIT6rwyeyDKkT6Tf92bGZ0FkL8jh4hYghPi8wCKdVbWBOMPEkmVZW6a+VIquOW89RJ5JQFlgeiSr0TVl+R2kgtgNlhzarRA7AIA9rNuPj3FqLikurRoVdYlzcjxGfAxsTIKSLGzUlewORgpcXHK4BgvFNoR7JABMiE0IK9jDqJjEIh6qte0Al/7dhq+xyjhDqq08K0zHa8d+oOa8I4N2O8nR2FpnpDQnfU8iZtuu7MSuLlTJDsbiVN4YMyBjTuwtGAcIxtiETBaltVXpUlJxh8tg4dvIV1O3k6qxVF8RSolMjr1OkYqE9EDD3InU0ubwzcZFD3gkjVaBademh/4yfnoD8Gry+VX4laIT7jpswexB4mWocLoYHItB7Loh30K13YfoAUnEhNREaaaPQ7uUS4u5w/9MJZoUY9LWoTT1A+2Q787lbVE2Idy0sNU489lcN0NEZL2FAQZiPfHSlKpuUZOVVE3npkue73EhNhNwjcfjQ5bD0BkP0tSXRe/LWATK81wO8ON2UKZN346FdaYsp8feRr4T8M/QHYNPGo8WykRnSt3BgfQiFbxa1pby+nqZdJawucuWHM5QDCbe/voSq+G019+l+S0SMYrNK4ZS151widJxXa6SkAEwNUZnurZajNIO7juSyHm142fSOSU0sFLZNi5iDu1z40Todg8/Bi2dpxUzuphcmMZ0LkfoSo+/GEtL+iCxOHRdOY6v7OsKrrZi1/MjEWJfPY9CP0IlvsRaiC81eL0SV6KKIqh0qbLLzQgpNibFvPcv+fcf"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
