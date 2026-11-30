@@ -3002,24 +3002,24 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 57 Bilder · max 75.53 ms · 89.47 % > 33 ms · Fahrt 40 Bilder · max 117.31 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 89.47 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 117.31), 100.00 % > 33 ms an 639c9ddc radeon · Gehen 80 Bilder · max 83.31 ms · 18.75 % > 33 ms · Fahrt 45 Bilder · max 108.32 ms · 86.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.75 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.32), 86.67 % > 33 ms an 639c9ddc gtx — offen: profiband.K4#2 radeon: ROT: Gehen 58 Bilder · max 125.75 ms · 86.21 % > 33 ms · Fahrt 49 Bilder · max 200.97 ms · 97.96 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 2 Bild(er) > 100 ms (max 125.75), 86.21 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 200.97), 97.96 % > 33 ms · ROT trotz Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,179; vor 107,8/302,4 ms, nach 102,1/269,7 ms, Ruhe 82/256,4 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 8,9 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 690742 claude/gpu-schloss.wache.690742 4,2 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 3,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 24,2 CPU-s · svchost.exe 14,0 CPU-s · SearchIndexer.exe 2,0 CPU-s — auch entlastet: Fahrt Frame max ms roh 201, entlastet ≥ 100,5 (÷ 2, Karte), Schwelle ≤ 100 an 639c9ddc · profiband.K4#2 gtx: ROT: Gehen 80 Bilder · max 83.31 ms · 18.75 % > 33 ms · Fahrt 45 Bilder · max 108.32 ms · 86.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.75 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.32), 86.67 % > 33 ms an 639c9ddc",
+   "beleg": "Maschine: Gehen 60 Bilder · max 92.06 ms · 80.00 % > 33 ms · Fahrt 57 Bilder · max 91.97 ms · 89.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 80.00 % > 33 ms | Fahrt: 89.47 % > 33 ms an 639c9ddc radeon — offen: profiband.K4#2 radeon: ROT: Gehen 58 Bilder · max 125.75 ms · 86.21 % > 33 ms · Fahrt 49 Bilder · max 200.97 ms · 97.96 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 2 Bild(er) > 100 ms (max 125.75), 86.21 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 200.97), 97.96 % > 33 ms · ROT trotz Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,179; vor 107,8/302,4 ms, nach 102,1/269,7 ms, Ruhe 82/256,4 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 8,9 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 690742 claude/gpu-schloss.wache.690742 4,2 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 3,7 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 24,2 CPU-s · svchost.exe 14,0 CPU-s · SearchIndexer.exe 2,0 CPU-s — auch entlastet: Fahrt Frame max ms roh 201, entlastet ≥ 100,5 (÷ 2, Karte), Schwelle ≤ 100 an 639c9ddc · profiband.K4#2 gtx: ROT: Gehen 82 Bilder · max 116.76 ms · 21.95 % > 33 ms · Fahrt 4 Bilder · max 66.65 ms · 50.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 116.76), 21.95 % > 33 ms | Fahrt: blind (4 Bilder in 2.5 s), 50.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 639c9ddc",
    "stationen": [
     {
      "id": "profiband.K4#1",
      "geraet": "radeon",
      "gruen": true,
-     "zahl": "Gehen 57 Bilder · max 75.53 ms · 89.47 % > 33 ms · Fahrt 40 Bilder · max 117.31 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 89.47 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 117.31), 100.00 % > 33 ms",
+     "zahl": "Gehen 60 Bilder · max 92.06 ms · 80.00 % > 33 ms · Fahrt 57 Bilder · max 91.97 ms · 89.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 80.00 % > 33 ms | Fahrt: 89.47 % > 33 ms",
      "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
-     "grund": "GRÜN trotz Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588 4,5 CPU-s · bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea 3,7 CPU-s · bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log 3,5 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 31,2 CPU-s · MsMpEng.exe 30,9 CPU-s · SearchIndexer.exe 5,4 CPU-s",
+     "grund": "GRÜN trotz Last: Referenz f 1,396 (Faden 1,396 · alle Kerne 1,243; vor 114,5/318,4 ms, nach 100,4/271,7 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 718394 claude/gpu-schloss.wache.718394 5,2 CPU-s · bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-a2 node scratchpad/kp-mess.cjs micha/AnazhRealm 3,9 CPU-s · bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-6.log 3,9 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 22,9 CPU-s · svchost.exe 17,3 CPU-s · SearchIndexer.exe 8,3 CPU-s",
      "r6": "konsum"
     },
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
-     "gruen": true,
-     "zahl": "Gehen 80 Bilder · max 83.31 ms · 18.75 % > 33 ms · Fahrt 45 Bilder · max 108.32 ms · 86.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.75 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.32), 86.67 % > 33 ms",
+     "gruen": false,
+     "zahl": "Gehen 82 Bilder · max 116.76 ms · 21.95 % > 33 ms · Fahrt 4 Bilder · max 66.65 ms · 50.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 116.76), 21.95 % > 33 ms | Fahrt: blind (4 Bilder in 2.5 s), 50.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
      "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
-     "grund": null,
+     "grund": "ROT: Gehen 82 Bilder · max 116.76 ms · 21.95 % > 33 ms · Fahrt 4 Bilder · max 66.65 ms · 50.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 116.76), 21.95 % > 33 ms | Fahrt: blind (4 Bilder in 2.5 s), 50.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
      "r6": "konsum"
     },
     {
@@ -3035,9 +3035,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 80 Bilder · max 83.31 ms · 18.75 % > 33 ms · Fahrt 45 Bilder · max 108.32 ms · 86.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.75 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.32), 86.67 % > 33 ms",
+     "zahl": "Gehen 82 Bilder · max 116.76 ms · 21.95 % > 33 ms · Fahrt 4 Bilder · max 66.65 ms · 50.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 116.76), 21.95 % > 33 ms | Fahrt: blind (4 Bilder in 2.5 s), 50.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
      "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
-     "grund": "ROT: Gehen 80 Bilder · max 83.31 ms · 18.75 % > 33 ms · Fahrt 45 Bilder · max 108.32 ms · 86.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.75 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.32), 86.67 % > 33 ms",
+     "grund": "ROT: Gehen 82 Bilder · max 116.76 ms · 21.95 % > 33 ms · Fahrt 4 Bilder · max 66.65 ms · 50.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 116.76), 21.95 % > 33 ms | Fahrt: blind (4 Bilder in 2.5 s), 50.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1)",
      "r6": "konsum"
     }
    ]
@@ -14421,16 +14421,15 @@
   },
   "karte2.leben.tiere.masse": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ GRÜN am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 96 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (391 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (819 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (2086 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an da8e1e70 radeon — offen: karte2.leben.tiere.masse#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-takt.cjs +7) — zuletzt an 639c9ddc: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[ · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.tiere.masse#1 radeon: ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 124 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (388 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (824 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (2074 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an 639c9ddc · karte2.leben.tiere.masse#1 gtx: ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 209 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (390 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (774 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2106 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal an 639c9ddc · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.tiere.masse#1",
      "geraet": "radeon",
-     "gruen": true,
-     "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ GRÜN am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 96 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (391 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (819 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (2086 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3",
-     "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7",
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-takt.cjs +7)",
-     "gehalten": true,
+     "gruen": false,
+     "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 124 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (388 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (824 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (2074 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3",
+     "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
+     "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 124 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (388 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (824 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (2074 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3",
      "r6": "konsum",
      "beide": true
     },
@@ -14438,10 +14437,9 @@
      "id": "karte2.leben.tiere.masse#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-takt.cjs +7) — zuletzt an 639c9ddc: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[",
-     "ungemessen": true,
+     "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 209 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (390 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (774 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2106 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+     "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
+     "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 209 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (390 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (774 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2106 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -19387,7 +19385,7 @@
   },
   "karte2.mensch.leib.gesicht": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.gesicht#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +19) — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 39.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.gesicht#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +19) — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48.1 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.gesicht#2 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#2 gtx: ungemessen (R10) · karte2.mensch.leib.gesicht#3 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#4 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#4 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#5 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#6 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.gesicht#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +19) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 36.6 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.gesicht#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +19) — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48.1 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.gesicht#2 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#2 gtx: ungemessen (R10) · karte2.mensch.leib.gesicht#3 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#4 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#4 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#5 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.gesicht#6 radeon: ungemessen (R10) · karte2.mensch.leib.gesicht#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.leib.gesicht#1",
@@ -19395,7 +19393,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +19) — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 39.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, koerper-core.js +19) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 36.6 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -19622,7 +19620,7 @@
   },
   "karte2.mensch.leib.stoff": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.stoff#1 radeon: ungemessen (R10) — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 43.7 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.stoff#1 gtx: Station seit der Messung geändert — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 53.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.stoff#2 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#2 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#3 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#4 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#4 gtx: ungemessen (R10) · karte2.mensch.leib.stoff#5 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#6 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.leib.stoff#1 radeon: ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 40.8 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.stoff#1 gtx: Station seit der Messung geändert — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 53.3 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page. · karte2.mensch.leib.stoff#2 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#2 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#3 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#3 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#4 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#4 gtx: ungemessen (R10) · karte2.mensch.leib.stoff#5 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#5 gtx: Station seit der Messung geändert · karte2.mensch.leib.stoff#6 radeon: ungemessen (R10) · karte2.mensch.leib.stoff#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.leib.stoff#1",
@@ -19630,7 +19628,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an da8e1e70: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 43.7 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.",
+     "grund": "ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 40.8 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.",
      "ungemessen": true,
      "beide": true
     },
@@ -36684,7 +36682,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 639c9ddc: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms  · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 639c9ddc: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 639c9ddc: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,396 (Faden 1,396 · alle Kerne 1,243; vor 114,5/318,4 ms, nach 100,4/271,7 ms, Ruhe 82/256,1 m · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 639c9ddc: die Dauer misst nie über ein Neuladen: die Welt hing vor karte2.same.preis.ausdauer#1, die Sitzung ging durch die Tür — offen, UNGEMESSEN · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36692,7 +36690,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an 639c9ddc: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms ",
+     "grund": "Station seit der Messung geändert — zuletzt an 639c9ddc: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,396 (Faden 1,396 · alle Kerne 1,243; vor 114,5/318,4 ms, nach 100,4/271,7 ms, Ruhe 82/256,1 m",
      "ungemessen": true,
      "beide": true
     },
@@ -36702,7 +36700,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 639c9ddc: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 639c9ddc: die Dauer misst nie über ein Neuladen: die Welt hing vor karte2.same.preis.ausdauer#1, die Sitzung ging durch die Tür — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37521,7 +37519,10 @@
    ]
   }
  },
- "rueckfall": [],
+ "rueckfall": [
+  "karte2.leben.tiere.masse#1 radeon: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.998 über 570 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 124 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (388 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (824 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (2074 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an 639c9ddc (grün gebucht an da8e1e70)",
+  "profiband.K4#1 gtx: Gehen 82 Bilder · max 116.76 ms · 21.95 % > 33 ms · Fahrt 4 Bilder · max 66.65 ms · 50.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 116.76), 21.95 % > 33 ms | Fahrt: blind (4 Bilder in 2.5 s), 50.00 % > 33 ms, nicht aus- und eingestiegen (Sattel 1) an 639c9ddc (grün gebucht an 639c9ddc)"
+ ],
  "r6": {
   "haelften": 3787,
   "konsum": 333,
@@ -37650,7 +37651,7 @@
   "ohne": 3334
  },
  "kopfVoll": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
- "zeit": "2026-11-30T07:29:20.253Z",
+ "zeit": "2026-11-30T07:45:42.375Z",
  "vorher": "639c9ddc",
  "bilanz": {
   "gewinn": [],
