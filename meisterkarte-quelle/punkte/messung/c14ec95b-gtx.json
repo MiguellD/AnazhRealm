@@ -1618,92 +1618,34 @@
   }
  },
  "sitzung": {
-  "start": "2026-11-30T15:47:56.385Z",
-  "ordner": "sitzung-20261130-164756",
+  "start": "2026-11-30T16:18:11.790Z",
+  "ordner": "sitzung-20261130-171811",
   "port": 7804,
-  "warten": 0.03,
-  "bootS": 7.4,
-  "grundstellungS": [
-   0.4,
-   0.3,
-   6.9,
-   4.7,
-   5.1,
-   5.1
-  ],
-  "proben": 6,
+  "warten": 0.02,
+  "bootS": 6.8,
+  "grundstellungS": [],
+  "proben": 3,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
-  "offen": [
-   "karte2.leben.evolution.fremde-physik#1",
-   "karte2.same.kopplung.ereignis#2",
-   "karte2.same.kopplung.gewalt#1",
-   "karte2.same.kopplung.kohaerenz#1",
-   "karte2.same.kopplung.terraform#1"
-  ],
   "orte": [
    {
-    "ort": "wiese",
-    "vor": "karte2.leben.tiere.masse#1",
-    "s": 31.1,
-    "takte": 674,
-    "chunks": 81,
-    "nach": "der Grundstellung"
-   },
-   {
-    "ort": "dorf",
-    "vor": "karte2.mensch.nahrung.tier#2",
-    "s": 70.2,
-    "takte": 1773,
-    "chunks": 95,
-    "nach": "der Tür"
-   },
-   {
-    "ort": "stadt-voll",
-    "vor": "karte2.mensch.macht.recht#1",
-    "s": 190,
-    "takte": 1810,
-    "chunks": 81,
-    "nach": "der Tür"
-   },
-   {
     "ort": null,
-    "vor": "karte2.erleben.klang.stimme#1",
-    "s": 29.4,
-    "takte": 531,
-    "chunks": 81,
-    "nach": "der Tür"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.leben.oeko.netz#2",
-    "s": 27.2,
-    "takte": 579,
-    "chunks": 81,
-    "nach": "der Tür"
+    "vor": "karte2.same.preis.ausdauer#1",
+    "s": 14.5,
+    "takte": 302,
+    "chunks": 99,
+    "nach": null
    }
   ],
-  "wegeTueren": [
-   {
-    "vor": "karte2.mensch.macht.recht#1",
-    "wege": "wege +6 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-787,-1208.9,-508.4,-1122.6/112] …",
-    "s": 4.7
-   },
-   {
-    "vor": "karte2.erleben.klang.stimme#1",
-    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
-    "s": 5.1
-   }
-  ],
+  "wegeTueren": [],
   "felder": [
    {
     "probe": "profiband.K4#1",
     "weg": [
-     "0",
      "__ortZeit",
      "__weltaktSpionBuch",
      "__wetterSpionBuch",
@@ -1715,33 +1657,30 @@
     ]
    },
    {
-    "probe": "karte2.leben.tiere.masse#1",
+    "probe": "karte2.same.preis.ausdauer#1",
     "weg": [
-     "__nahSpeicher",
-     "__imSchuss",
-     "__letzteSpiegel",
-     "__letzteTeilung"
-    ]
-   },
-   {
-    "probe": "karte2.mensch.nahrung.tier#2",
-    "weg": [
-     "__ring",
-     "__qd"
-    ]
-   },
-   {
-    "probe": "karte2.leben.oeko.netz#2",
-    "weg": [
-     "__rafferEnde",
-     "__rafferKurz",
+     "__ortZeit",
      "__weltaktSpionBuch",
      "__wetterSpionBuch",
      "__buehneUhr",
+     "__zensusCalls"
+    ]
+   },
+   {
+    "probe": "karte2.same.kopplung.ereignis#2",
+    "weg": [
+     "__dorfDerProbe",
+     "__rafferEnde",
+     "__rafferKurz",
      "__imSchuss",
      "__nahSpeicher",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
      "__letzteSpiegel",
-     "__letzteTeilung"
+     "__letzteTeilung",
+     "__ortZeit",
+     "__abbruchEpoche"
     ]
    }
   ],
@@ -1771,169 +1710,71 @@
     "haelt": [],
     "heap": [
      null,
-     299.6
+     287.3
     ],
     "ungemessen": null
    },
    {
-    "probe": "karte2.leben.tiere.masse#1",
-    "anders": [
-     "window.r",
-     "window.st",
-     "window.pm",
-     "window.halt",
-     "window.__handTakt",
-     "window.aufsteigend",
-     "window.addiere",
-     "window.rang",
-     "window.__uebergangFaellt",
-     "window.rahmen",
-     "window.__png",
-     "window.__bundlesNeu",
-     "window.sleep",
-     "window.leihe",
-     "window.__fremd",
-     "window.__loopBild",
-     "window.__zielLesen",
-     "window.__messZiel",
-     "window.__pufferLesen",
-     "window.jsonKlon",
-     "window.fehlerText",
-     "window.fehlerStapel",
-     "window.__seitenTakt",
-     "window.__bedienung2",
-     "window.__takte",
-     "window.__streuTakte",
-     "window.__bildAus",
-     "window.__eichMs",
-     "window.__weltStehtNach",
-     "window.__gebautNach",
-     "window.__deckel",
-     "window.__weltDa",
-     "window.__abdruck",
-     "window.__farben",
-     "window.__lin",
-     "window.__stand",
-     "window.__standJson",
-     "window.__werkPutz",
-     "window.__bautenLeer",
-     "window.__bautenSeit",
-     "window.__peersWeg",
-     "window.__rufe",
-     "window.__ortSchritt",
-     "window.__codeOf",
-     "window.__dokuOf",
-     "window.__fehlt"
-    ],
-    "wie": {
-     "window.r": "getauscht: () => window.anazhRealm",
-     "window.st": "getauscht: () => window.anazhRealm && window.anazhRealm.state",
-     "window.pm": "getauscht: () => st && st.playerMesh",
-     "window.halt": "getauscht: () => st && st.verbTafel.gehalten",
-     "window.__handTakt": "getauscht: function handTakt() { try { r._gameLoopTick(performance.now()); } catch (e) { r.",
-     "window.aufsteigend": "getauscht: (a, b) => a - b",
-     "window.addiere": "getauscht: (a, b) => a + b",
-     "window.rang": "getauscht: (s, q = 0.5) => s[Math.min(s.length - 1, Math.floor(q * s.length))]",
-     "window.__uebergangFaellt": "getauscht: function uebergangFaellt(r) { r.state.weatherTransition = null; r.requestWeather",
-     "window.rahmen": "getauscht: (b) => b.obb || { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, c: 1, s:",
-     "window.__png": "getauscht: function png(u8, W, H) { const cv = Object.assign(document.createElement(\"canvas",
-     "window.__bundlesNeu": "getauscht: () => st.scene.traverse((o) => o.isBundleGroup && (o.needsUpdate = true))",
-     "window.sleep": "getauscht: (ms) => { const e = globalThis.__abbruchEpoche; return new Promise((r, f) => set",
-     "window.leihe": "getauscht: function leihe(o, tausch) { const alt = Object.keys(tausch).map((k) => [k, Objec",
-     "window.__fremd": "getauscht: async function fremd() { const { privateKey: k } = await crypto.subtle.generateK",
-     "window.__loopBild": "getauscht: function loopBild() { st.renderer._nodes?.nodeFrame?.update(); r._loopRender(); ",
-     "window.__zielLesen": "getauscht: async function zielLesen(ziel, W, H, renderer = st.renderer) { const px = await ",
-     "window.__messZiel": "getauscht: function messZiel(W, H, o, T = window.THREE, art = \"RenderTarget\") { return art ",
-     "window.__pufferLesen": "getauscht: function pufferLesen(puffer, wer, renderer = st.renderer) { const q = puffer?.is",
-     "window.jsonKlon": "getauscht: (x) => JSON.parse(JSON.stringify(x))",
-     "window.fehlerText": "getauscht: (e) => e?.message || String(e)",
-     "window.fehlerStapel": "getauscht: (e) => e?.stack || String(e)",
-     "window.__seitenTakt": "getauscht: async function seitenTakt() { const e = globalThis.__abbruchEpoche; const vor = ",
-     "window.__bedienung2": "getauscht: async function bedienung2(vor) { const taste = (code, art) => window.dispatchEve",
-     "window.__takte": "getauscht: async function takte(n, ms) { for (let i = 0; i < n; i++) { __handTakt(); await ",
-     "window.__streuTakte": "getauscht: async function streuTakte(n, ms) { for (let i = 0; i < n; i++) { st._frameOverBu",
-     "window.__bildAus": "getauscht: function bildAus() { if (st.renderer) { st.renderer.render = function () {}; if ",
-     "window.__eichMs": "getauscht: function eichMs(n) { const a = eichMs.puffer || (eichMs.puffer = new Float64Arra",
-     "window.__weltStehtNach": "getauscht: async function weltStehtNach(takt, max) { const W = () => r._weltStand || {}; co",
-     "window.__gebautNach": "getauscht: async function gebautNach(e, { takt, fertig, bau, max, offen, warum } = {}) { co",
-     "window.__deckel": "getauscht: function deckel(name, max, offen, uhr) { const e0 = globalThis.__abbruchEpoche; ",
-     "window.__weltDa": "getauscht: async function weltDa(bed) { window.__weltDaWartet = bed ? String(bed).replace(/",
-     "window.__abdruck": "getauscht: function abdruck(x, alle) { let [h, n] = [0x811c9dc5, 0]; const ein = (a) => { c",
-     "window.__farben": "getauscht: function farben(g) { const set = new Set(); g?.traverse((o) => { const c = o.geo",
-     "window.__lin": "getauscht: (hx) => [(hx >> 16) & 255, (hx >> 8) & 255, hx & 255] .map((c) => Math.f16round(",
-     "window.__stand": "getauscht: async function stand() { await r._speicherStill(); return (await r._idbGetWorld(",
-     "window.__standJson": "getauscht: async function standJson() { const roh = await window.__stand(); try { return JS",
-     "window.__werkPutz": "getauscht: function werkPutz() { r.closeAllDrawers(); st.yaw = 0; if (st.playerMesh) st.pla",
-     "window.__bautenLeer": "getauscht: function bautenLeer() { r._bautenLeeren(); }",
-     "window.__bautenSeit": "getauscht: function bautenSeit() { const vor = new Set(st.architectures); return () => st.a",
-     "window.__peersWeg": "getauscht: function peersWeg() { for (const pid of Array.from(st.p2p.peers.keys())) r._p2pR",
-     "window.__rufe": "getauscht: function rufe(wer, methode, lieferer, name, args) { const echt = lieferer[name];",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
-     "window.__codeOf": "neu: (f) => oK(String(f))",
-     "window.__dokuOf": "neu: (f) => String(f)",
-     "window.__fehlt": "neu: (f, re) => [].concat(f).every((g, i) => { if (typeof g !== \"function\") throw new"
-    },
-    "haelt": [],
-    "heap": [
-     229.8,
-     319.3
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.nahrung.tier#2",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     383.2,
-     456
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.macht.recht#1",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     542.5,
-     534.2
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.leben.oeko.netz#2",
+    "probe": "karte2.same.preis.ausdauer#1",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
+     "r._feuchteLeser",
      "r._weltaktGehalten",
      "r._setWeather",
      "r.state.weather",
-     "window.__raffer",
-     "window.__rafferRest"
+     "window.__ortSchritt"
     ],
     "wie": {
      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
      "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
-     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()"
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     236,
-     267.1
+     327.6,
+     330.4
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.same.kopplung.ereignis#2",
+    "anders": [
+     "r._bildZeit",
+     "r._gameLoopTick",
+     "r._wolkenZeit",
+     "r._loopFixedStep",
+     "r._feuchteLeser",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r._scheduleEditSave",
+     "r.state.weather",
+     "window.__raffer",
+     "window.__rafferRest",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._gameLoopTick": "getauscht: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._loopFixedStep": "neu: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r._scheduleEditSave": "neu: () => {}",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     330.2,
+     398.1
     ],
     "ungemessen": null
    }
@@ -1945,182 +1786,34 @@
     "zurueck": 0
    },
    {
-    "probe": "karte2.leben.tiere.masse#1",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.nahrung.tier#2",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.macht.recht#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.erleben.klang.stimme#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.erleben.klang.stimme#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.leben.oeko.netz#2",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.leben.oeko.netz#2",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   }
-  ],
-  "dauerOhneStueck": [
-   {
     "probe": "karte2.same.preis.ausdauer#1",
-    "weil": "die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,225 (Faden 1,225 · alle Kerne 1,201; vor 95,8/256,7 ms, nach 108,2/228,4 ms, Ruhe 88,3/213,8 ms seit 2026-11-18) · fremd: Claude.exe --type=g)"
+    "halt": -1000000000,
+    "zurueck": 0
    }
   ],
-  "wanderung": [
+  "haenger": [
    {
-    "probe": "karte2.leben.tiere.masse#1",
-    "ort": "wiese",
-    "m": 425.57,
-    "dreh": 0
-   },
-   {
-    "probe": "karte2.mensch.nahrung.tier#2",
-    "ort": "dorf",
-    "m": 43.78,
-    "dreh": 0
+    "probe": "profiband.K4#1",
+    "zurueck": 9
    }
   ],
-  "anOrt": [
-   {
-    "vor": "karte2.mensch.nahrung.tier#2",
-    "anders": [
-     "creatures"
-    ],
-    "wie": {
-     "creatures": {
-      "vorher": 7,
-      "nachher": 7,
-      "fehlt": [],
-      "neu": [],
-      "anders": [
-       "Skara:verband/bestand/bestandOrt",
-       "Orin:verband/bestand/bestandOrt",
-       "Quin:verband/bestand/bestandOrt",
-       "Thal:verband/bestand/bestandOrt"
-      ]
-     }
-    }
-   },
-   {
-    "vor": "karte2.mensch.macht.recht#1",
-    "anders": [
-     "creatures"
-    ],
-    "wie": {
-     "creatures": {
-      "vorher": 7,
-      "nachher": 7,
-      "fehlt": [],
-      "neu": [],
-      "anders": [
-       "Skara:verband/bestand/bestandOrt",
-       "Orin:verband/bestand/bestandOrt",
-       "Quin:verband/bestand/bestandOrt",
-       "Thal:verband/bestand/bestandOrt"
-      ]
-     }
-    }
-   },
-   {
-    "vor": "karte2.erleben.klang.stimme#1",
-    "anders": [
-     "creatures"
-    ],
-    "wie": {
-     "creatures": {
-      "vorher": 7,
-      "nachher": 7,
-      "fehlt": [],
-      "neu": [],
-      "anders": [
-       "Skara:verband/bestand/bestandOrt",
-       "Orin:verband/bestand/bestandOrt",
-       "Quin:verband/bestand/bestandOrt",
-       "Thal:verband/bestand/bestandOrt"
-      ]
-     }
-    }
-   },
-   {
-    "vor": "karte2.leben.oeko.netz#2",
-    "anders": [
-     "creatures"
-    ],
-    "wie": {
-     "creatures": {
-      "vorher": 7,
-      "nachher": 7,
-      "fehlt": [],
-      "neu": [],
-      "anders": [
-       "Skara:verband/bestand/bestandOrt",
-       "Orin:verband/bestand/bestandOrt",
-       "Quin:verband/bestand/bestandOrt",
-       "Thal:verband/bestand/bestandOrt"
-      ]
-     }
-    }
-   }
-  ],
-  "ciBlicke": 8,
+  "ciBlicke": 4,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 25093,
-   "frameP95": 33.3,
-   "taktP95": 25.18,
-   "vramMax": 218.8,
-   "seiten": 6,
+   "bilder": 727,
+   "frameP95": 50.01,
+   "taktP95": 42.7,
+   "vramMax": 158.8,
+   "seiten": 1,
    "marken": 1,
    "fehler": 0,
    "verloren": 0,
-   "ortImDeckel": [
-    {
-     "probe": "karte2.leben.tiere.masse#1",
-     "m": 436,
-     "ringVor": 4,
-     "ringMin": -1
-    }
-   ],
-   "zapfen": 1249,
-   "luecken": 16,
+   "ortImDeckel": [],
+   "zapfen": 504,
+   "luecken": 71,
    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 1462.7,
-  "grund": "die Fahrt riss 1800 s am Grund-Deckel von karte2.leben.evolution.fremde-physik#1, karte2.same.kopplung.ereignis#2 — offen: karte2.leben.evolution.fremde-physik#1, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1",
-  "minuten": 24.54
+  "fahrtS": 1242.2,
+  "minuten": 21.5
  }
 }
