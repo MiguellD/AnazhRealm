@@ -1,0 +1,13 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 19.4 s · Ort stadt-voll third steht (19.4 s der Probe)
+@@ 19.4 s · Nacht der Sitzung (stadt-voll third): {"welt":1546,"nah":134,"lava":0,"plaetze":4,"arten":[["laterne_dorf",723],["wandlaterne_dorf",516],["haus_provenzalisch",152],["haus_italienisch",145]],"ort":[842,452]}
+@@ 41.6 s · Nacht-Linse (stadt-voll third): {"quellen":124,"sichtbar":38,"gut":35,"anteil":0.921,"ohneKarte":{"gut":1,"anteil":0.026},"kelvin":[{"art":"wandlaterne_dorf","soll":1900,"ist":2147,"duv":0.0021,"abw":247},{"art":"wandlaterne_dorf","soll":1900,"ist":1867,"duv":0.0005,"abw":33},{"art":"laterne_dorf","soll":1900,"ist":1867,"duv":0.0005,"abw":33},{"art":"laterne_dorf","soll":1900,"ist":1867,"duv":0.0005,"abw":33},{"art":"laterne_dorf","soll":1900,"ist":1872,"duv":0.0004,"abw":28},{"art":"laterne_dorf","soll":1900,"ist":1867,"duv":0.0005,"abw":33},{"art":"laterne_dorf","soll":1900,"ist":1872,"duv":0.0004,"abw":28},{"art":"laterne_dorf","soll":1900,"ist":1867,"duv":0.0005,"abw":33},{"art":"laterne_dorf","soll":1900,"ist":1867,"duv":0.0005,"abw":33},{"art":"laterne_dorf","soll":1900,"ist":1877,"duv":0.0004,"abw":23},{"art":"laterne_dorf","soll":1900,"ist":1867,"duv":0.0005,"abw":33},{"art":"laterne_dorf","soll":1900,"ist":186
+@@ 42.5 s · Gasse (stadt-voll third, 960×540, linear vor der Tonkurve): {"W":960,"H":540,"n":518400,"nichtEndlich":0,"null0":7708,"beleuchtet":295609,"anteil":0.5702,"mit":[0.001909,0.005728,0.3474,0.9997,1.313,250.8],"ohne":[0.0002039,0.0004078,0.0006117,0.005728,0.01342,250.8],"k":4367,"einheitLx":16090,"mittelgrauCd":0.6631,"ms":{"takt":74,"mit":132,"ohne":816,"ende":843}}
+@@ 42.5 s · erleben.bild.nacht S2 gemessen {"art":"gemessen","werte":{"bodenfleck_anteil":0.921,"gasse_dev_median":2.33},"erzeugt":1546,"welt":{"quellen":1546},"taeter":"das Histogramm der Gasse liegt unter dem Band (Median -0.31 EV): ΔEV p10 -4.39 · p25 -4.13 · 
+@@PUNKTE@@ MESSORT /fenster ohne Antwort binnen 30 s
+@@ PROBE-FEHLER Error: /fenster ohne Antwort binnen 30 s |     at ClientRequest.eval (eval at <anonymous> ([eval]:1:1), <anonymous>:58:62) |     at Object.onceWrapper (node:events:622:28) |     at ClientRequest.emit (node:events:508:28) |     at Socket.emitRequestTimeout (node:_http_client:927:9)
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
