@@ -2985,10 +2985,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 223,
-    "heute": 26,
+    "heute": 30,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.7,
+    "anteilHeute": 16.6,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -4270,7 +4270,7 @@
        "richter": "100 fremde Saaten: Spektrum-Steigung −1 ±0,3; Leben nur, wo Energie fließt"
       }
      ],
-     "heute": 2,
+     "heute": 4,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Fische folgen dem Pegel (0,335 → 0,363) und fliehen ≥ 3 m — headless; Plankton nur als Kommentar zur Trübe des See-Körpers (foundry-core.js:163), kein Feld.",
@@ -4340,7 +4340,7 @@
        "richter": "100 Planeten: Wanderung und Blüte folgen Einstrahlung und Gezeit r ≥ 0,8"
       }
      ],
-     "heute": 2,
+     "heute": 3,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Sekunden: Schwanzschlag, Flucht, Heimkehr nach 8 s — headless, Preis nie gemessen; keine Tagesuhr für Fische.",
@@ -4810,7 +4810,7 @@
        "richter": "32 fremde Saaten: Biosignatur, die ohne Leben verschwände; Bilanzfehler ≤ 1 %"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "EIN Nährstoff-Skalar je Zelle (stamm/feld-leben.js:3736: Fällen −0,3, Ernte −0,02, Brand +0,4, Riss +0,2); Ernte 15× → 1 → 0,7 belegt, Wuchs im Bild ungemessen; kein ökologischer C, N, O.",
@@ -20099,11 +20099,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 167,
+  "heute": 171,
   "davonKopplungen": 33,
   "kern": 2,
   "kernDazu": 2,
-  "anteilHeute": 8.7,
+  "anteilHeute": 9.1,
   "anteilKern": 0.2,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20114,7 +20114,7 @@
   },
   "gliederLeitern": 9,
   "beide": 78,
-  "nachwache": 89
+  "nachwache": 93
  },
  "zusammengelegt": [
   {
