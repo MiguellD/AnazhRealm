@@ -4889,7 +4889,7 @@
   },
   "karte2.erleben.bild.ferne": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.ferne#1 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) · karte2.erleben.bild.ferne#2 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#3 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#4 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#5 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#6 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#7 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#8 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#8 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#9 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.ferne#1 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#1 gtx: ROT: S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_soll je Kanal gegen Koschmieder liest luftTiefe (scripts/lib/licht-linsen.cjs:2364) am Hügel, nie an 12 Posen in den 60 s der Leiter (verlangt 0,2 km Sicht, die Welt erzeugte 40) an c14ec95b · karte2.erleben.bild.ferne#2 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#3 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#4 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#5 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#6 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#7 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#7 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#8 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#8 gtx: Station seit der Messung geändert · karte2.erleben.bild.ferne#9 radeon: ungemessen (R10) · karte2.erleben.bild.ferne#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.ferne#1",
@@ -4905,10 +4905,9 @@
      "id": "karte2.erleben.bild.ferne#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_soll je Kanal gegen Koschmieder liest luftTiefe (scripts/lib/licht-linsen.cjs:2364) am Hügel, nie an 12 Posen in den 60 s der Leiter (verlangt 0,2 km Sicht, die Welt erzeugte 40) · gemessen vor dem Abbruch: Frist der Probe 129 s gerissen",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: Ferne = Nähe (Fernbild gegen verkleinerte Nahaufnahme nach Abzug der Luft, SSIM ≥ 0,8, ΔE ≤ 5): kein Leser — nahFernSicht (scripts/lib/licht-linsen.cjs:1281) vergleicht die Albedo nah/fern orthogonal von oben, kein SSIM des Blicks; T/T_soll je Kanal gegen Koschmieder liest luftTiefe (scripts/lib/licht-linsen.cjs:2364) am Hügel, nie an 12 Posen in den 60 s der Leiter (verlangt 0,2 km Sicht, die Welt erzeugte 40)",
      "r6": "konsum",
      "beide": true
     },
@@ -5636,7 +5635,7 @@
   },
   "karte2.erleben.klang.ereignis": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.ereignis#3 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#3 gtx: Konsum seit der Messung geändert (R6: koerper-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +5) · karte2.erleben.klang.ereignis#4 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#5 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#6 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#7 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.klang.ereignis#3 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#3 gtx: ROT: S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus an c14ec95b · karte2.erleben.klang.ereignis#4 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#4 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#5 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#6 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#6 gtx: Station seit der Messung geändert · karte2.erleben.klang.ereignis#7 radeon: ungemessen (R10) · karte2.erleben.klang.ereignis#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.klang.ereignis#3",
@@ -5651,10 +5650,9 @@
      "id": "karte2.erleben.klang.ereignis#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: koerper-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 · ROT Leser fehlt: keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus",
      "r6": "konsum"
     },
     {
@@ -32733,7 +32731,7 @@
   },
   "karte2.same.entfaltung.gleichheit": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: ROT: S1 · GERÄTE-ABDRUCK horizont_px Pose wiese/ego · 128 von 128 Spalten tragen Boden · Linie 0–293.33 px bei 720 Zeilen (Tiefe 1440×810) — das Urteil (Soll ≤ 2) spricht buche-2 geraeteVergleich über die Akten beider Standardgeräte desselben Kopfs, nie dieses Gerät allein an c14ec95b · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.gleichheit#1",
@@ -32749,10 +32747,10 @@
      "id": "karte2.same.entfaltung.gleichheit#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 · GERÄTE-ABDRUCK horizont_px Pose wiese/ego · 128 von 128 Spalten tragen Boden · Linie 0–293.33 px bei 720 Zeilen (Tiefe 1440×810) — das Urteil (Soll ≤ 2) spricht buche-2 geraeteVergleich über die Akten beider Standardgeräte desselben Kopfs, nie dieses Gerät allein",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · GERÄTE-ABDRUCK horizont_px Pose wiese/ego · 128 von 128 Spalten tragen Boden · Linie 0–293.33 px bei 720 Zeilen (Tiefe 1440×810) — das Urteil (Soll ≤ 2) spricht buche-2 geraeteVergleich über die Akten beider Standardgeräte desselben Kopfs, nie dieses Gerät allein",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -32885,7 +32883,7 @@
   },
   "karte2.same.entfaltung.reise": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.reise#1 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#1 gtx: Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8) · karte2.same.entfaltung.reise#2 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#3 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#4 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#5 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#6 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#7 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#8 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.reise#1 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#1 gtx: ROT: S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild an c14ec95b · karte2.same.entfaltung.reise#2 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#3 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#4 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#5 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#6 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#7 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.reise#8 radeon: ungemessen (R10) · karte2.same.entfaltung.reise#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.reise#1",
@@ -32901,10 +32899,9 @@
      "id": "karte2.same.entfaltung.reise#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: planet-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild",
      "r6": "konsum",
      "beide": true
     },
@@ -37481,7 +37478,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 402,
+  "konsum": 403,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37610,10 +37607,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3259
+  "ohne": 3258
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T21:55:04.392Z",
+ "zeit": "2026-11-30T22:04:55.340Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
