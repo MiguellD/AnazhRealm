@@ -399,8 +399,8 @@ H.fahre(async (H) => {
     return K.ende();
 }); 7804 C:\Users\micha\AppData\Local\Temp\claude\w3\pm\meisterkarte-quelle\punkte\messung\roh\6c9c5979-radeon\karte2.mensch.macht.megastadt_1.json 45
 [linse-gpu] amd/rdna-3
-@@ 9.4 s · am Messort hochhaus-dach (ego) nach 9.4 s, 255 Takte, Anlauf gegangen
-@@ 9.4 s · Megastadt: {"plaene":1,"wachen":1,"wacheBau":1,"mitStreife":0,"inWache":4,"bewaffnet":8,"ausWache":0,"tuerme":64,"bewohner":1461,"fahrer":0,"protest":0,"oben":0,"reviere":0,"pose":{"px":696.96,"py":180.2,"pz":-3558.85,"lx":636.96,"ly":148.5,"lz":-3458.85}}
+@@ 13.5 s · am Messort hochhaus-dach (ego) nach 13.5 s, 279 Takte, Anlauf gegangen
+@@ 13.5 s · Megastadt: {"plaene":1,"wachen":1,"wacheBau":1,"mitStreife":0,"inWache":4,"bewaffnet":8,"ausWache":0,"tuerme":64,"bewohner":1461,"fahrer":0,"protest":0,"oben":0,"reviere":0,"pose":{"px":696.96,"py":180.2,"pz":-3558.85,"lx":636.96,"ly":148.5,"lz":-3458.85}}
 
 --- gpu-zeuge ---
 [linse-gpu] amd/rdna-3
