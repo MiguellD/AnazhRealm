@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 67 Bilder · max 83.63 ms · 70.15 % > 33 ms · Fahrt 46 Bilder · max 108.94 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 70.15 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.94), 100.00 % > 33 ms an 8fa22125 radeon · gehalten: Gehen 167 Bilder · max 91.56 ms · 19.76 % > 33 ms · Fahrt 67 Bilder · max 116.66 ms · 65.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 19.76 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 116.66), 65.67 % > 33 ms an 8fa22125 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 8fa22125: Last: Referenz f 1,304 (Faden 1,304 · alle Kerne 1,191; vor 106,9/306,3 ms, nach 99,5/255,3 ms, Ruhe 82/257,2 ms seit 2026-11-26) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfj · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +49) — zuletzt an 9551b2fb: Last: Referenz f 1,619 (Faden 1,619 · alle Kerne 1,179; vor 109,5/255,6 ms, nach 143,9/256,7 ms, Ruhe 88,9/217,8 ms seit 2026-11-28) · fremd: Runner.Worker.exe spawnclient 2848 2232 3,6 CPU-s · Claude",
+   "beleg": "Maschine: gehalten: Gehen 67 Bilder · max 83.63 ms · 70.15 % > 33 ms · Fahrt 46 Bilder · max 108.94 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 70.15 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.94), 100.00 % > 33 ms an 8fa22125 radeon · gehalten: Gehen 167 Bilder · max 91.56 ms · 19.76 % > 33 ms · Fahrt 67 Bilder · max 116.66 ms · 65.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 19.76 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 116.66), 65.67 % > 33 ms an 8fa22125 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 639c9ddc: Last: Referenz f 1,405 (Faden 1,405 · alle Kerne 1,219; vor 115,2/312,8 ms, nach 114,4/292,9 ms, Ruhe 82/256,5 ms seit 2026-11-17) · fremd: node.exe scripts/diag-fachwerk-contract.cjs 67,1 CPU-s · Cla · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +49) — zuletzt an 9551b2fb: Last: Referenz f 1,619 (Faden 1,619 · alle Kerne 1,179; vor 109,5/255,6 ms, nach 143,9/256,7 ms, Ruhe 88,9/217,8 ms seit 2026-11-28) · fremd: Runner.Worker.exe spawnclient 2848 2232 3,6 CPU-s · Claude",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3010,7 +3010,7 @@
      "gruen": true,
      "zahl": "Gehen 67 Bilder · max 83.63 ms · 70.15 % > 33 ms · Fahrt 46 Bilder · max 108.94 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 70.15 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.94), 100.00 % > 33 ms",
      "sha": "8fa221250dbd398db04953d8aca201c62acd34df",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +49) — zuletzt an 9551b2fb: Last: Referenz f 1,368 (Faden 1,368 · alle Kerne 1,267; vor 112,7/325,1 ms, nach 111,5/282,5 ms, Ruhe 82,4/256,5 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrj",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, klang-core.js +49) — zuletzt an 639c9ddc: Last: Referenz f 1,405 (Faden 1,405 · alle Kerne 1,219; vor 115,2/312,8 ms, nach 114,4/292,9 ms, Ruhe 82/256,5 ms seit 2026-11-17) · fremd: node.exe scripts/diag-fachwerk-contract.cjs 67,1 CPU-s · Cla",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3030,7 +3030,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 8fa22125: Last: Referenz f 1,304 (Faden 1,304 · alle Kerne 1,191; vor 106,9/306,3 ms, nach 99,5/255,3 ms, Ruhe 82/257,2 ms seit 2026-11-26) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfj",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +34) — zuletzt an 639c9ddc: Last: Referenz f 1,405 (Faden 1,405 · alle Kerne 1,219; vor 115,2/312,8 ms, nach 114,4/292,9 ms, Ruhe 82/256,5 ms seit 2026-11-17) · fremd: node.exe scripts/diag-fachwerk-contract.cjs 67,1 CPU-s · Cla",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -23576,16 +23576,15 @@
   },
   "karte2.mensch.sport.kunst": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.sport.kunst#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) · karte2.mensch.sport.kunst#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) · karte2.mensch.sport.kunst#2 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#2 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#3 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#4 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#5 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#6 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.sport.kunst#1 radeon: ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3 an 639c9ddc · karte2.mensch.sport.kunst#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) · karte2.mensch.sport.kunst#2 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#2 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#3 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#4 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#5 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.kunst#6 radeon: ungemessen (R10) · karte2.mensch.sport.kunst#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.sport.kunst#1",
      "geraet": "radeon",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7)",
-     "ungemessen": true,
+     "zahl": "S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
+     "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
+     "grund": "ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
      "r6": "konsum",
      "beide": true
     },
@@ -37662,7 +37661,7 @@
   "ohne": 3334
  },
  "kopfVoll": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
- "zeit": "2026-11-30T05:41:03.812Z",
+ "zeit": "2026-11-30T05:52:21.451Z",
  "vorher": "639c9ddc",
  "bilanz": {
   "gewinn": [],
