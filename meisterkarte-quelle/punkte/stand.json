@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 72 Bilder · max 83.7 ms · 59.72 % > 33 ms · Fahrt 43 Bilder · max 117.23 ms · 97.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 59.72 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 117.23), 97.67 % > 33 ms an 92425427 radeon · Gehen 175 Bilder · max 91.63 ms · 13.14 % > 33 ms · Fahrt 118 Bilder · max 100.03 ms · 66.95 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.14 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 100.03), 66.95 % > 33 ms an 92425427 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,344 (Faden 1,344 · alle Kerne 1,231; vor 107,9/315,3 ms, nach 110,1/306,7 ms, Ruhe 81,9/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 804101 claude/gpu · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms an 92425427",
+   "beleg": "Maschine: Gehen 72 Bilder · max 83.7 ms · 59.72 % > 33 ms · Fahrt 43 Bilder · max 117.23 ms · 97.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 59.72 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 117.23), 97.67 % > 33 ms an 92425427 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,344 (Faden 1,344 · alle Kerne 1,231; vor 107,9/315,3 ms, nach 110,1/306,7 ms, Ruhe 81,9/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 804101 claude/gpu · profiband.K4#2 gtx: ROT: Gehen 88 Bilder · max 166.74 ms · 13.64 % > 33 ms · Fahrt 41 Bilder · max 133.35 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.74), 13.64 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.35), 95.12 % > 33 ms an 92425427",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3016,10 +3016,10 @@
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
-     "gruen": true,
-     "zahl": "Gehen 175 Bilder · max 91.63 ms · 13.14 % > 33 ms · Fahrt 118 Bilder · max 100.03 ms · 66.95 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.14 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 100.03), 66.95 % > 33 ms",
+     "gruen": false,
+     "zahl": "Gehen 88 Bilder · max 166.74 ms · 13.64 % > 33 ms · Fahrt 41 Bilder · max 133.35 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.74), 13.64 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.35), 95.12 % > 33 ms",
      "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
-     "grund": "GRÜN trotz Last: Referenz f 1,261 (Faden 1,177 · alle Kerne 1,261; vor 90/208,2 ms, nach 104,2/270,6 ms, Ruhe 88,5/214,6 ms seit 2026-11-28) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,7 CPU-s · Explorer.EXE 1,4 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 1,0 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 11,9 CPU-s · svchost.exe 7,1 CPU-s · SearchIndexer.exe 0,3 CPU-s",
+     "grund": "ROT: Gehen 88 Bilder · max 166.74 ms · 13.64 % > 33 ms · Fahrt 41 Bilder · max 133.35 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.74), 13.64 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.35), 95.12 % > 33 ms",
      "r6": "konsum"
     },
     {
@@ -3036,9 +3036,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
+     "zahl": "Gehen 88 Bilder · max 166.74 ms · 13.64 % > 33 ms · Fahrt 41 Bilder · max 133.35 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.74), 13.64 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.35), 95.12 % > 33 ms",
      "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
-     "grund": "ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
+     "grund": "ROT: Gehen 88 Bilder · max 166.74 ms · 13.64 % > 33 ms · Fahrt 41 Bilder · max 133.35 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.74), 13.64 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.35), 95.12 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -9458,7 +9458,7 @@
   },
   "karte2.erleben.sinne.hoeren": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinne.hoeren#1 radeon: ungemessen (R10) — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#1 gtx: Station seit der Messung geändert — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien · karte2.erleben.sinne.hoeren#2 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#2 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#3 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#4 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#5 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.hoeren#6 radeon: ungemessen (R10) · karte2.erleben.sinne.hoeren#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.hoeren#1",
@@ -9476,7 +9476,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien",
+     "grund": "Station seit der Messung geändert — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschien",
      "ungemessen": true,
      "beide": true
     },
@@ -18770,7 +18770,7 @@
   },
   "karte2.mensch.kultur.sprache": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Namen richtig zugeordnet 0.99686 (Soll ≥ 0.9) · Saaten der Namen 4 (Soll ≥ 2) · Umfang 1273 (Soll ≥ 100 Namen (Orts- und Personennamen) aus 2 Saaten) · Saaten mediterran/alpin/mitteleuropa/nordisch · [linse-gpu] nvidia/pascal an 45bad33f gtx · gehalten: S2 GRÜN · Sprachen an Sätzen getrennt 0.92308 (Soll ≥ 0.85) · Sätze 20 (Soll ≥ 20) · Umfang 26 (Soll ≥ 10 Sprachen (U_eff)) · 26 Sprachen aus 4 Familien (alpin/mitteleuropa/mediterran/nordisch) · 48 von 52 Hälften richtig (C&T N 1–5, P 400) · die Rede der Menge: 7 von 7 Sprechern sprechen den Satz des Lesers (7 Sätze, 1686 ms) · „Dastau moscau cau samau tom sore li da baup.“ · „Po momau pe li cau pani.“ · „Mau cogramau.“ · [linse-gpu] nvidia/pascal an 031f4700 gtx · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] amd/rdna-3 an 45bad33f radeon · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] nvidia/pascal an 45bad33f gtx — offen: karte2.mensch.kultur.sprache#1 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#2 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#4 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#4 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#5 radeon: ungemessen (R10) — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#5 gtx: ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#6 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#6 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#7 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Namen richtig zugeordnet 0.99686 (Soll ≥ 0.9) · Saaten der Namen 4 (Soll ≥ 2) · Umfang 1273 (Soll ≥ 100 Namen (Orts- und Personennamen) aus 2 Saaten) · Saaten mediterran/alpin/mitteleuropa/nordisch · [linse-gpu] nvidia/pascal an 45bad33f gtx · gehalten: S2 GRÜN · Sprachen an Sätzen getrennt 0.92308 (Soll ≥ 0.85) · Sätze 20 (Soll ≥ 20) · Umfang 26 (Soll ≥ 10 Sprachen (U_eff)) · 26 Sprachen aus 4 Familien (alpin/mitteleuropa/mediterran/nordisch) · 48 von 52 Hälften richtig (C&T N 1–5, P 400) · die Rede der Menge: 7 von 7 Sprechern sprechen den Satz des Lesers (7 Sätze, 1686 ms) · „Dastau moscau cau samau tom sore li da baup.“ · „Po momau pe li cau pani.“ · „Mau cogramau.“ · [linse-gpu] nvidia/pascal an 031f4700 gtx · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] amd/rdna-3 an 45bad33f radeon · gehalten: S3 GRÜN · Robinson-Foulds des Stammbaums 0.155 (Soll ≤ 0.3) · Anteil der Bäume mit RF ≤ 0,3 1 (Soll ≥ 0.7) · Sprachfamilien 6 (Soll ≥ 5) · Umfang 192 (Soll ≥ 100 Sprachen (U_eff)) · RF je Familie mitteleuropa 0.155 · alpin 0.017 · mediterran 0.19 · nordisch 0.034 · fernost 0.086 · antik 0.155 (Median gemeldet) · 105 Bedeutungen je Liste · Zeuge 32 von 32 Ortsnamen · [linse-gpu] nvidia/pascal an 45bad33f gtx — offen: karte2.mensch.kultur.sprache#1 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#2 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#4 radeon: Station seit der Messung geändert · karte2.mensch.kultur.sprache#4 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#5 radeon: ungemessen (R10) — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#5 gtx: ungemessen (R10) — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is  · karte2.mensch.kultur.sprache#6 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#6 gtx: ungemessen (R10) · karte2.mensch.kultur.sprache#7 radeon: ungemessen (R10) · karte2.mensch.kultur.sprache#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.sprache#1",
@@ -18862,7 +18862,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10) — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is ",
+     "grund": "ungemessen (R10) — zuletzt an 92425427: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is ",
      "ungemessen": true
     },
     {
@@ -36684,7 +36684,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 92425427: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,344 (Faden 1,344 · alle Kerne 1,231; vor 107,9/315,3 ms, nach 110,1/306,7 ms, Ruhe 81,9/256,1 · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an 92425427: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 92425427: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,344 (Faden 1,344 · alle Kerne 1,231; vor 107,9/315,3 ms, nach 110,1/306,7 ms, Ruhe 81,9/256,1 · karte2.same.preis.ausdauer#1 gtx: ROT: Spielgang 4.39 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 247.2 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 238.4 → 528.5 MB: 66.1 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 4.14 min, 349.2 → 629.8 MB (max 645.9), roh 48.84 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 238.4 → 528.5 MB: 66.1 MB/min > 50 · ROT trotz Last: Referenz f 1,314 (Faden 1,314 · alle Kerne 1,033; vor 99,2/220,2 ms, nach 116,2/221,7 ms, Ruhe 88,4/214,6 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 4,2 CPU-s · Explorer.EXE 3,9 CPU-s · node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx 924 2,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 10,4 CPU-s · svchost.exe 4,6 CPU-s · SearchIndexer.exe 0,4 CPU-s — auch entlastet: Heap nach dem Collector MB/min roh 66,1 (fest), Schwelle ≤ 50 an 92425427 · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36700,10 +36700,9 @@
      "id": "karte2.same.preis.ausdauer#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an 92425427: kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "Spielgang 4.39 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 247.2 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 238.4 → 528.5 MB: 66.1 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 4.14 min, 349.2 → 629.8 MB (max 645.9), roh 48.84 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 238.4 → 528.5 MB: 66.1 MB/min > 50",
+     "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
+     "grund": "ROT: Spielgang 4.39 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 247.2 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 238.4 → 528.5 MB: 66.1 MB/min (Soll ≤ 50) · Heap-Kurve 21 Punkte über 4.14 min, 349.2 → 629.8 MB (max 645.9), roh 48.84 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal — ROT 1: Heap nach dem Collector 238.4 → 528.5 MB: 66.1 MB/min > 50 · ROT trotz Last: Referenz f 1,314 (Faden 1,314 · alle Kerne 1,033; vor 99,2/220,2 ms, nach 116,2/221,7 ms, Ruhe 88,4/214,6 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 4,2 CPU-s · Explorer.EXE 3,9 CPU-s · node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx 924 2,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 10,4 CPU-s · svchost.exe 4,6 CPU-s · SearchIndexer.exe 0,4 CPU-s — auch entlastet: Heap nach dem Collector MB/min roh 66,1 (fest), Schwelle ≤ 50",
      "r6": "konsum",
      "beide": true
     },
@@ -37521,7 +37520,9 @@
    ]
   }
  },
- "rueckfall": [],
+ "rueckfall": [
+  "profiband.K4#1 gtx: Gehen 88 Bilder · max 166.74 ms · 13.64 % > 33 ms · Fahrt 41 Bilder · max 133.35 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.74), 13.64 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.35), 95.12 % > 33 ms an 92425427 (grün gebucht an 92425427)"
+ ],
  "r6": {
   "haelften": 3787,
   "konsum": 336,
@@ -37651,7 +37652,7 @@
   "ohne": 3330
  },
  "kopfVoll": "92425427561ae6e378c6d466677cbff1ba96e849",
- "zeit": "2026-11-30T12:30:55.062Z",
+ "zeit": "2026-11-30T12:47:52.394Z",
  "vorher": "92425427",
  "bilanz": {
   "gewinn": [],
