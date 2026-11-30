@@ -153,6 +153,46 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 30.11. 13:14 klee-stickstoff — MESS-WELLE: 15 Fronten geschnitten, Zweig pm-station-klee-1 = baea6525 auf pm 71f58c8d (5 Commits, je Familie einer)
+
+- Weg: kein Eingriff in `sprosseUrteil` (sein Text ist der Abdruck JEDER Station — eine neue Urteilsart hätte jede k2-Akte entwertet).
+  Befund über das Muster, das die Station schon trägt: `L.umfang` wo der Umfang der Karte eine Zahl hat, sonst `L.leser` mit dem Präfix
+  „Umfang nicht erzeugbar (…)“ bzw. „nicht gebaut: Täter <datei> <funktion> —“; die Front-Tafel (bericht/3011-mess-blatt/front-tafel.cjs)
+  liest „Leser fehlt: nicht gebaut“ als R:nicht gebaut (Probe der Klasse an allen sechs Satz-Formen: richtig).
+- Wände: `punkte.cjs liste` vorher↔nachher gleich („1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2“, die zwei gelaende.K2);
+  `punkte.cjs selbsttest` vorher↔nachher gleich (298 GRÜN, dieselben 5 ROT der Linux-Umgebung — BEFEHL TRÄGT, 2× WACHE, LEBENSZEICHEN,
+  RICHTER-AKTE 24/6; Zeile für Zeile gleich bis auf Sekunden); jede der 13 geänderten Proben parst (vm.Script). Ungefahren an GPU.
+- planet.kosmos (47b7113):
+  - sterne#1 → Umfang nicht erzeugbar: 0 von 10⁹ a Geschichte der Sonne — Täter welt-licht.js e0 (kein Alter der Sonne).
+  - ereignisse#1 → Umfang nicht erzeugbar: 0 Meteore je Stunde — Täter welt-licht.js kosmosZeit (kein Meteor im Gesetz).
+  - kunstwelten#1 → Umfang nicht erzeugbar: 0 km Drehzylinder — Täter stamm/speicher-welten.js _weltGesetz (keine Bauart, keine Drehung).
+  - galaxien#1 → Umfang nicht erzeugbar (ohne Zahl „EINE Nachbargalaxie“) — Täter welt-licht.js kosmos (EINE Galaxie).
+  - eigengesetz#1 → bleibt Leser fehlt: die Schwere der Welt führt das Spiel (leibFall, _freiSchritt), die Probe betritt keine Welt
+    mit eigenem Gesetz; der Leser wäre ein Fall in jener Welt (offen beim Namen, nicht geschnitten).
+- same.physik (b593a74):
+  - flug#4 → nicht gebaut — Täter stamm/koerper-frei.js _freiSchritt (kein Auftrieb).
+  - fluid#2 → nicht gebaut — Täter stamm/wasser-zellen.js _tickWaterCA (kein Impuls).
+  - reaktion#3 → nicht gebaut — Täter stamm/bild-himmel.js _naesseTakt (EIN Zähler der Welt).
+  - verformung#2 → Umfang nicht erzeugbar — 0 Brücken; Täter stamm/koerper-fahrt.js _tuchTakt (das Tuch nur am Leib).
+- same.massstab (db20c7a):
+  - spanne#2 → LESER GESCHNITTEN: nah_cm = state.camera.near · 2·tan(hfov/2) (die Kamera des Bilds) gegen ≤ 1 cm — Erwartung aus der
+    Akte e80f9c5d (near 0,1 m, 1 cm verlangt 3,67 mm) ≈ 2,7 cm → gemessen ROT, Täter stamm/dirigent-ankunft.js:468.
+  - nahe#5 → nicht gebaut — Täter stamm/bau-vorlagen.js Tafel SI (Körnung EINE Zahl je Stoff).
+- same.preis (dc91fd6):
+  - zugang#2 → LESER GESCHNITTEN: dieselbe Messung wie spielgang.K4#2 (g5.js zugangFarbe in der Seite, zugangGrenzen in node, EINE Quelle,
+    `module.exports.zugang`) an der echten GPU der Sitzung: ΔE min unter Deuteranopie; kosten_ms ungemessen beim Namen; sek 15 → 30.
+  - eingabe#2 → nicht gebaut — Täter stamm/koerper-bewegung.js _eingabeTakt (die Pad-Kante trägt keine Uhr der Eingabe).
+  - bytes#2 → bleibt Leser fehlt (Apparat): das Spiel führt die Bytes, der Mitschnitt g6.js netzMitschnitt öffnet keine Studio-Seite im
+    Kalt-Boot — offen beim Namen, nicht geschnitten.
+- planet.kopplung (baea652):
+  - wetter-welt#4 → war gemessen (frei 100 % gegen ≤ 30 %), die Tafel las „kein Leser“ im Täter → gemessen ROT, Täter
+    stamm/siedlung-bewohner.js:2331 drinnenSoll.
+- Bilanz der 15: 2 Leser geschnitten · 10 Befund (6 nicht gebaut, 4 Umfang nicht erzeugbar mit Zahl, dazu 2 ohne Zahl) · 1 Klasse
+  berichtigt · 2 offen (eigengesetz#1, bytes#2).
+- Kopf 9: fährt wie gelistet als 6f0ce496; nebenbei auf main 92425427 gehoben (lokal e5bb356, nicht geschoben): format 0 · lint 0 ·
+  check:statik GANZ 0 (592 s) · diag-planet --anker 0 · Wachstum --grund: Prüf +3636 / Spiel +1176 Atome · erlaubt 25176.
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
+
 ## 30.11. 06:40 klee-stickstoff — die unterste ungebuchte Sprosse: leben.oeko.stoffe#3 (über luecken.cjs-Regel: heute 2 → Front #3)
 
 - Leiter leben.oeko.stoffe trägt heute 2 (Karte pm 8bbb5365) — die Front ist #3 „Kohlenstoff eines Bioms“, Richter „C-Vorrat je ha im
