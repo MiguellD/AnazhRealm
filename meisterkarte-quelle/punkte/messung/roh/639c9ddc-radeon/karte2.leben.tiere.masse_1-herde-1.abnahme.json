@@ -1,0 +1,305 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.476",
+  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 1,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0.1528,
+   "taeter": {
+    "Laub fscatter:eiche:L1": 0.1528
+   },
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Herde",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 45.86,
+  "gestalt": [
+   "tier:wesen 0",
+   "tier:wesen 1",
+   "tier:wesen 2",
+   "tier:wesen 3",
+   "tier:wesen 4",
+   "tier:wesen 5",
+   "tier:wesen 6",
+   "tier:wesen 7",
+   "tier:wesen 8",
+   "tier:wesen 9",
+   "tier:wesen 10"
+  ],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   -622.16,
+   41.406,
+   -774.34
+  ],
+  "blick": [
+   0.73551,
+   0.34722,
+   -0.58178
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 82.4,
+  "sigma": 48.8,
+  "schwarz": 0.0012,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 14,
+  "gewaehlt": 10,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     -615.11,
+     60.46,
+     -834.75
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Rinde baum_eiche in 3.22 m"
+    ],
+    "ms": 439
+   },
+   {
+    "k": 3,
+    "kamera": [
+     -594.671,
+     66.049,
+     -843.571
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von an Punkt 4 Laub grown_busch_hazel_v1 in 10.86 m"
+    ],
+    "ms": 244
+   },
+   {
+    "k": 5,
+    "kamera": [
+     -583.445,
+     65.486,
+     -843.736
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Rinde baum_tanne in 6.99 m"
+    ],
+    "ms": 216
+   },
+   {
+    "k": 1,
+    "kamera": [
+     -605.471,
+     63.036,
+     -840.506
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Natur baum_totholz in 32.24 m"
+    ],
+    "ms": 203
+   },
+   {
+    "k": 7,
+    "kamera": [
+     -572.559,
+     62.476,
+     -840.991
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 3.51 m"
+    ],
+    "ms": 202
+   },
+   {
+    "k": 9,
+    "kamera": [
+     -554.7,
+     60.373,
+     -827.7
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 4.22 m"
+    ],
+    "ms": 227
+   },
+   {
+    "k": 11,
+    "kamera": [
+     -545.714,
+     59.916,
+     -796.035
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 12.08 m"
+    ],
+    "ms": 188
+   },
+   {
+    "k": 2,
+    "kamera": [
+     -622.931,
+     56.409,
+     -826.695
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Natur baum_tanne in 31.8 m"
+    ],
+    "ms": 210
+   },
+   {
+    "k": 13,
+    "kamera": [
+     -561.75,
+     52.672,
+     -767.29
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von Gelände in 10.58 m"
+    ],
+    "ms": 205
+   },
+   {
+    "k": 4,
+    "kamera": [
+     -628.401,
+     50.674,
+     -816.891
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von an Punkt 1 Boden-Schicht in 12.91 m"
+    ],
+    "ms": 154
+   },
+   {
+    "k": 6,
+    "kamera": [
+     -631.146,
+     46.241,
+     -806.005
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von an Punkt 8 Gelände in 39.97 m"
+    ],
+    "ms": 203
+   },
+   {
+    "k": 12,
+    "kamera": [
+     -593.415,
+     45.851,
+     -758.304
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von an Punkt 2 Gelände in 39.56 m"
+    ],
+    "ms": 345
+   },
+   {
+    "k": 8,
+    "kamera": [
+     -630.981,
+     43.167,
+     -794.779
+    ],
+    "rot": [
+     "Ziel Herde verdeckt von an Punkt 1 Gelände in 40.69 m"
+    ],
+    "ms": 143
+   },
+   {
+    "k": 10,
+    "kamera": [
+     -622.16,
+     41.406,
+     -774.34
+    ],
+    "rot": [],
+    "ms": 5675
+   }
+  ],
+  "ms": 8656
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 45.86 m · Luma 82.4 σ 48.8 schwarz 0.1 % weiß 0.0 % · Stand 18.546.476 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 14 Posen",
+ "rot": [],
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^tier",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
+  },
+  "misch": 0,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 1833,
+   "wechsel": 1088005
+  },
+  "rinde": null,
+  "toene": [
+   "tier-satz=255/80/80",
+   "tier:bestaeuber=80/255/80",
+   "tier:wesen=80/120/255"
+  ],
+  "klassen": {
+   "tier-satz": {
+    "objekte": 4,
+    "pixel": 221
+   },
+   "tier:bestaeuber": {
+    "objekte": 1,
+    "pixel": 15
+   },
+   "tier:wesen": {
+    "objekte": 121,
+    "pixel": 152
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.leben.tiere.masse_1-herde-1.maske.png"
+ }
+}

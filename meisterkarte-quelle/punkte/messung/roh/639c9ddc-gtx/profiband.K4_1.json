@@ -1,15 +1,15 @@
 {
  "art": "glaette",
- "sekunden": 55.1,
+ "sekunden": 54.4,
  "uhrS": 98,
  "schritte": [
   [
    "anfang",
-   41.9
+   41
   ],
   [
    "k4-geh",
-   4.6
+   4.9
   ],
   [
    "k4-fahrt",
@@ -20,25 +20,25 @@
  "fehler": {},
  "strom": {
   "bloecke": 65,
-  "bilder": 237,
+  "bilder": 198,
   "seiten": 1,
   "fehler": 0,
   "verloren": 0
  },
  "glaette": {
   "k4-geh": {
-   "n": 80,
-   "frame": 66.59,
-   "p99": 83.31,
-   "max": 83.31,
-   "ueber33": 15,
-   "ueber100": 0,
-   "takt": 57.2,
-   "vram": 144.5,
-   "gpu": 7.11,
+   "n": 82,
+   "frame": 50.05,
+   "p99": 116.76,
+   "max": 116.76,
+   "ueber33": 18,
+   "ueber100": 1,
+   "takt": 50.5,
+   "vram": 144.1,
+   "gpu": 9.4,
    "gpuN": 10,
-   "befehle": 122,
-   "dreiecke": 289217,
+   "befehle": 120,
+   "dreiecke": 284405,
    "voll": 0,
    "halt": false,
    "last": 0,
@@ -60,27 +60,26 @@
    }
   },
   "k4-fahrt": {
-   "n": 45,
-   "frame": 99.98,
-   "p99": 108.32,
-   "max": 108.32,
-   "ueber33": 39,
-   "ueber100": 2,
-   "takt": 87.12,
-   "vram": 148,
-   "gpu": 8.12,
-   "gpuN": 10,
-   "befehle": 199,
-   "dreiecke": 624301,
+   "n": 4,
+   "frame": 66.65,
+   "p99": 66.65,
+   "max": 66.65,
+   "ueber33": 2,
+   "ueber100": 0,
+   "takt": 56.23,
+   "vram": 147.9,
+   "gpu": 7.8,
+   "gpuN": 1,
+   "befehle": 142,
+   "dreiecke": 549471,
    "voll": 0,
    "halt": false,
    "last": 0,
    "sicht": [
-    1,
     2
    ],
-   "sichtWechsel": 2,
-   "sattel": "101",
+   "sichtWechsel": 0,
+   "sattel": "1",
    "wetter": [
     "sunny"
    ],
@@ -90,7 +89,7 @@
    "befunde": [],
    "tasten": {
     "wagen": "werkbank-fahrt",
-    "aus": null,
+    "aus": "werkbank-fahrt",
     "ein": "werkbank-fahrt"
    }
   }
