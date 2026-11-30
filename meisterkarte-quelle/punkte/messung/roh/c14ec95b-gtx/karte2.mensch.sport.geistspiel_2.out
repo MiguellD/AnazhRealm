@@ -1,0 +1,9 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 10.1 s · am Messort stadt-voll (ego) nach 10.1 s, 271 Takte, Anlauf stand
+@@ 10.1 s · Geist-Spiele: 1489 Bewohner · im Akt treff 0 · Sport-Akte 449
+@@ 23.2 s · Spiel an stadt-voll um 18.56 Uhr (Tag 0): 45 Gäste des Treffs, Feld {"L":25,"B":10} · 40 Tage: 20 Läufe (80 Läufer, ρ 0.7963) · 98 Gänge (der Stärkere 0.7653) · 100 Partien (5557 Züge, 0 regelwidrig) · jetzt 9 Zuschauer, 9 mit Blick am Geschehen
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
