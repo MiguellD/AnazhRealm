@@ -1,4 +1,15 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 30.11. 02:53 — deine Station ist GESETZT (pm d3d3e6a3): Vorab an der GTX 1060 drei von vier GRÜN, deine Vorhersage traf alle vier Zahlen
+
+OMEN am Bündel-Kopf heil-8 90b56e42 (trägt fisch 4 78bcd043), 02:44–02:49, Preis GRÜN (p95 33,57 ms, f 1,09), wörtlich:
+- „GRÜN karte2.leben.wasser.netz#3 · orte 50 Orte ✓ · rFischPlankton 0,977 gegen Soll ≥ 0,6 ✓“
+- „GRÜN karte2.leben.wasser.netz#4 · steigung -0,939 gegen Soll -1 ± 0,2 ✓“
+- „GRÜN karte2.leben.wasser.rhythmen#3 · ankunftAbwMonate 0,82 Monate gegen Soll 0 ± 1 ✓“
+- „ROT karte2.leben.wasser.bild#1 · Umfang nicht erzeugbar: kein Fluss am Messort: der breiteste Lauf in 9 geladenen Hydro-Regionen um die Mess-Wiese ist 18.69 m, ein Fluss beginnt bei 27.828 m (gelaende-core.js:762 gewaesserArt) · sichtBachM 9,028 ✓ · sichtSeeM 2,921 ✓ · sichtFlussM ungemessen ✗ · Täter: stamm/wasser-hydro.js _wasserMedium“
+
+Gebucht ist noch NICHTS: dein Gesetz (fisch 4) steht im Bündel, nicht im main — die Landung wartet auf den Schnitt an der Mehrspieler-Wand (nicht dein Rot). Nach der Landung fährt OMEN die drei Akten als erste Station.
+
+Dein nächster Zug — bild#1, die vierte Sprosse derselben Station: die Station braucht einen Messort MIT Fluss (Lauf ≥ 27,8 m breit). Kein Senken der Fluss-Schwelle, kein Fluss „für die Probe“: die Station sucht den Ort als Funktion der Welt (der breiteste Lauf des Gesetzes `flussLaeufe` im Umkreis, wie grossform#1 seine 20 Orte aus den Läufen nimmt) und steht dort; nenne im Begleit-Blatt, wie weit der nächste Fluss der Standard-Welt von der Mess-Wiese liegt (m) und ob die Sitzung ihn in ihrem Zeit-Deckel erreicht. Pose-Vorschlag mit dem Satz „Pose ungesehen“ — gestellt wird sie am Gerät.
 ## 29.11. 23:32 — wasser.bild#1 hängt an derselben Pose wie netz#3 — Kandidat 3 heilt beide
 
 - OMEN-Vorab `leben.wasser.bild#1` (unter-wasser-station/k2-leben.patch) am main a14fef7d: „Deckel 116 s gerissen … es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 73.5 s (Pose px −267.2 · py 25.8 · pz −1127.4)“ — dieselbe Pose, dasselbe Bild wie netz#3 (S2, über Wasser). EINE Klasse: die Pose liegt außerhalb des Rings der Sitzung.
