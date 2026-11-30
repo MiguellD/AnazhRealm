@@ -3955,6 +3955,38 @@ L.perspektive("wasser", (() => {
         "scripts/lib/welt-orte.cjs",
         "scripts/werkbank.cjs",
     ];
+    // DER BLICK AUF DEN TRUPP (Brief 22:21: „das Auge-Bild braucht einen Blick, der den Schwarm zeigt“): die Fische eines Stands
+    // schwimmen als Trupp im Rahmen seiner Strömung (kreatur-fauna.js `_fischTakt`, FISCH_GESETZ.truppM längs × quer); der Stand der
+    // ersten Zelle um den Bach trägt oft EINEN Fisch, und das Auge 4 m östlich von ihm blickte nach Westen — der Trupp schwamm
+    // stromab in seinem Rücken (Null-Renderer an main a14fef7d: 1 von 21 Fischen im Kegel des Auges, fov 75°). Der Stand mit den
+    // meisten Gliedern (S.n) in 11 × 11 Zellen um den Bach, das Auge 6 m stromauf (−u) und 4 m über seinem Spiegel, hinab auf den
+    // Stand: 20 von 21 Fischen im Kegel, freie Sicht, alle 7–19 cm unter dem Spiegel, 6,1 / 16 / 44,6 m fern. EINE Quelle für die
+    // Auge-Sprossen der Lebensräume (S3/S4) und des Bilds (S2/S6/S7), in die Seite gelegt wie WASSER_INSTALL —
+    // es reist im `u` der Sprossen LR S3 und BI S2 (die Art trägt je Leiter nur sek · auge · U · mess, k2-planet.js `perspektive`)
+    const TRUPP_INSTALL =
+        "window.__truppStand = " +
+        String(async (r, x, z) => {
+            const F = r.constructor._fischGesetz().F;
+            await __weltDa(() => !r._ensureHydroTilesAround(x, z, 64));
+            if (!r._fischKarte) r._fischTakt(0);
+            const ix0 = Math.floor(x / F.zelleM);
+            const iz0 = Math.floor(z / F.zelleM);
+            let S = null;
+            for (let i = -5; i <= 5; i++)
+                for (let j = -5; j <= 5; j++) {
+                    const t = r._fischZelle({ saat: r._fischKarte.saat }, { ix: ix0 + i, iz: iz0 + j }).stand;
+                    if (t && (!S || t.n > S.n)) S = t;
+                }
+            return S;
+        }) +
+        ";\nwindow.__truppBlick = " +
+        String((r, S) => {
+            if (!S) return null;
+            const R3 = (v) => Math.round(v * 1000) / 1000;
+            const sp = r._koerperWasser(S.x, S.z, r._voxelSurfaceY(S.x, S.z));
+            return { px: R3(S.x - S.u.x * 6), py: R3(sp + 4), pz: R3(S.z - S.u.z * 6), lx: R3(S.x), ly: R3(S.y), lz: R3(S.z) };
+        }) +
+        ";\nreturn true;";
     // DAS SOLL EINES RICHTERS OHNE ZAHL: das Wort steht wörtlich im Richter; die Zahl steht wörtlich in Tiefe, Umfang oder Preis der
     // Sprosse (quelleFeld + quelleWort) oder trägt eine benannte Erd-Referenz (refQuelle) — nie eine erfundene Schwelle ohne Namen
     // DER ZEUGE DER WELT: N Antworten der Welt (Orte, Fische, Saaten …) mit Streuung, und wo verlangt die Änderung vor → nach
@@ -3968,7 +4000,12 @@ L.perspektive("wasser", (() => {
     const gut = (werte, n, extra) => ({ werte, zeuge: Object.assign({ antworten: n, streuung: 1.7 }, extra || {}) });
     const flach = (werte) => ({ werte, zeuge: { antworten: 0, streuung: 0 } });
     return {
-        leitern: {
+        // DIE ZAHL VOR DEM BILD: die Probe fährt die Leitern in der Reihenfolge ihrer Schlüssel (`for (const id of Object.keys(LEITERN))`),
+        // und ein Bild-Ruf, der nicht zurückkehrt, reißt den Deckel der GANZEN Probe — am OMEN (GTX 1060, main da8e1e70) hing
+        // /bild auge-wasser-lr-s3 61,8 s, „die Leiter leben.wasser.netz ist im Lauf nicht gemessen (die Probe endete vor ihr)“.
+        // Netz und Rhythmen rufen kein Auge: ihre Schlüssel stehen vorn (Object.assign behält die Stelle eines gesetzten Schlüssels),
+        // Lebensräume und Bild (die Auge-Sprossen) messen danach.
+        leitern: Object.assign({ [NE]: null, [RH]: null }, {
             // ═══ LEBENSRÄUME: welche der 15 Wasser-Lebensräume die Welt trägt, mit welcher Fauna ═══
             [LR]: {
                 sek: 35,
@@ -3978,6 +4015,7 @@ L.perspektive("wasser", (() => {
                 mess: async function (H, U, M) {
                     const seite = (fn, a) => H.seite("return await (" + fn.toString() + ")(r, T, " + JSON.stringify(a || {}) + ");");
                     await H.seite(require(require("path").resolve("scripts/lib/wasser-linse.cjs")).WASSER_INSTALL + "\nreturn true;");
+                    await H.seite(U[3].trupp);
                     const inventar = async (r, T, a) => {
                         const s = r.state;
                         const A = r.constructor;
@@ -4010,8 +4048,7 @@ L.perspektive("wasser", (() => {
                         if (O.see) hab.see = await fenster(O.see.mitte[0], O.see.mitte[1], 5);
                         if (O.meer) hab.meer = await fenster(O.meer[0], O.meer[1], 5);
                         const artFelder = [...felder].filter((k) => !["x", "y", "z", "u", "n"].includes(k));
-                        const WG = A.Gesetz("terrain:WASSER_GESETZ", null);
-                        const koerper = WG ? Object.keys(WG.koerper) : [];
+                        const koerper = Object.keys(__gelaendeCore.GEWAESSER_OPTIK.arten);
                         let landImWasser = 0;
                         let tiere = 0;
                         const FB = s.faunaBestand;
@@ -4021,6 +4058,10 @@ L.perspektive("wasser", (() => {
                                 if (r._nassAt(t.x, t.z)) landImWasser++;
                             }
                         for (const c of s.creatures || []) if (r._nassAt(c.position.x, c.position.z)) landImWasser++;
+                        // DAS UFER STEHT, EHE ES GEZÄHLT WIRD: die Nah-Streu einer Kachel ist null, solange ihre Chunks keine Boden-Karte
+                        // tragen (stamm/vegetation-wiese.js `_nahStreuKachel`) — der Spieler stand am Spawn, 1,16 km vom Bach, und keine der
+                        // Ufer-Kacheln war gebaut (gebaut 0 von 12). Der EINE Weg der Wasser-Linse an den Ort (`__wasserStrom`).
+                        if (O.bach) await window.__wasserStrom([O.bach.x, O.bach.z], 3);
                         const arten = r._nahStreuArten();
                         const uferArt = new Set(arten.map((x, i) => (x.zeile && x.zeile.ufer ? i : -1)).filter((i) => i >= 0));
                         const KA = A.NAH_STREU.kachel;
@@ -4083,7 +4124,12 @@ L.perspektive("wasser", (() => {
                             const sp = r._koerperWasser(O.bach.x, O.bach.z, bb);
                             pose = { px: R2(O.bach.x + 2), py: R2((bb + sp) / 2), pz: R2(O.bach.z), lx: R2(O.bach.x), ly: R2((bb + sp) / 2), lz: R2(O.bach.z) };
                         }
-                        const meerPose = O.meer ? { px: O.meer[0], py: R2(wl - 0.5), pz: O.meer[1], lx: O.meer[0] + 6, ly: R2(wl - 1), lz: O.meer[1] } : null;
+                        // DAS AUGE DER MEER-SPROSSEN (S3/S4) steht im Ring der Sitzung: das Meer liegt 8,9 km (Lagune) bis 11,8 km (tiefster Grund)
+                        // von der Wiese — kein Ring einer Sitzung dort reicht hin, und jede Pose am Meer zog den Spieler im Deckel dorthin (OMEN
+                        // 22:21: die Ankunft fraß den Deckel 116 s, danach stand /bild). Unter dem Spiegel des Meers sah das Auge nur die
+                        // Boden-Schicht (σ 0,3). Das Auge blickt darum von OBEN auf das Wasser der Sitzung mit Fisch: auf den Trupp am Bach
+                        // (`__truppBlick`, TRUPP_INSTALL). Das Meer selbst steht offen im `nicht` der Sprosse (Umfang nicht erzeugbar).
+                        const meerPose = O.bach ? window.__truppBlick(r, await window.__truppStand(r, O.bach.x, O.bach.z)) : null;
                         await r._fadenQuelle();
                         const P = [];
                         for (let i = 0; i < a.saaten; i++)
@@ -4176,20 +4222,20 @@ L.perspektive("wasser", (() => {
                             K.soll(LR, 2, "Ufer-Stichprobe ≥ 90 %", { key: "uferProzent", einheit: "%" }),
                         ],
                         auge: { pose: "unter Wasser im Bach der Mess-Wiese (__wasserOrte bach), 2 m vor der Mitte, halbe Säule", vorbild: "eingefrorener Klassifikator der Lebensräume (R11) gegen Unterwasser-Fotos von Bach, See und Küstenflachwasser" },
-                        taeter: "tetrapoda-core.js FISCH_GESETZ / fischStand (EIN Leib, keine Art je Lebensraum)",
+                        taeter: "gelaende-core.js:9393 flussAm (die Kronen-Blende endet, wo das Ufer den Spiegel erreicht — das Schilf-Band reicht bis 0,9 m darüber, die Bank des Bachs trägt kein Schilf)",
                         nicht: "See und Küste tragen dieselbe Bachforelle — keine eigene Fauna",
-                        leser: "stamm/kreatur-fauna.js:562 _fischZelle — der Stand trägt keine Art je Lebensraum (See, Küste)",
+                        leser: "stamm/vegetation-wiese.js:1547 _nahStreuBodenGewicht — das Ufer-Band des Schilfs über See und Fluss × Kronen-Blende",
                         gruen: gut({ klassifikatorProzent: 86, uferProzent: 93, habitateMitEigenerFauna: 3 }, 40),
                         attrappen: [{ name: "Ufer 93 % ohne einen Punkt am Ufer", roh: flach({ klassifikatorProzent: 86, uferProzent: 93 }) }],
                     },
                     3: {
-                        u: { mass: "kueste", saaten: 50, fehlt: "kein Kelpwald, kein Seegras, keine Mangrove, keine Gezeitenzone" },
+                        u: { mass: "kueste", saaten: 50, fehlt: "kein Kelpwald, kein Seegras, keine Mangrove, keine Gezeitenzone", trupp: TRUPP_INSTALL },
                         soll: [
                             K.soll(LR, 3, "50 Saaten", { key: "saaten", rel: "≥", einheit: "Saaten" }),
                             K.soll(LR, 3, "Lage gegen Meeresklima ≥ 90 %", { key: "lageProzent", einheit: "%" }),
                             K.soll(LR, 3, "Tauchbild gegen Unterwasserfoto ≥ 0,7", { key: "tauchbild" }),
                         ],
-                        auge: { pose: "unter Wasser am Meer nächst der Mess-Wiese (__wasserOrte meer), 0,5 m unter dem Spiegel", vorbild: "Unterwasserfoto von Kelpwald, Seegraswiese, Mangrove (Ähnlichkeit ≥ 0,7)" },
+                        auge: { pose: "von oben auf den Bach am Ort der Sitzung (das Meer liegt 8,9 km fern, außerhalb jedes Rings der Wiese), 3 m über dem Spiegel", vorbild: "Unterwasserfoto von Kelpwald, Seegraswiese, Mangrove (Ähnlichkeit ≥ 0,7)" },
                         taeter: "phyto-core.js (keine Meeres-Art) · stamm/wasser-hydro.js (kein Tidenhub)",
                         nicht: "kein Kelp, Seegras, Mangrove, keine Gezeiten",
                         leser: "stamm/wasser-hydro.js:605 _wasserArtAt — nur bach/see/fluss, kein Meeres-Lebensraum; kein Leser der Gezeit",
@@ -4203,7 +4249,7 @@ L.perspektive("wasser", (() => {
                             K.soll(LR, 4, "Fehlplatzierung < 5 % der Riff-Fläche", { key: "fehlplatzierungProzent", einheit: "%" }),
                             K.soll(LR, 4, "Klassifikator erkennt das Riff ≥ 80 %", { key: "klassifikatorRiffProzent", einheit: "%" }),
                         ],
-                        auge: { pose: "unter Wasser am Meer nächst der Mess-Wiese, Blick über den Grund", vorbild: "eingefrorener Klassifikator (R11) gegen Riff-Fotos (warm, klar, flach)" },
+                        auge: { pose: "von oben auf den Bach am Ort der Sitzung (kein Riff, das Meer außerhalb jedes Rings der Wiese)", vorbild: "eingefrorener Klassifikator (R11) gegen Riff-Fotos (warm, klar, flach)" },
                         taeter: "phyto-core.js / tetrapoda-core.js (kein Riff-Gesetz)",
                         nicht: "kein Riff in der Welt",
                         leser: "voxel-worker.js:1193 planetOrtAuftrag — die Antwort trägt kein Riff- oder Lebensraum-Feld (delta: klima/meer/wetter/wuchs/wildnis)",
@@ -4263,12 +4309,12 @@ L.perspektive("wasser", (() => {
                 mess: async function (H, U, M) {
                     const seite = (fn, a) => H.seite("return await (" + fn.toString() + ")(r, T, " + JSON.stringify(a || {}) + ");");
                     await H.seite(require(require("path").resolve("scripts/lib/wasser-linse.cjs")).WASSER_INSTALL + "\nreturn true;");
+                    await H.seite(U[2].trupp);
                     const bild = async (r, T, a) => {
                         const s = r.state;
                         const A = r.constructor;
                         const R3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
                         const O = await window.__wasserOrte({});
-                        const WG = A.Gesetz("terrain:WASSER_GESETZ", null);
                         const wl = Number.isFinite(s.waterLevel) ? s.waterLevel : 0;
                         const cam = s.camera;
                         const camAlt = cam.position.clone();
@@ -4343,22 +4389,17 @@ L.perspektive("wasser", (() => {
                         const namen = Object.keys(s.hydroSurfaceUniforms || {}).concat(Object.keys(luft.U));
                         aus.uniforms = namen.length;
                         aus.lichtTraeger = namen.filter((k) => /kaustik|caustic|finger|godray|strahl/i.test(k));
-                        aus.koerper = WG ? Object.keys(WG.koerper).map((k) => [k].concat(A._wasserKoerper({ wK: WG.koerper[k].kd, koerperStreu: WG.koerperStreu }, r._wasserOptik().n).map(R3))) : [];
+                        aus.koerper = Object.keys(__gelaendeCore.GEWAESSER_OPTIK.arten).map((k) => [k].concat(r._wasserKoerperArt(k).map(R3)));
                         aus.amOrt = [O.bach && r._wasserArtAt(O.bach.x, O.bach.z), O.see && r._wasserArtAt(O.see.mitte[0], O.see.mitte[1]), O.meer && r._wasserArtAt(O.meer[0], O.meer[1])];
                         const P = s.fischPool;
                         const g = P && P.mesh.geometry;
                         aus.fischLeib = { dreiecke: g ? (g.index ? g.index.count / 3 : g.attributes.position.count / 3) : null, groesse: A._fischGesetz().F.leib.groesse };
-                        if (!r._fischKarte) r._fischTakt(0);
-                        const F = A._fischGesetz().F;
-                        let stand = null;
-                        if (O.bach) {
-                            await __weltDa(() => !r._ensureHydroTilesAround(O.bach.x, O.bach.z, 64));
-                            const ix0 = Math.floor(O.bach.x / F.zelleM);
-                            const iz0 = Math.floor(O.bach.z / F.zelleM);
-                            for (let i = -5; i <= 5 && !stand; i++) for (let j = -5; j <= 5 && !stand; j++) stand = r._fischZelle({ saat: r._fischKarte.saat }, { ix: ix0 + i, iz: iz0 + j }).stand;
-                        }
+                        // der Stand des Fischs ist der Trupp mit den meisten Gliedern um den Bach (`__truppStand`, TRUPP_INSTALL)
+                        const stand = O.bach ? await window.__truppStand(r, O.bach.x, O.bach.z) : null;
                         aus.pose = stand ? { px: R3(stand.x + stand.u.x), py: R3(stand.y), pz: R3(stand.z + stand.u.z), lx: R3(stand.x), ly: R3(stand.y), lz: R3(stand.z) } : null;
-                        aus.meerPose = O.meer ? { px: O.meer[0], py: R3(wl - 0.5), pz: O.meer[1], lx: O.meer[0] + 6, ly: R3(wl - 1), lz: O.meer[1] } : null;
+                        // wie im Lebensraum-Teil: das Auge der Meer-Sprossen (S6/S7) im Ring der Sitzung — von oben auf den Trupp (`__truppBlick`;
+                        // das Meer liegt 8,9–11,8 km von der Wiese, kein Ring reicht hin)
+                        aus.meerPose = window.__truppBlick(r, stand);
                         return aus;
                     };
                     const B = await seite(bild, { tiefen: [1, 5, 10, 15, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000] });
@@ -4404,14 +4445,14 @@ L.perspektive("wasser", (() => {
                             roh = {
                                 werte: { koerperTypen: B.koerper.length, typenAmOrt: typen },
                                 zeuge: { antworten: B.koerper.length, streuung: new Set(B.koerper.map((k) => k.slice(1).join())).size > 1 ? 1 : 0 },
-                                nicht: B.koerper.length + " feste Wasser-Körper (" + B.koerper.map((k) => k[0]).join("/") + ") statt 14 Jerlov-Typen; das Meer liest den Körper „" + B.amOrt[2] + "“ — keine Farbe aus Plankton und Schwebstoff am Ort",
+                                nicht: B.koerper.length + " Wasser-Körper aus dem Gesetz der Gewässer (" + B.koerper.map((k) => k[0]).join("/") + ", gelaende-core gewaesserOptik) statt 14 Jerlov-Typen; das Meer liest den Körper „" + B.amOrt[2] + "“ — Schwebstoff je Typ und Abfluss, kein Plankton (Chlorophyll) am Ort",
                             };
                         } else if (u.mass === "tiefe") {
                             const t10 = tiefe.find((e) => e.d === 10);
                             roh = {
                                 werte: { fehlerJe100mProzent: je100.length ? Math.max(...je100.map(fehler)) : undefined, fehler10mProzent: t10 ? fehler(t10) : undefined, tiefeMaxM: B.tiefeM, stufen100m: je100.length },
                                 zeuge: { antworten: je100.length, streuung: new Set(tiefe.map((e) => e.farbe.join())).size > 1 ? 1 : 0 },
-                                nicht: "die Welt trägt am Meer höchstens " + B.tiefeM + " m Wasser — kein Abstieg 0 → 1 000 m, keine Biolumineszenz" + (t10 ? "; bei 10 m trägt das Auge " + t10.farbe.join("/") + " (Grün vor Blau, das Meer liest den See-Körper)" : ""),
+                                nicht: "die Welt trägt am Meer höchstens " + B.tiefeM + " m Wasser — kein Abstieg 0 → 1 000 m, keine Biolumineszenz" + (t10 ? "; bei 10 m trägt das Auge " + t10.farbe.join("/") : ""),
                             };
                         } else {
                             roh = {
@@ -4440,7 +4481,7 @@ L.perspektive("wasser", (() => {
                             if (!(z.streuung > 0)) return "alle Gewässer tragen dieselbe Sicht (ein Körper für alle)";
                             return null;
                         },
-                        taeter: "stamm/bild-himmel.js _applyDayNightToScene (WASSER_GESETZ.koerper je Art)",
+                        taeter: "stamm/wasser-hydro.js _wasserMedium (gelaende-core gewaesserOptik je Gewässer-Typ)",
                         nicht: "kein Fluss am Messort",
                         unklar: "der Richter nennt kein Band — die Station setzt Bach 5–20 m, See 2–16 m, Fluss 1–1,5 m aus Davies-Colley & Smith 2001 und Carlson 1977",
                         gruen: gut({ sichtBachM: 12, sichtSeeM: 8, sichtFlussM: 1.2 }, 4, { oben: false }),
@@ -4450,7 +4491,7 @@ L.perspektive("wasser", (() => {
                         ],
                     },
                     2: {
-                        u: { mass: "leib" },
+                        u: { mass: "leib", trupp: TRUPP_INSTALL },
                         soll: [K.soll(BI, 2, "Bildpaar 1 m vor dem Fisch", { key: "poseAbstandM", rel: "≤", zahl: 1, einheit: "m" }), K.soll(BI, 2, "Blindtest erkennt die Art ≥ 80 %", { key: "blindProzent", einheit: "%" })],
                         auge: { pose: "1 m stromab vor dem Stand der Forelle im Bach der Mess-Wiese, auf Höhe des Fischs", vorbild: "Foto einer Bachforelle 1 m vor der Kamera (Blindtest erkennt die Art ≥ 80 %)" },
                         taeter: "stamm/kreatur-fauna.js _kleintierZeichnen (OctahedronGeometry, eine Art)",
@@ -4498,7 +4539,7 @@ L.perspektive("wasser", (() => {
                     6: {
                         u: { mass: "nahbild", fehlt: "kein Riff, kein Kelpwald, kein Meeresschnee" },
                         soll: [K.soll(BI, 6, "Panel unterscheidet Spiel und Foto in ≤ 60 %", { key: "panelProzent", einheit: "%" })],
-                        auge: { pose: "unter Wasser am Meer nächst der Mess-Wiese (Riff und Kelp gibt es nicht)", vorbild: "Fotos von Riff und Kelpwald im Nahbild (Panel ≤ 60 %)" },
+                        auge: { pose: "von oben auf den Fisch des Bachs am Ort der Sitzung (Riff und Kelp gibt es nicht, das Meer außerhalb jedes Rings)", vorbild: "Fotos von Riff und Kelpwald im Nahbild (Panel ≤ 60 %)" },
                         taeter: "phyto-core.js (kein Riff, kein Kelp)",
                         nicht: "kein Riff, kein Kelp",
                         leser: "foundry-core.js:4985 — schilf ist die einzige Art am Wasser im Buch der Gestalten; kein Kelp, kein Seegras, keine Koralle (Absenz-Grep über alle *-core.js)",
@@ -4512,7 +4553,7 @@ L.perspektive("wasser", (() => {
                             K.soll(BI, 7, "erdähnlich: Blindtest 100 Szenen ≤ 55 %", { key: "blindProzent", einheit: "%" }),
                             K.soll(BI, 7, "fremd: gegen offline spektrales Path-Tracing ΔE ≤ 5", { key: "deltaEFremd" }),
                         ],
-                        auge: { pose: "unter Wasser am Meer nächst der Mess-Wiese (eine Szene von 100)", vorbild: "Unterwasser-Fotos (100 Szenen, Blindtest ≤ 55 %) und offline spektrales Path-Tracing (fremd, ΔE ≤ 5)" },
+                        auge: { pose: "von oben auf den Fisch des Bachs am Ort der Sitzung (eine Szene von 100; das Meer außerhalb jedes Rings)", vorbild: "Unterwasser-Fotos (100 Szenen, Blindtest ≤ 55 %) und offline spektrales Path-Tracing (fremd, ΔE ≤ 5)" },
                         taeter: "foundry-core.js:152 WASSER_GESETZ (feste Körper, keine Chemie)",
                         nicht: "keine fremde Wasser-Optik",
                         leser: "stamm/wasser-hydro.js:853 _wasserOptik — die Brechzahl des Wassers fest, keine Chemie je Planet",
@@ -4529,6 +4570,12 @@ L.perspektive("wasser", (() => {
                 ungefahren: "der Pegel-Hub selbst (Sturm bis +5 cm, ~240 s Spielzeit) passt nicht in den Deckel — S1 liest den Hub aus der Lage der gezeichneten Fische in der Säule; die Flucht im Bild am Gerät",
                 mess: async function (H, U, M) {
                     const seite = (fn, a) => H.seite("return await (" + fn.toString() + ")(r, T, " + JSON.stringify(a || {}) + ");");
+                    // DER MESSORT DER PROBE (Brief 22:21: „die Pose 1 160 m vom Ort der Sitzung reißt S3“): die Wasser-Probe nannte keinen Ort,
+                    // die Sitzung ließ den Spieler, wo die Probe davor ihn ließ (am Spawn [0, 0]), und der Bach (−269/−1127) lag 1 159 m fern —
+                    // das erste Bild am Bach trug den Spieler im Deckel dorthin und zahlte den kalten Ring. Die Probe nennt jetzt die Wiese
+                    // (punkte.cjs `probeOrt` liest diesen Ruf, die Sitzung stellt VOR dem Deckel um, wie für die Pflanzen): der Bach liegt 82 m
+                    // vom Stand, im Ring; jede Leiter beginnt dort (`zurueck`). Die erste Leiter der Probe ist das Netz (die Zahl vor dem Bild).
+                    await H.ruf("/umstellen", { ort: "wiese", sicht: "ego" });
                     await H.seite(require(require("path").resolve("scripts/lib/wasser-linse.cjs")).WASSER_INSTALL + "\nreturn true;");
                     const netz = async (r, T, a) => {
                         const s = r.state;
@@ -4657,6 +4704,54 @@ L.perspektive("wasser", (() => {
                         const ant = await Promise.all([0, 1, 2, 3, 4].map((i) => r._planetAuftrag({ type: "planet-ort", samen: "leben-wasser-" + i, breite: ((i * 37) % 150) - 75, laenge: ((i * 53) % 360) - 180, zeitMa: 0 })));
                         aus.planetFelder = Object.keys((ant[0] && ant[0].delta) || {});
                         aus.planetAntworten = ant.length;
+                        // DAS NETZ AN 50 ORTEN (fisch-folgt-plankton): der Planet-Faden des Spiels am Ort (`planet-ort` → `plankton`: das
+                        // Chlorophyll der Säule im Jahresmittel und `fisch` — tetrapoda `fischNetz` über ihrer Primärproduktion, derselbe
+                        // Wert, den der Satz der Reise auf das Meer sagt) auf der Fibonacci-Kugel des Planeten der Welt, bis a.orte
+                        // Meeres-Punkte antworten (höchstens 4 × a.orte Fragen) — das Feld als Funktion, keine Reise je Ort
+                        const samen = r._planetSamen();
+                        const nMax = 4 * a.orte;
+                        aus.netzOrte = [];
+                        for (let i = 0; i < nMax && aus.netzOrte.length < a.orte; i++) {
+                            const b = (Math.asin(1 - (2 * (i + 0.5)) / nMax) * 180) / Math.PI;
+                            const l = ((((i * 137.50776405) % 360) + 540) % 360) - 180;
+                            const o = await r._planetAuftrag({ type: "planet-ort", samen, breite: R3(b), laenge: R3(l), zeitMa: 0 });
+                            if (!o.land && o.plankton && o.plankton.fisch) aus.netzOrte.push([R3(b), R3(l), o.plankton.chlMittel, o.plankton.fisch.schwarmG, o.plankton.fisch.raeuberG, o.plankton.ppGC]);
+                            // DAS GRÖSSENSPEKTRUM DES ORTS (netz#4): dieselbe Antwort trägt `spektrum` (tetrapoda `fischSpektrum`) —
+                            // die Klassen vom Phytoplankton bis zum Wal, die Steigung rechnet der Richter
+                            if (!o.land && o.plankton && o.plankton.spektrum) (aus.spektren ||= []).push(o.plankton.spektrum);
+                        }
+                        aus.netzFragen = Math.min(nMax, aus.netzOrte.length ? nMax : 0);
+                        // DER SCHWARM IN DER WELT: die Stände im stehenden Wasser (stamm `_fischZelle` → `_fischNetzAt`) — 9 × 9 Zellen, die
+                        // Fische je nasser Zelle — am tiefsten Meer binnen 3 km um den Meer-Ort (die Säule des Makro-Grunds unter dem Spiegel,
+                        // 150-m-Ringe zu 24 Strahlen: dort trägt die Produktion), in der Lagune am Meer-Ort selbst und am See der Mess-Wiese
+                        aus.schwarm = {};
+                        let tief = null;
+                        if (O.meer) {
+                            const wl = Number.isFinite(r.state.waterLevel) ? r.state.waterLevel : 0;
+                            for (let dd = 0; dd <= 3000; dd += 150)
+                                for (let k = 0; k < (dd ? 24 : 1); k++) {
+                                    const x = O.meer[0] + dd * Math.cos((k / 24) * 2 * Math.PI);
+                                    const z = O.meer[1] + dd * Math.sin((k / 24) * 2 * Math.PI);
+                                    const t = wl - r._terrainMacroSurfaceY(x, z, false);
+                                    if (!tief || t > tief[2]) tief = [x, z, t];
+                                }
+                            aus.schwarmTiefeM = R3(tief[2]);
+                        }
+                        for (const [nm, pt] of [["meer", tief], ["lagune", O.meer], ["see", O.see && O.see.mitte]]) {
+                            if (!pt) continue;
+                            await __weltDa(() => !r._ensureHydroTilesAround(pt[0], pt[1], 64));
+                            const ix0 = Math.floor(pt[0] / F.zelleM);
+                            const iz0 = Math.floor(pt[1] / F.zelleM);
+                            let n = 0;
+                            let nass = 0;
+                            for (let i = -4; i <= 4; i++)
+                                for (let j = -4; j <= 4; j++) {
+                                    if (r._nassAt((ix0 + i + 0.5) * F.zelleM, (iz0 + j + 0.5) * F.zelleM)) nass++;
+                                    const c = r._fischZelle(fk, { ix: ix0 + i, iz: iz0 + j });
+                                    if (c.stand && c.stand.schwarm) n += c.stand.n;
+                                }
+                            aus.schwarm[nm] = nass ? R3(n / nass) : null;
+                        }
                         return aus;
                     };
                     const N = await seite(netz, { orte: 50 });
@@ -4687,6 +4782,31 @@ L.perspektive("wasser", (() => {
                     const tb = (N.trueb || []).map((x) => x[1]).filter((x) => x !== null);
                     const tMit = tb.length ? tb.reduce((q, x) => q + x, 0) / tb.length : 0;
                     const truebHub = tb.length && tMit > 0 ? Math.round(((Math.max(...tb) - Math.min(...tb)) / tMit) * 1000) / 1000 : undefined;
+                    // DIE KORRELATION (Pearson) über die Meeres-Orte, in log10 — Biomasse und Chlorophyll streuen über Größenordnungen
+                    // (Chassot et al. 2010, Ecol. Lett. 13:495: log Fang gegen log Primärproduktion je Meeres-Ökosystem)
+                    const no = (N.netzOrte || []).filter((x) => x[2] > 0 && x[3] > 0 && x[5] > 0);
+                    const pearson = (X, Y) => {
+                        const n = X.length;
+                        if (n < 3) return undefined;
+                        const mx = X.reduce((q, v) => q + v, 0) / n;
+                        const my = Y.reduce((q, v) => q + v, 0) / n;
+                        let sxy = 0;
+                        let sxx = 0;
+                        let syy = 0;
+                        for (let k = 0; k < n; k++) {
+                            sxy += (X[k] - mx) * (Y[k] - my);
+                            sxx += (X[k] - mx) * (X[k] - mx);
+                            syy += (Y[k] - my) * (Y[k] - my);
+                        }
+                        return sxx > 0 && syy > 0 ? Math.round((sxy / Math.sqrt(sxx * syy)) * 1000) / 1000 : undefined;
+                    };
+                    const lg = (v) => Math.log10(v);
+                    // das Plankton-Feld als seine Produktion (die Tiefe der Karte: „Fischdichte folgt der Primärproduktion“, Chassot 2010)
+                    // und daneben als sein Bestand (Chlorophyll im Jahresmittel, Friedland et al. 2012 PLoS ONE 7:e28945) — beide stehen
+                    const rNetz = pearson(no.map((x) => lg(x[5])), no.map((x) => lg(x[3])));
+                    const rChl = pearson(no.map((x) => lg(x[2])), no.map((x) => lg(x[3])));
+                    const rRaeuber = pearson(no.map((x) => lg(x[3])), no.map((x) => lg(x[4])));
+                    const fStreu = no.length ? Math.round((Math.max(...no.map((x) => lg(x[3]))) - Math.min(...no.map((x) => lg(x[3])))) * 1000) / 1000 : 0;
                     const d = N.dichte || [];
                     const dm = d.reduce((q, x) => q + x, 0) / Math.max(1, d.length);
                     const dStreu = Math.sqrt(d.reduce((q, x) => q + (x - dm) * (x - dm), 0) / Math.max(1, d.length));
@@ -4711,17 +4831,49 @@ L.perspektive("wasser", (() => {
                             };
                             if (!bluete) roh.nicht = "kein Plankton-Feld: das Meer der Welt trägt über das Jahr kein Chlorophyll (" + jm.length + " Phasen), die Trübe des Sees ist über vier Jahreszeiten " + (N.trueb || []).map((x) => x[0] + " " + x[1]).join(", ");
                         } else if (u.mass === "kette") {
-                            roh = {
-                                werte: { orte: d.length },
-                                zeuge: { antworten: d.length, streuung: Math.round(dStreu * 1000) / 1000 },
-                                nicht: "kein Plankton-Feld, gegen das die Fischdichte korrelierte — die Dichte an " + d.length + " Orten streut " + Math.round(dStreu * 1000) / 1000 + " Fische/Zelle aus dem Wurf der Zelle (FISCH_GESETZ.anteil), kein Räuber im Wasser",
-                            };
+                            // der Zeuge: die Meeres-Orte, die mit Plankton UND Fisch antworten, und die Streuung der Biomasse (Dekaden);
+                            // dazu der gezeichnete Schwarm im Meer und im See der Welt (Fische je nasser Zelle) und die Kette zum Räuber
+                            const sw = N.schwarm || {};
+                            roh = no.length
+                                ? {
+                                      werte: { orte: no.length, rFischPlankton: rNetz, rFischChlorophyll: rChl, rRaeuberSchwarm: rRaeuber, schwarmMeer: sw.meer, schwarmMeerTiefeM: N.schwarmTiefeM, schwarmLagune: sw.lagune, schwarmSee: sw.see, fragen: N.netzFragen },
+                                      zeuge: { antworten: no.length, streuung: fStreu },
+                                  }
+                                : {
+                                      werte: { orte: d.length },
+                                      zeuge: { antworten: d.length, streuung: Math.round(dStreu * 1000) / 1000 },
+                                      nicht: "kein Plankton-Feld, gegen das die Fischdichte korrelierte — die Dichte an " + d.length + " Orten streut " + Math.round(dStreu * 1000) / 1000 + " Fische/Zelle aus dem Wurf der Zelle (FISCH_GESETZ.anteil), kein Räuber im Wasser",
+                                  };
                         } else if (u.mass === "spektrum") {
-                            roh = {
-                                werte: { groessenklassen: N.groessen.length },
-                                zeuge: { antworten: N.groessen.length, streuung: 0 },
-                                nicht: "eine Größenklasse im Wasser (die Forelle " + N.groessen.join("/") + " m) — kein Plankton, kein Wal, keine Steigung",
-                            };
+                            // DAS NORMALISIERTE BIOMASSE-SPEKTRUM je Ort (Sheldon et al. 1972; Platt & Denman 1977): log10(Biomasse ÷ Breite
+                            // der Klasse) über log10 Masse, die Breite der Klasse m·(√ppmr − 1/√ppmr) — die Steigung der Regression je Ort,
+                            // geurteilt am Median über die Orte; der Zeuge die Orte mit Spektrum und die Spanne ihrer Steigungen
+                            const sp = (N.spektren || []).filter((x) => x && x.klassen && x.klassen.length >= 2 && x.ppmr > 1);
+                            const st = sp
+                                .map((x) => {
+                                    const q = Math.sqrt(x.ppmr);
+                                    const X = x.klassen.map((k) => Math.log10(k[0]));
+                                    const Y = x.klassen.map((k) => Math.log10(k[1] / (k[0] * (q - 1 / q))));
+                                    const mx = X.reduce((a, v) => a + v, 0) / X.length;
+                                    const my = Y.reduce((a, v) => a + v, 0) / Y.length;
+                                    let [sxy, sxx] = [0, 0];
+                                    X.forEach((v, k) => ((sxy += (v - mx) * (Y[k] - my)), (sxx += (v - mx) ** 2)));
+                                    return sxx > 0 ? sxy / sxx : NaN;
+                                })
+                                .filter(Number.isFinite)
+                                .sort((a, b) => a - b);
+                            const R3s = (v) => Math.round(v * 1000) / 1000;
+                            const kl = sp.map((x) => x.klassen.length);
+                            roh = st.length
+                                ? {
+                                      werte: { steigung: R3s(st[st.length >> 1]), steigungMin: R3s(st[0]), steigungMax: R3s(st[st.length - 1]), orte: st.length, klassenMin: Math.min(...kl), klassenMax: Math.max(...kl), vonG: Math.min(...sp.map((x) => x.klassen[0][0])), bisG: Math.max(...sp.map((x) => x.klassen[x.klassen.length - 1][0])) },
+                                      zeuge: { antworten: st.length, streuung: R3s(st[st.length - 1] - st[0]) },
+                                  }
+                                : {
+                                      werte: { groessenklassen: N.groessen.length },
+                                      zeuge: { antworten: N.groessen.length, streuung: 0 },
+                                      nicht: "eine Größenklasse im Wasser (die Forelle " + N.groessen.join("/") + " m) — kein Plankton, kein Wal, keine Steigung",
+                                  };
                         } else if (u.mass === "orbit") {
                             roh = { werte: {}, zeuge: { antworten: 0, streuung: 0 }, nicht: u.fehlt };
                         } else {
@@ -4770,9 +4922,9 @@ L.perspektive("wasser", (() => {
                         u: { mass: "kette" },
                         soll: [K.soll(NE, 3, "an 50 Orten", { key: "orte", rel: "≥", einheit: "Orte" }), K.soll(NE, 3, "räumliche Korrelation Fischbiomasse ↔ Plankton r ≥ 0,6 an 50 Orten", { key: "rFischPlankton" })],
                         zeuge: zeugeWelt(50),
-                        taeter: "tetrapoda-core.js FISCH_GESETZ.anteil (die Dichte ist der Wurf der Zelle)",
+                        taeter: "tetrapoda-core.js FISCH_GESETZ.netz (fischNetz: Ryther 1969 über gelaende-core planktonJahr .pp)",
                         nicht: "kein Plankton, kein Räuber im Wasser",
-                        leser: "stamm/kreatur-fauna.js:562 _fischZelle — der Stand liest Strömung und Wurf, keine Primärproduktion",
+                        leser: "voxel-worker.js planktonAmOrt → plankton.fisch (tetrapoda fischNetz) — der Satz der Reise auf das Meer; stamm/kreatur-fauna.js _fischZelle → _fischNetzAt — der Schwarm im stehenden Wasser",
                         gruen: gut({ orte: 52, rFischPlankton: 0.68 }, 52),
                         attrappen: [{ name: "r 0,68 ohne einen Ort", roh: flach({ orte: 52, rFischPlankton: 0.68 }) }],
                     },
@@ -4780,9 +4932,9 @@ L.perspektive("wasser", (() => {
                         u: { mass: "spektrum" },
                         soll: [K.soll(NE, 4, "Steigung −1 ±0,2", { key: "steigung", ref: -1, refQuelle: "Sheldon et al. 1972: normalisiertes Biomasse-Spektrum, Steigung −1" })],
                         zeuge: zeugeWelt(5),
-                        taeter: "tetrapoda-core.js FISCH_GESETZ.leib (eine Größe)",
+                        taeter: "tetrapoda-core.js FISCH_GESETZ.spektrum (fischSpektrum: Ryther-Kette mit Zelle und P/B ∝ m^−0,25 über gelaende-core planktonJahr .pp/.phytoC)",
                         nicht: "eine Größenklasse",
-                        leser: "tetrapoda-core.js:2818 FISCH_GESETZ — ein Leib 0,3 m, kein Plankton bis Wal",
+                        leser: "voxel-worker.js planktonAmOrt → plankton.spektrum (tetrapoda fischSpektrum) — der Satz der Reise auf das Meer (stamm/feld-leben.js chatSystemPatterns: Klassen, Zelle, Stufe)",
                         gruen: gut({ steigung: -1.05 }, 8),
                         attrappen: [{ name: "Steigung −1,05 aus einer Klasse", roh: flach({ steigung: -1.05 }) }],
                     },
@@ -4868,6 +5020,22 @@ L.perspektive("wasser", (() => {
                                 for (let i = 0; i < 12; i++) r._fischTakt(1 / 60);
                                 aus.jahr.push([w, gezeichnet(O.bach.x, O.bach.z, 40).length]);
                             }
+                            // DER LACHSZUG AM BACH (FISCH_GESETZ.zug, `fischZug` → `_fischZelle` stand.lachs → `_fischTakt`): die Zellen
+                            // stehen einmal, dann je Halbmonat des Jahrs (48 Phasen, 0 = das lokale Frühlings-Äquinoktium) die Fische
+                            // mit dem Leib des Lachses (f.mass > 1) binnen 40 m — die Ankunft ist die erste Phase, an der sie stehen
+                            if (r._fischKarte) r._fischKarte.zellen.clear();
+                            s.autoSeason = false;
+                            for (let i = 0; i < 40; i++) r._fischTakt(1 / 60);
+                            aus.lachs = [];
+                            for (let i = 0; i < 48; i++) {
+                                s.seasonPhase = (i + 0.5) / 48;
+                                r._fischTakt(1 / 60);
+                                r._fischTakt(1 / 60);
+                                let n = 0;
+                                for (const f of r._fischKarte.fische.values()) if (f.mass > 1 && Math.hypot(f.x - O.bach.x, f.z - O.bach.z) <= 40) n++;
+                                aus.lachs.push(n);
+                            }
+                            aus.zug = typeof r._fischZugAt === "function" ? r._fischZugAt(O.bach.x, O.bach.z) : null;
                         } finally {
                             s.season = sa.season;
                             s.seasonPhase = sa.phase;
@@ -4907,6 +5075,18 @@ L.perspektive("wasser", (() => {
                     const jz = (Z.jahr || []).map((x) => x[1]);
                     const jm = jz.reduce((q, x) => q + x, 0) / Math.max(1, jz.length);
                     const jahrHub = jz.length && jm > 0 ? Math.round(((Math.max(...jz) - Math.min(...jz)) / jm) * 1000) / 1000 : undefined;
+                    // DIE ANKÜNFTE DER ZÜGE (Monate nach dem lokalen Frühlings-Äquinoktium, je Halbkugel ihr Frühling) gegen den Feldkalender:
+                    // der Lachs am Bach gezeichnet (die erste Phase nach einer leeren mit Lachs-Leibern), der Bartenwal aus dem Gesetz am Ort
+                    // (`_fischZugAt`: Futtergrund und Tropen — derselbe Wert, den der Satz der Reise auf das Meer sagt)
+                    const FELD = { lachs: 6.7, walPol: 3.3, walTropen: 10.8 };
+                    const ls = Z.lachs || [];
+                    let lachsAn;
+                    for (let i = 0; i < ls.length && lachsAn === undefined; i++) if (ls[i] > 0 && !(ls[(i + ls.length - 1) % ls.length] > 0)) lachsAn = ((i + 0.5) / ls.length) * 12;
+                    const zg = Z.zug || null;
+                    const an = { lachs: lachsAn, walPol: zg ? zg.walPol * 12 : undefined, walTropen: zg ? zg.walTropen * 12 : undefined };
+                    const abw = Object.keys(FELD).map((k) => (Number.isFinite(an[k]) ? Math.abs(((an[k] - FELD[k] + 18) % 12) - 6) : undefined));
+                    const ankunftAbw = abw.every(Number.isFinite) ? Math.round(Math.max(...abw) * 100) / 100 : undefined;
+                    const lachsMax = ls.length ? Math.max(...ls) : 0;
                     const aus = M.teil || {};
                     for (const nr of Object.keys(U)) {
                         const u = U[nr];
@@ -4920,11 +5100,13 @@ L.perspektive("wasser", (() => {
                             };
                             if (!dsl.length) roh.nicht = "keine Vertikalwanderung: kein Meeres-Punkt der Breite der Welt antwortet mit Plankton (planet-ort), die Fische stehen mittags und mitternachts bei " + (mittag && mittag.y) + " / " + (nacht && nacht.y) + " m";
                         } else if (u.mass === "jahr") {
+                            const R2 = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
                             roh = {
-                                werte: { bestandJahresHub: jahrHub, zuege: 0 },
-                                zeuge: { antworten: jz.length, streuung: jahrHub || 0 },
-                                nicht: "kein Zug im Jahr: die gezeichneten Fische am Bach zählen über vier Jahreszeiten " + (Z.jahr || []).map((x) => x[0] + " " + x[1]).join(", ") + " — kein Lachs, kein Wal, keine Blüte",
+                                werte: { ankunftAbwMonate: ankunftAbw, lachsAnMonat: R2(an.lachs), walPolMonat: R2(an.walPol), walTropenMonat: R2(an.walTropen), lachsMax, bestandJahresHub: jahrHub },
+                                zeuge: { antworten: ls.length, streuung: lachsMax, vor: Math.min(...ls), nach: lachsMax },
                             };
+                            if (ankunftAbw === undefined)
+                                roh.nicht = "kein Zug im Jahr: am Bach über 48 Phasen " + (lachsMax ? "Lachse ohne Ankunft (immer da)" : "kein Lachs-Leib") + (zg ? "" : ", kein Gesetz der Züge (`_fischZugAt`)") + " — die vier Jahreszeiten zählen " + (Z.jahr || []).map((x) => x[0] + " " + x[1]).join(", ");
                         } else {
                             roh = { werte: { bestandJahresHub: jahrHub }, zeuge: { antworten: jz.length, streuung: jahrHub || 0 }, nicht: u.fehlt + " — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten " + jz.join("/") + " Fische" };
                         }
@@ -4945,11 +5127,11 @@ L.perspektive("wasser", (() => {
                     },
                     3: {
                         u: { mass: "jahr" },
-                        soll: [K.soll(RH, 3, "Ankunft der Züge in ihrem Monat ±1", { key: "ankunftAbwMonate", ref: 0, refQuelle: "Feldkalender der Art (Lachszug, Walwanderung): Abweichung 0 Monate", einheit: "Monate" })],
+                        soll: [K.soll(RH, 3, "Ankunft der Züge in ihrem Monat ±1", { key: "ankunftAbwMonate", ref: 0, refQuelle: "Feldkalender der Art (Lachszug, Walwanderung): Abweichung 0 Monate — Rotlachs am Laichgrund Anfang–Mitte Oktober (Adams River, Quinn 2005) = 6,7 Monate nach dem Frühlings-Äquinoktium; Buckelwal am antarktischen Futtergrund Dez.–Jan. = 3,3, an den Brutgründen (Tonga, Großes Barriereriff) im August = 10,8 (Dawbin 1966, Noad & Cato 2007)", einheit: "Monate" })],
                         zeuge: zeugeWelt(4),
-                        taeter: "tetrapoda-core.js FISCH_GESETZ (keine Jahreszeit, kein Zug)",
+                        taeter: "tetrapoda-core.js FISCH_GESETZ.zug / fischZug (die Ankunft der Züge aus dem Temperatur-Feld des Wassers)",
                         nicht: "kein Zug im Jahr",
-                        leser: "stamm/kreatur-fauna.js:461 _fischTakt — der Bestand liest keine Jahreszeit",
+                        leser: "stamm/kreatur-fauna.js _fischTakt (der Lachs-Leib im Fenster stand.lachs) · _fischZugAt — der Satz der Reise auf das Meer (die Wale)",
                         gruen: gut({ ankunftAbwMonate: 0.6 }, 4),
                         attrappen: [{ name: "Ankunft ohne Jahreszeit", roh: flach({ ankunftAbwMonate: 0.6 }) }],
                     },
@@ -4986,7 +5168,7 @@ L.perspektive("wasser", (() => {
                     },
                 },
             },
-        },
+        }),
     };
 })());
 
