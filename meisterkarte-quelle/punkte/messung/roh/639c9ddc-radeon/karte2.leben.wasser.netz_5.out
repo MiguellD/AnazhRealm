@@ -1,0 +1,11 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] amd/rdna-3
+@@PUNKTE@@ ZEIT leben.wasser.netz 6.5 s
+@@PUNKTE@@ ZEIT leben.wasser.rhythmen 9.1 s
+@@PUNKTE@@ ZEIT leben.wasser.lebensraeume 44.1 s
+@@PUNKTE@@ ZEIT leben.wasser.bild 63.5 s
+@@PUNKTE@@ PROBE 71.6 s · Exit 0
+
+--- gpu-zeuge ---
+[linse-gpu] amd/rdna-3
+[linse-gpu] amd/rdna-3
