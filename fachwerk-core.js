@@ -12523,7 +12523,7 @@
     for (var _wp in WERKE) KIND_POLICY[WERKE[_wp].kind] = { prefix: WERKE[_wp].kind + "_", substanz: werkSubstanz(_wp) };
     // B8 — DER STAMMBAUM (studios.K5, rein additiv): wie das Buch sich und seine Arten nennt — die Werke des Zimmermanns
     // heißen, wie ihre Zeile sie nennt (`WERKE[..].art`). Der Wirt leitet daraus den EINEN Baum Studio → Bereich → Teil ab.
-    var STAMMBAUM = { studio: "Fachwerk", arten: { haus: "Häuser", ausstattung: "Ausstattung" } };
+    var STAMMBAUM = { studio: "Fachwerk", arten: { haus: "Häuser", ausstattung: "Ausstattung", muehle: "Mühlen" } };
     for (var _wb in WERKE) STAMMBAUM.arten[WERKE[_wb].kind] = WERKE[_wb].art;
     // Die Wahl einer Gestalt, die nur der Bau kennt (der Strom zieht sie zwischen den Waren): der Marktstand nennt sein Fass
     // (`userData.fass` = [x, z] oder fehlt) — die Stufe 3 liest sie aus der L1 derselben Gestalt (dieselbe Funktion,
@@ -17448,6 +17448,13 @@
         wasser: Object.freeze({ radM: 2.5, randMS: 1.5, eta: 0.3, gefaelleM: 1.5, qM3S: 0.5, qMin: 0.3, wasserRho: 1000 }),
         mahl: Object.freeze({ kwhJeKg: 0.05, mahlStunden: 8, idealMS: 6.7, hoechstens: 3 }),
     });
+    // DIE BAUPLÄNE DER MÜHLE (B8, der Stammbaum): je Bauplan des Wirts (bau-vorlagen, eingebaut) seine Form dieses Gesetzes — der
+    // Wirt hängt sie unter Fachwerk › Mühlen (`_stammbaum`, die Art `muehle` der Tafel STAMMBAUM), nie als Werk ohne Gesetzbuch
+    var MUEHLE_BAUPLAENE = Object.freeze({
+        muehle_wind: { form: "wind" },
+        muehle_turm: { form: "turm" },
+        muehle_wasser: { form: "wasser" },
+    });
     // DER TRIEB: form "wind" mit dem Wind v (m/s) am Kreuz, form "wasser" mit dem Abfluss q (Q/Q̄) am Rad und der Schwere g der
     // Welt (m/s², der Wirt reicht sie) → { omega rad/s, leistungW, mehlKgH }. Eine unbekannte Form bricht laut.
     function muehleTrieb(form, x, g) {
@@ -17487,7 +17494,41 @@
     // bleibt die Gasse). Drei Gestalten: "wind" die Bockwindmühle des offenen Lands (das Kreuz streicht 1 m über den Grund), "turm" der
     // Galerieholländer des dichten Orts — der gemauerte Turm hebt die Nabe auf `turmNabeM`, das Kreuz kreist über den Dächern (Band:
     // die Stellingmolen der Städte, Nabe 20–30 m, die Galerie in 8–12 m), "wasser" die Wassermühle am Lauf.
+    // DAS FUNDAMENT (`grund`, lokal wie `fuss`): die Teile, die auf dem Grund stehen (Unterkante 0–0,6 m: die Pfeiler und der Sterz
+    // des Bocks, der Turm, das Mühlhaus) — sie fragt die Wasser-Wand jedes Werks (der Wirt `_grundrissVon` → `_fundamentLand`). Was
+    // tiefer reicht als der Grund, steht nach dem Gesetz im Bett des Laufs (das Rad und das Gerinne der Wassermühle), nie am Land.
     function muehleSubstanz(form) {
+        var S = muehleForm(form),
+            x0 = Infinity,
+            x1 = -Infinity,
+            z0 = Infinity,
+            z1 = -Infinity;
+        S.parts.forEach(function (p) {
+            var r = p.rotation || { x: 0, y: 0, z: 0 },
+                cx = Math.cos(r.x), sx = Math.sin(r.x), cy = Math.cos(r.y), sy = Math.sin(r.y), cz = Math.cos(r.z), sz = Math.sin(r.z), // prettier-ignore
+                ecken = [],
+                i,
+                v;
+            for (i = 0; i < 8; i++) {
+                v = [((i & 1) * 2 - 1) * p.size.x * 0.5, (((i >> 1) & 1) * 2 - 1) * p.size.y * 0.5, (((i >> 2) & 1) * 2 - 1) * p.size.z * 0.5]; // prettier-ignore
+                v = [v[0] * cz - v[1] * sz, v[0] * sz + v[1] * cz, v[2]]; // Rz, dann Ry, dann Rx (die Euler-Reihe XYZ)
+                v = [v[0] * cy + v[2] * sy, v[1], -v[0] * sy + v[2] * cy];
+                ecken.push([v[0], v[1] * cx - v[2] * sx, v[1] * sx + v[2] * cx]);
+            }
+            var unten = Math.min.apply(null, ecken.map(function (e) { return e[1]; })) + p.position.y; // prettier-ignore
+            if (unten < -0.05 || unten > 0.6) return;
+            ecken.forEach(function (e) {
+                x0 = Math.min(x0, e[0] + p.position.x);
+                x1 = Math.max(x1, e[0] + p.position.x);
+                z0 = Math.min(z0, e[2] + p.position.z);
+                z1 = Math.max(z1, e[2] + p.position.z);
+            });
+        });
+        if (!(x1 > x0 && z1 > z0)) throw new Error("fachwerk muehleSubstanz: die Form „" + form + "“ steht auf keinem Teil am Grund");
+        S.grund = { ex: (x1 - x0) / 2, ez: (z1 - z0) / 2, ox: (x0 + x1) / 2, oz: (z0 + z1) / 2 };
+        return S;
+    }
+    function muehleForm(form) {
         var G = MUEHLE_GESETZ,
             Z = Math.PI / 2,
             t = function (shape, material, p, s, r, extra) {
@@ -17575,6 +17616,7 @@
         // DIE MÜHLE (energie#2): das Gesetz, der Trieb aus Wind und Abfluss, der Bedarf des Orts, der Mehlboden, die Substanz (Leser: der
         // Wirt — `_muehlenSetzen`, `_muehleTrieb`, `_mehlImOrt`)
         MUEHLE_GESETZ: MUEHLE_GESETZ,
+        MUEHLE_BAUPLAENE: MUEHLE_BAUPLAENE,
         muehleTrieb: muehleTrieb,
         muehlenFuer: muehlenFuer,
         muehleSubstanz: muehleSubstanz,

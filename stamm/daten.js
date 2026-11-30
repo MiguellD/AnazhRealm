@@ -2735,6 +2735,7 @@ class AnazhRealm_daten {
             "art.koerper": ["Gestalt des Spielers", "The player's form"],
             "art.kreatur": ["Tiere", "Animals"],
             "art.leiter": ["Leiter", "Ladder"],
+            "art.muehle": ["Mühlen", "Mills"],
             "art.reck": ["Reck", "Horizontal bar"],
             "art.reed": ["Schilf", "Reeds"],
             "art.rock": ["Stein", "Stone"],

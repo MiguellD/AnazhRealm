@@ -704,7 +704,7 @@ class AnazhRealm_siedlung_ort {
             return;
         const koepfe = S.liste ? S.liste.length : plan.slots.length;
         const soll = FC.muehlenFuer(koepfe * KC.MEHL_GESETZ.kgJeKopfTag);
-        const same = (k) => ((plan.seed >>> 0 || 1) + 0x6d75 + k * 7919) >>> 0;
+        const same = (k) => this._ausstattungSame(plan, "muehle", k);
         S.muehlen = this.state.architectures.filter((e) => e && e._muehleOrt === so.key);
         if (S.muehlen.length >= soll + 1) return;
         // die Flächen des Plans (plan-lokal): die obb jedes Hauses und der Platz
@@ -732,6 +732,9 @@ class AnazhRealm_siedlung_ort {
             for (const b of flaechen)
                 if (Math.abs(b.cx - a.cx) < R + b.hx + b.hz && Math.abs(b.cz - a.cz) < R + b.hx + b.hz)
                     if (this._rechteckeSchneiden(a, b)) return false;
+            // die Wasser-Wand jedes Werks (`_werkImWasser`: das Fundament `grund` des Gesetzbuchs ganz auf dem Land), dieselbe, die
+            // die Wurzel `spawnArchitecture` fragt — die Windmühle des Ufer-Dorfs stand mit 35 von 44 Punkten 0,65 m im Wasser
+            if (this._werkImWasser(typ, p, { rotationY: ry })) return false;
             return !this._tatSperrt(p.x, p.z) && this._bauFrei(p.x, p.z, ry, f, null, p.y);
         };
         const plaetze = [];
@@ -4368,6 +4371,19 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
         bauplan: "relief_dorf",
         schicht: "gegenstaende",
         gier: (q) => (Number.isFinite(q.th) ? -q.th : 0),
+    }),
+    // DIE MÜHLEN (energie#2, `_muehlenSetzen`): ein Stück der Ausstattung ohne Schicht des Plans — ihr Ort ist der Wind am Rand
+    // (die Suche des Wirts), ihr Same diese Zeile; die Kappe trägt das Gesetz (fachwerk `MUEHLE_GESETZ` · mahl.hoechstens
+    // Windmühlen und das Rad am Lauf), die Baupläne nennt das Gesetzbuch (`MUEHLE_BAUPLAENE`). Der Abbau (`_ortAusstattungFaellt`)
+    // und die Linse des Kanals (gate:settlement C3) lesen sie von hier
+    muehle: Object.freeze({
+        ab: 0x6d75,
+        get kappe() {
+            return globalThis.__fachwerkCore.MUEHLE_GESETZ.mahl.hoechstens + 1;
+        },
+        get bauplaene() {
+            return Object.keys(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE);
+        },
     }),
     // DAS MARKTKREUZ (ort-ausstattung, fachwerk `ortAusstattung`): der Markt trägt EINES ab dem Jahr seines Rechts, frei am Platz
     denkmal: Object.freeze({

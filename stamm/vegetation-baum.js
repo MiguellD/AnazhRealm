@@ -2176,6 +2176,13 @@ class AnazhRealm_vegetation_baum {
             }
         }
         if (art !== undefined) {
+            // DAS FUNDAMENT AUS DEM GESETZBUCH DES BAUPLANS (`gesetzbuch` · `grund`, die Mühle: fachwerk `muehleSubstanz`) — die
+            // Teile am Grund, nie was im Bett des Laufs steht (das Rad); ohne Rezept im Buch spricht der Bauplan selbst
+            const bpA = this.state.blueprints && this.state.blueprints[art];
+            if (bpA && bpA.gesetzbuch && bpA.grund) {
+                const [G, k] = [bpA.grund, Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1];
+                return { ex: G.ex * k, ez: G.ez * k, ox: G.ox * k, oz: G.oz * k, tuer: null };
+            }
             const g = this._grundrissGesetz(art);
             if (!g) return null;
             const { preset, pre, rec } = g;
