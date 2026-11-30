@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] amd/rdna-3
+@@ 19.1 s · am Messort dorf (third) nach 19.1 s, 602 Takte
+@@ 19.2 s · Zensus dorf: 89 Bewohner · Alter [2.491008823277321,81.10115893327395] J. · im Gespräch (treff) 0
+@@ 36.5 s · am Messort wiese (third) nach 15.1 s, 567 Takte
+@@ 36.6 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) ["at  ( at page.<computed> [as evaluate] (C:\\Users\\micha\\AnazhRealm-profiband\\.claude\\worktrees\\punkte-radeon\\scripts\\lib\\welt-boot.cjs:1560:102), <anonymous>:1:72)","at #evaluate (C:\\Users\\micha\\AnazhRealm-profiband\\node_modules\
+
+--- gpu-zeuge ---
+[linse-gpu] amd/rdna-3
+[linse-gpu] amd/rdna-3
