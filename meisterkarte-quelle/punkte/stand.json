@@ -24840,7 +24840,7 @@
   },
   "karte2.mensch.stadt.vertikal": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: dorf 7 9310: höchstes Haus 27,0 m bis zum First (Kachel 1/-5) · im Bild 4 von 5 Punkten seiner Achse (Soll ≥ 2, im Rahmen 4) vom Straßenpunkt 18,8 m · begehbare Ebenen 1 (Überführungen 0) · [linse-gpu] nvidia/pascal an 1feab29c gtx — offen: karte2.mensch.stadt.vertikal#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, scripts/lib/abnahme-urteil.cjs +33) — zuletzt an 1feab29c: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.stadt.vertikal#2 radeon: Station seit der Messung geändert · karte2.mensch.stadt.vertikal#2 gtx: Station seit der Messung geändert · karte2.mensch.stadt.vertikal#3 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#3 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#4 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#4 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#5 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#5 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#6 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#6 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#7 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#7 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#8 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: dorf 7 9310: höchstes Haus 27,0 m bis zum First (Kachel 1/-5) · im Bild 4 von 5 Punkten seiner Achse (Soll ≥ 2, im Rahmen 4) vom Straßenpunkt 18,8 m · begehbare Ebenen 1 (Überführungen 0) · [linse-gpu] nvidia/pascal an 1feab29c gtx — offen: karte2.mensch.stadt.vertikal#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, scripts/lib/abnahme-urteil.cjs +33) — zuletzt an 1feab29c: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.stadt.vertikal#2 radeon: Station seit der Messung geändert · karte2.mensch.stadt.vertikal#2 gtx: ROT: S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.stadt.vertikal#3 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#3 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#4 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#4 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#5 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#5 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#6 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#6 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#7 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#7 gtx: ungemessen (R10) · karte2.mensch.stadt.vertikal#8 radeon: ungemessen (R10) · karte2.mensch.stadt.vertikal#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.stadt.vertikal#1",
@@ -24877,10 +24877,10 @@
      "id": "karte2.mensch.stadt.vertikal#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "zahl": "S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.stadt.vertikal#3",
@@ -29041,7 +29041,7 @@
   },
   "karte2.planet.kosmos.ereignisse": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.ereignisse#1 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.planet.kosmos.ereignisse#2 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#3 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#4 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#5 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#6 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.ereignisse#1 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#1 gtx: ROT: S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 456 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0) an c14ec95b · karte2.planet.kosmos.ereignisse#2 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#3 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#4 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#5 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.ereignisse#6 radeon: ungemessen (R10) · karte2.planet.kosmos.ereignisse#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.ereignisse#1",
@@ -29057,10 +29057,9 @@
      "id": "karte2.planet.kosmos.ereignisse#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 456 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 456 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spurlängen im Bild gegen die Meteor-Kamera-Netze (am Gerät) (verlangt 5 Meteore je Stunde, die Welt erzeugte 0)",
      "r6": "konsum",
      "beide": true
     },
@@ -37466,7 +37465,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 404,
+  "konsum": 405,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37598,10 +37597,10 @@
    "karte2.same.kopplung.zeitreise#3 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3254
+  "ohne": 3253
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T23:00:56.481Z",
+ "zeit": "2026-11-30T23:07:06.580Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
