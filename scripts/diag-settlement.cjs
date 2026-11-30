@@ -1,6 +1,6 @@
 // diag-settlement.cjs (gate:settlement) — Teil J (`--nur-j` allein): die Jahresringe der Chronik (`jahresringe`, siedlung.K4) ·
 // Teil Z (`--nur-z` allein): das Rang-Gesetz (`rangZensus`) · K (`--nur-k` nach Z): die Kreuzung als EINE Fläche
-// (`kreuzungsUrteil`) · G (`--nur-g` nach K): die Gründung ist flach (`gruendungFlach`, Operationen je Stand) · N: der Export
+// (`kreuzungsUrteil`) · ZW (`--nur-zw` nach K): der Zwickel gehört zum Platz (`zwickelUrteil`) · G (`--nur-g` nach ZW): die Gründung ist flach (`gruendungFlach`, Operationen je Stand) · N: der Export
 // deterministisch und eingefroren (spec/asset-contract/v6/golden/siedlung.json, gemintet nur ohne Datei) · B (Browser): Worker,
 // Slots am Anker, Wasser- und fail-closed-Wand, Erlebnis-Schichten · C: die Auto-Zellen · O: der Ort auf dem Gelände ·
 // `--breite [--ort stadt-voll]` allein: die Breite der Stadt im Gang durch ihre Gassen (lib/stadt-proben.cjs, die Zeile `BREITE {…}`) ·
@@ -1769,6 +1769,119 @@ const FIXTURES = [
     { seed: 12345, nH: 6 },
 ];
 
+// ===== TEIL ZW (markt-planum 3, Leiter mensch.netz.verkehr): DER ZWICKEL GEHÖRT ZUM PLATZ — je Stadt der Plan v2 (fachwerk `ortPlan`),
+// sein Erdbau wie die Welt ihn liest (gelaende-core `hoehe` über `erdbauNormal`): jede Zelle des Gitters (ZWICKEL.schrittM) bis
+// STADT_DICHTE.platzFassM vor dem Platz, die zwischen zwei Gassen am Platz liegt (die nächste und die nächste jenseits des Punkts,
+// die Quere frei von Grundriss samt Saum, dritter Gasse und dem Platz) und keinem anderen Gesetz gehört (Weg samt Saum, Platte),
+// trägt die Höhe der Gassen am Platz nach der Nähe ihrer Strecken (1 / Abstand²) — Soll |Boden − Gesetz| ≤ 0,1 m. Bis ZW lag
+// dort der rohe Hang: am main a14fef7d standen 1 003 von 1 105 Zellen der drei Städte darüber, bis 3,53 m (stadt), in stadt-voll
+// der Erdbuckel vor dem Markt zwischen den Gassen 3 und 54 bis 2,61 m (nach dem Saum von markt-planum 1), die Laternen steckten in
+// ihm. Der Täter (der Kern ohne Zwickel) fällt beim Namen; das Gitter der Zellen ist das des Gesetzes, die Linse trägt es selbst.
+const ZW = {
+    zelleM: 0.75, // fachwerk ZWICKEL.schrittM
+    toleranzM: 0.1,
+    orte: [
+        ["stadt-voll", 7, 300, 836.0867207453832, 438.24283067541955],
+        ["stadt", 7, 120, 662.719987919775, 422.3098660579351],
+        ["dorf 11 200", 11, 200, 1100, 700],
+    ],
+};
+function zwickelUrteil(FC, GC, o = {}) {
+    const SNm = require(path.join(root, "vendor/simplex-noise.js"));
+    const SN = SNm.SimplexNoise || SNm;
+    const S = globalThis.__samenCore || studioKern("samen-core.js", "__samenCore");
+    const L = GC.lageGrund(S.EINGANG, SN);
+    const aus = { je: [], zellen: 0, ueber: 0, max: 0, wo: "", gruen: true };
+    const [tief, saumM, g] = [FC.STADT_DICHTE.platzFassM, 0.6, ZW.zelleM];
+    for (const [name, seed, nH, ax, az] of o.orte || ZW.orte) {
+        const plan = FC.exportSettlement({ seed, nH, hoehe: GC.hoehenRaster(L, ax, az, FC.trasseRahmen(nH)) });
+        const v2 = FC.ortPlan(plan, { x: ax, z: az }, GC.ortCtx(L)); // BÜHNE: die Stadt des Messorts auf der Lage der Eingangs-Welt
+        const E = GC.erdbauNormal(v2.erdbau);
+        const Le = Object.assign({}, L, { erdbau: E });
+        const [ox, oz, pz] = [v2.ort.x, v2.ort.z, v2.platz];
+        if (!pz) {
+            aus.je.push(`${name}: kein Platz`);
+            aus.gruen = false;
+            continue;
+        }
+        const ab = (q, x, z) => {
+            const [c, s, dx, dz] = [Math.cos(q.phi || 0), Math.sin(q.phi || 0), x - q.cx, z - q.cz];
+            return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - q.ex), Math.max(0, Math.abs(dx * s + dz * c) - q.ez));
+        };
+        const saum = (v2.zonen || []).filter((q) => q.name === "platzsaum" && q.form === "kasten");
+        const lot = (a, b, x, z) => {
+            const [dx, dz] = [b.x - a.x, b.z - a.z];
+            const l = dx * dx + dz * dz;
+            const t = l > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l)) : 0;
+            return [a.x + dx * t, a.z + dz * t, t];
+        };
+        const weit = Math.max(pz.ex, pz.ez) + 2 * tief;
+        const wege = (v2.roads || [])
+            .map((w, i) => ({ i, p: w.pts || [], y: w.ys || [], hw: (w.w || 0) / 2 }))
+            .filter((w) => w.p.some((q) => Math.hypot(q.x - pz.cx, q.z - pz.cz) < weit));
+        // am Platz: der Weg berührt den Platz samt Saum (die halbe Breite und der Saum, mindestens 1 m: der Pin des Plans)
+        const amPlatz = wege.filter(
+            (w) => w.y.every(Number.isFinite) && w.p.some((q) => [pz, ...saum].some((k) => ab(k, q.x, q.z) <= Math.max(1, w.hw + saumM)))
+        );
+        const obbs = (v2.slots || []).map((s) => s && s.obb).filter((q) => q && Math.hypot(q.cx - pz.cx, q.cz - pz.cz) < weit + q.ex + q.ez);
+        const naechst = (w, x, z) => {
+            let best = null;
+            for (let k = 1; k < w.p.length; k++) {
+                const f = lot(w.p[k - 1], w.p[k], x, z);
+                const d = Math.hypot(x - f[0], z - f[1]);
+                if (!best || d < best.d) best = { d, x: f[0], z: f[1], i: w.i };
+            }
+            return best;
+        };
+        const aufWeg = (x, z, a, b, rand = 0) =>
+            wege.some((w) => w.i !== a && w.i !== b && w.p.some((q, k) => k && ((f) => Math.hypot(x - f[0], z - f[1]) < w.hw + rand)(lot(w.p[k - 1], q, x, z))));
+        // der Boden, den ein anderes Gesetz trägt: jede Platte des Plans (Haus, Grund, Torplatz, Vorplatz)
+        const aufPlatte = (wx, wz) =>
+            (E.zellen.get((Math.floor(wx / 16) + 32768) * 65536 + (Math.floor(wz / 16) + 32768)) || []).some((k) => {
+                const p = E.splats[k];
+                if (!p.platte) return false;
+                const [dx, dz] = [wx - p.cx, wz - p.cz];
+                return Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez;
+            });
+        const imHaus = (x, z) => obbs.some((q) => FC.distPunktOBB(x, z, q) < saumM);
+        const R = Math.max(pz.ex, pz.ez) + tief;
+        let [n, ueber, max, wo] = [0, 0, 0, ""];
+        for (let x = pz.cx - R; x <= pz.cx + R; x += g)
+            for (let z = pz.cz - R; z <= pz.cz + R; z += g) {
+                if (ab(pz, x, z) > tief || [pz, ...saum].some((k) => ab(k, x, z) === 0) || imHaus(x, z) || aufWeg(x, z, -1, -1, saumM) || aufPlatte(ox + x, oz + z))
+                    continue;
+                const q = amPlatz.map((w) => naechst(w, x, z)).sort((u, v) => u.d - v.d || u.i - v.i);
+                const a = q[0];
+                const b = a && q.slice(1).find((v) => (v.x - x) * (a.x - x) + (v.z - z) * (a.z - z) < 0);
+                if (!b || Math.hypot(a.x - b.x, a.z - b.z) > tief || ab(pz, a.x, a.z) > tief || ab(pz, b.x, b.z) > tief) continue;
+                const Lq = Math.hypot(b.x - a.x, b.z - a.z);
+                let frei = true;
+                for (let u = 0.25; frei && u < Lq; u += 0.5) {
+                    const [px, pz2] = [a.x + ((b.x - a.x) * u) / Lq, a.z + ((b.z - a.z) * u) / Lq];
+                    if (imHaus(px, pz2) || aufWeg(px, pz2, a.i, b.i) || ab(pz, px, pz2) === 0) frei = false;
+                }
+                if (!frei) continue;
+                let [sw, sy] = [0, 0];
+                for (const w of amPlatz)
+                    for (let k = 1; k < w.p.length; k++) {
+                        const f = lot(w.p[k - 1], w.p[k], x, z);
+                        const gw = 1 / Math.max(0.25, (x - f[0]) ** 2 + (z - f[1]) ** 2);
+                        [sw, sy] = [sw + gw, sy + gw * (w.y[k - 1] + (w.y[k] - w.y[k - 1]) * f[2])];
+                    }
+                const dh = Math.abs(GC.hoehe(Le, ox + x, oz + z) - sy / sw);
+                n++;
+                if (dh > ZW.toleranzM) ueber++;
+                if (dh > max) [max, wo] = [dh, `bei ${(ox + x).toFixed(1)}/${(oz + z).toFixed(1)} zwischen Gasse ${a.i} und ${b.i}`];
+            }
+        aus.je.push(`${name}: ${ueber} von ${n} Zellen über ${ZW.toleranzM} m, bis ${max.toFixed(2)} m ${wo}`);
+        [aus.zellen, aus.ueber] = [aus.zellen + n, aus.ueber + ueber];
+        if (max > aus.max) [aus.max, aus.wo] = [max, `${name} ${wo}`];
+        if (!n) aus.gruen = false;
+    }
+    aus.gruen = aus.gruen && aus.ueber === 0;
+    return aus;
+}
+
 // ===== TEIL G (w28-gruendung-flach): DIE GRÜNDUNG IST FLACH — die Wandlaterne (`wandLaternen`) fragt je Stand ihres Kopfs nur
 // die Grundrisse ihrer Zelle (`GRUENDUNG_RASTER`); gezählt werden OPERATIONEN (`GRUENDUNG_OPS`: Stände und ihre Grundriss-Proben),
 // nie die Uhr. Je Saat die Proben je Stand bei N und 2N verlangten Häusern: das Verhältnis ≤ G_SCHRANKE (die Proben eines
@@ -2221,6 +2334,19 @@ hauptLauf(async () => {
                 `Gesetz ${k0.max.toFixed(3)} · Mutante ${k1.max.toFixed(3)} (${k1.wo})`
             );
         }
+        // V-ZW (markt-planum 3): der Zwickel gehört zum Platz — das Gesetz GRÜN an stadt-voll, der Kern ohne Zwickel (`zwickelPlanum`
+        // legt keine Kachel: der Boden bis markt-planum 3) ROT beim Namen
+        {
+            const orte = [ZW.orte[0]];
+            const zw = zwickelUrteil(FC, gelaende(), { orte });
+            const m = kernMutante(kernText(), [["        if (!P || !P.pz) return aus;", "        if (P || !P) return aus;"]]);
+            const u = m.text ? zwickelUrteil(kernAusText(m.text, "ohne-zwickel"), gelaende(), { orte }) : null;
+            check(
+                "Selbst-Test ZW ZWICKEL: das Gesetz GRÜN · der Kern ohne Zwickel ROT beim Namen",
+                zw.gruen && !!u && !u.gruen && /zwischen Gasse \d+ und \d+/.test(u.wo),
+                `Gesetz: ${zw.je.join(" · ")} · Mutante: ${u ? u.je.join(" · ") : m.fehlt}`
+            );
+        }
         // V-AH (getreide-feld): der Acker liegt, wo der Hang trägt — das Gesetz GRÜN, der Kern ohne den Schritt 5 (`ortPlan`: jeder
         // Acker bleibt, wo das Layout ihn legte) ROT beim Namen
         {
@@ -2596,6 +2722,16 @@ hauptLauf(async () => {
             K.gruen
         );
         if (process.argv.includes("--nur-k")) process.exit(errs.length ? 1 : 0);
+
+        console.log("=== TEIL ZW: DER ZWICKEL GEHÖRT ZUM PLATZ (markt-planum 3, Leiter mensch.netz.verkehr) ===");
+        const ZWu = zwickelUrteil(FC, gelaende());
+        console.log("ZWICKEL " + JSON.stringify({ zellen: ZWu.zellen, ueber: ZWu.ueber, max: +ZWu.max.toFixed(3), je: ZWu.je }));
+        check(
+            `ZW1 ZWICKEL: ${ZWu.ueber} von ${ZWu.zellen} Zellen zwischen zwei Gassen am Platz über 0,1 m neben dem Gesetz, die größte ${ZWu.max.toFixed(2)} m (Soll 0) — ${ZWu.wo}`,
+            ZWu.gruen,
+            ZWu.je
+        );
+        if (process.argv.includes("--nur-zw")) process.exit(errs.length ? 1 : 0);
 
         console.log("=== TEIL G: DIE GRÜNDUNG IST FLACH (w28-gruendung-flach) ===");
         const G = gruendungFlach(FC);

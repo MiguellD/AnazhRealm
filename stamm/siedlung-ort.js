@@ -1909,7 +1909,14 @@ class AnazhRealm_siedlung_ort {
         }
         if (!this._landAt(x, z, 0.2)) return false; // die Wasser-Wand (EINE Quelle)
         const SG = AnazhRealm._siedlungGesetz();
-        if (!SG || this._slopeAt(x, z) > globalThis.__gelaendeCore.ERDBAU.boeschung) return false;
+        // DER HANG DER STELLE IST DER DER SAAT (markt-planum 3, Lehre 7): die Stelle einer Zelle ist eine Funktion von
+        // Saat und Gesetz (`_zellOrt`) — Platte, Keller und Böschung eines anderen Orts sind nie ihr Baugrund: der
+        // Hang liest die Höhe der Saat (`_terrainSaatY`). Bis hier las er den Boden samt Erdbau (`_voxelSurfaceY`):
+        // gate:settlement C-K5 strecke13 fand am Wunsch, wo ein Ort der Läufe davor steht, Hang 5,53 (die Saat 0,025),
+        // und die Probe 77 m daneben trug auf einer Platte 4,93 m über der Saat — der Vorrat stand 325,7 m vor dem
+        // Spieler im Ring der Sicht (420 m) statt am Wunsch (460 m).
+        const saat = (px, pz) => this._terrainSaatY(px, pz);
+        if (!SG || this._slopeAt(x, z, saat) > globalThis.__gelaendeCore.ERDBAU.boeschung) return false;
         return this._ortNaehrt(x, z, SG, mehrM);
     }
     // DER HOF-BAUM WÄCHST, WO DAS KLIMA DES ORTS IHN TRÄGT (Reise, w28-reise-ort: gelaende-core `ortBaum`, die Heimat 1): sein Rang

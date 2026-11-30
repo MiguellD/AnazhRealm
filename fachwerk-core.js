@@ -13047,6 +13047,262 @@
         });
         return aus;
     }
+    // DER ZWICKEL GEHÖRT ZUM PLATZ (markt-planum 3, Leser `ortPlan`): zwischen zwei Gassen, die am Platz liegen (ihr Weg berührt
+    // ihn samt Saum, `imPlatz`), ist jeder Punkt bis STADT_DICHTE.platzFassM vor dem Platz Boden des Platzes — EINE Fläche von
+    // Gassen-Achse zu Gassen-Achse: der Punkt liegt zwischen seinen nächsten Punkten auf zwei Gassen (der Winkel an ihm stumpf,
+    // die Quere frei von Grundriss samt Saum, dritter Gasse und dem Platz selbst) und trägt die Höhe der Gassen am Platz,
+    // gewichtet nach der Nähe ihrer Strecken — an der Mündung die Höhe des Platzes, dahinter steigt und fällt sie mit ihnen (Pflaster
+    // liegt als EIN Planum: ZTV Pflaster-StB 06, Mindestgefälle 2,5 %, Unebenheit ≤ 1 cm je 4 m — Hohlfeld 2011). Gelegt als Kacheln
+    // längs des Gefälles: je Block von `block` × `block` Zellen (`schrittM`) EINE, wo das Gesetz dort eine Ebene ist (Rest ≤ `ebeneM`),
+    // sonst vier halbe bis zur Zelle; die Zellen neben dem Zwickel tragen mit (seine Grenze liegt zwischen ihnen). Alle Kacheln tragen
+    // die Weg-Zahl `weg`: unter ihnen trägt die nächste Mitte (gelaende-core `erdbauY`), Weg, Grundriss und Platz liegen danach.
+    // Bis hier lag dort der rohe Hang: am main a14fef7d standen 1 003 von 1 105 Zellen der Städte stadt-voll, stadt und dorf 11 200
+    // mehr als 0,1 m neben dem Gesetz (bis 3,53 m), in stadt-voll der Erdbuckel vor dem Markt zwischen den Gassen 3 und 54 bis 2,61 m,
+    // die Laternen steckten in ihm. Der Richter ist gate:settlement ZW.
+    // wege: [{pts, ys, hw}] (Plan-Rahmen, ys absolut) · P: { pz, saum, imPlatz, slots, saumM } oder null.
+    // Rückgabe: [[x0, z0, y0, x1, z1, y1, w]] im Plan-Rahmen.
+    var ZWICKEL = Object.freeze({ schrittM: 0.75, block: 4, ebeneM: 0.03, weg: 1000000 }); // weg: über jeder Weg-Zahl des Plans (2 · Weg + Rang)
+    function zwickelQuere(wege, P) {
+        var pz = P.pz;
+        var tief = STADT_DICHTE.platzFassM;
+        var weit = Math.max(pz.ex, pz.ez) + 2 * tief;
+        var abstand = function (q, x, z) {
+            var c = Math.cos(q.phi || 0);
+            var s = Math.sin(q.phi || 0);
+            var dx = x - q.cx;
+            var dz = z - q.cz;
+            return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - q.ex), Math.max(0, Math.abs(dx * s + dz * c) - q.ez));
+        };
+        var LOT = { x: 0, z: 0, t: 0 }; // der Fußpunkt auf der Strecke a→b (ein Gefäß: die Frage läuft je Zelle und Strecke)
+        var lot = function (a, b, x, z) {
+            var dx = b.x - a.x;
+            var dz = b.z - a.z;
+            var l = dx * dx + dz * dz;
+            var t = l > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l)) : 0;
+            LOT.x = a.x + dx * t;
+            LOT.z = a.z + dz * t;
+            LOT.t = t;
+            return LOT;
+        };
+        var nah = [];
+        var amPlatz = [];
+        wege.forEach(function (w, wi) {
+            if (!w.pts.some(function (q) { return Math.hypot(q.x - pz.cx, q.z - pz.cz) < weit; })) return; // prettier-ignore
+            nah.push(wi);
+            var hoch = w.ys.every(function (y) {
+                return isFinite(y);
+            });
+            if (hoch && w.pts.some(function (q) { return P.imPlatz(q.x, q.z, w.hw); })) amPlatz.push(wi); // prettier-ignore
+        });
+        // der nächste Punkt jeder Gasse am Platz (je Gasse ein Gefäß {d, x, z, wi})
+        var NA = [];
+        amPlatz.forEach(function (wi) {
+            NA.push({ d: 0, x: 0, z: 0, wi: wi });
+        });
+        var obbs = P.slots
+            .map(function (sl) {
+                return sl && sl.obb;
+            })
+            .filter(function (o) {
+                return o && Math.hypot(o.cx - pz.cx, o.cz - pz.cz) < weit + o.ex + o.ez;
+            });
+        var naechst = function (r, x, z) {
+            var w = wege[r.wi];
+            var bd = Infinity;
+            for (var k = 1; k < w.pts.length; k++) {
+                var f = lot(w.pts[k - 1], w.pts[k], x, z);
+                var d2 = (x - f.x) * (x - f.x) + (z - f.z) * (z - f.z);
+                if (d2 < bd) {
+                    bd = d2;
+                    r.x = f.x;
+                    r.z = f.z;
+                }
+            }
+            r.d = Math.sqrt(bd);
+        };
+        var ganz = Math.hypot(pz.ex, pz.ez) + tief; // der Kasten jeder Quere: beide Enden liegen bis `tief` vor dem Platz
+        var strecken = []; // die Strecken der nahen Wege samt Kasten (x0, x1, z0, z1 um die halbe Breite) für die Quere
+        nah.forEach(function (wi) {
+            var w = wege[wi];
+            for (var k = 1; k < w.pts.length; k++) {
+                var p = w.pts[k - 1];
+                var q = w.pts[k];
+                var t = { wi: wi, a: p, b: q, hw: w.hw, x0: Math.min(p.x, q.x) - w.hw, x1: Math.max(p.x, q.x) + w.hw, z0: Math.min(p.z, q.z) - w.hw, z1: Math.max(p.z, q.z) + w.hw }; // prettier-ignore
+                if (t.x1 > pz.cx - ganz && t.x0 < pz.cx + ganz && t.z1 > pz.cz - ganz && t.z0 < pz.cz + ganz) strecken.push(t);
+            }
+        });
+        // je Fach von `fachM` die Strecken, deren Kasten es berührt — die Quere fragt nur die Fächer ihres Kastens
+        var fachM = 6;
+        var faecher = new Map();
+        var fach = function (v) {
+            return Math.floor((v - pz.cx + ganz) / fachM);
+        };
+        var fachZ = function (v) {
+            return Math.floor((v - pz.cz + ganz) / fachM);
+        };
+        strecken.forEach(function (t, ti) {
+            for (var fi = fach(t.x0); fi <= fach(t.x1); fi++)
+                for (var fj = fachZ(t.z0); fj <= fachZ(t.z1); fj++) {
+                    var fk = fi * 4096 + fj;
+                    var l = faecher.get(fk);
+                    if (l) l.push(ti);
+                    else faecher.set(fk, [ti]);
+                }
+        });
+        var marke = new Int32Array(strecken.length);
+        var runde = 0;
+        var imPlatz0 = function (x, z) {
+            if (abstand(pz, x, z) === 0) return true;
+            for (var si = 0; si < P.saum.length; si++) if (abstand(P.saum[si], x, z) === 0) return true;
+            return false;
+        };
+        var hoehe = function (x, z) {
+            var sw = 0;
+            var sy = 0;
+            for (var i = 0; i < amPlatz.length; i++) {
+                var w = wege[amPlatz[i]];
+                for (var k = 1; k < w.pts.length; k++) {
+                    var f = lot(w.pts[k - 1], w.pts[k], x, z);
+                    var g = 1 / Math.max(0.25, (x - f.x) * (x - f.x) + (z - f.z) * (z - f.z));
+                    sw += g;
+                    sy += g * (w.ys[k - 1] + (w.ys[k] - w.ys[k - 1]) * f.t);
+                }
+            }
+            return sy / sw;
+        };
+        // die Höhe am Punkt (x, z) oder null: die nächste Gasse am Platz, die nächste auf der anderen Seite, beide nah dem Platz
+        var quere = function (x, z) {
+            if (abstand(pz, x, z) > tief || imPlatz0(x, z)) return null; // auf Weg und Grundriss trägt deren Fläche (sie liegt danach)
+            // a: die nächste Gasse, b: die nächste jenseits des Punkts (bei gleichem Abstand die frühere Gasse)
+            var a = null;
+            var b = null;
+            var i;
+            for (i = 0; i < NA.length; i++) {
+                naechst(NA[i], x, z);
+                if (!a || NA[i].d < a.d) a = NA[i];
+            }
+            for (i = 0; i < NA.length; i++)
+                if (NA[i] !== a && (NA[i].x - x) * (a.x - x) + (NA[i].z - z) * (a.z - z) < 0 && (!b || NA[i].d < b.d)) b = NA[i];
+            if (!a || !b || Math.hypot(a.x - b.x, a.z - b.z) > tief || abstand(pz, a.x, a.z) > tief || abstand(pz, b.x, b.z) > tief) return null;
+            var L = Math.hypot(b.x - a.x, b.z - a.z);
+            var kx0 = Math.min(a.x, b.x);
+            var kx1 = Math.max(a.x, b.x);
+            var kz0 = Math.min(a.z, b.z);
+            var kz1 = Math.max(a.z, b.z);
+            var dritte = [];
+            runde++;
+            for (var fi = fach(kx0); fi <= fach(kx1); fi++)
+                for (var fj = fachZ(kz0); fj <= fachZ(kz1); fj++) {
+                    var l = faecher.get(fi * 4096 + fj);
+                    for (var li = 0; l && li < l.length; li++) {
+                        var t0 = strecken[l[li]];
+                        if (marke[l[li]] === runde || t0.wi === a.wi || t0.wi === b.wi) continue;
+                        marke[l[li]] = runde;
+                        if (t0.x1 > kx0 && t0.x0 < kx1 && t0.z1 > kz0 && t0.z0 < kz1) dritte.push(t0);
+                    }
+                }
+            var haeuser = obbs.filter(function (o) {
+                var r = o.ex + o.ez + P.saumM;
+                return o.cx + r > kx0 && o.cx - r < kx1 && o.cz + r > kz0 && o.cz - r < kz1;
+            });
+            for (var u = 0.25; u < L; u += 0.5) {
+                var px = a.x + ((b.x - a.x) * u) / L;
+                var pz2 = a.z + ((b.z - a.z) * u) / L;
+                if (abstand(pz, px, pz2) === 0) return null;
+                for (var hi = 0; hi < haeuser.length; hi++) if (distPunktOBB(px, pz2, haeuser[hi]) < P.saumM) return null;
+                for (var ti = 0; ti < dritte.length; ti++) {
+                    var t = dritte[ti];
+                    var f = lot(t.a, t.b, px, pz2);
+                    if (Math.hypot(px - f.x, pz2 - f.z) < t.hw) return null;
+                }
+            }
+            // die Höhe: das Mittel der Strecken der Gassen am Platz an ihren nächsten Punkten, gewichtet mit 1 / Abstand² — stetig
+            // über jeden Wechsel der nächsten Gasse oder Strecke (eine Wahl je Punkt legte dort Stufen bis 0,3 m), nie über der
+            // höchsten oder unter der tiefsten
+            return hoehe(x, z);
+        };
+        quere.hoehe = hoehe;
+        return quere;
+    }
+    function zwickelPlanum(wege, P) {
+        var aus = [];
+        if (!P || !P.pz) return aus;
+        var quere = zwickelQuere(wege, P);
+        var pz = P.pz;
+        var R = Math.max(pz.ex, pz.ez) + STADT_DICHTE.platzFassM;
+        var g = ZWICKEL.schrittM;
+        var n = Math.floor((2 * R) / g) + 1;
+        var x0 = pz.cx - R;
+        var z0 = pz.cz - R;
+        var Y = new Float64Array(n * n);
+        for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
+            var y = quere(x0 + i * g, z0 + j * g);
+            Y[i * n + j] = y === null ? NaN : y;
+        } // prettier-ignore
+        // der Rand: jede Zelle neben dem Zwickel trägt das Gesetz mit (die Grenze des Zwickels liegt zwischen den Zellen, und
+        // was hinter ihr liegt — Weg, Grundriss, Platz — trägt danach seine eigene Fläche)
+        var innen = Y.slice();
+        for (var i2 = 0; i2 < n; i2++)
+            for (var j2 = 0; j2 < n; j2++) {
+                if (innen[i2 * n + j2] === innen[i2 * n + j2]) continue;
+                var nachbar = false;
+                for (var di = -1; di <= 1 && !nachbar; di++)
+                    for (var dj = -1; dj <= 1 && !nachbar; dj++) {
+                        var k = (i2 + di) * n + j2 + dj;
+                        if (i2 + di >= 0 && i2 + di < n && j2 + dj >= 0 && j2 + dj < n && innen[k] === innen[k]) nachbar = true;
+                    }
+                if (nachbar) Y[i2 * n + j2] = quere.hoehe(x0 + i2 * g, z0 + j2 * g);
+            }
+        // die Kachel: eine Trasse längs des Gefälles durch die Mitte, so lang und breit wie der Block in dieser Richtung — die
+        // Kacheln tragen EINE Weg-Zahl, unter ihnen trägt die nächste Mitte (gelaende-core erdbauY), nie die spätere
+        var kachel = function (cx, cz, y, gx, gz, s) {
+            var gl = Math.hypot(gx, gz);
+            var ux = gl > 1e-9 ? gx / gl : 1;
+            var uz = gl > 1e-9 ? gz / gl : 0;
+            var h = (s * (Math.abs(ux) + Math.abs(uz))) / 2;
+            aus.push([cx - ux * h, cz - uz * h, y - gl * h, cx + ux * h, cz + uz * h, y + gl * h, 2 * h]);
+        };
+        // der Block von m × m Zellen ab (i, j): liegt er ganz im Zwickel und trägt das Gesetz dort als Ebene (Rest ≤ ebeneM), EINE
+        // Kachel; sonst vier halbe — bis zur Zelle, deren Gefälle das Gesetz ± 0,5 m trägt
+        var block = function (i, j, m) {
+            if (m === 1) {
+                if (i >= n || j >= n || Y[i * n + j] !== Y[i * n + j]) return;
+                var cx = x0 + i * g;
+                var cz = z0 + j * g;
+                return kachel(cx, cz, Y[i * n + j], quere.hoehe(cx + 0.5, cz) - quere.hoehe(cx - 0.5, cz), quere.hoehe(cx, cz + 0.5) - quere.hoehe(cx, cz - 0.5), g);
+            }
+            var voll = i + m <= n && j + m <= n;
+            var sy = 0;
+            var sxy = 0;
+            var szy = 0;
+            var sxx = 0;
+            var c = (m - 1) / 2;
+            for (var a = 0; voll && a < m; a++)
+                for (var b = 0; voll && b < m; b++) {
+                    var v = Y[(i + a) * n + j + b];
+                    if (v !== v) voll = false;
+                    sy += v;
+                    sxy += (a - c) * v;
+                    szy += (b - c) * v;
+                    sxx += (a - c) * (a - c);
+                }
+            if (voll) {
+                var ym = sy / (m * m);
+                var ga = sxy / (sxx * m); // je Zelle in i (sxx ist die Summe über eine Spalte)
+                var gb = szy / (sxx * m);
+                var rest = 0;
+                for (var a2 = 0; a2 < m; a2++) for (var b2 = 0; b2 < m; b2++) rest = Math.max(rest, Math.abs(Y[(i + a2) * n + j + b2] - (ym + ga * (a2 - c) + gb * (b2 - c)))); // prettier-ignore
+                if (rest <= ZWICKEL.ebeneM) return kachel(x0 + (i + c) * g, z0 + (j + c) * g, ym, ga / g, gb / g, m * g);
+            }
+            var h2 = m / 2;
+            block(i, j, h2);
+            block(i + h2, j, h2);
+            block(i, j + h2, h2);
+            block(i + h2, j + h2, h2);
+        };
+        for (var bi = 0; bi < n; bi += ZWICKEL.block) for (var bj = 0; bj < n; bj += ZWICKEL.block) block(bi, bj, ZWICKEL.block); // prettier-ignore
+        return aus;
+    }
     // DIE WANDLATERNE IM DORF (K66-2) — KONSUM BEIDSEITIG wie reihenSnap: buildDorf (Lab) und exportSettlement rufen sie NACH
     // dem Snap (die Wand steht, wo das Haus steht). Zwei Stände der Gestalt wandlaterne (Kopf `armM` vor der Wand des Kerns
     // W × D, nie vor der Traufe der Hülle): (1) die Tür von Gasthaus und Schmiede trägt sie 1,1 m neben der Tür (bis K66-2 ein
@@ -14868,14 +15124,30 @@
         // die Höhe des Platzes (Leiter mensch.netz.verkehr: die Hauptstraße am Markt der Metropole lief 2,5 m neben ihm auf ihrer eigenen
         // Höhe, die Platte überdeckte ihren Kern um 0,6 m — eine Stufe von 0,74 m quer durch die Fahrbahn, an der jeder Wagen
         // stand); mindestens 1 m um den Platz (der Weg, der ihn quert)
+        // DER SAUM DES PLATZES IST BODEN DES PLATZES (die Zonen `platzsaum`, `platzSaum`: der Belag bis an die Bauflucht): er liegt
+        // auf der Höhe des Platzes wie der Platz selbst, jeder Weg, der ihn quert, trägt sie (`imPlatz`). Ein Stadtplatz liegt als
+        // EIN Planum (ZTV Pflaster-StB / DIN 18318: Gefälle 2,5 %, Unebenheit unter der 4-m-Latte ≤ 1 cm). Bis hier war der Saum
+        // nur Belag: das Pflaster lag auf dem rohen Hang (stadt-voll: Saum −2,29 … +4,30 m gegen den Platz, 41 % der Fläche
+        // steiler als 5 %), die Gasse stieg als gepflasterte Klippe aus dem Markt.
+        var saumZonen =
+            platzY === null || !Array.isArray(plan.zonen)
+                ? []
+                : plan.zonen.filter(function (q) {
+                      return q && q.name === "platzsaum" && q.form === "kasten" && isFinite(q.cx) && isFinite(q.cz) && isFinite(q.ex) && isFinite(q.ez);
+                  });
+        var imKasten = function (q, x, z, rand) {
+            var c = Math.cos(q.phi || 0);
+            var s = Math.sin(q.phi || 0);
+            var dx = x - q.cx;
+            var dz = z - q.cz;
+            return Math.abs(dx * c - dz * s) <= q.ex + rand && Math.abs(dx * s + dz * c) <= q.ez + rand;
+        };
         var imPlatz = function (x, z, hw) {
             if (platzY === null) return false;
-            var c = Math.cos(pz.phi || 0);
-            var s = Math.sin(pz.phi || 0);
-            var dx = x - pz.cx;
-            var dz = z - pz.cz;
             var rand = Math.max(1, hw + O.saumM);
-            return Math.abs(dx * c - dz * s) <= pz.ex + rand && Math.abs(dx * s + dz * c) <= pz.ez + rand;
+            if (imKasten(pz, x, z, rand)) return true;
+            for (var si = 0; si < saumZonen.length; si++) if (imKasten(saumZonen[si], x, z, rand)) return true;
+            return false;
         };
         // 1a) DER TORPLATZ IST BODEN DER STADT (STADT_DICHTE.torplatz, die Zone `torplatz` des Plans; Leiter mensch.netz.verkehr): eine Platte
         // auf der Höhe, mit der seine Trasse ihn erreicht — die Trasse (ab VERKEHR_GESETZ.breiteM, sie endet an ihm) liegt längs
@@ -15256,6 +15528,7 @@
             });
         };
         var wege = [];
+        var zwickelWege = []; // die Gassen samt Höhe für den Zwickel des Platzes (`zwickelPlanum`)
         var roads = Array.isArray(plan.roads) ? plan.roads : [];
         var k;
         var lagen = roads.map(function (r) {
@@ -15650,7 +15923,11 @@
             var weg = Object.assign({}, rd, lage, bruecken.length ? { ys: ys, bruecken: bruecken } : { ys: ys });
             if (!lage.lauf) delete weg.lauf;
             wege.push(weg);
+            if (platzY !== null && !bruecken.length) zwickelWege.push({ pts: pts, ys: ys, hw: hw });
         }
+        zwickelPlanum(zwickelWege, platzY === null ? null : { pz: pz, saum: saumZonen, imPlatz: imPlatz, slots: plan.slots || [], saumM: O.saumM }).forEach(function (t) {
+            wegSaeume.push({ art: "trasse", x0: r6(ox + t[0]), z0: r6(oz + t[1]), y0: r6(t[2]), x1: r6(ox + t[3]), z1: r6(oz + t[4]), y1: r6(t[5]), w: r6(t[6]), weg: ZWICKEL.weg });
+        });
         // DER PLATZ WIE JEDER WEG (Welle SAMEN): sein Saum liegt VOR den Grundrissen (`wegSaeume`), sein Kern danach — bis hier lag
         // die EINE Platte samt Saum hinter den Häusern und schnitt den Rand eines Hauses am Platz auf seine Höhe (Auto-Dorf −4,−4 am
         // Würfel je Los: Slot 9 stand mit dem Rand seiner obb 0,87 m über dem Saum des Platzes, gate:settlement O)
@@ -15658,6 +15935,11 @@
             var platzPl = { art: "platte", cx: r6(ox + pz.cx), cz: r6(oz + pz.cz), phi: r6(pz.phi || 0), ex: r6(pz.ex), ez: r6(pz.ez), y: platzY };
             wegSaeume.push(Object.assign({}, platzPl, { ex: r6(pz.ex + O.saumM), ez: r6(pz.ez + O.saumM) }));
             erdbau.push(platzPl);
+            // der Saum des Platzes (`saumZonen`): eine Platte auf seiner Höhe VOR den Grundrissen — das Haus an ihm behält seine
+            // Platte, die Kante zu ihm ist Stufe, nie Hang
+            saumZonen.forEach(function (q) {
+                wegSaeume.push({ art: "platte", cx: r6(ox + q.cx), cz: r6(oz + q.cz), phi: r6(q.phi || 0), ex: r6(q.ex), ez: r6(q.ez), y: platzY });
+            });
         }
         // die Platte jedes Torplatzes, dem seine Trasse die Höhe gab (samt Saum wie der Platz; ihr Kern unten in `aufWeg`)
         var torKerne = [];
@@ -17158,6 +17440,8 @@
         LOS_GESETZ: LOS_GESETZ,
         wandLaternen: wandLaternen,
         platzSaum: platzSaum,
+        zwickelPlanum: zwickelPlanum,
+        ZWICKEL: ZWICKEL,
         brunnenWeicht: brunnenWeicht,
         mastWeicht: mastWeicht,
         laterneWandM: laterneWandM,
