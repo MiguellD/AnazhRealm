@@ -137,4 +137,13 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Täter am main 9551b2fb: planet-core planetOrt trägt keine Atmosphäre über die Zeit — 0 Treffer „O₂|Sauerstoff“ im Kern (der Faden antwortet bei −2 500 / −2 000 Ma nur mit Land und Höhe).
 - Plan des Schnitts: EIN Gesetz je Plan in planet-core — die Quelle (Begräbnis organischen Kohlenstoffs nach dem Beginn der Photosynthese) gegen die Senke (reduzierende Gase aus Mantel und Vulkanen, fallend mit der Mantel-Wärme, und das gelöste Eisen des Meers); der Sprung, wo die Quelle die Senke übersteigt (Holland 2002, Catling & Zahnle 2020), die Bändereisen-Zeit davor. planetOrt trägt O₂ der Zeit; Linse in diag-planet --anker. Das Bild der Bändereisen im Aufschluss steht offen, bis die Geologie eine Lage trägt.
 
+## stoffe#6 gebaut (Kandidat für Kopf 8) = Zweig klee-stickstoff-s6 (Kopf 7 + ein Commit)
+
+- Gesetz: planet-core `sauerstoffGeschichte` · `sauerstoffPal` · `SAUERSTOFF_GESETZ`; der Faden: `planet-luft` (nur der Plan) und `atmo` in planet-ort.
+- Linse diag-planet --anker `ort.sauerstoff`: am main ROT → GRÜN 72,0 % von 200 Saaten im Fenster 2,5–2,0 Ga (σ 202 Ma), Welt −2,26 Ga, 46 Bändereisen-Lagen, Luft 10⁻⁵ → 1 PAL; Mutanten ROT.
+- Station `klee-stickstoff-station/k2-leben-s6.diff` + `BEGRUENDUNG-s6.txt` (gegen pm a633874f); Werkbank 3,7 s, dieselben Zahlen.
+- Vorprüf am Baum: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN · ort.frage.bytes SHA gleich.
+- Ehrlich offen: 72 % knapp über 70 (an 32 Saaten 68,8 %, nicht nachgeeicht); die Bändereisen nur in der Bilanz, nicht im Gestein. Pose ungesehen.
+- Kopf 8 = Kopf 7 + stoffe#6, zu EINEM Commit gequetscht auf dem neuen main, sobald alle.md ihn meldet.
+
 Karte 2 gebucht 171 von 1 718 · Status ZWISCHENSTAND
