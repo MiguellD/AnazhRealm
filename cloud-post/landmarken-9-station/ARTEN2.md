@@ -81,3 +81,9 @@
 - gate:sprache F: „gestalt.palme“ / „gestalt.zypresse“ fehlten (spawn_studio im Spiel warf) → 2 Zeilen in stamm/daten.js, GRÜN 25 s.
 - Wachstum --grund (Zwischenstand): Prüf +11 755 / Spiel +14 736 · erlaubt 38 736.
 - offen: Golden-Neuprägung L1, Bild-Tafel, Plattform-Ratsche 55/49, Bilder im Spiel, Statik.
+
+## Stand 12:41 UTC (Kopf 14 auf main 92425427, noch ohne Kopf-Hash)
+- gate:asset-contract GRÜN 306 s (176 Goldens byte-gleich): Zypresse L1 3 → 2 Draws (der Kern der L1 ist innere Karten-Lage, Deckung 0,98–1,03), Plattform-Ratsche 49 → 55 Fälle, kein Fall kippt neu.
+- statik ROT gefunden und geschnitten: B2c „lod.budget.climber[0] fehlt“ — Zeilen climber/succulent/moss gemessen über 100 Arten je Form (max 7 076/406 · 13 662/2 286 · 1 924/100 Tris).
+- Bilder im Spiel: OFFEN — die Werkbank verliert hier das WebGPU-Gerät beim Boot (gpu-process Absturz, auch am alten Stand 9c5a4e17).
+- Als Nächstes: arten#1 Deckel der Leiter (Zeit je Maß), dann die Leser der Welle erleben.* (16 Fronten).
