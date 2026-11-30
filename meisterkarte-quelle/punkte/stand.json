@@ -11375,7 +11375,7 @@
   },
   "karte2.leben.evolution.mikroben": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.mikroben#1 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#1 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#2 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#2 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#3 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#3 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#4 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#4 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#5 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#5 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#6 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.evolution.mikroben#1 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#1 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#2 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#2 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#3 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#3 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#4 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#4 gtx: Station seit der Messung geändert · karte2.leben.evolution.mikroben#5 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#5 gtx: ungemessen (R10) · karte2.leben.evolution.mikroben#6 radeon: ungemessen (R10) · karte2.leben.evolution.mikroben#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.evolution.mikroben#1",
@@ -11448,7 +11448,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "ungemessen (R10)",
+     "grund": "Station seit der Messung geändert",
      "ungemessen": true
     },
     {
@@ -16914,7 +16914,7 @@
   },
   "karte2.mensch.geist.innenleben": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.innenleben#1 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#1 gtx: ungemessen (R10) · karte2.mensch.geist.innenleben#2 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#2 gtx: Station seit der Messung geändert · karte2.mensch.geist.innenleben#3 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#3 gtx: ungemessen (R10) · karte2.mensch.geist.innenleben#4 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.innenleben#5 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.innenleben#6 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.innenleben#7 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.geist.innenleben#1 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#1 gtx: ungemessen (R10) · karte2.mensch.geist.innenleben#2 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +21) · karte2.mensch.geist.innenleben#3 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#3 gtx: ungemessen (R10) · karte2.mensch.geist.innenleben#4 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#4 gtx: Station seit der Messung geändert · karte2.mensch.geist.innenleben#5 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#5 gtx: Station seit der Messung geändert · karte2.mensch.geist.innenleben#6 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#6 gtx: Station seit der Messung geändert · karte2.mensch.geist.innenleben#7 radeon: ungemessen (R10) · karte2.mensch.geist.innenleben#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.geist.innenleben#1",
@@ -16951,8 +16951,9 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +21)",
+     "ungemessen": true,
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.geist.innenleben#3",
@@ -33088,7 +33089,7 @@
   },
   "karte2.same.entfaltung.schirm": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.schirm#1 radeon: Station seit der Messung geändert — zuletzt an da8e1e70: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\a · karte2.same.entfaltung.schirm#1 gtx: ungemessen (R10) — zuletzt an da8e1e70: Deckel 139 s gerissen: Stille seit 15 s nach 165.9 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 3.4 s — beendet, UNGEMES · karte2.same.entfaltung.schirm#2 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#2 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#3 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#3 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#4 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#4 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#5 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#5 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#6 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#6 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#7 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.schirm#1 radeon: Station seit der Messung geändert — zuletzt an da8e1e70: Deckel 114 s gerissen: Stille seit 42.3 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /band band-wiese-ego.json steht seit 29.2 · karte2.same.entfaltung.schirm#1 gtx: ungemessen (R10) — zuletzt an da8e1e70: Deckel 139 s gerissen: Stille seit 15 s nach 165.9 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 3.4 s — beendet, UNGEMES · karte2.same.entfaltung.schirm#2 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#2 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#3 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#3 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#4 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#4 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#5 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#5 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#6 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#6 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#7 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.schirm#1",
@@ -33096,7 +33097,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an da8e1e70: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\a",
+     "grund": "Station seit der Messung geändert — zuletzt an da8e1e70: Deckel 114 s gerissen: Stille seit 42.3 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /band band-wiese-ego.json steht seit 29.2",
      "ungemessen": true,
      "beide": true
     },
@@ -37540,7 +37541,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 335,
+  "konsum": 336,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37667,10 +37668,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3328
+  "ohne": 3327
  },
  "kopfVoll": "a14fef7d8bc5efe936b748073dc0fc5c64afd404",
- "zeit": "2026-11-30T00:39:39.130Z",
+ "zeit": "2026-11-30T01:06:19.700Z",
  "vorher": "a14fef7d",
  "bilanz": {
   "gewinn": [],
