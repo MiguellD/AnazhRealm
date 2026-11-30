@@ -1064,7 +1064,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     if (instrumente.length < P.sprossen[2].umfang.verlangt) return L.umfang(2, instrumente.length, "die Affordanzen der Baupläne (stamm/bau-teile.js:202; " + artenText + "; geprüft " + z.geprueft + " von " + z.bauplaene + ") kennen als Instrument nur das Fernrohr — kein Mikroskop, Thermometer, Kompass, Lot");
                     L.leser(2, "je Instrument 20 Messungen gegen den zweiten Weg: kein Leser (stamm/bau-teile.js:202)", instrumente.length);
                 });
-                const feldkarte = "Feldkarte: kein Haken, der ein Feld der Welt (" + (z.feld ? "`worldFieldAt`, stamm/feld-leben.js:1793" : "kein `worldFieldAt`") + ") als Karte vor den Spieler legt";
+                const feldkarte = "Feldkarte: kein Haken, der ein Feld der Welt (" + (z.feld ? "`worldFieldAt`, stamm/feld-leben.js:1835" : "kein `worldFieldAt`") + ") als Karte vor den Spieler legt";
                 await L.je(3, async () => L.leser(3, feldkarte + " — Wärme, Strömung, Wind, Bestand, Dichte der Menschen"));
                 await L.je(4, async () => {
                     const zeitInstrumente = ["bohrkern", "jahresringe", "schichtprofil", "sternspektrum"].filter((k) => z.arten[k] > 0);
@@ -1854,6 +1854,7 @@ const LANDMARKE_AN = async (r, T, a) => {
             bestehend: [1],
             sprossen: {
                 2: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "ziele_genannt", richtung: "≥", wert: 1, wortlaut: "nennt nach 60 min ≥ 1 Ziel", feld: "richter" },
                         { wort: "wahr_pct", richtung: "≥", wert: 100, wortlaut: "100 % wahr gegen den Zustand", feld: "tiefe" },
@@ -1921,11 +1922,11 @@ const LANDMARKE_AN = async (r, T, a) => {
                 L.zeile("ziele Welt " + JSON.stringify(t));
                 const urteile = (nr, erzeugt, was, fehlt) => (erzeugt >= P.sprossen[nr].umfang.verlangt ? L.leser(nr, fehlt, erzeugt) : L.umfang(nr, erzeugt, was));
                 const bewText = t.bew + " Bewohner in " + t.sied + " Siedlungen (" + t.nachPlan + " gezählt nach `leuteVon` ihres Plans), die größte " + t.maxBew;
-                const keinZiel = "kein Leser offener Ziele: die Welt führt kein Ziel des Spielers — die Bewohner tragen ihre Bedürfnisse nur als Orte ihres Tags (`_bewohnerListe`, stamm/siedlung-bewohner.js:458)";
+                const keinZiel = "kein Leser offener Ziele: die Welt führt kein Ziel des Spielers — die Bewohner tragen ihre Bedürfnisse nur als Orte ihres Tags (`_bewohnerListe`, stamm/siedlung-bewohner.js:773)";
                 await L.je(2, async () =>
                     L.leser(
                         2,
-                        "eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`)"
+                        "nicht gebaut: eine Not, die ein Bewohner im Blick äußert — er spricht nur von seinem Akt (stamm/siedlung-bewohner.js:438 `_bewohnerLauf` „rede“ → fachwerk-core.js:5644 `sprachSatz` über SATZ_GESETZ.handlung :5591), nie von seiner Not: die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:773)"
                     )
                 );
                 await L.je(4, async () => urteile(4, t.maxBew, "die größte Siedlung der Sitzung trägt " + t.maxBew + " Bewohner (" + bewText + ") — keine Stadt mit 10⁴", keinZiel));
@@ -2028,7 +2029,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                 const t = await L.ev("return (" + zaehlFn + ")(r);");
                 L.zeile("legenden Welt " + JSON.stringify(t));
                 const urteile = (nr, erzeugt, was, fehlt) => (erzeugt >= P.sprossen[nr].umfang.verlangt ? L.leser(nr, fehlt, erzeugt) : L.umfang(nr, erzeugt, was));
-                const keinGedaechtnis = "kein Bewohner trägt ein Gedächtnis gesehener Taten und gibt keines weiter — der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`)";
+                const keinGedaechtnis = "kein Bewohner trägt ein eigenes Gedächtnis gesehener Taten und gibt keines weiter — die Tat erinnert nur sein Ort (stamm/siedlung-bewohner.js:2955 `_bewohnerZeuge` → settlementCells.akten); der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:2209 `_tickBewohner`)";
                 // ── S1 · das Tagebuch der Welt ──
                 await L.je(1, async () =>
                     urteile(
@@ -2091,7 +2092,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     welt: [{ wort: "gemindert", ab: 1, was: "Werte des Spielers, die der Tod minderte (Stand vor dem Tod gegen nach der Rückkehr)" }],
                     auge: { pose: "der Todesort der Sitzung, Ego — das Bild vor dem Tod (-S2-vor.png) und nach der Rückkehr (-S2.png)", vorbild: "dasselbe Bild vor dem Tod (Bildpaar vor/nach am Todesort: Lebensspur)" },
                 },
-                3: { soll: [{ wort: "nennen_pct", richtung: "≥", wert: 80, wortlaut: "≥ 80 % nennen Ort und Täter", feld: "richter" }] },
+                3: { nichtGebaut: true, soll: [{ wort: "nennen_pct", richtung: "≥", wert: 80, wortlaut: "≥ 80 % nennen Ort und Täter", feld: "richter" }] },
                 4: {
                     umfang: { verlangt: 40, einheit: "Jahre eines Spieler-Lebens im Zeitraffer", wortlaut: "Zeitraffer 40 Jahre", feld: "richter" },
                     auge: { pose: "der Leib des Spielers vor seinem Haus, Ego/Third — mit 20 und mit 60 Jahren", vorbild: "derselbe Mensch mit 20 und 60 Jahren (Altersfotos), Haus und Beziehungen geändert" },
@@ -2293,7 +2294,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                 const t = await L.ev("return (" + zaehlFn + ")(r);");
                 L.zeile("tod Welt " + JSON.stringify(t));
                 await L.je(3, async () =>
-                    L.leser(3, "Zeugen erzählen den Tod, der Täter steigt im Ruf: kein Bewohner trägt ein Gedächtnis gesehener Taten, kein Ruf eines Täters — der Tod steht nur im Tagebuch (stamm/koerper-seele.js:379 journalAppend „loss“)")
+                    L.leser(3, "nicht gebaut: Zeugen erzählen den Tod, der Täter steigt im Ruf — die Tat hört der Zeuge, und sein Ort erinnert sie als Akte (stamm/siedlung-bewohner.js:2955 `_bewohnerZeuge` → settlementCells.akten), doch kein Bewohner erzählt sie weiter und kein Täter trägt einen Ruf; der Tod steht im Tagebuch (stamm/dienst.js:385 `journalAppend` „loss“)")
                 );
                 await L.je(4, async () =>
                     L.leser(4, "der Leib altert nicht: das Alter des Spielers ist ein Wert seiner Gestalt (stamm/koerper-leib.js:55 `alter`), keine Uhr altert ihn, kein Zeitraffer über 40 Jahre (die Welt-Uhr `_weltTag`, stamm/feld-leben.js:2604)")
@@ -2314,7 +2315,7 @@ const LANDMARKE_AN = async (r, T, a) => {
     );
 
     // ─────────── erleben.sinn.entdeckung — Entdeckung ───────────
-    // Das Programm liest die Saat: das Welt-Affinitäts-Feld (`worldFieldAt`, stamm/feld-leben.js:1793, die vier Achsen, aus denen Wald,
+    // Das Programm liest die Saat: das Welt-Affinitäts-Feld (`worldFieldAt`, stamm/feld-leben.js:1835, die vier Achsen, aus denen Wald,
     // Fels, Kristall und Glut wachsen) und die Höhe der Saat (`_terrainSaatY`) an 8 Orten 400 m um den Spieler gegen seinen Ort, und
     // zählt die Funde im Umkreis 50 m (Wesen, Seltenheiten des Felds, Ruinen). Wo die Welt den Umfang trägt, legt die Probe das Bild für
     // den Blind-Agenten (auge); Ursache, Schicht, fremder Planet haben keinen Leser.
@@ -2335,7 +2336,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     umfang: { verlangt: 1, einheit: "Funde je 100 m Weg (Umkreis 50 m der Pose)", wortlaut: "1 Fund je 100 m Weg", feld: "umfang" },
                     auge: { pose: "der Ort der Sitzung, Ego — die Funde im Umkreis 50 m", vorbild: "Blind-Agent-Urteil „besonders“ über den Spielgang von 10 min" },
                 },
-                3: { soll: [{ wort: "ursache_pct", richtung: "≥", wert: 80, wortlaut: "Anteil Funde mit Ursache im Ereignis-Graph ≥ 80 %", feld: "richter" }] },
+                3: { nichtGebaut: true, soll: [{ wort: "ursache_pct", richtung: "≥", wert: 80, wortlaut: "Anteil Funde mit Ursache im Ereignis-Graph ≥ 80 %", feld: "richter" }] },
                 4: {
                     soll: [{ wort: "neues_pct", richtung: "≥", wert: 90, wortlaut: "Anteil Regionen, in denen Blind-Agenten nach 30 min noch Neues finden ≥ 90 %", feld: "richter" }],
                     umfang: { verlangt: 100, einheit: "Saaten", wortlaut: "N = 100 Saaten", feld: "richter" },
@@ -2405,7 +2406,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     await L.auge(2, { erzeugt: funde });
                 });
                 await L.je(3, async () =>
-                    L.leser(3, "Funde mit Ursache: kein Ereignis-Graph — die Seltenheit eines Funds emergiert aus dem Rauschen des Welt-Felds (`worldFieldAt`, stamm/feld-leben.js:1793), kein Fund trägt eine Geschichte; im Umkreis 50 m " + funde + " Funde")
+                    L.leser(3, "nicht gebaut: Funde mit Ursache — kein Ereignis-Graph: die Seltenheit eines Funds emergiert aus dem Rauschen des Welt-Felds (stamm/feld-leben.js:1835 `worldFieldAt`), kein Fund trägt eine Geschichte; im Umkreis 50 m " + funde + " Funde")
                 );
                 await L.je(5, async () =>
                     L.leser(5, "unter der Stadt liegt keine ältere: der Ort wächst über die Jahre EINES Plans (plan.jahr + spanne, stamm/siedlung-ort.js:2858), kein Gesetz legt eine ältere Schicht darunter, keine Grabung zeigt sie")
