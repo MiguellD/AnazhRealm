@@ -5041,9 +5041,15 @@
     // geschlossen) läuft an ihrer Uhr weiter und kennt den Stau nicht. Leser: `wetterAt` (Zeile, Front, Druck), `frontVerteilung`;
     // die Linse: gate:wetter-wache (X) STARKREGEN.
     // der Zufall der Lage n im Strom `strom` der Saat, gleichverteilt in (0, 1): FNV-1a über saat + strom, mit n · φ·2³² gemischt,
-    // der Avalanche von MurmurHash3 (Leser: `lageStauTakte`, `lageBlockLaenge`)
+    // der Avalanche von MurmurHash3 (Leser: `lageStauTakte`, `lageBlockLaenge`). Der Hash von saat + strom steht je Strom fest
+    // (`_zufallMerk`, je Saat neu): bis fall-waechter-zeit baute jeder Ruf die Zeichenkette und ihren Hash neu — das Wetter am Ort
+    // (`lageBlock`: je Ruf bis 3 · `block.bis` Längen) trug ihn je Rauch-Teilchen, Tuch und Schritt des Hangs, 13,4 s von 485 s
+    // des Fall-Wächters (Profil, Null-Renderer, 2 Kerne)
+    var _zufallMerk = {};
     function lageZufall(saat, strom, n) {
-        var h = saatFnv(saat + strom) ^ Math.imul(n, 0x9e3779b9);
+        var m = _zufallMerk[strom];
+        if (!m || m.saat !== saat) m = _zufallMerk[strom] = { saat: saat, h: saatFnv(saat + strom) };
+        var h = m.h ^ Math.imul(n, 0x9e3779b9);
         h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
         h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
         return (((h ^ (h >>> 16)) >>> 0) + 0.5) / 4294967296;
@@ -8406,15 +8412,22 @@
     // beider (Liebig). Die Einheit des N-Kanals `wieseKgN`: die N-Aufnahme der ungedüngten Wiese, 4 t TM/ha·a × 2 % N = 80 kg N.
     // DIE FIXIERER binden N aus der Luft: der WEISSKLEE (Trifolium repens) in der Grasnarbe nach der Regression der Feld-Studien
     // Nfix = 0,031 · TM + 24 kg N/ha·a (TM die Trockenmasse des Klees; Carlsson & Huss-Danell 2003, Plant and Soil 253: 353–372;
-    // Spitzen bis 545 kg), der Klee einer Ansaat mit `dmKg` TM bindet 117 kg N = 1,46 Einheiten; im Ansaatjahr bindet er wenig,
-    // die Bindung baut sich mit `aufbauJahre` auf (1 − e^(−t/τ), dieselbe Studie: die Variation zwischen den Jahren). Die ERLE
-    // (Alnus glutinosa, Frankia) im Reinbestand 53 kg N/ha·a (Schottland, der einzige Bestandswert der Schwarz-Erle) im Band der
-    // Erlen 40–300 kg (Übersicht Trees 2015). P kommt aus dem GESTEIN: P_gestein ist die Mischung der Bänke des Orts (die
-    // tonige Lage `ton`, die sandige Bank `sand`, ppm P: Tonschiefer 700, Sandstein 170 — Turekian & Wedepohl 1961, GSA Bull. 72),
-    // gemischt nach dem Anteil der sandigen Bänke des Fels-Gesetzes (gelaende-core `FELS.akzentAnteil`); die Wiese der Heimat
-    // trägt N:P `npWiese`, die N-Limitierung endet an `npGrenze` (Koerselman & Meuleman 1996, J. Appl. Ecol. 33: N:P < 14
-    // N-begrenzt, > 16 P-begrenzt) — P erlaubt dem N also das 1,4-fache des eigenen Grunds, bevor P begrenzt. Mit dem Alter
-    // verarmt der Boden an P (Walker & Syers 1976, Geoderma 15) — heute trägt der Ort kein Boden-Alter (offen).
+    // Spitzen bis 545 kg). Die Masse `dmKg` der Leguminose ist die der Jena-Wiese im 5. Jahr nach der Saat (Weisser & Weigelt 2015,
+    // PANGAEA doi:10.1594/PANGAEA.846582, CC BY 3.0: ungedüngt, zweimal gemäht, mit Leguminosen 708 g/m²·a, ihr Anteil im Median
+    // 61 % → 4,3 t TM/ha): sie bindet 158 kg N = 1,97 Einheiten — im Band der ¹⁵N-Messungen von Weißklee in Weidelgras
+    // 147–176 kg (Rasmussen et al. 2010, Foulum, NJF 432, Tab. 1/2) und von Kleegras 60–160 kg (Oberson et al. 2013, Plant and
+    // Soil, doi:10.1007/s11104-013-1666-4); die Wiese steht dann mit 2,97-mal so viel N wie ohne (Jena: 708 ↔ 236 g/m², 3,0);
+    // im Ansaatjahr bindet er wenig, die Bindung baut sich mit `aufbauJahre` auf (1 − e^(−t/τ), Carlsson & Huss-Danell: die
+    // Variation zwischen den Jahren). Die ERLE (Alnus glutinosa, Frankia) im Bestand 53 kg N/ha·a (Côté & Camiré nach USDA
+    // Silvics, Funk 1990) im Band der Schwarz-Erle 40–85 kg (Dittert 1992 nach Eickenscheidt et al. 2014, Biogeosciences 11).
+    // P kommt aus dem GESTEIN: P_gestein ist die Mischung der Bänke des Orts (die tonige Lage `ton`, die sandige Bank `sand`,
+    // ppm P: Tonschiefer 700, Sandstein 170 — Turekian & Wedepohl 1961, GSA Bull. 72), gemischt nach dem Anteil der sandigen
+    // Bänke des Fels-Gesetzes (gelaende-core `FELS.akzentAnteil`). DIE DECKE `decke`: der ungedüngte Grund der Heimat trägt die
+    // Wiese bis zum 4,34-fachen der Wiese ohne Fixierer, ohne dass P begrenzt — die reichste Jena-Wiese im 5. Jahr (60 Arten mit
+    // Leguminosen 1 025 g/m² gegen 236 ohne, derselbe Grund); ihr P ist der Vorrat des Bodens, nicht der Fluss der Verwitterung
+    // (Paragneis 0,65–0,84 kg P/ha·a, Uhlig & von Blanckenburg 2019, Front. Earth Sci. 7: rund ein Zehntel der Aufnahme).
+    // Jeder Nährstoff endet an der Decke. Mit dem Alter verarmt der Boden an P (Walker & Syers 1976, Geoderma 15) — heute trägt
+    // der Ort kein Boden-Alter (offen).
     // DIE PULSE der Taten und Leichname (n0 − 1: Asche, Leichnam, Ernte, Fällen) tragen Biomasse — sie verschieben N UND P im
     // Verhältnis ihrer Masse: in der Einheit beider Kanäle (die Aufnahme der Wiese bei N:P `npWiese`) um denselben Betrag; der
     // Leichnam gibt dem P-begrenzten Boden am Ufer also P zurück. DIE STEHENDE NARBE (`Nstand`) wuchs aus dem dauernden Angebot
@@ -8422,10 +8435,10 @@
     // `stufen`: die Bindung des Klees steigt in Achteln (nur dort ändert sich ein Leser, die Wiese baut dort neu).
     var BODEN_STOFF_GESETZ = Object.freeze({
         wieseKgN: 80,
-        klee: Object.freeze({ dmKg: 3000, a: 0.031, b: 24, aufbauJahre: 1 }),
+        klee: Object.freeze({ dmKg: 4320, a: 0.031, b: 24, aufbauJahre: 1 }),
         erleKgN: 53,
         npWiese: 10,
-        npGrenze: 14,
+        decke: 1025 / 236,
         gestein: Object.freeze({ ton: 700, sand: 170 }),
         stufen: 8,
     });
@@ -8437,7 +8450,7 @@
     }
     // DIE STOFFE AM ORT (rein): q = { n0 (das N der Taten und Leichname, 1 der eigene Grund), klee (Jahre seit der Saat, < 0 ohne),
     // erle (Anteil der Erle am Ort ∈ [0, 1]), sand (Anteil sandiger Bänke des Orts), sandHeimat (der der Heimat) } →
-    // { N, P, kleeN, erleN, Nstand, Pstand } (die stehende Narbe liest das Minimum von Nstand und Pstand).
+    // { N, P, kleeN, erleN, Nstand, Pstand } an der Decke (die stehende Narbe liest das Minimum von Nstand und Pstand).
     function bodenStoffe(q) {
         var B = BODEN_STOFF_GESETZ;
         var kleeN = (kleeStufe(q.klee) * (B.klee.a * B.klee.dmKg + B.klee.b)) / B.wieseKgN;
@@ -8445,10 +8458,15 @@
         var pg = function (s) {
             return (1 - s) * B.gestein.ton + s * B.gestein.sand;
         };
-        var Pstand = ((B.npGrenze / B.npWiese) * pg(q.sand)) / pg(q.sandHeimat);
+        var Pstand = (B.decke * pg(q.sand)) / pg(q.sandHeimat);
         var Nstand = 1 + kleeN + erleN;
         var puls = q.n0 - 1;
-        return { N: Nstand + puls, P: Pstand + puls, kleeN: kleeN, erleN: erleN, Nstand: Nstand, Pstand: Pstand };
+        var d = function (v) {
+            return Math.max(0, Math.min(B.decke, v));
+        };
+        var Nd = d(Nstand);
+        var Pd = d(Pstand);
+        return { N: d(Nstand + puls), P: d(Pstand + puls), kleeN: kleeN, erleN: erleN, Nstand: Nd, Pstand: Pd };
     }
     const STREU_WURF = 9;
     function streuFelder(B, L) {
@@ -8726,7 +8744,7 @@
         halmQuer: halmQuer, // die Steigung des Querschnitts (Kiel + Rippen) über einer Algebra
         halmAder: halmAder, // der Faktor der Adern und der Mittel-Rippe auf die Albedo über einer Algebra
         halmNarbe: halmNarbe, // das Licht in der Narbe (direkt · Himmel) über einer Algebra — Halm und Boden darunter
-        BODEN_STOFF_GESETZ: BODEN_STOFF_GESETZ, // stoffe#2 — N und P je Zelle: Fixierer (Klee, Erle), P aus dem Gestein, N:P-Grenze
+        BODEN_STOFF_GESETZ: BODEN_STOFF_GESETZ, // stoffe#2 — N und P je Zelle: Fixierer (Klee, Erle), P aus dem Gestein, die Decke
         kleeStufe: kleeStufe, // stoffe#2 — die Bindung des Klees n Jahre nach seiner Saat (Achtel)
         bodenStoffe: bodenStoffe, // stoffe#2 — N und P am Ort (rein); der Wuchs liest ihr Minimum
     };
