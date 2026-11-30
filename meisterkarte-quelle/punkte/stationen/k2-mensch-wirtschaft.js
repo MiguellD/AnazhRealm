@@ -220,7 +220,8 @@ const MUEHLE = async (r, T, arg) => {
         return Array.isArray(idle) && idle.some((x) => x && (x.role === "rad" || x.role === "segel")) && imOrt(e.mesh.position);
     });
     if (!M.length) return { muehlen: 0 };
-    const e = M[0];
+    // die Mühle des Gesetzes zuerst (`_muehlenSetzen` schreibt ihr den Ort an: `_muehleOrt`), sonst die erste mit Rad oder Segel
+    const e = M.find((x) => x._muehleOrt != null) || M[0];
     const idle = e.mesh.userData._idleMotion;
     const i = idle.findIndex((x) => x && (x.role === "rad" || x.role === "segel"));
     const c = e.mesh.children[i];
@@ -251,7 +252,38 @@ const MUEHLE = async (r, T, arg) => {
         window.__wetterSetzen("sunny");
     }
     if (!(sturm.wind > flaute.wind)) throw new Error("das Wetter änderte den Wind an der Mühle nicht (" + flaute.wind + " → " + sturm.wind + ")");
+    // DAS MEHL DES ORTS (der EINE Ort, an dem das Gesetz es führt: `_bewohnerSiedlungen.get(ort).mehl`, der Halter des Mehlbodens,
+    // koerper `mehlbodenMahlen`, gefahren vom Wirt `_mehlImOrt`): Flaute ↔ Wind als Paar unter gleichen Bedingungen — je Wetter ein
+    // frischer Halter zur selben Welt-Stunde h, 24 h gemahlen und gegessen, der Stand vorher zurück. Kein eigener Rechenweg: fehlt der
+    // Leser, steht `mehlFehlt` beim Namen
+    const ort = e._muehleOrt;
+    const Q = ort != null && r._bewohnerSiedlungen ? r._bewohnerSiedlungen.get(ort) : null;
+    let mehl = null, mehlFehlt = null;
+    if (ort == null) mehlFehlt = "die Mühle trägt keinen Ort (`_muehleOrt`) — sie kommt nicht aus dem Gesetz der Mühle (stamm/siedlung-ort.js _muehlenSetzen)";
+    else if (!Q) mehlFehlt = "der Ort " + ort + " der Mühle steht nicht in `_bewohnerSiedlungen`";
+    else if (typeof r._mehlImOrt !== "function") mehlFehlt = "der Wirt mahlt nicht (stamm/siedlung-ort.js _mehlImOrt fehlt)";
+    else {
+        const alt = Q.mehl, h = r._weltStunde();
+        const tag = (w) => {
+            window.__wetterSetzen(w);
+            Q.mehl = null;
+            const H0 = r._mehlImOrt(ort, h);
+            if (!H0 || !H0.n || !Number.isFinite(H0.n.mehl)) throw new Error("der Ort " + ort + " führt kein Mehl (`mehl.n.mehl`)");
+            const n0 = H0.n.mehl;
+            const H = r._mehlImOrt(ort, h + 24);
+            return { d: +(H.n.mehl - n0).toFixed(1), her: +H.her.toFixed(1), ver: +H.ver.toFixed(1), esser: H.esser };
+        };
+        try {
+            mehl = { flaute: tag("sunny"), wind: tag("stormy") };
+        } finally {
+            Q.mehl = alt;
+            window.__wetterSetzen("sunny");
+        }
+    }
     return {
+        ort: ort == null ? null : ort,
+        mehl,
+        mehlFehlt,
         muehlen: M.length,
         rolle: idle[i].role,
         flauteDreh: flaute.rad,
@@ -877,7 +909,7 @@ module.exports = (F) => [
     F.leiter("mensch.wirtschaft.energie", {
         sek: 45,
         mutiert: true,
-        pfad: [...STADT_PFAD, "stamm/feld-leben.js", "stamm/koerper-leib.js", "stamm/vegetation-baum.js", "stamm/stoff-material.js", "scripts/lib/ausgabe-aufnahme.cjs"],
+        pfad: [...STADT_PFAD, "stamm/feld-leben.js", "stamm/koerper-leib.js", "stamm/vegetation-baum.js", "stamm/siedlung-ort.js", "stamm/stoff-material.js", "scripts/lib/ausgabe-aufnahme.cjs"],
         messe: async (H, K) => {
             await K.messort("stadt-voll");
             const ms = () => Math.max(5000, Math.floor((H.rest() - 3) * 1000));
@@ -907,11 +939,14 @@ module.exports = (F) => [
                 const m = await ruf("MUEHLE");
                 if (!(m.muehlen >= 1)) return K.nicht(2, { n: 0, fehlt: "eine Mühle im Ort: keine Architektur mit Rad oder Segel in der Stadt (" + z().haeuser + " Häuser, Rollen " + Object.keys(z().slotRollen).length + ") — kein Mehl" });
                 H.zeile("Mühle (" + m.rolle + "): Flaute " + m.flauteDreh + " rad/s bei Wind " + m.windFlaute + ", Sturm " + m.sturmDreh + " rad/s bei Wind " + m.windSturm);
+                if (!m.mehl) return K.leser(2, { n: m.muehlen, fehlt: "kein Mehl im Ort: " + m.mehlFehlt, wo: "stamm/siedlung-ort.js _mehlImOrt" });
+                const mf = m.mehl.flaute, mw = m.mehl.wind, knapper = +(mf.d - mw.d).toFixed(1);
+                H.zeile("Mehl im Ort " + m.ort + " (" + mf.esser + " Esser) in 24 h: Flaute " + mf.d + " kg (gemahlen " + mf.her + ") ↔ Wind " + mw.d + " kg (gemahlen " + mw.her + ")");
                 K.zahl(2, {
                     n: m.muehlen,
-                    werte: { flauteDreh: m.flauteDreh, windDreh: m.sturmDreh, mehl: null },
-                    beleg: m.muehlen + " Mühle(n), Wind " + m.windFlaute + " → " + m.windSturm + ", Drehung Sturm ÷ Flaute " + m.drehVerhaeltnis,
-                    taeter: m.flauteDreh > 0 ? "das Rad dreht ohne Wind (stamm/koerper-leib.js _animateCompoundMotion: rad t·0,7)" : !(m.sturmDreh > 0) ? "die Mühle steht im Wind" : "kein Mehl im Ort (kein Bestand der Mühle)",
+                    werte: { flauteDreh: m.flauteDreh, windDreh: m.sturmDreh, mehl: knapper },
+                    beleg: m.muehlen + " Mühle(n), Wind " + m.windFlaute + " → " + m.windSturm + ", Drehung Sturm ÷ Flaute " + m.drehVerhaeltnis + ", Mehl 24 h Flaute " + mf.d + " ↔ Wind " + mw.d + " kg",
+                    taeter: m.flauteDreh > 0 ? "das Rad dreht ohne Wind (stamm/koerper-leib.js _animateCompoundMotion: rad t·0,7)" : !(m.sturmDreh > 0) ? "die Mühle steht im Wind" : !(knapper < 0) ? "das Mehl folgt dem Wind nicht (koerper mehlbodenMahlen, Wirt _mehlImOrt)" : null,
                 });
             });
             // S1 ZULETZT AM ORT DER KARTE („P · Dorf“): die Metropole stadt-voll trägt keine Schmiede (Bericht stoffstrom-kette) — der Messort
@@ -927,7 +962,7 @@ module.exports = (F) => [
         seite: { STADT, MUEHLE, RENNOFEN },
         sprossen: {
             1: { umfang: { soll: 1, wort: "Feuer mit Brennstoff (Schmelze)" }, masse: [{ key: "holz", wort: "Änderung des Holzstapels je Schmelze", soll: 0, richtung: "<" }, { key: "ohneHolz", wort: "Gegenlauf: Barren ohne Holz", soll: 0, richtung: "≤" }], erwartet: "leser", fehlt: "kein Brennstoff", wo: "stamm/feld-leben.js:3121" },
-            2: { umfang: { soll: 1, wort: "Mühle im Ort" }, masse: [{ key: "flauteDreh", wort: "Drehung der Mühle in der Flaute (rad/s)", soll: 0, richtung: "≤" }, { key: "windDreh", wort: "Drehung der Mühle im Wind (rad/s)", soll: 0, richtung: ">" }, { key: "mehl", wort: "Änderung des Mehls im Ort nach der Flaute", soll: 0, richtung: "<" }], erwartet: "nicht", fehlt: "keine Mühle im Ort" },
+            2: { umfang: { soll: 1, wort: "Mühle im Ort" }, masse: [{ key: "flauteDreh", wort: "Drehung der Mühle in der Flaute (rad/s)", soll: 0, richtung: "≤" }, { key: "windDreh", wort: "Drehung der Mühle im Wind (rad/s)", soll: 0, richtung: ">" }, { key: "mehl", wort: "Mehl im Ort nach 24 h: Flaute − Wind (kg)", soll: 0, richtung: "<" }], erwartet: "nicht", fehlt: "keine Mühle im Ort" },
             3: { umfang: { soll: 1, wort: "Übergang Kohle und Dampf" }, masse: [{ key: "strom", wort: "Energie je Arbeitendem über den Übergang (Faktor)", soll: 10, richtung: "≥" }], erwartet: "nicht", fehlt: "keine Kohle, kein Dampf" },
             4: { umfang: { soll: 1, wort: "Kraftwerk mit Netz" }, masse: [{ key: "dunkel", wort: "Viertel dunkel nach Kraftwerk aus (ja = 1)", soll: 1, richtung: "≥" }, { key: "werkeStehen", wort: "Werke stehen nach Kraftwerk aus (ja = 1)", soll: 1, richtung: "≥" }], erwartet: "nicht", fehlt: "kein Kraftwerk" },
             5: { auge: { pose: "2 km über der Stadt bei Nacht, Orbit je Planet", vorbild: "Nachtbild der Erde (NASA Black Marble): „wirklich“ ≥ 70 % im Blindpaar" }, erwartet: "nicht", fehlt: "kein Planet bei Nacht" },
