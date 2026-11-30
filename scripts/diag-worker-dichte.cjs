@@ -3244,9 +3244,17 @@ async function siedlungSeite(leer, wueste, mutant) {
     const gepflanzt = (f) => {
         if (!mutant) return f();
         const [roh, H] = [r._gelaende, G.ortGesetz(null)];
+        // die gepflanzte Lage trägt die FORM der echten (jedes Feld ihr eigenes, EINE je Lage des Wirts): der Hang der Stelle
+        // liest die Höhe der Saat (`_terrainSaatY`, markt-planum 3), und die baut ihre Lage aus den EIGENEN Feldern der
+        // Basis — an einer Lage, die ihre Felder nur erbt (`Object.create(L)`), fehlte ihr das Erbgut (ABSTURZ „reading 'terme'“).
+        let merk = null;
         r._gelaende = function () {
             const L = roh.call(this);
-            return Object.defineProperty(Object.create(L), "ort", { value: Object.assign({}, L.ort, { wuchs: H.wuchs, siedlung: H.siedlung }) });
+            if (!merk || merk.L !== L) {
+                const ort = { value: Object.assign({}, L.ort, { wuchs: H.wuchs, siedlung: H.siedlung }), enumerable: true };
+                merk = { L, lage: Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(L), ort }) };
+            }
+            return merk.lage;
         };
         try {
             return f();
