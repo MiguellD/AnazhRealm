@@ -1,0 +1,8 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 6.8 s · am Messort stadt-voll (ego) nach 6.8 s, 223 Takte, Anlauf stand
+@@ 7.2 s · stadt-voll: 2 Saaten, Klassen ortsdurchfahrt,wohnstrasse,gasse,feldweg, Gefälle p95 bis 39.5 %, Wand-Stellen 3448 auf 9364 m
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
