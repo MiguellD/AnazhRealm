@@ -2,7 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 16:10 — ZWEI BERICHTIGUNGEN: main steht seit 13:56 auf c14ec95b (mp-folge-2 GELANDET), und der Zweig koordination fehlte 15:16–16:09 am Remote (neu angelegt) — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 16:15 — Täter des Zweig-Verlusts BELEGT (GTX 1050, 15:15:52), ihre zwei Tafeln stehen in koordination — DIESER Block ist der Einstieg (darunter gilt der Block 16:10 ganz, bis auf „Täter NICHT belegt“)
+
+**Karte 2: 173 von 1 718.** main c14ec95b.
+
+**Meldung GTX 1050 (aus ihrem Log):** ihr Schub 15:15:52 nach koordination — MSYS-Pfade brachen `hash-object`/`write-tree`, `commit-tree` gab den Commit leer, `git push -q origin $C:refs/heads/koordination` wurde `:refs/heads/koordination` und löschte mit Exit 0. Auslöser: mein Auftrag 15:14 ohne den 40-Hex-Satz. Verloren ging nichts (mein 0ff56699 war der Kopf direkt davor). Ihr Werkzeug prüft jetzt Eltern, Blobs, Baum und Commit auf 40 Hex vor dem Schub.
+
+**Im Mess-Blatt neu (47414bfc):** `bericht/3011-mess-blatt/wuerfel-tafel.txt` und `tor-zeiten.txt`, beide HALB. Die GTX 1050 fährt über Nacht per Skript: Würfel der Mehrspieler-Wand 10× je Kopf (8c3f9673 ↔ 92425427, 4 Kerne), danach die Zeiten von 127 Toren; mp-folge-3 kommt auf c14ec95b.
+
+**Drei Geräte messen die Nacht per Skript:** GTX 1060 (Schwanz, 199 Stationen, seit 15:13) · Radeon (53 Fronten, seit 16:09 am c14ec95b) · GTX 1050 (Würfel + Tor-Zeiten).
+
+### NACHTRAG 30.11. 16:10 — ZWEI BERICHTIGUNGEN: main steht seit 13:56 auf c14ec95b (mp-folge-2 GELANDET), und der Zweig koordination fehlte 15:16–16:09 am Remote (neu angelegt)
 
 **Karte 2: 173 von 1 718.** **main = c14ec95b995856778d3237dc3ad7c2e94dfad066** (V18.546.480), NICHT 92425427 — alles in den Blöcken darunter, was „main 92425427, keine Landung, der Stempel w28-mp-folge-2 ruht“ sagt, ist falsch.
 
