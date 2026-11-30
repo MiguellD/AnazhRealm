@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T22:45:38.207Z",
+ "zeit": "2026-11-30T22:48:06.565Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10765,6 +10765,137 @@
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session"
+  },
+  "karte2.leben.wasser.netz#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "exit": 1,
+   "minuten": 1.94,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 17760",
+   "s": 116.1,
+   "fremd": {
+    "s": 118.6,
+    "takte": 54,
+    "fremdS": 32.06,
+    "kerne": 0.27,
+    "fensterKerne": 0.472,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.77
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.7
+     ],
+     [
+      "Explorer.EXE",
+      3.11
+     ]
+    ],
+    "dienerS": 26.98,
+    "diener": [
+     [
+      "System",
+      11.81
+     ],
+     [
+      "dwm.exe",
+      7.34
+     ]
+    ],
+    "geraetS": 38.02,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.55
+     ],
+     [
+      "svchost.exe",
+      14.55
+     ],
+     [
+      "SearchIndexer.exe",
+      0.69
+     ]
+    ],
+    "eigenS": 250.39,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T22:48:06.565Z",
+   "abdruck": "d3b36d33750f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.rhythmen#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "exit": 1,
+   "minuten": 1.94,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 17760",
+   "s": 116.1,
+   "fremd": {
+    "s": 118.6,
+    "takte": 54,
+    "fremdS": 32.06,
+    "kerne": 0.27,
+    "fensterKerne": 0.472,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.77
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.7
+     ],
+     [
+      "Explorer.EXE",
+      3.11
+     ]
+    ],
+    "dienerS": 26.98,
+    "diener": [
+     [
+      "System",
+      11.81
+     ],
+     [
+      "dwm.exe",
+      7.34
+     ]
+    ],
+    "geraetS": 38.02,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.55
+     ],
+     [
+      "svchost.exe",
+      14.55
+     ],
+     [
+      "SearchIndexer.exe",
+      0.69
+     ]
+    ],
+    "eigenS": 250.39,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T22:48:06.565Z",
+   "abdruck": "7d26907ffcec",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -12368,62 +12499,81 @@
    "bahn": "sitzung",
    "modus": "session"
   },
-  "karte2.leben.wasser.netz#5": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T22:44:12.461Z",
-   "abdruck": "d3b36d33750f",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "13132@mx3tkb0l"
-  },
-  "karte2.leben.wasser.rhythmen#4": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T22:44:12.461Z",
-   "abdruck": "7d26907ffcec",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.leben.wasser.netz#5",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "13132@mx3tkb0l"
-  },
   "karte2.leben.wasser.bild#1": {
    "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (vor karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (vor karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T22:44:12.461Z",
+   "zahl": "Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 86.7 s)",
+   "exit": 1,
+   "minuten": 1.94,
+   "grund": "Deckel 116 s gerissen: Stille seit 28.4 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 51.7 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.wasser.bild 86.7 s)",
+   "s": 116.1,
+   "fremd": {
+    "s": 118.6,
+    "takte": 54,
+    "fremdS": 32.06,
+    "kerne": 0.27,
+    "fensterKerne": 0.472,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.77
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.7
+     ],
+     [
+      "Explorer.EXE",
+      3.11
+     ]
+    ],
+    "dienerS": 26.98,
+    "diener": [
+     [
+      "System",
+      11.81
+     ],
+     [
+      "dwm.exe",
+      7.34
+     ]
+    ],
+    "geraetS": 38.02,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.55
+     ],
+     [
+      "svchost.exe",
+      14.55
+     ],
+     [
+      "SearchIndexer.exe",
+      0.69
+     ]
+    ],
+    "eigenS": 250.39,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T22:48:06.565Z",
    "abdruck": "0b2b02ce2b9d",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.leben.wasser.netz#5",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "13132@mx3tkb0l"
+   "modus": "session"
   }
  },
  "sitzung": {
-  "start": "2026-11-30T21:22:44.858Z",
-  "ordner": "sitzung-20261130-222244",
+  "start": "2026-11-30T22:44:59.671Z",
+  "ordner": "sitzung-20261130-234459",
   "port": 7804,
-  "warten": 0.03,
-  "bootS": 7.8,
-  "grundstellungS": [],
-  "proben": 1,
+  "warten": 0.02,
+  "bootS": 6.9,
+  "grundstellungS": [
+   2.6
+  ],
+  "proben": 2,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
@@ -12433,59 +12583,164 @@
   "orte": [
    {
     "ort": null,
-    "vor": "karte2.same.gedaechtnis.alter#1",
-    "s": 25,
-    "takte": 585,
+    "vor": "karte2.same.preis.ankunft#2",
+    "s": 24.5,
+    "takte": 480,
     "chunks": 81,
     "nach": null
+   },
+   {
+    "ort": "wiese",
+    "vor": "karte2.leben.wasser.netz#5",
+    "s": 33.2,
+    "takte": 1099,
+    "chunks": 81,
+    "nach": "der Tür"
    }
   ],
   "wegeTueren": [],
-  "felderBlind": [
+  "felder": [
    {
-    "probe": "karte2.same.gedaechtnis.alter#1",
-    "wann": "nach",
-    "fehler": "/eval ohne Antwort binnen 30 s"
+    "probe": "karte2.leben.wasser.netz#5",
+    "weg": [
+     "__rafferEnde",
+     "__rafferKurz",
+     "__abbruchEpoche"
+    ]
    }
   ],
-  "wirtBlind": [
+  "wirt": [
    {
-    "probe": "karte2.same.gedaechtnis.alter#1",
-    "wann": "nach",
-    "fehler": "/wirt ohne Antwort binnen 120 s"
+    "probe": "karte2.leben.wasser.netz#5",
+    "anders": [
+     "r._gameLoopTick",
+     "r._loopFixedStep",
+     "window.luma709",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__weltOrte",
+     "window.__weltOrt",
+     "window.__strecke",
+     "window.__ortSchritt",
+     "window.__raffer",
+     "window.__rafferRest",
+     "window.__wasserOrte",
+     "window.__wasserLeser",
+     "window.__wasserLeib",
+     "window.__wasserEis",
+     "window.__wasserMutation",
+     "window.__wasserKarte",
+     "window.__wasserLaeufe",
+     "window.__wasserTreibt",
+     "window.__wasserHoehle",
+     "window.__wasserWagen",
+     "window.__wasserSichtNetz",
+     "window.__wasserFlora",
+     "window.__wasserSee",
+     "window.__wasserQuelle",
+     "window.__wasserQuellTeil",
+     "window.__wasserBach",
+     "window.__wasserBank",
+     "window.__wasserFluss",
+     "window.__wasserKroneVon",
+     "window.__wasserUfer",
+     "window.__wasserStrom",
+     "window.__wasserFlussNah",
+     "window.__wasserGraben",
+     "window.__wasserDamm",
+     "window.__wasserHalter",
+     "window.__wasserUferFarbe",
+     "window.__wasserKoerper",
+     "window.__wasserBild",
+     "window.__wasserSpiegel",
+     "window.__wasserSeeAm",
+     "window.__wasserLicht",
+     "window.__wasserRegen",
+     "window.__truppStand",
+     "window.__truppBlick"
+    ],
+    "wie": {
+     "r._gameLoopTick": "getauscht: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "r._loopFixedStep": "neu: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "window.luma709": "getauscht: (u, i = 0) => 0.2126 * u[i] + 0.7152 * u[i + 1] + 0.0722 * u[i + 2]",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__weltOrte": "getauscht: function weltOrte(art, opts) { const o = opts || {}; const [mx, mz] = o.mitte ||",
+     "window.__weltOrt": "getauscht: function weltOrt(art, opts) { return window.__weltOrte(art, Object.assign({}, op",
+     "window.__strecke": "getauscht: function strecke(mitte, ringe, stufeMax = Infinity, querMax = Infinity, naechste",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__wasserOrte": "neu: async function wasserOrte(o = {}) { const G = window.__gelaendeCore; const mitte",
+     "window.__wasserLeser": "neu: async function wasserLeser(o = {}) { if (!st.hydrosphere || !st.hydrosphere.read",
+     "window.__wasserLeib": "neu: function wasserLeib() { const [r, A] = [window.anazhRealm, window.anazhRealm.con",
+     "window.__wasserEis": "neu: async function wasserEis(o = {}) { const A = AnazhRealm; const FUSS = A.PLAYER_F",
+     "window.__wasserMutation": "neu: async function wasserMutation(o = {}) { const A = AnazhRealm; const [RHO, TIEF] ",
+     "window.__wasserKarte": "neu: async function wasserKarte(o) { const [orte, zufall] = [[], window.__phytoCore.m",
+     "window.__wasserLaeufe": "neu: async function wasserLaeufe() { const [G, L] = [window.__gelaendeCore, r._gelaen",
+     "window.__wasserTreibt": "neu: async function wasserTreibt(o) { const [r, A] = [window.anazhRealm, window.anazh",
+     "window.__wasserHoehle": "neu: async function wasserHoehle(o = {}) { const A = AnazhRealm; const cfg = r._voxel",
+     "window.__wasserWagen": "neu: async function wasserWagen(o = {}) { const ziel = o.see || (await window.__wasse",
+     "window.__wasserSichtNetz": "neu: function wasserSichtNetz() { const cfg = r._voxelChunkConfig(0); const span = cf",
+     "window.__wasserFlora": "neu: function wasserFlora(o = {}) { const sicht = o.sicht || window.__wasserSichtNetz",
+     "window.__wasserSee": "neu: async function wasserSee(o = {}) { const f = o.fenster || (await window.__wasser",
+     "window.__wasserQuelle": "neu: async function wasserQuelle(o = {}) { if (!st.hydrosphere || !st.hydrosphere.rea",
+     "window.__wasserQuellTeil": "neu: function wasserQuellTeil(p, n) { const h = (Math.imul(Math.round(p.x * 4), 73856",
+     "window.__wasserBach": "neu: async function wasserBach(o = {}) { const R = wasserRund(2); const bachOrt = Num",
+     "window.__wasserBank": "neu: async function wasserBank(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserFluss": "neu: function wasserFluss() { const h = st.hydrosphere; if (!h || !h.ready || !Array.",
+     "window.__wasserKroneVon": "neu: function __wasserKroneVon(r, p) { const A = r.constructor; const HC = A.HYDROSPH",
+     "window.__wasserUfer": "neu: async function wasserUfer(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserStrom": "neu: async function wasserStrom(ort, hoehe) { const zurueck = [leihe(st, { postProces",
+     "window.__wasserFlussNah": "neu: function __wasserFlussNah(r, x, z) { const st = r.state; const fluesse = []; for",
+     "window.__wasserGraben": "neu: async function wasserGraben(o = {}) { const K = AnazhRealm.NAH_WIESE.kachel; con",
+     "window.__wasserDamm": "neu: async function wasserDamm(o = {}) { const f2 = wasserRund(2); const S = (q) => r",
+     "window.__wasserHalter": "neu: async function wasserHalter(o = {}) { const R = 2048; const ort = [o.fluss.x + 1",
+     "window.__wasserUferFarbe": "neu: async function wasserUferFarbe(o = {}) { const h = st.hydrosphere; if (!h || !h.",
+     "window.__wasserKoerper": "neu: async function wasserKoerper(o = {}) { const A = AnazhRealm; const DT = A.FIXED_",
+     "window.__wasserBild": "neu: async function wasserBild(o = {}) { const T = window.THREE; const renderer = st.",
+     "window.__wasserSpiegel": "neu: async function wasserSpiegel() { const T = window.THREE; const st = r.state; con",
+     "window.__wasserSeeAm": "neu: function __wasserSeeAm(r, ziel) { const st = r.state; const h = r._hydroFor(ziel",
+     "window.__wasserLicht": "neu: async function wasserLicht(o = {}) { if (!st.renderer || st.renderer._isHeadless",
+     "window.__wasserRegen": "neu: async function wasserRegen(o = {}) { const T = window.THREE; const renderer = st",
+     "window.__truppStand": "neu: async (r, x, z) => { const F = r.constructor._fischGesetz().F; await __weltDa(()",
+     "window.__truppBlick": "neu: (r, S) => { if (!S) return null; const R3 = (v) => Math.round(v * 1000) / 1000; "
+    },
+    "haelt": [],
+    "heap": [
+     245,
+     317.8
+    ],
+    "ungemessen": null
    }
   ],
-  "zeichnerBlind": [
+  "messHalt": [
    {
-    "probe": "karte2.same.gedaechtnis.alter#1",
-    "wann": "nach",
-    "fehler": "/eval ohne Antwort binnen 30 s"
+    "probe": "karte2.leben.wasser.netz#5",
+    "gehalten": [
+     "skala",
+     "tiere"
+    ],
+    "offen": []
    }
   ],
-  "ciBlicke": 2,
+  "ciBlicke": 3,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 0,
-   "frameP95": null,
-   "taktP95": null,
-   "vramMax": null,
-   "seiten": 1,
+   "bilder": 4052,
+   "frameP95": 50.03,
+   "taktP95": 34.64,
+   "vramMax": 156.8,
+   "seiten": 7,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
-   "ortImDeckel": [
-    {
-     "probe": "karte2.same.gedaechtnis.alter#1",
-     "m": 956,
-     "ringVor": 4,
-     "ringMin": 0
-    }
-   ],
-   "zapfen": 130,
-   "luecken": 65,
-   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+   "ortImDeckel": [],
+   "zapfen": 357,
+   "luecken": 5,
+   "letzteLuecke": "kein Renderer"
   },
-  "fahrtS": 800.8,
-  "minuten": 14.17
+  "fahrtS": 375.8,
+  "minuten": 6.4
  }
 }
