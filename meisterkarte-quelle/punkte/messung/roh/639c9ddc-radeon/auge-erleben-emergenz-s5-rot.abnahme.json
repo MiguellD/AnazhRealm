@@ -1,0 +1,127 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.476",
+  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 244,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": false,
+  "ndc": [
+   -1.906,
+   0.051
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 139.3,
+  "gestalt": [],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   0,
+   92.405,
+   0
+  ],
+  "blick": [
+   0,
+   0,
+   1
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 82.5,
+  "sigma": 27,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "ok": false,
+ "zeile": "ABNAHME ROT [Ziel Blickziel nicht im Bild (ndc [-1.906,0.051]) · kein f:(kompakt_fwd|limousine|suv|transporter|gt|supersport) im Bild: 0.0 % < 0.5 %] · beweis · Sicht 0.0 % · Ziel Blickziel NICHT im Bild frei 139.3 m · Luma 82.5 σ 27 schwarz 0.0 % weiß 0.0 % · Stand 18.546.476 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Inhalt bauSatz 48.3 % (≥ 2.0 %) Luma 69, f:(kompakt_fwd|limousine|suv|transporter|gt|supersport) 0.0 % (≥ 0.5 %)",
+ "rot": [
+  {
+   "feld": "ziel.imBild",
+   "grund": "Ziel Blickziel nicht im Bild (ndc [-1.906,0.051])"
+  }
+ ],
+ "inhalt": {
+  "rot": [
+   {
+    "schluessel": "imBild.f:(kompakt_fwd|limousine|suv|transporter|gt|supersport)",
+    "grund": "kein f:(kompakt_fwd|limousine|suv|transporter|gt|supersport) im Bild: 0.0 % < 0.5 %"
+   }
+  ],
+  "zeile": "Inhalt bauSatz 48.3 % (≥ 2.0 %) Luma 69, f:(kompakt_fwd|limousine|suv|transporter|gt|supersport) 0.0 % (≥ 0.5 %)"
+ },
+ "urteil": "ROT",
+ "klasse": {
+  "ausdruck": "^bauSatz([-_:].*)?$|^f:(kompakt_fwd|limousine|suv|transporter|gt|supersport)([-_:].*)?$",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0.000047,
+   "pixel": 97,
+   "max": 115
+  },
+  "misch": 0,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 1704,
+   "wechsel": 673431
+  },
+  "rinde": null,
+  "toene": [
+   "bauSatz=255/80/80"
+  ],
+  "klassen": {
+   "bauSatz": {
+    "objekte": 45,
+    "pixel": 1001763,
+    "farbe": [
+     0.09233,
+     0.05476,
+     0.03312
+    ]
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\auge-erleben-emergenz-s5-rot.maske.png"
+ }
+}
