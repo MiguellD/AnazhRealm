@@ -205,10 +205,10 @@
    "summe": {
     "kriterien": 26,
     "sprossen": 180,
-    "heute": 14,
+    "heute": 15,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 6.6,
+    "anteilHeute": 7.2,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -861,7 +861,7 @@
        "richter": "≥ 80 % der Welten tragen Kennzahlen in den aus ihren Konstanten vorhergesagten Bändern"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Mechanik von Sprosse 1 steht HEADLESS: 293/293 Läufe enden in See oder Meer (MEISTERKARTE.md:240, d3708675), im Spiel nie nachgefahren. Bild-Preis in der Szene des Richters an beiden Geräten nicht gemessen.",
@@ -20099,11 +20099,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 171,
+  "heute": 172,
   "davonKopplungen": 33,
   "kern": 2,
   "kernDazu": 2,
-  "anteilHeute": 9.1,
+  "anteilHeute": 9.2,
   "anteilKern": 0.2,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20113,7 +20113,7 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 78,
+  "beide": 79,
   "nachwache": 93
  },
  "zusammengelegt": [
