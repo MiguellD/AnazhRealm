@@ -2436,7 +2436,38 @@
   // ihr kont fällt aus derselben Auswertung der Hülle: das Krusten-Feld der Gruppe in der groben Lesart, Radius gemischt), die fernen
   // stehen im 600-km-Takt bis 2 150 km — 2 e-Faltungen des Nachladens je Knoten (meerKm), eine des Zehrens (landKm). Vorher 14 Knoten im 150-km-Takt
   // NEBEN vier eigenen Hüllen-Schritten: 19 Krusten-Felder je Ort, 47 % der Klima-Zeit (Profil 19.11.); jetzt 3 + 4 Hüllen
-  const KL_H = new Float64Array(3), KL_K = new Float64Array(3), FEUCHTE_NAH_KM = 100, FEUCHTE_FERN_KM = 600;
+  const KL_H = new Float64Array(3), KL_K = new Float64Array(3), KL_R = new Float64Array(3), FEUCHTE_NAH_KM = 100, FEUCHTE_FERN_KM = 600;
+  // DER WALD MACHT REGEN (Karte 2 leben.oeko.stoffe#5): die Rückführung der Feuchte über Land (mLand, die Verdunstung, die der Luft
+  // längs des Winds den Dampf zurückgibt) trägt der Wald — Luft, die in den Tagen davor über dichter Pflanzendecke zog, regnet mindestens
+  // das Doppelte der Luft über kahlem Land (Spracklen, Arnold & Taylor 2012, Nature 489: 282, > 60 % der Tropen-Landfläche). Eine
+  // Rodung nimmt am gerodeten Knoten den Anteil `etVerlust` × Wald der Rückführung (×2 ⇒ die kahle Fläche gibt die Hälfte zurück);
+  // windab heilt die Feuchte mit landKm — das Lee trocknet, das Luv bleibt. Band derselben Quelle: Amazonas-Rodung nach dem Trend
+  // bis 2050 −12 % Regen der Regenzeit, −21 % der Trockenzeit. Der Rand der Rodung glatt über `randKm` (gesetzt).
+  const RODUNG_GESETZ = Object.freeze({ etVerlust: 0.5, randKm: 100 });
+  // die Rodung am Punkt (Einheitsvektor): der Anteil der Rückführung, den die Rodungen der Scheibe nehmen (0 ohne Rodung, Bit für Bit)
+  function rodungAm(ROD, x, y, z) {
+    let bleibt = 1;
+    for (let i = 0; i < ROD.length; i += 6) {
+      const d = x * ROD[i] + y * ROD[i + 1] + z * ROD[i + 2];
+      if (d > ROD[i + 4]) bleibt *= 1 - ROD[i + 5] * glatt(ROD[i + 4], ROD[i + 3], d);
+    }
+    return 1 - bleibt;
+  }
+  // DIE GERODETE SCHEIBE: dieselbe Scheibe (Plan, Zeit, Meer — der Prototyp), dazu die Rodungen [{ breite, laenge (rad), radiusKm }];
+  // je Rodung ihr Wald am Mittelpunkt aus dem Klima der UNGERODETEN Scheibe (`pflanzenDeckung`). Der Gegenlauf ist die Scheibe selbst.
+  function planetRodung(S, liste) {
+    pruefScheibe(S);
+    if (!Array.isArray(liste) || !liste.length) throw new Error('planetRodung: Liste der Rodungen fehlt (K10)');
+    const R = S.R, rk = RODUNG_GESETZ.randKm, ROD = new Float64Array(6 * liste.length), K = {}, D = {}, r3 = new Float64Array(3);
+    liste.forEach((r, i) => {
+      if (!(Number.isFinite(r.breite) && Number.isFinite(r.laenge) && r.radiusKm > rk)) throw new Error('planetRodung: Rodung ' + i + ' ohne Ort oder Radius > ' + rk + ' km (K10)');
+      planetRichtung(r.breite, r.laenge, r3);
+      planetKlimaR(S, r3[0], r3[1], r3[2], -1, K);
+      pflanzenDeckung(K.tJahrC, K.niederschlagMm, D);
+      ROD.set([r3[0], r3[1], r3[2], kcos((r.radiusKm - 0.5 * rk) / R), kcos((r.radiusKm + 0.5 * rk) / R), RODUNG_GESETZ.etVerlust * D.wald], 6 * i);
+    });
+    const G = Object.create(S); G.rodung = ROD; return G;
+  }
   const FEUCHTE_FERN = Object.freeze([650, 1250, 1850]);
   // B2 EIN Land-Gewicht des Klimas, stetig über den Saum des Flachwassers — vorher schaltete land = h > 0 die Feuchte-Kette, den
   // Trocken-Zuschlag, die Spanne des Jahrs und den Abfluss (b-stetig erde-01 Küste: 400 von 400 Querungen sprangen, |ΔT| bis 6,2 K,
@@ -2468,7 +2499,7 @@
     let pt = punkt; if (!pt) { planetPunktR(S, x, y, z, 40, KL_P); pt = KL_P; }
     const hKm = pt.hoeheKm, lam = landGewicht(hKm), kont = pt.kont, hPos = hKm > 0 ? hKm : 0;
     const cphi = Math.sqrt(x * x + z * z), phi = katan2(y, cphi), aphi = phi < 0 ? -phi : phi, sg = phi < 0 ? -1 : 1;
-    const w = G.zellBreite, o = aus || {};
+    const w = G.zellBreite, o = aus || {}, ROD = S.rodung;
     // die Westwind-Zone (klima-kontinent): flach von 1,4·w bis 1,9·w, Rampen bis w und 2,3·w (Erde 41–56°, 30–68°) — vorher eine Glocke
     // um 1,6·w (σ 0,35·w): bei 60° nur 0,29, wo die Drift Norwegen trägt (Bergen 7,6 °C − Magadan −2,6 °C; WMO-Normalwerte)
     const wwZ = glatt(w, 1.4 * w, aphi) * glatt(2.3 * w, 1.9 * w, aphi);
@@ -2500,7 +2531,8 @@
         // die nahen Hüllen-Schritte (100 … 300 km, fest): Kamm-Schranke und Hub — und ihr kont (B2: der nahe Feuchte-Knoten)
         for (let j = 2; j >= 0; j--) {
           const a = KLIMA.schritte[j] / R, ca = kcos(a), sa = ksin(a);
-          KL_H[j] = planetHuelle(S, ca * x + sa * dx, ca * y + sa * dy, ca * z + sa * dz); KL_K[j] = PK.kont;
+          const qx = ca * x + sa * dx, qy = ca * y + sa * dy, qz = ca * z + sa * dz;
+          KL_H[j] = planetHuelle(S, qx, qy, qz); KL_K[j] = PK.kont; KL_R[j] = ROD ? rodungAm(ROD, qx, qy, qz) : 0;
         }
         // G2.3 Feuchte als Integral längs des Winds über feste Knoten (vorher: sechs Punkt-Proben bei [75 … 2 000]·skal km — jede
         // scharfe Kante luvwärts erschien als Geister-Küste, und weil skal mit der Breite schrumpfte, liefen die Geister zu Keilen
@@ -2516,20 +2548,24 @@
         const eMf = kexpS(-FEUCHTE_FERN_KM / KLIMA.meerKm), eLf = kexpS(-FEUCHTE_FERN_KM / KLIMA.landKm);
         for (let kq = FEUCHTE_FERN.length - 1; kq >= 0; kq--) {
           const sk = FEUCHTE_FERN[kq], a = sk / R, ca = kcos(a), sa = ksin(a);
-          const hk = planetHuelle(S, ca * x + sa * dx, ca * y + sa * dy, ca * z + sa * dz), kk = PK.kont;
+          const qx = ca * x + sa * dx, qy = ca * y + sa * dy, qz = ca * z + sa * dz;
+          const hk = planetHuelle(S, qx, qy, qz), kk = PK.kont;
           const sj = glatt(0.5 * FEUCHTE_FERN_KM, -0.5 * FEUCHTE_FERN_KM, kk);
+          if (ROD) KL_W[3] = mLand * (1 - rodungAm(ROD, qx, qy, qz));   // der Knoten ohne Wald gibt weniger zurück (RODUNG_GESETZ)
           feuchteKnoten(eMf, eLf, sj, hk);
           const mj = sj * kexpS(-sk / 600); if (mj > mar) mar = mj;
         }
         const eMn = kexpS(-FEUCHTE_NAH_KM / KLIMA.meerKm), eLn = kexpS(-FEUCHTE_NAH_KM / KLIMA.landKm);
         for (let j = 2; j >= 0; j--) {
           const sj = glatt(0.5 * FEUCHTE_NAH_KM, -0.5 * FEUCHTE_NAH_KM, KL_K[j]);
+          if (ROD) KL_W[3] = mLand * (1 - KL_R[j]);
           feuchteKnoten(eMn, eLn, sj, KL_H[j]);
           const mj = sj * kexpS(-KLIMA.schritte[j] / 600); if (mj > mar) mar = mj;
         }
         mW = KL_W[0]; sp = KL_W[1];
         // der eigene halbe Schritt (0 … 50 km) liest das Land-Gewicht des Orts; sein eigener Anstieg regnet HIER (der Hub), er sperrt nur windab
-        mW = (1 - lam) * (1 - (1 - mW) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.meerKm)) + lam * (mLand + (mW - mLand) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.landKm));
+        const mOrt = ROD ? mLand * (1 - rodungAm(ROD, x, y, z)) : mLand;
+        mW = (1 - lam) * (1 - (1 - mW) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.meerKm)) + lam * (mOrt + (mW - mOrt) * kexpS(-0.5 * FEUCHTE_NAH_KM / KLIMA.landKm));
         // die Wirbel der Sturmbahn laden vom nahen Meer in jeder Richtung nach (vor der Sperre: auch ihr Dampf regnet am Anstieg aus)
         mW += (1 - mW) * KLIMA.wirbelAnteil * wwZ * glatt(KLIMA.wirbelKm, 0, kont);
         // Kamm-Schranke: die nahen Hüllen-Schritte (fern → nah), gewichtet mit e^(−d/leeKm) — die Luft mischt sich hinter dem Kamm;
@@ -2752,7 +2788,10 @@
   // Savanne, der Austausch über den Äquator (die Gegen-Phase der anderen Halbkugel), der Gang mit der Breite in der Halbkugel.
   const CO2_SAEGE_GESETZ = Object.freeze({ gitterRad: PI / 36, fussKm: 200, saeuleGCm2: 2.124e15 / 5.10e14 });
   const _co2P = {}, _co2K = {}, _co2r = new Float64Array(3);
-  function co2Saege(S) {
+  function co2Saege(S0) {
+    // die Säge des Plans und seiner Zeit — eine gerodete Scheibe (`planetRodung`) liest die Säge ihrer ungerodeten Scheibe: das Memo je
+    // Plan und Zeit trägt nie eine Rodung (die Rodung der Station ist eine Frage, keine Tat des Planeten)
+    const S = S0.rodung ? Object.getPrototypeOf(S0) : S0;
     const M = memoVon(S.plan); if (!M.co2Saege) M.co2Saege = new Map();
     if (M.co2Saege.has(S.zeitMa)) return M.co2Saege.get(S.zeitMa);
     const B = CO2_SAEGE_GESETZ, C = KOHLENSTOFF_GESETZ, n = C.npp, g = B.gitterRad, fl = [0, 0], fx = [0, 0];
@@ -3207,6 +3246,7 @@
     o.klima = { sommer: warmHoch ? tHoch : tTief, winter: warmHoch ? tTief : tHoch,
       sommerPhase: sued === warmHoch ? (kh.sommerPhase + 0.5) % 1 : kh.sommerPhase, tagAmp: 0.5 * K.tagAmpC, tagGipfel: kh.tagGipfel, jahrTage: kp.jahrTage, spendeMm: K.abflussMm };
     o.auftrieb = K.auftrieb;
+    o.regenMm = K.niederschlagMm;   // der Niederschlag des Orts in Erd-mm im Jahr (stoffe#5: das Lee einer Rodung gegen den Gegenlauf)
     const aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
     const wl = Math.sqrt(K.windOst * K.windOst + K.windNord * K.windNord);
     o.wetter = { windX: wl > 1e-9 ? -K.windOst / wl : 0, windZ: wl > 1e-9 ? K.windNord / wl : 0,   // wohin der Wind weht, Spiel-(x Ost, z Süd)
@@ -3311,7 +3351,7 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenKohlenstoff, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
