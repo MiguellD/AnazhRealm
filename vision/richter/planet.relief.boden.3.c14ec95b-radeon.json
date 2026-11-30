@@ -1,0 +1,89 @@
+{
+ "leiter": "planet.relief.boden",
+ "sprosse": 3,
+ "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+ "datum": "2026-11-30T17:45:53.302Z",
+ "soll": "Graben an 50 Zufallsorten: Horizonte sichtbar; Kuppe dünner als Unterhang in ≥ 90 %",
+ "station": "karte2.planet.relief.boden#3",
+ "lauf": "karte2.planet.relief.formschatz#4",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "S3 die Messung der Leiter warf nach 0 s: der Stand der Sitzung: der Spieler stand 10272 m daneben und kam nicht zurück (/umstellen: {\"ms\":71274,\"fehler\":\"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\ · Täter: stamm/vegetation-wiese.js _terrainMaterialAt (zwei Stoffe nach Tiefe)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-30T17:43:04.098Z",
+     "bis": "2026-11-30T17:45:53.302Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1,
+     "fEin": 1,
+     "fAlle": 1,
+     "vor": {
+      "ein": 68,
+      "alle": 238.2,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.37,
+       "soll": 6,
+       "reihe": [
+        1.16,
+        1.03,
+        1.07,
+        1.78,
+        0.4,
+        0.33
+       ]
+      }
+     },
+     "nach": {
+      "ein": 76.3,
+      "alle": 242.2,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.37,
+       "soll": 6,
+       "reihe": [
+        1.16,
+        1.03,
+        1.07,
+        1.78,
+        0.4,
+        0.33
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 82.8,
+      "alle": 255,
+      "n": 992,
+      "von": "2026-11-17"
+     },
+     "nachGruendung": {
+      "f": 1,
+      "ein": 68,
+      "alle": 238.2,
+      "fahrten": 1,
+      "s": 0.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M"
+    },
+    "posten": {
+     "fehler": "Connection closed."
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
