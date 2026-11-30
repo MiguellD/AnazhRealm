@@ -74,3 +74,10 @@
   - Rot 1: Selbsttest s6 „keine L1-Krone aus Klingen“ — palme und zypresse tragen in L1 Bänder.
   - Rot 2: die Plattform-Ratsche 55 statt 49 Fälle.
   - Schnitt läuft: die L1-Krone von Palme und Säule wird Karte der Wedel-Zelle (pushStraehne, tree[1].wedel).
+
+## Stand 11:40 UTC
+- L1-Krone Palme/Zypresse als Wedel-Karten (`__wedelKrone`), Deckung L1/L0 1,03–1,14 im Band [0,8; 1,15]; Budget s6 grün.
+- Soll-Tafel: der EINE Drucker `sollTafelBericht` (abnahme-urteil), „unter Soll" statt ROT — Probe-Rot-Zeilen 15 → 0; Klinge 9 im apparat.
+- gate:sprache F: „gestalt.palme“ / „gestalt.zypresse“ fehlten (spawn_studio im Spiel warf) → 2 Zeilen in stamm/daten.js, GRÜN 25 s.
+- Wachstum --grund (Zwischenstand): Prüf +11 755 / Spiel +14 736 · erlaubt 38 736.
+- offen: Golden-Neuprägung L1, Bild-Tafel, Plattform-Ratsche 55/49, Bilder im Spiel, Statik.
