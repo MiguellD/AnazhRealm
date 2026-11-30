@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T22:21:48.025Z",
+ "zeit": "2026-11-30T22:24:02.369Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10497,6 +10497,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.physik.flug#4": {
+   "gruen": false,
+   "zahl": "S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)",
+   "exit": 0,
+   "minuten": 0.41,
+   "grund": "ROT: S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k9ac5aef420c8",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 24.1,
+   "fremd": {
+    "s": 26.7,
+    "takte": 12,
+    "fremdS": 11.95,
+    "kerne": 0.447,
+    "fensterKerne": 0.624,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.05
+     ],
+     [
+      "git.exe",
+      1.94
+     ],
+     [
+      "Explorer.EXE",
+      1.61
+     ]
+    ],
+    "dienerS": 8.94,
+    "diener": [
+     [
+      "System",
+      3.73
+     ],
+     [
+      "dwm.exe",
+      3.47
+     ]
+    ],
+    "geraetS": 13.52,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      6.78
+     ],
+     [
+      "svchost.exe",
+      6.09
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.27
+     ]
+    ],
+    "eigenS": 92.64,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T22:24:02.369Z",
+   "abdruck": "526c3a02bb98",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -11897,21 +11967,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.same.physik.flug#4": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T22:07:31.368Z",
-   "abdruck": "526c3a02bb98",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "10260@mx3shrv4"
   },
   "karte2.same.kopplung.aufwaerts#2": {
    "gruen": false,
