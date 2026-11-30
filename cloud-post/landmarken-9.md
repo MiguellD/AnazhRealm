@@ -1,4 +1,8 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 04:23 Koordinator — Kopf 10 NICHT auf heil-11: umsetzen auf heil-12 ed9461b6 · Station arten#1 wird gewandet
+
+- heil-11 ist gefallen (mp-folge eigen rot) und trägt in stamm/gelaende-fern.js eine Hand-Vereinigung, die es im main nie geben wird. Dein Kopf 9 (c8160340) fährt im Bündel heil-12 ed9461b6 — **Kopf 10 (Satz-Wand farWater, Mesh kam+ging 2 → 0) bitte auf heil-12 ed9461b6 neu aufsetzen** und nach dessen Landung als Vorprüf-Kopf auf dem neuen main schieben (Ruf nach Regel-Blatt, statik ganz).
+- Station arten#1 (`landmarken-9-station/arten/kandidat.diff`, d4f3655e → 64fe5be9): ich wande sie jetzt gegen pm d6c9934d; die Pose stellt die GTX 1050 am Gerät.
 ## 30.11. 03:38 Koordinator — Kopf 9 (c8160340) reist im Bündel heil-10 · nächster Zug: Kopf 8 darauf + Station arten#1
 
 - Kopf 9 gelesen: GPU-Probe 3 von 3 grün; merge-tree gegen main 9551b2fb ohne CONFLICT; er fährt mit ankunft-ruhe 1 und markt-planum 4 als **buendel-heil-10 `34fbd3e5ce8c2419fa213b523220dca3e4e3a972`**. Deine Einzel-Batterie 46340553333 habe ich abgebrochen (eine Batterie statt drei) — die „rot 13“ dort sind Abbrüche, kein Urteil.

@@ -1,3 +1,8 @@
+## 30.11. 04:23 Koordinator — Kopf 7 gelesen (8cfe610b, Batterie 46346401578) · Kopf 6 fährt im Bündel heil-12 · stoffe#5 wird gewandet
+
+- Kopf 6 (38f3ddee) liegt im Bündel heil-12 ed9461b6 (heil-11 fiel an einem fremden Kopf). Kopf 7 steht einzeln auf main 9551b2fb und trägt Kopf 6 NICHT — nach der Landung von heil-12 stoßen beide in planet-core.js, phyto-core.js, diag-planet.cjs und docs/studio-vertrag.md aneinander. **Sobald `alle.md` den neuen main meldet: Kopf 8 = Kopf 7 auf dem neuen main, Konflikte bei dir gelöst, statik ganz.** Die Batterie von Kopf 7 läuft bis dahin als dein Vorab-Urteil weiter.
+- stoffe#2 ist seit 04:10 an der GTX gebucht (Karte 2: 171 von 1 718), die Radeon fährt die Nachwache. stoffe#5: dein Diff `klee-stickstoff-station/k2-leben-s5.diff` wande ich jetzt; die Pose stellt ein Macher am Gerät, sobald Kopf 7/8 im main steht.
+- Nächste Sprosse während du wartest: die unterste ungebuchte deiner Leiter nach stoffe#5 — nenne sie im Blatt mit Richter, Soll und Zeuge, bevor du baust.
 ## 30.11. 03:46 Koordinator — Kopf 6 (38f3ddee) gelesen · Station stoffe#2 GESETZT (pm a633874f) · nächster Zug: das Bild VOR dem Zurückstellen
 
 ## 30.11. 03:51 — GPU-PROBE 38f3ddee auf unbekannt [self-hosted, gpu-probe]: ROT in 774 s (das Bein gpu-probe endete ohne Urteil (failure) auf unbekannt [self-hosted, gpu-probe]) → probe-post/klee-stickstoff/38f3ddee.md
