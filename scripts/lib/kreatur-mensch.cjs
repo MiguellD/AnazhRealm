@@ -2175,6 +2175,49 @@ async function menschBuehnen() {
                     }
                 }
             }
+            // DER AUSWEG IN RATEN (kollektiv-preis-1, der Preis der Station): die Wache prüft nach der Tat die Stände
+            // (`_bewohnerStandPruefen`) unter der EINEN Frist — ihr Schritt ist EIN Punkt des Auswegs (`_bewohnerAuswegGang`). Gemessen
+            // an den Ständen, deren Gesetz den Boden geht (der Posten, `gilt`: je 0,5 m `_koerperBodenUnter`), je zwei: der Gang vom
+            // Ursprung bis `spurAuswegM`, kein Punkt frei (die längste Suche) — die Proben des Gesetzes je Schritt (`next`). Täter
+            // (Selbsttest): „ausweg-512“ — der alte Gang, ein Schritt je 512 Punkten (an stadt-voll 90–234 ms in einem Takt)
+            const ausweg = { staende: 0, schritte: 0, proben: 0, max: 0, boden: 0, bodenMax: 0, msMax: 0, wer: [] };
+            {
+                const N = r._bewohnerNetz(S);
+                const [unter, eigenU] = [r._koerperBodenUnter, Object.prototype.hasOwnProperty.call(r, "_koerperBodenUnter")];
+                let gelesen = 0;
+                r._koerperBodenUnter = function (...a) {
+                    gelesen++;
+                    return unter.apply(this, a);
+                };
+                try {
+                    const gesehen = new Set();
+                    for (const b of L)
+                        for (const k of A.BEWOHNER.staende) {
+                            const st = b.orte[k], u = st && (st.ur || st);
+                            if (!st || gesehen.has(st) || typeof st.gilt !== "function" || ausweg.staende >= 2) continue;
+                            gesehen.add(st);
+                            const g0 = gelesen;
+                            st.gilt(u.x + 3, u.z);
+                            if (gelesen - g0 < 2) continue; // das Gesetz geht den Boden nicht
+                            ausweg.staende++;
+                            ausweg.wer.push(`${b.rolle}/${k} ${u.x.toFixed(1)}/${u.z.toFixed(1)}`);
+                            const gesetz = (x, z) => (ausweg.proben++, st.gilt(x, z));
+                            const gang = r._bewohnerAuswegGang(N, { x: u.x, z: u.z }, true, null, 0, () => false, A.BEWOHNER.spurAuswegM, gesetz, null); // prettier-ignore
+                            for (let w = { done: false }; !w.done; ) {
+                                const [p0, b0, t0] = [ausweg.proben, gelesen, performance.now()];
+                                w = gang.next();
+                                ausweg.schritte++;
+                                ausweg.msMax = Math.max(ausweg.msMax, +(performance.now() - t0).toFixed(2));
+                                ausweg.max = Math.max(ausweg.max, ausweg.proben - p0);
+                                ausweg.bodenMax = Math.max(ausweg.bodenMax, gelesen - b0);
+                            }
+                        }
+                } finally {
+                    ausweg.boden = gelesen;
+                    if (eigenU) r._koerperBodenUnter = unter;
+                    else delete r._koerperBodenUnter;
+                }
+            }
             const fx = pm.x + 2, fz = pm.z, o = { x: fx, z: fz };
             const lage = () => new Map(L.filter((b) => b.leib && !b.drinnen).map((b) => [b, { x: b.leib.position.x, z: b.leib.position.z }]));
             const abO = (p) => Math.hypot(p.x - o.x, p.z - o.z);
@@ -2268,7 +2311,7 @@ async function menschBuehnen() {
             }
             for (const R of Object.values(ringe)) (R.t = +(R.t / R.n).toFixed(2)), (R.ab = R.abN ? +(R.ab / R.abN).toFixed(2) : null);
             const imKreis = [...vor.values()].filter((p) => abO(p) <= 60).length;
-            return { anschluss, zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, imKreis, jenseits: pts.filter((p) => p.d > ZM).length, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, tat: !!(tat && tat.ok), zeugeM: ZM, uhr: +stunde().toFixed(3), ringe, still }; // prettier-ignore
+            return { ausweg, anschluss, zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, imKreis, jenseits: pts.filter((p) => p.d > ZM).length, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, tat: !!(tat && tat.ok), zeugeM: ZM, uhr: +stunde().toFixed(3), ringe, still }; // prettier-ignore
         };
         try {
             if (!taeter) return await lauf();
@@ -2283,6 +2326,36 @@ async function menschBuehnen() {
                     const nah = N.knoten.map((q, i) => ({ i, d: (q.x - p.x) ** 2 + (q.z - p.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, AnazhRealm.BEWOHNER.anschlussN); // prettier-ignore
                     const frei = nah.find((c) => !this._bewohnerWand(p, N.knoten[c.i]));
                     return frei ? frei.i : -1;
+                }], // prettier-ignore
+                // der alte Gang des Auswegs (bis kollektiv-preis-1): ein Schritt je 512 Punkten und je Punkt, der am Anschluss scheitert
+                "ausweg-512": ["_bewohnerAuswegGang", () => function* (N, o, ausDerWand = false, raum = null, rand = 0, frei = null, weit = AnazhRealm.BEWOHNER.auswegM, gesetz = null, amTuer = null) {
+                    const M = N.ausweg || (N.ausweg = new WeakMap());
+                    const m = M.get(o);
+                    if (m && m.stand === N.stand && m.x === o.x && m.z === o.z) return m.p;
+                    const BW = AnazhRealm.BEWOHNER;
+                    let [gefunden, punkte] = [null, 0];
+                    for (let r = 0.6, drin = 1; r <= weit + 1e-6 && !gefunden && drin; r += 0.6) {
+                        drin = gesetz ? 0 : 1;
+                        for (let i = 0, n = Math.max(12, Math.ceil((2 * Math.PI * r) / 0.6)); i < n && !gefunden; i++) {
+                            if (++punkte % 512 === 0) yield;
+                            const q = { x: o.x + Math.cos((i * 2 * Math.PI) / n) * r, z: o.z + Math.sin((i * 2 * Math.PI) / n) * r };
+                            if (gesetz) {
+                                if (!gesetz(q.x, q.z)) continue;
+                                drin++;
+                            }
+                            if (raum && raum(q)) continue;
+                            const g = this._imGrundriss(q.x, q.z, BW.saumM);
+                            if (g === "haus" || g === "bau") continue;
+                            if (frei && !frei(q)) continue;
+                            if (this._bewohnerWand(q, q, true, rand) || (!ausDerWand && this._bewohnerWand(o, q))) continue;
+                            if (!this._landAt(q.x, q.z, 0.2)) continue;
+                            const k = this._bewohnerAnschluss(N, q);
+                            if (k >= 0 && (!amTuer || amTuer(q, k))) gefunden = q;
+                            else yield;
+                        }
+                    }
+                    M.set(o, { p: gefunden, stand: N.stand, x: o.x, z: o.z });
+                    return gefunden;
                 }], // prettier-ignore
             })) {
                 const zurueck = [];
@@ -2395,6 +2468,9 @@ function menschUrteil(name, z, soll) {
         if (z.fehler) return soll(false, `schreck: ${z.fehler}`);
         const ringe = Object.entries(z.ringe || {}).map(([k, R]) => `${k} m ${R.n} (${R.t} s, erschrocken ${R.ab} s, ohne Tat weg ${R.vorher})`).join(" · "); // prettier-ignore
         soll(z.tat && z.zeugen >= 100, `Zeugen der Tat ${z.zeugen} (Soll ≥ 100) um ${z.uhr} Uhr, Tat ${z.tat}`);
+        // DER AUSWEG IN RATEN (kollektiv-preis-1): je Schritt des Gangs höchstens EINE Probe des Gesetzes — die EINE Frist schneidet nach ihr
+        const aw = z.ausweg || { staende: 0, wer: [] };
+        soll(aw.staende >= 1 && aw.proben >= 512 && aw.max <= 1, `Proben des Gesetzes je Schritt des Auswegs max ${aw.max} (Soll 1) — ${aw.proben} Proben in ${aw.schritte} Schritten an ${aw.staende} Ständen, deren Gesetz den Boden geht (${aw.wer.join(" · ") || "keiner"}; Soll ≥ 1 Stand, ≥ 512 Proben), Boden-Lesungen je Schritt max ${aw.bodenMax}, der längste Schritt ${aw.msMax} ms (_bewohnerAuswegGang)`); // prettier-ignore
         // DER ANSCHLUSS AUS DEM RASTER (flucht-anschluss): gleich der Reihe über alle, und keine Frage der Flucht über alle Knoten
         const an = z.anschluss || { n: 0, saaten: [], abweichend: [] };
         soll(an.saaten.length >= 1 && an.n >= 1000 && an.gleich === an.n && an.reiheGleich === an.n, `der Anschluss aus dem Raster gleich der Reihe über alle Knoten: ${an.gleich} von ${an.n} Punkten, die ${an.N} nächsten in derselben Ordnung ${an.reiheGleich} (${an.saaten.join(" · ") || "keine Saat"}; Soll ≥ 1 000 Punkte, alle gleich)${an.abweichend.length ? " — " + an.abweichend.join(" · ") : ""}`); // prettier-ignore
@@ -2646,6 +2722,7 @@ module.exports = {
         schreck: [
             ["kunde-takt", /Schreck-Front (999|\d{2,}(\.\d+)?) m\/s \(Soll 3–8\)/],
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
+            ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
