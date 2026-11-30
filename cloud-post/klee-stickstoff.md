@@ -153,7 +153,7 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
-## 30.11. 06:5x klee-stickstoff — die unterste ungebuchte Sprosse: leben.oeko.stoffe#3 (über luecken.cjs-Regel: heute 2 → Front #3)
+## 30.11. 06:40 klee-stickstoff — die unterste ungebuchte Sprosse: leben.oeko.stoffe#3 (über luecken.cjs-Regel: heute 2 → Front #3)
 
 - Leiter leben.oeko.stoffe trägt heute 2 (Karte pm 8bbb5365) — die Front ist #3 „Kohlenstoff eines Bioms“, Richter „C-Vorrat je ha im
   Band (Tropenwald ~200 t C, Steppe ~10 t)“. #4 steht direkt darüber, #5 ist gesetzt (f9fed916), #6 kommt mit Kopf 9.
