@@ -1783,6 +1783,102 @@ async function wasserSpiegel() {
     }
 }
 
+// ── B16: DAS WASSER UNTER DEM HIMMEL (leben.wasser.bild#1) ── Am Mess-Ort `ufer` (spec/profiband/haushalt.json) zeigte das Spiel
+// den Fluss als flachen WEISSEN Spiegel (WebGPU, Sommer 12:30, Blick nach Osten). Ein Fluss bei Tag ist nie heller als der Himmel
+// über ihm: Fresnel bei Blick schräg aufs Wasser (Schlick, F0 0,02) wirft nur einen Teil des Himmels zurück, der Rest ist die
+// Körper-Farbe der Tiefe (Beer-Lambert). Gemessen im Bild der EINEN Aufnahme (`__ausgabeAufnahme`, Satz „messung“, der echte
+// Ausgabe-Weg mit Tonkurve und sRGB): Wasser = wo das Bild A vom Bild B ohne die Wasser-Flächen abweicht (dieselbe Grenze wie
+// `zielMessen` der Abnahme: `isHydrosphere`, wasserSatz, farWater, chunk-water-); Himmel = wo B vom Bild D ohne Wasser und ohne
+// die Kuppel (`himmel*`) abweicht, in den Spalten des Wassers. Versteckt wird nur, was die Sicht der Welt nicht selbst schaltet:
+// sie setzt `visible` der Chunks jeden Frame neu (ein Schuss „nur der Himmel“ glich A Byte um Byte), und die Tiefe des Passes
+// (`__spiegelDaten`) liest unter WebGL nichts. Luma (709) und Sättigung (max − min) / max.
+function wasserHimmelMass(A, B, D, W, H) {
+    const wasser = new Uint8Array(W * H);
+    const spalte = new Uint8Array(W);
+    const d = (P, Q, i) => Math.max(Math.abs(P[i] - Q[i]), Math.abs(P[i + 1] - Q[i + 1]), Math.abs(P[i + 2] - Q[i + 2]));
+    for (let p = 0; p < W * H; p++) if (d(A, B, p * 4) > 12) (wasser[p] = 1), (spalte[p % W] = 1);
+    const summe = () => ({ n: 0, luma: 0, satt: 0, rgb: [0, 0, 0] });
+    const [w, h] = [summe(), summe()];
+    const zaehle = (s, i) => {
+        const [R, G, Bl] = [A[i], A[i + 1], A[i + 2]];
+        const mx = Math.max(R, G, Bl);
+        s.n++;
+        s.luma += 0.2126 * R + 0.7152 * G + 0.0722 * Bl;
+        s.satt += mx > 0 ? (mx - Math.min(R, G, Bl)) / mx : 0;
+        s.rgb[0] += R;
+        s.rgb[1] += G;
+        s.rgb[2] += Bl;
+    };
+    for (let p = 0; p < W * H; p++)
+        if (wasser[p]) zaehle(w, p * 4);
+        else if (spalte[p % W] && d(B, D, p * 4) > 12) zaehle(h, p * 4);
+    const fertig = (s) =>
+        s.n
+            ? { luma: wasserRund(1)(s.luma / s.n), satt: wasserRund(3)(s.satt / s.n), rgb: s.rgb.map((c) => Math.round(c / s.n)) }
+            : null;
+    return { wasserPx: w.n, himmelPx: h.n, wasser: fertig(w), himmel: fertig(h) };
+}
+
+async function wasserHimmel(o) {
+    const rend = st.renderer;
+    if (!rend || rend._isHeadlessNull || !st.postProcessing) return { fehler: "keine Post-Kette" };
+    if (typeof window.__ausgabeAufnahme !== "function") return { fehler: "die Aufnahme (AUSGABE_INSTALL) fehlt in der Seite" };
+    await window.__wasserStrom(o.spieler, 0);
+    window.__buehne({ uhr: o.uhr, saison: o.saison });
+    rend.setAnimationLoop(null);
+    const cam = st.camera;
+    const alt = { pos: cam.position.clone(), quat: cam.quaternion.clone() };
+    const [sx, sz] = o.spieler;
+    cam.position.set(sx, r._voxelSurfaceY(sx, sz) + 1.7, sz);
+    cam.lookAt(o.blick[0], o.spiegel, o.blick[1]);
+    cam.updateMatrixWorld(true);
+    const W = o.w || 640,
+        H = o.h || 360;
+    // DAS EIS DES GESETZES am Wasser im Blick (10 m vor dem Auge): trägt es (`_eisAt`, die EINE Phase der Wasser-Wahrheit), zeigt
+    // das Bild Eis, kein Wasser — am Ufer beginnt es im Frühling (Phase 0,125) bei −0,4 m, im Sommer erst bei 88,9 m
+    const E = r._eisLinien();
+    const [bx, bz] = [o.blick[0] - sx, o.blick[1] - sz].map((d, i, a) => d / Math.hypot(a[0], a[1]));
+    const eis = {
+        beginntM: wasserRund(2)(E.null[0]),
+        traegtAbM: wasserRund(2)(E.traegtAb),
+        tragend: r._eisAt(sx + 10 * bx, sz + 10 * bz) != null,
+    };
+    const schuss = async () => (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8.slice();
+    const [wasserTeile, kuppel] = [[], []];
+    st.scene.traverseVisible((m) => {
+        if (m.userData.isHydrosphere || /^(wasserSatz|farWater|chunk-water-)/.test(r._taeterKlasse(m))) wasserTeile.push(m);
+        else if (/^himmel/.test(m.name || "")) kuppel.push(m);
+    });
+    const zeige = (teile, an) => {
+        for (const m of teile) m.visible = an;
+        window.__bundlesNeu();
+    };
+    try {
+        const A = await schuss();
+        zeige(wasserTeile, false);
+        const B = await schuss();
+        zeige(kuppel, false);
+        const D = await schuss();
+        const p = cam.position;
+        return Object.assign(wasserHimmelMass(A, B, D, W, H), {
+            versteckt: wasserTeile.length,
+            kuppel: kuppel.length,
+            kamera: [p.x, p.y, p.z].map(wasserRund(2)),
+            uhr: o.uhr,
+            saison: st.season,
+            holz: st._holzProfil || null,
+            eis,
+        });
+    } catch (e) {
+        return { fehler: String((e && e.message) || e).slice(0, 300) };
+    } finally {
+        zeige(wasserTeile.concat(kuppel), true);
+        cam.position.copy(alt.pos);
+        cam.quaternion.copy(alt.quat);
+        cam.updateMatrixWorld(true);
+    }
+}
+
 // ── Q7-Regen ──
 // Der ECHTE Regen der Welt (`_tickRain` im Sturm, dasselbe Objekt, dasselbe Material) allein auf Schwarz, mit einer
 // Kamera am Auge quer zum Wind: lit = Pixel über 4/255; eine Schliere = ein Lauf ≥ 4 lit Pixel in Fall-Richtung (je Schritt eine
@@ -3710,6 +3806,7 @@ module.exports = {
         wasserSchmelze +
         wasserErstarrung +
         wasserGluehen +
+        wasserHimmelMass +
         // jede Probe als `window.__<Name>` (der Name der Funktion ohne führende Striche)
         Object.entries({
             wasserOrte,
@@ -3740,6 +3837,7 @@ module.exports = {
             wasserKoerper,
             wasserBild,
             wasserSpiegel,
+            wasserHimmel,
             __wasserSeeAm,
             wasserLicht,
             wasserRegen,
@@ -3748,4 +3846,5 @@ module.exports = {
             .join(""),
     quellTeileVereinen,
     QUELL_KACHELN,
+    wasserHimmelMass,
 };
