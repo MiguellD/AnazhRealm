@@ -2,7 +2,27 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 12:10 — main 92425427 (drei Landungen seit 10:50), heil-16 ohne Stempel, Budget 89 % — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 12:21 — Bündel heil-17 mit Mühle in der Kette, Mehl-Leser bestellt, Budget 89 % — DIESER Block ist der Einstieg
+
+**Karte 2: 172 von 1 718** (pm 1b0bb08f, Buchung 12:17; heute 5, seit dem Morgen keine neue). main = 92425427561ae6e378c6d466677cbff1ba96e849, Runde 61 an der GTX „halt 1/231“.
+
+**BUDGET 12:20: Woche 89 % · Fable 60 % · Kontext 36 % (nach Schnitt).** Notbremse bei 98 %; Zusatz-Nutzung aus (Entscheid des Schöpfers, gemeldet, nicht erneut fragen).
+
+**Bündel heil-17 = 8c3f9673493f18081c6b0c59df4e64085b415121** (Zweig `buendel-heil-17`, auf 92425427, geschoben 12:17): FÜNF Köpfe — muehle-wind-1 cf247f1b · mp-folge-2 b883a8df · landmarken-9-12 5ea87a72 · landmarken-9-13 34052c68 · fisch wasser-bild-2 fa543eef. 26 Dateien +1 273 −72; Pflicht-Wände getragen (Ruf gate:pruefbuehne-licht · gate:weltbild-frost:echt · gate:studio-begehen · gate:kampf-gefuehl, OHNE kamera-laub); Wachstum Prüf +10 735 / Spiel +7 474, erlaubt 31 474; stamm/siedlung-bewohner.js 5 999 Zeilen (Decke 6 000), siedlung-ort.js 4 494, koerper-leib.js 3 752. Code-Check 46407828586, Kette `S/heil17/kette.log`, Stempel-Name w28-heil-17, Satz `S/heil17/satz.txt`, Wächter b7ubgjzkv. Vorlage für das nächste Bündel: `S/heil17/los.sh`.
+
+**mp-folge-2 fährt DOPPELT:** eigene Kette (Code-Check 46405290727, Stempel w28-mp-folge-2, `S/mp2/kette.log`, Wächter bqkoe2gto) UND im Bündel heil-17. Stempelt die eigene Kette zuerst, landet heil-17 danach als Merge desselben Commits (kein Konflikt). Fällt die eigene Kette an der Mehrspieler-Wand (das Rennen, das der Kopf heilt): KEIN Neulauf, heil-17 trägt ihn.
+
+**Mühle (Radeon-Macher, Agent a0132b0f72b533225, Baum `C:/Users/micha/AnazhRealm-muehle`):** Kopf cf247f1b geliefert ≈ 80 % — stadt-voll Mühlen 0 → 1, Flügel Flaute 0 ↔ Sturm 1,676 rad/s, Mehl in 24 h −542,8 ↔ +999,2 kg; Linse gate:koerper-kern MÜHLE-Zeile am main rot (M0, M5). Bildpaar an den Schöpfer gesendet (vorher/nachher im Sturm). **Eigenes Auge:** als Mühle erkennbar, aber grob — dunkler Körper ohne Detail, Flügel als glatte Balken. **Folge-Auftrag läuft (12:21):** Mehl-Leser der Station karte2.mensch.wirtschaft.energie#2 als Stations-Kandidat, Zweig `pm-station-energie-2` (nie pm selbst), ein Lauf am Kopf + Gegenprobe am main. NACH seiner Lieferung: Wand + Konsum-Diff nach dem Stations-Kandidat-Verfahren (`S/kand/wand2.sh`, `punkte.cjs liste` Basis ↔ Kandidat), setzen erst NACH der Landung von heil-17, dann energie#2 bei OMEN als erste Station bestellen. Der Macher arbeitet im Leser-Baum `AnazhRealm-pm-pruefland` — solange er läuft, dort KEINEN eigenen Leser-Lauf (Stand der Karte aus der pm-Kopfzeile `git log -1 origin punkte-maschine`).
+
+**OMEN am 92425427:** erste Station `gtx-92425427-1` = ROT (12:15; vermutlich mensch.menge.kollektiv#2 Preis) — Meldung abwarten; Reihe danach arten#1 → wasser.bild#1 → oeko.stoffe#3, dann Kette 34 (bw4-c ↔ bw4-d, Schub `takt-schirm-1` 210930693e4ac345279cb2040b039a25963890d6, lfp#2 mit Wache). `takt-schirm-1` fährt NICHT in heil-17 — Folge-Bündel heil-18 mit dem nächsten Kopf der Bahnen.
+
+**GTX 1050:** Stations-Kandidat same.entfaltung.gleichheit#1 (Zweig `mp-station-gleichheit-1`), dann mp-folge-3 (`_bestandGauSteht`, Gau-Zeile auf Seite B).
+
+**Augen-Runde am 92425427:** läuft seit 12:24 (stadt-voll Mittag + Abend, fünf Bilder nach `S/auge-9242/`, Log `S/auge-9242.log`, Wächter bib79mqy6) — Bilder ansehen und an den Schöpfer senden. `ufer` im Sommer steht noch aus (Jahreszeit-Setzer nicht gelesen).
+
+**Offen ohne Macher:** Kennungs-Kollision „1800“ (`architectureNextId`, stamm/siedlung-satz.js:1362) · lila Flecken Wiese · Erd-Flecken Markt · Kasten-Häuser · Modul-Schnitt stamm/siedlung-bewohner.js (5 999/6 000) · Bild der Mühle (Material, Flügel-Gatter) · drei stille Cloud-Bahnen (wetter-lagen, jungtier, raum-funktion) brauchen neue Karten nur mit Klick des Schöpfers.
+
+### NACHTRAG 30.11. 12:10 — main 92425427 (drei Landungen seit 10:50), heil-16 ohne Stempel, Budget 89 %
 
 **Karte 2: 172 von 1 718** (heute weiter 5 Buchungen; seit dem Morgen keine neue). main = 92425427561ae6e378c6d466677cbff1ba96e849: z836 heil-15 (10:50) · z837 stunde-funktion 1 (11:14) · z838 kollektiv-preis 2 (12:01). Runde 61 am 92425427 (koordination f7f77457).
 
