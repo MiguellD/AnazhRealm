@@ -1,0 +1,162 @@
+$ C:\Program Files\nodejs\node.exe -e (async function weltSitzungLauf() {
+    const fs = require("fs");
+    const path = require("path");
+    const { werkbankRuf } = require(path.resolve("scripts/lib/welt-boot.cjs"));
+    const { messort } = require(path.resolve("scripts/lib/welt-orte.cjs"));
+    const [aus, port, grund, probenText] = process.argv.slice(1);
+    const W = Number(process.env.WERKBANK_PORT) || Number(port) + 20000; // über die Ruf-Wache der Sitzung (seite.cjs: der Läufer liest WERKBANK_PORT)
+    const B = aus.replace(/\.json$/, "");
+    const orte = Object.fromEntries(["wiese", "dorf"].map((id) => [id, messort(id)]));
+    const erg = { proben: {}, fehler: [] };
+    for (const z of fs.readFileSync(process.env.PUNKTE_SITZUNG_LOG, "utf8").split(/\r?\n/)) if (/^\[linse-gpu\] /.test(z)) console.log(z);
+    try {
+        const u = await werkbankRuf(W, "/umstellen", { ort: "wiese" });
+        if (!u || u.fehler) throw new Error("umstellen --ort wiese: " + JSON.stringify(u).slice(0, 200));
+        for (const [name, fn, o] of JSON.parse(probenText)) {
+            const t0 = Date.now();
+            let e;
+            try {
+                // `install`: [Datei, Name] — die Seiten-Proben einer Linse des Spiel-Baums (etwa WASSER_INSTALL), in die Seite der Sitzung
+                if (o && Array.isArray(o.install)) {
+                    const t = require(path.resolve(o.install[0]))[o.install[1]];
+                    if (typeof t !== "string") throw new Error("install: " + o.install.join(" ") + " ist kein Text");
+                    const v = await werkbankRuf(W, "/eval", { code: t + "\nreturn true;" });
+                    if (!v || v.ergebnis !== true) throw new Error("install " + o.install[1] + ": " + JSON.stringify(v).slice(0, 200));
+                }
+                const a = await werkbankRuf(W, "/eval", { code: "return await (" + fn + ")(r, T, " + JSON.stringify(Object.assign({ orte }, o)) + ", (" + grund + ")(r, T));" });
+                if (!a || a.ergebnis === undefined || a.ergebnis === null) throw new Error("eval: " + JSON.stringify(a).slice(0, 300));
+                e = a.ergebnis;
+                for (const [i, b] of (Array.isArray(e.bilder) ? e.bilder : []).entries()) {
+                    // `vor`: die Probe stellt die Welt des Bilds selbst (`window.__vorBild(...vor)`, ihre Seiten-Funktion), vor dem Schuss;
+                    // ihre Antwort steht am Bild als `vor` (luftwasser.K4#1: die Bestäuber im Kegel des Bilds)
+                    if (Array.isArray(b.vor)) {
+                        const v = await werkbankRuf(W, "/eval", { code: "return await window.__vorBild(..." + JSON.stringify(b.vor) + ");" });
+                        if (!v || v.fehler) throw new Error("vorBild: " + JSON.stringify(v).slice(0, 200));
+                        b.vor = v.ergebnis;
+                        // die Welt des Bilds wählte die Pose (`kamera` in der Antwort, laeufe: das erste freie Auge auf der Bahn des Laufs)
+                        if (b.vor && Array.isArray(b.vor.kamera) && b.vor.kamera.length === 6) b.kamera = b.vor.kamera;
+                    }
+                    const [px, py, pz, lx, ly, lz] = b.kamera;
+                    const datei = B + "-" + name + "-" + (i + 1) + ".png";
+                    const q = await werkbankRuf(W, "/bild", { px, py, pz, lx, ly, lz, klasse: b.klasse, wahl: 0, datei, nurPixel: true, ...Object.fromEntries(["wetter", "uhr", "saison", "fov", "wahl"].filter((k) => b[k] != null).map((k) => [k, b[k]])) });
+                    Object.assign(b, { datei, fehler: (q && q.fehler) || null,
+                        klassen: q && q.klasse ? Object.fromEntries(Object.entries(q.klasse.klassen || {}).map(([k, v]) => [k, { pixel: v.pixel, objekte: v.objekte }])) : null });
+                    // DER STREIFEN (`streifen`: { links, rechts } Welt-Punkte zweier Kanten am Boden, `fov` des Schusses): die Pixel der Klasse
+                    // nur zwischen den Kanten — die Maske der Werkbank (Nicht-Klasse: R = G, B = R + 40) zeilenweise zwischen den projizierten
+                    // Kanten gezählt; `alle` zählt die ganze Maske als Gegenprobe zur Summe der Klassen
+                    if (b.streifen && b.fov && q && q.klasse && typeof q.klasse.maske === "string" && fs.existsSync(q.klasse.maske)) {
+                        const AB = require(path.resolve("scripts/lib/abnahme-urteil.cjs"));
+                        const M = AB.pngLesen(fs.readFileSync(q.klasse.maske));
+                        const [cx, cy, cz] = [px, py, pz];
+                        const n3 = (v) => ((l) => v.map((x) => x / l))(Math.hypot(...v) || 1);
+                        const f = n3([lx - cx, ly - cy, lz + 1e-4 - cz]);
+                        const re = n3([f[1] * 0 - f[2] * 1, f[2] * 0 - f[0] * 0, f[0] * 1 - f[1] * 0]); // f × (0,1,0)
+                        const up = [re[1] * f[2] - re[2] * f[1], re[2] * f[0] - re[0] * f[2], re[0] * f[1] - re[1] * f[0]];
+                        const t = Math.tan((b.fov * Math.PI) / 360), asp = M.W / M.H;
+                        const proj = (P) => {
+                            const d = [P[0] - cx, P[1] - cy, P[2] - cz];
+                            const zc = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+                            if (!(zc > 0.05)) return null;
+                            const [xc, yc] = [d[0] * re[0] + d[1] * re[1] + d[2] * re[2], d[0] * up[0] + d[1] * up[1] + d[2] * up[2]];
+                            return [((xc / (zc * t * asp) + 1) / 2) * M.W, ((1 - yc / (zc * t)) / 2) * M.H];
+                        };
+                        const kante = (L) => L.map(proj).filter(Boolean).sort((a2, b2) => a2[1] - b2[1]);
+                        const xBei = (K, y) => {
+                            for (let k = 1; k < K.length; k++)
+                                if (K[k - 1][1] <= y && y <= K[k][1]) return K[k - 1][0] + ((K[k][0] - K[k - 1][0]) * (y - K[k - 1][1])) / Math.max(1e-9, K[k][1] - K[k - 1][1]);
+                            return null;
+                        };
+                        const [KL, KR] = [kante(b.streifen.links), kante(b.streifen.rechts)];
+                        const klasse = (i) => !(M.u8[i] === M.u8[i + 1] && M.u8[i + 2] === M.u8[i] + 40);
+                        let [n, flaeche, alle] = [0, 0, 0];
+                        for (let y = 0; y < M.H; y++) {
+                            const [xa, xb] = [xBei(KL, y + 0.5), xBei(KR, y + 0.5)];
+                            const [x0, x1] = xa == null || xb == null ? [1, 0] : [Math.max(0, Math.ceil(Math.min(xa, xb) - 0.5)), Math.min(M.W - 1, Math.floor(Math.max(xa, xb) - 0.5))];
+                            for (let x = 0; x < M.W; x++) {
+                                const k = klasse((y * M.W + x) * 4);
+                                alle += k;
+                                if (x >= x0 && x <= x1) (flaeche += 1), (n += k);
+                            }
+                        }
+                        b.streifenPixel = { klasse: n, flaeche, alle, anteil: flaeche ? +(n / flaeche).toFixed(4) : null };
+                        delete b.streifen;
+                    }
+                }
+                // `schuesse`: Bilder, die die Probe in der Seite selbst schoss (`url`, PNG) — neben C:\Users\micha\AppData\Local\Temp\claude\w3\pm\meisterkarte-quelle\punkte\messung\roh\639c9ddc-radeon\karte2.planet.relief.grossform_1.json, die Ausgabe trägt den Namen der Datei
+                for (const [i, q] of (Array.isArray(e.schuesse) ? e.schuesse : []).entries())
+                    if (q.url) (q.datei = B + "-" + name + "-s" + (i + 1) + ".png"), fs.writeFileSync(q.datei, Buffer.from(String(q.url).split(",")[1], "base64")), delete q.url;
+            } catch (x) {
+                e = { fehler: String((x && x.message) || x).split("\n")[0].slice(0, 300) };
+            }
+            e = Object.assign({}, e, { sek: Math.round((Date.now() - t0) / 100) / 10 });
+            erg.proben[name] = e;
+            console.log("WELTPROBE " + name + " " + JSON.stringify(e));
+        }
+    } catch (x) {
+        erg.fehler.push(String((x && x.message) || x).split("\n")[0].slice(0, 300));
+    }
+    fs.writeFileSync(aus, JSON.stringify(erg, null, 1));
+    console.log("WELTPROBE-ENDE " + JSON.stringify({ proben: Object.keys(erg.proben), fehler: erg.fehler }));
+})() C:\Users\micha\AppData\Local\Temp\claude\w3\pm\meisterkarte-quelle\punkte\messung\roh\639c9ddc-radeon\karte2.planet.relief.grossform_1.json 7804 function weltGrund(r, T) {
+    const s = r.state;
+    const A = r.constructor;
+    let t = performance.now();
+    s.perfRegulator = false;
+    const takt = (n = 1) => {
+        for (let i = 0; i < n; i++) r._gameLoopTick((t += 1000 / 60));
+    };
+    const y = (x, z) => r._voxelSurfaceY(x, z);
+    const stehen = async (x, z) => {
+        s.playerMesh.position.set(x, y(x, z) + A.PLAYER_FOOT_OFFSET, z);
+        s.playerVel.setValue(0, 0, 0);
+        await window.__weltStehtNach(() => takt());
+        takt(30);
+    };
+    const tage = (n) => {
+        for (let k = 0; k < n * 4; k++) {
+            r.setTimeOfDay((s.timeOfDay + 0.25) % 1, "regler");
+            takt(3);
+        }
+    };
+    // DAS WETTER EINER PROBE über den EINEN Weg (`__wetterSetzen`, scripts/lib/ausgabe-aufnahme.cjs; der Lauf baut ihn in jede
+    // Welt): er taut den Mess-Halt für DIESES Wort und hält danach wieder — ein Wort, das nicht gilt, wirft beim Namen. Bis 03.11.
+    // setzte `trocken` selbst und fror den Halt dahinter (−1e9): jedes spätere Wort fiel still (der Regen der Alter-Spur)
+    const wetter = (wort, zug) => {
+        if (window.__wetterSetzen(wort, zug) !== wort) throw new Error("das Wetter der Probe gilt nicht: " + wort + " (es gilt " + s.weather + ")");
+    };
+    const trocken = () => {
+        wetter("sunny");
+        r._naesseTakt(1e6);
+        r.setTimeOfDay(0.5, "regler");
+        takt(2);
+    };
+    const r3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+    // DIE GEZEICHNETE NAH-STREU (feld.K5, luftwasser.K4): je Senke ihre gezeichneten Glieder (`bloecke[].ids` über den Kacheln
+    // `kacheln.items` — dieselbe Zählung wie feld.K4, diag-stand-takt) am Ort `drin(x, z)`; Blumen = Senken der Art `blume*` (die
+    // Streu wählt sie auf lebendigem Boden, stamm/vegetation-streu.js)
+    const streu = (drin) => {
+        const ns = s.nahStreu;
+        const n = { alle: 0, blumen: 0 };
+        if (!ns) return n;
+        for (const a of ns.senken.values())
+            for (const [key, b] of a.bloecke) {
+                const k = ns.kacheln.get(key);
+                if (!k) continue;
+                const ids = new Set(b.ids);
+                for (const it of k.items)
+                    if (ids.has(it.id) && drin(it.x, it.z)) {
+                        n.alle++;
+                        if (/^blume/.test(a.preset || "")) n.blumen++;
+                    }
+            }
+        return n;
+    };
+    return { s, A, takt, y, stehen, tage, wetter, trocken, r3, streu };
+} [["laeufe","async (r, T, o, G) => {\n\nreturn await (async function laeufeSitzungProbe(r, T, o, G) {\r\n    // die Zahl der Orte trägt die Sitzung (`orteN` = LAEUFE_ORTE, dieselbe Zahl wie Deckel und Urteil) — ohne sie misst die Probe nicht\r\n    if (!(o.orteN > 0)) throw new Error(\"laeufe: orteN fehlt in den Optionen der Sitzung\");\r\n    const K = globalThis.__gelaendeCore;\r\n    const L = r._gelaende();\r\n    const R = (v) => (Number.isFinite(v) ? Math.round(v * 1e3) / 1e3 : null);\r\n    const aus = { laeufe: await window.__wasserLaeufe() };\r\n    const alle = K.flussLaeufe(L, -3072, -3072, 3072, 3072, 16).sort((a, b) => b.glieder.length - a.glieder.length);\r\n    const orte = [];\r\n    for (const l of alle) {\r\n        if (orte.length >= o.orteN) break;\r\n        const bahn = l.glieder.flatMap((g) => g.bahn || []);\r\n        let gefragt = 0;\r\n        for (let i = 0; i < bahn.length && gefragt < 40; i += 4) {\r\n            const q = bahn[i];\r\n            if (orte.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < 500)) continue;\r\n            gefragt++;\r\n            await window.__weltDa(() => !r._ensureHydroTilesAround(q.x, q.z, 64));\r\n            if (!r._nassAt(q.x, q.z)) continue;\r\n            orte.push({ x: q.x, z: q.z, bahn, i });\r\n            break;\r\n        }\r\n    }\r\n    // `posen`: die Augen auf der Bahn des Laufs (unten); steht der Spieler, urteilt die Abnahme der Aufnahme jede in IHRER Welt (die\r\n    // Blick-Wahl über genau diese eine Pose, `wahl` 1) — die erste freie ist die Kamera des Schusses (`kamera`, weltSitzungLauf)\r\n    window.__vorBild = async (x, z, posen, S) => {\r\n        await G.stehen(x + 8, z);\r\n        const cam = r.state.camera;\r\n        const ziel = { x, y: S, z, name: \"Blickziel\" };\r\n        for (const [i, p] of (posen || []).entries()) {\r\n            cam.position.set(...p);\r\n            cam.lookAt(x, S, z + 1e-4);\r\n            cam.updateMatrixWorld(true);\r\n            if ((await window.__blickWahl({ ziel, wahl: 1 })).gewaehlt === 0) return { nass: r._nassAt(x, z), frei: i, kamera: [...p, x, S, z].map(R) };\r\n        }\r\n        return { nass: r._nassAt(x, z), frei: -1 };\r\n    };\r\n    const klasse = \"^(wasserSatz|chunk-water-[a-z]+)$\";\r\n    aus.orte = orte.map((p) => [R(p.x), R(p.z)]);\r\n    // DIE KAMERA ÜBER DEM WASSER (Vorarbeiter 9, 17.11.; GTX 7de938ab: 15/20 Orte, der Schuss ABNAHME ROT „Sicht verdeckt 40,9 % Laub\r\n    // baum_erle, Ziel verdeckt von Rinde baum_eiche in 1,53 m“): bis hier stand sie fest 6 m nordöstlich am Ufer — dort wachsen die Erlen\r\n    // des Ufers. Dann die erste der acht Richtungen, deren Punkt in 6 m nass ist — Radeon da8e1e70: 15/20, drei Orte ohne nasse Richtung\r\n    // standen auf der Ersatz-Pose am Ufer, und über dem Wasser hing die Erlen-Krone (Bild 13: „Sicht verdeckt 35,9 % Laub baum_erle“).\r\n    // DER SPIELER, DER DEM LAUF FOLGT: die Kamera steht AUF SEINER BAHN in Augenhöhe über dem Spiegel und blickt längs des Laufs auf\r\n    // den Ort — Augenhöhe stehend 1,6 m (NCSU-Ergocenter nach Gordon et al. 1988: Median Mann 1,64 m, Frau 1,52 m, Band P5 Frau 1,42 …\r\n    // P95 Mann 1,75 m). Die Augen: der erste Punkt der Bahn jenseits 8 · 12 · 16 · 24 · 32 m Weg stromab, dann ebenso stromauf; die erste,\r\n    // deren Abnahme in ihrer Welt frei ist, steht (`__vorBild`). Radeon a14fef7d mit dem Auge bei 8 m allein: 20/20, doch an 10 Orten\r\n    // nahm die Blick-Wahl die Runde 8 m höher — das Bild von oben durch die Erlen-Krone. Ist keine Pose der Bahn frei, wählt die EINE\r\n    // Blick-Wahl der Aufnahme (`wahl`, ausgabe-aufnahme `__blickWahl`, Lehre 17) die erste freie Pose um den Ort — dieselbe Abnahme wie\r\n    // der Schuss, keine eigene Baum-Liste\r\n    aus.bilder = orte.map((p) => {\r\n        const S = r._atlasWaterLevelAt(p.x, p.z, r._voxelSurfaceY(p.x, p.z));\r\n        const auge = (q) => [q.x, Math.max(r._voxelSurfaceY(q.x, q.z), r._atlasWaterLevelAt(q.x, q.z, r._voxelSurfaceY(q.x, q.z))) + 1.6, q.z].map(R);\r\n        const posen = [];\r\n        for (const s of [1, -1])\r\n            for (let k = p.i + s, w = 0, m = 0, M = [8, 12, 16, 24, 32]; k >= 0 && k < p.bahn.length && m < M.length; k += s) {\r\n                w += Math.hypot(p.bahn[k].x - p.bahn[k - s].x, p.bahn[k].z - p.bahn[k - s].z);\r\n                if (w >= M[m]) posen.push(auge(p.bahn[k]));\r\n                while (m < M.length && w >= M[m]) m++;\r\n            }\r\n        const k0 = posen[0] || auge({ x: p.x + 8, z: p.z });\r\n        return { vor: [p.x, p.z, posen, R(S)], kamera: [...k0, p.x, S, p.z].map(R), klasse, wahl: 42 };\r\n    });\r\n    return aus;\r\n})(r, T, o, G);\n}",{"install":["scripts/lib/wasser-linse.cjs","WASSER_INSTALL"],"orteN":20}]]
+[linse-gpu] amd/rdna-3
+WELTPROBE laeufe {"laeufe":{"laeufe":293,"ende":{"see":291,"meer":2},"nass":10,"trocken":[],"schritte":28733,"steigt":0,"senken":10},"orte":[[-3106.367,-1063.013],[2695.875,2559.312],[2518.836,3040.8],[-2240.649,-1360.675],[-2161.664,-860.453],[-1862.587,-445.006],[-1530.937,-63.229],[3673.047,1005.191],[2116.947,2132.091],[2025.624,2891.271],[-1230.461,360.98],[-1502.265,-1023.992],[3355.73,582.057],[1661.982,2420.558],[1192.026,2617.584],[3479.148,2310.678],[-3664.687,-3290.188],[-1504.188,-1714.428],[3508.979,-1694.863],[3307.336,-1223.021]],"bilder":[{"vor":{"nass":true,"frei":0,"kamera":[-3093.805,64.415,-1065.055,-3106.367,63.263,-1063.013]},"kamera":[-3093.805,64.415,-1065.055,-3106.367,63.263,-1063.013],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-1.png","fehler":null,"klassen":{"wasserSatz":{"pixel":558776,"objekte":1}}},{"vor":{"nass":true,"frei":3,"kamera":[2656.823,56.078,2571.511,2695.875,55.966,2559.312]},"kamera":[2656.823,56.078,2571.511,2695.875,55.966,2559.312],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-2.png","fehler":null,"klassen":{"wasserSatz":{"pixel":575962,"objekte":1}}},{"vor":{"nass":true,"frei":-1},"kamera":[2514.338,58.487,3028.276,2518.836,57.414,3040.8],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-3.png","fehler":null,"klassen":{"wasserSatz":{"pixel":136766,"objekte":1}}},{"vor":{"nass":true,"frei":1,"kamera":[-2244.145,44.574,-1336.703,-2240.649,43.703,-1360.675]},"kamera":[-2244.145,44.574,-1336.703,-2240.649,43.703,-1360.675],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-4.png","fehler":null,"klassen":{"wasserSatz":{"pixel":426345,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[-2153.054,35.132,-853.526,-2161.664,33.681,-860.453]},"kamera":[-2153.054,35.132,-853.526,-2161.664,33.681,-860.453],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-5.png","fehler":null,"klassen":{"wasserSatz":{"pixel":887418,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[-1856.08,28.5,-438.663,-1862.587,27.007,-445.006]},"kamera":[-1856.08,28.5,-438.663,-1862.587,27.007,-445.006],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-6.png","fehler":null,"klassen":{"wasserSatz":{"pixel":917991,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[-1527.043,23.583,-53.209,-1530.937,22.03,-63.229]},"kamera":[-1527.043,23.583,-53.209,-1530.937,22.03,-63.229],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-7.png","fehler":null,"klassen":{"wasserSatz":{"pixel":915790,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[3675.183,39.631,995.152,3673.047,38.312,1005.191]},"kamera":[3675.183,39.631,995.152,3673.047,38.312,1005.191],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-8.png","fehler":null,"klassen":{"wasserSatz":{"pixel":332750,"objekte":1}}},{"vor":{"nass":true,"frei":-1},"kamera":[2111.111,105.054,2144.323,2116.947,104.994,2132.091],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-9.png","fehler":null,"klassen":{"wasserSatz":{"pixel":70457,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[2020.047,51.667,2881.886,2025.624,50.414,2891.271]},"kamera":[2020.047,51.667,2881.886,2025.624,50.414,2891.271],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-10.png","fehler":null,"klassen":{"wasserSatz":{"pixel":691162,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[-1219.753,19.584,363.38,-1230.461,18.032,360.98]},"kamera":[-1219.753,19.584,363.38,-1230.461,18.032,360.98],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-11.png","fehler":null,"klassen":{"wasserSatz":{"pixel":975405,"objekte":1}}},{"vor":{"nass":true,"frei":2,"kamera":[-1525.737,70.547,-998.581,-1502.265,71.157,-1023.992]},"kamera":[-1525.737,70.547,-998.581,-1502.265,71.157,-1023.992],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-12.png","fehler":null,"klassen":{"wasserSatz":{"pixel":583552,"objekte":1}}},{"vor":{"nass":true,"frei":-1},"kamera":[3354.62,30.969,571.007,3355.73,29.595,582.057],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-13.png","fehler":null,"klassen":{"wasserSatz":{"pixel":409466,"objekte":1}}},{"vor":{"nass":true,"frei":2,"kamera":[1630.52,60.111,2433.048,1661.982,67.342,2420.558]},"kamera":[1630.52,60.111,2433.048,1661.982,67.342,2420.558],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-14.png","fehler":null,"klassen":{"wasserSatz":{"pixel":400611,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[1180.908,30.582,2615.114,1192.026,29.102,2617.584]},"kamera":[1180.908,30.582,2615.114,1192.026,29.102,2617.584],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-15.png","fehler":null,"klassen":{"wasserSatz":{"pixel":884211,"objekte":1}}},{"vor":{"nass":true,"frei":1,"kamera":[3477.201,40.663,2287.369,3479.148,39.282,2310.678]},"kamera":[3477.201,40.663,2287.369,3479.148,39.282,2310.678],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-16.png","fehler":null,"klassen":{"wasserSatz":{"pixel":756670,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[-3651.762,112.152,-3284.263,-3664.687,112.715,-3290.188]},"kamera":[-3651.762,112.152,-3284.263,-3664.687,112.715,-3290.188],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-17.png","fehler":null,"klassen":{"wasserSatz":{"pixel":568539,"objekte":1}}},{"vor":{"nass":true,"frei":0,"kamera":[-1493.399,41.01,-1707.743,-1504.188,39.717,-1714.428]},"kamera":[-1493.399,41.01,-1707.743,-1504.188,39.717,-1714.428],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-18.png","fehler":null,"klassen":{"wasserSatz":{"pixel":312530,"objekte":1}}},{"vor":{"nass":true,"frei":2,"kamera":[3505.156,32.934,-1655.428,3508.979,32.338,-1694.863]},"kamera":[3505.156,32.934,-1655.428,3508.979,32.338,-1694.863],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-19.png","fehler":null,"klassen":{"wasserSatz":{"pixel":57058,"objekte":1}}},{"vor":{"nass":true,"frei":1,"kamera":[3290.933,22.093,-1225.951,3307.336,20.644,-1223.021]},"kamera":[3290.933,22.093,-1225.951,3307.336,20.644,-1223.021],"klasse":"^(wasserSatz|chunk-water-[a-z]+)$","wahl":42,"datei":"C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-20.png","fehler":null,"klassen":{"wasserSatz":{"pixel":748297,"objekte":1}}}],"sek":504.5}
+WELTPROBE-ENDE {"proben":["laeufe"],"fehler":[]}
+
+--- gpu-zeuge ---
+[linse-gpu] amd/rdna-3
+[linse-gpu] amd/rdna-3
