@@ -4801,8 +4801,9 @@ const LANDMARKE_AN = async (r, T, a) => {
             welt: [{ wort: "proben", ab: 1, was: "Proben der Welt im Lauf" }],
             bestehend: [1, 2],
             sprossen: {
-                3: { soll: [{ wort: "stoff_erkannt_pct", richtung: "≥", wert: 70, wortlaut: "Stoff aus 10 nur am Klang ≥ 70 %", feld: "richter" }] },
+                3: { nichtGebaut: true, soll: [{ wort: "stoff_erkannt_pct", richtung: "≥", wert: 70, wortlaut: "Stoff aus 10 nur am Klang ≥ 70 %", feld: "richter" }] },
                 4: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "eigenfrequenz_abweichung_pct", richtung: "≤", wert: 10, wortlaut: "tiefste Eigenfrequenz ±10 % gegen Platten-/Balkenformel", feld: "richter" },
                         { wort: "truemmer_r", richtung: "≥", wert: 0.8, wortlaut: "Trümmer im Bild ↔ Einschläge am Abgriff r ≥ 0,8", feld: "richter" },
@@ -4815,7 +4816,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                         { wort: "brandung_r", richtung: "≥", wert: 0.9, wortlaut: "Brandungspegel ∝ Wellenhöhe im Bild r ≥ 0,9", feld: "richter" },
                     ],
                 },
-                6: { soll: [{ wort: "pegel_abweichung_db", richtung: "≤", wert: 6, wortlaut: "Eruptionsstärke → Pegel in 1/5/20 km gegen Vulkan-Akustik-Messungen ±6 dB", feld: "richter" }] },
+                6: { nichtGebaut: true, soll: [{ wort: "pegel_abweichung_db", richtung: "≤", wert: 6, wortlaut: "Eruptionsstärke → Pegel in 1/5/20 km gegen Vulkan-Akustik-Messungen ±6 dB", feld: "richter" }] },
                 7: {
                     soll: [{ wort: "plausibel_pct", richtung: "≥", wert: 90, wortlaut: "geeichtes Ohr „plausibel für Stoff und Medium\" ≥ 90 %", feld: "richter" }],
                     umfang: { verlangt: 1e6, einheit: "Saaten", wortlaut: "10⁶ Saaten", feld: "umfang" },
@@ -4844,15 +4845,15 @@ const LANDMARKE_AN = async (r, T, a) => {
                 const neu = (nr, k) => {
                     if (z[k].length) throw new Error("Leser erschienen (" + z[k].join(", ") + ") — S" + nr + " misst ihn noch nicht");
                 };
-                await L.je(3, async () => (neu(3, "kontakt"), L.leser(3, "keine Kontaktart außer dem Stoß: der Kontakt klingt als Treffer (TREFFER_PAAR klang-core.js:1408) und Schritt (SCHRITT klang-core.js:1483), gerollt wird nur das Abrollen des Wagens (FAHRT.abrollen klang-core.js:1615) — kein Kratzen, Gleiten, Bruch; kein Foley-Korpus")));
+                await L.je(3, async () => (neu(3, "kontakt"), L.leser(3, "nicht gebaut: die Kontaktarten außer dem Stoß — der Kontakt klingt als Treffer (klang-core.js:2271 TREFFER_PAAR) und Schritt (klang-core.js:2346 SCHRITT), gerollt wird nur das Abrollen des Wagens (klang-core.js:2478 FAHRT.abrollen); kein Kratzen, Gleiten, Bruch, kein Foley-Korpus")));
                 await L.je(4, async () => {
                     neu(4, "modal");
                     if (z.bauten < P.sprossen[4].umfang.verlangt)
                         return L.umfang(4, z.bauten, "die Sitzung trägt " + z.bauten + " Bauten — 100 Zufallsbauten verlangt; und kein Ding klingt nach Größe oder Hohlraum (SUBSTANZ klang-core.js:1310 klingt nach Tags)");
-                    L.leser(4, "keine Eigenfrequenz aus Größe und Hohlraum, kein Trümmer-Klang: ein Ding klingt nach den Tags seiner Substanz (SUBSTANZ klang-core.js:1310), nie nach Platten-/Balkenformel", z.bauten);
+                    L.leser(4, "nicht gebaut: die Eigenfrequenz aus Größe und Hohlraum und der Trümmer-Klang — ein Ding klingt nach den Tags seiner Substanz (klang-core.js:2114 SUBSTANZ), nie nach Platten-/Balkenformel", z.bauten);
                 });
                 await L.je(5, async () => (neu(5, "elementar"), L.leser(5, "kein Donner, keine Lawine, kein Hagel: UMWELT trägt die Stimmen " + z.stimmen.join(" · ") + " (klang-core.js:443); das Ufer schlägt aus dem Wind (ufer.wellenDb klang-core.js:451), nie aus der Wellenhöhe im Bild")));
-                await L.je(6, async () => (neu(6, "geologie"), L.leser(6, "kein Vulkan-, Beben- oder Geysir-Klang und kein Infraschall: keine Stimme der Geologie in UMWELT (klang-core.js:443), das weiteste Ohr hört 160 m (klang-core.js:1757)")));
+                await L.je(6, async () => (neu(6, "geologie"), L.leser(6, "nicht gebaut: der Klang von Vulkan, Beben und Geysir und der Infraschall — keine Stimme der Geologie in UMWELT (klang-core.js:451 stimmen); das weiteste Ohr der Welt ist der Donner (klang-core.js:1976 DONNER.hoerweiteM 16 km), ein Ereignis des Wetters, nicht der Geologie")));
                 await L.je(7, async () => L.umfang(7, 1, "die Sitzung hält EINE Saat (" + z.saat + ") — 10⁶ Saaten verlangt; kein fremder Stoff, kein fremdes Medium"));
                 // die Pose des Preises (R3): die Wiese, Ego
                 await L.ort("wiese", "ego");
@@ -5161,7 +5162,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     ],
                     auge: { pose: "wiese ego (Mittag, Sonne, Sommer — die Bühne der Sitzung)", vorbild: "Hörer-Blindtest (R11): Stimmung der Szene aus der Musik erkannt, Szene ↔ Musik blind gepaart" },
                 },
-                2: { soll: [{ wort: "tonhoehe_abweichung_pct", richtung: "≤", wert: 3, wortlaut: "Tonhöhe am Abgriff folgt Saiten-/Röhrenlänge ±3 %", feld: "richter" }] },
+                2: { nichtGebaut: true, soll: [{ wort: "tonhoehe_abweichung_pct", richtung: "≤", wert: 3, wortlaut: "Tonhöhe am Abgriff folgt Saiten-/Röhrenlänge ±3 %", feld: "richter" }] },
                 3: {
                     soll: [
                         { wort: "nachbar_cent", richtung: "≤", wert: 15, wortlaut: "jede hat einen Nachbarn ≤ 15 cent", feld: "richter" },
@@ -5169,7 +5170,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     ],
                     umfang: { verlangt: 100, einheit: "Kulturen", wortlaut: "100 Zufallskulturen", feld: "umfang" },
                 },
-                4: { soll: [{ wort: "familie_pct", richtung: "≥", wert: 80, wortlaut: "Klassifikator ordnet den Abgriff der richtigen Hornbostel-Sachs-Familie ≥ 80 %", feld: "richter" }] },
+                4: { nichtGebaut: true, soll: [{ wort: "familie_pct", richtung: "≥", wert: 80, wortlaut: "Klassifikator ordnet den Abgriff der richtigen Hornbostel-Sachs-Familie ≥ 80 %", feld: "richter" }] },
                 5: {
                     soll: [
                         { wort: "afc_pct", richtung: "≤", wert: 75, wortlaut: "2AFC gegen Feldaufnahmen des Musik-Korpus ≤ 75 %", feld: "richter" },
@@ -5177,7 +5178,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     ],
                     umfang: { verlangt: 100, einheit: "Kulturen", wortlaut: "100 Kulturen", feld: "richter" },
                 },
-                6: { soll: [{ wort: "baumabstand_pct", richtung: "≤", wert: 25, wortlaut: "Baumabstand ≤ 25 %", feld: "richter" }] },
+                6: { nichtGebaut: true, soll: [{ wort: "baumabstand_pct", richtung: "≤", wert: 25, wortlaut: "Baumabstand ≤ 25 %", feld: "richter" }] },
                 7: {
                     soll: [
                         { wort: "traditionen", richtung: "≥", wert: 1e5, wortlaut: "effektive Zahl der angetroffenen Traditionen (Chao1 über Hör-Cluster) ≥ 10⁵", feld: "richter" },
@@ -5204,11 +5205,11 @@ const LANDMARKE_AN = async (r, T, a) => {
                 const neu = (nr) => {
                     if (z.neu.length) throw new Error("Leser erschienen (" + z.neu.join(", ") + ") — S" + nr + " misst ihn noch nicht");
                 };
-                await L.je(2, async () => (neu(2), L.leser(2, "kein Instrument in der Welt: die Musik spielt am Master aus " + z.genres + " Genre-Tafeln (klang-core.js:95 PRESETS) mit " + z.instrumente + " Instrument-Stimmen (klang-core.js:74 INSTRUMENTS) — keine Quelle mit Saite oder Röhre im Raum")));
+                await L.je(2, async () => (neu(2), L.leser(2, "nicht gebaut: das Instrument in der Welt — die Musik spielt am Master aus " + z.genres + " Genre-Tafeln (klang-core.js:95 PRESETS) mit " + z.instrumente + " Instrument-Stimmen (klang-core.js:74 INSTRUMENTS) — keine Quelle mit Saite oder Röhre im Raum")));
                 await L.je(3, async () => (neu(3), L.umfang(3, z.systeme.length, "die Welt hält " + z.systeme.length + " Tonsystem (" + z.systeme.join(", ") + ", " + z.skalen + " Skalen klang-core.js:39) — keine Kultur mit eigenem Tonsystem aus dem Spektrum ihrer Instrumente")));
-                await L.je(4, async () => (neu(4), L.leser(4, "die Klangfarbe folgt nicht Stoff und Bauform: INSTRUMENTS ist eine feste Tafel (klang-core.js:74), keine Kultur baut ein Instrument aus ihren Stoffen")));
+                await L.je(4, async () => (neu(4), L.leser(4, "nicht gebaut: die Klangfarbe aus Stoff und Bauform — INSTRUMENTS ist eine feste Tafel (klang-core.js:74), keine Kultur baut ein Instrument aus ihren Stoffen")));
                 await L.je(5, async () => (neu(5), L.umfang(5, z.systeme.length, "EIN Musik-System für jede Siedlung (" + z.systeme.join(", ") + ") — 100 Kulturen verlangt; kein Gesang, kein Anlass (Fest, Arbeit, Trauer) im Klang")));
-                await L.je(6, async () => (neu(6), L.leser(6, "kein Stil-Wandel: die Genre-Tafeln sind ein fester Katalog (klang-core.js:95 PRESETS), kein Stammbaum aus Kontakt und Technik")));
+                await L.je(6, async () => (neu(6), L.leser(6, "nicht gebaut: der Stil-Wandel — die Genre-Tafeln sind ein fester Katalog (klang-core.js:95 PRESETS), kein Stammbaum aus Kontakt und Technik")));
                 await L.je(7, async () => L.umfang(7, 1, "die Sitzung hält EINE Saat (" + z.saat + ") — 1 000 Saaten verlangt; keine Musik fremder Arten"));
                 await L.je(1, async () => {
                     await L.auge(1, { ort: "wiese", sicht: "ego" });
