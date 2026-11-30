@@ -251,5 +251,6 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 
 - Schnitt: `_ensureHydroTilesAround` setzt je Kachel seines Kastens den Halter (der Halter, die Zeit der letzten Frage). Der Räum-Gang lässt eine gehaltene Kachel stehen (`lebt` der Einträge `_hydroBestellt` und `hydroTiles` → der Halter) und kommt am Ende des frühesten Halts wieder. Frist 20 000 ms, Decke 64, über der Decke bricht es laut.
 - Linse G9 in der Wasser-Wand (die Probe des Halters, die Familie G6–G8 des Damms), mit Selbsttest am Täter. Gemessen am main 9551b2fb, Null-Renderer, 20 s Fragen: vorher 3 Würfe, 2 · 2 · 2 Bestellungen, 5 Lücken (ROT) → nachher 0 Würfe, 1 · 1 · 1, 0 Lücken. `wasserStrom` 7,37 s → 7,05 s.
-- Stand: die Pflicht und die Wasser-Wand laufen; der Zwischen-Diff liegt in cloud-post/fisch-folgt-plankton-station/wasser-halter-1.wip.diff. Der Vorprüf-Kopf folgt.
+- In der ganzen Wand am main 9551b2fb: G9 GEWORFEN ROT (3 Würfe, 2 · 2 · 2, 19 Lücken) → G9 grün; sonst an beiden Köpfen allein das geerbte K10 LEER (8). G9 steht nach den Proben am Meer, davor ließen ihre 400 Takte die Gezeit laufen (E5 MEER, K5 MEDIUM fielen).
+- Am gelandeten main 8fa22125 (Probe in frischer Welt): 3 Würfe · 2/2/2 · 4 Lücken → 0 · 1/1/1 · 0. Der Kopf ist EIN Commit auf 8fa22125; vor dem Schub laufen die Pflicht, gate:webgl-probe und die Wasser-Wand noch einmal. Der Zwischen-Diff: cloud-post/fisch-folgt-plankton-station/wasser-halter-1.wip.diff.
 - ZWISCHENSTAND · Karte 2 gebucht 171 von 1 718.

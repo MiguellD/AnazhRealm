@@ -1,5 +1,5 @@
 diff --git a/scripts/diag-wasser-leben.cjs b/scripts/diag-wasser-leben.cjs
-index fe32557..1e904ec 100644
+index fe32557..2b75ef0 100644
 --- a/scripts/diag-wasser-leben.cjs
 +++ b/scripts/diag-wasser-leben.cjs
 @@ -34,6 +34,8 @@
@@ -47,32 +47,18 @@ index fe32557..1e904ec 100644
          ["B6 HASH", ["hashSin=", hashSin(HASH_ALT)]],
          // DIE TEILE: die Quell-Probe in Seiten nebeneinander — ein Teil mit anderen Kacheln bricht beim Namen, ein
          // trockener Ursprung in nur EINEM Teil bleibt rot im Ganzen
-@@ -1710,6 +1727,12 @@ async function lauf() {
-             console.log("  Orte aus der Welt: " + JSON.stringify(ORTE));
-             if (!ORTE.see || !ORTE.fluss || !ORTE.bach || !ORTE.kueste)
-                 throw new Error("die Welt trägt keinen See, Fluss, Bach oder keine Küste nächst der Mess-Wiese");
-+            // `--nur a,b`: nur diese Proben (Werkbank-Fragen; das Gate fährt alle)
-+            const nur = argOpt("--nur", null);
-+            const NUR = nur && new Set(nur.split(","));
-+            const soll = (n) => !NUR || NUR.has(n);
-+            // G9 zuerst, in der frischen Welt (der erste Strom fern der Mess-Wiese): der Halter der Hydro-Kacheln
+@@ -1777,6 +1794,9 @@ async function lauf() {
+                         }),
+                     ORTE
+                 );
++            // G9 nach den Proben am Meer (sie taktet die Welt 400-mal, die Gezeit der Küste liefe sonst vor E5 und K5 weiter — dort
++            // stand das Meer trocken): der Halter der Hydro-Kacheln am Fluss des Damms
 +            if (soll("halter")) befund.halter = await page.evaluate((f) => window.__wasserHalter({ fluss: f }), ORTE.fluss);
-             // Die Welt an das Ostufer des Sees streamen (`__wasserStrom`, Sync-Bau, Worker ausgehängt — wie der Playtest):
-             // die Wasser-Zellen der Chunks sind ein Leser der Körper-Wahrheit von gestern.
-             await page.evaluate((u) => window.__wasserStrom(u, 0.6), ORTE.see.ufer);
-@@ -1718,10 +1741,6 @@ async function lauf() {
-             // fahren in eigenen Kontexten nebeneinander (je eine Welt, dieselben Orte, derselbe Strom ans Ufer), Teil 0 in
-             // dieser Seite an seinem Platz; jede Seite misst genau `QUELL_KACHELN`, das Ganze urteilt über dieselben Quellen
-             // wie EIN Lauf, jeder Teil genau einmal.
--            // `--nur a,b`: nur diese Proben (Werkbank-Fragen; das Gate fährt alle)
--            const nur = argOpt("--nur", null);
--            const NUR = nur && new Set(nur.split(","));
--            const soll = (n) => !NUR || NUR.has(n);
-             const teilen = soll("quelle") && QUELL_TEILE > 1;
-             const helfer = teilen
-                 ? Array.from({ length: QUELL_TEILE - 1 }, (_, i) =>
+             // ganz zuletzt (sie schneiden und schütten die Welt): der Graben am Fluss (F3), 60 m stromab der Damm (gelaende.K2)
+             if (soll("graben")) {
+                 await page.evaluate((f) => window.__wasserStrom([f.x, f.z], 0.6), ORTE.fluss);
 diff --git a/scripts/lib/wasser-linse.cjs b/scripts/lib/wasser-linse.cjs
-index 73c518f..b7a8fef 100644
+index 73c518f..9124396 100644
 --- a/scripts/lib/wasser-linse.cjs
 +++ b/scripts/lib/wasser-linse.cjs
 @@ -1172,6 +1172,56 @@ async function wasserDamm(o = {}) {
@@ -81,7 +67,7 @@ index 73c518f..b7a8fef 100644
  
 +// ── G9: DER HALTER DER HYDRO-KACHELN (wasser-halter) ── Keine Kachel fällt, solange ein Wartender sie hält: der Strom an den
 +// Ort 150 m neben dem Fluss (`wasserStrom`, seine Frage ± 2 048 m wie `__wasserDamm` mit `ferne`), dann fragt der Wartende
-+// `o.sek` s lang je 50 ms weiter, Takt um Takt der Welt (`_gameLoopTick`, darin der Räum-Gang der Zell-Gedächtnisse). Gezählt
++// `o.fragen` (400) Mal je 50 ms weiter, Takt um Takt der Welt (`_gameLoopTick`, darin der Räum-Gang der Zell-Gedächtnisse). Gezählt
 +// je Kachel des Kastens: die Würfe des Räum-Gangs (`_hydroGeht`), die neuen Bestellungen (`_hydroBestellen` eines Schlüssels
 +// ohne Bestellung) und die Fragen, die nach dem Strom eine Lücke fanden. Am main 9551b2fb, ohne den Halter: in 60 s neunmal
 +// geworfen, 4 · 3 · 5-mal bestellt (die Reihe z = −2 jenseits der 1 280 m von `_hydroReichweite`).
@@ -111,7 +97,7 @@ index 73c518f..b7a8fef 100644
 +        await window.__wasserStrom(ort, 3);
 +        const stromS = Math.round(performance.now() - t0) / 1000;
 +        let luecken = 0;
-+        for (const t1 = performance.now(); performance.now() - t1 < (o.sek || 20) * 1000; await sleep(50)) {
++        for (let n = 0; n < (o.fragen || 400); n++, await sleep(50)) {
 +            r._gameLoopTick(performance.now());
 +            if (r._ensureHydroTilesAround(ort[0], ort[1], R)) luecken++;
 +        }
@@ -140,8 +126,34 @@ index 73c518f..b7a8fef 100644
              wasserUferFarbe,
              wasserKoerper,
              wasserBild,
+diff --git a/spec/stamm/modul-karte.json b/spec/stamm/modul-karte.json
+index 73e59a0..d4268fc 100644
+--- a/spec/stamm/modul-karte.json
++++ b/spec/stamm/modul-karte.json
+@@ -81,7 +81,7 @@
+   "Dirigent/kern": ["AnazhRealm.BRUCH_BUCH_MAX", "AnazhRealm.BRUCH_WIEDER_MS", "AnazhRealm.EGO_AUGE_M", "AnazhRealm.MESSER_FENSTER", "AnazhRealm.STATS_RUHE_S", "AnazhRealm.SYNC_KETTE", "AnazhRealm.SYNC_STELLEN", "AnazhRealm.VERSION", "AnazhRealm.WELTBILD_TERME", "GAME_MODES", "SPIELMODUS_NAMEN", "_affinityPickFromCandidates", "_emotionModulate", "_fensterLicht", "_fensterVon", "_flammenLicht", "_glutBett", "_initCollapsibleDrawer", "_initCollapsibleSections", "_initCollapsibleSettings", "_leuchtFlaeche", "_leuchtKegel", "_leuchtQuellen", "_leuchtStaerke", "_leuchtTakt", "_leuchtWahl", "_lichtDatum", "_lichtDatumDerGestalt", "_lichtKarteFleck", "_lichtKarteHalb", "_lichtKarteSchub", "_lichtKarteTakt", "_lichtLeibDerGestalt", "_lichtLinear", "_lichtSchaltplan", "_lichtZeitplan", "_lodAugeGesetzt", "_poolAmBild", "_renderGameModeUI", "_spiegelFeldSteht", "_spiegelImBild", "_spiegelPassRechne", "_spiegelPassWach", "_spiegelPassZeichne", "_spiegelZielMass", "_teileGrund", "_texturAbschied", "_zeitplanFest", "_zeitplanJetzt", "constructor", "countArchitecturesNearPlayer", "creatureSpeechInitDOM", "gameModeInitDOM", "kameraFuehren", "setCameraMode", "setGameMode", "tickStatsHud"],
+   "Dienst": ["AnazhRealm.FELD_JAHR_WGSL", "AnazhRealm.GESETZ_KERNE", "AnazhRealm.Gesetz", "AnazhRealm.SPRACH_ATTRIBUTE", "AnazhRealm.SPRACH_ZEICHNER", "AnazhRealm.WELT_MARCH", "AnazhRealm.WELT_SCHWUND_MS", "AnazhRealm._gesetzBruch", "AnazhRealm._kernPflichtBruch", "_analogZensus", "_archZiegelD2", "_bruchMelden", "_datum", "_el", "_elAppend", "_erinnerungFuerKi", "_etikett", "_etikettQuelle", "_fadenUmgangen", "_frage", "_handBauErlaubt", "_journalSetze", "_journalZeile", "_kiPlatzhalter", "_kiRegung", "_kiRuhe", "_kiVertragGewaermt", "_kiVorwaermen", "_llmErreichbarkeit", "_llmStrom", "_ohneIsolation", "_queueDispose", "_satzAnsicht", "_satzHorizont", "_scatterFeldFrei", "_scheduleEditSave", "_spielerD2", "_spielerSagt", "_sprachDom", "_sprachWahlInit", "_sprache", "_spracheKi", "_spracheSetzen", "_standMeldet", "_standRuht", "_standWecken", "_streuGesetzAabb", "_streuGesetzBlock", "_streuGesetzFit", "_streuGesetzFrei", "_streuGesetzSpawn", "_syncBauen", "_syncBauten", "_t", "_tIn", "_tSetze", "_uiDirty", "_weltBakeErlaubt", "_weltBakeSchuld", "_weltBakeWecker", "_weltBrickFrei", "_weltFeldAktiv", "_weltFeldEintrag", "_weltFeldFarbe", "_weltFeldFrei", "_weltFeldMatrix", "_weltFeldZeichnet", "_weltKapselHolen", "_weltKapselSpawn", "_weltLeibTakt", "_weltMarchEnsure", "_weltMarchGezeichnet", "_weltPlatzTakt", "_weltPlatzVoll", "_weltPlatzWarten", "_weltRegt", "_weltSatzWeichen", "_weltSchwundTakt", "_weltStillWeicht", "_zeichenSig", "flushLog", "getGameMode", "journalAppend", "journalAppendOnce", "journalForPrompt", "journalTick", "llmCall", "log", "logError", "saveState", "setVec"],
+   "Daten": ["AQUIFER_TIEFE_M", "BODEN_FARBE", "BODEN_KARTE_TEILUNG", "CELL_STATE", "CREATURE_BUILD_PLACEMENT_DIST", "CREATURE_BUILD_SPEED", "CREATURE_DRINK_DURATION_S", "CREATURE_DRINK_HALT_DIST", "CREATURE_DRINK_SEARCH_RADIUS", "CREATURE_DRINK_SPEED", "CREATURE_FOLLOW_DISTANCE", "CREATURE_FOLLOW_MAX_SPEED", "CREATURE_GATHER_HALT_DIST", "CREATURE_GATHER_SPEED", "CREATURE_HANDOVER_DIST", "CREATURE_LLM_RARE_EVENT_GAP", "CREATURE_MEMORY_CAP", "CREATURE_PROACTIVE_GAP_GLOBAL", "CREATURE_PROACTIVE_GAP_PER_CREATURE", "CREATURE_PROACTIVE_PHRASES", "CREATURE_PROPOSED_OPS", "CREATURE_SPECIALIZATION_LEVEL_THRESHOLD", "CREATURE_SPECIALIZATION_MAX_LEVEL", "CREATURE_SPECIALIZATION_SPEED_BONUS_PER_LEVEL", "CREATURE_TASKS", "CREATURE_TASK_AURA_HUE", "DAY_LENGTH_DEFAULT_MINUTES", "DAY_LENGTH_MAX_MINUTES", "DAY_LENGTH_MIN_MINUTES", "DC_LAMBDA", "DC_SHARP_MOVE2", "GRAS_SPITZE", "HYDROSPHERE", "MEADOW_GREEN", "NAH_WIESE", "NEXUS_WIRK", "RAUSCH_GESETZ", "STRUCTURE_EMISSIVE", "SUBSTANCE_RESPONSE", "TAG_SZENE_MINUTEN", "TERRAIN_AO", "TERRAIN_BUMP", "TERRAIN_GEOLOGY", "TEXTE", "ULTIVERSUM", "WEATHER_FIELD", "WEATHER_GREY_K", "WEATHER_INTENSITY", "WEATHER_TINTS", "WEATHER_WIND_AMP", "WELT_GESETZ_ERDE", "WETTER_UEBERGANG_S", "WETTER_WOERTER", "WETTER_WORT", "WETTER_ZEILE", "WETTER_ZUG_SEK", "WIESEN_GRUND", "WIND_BOE", "_aquiferTrocken", "_einmal", "_rauschAtlasDaten", "_srgbHexLinear"],
+-  "Gelaende/boden": ["AnazhRealm.BODEN_STUFEN", "AnazhRealm.EXPLORE", "AnazhRealm.FEUCHTE", "AnazhRealm.GELAENDE_SAATEN", "AnazhRealm.HUELLE_ART", "AnazhRealm.HUELLE_FIRST", "AnazhRealm.HUELLE_KEIL_TYP", "AnazhRealm.HUELLE_ROLLE", "AnazhRealm.KEINE_EDITS", "AnazhRealm.LICHEN", "AnazhRealm.ORT_WAHL", "AnazhRealm.RING_EXIST_FLOOR", "AnazhRealm.RING_RAMP_START", "AnazhRealm.SPALTEN_PLAETZE", "FELS_STOFF", "_attachVoxelFieldColors", "_bautenAmGrund", "_bautenFolgenDemGrund", "_bodenFarbeAt", "_bodenFlaeche", "_bodenGruenAt", "_bodenGruenUnter", "_bodenKarteAusMesh", "_bodenKarteBilinear", "_bodenKarteEcke", "_bodenKartenStehen", "_bodenSichtAt", "_bodenSichtChunks", "_bodenStufeMisch", "_bodenUmzug", "_builtRingRadius", "_computeHydroBand", "_detailBand", "_ensureHydroTilesAround", "_erbgut", "_erdbauAltOrte", "_erdbauAmWasser", "_erdbauGrundFaellt", "_erdbauLage", "_erdbauOrtFaellt", "_erdbauRoh", "_erdbauSetzen", "_erdbauWirkt", "_exploreMagnitude", "_felsStoff", "_feuchteAt", "_foundryGestaltSame", "_gelaende", "_genVersion", "_genesisAnkunft", "_genesisPlanAn", "_genesisPlanBestellen", "_hangDeckung", "_hangGrund", "_hangRutscht", "_hangSchritt", "_hangStandJetzt", "_hangTakt", "_hangVorfeuchte", "_hangWirkt", "_hangZelle", "_hydroAn", "_hydroBestellen", "_hydroDistAt", "_hydroFor", "_hydroGeht", "_hydroKacheln", "_hydroReichweite", "_hydroSteht", "_hydrosphereCarveAt", "_hydrosphereLakeAt", "_kellerLage", "_mitEdits", "_morphCode", "_morphFaktor", "_morphNaht", "_muldeStoff", "_ortFrei", "_ortNass", "_ortRaender", "_ortRandSetzen", "_ortRaster", "_ortSchluessel", "_ortTraegtWirt", "_ortWahl", "_ortWahlImFaden", "_pathFieldAt", "_reiseSaat", "_ringWaechst", "_rockExposureAt", "_runRaycast", "_rutschung", "_setLastPlayerVoxelChunk", "_slopeAt", "_spawnVoxelTestChunk", "_streuReichweite", "_stufeAugeTakt", "_stufeGewicht", "_stufeGewichtAuge", "_stufeZielNetz", "_stufenZelle", "_terrainBaseDensityAt", "_terrainColumnContext", "_terrainColumnContextIn", "_terrainDensityAt", "_terrainMacroSurfaceY", "_terrainSaatY", "_voxelChunkConfig", "_voxelChunkGeometry", "_voxelChunkLazyBVHFor", "_voxelChunkLodFor", "_voxelCropPad", "_voxelEditKarte", "_voxelEditedDensityGrid", "_voxelEditsImKasten", "_voxelEditsNah", "_voxelEmitQuadIndices", "_voxelExtractSurfaceVertices", "_voxelGradientNormals", "_voxelHoehlenGraph", "_voxelLaplacianSmoothPositions", "_voxelSampleDensityGrid", "_voxelStand", "_worldgenBuildVoxelChunkCache", "_worldgenComputeAndBuildHydrosphere", "getTerrainHeightAt"],
++  "Gelaende/boden": ["AnazhRealm.BODEN_STUFEN", "AnazhRealm.EXPLORE", "AnazhRealm.FEUCHTE", "AnazhRealm.GELAENDE_SAATEN", "AnazhRealm.HUELLE_ART", "AnazhRealm.HUELLE_FIRST", "AnazhRealm.HUELLE_KEIL_TYP", "AnazhRealm.HUELLE_ROLLE", "AnazhRealm.HYDRO_HALTER", "AnazhRealm.KEINE_EDITS", "AnazhRealm.LICHEN", "AnazhRealm.ORT_WAHL", "AnazhRealm.RING_EXIST_FLOOR", "AnazhRealm.RING_RAMP_START", "AnazhRealm.SPALTEN_PLAETZE", "FELS_STOFF", "_attachVoxelFieldColors", "_bautenAmGrund", "_bautenFolgenDemGrund", "_bodenFarbeAt", "_bodenFlaeche", "_bodenGruenAt", "_bodenGruenUnter", "_bodenKarteAusMesh", "_bodenKarteBilinear", "_bodenKarteEcke", "_bodenKartenStehen", "_bodenSichtAt", "_bodenSichtChunks", "_bodenStufeMisch", "_bodenUmzug", "_builtRingRadius", "_computeHydroBand", "_detailBand", "_ensureHydroTilesAround", "_erbgut", "_erdbauAltOrte", "_erdbauAmWasser", "_erdbauGrundFaellt", "_erdbauLage", "_erdbauOrtFaellt", "_erdbauRoh", "_erdbauSetzen", "_erdbauWirkt", "_exploreMagnitude", "_felsStoff", "_feuchteAt", "_foundryGestaltSame", "_gelaende", "_genVersion", "_genesisAnkunft", "_genesisPlanAn", "_genesisPlanBestellen", "_hangDeckung", "_hangGrund", "_hangRutscht", "_hangSchritt", "_hangStandJetzt", "_hangTakt", "_hangVorfeuchte", "_hangWirkt", "_hangZelle", "_hydroAn", "_hydroBestellen", "_hydroDistAt", "_hydroFor", "_hydroGehalten", "_hydroGeht", "_hydroHalterDecke", "_hydroKacheln", "_hydroReichweite", "_hydroSteht", "_hydrosphereCarveAt", "_hydrosphereLakeAt", "_kellerLage", "_mitEdits", "_morphCode", "_morphFaktor", "_morphNaht", "_muldeStoff", "_ortFrei", "_ortNass", "_ortRaender", "_ortRandSetzen", "_ortRaster", "_ortSchluessel", "_ortTraegtWirt", "_ortWahl", "_ortWahlImFaden", "_pathFieldAt", "_reiseSaat", "_ringWaechst", "_rockExposureAt", "_runRaycast", "_rutschung", "_setLastPlayerVoxelChunk", "_slopeAt", "_spawnVoxelTestChunk", "_streuReichweite", "_stufeAugeTakt", "_stufeGewicht", "_stufeGewichtAuge", "_stufeZielNetz", "_stufenZelle", "_terrainBaseDensityAt", "_terrainColumnContext", "_terrainColumnContextIn", "_terrainDensityAt", "_terrainMacroSurfaceY", "_terrainSaatY", "_voxelChunkConfig", "_voxelChunkGeometry", "_voxelChunkLazyBVHFor", "_voxelChunkLodFor", "_voxelCropPad", "_voxelEditKarte", "_voxelEditedDensityGrid", "_voxelEditsImKasten", "_voxelEditsNah", "_voxelEmitQuadIndices", "_voxelExtractSurfaceVertices", "_voxelGradientNormals", "_voxelHoehlenGraph", "_voxelLaplacianSmoothPositions", "_voxelSampleDensityGrid", "_voxelStand", "_worldgenBuildVoxelChunkCache", "_worldgenComputeAndBuildHydrosphere", "getTerrainHeightAt"],
+   "Gelaende/chunks": ["AnazhRealm.BODEN_IM_FLUG", "AnazhRealm.CHUNK_IDB_FORM", "AnazhRealm.CHUNK_IDB_MAX", "AnazhRealm.DIRTY_IM_FLUG", "AnazhRealm.FADEN_QUELLE", "AnazhRealm.FERN_FARBE", "AnazhRealm.FIELD_GRAD_EPS", "AnazhRealm.FIELD_RESOLVE_ITERS", "AnazhRealm.PLANET_LESER", "AnazhRealm.SAEULE_ECKEN", "AnazhRealm.WUCHS_DROSSEL_MS", "_acquireVoxelChunkBuild", "_addVoxelEdit", "_blattTrocken", "_bodenAntwort", "_bodenEin", "_bodenFrei", "_bodenKarteNaht", "_bodenNaht", "_bodenNahtBandLegen", "_bodenSatzFormen", "_bodenTeilLegen", "_boxAbstand", "_boxAbstandMin", "_buildVoxelChunkData", "_buildVoxelChunkDataFromWorkerMesh", "_chunkFootprintEditFrei", "_chunkIdbKey", "_chunkPlatte", "_chunkRegionHasCarve", "_completeVoxelRebuild", "_consumeAnyMaterial", "_disposeVoxelChunk", "_drainDirtyVoxelChunks", "_editGestaltVorlaeufig", "_editWirkt", "_ensureVoxelChunkAt", "_erdbauAkt", "_fadenQuelle", "_faedenStumm", "_fernAuftrag", "_fetchOrRequestChunkDensity", "_fetchOrRequestChunkMesh", "_fieldDensityAt", "_fieldGradient", "_fieldRaycast", "_fieldResolveSphere", "_fieldSolid", "_fieldSurfaceBelow", "_finalizeVoxelChunkBuild", "_foliageChunkInRadius", "_getVoxelWorker", "_hautTiefer", "_materialVorrat", "_nebenAuftrag", "_nebenFaden", "_planetAnker", "_planetAuftrag", "_planetSamen", "_quelleFaden", "_quelleFrage", "_quelleReiche", "_quelleStand", "_queueGeometryDispose", "_rebuildVoxelChunk", "_remeshVoxelChunksAround", "_saeuleVorlaeufig", "_segmentAABB", "_segmentKugelBox", "_snapshotVoxelEdits", "_tickDirtyVoxelChunks", "_tickFoliageGrowth", "_tickMorphFolge", "_tickVoxelChunkStreaming", "_voxelEditsFillTop", "_voxelFadenAuftrag", "_voxelFadenTraegt", "_voxelFillGate", "_voxelSurfaceY", "_voxelWorkerComputeChunkMesh", "_voxelWorkerComputeDensity", "_voxelWorkerNotifyEdit", "_voxelWorkerSnapshotState", "_voxelWorkerSpiegel", "_voxelWorkerSyncState", "_voxelWorkerSyncWorldgenState", "_voxelZustandPost", "_wasserBlattPaesse", "_waterSheetCaFree", "_workerBuildWaterSheet", "_worldgenCleanupOldObjects", "_worldgenInitPlayerPosition", "carveVoxel", "fillVoxel", "generateNewWorld", "generateTerrainWithParameters"],
+   "Gelaende/fern": ["AnazhRealm.FAR_WATER", "AnazhRealm.FERN_JAHR_LEER", "AnazhRealm.FERN_NEIGUNG", "AnazhRealm.FERN_RING", "AnazhRealm.KAMM_KRONE", "AnazhRealm.SAAT_GEHT_MIN", "AnazhRealm.ZELL_GEDAECHTNISSE", "AnazhRealm.ZELL_RAEUMEN", "AnazhRealm._hydroKachelZelle", "AnazhRealm._leibReichweite", "AnazhRealm._siedlungRangM", "AnazhRealm._siedlungReichweite", "AnazhRealm._siedlungZelleM", "AnazhRealm._trittReichweite", "AnazhRealm._wasserHubM", "AnazhRealm._windFormReichweite", "AnazhRealm._zellLage", "AnazhRealm._zellZahl", "FERN_KRONE_NAH", "_chunkDecktRing", "_chunkGezeichnet", "_disposeFarWaterSheet", "_ensureFarWaterSheet", "_fernJahrArten", "_fernKroneNahEnsure", "_fernKroneNahMisch", "_fernKroneNahTakt", "_fernKroneOhneWald", "_fernLaubLinear", "_fernNass", "_fernNeigungEnsure", "_fernNeigungLeeren", "_fernNeigungNormale", "_fernNeigungTakt", "_fernPraesenz", "_fernRingAttributeHoch", "_fernRingBestellen", "_fernRingDeckWache", "_fernRingEinhaengen", "_fernRingEnsure", "_fernRingFeldY", "_fernRingGeteilt", "_fernRingHoch", "_fernRingMascheJeM", "_fernRingMaske", "_fernRingMaskeHoch", "_fernRingNaht", "_fernRingNeuBestellen", "_fernRingNormalen", "_fernRingOrt", "_fernRingPunkt", "_fernRingPunkteBestellen", "_fernRingRefresh", "_fernRingRegel", "_fernRingReihen", "_fernRingSchnee", "_fernRingSchreibe", "_fernRingSetzVertex", "_fernRingTeilung", "_fernRingUmEdits", "_fernRingWasserNeu", "_fernRingWasserTeile", "_fernRingWasserTiefe", "_fernRingWeiche", "_fernRingY", "_fernSaison", "_fernWasserBlickNode", "_fernWasserKoerper", "_kammKroneArten", "_kammKroneAuftrag", "_kammKroneBau", "_kammKroneDispose", "_kammKroneLaub", "_kammKroneMesh", "_kammKroneNetz", "_kammKroneSaison", "_kammKroneStoff", "_kammKroneTakt", "_kammKroneVorbau", "_pruneDistantVoxelChunks", "_saatGeht", "_saatGehtZuEnde", "_zellGedaechtnisGeht"],
+   "Gelaende/kollision": ["AnazhRealm.BLOCKER_RIESE", "AnazhRealm.BLOCKER_ZELLE", "AnazhRealm.BLOCKER_ZELLEN_MAX", "AnazhRealm.GELAENDER_LEIHE", "AnazhRealm.HausBox", "AnazhRealm.KEIN_FLUEGEL", "AnazhRealm._hausBoxZahlen", "AnazhRealm._hausBoxenDer", "AnazhRealm._nachBestand", "BLOCKER_DENSITY_MIN", "_auflageAt", "_blockerAustritt", "_blockerBewegt", "_blockerComputePartAABB", "_blockerEintritt", "_blockerFugen", "_blockerMit", "_blockerNahe", "_blockerNameSetzen", "_blockerNamen", "_blockerNetz", "_blockerNetzLoesen", "_blockerNetzSetzen", "_blockerStampReach", "_blockerUmPlatz", "_blockerWacheMelden", "_blockerZellenAus", "_blockerZellenEin", "_fahrzeugBlockerParts", "_fahrzeugGesetzFor", "_felsBlockerParts", "_fluegelLeib", "_gelaenderFrei", "_gelaenderVon", "_grundLos", "_hausBlockerBoxen", "_hausGrundSetzen", "_hausHuelleHolen", "_hausHuelleKommt", "_hausHuelleSetzen", "_hausLage", "_isPartSolid", "_kontaktStoffAt", "_ortBauten", "_ortFest", "_ortFremdPruefen", "_ortNeuPlanen", "_ortNeuRechnen", "_populateBlockerAABBs", "_strahlBoxenVon", "_studioWeltSkala", "_torBlockerAABBs", "_torGesetzFor", "_wagenMassSetzen", "_werkStoff"],
+diff --git a/spec/uhr/geraetezeit.json b/spec/uhr/geraetezeit.json
+index ba1f16a..72602e3 100644
+--- a/spec/uhr/geraetezeit.json
++++ b/spec/uhr/geraetezeit.json
+@@ -36,7 +36,7 @@
+   "feld-brand": "frist _brandArbeit _tickBrand",
+   "feld-leben": "messung _analogEMetrologieStempelLog · speicher chatSystemPatterns",
+   "feld-nexus": "ki llmBuildSystemPrompt maybeAnswerWithLlm",
+-  "gelaende-boden": "messung _ortWahlImFaden:2",
++  "gelaende-boden": "messung _ortWahlImFaden:2 · ruhe _ensureHydroTilesAround _hydroGehalten",
+   "gelaende-chunks": "messung _acquireVoxelChunkBuild:2 _faedenStumm _nebenFaden:2 · frist _tickFoliageGrowth:2 _tickVoxelChunkStreaming:4",
+   "gelaende-fern": "messung _ensureFarWaterSheet:2 · frist _fernRingEinhaengen:2 _fernRingWasserNeu _pruneDistantVoxelChunks _saatGehtZuEnde _zellGedaechtnisGeht:2",
+   "klang": "anzeige playInventoryHoverPing",
 diff --git a/stamm/gelaende-boden.js b/stamm/gelaende-boden.js
-index f8431cb..fe70f2a 100644
+index f8431cb..5a81ba2 100644
 --- a/stamm/gelaende-boden.js
 +++ b/stamm/gelaende-boden.js
 @@ -681,6 +681,11 @@ class AnazhRealm_gelaende_boden {
@@ -212,8 +224,16 @@ index f8431cb..fe70f2a 100644
          this.state.hydroTiles = new Map();
          return { bestellt: this._hydroBestellt, kacheln: this.state.hydroTiles };
      }
+@@ -3752,3 +3786,7 @@ AnazhRealm.EXPLORE = Object.freeze({
+     maxRegions: 4000, // die visitedRegions-Map bounded halten
+     pruneRegions: 1000, // beim Überlauf die ältesten Regionen vergessen
+ });
++// DER HALTER DER HYDRO-KACHELN (`_ensureHydroTilesAround` → `_hydroGehalten`): eine Kachel bleibt `fristMs` nach der letzten
++// Frage nach ihr stehen (ein Wartender fragt je 50 ms, ein ferner Leser der Siedlung je Runde nach der Antwort des Fadens);
++// mehr als `decke` gehaltene Kacheln brechen laut (ein Kasten ± 2 048 m trägt höchstens 9 Kacheln).
++AnazhRealm.HYDRO_HALTER = Object.freeze({ fristMs: 20000, decke: 64 });
 diff --git a/stamm/gelaende-fern.js b/stamm/gelaende-fern.js
-index 808bb18..e39c0dd 100644
+index a3eb95c..d7ade13 100644
 --- a/stamm/gelaende-fern.js
 +++ b/stamm/gelaende-fern.js
 @@ -157,6 +157,7 @@ class AnazhRealm_gelaende_fern {
@@ -266,7 +286,7 @@ index 808bb18..e39c0dd 100644
          M.gaenge++;
          M.summe = summe - fiel;
          M.t = jetzt;
-@@ -2515,18 +2524,21 @@ AnazhRealm.ZELL_GEDAECHTNISSE = Object.freeze([
+@@ -2560,18 +2569,21 @@ AnazhRealm.ZELL_GEDAECHTNISSE = Object.freeze([
          reichweite: (r) => AnazhRealm._trittReichweite(r),
      },
      // die Hydro-Kacheln und ihre Bestellungen (das erfüllte Versprechen hielt die Kachel ein zweites Mal); um die Hälfte versetzt
@@ -289,14 +309,3 @@ index 808bb18..e39c0dd 100644
          geht: (r, schluessel) => r._hydroGeht(schluessel),
      },
      // DER RING DES BODENS (bis hier je eine Schleife in `_pruneDistantVoxelChunks`): die gelieferten Netze, die kein Einbau nahm
-@@ -2741,6 +2753,10 @@ AnazhRealm._zellZahl = (n, B) => {
- // `jeTakt`: so viele Schlüssel liest ein Gang je Takt höchstens — die Kosten des Takts hängen an diesem Maß, nie an der Zahl der
- // Gedächtnisse oder ihrer Einträge (ein Gang über ~15 000 Einträge geht in ~30 Takten).
- AnazhRealm.ZELL_RAEUMEN = Object.freeze({ zuwachs: 256, nachMs: 2000, jeTakt: 512 });
-+// DER HALTER DER HYDRO-KACHELN (`_ensureHydroTilesAround` → `_hydroGehalten`): eine Kachel bleibt `fristMs` nach der letzten
-+// Frage nach ihr stehen (ein Wartender fragt je 50 ms, ein ferner Leser der Siedlung je Runde nach der Antwort des Fadens);
-+// mehr als `decke` gehaltene Kacheln brechen laut (ein Kasten ± 2 048 m trägt höchstens 9 Kacheln).
-+AnazhRealm.HYDRO_HALTER = Object.freeze({ fristMs: 20000, decke: 64 });
- // DIE NEIGUNG DES RINGS (`_fernNeigungTakt`): `texelM` die Kante eines Texels der Karte (die Schicht der Kronen-Karte, ihr Raster
- // 512² → ±8 km, die Schale 2 ganz; die Station ferne.K4 misst die Neigung des Gesetzes über 50 m, die Karte über 62,5 m), neu nach
- // `nachM` Wanderung des Ankers, das Gitter in Aufträgen à `zeilenJeAuftrag` Zeilen (514² Rufe des Gesetzes, 2,25 µs je Ruf:
