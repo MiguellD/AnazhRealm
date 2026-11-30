@@ -173,4 +173,20 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Kandidat Kopf 9 (stoffe#6 f6b6285f) gegen 8fa22125: Prüf +2455 / Spiel +1567 · erlaubt 25567; allein über Kopf 8: Prüf +879 / Spiel +872 · erlaubt 24872.
 - Ich bleibe im Bündel heil-14, setze nichts um; Kopf 9 nach der Landung, die Zeile dann gegen den neuen main.
 
+## 30.11. 10:29 klee-stickstoff — Z3 geschnitten (Zwilling der NPP), im Kandidaten Kopf 9 (e7631e1f, Zweig klee-stickstoff-s6b)
+
+- Befund an der Quelle: `K.tJahrC` trägt die Höhe schon (planet-core `planetKlimaR`: tJ = tZ − KLIMA.lapse·hPos); `tJs = K.tJahrC + lapse·hk`
+  ist die Luft am MEER (für trog und o.klima, die das Ort-Gesetz im Spiel selbst kühlt). Die Rufe `pflanzenDeckung`/`pflanzenKohlenstoff`
+  in ortRoh, im Atlas (biomFarbe) und im Anker lasen also schon richtig. Der Zwilling war `co2Saege`: ein eigenes Miami mit + lapse·Höhe.
+- (1) gemessen, 18 Bergorte der Heimat-Saat: NPP am Ort ↔ am Meer, Median je Band 1 km 263 ↔ 478 · 2 km 184 ↔ 554 · 3 km 350 ↔ 786 g/m².
+- (2) EIN Schnitt: `pflanzenNpp`/`nppWaerme` (planet-core), Kohlenstoff und Säge lesen sie an der Luft des Orts; Export `pflanzenNpp`.
+- (3) Linse `ort.berg-npp` (diag-planet --anker): rechnet die Säge aus pflanzenKohlenstoff am Ort nach — alter Kern ROT (rel. 1,2e-2:
+  3,293/1,454 ↔ 3,332/1,472), neu GRÜN (0); Selbsttest: 2 Mutanten (Sommer/Winter am Meer · NPP am Meer) fallen ROT.
+- (4) bewegt: an 432 Orten (4 Saaten) nur `co2.saegePpm`; Heimat 3,2932 → 3,3324 ppm, sonst 4 Dezimalen gleich; ort.frage.bytes SHA
+  45badbca1f77d6e5 gleich; ort.kohlenstoff unverändert 177,0 · 6,0. Leser: Station stoffe#4 (Δ 1,84 → 1,86), Satz der Reise (1 Dezimale: 3,3 bleibt).
+- Nicht geschnitten, beim Namen: `trog` liest tJs (Meer) — Geomorphologie, keine NPP; offen, ob der Trog die Luft des Gipfels braucht.
+- Wände am Kopf e7631e1f: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker + Selbsttest GRÜN.
+- Wachstum --grund (8fa22125 → e7631e1f): Prüf +3850 / Spiel +1511 Atome · erlaubt 25511.
+- Kopf 9 = stoffe#6 + Z3 in EINEM Commit auf den neuen main, sobald heil-15 landet.
+
 Karte 2 gebucht 172 von 1 718 · Status ZWISCHENSTAND
