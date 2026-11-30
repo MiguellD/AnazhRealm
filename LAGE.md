@@ -2,7 +2,23 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 13:53 — Mühle Kopf 2 abgenommen (9dafd83b), Budget 92 %: ab jetzt nur noch Skripte — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 15:06 — BERICHTIGUNG der Mess-Welle: die Runde misst nur 32 Front-Stationen und TRÄGT 199 rote; GTX 1060 durch, Nacht-Kette über den Schwanz bestellt — DIESER Block ist der Einstieg
+
+**Karte 2: 173 von 1 718.** main 92425427. Runde 61: **GTX 1060 „durch 32/231“ (15:01)**, Radeon 26 von 32.
+
+**MEIN IRRTUM (in den Blöcken darunter und in Post 97/98):** „die GTX fährt ihre 231 Stationen durch“ war falsch. Gelesen an `zug/dienst/runde.cjs` (Kopf-Kommentar, Punkt 2): die Liste ist NUR die Front, die sich ändern kann — K1 beansprucht · K2 ohne Urteil · K3 GRÜN (= 32) — der SCHWANZ (K4 ROT anderes · K5 „Leser fehlt“ · K6 „Umfang nicht erzeugbar“, 199 Stationen) wird vom früheren Kopf GETRAGEN, nie neu gemessen. „3 von 231“ am Mittag hieß 3 von 32. Sind beide Geräte durch und main ist nicht weiter, steht der Dienst („ALLE DURCH (main nicht weiter)“): die Geräte stünden die Nacht still.
+
+**Runde 61 an der GTX 1060 (Meldung OMEN 15:05):** 0 GRÜN · 19 ROT · 11 UNGEMESSEN; gebucht nur die Hand-Akte kollektiv#2. ROT 19: bild.nacht#2, sport.kunst#1, geist.gespraech#2, wegfindung#1, megastadt#1, nahrung.tier#2, klang.stimme#1, macht.recht#1, oeko.netz#2, preis.ausdauer#1, wahrnehmung#2, kopplung.ereignis#2, gewalt#1, kohaerenz#1, terraform#1, fremde-physik#1, wasser.netz#5, wasser.rhythmen#4, wasser.bild#1 (Täter je Zeile in OMENs p3/n0611/kette-0711.log und in den Akten). UNGEMESSEN 11 nach Ursache: 5 „Probe warf“ (kultur.sprache#5, leib.stoff#1, leib.gesicht#1 mit „werkbank eval“-Fehler; sinne.hoeren#1; fahrzeug.lenker#1) · 3 Deckel/Stille (kosmos.himmelsmechanik#1 678 s in `__tagKurve`; entfaltung.abwesenheit#1; entfaltung.schirm#1) · 2 Last-Referenz zu hoch (massstab.sprung#1 f 1,403; physik.feuer#2 f 1,394 — „fremd: Clau…“ = eine Claude-Sitzung lief am Gerät) · 1 Renderer-Absturz (kopplung.stadt-im-netz#2, 0xe0000008 Speicher). **Die 5 „Probe warf“ sind eine KLASSE (Apparat: werkbank eval) — erster Auftrag für einen Macher am 1.12.**
+
+**Bestellt bei OMEN (15:1x, Zustellung nur „angenommen“):** Nacht-Kette per Skript über den Schwanz der gtx-Zeile (alles hinter `|`), am 92425427, je Station Hand-Lauf mit Akte, Akte IMMER geschoben (auch ROT), Reihe K4 → K6 → K5, Halt bei Platte < 10 GB (OMEN steht bei 14,7 GB), Ende 1.12. 09:30, EINE Meldung (n, GRÜN/ROT/UNGEMESSEN, geänderte Täter-Worte). Bleibt OMEN still und trägt punkte-maschine am Morgen keine neuen Akten am 92425427: die Kette lief nicht — dann ist das Mess-Blatt vom 30.11. der Stand.
+
+**Radeon:** nach „durch 32/32“ frei. NICHT bestellt (Budget, Kontext): der Schwanz in umgekehrter Reihe per `hand-buch-n.sh` — offen für das Folge-Konto.
+
+**Landung:** der Grund, heute nicht zu landen (die Runde ungestört), fällt, sobald die Radeon durch ist. Ich lasse es trotzdem bei morgen Vormittag (Budget 92 %+, Kontext kurz vor dem Schnitt; eine Batterie mit Würfel an der Mehrspieler-Wand braucht Aufsicht). Rezept heil-18 steht im Block darunter; der Stempel `w28-mp-folge-2` ruht im Register.
+
+**Lehre für das Mess-Blatt:** die Klasse an der GTX 1060 in `front-tafel.txt` zeigt für Schwanz-Stationen das Wort eines FRÜHEREN Kopfs (Spalte „@kopf Datum“ lesen) — nach OMENs Nacht-Kette neu schreiben (`node S/mess/front-tafel.cjs`).
+
+### NACHTRAG 30.11. 13:53 — Mühle Kopf 2 abgenommen (9dafd83b), Budget 92 %: ab jetzt nur noch Skripte
 
 **Karte 2: 173 von 1 718.** main 92425427, kein Sprung, Runde 61 fährt (GTX 1060 231 Stationen, Radeon 32).
 
