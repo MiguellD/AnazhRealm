@@ -38,6 +38,12 @@ Die Proben (Selbsttest je Sprosse, alle Leitern der drei Familien): 1 204, davon
   Offen beim Namen: ereignis S5 wirft am main den eigenen Wächter „Leser erschienen (DONNER)“. Der Donner klingt (klang-core.js:1974 DONNER, stamm/klang.js:963 `_donnerTakt`), sein Leser (Spektrum und Dauer ±25 %) ist ein Stations-Kandidat.
 - klang.musik#2 → **nicht gebaut**: kein Instrument im Raum (klang-core.js:95 PRESETS · :74 INSTRUMENTS). Die Klasse in der Leiter: S2 S4 S6.
 
+- **Nachtrag klang.ereignis S5 — `pm-station-landmarken-4` = 148e7e7a57bef5b5a5b4387c7387a853c8235bd1 (auf 6175830d):** die Wache warf „Leser erschienen (DONNER)“. Jetzt urteilt S5 **nicht gebaut: die Brandung aus der Wellenhöhe**.
+  Das Ufer schlägt aus dem Wind (klang-core.js:913 `ufer`: wellenDb × windFeld), und die Sprosse verlangt beide Teile. Der Donner steht gemessen im Text (`donnerPuffer` :2046 in 1 km: f0 122 Hz, 12,7 s, 14 820 Strahler, 26 ms).
+  Die Wache sieht weiter Brandung, Lawine und Hagel. Proben erleben 2 193, davon 56 nicht gebaut, ROT 0. Wand gleich der Basis.
+  Offen beim Namen (Spiel, kein Kopf in der Mess-Welle): `donnerPuffer` fällt ohne `temperatur` auf `UMWELT.luft.T` (klang-core.js:2047). UMWELT trägt kein `luft`, die Bezugs-Luft ist `SCHALLWEG.luft` (:997).
+  Der Ruf wirft also, sobald die Temperatur fehlt. Der Wirt reicht sie heute immer (stamm/klang.js:1003 `_temperaturAt`).
+
 ## Familie erleben.bild (2) — 01bd38df (Wand gleich der Basis)
 
 - bild.himmel#1 → **Leser offen**. Die Welt trägt den Wert in physikalischem Maß: `himmelTexel` (GPU-Tafel rtSV, welt-licht.js:751) × E0 × EINHEIT_LX 16 090 cd/m² je Einheit (welt-licht.js:77).
