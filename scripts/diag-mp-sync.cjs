@@ -84,7 +84,14 @@
 //
 //   node scripts/diag-mp-sync.cjs [--selftest]
 "use strict";
-const { starteBrowser, nullRenderer, halteBis, startProc, eigenePorte, sleep, waitFor, hauptLauf, SELBSTTEST } = require("./lib/welt-boot.cjs");
+const { starteBrowser, nullRenderer, halteBis, startProc, eigenePorte, sleep, waitForFrist, hauptLauf, SELBSTTEST } = require("./lib/welt-boot.cjs");
+// JEDES WARTEN DER LINSE TRÄGT EINE FRIST (mp-folge): nach ihr fällt es ROT beim Namen („<was> stand nach n s nicht“), wer
+// `.catch` daran hängt, geht weiter und misst — nie ein stiller Hänger (30.11.: unter MP_SYNC_DROSSEL=4 hing der Selbsttest
+// (e)(f) 33 min am Sturm-Sprung und hielt das GPU-Schloss). Die Frist wächst mit der Drossel; MP_SYNC_FRIST_S setzt sie
+const FRIST_S = Number(process.env.MP_SYNC_FRIST_S) || 180 * Math.max(1, Number(process.env.MP_SYNC_DROSSEL) || 1);
+const waitFor = waitForFrist(FRIST_S * 1000);
+// MP_SYNC_FOLGE=0: der Lauf ohne die Provokation der Folge (e) — die übrigen Prüfungen über den natürlichen Gang allein
+const FOLGE = process.env.MP_SYNC_FOLGE !== "0";
 
 // die eigenen Ports: MP_SYNC_PORT und MP_SYNC_SIGNAL_PORT, sonst freie des Systems (welt-boot `eigenePorte`) — nie 4312/4313, die Server des Schöpfers
 let PORT, SIGNAL_PORT, PAGE_URL, SIGNALING_URL;
@@ -224,7 +231,27 @@ function abdruck(bauten, nahe) {
     // DER HANG SCHREIBT MIT (leben-formt-planet#2): die Edits der Rutschungen dieser Seite (`_hangRutscht`, gewirkt als Feld-Akt
     // „hang“) — ein Teil derselben Edit-Karte, im Abdruck gezählt, nie aus ihm gefiltert; die Bilanz des Gesprächs liest ihn
     const hang = ((r._hangStand && r._hangStand.rutsche) || []).reduce((n, q) => n + q.edits.length, 0);
-    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    // DIE WELT, NICHT DIE AKTE (mp-folge): die Dichte auf dem Meter-Gitter jedes Kastens eines Edits (r + 1 m um seine Mitte),
+    // die Punkte nach ihrem Ort geordnet, als Prüfsumme ihrer Bits (FNV-1a) — eine Funktion der Welt, unabhängig von der Folge der
+    // Liste: „edits VERSCHIEDEN" bei gleicher Welt ist die Folge der Akte allein, bei anderer Welt eine andere Welt
+    const P = new Set();
+    for (const [, rr, x, y, z] of edits) {
+        const R = rr + 1;
+        for (let i = Math.floor(x - R); i <= Math.ceil(x + R); i++)
+            for (let j = Math.floor(y - R); j <= Math.ceil(y + R); j++)
+                for (let k = Math.floor(z - R); k <= Math.ceil(z + R); k++) P.add((i + 5e4) * 1e10 + (j + 5e3) * 1e5 + (k + 5e4)); // je Achse ±50 km, ±5 km
+    }
+    const bits = new Float64Array(1);
+    const u = new Uint32Array(bits.buffer);
+    let h = 2166136261;
+    for (const p of [...P].sort((a, b) => a - b)) {
+        const [a, b] = [Math.floor(p / 1e10), p % 1e10];
+        bits[0] = r._terrainDensityAt(a - 5e4, Math.floor(b / 1e5) - 5e3, (b % 1e5) - 5e4);
+        h = Math.imul(h ^ u[0], 16777619) >>> 0;
+        h = Math.imul(h ^ u[1], 16777619) >>> 0;
+    }
+    const welt = P.size + ":" + h.toString(16);
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -406,15 +433,22 @@ function editBefund(A, B) {
     const nurB = b.filter((x) => !a.includes(x));
     const klasse = !nurA.length && !nurB.length ? "dieselbe Menge in anderer Folge" : `nur A ${nurA.length} · nur B ${nurB.length}`;
     const je = (S, L, k) => (k < L.length ? `${L[k]} Boden ${JSON.stringify(S.boden[k])}` : "—");
-    return ` — erste Stelle #${i} von ${a.length}/${b.length} (${klasse}): A ${je(A, a, i)} · B ${je(B, b, i)}`;
+    return ` — erste Stelle #${i} von ${a.length}/${b.length} (${klasse}): A ${je(A, a, i)} · B ${je(B, b, i)}${weltBefund(A, B)}`;
+}
+// (e) DIE WELT HINTER DER AKTE (mp-folge): die Prüfsumme der Dichte um die Edits (`abdruck().welt`) auf beiden Seiten — gleich
+// heißt: dieselbe Welt, nur die Liste in anderer Folge
+function weltBefund(A, B) {
+    return A.welt === B.welt ? ` · Welt gleich (${A.welt}): nur die Folge der Liste` : ` · Welt ANDERS (A ${A.welt} · B ${B.welt})`;
 }
 // (f) DER SPRUNG: A springt in den Zug vor dem nächsten Sturm am Ort, `ab` Züge voraus (die Front einen Zug davor ohne Sturm)
 // → [die Uhr nach dem Sprung, die Uhr im Sturm] in s
 function sturmSprung(ab) {
     const [Z, p] = [r.constructor.WETTER_ZUG_SEK, r.state.playerMesh.position];
     const sturm = (k) => r._wetterAmOrt(p.x, p.z, k * Z) === "stormy";
-    let k = Math.floor(r.state.spielZeit / Z) + ab;
-    while (!sturm(k) || sturm(k - 1)) k++;
+    const k0 = Math.floor(r.state.spielZeit / Z) + ab;
+    let k = k0;
+    while (!sturm(k) || sturm(k - 1))
+        if (++k > k0 + 5000) throw new Error(`(f) Sturm-Sprung: kein Sturm am Ort in 5 000 Zügen ab Zug ${k0}`);
     r._weltUhrNimm(k * Z - Z + 1); // der Sprung über den EINEN Weg der Welt-Uhr von außen (wie der Stand und der Mitspieler)
     return [r.state.spielZeit, k * Z + 1];
 }
@@ -1226,6 +1260,84 @@ hauptLauf(async () => {
                 (g.gleich("zug") ? "" : " — Täter: die Welt-Uhr reist nicht (pos.w)")
         );
         teilSim("Peers", g.A, g.B);
+        // (e) DIE EINE FOLGE (mp-folge): beide Seiten schreiben am selben Ort im selben Augenblick — A schüttet, B gräbt in seine
+        // Füllung (ein Wort jedes Spielers, `dslRun` „human", es reist). Die Provokation: jede Seite hält die fremde Akt-Nachricht,
+        // bis sie selbst schrieb (`_p2pMsgDsl` gepuffert) — die Ankunft liegt so auf jeder Seite NACH der eigenen Tat, wie unter
+        // Last am Cloud-Läufer (CI: „dieselbe Menge in anderer Folge" an jedem Lauf). Eine Folge nach der Ankunft legt auf A
+        // Füllung vor Graben, auf B Graben vor Füllung — und weil sie sich decken, eine ANDERE WELT. `ankunft`: der Selbsttest,
+        // jeder Edit trägt den Stempel seiner Ankunft (die Folge bis mp-folge: jede Seite hängte an).
+        const folgeLauf = async (ankunft, dx) => {
+            const ort = await pageA.evaluate((dx) => {
+                const p = st.playerMesh.position;
+                const [x, z] = [p.x + dx, p.z + 4];
+                return [x, r._voxelSurfaceY(x, z), z];
+            }, dx);
+            const seiten = [pageA, pageB];
+            await Promise.all(
+                seiten.map((p) =>
+                    p.evaluate((ankunft) => {
+                        window.__dslHalt = [];
+                        const echt = Object.getPrototypeOf(r)._p2pMsgDsl;
+                        r._p2pMsgDsl = function (m, q) {
+                            if (window.__dslHalt) window.__dslHalt.push([m, q]);
+                            else echt.call(this, m, q);
+                        };
+                        if (ankunft) {
+                            const f = Object.getPrototypeOf(r)._addVoxelEdit;
+                            r._addVoxelEdit = function (x, y, z, rr, mode, F) {
+                                return f.call(this, x, y, z, rr, mode, Object.assign({ von: "", n: 0 }, F, { w: st.spielZeit }));
+                            };
+                        }
+                    }, ankunft)
+                )
+            );
+            const tat = await Promise.all([
+                pageA.evaluate((o) => r.dslRun(["voxel_fill", o[0], o[1] - 1, o[2], 3], { source: "human" }).ok, ort),
+                pageB.evaluate((o) => r.dslRun(["voxel_carve", o[0] + 1, o[1] - 0.5, o[2], 3], { source: "human" }).ok, ort),
+            ]);
+            await Promise.all(
+                seiten.map((p) =>
+                    p.evaluate(() => {
+                        const H = window.__dslHalt;
+                        window.__dslHalt = null;
+                        for (const [m, q] of H) r._p2pMsgDsl(m, q);
+                    })
+                )
+            );
+            // bis jede Seite beide trägt (das Ereignis, höchstens 10 s)
+            const nah = (o) => (st.worldMeta.voxelEdits || []).filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 2).length;
+            for (let t = Date.now(); Date.now() - t < 10000; await sleep(150))
+                if ((await Promise.all(seiten.map((p) => p.evaluate(nah, ort)))).every((n) => n >= 2)) break;
+            await sleep(GRABEN_NACHLAUF_MS);
+            const lies = (o) => {
+                const G = globalThis.__gelaendeCore;
+                const E = st.worldMeta.voxelEdits || [];
+                let quer = 0; // Paare der Liste gegen die EINE Folge (`editVor`)
+                for (let i = 1; i < E.length; i++) if (G.editVor(E[i], E[i - 1])) quer++;
+                const folge = E.filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 2).map((e) => e.mode);
+                const welt = [];
+                for (let i = Math.floor(o[0] - 6); i <= o[0] + 6; i++)
+                    for (let j = Math.floor(o[1] - 6); j <= o[1] + 6; j++)
+                        for (let k = Math.floor(o[2] - 6); k <= o[2] + 6; k++) welt.push(r._terrainDensityAt(i, j, k));
+                return { quer, folge, welt };
+            };
+            const [A, B] = await Promise.all(seiten.map((p) => p.evaluate(lies, ort)));
+            await Promise.all(seiten.map((p) => p.evaluate(() => (delete r._p2pMsgDsl, delete r._addVoxelEdit))));
+            const anders = A.welt.filter((v, i) => v !== B.welt[i]).length;
+            const gleich = A.folge.length >= 2 && A.folge.join() === B.folge.join() && anders === 0;
+            return {
+                tat,
+                gleich,
+                anders,
+                satz: `A ${A.folge.join(" → ") || "—"} · B ${B.folge.join(" → ") || "—"} · Welt ${anders} von ${A.welt.length} Punkten anders · gegen die Folge A ${A.quer}, B ${B.quer}`,
+            };
+        };
+        const fg = FOLGE && (await folgeLauf(false, 9));
+        if (fg) check(
+            "(e) Folge: A schüttet, B gräbt im selben Augenblick, jede Seite schreibt zuerst ihre Tat — dieselbe Folge, dieselbe Welt",
+            fg.tat.every(Boolean) && fg.gleich,
+            fg.satz + (fg.gleich ? "" : " — Täter _addVoxelEdit: reiht nach der Ankunft statt nach Stempel und Urheber (`editEinreihen`)")
+        );
         // der Selbsttest der Klassen-Linse: A trägt EINE falsch gemerkte Klasse (im selben Zug gesetzt, gelesen und zurückgelegt —
         // kein Takt rechnet mit ihr) → ROT beim Namen `_bestandFeld`
         const naheA = await pageA.evaluate(() => r._bestandNah());
@@ -1481,6 +1593,14 @@ hauptLauf(async () => {
                 `${wSatz} · leben ${gleichIn(wA, wB)("leben") ? "gleich" : "VERSCHIEDEN — " + lebenBefund(wA, wB).slice(0, 400)}` + (wGleich ? " — GRÜN, die Linse ist blind" : "")
             );
         }
+        // der Selbsttest der Folge (mp-folge): jeder Edit trägt den Stempel seiner Ankunft (jede Seite hängt an, die Folge bis
+        // mp-folge) → dieselbe Provokation, eine andere Folge und eine andere Welt ROT
+        const fSelbst = FOLGE && (await folgeLauf(true, -9));
+        if (fSelbst) check(
+            "(e) Selbsttest: der Stempel der Ankunft (jede Seite hängt an) macht die Folge ROT — eine andere Welt",
+            fSelbst.tat.every(Boolean) && !fSelbst.gleich && fSelbst.anders > 0,
+            fSelbst.satz + (fSelbst.gleich ? " — GRÜN, die Linse ist blind" : "")
+        );
         // der Selbsttest: B wendet jede Akt-Nachricht doppelt an und nimmt den Samen des Baus um eins verschoben — die Edits UND die
         // Bauten des Abdrucks fallen ROT (die Probe sieht beide); (f) B nimmt keine Uhr mehr, A springt in den Zug vor einem Sturm
         // drei Züge voraus — nie in den von B, der Zug ROT. Bis ci-wackler-zensus einen voraus: lag der Sturm im nächsten Zug, landete

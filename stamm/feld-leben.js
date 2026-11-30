@@ -1353,6 +1353,10 @@ class AnazhRealm_feld_leben {
                                     winter: this._reiseZahl(O.klimaHeute.winter, 1),
                                     schnee: this._reiseZahl(globalThis.__gelaendeCore.SCHNEE.start + O.schneeBandM, 0),
                                     meer: this._reiseZahl(-O.meerUnterBasisM, 1),
+                                    // der Kohlenstoff der Pflanzen am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`)
+                                    kohle: this._reiseZahl(o.kohlenstoff.pflanzeTHa, 0),
+                                    // die Säge der Luft seiner Halbkugel (karte2.leben.oeko.stoffe#4, planet-core `co2Saege`)
+                                    saege: this._reiseZahl(o.co2.saegePpm, 1),
                                 }),
                             ]);
                         },

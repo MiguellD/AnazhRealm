@@ -912,7 +912,8 @@ class AnazhRealm_gelaende_boden {
     // DER GRUND DER ZELLE (cx, cz): ihre Mitte, der Hang der Saat und das Korn mit seinem Boden (`hangBoden`) — der Boden ist `null`,
     // wo nichts abgehen kann: ein Graben (ein Edit „carve" über der Mitte: ein Abriss, ein Spaten) nahm ihn schon, oder der Hang
     // hält auch gesättigt ohne jede Wurzel (`hangFest`). Eine Funktion von Saat, Gesetz und Edit-Karte — auf jeder Seite dieselbe.
-    _hangGrund(cx, cz) {
+    // `vor` (mp-folge): der Schlüssel des Akts, der ihn fragt — es zählen nur die Edits vor ihm in der EINEN Folge (`editVor`)
+    _hangGrund(cx, cz, vor = null) {
         const G = globalThis.__gelaendeCore;
         const H = G.HANG;
         const [x, z] = [(cx + 0.5) * H.zelleM, (cz + 0.5) * H.zelleM];
@@ -922,7 +923,12 @@ class AnazhRealm_gelaende_boden {
         const wm = this.state.worldMeta;
         if (wm.voxelEdits && wm.voxelEdits.length) {
             const eds = G.editsAm(this._voxelEditKarte(), x, z) || [];
-            if (eds.some((e) => e && e.mode === "carve" && Math.hypot(e.x - x, e.z - z) <= e.r)) return g;
+            if (
+                eds.some(
+                    (e) => e && e.mode === "carve" && Math.hypot(e.x - x, e.z - z) <= e.r && (!vor || G.editVor(e, vor))
+                )
+            )
+                return g;
         }
         const boden = G.hangBoden(G.korn(this._gelaende(), x, z));
         if (!G.hangFest(g.tan, boden, this.state.gravity)) g.boden = boden;
@@ -1032,8 +1038,14 @@ class AnazhRealm_gelaende_boden {
         // Orts und welche Hydro-Kachel die Seite beim Wirken schon trug. Bis heil-mp-akte las sie die Lage der Seite
         // (`_voxelSurfaceY`): gate:mp-sync (e) „edits VERSCHIEDEN · boden VERSCHIEDEN“ bei gleicher Zahl der Edits (CI 2 von 3
         // Läufen um main da8e1e70); eine Seite mit anderer Lage schrieb denselben Akt mit anderer Höhe (gate:wasser-leben R2)
+        // … UND DER FOLGE (mp-folge): sie liest nur die Edits VOR ihrem Schlüssel (`vor`: ihr Stempel `w`, ihr Urheber die Zelle) —
+        // ein Spieler-Edit, der später gestempelt ist, steht nach ihr, auch wenn ihn diese Seite schon trägt (der Gräber sieht seinen
+        // Graben sofort, sein Mitspieler erst bei Ankunft: bis hier rechnete A die Rutschung über dem Graben, B ohne ihn)
         const K = this._voxelEditKarte();
-        const flaeche = (x, z) => G.editHoehe(this._terrainSaatY(x, z), x, z, G.editsAm(K, x, z) || []);
+        const von = `hang:${Math.floor(c.x / H.zelleM)},${Math.floor(c.z / H.zelleM)}`;
+        const vor = { w, k: von + "|" };
+        const davor = (L) => (L ? L.filter((e) => G.editVor(e, vor)) : []);
+        const flaeche = (x, z) => G.editHoehe(this._terrainSaatY(x, z), x, z, davor(G.editsAm(K, x, z)));
         const abriss = [];
         const q = H.rutschSchritt;
         for (let i = -1; i <= 1; i++)
@@ -1079,7 +1091,7 @@ class AnazhRealm_gelaende_boden {
         const edits = abriss.slice();
         if (Number.isFinite(hFuss) && V > 0) edits.push(...fuelle((lo + hi) / 2));
         // die Rutschung trägt, was die Edit-Karte nahm (`_addVoxelEdit` verwirft außerhalb des Höhen-Bands)
-        const gelegt = edits.filter((ed) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode));
+        const gelegt = edits.filter((ed, n) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode, { w, von, n }));
         const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits: gelegt, t: w };
         Z.rutsche.push(rutsch);
         c.fest = true;
@@ -1099,7 +1111,9 @@ class AnazhRealm_gelaende_boden {
         const [cx, cz] = [Math.floor(x / H.zelleM), Math.floor(z / H.zelleM)];
         const c = this._hangStandJetzt().zellen.get(cx * 65536 + cz);
         if (c) c.fest = true;
-        const g = this._hangGrund(cx, cz);
+        // die Grenze schließt die EIGENEN Edits des Akts ein (`hang:cx,cz|n|…` mit seinem w): wirkt derselbe Akt ein zweites Mal
+        // (gate:wasser-leben R2 „jeder Akt zweimal: nichts“), nahm sein eigener Abriss den Grund schon — beim ersten Wirken gibt es sie nicht
+        const g = this._hangGrund(cx, cz, { w, k: `hang:${cx},${cz}|\uffff` });
         return g.boden ? this._hangRutscht(g, w) : false;
     }
 

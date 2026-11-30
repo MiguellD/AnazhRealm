@@ -1576,6 +1576,14 @@ function planetOrtAuftrag(msg) {
             eis: { zeit: d.eis.zeit },
             wildnis: Object.assign({}, d.wildnis),
         },
+        // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die
+        // Produktion (g Trockenmasse je m² und Jahr) und ihre Verweilzeit — der Satz der Reise nennt ihn
+        kohlenstoff: Object.assign({}, o.kohlenstoff),
+        // DIE CO₂-SÄGE der Halbkugel des Orts (karte2.leben.oeko.stoffe#4, planet-core `co2Saege`): ppm von Spitze zu Spitze im Jahr —
+        // der Satz der Reise nennt sie
+        co2: Object.assign({}, o.co2),
+        // das Biom des Orts (planet-core `planetBiom`: Köppen mit Namen, Hauptklasse, Whittaker) — die Station liest daran Tropenwald (Af) und Steppe (BS)
+        biom: Object.assign({ koeppenName: P.KOEPPEN[o.biom.koeppen] }, o.biom),
         // DAS PLANKTON DES MEERS AM ORT (karte2.leben.wasser.netz#2, rhythmen#2): das EINE Gesetz (gelaende-core `planktonJahr`,
         // `streuSchicht`) über der Säule des Orts (die Tiefe des Planeten-Punkts), der Breite, der Schiefe und der Schwere des Körpers und dem
         // kalten Auftrieb des Rand-Stroms (planet-core `auftrieb`, × 1 m/d über 30 m Schicht: Huyer 1983, 1–10 m/d) — der Monat der
@@ -2131,10 +2139,11 @@ function applyStateSnapshot(snap) {
 function applyStateDelta(delta) {
     if (!delta) return;
     // Delta-Update: nur explizit gesetzte Felder werden ersetzt. voxelEdits wird
-    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit (append) — ohne Deckel, wie im Main.
+    // entweder vollständig ersetzt (full sync) oder wächst um einen Edit — ohne Deckel, wie im Main, an SEINER Stelle der EINEN
+    // Folge (mp-folge, gelaende-core `editEinreihen`: Stempel und Schlüssel reisen mit) — dieselbe Liste wie im Haupt-Faden
     if (delta.voxelEditAppend) {
         if (!Array.isArray(state.voxelEdits)) state.voxelEdits = [];
-        state.voxelEdits.push(delta.voxelEditAppend);
+        G.editEinreihen(state.voxelEdits, delta.voxelEditAppend, editKarte, null);
         return;
     }
     // DER WALD FÄLLT IM KASTEN (w14-strom-tempo, `_forestDartsFallen`): mit dem Erdbau, der ihn wirft, verlieren die
