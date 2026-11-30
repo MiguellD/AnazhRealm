@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 60 Bilder · max 92.06 ms · 80.00 % > 33 ms · Fahrt 57 Bilder · max 91.97 ms · 89.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 80.00 % > 33 ms | Fahrt: 89.47 % > 33 ms an 639c9ddc radeon · gehalten: Gehen 89 Bilder · max 83.32 ms · 21.35 % > 33 ms · Fahrt 48 Bilder · max 108.33 ms · 81.25 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.35 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.33), 81.25 % > 33 ms an e6ac79b7 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an e6ac79b7: Last: Referenz f 1,337 (Faden 1,335 · alle Kerne 1,337; vor 109,5/342,6 ms, nach 109/295,8 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjj · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an e6ac79b7: Last: Referenz f 1,314 (Faden 1,108 · alle Kerne 1,314; vor 91,7/284 ms, nach 98,1/234,5 ms, Ruhe 88,5/216,1 ms seit 2026-11-18) · fremd: Runner.Worker.exe spawnclient 2268 2644 6,0 CPU-s · Claude.exe",
+   "beleg": "Maschine: gehalten: Gehen 60 Bilder · max 92.06 ms · 80.00 % > 33 ms · Fahrt 57 Bilder · max 91.97 ms · 89.47 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 80.00 % > 33 ms | Fahrt: 89.47 % > 33 ms an 639c9ddc radeon · gehalten: Gehen 89 Bilder · max 83.32 ms · 21.35 % > 33 ms · Fahrt 48 Bilder · max 108.33 ms · 81.25 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 21.35 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 108.33), 81.25 % > 33 ms an e6ac79b7 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +38) — zuletzt an e6ac79b7: Last: Referenz f 1,337 (Faden 1,335 · alle Kerne 1,337; vor 109,5/342,6 ms, nach 109/295,8 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjj · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an e6ac79b7: Last: Referenz f 1,227 (Faden 1,227 · alle Kerne 1,002; vor 100,1/206 ms, nach 108,6/216,5 ms, Ruhe 88,5/216,1 ms seit 2026-11-18) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --u",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3040,7 +3040,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an e6ac79b7: Last: Referenz f 1,314 (Faden 1,108 · alle Kerne 1,314; vor 91,7/284 ms, nach 98,1/234,5 ms, Ruhe 88,5/216,1 ms seit 2026-11-18) · fremd: Runner.Worker.exe spawnclient 2268 2644 6,0 CPU-s · Claude.exe",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +53) — zuletzt an e6ac79b7: Last: Referenz f 1,227 (Faden 1,227 · alle Kerne 1,002; vor 100,1/206 ms, nach 108,6/216,5 ms, Ruhe 88,5/216,1 ms seit 2026-11-18) · fremd: Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --u",
      "ungemessen": true,
      "r6": "konsum"
     }
@@ -37668,8 +37668,8 @@
   "ohne": 3326
  },
  "kopfVoll": "6c9c59797ab457704278fde4bda41be316e454d4",
- "zeit": "2026-11-30T10:21:21.846Z",
- "vorher": "e6ac79b7",
+ "zeit": "2026-11-30T10:28:12.168Z",
+ "vorher": "6c9c5979",
  "bilanz": {
   "gewinn": [],
   "fall": [],
