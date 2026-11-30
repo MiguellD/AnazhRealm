@@ -1437,10 +1437,12 @@ hauptLauf(async () => {
         }
         // ===== (15) DER HORIZONT STEHT NACH DEM SCHNEE (heil-horizont) =====
         // Der Spieler baut (ein Edit: der Ring bestellt die Ecken um ihn, `editFlug` 1) und im SELBEN Takt wandert die
-        // Schneegrenze (`setSeason`, dann der Takt der Saison wie im Frame-Plan nach dem Horizont-Takt: `_schneeTakt` bestellt
-        // den Ring neu). Geurteilt wird am EREIGNIS: hat der Fern-Faden jede Bestellung beantwortet und hängt der Ring ganz, zählt
-        // er nichts mehr im Flug — [im Flug, Generation vorher, nachher, editFlug]. Bis heil-horizont setzte der Schnee-Takt die
-        // Bestellung neben `_fernRingNeuBestellen` zurück: am Stamm 9e92be45 [1, 0, 1, 1], der Horizont stand nie mehr.
+        // Schneegrenze (`setSeason`, dann der Takt der Saison wie im Frame-Plan nach dem Horizont-Takt: `_schneeTakt` färbt die
+        // Punkte in ihrem Band neu, `_fernRingSchnee`). Geurteilt wird am EREIGNIS: hat der Fern-Faden jede Bestellung beantwortet
+        // und hängt der Ring ganz, zählt er nichts mehr im Flug — [im Flug, Generation vorher, nachher, editFlug, Punkte der
+        // Schneegrenze]. Bis heil-horizont setzte der Schnee-Takt die Bestellung neben `_fernRingNeuBestellen` zurück: am Stamm
+        // 9e92be45 [1, 0, 1, 1], der Horizont stand nie mehr; bis fall-waechter-zeit bestellte er den ganzen Ring neu (die
+        // Generation stieg) — die Stufe ändert keine Höhe, der Ring rollt nicht von vorn.
         try {
             const f = st.fernRing;
             const pos = st.playerMesh.position;
@@ -1448,10 +1450,20 @@ hauptLauf(async () => {
             r._addVoxelEdit(f.anchorX + 300, st.terrainBaseHeight, f.anchorZ, 6, "fill");
             r._tickFernRing(pos); // der Horizont-Takt bestellt die Ecken um den Edit
             res.horizont = [f.editFlug, f.gen | 0];
-            r.setSeason(phase < 0.5 ? "winter" : "summer");
-            r._tickSeason();
+            let schnee = 0;
+            const bestellen = r._fernRingPunkteBestellen;
+            r._fernRingPunkteBestellen = function (fr, liste, wer) {
+                if (wer === "Schnee") schnee += liste.length;
+                return bestellen.call(this, fr, liste, wer);
+            };
+            try {
+                r.setSeason(phase < 0.5 ? "winter" : "summer");
+                r._tickSeason();
+            } finally {
+                delete r._fernRingPunkteBestellen;
+            }
             await pumpe(pos, (g) => !r._nebenFaeden.get("fern").pending.size && g.cursor >= g.totalVerts);
-            res.horizont.push(f.gen | 0, f.editFlug);
+            res.horizont.push(f.gen | 0, f.editFlug, schnee);
         } catch (e15) {
             res.horizont = [String(e15)];
         }
@@ -1715,9 +1727,9 @@ hauptLauf(async () => {
     }
     const hz = out.horizont || [];
     check(
-        "15: DER HORIZONT STEHT NACH DEM SCHNEE — ein Edit-Auftrag fliegt, die Schneegrenze bestellt neu (`_fernRingNeuBestellen`)",
-        hz[0] > 0 && hz[2] > hz[1] && hz[3] === 0,
-        `[im Flug, Generation vorher, nachher, editFlug] ${hz}`
+        "15: DER HORIZONT STEHT NACH DEM SCHNEE — ein Edit-Auftrag fliegt, die Schneegrenze färbt ihr Band (`_fernRingSchnee`), der Ring rollt nicht neu",
+        hz[0] > 0 && hz[2] === hz[1] && hz[3] === 0 && hz[4] > 0,
+        `[im Flug, Generation vorher, nachher, editFlug, Punkte der Schneegrenze] ${hz}`
     );
 
     // (16) der neue Faden antwortet vor dem letzten Chunk; der Selbsttest ist die alte Reihe (nach dem letzten)

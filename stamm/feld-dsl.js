@@ -216,6 +216,7 @@ class AnazhRealm_feld_dsl {
                 "voxel_carve",
                 "voxel_fill",
                 "lava",
+                "klee",
                 // schwere Struktur-Spawns (zu teuer für eine wiederholt feuernde Regel)
                 "spawn_village",
                 "spawn_temple",
@@ -999,7 +1000,7 @@ class AnazhRealm_feld_dsl {
             voxel_carve: ([x, y, z, radius], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const r = c(radius, 0.5, 12);
-                const ok = this._editAkt("carve", p.x, p.y, p.z, r, ctx);
+                const ok = this.carveVoxel(p.x, p.y, p.z, r);
                 ctx.log.push({
                     event: ok ? "voxel_carved" : "invalid_edit",
                     op: "voxel_carve",
@@ -1012,7 +1013,7 @@ class AnazhRealm_feld_dsl {
             voxel_fill: ([x, y, z, radius], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const r = c(radius, 0.5, 12);
-                const ok = this._editAkt("fill", p.x, p.y, p.z, r, ctx);
+                const ok = this.fillVoxel(p.x, p.y, p.z, r);
                 ctx.log.push({
                     event: ok ? "voxel_filled" : "invalid_edit",
                     op: "voxel_fill",
@@ -1024,6 +1025,13 @@ class AnazhRealm_feld_dsl {
             },
             // lava(x, y, z): der Schreib-Akt der Lava (stoffe.K3-2, `_lavaGiessen`) — die 16-m-Zelle am Ort trägt eine Decke
             // geschmolzenen Steins, die über die glut-Achse zu Stein erstarrt (broadcastable wie jeder Welt-Akt).
+            // klee(x, y, z): die Ansaat des Klees (stoffe#2, `_kleeSaeen`) — die 16-m-Zelle am Ort bindet ab jetzt Stickstoff
+            // (broadcastable wie jeder Welt-Akt; die Tat reist im worldMeta)
+            klee: ([x, y, z], ctx) => {
+                const p = this.dslEvalPos(["at", x, y, z], ctx);
+                const a = this._kleeSaeen(p.x, p.z);
+                ctx.log.push({ event: "klee", x: a.x, z: a.z, h: a.h });
+            },
             lava: ([x, y, z], ctx) => {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const a = this._lavaGiessen(p.x, p.z);
@@ -2485,6 +2493,7 @@ AnazhRealm.DSL_WELTAKTE = Object.freeze([
     "voxel_carve",
     "voxel_fill",
     "lava",
+    "klee",
     "terrain_steepness",
     "terrain_base_height",
     "gravity",

@@ -346,7 +346,11 @@
     function massKistenStand() {
         return [MASS_KISTEN.mesh.n, MASS_KISTEN.gruppe.n];
     }
-    function massKistenZurueck(n) {
+    // `alle` (der Mass-Bau des Plans, `massBauExport` → `massBau(p, true)`): im Plan einer Kachel baut kein Bau neben ihm, kein Leser hält
+    // einen Flügel danach (B trägt kein Object3D, gezählt über 32 Rezepte × 6 Gestalten) — auch Flügel und Kette gehen zurück; bis
+    // grossstadt-ferne baute jeder Mass-Bau des Plans sie neu. Jeder andere Ruf behält sie: der Türblatt-Fang von gate:haus-fern T hält
+    // die Flügel des Mass-Baus in der L1 (mit `alle` an jedem Ruf: 45 Fälle Türblätter L0 3 ≠ L1 4–6).
+    function massKistenZurueck(n, alle) {
         var K = MASS_KISTEN,
             halt = null,
             o,
@@ -355,14 +359,19 @@
             V;
         for (j = 0; j < 2; j++)
             for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++)
-                if (V.frei[i].userData.door) for (o = V.frei[i]; o; o = o.parent) (halt || (halt = new Set())).add(o);
+                if (!alle && V.frei[i].userData.door) for (o = V.frei[i]; o; o = o.parent) (halt || (halt = new Set())).add(o);
         for (j = 0; j < 2; j++) {
             for (V = j ? K.gruppe : K.mesh, i = n[j]; i < V.n; i++) {
                 var m = V.frei[i],
                     g = m.parent,
                     bleibt = false;
                 if (halt && !(bleibt = halt.has(m))) for (o = m; o && !bleibt; o = o.parent) bleibt = !!o.userData.door; // die Kette selbst, und was unter einem Flügel hängt
-                if (bleibt) V.frei[i] = null; // der Flügel und seine Kette behalten sich, der nächste Bau nimmt eine neue Kiste
+                if (bleibt) {
+                    V.frei[i] = null; // der Flügel und seine Kette behalten sich, der nächste Bau nimmt eine neue Kiste
+                    var kg = m.geometry;
+                    if (!j && kg && kg === V.kg[i]) m.geometry = massBox(K.T, V.l[3 * i], V.l[3 * i + 1], V.l[3 * i + 2]); // die Box des Platzes weicht der geteilten Geometrie des Maßes (der Platz behält seine)
+                    else if (kg && !kg.attributes.position) throw new Error("massKistenZurueck: ein Flügel behält eine Kiste ohne Ecken (" + (m.name || "?") + ")"); // nur die Box der Hülle — der Flügel bräuchte die Ecken
+                }
                 else if (g) {
                     if (!(halt && halt.has(g))) g.children.length = 0;
                     m.parent = null;
@@ -383,7 +392,7 @@
         var K = MASS_KISTEN;
         if (K.T !== T) {
             K.T = T;
-            K.mesh = { frei: [], n: 0 };
+            K.mesh = { frei: [], n: 0, kg: [], l: new Float64Array(3 * 4096) }; // kg, l: die Box-Geometrie und das Maß je Platz (`massKisteBox`) — neben der Kiste, nicht an ihr (EINE Gestalt des Mesh)
             K.gruppe = { frei: [], n: 0 };
             K.box = new Map();
             K.boxen = 0;
@@ -410,6 +419,35 @@
             b.set(lz, (q = new T.BoxGeometry(lx, ly, lz)));
         }
         return q;
+    }
+    // DIE KISTE MIT IHRER EIGENEN BOX (grossstadt-ferne 3): die Hülle liest von einer Kiste nur die Box ihrer Geometrie, und die
+    // Box der BoxGeometry(lx, ly, lz) ist ±fround(|l|/2) je Achse (three r184, 300 000 Maße ohne Abweichung). Statt eine geteilte
+    // Geometrie je Maß zu suchen (drei Maps mit Zahl-Schlüsseln), setzt die Kiste die Box der leeren Geometrie ihres Platzes im Vorrat. Die Kiste,
+    // die ein Flügel behält, bekommt die geteilte Geometrie zurück (`massKistenZurueck`): der Flügel lebt weiter.
+    function massKisteBox(T, lx, ly, lz, mt) {
+        var V = massKistenVon(T).mesh,
+            i = V.n,
+            kg = V.kg[i];
+        if (!kg) {
+            kg = V.kg[i] = new T.BufferGeometry();
+            kg.boundingBox = new T.Box3();
+        }
+        if (3 * i + 3 > V.l.length) {
+            var l2 = new Float64Array(V.l.length * 2);
+            l2.set(V.l);
+            V.l = l2;
+        }
+        var m = massKiste(T, kg, mt),
+            f = Math.fround,
+            hx = f(Math.abs(lx) / 2),
+            hy = f(Math.abs(ly) / 2),
+            hz = f(Math.abs(lz) / 2);
+        kg.boundingBox.min.set(-hx, -hy, -hz);
+        kg.boundingBox.max.set(hx, hy, hz);
+        V.l[3 * i] = lx;
+        V.l[3 * i + 1] = ly;
+        V.l[3 * i + 2] = lz;
+        return m;
     }
     // die Kiste frisch, wie `new THREE.Mesh(geo, mt)` (geo gesetzt) oder `new THREE.Group()` (geo null) sie stellt: Lage, Drehung,
     // Maß, Matrizen, Marke, Name, Kinder
@@ -442,6 +480,7 @@
             m.renderOrder = 0;
             m.name = "";
             m.userData = {};
+            if (m.noDeform !== undefined) delete m.noDeform; // DER VORRAT TRÄGT KEINEN BAU WEITER (grossstadt-ferne): die Gruppe des Geländes (`gelaende`, `noDeform`) bog im nächsten Bau keinen Balken mehr — ext des gebogenen Hauses hing an den Bauten davor (bend 0,4: 1,93 m)
         }
         V.n++;
         return m;
@@ -534,26 +573,37 @@
   // Leser: die Neigung der Eindeckung (`th`, atan auf demselben Raster: alpenchalet L3, fachwerk-core.js:264), der gedrehte Balken (`beam`: das Quaternion aus den halben Winkeln, XYZ wie three `setFromEuler`) und der gebogene (`rotE`).
   // Bis hier rechnete three je Balken sin/cos neu (holzhuette L2: sin kippte die Stufe, fachwerk-core.js:321).
   const _SC=new Map(), DREH_RASTER=1073741824, sc=a=>{ let v=_SC.get(a); if(!v){ v=[Math.round(Math.sin(a)*DREH_RASTER)/DREH_RASTER+0, Math.round(Math.cos(a)*DREH_RASTER)/DREH_RASTER+0]; _SC.set(a,v); } return v; };
+  let _PSB=new Float64Array(256);
   function eindeckenFlaeche(g,o){ const slope=(o.rY-o.eaveDropY)/o.eZ, th=Math.round(Math.atan(slope)*DREH_RASTER)/DREH_RASTER, lift=(o.lift==null?0.08:o.lift), _zg=GROSSFORMAT(), tw=0.26*_zg, tl=0.34*_zg, tt=0.03, cs=0.205*_zg; const ax=o.axis||'z';   // über der Zeile (P.__sehne, buildInstance): das Großformat — weniger, größere Ziegel, dieselbe Fläche
     const _fl2=(typeof P!=='undefined'&&P&&P.flaechig);   // FLÄCHEN-STUFE (Stufe 1): je Reihe EIN Ziegel-Band (Kehl-/Gauben-Lücken bleiben Segmente), keine Lattung darunter
     const _cv=(typeof P!=='undefined'&&P&&P.roofCurve>0)?P.roofCurve:0, _cA=0;   // SCHWUNG global im deform-Feld   // SCHWUNG IM GESETZ: jede Fläche (Haupt/Flügel/Gaube/Balkon) konkav, relativ zur EIGENEN Traufe — keine Liste, nichts vergessen
     const nC=Math.max(4,Math.round(o.eZ/(cs*Math.cos(th)))+1);
+    // DIE REIHEN DER FLÄCHE (grossstadt-ferne, Mass-Hülle): ein Ziegel oder eine Latte gleicher Lage quer und gleichen Maßes steht in jeder
+    // Reihe um (Höhe, Schräge) verschoben, beide linear in der Reihe — ihre Welt-Box ist monoton darin (reine y-Drehungen der Gruppen
+    // darüber, wie die Fenster-Zeile); die erste und die letzte Reihe tragen sie (`_xr`, gelegt nach der letzten Reihe)
+    const _xr=(_HG&&!_fl2)?[new Map(),new Map()]:null, _xb=(t,k1,k2,a)=>{ let M=_xr[t].get(k1); if(!M)_xr[t].set(k1,M=new Map()); const f=M.get(k2); if(!f)M.set(k2,[a,null]); else f[1]=a; };   // [Ziegel, Latten]: Lage quer → Maß → [erste, letzte]
     for(let i=0;i<nC;i++){ const dd=o.eZ-i*cs*Math.cos(th); if(dd<-0.06)break; const y=o.rY-slope*dd+(_cA>0?_cA*Math.pow(Math.max(0,dd)/Math.max(0.1,o.eZ),2.2):0), alo=o.zMid+o.sign*dd;   // alo = Position auf der Schräg-Achse (z fürs Hauptdach, x fürs Querdach)
       const rg=o.xRangeAt(y), pa=rg[0], pb=rg[1], span=pb-pa; if(span<0.05)continue; const pc=(pa+pb)/2, ox=(i%2)*tw*0.5, n=Math.ceil(span/tw)+1;   // pa..pb = Quer-Achse
       if(i%2===0&&!_fl2){ const _st=tw*0.5; let _rs=null;   // Lattung als SEGMENTE — spart die Kehle aus (o.skip galt nur fuer Ziegel → Staebe ragten frei ins entziegelte Notch)
-        const _fl=(a,bq)=>{ if(bq-a<0.10)return; const _cc=(a+bq)/2, _ll=Math.max(0.1,bq-a-0.05); if(ax==='z')beam(g,_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung'); else beam(g,alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung'); };
-        for(let _p=pa; _p<=pb+1e-6; _p+=_st){ const _sk=o.skip&&o.skip(ax==='z'?_p:alo, ax==='z'?alo:_p); if(!_sk){ if(_rs==null)_rs=_p; } else if(_rs!=null){ _fl(_rs,_p-_st); _rs=null; } }
+        const _fl=(a,bq)=>{ if(bq-a<0.10)return; const _cc=(a+bq)/2, _ll=Math.max(0.1,bq-a-0.05); if(_xr){ _xb(1,_cc,_ll,ax==='z'?[_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung']:[alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung']); return; } if(ax==='z')beam(g,_cc,y+lift-0.05,alo,_ll,0.03,0.045,'lattung'); else beam(g,alo,y+lift-0.05,_cc,0.045,0.03,_ll,'lattung'); };
+        if(!o.skip)_rs=pa; else for(let _p=pa; _p<=pb+1e-6; _p+=_st){ const _sk=o.skip(ax==='z'?_p:alo, ax==='z'?alo:_p); if(!_sk){ if(_rs==null)_rs=_p; } else if(_rs!=null){ _fl(_rs,_p-_st); _rs=null; } }
         if(_rs!=null)_fl(_rs,pb); }   // Lattung
-      const _hr=(_HG&&!_fl2)?new Map():null;
+      const _hr=(_HG&&!_fl2)?[]:null;
       let _rA=null,_rB=null; const _band=()=>{ if(_rA==null)return; const _w=_rB-_rA, _c=(_rA+_rB)/2; if(ax==='z')beam(g,_c,y+lift,alo,_w,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,_c,tl,tt,_w,'ziegel',[0,0,-o.sign*th]); _rA=null; };
-      for(let p=Math.floor((pa-ox-tw/2)/tw)*tw+ox+tw/2; p<pb+tw; p+=tw){ const inner=p-tw*0.46, outer=p+tw*0.46;   // VERBAND-GESETZ: Fugenraster WELTFEST + ox-Halbverband — ein Muster für Haupt UND Flügel (vorher pa-verankert → Fugen fluchteten am Flügel zu Streifen) if(inner>pb-0.02||outer<pa+0.02)continue;
-        let ww=tw*0.92, pcc=p; if(o.trim){ const vb=0.05; if(outer>pb-vb){ ww=Math.max(0.05,(pb-vb)-inner); pcc=inner+ww/2; } else if(inner<pa+vb){ ww=Math.max(0.05,outer-(pa+vb)); pcc=outer-ww/2; } }   // 5cm Verge-Inset: Endkante unter dem Windbrett, kein Sägezahn
-        if(o.skip && o.skip(ax==='z'?pcc:alo, ax==='z'?alo:pcc)){ if(_fl2)_band(); continue; }                                  // Kehltal-Notch
+      const _p0=Math.floor((pa-ox-tw/2)/tw)*tw+ox+tw/2;   // VERBAND-GESETZ: Fugenraster WELTFEST + ox-Halbverband — ein Muster für Haupt UND Flügel (vorher pa-verankert → Fugen fluchteten am Flügel zu Streifen) if(inner>pb-0.02||outer<pa+0.02)continue;
+      const _zt=p=>{ const inner=p-tw*0.46, outer=p+tw*0.46;
+          let ww=tw*0.92, pcc=p; if(o.trim){ const vb=0.05; if(outer>pb-vb){ ww=Math.max(0.05,(pb-vb)-inner); pcc=inner+ww/2; } else if(inner<pa+vb){ ww=Math.max(0.05,outer-(pa+vb)); pcc=outer-ww/2; } }   // 5cm Verge-Inset: Endkante unter dem Windbrett, kein Sägezahn
+        return (o.skip && o.skip(ax==='z'?pcc:alo, ax==='z'?alo:pcc))?null:[pcc,ww]; };   // der Ziegel am Raster p — null im Kehltal-Notch
+      if(_hr){ let ps=_PSB, nP=0; for(let p=_p0; p<pb+tw; p+=tw){ if(nP===ps.length){ const q=new Float64Array(ps.length*2); q.set(ps); _PSB=ps=q; } ps[nP++]=p; }   // das Raster der Reihe in EINEM Puffer über jeden Bau (`_PSB`)   // MASS-HÜLLE: die Kanten der Ziegel steigen mit p (auch geschnitten) — die Reihe sucht ihre äußersten von beiden Enden her, auf 1 µm (siehe unten)
+        let kL=-1, lo=null; for(let k=0;k<nP;k++){ const t=_zt(ps[k]); if(!t)continue; const le=t[0]-t[1]/2; if(lo===null)lo=le; else if(le>lo+1e-6)break; _hr.push(t[0],t[1]); kL=k; }
+        let hi=null; for(let k=nP-1;k>kL;k--){ const t=_zt(ps[k]); if(!t)continue; const re=t[0]+t[1]/2; if(hi===null)hi=re; else if(re<hi-1e-6)break; _hr.push(t[0],t[1]); } }
+      else for(let p=_p0; p<pb+tw; p+=tw){ const t=_zt(p); if(!t){ if(_fl2)_band(); continue; } const pcc=t[0], ww=t[1];
         if(_fl2){ if(_rA==null)_rA=pcc-ww/2; _rB=pcc+ww/2; continue; }
-        if(_hr){ const _f=_hr.get(ww); if(!_f)_hr.set(ww,[pcc,pcc]); else _f[1]=pcc; continue; }   // MASS-HÜLLE: Ziegel gleichen Maßes einer Reihe sind EINE Box, längs verschoben — die Welt-Box ist monoton im Versatz, ihre Enden tragen die Hülle
         if(ax==='z')beam(g,pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]); }
-      if(_hr){ _hr.forEach((f,ww)=>{ for(const pcc of (f[0]===f[1]?[f[0]]:f)){ if(ax==='z')beam(g,pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]); else beam(g,alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]); } }); _hr.clear(); }
-      if(_fl2)_band(); } }
+      if(_hr&&_hr.length){ let lo=Infinity, hi=-Infinity; for(let j=0;j<_hr.length;j+=2){ lo=Math.min(lo,_hr[j]-_hr[j+1]/2); hi=Math.max(hi,_hr[j]+_hr[j+1]/2); }   // DIE ÄUSSERSTEN ZIEGEL DER REIHE (grossstadt-ferne): bis hier legte die Reihe je Maß beide Enden — die Innen-Ziegel und die geschnittenen am Ortgang, vier je Reihe; jetzt nur, was auf 1 µm an ihr Ende reicht (die Rundung der Welt-Matrix kann zwei so nahe Kanten tauschen, keine fernere)
+        for(let j=0;j<_hr.length;j+=2){ const pcc=_hr[j], ww=_hr[j+1]; if(pcc-ww/2>lo+1e-6&&pcc+ww/2<hi-1e-6)continue; _xb(0,pcc,ww,ax==='z'?[pcc,y+lift,alo,ww,tt,tl,'ziegel',[o.sign*th,0,0]]:[alo,y+lift,pcc,tl,tt,ww,'ziegel',[0,0,-o.sign*th]]); } _hr.length=0; }
+      if(_fl2)_band(); }
+    if(_xr)for(const X of _xr)X.forEach(M=>M.forEach(f=>{ beam(g,...f[0]); if(f[1])beam(g,...f[1]); })); }
   // ════ NORM · Wohnbau (SIA 500 / DIN 18065) — öffentliche Mindestwerte, GESETZT, nicht verhandelbar ════
   const NORM={flur:1.00, treppe:0.90, auftritt:0.26, steigung:0.19, steigungSpar:0.21, schritt:0.62, podest:0.90, kopf:2.00, kopfSpar:1.90, eingang:1.30};
   const hasAttic = (ridgeY - eaveY) > NORM.kopfSpar;          // GESETZ: nutzbarer Dachraum nur wenn First ≥1.9 m über Traufe — FRÜH gezogen, denn der Schacht hängt davon ab
@@ -590,10 +640,14 @@
   // ════ EINHEITLICHES PRIMITIV · jeder Eckpunkt durch deform — die Box biegt wie der Ziegel, kein Sonderfall ════
   // ════ DIE MASS-HÜLLE (`__nurMass`, nur massBau): der Mass-Bau zählt nur seine Box (Box3.setFromObject = Vereinigung der Geometrie-Boxen unter der Welt-Matrix) — ungebogen teilt jede Box gleichen Maßes EINE Geometrie (gleiche Float32-Ecken ⇒ dieselbe Box), ohne Tint; die Ziegelreihe legt je Maß nur ihre Enden (eindeckenFlaeche). Der Export bleibt byte-gleich (gate:settlement), der Mass-Bau fällt ~6× ════
   const _HG=(P.__nurMass&&DEF_bk===0&&DEF_cv===0)?new Map():null;
-  function _hgBox(lx,ly,lz){ return massBox(THREE,lx,ly,lz); }   // EINE Geometrie je Maß über jeden Mass-Bau (`massBox`)
+  let _GR=null;   // das Teilsystem, das gerade baut („MK“)
+  const _STUMM=(_HG&&!P.flaechig&&!P.__nahtBasis)?(P.__stumm!==undefined?P.__stumm:MASS_STUMM):null;   // die Basis eines Stapels nicht: die Naht liest ihre ganze Box (wie „_FL“); `__stumm` setzt NUR die Linse (gate:fachwerk-contract 16: voll = null, je Eintrag allein)
+  function _stumm(role){ const r=_STUMM[_GR]; if(!r)return null; if(r!=='*'){ const v=r[_roleByMat.get(mat(role))]; if(v!==1&&!(v===2&&P.__planAllein))return null; } const m=MASS_STUMM_M||(MASS_STUMM_M=new THREE.Mesh(massBox(THREE,1,1,1),null)); m.children.length=0; return m; }
+  function _teil(t){ const r=_STUMM&&_STUMM.teil; return !!(r&&r[t]===1); }   // ein benanntes Teil, das die Hülle nie über seinen Nachbarn hinaus liest (Tafel `teil`)
   const _BF=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,7,3],[0,4,7],[1,2,6],[1,6,5],[0,1,5],[0,5,4],[3,7,6],[3,6,2]];
   function beam(g,cx,cy,cz,lx,ly,lz,role,rot){ const rx=(rot&&rot[0])||0, ry=(rot&&rot[1])||0, rz=(rot&&rot[2])||0;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=_HG?massKiste(THREE,_hgBox(lx,ly,lz),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const m=_HG?massKisteBox(THREE,lx,ly,lz,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz),mat(role)); m.position.set(cx,cy,cz); if(rx||ry||rz)drehQ(m,rx,ry,rz); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,cx,cy,cz); }
     const hx=lx/2,hy=ly/2,hz=lz/2, useX=lx>=lz, Ln=useX?lx:lz, N=defSeg(Ln, Ln*defYZ(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)), 0.9, 0.4, 32, cy+Math.abs(rotE(1,0,0,rx,ry,rz)[1])*hx+Math.abs(rotE(0,1,0,rx,ry,rz)[1])*hy+Math.abs(rotE(0,0,1,rx,ry,rz)[1])*hz, Ln*Math.abs(rotE(useX?1:0,0,useX?0:1,rx,ry,rz)[0])), P=[];
     const wc=(x,y,z)=>{ const r=rotE(x,y,z,rx,ry,rz); return deform(cx+r[0],cy+r[1],cz+r[2]); };
     for(let i=0;i<N;i++){ let c; if(useX){ const a=-hx+i*lx/N, q=-hx+(i+1)*lx/N; c=[wc(a,-hy,-hz),wc(q,-hy,-hz),wc(q,hy,-hz),wc(a,hy,-hz),wc(a,-hy,hz),wc(q,-hy,hz),wc(q,hy,hz),wc(a,hy,hz)]; } else { const a=-hz+i*lz/N, q=-hz+(i+1)*lz/N; c=[wc(-hx,-hy,a),wc(hx,-hy,a),wc(hx,hy,a),wc(-hx,hy,a),wc(-hx,-hy,q),wc(hx,-hy,q),wc(hx,hy,q),wc(-hx,hy,q)]; }
@@ -602,7 +656,8 @@
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,cx,cy,cz); }
   const Vc=(x,y,z)=>new THREE.Vector3(x,y,z);
   function strut(g,x0,y0,z0,x1,y1,z1,th,role){ const dx=x1-x0,dy=y1-y0,dz=z1-z0, len=Math.hypot(dx,dy,dz); if(len<1e-4)return;
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKiste(THREE,_hgBox(th,len,th),mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }   // die Strebe fragt die Tafel wie beam (bis Kopf 3 baute das stumme Dachwerk seine Sparren: 24,5 Kisten je Mass-Bau)
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const a=Vc(x0,y0,z0),b=Vc(x1,y1,z1); const m=_HG?massKisteBox(THREE,th,len,th,mat(role)):new THREE.Mesh(new THREE.BoxGeometry(th,len,th),mat(role)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Vc(0,1,0),b.clone().sub(a).normalize()); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return _HG?m:tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
     const N=defSeg(len, Math.hypot(dy,dz), 0, 0.4, 32, Math.max(y0,y1)+th, Math.abs(dx)), h=th/2, P=[], ux=dx/len,uy=dy/len,uz=dz/len;
     let px=-uy,py=ux,pz=0, pl=Math.hypot(px,py,pz); if(pl<0.01){px=1;py=0;pz=0;pl=1;} px/=pl;py/=pl;pz/=pl;
     const qx=uy*pz-uz*py, qy=uz*px-ux*pz, qz=ux*py-uy*px;
@@ -612,7 +667,9 @@
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; g.add(m); return tintWood(m,role,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
   function tri(g,a,b,c,role){
-    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
+    if((DEF_bk===0 && DEF_cv===0)||(g&&g.noDeform)){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute([a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]],3)); if(_HG){ const m=massKiste(THREE,geo,mat(role)); g.add(m); return m; }   // die Mass-Hülle liest nur die Box der Ecken: keine Normale, kein Ton, die Kiste aus dem Vorrat (wie `beam`)
+      geo.computeVertexNormals(); const m=new THREE.Mesh(geo,mat(role)); m.castShadow=m.receiveShadow=true; g.add(m); return tintWood(m,role,(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3); }
     const e1=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]), e2=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]), e3=Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2]), em=Math.max(e1,e2,e3);
     const n=defSeg(em, Math.max(Math.hypot(b[1]-a[1],b[2]-a[2]),Math.hypot(c[1]-a[1],c[2]-a[2]),Math.hypot(c[1]-b[1],c[2]-b[2])), 0.9, 0.45, 16, Math.max(a[1],b[1],c[1]), Math.max(Math.abs(b[0]-a[0]),Math.abs(c[0]-a[0]),Math.abs(c[0]-b[0]))), P=[];   // FLÄCHE unterteilt → jeder Punkt durch deform, folgt dem Bogen wie der Frame
     const pt=(i,j)=>{ const u=i/n, v=j/n; return deform(a[0]+(b[0]-a[0])*u+(c[0]-a[0])*v, a[1]+(b[1]-a[1])*u+(c[1]-a[1])*v, a[2]+(b[2]-a[2])*u+(c[2]-a[2])*v); };
@@ -643,7 +700,7 @@
   // strich durch ihn (haus_alemannisch, der Gang der Linse: in 9 von 1 089 Bildern näher als 0,25 m am gezeichneten Flügel, kleinster
   // Abstand 0,010 m — an main wie am Kopf; die Linse traf ihn nur, wo ihre Stichprobe je 6. Bild auf eines der neun fiel). Sein
   // Leib ist die Hülle des Flügels vom Scharnier `L.position` zum freien Ende (dx, dz) über seine Höhe h, die Flügel-Stärke dazu.
-  function strahlFluegel(L,dx,dz,h){ const p=L.position, s=0.04; addStrahl(Math.min(p.x,p.x+dx)-s,p.y-h/2,Math.min(p.z,p.z+dz)-s,Math.max(p.x,p.x+dx)+s,p.y+h/2,Math.max(p.z,p.z+dz)+s); }
+  function strahlFluegel(q,dx,dz,h){ const p={x:q[0],y:q[1],z:q[2]}, s=0.04; addStrahl(Math.min(p.x,p.x+dx)-s,p.y-h/2,Math.min(p.z,p.z+dz)-s,Math.max(p.x,p.x+dx)+s,p.y+h/2,Math.max(p.z,p.z+dz)+s); }
   // der Strebe-Leib (`strut`: der Quader th × Länge × th, seine Y-Achse auf der Strecke) in n Stücken je ihre Hülle — die schräge
   // Wange und der Handlauf je Tritt eine Box, nie eine Box über den ganzen Lauf (die Spur darunter bliebe nie frei)
   function strahlStrut(x0,y0,z0,x1,y1,z1,th,n){ const d=Vc(x1-x0,y1-y0,z1-z0), len=d.length(); if(len<1e-4)return; d.multiplyScalar(1/len);
@@ -1175,8 +1232,9 @@
       if(DECK.traufe) [1,-1].forEach(sz3=>beam(g,0,eaveY-ovZ*tanP+0.10-DECK.traufe/2,sz3*(eaveZ+ovZ-0.12), W+2*ovX+0.1,DECK.traufe,0.36,'ziegel'));   // DIE TRAUFKANTE DER DECKUNG (haus-dach, DECKUNG_GESETZ.traufe): das Reet endet als Packung von 32 cm, ohne Rinne (das Wasser tropft vom Halm) — auch die ferne Stufe trägt sie (der Rand)
       else [1,-1].forEach(sz3=>beam(g,0,eaveY-ovZ*tanP+0.02,sz3*(eaveZ+ovZ+0.09), W+2*ovX+0.2,0.11,0.13,'dunkel'));   // TRAUFRINNEN-GESETZ Hauptdach: beidseitig, dunkel — synergetisch zum Ziegel
     const roofSkip=(x,z)=> (notchCut(x,z)&&notchCut(x, z+Math.sign(z||1)*0.30)) || (DORMER && z<DORMER.zBack+0.05 && z>DORMER.zFront-0.02 && x>DORMER.gx-DORMER.gW/2-0.10 && x<DORMER.gx+DORMER.gW/2+0.10);   // RANDBAND 0.30: Hauptreihen überlappen in den Notch (kein nacktes Unterdach am Stoß) · CONSTRAINT: Skip nur INNERHALB der Gauben-Deckung (z[zFront,zBack], vom Gaubendach verdeckt) — nicht VOR der Front, sonst liegt Unterdach frei   // Ziegel über dem Gauben-Footprint ausgespart
-    if(!RAND){ eindeckenFlaeche(g,{rY:ridgeY,eaveDropY,eZ,zMid:0,sign:1,xRangeAt:xhAt,trim:true,lift:0.10,skip:roofSkip});
-    eindeckenFlaeche(g,{rY:ridgeY,eaveDropY,eZ,zMid:0,sign:-1,xRangeAt:xhAt,trim:true,lift:0.10,skip:roofSkip}); }
+    const _rSk=(NOTCH.length||DORMER)?roofSkip:null;   // ohne Kehle und Gaube spart die Fläche nichts aus (`roofSkip` ist dort überall falsch): die Lattung ist EIN Segment
+    if(!RAND){ eindeckenFlaeche(g,{rY:ridgeY,eaveDropY,eZ,zMid:0,sign:1,xRangeAt:xhAt,trim:true,lift:0.10,skip:_rSk});
+    eindeckenFlaeche(g,{rY:ridgeY,eaveDropY,eZ,zMid:0,sign:-1,xRangeAt:xhAt,trim:true,lift:0.10,skip:_rSk}); }
     const th=Math.atan((dY+ovZ*tanP)/eZ), cs=0.205, tw=0.26, tl=0.34, tt=0.03, lift=0.10;             // (für Walmgrat-Deckung unten weiterverwendet)
     if(P.hip>0.04&&!RAND){ const csH=cs*0.76; const layHip=sx=>{ const span=ridgeY-hipStartY; const nH=Math.max(2,Math.round(span/Math.sin(th)/csH)+2);
       for(let i=0;i<nH;i++){ const y=hipStartY+0.02+ i*csH*Math.sin(th); if(y>ridgeY+0.05)break;
@@ -1378,12 +1436,13 @@
         R.push([[[s*0.02,-b+sw,-0.0225],[s*0.02,-b+sw,0.0225],[s*0.02,b-sw,0.0225],[s*0.02,b-sw,-0.0225]],[s,0,0]], [[[-a+sw,s*0.02,-0.0225],[a-sw,s*0.02,-0.0225],[a-sw,s*0.02,0.0225],[-a+sw,s*0.02,0.0225]],[0,s,0]]);
         R.push([[[s*(a-sw),-b+sw,-c],[s*(a-sw),-b+sw,c],[s*(a-sw),b-sw,c],[s*(a-sw),b-sw,-c]],[-s,0,0]], [[[-a+sw,s*(b-sw),-c],[a-sw,s*(b-sw),-c],[a-sw,s*(b-sw),c],[-a+sw,s*(b-sw),c]],[0,-s,0]]); }
       flaechen(sg,role,R,!horiz,-a+sw/2,0,0); flaechen(sg,gl,[_fl(-a+sw,a-sw,-b+sw,b-sw,0.0125,1),_fl(-a+sw,a-sw,-b+sw,b-sw,-0.0125,-1)],!horiz,0,0,0); return sg; }   // DIE SCHEIBE STEHT MITTIG IN DER TIEFE DES KREUZES (licht-eine-skala): ±0,0125 in ±0,0225 — das Kreuz deckt sie von BEIDEN Seiten; bis hier lag sie um −0,012 (bis −0,0245), auf einer Seite 2 mm VOR dem Kreuz: das wache Glas zeichnete dort über die Sprosse (Dorf Nacht: eine flache Scheibe ohne Kreuz)
+    const _ri=_teil('riegel');   // DIE HÜLLE LIEST VOM FLÜGEL NUR x UND z (er ist Öffnung, `reich`): der untere Riegel hat dort die Ecken des oberen (nur y versetzt, und der Flügel dreht nur um y). Die Holme nicht: ihre Kante fällt nur reell auf die des Riegels, die Float-Rundung reicht darüber (Linse 16: „teil/holm bewegt reich“, 438 Fälle)
     if(horiz){ beam(sg,-w/2+sw/2,0,0,sw,h,t,role); beam(sg,w/2-sw/2,0,0,sw,h,t,role);
-      beam(sg,0,h/2-sw/2,0,w,sw,t,role); beam(sg,0,-h/2+sw/2,0,w,sw,t,role);
-      beam(sg,0,0,0,0.04,h,0.045,role); beam(sg,0,0,0,w,0.04,0.045,role); beam(sg,0,0,0,w-2*sw,h-2*sw,0.025,gl);
+      beam(sg,0,h/2-sw/2,0,w,sw,t,role); if(!_ri)beam(sg,0,-h/2+sw/2,0,w,sw,t,role);
+      if(!_teil('sprosse')){ beam(sg,0,0,0,0.04,h,0.045,role); beam(sg,0,0,0,w,0.04,0.045,role); } beam(sg,0,0,0,w-2*sw,h-2*sw,0.025,gl);
     } else { beam(sg,0,0,-w/2+sw/2,t,h,sw,role); beam(sg,0,0,w/2-sw/2,t,h,sw,role);
-      beam(sg,0,h/2-sw/2,0,t,sw,w,role); beam(sg,0,-h/2+sw/2,0,t,sw,w,role);
-      beam(sg,0,0,0,0.045,h,0.04,role); beam(sg,0,0,0,0.045,0.04,w,role); beam(sg,0,0,0,0.025,h-2*sw,w-2*sw,gl); }
+      beam(sg,0,h/2-sw/2,0,t,sw,w,role); if(!_ri)beam(sg,0,-h/2+sw/2,0,t,sw,w,role);
+      if(!_teil('sprosse')){ beam(sg,0,0,0,0.045,h,0.04,role); beam(sg,0,0,0,0.045,0.04,w,role); } beam(sg,0,0,0,0.025,h-2*sw,w-2*sw,gl); }
     return sg; }
   // ════ DAS BOGEN-GESETZ (K66): Keilsteine im VERBAND — jede Stoßfuge radial zur Mitte ihrer Kurve, jeder Stein ein Keil zwischen zwei Fugen
   //    (gleiche Bogenlänge, N ungerade: der Schlussstein im Scheitel, 2 cm vorstehend), die Kämpfersteine mit ihrem Lager auf dem Kämpfer
@@ -1402,18 +1461,25 @@
     if(kurve==='stich'){ const rho=(R*R+f*f)/(2*f), be=Math.asin(Math.min(1,R/rho)), a=Math.PI/2+be-2*be*s; return [rho*Math.cos(a), f-rho+rho*Math.sin(a), Math.cos(a), Math.sin(a)]; }
     const a=Math.PI*s; return [-R*Math.cos(a), R*Math.sin(a), -Math.cos(a), Math.sin(a)]; }
   function prisma(g,polys,eb,role,merk){   // ebene Polygone (konvex oder sternförmig von der ersten Ecke, gegen den Uhrzeiger in u-v) um die Tiefe w0…w1 — EIN Mesh, jeder Punkt durch deform
+    if(_STUMM){ const sm=_stumm(role); if(sm)return sm; }
     const W=(u,v,w)=>deform(eb.horiz?eb.cx+u:eb.cx+w, v, eb.horiz?eb.cz+w:eb.cz+u), P=[], sp=eb.horiz;   // x-y-Ebene: (u, v, w) rechtshändig; z-y-Ebene: gespiegelt — die Wicklung kehrt
+    if(_HG&&polys.every(q=>q.length>2)){ const bb=new THREE.Box3(), mn=bb.min, mx=bb.max, fr=Math.fround;   // die Mass-Hülle liest nur die Box der Ecken: jede Ecke liegt in einem Dreieck des Deckels, die Lage ist die der Float32-Geometrie (fround ist monoton)
+      for(const q of polys)for(const p of q)for(const w of [eb.w0,eb.w1]){ const v=W(p[0],p[1],w), x=fr(v[0]), y=fr(v[1]), z=fr(v[2]); if(x<mn.x)mn.x=x; if(y<mn.y)mn.y=y; if(z<mn.z)mn.z=z; if(x>mx.x)mx.x=x; if(y>mx.y)mx.y=y; if(z>mx.z)mx.z=z; }
+      const geo=new THREE.BufferGeometry(); geo.boundingBox=bb; const m=massKiste(THREE,geo,mat(role)); if(merk)Object.assign(m.userData,merk); g.add(m); return m; }
     const push=(a,b,c)=>{ if(sp)P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]); else P.push(a[0],a[1],a[2],c[0],c[1],c[2],b[0],b[1],b[2]); };
     let mu=0,mv=0,k=0;
     for(const q of polys){ const n=q.length, A=q.map(p=>W(p[0],p[1],eb.w0)), B=q.map(p=>W(p[0],p[1],eb.w1)); for(const p of q){ mu+=p[0]; mv+=p[1]; k++; }
       for(let i=1;i<n-1;i++){ push(A[0],A[i+1],A[i]); push(B[0],B[i],B[i+1]); }
       for(let i=0;i<n;i++){ if(q.ohne&&q.ohne.indexOf(i)>=0)continue; const j=(i+1)%n; push(A[i],A[j],B[j]); push(A[i],B[j],B[i]); } }   // `ohne` am Polygon: die Seiten (Kante i → i+1), die vergraben liegen und darum nicht entstehen (Flächen-Stufe)
-    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.computeVertexNormals();
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+    if(_HG){ const m=massKiste(THREE,geo,mat(role)); if(merk)Object.assign(m.userData,merk); g.add(m); return m; }   // die Mass-Hülle: die Box der Ecken (wie `tri`)
+    geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,mat(role)); m.castShadow=!NOSHADOW[role]; m.receiveShadow=true; if(merk)Object.assign(m.userData,merk); g.add(m);
     const c=W(mu/k,mv/k,(eb.w0+eb.w1)/2); return tintWood(m,role,c[0],c[1],c[2]); }
+  function bogenTraegt(yS,R,kurve,f,t,cap){ return R>0.05 && !(kurve==='stich' && !(f>0.02)) && !(yS+bogenSteig(kurve,R,f)+t*1.12>cap-0.02); }   // steht der Bogen (Maß, Stich, Deckel)? — die EINE Prüfung, auch für die Bogen-Zeile der Mass-Hülle (`_flBogen`)
   function bogenRahmen(g,cx,yS,cz,R,horiz,typ,role,o){   // BOGEN-GESETZ über jeder Öffnung (rund/spitz/hufeisen/stich) — dieselbe Kurve wie die Laube, ein Gesetz
     o=o||{}; const kurve=typ||'rund', f=kurve==='stich'?o.stich:0, t=(o.t!=null?o.t:0.19), steig=bogenSteig(kurve,R,f), cap=(o.cap!=null?o.cap:Infinity);
-    if(!(R>0.05) || (kurve==='stich' && !(f>0.02)) || yS+steig+t*1.12>cap-0.02) return null;   // der Deckel: kein Scheitel durch das Dach
+    if(!bogenTraegt(yS,R,kurve,f,t,cap)) return null;   // der Deckel: kein Scheitel durch das Dach
     const dp=(o.tiefe!=null?o.tiefe:0.42), vs=(o.versatz!=null?o.versatz:((horiz?cz:cx)<0?-0.14:0.14));
     const B={cx,cz,yS,R,t,horiz,kurve,stich:f,art:o.art||'oeffnung',cap,pfeiler:o.pfeiler||null,intrados:[]};   // DIE MARKE DES BOGENS (gate:fachwerk-contract BOGEN-VERBAND)
     const BG=BOGEN_GESETZ, h0=kurve==='hufeisen'?R*Math.tan(BG.hufeisenAlpha):0, rhoH=R/Math.cos(BG.hufeisenAlpha);
@@ -1425,9 +1491,11 @@
     const Lg=L[M], rM=Math.max(R,steig); let N=Math.max(5,Math.round(Lg*(1+t/(2*rM))/(0.34*GROSSFORMAT()))); if(N%2===0)N++;
     const eb=(d)=>({horiz,cx,cz,w0:vs-d/2,w1:vs+d/2}), ext=(q,tt)=>[q[0]+q[2]*tt, q[1]+q[3]*tt], vO=(q)=>[q[0],yS+q[1]];
     const Q=[]; for(let i=0;i<=N;i++){ const q=at(Lg*i/N); Q.push({p:[q[0],q[1]], n:q, r:ext(q,t)}); }
+    const _kl=_HG?[]:null;   // die Mass-Hülle: die Keile gleicher Tiefe als EIN Prisma (die Box der Vereinigung ist die Vereinigung der Boxen; die Marke liest nur der volle Bau)
     for(let i=0;i<N;i++){ const sch=(i===(N-1)/2), tt=sch?t*1.12:t, a=Q[i], b=Q[i+1];
       const keil=[vO(a.p),vO(b.p),vO(ext(b.n,tt)),vO(ext(a.n,tt))]; if(P.flaechig&&!sch) keil.ohne=(i<N-1?[1]:[]).concat(i>0?[3]:[]);   // FLÄCHEN-STUFE: der Keil ohne seine Stoßflächen zum Nachbarn (deckungsgleich vergraben) — Laibung, Rücken und beide Häupter bleiben, der Schlussstein (er steht vor) ganz, ebenso das Lager an beiden Enden (der Kämpferstein darunter ist 6 cm schmaler: 3 cm des Lagers sieht man von unten)
-      prisma(g,[keil],eb(sch?dp+0.04:dp),role,{keil:{bogen:B,i}}); }
+      if(_kl&&!sch)_kl.push(keil); else prisma(g,[keil],eb(sch?dp+0.04:dp),role,{keil:{bogen:B,i}}); }
+    if(_kl&&_kl.length) prisma(g,_kl,eb(dp),role,{keil:{bogen:B,i:-1}});
     const zw=[];   // die Kämpfer-Stücke und die Mauer über dem Bogen (Zwickel)
     const fernStufe=!!(P.nur&&P.nur.kaempfer===false);   // die Stufe 2 (DESTNUR) trägt den Bogen als Keile ohne Kämpfer und Widerlager (K66: marokkanisch L2 7224 → 7280 > 7250)
     if(kurve==='hufeisen'&&!fernStufe) for(const sg of [-1,1]){ const pl=[[sg*(rhoH+t),yS],[sg*R,yS]];   // der Kämpferstein unter der Mitte: sein Lager auf yS, oben die Fuge durch die Mitte
@@ -1444,22 +1512,39 @@
     if(zw.length) prisma(g,zw,eb(dp-0.06),role,{zwickel:{bogen:B}});
     return B; }
   function fensterWuerfel(cx,cy,cz,horiz){ return fensterSchlaeft(P.seed,horiz?'z':'x',horiz?cz:cx,horiz?cx:cz,cy); }   // der EINE Würfel des Glases aus der Lage, an der der Bau das Fenster setzt
-  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY){ const schlaf=fensterWuerfel(cx,cy,cz,horiz); lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0))));   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
-    if(horiz){ beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap}); beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
-      beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr);              // Pfosten
-      const L=grp(); const inner=windowSash(w,h,true,fr,gl); inner.position.x=w/2; L.add(inner);
-      L.position.set(...deform(cx-w/2,cy,cz)); L.rotation.y=(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0); L.userData={window:true,openA:L.rotation.y}; g.add(L);
-      strahlFluegel(L,w*Math.cos(L.rotation.y),-w*Math.sin(L.rotation.y),h);
-    } else { beam(g,cx,cy+h/2+0.05,cz,0.18,0.1,w+0.2,fr); if(P.bogenTyp&&P.bogenTyp!=='none')bogenRahmen(g,cx,cy+h/2+0.12,cz,w*0.58,false,P.bogenTyp,fr,{art:'fenster',cap:_cap}); beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr);
-      beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr);
-      const L=grp(); const inner=windowSash(w,h,false,fr,gl); inner.position.z=w/2; L.add(inner);
-      L.position.set(...deform(cx,cy,cz-w/2)); L.rotation.y=(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+(DEF_bk>0?cx*DEF_bk:0); L.userData={window:true,openA:L.rotation.y}; g.add(L);
-      strahlFluegel(L,w*Math.sin(L.rotation.y),w*Math.cos(L.rotation.y),h); } }
+  function fensterTeile(g,cx,cy,cz,w,h,horiz,capY,teil){ const R=teil!=='daten', D=teil!=='rahmen', schlaf=fensterWuerfel(cx,cy,cz,horiz); if(D)lichtAuf(cx,cy,cz,w,h,horiz?'z':'x',1,schlaf); const fr='holz', gl=schlaf?'glasdunkel':'glas', _cap=()=>(capY!=null?capY:Math.min(roofUnderY(cx,cz),roofUnderY(cx+(horiz?0.22:0),cz+(horiz?0.22:0)))), _bo=(teil==='daten'&&_FL)?_flBogen:bogenRahmen;   // BOGEN-DECKEL-GESETZ: lokale Dachgrenze schlägt Hauptdach; Doppel-Sample gegen Randfälle
+    if(horiz){ if(R&&!_teil('sturz'))beam(g,cx,cy+h/2+0.05,cz,w+0.2,0.1,0.18,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')_bo(g,cx,cy+h/2+0.12,cz,w*0.58,true,P.bogenTyp,fr,{art:'fenster',cap:_cap()}); if(R)beam(g,cx,cy-h/2-0.05,cz,w+0.22,0.1,0.24,fr);     // Sturz + Fensterbank
+      if(R&&!_teil('pfosten')){ beam(g,cx-w/2-0.05,cy,cz,0.1,h+0.1,0.18,fr); beam(g,cx+w/2+0.05,cy,cz,0.1,h+0.1,0.18,fr); }              // Pfosten
+      const p=deform(cx-w/2,cy,cz), ry=(cz<0?FLUEGEL_WINKEL:-FLUEGEL_WINKEL)+(DEF_bk>0?(cx-w/2)*DEF_bk:0);
+      if(R){ const L=grp(); const inner=windowSash(w,h,true,fr,gl); inner.position.x=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
+      if(D)strahlFluegel(p,w*Math.cos(ry),-w*Math.sin(ry),h);
+    } else { if(R&&!_teil('sturz'))beam(g,cx,cy+h/2+0.05,cz,0.18,0.1,w+0.2,fr); if(D&&P.bogenTyp&&P.bogenTyp!=='none')_bo(g,cx,cy+h/2+0.12,cz,w*0.58,false,P.bogenTyp,fr,{art:'fenster',cap:_cap()}); if(R)beam(g,cx,cy-h/2-0.05,cz,0.24,0.1,w+0.22,fr);
+      if(R&&!_teil('pfosten')){ beam(g,cx,cy,cz-w/2-0.05,0.18,h+0.1,0.1,fr); beam(g,cx,cy,cz+w/2+0.05,0.18,h+0.1,0.1,fr); }
+      const p=deform(cx,cy,cz-w/2), ry=(cx<0?-FLUEGEL_WINKEL:FLUEGEL_WINKEL)+(DEF_bk>0?cx*DEF_bk:0);
+      if(R){ const L=grp(); const inner=windowSash(w,h,false,fr,gl); inner.position.z=w/2; L.add(inner); L.position.set(...p); L.rotation.y=ry; L.userData={window:true,openA:L.rotation.y}; g.add(L); }
+      if(D)strahlFluegel(p,w*Math.sin(ry),w*Math.cos(ry),h); } }
   // DIE ÖFFNUNG IST KEIN KÖRPER (los-huelle): was eine Öffnung baut — Flügel, Rahmen, Bank, Bogen, Gitter, Türblatt und -stock —, trägt
   // die Marke `oeffnung`; die Hülle des Mass-Baus (`massBau`, die EINE Box, die das Los liest) überspringt sie. Bis hier maß die Box den
   // 0,62 rad offenen Flügel mit: ein zugestellter Flügel versetzte die Stadt 7/4750 um Median 90,9 m (p3/n1911/los/vergleich.log).
   function oeffnung(g,f){ const n=g.children.length, r=f(); for(let i=n;i<g.children.length;i++) g.children[i].userData.oeffnung=true; return r; }
-  function fensterAt(g,cx,cy,cz,w,h,horiz,capY){ return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY)); }
+  // DIE FENSTER-ZEILE DER MASS-HÜLLE (grossstadt-ferne): vom Rahmen einer Öffnung liest die Hülle des Mass-Baus nur die Reichweite in der Ebene
+  // (`koerperHuelle`: `reich` aus x und z ihrer Box, `ext` nie) — Fenster gleichen Maßes in derselben Wand-Ebene derselben Gruppe sind EIN Rahmen,
+  // längs der Wand verschoben, und die Welt-Box ist monoton im Versatz (wie die Ziegel einer Reihe, `eindeckenFlaeche`): Rahmen und Flügel
+  // tragen nur die beiden Enden der Zeile (`_flBau`, nach den Teilsystemen der Einheit); Licht, Strahl und Bogen trägt jedes Fenster.
+  // Gemessen an vier Kacheln von „dorf 7 10000“ (71 Fenster je Stadthaus): 1 819 → 1 079 Kisten je Mass-Bau, ext · reich · masse · fenster · raum byte-gleich
+  // über 4 960 Mass-Bauten (32 Haus-Rezepte × 31 Gestalten × 5 Samen) und den vollen Export der vier Kacheln.
+  const _FL=(_HG&&!P.flaechig&&!P.__nahtBasis)?new Map():null;   // die Basis eines Stapels nicht: die Naht liest ihre ganze Box (`stapelBau`, off = max.y), und die Höhe der Geschosse trägt im Mass-Bau das Fenster
+  function _zeile(Q,g,horiz,e,w,c,a){ let Z=Q.get(g); if(!Z)Q.set(g,Z={x:new Map(),z:new Map(),L:[]}); const M=horiz?Z.z:Z.x; let E=M.get(e); if(!E)M.set(e,E=new Map());   // Ebene → Maß → Zeile (Zahl-Schlüssel; L hält die Folge der ersten)
+    const f=E.get(w); if(!f){ const n={lo:c,hi:c,A:a,B:a}; E.set(w,n); Z.L.push(n); } else { if(c<f.lo){ f.lo=c; f.A=a; } if(c>f.hi){ f.hi=c; f.B=a; } } }
+  function fensterAt(g,cx,cy,cz,w,h,horiz,capY){ if(_FL)_zeile(_FL,g,horiz,horiz?cz:cx,w,horiz?cx:cz,[cx,cy,cz,w,h,horiz,capY]);
+    return oeffnung(g,()=>fensterTeile(g,cx,cy,cz,w,h,horiz,capY,_FL?'daten':undefined)); }
+  // DIE BOGEN-ZEILE DER MASS-HÜLLE (grossstadt-ferne 3): der Bogen über dem Fenster ist Öffnung wie sein Rahmen — die Hülle liest x und z. Bögen
+  // gleichen Maßes in derselben Wand-Ebene sind EIN Bogen, längs der Wand verschoben; die Zeile legt nur die äußersten, die unter ihrem Deckel
+  // stehen (`bogenTraegt`). Die Marke des Bogens liest nur der volle Bau (BOGEN-VERBAND).
+  const _FB=_FL?new Map():null;
+  function _flBogen(g,cx,yS,cz,R,horiz,typ,role,o){ if(bogenTraegt(yS,R,typ||'rund',0,0.19,o.cap)) _zeile(_FB,g,horiz,horiz?cz:cx,R,horiz?cx:cz,[cx,yS,cz,R,horiz,typ,role,o]); return null; }
+  function _flBau(){ if(!_FL)return; _FL.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>fensterTeile(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],'rahmen')); })); _FL.clear();
+    _FB.forEach((Z,g)=>Z.L.forEach(f=>{ for(const a of (f.A===f.B?[f.A]:[f.A,f.B])) oeffnung(g,()=>bogenRahmen(g,a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7])); })); _FB.clear(); }
   function fenster(){const g=grp(); if(ROUND)return g; WALLS.forEach(w=>{ if(!w.win||INNEN(w))return; const wd=winW(w),c=(w.lo+w.hi)/2; fensterAt(g,w.horiz?c:w.fixed,w.win.cy,w.horiz?w.fixed:c,wd,w.win.ch,w.horiz); });
     if(P.stil==='stein' && P.pitchDeg>=45) oeffnung(g,()=>{ WALLS.forEach(w=>{ if(!w.win||!w.horiz||w.fixed>0)return; if(w.win.cy < levels[0].top+0.3)return;   // ════ FRANZÖSISCHER BALKON (Juliette): schmiedeeiserne Brüstung vor OG-Vorderfenstern (Putz/Stein FR/IT) ════
       const c=(w.lo+w.hi)/2, wd=winW(w), zf=w.fixed, y0=w.win.cy-w.win.ch/2-0.05, rH=1.0, zr=zf-0.20, rW=wd+0.5;
@@ -1842,7 +1927,8 @@
         if(P.flaechig){ beam(g,x,y+lift,zc,tcl,0.03,z1e-z0e,'ziegel',[0,0,-sx*th]); continue; }   // FLÄCHEN-STUFE: das Pultdach trägt je Reihe EIN Ziegel-Band wie das Hauptdach, keine Lattung (vorher trug die L1 des Anbaus seine L0: pueblo annexN=2 L1/L0 0,544)
         if(i%2===0)beam(g,x,y+lift-0.04,zc,0.05,0.03,z1e-z0e,'lattung');
         const off=(i%2)*tcw*0.5, nz=Math.ceil((z1e-z0e)/tcw)+1;
-        for(let j=0;j<nz;j++){ const z=z0e+off+j*tcw+tcw/2; if(z>z1e+0.02)continue; beam(g,x,y+lift,z,tcl,0.03,tcw*0.92,'ziegel',[0,0,-sx*th]); } } }
+        let jE=-1; for(let j=0;j<nz;j++){ const z=z0e+off+j*tcw+tcw/2; if(z>z1e+0.02)continue; if(_HG&&j>0){ jE=j; continue; } beam(g,x,y+lift,z,tcl,0.03,tcw*0.92,'ziegel',[0,0,-sx*th]); }   // MASS-HÜLLE: die Ziegel der Reihe sind EINE Box längs z verschoben (die Drehung um z mischt z nicht) — der erste und der letzte tragen ihre Welt-Box
+        if(jE>0) beam(g,x,y+lift,z0e+off+jE*tcw+tcw/2,tcl,0.03,tcw*0.92,'ziegel',[0,0,-sx*th]); } }
     beam(g,xin+sx*0.06,yHigh+0.07,zc,0.18,0.12,gd+0.1,'ziegel');                    // Anschlussziegel an der Hauswand
     [z0-ovZ,z1+ovZ].forEach(zz=>strut(g,xoO,yOut+0.05,zz,xin,yHigh+0.05,zz,0.09,'holz'));
     }
@@ -1957,14 +2043,15 @@
     const sol=(al,out,y,la,lo,ly)=>{ const P=loc(al,out,y); if(isX)addSolid(P[0],y,P[2],la,ly,lo); else addSolid(P[0],y,P[2],lo,ly,la); };
     const _floors = levels.length>=3 ? levels.slice(1).map(L=>L.y) : [levels[1].y];                    // Hochhaus: Balkon je OG; sonst nur OG
     _floors.forEach((yF,_fi)=>{ const _isTop=(_fi===_floors.length-1);
-      for(let a=aB-bw;a<=aB+bw+0.01;a+=bw){ bm(a,bd/2,yF-0.12,0.12,bd+0.1,0.16,'holz'); const c0=loc(a,0.02,yF-0.5),c1=loc(a,bd-0.2,yF-0.12); strut(g,c0[0],yF-0.5,c0[2],c1[0],yF-0.12,c1[2],0.1,'holz'); }   // Stichbalken + Konsolen
+      for(let a=aB-bw;a<=aB+bw+0.01;a+=bw){ bm(a,bd/2,yF-0.12,0.12,bd+0.1,0.16,'holz'); if(!_teil('konsole')){ const c0=loc(a,0.02,yF-0.5),c1=loc(a,bd-0.2,yF-0.12); strut(g,c0[0],yF-0.5,c0[2],c1[0],yF-0.12,c1[2],0.1,'holz'); } }   // Stichbalken + Konsolen
       bm(aB,bd/2,yF-0.12,2*bw,bd+0.1,0.16,'holz');
       const nb=Math.max(2,Math.round((2*bw)/0.28));                                                    // Boden (begehbar)
       for(let i=0;i<nb;i++){const a=aB-bw+(i+0.5)*2*bw/nb; bm(a,bd/2,yF+0.0,2*bw/nb*0.92,bd,0.06,'boden');}
       sol(aB,bd/2,yF+0.0,2*bw,bd,0.12);
       const railA=(a0,a1,o0,o1)=>{ const h=1.0,la=Math.abs(a1-a0),lo=Math.abs(o1-o0),hor=la>=lo,am=(a0+a1)/2,om=(o0+o1)/2;   // Brüstung als Segment im Frame
-        bm(am,om,yF+h, hor?la:0.08, hor?0.08:lo, 0.08,'holz'); bm(am,om,yF+0.5, hor?la:0.06, hor?0.06:lo,0.04,'holz');
-        const n=Math.max(2,Math.round(Math.hypot(la,lo)/0.28)); for(let t=0;t<=n;t++){ const f=t/n; bm(a0+(a1-a0)*f,o0+(o1-o0)*f,yF+0.5, 0.05,0.05,1.0,'holz'); }
+        const _g=_teil('gelaender');   // MASS-HÜLLE: die Brüstung reicht in x/z nie über die Stichbalken (±0,06 längs, bd + 0,05 aus) und nie über den Sturz der Balkontür
+        if(!_g){ bm(am,om,yF+h, hor?la:0.08, hor?0.08:lo, 0.08,'holz'); bm(am,om,yF+0.5, hor?la:0.06, hor?0.06:lo,0.04,'holz'); }
+        const n=Math.max(2,Math.round(Math.hypot(la,lo)/0.28)); if(!_g)for(let t=0;t<=n;t++){ if(_HG&&t>0&&t<n)continue; const f=t/n; bm(a0+(a1-a0)*f,o0+(o1-o0)*f,yF+0.5, 0.05,0.05,1.0,'holz'); }   // MASS-HÜLLE: die Stäbe sind EINE Box, linear längs der Brüstung verschoben — der erste und der letzte tragen ihre Welt-Box
         sol(am,om,yF+0.5, hor?la:0.12, hor?0.12:lo,1.0); };
       railA(aB-bw,aB+bw, bd,bd); railA(aB-bw,aB-bw, 0,bd); railA(aB+bw,aB+bw, 0,bd);                    // Brüstung 3 Seiten
       if(_isTop && !modern){ const ry=yF+2.05; bm(aB,0.1,ry,2*bw+0.5,0.16,0.1,'holz');                 // Pultdächlein nur auf dem obersten Balkon
@@ -1974,7 +2061,7 @@
       const dw=0.85,dh=2.0,dcy=yF+dh/2, lw=dw/2-0.02,lh=dh-0.06;                                        // Balkontür (Doppelflügel) je Etage
       oeffnung(g,()=>{ bm(aB-dw/2-0.05,0,dcy,0.1,0.16,dh+0.1,'holz'); bm(aB+dw/2+0.05,0,dcy,0.1,0.16,dh+0.1,'holz'); bm(aB,0,yF+dh+0.06,dw+0.3,0.16,0.12,'holz'); });   // Stock + Sturz der Balkontür (Öffnung)
       const faceY = isX?0:(Math.PI/2);
-      [[-1,aB-dw/2+0.02],[1,aB+dw/2-0.02]].forEach(([sgn,ha])=>{ const LL=grp(); const inner=leafFrame(lw,lh,'holz'); inner.position.x=-sgn*lw/2; LL.add(inner);
+      if(!_teil('balkontuer'))[[-1,aB-dw/2+0.02],[1,aB+dw/2-0.02]].forEach(([sgn,ha])=>{ const LL=grp(); const inner=leafFrame(lw,lh,'holz'); inner.position.x=-sgn*lw/2; LL.add(inner);
         const hp=loc(ha,-0.04,dcy); LL.position.set(...deform(hp[0],dcy,hp[2])); LL.rotation.y=faceY+sgn*1.1+(DEF_bk>0?hp[0]*DEF_bk:0);
         const q0=loc(sgn<0?aB-dw/2:aB,0,yF), q1=loc(sgn<0?aB:aB+dw/2,0,yF+dh);
         const bx0=Math.min(q0[0],q1[0])-0.12,bx1=Math.max(q0[0],q1[0])+0.12,bz0=Math.min(q0[2],q1[2])-0.12,bz1=Math.max(q0[2],q1[2])+0.12;
@@ -2326,14 +2413,14 @@
   // DER FLÜGEL FÄNGT NICHT MEHR STILL (w28-bau-rezept): bis hier schluckte ein catch seinen Fehler (console.warn, das Haus ohne Flügel —
   // fail-soft); gezählt an main 0 Fänge über 32 Kulturen × 16 Samen und 324 Häuser der Pläne Messort + s7. Treibt das Raumprogramm die
   // Flügel, bricht ein Flügel jetzt beim Namen.
-  const MK=(k,f)=>(P.nur&&P.nur[k]===false)?grp():f();   // LAZY-KERN: Mass-Modus baut Verdichter gar nicht erst
+  const MK=(k,f)=>{ if(P.nur&&P.nur[k]===false) return grp(); const a=_GR; _GR=k; try{ return f(); } finally{ _GR=a; } };   // LAZY-KERN: Mass-Modus baut Verdichter gar nicht erst
   const _mkSubs=()=>({ fundament:MK('fundament',fundament), gelaende:MK('gelaende',gelaende), geruest:MK('geruest',geruest), riegel:MK('riegel',riegel), streben:MK('streben',streben), zimmermann:MK('zimmermann',zimmermann),
     gefache:MK('gefache',gefache), giebel:MK('giebel',giebel), dachwerk:MK('dachwerk',dachwerk), dachdeckung:MK('dachdeckung',dachdeckung),
     boeden:MK('boeden',boeden), innenwaende:MK('innenwaende',innenwaende), herd:MK('herd',herd), treppe:MK('treppe',treppe), tueren:MK('tueren',tueren), fenster:MK('fenster',fenster), moebel:MK('moebel',moebel),
     anbau:MK('anbau',anbau), fluegel:MK('fluegel',()=>{ try{ return fluegel(); }catch(e){ throw new Error('fachwerk: der Flügel bricht ('+P.grundriss+', W '+W+', D '+Dp+'): '+e.message); } }), balkon:MK('balkon',balkon), kuppel:MK('kuppel',kuppel), portikus:MK('portikus',portikus), hof:MK('hof',hof), dachAlt:MK('dachAlt',dachAlt), arkade:MK('arkade',arkade), turm:MK('turm',turm), zinnen:MK('zinnen',zinnen), veranda:MK('veranda',veranda), vorkragung:MK('vorkragung',vorkragung), pilotis:MK('pilotis',pilotis), terrasse:MK('terrasse',terrasse), rundbau:MK('rundbau',rundbau) });   // NUR-VOLLGATTER-GESETZ: JEDE Fabrik durch MK — 16 von 30 liefen am nur-Gate vorbei, DESTNUR/Aufsatz-Schlüssel waren drei Runden lang TOT (Eigendach- und Giebel-Fix griffen nie)
   const _s0=_s;                                                                                          // RNG-Schnappschuss vor Einheit A
-  const subsystems=_mkSubs();                                                                            // Einheit A
-  if(P.doppel){ _s=_s0; SHIFT=W; const B=_mkSubs(); SHIFT=0;                                             // Einheit B: identisch, Collision um +W (SHIFT), Geometrie um +W über Gruppen-Transform
+  const subsystems=_mkSubs(); _flBau();                                                                 // Einheit A
+  if(P.doppel){ _s=_s0; SHIFT=W; const B=_mkSubs(); _flBau(); SHIFT=0;                                             // Einheit B: identisch, Collision um +W (SHIFT), Geometrie um +W über Gruppen-Transform
     for(const k in B){ if(k==='gelaende')continue; if(subsystems[k]){ B[k].position.x=W; subsystems[k].add(B[k]); } }
     beam(subsystems.geruest, W/2, baseY+(eaveY-baseY)/2, 0, 0.34, eaveY-baseY, Dp-0.1, 'stein'); }       // BRANDWAND: massive geteilte Wand zwischen den Einheiten
   function bendPlan(){ if(!(P.bend>0) || typeof THREE==='undefined' || !THREE.Matrix4 || !THREE.Vector3) return;
@@ -3428,6 +3515,19 @@
     // prettier-ignore
     const TURMNUR={fern:true,gefache:false,riegel:false,streben:false,zimmermann:false,fenster:false,geruest:false,boeden:false,innenwaende:false,treppe:false,moebel:false}; // Turm-Fassade: Paneele x 11 Geschosse waren die Masse
     // prettier-ignore
+    // DIE STUMMEN TEILE DER MASS-HÜLLE (grossstadt-ferne): was der Mass-Bau baut, aber kein Feld der Hülle bewegt — je Teilsystem die
+    // Stoffe (Rolle des Materials), deren Teile nie über die Box ihres Körpers reichen (das Glas im Rahmen, die zweite Ziegel-Lage unter
+    // der ersten, das Dachwerk unter der Deckung, der Boden des Balkons zwischen Platte und Brüstung). Ihr Code läuft (Daten, Würfel,
+    // Solids), ihre Kiste fällt nicht in die Gruppe („_stumm“). Gemessen an „dorf 7 10000“ (acht Kacheln, 1 281 Mass-Bauten): je Gruppe ×
+    // Rolle allein weggelassen bewegte keine ext oder reich; zusammen byte-gleich über 4 960 Mass-Bauten und den Export der Kacheln.
+    // Was ext/reich trägt, bleibt: dachdeckung ziegel/lattung/stein, tueren stein, fenster putz (reich), giebel putz, anbau ziegel/putz …
+    // Die Türblätter bleiben im gewöhnlichen Mass-Bau (tueren dort nur das Glas des Oberlichts): gate:haus-fern T fängt die Flügel des
+    // Mass-Baus als Zeugen der L1, die ihre eigenen in die Rollen bakt — stumm fielen 30 Fälle „Türblätter L0 3 ≠ L1 0“. Im Plan der Kachel
+    // (`@plan`, `massBau(p, true)`) liest sie keiner: dort sind auch Blatt und Beschlag stumm (51 → ≈ 10 Kisten je Mass-Bau).
+    // Die Linse: gate:fachwerk-contract (16) DIE STUMMEN TEILE, gebaut wie der Plan (`massBau(p, true)`).
+    const MASS_STUMM=(function(){ const T={dachwerk:'*', balkon:'boden lattung ziegel2', dachdeckung:'ziegel2 putz', tueren:'glas putz@plan metall@plan', fluegel:'putz lattung boden ziegel2 dunkel glas glasdunkel metall', fenster:'glas glasdunkel', giebel:'glas glasdunkel', anbau:'lattung stein ziegel2 boden glas glasdunkel', hof:'glas ziegel glasdunkel boden weg', veranda:'boden ziegel lattung', turm:'glas glasdunkel', arkade:'weg', teil:'sturz pfosten sprosse gelaender konsole balkontuer riegel'};
+      const R={}; for(const k in T){ if(T[k]==='*'){ R[k]='*'; continue; } R[k]={}; for(const r of T[k].split(' ')){ const [n,nur]=r.split('@'); R[k][n]=nur==='plan'?2:1; } } return R; })();   // 1 stumm in jedem Mass-Bau · 2 (`@plan`) nur im Plan der Kachel (`massBau(p, true)`, `__planAllein`)
+    let MASS_STUMM_M=null;   // die EINE Kiste, die ein stummes Teil zurückgibt (nie in einer Gruppe; der Rufer darf an ihr schreiben)
     const MASSNUR={geruest:false,riegel:false,streben:false,zimmermann:false,gefache:false,boeden:false,innenwaende:false,treppe:false,moebel:false}; // MASS-BUILD: 9 Verdichter aus, 4 Maß-Träger (dachdeckung/tueren/fenster/herd) eager — Δext=0 über 96 Kombos bewiesen                                                              // Destillat: Kleinst-Prims (Einzelziegel, Latten) fallen
     // prettier-ignore
     const _MM={};
@@ -4109,7 +4209,7 @@
   if(extraNur) hp=Object.assign({},hp,{nur:Object.assign({},hp.nur||{},extraNur)});                                                               // TURM-STAPEL-GESETZ: Türme sind gestapelte ECHTE builds
   const st=Math.max(1,hp.storeys||1);
   if(st<=11){ const H=HAUS(THREE,mat,hp), g0=H.build(flags); if(backe) backe(g0); return {g:g0, H, off:0, topH:null}; }
-  const pB=Object.assign({},hp,{storeys:11, dachTyp:'flach'});                                // STAPEL-NAHT-GESETZ: die Basis wird FLACH gedeckelt — ihr Dach ragte in den Aufsatz („kein sauberes Dach"); die KRONE (hp.dachTyp) trägt der Aufsatz oben
+  const pB=Object.assign({},hp,{storeys:11, dachTyp:'flach', __nahtBasis:true});                                // STAPEL-NAHT-GESETZ: die Basis wird FLACH gedeckelt — ihr Dach ragte in den Aufsatz („kein sauberes Dach"); die KRONE (hp.dachTyp) trägt der Aufsatz oben
   const pT=Object.assign({},hp,{storeys:st-11, turm:0, portikus:0, arkade:0,
     nur:Object.assign({},hp.nur||{}, {tueren:false, veranda:false, anbau:false, terrasse:false, pilotis:false, hof:false})});   // der Aufsatz ist KEIN Erdgeschoss: Türen/Veranden/Anbauten schwebten auf Nahthöhe („fliegende Eingänge")
   const base=HAUS(THREE,mat,pB), gB=base.build(flags);
@@ -8485,9 +8585,9 @@
     //    Z.„MASS-BUILD liefert ext/dims — identisch zu buildDorf": stapelBau
     //    (MASSNUR, LOD1F) einmal bauen, Hülle vermessen, sofort entsorgen.
     //    B trägt die Sonden-Identität (q am Ursprung, hofGap 2.5). ──
-    function massBau(p) {
+    function massBau(p, planAllein) {
         var kisten = massKistenStand();
-        var mass = stapelBau(Object.assign({}, p, { nur: MASSNUR, __nurMass: true }), LOD1F);
+        var mass = stapelBau(Object.assign({}, p, { nur: MASSNUR, __nurMass: true, __planAllein: planAllein === true }), LOD1F);
         var bx = koerperHuelle(mass.g);
         var B = {
             p: p,
@@ -8519,7 +8619,7 @@
         mass.g.traverse(function (o) {
             if (o.geometry) o.geometry.dispose();
         });
-        massKistenZurueck(kisten); // die Gruppe ist gelesen: ihre Kisten dienen dem nächsten Bau
+        massKistenZurueck(kisten, planAllein === true); // die Gruppe ist gelesen: ihre Kisten dienen dem nächsten Bau (im Plan auch die Flügel)
         return B;
     }
 
@@ -13002,6 +13102,262 @@
         });
         return aus;
     }
+    // DER ZWICKEL GEHÖRT ZUM PLATZ (markt-planum 3, Leser `ortPlan`): zwischen zwei Gassen, die am Platz liegen (ihr Weg berührt
+    // ihn samt Saum, `imPlatz`), ist jeder Punkt bis STADT_DICHTE.platzFassM vor dem Platz Boden des Platzes — EINE Fläche von
+    // Gassen-Achse zu Gassen-Achse: der Punkt liegt zwischen seinen nächsten Punkten auf zwei Gassen (der Winkel an ihm stumpf,
+    // die Quere frei von Grundriss samt Saum, dritter Gasse und dem Platz selbst) und trägt die Höhe der Gassen am Platz,
+    // gewichtet nach der Nähe ihrer Strecken — an der Mündung die Höhe des Platzes, dahinter steigt und fällt sie mit ihnen (Pflaster
+    // liegt als EIN Planum: ZTV Pflaster-StB 06, Mindestgefälle 2,5 %, Unebenheit ≤ 1 cm je 4 m — Hohlfeld 2011). Gelegt als Kacheln
+    // längs des Gefälles: je Block von `block` × `block` Zellen (`schrittM`) EINE, wo das Gesetz dort eine Ebene ist (Rest ≤ `ebeneM`),
+    // sonst vier halbe bis zur Zelle; die Zellen neben dem Zwickel tragen mit (seine Grenze liegt zwischen ihnen). Alle Kacheln tragen
+    // die Weg-Zahl `weg`: unter ihnen trägt die nächste Mitte (gelaende-core `erdbauY`), Weg, Grundriss und Platz liegen danach.
+    // Bis hier lag dort der rohe Hang: am main a14fef7d standen 1 003 von 1 105 Zellen der Städte stadt-voll, stadt und dorf 11 200
+    // mehr als 0,1 m neben dem Gesetz (bis 3,53 m), in stadt-voll der Erdbuckel vor dem Markt zwischen den Gassen 3 und 54 bis 2,61 m,
+    // die Laternen steckten in ihm. Der Richter ist gate:settlement ZW.
+    // wege: [{pts, ys, hw}] (Plan-Rahmen, ys absolut) · P: { pz, saum, imPlatz, slots, saumM } oder null.
+    // Rückgabe: [[x0, z0, y0, x1, z1, y1, w]] im Plan-Rahmen.
+    var ZWICKEL = Object.freeze({ schrittM: 0.75, block: 4, ebeneM: 0.03, weg: 1000000 }); // weg: über jeder Weg-Zahl des Plans (2 · Weg + Rang)
+    function zwickelQuere(wege, P) {
+        var pz = P.pz;
+        var tief = STADT_DICHTE.platzFassM;
+        var weit = Math.max(pz.ex, pz.ez) + 2 * tief;
+        var abstand = function (q, x, z) {
+            var c = Math.cos(q.phi || 0);
+            var s = Math.sin(q.phi || 0);
+            var dx = x - q.cx;
+            var dz = z - q.cz;
+            return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - q.ex), Math.max(0, Math.abs(dx * s + dz * c) - q.ez));
+        };
+        var LOT = { x: 0, z: 0, t: 0 }; // der Fußpunkt auf der Strecke a→b (ein Gefäß: die Frage läuft je Zelle und Strecke)
+        var lot = function (a, b, x, z) {
+            var dx = b.x - a.x;
+            var dz = b.z - a.z;
+            var l = dx * dx + dz * dz;
+            var t = l > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l)) : 0;
+            LOT.x = a.x + dx * t;
+            LOT.z = a.z + dz * t;
+            LOT.t = t;
+            return LOT;
+        };
+        var nah = [];
+        var amPlatz = [];
+        wege.forEach(function (w, wi) {
+            if (!w.pts.some(function (q) { return Math.hypot(q.x - pz.cx, q.z - pz.cz) < weit; })) return; // prettier-ignore
+            nah.push(wi);
+            var hoch = w.ys.every(function (y) {
+                return isFinite(y);
+            });
+            if (hoch && w.pts.some(function (q) { return P.imPlatz(q.x, q.z, w.hw); })) amPlatz.push(wi); // prettier-ignore
+        });
+        // der nächste Punkt jeder Gasse am Platz (je Gasse ein Gefäß {d, x, z, wi})
+        var NA = [];
+        amPlatz.forEach(function (wi) {
+            NA.push({ d: 0, x: 0, z: 0, wi: wi });
+        });
+        var obbs = P.slots
+            .map(function (sl) {
+                return sl && sl.obb;
+            })
+            .filter(function (o) {
+                return o && Math.hypot(o.cx - pz.cx, o.cz - pz.cz) < weit + o.ex + o.ez;
+            });
+        var naechst = function (r, x, z) {
+            var w = wege[r.wi];
+            var bd = Infinity;
+            for (var k = 1; k < w.pts.length; k++) {
+                var f = lot(w.pts[k - 1], w.pts[k], x, z);
+                var d2 = (x - f.x) * (x - f.x) + (z - f.z) * (z - f.z);
+                if (d2 < bd) {
+                    bd = d2;
+                    r.x = f.x;
+                    r.z = f.z;
+                }
+            }
+            r.d = Math.sqrt(bd);
+        };
+        var ganz = Math.hypot(pz.ex, pz.ez) + tief; // der Kasten jeder Quere: beide Enden liegen bis `tief` vor dem Platz
+        var strecken = []; // die Strecken der nahen Wege samt Kasten (x0, x1, z0, z1 um die halbe Breite) für die Quere
+        nah.forEach(function (wi) {
+            var w = wege[wi];
+            for (var k = 1; k < w.pts.length; k++) {
+                var p = w.pts[k - 1];
+                var q = w.pts[k];
+                var t = { wi: wi, a: p, b: q, hw: w.hw, x0: Math.min(p.x, q.x) - w.hw, x1: Math.max(p.x, q.x) + w.hw, z0: Math.min(p.z, q.z) - w.hw, z1: Math.max(p.z, q.z) + w.hw }; // prettier-ignore
+                if (t.x1 > pz.cx - ganz && t.x0 < pz.cx + ganz && t.z1 > pz.cz - ganz && t.z0 < pz.cz + ganz) strecken.push(t);
+            }
+        });
+        // je Fach von `fachM` die Strecken, deren Kasten es berührt — die Quere fragt nur die Fächer ihres Kastens
+        var fachM = 6;
+        var faecher = new Map();
+        var fach = function (v) {
+            return Math.floor((v - pz.cx + ganz) / fachM);
+        };
+        var fachZ = function (v) {
+            return Math.floor((v - pz.cz + ganz) / fachM);
+        };
+        strecken.forEach(function (t, ti) {
+            for (var fi = fach(t.x0); fi <= fach(t.x1); fi++)
+                for (var fj = fachZ(t.z0); fj <= fachZ(t.z1); fj++) {
+                    var fk = fi * 4096 + fj;
+                    var l = faecher.get(fk);
+                    if (l) l.push(ti);
+                    else faecher.set(fk, [ti]);
+                }
+        });
+        var marke = new Int32Array(strecken.length);
+        var runde = 0;
+        var imPlatz0 = function (x, z) {
+            if (abstand(pz, x, z) === 0) return true;
+            for (var si = 0; si < P.saum.length; si++) if (abstand(P.saum[si], x, z) === 0) return true;
+            return false;
+        };
+        var hoehe = function (x, z) {
+            var sw = 0;
+            var sy = 0;
+            for (var i = 0; i < amPlatz.length; i++) {
+                var w = wege[amPlatz[i]];
+                for (var k = 1; k < w.pts.length; k++) {
+                    var f = lot(w.pts[k - 1], w.pts[k], x, z);
+                    var g = 1 / Math.max(0.25, (x - f.x) * (x - f.x) + (z - f.z) * (z - f.z));
+                    sw += g;
+                    sy += g * (w.ys[k - 1] + (w.ys[k] - w.ys[k - 1]) * f.t);
+                }
+            }
+            return sy / sw;
+        };
+        // die Höhe am Punkt (x, z) oder null: die nächste Gasse am Platz, die nächste auf der anderen Seite, beide nah dem Platz
+        var quere = function (x, z) {
+            if (abstand(pz, x, z) > tief || imPlatz0(x, z)) return null; // auf Weg und Grundriss trägt deren Fläche (sie liegt danach)
+            // a: die nächste Gasse, b: die nächste jenseits des Punkts (bei gleichem Abstand die frühere Gasse)
+            var a = null;
+            var b = null;
+            var i;
+            for (i = 0; i < NA.length; i++) {
+                naechst(NA[i], x, z);
+                if (!a || NA[i].d < a.d) a = NA[i];
+            }
+            for (i = 0; i < NA.length; i++)
+                if (NA[i] !== a && (NA[i].x - x) * (a.x - x) + (NA[i].z - z) * (a.z - z) < 0 && (!b || NA[i].d < b.d)) b = NA[i];
+            if (!a || !b || Math.hypot(a.x - b.x, a.z - b.z) > tief || abstand(pz, a.x, a.z) > tief || abstand(pz, b.x, b.z) > tief) return null;
+            var L = Math.hypot(b.x - a.x, b.z - a.z);
+            var kx0 = Math.min(a.x, b.x);
+            var kx1 = Math.max(a.x, b.x);
+            var kz0 = Math.min(a.z, b.z);
+            var kz1 = Math.max(a.z, b.z);
+            var dritte = [];
+            runde++;
+            for (var fi = fach(kx0); fi <= fach(kx1); fi++)
+                for (var fj = fachZ(kz0); fj <= fachZ(kz1); fj++) {
+                    var l = faecher.get(fi * 4096 + fj);
+                    for (var li = 0; l && li < l.length; li++) {
+                        var t0 = strecken[l[li]];
+                        if (marke[l[li]] === runde || t0.wi === a.wi || t0.wi === b.wi) continue;
+                        marke[l[li]] = runde;
+                        if (t0.x1 > kx0 && t0.x0 < kx1 && t0.z1 > kz0 && t0.z0 < kz1) dritte.push(t0);
+                    }
+                }
+            var haeuser = obbs.filter(function (o) {
+                var r = o.ex + o.ez + P.saumM;
+                return o.cx + r > kx0 && o.cx - r < kx1 && o.cz + r > kz0 && o.cz - r < kz1;
+            });
+            for (var u = 0.25; u < L; u += 0.5) {
+                var px = a.x + ((b.x - a.x) * u) / L;
+                var pz2 = a.z + ((b.z - a.z) * u) / L;
+                if (abstand(pz, px, pz2) === 0) return null;
+                for (var hi = 0; hi < haeuser.length; hi++) if (distPunktOBB(px, pz2, haeuser[hi]) < P.saumM) return null;
+                for (var ti = 0; ti < dritte.length; ti++) {
+                    var t = dritte[ti];
+                    var f = lot(t.a, t.b, px, pz2);
+                    if (Math.hypot(px - f.x, pz2 - f.z) < t.hw) return null;
+                }
+            }
+            // die Höhe: das Mittel der Strecken der Gassen am Platz an ihren nächsten Punkten, gewichtet mit 1 / Abstand² — stetig
+            // über jeden Wechsel der nächsten Gasse oder Strecke (eine Wahl je Punkt legte dort Stufen bis 0,3 m), nie über der
+            // höchsten oder unter der tiefsten
+            return hoehe(x, z);
+        };
+        quere.hoehe = hoehe;
+        return quere;
+    }
+    function zwickelPlanum(wege, P) {
+        var aus = [];
+        if (!P || !P.pz) return aus;
+        var quere = zwickelQuere(wege, P);
+        var pz = P.pz;
+        var R = Math.max(pz.ex, pz.ez) + STADT_DICHTE.platzFassM;
+        var g = ZWICKEL.schrittM;
+        var n = Math.floor((2 * R) / g) + 1;
+        var x0 = pz.cx - R;
+        var z0 = pz.cz - R;
+        var Y = new Float64Array(n * n);
+        for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
+            var y = quere(x0 + i * g, z0 + j * g);
+            Y[i * n + j] = y === null ? NaN : y;
+        } // prettier-ignore
+        // der Rand: jede Zelle neben dem Zwickel trägt das Gesetz mit (die Grenze des Zwickels liegt zwischen den Zellen, und
+        // was hinter ihr liegt — Weg, Grundriss, Platz — trägt danach seine eigene Fläche)
+        var innen = Y.slice();
+        for (var i2 = 0; i2 < n; i2++)
+            for (var j2 = 0; j2 < n; j2++) {
+                if (innen[i2 * n + j2] === innen[i2 * n + j2]) continue;
+                var nachbar = false;
+                for (var di = -1; di <= 1 && !nachbar; di++)
+                    for (var dj = -1; dj <= 1 && !nachbar; dj++) {
+                        var k = (i2 + di) * n + j2 + dj;
+                        if (i2 + di >= 0 && i2 + di < n && j2 + dj >= 0 && j2 + dj < n && innen[k] === innen[k]) nachbar = true;
+                    }
+                if (nachbar) Y[i2 * n + j2] = quere.hoehe(x0 + i2 * g, z0 + j2 * g);
+            }
+        // die Kachel: eine Trasse längs des Gefälles durch die Mitte, so lang und breit wie der Block in dieser Richtung — die
+        // Kacheln tragen EINE Weg-Zahl, unter ihnen trägt die nächste Mitte (gelaende-core erdbauY), nie die spätere
+        var kachel = function (cx, cz, y, gx, gz, s) {
+            var gl = Math.hypot(gx, gz);
+            var ux = gl > 1e-9 ? gx / gl : 1;
+            var uz = gl > 1e-9 ? gz / gl : 0;
+            var h = (s * (Math.abs(ux) + Math.abs(uz))) / 2;
+            aus.push([cx - ux * h, cz - uz * h, y - gl * h, cx + ux * h, cz + uz * h, y + gl * h, 2 * h]);
+        };
+        // der Block von m × m Zellen ab (i, j): liegt er ganz im Zwickel und trägt das Gesetz dort als Ebene (Rest ≤ ebeneM), EINE
+        // Kachel; sonst vier halbe — bis zur Zelle, deren Gefälle das Gesetz ± 0,5 m trägt
+        var block = function (i, j, m) {
+            if (m === 1) {
+                if (i >= n || j >= n || Y[i * n + j] !== Y[i * n + j]) return;
+                var cx = x0 + i * g;
+                var cz = z0 + j * g;
+                return kachel(cx, cz, Y[i * n + j], quere.hoehe(cx + 0.5, cz) - quere.hoehe(cx - 0.5, cz), quere.hoehe(cx, cz + 0.5) - quere.hoehe(cx, cz - 0.5), g);
+            }
+            var voll = i + m <= n && j + m <= n;
+            var sy = 0;
+            var sxy = 0;
+            var szy = 0;
+            var sxx = 0;
+            var c = (m - 1) / 2;
+            for (var a = 0; voll && a < m; a++)
+                for (var b = 0; voll && b < m; b++) {
+                    var v = Y[(i + a) * n + j + b];
+                    if (v !== v) voll = false;
+                    sy += v;
+                    sxy += (a - c) * v;
+                    szy += (b - c) * v;
+                    sxx += (a - c) * (a - c);
+                }
+            if (voll) {
+                var ym = sy / (m * m);
+                var ga = sxy / (sxx * m); // je Zelle in i (sxx ist die Summe über eine Spalte)
+                var gb = szy / (sxx * m);
+                var rest = 0;
+                for (var a2 = 0; a2 < m; a2++) for (var b2 = 0; b2 < m; b2++) rest = Math.max(rest, Math.abs(Y[(i + a2) * n + j + b2] - (ym + ga * (a2 - c) + gb * (b2 - c)))); // prettier-ignore
+                if (rest <= ZWICKEL.ebeneM) return kachel(x0 + (i + c) * g, z0 + (j + c) * g, ym, ga / g, gb / g, m * g);
+            }
+            var h2 = m / 2;
+            block(i, j, h2);
+            block(i + h2, j, h2);
+            block(i, j + h2, h2);
+            block(i + h2, j + h2, h2);
+        };
+        for (var bi = 0; bi < n; bi += ZWICKEL.block) for (var bj = 0; bj < n; bj += ZWICKEL.block) block(bi, bj, ZWICKEL.block); // prettier-ignore
+        return aus;
+    }
     // DIE WANDLATERNE IM DORF (K66-2) — KONSUM BEIDSEITIG wie reihenSnap: buildDorf (Lab) und exportSettlement rufen sie NACH
     // dem Snap (die Wand steht, wo das Haus steht). Zwei Stände der Gestalt wandlaterne (Kopf `armM` vor der Wand des Kerns
     // W × D, nie vor der Traufe der Hülle): (1) die Tür von Gasthaus und Schmiede trägt sie 1,1 m neben der Tür (bis K66-2 ein
@@ -13087,15 +13443,86 @@
                 setze(stand(H[k], Math.max(-H[k].hw + ecke, Math.min(H[k].hw - ecke, t.x + 1.1)), sz * H[k].hd, 0, sz));
             }
         }
+        // DIE MARKE FRAGT NUR IHRE NÄHE (grossstadt-ferne): die Laternen und die Häuser liegen in einem Gitter (`MG`, 16 m) — die
+        // nächste Laterne sucht in Ringen um die Marke, bis kein Ring näher sein kann (das Minimum bleibt dasselbe), und ein Haus, das
+        // weiter liegt als die nächste Laterne plus die größte Reichweite einer Wand (`reichMax`), konnte nie näher kommen (die Probe
+        // „näher als der beste kommt er nicht“ ließ es aus); die übrigen gehen in der Reihe der Häuser. Bis dahin fragte jede dunkle
+        // Marke jede Laterne und jedes Haus der Kachel (an „dorf 7 10000“ 404 Marken × 160 Häuser × 2 Wände, 41 ms je Kachel).
+        var MG = 16,
+            mg = function (v) {
+                return Math.floor(v / MG);
+            },
+            gitterL = new Map(),
+            gitterH = new Map(),
+            reichMax = 0,
+            insGitter = function (G, x, z, v) {
+                if (!isFinite(x) || !isFinite(z)) return false;
+                var gk = mg(x) + "," + mg(z),
+                    gz = G.get(gk);
+                if (gz) gz.push(v);
+                else G.set(gk, [v]);
+                return true;
+            },
+            nLat = 0;
+        for (t = 0; t < lay.laternen.length; t++) if (insGitter(gitterL, lay.laternen[t].x, lay.laternen[t].z, lay.laternen[t])) nLat++;
+        var ohneOrtH = false;
+        for (k = 0; k < H.length; k++) {
+            if (!insGitter(gitterH, H[k].q.x, H[k].q.z, k)) ohneOrtH = true;
+            reichMax = Math.max(reichMax, Math.hypot(H[k].hw + a, H[k].hd + a));
+        }
+        var setzeAlt = setze;
+        setze = function (l) {
+            if (l && insGitter(gitterL, l.x, l.z, l)) nLat++;
+            return setzeAlt(l);
+        };
+        var naechsteLaterne = function (m) {
+            if (nLat !== lay.laternen.length || !isFinite(m.x) || !isFinite(m.z)) {
+                // eine Laterne (oder Marke) ohne Ort liegt in keiner Zelle: die Frage geht an jede (wie bis hier)
+                for (var d = Infinity, u = 0; u < lay.laternen.length; u++) d = Math.min(d, Math.hypot(lay.laternen[u].x - m.x, lay.laternen[u].z - m.z));
+                return d;
+            }
+            var best = Infinity,
+                cx0 = mg(m.x),
+                cz0 = mg(m.z),
+                gesehen = 0;
+            for (var ring = 0; gesehen < nLat && (ring - 1) * MG < best; ring++)
+                for (var cx = cx0 - ring; cx <= cx0 + ring; cx++)
+                    for (var cz = cz0 - ring; cz <= cz0 + ring; cz++) {
+                        if (Math.max(Math.abs(cx - cx0), Math.abs(cz - cz0)) !== ring) continue;
+                        var Z = gitterL.get(cx + "," + cz);
+                        if (Z)
+                            for (var e = 0; e < Z.length; e++) {
+                                gesehen++;
+                                best = Math.min(best, Math.hypot(Z[e].x - m.x, Z[e].z - m.z));
+                            }
+                    }
+            return best;
+        };
+        var hausNah = function (m, d0) {
+            var Rn = d0 + reichMax + 1e-3,
+                L = [];
+            if (ohneOrtH || !isFinite(Rn) || Rn > 64 * MG) {
+                for (var u = 0; u < H.length; u++) L.push(u);
+                return L;
+            }
+            for (var cx = mg(m.x - Rn); cx <= mg(m.x + Rn); cx++)
+                for (var cz = mg(m.z - Rn); cz <= mg(m.z + Rn); cz++) {
+                    var Z = gitterH.get(cx + "," + cz);
+                    if (Z) for (var e = 0; e < Z.length; e++) if (Math.hypot(m.x - H[Z[e]].q.x, m.z - H[Z[e]].q.z) < Rn) L.push(Z[e]);
+                }
+            return L.sort(function (x, y) {
+                return x - y;
+            });
+        };
         var M = lay.marken || [];
         for (var mi = 0; mi < M.length; mi++) {
             var m = M[mi],
-                d0 = Infinity;
-            for (t = 0; t < lay.laternen.length; t++) d0 = Math.min(d0, Math.hypot(lay.laternen[t].x - m.x, lay.laternen[t].z - m.z));
+                d0 = naechsteLaterne(m);
             if (!(d0 > m.r)) continue;
-            var kand = [];
-            for (k = 0; k < H.length; k++) {
-                var h = H[k],
+            var kand = [],
+                nah = hausNah(m, d0);
+            for (var kn = 0; kn < nah.length; kn++) {
+                var h = H[nah[kn]],
                     dx = m.x - h.q.x,
                     dz = m.z - h.q.z,
                     px = dx * h.c - dz * h.s,
@@ -13284,22 +13711,56 @@
         for (a = 0; a < wege.length; a++)
             for (var u = 0, p = true; p; u += 0.5)
                 for (var sk = -1; sk <= 1; sk += 2) if ((p = quer(wege[a], u, sk * (rand(wege[a]) + 0.6)))) raender.push(p);
+        // DER NÄCHSTE RAND ZUERST, NUR UM DEN BRUNNEN (grossstadt-ferne): die Ränder liegen in einem Gitter (`RG`, 4 m); die Suche
+        // geht in Bändern um den Brunnen und prüft je Band, was näher liegt als sein Radius, nach (Abstand, Reihe) — dieselbe Folge wie
+        // die stabile Sortierung aller Ränder, ohne sie. Bis dahin sortierte jeder Brunnen jeden Rand der Kachel (an „dorf 7 10000“
+        // 148 Brunnen × 11 583 Ränder = 1,7 Mio. Einträge, 142 ms je Kachel); jetzt kostet die Suche die Ränder bis zum Stand.
+        var RG = 4,
+            gitter = new Map(),
+            nG = 0,
+            gx = function (v) {
+                return Math.floor(v / RG);
+            };
+        for (a = 0; a < raender.length; a++) {
+            if (!isFinite(raender[a].x) || !isFinite(raender[a].z)) continue; // ein Rand ohne Ort liegt in keiner Zelle
+            nG++;
+            var gk = gx(raender[a].x) + "," + gx(raender[a].z),
+                gz = gitter.get(gk);
+            if (gz) gz.push(a);
+            else gitter.set(gk, [a]);
+        }
+        var naechster = function (b) {
+            var vorbei = new Uint8Array(raender.length),
+                n = 0;
+            for (var m = 1; n < nG; m++) {
+                var R = m * RG,
+                    band = [];
+                for (var cx = gx(b.x - R); cx <= gx(b.x + R); cx++)
+                    for (var cz = gx(b.z - R); cz <= gx(b.z + R); cz++) {
+                        var zelle = gitter.get(cx + "," + cz);
+                        if (zelle)
+                            for (var e = 0; e < zelle.length; e++) {
+                                var j = zelle[e];
+                                if (vorbei[j]) continue;
+                                var d = Math.hypot(raender[j].x - b.x, raender[j].z - b.z);
+                                if (d < R) band.push([d, j]);
+                            }
+                    }
+                band.sort(function (e1, e2) {
+                    return e1[0] - e2[0] || e1[1] - e2[1];
+                });
+                for (e = 0; e < band.length; e++) {
+                    vorbei[band[e][1]] = 1;
+                    n++;
+                    var p1 = raender[band[e][1]];
+                    if (frei(p1.x, p1.z)) return p1;
+                }
+            }
+            return null;
+        };
         for (k = 0; k < (lay.brunnen || []).length; k++) {
             var b = lay.brunnen[k],
-                stand = frei(b.x, b.z) ? b : null;
-            if (!stand) {
-                var nach = raender
-                    .map(function (p1) {
-                        return [Math.hypot(p1.x - b.x, p1.z - b.z), p1];
-                    })
-                    .sort(function (e1, e2) {
-                        return e1[0] - e2[0];
-                    })
-                    .map(function (e1) {
-                        return e1[1];
-                    });
-                for (a = 0; !stand && a < nach.length; a++) if (frei(nach[a].x, nach[a].z)) stand = nach[a];
-            }
+                stand = frei(b.x, b.z) ? b : raender.length ? naechster(b) : null;
             if (stand && stand !== b) aus.gerueckt++;
             if (stand) neu.push({ x: stand.x, z: stand.z });
             else aus.gestrichen++;
@@ -13479,7 +13940,7 @@
         if (B) massGedaechtnis.delete(k);
         else {
             if (massGedaechtnis.size >= MASS_GEDAECHTNIS) massGedaechtnis.delete(massGedaechtnis.keys().next().value);
-            B = massBau(Object.assign({}, hp));
+            B = massBau(Object.assign({}, hp), true);
         }
         massGedaechtnis.set(k, B);
         return Object.assign({}, B, { p: hp, q: { phi: 0, x: 0, y: 0, z: 0, obb: { cx: 0, cz: 0 } }, meshes: [] });
@@ -14718,14 +15179,30 @@
         // die Höhe des Platzes (Leiter mensch.netz.verkehr: die Hauptstraße am Markt der Metropole lief 2,5 m neben ihm auf ihrer eigenen
         // Höhe, die Platte überdeckte ihren Kern um 0,6 m — eine Stufe von 0,74 m quer durch die Fahrbahn, an der jeder Wagen
         // stand); mindestens 1 m um den Platz (der Weg, der ihn quert)
+        // DER SAUM DES PLATZES IST BODEN DES PLATZES (die Zonen `platzsaum`, `platzSaum`: der Belag bis an die Bauflucht): er liegt
+        // auf der Höhe des Platzes wie der Platz selbst, jeder Weg, der ihn quert, trägt sie (`imPlatz`). Ein Stadtplatz liegt als
+        // EIN Planum (ZTV Pflaster-StB / DIN 18318: Gefälle 2,5 %, Unebenheit unter der 4-m-Latte ≤ 1 cm). Bis hier war der Saum
+        // nur Belag: das Pflaster lag auf dem rohen Hang (stadt-voll: Saum −2,29 … +4,30 m gegen den Platz, 41 % der Fläche
+        // steiler als 5 %), die Gasse stieg als gepflasterte Klippe aus dem Markt.
+        var saumZonen =
+            platzY === null || !Array.isArray(plan.zonen)
+                ? []
+                : plan.zonen.filter(function (q) {
+                      return q && q.name === "platzsaum" && q.form === "kasten" && isFinite(q.cx) && isFinite(q.cz) && isFinite(q.ex) && isFinite(q.ez);
+                  });
+        var imKasten = function (q, x, z, rand) {
+            var c = Math.cos(q.phi || 0);
+            var s = Math.sin(q.phi || 0);
+            var dx = x - q.cx;
+            var dz = z - q.cz;
+            return Math.abs(dx * c - dz * s) <= q.ex + rand && Math.abs(dx * s + dz * c) <= q.ez + rand;
+        };
         var imPlatz = function (x, z, hw) {
             if (platzY === null) return false;
-            var c = Math.cos(pz.phi || 0);
-            var s = Math.sin(pz.phi || 0);
-            var dx = x - pz.cx;
-            var dz = z - pz.cz;
             var rand = Math.max(1, hw + O.saumM);
-            return Math.abs(dx * c - dz * s) <= pz.ex + rand && Math.abs(dx * s + dz * c) <= pz.ez + rand;
+            if (imKasten(pz, x, z, rand)) return true;
+            for (var si = 0; si < saumZonen.length; si++) if (imKasten(saumZonen[si], x, z, rand)) return true;
+            return false;
         };
         // 1a) DER TORPLATZ IST BODEN DER STADT (STADT_DICHTE.torplatz, die Zone `torplatz` des Plans; Leiter mensch.netz.verkehr): eine Platte
         // auf der Höhe, mit der seine Trasse ihn erreicht — die Trasse (ab VERKEHR_GESETZ.breiteM, sie endet an ihm) liegt längs
@@ -15106,6 +15583,7 @@
             });
         };
         var wege = [];
+        var zwickelWege = []; // die Gassen samt Höhe für den Zwickel des Platzes (`zwickelPlanum`)
         var roads = Array.isArray(plan.roads) ? plan.roads : [];
         var k;
         var lagen = roads.map(function (r) {
@@ -15500,7 +15978,11 @@
             var weg = Object.assign({}, rd, lage, bruecken.length ? { ys: ys, bruecken: bruecken } : { ys: ys });
             if (!lage.lauf) delete weg.lauf;
             wege.push(weg);
+            if (platzY !== null && !bruecken.length) zwickelWege.push({ pts: pts, ys: ys, hw: hw });
         }
+        zwickelPlanum(zwickelWege, platzY === null ? null : { pz: pz, saum: saumZonen, imPlatz: imPlatz, slots: plan.slots || [], saumM: O.saumM }).forEach(function (t) {
+            wegSaeume.push({ art: "trasse", x0: r6(ox + t[0]), z0: r6(oz + t[1]), y0: r6(t[2]), x1: r6(ox + t[3]), z1: r6(oz + t[4]), y1: r6(t[5]), w: r6(t[6]), weg: ZWICKEL.weg });
+        });
         // DER PLATZ WIE JEDER WEG (Welle SAMEN): sein Saum liegt VOR den Grundrissen (`wegSaeume`), sein Kern danach — bis hier lag
         // die EINE Platte samt Saum hinter den Häusern und schnitt den Rand eines Hauses am Platz auf seine Höhe (Auto-Dorf −4,−4 am
         // Würfel je Los: Slot 9 stand mit dem Rand seiner obb 0,87 m über dem Saum des Platzes, gate:settlement O)
@@ -15508,6 +15990,11 @@
             var platzPl = { art: "platte", cx: r6(ox + pz.cx), cz: r6(oz + pz.cz), phi: r6(pz.phi || 0), ex: r6(pz.ex), ez: r6(pz.ez), y: platzY };
             wegSaeume.push(Object.assign({}, platzPl, { ex: r6(pz.ex + O.saumM), ez: r6(pz.ez + O.saumM) }));
             erdbau.push(platzPl);
+            // der Saum des Platzes (`saumZonen`): eine Platte auf seiner Höhe VOR den Grundrissen — das Haus an ihm behält seine
+            // Platte, die Kante zu ihm ist Stufe, nie Hang
+            saumZonen.forEach(function (q) {
+                wegSaeume.push({ art: "platte", cx: r6(ox + q.cx), cz: r6(oz + q.cz), phi: r6(q.phi || 0), ex: r6(q.ex), ez: r6(q.ez), y: platzY });
+            });
         }
         // die Platte jedes Torplatzes, dem seine Trasse die Höhe gab (samt Saum wie der Platz; ihr Kern unten in `aufWeg`)
         var torKerne = [];
@@ -17008,6 +17495,8 @@
         LOS_GESETZ: LOS_GESETZ,
         wandLaternen: wandLaternen,
         platzSaum: platzSaum,
+        zwickelPlanum: zwickelPlanum,
+        ZWICKEL: ZWICKEL,
         brunnenWeicht: brunnenWeicht,
         mastWeicht: mastWeicht,
         laterneWandM: laterneWandM,
@@ -17182,6 +17671,12 @@
         // Bake-Vokabular (Sonde + Dorf der Shell bauen aus DIESER Quelle)
         KULLVOL: KULLVOL,
         MASSNUR: MASSNUR,
+        massGedaechtnisBauten: function () {
+            return Array.from(massGedaechtnis.values(), function (B) {
+                return B.p;
+            });
+        }, // die Häuser, die der Plan als Mass-Bau baute (die P des Gedächtnisses) — Leser: gate:fachwerk-contract (16)
+        MASS_STUMM: MASS_STUMM, // die Tafel der stummen Teile der Mass-Hülle — Leser: gate:fachwerk-contract (16) DIE STUMMEN TEILE
         LOD1F: LOD1F,
         _colFor: _colFor,
         _noise01: _noise01,

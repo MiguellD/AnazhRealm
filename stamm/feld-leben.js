@@ -268,6 +268,7 @@ class AnazhRealm_feld_leben {
             voxel_carve: (a) => ["tat.schnitzt", { x: s(a[0]), y: s(a[1]), z: s(a[2]), r: s(a[3]) }],
             voxel_fill: (a) => ["tat.schuettet", { x: s(a[0]), y: s(a[1]), z: s(a[2]), r: s(a[3]) }],
             lava: (a) => ["tat.lava", { x: s(a[0]), z: s(a[2]) }],
+            klee: (a) => ["tat.klee", { x: s(a[0]), z: s(a[2]) }],
             set_time_of_day: (a) => ["tat.uhr", { n: s(a[0]) }],
             set_season: (a) => ["tat.saison", { saison: s(a[0]) }],
             skybox_color: () => ["tat.himmel"],
@@ -1312,7 +1313,7 @@ class AnazhRealm_feld_leben {
                             if (!o.land) {
                                 // das Plankton des Meers am Ort (der Planet-Faden, gelaende-core `planktonJahr`/`streuSchicht`):
                                 // der Monat der Blüte und der Hub der Streuschicht stehen im Satz, dazu das Netz der Säule (tetrapoda
-                                // `fischNetz`: der Fisch folgt der Primärproduktion, karte2.leben.wasser.netz#3)
+                                // `fischNetz`: der Fisch folgt der Primärproduktion, karte2.leben.wasser.netz#3) und sein Größenspektrum
                                 const pl = o.plankton;
                                 // die Züge des Jahrs (tetrapoda `fischZug`, karte2.leben.wasser.rhythmen#3): der Bartenwal am
                                 // Futtergrund im warmen Halbjahr des Meers, danach der Weg in die Tropen — Monate nach dem Frühlingsbeginn
@@ -1331,6 +1332,10 @@ class AnazhRealm_feld_leben {
                                         raeuber: this._reiseZahl(pl.fisch.raeuberG, pl.fisch.raeuberG < 1 ? 3 : 1),
                                         walPol: this._reiseZahl(zug.walPol * 12, 1),
                                         walTropen: this._reiseZahl(zug.walTropen * 12, 1),
+                                        // das Größenspektrum der Säule (tetrapoda `fischSpektrum`, karte2.leben.wasser.netz#4)
+                                        klassen: this._reiseZahl(pl.spektrum ? pl.spektrum.klassen.length : 0, 0),
+                                        zelle: this._reiseZahl(pl.spektrum ? pl.spektrum.zelleUm : 0, 0),
+                                        dekaden: this._reiseZahl(pl.spektrum ? Math.log10(pl.spektrum.ppmr) : 0, 1),
                                     }),
                                 ]);
                                 return;
@@ -1348,6 +1353,10 @@ class AnazhRealm_feld_leben {
                                     winter: this._reiseZahl(O.klimaHeute.winter, 1),
                                     schnee: this._reiseZahl(globalThis.__gelaendeCore.SCHNEE.start + O.schneeBandM, 0),
                                     meer: this._reiseZahl(-O.meerUnterBasisM, 1),
+                                    // der Kohlenstoff der Pflanzen am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`)
+                                    kohle: this._reiseZahl(o.kohlenstoff.pflanzeTHa, 0),
+                                    // die Säge der Luft seiner Halbkugel (karte2.leben.oeko.stoffe#4, planet-core `co2Saege`)
+                                    saege: this._reiseZahl(o.co2.saegePpm, 1),
                                 }),
                             ]);
                         },
@@ -1928,20 +1937,6 @@ class AnazhRealm_feld_leben {
         return this._feldAkt(akt, false, true, !!(ctx && ctx.akt));
     }
 
-    // DER AKT DES ERDBAUS (landmarken-9 Kopf 6, gate:mp-sync (e) „edits VERSCHIEDEN“): Graben und Aufschütten aus Hand und Wort
-    // (`voxel_carve` / `voxel_fill`) sind EINGABEN wie Leben und Werk — der Edit tritt als FELD-AKT in die EINE Folge (`_feldAkt`)
-    // zur Welt-Uhr des Programms (`ctx.uhr`: der Stempel des Absenders, wo es von einem Mitspieler kam, sonst jetzt) und schreibt
-    // die Edit-Karte erst dort (`_feldAktWirkt` → `_addVoxelEdit`); sein Programm reist selbst (`dslRun`), der Akt nicht. Bis hier
-    // schrieb der Op die Karte sofort an der Bild-Uhr, die Rutschung (`_hangWirkt`) zu ihrem Stempel in der Folge — zwei Schreiber,
-    // zwei Uhren an EINER Liste: bei A stand die eigene Schüttung vor sechs Rutschungen früheren Stempels, bei B dahinter (A
-    // CHAT,CHAT,h0…h7 · B CHAT,h0…h5,CHAT,h6,h7; Kopf 6 auf heil-2/heil-3 an 6 von 11 Läufen, die Bündel allein 0 von 7). Der
-    // Bericht des Ops gilt, was die Karte tragen wird (`_voxelEditBand`, dasselbe Band wie `_addVoxelEdit`).
-    _editAkt(mode, x, y, z, r, ctx) {
-        if (!this._voxelEditBand(x, y, z, r)) return false;
-        const w = ctx && ctx.uhr != null ? ctx.uhr : this.state.spielZeit;
-        return this._feldAkt({ art: "edit", w, x, y, z, r, m: mode === "fill" ? "fill" : "carve" }, false, true, !!(ctx && ctx.akt)); // prettier-ignore
-    }
-
     // === DIE LEBENDIGE WERTUNG: Wohl-Maß + gleitende Baseline ===
     // Das dritte Verb des Feldes (lesen → schreiben → WERTEN): die Baseline ist ein EMA-Tiefpass, gemessen
     // wird der Vorhersagefehler `δ = jetzt − Baseline` (RL-Advantage/RPE).
@@ -2158,8 +2153,7 @@ class AnazhRealm_feld_leben {
     _feldAkt(akt, reist, sofort = true, fremd = false) {
         const st = this.state;
         const A = st.feldAkte || (st.feldAkte = []);
-        // der Schlüssel der Reihe: Art und Ort; ein Edit dazu Höhe, Radius und Weise (zwei Edits an einem Ort sind zwei Akte)
-        akt.k = akt.k || JSON.stringify([akt.art, akt.key, akt.id, akt.x, akt.z, akt.a].concat(akt.art === "edit" ? [akt.y, akt.r, akt.m] : [])); // prettier-ignore
+        akt.k = akt.k || JSON.stringify([akt.art, akt.key, akt.id, akt.x, akt.z, akt.a]);
         let i = A.length;
         while (i > 0 && (A[i - 1].w > akt.w || (A[i - 1].w === akt.w && A[i - 1].k > akt.k))) i--;
         const gewirkt = this._feldAktGewirkt || (this._feldAktGewirkt = new Map());
@@ -2216,11 +2210,6 @@ class AnazhRealm_feld_leben {
         if (f.art === "hang")
             return zahl(f.x) && zahl(f.z)
                 ? this._feldAkt({ art: "hang", w, x: f.x, z: f.z }, false, sofort, true)
-                : false;
-        // der offene Akt eines Edits (`_editAkt`, aus dem Stand nachgeholt): Ort, Höhe, Radius und Weise
-        if (f.art === "edit")
-            return [f.x, f.y, f.z, f.r].every(zahl) && (f.m === "carve" || f.m === "fill")
-                ? this._feldAkt({ art: "edit", w, x: f.x, y: f.y, z: f.z, r: f.r, m: f.m }, false, sofort, true)
                 : false;
         // der offene Akt eines Werks (`_werkAkt`, aus dem Stand nachgeholt): Ort, Fläche und Kennung
         if (f.art === "werk" || f.art === "werkAus")
@@ -2470,8 +2459,6 @@ class AnazhRealm_feld_leben {
         if (akt.art === "brand") return this._brandFangen(akt.x, akt.z, akt.ein, akt.w);
         // die Rutschung eines Hangs legt Abriss und Ablagerung in die EINE Edit-Karte (`_hangWirkt`: einmal je Hang)
         if (akt.art === "hang") return this._hangWirkt(akt.x, akt.z, akt.w);
-        // der Edit aus Hand und Wort (`_editAkt`) in dieselbe Karte, an derselben Stelle der Folge auf jeder Seite
-        if (akt.art === "edit") return this._addVoxelEdit(akt.x, akt.y, akt.z, akt.r, akt.m);
         // das Werk wird Tat am Stempel seines Akts (`_werkAkt`): auf jeder Seite dieselbe Zeile im Gedächtnis der Welt
         if (akt.art === "werk" || akt.art === "werkAus")
             return void this._tatSchreiben(akt.art === "werk" ? "bauen" : "abriss", akt.x, akt.z, { h: Math.round(this._weltStunde(akt.w) * 1e4) / 1e4, id: akt.id, fl: akt.a, stempel: akt.w }); // prettier-ignore
@@ -2621,6 +2608,15 @@ class AnazhRealm_feld_leben {
         const wasser = this._nassAt(x, z) ? 1 : 0;
         this._lavaTaktT = -Infinity; // der nächste Takt malt die neue Decke in den Boden (`_lavaTakt`)
         return this._tatSchreiben("lava", x, z, { y: Math.round(y * 100) / 100, wasser });
+    }
+
+    // DIE ANSAAT DES KLEES (stoffe#2, der Schreib-Akt der DSL-Op `klee`): die 16-m-Zelle am Ort trägt ab dieser Stunde einen
+    // Klee-Rasen (Trifolium repens) — er bindet Stickstoff, seine Bindung wächst mit den Spieljahren (phyto-core `bodenStoffe`,
+    // `_bodenStoffeAt`), die Wiese der Zelle wächst danach (`_nahWieseKachelBueschel`). Eine Zelle wird nur einmal besät.
+    _kleeSaeen(x, z) {
+        const k = this._lifeCellKey(x, z);
+        for (const a of this._tatIndex().je.get(k) || []) if (a.tat === "klee") return a;
+        return this._tatSchreiben("klee", x, z);
     }
 
     // Die Decke der Zelle unter (x, z) — der Zustand ihrer jüngsten Lava (`temperatur` °C, `glut` 0…1, `erstarrt`, `dampf`,
@@ -2856,7 +2852,7 @@ class AnazhRealm_feld_leben {
         const a = Object.assign({ tat, x: r2(x, 100), z: r2(z, 100), h: r2(this._weltStunde(), 1e4) }, mehr);
         this._weltRegt(); // der Weckruf vor jedem Schreiben
         wm.taten.push(a);
-        const folge = tat === "brand" || tat === "faellen";
+        const folge = tat === "brand" || tat === "faellen" || tat === "klee";
         const ende = folge ? this._sukzessionNaechste(a) : a.h + this._tatIndex().dauer.get(a);
         if (!(this._nachwuchsFaellig <= ende)) this._nachwuchsFaellig = ende;
         if (tat === "faellen") this._nahStreuTat(a);
@@ -3333,6 +3329,7 @@ AnazhRealm.TAT_NARBE = Object.freeze({
     bauen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein gebautes Werk (`_werkAkt`): seine Störungszone senkt das Leben, bis sein Abriss kommt (`_werkStoerungAt`)
     abriss: Object.freeze({ tiefe: 0, stunden: Infinity }), // der Abriss eines Werks: von seinem Stempel an wirkt das Werk nicht mehr
     bestellen: Object.freeze({ tiefe: 0, stunden: Infinity }), // ein Stück Acker, gepflügt und gesät (`_ackerBestellen`): es trägt seine Frucht ab seiner Stunde (phyto ackerStand)
+    klee: Object.freeze({ tiefe: 0, stunden: Infinity }), // die Ansaat des Klees (`_kleeSaeen`, stoffe#2): er bindet N, seine Folge geht in Spieljahren (`_sukzession`), er vergeht nicht
     aas: Object.freeze({ tiefe: 0, stunden: 24, naehr: 0.2 }), // der Leichnam jedes Tods des Bestands (`_aasTat`, keine Tat: ein Feld des Lebens): er nährt wie der des Risses; das Leben gibt der Tod selbst (`_bestandStirbt`)
     max: 0.6,
     lebMin: 0.1,

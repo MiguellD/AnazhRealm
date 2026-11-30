@@ -2496,6 +2496,10 @@
             (engineSteht = weltEngine().then(async (A) => {
                 const wirt = new A();
                 Object.assign(wirt.state, { renderer: R, scene: szene, rendererReady: true, lodMaskOn: false });
+                // DIE SAAT DER BÜHNE (landmarken-9): der Wirt trägt die Welt, die das EINE Heil jeder Welt gibt (`_weltMetaHeil`: die
+                // Eingangs-Welt) — der Stoff des Baums liest den Wind seiner Saat (`_windDirAt`, seit wind-boee-haus); ohne sie brach
+                // jedes Werk eines Baums auf der Bühne beim Namen (blick:werk eiche: „Die Saat der Welt fehlt“).
+                A._weltMetaHeil(wirt.state.worldMeta);
                 faden = weltFaden(A);
                 const m = await faden.buch;
                 wirt._foundry = { wirt: true, ready: true, recipes: null, cache: new Map(), pending: new Map(), buchDa: Promise.resolve(), buchRoh: m };

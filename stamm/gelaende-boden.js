@@ -65,46 +65,16 @@ class AnazhRealm_gelaende_boden {
             k.j0 = T - az * ce.dim * T;
             [k.E, k.ax, k.az, k.st] = [E, ax, az, undefined];
         }
-        // DER RAND DER GRÖBEREN KARTE TRÄGT NICHT, WO EINE FEINERE DIE ZELLE GANZ TRÄGT (landmarken-9): trägt eine Karte alle vier
-        // Ecken der Zelle, zeichnet ihr Netz die Zelle — eine GRÖBERE Karte, die dort nur eine Kante trägt, steht mit ihrem Rand
-        // darüber: an der Vier-Chunk-Ecke 216/44,1 (Stufen L1,L1 über L0,L0) trug die L1-Karte des x-Nachbarn die obere Kante 0,54 m
-        // über der L0-Karte, die die Zelle zeichnet — das Maximum je Ecke hob den Leser bis 0,47 m über den gezeichneten Boden
-        // (gate:koerper-stand K6: 6 von 792 Punkten). Ein Nachbar DERSELBEN oder einer feineren Stufe zeichnet dagegen den
-        // Rand-Streifen (K07, oben): er trägt je Ecke mit, wie bisher (die Klasse aller Karten fiel mit dem ersten Schnitt und
-        // nahm die Fläche des Streifens — gate:kreatur-takt querhang: Stand-Schlupf des Wolfs 0,024 → 0,178). Trägt keine Karte
-        // die ganze Zelle (die Stufen-Naht, w28-pop-treue), nimmt jede Ecke die oberste Fläche aller Karten.
-        // Die Lesung kostet dabei, was sie liest: je Ecke EIN Gang über die Karten (`_bodenFlaeche` legt die Fläche jeder Karte in
-        // `E4[q][Ecke]`) — vier Rufe je Zelle wie vor dem Schnitt; je Karte und Ecke ein eigener Ruf hob den Staub der Welle 4 058 →
-        // 8 666 Einheiten (gate:stand-takt DRUCK-SOLL ≤ 4 507, `_bodenFlaeche` 6 144 Rufe an 384 Ballen).
-        const E4 = this._bodenEcken4 || (this._bodenEcken4 = [[], [], [], []]);
-        this._bodenFlaeche(n, gx, gz, lod, E4, 0);
-        this._bodenFlaeche(n, gx + 1, gz, lod, E4, 1);
-        this._bodenFlaeche(n, gx, gz + 1, lod, E4, 2);
-        this._bodenFlaeche(n, gx + 1, gz + 1, lod, E4, 3);
-        let ganz = Infinity;
-        for (let q = 0; q < n; q++) {
-            const Y = E4[q];
-            if (Y[0] > -Infinity && Y[1] > -Infinity && Y[2] > -Infinity && Y[3] > -Infinity)
-                ganz = Math.min(ganz, K[q].el);
-        }
-        let a = -Infinity,
-            b = -Infinity,
-            c = -Infinity,
-            d = -Infinity;
-        for (let q = 0; q < n; q++) {
-            const Y = E4[q];
-            if (K[q].el > ganz && !(Y[0] > -Infinity && Y[1] > -Infinity && Y[2] > -Infinity && Y[3] > -Infinity))
-                continue;
-            [a, b, c, d] = [Math.max(a, Y[0]), Math.max(b, Y[1]), Math.max(c, Y[2]), Math.max(d, Y[3])];
-        }
+        let a = this._bodenFlaeche(n, gx, gz, lod),
+            b = this._bodenFlaeche(n, gx + 1, gz, lod),
+            c = this._bodenFlaeche(n, gx, gz + 1, lod),
+            d = this._bodenFlaeche(n, gx + 1, gz + 1, lod);
         // DIE FUGE DER NETZE (w28-pop-treue): wo ein feines Netz an die Rand-Ecke eines groben stößt, klafft zwischen ihnen ein
         // Splitter (Mess-Wiese: 1–12 cm an 5 Ecken von 81 Chunks) — der Rasterpunkt in ihm trägt keine Karte. Trägt GENAU EINE Ecke
         // der Zelle nicht, liest die Zelle die Ebene ihrer drei tragenden Ecken; vorher fiel die ganze Zelle (3,2 m² in Stufe 2).
         // Tragen ZWEI Ecken EINER Kante nicht (der Riss läuft längs der Raster-Linie — gate:koerper-stand K6b: 59 Punkte in zwei
         // Zellen an einem 30-cm-Riss), setzt die Zelle die Ebene der Nachbar-Zelle hinter ihrer tragenden Kante fort (je Ecke
-        // 2 · Kante − Nachbar). TRÄGT NUR EINE ECKE (landmarken-9: das Netz des Nachbarn zeichnet bis 1 m über seine Kante in ein
-        // Loch des Eigners, 173,75/85,8 Stufen 1100 — gate:koerper-stand K6b), setzt die Zelle die Ebene hinter ihr längs beider
-        // Achsen fort (2 · Ecke − dahinter, die Diagonale aus beiden); trägt auch die nicht oder fehlt die Diagonale, bleibt die Zelle leer.
+        // 2 · Kante − Nachbar); trägt auch die nicht, fehlt die Diagonale oder fehlen drei, bleibt die Zelle leer.
         const luecken =
             (a > -Infinity ? 0 : 1) + (b > -Infinity ? 0 : 1) + (c > -Infinity ? 0 : 1) + (d > -Infinity ? 0 : 1);
         let traegt = luecken <= 1;
@@ -129,22 +99,6 @@ class AnazhRealm_gelaende_boden {
                 else if (B && D) [a, c] = [u, v];
                 else if (A && B) [c, d] = [u, v];
                 else [a, b] = [u, v];
-                traegt = true;
-            }
-        } else if (luecken === 3) {
-            // die tragende Ecke (ti, tj) und ihre Nachbarn hinter ihr längs x und z
-            const t = a > -Infinity ? 0 : b > -Infinity ? 1 : c > -Infinity ? 2 : 3;
-            const [ti, tj, y0] = [t & 1, t >> 1, [a, b, c, d][t]];
-            const hx = this._bodenFlaeche(n, gx + (ti ? 2 : -1), gz + tj, lod);
-            const hz = this._bodenFlaeche(n, gx + ti, gz + (tj ? 2 : -1), lod);
-            if (hx > -Infinity && hz > -Infinity) {
-                const [ex, ez] = [2 * y0 - hx, 2 * y0 - hz]; // die Ecke gegenüber längs x, längs z
-                const Y = [];
-                Y[t] = y0;
-                Y[t ^ 1] = ex;
-                Y[t ^ 2] = ez;
-                Y[t ^ 3] = ex + ez - y0;
-                [a, b, c, d] = Y;
                 traegt = true;
             }
         }
@@ -173,24 +127,20 @@ class AnazhRealm_gelaende_boden {
     // derselben oder einer feineren Stufe trägt den Punkt selbst (die Raster aller Stufen liegen ineinander: Schritt
     // 1,8 · 2^Stufe, Ursprung Chunk − Schritt, der Chunk ein Vielfaches), eine gröbere in ihrer Zelle (`_bodenKarteEcke`). Den
     // Geomorph ihrer Stufe (`_bodenStufeMisch`) fragt eine Karte beim ersten Punkt, den sie trägt.
-    // `je`, `ecke` (optional): im selben Gang die Fläche JEDER Karte am Punkt, `je[q][ecke]` (−Infinity, wo sie nicht trägt) — die
-    // Frage, ob eine Karte die ganze Zelle trägt (`_bodenSichtAt`).
-    _bodenFlaeche(n, G, J, c, je, ecke) {
+    _bodenFlaeche(n, G, J, c) {
         const K = this._bodenKarten;
         let y = -Infinity;
         for (let q = 0; q < n; q++) {
             const k = K[q];
-            let v = -Infinity;
+            let v;
             if (k.el <= c) {
                 const f = 1 << (c - k.el);
                 const i = G * f + k.i0;
                 const j = J * f + k.j0;
-                if (!(i < 0 || j < 0 || i >= k.M || j >= k.M)) {
-                    if (k.st === undefined) k.st = this._bodenStufeMisch(k.E, k.ax, k.az, K.x, K.z, K.stufe);
-                    v = k.st ? k.st(k.m, i + j * k.M) : k.m[i + j * k.M];
-                }
+                if (i < 0 || j < 0 || i >= k.M || j >= k.M) continue;
+                if (k.st === undefined) k.st = this._bodenStufeMisch(k.E, k.ax, k.az, K.x, K.z, K.stufe);
+                v = k.st ? k.st(k.m, i + j * k.M) : k.m[i + j * k.M];
             } else v = this._bodenKarteEcke(k, n, G, J, c);
-            if (je) je[q][ecke] = v > -Infinity ? v : -Infinity;
             if (v > y) y = v;
         }
         return y;
@@ -201,11 +151,6 @@ class AnazhRealm_gelaende_boden {
     // eine Ecke ihrer Zelle nicht (dort zeichnet das Netz des Nachbarn): sie nimmt sie von den anderen Karten an DEMSELBEN
     // Welt-Punkt (`_bodenFlaeche` im eigenen Raster — die feinere trägt ihn selbst) und nur, wo sie selbst eine Ecke trägt; vorher
     // fiel der Punkt, den ihr Netz zwischen zwei Punkten ihres Rasters zeichnet.
-    // DER SAUM DER GRÖBEREN ZELLE (landmarken-9): ihr Netz zeichnet über ihren letzten Rasterpunkt hinaus (die Ankunft 184/−34,
-    // Naht L1 über L2 bei 192,8/−171,85: das L2-Netz zeichnet bis 1,25 m jenseits seiner Kante, die Karte des L1-Eigners trägt dort
-    // nichts) — trägt auch keine andere Karte die Ecke, setzt die gröbere Karte ihre eigene Zelle über die Kante fort (je Ecke
-    // 2 · Kante − dahinter, dasselbe Gesetz wie die Fuge der Netze im Leser, `_bodenSichtAt`); vorher fiel die Ecke, und der Leser
-    // antwortete null, wo der Boden gezeichnet ist (gate:koerper-stand K6b: 29 von 41 295 Punkten, Stufen 1122).
     // −Infinity, wo die Karte keinen Boden trägt oder nicht hinreicht. Der Leser: `_bodenFlaeche`.
     _bodenKarteEcke(k, n, G, J, c) {
         const { m, M } = k;
@@ -236,34 +181,11 @@ class AnazhRealm_gelaende_boden {
         if (!eigen) return -Infinity;
         for (let q = 0; luecke && q < 4; q++) {
             if (!(luecke & (1 << q))) continue;
-            const [qi, qj] = [i0 + (q & 1), j0 + (q >> 1)];
-            let y = this._bodenFlaeche(n, qi, qj, k.el);
-            if (!(y > -Infinity)) y = this._bodenKarteSaum(k, qi + k.i0, qj + k.j0, q & 1 ? -1 : 1, q >> 1 ? -1 : 1);
+            const y = this._bodenFlaeche(n, i0 + (q & 1), j0 + (q >> 1), k.el);
             if (!(y > -Infinity)) return -Infinity;
             s += y * ((q & 1 ? u : 1 - u) * (q >> 1 ? v : 1 - v));
         }
         return s;
-    }
-    // der Saum der Karte `k` an ihrem Index (i, j), der nichts trägt: die Fortsetzung ihrer Zelle von innen (`si`, `sj`: die
-    // Richtung ins Innere der gelesenen Zelle) — 2 · Nachbar − Übernächster längs der Achse, deren beide Punkte tragen; −Infinity sonst
-    _bodenKarteSaum(k, i, j, si, sj) {
-        const { m, M } = k;
-        const K = this._bodenKarten;
-        const at = (a, b) => {
-            if (a < 0 || b < 0 || a >= M || b >= M) return -Infinity;
-            if (k.st === undefined) k.st = this._bodenStufeMisch(k.E, k.ax, k.az, K.x, K.z, K.stufe);
-            const y = k.st ? k.st(m, a + b * M) : m[a + b * M];
-            return y > -Infinity ? y : -Infinity;
-        };
-        for (const [di, dj] of [
-            [0, sj],
-            [si, 0],
-        ]) {
-            const a = at(i + di, j + dj);
-            const b = at(i + 2 * di, j + 2 * dj);
-            if (a > -Infinity && b > -Infinity) return 2 * a - b;
-        }
-        return -Infinity;
     }
     // Die Karte EINES Chunks (ax, az) bilinear am Punkt in ihrem eigenen Raster (Schritt ihrer Stufe / Teilung): die Höhe oder
     // null (der Punkt liegt nicht über der Karte, eine Ecke ohne Boden). Die Leser: die Linsen, die eine Karte allein fragen
@@ -307,10 +229,7 @@ class AnazhRealm_gelaende_boden {
             if (!E.surfMapZiel) return null;
         }
         const mz = E.surfMapZiel;
-        // TRÄGT NUR EIN ENDE (landmarken-9): das Netz zeichnet dort das nähere Ende des Geomorphs — die Lage unter w = ½, das Ziel
-        // darüber. Bis hier las die Mischung dann stets die Lage: an der Naht L1 über L2 (184/−34, w = 1) zeichnete das L1-Netz sein
-        // Ziel 1,8–3,5 m über der Kante, die Lage trug dort nichts — der Leser antwortete null (gate:koerper-stand K6b, 17 Punkte)
-        return (m, o) => (m[o] > -Infinity && mz[o] > -Infinity ? m[o] + (mz[o] - m[o]) * w : w < 0.5 ? m[o] : mz[o]);
+        return (m, o) => (m[o] > -Infinity && mz[o] > -Infinity ? m[o] + (mz[o] - m[o]) * w : m[o]);
     }
     // DIE KARTEN DES BODEN-LESERS über einem Rechteck (Welt-XZ): jeder Chunk, dessen Karte `_bodenSichtAt` dort liest — der
     // Eigner und, in den ersten zwei Zellen-Schritten des Chunks (so weit reicht der Saum einer Karte herüber), seine unteren
@@ -712,69 +631,29 @@ class AnazhRealm_gelaende_boden {
         return n;
     }
 
-    // DIE ANKUNFT AM GENESIS-ORT (Pflicht F): der Spieler steht am Stand des Ankunfts-Gesetzes um die Mitte des Plans
-    // (`_ankunft`: die Heimat, oder ihr Ring-Stand mit freier Sicht — gerechnet im Wald-Faden, gemerkt je Welt-Stand) auf dem Grund
-    // ruhend dort, wo das Gesetz SAH: das Body-Zentrum `EGO_AUGE_M` unter seinem Auge (Grund samt Erdbau + Box-halfExtent 0,5,
-    // `getTerrainHeightAt`) — der erste Blick der Kamera IST die Gerade des Gesetzes (landmarken-9: der frühere Stand Grund + 1,2 m
-    // hob das Auge 0,70 m über das des Gesetzes, die Gerade der Kamera traf an Saat s1-2 die Tanne in 82 m, die des Gesetzes lief unter
-    // ihrer Krone); nie unter dem Grund, falls das Mesh seit der Bestellung wuchs. Den Blick (Gier, Neigung 0) auf
-    // seiner tragenden Landmarke — die erste Ankunft einer Welt (die Weltgen wartet auf sie) und jede Rückkehr nach dem Tod
-    // (`_playerDeathRespawn`). Ohne Plan oder Grund bricht sie laut (`_bruchMelden`): der Plan entsteht mit der Welt im Faden, nie
-    // ein Ersatz-Ort. Kommt die Antwort, nachdem eine andere Welt begann (ein anderes `worldMeta`), setzt sie nichts.
-    // → das Versprechen {x, y, z, yaw, glied, marke} (null: eine neuere Welt kam ihr zuvor)
+    // DIE ANKUNFT AM GENESIS-ORT (Pflicht F): der Spieler steht an der Mitte des Plans auf dem Grund (das EINE Boden-Gesetz samt
+    // dem Erdbau des Kerns, `getTerrainHeightAt`) + 1,2 m, ruhend — die erste Ankunft einer Welt (die Weltgen) und jede Rückkehr
+    // nach dem Tod (`_playerDeathRespawn`). Ohne Plan oder Grund bricht sie laut (`_bruchMelden`): der Plan entsteht mit der Welt
+    // im Faden, nie ein Ersatz-Ort. → {x, y, z}
     _genesisAnkunft() {
         const M = this._genesisMitte();
-        if (!M) {
-            const text = "GENESIS-ORT: die Ankunft ohne Plan — der Plan entsteht mit der Welt im Faden";
+        const g = M ? this.getTerrainHeightAt(M.x, M.z) : NaN;
+        if (!Number.isFinite(g)) {
+            const text = M
+                ? `GENESIS-ORT: kein Grund an der Mitte ${M.x}/${M.z}`
+                : "GENESIS-ORT: die Ankunft ohne Plan — der Plan entsteht mit der Welt im Faden";
             this._bruchMelden(text);
-            return Promise.reject(new Error(text));
+            throw new Error(text);
         }
-        const welt = this.state.worldMeta;
-        const setzen = (an) => {
-            if (this.state.worldMeta !== welt) return null;
-            const g = this.getTerrainHeightAt(an.x, an.z);
-            if (!Number.isFinite(g)) {
-                const text = `GENESIS-ORT: kein Grund an der Ankunft ${an.x}/${an.z}`;
-                this._bruchMelden(text);
-                throw new Error(text);
-            }
-            const t0 = performance.now();
-            // die Marke des ersten Blicks reist mit (der Leser der Station: das Blickziel IST die Wahl des Gesetzes, nie eine zweite)
-            const a = {
-                x: an.x,
-                y: Math.max(g + 0.5, an.auge.y - AnazhRealm.EGO_AUGE_M),
-                z: an.z,
-                yaw: an.yaw,
-                glied: an.glied,
-                marke: an.marke,
-            };
-            this.state.yaw = an.yaw;
-            this.state.pitch = 0;
-            const pm = this.state.playerMesh;
-            if (pm) {
-                pm.position.set(a.x, a.y, a.z);
-                // Feld-nativ: Velocity nullen + vertikalen Feld-Zustand zurück (kein Ammo-Body).
-                if (this.state.playerVel) this.state.playerVel.setValue(0, 0, 0);
-                this.state._fieldVy = 0;
-            }
-            this._zielGangBeginn(an.marke); // der Gang zur Marke des ersten Blicks (erleben.spieler.wegfindung#2)
-            // die Kosten im Haupt-Faden je Ankunft (landmarken-9): die Bestellung (Marken, Stände, Kegel) + das Setzen
-            an.kosten.gesetzt = performance.now() - t0;
-            this.state.ankunftKosten = an.kosten;
-            return a;
-        };
-        // trifft die Ankunft das Gedächtnis mit gekommener Antwort (die Rückkehr nach dem Tod in derselben Welt), setzt sie im
-        // selben Takt: der Leib steht am Anker, bevor das nächste Bild läuft — nur die neue Frage wartet auf den Faden
-        const ankunft = this._ankunft(M);
-        const st = this._ankunftStand;
-        if (st && st.ankunft === ankunft && st.wert) {
-            try {
-                return Promise.resolve(setzen(st.wert));
-            } catch (e) {
-                return Promise.reject(e);
-            }
+        const a = { x: M.x, y: g + 1.2, z: M.z };
+        const pm = this.state.playerMesh;
+        if (pm) {
+            pm.position.set(a.x, a.y, a.z);
+            // Feld-nativ: Velocity nullen + vertikalen Feld-Zustand zurück (kein Ammo-Body).
+            if (this.state.playerVel) this.state.playerVel.setValue(0, 0, 0);
+            this.state._fieldVy = 0;
         }
-        return ankunft.then(setzen);
+        return a;
     }
 
     // ### Terrain-Erweiterung ###
@@ -1148,7 +1027,13 @@ class AnazhRealm_gelaende_boden {
         const gz = this._terrainSaatY(c.x, c.z + e) - this._terrainSaatY(c.x, c.z - e);
         const gl = Math.hypot(gx, gz) || 1;
         const [fx, fz] = [-gx / gl, -gz / gl];
-        const flaeche = (x, z) => this._voxelSurfaceY(x, z);
+        // DIE FLÄCHE DER RUTSCHUNG ist eine Funktion von Saat, Gesetz und Edit-Karte (die Höhe der Saat `_terrainSaatY` unter den
+        // Edits am Ort, gelaende-core `editHoehe`) — auf jeder Seite und nach jedem Reload dieselbe, gleich, welchen Erdbau eines
+        // Orts und welche Hydro-Kachel die Seite beim Wirken schon trug. Bis heil-mp-akte las sie die Lage der Seite
+        // (`_voxelSurfaceY`): gate:mp-sync (e) „edits VERSCHIEDEN · boden VERSCHIEDEN“ bei gleicher Zahl der Edits (CI 2 von 3
+        // Läufen um main da8e1e70); eine Seite mit anderer Lage schrieb denselben Akt mit anderer Höhe (gate:wasser-leben R2)
+        const K = this._voxelEditKarte();
+        const flaeche = (x, z) => G.editHoehe(this._terrainSaatY(x, z), x, z, G.editsAm(K, x, z) || []);
         const abriss = [];
         const q = H.rutschSchritt;
         for (let i = -1; i <= 1; i++)
@@ -3867,7 +3752,3 @@ AnazhRealm.EXPLORE = Object.freeze({
     maxRegions: 4000, // die visitedRegions-Map bounded halten
     pruneRegions: 1000, // beim Überlauf die ältesten Regionen vergessen
 });
-
-// DAS BAND DER ANKUNFT (`_ankunft`): die Mittelsicht beginnt beim `mittelsichtBaumX`-fachen der Höhe des herrschenden Baums
-// (Higuchi; die Higuchi-Viewsheds bei Wheatley & Gillings 2000, „Vision, perception and GIS“: nah bis 60 ×, fern ab 1 100 ×).
-AnazhRealm.ANKUNFT_SICHT = Object.freeze({ mittelsichtBaumX: 60 });

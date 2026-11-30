@@ -3,9 +3,32 @@ Kandidat der Bahn fisch-folgt-plankton für meisterkarte-quelle/punkte/stationen
 DIE ZEILE, DIE DER RICHTER NACH DEM SETZEN ZEIGT (am Kopf der Bahn, Null-Renderer der Cloud):
   karte2.leben.wasser.netz#3 · GRÜN · S3 orte 50 Orte gegen Soll ≥ 50 Orte ✓ · rFischPlankton 0,977 gegen Soll ≥ 0,6 ✓ · Zeuge: die Welt geändert
   karte2.leben.wasser.rhythmen#3 · GRÜN · S3 ankunftAbwMonate 0,82 Monate gegen Soll 0 ± 1 Monate ✓ · Zeuge: die Welt geändert
+  karte2.leben.wasser.netz#4 · GRÜN · S4 steigung -0,939 gegen Soll -1 ± 0,2 ✓ · Zeuge: die Welt geändert   (Kopf 2)
 Am main 91d79ae2 mit demselben Kandidaten (vorher, ROT am Täter):
   netz#3 · ROT · S3 Umfang nicht erzeugbar: kein Plankton-Feld … · orte 52 ✓ · rFischPlankton ungemessen ✗ · Täter: tetrapoda-core.js FISCH_GESETZ.anteil
   rhythmen#3 · ROT · S3 Umfang nicht erzeugbar: kein Zug im Jahr … · ankunftAbwMonate ungemessen gegen Soll 0 ± 1 Monate ✗
+
+KANDIDAT 2 — DIE POSE DES MEERES (OMEN-Vorab am Bündel-Kopf 291cfb36: netz#3 + rhythmen#3 ungemessen, „Deckel 116 s gerissen …
+der Ruf /bild auge-wasser-lr-s3 steht seit 59.5 s“, Pose px 1896 · py -3.5 · pz 8776 · lx 1902 · ly -4 · lz 8776)
+Befund: die POSE, nicht die Route. An der Wurzel gelesen:
+- Die Pose S3 (lebensraeume `kueste`/`riff`, bild S6/S7 „wasser-bild-s“) stand am Meer-Ort O.meer = der Lagune: dort trägt die Welt
+  0,1 m Wasser (Spiegel −3, Grund −3,1 am Null-Renderer gemessen). Das Auge `wl − 0,5` = −3,5 stak 0,4 m im Grund, das Ziel
+  `wl − 1` = −4 0,9 m.
+- scripts/werkbank.cjs:1349 setzt die Kamera auf die Pose, :1374 wartet die Welt (sie steht dort nach 102 Takten / 9 s — die
+  Ruhe ist NICHT der Hänger), :1378 ruft die Blick-Wahl mit `wahl` 42 (:1365).
+- scripts/lib/ausgabe-aufnahme.cjs:960 `h0 = Math.max(0.35, P0.y − boden)` → 0,35 m; :968–970 stellt JEDE der 42 Posen, auch
+  Pose 0 am Ort, auf Grund + h0 = −2,75 (über den Spiegel). Das Ziel liegt 0,9 m im Grund: aus keiner Pose ist es frei; jede Pose
+  kostet ihre Stufen (:983–990, Messung, Bild des Loops, ggf. Ruhe und Tiefen-Bild) — 42 Posen reißen den Deckel 116 s, ehe
+  `__ausgabeAufnahme` (:1382) je antwortet. Die Route trägt unter Wasser, wenn das Ziel im Wasser liegt; kein Bruch der Route
+  bewiesen (der GPU-Lauf ist in der Cloud nicht fahrbar, s. EHRLICH).
+Schnitt (beide Stellen, lebensraeume und bild): die Pose am tiefsten Punkt des Gitters `tief` (±6 km um O.meer, 200-m-Raster über
+`_terrainMacroSurfaceY`, dieselbe Messung, die bild S5 als „höchstens 16.97 m“ urteilt), Auge 1 m und Ziel 2 m unter dem Spiegel,
+6 m voraus; ohne ≥ 4 m Säule keine Pose (die Abnahme fällt dann offen auf `{ ort: "wiese" }`, wie zuvor ohne O.meer).
+Gemessen am Null-Renderer (Kopf 3 auf buendel-heil-3 0d9dfaa9): tief (−304, 11776), Säule 16,97 m, Grund −19,97 (Voxel = Makro),
+`_wasserArtAt` meer, nass; die Welt steht nach 207 Takten / 7,4 s, die Kamera unter Wasser. Neue Pose
+px −304 · py −4 · pz 11776 · lx −298 · ly −5 · lz 11776 — h0 der Wahl 15,97 m, das Ziel 14,97 m über dem Grund in freiem Wasser.
+Die Glieder bleiben, was sie waren: kein Wert, kein Soll, kein `nicht` ändert sich — nur der Ort des Auges. Die Leiter:
+lebensraeume#2–7 36 s, bild#1–7 36 s, netz#3/#4 + rhythmen#3 36 s (GRÜN wie oben); `punkte.cjs liste` genau 2 ROT gelaende.K2#1/#2.
 
 WARUM DIE STATION SICH ÄNDERN MUSS
 1. netz#3 (Mess-Teil `kette`) rechnete kein `rFischPlankton` — sie kannte kein Gesetz, gegen das der Fisch korreliert. Jetzt:
@@ -26,6 +49,13 @@ WARUM DIE STATION SICH ÄNDERN MUSS
    `bestandJahresHub` 0 bleibt offen daneben: der Standbestand (Forelle) wechselt über die vier Jahreszeiten nicht; der Zug steht
    als eigener Zähler (`lachsMax` 21 am Bach).
 
+3. netz#4 (Mess-Teil `spektrum`, Kopf 2) las nur den Leib der Forelle (eine Größenklasse). Jetzt trägt dieselbe Antwort des
+   Planet-Fadens an den 50 Orten von netz#3 `plankton.spektrum` (tetrapoda `fischSpektrum`: Klassen [Masse g, Biomasse g/m²] vom
+   Phytoplankton bis zur Klasse des Wals, `ppmr`, `zelleUm`); der Richter rechnet je Ort das normalisierte Biomasse-Spektrum
+   (log10 Biomasse ÷ Breite der Klasse m·(√ppmr − 1/√ppmr) über log10 Masse, Sheldon 1972 / Platt & Denman 1977) und urteilt am
+   Median. Gemessen: Median −0,939 · Spanne −1,103 … −0,871 · 4–7 Klassen · von 3,2·10⁻¹¹ g (Zelle 2 µm) bis zur Klasse des Wals
+   (ihre Mitte 3,4·10⁹ g: die Klasse, deren Unterkante ≤ 30 t liegt). Ohne Spektrum bleibt das alte `nicht` stehen.
+
 DIE WÄNDE
 - `node punkte.cjs liste` mit dem Kandidaten: genau die zwei ROT der Basis — gelaende.K2#1 / gelaende.K2#2 „ruft window.__zielen —
   niemand setzt ihn am Kopf 91d79ae2 (Wand HAKEN)“; 1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2.
@@ -37,3 +67,20 @@ EHRLICH
 - Gefahren am Null-Renderer der Cloud (eigener Harness: welt-boot statikServer + starteBrowser({art:"null"}) + nullRenderer,
   dieselbe `probe`-Funktion und dasselbe `urteil` der Station), nie in der Werkbank-Sitzung: deren GPU-Prozess (swiftshader im
   Container) stirbt 33 s nach dem Laden, `/fenster ohne Antwort binnen 30 s`. Die Akte eines Geräts fehlt.
+
+KANDIDAT 3 — DAS UFER STEHT, EHE ES GEZÄHLT WIRD (lebensraeume#2, die unterste ungebuchte Sprosse der Leiter lebensraeume)
+Vorher am Kopf: uferProzent ungemessen — `inventar` zählte die Nah-Streu der Ufer-Kacheln, während der Spieler am Spawn stand,
+1,16 km vom Bach: die Nah-Streu einer Kachel ist null, solange ihre Chunks keine Boden-Karte tragen (stamm/vegetation-wiese.js
+`_nahStreuKachel`) — gebaut 0 von 12 Ufer-Punkten.
+Schnitt: vor `r._nahStreuArten()` der EINE Weg der Wasser-Linse an den Ort, `window.__wasserStrom([O.bach.x, O.bach.z], 3)`
+(scripts/lib/wasser-linse.cjs:949) — kein eigener Strom, kein Sekunden-Fenster. Der Täter der Sprosse benennt nun die Wurzel der
+Welt statt des Fisch-Gesetzes: gelaende-core.js:9393 `flussAm` (die Kronen-Blende endet bei `krone = halfW + D / sN`, wo das Ufer den
+Spiegel erreicht; das Schilf-Band `ufer [-0,6 … 0,9]` der Zeile foundry-core.js:764 reicht darüber hinaus, die Bank trägt kein Schilf),
+Leser stamm/vegetation-wiese.js:1547 `_nahStreuBodenGewicht`. Kein Wert, kein Soll, kein `nicht` ändert sich.
+Gemessen am Null-Renderer (main da8e1e70): uferPunkte 0 → 12 · uferProzent ungemessen → 58,3 % (Soll ≥ 90 % ✗, ehrlich ROT) ·
+habitateMitEigenerFauna 3 · landImWasser 0; Leiter lebensraeume#2–7 44 s; `punkte.cjs liste` genau 2 ROT gelaende.K2#1/#2
+(1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2).
+OFFEN mit Grund: der Welt-Schnitt am Schilf. Ein Prototyp (Ufer-Band auf den gezeichneten Leib statt die Krone) hob das Schilf binnen
+96 m um den Bach 97 → 225 (andere Arten unverändert), machte aber die Linse U3 SCHILF-SPRUNG ROT (46 Sprünge > 0,1 zwischen
+2-cm-Nachbarn) — verworfen. Die Krone selbst zu weiten bewegt die Ufer-Farbe (U1/U3) JEDER Bahn — nicht ohne Wort des Koordinators.
+`klassifikatorProzent` bleibt ungemessen: ohne den eingefrorenen Klassifikator (R11) kein Maß.

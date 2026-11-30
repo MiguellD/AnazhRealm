@@ -16,7 +16,8 @@
 //   (e) KONSUM — ein Chunk-Abbau und -Wiederaufbau ändert den Satz (die Bereiche des Opfers), nie die Zahl
 //       der Szenen-Kinder; das Opfer kehrt mit denselben Indizes und Vertices je Bereich zurück (deterministisch); was
 //       der Ring derweil an fremden Chunks streamt und welches Wesen (Tier, Kleintier-Pool) der Szene derweil kommt oder
-//       geht, steht beim Namen (`urteilKonsum`, Selbsttest: neun Täter, die alte Summen-Regel an der Geburt eines Tiers);
+//       geht, steht beim Namen — das Fern-Wasser, wenn Pegel, Gezeit oder Anker sein Netz tauschen (`urteilKonsum`, Selbsttest:
+//       zwölf Täter, die alte Summen-Regel an der Geburt eines Tiers);
 //   (f) TREUE — jeder Satz-Bereich trägt byte-gleich die Arrays seines Chunks (Index um den Bereichs-
 //       Anfang verschoben, genau seine Dreiecke als lückenlose Zell-Läufe — Boden/Wasser Viertel, Bau je Instanz); jeder
 //       Abschnitt (der Haken des Renders legt ihn) trägt seine Zellen byte-gleich hintereinander, Boden nah → fern;
@@ -194,6 +195,13 @@ function urteilNeu(m) {
 // Bereiche, Indizes) ohne Detail: ein Tier, das während des Wartens geboren wurde (gemessen: 3 von 240 Proben, Szenen-
 // Kinder 50→51, „Tier deer“; der Satz kehrte in 240 von 240 gleich zurück), machte sie rot ohne Zahl — zwei Abgaben am
 // 14.11. (CI 43640181613). `alt` fährt diese Regel (der Selbsttest: ihr Täter-Beleg).
+// DAS FERN-WASSER IST FREMDER STROM BEIM NAMEN (landmarken-9 10): sein Netz (`_ensureFarWaterSheet`, userData.hydroKind
+// „farWater“, der Name des Zensus wie `_szeneInventar`) baut neu, wenn sein Stempel wechselt — der Pegel, die Stufe der Gezeit,
+// der Anker (die Welt) oder Ring und Weite (der Chunk-Ring). `k.fern` = { getauscht, grund } trägt den Wechsel des Wartens:
+// Pegel, Gezeit und Anker sind Strom der Welt und stehen beim Namen; Ring oder Weite sind der Wiederaufbau selbst, ein Tausch
+// ohne Grund ist ein Netz ohne Gesetz — beides ROT. Bis hier hieß es „Mesh“ (o.type) und fiel als fremdes Kind: Kopf 8 an der
+// Satz-Wand ROT (CI 46333883585, Holz „voll“, Ring 4: „1 Szenen-Kinder kam (kein Wesen) — Mesh · 1 … ging — Mesh“).
+const FERN_WELT = /^(Pegel|Gezeit|Anker)\b/;
 const KONSUM_NACHBARN = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dz) => [dx, dz])).filter(([dx, dz]) => dx || dz);
 function konsumBefund(k) {
     const G = k.gestreamt || {};
@@ -252,12 +260,19 @@ function urteilKonsum(k, { alt = false } = {}) {
             v.push(`KONSUM: der Stand ${n} trägt ${S.index} Indizes in ${S.anzahl} Bereichen, die Bereiche ${i} in ${Object.keys(S.bereiche).length}`);
     }
     // die Szene: ein Kind kommt oder geht nur als Wesen der lebenden Welt; die Zahl ist vor + neu − weg (die Liste sieht alles)
+    // das Fern-Wasser: ein Tausch seines Netzes (eins kam, eins ging) ist Strom der Welt, wenn sein Grund Pegel, Gezeit oder
+    // Anker ist; Ring oder Weite (der Chunk-Ring) oder kein Grund sind ROT
+    const F = k.fern || { getauscht: false, grund: [] };
+    const fernStrom = F.getauscht && F.grund.length > 0 && F.grund.every((g) => FERN_WELT.test(g));
+    if (F.getauscht && !F.grund.length) v.push("WIEDERAUFBAU: das Fern-Wasser tauschte sein Netz ohne Grund (sein Stempel blieb)");
+    else if (F.getauscht && !fernStrom)
+        v.push(`WIEDERAUFBAU: das Fern-Wasser baute am Chunk-Ring neu — ${F.grund.filter((g) => !FERN_WELT.test(g)).join(", ")}`);
     const szene = (schritt, S, K) => {
         if (!K) return void v.push(`${schritt}: die Szenen-Kinder ungenannt (${k.vor.kinder}→${S.kinder})`);
         if (k.vor.kinder + K.neu.length - K.weg.length !== S.kinder)
             v.push(`${schritt}: die Szenen-Kinder ${k.vor.kinder}→${S.kinder}, genannt +${K.neu.length} −${K.weg.length}`);
         for (const [was, L] of [["kam", K.neu], ["ging", K.weg]]) {
-            const fremd = L.filter((x) => !x.wesen);
+            const fremd = L.filter((x) => !x.wesen && !(schritt === "WIEDERAUFBAU" && fernStrom && x.name === "farWater"));
             if (fremd.length)
                 v.push(`${schritt}: ${fremd.length} Szenen-Kinder ${was} (kein Wesen) — ${fremd.slice(0, 4).map((x) => x.name).join(", ")}`);
         }
@@ -302,6 +317,7 @@ function konsumZeile(k) {
         fremdAb: abbau.fremd.concat(abbau.selbst),
         fremdAuf: rueck.fremd.concat(rueck.selbst),
         kinder: k.kinder,
+        fern: k.fern,
     });
 }
 
@@ -515,6 +531,7 @@ function selbsttest() {
         auf: { kinder: 40, anzahl: 5, index: 1950, bereiche },
         gestreamt: {},
         kinder: { ab: { neu: [], weg: [] }, auf: { neu: [], weg: [] } },
+        fern: { getauscht: false, grund: [] },
     };
     const kMit = (tat) => {
         const z = JSON.parse(JSON.stringify(kGruen));
@@ -533,6 +550,13 @@ function selbsttest() {
         z.auf.kinder = 41;
         z.kinder.auf.neu = [{ name: "Tier deer c17", wesen: true }];
     });
+    // das Fern-Wasser tauscht sein Netz während des Wartens (eins kam, eins ging), `grund` der Wechsel seines Stempels
+    const fernTausch = (grund) =>
+        kMit((z) => {
+            z.fern = { getauscht: true, grund };
+            z.kinder.auf.neu = [{ name: "farWater", wesen: false }];
+            z.kinder.auf.weg = [{ name: "farWater", wesen: false }];
+        });
     const konsumFaelle = [
         { name: "das Opfer fällt und kehrt gleich zurück", z: kGruen },
         { name: "ein Tier wird während des Wartens geboren (ein Wesen beim Namen, kein Befund am Opfer)", z: geburt },
@@ -544,6 +568,26 @@ function selbsttest() {
             }),
         },
         { name: "ein fremder Chunk strömt während des Wartens zu (beim Namen, kein Befund am Opfer)", z: zustrom },
+        { name: "das Fern-Wasser baut an der Stufe der Gezeit neu (Strom der Welt beim Namen)", z: fernTausch(["Gezeit k-2→-1"]) },
+        {
+            name: "das Fern-Wasser tauscht sein Netz ohne Grund",
+            z: fernTausch([]),
+            muss: /WIEDERAUFBAU: das Fern-Wasser tauschte sein Netz ohne Grund/,
+        },
+        {
+            name: "das Fern-Wasser baut am Ring des Wiederaufbaus neu",
+            z: fernTausch(["Ring 4→3", "Gezeit k-2→-1"]),
+            muss: /WIEDERAUFBAU: das Fern-Wasser baute am Chunk-Ring neu — Ring 4→3/,
+        },
+        {
+            name: "ein ungenanntes Netz tauscht sich neben dem Strom des Fern-Wassers",
+            z: kMit((z) => {
+                z.fern = { getauscht: true, grund: ["Pegel"] };
+                z.kinder.auf.neu = [{ name: "Mesh", wesen: false }];
+                z.kinder.auf.weg = [{ name: "Mesh", wesen: false }];
+            }),
+            muss: /WIEDERAUFBAU: 1 Szenen-Kinder kam \(kein Wesen\) — Mesh/,
+        },
         {
             name: "ein Nachbar wechselt die Stufe, sein Naht-Band folgt (fremder Strom)",
             z: kMit((z) => {
@@ -1178,7 +1222,8 @@ const { errs, check } = pruefer();
                         for (const [key, b] of satz.bloecke) bereiche[key] = [b.chunkKey, b.iAnzahl, b.vAnzahl];
                         const eintrag = new Map(s.voxelChunks);
                         const kl = s.scene.children.slice();
-                        return { kinder: kl.length, anzahl: satz.bloecke.size, index: satz.iSumme, bereiche, eintrag, kl };
+                        const fw = s.farWater;
+                        return { kinder: kl.length, anzahl: satz.bloecke.size, index: satz.iSumme, bereiche, eintrag, kl, fw: fw && { ...fw } };
                     };
                     // ein Szenen-Kind beim Namen: ein WESEN der lebenden Welt (ein Tier, `_spawnCreature` userData.kind
                     // „creature“, oder ein Kleintier-Pool `tier:…`, `_kleintierZeichnen`) trägt seine Art, alles andere
@@ -1186,7 +1231,7 @@ const { errs, check } = pruefer();
                     const kindName = (o) => {
                         const u = o.userData || {};
                         if (u.kind === "creature") return { name: `Tier ${u.gattung || u.soul || "?"} ${u.netId || ""}`.trim(), wesen: true };
-                        const n = o.name || u.inventar || o.type;
+                        const n = o.name || u.inventar || u.hydroKind || o.type;
                         return { name: n, wesen: String(o.name || "").startsWith("tier:") };
                     };
                     const kinderVon = (A, B) => ({
@@ -1212,11 +1257,24 @@ const { errs, check } = pruefer();
                         if (k === opfer.key ? auf.eintrag.get(k) !== gebaut : vor.eintrag.get(k) !== auf.eintrag.get(k))
                             gestreamt[k] = [lodVon(vor.eintrag.get(k)), lodVon(auf.eintrag.get(k))];
                     const kinder = { ab: kinderVon(vor, ab), auf: kinderVon(vor, auf) };
+                    // der Wechsel des Fern-Wassers zwischen vor und auf: sein Netz und der Grund aus seinem Stempel
+                    const [fa, fb] = [vor.fw, auf.fw];
+                    const fern = { getauscht: (fa && fa.mesh) !== (fb && fb.mesh), grund: [] };
+                    if (fa && fb) {
+                        if (fa.builtRing !== fb.builtRing) fern.grund.push(`Ring ${fa.builtRing}→${fb.builtRing}`);
+                        if (fa.builtOutR !== fb.builtOutR) fern.grund.push(`Weite ${fa.builtOutR}→${fb.builtOutR} m`);
+                        if (fa.pegel !== fb.pegel) fern.grund.push("Pegel");
+                        if (fa.gezeit !== fb.gezeit)
+                            fern.grund.push(`Gezeit k${fa.gezeit ? fa.gezeit.k : "—"}→${fb.gezeit ? fb.gezeit.k : "—"}`);
+                        if (fa.anchorX !== fb.anchorX || fa.anchorZ !== fb.anchorZ)
+                            fern.grund.push(`Anker ${fa.anchorX},${fa.anchorZ}→${fb.anchorX},${fb.anchorZ}`);
+                    } else if (fa || fb) fern.grund.push(`Bestand ${fa ? "da" : "—"}→${fb ? "da" : "—"}`);
                     for (const x of [vor, ab, auf]) {
                         delete x.eintrag;
                         delete x.kl;
+                        delete x.fw;
                     }
-                    res.konsum = { opfer: opfer.key, lod: opfer.lod, vor, ab, auf, gestreamt, kinder };
+                    res.konsum = { opfer: opfer.key, lod: opfer.lod, vor, ab, auf, gestreamt, kinder, fern };
                 }
             }
             // (i) WACHSEN (stadt-takt2): ein Satz, der wächst, tauscht an SEINER Geometrie nur den Puffer, dessen Kapazität

@@ -103,6 +103,12 @@
         const kroneTraegt = weltMass && !P.conifer;
         if (weltMass && P.conifer && !(P.hd > 0))
             throw new Error("[phyto] die Konifere im Welt-Maß trägt keine Schlankheit hd");
+        if (weltMass && !(P.kroneBestand > 0 && P.kroneBestand < 1))
+            throw new Error(
+                "[phyto] der Baum im Welt-Maß trägt keinen Kronen-Anteil seines Bestands (kroneBestand, treeParams)"
+            );
+        if (P.conifer && !(P.kronenForm > 0))
+            throw new Error("[phyto] die Konifere trägt keine Form ihres Kronen-Mantels (kronenForm, treeParams)");
         // DER BESTAND (T2, BESTAND unten): ein Laubbaum im Bestand wächst kurze Seitenäste und trägt seine Krone hoch und schmal.
         const bestand = kroneTraegt && !frei && bestandArt(P);
         const horst = P.basalStems > 1; // der Strauch (STRAUCH_WUCHS unten)
@@ -124,7 +130,8 @@
         const kegelAst = (uy, wb) => {
             const fAst = lerp(0.72, 0.8, P.apical),
                 cb = P.crownBase || 0;
-            const reich = P.kroneAnteil * kegelHoehe * clamp((1 - uy) / Math.max(1e-3, 1 - cb), 0, 1);
+            const reich =
+                P.kroneAnteil * kegelHoehe * Math.pow(clamp((1 - uy) / Math.max(1e-3, 1 - cb), 0, 1), P.kronenForm);
             return (reich * (1 - fAst)) / Math.max(0.2, Math.sin(wb));
         };
 
@@ -412,7 +419,7 @@
                     leaves,
                     runMeta,
                     P.hoeheM / P.weltSkala,
-                    bestand || P.conifer ? BESTAND.krone : 0,
+                    bestand || P.conifer ? P.kroneBestand : 0,
                     P.alter > 0
                 );
         // (die Konifere im Bestand trägt ihre Krone über BESTAND.krone der Höhe wie der Laubbaum — der Kronen-Ansatz folgt dem
@@ -423,7 +430,8 @@
                 leaves,
                 runMeta,
                 P.kroneAnteil * (frei ? KONIFERE_KEGEL.frei : 1),
-                P.whorlSpacing * P.height
+                P.whorlSpacing * P.height,
+                P.kronenForm
             );
         // DER STAMM AUS DER KRONE: der Radius des Stamms aus dem Schirm, den die Krone nach Wuchs und Hub spannt (vor dem
         // Blatt-Budget: jede Stufe misst dieselben Anker), jeder Strang reist mit seinem Anteil.
@@ -492,7 +500,7 @@
     // Fichte 83 % ihrer Nadeln: die Spitzen der Rekursion lagen jenseits). `frei`: der Solitär trägt die breitere Krone
     // (UNGEPRÜFT, die Tafel kennt nur den Bestand).
     const KONIFERE_KEGEL = Object.freeze({ frei: 1.4, streck: 2.5 });
-    function koniferenKegel(segs, leaves, runMeta, anteil, trieb) {
+    function koniferenKegel(segs, leaves, runMeta, anteil, trieb, form) {
         if (!(anteil > 0))
             throw new Error("[phyto] der Kegel der Konifere: die Krone ihrer Art fehlt (kroneAnteil, KERN-PFLICHT)");
         let H = 0;
@@ -541,7 +549,10 @@
         let yFuss = H;
         for (const A of aeste.values()) if (A.a && A.nadeln.length) yFuss = Math.min(yFuss, A.a[1]);
         if (!(yFuss < H)) return;
-        const R = (y) => anteil * H * Math.min(1, Math.max(0, (Hk - y) / (Hk - yFuss)));
+        // DIE FORM DES MANTELS (landmarken-9): r(t) = anteil · H · t^form, t der Abstand vom Wipfel als Anteil der Kronen-Länge —
+        // form 1 der Kegel (Fichte, Tanne, Mammut: byte-gleich), ½ das Paraboloid der gewölbten Krone (die Kiefer), die Zeile der
+        // Krone in FOREST_PACK.kronenForm (treeParams `kronenForm`)
+        const R = (y) => anteil * H * Math.pow(Math.min(1, Math.max(0, (Hk - y) / (Hk - yFuss))), form);
         for (const A of aeste.values()) {
             if (!A.a) continue;
             const a = A.a;
@@ -2076,248 +2087,6 @@
         return geo;
     }
 
-    // DER FELSTURM (landmarken-geologie-5, erleben.spieler.wegfindung#1): die Gestalt der Landmarke in ihrer Größe, in Welt-Metern
-    // — bis hier zeichnete das Studio den Turm als `zacken` (ein Block ≤ 0,48 m). Ein Ring-Körper über der Höhe: der Querschnitt ist
-    // das Rechteck zweier senkrechter Kluft-Scharen (gerundet als Superellipse, Exponent `kluft`); die Schichtung teilt ihn in Bänke
-    // ungleicher Dicke (0,5–1,5 · `bankM`), jede gegen die nächste versetzt, die Fugen wittern als Kehlen aus; 2–4 Klüfte reißen als
-    // senkrechte Rinnen von oben ein; das Profil verjüngt sich und neigt sich, die härtere Deckschicht kragt als Kopf aus, der Gipfel
-    // ist flach gerundet; der Fuß reicht 0,6 m unter den Boden. `P`: { hoehe, breite, tiefe, bankM, strat, rough, seed, detail,
-    // dreiecke } (Meter; `dreiecke` die Zeile der Stufe). Die Form ist gesetz-gleich je noise3 wie der Stein (`buildBoulderGeometry`).
-    // `seq` (0..1) ist Pflicht. → eine THREE.BufferGeometry, Boden y 0, Gipfel y = hoehe. Leser: foundry-core `buildFelsturm`.
-    function buildFelsturmGeometry(THREE, noise3, P, seq) {
-        if (!THREE || !THREE.BufferGeometry) return null;
-        if (typeof seq !== "function")
-            throw new Error("phyto-core buildFelsturmGeometry: ohne Strom `seq` (der Turm zieht nur aus seinem Samen)");
-        const H = P.hoehe,
-            A = P.breite / 2,
-            B = P.tiefe / 2;
-        if (!(H > 0 && A > 0 && B > 0))
-            throw new Error(
-                `phyto-core buildFelsturmGeometry: Maß fehlt (hoehe ${H}, breite ${P.breite}, tiefe ${P.tiefe})`
-            );
-        const n3 = typeof noise3 === "function" ? noise3 : (x, y, z) => Math.sin(x * 1.7 + y * 2.3 + z * 3.1) * 0.5;
-        const detail = Math.max(1, P.detail || 6);
-        const NS = detail >= 6 ? 16 : detail >= 4 ? 12 : 8; // Segmente je Ring
-        // Die Ringe stehen im halben Bank-Abstand (jede Fuge trifft einen Ring), höchstens so viele, wie die Zeile der Stufe trägt
-        // (`P.dreiecke`: 2 · NS je Band und 2 · NS die Kappen); darüber teilt die Höhe gleich.
-        const bankM = P.bankM > 0 ? P.bankM : 1.6;
-        const NRmax = P.dreiecke > 0 ? Math.max(6, Math.floor((P.dreiecke - 2 * NS) / (2 * NS)) - 1) : 12 * detail;
-        const NR = Math.max(6, Math.min(NRmax, Math.ceil(H / (bankM / 2))));
-        const dR = H / NR;
-        const off = (P.seed || 0) * 13.7;
-        const strat = P.strat != null ? P.strat : 0.6,
-            rough = P.rough != null ? P.rough : 0.5;
-        const kluft = 3 + 3 * seq(); // die Ecken der Kluft-Scharen: 3 rund … 6 kantig
-        const dreh = seq() * Math.PI; // die Richtung der Scharen
-        const verj = 0.12 + 0.2 * seq(); // die Verjüngung zum Gipfel
-        const neig = (seq() - 0.5) * 0.5, // die Neigung: der Gipfel steht bis ± ¼ Breite neben dem Fuß
-            neigR = seq() * 2 * Math.PI;
-        const kopf = 0.03 + 0.09 * seq(); // die Deckschicht kragt aus
-        const baenke = [];
-        for (let y = 0; y < H;) {
-            const b = bankM * (0.5 + seq());
-            baenke.push({
-                y0: y,
-                kehle: strat * (0.04 + 0.1 * seq()),
-                dx: (seq() - 0.5) * 0.12,
-                dz: (seq() - 0.5) * 0.12,
-            });
-            y += b;
-        }
-        const klueft = [];
-        for (let k = 0, NK = 2 + Math.floor(seq() * 3); k < NK; k++)
-            klueft.push({ i: Math.floor(seq() * NS), tief: 0.08 + 0.14 * seq(), bis: 0.3 + 0.7 * seq() });
-        const kappe = Math.min(0.1, 2 / H);
-        const FUSS = -0.6;
-        const profil = (t) => {
-            let s = 1 - verj * t;
-            if (t > 0.78) s += kopf * Math.min(1, (t - 0.78) / 0.05);
-            if (t >= 1 - kappe) s *= Math.cbrt(Math.max(0, 1 - ((t - (1 - kappe)) / kappe) ** 3));
-            return s;
-        };
-        const bankBei = (y) => {
-            let k = 0;
-            while (k + 1 < baenke.length && baenke[k + 1].y0 <= y) k++;
-            return k;
-        };
-        const fbm = (x, y, z) =>
-            n3(x, y, z) * 0.6 + n3(x * 2.3, y * 2.3, z * 2.3) * 0.3 + n3(x * 5.1, y * 5.1, z * 5.1) * 0.1;
-        const pos = [];
-        const mitte = (t, bk) => [
-            neig * A * t ** 1.5 * Math.cos(neigR) + bk.dx * A,
-            neig * B * t ** 1.5 * Math.sin(neigR) + bk.dz * B,
-        ];
-        const NRinge = NR + 2;
-        for (let j = 0; j < NRinge; j++) {
-            const y = j === 0 ? FUSS : ((j - 1) / NR) * H;
-            const t = Math.max(0, y) / H;
-            const k = bankBei(y);
-            const bk = baenke[k];
-            // die Fuge: der Ring, der ihr am nächsten steht, trägt die Kehle der Bank über ihr
-            const naechste =
-                k + 1 < baenke.length && baenke[k + 1].y0 - y < dR / 2
-                    ? baenke[k + 1]
-                    : y - bk.y0 < dR / 2 && k > 0
-                      ? bk
-                      : null;
-            const s = profil(t) * (naechste ? 1 - naechste.kehle : 1) * (j === 0 ? 1.08 : 1);
-            const [cx, cz] = mitte(t, bk);
-            for (let i = 0; i < NS; i++) {
-                const th = (i / NS) * 2 * Math.PI;
-                const c = Math.cos(th),
-                    d = Math.sin(th);
-                let r = 1 / ((Math.abs(c) / A) ** kluft + (Math.abs(d) / B) ** kluft) ** (1 / kluft);
-                for (const kl of klueft) {
-                    if (t < 1 - kl.bis) continue;
-                    const di = Math.min((i - kl.i + NS) % NS, (kl.i - i + NS) % NS);
-                    if (di === 0) r *= 1 - kl.tief;
-                    else if (di === 1) r *= 1 - kl.tief * 0.35;
-                }
-                const x0 = r * c,
-                    z0 = r * d;
-                const rr = s * (1 + rough * 0.18 * fbm(x0 / 6 + off, y / 5, z0 / 6));
-                const x = x0 * rr + cx,
-                    z = z0 * rr + cz;
-                pos.push(x * Math.cos(dreh) - z * Math.sin(dreh), y, x * Math.sin(dreh) + z * Math.cos(dreh));
-            }
-        }
-        const unten = pos.length / 3;
-        const [fx, fz] = mitte(0, baenke[0]);
-        pos.push(fx * Math.cos(dreh) - fz * Math.sin(dreh), FUSS, fx * Math.sin(dreh) + fz * Math.cos(dreh));
-        const oben = unten + 1;
-        const [gx, gz] = mitte(1, baenke[baenke.length - 1]);
-        pos.push(gx * Math.cos(dreh) - gz * Math.sin(dreh), H, gx * Math.sin(dreh) + gz * Math.cos(dreh));
-        const idx = [];
-        for (let j = 0; j < NRinge - 1; j++)
-            for (let i = 0; i < NS; i++) {
-                const a = j * NS + i,
-                    b = j * NS + ((i + 1) % NS),
-                    c = a + NS,
-                    d = b + NS;
-                idx.push(a, c, b, b, c, d);
-            }
-        const L = (NRinge - 1) * NS;
-        for (let i = 0; i < NS; i++) {
-            idx.push(unten, i, (i + 1) % NS);
-            idx.push(oben, L + ((i + 1) % NS), L + i);
-        }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-        geo.setIndex(idx);
-        geo.computeVertexNormals();
-        return geo;
-    }
-
-    // DER FELSBOGEN (landmarken-geologie-5, erleben.spieler.wegfindung#1): das Felstor in seiner Größe, in Welt-Metern — bis hier
-    // zeichnete das Studio ihn als `zacken` (ein Block ≤ 0,48 m, ohne Öffnung). Ein Block mit Loch, wie der Sandstein ihn
-    // auswittert: Ringe um die Mitte der Öffnung von Fuß zu Fuß, innen die halbe Ellipse der Öffnung (halbe Spannweite · lichte
-    // Höhe), außen die kantige Superellipse des Blocks (Exponent 2,6–4,5: halbe Spannweite + Pfeiler-Stärke · lichte Höhe +
-    // Scheitel-Stärke), die Deckschicht leicht geneigt; der Querschnitt ist die Superellipse aus Stärke (radial) und Tiefe (quer, z),
-    // die Füße sind tiefer als der Scheitel; die Schichtung kerbt waagrechte Fugen ungleicher Bänke (0,5–1,5 · `bankM`), das
-    // Rauschen wittert; die Füße reichen 0,6 m unter den Boden. `P`: { spann, lichte, staerke,
-    // tiefe, bankM, strat, rough, seed, detail, dreiecke } (Meter; `dreiecke` die Zeile der Stufe). `seq` (0..1) ist Pflicht.
-    // → eine THREE.BufferGeometry, Boden y 0, die Öffnung um x 0. Leser: foundry-core `buildFelsbogen`.
-    function buildFelsbogenGeometry(THREE, noise3, P, seq) {
-        if (!THREE || !THREE.BufferGeometry) return null;
-        if (typeof seq !== "function")
-            throw new Error(
-                "phyto-core buildFelsbogenGeometry: ohne Strom `seq` (der Bogen zieht nur aus seinem Samen)"
-            );
-        const S = P.spann,
-            Hl = P.lichte,
-            T = P.staerke,
-            D = P.tiefe;
-        if (!(S > 0 && Hl > 0 && T > 0 && D > 0))
-            throw new Error(
-                `phyto-core buildFelsbogenGeometry: Maß fehlt (spann ${S}, lichte ${Hl}, staerke ${T}, tiefe ${D})`
-            );
-        const n3 = typeof noise3 === "function" ? noise3 : (x, y, z) => Math.sin(x * 1.7 + y * 2.3 + z * 3.1) * 0.5;
-        const detail = Math.max(1, P.detail || 6);
-        const NS = detail >= 6 ? 16 : detail >= 4 ? 12 : 8; // Segmente je Ring
-        const strat = P.strat != null ? P.strat : 0.6,
-            rough = P.rough != null ? P.rough : 0.5,
-            bankM = P.bankM > 0 ? P.bankM : 1.6;
-        const off = (P.seed || 0) * 13.7;
-        const TF = T * (1.8 + 0.8 * seq()); // die Pfeiler-Stärke am Fuß
-        const DF = 1 + 0.4 * seq(); // die Füße sind tiefer als der Scheitel
-        const kluft = 3 + 3 * seq(); // die Ecken des Querschnitts: 3 rund … 6 kantig
-        const nO = 2.6 + 1.9 * seq(); // die Kanten des Blocks: 2,6 rund … 4,5 kantig
-        const kipp = (seq() - 0.5) * 0.12; // die Deckschicht neigt sich (± 6 % je Seite)
-        const [Ai, Bi, Ao, Bo] = [S / 2, Hl, S / 2 + TF, Hl + T];
-        // je Winkel θ um die Mitte der Öffnung: innen die Ellipse, außen der Block — Mitte, Stärke und Tiefe des Rings
-        const lage = (th) => {
-            const c = Math.cos(th),
-                s = Math.sin(th);
-            const ri = 1 / Math.sqrt((c / Ai) ** 2 + (s / Bi) ** 2);
-            const ro = (1 + kipp * c) / ((Math.abs(c) / Ao) ** nO + (Math.abs(s) / Bo) ** nO) ** (1 / nO);
-            return { c, s, rm: (ri + ro) / 2, t: ro - ri, d: D * (1 + (DF - 1) * (1 - Math.abs(s))) };
-        };
-        const fugen = [];
-        for (let y = bankM * (0.5 + seq()); y < Bo * 1.1; y += bankM * (0.5 + seq()))
-            fugen.push({ y, kehle: strat * (0.04 + 0.1 * seq()) });
-        const [a, b] = [(Ai + Ao) / 2, (Bi + Bo) / 2];
-        // die Ringe längs der Linie (Umfang der halben Ellipse nach Ramanujan) im halben Bank-Abstand, höchstens so viele, wie die
-        // Zeile der Stufe trägt (`P.dreiecke`: 2 · NS je Band und 2 · NS die Kappen der Füße)
-        const L = (Math.PI / 2) * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
-        const NRmax = P.dreiecke > 0 ? Math.max(12, Math.floor((P.dreiecke - 2 * NS) / (2 * NS)) - 1) : 12 * detail;
-        const NR = Math.max(12, Math.min(NRmax, Math.ceil(L / (bankM / 2))));
-        const FUSS = -0.6;
-        const fbm = (x, y, z) =>
-            n3(x, y, z) * 0.6 + n3(x * 2.3, y * 2.3, z * 2.3) * 0.3 + n3(x * 5.1, y * 5.1, z * 5.1) * 0.1;
-        const pos = [];
-        const ring = (cx, cy, nx, ny, t, d) => {
-            // der Querschnitt in der Ebene (−n, z): −n zeigt zur Öffnung, so dreht der Ring wie der des Turms (Fuß → oben)
-            for (let i = 0; i < NS; i++) {
-                const ph = (i / NS) * 2 * Math.PI;
-                const c = Math.cos(ph),
-                    s = Math.sin(ph);
-                const r = 1 / ((Math.abs(c) / (t / 2)) ** kluft + (Math.abs(s) / (d / 2)) ** kluft) ** (1 / kluft);
-                let x = cx - nx * r * c,
-                    y = cy - ny * r * c,
-                    z = r * s;
-                let k = 1;
-                for (const f of fugen) {
-                    const dj = Math.abs(y - f.y);
-                    if (dj < 0.35) k = Math.min(k, 1 - f.kehle * (1 - dj / 0.35));
-                }
-                const rr = k * (1 + rough * 0.18 * fbm(x / 6 + off, y / 5, z / 6));
-                pos.push(cx + (x - cx) * rr, cy + (y - cy) * rr, z * rr);
-            }
-        };
-        // Ring 0 der linke Fuß unter dem Boden, Ringe 1..NR um die Öffnung (θ von π bis 0), Ring NR + 1 der rechte Fuß
-        const [fl, fr] = [lage(Math.PI), lage(0)];
-        ring(-fl.rm, FUSS, -1, 0, fl.t * 1.08, fl.d);
-        for (let j = 0; j < NR; j++) {
-            const R = lage(Math.PI * (1 - j / (NR - 1)));
-            ring(R.rm * R.c, R.rm * R.s, R.c, R.s, R.t, R.d);
-        }
-        ring(fr.rm, FUSS, 1, 0, fr.t * 1.08, fr.d);
-        const NRinge = NR + 2;
-        const links = pos.length / 3;
-        pos.push(-fl.rm, FUSS, 0);
-        const rechts = links + 1;
-        pos.push(fr.rm, FUSS, 0);
-        const idx = [];
-        for (let j = 0; j < NRinge - 1; j++)
-            for (let i = 0; i < NS; i++) {
-                const p = j * NS + i,
-                    q = j * NS + ((i + 1) % NS),
-                    c = p + NS,
-                    d = q + NS;
-                idx.push(p, c, q, q, c, d);
-            }
-        const E = (NRinge - 1) * NS;
-        for (let i = 0; i < NS; i++) {
-            idx.push(links, i, (i + 1) % NS);
-            idx.push(rechts, E + ((i + 1) % NS), E + i);
-        }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-        geo.setIndex(idx);
-        geo.computeVertexNormals();
-        return geo;
-    }
-
     // DAS NEUE KLEID Welle „RINDE" — DIE STAMM-RINDE aus der Vorlage (`buildTube`
     // barkBase→barkTip). Ein Ring-Tube entlang jeder Skelett-Polylinie (branch.points
     // [{x,y,z,r}]): Frenet-freie Up-Referenz-Basis, radiale Ringe, Fuß-Flare mit Lobes
@@ -2737,6 +2506,8 @@
             basalStems: isShrub ? Math.round(lerp(STRAUCH_WUCHS.triebe[0], STRAUCH_WUCHS.triebe[1], api / 0.22)) : 1,
             maxDepth: Math.round(lerp(7, 10, leaf * 0.4 + slim * 0.3 + api * 0.3)),
             windGain: isCon ? lerp(0.45, 0.7, slim) : lerp(0.85, 1.3, slim * 0.5 + weep * 0.5),
+            // der Kronen-Anteil im Bestand (der Schaft-Hub, BESTAND.krone): das Gesetz; die Lichtbaumart trägt ihre Zeile (die Kiefer)
+            kroneBestand: BESTAND.krone,
         };
         // DIE KRONE DER KONIFERE AUS IHREM PHÄNOTYP (fachwerk-buehne, gate:studio-huelle H3): die Dials machen jeden Baum zur
         // Konifere (api > 0,72), ihre Zeile der Kronen-Tafel trug bis hier nur die Art (`art.ph.krone`) — die Eiche des Terrain-
@@ -2885,6 +2656,9 @@
             // in der EINEN Kronen-Tafel FOREST_PACK.crown (m, Größe 1) durch die Höhe der Größe 1 (`ph.hoeheM`); growSkeleton
             // `koniferenKegel` stellt jeden Ast in diesen Kegel. Eine Konifere ohne ihre Zeile bricht laut (KERN-PFLICHT).
             kroneAnteil: ph.conifer ? konifereKroneAnteil(ph) : undefined,
+            // die Form ihres Mantels (FOREST_PACK.kronenForm: 1 der Kegel, ½ das Paraboloid) und der Kronen-Anteil im Bestand
+            kronenForm: ph.conifer ? FOREST_PACK.kronenForm[ph.krone] : undefined,
+            kroneBestand: ph.kroneBestand,
             flare: ph.flare,
             // Das Totholz trägt seine L1 mit den Wurzeln seiner L0 (w28-nadel-stufe, lod.K5): ohne Krone ist der Fuß die halbe
             // Silhouette — vier dickere Wurzeln statt fünf standen am Haushalt 12 m über einen Bildpunkt neben der L0.
@@ -3624,7 +3398,9 @@
                 ]),
             }),
         }),
-        // die Art des Walds (Wirts-Name) → ihre Kurve; „sonstige Laubbäume“ (WBR) → Buche; der Mammut trägt keine
+        // die Art des Walds (Wirts-Name) → ihre Kurve; „sonstige Laubbäume“ (WBR) → Buche; der Mammut trägt keine. OFFEN
+        // (landmarken-9): Kiefer und Erle tragen seit leben.pflanzen.arten#1 ihre eigene Gestalt, wachsen aber auf der Kurve der
+        // Fichte und der Weide — ihre Ertragstafeln (Wiedemann 1943 Kiefer, Mitscherlich 1945 Schwarzerle) sind nicht nachgelesen.
         art: Object.freeze({
             baum_kiefer: "fichte",
             baum_fichte: "fichte",
@@ -3717,7 +3493,7 @@
         if (rng() < 0.05) rng();
         return forestErtragGroesse(sp, u);
     }
-    // Mammut-Promotion. Species-Gate (Lab weide / Host baum_erle) bleibt Caller-lokal —
+    // Mammut-Promotion. Species-Gate (Lab erle / Host baum_erle) bleibt Caller-lokal —
     // NUR dann aufrufen, sonst ändert sich die Host-rng-Reihenfolge (prio/keep/totRoll/rotY).
     // Short-circuit wie heute: rng() nur wenn sd>0.72 && clim>0.5; s-rng nur bei promote.
     function forestMammutRoll(rng, sd, clim) {
@@ -3730,7 +3506,7 @@
         return { promote: promote, s: s };
     }
     // Convenience: size first (die Tafel der Art `sp` in der Phase `u`), then mammut — SAME order as today.
-    // Nur aufrufen wenn Species Mammut erlaubt (nicht weide/baum_erle).
+    // Nur aufrufen wenn Species Mammut erlaubt (nicht erle/baum_erle).
     function forestSizeAndMammut(rng, sd, clim, sp, u) {
         let s = forestTreeSize(rng, sp, u);
         const m = forestMammutRoll(rng, sd, clim);
@@ -3763,18 +3539,27 @@
         cell: 12, // Lab Poisson-Zellgröße; Host F.cell bleibt lokal (gleicher Wert, andere Nutzung)
         crown: {
             eiche: 4.0,
+            // OFFEN (landmarken-9, leben.pflanzen.arten#1): die Birke trägt Kronenbreite ÷ Höhe 0,46 (gewachsen 3,26 m auf 14,2 m,
+            // Größe 1) gegen das Band 0,21–0,29 (TALLO, Jucker et al. 2022, n 704) — die Breite der Laubkrone hat kein Gesetz je
+            // Art im Wuchs (growSkeleton); die Regler tragen sie nicht (api 0,62 · trop 0,5 → 3,74 m, slim 0,9 · delta 1,8 → 3,40 m)
             birke: 3.45,
             buche: 4.05,
             karst: 4.2,
             weide: 5.65,
+            erle: 3.65,
             tanne: 2.95,
             fichte: 2.75,
+            kiefer: 3.2,
             mammut: 9.2,
         },
+        // DIE FORM DES KRONEN-MANTELS der Konifere je Zeile ihrer Krone (`koniferenKegel`): der Exponent b des Profils r ∝ t^b
+        // (t der Abstand vom Wipfel) — der Kegel 1, das Paraboloid ½ (Pretzsch 2009, Forest Dynamics, Growth and Yield, Kap. 6:
+        // die Kronen-Mantel-Form; die Kiefer gewölbt, Fichte und Tanne kegelig; die Exponenten je Art UNGEPRÜFT)
+        kronenForm: { fichte: 1, tanne: 1, mammut: 1, kiefer: 0.35 },
         // DIE SCHLANKHEIT H/D DER KONIFERE je Zeile ihrer Krone (`ph.krone`, treeParams `P.hd`): Bestand 40–100 (waldwissen,
         // McMahon 1973), der Mammut gedrungen — EINE Quelle für die Art und die Konifere der Dials (bis fachwerk-buehne je Art
         // in foundry-core; die Eiche mit api 1 trug keine und brach im Bau, gate:studio-huelle H3)
-        schlank: { fichte: 70, tanne: 65, mammut: 18 },
+        schlank: { fichte: 70, tanne: 65, mammut: 18, kiefer: 70 },
         // DIE SCHICHTEN DES BESTANDS (vegetation.K3, w16-wald-innen): ein Dart, den die Kronen-Schüchternheit aus dem Dach
         // nimmt (`forestSteht`), stirbt nicht, wenn er unter dem Schirm einer Dach-Krone steht — er wächst im Zwischen- und
         // Unterstand (Kraft'sche Baumklassen 3–5) im größten Alter `alter` (die Stufen der Jugend-Gestalt, stamm
@@ -3938,28 +3723,29 @@
         shadeMulOther: 1.25, // shadeR = big.T * (mammut ? shadeMulMammut : shadeMulOther)
         killChance: 0.92, // rng() < (1 - d/shadeR) * killChance
     };
-    // FOREST_SPECIES — EINE named table Lab-Kurzname ↔ Host baum_* (.112).
+    // FOREST_SPECIES — EINE named table Lab-Kurzname ↔ Host baum_* (.112). Der Kurzname IST die Studio-Art der Gestalt
+    // (landmarken-9: die Kiefer heißt kiefer, die Erle erle — bis hier fichte und weide, und die Welt zeichnete sie so).
     // Lab hält Kurzname intern (CROWN / Verjüngung); Host pick-strings unverändert (RNG/Determinismus).
     // Optional map via forestLabToHost / forestHostToLab — fail-soft identity if unknown.
     const FOREST_SPECIES = {
         labToHost: {
-            fichte: "baum_kiefer",
+            kiefer: "baum_kiefer",
             tanne: "baum_tanne",
             eiche: "baum_eiche",
             birke: "baum_birke",
-            weide: "baum_erle",
+            erle: "baum_erle",
             mammut: "baum_mammut",
         },
         hostToLab: {
-            baum_kiefer: "fichte",
+            baum_kiefer: "kiefer",
             baum_tanne: "tanne",
             baum_eiche: "eiche",
             baum_birke: "birke",
-            baum_erle: "weide",
+            baum_erle: "erle",
             baum_mammut: "mammut",
         },
-        labNames: ["fichte", "tanne", "eiche", "birke", "weide", "mammut"],
-        verjPool: ["birke", "eiche", "fichte", "tanne"],
+        labNames: ["kiefer", "tanne", "eiche", "birke", "erle", "mammut"],
+        verjPool: ["birke", "eiche", "kiefer", "tanne"],
     };
     function forestLabToHost(id) {
         return FOREST_SPECIES.labToHost[id] || id;
@@ -4447,101 +4233,6 @@
     // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`)
     const KAMM_FELDER = 8;
 
-    // DIE SICHT AUF EINE LANDMARKE (landmarken-9, erleben.spieler.wegfindung#1 — bis hier der Stamm `_landmarkeSicht`, nun Kern:
-    // der Wald-Faden rechnet die Ankunft mit demselben Gesetz, Lehre 14): die Gerade vom Auge `auge` {x, y, z} zum Punkt `q` trifft
-    // (1) den Grund (`hoehe(x, z)`, das Gesetz mit Detail, je 25 m bis 30 m vor q — den Fuß trägt die Landmarke selbst) oder (2) eine
-    // Krone des Bestands (`stehende(cx, cz, nah)`: die stehenden Darts der Zelle — nah, binnen `nahM` um das Auge, über der
-    // Oberfläche der Welt, sonst über dem Gesetz ohne Detail, nur das Dach), je Krone ihr Umriss wie in der Ferne (`arten[sp]`
-    // {h, ansatz, nadel}: Laub die Ellipse über [Ansatz, Wipfel], Nadel der Kegel, Radius T des Plans). Gefragt werden nur die
-    // Zellen (Kante `cell`), in denen ein Baum der Höhe `hMax` die Gerade erreicht, nah zuerst; der erste Treffer endet.
-    // `nurOb` (die Wahl der Ankunft fragt nur, OB die Gerade frei ist): trifft sie den Grund, endet die Frage dort — keine Zelle
-    // wird für eine frühere Krone geplant (landmarken-9: der Faden plante je Zelle ≈ 0,8 ms, bis 6 405 Zellen je Ankunft).
-    // → null (frei) oder { von: "grund" | <Art>, d } (d: Weg vom Auge in m; mit `nurOb` beim Grund der erste Grund-Treffer).
-    function landmarkeSicht(o) {
-        const auge = o.auge;
-        const q = o.q;
-        const C = o.cell;
-        const [vx, vy, vz] = [q.x - auge.x, q.y - auge.y, q.z - auge.z];
-        const d = Math.hypot(vx, vz);
-        if (!(d > 30)) return null;
-        const [ux, uz, m] = [vx / d, vz / d, vy / d];
-        let treffer = null;
-        for (let s = 25; s < d - 30; s += 25)
-            if (o.hoehe(auge.x + ux * s, auge.z + uz * s) > auge.y + m * s) {
-                treffer = { von: "grund", d: s };
-                break;
-            }
-        if (treffer && o.nurOb) return treffer;
-        const ende = treffer ? treffer.d : d - 30;
-        // die Zellen am Strahl, in denen ein Baum der Höhe hMax die Gerade erreicht, je Zelle ihr kleinster Weg
-        const zellen = new Map();
-        for (let s = 0; s < ende + C; s += C / 2) {
-            const [x, z] = [auge.x + ux * s, auge.z + uz * s];
-            if (o.hoehe(x, z) + o.hMax < auge.y + m * s) continue;
-            for (const k of [-1, 0, 1]) {
-                const [cx, cz] = [Math.floor((x - uz * k * C) / C), Math.floor((z + ux * k * C) / C)];
-                const key = cx + "," + cz;
-                if (!zellen.has(key)) zellen.set(key, [s, cx, cz]);
-            }
-        }
-        let wald = null;
-        for (const [s0, cx, cz] of [...zellen.values()].sort((a, b) => a[0] - b[0])) {
-            if (wald && s0 - C > wald.d) break;
-            const nah = Math.hypot((cx + 0.5) * C - auge.x, (cz + 0.5) * C - auge.z) <= o.nahM;
-            const stehen = o.stehende(cx, cz, nah);
-            for (let i = 0; i < stehen.length; i++) {
-                const t = stehen[i];
-                const p = o.arten[t.sp];
-                if (!p || !(p.h > 0) || !(t.T > 0) || !Number.isFinite(t.surfaceY)) continue;
-                const [tx, tz] = [t.x - auge.x, t.z - auge.z];
-                const s = tx * ux + tz * uz;
-                if (!(s > 1) || s >= ende || (wald && s >= wald.d)) continue;
-                const v = Math.abs(tx * uz - tz * ux) / t.T;
-                if (v >= 1) continue;
-                const hoch = p.h * t.s;
-                const y0 = t.surfaceY + hoch * p.ansatz;
-                const kh = hoch - hoch * p.ansatz;
-                const w = Math.sqrt(1 - v * v);
-                const [unten, oben] = p.nadel
-                    ? [y0, y0 + kh * (1 - v)]
-                    : [y0 + (kh / 2) * (1 - w), y0 + (kh / 2) * (1 + w)];
-                const y = auge.y + m * s;
-                if (y >= unten && y <= oben) wald = { von: t.sp, d: s };
-            }
-        }
-        return wald || treffer;
-    }
-    // DIE WAHL DER ANKUNFT (landmarken-9; das Gesetz der Ankunft, bis hier der Stamm `_ankunft`): `staende` [{x, y (Auge), z}]
-    // — Stand 0 die Heimat, danach die Stände der Ring-Spirale über dem Wasser außerhalb jedes Grundrisses in ihrer Reihe —,
-    // `marken` [{x, y (Gipfel), z, h}], das Band der Mittelsicht [innen, aussen] (waagrecht vom Auge), `kegel` (die Indizes der
-    // Marken im Kegel der Welt-Kamera an der Heimat, Gier 0) und `verdeckt(auge, gipfel)` (die Sicht, `landmarkeSicht`). Je Stand die Reihe der Marken im Band,
-    // die tragende (größter Winkel Höhe/Weg) zuerst, frei gefragt erst, wenn die Reihe nach ihr fragt. DIE FOLGE: (1) die Heimat
-    // trägt im Kegel eine freie → „heimat“; (2) sonst die erste freie an der Heimat → „blick“; (3) sonst der erste Stand der
-    // Spirale mit einer freien → „ort“; (4) sonst „keine“. → { stand, marke, d, glied, fragen } (stand/marke: Index oder −1).
-    function landmarkeAnkunft(o) {
-        const fragen = [0];
-        const reihe = (a) =>
-            o.marken
-                .map((q, i) => ({ q, i, d: Math.hypot(q.x - a.x, q.z - a.z), frei: null }))
-                .filter((w) => w.d >= o.innen && w.d <= o.aussen)
-                .sort((a, b) => b.q.h / b.d - a.q.h / a.d);
-        const frei = (a, w) => (w.frei === null ? (fragen[0]++, (w.frei = !o.verdeckt(a, w.q))) : w.frei);
-        const kegel = new Set(o.kegel);
-        const wahl = (stand, w, glied) => ({ stand, marke: w ? w.i : -1, d: w ? w.d : null, glied, fragen: fragen[0] });
-        const h0 = o.staende[0];
-        const r0 = reihe(h0);
-        const traegt = r0.find((w) => kegel.has(w.i) && frei(h0, w));
-        if (traegt) return wahl(0, traegt, "heimat");
-        const w0 = r0.find((w) => frei(h0, w));
-        if (w0) return wahl(0, w0, "blick");
-        for (let k = 1; k < o.staende.length; k++) {
-            const a = o.staende[k];
-            const w = reihe(a).find((x) => frei(a, x));
-            if (w) return wahl(k, w, "ort");
-        }
-        return wahl(-1, null, "keine");
-    }
-
     // SCATTER_STRATUM — ecology axes only (floor / scaleBase / scaleVar / slopeMax).
     // Host SCATTER.layers READ these; cellM/cap/kind/promotable/densityScale stay Host perf.
     // Distinct from FOREST_* / planForestCell (canopy darts). Do NOT merge into planForestCell.
@@ -4623,7 +4314,7 @@
             if (!(wsum > 0)) continue;
             let pick = rng() * wsum;
             let sp;
-            // pick strings Host-lokal (RNG heilig) — Lab-Zwilling fichte via FOREST_SPECIES.labToHost
+            // pick strings Host-lokal (RNG heilig) — der Labor-Name kiefer via FOREST_SPECIES.labToHost
             if ((pick -= wF) < 0) sp = "baum_kiefer";
             else if ((pick -= wT) < 0) sp = "baum_tanne";
             else if ((pick -= wE) < 0) sp = "baum_eiche";
@@ -5378,9 +5069,15 @@
     // geschlossen) läuft an ihrer Uhr weiter und kennt den Stau nicht. Leser: `wetterAt` (Zeile, Front, Druck), `frontVerteilung`;
     // die Linse: gate:wetter-wache (X) STARKREGEN.
     // der Zufall der Lage n im Strom `strom` der Saat, gleichverteilt in (0, 1): FNV-1a über saat + strom, mit n · φ·2³² gemischt,
-    // der Avalanche von MurmurHash3 (Leser: `lageStauTakte`, `lageBlockLaenge`)
+    // der Avalanche von MurmurHash3 (Leser: `lageStauTakte`, `lageBlockLaenge`). Der Hash von saat + strom steht je Strom fest
+    // (`_zufallMerk`, je Saat neu): bis fall-waechter-zeit baute jeder Ruf die Zeichenkette und ihren Hash neu — das Wetter am Ort
+    // (`lageBlock`: je Ruf bis 3 · `block.bis` Längen) trug ihn je Rauch-Teilchen, Tuch und Schritt des Hangs, 13,4 s von 485 s
+    // des Fall-Wächters (Profil, Null-Renderer, 2 Kerne)
+    var _zufallMerk = {};
     function lageZufall(saat, strom, n) {
-        var h = saatFnv(saat + strom) ^ Math.imul(n, 0x9e3779b9);
+        var m = _zufallMerk[strom];
+        if (!m || m.saat !== saat) m = _zufallMerk[strom] = { saat: saat, h: saatFnv(saat + strom) };
+        var h = m.h ^ Math.imul(n, 0x9e3779b9);
         h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
         h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
         return (((h ^ (h >>> 16)) >>> 0) + 0.5) / 4294967296;
@@ -8737,6 +8434,68 @@
             scale: sb + streuPcgFloat(cellX, cellZ, 4) * sv,
         };
     }
+    // DIE STOFFE DES BODENS (Karte 2 leben.oeko.stoffe#2, additiv): Stickstoff N und Phosphor P getrennt je Zelle, beide im Maß
+    // des EIGENEN GRUNDS — 1 ist das N-Angebot der ungedüngten Wiese ohne Fixierer, das ihren Wuchs begrenzt (terrestrische
+    // Systeme der gemäßigten Zone sind N-limitiert: Vitousek & Howarth 1991, Biogeochemistry 13). Der Wuchs liest das MINIMUM
+    // beider (Liebig). Die Einheit des N-Kanals `wieseKgN`: die N-Aufnahme der ungedüngten Wiese, 4 t TM/ha·a × 2 % N = 80 kg N.
+    // DIE FIXIERER binden N aus der Luft: der WEISSKLEE (Trifolium repens) in der Grasnarbe nach der Regression der Feld-Studien
+    // Nfix = 0,031 · TM + 24 kg N/ha·a (TM die Trockenmasse des Klees; Carlsson & Huss-Danell 2003, Plant and Soil 253: 353–372;
+    // Spitzen bis 545 kg). Die Masse `dmKg` der Leguminose ist die der Jena-Wiese im 5. Jahr nach der Saat (Weisser & Weigelt 2015,
+    // PANGAEA doi:10.1594/PANGAEA.846582, CC BY 3.0: ungedüngt, zweimal gemäht, mit Leguminosen 708 g/m²·a, ihr Anteil im Median
+    // 61 % → 4,3 t TM/ha): sie bindet 158 kg N = 1,97 Einheiten — im Band der ¹⁵N-Messungen von Weißklee in Weidelgras
+    // 147–176 kg (Rasmussen et al. 2010, Foulum, NJF 432, Tab. 1/2) und von Kleegras 60–160 kg (Oberson et al. 2013, Plant and
+    // Soil, doi:10.1007/s11104-013-1666-4); die Wiese steht dann mit 2,97-mal so viel N wie ohne (Jena: 708 ↔ 236 g/m², 3,0);
+    // im Ansaatjahr bindet er wenig, die Bindung baut sich mit `aufbauJahre` auf (1 − e^(−t/τ), Carlsson & Huss-Danell: die
+    // Variation zwischen den Jahren). Die ERLE (Alnus glutinosa, Frankia) im Bestand 53 kg N/ha·a (Côté & Camiré nach USDA
+    // Silvics, Funk 1990) im Band der Schwarz-Erle 40–85 kg (Dittert 1992 nach Eickenscheidt et al. 2014, Biogeosciences 11).
+    // P kommt aus dem GESTEIN: P_gestein ist die Mischung der Bänke des Orts (die tonige Lage `ton`, die sandige Bank `sand`,
+    // ppm P: Tonschiefer 700, Sandstein 170 — Turekian & Wedepohl 1961, GSA Bull. 72), gemischt nach dem Anteil der sandigen
+    // Bänke des Fels-Gesetzes (gelaende-core `FELS.akzentAnteil`). DIE DECKE `decke`: der ungedüngte Grund der Heimat trägt die
+    // Wiese bis zum 4,34-fachen der Wiese ohne Fixierer, ohne dass P begrenzt — die reichste Jena-Wiese im 5. Jahr (60 Arten mit
+    // Leguminosen 1 025 g/m² gegen 236 ohne, derselbe Grund); ihr P ist der Vorrat des Bodens, nicht der Fluss der Verwitterung
+    // (Paragneis 0,65–0,84 kg P/ha·a, Uhlig & von Blanckenburg 2019, Front. Earth Sci. 7: rund ein Zehntel der Aufnahme).
+    // Jeder Nährstoff endet an der Decke. Mit dem Alter verarmt der Boden an P (Walker & Syers 1976, Geoderma 15) — heute trägt
+    // der Ort kein Boden-Alter (offen).
+    // DIE PULSE der Taten und Leichname (n0 − 1: Asche, Leichnam, Ernte, Fällen) tragen Biomasse — sie verschieben N UND P im
+    // Verhältnis ihrer Masse: in der Einheit beider Kanäle (die Aufnahme der Wiese bei N:P `npWiese`) um denselben Betrag; der
+    // Leichnam gibt dem P-begrenzten Boden am Ufer also P zurück. DIE STEHENDE NARBE (`Nstand`) wuchs aus dem dauernden Angebot
+    // (eigener Grund + Fixierer), nie aus dem Puls einer Stunde: die Ernte eines Büschels nimmt den Nachbarn nicht die Masse.
+    // `stufen`: die Bindung des Klees steigt in Achteln (nur dort ändert sich ein Leser, die Wiese baut dort neu).
+    var BODEN_STOFF_GESETZ = Object.freeze({
+        wieseKgN: 80,
+        klee: Object.freeze({ dmKg: 4320, a: 0.031, b: 24, aufbauJahre: 1 }),
+        erleKgN: 53,
+        npWiese: 10,
+        decke: 1025 / 236,
+        gestein: Object.freeze({ ton: 700, sand: 170 }),
+        stufen: 8,
+    });
+    // DIE BINDUNG DES KLEES `jahre` nach seiner Saat (rein) ∈ [0, 1] in Stufen: 0 vor der Saat und in ihrem Augenblick.
+    function kleeStufe(jahre) {
+        var B = BODEN_STOFF_GESETZ;
+        if (!(jahre > 0)) return 0;
+        return Math.ceil((1 - Math.exp(-jahre / B.klee.aufbauJahre)) * B.stufen) / B.stufen;
+    }
+    // DIE STOFFE AM ORT (rein): q = { n0 (das N der Taten und Leichname, 1 der eigene Grund), klee (Jahre seit der Saat, < 0 ohne),
+    // erle (Anteil der Erle am Ort ∈ [0, 1]), sand (Anteil sandiger Bänke des Orts), sandHeimat (der der Heimat) } →
+    // { N, P, kleeN, erleN, Nstand, Pstand } an der Decke (die stehende Narbe liest das Minimum von Nstand und Pstand).
+    function bodenStoffe(q) {
+        var B = BODEN_STOFF_GESETZ;
+        var kleeN = (kleeStufe(q.klee) * (B.klee.a * B.klee.dmKg + B.klee.b)) / B.wieseKgN;
+        var erleN = (Math.max(0, Math.min(1, q.erle || 0)) * B.erleKgN) / B.wieseKgN;
+        var pg = function (s) {
+            return (1 - s) * B.gestein.ton + s * B.gestein.sand;
+        };
+        var Pstand = (B.decke * pg(q.sand)) / pg(q.sandHeimat);
+        var Nstand = 1 + kleeN + erleN;
+        var puls = q.n0 - 1;
+        var d = function (v) {
+            return Math.max(0, Math.min(B.decke, v));
+        };
+        var Nd = d(Nstand);
+        var Pd = d(Pstand);
+        return { N: d(Nstand + puls), P: d(Pstand + puls), kleeN: kleeN, erleN: erleN, Nstand: Nd, Pstand: Pd };
+    }
     const STREU_WURF = 9;
     function streuFelder(B, L) {
         const R = B.res;
@@ -8897,8 +8656,6 @@
         FOREST_URTEIL_REICH: FOREST_URTEIL_REICH, // w16-wald-innen — die Zellen ±n, deren geborene Darts ein Bestand liest
         forestKammKronen: forestKammKronen, // w10-ferne — die Bäume des Bestands, deren Krone den Kamm gegen den Himmel trägt
         KAMM_FELDER: KAMM_FELDER,
-        landmarkeSicht: landmarkeSicht, // landmarken-9 — die Gerade Auge → Punkt trifft Grund oder Krone (Wirt und Wald-Faden)
-        landmarkeAnkunft: landmarkeAnkunft, // landmarken-9 — die Wahl der Ankunft: Heimat, Blick, Ort der Spirale, keine
         planForestCell: planForestCell,
         growSkeleton: growSkeleton,
         genomStrom: genomStrom, // w4-b-pflanzen — der Sub-Strom eines Genoms (xorshift32 über dem FNV-Zustand seines Namens)
@@ -8953,8 +8710,6 @@
         superR: superR,
         LEAF_SHAPES: LEAF_SHAPES,
         buildBoulderGeometry: buildBoulderGeometry,
-        buildFelsturmGeometry: buildFelsturmGeometry, // die Gestalt der Landmarke in ihrer Größe (landmarken-geologie-5)
-        buildFelsbogenGeometry: buildFelsbogenGeometry, // das Felstor in seiner Größe, mit Öffnung (landmarken-geologie-5)
         buildCrystalPointGeometry: buildCrystalPointGeometry,
         buildBarkTubeArrays: buildBarkTubeArrays,
         lodDitherIGN: lodDitherIGN, // W5.3 — das foundry-core-_dh (Interleaved-Gradient-Noise), byte-genau
@@ -9017,5 +8772,8 @@
         halmQuer: halmQuer, // die Steigung des Querschnitts (Kiel + Rippen) über einer Algebra
         halmAder: halmAder, // der Faktor der Adern und der Mittel-Rippe auf die Albedo über einer Algebra
         halmNarbe: halmNarbe, // das Licht in der Narbe (direkt · Himmel) über einer Algebra — Halm und Boden darunter
+        BODEN_STOFF_GESETZ: BODEN_STOFF_GESETZ, // stoffe#2 — N und P je Zelle: Fixierer (Klee, Erle), P aus dem Gestein, die Decke
+        kleeStufe: kleeStufe, // stoffe#2 — die Bindung des Klees n Jahre nach seiner Saat (Achtel)
+        bodenStoffe: bodenStoffe, // stoffe#2 — N und P am Ort (rein); der Wuchs liest ihr Minimum
     };
 })(typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : this);

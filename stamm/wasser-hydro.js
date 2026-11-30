@@ -238,18 +238,13 @@ class AnazhRealm_wasser_hydro {
     // stand nie (die frühere Fenster-Linse, gate:ziel-zensus: „DER BAU STEHT NICHT: das Ufer im Blick"); seither steht das Netz nach der
     // Ankunft (letzter Wechsel Takt 84), 0 Kacheln fallen, die Faltung kostet einmal 5,4 ms. Ein Gedächtnis (der Zustand) faltet
     // nie neu. Hält eine Messung das Wetter oder spricht der Spieler sein Wort, zieht kein Zug: die Welt bleibt ohne Vergangenheit.
-    // DIE VERGANGENHEIT IST SAAT + UHR (landmarken-9, gate:mp-sync (f) „pegel VERSCHIEDEN“): sie faltet an der Heimat der Saat (0, 0 —
-    // der Ort, an dem auch das Mittel des Klimas liest, `_regenMittel`), nie an der Lage des Spielers beim ersten Zug, und jeder
-    // Stand, der einen laufenden Pegel ohne Vergangenheit schriebe, faltet sie vorher (`_pegelZustand`). Bis hier faltete Seite A
-    // am Punkt ihrer Ankunft (34/−34), Seite B trug aus einem Stand vor ihrem ersten Zug den Zustand ohne Vergangenheit und faltete
-    // nie (die Sperre unten): 24 von 738 Zahlen der Tafel verschieden, 3 von 3 Läufen — die Welt war eine Funktion des Beobachters.
-    _pegelVergangenheit() {
+    _pegelVergangenheit(x, z) {
         const st = this.state;
-        if (st.pegelZustand || st.wetterWort || this._messHalt()) return;
+        if (st.pegelZustand) return;
         const K = globalThis.__gelaendeCore;
         const normS = this._kalender().normS;
         const t0 = this._regenStempel()[0];
-        const S = this._regenVergangen(0, 0, t0 - K.LAUF.fenster * normS, t0, []);
+        const S = this._regenVergangen(x, z, t0 - K.LAUF.fenster * normS, t0, []);
         st.pegelZustand = K.pegelZustand(S, t0, normS, this._regenMittel(), null);
     }
 
@@ -314,7 +309,6 @@ class AnazhRealm_wasser_hydro {
         const st = this.state;
         const S = st.regenStempel;
         if (!(Array.isArray(S) && S.length >= 2) && !st.pegelZustand) return null;
-        this._pegelVergangenheit(); // ein laufender Pegel reist nie ohne seine Vergangenheit
         return globalThis.__gelaendeCore.pegelZustand(
             S,
             this._kalenderZeit(),

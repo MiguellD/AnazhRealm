@@ -1307,12 +1307,14 @@ async function probe(arg) {
             spawnSettlement: (a) => (a[0] && a[0].position) || null,
             _lebenGabe: (a) => ({ x: a[0], z: a[1] }), // die Gabe am Eingang (`_feldAkt`): wann sie ins Feld schreibt, ordnet die Folge (`_feldFolgeSteht`)
             _depositEmotion: (a) => ({ x: a[0], z: a[1] }),
-            _editAkt: (a) => ({ x: a[1], z: a[3] }), // der Edit am Eingang der Folge (`_feldAkt`), wie die Gabe
+            carveVoxel: (a) => ({ x: a[0], z: a[2] }),
+            fillVoxel: (a) => ({ x: a[0], z: a[2] }),
             assignTaskToNearestCreature: (a) => a[0] || null,
         };
         const nurAufzeichnen = {
             spawnSettlement: () => Promise.resolve(null),
-            _editAkt: () => {},
+            carveVoxel: () => {},
+            fillVoxel: () => {},
         };
         const alt = {};
         for (const nm of Object.keys(ortVon)) {
@@ -2620,7 +2622,7 @@ hauptLauf(async () => {
                     ["der Text wird der Ursprung", mitK(KNOTEN[0][0], still("spawnArchitecture", 412.6)), `${KNOTEN[0][0]}: wirkt ohne Ort`],
                     ["at(null) wird die 0 (Lehre 17)", mitK("at mit null (Number(null) === 0)", still("spawnCreatureAt", 300.2)), "at mit null (Number(null) === 0): wirkt ohne Ort"],
                     ["das Dorf ohne Abstände beim Spieler", mitK("far_player ohne Abstände (das Dorf)", still("spawnSettlement", 9.6)), "far_player ohne Abstände (das Dorf): wirkt ohne Ort"],
-                    ["voxel_carve gräbt bei 0", mitK("voxel_carve mit null-Koordinaten", still("_editAkt", 300.2)), "voxel_carve mit null-Koordinaten: wirkt ohne Ort"],
+                    ["voxel_carve gräbt bei 0", mitK("voxel_carve mit null-Koordinaten", still("carveVoxel", 300.2)), "voxel_carve mit null-Koordinaten: wirkt ohne Ort"],
                     ["ohne Spieler am Ursprung", mitK("at_player ohne Spieler", still("spawnArchitecture", 300.2)), "at_player ohne Spieler: wirkt ohne Ort"],
                     ["die nächste Kreatur am Ursprung", mitK("die nächste Kreatur ohne Spieler", still("assignTaskToNearestCreature", 300.2)), "die nächste Kreatur ohne Spieler: wirkt ohne Ort"],
                     ["Absage ohne die Op", mitK("leerer Knoten", { effekt: null }), "leerer Knoten: scheitert nicht benannt"],
@@ -2676,8 +2678,8 @@ hauptLauf(async () => {
             // der Zwillings-Leser beim Vorher: die Rückkehr liest den Genesis-Ort selbst
             [
                 "_playerDeathRespawn",
-                "const ankunft = this._genesisAnkunft();",
-                "const ankunft = this._genesisAnkunft();\n        const ortSelbst = this.state.worldMeta.genesisOrt;",
+                "const anker = this._genesisAnkunft();",
+                "const anker = this._genesisAnkunft();\n        const ortSelbst = this.state.worldMeta.genesisOrt;",
             ],
             // der Warte-Poll der Hand beim Vorher: sie fragte alle 150 ms, ob das Buch steht
             [

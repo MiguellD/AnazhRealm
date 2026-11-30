@@ -96,11 +96,7 @@ const DACH_LESER = new Set(["getTerrainHeightAt", "_voxelSurfaceY", "findSurface
 const OBERKANTE_BENANNT = {
     _genesisAnkunft: [
         ["getTerrainHeightAt"],
-        "Platzierung: der Spieler kommt am Stand des Ankunfts-Gesetzes um die Mitte des Genesis-Orts auf der Oberfläche an (die erste Ankunft und jede Rückkehr nach dem Tod)",
-    ],
-    _ankunft: [
-        ["getTerrainHeightAt"],
-        "Platzierung: das Auge am Stand der Ankunft (das Gesetz der Ankunft, gerufen von `_genesisAnkunft`; die Position setzt es nur an der Kamera seines Kegels, nie an einem Leib)",
+        "Platzierung: der Spieler kommt an der Mitte des Genesis-Orts auf der Oberfläche an (die erste Ankunft und jede Rückkehr nach dem Tod)",
     ],
     _rescuePlayerFromVoid: [["getTerrainHeightAt"], "Platzierung: die Rettung aus der Leere auf die Oberfläche"],
     _stepCharacter: [
@@ -966,7 +962,10 @@ async function probe(K) {
     for (const u of K.unterlagen)
         for (const [s, sicht] of Object.entries(K.sichten)) {
             const [liste, bau] = { Dach: [eben, "haus_alemannisch"], Fels: [felsen, null], Brücke: [eben, bruecke] }[u];
-            const o = liste.find(fern);
+            // DIE NÄCHSTE STELLE (fall-waechter-zeit): unter den freien die dem Spieler nächste — er steht am Fern-Ring des Turms
+            // davor (FERN_M durch die Mitte, unten), die Probe streamt die Welt nur, wo sie misst
+            const pm = st.playerMesh.position;
+            const o = liste.filter(fern).sort((a, b) => Math.hypot(a.x - pm.x, a.z - pm.z) - Math.hypot(b.x - pm.x, b.z - pm.z))[0]; // prettier-ignore
             const t = {
                 ...o,
                 wo: u + " " + s,
@@ -994,9 +993,14 @@ async function probe(K) {
             }
             await einschwingen(o.x, o.z, oben);
             await turmBauen(t, sicht);
-            // DER FERN-RING: der Spieler FERN_M vom Turm, weg von der Mitte; die Welt steht, der Ring hängt ganz
+            // DER FERN-RING: der Spieler FERN_M vom Turm, DURCH DIE MITTE (der Turm der Mitte: nach −x); die Welt steht, der Ring
+            // hängt ganz. Dort liegen die Stellen der Listen (um die Mitte), und der nächste Turm steht an der nächsten (oben) — bis
+            // fall-waechter-zeit stand der Ring FERN_M hinaus von der Mitte, und je Paar sprang der Spieler zweimal über 300 m, je
+            // Sprung die ganze Welt neu gestreamt (Welt-Regung ~300 Takte, 10–14 s auf 2 Kernen); der Turm der Mitte (Dach Ego,
+            // 0 m von ihr) prüfte seinen Fern-Ring vom eigenen Fuß
             const l = Math.hypot(t.x, t.z) || 1;
-            await einschwingen(t.x + (t.x / l) * K.fernM, t.z + (t.z / l) * K.fernM);
+            const [ux, uz] = Math.hypot(t.x, t.z) > 1 ? [t.x / l, t.z / l] : [1, 0];
+            await einschwingen(t.x - ux * K.fernM, t.z - uz * K.fernM);
             const fr = () => st.fernRing || {};
             const fertig = () => fr().ready && fr().cursor >= fr().totalVerts && !fr().flug && !fr().einhaengen.length;
             await __gebautNach("der Fern-Ring", { takt, fertig, max: 900, offen: false });
@@ -1016,11 +1020,15 @@ async function probe(K) {
             const kopf = kopfAm(t.x, t.z);
             r.dslRun(["voxel_fill", kopf.x, ring.krone, kopf.z, K.turmR], { source: "human" });
             const krone2 = r._voxelSurfaceY(t.x, t.z);
-            // DIE SCHNEEGRENZE IM FLUG: eine Stufe der Grenze (der EINE Weg des Schnee-Takts, `_fernRingNeuBestellen(fr, true)`)
-            // vor dem ersten Takt nach dem Edit und eine nach ihm, während seine Ecken fliegen — das Jahr der Welt-Uhr trägt sie
-            // in jeden Lauf (Herbst: 27 Stufen zwischen zwei Türmen); bis w28-herde-gesetz fiel der Edit mit ihr, und der Turm
-            // stand erst mit der letzten Scheibe des ganzen Rings im Horizont (CI B2 Brücke Ego 91 Takte, 1,52 s)
-            const schnee = () => r._fernRingNeuBestellen(st.fernRing, true);
+            // DIE SCHNEEGRENZE IM FLUG: eine Stufe der Grenze (der EINE Weg des Schnee-Takts, `_fernRingSchnee`) vor dem ersten Takt
+            // nach dem Edit und eine nach ihm, während seine Ecken fliegen — das Jahr der Welt-Uhr trägt sie in jeden Lauf (Herbst:
+            // 27 Stufen zwischen zwei Türmen); ihr Band trägt die Flächen der Ecken um den Turm, ihre Bestellung reist also mit
+            // dem Edit um dieselben Punkte. Bis w28-herde-gesetz fiel der Edit mit ihr, und der Turm stand erst mit der letzten
+            // Scheibe des ganzen Rings im Horizont (CI B2 Brücke Ego 91 Takte, 1,52 s)
+            const schnee = () => {
+                const y = ecken.map((p) => F.law[p.g]);
+                r._fernRingSchnee(st.fernRing, Math.min(...y), Math.max(...y));
+            };
             schnee();
             for (let i = 1; i <= 120 && !ring.takte; i++) {
                 takt();

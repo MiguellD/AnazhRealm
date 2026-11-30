@@ -1986,6 +1986,38 @@ async function menschBuehnen() {
             s.renderer.setAnimationLoop(null);
             uhrAuf(10);
             await takt(10);
+            // DER ANSCHLUSS AUS DEM RASTER (flucht-anschluss, kollektiv#2 Preis): (a) die Frage (`_bewohnerAnschluss`) gibt an je
+            // 1 200 Punkten der Saaten mit Netz (die Stadt und die nächste, so die Bühne eine trägt; im Rahmen ihrer Knoten ± 30 m) denselben Knoten wie die
+            // Reihe über alle — und dieselben `anschlussN` in derselben Ordnung (das Raster des Grunds); der alte Rumpf (map + sort
+            // über alle Knoten) lebt NUR hier als Maß. (b) in den Takten der Flucht geht keine Frage über alle Knoten (gezählt am
+            // Netz: die Lesungen seiner Knoten-Reihe je Frage). Täter (Selbsttest): „sort-ueber-alle“ — der alte Rumpf
+            const reihe = (N, p) => N.knoten.map((q, i) => ({ i, d: (q.x - p.x) ** 2 + (q.z - p.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, A.BEWOHNER.anschlussN); // prettier-ignore
+            const anschluss = { N: A.BEWOHNER.anschlussN, n: 0, gleich: 0, reiheGleich: 0, saaten: [], abweichend: [], rufe: 0, voll: 0, takte: 0 }; // prettier-ignore
+            {
+                const andere = [...(r._bewohnerSiedlungen || new Map()).values()]
+                    .filter((q) => q !== S && q.wache && q.plan && (q.plan.roads || []).length && q.liste && q.liste.length)
+                    .sort((a, b) => Math.hypot(a.ox - S.ox, a.oz - S.oz) - Math.hypot(b.ox - S.ox, b.oz - S.oz));
+                let zz = 0x9e3779b9;
+                const zufall = () => ((zz = (Math.imul(zz, 1664525) + 1013904223) >>> 0) / 4294967296);
+                const saaten = [S, andere[0]].filter(Boolean), je = Math.ceil(1200 / saaten.length);
+                for (const Q of saaten) {
+                    const N = r._bewohnerNetz(Q);
+                    const K = N.knoten;
+                    const [x0, x1, z0, z1] = [Math.min(...K.map((q) => q.x)) - 30, Math.max(...K.map((q) => q.x)) + 30, Math.min(...K.map((q) => q.z)) - 30, Math.max(...K.map((q) => q.z)) + 30]; // prettier-ignore
+                    const R = N.grund.raster || (N.grund.raster = AnazhRealm._knotenRaster(N.grund.knoten));
+                    anschluss.saaten.push(`„${Q.plan.name || Q.plan.seed}“ ${K.length} Knoten`);
+                    for (let k = 0; k < je; k++) {
+                        const p = { x: x0 + zufall() * (x1 - x0), z: z0 + zufall() * (z1 - z0) };
+                        const alt = reihe(N, p);
+                        const frei = alt.find((c) => !r._bewohnerWand(p, K[c.i]));
+                        const [soll, ist] = [frei ? frei.i : -1, r._bewohnerAnschluss(N, p)];
+                        anschluss.n++;
+                        if (ist === soll) anschluss.gleich++;
+                        else if (anschluss.abweichend.length < 3) anschluss.abweichend.push(`${p.x.toFixed(1)}/${p.z.toFixed(1)}: ${ist} statt ${soll}`);
+                        if (R(p.x, p.z, A.BEWOHNER.anschlussN).map((c) => c.i).join() === alt.map((c) => c.i).join()) anschluss.reiheGleich++;
+                    }
+                }
+            }
             const fx = pm.x + 2, fz = pm.z, o = { x: fx, z: fz };
             const lage = () => new Map(L.filter((b) => b.leib && !b.drinnen).map((b) => [b, { x: b.leib.position.x, z: b.leib.position.z }]));
             const abO = (p) => Math.hypot(p.x - o.x, p.z - o.z);
@@ -2009,8 +2041,25 @@ async function menschBuehnen() {
             const tat = r.damageCreature(opfer, 9999, { source: "player", fromPos: { x: pm.x, y: pm.y, z: pm.z } });
             const KS = S.schreck;
             const reakt = new Map();
+            const [frage, eigen] = [r._bewohnerAnschluss, Object.prototype.hasOwnProperty.call(r, "_bewohnerAnschluss")];
+            r._bewohnerAnschluss = function (N, p) {
+                const K = N.knoten;
+                let gelesen = 0;
+                N.knoten = new Proxy(K, { get: (t, k, w) => (typeof k === "string" && /^\d+$/.test(k) && gelesen++, Reflect.get(t, k, w)) }); // prettier-ignore
+                try {
+                    return frage.call(this, N, p);
+                } finally {
+                    N.knoten = K;
+                    anschluss.rufe++;
+                    if (K.length && gelesen >= K.length) anschluss.voll++;
+                }
+            };
             for (let k = 1; k <= 60; k++) {
-                await takt(1);
+                try {
+                    await takt(1);
+                } finally {
+                    anschluss.takte++;
+                }
                 for (const [b, p] of vor) {
                     if (reakt.has(b) || !b.leib) continue;
                     const d0 = abO(p);
@@ -2018,6 +2067,8 @@ async function menschBuehnen() {
                     if (abO(b.leib.position) - d0 >= 0.5) reakt.set(b, { d: d0, t: k * A.TAKT_DECKEL_S });
                 }
             }
+            if (eigen) r._bewohnerAnschluss = frage;
+            else delete r._bewohnerAnschluss;
             const nach = lage();
             let fl = 0, fn = 0;
             // wer von den Zeugen nicht floh (nur Befund): nie erschrocken · spät (ab > 5 s) · erschrocken und nicht weg · drinnen
@@ -2060,7 +2111,7 @@ async function menschBuehnen() {
             }
             for (const R of Object.values(ringe)) (R.t = +(R.t / R.n).toFixed(2)), (R.ab = R.abN ? +(R.ab / R.abN).toFixed(2) : null);
             const imKreis = [...vor.values()].filter((p) => abO(p) <= 60).length;
-            return { zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, imKreis, jenseits: pts.filter((p) => p.d > ZM).length, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, tat: !!(tat && tat.ok), zeugeM: ZM, uhr: +stunde().toFixed(3), ringe, still }; // prettier-ignore
+            return { anschluss, zeugen: zeugen.length, gezaehlt: fn, flucht: fn ? +(fl / fn).toFixed(3) : null, front, reagiert: pts.length, imKreis, jenseits: pts.filter((p) => p.d > ZM).length, gegenlauf: gegenN ? +(gegenWeg / gegenN).toFixed(3) : null, tat: !!(tat && tat.ok), zeugeM: ZM, uhr: +stunde().toFixed(3), ringe, still }; // prettier-ignore
         };
         try {
             if (!taeter) return await lauf();
@@ -2069,6 +2120,12 @@ async function menschBuehnen() {
                 // die Kunde im selben Takt (das Gesetz vor werk-am-ort-2): jeder draußen binnen zeugeM erschrickt im Takt der Tat
                 "kunde-takt": ["_bewohnerSchreckSieht", () => function () {
                     return AnazhRealm.BEWOHNER.zeugeM;
+                }], // prettier-ignore
+                // der alte Rumpf der Frage (bis flucht-anschluss): jede Frage ordnet jeden Knoten des Netzes
+                "sort-ueber-alle": ["_bewohnerAnschluss", () => function (N, p) {
+                    const nah = N.knoten.map((q, i) => ({ i, d: (q.x - p.x) ** 2 + (q.z - p.z) ** 2 })).sort((a, b) => a.d - b.d).slice(0, AnazhRealm.BEWOHNER.anschlussN); // prettier-ignore
+                    const frei = nah.find((c) => !this._bewohnerWand(p, N.knoten[c.i]));
+                    return frei ? frei.i : -1;
                 }], // prettier-ignore
             })) {
                 const zurueck = [];
@@ -2181,6 +2238,10 @@ function menschUrteil(name, z, soll) {
         if (z.fehler) return soll(false, `schreck: ${z.fehler}`);
         const ringe = Object.entries(z.ringe || {}).map(([k, R]) => `${k} m ${R.n} (${R.t} s, erschrocken ${R.ab} s, ohne Tat weg ${R.vorher})`).join(" · "); // prettier-ignore
         soll(z.tat && z.zeugen >= 100, `Zeugen der Tat ${z.zeugen} (Soll ≥ 100) um ${z.uhr} Uhr, Tat ${z.tat}`);
+        // DER ANSCHLUSS AUS DEM RASTER (flucht-anschluss): gleich der Reihe über alle, und keine Frage der Flucht über alle Knoten
+        const an = z.anschluss || { n: 0, saaten: [], abweichend: [] };
+        soll(an.saaten.length >= 1 && an.n >= 1000 && an.gleich === an.n && an.reiheGleich === an.n, `der Anschluss aus dem Raster gleich der Reihe über alle Knoten: ${an.gleich} von ${an.n} Punkten, die ${an.N} nächsten in derselben Ordnung ${an.reiheGleich} (${an.saaten.join(" · ") || "keine Saat"}; Soll ≥ 1 000 Punkte, alle gleich)${an.abweichend.length ? " — " + an.abweichend.join(" · ") : ""}`); // prettier-ignore
+        soll(an.rufe >= 1 && an.voll === 0, `Fragen des Anschlusses über alle Knoten je Flucht-Takt ${an.takte ? +(an.voll / an.takte).toFixed(2) : "—"} (Soll 0) — ${an.voll} von ${an.rufe} Fragen in ${an.takte} Takten (_bewohnerAnschluss)`); // prettier-ignore
         soll(z.front >= 3 && z.front <= 8, `Schreck-Front ${z.front} m/s (Soll 3–8) — reagiert ${z.reagiert} von ${z.imKreis} binnen 60 m (jenseits ${z.zeugeM} m: ${z.jenseits}), Gegenlauf ohne Tat ${z.gegenlauf}; je Ring: ${ringe}`); // prettier-ignore
         const w = z.still || {};
         soll(z.flucht >= 0.9, `Zeugen auf der Flucht weg ${z.flucht} (Soll ≥ 0,9) — ${z.gezaehlt} gezählt; nicht weg: nie erschrocken ${w.nie}, spät ${w.spaet}, erschrocken und stehend ${w.steht}, drinnen ${w.drinnen}${w.wer ? " — " + w.wer.join(" · ") : ""}`); // prettier-ignore
@@ -2413,7 +2474,10 @@ module.exports = {
             // im Satz bleibt nur, wer seinen gewöhnlichen kranken Tag hat (`LEBENSLAUF.krank.anteil`): weniger als die Kranken
             ["seuche-ungelesen", /Kranke am Tag der Spitze ([1-9]\d*): krank im Satz (?!\1,)\d+,/],
         ],
-        schreck: [["kunde-takt", /Schreck-Front (999|\d{2,}(\.\d+)?) m\/s \(Soll 3–8\)/]],
+        schreck: [
+            ["kunde-takt", /Schreck-Front (999|\d{2,}(\.\d+)?) m\/s \(Soll 3–8\)/],
+            ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
+        ],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
             ["regen-jeder", /Einkäufer, die der Regen 0,6 heim schickt: (\d+) von \1 \(Anteil 1,/],

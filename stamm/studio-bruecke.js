@@ -3030,7 +3030,15 @@ class AnazhRealm_studio_bruecke {
                             AnazhRealm._huelleVon(bf.fern, "sicht", "fachwerk:__fern (" + preset + ")")
                         )
                     );
-                return this._archFitVon(entry, bf);
+                const g = new THREE.Group();
+                for (const lf of bf.leaves) {
+                    if (!lf || !lf.geom) continue;
+                    const m = new THREE.Mesh(lf.geom, lf.mat);
+                    m.matrixAutoUpdate = false;
+                    if (lf.localMatrix) m.matrix.copy(lf.localMatrix);
+                    g.add(m);
+                }
+                return this._archBoxFit(g, new THREE.Matrix4());
             },
             einblenden
         );
@@ -3041,22 +3049,6 @@ class AnazhRealm_studio_bruecke {
         entry._ziegelVersuche = (entry._ziegelVersuche || 0) + 1;
         if (entry._ziegelVersuche >= 8) entry._ziegelGebacken = true;
         return true;
-    }
-
-    // DER SATZ EINES FITS aus der Lieferung `bf` (die Flat-Leaves, nie in der Szene): der Box-Fit, ein Fels mit Hüllen-Liste in
-    // seiner Hülle (`_felsFernBoxen`). EIN Rumpf für zwei Leser: der Welt-March (`_archFoundryZiegel`, der Satz des Baus) und die
-    // Farbe der Landmarke auf der CPU (`_landmarkeFarbe`, stamm/vegetation-baum.js — die Albedo, die der March zeichnet).
-    _archFitVon(entry, bf) {
-        const g = new THREE.Group();
-        for (const lf of bf.leaves) {
-            if (!lf || !lf.geom) continue;
-            const m = new THREE.Mesh(lf.geom, lf.mat);
-            m.matrixAutoUpdate = false;
-            if (lf.localMatrix) m.matrix.copy(lf.localMatrix);
-            g.add(m);
-        }
-        const fit = this._archBoxFit(g, new THREE.Matrix4());
-        return this._felsFernBoxen(entry, fit) || fit;
     }
 
     // (Die Oktanten-Zerlegung der Voxel-Ära fiel mit dem Schöpfer-Wort
@@ -3127,36 +3119,6 @@ class AnazhRealm_studio_bruecke {
         if (!kand.length) return null;
         kand.sort((p2, q2) => q2.vol - p2.vol);
         return kand.slice(0, 24);
-    }
-
-    // DIE LANDMARKE IN DER FERNE (landmarken-geologie-6, erleben.spieler.wegfindung#1): ein Fels, dessen Hülle eine Liste von Boxen
-    // ist (`_felsHuellBoxen`: der Felsbogen — Pfeiler je Scheibe und Sturz —, der Felsturm in fünf Scheiben), steht fern in DIESER
-    // Hülle, in der Welt-Skala seines Bilds (`_studioWeltSkala`), mit der Farbe des Fits (das Mittel seiner Boxen nach Volumen).
-    // Der Box-Fit allein fasst jedes Mesh in EINE Box: jenseits der Nah-Grenze stand der Bogen als Klotz ohne Öffnung, der Turm
-    // als Platte von Fuß-Breite bis zum Gipfel. null: keine Liste (jeder andere Fels trägt seinen Fit, byte-alt).
-    _felsFernBoxen(entry, fit) {
-        const B = this._felsHuellBoxen(entry);
-        if (!Array.isArray(B) || B.length < 2 || !Array.isArray(fit) || !fit.length) return null;
-        let [r, g, b, w] = [0, 0, 0, 0];
-        for (const d of fit)
-            if (d.farbe) {
-                r += d.farbe.r * d.vol;
-                g += d.farbe.g * d.vol;
-                b += d.farbe.b * d.vol;
-                w += d.vol;
-            }
-        const farbe = w > 0 ? { r: r / w, g: g / w, b: b / w } : null;
-        const k = this._studioWeltSkala(entry);
-        return B.map(([x0, x1, y0, y1, z0, z1]) => {
-            const h = new THREE.Vector3(((x1 - x0) * k) / 2, ((y1 - y0) * k) / 2, ((z1 - z0) * k) / 2);
-            return {
-                box: true,
-                c: new THREE.Vector3(((x0 + x1) * k) / 2, ((y0 + y1) * k) / 2, ((z0 + z1) * k) / 2),
-                h,
-                farbe,
-                vol: Math.max(1e-6, h.x) * Math.max(1e-6, h.y) * Math.max(1e-6, h.z),
-            };
-        });
     }
 
     // Das Feld stirbt mit seinem Eintrag (der Slot wird frei — kein Atlas-Leck).
@@ -3402,17 +3364,18 @@ AnazhRealm.STREU_NAMEN = Object.freeze({
     baum_birke: "birke",
     baum_weide: "weide",
     baum_mammut: "mammut",
-    baum_kiefer: "fichte",
-    // Wald-Nischen (_forestCellDarts) auf Vorlagen-Arten: baum_erle → weide. Buche und Karst-Baum sind seit 04.10.
-    // eigene Studio-Arten (die Aliase auf Mammut und belaubte Eiche fielen), die Mammut-Nische des Wald-Generators
-    // heißt baum_mammut. Das stehende Totholz pflanzt der Wald selbst (phyto-core `forestStehende`: wer in der Konkurrenz
-    // starb, steht als baum_totholz) — es löst über die generische Regel auf die Studio-Art totholz (der Alias baum_totholz →
-    // eiche fiel 05.10. mit der Grammatik-Art).
-    baum_erle: "weide",
+    // DIE GATTUNG TRÄGT IHRE GESTALT (landmarken-9, leben.pflanzen.arten#1): die Kiefer und die Erle des Walds sind eigene
+    // Studio-Arten (foundry-core `kiefer`, `erle`) — bis hier liehen sie die Gestalt der Fichte und der Trauerweide (Blind-Test
+    // der Gattung: 4 von 7 Kiefern als Tanne, 4 von 7 Erlen als Hasel). Buche und Karst-Baum sind seit 04.10. eigene
+    // Studio-Arten, die Mammut-Nische des Wald-Generators heißt baum_mammut. Das stehende Totholz pflanzt der Wald selbst
+    // (phyto-core `forestStehende`: wer in der Konkurrenz starb, steht als baum_totholz) — es löst über die generische Regel
+    // auf die Studio-Art totholz.
+    baum_kiefer: "kiefer",
+    baum_erle: "erle",
     baum_buche: "buche",
     baum_karst: "karst",
-    // Restliche Wald-Nischen (`_scatterSpeciesForLayer`) auf die nächste Studio-Art: Zypresse (schlanke
-    // Konifere) → tanne, Palme (Einzelstamm mit Krone) → weide.
+    // OFFEN (landmarken-9, leben.pflanzen.arten#1; die Gründe stehen in gate:altlasten GATTUNG_OFFEN): die Säulen-Zypresse der
+    // armen Böden trägt die Gestalt der Tanne, die Palme der warmen Orte die der Weide.
     baum_zypresse: "tanne",
     baum_palme: "weide",
     // Fels: ALLE 6 Vorlagen-Stein-Rezepte (emitRock), nach Charakter verteilt — vorher
@@ -3428,12 +3391,10 @@ AnazhRealm.STREU_NAMEN = Object.freeze({
     fels_var: "sediment",
     schichtfels: "sediment",
     sediment: "sediment",
-    // zacken = Felszacken (schroffe Tuerme/Boegen); Felsturm und Felsbogen tragen seit landmarken-geologie-5 ihre eigene
-    // Gestalt in ihrer Größe (foundry-core `felsturm`: das Band der Klettergipfel, 8–75 m; `felsbogen`: das Band der Felstore,
-    // Spannweite 17–26,5 m — als `zacken` standen beide ≤ 0,48 m im Bild, der Bogen ohne Öffnung):
-    felsturm: "felsturm",
+    // zacken = Felszacken (schroffe Tuerme/Boegen):
+    felsturm: "zacken",
     felszacken: "zacken",
-    felsbogen: "felsbogen",
+    felsbogen: "zacken",
     zacken: "zacken",
     // geroell = Geroellhalde (Schutt/Talus/Kiesel):
     geroell: "geroell",

@@ -1190,7 +1190,6 @@ class AnazhRealm_dirigent_takt {
         if (this._mountedEntry) this._mountedEntry._gierVor = this._mountedEntry._rideYaw;
         this._loopPlayerMovement(simTime, dt);
         this._loopPhysicsSync(dt, simTime);
-        this._zielGangSchritt(dt); // der Gang zur Landmarke an der Lage dieses Schritts (erleben.spieler.wegfindung#2)
         // DIE GERÄTE SCHWINGEN AUS (w4-koerper-park): ein Gerät, das kein Leib führt, schwingt nach dem Gesetz des Verbs aus, bis
         // es ruht (die Schaukel, die Wippe) — nur die wachen in Reichweite (`_leibAngebote`), jedes andere ruht als Zahl
         this._geraeteSchwingen(dt);
@@ -1764,7 +1763,7 @@ class AnazhRealm_dirigent_takt {
         const [x, z] = pm ? [pm.position.x, pm.position.z] : [0, 0];
         const next = wunsch ? wunsch.wort : this._wetterAmOrt(x, z, zug * Z);
         const von = this._wetterAmOrt(x, z, (zug - 1) * Z);
-        this._pegelVergangenheit(); // eine Welt ohne Gedächtnis des Pegels tritt mit ihrer Vergangenheit in die Front
+        this._pegelVergangenheit(x, z); // eine Welt ohne Gedächtnis des Pegels tritt mit ihrer Vergangenheit in die Front
         if (next !== st.weather)
             this.log(`Das Wetter zieht zu ${next}${wunsch ? ` (Wunsch: ${wunsch.quelle})` : ""}`, "INFO");
         else if (wunsch) this.log(`Das Wetter bleibt ${next} (Wunsch: ${wunsch.quelle})`, "INFO");

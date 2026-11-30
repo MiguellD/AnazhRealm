@@ -1014,11 +1014,6 @@ async function wasserGraben(o = {}) {
         const px = a.x + nx * sg * (krone + abstand),
             pz = a.z + nz * sg * (krone + abstand);
         await window.__wasserStrom([px + nx * sg * 6, pz + nz * sg * 6], 0.6); // der Spieler 6 m landeinwärts
-        // … und BLICKT INS LAND (`_blickVorn`: vorn = (sin yaw, cos yaw), wie welt-boot `st.yaw`): die Nah-Wiese wählt ihre Kacheln
-        // im Fächer des Blicks (`_nahWieseWunsch(cam, F)`), und die Wiese neben dem Graben wächst landseits — das Ufer zum Fluss trägt
-        // keine. Ohne Blick erbte die Probe die Gier der Ankunft (landmarken-9: die Ankunft sieht ihre Landmarke; Büschel neben dem
-        // 1-m-Graben 0, G LEER). Gemessen am Fluss-Ort: zum Wasser 0 · 0, stromauf 0, stromab 3, ins Land 3 · 81 (1 m · 3 m).
-        [st.yaw, st.pitch] = [Math.atan2(nx * sg, nz * sg), -0.25];
         await __weltStehtNach(() => r._gameLoopTick(performance.now()), 600); // die Welt steht, die Wiese mit
         const aussen = (key) => {
             const [tx, tz] = key.split(",").map(Number);

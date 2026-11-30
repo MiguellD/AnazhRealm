@@ -3248,7 +3248,22 @@ class AnazhRealm_siedlung_bewohner {
         for (const x of S.liste)
             for (const q of AnazhRealm.BEWOHNER.staende.map((k) => x.orte[k]))
                 if (q && !gesehen.has(q) && !belegt.has(q) && Math.hypot(q.x - o.x, q.z - o.z) >= R) { gesehen.add(q); fort.push([Math.hypot(q.x - p.x, q.z - p.z), q]); } // prettier-ignore
-        let [, ort] = fort.sort((a, c) => a[0] - c[0]).find(([, q]) => fern(this._bewohnerStrecke(S, { ...p }, q, 0, 0, true, b))) || []; // prettier-ignore
+        // DER ERSTE SCHRITT IST JEDEM WEG ÜBER DAS NETZ GLEICH (flucht-anschluss): jenseits der Geraden (`direktM`) beginnt jede
+        // Strecke vom Zeugen (`v`, EIN Ort für alle) an seinem Ort am Netz (`_bewohnerAmNetz`: Anschluss oder Ausweg) — liegt der
+        // neben der Fahrbahn (die Strecke streicht ihn nie) und führt schon dieser Schritt näher an die Tat, trägt keiner der
+        // fernen Orte (`netzFern` falsch): die Strecke fragt nur, wo die Gerade tragen kann. Dasselbe Urteil — bis hier ging die
+        // Flucht ihre Orte nah zuerst Strecke um Strecke durch (an stadt-voll 666 Strecken, 103 396 Proben der Fahrbahn je Takt).
+        const v = { ...p };
+        let netzFern = null;
+        const fragen = (q) => {
+            if (Math.hypot(q.x - v.x, q.z - v.z) < AnazhRealm.BEWOHNER.direktM) return true;
+            if (netzFern === null) {
+                const N = this._bewohnerNetz(S), A = this._bewohnerAmNetz(N, v, true), f = A.aus || (A.k >= 0 ? N.knoten[A.k] : null); // prettier-ignore
+                netzFern = !!f && ((S.verkehr && this._verkehrAufSpur(S, f.x, f.z, 0)) || fern([f]));
+            }
+            return netzFern;
+        };
+        let [, ort] = fort.sort((a, c) => a[0] - c[0]).find(([, q]) => fragen(q) && fern(this._bewohnerStrecke(S, v, q, 0, 0, true, b))) || []; // prettier-ignore
         for (const w of ort ? [] : [0, 0.5, -0.5, 1, -1]) {
             const [c, n, d] = [Math.cos(w), Math.sin(w), Math.sqrt(d2 + 1e-6) || 1], [vx, vz] = [((p.x - o.x) * c - (p.z - o.z) * n) / d, ((p.x - o.x) * n + (p.z - o.z) * c) / d]; // prettier-ignore
             const q = { x: o.x + vx * R, z: o.z + vz * R, blick: Math.atan2(vx, vz) };
@@ -3977,12 +3992,10 @@ class AnazhRealm_siedlung_bewohner {
         }
         // DER AUSWEG (mensch.K3 Staffel 2): erreicht ein Ort keinen Knoten frei (der Baum, der Fels des Wald-Takts kam nach der
         // Liste), geht der Weg über den nächsten freien Punkt bei ihm, der einen erreicht (`_bewohnerAusweg`)
-        let a = this._bewohnerAnschluss(N, von);
-        let e = this._bewohnerAnschluss(N, ziel);
-        const ausA = a < 0 ? this._bewohnerAusweg(N, von, !!this._bewohnerWand(von, von)) : null;
-        const ausE = e < 0 ? this._bewohnerAusweg(N, ziel) : null;
-        if (ausA) a = this._bewohnerAnschluss(N, ausA);
-        if (ausE) e = this._bewohnerAnschluss(N, ausE);
+        const [{ k: a, aus: ausA }, { k: e, aus: ausE }] = [
+            this._bewohnerAmNetz(N, von, true),
+            this._bewohnerAmNetz(N, ziel),
+        ];
         // DIE FRAGE MELDET KEINEN BRUCH (`_bewohnerAnschluss`: −1 heißt „kein Knoten frei“, der Rufer liest es): erst ein Ort, der
         // weder einen Anschluss noch einen Ausweg hat, ist ein Bruch — EINE Zeile je Bewohner und Ort (das Buch zählt ihre
         // Wiederkehr, `_bruchMelden`; die Linse bewohner liest sie dort). Bis hier meldete jede Frage, auch die nach einem Punkt im
@@ -4650,7 +4663,19 @@ class AnazhRealm_siedlung_bewohner {
         if (o.platz && o.weg) return true; // er tritt schon beiseite
         const K = 2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01;
         const g = { x: o.leib.position.x, z: o.leib.position.z };
-        const bein = Array.isArray(p) ? p : [p, q];
+        const rMax = Math.max(1.81, kF + 0.61);
+        // DER SPIELER HÄLT SEINEN KURS (Olivier et al. 2012, Gait & Posture 36: die kleinste vorhergesagte Distanz — so nah kommen
+        // sich zwei, wenn jeder Tempo und Richtung hält; unter ~1 m passt der Gehende seinen Weg an): sein Bein ist der Strahl über
+        // `voraus` hinaus, bis jenseits jedes Punkts der Ringe — nie die Strecke, die `ausweichS` voraus endet. Bis hier lag der
+        // Punkt hinter ihrem Ende „frei“ und mitten auf seinem Kurs: der Zeuge kind #16036 (Furcht 1, sein Abstand 1,835 m) trat
+        // auf einen Punkt 0,87 m neben der Bahn, der Spieler kam ihm auf 0,903 m nah — näher als ohne Erinnerung (1,447 m;
+        // Kreatur-Linse begegnung allein am main 0cff336f, in ihrem Teil 3 der CI je nach dem Stand davor 1,734 · 1,743 m)
+        let bein = Array.isArray(p) ? p : [p, q];
+        if (fuer && fuer.spieler && !Array.isArray(p)) {
+            const [lx, lz] = [q.x - p.x, q.z - p.z];
+            const [L, R] = [Math.hypot(lx, lz), Math.hypot(g.x - p.x, g.z - p.z) + rMax + kF + 0.1];
+            if (L > 1e-6 && R > L) bein = [p, { x: p.x + (lx * R) / L, z: p.z + (lz * R) / L }];
+        }
         const dr = fuer && fuer.spieler ? 0.3 : 0.6; // dem Spieler auf 0,3 m genau: sein Abstand trägt die Erinnerung
         // BEISEITE HEISST: NIE IN DEN STAND EINES ANDEREN (steckenbleiber): die Stände um ihn — von jedem anderen seiner
         // Siedlung das Ziel (`ziel`: wo er steht oder wohin er geht) und das Ende seines Wegs (der Punkt, auf den er selbst
@@ -4659,36 +4684,57 @@ class AnazhRealm_siedlung_bewohner {
         // #91693 trat um 19,81 Uhr von 663,9/428,2 auf 662,7/428,2, den Stand von werkstatt #946741, beide gingen auf denselben
         // Punkt, keiner kam an; um 18,44 Uhr lag der Punkt von kaufhaus #936614 0,69 m neben dem Stand von rathaus #619833
         // (Kreatur-Linse bewohner, Stadt am main 54b89949: je 1 Steckenbleiber).
-        const rMax = Math.max(1.81, kF + 0.61);
         // die Liste lebt nur in diesem Ruf: ein Feld am Spiel hielte Ziel und Weg-Ende einer Siedlung über ihren Abschied
         // (Band-Wand H10 `_bewohnerFort`: die ferne Siedlung hielt 1 Kopf über `_bewohnerPlatzStaende`)
         const staende = [];
         for (const w of S.liste)
             for (const z of w === o ? [] : [w.ziel, w.weg && w.weg[w.weg.length - 1]])
                 if (z && (z.x - g.x) ** 2 + (z.z - g.z) ** 2 < (rMax + K) ** 2) staende.push(z);
+        // der Abstand² eines Punkts zum Bein (dem Wagen: zum nächsten Stück seiner Bahn)
+        const ab2 = (P) => {
+            const pkt = { minX: P.x, maxX: P.x, minZ: P.z, maxZ: P.z };
+            let m = Infinity;
+            for (let k = 1; k < bein.length; k++)
+                m = Math.min(m, this._streckeBoxAbstand2(pkt, bein[k - 1].x, bein[k - 1].z, bein[k].x, bein[k].z));
+            return m;
+        };
+        // WO DER ORT DEN GANZEN RAUM NICHT TRÄGT (dem Spieler): der freie Punkt mit dem weitesten Raum zu seinem Kurs, wenn er
+        // ihn um mehr als 0,1 m weitet — wer zwischen Fahrbahn und Hauswand steht, tritt an die Wand, so weit sie es lässt.
+        // Mit dem Strahl allein blieb er stehen, wo kein Punkt den ganzen Abstand trug: am Weich-Ort des Zeugen kind #16036
+        // (Fahrbahn +z ab 2,1 m, eine Wand −z) kam der Spieler ihm auf 0,007 m nah, 45 Takte Berührung — jetzt 1,849 m (sein
+        // Abstand 1,835 m), ohne Erinnerung 1,457 m
+        const [kF2, c0] = [(kF + 0.1) ** 2, fuer && fuer.spieler ? Math.sqrt(ab2(g)) + 0.1 : Infinity];
+        let [best, bc2, br] = [null, c0 * c0, 0];
         for (let r = dr; r <= rMax; r += dr)
             for (let i = 0; i < 12; i++) {
                 const P = { x: g.x + Math.cos((i * Math.PI) / 6) * r, z: g.z + Math.sin((i * Math.PI) / 6) * r };
-                const pkt = { minX: P.x, maxX: P.x, minZ: P.z, maxZ: P.z };
-                if (bein.some((c, k) => k && this._streckeBoxAbstand2(pkt, bein[k - 1].x, bein[k - 1].z, c.x, c.z) < (kF + 0.1) ** 2)) continue; // prettier-ignore
+                const c2 = ab2(P);
+                if (c2 < kF2 && !(c2 > bc2)) continue;
                 if (S.verkehr && this._verkehrAufSpur(S, P.x, P.z, 0)) continue; // beiseite heißt: aus der Fahrbahn, nie in sie
                 if (this._bewohnerNaechster(S, o, P.x, P.z) < K) continue;
                 if (staende.some((z) => (z.x - P.x) ** 2 + (z.z - P.z) ** 2 < K * K)) continue;
                 if (this._bewohnerWand(P, P, true) || this._bewohnerWand(g, P)) continue;
-                Object.assign(o, {
-                    weg: [P],
-                    linie: g,
-                    wi: 0,
-                    wegRestAb: new Float64Array(1),
-                    wegRest: r,
-                    da: false,
-                    stand: null,
-                });
-                o.platz = fuer;
-                this._bewohnerWecken(S, o);
-                return true;
+                if (c2 < kF2) {
+                    [best, bc2, br] = [P, c2, r];
+                    continue;
+                }
+                [best, br] = [P, r];
+                r = rMax + 1;
+                break;
             }
-        return false;
+        if (!best) return false;
+        Object.assign(o, {
+            weg: [best],
+            linie: g,
+            wi: 0,
+            wegRestAb: new Float64Array(1),
+            wegRest: br,
+            da: false,
+            stand: null,
+        });
+        o.platz = fuer;
+        this._bewohnerWecken(S, o);
+        return true;
     }
 
     // DER HOF-GANG TRÄGT EINEN ZUR ZEIT (tages-gesetz 2; der Hof `orte.ein`, `_bewohnerWeg`): die Achse vom Punkt vor der Tür bis
@@ -5133,23 +5179,26 @@ class AnazhRealm_siedlung_bewohner {
         return a;
     }
 
-    // Der Anschluss ist gemerkt AM NETZ N (`N.anschluss`, je Ort für seinen Punkt und den Stand der Wache, `N.stand`): fällt
-    // das Netz, fällt die Zahl mit ihm (netz-index — bis hier lag sie am Ort, `o._knoten`, und überlebte den Tausch des Plans).
-    // −1: kein Knoten frei. DIE FRAGE MELDET KEINEN BRUCH — ihre Rufer lesen −1 ausdrücklich (`_bewohnerStrecke` mit dem Ausweg,
-    // `_bewohnerAusweg` je Punkt des Rings, `_bewohnerStandPruefen` am Ursprung); den Bruch meldet die Strecke, wo auch kein Ausweg
-    // trägt. Bis hier meldete jede Frage „erreicht keinen Weg frei“, auch wo der Ausweg danach trug.
+    // DER ANSCHLUSS EINES ORTS ans Netz N: der erste der `anschlussN` nächsten Knoten, den o frei erreicht — die Knoten aus dem
+    // EINEN Raster des Grunds (`_bewohnerGrundAn`: `N.grund.raster`, je Siedlung einmal, `_knotenRaster`: dieselben n in
+    // derselben Ordnung wie die Reihe über alle). −1: kein Knoten frei. DIE FRAGE MELDET KEINEN BRUCH — ihre Rufer lesen −1
+    // ausdrücklich (`_bewohnerStrecke` mit dem Ausweg, `_bewohnerAusweg` je Punkt des Rings, `_bewohnerStandPruefen` am Ursprung);
+    // den Bruch meldet die Strecke, wo auch kein Ausweg trägt. Bis flucht-anschluss ordnete jede Frage JEDEN Knoten des Netzes
+    // (map + sort), gemerkt am Objekt des Orts — die Flucht fragt frische Punkte: an stadt-voll 1 327 Fragen je Takt, 366 ms
+    // des Takts (GTX 1060, kollektiv#2 Preis p95 41,63 ms).
     _bewohnerAnschluss(N, o) {
-        const M = N.anschluss || (N.anschluss = new WeakMap());
-        const m = M.get(o);
-        if (m && m.stand === N.stand && m.x === o.x && m.z === o.z) return m.k;
-        const nah = N.knoten
-            .map((q, i) => ({ i, d: (q.x - o.x) ** 2 + (q.z - o.z) ** 2 }))
-            .sort((a, b) => a.d - b.d)
-            .slice(0, AnazhRealm.BEWOHNER.anschlussN);
-        const frei = nah.find((c) => !this._bewohnerWand(o, N.knoten[c.i]));
-        const k = frei ? frei.i : -1;
-        M.set(o, { k, stand: N.stand, x: o.x, z: o.z });
-        return k;
+        const c = this._bewohnerGrundAn(N.grund, o);
+        return c ? c.i : -1;
+    }
+
+    // DER ORT AM NETZ, von dem ein Weg ausgeht: sein Anschluss (`_bewohnerAnschluss`) — erreicht er keinen Knoten frei, der seines
+    // Auswegs (`_bewohnerAusweg`; `ausDerWand`: steht er selbst in einer Hülle, zählt seine Linie nicht). {k, aus}: k −1, wo auch
+    // der Ausweg keinen trägt. Leser: `_bewohnerStrecke` (Anfang und Ziel) und `_bewohnerWeichOrt` (der erste Schritt jedes Wegs).
+    _bewohnerAmNetz(N, o, ausDerWand = false) {
+        const k = this._bewohnerAnschluss(N, o);
+        if (k >= 0) return { k, aus: null };
+        const aus = this._bewohnerAusweg(N, o, ausDerWand && !!this._bewohnerWand(o, o));
+        return { k: aus ? this._bewohnerAnschluss(N, aus) : -1, aus };
     }
 
     // DER AUSWEG eines Orts, der keinen Knoten frei erreicht (`_bewohnerStrecke`): der nächste Punkt im Ring um ihn (bis

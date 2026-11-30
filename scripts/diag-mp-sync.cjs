@@ -24,8 +24,8 @@
 //   (e) GLEICH FÜR ALLE (feld.K2) Saat + Schreib-Akte = Welt: A gräbt (c) und baut per Chat („bau mir ein haus" →
 //                 spawn_studio); B trägt denselben `abdruck`, nach einem Reload von B derselbe. Das Netz-Log zählt jede Sendung
 //                 am Draht: jede Art außer `NETZ_ERLAUBT` ist eine Zustands-Nachricht. Der Leib: B's Ghost rechnet jeden Schritt
-//                 von A bit-gleich (je seq). Selbsttests: B wendet jede Akt-Nachricht doppelt an, nimmt den Edit als eigenen
-//                 (das Tor der Doppelten bricht) und verschiebt den Samen des Baus → Edits und Bauten ROT; A sendet eine Wetter-Nachricht → das Netz-Log ROT.
+//                 von A bit-gleich (je seq). Selbsttests: B wendet jede Akt-Nachricht doppelt an und verschiebt den Samen des
+//                 Baus → Edits und Bauten ROT; A sendet eine Wetter-Nachricht → das Netz-Log ROT.
 //   (f) DIE WELT-UHR (feld.K2#2): alle Teil-Simulationen aus Saat + Akten. A springt 20 min Spielzeit in einen Zug, in dem
 //                 am Ort ein Sturm aufzieht (erst in den Zug davor); B folgt der Uhr von A (`pos.w`, `_weltUhrNimm`) — der Zug der
 //                 Welt-Uhr steht hart im Abdruck von (e), über Peers und den Reload mitten im Sturm. Je Seite gleich: das Wetter
@@ -79,7 +79,8 @@
 // Selbsttest (`--selftest`): die alte Tür wieder eingesetzt (initP2PSync lässt `enabled`, wie es war) → (b) ROT. Die
 // Selbsttests von (c), (d), (e) und (g) laufen im Hauptlauf. (b) wartet auf sein Ereignis (A verbunden, oder die Absicht
 // fehlt), nie in einer Wanduhr-Schleife.
-// Ports: MP_SYNC_PORT (save-server), MP_SYNC_SIGNAL_PORT (signaling), sonst freie des Systems.
+// Ports: MP_SYNC_PORT (save-server), MP_SYNC_SIGNAL_PORT (signaling), sonst freie des Systems. MP_SYNC_DROSSEL=n drosselt den
+// Haupt-Faden beider Seiten n-fach (CDP `Emulation.setCPUThrottlingRate`) — die Last des Läufers am Schreibtisch.
 //
 //   node scripts/diag-mp-sync.cjs [--selftest]
 "use strict";
@@ -392,6 +393,21 @@ function gesetzSicht(H, k0) {
 }
 // Byte-gleich je Teil des Abdrucks (JSON-Text)
 const gleichIn = (A, B) => (k) => JSON.stringify(A[k]) === JSON.stringify(B[k]);
+// (e) DER BEFUND hinter „edits VERSCHIEDEN“: die erste Stelle, an der die Edit-Karten zweier Seiten auseinandergehen, je Seite der
+// Edit [Art, r, x, y, z] mit seinem Boden — und die Klasse: dieselbe Menge in anderer Folge (ein Edit wirkte auf einer Seite
+// vor, auf der anderen nach einem Akt) oder ein Edit, den nur eine Seite trägt (sein Ort oder seine Höhe ist keine Funktion des
+// Akts: die Rutschung las die Lage der Seite)
+function editBefund(A, B) {
+    const [a, b] = [A.edits, B.edits].map((L) => L.map((e) => JSON.stringify(e)));
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (i === a.length && i === b.length) return "";
+    const nurA = a.filter((x) => !b.includes(x));
+    const nurB = b.filter((x) => !a.includes(x));
+    const klasse = !nurA.length && !nurB.length ? "dieselbe Menge in anderer Folge" : `nur A ${nurA.length} · nur B ${nurB.length}`;
+    const je = (S, L, k) => (k < L.length ? `${L[k]} Boden ${JSON.stringify(S.boden[k])}` : "—");
+    return ` — erste Stelle #${i} von ${a.length}/${b.length} (${klasse}): A ${je(A, a, i)} · B ${je(B, b, i)}`;
+}
 // (f) DER SPRUNG: A springt in den Zug vor dem nächsten Sturm am Ort, `ab` Züge voraus (die Front einen Zug davor ohne Sturm)
 // → [die Uhr nach dem Sprung, die Uhr im Sturm] in s
 function sturmSprung(ab) {
@@ -562,6 +578,7 @@ function installiere(alteTuer) {
 async function seite(browser, name, alteTuer) {
     const page = await browser.newPage();
     await page.setViewport({ width: 640, height: 400 });
+    if (process.env.MP_SYNC_DROSSEL) await (page.__drossel = await page.target().createCDPSession()).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.MP_SYNC_DROSSEL) });
     await nullRenderer(page);
     await page.evaluateOnNewDocument(netzLog);
     await page.evaluateOnNewDocument(seitenPumpe);
@@ -1155,11 +1172,7 @@ hauptLauf(async () => {
             const A0 = await pageA.evaluate(abdruck, []);
             const [vorA, nA, hA, wB] = [await bautenVon(pageA), A0.edits.length, A0.hang, await pageB.evaluate(werke)];
             for (const satz of ["voxel carve", "voxel fill", "bau mir ein haus", "pflege das land"]) await sage(satz);
-            // der Edit ist ein Feld-Akt (`_editAkt`): er schreibt die Karte erst in der Folge, `FELD_VORLAUF_S` nach seinem Stempel —
-            // A zählt seine Edits, wenn keiner mehr in der Reihe steht (das Ereignis, nie die Uhr; höchstens 8 s — im Selbsttest nimmt
-            // B keine Uhr mehr, der Horizont von A steht, und der Edit wartet zu Recht)
-            await waitFor(pageA, (bis) => Date.now() > bis || !(anazhRealm.state.feldAkte || []).some((x) => x.art === "edit"), "A schreibt die eigenen Edits", Date.now() + 8000); // prettier-ignore
-            const a =(await bautenVon(pageA)).filter((id) => !vorA.includes(id));
+            const a = (await bautenVon(pageA)).filter((id) => !vorA.includes(id));
             // B trägt so viele Edits wie A und je Bau von A ein neues Werk (das Ereignis, nie die Uhr)
             const n = (await pageA.evaluate(abdruck, [])).edits.length;
             await waitFor(
@@ -1190,7 +1203,6 @@ hauptLauf(async () => {
         };
         const g = await akte();
         const teile = ["edits", "bauten", "boden", "zug"];
-        const reihe = (E) => E.map((e) => JSON.stringify(e)).sort().join(";"); // die Edits als Menge, ohne ihre Reihe
         const satz = (gl, t = teile) => t.map((k) => `${k} ${gl(k) ? "gleich" : "VERSCHIEDEN"}`).join(" · ");
         check(
             "A gräbt, schüttet und baut per Chat (zwei Edits und ein Bau bei A)",
@@ -1201,16 +1213,12 @@ hauptLauf(async () => {
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",
             g.a.length > 0 && teile.every(g.gleich),
             satz(g.gleich) +
+                editBefund(g.A, g.B) +
                 (g.B.edits.length < g.A.edits.length
                     ? " — Täter _chatTryVoxelDebugCommand: schnitzt direkt statt über dslRun"
                     : "") +
                 (g.B.edits.length > g.A.edits.length
-                    ? " — Täter: B wendet eine Akt-Nachricht mehrfach an (_p2pMsgDsl, das Tor der Doppelten `_feldAkt` fremd)"
-                    : "") +
-                // dieselben Edits in anderer Reihe: ein Schreiber der Edit-Karte steht außerhalb der EINEN Folge (Kopf 6: der Edit
-                // des Gesprächs schrieb an der Bild-Uhr, die Rutschung zu ihrem Stempel — A CHAT,CHAT,h0…h7 · B CHAT,h0…h5,CHAT,h6,h7)
-                (!g.gleich("edits") && reihe(g.A.edits) === reihe(g.B.edits)
-                    ? " — Täter: dieselben Edits in anderer Reihe — ein Schreiber der Edit-Karte außerhalb der Folge (`_feldAkt`: `_editAkt`, `_hangWirkt`)"
+                    ? " — Täter: B wendet eine Akt-Nachricht mehrfach an (_p2pMsgDsl)"
                     : "") +
                 (g.gleich("bauten")
                     ? ""
@@ -1452,7 +1460,7 @@ hauptLauf(async () => {
         check(
             "(e) Reload: B trägt nach dem Neuladen denselben Abdruck",
             !!R && teile.every(rg),
-            R ? satz(rg) : "B stand nach dem Reload nicht mit dem Bau"
+            R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau"
         );
         if (R) teilSim("Reload mitten im Sturm", jetztA, R);
         // (i) Selbsttest — erst hier, nach dem letzten Vergleich des Lebens (sein Werk lebt nur bei A, siehe oben)
@@ -1473,8 +1481,7 @@ hauptLauf(async () => {
                 `${wSatz} · leben ${gleichIn(wA, wB)("leben") ? "gleich" : "VERSCHIEDEN — " + lebenBefund(wA, wB).slice(0, 400)}` + (wGleich ? " — GRÜN, die Linse ist blind" : "")
             );
         }
-        // der Selbsttest: B wendet jede Akt-Nachricht doppelt an, nimmt den Edit als eigenen (`_editAkt` ohne `akt` und `uhr`) und den Samen des
-        // Baus um eins verschoben — die Edits UND die
+        // der Selbsttest: B wendet jede Akt-Nachricht doppelt an und nimmt den Samen des Baus um eins verschoben — die Edits UND die
         // Bauten des Abdrucks fallen ROT (die Probe sieht beide); (f) B nimmt keine Uhr mehr, A springt in den Zug vor einem Sturm
         // drei Züge voraus — nie in den von B, der Zug ROT. Bis ci-wackler-zensus einen voraus: lag der Sturm im nächsten Zug, landete
         // A im Zug von B, und der Selbsttest war blind, je nachdem, wie weit die Uhr unter Last lief (CI 40467672118; der Kern
@@ -1494,18 +1501,11 @@ hauptLauf(async () => {
                 echt.call(this, m, p2p);
                 return echt.call(this, m, p2p);
             };
-            // … und nimmt den Edit des Mitspielers als eigenen, an der eigenen Uhr (der alte Täter: der Edit bei Ankunft, nicht zum
-            // Stempel des Absenders — und ohne das Tor der Doppelten `_feldAkt` fremd): seit dem Akt des Erdbaus ist die doppelte
-            // Zustellung EIN Akt, die Edits fallen nur ROT, wo Stempel und Tor brechen
-            const edit = r._editAkt;
-            r._editAkt = function (mode, x, y, z, rad, ctx) {
-                return edit.call(this, mode, x, y, z, rad, Object.assign({}, ctx, { akt: null, uhr: null }));
-            };
         });
         await pageA.evaluate(sturmSprung, 3);
         const s = await akte();
         check(
-            "(e)(f) Selbsttest: B wendet jede Akt-Nachricht doppelt an, nimmt den Edit als eigenen, verschiebt den Samen des Baus, trägt eigene Uhr → Edits, Bauten, Zug ROT",
+            "(e)(f) Selbsttest: B wendet jede Akt-Nachricht doppelt an, verschiebt den Samen des Baus, trägt eigene Uhr → Edits, Bauten, Zug ROT",
             s.a.length > 0 && !["edits", "bauten", "zug"].some(s.gleich),
             satz(s.gleich)
         );
