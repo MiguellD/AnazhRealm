@@ -26,3 +26,11 @@ Je neuer Gattung kosten die Golden jetzt 8 084 Atome statt 11 276 (Kiefer und Er
 
 Kopf 11 = Kopf 10 + die Ertragstafeln + dieser Schnitt, als EIN Commit auf main 639c9ddc. Er schiebt erst nach
 gate:asset-contract und check:statik ganz. Wenn du den Schnitt nicht willst: Rückfall (b), zwei Köpfe, Sommer und Winter getrennt.
+
+## Geschoben 30.11.: Kopf 11 = 633acb744830b95ad87b5dbb53911d38f6a67fe7 (Zweig landmarken-9-11, EIN Commit auf main 639c9ddc)
+
+- `node scripts/diag-betriebsgesetz.cjs --grund 639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d --kopf 633acb744830b95ad87b5dbb53911d38f6a67fe7`:
+  **Wachstum --grund: Prüf −9 371 / Spiel +714 Atome · erlaubt 24 714** (GRÜN).
+- Lokal: gate:asset-contract GRÜN 294 s (152 von 152 byte-gleich) · check:statik GRÜN 670 s · format grün · lint 0 Fehler ·
+  gate:daten-contract GRÜN · gate:fachwerk-contract GRÜN 140 s.
+- Ruf: `[gpu-probe: gate:pruefbuehne-licht,gate:weltbild-frost:echt,bild:wiese@0.5] [ci voll]`.
