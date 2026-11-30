@@ -18,7 +18,10 @@ Jede andere Sprosse urteilt weiter durch die EINE `sprosseUrteil`. Die Selbsttes
 
 - sinne.feld#1 → **nicht gebaut**: das Dipolfeld (planet-core.js:324 `planetPlan`). Die Klasse in der Leiter: S1 S2 S3 S5. S4 ist eine Auge-Sprosse und bleibt Leser.
 - sinne.geruch#2 → **nicht gebaut**: die Nase des Spielers. `_scentAt` (stamm/koerper-seele.js:1628) lesen nur die Tiere: die Jagd (stamm/kreatur-verhalten.js:192), das Aas (:276) und die Beute (stamm/kreatur-furcht.js:44).
-  Offen beim Namen: der Text von geruch S3 ist veraltet. Die Fahne trägt jetzt einen Turbulenz-Kegel und eine Laufzeit-Spur (koerper-seele.js:1662 `_scentSpur`), also ist S3 ein Kandidat für einen echten Leser.
+  ~~Offen: S3 ist ein Kandidat für einen echten Leser.~~ **Berichtigt (pm-station-landmarken-4 a8c09f1bff6c292fa8d7013001174540950ba023):** nach dem Lesen der Quelle ist die Fahne ein MITTLERES Feld.
+  Sie ist Turbulenz-Kegel × e^(−d/ℓ·σ/v) mit der Laufzeit der Front (`_scentSpur` :1683), ohne Filamente und ohne Böe. Die Intermittenz ist also 1 in der Fahne und 0 außerhalb.
+  Darum gilt S3 **nicht gebaut** (der alte Satz „ohne Spur-Gedächtnis, :1614“ war veraltet). Ebenso S4: die Spur trägt 128 s statt 1 h (:1944), die Quellen sind nur Leib und Fleisch.
+  Proben erleben 2 197, davon 60 nicht gebaut, ROT 0. Wand gleich der Basis. Mit S5 sind es 30 Sprossen, die „nicht gebaut“ tragen.
 - sinne.hoeren#1 → **nicht gebaut**: der Echo-Sinn. Das Echo der Welt ist nur der Hall des Lofi-Busses (stamm/klang.js:1427 `klang:RAUM.echo`). Die Klasse in der Leiter: S1–S5.
 - sinne.signale#2 → **nicht gebaut**: Bienentanz und Reviermarke. Die Klasse in der Leiter: S2 S4 (klang.js:537 `_tierRuf`) und S6. S5 bleibt, weil sein Haken nicht nachgelesen ist.
 
