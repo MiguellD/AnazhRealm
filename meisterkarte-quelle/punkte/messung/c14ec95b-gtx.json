@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T21:57:20.168Z",
+ "zeit": "2026-11-30T21:58:59.627Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9793,6 +9793,76 @@
    },
    "zeit": "2026-11-30T21:57:20.168Z",
    "abdruck": "228f4dc23de6",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.reise#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild",
+   "exit": 0,
+   "minuten": 0.03,
+   "grund": "ROT: S1 · ROT Leser fehlt: Anteil ganzer Bilder je Bild der Bahn (Lücke ≤ 2 % gegen dieselbe Pose in Ruhe): kein Leser — der Strom der Sitzung trägt Takt und Kosten, keine Lücke; Haken: die Bahn von /lauf (scripts/lib/zerlege-linse.cjs:488) mit dem Maß lueckeKacheln (scripts/diag-boot-stage.cjs:117) je Bild",
+   "gpu": "nvidia/pascal",
+   "konsum": "k6b90773f43df",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 1.1,
+   "fremd": {
+    "s": 4.4,
+    "takte": 2,
+    "fremdS": 1.03,
+    "kerne": 0.236,
+    "fensterKerne": 0.236,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.59
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.09
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.09
+     ]
+    ],
+    "dienerS": 0.75,
+    "diener": [
+     [
+      "System",
+      0.3
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.23
+     ]
+    ],
+    "geraetS": 1.52,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      0.92
+     ],
+     [
+      "svchost.exe",
+      0.44
+     ],
+     [
+      "SearchIndexer.exe",
+      0.08
+     ]
+    ],
+    "eigenS": 7.73,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:58:59.627Z",
+   "abdruck": "f14bdf2ec276",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
