@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 17 s · am Messort stadt (ego) nach 17.0 s, 383 Takte, Anlauf stand
+@@ 17 s · Übung: 19 Hersteller von 26 Werken · R² 1 · α 0.2658 (Gesetz [object Object]) · Stunden 534–35780
+@@ 17 s · Können: 477 Bewohner · Lauf {"n":100,"mittelS":73.09,"cv":14.87,"alterRho":0.6255265526552656} · mit Können-Profil 477
+@@ 17 s · S2 ein feld: Stunden 5419 → 5519, Güte des Werks 0.9172 → 0.9217 (das Gesetz 0.9172 → 0.9217), R² 1
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
