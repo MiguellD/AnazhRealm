@@ -1,0 +1,15 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 20.3 s · Stein und Feder, 10 m/s unter 45°: {"stein":{"weite":11.595,"rechnung":11.364,"t":1.733,"m":2.65},"feder":{"weite":0.865,"rechnung":0.854,"t":1.55,"m":0.002},"stein_abw_pct":2.03,"feder_abw_pct":1.27,"wuerfe":2,"wind_ms":0.51}
+@@ 20.3 s · same.physik.flug S1 gemessen {"art":"gemessen","werte":{"stein_abw_pct":2.03,"feder_abw_pct":1.27},"erzeugt":2,"welt":{"weg_m":11.595},"taeter":"Feder 0.865 m gegen Rechnung 0.854 m, Stein 11.595 m gegen 11.364 m, Wind am Ort 0.51 m/s — die Luft des
+@@ 20.4 s · Fußball, Freistoß mit Drall und Abprall aus 2 m: {"ball":{"m":0.443,"kugel":true},"ablenkung":{"welt":1.86,"rechnung":2.022,"mit":1.897,"ohne":0.037,"weg":17.698,"t":0.8},"abprall":{"rasen":{"h":0.69,"e":0.587,"band":0.602,"abw":2.46},"hart":{"h":1.296,"e":0.805,"band":0.851,"abw":5.46}},"ablenkung_abw_pct":8.01,"abprall_abw_pct":5.46}
+@@ 20.4 s · same.physik.flug S2 gemessen {"art":"gemessen","werte":{"ablenkung_abw_pct":8.01,"abprall_abw_pct":5.46},"welt":{"weg_m":17.698},"taeter":"Ablenkung 1.86 m gegen Rechnung 2.022 m (Magnus im Luft-Paket, stamm/koerper-frei.js `_freiZiehen`), Stoßzahl 
+@@ 20.8 s · Holz und Eis, Würfel 0,3 m im stillen Wasser: {"ort":{"x":1816,"z":-6168,"saeule":3.43},"holz":{"rho":720,"tiefe":0.215,"soll":0.216,"abw":0.35,"ueberGrund":3.211},"eis":{"rho":917,"tiefe":0.28,"soll":0.275,"abw":1.79,"ueberGrund":3.14},"tauch_abw_pct":1.79}
+@@ 20.8 s · same.physik.flug S3 gemessen {"art":"gemessen","werte":{"tauch_abw_pct":1.79},"welt":{"tauch_m":0.215},"taeter":"Holz 0.215 m gegen 0.216 m, Eis 0.28 m gegen 0.275 m am See 1816/-6168 (Säule 3.43 m) — der Auftrieb des Lösers (stamm/koerper-frei.js `
+@@ 20.8 s · same.physik.flug S4 leser {"art":"leser","fehlt":"Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)","t":20.8}
+@@ 20.8 s · same.physik.flug S5 leser {"art":"leser","fehlt":"Wind am Körper: der Löser liest das EINE Wind-Feld nicht (stamm/stoff-material.js:233 `_windAt`) — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)","t":
+@@ 20.8 s · same.physik.flug S6 umfang {"art":"umfang","erzeugt":1,"was":"die Sitzung hält einen Planeten (Saat anazh-realm-seed)","t":20.8}
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
