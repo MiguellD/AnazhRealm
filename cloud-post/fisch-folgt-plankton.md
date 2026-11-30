@@ -234,5 +234,6 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Schnitt: der Fluss kommt aus dem Gesetz der Läufe (`flussLaeufe` ± 24 576 m um den Stand, Breite aus dem Einzugsgebiet, Art ab 100 km²) statt aus den geladenen Hydro-Regionen. Die Hydrosphäre muss ihn am Ort als Fluss tragen, sonst steht der Widerspruch beim Namen. Die Schwelle bleibt.
 - Gemessen: die Standard-Welt trägt in ± 98 304 m um die Wiese keinen Fluss (160 762 Läufe, der breiteste 25,13 m bei 74,2 km²). Der nächste Fluss liegt also weiter als 98 km, und die Sitzung erreicht ihn in keinem Deckel.
 - Der Zweig „Fluss gefunden“ ist mit einem Mutanten gefahren (Lauf 1 590 m, die Hydrosphäre nennt ihn Bach, die Station nennt den Widerspruch). 23 Urteile gleich der gesetzten Station; die Liste der Punkte-Maschine genau 2 ROT.
+- Am gelandeten main 9551b2fb (das Gesetz der Station steht jetzt im main): 24 Sprossen in 40,6 s, netz#3 0,977 · netz#4 −0,939 · rhythmen#3 0,82 je GRÜN, bild#1 ROT beim Namen; die Liste der Punkte-Maschine genau 2 ROT. Der Diff ist auf diesen Kopf nachgezogen (Zeile von `flussLaeufe`).
 - Offen mit Grund: bild#1 wird erst GRÜN, wenn die Welt einen Lauf ≥ 100 km² trägt. Das ist eine Frage an das Gesetz der Läufe (gelaende-core `knotenA`, die Senken), nicht an die Station. Pose ungesehen.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.

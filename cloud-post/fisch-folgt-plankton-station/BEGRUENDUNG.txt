@@ -209,3 +209,15 @@ Fluss, steht die Kamera auf halber Säule an seinem nächsten Bahn-Punkt (wie am
 OFFEN mit Grund: bild#1 wird GRÜN erst, wenn die Welt einen Lauf ≥ 100 km² trägt — eine Frage an das Gesetz der Läufe
 (Einzugsgebiete der Standard-Welt), nicht an die Station; der Täter des Flusses ist gelaende-core.js `knotenA`/das Netz der
 Senken, nicht `_wasserMedium`. Kein Senken der Schwelle, kein Fluss für die Probe.
+
+AM GELANDETEN KOPF main 9551b2fb (V18.546.474, Bündel heil-8 trägt fisch 4 — das Gesetz dieser Station steht jetzt im main;
+Regel alle.md 03:21): k2-leben-wasser-bild1-fluss.diff neu erzeugt — derselbe Schnitt, die Zeile des Lesers auf den Kopf
+nachgezogen (gelaende-core.js `flussLaeufe` steht am 9551b2fb in Zeile 2988, vorher 2985; `gewaesserArt` 1189 und `knotenA` 765
+unverändert); weiter 69 Zeilen auf der gesetzten Station (punkte-maschine, die Datei unverändert seit d3d3e6a3).
+Gemessen am Null-Renderer, Spielbaum = main 9551b2fb, alle 24 Sprossen (40,6 s, Exit 0), weitester Ort 83 m vom Stand:
+  GRÜN netz#1 · netz#2 · netz#3 (rFischPlankton 0,977) · netz#4 (steigung −0,939 — am a14fef7d noch ROT „eine Größenklasse“,
+  jetzt trägt der main das Spektrum) · rhythmen#2 · rhythmen#3 (0,82 Monate);
+  ROT bild#1 wörtlich wie oben („kein Fluss um die Mess-Wiese: … 23.897 m bei 64 km² …“); die übrigen 17 Urteile Wort für Wort
+  gleich dem Lauf am a14fef7d. Die Liste der Punkte-Maschine am Kopf 9551b2fb genau 2 ROT gelaende.K2#1/#2 „Wand HAKEN“.
+VORHERSAGE AM main 9551b2fb mit k2-leben-wasser-bild1-fluss.diff: netz#3 GRÜN 0,977 · netz#4 GRÜN −0,939 · rhythmen#3 GRÜN 0,82
+· bild#1 ROT beim Namen „kein Fluss um die Mess-Wiese“ (sichtBachM/sichtSeeM wie an der gesetzten Station).

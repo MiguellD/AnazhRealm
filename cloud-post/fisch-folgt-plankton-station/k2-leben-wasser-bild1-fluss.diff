@@ -6,7 +6,7 @@
                          const tod = s.timeOfDay;
 -                        const regionen = [s.hydrosphere].concat(s.hydroTiles ? [...s.hydroTiles.values()] : []).filter((h) => h && h.ready);
 +                        // DER ORT DES FLUSSES ALS FUNKTION DER WELT (Brief 30.11. 02:53): nicht der breiteste Lauf der geladenen Hydro-Regionen
-+                        // um die Wiese (sie reichten 9 Regionen), sondern das Gesetz der Läufe (gelaende-core.js:2985 `flussLaeufe`, wie
++                        // um die Wiese (sie reichten 9 Regionen), sondern das Gesetz der Läufe (gelaende-core.js:2988 `flussLaeufe`, wie
 +                        // grossform#1 seine Orte aus den Läufen nimmt) im Umkreis FLUSS_UMKREIS_M um den Stand der Sitzung: je Glied die Breite
 +                        // seines Einzugsgebiets (`flussBreite`, Dunne & Leopold) und seine Art (`gewaesserArt`, ab 100 km² ein Fluss, LAWA); der
 +                        // nächste Punkt einer Fluss-Bahn ist der Ort. Dort lädt die Hydrosphäre (`_ensureHydroTilesAround`, wie am See — der
