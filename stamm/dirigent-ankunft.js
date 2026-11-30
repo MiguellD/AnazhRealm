@@ -1255,7 +1255,8 @@ class AnazhRealm_dirigent_ankunft {
         if (this._dorfTaktLebt()) {
             const q = this._autoSettlementQueue;
             let haeuser = 0;
-            if (q && q.plan && Array.isArray(q.plan.slots) && q.origin)
+            // (die Häuser, die der Zug noch baut — keins, solange jedes auf den Spieler in seinem Grund wartet, `_dorfZugBaut`)
+            if (q && q.plan && Array.isArray(q.plan.slots) && q.origin && this._dorfZugBaut(q))
                 for (let i = q.idx; i < q.plan.slots.length; i++) {
                     const s = q.plan.slots[q.reihe[i]];
                     const hx = s && q.origin.x + s.x;

@@ -4127,6 +4127,7 @@ hauptLauf(async () => {
                         }
                     };
                     const takte = [];
+                    const warte = { n: 0 }; // der Zug, der auf den Spieler wartet (unten)
                     r._wegeRaeumen(); // die Flächen der Läufe davor
                     // je Takt die abgelaufene EINE Frist (der Null-Renderer baut sonst am Stück): der Schritt des Zugs trägt dann
                     // genau sein Pflicht-Stück — EINE Rate des Gangs oder EIN Haus (`_dorfZugSchritt`)
@@ -4148,9 +4149,49 @@ hauptLauf(async () => {
                                 for (pm.position.x += 2000; r._autoSettlementQueue;) r._tickAutoSettlement(pw);
                             r._wegeRaeumen();
                             takte.push({ ms: +(performance.now() - t0).toFixed(1), s });
-                            // steht der Spieler im Grund jedes offenen Slots (`_dorfZugSchritt`), geht er
                             const q = r._autoSettlementQueue;
-                            if (t && q && !q.gang && !s.haeuser) pm.position.x += 2000;
+                            // DER ZUG, DER AUF DEN SPIELER WARTET (ankunft-ruhe): nach dem ersten Takt des Zugs tritt der Spieler in
+                            // den Grund des letzten Slots der Reihe, der einen Grundriss trägt — der Zug hebt jedes andere Haus,
+                            // dann wartet er (`q.spielerSperrt`, `_dorfZugSchritt`)
+                            if (!voll && t === 1 && q && q.plan)
+                                for (let i = q.reihe.length - 1; i >= q.idx; i--) {
+                                    const sl = q.plan.slots[q.reihe[i]];
+                                    if (!sl || !r._grundrissVon(sl)) continue;
+                                    pm.position.set(q.origin.x + sl.x, pm.position.y, q.origin.z + sl.z);
+                                    Object.assign(warte, { slot: q.reihe[i], slots: q.plan.slots.length });
+                                    break;
+                                }
+                            // im Takt, in dem er wartet, liest die Linse die Leser der Ruhe: die Welt (`_weltOffen().dorf`, das
+                            // Warten jeder Linse und des Abdrucks) und den Term „dorf" des Rundblicks (`_weltbildLuecken`) — und
+                            // dieselbe Welt mit dem Zähler vor ankunft-ruhe (`stumm`: jeder Slot ab `q.idx` baut). Dann tritt der
+                            // Spieler aus dem Grund (die Sperre + 1 m), und das Haus hebt sich
+                            if (t && q && q.spielerSperrt) {
+                                const lies = () => {
+                                    let [luecke, satz] = [null, null];
+                                    try {
+                                        // der Häuser-Term (`ankunft.dorf-haeuser`); jede andere Lücke „dorf" (ein Akt hinter dem Zug) beim Namen
+                                        const L = r._weltbildLuecken(true).filter((l) => l.term === "dorf");
+                                        luecke = L.filter((l) => l.zeile[0] === "ankunft.dorf-haeuser").length;
+                                        satz = L.map((l) => l.satz).join(" · ");
+                                    } catch (e) {
+                                        luecke = `wirft: ${e.message}`;
+                                    }
+                                    return { dorf: r._weltOffen().dorf, luecke, satz };
+                                };
+                                if (!warte.n++) {
+                                    Object.assign(warte, lies(), { rest: q.plan.slots.length - q.idx, gang: !!q.gang });
+                                    const zurueck = leihe(r, { _dorfZugBaut: (z) => Math.max(0, z.plan.slots.length - z.idx) });
+                                    try {
+                                        warte.stumm = lies();
+                                    } finally {
+                                        zurueck();
+                                    }
+                                }
+                                const sl = q.plan.slots[q.reihe[q.idx]];
+                                const fp = r._grundrissVon(sl);
+                                const M = AnazhRealm.STRUCTURE_PLAYER_CLEAR_MARGIN;
+                                pm.position.set(q.origin.x + sl.x + (fp ? Math.hypot(fp.ex, fp.ez) : 0) + M + 1, pm.position.y, q.origin.z + sl.z); // prettier-ignore
+                            }
                         }
                     } finally {
                         for (const n of [...Object.keys(HAKEN), "_spawnSettlementSlot"]) delete r[n];
@@ -4162,8 +4203,10 @@ hauptLauf(async () => {
                             .map(([k, n]) => `${k} ${n}`)
                             .join(" · ")}`;
                     const lang = takte.map((_t, i) => i).sort((a, b) => takte[b].ms - takte[a].ms);
+                    warte.gebaut = takte.reduce((n, t) => n + (t.s.haeuser || 0), 0);
                     return {
                         takte: takte.length,
+                        warte,
                         haus: takte.findIndex((t) => t.s.haeuser),
                         mehr: takte
                             .map(zeile)
@@ -5427,6 +5470,23 @@ hauptLauf(async () => {
         "C-K5d Selbsttest: der Voll-Bau im Takt des Erwachens ist ROT",
         !!voll.mehr && voll.mehr.length > 0,
         (voll.mehr || []).join(" | ")
+    );
+    // DER ZUG, DER AUF DEN SPIELER WARTET (ankunft-ruhe): steht der Spieler im Grund seines letzten Slots, baut der Zug nicht — die
+    // Welt (`_weltOffen().dorf`) und der Häuser-Term des Rundblicks zählen ihn nicht; geht der Spieler, hebt sich das Haus. Eine
+    // andere Lücke „dorf" in diesem Takt ist ein Akt hinter dem wartenden Zug (er hält den EINEN Zug-Platz): sie steht beim Namen
+    const W = wach.warte || {};
+    const wz = (w) => `Welt dorf ${w.dorf} · Rundblick Häuser ${w.luecke}${w.satz ? ` (die Lücken „dorf“: ${w.satz})` : ""}`;
+    check(
+        "C-K5d: DER ZUG, DER AUF DEN SPIELER WARTET, BAUT NICHT — die Welt steht, das Haus hebt sich, wenn er geht",
+        W.n > 0 && W.dorf === 0 && W.luecke === 0 && W.gebaut === W.slots,
+        W.n > 0
+            ? `der Spieler im Grund von Slot ${W.slot} (${W.rest} offen, Gang ${W.gang}): ${wz(W)} · gehoben ${W.gebaut} von ${W.slots}`
+            : `LEER: der Zug wartete nie auf den Spieler (Slot ${W.slot}) — die Probe sähe den Täter nicht`
+    );
+    check(
+        "C-K5d Selbsttest: der Zähler, der jeden Slot ab q.idx zählt, hält die Welt offen (ROT)",
+        !!W.stumm && W.stumm.dorf > 0 && W.stumm.luecke > 0,
+        W.stumm ? `stumm: ${wz(W.stumm)}` : "der Zug wartete nie"
     );
     const mehrfach = (e) =>
         Object.entries(e.exporte)
