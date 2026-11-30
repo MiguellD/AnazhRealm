@@ -2836,7 +2836,19 @@ const kreislaufRoh = (aendern, ad = "[linse-gpu] amd/rdna-3 (Probe)") => ad + "\
 // bis zu seiner Senke verfolgt, jede Senke nass. Dazu 20 Orte: je Lauf (längste zuerst) der erste nasse Punkt seiner Bahn, je ≥ 500 m
 // auseinander; an jedem steht der Spieler 8 m daneben (`__vorBild`, die Welt lädt dort), und die Sitzung schießt das Bild mit den Klassen
 // des gezeichneten Wassers — die Kamera auf der Bahn des Laufs 8 m stromab in Augenhöhe, der Blick auf den Ort; je Ort das Ende SEINES Laufs.
+// DER DECKEL DER LÄUFE IST EINE FUNKTION DER ORTE (OMEN 30.11., grossform#1 GTX 9551b2fb zweimal „Deckel 355 s gerissen: Stille seit
+// 15 s nach 356 s … es stand der Ruf /bild …-laeufe-13.png steht seit 1.4 s“ — kein Hänger: 12 Orte fertig, der Grund fiel beim Beginn von
+// Ort 13). Die 180 s stammen aus der Zeit vor den 20 Beleg-Orten; je Ort schweigt die Sitzung in `__vorBild` (der Spieler steht am Ort,
+// die Welt lädt dort) ≈ 20 s, über dem Grund tötet die Stille ab 15 s (punkte.cjs STILLE_S). Gemessen GTX 9551b2fb 04:16:10–04:21:54:
+// Probe + Ort 1 45 s, Ort 2–12 in 299 s = 27,2 s je Ort (Blick-Wahl 0,17–2,4 s, Bild + Abnahme 0,55–0,83 s) → 20 Orte ≈ 18 + 20 × 27,2 ≈ 562 s.
+// In Radeon-Sekunden (Takt GTX 1,54, TAKT_KARTE): Anlauf 18 / 1,54 ≈ 12 s, je Ort 27,2 / 1,54 ≈ 17,7 s; je + 15 % → 15 s und 20 s.
+// sek = 15 + 20 × 20 = 415 s → Grund GTX ceil(415 × 1,54) = 640 s gegen gemessen ≈ 562 s (+14 %); Radeon 415 s gegen ≈ 365 s.
+const LAEUFE_ORTE = 20;
+const LAEUFE_ANLAUF_S = 15;
+const LAEUFE_JE_ORT_S = 20;
 async function laeufeSitzungProbe(r, T, o, G) {
+    // die Zahl der Orte trägt die Sitzung (`orteN` = LAEUFE_ORTE, dieselbe Zahl wie Deckel und Urteil) — ohne sie misst die Probe nicht
+    if (!(o.orteN > 0)) throw new Error("laeufe: orteN fehlt in den Optionen der Sitzung");
     const K = globalThis.__gelaendeCore;
     const L = r._gelaende();
     const R = (v) => (Number.isFinite(v) ? Math.round(v * 1e3) / 1e3 : null);
@@ -2844,7 +2856,7 @@ async function laeufeSitzungProbe(r, T, o, G) {
     const alle = K.flussLaeufe(L, -3072, -3072, 3072, 3072, 16).sort((a, b) => b.glieder.length - a.glieder.length);
     const orte = [];
     for (const l of alle) {
-        if (orte.length >= 20) break;
+        if (orte.length >= o.orteN) break;
         const bahn = l.glieder.flatMap((g) => g.bahn || []);
         let gefragt = 0;
         for (let i = 0; i < bahn.length && gefragt < 40; i += 4) {
@@ -2899,7 +2911,7 @@ async function laeufeSitzungProbe(r, T, o, G) {
     });
     return aus;
 }
-const LAEUFE_SITZUNG = { befehl: weltSitzungBefehl([["laeufe", laeufeSitzungProbe, { install: ["scripts/lib/wasser-linse.cjs", "WASSER_INSTALL"] }]]), sek: 180, mutiert: true };
+const LAEUFE_SITZUNG = { befehl: weltSitzungBefehl([["laeufe", laeufeSitzungProbe, { install: ["scripts/lib/wasser-linse.cjs", "WASSER_INSTALL"], orteN: LAEUFE_ORTE }]]), sek: LAEUFE_ANLAUF_S + LAEUFE_ORTE * LAEUFE_JE_ORT_S, mutiert: true };
 // das Urteil: 20 Orte mit je einem Bild, das gezeichnetes Wasser trägt (> 0 Pixel der Klassen) und am Ort nass ist; JEDER Lauf des Gesetzes
 // (nicht nur die 20, jeder über Rand und Mündung bis zu seiner Senke) endet in See oder Meer, jede Senke nass; eine echte Karte
 function laeufeUrteil(j, lauf) {
@@ -2914,16 +2926,16 @@ function laeufeUrteil(j, lauf) {
     const px = (b) => Object.entries((b && b.klassen) || {}).reduce((n, [k, v]) => n + (/^(wasserSatz|chunk-water-)/.test(k) ? v.pixel || 0 : 0), 0);
     const gut = B.filter((b) => b.datei && !b.fehler && px(b) > 0 && b.vor && b.vor.nass === true).length;
     return {
-        gruen: hw && B.length >= 20 && gut === B.length && l.laeufe > 0 && inSenke === l.laeufe && l.nass === l.senken && !(l.trocken || []).length,
+        gruen: hw && B.length >= LAEUFE_ORTE && gut === B.length && l.laeufe > 0 && inSenke === l.laeufe && l.nass === l.senken && !(l.trocken || []).length,
         zahl: "Läufe " + inSenke + " von " + l.laeufe + " in See oder Meer (" + Object.entries(ende).map(([k, v]) => k + " " + v).join(", ") + "), Senken nass " + l.nass + "/" + l.senken +
-            ((l.trocken || []).length ? ", trocken " + JSON.stringify(l.trocken.slice(0, 3)) : "") + " · Orte " + B.length + " (Soll 20): Wasser im Bild und nass " + gut + "/" + B.length +
+            ((l.trocken || []).length ? ", trocken " + JSON.stringify(l.trocken.slice(0, 3)) : "") + " · Orte " + B.length + " (Soll " + LAEUFE_ORTE + "): Wasser im Bild und nass " + gut + "/" + B.length +
             B.filter((b) => b.fehler).map((b) => " FEHLER " + b.fehler).slice(0, 1).join("") + " · " + ad,
     };
 }
 const LAEUFE_ROH = {
     laeufe: { laeufe: 293, ende: { see: 121, meer: 172 }, nass: 40, trocken: [], schritte: 9000, steigt: 0, senken: 40 },
-    orte: Array.from({ length: 20 }, (_, i) => [i * 600 - 3000, 100]),
-    bilder: Array.from({ length: 20 }, (_, i) => ({ vor: { nass: true }, kamera: [i * 600 - 2994, 5, 106, i * 600 - 3000, 1, 100], klasse: "^(wasserSatz|chunk-water-[a-z]+)$",
+    orte: Array.from({ length: LAEUFE_ORTE }, (_, i) => [i * 600 - 3000, 100]),
+    bilder: Array.from({ length: LAEUFE_ORTE }, (_, i) => ({ vor: { nass: true }, kamera: [i * 600 - 2994, 5, 106, i * 600 - 3000, 1, 100], klasse: "^(wasserSatz|chunk-water-[a-z]+)$",
         datei: "x-laeufe-" + (i + 1) + ".png", fehler: null, klassen: { wasserSatz: { pixel: 30000, objekte: 1 } } })),
 };
 const laeufeRoh = (aendern, ad = "[linse-gpu] amd/rdna-3 (Probe)") => ad + "\nWELTPROBE laeufe " + JSON.stringify(aendern(JSON.parse(JSON.stringify(LAEUFE_ROH))));
