@@ -28,3 +28,22 @@ Gras, Kletterer, Sukkulente, Farn, Moos)“. Richter „100 Saaten → Wuchsform
 Der Schnitt, den diese Bahn als Nächstes für S 2 baut: der Merkmalsraum nach Díaz 2016 (die zwei Achsen) als EIN Gesetz im Kern,
 Saat → Merkmale → die Parameter der Studio-Art, für die vier Wuchsformen, die der Kern schon trägt. Kletterer, Sukkulente und Moos
 bleiben beim Namen offen, bis ihr Wuchs ein Gesetz hat.
+
+## S 2 — die Kette, die ein Gesetz Saat → Art speisen muss (gelesen am Kopf 11 a794a04e, Datei:Zeile)
+
+Eine Art ist heute ein Regler-Vektor und eine Phänotyp-Zeile. Das Gesetz von S 2 zieht beides aus der Saat. Jede Zeile unten
+ist eine Tafel je Art, die es dann erzeugen muss statt nachschlagen:
+
+| Tafel je Art | Ort | was ein Gesetz aus Merkmalen liefern muss |
+|---|---|---|
+| Regler `s` {api, delta, slim, trop, leaf} | foundry-core.js:4744 PRESETS | der Zug auf den zwei Achsen → die fünf Regler |
+| Phänotyp aus den Reglern | phyto-core.js:2440 `treePhenotype` | liest die Regler schon, trägt also bereits ein Gesetz |
+| Welt-Maß `ph.hoeheM` | foundry-core.js PRESETS `ph` | H (m) der Achse „Größe“ |
+| Kronen-Zeile der Konifere | phyto-core.js:3563 FOREST_PACK.crown, :3581 kronenForm, :3585 schlank | heute 4 Nadel-Arten mit Hand-Zeile; eine gezogene Konifere bricht laut (`konifereKroneAnteil`, :2597) |
+| Ertragskurve | phyto-core.js:3322 FOREST_ERTRAG | 9 Tafeln (Kopf 11); eine gezogene Art hat keine |
+| Strauch-Wuchs | phyto-core.js:2955 STRAUCH_WUCHS | eine Wuchsform, kein Zug |
+
+Die Quellen der Zahlen, an denen das Gesetz hängt: die Verteilung der Erde je Merkmal. TRY File 81 (Anmeldung) und die Global Wood
+Density Database (Zanne et al. 2009, Dryad doi 10.5061/dryad.234, CC0) sind beide offen lizenziert. Der Download verlangt bei beiden
+ein Konto: Dryad antwortete am 30.11. auf `/api/v2/files/94836/download` mit 401. OFFEN beim Namen: ohne diese Zahlen setzt diese
+Bahn keine Konstante der Achsen (keine erfundene Spanne).
