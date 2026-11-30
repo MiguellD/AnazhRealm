@@ -57,7 +57,7 @@ Die Proben (Selbsttest je Sprosse, alle Leitern der drei Familien): 1 204, davon
 | Umfang nicht erzeugbar | 1 (wegfindung) |
 | Leser offen mit Quelle | 4 (hand, himmel, flaeche, gesetz) |
 
-- Mit den Fronten fielen in ihren Leitern 29 weitere Sprossen derselben Klasse. Fünf veraltete Sätze sind genannt oder fallen mit.
+- Mit den Fronten fielen in ihren Leitern 16 weitere Sprossen derselben Klasse (27 Sprossen tragen „nicht gebaut“). Fünf veraltete Sätze sind genannt oder fallen mit.
 - Proben: 2 191, davon 54 nicht gebaut, ROT 0.
 - Wand liste nach jeder Familie: 1976 · 420 · fehlt 15 · Fehler 0, gleich der Basis.
 
