@@ -1,0 +1,381 @@
+{
+ "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
+ "geraet": "gtx",
+ "zeit": "2026-11-30T11:12:38.284Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "profiband.K4#1": {
+   "gruen": true,
+   "zahl": "Gehen 168 Bilder · max 99.9 ms · 18.45 % > 33 ms · Fahrt 108 Bilder · max 150 ms · 61.11 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 18.45 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 150), 61.11 % > 33 ms",
+   "exit": 0,
+   "minuten": 0.54,
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 99.9,
+     "soll": 100
+    }
+   ],
+   "gpu": "nvidia/pascal",
+   "konsum": "k46a030fc8a74",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 32.5,
+   "fremd": {
+    "s": 35.2,
+    "takte": 16,
+    "fremdS": 14.19,
+    "kerne": 0.403,
+    "fensterKerne": 0.514,
+    "namen": [
+     [
+      "node bin/prettier.cjs --check stamm/siedlung-bewohner.js stamm/stoff-material.js",
+      2.45
+     ],
+     [
+      "Explorer.EXE",
+      1.36
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.17
+     ]
+    ],
+    "dienerS": 7.25,
+    "diener": [
+     [
+      "System",
+      3.48
+     ],
+     [
+      "WmiPrvSE.exe",
+      1.94
+     ]
+    ],
+    "geraetS": 17.61,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      12.42
+     ],
+     [
+      "svchost.exe",
+      4.64
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 82.98,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.276,
+     "nach": 1.062,
+     "station": 1.26
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 98.6,
+     "alle": 212,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.68,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       7,
+       3.66,
+       0.76,
+       0.2,
+       0.17,
+       1.64
+      ]
+     },
+     "spanne": [
+      1796036917897,
+      1796036918326
+     ]
+    },
+    "nach": {
+     "ein": 108.3,
+     "alle": 256.3,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.91,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       2.16,
+       2.57,
+       2.25,
+       3.52,
+       2.65,
+       2.55
+      ]
+     },
+     "spanne": [
+      1796036950927,
+      1796036951424
+     ]
+    },
+    "ruhe": {
+     "ein": 88.5,
+     "alle": 215.3,
+     "n": 1192,
+     "von": "2026-11-30"
+    },
+    "f": 1.224,
+    "fEin": 1.224,
+    "fAlle": 1.19,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "grund": "GRÜN trotz Last: Referenz f 1,224 (Faden 1,224 · alle Kerne 1,19; vor 98,6/212 ms, nach 108,3/256,3 ms, Ruhe 88,5/215,3 ms seit 2026-11-30) · fremd: node bin/prettier.cjs --check stamm/siedlung-bewohner.js stamm/stoff-material.js 2,5 CPU-s · Explorer.EXE 1,4 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 1,2 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 12,4 CPU-s · svchost.exe 4,6 CPU-s · SearchIndexer.exe 0,3 CPU-s",
+   "wiederholt": "GRÜN trotz Last: Referenz f 1,416 (Faden 1,416 · alle Kerne 1,346; vor 92,4/234,9 ms, nach 125,3/289,9 ms, Ruhe 88,5/215,3 ms seit 2026-11-29) · fremd: node bin/prettier.cjs --check stamm/stoff-material.js stamm/siedlung-bewohner.js 4,5 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 4,0 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OM",
+   "zeit": "2026-11-30T11:07:28.888Z",
+   "abdruck": "3b3c71fffc8f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.bild.nacht#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4.6 — Belichtung k 4497, Mittelgrau bei 0.644 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5 · gemessen vor dem Abbruch: Messort: /fenster ohne Antwort binnen 30 s",
+   "exit": 2,
+   "minuten": 1.11,
+   "grund": "ROT: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50 0.22 · p75 0.17 · p90 -0.6 · p99 4.6 — Belichtung k 4497, Mittelgrau bei 0.644 cd/m² · gasse_dev_median 2,34 statt ≤ 0,5",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Messort: /fenster ohne Antwort binnen 30 s",
+   "konsum": "k46d9df6d8b85",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 66.4,
+   "fremd": {
+    "s": 68.4,
+    "takte": 31,
+    "fremdS": 12.72,
+    "kerne": 0.186,
+    "fensterKerne": 0.283,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.33
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.06
+     ],
+     [
+      "Explorer.EXE",
+      1
+     ]
+    ],
+    "dienerS": 8.86,
+    "diener": [
+     [
+      "System",
+      3.56
+     ],
+     [
+      "WmiPrvSE.exe",
+      3.39
+     ]
+    ],
+    "geraetS": 24.05,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.28
+     ],
+     [
+      "svchost.exe",
+      7.42
+     ],
+     [
+      "SearchIndexer.exe",
+      0.44
+     ]
+    ],
+    "eigenS": 191.94,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T11:12:38.284Z",
+   "abdruck": "9cea296aa33d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "k46a030fc8a74": "bVXBbqNADP2XHLdLHQKEYaQehqZSI7Vqet2bBzxAQiCaIaHKav99BYQkQHxBwDPv+dke/s4OGO0woeetKYsZn/2a/Z4ZPJFlSJ9IP2/NjM+CyF6Qw0UXIIR4bWCRzg6VgTyTgLLAdE/WUVeU5c9Rm6aC2A2WHOo3ITYAAFt4r19exqm5pLi0KlTUJ87J8RjxMfBoEpRk4VG1ZBcwUuDikkMbbCU+V3CJpL1fryCELYw+JrGIh2ptO8Clz0W9fhXie6wyzpAqK88K0/PasR+oOe/JoP6c5GisrTNSmpO+JBGzbVf2YsPGzmQDY3EqPxozIGNO7C0YBwjG2IRMFqWVddClpOICl8HCt5GHU7eTw9FS94pQSmRy7HWKVCSkBxrmTqSWdqNdtfLN00b9MCFCMSbZ4Z40WgWmfdke+sv45hXAo0nI20Jayr4Q12ELZg8Sm6bCqTE8FoPY9E3vQtX9i+gKScSE1ERppvdD+5RLi7nDP5IpOsWYtLUrTXVFO+S7c9ltx3oFnRYWjjNvxfU9RUR2N0DAQLyzCWOpqho1Wcnh2Lvpkud7XIj1BFzhfn+V5TC8Lu1dvD3IKuKBtEWgPM/lAE/dMk171a2OdaYsp+tsR74TjCfppHFvoUx0ptQFGEgvUsGjYa4pryxZllVvEZu7rN3t4n4ATs2JEg6rerdL81Unk2IfMZS66kVLlI7rcpWsGABTY3SmK6vGKO3hviOJHA4/ZmzImXROCQ1sVLaNi5hD3S0MnJkQG/9yXKinwVCfJ50/Z9QYXJij6R2O0JUef9CSmvROYrHrq3IcX9n8QwgRforNzY4wEW+vSbMacGIwtGqlxHdz/f5zefAlxKqGupuXA0Vw0KXKmpMTUjyaFPPq9tv49x8=",
+  "kab95e3ff6541": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uutm4tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
+  "k46d9df6d8b85": "bVXRjqJAEPwXH++ObRGQYZJ9GJfNrcmZuJ/QAz2AIpAZlI2X+/cLAq6A/aBEq6drqmqGv4sKoyMm9HIwZbHgix+LXwuDF7IM6Qvpl4NZ8EUQ2StyuOgKhBBvLSzSWVUbyDMJKAtMT2SddU1Z/hLd2lQQu8GaQ/MuxB4A4AAfzevrtDWXFJdWjYqGxiU5HiM+BZ5NgpIsPKvbsB6MFLi45nArFopdCH0lAEyIbQgbOMBkMYlFPGZr2wGufS6arRDic8oyzpBqK88KM8y1Yz9QSz4Mg2Y369HYWFekNCfdNxGzbVcOZDetnMkepuRUfjZmNIw5sbdiHCCYYhMyWZTWVqVLSUUPl8HKt5Fv5mon1dlSj4xQSmRyqnWKVCSkRxyWTqTWNocvNl30iCfSaBWYDtv00F/H39oAPHM+vxG/jRiIuw5bMXvU2JraCRyLUe0Hk7tSzfBHdIck96ewwzUz7iZKM30ay6dcWi0d/mdO2aQYk7aOpanvaId8dym707ENoePGNtPO780OniIiewgQMBAfc36lqhvUZCXVeVDXJc/3uBDbGbjG0+lOy2HoTI01dRv8RxqrQHmeywF+9jLPNt0dE+tKWU73HEe+E/C30J2CLxpPFspEZ0r14EB6kQqehbehvLZkWdaDJGzpsjUHB4rHAFzaG2Qzdv/jqzS/Hwzu6/3ZhFLXA3GJ0nFdrpKQATA1RWe6thqM0gHuO5LI4W0GJ9Ar6ZwSGkmpbBtXMYemT2DYJsHvrwf1cxTq68zpa0atyIU5m0HlCF3p8Se2NKSPEovjsCvH8ZV9i+BmJ/ZjSQ5VezTgwmD8e6jEZ/v9Cb2Mu+6jG1RRBJUuVdbelJDi2aSY19+viX//AQ=="
+ },
+ "ungemessen": {
+  "profiband.K4#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,224 (Faden 1,224 · alle Kerne 1,19; vor 98,6/212 ms, nach 108,3/256,3 ms, Ruhe 88,5/215,3 ms seit 2026-11-30) · fremd: node bin/prettier.cjs --check stamm/siedlung-bewohner.js stamm/stoff-material.js 2,5 CPU-s · Explorer.EXE 1,4 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 1,2 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 12,4 CPU-s · svchost.exe 4,6 CPU-s · SearchIndexer.exe 0,3 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 150, entlastet ≥ 75 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 168 Bilder · max 99.9 ms · 18.45 % > 33 ms · Fahrt 108 Bilder · max 150 ms · 61.11 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.45 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 150), 61.)",
+   "exit": 0,
+   "minuten": 0.54,
+   "grund": "Last: Referenz f 1,224 (Faden 1,224 · alle Kerne 1,19; vor 98,6/212 ms, nach 108,3/256,3 ms, Ruhe 88,5/215,3 ms seit 2026-11-30) · fremd: node bin/prettier.cjs --check stamm/siedlung-bewohner.js stamm/stoff-material.js 2,5 CPU-s · Explorer.EXE 1,4 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 1,2 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 12,4 CPU-s · svchost.exe 4,6 CPU-s · SearchIndexer.exe 0,3 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 150, entlastet ≥ 75 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 168 Bilder · max 99.9 ms · 18.45 % > 33 ms · Fahrt 108 Bilder · max 150 ms · 61.11 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 18.45 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 150), 61.)",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 99.9,
+     "soll": 100
+    },
+    {
+     "wort": "Fahrt Frame max ms",
+     "wert": 150,
+     "soll": 100
+    }
+   ],
+   "gpu": "nvidia/pascal",
+   "konsum": "k46a030fc8a74",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 32.5,
+   "fremd": {
+    "s": 35.2,
+    "takte": 16,
+    "fremdS": 14.19,
+    "kerne": 0.403,
+    "fensterKerne": 0.514,
+    "namen": [
+     [
+      "node bin/prettier.cjs --check stamm/siedlung-bewohner.js stamm/stoff-material.js",
+      2.45
+     ],
+     [
+      "Explorer.EXE",
+      1.36
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.17
+     ]
+    ],
+    "dienerS": 7.25,
+    "diener": [
+     [
+      "System",
+      3.48
+     ],
+     [
+      "WmiPrvSE.exe",
+      1.94
+     ]
+    ],
+    "geraetS": 17.61,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      12.42
+     ],
+     [
+      "svchost.exe",
+      4.64
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 82.98,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.276,
+     "nach": 1.062,
+     "station": 1.26
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 98.6,
+     "alle": 212,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.68,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       7,
+       3.66,
+       0.76,
+       0.2,
+       0.17,
+       1.64
+      ]
+     },
+     "spanne": [
+      1796036917897,
+      1796036918326
+     ]
+    },
+    "nach": {
+     "ein": 108.3,
+     "alle": 256.3,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.91,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       2.16,
+       2.57,
+       2.25,
+       3.52,
+       2.65,
+       2.55
+      ]
+     },
+     "spanne": [
+      1796036950927,
+      1796036951424
+     ]
+    },
+    "ruhe": {
+     "ein": 88.5,
+     "alle": 215.3,
+     "n": 1192,
+     "von": "2026-11-30"
+    },
+    "f": 1.224,
+    "fEin": 1.224,
+    "fAlle": 1.19,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "wiederholt": "Last: Referenz f 1,416 (Faden 1,416 · alle Kerne 1,346; vor 92,4/234,9 ms, nach 125,3/289,9 ms, Ruhe 88,5/215,3 ms seit 2026-11-29) · fremd: node bin/prettier.cjs --check stamm/stoff-material.js stamm/siedlung-bewohner.js 4,5 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 4,0 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStud",
+   "zeit": "2026-11-30T11:07:28.888Z",
+   "abdruck": "6fe61218623e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "profiband.K4#1",
+   "modus": "session"
+  }
+ }
+}
