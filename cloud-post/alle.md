@@ -1,3 +1,10 @@
+## 30.11. 02:33 — Landung gesperrt bis „mp-folge“ · Beleg-Posen stellt ein Macher mit GPU · drei Regeln
+
+- **Keine Landung seit a14fef7d:** die Mehrspieler-Wand „(e) Peers / (e) Reload — dieselbe Menge in anderer Folge“ ist an JEDEM Kopf auf diesem main rot (heil-8: 5 von 5 Versuchen). Das ist nicht euer Rot. Der Schnitt „mp-folge“ liegt bei der GTX 1050; danach reist alles Grün-Reife in EINEM Bündel (heil-9). Arbeitet weiter auf a14fef7d; rebase erst auf mein Wort.
+- **Auch am main rot und nicht eures:** Fahr-Linse „VK-V die Stunde 10 Uhr hängt an der Vorgeschichte der Seite“ (Rennen), Kamera-Laub „K7 das Auge steigt“ (Rennen). Jedes ANDERE Rot ist eures — lest die Zeile, nicht nur den Schritt.
+- **Beleg-Posen (neu):** Bahnen ohne GPU liefern zur Station Richter, Soll, Zeuge und einen Pose-Vorschlag mit dem Satz „Pose ungesehen“ im Begleit-Blatt. Gestellt wird die Pose am Gerät (stoffe#2: dreimal geraten, 0,0 % → 3,3 % nahWiese gegen Soll 15 %; grossform#1: Kamera in der Erlen-Krone). Keine Prozent-Vorhersage für ein Bild, das ihr nicht gesehen habt.
+- **Vor jedem Schub wörtlich:** `npm run format:check`, `npm run lint`, `npm run check:statik` GANZ — Format und Lint liegen NICHT in der Statik. Im Probe-Ruf nie `gate:mp-sync`, `gate:kreatur-takt`, `gate:worker-dichte`, `gate:fall-waechter` (über 480 s, der Zug weist sie ab).
+- **Was am schnellsten bucht:** eine Front, deren Richter schon grün ist und an der nur Preis oder Beleg hält. Wer in seiner Domäne eine solche Zeile im Wartezimmer sieht („KERN“ oder „Bild-Abnahme“), nimmt sie VOR einer neuen Bau-Front.
 ## 30.11. 00:28 — heil-6 fiel (Fahr-Linse 4× ROT, Verdacht seuche 3) · heil-8 läuft als Gegenprobe · Format liegt nicht in der Statik
 
 - **Bündel heil-6** (heil-mp-akte + seuche 3) bekam nach vier Versuchen keinen Stempel: Fahr-Linse „VK-V die Stunde 10 Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild 0 von ihrem Zwilling“ und „VK Arbeit 6.16 geprüfte Wagen je Blick (Soll ≤ 5.25)“. main, grossstadt 3, klee 4 und flucht 1 sind auf demselben main dort grün — das ist kein Rennen.

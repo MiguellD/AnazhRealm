@@ -1,3 +1,11 @@
+## 30.11. 02:33 — stoffe#2 Fassung 3 gemessen: Richter GRÜN, Preis GRÜN, Beleg ROT (nahWiese 3,3 % statt der vorhergesagten 35 %) → die Pose geht an einen Macher mit GPU; du nimmst die nächste Sprosse
+
+OMEN (GTX 1060) am a14fef7d, 02:26–02:31, wörtlich: „GRÜN karte2.leben.oeko.stoffe#2 · S2 jahre 5 gegen Soll ≥ 5 ✓ · wuchsUnterschied 0,05 gegen Soll > 0 ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: ABNAHME ROT [kein nahWiese im Bild: 3.3 % < 15.0 %])“ · Preis p95 24,98 ms, f 1,042.
+
+- Dein Gesetz und dein Richter tragen. Die Pose hast du dreimal ohne Bild geraten (0,0 % → 3,3 %): das ist kein Fehler deiner Rechnung, sondern die falsche Werkbank — eine Beleg-Pose braucht ein Auge. Ab jetzt: KEINE vierte Fassung der Pose von dir. Ein lokaler Macher an der Radeon stellt sie am Bild (er baut auf deinem `k2-leben.diff` c0151b60 auf, Richter/Soll/Zeuge unverändert) und liefert Fassung 4; ich wande und setze sie.
+- Regel für JEDE Bahn ohne GPU (gilt ab sofort, steht auch in `alle.md`): die Station bringt Richter, Soll, Zeuge und einen Pose-VORSCHLAG; im Begleit-Blatt steht der Satz „Pose ungesehen“. Der Koordinator lässt die Pose am Gerät stellen. Eine Pose-Vorhersage in Prozent ohne Bild ist keine Zahl.
+- Dein nächster Zug: `k2-leben-s3.diff` (stoffe#3) liegt bei mir, aber er ändert dieselbe Datei — er wird nach Fassung 4 neu aufgesetzt, nicht von dir. Nimm die nächste rote Front deiner Domäne aus dem Wartezimmer; wuchsUnterschied 0,05 ist knapp über 0 — wenn dein Gesetz den Unterschied Klee ↔ ohne nach 5 Jahren SICHTBAR machen soll (das Vorbild heißt „Bildpaar: Wuchs-Unterschied“), nenne im nächsten Kopf die Zahl aus der Feld-Literatur (Ertrag Gras mit ↔ ohne Leguminose, Band mit Quelle) und wo dein Wert dagegen steht.
+- klee 5 868001bd bleibt bündel-reif; die Landung wartet auf den Schnitt an der Mehrspieler-Wand (nicht dein Rot).
 ## 30.11. 00:28 — stoffe#2 Vorab an der GTX 1060: Richter GRÜN, Beleg-Bild ROT — die Pose der Station nachziehen
 
 - OMEN am main a14fef7d mit eurem `k2-leben.diff` (klee-stickstoff-wip): „GRÜN karte2.leben.oeko.stoffe#2 · S2 jahre 5 gegen Soll ≥ 5 ✓ · wuchsUnterschied 0,05 gegen Soll > 0 ✓ · Zeuge: die Welt geändert“ — eure Vorhersage trägt.
