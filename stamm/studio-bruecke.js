@@ -3364,17 +3364,18 @@ AnazhRealm.STREU_NAMEN = Object.freeze({
     baum_birke: "birke",
     baum_weide: "weide",
     baum_mammut: "mammut",
-    baum_kiefer: "fichte",
-    // Wald-Nischen (_forestCellDarts) auf Vorlagen-Arten: baum_erle → weide. Buche und Karst-Baum sind seit 04.10.
-    // eigene Studio-Arten (die Aliase auf Mammut und belaubte Eiche fielen), die Mammut-Nische des Wald-Generators
-    // heißt baum_mammut. Das stehende Totholz pflanzt der Wald selbst (phyto-core `forestStehende`: wer in der Konkurrenz
-    // starb, steht als baum_totholz) — es löst über die generische Regel auf die Studio-Art totholz (der Alias baum_totholz →
-    // eiche fiel 05.10. mit der Grammatik-Art).
-    baum_erle: "weide",
+    // DIE GATTUNG TRÄGT IHRE GESTALT (landmarken-9, leben.pflanzen.arten#1): die Kiefer und die Erle des Walds sind eigene
+    // Studio-Arten (foundry-core `kiefer`, `erle`) — bis hier liehen sie die Gestalt der Fichte und der Trauerweide (Blind-Test
+    // der Gattung: 4 von 7 Kiefern als Tanne, 4 von 7 Erlen als Hasel). Buche und Karst-Baum sind seit 04.10. eigene
+    // Studio-Arten, die Mammut-Nische des Wald-Generators heißt baum_mammut. Das stehende Totholz pflanzt der Wald selbst
+    // (phyto-core `forestStehende`: wer in der Konkurrenz starb, steht als baum_totholz) — es löst über die generische Regel
+    // auf die Studio-Art totholz.
+    baum_kiefer: "kiefer",
+    baum_erle: "erle",
     baum_buche: "buche",
     baum_karst: "karst",
-    // Restliche Wald-Nischen (`_scatterSpeciesForLayer`) auf die nächste Studio-Art: Zypresse (schlanke
-    // Konifere) → tanne, Palme (Einzelstamm mit Krone) → weide.
+    // OFFEN (landmarken-9, leben.pflanzen.arten#1; die Gründe stehen in gate:altlasten GATTUNG_OFFEN): die Säulen-Zypresse der
+    // armen Böden trägt die Gestalt der Tanne, die Palme der warmen Orte die der Weide.
     baum_zypresse: "tanne",
     baum_palme: "weide",
     // Fels: ALLE 6 Vorlagen-Stein-Rezepte (emitRock), nach Charakter verteilt — vorher
