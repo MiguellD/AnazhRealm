@@ -1,8 +1,21 @@
 # LAGE — die lebende Seite (zuerst lesen; jedes Konto schreibt sie fort, statt eine neue Übergabe zu schreiben)
 
-## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon — DIESER Block ist der Einstieg; ZWISCHENSTAND)
+## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 03:23 — GELANDET heil-8: main = 9551b2fb (V18.546.474) · Runde 56 · Fisch-Station gesetzt · heil-9 läuft · Karte 2: 167 von 1 718 — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 03:41 — Bündel heil-10 fährt (34fbd3e5 auf main 9551b2fb) · heil-9 abgelöst · Nachwache des main: Wasser-Wand hängt am Damm · Karte 2: 167 von 1 718 — DIESER Block ist der Einstieg
+
+- **heil-10** `34fbd3e5ce8c2419fa213b523220dca3e4e3a972`: ankunft-ruhe-1 4c748168 · landmarken-9-9 c8160340 (fall-waechter 9, GPU-Probe 3/3) · markt-planum-4 4d6f5110. Batterie 46341987171, GPU-Probe 46341987206, Kette als Hintergrund-Lauf bcm4rvi93, Log `S/heil10/kette.log`, Stempel w28-buendel-heil-10, Satz `S/heil10/satz.txt`, Nachricht `S/heil10/msg.txt`. Ruf: pruefbuehne-licht, weltbild-frost:echt, studio-begehen, tag-achse:echt (pflicht-waende grün, Format der 13 Dateien grün; ohne lokale Statik).
+- **heil-9** (ebe0cf69) abgelöst: Kette an ihrer PID beendet (144912), Batterie 46340324524 + Probe 46340324490 und die Einzel-Batterie von landmarken-9-9 46340553333 abgebrochen.
+- **markt-planum Kopf 4** 4d6f5110 (Zweig markt-planum-4, von mir per Plumbing auf Kopf 3 b58e5126): eigenes Rot von Kopf 3 war ein ABSTURZ des Dichte-Spiegels im Selbsttest K7 (`reading 'terme'`: `_terrainSaatY` baut die Saat-Lage aus den EIGENEN Feldern, der Mutant der Linse erbte nur) → der Mutant trägt die Form der echten Lage (`scripts/diag-worker-dichte.cjs` +9 −1). Die Linse lief am Kopf 4 noch NICHT — heil-10 urteilt. Fällt der Dichte-Spiegel dort wieder: Job-Log lesen, markt aus dem Bündel nehmen.
+- **Nachwache main 9551b2fb** (46338938939): 20 grün, 1 rot — Wasser-Wand, `diag-wasser-leben.cjs` `__wasserDamm({ fluss })` riss nach 900 s, Stall-Akte „URTEIL AWAIT … __weltDa wartet auf () => !r._ensureHydroTilesAround(ort[0], ort[1], 2048)“, Renderer-CPU 0–1 %: eine Hydro-Kachel kommt nie aus dem Faden. Versuch 2 angefahren (Ergebnis offen); Zeile an die GTX 1050 (sie fährt die Linse für mp-folge). Verdacht ungeprüft: grossstadt-ferne 3 teilt den Faden.
+- **mp-folge** (GTX 1050): noch kein Zweig am Remote; sobald der Kopf steht → heil-11 = heil-10 + mp-folge (Bündel auf Bündel), Batterie von heil-10 abbrechen UND die Kette an ihrer PID beenden.
+- **Augen-Runde am 9551b2fb** gesendet (stadt-voll weit, Dorf, Gasse, Wiese). Gesehen: Kornfelder mitten auf dem Marktplatz von stadt-voll, nackte Erde am Platz-Rand, Fassaden einfarbig, ein Bau-Klotz vor der Linse in der Gasse. Offen: Nah-Bilder der Bewohner (Parser `lies()` in `S/auge-9551.cjs` entpackt das escapte `ergebnis` nicht) und Wasser am Messort `ufer`.
+- **Lokale Macher:** Sohle (ac2f3aed0a870c5b3) und Beleg-Posen (ab16bc6a2d1efc317) laufen; `S/bild/gross-1.png` zeigt den Lauf mit Röhricht frei im Bild (gesehen), `S/stn/gross/g1-beleg.diff` liegt — Abgabe abwarten, dann `wand-m.sh` → `setze-m.sh`.
+- **OMEN:** Fisch-Akten (netz#3, netz#4, rhythmen#3) warten hinter Runde 56; rs2 danach. Klasse der Zeitraffer-Abstürze: 16 Rufe `_bestandRegion(…, max = Infinity)` in k2-zusammenspiel.js und k2-leben.js; sicher betroffen evolution-planet#1 und leben-formt-planet#2.
+- **Budget:** Woche 73 % · Fable 48 % · Kontext 37 % (nach Schnitt). Post 83 gebucht (alle, landmarken-9: Kopf 8 auf heil-10 + Station arten#1).
+- **Uhren:** OMEN und GTX 1050 gehen gegenüber der Radeon ≈ 4 min vor; Zeiten nur aus `date`.
+
+### NACHTRAG 30.11. 03:23 — GELANDET heil-8: main = 9551b2fb (V18.546.474) · Runde 56 · Fisch-Station gesetzt · heil-9 läuft · Karte 2: 167 von 1 718
 
 - **Landung:** die Kette von heil-8 lief trotz meines `TaskStop` weiter (er beendete nur die äußere Shell), Versuch 6 der Batterie 46323434728 war grün, Stempel w28-buendel-heil-8 6a023349 um 02:39, Zug z831 GELANDET 03:07. main 9551b2fb1f87ec055cd31f0ff27319f324b6ba68 trägt heil-mp-akte 0464f760, fisch 4, grossstadt-ferne 3, flucht-anschluss 2. Nachwache-Batterie des main 46338938939 läuft (ungelesen). Mehrspieler-Wand: 9 rot, 2 grün über elf Batterien auf a14fef7d — Rennen mit Rate ≈ 0,8.
 - **Runde 56** am 9551b2fb (Sprung 03:18, koordination 07808596; gtx stand 2/231, radeon 2/33).
@@ -14,7 +27,7 @@
 - **Post 02:33–03:21:** klee (Pose an Macher mit GPU, Kopf 6), alle (Regel „Pose ungesehen“, neuer main), wetter-lagen (`wetterWuensche` 5,7 kB je km reißt Persistenz (D) an der Kante), fisch (bild#1: Messort mit Fluss als Funktion der Welt), grok (Aufträge 11 Bach-Anfang, 12 Wuchs mit Klee; 9 und 10 offen, keine Lieferung seit 29.11. 20:31).
 - **Budget 02:38:** Woche 71 % · Fable 47 % · Kontext 67 %.
 
-### NACHTRAG 30.11. 02:22 — Kette heil-8 ANGEHALTEN (Mehrspieler-Wand 5 von 5 rot) · fall-waechter-zeit: zwei eigene Rote → Kopf 9 · Front nach Ursache gezählt · Karte 2: 167 von 1 718 — DIESER Block ist der Einstieg (nach einem Kontext-Schnitt um 02:13)
+### NACHTRAG 30.11. 02:22 — Kette heil-8 ANGEHALTEN (Mehrspieler-Wand 5 von 5 rot) · fall-waechter-zeit: zwei eigene Rote → Kopf 9 · Front nach Ursache gezählt · Karte 2: 167 von 1 718 (nach einem Kontext-Schnitt um 02:13)
 
 - **heil-8** 90b56e42: Versuch 5 wieder 20 grün, 1 rot = Mehrspieler-Wand, „(e) Peers“ UND „(e) Reload“, dieselbe Zeile („erste Stelle #0 von 98/98 (dieselbe Menge in anderer Folge): A ["carve",2.6,377,111.18…,33] · B ["carve",5,0,89.30…,5.76…]“). Rate am Cloud-Läufer ≈ 1 → Kette b5gwr39el um 02:22 gestoppt, KEIN weiteres Würfeln. Der eine Riegel vor jeder Landung ist der Kopf „mp-folge“ der GTX 1050 (Zeile + Hinweis 02:22 gesendet: A#0 sieht nach Erdbau/Rutschung an 377/111 aus, B#0 ist der Spieler-carve am Start; der Heiler 0464f760 nennt es selbst offen: „der Edit des Spielers wirkt bei Ankunft, der Akt zu seinem Stempel“).
 - **fall-waechter-zeit** 4a13d140 (landmarken-9): GPU-Probe grün 3/3; Batterie 46331379120 mit zwei EIGENEN Roten: Takt-Wand stürzt ab („TypeError … reading '0'“ in `_fernRingDeckWache` gelaende-fern.js:2372, die neue frühe Wache vor `_nebenFaden("fern")`: `fr.schalen` fehlt noch) und Dichte-Spiegel „der saubere Lauf ist schon rot“ (FERN-RING, 306 Naht-Ecken geweckt). Befund im Briefkasten landmarken-9 (Post 77, 02:18) → Kopf 9. Dazu zwei Rennen des main: Fahr-Linse VK-V (also NICHT nur seuche 3 — die Seuche hebt die Rate, das Rennen steht auch am main) und Kamera-Laub K7.
@@ -25,7 +38,7 @@
 - **Lokal:** Sohle Kopf 4 (ac2f3aed…) und Markt Kopf 3 (a947976378…, hält das GPU-Schloss „markt3-abdruck“) laufen; 11 GB frei. seuche 4 weiter ohne Macher.
 - **OMEN 02:25:** Kette 15 beendet, Kette 16 läuft; Runde 55 am a14fef7d misst 33 von 231 Stationen.
 
-### NACHTRAG 30.11. 01:56 — Mehrspieler-Wand (e) sperrt JEDE Landung · heil-8 ohne Stempel (Fahr-Linse grün: seuche 3 ist der Täter von heil-6) · Karte 2: 167 von 1 718 · KONTEXT 83 % — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 01:56 — Mehrspieler-Wand (e) sperrt JEDE Landung · heil-8 ohne Stempel (Fahr-Linse grün: seuche 3 ist der Täter von heil-6) · Karte 2: 167 von 1 718 · KONTEXT 83 %
 
 - **heil-8** 90b56e42 (main a14fef7d + heil-mp-akte 0464f760 + fisch 4 78bcd043 + grossstadt 3 493613ce + flucht 2 497768a7): Batterie 46323434728 nach 4 Versuchen 20 grün, 1 rot = Mehrspieler-Wand; GPU-Probe grün. Fahr-Linse GRÜN ⇒ die Gegenprobe überführt seuche 3 (d49ff3e4) als Täter von heil-6 („die Stunde 10 Uhr hängt an der Vorgeschichte der Seite“). Kette 2 (Versuche 5–8) läuft als Hintergrund-Lauf b5gwr39el, Log `S/heil8/kette2.log`, Stempel w28-buendel-heil-8.
 - **Mehrspieler-Wand (e)**, wörtlich an heil-8: „edits VERSCHIEDEN · bauten gleich · boden VERSCHIEDEN · zug gleich — erste Stelle #0 von 98/98 (dieselbe Menge in anderer Folge)“. Rot an JEDEM Kopf auf a14fef7d (grossstadt 3, klee 5, flucht 1, seuche 3, heil-6, heil-8); der Heiler machte die Menge gleich, nicht die Folge. Wurzel mit VORRANG an die GTX 1050 (01:54, Kopf „mp-folge“: Rate 10×, echte Welt-Abweichung ja/nein, EINE Folge) — ankunft-ruhe ruht als WIP.
@@ -37,7 +50,7 @@
 - **Runde 54** steht am da8e1e70 (gtx „durch 34/231“, radeon 33/34), main ist a14fef7d — nach der nächsten Landung springen ([[runden-sprung]]).
 - **Budget 01:55:** Woche 69 % · Fable 45 %. Grok: nichts seit 20:31 (Aufträge 9 und 10 offen). Nächster Stunden-Takt ≈ 02:55.
 
-### NACHTRAG 30.11. 00:31 — heil-6 FIEL (Fahr-Linse 4× ROT, Verdacht seuche 3) · heil-8 läuft als Gegenprobe · Karte 2: 167 von 1 718 — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 00:31 — heil-6 FIEL (Fahr-Linse 4× ROT, Verdacht seuche 3) · heil-8 läuft als Gegenprobe · Karte 2: 167 von 1 718
 
 - **heil-6** 8e67317a: kein Stempel. Fahr-Linse (voll 3/18) viermal ROT: „VK-V die Stunde 10 Uhr hängt an der Vorgeschichte der Seite: sie trennt sich in Bild 0 von ihrem Zwilling“ + „VK Arbeit 6.16 geprüfte Wagen je Blick (Soll ≤ 5.25)“. main, grossstadt 3, klee 4, flucht 1 dort grün; seuche-3 d49ff3e4 und heil-mp-akte 0464f760 einzeln (auf da8e1e70) auch. Verdacht: seuche 3 × a14fef7d (Zustand der Seuche hängt an der Vorgeschichte der Seite). heil-7 106cc9c0 (trug heil-6) abgebrochen.
 - **heil-8** 90b56e42 (auf main a14fef7d, geschoben 00:27): heil-mp-akte 0464f760 + fisch 4 78bcd043 + grossstadt-ferne 3 493613ce + flucht-anschluss 2 497768a7 (mein Plumbing-Kopf, Prettier). Batterie 46323434728, Probe 46323434694; Kette fw7 als Hintergrund-Lauf btas177ar (Log `S/heil8/kette.log`, Stempel w28-buendel-heil-8, Satz `S/heil8/satz.txt`). OHNE lokale Statik (beide Bäume von Machern belegt) — puls 1/2 urteilt. Fahr-Linse grün ⇒ Seuche ist der Täter → Macher für seuche 4 (die Stunde als Funktion von Saat und Uhr), sobald ein lokaler Platz frei ist.
@@ -48,7 +61,7 @@
 - **Regel neu:** `format:check` + `lint` liegen nicht in `check:statik` — in jede Geräte-Bestellung wörtlich. Vier-mal-rot an EINEM Kopf ist kein Rennen.
 - **Budget 00:29:** Woche 67 % · Fable 44 % · Kontext 73 %. Grok: Auftrag 9 (Markt) seit 20:33 ohne Lieferung, Auftrag 10 (Wind) 23:34. Nächster Stunden-Takt ≈ 01:30.
 
-### NACHTRAG 29.11. 23:40 — Karte 2: 167 von 1 718 (wahrnehmung#2 streut) · Sohle 3 abgewiesen · Station leben-formt-planet#2 gesetzt · heil-7 vorbereitet — DIESER Block ist der Einstieg
+### NACHTRAG 29.11. 23:40 — Karte 2: 167 von 1 718 (wahrnehmung#2 streut) · Sohle 3 abgewiesen · Station leben-formt-planet#2 gesetzt · heil-7 vorbereitet
 
 - **Karte 2 fiel 168 → 167 um 22:29** (mein Nachtrag 22:42 trug noch 168 — falsch): `erleben.kopplung.wahrnehmung#2` an der GTX 1060 am SELBEN Kopf da8e1e70 ueberlebenFaktor 1,67 × (18:50 GRÜN) → 1,44 × (21:29 ROT, Soll ≥ 1,5 ×). Die Station streut um die Schwelle (Familie luv-witterung). OMEN misst 3× am a14fef7d; Wurzel ohne Macher. Grok Auftrag 10 (Wind und Witterung, Stichprobe n).
 - **heil-6** 8e67317a: Batterie 46308910594 Versuch 2 (23:35: 20 grün, 1 läuft), GPU-Probe Versuch 2 grün 3 von 3; Kette fw7 als Hintergrund-Lauf bl3s265mc (Log `S/heil6/kette.log`, Stempel w28-buendel-heil-6).
