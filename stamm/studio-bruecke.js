@@ -3374,10 +3374,10 @@ AnazhRealm.STREU_NAMEN = Object.freeze({
     baum_erle: "erle",
     baum_buche: "buche",
     baum_karst: "karst",
-    // OFFEN (landmarken-9, leben.pflanzen.arten#1; die Gründe stehen in gate:altlasten GATTUNG_OFFEN): die Säulen-Zypresse der
-    // armen Böden trägt die Gestalt der Tanne, die Palme der warmen Orte die der Weide.
-    baum_zypresse: "tanne",
-    baum_palme: "weide",
+    // Die Säulen-Zypresse der armen Böden und die Palme der warmen Orte (arten#2; bis hier Tanne und Weide): die Gesetze ihrer
+    // Wuchsform (foundry-core `emitSaeule`, `emitPalme`), dieselben, die jede Säule und Palme aus der Saat zieht.
+    baum_zypresse: "zypresse",
+    baum_palme: "palme",
     // Fels: ALLE 6 Vorlagen-Stein-Rezepte (emitRock), nach Charakter verteilt — vorher
     // fielen sediment/zacken/geroell durch (nur findling/basalt genutzt = Rueckzug).
     // findling = runder Findling:
