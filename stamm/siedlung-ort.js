@@ -1298,8 +1298,7 @@ class AnazhRealm_siedlung_ort {
     _dorfOffen() {
         const lebt = this._dorfTaktLebt();
         const [q, H] = [lebt && this._autoSettlementQueue, lebt && this._ortWachsHaeuser];
-        const zug =
-            q && q.plan && Array.isArray(q.plan.slots) ? Math.max(0, q.plan.slots.length - q.idx) + !!q.gang : 0;
+        const zug = q && q.plan && Array.isArray(q.plan.slots) ? this._dorfZugBaut(q) + !!q.gang : 0;
         return (
             (this._dorfImFlug | 0) +
             zug +
@@ -1307,6 +1306,16 @@ class AnazhRealm_siedlung_ort {
             (this._ortWachsFlug ? 1 : 0) +
             (H ? H.size : 0)
         );
+    }
+    // DIE HÄUSER, DIE DER ZUG NOCH BAUT (die EINE Frage für `_dorfOffen` und den Term „dorf" des Weltbilds, `_weltbildLuecken`):
+    // seine offenen Slots — keiner, solange jeder auf den Spieler in seinem Grund wartet (`q.spielerSperrt`, `_dorfZugSchritt`).
+    // Der Zug, der wartet, baut nicht: er ist kein Versprechen (wie der Akt, los-huelle), und sein Haus hebt sich, sobald der
+    // Spieler geht — der Schritt, der es hebt, ist eine Bau-Regung. Bis ankunft-ruhe zählten beide Leser jeden Slot ab `q.idx`,
+    // und ein Spieler, der im Grund eines Hauses stand, hielt die Welt ewig offen (GTX 1050, Abdruck an stadt-voll, Anlauf
+    // 400/400: Zelle 1,1, Slot 5 wohnhaus, 10,16 m von seiner Mitte unter der Sperre 10,87 m — „Dorf offen 1" über 68 500 Takte,
+    // jedes andere Feld der Welt ab Takt 1 000 leer; OMEN: der Abdruck riss nach 600 s).
+    _dorfZugBaut(q) {
+        return q.spielerSperrt ? 0 : Math.max(0, q.plan.slots.length - q.idx);
     }
     // DIE WELT DES AKTS: ein Dorf gehört der Welt, in der es geworfen wurde. Der Welt-Wechsel tauscht den Zustand in der Seite
     // (`_weltAbschied`: `this.state` ist danach die Ziel-Welt) — ein Akt, der über ihn hinweg wartet (Buch, Export, Ort-Wahl,
