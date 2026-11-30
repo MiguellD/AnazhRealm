@@ -168,6 +168,14 @@ L.perspektive("pflanzen", (() => {
                                     if ((c.layer === "tree" || c.layer === "under") && pflanze.test(sp))
                                         nimm(sp, c.variantIndex == null ? c.gestalt : c.variantIndex, c.x, c.fuss && Number.isFinite(c.fuss.y) ? c.fuss.y : p.y, c.z);
                                 }
+                            // DIE GATTUNG TRÄGT IHRE GESTALT (Sprosse 1, landmarken-9 Kopf 10; die Gattungs-Wand gate:altlasten): je Baum-Art des
+                            // Bestands die Gestalt, die der EINE Leser des Platzier-Pfads zeichnet (`_foundryPresetFor`, stamm/studio-bruecke.js) —
+                            // leiht eine Gattung die Gestalt einer fremden (bis landmarken-9 Kopf 10 Kiefer → fichte, Erle → weide), zeigt das Bild sie nicht
+                            const baumArten = Object.keys(je).filter((sp) => /^baum_/.test(sp));
+                            const geliehen = baumArten
+                                .map((sp) => [sp, r._foundryPresetFor(sp)])
+                                .filter(([sp, g]) => g && g !== sp.slice(5))
+                                .map(([sp, g]) => sp + " → " + g);
                             const wuchs = new Set(Object.keys(je).map((s) => s.split("_")[0]));
                             if (st.voxelChunkGrass && st.voxelChunkGrass.size) wuchs.add("gras");
                             const tafel = new Set(Object.keys(AnazhRealm.SPECIES_TREE_PARAMS || {}).concat(Object.values(AnazhRealm.SAAT_BUSCH || {})));
@@ -209,7 +217,7 @@ L.perspektive("pflanzen", (() => {
                                 saaten.push(...(await Promise.all(Array.from({ length: Math.min(10, A.saaten - i) }, (_, k) => gang(fnv("pflanzen-saat-" + (i + k)), A.saatZellen, A.gangM)))));
                             let haMax = 0;
                             for (const k of Object.keys(ha)) haMax = Math.max(haMax, Object.keys(ha[k]).length);
-                            return { n, je, gestalten: Object.keys(gestalt).length, bild, haMax, wuchs: [...wuchs], tafel: tafel.size, vps: AnazhRealm.VARIANTS_PER_SPECIES, wg, saaten: saaten.map((x) => x.cnt), saatAntw: saaten.filter((x) => x.n === A.saatZellen).length, antworten, zellen };
+                            return { n, je, geliehen, baumArten: baumArten.length, gestalten: Object.keys(gestalt).length, bild, haMax, wuchs: [...wuchs], tafel: tafel.size, vps: AnazhRealm.VARIANTS_PER_SPECIES, wg, saaten: saaten.map((x) => x.cnt), saatAntw: saaten.filter((x) => x.n === A.saatZellen).length, antworten, zellen };
                         }, { bildM: 600, gangZellen: 200, gangM: 20000, saaten: 100, saatZellen: 8 });
                     } catch (e) {
                         fehler = String((e && e.message) || e).slice(0, 200);
@@ -242,7 +250,13 @@ L.perspektive("pflanzen", (() => {
                     const dup = w.n ? 100 * (1 - w.gestalten / w.n) : null;
                     const tafel = "die Arten stehen in EINER Tafel (" + w.tafel + " Zeilen: stamm/vegetation-baum.js SPECIES_TREE_PARAMS, phyto-core FOREST_SPECIES), je Art " + w.vps + " Gestalten";
                     const roh = {
-                        1: { werte: { gestaltenImBestand: w.gestalten, artenImBestand: artenBestand }, ...(artenBestand < 10 ? { nicht: "der Bestand am Spieler trägt " + artenBestand + " Gestalten (Soll 10)" } : {}) },
+                        1: (() => {
+                            // die Vorbedingung des Blind-Prüfers: jede Baum-Art des Bestands zeichnet ihre eigene Gestalt (Gattungs-Wand 0)
+                            const nicht = [];
+                            if (artenBestand < 10) nicht.push("der Bestand am Spieler trägt " + artenBestand + " Gestalten (Soll 10)");
+                            if (w.geliehen.length) nicht.push(w.geliehen.length + " von " + w.baumArten + " Baum-Arten leihen eine fremde Gestalt (" + w.geliehen.join(", ") + ") — Täter stamm/studio-bruecke.js STREU_NAMEN, der Leser _foundryPresetFor");
+                            return { werte: { gestaltenImBestand: w.gestalten, artenImBestand: artenBestand, gattungenGeliehen: w.geliehen.length, baumArtenImBestand: w.baumArten }, ...(nicht.length ? { nicht: nicht.join(" · ") } : {}) };
+                        })(),
                         2: { werte: { saaten: beantwortet, artenUeberSaaten: artenSaaten, wuchsformen: w.wuchs.length }, nicht: "über " + beantwortet + " Saaten trägt die Welt " + artenSaaten + " Arten (Soll 10²) in " + w.wuchs.length + " Wuchsformen (" + w.wuchs.join(", ") + ") — " + tafel },
                         3: { werte: { artenPlanet: artenWelt, artenImBild: bildArten }, nicht: "der Planet trägt " + artenWelt + " Arten (Soll 10³), das Bild zugleich " + bildArten + " (Soll ≥ 50) — " + tafel },
                         4: { werte: { artenPlanet: artenWelt, baumartenJeHektar: w.haMax }, nicht: artenWelt + " Arten (Soll 10⁴), ein Hektar trägt höchstens " + w.haMax + " Baumarten (Soll ~300)" },
@@ -4321,16 +4335,37 @@ L.perspektive("wasser", (() => {
                         const quatAlt = cam.quaternion.clone();
                         const luft = r._luftEnsure();
                         const tod = s.timeOfDay;
-                        const regionen = [s.hydrosphere].concat(s.hydroTiles ? [...s.hydroTiles.values()] : []).filter((h) => h && h.ready);
+                        // DER ORT DES FLUSSES ALS FUNKTION DER WELT (Brief 30.11. 02:53): nicht der breiteste Lauf der geladenen Hydro-Regionen
+                        // um die Wiese (sie reichten 9 Regionen), sondern das Gesetz der Läufe (gelaende-core.js:2988 `flussLaeufe`, wie
+                        // grossform#1 seine Orte aus den Läufen nimmt) im Umkreis FLUSS_UMKREIS_M um den Stand der Sitzung: je Glied die Breite
+                        // seines Einzugsgebiets (`flussBreite`, Dunne & Leopold) und seine Art (`gewaesserArt`, ab 100 km² ein Fluss, LAWA); der
+                        // nächste Punkt einer Fluss-Bahn ist der Ort. Dort lädt die Hydrosphäre (`_ensureHydroTilesAround`, wie am See — der
+                        // Spieler bleibt am Stand), und sie muss ihn als „fluss“ und nass tragen, sonst steht der Widerspruch beim Namen.
+                        const FLUSS_UMKREIS_M = 24576;
+                        const pm0 = s.playerMesh.position;
+                        const W0 = [pm0.x, pm0.z];
+                        const t0Fluss = performance.now();
+                        const laeufe = __gelaendeCore.flussLaeufe(r._gelaende(), W0[0] - FLUSS_UMKREIS_M, W0[1] - FLUSS_UMKREIS_M, W0[0] + FLUSS_UMKREIS_M, W0[1] + FLUSS_UMKREIS_M, 16);
                         let fluss = null;
+                        let flussD = Infinity;
                         let breitM = 0;
-                        for (const h of regionen)
-                            for (const rv of h.rivers || [])
-                                for (const p of rv.points || []) {
-                                    if (p.inLake) continue;
-                                    if (p.width > breitM) breitM = p.width;
-                                    if (!fluss && __gelaendeCore.gewaesserArt(p.width) === "fluss" && r._wasserArtAt(p.x, p.z) === "fluss" && r._nassAt(p.x, p.z)) fluss = [p.x, p.z];
+                        let breitA = 0;
+                        for (const l of laeufe)
+                            for (const g of l.glieder) {
+                                const b = __gelaendeCore.flussBreite(g.A);
+                                if (b > breitM) [breitM, breitA] = [b, g.A];
+                                if (__gelaendeCore.gewaesserArt(b) !== "fluss") continue;
+                                for (const q of g.bahn || []) {
+                                    const d = Math.hypot(q.x - W0[0], q.z - W0[1]);
+                                    if (d < flussD) [flussD, fluss] = [d, [q.x, q.z]];
                                 }
+                            }
+                        const flussOrt = { umkreisM: FLUSS_UMKREIS_M, laeufe: laeufe.length, abstandM: fluss ? Math.round(flussD) : null, suchS: R3((performance.now() - t0Fluss) / 1000) };
+                        if (fluss) {
+                            await __weltDa(() => !r._ensureHydroTilesAround(fluss[0], fluss[1], 64));
+                            [flussOrt.art, flussOrt.nass] = [r._wasserArtAt(fluss[0], fluss[1]), r._nassAt(fluss[0], fluss[1])];
+                            if (!(flussOrt.art === "fluss" && flussOrt.nass)) [flussOrt.widerspruch, fluss] = [[R3(fluss[0]), R3(fluss[1])], null];
+                        }
                         let lo = 0.1;
                         let hi = 500;
                         for (let i = 0; i < 40; i++) {
@@ -4353,7 +4388,7 @@ L.perspektive("wasser", (() => {
                             r._applyDayNightToScene();
                             return { unter: !!s.kameraUnterWasser, art: r._wasserArtAt(x, z), sichtM: R3(r._luftSichtM(y)), farbe: luft.U.farbe.value.toArray().map(R3), beta: R3(luft.U.beta.value) };
                         };
-                        const aus = { tiefeM: R3(tief.d), fluss, laeufe: { regionen: regionen.length, breitM: R3(breitM), flussAbM: R3(hi) } };
+                        const aus = { tiefeM: R3(tief.d), fluss, laeufe: Object.assign(flussOrt, { breitM: R3(breitM), breitKm2: R3(breitA / 1e6), flussAbM: R3(hi) }) };
                         try {
                             if (O.bach) {
                                 const bb = r._voxelSurfaceY(O.bach.x, O.bach.z);
@@ -4426,7 +4461,11 @@ L.perspektive("wasser", (() => {
                                 werte: { sichtBachM: B.bach ? B.bach.sichtM : undefined, sichtSeeM: B.see ? B.see.sichtM : undefined, sichtFlussM: B.fluss ? B.fluss.sichtM : undefined },
                                 zeuge: { antworten: arten.length + (B.oben && B.oben.unter === false ? 1 : 0), streuung: streu, oben: B.oben ? B.oben.unter : null },
                             };
-                            if (!B.fluss) roh.nicht = "kein Fluss am Messort: der breiteste Lauf in " + B.laeufe.regionen + " geladenen Hydro-Regionen um die Mess-Wiese ist " + B.laeufe.breitM + " m, ein Fluss beginnt bei " + B.laeufe.flussAbM + " m (gelaende-core.js:762 gewaesserArt) — gemessen Bach und See";
+                            const LF = B.laeufe;
+                            if (!B.fluss)
+                                roh.nicht = LF.widerspruch
+                                    ? "das Gesetz der Läufe nennt einen Fluss " + LF.abstandM + " m vom Stand an " + LF.widerspruch.join("/") + ", die Hydrosphäre trägt dort „" + LF.art + "“ (nass " + LF.nass + ") — gemessen Bach und See"
+                                    : "kein Fluss um die Mess-Wiese: der breiteste Lauf des Gesetzes (flussLaeufe ± " + LF.umkreisM + " m, " + LF.laeufe + " Läufe) ist " + LF.breitM + " m bei " + LF.breitKm2 + " km², ein Fluss beginnt bei " + LF.flussAbM + " m (100 km², gelaende-core.js:1189 gewaesserArt)";
                         } else if (u.mass === "leib") {
                             roh = {
                                 werte: { poseAbstandM: B.pose ? 1 : undefined, dreieckeJeFisch: B.fischLeib.dreiecke, artenImWasser: 1 },
@@ -6852,9 +6891,71 @@ L.perspektive("oeko", (() => {
                         }
                         return { paare, kanaele, jahrS, wieder: wm.taten === alt.L0 && s.spielZeit === alt.sz, spieler: [pm.x, pm.z], zelle: cs };
                     };
+                    // DIE RODUNG IM GEGENLAUF (S5): der Großwald der Welt-Saat (Land ≥ 10° Breite, ≥ 400 km landein, Wald > 0,8 am Ort und im
+                    // Mittel des Umkreises 0,7·Radius, ≥ 12 Land-Orte im Lee; am weitesten landein) — gerodet über `radiusKm` (die Frage `rodung`
+                    // an den Planet-Faden, planet-core `planetRodung`), der Regen im Lee längs des Winds (wohin er weht) gegen dieselbe Scheibe
+                    // ohne Rodung; dazu das Luv als Gegenprobe. Die Geometrie der Proben auf der Kugel der Erde (6 371 km)
+                    const rodung = async (r, T, a) => {
+                        await r._fadenQuelle();
+                        const samen = r.state.worldMeta.seed;
+                        const frag = (o) => r._planetAuftrag(Object.assign({ type: "planet-ort", samen, zeitMa: 0 }, o));
+                        const RAD = Math.PI / 180;
+                        const R = 6371;
+                        const rk = a.radiusKm;
+                        const t0 = performance.now();
+                        const weg = (b0, l0, e, n) => [b0 + n / R / RAD, l0 + e / (R * Math.cos(b0 * RAD)) / RAD];
+                        const alle = (L, extra) => Promise.all(L.map(([b, l]) => frag(Object.assign({ breite: b, laenge: l }, extra || {}))));
+                        const gitter = [];
+                        for (let b = -60; b <= 60; b += 5) for (let l = -180; l < 180; l += 10) if (Math.abs(b) >= 10) gitter.push([b, l]);
+                        const G = await alle(gitter);
+                        const leeVon = (x) => {
+                            const wl = Math.hypot(x.regen.windX, x.regen.windZ) || 1;
+                            const ue = x.regen.windX / wl;
+                            const un = -x.regen.windZ / wl;
+                            const L = [];
+                            for (const d of a.lee) for (const q of a.quer) L.push(weg(x.breite, x.laenge, (rk + d) * ue - q * un, (rk + d) * un + q * ue));
+                            const luv = a.luv.map((d) => weg(x.breite, x.laenge, -(rk + d) * ue, -(rk + d) * un));
+                            return { L, luv, ue, un };
+                        };
+                        let best = null;
+                        let kandidaten = 0;
+                        for (const x of G) {
+                            if (!x.land || !(x.kuesteKm > a.kontKm) || !(x.regen.wald > 0.8)) continue;
+                            kandidaten++;
+                            const LE = leeVon(x);
+                            const L = await alle(LE.L);
+                            const lee = LE.L.filter((p, i) => L[i].land);
+                            if (lee.length < 12) continue;
+                            const um = [];
+                            for (let k = 0; k < 8; k++) um.push(weg(x.breite, x.laenge, 0.7 * rk * Math.sin((k * Math.PI) / 4), 0.7 * rk * Math.cos((k * Math.PI) / 4)));
+                            const U = await alle(um);
+                            const w = (x.regen.wald + U.reduce((q, u) => q + u.regen.wald, 0)) / 9;
+                            if (w > 0.8 && (!best || x.kuesteKm > best.x.kuesteKm)) best = { x, w, lee, luv: LE.luv, ohne: L.filter((u) => u.land) };
+                        }
+                        if (!best) return { n: 0, kandidaten, gitter: G.length, ms: Math.round(performance.now() - t0) };
+                        const rod = [{ breite: best.x.breite, laenge: best.x.laenge, radiusKm: rk }];
+                        const mit = await alle(best.lee, { rodung: rod });
+                        const luvO = await alle(best.luv);
+                        const luvM = await alle(best.luv, { rodung: rod });
+                        const mitte = await frag({ breite: best.x.breite, laenge: best.x.laenge, rodung: rod });
+                        const rel = mit.map((m, i) => (m.regen.mm - best.ohne[i].regen.mm) / best.ohne[i].regen.mm);
+                        return {
+                            n: rel.length,
+                            kandidaten,
+                            gitter: G.length,
+                            ort: { breite: best.x.breite, laenge: best.x.laenge, wald: Math.round(best.w * 1e3) / 1e3, kuesteKm: Math.round(best.x.kuesteKm), radiusKm: rk },
+                            rel,
+                            ohneMm: best.ohne.map((u) => u.regen.mm),
+                            mitMm: mit.map((u) => u.regen.mm),
+                            luvDeltaMm: Math.max(...luvO.map((u, i) => Math.abs(luvM[i].regen.mm - u.regen.mm))),
+                            mitteRel: (mitte.regen.mm - best.x.regen.mm) / best.x.regen.mm,
+                            ms: Math.round(performance.now() - t0),
+                        };
+                    };
                     const E = await seite(ernte, { orte: 8, abstand: 45, ernten: 15 });
                     const KL = await seite(klee, { paare: 8, abstand: 40, jahre: 5 });
                     const P = await seite(faden, { breiten: [-60, -45, -20, 0, 20, 45, 60], zeiten: [-2500, -2000], fremd: 32, budgetMs: 14000 });
+                    const RO = await seite(rodung, { radiusKm: 600, kontKm: 400, lee: [100, 250, 400, 600, 900], quer: [-250, 0, 250], luv: [200, 500] });
                     const O = E.orte;
                     const vor = Math.min(...O.map((o) => o.vor));
                     const nach = Math.max(...O.map((o) => o.nach));
@@ -6891,7 +6992,14 @@ L.perspektive("oeko", (() => {
                     const zg = { antworten: P.n, streuung: Math.round((Math.max(...P.hoehen) - Math.min(...P.hoehen)) * 10) / 10, gas: P.gas, schluessel: P.schluessel };
                     aus[3] = { werte: { cKanaele: P.gas.length }, zeuge: zg, nicht: "kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (" + P.schluessel + " Schlüssel der Antwort, davon Stoff: " + (P.gas.join(", ") || "keiner") + ")" };
                     aus[4] = { werte: { gasKanaele: P.gas.length }, zeuge: zg, nicht: "keine CO₂-Säge: keine Atmosphäre aus Stoffen im Planet-Faden (" + P.gas.length + " Stoff-Schlüssel)" };
-                    aus[5] = { werte: { rodungEingang: 0 }, zeuge: Object.assign({ regen: P.regen, wald: P.wald }, zg), nicht: "keine Rodung im Planet-Faden: der Wald ist dort Ausgabe (delta.wuchs.wald), der Regen liest ihn nicht — kein Gegenlauf möglich" };
+                    // S5: der Lee-Regen der Rodung gegen den Gegenlauf je Ort (relativ); das Urteil ist die obere Grenze des 95-%-Intervalls des
+                    // Mittels (`kiOben` < 0: das Lee trocknet, das Intervall ohne 0); der Zeuge: der Lee-Regen ohne ↔ mit Rodung (mm), das Luv
+                    const r5 = RO.rel || [];
+                    const m5 = r5.length ? r5.reduce((q, x) => q + x, 0) / r5.length : 0;
+                    const sd5 = r5.length > 1 ? Math.sqrt(r5.reduce((q, x) => q + (x - m5) * (x - m5), 0) / (r5.length - 1)) : 0;
+                    const mm = (L) => (L && L.length ? Math.round(L.reduce((q, x) => q + x, 0) / L.length) : 0);
+                    aus[5] = { werte: r5.length ? { kiOben: r4(m5 + (1.96 * sd5) / Math.sqrt(r5.length)), effekt: r4(m5) } : {}, zeuge: { antworten: r5.length, streuung: r4(sd5), vor: mm(RO.ohneMm), nach: mm(RO.mitMm), ort: RO.ort, luvDeltaMm: RO.luvDeltaMm, mitte: r4(RO.mitteRel || 0), kandidaten: RO.kandidaten, ms: RO.ms } };
+                    if (!r5.length) aus[5].nicht = "kein Großwald mit Lee an der Welt-Saat (" + RO.kandidaten + " Wald-Orte im Gitter von " + RO.gitter + ") — keine Rodung zu messen";
                     aus[6] = { werte: { o2Kanaele: P.gas.length, saatenProzent: 0 }, zeuge: Object.assign({ frueh: P.fruehLand, fehler: P.fehler }, zg), auge: await M.auge("oeko-stoffe-s6", { ort: "wiese" }), nicht: "kein Sauerstoff über die Äonen — der Planet-Faden antwortet bei −2 500 und −2 000 Ma (" + P.fruehN + " Antworten) mit Land und Höhe, ohne Atmosphäre und ohne Bändereisen" };
                     aus[7] = { werte: { saaten: P.fremdN, biosignaturen: P.gas.length }, zeuge: Object.assign({ ms: P.ms, fehler: P.fehler }, zg), nicht: "keine fremde Biochemie: " + P.fremdN + " fremde Samen (im Budget von 14 s, ein Plan je Same) antworten mit Gelände, keine Atmosphäre im Ungleichgewicht, keine Bilanz" };
                     return { sprossen: aus };
@@ -6950,9 +7058,9 @@ L.perspektive("oeko", (() => {
                         u: {},
                         soll: [K.soll(ST, 5, "Intervall ohne 0", { key: "kiOben", rel: "<", zahl: 0 })],
                         zeuge: zeugeWelt(8, true),
-                        taeter: "planet-core.js planetOrt (der Regen liest den Wald nicht)",
+                        taeter: "planet-core.js planetKlimaR (die Rückführung der Feuchte liest den Wald nicht)",
                         nicht: "keine Rodung, kein Wald-Regen",
-                        leser: "planet-core.js:2143 pflanzenDeckung — der Wuchs folgt dem Niederschlag (N / PET), der Niederschlag nie dem Wald",
+                        leser: "planet-core.js planetRodung · planetKlimaR (mLand je Knoten) — voxel-worker.js planet-ort `rodung`, `regen`",
                         gruen: gut({ kiOben: -0.03 }, 8),
                         attrappen: [{ name: "Intervall einer Studie", roh: flach({ kiOben: -0.03 }) }],
                     },
