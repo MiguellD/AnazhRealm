@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T19:58:54.224Z",
+ "zeit": "2026-11-30T20:02:56.685Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -6397,6 +6397,999 @@
    "bahn": "sitzung",
    "zwilling": "karte2.mensch.kopplung.leib#2",
    "modus": "session"
+  },
+  "karte2.erleben.kopplung.emergenz#1": {
+   "gruen": false,
+   "zahl": "S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":10265,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %]) · Täter: stamm/kreatur-leben.js tickFaunaLifecycle (die Kaskade des Bestands)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":10265,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %]) · Täter: stamm/kreatur-leben.js tickFaunaLifecycle (die Kaskade des Bestands)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "d36221d234d9",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#3": {
+   "gruen": false,
+   "zahl": "S3 Umfang nicht erzeugbar: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Saftmal aus ist kein Gegenlauf der Welt (0 Besuche an 0 Blüten) · bestaeubungMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · saftmalAnteil ungemessen gegen Soll ≥ 0,6 ✗ · Täter: tetrapoda-core.js bestaeuberBesuch (kein Saftmal)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S3 Umfang nicht erzeugbar: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Saftmal aus ist kein Gegenlauf der Welt (0 Besuche an 0 Blüten) · bestaeubungMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · saftmalAnteil ungemessen gegen Soll ≥ 0,6 ✗ · Täter: tetrapoda-core.js bestaeuberBesuch (kein Saftmal)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "bbbdec5318cb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: keine Fledermaus, keine Motte im Bestand (Gattungen: bear, fox, wolf; dazu Vögel und Bestäuber) · fangMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: tetrapoda-core.js (keine Fledermaus, keine Motte)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: keine Fledermaus, keine Motte im Bestand (Gattungen: bear, fox, wolf; dazu Vögel und Bestäuber) · fangMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: tetrapoda-core.js (keine Fledermaus, keine Motte)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "739fa3304a0d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: Licht lockt keine Insekten (der Flug der Bestäuber liest kein Licht; 12 Laternen im Umkreis) und Lärm verschiebt keinen Gesang (Vogelstimme laut 9000 Hz = Park 9000 Hz) · insektenFaktor ungemessen gegen Soll ≥ 3 × ✗ · gesangHzDiff 0 Hz gegen Soll > 0 Hz ✗ · Täter: tetrapoda-core.js bestaeuberBahn (kein Licht) · klang-core.js umweltMischung (fester Vogel-Ton)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: Licht lockt keine Insekten (der Flug der Bestäuber liest kein Licht; 12 Laternen im Umkreis) und Lärm verschiebt keinen Gesang (Vogelstimme laut 9000 Hz = Park 9000 Hz) · insektenFaktor ungemessen gegen Soll ≥ 3 × ✗ · gesangHzDiff 0 Hz gegen Soll > 0 Hz ✗ · Täter: tetrapoda-core.js bestaeuberBahn (kein Licht) · klang-core.js umweltMischung (fester Vogel-Ton)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "0049f2d1b73f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#6": {
+   "gruen": false,
+   "zahl": "S6 Umfang nicht erzeugbar: der Planet trägt keinen Stern-Typ (voxel-worker.js:1435 planet-anker an 40 Saaten: type, requestId, samen, version, breite, laenge, kuesteKm, neigungRad, drehsinn, radiusKm) — Augen und Blütenfarben lesen keinen · anteil ungemessen gegen Soll ≥ 0,8 ✗ · paare 20 gegen Soll ≥ 20 ✓ · Bild (Beleg) fehlt (/bild: {\"ms\":3428,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetPlan (kein Stern-Typ)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S6 Umfang nicht erzeugbar: der Planet trägt keinen Stern-Typ (voxel-worker.js:1435 planet-anker an 40 Saaten: type, requestId, samen, version, breite, laenge, kuesteKm, neigungRad, drehsinn, radiusKm) — Augen und Blütenfarben lesen keinen · anteil ungemessen gegen Soll ≥ 0,8 ✗ · paare 20 gegen Soll ≥ 20 ✓ · Bild (Beleg) fehlt (/bild: {\"ms\":3428,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetPlan (kein Stern-Typ)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "4c9312a1e9d5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.klang#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:186); klang-core.js:917 regen · r 1 gegen Soll ≥ 0,9 ✓ · dachKlaenge ungemessen gegen Soll > 1 Klänge ✗ · Täter: klang-core.js umweltMischung (die Regenstimme ohne Dachstoff)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:186); klang-core.js:917 regen · r 1 gegen Soll ≥ 0,9 ✓ · dachKlaenge ungemessen gegen Soll > 1 Klänge ✗ · Täter: klang-core.js umweltMischung (die Regenstimme ohne Dachstoff)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "b9352563a990",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.klang#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: kein Ausbruch, kein Beben, kein Unfall mit Klang-Folge: kein Welt-Akt „beben“: stamm/feld-dsl.js:946 dslEffects kennt weather·set_time_of_day·set_season·gravity·terrain_steepness·terrain_base_height·voxel_carve·voxel_fill·klee·lava·skybox_color·spawn_creature· · verzugS 0,163 s gegen Soll ≤ 2 s ✓ · r 0,854 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageZwei (kein Ausbruch, kein Beben, keine Menge)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: kein Ausbruch, kein Beben, kein Unfall mit Klang-Folge: kein Welt-Akt „beben“: stamm/feld-dsl.js:946 dslEffects kennt weather·set_time_of_day·set_season·gravity·terrain_steepness·terrain_base_height·voxel_carve·voxel_fill·klee·lava·skybox_color·spawn_creature· · verzugS 0,163 s gegen Soll ≤ 2 s ✓ · r 0,854 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageZwei (kein Ausbruch, kein Beben, keine Menge)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "7fa2daafedbe",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.klang#3": {
+   "gruen": false,
+   "zahl": "S3 Umfang nicht erzeugbar: kein Raffer von 100 Jahren am Ort: stamm/netz-portal.js:660 _reiseBetreten — die Zeit eines Orts springt nur über die Reise in eine neue Welt; kein Akt altert den Ort; keine Asche, keine wachsende Küste — die Waisen gemessen heute an 10 Orten · orte 10 gegen Soll ≥ 10 ✓ · waisen 0 gegen Soll = 0 ✓ · Täter: stamm/netz-portal.js _reiseBetreten (kein Raffer am Ort)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S3 Umfang nicht erzeugbar: kein Raffer von 100 Jahren am Ort: stamm/netz-portal.js:660 _reiseBetreten — die Zeit eines Orts springt nur über die Reise in eine neue Welt; kein Akt altert den Ort; keine Asche, keine wachsende Küste — die Waisen gemessen heute an 10 Orten · orte 10 gegen Soll ≥ 10 ✓ · waisen 0 gegen Soll = 0 ✓ · Täter: stamm/netz-portal.js _reiseBetreten (kein Raffer am Ort)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "6aac22741a55",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.klang#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: die Lage am Ohr liest keine Epoche: stamm/klang.js:485 _umweltLageZwei trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort; UMWELT.stimmen wind·laub·ufer·fluss·fall·regen·glut·vogel·grille — keine Hufe, kein Dampf, k · anachronismen ungemessen gegen Soll = 0 ✗ · erkanntProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/klang.js _umweltLageZwei (liest keine Epoche)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: die Lage am Ohr liest keine Epoche: stamm/klang.js:485 _umweltLageZwei trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort; UMWELT.stimmen wind·laub·ufer·fluss·fall·regen·glut·vogel·grille — keine Hufe, kein Dampf, k · anachronismen ungemessen gegen Soll = 0 ✗ · erkanntProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/klang.js _umweltLageZwei (liest keine Epoche)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "03eefc21b012",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.klang#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: der Planet-Faden trägt kein Arten-Inventar je Zeitalter (planet-core.js:2684 planetOrt: 60 Adressen, Saaten × Zeitalter 10 × 6, 0 Arten-Felder) — der Vogel singt im Kambrium wie heute · zeitalter 6 gegen Soll ≥ 6 ✓ · saaten 10 gegen Soll ≥ 10 ✓ · anachronismen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (kein Arten-Inventar je Zeitalter)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: der Planet-Faden trägt kein Arten-Inventar je Zeitalter (planet-core.js:2684 planetOrt: 60 Adressen, Saaten × Zeitalter 10 × 6, 0 Arten-Felder) — der Vogel singt im Kambrium wie heute · zeitalter 6 gegen Soll ≥ 6 ✓ · saaten 10 gegen Soll ≥ 10 ✓ · anachronismen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (kein Arten-Inventar je Zeitalter)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "883a20602185",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.klang#6": {
+   "gruen": false,
+   "zahl": "S6 Umfang nicht erzeugbar: der Planet-Faden trägt weder Arten noch Medium (Luft, Vakuum) je Planet und Zeitalter (planet-core.js:2684 planetOrt: 30 Adressen, Saaten × Zeitalter 10 × 3, 0 Arten-Felder) — der Klang kann ihnen nicht folgen · planeten 10 gegen Soll ≥ 10 ✓ · zeitalter 3 gegen Soll ≥ 3 ✓ · waisen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (weder Arten noch Medium)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S6 Umfang nicht erzeugbar: der Planet-Faden trägt weder Arten noch Medium (Luft, Vakuum) je Planet und Zeitalter (planet-core.js:2684 planetOrt: 30 Adressen, Saaten × Zeitalter 10 × 3, 0 Arten-Felder) — der Klang kann ihnen nicht folgen · planeten 10 gegen Soll ≥ 10 ✓ · zeitalter 3 gegen Soll ≥ 3 ✓ · waisen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (weder Arten noch Medium)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "8d31da112eaf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.geteilter-sinn#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3420,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/netz-p2p.js (keine Gegenstelle in der Sitzung)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3420,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/netz-p2p.js (keine Gegenstelle in der Sitzung)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "671d9262d213",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.ein-ereignis#2": {
+   "gruen": false,
+   "zahl": "S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "50244eadcc45",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.epoche-ganz#1": {
+   "gruen": false,
+   "zahl": "S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/siedlung-bewohner.js _bewohnerSoll (die eine Uhr)",
+   "exit": 0,
+   "minuten": 2.99,
+   "grund": "ROT: S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/siedlung-bewohner.js _bewohnerSoll (die eine Uhr)",
+   "gpu": "nvidia/pascal",
+   "konsum": "ke88da534634f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 179.1,
+   "fremd": {
+    "s": 181.3,
+    "takte": 83,
+    "fremdS": 49.39,
+    "kerne": 0.272,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.94
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.31
+     ],
+     [
+      "Explorer.EXE",
+      5.67
+     ]
+    ],
+    "dienerS": 35.27,
+    "diener": [
+     [
+      "System",
+      13.03
+     ],
+     [
+      "dwm.exe",
+      9.72
+     ]
+    ],
+    "geraetS": 57.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      36.73
+     ],
+     [
+      "svchost.exe",
+      17.3
+     ],
+     [
+      "SearchIndexer.exe",
+      1.45
+     ]
+    ],
+    "eigenS": 384.61,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:02:56.685Z",
+   "abdruck": "9c52a5864442",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -6446,7 +7439,8 @@
   "kc5f4fadf5195": "bVXRjqJAEPwXH2+PbXFAYJJ9GFcTTW6zbu4LeqAHUAQzA3Lxcv9+AcQVsN+I1VM1Vd3j39kZwyPG9HowRT7jsx+znzODF7IM6Qvp14OZ8VkQ2gtiXHQFQoj3Bhbq9FwayFIJKHNMTmRVuqQ0ew3bNhVETrDkUG+E2AMAHGBbv72NWzNJUWGVqKhvnBNzfeJjYGVilGRhpVqyGxgpcHDJoS1/LT7WcKu4/d6tYQUHGB0mMY+Gam07wKXHRb0TQnyNVUYpUmllaW56XjvyAjXnPRnUH5MejbV1RUoy0rcm8m3bkb3YVWNnvIexOJVVxgzIfBa5C58DBGNsTCYNk9I660JSfoPLYOHZyFdTt+NzZalHRSgl+nLsdYKUx6QHGuYsVEubwx9/fOgRT6TRyjHpr+mit4y+vQF4lnzWCm8peuEO8xe+PWhsQoRLY3AkBrXvQ+5K1f0P4R0SiwmpCZNUn4Z2KYcWc8Z/TSWaBCPS1rEw5R3NyHPmstuG3Ro6Lf5q3Pl9uT5DRPQfBgZ8ENuJl6ZQZY2arPhc9W465HouF2I3AZd4Ot1lMR/ZOEhTNoP+KGMRKNd1OMBLtyjTS3drYV0pzeg+t6HHgvHhF40nC2WsU6VuwEC6oQqeDWpNWWnJoihvyDCyGVMcGOSPYV+a12I1THprF+azjsWoNs8YCl32oiVK5jhcxWsfwFdjdKpLq8Yw6eEek0SMN/M2gl5JZxTTwEZl27iIONSq0331hdh7t6dAvQwG+DpJ+ZpSY3BuKtM7HKIjXf4kkpr0UWJ+7G/FmKfsdvxWH2L/4EcsNu9xswZwGfI32yG+xPb99xeIzsZPIdY11JuW6EwhnHWh0uZVhAQrk2BWfv8l/PsP",
   "k0e25d2d5e47d": "bVXRbqMwEPyXPF6PboghgKU+OE2lVLqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcuMZ3bN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RUxLvoCIcRrCwt1WlYGslQCyhyTE1m1rijNnsOuTQWRE6w5NG9C7AEADrBrXl6mrZmkqLAqVDQ0Lom5PvEpsDYxSrKwVh3ZFYwUOLjm0JW/FR9buFbcPb9vYQMHmHxMYh6N1dp2gGuPi+ZdCPE1VRmlSJWVpbkZeO3IC9SSD2TQfMx6NDbWBSnJSF+byLdtRw5iN62d8R6m4lRWGzMi81nkrnwOEEyxMZk0TCqr1IWk/AqXwcqzkW/mbsdlbal7RSgl+nLqdYKUx6RHGpYsVGubwx9/+tEjnkijlWMyHNNFbx19ewPwKPmsE95RDMId5q98e9TYhgjn1uBIjGo/hNyXaoYX4Q0SixmpCZNUn8Z2KYdWS8Z/zSWaBCPS1rEw1Q3NyHOWst+G9y30WvzNtPP7cEOGiOjfDQz4IHYzL02hqgY1WXFZD2465HouF+J9Bq7wdLrJYj6yaZCmagf9XsYqUK7rcICnflHmh+7XwrpQmtFtbkOPBfx1K6bgs8aThTLWqVJXcCDdUAWPhrWhrLJkUVRXZBjZjCkODPL7wM/tjbEZp72zC/PZxGJSb48YCl0NwiVK5jhcxVsfwFdTdKorq8EwGeAek0SMtzM3gV5IZxTTyEpl27iKODSq133whdh71+tAPY2G+DJL+pJSa3JuajO4HKIjXf4glob0UWJ+HE7FmKfsbgQ3H2I/duRQtqsA5zF/uyHiS+xef3+B6G38FGLbQPPWEZUUQqkLlbY3IyRYmwSz6vu38O8/",
   "ke5582bcd3f9f": "hVXBjpswEP2XHNtSh9gEY2kPkyXSpupK2WOPYzMGNgQiQ0K1Vf+9IglJgJXqEyFvZt57M2P+zFIqkMqEPFM5+v5ez9RMmEiSUfALQrieNfznvAx/vq6hhfTtafZtdkCzw7RLXZUzNfvSvSqwpOahojRLHkjFboffnrZtLJi0J2AQMjBdxhpP5NXkTuQu4ZHxF8TVtTYDgOcOZlx+aGpW5JqhLjHbk3d0DeXFd3MOs1EioqVi7Rpg29V6Zy/tXcMGnp7GaQpNSeU1aKlPMiceSFJj4LFOUZOHR3sufAUjRQKXV50yhte4l5kyJgE2MVuxd9a9z9pJdY1lMlTg+xEuQwXtBgDexvgkR2q8Ii/rvr6fhJGd331uXycxDlvvAykryF2DSPq+0D3pVWdNumVsFGiLY10PikmeBIuuqdEYm1Kdm6zxDq7SVF7hOlqEPqrVVHd6OHr2kRFqjVKPPc+QypTcgMOcG7v0Ffstx0l3uCeHXolZLzPAcJk8zCBjL1MuxZn4uURPXHC5kP4gsGsuO3UGJ8O92PbNvhx7Gzdzg6TTsatNlrv90C4raDHn6ueUYp1hQs7bVXVzQ3MKxVxfNmQTswsXuRpH3sX1PURE+TAwTDJ4mXhZV7Zp0ZGXHo69m4KCMFAAmwm4wf3+RotL5ONG1k036I80FpENAqEY+3pZmKnoy1p4H5QXdJtbE/JIPcdiDD453HuoU5dbewVHOjA2+mxYWyoaT1dVc0WaxOfcdpaUg453t8hqdCn+ruo1pOO7ci1gsnfnKpVrevIaNRdC2TSWjEk7Rueu8Vo0WQ8PuSbin835B7mCUhrYaX0fF4li7X3qIBb9w9eBrI9pxpw6o8v6WPdOGxQ6UJ+0piW301juelWch9ZXPwBg9QrboS3PabcO57UZHXgDiGNhB/AVnAsdyDCNWckKXMzn4vEzc/7v4Cqbdzcny/BYZ1g0d8jffw==",
-  "k5968ee244d5e": "bVXBbqNADP2XHLdLHTIQYKQeJqVSstqq6XGPHvAACQE0A6HKav99BQlpgfqG9Gy/92wPfxcVRkdM6PFgymLBFz8WPxcGz2QZ0mfSjwez4IsgslfEuHgXXYAQ4rmDRTqragN5JgFlgemJrEbXlOWPUZ+mgtgJ1hzaFyH2AAAH2LbiHjvx9DQtk0uKS6tGRUORJTHXJz4FNiZBSRY2qm98AyMFDq459OGH4jWEWyT99y6EDRxAvApI21l3iUU8VmDbAa49LtqdEOJ9io8zpNrKs8IM/e3YC9SSD02hfZ3laGytC1Kak74lkW/bjhxIbzprkj3AJFHljTGjZj6L3ZXPAYIpNiGTRWltVbqUVNzgMlh5NvLNXHdSNZb6ygilRF9OPU+RioT0iMOSRWptc/jwp0WPeCKNVoHpINNFbx1/egMA2zmXvCfetxiIO8xf+fYosRsmnDuDYzGK/TDsa6j7ukV3SDJfOxOlmT6N7VIOrZaM/55TNCnGpK1jaeo7mpHnLCW/7nUIVy7+Zpr5KW6YISL6XxYGfBDbmZemVHWLmqykagY3HXI9lwuxm4FrPJ3utJiPbDpIU3eL/pXGKlCu63CAh+vBzEVfz8K6UJbTfW8jjwX8OXSm4LPGk4Uy0ZlSN3Ag3UgF3y1rS3ltybKsb8gothlTnSXFaOLdK7IZT3trl+atTcQkXhwxu7u+S6nrgbxEyRyHqyT0AXw1RWe6tlqM0gHuMUnEeLd3E+iFdE4JjexUto2rmEOrrtQvvhB77yZDPYxkXWbTvmTUGV2YxgxOR+hIl38zmpb0UWJxHFQx5imb/xJCbF7FfuzKoerOoT+bSXQPe/j8B8TVyjchwhY+XvpGFUVQ6VJl3esIKTYmxbz+/F38+w8="
+  "k5968ee244d5e": "bVXBbqNADP2XHLdLHTIQYKQeJqVSstqq6XGPHvAACQE0A6HKav99BQlpgfqG9Gy/92wPfxcVRkdM6PFgymLBFz8WPxcGz2QZ0mfSjwez4IsgslfEuHgXXYAQ4rmDRTqragN5JgFlgemJrEbXlOWPUZ+mgtgJ1hzaFyH2AAAH2LbiHjvx9DQtk0uKS6tGRUORJTHXJz4FNiZBSRY2qm98AyMFDq459OGH4jWEWyT99y6EDRxAvApI21l3iUU8VmDbAa49LtqdEOJ9io8zpNrKs8IM/e3YC9SSD02hfZ3laGytC1Kak74lkW/bjhxIbzprkj3AJFHljTGjZj6L3ZXPAYIpNiGTRWltVbqUVNzgMlh5NvLNXHdSNZb6ygilRF9OPU+RioT0iMOSRWptc/jwp0WPeCKNVoHpINNFbx1/egMA2zmXvCfetxiIO8xf+fYosRsmnDuDYzGK/TDsa6j7ukV3SDJfOxOlmT6N7VIOrZaM/55TNCnGpK1jaeo7mpHnLCW/7nUIVy7+Zpr5KW6YISL6XxYGfBDbmZemVHWLmqykagY3HXI9lwuxm4FrPJ3utJiPbDpIU3eL/pXGKlCu63CAh+vBzEVfz8K6UJbTfW8jjwX8OXSm4LPGk4Uy0ZlSN3Ag3UgF3y1rS3ltybKsb8gothlTnSXFaOLdK7IZT3trl+atTcQkXhwxu7u+S6nrgbxEyRyHqyT0AXw1RWe6tlqM0gHuMUnEeLd3E+iFdE4JjexUto2rmEOrrtQvvhB77yZDPYxkXWbTvmTUGV2YxgxOR+hIl38zmpb0UWJxHFQx5imb/xJCbF7FfuzKoerOoT+bSXQPe/j8B8TVyjchwhY+XvpGFUVQ6VJl3esIKTYmxbz+/F38+w8=",
+  "ke88da534634f": "bVXRbqMwEPyXPF6PboghgKU+OKVScrrq0k9YwxpICCAbSpXT/fsJCGmB7pvRrHdmdtf8XVUYnTGhx5MpixVf/Vj9XBl8J8uQfif9eDIrvgoie0OMiyFACPHcwSKdVbWBPJOAssD0Qlaja8ryx6hPU0HsBFsO7YsQRwCAE+xbcY+DeHqaX5NLikurRkXjJWtirk98DmxMgpIsbFRf+AZGChzccujDD8VrCLdI+vMhhB2coPuetovqEot4qsC2A9x6XLQHIcTbHB9nSLWVZ4UZ69uxF6g1H4tC+7rI0dhaV6Q0J31LIt+2HTmS3nXWJEeAWaLKG2MmxXwWuxufAwRzbEImi9LaqnQpqbjBZbDxbOS7pe6kaiz1lRFKib6ce54iFQnpCYc1i9TW5vDhzy8944U0WgWmo0wXvW386Q0A7Jdc8p54X2Ik7jB/49uTxK6Z8N4ZHItJHMdmD6Hu4xbdIcly7EyUZvoytUs5tFkz/ntJ0aQYk7bOpanvaEaes5bDhhxCGLj4u3nmp7ixh4jofxkY8EHsF16aUtUtarKSqhnddMj1XC7EYQGu8XK502I+snkjTd0N+lcam0C5rsMBHoaFWYoe1sK6UpbTfW4jjwX8OXTm4HeNFwtlojOlbuBAupEKvhvWlvLakmVZ35BRbDOmOkuKSce7V2Q37fbeLs2fNhGzeHHEYu/6KqWuR/ISJXMcrpLQB/DVHJ3p2moxSke4xyQR493czaBX0jklNLFT2TZuYg6tGqhffSGO3k2GepjIui66fc2oM7owjRmdjtCRLv+mNS3ps8TiPKpizFM2/yWE2L2K49SVU9WtQ782sxBvQoShA2Kw8o8QYQsfL32hiiKodKmy7nWEFBuTYl5//i7+/Qc="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -7435,229 +8429,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.erleben.kopplung.emergenz#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "d36221d234d9",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.wahrnehmung#3": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "bbbdec5318cb",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.wahrnehmung#4": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "739fa3304a0d",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.wahrnehmung#5": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "0049f2d1b73f",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.wahrnehmung#6": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "4c9312a1e9d5",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.klang#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "b9352563a990",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.klang#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "7fa2daafedbe",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.klang#3": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "6aac22741a55",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.klang#4": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "03eefc21b012",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.klang#5": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "883a20602185",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.klang#6": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "8d31da112eaf",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.geteilter-sinn#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "671d9262d213",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.ein-ereignis#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "50244eadcc45",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.erleben.kopplung.epoche-ganz#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.439Z",
-   "abdruck": "9c52a5864442",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.erleben.kopplung.emergenz#1",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
   },
   "karte2.leben.oeko.dynamik#2": {
    "gruen": false,

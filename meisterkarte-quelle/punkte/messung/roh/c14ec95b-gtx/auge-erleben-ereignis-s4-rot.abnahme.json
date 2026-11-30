@@ -72,7 +72,7 @@
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 82.1 σ 26.8 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 0.0 % (≥ 15.0 %) h 105° Luma 108",
+ "zeile": "ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 82.1 σ 26.8 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 0.0 % (≥ 15.0 %) h 105° Luma 107",
  "rot": [],
  "inhalt": {
   "rot": [
@@ -81,7 +81,7 @@
     "grund": "kein nahWiese im Bild: 0.0 % < 15.0 %"
    }
   ],
-  "zeile": "Inhalt nahWiese 0.0 % (≥ 15.0 %) h 105° Luma 108"
+  "zeile": "Inhalt nahWiese 0.0 % (≥ 15.0 %) h 105° Luma 107"
  },
  "urteil": "ROT",
  "klasse": {
@@ -97,8 +97,8 @@
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 503,
-   "wechsel": 694146
+   "ms": 498,
+   "wechsel": 694225
   },
   "rinde": null,
   "toene": [
@@ -107,11 +107,11 @@
   "klassen": {
    "nahWiese:Lf": {
     "objekte": 2,
-    "pixel": 63,
+    "pixel": 68,
     "farbe": [
-     0.16381,
-     0.16302,
-     0.02829
+     0.16238,
+     0.16131,
+     0.02883
     ]
    }
   },
