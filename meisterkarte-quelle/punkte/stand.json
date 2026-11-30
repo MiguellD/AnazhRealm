@@ -19031,7 +19031,7 @@
   },
   "karte2.mensch.kultur.verstaendigung": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.verstaendigung#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +11) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.kultur.verstaendigung#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/stadt-proben.cjs, scripts/lib/welt-boot.cjs +3) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 6 s unter dem Grund-Deckel 70 s von karte2.mensch.kultur.verstaendigung#1) — offen, UNGEMESSEN · karte2.mensch.kultur.verstaendigung#2 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#2 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.verstaendigung#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +11) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.mensch.kultur.verstaendigung#1 gtx: ROT: S1 ROT an Gruß-Form trennbar 0.34783 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.34783 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.45, prov 0.45, prov 0.55, prov 0.383, prov 0.55, prov 0.35, ital 0.45, ital 0.45 · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.kultur.verstaendigung#2 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#2 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#3 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#4 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#5 gtx: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 radeon: ungemessen (R10) · karte2.mensch.kultur.verstaendigung#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.verstaendigung#1",
@@ -19048,10 +19048,9 @@
      "id": "karte2.mensch.kultur.verstaendigung#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/stadt-proben.cjs, scripts/lib/welt-boot.cjs +3) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 6 s unter dem Grund-Deckel 70 s von karte2.mensch.kultur.verstaendigung#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Gruß-Form trennbar 0.34783 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.34783 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.45, prov 0.45, prov 0.55, prov 0.383, prov 0.55, prov 0.35, ital 0.45, ital 0.45 · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 ROT an Gruß-Form trennbar 0.34783 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.34783 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.45, prov 0.45, prov 0.55, prov 0.383, prov 0.55, prov 0.35, ital 0.45, ital 0.45 · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -29980,7 +29979,7 @@
   },
   "karte2.planet.kosmos.welten": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.welten#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.planet.kosmos.welten#1 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +14) — zuletzt an e80f9c5d: Last: Referenz f 1,228 (Faden 1,228 · alle Kerne 1,191; vor 109,7/263 ms, nach 88/236,9 ms, Ruhe 89,3/220,9 ms seit 2026-11-26) · fremd: Explorer.EXE 4,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdna-3/ · karte2.planet.kosmos.welten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.welten#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.planet.kosmos.welten#1 gtx: ROT: ❌ Heimat Bilanz 4.869 (5–12,5) · Schatten-Anteil 0.2054 · A/B 1.000 · A/C 0.325 · Kappe 1489 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Ferne Bilanz 4.915 (5–12,5) · Schatten-Anteil 0.2034 · A/B 1.001 · A/C 0.312 · Kappe 1500 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Zenit der Ferne B/R 1.283 · 20736 px · Uhr 0.5 (Soll < 1) · ✅ Gegenlauf Zenit der Heimat B/R 1.742 · 20736 px · Uhr 0.5 (Soll > 1) · ✅ Tor führte in b9955583 (17.7 s, Schwere -3.71) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.planet.kosmos.welten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.welten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.welten#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.welten#1",
@@ -29996,10 +29995,9 @@
      "id": "karte2.planet.kosmos.welten#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +14) — zuletzt an e80f9c5d: Last: Referenz f 1,228 (Faden 1,228 · alle Kerne 1,191; vor 109,7/263 ms, nach 88/236,9 ms, Ruhe 89,3/220,9 ms seit 2026-11-26) · fremd: Explorer.EXE 4,9 CPU-s · bash.exe -c echo \\ [linse-gpu] rdna-3/",
-     "ungemessen": true,
+     "zahl": "❌ Heimat Bilanz 4.869 (5–12,5) · Schatten-Anteil 0.2054 · A/B 1.000 · A/C 0.325 · Kappe 1489 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Ferne Bilanz 4.915 (5–12,5) · Schatten-Anteil 0.2034 · A/B 1.001 · A/C 0.312 · Kappe 1500 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Zenit der Ferne B/R 1.283 · 20736 px · Uhr 0.5 (Soll < 1) · ✅ Gegenlauf Zenit der Heimat B/R 1.742 · 20736 px · Uhr 0.5 (Soll > 1) · ✅ Tor führte in b9955583 (17.7 s, Schwere -3.71) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: ❌ Heimat Bilanz 4.869 (5–12,5) · Schatten-Anteil 0.2054 · A/B 1.000 · A/C 0.325 · Kappe 1489 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Ferne Bilanz 4.915 (5–12,5) · Schatten-Anteil 0.2034 · A/B 1.001 · A/C 0.312 · Kappe 1500 px · Uhr 0.5 sunny · UNGÜLTIG · ❌ Zenit der Ferne B/R 1.283 · 20736 px · Uhr 0.5 (Soll < 1) · ✅ Gegenlauf Zenit der Heimat B/R 1.742 · 20736 px · Uhr 0.5 (Soll > 1) · ✅ Tor führte in b9955583 (17.7 s, Schwere -3.71) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -37621,7 +37619,7 @@
   "ohne": 3268
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T21:05:01.990Z",
+ "zeit": "2026-11-30T21:12:43.205Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
