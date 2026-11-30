@@ -2,7 +2,18 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 17:14 — die Radeon-Kette LIEFERT: Scheibe 01 in 20 min, zwei Akten am c14ec95b geschoben (pm a5bee362) — DIESER Block ist der Einstieg (die Blöcke 17:07, 16:15, 16:10 darunter gelten sonst ganz)
+### NACHTRAG 30.11. 21:56 — Radeon-Kette Liste 1 DURCH (20:26: 37 Stationen, 26 Akten, alle an der pm-Spitze), Liste 2 läuft seit 21:56 (134 Stationen) — DIESER Block ist der Einstieg (die Blöcke 17:14, 17:07, 16:15, 16:10 darunter gelten sonst ganz)
+
+**Karte 2: 174 von 1 718** (Leser 21:56, +1 gegen den Mittag; an beiden Geräten 79 · Nachwache offen 95). main c14ec95b. Runde 62: Radeon durch 30/30 (19:20), GTX 1060 122 von 231 (21:51). Budget 96 % (21:53).
+
+**LISTE 1 (16:54–20:26, 19 Scheiben, kein Abbruch):** 53 gelesen · 16 übersprungen (Akte am Kopf stand schon, von der Runde 62) · 37 gefahren → **2 GRÜN · 27 ROT · 6 UNGEMESSEN**; 26 Akten am c14ec95b (Richter/Preis: 1 GRÜN/GRÜN · 18 ROT/GRÜN · 6 ROT/ROT · 1 ROT/FEHLT). Von den 27 ROT tragen 14 „Umfang nicht erzeugbar“ mit Täter, 13 ein gemessenes ROT. Blatt mit jedem Wort: koordination `bericht/3011-mess-blatt/nacht-radeon.txt` (180e257f).
+- **GRÜN/GRÜN an der Radeon: same.preis.ausdauer#1** (25,5 MB/min bei Soll ≤ 50) — NICHT gebucht: die GTX 1060 steht dort ROT am 92425427. Am Morgen: ihr Urteil am c14ec95b lesen (Runde 62); bleibt sie rot, ist das „rot auf A, grün auf B“ → erst Rennen-Verdacht, Tor an der GTX wiederholen.
+- **UNGEMESSEN 6:** planet.relief.formschatz#4 (Deckel der Leiter 50 s vor fehlProzent/fundorte) · leben.pflanzen.arten#1 (Deckel 25 s, wie bekannt) · leben.kopplung.evolution-planet#1 (Stille am Ruf `/bild auge-leben-…`, 166 s) · planet.kosmos.himmelsmechanik#1 (Deckel 440 s, `/eval` steht — an BEIDEN Geräten, also Station/Gesetz) · mensch.leib.gesicht#1 („werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed)“ — das ist das Wort hinter der Klasse „Probe warf“ der GTX) · same.entfaltung.schirm#1 (Gang ohne PROFIBAND-Zeile, Exit 3221226505).
+- **Fehler im Werkzeug, geheilt:** fünf Scheiben meldeten „AKTE-SCHUB dreimal abgelehnt“ (sechs Versuche ohne Pause, OMEN schob zugleich) — 12 Akten blieben am Gerät. Nachgeschoben 21:55 als 572f762b (Blob-Vergleich gegen die pm-Spitze vorher: 12 fehlten, jetzt 0); `A/hand-buch-n.sh` wartet jetzt je Versuch 7 · v Sekunden.
+
+**LISTE 2 (seit 21:56, `S/nacht/liste2.txt`, 134 Stationen, Ende 1.12. 09:00 oder Datei `S/nacht/halt`):** 28 Fronten mit altem „Umfang nicht erzeugbar“ an der Radeon, dann 106 Fronten OHNE Radeon-Akte (zuerst die mit gemessenem ROT an der GTX; die 37 mit „Leser fehlt“ an der GTX bleiben weg). Übersprungen wird, was am c14ec95b schon eine Akte von gtx oder radeon trägt — die Radeon misst also, was OMEN noch nicht erreicht hat. Bei ≈ 5,7 min je Station reichen 11 h für etwa 115. Probe am Morgen: `tail S/nacht/kette.log`, danach `node S/mess/front-tafel.cjs` neu und nach „AKTE-SCHUB … abgelehnt“ in `A/wao/hand.log` suchen (dann nachschieben wie 21:55: Blob gegen pm-Spitze, `plumb-kand.sh`).
+
+### NACHTRAG 30.11. 17:14 — die Radeon-Kette LIEFERT: Scheibe 01 in 20 min, zwei Akten am c14ec95b geschoben (pm a5bee362) (die Blöcke 17:07, 16:15, 16:10 darunter gelten sonst ganz)
 
 **Karte 2: 173 von 1 718.** main c14ec95b. koordination und punkte-maschine stehen am Remote (17:14).
 
