@@ -3435,7 +3435,7 @@ class AnazhRealm_bild_himmel {
     // DER TAKT DER SCHNEEGRENZE (stoffe.K3-2, gerufen vom Takt der Saison, wenn die Phase wandert): wandert der Versatz um eine
     // Stufe, trägt die Welt den neuen — der Faden bekommt ihn als Änderung (`_voxelZustandPost`), neu gebaut werden genau die
     // gezeichneten Chunks, deren Höhen das Band der Grenze zwischen altem und neuem Versatz treffen (die Form `SCHNEE` samt
-    // ihrer Zungen), ihre Netze im Vorrat fallen; der Fern-Ring rechnet seine Farben neu, das Feld-Panorama malt neu
+    // ihrer Zungen), ihre Netze im Vorrat fallen; der Fern-Ring färbt die Punkte im selben Band neu, das Feld-Panorama malt neu
     // (`_feldSaisonDrift`). Es kostet, was die Grenze überstreicht (Gebot 7) — die Welt darunter und darüber nie.
     _schneeTakt() {
         const alt = this._schneeVersatzGilt;
@@ -3471,7 +3471,7 @@ class AnazhRealm_bild_himmel {
                 if (trifft(y0, y1)) st.voxelMeshCache.delete(key);
             }
         this._fernMemoGen = (this._fernMemoGen | 0) + 1;
-        if (st.fernRing) this._fernRingNeuBestellen(st.fernRing, true); // der EINE Weg (Anker und Edits stehen)
+        if (st.fernRing) this._fernRingSchnee(st.fernRing, lo, hi); // der Horizont färbt, was das Band trifft (Anker und Edits stehen)
     }
 
     // DIE LINIEN DES EISES (stoffe.K3): das Gesetz des Kerns (`eisDicke` auf dem Feld dieser Naht) je Knoten der Säule
