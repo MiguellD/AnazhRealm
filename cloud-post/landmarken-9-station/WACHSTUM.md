@@ -34,3 +34,12 @@ gate:asset-contract und check:statik ganz. Wenn du den Schnitt nicht willst: Rü
 - Lokal: gate:asset-contract GRÜN 294 s (152 von 152 byte-gleich) · check:statik GRÜN 670 s · format grün · lint 0 Fehler ·
   gate:daten-contract GRÜN · gate:fachwerk-contract GRÜN 140 s.
 - Ruf: `[gpu-probe: gate:pruefbuehne-licht,gate:weltbild-frost:echt,bild:wiese@0.5] [ci voll]`.
+
+## Gelesen 30.11.: CI und GPU-Probe an Kopf 11 633acb74
+
+- GPU-Probe 46372772860 auf gtx1050-desktop GRÜN in 775 s: gate:pruefbuehne-licht 89 s · gate:weltbild-frost:echt 342 s ·
+  bild:wiese@0.5 94 s · gate:webgl-probe 100 s (probe-post/landmarken-9-11/633acb74.md).
+- Code-Check 46372772766: 20 Jobs grün, 1 übersprungen, 1 ROT — voll 6/18 (Job 141693402285), wörtlich:
+  „(D) 1.0 km in 6 min ohne Edit, Soll ≤ 10 kB: ohne Leben Δ roh 6.3 kB, Platte 12.7 kB, am stärksten wetterWuensche 5.7 kB“.
+  Das ist dieselbe Zeile wie das benannte Rennen des main (Persistenz (D), Platte 9,3 ↔ 12,7 kB, wetterWuensche) — kein zweites
+  Rot an einer anderen Zeile. Kein eigenes Rot dieses Kopfs.
