@@ -1,7 +1,7 @@
 {
  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
  "geraet": "gtx",
- "zeit": "2026-11-30T08:42:08.707Z",
+ "zeit": "2026-11-30T08:46:28.638Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1514,6 +1514,70 @@
    },
    "zeit": "2026-11-30T08:42:08.707Z",
    "abdruck": "1fee50cfa72d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.leib.stoff#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 52.2 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "exit": 0,
+   "minuten": 0.87,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 52.2 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\mic",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 52.3,
+   "fremd": {
+    "s": 55.2,
+    "takte": 25,
+    "fremdS": 15.42,
+    "kerne": 0.28,
+    "fensterKerne": 0.487,
+    "namen": [
+     [
+      "Explorer.EXE",
+      2.38
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.38
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.14
+     ]
+    ],
+    "dienerS": 13.16,
+    "diener": [
+     [
+      "dwm.exe",
+      5.42
+     ],
+     [
+      "System",
+      4.47
+     ]
+    ],
+    "geraetS": 24.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      14.56
+     ],
+     [
+      "svchost.exe",
+      9.42
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.44
+     ]
+    ],
+    "eigenS": 168.06,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T08:46:28.638Z",
+   "abdruck": "6962415f034e",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
