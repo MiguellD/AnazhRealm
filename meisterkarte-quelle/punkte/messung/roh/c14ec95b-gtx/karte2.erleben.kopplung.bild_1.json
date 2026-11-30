@@ -1,0 +1,608 @@
+{
+ "plan": "karte2.erleben.kopplung.bild#1",
+ "adapter": "[linse-gpu] nvidia/pascal",
+ "schritte": {
+  "fenster": {
+   "exit": 0,
+   "json": {
+    "ms": 6,
+    "fenster": [
+     1920,
+     1080
+    ],
+    "takte": 0
+   },
+   "rest": "{\n \"ms\": 6,\n \"fenster\": [\n  1920,\n  1080\n ],\n \"takte\": 0\n}\n"
+  },
+  "umstellen": {
+   "exit": 0,
+   "json": {
+    "ms": 833,
+    "ort": "genesis",
+    "sicht": "ego",
+    "pose": null,
+    "welt": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "wiese": null,
+    "takte": 61,
+    "steht": true,
+    "chunks": 81,
+    "gier": -1.5708,
+    "dorfZug": false,
+    "ortTakt": [
+     "_genesisOrt"
+    ],
+    "dorfSchwebt": null,
+    "anlauf": null,
+    "auge": null
+   },
+   "rest": "{\n \"ms\": 833,\n \"ort\": \"genesis\",\n \"sicht\": \"ego\",\n \"pose\": null,\n \"welt\": null,\n \"spieler\": [\n  0,\n  0\n ],\n \"wiese\": null,\n \"takte\": 61,\n \"steht\": true,\n \"chunks\": 81,\n \"gier\": -1.5708,\n \"dorfZug\": false,\n \"ortTakt\": [\n  \"_genesisOrt\"\n ],\n \"dorfSchwebt\": null,\n \"anlauf\": null,\n \"auge\": null\n}\n"
+  },
+  "gang": {
+   "exit": 0,
+   "json": {
+    "ms": 144743,
+    "ergebnis": {
+     "ende": "ok",
+     "ziel": [
+      1000,
+      53.4,
+      1732.1
+     ],
+     "gefaelle": 0.137,
+     "kand": [
+      [
+       0,
+       0.318,
+       false
+      ],
+      [
+       1,
+       0.09,
+       false
+      ],
+      [
+       2,
+       0.137,
+       true
+      ],
+      [
+       3,
+       0.006,
+       false
+      ],
+      [
+       4,
+       0.011,
+       false
+      ],
+      [
+       5,
+       0.012,
+       false
+      ],
+      [
+       6,
+       0.042,
+       false
+      ],
+      [
+       7,
+       0.865,
+       false
+      ],
+      [
+       8,
+       0.034,
+       false
+      ],
+      [
+       9,
+       0.027,
+       false
+      ],
+      [
+       10,
+       0.017,
+       false
+      ],
+      [
+       11,
+       0.044,
+       false
+      ]
+     ],
+     "schritte": [
+      {
+       "d": 2000,
+       "Y": 0.05305,
+       "px": 88,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "welt_portal",
+        "ab": 22.03
+       }
+      },
+      {
+       "d": 1950,
+       "Y": 0.04396,
+       "px": 93,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_tanne",
+        "ab": 31.98
+       }
+      },
+      {
+       "d": 1900,
+       "Y": 0.11286,
+       "px": 99,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_totholz",
+        "ab": 47.88
+       }
+      },
+      {
+       "d": 1850,
+       "Y": 0.04564,
+       "px": 102,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Laub baum_kiefer",
+        "ab": 12.59
+       }
+      },
+      {
+       "d": 1800,
+       "Y": 0.07946,
+       "px": 106,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_birke",
+        "ab": 64.86
+       }
+      },
+      {
+       "d": 1750,
+       "Y": 0.05378,
+       "px": 114,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Laub baum_birke",
+        "ab": 15.58
+       }
+      },
+      {
+       "d": 1700,
+       "Y": 0.09801,
+       "px": 126,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "fscatter:geroell:L0",
+        "ab": 0.22
+       }
+      },
+      {
+       "d": 1650,
+       "Y": 0.153,
+       "px": 128,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_kiefer",
+        "ab": 59.02
+       }
+      },
+      {
+       "d": 1600,
+       "Y": 0.10381,
+       "px": 136,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "himmel-sterne",
+        "ab": 34.65
+       }
+      },
+      {
+       "d": 1550,
+       "Y": 0.13471,
+       "px": 146,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Gelände",
+        "ab": 27.14
+       }
+      },
+      {
+       "d": 1500,
+       "Y": 0.15971,
+       "px": 158,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "an Punkt 4 Laub baum_kiefer",
+        "ab": 8.9
+       }
+      },
+      {
+       "d": 1450,
+       "Y": 0.14217,
+       "px": 166,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "an Punkt 1 Natur baum_totholz",
+        "ab": 46.22
+       }
+      },
+      {
+       "d": 1400,
+       "Y": 0.16741,
+       "px": 180,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Boden-Schicht",
+        "ab": 18.42
+       }
+      },
+      {
+       "d": 1350,
+       "Y": 0.10303,
+       "px": 194,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_kiefer",
+        "ab": 50.72
+       }
+      },
+      {
+       "d": 1300,
+       "Y": 0.03179,
+       "px": 206,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Rinde grown_busch_hazel_v1",
+        "ab": 0.73
+       }
+      },
+      {
+       "d": 1250,
+       "Y": 0.09317,
+       "px": 225,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "an Punkt 3 Natur baum_erle",
+        "ab": 78.52
+       }
+      },
+      {
+       "d": 1200,
+       "Y": 0.09705,
+       "px": 242,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Rinde baum_kiefer",
+        "ab": 39.55
+       }
+      },
+      {
+       "d": 1150,
+       "Y": 0.15553,
+       "px": 268,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "an Punkt 1 Natur baum_kiefer",
+        "ab": 52.7
+       }
+      },
+      {
+       "d": 1100,
+       "Y": 0.0809,
+       "px": 287,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_totholz",
+        "ab": 9.7
+       }
+      },
+      {
+       "d": 1050,
+       "Y": 0.09554,
+       "px": 316,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_totholz",
+        "ab": 26.98
+       }
+      },
+      {
+       "d": 1000,
+       "Y": 0.04867,
+       "px": 351,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Rinde baum_birke",
+        "ab": 15.12
+       }
+      },
+      {
+       "d": 950,
+       "Y": 0.1641,
+       "px": 388,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Boden-Schicht",
+        "ab": 53.87
+       }
+      },
+      {
+       "d": 900,
+       "Y": 0.07218,
+       "px": 429,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Rinde grown_busch_hazel_v0",
+        "ab": 21.24
+       }
+      },
+      {
+       "d": 850,
+       "Y": 0.25111,
+       "px": 489,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": true,
+        "imBild": true,
+        "vor": null,
+        "ab": null
+       }
+      },
+      {
+       "d": 800,
+       "Y": 0.23461,
+       "px": 551,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Boden-Schicht",
+        "ab": 80.43
+       }
+      },
+      {
+       "d": 750,
+       "Y": 0.14358,
+       "px": 619,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Rinde baum_erle",
+        "ab": 29.77
+       }
+      },
+      {
+       "d": 700,
+       "Y": 0.03555,
+       "px": 717,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Laub baum_birke",
+        "ab": 6.43
+       }
+      },
+      {
+       "d": 650,
+       "Y": 0.15172,
+       "px": 835,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "kamm-krone",
+        "ab": 124.68
+       }
+      },
+      {
+       "d": 600,
+       "Y": 0.11312,
+       "px": 973,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "an Punkt 2 Boden-Schicht",
+        "ab": 59.08
+       }
+      },
+      {
+       "d": 550,
+       "Y": 0.10576,
+       "px": 1156,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_tanne",
+        "ab": 15.42
+       }
+      },
+      {
+       "d": 500,
+       "Y": 0.12318,
+       "px": 1402,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_eiche",
+        "ab": 69.1
+       }
+      },
+      {
+       "d": 450,
+       "Y": 0.07805,
+       "px": 1722,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_kiefer",
+        "ab": 49.19
+       }
+      },
+      {
+       "d": 400,
+       "Y": 0.02188,
+       "px": 2189,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Rinde grown_busch_hazel_v1",
+        "ab": 3.49
+       }
+      },
+      {
+       "d": 350,
+       "Y": 0.04777,
+       "px": 2861,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_totholz",
+        "ab": 15.39
+       }
+      },
+      {
+       "d": 300,
+       "Y": 0.0814,
+       "px": 3874,
+       "marke": "false|0|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_tanne",
+        "ab": 33.32
+       }
+      },
+      {
+       "d": 250,
+       "Y": 0.08765,
+       "px": 5572,
+       "marke": "false|854|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "Natur baum_eiche",
+        "ab": 6.07
+       }
+      },
+      {
+       "d": 200,
+       "Y": 0.21087,
+       "px": 8678,
+       "marke": "true|4058|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "fscatter:geroell:L0",
+        "ab": 2.07
+       }
+      },
+      {
+       "d": 150,
+       "Y": 0.17251,
+       "px": 15424,
+       "marke": "true|6836|",
+       "sicht": {
+        "frei": false,
+        "imBild": true,
+        "vor": "an Punkt 1 Natur baum_totholz",
+        "ab": 25.39
+       }
+      },
+      {
+       "d": 100,
+       "Y": 0.27609,
+       "px": 34642,
+       "marke": "true|10485|",
+       "sicht": {
+        "frei": true,
+        "imBild": true,
+        "vor": null,
+        "ab": null
+       }
+      },
+      {
+       "d": 50,
+       "Y": 0.2514,
+       "px": 138817,
+       "marke": "true|14118|",
+       "sicht": {
+        "frei": true,
+        "imBild": true,
+        "vor": null,
+        "ab": null
+       }
+      }
+     ],
+     "uhr": 0.500000000001114,
+     "wetter": "sunny"
+    }
+   },
+   "rest": "ld\": true,\n     \"vor\": \"Rinde grown_busch_hazel_v1\",\n     \"ab\": 3.49\n    }\n   },\n   {\n    \"d\": 350,\n    \"Y\": 0.04777,\n    \"px\": 2861,\n    \"marke\": \"false|0|\",\n    \"sicht\": {\n     \"frei\": false,\n     \"imBild\": true,\n     \"vor\": \"Natur baum_totholz\",\n     \"ab\": 15.39\n    }\n   },\n   {\n    \"d\": 300,\n    \"Y\": 0.0814,\n    \"px\": 3874,\n    \"marke\": \"false|0|\",\n    \"sicht\": {\n     \"frei\": false,\n     \"imBild\": true,\n     \"vor\": \"Natur baum_tanne\",\n     \"ab\": 33.32\n    }\n   },\n   {\n    \"d\": 250,\n    \"Y\": 0.08765,\n    \"px\": 5572,\n    \"marke\": \"false|854|\",\n    \"sicht\": {\n     \"frei\": false,\n     \"imBild\": true,\n     \"vor\": \"Natur baum_eiche\",\n     \"ab\": 6.07\n    }\n   },\n   {\n    \"d\": 200,\n    \"Y\": 0.21087,\n    \"px\": 8678,\n    \"marke\": \"true|4058|\",\n    \"sicht\": {\n     \"frei\": false,\n     \"imBild\": true,\n     \"vor\": \"fscatter:geroell:L0\",\n     \"ab\": 2.07\n    }\n   },\n   {\n    \"d\": 150,\n    \"Y\": 0.17251,\n    \"px\": 15424,\n    \"marke\": \"true|6836|\",\n    \"sicht\": {\n     \"frei\": false,\n     \"imBild\": true,\n     \"vor\": \"an Punkt 1 Natur baum_totholz\",\n     \"ab\": 25.39\n    }\n   },\n   {\n    \"d\": 100,\n    \"Y\": 0.27609,\n    \"px\": 34642,\n    \"marke\": \"true|10485|\",\n    \"sicht\": {\n     \"frei\": true,\n     \"imBild\": true,\n     \"vor\": null,\n     \"ab\": null\n    }\n   },\n   {\n    \"d\": 50,\n    \"Y\": 0.2514,\n    \"px\": 138817,\n    \"marke\": \"true|14118|\",\n    \"sicht\": {\n     \"frei\": true,\n     \"imBild\": true,\n     \"vor\": null,\n     \"ab\": null\n    }\n   }\n  ],\n  \"uhr\": 0.500000000001114,\n  \"wetter\": \"sunny\"\n }\n}\n"
+  }
+ },
+ "dateien": {}
+}
