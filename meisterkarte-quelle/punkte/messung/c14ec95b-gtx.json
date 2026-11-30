@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T18:36:54.672Z",
+ "zeit": "2026-11-30T18:39:21.066Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -3147,6 +3147,147 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.planet.relief.grossform#2": {
+   "gruen": false,
+   "zahl": "S2 anteilProzent 0 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe (das Netz der Reise-Welt: Hack-Exponent und Bifurkation)",
+   "exit": 0,
+   "minuten": 2.95,
+   "grund": "ROT: S2 anteilProzent 0 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe (das Netz der Reise-Welt: Hack-Exponent und Bifurkation)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4bc3b79ed17d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 176.7,
+   "fremd": {
+    "s": 179,
+    "takte": 81,
+    "fremdS": 57.52,
+    "kerne": 0.321,
+    "fensterKerne": 0.65,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.64
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      7.28
+     ],
+     [
+      "Explorer.EXE",
+      6.06
+     ]
+    ],
+    "dienerS": 46.84,
+    "diener": [
+     [
+      "dwm.exe",
+      17.94
+     ],
+     [
+      "System",
+      16.95
+     ]
+    ],
+    "geraetS": 67.17,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      42.14
+     ],
+     [
+      "svchost.exe",
+      20.42
+     ],
+     [
+      "SearchIndexer.exe",
+      2.75
+     ]
+    ],
+    "eigenS": 606.77,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T18:39:21.066Z",
+   "abdruck": "75234949859c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.relief.wandel#1": {
+   "gruen": false,
+   "zahl": "S1 ablagerungJeAbtrag ungemessen gegen Soll 1 ± 10 % ✗ · minuten ungemessen gegen Soll ≤ 10 min ✗ · Täter: das Wasser gräbt nicht: worldMeta.voxelEdits schreibt nur stamm/gelaende-chunks.js:3021 _addVoxelEdit aus dem Verb (stamm/feld-dsl.js:1000), der Automat des Wassers füllt den Graben (6 von 8 geflutet) und trägt kein Sediment — 0 m Abtrag nach 10 min an 8 Gräben (gelaende-core trägt kein Abtrag-Gesetz, keine Exner-Bilanz) · Fächer 24/24 Adressen (8 Orte × 3 Zeiten) in 4853 ms · Leser stamm/feld-dsl.js:1000 carveVoxel (das Verb graben) · stamm/gelaende-chunks.js:2142 _voxelSurfaceY (der Boden mit den Edits) · Gesetz stamm/gelaende-chunks.js:3102 carveVoxel → :3021 _addVoxelEdit (der einzige Schreiber von worldMeta.voxelEdits) · stamm/wasser-hydro.js:915 _nassAt · schlechteste {\"saat\":null,\"ort\":[0,1.5],\"zeit\":1} abtrag 0 · Bild dort Third 6 m über dem Graben 0:1.5 bei [-2266.4,-2526.4] (Sohle 34.327 m, trocken), 1 min nach dem Graben, Blick auf Sohle und Fuß · ungemessen: das Bildpaar vorher/nachher am Graben (am Gerät)",
+   "exit": 0,
+   "minuten": 2.95,
+   "grund": "ROT: S1 ablagerungJeAbtrag ungemessen gegen Soll 1 ± 10 % ✗ · minuten ungemessen gegen Soll ≤ 10 min ✗ · Täter: das Wasser gräbt nicht: worldMeta.voxelEdits schreibt nur stamm/gelaende-chunks.js:3021 _addVoxelEdit aus dem Verb (stamm/feld-dsl.js:1000), der Automat des Wassers füllt den Graben (6 von 8 geflutet) und trägt kein Sediment — 0 m Abtrag nach 10 min an 8 Gräben (gelaende-core trägt kein Abtrag-Gesetz, keine Exner-Bilanz) · Fächer 24/24 Adressen (8 Orte × 3 Zeiten) in 4853 ms · Leser stamm/feld-dsl.js:1000 carveVoxel (das Verb graben) · stamm/gelaende-chunks.js:2142 _voxelSurfaceY (der Boden mit den Edits) · Gesetz stamm/gelaende-chunks.js:3102 carveVoxel → :3021 _addVoxelEdit (der einzige Schreiber von worldMeta.voxelEdits) · stamm/wasser-hydro.js:915 _nassAt · schlechteste {\"saat\":null,\"ort\":[0,1.5],\"zeit\":1} abtrag 0 · Bild dort Third 6 m über dem Graben 0:1.5 bei [-2266.4,-2526.4] (Sohle 34.327 m, trocken), 1 min nach dem Graben, Blick auf Sohle und Fuß · ungemessen: das Bildpaar vorher/nachher am Graben (am Gerät)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4bc3b79ed17d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 176.7,
+   "fremd": {
+    "s": 179,
+    "takte": 81,
+    "fremdS": 57.52,
+    "kerne": 0.321,
+    "fensterKerne": 0.65,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.64
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      7.28
+     ],
+     [
+      "Explorer.EXE",
+      6.06
+     ]
+    ],
+    "dienerS": 46.84,
+    "diener": [
+     [
+      "dwm.exe",
+      17.94
+     ],
+     [
+      "System",
+      16.95
+     ]
+    ],
+    "geraetS": 67.17,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      42.14
+     ],
+     [
+      "svchost.exe",
+      20.42
+     ],
+     [
+      "SearchIndexer.exe",
+      2.75
+     ]
+    ],
+    "eigenS": 606.77,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T18:39:21.066Z",
+   "abdruck": "78e6aff44458",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.relief.grossform#2",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -3182,7 +3323,8 @@
   "k968d0c515b8f": "bVXRjqJAEPwXH2+PbXFAYJJ9GHWTNbnNuZ/QAz2AIpAZkIuX+/cLIK6A/Uaopmqquoe/ixLDE8b0ejRFvuCLH4ufC4MXsgzpC+nXo1nwRRDaK2Jc9AVCiG0LC3VaVgayVALKHJMzWbWuKM1ew65NBZETrDk070IcAACO8NG8vU1bM0lRYVWoaGhcEnN94lNgbWKUZGGtOrIbGClwcM2hK38nPndwq7h73u9gA0eYfExiHo3V2naAa4+LZi+E+JqqjFKkysrS3Ay8duQFaskHMmg+Zz0aG+uKlGSkb03k27YjB7Gb1s74AFNxKquNGZH5LHJXPgcIptiYTBomlVXqQlJ+g8tg5dnIN3O347K21KMilBJ9OfU6Qcpj0iMNSxaqtc3hjz/96AnPpNHKMRmO6aK3jr69AXiWfNYJ7ygG4Q7zV749amxDhEtrcCRGdRhC7ks1w4vwDonFjNSESarPY7uUQ6sl47/mEk2CEWnrVJjqjmbkOUvZb8N+B70WfzPt/D7ckCEi+g8DAz6Ij5mXplBVg5qsuKwHNx1yPZcLsZ+BKzyf77KYj2wapKnaQX+UsQqU6zoc4KVflPmh+7WwrpRmdJ/b0GMB3+7EFHzReLZQxjpV6gYOpBuq4NmwNpRVliyK6oYMI5sxxYFB/hj4pb0xNuO0P+zC/G5iMan3ZwyFrgbhEiVzHK7inQ/gqyk61ZXVYJgMcI9JIsbbmZtAr6QzimlkpbJtXEUcGtXrvvpCHLzbdaBeRkN8nSV9Tak1OTe1GVwO0ZEufxJLQ/okMT8Np2LMU3Y3gptPcRg7cizbVYDLmL/dEPElxHb7BaK38bcQuwaa946opBBKXai0vRkhwdokmFXfv4V//wE=",
   "k6e954a47b34d": "bVXRbptAEPwXP7Yla3xg4KQ8rEOkuGpUV+oP7MEeYGOw7nCIXPXfK7BxAnTeLM3ezszu4j+LEyUHyvhhb+tqIRdfFt8Wlt7YsWze2Dzs7UIuosRdsZB4BSDiU0dLTHFqLJSFAlIV5Ud2zqbhonxI+jIdpV60ltA+I+4AAPbw0uIdW3x8nD5TKk5rpyHNwyNLFn7Icko824wUO3TWfeMbmTjyaC2hRxjjaww3ZP3vbQwb2ANijHk7666oSscOXDeidSCx3T4h/pry04K4ccqiskN/Nw0ivZRDU2hfZzWGWudCnJdsbkUcuq6nBtGbLppsBzAp1OXZ2lGzUKT+KpQA0ZSbsS2SvHFOplZc3egqWgUuyc3cd3Y6O/qzIlKKQjXNPCeuMjYjDUuR6LUr4T2cPnqgIxtyKsoHmz4F6/QjGwB4mWspe+F9i0G4J8JV6I4Ku2HCWxdwiiPshmFfoe/rltwp2XztbJIX5jiOS3u8Wgr5Yy7R5pSycQ61be5swYG3VNcL2cZw1RJuppUf5oYZElH4aWEgBHyZZWlr3bRk2MlO5yFNj/3Al4jbGbmh4/EuS4QkpoO0Tbfon2WsIu37ngT4ej2YuenrWTgXLkq+720SiEg+xd6U/Gbo6JDKTKH1jRwpP9HR/5a15bJxVF03N2aSukLoLpJqNPHuK7IZT/vFre3PNsMJnj2c3V3fpTbNIF6REp4ndRuHAKGesgvTOC0l+UAPhGIWstu7CfXCpuSMR3Fq16VVKqHVV+n7EHEX3GzoryNbl9m0LwV3QVf2bIekE/KUL/8zmpbNQVF1GFwJEWhXfkfEzSvuxqnsT9059GczAf5CjH+3gNcofyLGLbw/941OnMDJ1Lrovo6Q09nmVDYffxd//wE=",
   "kb1570f34f80b": "bVXBjqJAEP0XjzvLlNggTSdzaGUSTXY2znGP1VANKILpRpm42X/foKICUxcIeVX16tXr5u/kgPEOU3rd2qqciMmPyc+JxRM5lsyJzOvWTsQkjN0ZMSGvAVLKZQuLTX6oLRS5AlQlZntyjqamvHiNL2k6TLxwLqB5l3IDALCFVSPv8S7f3oZlCkVJ5dSoqSsyJeZzEkPg0aaoyMGjvjS+gZFCD+cCLsEj+RHBLVIALuU6ggVsYVBMYZn0mbtuiPNAyGa9lPJzyDLJkWqnyEvb9XWTINRT0TWD5mOUY7BxzkhZQeaWRNx1PdWRXbSSpBsYktPF0dpeM84Sf8YFQDjEpmTzOKudg6kUlTe4CmeBi2LRjNROD0dHPzNCpZCrodYZUpmS6XGYsljPXQFffFh0h3sy6JSYdWP6GMyThzYAsBpzKS7ELy064h7jM+72EtulXgVOZC823ZKvoe82i++QdGw3G2e52ffl0h7Npkz8GlO0GSZknF1l6zuaUeBN1fVkrCO4cuGLYeZjuG6HiMifDAMc5Gqkpa103aAhJz0cOzU98gNfSLkegWvc7++0GEc2XKStW6M/05iF2vc9AfByk3U09PVYOGfKC7r7Ng5YKJaRNwSfDO4dVKnJtb6BQ+XHOvzOrA0VtaOqqr4h48RlTAtgUD4v/NTeHov+tldflX2XqRzEb0+Ozt2lS2XqjrxCxTxP6CbiAFwP0bmpnQbjrIMHTBGx73x+JlNQSj05teviLBHQPFwnI697eekZ+TyumFMrdGmPtlM6Rk/5V5fcHL3uu7ghs1NY7rrpGAu0K6SMUsXlpi/PMm2PBZw49L9HID/b56ce6PmnbXSgGA6m0nl7S0KGR5thUT9+F//+Aw==",
-  "kc212ddd24e9e": "bVXRbqMwEPyXPF6PboghGEt9cEqlRrqqySesYQ0kBCKbhCqn+/cTJKQBum8Js57Z2TH8nR0x3mNKzztblTMx+zX7PbN4JseSOZN53tmZmIWxuyAm5Fa2BVLK1xYWm/xYWyhyBahKzA7knExNefEcd206TLxwKaB5k3IDALCD9+blZdxaKEoqp0ZNfeOcmM9JjIEnm6IiB0+6I7uBkUIPlwK64pH8iOBWafd7HcEKdjA6TGGZDNW6bojLQMhm/SrldqwyyZFqp8hL2/O6SRDquejJoPmY9BhsnAtSVpC5NRF3XU/1YletnekGxuJ0cbJ2QMZZ4i+4AAjH2JRsHme1czSVovIGV+EicFGspm6nx5OjHxWhUsjV2OsMqUzJDDTMWayXroAvPj50jwcy6JSY9WP6GCyTb28Aftp80QnvKHrhHuML7g4a2yXCuTU4kYPa9Eu+lm76B/EdksoJqY2z3ByGdmmPFnMm/kwl2gwTMs6+svUdzSjw5kp0BOsIrlr4atz5PVy/Q0TkD4EBDvJ94qWtdN2gISc9nno3PfIDX0i5noBrPBzushhHNl6krdugP8pYhNr3PQHwdL0o06Gv18K5UF7QPbdxwELxGnlj8NngwUGVmlzrGzhUfqzDn8LaoLWjVAUJaeaPNj4t2UTDP6ayGypqR1VVfTs5TlzGtAAG5WPjuX0drYZRencr+9mkclRvPzFUpu61K1TM84RuIg7A9Ridm9ppMM7uozJFxEQb6BH0QqaglAbGaNfFRSKg0VfdFy7lJrgNr58GZlwmMbrk1G6wtCfbrzBGT92MHprXkNkrLPf9VIwF2u3yvfqQm6Eju2N7z+DMYWhVpLuvw3YL8mrjp5RRA19vHdGRYjiaSuftaxcyPNkMi/r7m/PvPw=="
+  "kc212ddd24e9e": "bVXRbqMwEPyXPF6PboghGEt9cEqlRrqqySesYQ0kBCKbhCqn+/cTJKQBum8Js57Z2TH8nR0x3mNKzztblTMx+zX7PbN4JseSOZN53tmZmIWxuyAm5Fa2BVLK1xYWm/xYWyhyBahKzA7knExNefEcd206TLxwKaB5k3IDALCD9+blZdxaKEoqp0ZNfeOcmM9JjIEnm6IiB0+6I7uBkUIPlwK64pH8iOBWafd7HcEKdjA6TGGZDNW6bojLQMhm/SrldqwyyZFqp8hL2/O6SRDquejJoPmY9BhsnAtSVpC5NRF3XU/1YletnekGxuJ0cbJ2QMZZ4i+4AAjH2JRsHme1czSVovIGV+EicFGspm6nx5OjHxWhUsjV2OsMqUzJDDTMWayXroAvPj50jwcy6JSY9WP6GCyTb28Aftp80QnvKHrhHuML7g4a2yXCuTU4kYPa9Eu+lm76B/EdksoJqY2z3ByGdmmPFnMm/kwl2gwTMs6+svUdzSjw5kp0BOsIrlr4atz5PVy/Q0TkD4EBDvJ94qWtdN2gISc9nno3PfIDX0i5noBrPBzushhHNl6krdugP8pYhNr3PQHwdL0o06Gv18K5UF7QPbdxwELxGnlj8NngwUGVmlzrGzhUfqzDn8LaoLWjVAUJaeaPNj4t2UTDP6ayGypqR1VVfTs5TlzGtAAG5WPjuX0drYZRencr+9mkclRvPzFUpu61K1TM84RuIg7A9Ridm9ppMM7uozJFxEQb6BH0QqaglAbGaNfFRSKg0VfdFy7lJrgNr58GZlwmMbrk1G6wtCfbrzBGT92MHprXkNkrLPf9VIwF2u3yvfqQm6Eju2N7z+DMYWhVpLuvw3YL8mrjp5RRA19vHdGRYjiaSuftaxcyPNkMi/r7m/PvPw==",
+  "k4bc3b79ed17d": "bVXRbqMwEPyXPF6PboghgKU+OKVScrqqqXQ/sIY1kBCIbAhVTvfvJyCkBbpvRrPemdld83dxxuiICT0eTFks+OLH4ufC4IUsQ/pC+vFgFnwRRPaKGBd9gBDiuYVFOjtXBvJMAsoC0xNZta4oyx+jLk0FsROsOTQvQuwBAA6wbcQ9duLpaXpNLikurQoVDZcsibk+8SmwNglKsrBWXeEbGClwcM2hCz8UryHcIunOuxA2cID2e9rMqkss4rEC2w5w7XHR7IQQ71N8nCFVVp4VZqhvx16glnwoCs3rLEdjY12R0pz0LYl823bkQHrTWpPsASaJKq+NGRXzWeyufA4QTLEJmSxKK+usS0nFDS6DlWcj38x1J+faUl8ZoZToy6nnKVKRkB5xWLJIrW0OH/700iOeSKNVYDrIdNFbx5/eAMB2ziXviHclBuIO81e+PUpsmwmX1uBYjGI/NLsPdR+36A5J5mNnojTTp7FdyqHVkvHfc4omxZi0dSxNdUcz8pyl7DdkF0LPxd9MMz/FDT1ERP/LwIAPYjvz0pSqalCTlZzrwU2HXM/lQuxm4ApPpzst5iObNtJU7aB/pbEKlOs6HOChX5i56H4trCtlOd3nNvJYwJ9DZwq+aDxZKBOdKXUDB9KNVPDdsDaUV5Ysy+qGjGKbMdVaUow63r4im3G3t3Zp3ppETOLFEbO966qUuhrIS5TMcbhKQh/AV1N0piurwSgd4B6TRIy3czeBXknnlNDITmXbuIo5NKqnfvWF2Hs3GephJOs66/Y1o9bowtRmcDpCR7r8m9Y0pI8Si+OgijFP2fyXEGLzKvZjV56Tdh26tZmEeBci/OOA6K18EyJs4OOlK3SmCM66VFn7OkKKtUkxrz5/F//+Aw=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -4171,37 +4313,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.planet.relief.grossform#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 316 s von karte2.planet.relief.grossform#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 316 s von karte2.planet.relief.grossform#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T18:30:49.528Z",
-   "abdruck": "75234949859c",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "3592@mx3kqy59"
-  },
-  "karte2.planet.relief.wandel#1": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 316 s von karte2.planet.relief.grossform#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 316 s von karte2.planet.relief.grossform#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T18:30:49.528Z",
-   "abdruck": "78e6aff44458",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.planet.relief.grossform#2",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "3592@mx3kqy59"
   },
   "karte2.erleben.schoepfen.hebel#1": {
    "gruen": false,
