@@ -1,0 +1,69 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
+@@ -4321,16 +4321,37 @@
+                         const quatAlt = cam.quaternion.clone();
+                         const luft = r._luftEnsure();
+                         const tod = s.timeOfDay;
+-                        const regionen = [s.hydrosphere].concat(s.hydroTiles ? [...s.hydroTiles.values()] : []).filter((h) => h && h.ready);
++                        // DER ORT DES FLUSSES ALS FUNKTION DER WELT (Brief 30.11. 02:53): nicht der breiteste Lauf der geladenen Hydro-Regionen
++                        // um die Wiese (sie reichten 9 Regionen), sondern das Gesetz der Läufe (gelaende-core.js:2985 `flussLaeufe`, wie
++                        // grossform#1 seine Orte aus den Läufen nimmt) im Umkreis FLUSS_UMKREIS_M um den Stand der Sitzung: je Glied die Breite
++                        // seines Einzugsgebiets (`flussBreite`, Dunne & Leopold) und seine Art (`gewaesserArt`, ab 100 km² ein Fluss, LAWA); der
++                        // nächste Punkt einer Fluss-Bahn ist der Ort. Dort lädt die Hydrosphäre (`_ensureHydroTilesAround`, wie am See — der
++                        // Spieler bleibt am Stand), und sie muss ihn als „fluss“ und nass tragen, sonst steht der Widerspruch beim Namen.
++                        const FLUSS_UMKREIS_M = 24576;
++                        const pm0 = s.playerMesh.position;
++                        const W0 = [pm0.x, pm0.z];
++                        const t0Fluss = performance.now();
++                        const laeufe = __gelaendeCore.flussLaeufe(r._gelaende(), W0[0] - FLUSS_UMKREIS_M, W0[1] - FLUSS_UMKREIS_M, W0[0] + FLUSS_UMKREIS_M, W0[1] + FLUSS_UMKREIS_M, 16);
+                         let fluss = null;
++                        let flussD = Infinity;
+                         let breitM = 0;
+-                        for (const h of regionen)
+-                            for (const rv of h.rivers || [])
+-                                for (const p of rv.points || []) {
+-                                    if (p.inLake) continue;
+-                                    if (p.width > breitM) breitM = p.width;
+-                                    if (!fluss && __gelaendeCore.gewaesserArt(p.width) === "fluss" && r._wasserArtAt(p.x, p.z) === "fluss" && r._nassAt(p.x, p.z)) fluss = [p.x, p.z];
++                        let breitA = 0;
++                        for (const l of laeufe)
++                            for (const g of l.glieder) {
++                                const b = __gelaendeCore.flussBreite(g.A);
++                                if (b > breitM) [breitM, breitA] = [b, g.A];
++                                if (__gelaendeCore.gewaesserArt(b) !== "fluss") continue;
++                                for (const q of g.bahn || []) {
++                                    const d = Math.hypot(q.x - W0[0], q.z - W0[1]);
++                                    if (d < flussD) [flussD, fluss] = [d, [q.x, q.z]];
+                                 }
++                            }
++                        const flussOrt = { umkreisM: FLUSS_UMKREIS_M, laeufe: laeufe.length, abstandM: fluss ? Math.round(flussD) : null, suchS: R3((performance.now() - t0Fluss) / 1000) };
++                        if (fluss) {
++                            await __weltDa(() => !r._ensureHydroTilesAround(fluss[0], fluss[1], 64));
++                            [flussOrt.art, flussOrt.nass] = [r._wasserArtAt(fluss[0], fluss[1]), r._nassAt(fluss[0], fluss[1])];
++                            if (!(flussOrt.art === "fluss" && flussOrt.nass)) [flussOrt.widerspruch, fluss] = [[R3(fluss[0]), R3(fluss[1])], null];
++                        }
+                         let lo = 0.1;
+                         let hi = 500;
+                         for (let i = 0; i < 40; i++) {
+@@ -4353,7 +4374,7 @@
+                             r._applyDayNightToScene();
+                             return { unter: !!s.kameraUnterWasser, art: r._wasserArtAt(x, z), sichtM: R3(r._luftSichtM(y)), farbe: luft.U.farbe.value.toArray().map(R3), beta: R3(luft.U.beta.value) };
+                         };
+-                        const aus = { tiefeM: R3(tief.d), fluss, laeufe: { regionen: regionen.length, breitM: R3(breitM), flussAbM: R3(hi) } };
++                        const aus = { tiefeM: R3(tief.d), fluss, laeufe: Object.assign(flussOrt, { breitM: R3(breitM), breitKm2: R3(breitA / 1e6), flussAbM: R3(hi) }) };
+                         try {
+                             if (O.bach) {
+                                 const bb = r._voxelSurfaceY(O.bach.x, O.bach.z);
+@@ -4426,7 +4447,11 @@
+                                 werte: { sichtBachM: B.bach ? B.bach.sichtM : undefined, sichtSeeM: B.see ? B.see.sichtM : undefined, sichtFlussM: B.fluss ? B.fluss.sichtM : undefined },
+                                 zeuge: { antworten: arten.length + (B.oben && B.oben.unter === false ? 1 : 0), streuung: streu, oben: B.oben ? B.oben.unter : null },
+                             };
+-                            if (!B.fluss) roh.nicht = "kein Fluss am Messort: der breiteste Lauf in " + B.laeufe.regionen + " geladenen Hydro-Regionen um die Mess-Wiese ist " + B.laeufe.breitM + " m, ein Fluss beginnt bei " + B.laeufe.flussAbM + " m (gelaende-core.js:762 gewaesserArt) — gemessen Bach und See";
++                            const LF = B.laeufe;
++                            if (!B.fluss)
++                                roh.nicht = LF.widerspruch
++                                    ? "das Gesetz der Läufe nennt einen Fluss " + LF.abstandM + " m vom Stand an " + LF.widerspruch.join("/") + ", die Hydrosphäre trägt dort „" + LF.art + "“ (nass " + LF.nass + ") — gemessen Bach und See"
++                                    : "kein Fluss um die Mess-Wiese: der breiteste Lauf des Gesetzes (flussLaeufe ± " + LF.umkreisM + " m, " + LF.laeufe + " Läufe) ist " + LF.breitM + " m bei " + LF.breitKm2 + " km², ein Fluss beginnt bei " + LF.flussAbM + " m (100 km², gelaende-core.js:1189 gewaesserArt)";
+                         } else if (u.mass === "leib") {
+                             roh = {
+                                 werte: { poseAbstandM: B.pose ? 1 : undefined, dreieckeJeFisch: B.fischLeib.dreiecke, artenImWasser: 1 },

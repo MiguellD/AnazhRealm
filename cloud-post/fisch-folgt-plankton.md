@@ -227,3 +227,12 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Offen mit Grund: bild#1 wird erst GRÜN mit einem Fluss im Ring der Wiese (der See-Überlauf wartet auf dein Wort).
 - Pose ungesehen (Regel 02:33): der Blick auf den Trupp, bild S2 und lebensraeume S2 sind Vorschläge ohne GPU. Der Kegel ist Geometrie, keine Vorhersage eines Bild-Maßes; gestellt wird am Gerät.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
+
+## wasser.bild#1 (Brief 30.11. 02:53): der Ort des Flusses als Funktion der Welt
+
+- Datei: cloud-post/fisch-folgt-plankton-station/k2-leben-wasser-bild1-fluss.diff (69 Zeilen, auf der gesetzten Station), Begründung im gleichnamigen Abschnitt der BEGRUENDUNG.txt.
+- Schnitt: der Fluss kommt aus dem Gesetz der Läufe (`flussLaeufe` ± 24 576 m um den Stand, Breite aus dem Einzugsgebiet, Art ab 100 km²) statt aus den geladenen Hydro-Regionen. Die Hydrosphäre muss ihn am Ort als Fluss tragen, sonst steht der Widerspruch beim Namen. Die Schwelle bleibt.
+- Gemessen: die Standard-Welt trägt in ± 98 304 m um die Wiese keinen Fluss (160 762 Läufe, der breiteste 25,13 m bei 74,2 km²). Der nächste Fluss liegt also weiter als 98 km, und die Sitzung erreicht ihn in keinem Deckel.
+- Der Zweig „Fluss gefunden“ ist mit einem Mutanten gefahren (Lauf 1 590 m, die Hydrosphäre nennt ihn Bach, die Station nennt den Widerspruch). 23 Urteile gleich der gesetzten Station; die Liste der Punkte-Maschine genau 2 ROT.
+- Offen mit Grund: bild#1 wird erst GRÜN, wenn die Welt einen Lauf ≥ 100 km² trägt. Das ist eine Frage an das Gesetz der Läufe (gelaende-core `knotenA`, die Senken), nicht an die Station. Pose ungesehen.
+- ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.

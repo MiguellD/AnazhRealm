@@ -175,3 +175,37 @@ k2-leben-wasser-bild1.diff ist ein Vorschlag, gestellt wird sie am Gerät:
 Der Kegel (20 von 21 Fischen, 7 von 21) ist Geometrie gegen die Fische des Gesetzes, kein Bild; für keine Auge-Sprosse steht eine
 Vorhersage ihres Bild-Maßes (klassifikatorProzent, tauchbild, blindProzent, panelProzent bleiben am Null-Renderer ungemessen).
 Die vorhergesagten Zahlen dieses Blatts sind nur die der Zahl-Sprossen (netz#3, rhythmen#3, bild#1 Sicht) am main a14fef7d.
+
+WASSER.BILD#1 — DER ORT DES FLUSSES (k2-leben-wasser-bild1-fluss.diff, auf Brief 30.11. 02:53: „die Station braucht einen
+Messort MIT Fluss (Lauf ≥ 27,8 m breit) … die Station sucht den Ort als Funktion der Welt“). Basis: die gesetzte Station
+(punkte-maschine d3d3e6a3, die Datei byte-gleich k2-leben-wasser-bild1.diff; am Kopf 02d5d9f3 unverändert); 69 Zeilen.
+Der Schnitt (bild, die Seite `bild`): der Fluss kam aus den GELADENEN Hydro-Regionen um die Wiese (9 Regionen) — jetzt aus dem
+Gesetz der Läufe (gelaende-core.js:2985 `flussLaeufe`, wie grossform#1 seine Orte aus den Läufen nimmt) im Umkreis ± 24 576 m um
+den Stand der Sitzung: je Glied die Breite seines Einzugsgebiets (`flussBreite`), seine Art (`gewaesserArt`, ab 100 km² ein Fluss);
+der nächste Punkt einer Fluss-Bahn ist der Ort. Dort lädt die Hydrosphäre (`_ensureHydroTilesAround`, wie am See, der Spieler
+bleibt am Stand) und muss ihn als „fluss“ und nass tragen — sonst steht der Widerspruch beim Namen, nie still. Die Schwelle bleibt.
+DER NÄCHSTE FLUSS DER STANDARD-WELT (Null-Renderer, main a14fef7d, gemessen um die Mess-Wiese −280,4 | −1045,6):
+  ± 12 288 m: 2 899 Läufe, der breiteste 19,67 m — kein Fluss.
+  ± 24 576 m: 10 726 Läufe, der breiteste 23,90 m bei 64 km² — kein Fluss (die Suche 0,51 s).
+  ± 49 152 m: 41 039 Läufe, der breiteste 23,90 m bei 64 km² — kein Fluss (2,16 s).
+  ± 98 304 m: 160 762 Läufe, der breiteste 25,13 m bei 74,2 km² — kein Fluss (22,9 s).
+  → In 196 × 196 km um die Wiese trägt die Welt KEINEN Lauf ≥ 27,828 m: jeder Lauf erreicht seine Senke (See, Meer) vor
+    100 km² Einzugsgebiet (das Netz zählt A in Knoten-Zellen seiner Ebene, gelaende-core.js:765 `knotenA`). Der Abstand des
+    nächsten Flusses ist darum > 98 304 m, und die Sitzung erreicht ihn in keinem Zeit-Deckel. Die Station sucht ± 24 576 m
+    (0,51 s im Deckel der Leiter, 10 s; ± 98 304 m kostete 22,9 s und risse ihn).
+Der Zweig des gefundenen Flusses ist gefahren (Mutant, nie geschoben: die Schwelle 18 m statt der Art): das Gesetz nennt einen
+Lauf 1 590 m vom Stand an 1063,1 | −1896,4, die Hydrosphäre lädt dort im Deckel und trägt „bach“ (nass) — die Station nennt
+den Widerspruch, sie misst nicht still einen Bach als Fluss. Zurückgestellt, die Datei byte-gleich.
+Gemessen am Null-Renderer, Spielbaum = main a14fef7d, alle 24 Sprossen (38,3 s, Exit 0): 23 Urteile Wort für Wort gleich der
+gesetzten Station; die Leiter bild 2,0 s (vorher 1,5 s); weitester Ort 83 m vom Stand; die Liste der Punkte-Maschine genau 2 ROT
+gelaende.K2#1/#2 „Wand HAKEN“.
+VORHERSAGE AM main a14fef7d — Pfad meisterkarte-quelle/punkte/stationen/k2-leben.js mit k2-leben-wasser-bild1-fluss.diff:
+  leben.wasser.bild#1 ROT „Umfang nicht erzeugbar: kein Fluss um die Mess-Wiese: der breiteste Lauf des Gesetzes (flussLaeufe
+  ± 24576 m, 10726 Läufe) ist 23.897 m bei 64 km², ein Fluss beginnt bei 27.828 m (100 km², gelaende-core.js:1189 gewaesserArt)“
+  · sichtBachM und sichtSeeM wie an der gesetzten Station (GTX 1060: 9,028 / 2,921 m) · sichtFlussM ungemessen; die anderen
+  23 Sprossen unverändert (netz#3 0,977 · netz#4 −0,939 · rhythmen#3 0,82).
+Pose ungesehen: bild#1 ruft kein Auge (die Sicht liest die Uniforms des Wassers an der Kamera, kein Bild). Trägt die Welt einen
+Fluss, steht die Kamera auf halber Säule an seinem nächsten Bahn-Punkt (wie am Bach) — ein Vorschlag, gestellt am Gerät.
+OFFEN mit Grund: bild#1 wird GRÜN erst, wenn die Welt einen Lauf ≥ 100 km² trägt — eine Frage an das Gesetz der Läufe
+(Einzugsgebiete der Standard-Welt), nicht an die Station; der Täter des Flusses ist gelaende-core.js `knotenA`/das Netz der
+Senken, nicht `_wasserMedium`. Kein Senken der Schwelle, kein Fluss für die Probe.
