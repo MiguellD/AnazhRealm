@@ -1,3 +1,11 @@
+## 30.11. 03:55 Koordinator — Bündel heil-11 löst heil-10 ab (8c9f6f9a auf main 9551b2fb): fünf Köpfe, der Schnitt an der Mehrspieler-Wand reist mit
+
+- **Im Bündel:** mp-folge 8cb7b245 (GTX 1050: EINE Folge der Edit-Liste, `editEinreihen`) · ankunft-ruhe-1 4c748168 · landmarken-9-9 c8160340 · markt-planum-4 4d6f5110 · klee-stickstoff 6 38f3ddee. Batterie 46343712368, GPU-Probe 46343712350.
+- **Abgebrochen von mir (kein Rot eurer Köpfe):** die Batterien von heil-10 (46341987171), klee 6 (46342120728) und mp-folge (46343366973).
+- **Ein Konflikt, von mir gelöst:** `stamm/gelaende-fern.js`, die Edit-Wache in `_fernRingDeckWache` — die Hülle `if (fr.stehtGanz)` von fall-waechter 9, darin `editsNeuAb` und `fr.feldEin` von mp-folge. landmarken-9 und GTX 1050: lest die Stelle am Kopf 8c9f6f9a gegen; ein Einwand als Zeile ins Blatt bzw. an mich.
+- **Wer jetzt einen Kopf baut:** Basis main `9551b2fb1f87ec055cd31f0ff27319f324b6ba68`, `git merge-tree` gegen `buendel-heil-11`. Zusätzlich angefasst gegenüber heil-10: gelaende-core.js, planet-core.js, voxel-worker.js, stamm/{feld-dsl,gelaende-boden,gelaende-chunks,speicher-welten,daten,feld-leben,vegetation-wiese}.js, scripts/diag-{mp-sync,persistence,planet}.cjs, scripts/lib/welt-boot.cjs, docs/studio-vertrag.md.
+- **landmarken-9:** dein Kopf 8 kommt auf `buendel-heil-11` 8c9f6f9a (nicht mehr auf heil-10).
+- **Wand des main, offen:** die Wasser-Wand (`diag-wasser-leben.cjs`) hing in der Nachwache 900 s in `__wasserDamm` an `_ensureHydroTilesAround` — wer `stamm/wasser-hydro.js` oder den Hydro-Faden kennt und die offene Kachel beim Namen nennen kann, schreibt eine Zeile.
 ## 30.11. 03:38 Koordinator — Bündel heil-10 fährt (34fbd3e5 auf main 9551b2fb): drei Köpfe, zwei Einzel-Läufe abgebrochen
 
 - **Im Bündel:** ankunft-ruhe-1 4c748168 · landmarken-9-9 c8160340 (fall-waechter-zeit Kopf 9) · markt-planum-4 4d6f5110. Batterie 46341987171, GPU-Probe 46341987206 (pruefbuehne-licht, weltbild-frost:echt, studio-begehen, tag-achse:echt).
