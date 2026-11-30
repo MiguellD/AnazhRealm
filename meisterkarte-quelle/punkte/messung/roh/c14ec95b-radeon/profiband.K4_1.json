@@ -1,11 +1,11 @@
 {
  "art": "glaette",
- "sekunden": 30.7,
+ "sekunden": 50.3,
  "uhrS": 84,
  "schritte": [
   [
    "anfang",
-   19.7
+   36.8
   ],
   [
    "k4-geh",
@@ -13,32 +13,32 @@
   ],
   [
    "k4-fahrt",
-   6.7
+   9.1
   ]
  ],
  "offen": [],
  "fehler": {},
  "strom": {
-  "bloecke": 104,
-  "bilder": 412,
+  "bloecke": 61,
+  "bilder": 161,
   "seiten": 1,
   "fehler": 0,
   "verloren": 0
  },
  "glaette": {
   "k4-geh": {
-   "n": 137,
-   "frame": 58.62,
-   "p99": 92.13,
-   "max": 100.22,
-   "ueber33": 84,
-   "ueber100": 1,
-   "takt": 57.02,
-   "vram": 150.1,
-   "gpu": 18.82,
-   "gpuN": 21,
-   "befehle": 134,
-   "dreiecke": 318172,
+   "n": 59,
+   "frame": 75.38,
+   "p99": 92.01,
+   "max": 92.01,
+   "ueber33": 48,
+   "ueber100": 0,
+   "takt": 70.6,
+   "vram": 144.4,
+   "gpu": 30.53,
+   "gpuN": 10,
+   "befehle": 120,
+   "dreiecke": 291935,
    "voll": 0,
    "halt": false,
    "last": 0,
@@ -46,13 +46,13 @@
     1,
     2
    ],
-   "sichtWechsel": 7,
+   "sichtWechsel": 3,
    "sattel": "0",
    "wetter": [
     "sunny"
    ],
    "buehne": 0,
-   "laeufe": 2,
+   "laeufe": 1,
    "sek": 2.5,
    "befunde": [],
    "tasten": {
@@ -60,37 +60,36 @@
    }
   },
   "k4-fahrt": {
-   "n": 97,
-   "frame": 91.83,
-   "p99": 167.42,
-   "max": 167.42,
-   "ueber33": 91,
-   "ueber100": 2,
-   "takt": 86.17,
-   "vram": 151.3,
-   "gpu": 24.96,
-   "gpuN": 20,
-   "befehle": 201,
-   "dreiecke": 653264,
+   "n": 12,
+   "frame": 58.56,
+   "p99": 58.56,
+   "max": 58.56,
+   "ueber33": 11,
+   "ueber100": 0,
+   "takt": 71.22,
+   "vram": 150.8,
+   "gpu": 18.97,
+   "gpuN": 2,
+   "befehle": 161,
+   "dreiecke": 579606,
    "voll": 0,
    "halt": false,
    "last": 0,
    "sicht": [
-    1,
     2
    ],
-   "sichtWechsel": 4,
-   "sattel": "10101",
+   "sichtWechsel": 0,
+   "sattel": "1",
    "wetter": [
     "sunny"
    ],
    "buehne": 0,
-   "laeufe": 2,
+   "laeufe": 1,
    "sek": 2.5,
    "befunde": [],
    "tasten": {
     "wagen": "werkbank-fahrt",
-    "aus": null,
+    "aus": "werkbank-fahrt",
     "ein": "werkbank-fahrt"
    }
   }
