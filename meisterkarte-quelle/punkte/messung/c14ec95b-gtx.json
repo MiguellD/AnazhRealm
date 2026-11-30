@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T20:24:10.315Z",
+ "zeit": "2026-11-30T20:25:40.303Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -7740,6 +7740,137 @@
    "abdruck": "c70803c2a383",
    "port": 7804,
    "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.geologie.inneres#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+   "exit": 1,
+   "minuten": 5.45,
+   "grund": "ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 327 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 19276",
+   "s": 327.2,
+   "fremd": {
+    "s": 328.7,
+    "takte": 151,
+    "fremdS": 90.36,
+    "kerne": 0.275,
+    "fensterKerne": 1.044,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      12.84
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      12.64
+     ],
+     [
+      "Explorer.EXE",
+      8.77
+     ]
+    ],
+    "dienerS": 56,
+    "diener": [
+     [
+      "System",
+      24.5
+     ],
+     [
+      "WmiPrvSE.exe",
+      15.47
+     ]
+    ],
+    "geraetS": 92.84,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      59.64
+     ],
+     [
+      "svchost.exe",
+      29.03
+     ],
+     [
+      "SearchIndexer.exe",
+      1.75
+     ]
+    ],
+    "eigenS": 650.66,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:25:40.303Z",
+   "abdruck": "faec16e54898",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.geologie.einschlag#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+   "exit": 1,
+   "minuten": 5.45,
+   "grund": "ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 327 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 19276",
+   "s": 327.2,
+   "fremd": {
+    "s": 328.7,
+    "takte": 151,
+    "fremdS": 90.36,
+    "kerne": 0.275,
+    "fensterKerne": 1.044,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      12.84
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      12.64
+     ],
+     [
+      "Explorer.EXE",
+      8.77
+     ]
+    ],
+    "dienerS": 56,
+    "diener": [
+     [
+      "System",
+      24.5
+     ],
+     [
+      "WmiPrvSE.exe",
+      15.47
+     ]
+    ],
+    "geraetS": 92.84,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      59.64
+     ],
+     [
+      "svchost.exe",
+      29.03
+     ],
+     [
+      "SearchIndexer.exe",
+      1.75
+     ]
+    ],
+    "eigenS": 650.66,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:25:40.303Z",
+   "abdruck": "4eca90a77f47",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.geologie.inneres#1",
    "modus": "session"
   }
  },
