@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T22:02:42.740Z",
+ "zeit": "2026-11-30T22:07:31.732Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -11336,6 +11336,315 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.erleben.spieler.rolle#2": {
+   "gruen": false,
+   "zahl": "Frist der Probe 164 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.rolle) · Täter: @@PUNKTE@@ FRIST 164 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "exit": 3,
+   "minuten": 2.74,
+   "grund": "Frist der Probe 164 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.rolle) · Täter: @@PUNKTE@@ FRIST 164 s der Probe gerissen — Abbau, die Ausgabe trägt den Stand bis hier",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 164.2,
+   "fremd": {
+    "s": 167.3,
+    "takte": 75,
+    "fremdS": 56.55,
+    "kerne": 0.338,
+    "fensterKerne": 0.789,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.41
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.73
+     ],
+     [
+      "SoftLandingTask.exe -Embedding",
+      5.11
+     ]
+    ],
+    "dienerS": 31.64,
+    "diener": [
+     [
+      "System",
+      13.56
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.94
+     ]
+    ],
+    "geraetS": 61.11,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      39.02
+     ],
+     [
+      "svchost.exe",
+      19.38
+     ],
+     [
+      "SearchIndexer.exe",
+      1
+     ]
+    ],
+    "eigenS": 567.38,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T22:04:43.184Z",
+   "abdruck": "f73aac4cbd35",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.massstab.spanne#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 77 s von karte2.same.massstab.spanne#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 77 s von karte2.same.massstab.spanne#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.083Z",
+   "abdruck": "21db706045e1",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.erleben.schoepfen.gesetz#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 45 s von karte2.erleben.schoepfen.gesetz#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 45 s von karte2.erleben.schoepfen.gesetz#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.115Z",
+   "abdruck": "4061deb37683",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.erleben.sinn.tod#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinn.tod#3) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinn.tod#3) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.146Z",
+   "abdruck": "2131f8df7c3c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.erleben.sinne.geruch#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.geruch#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.geruch#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.174Z",
+   "abdruck": "05cd10c05770",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.erleben.sinne.signale#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.signale#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.signale#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.279Z",
+   "abdruck": "a5091e8a7d35",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.erleben.bild.himmel#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 142 s von karte2.erleben.bild.himmel#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 142 s von karte2.erleben.bild.himmel#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.310Z",
+   "abdruck": "1eda189c30d4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.same.physik.fluid#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.339Z",
+   "abdruck": "b49b0d54516b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.same.physik.flug#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.368Z",
+   "abdruck": "526c3a02bb98",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.same.kopplung.aufwaerts#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.398Z",
+   "abdruck": "aa5410894dd9",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.same.kopplung.stoerung#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.398Z",
+   "abdruck": "dca8909d1b66",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.aufwaerts#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.same.kopplung.kaskade#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.398Z",
+   "abdruck": "6d7519c1b40a",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.aufwaerts#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.same.kopplung.zeitreise#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.398Z",
+   "abdruck": "ea896e1a4d09",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.aufwaerts#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.same.preis.ankunft#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 509 s von karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 509 s von karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.431Z",
+   "abdruck": "624782505670",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.leben.wasser.netz#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.732Z",
+   "abdruck": "d3b36d33750f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.leben.wasser.rhythmen#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.732Z",
+   "abdruck": "7d26907ffcec",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
+  },
+  "karte2.leben.wasser.bild#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T22:07:31.732Z",
+   "abdruck": "0b2b02ce2b9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "10260@mx3shrv4"
   }
  },
  "sitzung": {
