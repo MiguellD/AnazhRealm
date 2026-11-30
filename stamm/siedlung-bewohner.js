@@ -2296,15 +2296,20 @@ class AnazhRealm_siedlung_bewohner {
             // DER SPRUNG DER UHR (oben eingerichtet): jeder Leib stellt sich dorthin, wo sein Tag ihn jetzt sieht
             // (`_bewohnerAnkunft`), ohne den Gang davor — Tempo, Lauf, Rückstand, Schritt, Phase, Nähe, Platz und Tür
             if (sprung) {
+                if (S.verkehr) this._verkehrSprung(S); // auch der Wagen: f(Same, t) — sein Fahrer steigt aus, bevor er ankommt
                 for (const b of S.liste) {
                     Object.assign(b, { gegangen: 0, gehTakt: 0, tempoJetzt: 0, tempoTag: undefined, rueck: 0 });
                     Object.assign(b, { vx: 0, vz: 0, platz: false, hinaus: false, ankunft: !!b.leib, walkPhase: 0, _gaitW: 0, _gait: undefined, nah: false, begegnet: false }); // prettier-ignore
+                    // WER NOCH ANKOMMT, HAT KEIN ZIEL, KEINEN WEG, KEINEN STAND (stunde-funktion; `_bewohnerAnkunft` setzt sie aus dem
+                    // Soll): bis hier trug er sie von VOR dem Sprung durch die 170 Bilder der Ankunft, wer Platz machte, mied sie
+                    // (`_bewohnerPlatz`; stadt-voll 10 Uhr, VK-V Bild 0 in 7 von 7 Läufen). Das Band: Bettner & Terrano 2001 (Age of
+                    // Empires, Takt 200 ms) — derselbe Stand, derselbe Pfad des Codes, kein Bit Geschichte daneben
+                    if (b.leib) Object.assign(b, { ziel: null, weg: null, wi: null, wegRest: 0, wegRestAb: null, stand: null, drehen: null, linie: null }); // prettier-ignore
                     this._bewohnerRasterLage(S, b);
                     // und ohne seinen letzten Tritt (`_tritt`): wer neu steht, ist nicht gegangen — bis fahrzeug-medium schrieb der
                     // erste Schritt nach dem Sprung einen Tritt, wo der Leib vor ihm stand (unter 1,5 m), und das Rad liest die Tritte
                     if (b.leib) this._trittMemo?.delete(b.leib);
                 }
-                if (S.verkehr) this._verkehrSprung(S); // auch der Wagen: f(Same, t)
             }
             // DAS SOLL DER STUNDE (mensch.K2): je `planH` liest jeder seinen Plan einmal — gestaffelt, dt-gerecht: je Takt so viele
             // Köpfe der Reihe nach (`planI`), wie die Uhr dieses Takts von planH trägt; die erste Liste und ein Sprung um planH
