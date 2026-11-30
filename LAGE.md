@@ -2,7 +2,21 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 13:21 — heil-17 ROT (vier Schritte), HEUTE KEINE LANDUNG: die Runde fährt am 92425427 durch; zwei Stationen gesetzt — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 13:40 — mp-folge-2 trägt einen STEMPEL (Versuch 3 grün) und RUHT im Zug-Register; OMEN Kette 33 durch — DIESER Block ist der Einstieg
+
+**Karte 2: 173 von 1 718.** main bleibt 92425427 (Nachwache am main GRÜN 13:35, voll 18/18). Runde 61 um 13:38: GTX 1060 9 von 231 · Radeon 14 von 32, kein Sprung.
+
+**BERICHTIGUNG zum Block darunter:** mein Abbruch der Batterie von mp-folge-2 (46405290727) hielt die Kette nicht — sie fuhr Versuch 3, der wurde grün (21 von 21), und stempelte 13:38 `w28-mp-folge-2` = d0ff0b6dc8a4feb74c8956dfcc22c9cd00ffaba6. Die Mehrspieler-Wand an mp-folge-2 steht damit 1 rot · 1 grün (allein) + 1 rot (im Bündel): „boden VERSCHIEDEN, 12 von 88“ ist ein Rennen, kein fester Fehler. **Der Stempel RUHT:** Zeile `w28-mp-folge-2 d0ff0b6d…` in `/tmp/claude/w4/zug-kopf-ruht.txt` (gesetzt vor der ersten Fahrt, im Fahrt-Log stand kein z839). **Am 1.12. vormittags:** die Zeile aus dem Register nehmen → der Zug landet ihn (oder er fährt im Bündel heil-18 mit; nie beides zugleich bauen). mp-folge-2 ist ein Gewinn („edits gleich“), kein Rückschritt — er ruht nur, damit die Runde und die Radeon heute ungestört messen.
+
+**OMEN, Kette 33 am 92425427 (Hand-Läufe, 13:4x):** mensch.menge.kollektiv#2 GRÜN (Preis p95 25,1 ms bei Soll ≤ 34; Akte pm c42f397b — das ist die Buchung 173) · leben.pflanzen.arten#1 UNGEMESSEN (Deckel der Leiter riss nach 39,013 s vor gattungProzent/herbar — derselbe Riss wie an der Radeon nach 25 s: Station oder Gesetz, kein Gerät → Auftrag an landmarken-9) · leben.wasser.bild#1 UNGEMESSEN (Deckel 116 s, der Ruf `/bild auge-wasser-lr-s2.png` stand 43,9 s → Auftrag an fisch) · leben.oeko.stoffe#3 ROT („Umfang nicht erzeugbar: kein Kohlenstoff“, Täter stamm/vegetation-wiese.js `_naehrstoffAt`; klee Kopf 9 6f0ce496 ist die Antwort). `takt-schirm-1` = 4469e864f1e1eaba2e365e0db88051949dd62821 auf 92425427 (`[skip ci]`, Baum wie 21093069). OMEN ist still, Wächter per Skript, EINE Meldung am Ende; Platte der OMEN 14,7 GB frei (Wache weckt unter 12). Dienst-Neustart dort: `bash p3/dienst-omen/start.sh`.
+
+**GTX 1050 (13:3x):** Wand an 8c3f9673 auf 8 Threads GRÜN; 5× auf 2 Kernen läuft. Rechnung an der roten Zeile: Edit-Liste gleich, die BASIS des Geländes unter dem Edit ist anders (|Basis| 9,41 ↔ 5,42); Verdacht Spalten-Gedächtnis `_terrainColumnContextIn` (gelaende-boden.js:1807). Diagnose-Linse folgt, dann mp-folge-3.
+
+**Post 98 (adb49ab2):** Berichtigung an alle (heil-17 landet nicht), die drei Befunde von OMEN je Bahn als Auftrag VOR den Lesern der Welle.
+
+**Offen an Meldungen:** Radeon-Agent a0132b0f72b533225 (Mühle, drei Tore heilen, Zweig `muehle-wind-1` Kopf 2) · GTX 1050 (mp-folge-3, Würfel-Tafel) · OMEN (n/231 am Ende).
+
+### NACHTRAG 30.11. 13:21 — heil-17 ROT (vier Schritte), HEUTE KEINE LANDUNG: die Runde fährt am 92425427 durch; zwei Stationen gesetzt
 
 **Karte 2: 173 von 1 718.** main bleibt 92425427561ae6e378c6d466677cbff1ba96e849 bis 1.12. vormittags; KEIN Runden-Sprung (der Block darunter nannte noch „heil-17 landet, EIN Sprung“ — das gilt nicht mehr).
 
