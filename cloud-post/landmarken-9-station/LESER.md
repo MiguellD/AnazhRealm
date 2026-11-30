@@ -31,13 +31,35 @@ Jede andere Sprosse urteilt weiter durch die EINE `sprosseUrteil`. Die Selbsttes
 
 Die Proben (Selbsttest je Sprosse, alle Leitern der drei Familien): 1 204, davon 42 nicht gebaut, ROT 0.
 
-## Die Familien klang · bild · schoepfen (6) — offen, in dieser Reihenfolge
+## Familie erleben.klang (2) — 6b93d6eac0aded564c19f321abbf8b33ade3f8dd (Wand gleich der Basis)
 
-- klang.ereignis#3 → nicht gebaut (klang-core TREFFER_PAAR, SCHRITT, FAHRT.abrollen: kein Kratzen, kein Gleiten)
-- klang.musik#2 → nicht gebaut (klang-core.js:95 PRESETS, :74 INSTRUMENTS: keine Quelle im Raum)
-- bild.flaeche#3 → Leser offen, Haken neu (stamm/bild-himmel.js `_raumBlendeTakt`)
-- bild.himmel#1 → Leser offen, Haken neu (scripts/lib/licht-linsen.cjs `tagKurve`)
-- schoepfen.gesetz#1 → Leser offen, Haken neu (stamm/netz-p2p.js:1889, Empfang der DSL)
+- klang.ereignis#3 → **nicht gebaut**: die Kontaktarten außer dem Stoß (klang-core.js:2271 TREFFER_PAAR · :2346 SCHRITT · :2478 FAHRT.abrollen).
+  Die Klasse in der Leiter: S3, S4 (keine Eigenfrequenz, :2114 SUBSTANZ) und S6 (keine Geologie). Der alte Satz von S6, „das weiteste Ohr hört 160 m“, war veraltet: der Donner trägt 16 km (:1976).
+  Offen beim Namen: ereignis S5 wirft am main den eigenen Wächter „Leser erschienen (DONNER)“. Der Donner klingt (klang-core.js:1974 DONNER, stamm/klang.js:963 `_donnerTakt`), sein Leser (Spektrum und Dauer ±25 %) ist ein Stations-Kandidat.
+- klang.musik#2 → **nicht gebaut**: kein Instrument im Raum (klang-core.js:95 PRESETS · :74 INSTRUMENTS). Die Klasse in der Leiter: S2 S4 S6.
+
+## Familie erleben.bild (2) — 01bd38df (Wand gleich der Basis)
+
+- bild.himmel#1 → **Leser offen**. Die Welt trägt den Wert in physikalischem Maß: `himmelTexel` (GPU-Tafel rtSV, welt-licht.js:751) × E0 × EINHEIT_LX 16 090 cd/m² je Einheit (welt-licht.js:77).
+  Es fehlen ein Rück-Leser an Zenit und Sonnen-Abstand und ein Band des Klarhimmels (CIE S 011) in spec/farbe. Ohne GPU in dieser Wolke ist nichts gemessen.
+- bild.flaeche#3 → **Leser offen**. `_raumBlendeTakt` steht jetzt bei stamm/bild-himmel.js:2398. E innen ÷ E außen misst ein Leser im Maß EINHEIT_LX.
+
+## Familie erleben.schoepfen (1) — `pm-station-landmarken-2` = 6175830d406b9e73a2c5747ec97275224648101d (Kopf aller sechs Familien)
+
+- schoepfen.gesetz#1 → **Leser offen**. Der Empfang des Akts steht bei stamm/netz-p2p.js:1888 `_p2pMsgDsl`, der alte Haken :1895 ist gefallen.
+  Die Station fährt EINE Seite. Den Mitspieler B stellt das Paar von scripts/diag-mp-sync.cjs.
+
+**Summe der Welle:** 16 von 16 Fronten haben ein Urteil.
+
+| Ergebnis | Fronten |
+| --- | --- |
+| nicht gebaut | 11 |
+| Umfang nicht erzeugbar | 1 (wegfindung) |
+| Leser offen mit Quelle | 4 (hand, himmel, flaeche, gesetz) |
+
+- Mit den Fronten fielen in ihren Leitern 29 weitere Sprossen derselben Klasse. Fünf veraltete Sätze sind genannt oder fallen mit.
+- Proben: 2 191, davon 54 nicht gebaut, ROT 0.
+- Wand liste nach jeder Familie: 1976 · 420 · fehlt 15 · Fehler 0, gleich der Basis.
 
 ## Kopf 14 (arten#2 · Soll-Tafel Probe-Rot 15 → 0)
 
@@ -46,6 +68,8 @@ Die Proben (Selbsttest je Sprosse, alle Leitern der drei Familien): 1 204, davon
 - `gate:asset-contract` war ROT: „Selbsttest der Budget-Wand feuert nicht — jede Gitter-Zeile gemessen ❌ climber[0..1], succulent[0..1], moss[0..1]“.
   Die drei Arten zieht die Welt nur aus der Saat, darum fehlte der Wand ein gebauter Fall. Der Schnitt: `artVon` der Wand liest „saat:<n>“ wie foundry-core
   `__artVon` (phyto-core `artAusSaat`). Jede Art mit Budget-Zeile ohne Rezept im Buch baut die Wand an der ersten Saat des Bands, die sie zieht.
-  Das läuft über denselben `miss` und dieselben Gestalten- und Welt-Wände. Der Neulauf läuft.
+  Das läuft über denselben `miss` und dieselben Gestalten- und Welt-Wände.
+  Der Neulauf ergab: jede Zeile ist gemessen. Rot blieb „jede Zeile halbiert wird rot ❌ succulent[0..1].tris, moss[0].tris“, weil die Wand nur die ERSTE Art maß (saat:8: 1 364 gegen die Zeile 13 800).
+  Die Zeilen stehen aber auf dem Maximum über 100 Arten × Samen 7/12345 (13 662 bzw. 1 924). Darum misst die Wand jetzt die Art über das GANZE Band: 44 Saaten × beide Samen × 2 Stufen, etwa 21 s. Der Neulauf läuft.
 
 Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
