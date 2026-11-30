@@ -2,7 +2,26 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 13:40 — mp-folge-2 trägt einen STEMPEL (Versuch 3 grün) und RUHT im Zug-Register; OMEN Kette 33 durch — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 13:53 — Mühle Kopf 2 abgenommen (9dafd83b), Budget 92 %: ab jetzt nur noch Skripte — DIESER Block ist der Einstieg
+
+**Karte 2: 173 von 1 718.** main 92425427, kein Sprung, Runde 61 fährt (GTX 1060 231 Stationen, Radeon 32).
+
+**BUDGET (get_usage beim Schreiben): Woche 92 % (+3 in 90 min) · Fable 62 % · Kontext 84 % (Schnitt bei 91 %).** Sechs Punkte bis zur Notbremse (98 %): TaskStop aller Hintergrund-Züge + `notbremse.sh` + Übergabe. Der Schöpfer nennt frische Tokens am 1.12. 11:00. Der Koordinator zieht NUR noch bei: Meldung OMEN (n/231), Meldung GTX 1050 (mp-folge-3), 98 %.
+
+**Mühle Kopf 2 = 9dafd83beb041de6893cd05cba0f5ec4df90db7f** (Zweig `muehle-wind-1`, EIN Commit auf cf247f1b, `[skip ci]`, 8 Dateien +103 −10). Drei Tore lokal an der Radeon vorher ROT ↔ nachher GRÜN: `gate:nervensystem` (die Mühlen-Baupläne hängen unter „Fachwerk › Mühlen“, Waisen-Liste unverändert) · `gate:settlement` (die Mühle ist eine Zeile der EINEN Tafel `ORT_AUSSTATTUNG`, Same 0x6d75 unverändert; C3 placed=64 ticks=2 bleibt, die Linse zählt die Mühle jetzt als Stück der Ausstattung) · `gate:werk-im-wasser` (die Mühle trägt ein Fundament `grund` aus dem Gesetzbuch und fragt dieselbe Wasser-Wand wie jedes Haus; die Bockwindmühle steht im Dorf auf Land). **Mein Auge am Linsen-Diff:** diag-settlement.cjs liest `bauplaene` aus der Tafel (Gesetz, keine gehobene Zahl); diag-werk-im-wasser.cjs zählt bei Bauplänen mit Gesetzbuch nur die Boxen im `grund` (Rad der Wassermühle steht nach dem Gesetz im Lauf) — angenommen; offen beim Namen: KEIN Selbsttest „Mühle mit Grund im Wasser → ROT“, eigene Toleranz 0,25 m in der Linse. check:statik grün, merge-tree gegen main glatt (selbst gefahren 13:53). Der Mehl-Leser der Station (pm 80a30215) liest weiter `_muehleOrt`/`_mehlImOrt`.
+
+**BÜNDEL heil-18 — Rezept für den 1.12. vormittags** (Vorlage `S/heil17/los.sh`: Köpfe, Namen, msg.txt, satz.vorlage anpassen; Ruf = Pflicht-Wände der Mühle gate:pruefbuehne-licht · gate:weltbild-frost:echt · gate:studio-begehen + gate:kampf-gefuehl, NIE gate:kamera-laub):
+- muehle-wind-1 Kopf 2 `9dafd83beb041de6893cd05cba0f5ec4df90db7f`
+- mp-folge-2 `b883a8df292af6646d12d98434064a7d0446163c` (sein eigener Stempel `w28-mp-folge-2` d0ff0b6d RUHT im Register `/tmp/claude/w4/zug-kopf-ruht.txt` — dort lassen, wenn er im Bündel fährt) + mp-folge-3 der GTX 1050, sobald gemeldet
+- landmarken-9 12 `5ea87a722ef7047078ec681424bfaade2deae9d1` · 13 `34052c6894501416425a3fea1233f864035b0377` · Kopf 14 aus `landmarken-9-wip`
+- fisch wasser-bild-2 `fa543eefe433e0aad585ba7b7521536ebd12524a` (+ Größenklassen aus `fisch-folgt-plankton-wip`)
+- klee k9 `6f0ce496…` (Zweig `klee-stickstoff-k9`, auf main 6c9c5979; Station s34/s346 vorher wanden)
+- OMEN `takt-schirm-1` `4469e864f1e1eaba2e365e0db88051949dd62821`
+Vorab je Kopf: `git merge-tree` gegen main, `pflicht-waende.cjs`, Wachstum `diag-betriebsgesetz.cjs --grund`, Zeilen-Decke 6 000 (stamm/siedlung-bewohner.js steht bei 5 999). Die Mehrspieler-Wand würfelt weiter (mit mp-folge-2: 2 rot · 1 grün) — die Kette fährt den Neulauf selbst.
+
+**DANACH am 1.12.:** Runde springen (`node S/runde/runde-jetzt.cjs sprung …`), energie#2 und gleichheit#1 bei OMEN als erste Stationen, Mess-Blatt neu (`S/mess/front-tafel.cjs`), Stations-Zweige der Bahnen (`pm-station-<bahn>-<n>`) wanden und setzen.
+
+### NACHTRAG 30.11. 13:40 — mp-folge-2 trägt einen STEMPEL (Versuch 3 grün) und RUHT im Zug-Register; OMEN Kette 33 durch
 
 **Karte 2: 173 von 1 718.** main bleibt 92425427 (Nachwache am main GRÜN 13:35, voll 18/18). Runde 61 um 13:38: GTX 1060 9 von 231 · Radeon 14 von 32, kein Sprung.
 
