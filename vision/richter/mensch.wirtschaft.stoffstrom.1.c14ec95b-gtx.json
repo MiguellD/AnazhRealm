@@ -1,0 +1,88 @@
+{
+ "leiter": "mensch.wirtschaft.stoffstrom",
+ "sprosse": 1,
+ "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+ "datum": "2026-11-30T19:48:44.462Z",
+ "soll": "Zeitraffer: Halde kleiner, Barren am Ofen, Werkzeug in der Hand",
+ "station": "karte2.mensch.wirtschaft.stoffstrom#1",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S1 ROT: fehlender Leser: keine Kette Erz → Barren → Werkzeug: die Esse wärmt den gehaltenen Stahl, sie schmilzt kein Erz und gibt keinen Barren — keine Halde, kein Barren am Ofen (4 Schmieden in der Stadt) (stamm/feld-leben.js:2499) · gemessen 4 · [linse-gpu] nvidia/pascal",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-30T19:37:38.993Z",
+     "bis": "2026-11-30T19:48:44.462Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.101,
+     "fEin": 1.09,
+     "fAlle": 1.101,
+     "vor": {
+      "ein": 86.6,
+      "alle": 215.7,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.05,
+       "soll": 3,
+       "reihe": [
+        1.03,
+        1.02,
+        1.02,
+        1.09,
+        1.01,
+        1.04
+       ]
+      }
+     },
+     "nach": {
+      "ein": 95.8,
+      "alle": 233.7,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.18,
+       "soll": 3,
+       "reihe": [
+        1.2,
+        1.23,
+        1.13,
+        1.15,
+        1.26,
+        1.13
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 87.9,
+      "alle": 212.3,
+      "n": 1162,
+      "von": "2026-11-18"
+     },
+     "nachGruendung": {
+      "f": 1.271,
+      "ein": 111.7,
+      "alle": 228.5,
+      "fahrten": 3,
+      "s": 41.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
