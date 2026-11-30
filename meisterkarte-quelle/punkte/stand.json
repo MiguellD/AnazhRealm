@@ -8846,7 +8846,7 @@
   },
   "karte2.erleben.sinn.ziele": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.ziele#1 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#1 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#2 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +10) · karte2.erleben.sinn.ziele#3 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.sinn.ziele#1 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#1 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#2 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#2 gtx: ROT: S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`) an c14ec95b · karte2.erleben.sinn.ziele#3 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#3 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#4 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 radeon: Station seit der Messung geändert · karte2.erleben.sinn.ziele#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.ziele#1",
@@ -8881,10 +8881,9 @@
      "id": "karte2.erleben.sinn.ziele#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +10)",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Leser fehlt: eine Not, die ein Bewohner im Blick äußert: kein Bewohner spricht — die Bedürfnisse sind die Bindung seiner Orte (koerper-core `tagesBindung` in `_bewohnerListe`, stamm/siedlung-bewohner.js:458), keine Äußerung; der Haken säße im Bewohner-Takt (stamm/siedlung-bewohner.js:1554 `_tickBewohner`)",
      "r6": "konsum"
     },
     {
@@ -9801,7 +9800,7 @@
   },
   "karte2.erleben.spieler.forscher": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.forscher#1 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.erleben.spieler.forscher#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.spieler.forscher#1 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#1 gtx: ROT: S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne) an c14ec95b · karte2.erleben.spieler.forscher#2 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#2 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#4 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 radeon: Station seit der Messung geändert · karte2.erleben.spieler.forscher#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.forscher#1",
@@ -9817,10 +9816,9 @@
      "id": "karte2.erleben.spieler.forscher#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: Krater des Mondes: die Mondscheibe ist eine Kugel [16,16] mit Karte (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, 5 Fernrohr-Baupläne)",
      "r6": "konsum",
      "beide": true
     },
@@ -35984,7 +35982,7 @@
   },
   "karte2.same.physik.reaktion": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ masse_abw_pct 0,692 (Soll ≤ 10) · ✅ rauch_prop_abw_pct 5,741 (Soll ≤ 10) · ✅ Umfang verlangt 1 Reaktion (Stoff-Zeile mit Brenn-Spalte), die Welt erzeugte 1 · gemessen vor dem Abbruch: Frist der Probe 54 s gerissen an 1feab29c radeon · gehalten: S2 · GRÜN ✅ radius_abw_pct 22,8 (Soll ≤ 25) · ✅ Umfang verlangt 3 Ladungen verschiedener Energie, die Welt erzeugte 3 · gemessen vor dem Abbruch: Frist der Probe 54 s gerissen an 1feab29c radeon · gehalten: S2 · GRÜN ✅ radius_abw_pct 23,213 (Soll ≤ 25) · ✅ Umfang verlangt 3 Ladungen verschiedener Energie, die Welt erzeugte 3 an 2d6a0447 gtx — offen: karte2.same.physik.reaktion#1 gtx: Konsum seit der Messung geändert (R6: schmiede-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +19) · karte2.same.physik.reaktion#3 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#3 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6) · karte2.same.physik.reaktion#4 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#4 gtx: Station seit der Messung geändert · karte2.same.physik.reaktion#5 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#5 gtx: Station seit der Messung geändert · karte2.same.physik.reaktion#6 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ masse_abw_pct 0,692 (Soll ≤ 10) · ✅ rauch_prop_abw_pct 5,741 (Soll ≤ 10) · ✅ Umfang verlangt 1 Reaktion (Stoff-Zeile mit Brenn-Spalte), die Welt erzeugte 1 · gemessen vor dem Abbruch: Frist der Probe 54 s gerissen an 1feab29c radeon · gehalten: S2 · GRÜN ✅ radius_abw_pct 22,8 (Soll ≤ 25) · ✅ Umfang verlangt 3 Ladungen verschiedener Energie, die Welt erzeugte 3 · gemessen vor dem Abbruch: Frist der Probe 54 s gerissen an 1feab29c radeon · gehalten: S2 · GRÜN ✅ radius_abw_pct 23,213 (Soll ≤ 25) · ✅ Umfang verlangt 3 Ladungen verschiedener Energie, die Welt erzeugte 3 an 2d6a0447 gtx — offen: karte2.same.physik.reaktion#1 gtx: Konsum seit der Messung geändert (R6: schmiede-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +19) · karte2.same.physik.reaktion#3 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#3 gtx: ROT: S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste an c14ec95b · karte2.same.physik.reaktion#4 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#4 gtx: Station seit der Messung geändert · karte2.same.physik.reaktion#5 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#5 gtx: Station seit der Messung geändert · karte2.same.physik.reaktion#6 radeon: Station seit der Messung geändert · karte2.same.physik.reaktion#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.reaktion#1",
@@ -36041,10 +36039,9 @@
      "id": "karte2.same.physik.reaktion#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6)",
-     "ungemessen": true,
+     "zahl": "S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 · ROT Leser fehlt: Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage undefined) — kein Leser der Nässe am See gegen die Wüste",
      "r6": "konsum"
     },
     {
@@ -36356,7 +36353,7 @@
   },
   "karte2.same.physik.verformung": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: klinge_flegel Schwung 0.392 m, Länge (längs) 0.328–0.328 m, v² 2.834 → 0.178 (Soll: das Gesetz im Buch, Schwung ≥ 0,05 m, Länge längs des Seils vom Anker ±2 %, v² letzte ≤ ½ erste Sekunde) · im Bild klinge_flegel 1 (Soll ≥ 0,9 der Takte, die Länge längs) · erster Griff klinge_flegel Gestalt nach 1 Takten/532 ms (leer 0, Part-Bau 0) (Soll: leer 0) · Schuss klinge_flegel Figur 283 px, Gestalt 648 px über dem Rauschen 0 (ohne Gestalt 0, Welt gehalten), Seil-Teile zu sehen 8/8 (Soll: Figur ≥ 180 px, Gestalt ≥ 200 px, jedes Seil-Teil zu sehen) · [linse-gpu] nvidia/pascal an 1857c808 gtx — offen: karte2.same.physik.verformung#1 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.same.physik.verformung#3 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#3 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#4 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#4 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#5 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#5 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#6 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#6 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#7 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: klinge_flegel Schwung 0.392 m, Länge (längs) 0.328–0.328 m, v² 2.834 → 0.178 (Soll: das Gesetz im Buch, Schwung ≥ 0,05 m, Länge längs des Seils vom Anker ±2 %, v² letzte ≤ ½ erste Sekunde) · im Bild klinge_flegel 1 (Soll ≥ 0,9 der Takte, die Länge längs) · erster Griff klinge_flegel Gestalt nach 1 Takten/532 ms (leer 0, Part-Bau 0) (Soll: leer 0) · Schuss klinge_flegel Figur 283 px, Gestalt 648 px über dem Rauschen 0 (ohne Gestalt 0, Welt gehalten), Seil-Teile zu sehen 8/8 (Soll: Figur ≥ 180 px, Gestalt ≥ 200 px, jedes Seil-Teil zu sehen) · [linse-gpu] nvidia/pascal an 1857c808 gtx — offen: karte2.same.physik.verformung#1 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#2 gtx: ROT: S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs an c14ec95b · karte2.same.physik.verformung#3 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#3 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#4 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#4 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#5 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#5 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#6 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#6 gtx: Station seit der Messung geändert · karte2.same.physik.verformung#7 radeon: Station seit der Messung geändert · karte2.same.physik.verformung#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.verformung#1",
@@ -36391,10 +36388,9 @@
      "id": "karte2.same.physik.verformung#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Leser fehlt: Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält 2 Pläne mit Tuch und 0 Brücken, kein Leser einer Phase oder eines Durchhangs",
      "r6": "konsum"
     },
     {
@@ -37618,7 +37614,7 @@
   "ohne": 3259
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T21:42:01.633Z",
+ "zeit": "2026-11-30T21:48:58.255Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
