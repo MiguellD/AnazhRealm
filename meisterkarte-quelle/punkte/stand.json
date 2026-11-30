@@ -6488,7 +6488,7 @@
   },
   "karte2.erleben.kopplung.ein-ereignis": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.ein-ereignis#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#1 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.ein-ereignis#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.ein-ereignis#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#1 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.ein-ereignis#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.ein-ereignis#1",
@@ -6525,7 +6525,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -6604,7 +6604,7 @@
   },
   "karte2.erleben.kopplung.emergenz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.emergenz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.emergenz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.emergenz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.emergenz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.emergenz#1",
@@ -6622,7 +6622,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "beide": true
     },
@@ -6738,7 +6738,7 @@
   },
   "karte2.erleben.kopplung.epoche-ganz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.epoche-ganz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.epoche-ganz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.epoche-ganz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.epoche-ganz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.epoche-ganz#1",
@@ -6756,7 +6756,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "beide": true
     },
@@ -6854,7 +6854,7 @@
   },
   "karte2.erleben.kopplung.geteilter-sinn": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.geteilter-sinn#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.geteilter-sinn#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#6 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.geteilter-sinn#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.geteilter-sinn#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#6 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.geteilter-sinn#1",
@@ -6872,7 +6872,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "beide": true
     },
@@ -6988,7 +6988,7 @@
   },
   "karte2.erleben.kopplung.klang": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.klang#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.klang#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.klang#1",
@@ -7006,7 +7006,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "beide": true
     },
@@ -7025,7 +7025,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -7043,7 +7043,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -7061,7 +7061,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -7079,7 +7079,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -7097,14 +7097,14 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     }
    ]
   },
   "karte2.erleben.kopplung.wahrnehmung": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.6/12.1/12/12.1/12.1/12.2/14.6/12.3 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.3/12.4/12.3/12.4/12.2/12.2/14.3/13.7 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] nvidia/pascal an 18058dba gtx · S2 ueberlebenFaktor 1,56 × gegen Soll ≥ 1,5 × ✓ · Zeuge: die Welt geändert an c14ec95b gtx — offen: karte2.erleben.kopplung.wahrnehmung#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, voxel-worker.js) — zuletzt an da8e1e70: die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "beleg": "Maschine: gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.6/12.1/12/12.1/12.1/12.2/14.6/12.3 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.3/12.4/12.3/12.4/12.2/12.2/14.3/13.7 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] nvidia/pascal an 18058dba gtx · S2 ueberlebenFaktor 1,56 × gegen Soll ≥ 1,5 × ✓ · Zeuge: die Welt geändert an c14ec95b gtx — offen: karte2.erleben.kopplung.wahrnehmung#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, voxel-worker.js) — zuletzt an da8e1e70: die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.wahrnehmung#1",
@@ -7160,7 +7160,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -7178,7 +7178,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -7196,7 +7196,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -7214,7 +7214,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     }
    ]
@@ -12016,7 +12016,7 @@
   },
   "karte2.leben.kopplung.evolution-planet": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.kopplung.evolution-planet#1 radeon: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.leben.kopplung.evolution-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#2 gtx: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#5 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.leben.kopplung.evolution-planet#1 radeon: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.kopplung.evolution-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#2 gtx: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#3 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#5 gtx: Station seit der Messung geändert · karte2.leben.kopplung.evolution-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.evolution-planet#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.leben.kopplung.evolution-planet#1",
@@ -12034,7 +12034,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "beide": true
     },
@@ -12132,7 +12132,7 @@
   },
   "karte2.leben.kopplung.leben-formt-planet": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243143 → 62449 px, daneben 342242 → 342242 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243179 → 62461 px, daneben 342262 → 342262 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.leben.kopplung.leben-formt-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.leben.kopplung.leben-formt-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#3 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.leben-formt-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#5 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243143 → 62449 px, daneben 342242 → 342242 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: nach 100 Gängen (Soll 100): Gras im Trittstreifen ±0,5 m Weg 243179 → 62461 px, daneben 342262 → 342262 px · Büschel Weg 13 → 3, daneben 17 → 17 · nach dem Gang Weg ÷ daneben 0.182 (Soll ≤ 0,4; vorher Weg ≥ 0,7 × daneben) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.leben.kopplung.leben-formt-planet#2 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.kopplung.leben-formt-planet#3 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#3 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#4 gtx: Station seit der Messung geändert · karte2.leben.kopplung.leben-formt-planet#5 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#5 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#6 gtx: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 radeon: ungemessen (R10) · karte2.leben.kopplung.leben-formt-planet#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.kopplung.leben-formt-planet#1",
@@ -12169,7 +12169,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -12399,7 +12399,7 @@
   },
   "karte2.leben.oeko.dynamik": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 8 Saaten · hirsche 0.354 [0.16, 0.556] · jungwuchs -0.225 [-0.334, -0.113] · woelfe -0.428 [-0.597, -0.26] · mutante 0.579 [0.513, 0.65] · Mutante ROT · [linse-gpu] amd/rdna-3 an 7de938ab radeon — offen: karte2.leben.oeko.dynamik#1 gtx: Konsum seit der Messung geändert (R6: save-server.js, scripts/diag-kreatur-leben.cjs, scripts/diag-kreatur-takt.cjs +32) — zuletzt an f68dbf09: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: worldMeta.tagNull · wie {\"worldMeta.tagNull\":\"undefined → 0.49988861111111105\"}) — offen, UNGEMESSEN · karte2.leben.oeko.dynamik#2 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.leben.oeko.dynamik#3 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#3 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#4 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#4 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#5 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#5 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#6 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#6 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#7 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: 8 Saaten · hirsche 0.354 [0.16, 0.556] · jungwuchs -0.225 [-0.334, -0.113] · woelfe -0.428 [-0.597, -0.26] · mutante 0.579 [0.513, 0.65] · Mutante ROT · [linse-gpu] amd/rdna-3 an 7de938ab radeon — offen: karte2.leben.oeko.dynamik#1 gtx: Konsum seit der Messung geändert (R6: save-server.js, scripts/diag-kreatur-leben.cjs, scripts/diag-kreatur-takt.cjs +32) — zuletzt an f68dbf09: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: worldMeta.tagNull · wie {\"worldMeta.tagNull\":\"undefined → 0.49988861111111105\"}) — offen, UNGEMESSEN · karte2.leben.oeko.dynamik#2 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.oeko.dynamik#3 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#3 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#4 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#4 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#5 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#5 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#6 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#6 gtx: ungemessen (R10) · karte2.leben.oeko.dynamik#7 radeon: ungemessen (R10) · karte2.leben.oeko.dynamik#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.oeko.dynamik#1",
@@ -12438,7 +12438,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -12786,7 +12786,7 @@
   },
   "karte2.leben.oeko.stoffe": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.oeko.stoffe#1 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#1 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#2 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#2 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#3 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#3 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, phyto-core.js +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.leben.oeko.stoffe#4 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#4 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#5 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#5 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#6 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#6 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#7 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.oeko.stoffe#1 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#1 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#2 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#2 gtx: Station seit der Messung geändert · karte2.leben.oeko.stoffe#3 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#3 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, phyto-core.js +4) — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.leben.oeko.stoffe#4 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#4 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#5 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#5 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#6 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#6 gtx: ungemessen (R10) · karte2.leben.oeko.stoffe#7 radeon: ungemessen (R10) · karte2.leben.oeko.stoffe#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.oeko.stoffe#1",
@@ -12841,7 +12841,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, phyto-core.js +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, phyto-core.js +4) — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -17287,7 +17287,7 @@
   },
   "karte2.mensch.kopplung.antwort": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: mit Haus (Kern ja, 1500 s): Ring 29 neu, Median 54 m vom Haus / 82 m vom Ort, binnen 30 m 6 · ohne Haus (B, dieselbe Saat, dieselbe Uhr): 24 neu, Median 84 m von der Stelle / 76 m vom Ort, binnen 30 m 1 · [linse-gpu] nvidia/pascal an 1e204f83 gtx — offen: karte2.mensch.kopplung.antwort#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, index.html +39) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.kopplung.antwort#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.antwort#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: mit Haus (Kern ja, 1500 s): Ring 29 neu, Median 54 m vom Haus / 82 m vom Ort, binnen 30 m 6 · ohne Haus (B, dieselbe Saat, dieselbe Uhr): 24 neu, Median 84 m von der Stelle / 76 m vom Ort, binnen 30 m 1 · [linse-gpu] nvidia/pascal an 1e204f83 gtx — offen: karte2.mensch.kopplung.antwort#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, index.html +39) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.kopplung.antwort#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.antwort#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.antwort#1",
@@ -17326,7 +17326,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17405,7 +17405,7 @@
   },
   "karte2.mensch.kopplung.kreislauf": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kreislauf#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.kreislauf#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kreislauf#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kreislauf#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.kreislauf#1",
@@ -17423,7 +17423,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "beide": true
     },
@@ -17521,7 +17521,7 @@
   },
   "karte2.mensch.kopplung.kultur": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kultur#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#1 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#2 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#6 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kultur#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#1 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#2 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#6 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.kultur#1",
@@ -17576,7 +17576,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17594,7 +17594,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17612,7 +17612,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17655,7 +17655,7 @@
   },
   "karte2.mensch.kopplung.leben": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leben#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.leben#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leben#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leben#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.leben#1",
@@ -17692,7 +17692,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17771,7 +17771,7 @@
   },
   "karte2.mensch.kopplung.leib": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leib#1 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.leib#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leib#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#4 gtx: ungemessen (R10) · karte2.mensch.kopplung.leib#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leib#1 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.leib#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leib#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#4 gtx: ungemessen (R10) · karte2.mensch.kopplung.leib#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.leib#1",
@@ -17808,7 +17808,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17826,7 +17826,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17862,7 +17862,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17887,7 +17887,7 @@
   },
   "karte2.mensch.kopplung.sport": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.sport#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#5 gtx: ungemessen (R10) · karte2.mensch.kopplung.sport#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.sport#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#5 gtx: ungemessen (R10) · karte2.mensch.kopplung.sport#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.sport#1",
@@ -17905,7 +17905,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true,
      "beide": true
     },
@@ -17924,7 +17924,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17942,7 +17942,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -17960,7 +17960,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -27958,7 +27958,7 @@
   },
   "karte2.planet.kopplung.bahn-klima": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.858 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.84 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.23 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.416 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.574 m (Soll ≥ 100) · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.859 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.841 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.285 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.242 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.629 m (Soll ≥ 100) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S3 rLaskar 0,978 gegen Soll ≥ 0,7 ✓ · Zeuge: die Welt geändert an 45bad33f gtx — offen: karte2.planet.kopplung.bahn-klima#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.bahn-klima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.858 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.84 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.23 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.416 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.574 m (Soll ≥ 100) · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: Gipfel -3880.4/198.937/-3745.6, 2229 freie Punkte 49.284–199.904 m über dem Meer · winter Bild 54.656 m · Gesetz 55.586 m (Versatz -160, Treffer 0.859 aus 2229, Falsch null aus 0) · fruehling Bild 68.393 m · Gesetz 95.058 m (Versatz -106, Treffer 0.841 aus 2068, Falsch 0.028 aus 36) · sommer Bild 164.285 m · Gesetz 169.031 m (Versatz 0, Treffer 0.87 aus 1464, Falsch 0 aus 581) · herbst Bild 152.242 m · Gesetz 152.999 m (Versatz -24, Treffer 0.85 aus 1736, Falsch 0.002 aus 433) · Sommer − Winter 109.629 m (Soll ≥ 100) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S3 rLaskar 0,978 gegen Soll ≥ 0,7 ✓ · Zeuge: die Welt geändert an 45bad33f gtx — offen: karte2.planet.kopplung.bahn-klima#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#4 gtx: ROT: S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite) an c14ec95b · karte2.planet.kopplung.bahn-klima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.bahn-klima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.bahn-klima#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.bahn-klima#1",
@@ -28029,10 +28029,10 @@
      "id": "karte2.planet.kopplung.bahn-klima#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 bluehDJeGrad 0 d gegen Soll 4 ± 1 d ✗ · laichSaaten ungemessen gegen Soll ≥ 100 ✗ · Täter: stamm/bild-himmel.js _saisonPraesenz (die Blüte folgt der Phase der Heimat, nie der Breite)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.bahn-klima#5",
@@ -28074,7 +28074,7 @@
   },
   "karte2.planet.kopplung.ereignis-spur": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.ereignis-spur#1 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.ereignis-spur#2 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#3 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#4 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#5 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#6 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.ereignis-spur#1 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#1 gtx: ROT: S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge) an c14ec95b · karte2.planet.kopplung.ereignis-spur#2 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#3 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#4 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#5 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.ereignis-spur#6 radeon: ungemessen (R10) · karte2.planet.kopplung.ereignis-spur#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.ereignis-spur#1",
@@ -28090,10 +28090,10 @@
      "id": "karte2.planet.kopplung.ereignis-spur#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: keine Grabung: kein Leser der Schichtfolge nach Alter (_grabung/_bohrung/_schichtfolgeAt/_bohrkern); stamm/feld-brand.js:5 _ascheAt liest nur die Asche-Decke der Oberfläche nach einem Brand (hier 0), voxel-worker.js:1446 planetOrtAuftrag reicht keine Schicht — · ascheProzent ungemessen gegen Soll ≥ 95 % ✗ · Täter: voxel-worker.js planetOrtAuftrag (keine Schichtfolge)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28190,7 +28190,7 @@
   },
   "karte2.planet.kopplung.gegenwart": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 ursacheProzent 100 % gegen Soll = 100 % ✓ · Zeuge: die Welt geändert an 45bad33f gtx · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab radeon · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab gtx · gehalten: S6 ohneUrsache 0 gegen Soll = 0 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.gegenwart#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.gegenwart#3 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#3 gtx: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.gegenwart#5 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.gegenwart#6 radeon: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 ursacheProzent 100 % gegen Soll = 100 % ✓ · Zeuge: die Welt geändert an 45bad33f gtx · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab radeon · gehalten: S2 gipfelProzent 99 % gegen Soll ≥ 95 % ✓ · Zeuge: die Welt geändert an 4c9e6aab gtx · gehalten: S6 ohneUrsache 0 gegen Soll = 0 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.gegenwart#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.gegenwart#3 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#3 gtx: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#4 gtx: ROT: S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief) an c14ec95b · karte2.planet.kopplung.gegenwart#5 radeon: ungemessen (R10) · karte2.planet.kopplung.gegenwart#5 gtx: ROT: S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2813,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort) an c14ec95b · karte2.planet.kopplung.gegenwart#6 radeon: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.gegenwart#1",
@@ -28261,10 +28261,10 @@
      "id": "karte2.planet.kopplung.gegenwart#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: keine Meeresspiegel-Geschichte im Relief: die Welt trägt kein _riaAt — gelaende-core.js:5980 meerUnterBasisM liest delta.meer.waterLevelM EINER Zeit (teil.zeitMa), stamm/gelaende-boden.js:456 der Spiegel ist state.waterLevel, eine Zahl — an 4320 Adressen; der  · riasProzent ungemessen gegen Soll ≥ 95 % ✗ · terrasseAbwM ungemessen gegen Soll ≤ 10 m ✗ · Täter: gelaende-core.js:5980 ortGesetz (meerUnterBasisM liest den Spiegel EINER Zeit — keine Meeresspiegel-Geschichte im Relief)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.gegenwart#5",
@@ -28279,10 +28279,10 @@
      "id": "karte2.planet.kopplung.gegenwart#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2813,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 gleichOrte 994 gegen Soll ≥ 1000 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2813,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief der Welt ist nicht der Planet am Ort)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.gegenwart#6",
@@ -28306,7 +28306,7 @@
   },
   "karte2.planet.kopplung.kaskade": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.kaskade#1 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.kaskade#2 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#6 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.kaskade#1 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#1 gtx: ROT: S1 Umfang nicht erzeugbar: das Glied _rutschung ist da, die Station kennt seine Form nicht — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2794,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße) an c14ec95b · karte2.planet.kopplung.kaskade#2 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#2 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#6 gtx: Station seit der Messung geändert · karte2.planet.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.planet.kopplung.kaskade#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.kaskade#1",
@@ -28322,10 +28322,10 @@
      "id": "karte2.planet.kopplung.kaskade#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: das Glied _rutschung ist da, die Station kennt seine Form nicht — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2794,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: das Glied _rutschung ist da, die Station kennt seine Form nicht — an 20 von 20 Hang-Orten · saatenMitFolge ungemessen gegen Soll ≥ 20 ✗ · folgeImBild ungemessen gegen Soll > 0 px ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2794,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-ort.js (kein Ereignis sperrt eine Straße)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28440,7 +28440,7 @@
   },
   "karte2.planet.kopplung.land-meer-luft": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S4 dT 6,921 K gegen Soll ≥ 5 K ✓ · Zeuge: die Welt geändert an 2da17e2e gtx — offen: karte2.planet.kopplung.land-meer-luft#1 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.land-meer-luft#2 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.land-meer-luft#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#4 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#5 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.land-meer-luft#6 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "beleg": "Maschine: gehalten: S4 dT 6,921 K gegen Soll ≥ 5 K ✓ · Zeuge: die Welt geändert an 2da17e2e gtx — offen: karte2.planet.kopplung.land-meer-luft#1 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#1 gtx: ROT: S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2928,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag an c14ec95b · karte2.planet.kopplung.land-meer-luft#2 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#2 gtx: ROT: S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten) an c14ec95b · karte2.planet.kopplung.land-meer-luft#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#4 radeon: Station seit der Messung geändert · karte2.planet.kopplung.land-meer-luft#5 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#5 gtx: ROT: S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2787,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a) an c14ec95b · karte2.planet.kopplung.land-meer-luft#6 radeon: ungemessen (R10) · karte2.planet.kopplung.land-meer-luft#6 gtx: ROT: S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR an c14ec95b",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.land-meer-luft#1",
@@ -28456,10 +28456,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2928,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 luvLee 1,365 gegen Soll ≥ 2 ✗ · kammGruenDiff ungemessen gegen Soll > 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2928,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetKlimaR (Regenschatten) über voxel-worker.js planetOrtAuftrag",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28475,10 +28475,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 rang 0,215 gegen Soll ≥ 0,7 ✗ · Täter: planet-core.js planetKlimaR (Kontinentalität, Regenschatten)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.land-meer-luft#3",
@@ -28529,10 +28529,10 @@
      "id": "karte2.planet.kopplung.land-meer-luft#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2787,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 leeProzent -36,842 % gegen Soll ≤ -50 % ✗ · leeGruenDelta ungemessen gegen Soll < 0 Anteil ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2787,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetScheibe (Hebung über 10⁶ a)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.land-meer-luft#6",
@@ -28547,16 +28547,16 @@
      "id": "karte2.planet.kopplung.land-meer-luft#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S6 ohneWiderspruchProzent 96,7 % gegen Soll ≥ 95 % ✓ · der Zeuge der Welt fehlt: nur 32 Welten (Soll 1 000 × 20 Orte) · Täter: planet-core.js planetKlimaR",
+     "r6": "konsum"
     }
    ]
   },
   "karte2.planet.kopplung.siedlungslage": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.siedlungslage#1 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#2 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#3 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#4 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#5 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.siedlungslage#6 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#6 gtx: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kopplung.siedlungslage#1 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#1 gtx: ROT: S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":17610,\"fehler\":\"ABNAHME ROT [Ziel Blickziel verdeckt von Laub baum_) · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser) an c14ec95b · karte2.planet.kopplung.siedlungslage#2 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5841,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 1.4 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein) an c14ec95b · karte2.planet.kopplung.siedlungslage#3 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#3 gtx: ROT: S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 9,4 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 9,4 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste) an c14ec95b · karte2.planet.kopplung.siedlungslage#4 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#4 gtx: ROT: S4 Umfang nicht erzeugbar: der Bergsturz (_rutschung) trägt keinen Welt-Akt (stamm/feld-dsl.js:946 dslEffects) — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orten (0 Kanten, 120 Strecken) · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz) an c14ec95b · karte2.planet.kopplung.siedlungslage#5 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#5 gtx: ROT: S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein) an c14ec95b · karte2.planet.kopplung.siedlungslage#6 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#6 gtx: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 radeon: ungemessen (R10) · karte2.planet.kopplung.siedlungslage#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.siedlungslage#1",
@@ -28572,10 +28572,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":17610,\"fehler\":\"ABNAHME ROT [Ziel Blickziel verdeckt von Laub baum_) · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 leserProzent 48,4 % gegen Soll = 100 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":17610,\"fehler\":\"ABNAHME ROT [Ziel Blickziel verdeckt von Laub baum_) · Täter: stamm/wasser-hydro.js _waterLevelAt/_koerperWasserSpiegel (Steg und Boot ohne Leser)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -28591,10 +28591,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5841,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 1.4 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Bodenart und kein Gestein in der Welt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt; stamm/kreatur-leben.js:1707 _bodenKlasseAt liest nur Wasser-Abstand, Hang und Wald · 10 von 188 Biomgrenzen an einer Felsgrenze · leser 0 gegen Soll ≥ 5 ✗ · grenzenProzent 5,3 % gegen Soll ≥ 50 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":5841,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 1.4 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _bodenKlasseAt (keine Bodenart, kein Gestein)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#3",
@@ -28609,10 +28609,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 9,4 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 9,4 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 Umfang nicht erzeugbar: keine Stadt > 10⁵ Einwohner in der Region (größter Ort 500 Häuser, die Wand des Rang-Gesetzes fachwerk-core.js:4459 GROESSE_WAND 500) · anteilProzent 9,4 % gegen Soll ≥ 80 % ✗ · gegenlaufProzent 9,4 % gegen Soll ≤ 30 % ✓ · staedteProzent ungemessen gegen Soll ≥ 70 % ✗ · Täter: stamm/siedlung-ort.js _autoSettlementFindSite (Anker am Zell-Hash, kein Zug zu Furt, Terrasse, Küste)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#4",
@@ -28627,10 +28627,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: der Bergsturz (_rutschung) trägt keinen Welt-Akt (stamm/feld-dsl.js:946 dslEffects) — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orten (0 Kanten, 120 Strecken) · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: der Bergsturz (_rutschung) trägt keinen Welt-Akt (stamm/feld-dsl.js:946 dslEffects) — kein Verkehr eines Landes: das Wegenetz liegt nur zwischen geladenen Orten (0 Kanten, 120 Strecken) · steigungProzent 90,1 % gegen Soll ≥ 95 % ✗ · verlegtProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/siedlung-ort.js _wegenetzLegen (Netz nur zwischen geladenen Orten, kein Bergsturz)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#5",
@@ -28645,10 +28645,10 @@
      "id": "karte2.planet.kopplung.siedlungslage#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 Umfang nicht erzeugbar: keine Schicht unter der Stadt: kein Leser _bodenArtAt/_gesteinAt/_schichtAt/_bodenartAt/_gesteinsArt/_erzAt/_bergwerk; fachwerk-core.js:213 STILMODE wählt den Stoff nach dem Stil — der Baustein folgt der Kultur des Hauses (provenzalisch, italienisch, viktorian · bausteinProzent ungemessen gegen Soll ≥ 90 % ✗ · wechselProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js STILMODE (der Baustein folgt der Kultur, nie dem Gestein)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.siedlungslage#6",
@@ -28690,7 +28690,7 @@
   },
   "karte2.planet.kopplung.stadtklima": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 abweichungGrad 1,976 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert an 38194f83 gtx — offen: karte2.planet.kopplung.stadtklima#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#2 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.stadtklima#3 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 abweichungGrad 1,976 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert an 38194f83 gtx — offen: karte2.planet.kopplung.stadtklima#1 radeon: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#2 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2844,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe) an c14ec95b · karte2.planet.kopplung.stadtklima#3 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#3 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#4 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#4 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#5 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#5 gtx: Station seit der Messung geändert · karte2.planet.kopplung.stadtklima#6 radeon: ungemessen (R10) · karte2.planet.kopplung.stadtklima#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.stadtklima#1",
@@ -28725,10 +28725,10 @@
      "id": "karte2.planet.kopplung.stadtklima#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2844,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Stadt mit 10² Häusern geladen (größter Ort 20 Häuser); _temperaturAt liest nur die Höhe: Kern − Rand auf gleicher Höhe -0.1 K (-0.9 m Höhenversatz), 600 m daneben ohne Höhen-Abgleich 3.314 K — die Höhe, keine Stadt · dK -0,1 K gegen Soll ≥ 2 K ✗ · tauVorsprungH ungemessen gegen Soll > 0 h ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2844,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/bild-himmel.js _temperaturAt (nur die Höhe)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.stadtklima#3",
@@ -28806,7 +28806,7 @@
   },
   "karte2.planet.kopplung.wetter-welt": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.143 (0.0463/0.3233, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG GRUEN (licht.K5) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.144 (0.0465/0.3229, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG ROT (licht.K5) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S2 streuungGrad 0 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: {\"ms\":4322,\"fehler\":\"ABNAHME ROT [Vordergrund 28.1 % näher als 8 m (der h) an e1a54023 gtx · gehalten: S3 lumaVerh 0,717 gegen Soll 0,5–0,8 ✓ · rPfuetze 0,676 gegen Soll ≥ 0,5 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.wetter-welt#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#4 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.wetter-welt#5 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN · karte2.planet.kopplung.wetter-welt#6 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "beleg": "Maschine: gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.143 (0.0463/0.3233, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG GRUEN (licht.K5) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: ✅ Richtlicht Sturm/klar 0.000 (0.0008/6.3409, Soll ≤ 0,5) · ✅ Himmel Sättigung Sturm/klar 0.144 (0.0465/0.3229, Soll ≤ 0,5) · ✅ Pose pitch 0/0 · ✅ klarer Himmel farbig (≥ 0,1) · 125 Aufnahmen · ZUG ROT (licht.K5) · [linse-gpu] nvidia/pascal an b7ed8419 gtx · gehalten: S2 streuungGrad 0 ° gegen Soll ≤ 20 ° ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (/bild: {\"ms\":4322,\"fehler\":\"ABNAHME ROT [Vordergrund 28.1 % näher als 8 m (der h) an e1a54023 gtx · gehalten: S3 lumaVerh 0,717 gegen Soll 0,5–0,8 ✓ · rPfuetze 0,676 gegen Soll ≥ 0,5 ✓ · Zeuge: die Welt geändert an 1feab29c gtx — offen: karte2.planet.kopplung.wetter-welt#2 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#3 radeon: Station seit der Messung geändert · karte2.planet.kopplung.wetter-welt#4 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#4 gtx: ROT: S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2936,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters) an c14ec95b · karte2.planet.kopplung.wetter-welt#5 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#5 gtx: ROT: S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2785,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter) an c14ec95b · karte2.planet.kopplung.wetter-welt#6 radeon: ungemessen (R10) · karte2.planet.kopplung.wetter-welt#6 gtx: ROT: S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee) an c14ec95b",
    "stationen": [
     {
      "id": "karte2.planet.kopplung.wetter-welt#1",
@@ -28877,10 +28877,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2936,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 freiProzent 100 % gegen Soll ≤ 30 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2936,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.wetter-welt#5",
@@ -28895,10 +28895,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2785,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 Umfang nicht erzeugbar: kein Gelände-Wandel durch Wetter: das Relief ist eine Funktion der Saat und des Erdbaus — im Sturm ändern 0 von 40 Küstenpunkten ihr Land; keine Düne, keine Rinne · kuesteVerschiebungM 0 Punkte gegen Soll > 0 Punkte ✗ · duenenVersatzWindM ungemessen gegen Soll > 0 m ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":2785,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: gelaende-core.js hoehe (das Relief liest kein Wetter)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.planet.kopplung.wetter-welt#6",
@@ -28913,10 +28913,10 @@
      "id": "karte2.planet.kopplung.wetter-welt#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S6 rDach ungemessen gegen Soll ≥ 0,5 ✗ · haeufigerFaktor 0 gegen Soll ≥ 3 ✗ · Täter: fachwerk-core.js pitchDeg (die Dachneigung folgt dem Stil, nie dem Schnee)",
+     "r6": "konsum"
     }
    ]
   },
@@ -37493,7 +37493,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 344,
+  "konsum": 362,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37620,10 +37620,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3319
+  "ohne": 3301
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T19:51:55.685Z",
+ "zeit": "2026-11-30T20:03:54.547Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
