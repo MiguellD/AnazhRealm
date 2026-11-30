@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 70 Bilder · max 83.71 ms · 58.57 % > 33 ms · Fahrt 29 Bilder · max 184.03 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.57 % > 33 ms | Fahrt: 14 Bild(er) > 100 ms (max 184.03), 100.00 % > 33 ms an a14fef7d radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +31) — zuletzt an a14fef7d: Last: Referenz f 1,552 (Faden 1,552 · alle Kerne 1,35; vor 103,8/322 ms, nach 128,5/347 ms, Ruhe 82,8/257,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pa · profiband.K4#2 gtx: ROT: Gehen 86 Bilder · max 149.99 ms · 13.95 % > 33 ms · Fahrt 45 Bilder · max 108.34 ms · 95.56 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 149.99), 13.95 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 108.34), 95.56 % > 33 ms an a14fef7d",
+   "beleg": "Maschine: Gehen 70 Bilder · max 83.71 ms · 58.57 % > 33 ms · Fahrt 29 Bilder · max 184.03 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.57 % > 33 ms | Fahrt: 14 Bild(er) > 100 ms (max 184.03), 100.00 % > 33 ms an a14fef7d radeon · Gehen 87 Bilder · max 83.29 ms · 13.79 % > 33 ms · Fahrt 48 Bilder · max 166.6 ms · 87.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.79 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 166.6), 87.50 % > 33 ms an a14fef7d gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, gelaende-core.js, koerper-core.js +31) — zuletzt an a14fef7d: Last: Referenz f 1,552 (Faden 1,552 · alle Kerne 1,35; vor 103,8/322 ms, nach 128,5/347 ms, Ruhe 82,8/257,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pa · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 83.29 ms · 13.79 % > 33 ms · Fahrt 48 Bilder · max 166.6 ms · 87.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 13.79 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 166.6), 87.50 % > 33 ms an a14fef7d",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3016,10 +3016,10 @@
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
-     "gruen": false,
-     "zahl": "Gehen 86 Bilder · max 149.99 ms · 13.95 % > 33 ms · Fahrt 45 Bilder · max 108.34 ms · 95.56 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 149.99), 13.95 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 108.34), 95.56 % > 33 ms",
+     "gruen": true,
+     "zahl": "Gehen 87 Bilder · max 83.29 ms · 13.79 % > 33 ms · Fahrt 48 Bilder · max 166.6 ms · 87.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.79 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 166.6), 87.50 % > 33 ms",
      "sha": "a14fef7d8bc5efe936b748073dc0fc5c64afd404",
-     "grund": "ROT: Gehen 86 Bilder · max 149.99 ms · 13.95 % > 33 ms · Fahrt 45 Bilder · max 108.34 ms · 95.56 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 149.99), 13.95 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 108.34), 95.56 % > 33 ms",
+     "grund": null,
      "r6": "konsum"
     },
     {
@@ -3036,9 +3036,9 @@
      "id": "profiband.K4#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": "Gehen 86 Bilder · max 149.99 ms · 13.95 % > 33 ms · Fahrt 45 Bilder · max 108.34 ms · 95.56 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 149.99), 13.95 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 108.34), 95.56 % > 33 ms",
+     "zahl": "Gehen 87 Bilder · max 83.29 ms · 13.79 % > 33 ms · Fahrt 48 Bilder · max 166.6 ms · 87.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 13.79 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 166.6), 87.50 % > 33 ms",
      "sha": "a14fef7d8bc5efe936b748073dc0fc5c64afd404",
-     "grund": "ROT: Gehen 86 Bilder · max 149.99 ms · 13.95 % > 33 ms · Fahrt 45 Bilder · max 108.34 ms · 95.56 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 149.99), 13.95 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 108.34), 95.56 % > 33 ms",
+     "grund": "ROT: Gehen 87 Bilder · max 83.29 ms · 13.79 % > 33 ms · Fahrt 48 Bilder · max 166.6 ms · 87.50 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 13.79 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 166.6), 87.50 % > 33 ms",
      "r6": "konsum"
     }
    ]
@@ -20338,7 +20338,7 @@
   },
   "karte2.mensch.macht.megastadt": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.macht.megastadt#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +14) — zuletzt an c3631992: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.mensch.macht.megastadt#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8) — zuletzt an a14fef7d: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\ · karte2.mensch.macht.megastadt#2 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#2 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#3 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#3 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#4 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#4 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#5 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#5 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#6 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#6 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#7 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.macht.megastadt#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +14) — zuletzt an c3631992: Werkzeug-Bruch: die Probe ließ die Zeichenkette verändert (zeichner.renderer._handleObjectFunction getauscht: function (object, material, scene, camera, lightsNode, group) — kein Urteil, UNGEMESSEN (d · karte2.mensch.macht.megastadt#1 gtx: ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal an a14fef7d · karte2.mensch.macht.megastadt#2 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#2 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#3 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#3 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#4 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#4 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#5 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#5 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#6 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#6 gtx: ungemessen (R10) · karte2.mensch.macht.megastadt#7 radeon: ungemessen (R10) · karte2.mensch.macht.megastadt#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.macht.megastadt#1",
@@ -20355,10 +20355,9 @@
      "id": "karte2.mensch.macht.megastadt#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +8) — zuletzt an a14fef7d: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+     "sha": "a14fef7d8bc5efe936b748073dc0fc5c64afd404",
+     "grund": "ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -37665,7 +37664,7 @@
   "ohne": 3327
  },
  "kopfVoll": "a14fef7d8bc5efe936b748073dc0fc5c64afd404",
- "zeit": "2026-11-30T01:35:44.776Z",
+ "zeit": "2026-11-30T01:42:00.042Z",
  "vorher": "a14fef7d",
  "bilanz": {
   "gewinn": [],
