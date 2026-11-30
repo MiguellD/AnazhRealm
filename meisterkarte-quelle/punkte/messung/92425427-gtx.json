@@ -1,7 +1,7 @@
 {
  "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
  "geraet": "gtx",
- "zeit": "2026-11-30T13:09:44.774Z",
+ "zeit": "2026-11-30T13:14:36.750Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1217,6 +1217,203 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.wasser.netz#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55.3 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "exit": 1,
+   "minuten": 1.94,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55.3 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 8076",
+   "s": 116.2,
+   "fremd": {
+    "s": 119.4,
+    "takte": 55,
+    "fremdS": 31.38,
+    "kerne": 0.263,
+    "fensterKerne": 0.516,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.5
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.5
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.52
+     ]
+    ],
+    "dienerS": 23.41,
+    "diener": [
+     [
+      "System",
+      9.64
+     ],
+     [
+      "dwm.exe",
+      7.66
+     ]
+    ],
+    "geraetS": 32.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.09
+     ],
+     [
+      "svchost.exe",
+      9.64
+     ],
+     [
+      "SearchIndexer.exe",
+      0.59
+     ]
+    ],
+    "eigenS": 230.56,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T13:14:36.750Z",
+   "abdruck": "d3b36d33750f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.rhythmen#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55.3 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "exit": 1,
+   "minuten": 1.94,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55.3 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 8076",
+   "s": 116.2,
+   "fremd": {
+    "s": 119.4,
+    "takte": 55,
+    "fremdS": 31.38,
+    "kerne": 0.263,
+    "fensterKerne": 0.516,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.5
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.5
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.52
+     ]
+    ],
+    "dienerS": 23.41,
+    "diener": [
+     [
+      "System",
+      9.64
+     ],
+     [
+      "dwm.exe",
+      7.66
+     ]
+    ],
+    "geraetS": 32.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.09
+     ],
+     [
+      "svchost.exe",
+      9.64
+     ],
+     [
+      "SearchIndexer.exe",
+      0.59
+     ]
+    ],
+    "eigenS": 230.56,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T13:14:36.750Z",
+   "abdruck": "7d26907ffcec",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.bild#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter leben.wasser.bild ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55.3 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "exit": 1,
+   "minuten": 1.94,
+   "grund": "ROT: S1 die Leiter leben.wasser.bild ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 116 s gerissen: Stille seit 51.8 s nach 116 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-wasser-lr-s2.png steht seit 55.3 s (Pose px -267.2 · py 25.8 · pz -1127.4 · lx -269.2 · ly 25.8 · lz -1127.4)",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 8076",
+   "s": 116.2,
+   "fremd": {
+    "s": 119.4,
+    "takte": 55,
+    "fremdS": 31.38,
+    "kerne": 0.263,
+    "fensterKerne": 0.516,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.5
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.5
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.52
+     ]
+    ],
+    "dienerS": 23.41,
+    "diener": [
+     [
+      "System",
+      9.64
+     ],
+     [
+      "dwm.exe",
+      7.66
+     ]
+    ],
+    "geraetS": 32.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.09
+     ],
+     [
+      "svchost.exe",
+      9.64
+     ],
+     [
+      "SearchIndexer.exe",
+      0.59
+     ]
+    ],
+    "eigenS": 230.56,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T13:14:36.750Z",
+   "abdruck": "0b2b02ce2b9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1779,53 +1976,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.leben.wasser.netz#5": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T12:48:00.909Z",
-   "abdruck": "d3b36d33750f",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17280@mx3963h2"
-  },
-  "karte2.leben.wasser.rhythmen#4": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T12:48:00.909Z",
-   "abdruck": "7d26907ffcec",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.leben.wasser.netz#5",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17280@mx3963h2"
-  },
-  "karte2.leben.wasser.bild#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T12:48:00.909Z",
-   "abdruck": "0b2b02ce2b9d",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.leben.wasser.netz#5",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "17280@mx3963h2"
   }
  },
  "sitzung": {
