@@ -1,146 +1,148 @@
 {
  "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
  "geraet": "gtx",
- "zeit": "2026-11-30T10:39:54.006Z",
+ "zeit": "2026-11-30T11:02:21.270Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
    "gruen": true,
-   "zahl": "Gehen 88 Bilder · max 83.26 ms · 17.05 % > 33 ms · Fahrt 52 Bilder · max 133.29 ms · 73.08 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 17.05 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 133.29), 73.08 % > 33 ms",
+   "zahl": "Gehen 180 Bilder · max 91.63 ms · 14.44 % > 33 ms · Fahrt 107 Bilder · max 124.99 ms · 66.36 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 14.44 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.99), 66.36 % > 33 ms",
    "exit": 0,
-   "minuten": 0.9,
+   "minuten": 0.53,
    "mass": [
     {
      "wort": "Gehen Frame max ms",
-     "wert": 83.26,
+     "wert": 91.63,
      "soll": 100
     }
    ],
    "gpu": "nvidia/pascal",
-   "konsum": "k686ebe2a2506",
+   "konsum": "k1f62decf20a7",
    "konsumN": 29,
    "konsumSeite": false,
    "konsumGanz": {
     "gelesen": 2
    },
-   "konsumBoot": "kab95e3ff6541",
-   "s": 53.2,
+   "konsumBoot": "kcd992d5d8299",
+   "s": 31.9,
    "fremd": {
-    "s": 65.1,
-    "takte": 28,
-    "fremdS": 18.56,
-    "kerne": 0.285,
-    "fensterKerne": 0.402,
+    "s": 35.1,
+    "takte": 16,
+    "fremdS": 8.72,
+    "kerne": 0.249,
+    "fensterKerne": 0.338,
     "namen": [
      [
-      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
-      3.63
-     ],
-     [
-      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
-      2.5
+      "Explorer.EXE",
+      2.44
      ],
      [
       "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
-      2.27
-     ]
-    ],
-    "dienerS": 20,
-    "diener": [
-     [
-      "dwm.exe",
-      10.2
+      0.95
      ],
      [
-      "System",
-      5.88
+      "git fetch -q origin runde/koord",
+      0.48
      ]
     ],
-    "geraetS": 29.44,
+    "dienerS": 6.03,
+    "diener": [
+     [
+      "System",
+      2.55
+     ],
+     [
+      "WmiPrvSE.exe",
+      1.66
+     ]
+    ],
+    "geraetS": 14.3,
     "geraet": [
      [
       "MsMpEng.exe",
-      20.98
+      10.13
      ],
      [
       "svchost.exe",
-      5.89
+      3.64
      ],
      [
-      "SearchIndexer.exe",
-      1.98
+      "SearchProtocolHost.exe",
+      0.27
      ]
     ],
-    "eigenS": 291.66,
+    "eigenS": 86,
     "rechnerKerne": 12,
     "spannen": {
-     "vor": 0.408,
-     "nach": 0.182,
-     "station": 0.706
+     "vor": 0.209,
+     "nach": 0.28,
+     "station": 0.653
     }
    },
    "referenz": {
     "vor": {
-     "ein": 91.6,
-     "alle": 228.5,
-     "cpuEin": 94,
+     "ein": 91.5,
+     "alle": 213.8,
+     "cpuEin": 93,
      "tor": {
       "ruhig": true,
-      "kerne": 1.7,
-      "s": 4,
+      "kerne": 0.63,
+      "s": 0,
       "soll": 3,
       "reihe": [
-       2.94,
-       6.48,
-       6.38,
-       3.69,
-       0.88,
-       0.5
+       4.53,
+       6.61,
+       2.49,
+       0.13,
+       0.2,
+       1.57
       ]
      },
      "spanne": [
-      1796034698543,
-      1796034698995
+      1796036303694,
+      1796036304109
      ]
     },
     "nach": {
-     "ein": 95.2,
-     "alle": 239.3,
-     "cpuEin": 94,
+     "ein": 108.3,
+     "alle": 267.4,
+     "cpuEin": 109,
      "tor": {
       "ruhig": true,
-      "kerne": 2.57,
-      "s": 4,
+      "kerne": 2.83,
+      "s": 0,
       "soll": 3,
       "reihe": [
-       3.32,
-       3.2,
-       4.63,
-       5.4,
-       1.51,
-       0.07
+       1.95,
+       2.89,
+       2.2,
+       3.13,
+       1.97,
+       3.41
       ]
      },
      "spanne": [
-      1796034757092,
-      1796034757542
+      1796036336171,
+      1796036336689
      ]
     },
     "ruhe": {
      "ein": 88.5,
-     "alle": 216.1,
-     "n": 1190,
-     "von": "2026-11-18"
+     "alle": 215.4,
+     "n": 1192,
+     "von": "2026-11-30"
     },
-    "f": 1.107,
-    "fEin": 1.076,
-    "fAlle": 1.107,
+    "f": 1.241,
+    "fEin": 1.224,
+    "fAlle": 1.241,
     "verdraengt": 1,
-    "schwankt": false,
+    "schwankt": true,
     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
     "umfeld": "sitzung"
    },
-   "zeit": "2026-11-30T10:31:34.519Z",
+   "grund": "GRÜN trotz Last: Referenz f 1,241 (Faden 1,224 · alle Kerne 1,241; vor 91,5/213,8 ms, nach 108,3/267,4 ms, Ruhe 88,5/215,4 ms seit 2026-11-30) · fremd: Explorer.EXE 2,4 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,0 CPU-s · git fetch -q origin runde/koord 0,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 10,1 CPU-s · svchost.exe 3,6 CPU-s · SearchProtocolHost.exe 0,3 CPU-s",
+   "wiederholt": "GRÜN trotz Last: Referenz f 1,254 (Faden 1,254 · alle Kerne 1,178; vor 111/253,8 ms, nach 91,2/198,4 ms, Ruhe 88,5/215,4 ms seit 2026-11-29) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 3,1 CPU-s · Explorer.EXE 2,2 CPU-s · git.exe 1,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 21,8 CPU-s · svchost.exe 7,2 CPU-s · SearchIndexer.exe 2,7 CPU-s",
+   "zeit": "2026-11-30T10:57:16.863Z",
    "abdruck": "3b3c71fffc8f",
    "port": 7804,
    "bahn": "sitzung",
@@ -504,12 +506,238 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.macht.megastadt#1": {
+   "gruen": false,
+   "zahl": "S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.2,
+   "grund": "ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kea89633f477a",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 12.2,
+   "fremd": {
+    "s": 15.2,
+    "takte": 7,
+    "fremdS": 2.98,
+    "kerne": 0.196,
+    "fensterKerne": 0.221,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.77
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.77
+     ],
+     [
+      "sh.exe n0611/kandidat.sh gtx-6c9c5979-w115616 x listen/kandidat-gtx-6c9c5979-w115616.txt",
+      0.17
+     ]
+    ],
+    "dienerS": 1.78,
+    "diener": [
+     [
+      "System",
+      0.63
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.61
+     ]
+    ],
+    "geraetS": 4.63,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.95
+     ],
+     [
+      "svchost.exe",
+      1.42
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.14
+     ]
+    ],
+    "eigenS": 30.91,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T11:02:21.270Z",
+   "abdruck": "ff636cfdbfc5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
   "k686ebe2a2506": "bVXbbqMwEP2XPG6XTggQjKU+mKZSK7Vq+gljGAMJgcgmoZvV/vsKEicFMm+IM5wzZy78ne0x2WJGjxtTVzM++zX7PTN4JMeQPpJ+3JgZn0WJuyCPiy/RBQghnjtYoot9Y6AsJKCsMN+Rc9ANFeVj0qepKPWjJYf2RYg1AMAGXtunp3FqKSmtnQYV2cQ5eQEjPgYeTIaSHDyonuwCRop8XHLog63ExwoukfXPbyuIYQOjj0ms0qFa141wGXLRvj0L8TVWmRZIjVMWlbG8bhpGas4tGbQfkxyNrXNCykvSlyRirutLKzbu7MzWMBanyoMxAzLmpcGCcYBojM3IFEneOHtdS6oucBktQhd5PHU72x8c9VMRSolMjr3OkaqM9EDD3EvU0u20q16++bNW30yIWIxJtrgjjU6FuS07wHCZ3rwCuDcJZV9IT2kL8T22YO4gsWsqHDvDUzGItW36OVRrXyRXSCYmpCbJC70b2qd8Wsw9/j6VaHJMSTvb2jRXtEehP5e8J3hbwVkLi8eZt+JsTxGR/RggYCBe2YSxVk2Lmpxsf7Bu+hSEARfibQJucLe7yvIYelxM4uVOVpUOpC0iFQQ+B3g4L9PUiPPqOCcqSrrOdhJ60XiSjhp3DspMF0pdgJEMEhXdG+aWysaRdd1Yi9jcZ/1uVz8H4NhdlHhY1atbm882mxR7j6HWjRUtUXq+z1W2YgBMjdGFbpwWk9zCQ08SeRy+J306kS4po4GNynVxkXJozwsDJybEOrycC/UwGOrT9IsFdQZX5mCswwn6MuB3WtKS3kqstrYqzwuVy9+FEPGHWN/siDPx8px1qwFHBkOrVup84L/sXn0KsWqhPc/LnhLY61oV3eWEHA8mx7K5/Tb+/Qc=",
   "kab95e3ff6541": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uutm4tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
   "kdf41d534fa26": "bVXRjqJAEPwXH2+PbRGQYZJ9GJdN1uRM3E/ogR5AEcwMyMbL/fsFBFfAfgAj1VRNdc3wd3HG6IgJvR5MWSz44tfi98LghSxD+kL69WAWfBFE9ooc3j6KdHauDOSZBJQFpieyal1Rlr9GHVQFsRusOTQfQuwBAA7w2by9TVtzSXFpVahoaFyS4zGacdQmQUkW1qoj68FIgYtrDl2xUOxC6CsBYEJsQ9jAASYvk1jEY7W2HeDa56LZCiG+pirjDKmy8qwwA68d+4Fa8oEMmt2sR2NjXZHSnHTfRMy2XTmI3QghRLKHqTiV18aMyJgTeyvGAYIpNiGTRWllnXUpqejhMlj5NvLN3O3kXFvqURFKiUxOvU6RioT0SMPSidTa5vDNpi894ok0WgWmwzI99NfxjzcAzyafd8I7ikG467AVs0eN7VBvBsdiVPthyLdSzfAgukOS+6/whmtm2k2UZvo0tk+5tFo6/M9cskkxJm0dS1Pd0Q757lLyjmYbwk0b20w7fxY7zBQR2UOAgIH4nOsrVdWgJis514O7Lnm+x4XYzsAVnk53WQ7D2UY1VRv8RxmrQHmeywFeeptni75tE+tKWU73HEe+E/D30J2CLxpPFspEZ0r14EB6kQqehbehvLJkWVaDJWzpsjUHB4rHAFzaE2Qznv7nd2k+Hgbc18czhlJXg3CJ0nFdrpKQATA1RWe6shqM0gHuO5LI4W0GJ9Ar6ZwSGlmpbBtXMYemT2DYJsHvjwf1Mgr1dTbpa0atyYWpzeByhK70+JOxNKSPEovjsCrH8ZXdRXCzE/uxJe9JuzXgwmD8f6jEV3v/gt7G3e1yIzpTBGddqqw9KSHF2qSYVz+fhn//AQ==",
-  "k6da4ec892f25": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+pJRfU5ZxhlQ5eVbYoa4bB6FeiqEYNJ+zHIONc0FKczLXJOKu66mB7KaVM9nBlJzOa2tHxTiL/RUXAOEUm5DNorRyTqZUVFzhKlwFLorNXO3kVDv6nhEqhVxNtU6RioTMiMOSRXrtCvjDp4ce8EgGnQLToU0fg3X8rQ3AI+fzjnhXYiDuMb7i7iixNRHOrcCxHMVuMLkP3QwfohskkbOiNkozcxzLpT1aLZn4NadoU4zJOIfSVjc0o8Bbqn4bPrbQc+GbaeZ3c4OHiMjvBgY4yPeZlrbUVYOGnORUD2p65Ae+kPJjBq7weLzRYhzZ1EhbtYN+T2MVat/3BMBTvyjzpvu1cC6U5XSb2yhg4fTws8GjgyoxmdZXYKj8SIePBrWhvHJUWVaDHHzp8bUABsW92ef2ttiMnX53S/u7SeQk3h5VKE01kFaomOcJnWw5ANdTdGYqp8EoHeABU0RMtPM2gV7I5JTQSEbturiKBTS6533hUu6C61Wgn0YDfJm5fMmoFbiwtR0UjtBTvnhgSUPmoLA4DF0xFmi3G7/Np9yNFXlN2jWAM4exVFstv9rnF8hext9Sbhto3rpCJ4rgZEqdtbcipFjbFPPq+5fw7z8="
+  "k6da4ec892f25": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+pJRfU5ZxhlQ5eVbYoa4bB6FeiqEYNJ+zHIONc0FKczLXJOKu66mB7KaVM9nBlJzOa2tHxTiL/RUXAOEUm5DNorRyTqZUVFzhKlwFLorNXO3kVDv6nhEqhVxNtU6RioTMiMOSRXrtCvjDp4ce8EgGnQLToU0fg3X8rQ3AI+fzjnhXYiDuMb7i7iixNRHOrcCxHMVuMLkP3QwfohskkbOiNkozcxzLpT1aLZn4NadoU4zJOIfSVjc0o8Bbqn4bPrbQc+GbaeZ3c4OHiMjvBgY4yPeZlrbUVYOGnORUD2p65Ae+kPJjBq7weLzRYhzZ1EhbtYN+T2MVat/3BMBTvyjzpvu1cC6U5XSb2yhg4fTws8GjgyoxmdZXYKj8SIePBrWhvHJUWVaDHHzp8bUABsW92ef2ttiMnX53S/u7SeQk3h5VKE01kFaomOcJnWw5ANdTdGYqp8EoHeABU0RMtPM2gV7I5JTQSEbturiKBTS6533hUu6C61Wgn0YDfJm5fMmoFbiwtR0UjtBTvnhgSUPmoLA4DF0xFmi3G7/Np9yNFXlN2jWAM4exVFstv9rnF8hext9Sbhto3rpCJ4rgZEqdtbcipFjbFPPq+5fw7z8=",
+  "k1f62decf20a7": "bVVNb6NADP0vOW6XOnyFYaQehqZSI7Vqet2bBzxAQiCaIaHKav/7ihCSAPEFAc+852d7+DvbY7zFlJ43pipnfPZr9ntm8EiWIX0k/bwxMz4LY9shl4suQAjx2sJine9rA0UuAWWJ2Y6sg64pL57jc5oKEy9ccGjehFgDAGzgvXl5GacWkpLKqlFRnzgn12fEx8CDSVGShQd1JruAkUIPFxzOwZbicwmXSM/3qyVEsIHRxySWyVCtbYe4CLhoVq9CfI9VJjlSbRV5aXpeOwlCNec9GTSfkxyNjXVCygrSlyRitu3JXmzU2pmuYSxOFQdjBmTMTXyHcYBwjE3J5HFWW3tdSSovcBk6gY08mrqd7g+WuleEUiKTY68zpDIlPdAwd2O1sFvt6izfOGv1w4SIxJhkizvSaJWY9WX7GCySm1cAjyahOBdypuwL8VzmMHuQ2DYVjq3hiRjEum96F6rpX8RXSCompCbOcr0b2qc8cuYu/0in6AwT0ta2MvUV7VLgzWW3HasldFpYNM68Fdf3FBHZ3QABA/HOJoyVqhvUZKX7Q++mR37gcyFWE3CNu91VlsvwurR38fYgq0wG0pxQ+b7HAZ66ZZr2qlsd60R5QdfZjgM3HE/SUePOQpnqXKkLMJR+rMJHw9xQUVuyqureIjb32Hm3y/sBOLYnSjSs6t2uzFeTTop9xFDpuhctUbqex1W6ZABMjdG5rq0G46yHB64kcjn8mLEhJ9IFpTSwUdk2OgmHplsYODEh1sHluFBPg6E+TTp/yqk1uDQH0zscoyd9/qAlDemtxHLbV+W6gbL5hxAi+hTrmx1RKt5e03Y14MhgaNVSie/2+v3n8uBLiGUDTTcve4phryuVtycnZHgwGRb17bfx7z8=",
+  "kcd992d5d8299": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0u+rBxa/Or370P97/6+dWEWrfWuETp+T5XfcwAmBqrC906PSa5lYeeJJpAPJIuKaMBRuW6uEg59Pekidi3D0+D8B4nWz4WdAJcmc5Ywgn6Mrik45ri9TC5PemdxGpnb+Z5oXK5EHEmPsTmAcovIbaN6sX/16tYnwY1lECja1WcvoyQY2dyLNv7L+LvPw==",
+  "kea89633f477a": "bVXRjpswEPyXPLblNgQIxtI9OMepF6mRcp+whjWQEEA2hFOq/ntFCLkA2QeQYJYdz4zN30WF0RETejmYsljwxY/Fr4XBM1mG9Jn0y8Es+CKI7BU5XPQFQoi3DhbprKoN5JkElAWmJ7IaXVOWv0TXNhXEbrDm0L4LsQcAOMBH+/o6bc0lxaVVo6KhcUmOx4hPgY1JUJKFjboOu4GRAhfXHK7FQrEL4VYJABNiG8IGDjD5mMQiHrO17QDXPhft9k2IzynLOEOqrTwrzDDXjv1ALfkwDNrdrEdja12Q0pz0rYmYbbtyILvp5Ez2MCWn8saY0TDmxN6KcYBgik3IZFFaW5UuJRU3uAxWvo18M1c7qRpLPTJCKZHJqdYpUpGQHnFYOpFa2xy+2PSjRzyRRqvAdFimh/46/tYG4Jnz+ZX4dcRA3HXYitmjxs5UOHcCx2JU+8HkvlQ7vIjukETMhpoozfRpLJdyabV0+J85RZNiTNo6lqa+ox3y3aXsd8M2hJ4L20w7vxc3eIiI7CEwwEB8zLQ0papb1GQlVTOo6ZLne1yI7Qxc4+l0p+UwdKZGmroL+iONVaA8z+UAP/uNMl90vy2sC2U53XMb+U7A30IxBZ81niyUic6UuoED6UUqeBbWlvLakmVZD5KwpcvWHBwoHg0/dyfGZuz2x1dpfotETOr92YRS1wNxidJxXa6SkAEwNUVnurZajNIB7juSyOFd5ibQC+mcEhpJqWwbVzGH9pa4sEuCfzsO1M9RiC8zpy8ZdSIXpjGDyhG60uNPbGlJHyUWx2FVjuMr+xrBzU7sx5Icqm4rwJnB+HmoxGd3/4SbjLv+0g+qKIJKlyrrTkZIsTEp5vX3b+Hffw=="
+ },
+ "ungemessen": {
+  "profiband.K4#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,241 (Faden 1,224 · alle Kerne 1,241; vor 91,5/213,8 ms, nach 108,3/267,4 ms, Ruhe 88,5/215,4 ms seit 2026-11-30) · fremd: Explorer.EXE 2,4 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,0 CPU-s · git fetch -q origin runde/koord 0,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 10,1 CPU-s · svchost.exe 3,6 CPU-s · SearchProtocolHost.exe 0,3 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 125, entlastet ≥ 62,49 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 180 Bilder · max 91.63 ms · 14.44 % > 33 ms · Fahrt 107 Bilder · max 124.99 ms · 66.36 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 14.44 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.9)",
+   "exit": 0,
+   "minuten": 0.53,
+   "grund": "Last: Referenz f 1,241 (Faden 1,224 · alle Kerne 1,241; vor 91,5/213,8 ms, nach 108,3/267,4 ms, Ruhe 88,5/215,4 ms seit 2026-11-30) · fremd: Explorer.EXE 2,4 CPU-s · LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,0 CPU-s · git fetch -q origin runde/koord 0,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 10,1 CPU-s · svchost.exe 3,6 CPU-s · SearchProtocolHost.exe 0,3 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 125, entlastet ≥ 62,49 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 180 Bilder · max 91.63 ms · 14.44 % > 33 ms · Fahrt 107 Bilder · max 124.99 ms · 66.36 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 14.44 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 124.9)",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 91.63,
+     "soll": 100
+    },
+    {
+     "wort": "Fahrt Frame max ms",
+     "wert": 124.99,
+     "soll": 100
+    }
+   ],
+   "gpu": "nvidia/pascal",
+   "konsum": "k1f62decf20a7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 31.9,
+   "fremd": {
+    "s": 35.1,
+    "takte": 16,
+    "fremdS": 8.72,
+    "kerne": 0.249,
+    "fensterKerne": 0.338,
+    "namen": [
+     [
+      "Explorer.EXE",
+      2.44
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.95
+     ],
+     [
+      "git fetch -q origin runde/koord",
+      0.48
+     ]
+    ],
+    "dienerS": 6.03,
+    "diener": [
+     [
+      "System",
+      2.55
+     ],
+     [
+      "WmiPrvSE.exe",
+      1.66
+     ]
+    ],
+    "geraetS": 14.3,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      10.13
+     ],
+     [
+      "svchost.exe",
+      3.64
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.27
+     ]
+    ],
+    "eigenS": 86,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.209,
+     "nach": 0.28,
+     "station": 0.653
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 91.5,
+     "alle": 213.8,
+     "cpuEin": 93,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.63,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       4.53,
+       6.61,
+       2.49,
+       0.13,
+       0.2,
+       1.57
+      ]
+     },
+     "spanne": [
+      1796036303694,
+      1796036304109
+     ]
+    },
+    "nach": {
+     "ein": 108.3,
+     "alle": 267.4,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.83,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       1.95,
+       2.89,
+       2.2,
+       3.13,
+       1.97,
+       3.41
+      ]
+     },
+     "spanne": [
+      1796036336171,
+      1796036336689
+     ]
+    },
+    "ruhe": {
+     "ein": 88.5,
+     "alle": 215.4,
+     "n": 1192,
+     "von": "2026-11-30"
+    },
+    "f": 1.241,
+    "fEin": 1.224,
+    "fAlle": 1.241,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "wiederholt": "Last: Referenz f 1,254 (Faden 1,254 · alle Kerne 1,178; vor 111/253,8 ms, nach 91,2/198,4 ms, Ruhe 88,5/215,4 ms seit 2026-11-29) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 3,1 CPU-s · Explorer.EXE 2,2 CPU-s · git.exe 1,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 21,8 CPU-s · svchost.exe 7,2 CPU-s · SearchIndexer.exe 2,7 CPU-s — unscharf unter Last: Fahrt Fr",
+   "zeit": "2026-11-30T10:57:16.863Z",
+   "abdruck": "6fe61218623e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "profiband.K4#1",
+   "modus": "session"
+  }
  }
 }
