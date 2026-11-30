@@ -27036,7 +27036,7 @@
   },
   "karte2.planet.geologie.einschlag": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.einschlag#1 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#1 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#2 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#2 gtx: ungemessen (R10) · karte2.planet.geologie.einschlag#3 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#4 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#5 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#6 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#7 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.einschlag#1 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#1 gtx: ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) an c14ec95b · karte2.planet.geologie.einschlag#2 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#2 gtx: ungemessen (R10) · karte2.planet.geologie.einschlag#3 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#4 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#5 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#6 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#6 gtx: Station seit der Messung geändert · karte2.planet.geologie.einschlag#7 radeon: ungemessen (R10) · karte2.planet.geologie.einschlag#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.geologie.einschlag#1",
@@ -27052,10 +27052,10 @@
      "id": "karte2.planet.geologie.einschlag#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "r6": "naehe",
      "beide": true
     },
     {
@@ -27304,7 +27304,7 @@
   },
   "karte2.planet.geologie.inneres": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.inneres#1 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#1 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#2 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#2 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#3 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#4 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#5 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#6 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.geologie.inneres#1 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#1 gtx: ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) an c14ec95b · karte2.planet.geologie.inneres#2 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#2 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#3 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#3 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#4 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#4 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#5 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#5 gtx: Station seit der Messung geändert · karte2.planet.geologie.inneres#6 radeon: ungemessen (R10) · karte2.planet.geologie.inneres#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.geologie.inneres#1",
@@ -27320,10 +27320,10 @@
      "id": "karte2.planet.geologie.inneres#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert",
-     "ungemessen": true,
+     "zahl": "S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+     "r6": "naehe",
      "beide": true
     },
     {
@@ -37039,7 +37039,7 @@
   },
   "karte2.same.preis.speicher": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.speicher#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.preis.speicher#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) — zuletzt an e80f9c5d: Frist der Probe 87 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.preis.speicher) · Täter: @@PUNKTE@@ FRIST 87 s der Probe gerissen — Abbau · karte2.same.preis.speicher#2 radeon: ungemessen (R10) · karte2.same.preis.speicher#2 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#3 radeon: ungemessen (R10) · karte2.same.preis.speicher#3 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#4 radeon: ungemessen (R10) · karte2.same.preis.speicher#4 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#5 radeon: ungemessen (R10) · karte2.same.preis.speicher#5 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#6 radeon: ungemessen (R10) · karte2.same.preis.speicher#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.speicher#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.preis.speicher#1 gtx: ROT: S1 · ROT ❌ heap_mb 425,8 (Soll ≤ 400) · ❌ vram_mb 182 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 425.8 MB an dorf · VRAM 182 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter ging 0.13 min · heap_mb 425,8 statt ≤ 400 · vram_mb 182 statt ≤ 118 · gemessen unter dem Umfang (verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134) an c14ec95b · karte2.same.preis.speicher#2 radeon: ungemessen (R10) · karte2.same.preis.speicher#2 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#3 radeon: ungemessen (R10) · karte2.same.preis.speicher#3 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#4 radeon: ungemessen (R10) · karte2.same.preis.speicher#4 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#5 radeon: ungemessen (R10) · karte2.same.preis.speicher#5 gtx: Station seit der Messung geändert · karte2.same.preis.speicher#6 radeon: ungemessen (R10) · karte2.same.preis.speicher#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.speicher#1",
@@ -37055,10 +37055,9 @@
      "id": "karte2.same.preis.speicher#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) — zuletzt an e80f9c5d: Frist der Probe 87 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.preis.speicher) · Täter: @@PUNKTE@@ FRIST 87 s der Probe gerissen — Abbau",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ❌ heap_mb 425,8 (Soll ≤ 400) · ❌ vram_mb 182 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 425.8 MB an dorf · VRAM 182 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter ging 0.13 min · heap_mb 425,8 statt ≤ 400 · vram_mb 182 statt ≤ 118 · gemessen unter dem Umfang (verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT ❌ heap_mb 425,8 (Soll ≤ 400) · ❌ vram_mb 182 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 425.8 MB an dorf · VRAM 182 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter ging 0.13 min · heap_mb 425,8 statt ≤ 400 · vram_mb 182 statt ≤ 118 · gemessen unter dem Umfang (verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134)",
      "r6": "konsum",
      "beide": true
     },
@@ -37608,6 +37607,8 @@
    "karte2.leben.wasser.bild#1 gtx",
    "karte2.leben.wasser.netz#5 gtx",
    "karte2.leben.wasser.rhythmen#4 gtx",
+   "karte2.planet.geologie.einschlag#1 gtx",
+   "karte2.planet.geologie.inneres#1 gtx",
    "karte2.same.kopplung.ereignis#2 radeon",
    "karte2.same.kopplung.ereignis#2 gtx",
    "karte2.same.kopplung.gewalt#1 radeon",
@@ -37618,10 +37619,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3271
+  "ohne": 3269
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T20:32:25.273Z",
+ "zeit": "2026-11-30T20:39:43.881Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
