@@ -119,6 +119,17 @@ L.perspektive("pflanzen", (() => {
     };
 
     const ART_Z = { antworten: 900, zellen: 1000, arten: 9, individuen: 640, saaten: 100 };
+    // der Zeuge der Arten aus der Saat (S2): das Band ist gebaut (jede Saat eine Art), es streut über die Wuchsformen, die Paare sind gezählt
+    const ART2_Z = { saaten: 100, jeForm: { baum: 15, strauch: 12, gras: 11, kletterer: 14, sukkulente: 13, farn: 18, moos: 17 }, paare: 4950, unterscheidbar: 4851, faeden: 4 };
+    const zeugeSaat = (roh) => {
+        const z = roh.zeuge || {};
+        if (z.fehler) return "die Messung warf: " + z.fehler;
+        if (!(z.saaten >= 100)) return "der Leser baute " + (z.saaten || 0) + " Saaten (Soll ≥ 100)";
+        const formen = Object.values(z.jeForm || {}).filter((n) => n > 0).length;
+        if (formen < 2) return "das Band trägt " + formen + " Wuchsform — keine Streuung, kein Merkmalsraum";
+        if (!(z.paare > 0)) return "kein Silhouetten-Paar verglichen";
+        return null;
+    };
     const PLANET_Z = { antworten: 1000, landPunkte: 310, streuungWald: 0.41, version: "planet-h2-4" };
 
     return {
@@ -138,6 +149,36 @@ L.perspektive("pflanzen", (() => {
                 ungefahren: "die Bilder der Blindtests (Gattung, Wuchsform, Herbar, Foto ↔ Spiel), die Arten im Bild per Blindbenennung (R11)",
                 mess: async function (H, U, M) {
                     const seite = (fn, A) => H.seite("return await (" + String(fn) + ")(r, T, " + JSON.stringify(A || {}) + ");");
+                    // DIE ARTEN AUS DER SAAT (Sprosse 2, landmarken-9 Kopf 14): der EINE Leser scripts/lib/arten-linse.cjs (derselbe wie
+                    // gate:asset-contract A) baut das Band — 100 Saaten × SAMEN über die echte Brücke (foundry-core „saat:<n>“) — in FADEN
+                    // Teilen (worker_threads, `artenRoh`), ausgewertet mit `artenAuswerten`. Er fährt NEBEN der Seite (gemessen in der Wolke:
+                    // ein Faden 23,7 s, vier 10,8 s, dasselbe Urteil 98,0 % · 95 %); die Sprossen der Seite stehen in M.teil, ehe er
+                    // gewartet wird — reißt der Deckel, fehlt nur S2
+                    const FAEDEN = 4;
+                    const artenT0 = Date.now();
+                    const artenP = !U[2]
+                        ? null
+                        : (async () => {
+                              const path = require("path");
+                              const { Worker } = require("worker_threads");
+                              const lp = path.resolve("scripts/lib/arten-linse.cjs");
+                              const AL = require(lp);
+                              if (typeof AL.artenRoh !== "function") throw new Error("scripts/lib/arten-linse.cjs trägt kein artenRoh (der Leser kommt mit landmarken-9 Kopf 14)");
+                              const N = AL.BAND.saaten;
+                              const teile = await Promise.all(
+                                  Array.from({ length: FAEDEN }, (_, i) => {
+                                      const von = Math.floor((i * N) / FAEDEN);
+                                      const n = Math.floor(((i + 1) * N) / FAEDEN) - von;
+                                      return new Promise((ja, nein) => {
+                                          const f = new Worker('const { parentPort: p, workerData: d } = require("worker_threads"); p.postMessage(require(d.lp).artenRoh({ von: d.von, saaten: d.n }));', { eval: true, workerData: { lp, von, n } });
+                                          f.once("message", ja);
+                                          f.once("error", nein);
+                                      });
+                                  }),
+                              );
+                              const m = AL.artenAuswerten([].concat(...teile));
+                              return { m, rot: AL.artenUrteil(m), band: AL.BAND, ms: Date.now() - artenT0 };
+                          })().catch((e) => ({ fehler: String((e && e.message) || e).slice(0, 200), ms: Date.now() - artenT0 }));
                     let w = null;
                     let fehler = null;
                     try {
@@ -249,8 +290,19 @@ L.perspektive("pflanzen", (() => {
                         return a;
                     };
                     const aus = M.teil || {};
+                    // S2 liest den Leser der Arten (oben), nie den Bestand der Seite
+                    const artenSprosse = async () => {
+                        const a = await artenP;
+                        if (a.fehler) return { werte: {}, zeuge: { fehler: "der Leser der Arten warf: " + a.fehler, zeitMs: { arten: a.ms } } };
+                        const m = a.m;
+                        const x = { werte: { saaten: m.saaten, silhouettenProzent: m.silhouettenProzent, blindProzent: m.blindProzent, wuchsformen: m.formen, leer: m.leer.length }, zeuge: { saaten: m.saaten, jeForm: m.jeForm, paare: m.paare, unterscheidbar: m.unterscheidbar, verwechselt: m.verwechselt, faeden: FAEDEN, zeitMs: { arten: a.ms } } };
+                        if (a.rot.length) x.nicht = a.rot.join(" · ");
+                        if (U[2].auge) x.auge = M.bildVorab;
+                        return x;
+                    };
                     if (!w) {
-                        for (const nr of Object.keys(U)) aus[nr] = { werte: {}, zeuge: { fehler } };
+                        for (const nr of Object.keys(U)) if (nr !== "2") aus[nr] = { werte: {}, zeuge: { fehler } };
+                        if (U[2]) aus[2] = await artenSprosse();
                         return { sprossen: aus };
                     }
                     const welt = plus(plus({}, w.je), w.wg);
@@ -261,7 +313,6 @@ L.perspektive("pflanzen", (() => {
                     const zeuge = { antworten: w.antworten, zellen: w.zellen, arten: Object.keys(alle).length, individuen: w.n + dartsWelt, saaten: beantwortet, zeitMs: w.ms };
                     const artenBestand = Object.keys(w.je).length;
                     const artenWelt = Object.keys(welt).length;
-                    const artenSaaten = Object.keys(saatenZ).length;
                     const bildArten = Object.keys(w.bild).length;
                     const dup = w.n ? 100 * (1 - w.gestalten / w.n) : null;
                     const tafel = "die Arten stehen in EINER Tafel (" + w.tafel + " Zeilen: stamm/vegetation-baum.js SPECIES_TREE_PARAMS, phyto-core FOREST_SPECIES), je Art " + w.vps + " Gestalten";
@@ -273,7 +324,6 @@ L.perspektive("pflanzen", (() => {
                             if (w.geliehen.length) nicht.push(w.geliehen.length + " von " + w.baumArten + " Baum-Arten leihen eine fremde Gestalt (" + w.geliehen.join(", ") + ") — Täter stamm/studio-bruecke.js STREU_NAMEN, der Leser _foundryPresetFor");
                             return { werte: { gestaltenImBestand: w.gestalten, artenImBestand: artenBestand, gattungenGeliehen: w.geliehen.length, baumArtenImBestand: w.baumArten }, ...(nicht.length ? { nicht: nicht.join(" · ") } : {}) };
                         })(),
-                        2: { werte: { saaten: beantwortet, artenUeberSaaten: artenSaaten, wuchsformen: w.wuchs.length }, nicht: "über " + beantwortet + " Saaten trägt die Welt " + artenSaaten + " Arten (Soll 10²) in " + w.wuchs.length + " Wuchsformen (" + w.wuchs.join(", ") + ") — " + tafel },
                         3: { werte: { artenPlanet: artenWelt, artenImBild: bildArten }, nicht: "der Planet trägt " + artenWelt + " Arten (Soll 10³), das Bild zugleich " + bildArten + " (Soll ≥ 50) — " + tafel },
                         4: { werte: { artenPlanet: artenWelt, baumartenJeHektar: w.haMax }, nicht: artenWelt + " Arten (Soll 10⁴), ein Hektar trägt höchstens " + w.haMax + " Baumarten (Soll ~300)" },
                         5: { werte: { chao1: chao1(welt), angetroffen: zeuge.individuen }, nicht: "Chao1 " + chao1(welt).toFixed(1) + " über " + w.antworten + " Zellen der Zufallsgänge (±20 km) und den Bestand (Soll 10⁵); keine Gattung trägt Schwesterarten — " + tafel },
@@ -281,11 +331,13 @@ L.perspektive("pflanzen", (() => {
                         7: { werte: { chao1Alle: chao1(alle), saaten: beantwortet, duplikatProzent: dup }, nicht: "Chao1 " + chao1(alle).toFixed(1) + " über alles (Soll ≥ 10⁷); " + (dup == null ? "" : dup.toFixed(1) + " % der Pflanzen im Bestand sind Duplikate einer Gestalt; ") + "kein Leser sagt die Nische je Art aus Klima und Boden voraus — " + tafel },
                     };
                     for (const nr of Object.keys(U)) {
+                        if (nr === "2") continue;
                         const x = roh[nr] || { werte: {} };
                         x.zeuge = zeuge;
                         if (U[nr].auge) x.auge = M.bildVorab; // das EINE Auge der Leiter fuhr vor der Arbeit (M.vorAuge)
                         aus[nr] = x;
                     }
+                    if (U[2]) aus[2] = await artenSprosse();
                     return { sprossen: aus };
                 },
                 sprossen: {
@@ -301,11 +353,14 @@ L.perspektive("pflanzen", (() => {
                         u: { auge: { ort: "wiese" } },
                         soll: [K.soll(A_ID, 2, "100 Saaten", { key: "saaten", rel: "≥", einheit: "Saaten" }), K.soll(A_ID, 2, "Silhouetten-Paare unterscheidbar ≥ 95 %", { key: "silhouettenProzent", einheit: "%" })],
                         auge: { pose: "je Saat eine Pflanze freigestellt vor neutralem Grund (Werkbank /bild)", vorbild: "Wuchsform-Blindtest (Baum, Strauch, Gras, Kletterer, Sukkulente, Farn, Moos) und Silhouetten-Paare ≥ 95 % (R11)" },
-                        taeter: "phyto-core.js FOREST_SPECIES + stamm/vegetation-baum.js SPECIES_TREE_PARAMS (Tafel statt Merkmalsraum)",
-                        nicht: "Arten aus einer Tafel, kein Merkmalsraum",
-                        leser: "phyto-core.js:3299 FOREST_SPECIES / stamm/vegetation-baum.js:3205 SPECIES_TREE_PARAMS — kein Zug Saat → Art aus einem Merkmalsraum",
-                        gruen: { werte: { saaten: 100, silhouettenProzent: 97, artenUeberSaaten: 140 }, zeuge: ART_Z },
-                        attrappen: [{ name: "100 Saaten gezählt ohne Antwort des Fadens", roh: { werte: { saaten: 100, silhouettenProzent: 97 }, zeuge: { antworten: 0 } } }],
+                        taeter: "phyto-core.js artAusSaat (ART_RAUM: die Art aus der Saat) · foundry-core.js __artVon (der Bau je Wuchsform)",
+                        zeuge: zeugeSaat,
+                        gruen: { werte: { saaten: 100, silhouettenProzent: 98, blindProzent: 95, wuchsformen: 7, leer: 0 }, zeuge: ART2_Z },
+                        attrappen: [
+                            { name: "100 Saaten gezählt, keine gebaut", roh: { werte: { saaten: 100, silhouettenProzent: 98 }, zeuge: { saaten: 0 } } },
+                            { name: "eine Wuchsform für alle Saaten", roh: { werte: { saaten: 100, silhouettenProzent: 98 }, zeuge: Object.assign({}, ART2_Z, { jeForm: { baum: 100 } }) } },
+                            { name: "Silhouetten verglichen ohne ein einziges Paar", roh: { werte: { saaten: 100, silhouettenProzent: 98 }, zeuge: Object.assign({}, ART2_Z, { paare: 0 }) } },
+                        ],
                     },
                     3: {
                         u: { auge: { ort: "wiese" } },
