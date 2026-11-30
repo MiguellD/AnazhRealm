@@ -1,2 +1,136 @@
-TOR-ZEITEN am main 92425427 — 0 % (0 von 127 Toren gemessen): der Vorrang des Koordinators (mp-folge-3, Reproduktion) lief davor; das Skript st/mess-nacht.sh misst sie nach (je Tor ≤ 600 s, eine Zeile je Lauf).
-Die Liste: npm-Skripte gate:* mit Cloud-Zeit ≤ 480 s (spec/ci/ci-zeiten.json) oder ohne Zeit — 140 Tore, 127 tauglich, 13 zu lang, 23 ohne Cloud-Zeit.
+TOR-ZEITEN — GTX 1050 (i7-950, GPU-Rezept CI_KLASSE=gpu LINSE_GPU=karte), main 92425427, je Tor EINMAL, Deckel 600 s — 30.11. 20:xx → 1.12. 00:43
+Auswahl: npm-Skript gate:*, Cloud-Zeit in spec/ci/ci-zeiten.json ≤ 480 s oder ohne Zeit = 127 Tore. Gemessen 127 von 127 (100 %).
+Ergebnis: 108 GRÜN · 19 ROT; davon GRÜN UND ≤ 480 s am i7-950: 105
+fremd_rot = Exit 0, aber der Urteil-Leser nennt ROT.
+
+name	sek	urteil	fremd_rot	grund (gekürzt)
+gate:albedo-tafel	107	GRÜN	nein	 
+gate:altlasten	249	GRÜN	nein	 
+gate:analog-nah	52	GRÜN	nein	 
+gate:ankunft	244	GRÜN	nein	 
+gate:apparat	61	GRÜN	nein	 
+gate:asset-contract	526	GRÜN	nein	 
+gate:asset-inventory	36	GRÜN	nein	 
+gate:betriebsgesetz	15	ROT	nein	❌ ROT — 1 Verletzung(en): WACHSTUMS-WAND: der Grund des Zweigs ist nicht auflösbar (Command failed: git -C C:\mess\m924 merge-base HEAD origin/integ-probe)
+gate:blocker-netz	61	ROT	ja	[H Mutant Objekt-Liste] 16 Häuser · 5779 Teile · 1644 Blocker · 319 Byte je Teil (Deckel 128) — ROT: Objekt-Liste gehalten (`_hausHuelle.teile` an 16 von 
+gate:boot-rettung	169	GRÜN	nein	 
+gate:boot-stage	26	GRÜN	nein	 
+gate:brennglas-takt	36	GRÜN	nein	 
+gate:chunk-satz	46	GRÜN	nein	 
+gate:ci-deckung	50	ROT	nein	❌ ROT — 1 Verletzung(en): (T) ALT: der Kopf der Zeit-Quelle „3a478366e1fb3f2fbbfd143ddf05f69e95a584d7" ist in der Geschichte nicht aufzulösen — keine M
+gate:constitution	6	GRÜN	nein	 
+gate:daten-contract	5	GRÜN	nein	 
+gate:ego-schatten	58	GRÜN	nein	 
+gate:erstarren	72	GRÜN	nein	 
+gate:fachwerk-contract	270	GRÜN	nein	 
+gate:fern-ring	143	GRÜN	nein	 
+gate:fern-wasser	46	GRÜN	nein	 
+gate:fernwald	143	GRÜN	nein	 
+gate:fluss	346	GRÜN	nein	 
+gate:foundry-crossfade	87	GRÜN	nein	 
+gate:foundry-deadlock	41	GRÜN	nein	 
+gate:foundry-impostor	56	GRÜN	nein	 
+gate:freie-slots	81	GRÜN	nein	 
+gate:garage-labor	279	ROT	nein	❌ G11 die Prüfstrecke (die fliegende Runde) — {"t0":62.39999999999774,"kurven":[{"R":70,"bank":10,"aQ":1.11,"vScheitel":28.1},{"R":30,"bank":0,"aQ":0.89,"v
+gate:gegenstand-stoff	71	GRÜN	nein	 
+gate:gelaende-realismus	223	GRÜN	nein	 
+gate:gelaende-studio	93	GRÜN	nein	 
+gate:gpu-fehler	26	GRÜN	nein	 
+gate:gpu-zeit	20	GRÜN	nein	 
+gate:haus-fern	494	GRÜN	nein	 
+gate:hitch-telemetrie	108	GRÜN	nein	 
+gate:hoehlen-sicht	127	GRÜN	nein	 
+gate:kamera-laub	290	ROT	ja	SOLL-TAFEL: 14 von 14 Klassen ROT (nach Wirkung): 
+gate:kamera-leib	331	ROT	nein	❌ K2 die Linse nie in Fels, Boden oder Box — 0 von 50 Posen, Proben und Sprünge ≤ Vor-Stand — Täter: Leib fuss: 36 von 50 Posen gemessen (Vorbedingung
+gate:kamera-leib:echt	139	GRÜN	nein	 
+gate:kamera-treue	35	GRÜN	nein	 
+gate:kampf-gefuehl	158	GRÜN	nein	 
+gate:knick-euler	6	GRÜN	nein	 
+gate:koerper-kern	228	GRÜN	nein	 
+gate:kollision-bild	264	GRÜN	nein	 
+gate:kopplung	15	GRÜN	nein	 
+gate:kreatur-leben	91	GRÜN	nein	 
+gate:laub-kante	225	ROT	nein	lod.K1#1 Tafel-Pose ROT [["f:eiche:L1",0.2244,15863,0,0,0],["f:kiefer:L1",0.1509,171424,0,0,3],["fimp:birke:L2",0.2199,6925,0,0,0],["fimp:buche:L2",0.265,59178,
+gate:licht-weg:echt	159	ROT	nein	LAUB-LICHT ROT: WEG feld@0.05: Weg/Welt (welt-stoff → feld) Luma null (ΔL* 0, ΔC* 0) — außerhalb ±10 % / ΔC* 3 | WEG feld0@0.05: Weg/Welt (welt-stoff �
+gate:mensch-zuege	36	GRÜN	nein	 
+gate:nacht-licht:echt	550	ROT	nein	NACHT ROT: der Wurf am freien Boden an keinem Ort gemessen — stadt-voll:third: 0 gesehene Punkte um laterne_dorf (Soll ≥ 3); dorf:third: 0 gesehene Punkte u
+gate:naesse:echt	305	ROT	nein	NÄSSE ROT: wiese Nässe porös draußen 0.891 außerhalb [0.5, 0.8] | wiese:third Nässe porös draußen 0.887 außerhalb [0.5, 0.8] | dorf Nässe porös drau�
+gate:nah-fern	91	GRÜN	nein	 
+gate:nervensystem	57	GRÜN	nein	 
+gate:nervensystem-fachwerk	25	GRÜN	nein	 
+gate:nervensystem-labs	26	GRÜN	nein	 
+gate:nervensystem-porta	21	GRÜN	nein	 
+gate:nervensystem-schmiede	20	GRÜN	nein	 
+gate:nervensystem-vehicle	21	GRÜN	nein	 
+gate:ofen-contract	604	ROT	nein	DECKEL 600 s 
+gate:p2p-gestalt	26	GRÜN	nein	 
+gate:pack-contract	20	GRÜN	nein	 
+gate:pflanzen-nah	35	GRÜN	nein	 
+gate:phyto-core	203	GRÜN	nein	 
+gate:place-policy	15	GRÜN	nein	 
+gate:pop	264	ROT	nein	BLOCK-TREUE ROT: 
+gate:porta-contract	30	GRÜN	nein	 
+gate:portal-gestalt	20	GRÜN	nein	 
+gate:portal-konformanz	256	GRÜN	nein	 
+gate:portal-membran	5	ROT	nein	Exit 2 ohne ROTE Zeile: at async C:\mess\m924\scripts\diag-portal-membran.cjs:454:31 
+gate:post-kette	36	ROT	nein	❌ ROT — 3 Verletzung(en): • WASSER: zweimal das Abbild bei festen Uhren [153.6,157.2,154.5] / [150.1,153.9,150.9] — der Rausch-Boden trägt keinen Vergl
+gate:praegung-welt	297	GRÜN	nein	 
+gate:profiband	106	GRÜN	nein	 
+gate:pruefbuehne	281	GRÜN	nein	 
+gate:pruefbuehne-licht	77	GRÜN	nein	 
+gate:raum-tags	35	GRÜN	nein	 
+gate:reload-treue	26	GRÜN	nein	 
+gate:render-diaet	16	GRÜN	nein	 
+gate:render-tap	31	GRÜN	nein	 
+gate:s4-impostor-workshop	15	GRÜN	nein	 
+gate:scatter-lod	56	GRÜN	nein	 
+gate:schatten-bias	5	GRÜN	nein	 
+gate:schatten-terminator	79	GRÜN	nein	 
+gate:schatten-werfer	41	GRÜN	nein	 
+gate:schirm-monotonie	82	GRÜN	nein	 
+gate:schirm-stufen	315	ROT	nein	❌ ROT — STUFEN: 3 Dinge tragen im Bild eine andere Stufe als in der Welt, die in 1080 Zeilen lebte: formationenSatz 0→3 
+gate:schmiede-contract	10	GRÜN	nein	 
+gate:seam	36	GRÜN	nein	 
+gate:season-meadow	15	GRÜN	nein	 
+gate:sicht-arbeit	46	GRÜN	nein	 
+gate:sippen-wirt	117	GRÜN	nein	 
+gate:source-probes	5	GRÜN	nein	 
+gate:sprache	51	GRÜN	nein	 
+gate:stand-takt	461	GRÜN	nein	 
+gate:streu-fern	66	GRÜN	nein	 
+gate:streu-wahrheit	142	GRÜN	nein	 
+gate:studio-begehen	436	GRÜN	nein	 
+gate:studio-blick	5	GRÜN	nein	 
+gate:studio-huelle	143	GRÜN	nein	 
+gate:studio-uebergabe	91	GRÜN	nein	 
+gate:studio-vertrag	15	GRÜN	nein	 
+gate:tafel-ganz:echt	75	ROT	nein	ROT TAFEL atmo-mehrfach gilt als ganz, wurde nie gezeichnet (Ist) 
+gate:tag-achse:bahn	603	ROT	nein	DECKEL 600 s 
+gate:tag-achse:echt	224	GRÜN	nein	 
+gate:takt	209	GRÜN	nein	 
+gate:takt-atem	67	GRÜN	nein	 
+gate:tier-anatomie	320	GRÜN	nein	 
+gate:tier-gang	148	GRÜN	nein	 
+gate:tor-fern	96	GRÜN	nein	 
+gate:trias	31	GRÜN	nein	 
+gate:v1-pfad	322	GRÜN	nein	 
+gate:vehicle-contract	20	GRÜN	nein	 
+gate:vehicle-drive	224	ROT	nein	Exit 2 ohne ROTE Zeile: at CdpFrame.<anonymous> (C:\mess\k8c3\node_modules\puppeteer-core\lib\cjs\puppeteer\util\decorators.js:109:27) 
+gate:vendor-anker	5	GRÜN	nein	 
+gate:verdeckungs-abfrage	61	GRÜN	nein	 
+gate:verkehr-takt	604	ROT	nein	DECKEL 600 s 
+gate:warm-start	41	GRÜN	nein	 
+gate:wasser-leben:bild	54	GRÜN	nein	 
+gate:webgl-probe	84	GRÜN	nein	 
+gate:weg-boden	21	GRÜN	nein	 
+gate:welt-boot	122	GRÜN	nein	 
+gate:weltakt-wache	66	GRÜN	nein	 
+gate:weltbild-frost:echt	329	GRÜN	nein	 
+gate:weltgrenze	363	GRÜN	nein	 
+gate:werk-im-wasser	529	GRÜN	nein	 
+gate:werkstatt-weg	322	GRÜN	nein	 
+gate:wetter-wache	198	GRÜN	nein	 
+gate:ziel-zensus	93	GRÜN	nein	 
+
+LISTE GRÜN ≤ 480 s (als [gpu-probe: …] nutzbar):
+gate:albedo-tafel gate:altlasten gate:analog-nah gate:ankunft gate:apparat gate:asset-inventory gate:boot-rettung gate:boot-stage gate:brennglas-takt gate:chunk-satz gate:constitution gate:daten-contract gate:ego-schatten gate:erstarren gate:fachwerk-contract gate:fern-ring gate:fern-wasser gate:fernwald gate:fluss gate:foundry-crossfade gate:foundry-deadlock gate:foundry-impostor gate:freie-slots gate:gegenstand-stoff gate:gelaende-realismus gate:gelaende-studio gate:gpu-fehler gate:gpu-zeit gate:hitch-telemetrie gate:hoehlen-sicht gate:kamera-leib:echt gate:kamera-treue gate:kampf-gefuehl gate:knick-euler gate:koerper-kern gate:kollision-bild gate:kopplung gate:kreatur-leben gate:mensch-zuege gate:nah-fern gate:nervensystem gate:nervensystem-fachwerk gate:nervensystem-labs gate:nervensystem-porta gate:nervensystem-schmiede gate:nervensystem-vehicle gate:p2p-gestalt gate:pack-contract gate:pflanzen-nah gate:phyto-core gate:place-policy gate:porta-contract gate:portal-gestalt gate:portal-konformanz gate:praegung-welt gate:profiband gate:pruefbuehne gate:pruefbuehne-licht gate:raum-tags gate:reload-treue gate:render-diaet gate:render-tap gate:s4-impostor-workshop gate:scatter-lod gate:schatten-bias gate:schatten-terminator gate:schatten-werfer gate:schirm-monotonie gate:schmiede-contract gate:seam gate:season-meadow gate:sicht-arbeit gate:sippen-wirt gate:source-probes gate:sprache gate:stand-takt gate:streu-fern gate:streu-wahrheit gate:studio-begehen gate:studio-blick gate:studio-huelle gate:studio-uebergabe gate:studio-vertrag gate:tag-achse:echt gate:takt gate:takt-atem gate:tier-anatomie gate:tier-gang gate:tor-fern gate:trias gate:v1-pfad gate:vehicle-contract gate:vendor-anker gate:verdeckungs-abfrage gate:warm-start gate:wasser-leben:bild gate:webgl-probe gate:weg-boden gate:welt-boot gate:weltakt-wache gate:weltbild-frost:echt gate:weltgrenze gate:werkstatt-weg gate:wetter-wache gate:ziel-zensus

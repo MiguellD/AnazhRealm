@@ -21,3 +21,30 @@ zeit	teil	kopf	name	n	sek	rc	urteil	fremd_rot
 2026-11-30 15:01:05	diag8	kopf-8c3f9673	node:node scripts/diag-mp-sync-diag.cjs	3	387	0	GRÜN	nein
 2026-11-30 15:07:33	kern4	kopf-8c3f9673	node:node scripts/diag-mp-sync-diag.cjs	1	338	1	ROT	nein
 2026-11-30 15:15:10	kern4	kopf-8c3f9673	node:node scripts/diag-mp-sync-diag.cjs	2	414	2	ROT	nein
+
+=== 4 KERNE (Maske 0x55, CI_KLASSE=cpu = swiftshader, die Last der CI), gate:mp-sync, Deckel 1200 s, verzahnt, 30.11. ===
+kopf-8c3f9673 #1	ROT	424 s	Exit 2 ohne ROTE Zeile: C:\mess\k8c3> 
+main-92425427 #1	GRÜN	516 s	 
+kopf-8c3f9673 #2	ROT	414 s	Exit 2 ohne ROTE Zeile: C:\mess\k8c3> 
+main-92425427 #2	GRÜN	767 s	 
+kopf-8c3f9673 #3	GRÜN	301 s	 
+main-92425427 #3	GRÜN	681 s	 
+kopf-8c3f9673 #4	ROT	429 s	ROT  (e) Reload: B trägt nach dem Neuladen denselben Abdruck — edits gleich · bauten gleich · boden VERSCHIEDEN · zug gleich — Boden: 7 von 100 Edit-Stellen anders, erste {"i":62,"edit":["carv
+main-92425427 #4	GRÜN	618 s	 
+kopf-8c3f9673 #5	GRÜN	353 s	 
+main-92425427 #5	GRÜN	771 s	 
+kopf-8c3f9673 #6	GRÜN	306 s	 
+main-92425427 #6	ROT	460 s	ROT  (e) Reload: B trägt nach dem Neuladen denselben Abdruck — edits gleich · bauten gleich · boden VERSCHIEDEN · zug gleich 
+kopf-8c3f9673 #7	GRÜN	425 s	 
+main-92425427 #7	GRÜN	704 s	 
+kopf-8c3f9673 #8	GRÜN	323 s	 
+main-92425427 #8	ROT	685 s	ROT  (e) Reload: B trägt nach dem Neuladen denselben Abdruck — edits gleich · bauten gleich · boden VERSCHIEDEN · zug gleich 
+kopf-8c3f9673 #9	ROT	399 s	Exit 2 ohne ROTE Zeile: C:\mess\k8c3> 
+main-92425427 #9	ROT	471 s	ROT  (e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B — edits VERSCHIEDEN · bauten gleich · boden VERSCHIEDEN · zug gleich — erste Stelle #0 vo
+kopf-8c3f9673 #10	ROT	440 s	ROT  (e) Reload: B trägt nach dem Neuladen denselben Abdruck — edits gleich · bauten gleich · boden VERSCHIEDEN · zug gleich — Boden: 3 von 100 Edit-Stellen anders, erste {"i":6,"edit":["carve
+main-92425427 #10	ROT	650 s	ROT  (e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B — edits VERSCHIEDEN · bauten gleich · boden VERSCHIEDEN · zug gleich — erste Stelle #1 vo
+SUMME: Kopf 8c3f9673 (mit mp-folge-2) ROT 5 von 10 · main 92425427 (ohne) ROT 4 von 10 — mp-folge-2 senkt die Ausfälle unter CI-Last NICHT.
+ERSTE ROTE ZEILE je Ausfall (4 Kerne):
+  Kopf 8c3f9673 — 3× Feld-Stillstand B (ABSTURZ „rechnet ihr erstes Ereignis des Felds … nach 180 s nicht“ = Täter (a) Gau nach dem Reload) · 2× (e) Reload boden VERSCHIEDEN (= Täter (b) hydroRegion ohne Kachel → Heimat).
+  main 92425427 — 2× (e) Peers edits VERSCHIEDEN (die Klasse, die mp-folge-2 schneidet: am Kopf 0×) · 2× (e) Reload boden VERSCHIEDEN.
+  Deutung: mp-folge-2 heilt die Edit-Klasse (2 → 0), die Summe bleibt, weil die zwei Täter (a)+(b) offen sind — sie sind mp-folge-3.
