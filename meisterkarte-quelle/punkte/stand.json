@@ -14429,7 +14429,7 @@
   },
   "karte2.leben.tiere.masse": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.996 über 572 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ GRÜN am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 106 ms), Flucht bei 22.5 m: 45.8 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (413 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (767 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (1988 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an 92425427 radeon — offen: karte2.leben.tiere.masse#1 gtx: Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-takt.cjs +8) — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\ · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.996 über 572 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ GRÜN am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 106 ms), Flucht bei 22.5 m: 45.8 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (413 px) · 41.1 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (767 px) · 35.2 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (1988 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] amd/rdna-3 an 92425427 radeon — offen: karte2.leben.tiere.masse#1 gtx: ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.996 über 572 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 204 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (400 px) · 39.9 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (1436 px) · 36.8 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2002 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.leben.tiere.masse#2 radeon: ungemessen (R10) · karte2.leben.tiere.masse#2 gtx: ungemessen (R10) · karte2.leben.tiere.masse#3 radeon: ungemessen (R10) · karte2.leben.tiere.masse#3 gtx: ungemessen (R10) · karte2.leben.tiere.masse#4 radeon: ungemessen (R10) · karte2.leben.tiere.masse#4 gtx: ungemessen (R10) · karte2.leben.tiere.masse#5 radeon: ungemessen (R10) · karte2.leben.tiere.masse#5 gtx: ungemessen (R10) · karte2.leben.tiere.masse#6 radeon: ungemessen (R10) · karte2.leben.tiere.masse#6 gtx: ungemessen (R10) · karte2.leben.tiere.masse#7 radeon: ungemessen (R10) · karte2.leben.tiere.masse#7 gtx: ungemessen (R10) · karte2.leben.tiere.masse#8 radeon: ungemessen (R10) · karte2.leben.tiere.masse#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.tiere.masse#1",
@@ -14446,10 +14446,9 @@
      "id": "karte2.leben.tiere.masse#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, phyto-core.js, scripts/diag-kreatur-takt.cjs +8) — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\",
-     "ungemessen": true,
+     "zahl": "(a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.996 über 572 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 204 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (400 px) · 39.9 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (1436 px) · 36.8 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2002 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: (a)–(d) auf der Karte GRÜN: Kohäsion 1 / 1, Φ 0.996 über 572 Takte, letzter Flüchter 0.32 s (4 aus zweiter Hand), Fluchtweg 31 m, ID 600 s hält (Flucht 5 / 5 s) · Bild-Serie „Herde am Hang“ ROT am Hang 20.1° -591.7/-800.8 (Wald 0.526, Wurf 11, Suche 204 ms), Flucht bei 22.5 m: 45.9 m 11/11 fliehen, 11 sichtbar, 1 Fleck(en) (400 px) · 39.9 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (1436 px) · 36.8 m 11/11 fliehen, 11 sichtbar, 2 Fleck(en) (2002 px) · Glieder im Pulk je Schuss 11/11/11 (Umfang ≥ 10) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -36697,7 +36696,7 @@
   },
   "karte2.same.preis.ausdauer": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 92425427: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,344 (Faden 1,344 · alle Kerne 1,231; vor 107,9/315,3 ms, nach 110,1/306,7 ms, Ruhe 81,9/256,1 · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +40) — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\ · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.preis.ausdauer#1 radeon: Station seit der Messung geändert — zuletzt an 92425427: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,344 (Faden 1,344 · alle Kerne 1,231; vor 107,9/315,3 ms, nach 110,1/306,7 ms, Ruhe 81,9/256,1 · karte2.same.preis.ausdauer#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +40) — zuletzt an c14ec95b: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,225 (Faden 1,225 · alle Kerne 1,201; vor 95,8/256,7 ms, nach 108,2/228,4 ms, Ruhe 88,3/213,8  · karte2.same.preis.ausdauer#2 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#2 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#3 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#3 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#4 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#4 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#5 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#5 gtx: Station seit der Messung geändert · karte2.same.preis.ausdauer#6 radeon: ungemessen (R10) · karte2.same.preis.ausdauer#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ausdauer#1",
@@ -36715,7 +36714,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +40) — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +40) — zuletzt an c14ec95b: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,225 (Faden 1,225 · alle Kerne 1,201; vor 95,8/256,7 ms, nach 108,2/228,4 ms, Ruhe 88,3/213,8 ",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -37668,7 +37667,7 @@
   "ohne": 3326
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T15:48:49.566Z",
+ "zeit": "2026-11-30T16:00:19.843Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
