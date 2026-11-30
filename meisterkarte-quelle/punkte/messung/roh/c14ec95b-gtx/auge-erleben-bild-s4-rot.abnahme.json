@@ -97,8 +97,8 @@
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 881,
-   "wechsel": 694140
+   "ms": 937,
+   "wechsel": 694228
   },
   "rinde": null,
   "toene": [
@@ -108,7 +108,7 @@
   "klassen": {
    "bodenSatz": {
     "objekte": 1,
-    "pixel": 918643,
+    "pixel": 918646,
     "farbe": [
      0.04699,
      0.03034,
@@ -117,7 +117,7 @@
    },
    "fern-ring": {
     "objekte": 4,
-    "pixel": 41022,
+    "pixel": 41019,
     "farbe": [
      0.00041,
      0.00041,
