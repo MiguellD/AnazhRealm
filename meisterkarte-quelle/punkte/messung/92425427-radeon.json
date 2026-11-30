@@ -1,7 +1,7 @@
 {
  "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
  "geraet": "radeon",
- "zeit": "2026-11-30T12:50:30.525Z",
+ "zeit": "2026-11-30T14:06:12.124Z",
  "host": "MiguellD",
  "je": {
   "profiband.K4#1": {
@@ -493,6 +493,825 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.wasser.netz#5": {
+   "gruen": false,
+   "zahl": "S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld",
+   "exit": 0,
+   "minuten": 0.99,
+   "grund": "ROT: S5 Umfang nicht erzeugbar: kein Orbitbild, kein Chlorophyll-Feld (keine Pose über der Atmosphäre) · rOrbit ungemessen gegen Soll ≥ 0,7 ✗ · Täter: scripts/werkbank.cjs /bild (keine Orbit-Pose) · kein Plankton-Feld",
+   "gpu": "amd/rdna-3",
+   "konsum": "k833e74168d25",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 59.2,
+   "fremd": {
+    "s": 64.4,
+    "takte": 15,
+    "fremdS": 61.81,
+    "kerne": 0.961,
+    "fensterKerne": 1.393,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      13.53
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      6.63
+     ],
+     [
+      "git stash create",
+      5.17
+     ]
+    ],
+    "dienerS": 62.55,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      40.17
+     ],
+     [
+      "System",
+      13.11
+     ]
+    ],
+    "geraetS": 38.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.38
+     ],
+     [
+      "svchost.exe",
+      13.48
+     ],
+     [
+      "SearchIndexer.exe",
+      7.52
+     ]
+    ],
+    "eigenS": 128.66,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T12:58:49.479Z",
+   "abdruck": "d3b36d33750f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.rhythmen#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff)",
+   "exit": 0,
+   "minuten": 0.99,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein Riff, keine Korallendeckung, keine Bleiche — der Stand ist ein Wurf der Zelle, über vier Jahreszeiten 60/60/60/60 Fische · deckungVerhaeltnis ungemessen gegen Soll 1 ± 50 % ✗ · Täter: phyto-core.js / tetrapoda-core.js (kein Riff)",
+   "gpu": "amd/rdna-3",
+   "konsum": "k833e74168d25",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 59.2,
+   "fremd": {
+    "s": 64.4,
+    "takte": 15,
+    "fremdS": 61.81,
+    "kerne": 0.961,
+    "fensterKerne": 1.393,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      13.53
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      6.63
+     ],
+     [
+      "git stash create",
+      5.17
+     ]
+    ],
+    "dienerS": 62.55,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      40.17
+     ],
+     [
+      "System",
+      13.11
+     ]
+    ],
+    "geraetS": 38.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.38
+     ],
+     [
+      "svchost.exe",
+      13.48
+     ],
+     [
+      "SearchIndexer.exe",
+      7.52
+     ]
+    ],
+    "eigenS": 128.66,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T12:58:49.479Z",
+   "abdruck": "7d26907ffcec",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session"
+  },
+  "karte2.leben.oeko.netz#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 2 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 32 von 32 Saaten × 100 Spieljahre · Fächer 32/32 Adressen (32 Saaten) in 19996 ms · Leser stamm _kreaturFra · saaten 32 gegen Soll ≥ 32 ✓ · jahre 100 Spieljahre gegen Soll ≥ 100 Spieljahre ✓ · wiederProzent 0 % gegen Soll ≥ 80 % ✗ · paareJeArt 0,2 gegen Soll 2–10 ✗ · Täter: tetrapoda-core.js LEBENSRAUM_GESETZ.gattung (4 Gattungen) · stamm/kreatur-leben.js _bestandSchritt",
+   "exit": 0,
+   "minuten": 1.47,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 2 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 32 von 32 Saaten × 100 Spieljahre · Fächer 32/32 Adressen (32 Saaten) in 19996 ms · Leser stamm _kreaturFra · saaten 32 gegen Soll ≥ 32 ✓ · jahre 100 Spieljahre gegen Soll ≥ 100 Spieljahre ✓ · wiederProzent 0 % gegen Soll ≥ 80 % ✗ · paareJeArt 0,2 gegen Soll 2–10 ✗ · Täter: tetrapoda-core.js LEBENSRAUM_GESETZ.gattung (4 Gattungen) · stamm/kreatur-leben.js _bestandSchritt",
+   "gpu": "amd/rdna-3",
+   "konsum": "kb9157cb0e275",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 87.7,
+   "fremd": {
+    "s": 93,
+    "takte": 22,
+    "fremdS": 231.98,
+    "kerne": 2.495,
+    "fensterKerne": 8.093,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      174.81
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      9.27
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.34
+     ]
+    ],
+    "dienerS": 99.77,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      58.78
+     ],
+     [
+      "System",
+      31.44
+     ]
+    ],
+    "geraetS": 52.25,
+    "geraet": [
+     [
+      "svchost.exe",
+      19.91
+     ],
+     [
+      "MsMpEng.exe",
+      17.84
+     ],
+     [
+      "SearchIndexer.exe",
+      11.11
+     ]
+    ],
+    "eigenS": 141.08,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:04:03.809Z",
+   "abdruck": "7fef1269bdff",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.klang.stimme#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das Spiel am Bus spielte (`rufSpielen`, rufeGespielt)) · leute 0 < 1 (Erwachsene der Sitzung am Abgriff mit dem Leib ihres Rufs gemessen) — die Welt änderte sich nicht",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "ROT: S1 · ROT ✅ formant_abweichung_pct 9 (Soll ≤ 15) — Täter: Attrappe: spiel_gleich_pct 0 < 100 (Laute der Bewohner über den Weg des Spiels (`_bewohnerLaut` → Werkstatt `rufPuffer`) bit-gleich zum Gesetz, je Bewohner der Sitzung) · gespielt 0 < 1 (Laute, die das Spiel am Bus spielte (`rufSpielen`, rufeGespielt)) · leute 0 < 1 (Erwachsene der Sitzung am Abgriff mit dem Leib ihres Rufs gemessen) — die Welt änderte sich nicht",
+   "gpu": "amd/rdna-3",
+   "konsum": "kb31b02e500cb",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 0.8,
+   "fremd": {
+    "s": 4,
+    "takte": 1,
+    "fremdS": 2.25,
+    "kerne": 0.556,
+    "fensterKerne": 0.556,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      0.34
+     ],
+     [
+      "nordvpn-service.exe",
+      0.22
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.22
+     ]
+    ],
+    "dienerS": 2.97,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      1.75
+     ],
+     [
+      "dwm.exe",
+      0.64
+     ]
+    ],
+    "geraetS": 0.92,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      0.66
+     ],
+     [
+      "svchost.exe",
+      0.2
+     ],
+     [
+      "SearchIndexer.exe",
+      0.05
+     ]
+    ],
+    "eigenS": 5.56,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:09:30.839Z",
+   "abdruck": "2a841240456c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#2": {
+   "gruen": false,
+   "zahl": "S2 ueberlebenFaktor 1,18 × gegen Soll ≥ 1,5 × ✗ · Täter: stamm/kreatur-furcht.js _creatureWarinessSpieler (die Witterung der Beute ohne Wind)",
+   "exit": 0,
+   "minuten": 2.16,
+   "grund": "ROT: S2 ueberlebenFaktor 1,18 × gegen Soll ≥ 1,5 × ✗ · Täter: stamm/kreatur-furcht.js _creatureWarinessSpieler (die Witterung der Beute ohne Wind)",
+   "gpu": "amd/rdna-3",
+   "konsum": "k89db39dc2342",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 129.3,
+   "fremd": {
+    "s": 134.2,
+    "takte": 31,
+    "fremdS": 292.38,
+    "kerne": 2.179,
+    "fensterKerne": 8.49,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      198.41
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      14.56
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      8.55
+     ]
+    ],
+    "dienerS": 150.75,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      85.45
+     ],
+     [
+      "System",
+      41.39
+     ]
+    ],
+    "geraetS": 84.47,
+    "geraet": [
+     [
+      "svchost.exe",
+      33.31
+     ],
+     [
+      "MsMpEng.exe",
+      33.31
+     ],
+     [
+      "SearchIndexer.exe",
+      14.14
+     ]
+    ],
+    "eigenS": 275.98,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:13:29.214Z",
+   "abdruck": "bad228c98a0b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.kopplung.stadt-im-netz#2": {
+   "gruen": false,
+   "zahl": "S2 die Leiter leben.kopplung.stadt-im-netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 166 s gerissen",
+   "exit": 1,
+   "minuten": 2.78,
+   "grund": "ROT: S2 die Leiter leben.kopplung.stadt-im-netz ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 166 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 179472",
+   "s": 167,
+   "fremd": {
+    "s": 175,
+    "takte": 44,
+    "fremdS": 105.63,
+    "kerne": 0.604,
+    "fensterKerne": 1.179,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      16.92
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      9.88
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      9.77
+     ]
+    ],
+    "dienerS": 151.53,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      103.56
+     ],
+     [
+      "System",
+      29.33
+     ]
+    ],
+    "geraetS": 107.42,
+    "geraet": [
+     [
+      "SearchIndexer.exe",
+      35.31
+     ],
+     [
+      "svchost.exe",
+      34.11
+     ],
+     [
+      "MsMpEng.exe",
+      33.28
+     ]
+    ],
+    "eigenS": 325.78,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:20:38.611Z",
+   "abdruck": "2d3bd21374c2",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.evolution.fremde-physik#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_ERDE (voxel-worker.js:1429; planet-core.js:319 g der Saat ungelesen) — 1 Saat je g; das Quer-Maß des Leibs unter g × 0.3 / 1 / 3: 0.0058 / 0 · saatenJeG 1 gegen Soll ≥ 50 ✗ · steigung 0,26 gegen Soll 0,75–1 ✗ · gMin 0,3 gegen Soll ≤ 0,3 ✓ · gMax 3 gegen Soll ≥ 3 ✓ · Täter: stamm/koerper-leib.js _buildCreatureGroup (der Guss liest keine Schwere)",
+   "exit": 0,
+   "minuten": 2.14,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: keine Saat trägt ihr g: die Schwere setzt das Gesetz der Welt (state.gravity), der Faden baut jeden Planeten mit PLANET_ERDE (voxel-worker.js:1429; planet-core.js:319 g der Saat ungelesen) — 1 Saat je g; das Quer-Maß des Leibs unter g × 0.3 / 1 / 3: 0.0058 / 0 · saatenJeG 1 gegen Soll ≥ 50 ✗ · steigung 0,26 gegen Soll 0,75–1 ✗ · gMin 0,3 gegen Soll ≤ 0,3 ✓ · gMax 3 gegen Soll ≥ 3 ✓ · Täter: stamm/koerper-leib.js _buildCreatureGroup (der Guss liest keine Schwere)",
+   "gpu": "amd/rdna-3",
+   "konsum": "k5492add2d5c3",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 128.2,
+   "fremd": {
+    "s": 134.4,
+    "takte": 32,
+    "fremdS": 91.23,
+    "kerne": 0.679,
+    "fensterKerne": 0.815,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 830934 claude/gpu-schloss.wache.830934",
+      14.95
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      8.47
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.73
+     ]
+    ],
+    "dienerS": 121.91,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      82.34
+     ],
+     [
+      "System",
+      20.72
+     ]
+    ],
+    "geraetS": 84.69,
+    "geraet": [
+     [
+      "svchost.exe",
+      29.92
+     ],
+     [
+      "MsMpEng.exe",
+      27.61
+     ],
+     [
+      "SearchIndexer.exe",
+      21.23
+     ]
+    ],
+    "eigenS": 318.77,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:33:17.022Z",
+   "abdruck": "402ca39405d6",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.abwesenheit#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ lage_max_m 240,036 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 477 — Täter: wohnhaus/patrizierhaus #240093:2863860164 um 18.5 Uhr 240.04 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1908 Lagen) · lage_max_m 240,036 statt ≤ 1",
+   "exit": 0,
+   "minuten": 3.98,
+   "grund": "ROT: S1 · ROT ❌ lage_max_m 240,036 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 477 — Täter: wohnhaus/patrizierhaus #240093:2863860164 um 18.5 Uhr 240.04 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1908 Lagen) · lage_max_m 240,036 statt ≤ 1",
+   "gpu": "amd/rdna-3",
+   "konsum": "k8c760d794a2d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 238.6,
+   "fremd": {
+    "s": 245.4,
+    "takte": 60,
+    "fremdS": 339.83,
+    "kerne": 1.385,
+    "fensterKerne": 4.576,
+    "namen": [
+     [
+      "git pack-objects --delta-base-offset --honor-pack-keep pack/.tmp-182192-pack --keep-true-p",
+      119.03
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      47.84
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 830934 claude/gpu-schloss.wache.830934",
+      25.52
+     ]
+    ],
+    "dienerS": 222.64,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      149.03
+     ],
+     [
+      "System",
+      49.41
+     ]
+    ],
+    "geraetS": 109.16,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      49.7
+     ],
+     [
+      "svchost.exe",
+      44.59
+     ],
+     [
+      "SearchIndexer.exe",
+      9.81
+     ]
+    ],
+    "eigenS": 553.28,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:39:30.129Z",
+   "abdruck": "148f77bd11af",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.ereignis#2": {
+   "gruen": false,
+   "zahl": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 33 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 33 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 181428",
+   "s": 396,
+   "fremd": {
+    "s": 402,
+    "takte": 99,
+    "fremdS": 375.94,
+    "kerne": 0.935,
+    "fensterKerne": 2.934,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      40.83
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 830934 claude/gpu-schloss.wache.830934",
+      40.58
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      40.31
+     ]
+    ],
+    "dienerS": 324.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      242.55
+     ],
+     [
+      "System",
+      44.41
+     ]
+    ],
+    "geraetS": 188.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      82.95
+     ],
+     [
+      "svchost.exe",
+      80.17
+     ],
+     [
+      "SearchIndexer.exe",
+      15.25
+     ]
+    ],
+    "eigenS": 678.16,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:47:49.438Z",
+   "abdruck": "91d325ab0f2c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.gewalt#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: kein Brand von selbst: 240 Takte der Welt im Gewitter zünden 0, in der Sonne 0 (jeder Ruf von `_brandEntfachen` gezählt); die Front trägt 122 Sturm-Züge in 100 Spieljahren, 0 nach ≥ 10 trockenen Zügen — kein Blitz schlägt ein · am Fächer 12 Orte × 2000 Züge: i · faktorZurRealRate ungemessen gegen Soll ≤ 3 × ✗ · Täter: stamm/feld-brand.js `_brandEntfachen` (gerufen nur von der Tat: Brennglas, Unfall, Lava — kein Blitz im Gewitter)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 181428",
+   "s": 396,
+   "fremd": {
+    "s": 402,
+    "takte": 99,
+    "fremdS": 375.94,
+    "kerne": 0.935,
+    "fensterKerne": 2.934,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      40.83
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 830934 claude/gpu-schloss.wache.830934",
+      40.58
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      40.31
+     ]
+    ],
+    "dienerS": 324.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      242.55
+     ],
+     [
+      "System",
+      44.41
+     ]
+    ],
+    "geraetS": 188.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      82.95
+     ],
+     [
+      "svchost.exe",
+      80.17
+     ],
+     [
+      "SearchIndexer.exe",
+      15.25
+     ]
+    ],
+    "eigenS": 678.16,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:47:49.438Z",
+   "abdruck": "03f31b2bbc4d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.kohaerenz#1": {
+   "gruen": false,
+   "zahl": "S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor` · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 Umfang nicht erzeugbar: die Hydrosphäre lebt nur für die Saat der Welt (gelaende-core.js:6107 hydrosphaere im Faden über seiner Lage, voxel-worker.js:1997; der Planet-Faden antwortet ohne Flusslauf) — an der Saat der Welt: 50 von 50 Punkten bergab in Senke oder Meer, rückwärts steige · anteilProzent 100 % gegen Soll ≥ 95 % ✓ · Täter: gelaende-core.js hydroRegion (die Flüsse) · stamm/gelaende-boden.js `_hydroFor`",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 181428",
+   "s": 396,
+   "fremd": {
+    "s": 402,
+    "takte": 99,
+    "fremdS": 375.94,
+    "kerne": 0.935,
+    "fensterKerne": 2.934,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      40.83
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 830934 claude/gpu-schloss.wache.830934",
+      40.58
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      40.31
+     ]
+    ],
+    "dienerS": 324.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      242.55
+     ],
+     [
+      "System",
+      44.41
+     ]
+    ],
+    "geraetS": 188.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      82.95
+     ],
+     [
+      "svchost.exe",
+      80.17
+     ],
+     [
+      "SearchIndexer.exe",
+      15.25
+     ]
+    ],
+    "eigenS": 678.16,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:47:49.438Z",
+   "abdruck": "d7937693d96f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
+  },
+  "karte2.same.kopplung.terraform#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "exit": 1,
+   "minuten": 6.6,
+   "grund": "ROT: S1 die Leiter same.kopplung.terraform ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "amd/rdna-3",
+   "abbruch": "Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 181428",
+   "s": 396,
+   "fremd": {
+    "s": 402,
+    "takte": 99,
+    "fremdS": 375.94,
+    "kerne": 0.935,
+    "fensterKerne": 2.934,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      40.83
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 830934 claude/gpu-schloss.wache.830934",
+      40.58
+     ],
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      40.31
+     ]
+    ],
+    "dienerS": 324.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      242.55
+     ],
+     [
+      "System",
+      44.41
+     ]
+    ],
+    "geraetS": 188.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      82.95
+     ],
+     [
+      "svchost.exe",
+      80.17
+     ],
+     [
+      "SearchIndexer.exe",
+      15.25
+     ]
+    ],
+    "eigenS": 678.16,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T13:47:49.438Z",
+   "abdruck": "73e0dee56188",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -504,7 +1323,15 @@
   "k49387a3206fd": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbxP2EHugBFMHMoGy83L9fUEcF7BcIVHdXV9fA38keky1m9LqxdTURk1+T3xOLR/IsmSOZ142diEmc+DNiQl4CpJTvHSwxxb6xUBYKUFWY78g7mIaK8jU5p+k4DeK5gPZDyjUAwAY+27e3YWqpKK29BjW5xCmxkJMYAg82Q0UeHvS52RWMFAc4F3AOvpRfS7hGBsClXC1hARsYFFNYpX22vh/jPBKyXUkpv4cs0wKp8cqisq6vn0axngrXDNqvUY7B1jsh5SWZaxJx3w+UI7vo5MzWMCSny4O1vWacpeGMC4B4iM3IFkneeHtTK6qucBXPIh/FYqx2tj94+pERKoVcDbXOkaqMTI/DlCV67gv44cOiW9yRQa/C3I0ZYjRP79oAPNt8eSZ+buGIB4zPuN9L7JYKx07gVPZi7ZZ8Cd26F8kNkslRU5vkhdn15dIBzaZM/BlTtDmmZLxtbZsbmlEUTNXlNKyWcOHCF8PM+3Buh4jIHwwDHOTnSEtb66ZFQ162Pzg1AwqjUEi5GoEb3O1utBhHNlykbTqjP9KYxToMAwHwcjko46Evx8I7UVHSzbdJxOJh8aPBnYcqM4XWV2CswkTHz4zaUtl4qq4bJwefBnwugEH1uOxj97VY9Df9+VPbD5nJQXw861CbxpFWqFgQCJ0tOQDXQ3RhGq/FJHfwiCki9szfJzIlZdSTUfs+zlIB7d1tchm4m5eegU/jigV1Alf2YJ3CCQYqFE9W0pLZKqy2birGIu2f7bf4kuu+JO9ZdwzgyKH/fKnld3f9PquwpwT2ptZF9xWEHA82x7K5/wL+/Qc=",
   "kcd992d5d8299": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0u+rBxa/Or370P97/6+dWEWrfWuETp+T5XfcwAmBqrC906PSa5lYeeJJpAPJIuKaMBRuW6uEg59Pekidi3D0+D8B4nWz4WdAJcmc5Ywgn6Mrik45ri9TC5PemdxGpnb+Z5oXK5EHEmPsTmAcovIbaN6sX/16tYnwY1lECja1WcvoyQY2dyLNv7L+LvPw==",
   "k69a8b7cfa33c": "bVXRbqNADPyXPF6POmQhLCv1YVMqpaerLv0EL3iBhADaJaHK6f79BAlpgfoNaWzPjO3l76LG+IApPe5tVS7E4sfi58LimRxL5kzmcW8XYhHG7oqYkO+yC5BSPnew2OR1Y6HIFaAqMTuSczIN5cVj3KfpMPHCtYD2RcodAMAetq28x6t8epqWKRQlldOgpqHIkpjPSUyBJ5uiIgdPum98AyOFHq4F9MEj+RbBLdL++zWCDexBykhm7ay7wjIZK3DdENeBkO2rlPJ9ik9ypMYp8tIO/d0kCPVSDE2hfZvlGGydC1JWkLklEXddTw2kN5016Q5gkqiLk7WjZpwl/ooLgHCKTcnmcdY4takUlTe4CleBi2Iz153WJ0d/ZYRKIVdTzzOkMiUz4rBksV67Aj74tOgBj2TQKTEbZPoYrJNPbwBgO+dS9MT7FgNxj/EVd0eJ3TDh3BmcyFHshmFfQ9/XLb5D0vna2TjLzXFsl/ZotWTi95yizTAh4xwq29zRjAJvqcR1ryO4cuGbaeanuGGGiMi/LAxwkNuZl7bSTYuGnLQ+DW565Ae+kPJ1Bm7weLzTYhzZdJC26Rb9K41VqH3fEwAP14OZi76ehXOhvKD73sYBC8VzJKfgs8Gjgyo1udY3cKj8WIffLWtLReOoqmoGS/jS4/0Nl6OJd6/IZjztrVvZP20qJ/HyXYfKNANxhYp5ntBpxAG4nqJz0zgtxtkAD5giYqLbuQn0QqaglEZWatfFVSKg1QAMPLhYKXfBTYJ+GEm6zCZ9yakzubQnO7gco6d88c1YWjIHheVhUMVYoF3xS0q5eZO7sSP7ujuF/mTGobtHPYpakFcb/0gZtfDx0jeqKYbaVDrvXkbI8GQzLJrPX8W//w==",
-  "k6449595032e8": "tVZdr5s4EP0veWyX6/BtLPXBCVVvqo2Uq/6CMYyBhEBkw6XKav/7ig/nBuhKfek8ICGd8Zw5PjPwz+YGyQUyfDnrutqwzafNXxsN72hpVO+oXs56wzZRYjvoMj4G4Zzve1iiilujSVpAZl0UQtMqq0SB1UsypCW+F0U+I38iumNPJeMmvvGv/LDn/0ergUszsUqDIJEh2w25xy9PGWUhCIgK8itarWqwKKcUGaVeFDDSfeX81Fc/k9fuUZof+JfVMaXAtLYakGgO2aLrU2RLYKszEGhBK4fCExgw8iCYpKMxP8am8YwQyvkhJjtyJkP5t1V1AVU678C2IwhCxrvDvk9Y4NMCsLHKotKmvp2GkdyyJ7lXOQo66w6Yl6imJKS27QlDejdc0ImQRaIsW61nxaib+g5lhERLbIa6SPLGuqn6w1YickIb2K5b9Z3dWks+MwIhgIql5jlglaGacdi6iQxsRn7S5aEXuKICq4LctOlDGKQzW7+uuRjnXbHSiUl15BaC4A9MxEo5U36unOOJkDL+u7Gfve1+O+8Rgi9olcN1DsIbUp5LHWovNKExee9tl87PO5kRGEM+hjB5QLL1MOokL9R1LoX00Nm67O/1xekcUlTWpdbNA+1i6G3FKNwhHsfuRHfLzI/mjLMBgD6NEaGEv64cpmvZdKDQym6t8ZiHfugzzg8rcAPX64OWS8H95X1m69Wmm34tPNNzIun7HiPk87he1mKMS8S6Y1HiY8qT0I3YPvaW4HcFVwtEpgopJ3Ak/ERGvxrtDsvGEnVt1jKlW48Oo1HNnNDv3IXzXn/W+tvT7p8i8nZ6SWmoUqvGkBcgXM9jsospIVQu0YVqrA6S3MBDVyC6rPfjAnpHVWKGMzmlbYOTMtJNbox7l4RTG/LzrK37ygX3AnuhK91qo3QCnpi+n/Or6VBdBFQX05XrhtJm3/shPfLTXJbzrR+TYZwWwd84j3+8kUnK4/gYC90wITdVy6L/lpAcWp1D2cz+EkZIi1K0mFfY+6sp6gqrD9S//wE="
+  "k6449595032e8": "tVZdr5s4EP0veWyX6/BtLPXBCVVvqo2Uq/6CMYyBhEBkw6XKav/7ig/nBuhKfek8ICGd8Zw5PjPwz+YGyQUyfDnrutqwzafNXxsN72hpVO+oXs56wzZRYjvoMj4G4Zzve1iiilujSVpAZl0UQtMqq0SB1UsypCW+F0U+I38iumNPJeMmvvGv/LDn/0ergUszsUqDIJEh2w25xy9PGWUhCIgK8itarWqwKKcUGaVeFDDSfeX81Fc/k9fuUZof+JfVMaXAtLYakGgO2aLrU2RLYKszEGhBK4fCExgw8iCYpKMxP8am8YwQyvkhJjtyJkP5t1V1AVU678C2IwhCxrvDvk9Y4NMCsLHKotKmvp2GkdyyJ7lXOQo66w6Yl6imJKS27QlDejdc0ImQRaIsW61nxaib+g5lhERLbIa6SPLGuqn6w1YickIb2K5b9Z3dWks+MwIhgIql5jlglaGacdi6iQxsRn7S5aEXuKICq4LctOlDGKQzW7+uuRjnXbHSiUl15BaC4A9MxEo5U36unOOJkDL+u7Gfve1+O+8Rgi9olcN1DsIbUp5LHWovNKExee9tl87PO5kRGEM+hjB5QLL1MOokL9R1LoX00Nm67O/1xekcUlTWpdbNA+1i6G3FKNwhHsfuRHfLzI/mjLMBgD6NEaGEv64cpmvZdKDQym6t8ZiHfugzzg8rcAPX64OWS8H95X1m69Wmm34tPNNzIun7HiPk87he1mKMS8S6Y1HiY8qT0I3YPvaW4HcFVwtEpgopJ3Ak/ERGvxrtDsvGEnVt1jKlW48Oo1HNnNDv3IXzXn/W+tvT7p8i8nZ6SWmoUqvGkBcgXM9jsospIVQu0YVqrA6S3MBDVyC6rPfjAnpHVWKGMzmlbYOTMtJNbox7l4RTG/LzrK37ygX3AnuhK91qo3QCnpi+n/Or6VBdBFQX05XrhtJm3/shPfLTXJbzrR+TYZwWwd84j3+8kUnK4/gYC90wITdVy6L/lpAcWp1D2cz+EkZIi1K0mFfY+6sp6gqrD9S//wE=",
+  "k833e74168d25": "bVXRbptAEPwXPzYlawyY46Q8rEPUuGqkROoP7MEeYGOw7nCIXPXfK7BxAnSf0Gn2dnZ29vizOFKyp4zvd7auFnLxbfF9YemdHcvmnc39zi7kIkrcFXsSLwGI+NjBElMcGwtloYBURfmBnZNpuCjvkz5NR6kfrSW0T4ivAAA7eG7xFlt8eJheUypOa6chzcMlS/YCwXIKPNmMFDt00n3hK5g48mktoQ8R40sM18gABOI2hg3sADHGvJ1VV1Sl4w5cN6J1KLHdPiK+TfFpQdw4ZVHZob6bhpFeyqEotC+zHEOtcybOSzbXJBau66uB9KaTJnsFmCTq8mTtqJjw0mAlJEA0xWZsiyRvnKOpFVdXuIpWoUtyM+87O54c/ZURKUVCTTXPiauMzYjD0kv02pXwIaaX7unAhpyK8qHNgMJ1+qkNADzPuZQ98b7EQNz3xEq4o8RuuPDeCZziKF6HYV9C3+yW3CDZ3HY2yQtzGMulfV4tPflrTtHmlLJx9rVtbmiPQ3+pLhuyjeHCRWymmZ/NDTMkIvHFMCAAn2da2lo3LRl2suNpUNPnIAwk4nYGbuhwuNHyBHnTQdqmM/pXGqtIB4EvAe4uCzNv+rIWzpmLkm++TUIvko+xPwW/Gzo4pDJTaH0FRypIdPQ/s7Zk7cRVYcraCyYTnwe28fhgTrvlsnFUXTeD3mLpi/6BqMaZT4ibsZWeP2r7A7PxIT4+BfOl7qvUphn4K1Ke70vdxgJA6Cm6MI3TUpLf2vUUsyc7U0+gZzYlZzwSR7surVIJ7aelMfaHj7tRW+eZlc4Fd1Os7MkOY0zIV1exxwK2bPaKqv3QleeF2pU/EXHzgq9jXXbHbtf6nZxO6Q0x/t3CSMoN9oWOnMDR1Lronl7I6WRzKpvPf9Hffw==",
+  "kb9157cb0e275": "bVVNj6JAEP0vHneXKRGQppM5tGKimzXjZE97rIZqQBFMN8rEzf73DSg6wNQN86rrvVcf/p2cMDpgQi97UxYTPvk2+TExeCHLkL6QftmbCZ8EkT0jh4t30cROCLFsYJHOTpWBPJOAssD0SNZZV5TlL1GbpoLYDeYc6pUQOwCAPaxr8YiNeH0dPpNLikurQkXdI1NyPEZ8CDybBCVZeFZt4TsYKXBxzqENFoptCPdI2u9NCAvYg9gKSOtRdYlF3Fdg2wHOfS7qjRDifYiPM6TKyrPCdPXt2A/UlHdFod6OcjTW1hUpzUnfk4jZtis70ovGmmQHMEhU+dmYXjHmxN6McYBgiE3IZFFaWSddSirucBnMfBv5Yqw7OZ0t9ZkRSolMDj1PkYqEdI/D1InU3ObwwYaPHvBIGq0C006mh/48fnoDAOsxl7wl3pboiLsOmzG7l9g0Ey6NwbHoxa5r9i3UY9yiByQZj52J0kwf+3Ypl2ZTh/8aUzQpxqStQ2mqB9oh351KfpvrEG5c2GKY+RTX9RAR2aeBAQZiPfLSlKqqUZOVnM6dmy55vseF2IzAFR6PD1oOQ2fYSFM1g/6ZxixQnudygO+3hRmLvq2FdaUsp8fcRr4T8GXoDsEXjUcLZaIzpe7gQHqRCr4a1pryypJlWXWWsKnL2h0ueh1vrsii3+21XZq3Oun/KJYrb7x3bZVSVx15idJxXa6SkAEwNURnurJqjNIO7juSyOHN3A2gV9I5JdSzU9k2zmIOtbpRvzIhdv5dhvrek3UddfuaUWN0Yc6mczpCV3r8i9bUpA8Si0OnynF8ZfOfQojFtj3Uz1gtk2YdYAejaA57+PsPiJuVb0KENXys2kIniuCkS5U11xFSPJsU8+r5d/HvPw==",
+  "kb31b02e500cb": "bVXRbqMwEPyXPLbnbggQjKU+OKVSK111qe4L1rA2NAQim4RTTvfvJ0hoA3TfELPM7Mza/F0cMN2hoYcPV1cLsbhb/Fg4PBFzZE9kHz7cQizi1FuRL+SlQEr51MFSWxwaB1mBhu1KrAw7U+WO7iHtu+5uMGWhAFWF+Z7Y0TZUlFeQjrMgXgton6XcAgB8wEv7+DhtLRVlNWtQ09C4JD/kJKbAozOoiOFR92RXMFIc4FpAXzyRbwlcy/TPrwls4AMmH1NYZWO1nhfjOroa8T5VmRVIDSuLyg28XhbFeikGMmjfZj0WW3ZGykuy1ybinheoQeymozJbmIrT5dG5ERn3s3DFBUA8xRpyRZo37GBrRdUVruJV5KHYzN02hyPTt4pQKeRq6nWOVBmyIw1LP9VrT8AfPv3oDvdkkVWYD2OGGK2zL28Avku+7IX3FIPwwOcr7o0auxDh1BmcyVFth5AvpdvhRfoJMXJG6tK8sPuxXTqg1dIXP+cSXY4ZWbarXfOJ9ikKluqyKK8JXLTwzbTza7ghQ0TkNwsDHOTLzEtX66ZFS8wcjoObAYVRKKR8nYEb3O8/Zfkc/WmQrukW/VbGKtZhGAiA+8tBmQ99ORbsTEVJn3ubRn4snhI5BZ8s7hkqYwutr+BYhamOv1vWlsqGqbpuBkv4MuBrAWeobgM/dTfGZpz2i1e7X62RszIz/T1LbZtBvELlB4HQJuEAXE/RhW1Yi2k+wCNfEfmi27sJ9Ey2JEMjO7Xn4SoT0GoAuK/qxEi5ja5Xgr4fLfJ5lva5oHJ8s1KKgQrFN9G0ZHcKq90wle9H2uvXcPMmtyNP3p5MdxxgO+bvTol8lzL5/Q7yYuUvKZMW/jz3RAdK4WBrXXS3I+R4dDmWzdfv499/",
+  "k89db39dc2342": "bVXRbqMwEPyXPF6PbggQjKU+OKVScrqqqXQ/sIa1ISEQ2SRUOd2/nyAhLdB9M5r1zszumr+zIyZ71PS4s1U547Mfs58zi2dyLJkzmcednfFZlLgL8ri4BgghnltYYvJjbaHIJaAsMTuQczI15cVj0qWpKPWjJYfmRYgtAMAO1o24x0Y8PY2vKSSllVOjov6SOXkBIz4GnqxGSQ6eVFf4BkaKfFxy6ILF4jWGW+juvIlhBTtov2fNpLrEMh0qcN0IlyEXzUYI8T7GpzlS7RR5afv6bhpGas77otC8TnIMNs4FKSvI3JKIua4ve9Kr1hq9BRglquJk7aAY89JgwThANMZqsnmS1c7RVJLKG1xGi9BFvprq1seTo74yQimRybHnGVKpyQw4zL1ELV0OH2x86R4PZNApMetlBhgu009vAGA95VJ0xLsSPXHfYwvmDhLbZsK5NTgVg9j2zb6Guo9bcofo6djZJMvNYWiX8mkx9/jvKUWbYUrG2Ve2vqM9Cv25vG7IJoYrF7YaZ36K63uIiOzLwAADsZ54aStVN2jI0cdT76ZPQRhwITYTcI2Hw52Wx9AbN9LW7aB/pbGIVBD4HODhujBT0de1cC6UF3Sf2yT0Iv4c+2Pw2eDBQalNrtQNHMkgUdF3w9pQUTuyqureEjb3WbfD5aDj7SuyGnZ77Vb2rdFiFC++nuxdV6UydU9eovR8nysdMwCmxujc1E6DSdbDQ08SebyduxH0QqYgTQM7leviIuXQKAB4KKtYC7ENbzLUw0DWZdLtS06t0aU92d7pBH0Z8G9a05DZSyz3vSrPC5XLfwkhVq9iO3Dl9Vm369CtzSjEuxDxHx/E1co3IeIGPl66QkdK4GgqlbevI2R4shkW9efv4t9/",
+  "k2f07b0a493f9": "bVXRbqMwEPyXPF6PbggQjKU+OEmlRrqqqe4L1rAGEgLIhnDK6f79BIQ0QPcNMcuMZ3bN30WJ4Qljej6aIl/wxY/Fz4XBC1mG9IX089Es+CII7RU5XPQFQohtCwt1WlYGslQCyhyTM1m1rijNnsOuTQWRG6w5NK9CHAAAjvDWvLxMWzNJUWFVqGhoXJLjMeJTYG1ilGRhrTqyGxgpcHHNoSu2E+87uFXcPe93sIEjTD4mMY/Gam07wLXPRbPfCvE5VRmlSJWVpbkZeO3ID9SSD2TQvM96NDbWFSnJSN+aiNm2Kwexm9bO+ABTcSqrjRmRMSfyVowDBFNsTCYNk8oqdSEpv8FlsPJt5Ju523FZW+pREUqJTE69TpDymPRIw9IJ1drm8IdNP3rCM2m0ckyGY3ror6MvbwC+Sz7rhHcUg3DXYStmjxrbEOHSGhyJUR2GkPtSzfAivENiMSM1YZLq89gu5dJq6fBfc4kmwYi0dSpMdUc75LtL2W/Dfge9FraZdn4dbsgQEdnDwAAD8Tbz0hSqalCTFZf14KZLnu9xIfYzcIXn812Ww9CZBmmqdtAfZawC5XkuB3jqF2V+6H4trCulGd3nNvSdgG93Ygq+aDxbKGOdKnUDB9ILVfDdsDaUVZYsimqwhC1dtubgQP4Y+KW9MTbjtN/swnw0sZjUq4hn+juWQleDeInScV2u4h0DYGqKTnVlNRgmA9x3JJHD27mbQK+kM4ppZKeybVxFHBrVa78yIQ7+7UpQT6NBvs7SvqbUGp2b2gxOh+hKj38TTUP6JDE/DadyHF/Z3Rhu3sVh7MqxbNcBLmP+dkvEpxDb358geis/hNg10Lx2RCWFUOpCpe3tCAnWJsGs+vo1/PsP",
+  "k5492add2d5c3": "tVVBj5s8EP0vObb1OoAJxlIPTlh1U30rbY89jmEMbAhENizVVv3vnyBxEmAPvXROifRm5s3zvOH36gTpAXJ8eLVNvRKrT6svKwtvSCyaNzQPr3YlVnHq+RgIeQ4qpdwNsNSUp9bSrIScHAxC2xlSocL6IR3T0pDFcSjov4j+caCSSxff5KPc7+QdrapUFFQNxRFJZ1osqwstHWcs3oixxMtQ65U+9ddCci+/fp2XqRRmDWlBoyuyxiDkKObAzuagkECnx8YXMGDMYHMRgifyOXFj5JRyKfcJ3dJXKp8lLfpFdwV1Np3A82LYREL2eynljzk+KwFbUpW1df29LIr1+vYQ/fMix0BP3gGLCs0lCbnnMeVIb0e5XyidJeqqs3bSjAdZ6HNBaTzH5mjLtGjJyTS3JVGxH3kgtsu581NH9D0jUAq4mmteANY5mgmHdZDqjSfoLz4veoAjGiA1FG7MEKJNNlnSpyUXt95HrG3qUn29hs3mH+w3nyvn2k+V85mKuJB/G7vJv+1f510jmdurGp9zFN6RYgH3uTfThCf0bVi7bFrvxVngHPpqwvQKyZdmtGlRmuNUCs3QXwfiv+XD2QIyNOTQ2PaKDjBia3UWbp/QMxe+nWfehnObDQD8zkaUU/m02DDb6LYHgyQ/dW7HGIZRKKTcL8AtHI9XWgGH4MP3zOXCsbYdzsI9PT/WYcgEpZ/P52UpxvmIkHcsK7y6PI2CWOwSNge/GTgSULkptb6AYxWmOv7I2j1WLVFN0zqp+Jrx0Rr1ZBOGmzvbvKdfjX28u+SXeGTLmccujWkdeQUqYEzoPOGUcj1Hl6YlPaSFg0eBQgw+ugrvaCrMcSKn9jzwM0H72zbKhLkfnydjvS8rljgIXdvOOqVTYOryNZw+TY/moKA+uKmCINKe+D6Y9Fm+TGXZ5YNNRjvNQv6QMtn91BP4Vo6NTpjSk2l0OXxLaAGdLaBqb9/8P/8D",
+  "k8c760d794a2d": "bVXbjqJAEP0XH3eWKbFBmk7modVJxmQn63xCNVQDimC6QTZu9t83oDgC1hvhFOfUqQt/ZyeMDpjQ696WxUzMfsx+ziyeybFkzmRe93YmZmHkLogJ+SXb2Ekp1y0sMtmpspBnClAVmB7JqU1FWf4adWk6jL1wKaB5l3IHALCHj+btbZyaK4pLp0JNfeKcmM9JjIG1TVCRg7XuyG5gpNDDpYAu+EZ+buAWSfe83cAK9jD6mMIiHqp13RCXgZDNVkr5NVYZZ0iVk2eF7XndOAj1XPRk0HxOcgw2zgUpzcnckoi7rqd6savWzmQHY3E6r60dkHEW+wsuAMIxNiGbRWnlnEypqLjBVbgIXBSrqdvJqXb0oyJUCrkae50iFQmZgYY5i/TSFfCHjz96wCMZdApM+zJ9DJbxtzcAzzqfd8I7il64x/iCu4PEtolwbg2O5SB2fZOvoZv+RXSHJHJCaqM0M8ehXdqjxZyJX1OJNsWYjHMobXVHMwq8uRIdwXYDVy18Nc78Lq7vISLyh4EBDvJj4qUtddWgISc51b2bHvmBL6TcTsAVHo93WYwjE/JJJHIym7ZqF+BR3iLUvu8JgJfrAk3NuK6Lc6Esp/s8RwELx9NzNnh0UCUm0/oGDJUf6fDZADeUV44qy6q3ic89vhTAoHgcgnN7RVbDuj7c0v5uknG5788YSlP1ohUq5nlCJxsOwPUYnZnKaTBKe3jAFBET7RyOoBcyOSU0sFG7Li5iAY2+6r5wKXfB7UTol8FgXybdv2TUGlzY2vYOR+gpXzxpSUPmoLA49FUxFmi36//qszvSD46sk3Y94Dzkb7emPerr9RfIq42/pdw00Lx3RCeK4GRKnbXXElKsbYp59f2r+Pcf",
+  "k7e279c1fe8a7": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbnH5CD/QAimBmQC5e7t8voLgC9htQ3VVd3TP8nZ0wOmBCr3tbFjMx+zH7ObN4JseSOZN53duZmIWRuyAm5E62AVLK9xYWmexUWcgzBagKTI/k1KaiLH+NujQdxl64FNB8SLkFANjDZ/P2Nk7NFcWlU6GmPnFOzOckxsDaJqjIwVp3ZDcwUujhUkAXfC2/1nCLpHverGEFexgVU1jEQ7WuG+IyELLZvEu5G6uMM6TKybPC9rxuHIR6LnoyaL4mOQYb54KU5mRuScRd11O92FVrZ7KFsTid19YOyDiL/QUXAOEYm5DNorRyTqZUVNzgKlwELorV1O3kVDv6UREqhVyNvU6RioTMQMOcRXrpCvjDx0UPeCSDToFp36aPwTL+9gbg2eTzTnhH0Qv3GF9wd5DYDhHOrcGxHMS2H/I1dNN/iO6QRE5IbZRm5ji0S3u0mDPxayrRphiTcQ6lre5oRoE3V6Ij2KzhqoWvxpnfzfUzRET+sDDAQX5OvLSlrho05CSnunfTIz/whZSbCbjC4/Eui3Fk40Haql30RxmLUPu+JwBergdl2vT1WDgXynK6720UsHBc/Gzw6KBKTKb1DRgqP9Lhs0VtKK8cVZZVbwefe3wpgEHxOOxze1ushpP+dEv7u0nkKD6eMZSm6kUrVMzzhE7WHIDrMTozldNglPbwgCki9my/L2RySmhgo3ZdXMQCGn3VfeFSboPbVaBfBgt8mVbMqDW4sLXtHY7QU754MpKGzEFhcei7YizQbrd+qy+5HTrynrTHAM4chlatdXd573b64V0DzUdHdKIITqbUWXsrQoq1TTGvvn8J//4D"
  },
  "ungemessen": {
   "profiband.K4#2": {
@@ -1211,6 +2038,1261 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.lenker#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 67.9 von 2500000000000 s in 2670 Takten, 39.8 s Wand (14.9 ms je Takt)",
+   "exit": 0,
+   "minuten": 0.81,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 48 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 67.9 von 2500000000000 s in 2670 Takten, 39.8 s Wand (14.9 ms je Takt)",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 48.1,
+   "fremd": {
+    "s": 56.1,
+    "takte": 14,
+    "fremdS": 33.39,
+    "kerne": 0.595,
+    "fensterKerne": 0.682,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      5.66
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      3.41
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.95
+     ]
+    ],
+    "dienerS": 47.63,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      32.83
+     ],
+     [
+      "dwm.exe",
+      7.42
+     ]
+    ],
+    "geraetS": 33.19,
+    "geraet": [
+     [
+      "svchost.exe",
+      12.67
+     ],
+     [
+      "MsMpEng.exe",
+      10.27
+     ],
+     [
+      "SearchIndexer.exe",
+      8.03
+     ]
+    ],
+    "eigenS": 107.69,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T12:57:33.279Z",
+   "abdruck": "1fee50cfa72d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.wasser.bild#1": {
+   "gruen": false,
+   "zahl": "der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand · der Deckel der Leiter 10 s) · Täter: @@PUNKTE@@ PROBE 58.9 s · Exit 0",
+   "exit": 0,
+   "minuten": 0.99,
+   "grund": "der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand · der Deckel der Leiter 10 s) · Täter: @@PUNKTE@@ PROBE 58.9 s · Exit 0",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 59.2,
+   "fremd": {
+    "s": 64.4,
+    "takte": 15,
+    "fremdS": 61.81,
+    "kerne": 0.961,
+    "fensterKerne": 1.393,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      13.53
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      6.63
+     ],
+     [
+      "git stash create",
+      5.17
+     ]
+    ],
+    "dienerS": 62.55,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      40.17
+     ],
+     [
+      "System",
+      13.11
+     ]
+    ],
+    "geraetS": 38.81,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.38
+     ],
+     [
+      "svchost.exe",
+      13.48
+     ],
+     [
+      "SearchIndexer.exe",
+      7.52
+     ]
+    ],
+    "eigenS": 128.66,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T12:58:49.479Z",
+   "abdruck": "0b2b02ce2b9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.wasser.netz#5",
+   "modus": "session"
+  },
+  "karte2.same.physik.feuer#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,335 (Faden 1,335 · alle Kerne 1,166; vor 109,5/297,6 ms, nach 106,8/287,7 ms, Ruhe 82/255,3 ms seit 2026-11-17) · fremd: git stash create 14,0 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595 3,6 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 2,3 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 11,2 CPU-s · svchost.exe 9,6 CPU-s · SearchIndexer.exe 6,0 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45))",
+   "exit": 0,
+   "minuten": 0.35,
+   "grund": "Last: Referenz f 1,335 (Faden 1,335 · alle Kerne 1,166; vor 109,5/297,6 ms, nach 106,8/287,7 ms, Ruhe 82/255,3 ms seit 2026-11-17) · fremd: git stash create 14,0 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595 3,6 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 2,3 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 11,2 CPU-s · svchost.exe 9,6 CPU-s · SearchIndexer.exe 6,0 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45))",
+   "mass": [],
+   "gpu": "amd/rdna-3",
+   "konsum": "k2f07b0a493f9",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 20.8,
+   "fremd": {
+    "s": 32.1,
+    "takte": 7,
+    "fremdS": 40.91,
+    "kerne": 1.273,
+    "fensterKerne": 1.481,
+    "namen": [
+     [
+      "git stash create",
+      14.02
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 822595 claude/gpu-schloss.wache.822595",
+      3.59
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.28
+     ]
+    ],
+    "dienerS": 36.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      21.72
+     ],
+     [
+      "System",
+      7.14
+     ]
+    ],
+    "geraetS": 27.48,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      11.23
+     ],
+     [
+      "svchost.exe",
+      9.64
+     ],
+     [
+      "SearchIndexer.exe",
+      6.03
+     ]
+    ],
+    "eigenS": 113.02,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.546,
+     "nach": 0.371,
+     "station": 1.591
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 109.5,
+     "alle": 297.6,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 4.79,
+      "s": 2,
+      "soll": 6,
+      "reihe": [
+       2.23,
+       4.11,
+       6.59,
+       6.2,
+       6.51,
+       3.05
+      ]
+     },
+     "spanne": [
+      1796044801182,
+      1796044801763
+     ]
+    },
+    "nach": {
+     "ein": 106.8,
+     "alle": 287.7,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.38,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       6.51,
+       3.05,
+       4.59,
+       5.95,
+       3.8,
+       2.97
+      ]
+     },
+     "spanne": [
+      1796044822687,
+      1796044823248
+     ]
+    },
+    "ruhe": {
+     "ein": 82,
+     "alle": 255.3,
+     "n": 1024,
+     "von": "2026-11-17"
+    },
+    "f": 1.335,
+    "fEin": 1.335,
+    "fAlle": 1.166,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-30T13:19:59.176Z",
+   "abdruck": "7b30f40cd9b8",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.massstab.sprung#1": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,339 (Faden 1,339 · alle Kerne 1,109; vor 109,8/283 ms, nach 106,6/272 ms, Ruhe 82/255,2 ms seit 2026-11-18) · fremd: WorkloadsSessionHost.exe 24,7 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 24,1 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 838262 claude/gpu-schloss.wache.838262 23,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 68,1 CPU-s · svchost.exe 31,9 CPU-s · SearchIndexer.exe 9,2 CPU-s — unscharf unter Last: frame_p95_ms roh 50,24, entlastet ≥ 25,12 (÷ 2, Karte), Schwelle ≤ 33 — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT ❌ ganz_s — (Soll ≤ 30) · ❌ frame_p95_ms 50,24 (Soll ≤ 33) · ✅ Umfang verlangt 1 km Teleport, die Welt erzeugte 1 — Täter: 1 km: ganz null s (Wanduhr 90.207 s, Loop 30 s), 1169 Bilder · offen {\"foundry\":0,\"chunks\":0,\"wald\":148,\"kart)",
+   "exit": 0,
+   "minuten": 3.34,
+   "grund": "Last: Referenz f 1,339 (Faden 1,339 · alle Kerne 1,109; vor 109,8/283 ms, nach 106,6/272 ms, Ruhe 82/255,2 ms seit 2026-11-18) · fremd: WorkloadsSessionHost.exe 24,7 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 24,1 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 838262 claude/gpu-schloss.wache.838262 23,1 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 68,1 CPU-s · svchost.exe 31,9 CPU-s · SearchIndexer.exe 9,2 CPU-s — unscharf unter Last: frame_p95_ms roh 50,24, entlastet ≥ 25,12 (÷ 2, Karte), Schwelle ≤ 33 — kein Urteil, UNGEMESSEN (die Probe sah: S1 · ROT ❌ ganz_s — (Soll ≤ 30) · ❌ frame_p95_ms 50,24 (Soll ≤ 33) · ✅ Umfang verlangt 1 km Teleport, die Welt erzeugte 1 — Täter: 1 km: ganz null s (Wanduhr 90.207 s, Loop 30 s), 1169 Bilder · offen {\"foundry\":0,\"chunks\":0,\"wald\":148,\"kart)",
+   "mass": [
+    {
+     "wort": "frame_p95_ms",
+     "wert": 50.24,
+     "soll": 33
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "k7e279c1fe8a7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 200.2,
+   "fremd": {
+    "s": 214.1,
+    "takte": 49,
+    "fremdS": 211.16,
+    "kerne": 0.986,
+    "fensterKerne": 1.299,
+    "namen": [
+     [
+      "WorkloadsSessionHost.exe",
+      24.72
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      24.14
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 838262 claude/gpu-schloss.wache.838262",
+      23.05
+     ]
+    ],
+    "dienerS": 339.88,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      170.88
+     ],
+     [
+      "dwm.exe",
+      125.95
+     ]
+    ],
+    "geraetS": 115.38,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      68.05
+     ],
+     [
+      "svchost.exe",
+      31.94
+     ],
+     [
+      "SearchIndexer.exe",
+      9.17
+     ]
+    ],
+    "eigenS": 487.67,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.057,
+     "nach": 0.553,
+     "station": 2.417
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 109.8,
+     "alle": 283,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 5.57,
+      "s": 2,
+      "soll": 6,
+      "reihe": [
+       6.17,
+       9.78,
+       9.04,
+       5.68,
+       7.59,
+       3.24
+      ]
+     },
+     "spanne": [
+      1796047574127,
+      1796047574687
+     ]
+    },
+    "nach": {
+     "ein": 106.6,
+     "alle": 272,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.81,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.33,
+       0.29,
+       3.43,
+       3.27,
+       1.67,
+       1.94
+      ]
+     },
+     "spanne": [
+      1796047775053,
+      1796047775574
+     ]
+    },
+    "ruhe": {
+     "ein": 82,
+     "alle": 255.2,
+     "n": 1034,
+     "von": "2026-11-18"
+    },
+    "f": 1.339,
+    "fEin": 1.339,
+    "fAlle": 1.109,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-30T14:06:12.124Z",
+   "abdruck": "7f54477500db",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.entfaltung.schirm#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.same.massstab.sprung#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.same.massstab.sprung#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T14:04:35.037Z",
+   "abdruck": "0b389cec986f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "174488@mx39sty9"
   }
- }
+ },
+ "sitzung": {
+  "start": "2026-11-30T12:54:58.853Z",
+  "ordner": "sitzung-20261130-135458",
+  "port": 7804,
+  "warten": 0.13,
+  "bootS": 5.2,
+  "grundstellungS": [
+   3.4,
+   0.1,
+   0.1,
+   0.1,
+   3.7,
+   0.1
+  ],
+  "proben": 7,
+  "freigaben": [],
+  "geraet": {
+   "name": "Radeon 890M",
+   "adapter": "AMD Radeon(TM) 890M Graphics",
+   "preis": true
+  },
+  "offen": [
+   "karte2.leben.evolution.fremde-physik#1",
+   "karte2.same.entfaltung.abwesenheit#1",
+   "karte2.same.kopplung.ereignis#2",
+   "karte2.same.kopplung.gewalt#1",
+   "karte2.same.kopplung.kohaerenz#1",
+   "karte2.same.kopplung.terraform#1",
+   "karte2.same.massstab.sprung#1",
+   "karte2.same.entfaltung.schirm#1"
+  ],
+  "orte": [
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.fahrzeug.lenker#1",
+    "s": 134.9,
+    "takte": 1488,
+    "chunks": 81,
+    "nach": null
+   },
+   {
+    "ort": "wiese",
+    "vor": "karte2.leben.wasser.netz#5",
+    "s": 18.3,
+    "takte": 615,
+    "chunks": 81,
+    "nach": "der Tür"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.leben.oeko.netz#2",
+    "s": 11.7,
+    "takte": 487,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.erleben.klang.stimme#1",
+    "s": 2.5,
+    "takte": 131,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.erleben.kopplung.wahrnehmung#2",
+    "s": 2.7,
+    "takte": 145,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.same.physik.feuer#2",
+    "s": 15.2,
+    "takte": 502,
+    "chunks": 81,
+    "nach": "der Tür"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.leben.kopplung.stadt-im-netz#2",
+    "s": 11,
+    "takte": 458,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   }
+  ],
+  "wegeTueren": [
+   {
+    "vor": "karte2.leben.wasser.netz#5",
+    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
+    "s": 3.4
+   },
+   {
+    "vor": "karte2.same.physik.feuer#2",
+    "wege": "wege +2 [-1.2,-31.2,206.5,0/2] [-27.7,-58.3,231.6,16/91]",
+    "s": 3.7
+   }
+  ],
+  "wirt": [
+   {
+    "probe": "karte2.mensch.fahrzeug.lenker#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     532.1,
+     518.7
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.leben.wasser.netz#5",
+    "anders": [
+     "window.luma709",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__weltOrte",
+     "window.__weltOrt",
+     "window.__strecke",
+     "window.__ortSchritt",
+     "window.__raffer",
+     "window.__rafferRest",
+     "window.__wasserOrte",
+     "window.__wasserLeser",
+     "window.__wasserLeib",
+     "window.__wasserEis",
+     "window.__wasserMutation",
+     "window.__wasserKarte",
+     "window.__wasserLaeufe",
+     "window.__wasserTreibt",
+     "window.__wasserHoehle",
+     "window.__wasserWagen",
+     "window.__wasserSichtNetz",
+     "window.__wasserFlora",
+     "window.__wasserSee",
+     "window.__wasserQuelle",
+     "window.__wasserQuellTeil",
+     "window.__wasserBach",
+     "window.__wasserBank",
+     "window.__wasserFluss",
+     "window.__wasserKroneVon",
+     "window.__wasserUfer",
+     "window.__wasserStrom",
+     "window.__wasserFlussNah",
+     "window.__wasserGraben",
+     "window.__wasserDamm",
+     "window.__wasserHalter",
+     "window.__wasserUferFarbe",
+     "window.__wasserKoerper",
+     "window.__wasserBild",
+     "window.__wasserSpiegel",
+     "window.__wasserSeeAm",
+     "window.__wasserLicht",
+     "window.__wasserRegen",
+     "window.__truppStand",
+     "window.__truppBlick"
+    ],
+    "wie": {
+     "window.luma709": "getauscht: (u, i = 0) => 0.2126 * u[i] + 0.7152 * u[i + 1] + 0.0722 * u[i + 2]",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__weltOrte": "getauscht: function weltOrte(art, opts) { const o = opts || {}; const [mx, mz] = o.mitte ||",
+     "window.__weltOrt": "getauscht: function weltOrt(art, opts) { return window.__weltOrte(art, Object.assign({}, op",
+     "window.__strecke": "getauscht: function strecke(mitte, ringe, stufeMax = Infinity, querMax = Infinity, naechste",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__wasserOrte": "neu: async function wasserOrte(o = {}) { const G = window.__gelaendeCore; const mitte",
+     "window.__wasserLeser": "neu: async function wasserLeser(o = {}) { if (!st.hydrosphere || !st.hydrosphere.read",
+     "window.__wasserLeib": "neu: function wasserLeib() { const [r, A] = [window.anazhRealm, window.anazhRealm.con",
+     "window.__wasserEis": "neu: async function wasserEis(o = {}) { const A = AnazhRealm; const FUSS = A.PLAYER_F",
+     "window.__wasserMutation": "neu: async function wasserMutation(o = {}) { const A = AnazhRealm; const [RHO, TIEF] ",
+     "window.__wasserKarte": "neu: async function wasserKarte(o) { const [orte, zufall] = [[], window.__phytoCore.m",
+     "window.__wasserLaeufe": "neu: async function wasserLaeufe() { const [G, L] = [window.__gelaendeCore, r._gelaen",
+     "window.__wasserTreibt": "neu: async function wasserTreibt(o) { const [r, A] = [window.anazhRealm, window.anazh",
+     "window.__wasserHoehle": "neu: async function wasserHoehle(o = {}) { const A = AnazhRealm; const cfg = r._voxel",
+     "window.__wasserWagen": "neu: async function wasserWagen(o = {}) { const ziel = o.see || (await window.__wasse",
+     "window.__wasserSichtNetz": "neu: function wasserSichtNetz() { const cfg = r._voxelChunkConfig(0); const span = cf",
+     "window.__wasserFlora": "neu: function wasserFlora(o = {}) { const sicht = o.sicht || window.__wasserSichtNetz",
+     "window.__wasserSee": "neu: async function wasserSee(o = {}) { const f = o.fenster || (await window.__wasser",
+     "window.__wasserQuelle": "neu: async function wasserQuelle(o = {}) { if (!st.hydrosphere || !st.hydrosphere.rea",
+     "window.__wasserQuellTeil": "neu: function wasserQuellTeil(p, n) { const h = (Math.imul(Math.round(p.x * 4), 73856",
+     "window.__wasserBach": "neu: async function wasserBach(o = {}) { const R = wasserRund(2); const bachOrt = Num",
+     "window.__wasserBank": "neu: async function wasserBank(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserFluss": "neu: function wasserFluss() { const h = st.hydrosphere; if (!h || !h.ready || !Array.",
+     "window.__wasserKroneVon": "neu: function __wasserKroneVon(r, p) { const A = r.constructor; const HC = A.HYDROSPH",
+     "window.__wasserUfer": "neu: async function wasserUfer(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserStrom": "neu: async function wasserStrom(ort, hoehe) { const zurueck = [leihe(st, { postProces",
+     "window.__wasserFlussNah": "neu: function __wasserFlussNah(r, x, z) { const st = r.state; const fluesse = []; for",
+     "window.__wasserGraben": "neu: async function wasserGraben(o = {}) { const K = AnazhRealm.NAH_WIESE.kachel; con",
+     "window.__wasserDamm": "neu: async function wasserDamm(o = {}) { const f2 = wasserRund(2); const S = (q) => r",
+     "window.__wasserHalter": "neu: async function wasserHalter(o = {}) { const R = 2048; const ort = [o.fluss.x + 1",
+     "window.__wasserUferFarbe": "neu: async function wasserUferFarbe(o = {}) { const h = st.hydrosphere; if (!h || !h.",
+     "window.__wasserKoerper": "neu: async function wasserKoerper(o = {}) { const A = AnazhRealm; const DT = A.FIXED_",
+     "window.__wasserBild": "neu: async function wasserBild(o = {}) { const T = window.THREE; const renderer = st.",
+     "window.__wasserSpiegel": "neu: async function wasserSpiegel() { const T = window.THREE; const st = r.state; con",
+     "window.__wasserSeeAm": "neu: function __wasserSeeAm(r, ziel) { const st = r.state; const h = r._hydroFor(ziel",
+     "window.__wasserLicht": "neu: async function wasserLicht(o = {}) { if (!st.renderer || st.renderer._isHeadless",
+     "window.__wasserRegen": "neu: async function wasserRegen(o = {}) { const T = window.THREE; const renderer = st",
+     "window.__truppStand": "neu: async (r, x, z) => { const F = r.constructor._fischGesetz().F; await __weltDa(()",
+     "window.__truppBlick": "neu: (r, S) => { if (!S) return null; const R3 = (v) => Math.round(v * 1000) / 1000; "
+    },
+    "haelt": [],
+    "heap": [
+     232.4,
+     340.3
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.leben.oeko.netz#2",
+    "anders": [
+     "window.__raffer",
+     "window.__rafferRest",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__ortSchritt": "fehlt"
+    },
+    "haelt": [],
+    "heap": [
+     319.4,
+     326.7
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.klang.stimme#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "fehlt"
+    },
+    "haelt": [],
+    "heap": [
+     326,
+     326.1
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
+    "anders": [
+     "window.__raffer",
+     "window.__rafferRest",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     325.8,
+     426.2
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.same.physik.feuer#2",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     207.4,
+     243.4
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "anders": [
+     "r._bildZeit",
+     "r._gameLoopTick",
+     "r._wolkenZeit",
+     "r._loopFixedStep",
+     "r._setWeather",
+     "r._weltaktGehalten",
+     "r._depositLife",
+     "r._depositEmotion",
+     "r.state.weather",
+     "window.__raffer",
+     "window.__rafferRest",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._gameLoopTick": "getauscht: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._loopFixedStep": "neu: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._depositLife": "neu: function (x, y, m) { if (m < 0) z.verbiss -= m; else z.gabe += m; }",
+     "r._depositEmotion": "neu: function () { z.risse++; }",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     226.3,
+     327
+    ],
+    "ungemessen": null
+   }
+  ],
+  "felder": [
+   {
+    "probe": "karte2.leben.wasser.netz#5",
+    "weg": [
+     "__rafferEnde",
+     "__rafferKurz",
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__abbruchEpoche"
+    ]
+   },
+   {
+    "probe": "karte2.leben.oeko.netz#2",
+    "weg": [
+     "__rafferEnde",
+     "__rafferKurz",
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__letzteTeilung",
+     "__abbruchEpoche"
+    ]
+   },
+   {
+    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
+    "weg": [
+     "__dorfDerProbe",
+     "__rafferEnde",
+     "__rafferKurz",
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__letzteTeilung"
+    ]
+   },
+   {
+    "probe": "karte2.same.physik.feuer#2",
+    "weg": [
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr"
+    ]
+   },
+   {
+    "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+    "weg": [
+     "__dorfDerProbe",
+     "__rafferEnde",
+     "__rafferKurz",
+     "__wetterSpionBuch",
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__buehneUhr",
+     "__nahSpeicher",
+     "__imSchuss",
+     "__letzteSpiegel",
+     "__abbruchEpoche"
+    ]
+   }
+  ],
+  "wanderung": [
+   {
+    "probe": "karte2.leben.wasser.netz#5",
+    "ort": "wiese",
+    "m": 95.51,
+    "dreh": 0
+   }
+  ],
+  "messHalt": [
+   {
+    "probe": "karte2.leben.wasser.netz#5",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.leben.oeko.netz#2",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.klang.stimme#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.same.physik.feuer#2",
+    "halt": -1000000000,
+    "zurueck": 0
+   }
+  ],
+  "anOrt": [
+   {
+    "vor": "karte2.same.physik.feuer#2",
+    "anders": [
+     "playerPathBuckets"
+    ],
+    "wie": {
+     "playerPathBuckets": "{\"height\":{\"low\":0,\"mid\":0,\"high\":1},\"distance\":{\"center\":1,\"mid\":0,\"edge\":0},\"w → {\"height\":{\"low\":0,\"mid\":0,\"high\":1},\"distance\":{\"center\":1,\"mid\":0,\"edge\":0},\"w"
+    }
+   }
+  ],
+  "ciBlicke": 8,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 5776,
+   "frameP95": 33.48,
+   "taktP95": 25.99,
+   "vramMax": 165.6,
+   "seiten": 3,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [
+    {
+     "probe": "karte2.same.physik.feuer#2",
+     "m": 1083,
+     "ringVor": 4,
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.leben.kopplung.stadt-im-netz#2",
+     "m": 340,
+     "ringVor": 4,
+     "ringMin": 0
+    }
+   ],
+   "zapfen": 1677,
+   "luecken": 48,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+  },
+  "fahrtS": 2203.8,
+  "grund": "die Fahrt riss 1800 s vor karte2.same.entfaltung.abwesenheit#1 — offen: karte2.leben.evolution.fremde-physik#1, karte2.same.entfaltung.abwesenheit#1, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
+  "minuten": 37.67
+ },
+ "fortsetzung": [
+  {
+   "start": "2026-11-30T13:32:39.237Z",
+   "ordner": "sitzung-20261130-143239",
+   "port": 7804,
+   "warten": 0.13,
+   "bootS": 5.8,
+   "grundstellungS": [
+    0.1,
+    2.6
+   ],
+   "proben": 3,
+   "freigaben": [],
+   "geraet": {
+    "name": "Radeon 890M",
+    "adapter": "AMD Radeon(TM) 890M Graphics",
+    "preis": true
+   },
+   "offen": [
+    "karte2.same.massstab.sprung#1",
+    "karte2.same.entfaltung.schirm#1"
+   ],
+   "orte": [
+    {
+     "ort": null,
+     "vor": "karte2.leben.evolution.fremde-physik#1",
+     "s": 21.7,
+     "takte": 868,
+     "chunks": 81,
+     "nach": null
+    },
+    {
+     "ort": null,
+     "vor": "karte2.same.entfaltung.abwesenheit#1",
+     "s": 3.2,
+     "takte": 164,
+     "chunks": 93,
+     "nach": "der Grundstellung"
+    },
+    {
+     "ort": null,
+     "vor": "karte2.same.kopplung.ereignis#2",
+     "s": 14.1,
+     "takte": 462,
+     "chunks": 81,
+     "nach": "der Tür"
+    }
+   ],
+   "wegeTueren": [
+    {
+     "vor": "karte2.same.kopplung.ereignis#2",
+     "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [409.3,294.7,917.6,556.5/1007] [540.5,401.4,785.3,496/3] …",
+     "s": 2.6
+    }
+   ],
+   "felder": [
+    {
+     "probe": "karte2.leben.evolution.fremde-physik#1",
+     "weg": [
+      "__rafferEnde",
+      "__rafferKurz",
+      "__ortZeit",
+      "__weltaktSpionBuch",
+      "__wetterSpionBuch",
+      "__buehneUhr",
+      "__imSchuss",
+      "__nahSpeicher",
+      "__letzteSpiegel",
+      "__letzteTeilung"
+     ]
+    },
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "weg": [
+      "__ortZeit"
+     ]
+    },
+    {
+     "probe": "karte2.same.kopplung.ereignis#2",
+     "weg": [
+      "__dorfDerProbe",
+      "__rafferEnde",
+      "__rafferKurz",
+      "__imSchuss",
+      "__nahSpeicher",
+      "__weltaktSpionBuch",
+      "__wetterSpionBuch",
+      "__buehneUhr",
+      "__letzteSpiegel",
+      "__letzteTeilung",
+      "__ortZeit",
+      "__abbruchEpoche"
+     ]
+    }
+   ],
+   "wirt": [
+    {
+     "probe": "karte2.leben.evolution.fremde-physik#1",
+     "anders": [
+      "r._bildZeit",
+      "r._wolkenZeit",
+      "r._weltaktGehalten",
+      "r._setWeather",
+      "r.state.weather",
+      "window.r",
+      "window.st",
+      "window.pm",
+      "window.halt",
+      "window.__handTakt",
+      "window.aufsteigend",
+      "window.addiere",
+      "window.rang",
+      "window.__uebergangFaellt",
+      "window.rahmen",
+      "window.__png",
+      "window.__bundlesNeu",
+      "window.sleep",
+      "window.leihe",
+      "window.__fremd",
+      "window.__loopBild",
+      "window.__zielLesen",
+      "window.__messZiel",
+      "window.__pufferLesen",
+      "window.jsonKlon",
+      "window.fehlerText",
+      "window.fehlerStapel",
+      "window.__seitenTakt",
+      "window.__bedienung2",
+      "window.__takte",
+      "window.__streuTakte",
+      "window.__bildAus",
+      "window.__eichMs",
+      "window.__weltStehtNach",
+      "window.__gebautNach",
+      "window.__deckel",
+      "window.__weltDa",
+      "window.__abdruck",
+      "window.__farben",
+      "window.__lin",
+      "window.__stand",
+      "window.__standJson",
+      "window.__werkPutz",
+      "window.__bautenLeer",
+      "window.__bautenSeit",
+      "window.__peersWeg",
+      "window.__rufe",
+      "window.__raffer",
+      "window.__rafferRest",
+      "window.__ortSchritt",
+      "window.__codeOf",
+      "window.__dokuOf",
+      "window.__fehlt"
+     ],
+     "wie": {
+      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+      "r.state.weather": "getauscht: () => wert → der Wert sunny",
+      "window.r": "getauscht: () => window.anazhRealm",
+      "window.st": "getauscht: () => window.anazhRealm && window.anazhRealm.state",
+      "window.pm": "getauscht: () => st && st.playerMesh",
+      "window.halt": "getauscht: () => st && st.verbTafel.gehalten",
+      "window.__handTakt": "getauscht: function handTakt() { try { r._gameLoopTick(performance.now()); } catch (e) { r.",
+      "window.aufsteigend": "getauscht: (a, b) => a - b",
+      "window.addiere": "getauscht: (a, b) => a + b",
+      "window.rang": "getauscht: (s, q = 0.5) => s[Math.min(s.length - 1, Math.floor(q * s.length))]",
+      "window.__uebergangFaellt": "getauscht: function uebergangFaellt(r) { r.state.weatherTransition = null; r.requestWeather",
+      "window.rahmen": "getauscht: (b) => b.obb || { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, c: 1, s:",
+      "window.__png": "getauscht: function png(u8, W, H) { const cv = Object.assign(document.createElement(\"canvas",
+      "window.__bundlesNeu": "getauscht: () => st.scene.traverse((o) => o.isBundleGroup && (o.needsUpdate = true))",
+      "window.sleep": "getauscht: (ms) => { const e = globalThis.__abbruchEpoche; return new Promise((r, f) => set",
+      "window.leihe": "getauscht: function leihe(o, tausch) { const alt = Object.keys(tausch).map((k) => [k, Objec",
+      "window.__fremd": "getauscht: async function fremd() { const { privateKey: k } = await crypto.subtle.generateK",
+      "window.__loopBild": "getauscht: function loopBild() { st.renderer._nodes?.nodeFrame?.update(); r._loopRender(); ",
+      "window.__zielLesen": "getauscht: async function zielLesen(ziel, W, H, renderer = st.renderer) { const px = await ",
+      "window.__messZiel": "getauscht: function messZiel(W, H, o, T = window.THREE, art = \"RenderTarget\") { return art ",
+      "window.__pufferLesen": "getauscht: function pufferLesen(puffer, wer, renderer = st.renderer) { const q = puffer?.is",
+      "window.jsonKlon": "getauscht: (x) => JSON.parse(JSON.stringify(x))",
+      "window.fehlerText": "getauscht: (e) => e?.message || String(e)",
+      "window.fehlerStapel": "getauscht: (e) => e?.stack || String(e)",
+      "window.__seitenTakt": "getauscht: async function seitenTakt() { const e = globalThis.__abbruchEpoche; const vor = ",
+      "window.__bedienung2": "getauscht: async function bedienung2(vor) { const taste = (code, art) => window.dispatchEve",
+      "window.__takte": "getauscht: async function takte(n, ms) { for (let i = 0; i < n; i++) { __handTakt(); await ",
+      "window.__streuTakte": "getauscht: async function streuTakte(n, ms) { for (let i = 0; i < n; i++) { st._frameOverBu",
+      "window.__bildAus": "getauscht: function bildAus() { if (st.renderer) { st.renderer.render = function () {}; if ",
+      "window.__eichMs": "getauscht: function eichMs(n) { const a = eichMs.puffer || (eichMs.puffer = new Float64Arra",
+      "window.__weltStehtNach": "getauscht: async function weltStehtNach(takt, max) { const W = () => r._weltStand || {}; co",
+      "window.__gebautNach": "getauscht: async function gebautNach(e, { takt, fertig, bau, max, offen, warum } = {}) { co",
+      "window.__deckel": "getauscht: function deckel(name, max, offen, uhr) { const e0 = globalThis.__abbruchEpoche; ",
+      "window.__weltDa": "getauscht: async function weltDa(bed) { window.__weltDaWartet = bed ? String(bed).replace(/",
+      "window.__abdruck": "getauscht: function abdruck(x, alle) { let [h, n] = [0x811c9dc5, 0]; const ein = (a) => { c",
+      "window.__farben": "getauscht: function farben(g) { const set = new Set(); g?.traverse((o) => { const c = o.geo",
+      "window.__lin": "getauscht: (hx) => [(hx >> 16) & 255, (hx >> 8) & 255, hx & 255] .map((c) => Math.f16round(",
+      "window.__stand": "getauscht: async function stand() { await r._speicherStill(); return (await r._idbGetWorld(",
+      "window.__standJson": "getauscht: async function standJson() { const roh = await window.__stand(); try { return JS",
+      "window.__werkPutz": "getauscht: function werkPutz() { r.closeAllDrawers(); st.yaw = 0; if (st.playerMesh) st.pla",
+      "window.__bautenLeer": "getauscht: function bautenLeer() { r._bautenLeeren(); }",
+      "window.__bautenSeit": "getauscht: function bautenSeit() { const vor = new Set(st.architectures); return () => st.a",
+      "window.__peersWeg": "getauscht: function peersWeg() { for (const pid of Array.from(st.p2p.peers.keys())) r._p2pR",
+      "window.__rufe": "getauscht: function rufe(wer, methode, lieferer, name, args) { const echt = lieferer[name];",
+      "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+      "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+      "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
+      "window.__codeOf": "neu: (f) => oK(String(f))",
+      "window.__dokuOf": "neu: (f) => String(f)",
+      "window.__fehlt": "neu: (f, re) => [].concat(f).every((g, i) => { if (typeof g !== \"function\") throw new"
+     },
+     "haelt": [],
+     "heap": [
+      204.2,
+      305.5
+     ],
+     "ungemessen": null
+    },
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "anders": [
+      "r._bildZeit",
+      "r._wolkenZeit",
+      "r._weltaktGehalten",
+      "r._setWeather",
+      "r.state.weather",
+      "window.__ortSchritt"
+     ],
+     "wie": {
+      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+      "r.state.weather": "getauscht: () => wert → der Wert sunny",
+      "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     },
+     "haelt": [],
+     "heap": [
+      307.5,
+      515.9
+     ],
+     "ungemessen": null
+    },
+    {
+     "probe": "karte2.same.kopplung.ereignis#2",
+     "anders": [
+      "r._bildZeit",
+      "r._gameLoopTick",
+      "r._wolkenZeit",
+      "r._loopFixedStep",
+      "r._weltaktGehalten",
+      "r._setWeather",
+      "r._scheduleEditSave",
+      "r.state.weather",
+      "window.__raffer",
+      "window.__rafferRest",
+      "window.__ortSchritt"
+     ],
+     "wie": {
+      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._gameLoopTick": "getauscht: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._loopFixedStep": "neu: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
+      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+      "r._scheduleEditSave": "neu: () => {}",
+      "r.state.weather": "getauscht: () => wert → der Wert sunny",
+      "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+      "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+      "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     },
+     "haelt": [],
+     "heap": [
+      207.5,
+      352.7
+     ],
+     "ungemessen": null
+    }
+   ],
+   "messHalt": [
+    {
+     "probe": "karte2.leben.evolution.fremde-physik#1",
+     "halt": -1000000000,
+     "zurueck": 0
+    },
+    {
+     "probe": "karte2.leben.evolution.fremde-physik#1",
+     "gehalten": [
+      "skala",
+      "spiegel",
+      "tiere"
+     ],
+     "offen": []
+    },
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "halt": -1000000000,
+     "zurueck": 0
+    },
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "gehalten": [
+      "tiere"
+     ],
+     "offen": []
+    }
+   ],
+   "ciBlicke": 4,
+   "strom": {
+    "datei": "strom.ndjson",
+    "bilder": 5130,
+    "frameP95": 33.54,
+    "taktP95": 23.47,
+    "vramMax": 205.1,
+    "seiten": 2,
+    "marken": 0,
+    "fehler": 0,
+    "verloren": 0,
+    "ortImDeckel": [
+     {
+      "probe": "karte2.same.entfaltung.abwesenheit#1",
+      "m": 846,
+      "ringVor": 4,
+      "ringMin": -1
+     },
+     {
+      "probe": "karte2.leben.evolution.fremde-physik#1",
+      "m": 269,
+      "ringVor": 4,
+      "ringMin": 0
+     }
+    ],
+    "zapfen": 1172,
+    "luecken": 60,
+    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+   },
+   "fahrtS": 1919.3,
+   "grund": "die Fahrt riss 1800 s vor karte2.same.massstab.sprung#1 — offen: karte2.same.massstab.sprung#1, karte2.same.entfaltung.schirm#1",
+   "minuten": 32.89
+  }
+ ]
 }

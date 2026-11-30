@@ -1,0 +1,107 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.479",
+  "sha": "92425427561ae6e378c6d466677cbff1ba96e849"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "stormy",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 1,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 50.56,
+  "gestalt": [],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   -51.511,
+   126.756,
+   -89.911
+  ],
+  "blick": [
+   -0.37973,
+   -0.84357,
+   0.37973
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 54.4,
+  "sigma": 17.6,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 2,
+  "gewaehlt": 38,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     -40.711,
+     112.998,
+     -40.711
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Boden-Schicht in 20.93 m"
+    ],
+    "ms": 644
+   },
+   {
+    "k": 38,
+    "kamera": [
+     -51.511,
+     126.756,
+     -89.911
+    ],
+    "rot": [],
+    "ms": 4951
+   }
+  ],
+  "ms": 5595
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 50.56 m · Luma 54.4 σ 17.6 schwarz 0.0 % weiß 0.0 % · Stand 18.546.479 · Bühne summer stormy 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 2 Posen",
+ "rot": [],
+ "urteil": "GRÜN"
+}
