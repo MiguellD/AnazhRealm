@@ -175,6 +175,7 @@ const LANDMARKE_AN = async (r, T, a) => {
             bestehend: [1],
             sprossen: {
                 2: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "verben_des_berufs", richtung: "≥", wert: 3, wortlaut: "spielbar mit ≥ 3 Verben seines Berufs", feld: "richter" },
                         { wort: "anteil_spielbar", richtung: "≥", wert: 0.9, wortlaut: "Anteil ≥ 0,9", feld: "richter" },
@@ -182,6 +183,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     umfang: { verlangt: 100, einheit: "Bewohner der größten Siedlung der Sitzung", wortlaut: "ein Dorf, 10² Bewohner: jeden übernehmen", feld: "umfang" },
                 },
                 3: {
+                    nichtGebaut: true,
                     soll: [{ wort: "anteil_kopplung", richtung: "≥", wert: 0.8, wortlaut: "Δ in B binnen 1 Spieltag messbar, Anteil ≥ 0,8", feld: "richter" }],
                     umfang: { verlangt: 1e4, einheit: "Bewohner der größten Siedlung der Sitzung", wortlaut: "eine Stadt, 10⁴", feld: "umfang" },
                 },
@@ -194,10 +196,12 @@ const LANDMARKE_AN = async (r, T, a) => {
                     umfang: { verlangt: 1e6, einheit: "Bewohner der größten Siedlung der Sitzung", wortlaut: "eine Metropole, 10⁶ — über Epochen und Kulturen", feld: "umfang" },
                 },
                 5: {
+                    nichtGebaut: true,
                     soll: [{ wort: "gesichter_bildpaar", richtung: "≥", wert: 10, wortlaut: "an 10 Zufallsgesichtern im Ego sichtbar (Bildpaar)", feld: "richter" }],
                     umfang: { verlangt: 1e7, einheit: "Bewohner der größten Siedlung der Sitzung", wortlaut: "Megastadt bis jenseits Tokio, 10⁷–4·10⁸, Herrscher eingeschlossen", feld: "umfang" },
                 },
                 6: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "verben_der_art", richtung: "≥", wert: 3, wortlaut: "spielbar mit ≥ 3 arteigenen Verben mit Weltwirkung", feld: "richter" },
                         { wort: "anteil_spielbar", richtung: "≥", wert: 0.95, wortlaut: "Anteil ≥ 0,95", feld: "richter" },
@@ -232,8 +236,9 @@ const LANDMARKE_AN = async (r, T, a) => {
                     return { saat: r.state.worldMeta && r.state.worldMeta.seed, max, maxName, summe, sied, berufe: [...berufe].slice(0, 16), tiere: (r.state.creatures || []).length };
                 `);
                 L.zeile("Bewohner der Sitzung: " + JSON.stringify(z));
+                // DER BEFUND (Welle LESER 30.11., main 92425427): die Übernahme ist nicht gebaut — die Sprosse urteilt „nicht gebaut“ (k2-same nichtGebautUrteil)
                 const haken =
-                    "Übernahme: kein Haken, der einen Bewohner zum Leib des Spielers macht — der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:875), der Spieler wechselt nur die Seele (stamm/koerper-fahrt.js:2744 `applyPlayerSoul`)";
+                    "nicht gebaut: die Übernahme — kein Haken macht einen Bewohner zum Leib des Spielers: der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:773 `_bewohnerListe`, der Beruf :1309), der Spieler wechselt nur die Seele zwischen den Leibern seiner Arten (stamm/koerper-fahrt.js:2840 `applyPlayerSoul`)";
                 const stufe = async (nr, n, was) => {
                     const v = P.sprossen[nr].umfang.verlangt;
                     if (n < v) return L.umfang(nr, n, was);
@@ -328,7 +333,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                 // S1 · setzen und brechen: die Tasten trägt die Welt, den Leser der Wirkung nicht
                 await L.je(1, async () => {
                     if (!(z.brechen && z.setzen)) throw new Error("die Tasten-Tafel trägt brechen " + z.brechen + " · setzen " + z.setzen + " (stamm/werkstatt-bauen.js:3634)");
-                    L.leser(1, "Eingabe → erstes Bild mit Wirkung: die Latenz-Linse kennt kein Verb setzen (scripts/werkbank.cjs:1894) und misst an Kamera, Leib und Hand, nie die Wirkung am Stoff (scripts/lib/haenger-linse.cjs:1181); Trefferpunkt ↔ Zielpunkt: kein Leser, der die Zelle des Edits gegen das Ziel des Fadenkreuzes hält (stamm/kampf.js:2349)");
+                    L.leser(1, "Eingabe → erstes Bild mit Wirkung: die Latenz-Linse (scripts/werkbank.cjs:2306 `/latenz` → scripts/lib/haenger-linse.cjs:1176 `latenzAn`) kennt kein Verb setzen und misst an Kamera, Leib und Hand, nie die Wirkung am Stoff; Trefferpunkt ↔ Zielpunkt: kein Leser, der die Zelle des Edits gegen das Ziel des Fadenkreuzes hält (stamm/kampf.js:2242 `tryMouseBreak`, :2598 `tryMousePlace`) — die Welt trägt die Wirkung, der Leser ist ein Stations-Kandidat");
                 });
                 await L.je(3, async () => {
                     if (paare < P.sprossen[3].umfang.verlangt) return L.umfang(3, paare, paarText + " — und Kraft und Winkel sind kein Parameter des Spielers");
@@ -559,6 +564,9 @@ const LANDMARKE_AN = async (r, T, a) => {
                     const w = R.werte;
                     if (R.gemessen >= v && w.anteil_landmarke < P.sprossen[1].soll[0].wert)
                         return L.gemessen(1, { anteil_landmarke: +w.anteil_landmarke.toFixed(3) }, { erzeugt: R.gemessen, welt: { saaten: R.gemessen }, taeter: "Landmarke im Kegel in 1–3 km: Anteil " + w.anteil_landmarke + " · " + R.akte });
+                    // DER BEFUND (Welle LESER 30.11.): sagt das Gesetz an einer Adresse „keine Funktion der Saat“ (LANDMARKE_AN `fehlt`), erzeugt die
+                    // Welt die 50 Saaten der Sprosse nicht — Umfang nicht erzeugbar mit der gezählten Zahl, kein fehlender Leser
+                    if (R.gemessen < v && R.fehlt) return L.umfang(1, R.gemessen, R.fehlt + " — gemessen " + R.gemessen + " von " + (v + 1) + " Adressen · " + R.akte);
                     L.leser(1, (R.gemessen >= v ? "Kontrast ≥ 0,1 der Landmarke gegen ihren Grund im Bild: kein Leser des Pixel-Kontrasts je Saat" : (R.fehlt || "keine Saat gemessen") + " — gemessen " + R.gemessen + " von " + (v + 1) + " Adressen (die geladene " + geladen + ": " + (w.n13 == null ? "—" : w.n13) + " Landmarken in 1–3 km, im Kegel-Anteil " + (w.anteil_landmarke == null ? "—" : w.anteil_landmarke) + ")") + " · " + R.akte, R.gemessen);
                 });
             },
@@ -999,7 +1007,7 @@ const LANDMARKE_AN = async (r, T, a) => {
             pfad: ["scripts/werkbank.cjs", "stamm/bau-teile.js", "stamm/koerper-fahrt.js", "stamm/dirigent-ankunft.js", "stamm/feld-leben.js"],
             welt: [{ wort: "messungen", ab: 1, was: "Messungen eines Instruments gegen den zweiten Weg in der Welt" }],
             sprossen: {
-                1: { soll: [{ wort: "krater_lagefehler_pct", richtung: "≤", wert: 1, wortlaut: "Lagefehler ≤ 1 %", feld: "richter" }] },
+                1: { nichtGebaut: true, soll: [{ wort: "krater_lagefehler_pct", richtung: "≤", wert: 1, wortlaut: "Lagefehler ≤ 1 %", feld: "richter" }] },
                 2: {
                     soll: [{ wort: "abweichung_pct", richtung: "≤", wert: 5, wortlaut: "(Eis schmilzt bei 0, Lot gegen Tauchgang) ±5 %", feld: "richter" }],
                     umfang: { verlangt: 5, einheit: "Instrumente der Welt", wortlaut: "5 Instrumente: dazu Mikroskop, Thermometer, Kompass, Lot", feld: "umfang" },
@@ -1049,8 +1057,8 @@ const LANDMARKE_AN = async (r, T, a) => {
                 const artenText = Object.entries(z.arten).map(([k, n]) => k + " " + n).join(", ") || "keine";
                 await L.je(1, async () =>
                     L.leser(1,
-                        "Krater des Mondes: die Mondscheibe ist eine Kugel " + JSON.stringify(z.mondTeile) + (z.mondKarte ? " mit Karte" : " ohne Karte und Farbknoten") +
-                        " (stamm/dirigent-ankunft.js:340) — kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2246 `setZoomActive`, " + (z.arten.magnifying || 0) + " Fernrohr-Baupläne)")
+                        "nicht gebaut: die Krater des Mondes — die Mondscheibe ist eine Kugel " + JSON.stringify(z.mondTeile) + (z.mondKarte ? " mit Karte" : " ohne Karte und Farbknoten") +
+                        " (stamm/dirigent-ankunft.js:343 in `init`), kein Krater, dessen Lage Fernrohr und Anflug teilen; kein Anflug an den Mond; das Fernrohr vergrößert nur das Bild (stamm/koerper-fahrt.js:2342 `setZoomActive`, " + (z.arten.magnifying || 0) + " Fernrohr-Baupläne)")
                 );
                 await L.je(2, async () => {
                     if (instrumente.length < P.sprossen[2].umfang.verlangt) return L.umfang(2, instrumente.length, "die Affordanzen der Baupläne (stamm/bau-teile.js:202; " + artenText + "; geprüft " + z.geprueft + " von " + z.bauplaene + ") kennen als Instrument nur das Fernrohr — kein Mikroskop, Thermometer, Kompass, Lot");

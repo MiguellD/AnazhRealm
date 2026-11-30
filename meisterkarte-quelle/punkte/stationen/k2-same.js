@@ -181,6 +181,22 @@ function sprosseMass(S, j) {
     return S.soll.map((z) => ({ wort: z.wort, wert: typeof w[z.wort] === "number" ? w[z.wort] : null, soll: z.wert, richtung: z.richtung }));
 }
 
+// ─────────────────────────── DIE SPROSSE OHNE BAU (30.11., landmarken-9, Welle LESER) ───────────────────────────
+// Trägt das Spiel die Fähigkeit nicht, die der Richter misst (kein Echo-Sinn, keine Nase des Spielers, kein Krater des Monds), ist das
+// kein fehlender Leser der Station, sondern der Befund: die Probe nennt ihn `L.leser(nr, "nicht gebaut: <was> (<datei>:<zeile>
+// <Funktion>)")`, und die Sprosse (Spec `nichtGebaut: true`) urteilt „ROT nicht gebaut: …“ — die Front wechselt vom Auftrag an die
+// Station zum Auftrag an den Macher (das Mess-Blatt, front-tafel.cjs `klasse`). Jede andere Antwort urteilt die EINE `sprosseUrteil`
+// (sie reist als Argument): baut das Spiel die Fähigkeit, misst dieselbe Station ohne neuen Rahmen. Eigene Funktion wie
+// `geraeteUrteil`: der Abdruck ändert sich nur an den Stationen der Leitern, die sie tragen.
+function nichtGebautUrteil(S, j, lauf, sprosseUrteil) {
+    const s = j && j.sprossen && j.sprossen[S.nr];
+    if (!(s && s.art === "leser" && /^nicht gebaut: /.test(String(s.fehlt || "")))) return sprosseUrteil(S, j, lauf);
+    const kopf = "S" + S.nr + " · ";
+    const ad = (j && j.hw) || (/\[linse-gpu\][^\r\n]*/.exec(String((lauf && lauf.stdout) || "")) || [null])[0];
+    if (!ad || /swiftshader|llvmpipe|lavapipe|software|subzero|ungenannt/i.test(ad)) return { gruen: false, zahl: kopf + "ROT keine echte GPU (R2): " + (ad || "Adapter ungenannt") };
+    return { gruen: false, zahl: kopf + "ROT " + s.fehlt };
+}
+
 // ─────────────────────────── DIE SPROSSE ZWEIER GERÄTE (30.11., same.entfaltung.gleichheit) ───────────────────────────
 // Ein Richter, der zwei Geräte an derselben Pose vergleicht („Bild G2 ↔ G3 gleiche Pose: Horizont-Linie ≤ 2 px“), urteilt an KEINEM
 // Gerät allein. Die Probe legt je Gerät den FINGERABDRUCK an fester Pose in die Akte (`L.gemessen(nr, {}, { beleg: { fingerabdruck } })`,
@@ -392,6 +408,7 @@ function leiter(def) {
             wortlautWand(L, nr, d.umfang, "Umfang");
         }
         if (d.auge && !(d.auge.pose && d.auge.vorbild)) throw new Error(def.leiter + " S" + nr + ": auge ohne Pose und Vorbild");
+        if (d.nichtGebaut && (d.auge || d.geraete)) throw new Error(def.leiter + " S" + nr + ": nichtGebaut neben Auge oder Geräten — der Befund „nicht gebaut“ urteilt eine Zahl-Sprosse");
         if (d.geraete && (d.auge || !soll.some((z) => z.wort === d.geraete)))
             throw new Error(def.leiter + " S" + nr + ": geraete „" + d.geraete + "“ ohne Soll desselben Worts (oder neben einem Auge) — die Sprosse zweier Geräte urteilt an ihrem Soll in buche-2");
         // ZAHL (auge-klasse.cjs): eine Auge-Sprosse, deren Satz eine Zahl aus dem Spiel ist, urteilt an ihrem Soll — mit Welt-Zeugen wie
@@ -409,16 +426,17 @@ function leiter(def) {
             auge: d.auge ? { pose: d.auge.pose, vorbild: d.auge.vorbild } : null,
             zahl,
             ...(d.geraete ? { geraete: d.geraete } : {}),
+            ...(d.nichtGebaut ? { nichtGebaut: true } : {}),
             welt: soll.length && (!d.auge || zahl) ? welt.map((z) => ({ wort: z.wort, ab: z.ab, was: z.was })) : [],
         };
     });
     const PLAN = { leiter: def.leiter, sprossen: Object.fromEntries(specs.map((s) => [s.nr, { umfang: s.umfang, soll: s.soll, auge: s.auge }])) };
-    const summe = crypto.createHash("sha1").update(String(sprosseUrteil) + String(sprosseMass) + (specs.some((S) => S.geraete) ? String(geraeteUrteil) : "") + JSON.stringify(specs)).digest("hex").slice(0, 10);
+    const summe = crypto.createHash("sha1").update(String(sprosseUrteil) + String(sprosseMass) + (specs.some((S) => S.geraete) ? String(geraeteUrteil) : "") + (specs.some((S) => S.nichtGebaut) ? String(nichtGebautUrteil) : "") + JSON.stringify(specs)).digest("hex").slice(0, 10);
     const fn = "async function leiterProbe(H) { /* richter " + summe + " */ const PLAN = " + JSON.stringify(PLAN) + ";\nreturn (" + leiterRahmen + ")(H, PLAN, " + def.lauf + "); }";
     const PROBE = Object.assign(probeBefehl(fn, def.sek, def.seite || {}), def.mutiert ? { mutiert: true } : {});
     return specs.map((S) => {
         const zeit = S.soll.length > 0 && def.sprossen[S.nr].soll.some((z) => /\bms\b/.test(z.wortlaut));
-        const urteil = new Function("j", "lauf", "const S = " + JSON.stringify(S) + ";\nreturn (" + (S.geraete ? geraeteUrteil : sprosseUrteil) + ")(S, j, lauf);");
+        const urteil = new Function("j", "lauf", "const S = " + JSON.stringify(S) + ";\nreturn (" + (S.geraete ? geraeteUrteil : S.nichtGebaut ? "(S, j, lauf) => (" + nichtGebautUrteil + ")(S, j, lauf, " + sprosseUrteil + ")" : sprosseUrteil) + ")(S, j, lauf);");
         const st = {
             kriterium: "karte2." + def.leiter,
             karte2: true,
@@ -484,6 +502,12 @@ function probenDer(S) {
     p.push({ name: "DIE ATTRAPPE: der Wortlaut erfüllt, die Welt unverändert", j: ein({ ...gut, welt: welt(() => 0) }), gruen: false, zahl: /Attrappe: / });
     p.push({ name: "die Software-GPU", j: ein(gut, "[linse-gpu] google/swiftshader (Probe)"), gruen: false, zahl: /keine echte GPU/ });
     p.push({ name: "der Leser fehlt", j: ein({ art: "leser", fehlt: "window.__x (stamm/x.js:1)" }), gruen: false, zahl: /Leser fehlt: / });
+    // DIE SPROSSE OHNE BAU: der Befund urteilt „nicht gebaut“, nie „Leser fehlt“; an der Software-GPU kein Urteil
+    if (S.nichtGebaut)
+        p.push(
+            { name: "nicht gebaut: das Spiel trägt die Fähigkeit nicht", j: ein({ art: "leser", fehlt: "nicht gebaut: x (stamm/x.js:1 f)" }), gruen: false, zahl: /^S\d+ · ROT nicht gebaut: x \(stamm\/x\.js:1 f\)$/ },
+            { name: "nicht gebaut an der Software-GPU", j: ein({ art: "leser", fehlt: "nicht gebaut: x (stamm/x.js:1 f)" }, "[linse-gpu] google/swiftshader (Probe)"), gruen: false, zahl: /keine echte GPU/ },
+        );
     // ZAHL: dieselben Werte mit Bild (auge) urteilen gleich — das Bild ist Beleg, nie Richter; die Attrappe fällt auch mit Bild
     if (S.zahl)
         p.push(
