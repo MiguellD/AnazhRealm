@@ -1,7 +1,7 @@
 {
  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
  "geraet": "gtx",
- "zeit": "2026-11-30T09:45:54.160Z",
+ "zeit": "2026-11-30T09:51:42.711Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2109,18 +2109,132 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\f925398c-b222-42f9-983c-30ee7300e3fe.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\f925398c-b222-42f9-983c-30ee7300e3fe.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T09:45:09.529Z",
+   "zahl": "Deckel 139 s gerissen: Stille seit 15.5 s nach 139 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 9.7 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego 123.4 s)",
+   "exit": 1,
+   "minuten": 2.32,
+   "grund": "Deckel 139 s gerissen: Stille seit 15.5 s nach 139 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 9.7 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego 123.4 s)",
+   "s": 139.2,
+   "fremd": {
+    "s": 143.1,
+    "takte": 64,
+    "fremdS": 134.94,
+    "kerne": 0.943,
+    "fensterKerne": 2.436,
+    "namen": [
+     [
+      "node scripts/diag-ci-deckung.cjs --selftest",
+      30.19
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      13.86
+     ],
+     [
+      "node bin/eslint.js stamm phyto-core.js gelaende-core.js voxel-worker.js speicher-faden.js ",
+      13.13
+     ]
+    ],
+    "dienerS": 60.36,
+    "diener": [
+     [
+      "dwm.exe",
+      27.27
+     ],
+     [
+      "System",
+      19.98
+     ]
+    ],
+    "geraetS": 99.91,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      66.36
+     ],
+     [
+      "svchost.exe",
+      27.94
+     ],
+     [
+      "SearchIndexer.exe",
+      3.34
+     ]
+    ],
+    "eigenS": 384.55,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.82,
+     "nach": 0.985,
+     "station": 6.029
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 102.8,
+     "alle": 262.3,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       4.99,
+       6.68,
+       5.74,
+       3.13,
+       3.09,
+       2.78
+      ]
+     },
+     "spanne": [
+      1796032302712,
+      1796032303224
+     ]
+    },
+    "nach": {
+     "ein": 119.3,
+     "alle": 411.5,
+     "cpuEin": 125,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.46,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       1.62,
+       0.96,
+       0.55,
+       0.19,
+       0.43,
+       0.71
+      ]
+     },
+     "spanne": [
+      1796032442410,
+      1796032443164
+     ]
+    },
+    "ruhe": {
+     "ein": 88.5,
+     "alle": 216.2,
+     "n": 1192,
+     "von": "2026-11-18"
+    },
+    "f": 1.903,
+    "fEin": 1.348,
+    "fAlle": 1.903,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T09:51:42.711Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "19428@mx32rj0n"
+   "modus": "session"
   }
  },
  "sitzung": {
