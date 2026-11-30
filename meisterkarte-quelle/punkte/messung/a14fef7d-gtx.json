@@ -1,7 +1,7 @@
 {
  "sha": "a14fef7d8bc5efe936b748073dc0fc5c64afd404",
  "geraet": "gtx",
- "zeit": "2026-11-30T01:37:03.500Z",
+ "zeit": "2026-11-30T01:41:39.204Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -505,6 +505,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.sport.kunst#1": {
+   "gruen": false,
+   "zahl": "S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.29,
+   "grund": "ROT: S1 auge: Bild karte2.mensch.sport.kunst_1-S1.png an Pose stadt-voll: arbeit pwalk/geselle, 3 m vor ihm, Augenhöhe gegen Vorbild Videos von Meister und Anfänger in 3 Künsten (Blindtest ≥ 80 %) · Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 7.071 ↔ 14.354 mrad · kampf fight/meister ↔ fight/lehrling: Züge 18 ↔ 12 · CV 0.05  — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k2fa18b5fffce",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 17.4,
+   "fremd": {
+    "s": 19.4,
+    "takte": 9,
+    "fremdS": 3.27,
+    "kerne": 0.168,
+    "fensterKerne": 0.21,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.84
+     ],
+     [
+      "Explorer.EXE",
+      0.48
+     ],
+     [
+      "OverlayHelper.exe",
+      0.22
+     ]
+    ],
+    "dienerS": 2.52,
+    "diener": [
+     [
+      "System",
+      0.95
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.84
+     ]
+    ],
+    "geraetS": 5.63,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.3
+     ],
+     [
+      "svchost.exe",
+      1.94
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.17
+     ]
+    ],
+    "eigenS": 45.64,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T01:41:39.204Z",
+   "abdruck": "d891cf7d15f5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -514,24 +584,10 @@
   "k6971f8cefc79": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uut64tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
   "k686ebe2a2506": "bVXbbqMwEP2XPG6XTggQjKU+mKZSK7Vq+gljGAMJgcgmoZvV/vsKEicFMm+IM5wzZy78ne0x2WJGjxtTVzM++zX7PTN4JMeQPpJ+3JgZn0WJuyCPiy/RBQghnjtYoot9Y6AsJKCsMN+Rc9ANFeVj0qepKPWjJYf2RYg1AMAGXtunp3FqKSmtnQYV2cQ5eQEjPgYeTIaSHDyonuwCRop8XHLog63ExwoukfXPbyuIYQOjj0ms0qFa141wGXLRvj0L8TVWmRZIjVMWlbG8bhpGas4tGbQfkxyNrXNCykvSlyRirutLKzbu7MzWMBanyoMxAzLmpcGCcYBojM3IFEneOHtdS6oucBktQhd5PHU72x8c9VMRSolMjr3OkaqM9EDD3EvU0u20q16++bNW30yIWIxJtrgjjU6FuS07wHCZ3rwCuDcJZV9IT2kL8T22YO4gsWsqHDvDUzGItW36OVRrXyRXSCYmpCbJC70b2qd8Wsw9/j6VaHJMSTvb2jRXtEehP5e8J3hbwVkLi8eZt+JsTxGR/RggYCBe2YSxVk2Lmpxsf7Bu+hSEARfibQJucLe7yvIYelxM4uVOVpUOpC0iFQQ+B3g4L9PUiPPqOCcqSrrOdhJ60XiSjhp3DspMF0pdgJEMEhXdG+aWysaRdd1Yi9jcZ/1uVz8H4NhdlHhY1atbm882mxR7j6HWjRUtUXq+z1W2YgBMjdGFbpwWk9zCQ08SeRy+J306kS4po4GNynVxkXJozwsDJybEOrycC/UwGOrT9IsFdQZX5mCswwn6MuB3WtKS3kqstrYqzwuVy9+FEPGHWN/siDPx8px1qwFHBkOrVup84L/sXn0KsWqhPc/LnhLY61oV3eWEHA8mx7K5/Tb+/Qc=",
   "kab95e3ff6541": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uutm4tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
-  "kbd0cf7997989": "bVXRjqIwFP0XH3eWuSIgpck81HGSMVkT5xNu4RZQBNOCTNzsv29Q6gh4HyCRc3tOzz2tf2cnjA+Y0uveVOWMz37Nfs8MnskxpM+kX/dmxmdR7C7I492nWOen2kCRS0BZYnYkp9E15cVrfIWqKPGjJYf2Q4gdAMAePtu3t3FrISmpnBoV2cY5eQGjCUdjUpTkYKOuZD0YKfJxyeFabC22a+grBWBCbNawgj2MFpNYJkO1rhvhMuSi3bwL8TVWmeRItVPkpbG8bhJGas4tGbTbSY/G1rkgZQXpvomY6/rSil0JIUS6g7E4VTTGDMiYlwQLxgGiMTYlk8dZ7Zx0Jans4TJahC7y1dTt9NQ46lERSolMjr3OkMqU9EDD3IvV0uXwzcaLHvBIGp0SM7vNAMNl8uMNwLPJF1fhVwor3PfYgrmDxm6ocO4MTsSgdnbIt1Kt/RDfIamYkJo4y/VxaJfyaTH3+J+pRJNhQto5VKa+oz0K/bnkV4LNGm5a2Grc+bM5O0NEZA+BAQbic+KlqVTdoiYnPTXWTZ+CMOBCbCbgGo/HuyyP4eRgmroL+qOMRaSCwOcAL7eDMt307Vg4F8oLuuc2Dr1ovPhZ49FBmepcqR4YySBW0bOgtlTUjqyq2trB5j5bcvCgfBz2ubstVsNJf35X5kOkYlQfzxgqXVvREqXn+1ylawbA1Bid69ppMc4sPPQkkce7vI2gF9IFpTSwUbkuLhIObZ+2dZeCsL8K1MsgwJfJlC85dQaXpjHW4Rh9GfAnI2lJHySWB7srzwuVe43fait2Q0ve0+4YwJnB8Pe1El/d+wt6G7e3x43oRDGcdKXy7laEDBuTYVH//A38+w8="
+  "kbd0cf7997989": "bVXRjqIwFP0XH3eWuSIgpck81HGSMVkT5xNu4RZQBNOCTNzsv29Q6gh4HyCRc3tOzz2tf2cnjA+Y0uveVOWMz37Nfs8MnskxpM+kX/dmxmdR7C7I492nWOen2kCRS0BZYnYkp9E15cVrfIWqKPGjJYf2Q4gdAMAePtu3t3FrISmpnBoV2cY5eQGjCUdjUpTkYKOuZD0YKfJxyeFabC22a+grBWBCbNawgj2MFpNYJkO1rhvhMuSi3bwL8TVWmeRItVPkpbG8bhJGas4tGbTbSY/G1rkgZQXpvomY6/rSil0JIUS6g7E4VTTGDMiYlwQLxgGiMTYlk8dZ7Zx0Jans4TJahC7y1dTt9NQ46lERSolMjr3OkMqU9EDD3IvV0uXwzcaLHvBIGp0SM7vNAMNl8uMNwLPJF1fhVwor3PfYgrmDxm6ocO4MTsSgdnbIt1Kt/RDfIamYkJo4y/VxaJfyaTH3+J+pRJNhQto5VKa+oz0K/bnkV4LNGm5a2Grc+bM5O0NEZA+BAQbic+KlqVTdoiYnPTXWTZ+CMOBCbCbgGo/HuyyP4eRgmroL+qOMRaSCwOcAL7eDMt307Vg4F8oLuuc2Dr1ovPhZ49FBmepcqR4YySBW0bOgtlTUjqyq2trB5j5bcvCgfBz2ubstVsNJf35X5kOkYlQfzxgqXVvREqXn+1ylawbA1Bid69ppMc4sPPQkkce7vI2gF9IFpTSwUbkuLhIObZ+2dZeCsL8K1MsgwJfJlC85dQaXpjHW4Rh9GfAnI2lJHySWB7srzwuVe43fait2Q0ve0+4YwJnB8Pe1El/d+wt6G7e3x43oRDGcdKXy7laEDBuTYVH//A38+w8=",
+  "k2fa18b5fffce": "bVXRbqNADPyXPF5v6xAgLCv1YdNUSk5XNf0EL3iBhEC0C+WU0/37CQhpgfoNaewZj+3l7+KC0QkTejzasliIxY/Fz4XFD2KWzAeZx6NdiEUYOStyhewDpJTPLSwy2aWykGcKUBWYnonVpqIsf4y6NB3GXrgW0LxIeQAAOMKukffYy6enaZlcUVyyCjUNRZbk+pzEFFjbBBUxrHVHfAMjhR6uBXTBt/J1C7dIuu/9FjZwhI7+fcausIjHHThOiOtAyGbfJUzwcYZUsTwr7MDvxEGol2IgheZ1lmOwYVekNCdzSyLuOJ4aRG9abckBYJKo89raERl3Y3/FBUA4xSZksyit2MWUioobXIWrwEGxaWZ9J5ea6a+KUCnkaup5ilQkZEYalm6k146AP3xa9IRnMsgKTIc2fQzW8ac3ALCba8k74R3FINxz+Yo7o8R2mPDRGhzLURyGYfeh7+sW3SHJfO1slGbmPLZLe7RauuL3XKJNMSbDTqWt7miXAm+p+gvZb/sFO/DNNPOzuWGGiMi/LAxwkLuZl7bUVYOGWHKpBzc98gNfSLmfgSs8n++yXI7udJC2ahf9q4xVqH3fEwAP/cHMm+7Pgl0py+m+t1HghtPiHwbPDFViMq1vwFD5kQ6/W9SG8oqpsqwGO/jS4939FqNpty/IZjzpnVPatyaRk3j5jqE01SBaoXI9T+hkywG4nqIzU7EGo3SAB64ickW7bxPolUxOCY1s1I6Dq1hAo3vZVy7lIbi1oB9GLV1nU75m1Bpc2NoODkfoKV98M5KGzElhcRq6ct1AO+KXlHLzKg9jR56T9gy6cxmHlu9Sbp/fQfY2vkm5baB56YguFMHFlDprX0VIsbYp5tXnb+Lffw=="
  },
  "ungemessen": {
-  "karte2.mensch.sport.kunst#1": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T01:19:24.849Z",
-   "abdruck": "d891cf7d15f5",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "20156@mx2kpkak"
-  },
   "karte2.erleben.spieler.wegfindung#1": {
    "gruen": false,
    "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
