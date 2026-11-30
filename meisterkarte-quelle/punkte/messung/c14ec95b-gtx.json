@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T18:32:32.482Z",
+ "zeit": "2026-11-30T18:36:54.672Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -3077,6 +3077,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.sport.koerper#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an Umfang 0 < 3 Untergründe gemessen (Stufe · Hang · Gerät) — Täter: der Fuß im Stand (koerper-core.js leibPlan, Gang-Gesetz) · Fuß-Gleiten im Stand (cm, größtes) 1245.8 (Soll ≤ 2) · Umfang 0 (Soll ≥ 3 Untergründe gemessen (Stufe · Hang · Gerät)) · Fläche gehen {\"tempo\":1.576,\"neig\":0.6,\"phasen\":4,\"gleitenCm\":312.52} · laufen {\"tempo\":6.281,\"neig\":1.4,\"phasen\":4,\"gleitenCm\":1245.83} · Hang {\"tempo\":1.576,\"neig\":3.7,\"phasen\":4,\"gleitenCm\":312.52} (steilster im Umkreis 3.9°) · Stufe und Gerät stellt die Probe nicht · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.91,
+   "grund": "ROT: S2 ROT an Umfang 0 < 3 Untergründe gemessen (Stufe · Hang · Gerät) — Täter: der Fuß im Stand (koerper-core.js leibPlan, Gang-Gesetz) · Fuß-Gleiten im Stand (cm, größtes) 1245.8 (Soll ≤ 2) · Umfang 0 (Soll ≥ 3 Untergründe gemessen (Stufe · Hang · Gerät)) · Fläche gehen {\"tempo\":1.576,\"neig\":0.6,\"phasen\":4,\"gleitenCm\":312.52} · laufen {\"tempo\":6.281,\"neig\":1.4,\"phasen\":4,\"gleitenCm\":1245.83} · Hang {\"tempo\":1.576,\"neig\":3.7,\"phasen\":4,\"gleitenCm\":312.52} (steilster im Umkreis 3.9°) · Stufe und Gerät stellt die Probe nicht · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kc212ddd24e9e",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 54,
+   "fremd": {
+    "s": 58.7,
+    "takte": 27,
+    "fremdS": 13.14,
+    "kerne": 0.224,
+    "fensterKerne": 0.306,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.97
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.95
+     ],
+     [
+      "Explorer.EXE",
+      1.44
+     ]
+    ],
+    "dienerS": 8.41,
+    "diener": [
+     [
+      "System",
+      3.44
+     ],
+     [
+      "WmiPrvSE.exe",
+      2.73
+     ]
+    ],
+    "geraetS": 15.19,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      10.34
+     ],
+     [
+      "svchost.exe",
+      4.19
+     ],
+     [
+      "SearchIndexer.exe",
+      0.28
+     ]
+    ],
+    "eigenS": 155.17,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T18:36:54.672Z",
+   "abdruck": "8caf33a05659",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -3111,7 +3181,8 @@
   "k181edb459da5": "bVXbbptAEP0XPzYlY7xgYKU8rEMku2pU5xNmYRawMaBdCJGr/nsFGCdA5s3SmT2XmcF/VxVGZ0zo8WTKYsVXP1Y/VwbfyTKk30k/nsyKr4LI3hDjYigQQjx3sEhnVW0gzySgLDC9kNXomrL8MerbVBA7wZZD+yLEEQDgBPtW3Osgnp7mz+SS4tKqUdH4yJqY6xOfAxuToCQLG9UT38BIgYNbDn35oXgN4VZJ//sQwg5O0NO/LdglFvHUgW0HuPW4aA99wwwfZ0i1lWeFGfnt2AvUmo+k0L4uejS21hUpzUnfmsi3bUeOonedtuQIMGtUeWPMhMxnsbvxOUAwxyZksiitrUqXkoobXAYbz0a+axe+k6qx1FdFKCX6cp55ilQkpCca1ixSW5vDhz9/9IwX0mgVmI42XfS28Wc2ALBfasl74T3FKNxh/sa3J43dMOG9CzgWkzqOwx5K3dctukOS5dqZKM30ZRqXcmizZvz3UqJJMSZtnUtT39GMPGcthws5hMOCHf3dvPPT3DhDRPS/LAz4IPaLLE2p6hY1WUnVjGk65HouF+KwANd4udxlMR/ZfJCm7hb9q4xNoFzX4QAPw8EsTQ9nYV0py+m+t5HHAv4cijn4XePFQpnoTKkbOJBupILvlrWlvLZkWdY3ZBTbjKkukmIy8e4rsptOe2+X5k+biFm9fMdQ6noULlEyx+EqCX0AX83Rma6tFqN0hHtMEjHe7dwMeiWdU0KTKJVt4ybm0KpB9tUX4ujdLKiHiaXrYtLXjLqQC9OYMeUIHenyb8bSkj5LLM6jK8Y8ZfNfQojdqzhOEzlV3Sn0JzMtJd6ECJ/fQAwx/hEibOHjpSeqKIJKlyrrvoyQYmNSzOvPv4p//wE=",
   "k968d0c515b8f": "bVXRjqJAEPwXH2+PbXFAYJJ9GHWTNbnNuZ/QAz2AIpAZkIuX+/cLIK6A/Uaopmqquoe/ixLDE8b0ejRFvuCLH4ufC4MXsgzpC+nXo1nwRRDaK2Jc9AVCiG0LC3VaVgayVALKHJMzWbWuKM1ew65NBZETrDk070IcAACO8NG8vU1bM0lRYVWoaGhcEnN94lNgbWKUZGGtOrIbGClwcM2hK38nPndwq7h73u9gA0eYfExiHo3V2naAa4+LZi+E+JqqjFKkysrS3Ay8duQFaskHMmg+Zz0aG+uKlGSkb03k27YjB7Gb1s74AFNxKquNGZH5LHJXPgcIptiYTBomlVXqQlJ+g8tg5dnIN3O347K21KMilBJ9OfU6Qcpj0iMNSxaqtc3hjz/96AnPpNHKMRmO6aK3jr69AXiWfNYJ7ygG4Q7zV749amxDhEtrcCRGdRhC7ks1w4vwDonFjNSESarPY7uUQ6sl47/mEk2CEWnrVJjqjmbkOUvZb8N+B70WfzPt/D7ckCEi+g8DAz6Ij5mXplBVg5qsuKwHNx1yPZcLsZ+BKzyf77KYj2wapKnaQX+UsQqU6zoc4KVflPmh+7WwrpRmdJ/b0GMB3+7EFHzReLZQxjpV6gYOpBuq4NmwNpRVliyK6oYMI5sxxYFB/hj4pb0xNuO0P+zC/G5iMan3ZwyFrgbhEiVzHK7inQ/gqyk61ZXVYJgMcI9JIsbbmZtAr6QzimlkpbJtXEUcGtXrvvpCHLzbdaBeRkN8nSV9Tak1OTe1GVwO0ZEufxJLQ/okMT8Np2LMU3Y3gptPcRg7cizbVYDLmL/dEPElxHb7BaK38bcQuwaa946opBBKXai0vRkhwdokmFXfv4V//wE=",
   "k6e954a47b34d": "bVXRbptAEPwXP7Yla3xg4KQ8rEOkuGpUV+oP7MEeYGOw7nCIXPXfK7BxAnTeLM3ezszu4j+LEyUHyvhhb+tqIRdfFt8Wlt7YsWze2Dzs7UIuosRdsZB4BSDiU0dLTHFqLJSFAlIV5Ud2zqbhonxI+jIdpV60ltA+I+4AAPbw0uIdW3x8nD5TKk5rpyHNwyNLFn7Icko824wUO3TWfeMbmTjyaC2hRxjjaww3ZP3vbQwb2ANijHk7666oSscOXDeidSCx3T4h/pry04K4ccqiskN/Nw0ivZRDU2hfZzWGWudCnJdsbkUcuq6nBtGbLppsBzAp1OXZ2lGzUKT+KpQA0ZSbsS2SvHFOplZc3egqWgUuyc3cd3Y6O/qzIlKKQjXNPCeuMjYjDUuR6LUr4T2cPnqgIxtyKsoHmz4F6/QjGwB4mWspe+F9i0G4J8JV6I4Ku2HCWxdwiiPshmFfoe/rltwp2XztbJIX5jiOS3u8Wgr5Yy7R5pSycQ61be5swYG3VNcL2cZw1RJuppUf5oYZElH4aWEgBHyZZWlr3bRk2MlO5yFNj/3Al4jbGbmh4/EuS4QkpoO0Tbfon2WsIu37ngT4ej2YuenrWTgXLkq+720SiEg+xd6U/Gbo6JDKTKH1jRwpP9HR/5a15bJxVF03N2aSukLoLpJqNPHuK7IZT/vFre3PNsMJnj2c3V3fpTbNIF6REp4ndRuHAKGesgvTOC0l+UAPhGIWstu7CfXCpuSMR3Fq16VVKqHVV+n7EHEX3GzoryNbl9m0LwV3QVf2bIekE/KUL/8zmpbNQVF1GFwJEWhXfkfEzSvuxqnsT9059GczAf5CjH+3gNcofyLGLbw/941OnMDJ1Lrovo6Q09nmVDYffxd//wE=",
-  "kb1570f34f80b": "bVXBjqJAEP0XjzvLlNggTSdzaGUSTXY2znGP1VANKILpRpm42X/foKICUxcIeVX16tXr5u/kgPEOU3rd2qqciMmPyc+JxRM5lsyJzOvWTsQkjN0ZMSGvAVLKZQuLTX6oLRS5AlQlZntyjqamvHiNL2k6TLxwLqB5l3IDALCFVSPv8S7f3oZlCkVJ5dSoqSsyJeZzEkPg0aaoyMGjvjS+gZFCD+cCLsEj+RHBLVIALuU6ggVsYVBMYZn0mbtuiPNAyGa9lPJzyDLJkWqnyEvb9XWTINRT0TWD5mOUY7BxzkhZQeaWRNx1PdWRXbSSpBsYktPF0dpeM84Sf8YFQDjEpmTzOKudg6kUlTe4CmeBi2LRjNROD0dHPzNCpZCrodYZUpmS6XGYsljPXQFffFh0h3sy6JSYdWP6GMyThzYAsBpzKS7ELy064h7jM+72EtulXgVOZC823ZKvoe82i++QdGw3G2e52ffl0h7Npkz8GlO0GSZknF1l6zuaUeBN1fVkrCO4cuGLYeZjuG6HiMifDAMc5Gqkpa103aAhJz0cOzU98gNfSLkegWvc7++0GEc2XKStW6M/05iF2vc9AfByk3U09PVYOGfKC7r7Ng5YKJaRNwSfDO4dVKnJtb6BQ+XHOvzOrA0VtaOqqr4h48RlTAtgUD4v/NTeHov+tldflX2XqRzEb0+Ozt2lS2XqjrxCxTxP6CbiAFwP0bmpnQbjrIMHTBGx73x+JlNQSj05teviLBHQPFwnI697eekZ+TyumFMrdGmPtlM6Rk/5V5fcHL3uu7ghs1NY7rrpGAu0K6SMUsXlpi/PMm2PBZw49L9HID/b56ce6PmnbXSgGA6m0nl7S0KGR5thUT9+F//+Aw=="
+  "kb1570f34f80b": "bVXBjqJAEP0XjzvLlNggTSdzaGUSTXY2znGP1VANKILpRpm42X/foKICUxcIeVX16tXr5u/kgPEOU3rd2qqciMmPyc+JxRM5lsyJzOvWTsQkjN0ZMSGvAVLKZQuLTX6oLRS5AlQlZntyjqamvHiNL2k6TLxwLqB5l3IDALCFVSPv8S7f3oZlCkVJ5dSoqSsyJeZzEkPg0aaoyMGjvjS+gZFCD+cCLsEj+RHBLVIALuU6ggVsYVBMYZn0mbtuiPNAyGa9lPJzyDLJkWqnyEvb9XWTINRT0TWD5mOUY7BxzkhZQeaWRNx1PdWRXbSSpBsYktPF0dpeM84Sf8YFQDjEpmTzOKudg6kUlTe4CmeBi2LRjNROD0dHPzNCpZCrodYZUpmS6XGYsljPXQFffFh0h3sy6JSYdWP6GMyThzYAsBpzKS7ELy064h7jM+72EtulXgVOZC823ZKvoe82i++QdGw3G2e52ffl0h7Npkz8GlO0GSZknF1l6zuaUeBN1fVkrCO4cuGLYeZjuG6HiMifDAMc5Gqkpa103aAhJz0cOzU98gNfSLkegWvc7++0GEc2XKStW6M/05iF2vc9AfByk3U09PVYOGfKC7r7Ng5YKJaRNwSfDO4dVKnJtb6BQ+XHOvzOrA0VtaOqqr4h48RlTAtgUD4v/NTeHov+tldflX2XqRzEb0+Ozt2lS2XqjrxCxTxP6CbiAFwP0bmpnQbjrIMHTBGx73x+JlNQSj05teviLBHQPFwnI697eekZ+TyumFMrdGmPtlM6Rk/5V5fcHL3uu7ghs1NY7rrpGAu0K6SMUsXlpi/PMm2PBZw49L9HID/b56ce6PmnbXSgGA6m0nl7S0KGR5thUT9+F//+Aw==",
+  "kc212ddd24e9e": "bVXRbqMwEPyXPF6PboghGEt9cEqlRrqqySesYQ0kBCKbhCqn+/cTJKQBum8Js57Z2TH8nR0x3mNKzztblTMx+zX7PbN4JseSOZN53tmZmIWxuyAm5Fa2BVLK1xYWm/xYWyhyBahKzA7knExNefEcd206TLxwKaB5k3IDALCD9+blZdxaKEoqp0ZNfeOcmM9JjIEnm6IiB0+6I7uBkUIPlwK64pH8iOBWafd7HcEKdjA6TGGZDNW6bojLQMhm/SrldqwyyZFqp8hL2/O6SRDquejJoPmY9BhsnAtSVpC5NRF3XU/1YletnekGxuJ0cbJ2QMZZ4i+4AAjH2JRsHme1czSVovIGV+EicFGspm6nx5OjHxWhUsjV2OsMqUzJDDTMWayXroAvPj50jwcy6JSY9WP6GCyTb28Aftp80QnvKHrhHuML7g4a2yXCuTU4kYPa9Eu+lm76B/EdksoJqY2z3ByGdmmPFnMm/kwl2gwTMs6+svUdzSjw5kp0BOsIrlr4atz5PVy/Q0TkD4EBDvJ94qWtdN2gISc9nno3PfIDX0i5noBrPBzushhHNl6krdugP8pYhNr3PQHwdL0o06Gv18K5UF7QPbdxwELxGnlj8NngwUGVmlzrGzhUfqzDn8LaoLWjVAUJaeaPNj4t2UTDP6ayGypqR1VVfTs5TlzGtAAG5WPjuX0drYZRencr+9mkclRvPzFUpu61K1TM84RuIg7A9Ridm9ppMM7uozJFxEQb6BH0QqaglAbGaNfFRSKg0VfdFy7lJrgNr58GZlwmMbrk1G6wtCfbrzBGT92MHprXkNkrLPf9VIwF2u3yvfqQm6Eju2N7z+DMYWhVpLuvw3YL8mrjp5RRA19vHdGRYjiaSuftaxcyPNkMi/r7m/PvPw=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -4100,21 +4171,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.mensch.sport.koerper#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 113 s von karte2.mensch.sport.koerper#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 37 s unter dem Grund-Deckel 113 s von karte2.mensch.sport.koerper#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T18:30:49.505Z",
-   "abdruck": "8caf33a05659",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "3592@mx3kqy59"
   },
   "karte2.planet.relief.grossform#2": {
    "gruen": false,
