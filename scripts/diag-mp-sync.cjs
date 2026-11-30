@@ -150,7 +150,7 @@ async function feldGrund(page) {
         const gau = gb
             ? `Gau ${o.gx},${o.gz} Revier ${o.revier}: Antwort Takt ${gb.takt} · bestellt ${gb.bestellt} · im Flug ${gb.flug} · Sperre ${gb.sperre} · Spur ${zs.length ? Math.min(...zs) + "…" + Math.max(...zs) : "leer"} (${zs.length} Zeilen, unten ${gb.spurUnten}, Fall ${gb.spurFall}) · Akte ${gb.aktN}/${halt}`
             : `Gau ${o.gx},${o.gz}: kein Bild`;
-        return `${kopf} · frühester Takt Region ${key} bei ${R.t.toFixed(1)}: Heimat ${h && h.ready ? "steht" : "FEHLT"} · Kacheln ${st.hydroTiles.size} da, ${offen.length} offen [${offen.slice(0, 6).join(", ")}] · Region um (${((ix + 0.5) * S).toFixed(0)}, ${((iz + 0.5) * S).toFixed(0)}) · Gau-Revier ${r._gauRevier(key) ? "da" : "FEHLT"} · Gau-Zeile ${r._gauBeuteAm(key, k) !== undefined ? "da" : "FEHLT"} (Takt ${k.toFixed(0)}) · Voxel-Faden ${st.voxelWorker ? "da" : "FEHLT"}, offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ${gau}`;
+        return `${kopf} · frühester Takt Region ${key} bei ${R.t.toFixed(1)}: Heimat ${h && h.ready ? "steht" : "FEHLT"} · Kacheln ${st.hydroTiles.size} da, ${offen.length} offen [${offen.slice(0, 6).join(", ")}] · Region um (${((ix + 0.5) * S).toFixed(0)}, ${((iz + 0.5) * S).toFixed(0)}) · Gau-Revier ${r._gauRevier(key) ? "da" : "FEHLT"} · Gau-Zeile ${r._gauBeuteAm(key, k) !== undefined ? "da" : "FEHLT"} (Takt ${k.toFixed(0)}) · Voxel-Faden ${st.voxelWorker ? "da" : "FEHLT"}, offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ${gau} · DIAG Faden ${(() => { const Z = st.voxelWorker && st.voxelWorker.__zaehl; if (!Z) return "ohne Zähler"; const j = performance.now(); const f = (T) => Object.entries(T).map(([t, v]) => `${t} ${v.n} (vor ${((j - v.letzt) / 1000).toFixed(1)} s)`).join(", "); return `seit ${((j - Z.ab) / 1000).toFixed(0)} s — aus: ${f(Z.aus)} — ein: ${f(Z.ein)}`; })()}`;
     });
     const zeit = new Promise((ok) => setTimeout(() => ok("die Seite antwortet in 20 s nicht (Haupt-Faden steht)"), 20000).unref());
     return Promise.race([frage.catch((e) => `Frage warf: ${e.message}`), zeit]);
@@ -260,6 +260,26 @@ function abdruck(bauten, nahe) {
             e.studioOv || null,
         ]);
     const boden = edits.map(([, , x, y, z]) => [r._terrainDensityAt(x, y, z), r._voxelSurfaceY(x, z)]);
+    // DIAG (mp-folge 3): je Edit die Basis aus dem Spalten-Gedächtnis gegen die frische Spalte des Kerns, und die Felder der Spalte
+    const GK = globalThis.__gelaendeCore, LK = r._gelaende();
+    const kurz = (v) => (typeof v === "number" ? +v.toFixed(4) : v == null ? null : typeof v === "object" ? (Array.isArray(v) ? "arr" + v.length : "obj:" + Object.keys(v).length) : String(v));
+    const diag = edits.map(([, , x, y, z]) => {
+        const sp = GK.dichteSpalte(LK, x, z, {});
+        const f = {};
+        for (const k of Object.keys(sp)) f[k] = kurz(sp[k]);
+        return { gedaechtnis: +r._terrainBaseDensityAt(x, y, z).toFixed(4), frisch: +GK.dichteBasis(x, y, z, Object.assign(sp, { keller: r._kellerLage(x, z) })).toFixed(4), f };
+    });
+    const kachelSumme =
+        [...(st.hydroTiles || new Map()).entries()].map(([k, h]) => k + ":" + (h ? h.fluesse + "/" + h.seen + "/" + Object.keys(h).length : "null")).sort().join(" ") +
+        ` · bestellt [${[...(r._hydroBestellt || new Map())].map(([k, e]) => k + (e.gepostet ? "" : "~ungepostet")).join(" ")}] · Welt ${r._hydroWelt} · offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ` +
+        (() => {
+            const Z = st.voxelWorker && st.voxelWorker.__zaehl;
+            if (!Z) return "ohne Zähler";
+            const j = performance.now();
+            const f = (T) => Object.entries(T).map(([t, v]) => `${t} ${v.n} (vor ${((j - v.letzt) / 1000).toFixed(1)} s)`).join(", ");
+            return `Faden seit ${((j - Z.ab) / 1000).toFixed(0)} s — aus: ${f(Z.aus)} — ein: ${f(Z.ein)}`;
+        })() +
+        ` · Spieler ${st.playerMesh ? st.playerMesh.position.x.toFixed(0) + "," + st.playerMesh.position.z.toFixed(0) : "?"}`;
     const wt = st.weatherTransition;
     const wetter = JSON.stringify([st.weather, wt && [wt.from, wt.to, wt.startedAt, wt.dauer]]);
     const stand = r._lebenImStand(nahe);
@@ -323,7 +343,7 @@ function abdruck(bauten, nahe) {
         h = Math.imul(h ^ u[1], 16777619) >>> 0;
     }
     const welt = P.size + ":" + h.toString(16);
-    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    return { diag, kachelSumme, heimSumme: st.hydrosphere ? st.hydrosphere.fluesse + "/" + st.hydrosphere.seen : null, takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -520,6 +540,15 @@ function bodenBefund(A, B) {
     const [ka, kb] = [kach(A), kach(B)];
     const nurA = [...ka].filter((k) => !kb.has(k)), nurB = [...kb].filter((k) => !ka.has(k));
     const erst = { i, edit: A.edits[i], A: A.boden[i], B: B.boden[i], kachelnNurA: nurA, kachelnNurB: nurB, kacheln: [ka.size, kb.size] };
+    // DIAG: alle Stellen — Gedächtnis ↔ frisch je Seite, und welche Felder der frischen Spalte A ↔ B abweichen
+    const zeilen = [];
+    for (let k = 0; k < a.length; k++) {
+        if (a[k] === b[k]) continue;
+        const [da, db] = [A.diag[k], B.diag[k]];
+        const felder = Object.keys(da.f).filter((f) => JSON.stringify(da.f[f]) !== JSON.stringify(db.f[f])).map((f) => f + " " + JSON.stringify(da.f[f]) + "↔" + JSON.stringify(db.f[f]));
+        zeilen.push(`DIAG #${k} ${JSON.stringify(A.edits[k])} A ged ${da.gedaechtnis} fr ${da.frisch} · B ged ${db.gedaechtnis} fr ${db.frisch} · Felder ${felder.join(" | ") || "gleich"}`);
+    }
+    console.log(zeilen.join("\n") + `\nDIAG Kacheln A ${A.kachelSumme} · B ${B.kachelSumme} · Heim A ${A.heimSumme} · B ${B.heimSumme}`);
     return ` — Boden: ${anders} von ${a.length} Edit-Stellen anders, erste ${JSON.stringify(erst)}`;
 }
 // (e) DIE KOLLISION DER KENNUNG (mp-folge 2, eine eigene Klasse): dieselbe Kennung trägt auf A und B verschiedene Werke — eine
@@ -595,6 +624,15 @@ const SCHUB_GESETZ = { reserve: 2, aufhol: 10, fixMs: 1000 / 60 }; // das Gesetz
 // Im Seiten-Kontext (der Loop läuft über die Pumpe, der Null-Renderer zeichnet nichts): die Probe hängt am Spiel-Takt
 // `p2pTick` und am Empfang `_p2pMsgPos`.
 function installiere(alteTuer) {
+    // DIAG (mp-folge 3): was der Voxel-Faden ab hier abschickt und beantwortet, je Art (Zahl, letzte Zeit)
+    const VW = r.state.voxelWorker;
+    if (VW && !VW.__zaehl) {
+        const Z = (VW.__zaehl = { aus: {}, ein: {}, ab: performance.now() });
+        const zaehl = (T, t) => ((T[t] = T[t] || { n: 0, letzt: 0 }), T[t].n++, (T[t].letzt = performance.now()));
+        VW.addEventListener("message", (e) => zaehl(Z.ein, (e.data && e.data.type) || "?"));
+        const pm = VW.postMessage.bind(VW);
+        VW.postMessage = (m, t) => (zaehl(Z.aus, (m && m.type) || "?"), pm(m, t));
+    }
     r.state.p2p.lockstepDebug = true; // die Spuren des Leibs (A je seq, der Ghost bei B) für (e)
     const mp = (window.__mp = {
         peerTakte: 0,
