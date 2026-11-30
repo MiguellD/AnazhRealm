@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T17:20:47.816Z",
+ "zeit": "2026-11-30T17:26:06.185Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2560,18 +2560,132 @@
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\dbd70720-c4e8-4b5c-9b6a-4a2719bbdc5d.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRea) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T17:20:08.291Z",
+   "zahl": "Deckel 139 s gerissen: Stille seit 15 s nach 171 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.8 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 150.2 s)",
+   "exit": 1,
+   "minuten": 2.85,
+   "grund": "Deckel 139 s gerissen: Stille seit 15 s nach 171 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.8 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT wiese-ego-geht 150.2 s)",
+   "s": 171.1,
+   "fremd": {
+    "s": 177.9,
+    "takte": 81,
+    "fremdS": 46.41,
+    "kerne": 0.261,
+    "fensterKerne": 0.508,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      9.34
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.52
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.86
+     ]
+    ],
+    "dienerS": 57.8,
+    "diener": [
+     [
+      "dwm.exe",
+      30.98
+     ],
+     [
+      "System",
+      16.39
+     ]
+    ],
+    "geraetS": 59.02,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      40.45
+     ],
+     [
+      "svchost.exe",
+      15.89
+     ],
+     [
+      "SearchIndexer.exe",
+      1.28
+     ]
+    ],
+    "eigenS": 444.86,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.329,
+     "nach": 0.225,
+     "station": 0.871
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 99,
+     "alle": 256.9,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.31,
+      "s": 4,
+      "soll": 3,
+      "reihe": [
+       6.34,
+       5.86,
+       3.01,
+       2.88,
+       3.28,
+       0.76
+      ]
+     },
+     "spanne": [
+      1796059570191,
+      1796059570685
+     ]
+    },
+    "nach": {
+     "ein": 91.5,
+     "alle": 235.6,
+     "cpuEin": 93,
+     "tor": {
+      "ruhig": true,
+      "kerne": 1.18,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       3.4,
+       2.68,
+       2.79,
+       2.07,
+       1.29,
+       0.18
+      ]
+     },
+     "spanne": [
+      1796059741825,
+      1796059742277
+     ]
+    },
+    "ruhe": {
+     "ein": 88.2,
+     "alle": 213.3,
+     "n": 1178,
+     "von": "2026-11-29"
+    },
+    "f": 1.204,
+    "fEin": 1.122,
+    "fAlle": 1.204,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T17:26:06.185Z",
    "abdruck": "0b389cec986f",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "3732@mx3j1fhm"
+   "modus": "session"
   }
  },
  "sitzung": {
@@ -2650,5 +2764,173 @@
   },
   "fahrtS": 392.5,
   "minuten": 6.7
- }
+ },
+ "fortsetzung": [
+  {
+   "start": "2026-11-30T17:20:11.784Z",
+   "ordner": "sitzung-20261130-182011",
+   "port": 7804,
+   "warten": 0.02,
+   "bootS": 6.9,
+   "grundstellungS": [
+    30.5
+   ],
+   "proben": 2,
+   "freigaben": [],
+   "geraet": {
+    "name": "GTX 1060",
+    "adapter": "NVIDIA GeForce GTX 1060",
+    "preis": true
+   },
+   "orte": [
+    {
+     "ort": null,
+     "vor": "karte2.same.entfaltung.abwesenheit#1",
+     "s": 25.9,
+     "takte": 520,
+     "chunks": 81,
+     "nach": null
+    },
+    {
+     "ort": null,
+     "vor": "karte2.same.entfaltung.schirm#1",
+     "s": 19.4,
+     "takte": 524,
+     "chunks": 81,
+     "nach": "der Tür"
+    }
+   ],
+   "wegeTueren": [],
+   "felder": [
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "weg": [
+      "__ortZeit",
+      "__weltaktSpionBuch",
+      "__wetterSpionBuch",
+      "__buehneUhr"
+     ]
+    },
+    {
+     "probe": "karte2.same.entfaltung.schirm#1",
+     "weg": [
+      "__ortZeit",
+      "__weltaktSpionBuch",
+      "__wetterSpionBuch",
+      "__buehneUhr",
+      "__bandDecke",
+      "__zensusCalls"
+     ]
+    }
+   ],
+   "wirt": [
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "anders": [
+      "r._bildZeit",
+      "r._wolkenZeit",
+      "r._weltaktGehalten",
+      "r._setWeather",
+      "r.state.weather",
+      "window.__ortSchritt"
+     ],
+     "wie": {
+      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+      "r.state.weather": "getauscht: () => wert → der Wert sunny",
+      "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     },
+     "haelt": [
+      "return await (async function abwesenheitTag(r, T, o) { const s = r.state, A = r.constructor, pm = s."
+     ],
+     "heap": [
+      202.7,
+      445.3
+     ],
+     "ungemessen": "den Kontext der Probe hält noch: return await (async function abwesenheitTag(r, T, o) { const s = r.state, A = r.constructor, pm = s. — Heap nach der Rücknahme 202.7 → 445.3 MB (+242.6 > 64)"
+    },
+    {
+     "probe": "karte2.same.entfaltung.schirm#1",
+     "anders": [
+      "r._bildZeit",
+      "r._wolkenZeit",
+      "r._weltaktGehalten",
+      "r._setWeather",
+      "r.state.weather",
+      "window.__wieseMessen",
+      "window.__wieseUrteil",
+      "window.__ortSchritt"
+     ],
+     "wie": {
+      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+      "r.state.weather": "getauscht: () => wert → der Wert sunny",
+      "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+      "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+      "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     },
+     "haelt": [],
+     "heap": [
+      205.3,
+      316.5
+     ],
+     "ungemessen": null
+    }
+   ],
+   "messHalt": [
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "halt": -1000000000,
+     "zurueck": 0
+    },
+    {
+     "probe": "karte2.same.entfaltung.abwesenheit#1",
+     "gehalten": [],
+     "offen": [
+      "bewohner"
+     ]
+    },
+    {
+     "probe": "karte2.same.entfaltung.schirm#1",
+     "halt": -1000000000,
+     "zurueck": 0
+    }
+   ],
+   "ciBlicke": 3,
+   "strom": {
+    "datei": "strom.ndjson",
+    "bilder": 523,
+    "frameP95": 33.38,
+    "taktP95": 23.76,
+    "vramMax": 145.7,
+    "seiten": 2,
+    "marken": 0,
+    "fehler": 0,
+    "verloren": 0,
+    "ortImDeckel": [
+     {
+      "probe": "karte2.same.entfaltung.schirm#1",
+      "m": 1092,
+      "ringVor": 4,
+      "ringMin": 0
+     },
+     {
+      "probe": "karte2.same.entfaltung.abwesenheit#1",
+      "m": 846,
+      "ringVor": 4,
+      "ringMin": -1
+     }
+    ],
+    "zapfen": 311,
+    "luecken": 9,
+    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+   },
+   "fahrtS": 530.2,
+   "minuten": 8.93
+  }
+ ]
 }
