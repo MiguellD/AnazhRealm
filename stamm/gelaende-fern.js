@@ -712,6 +712,15 @@ class AnazhRealm_gelaende_fern {
         const frei0 = zeichne(teil(voll0.slice()), material);
         const naht0 = zeichne(teil(new voll0.constructor(voll0.length)), stoffNaht);
         naht0.geometry.setDrawRange(0, 0);
+        // DIE ZONE DER DECK-WACHE (`_fernRingDeckWache`): die inneren Reihen der Schale 0 bis zur Bau-Zone — der Ring kennt sie
+        // mit seinen Schalen, die Wache liest sie (bis fall-waechter-zeit rechnete die Wache sie bei ihrem ersten Gang)
+        let zoneReihen = 0;
+        const sh0 = schalen[0];
+        while (
+            zoneReihen < sh0.reihen &&
+            sh0.inner * Math.pow(sh0.aussen / sh0.inner, zoneReihen / (sh0.reihen - 1)) <= bauZoneRad
+        )
+            zoneReihen++;
         st.fernRing = {
             meshes, // die gezeichneten: Schale 1, Schale 2, Schale 0 frei, Schale 0 Naht
             geos, // je Schale die volle Geometrie (Schreiber, Normalen, Linsen)
@@ -734,6 +743,7 @@ class AnazhRealm_gelaende_fern {
             // leicht gesenkt → wahres Terrain deckt jedes Chunk-Loch (s. _fernRingRefresh).
             deckZoneRad: (targetRing + 0.5) * cfg.span,
             bauZoneRad, // die Bau-Zone (oben)
+            zoneVerts: zoneReihen * F.winkel, // die Ecken der Zone (Index-Folge, nah zuerst): 0 … zoneVerts − 1
             // die Masken-Karte des Gebauten (`maskNode`, `_fernRingMaske`): je Texel 255 = ein gezeichneter Chunk
             maske: { daten: maskeDaten, n: maskeN, uZelle0: uMaskeZelle0, schluessel: "" },
             uAnker, // der Anker im Stoff der Naht (die Weiche, `_fernRingWeiche`)
@@ -764,11 +774,12 @@ class AnazhRealm_gelaende_fern {
             flug: 0,
             einhaengen: [],
             // DER EDIT-STAND DES RINGS (bauen.K4): der Faden rechnet jede Bestellung mit den Edits, die vor ihr reisten — die
-            // Edit-Wache bestellt nur die Ecken um die späteren nach (`_fernRingUmEdits`), ihre Antworten hängt `nachEdit` ein
+            // Edit-Wache bestellt nur die Ecken um die späteren nach (`_fernRingUmEdits`), die Schneegrenze nur die Punkte in
+            // ihrem Band (`_fernRingSchnee`); ihre Antworten hängt `nachEdit` ein (`_fernRingPunkteBestellen`)
             feldEdits: st.worldMeta && st.worldMeta.voxelEdits,
             feldEditsN: (st.worldMeta && st.worldMeta.voxelEdits && st.worldMeta.voxelEdits.length) | 0,
             nachEdit: [],
-            editFlug: 0, // die Edit-Bestellungen im Flug (`_fernRingUmEdits`)
+            editFlug: 0, // die Punkt-Bestellungen im Flug (`_fernRingPunkteBestellen`: Edits, Schneegrenze)
             refreshed: 0, // eingehängte Punkte (Linse)
             ready: false,
         };
@@ -2120,9 +2131,13 @@ class AnazhRealm_gelaende_fern {
             this._fernRingDeckWache(fr);
             return done;
         }
-        // DER STAND BLEIBT (die Schneegrenze rechnet nur die Farben neu, `_fernRingNeuBestellen(fr, true)`): der Ring steht ganz,
-        // ein neuer Edit wartet nicht auf die letzte Scheibe — seine Ecken fliegen sofort (`_fernRingUmEdits`)
+        // STAND DER RING SCHON GANZ (er rollt nach einem Re-Anker oder einer neuen Edit-Liste nicht von vorn: `stehtGanz` fällt
+        // mit), wartet ein neuer Edit nicht auf die letzte Scheibe — seine Ecken fliegen sofort (`_fernRingUmEdits`)
         if (fr.stehtGanz) this._fernRingUmEdits(fr);
+        // DIE ZONE HÄNGT VOR DEM REST (nah zuerst): ab ihrer letzten Scheibe geht ihre Wache schon — der Rest des Rings (Schale 0
+        // draußen, 1, 2) berührt keinen ihrer Punkte; bis hier wartete sie auf die letzte Scheibe des ganzen Rings (nach jedem
+        // Re-Anker 14 von 26 Scheiben). Ein bestellter Ring, dessen Zone noch nicht hängt, hat keine Wache.
+        if (fr.cursor >= fr.zoneVerts) this._fernRingDeckWache(fr);
         const F = AnazhRealm.FERN_RING;
         if (!this._nebenFaden("fern")) return done; // der Fern-Faden steht noch nicht (der Voxel-Faden kommt) — der Ring wartet
         // DIE SCHEIBEN IM FLUG sind eine Drossel des Spiels (`scheibenImFlug` je Takt, die Tiefe der Faden-Schlange); im Lade-Takt
@@ -2222,9 +2237,34 @@ class AnazhRealm_gelaende_fern {
                     for (let a = ai - da; a <= ai + da; a++) gs.add(sh.off + r * W + (((a % W) + W) % W));
             }
         }
-        if (!gs.size) return;
-        const liste = Int32Array.from(gs);
-        // `vor`: die Scheiben, die vor dem Edit bestellt waren (ihre Antworten tragen den Stand ohne ihn) — ihre Ecken setzt das
+        if (gs.size) this._fernRingPunkteBestellen(fr, Int32Array.from(gs), "Edit");
+    }
+
+    // DIE SCHNEEGRENZE IM HORIZONT (fall-waechter-zeit, Gebot 7): eine Stufe der Grenze (`_schneeTakt`) färbt nur die Punkte, deren
+    // Fläche ihr Band [lo, hi] trifft — dasselbe Band, nach dem `_schneeTakt` die Chunks neu baut. Die Farbe eines Ring-Punkts liest
+    // den Schnee an SEINER Fläche (voxel-worker „ring“: `fernRingTeile` an `law`, die neun Proben der Masche an derselben Höhe;
+    // gelaende-core `schnee` · `schneeHoehe`: Höhe über der Linie + Zungen − Versatz − Band): unter `lo` ist der Schnee zu beiden
+    // Versätzen 0, über `hi` 1 — die Teile sind bit-gleich. Bestellt werden die gehängten Punkte im Band (`fr.law`, die Fläche, die
+    // der Faden ihnen gab) und jede Scheibe, die vor der Stufe bestellt war und noch nicht hängt (ihre Fläche kennt der Haupt-Faden
+    // nicht); was danach bestellt wird, rechnet der Faden mit dem neuen Versatz (`_voxelZustandPost` reist vor ihr). Anker, Edits und
+    // Höhen stehen: der Ring rollt nicht neu, die Deck-Wache geht keine Runde. Bis hier bestellte jede Stufe den ganzen Ring
+    // (`_fernRingNeuBestellen(fr, true)`, 13 056 Punkte): gate:fall-waechter auf 2 Kernen 9 472 Warte-Takte im Neu-Rollen des
+    // Rings, nach dem Reload 2 726 von 3 210 (7 Stufen), und jede Stufe weckte die Deck-Wache zu einer vollen Runde.
+    _fernRingSchnee(fr, lo, hi) {
+        if (!(lo <= hi)) throw new Error(`Fern-Ring: das Band der Schneegrenze ist keines (${lo} … ${hi})`);
+        const gs = [];
+        for (let g = 0; g < fr.cursor; g++) if (fr.law[g] >= lo && fr.law[g] <= hi) gs.push(g);
+        for (let g = fr.cursor; g < fr.auftrag; g++) gs.push(g);
+        // in Scheiben, wie der Refresh (`FERN_RING.scheibe`): eine Antwort hängt höchstens eine Scheibe in einem Takt ein
+        const S = AnazhRealm.FERN_RING.scheibe;
+        for (let k = 0; k < gs.length; k += S)
+            this._fernRingPunkteBestellen(fr, Int32Array.from(gs.slice(k, k + S)), "Schnee");
+    }
+
+    // DIE PUNKT-BESTELLUNG (der EINE Weg der Edit-Wache und der Schneegrenze): die Punkte `liste` beim Fern-Faden; die Antwort hängt
+    // `_fernRingEinhaengen` ein (`nachEdit`), `editFlug` zählt sie im Flug (die Laufzeit-Marke der Linsen, `_weltOffen`).
+    _fernRingPunkteBestellen(fr, liste, wer) {
+        // `vor`: die Scheiben, die vor der Bestellung bestellt waren (ihre Antworten tragen den Stand ohne sie) — ihre Ecken setzt das
         // Einhängen erst, wenn die Scheibe hängt (`_fernRingEinhaengen`); gilt nur in derselben Bestellung (`gen`)
         const [gen, editGen, vor] = [fr.gen | 0, fr.editGen | 0, fr.auftrag];
         fr.editFlug++;
@@ -2236,27 +2276,22 @@ class AnazhRealm_gelaende_fern {
             })
             .catch((e) => {
                 if (this.state.fernRing === fr && (fr.editGen | 0) === editGen) fr.editFlug--;
-                this._stoffBruch("der Fern-Ring (der Fern-Faden, Edit)", e);
+                this._stoffBruch(`der Fern-Ring (der Fern-Faden, ${wer})`, e);
             });
     }
 
-    // DER NEUE RING: der Fern-Faden rechnet ihn ganz in Scheiben — laufende Bestellungen (Scheiben UND Edit-Aufträge) sind
+    // DER NEUE RING: der Fern-Faden rechnet ihn ganz in Scheiben — laufende Bestellungen (Scheiben UND Punkt-Aufträge) sind
     // überholt. Der EINE Weg jedes Rufers: Re-Anker und neue Edit-Liste (das volle Gesetz der Bau-Zone und die Feld-Fläche der
-    // Naht gehören zum Stand und fallen mit) und die Schneegrenze (`_schneeTakt`, `standBleibt`: Anker und Edits stehen, nur
-    // die Farben des Gesetzes wandern). Bis heil-horizont setzte der Schnee-Takt die Bestellung selbst zurück und vergaß den
-    // Edit-Auftrag im Flug: seine Antwort fiel als überholt, `editFlug` blieb 1, der Horizont blieb für immer offen und die
-    // Welt stand nie mehr („Horizont offen 1“, CI 40594858957 · 40608571003; gate:fern-ring 15).
-    // BLEIBT DER STAND (die Schneegrenze), bleiben die Edit-Aufträge im Flug und ihre Antworten: ihre Höhen trägt der Stand
-    // weiter, die Farben bringt die Scheibe. Bis hier fiel mit jeder Stufe der Grenze der Edit im Flug, und der Turm stand
-    // erst mit der letzten Scheibe des ganzen Rings im Horizont (gate:fall-waechter B2 Brücke Ego: 60 Takte am Laptop, 91 im
-    // CI, verlangt ≤ 60).
-    _fernRingNeuBestellen(fr, standBleibt) {
+    // Naht gehören zum Stand und fallen mit). Die Schneegrenze geht ihn nicht (`_fernRingSchnee`: Anker, Edits und Höhen stehen,
+    // ihre Stufe bestellt nur die Punkte in ihrem Band) — bis heil-horizont setzte der Schnee-Takt die Bestellung selbst zurück
+    // und vergaß den Edit-Auftrag im Flug („Horizont offen 1“, CI 40594858957 · 40608571003; gate:fern-ring 15), bis
+    // fall-waechter-zeit bestellte er hier den ganzen Ring neu.
+    _fernRingNeuBestellen(fr) {
         fr.cursor = 0;
         fr.auftrag = 0;
         fr.flug = 0;
         fr.einhaengen.length = 0;
         fr.gen = (fr.gen || 0) + 1;
-        if (standBleibt) return;
         fr.nachEdit.length = 0;
         fr.editFlug = 0;
         fr.editGen = (fr.editGen || 0) + 1;
@@ -2346,70 +2381,80 @@ class AnazhRealm_gelaende_fern {
     // über 3 072 Vertices und drei volle Attribut-Uploads JEDEN Frame, ohne dass ein Chunk kam oder ging).
     _fernRingDeckWache(fr) {
         const F = AnazhRealm.FERN_RING;
-        if (fr.zoneVerts === undefined) {
-            const sh = fr.schalen[0];
-            let rows = 0;
-            while (
-                rows < sh.reihen &&
-                sh.inner * Math.pow(sh.aussen / sh.inner, rows / (sh.reihen - 1)) <= fr.bauZoneRad
-            )
-                rows++;
-            fr.zoneVerts = rows * F.winkel;
-        }
         // DIE EDIT-WACHE (K16, VOR der Stand-Wache): ein Edit schreibt das Feld um — die Feld-Fläche des Rands
         // (`_fernRingFeldY`) fällt nur an den Ecken in der Reichweite des neuen Edits (gelaende-core `editReich`, die seiner
         // Form; bis editform-kern Radius + 4 m), und die Edit-Generation weckt die Wache. Vorher stand die Prüfung hinter der
         // Stand-Wache: bei ruhendem Stand sah sie keinen Edit (27,4 s, Deck-Cursor +0), und weckte sie später ein Chunk-Wechsel,
         // löschte sie alle 1 081 Rand-Flächen.
-        const ed = this.state.worldMeta && this.state.worldMeta.voxelEdits;
-        const edN = Array.isArray(ed) ? ed.length : 0;
-        const vorN = fr.feldEditsN;
-        if (fr.feldEdits !== ed || vorN !== edN) {
-            const rand = fr.teilung && fr.teilung.randV;
-            // der Anschluss: die Liste wuchs (dieselbe, oder die erste nach einer leeren) — sonst rechnet der Faden den Ring neu
-            const von = fr.feldEdits === ed ? vorN | 0 : vorN === 0 ? 0 : -1;
-            const wuchs = von >= 0 && edN > von;
-            if (wuchs) {
-                for (let k = von; k < edN; k++) {
-                    const e = ed[k];
-                    if (!e || !Number.isFinite(e.x) || !Number.isFinite(e.z)) continue;
-                    const r2 = globalThis.__gelaendeCore.editReich(e) ** 2;
-                    for (let i = 0; rand && i < fr.zoneVerts; i++) {
-                        const p = this._fernRingPunkt(fr, i);
-                        if (rand[p.li] && (p.x - e.x) ** 2 + (p.z - e.z) ** 2 < r2) fr.feldY[p.g] = NaN;
+        // Sie schreibt den Edit-Stand, den `_fernRingUmEdits` liest, und geht darum erst mit dem ganzen Ring (dann läuft die
+        // Edit-Bestellung vor ihr, `_fernRingRefresh`) — rollt er nach einem Re-Anker, misst die Wache die Zone am Stand ihrer Scheiben.
+        if (fr.stehtGanz) {
+            const ed = this.state.worldMeta && this.state.worldMeta.voxelEdits;
+            const edN = Array.isArray(ed) ? ed.length : 0;
+            const vorN = fr.feldEditsN;
+            if (fr.feldEdits !== ed || vorN !== edN) {
+                const rand = fr.teilung && fr.teilung.randV;
+                // der Anschluss: die Liste wuchs (dieselbe, oder die erste nach einer leeren) — sonst rechnet der Faden den Ring neu
+                const von = fr.feldEdits === ed ? vorN | 0 : vorN === 0 ? 0 : -1;
+                const wuchs = von >= 0 && edN > von;
+                if (wuchs) {
+                    for (let k = von; k < edN; k++) {
+                        const e = ed[k];
+                        if (!e || !Number.isFinite(e.x) || !Number.isFinite(e.z)) continue;
+                        const r2 = globalThis.__gelaendeCore.editReich(e) ** 2;
+                        for (let i = 0; rand && i < fr.zoneVerts; i++) {
+                            const p = this._fernRingPunkt(fr, i);
+                            if (rand[p.li] && (p.x - e.x) ** 2 + (p.z - e.z) ** 2 < r2) fr.feldY[p.g] = NaN;
+                        }
                     }
-                }
-            } else fr.feldY.fill(NaN);
-            fr.feldEdits = ed;
-            fr.feldEditsN = edN;
-            fr.feldEditGen = (fr.feldEditGen | 0) + 1;
+                } else fr.feldY.fill(NaN);
+                fr.feldEdits = ed;
+                fr.feldEditsN = edN;
+                fr.feldEditGen = (fr.feldEditGen | 0) + 1;
+            }
         }
+        const stand = ((fr.gen | 0) * 1048576 + (fr.feldEditGen | 0)) * 4096 + ((fr.teilung.gen | 0) % 4096);
+        if (this._standRuht("deckWache", fr.zoneVerts, stand, "boden")) return;
         // DIE STAND-WACHE (Welle K): die Höhe eines Saum-Punkts hängt nur an der Chunk-Menge (`_chunkDecktRing`), dem
         // Wasserspiegel, dem Anker und der Edit-Generation — steht das alles, ging eine volle Runde ohne neuen Punkt,
         // schläft die Wache.
         // ohne Saum-Punkt ist die Runde 0 und gegangen (`_standRuht`) — auch der leere Saum geht durch die Wache
         // (die Teilung aus dem Fern-Faden kommt nach ihrer Regung: ihre Antwort weckt die Wache mit, `teilung.gen`)
-        const stand = ((fr.gen | 0) * 1048576 + (fr.feldEditGen | 0)) * 4096 + ((fr.teilung.gen | 0) % 4096);
-        if (this._standRuht("deckWache", fr.zoneVerts, stand, "boden")) return;
         const wl = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
         fr.deckCursor = fr.deckCursor || 0;
         // DAS GESETZ DES SAUMS kommt aus dem Fern-Faden (B2, `fr.law` · `fr.vollY`, einmal je Anker): die Wache rechnet keine
         // Höhe, sie fragt nur, ob die Naht den Punkt jetzt anders legt.
         const pos = fr.geos[0].attributes.position;
         const bewegt = [];
+        // DIE ECKE EINES NAHT-DREIECKS misst die Fläche des Feldes (gedeckelt je Takt, `feldJeTakt`: eine Spalten-Probe liest die
+        // Dichte von der Garantie-Luft bis zum Boden) — ein EIGENER Zeiger (`feldCursor`) sucht die Ecken ohne Fläche in der Zone,
+        // bis der Deckel voll ist, gleich wo der Roll-Zeiger steht; die gemessene Ecke legt er sofort. Bis hier maß nur die Ecke unter
+        // dem Roll-Zeiger: eine Reihe Naht-Ecken (bis 128 in einem Gang) trug je Runde 12, und jeder Rest begann die Runde (46,5
+        // Gänge bei 5 952 Punkten) neu — nach jedem Re-Anker 1 294 Ecken in ~8 Runden (gate:fall-waechter auf 2 Kernen ~370 Gänge
+        // je Ort; 108 Gänge messen sie, eine Runde ohne Offenes genügt).
+        const rand = fr.teilung.randV;
+        const off0 = fr.schalen[0].off | 0;
         let feldMessungen = 0;
-        let offen = false;
+        if (rand) {
+            fr.feldCursor = fr.feldCursor | 0;
+            for (let n = 0; n < fr.zoneVerts && feldMessungen < F.feldJeTakt; n++) {
+                const i = fr.feldCursor;
+                fr.feldCursor = (i + 1) % fr.zoneVerts;
+                if (!rand[i - off0] || fr.feldY[i] === fr.feldY[i]) continue;
+                const p = this._fernRingPunkt(fr, i);
+                this._fernRingFeldY(fr, p);
+                feldMessungen++;
+                if (Math.fround(this._fernRingY(fr, p, wl)) !== pos.getY(p.li)) {
+                    this._fernRingSetzVertex(fr, p, wl);
+                    bewegt.push(p.li);
+                }
+            }
+        }
+        // der Deckel ist voll: es kann noch eine Ecke ohne Fläche geben (der nächste Gang sucht weiter)
+        const offen = feldMessungen >= F.feldJeTakt;
         for (let n = 0; n < 128; n++) {
             const i = fr.deckCursor % fr.zoneVerts;
             const p = this._fernRingPunkt(fr, i);
-            // DIE ECKE EINES NAHT-DREIECKS misst die Fläche des Feldes (gedeckelt je Takt: eine Spalten-Probe liest die
-            // Dichte von der Garantie-Luft bis zum Boden)
-            if (fr.feldY[p.g] !== fr.feldY[p.g] && fr.teilung.randV && fr.teilung.randV[p.li]) {
-                if (feldMessungen < F.feldJeTakt) {
-                    this._fernRingFeldY(fr, p);
-                    feldMessungen++;
-                } else offen = true;
-            }
             if (Math.fround(this._fernRingY(fr, p, wl)) !== pos.getY(p.li)) {
                 this._fernRingSetzVertex(fr, p, wl);
                 bewegt.push(p.li);

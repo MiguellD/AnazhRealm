@@ -2385,7 +2385,7 @@ class AnazhRealm_vegetation_wiese {
     // des Wuchses (Narbe, Asche, Nah-Wiese) liest diese Zahl, keiner rechnet einen eigenen Nährstoff.
     _naehrstoffAt(x, z) {
         const S = this._bodenStoffeAt(x, z);
-        return Math.max(0, Math.min(AnazhRealm.WUCHS.naehrMax, S.N, S.P));
+        return Math.min(S.N, S.P);
     }
 
     // DER NÄHRSTOFF DER STEHENDEN NARBE (stoffe#2, phyto-core `bodenStoffe`: Nstand, Pstand): das dauernde Angebot, aus dem die
@@ -2393,7 +2393,7 @@ class AnazhRealm_vegetation_wiese {
     // `_naehrstoffAt`). Derselbe Rechner, dasselbe Minimum (Liebig).
     _wieseNaehrAt(x, z) {
         const S = this._bodenStoffeAt(x, z);
-        return Math.max(0, Math.min(AnazhRealm.WUCHS.naehrMax, S.Nstand, S.Pstand));
+        return Math.min(S.Nstand, S.Pstand);
     }
 
     // DIE STOFFE DES BODENS am Ort (stoffe#2, phyto-core `bodenStoffe`): N und P getrennt, im Maß des eigenen Grunds. N ist das
@@ -3497,8 +3497,8 @@ AnazhRealm.FORAGE = Object.freeze({
 // Ufers. Gesetzt gegen feld.K4: an der Mess-Wiese (Feuchte 0) heilt die Narbe eines gefällten Baums in der Lichtung binnen
 // der 36 Stunden ihrer Linse zur Hälfte (Wuchs ≥ 0,65; bis stoffe.K5 trug das Rauschen `lebendig` dort 0,72–0,92).
 // DER NÄHRSTOFF (stoffe.K5#2, `_naehrstoffAt`) wirkt nach Monod mit der Halbsättigung `naehrK` (ein halbierter Boden wächst mit
-// 0,86, ein leerer nicht) bis `naehrMax` (die Asche düngt).
-AnazhRealm.WUCHS = Object.freeze({ wasserBasis: 0.75, naehrK: 0.2, naehrMax: 1.6 });
+// 0,86, ein leerer nicht) bis zur Decke des Bodens (phyto-core `BODEN_STOFF_GESETZ.decke`: die Asche düngt).
+AnazhRealm.WUCHS = Object.freeze({ wasserBasis: 0.75, naehrK: 0.2 });
 // DIE SUKZESSION NACH DEM BRAND (stoffe.K5#2, `_sukzession`): die Rampen im Rest der Narbe — die Asche liegt bis 0,08 und ist
 // bei 0,3 nachgegrünt (das Gras der Nah-Wiese), der Busch der Nah-Streu wächst von 0,3 bis 0,6, der Wald von 0,6 bis zur
 // Heilung (sein Jungwuchs, `_baumAlter`); der Stumpf eines gefällten Baums treibt ab `stubben[0]` seinen Sämling. Gezählt in
