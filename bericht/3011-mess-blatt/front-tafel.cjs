@@ -6,7 +6,7 @@ const z = fs.readFileSync(process.argv[2], "utf8").split(/\r?\n/), dir = "vision
 const kopf = z.find((l) => /gebucht \(/.test(l)) || "";
 const leitern = new Map();
 for (const l of z) { const m = l.match(/^\s+([a-z0-9.\-]+) S (\d+): (PUNKT|KERN|0)\b(.*)$/i); if (!m) continue; if (!leitern.has(m[1])) leitern.set(m[1], []); leitern.get(m[1]).push({ n: Number(m[2]), stand: m[3] }); }
-const klasse = (w) => /ENAMETOOLONG/.test(w) ? "A:ENAMETOOLONG" : /im Lauf nicht gemessen|die Probe endete vor ihr/.test(w) ? "A:nicht gemessen (Abbruch davor)" : /Frist der Probe|Deckel \d+ s gerissen|Stille seit/.test(w) ? "A:Frist/Deckel gerissen" : /^Start:|spawn /.test(w) ? "A:Start" : /Umfang nicht erzeugbar/.test(w) ? "R:Umfang nicht erzeugbar" : /Leser fehlt|fehlender Leser|kein Leser/.test(w) ? "R:Leser fehlt" : /nicht gebaut|fehlt:/.test(w) ? "R:nicht gebaut"
+const klasse = (w) => /ENAMETOOLONG/.test(w) ? "A:ENAMETOOLONG" : /im Lauf nicht gemessen|die Probe endete vor ihr/.test(w) ? "A:nicht gemessen (Abbruch davor)" : /Frist der Probe|Deckel \d+ s gerissen|Stille seit/.test(w) ? "A:Frist/Deckel gerissen" : /^Start:|spawn /.test(w) ? "A:Start" : /Umfang nicht erzeugbar/.test(w) ? "R:Umfang nicht erzeugbar" : /Leser fehlt: nicht gebaut/.test(w) ? "R:nicht gebaut": /Leser fehlt|fehlender Leser|kein Leser/.test(w) ? "R:Leser fehlt" : /nicht gebaut|fehlt:/.test(w) ? "R:nicht gebaut"
     : /Bild \(Beleg\) fehlt|ABNAHME ROT/.test(w) && !/✗|verfehlt|ungemessen/.test(w.replace(/Bild \(Beleg\) fehlt[\s\S]*$/, "").replace(/ABNAHME ROT[\s\S]*$/, "")) ? "A:Bild-Abnahme (Wert grün)" : "R:gemessen ROT";
 const gruppen = new Map(), zahl = {};
 for (const [name, sp] of leitern) {

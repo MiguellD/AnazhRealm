@@ -1282,7 +1282,8 @@ LEITERN.push(
                 });
                 await L.je(2, async () => {
                     if (v.vol < P.sprossen[2].umfang.verlangt) return L.umfang(2, v.vol, "binnen 128 m liegt " + v.vol + " m³ gezeichnetes Wasser");
-                    L.leser(2, "Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`)", v.vol);
+                    // BEFUND (Mess-Welle 30.11.): das Spiel führt Front und Tempo eines Schwalls nicht — nicht gebaut, der Täter beim Namen
+                    L.leser(2, "nicht gebaut: Täter stamm/wasser-zellen.js `_tickWaterCA` — das Zellen-Wasser trägt keinen Impuls, weder Front noch Tempo eines Schwalls (stamm/wasser-zellen.js:1641)", v.vol);
                 });
                 await L.je(3, async () => {
                     if (v.vol < P.sprossen[3].umfang.verlangt) return L.umfang(3, v.vol, "binnen 128 m liegt " + v.vol + " m³ gezeichnetes Wasser");
@@ -1585,7 +1586,8 @@ LEITERN.push(
                 const z = await L.ev("return (" + zaehlen + ")(r);", 30);
                 L.zeile("was sich in der Welt verformen könnte: " + JSON.stringify(z));
                 L.preisPose("wiese", "ego");
-                await L.je(2, async () => L.leser(2, "Fahne im EINEN Wind und Durchhang: der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160 `_tuchTakt`), die Welt hält " + z.fahnen + " Pläne mit Tuch und " + z.bruecken + " Brücken, kein Leser einer Phase oder eines Durchhangs"));
+                // S2 BEFUND (Mess-Welle 30.11.): das Spiel führt weder eine Fahne im Wind noch eine Brücke — der Umfang ist nicht erzeugbar
+                await L.je(2, async () => L.leser(2, "Umfang nicht erzeugbar (der Umfang „Tuch und Hängebrücke“ trägt keine Zahl): Täter stamm/koerper-fahrt.js `_tuchTakt` — der Tuch-Löser trägt nur das Tuch am Leib (stamm/koerper-fahrt.js:160), die Welt hält " + z.fahnen + " Pläne mit Tuch und " + z.bruecken + " Brücken: keine Phase im Wind, kein Durchhang"));
                 await L.je(3, async () => L.leser(3, "Knautschen: der Stoß ändert nur das Tempo des Wagens, keine bleibende Form (stamm/koerper-fahrt.js:1575 `_wagenSchritt`) — " + z.wagen + " Wagen in der Welt"));
                 await L.je(4, async () => L.leser(4, "Spur im Boden: der Tritt der Leiber mindert nur Büschel, kein Rad und kein Fuß drückt den Boden ein (stamm/siedlung-wege.js:1638 `_trittDerLeiber`)"));
                 await L.je(5, async () => L.umfang(5, z.schuett, "die Welt trägt " + z.schuett + " m³ Schüttgut (Erde, Sand, Kies, Schnee) als freien Körper — das Feld ist starr"));
@@ -1979,7 +1981,8 @@ LEITERN.push(
                     if (d.gemessen < v) return L.umfang(2, d.gemessen, "nur " + d.gemessen + " von " + v + " Ladungen verschiedener Energie tragen einen Schadensradius (" + je + ")");
                     L.gemessen(2, { radius_abw_pct: d.radius_abw_pct }, { erzeugt: d.gemessen, welt: { gebrochen: d.gebrochen }, taeter: "SCHADENSRADIUS gegen ∛W (die Welt: R ∝ W^" + d.hoch + "): " + je });
                 });
-                await L.je(3, async () => L.leser(3, "Rost je Ort: die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060 `_naesseTakt`, worldMeta.nassTage " + z.nassTage + ") — kein Leser der Nässe am See gegen die Wüste"));
+                // S3 BEFUND (Mess-Welle 30.11.): das Spiel führt die Nässe nicht je Ort — nicht gebaut, der Täter beim Namen
+                await L.je(3, async () => L.leser(3, "nicht gebaut: Täter stamm/bild-himmel.js `_naesseTakt` — die Nässe-Dosis des Alters ist EIN Zähler der Welt (stamm/bild-himmel.js:3060, worldMeta.nassTage " + z.nassTage + "), keine Nässe je Ort: der See rostet wie die Wüste"));
                 await L.je(4, async () => L.leser(4, "Verhüttung: kein Ofen-Gesetz liest eine erreichte Temperatur, die Stoff-Tafel trägt " + z.erz.length + " Erz-Zeilen von " + z.zeilen + " (stamm/bau-vorlagen.js:1619)"));
                 await L.je(6, async () => L.umfang(6, 1, "die Sitzung hält einen Planeten (" + z.saat + ")"));
                 // S5 DIE SAATEN (H.seite.SAATEN, sitzung-seite.js): je Saat der Satz „neue welt saat <s>“, die Welt wechselt am Ort; je Saat
@@ -2348,7 +2351,8 @@ LEITERN.push(
                     if (t.fehler) throw new Error(t.fehler);
                     L.gemessen(3, { tauch_abw_pct: t.tauch_abw_pct }, { welt: { tauch_m: t.holz.tiefe }, taeter: "Holz " + t.holz.tiefe + " m gegen " + t.holz.soll + " m, Eis " + t.eis.tiefe + " m gegen " + t.eis.soll + " m am See " + t.ort.x + "/" + t.ort.z + " (Säule " + t.ort.saeule + " m) — der Auftrieb des Lösers (stamm/koerper-frei.js `_freiAuftrieb`, `_freiWasserPacken`)" });
                 });
-                await L.je(4, async () => L.leser(4, "Auftrieb am Flügel: kein Gesetz des Auftriebs — " + ohneLuft));
+                // S4 BEFUND (Mess-Welle 30.11.): das Spiel führt keinen Auftrieb am Flügel — nicht gebaut, der Täter beim Namen
+                await L.je(4, async () => L.leser(4, "nicht gebaut: Täter stamm/koerper-frei.js `_freiSchritt` — kein Gesetz des Auftriebs am Flügel, keine Mindestfahrt, kein Abriss; " + ohneLuft));
                 await L.je(5, async () => L.leser(5, "Wind am Körper: der Löser liest das EINE Wind-Feld nicht (stamm/stoff-material.js:233 `_windAt`) — " + ohneLuft));
                 const saat = await L.ev("return r.state.worldMeta && r.state.worldMeta.seed;", 20);
                 await L.je(6, async () => L.umfang(6, 1, "die Sitzung hält einen Planeten (Saat " + saat + ")"));
