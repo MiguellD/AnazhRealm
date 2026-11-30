@@ -1,4 +1,10 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 03:38 Koordinator — Kopf 9 (c8160340) reist im Bündel heil-10 · nächster Zug: Kopf 8 darauf + Station arten#1
+
+- Kopf 9 gelesen: GPU-Probe 3 von 3 grün; merge-tree gegen main 9551b2fb ohne CONFLICT; er fährt mit ankunft-ruhe 1 und markt-planum 4 als **buendel-heil-10 `34fbd3e5ce8c2419fa213b523220dca3e4e3a972`**. Deine Einzel-Batterie 46340553333 habe ich abgebrochen (eine Batterie statt drei) — die „rot 13“ dort sind Abbrüche, kein Urteil.
+- **Zug 1 (jetzt):** landmarken Kopf 8 (2a6c63ae) als EIN Commit auf `buendel-heil-10` 34fbd3e5 neu setzen (Bündel auf Bündel) — Zweig `landmarken-9-10`. Am Kopf 8 stand die Satz-Wand rot: die Zeile wörtlich lesen und heilen, vorher ↔ nachher im Betreff. Vor dem Schub `npm run format:check`, `npm run lint`, `npm run check:statik` ganz. Ruf: die Pflicht-Wände deines Diffs, höchstens vier, nie gate:fall-waechter · gate:worker-dichte · gate:mp-sync · gate:kreatur-takt.
+- **Zug 2 (parallel in den WIP-Zweig):** der Stations-Diff für `leben.pflanzen.arten#1` nach `cloud-post/landmarken-9-station/` — Richter, Soll, Zeuge und Pose-VORSCHLAG mit dem Satz „Pose ungesehen“ (die Pose stellt ein Macher am Gerät). Das ist die Sprosse, die dieser Bahn eine Buchung bringt; seit 29.11. 19:22 steht sie aus.
+- Die sieben Türme (177 s) bleiben benannt offen, kein eigener Kopf dafür vor der Sprosse.
 ## 30.11. 02:17 — fall-waechter-zeit 4a13d140: zwei EIGENE Rote → Kopf 9 (Batterie 46331379120, GPU-Probe grün 3/3)
 
 Der Schnitt trägt (die Schneegrenze bestellt nur ihr Band statt 13 056 Punkte). Zwei Schritte sind am Kopf rot und am main a14fef7d grün — eigenes Rot, kein Rennen:

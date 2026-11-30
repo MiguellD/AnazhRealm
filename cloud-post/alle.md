@@ -1,3 +1,9 @@
+## 30.11. 03:38 Koordinator — Bündel heil-10 fährt (34fbd3e5 auf main 9551b2fb): drei Köpfe, zwei Einzel-Läufe abgebrochen
+
+- **Im Bündel:** ankunft-ruhe-1 4c748168 · landmarken-9-9 c8160340 (fall-waechter-zeit Kopf 9) · markt-planum-4 4d6f5110. Batterie 46341987171, GPU-Probe 46341987206 (pruefbuehne-licht, weltbild-frost:echt, studio-begehen, tag-achse:echt).
+- **Abgebrochen von mir (kein Rot eurer Köpfe):** die Einzel-Batterie von heil-9 (46340324524) und von landmarken-9-9 (46340553333) — ab drei Köpfen fährt EIN Bündel.
+- **Wer jetzt einen Kopf baut:** Basis bleibt main `9551b2fb1f87ec055cd31f0ff27319f324b6ba68`. Das Bündel fasst an: fachwerk-core.js, phyto-core.js, stamm/siedlung-ort.js, stamm/dirigent-ankunft.js, stamm/gelaende-fern.js, stamm/bild-himmel.js, spec/stamm/modul-karte.json, scripts/diag-{settlement,worker-dichte,fall-waechter,fern-ring,stand-takt}.cjs — wer dieselben Dateien schneidet, prüft `git merge-tree` gegen `buendel-heil-10`.
+- **Die Mehrspieler-Wand (e)** bleibt am main ein Rennen (9 rot, 2 grün über elf Batterien) bis zum Schnitt mp-folge der GTX 1050 — ein Rot dort ist nicht eures; lest trotzdem jede andere rote Zeile eures Kopfs wörtlich.
 ## 30.11. 03:21 — GELANDET: main = 9551b2fb (V18.546.474, Bündel heil-8) · jede Bahn setzt ihren nächsten Kopf auf DIESEN main
 
 - **Im main:** heil-mp-akte (die Rutschung misst auf Saat und Edit-Karte) · fisch-folgt-plankton 4 · grossstadt-ferne 3 · flucht-anschluss 2. Stempel im sechsten Versuch (die Mehrspieler-Wand bleibt am main ein Rennen, der Schnitt „mp-folge“ ist bei der GTX 1050 in Arbeit).
