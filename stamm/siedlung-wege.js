@@ -845,21 +845,38 @@ class AnazhRealm_siedlung_wege {
         const { voll, null: nul } = WK;
         const wert = f.wert || 1;
         const stein = f.kanal === WK.belag.pflaster.kanal && wert === WK.belag.pflaster.wert;
+        // DER BELAG SCHLÄGT DEN ACKER (markt-planum 5): wo eine Fläche eines Plans Belag trägt — getretene Erde (Kanal 0 +: Gasse,
+        // Vorplatz, der Grund der Häuser) oder Pflaster (Kanal 1 −: Platz, Saum, Zwickel, Gasse) —, liegt kein Acker, gleich welcher
+        // Plan zuerst malte: der Acker (Kanal 1 +) trägt je Texel höchstens, was der Belag frei lässt (voll − Erde, nichts auf
+        // Pflaster), und jeder Belag nimmt ihm dort, was er deckt. Bis hier schlug im Kanal 1 das Positive das Negative: der Acker
+        // eines Nachbar-Orts lag über dem Pflaster des Markts (stadt-voll nach dem Weg über stadt, main 9551b2fb: 405 Zellen des
+        // Platzes, 2 373 Halme der Frucht zwischen den Ständen). Im Kanal 0 schlägt weiter die Erde den Rasen (der Weg über die Wiese).
+        const acker = f.kanal === 1 && wert > 0;
+        const erde = f.kanal === 0 && wert > 0;
         for (let j = j0; j <= j1; j++) {
             const pz = z0w + (j + 0.5) * t;
             for (let i = i0; i <= i1; i++) {
                 const px = x0w + (i + 0.5) * t;
                 const q = AnazhRealm._wegeFormGewicht(f, px, pz, rand);
                 if (!(q > 0)) continue;
-                const k = (j * N + i) * 2 + f.kanal;
+                const k0 = (j * N + i) * 2;
+                const k = k0 + f.kanal;
                 let m = q;
                 if (stein) {
                     m *= WK.gehAnteil;
                     if (fahr) m += AnazhRealm._wegeFahrLage(fahr, px, pz, fahrRand) * (1 - WK.gehAnteil);
                 }
-                const v = Math.round(m * voll) * wert;
+                let v = Math.round(m * voll) * wert;
                 const alt = daten[k] - nul;
-                if (wert > 0 ? v > alt : alt <= 0 && v < alt) daten[k] = v + nul;
+                if (acker) {
+                    if (alt < 0) continue; // auf Pflaster kein Acker
+                    v = Math.min(v, voll - Math.max(0, daten[k0] - nul)); // auf Erde nur, was sie frei lässt
+                    if (v > alt) daten[k] = v + nul;
+                } else if (f.kanal === 1 && wert < 0) {
+                    if (alt > 0 || v < alt) daten[k] = v + nul; // das Pflaster deckt den Acker
+                } else if (wert > 0 ? v > alt : alt <= 0 && v < alt) daten[k] = v + nul;
+                if (erde && daten[k0 + 1] - nul > voll - (daten[k0] - nul))
+                    daten[k0 + 1] = Math.max(0, voll - (daten[k0] - nul)) + nul; // die Erde nimmt dem Acker, was sie deckt
             }
         }
     }
@@ -2874,14 +2891,9 @@ class AnazhRealm_siedlung_wege {
                 phi: fd.phi || 0,
                 halb: 0,
             });
-            // DAS REGISTER DER ÄCKER (der Körper des Ackers, `_ackerKoerperTakt`; das Verb `bestellen`, `_ackerAt`)
-            (this.state.aecker || (this.state.aecker = new Map())).set(AnazhRealm._ackerSchluessel(wx, wz), {
-                x: wx,
-                z: wz,
-                phi: fd.phi || 0,
-                ex: fd.ex,
-                ez: fd.ez,
-            });
+            // DER ACKER GEHÖRT SEINEM PLAN (der Körper des Ackers, `_ackerKoerperTakt`; das Verb `bestellen`, `_ackerAt`): er steht
+            // in der Form-Liste seines Plans in der Wege-Karte (`box.aecker`, gelesen über `_aecker`) und fällt mit ihr
+            (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez });
         }
         if (box.formen.length) {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
@@ -3067,7 +3079,7 @@ class AnazhRealm_siedlung_wege {
         const wy = this.getTerrainHeightAt(wx, wz);
         return Number.isFinite(wy) && KG.ortKraut(WO, this._ortNass(wx, wz, wy)) >= KG.ORT_SIEDLUNG.naehrt;
     }
-    // DER SCHLÜSSEL EINES ACKERS (das Register `state.aecker`, die Tat „bestellen"): seine Mitte auf den Meter
+    // DER SCHLÜSSEL EINES ACKERS (das Register `_aecker`, die Tat „bestellen"): seine Mitte auf den Meter
     static _ackerSchluessel(x, z) {
         return Math.round(x) + "," + Math.round(z);
     }
@@ -3080,12 +3092,21 @@ class AnazhRealm_siedlung_wege {
         const [c, s] = [Math.cos(a.phi), Math.sin(a.phi)];
         return [a.x + c * u + s * v, a.z - s * u + c * v];
     }
+    // DIE ÄCKER DER WELT (das EINE Register): die Äcker jedes Plans, der in der Wege-Karte steht (`box.aecker`, `_stlWegeRaten`).
+    // Fällt ein Plan aus der Karte — der Ort fällt der Stadt (`_ortFaelltDerStadt`), ein neuer Plan desselben Orts ersetzt ihn
+    // (`_ortNeuRechnen`), die Welt geht —, fallen seine Äcker mit (markt-planum 5; bis hier ein zweites Register `state.aecker`,
+    // das nur das Ende der Welt leerte). Wo ein Acker WÄCHST, sagt der Boden (`_ackerGrund`: der gemalte Acker, den der Belag
+    // jedes Plans schlägt). Leser: `_ackerAt` (bestellen) und der Körper des Ackers (`_ackerKoerperTakt`).
+    *_aecker() {
+        const wk = this.state.wegeKarte;
+        for (const box of wk ? wk.siedlungen : []) if (box.aecker) yield* box.aecker;
+    }
     // DER ACKER UNTER (x, z): der Eintrag des Registers, dessen Rechteck den Punkt trägt, oder null; `lokal` (optional) trägt die
     // Lage im Acker (u längs ex, v längs ez — dieselbe Drehung wie sein Anstrich, der Kasten der Wege-Karte `_wegeFormAbstand`)
     _ackerAt(x, z, lokal) {
-        for (const a of this.state.aecker ? this.state.aecker.values() : []) {
+        for (const a of this._aecker()) {
             const [u, v] = AnazhRealm._ackerLage(a, x, z);
-            if (Math.abs(u) > a.ex || Math.abs(v) > a.ez) continue;
+            if (Math.abs(u) > a.ex || Math.abs(v) > a.ez || !this._ackerGrund(x, z)) continue; // auf Belag kein Acker
             if (lokal) [lokal.u, lokal.v] = [u, v];
             return a;
         }
@@ -3136,7 +3157,7 @@ class AnazhRealm_siedlung_wege {
     }
 
     // DER KÖRPER DES ACKERS (Meisterkarte 2 mensch.nahrung frucht S1 · hand S2; das Gesetz: phyto-core ACKER_GESETZ · ackerStand):
-    // über dem gemalten Grund jedes nahen Ackers (`state.aecker`, im Kreis `ACKER_KOERPER.nahM` um das Auge) die Kämme des Pflugs
+    // über dem gemalten Grund jedes nahen Ackers (`_aecker`, im Kreis `ACKER_KOERPER.nahM` um das Auge) die Kämme des Pflugs
     // in Reihen aus der Erde des Ackers, auf ihnen die Halme der Frucht nach ihrer Höhe und Deckung — im Stand der Tage seit seiner Saat: der Acker des Dorfs sät zur Phase des Jahrs
     // (`ackerTage`, die EINE Uhr des Jahrs `seasonPhase`), jedes Stück, das eine Hand bestellt hat (die Tat „bestellen",
     // `_ackerBestellen`), trägt den Stand seit SEINER Stunde und seine Reihen in SEINER Zugrichtung. Gezeichnet in ZWEI Pools der
@@ -3150,7 +3171,8 @@ class AnazhRealm_siedlung_wege {
     // nie neu (getreide-feld, GTX 1050 am e0300346: bild:acker „kein gezeichnetes Objekt“ siedlung-frucht, der Pool stand bei 0)
     _ackerKoerperTakt(p) {
         const st = this.state;
-        if (!st.aecker || !st.aecker.size || !st.scene) return;
+        const alle = [...this._aecker()];
+        if (!st.scene || (!alle.length && !st.ackerKoerper)) return; // ohne Acker kein Körper; fiel der letzte, leert er sich
         const AK = AnazhRealm.ACKER_KOERPER;
         const t = st.spielZeit || 0;
         const K =
@@ -3164,13 +3186,31 @@ class AnazhRealm_siedlung_wege {
         const dorf = P.ackerTage(st.seasonPhase || 0, this._gelaende().ort.klimaHeute.jahrTage);
         const h = this._weltStunde();
         const taten = this._tatIndex().bestellen;
-        const nah = [...st.aecker.values()].filter(
-            (a) => Math.hypot(a.x - p.x, a.z - p.z) < AK.nahM + Math.max(a.ex, a.ez)
-        );
+        const nah = alle.filter((a) => Math.hypot(a.x - p.x, a.z - p.z) < AK.nahM + Math.max(a.ex, a.ez));
+        // DER KÖRPER STEHT AUF DEM GEMALTEN ACKER (markt-planum 5): Kamm und Frucht nur, wo der Boden Acker trägt (`_ackerGrund`,
+        // dieselben Bytes, die der Boden-Stoff zeichnet und vor denen die Wiese weicht) — wo der Belag eines Plans liegt, malt der
+        // Acker nicht (`_wegeKarteMale`: der Belag schlägt den Acker). Ohne zentrierte Karte wartet er; der Schlüssel trägt die
+        // Flächen, die seine Äcker berühren (ein Plan, der über ihnen kommt oder geht, baut ihn neu).
+        const wk = st.wegeKarte;
+        if (nah.length && !(wk && wk.stufen[0].zentriert)) return;
+        const decke = nah.map((a) => {
+            const r = Math.hypot(a.ex, a.ez);
+            let n = 0;
+            for (const b of wk ? wk.siedlungen : [])
+                if (b.x0 < a.x + r && b.x1 > a.x - r && b.z0 < a.z + r && b.z1 > a.z - r) n += b.formen.length;
+            return n;
+        });
         const stufe = (d) => Math.floor(d / AK.stufeTage);
         // die Zelle des Auges (`halmSchrittM`): der Kreis der Halme wandert mit ihm, in Schritten — nie je Bild
         const zelle = Math.round(p.x / AK.halmSchrittM) + ":" + Math.round(p.z / AK.halmSchrittM);
-        let key = nah.map((a) => AnazhRealm._ackerSchluessel(a.x, a.z)).join(";") + "|" + stufe(dorf) + "|" + zelle;
+        let key =
+            nah.map((a) => AnazhRealm._ackerSchluessel(a.x, a.z)).join(";") +
+            "|" +
+            stufe(dorf) +
+            "|" +
+            zelle +
+            "|" +
+            decke;
         for (const q of taten) key += "," + q.acker + ":" + stufe((h - q.h) / 24);
         if (key === K.schluessel && !K.fehlt) return;
         K.schluessel = key;
@@ -3203,6 +3243,7 @@ class AnazhRealm_siedlung_wege {
         };
         // EINE Strecke: ein Kamm von a nach b (Welt) — der gewendete Grund unter der Frucht
         const strecke = (ax, az, bx, bz, S, z) => {
+            if (!this._ackerGrund((ax + bx) / 2, (az + bz) / 2)) return void z.belag++;
             const ziel = sehne(ax, az, bx, bz);
             if (!ziel) return void K.fehlt++;
             // der Kamm (seine Sohle `sohleM` im Grund: die Strecke folgt der Sehne, der Boden dazwischen nicht)
@@ -3218,6 +3259,7 @@ class AnazhRealm_siedlung_wege {
         // gelb zur Reife, die Stoppel fahl). Bis hier stand je 0,3-m-Kamm EIN Fächer aus 30 Blättern je 1,5 m: 67 Halme/m², der
         // Boden lag zwischen den Kämmen offen (frucht#1 R11 am e80f9c5d: 44 von 44 erkannt)
         const halmStrecke = (ax, az, bx, bz, S, z, k) => {
+            if (!this._ackerGrund((ax + bx) / 2, (az + bz) / 2)) return void z.belag++;
             const ziel = sehne(ax, az, bx, bz);
             if (!ziel) return void K.fehlt++;
             const lin = AnazhRealm._srgbHexLinear(S.farbe);
@@ -3253,6 +3295,7 @@ class AnazhRealm_siedlung_wege {
             const z = {
                 kaemme: 0,
                 frucht: 0,
+                belag: 0, // Strecken, die auf dem Belag eines Plans lägen (kein gemalter Acker)
                 halmeGezeichnet: 0,
                 drillreihen: 0,
                 halmeM2: P.ackerBestand().halmeM2,
@@ -3505,7 +3548,6 @@ class AnazhRealm_siedlung_wege {
                 }
             this.state[feld] = null;
         }
-        if (this.state.aecker) this.state.aecker.clear(); // die Äcker gehören der alten Welt
         // Die Wege-Karte leert sich (die Formen und die Kronen gehören der alten Welt; die neue pflanzt neu); die
         // Texturen bleiben (kein Re-Compile).
         const wk = this.state.wegeKarte;

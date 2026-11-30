@@ -9,7 +9,7 @@
 // (Datei · Mesh · Attribut) — eine benannte Änderung, keine Meinung.
 //
 //   npm run gate:asset-contract
-const { runWithWorker, fingerprintMeshes, DATEN_KANAELE, ersteAbweichung, KLASSE, kanalImVm, gegenZeile } = require("./lib/asset-worker-harness.cjs");
+const { runWithWorker, fingerprintMeshes, DATEN_KANAELE, ersteAbweichung, KLASSE, kanalImVm, gegenZeile, winterAufSommer, goldenAufloesen, goldenLesen } = require("./lib/asset-worker-harness.cjs"); // prettier-ignore
 const { probeWand } = require("./lib/plattform-probe.cjs");
 const { hauptLauf, wandEnde, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, path, fs } = require("./lib/welt-boot.cjs");
 const {
@@ -765,9 +765,27 @@ hauptLauf(async () => {
             const teile = teileAus(a.meshes);
             aehren.push(aehre(fall, teile, WIRT, eckForm)), (aehrenProbe[artVon(c.presetId)] ||= teile);
         };
+        // DER WINTER ALS INDEX DES SOMMERS (landmarken-9) — Selbsttest am ersten Winter-Golden: der Index löst byte-gleich zu
+        // dem auf, was der Winter voll schriebe; ein voll geschriebenes Doppel und ein Index ohne Sommer-Mesh fallen beim Namen.
+        const wf = files.find((f) => /-winter\.json$/.test(f));
+        if (wf) {
+            const sommer = jsonLesen(path.join(DIR, wf.replace(/-winter\.json$/, "-summer.json")));
+            const voll = goldenLesen(DIR, wf).gold;
+            const hin = goldenAufloesen(wf, winterAufSommer(voll, sommer), sommer);
+            const doppel = goldenAufloesen(wf, Object.assign({}, voll, { meshes: [sommer.meshes[0]] }), sommer).doppel;
+            let ohne = "";
+            try {
+                goldenAufloesen(wf, Object.assign({}, voll, { meshes: [sommer.meshes.length] }), sommer);
+            } catch (e) {
+                ohne = e.message;
+            }
+            if (JSON.stringify(hin.gold) !== JSON.stringify(voll) || hin.doppel.length || !doppel.length || !/ohne Mesh im Sommer-Golden/.test(ohne))
+                fails.push(`Winter-Index Selbsttest an ${wf}: Rückweg ${JSON.stringify(hin.gold) === JSON.stringify(voll)} · Doppel ${doppel.length} · ohne Sommer-Mesh „${ohne}“`); // prettier-ignore
+        }
         for (const f of files) {
             const c = parseName(f);
-            const gold = jsonLesen(path.join(DIR, f));
+            const { gold, doppel } = goldenLesen(DIR, f);
+            fails.push(...doppel);
             const a = await build(c);
             const rec = {
                 cv: a.cv,

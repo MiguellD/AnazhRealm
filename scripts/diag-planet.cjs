@@ -1596,6 +1596,46 @@ function spektrumGipfel(y, lo, hi) { // die Station klimageschichte#3 wörtlich:
   const med = rang(P.map((x) => x[1]).sort((p, q) => p - q)), b =P.filter((x) => x[0] >= lo && x[0] <= hi).sort((p, q) => q[1] - p[1])[0];
   return b && med > 0 && b[1] >= 5 * med ? { ka: b[0], x: b[1] / med } : null;
 }
+// DER WALD MACHT REGEN (Karte 2 leben.oeko.stoffe#5): eine Rodung des Großwalds der Heimat-Saat (der Land-Ort ≥ 10° mit dem dichtesten
+// Wald im Umkreis von 600 km ≥ 0,8, am weitesten landein, mit ≥ 12 Land-Orten im Lee — Gitter 5° × 10°) trocknet das Lee gegen den Gegenlauf derselben Scheibe: das
+// Mittel des Lee-Regens (15 Orte 100 … 900 km hinter dem Rand, quer ±250 km) und die obere Grenze seines 95-%-Intervalls < 0, das Luv
+// (200 und 500 km vor dem Rand) bleibt Bit für Bit, die Scheibe ohne Rodung ebenso. Band: Spracklen u. a. 2012 (Nature 489) — die
+// Luft über Wald regnet ≥ 2×, Rodung des Amazonas nach Trend −12 % … −21 %. Leser im Spiel: die Station stoffe#5 (voxel-worker
+// `planet-ort` mit `rodung`, planet-core `planetRodung`).
+const RODUNG_PROBE = Object.freeze({ radiusKm: 600, kontKm: 400, lee: [100, 250, 400, 600, 900], quer: [-250, 0, 250], luv: [200, 500] });
+function rodungZeile(Q, og) {
+  if (typeof Q.planetRodung !== 'function') return { ok: false, wert: 'der Regen liest den Wald nicht: planetRodung fehlt (Kern ' + Q.VERSION + ') — Täter: planet-core.js planetKlimaR · die Rückführung mLand' };
+  const plan = planQ(Q, 'anazh-realm-seed'), S = Q.planetScheibe(plan, 0), R = S.R, RAD = Math.PI / 180, B = RODUNG_PROBE, rk = B.radiusKm;
+  const ort = (SS, b, l) => Q.planetOrt(SS, b * RAD, l * RAD, og, undefined, plan);
+  const land = (b, l) => { const p = {}; Q.planetPunkt(S, b * RAD, l * RAD, 16, p); return p; };
+  const weg = (b0, l0, e, n) => [b0 + n / R / RAD, l0 + e / (R * Math.cos(b0 * RAD)) / RAD];
+  // je Kandidat sein Lee längs des Winds (wohin er weht): die Land-Orte hinter dem Rand — der Großwald mit ≥ 12 davon
+  const leeVon = (b0, l0) => {
+    const K = {}; Q.planetKlima(S, b0 * RAD, l0 * RAD, -1, K);
+    const wo = -K.windOst, wn = -K.windNord, wl = Math.hypot(wo, wn) || 1, ue = wo / wl, un = wn / wl, L = [];
+    for (const d of B.lee) for (const q of B.quer) { const [b, l] = weg(b0, l0, (rk + d) * ue - q * un, (rk + d) * un + q * ue); if (land(b, l).hoeheM > 0) L.push([b, l]); }
+    return { L, ue, un };
+  };
+  let best = null;
+  for (let b = -60; b <= 60; b += 5) for (let l = -180; l < 180; l += 10) {
+    if (Math.abs(b) < 10 || !(land(b, l).kont > B.kontKm)) continue;
+    const o = ort(S, b, l); if (!(o.wuchs.wald > 0.8)) continue;
+    const LE = leeVon(b, l); if (LE.L.length < 12) continue;
+    let w = o.wuchs.wald;
+    for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, [bb, ll] = weg(b, l, 0.7 * rk * Math.sin(a), 0.7 * rk * Math.cos(a)); w += ort(S, bb, ll).wuchs.wald; }
+    const kont = land(b, l).kont; if (w / 9 > 0.8 && (!best || kont > best.kont)) best = { b, l, w: w / 9, LE, kont };
+  }
+  if (!best) return { ok: false, wert: 'kein Großwald an der Heimat-Saat (Wald > 0,8, ≥ 10°, ≥ ' + B.kontKm + ' km landein, ≥ 12 Land-Orte im Lee)' };
+  const { ue, un } = best.LE;
+  const SR = Q.planetRodung(S, [{ breite: best.b * RAD, laenge: best.l * RAD, radiusKm: rk }]);
+  const rel = [];
+  for (const [b, l] of best.LE.L) { const ohne = ort(S, b, l).regenMm; rel.push((ort(SR, b, l).regenMm - ohne) / ohne); }
+  let luv = 0; for (const d of B.luv) { const [b, l] = weg(best.b, best.l, -(rk + d) * ue, -(rk + d) * un); luv = Math.max(luv, Math.abs(ort(SR, b, l).regenMm - ort(S, b, l).regenMm)); }
+  const mw = rel.reduce((a, x) => a + x, 0) / Math.max(1, rel.length), sd = Math.sqrt(rel.reduce((a, x) => a + (x - mw) * (x - mw), 0) / Math.max(1, rel.length - 1));
+  const ki = mw + 1.96 * sd / Math.sqrt(Math.max(1, rel.length)), f = (v) => (100 * v).toFixed(1) + ' %';
+  return { ok: rel.length >= 12 && sd > 0 && ki < 0 && luv === 0, ki, mw,
+    wert: 'Rodung ' + rk + ' km um ' + best.b + '°/' + best.l + '° (Wald ' + best.w.toFixed(2) + ', ' + Math.round(best.kont) + ' km landein): Lee ' + f(mw) + ', KI oben ' + f(ki) + ' an ' + rel.length + ' Orten · Luv Δ ' + luv.toFixed(3) + ' mm — planet-core.js planetRodung' };
+}
 function milankovicZeile(Q) {
   const I = Q._intern || {};
   if (typeof I.bahnElemente !== 'function') return { ok: false, wert: 'der Kern ' + Q.VERSION + ' trägt keine Bahn (bahnElemente fehlt): kein Milanković' };
@@ -1656,6 +1696,7 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const KC = kohlenstoffZeile(P, og); zeile('ort.kohlenstoff', KC.ok, KC.wert, 'Median Tropenwald Af [90, 250] · Steppe BS [5,4; 12,5] t C/ha (IPCC 2000 120 · 7,2 − 25 % … Karte ~200 · ~10 + 25 %)');
     const C2 = co2Zeile(P, og); zeile('ort.co2', C2.ok, C2.wert, 'Nord − Süd > 0 · beide in [0,5; 16] ppm (NOAA GML Südpol ~1 … Barrow ~16; Keeling 1960)');
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
+    const RO = rodungZeile(P, og); zeile('ort.rodung', RO.ok, RO.wert, 'Lee-Mittel und KI oben < 0 an ≥ 12 Orten · Luv Δ 0 (Spracklen u. a. 2012: über Wald ≥ 2× Regen, Amazonas −12 … −21 %)');
     return U; }
   // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
   // Kriterium in jeder Probe (es verlegt die Heimat des Spiels, deren grobe Probe unter dem Eis lag)
@@ -1705,6 +1746,15 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('klima.hadley feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const H = hadleyZeile(QM); zeile('klima.hadley feuert', !H.ok, 'gepflanzt: ' + was + (H.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + H.wert);
+  }
+  // die Täter der Rodung: der Wald gibt nicht mehr zurück als die Kahlfläche (etVerlust 0), der gerodete ferne Knoten gibt MEHR zurück
+  for (const [re, ersatz, marke, was] of [
+    [/etVerlust: 0\.5,/, 'etVerlust: 0,', 'rodung-verlust', 'der Wald gibt nicht mehr zurück als die Kahlfläche (etVerlust 0)'],
+    [/KL_W\[3\] = mLand \* \(1 - rodungAm\(ROD, qx, qy, qz\)\);/, 'KL_W[3] = mLand * (1 + 4 * rodungAm(ROD, qx, qy, qz));', 'rodung-vorzeichen', 'der gerodete ferne Knoten gibt mehr zurück'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('ort.rodung feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const RO = rodungZeile(QM, og); zeile('ort.rodung feuert', !RO.ok, 'gepflanzt: ' + was + (RO.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + RO.wert);
   }
   // die Täter der Neigung: der eigene Anker (vor dem Schnitt) und die Zuschläge der Küsten ohne den Gang der Neigung (jG = 1)
   const N1 = neigungZeile(P, og, true), QG = kernMutant(/const jG = sb \/ ksin\(PLANET_ERDE\.neigungRad\);/, 'const jG = 1;', 'neigung');

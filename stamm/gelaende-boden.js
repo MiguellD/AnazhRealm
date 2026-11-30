@@ -681,6 +681,11 @@ class AnazhRealm_gelaende_boden {
     // Chunk baut vor seiner Wasser/Erosions-Wahrheit (keine Kachel-Naht durch Build-Reihenfolge). → die Zahl der Kacheln, die
     // noch fehlen (0 = alle da). Bis zur Karte hydro-faden rechnete der Haupt-Faden jede neue Kachel hier synchron (235 ms
     // headless) und klonte danach den ganzen Zustand samt aller Kacheln in jeden Faden (0,82 MB je Faden und Kachel).
+    // DER FRAGENDE HÄLT (wasser-halter): jede Kachel des Kastens trägt den Halter dieses Rufs (`_hydroHalter`, die Zeit der
+    // letzten Frage), und der Räum-Gang lässt eine gehaltene Kachel stehen (`_hydroGehalten`), auch jenseits der Reichweite
+    // ihrer Leser um den Spieler. Bis hier bestellte die Frage ± 2 048 m (`wasserStrom`) Kacheln, die der Räum-Gang
+    // jenseits von 1 280 m (`_hydroReichweite`) warf, und die Frage bestellte sie neu: am Fluss −258 | −1133 in 60 s neunmal
+    // geworfen, 4 · 3 · 5-mal bestellt, die Wasser-Wand der Nachwache 900 s in `__wasserDamm`.
     _ensureHydroTilesAround(x, z, r) {
         const h = this.state.hydrosphere;
         if (!h || !h.ready) return 0; // vor dem Worldgen gibt es keine Wahrheit zu kacheln
@@ -691,17 +696,45 @@ class AnazhRealm_gelaende_boden {
         const r0z = Math.floor((z - r + half) / size);
         const r1z = Math.floor((z + r + half) / size);
         if (!this.state.hydroTiles) this._hydroKacheln();
+        const H = this._hydroHalter || (this._hydroHalter = new Map());
+        const jetzt = performance.now();
         let fehlt = 0;
         for (let rx = r0x; rx <= r1x; rx++) {
             for (let rz = r0z; rz <= r1z; rz++) {
                 if (rx === 0 && rz === 0) continue;
                 const key = `${rx},${rz}`;
+                H.set(key, jetzt);
                 if (this.state.hydroTiles.has(key)) continue;
                 fehlt++;
                 this._hydroBestellen(key, { x: rx * size - half, z: rz * size - half });
             }
         }
+        if (H.size > AnazhRealm.HYDRO_HALTER.decke) this._hydroHalterDecke(jetzt);
         return fehlt;
+    }
+
+    // DER HALTER EINER KACHEL (Leser: der Räum-Gang der Zell-Gedächtnisse, `lebt` der Einträge `_hydroBestellt` und
+    // `hydroTiles`): gehalten, solange die letzte Frage nach ihr nicht länger als `HYDRO_HALTER.fristMs` zurückliegt. Danach
+    // fällt der Halter, und die Kachel geht wie jede andere mit der Reichweite. → das Ende des Halts (ms, `performance.now`;
+    // der Gang kommt dann wieder) oder false.
+    _hydroGehalten(key) {
+        const t = this._hydroHalter && this._hydroHalter.get(key);
+        if (t === undefined) return false;
+        const bis = t + AnazhRealm.HYDRO_HALTER.fristMs;
+        if (performance.now() <= bis) return bis;
+        this._hydroHalter.delete(key);
+        return false;
+    }
+    // DIE DECKE DER HALTER: über `HYDRO_HALTER.decke` fallen zuerst die Halter jenseits der Frist; halten danach noch mehr
+    // Kacheln, bricht es laut beim Namen (kein Leck still: ein Fragender, der jenseits jeder Reichweite um mehr Kacheln fragt,
+    // als die Decke trägt).
+    _hydroHalterDecke(jetzt) {
+        const { fristMs, decke } = AnazhRealm.HYDRO_HALTER;
+        for (const [k, t] of this._hydroHalter) if (jetzt - t > fristMs) this._hydroHalter.delete(k);
+        if (this._hydroHalter.size > decke)
+            this._bruchMelden(
+                `HYDRO-HALTER: mehr als ${decke} Kacheln binnen ${fristMs} ms gefragt (die Decke der Halter)`
+            );
     }
 
     // DIE KACHELN FOLGEN DEM BLICK (w28-speicher-ring; Koordinator 16.11.: `state.hydroTiles` 4,4 → 48,5 MB in der Dreier-Fahrt,
@@ -712,6 +745,7 @@ class AnazhRealm_gelaende_boden {
     // aus jedem Faden und rechnet das Band neu. Der nächste Bau bestellt sie neu. Geleert wird beides mit jeder Welt.
     _hydroKacheln() {
         this._hydroBestellt = new Map();
+        this._hydroHalter = new Map();
         this.state.hydroTiles = new Map();
         return { bestellt: this._hydroBestellt, kacheln: this.state.hydroTiles };
     }
@@ -3752,3 +3786,7 @@ AnazhRealm.EXPLORE = Object.freeze({
     maxRegions: 4000, // die visitedRegions-Map bounded halten
     pruneRegions: 1000, // beim Überlauf die ältesten Regionen vergessen
 });
+// DER HALTER DER HYDRO-KACHELN (`_ensureHydroTilesAround` → `_hydroGehalten`): eine Kachel bleibt `fristMs` nach der letzten
+// Frage nach ihr stehen (ein Wartender fragt je 50 ms, ein ferner Leser der Siedlung je Runde nach der Antwort des Fadens);
+// mehr als `decke` gehaltene Kacheln brechen laut (ein Kasten ± 2 048 m trägt höchstens 9 Kacheln).
+AnazhRealm.HYDRO_HALTER = Object.freeze({ fristMs: 20000, decke: 64 });
