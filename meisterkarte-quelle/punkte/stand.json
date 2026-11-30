@@ -5213,7 +5213,7 @@
   },
   "karte2.erleben.bild.himmel": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.himmel#1 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) · karte2.erleben.bild.himmel#2 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#3 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#4 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#5 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#6 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#7 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.himmel#1 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 142 s von karte2.erleben.bild.himmel#1) — offen, UNGEMESSEN · karte2.erleben.bild.himmel#2 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#3 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#4 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#5 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#6 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.himmel#7 radeon: ungemessen (R10) · karte2.erleben.bild.himmel#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.himmel#1",
@@ -5231,7 +5231,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 142 s von karte2.erleben.bild.himmel#1) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -7219,7 +7219,7 @@
   },
   "karte2.erleben.schoepfen.gesetz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gesetz#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.erleben.schoepfen.gesetz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gesetz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.schoepfen.gesetz#1 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 45 s von karte2.erleben.schoepfen.gesetz#1) — offen, UNGEMESSEN · karte2.erleben.schoepfen.gesetz#2 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#2 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#3 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#4 gtx: Station seit der Messung geändert · karte2.erleben.schoepfen.gesetz#5 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#5 gtx: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 radeon: ungemessen (R10) · karte2.erleben.schoepfen.gesetz#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.schoepfen.gesetz#1",
@@ -7237,7 +7237,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 45 s von karte2.erleben.schoepfen.gesetz#1) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -8708,7 +8708,7 @@
   },
   "karte2.erleben.sinn.tod": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ rueckkehr_s 3,51 (Soll ≤ 5) an f68dbf09 radeon · gehalten: S1 · GRÜN ✅ rueckkehr_s 3,21 (Soll ≤ 5) an f68dbf09 gtx — offen: karte2.erleben.sinn.tod#2 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +23) · karte2.erleben.sinn.tod#3 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) · karte2.erleben.sinn.tod#4 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#4 gtx: ungemessen (R10) · karte2.erleben.sinn.tod#5 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#6 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#7 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ rueckkehr_s 3,51 (Soll ≤ 5) an f68dbf09 radeon · gehalten: S1 · GRÜN ✅ rueckkehr_s 3,21 (Soll ≤ 5) an f68dbf09 gtx — offen: karte2.erleben.sinn.tod#2 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +23) · karte2.erleben.sinn.tod#3 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinn.tod#3) — offen, UNGEMESSEN · karte2.erleben.sinn.tod#4 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#4 gtx: ungemessen (R10) · karte2.erleben.sinn.tod#5 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#5 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#6 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#6 gtx: Station seit der Messung geändert · karte2.erleben.sinn.tod#7 radeon: ungemessen (R10) · karte2.erleben.sinn.tod#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinn.tod#1",
@@ -8764,7 +8764,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinn.tod#3) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -9210,7 +9210,7 @@
   },
   "karte2.erleben.sinne.geruch": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ suchzeit_faktor_aus 3,2 (Soll ≥ 3) · ✅ suchzeit_faktor_wind 3,2 (Soll ≥ 3) an 54b89949 gtx — offen: karte2.erleben.sinne.geruch#1 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) · karte2.erleben.sinne.geruch#3 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#4 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#5 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#6 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ suchzeit_faktor_aus 3,2 (Soll ≥ 3) · ✅ suchzeit_faktor_wind 3,2 (Soll ≥ 3) an 54b89949 gtx — offen: karte2.erleben.sinne.geruch#1 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.geruch#2) — offen, UNGEMESSEN · karte2.erleben.sinne.geruch#3 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#4 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#5 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.geruch#6 radeon: ungemessen (R10) · karte2.erleben.sinne.geruch#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.geruch#1",
@@ -9248,7 +9248,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.geruch#2) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -9679,7 +9679,7 @@
   },
   "karte2.erleben.sinne.signale": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ anteil_zweite_hand 0,8 (Soll ≥ 0,7) an 9d4319c0 gtx — offen: karte2.erleben.sinne.signale#1 radeon: Station seit der Messung geändert — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.erleben.sinne.signale#2 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) · karte2.erleben.sinne.signale#3 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#4 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#5 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#6 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ anteil_zweite_hand 0,8 (Soll ≥ 0,7) an 9d4319c0 gtx — offen: karte2.erleben.sinne.signale#1 radeon: Station seit der Messung geändert — zuletzt an 9d4319c0: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures worldMeta.kalender leben weather · wie {\"creatures\":{\"vorher\":11,\"nachher\":0,\"fehlt\":[\"Skara\",\"Orin\",\"Quin ×2\",\"Th · karte2.erleben.sinne.signale#2 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.signale#2) — offen, UNGEMESSEN · karte2.erleben.sinne.signale#3 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#3 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#4 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#4 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#5 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#5 gtx: Station seit der Messung geändert · karte2.erleben.sinne.signale#6 radeon: ungemessen (R10) · karte2.erleben.sinne.signale#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.sinne.signale#1",
@@ -9717,7 +9717,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.erleben.sinne.signale#2) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -10434,7 +10434,7 @@
   },
   "karte2.erleben.spieler.rolle": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.01 s, bauen 0 s, fahren 0.2 s, kaempfen 0.01 s · gehen Änderung Δ 3.32 % (Rauschen 0.05 %) · bauen Änderung Δ 2.12 % (Rauschen 0.00 %) · fahren Änderung Δ 3.55 % (Rauschen 0.04 %) · kaempfen Änderung Δ 0.82 % (Rauschen 0.20 %) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.02 s, bauen 0 s, fahren 0.25 s, kaempfen 0.03 s · gehen Änderung Δ 3.30 % (Rauschen 0.05 %) [Wesen gattung deer, groesse 0.92, temperament scheu, task wander, ruht false, nah true, satz false, sichtbar true, zustand flucht, 13.89 m] · bauen Änderung Δ 2.11 % (Rauschen 0.00 %) · fahren Änderung Δ 3.51 % (Rauschen 0.04 %) · kaempfen Änderung Δ 1.31 % (Rauschen 0.22 %) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.erleben.spieler.rolle#2 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4) · karte2.erleben.spieler.rolle#3 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#4 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#4 gtx: ungemessen (R10) · karte2.erleben.spieler.rolle#5 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#6 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#7 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.01 s, bauen 0 s, fahren 0.2 s, kaempfen 0.01 s · gehen Änderung Δ 3.32 % (Rauschen 0.05 %) · bauen Änderung Δ 2.12 % (Rauschen 0.00 %) · fahren Änderung Δ 3.55 % (Rauschen 0.04 %) · kaempfen Änderung Δ 0.82 % (Rauschen 0.20 %) · [linse-gpu] amd/rdna-3 an 7de938ab radeon · gehalten: 4/4 Verb-Gruppen ändern die Welt sichtbar · Aufstellung gehen 0.02 s, bauen 0 s, fahren 0.25 s, kaempfen 0.03 s · gehen Änderung Δ 3.30 % (Rauschen 0.05 %) [Wesen gattung deer, groesse 0.92, temperament scheu, task wander, ruht false, nah true, satz false, sichtbar true, zustand flucht, 13.89 m] · bauen Änderung Δ 2.11 % (Rauschen 0.00 %) · fahren Änderung Δ 3.51 % (Rauschen 0.04 %) · kaempfen Änderung Δ 1.31 % (Rauschen 0.22 %) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.erleben.spieler.rolle#2 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4) — zuletzt an c14ec95b: Frist der Probe 164 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.rolle) · Täter: @@PUNKTE@@ FRIST 164 s der Probe gerissen — A · karte2.erleben.spieler.rolle#3 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#3 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#4 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#4 gtx: ungemessen (R10) · karte2.erleben.spieler.rolle#5 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#5 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#6 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#6 gtx: Station seit der Messung geändert · karte2.erleben.spieler.rolle#7 radeon: ungemessen (R10) · karte2.erleben.spieler.rolle#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.spieler.rolle#1",
@@ -10472,7 +10472,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +4) — zuletzt an c14ec95b: Frist der Probe 164 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S2 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.spieler.rolle) · Täter: @@PUNKTE@@ FRIST 164 s der Probe gerissen — A",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -14970,7 +14970,7 @@
   },
   "karte2.leben.wasser.bild": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.bild#1 radeon: ungemessen (R10) — zuletzt an 92425427: der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand · d · karte2.leben.wasser.bild#1 gtx: Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) · karte2.leben.wasser.bild#2 radeon: ungemessen (R10) · karte2.leben.wasser.bild#2 gtx: ungemessen (R10) · karte2.leben.wasser.bild#3 radeon: ungemessen (R10) · karte2.leben.wasser.bild#3 gtx: ungemessen (R10) · karte2.leben.wasser.bild#4 radeon: ungemessen (R10) · karte2.leben.wasser.bild#4 gtx: ungemessen (R10) · karte2.leben.wasser.bild#5 radeon: ungemessen (R10) · karte2.leben.wasser.bild#5 gtx: ungemessen (R10) · karte2.leben.wasser.bild#6 radeon: ungemessen (R10) · karte2.leben.wasser.bild#6 gtx: ungemessen (R10) · karte2.leben.wasser.bild#7 radeon: ungemessen (R10) · karte2.leben.wasser.bild#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.bild#1 radeon: ungemessen (R10) — zuletzt an 92425427: der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 10,016 s, ehe sichtFlussM der Sprosse stand · d · karte2.leben.wasser.bild#1 gtx: Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN · karte2.leben.wasser.bild#2 radeon: ungemessen (R10) · karte2.leben.wasser.bild#2 gtx: ungemessen (R10) · karte2.leben.wasser.bild#3 radeon: ungemessen (R10) · karte2.leben.wasser.bild#3 gtx: ungemessen (R10) · karte2.leben.wasser.bild#4 radeon: ungemessen (R10) · karte2.leben.wasser.bild#4 gtx: ungemessen (R10) · karte2.leben.wasser.bild#5 radeon: ungemessen (R10) · karte2.leben.wasser.bild#5 gtx: ungemessen (R10) · karte2.leben.wasser.bild#6 radeon: ungemessen (R10) · karte2.leben.wasser.bild#6 gtx: ungemessen (R10) · karte2.leben.wasser.bild#7 radeon: ungemessen (R10) · karte2.leben.wasser.bild#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.bild#1",
@@ -14988,7 +14988,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs)",
+     "grund": "Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "naehe",
      "beide": true
@@ -15219,7 +15219,7 @@
   },
   "karte2.leben.wasser.netz": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 fischHubJePegelHub 0,845 × Pegel-Hub gegen Soll ≥ 0,8 × Pegel-Hub ✓ · fluchtAbstandM 8,365 m gegen Soll ≥ 3 m ✓ · Zeuge: die Welt geändert an 2d6a0447 gtx — offen: karte2.leben.wasser.netz#1 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.netz#3 radeon: Station seit der Messung geändert · karte2.leben.wasser.netz#3 gtx: Station seit der Messung geändert · karte2.leben.wasser.netz#4 radeon: ungemessen (R10) · karte2.leben.wasser.netz#4 gtx: ungemessen (R10) · karte2.leben.wasser.netz#5 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js +3) · karte2.leben.wasser.netz#5 gtx: Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) · karte2.leben.wasser.netz#6 radeon: ungemessen (R10) · karte2.leben.wasser.netz#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 fischHubJePegelHub 0,845 × Pegel-Hub gegen Soll ≥ 0,8 × Pegel-Hub ✓ · fluchtAbstandM 8,365 m gegen Soll ≥ 3 m ✓ · Zeuge: die Welt geändert an 2d6a0447 gtx — offen: karte2.leben.wasser.netz#1 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 radeon: ungemessen (R10) · karte2.leben.wasser.netz#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.netz#3 radeon: Station seit der Messung geändert · karte2.leben.wasser.netz#3 gtx: Station seit der Messung geändert · karte2.leben.wasser.netz#4 radeon: ungemessen (R10) · karte2.leben.wasser.netz#4 gtx: ungemessen (R10) · karte2.leben.wasser.netz#5 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js +3) · karte2.leben.wasser.netz#5 gtx: Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN · karte2.leben.wasser.netz#6 radeon: ungemessen (R10) · karte2.leben.wasser.netz#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.netz#1",
@@ -15311,7 +15311,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs)",
+     "grund": "Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "naehe"
     },
@@ -15337,7 +15337,7 @@
   },
   "karte2.leben.wasser.rhythmen": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.rhythmen#2 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#3 radeon: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#3 gtx: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#4 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js +3) · karte2.leben.wasser.rhythmen#4 gtx: Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) · karte2.leben.wasser.rhythmen#5 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#5 gtx: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.leben.wasser.rhythmen#2 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#2 gtx: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#3 radeon: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#3 gtx: Station seit der Messung geändert · karte2.leben.wasser.rhythmen#4 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js +3) · karte2.leben.wasser.rhythmen#4 gtx: Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN · karte2.leben.wasser.rhythmen#5 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#5 gtx: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 radeon: ungemessen (R10) · karte2.leben.wasser.rhythmen#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.leben.wasser.rhythmen#2",
@@ -15391,7 +15391,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs)",
+     "grund": "Linse seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 116 s von karte2.leben.wasser.netz#5) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "naehe"
     },
@@ -28914,7 +28914,7 @@
   },
   "karte2.planet.kosmos.eigengesetz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.eigengesetz#1 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6) · karte2.planet.kosmos.eigengesetz#2 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#3 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#4 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#5 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#6 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#7 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.eigengesetz#1 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#1 gtx: ROT: S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere) an c14ec95b · karte2.planet.kosmos.eigengesetz#2 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#3 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#4 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#5 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#6 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.eigengesetz#7 radeon: ungemessen (R10) · karte2.planet.kosmos.eigengesetz#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.eigengesetz#1",
@@ -28930,10 +28930,9 @@
      "id": "karte2.planet.kosmos.eigengesetz#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +6)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: kein Leser misst ein Gesetz aus dem Bild (Fall, Wurf, Pendel): die Schwere der Welt wirkt im Takt (stamm/koerper-bewegung.js:922 leibFall, stamm/koerper-frei.js:534) und reist mit der Welt (stamm/netz-portal.js:699), gemessen wird sie nirgends im Bild — ferne: schwere/himmel.rayleighTiefe/wetter.bewoelkt/wetter.regen/gelaende.terme anders (Konstanten schwere)",
      "r6": "konsum",
      "beide": true
     },
@@ -33688,7 +33687,7 @@
   },
   "karte2.same.kopplung.aufwaerts": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.aufwaerts#1 radeon: Station seit der Messung geändert · karte2.same.kopplung.aufwaerts#1 gtx: Station seit der Messung geändert · karte2.same.kopplung.aufwaerts#2 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#2 gtx: Station seit der Messung geändert · karte2.same.kopplung.aufwaerts#3 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#3 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#4 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#4 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#5 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#5 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#6 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#6 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#7 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#7 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#8 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#8 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.same.kopplung.aufwaerts#1 radeon: Station seit der Messung geändert · karte2.same.kopplung.aufwaerts#1 gtx: Station seit der Messung geändert · karte2.same.kopplung.aufwaerts#2 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN · karte2.same.kopplung.aufwaerts#3 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#3 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#4 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#4 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#5 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#5 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#6 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#6 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#7 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#7 gtx: ungemessen (R10) · karte2.same.kopplung.aufwaerts#8 radeon: ungemessen (R10) · karte2.same.kopplung.aufwaerts#8 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.aufwaerts#1",
@@ -33725,7 +33724,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -34208,7 +34207,7 @@
   },
   "karte2.same.kopplung.kaskade": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Herd -248,-1064 Bett 1 · trocken nach 60 s 1 brennende Zellen, Flammen im Bild +261 Pixel je Pixel, Median aus 5 Sätzen (Spanne 261–261; neu 261 − Rauschen 0, bei laufender Schleife 70; Soll ≥ 200; 32 Flammen gezeichnet) · Regen löscht nach 7 s (Soll ≤ 60), danach 0 Zellen, Flammen im Bild (Emission) +0 (Soll ≤ 20; warm 625) · [linse-gpu] amd/rdna-3 an d39e0d6e radeon · gehalten: Herd -248,-1064 Bett 1 · trocken nach 60 s 1 brennende Zellen, Flammen im Bild +457 Pixel je Pixel, Median aus 5 Sätzen (Spanne 456–457; neu 457 − Rauschen 0, bei laufender Schleife 33; Soll ≥ 200; 64 Flammen gezeichnet) · Regen löscht nach 7 s (Soll ≤ 60), danach 0 Zellen, Flammen im Bild (Emission) +0 (Soll ≤ 20; warm 559) · [linse-gpu] nvidia/pascal an f63a69ef gtx · gehalten: S2 glieder 4 gegen Soll ≥ 4 ✓ · Zeuge: die Welt geändert an 2da17e2e radeon · gehalten: S2 glieder 4 gegen Soll ≥ 4 ✓ · Zeuge: die Welt geändert an 64fcf12e gtx — offen: karte2.same.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#3 gtx: Station seit der Messung geändert · karte2.same.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#4 gtx: ungemessen (R10) · karte2.same.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#5 gtx: ungemessen (R10) · karte2.same.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#6 gtx: ungemessen (R10) · karte2.same.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Herd -248,-1064 Bett 1 · trocken nach 60 s 1 brennende Zellen, Flammen im Bild +261 Pixel je Pixel, Median aus 5 Sätzen (Spanne 261–261; neu 261 − Rauschen 0, bei laufender Schleife 70; Soll ≥ 200; 32 Flammen gezeichnet) · Regen löscht nach 7 s (Soll ≤ 60), danach 0 Zellen, Flammen im Bild (Emission) +0 (Soll ≤ 20; warm 625) · [linse-gpu] amd/rdna-3 an d39e0d6e radeon · gehalten: Herd -248,-1064 Bett 1 · trocken nach 60 s 1 brennende Zellen, Flammen im Bild +457 Pixel je Pixel, Median aus 5 Sätzen (Spanne 456–457; neu 457 − Rauschen 0, bei laufender Schleife 33; Soll ≥ 200; 64 Flammen gezeichnet) · Regen löscht nach 7 s (Soll ≤ 60), danach 0 Zellen, Flammen im Bild (Emission) +0 (Soll ≤ 20; warm 559) · [linse-gpu] nvidia/pascal an f63a69ef gtx · gehalten: S2 glieder 4 gegen Soll ≥ 4 ✓ · Zeuge: die Welt geändert an 2da17e2e radeon · gehalten: S2 glieder 4 gegen Soll ≥ 4 ✓ · Zeuge: die Welt geändert an 64fcf12e gtx — offen: karte2.same.kopplung.kaskade#3 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN · karte2.same.kopplung.kaskade#4 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#4 gtx: ungemessen (R10) · karte2.same.kopplung.kaskade#5 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#5 gtx: ungemessen (R10) · karte2.same.kopplung.kaskade#6 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#6 gtx: ungemessen (R10) · karte2.same.kopplung.kaskade#7 radeon: ungemessen (R10) · karte2.same.kopplung.kaskade#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.kaskade#1",
@@ -34263,7 +34262,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -34477,7 +34476,7 @@
   },
   "karte2.same.kopplung.stoerung": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Herd -248,-1064: Luma der Zelle vor 0.173 → nach 0.056 (÷ 0.324, Soll ≤ 0,5) · Asche 1 (Soll ≥ 0,99), 1 Aschen · [linse-gpu] amd/rdna-3 an f63a69ef radeon · gehalten: Herd -248,-1064: Luma der Zelle vor 0.173 → nach 0.06 (÷ 0.347, Soll ≤ 0,5) · Asche 1 (Soll ≥ 0,99), 1 Aschen · [linse-gpu] nvidia/pascal an f63a69ef gtx · gehalten: S2 sprungJahre 1 a gegen Soll ≥ 1 a ✓ · rTempoFeuchteLicht 0,999 gegen Soll ≥ 0,5 ✓ · Zeuge: der Brand düngt (Nährstoff steigt), Nachwuchs auf der Asche, der Gegenlauf ohne Tat ändert nichts an 2da17e2e radeon · gehalten: S2 sprungJahre 1 a gegen Soll ≥ 1 a ✓ · rTempoFeuchteLicht 0,999 gegen Soll ≥ 0,5 ✓ · Zeuge: der Brand düngt (Nährstoff steigt), Nachwuchs auf der Asche, der Gegenlauf ohne Tat ändert nichts an 64fcf12e gtx — offen: karte2.same.kopplung.stoerung#3 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#3 gtx: Station seit der Messung geändert · karte2.same.kopplung.stoerung#4 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#4 gtx: ungemessen (R10) · karte2.same.kopplung.stoerung#5 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#5 gtx: ungemessen (R10) · karte2.same.kopplung.stoerung#6 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#6 gtx: ungemessen (R10) · karte2.same.kopplung.stoerung#7 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: Herd -248,-1064: Luma der Zelle vor 0.173 → nach 0.056 (÷ 0.324, Soll ≤ 0,5) · Asche 1 (Soll ≥ 0,99), 1 Aschen · [linse-gpu] amd/rdna-3 an f63a69ef radeon · gehalten: Herd -248,-1064: Luma der Zelle vor 0.173 → nach 0.06 (÷ 0.347, Soll ≤ 0,5) · Asche 1 (Soll ≥ 0,99), 1 Aschen · [linse-gpu] nvidia/pascal an f63a69ef gtx · gehalten: S2 sprungJahre 1 a gegen Soll ≥ 1 a ✓ · rTempoFeuchteLicht 0,999 gegen Soll ≥ 0,5 ✓ · Zeuge: der Brand düngt (Nährstoff steigt), Nachwuchs auf der Asche, der Gegenlauf ohne Tat ändert nichts an 2da17e2e radeon · gehalten: S2 sprungJahre 1 a gegen Soll ≥ 1 a ✓ · rTempoFeuchteLicht 0,999 gegen Soll ≥ 0,5 ✓ · Zeuge: der Brand düngt (Nährstoff steigt), Nachwuchs auf der Asche, der Gegenlauf ohne Tat ändert nichts an 64fcf12e gtx — offen: karte2.same.kopplung.stoerung#3 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN · karte2.same.kopplung.stoerung#4 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#4 gtx: ungemessen (R10) · karte2.same.kopplung.stoerung#5 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#5 gtx: ungemessen (R10) · karte2.same.kopplung.stoerung#6 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#6 gtx: ungemessen (R10) · karte2.same.kopplung.stoerung#7 radeon: ungemessen (R10) · karte2.same.kopplung.stoerung#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.stoerung#1",
@@ -34532,7 +34531,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -34728,7 +34727,7 @@
   },
   "karte2.same.kopplung.zeitreise": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S2 pflanzenZurueckProzent 100 % gegen Soll ≥ 100 % ✓ · sukzessionsStufen 5 gegen Soll ≥ 3 ✓ · alterDiffTage 0 d gegen Soll = 0 d ✓ · Zeuge: gepflückt, ein Jahr geheilt, das Werk aus dem Stand wieder aufgestanden an 2da17e2e radeon · gehalten: S2 pflanzenZurueckProzent 100 % gegen Soll ≥ 100 % ✓ · sukzessionsStufen 5 gegen Soll ≥ 3 ✓ · alterDiffTage 0 d gegen Soll = 0 d ✓ · Zeuge: gepflückt, ein Jahr geheilt, das Werk aus dem Stand wieder aufgestanden an 64fcf12e gtx — offen: karte2.same.kopplung.zeitreise#1 radeon: Station seit der Messung geändert · karte2.same.kopplung.zeitreise#1 gtx: Station seit der Messung geändert · karte2.same.kopplung.zeitreise#3 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#3 gtx: Station seit der Messung geändert · karte2.same.kopplung.zeitreise#4 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#4 gtx: ungemessen (R10) · karte2.same.kopplung.zeitreise#5 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#5 gtx: ungemessen (R10) · karte2.same.kopplung.zeitreise#6 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#6 gtx: ungemessen (R10) · karte2.same.kopplung.zeitreise#7 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S2 pflanzenZurueckProzent 100 % gegen Soll ≥ 100 % ✓ · sukzessionsStufen 5 gegen Soll ≥ 3 ✓ · alterDiffTage 0 d gegen Soll = 0 d ✓ · Zeuge: gepflückt, ein Jahr geheilt, das Werk aus dem Stand wieder aufgestanden an 2da17e2e radeon · gehalten: S2 pflanzenZurueckProzent 100 % gegen Soll ≥ 100 % ✓ · sukzessionsStufen 5 gegen Soll ≥ 3 ✓ · alterDiffTage 0 d gegen Soll = 0 d ✓ · Zeuge: gepflückt, ein Jahr geheilt, das Werk aus dem Stand wieder aufgestanden an 64fcf12e gtx — offen: karte2.same.kopplung.zeitreise#1 radeon: Station seit der Messung geändert · karte2.same.kopplung.zeitreise#1 gtx: Station seit der Messung geändert · karte2.same.kopplung.zeitreise#3 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN · karte2.same.kopplung.zeitreise#4 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#4 gtx: ungemessen (R10) · karte2.same.kopplung.zeitreise#5 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#5 gtx: ungemessen (R10) · karte2.same.kopplung.zeitreise#6 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#6 gtx: ungemessen (R10) · karte2.same.kopplung.zeitreise#7 radeon: ungemessen (R10) · karte2.same.kopplung.zeitreise#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.same.kopplung.zeitreise#1",
@@ -34783,7 +34782,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.aufwaerts#2) — offen, UNGEMESSEN",
      "ungemessen": true
     },
     {
@@ -35115,7 +35114,7 @@
   },
   "karte2.same.massstab.spanne": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ steig_s 12,15 (Soll ≤ 30) · ✅ Umfang verlangt 20 Saaten, die Welt erzeugte 21 an 45bad33f radeon — offen: karte2.same.massstab.spanne#1 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#2 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#2 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +7) · karte2.same.massstab.spanne#3 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#3 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#4 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#4 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#5 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#5 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#6 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#6 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#7 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#7 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#8 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#8 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#9 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#9 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 · GRÜN ✅ steig_s 12,15 (Soll ≤ 30) · ✅ Umfang verlangt 20 Saaten, die Welt erzeugte 21 an 45bad33f radeon — offen: karte2.same.massstab.spanne#1 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#2 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#2 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 77 s von karte2.same.massstab.spanne#2) — offen, UNGEMESSEN · karte2.same.massstab.spanne#3 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#3 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#4 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#4 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#5 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#5 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#6 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#6 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#7 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#7 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#8 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#8 gtx: Station seit der Messung geändert · karte2.same.massstab.spanne#9 radeon: Station seit der Messung geändert · karte2.same.massstab.spanne#9 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.massstab.spanne#1",
@@ -35153,7 +35152,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, scripts/lib/abnahme-urteil.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 77 s von karte2.same.massstab.spanne#2) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -35594,7 +35593,7 @@
   },
   "karte2.same.physik.flug": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.physik.flug#1 radeon: ungemessen (R10) · karte2.same.physik.flug#1 gtx: Station seit der Messung geändert · karte2.same.physik.flug#2 radeon: ungemessen (R10) · karte2.same.physik.flug#2 gtx: Station seit der Messung geändert · karte2.same.physik.flug#3 radeon: ungemessen (R10) · karte2.same.physik.flug#3 gtx: Station seit der Messung geändert · karte2.same.physik.flug#4 radeon: ungemessen (R10) · karte2.same.physik.flug#4 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) · karte2.same.physik.flug#5 radeon: ungemessen (R10) · karte2.same.physik.flug#5 gtx: ungemessen (R10) · karte2.same.physik.flug#6 radeon: ungemessen (R10) · karte2.same.physik.flug#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.physik.flug#1 radeon: ungemessen (R10) · karte2.same.physik.flug#1 gtx: Station seit der Messung geändert · karte2.same.physik.flug#2 radeon: ungemessen (R10) · karte2.same.physik.flug#2 gtx: Station seit der Messung geändert · karte2.same.physik.flug#3 radeon: ungemessen (R10) · karte2.same.physik.flug#3 gtx: Station seit der Messung geändert · karte2.same.physik.flug#4 radeon: ungemessen (R10) · karte2.same.physik.flug#4 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN · karte2.same.physik.flug#5 radeon: ungemessen (R10) · karte2.same.physik.flug#5 gtx: ungemessen (R10) · karte2.same.physik.flug#6 radeon: ungemessen (R10) · karte2.same.physik.flug#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.flug#1",
@@ -35667,7 +35666,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -35711,7 +35710,7 @@
   },
   "karte2.same.physik.fluid": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.physik.fluid#2 radeon: ungemessen (R10) · karte2.same.physik.fluid#2 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) · karte2.same.physik.fluid#3 radeon: ungemessen (R10) · karte2.same.physik.fluid#3 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#4 radeon: ungemessen (R10) · karte2.same.physik.fluid#4 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#5 radeon: ungemessen (R10) · karte2.same.physik.fluid#5 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#6 radeon: ungemessen (R10) · karte2.same.physik.fluid#6 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#7 radeon: ungemessen (R10) · karte2.same.physik.fluid#7 gtx: ungemessen (R10) · karte2.same.physik.fluid#8 radeon: ungemessen (R10) · karte2.same.physik.fluid#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.physik.fluid#2 radeon: ungemessen (R10) · karte2.same.physik.fluid#2 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN · karte2.same.physik.fluid#3 radeon: ungemessen (R10) · karte2.same.physik.fluid#3 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#4 radeon: ungemessen (R10) · karte2.same.physik.fluid#4 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#5 radeon: ungemessen (R10) · karte2.same.physik.fluid#5 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#6 radeon: ungemessen (R10) · karte2.same.physik.fluid#6 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#7 radeon: ungemessen (R10) · karte2.same.physik.fluid#7 gtx: ungemessen (R10) · karte2.same.physik.fluid#8 radeon: ungemessen (R10) · karte2.same.physik.fluid#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.fluid#2",
@@ -35728,7 +35727,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7)",
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -36483,7 +36482,7 @@
   },
   "karte2.same.preis.ankunft": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.16 s · 8.30 s · 7.16 s · 7.08 s (max 9.16 s, Soll ≤ 60 s) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.33 s · 7.37 s · 7.87 s · 7.56 s (max 9.33 s, Soll ≤ 60 s) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.ankunft#2 radeon: ungemessen (R10) — zuletzt an 639c9ddc: Last: Referenz f 1,282 (Faden 1,282 · alle Kerne 1,186; vor 105,1/275,7 ms, nach 102,3/303,7 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxf · karte2.same.preis.ankunft#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js, stamm/gelaende-chunks.js +4) — zuletzt an da8e1e70: Last: Referenz f 1,507 (Faden 1,507 · alle Kerne 1,13; vor 99/246,6 ms, nach 134,1/232 ms, Ruhe 89/218,3 ms seit 2026-11-18) · fremd: node scripts/diag-sprache.cjs --selftest 38,9 CPU-s · node scripts · karte2.same.preis.ankunft#3 radeon: ungemessen (R10) · karte2.same.preis.ankunft#3 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#4 radeon: ungemessen (R10) · karte2.same.preis.ankunft#4 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#5 radeon: ungemessen (R10) · karte2.same.preis.ankunft#5 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#6 radeon: ungemessen (R10) · karte2.same.preis.ankunft#6 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#7 radeon: ungemessen (R10) · karte2.same.preis.ankunft#7 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#8 radeon: ungemessen (R10) · karte2.same.preis.ankunft#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.16 s · 8.30 s · 7.16 s · 7.08 s (max 9.16 s, Soll ≤ 60 s) · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, 4 mit Kontrolle von außen: 9.33 s · 7.37 s · 7.87 s · 7.56 s (max 9.33 s, Soll ≤ 60 s) · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.ankunft#2 radeon: ungemessen (R10) — zuletzt an 639c9ddc: Last: Referenz f 1,282 (Faden 1,282 · alle Kerne 1,186; vor 105,1/275,7 ms, nach 102,3/303,7 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxf · karte2.same.preis.ankunft#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js, stamm/gelaende-chunks.js +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 509 s von karte2.same.preis.ankunft#2) — offen, UNGEMESSEN · karte2.same.preis.ankunft#3 radeon: ungemessen (R10) · karte2.same.preis.ankunft#3 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#4 radeon: ungemessen (R10) · karte2.same.preis.ankunft#4 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#5 radeon: ungemessen (R10) · karte2.same.preis.ankunft#5 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#6 radeon: ungemessen (R10) · karte2.same.preis.ankunft#6 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#7 radeon: ungemessen (R10) · karte2.same.preis.ankunft#7 gtx: Station seit der Messung geändert · karte2.same.preis.ankunft#8 radeon: ungemessen (R10) · karte2.same.preis.ankunft#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.ankunft#1",
@@ -36522,7 +36521,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js, stamm/gelaende-chunks.js +4) — zuletzt an da8e1e70: Last: Referenz f 1,507 (Faden 1,507 · alle Kerne 1,13; vor 99/246,6 ms, nach 134,1/232 ms, Ruhe 89/218,3 ms seit 2026-11-18) · fremd: node scripts/diag-sprache.cjs --selftest 38,9 CPU-s · node scripts",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, stamm/gelaende-boden.js, stamm/gelaende-chunks.js +4) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 509 s von karte2.same.preis.ankunft#2) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -36755,7 +36754,7 @@
   },
   "karte2.same.preis.bytes": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 4 Kalt-Boots, roh je Boot 32.11 MB · 32.11 MB · 32.11 MB · 32.11 MB (max 32.11 MB, Soll ≤ 50.00 MB), am größten 16.85 MB Draht, 179 Anfragen, bis zur Kontrolle 32.11 MB, 25 Ziele (24 Worker), am schwersten /fachwerk-core.js?v=18.546.317 0.98 MB | /fachwerk-core.js?v=18.546.317 0.98 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker · Boot 3 worker+worker · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, roh je Boot 32.65 MB · 32.65 MB · 32.65 MB · 32.65 MB (max 32.65 MB, Soll ≤ 50.00 MB), am größten 17.13 MB Draht, 183 Anfragen, bis zur Kontrolle 32.65 MB, 23 Ziele (22 Worker), am schwersten /fachwerk-core.js?v=18.546.339 1.04 MB | /fachwerk-core.js?v=18.546.339 1.04 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker+worker · Boot 3 worker · Boot 4 worker · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.bytes#2 radeon: ungemessen (R10) · karte2.same.preis.bytes#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.same.preis.bytes#3 radeon: ungemessen (R10) · karte2.same.preis.bytes#3 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#4 radeon: ungemessen (R10) · karte2.same.preis.bytes#4 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#5 radeon: ungemessen (R10) · karte2.same.preis.bytes#5 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#6 radeon: ungemessen (R10) · karte2.same.preis.bytes#6 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#7 radeon: ungemessen (R10) · karte2.same.preis.bytes#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 4 Kalt-Boots, roh je Boot 32.11 MB · 32.11 MB · 32.11 MB · 32.11 MB (max 32.11 MB, Soll ≤ 50.00 MB), am größten 16.85 MB Draht, 179 Anfragen, bis zur Kontrolle 32.11 MB, 25 Ziele (24 Worker), am schwersten /fachwerk-core.js?v=18.546.317 0.98 MB | /fachwerk-core.js?v=18.546.317 0.98 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker · Boot 3 worker+worker · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: 4 Kalt-Boots, roh je Boot 32.65 MB · 32.65 MB · 32.65 MB · 32.65 MB (max 32.65 MB, Soll ≤ 50.00 MB), am größten 17.13 MB Draht, 183 Anfragen, bis zur Kontrolle 32.65 MB, 23 Ziele (22 Worker), am schwersten /fachwerk-core.js?v=18.546.339 1.04 MB | /fachwerk-core.js?v=18.546.339 1.04 MB · vor dem Lauf geschlossen (ohne eigene Anfrage): Boot 2 worker+worker · Boot 3 worker · Boot 4 worker · [linse-gpu] nvidia/pascal an b7ed8419 gtx — offen: karte2.same.preis.bytes#2 radeon: ungemessen (R10) · karte2.same.preis.bytes#2 gtx: ROT: S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot an c14ec95b · karte2.same.preis.bytes#3 radeon: ungemessen (R10) · karte2.same.preis.bytes#3 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#4 radeon: ungemessen (R10) · karte2.same.preis.bytes#4 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#5 radeon: ungemessen (R10) · karte2.same.preis.bytes#5 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#6 radeon: ungemessen (R10) · karte2.same.preis.bytes#6 gtx: Station seit der Messung geändert · karte2.same.preis.bytes#7 radeon: ungemessen (R10) · karte2.same.preis.bytes#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.bytes#1",
@@ -36792,10 +36791,9 @@
      "id": "karte2.same.preis.bytes#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Leser fehlt: der Netz-Mitschnitt des ersten Studio-Besuchs: der Zähler netzMitschnitt (g6.js:1268) hängt nur an den Kalt-Boots der ANKUNFT_VIER (g6.js:1419) — kein Mitschnitt öffnet die zweite Seite eines Studios (worlds/) im Kalt-Boot",
      "r6": "konsum"
     },
     {
@@ -37610,7 +37608,7 @@
   "ohne": 3258
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T22:04:55.340Z",
+ "zeit": "2026-11-30T22:11:56.084Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
