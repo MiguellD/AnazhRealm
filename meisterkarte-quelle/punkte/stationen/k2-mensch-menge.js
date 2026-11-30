@@ -392,6 +392,43 @@ const KRANK = async (r, T, arg, HILF) => {
     };
 };
 
+// DER AUSBRUCH DER STADT (seuche#2): die Station rechnet nichts nach — sie fragt den Wirt `_bewohnerSeuche(S, k)`, denselben
+// Ausbruch, den der Kranke des Tags liest (`_bewohnerLauf` „krank“ → `_bewohnerSeucheKrank`), für den Ausbruch k, der den Tag der
+// Prozesse trägt. Die Kurve S-E-I-R, R0 aus dem Baum der Ansteckung und die Form S-I-R stehen im Kern (koerper `seucheAusbruch`);
+// der Konsum: wie viele Bewohner am Tag der Spitze krank sind gegen den Tag vor dem Beginn (nur der Wurf der Woche)
+const AUSBRUCH = async (r, T, arg, HILF) => {
+    const { S, L } = HILF;
+    if (!S || !L.length) return { fehler: "keine Bewohner am Messort" };
+    const KC = window.__koerperCore;
+    if (!KC || !KC.SEUCHE_GESETZ || typeof KC.seucheBeginn !== "function" || typeof r._bewohnerSeuche !== "function")
+        return { fehler: "der Wirt trägt keine Seuche (koerper SEUCHE_GESETZ, seucheBeginn, _bewohnerSeuche)" };
+    const G = KC.SEUCHE_GESETZ;
+    const k = Math.max(0, Math.floor(Math.floor(r._weltTag()) / G.zyklusT));
+    const t0 = performance.now();
+    const A = r._bewohnerSeuche(S, k);
+    const ms = Math.round(performance.now() - t0);
+    if (!A) return { fehler: "der Ausbruch " + k + " trägt keinen Kontakt: keine Kette eines Bewohners trifft eine andere" };
+    const beginn = KC.seucheBeginn(S.plan.seed >>> 0, k);
+    const krankAm = (d) => L.filter((b) => r._bewohnerLauf(S, b, "krank", d)).length;
+    return {
+        bewohner: L.length,
+        erreger: G.erreger,
+        band: G.r0,
+        k,
+        beginn,
+        faelle: A.faelle,
+        index: A.index.length,
+        sir: !!A.sir,
+        r0: A.r0,
+        spitze: A.spitze,
+        iSpitze: A.kurve[A.spitze][2],
+        tage: A.kurve.length,
+        krankSpitze: krankAm(beginn + A.spitze),
+        krankVor: krankAm(beginn - 1),
+        ms,
+    };
+};
+
 const PFAD = [
     "stamm/siedlung-*.js",
     "stamm/kreatur-*.js",
@@ -691,13 +728,15 @@ module.exports = (F) => [
                     her(ge("haltung", "Anteil Kranker, deren Haltung im Bild von der des Gesunden im selben Akt abweicht", 1), "„Bildpaar gesund/krank“ mit der Tiefe „Haltung, Husten“: das Paar trennt sich am Leib — jeder Kranke, den das Bild zeigt"),
                 ],
             },
-            2: leser(um(100, "Bewohner im Ausbruch"), [ge("sir", "Kurve in der Form S-I-R (1 = ja)", 1), ge("r0", "R0 im Band des Erregers (1 = ja)", 1)], "kein Erreger und keine Ansteckung: der Satz des Bewohners trägt keine Gesundheit", "stamm/siedlung-bewohner.js:887"),
+            // S2 „Kurve S-I-R, R0 im Band des Erregers“ (Umfang 100 Bewohner im Ausbruch): n = die Fälle des Ausbruchs der Stadt (der
+            // Wirt `_bewohnerSeuche`, der Kern `seucheAusbruch`), die Form und R0 aus seinem Baum gegen SEUCHE_GESETZ.r0
+            2: { umfang: um(100, "Bewohner im Ausbruch"), masse: [ge("sir", "Kurve in der Form S-I-R (1 = ja)", 1), ge("r0", "R0 im Band des Erregers (1 = ja)", 1)] },
             3: nicht(um(10000, "Bewohner einer Stadt"), [ge("senkung", "Senkung der Spitze bei geschlossenem Markt", 0.3)], "10⁴ Bewohner einer Stadt im Ausbruch"),
             4: nicht(um(1000000, "Bewohner einer Region"), [ge("r", "Korrelation Ankunft und Netzabstand", 0.7)], "10⁶ Bewohner einer Region"),
             5: nicht(um(100000000, "Menschen über Epochen"), [ge("erreger", "Anteil Erreger im historischen Band", 0.8), ge("lebenserwartung", "Zuwachs der Lebenserwartung 1800 bis 2000 in J", 30)], "10⁸ Menschen über Epochen"),
             6: nicht(um(10000000000, "Menschen eines Planeten"), [ge("wellenzahl", "Wellenzahl im Band realer Pandemien (1 = ja)", 1), ge("abstand", "Wellenabstand im Band realer Pandemien (1 = ja)", 1), ge("ketten", "Anteil verfolgbarer Infektionsketten", 1)], "10¹⁰ Menschen eines Planeten"),
         },
-        seite: { STADT, ZENSUS, KRANK },
+        seite: { STADT, ZENSUS, KRANK, AUSBRUCH },
         messe: async (H, K) => {
             await K.messort("stadt-voll");
             const welt = (name, arg) =>
@@ -726,8 +765,19 @@ module.exports = (F) => [
                 });
             });
             await K.schritt(2, async () => {
-                const k = await krank();
-                K.leser(2, { fehlt: "kein Erreger und keine Ansteckung: " + k.krank + " von " + k.bewohner + " Bewohnern heute krank (ein Wurf je Woche aus ihrem Samen, LEBENSLAUF.krank), keiner steckt einen anderen an", wo: "stamm/siedlung-bewohner.js _bewohnerLauf (krank)", n: k.krank });
+                const a = pruef(await welt("AUSBRUCH"), "der Ausbruch der Stadt");
+                const imBand = Number.isFinite(a.r0) && a.r0 >= a.band[0] && a.r0 <= a.band[1];
+                H.zeile("S2 Ausbruch " + a.k + " ab Tag " + a.beginn + ": " + a.faelle + " Fälle von " + a.bewohner + " (Index " + a.index + "), R0 " + a.r0 + ", S-I-R " + a.sir + ", Spitze Tag " + a.spitze + " mit " + a.iSpitze + " ansteckend, " + a.tage + " Tage; krank am Tag der Spitze " + a.krankSpitze + " gegen " + a.krankVor + " am Vortag des Beginns · " + a.ms + " ms");
+                K.zahl(2, {
+                    n: a.faelle,
+                    werte: { sir: a.sir ? 1 : 0, r0: imBand ? 1 : 0 },
+                    beleg: a.erreger + " in der Stadt (" + a.bewohner + " Bewohner): Ausbruch " + a.k + " ab Tag " + a.beginn + ", " + a.faelle + " Fälle aus " + a.index + " Indexfällen, Spitze Tag " + a.spitze + " (" + a.iSpitze + " ansteckend), " + a.tage + " Tage; R0 " + (Number.isFinite(a.r0) ? a.r0.toFixed(2) : a.r0) + " gegen das Band " + a.band.join("–") + ", S-I-R " + (a.sir ? "ja" : "nein") + "; krank am Tag der Spitze " + a.krankSpitze + " gegen " + a.krankVor + " am Vortag (der Wirt _bewohnerSeuche, " + a.ms + " ms)",
+                    taeter: a.faelle < 100
+                        ? "koerper-core.js seucheAusbruch — der Ausbruch der Stadt erlischt bei " + a.faelle + " Fällen (β aus der Mitte des Bands über die Kontakte `_bewohnerSeucheKontakte`)"
+                        : !a.sir
+                          ? "koerper-core.js seucheAusbruch — die Kurve trägt nicht EINE Spitze im Innern (S fällt nie, R steigt nie ab, I endet bei 0)"
+                          : "koerper-core.js seucheAusbruch — R0 der frühen Fälle " + a.r0 + " außerhalb SEUCHE_GESETZ.r0 " + a.band.join("–"),
+                });
             });
             for (const [n, fehlt] of [[3, "10⁴ Bewohner einer Stadt im Ausbruch"], [4, "10⁶ Bewohner einer Region"], [5, "10⁸ Menschen über Epochen"], [6, "10¹⁰ Menschen eines Planeten"]])
                 await K.schritt(n, async () => {
@@ -742,6 +792,8 @@ module.exports = (F) => [
                 { name: "ein Kranker mit eigener Haltung, dessen Tag nicht abweicht — ROT am Tag", j: mut("mensch.menge.seuche", 1, 1, { tag: 0, haltung: 1 }), gruen: false, zahl: /ROT an Anteil der Viertelstunden, in denen der Krank-Tag vom gesunden Tag abweicht 0 verfehlt > 0/ },
             ],
             2: [
+                { name: "der Ausbruch der Stadt: 412 Fälle, eine Spitze, R0 2,3 im Band 2–3", j: mut("mensch.menge.seuche", 2, 412, { sir: 1, r0: 1 }), gruen: true },
+                { name: "der Ausbruch erlischt im ersten Haus (50 Fälle) — ROT am Umfang", j: mut("mensch.menge.seuche", 2, 50, { sir: 1, r0: 1 }), gruen: false, zahl: /ROT an Umfang 50 < 100 Bewohner im Ausbruch/ },
                 { name: "Attrappe: ein Ausbruch ohne Kurve (keiner steckt an) — ROT an der Form S-I-R", j: mut("mensch.menge.seuche", 2, 100, { sir: 0, r0: 1 }), gruen: false, zahl: /ROT an Kurve in der Form S-I-R \(1 = ja\) 0 verfehlt ≥ 1/ },
                 { name: "die Seuche ohne Maß des Erregers (R0 fremd) — ROT an R0", j: mut("mensch.menge.seuche", 2, 100, { sir: 1, r0: 0 }), gruen: false, zahl: /ROT an R0 im Band des Erregers \(1 = ja\) 0 verfehlt ≥ 1/ },
             ],
