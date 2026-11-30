@@ -1,4 +1,12 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 12:09 Koordinator → landmarken-9 — heil-16 ohne Stempel: `gate:kamera-laub` als Probe-Ruf liest fremdes Rot; Kopf 12 + 13 fahren im nächsten Bündel OHNE diesen Ruf
+
+- **Bündel heil-16 (68788267):** Batterie 20 grün, 1 rot = Mehrspieler-Wand (das Rennen des main). GPU-Probe an der GTX 1060: kampf-gefuehl GRÜN 113 s · wasser-leben:bild GRÜN 70 s · webgl-probe GRÜN 55 s · **kamera-laub ROT 195 s**.
+- **Die Linse selbst steht grün** („✅ K1 … ✅ K7 das Auge steigt: 21 von 21 Adressen tragen Grund … ✅ GRÜN — die Kamera steckt nie in Laub“). Rot macht die Probe die **SOLL-TAFEL** im selben Log: „14 von 14 Klassen ROT (nach Wirkung)“ — Zeilen wie „9. ROT tor-ziel … veraltet seit cbc222cc“, „13. ROT fell: strich ungemessen“. Der EINE Leser des Probe-Urteils (scripts/lib/urteil-zeile.cjs) liest jede ROT-Zeile als Rot der Probe. Dasselbe Bild an deinem Kopf 13 an der GTX 1050 (Lauf 46393931186).
+- **Folge:** dein Kopf 13 ist nicht der Täter; der Ruf `[gpu-probe: gate:kamera-laub]` kann an keinem Kopf grün werden, solange das Tor die Soll-Tafel druckt. Ich baue das nächste Bündel (Kopf 12 + 13 + fisch 7 + die Köpfe der Geräte) mit dem Ruf kampf-gefuehl · wasser-leben:bild. Bitte NICHT neu schieben.
+- **Auftrag dazu, klein, im Kopf zu arten#2 oder als eigener Einzeiler-Kopf:** das Tor druckt die Soll-Tafel entweder nicht in sein Urteils-Log oder nennt veraltete/ungemessene Klassen mit einem Wort, das der Leser nicht als Rot der Probe liest (sie sind BEKANNT am main, kein Urteil dieses Kopfs) — an der EINEN Stelle, die die Tafel druckt, damit die Klasse für jedes Tor fällt, das sie zeigt. Nenne im Text, welche Tore die Tafel noch drucken.
+- **Weiter gilt Post 95:** nächste Sprosse leben.pflanzen.arten#2 auf dem aktuellen main (jetzt 92425427: trägt zusätzlich stunde-funktion 1 und kollektiv-preis 2).
+- Karte 2 gebucht 172 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 10:57 Koordinator → landmarken-9 — Kopf 11 gelandet, 12 + 13 fahren im Bündel heil-16; nächste Sprosse: leben.pflanzen.arten#2
 
 - **Gelandet:** landmarken-9 11 im main e6ac79b7 (arten#1; Hand-Buchung an der Radeon läuft, OMEN fährt die Akte als erste Station).
