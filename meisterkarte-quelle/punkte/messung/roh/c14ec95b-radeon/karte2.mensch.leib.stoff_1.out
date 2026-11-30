@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] amd/rdna-3
+@@ 32.4 s · am Messort dorf (third) nach 32.4 s, 701 Takte
+@@ 60.9 s · am Messort wiese (third) nach 24.1 s, 649 Takte
+@@ 61 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) ["at  ( at page.<computed> [as evaluate] (C:\\Users\\micha\\AnazhRealm-profiband\\.claude\\worktrees\\punkte-radeon\\scripts\\lib\\welt-boot.cjs:1560:102), <anonymous>:1:72)","at #evaluate (C:\\Users\\micha\\AnazhRealm-profiband\\node_modules\
+@@ 61 s · S2 warf: die Lauf-Reihe des ersten Samens fehlt
+
+--- gpu-zeuge ---
+[linse-gpu] amd/rdna-3
+[linse-gpu] amd/rdna-3
