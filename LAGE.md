@@ -2,7 +2,26 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 12:21 — Bündel heil-17 mit Mühle in der Kette, Mehl-Leser bestellt, Budget 89 % — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 12:48 — MESS-WELLE bis 1.12. 11:00 (Wort des Schöpfers), Mess-Blatt der Fronten, Karte 2 173 — DIESER Block ist der Einstieg
+
+**Wort des Schöpfers (30.11. mittags):** „der nächste reset ist erst morgen um 11:00 uhr. Nachfolgend 3 tage in folge alle 24h. Am besten die tokens optimal nutzen, damit die folgeagenten weniger messen müssen und mehr machen können. Also die nächsten 24h … möglichst viel messen“. **Karte 2: 173 von 1 718** (Leser 12:43 an pm 864c3f7f: an beiden Geräten 79 · Nachwache offen 94; +1 seit dem Morgen).
+
+**DAS MESS-BLATT (zuerst lesen, nie neu messen, was dort steht):** koordination `bericht/3011-mess-blatt/` (cc849da8): `LIES-MICH.md` · `front-tafel.txt` (238 Fronten: je Gerät Klasse, Kopf, Datum, Preis, Wort des Richters) · `umfang-klassen.txt` · `front-tafel.cjs` (neu fahren im Baum pm-pruefland über die `--trocken`-Ausgabe; lokal `S/mess/`). Stand an der GTX 1060: 95 „Umfang nicht erzeugbar“ (Stadt-Größe 27 · sonst 20 · Menschen/Rollen 17 · Planet 16 · Zeit-Spanne 8 · Leben-Zahl 5) · 64 „gemessen ROT“ · 51 „Leser fehlt“ · 19 Apparat (8 Frist/Deckel · 6 Abbruch davor · 4 ENAMETOOLONG · 1 Bild-Abnahme) · 7 ohne Akte · 1 GRÜN. Radeon: 144 von 238 Fronten ohne Akte. **Ursache in Zahlen:** die Runde 61 stand an der GTX 1060 bei 3 von 231 — heute drei Landungen, drei Sprünge, dazu Halt unter OMENs Hand-Ketten; Apparat-Akten vom 19.–20.11. stehen deshalb noch als Front.
+
+**DIE WELLE (mein Entscheid):**
+1. heil-17 (8c3f9673: Mühle · mp-folge 2 · landmarken 12 + 13 · fisch 7) landet noch — danach springe ich die Runde EINMAL (`node S/runde/runde-jetzt.cjs sprung …`), setze den Stations-Kandidaten `pm-station-energie-2` (b5c7c602 auf pm 864c3f7f; Wand gefahren: 1 976 Stationen, Fehler 2 an Basis und Kandidat gleich; Maß „Flaute − Wind < 0“ deckt den Richter-Satz „Mehl knapper“) und bestelle energie#2 bei OMEN.
+2. Danach landet bis 1.12. 09:30 NICHTS, kein Sprung: beide Geräte fahren ihre Liste (GTX 231, Radeon 32) an EINEM Kopf durch. Kein lokaler Macher an der Radeon (sie misst).
+3. Am 1.12. vormittags: Mess-Blatt neu schreiben (`front-tafel.cjs`), Bündel heil-18 bauen aus: klee-stickstoff k9 6f0ce496 · landmarken-9 Kopf 14 (WIP `landmarken-9-wip`) · fisch Größenklassen/Eis · OMEN `takt-schirm-1` 21093069 · GTX 1050 mp-folge-3 — Vorlage `S/heil17/los.sh`.
+
+**Aufträge der Welle (gesendet ≈ 12:45):** OMEN: Kette 33 zu Ende (vier Akten am 92425427), dann keine Hand-Kette, Runde ohne Halt, Sitzung still, EINE Meldung am Ende (n/231, GRÜN/ROT/UNGEMESSEN nach Ursache). GTX 1050: WIP von gleichheit#1 und mp-folge-3, dann per Skript WÜRFEL-TAFEL (Mehrspieler-Wand + gate:mp-sync je 10× an 8c3f9673 ↔ 92425427) und TOR-ZEITEN (welche Tore ≤ 480 s grün am main als Probe-Ruf taugen) nach `bericht/3011-mess-blatt/wuerfel-tafel.txt` und `tor-zeiten.txt`. Cloud (Post 97 = fa606f99): kein Vorprüf-Kopf bis 1.12. 09:30, jeder Schub `[skip ci]`; die Bahnen schneiden LESER der 51 Fronten als Zweige `pm-station-<bahn>-<n>` — klee: planet.kosmos · same.physik · same.preis · same.massstab · planet.kopplung (15) · landmarken-9: erleben.* (16) · fisch: mensch.* (18). Jeder solche Zweig braucht vor dem Setzen MEINE Wand (`punkte.cjs liste` Basis ↔ Kandidat im Baum pm-pruefland, Diff selbst lesen). Zustellung an OMEN und GTX 1050 nur als „angenommen“ gemeldet — bei Stille ihre Zweige lesen.
+
+**CI:** die Schlange war verstopft (vier Batterien teilten sich die Läufer, heil-17 und mp-folge 2 nach 40 min ohne Urteil); die Duplikat-Batterie von `muehle-wind-1` (46407482135) ist abgebrochen. Ketten: heil-17 `S/heil17/kette.log` (Wächter b7ubgjzkv, Stempel w28-heil-17) · mp-folge 2 `S/mp2/kette.log` (Wächter bqkoe2gto). Stempelt mp-folge 2 allein zuerst: landen lassen, heil-17 folgt als Merge desselben Commits — dann erst der EINE Sprung.
+
+**Augen-Runde am 92425427:** gefahren 12:43–12:46 (im Block davor stand irrig „läuft seit 12:24“), fünf Bilder `S/auge-9242/`, drei an den Schöpfer. Trägt: belebter Markt, Stände mit Ware, Pflaster, Turm mit Rauch. Schwach: Kasten-Häuser mit winzigen Fenstern, Erd-Flecken im Pflaster, am Abend keine Schatten und kein Laternen-Licht. Mühle: Bildpaar gesendet, grob (dunkler Körper, glatte Flügel).
+
+**BUDGET:** Woche 89 % (12:20), Notbremse 98 %; der Schöpfer nennt frische Tokens am 1.12. 11:00, danach drei Tage je 24 h (die Anzeige nannte für dieses Konto den 5.12.). Ich ziehe nur bei: Ketten-Urteil, Landung, Meldung eines Geräts, 1.12. vormittags.
+
+### NACHTRAG 30.11. 12:21 — Bündel heil-17 mit Mühle in der Kette, Mehl-Leser bestellt, Budget 89 %
 
 **Karte 2: 172 von 1 718** (pm 1b0bb08f, Buchung 12:17; heute 5, seit dem Morgen keine neue). main = 92425427561ae6e378c6d466677cbff1ba96e849, Runde 61 an der GTX „halt 1/231“.
 
