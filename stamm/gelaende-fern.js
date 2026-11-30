@@ -767,6 +767,10 @@ class AnazhRealm_gelaende_fern {
             // Edit-Wache bestellt nur die Ecken um die späteren nach (`_fernRingUmEdits`), ihre Antworten hängt `nachEdit` ein
             feldEdits: st.worldMeta && st.worldMeta.voxelEdits,
             feldEditsN: (st.worldMeta && st.worldMeta.voxelEdits && st.worldMeta.voxelEdits.length) | 0,
+            feldEin:
+                st.worldMeta && st.worldMeta.voxelEdits && st.worldMeta.voxelEdits.einLog
+                    ? st.worldMeta.voxelEdits.einLog.length
+                    : 0, // die Einreihungen, die der Ring kannte (mp-folge)
             nachEdit: [],
             editFlug: 0, // die Edit-Bestellungen im Flug (`_fernRingUmEdits`)
             refreshed: 0, // eingehängte Punkte (Linse)
@@ -2203,7 +2207,10 @@ class AnazhRealm_gelaende_fern {
     // der Faden hob 3 von 5 Punkten am Damm einen Takt später um 0,423 m.
     _fernRingUmEdits(fr) {
         const ed = this.state.worldMeta && this.state.worldMeta.voxelEdits;
-        const [von, bis] = [fr.feldEditsN | 0, Array.isArray(ed) ? ed.length : 0];
+        // ein Edit, der VOR spätere trat (mp-folge, `editEinreihen`), verschob sie: die Ecken ab seiner Stelle (gelaende-core
+        // `editsNeuAb`) — er und die nach ihm, nie der ganze Ring
+        const bis = Array.isArray(ed) ? ed.length : 0;
+        const [von] = globalThis.__gelaendeCore.editsNeuAb(ed, fr.feldEditsN | 0, fr.feldEin);
         if (fr.feldEdits === ed && von === bis) return;
         if ((fr.feldEdits && fr.feldEdits !== ed) || bis < von) return this._fernRingNeuBestellen(fr);
         const W = AnazhRealm.FERN_RING.winkel;
@@ -2363,7 +2370,11 @@ class AnazhRealm_gelaende_fern {
         // löschte sie alle 1 081 Rand-Flächen.
         const ed = this.state.worldMeta && this.state.worldMeta.voxelEdits;
         const edN = Array.isArray(ed) ? ed.length : 0;
-        const vorN = fr.feldEditsN;
+        // ab der Stelle des frühesten eingereihten Edits (mp-folge, `editsNeuAb`), sonst ab dem Ende der vorigen Liste
+        const [vorN] =
+            fr.feldEdits === ed
+                ? globalThis.__gelaendeCore.editsNeuAb(ed, fr.feldEditsN | 0, fr.feldEin)
+                : [fr.feldEditsN];
         if (fr.feldEdits !== ed || vorN !== edN) {
             const rand = fr.teilung && fr.teilung.randV;
             // der Anschluss: die Liste wuchs (dieselbe, oder die erste nach einer leeren) — sonst rechnet der Faden den Ring neu
@@ -2382,6 +2393,7 @@ class AnazhRealm_gelaende_fern {
             } else fr.feldY.fill(NaN);
             fr.feldEdits = ed;
             fr.feldEditsN = edN;
+            fr.feldEin = ed && ed.einLog ? ed.einLog.length : 0;
             fr.feldEditGen = (fr.feldEditGen | 0) + 1;
         }
         // DIE STAND-WACHE (Welle K): die Höhe eines Saum-Punkts hängt nur an der Chunk-Menge (`_chunkDecktRing`), dem
