@@ -29157,7 +29157,7 @@
   },
   "karte2.planet.kosmos.galaxien": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.galaxien#1 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.planet.kosmos.galaxien#2 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#3 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#4 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#5 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#6 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#7 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.galaxien#1 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#1 gtx: ROT: S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 636 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät) an c14ec95b · karte2.planet.kosmos.galaxien#2 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#3 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#4 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#5 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#6 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.galaxien#7 radeon: ungemessen (R10) · karte2.planet.kosmos.galaxien#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.galaxien#1",
@@ -29173,10 +29173,9 @@
      "id": "karte2.planet.kosmos.galaxien#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 636 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: welt-licht.js:1616 kosmos trägt EINE Galaxie (saat/s/heim/galaxie/stufen/klassen/zahl) — keine Nachbargalaxie, kein Ziel außerhalb der Heim-Scheibe; das Band der Heimat 0.24–0.29 über 13 Saaten (gleichverteilt ≈ 0,17) · Fächer 13/13 Adressen (12 Saaten + 1) in 636 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt (das Sternfeld stamm/bild-himmel.js:453) · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:1929 kosmosHimmel · schlechteste {\"saat\":8,\"ort\":null,\"zeit\":null} band 0.24 · Bild dort Nacht an der Mess-Wiese, Blick auf das Band der Heim-Galaxie (Saat kosmos-s8) · ungemessen: das Bildpaar Anflug gegen die Teleskop-Aufnahme (2AFC, am Gerät)",
      "r6": "konsum",
      "beide": true
     },
@@ -29444,7 +29443,7 @@
   },
   "karte2.planet.kosmos.kunstwelten": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.kunstwelten#1 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.planet.kosmos.kunstwelten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#2 gtx: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.kunstwelten#1 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#1 gtx: ROT: S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0) an c14ec95b · karte2.planet.kosmos.kunstwelten#2 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#2 gtx: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#4 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#5 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.kunstwelten#6 radeon: ungemessen (R10) · karte2.planet.kosmos.kunstwelten#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.kunstwelten#1",
@@ -29460,10 +29459,9 @@
      "id": "karte2.planet.kosmos.kunstwelten#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
-     "ungemessen": true,
+     "zahl": "S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT Leser fehlt: stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, kein Wurf weicht um Coriolis ab · Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {\"saat\":null,\"ort\":\"erde\",\"zeit\":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehung): ohne Drehung im Gesetz ist die Ablenkung 0 (verlangt 10 km Drehzylinder, die Welt erzeugte 0)",
      "r6": "konsum",
      "beide": true
     },
@@ -37266,7 +37264,7 @@
   },
   "karte2.same.preis.zugang": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 0 harte UI-Zeilen im DOM von 635 Zeilen (625 aus der Tafel, 10 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] amd/rdna-3 an a635bfee radeon · gehalten: 0 harte UI-Zeilen im DOM von 637 Zeilen (625 aus der Tafel, 12 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] nvidia/pascal an fe885d9d gtx — offen: karte2.same.preis.zugang#2 radeon: ungemessen (R10) — zuletzt an 639c9ddc: Last: Referenz f 1,349 (Faden 1,349 · alle Kerne 1,167; vor 101,9/271,5 ms, nach 110,6/298,9 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxf · karte2.same.preis.zugang#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an da8e1e70: Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,218; vor 117,2/265,8 ms, nach 107/238,1 ms, Ruhe 89,1/218,3 ms seit 2026-11-28) · fremd: Explorer.EXE 1,1 CPU-s · node.exe dienst-omen/runde.cjs push · karte2.same.preis.zugang#3 radeon: ungemessen (R10) · karte2.same.preis.zugang#3 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#4 radeon: ungemessen (R10) · karte2.same.preis.zugang#4 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#5 radeon: ungemessen (R10) · karte2.same.preis.zugang#5 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#6 radeon: ungemessen (R10) · karte2.same.preis.zugang#6 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#7 radeon: ungemessen (R10) · karte2.same.preis.zugang#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 0 harte UI-Zeilen im DOM von 635 Zeilen (625 aus der Tafel, 10 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] amd/rdna-3 an a635bfee radeon · gehalten: 0 harte UI-Zeilen im DOM von 637 Zeilen (625 aus der Tafel, 12 Daten) · beim Wechsel auf en stehen 0 · Selbsttest im Lauf nennt beide Mutanten · Text-Quelle DE/EN: AnazhRealm.TEXTE (de 2431, en 2431) · [linse-gpu] nvidia/pascal an fe885d9d gtx — offen: karte2.same.preis.zugang#2 radeon: ungemessen (R10) — zuletzt an 639c9ddc: Last: Referenz f 1,349 (Faden 1,349 · alle Kerne 1,167; vor 101,9/271,5 ms, nach 110,6/298,9 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxf · karte2.same.preis.zugang#2 gtx: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: Last: Referenz f 1,324 (Faden 1,184 · alle Kerne 1,324; vor 103,7/236,8 ms, nach 102,2/280,2 ms, Ruhe 87,6/211,7 ms seit 2026-11-29) · fremd: Explorer.EXE 0,8 CPU-s · LightStudio-background.exe Invoke · karte2.same.preis.zugang#3 radeon: ungemessen (R10) · karte2.same.preis.zugang#3 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#4 radeon: ungemessen (R10) · karte2.same.preis.zugang#4 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#5 radeon: ungemessen (R10) · karte2.same.preis.zugang#5 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#6 radeon: ungemessen (R10) · karte2.same.preis.zugang#6 gtx: Station seit der Messung geändert · karte2.same.preis.zugang#7 radeon: ungemessen (R10) · karte2.same.preis.zugang#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.preis.zugang#1",
@@ -37305,7 +37303,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an da8e1e70: Last: Referenz f 1,315 (Faden 1,315 · alle Kerne 1,218; vor 117,2/265,8 ms, nach 107/238,1 ms, Ruhe 89,1/218,3 ms seit 2026-11-28) · fremd: Explorer.EXE 1,1 CPU-s · node.exe dienst-omen/runde.cjs push",
+     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs) — zuletzt an c14ec95b: Last: Referenz f 1,324 (Faden 1,184 · alle Kerne 1,324; vor 103,7/236,8 ms, nach 102,2/280,2 ms, Ruhe 87,6/211,7 ms seit 2026-11-29) · fremd: Explorer.EXE 0,8 CPU-s · LightStudio-background.exe Invoke",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -37600,7 +37598,7 @@
   "ohne": 3253
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T23:07:06.580Z",
+ "zeit": "2026-11-30T23:13:55.477Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
