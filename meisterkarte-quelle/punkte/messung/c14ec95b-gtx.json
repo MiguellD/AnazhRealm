@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T17:05:13.383Z",
+ "zeit": "2026-11-30T17:08:11.636Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1537,6 +1537,143 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.physik.feuer#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45)",
+   "exit": 0,
+   "minuten": 0.43,
+   "grund": "ROT: S2 · ROT Umfang nicht erzeugbar: die Wiese 100 × 100 m trägt 45 brennbare Zellen zu 16 m (AnazhRealm.LIFE_FIELD.cell, stamm/feld-leben.js:3078) (verlangt 2000 brennbare Zellen der Wiese (10⁴ m²), die Welt erzeugte 45)",
+   "mass": [],
+   "gpu": "nvidia/pascal",
+   "konsum": "k46b16388ec38",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 25.7,
+   "fremd": {
+    "s": 33.2,
+    "takte": 15,
+    "fremdS": 9.2,
+    "kerne": 0.277,
+    "fensterKerne": 0.428,
+    "namen": [
+     [
+      "Explorer.EXE",
+      1.66
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.92
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.78
+     ]
+    ],
+    "dienerS": 8.19,
+    "diener": [
+     [
+      "System",
+      3.05
+     ],
+     [
+      "dwm.exe",
+      3
+     ]
+    ],
+    "geraetS": 13.86,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      9.02
+     ],
+     [
+      "svchost.exe",
+      4.2
+     ],
+     [
+      "SearchIndexer.exe",
+      0.34
+     ]
+    ],
+    "eigenS": 131.75,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.332,
+     "nach": 0.371,
+     "station": 0.75
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 87.4,
+     "alle": 218,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.96,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       5.76,
+       7.26,
+       4.7,
+       3.08,
+       3.26,
+       2.55
+      ]
+     },
+     "spanne": [
+      1796058344751,
+      1796058345162
+     ]
+    },
+    "nach": {
+     "ein": 88.2,
+     "alle": 228.4,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.14,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       3.52,
+       2.64,
+       3.22,
+       3.09,
+       2.92,
+       0.39
+      ]
+     },
+     "spanne": [
+      1796058373253,
+      1796058373684
+     ]
+    },
+    "ruhe": {
+     "ein": 88.2,
+     "alle": 213.4,
+     "n": 1186,
+     "von": "2026-11-18"
+    },
+    "f": 1.07,
+    "fEin": 1,
+    "fAlle": 1.07,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T17:05:42.736Z",
+   "abdruck": "7b30f40cd9b8",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1558,7 +1695,8 @@
   "kec234a60d1fe": "bVXRbqMwEPyXPF6PboghGEt9cJpKjXRV009YwxpICEQ2hCqn+/cTJKQBsi8IMeudndk1f2dHjPaY0PPOlsVMzH7Nfs8snsixZE5knnd2JmZh5C6ICXkJkFK+trDIZMfKQp4pQFVgeiCnNhVl+XPUpekw9sKlgOZNyi0AwA7em5eXcWquKC6dCjX1iXNiPicxBtY2QUUO1rordgUjhR4uBXTB1/JjDddIuvfNGlawg9FhCot4yNZ1Q1wGQjabVym/xizjDKly8qywfV03DkI9F30xaD4mOQYb54yU5mSuScRd11M92VUrZ7KFMTmd19YOinEW+wsuAMIxNiGbRWnlHE2pqLjCVbgIXBSrqdrJsXb0PSNUCrkaa50iFQmZAYc5i/TSFfDNx4fu8UAGnQLTvk0fg2X8ow3AI+fzjnhXoifuMb7g7iCxNRFOrcCxHMS2N/kSuuk/RDdIIidFbZRm5jCUS3u0mDPxZ0rRphiTcfalrW5oRoE3V5dt2KzhwoWvxpk/zfUeIiK/GxjgIN8nWtpSVw0acpJj3avpkR/4QsrNBFzh4XCjxTiysZG2agf9nsYi1L7vCYCny6JMm76shXOmLKfb3EYBC8eHnwweHFSJybS+AkPlRzp8NKgN5ZWjyrK6IqPYZUwLYFDcm31qb4vV0Ol3t7SfTSJH8faoQmmqnrRCxTxP6GTNAbgeozNTOQ1GaQ8PmCJiop23EfRMJqeEBjJq18VFLKDRF95nLuU2uF4F+mkwwOeJy+eMWoELW9te4Qg95YsHljRk9gqLfd8VY4F2u/FbfcjtUJHXsl0DOHEYSrXW8qt9foG8yPgp5bqB77eu0JEiOJpSZ+2tCCnWNsW8+vkl/PsP",
   "kcd8a915b947c": "bVRhj6IwEP0vfrw7dsSClCb7oZ6brMlt4v6EKUwLimBakI2X++8XVFYB5wsE3sx7fTPTv7MjJns09LJzVTkTsx+zXzOHJ/Ic2RPZl52biVmc+AtiovuV2PxYOyhyBahKzA7kNbamvHhJLlAdp0G8FNC+SbkFANjBe/v6Ok4tFKWVV6OmPnFOLOQ04WicQUUeNvpCdgMjxQEuBVyCr+XHGm5hALiUmzWsYAejYgrLdKjW92NcRkK2Gynl51hlmiPVXpGXruf10yjWc9GTQfsxybHYemekrCB7SyLu+4Hqxa6klNJsYSxOF41zAzLO0nDBBUA8xhpyeZLV3tFWisobXMWLyEexmrptjo2nHxWhUsjV2OsMqTRkBxrmLNFLX8AXHxfd44EseiVm/TFDjJbp3RuAZ50vLsIvFL3wgPEF9weJXVPh1BmcykFs+yZfQ7f9j+QbYuSE1CVZbg9Du3RAizkTf6YSXYYpWW9fufobzSgK5kpcCDZruGrhq3Hm/XB9DxGRPwwMcJDvEy9dpesWLXnm2PRuBhRGoZByMwHXeDh8y2IcJ4vp6m7QH2UsYh2GgQD4eV2U6aGva+GdKS/oe26TiMXj4ieLBw+VsbnWN2CswkTHzwa1paL2VFXVN2SS+oxpAQzKx2afuttiNez0+1fl3qSRo3h7xlDZuhetULEgENqsOQDXY3Rua6/FJOvhEVNETHR7OYKeyRZkaGCj9n1cpALa+7TJddC//BwM8HnS5XNOncGla1zvcIKBCsWTlrRk9wrLfX8qxiLtX8Zv9SG3Q0t+m24N4MRh+H2t5Wf3/ARprsWPlMDRVjrvbkLIsHEZFvX96v/3Hw==",
   "k7745bd43b163": "bVXRjqJAEPwXH2+PbXFAYJJ9GJfN6eVM3E/ogR5AEcgMyMbL/fsFBXeB7Qefqqerq6rx76LC6IQJPR9NWSz44sfi58LghSxD+kL6+WgWfBFE9ooYF/cCIcRrB4t0VtUG8kwCygLTM1mNrinLn6NbmwpiJ1hzaN+EOAAAHGHbikftxMvL9JlcUlxaNSoaHlkSc33iU2BjEpRkYaNug3swUuDgmsOt/FDsQ+grAfCF2IWwgSMIEYq0nU2XWMTjDWw7wLXHRbsTQrxP8XGGVFt5Vphhvh17gVryYSi0+1mPxta6IqU56b6JfNt25EB600mTHAAmjSpvjBkN81nsrnwOEEyxCZksSmur0qWkoofLYOXZyDfzvZOqsdRXRigl+nKqeYpUJKRHHJYsUmubw4c/ffSEZ9JoFZgOa7roreNPbQBgO+eS34jfRgzEHeavfHvU2JkLl07gWIzqMJh9L/WIW/SAJPPYmSjN9Hksl3JotWT8z5yiSTEmbZ1KUz/QjDxnKe8XsgvhzsXfTDs/lxs8RET/S2DAB7GdaWlKVbeoyUqqZlDTIddzuRC7GbjG8/lBi/nIpkaaugv6VxqrQLmuwwGe7gczX/p+FtaVspweuY08FvDXUEzBF41nC2WiM6V6cCDdSAXfhbWlvLZkWdY9MoptxlQnSTFyvPuKbMZubz9K80skYlJv300odT0QlyiZ43CVhD6Ar6boTNdWi1E6wD0miRjvMjeBXknnlNBISmXbuIo5tH3iwi4JXr+CehqtdJ05fc2oE7kwjRlUjtCRLv/Glpb0SWJxGrZizFM2/y2E2OzFYSzJsepO4XYy41LiXYgwbKGXcX/72dwtrSiCSpcq676MkGJjUszrz7+Kf/8B",
-  "k6aeca7339d8c": "bVXBjpswEP2XHNuyE2IIYGkPzrJqUjVSVuoPjGEMJASQTcIqVf+9gkB2gZ2DD+iN582bN+bvosLohAk9HU1ZLPji2+LHwuCVLEP6SvrpaBZ8EUT2ihgX9wAhxEsLi3RW1QbyTALKAtMzWRddU5Y/RV2aCmInWHNoXoU4AAAcYduIR+zE8/P0mlxSXFo1KhouWRJzfeJT4MUkKMnCi+oK92CkwME1hy78UOxD6CMB8IXYhbCBI7Tf02ZWXWIRjzuw7QDXHhfNTgjxNsXHGVJt5Vlhhvp27AVqyYei0OxnORob64aU5qT7JPJt25ED6U0rTXIAmCSq/GLMqJjPYnflc4Bgik3IZFFaW5UuJRU9XAYrz0a+mfedVBdLfWaEUqIvp5qnSEVCesRhySK1tjm8+9NLT3gmjVaB6dCmi946/tAGALZzLnlHvCsxEHeYv/LtUWI7XLi2AsdiFIdh2PdQD7tFD0gyt52J0kyfx3Iph1ZLxn/PKZoUY9LWqTT1A83Ic5byviG7EO5c/M0086O5YYaI6H8yDPggtjMtTanqBjVZSXUZ1HTI9VwuxG4GrvF8ftBiPrLpIE3dGv0zjVWgXNfhAN/vCzNv+r4W1o2ynB6+jTwW8JfQmYKvGs8WykRnSvXgQLqRCr4ya0N5bcmyrHtkFNuMqVaSYjTx9hXZjKe9fS/NT5GISbw6YrZ3XZVS1wN5iZI5DldJ6AP4aorOdG01GKUD3GOSiPHWdxPojXROCY3kVLaNq5hD07subN3g9W2o76O2brNp3zJqhS7MxQxKR+hIl38xmob0SWJxGrpizFM2/yWE2OzFYSzLsWrXoVubSYg3IcI/DvRS7rtjI7pCFUVQ6VJl7esIKV5Minn98bv49x8="
+  "k6aeca7339d8c": "bVXBjpswEP2XHNuyE2IIYGkPzrJqUjVSVuoPjGEMJASQTcIqVf+9gkB2gZ2DD+iN582bN+bvosLohAk9HU1ZLPji2+LHwuCVLEP6SvrpaBZ8EUT2ihgX9wAhxEsLi3RW1QbyTALKAtMzWRddU5Y/RV2aCmInWHNoXoU4AAAcYduIR+zE8/P0mlxSXFo1KhouWRJzfeJT4MUkKMnCi+oK92CkwME1hy78UOxD6CMB8IXYhbCBI7Tf02ZWXWIRjzuw7QDXHhfNTgjxNsXHGVJt5Vlhhvp27AVqyYei0OxnORob64aU5qT7JPJt25ED6U0rTXIAmCSq/GLMqJjPYnflc4Bgik3IZFFaW5UuJRU9XAYrz0a+mfedVBdLfWaEUqIvp5qnSEVCesRhySK1tjm8+9NLT3gmjVaB6dCmi946/tAGALZzLnlHvCsxEHeYv/LtUWI7XLi2AsdiFIdh2PdQD7tFD0gyt52J0kyfx3Iph1ZLxn/PKZoUY9LWqTT1A83Ic5byviG7EO5c/M0086O5YYaI6H8yDPggtjMtTanqBjVZSXUZ1HTI9VwuxG4GrvF8ftBiPrLpIE3dGv0zjVWgXNfhAN/vCzNv+r4W1o2ynB6+jTwW8JfQmYKvGs8WykRnSvXgQLqRCr4ya0N5bcmyrHtkFNuMqVaSYjTx9hXZjKe9fS/NT5GISbw6YrZ3XZVS1wN5iZI5DldJ6AP4aorOdG01GKUD3GOSiPHWdxPojXROCY3kVLaNq5hD07subN3g9W2o76O2brNp3zJqhS7MxQxKR+hIl38xmob0SWJxGrpizFM2/yWE2OzFYSzLsWrXoVubSYg3IcI/DvRS7rtjI7pCFUVQ6VJl7esIKV5Minn98bv49x8=",
+  "k46b16388ec38": "bVXRbqMwEPyXPF6PboghgKU+OEmlVrqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcuMZ3bN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RUxLvoCIcS2hYU6LSsDWSoBZY7JiaxaV5Rmz2HXpoLICdYcmlch9gAAB3hrXl6mrZmkqLAqVDQ0Lom5PvEpsDYxSrKwVh3ZFYwUOLjm0JW/Ex87uFbcPb/vYAMHmHxMYh6N1dp2gGuPi+Z9K8TXVGWUIlVWluZm4LUjL1BLPpBB8zHr0dhYF6QkI31tIt+2HTmI3bR2xnuYilNZbcyIzGeRu/I5QDDFxmTSMKmsUheS8itcBivPRr6Zux2XtaXuFaGU6Mup1wlSHpMeaViyUK1tDn/86UePeCKNVo7JcEwXvXX07Q3Ao+SzTnhHMQh3mL/y7VFjGyKcW4MjMar9EHJfqhlehDdILGakJkxSfRrbpRxaLRn/NZdoEoxIW8fCVDc0I89Zyn4b3nfQa/E3087vww0ZIqJ/NzDgg3ibeWkKVTWoyYrLenDTIddzuRDvM3CFp9NNFvORTYM0VTvo9zJWgXJdhwM89YsyP3S/FtaF0oxucxt6LODbnZiCzxpPFspYp0pdwYF0QxU8GtaGssqSRVFdkWFkM6Y4MMjvAz+3N8ZmnPabXZjPJhaTen3EUOhqEC5RMsfhKt75AL6aolNdWQ2GyQD3mCRivJ25CfRCOqOYRlYq28ZVxKFRve6LL8Teu14H6mk0xJdZ0peUWpNzU5vB5RAd6fIHsTSkjxLz43AqxjxldyO4+RD7sSOHsl0FOI/52w0RX0Jsf3+B6G38FGLXQPPaEZUUQqkLlbY3IyRYmwSz6vu38O8/"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -2162,143 +2300,276 @@
    "modus": "session",
    "offen": 1,
    "fahrt": "7068@mx3hvlug"
+  },
+  "karte2.leben.kopplung.stadt-im-netz#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 655 s von karte2.leben.kopplung.stadt-im-netz#2) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 655 s von karte2.leben.kopplung.stadt-im-netz#2) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T17:08:11.581Z",
+   "abdruck": "2d3bd21374c2",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "7068@mx3hvlug"
+  },
+  "karte2.same.entfaltung.abwesenheit#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 182 s von karte2.same.entfaltung.abwesenheit#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 172 s unter dem Grund-Deckel 182 s von karte2.same.entfaltung.abwesenheit#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T17:08:11.611Z",
+   "abdruck": "148f77bd11af",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "7068@mx3hvlug"
+  },
+  "karte2.same.entfaltung.schirm#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (der Rest 171 s unter dem Grund-Deckel 139 s von karte2.same.entfaltung.schirm#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (der Rest 171 s unter dem Grund-Deckel 139 s von karte2.same.entfaltung.schirm#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T17:08:11.636Z",
+   "abdruck": "0b389cec986f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "7068@mx3hvlug"
   }
  },
  "sitzung": {
-  "start": "2026-11-30T16:18:11.790Z",
-  "ordner": "sitzung-20261130-171811",
+  "start": "2026-11-30T16:40:58.272Z",
+  "ordner": "sitzung-20261130-174058",
   "port": 7804,
   "warten": 0.02,
-  "bootS": 6.8,
-  "grundstellungS": [],
-  "proben": 3,
+  "bootS": 6.3,
+  "grundstellungS": [
+   5.2,
+   4.5,
+   4.6,
+   6.9,
+   7,
+   5.3
+  ],
+  "proben": 9,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
+  "offen": [
+   "karte2.same.massstab.sprung#1",
+   "karte2.leben.kopplung.stadt-im-netz#2",
+   "karte2.same.entfaltung.abwesenheit#1",
+   "karte2.same.entfaltung.schirm#1"
+  ],
   "orte": [
    {
-    "ort": null,
-    "vor": "karte2.same.preis.ausdauer#1",
-    "s": 14.5,
-    "takte": 302,
-    "chunks": 99,
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.kultur.sprache#5",
+    "s": 179.2,
+    "takte": 1815,
+    "chunks": 81,
     "nach": null
+   },
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.fahrzeug.lenker#1",
+    "s": 155.4,
+    "takte": 1269,
+    "chunks": 81,
+    "nach": "der Tür"
+   },
+   {
+    "ort": "dorf",
+    "vor": "karte2.mensch.nahrung.frucht#1",
+    "s": 71.7,
+    "takte": 1815,
+    "chunks": 95,
+    "nach": "der Tür"
+   },
+   {
+    "ort": "dorf",
+    "vor": "karte2.mensch.leib.stoff#1",
+    "s": 52.7,
+    "takte": 1044,
+    "chunks": 95,
+    "nach": "der Tür"
+   },
+   {
+    "ort": "dorf",
+    "vor": "karte2.mensch.leib.gesicht#1",
+    "s": 47.4,
+    "takte": 863,
+    "chunks": 95,
+    "nach": "der Tür"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.erleben.kopplung.wahrnehmung#2",
+    "s": 21.1,
+    "takte": 496,
+    "chunks": 81,
+    "nach": "der Tür"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.same.physik.feuer#2",
+    "s": 23.5,
+    "takte": 558,
+    "chunks": 81,
+    "nach": "der Tür"
    }
   ],
-  "wegeTueren": [],
-  "felder": [
+  "wegeTueren": [
    {
-    "probe": "profiband.K4#1",
-    "weg": [
-     "__ortZeit",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr",
-     "__impostorRttBaked",
-     "__flussBibliothekS",
-     "__zensusCalls",
-     "__k4"
-    ]
+    "vor": "karte2.mensch.fahrzeug.lenker#1",
+    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
+    "s": 5.2
    },
    {
-    "probe": "karte2.same.preis.ausdauer#1",
-    "weg": [
-     "__ortZeit",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr",
-     "__zensusCalls"
-    ]
+    "vor": "karte2.mensch.nahrung.frucht#1",
+    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
+    "s": 4.5
    },
    {
-    "probe": "karte2.same.kopplung.ereignis#2",
-    "weg": [
-     "__dorfDerProbe",
-     "__rafferEnde",
-     "__rafferKurz",
-     "__imSchuss",
-     "__nahSpeicher",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr",
-     "__letzteSpiegel",
-     "__letzteTeilung",
-     "__ortZeit",
-     "__abbruchEpoche"
-    ]
+    "vor": "karte2.mensch.leib.stoff#1",
+    "wege": "wege +9 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-775,-1336.8,-708.5,-1187.1/25] …",
+    "s": 4.6
+   },
+   {
+    "vor": "karte2.mensch.leib.gesicht#1",
+    "wege": "wege +6 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-787,-1208.9,-508.4,-1122.6/112] …",
+    "s": 6.9
+   },
+   {
+    "vor": "karte2.erleben.kopplung.wahrnehmung#2",
+    "wege": "wege +6 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-787,-1208.9,-508.4,-1122.6/112] …",
+    "s": 7
+   },
+   {
+    "vor": "karte2.same.physik.feuer#2",
+    "wege": "wege +2 [-1.2,-31.2,206.5,0/2] [-27.7,-58.3,231.6,16/91]",
+    "s": 5.3
    }
   ],
   "wirt": [
    {
-    "probe": "profiband.K4#1",
+    "probe": "karte2.mensch.kultur.sprache#5",
     "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r._feuchteLeser",
-     "r._knotenRate",
-     "r.state.weather",
      "window.__ortSchritt"
     ],
     "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
-     "r._knotenRate": "neu: function (N, ro) { const t0 = performance.now(); const s = kr.apply(this, argume",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     null,
-     287.3
+     533.7,
+     570.8
     ],
     "ungemessen": null
    },
    {
-    "probe": "karte2.same.preis.ausdauer#1",
+    "probe": "karte2.mensch.menge.kollektiv#3",
     "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._feuchteLeser",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r.state.weather",
      "window.__ortSchritt"
     ],
     "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     327.6,
-     330.4
+     570.7,
+     537.6
     ],
     "ungemessen": null
    },
    {
-    "probe": "karte2.same.kopplung.ereignis#2",
+    "probe": "karte2.mensch.fahrzeug.lenker#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     533.8,
+     515.6
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.nahrung.frucht#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     382.6,
+     432.9
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.leib.stoff#1",
+    "anders": [
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     383.6,
+     324.4
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.leib.gesicht#1",
+    "anders": [
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     381.2,
+     322.9
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
     "anders": [
      "r._bildZeit",
-     "r._gameLoopTick",
      "r._wolkenZeit",
-     "r._loopFixedStep",
-     "r._feuchteLeser",
      "r._weltaktGehalten",
      "r._setWeather",
-     "r._scheduleEditSave",
      "r.state.weather",
      "window.__raffer",
      "window.__rafferRest",
@@ -2306,13 +2577,9 @@
     ],
     "wie": {
      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._gameLoopTick": "getauscht: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._loopFixedStep": "neu: function () { if (performance.now() > f) { window.__probeFrist = true; throw new",
-     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r._scheduleEditSave": "neu: () => {}",
      "r.state.weather": "getauscht: () => wert → der Wert sunny",
      "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
      "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
@@ -2320,47 +2587,228 @@
     },
     "haelt": [],
     "heap": [
-     330.2,
-     398.1
+     204.5,
+     367.8
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.same.physik.feuer#2",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     203.6,
+     248.6
     ],
     "ungemessen": null
    }
   ],
   "messHalt": [
    {
-    "probe": "profiband.K4#1",
+    "probe": "karte2.mensch.menge.kollektiv#3",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.nahrung.frucht#1",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.leib.stoff#1",
+    "gehalten": [
+     "skala",
+     "spiegel"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.leib.gesicht#1",
+    "gehalten": [
+     "skala",
+     "spiegel"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
     "halt": -1000000000,
     "zurueck": 0
    },
    {
-    "probe": "karte2.same.preis.ausdauer#1",
+    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.same.physik.feuer#2",
     "halt": -1000000000,
     "zurueck": 0
-   }
-  ],
-  "haenger": [
+   },
    {
-    "probe": "profiband.K4#1",
-    "zurueck": 9
+    "probe": "karte2.same.physik.feuer#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
    }
   ],
-  "ciBlicke": 4,
+  "felder": [
+   {
+    "probe": "karte2.mensch.nahrung.frucht#1",
+    "weg": [
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel"
+    ]
+   },
+   {
+    "probe": "karte2.mensch.leib.stoff#1",
+    "weg": [
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__k2Praegung"
+    ]
+   },
+   {
+    "probe": "karte2.mensch.leib.gesicht#1",
+    "weg": [
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__k2Praegung"
+    ]
+   },
+   {
+    "probe": "karte2.erleben.kopplung.wahrnehmung#2",
+    "weg": [
+     "__dorfDerProbe",
+     "__rafferEnde",
+     "__rafferKurz",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__letzteTeilung",
+     "__ortZeit"
+    ]
+   },
+   {
+    "probe": "karte2.same.physik.feuer#2",
+    "weg": [
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr"
+    ]
+   }
+  ],
+  "wanderung": [
+   {
+    "probe": "karte2.mensch.nahrung.frucht#1",
+    "ort": "dorf",
+    "m": 291.05,
+    "dreh": 0
+   },
+   {
+    "probe": "karte2.mensch.leib.stoff#1",
+    "ort": "dorf",
+    "m": 456.82,
+    "dreh": 3.374
+   },
+   {
+    "probe": "karte2.mensch.leib.gesicht#1",
+    "ort": "dorf",
+    "m": 456.82,
+    "dreh": 3.374
+   }
+  ],
+  "anOrt": [
+   {
+    "vor": "karte2.same.physik.feuer#2",
+    "anders": [
+     "playerPathBuckets"
+    ],
+    "wie": {
+     "playerPathBuckets": "{\"height\":{\"low\":0,\"mid\":0,\"high\":1},\"distance\":{\"center\":1,\"mid\":0,\"edge\":0},\"w → {\"height\":{\"low\":0,\"mid\":0,\"high\":1},\"distance\":{\"center\":1,\"mid\":0,\"edge\":0},\"w"
+    }
+   }
+  ],
+  "ciBlicke": 10,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 727,
-   "frameP95": 50.01,
-   "taktP95": 42.7,
-   "vramMax": 158.8,
-   "seiten": 1,
-   "marken": 1,
+   "bilder": 9803,
+   "frameP95": 33.39,
+   "taktP95": 28.31,
+   "vramMax": 219.9,
+   "seiten": 7,
+   "marken": 0,
    "fehler": 0,
    "verloren": 0,
-   "ortImDeckel": [],
-   "zapfen": 504,
-   "luecken": 71,
+   "ortImDeckel": [
+    {
+     "probe": "karte2.same.physik.feuer#2",
+     "m": 1083,
+     "ringVor": 4,
+     "ringMin": -1
+    },
+    {
+     "probe": "karte2.mensch.leib.stoff#1",
+     "m": 457,
+     "ringVor": 4,
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.mensch.leib.gesicht#1",
+     "m": 457,
+     "ringVor": 4,
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.mensch.nahrung.frucht#1",
+     "m": 291,
+     "ringVor": 4,
+     "ringMin": 0
+    }
+   ],
+   "zapfen": 1402,
+   "luecken": 13,
    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 1242.2,
-  "minuten": 21.5
+  "fahrtS": 1628.3,
+  "grund": "die Fahrt riss 1800 s am Grund-Deckel von karte2.same.massstab.sprung#1, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1 — offen: karte2.same.massstab.sprung#1, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1",
+  "minuten": 27.28
  }
 }
