@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T20:24:10.315Z",
+ "zeit": "2026-11-30T20:33:21.059Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -7741,6 +7741,207 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.planet.geologie.inneres#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+   "exit": 1,
+   "minuten": 5.45,
+   "grund": "ROT: S1 die Leiter planet.geologie.inneres ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 327 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 19276",
+   "s": 327.2,
+   "fremd": {
+    "s": 328.7,
+    "takte": 151,
+    "fremdS": 90.36,
+    "kerne": 0.275,
+    "fensterKerne": 1.044,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      12.84
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      12.64
+     ],
+     [
+      "Explorer.EXE",
+      8.77
+     ]
+    ],
+    "dienerS": 56,
+    "diener": [
+     [
+      "System",
+      24.5
+     ],
+     [
+      "WmiPrvSE.exe",
+      15.47
+     ]
+    ],
+    "geraetS": 92.84,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      59.64
+     ],
+     [
+      "svchost.exe",
+      29.03
+     ],
+     [
+      "SearchIndexer.exe",
+      1.75
+     ]
+    ],
+    "eigenS": 650.66,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:25:40.303Z",
+   "abdruck": "faec16e54898",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.geologie.einschlag#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 327 s gerissen",
+   "exit": 1,
+   "minuten": 5.45,
+   "grund": "ROT: S1 die Leiter planet.geologie.einschlag ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 327 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 19276",
+   "s": 327.2,
+   "fremd": {
+    "s": 328.7,
+    "takte": 151,
+    "fremdS": 90.36,
+    "kerne": 0.275,
+    "fensterKerne": 1.044,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      12.84
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      12.64
+     ],
+     [
+      "Explorer.EXE",
+      8.77
+     ]
+    ],
+    "dienerS": 56,
+    "diener": [
+     [
+      "System",
+      24.5
+     ],
+     [
+      "WmiPrvSE.exe",
+      15.47
+     ]
+    ],
+    "geraetS": 92.84,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      59.64
+     ],
+     [
+      "svchost.exe",
+      29.03
+     ],
+     [
+      "SearchIndexer.exe",
+      1.75
+     ]
+    ],
+    "eigenS": 650.66,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:25:40.303Z",
+   "abdruck": "4eca90a77f47",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.geologie.inneres#1",
+   "modus": "session"
+  },
+  "karte2.same.preis.speicher#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ heap_mb 425,8 (Soll ≤ 400) · ❌ vram_mb 182 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 425.8 MB an dorf · VRAM 182 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter ging 0.13 min · heap_mb 425,8 statt ≤ 400 · vram_mb 182 statt ≤ 118 · gemessen unter dem Umfang (verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134)",
+   "exit": 0,
+   "minuten": 2.35,
+   "grund": "ROT: S1 · ROT ❌ heap_mb 425,8 (Soll ≤ 400) · ❌ vram_mb 182 (Soll ≤ 118) · ❌ Umfang verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134 — Täter: Heap 425.8 MB an dorf · VRAM 182 MB an dorf (nach GC) — die Kurve über 5 min trägt der Dauer-Lauf, die Leiter ging 0.13 min · heap_mb 425,8 statt ≤ 400 · vram_mb 182 statt ≤ 118 · gemessen unter dem Umfang (verlangt 5 min Spielgang mit Kurve, die Welt erzeugte 0,134)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k327e69239c26",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 140.7,
+   "fremd": {
+    "s": 142.2,
+    "takte": 63,
+    "fremdS": 44.22,
+    "kerne": 0.311,
+    "fensterKerne": 0.6,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      6.22
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.63
+     ],
+     [
+      "Explorer.EXE",
+      4.42
+     ]
+    ],
+    "dienerS": 41.41,
+    "diener": [
+     [
+      "dwm.exe",
+      17.95
+     ],
+     [
+      "System",
+      13.92
+     ]
+    ],
+    "geraetS": 55.92,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      35.55
+     ],
+     [
+      "svchost.exe",
+      17.75
+     ],
+     [
+      "SearchIndexer.exe",
+      1.23
+     ]
+    ],
+    "eigenS": 573.31,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:33:21.059Z",
+   "abdruck": "afb781b2f72e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -7793,7 +7994,8 @@
   "k5968ee244d5e": "bVXBbqNADP2XHLdLHTIQYKQeJqVSstqq6XGPHvAACQE0A6HKav99BQlpgfqG9Gy/92wPfxcVRkdM6PFgymLBFz8WPxcGz2QZ0mfSjwez4IsgslfEuHgXXYAQ4rmDRTqragN5JgFlgemJrEbXlOWPUZ+mgtgJ1hzaFyH2AAAH2LbiHjvx9DQtk0uKS6tGRUORJTHXJz4FNiZBSRY2qm98AyMFDq459OGH4jWEWyT99y6EDRxAvApI21l3iUU8VmDbAa49LtqdEOJ9io8zpNrKs8IM/e3YC9SSD02hfZ3laGytC1Kak74lkW/bjhxIbzprkj3AJFHljTGjZj6L3ZXPAYIpNiGTRWltVbqUVNzgMlh5NvLNXHdSNZb6ygilRF9OPU+RioT0iMOSRWptc/jwp0WPeCKNVoHpINNFbx1/egMA2zmXvCfetxiIO8xf+fYosRsmnDuDYzGK/TDsa6j7ukV3SDJfOxOlmT6N7VIOrZaM/55TNCnGpK1jaeo7mpHnLCW/7nUIVy7+Zpr5KW6YISL6XxYGfBDbmZemVHWLmqykagY3HXI9lwuxm4FrPJ3utJiPbDpIU3eL/pXGKlCu63CAh+vBzEVfz8K6UJbTfW8jjwX8OXSm4LPGk4Uy0ZlSN3Ag3UgF3y1rS3ltybKsb8gothlTnSXFaOLdK7IZT3trl+atTcQkXhwxu7u+S6nrgbxEyRyHqyT0AXw1RWe6tlqM0gHuMUnEeLd3E+iFdE4JjexUto2rmEOrrtQvvhB77yZDPYxkXWbTvmTUGV2YxgxOR+hIl38zmpb0UWJxHFQx5imb/xJCbF7FfuzKoerOoT+bSXQPe/j8B8TVyjchwhY+XvpGFUVQ6VJl3esIKTYmxbz+/F38+w8=",
   "ke88da534634f": "bVXRbqMwEPyXPF6PboghgKU+OKVScrrq0k9YwxpICCAbSpXT/fsJCGmB7pvRrHdmdtf8XVUYnTGhx5MpixVf/Vj9XBl8J8uQfif9eDIrvgoie0OMiyFACPHcwSKdVbWBPJOAssD0Qlaja8ryx6hPU0HsBFsO7YsQRwCAE+xbcY+DeHqaX5NLikurRkXjJWtirk98DmxMgpIsbFRf+AZGChzccujDD8VrCLdI+vMhhB2coPuetovqEot4qsC2A9x6XLQHIcTbHB9nSLWVZ4UZ69uxF6g1H4tC+7rI0dhaV6Q0J31LIt+2HTmS3nXWJEeAWaLKG2MmxXwWuxufAwRzbEImi9LaqnQpqbjBZbDxbOS7pe6kaiz1lRFKib6ce54iFQnpCYc1i9TW5vDhzy8944U0WgWmo0wXvW386Q0A7Jdc8p54X2Ik7jB/49uTxK6Z8N4ZHItJHMdmD6Hu4xbdIcly7EyUZvoytUs5tFkz/ntJ0aQYk7bOpanvaEaes5bDhhxCGLj4u3nmp7ixh4jofxkY8EHsF16aUtUtarKSqhnddMj1XC7EYQGu8XK502I+snkjTd0N+lcam0C5rsMBHoaFWYoe1sK6UpbTfW4jjwX8OXTm4HeNFwtlojOlbuBAupEKvhvWlvLakmVZ35BRbDOmOkuKSce7V2Q37fbeLs2fNhGzeHHEYu/6KqWuR/ISJXMcrpLQB/DVHJ3p2moxSke4xyQR493czaBX0jklNLFT2TZuYg6tGqhffSGO3k2GepjIui66fc2oM7owjRmdjtCRLv+mNS3ps8TiPKpizFM2/yWE2L2K49SVU9WtQ782sxBvQoShA2Kw8o8QYQsfL32hiiKodKmy7nWEFBuTYl5//i7+/Qc=",
   "kad3653a8daee": "bVXBbqNADP2XHLdLHTIQYKQenFKpWW2k9LhHD3iAhEA0Q0rV1f77iiQkBfpOHJ7t52d7+Ds7UrKnjB93tq5mcvZj9nNm6Z0dy+adzePOzuQsStwFC4kXACI+d7TEFMfGQlkoIFVRfmDnZBouysfkHKaj1IuWEtoXxC0AwA5eW7xhjU9P4zSl4rR2GtLcJ5mz8EOWY+LJZqTYoZM+F76SiSOPlhLOCGPcxHBFBhAirmNYwQ5wg5C3k+qKqnTYgetGtAwktmtEfBvz04K4ccqisn19Nw0iPZd9UWg3kxhDrfNJnJdsrkEcuq6netGrzppsCzAK1OXJ2kGxUKT+IpQA0ZibsS2SvHGOplZcXekqWgQuydW07+x4cvRXRaQUhWrseU5cZWwGGuYi0UtXwkc4TrqnAxtyKsr7Nn0KlundGwB4nWopz8LPJXrhnggXoTsI7IYL753BKQ6w7Yd9gb6tW3KjZNO1s0lemMPQLu3xYi7k76lEm1PKxtnXtrmxBQfeXF0uZB3DRUu4Gkfem+tnSEThl4WBEPB14qWtddOSYSc7nno3PfYDXyKuJ+SGDoebLBGSGA/SNt2if5WxiLTvexLg4XIw06YvZ+F8clHybW+TQETyOfbG5HdDB4dUZgqtr+RI+YmOvlvWlsvGUXXdXJlJ6gqhO0uqwcS7V2Q1nPbrR21fMMMRXjyc3N25Sm2aXrwiJTxP6iwOAUI9ZhemcVpK8p4eCMUsvtvzTzYlZzywU7suLVIJ7X3rMPb6j4dBW5/TjAV3Rlf2ZHunE/KUL78ZTctmr6ja910JEWhX/kLE1Qa3Q1ues8s5xAgj4Bti/PxHD+grPBc6cgJHU+uiex0hp5PNqWzuv4t//wE=",
-  "k4274e3470661": "bVXBbqMwEP2XHLdLJ8QQwFIPTqjUrLZqetvrGMZAQiCyIVRZ7b+vICEJ0HdDeuP35s3Y/J0dMdpjQs87UxYzPvsx+zkzeCLLkD6Rft6ZGZ8Fkb0gxsWnaLEVQqxbWqSzY2UgzySgLDA9kFXrirL8OerKVBA7wZJD8yrEFgBgB2+NuGEjXl7Gx+SS4tKqUFF/yJyY6xMfE2uToCQLa9UJX8lIgYNLDh38ULyHcEXSfW9CWMEOhAhF2kzUJRbxsAPbDnDp8YvfzzE/zpAqK88K0+vbsReoOe9FoXmf1GhsrDNSmpO+FpFv247sTa9aqWQLMCpUeW3MQMxnsbvwOUAw5iZksiitrKMuJRVXugwWno18Ne07OdaWenSEUqIvx5mnSEVCeuBhziK1tDl8+eND93ggjVaBad+mi94yvmcDAG9TL3lnvJPojTvMX/j2oLAdJpzagGMxwLYf9gXqtm7RjZJM185EaaYPw7iUQ4s547+nFk2KMWlrX5rqxmbkOXN5WZRNCBcv/mpceW+unyEi+g8LAz6It0mWplRVg5qs5Fj3aTrkei4XYjMhV3g43GwxH9l4kKZqF/3RxiJQrutwgKfLhZk2fbkW1pmynG57G3ks4OvQGZNPGg8WykRnSl3JgXQjFXy3rA3llSXLsroyo9hmTHHwoBhMvH1FVo+zXos/dmk+mkSM4YjJvetUSl315iVK5jhcJaEP4KsxO9OV1WCU9nSPSSLG270bUc+kc0poEKeybVzEHBp1sX72hdh61zbU06Ct82Ta54zaoAtTmz7pCB3p8m9G05DeSyz2fVeMecrmv4QQq/fuob7jdZ2016G7NiOIRogwbEBcovwQImzg67UTOlIER12qrH0dIcXapJhX99/Fv/8="
+  "k4274e3470661": "bVXBbqMwEP2XHLdLJ8QQwFIPTqjUrLZqetvrGMZAQiCyIVRZ7b+vICEJ0HdDeuP35s3Y/J0dMdpjQs87UxYzPvsx+zkzeCLLkD6Rft6ZGZ8Fkb0gxsWnaLEVQqxbWqSzY2UgzySgLDA9kFXrirL8OerKVBA7wZJD8yrEFgBgB2+NuGEjXl7Gx+SS4tKqUFF/yJyY6xMfE2uToCQLa9UJX8lIgYNLDh38ULyHcEXSfW9CWMEOhAhF2kzUJRbxsAPbDnDp8YvfzzE/zpAqK88K0+vbsReoOe9FoXmf1GhsrDNSmpO+FpFv247sTa9aqWQLMCpUeW3MQMxnsbvwOUAw5iZksiitrKMuJRVXugwWno18Ne07OdaWenSEUqIvx5mnSEVCeuBhziK1tDl8+eND93ggjVaBad+mi94yvmcDAG9TL3lnvJPojTvMX/j2oLAdJpzagGMxwLYf9gXqtm7RjZJM185EaaYPw7iUQ4s547+nFk2KMWlrX5rqxmbkOXN5WZRNCBcv/mpceW+unyEi+g8LAz6It0mWplRVg5qs5Fj3aTrkei4XYjMhV3g43GwxH9l4kKZqF/3RxiJQrutwgKfLhZk2fbkW1pmynG57G3ks4OvQGZNPGg8WykRnSl3JgXQjFXy3rA3llSXLsroyo9hmTHHwoBhMvH1FVo+zXos/dmk+mkSM4YjJvetUSl315iVK5jhcJaEP4KsxO9OV1WCU9nSPSSLG270bUc+kc0poEKeybVzEHBp1sX72hdh61zbU06Ct82Ta54zaoAtTmz7pCB3p8m9G05DeSyz2fVeMecrmv4QQq/fuob7jdZ2016G7NiOIRogwbEBcovwQImzg67UTOlIER12qrH0dIcXapJhX99/Fv/8=",
+  "k327e69239c26": "bVXRjqJAEPwXH2+PbXFAYJJ9GMVEL7dZN/cFPdADKAKZQdl4uX+/gOIusP2GqZ6qrq4Z/84qjI6Y0PPBlMWMz37Mfs4MXsgypC+knw9mxmdBZC+IcfEu2gIhxLqFRTqragN5JgFlgemJrLOuKcufo65NBbETLDk0GyH2AAAH2DbiUTvx8jI+JpcUl1aNivpD5sRcn/gYeDYJSrLwrDriOxgpcHDJoSs/FK8h3CvpvnchrOAAHf37hF1iEQ8nsO0Alx4XzW7dNozwcYZUW3lWmJ7fjr1AzXlPCs3rpEdjY12R0pz0vYl823ZkL3rVakv2AKNGlZ+NGZD5LHYXPgcIxtiETBaltVXpUlJxh8tg4dnIV81k7qQ6W+qrIpQSfTn2PEUqEtIDDXMWqaXN4cMfH3rEE2m0Ckz7MV30lvGnNwCwnWrJO+EdRS/cYf7CtweN7TLh0hoci0Ht+2XfSj3iFj0gyTR2JkozfRrapRxazBn/PZVoUoxJW8fS1A80I8+ZS37LdXgL2N5fjTs/h+t3iIj+l8CAD2I78dKUqm5Qk5VU595Nh1zP5ULsJuAaT6eHLOYjGy/S1G3Qv8pYBMp1HQ7wdLsw06Fv18K6UpbTI7eRxwK+DsUYfNF4slAmOlPqDg6kG6ngu7A2lNeWLMv6joximzHVWlIMNt6+Iqvhtrd2ad6aZPijWG++yXjHUuq6Fy9RMsfhKgl9AF+N0ZmurQajtId7TBIx3uZuBL2SzimhgZ3KtnERc2jUTfrVF2Lv3cdQT4OxrpNtXzNqjS7M2fROR+hIl3+zmob0UWJx7KdizFM2/yWEWL2K/cCWzaFqr0N3bUbVPuzhn3cQNyvfhAgb+Nh0RBVFUOlSZe3rCCmeTYp5/fl38e8/"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
