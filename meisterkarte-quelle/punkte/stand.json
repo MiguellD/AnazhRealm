@@ -35850,7 +35850,7 @@
   },
   "karte2.same.physik.koerper": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.physik.koerper#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.physik.koerper#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an e80f9c5d: Frist der Probe 139 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.physik.koerper) · Täter: @@PUNKTE@@ FRIST 139 s der Probe gerissen — Abb · karte2.same.physik.koerper#2 radeon: ungemessen (R10) · karte2.same.physik.koerper#2 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#3 radeon: ungemessen (R10) · karte2.same.physik.koerper#3 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#4 radeon: ungemessen (R10) · karte2.same.physik.koerper#4 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#5 radeon: ungemessen (R10) · karte2.same.physik.koerper#5 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#6 radeon: ungemessen (R10) · karte2.same.physik.koerper#6 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#7 radeon: ungemessen (R10) · karte2.same.physik.koerper#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.physik.koerper#1 radeon: ungemessen (R10) — zuletzt an 6a96e908: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · karte2.same.physik.koerper#1 gtx: ROT: S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,277 (Soll ≤ 1) · ✅ spalt_cm 0,393 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.393 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,277 statt ≤ 1 an c14ec95b · karte2.same.physik.koerper#2 radeon: ungemessen (R10) · karte2.same.physik.koerper#2 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#3 radeon: ungemessen (R10) · karte2.same.physik.koerper#3 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#4 radeon: ungemessen (R10) · karte2.same.physik.koerper#4 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#5 radeon: ungemessen (R10) · karte2.same.physik.koerper#5 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#6 radeon: ungemessen (R10) · karte2.same.physik.koerper#6 gtx: Station seit der Messung geändert · karte2.same.physik.koerper#7 radeon: ungemessen (R10) · karte2.same.physik.koerper#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.koerper#1",
@@ -35866,10 +35866,9 @@
      "id": "karte2.same.physik.koerper#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +8) — zuletzt an e80f9c5d: Frist der Probe 139 s gerissen — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter same.physik.koerper) · Täter: @@PUNKTE@@ FRIST 139 s der Probe gerissen — Abb",
-     "ungemessen": true,
+     "zahl": "S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,277 (Soll ≤ 1) · ✅ spalt_cm 0,393 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.393 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,277 statt ≤ 1",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,277 (Soll ≤ 1) · ✅ spalt_cm 0,393 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.393 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,277 statt ≤ 1",
      "r6": "konsum",
      "beide": true
     },
@@ -37619,7 +37618,7 @@
   "ohne": 3259
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T21:19:34.075Z",
+ "zeit": "2026-11-30T21:25:42.198Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
