@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T19:26:29.688Z",
+ "zeit": "2026-11-30T19:33:41.223Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -4058,6 +4058,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.menge.bevoelkerung#2": {
+   "gruen": false,
+   "zahl": "S2 ROT an Stichproben-Personen ± 2 m angetroffen 16 verfehlt ≥ 20 — Täter: nicht angetroffen: kind spiel 53.3 m, kind spiel 61.9 m, kind spiel 233.8 m · Stichproben-Personen ± 2 m angetroffen 16 (Soll ≥ 20) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt) · 20 Personen über die Liste der Stadt (307 Häuser) um 10.01 Uhr, Wohnort ≠ Arbeitsort (> 20 m) 14 von 20 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.85,
+   "grund": "ROT: S2 ROT an Stichproben-Personen ± 2 m angetroffen 16 verfehlt ≥ 20 — Täter: nicht angetroffen: kind spiel 53.3 m, kind spiel 61.9 m, kind spiel 233.8 m · Stichproben-Personen ± 2 m angetroffen 16 (Soll ≥ 20) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt) · 20 Personen über die Liste der Stadt (307 Häuser) um 10.01 Uhr, Wohnort ≠ Arbeitsort (> 20 m) 14 von 20 · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k0e25d2d5e47d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 51.1,
+   "fremd": {
+    "s": 52.1,
+    "takte": 24,
+    "fremdS": 11,
+    "kerne": 0.211,
+    "fensterKerne": 0.319,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.66
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.83
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.81
+     ]
+    ],
+    "dienerS": 8.56,
+    "diener": [
+     [
+      "dwm.exe",
+      3.91
+     ],
+     [
+      "WmiPrvSE.exe",
+      2.22
+     ]
+    ],
+    "geraetS": 12.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      8.14
+     ],
+     [
+      "svchost.exe",
+      3.98
+     ],
+     [
+      "OmenCommandCenterBackground.exe",
+      0.14
+     ]
+    ],
+    "eigenS": 78.83,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T19:31:07.980Z",
+   "abdruck": "6060528d35aa",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -4104,7 +4174,8 @@
   "k39b4594794bb": "bVXRbqNADPyXPF6POmQhLCv1YdNUSk5XNf0EL3iBhEC0C+WU0/37CQhpgfoNaewZj+3l7+KC0QkTejzasliIxY/Fz4XFD3IsmQ8yj0e7EIswclfEhOwDpJTPLSwy2aWykGcKUBWYnsmpTUVZ/hh1aTqMvXAtoHmR8gAAcIRdI++xl09P0zK5orh0KtQ0FFkS8zmJKbC2CSpysNYd8Q2MFHq4FtAF38rXLdwi6b73W9jAETr69xm7wiIed+C6Ia4DIZt9lzDBxxlS5eRZYQd+Nw5CvRQDKTSvsxyDjXNFSnMytyTiruupQfSm1ZYcACaJOq+tHZFxFvsrLgDCKTYhm0Vp5VxMqai4wVW4ClwUm2bWd3KpHf1VESqFXE09T5GKhMxIw5JFeu0K+MOnRU94JoNOgenQpo/BOv70BgB2cy15J7yjGIR7jK+4O0pshwkfrcGxHMVhGHYf+r5u0R2SzNfORmlmzmO7tEerJRO/5xJtijEZ51Ta6o5mFHhL1V/Iftsv2IFvppmfzQ0zRET+ZWGAg9zNvLSlrho05CSXenDTIz/whZT7GbjC8/kui3Fk00Haql30rzJWofZ9TwA89Aczb7o/C+dKWU73vY0CFk6Lfxg8O6gSk2l9A4bKj3T43aI2lFeOKsvqhoxilzHd2lGMpt2+IJvxpHduad+aRE7i5TuG0lSDaIWKeZ7QyZYDcD1FZ6ZyGozSAR4wRcREu28T6JVMTgmNbNSui6tYQKN72Vcu5SG4taAfRi1dZ1O+ZtQaXNjaDg5H6ClffDOShsxJYXEaumIs0K74JaXcvMrD2JHnpD2D7lzGoeW7lNvnd5C9jW9SbhtoXjqiC0VwMaXO2lcRUqxtinn1+Zv49x8=",
   "kcb3d80999fb7": "bVXRbptAEPwXPzYla3xgjpPycI4j2VWjOuoX7MEeYGOw7iBUrvrvFWCcANk3pNmd2dnd4+/igtEJE3o82rJYiMW3xfeFxXdyLJl3Mo9HuxCLMHJXxITsA6SUzy0sMtmlspBnClAVmJ7JqU1FWf4YdWk6jL1wLaB5kfIAAHCEXSPvsZdPT9MyuaK4dCrUNBRZEvM5iSmwtgkqcrDWHfENjBR6uBbQBd/K1y3cIum+91vYwBE6+rcZu8IiHnfguiGuAyGb/XObMMHHGVLl5FlhB343DkK9FAMpNK+zHIONc0VKczK3JOKu66lB9KbVlhwAJok6r60dkXEW+ysuAMIpNiGbRWnlXEypqLjBVbgKXBSbZtZ3cqkd/VkRKoVcTT1PkYqEzEjDkkV67Qr4w6dFT3gmg06B6dCmj8E6/vAGAHZzLXknvKMYhHuMr7g7SmyHCe+twbEcxWEYdh/6vm7RHZLM185GaWbOY7u0R6slEz/nEm2KMRnnVNrqjmYUeEvVX8h+2y/YgW+mmR/NDTNERP5pYYCD3M28tKWuGjTkJJd6cNMjP/CFlPsZuMLz+S6LcWTTQdqqXfTPMlah9n1PADz0BzNvuj8L50pZTve9jQIWTou/Gzw7qBKTaX0DhsqPdPjVojaUV44qy+qGjGKXMd3aUYym3b4gm/Gkd25pfzWJnMTLVwylqQbRChXzPKGTLQfgeorOTOU0GKUDPGCKiIl23ybQK5mcEhrZqF0XV7GARveyr1zKQ3BrQT+MWrrOpnzNqDW4sLUdHI7QU774YiQNmZPC4jR0xVigXfFDSrl5lYexI89JewbduYxDyzcpt7/fQPY2/pJy20Dz0hFdKIKLKXXWvoqQYm1TzKuP38S//w==",
   "k93288d6b25b7": "bVXRbqMwEPyXPF6PboghGEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvKLOe8cyu83d2xGiPCT3vbFnMxOzH7OfM4okcS+ZE5nlnZ2IWRu6CmJCXAinluoVFJjtWFvJMAaoC0wM5takoy5+jrk2HsRcuBTSvUm4BAHbw1ry8jFtzRXHpVKipb5wT8zmJMbC2CSpysNYd2RWMFHq4FNAV38iPDVwr6b7fN7CCHYwOU1jEQ7WuG+IyELJ5X0v5NVYZZ0iVk2eF7XndOAj1XPRk0HxMegw2zhkpzclcm4i7rqd6savWzmQLY3E6r60dkHEW+wsuAMIxNiGbRWnlHE2pqLjCVbgIXBSrqdvJsXb0vSJUCrkae50iFQmZgYY5i/TSFfCHjw/d44EMOgWm/TV9DJbxtzcAj5LPO+EdRS/cY3zB3UFjGyKcWoNjOahtH/KldNP/EN0giZyQ2ijNzGFol/ZoMWfi11SiTTEm4+xLW93QjAJvri7b8L6Bixa+Gnd+X67PEBH53cAAB/k28dKWumrQkJMc695Nj/zAF1K+T8AVHg43WYwjGwdpq3bQ72UsQu37ngB4uizK9NKXtXDOlOV0m9soYOH48JPBg4MqMZnWV2Co/EiHjwa1obxyVFlWV2QUu4xpAQyK+7BP7WuxGib95pb2s0nkqF4fMZSm6kUrVMzzhE42HIDrMTozldNglPbwgCkiJtp5G0HPZHJKaGCjdl1cxAIafdF95lJug+tToJ8GA3yepHzOqDW4sLXtHY7QU754EElDZq+w2Pe3YizQbjd+qw+5HTqyTto1gNOQv90O+SXl+vcXyIuNn1JuGmheO6IjRXA0pc7aVxFSrG2KefX9l/DvPw==",
-  "kc5f4fadf5195": "bVXRjqJAEPwXH2+PbXFAYJJ9GFcTTW6zbu4LeqAHUAQzA3Lxcv9+AcQVsN+I1VM1Vd3j39kZwyPG9HowRT7jsx+znzODF7IM6Qvp14OZ8VkQ2gtiXHQFQoj3Bhbq9FwayFIJKHNMTmRVuqQ0ew3bNhVETrDkUG+E2AMAHGBbv72NWzNJUWGVqKhvnBNzfeJjYGVilGRhpVqyGxgpcHDJoS1/LT7WcKu4/d6tYQUHGB0mMY+Gam07wKXHRb0TQnyNVUYpUmllaW56XjvyAjXnPRnUH5MejbV1RUoy0rcm8m3bkb3YVWNnvIexOJVVxgzIfBa5C58DBGNsTCYNk9I660JSfoPLYOHZyFdTt+NzZalHRSgl+nLsdYKUx6QHGuYsVEubwx9/fOgRT6TRyjHpr+mit4y+vQF4lnzWCm8peuEO8xe+PWhsQoRLY3AkBrXvQ+5K1f0P4R0SiwmpCZNUn4Z2KYcWc8Z/TSWaBCPS1rEw5R3NyHPmstuG3Ro6Lf5q3Pl9uT5DRPQfBgZ8ENuJl6ZQZY2arPhc9W465HouF2I3AZd4Ot1lMR/ZOEhTNoP+KGMRKNd1OMBLtyjTS3drYV0pzeg+t6HHgvHhF40nC2WsU6VuwEC6oQqeDWpNWWnJoihvyDCyGVMcGOSPYV+a12I1THprF+azjsWoNs8YCl32oiVK5jhcxWsfwFdjdKpLq8Yw6eEek0SMN/M2gl5JZxTTwEZl27iIONSq0331hdh7t6dAvQwG+DpJ+ZpSY3BuKtM7HKIjXf4kkpr0UWJ+7G/FmKfsdvxWH2L/4EcsNu9xswZwGfI32yG+xPb99xeIzsZPIdY11JuW6EwhnHWh0uZVhAQrk2BWfv8l/PsP"
+  "kc5f4fadf5195": "bVXRjqJAEPwXH2+PbXFAYJJ9GFcTTW6zbu4LeqAHUAQzA3Lxcv9+AcQVsN+I1VM1Vd3j39kZwyPG9HowRT7jsx+znzODF7IM6Qvp14OZ8VkQ2gtiXHQFQoj3Bhbq9FwayFIJKHNMTmRVuqQ0ew3bNhVETrDkUG+E2AMAHGBbv72NWzNJUWGVqKhvnBNzfeJjYGVilGRhpVqyGxgpcHDJoS1/LT7WcKu4/d6tYQUHGB0mMY+Gam07wKXHRb0TQnyNVUYpUmllaW56XjvyAjXnPRnUH5MejbV1RUoy0rcm8m3bkb3YVWNnvIexOJVVxgzIfBa5C58DBGNsTCYNk9I660JSfoPLYOHZyFdTt+NzZalHRSgl+nLsdYKUx6QHGuYsVEubwx9/fOgRT6TRyjHpr+mit4y+vQF4lnzWCm8peuEO8xe+PWhsQoRLY3AkBrXvQ+5K1f0P4R0SiwmpCZNUn4Z2KYcWc8Z/TSWaBCPS1rEw5R3NyHPmstuG3Ro6Lf5q3Pl9uT5DRPQfBgZ8ENuJl6ZQZY2arPhc9W465HouF2I3AZd4Ot1lMR/ZOEhTNoP+KGMRKNd1OMBLtyjTS3drYV0pzeg+t6HHgvHhF40nC2WsU6VuwEC6oQqeDWpNWWnJoihvyDCyGVMcGOSPYV+a12I1THprF+azjsWoNs8YCl32oiVK5jhcxWsfwFdjdKpLq8Yw6eEek0SMN/M2gl5JZxTTwEZl27iIONSq0331hdh7t6dAvQwG+DpJ+ZpSY3BuKtM7HKIjXf4kkpr0UWJ+7G/FmKfsdvxWH2L/4EcsNu9xswZwGfI32yG+xPb99xeIzsZPIdY11JuW6EwhnHWh0uZVhAQrk2BWfv8l/PsP",
+  "k0e25d2d5e47d": "bVXRbqMwEPyXPF6PboghgKU+OE2lVLqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcuMZ3bN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RUxLvoCIcRrCwt1WlYGslQCyhyTE1m1rijNnsOuTQWRE6w5NG9C7AEADrBrXl6mrZmkqLAqVDQ0Lom5PvEpsDYxSrKwVh3ZFYwUOLjm0JW/FR9buFbcPb9vYQMHmHxMYh6N1dp2gGuPi+ZdCPE1VRmlSJWVpbkZeO3IC9SSD2TQfMx6NDbWBSnJSF+byLdtRw5iN62d8R6m4lRWGzMi81nkrnwOEEyxMZk0TCqr1IWk/AqXwcqzkW/mbsdlbal7RSgl+nLqdYKUx6RHGpYsVGubwx9/+tEjnkijlWMyHNNFbx19ewPwKPmsE95RDMId5q98e9TYhgjn1uBIjGo/hNyXaoYX4Q0SixmpCZNUn8Z2KYdWS8Z/zSWaBCPS1rEw1Q3NyHOWst+G9y30WvzNtPP7cEOGiOjfDQz4IHYzL02hqgY1WXFZD2465HouF+J9Bq7wdLrJYj6yaZCmagf9XsYqUK7rcICnflHmh+7XwrpQmtFtbkOPBfx1K6bgs8aThTLWqVJXcCDdUAWPhrWhrLJkUVRXZBjZjCkODPL7wM/tjbEZp72zC/PZxGJSb48YCl0NwiVK5jhcxVsfwFdTdKorq8EwGeAek0SMtzM3gV5IZxTTyEpl27iKODSq133whdh71+tAPY2G+DJL+pJSa3JuajO4HKIjXf4glob0UWJ+HE7FmKfsbgQ3H2I/duRQtqsA5zF/uyHiS+xef3+B6G38FGLbQPPWEZUUQqkLlbY3IyRYmwSz6vu38O8/"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -5093,500 +5164,1250 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.wirtschaft.stoffstrom#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.962Z",
+   "abdruck": "645f253d378a",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.siedlungslage#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "ae126553acb3",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.siedlungslage#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "dbe079bb05a5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.siedlungslage#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "852818583dad",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.siedlungslage#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "6be03b8f18f4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.siedlungslage#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "a0b5991aac12",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.land-meer-luft#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "46d23738ee6c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.land-meer-luft#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "6e203137b593",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.land-meer-luft#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "4e67583be267",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.land-meer-luft#6": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "ec216c014a24",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.bahn-klima#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "a5937aca6210",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.wetter-welt#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "2fc427907313",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.wetter-welt#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "495c4a4c1df8",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.wetter-welt#6": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "b10be686c5cc",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.stadtklima#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "10e90b04c48a",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.kaskade#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "2865b37b48c7",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.ereignis-spur#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "c304a1572233",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.gegenwart#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "e73e87e35019",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.planet.kopplung.gegenwart#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:40.998Z",
+   "abdruck": "bc6e22174660",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.planet.kopplung.siedlungslage#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.leib#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "8d49b1e20e2d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.leib#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "08cb9634d8e5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.leib#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "5ee4260258b3",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.sport#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "b3ffa26192d4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.sport#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "bd366cc708af",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.sport#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "2b0d6876d197",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.sport#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "a86d65e4a777",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.leben#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "a2aed00971c9",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.kultur#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "fd0f7668fe07",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.kultur#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "acb0e2dabb29",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.kultur#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "1a1ec6bf2d80",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.kreislauf#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "1e3a9148e40d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.mensch.kopplung.antwort#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.044Z",
+   "abdruck": "4013941058ec",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.mensch.kopplung.leib#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.emergenz#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "d36221d234d9",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "bbbdec5318cb",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "739fa3304a0d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "0049f2d1b73f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.wahrnehmung#6": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "4c9312a1e9d5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.klang#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "b9352563a990",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.klang#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "7fa2daafedbe",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.klang#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "6aac22741a55",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.klang#4": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "03eefc21b012",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.klang#5": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "883a20602185",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.klang#6": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "8d31da112eaf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.geteilter-sinn#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "671d9262d213",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.ein-ereignis#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "50244eadcc45",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.erleben.kopplung.epoche-ganz#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.152Z",
+   "abdruck": "9c52a5864442",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.erleben.kopplung.emergenz#1",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.leben.oeko.dynamik#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.193Z",
+   "abdruck": "23a4756a2835",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.leben.oeko.stoffe#3": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.193Z",
+   "abdruck": "b9e7933df8e7",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.oeko.dynamik#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.leben.kopplung.leben-formt-planet#2": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.223Z",
+   "abdruck": "c59be20ed964",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
+  },
+  "karte2.leben.kopplung.evolution-planet#1": {
+   "gruen": false,
+   "zahl": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Fahrt riss 1800 s (vor karte2.mensch.wirtschaft.stoffstrom#1) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T19:33:41.223Z",
+   "abdruck": "32f2c7748ba0",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.kopplung.leben-formt-planet#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "1728@mx3mwznf"
   }
  },
  "sitzung": {
-  "start": "2026-11-30T18:31:50.581Z",
-  "ordner": "sitzung-20261130-193150",
+  "start": "2026-11-30T19:02:00.948Z",
+  "ordner": "sitzung-20261130-200200",
   "port": 7804,
   "warten": 0.02,
-  "bootS": 6.3,
+  "bootS": 6.9,
   "grundstellungS": [
-   7.4,
-   0.1,
-   0.2,
-   4.5,
-   5.1,
-   0.2,
-   0.1
+   6.4
   ],
-  "proben": 7,
+  "proben": 8,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
+  "offen": [
+   "karte2.mensch.wirtschaft.stoffstrom#1",
+   "karte2.planet.kopplung.siedlungslage#1",
+   "karte2.planet.kopplung.siedlungslage#2",
+   "karte2.planet.kopplung.siedlungslage#3",
+   "karte2.planet.kopplung.siedlungslage#4",
+   "karte2.planet.kopplung.siedlungslage#5",
+   "karte2.planet.kopplung.land-meer-luft#1",
+   "karte2.planet.kopplung.land-meer-luft#2",
+   "karte2.planet.kopplung.land-meer-luft#5",
+   "karte2.planet.kopplung.land-meer-luft#6",
+   "karte2.planet.kopplung.bahn-klima#4",
+   "karte2.planet.kopplung.wetter-welt#4",
+   "karte2.planet.kopplung.wetter-welt#5",
+   "karte2.planet.kopplung.wetter-welt#6",
+   "karte2.planet.kopplung.stadtklima#2",
+   "karte2.planet.kopplung.kaskade#1",
+   "karte2.planet.kopplung.ereignis-spur#1",
+   "karte2.planet.kopplung.gegenwart#4",
+   "karte2.planet.kopplung.gegenwart#5",
+   "karte2.mensch.kopplung.leib#2",
+   "karte2.mensch.kopplung.leib#3",
+   "karte2.mensch.kopplung.leib#5",
+   "karte2.mensch.kopplung.sport#1",
+   "karte2.mensch.kopplung.sport#2",
+   "karte2.mensch.kopplung.sport#3",
+   "karte2.mensch.kopplung.sport#4",
+   "karte2.mensch.kopplung.leben#2",
+   "karte2.mensch.kopplung.kultur#3",
+   "karte2.mensch.kopplung.kultur#4",
+   "karte2.mensch.kopplung.kultur#5",
+   "karte2.mensch.kopplung.kreislauf#1",
+   "karte2.mensch.kopplung.antwort#2",
+   "karte2.erleben.kopplung.emergenz#1",
+   "karte2.erleben.kopplung.wahrnehmung#3",
+   "karte2.erleben.kopplung.wahrnehmung#4",
+   "karte2.erleben.kopplung.wahrnehmung#5",
+   "karte2.erleben.kopplung.wahrnehmung#6",
+   "karte2.erleben.kopplung.klang#1",
+   "karte2.erleben.kopplung.klang#2",
+   "karte2.erleben.kopplung.klang#3",
+   "karte2.erleben.kopplung.klang#4",
+   "karte2.erleben.kopplung.klang#5",
+   "karte2.erleben.kopplung.klang#6",
+   "karte2.erleben.kopplung.geteilter-sinn#1",
+   "karte2.erleben.kopplung.ein-ereignis#2",
+   "karte2.erleben.kopplung.epoche-ganz#1",
+   "karte2.leben.oeko.dynamik#2",
+   "karte2.leben.oeko.stoffe#3",
+   "karte2.leben.kopplung.leben-formt-planet#2",
+   "karte2.leben.kopplung.evolution-planet#1"
+  ],
   "orte": [
    {
-    "ort": "genesis",
-    "vor": "karte2.erleben.kopplung.bild#1",
-    "s": 27.3,
-    "takte": 517,
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.sport.regeln#2",
+    "s": 182.4,
+    "takte": 1851,
     "chunks": 81,
     "nach": null
    },
    {
-    "ort": "wiese",
-    "vor": "karte2.mensch.sport.koerper#2",
-    "s": 29.4,
-    "takte": 767,
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.sport.arena#2",
+    "s": 126.3,
+    "takte": 845,
     "chunks": 81,
-    "nach": "der Tür"
+    "nach": "der Wanderung von karte2.mensch.sport.regeln#2"
+   },
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.sport.mannschaft#2",
+    "s": 126.6,
+    "takte": 865,
+    "chunks": 81,
+    "nach": "der Wanderung von karte2.mensch.sport.arena#2"
+   },
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.leib.spur#1",
+    "s": 127.7,
+    "takte": 829,
+    "chunks": 81,
+    "nach": "der Wanderung von karte2.mensch.sport.mannschaft#2"
    },
    {
     "ort": null,
-    "vor": "karte2.planet.relief.grossform#2",
-    "s": 14.1,
-    "takte": 401,
-    "chunks": 81,
-    "nach": "der Grundstellung"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.erleben.schoepfen.hebel#1",
-    "s": 326.2,
-    "takte": 495,
-    "chunks": 81,
-    "nach": "der Tür (die Welt hing)"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.erleben.klang.getuemmel#1",
+    "vor": "karte2.erleben.sinne.genom#1",
     "s": 0,
     "takte": 1,
-    "chunks": 90,
-    "nach": "der Grundstellung"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.mensch.bau.bauen#1",
-    "s": 13.6,
-    "takte": 370,
     "chunks": 81,
-    "nach": "der Grundstellung"
+    "nach": "der Wanderung von karte2.erleben.sinne.sicht#1"
    },
    {
-    "ort": null,
-    "vor": "karte2.same.gedaechtnis.schicht#1",
-    "s": 4.9,
-    "takte": 205,
-    "chunks": 85,
-    "nach": "der Grundstellung"
+    "ort": "stadt",
+    "vor": "karte2.mensch.wirtschaft.markt#2",
+    "s": 124.4,
+    "takte": 1377,
+    "chunks": 99,
+    "nach": null
+   },
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.menge.bevoelkerung#2",
+    "s": 162.7,
+    "takte": 1178,
+    "chunks": 81,
+    "nach": "der Tür"
    }
   ],
   "wegeTueren": [
    {
-    "vor": "karte2.mensch.sport.koerper#2",
-    "wege": "wege +1 [-119.1,-274.9,279.2,201/278]",
-    "s": 7.4
+    "vor": "karte2.mensch.menge.bevoelkerung#2",
+    "wege": "wege +9 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [409.3,286.9,917.9,668.8/1179] …",
+    "s": 6.4
+   }
+  ],
+  "wirt": [
+   {
+    "probe": "karte2.mensch.sport.regeln#2",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     531.6,
+     462.7
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.sport.arena#2",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     624.3,
+     557
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.sport.mannschaft#2",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     650.7,
+     578.4
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.leib.spur#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     659.5,
+     653.9
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.sinne.sicht#1",
+    "anders": [
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     631.5,
+     595.8
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.erleben.sinne.genom#1",
+    "anders": [
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     551.4,
+     552.7
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.wirtschaft.markt#2",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     671.3,
+     671.5
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.menge.bevoelkerung#2",
+    "anders": [
+     "r._editGen",
+     "r._wolkenZeit",
+     "r._wegAnFn",
+     "r._wegBordFn",
+     "r._lavaKrusteFn",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r._feuchteLeser",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._editGen": "fehlt",
+     "r._wolkenZeit": "fehlt",
+     "r._wegAnFn": "fehlt",
+     "r._wegBordFn": "fehlt",
+     "r._lavaKrusteFn": "fehlt",
+     "r._weltaktGehalten": "fehlt",
+     "r._setWeather": "fehlt",
+     "r._feuchteLeser": "fehlt",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [
+     "return await (async (r, T, arg, zaehl) => { const heim = r.state.worldMeta && r.state.worldMeta.worldId; if (!he"
+    ],
+    "heap": [
+     535.1,
+     542.1
+    ],
+    "ungemessen": null
+   }
+  ],
+  "wanderung": [
+   {
+    "probe": "karte2.mensch.sport.regeln#2",
+    "ort": "stadt-voll",
+    "m": 955.98,
+    "dreh": 3.315
+   },
+   {
+    "probe": "karte2.mensch.sport.arena#2",
+    "ort": "stadt-voll",
+    "m": 955.98,
+    "dreh": 3.315
+   },
+   {
+    "probe": "karte2.mensch.sport.mannschaft#2",
+    "ort": "stadt-voll",
+    "m": 955.98,
+    "dreh": 3.315
+   },
+   {
+    "probe": "karte2.erleben.sinne.sicht#1",
+    "ort": "stadt-voll",
+    "m": 1871.65,
+    "dreh": 3.716
+   },
+   {
+    "probe": "karte2.mensch.wirtschaft.markt#2",
+    "ort": "stadt",
+    "m": 63.47,
+    "dreh": 0
+   },
+   {
+    "probe": "karte2.mensch.menge.bevoelkerung#2",
+    "ort": "stadt-voll",
+    "m": 0,
+    "dreh": 1.744
+   }
+  ],
+  "messHalt": [
+   {
+    "probe": "karte2.mensch.sport.regeln#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.sport.arena#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.sport.mannschaft#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.leib.spur#1",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.sinne.sicht#1",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.sinne.genom#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.wirtschaft.markt#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.menge.bevoelkerung#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
    }
   ],
   "felder": [
    {
-    "probe": "karte2.erleben.kopplung.bild#1",
+    "probe": "karte2.mensch.leib.spur#1",
     "weg": [
-     "__imSchuss"
-    ]
-   },
-   {
-    "probe": "karte2.planet.relief.grossform#2",
-    "weg": [
-     "__rafferEnde",
-     "__rafferKurz",
-     "__imSchuss",
-     "__nahSpeicher",
-     "__letzteSpiegel",
-     "__letzteTeilung"
-    ]
-   },
-   {
-    "probe": "karte2.erleben.schoepfen.hebel#1",
-    "weg": [
-     "__eingabeStrom",
-     "__bauWeg"
-    ]
-   },
-   {
-    "probe": "karte2.erleben.klang.getuemmel#1",
-    "weg": [
-     "__ortZeit"
-    ]
-   },
-   {
-    "probe": "karte2.mensch.bau.bauen#1",
-    "weg": [
-     "__k4Werk",
      "__imSchuss",
      "__nahSpeicher",
      "__letzteSpiegel"
     ]
    },
    {
-    "probe": "karte2.same.gedaechtnis.schicht#1",
+    "probe": "karte2.erleben.sinne.sicht#1",
     "weg": [
-     "__ortZeit"
+     "__nahSpeicher",
+     "__imSchuss",
+     "__letzteSpiegel"
     ]
    }
   ],
-  "wirt": [
-   {
-    "probe": "karte2.erleben.kopplung.bild#1",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     231.6,
-     323.4
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.sport.koerper#2",
-    "anders": [
-     "window.luma709",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__weltOrte",
-     "window.__weltOrt",
-     "window.__strecke",
-     "window.__ortSchritt",
-     "window.__wasserOrte",
-     "window.__wasserLeser",
-     "window.__wasserLeib",
-     "window.__wasserEis",
-     "window.__wasserMutation",
-     "window.__wasserKarte",
-     "window.__wasserLaeufe",
-     "window.__wasserTreibt",
-     "window.__wasserHoehle",
-     "window.__wasserWagen",
-     "window.__wasserSichtNetz",
-     "window.__wasserFlora",
-     "window.__wasserSee",
-     "window.__wasserQuelle",
-     "window.__wasserQuellTeil",
-     "window.__wasserBach",
-     "window.__wasserBank",
-     "window.__wasserFluss",
-     "window.__wasserKroneVon",
-     "window.__wasserUfer",
-     "window.__wasserStrom",
-     "window.__wasserFlussNah",
-     "window.__wasserGraben",
-     "window.__wasserDamm",
-     "window.__wasserHalter",
-     "window.__wasserUferFarbe",
-     "window.__wasserKoerper",
-     "window.__wasserBild",
-     "window.__wasserSpiegel",
-     "window.__wasserSeeAm",
-     "window.__wasserLicht",
-     "window.__wasserRegen"
-    ],
-    "wie": {
-     "window.luma709": "getauscht: (u, i = 0) => 0.2126 * u[i] + 0.7152 * u[i + 1] + 0.0722 * u[i + 2]",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__weltOrte": "getauscht: function weltOrte(art, opts) { const o = opts || {}; const [mx, mz] = o.mitte ||",
-     "window.__weltOrt": "getauscht: function weltOrt(art, opts) { return window.__weltOrte(art, Object.assign({}, op",
-     "window.__strecke": "getauscht: function strecke(mitte, ringe, stufeMax = Infinity, querMax = Infinity, naechste",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
-     "window.__wasserOrte": "neu: async function wasserOrte(o = {}) { const G = window.__gelaendeCore; const mitte",
-     "window.__wasserLeser": "neu: async function wasserLeser(o = {}) { if (!st.hydrosphere || !st.hydrosphere.read",
-     "window.__wasserLeib": "neu: function wasserLeib() { const [r, A] = [window.anazhRealm, window.anazhRealm.con",
-     "window.__wasserEis": "neu: async function wasserEis(o = {}) { const A = AnazhRealm; const FUSS = A.PLAYER_F",
-     "window.__wasserMutation": "neu: async function wasserMutation(o = {}) { const A = AnazhRealm; const [RHO, TIEF] ",
-     "window.__wasserKarte": "neu: async function wasserKarte(o) { const [orte, zufall] = [[], window.__phytoCore.m",
-     "window.__wasserLaeufe": "neu: async function wasserLaeufe() { const [G, L] = [window.__gelaendeCore, r._gelaen",
-     "window.__wasserTreibt": "neu: async function wasserTreibt(o) { const [r, A] = [window.anazhRealm, window.anazh",
-     "window.__wasserHoehle": "neu: async function wasserHoehle(o = {}) { const A = AnazhRealm; const cfg = r._voxel",
-     "window.__wasserWagen": "neu: async function wasserWagen(o = {}) { const ziel = o.see || (await window.__wasse",
-     "window.__wasserSichtNetz": "neu: function wasserSichtNetz() { const cfg = r._voxelChunkConfig(0); const span = cf",
-     "window.__wasserFlora": "neu: function wasserFlora(o = {}) { const sicht = o.sicht || window.__wasserSichtNetz",
-     "window.__wasserSee": "neu: async function wasserSee(o = {}) { const f = o.fenster || (await window.__wasser",
-     "window.__wasserQuelle": "neu: async function wasserQuelle(o = {}) { if (!st.hydrosphere || !st.hydrosphere.rea",
-     "window.__wasserQuellTeil": "neu: function wasserQuellTeil(p, n) { const h = (Math.imul(Math.round(p.x * 4), 73856",
-     "window.__wasserBach": "neu: async function wasserBach(o = {}) { const R = wasserRund(2); const bachOrt = Num",
-     "window.__wasserBank": "neu: async function wasserBank(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
-     "window.__wasserFluss": "neu: function wasserFluss() { const h = st.hydrosphere; if (!h || !h.ready || !Array.",
-     "window.__wasserKroneVon": "neu: function __wasserKroneVon(r, p) { const A = r.constructor; const HC = A.HYDROSPH",
-     "window.__wasserUfer": "neu: async function wasserUfer(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
-     "window.__wasserStrom": "neu: async function wasserStrom(ort, hoehe) { const zurueck = [leihe(st, { postProces",
-     "window.__wasserFlussNah": "neu: function __wasserFlussNah(r, x, z) { const st = r.state; const fluesse = []; for",
-     "window.__wasserGraben": "neu: async function wasserGraben(o = {}) { const K = AnazhRealm.NAH_WIESE.kachel; con",
-     "window.__wasserDamm": "neu: async function wasserDamm(o = {}) { const f2 = wasserRund(2); const S = (q) => r",
-     "window.__wasserHalter": "neu: async function wasserHalter(o = {}) { const R = 2048; const ort = [o.fluss.x + 1",
-     "window.__wasserUferFarbe": "neu: async function wasserUferFarbe(o = {}) { const h = st.hydrosphere; if (!h || !h.",
-     "window.__wasserKoerper": "neu: async function wasserKoerper(o = {}) { const A = AnazhRealm; const DT = A.FIXED_",
-     "window.__wasserBild": "neu: async function wasserBild(o = {}) { const T = window.THREE; const renderer = st.",
-     "window.__wasserSpiegel": "neu: async function wasserSpiegel() { const T = window.THREE; const st = r.state; con",
-     "window.__wasserSeeAm": "neu: function __wasserSeeAm(r, ziel) { const st = r.state; const h = r._hydroFor(ziel",
-     "window.__wasserLicht": "neu: async function wasserLicht(o = {}) { if (!st.renderer || st.renderer._isHeadless",
-     "window.__wasserRegen": "neu: async function wasserRegen(o = {}) { const T = window.THREE; const renderer = st"
-    },
-    "haelt": [],
-    "heap": [
-     240.6,
-     274
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.planet.relief.grossform#2",
-    "anders": [
-     "window.__raffer",
-     "window.__rafferRest",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
-     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     288.8,
-     317.2
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.erleben.schoepfen.hebel#1",
-    "anders": [
-     "r._loopRender"
-    ],
-    "wie": {
-     "r._loopRender": "neu: _loopRender() { // ### Rendering ### // DER BLICK DES BILDS (K59): die Kamera di"
-    },
-    "haelt": [],
-    "heap": [
-     204.2,
-     329.4
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.erleben.klang.getuemmel#1",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r.state.weather",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     341.3,
-     345
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.bau.bauen#1",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._weltaktGehalten"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }"
-    },
-    "haelt": [],
-    "heap": [
-     327.1,
-     377
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.same.gedaechtnis.schicht#1",
-    "anders": [
-     "r._bildZeit",
-     "r._editGen",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r._wegAnFn",
-     "r._wegBordFn",
-     "r._lavaKrusteFn",
-     "r._feuchteLeser",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._editGen": "getauscht: () => (this._editGenZaehler = (this._editGenZaehler || 0) + 1)",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r._wegAnFn": "getauscht: [object Function]",
-     "r._wegBordFn": "getauscht: [object Function]",
-     "r._lavaKrusteFn": "getauscht: [object Function]",
-     "r._feuchteLeser": "getauscht: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     369.7,
-     477.6
-    ],
-    "ungemessen": null
-   }
-  ],
-  "messHalt": [
-   {
-    "probe": "karte2.erleben.kopplung.bild#1",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.sport.koerper#2",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.planet.relief.grossform#2",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.erleben.schoepfen.hebel#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.erleben.schoepfen.hebel#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.erleben.klang.getuemmel#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.erleben.klang.getuemmel#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.bau.bauen#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.mensch.bau.bauen#1",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.same.gedaechtnis.schicht#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.same.gedaechtnis.schicht#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   }
-  ],
-  "wanderung": [
-   {
-    "probe": "karte2.mensch.sport.koerper#2",
-    "ort": "wiese",
-    "m": 23.52,
-    "dreh": 7.077
-   }
-  ],
-  "ciBlicke": 8,
+  "ciBlicke": 9,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 20431,
-   "frameP95": 33.32,
-   "taktP95": 21.38,
-   "vramMax": 186.2,
-   "seiten": 3,
+   "bilder": 19308,
+   "frameP95": 33.38,
+   "taktP95": 28.2,
+   "vramMax": 277.4,
+   "seiten": 2,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.planet.relief.grossform#2",
-     "m": 10272,
+     "probe": "karte2.erleben.sinne.sicht#1",
+     "m": 1872,
      "ringVor": 4,
      "ringMin": -1
     },
     {
-     "probe": "karte2.mensch.sport.koerper#2",
-     "m": 5554,
-     "ringVor": 4,
-     "ringMin": -1
-    },
-    {
-     "probe": "karte2.erleben.kopplung.bild#1",
-     "m": 1950,
-     "ringVor": 4,
-     "ringMin": -1
-    },
-    {
-     "probe": "karte2.erleben.klang.getuemmel#1",
-     "m": 1083,
-     "ringVor": 4,
-     "ringMin": -1
-    },
-    {
-     "probe": "karte2.same.gedaechtnis.schicht#1",
-     "m": 1083,
+     "probe": "karte2.mensch.sport.regeln#2",
+     "m": 956,
      "ringVor": 4,
      "ringMin": 0
+    },
+    {
+     "probe": "karte2.mensch.sport.arena#2",
+     "m": 956,
+     "ringVor": 4,
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.mensch.sport.mannschaft#2",
+     "m": 956,
+     "ringVor": 4,
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.mensch.menge.bevoelkerung#2",
+     "m": 956,
+     "ringVor": 4,
+     "ringMin": -1
     }
    ],
-   "zapfen": 1623,
-   "luecken": 3,
-   "letzteLuecke": "THREE is not defined"
+   "zapfen": 1323,
+   "luecken": 45,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 1687.6,
-  "minuten": 28.29
+  "fahrtS": 1894.5,
+  "grund": "die Fahrt riss 1800 s vor karte2.mensch.wirtschaft.stoffstrom#1 — offen: karte2.mensch.wirtschaft.stoffstrom#1, karte2.planet.kopplung.siedlungslage#1, karte2.planet.kopplung.siedlungslage#2, karte2.planet.kopplung.siedlungslage#3, karte2.planet.kopplung.siedlungslage#4, karte2.planet.kopplung.siedlungslage#5, karte2.planet.kopplung.land-meer-luft#1, karte2.planet.kopplung.land-meer-luft#2, karte2.planet.kopplung.land-meer-luft#5, karte2.planet.kopplung.land-meer-luft#6, karte2.planet.kopplung.bahn-klima#4, karte2.planet.kopplung.wetter-welt#4, karte2.planet.kopplung.wetter-welt#5, karte2.planet.kopplung.wetter-welt#6, karte2.planet.kopplung.stadtklima#2, karte2.planet.kopplung.kaskade#1, karte2.planet.kopplung.ereignis-spur#1, karte2.planet.kopplung.gegenwart#4, karte2.planet.kopplung.gegenwart#5, karte2.mensch.kopplung.leib#2, karte2.mensch.kopplung.leib#3, karte2.mensch.kopplung.leib#5, karte2.mensch.kopplung.sport#1, karte2.mensch.kopplung.sport#2, karte2.mensch.kopplung.sport#3, karte2.mensch.kopplung.sport#4, karte2.mensch.kopplung.leben#2, karte2.mensch.kopplung.kultur#3, karte2.mensch.kopplung.kultur#4, karte2.mensch.kopplung.kultur#5, karte2.mensch.kopplung.kreislauf#1, karte2.mensch.kopplung.antwort#2, karte2.erleben.kopplung.emergenz#1, karte2.erleben.kopplung.wahrnehmung#3, karte2.erleben.kopplung.wahrnehmung#4, karte2.erleben.kopplung.wahrnehmung#5, karte2.erleben.kopplung.wahrnehmung#6, karte2.erleben.kopplung.klang#1, karte2.erleben.kopplung.klang#2, karte2.erleben.kopplung.klang#3, karte2.erleben.kopplung.klang#4, karte2.erleben.kopplung.klang#5, karte2.erleben.kopplung.klang#6, karte2.erleben.kopplung.geteilter-sinn#1, karte2.erleben.kopplung.ein-ereignis#2, karte2.erleben.kopplung.epoche-ganz#1, karte2.leben.oeko.dynamik#2, karte2.leben.oeko.stoffe#3, karte2.leben.kopplung.leben-formt-planet#2, karte2.leben.kopplung.evolution-planet#1",
+  "minuten": 31.74
  }
 }
