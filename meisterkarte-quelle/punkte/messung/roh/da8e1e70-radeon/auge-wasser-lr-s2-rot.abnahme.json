@@ -1,0 +1,89 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.472",
+  "sha": "da8e1e70f703ec5ee9578025985fac50a5e33bd7"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 37,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": false,
+  "ndc": [
+   -0.175,
+   0.077
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 1161.01,
+  "gestalt": [
+   "wasser UNGEZEICHNET"
+  ],
+  "gezeichnet": false
+ },
+ "pose": {
+  "kamera": [
+   0,
+   92.4,
+   0
+  ],
+  "blick": [
+   0,
+   0,
+   1
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 88.7,
+  "sigma": 23.4,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "ok": false,
+ "zeile": "ABNAHME ROT [Ziel Blickziel nicht im Bild (ndc [-0.175,0.077]) · Ziel Blickziel nicht gezeichnet: wasser UNGEZEICHNET] · beweis · Sicht 0.0 % · Ziel Blickziel NICHT im Bild frei 1161.01 m · Luma 88.7 σ 23.4 schwarz 0.0 % weiß 0.0 % · Stand 18.546.472 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3",
+ "rot": [
+  {
+   "feld": "ziel.imBild",
+   "grund": "Ziel Blickziel nicht im Bild (ndc [-0.175,0.077])"
+  },
+  {
+   "feld": "ziel.gezeichnet",
+   "grund": "Ziel Blickziel nicht gezeichnet: wasser UNGEZEICHNET"
+  }
+ ],
+ "urteil": "ROT"
+}
