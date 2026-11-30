@@ -50,3 +50,16 @@
   - die Zypresse mit Schuppenblatt;
   - PRESETS palme und zypresse mit ihren Golden-Dateien (Index-Muster);
   - der Stations-Diff.
+
+## Stand 11:05 (k24)
+
+- Palme und Zypresse sind eigene Studio-Arten, die Gesetze ihrer Wuchsform tragen sie:
+  - die Palme die Monokotyle `emitPalme`;
+  - die Zypresse die fastigiate Konifere `emitSaeule`, die auch aus der Saat wächst (`ph.saeule`, g[0] < 0,15 der Nadelbäume).
+- Die L1 deckt die L0 (gate-Maß, ohne Atlas):
+  - Zypresse 0,84 / 0,86;
+  - Palme 1,07 / 1,11 (der Wedel ist EIN gekieltes Band);
+  - Fächerpalme 0,96.
+- Den Schatten-Teil (tree[1].wurf) tragen beide über einen Helfer `__wurfSchaft`.
+- Das Jahr: `artImmergruen` (Nadel ODER Monokotyle) in phyto-core; die Linse (J) liest es.
+- Die Klasse „Auto-Hain“: Kiefer und Erle standen seit Kopf 11 doppelt im Wald (Nische UND Auto-Hain 0,18). Kiefer, Erle, Palme und Zypresse tragen jetzt `place none` (wie Buche und Karst).
