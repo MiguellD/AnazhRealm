@@ -1,0 +1,380 @@
+{
+ "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
+ "geraet": "radeon",
+ "zeit": "2026-11-30T11:38:33.135Z",
+ "host": "MiguellD",
+ "je": {
+  "profiband.K4#1": {
+   "gruen": true,
+   "zahl": "Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56), 94.12 % > 33 ms",
+   "exit": 0,
+   "minuten": 0.51,
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 75.53,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "k1f62decf20a7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k6971f8cefc79",
+   "s": 30.2,
+   "fremd": {
+    "s": 35.4,
+    "takte": 8,
+    "fremdS": 51.69,
+    "kerne": 1.462,
+    "fensterKerne": 1.864,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      17.44
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.94
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… scratchpad/\"; date \"'/\"'; K=$(git ls-",
+      4.53
+     ]
+    ],
+    "dienerS": 52.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      28.19
+     ],
+     [
+      "dwm.exe",
+      16.61
+     ]
+    ],
+    "geraetS": 32.33,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.63
+     ],
+     [
+      "svchost.exe",
+      10.3
+     ],
+     [
+      "SearchIndexer.exe",
+      4.58
+     ]
+    ],
+    "eigenS": 84.55,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 0.576,
+     "nach": 0.749,
+     "station": 4.726
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 102,
+     "alle": 251.3,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.95,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.24,
+       3.06,
+       4.23,
+       3.66,
+       5.2,
+       0.2
+      ]
+     },
+     "spanne": [
+      1796038532016,
+      1796038532524
+     ]
+    },
+    "nach": {
+     "ein": 110.8,
+     "alle": 293,
+     "cpuEin": 126,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.91,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       6.09,
+       1.55,
+       0.19,
+       0.93,
+       2.44,
+       3.39
+      ]
+     },
+     "spanne": [
+      1796038562876,
+      1796038563438
+     ]
+    },
+    "ruhe": {
+     "ein": 82,
+     "alle": 256.1,
+     "n": 1026,
+     "von": "2026-11-17"
+    },
+    "f": 1.351,
+    "fEin": 1.351,
+    "fAlle": 1.144,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "grund": "GRÜN trotz Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pack 17,4 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 5,9 CPU-s · bash.exe -c source /c/Users/micha/.claude/shell-sna… scratchpad/\"; date \"'/\"'; K=$(git ls- 4,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 15,6 CPU-s · svchost.exe 10,3 CPU-s · SearchIndexer.exe 4,6 CPU-s",
+   "wiederholt": "GRÜN trotz Last: Referenz f 1,651 (Faden 1,651 · alle Kerne 1,433; vor 135,4/367,4 ms, nach 101/296,5 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pack 7,8 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 798521 claude/gpu-schloss.wache.798521 5,6 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-scheme",
+   "zeit": "2026-11-30T11:34:38.162Z",
+   "abdruck": "67957095b356",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.macht.megastadt#1": {
+   "gruen": false,
+   "zahl": "S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.16,
+   "grund": "ROT: S1 ROT an Umfang 0 < 1 Wache mit Streife — Täter: stamm/siedlung-bewohner.js _bewohnerListe (DIE WACHE: der Wächter wird aus den Wohnhäusern nächst dem Posten gewählt, sein Werk ist der Posten) · koerper-core.js TAGES_GESETZ.angebot (die Wache ist ein Ort ohne eigenes Angebot) — keiner rückt aus der Wache aus, kein Wagen fährt Streife (stamm/siedlu · Antwortzeit ∝ Weg zur Wache ρ — (Soll ≥ 0.7) · wer im Sichtfeld erscheint (Zahl) — (Soll ≤ 0) · Umfang 0 (Soll ≥ 1 Wache mit Streife) · 1 Bauten mit der Rolle Wache in 1 Plänen um den Spieler (1 in den Plänen der Bewohner), 4 Bewohner wohnen in ihr, 0 davon bewaffnet oder am Steuer; 8 Wächter mit Waffe in der Welt, 0 Fahrer am Steuer · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "k7bbc86b80a8f",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k6971f8cefc79",
+   "s": 9.6,
+   "fremd": {
+    "s": 13.9,
+    "takte": 3,
+    "fremdS": 27.72,
+    "kerne": 1.998,
+    "fensterKerne": 1.998,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf 92425427561ae6e378c6d466677cbff1ba96e849",
+      13.53
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.22
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      1.86
+     ]
+    ],
+    "dienerS": 17.34,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      9.81
+     ],
+     [
+      "System",
+      4.17
+     ]
+    ],
+    "geraetS": 12.78,
+    "geraet": [
+     [
+      "SearchIndexer.exe",
+      5.13
+     ],
+     [
+      "svchost.exe",
+      4.56
+     ],
+     [
+      "MsMpEng.exe",
+      2.42
+     ]
+    ],
+    "eigenS": 27.91,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T11:38:33.135Z",
+   "abdruck": "ff636cfdbfc5",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "k1f62decf20a7": "bVVNb6NADP0vOW6XOnyFYaQehqZSI7Vqet2bBzxAQiCaIaHKav/7ihCSAPEFAc+852d7+DvbY7zFlJ43pipnfPZr9ntm8EiWIX0k/bwxMz4LY9shl4suQAjx2sJine9rA0UuAWWJ2Y6sg64pL57jc5oKEy9ccGjehFgDAGzgvXl5GacWkpLKqlFRnzgn12fEx8CDSVGShQd1JruAkUIPFxzOwZbicwmXSM/3qyVEsIHRxySWyVCtbYe4CLhoVq9CfI9VJjlSbRV5aXpeOwlCNec9GTSfkxyNjXVCygrSlyRitu3JXmzU2pmuYSxOFQdjBmTMTXyHcYBwjE3J5HFWW3tdSSovcBk6gY08mrqd7g+WuleEUiKTY68zpDIlPdAwd2O1sFvt6izfOGv1w4SIxJhkizvSaJWY9WX7GCySm1cAjyahOBdypuwL8VzmMHuQ2DYVjq3hiRjEum96F6rpX8RXSCompCbOcr0b2qc8cuYu/0in6AwT0ta2MvUV7VLgzWW3HasldFpYNM68Fdf3FBHZ3QABA/HOJoyVqhvUZKX7Q++mR37gcyFWE3CNu91VlsvwurR38fYgq0wG0pxQ+b7HAZ66ZZr2qlsd60R5QdfZjgM3HE/SUePOQpnqXKkLMJR+rMJHw9xQUVuyqureIjb32Hm3y/sBOLYnSjSs6t2uzFeTTop9xFDpuhctUbqex1W6ZABMjdG5rq0G46yHB64kcjn8mLEhJ9IFpTSwUdk2OgmHplsYODEh1sHluFBPg6E+TTp/yqk1uDQH0zscoyd9/qAlDemtxHLbV+W6gbL5hxAi+hTrmx1RKt5e03Y14MhgaNVSie/2+v3n8uBLiGUDTTcve4phryuVtycnZHgwGRb17bfx7z8=",
+  "k6971f8cefc79": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uut64tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
+  "k7bbc86b80a8f": "bVXRjpswEPyXPLblNgQIxtI9OMepF6mRcp+whjWQEEA2hFOq/ntFArkA2QeQYJYdz4zN30WF0RETejmYsljwxY/Fr4XBM1mG9Jn0y8Es+CKI7BU5XNwKhBBvHSzSWVUbyDMJKAtMT2Q1uqYsf4mubSqI3WDNoX0XYg8AcICP9vV12ppLikurRkVD45IcjxGfAhuToCQLG3Ud1oORAhfXHK7FQrELoa8EgAmxDWEDB5h8TGIRj9nadoBrn4t2+ybE55RlnCHVVp4VZphrx36glnwYBu1u1qOxtS5IaU66byJm264cyG46OZM9TMmpvDFmNIw5sbdiHCCYYhMyWZTWVqVLSUUPl8HKt5Fv5monVWOpR0YoJTI51TpFKhLSIw5LJ1Jrm8MXm370iCfSaBWYDsv00F/H39oAPHM+vxK/jhiIuw5bMXvU2JkK507gWIxqP5h8K9UOL6I7JBGzoSZKM30ay6VcWi0d/mdO0aQYk7aOpanvaId8dylvu2Ebwo0L20w7vxc3eIiI7CEwwEB8zLQ0papb1GQlVTOo6ZLne1yI7Qxc4+l0p+UwdKZGmroL+iONVaA8z+UAP28bZb7o27awLpTldM9t5DsBfwvFFHzWeLJQJjpTqgcH0otU8CysLeW1JcuyHiRhS5etOThQPBp+7k6Mzdjtj6/S/BaJmNT7swmlrgfiEqXjulwlIQNgaorOdG21GKUD3HckkcO7zE2gF9I5JTSSUtk2rmIObZ+4sEuC3x8H6ucoxJeZ05eMOpEL05hB5Qhd6fEntrSkjxKL47Aqx/GVfY3gZif2Y0kOVbcV4Mxg/DxU4rO7f0Iv4+562dwsrSiCSpcq605GSLExKeb192/h338="
+ },
+ "ungemessen": {
+  "profiband.K4#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pack 17,4 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 5,9 CPU-s · bash.exe -c source /c/Users/micha/.claude/shell-sna… scratchpad/\"; date \"'/\"'; K=$(git ls- 4,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 15,6 CPU-s · svchost.exe 10,3 CPU-s · SearchIndexer.exe 4,6 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 125,6, entlastet ≥ 62,78 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56),)",
+   "exit": 0,
+   "minuten": 0.51,
+   "grund": "Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pack 17,4 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 5,9 CPU-s · bash.exe -c source /c/Users/micha/.claude/shell-sna… scratchpad/\"; date \"'/\"'; K=$(git ls- 4,5 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 15,6 CPU-s · svchost.exe 10,3 CPU-s · SearchIndexer.exe 4,6 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 125,6, entlastet ≥ 62,78 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56),)",
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 75.53,
+     "soll": 100
+    },
+    {
+     "wort": "Fahrt Frame max ms",
+     "wert": 125.56,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "k1f62decf20a7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k6971f8cefc79",
+   "s": 30.2,
+   "fremd": {
+    "s": 35.4,
+    "takte": 8,
+    "fremdS": 51.69,
+    "kerne": 1.462,
+    "fensterKerne": 1.864,
+    "namen": [
+     [
+      "git pack-objects --exclude-promisor-objects-best-effort pack/pack",
+      17.44
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.94
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… scratchpad/\"; date \"'/\"'; K=$(git ls-",
+      4.53
+     ]
+    ],
+    "dienerS": 52.25,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      28.19
+     ],
+     [
+      "dwm.exe",
+      16.61
+     ]
+    ],
+    "geraetS": 32.33,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.63
+     ],
+     [
+      "svchost.exe",
+      10.3
+     ],
+     [
+      "SearchIndexer.exe",
+      4.58
+     ]
+    ],
+    "eigenS": 84.55,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 0.576,
+     "nach": 0.749,
+     "station": 4.726
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 102,
+     "alle": 251.3,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.95,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.24,
+       3.06,
+       4.23,
+       3.66,
+       5.2,
+       0.2
+      ]
+     },
+     "spanne": [
+      1796038532016,
+      1796038532524
+     ]
+    },
+    "nach": {
+     "ein": 110.8,
+     "alle": 293,
+     "cpuEin": 126,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.91,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       6.09,
+       1.55,
+       0.19,
+       0.93,
+       2.44,
+       3.39
+      ]
+     },
+     "spanne": [
+      1796038562876,
+      1796038563438
+     ]
+    },
+    "ruhe": {
+     "ein": 82,
+     "alle": 256.1,
+     "n": 1026,
+     "von": "2026-11-17"
+    },
+    "f": 1.351,
+    "fEin": 1.351,
+    "fAlle": 1.144,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "wiederholt": "Last: Referenz f 1,651 (Faden 1,651 · alle Kerne 1,433; vor 135,4/367,4 ms, nach 101/296,5 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pack 7,8 CPU-s · bash.exe werkzeug/gpu-lauf.sh --waechter 798521 claude/gpu-schloss.wache.798521 5,6 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 5",
+   "zeit": "2026-11-30T11:34:38.162Z",
+   "abdruck": "464abdde1514",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "profiband.K4#1",
+   "modus": "session"
+  }
+ }
+}
