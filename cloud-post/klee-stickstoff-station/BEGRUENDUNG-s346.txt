@@ -1,4 +1,4 @@
-k2-leben-s346.diff — EIN Kandidat für leben.oeko.stoffe#3, #4 und #6 gegen punkte-maschine 8bbb5365 (k2-leben.js wie f9fed916,
+k2-leben-s346.diff — EIN Kandidat für leben.oeko.stoffe#3, #4 und #6 gegen punkte-maschine 5cde322e (k2-leben.js byte-gleich mit 8bbb5365 / f9fed916,
 mit stoffe#5 gewandet). Er ersetzt k2-leben-s3.diff, -s4.diff und -s6.diff: die drei liefen gegen a633874f und haken heute
 (s3 Hunk 1, s4 Hunk 2, s6 Hunk 1+2). Neu ist nichts — derselbe Code, versetzt hinter die gewandete Seite `rodung`.
 

@@ -1,0 +1,13 @@
+k2-leben-s34.diff — leben.oeko.stoffe#3 und #4 gegen punkte-maschine 5cde322e (k2-leben.js byte-gleich mit 8bbb5365/f9fed916),
+OHNE die Seite `luft` (#6). Sofort wandbar, sobald Kopf 9 im main steht (der Faden trägt dann kohlenstoff.bodenTHa/moor).
+Ohne Kopf 9 misst #3 die Pflanze wie bisher; boden*/moore stehen dann als null im Zeugen.
+
+#3 Seite `kohle`: planet-ort über das Gitter 2,5° × 7,5°, Median t C/ha je Köppen Af und BS. Soll (Pflanze, das Wort der Karte)
+als Band [90, 250] und [5,4; 12,5] (IPCC 2000 LULUCF Tafel 1 − 25 % … Wort + 25 %). Zeuge NEU: bodenAf, bodenBS, bodenMoor, moore
+(die Bilanz aus BODEN_C_GESETZ). Leser: Satz der Reise `kohle` · `boden`.
+#4 aus[4]: `faden` trägt je Antwort co2.saegePpm; ampNordMinusSued (mit Z3: 1,86).
+
+WARUM die Leiter warf (Akte GTX 639c9ddc, „reading 'wald'“): die gewandete Seite `rodung` (#5) liest `x.regen.wald` — `regen` brachte
+erst Kopf 8, der am 639c9ddc noch nicht im main stand. Am main e6ac79b7 trägt der Faden `regen`. Eine Seite, die wirft, reißt die
+ganze Leiter (auch #3): darum #6 (`luft`, braucht planet-luft aus Kopf 9) erst NACH der Landung von Kopf 9 wanden.
+Neu lesen nach dem Wanden: GTX 1060 und Radeon 890M.

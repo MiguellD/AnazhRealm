@@ -189,4 +189,32 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Wachstum --grund (8fa22125 → e7631e1f): Prüf +3850 / Spiel +1511 Atome · erlaubt 25511.
 - Kopf 9 = stoffe#6 + Z3 in EINEM Commit auf den neuen main, sobald heil-15 landet.
 
+## 30.11. 11:32 klee-stickstoff — Kopf 9 = 6f0ce496 auf main 6c9c5979 (Zweig klee-stickstoff-k9): stoffe#3 Bilanz · Z3 · stoffe#6
+
+- (1) `planetOrt.kohlenstoff` trägt die BILANZ aus EINER Quelle (`pflanzenKohlenstoff` + `BODEN_C_GESETZ`): pflanzeTHa · bodenTHa · summeTHa
+  · moor · abbauJe · brandFreiTHa. Boden = NPP·0,47 ÷ k; k = 0,03/a bei 10 °C, Q10 2 (Davidson & Janssens 2006), Trockenheit bis 0,3,
+  Vernässung P/PET 1,5…3 (die EINE Verdunstung `planetPet`) bremst auf 0,15 — DAS MOOR SPEICHERT (Gorham 1991).
+- Gemessen (5 Saaten, Gitter 2,5° × 5°, Median Boden-C / IPCC 2000 LULUCF Tafel 1, Band Faktor 2): Tropenwald 118/123 (389 Orte) ·
+  boreal 235/344 (1684) · Steppe 124/236 (965) · Wüste 77/42 (780) · Moor 891/643 (88). Pflanze unverändert: Af 177,0 · BS 6,0.
+- (2) DER BRAND GIBT FREI: brandFreiTHa = Pflanze · 0,75 oberirdisch · verbrennt (Gras 0,9 … Wald 0,3; van der Werf 2017);
+  `kohlenstoffNachBrand(k, jahre)` — dieselbe Bilanz in der Zeit, kein zweiter Vorrat. Wald der Heimat: vorher 188 → nach dem Brand 183
+  → nach 3 Verweilzeiten (50 a) 188 t C/ha (95 % zurück).
+- „Moor-Hydro“ und eine Brand-Regel gibt es im Planeten NICHT (grep: kein Moor in planet-, gelaende-, phyto-core, stamm). Das Moor liest
+  darum die Vernässung der EINEN Verdunstung; die Brand-Zelle des Spiels (`feld-leben` brand: Asche, naehr +0,4) liest die Bilanz noch
+  nicht — offen beim Namen (Leser wäre `_brandSchritt`).
+- Z3 — Befund an der Quelle, GEGEN die Lesart von Post 94: `K.tJahrC` trägt die Höhe schon (planetKlimaR: tJ = tZ − lapse·hPos);
+  `tJs = K.tJahrC + lapse·hk` ist die Luft am MEER. 3261/3263 lasen richtig; auf tJs zu stellen hätte jeden Berg mit der Wärme des Meers
+  bewachsen (18 Bergorte: NPP 1/2/3 km 263/184/350 ↔ Meer 478/554/786 g/m²). Der Zwilling war `co2Saege` (eigenes Miami + lapse·Höhe):
+  geschnitten, `pflanzenNpp` EINE Quelle. 2466/3047 (Atlas, Anker) lesen tJahrC — richtig. `trog` liest tJs (Geomorphologie), offen.
+- (3) Die Station warf an `x.regen.wald` (Seite `rodung`, #5): `regen` kam erst mit Kopf 8 in den main (e6ac79b7) — Reihenfolge, kein
+  Namens-Bruch. Kandidaten: `k2-leben-s34.diff` (#3 + #4, ohne `luft`) und `k2-leben-s346.diff` (+ #6) gegen pm 5cde322e; #3 trägt
+  jetzt bodenAf/bodenBS/bodenMoor im Zeugen. #6 (`luft`) erst nach Kopf 9 wanden — eine werfende Seite reißt die ganze Leiter.
+- Linsen: ort.kohlenstoff.bilanz (alter Kern ROT „kohlenstoffNachBrand fehlt“; Mutanten Moor speichert nicht · Brand gibt nichts frei
+  → ROT), ort.berg-npp, ort.sauerstoff. ort.frage.bytes SHA 45badbca1f77d6e5 gleich.
+- Wände am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker + Selbsttest GRÜN.
+- Wachstum --grund: Prüf +3636 / Spiel +1176 Atome · erlaubt 25176.
+- #4 — was fehlt: das Gesetz trägt die AMPLITUDE (co2Saege), nicht die PHASE: kein Monat des Maximums/Minimums, kein Laub-Jahr
+  (`_tickSeason`/`kroneImJahr`) liest sie; die Atmung des Bodens im Jahr fehlt (Q10 aus BODEN_C_GESETZ — mit #3 jetzt da). Soll Phase:
+  Mauna Loa Max Mai, Min Sept/Okt (Keeling 1960; Thoning 1989). Station: aus[4] misst nur ampNordMinusSued; Akte fehlt.
+
 Karte 2 gebucht 172 von 1 718 · Status ZWISCHENSTAND
