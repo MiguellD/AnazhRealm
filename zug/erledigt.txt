@@ -3367,3 +3367,4 @@ omen-gtx-gtx-8fa22125-w061100-1-8fa22125 ROT 0 GRÜN / 1 ROT / 1 UNGEMESSEN · R
 2026-11-30 06:56 RUNDE 58 ALARM gtx: ohne Fortschritt seit 16 min (laeuft, 0/231, Station -, Kopf 639c9ddc) — gesehen von gtx (landung-dienst)
 2026-11-30 07:35 RUNDE 58 ALARM radeon: ohne Fortschritt seit 18 min (laeuft, 3/36, Station -, Kopf 639c9ddc) — gesehen von gtx (landung-dienst)
 omen-gtx-gtx-639c9ddc-1-639c9ddc ROT 0 GRÜN / 1 ROT / 0 UNGEMESSEN · ROT karte2.erleben.bild.nacht#2 ‖ karte2.erleben.bild.nacht#2: S2 · ROT ✅ bodenfleck_anteil 1 (Soll ≥ 0,9) · ❌ gasse_dev_median 2,34 (Soll ≤ 0,5) · ✅ Umfang verlangt 100 Leuchtquellen der Welt, die Welt erzeugte 1534 — Täter: das Histogramm der Gasse liegt unter dem Band (Median -0.21 EV): ΔEV p10 -4.39 · p25 -4.09 · p50  (punkte-maschine d9b955d1 messung/639c9ddc-gtx.json)
+2026-11-30 07:50 landung Runde 58 am 639c9ddc: misst 33 von 231 Stationen (vorn; 3 tragen an diesem Kopf schon einen Eintrag), rohe Zahl je Zeile
