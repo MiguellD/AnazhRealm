@@ -1,13 +1,13 @@
 {
   "stand": "2026-11-30",
-  "kopf": "92425427",
-  "version": "V18.546.479",
+  "kopf": "c14ec95b",
+  "version": "V18.546.480",
   "skala": "2.0",
   "summe": 218,
   "max": 330,
   "maschine": {
-    "kopf": "92425427",
-    "zeit": "2026-11-30T12:53:56.455Z",
+    "kopf": "c14ec95b",
+    "zeit": "2026-11-30T13:00:33.352Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -3794,7 +3794,7 @@
           "punkte": 1,
           "staffel": "1 = eine Bewegungsart an einem Gerät in ≥ 3 von 4 Sitzungen ohne Frame > 100 ms · 2 = 0 Frames > 100 ms und ≤ 1 % > 33 ms über Gehen und Fahrt (mit Sicht-Wechsel, Einsteigen) an beiden Geräten",
           "messung": "`werkbank haenger 60 --regler frei --wandern bahn` plus Fahrt-Bahn, 4 Sitzungen je Gerät; jeder Frame > 100 ms beim Namen (`scripts/lib/haenger-linse.cjs`). Der Regler ist der des Spielers (R8): ohne Angabe fährt `haenger` voll; `--wandern kreis` kennt der Kopf nicht.",
-          "beleg": "Maschine: Gehen 72 Bilder · max 83.7 ms · 59.72 % > 33 ms · Fahrt 43 Bilder · max 117.23 ms · 97.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 59.72 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 117.23), 97.67 % > 33 ms an 92425427 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,309 (Faden 1,309 · alle Kerne 1,211; vor 107,3/309,4 ms, nach 106/270,9 ms, Ruhe 82/255,4 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 815097 claude/gpu-sch · profiband.K4#2 gtx: ROT: Gehen 88 Bilder · max 166.74 ms · 13.64 % > 33 ms · Fahrt 41 Bilder · max 133.35 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 166.74), 13.64 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 133.35), 95.12 % > 33 ms an 92425427",
+          "beleg": "Maschine: gehalten: Gehen 72 Bilder · max 83.7 ms · 59.72 % > 33 ms · Fahrt 43 Bilder · max 117.23 ms · 97.67 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 59.72 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 117.23), 97.67 % > 33 ms an 92425427 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: gelaende-core.js, scripts/lib/welt-boot.cjs, stamm/feld-dsl.js +6) — zuletzt an 92425427: Last: Referenz f 1,309 (Faden 1,309 · alle Kerne 1,211; vor 107,3/309,4 ms, nach 106/270,9 ms, Ruhe 82/255,4 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 815097 claude/gpu-sch · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-core.js, gelaende-core.js +54) — zuletzt an 6c9c5979: Last: Referenz f 1,241 (Faden 1,224 · alle Kerne 1,241; vor 91,5/213,8 ms, nach 108,3/267,4 ms, Ruhe 88,5/215,4 ms seit 2026-11-30) · fremd: Explorer.EXE 2,4 CPU-s · LightStudio-background.exe Invoker",
           "schlupfloch": "Hänger in ungemessene Übergänge legen (Sicht-Wechsel, Einsteigen, Tor): die Bahn enthält jeden Übergang, jeder Frame zählt; den Regler auf voll stellen, um den Spieler-Takt zu meiden: R8 fährt den Regler des Spielers.",
           "aenderung": "Gemessen 0 → 1 (M29, e5003509, GTX, Regler des Spielers): kein Schnitt, die Messung am Kopf; nach R6 (fahrt-takt 36ef06e6) 22.10. 1 → 0; an b0b2d8ed gemessen (M34) 22.10. 0 → 1.; nach R6 (stadt-takt, fahrt-takt-Folge-Morphs, 16dd81d0) 23.10. 1 → 0.",
           "maschine": true
@@ -4386,9 +4386,9 @@
     ],
     "art": {
       "linse": 1,
-      "ungemessen": 8,
-      "rot": 2,
-      "anderes": 38
+      "ungemessen": 9,
+      "rot": 0,
+      "anderes": 39
     }
   },
   "ohneHebel": [
@@ -4606,7 +4606,7 @@
     },
     {
       "stand": "2026-11-30",
-      "kopf": "92425427",
+      "kopf": "c14ec95b",
       "summe": 218,
       "max": 330,
       "skala": "2.0",
@@ -4614,7 +4614,7 @@
     }
   ],
   "text": {
-    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 30.11.2026, Kopf main 92425427 (V18.546.479)",
+    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 30.11.2026, Kopf main c14ec95b (V18.546.480)",
     "einleitung": [
       "Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend.",
       "",
