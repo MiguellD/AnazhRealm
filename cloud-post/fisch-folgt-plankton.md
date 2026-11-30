@@ -256,4 +256,5 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - ZWISCHENSTAND · Karte 2 gebucht 171 von 1 718.
 - Kopf: 92203942052dce7e53fa97f15630b6c8681fc11d auf Zweig fisch-folgt-plankton-wasser-halter-1, EIN Commit auf main 8fa22125, Ruf `[gpu-probe: gate:webgl-probe] [ci voll]`. Lokal: format:check 0 · lint 0 · check:statik 0 · gate:webgl-probe GRÜN (das Urteil der Probe, 0 rote Zeilen) · fachwerk- und daten-contract GRÜN · die Wasser-Wand am Kopf allein mit dem geerbten K10 LEER (8), G9 grün.
 - Beanspruchte Sprossen: keine Karte-2-Sprosse (die Wand des main). Offen mit Grund: den 900-s-Hänger der Nachwache selbst stellt die Cloud nicht nach; er ist auf das Fenster aus Faden-Latenz und Räum-Frist (2 000 ms) zurückgeführt, die Nachwache am Gerät richtet.
+- Urteil der GPU-Probe (probe-post, 30.11. 06:17, Läufer radeon-890m): `gate:webgl-probe` GRÜN in 39 s, Lauf 46357357117. Der Code-Check des Kopfs (Lauf 46357357146) steht noch in der Schlange.
 - ZWISCHENSTAND · Karte 2 gebucht 171 von 1 718.
