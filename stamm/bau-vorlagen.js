@@ -2261,7 +2261,8 @@ _stammZonen(AnazhRealm, [AnazhRealm_bau_vorlagen]);
 // ALT_DOPPEL — Schlüssel = Alt-Blueprint, Wert = sein Studio-Pendant (Provenienz). Sie bleiben
 // ladefähig und funktional (Saves · Scatter · Hotbar · embody-Aliase); _defaultBlueprints stempelt
 // sie donorOnly (das EINE W-A1-Versteck-Flag) + _altDoppel. fels_var* und kristall_var* stempeln an
-// ihrer Bau-Schleife. Nicht hier: baum_eiche/birke/tanne — sie SIND die Katalog-Träger.
+// ihrer Bau-Schleife. Nicht hier: baum_eiche/birke/tanne/kiefer/erle — sie SIND die Katalog-Träger (Kiefer und Erle tragen
+// seit landmarken-9 ihre eigene Studio-Art, kein Doppel der Fichte und der Weide).
 AnazhRealm.ALT_DOPPEL = Object.freeze({
     stein_block: "basalt",
     kiesel: "geroell",
@@ -2269,8 +2270,6 @@ AnazhRealm.ALT_DOPPEL = Object.freeze({
     felsbogen: "zacken",
     felsturm: "zacken",
     kristall_geode: "kristalle",
-    baum_kiefer: "fichte",
-    baum_erle: "weide",
     reittier_holzross: "garage (fahrzeug_*, drive)",
     koerper_human: "mensch (koerperstudio)",
     koerper_wesen: "deer (tetrapoda)",
