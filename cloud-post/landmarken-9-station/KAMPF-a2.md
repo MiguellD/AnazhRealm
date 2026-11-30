@@ -19,8 +19,20 @@
 - Mutante (Schnitt ohne das Halten): ROT luv-lage, drift 25,56 m.
 - Nachher 12 Läufe: (a2) 12 von 12 grün, drift 0,04 m, 600 von 600 Takten „–", 0 Ansprünge.
 
-## Zweites Rot an einer ANDEREN Zeile (wörtlich)
+## Zweites Rot an einer ANDEREN Zeile (wörtlich) — dieselbe Klasse, in derselben Welle geschnitten
 
-Nachher-Lauf 2 von 12: „LF Posten 5 (Nachbesserung 2 — biss-reh: 4 Bisse aus 6 Ansprüngen auf ein stehendes Reh (Soll ≥ 5 von 6) —
-{"1.6":{"anspruenge":3,"bisse":1},"1.3":{"anspruenge":3,"bisse":3}}". In 23 anderen Logs immer 3/3 + 3/3. T24 Reh ist ein eigener Teil
-(eigener Wolf, eigenes Reh, Rücksetzen je Versuch). In Messung: 8 Läufe am main ↔ 8 mit dem Schnitt, die Rate von „1.6".
+Mit dem Luv-Schnitt Lauf 2 von 20: „LF Posten 5 (Nachbesserung 2 — biss-reh: 4 Bisse aus 6 Ansprüngen auf ein stehendes Reh (Soll ≥ 5 von 6) —
+{"1.6":{"anspruenge":3,"bisse":1},"1.3":{"anspruenge":3,"bisse":3}}" (und einmal 1.6 m 2 von 3, grün). Instrumentiert (10 Läufe): die Probe
+hielt den Ort des Rehs, nie seine Gier — zu Versuchsbeginn −2,13 … 1,71 rad je nach Lauf. Schnitt: Ort UND Gier je Takt (π/2, die Flanke),
+für das Reh (b2) und das Kitz (b); Wand `reh-lage` (Gier nach einem Takt > 0,1 rad), Selbsttest das freie Reh (2,13 rad).
+
+## Gemessen
+
+| | main 639c9ddc | Kopf 12 |
+|---|---|---|
+| (a2) luv-witterung ROT | 3 von 16 | 0 von 12 (drift 0,04 m, 0 Ansprünge) |
+| Reh-Gier | −2,13 … 1,71 rad | 0,067 rad nach einem Takt, 12 von 12 |
+| biss-reh 1,6 m | 3/3 (16 Läufe); mit Luv-Schnitt allein 2 von 20 darunter | 3/3 in 12 von 12 |
+| Mutanten | — | ohne Wolf-Halt „luv-lage 25,56 m" · ohne Reh-Gier „reh-lage 1.56 rad" |
+
+Wachstum --grund 639c9ddc: Prüf +523 / Spiel +0 Atome · erlaubt 24 000. Kopf 12 = k17 65ceda32 (Entwurf), statik läuft.
