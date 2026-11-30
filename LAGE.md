@@ -2,7 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 21:56 — Radeon-Kette Liste 1 DURCH (20:26: 37 Stationen, 26 Akten, alle an der pm-Spitze), Liste 2 läuft seit 21:56 (134 Stationen) — DIESER Block ist der Einstieg (die Blöcke 17:14, 17:07, 16:15, 16:10 darunter gelten sonst ganz)
+### NACHTRAG 1.12. 00:55 — GTX 1050: Würfel-Tafel und Tor-Zeiten GANZ im Mess-Blatt; Radeon Liste 2 bei Scheibe 17; Nachschub der Akten läuft je 30 min selbst — DIESER Block ist der Einstieg (der Block 30.11. 21:56 darunter gilt sonst ganz)
+
+**Karte 2: 174 von 1 718** (Leser 30.11. 21:56). main c14ec95b. Runde 62: GTX 1060 176 von 231 (00:45), Radeon durch. Budget 96 % (00:47). koordination, punkte-maschine, main stehen am Remote.
+
+**GTX 1050 (Meldung, koordination 21767804, `bericht/3011-mess-blatt/wuerfel-tafel.txt` + `tor-zeiten.txt`):**
+- **Würfel gate:mp-sync, 4 Kerne swiftshader, 10× verzahnt:** Bündel-Kopf 8c3f9673 ROT 5 von 10 · main 92425427 ROT 4 von 10. Am main 2× „Peers edits VERSCHIEDEN“ + 2× „Reload boden“; am Kopf 0× edits (mp-folge-2 heilt DIESE Klasse) aber 3× Feld-Stillstand B (Täter a: Gau 0,0 nach Reload nicht bestellt) + 2× Reload boden (Täter b: `hydroRegion` antwortet ohne Kachel still mit Heimat). Der Verdacht Spalten-Gedächtnis ist widerlegt. **Die Rate sinkt erst mit mp-folge-3** (beide Täter, auf c14ec95b; Beweis vorher ROT ↔ nachher GRÜN auf 2 Kernen n ≥ 5) — bis dahin würfelt JEDE Batterie an der Mehrspieler-Wand mit ≈ 0,4–0,5 rot; das Bündel heil-18 mit mp-folge-3 bauen, nicht davor.
+- **Tor-Zeiten am main 92425427:** 127 von 127 gemessen, 108 GRÜN · 19 ROT; GRÜN und ≤ 480 s am i7-950: 105 (die Liste der Tore, die als Probe-Ruf taugen). Deckel 600 s gerissen: ofen-contract, verkehr-takt, tag-achse:bahn. Vor jedem Probe-Ruf in einem Brief: `tor-zeiten.txt` lesen statt messen.
+
+**Radeon Liste 2 (seit 30.11. 21:56, Stand 00:47):** Scheibe 17 fährt, 36 Scheiben-Enden im Log seit 16:54; bisher 0 GRÜN · 21 ROT · 12 UNGEMESSEN. Vier Scheiben meldeten wieder „AKTE-SCHUB dreimal abgelehnt“ (trotz Pause) → **`S/nacht/nachschub.sh`** (neu): jede Akte `*.c14ec95b-radeon.json` im Baum pm-kand, deren Blob an der pm-Spitze fehlt, geht in EINEM Commit nach (40-Hex-Wache, ohne Zwang); läuft abgekoppelt je 30 min bis 09:15, Log `S/nacht/nachschub.log`. Am Morgen einmal von Hand: `bash S/nacht/nachschub.sh` → „nichts fehlt“.
+
+### NACHTRAG 30.11. 21:56 — Radeon-Kette Liste 1 DURCH (20:26: 37 Stationen, 26 Akten, alle an der pm-Spitze), Liste 2 läuft seit 21:56 (134 Stationen) (die Blöcke 17:14, 17:07, 16:15, 16:10 darunter gelten sonst ganz)
 
 **Karte 2: 174 von 1 718** (Leser 21:56, +1 gegen den Mittag; an beiden Geräten 79 · Nachwache offen 95). main c14ec95b. Runde 62: Radeon durch 30/30 (19:20), GTX 1060 122 von 231 (21:51). Budget 96 % (21:53).
 
