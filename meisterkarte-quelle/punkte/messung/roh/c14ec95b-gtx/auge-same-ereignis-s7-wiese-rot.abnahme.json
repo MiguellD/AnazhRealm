@@ -10,7 +10,7 @@
   "uhr": 0.5,
   "bildUhr": 12.5,
   "tiereGehalten": true,
-  "weltTakte": 61,
+  "weltTakte": 0,
   "zeilen": 1080
  },
  "geraet": {
@@ -27,9 +27,9 @@
   "taeter": {},
   "vordergrund": {
    "radius": 8,
-   "deckung": 0.1285,
+   "deckung": 0.2118,
    "taeter": {
-    "Laub grown_busch_hazel_v2": 0.1285
+    "fscatter:geroell:L0": 0.2118
    },
    "leib": {
     "deckung": 0,
@@ -44,9 +44,9 @@
    0,
    0
   ],
-  "frei": true,
-  "vor": null,
-  "vorAbstand": null,
+  "frei": false,
+  "vor": "an Punkt 1 Rinde grown_busch_hazel_v1",
+  "vorAbstand": 16.45,
   "leiber": null,
   "abstand": 20,
   "gestalt": [],
@@ -54,36 +54,41 @@
  },
  "pose": {
   "kamera": [
-   112,
-   97.78,
-   -82
+   60,
+   88.506,
+   36
   ],
   "blick": [
-   -1,
    0,
-   0.00001
+   0,
+   1
   ]
  },
  "seitenfehler": 0,
  "bild": {
   "w": 1920,
   "h": 1080,
-  "mittel": 93.3,
-  "sigma": 33,
-  "schwarz": 0.0015,
+  "mittel": 94.5,
+  "sigma": 31.7,
+  "schwarz": 0.0001,
   "weiss": 0
  },
- "ok": true,
- "zeile": "ABNAHME ROT [kein nahWiese im Bild: 1.1 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 93.3 σ 33 schwarz 0.1 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 1.1 % (≥ 15.0 %) h 108° Luma 117",
- "rot": [],
+ "ok": false,
+ "zeile": "ABNAHME ROT [Ziel Blickziel verdeckt von an Punkt 1 Rinde grown_busch_hazel_v1 in 16.45 m · kein nahWiese im Bild: 0.5 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild VERDECKT 20 m · Luma 94.5 σ 31.7 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 0.5 % (≥ 15.0 %) h 106° Luma 112",
+ "rot": [
+  {
+   "feld": "ziel.frei",
+   "grund": "Ziel Blickziel verdeckt von an Punkt 1 Rinde grown_busch_hazel_v1 in 16.45 m"
+  }
+ ],
  "inhalt": {
   "rot": [
    {
     "schluessel": "imBild.nahWiese",
-    "grund": "kein nahWiese im Bild: 1.1 % < 15.0 %"
+    "grund": "kein nahWiese im Bild: 0.5 % < 15.0 %"
    }
   ],
-  "zeile": "Inhalt nahWiese 1.1 % (≥ 15.0 %) h 108° Luma 117"
+  "zeile": "Inhalt nahWiese 0.5 % (≥ 15.0 %) h 106° Luma 112"
  },
  "urteil": "ROT",
  "klasse": {
@@ -99,23 +104,21 @@
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 1210,
-   "wechsel": 662336
+   "ms": 535,
+   "wechsel": 707053
   },
   "rinde": null,
   "toene": [
-   "nahWiese:L1=255/80/80",
-   "nahWiese:L2=80/255/80",
-   "nahWiese:Lf=80/120/255"
+   "nahWiese:Lf=255/80/80"
   ],
   "klassen": {
    "nahWiese:Lf": {
     "objekte": 2,
-    "pixel": 22130,
+    "pixel": 11209,
     "farbe": [
-     0.18045,
-     0.1986,
-     0.03022
+     0.17258,
+     0.18182,
+     0.02422
     ]
    }
   },
