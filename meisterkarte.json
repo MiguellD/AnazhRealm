@@ -7,7 +7,7 @@
   "max": 330,
   "maschine": {
     "kopf": "92425427",
-    "zeit": "2026-11-30T12:03:08.344Z",
+    "zeit": "2026-11-30T12:24:38.088Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -3794,7 +3794,7 @@
           "punkte": 1,
           "staffel": "1 = eine Bewegungsart an einem Gerät in ≥ 3 von 4 Sitzungen ohne Frame > 100 ms · 2 = 0 Frames > 100 ms und ≤ 1 % > 33 ms über Gehen und Fahrt (mit Sicht-Wechsel, Einsteigen) an beiden Geräten",
           "messung": "`werkbank haenger 60 --regler frei --wandern bahn` plus Fahrt-Bahn, 4 Sitzungen je Gerät; jeder Frame > 100 ms beim Namen (`scripts/lib/haenger-linse.cjs`). Der Regler ist der des Spielers (R8): ohne Angabe fährt `haenger` voll; `--wandern kreis` kennt der Kopf nicht.",
-          "beleg": "Maschine: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56), 94.12 % > 33 ms an 92425427 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pac · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms an 92425427",
+          "beleg": "Maschine: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56), 94.12 % > 33 ms an 92425427 radeon · Gehen 175 Bilder · max 91.63 ms · 13.14 % > 33 ms · Fahrt 118 Bilder · max 100.03 ms · 66.95 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.14 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 100.03), 66.95 % > 33 ms an 92425427 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pac · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms an 92425427",
           "schlupfloch": "Hänger in ungemessene Übergänge legen (Sicht-Wechsel, Einsteigen, Tor): die Bahn enthält jeden Übergang, jeder Frame zählt; den Regler auf voll stellen, um den Spieler-Takt zu meiden: R8 fährt den Regler des Spielers.",
           "aenderung": "Gemessen 0 → 1 (M29, e5003509, GTX, Regler des Spielers): kein Schnitt, die Messung am Kopf; nach R6 (fahrt-takt 36ef06e6) 22.10. 1 → 0; an b0b2d8ed gemessen (M34) 22.10. 0 → 1.; nach R6 (stadt-takt, fahrt-takt-Folge-Morphs, 16dd81d0) 23.10. 1 → 0.",
           "maschine": true
@@ -4387,7 +4387,7 @@
     "art": {
       "linse": 1,
       "ungemessen": 8,
-      "rot": 2,
+      "rot": 1,
       "anderes": 38
     }
   },

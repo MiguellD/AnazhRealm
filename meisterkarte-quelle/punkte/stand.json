@@ -3002,7 +3002,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56), 94.12 % > 33 ms an 92425427 radeon — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pac · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms an 92425427",
+   "beleg": "Maschine: Gehen 147 Bilder · max 75.53 ms · 58.50 % > 33 ms · Fahrt 102 Bilder · max 125.56 ms · 94.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 58.50 % > 33 ms | Fahrt: 3 Bild(er) > 100 ms (max 125.56), 94.12 % > 33 ms an 92425427 radeon · Gehen 175 Bilder · max 91.63 ms · 13.14 % > 33 ms · Fahrt 118 Bilder · max 100.03 ms · 66.95 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.14 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 100.03), 66.95 % > 33 ms an 92425427 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: stamm/siedlung-bewohner.js) — zuletzt an 92425427: Last: Referenz f 1,351 (Faden 1,351 · alle Kerne 1,144; vor 102/251,3 ms, nach 110,8/293 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: git pack-objects --exclude-promisor-objects-best-effort pack/pac · profiband.K4#2 gtx: ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms an 92425427",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3016,10 +3016,10 @@
     {
      "id": "profiband.K4#1",
      "geraet": "gtx",
-     "gruen": false,
-     "zahl": "Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
+     "gruen": true,
+     "zahl": "Gehen 175 Bilder · max 91.63 ms · 13.14 % > 33 ms · Fahrt 118 Bilder · max 100.03 ms · 66.95 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 13.14 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 100.03), 66.95 % > 33 ms",
      "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
-     "grund": "ROT: Gehen 87 Bilder · max 133.65 ms · 12.64 % > 33 ms · Fahrt 41 Bilder · max 125.03 ms · 95.12 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — ROT: Gehen: 1 Bild(er) > 100 ms (max 133.65), 12.64 % > 33 ms | Fahrt: 4 Bild(er) > 100 ms (max 125.03), 95.12 % > 33 ms",
+     "grund": "GRÜN trotz Last: Referenz f 1,261 (Faden 1,177 · alle Kerne 1,261; vor 90/208,2 ms, nach 104,2/270,6 ms, Ruhe 88,5/214,6 ms seit 2026-11-28) · fremd: LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio 1,7 CPU-s · Explorer.EXE 1,4 CPU-s · Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf 1,0 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 11,9 CPU-s · svchost.exe 7,1 CPU-s · SearchIndexer.exe 0,3 CPU-s",
      "r6": "konsum"
     },
     {
@@ -25152,7 +25152,7 @@
   },
   "karte2.mensch.wirtschaft.energie": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17) · karte2.mensch.wirtschaft.energie#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17) · karte2.mensch.wirtschaft.energie#3 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#3 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal an f63a69ef gtx — offen: karte2.mensch.wirtschaft.energie#1 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#2 radeon: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#2 gtx: Station seit der Messung geändert · karte2.mensch.wirtschaft.energie#3 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#3 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#4 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#5 gtx: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 radeon: ungemessen (R10) · karte2.mensch.wirtschaft.energie#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.wirtschaft.energie#1",
@@ -25170,9 +25170,8 @@
      "gruen": true,
      "zahl": "S1 GRÜN · Änderung des Holzstapels je Schmelze -25 (Soll < 0) · Gegenlauf: Barren ohne Holz 0 (Soll ≤ 0) · Umfang 75 (Soll ≥ 1 Feuer mit Brennstoff (Schmelze)) · 75 Ofenreisen, 1875 kg Kohle für 1875 kg Erz, 61429.6 MJ · [linse-gpu] nvidia/pascal",
      "sha": "f63a69ef8086b12e4ed913535b7314068383c87f",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +19)",
+     "grund": "Station seit der Messung geändert",
      "gehalten": true,
-     "r6": "konsum",
      "beide": true
     },
     {
@@ -25181,9 +25180,8 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17)",
-     "ungemessen": true,
-     "r6": "konsum"
+     "grund": "Station seit der Messung geändert",
+     "ungemessen": true
     },
     {
      "id": "karte2.mensch.wirtschaft.energie#2",
@@ -25191,9 +25189,8 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17)",
-     "ungemessen": true,
-     "r6": "konsum"
+     "grund": "Station seit der Messung geändert",
+     "ungemessen": true
     },
     {
      "id": "karte2.mensch.wirtschaft.energie#3",
@@ -29344,7 +29341,7 @@
   },
   "karte2.planet.kosmos.himmelsmechanik": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.himmelsmechanik#1 radeon: Station seit der Messung geändert — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Kurve der Tag-Achse (Exit 1): ) · Täter: PROBE-FEHLER Error: der Messort der Linse steht nicht:  |     at werkbankLinse ([eval]: · karte2.planet.kosmos.himmelsmechanik#1 gtx: Station seit der Messung geändert — zuletzt an 639c9ddc: Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 50.8 s · 630.5 s) · karte2.planet.kosmos.himmelsmechanik#2 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#3 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#4 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#5 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#6 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#7 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#7 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#8 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.planet.kosmos.himmelsmechanik#1 radeon: Station seit der Messung geändert — zuletzt an 639c9ddc: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Kurve der Tag-Achse (Exit 1): ) · Täter: PROBE-FEHLER Error: der Messort der Linse steht nicht:  |     at werkbankLinse ([eval]: · karte2.planet.kosmos.himmelsmechanik#1 gtx: Station seit der Messung geändert — zuletzt an 92425427: Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 54.0 s · 647.3 s) · Wirt-Wache: die Arbeit der Probe läuft noch: /eval we · karte2.planet.kosmos.himmelsmechanik#2 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#2 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#3 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#3 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#4 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#4 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#5 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#5 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#6 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#6 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#7 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#7 gtx: Station seit der Messung geändert · karte2.planet.kosmos.himmelsmechanik#8 radeon: ungemessen (R10) · karte2.planet.kosmos.himmelsmechanik#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.planet.kosmos.himmelsmechanik#1",
@@ -29362,7 +29359,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an 639c9ddc: Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 50.8 s · 630.5 s)",
+     "grund": "Station seit der Messung geändert — zuletzt an 92425427: Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 54.0 s · 647.3 s) · Wirt-Wache: die Arbeit der Probe läuft noch: /eval we",
      "ungemessen": true,
      "beide": true
     },
@@ -32775,7 +32772,7 @@
   },
   "karte2.same.entfaltung.gleichheit": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5) · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.gleichheit#1 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#1 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#2 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#2 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#3 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#3 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#4 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#4 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#5 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#5 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#6 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#6 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#7 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#7 gtx: Station seit der Messung geändert · karte2.same.entfaltung.gleichheit#8 radeon: ungemessen (R10) · karte2.same.entfaltung.gleichheit#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.gleichheit#1",
@@ -32793,9 +32790,8 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +5)",
+     "grund": "Station seit der Messung geändert",
      "ungemessen": true,
-     "r6": "konsum",
      "beide": true
     },
     {
@@ -37533,7 +37529,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 340,
+  "konsum": 336,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37657,10 +37653,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3326
+  "ohne": 3330
  },
  "kopfVoll": "92425427561ae6e378c6d466677cbff1ba96e849",
- "zeit": "2026-11-30T12:03:08.344Z",
+ "zeit": "2026-11-30T12:24:38.088Z",
  "vorher": "92425427",
  "bilanz": {
   "gewinn": [],
