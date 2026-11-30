@@ -78,4 +78,18 @@ Die Proben (Selbsttest je Sprosse, alle Leitern der drei Familien): 1 204, davon
 - **Kopf 14 = `landmarken-9-14` f4ccad812c1bc2cbd17677a62e89e7417098ffd6** (EIN Commit auf 92425427, 42 Dateien +1 486/−42, `[skip ci]`), für heil-18.
   Ruf im Betreff: gate:kamera-laub · bild:wiese@0.5 · gate:pruefbuehne-licht. Offen beim Namen: die drei Bilder im Spiel (die Werkbank verliert hier beim Boot ihr WebGPU-Gerät).
 
+## Station-Kandidat arten#2 S2 — `pm-station-landmarken-3` = 9ae51261d7294864ac6f9415a5dd6323d9b043d3 (auf pm-station-landmarken-1 e4fea236)
+
+- **Vorher:** S2 urteilt „Umfang nicht erzeugbar: Arten aus einer Tafel“. Der Leser nennt FOREST_SPECIES und SPECIES_TREE_PARAMS, es gibt keinen Zug Saat → Art.
+- **Nachher:** S2 liest den EINEN Leser scripts/lib/arten-linse.cjs (derselbe wie gate:asset-contract A). Gemessen am Kopf 14: 100 Saaten, 7 Wuchsformen, Silhouetten 98,0 %, Blindtest 95,0 %, leer 0.
+- **Die Zeit je Maß:** 200 Bauten über die echte Brücke kosten in einem Faden 23,7 s. Der Baum trägt 13,0 s davon (eiche L0 825 ms, saat:55 mit H 33 m 2,0 s), der Strauch 5,5 s, die Silhouetten 1,4 s.
+  Der Deckel der Arbeit ist 25 s. Der Schnitt: `artenRoh` (Kopf 14, arten-linse, `artenMessen` = `artenAuswerten(artenRoh())`, kein zweiter Bau) baut in 4 worker_threads neben der Seite. Das sind 10,8 s mit demselben Urteil.
+  Die Sprossen der Seite stehen in M.teil, ehe S2 wartet. Reißt der Deckel, fehlt nur S2 und nicht arten#1.
+- Ohne Kopf 14 wirft S2 laut: „der Leser der Arten warf: Cannot find module …arten-linse.cjs“.
+- S2 ist eine Panel-Sprosse (R11). Sie bleibt ohne Prüfer nie GRÜN; der Kandidat liefert die Zahlen und das Bild.
+- Proben der Leiter 67, ROT 0. Wand liste 1976 · 420 · fehlt 15 · Fehler 0, gleich der Basis.
+- Kopf 14 trägt dafür `artenRoh`: asset-contract EXIT 0 in 313 s (Arten-Wand 98,0 % · 95,0 %, wie vorher) · lint 0 · check:statik EXIT 0 in 631 s.
+- **Kopf 14 gilt jetzt als `landmarken-9-14-2` = bbca45557bcd3346955a9e9662dfcaa6062827e7** (EIN Commit auf 92425427, 42 Dateien +1 493/−42). Er ersetzt f4ccad81 auf `landmarken-9-14`; der Zweig wurde nicht überschrieben, weil nie forciert wird.
+  Wachstum --grund: Prüf +12639 / Spiel +15024 Atome · erlaubt 39024 (gate:betriebsgesetz GRÜN).
+
 Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
