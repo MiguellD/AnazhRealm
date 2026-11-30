@@ -1,0 +1,141 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.476",
+  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 6.72,
+   "deckung": 0.0122,
+   "taeter": {
+    "Rinde baum_kiefer": 0.0122
+   },
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 13.43,
+  "gestalt": [
+   "wasser"
+  ],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   2109.119,
+   115.251,
+   2128.356
+  ],
+  "blick": [
+   0.58278,
+   -0.76358,
+   0.27806
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 81.1,
+  "sigma": 49.6,
+  "schwarz": 0.0022,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 2,
+  "gewaehlt": 37,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     2111.111,
+     105.054,
+     2144.323
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Rinde baum_erle in 2 m"
+    ],
+    "ms": 224
+   },
+   {
+    "k": 37,
+    "kamera": [
+     2109.119,
+     115.251,
+     2128.356
+    ],
+    "rot": [],
+    "ms": 1414
+   }
+  ],
+  "ms": 1639
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 13.43 m · Luma 81.1 σ 49.6 schwarz 0.2 % weiß 0.0 % · Stand 18.546.476 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 2 Posen",
+ "rot": [],
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^(wasserSatz|chunk-water-[a-z]+)$",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
+  },
+  "misch": 0,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 703,
+   "wechsel": 1165354
+  },
+  "rinde": null,
+  "toene": [
+   "wasserSatz=255/80/80"
+  ],
+  "klassen": {
+   "wasserSatz": {
+    "objekte": 1,
+    "pixel": 70457
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-9.maske.png"
+ }
+}

@@ -1,0 +1,720 @@
+{
+ "proben": {
+  "laeufe": {
+   "laeufe": {
+    "laeufe": 293,
+    "ende": {
+     "see": 291,
+     "meer": 2
+    },
+    "nass": 10,
+    "trocken": [],
+    "schritte": 28733,
+    "steigt": 0,
+    "senken": 10
+   },
+   "orte": [
+    [
+     -3106.367,
+     -1063.013
+    ],
+    [
+     2695.875,
+     2559.312
+    ],
+    [
+     2518.836,
+     3040.8
+    ],
+    [
+     -2240.649,
+     -1360.675
+    ],
+    [
+     -2161.664,
+     -860.453
+    ],
+    [
+     -1862.587,
+     -445.006
+    ],
+    [
+     -1530.937,
+     -63.229
+    ],
+    [
+     3673.047,
+     1005.191
+    ],
+    [
+     2116.947,
+     2132.091
+    ],
+    [
+     2025.624,
+     2891.271
+    ],
+    [
+     -1230.461,
+     360.98
+    ],
+    [
+     -1502.265,
+     -1023.992
+    ],
+    [
+     3355.73,
+     582.057
+    ],
+    [
+     1661.982,
+     2420.558
+    ],
+    [
+     1192.026,
+     2617.584
+    ],
+    [
+     3479.148,
+     2310.678
+    ],
+    [
+     -3664.687,
+     -3290.188
+    ],
+    [
+     -1504.188,
+     -1714.428
+    ],
+    [
+     3508.979,
+     -1694.863
+    ],
+    [
+     3307.336,
+     -1223.021
+    ]
+   ],
+   "bilder": [
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       -3093.805,
+       64.415,
+       -1065.055,
+       -3106.367,
+       63.263,
+       -1063.013
+      ]
+     },
+     "kamera": [
+      -3093.805,
+      64.415,
+      -1065.055,
+      -3106.367,
+      63.263,
+      -1063.013
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-1.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 558776,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 3,
+      "kamera": [
+       2656.823,
+       56.078,
+       2571.511,
+       2695.875,
+       55.966,
+       2559.312
+      ]
+     },
+     "kamera": [
+      2656.823,
+      56.078,
+      2571.511,
+      2695.875,
+      55.966,
+      2559.312
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-2.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 575962,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": -1
+     },
+     "kamera": [
+      2514.338,
+      58.487,
+      3028.276,
+      2518.836,
+      57.414,
+      3040.8
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-3.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 136766,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 1,
+      "kamera": [
+       -2244.145,
+       44.574,
+       -1336.703,
+       -2240.649,
+       43.703,
+       -1360.675
+      ]
+     },
+     "kamera": [
+      -2244.145,
+      44.574,
+      -1336.703,
+      -2240.649,
+      43.703,
+      -1360.675
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-4.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 426345,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       -2153.054,
+       35.132,
+       -853.526,
+       -2161.664,
+       33.681,
+       -860.453
+      ]
+     },
+     "kamera": [
+      -2153.054,
+      35.132,
+      -853.526,
+      -2161.664,
+      33.681,
+      -860.453
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-5.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 887418,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       -1856.08,
+       28.5,
+       -438.663,
+       -1862.587,
+       27.007,
+       -445.006
+      ]
+     },
+     "kamera": [
+      -1856.08,
+      28.5,
+      -438.663,
+      -1862.587,
+      27.007,
+      -445.006
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-6.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 917991,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       -1527.043,
+       23.583,
+       -53.209,
+       -1530.937,
+       22.03,
+       -63.229
+      ]
+     },
+     "kamera": [
+      -1527.043,
+      23.583,
+      -53.209,
+      -1530.937,
+      22.03,
+      -63.229
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-7.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 915790,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       3675.183,
+       39.631,
+       995.152,
+       3673.047,
+       38.312,
+       1005.191
+      ]
+     },
+     "kamera": [
+      3675.183,
+      39.631,
+      995.152,
+      3673.047,
+      38.312,
+      1005.191
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-8.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 332750,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": -1
+     },
+     "kamera": [
+      2111.111,
+      105.054,
+      2144.323,
+      2116.947,
+      104.994,
+      2132.091
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-9.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 70457,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       2020.047,
+       51.667,
+       2881.886,
+       2025.624,
+       50.414,
+       2891.271
+      ]
+     },
+     "kamera": [
+      2020.047,
+      51.667,
+      2881.886,
+      2025.624,
+      50.414,
+      2891.271
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-10.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 691162,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       -1219.753,
+       19.584,
+       363.38,
+       -1230.461,
+       18.032,
+       360.98
+      ]
+     },
+     "kamera": [
+      -1219.753,
+      19.584,
+      363.38,
+      -1230.461,
+      18.032,
+      360.98
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-11.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 975405,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 2,
+      "kamera": [
+       -1525.737,
+       70.547,
+       -998.581,
+       -1502.265,
+       71.157,
+       -1023.992
+      ]
+     },
+     "kamera": [
+      -1525.737,
+      70.547,
+      -998.581,
+      -1502.265,
+      71.157,
+      -1023.992
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-12.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 583552,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": -1
+     },
+     "kamera": [
+      3354.62,
+      30.969,
+      571.007,
+      3355.73,
+      29.595,
+      582.057
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-13.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 409466,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 2,
+      "kamera": [
+       1630.52,
+       60.111,
+       2433.048,
+       1661.982,
+       67.342,
+       2420.558
+      ]
+     },
+     "kamera": [
+      1630.52,
+      60.111,
+      2433.048,
+      1661.982,
+      67.342,
+      2420.558
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-14.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 400611,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       1180.908,
+       30.582,
+       2615.114,
+       1192.026,
+       29.102,
+       2617.584
+      ]
+     },
+     "kamera": [
+      1180.908,
+      30.582,
+      2615.114,
+      1192.026,
+      29.102,
+      2617.584
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-15.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 884211,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 1,
+      "kamera": [
+       3477.201,
+       40.663,
+       2287.369,
+       3479.148,
+       39.282,
+       2310.678
+      ]
+     },
+     "kamera": [
+      3477.201,
+      40.663,
+      2287.369,
+      3479.148,
+      39.282,
+      2310.678
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-16.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 756670,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       -3651.762,
+       112.152,
+       -3284.263,
+       -3664.687,
+       112.715,
+       -3290.188
+      ]
+     },
+     "kamera": [
+      -3651.762,
+      112.152,
+      -3284.263,
+      -3664.687,
+      112.715,
+      -3290.188
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-17.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 568539,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 0,
+      "kamera": [
+       -1493.399,
+       41.01,
+       -1707.743,
+       -1504.188,
+       39.717,
+       -1714.428
+      ]
+     },
+     "kamera": [
+      -1493.399,
+      41.01,
+      -1707.743,
+      -1504.188,
+      39.717,
+      -1714.428
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-18.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 312530,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 2,
+      "kamera": [
+       3505.156,
+       32.934,
+       -1655.428,
+       3508.979,
+       32.338,
+       -1694.863
+      ]
+     },
+     "kamera": [
+      3505.156,
+      32.934,
+      -1655.428,
+      3508.979,
+      32.338,
+      -1694.863
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-19.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 57058,
+       "objekte": 1
+      }
+     }
+    },
+    {
+     "vor": {
+      "nass": true,
+      "frei": 1,
+      "kamera": [
+       3290.933,
+       22.093,
+       -1225.951,
+       3307.336,
+       20.644,
+       -1223.021
+      ]
+     },
+     "kamera": [
+      3290.933,
+      22.093,
+      -1225.951,
+      3307.336,
+      20.644,
+      -1223.021
+     ],
+     "klasse": "^(wasserSatz|chunk-water-[a-z]+)$",
+     "wahl": 42,
+     "datei": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-20.png",
+     "fehler": null,
+     "klassen": {
+      "wasserSatz": {
+       "pixel": 748297,
+       "objekte": 1
+      }
+     }
+    }
+   ],
+   "sek": 504.5
+  }
+ },
+ "fehler": []
+}

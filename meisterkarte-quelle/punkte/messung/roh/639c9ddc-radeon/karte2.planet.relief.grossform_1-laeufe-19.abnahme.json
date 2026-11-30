@@ -1,0 +1,199 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.476",
+  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 27.4,
+  "gestalt": [
+   "wasser"
+  ],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   3529.613,
+   42.724,
+   -1680.125
+  ],
+  "blick": [
+   -0.75302,
+   -0.37904,
+   -0.53786
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 77.2,
+  "sigma": 35.5,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 7,
+  "gewaehlt": 36,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     3505.156,
+     32.934,
+     -1655.428
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Boden-Schicht in 12.47 m"
+    ],
+    "ms": 135
+   },
+   {
+    "k": 38,
+    "kamera": [
+     3534.217,
+     43.341,
+     -1692.416
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Rinde baum_totholz in 18.29 m"
+    ],
+    "ms": 3509
+   },
+   {
+    "k": 40,
+    "kamera": [
+     3528.555,
+     43.327,
+     -1710.979
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Rinde baum_eiche in 1.09 m"
+    ],
+    "ms": 187
+   },
+   {
+    "k": 41,
+    "kamera": [
+     3511.426,
+     43.291,
+     -1720.101
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Rinde baum_tanne in 11.63 m"
+    ],
+    "ms": 252
+   },
+   {
+    "k": 39,
+    "kamera": [
+     3492.863,
+     43.258,
+     -1714.439
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Natur baum_tanne in 10.76 m"
+    ],
+    "ms": 238
+   },
+   {
+    "k": 37,
+    "kamera": [
+     3483.741,
+     43.193,
+     -1697.31
+    ],
+    "rot": [
+     "Ziel Blickziel verdeckt von Natur baum_tanne in 0.92 m"
+    ],
+    "ms": 209
+   },
+   {
+    "k": 36,
+    "kamera": [
+     3529.613,
+     42.724,
+     -1680.125
+    ],
+    "rot": [],
+    "ms": 1821
+   }
+  ],
+  "ms": 6352
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 27.4 m · Luma 77.2 σ 35.5 schwarz 0.0 % weiß 0.0 % · Stand 18.546.476 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 7 Posen",
+ "rot": [],
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^(wasserSatz|chunk-water-[a-z]+)$",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 6
+  },
+  "misch": 0,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 945,
+   "wechsel": 1149257
+  },
+  "rinde": null,
+  "toene": [
+   "wasserSatz=255/80/80"
+  ],
+  "klassen": {
+   "wasserSatz": {
+    "objekte": 1,
+    "pixel": 57058
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\639c9ddc-radeon\\karte2.planet.relief.grossform_1-laeufe-19.maske.png"
+ }
+}
