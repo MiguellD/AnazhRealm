@@ -6373,7 +6373,7 @@
   },
   "karte2.erleben.kopplung.bild": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.bild#1 radeon: Station seit der Messung geändert — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.kopplung.bild#1 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +47) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 279 s von karte2.erleben.kopplung.bild#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.bild#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#2 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#3 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.bild#1 radeon: Station seit der Messung geändert — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.erleben.kopplung.bild#1 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +47) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 286 s unter dem Grund-Deckel 279 s von karte2.erleben.kopplung.bild#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.bild#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#2 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#3 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.bild#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.bild#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.bild#1",
@@ -6391,7 +6391,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +47) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 279 s von karte2.erleben.kopplung.bild#1) — offen, UNGEMESSEN",
+     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, gelaende-core.js, index.html +47) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 286 s unter dem Grund-Deckel 279 s von karte2.erleben.kopplung.bild#1) — offen, UNGEMESSEN",
      "ungemessen": true,
      "r6": "konsum",
      "beide": true
@@ -18533,7 +18533,7 @@
   },
   "karte2.mensch.kultur.glaube": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.glaube#1 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +9) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 93 s von karte2.mensch.kultur.glaube#1) — offen, UNGEMESSEN · karte2.mensch.kultur.glaube#2 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#2 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#3 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#3 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#4 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#4 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#5 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#5 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#6 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kultur.glaube#1 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#1 gtx: ROT: S1 ROT an Gläubige im Kultbau 0 verfehlt ≥ 0.3 — Täter: der Tag der Bewohner (koerper-core tagesPlan) kennt keinen Gang in den Kultbau und keinen Festtag · Gläubige im Kultbau 0 (Soll ≥ 0.3) · Festtag ÷ Werktag 1.0357 (Soll ≥ 3) · Umfang 3 (Soll ≥ 1 Glaube mit Kalender (sein Kultbau steht)) · Stunde 9.5 h · im Kultbau 0 · an ihm 29 · Soll des Tags 0/33 · 7 Tage 29/28/28/28/28/28/28 · Gläubige = alle 1357 Bewohner (kein Bekenntnis am Bewohner) · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.kultur.glaube#2 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#2 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#3 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#3 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#4 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#4 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#5 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#5 gtx: ungemessen (R10) · karte2.mensch.kultur.glaube#6 radeon: ungemessen (R10) · karte2.mensch.kultur.glaube#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kultur.glaube#1",
@@ -18549,10 +18549,9 @@
      "id": "karte2.mensch.kultur.glaube#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +9) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 93 s von karte2.mensch.kultur.glaube#1) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 ROT an Gläubige im Kultbau 0 verfehlt ≥ 0.3 — Täter: der Tag der Bewohner (koerper-core tagesPlan) kennt keinen Gang in den Kultbau und keinen Festtag · Gläubige im Kultbau 0 (Soll ≥ 0.3) · Festtag ÷ Werktag 1.0357 (Soll ≥ 3) · Umfang 3 (Soll ≥ 1 Glaube mit Kalender (sein Kultbau steht)) · Stunde 9.5 h · im Kultbau 0 · an ihm 29 · Soll des Tags 0/33 · 7 Tage 29/28/28/28/28/28/28 · Gläubige = alle 1357 Bewohner (kein Bekenntnis am Bewohner) · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 ROT an Gläubige im Kultbau 0 verfehlt ≥ 0.3 — Täter: der Tag der Bewohner (koerper-core tagesPlan) kennt keinen Gang in den Kultbau und keinen Festtag · Gläubige im Kultbau 0 (Soll ≥ 0.3) · Festtag ÷ Werktag 1.0357 (Soll ≥ 3) · Umfang 3 (Soll ≥ 1 Glaube mit Kalender (sein Kultbau steht)) · Stunde 9.5 h · im Kultbau 0 · an ihm 29 · Soll des Tags 0/33 · 7 Tage 29/28/28/28/28/28/28 · Gläubige = alle 1357 Bewohner (kein Bekenntnis am Bewohner) · [linse-gpu] nvidia/pascal",
      "r6": "konsum",
      "beide": true
     },
@@ -37639,7 +37638,7 @@
   "ohne": 3322
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T18:23:55.075Z",
+ "zeit": "2026-11-30T18:30:14.846Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],

@@ -1965,3 +1965,4 @@
 2026-11-30T19:10 karte=218 (gebucht am c14ec95b, buche.sh) karte2=174
 2026-11-30T19:17 karte=218 (gebucht am c14ec95b, buche.sh) karte2=174
 2026-11-30T19:23 karte=218 (gebucht am c14ec95b, buche.sh) karte2=174
+2026-11-30T19:30 karte=218 (gebucht am c14ec95b, buche.sh) karte2=174
