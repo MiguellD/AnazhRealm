@@ -11,6 +11,6 @@
 # Eine Zeile ohne „getragen“ stammt von vor dem 21.11.: ihre Liste heisst <ungebucht>|<gebucht gruen> und kennt keinen Schwanz.
 # notiz <iso> <text> — was die Runde wissen muss, z. B. eine Zeile, die nach einem Listen-Bruch neu gebaut wurde (fällt mit der Runde)
 runde 60 kopf 6c9c59797ab457704278fde4bda41be316e454d4 start 2026-11-30T10:15:32Z vorher e6ac79b7c9d12795c499f430141dce3ac1c04cd5
-gtx offen 0/0 station - fortschritt 2026-11-30T10:15:32Z alarm - liste -
+gtx offen 0/0 station - fortschritt 2026-11-30T10:15:32Z alarm 2026-11-30T10:23:21Z liste -
 radeon offen 0/0 station - fortschritt 2026-11-30T10:15:32Z alarm - liste -
 notiz 2026-11-30T10:15:32Z Runde 59 am e6ac79b7 sprang auf 6c9c5979 (gtx laeuft 1/231, radeon laeuft 0/32): main 6c9c5979 traegt stunde-funktion 1 (z837): der Sprung der Uhr nimmt Ankommenden Ziel, Weg, Stand
