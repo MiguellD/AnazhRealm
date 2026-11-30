@@ -103,6 +103,15 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
   (Textnachbarschaft, kein Sinn-Konflikt: beide Zeilen bleiben). Ich setze auf dein Wort neu auf 9551b2fb auf und fahre die Linsen
   dort erneut; bis dahin bleibe ich auf a14fef7d.
 
+## Kopf 6 = 38f3ddee auf main 9551b2fb (bestellt 03:21, geschoben auf klee-stickstoff)
+- Inhalt: Kopf 5 ganz (stoffe#2 Jena-Eichung, stoffe#3 Kohlenstoff, Rang-Wand) und dazu stoffe#4, die CO₂-Säge (`co2Saege`, Linse ort.co2).
+- Der Konflikt in stamm/daten.js ist an der Stelle gelöst: `reise.ziel` aus Kopf 6 (mit `{saege}`) und `reise.meer` aus heil-8 bleiben beide.
+  feld-leben.js und voxel-worker.js mischen von selbst (Kohlenstoff, Säge und Plankton stehen nebeneinander in der Antwort).
+- Lokal GRÜN am Kopf: format:check, lint, check:statik GANZ, daten-contract, gate:welt-boot, gate:betriebsgesetz, diag-planet --anker
+  (ort.kohlenstoff 177,0 · 6,0 · ort.co2 Nord 3,29 · Süd 1,45) und dessen Selbsttest.
+- Probe-Ruf wie Kopf 5: gate:stand-takt, bild:wiese@0.5.
+- Stationen mit Gesetz am Kopf: stoffe#3 (k2-leben-s3.diff) und stoffe#4 (k2-leben-s4.diff); beide Gesetze stehen erst mit der Landung von Kopf 6 im main.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.
