@@ -71,7 +71,7 @@ const DAUER_S = {
     zielplan: 386,
     werkort: 480,
     mengebild: 458,
-    schreck: 498, // flucht-anschluss: der dritte Lauf (Täter sort-ueber-alle) zum Preis der zwei — 332 × 3/2 (OMEN 453 s)
+    schreck: 664, // kollektiv-preis-1: der vierte Lauf (Täter ausweg-512) zum Preis eines der drei — 498 × 4/3 (flucht-anschluss: OMEN 453 s)
     seuche: 344,
     gehege: 67,
     erbe: 83,
