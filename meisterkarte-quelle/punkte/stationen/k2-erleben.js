@@ -2864,16 +2864,17 @@ const LANDMARKE_AN = async (r, T, a) => {
             pfad: ["scripts/werkbank.cjs", "stamm/klang.js", "klang-core.js", "tetrapoda-core.js", "stamm/kreatur-furcht.js"],
             welt: [{ wort: "proben", ab: 1, was: "Proben der Welt im Lauf" }],
             sprossen: {
-                1: { soll: [{ wort: "zeit_faktor_blind", richtung: "≤", wert: 2, wortlaut: "Ausgang in ≤ 2× der sehenden Zeit", feld: "richter" }] },
+                1: { nichtGebaut: true, soll: [{ wort: "zeit_faktor_blind", richtung: "≤", wert: 2, wortlaut: "Ausgang in ≤ 2× der sehenden Zeit", feld: "richter" }] },
                 2: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "kollisionen_je_100m", richtung: "≤", wert: 1, wortlaut: "≤ 1 Kollision je 100 m", feld: "richter" },
                         { wort: "trinkt_von_5", richtung: "≥", wert: 4, wortlaut: "trinkt im Flug ≥ 4 von 5", feld: "richter" },
                     ],
                 },
-                3: { soll: [{ wort: "fangquote_verhaeltnis", richtung: "≥", wert: 0.7, wortlaut: "Fangquote im Echobild ≥ 0,7 der Fangquote im Sichtbild", feld: "richter" }] },
-                4: { soll: [{ wort: "richtung_fehler_grad", richtung: "≤", wert: 15, wortlaut: "Richtung zu Gewitter in 10 km ±15°", feld: "richter" }] },
-                5: { soll: [{ wort: "spektrum_abweichung_pct", richtung: "≤", wert: 20, wortlaut: "Abgriff-Spektrum folgt dem Hörbereich der Art ±20 %", feld: "richter" }] },
+                3: { nichtGebaut: true, soll: [{ wort: "fangquote_verhaeltnis", richtung: "≥", wert: 0.7, wortlaut: "Fangquote im Echobild ≥ 0,7 der Fangquote im Sichtbild", feld: "richter" }] },
+                4: { nichtGebaut: true, soll: [{ wort: "richtung_fehler_grad", richtung: "≤", wert: 15, wortlaut: "Richtung zu Gewitter in 10 km ±15°", feld: "richter" }] },
+                5: { nichtGebaut: true, soll: [{ wort: "spektrum_abweichung_pct", richtung: "≤", wert: 20, wortlaut: "Abgriff-Spektrum folgt dem Hörbereich der Art ±20 %", feld: "richter" }] },
                 6: {
                     soll: [{ wort: "anteil_fang_ohne_licht", richtung: "≥", wert: 0.9, wortlaut: "Anteil echo-ortender Arten, deren Fang ohne Licht gelingt ≥ 0,9", feld: "richter" }],
                     umfang: { verlangt: 100, einheit: "Saaten", wortlaut: "100 Saaten", feld: "richter" },
@@ -2889,11 +2890,11 @@ const LANDMARKE_AN = async (r, T, a) => {
                     if (z.sinnGesetz.length) throw new Error("Leser erschienen (" + z.sinnGesetz.join(", ") + ") — S" + nr + " misst ihn noch nicht");
                 };
                 const g = z.gattungen.join(" · ");
-                await L.je(1, async () => (neu(1), L.leser(1, "kein Echo-Sinn: der Klang rechnet keine Laufzeit gegen die Geometrie, kein Blind-Lauf (stamm/klang.js:2, Atlas Klang — nur das Ohr des Spielers)")));
-                await L.je(2, async () => (neu(2), L.leser(2, "kein Fledermaus-Leib und kein Echo-Leser: die Gattungen der Welt sind " + g + " (tetrapoda-core.js:62 GATTUNGEN)")));
-                await L.je(3, async () => (neu(3), L.leser(3, "keine Beute im Flug und kein Doppler eines Echos: kein fliegender Jäger in " + g + " (tetrapoda-core.js:62), die Jagd liest nur die Witterung (stamm/kreatur-verhalten.js:190)")));
-                await L.je(4, async () => (neu(4), L.leser(4, "kein Infraschall-Ohr und kein Fernschall 10–100 km: das Umwelt-Ohr hält die lautesten 7 Stimmen am Spieler (klang-core.js:413 UMWELT), kein Elefanten- oder Wal-Leib")));
-                await L.je(5, async () => (neu(5), L.leser(5, "kein Ohr je Art: Hörbereich, Richtung und Schwelle stehen nicht im Leib — die Furcht hört nicht, sie liest Abstand und Witterung (stamm/kreatur-furcht.js:44 _creatureWarinessEigen)")));
+                await L.je(1, async () => (neu(1), L.leser(1, "nicht gebaut: der Echo-Sinn — der Klang rechnet keine Laufzeit gegen die Geometrie, kein Blind-Lauf (stamm/klang.js:2 Atlas Klang — nur das Ohr des Spielers; das Echo der Welt ist der Hall des Lofi-Busses, stamm/klang.js:1427 `klang:RAUM.echo`)")));
+                await L.je(2, async () => (neu(2), L.leser(2, "nicht gebaut: der Fledermaus-Leib und das Echo — die Gattungen der Welt sind " + g + " (tetrapoda-core.js:62 GATTUNGEN)")));
+                await L.je(3, async () => (neu(3), L.leser(3, "nicht gebaut: Beute im Flug und der Doppler eines Echos — kein fliegender Jäger in " + g + " (tetrapoda-core.js:62), die Jagd liest nur die Witterung (stamm/kreatur-verhalten.js:192 `_creatureScentHuntDir`)")));
+                await L.je(4, async () => (neu(4), L.leser(4, "nicht gebaut: das Infraschall-Ohr und der Fernschall 10–100 km — das Umwelt-Ohr hält die lautesten 7 Stimmen am Spieler (klang-core.js:415 UMWELT), kein Elefanten- oder Wal-Leib")));
+                await L.je(5, async () => (neu(5), L.leser(5, "nicht gebaut: das Ohr je Art — Hörbereich, Richtung und Schwelle stehen nicht im Leib — die Furcht hört nicht, sie liest Abstand und Witterung (stamm/kreatur-furcht.js:44 _creatureWarinessEigen)")));
                 await L.je(6, async () => L.umfang(6, 1, "die Sitzung hält EINE Saat (" + z.saat + ") — 100 Saaten verlangt, und keine echo-ortende Art"));
             },
         })
@@ -2922,6 +2923,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     ],
                 },
                 2: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "zeit_s", richtung: "≤", wert: 90, wortlaut: "Aas 100 m gegen den Wind in ≤ 90 s", feld: "richter" },
                         { wort: "faktor_nase_aus", richtung: "≥", wert: 3, wortlaut: "Nase aus ≥ 3× die Zeit", feld: "richter" },
@@ -3084,7 +3086,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     if (z.nase.length) throw new Error("Leser erschienen (" + z.nase.join(", ") + ") — S" + nr + " misst ihn noch nicht");
                 };
                 // die billigen Sprossen zuerst (reißt die Frist im Gegenlauf, stehen sie schon in der Ausgabe)
-                await L.je(2, async () => (neu(2), L.leser(2, "der Spieler hat keine Nase: das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1614) lesen nur die Jagd und das Aas der Tiere (stamm/kreatur-verhalten.js:223, :282), kein Leser des Spielers")));
+                await L.je(2, async () => (neu(2), L.leser(2, "nicht gebaut: die Nase des Spielers — das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1628) lesen nur die Tiere: die Jagd (stamm/kreatur-verhalten.js:192 `_creatureScentHuntDir`), das Aas (:276 `_kreaturAasZug`) und die Beute (stamm/kreatur-furcht.js:44 `_creatureWarinessEigen`), kein Glied des Spielers")));
                 await L.je(3, async () => (neu(3), L.leser(3, "keine Fahne mit Turbulenz und Alter: `_scentAt` ist ein Augenblicks-Feld exp(−d/rangeM) × Wind ohne Filamente, Intermittenz und Spur-Gedächtnis (stamm/koerper-seele.js:1614)")));
                 await L.je(4, async () => (neu(4), L.leser(4, "keine Duftklassen und keine Fährte: Quellen des Felds sind nur Leiber und Fleisch (stamm/kreatur-verhalten.js:221, :282) — keine Blüte, kein Rauch, kein Mensch, kein Pheromon, keine Spur über eine Stunde")));
                 await L.je(5, async () => {
@@ -3131,20 +3133,23 @@ const LANDMARKE_AN = async (r, T, a) => {
             welt: [{ wort: "proben", ab: 1, was: "Proben der Welt im Lauf" }],
             sprossen: {
                 1: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "polarlicht_breite_min_grad", richtung: "≥", wert: 60, wortlaut: "60–75° geomagnetisch", feld: "richter" },
                         { wort: "polarlicht_breite_max_grad", richtung: "≤", wert: 75, wortlaut: "60–75° geomagnetisch", feld: "richter" },
                     ],
                 },
                 2: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "fehler_km", richtung: "≤", wert: 50, wortlaut: "Fehler ≤ 50 km", feld: "richter" },
                         { wort: "faktor_feld_aus", richtung: "≥", wert: 5, wortlaut: "Feld aus → Fehler ≥ 5×", feld: "richter" },
                     ],
                 },
-                3: { soll: [{ wort: "fundquote", richtung: "≥", wert: 0.8, wortlaut: "Hai findet eingegrabenen Rochen ohne Licht ≥ 0,8", feld: "richter" }] },
+                3: { nichtGebaut: true, soll: [{ wort: "fundquote", richtung: "≥", wert: 0.8, wortlaut: "Hai findet eingegrabenen Rochen ohne Licht ≥ 0,8", feld: "richter" }] },
                 4: { auge: { pose: "Ozeanboden über einem mittelozeanischen Rücken, Draufsicht der Magnetisierung (kein Messort der Sitzung)", vorbild: "Vine & Matthews 1963, Magnetstreifen am Carlsberg-/Reykjanes-Rücken" } },
                 5: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "anteil_vorlauf", richtung: "≥", wert: 0.7, wortlaut: "Herde flieht ≥ 10 s vor dem Spieler-Erleben des Bebens in ≥ 0,7 der Fälle", feld: "richter" },
                         { wort: "vorlauf_s", richtung: "≥", wert: 10, wortlaut: "Herde flieht ≥ 10 s vor dem Spieler-Erleben des Bebens in ≥ 0,7 der Fälle", feld: "richter" },
@@ -3165,11 +3170,11 @@ const LANDMARKE_AN = async (r, T, a) => {
                     const n = z.planetFeld.concat(z.sinn);
                     if (n.length) throw new Error("Leser erschienen (" + n.join(", ") + ") — S" + nr + " misst ihn noch nicht");
                 };
-                await L.je(1, async () => (neu(1), L.leser(1, "kein Dipolfeld: der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer — kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:9 planetPlan)")));
-                await L.je(2, async () => (neu(2), L.leser(2, "kein Magnetsinn und kein Zugvogel: kein Feld (planet-core.js:9), die Gattungen tragen keinen Feld-Sinn (tetrapoda-core.js:62)")));
-                await L.je(3, async () => (neu(3), L.leser(3, "kein Elektrosinn, keine Seitenlinie im Verhalten: kein Hai, kein Rochen (tetrapoda-core.js:62 GATTUNGEN); die Seitenlinie im Leib-Kern ist nur Gestalt")));
+                await L.je(1, async () => (neu(1), L.leser(1, "nicht gebaut: das Dipolfeld — der Planet als Funktion trägt Körper, Schollen, Relief, Vulkanismus, Meer, kein Magnetfeld, keinen Kompass, kein Polarlicht am magnetischen Pol (planet-core.js:324 `planetPlan`)")));
+                await L.je(2, async () => (neu(2), L.leser(2, "nicht gebaut: der Magnetsinn und der Zugvogel — kein Feld (planet-core.js:324 `planetPlan`), die Gattungen tragen keinen Feld-Sinn (tetrapoda-core.js:62)")));
+                await L.je(3, async () => (neu(3), L.leser(3, "nicht gebaut: der Elektrosinn und die Seitenlinie im Verhalten — kein Hai, kein Rochen (tetrapoda-core.js:62 GATTUNGEN); die Seitenlinie im Leib-Kern ist nur Gestalt (koerper-core.js:3806 „Bauch-Seitenlinie“)")));
                 await L.je(4, async () => (neu(4), L.leser(4, "keine Magnetisierung der Kruste: die Ozean-Platten wachsen an Nähten ohne Feld und ohne Umpolung (planet-core.js:9 planetPlan) — kein Bild der Streifen zu schießen")));
-                await L.je(5, async () => (neu(5), L.leser(5, "keine Boden-Schwingung: die Furcht liest Spieler, Jäger und Glut, kein Beben (stamm/kreatur-furcht.js:44 _creatureWarinessEigen) — und die Welt kennt kein Beben")));
+                await L.je(5, async () => (neu(5), L.leser(5, "nicht gebaut: die Boden-Schwingung — die Furcht liest Spieler, Jäger und Glut, kein Beben (stamm/kreatur-furcht.js:44 _creatureWarinessEigen) — und die Welt kennt kein Beben")));
                 await L.je(6, async () => L.umfang(6, 1, "die Sitzung hält EINEN Planeten (Saat " + z.saat + ") — 20 Planeten verlangt, keiner trägt einen Dynamo"));
             },
         })
@@ -3357,14 +3362,14 @@ const LANDMARKE_AN = async (r, T, a) => {
             ],
             sprossen: {
                 1: { soll: [{ wort: "anteil_zweite_hand", richtung: "≥", wert: 0.7, wortlaut: "Fluchtbeginn vor eigener Wahrnehmung ≥ 0,7", feld: "richter" }] },
-                2: { soll: [{ wort: "richtungsfehler_grad", richtung: "≤", wert: 15, wortlaut: "Richtungsfehler ≤ 15°", feld: "richter" }] },
+                2: { nichtGebaut: true, soll: [{ wort: "richtungsfehler_grad", richtung: "≤", wert: 15, wortlaut: "Richtungsfehler ≤ 15°", feld: "richter" }] },
                 3: {
                     soll: [{ wort: "r_aehnlichkeit_distanz", richtung: "≥", wert: 0.4, wortlaut: "Gesangs-Ähnlichkeit fällt mit Distanz r ≥ 0,4", feld: "richter" }],
                     umfang: { verlangt: 20, einheit: "Saaten", wortlaut: "N = 20 Saaten", feld: "richter" },
                 },
-                4: { soll: [{ wort: "generationen", richtung: "≥", wert: 1000, wortlaut: "Annahmequote gefälschter Signale fällt über 10³ Generationen", feld: "richter" }] },
+                4: { nichtGebaut: true, soll: [{ wort: "generationen", richtung: "≥", wert: 1000, wortlaut: "Annahmequote gefälschter Signale fällt über 10³ Generationen", feld: "richter" }] },
                 5: { soll: [{ wort: "anteil_vor_ereignis", richtung: "≥", wert: 0.6, wortlaut: "Bewohner mit Beruf handeln vor dem Ereignis nach dem Signal (Herde eingetrieben vor dem Wolf) ≥ 0,6", feld: "richter" }] },
-                6: { soll: [{ wort: "empfaenger_reagieren", richtung: "≥", wert: 0.8, wortlaut: "Empfänger reagieren ≥ 0,8", feld: "richter" }] },
+                6: { nichtGebaut: true, soll: [{ wort: "empfaenger_reagieren", richtung: "≥", wert: 0.8, wortlaut: "Empfänger reagieren ≥ 0,8", feld: "richter" }] },
             },
             lauf: async function signaleLauf(H, P, L) {
                 // DIE SEITE DER HERDE (im Fenster der Sitzung): Bühne wie kreatur-proben `buehne`, zwei Läufe (Alarm an · aus) am selben Ort
@@ -3508,11 +3513,11 @@ const LANDMARKE_AN = async (r, T, a) => {
                     if (z.signal.length) throw new Error("Leser erschienen (" + z.signal.join(", ") + ") — S" + nr + " misst ihn noch nicht");
                 };
                 // die billigen Sprossen zuerst (reißt die Frist in der Herde, stehen sie schon in der Ausgabe)
-                await L.je(2, async () => (neu(2), L.leser(2, "kein Bienentanz und keine Reviermarke: kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN, stamm/kreatur-verhalten.js:190 — die Nase liest nur Leiber)")));
+                await L.je(2, async () => (neu(2), L.leser(2, "nicht gebaut: Bienentanz und Reviermarke — kein Wesen schreibt Richtung und Entfernung, kein Revier liest eine Marke (tetrapoda-core.js:62 GATTUNGEN; die Nase liest nur Leiber und Spuren, stamm/kreatur-verhalten.js:192 `_creatureScentHuntDir`)")));
                 await L.je(3, async () => L.umfang(3, 1, "die Sitzung hält EINE Saat (" + z.saat + ") — 20 Saaten verlangt; kein Gesang je Population"));
-                await L.je(4, async () => (neu(4), L.leser(4, "kein Lauscher, kein Fälscher: der Räuber wittert nur Leiber (stamm/kreatur-verhalten.js:190), der Tier-Ruf klingt nur im Ohr des Spielers (stamm/klang.js:506 _tierRuf)")));
+                await L.je(4, async () => (neu(4), L.leser(4, "nicht gebaut: Lauscher und Fälscher — der Räuber wittert nur Leiber (stamm/kreatur-verhalten.js:192 `_creatureScentHuntDir`), der Tier-Ruf klingt nur im Ohr des Spielers (stamm/klang.js:537 `_tierRuf`)")));
                 await L.je(5, async () => (neu(5), L.leser(5, "kein Bewohner liest ein Signal der Welt vor dem Ereignis: die Flucht der Bewohner folgt dem gesehenen Jäger aus zweiter Hand (stamm/siedlung-bewohner.js:2174), kein Hirte treibt vor dem Wolf ein", z.bew)));
-                await L.je(6, async () => (neu(6), L.leser(6, "keine Signale in fremden Kanälen (UV, Entladung, Biolumineszenz): kein Sinnes-Genom von Sender und Empfänger, nur das Menschenbild (stamm/bild-sicht.js:2)")));
+                await L.je(6, async () => (neu(6), L.leser(6, "nicht gebaut: Signale in fremden Kanälen (UV, Entladung, Biolumineszenz) — kein Sinnes-Genom von Sender und Empfänger, nur das Menschenbild (stamm/bild-sicht.js:2)")));
                 await L.je(1, async () => {
                     await L.ort("wiese", "ego");
                     L.preisPose("wiese", "ego");
