@@ -1,7 +1,7 @@
 {
  "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
  "geraet": "gtx",
- "zeit": "2026-11-30T13:01:09.658Z",
+ "zeit": "2026-11-30T13:08:27.327Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1077,6 +1077,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.oeko.netz#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 2 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 10 von 32 Saaten × 100 Spieljahre · Fächer 10/32 Adressen (32 Saaten) in 28381 ms · Leser stamm _kreaturFra · saaten 10 gegen Soll ≥ 32 ✗ · jahre 100 Spieljahre gegen Soll ≥ 100 Spieljahre ✓ · wiederProzent 0 % gegen Soll ≥ 80 % ✗ · paareJeArt 0,2 gegen Soll 2–10 ✗ · Täter: tetrapoda-core.js LEBENSRAUM_GESETZ.gattung (4 Gattungen) · stamm/kreatur-leben.js _bestandSchritt",
+   "exit": 0,
+   "minuten": 2,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 2 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 10 von 32 Saaten × 100 Spieljahre · Fächer 10/32 Adressen (32 Saaten) in 28381 ms · Leser stamm _kreaturFra · saaten 10 gegen Soll ≥ 32 ✗ · jahre 100 Spieljahre gegen Soll ≥ 100 Spieljahre ✓ · wiederProzent 0 % gegen Soll ≥ 80 % ✗ · paareJeArt 0,2 gegen Soll 2–10 ✗ · Täter: tetrapoda-core.js LEBENSRAUM_GESETZ.gattung (4 Gattungen) · stamm/kreatur-leben.js _bestandSchritt",
+   "gpu": "nvidia/pascal",
+   "konsum": "k33340992e71d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 119.6,
+   "fremd": {
+    "s": 121.7,
+    "takte": 56,
+    "fremdS": 31.47,
+    "kerne": 0.259,
+    "fensterKerne": 0.455,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      5.34
+     ],
+     [
+      "Explorer.EXE",
+      4.75
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.36
+     ]
+    ],
+    "dienerS": 18.38,
+    "diener": [
+     [
+      "System",
+      7.77
+     ],
+     [
+      "WmiPrvSE.exe",
+      5.44
+     ]
+    ],
+    "geraetS": 35.92,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      22
+     ],
+     [
+      "svchost.exe",
+      12.16
+     ],
+     [
+      "SearchIndexer.exe",
+      0.7
+     ]
+    ],
+    "eigenS": 186.98,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T13:05:10.021Z",
+   "abdruck": "7fef1269bdff",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1092,7 +1162,8 @@
   "kceabadc42e01": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+XqX8mrKMM6TKybPCDnXdOAj1UgzFoPmc5RhsnAtSmpO5JhF3XU8NZDdPOy6THUzJ6by2dlSMs9hfcQEQTrEJ2SxKK+dkSkXFFa7CVeCi2MzVTk61o+8ZoVLI1VTrFKlIyIw4LFmk166AP3x66AGPZNApMB3a9DFYx9/aADxyPu+IdyUG4h7jK+6OElsT4dwKHMtR7AaT+9DN8CG6QRI5K2qjNDPHsVzao9WSiV9zijbFmIxzKG11QzMKvKXqt+FjCz0Xvplmfjc3eIiI/G5ggIN8n2lpS101aMhJTvWgpkd+4AspP2bgCo/HGy3GkU2NtFU76Pc0VqH2fU8APPWLMm+6XwvnQllOt7mNAhZODz8bPDqoEpNpfQWGyo90+GhQG8orR5VlNcjBlx5fC2BQ3Jt9bm+Lzdjpd7e0v5tETuLtUYXSVANphYp5ntDJlgNwPUVnpnIajNIBHjBFxES7lxPohUxOCY1k1K6Lq1hAo3veFy7lLrheBfppNMCXmcuXjFqBC1vbQeEIPeWLB5Y0ZA4Ki8PQFWOBdrvx23zK3ViR17JdAzhzGEu11fKrfX6B7GX8LeW2geatK3SiCE6m1Fl7K0KKtU0xr75/Cf/+Aw==",
   "kc93cd65249fb": "bVXRbqMwEPyXPLbnbggQjKU+OOV0rXSVcp+whjWQEEA2hCqn+/cTSUgCdJ8QzHrHM2Pzd1FjvMeUXna2Khdi8bT4sbB4JGbJHMm87OxCLMLYWZEr5KVASvnWw2KT142FJMeU7QssU3ai0rb2JT53PT1gilwBqhKzA7HWNJQXV5AOEy9cC+h+SrkFANjBe/f6Om0tFCUVa1DT0Lgk1+ckpsDWpqiIYavPw65gpNDDtYBz8Uh+RnCtFIBL+RHBBnYwWUxhmYzZOk6I6+AqxJ8pyyRHaliRl3aY6yRBqJdiGAbd56zHYMdOSFlB5tpE3HE8NZDd9KPSLUzJ6aK1djSMu4m/4gIgnGJTsnmcNaw2laLyClfhKnBQbOZqp3XL9CMjVAq5mmqdIZUpmRGHpRvrtSPgi08X3eOBDLISs2GbPgbr5K4NwHfOF2fi5xEDcc/lK+6MGntT4dgLnMhRbQeTL6W74UN8g6RyNtTGWW4OY7m0R6ulK37PKdoMEzJsX9nmhnYp8JbqEpSPCC5c+Gbaed/c4CEi8ofAAAf5PtPSVrrp0BBL63ZQ0yM/8IWUHzNwg4fDjZbL0Z0aaZs+6I80VqH2fU8APF8OynzTl2PBTpQXdMttHLiheIvkFHw0eGCoUpNrfQWHyo91+F1YOyoapqqqGSThS4+vBZygfDT82N8Ym7Hb71+V/SXT6fjzipVpBqIKlet5QqcRB+B6is5NwzqMswEeuIrIFX3GJtATmYJSGkmnHQdXiYDunjAZecPD8yi0p5mzp5yK8S1KMXrKF9/Y0JHZKyz3w65cN9DOOXKbT7kdK7Or++jDlsP4faTln/NdBjK9LF5TDLWpdN7ffpBhazMsmvvv4d9/",
   "k36daf90b4680": "bVXbjqJAEP0XH3eWKRGQppN5aIdJdLOTdT6hGqoBRTDdIBM3++8bQByBqTfMqa5zTl38uzhjdMSEng+mLBZ88WPxc2HwQpYhfSH9fDALvggie0UOFx+ijb0Q4rWFRTo7VwbyTALKAtMTWbWuKMufoy5NBbEbrDk0b0LsAQAOsG3EPXbi5WX6TC4pLq0KFQ2PLMnxGPEpsDYJSrKwVl3hGxgpcHHNoQsWivcQbpF037sQNnCA9ve0mVWXWMRjBbYd4NrnotkJIT6m+DhDqqw8K8xQ3479QC35UBSa91mOxsa6IqU56VsSMdt25UB601qT7AEmiSqvjRkVY07srRgHCKbYhEwWpZV11qWk4gaXwcq3kW/mupNzbalHRiglMjn1PEUqEtIjDksnUmubwyebPnrEE2m0CkwHmR766/jLGwDYzrnkHfGuxEDcddiK2aPEtplwaQ2OxSj2Q7P7UPdxi+6QZD52JkozfRrbpVxaLR3+e07RpBiTto6lqe5oh3x3KXk/1yH0XNhmmvklbughIrKHgQEGYjvz0pSqalCTlZzrwU2XPN/jQuxm4ApPpzsth6EzbaSp2kF/pLEKlOe5HOCpX5i56H4trCtlOd3nNvKdgL+G7hR80XiyUCY6U+oGDqQXqeC7YW0oryxZltVgCVu6rNvhYtTx9opsxt3e2qX50yRiEm+umO1dV6XU1UBeonRcl6skZABMTdGZrqwGo3SA+44kcni7nxPolXROCY3sVLaNq5hDo3rqBybE3r/JUE8jWddZt68ZtUYXpjaD0xG60uPftKYhfZRYHAdVjuMrm/8SQmzeu0P94Mpr0q5DtzaTaA97GLogeiv/CBE28PnWFTpTBGddqqy9jpBibVLMq6+/i3//AQ==",
-  "kfab77b0866e6": "bVXRbqMwEPyXPF6PbggQjKU+OEmlVrqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcuMZ3bN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RU5XPQFQohtCwt1WlYGslQCyhyTE1m1rijNnsOuTQWRG6w5NK9C7AEADvDWvLxMWzNJUWFVqGhoXJLjMeJTYG1ilGRhrTqyKxgpcHHNoSu2Ex87uFbcPb/vYAMHmHxMYh6N1dp2gGufi+Z9K8TXVGWUIlVWluZm4LUjP1BLPpBB8zHr0dhYF6QkI31tImbbrhzEblo74z1MxamsNmZExpzIWzEOEEyxMZk0TCqr1IWk/AqXwcq3kW/mbsdlbal7RSglMjn1OkHKY9IjDUsnVGubwx82/egRT6TRyjEZjumhv46+vQF4lHzWCe8oBuGuw1bMHjW2IcK5NTgSo9oPIfelmuFFeIPEYkZqwiTVp7FdyqXV0uG/5hJNghFp61iY6oZ2yHeXst+G9x30Wthm2vl9uCFDRGR3AwMMxNvMS1OoqkFNVlzWg5sueb7HhXifgSs8nW6yHIbONEhTtYN+L2MVKM9zOcBTvyjzQ/drYV0ozeg2t6HvBHy7E1PwWePJQhnrVKkrOJBeqIJHw9pQVlmyKKrBErZ02ZqDA/l94Of2xtiM036zC/PZxGJSr48YCl0NwiVKx3W5incMgKkpOtWV1WCYDHDfkUQOb2duAr2QziimkZXKtnEVcWhUr/vChNj71+tAPY2G+DJL+pJSa3JuajO4HKIrPf4glob0UWJ+HE7lOL6yuxHcfIj92JFD2a4CnMf87YaILyG2v79A9DZ+CrFroHntiEoKodSFStubERKsTYJZ9f1b+Pcf"
+  "kfab77b0866e6": "bVXRbqMwEPyXPF6PbggQjKU+OEmlVrqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcuMZ3bN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RU5XPQFQohtCwt1WlYGslQCyhyTE1m1rijNnsOuTQWRG6w5NK9C7AEADvDWvLxMWzNJUWFVqGhoXJLjMeJTYG1ilGRhrTqyKxgpcHHNoSu2Ex87uFbcPb/vYAMHmHxMYh6N1dp2gGufi+Z9K8TXVGWUIlVWluZm4LUjP1BLPpBB8zHr0dhYF6QkI31tImbbrhzEblo74z1MxamsNmZExpzIWzEOEEyxMZk0TCqr1IWk/AqXwcq3kW/mbsdlbal7RSglMjn1OkHKY9IjDUsnVGubwx82/egRT6TRyjEZjumhv46+vQF4lHzWCe8oBuGuw1bMHjW2IcK5NTgSo9oPIfelmuFFeIPEYkZqwiTVp7FdyqXV0uG/5hJNghFp61iY6oZ2yHeXst+G9x30Wthm2vl9uCFDRGR3AwMMxNvMS1OoqkFNVlzWg5sueb7HhXifgSs8nW6yHIbONEhTtYN+L2MVKM9zOcBTvyjzQ/drYV0ozeg2t6HvBHy7E1PwWePJQhnrVKkrOJBeqIJHw9pQVlmyKKrBErZ02ZqDA/l94Of2xtiM036zC/PZxGJSr48YCl0NwiVKx3W5incMgKkpOtWV1WCYDHDfkUQOb2duAr2QziimkZXKtnEVcWhUr/vChNj71+tAPY2G+DJL+pJSa3JuajO4HKIrPf4glob0UWJ+HE7lOL6yuxHcfIj92JFD2a4CnMf87YaILyG2v79A9DZ+CrFroHntiEoKodSFStubERKsTYJZ9f1b+Pcf",
+  "k33340992e71d": "bVXBjpswEP2XHLtlJwQIxtIenGWlpGqkVD31OIYxkBCIbAirVP33CgLZBXYOXHj2e/PmDfxdXDA6YULPR1MWC774tvi+MHgly5C+kn4+mgVfBJG9Ioe3ryKdXSoDeSYBZYHpmaxaV5Tlz1EHVUHsBmsOzZsQBwCAI2wb8aideHmZXpNLikurQkXDJUtyPEYzvtokKMnCWnXEPRgpcHHNoSsWin0IfSUATIhdCBs4gtgLSJsZu8QiHndg2wGufS6anRDi1xQfZ0iVlWeFGfjt2A/Ukg+k0OxnZzQ21g0pzUn3h4jZtisH0ZvWmuQAMDmo8tqYERlzYm/FOEAwxSZksiitrIsuJRU9XAYr30a+mfedXGpLfVaEUiKTU89TpCIhPdKwdCK1tjm8s+mlJzyTRqvAdGjTQ38df3gDANu5lrwT3lEMwl2HrZg9OtgOF66twbEY1WEY9r3UI27RA5LMY2eiNNPnsV3KpdXS4T/nEk2KMWnrVJrqgXbId5eS33Mdwl0L20xPfjQ3zBAR2afAAAOxnXlpSlU1qMlKLvXgpkue73EhdjNwhefzQ5bDcLaspmqD/lnGKlCe53KAp/vCzJu+r4V1oyynR24j3wn4a+hOwVeNZwtlojOlenAgvUgFX4W1obyyZFlWgyVs6bJuh4vRxNuvyGY87e17ad5EIib15orZ3nUspa4G8RKl47pcJSEDYGqKznRlNRilA9x3JJHD29xNoDfSOSU0slPZNq5iDk2furBNg9+3oZ5Gbd1m075l1BpdmNoMTkfoSo9/MZqG9ElicRq6chxf2fyHEGKzF4exLa9Juw5wgFmJX0KEv/9Ab+W+e2xER3ShCC66VFn7dYQUa5NiXn38Iv79Bw=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -1239,29 +1310,14 @@
    "offen": 1,
    "fahrt": "3708@mx381len"
   },
-  "karte2.leben.oeko.netz#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T12:48:00.821Z",
-   "abdruck": "7fef1269bdff",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "17280@mx3963h2"
-  },
   "karte2.leben.evolution.fremde-physik#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
+   "zahl": "die Fahrt riss 1800 s (der Rest 578 s unter dem Grund-Deckel 555 s von karte2.leben.evolution.fremde-physik#1) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
+   "grund": "die Fahrt riss 1800 s (der Rest 578 s unter dem Grund-Deckel 555 s von karte2.leben.evolution.fremde-physik#1) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T12:48:00.865Z",
+   "zeit": "2026-11-30T13:08:27.327Z",
    "abdruck": "402ca39405d6",
    "port": 7804,
    "bahn": "sitzung",
