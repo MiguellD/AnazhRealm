@@ -65,7 +65,13 @@ async function zensus(r, T, arg) {
             kultKulturen: [...new Set(sl.filter((x) => KULT.test(rolle(x))).map((x) => x.kultur || "?"))],
             bewohner: L.length,
             personenNamen: L.filter((b) => typeof b.name === "string" && b.name).map((b) => b.name).slice(0, 600),
-            technik: Number.isFinite(Q.plan.technik) ? Q.plan.technik : null,
+            // DER STAND DER TECHNIK (fachwerk-core `technikStand`, im Plan `technik: {stand, fehlt, vorkommen, epoche}`): bis zur
+            // Mess-Welle 30.11. las der Zensus `Number.isFinite(plan.technik)` — eine Zahl, die das Gesetz nie trug —, und wissen S1/S4
+            // riefen „kein Technikstand je Ort“ an jedem Ort, der einen trug. `technik` die Zahl der stehenden Techniken, `technikStand` sie
+            technik: Q.plan.technik && Array.isArray(Q.plan.technik.stand) ? Q.plan.technik.stand.length : null,
+            technikStand: Q.plan.technik && Array.isArray(Q.plan.technik.stand) ? Q.plan.technik.stand.slice() : null,
+            ox: Math.round(Q.ox),
+            oz: Math.round(Q.oz),
             sprache: Q.plan.sprache != null || Q.plan.verkehrssprache != null,
             kleidung: Q.plan.kleidung ? [Q.plan.kleidung.top, Q.plan.kleidung.bottom, Q.plan.kleidung.shoes].join("/") : null,
             glaube: Q.plan.glaube != null || Q.plan.goetter != null,
@@ -709,6 +715,26 @@ async function stufen(H, K, z, liste) {
         });
 }
 
+// DER STAND ↔ GRÖSSE × VERNETZUNG (mensch.kultur.wissen S1, „Stand ↔ Bevölkerung × Vernetzung r ≥ 0,5“): je Ort mit Stand die Zahl
+// seiner Techniken gegen (Häuser des Plans) × (1 + Orte binnen 3 km), Pearson über die Orte der Szene; der Täter, wenn r verfehlt, ist
+// das Gesetz beim Namen (fachwerk-core `technikStand(samen, region)` liest weder Größe noch Nachbarn — der Stand folgt den Stoffen am Ort)
+function wissenStand(z) {
+    const O = z.orte.filter((o) => o.technik != null);
+    if (O.length < 3) return { n: O.length, werte: {}, taeter: "unter 3 Orten mit Stand ist r nicht messbar (" + O.length + " Orte)" };
+    const x = O.map((o) => o.slots * (1 + O.filter((q) => q !== o && Math.hypot(q.ox - o.ox, q.oz - o.oz) <= 3000).length));
+    const y = O.map((o) => o.technik);
+    const m = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+    const mx = m(x), my = m(y);
+    const sxy = x.reduce((a, v, i) => a + (v - mx) * (y[i] - my), 0), sx = Math.sqrt(x.reduce((a, v) => a + (v - mx) ** 2, 0)), sy = Math.sqrt(y.reduce((a, v) => a + (v - my) ** 2, 0));
+    const r = sx > 0 && sy > 0 ? +(sxy / (sx * sy)).toFixed(4) : 0;
+    return {
+        n: O.length,
+        werte: { r },
+        beleg: O.map((o, i) => (o.name || o.seed) + " " + o.technik + " Techniken · " + o.slots + " Häuser · Gewicht " + x[i]).join("; ") + (sy > 0 ? "" : " — der Stand ist an jedem Ort gleich"),
+        taeter: r >= 0.5 ? null : "fachwerk-core.js technikStand(samen, region): der Stand liest die Stoffe am Ort, weder Größe noch Vernetzung",
+    };
+}
+
 const POSE = "stadt-voll · der Platz am Markt (Messort-Pose ortPose „platz“), Ego, die Kamera des Spiels nach dem Umstellen";
 const ORT = ["fachwerk-core.js", "koerper-core.js", "stamm/siedlung-bewohner.js", "stamm/siedlung-ort.js", "spec/profiband/haushalt.json"];
 const KARTE = "[linse-gpu] amd/rdna-3 (Probe)";
@@ -1094,23 +1120,29 @@ module.exports = (F) => [
             H.zeile("Wissen: Orte " + z.orte.length + " (Städte " + z.staedte + "), Technikstand " + z.orte.map((o) => o.technik).join("/") + ", Arten Schule·Bibliothek·Werkstatt " + z.wissenArten + ", Text-Träger " + z.texte.n);
             const technik = (z) => z.orte.some((o) => o.technik != null);
             await H.seite.STUFEN(H, K, z, [
-                { n: 1, art: "leser", wert: (z) => z.orte.length, da: technik, wo: "fachwerk-core.js:4168", fehlt: "kein Technikstand je Ort: die Epoche eines Jahrs (epocheBei) setzt den Bau, kein Stand wächst aus Bevölkerung und Vernetzung" },
+                // S1 DER STAND ↔ GRÖSSE × VERNETZUNG (r über die Orte der Szene): die Größe die Häuser des Plans, die Vernetzung 1 + die Orte
+                // binnen 3 km (zwischen den Orten liegen Feldwege, kein Netz mit Kanten); unter 3 Orten mit Stand ist r nicht messbar
+                { n: 1, art: "leser", wert: (z) => z.orte.length, da: technik, wo: "fachwerk-core.js:5203", fehlt: "kein Technikstand je Ort", zahl: wissenStand },
                 { n: 2, art: "nicht", wert: (z) => z.wissenArten, fehlt: "Schule und Bibliothek: keine Rolle im Bau-Gesetz (fachwerk-core BAU_NUTZUNG), kein Schüler, kein Meister mit Können" },
-                { n: 3, art: "leser", wert: (z) => z.texte.n, da: (z) => z.texte.n > 0, wo: "stamm/siedlung-bewohner.js:2169", fehlt: "kein Buch, kein Medium: die Akten der Taten (c.akten) liest kein Text der Welt" },
-                { n: 4, art: "leser", wert: (z) => z.orte.length, da: technik, wo: "fachwerk-core.js:4168", fehlt: "kein Stand, der fällt oder steigt: die Epoche folgt dem Jahr allein" },
+                { n: 3, art: "nicht", um: 1, wert: (z) => z.texte.n, fehlt: "kein Buch, kein Medium: kein Text-Träger in der Szene, die Akten der Taten (stamm/siedlung-bewohner.js:2169 c.akten) liest kein Text der Welt" },
+                { n: 4, art: "nicht", um: 1, wert: () => 0, fehlt: "kein Stand, der fällt oder steigt: der Stand ist eine Funktion von Saat und Region (fachwerk-core.js:5203 technikStand, die Stoffe am Ort), kein Ausbruch und kein Fund ändert ihn — Ereignisse am Stand" },
                 { n: 5, art: "nicht", wert: (z) => z.staedte, fehlt: "Städte mit Archiven und Handel über 10³ Jahre" },
                 { n: 6, art: "nicht", wert: (z) => z.kreaturen.sprache, fehlt: "Arten mit Wissenschaft: keine nicht-menschliche Art trägt Zeichen oder Gesetz" },
             ]);
         },
         sprossen: {
-            1: { umfang: null, masse: [{ key: "r", wort: "Stand ↔ Bevölkerung × Vernetzung r", soll: 0.5, richtung: "≥" }], erwartet: "leser", fehlt: "kein Technikstand je Ort", wo: "fachwerk-core.js:4168" },
+            1: { umfang: null, masse: [{ key: "r", wort: "Stand ↔ Bevölkerung × Vernetzung r", soll: 0.5, richtung: "≥" }], erwartet: "zahl" },
             2: { umfang: { soll: 3, wort: "Arten (Schule, Bibliothek, Werkstatt)", herkunft: "„Schule, Bibliothek, Werkstatt“: drei Arten aufgezählt, jede muss stehen" }, masse: [{ key: "sd", wort: "Schüler eines Meisters über dem Mittel (SD)", soll: 1, richtung: "≥" }], erwartet: "nicht", fehlt: "Schule und Bibliothek: keine Rolle" },
-            3: { umfang: null, masse: [{ key: "ereignis", wort: "Texte mit Verweis auf ein reales Ereignis der letzten Tage", soll: 0.7, richtung: "≥" }], erwartet: "leser", fehlt: "kein Buch, kein Medium", wo: "stamm/siedlung-bewohner.js:2169" },
-            4: { umfang: null, masse: [{ key: "fall", wort: "Stand fällt nach Ausbruch", soll: 1, richtung: "≥" }, { key: "fund", wort: "Stand steigt nach Fund", soll: 1, richtung: "≥" }], erwartet: "leser", fehlt: "kein Stand, der fällt oder steigt", wo: "fachwerk-core.js:4168" },
+            3: { umfang: null, masse: [{ key: "ereignis", wort: "Texte mit Verweis auf ein reales Ereignis der letzten Tage", soll: 0.7, richtung: "≥" }], erwartet: "nicht", fehlt: "kein Buch, kein Medium" },
+            4: { umfang: null, masse: [{ key: "fall", wort: "Stand fällt nach Ausbruch", soll: 1, richtung: "≥" }, { key: "fund", wort: "Stand steigt nach Fund", soll: 1, richtung: "≥" }], erwartet: "nicht", fehlt: "kein Stand, der fällt oder steigt" },
             5: { umfang: { soll: 1000, wort: "Städte" }, masse: [{ key: "r", wort: "Zitat-Netz ↔ Handelsnetz r", soll: 0.5, richtung: "≥" }], erwartet: "nicht", fehlt: "Städte: eine" },
             6: { umfang: { soll: 1, wort: "Arten mit Wissenschaft" }, masse: [{ key: "widerspruchsfrei", wort: "gelesene Naturgesetze widerspruchsfrei", soll: 0.9, richtung: "≥" }], erwartet: "nicht", fehlt: "Arten mit Wissenschaft: keine" },
         },
         proben: {
+            1: [
+                { name: "der Stand wächst mit Größe × Vernetzung (r 0,62 über 5 Orte)", j: mut("mensch.kultur.wissen", 1, { art: "zahl", n: 5, werte: { r: 0.62 } }), gruen: true },
+                { name: "TÄTER: der Stand folgt den Stoffen am Ort allein (r 0,04)", j: mut("mensch.kultur.wissen", 1, { art: "zahl", n: 5, werte: { r: 0.04 }, taeter: "fachwerk-core.js technikStand(samen, region): der Stand liest die Stoffe am Ort, weder Größe noch Vernetzung" }), gruen: false, zahl: /ROT an Stand ↔ Bevölkerung × Vernetzung r 0\.04 .*technikStand/ },
+            ],
             2: [{ name: "die Attrappe: drei Häuser mit dem Namen, Schüler wie alle", j: mut("mensch.kultur.wissen", 2, { art: "zahl", n: 3, werte: { sd: 0.1 } }), gruen: false, zahl: /ROT an Schüler eines Meisters über dem Mittel / }],
         },
     }),
@@ -1235,8 +1267,10 @@ module.exports = (F) => [
             H.zeile("Erzählkunst: Bühnen " + z.buehnen + ", Lokale " + z.lokale + ", Text-Träger " + z.texte.n + ", Kulturen " + Object.keys(z.ort.kulturen).length + " von " + z.kulturenGesetz);
             const werke = (z) => z.texte.n;
             await H.seite.STUFEN(H, K, z, [
-                { n: 1, art: "leser", wert: (z) => z.buehnen, da: (z) => z.buehnen > 0, wo: "koerper-core.js:5182", fehlt: "keine Bühne, kein Erzähler: der Abend trifft sich im Gasthaus (treff), kein Stück, kein Publikum" },
-                { n: 2, art: "leser", wert: werke, da: (z) => z.texte.n > 0, wo: "stamm/siedlung-bewohner.js:2169", fehlt: "kein Werk: die Akten der Taten erzählt kein Text, kein Bild der Welt" },
+                // NICHT GEBAUT, KEIN FEHLENDER LESER (Mess-Welle 30.11.): kein Gesetz trägt eine Bühne, ein Stück oder ein Werk (der Abend
+                // ist der Akt treff im Gasthaus, koerper-core TAGES_GESETZ) — steht eine Bühne oder ein Text, fällt die Sprosse laut auf die Zahl
+                { n: 1, art: "nicht", um: 1, wert: (z) => z.buehnen, fehlt: "keine Bühne, kein Erzähler: der Abend trifft sich im Gasthaus (koerper-core.js:5182 treff), kein Stück, kein Publikum — Bühnen" },
+                { n: 2, art: "nicht", um: 1, wert: werke, fehlt: "kein Werk: die Akten der Taten (stamm/siedlung-bewohner.js:2169) erzählt kein Text, kein Bild der Welt — Text-Träger" },
                 { n: 3, art: "auge", um: 100, wert: werke, fehlt: "Werke in 5 Gattungen" },
                 { n: 4, art: "nicht", wert: (z) => (z.buehnen > 0 ? z.bewohner.alle : 0), fehlt: "Besucher eines Theaters, Kinos, Verlags am Tag (Bühnen " + z.buehnen + "; ohne Bühne kein Besucher)" },
                 { n: 5, art: "nicht", wert: (z) => z.videos, fehlt: "Filme: kein bewegtes Bild im Bild (Video-Texturen der Stadt)" },
@@ -1245,8 +1279,8 @@ module.exports = (F) => [
             ]);
         },
         sprossen: {
-            1: { umfang: { soll: 100, wort: "Zuhörer" }, masse: [{ key: "akte", wort: "Akte im Bild (Anfang, Wende, Ende)", soll: 3, richtung: "≥", herkunft: "„Anfang, Wende, Ende im Bild“: drei Stellen des Stücks aufgezählt" }, { key: "r", wort: "Publikum folgt dem Stück r", soll: 0.5, richtung: "≥" }], erwartet: "leser", fehlt: "keine Bühne, kein Erzähler", wo: "koerper-core.js:5182" },
-            2: { umfang: { soll: 10, wort: "Werke einer Stadt" }, masse: [{ key: "kern", wort: "Kern (Wer, Was, Wo) gegen die Welt", soll: 0.8, richtung: "≥" }], erwartet: "leser", fehlt: "kein Werk", wo: "stamm/siedlung-bewohner.js:2169" },
+            1: { umfang: { soll: 100, wort: "Zuhörer" }, masse: [{ key: "akte", wort: "Akte im Bild (Anfang, Wende, Ende)", soll: 3, richtung: "≥", herkunft: "„Anfang, Wende, Ende im Bild“: drei Stellen des Stücks aufgezählt" }, { key: "r", wort: "Publikum folgt dem Stück r", soll: 0.5, richtung: "≥" }], erwartet: "nicht", fehlt: "keine Bühne, kein Erzähler" },
+            2: { umfang: { soll: 10, wort: "Werke einer Stadt" }, masse: [{ key: "kern", wort: "Kern (Wer, Was, Wo) gegen die Welt", soll: 0.8, richtung: "≥" }], erwartet: "nicht", fehlt: "kein Werk" },
             3: { auge: { pose: POSE, vorbild: "Übersetzungen realer Werke der Epoche (Epos, Posse, Tragödie, Lied, Chronik): Gattung ≥ 70 %, Blindpaar 2AFC ≤ 75 %" }, erwartet: "nicht", fehlt: "Werke: keines" },
             4: { umfang: { soll: 10000, wort: "Besucher am Tag" }, masse: [{ key: "folgt", wort: "Besucher ↔ Güte und Mode r", soll: 0, richtung: ">" }, { key: "gegenlauf", wort: "Anteil der Besucher des geschlossenen Hauses, die an anderen erscheinen", soll: 0, richtung: ">" }], erwartet: "nicht", fehlt: "Theater, Kino, Verlag: keines" },
             5: { umfang: { soll: 20, wort: "Filme" }, masse: [{ key: "drehort", wort: "Drehort in der Welt auffindbar", soll: 0.8, richtung: "≥" }, { key: "darsteller", wort: "Darsteller als Person mit Leben", soll: 1, richtung: "≥" }], erwartet: "nicht", fehlt: "Filme: keiner" },
