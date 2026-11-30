@@ -14,7 +14,8 @@
 //                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`);
 //                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit); am Mess-Ort
 //                   `ufer` ist der Fluss um 12:30 dunkler als der Himmel über ihm (B16, `wasserHimmel`, Luma 709 — im Holz
-//                   kienspan der Wand und im Holz des Geräts, Sommer und Frühling). Ohne Browser:
+//                   kienspan der Wand und im Holz des Geräts, Sommer und Frühling), sein Eis trägt nur den Schnee des Gesetzes
+//                   (B16 EIS: ohne Decke dunkler als unter Neuschnee). Ohne Browser:
 //                   B13 der Fisch folgt der Primärproduktion (Ryther, r ≥ 0,6 über 72 Säulen), B14 Lachs und Wal kommen in
 //                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster, B15 das Größenspektrum vom Plankton
 //                   bis zum Wal fällt mit −1 ±0,2 (Sheldon, 72 Säulen), der Faden und der Satz der Reise lesen es.
@@ -79,6 +80,11 @@ const SCHWELLE = {
     spiegelDeckt: 0.9,
     // B16 DAS WASSER UNTER DEM HIMMEL: so viele Pixel trägt jede Maske mindestens (640 × 360), sonst prüfte die Probe nichts
     himmelPx: 500,
+    // B16 DAS EIS UNTER DEM GESETZ DES SCHNEES: unter diesem Anteil der Decke am Spiegel (das Band der Grenze, `_eisSchneeBand`)
+    // ist das Eis blank, und blankes Eis (Albedo 0,255 der Palette `eis` gegen 0,86 des Schnees) steht im Bild höchstens bei
+    // diesem Teil der Luma desselben Eises unter Neuschnee
+    eisSchnee: 0.5,
+    eisBlank: 0.9,
     schlieren: 50, // senkrechte Läufe ≥ 4 lit Pixel des Sturm-Regens allein auf Schwarz (640 × 360)
     neigung: 0.2, // (rechts − links) / (rechts + links) der diagonalen Lauf-Nachbarn quer zum Wind
     bankFels: 0.1, // Anteil der Bank-Profile (6 m ab der Wasserlinie), die steiler als der Fels des Boden-Gesetzes sind
@@ -675,6 +681,14 @@ function urteil(b) {
             for (const hi of offen)
                 if (!(hi && hi.wasserPx >= S.himmelPx && hi.himmelPx >= S.himmelPx)) rot("B16 LEER", hi || null);
                 else if (!(hi.wasser.luma < hi.himmel.luma)) rot(`B16 WASSER HELLER ALS HIMMEL (${hi.bei})`, hi);
+            // — über tragendem Eis trägt das Eis den Schnee, den das Gesetz am Spiegel hält (`eis.schnee`); hält es keinen, steht das
+            // Eis dunkler als sein Neuschnee (`neuschnee`, derselbe Schuss mit dem Schnee auf jedem Eis). fa543eef an der GTX 1060:
+            // das Ufer im Frühling, die Grenze 33,6 m über dem Meer, das Eis Luma 199,7 — der Neuschnee der Palette auf grünem Land
+            for (const hi of lagen.filter((x) => x && x.eis && x.eis.tragend))
+                if (!(Number.isFinite(hi.eis.schnee) && hi.wasser && hi.neuschnee && hi.wasserPx >= S.himmelPx))
+                    rot("B16 EIS LEER", hi);
+                else if (hi.eis.schnee < S.eisSchnee && !(hi.wasser.luma < S.eisBlank * hi.neuschnee.luma))
+                    rot(`B16 EIS TRÄGT DEN NEUSCHNEE (${hi.bei})`, hi);
             // B7 DAS TSL-LECK (scripts/lib/shader-kosten.cjs `tslLecks`): das Wasser-Programm liest keine Variable, die nur
             // ein Zweig rechnet; BLIND: kein Programm des Bogens gelesen
             if (!(g.fragmente > 0)) rot("B7 BLIND", g.fragmente);
@@ -1217,13 +1231,13 @@ function selbsttest() {
             kamm: { ruhig: { hellAnteil: 0, pixel: 147456 }, sturm: { hellAnteil: 0.024, pixel: 147456 } },
             sonne: { frei: 40, grat: 1 },
             spiegel: { deckt: 1, texel: 30000 },
-            himmel: ["kienspan sommer", "geraet sommer", "geraet fruehling"].map((bei) => ({
-                bei,
-                wasserPx: 9000,
-                himmelPx: 20000,
-                wasser: { luma: 80, satt: 0.2 },
-                himmel: { luma: 160, satt: 0.3 },
-            })),
+            himmel: ["kienspan sommer", "geraet sommer", "geraet fruehling"].map((bei, i) =>
+                Object.assign(
+                    { bei, wasserPx: 9000, himmelPx: 20000, wasser: { luma: 80, satt: 0.2 }, himmel: { luma: 160, satt: 0.3 } },
+                    // der Frühling am Ufer: tragendes Eis ohne Schnee des Gesetzes, das blanke Eis unter seinem Neuschnee
+                    i === 2 ? { eis: { tragend: true, schnee: 0 }, wasser: { luma: 120, satt: 0.1 }, neuschnee: { luma: 200, satt: 0.1 } } : {}
+                )
+            ),
         },
     };
     gut.ueberall = [1, 2, 3, 4, 5].map((i) => ({ ort: [i * 900, i * 700], ...gut.mutation }));
@@ -1416,7 +1430,12 @@ function selbsttest() {
         ["B10 OHNE FELD", ["bild.spiegel.deckt=", 0]],
         ["B10 LEER", ["bild.spiegel=", null]],
         // B16 der Täter des Briefs (ufer, WebGPU, 12:30): der Fluss ein weißer Spiegel über dem blauen Himmel
-        ["B16 WASSER HELLER ALS HIMMEL (geraet fruehling)", ["bild.himmel.2.wasser.luma=", 212]],
+        ["B16 WASSER HELLER ALS HIMMEL (geraet sommer)", ["bild.himmel.1.wasser.luma=", 212]],
+        // B16 an fa543eef (GTX 1060): das Ufer im Frühling trug den Neuschnee der Palette, wo das Gesetz keinen Schnee hält
+        ["B16 EIS TRÄGT DEN NEUSCHNEE (geraet fruehling)", ["bild.himmel.2.wasser.luma=", 199.7]],
+        // vor dem Schnitt: kein Band des Schnees (`_eisSchneeBand`), kein Schuss unter Neuschnee
+        ["B16 EIS LEER", ["bild.himmel.2.neuschnee=", null]],
+        ["B16 EIS LEER", ["bild.himmel.2.eis.schnee=", null]],
         ["B16 LEER", ["bild.himmel=", null]],
         ["B16 LEER", ["bild.himmel=", []]],
         ["B16 LEER", ["bild.himmel.1.himmelPx=", 0]],
@@ -1500,7 +1519,8 @@ function selbsttest() {
         if (!ok) fehler.push("B8 KURVE: " + (k[0] || "die Mutante fiel nicht"));
     }
     // B16 DIE MASKE (ohne Browser): drei gestellte Schüsse 8 × 8 — oben Himmel, links davor ein Baum, unten Boden (B), darin der Fluss
-    // (A ≠ B); D ohne die Kuppel (der Himmel schwarz). Die Maske zählt den Fluss und nur den freien Himmel; der weiße Spiegel fällt
+    // (A ≠ B); D ohne die Kuppel (der Himmel schwarz). Die Maske zählt den Fluss und nur den freien Himmel; der weiße Spiegel fällt;
+    // der Schuss unter Neuschnee (N) zählt über DERSELBEN Maske des Flusses
     {
         const [W, H] = [8, 8];
         const bild = (f) => Uint8Array.from({ length: W * H * 4 }, (_, i) => (i % 4 === 3 ? 255 : f((i >> 2) % W, Math.floor((i >> 2) / W), i % 4))); // prettier-ignore
@@ -1513,7 +1533,12 @@ function selbsttest() {
         const mit = (wf) => bild((x, y, k) => (y >= 5 ? wf[k] : grund(x, y, k)));
         const dunkel = wasserHimmelMass(mit([40, 60, 70]), B, D, W, H);
         const weiss = wasserHimmelMass(mit([235, 235, 235]), B, D, W, H);
+        const eis = wasserHimmelMass(mit([120, 120, 120]), B, D, W, H, mit([235, 235, 235]));
         const ok =
+            eis.wasserPx === 24 &&
+            eis.wasser.luma === 120 &&
+            eis.neuschnee.luma === 235 &&
+            !("neuschnee" in dunkel) &&
             dunkel.wasserPx === 24 &&
             dunkel.himmelPx === 28 &&
             dunkel.himmel.rgb.join() === himmelRgb.join() &&
@@ -1521,9 +1546,9 @@ function selbsttest() {
             !(weiss.wasser.luma < weiss.himmel.luma) &&
             weiss.wasser.satt === 0;
         console.log(
-            `  ${ok ? "✅" : "❌"} B16 DIE MASKE: Fluss ${dunkel.wasserPx} Pixel · freier Himmel ${dunkel.himmelPx} (der Baum fällt heraus) · dunkler Fluss Luma ${dunkel.wasser.luma} < Himmel ${dunkel.himmel.luma} · der weiße Spiegel ${weiss.wasser.luma} fällt`
+            `  ${ok ? "✅" : "❌"} B16 DIE MASKE: Fluss ${dunkel.wasserPx} Pixel · freier Himmel ${dunkel.himmelPx} (der Baum fällt heraus) · dunkler Fluss Luma ${dunkel.wasser.luma} < Himmel ${dunkel.himmel.luma} · der weiße Spiegel ${weiss.wasser.luma} fällt · das blanke Eis ${eis.wasser.luma} unter Neuschnee ${eis.neuschnee.luma} auf ${eis.wasserPx} Pixeln`
         );
-        if (!ok) fehler.push("B16 DIE MASKE: " + JSON.stringify({ dunkel, weiss }));
+        if (!ok) fehler.push("B16 DIE MASKE: " + JSON.stringify({ dunkel, weiss, eis }));
     }
     // B11 STREICHLÄNGE an der Quelle (ohne Browser): der Kern misst die Streichlänge, der Stoff trägt ihr Band, beide Blätter lesen
     // sie — die Mutante „Fetch ohne Wirkung" (der Seegang mit der Wind-Zeile allein, `.mul(windF)`) fällt beim Namen
@@ -1918,7 +1943,7 @@ async function lauf() {
                     lagen
                         .map(
                             (hi) =>
-                                ` · B16 Ufer 12:30 ${hi.bei} (Holz ${hi.holz || "–"}${hi.eis && hi.eis.tragend ? `, EIS trägt ab ${hi.eis.traegtAbM} m` : ""}): Wasser Luma ${hi.wasser ? hi.wasser.luma : "–"} · Sättigung ${hi.wasser ? hi.wasser.satt : "–"}` +
+                                ` · B16 Ufer 12:30 ${hi.bei} (Holz ${hi.holz || "–"}${hi.eis && hi.eis.tragend ? `, EIS trägt ab ${hi.eis.traegtAbM} m, Schnee des Gesetzes ${hi.eis.schnee ?? "–"} ab ${hi.eis.schneeAbM ?? "–"} m, unter Neuschnee Luma ${hi.neuschnee ? hi.neuschnee.luma : "–"}` : ""}): Wasser Luma ${hi.wasser ? hi.wasser.luma : "–"} · Sättigung ${hi.wasser ? hi.wasser.satt : "–"}` +
                                 ` gegen Himmel ${hi.himmel ? hi.himmel.luma : "–"} · ${hi.himmel ? hi.himmel.satt : "–"}` +
                                 ` (${hi.wasserPx ?? "–"} · ${hi.himmelPx ?? "–"} Pixel${hi.fehler ? ", " + hi.fehler : ""})`
                         )

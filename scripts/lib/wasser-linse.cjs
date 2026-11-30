@@ -1842,15 +1842,20 @@ async function wasserSpiegel() {
 // die Kuppel (`himmel*`) abweicht, in den Spalten des Wassers. Versteckt wird nur, was die Sicht der Welt nicht selbst schaltet:
 // sie setzt `visible` der Chunks jeden Frame neu (ein Schuss „nur der Himmel“ glich A Byte um Byte), und die Tiefe des Passes
 // (`__spiegelDaten`) liest unter WebGL nichts. Luma (709) und Sättigung (max − min) / max.
-function wasserHimmelMass(A, B, D, W, H) {
+// DAS EIS UNTER DEM GESETZ DES SCHNEES: trägt das Wasser im Blick Eis (`_eisAt`), schießt die Linse dasselbe Bild ein zweites
+// Mal mit dem Schnee auf jedem Eis (`N`, das Band `_eisSchneeBand` unter das Meer gelegt) — `neuschnee` ist die Luma über
+// derselben Maske. Hält das Gesetz am Spiegel keinen Schnee (`eis.schnee`, der Anteil der Grenze am Versatz der Welt), muss das
+// gezeichnete Eis dunkler stehen als sein Neuschnee: bis leben.wasser.bild#1 trug jedes Eis den Schnee der Boden-Palette, am Ufer
+// im Frühling (der Boden grün, die Grenze 33,6 m über dem Meer) Luma 199,7 gegen den Himmel 119,4.
+function wasserHimmelMass(A, B, D, W, H, N) {
     const wasser = new Uint8Array(W * H);
     const spalte = new Uint8Array(W);
     const d = (P, Q, i) => Math.max(Math.abs(P[i] - Q[i]), Math.abs(P[i + 1] - Q[i + 1]), Math.abs(P[i + 2] - Q[i + 2]));
     for (let p = 0; p < W * H; p++) if (d(A, B, p * 4) > 12) (wasser[p] = 1), (spalte[p % W] = 1);
     const summe = () => ({ n: 0, luma: 0, satt: 0, rgb: [0, 0, 0] });
-    const [w, h] = [summe(), summe()];
-    const zaehle = (s, i) => {
-        const [R, G, Bl] = [A[i], A[i + 1], A[i + 2]];
+    const [w, h, n] = [summe(), summe(), summe()];
+    const zaehle = (s, i, Q = A) => {
+        const [R, G, Bl] = [Q[i], Q[i + 1], Q[i + 2]];
         const mx = Math.max(R, G, Bl);
         s.n++;
         s.luma += 0.2126 * R + 0.7152 * G + 0.0722 * Bl;
@@ -1860,13 +1865,14 @@ function wasserHimmelMass(A, B, D, W, H) {
         s.rgb[2] += Bl;
     };
     for (let p = 0; p < W * H; p++)
-        if (wasser[p]) zaehle(w, p * 4);
+        if (wasser[p]) zaehle(w, p * 4), N && zaehle(n, p * 4, N);
         else if (spalte[p % W] && d(B, D, p * 4) > 12) zaehle(h, p * 4);
     const fertig = (s) =>
         s.n
             ? { luma: wasserRund(1)(s.luma / s.n), satt: wasserRund(3)(s.satt / s.n), rgb: s.rgb.map((c) => Math.round(c / s.n)) }
             : null;
-    return { wasserPx: w.n, himmelPx: h.n, wasser: fertig(w), himmel: fertig(h) };
+    const mass = { wasserPx: w.n, himmelPx: h.n, wasser: fertig(w), himmel: fertig(h) };
+    return N ? Object.assign(mass, { neuschnee: fertig(n) }) : mass;
 }
 
 async function wasserHimmel(o) {
@@ -1893,6 +1899,12 @@ async function wasserHimmel(o) {
         traegtAbM: wasserRund(2)(E.traegtAb),
         tragend: r._eisAt(sx + 10 * bx, sz + 10 * bz) != null,
     };
+    // der Anteil der Schnee-Decke am Spiegel nach dem Gesetz (das Band der Grenze am Versatz der Welt, geglättet wie der Boden)
+    const band = typeof r._eisSchneeBand === "function" ? r._eisSchneeBand() : null;
+    if (band) {
+        const t = Math.min(1, Math.max(0, (o.spiegel - band[0]) / (band[1] - band[0])));
+        Object.assign(eis, { schnee: wasserRund(3)(t * t * (3 - 2 * t)), schneeAbM: wasserRund(2)(band[0]) });
+    }
     const schuss = async () => (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8.slice();
     const [wasserTeile, kuppel] = [[], []];
     st.scene.traverseVisible((m) => {
@@ -1905,12 +1917,24 @@ async function wasserHimmel(o) {
     };
     try {
         const A = await schuss();
+        let N = null;
+        const U = st.hydroSurfaceUniforms;
+        if (eis.tragend && band && U && U.eisSchnee) {
+            r._eisSchneeBand = () => [-1e6, -1e6 + 1];
+            U.eisSchnee.value.fromArray(r._eisSchneeBand());
+            try {
+                N = await schuss();
+            } finally {
+                delete r._eisSchneeBand;
+                U.eisSchnee.value.fromArray(r._eisSchneeBand());
+            }
+        }
         zeige(wasserTeile, false);
         const B = await schuss();
         zeige(kuppel, false);
         const D = await schuss();
         const p = cam.position;
-        return Object.assign(wasserHimmelMass(A, B, D, W, H), {
+        return Object.assign(wasserHimmelMass(A, B, D, W, H, N), {
             versteckt: wasserTeile.length,
             kuppel: kuppel.length,
             kamera: [p.x, p.y, p.z].map(wasserRund(2)),
