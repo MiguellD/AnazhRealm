@@ -1,77 +1,44 @@
 {
  "art": "glaette",
- "sekunden": 32.8,
- "uhrS": 98,
+ "sekunden": 57.3,
+ "uhrS": 103,
  "schritte": [
   [
    "anfang",
-   20.9
+   42.8
   ],
   [
    "k4-geh",
-   4.6
+   4.9
   ],
   [
    "k4-fahrt",
-   7.2
+   9.6
   ]
  ],
  "offen": [],
  "fehler": {},
  "strom": {
-  "bloecke": 113,
-  "bilder": 549,
+  "bloecke": 67,
+  "bilder": 217,
   "seiten": 1,
   "fehler": 0,
   "verloren": 0
  },
  "glaette": {
   "k4-geh": {
-   "n": 181,
-   "frame": 58.33,
-   "p99": 75.02,
-   "max": 83.31,
-   "ueber33": 25,
-   "ueber100": 0,
-   "takt": 49.34,
-   "vram": 150.7,
-   "gpu": 8.22,
-   "gpuN": 22,
-   "befehle": 162,
-   "dreiecke": 351454,
-   "voll": 0,
-   "halt": false,
-   "last": 0,
-   "sicht": [
-    1,
-    2
-   ],
-   "sichtWechsel": 7,
-   "sattel": "0",
-   "wetter": [
-    "sunny"
-   ],
-   "buehne": 0,
-   "laeufe": 2,
-   "sek": 2.5,
-   "befunde": [],
-   "tasten": {
-    "v": 5
-   }
-  },
-  "k4-fahrt": {
-   "n": 121,
-   "frame": 75.01,
-   "p99": 91.66,
-   "max": 125,
-   "ueber33": 78,
+   "n": 76,
+   "frame": 83.35,
+   "p99": 108.4,
+   "max": 108.4,
+   "ueber33": 21,
    "ueber100": 1,
-   "takt": 68.86,
-   "vram": 151.7,
-   "gpu": 9.84,
-   "gpuN": 20,
-   "befehle": 229,
-   "dreiecke": 660623,
+   "takt": 53.31,
+   "vram": 142,
+   "gpu": 8.51,
+   "gpuN": 10,
+   "befehle": 112,
+   "dreiecke": 274598,
    "voll": 0,
    "halt": false,
    "last": 0,
@@ -80,17 +47,49 @@
     2
    ],
    "sichtWechsel": 4,
-   "sattel": "10101",
+   "sattel": "0",
    "wetter": [
     "sunny"
    ],
    "buehne": 0,
-   "laeufe": 2,
+   "laeufe": 1,
+   "sek": 2.5,
+   "befunde": [],
+   "tasten": {
+    "v": 5
+   }
+  },
+  "k4-fahrt": {
+   "n": 7,
+   "frame": 83.34,
+   "p99": 83.34,
+   "max": 83.34,
+   "ueber33": 4,
+   "ueber100": 0,
+   "takt": 83.3,
+   "vram": 163.8,
+   "gpu": 7.29,
+   "gpuN": 2,
+   "befehle": 139,
+   "dreiecke": 582041,
+   "voll": 0,
+   "halt": false,
+   "last": 0,
+   "sicht": [
+    2
+   ],
+   "sichtWechsel": 0,
+   "sattel": "1",
+   "wetter": [
+    "sunny"
+   ],
+   "buehne": 0,
+   "laeufe": 1,
    "sek": 2.5,
    "befunde": [],
    "tasten": {
     "wagen": "werkbank-fahrt",
-    "aus": null,
+    "aus": "werkbank-fahrt",
     "ein": "werkbank-fahrt"
    }
   }
