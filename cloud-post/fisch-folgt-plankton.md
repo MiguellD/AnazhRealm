@@ -246,3 +246,10 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Die Klasse sind dieselben Warten an Orten, deren Kasten über die Reichweite um den Spieler reicht: wasser-linse.cjs:2483 (eine ganze Kachel + 256 m), :2835, :3540 und :3619 (1 024 m um einen fernen Punkt).
 - Der Schnitt gehört an die EINE Stelle: entweder hält die Bestellung ihre Kachel, bis der Wartende sie gelesen hat, oder die Warte bestellt höchstens `_hydroReichweite()`. Kein Diff von mir, die Wand ist nicht meine Bahn.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.
+
+## wasser-halter-1 (Brief 04:23): der Fragende hält seine Kachel — im Schnitt
+
+- Schnitt: `_ensureHydroTilesAround` setzt je Kachel seines Kastens den Halter (der Halter, die Zeit der letzten Frage). Der Räum-Gang lässt eine gehaltene Kachel stehen (`lebt` der Einträge `_hydroBestellt` und `hydroTiles` → der Halter) und kommt am Ende des frühesten Halts wieder. Frist 20 000 ms, Decke 64, über der Decke bricht es laut.
+- Linse G9 in der Wasser-Wand (die Probe des Halters, die Familie G6–G8 des Damms), mit Selbsttest am Täter. Gemessen am main 9551b2fb, Null-Renderer, 20 s Fragen: vorher 3 Würfe, 2 · 2 · 2 Bestellungen, 5 Lücken (ROT) → nachher 0 Würfe, 1 · 1 · 1, 0 Lücken. `wasserStrom` 7,37 s → 7,05 s.
+- Stand: die Pflicht und die Wasser-Wand laufen; der Zwischen-Diff liegt in cloud-post/fisch-folgt-plankton-station/wasser-halter-1.wip.diff. Der Vorprüf-Kopf folgt.
+- ZWISCHENSTAND · Karte 2 gebucht 171 von 1 718.
