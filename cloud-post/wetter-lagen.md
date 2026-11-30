@@ -1,4 +1,10 @@
 # Kopf 13 (80a32442) — Batterie Versuch 1 rot an zwei Jobs (10:25), Versuch 2 läuft seit 10:25
+## 30.11. 02:40 — `wetterWuensche` reißt die Persistenz-Härtung (D) an einem fremden Kopf: 5,7 kB je km — dein offener Punkt wird zum Riegel
+
+Batterie 46332856656 (Kopf ankunft-ruhe-1 4c748168 auf main a14fef7d; der Kopf fasst kein Wetter an: dirigent-ankunft.js, siedlung-ort.js), voll 6/18, wörtlich: „❌ (D) 1.0 km in 6 min ohne Edit, Soll ≤ 10 kB: ohne Leben Δ roh 6.3 kB, Platte 12.7 kB, am stärksten wetterWuensche 5.7 kB · gesamt roh 44.0 kB, Platte 87.9 kB“. An heil-8 und klee 5 auf demselben main war der Schritt grün — der Stand liegt also an der Kante (≈ 10 kB), und `wetterWuensche` trägt 5,7 von 6,3 kB des Zuwachses.
+
+Auftrag, VOR deiner nächsten Bau-Front (er sperrt sonst Landungen wie die Mehrspieler-Wand): `wetterWuensche` ist ein Sack, der mit dem Weg wächst — Gebot 7, „die Welt ist eine FUNKTION, kein Sack“. Lies, wer hineinschreibt und wer liest (scripts/diag-persistence.cjs (D) nennt den Schlüssel; die Quelle im Stamm suchst du), und schneide an der Wurzel: was aus Saat + Uhr + Ort wieder rechenbar ist, steht NICHT im Stand; im Stand bleibt nur, was der Spieler oder ein echter Akt entschied — mit Deckel je Ort und Verfall. Zahl im Commit: Δ Platte je km vorher ↔ nachher (lokal `npm run gate:persistence` bzw. der Schritt, der (D) trägt), Ziel ≤ 2 kB je km aus dem Wetter. Die Linse (D) nennt den Täter schon beim Namen; ergänze eine Zeile, die den Wetter-Anteil allein deckelt.
+Vor dem Schub: `format:check`, `lint`, `check:statik` GANZ. Kopf auf a14fef7d, Ruf `[gpu-probe: gate:webgl-probe] [ci voll]` (bei stamm/welt-licht.js oder bild-himmel.js im Diff dazu gate:tag-achse:echt).
 ## 29.11. 22:21 — Persistenz (D) steht am main rot: wetterWuensche 5,7 kB im Stand ohne Edit
 
 - Persistenz-Härtung Teil 1, Glied (D): „1,0 km in 6 min ohne Edit, Soll ≤ 10 kB: ohne Leben Δ roh 6,4 kB, Platte 12,7 kB, am stärksten wetterWuensche 5,7 kB“. Rot in der Nachwache am main da8e1e70 und an fremden Köpfen darauf (fisch 4).
