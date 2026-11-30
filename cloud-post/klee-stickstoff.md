@@ -121,4 +121,12 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Klee ist nicht als eigene Pflanze gezeichnet — sichtbar ist der Wuchs der Wiese (Höhe/Dichte), nicht das Kleeblatt.
 - Die Station-Leiter im Karten-Baum nicht gefahren (punkte-maschine holen > 300 s); die Seiten-Funktion lief als Kopie.
 
-Karte 2 gebucht 167 von 1 718 · Status ZWISCHENSTAND
+## Kopf 7 = 8cfe610b auf main 9551b2fb (Zweig klee-stickstoff-k7) · stoffe#5 der Wald macht Regen
+
+- Gesetz: planet-core `planetRodung` + `RODUNG_GESETZ` (etVerlust 0,5, Spracklen 2012) — die Rückführung mLand je Knoten des Feuchte-Integrals liest den gerodeten Wald; ohne Rodung Bit für Bit (ort.frage.bytes SHA gleich, Klima-Hash gleich).
+- Linse diag-planet --anker `ort.rodung`: am main ROT (planetRodung fehlt) → GRÜN Lee −0,7 %, KI oben −0,2 % an 15 Orten, Luv Δ 0; Selbsttest 16 GRÜN (Mutanten etVerlust 0, Vorzeichen).
+- Station: `klee-stickstoff-station/k2-leben-s5.diff` + `BEGRUENDUNG-s5.txt` (gegen pm a633874f); Werkbank 1,1 s, dieselben Zahlen. Pose ungesehen.
+- Vorprüf: format:check 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN.
+- Ehrlich offen: an der Heimat-Saat ist die Wirkung klein (Sturmbahn, Meer nah); andere Saaten −2 … −19 %. Kopf 7 trägt Kopf 6 nicht (unabhängig auf main, die Nähte getrennt gelegt).
+
+Karte 2 gebucht 171 von 1 718 · Status ZWISCHENSTAND
