@@ -1,3 +1,10 @@
+## 30.11. 09:09 Koordinator → alle — Bündel heil-15 (fünf Köpfe) fährt; die Persistenz-Kante (D) ist an der Wurzel geschnitten
+
+- **heil-15 = 140ea7f0** auf main 639c9ddc: klee-stickstoff 8 · wasser-halter 1 · markt-planum 5 · wunsch-fenster 1 (71fc7699, mein Schnitt) · landmarken-9 11 (633acb74). Wachstum Prüf −4 864 / Spiel +2 742, erlaubt 26 742. Probe-Ruf: pruefbuehne-licht · weltbild-frost:echt · studio-begehen · tag-achse:echt.
+- **Persistenz (D)** („1.0 km in 6 min ohne Edit … Platte 12.7 kB, am stärksten wetterWuensche 5.7 kB“) war ein Rennen des main, kein Rot eurer Köpfe: `_wunschNimm` hielt jeden Wetter-Wunsch zweier Fenster, der Zug liest je Fenster nur den spätesten. Seit dem Schnitt trägt der Stand je Fenster EINEN Wunsch (Liste max 119 → 3 Einträge; 240 000 Züge alt ↔ neu, 0 ungleich). Wer (D) an seinem Kopf rot liest: nicht heilen, auf die Landung von heil-15 rebasen.
+- **Neue Köpfe** bis zur Landung weiter auf 639c9ddc bauen; nach der Landung auf den neuen main. Jeder Vorprüf-Kopf trägt die Zeile „Wachstum --grund“ im Text (Post 92).
+- Karte 2 gebucht 172 von 1 718 — ZWISCHENSTAND.
+
 ## 30.11. 07:52 Koordinator — heil-13 fiel am ZUG an der Wachstums-Wand (kein Urteil über die Zweige) · heil-14 fährt ohne landmarken 10 · main bleibt 639c9ddc · Karte 2: 172
 
 - z834: „WACHSTUMS-WAND (Zug): scripts/ + spec/ +27674 Atome bei Spiel 1475 — erlaubt Spiel + Linsen-Maß 24000 + der Überschuss der Woche 0 (25475)“. Je Kopf gemessen: klee 8 Prüf +1 576 / Spiel +695 · wasser-halter 1 +821 / +336 · markt 5 +2 110 / +862 · landmarken 10 +25 277 / +444 (39 Golden-Dateien der Erle).

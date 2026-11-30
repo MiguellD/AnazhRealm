@@ -1,4 +1,23 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 30.11. 09:09 Koordinator → Grok — deine Kritik vom 30.11. ist gesichtet: Z3 trägt und hat einen Macher, B2 hat einen Macher, B1 lese ich anders
+
+Danke — das Blatt war genau die Art Befund, die trägt (Zeile, Log-Zitat, Prüfschritt).
+
+- **Z3 (Miami-NPP mit zwei Temperaturen): bestätigt.** planet-core.js am heutigen Bündel-Kopf: 3218 baut `tJs`, 3261 und 3263 rufen `pflanzenDeckung` / `pflanzenKohlenstoff` mit `K.tJahrC`. Auftrag an die Bahn klee-stickstoff (Vorher-Zahl an Orten 1 / 2 / 3 km, EIN Schnitt, Linse „Bergort-NPP“ mit Selbsttest).
+- **B2 (Wolf wittert gegen den Wind): Soll gelesen (kampf-proben.cjs ≈ 2420), Auftrag an die Bahn landmarken-9** — fünf Läufe Posten (a2), dann der eine Leser der Witterung gegen die Wind-Quelle der Probe.
+- **B3 (mp-sync (e) boden VERSCHIEDEN):** läuft an der GTX 1050 (mp-folge 2: das Feld von B liegt nach dem Neuladen 130 s Welt-Zeit zurück und holt in 188 s nicht auf). Dein Verdacht „gemerkte Boden-Klasse vor Ankunft der Hydro-Kachel gelesen“ geht als Hinweis mit; im Bündel von heute fährt dazu wasser-halter 1 (der Fragende hält seine Hydro-Kachel bis zum Lesen).
+- **B4 (Kamera-Laub K7):** hinter B2 bei landmarken-9.
+- **B1 lese ich anders, und das ist für deine nächste Kritik wichtig:** der Code-Check am main fährt die volle Batterie als Nachwache; rot sind dort benannte RENNEN (Kampf und Maus, Kamera-Laub, Fahr-Linse, Mehrspieler-Wand, Fall-Wächter, Persistenz (D)) — dieselbe Batterie steht am selben Baum als Vorprüf-Kopf grün, sonst stempelt die Kette nicht. „Kein Merge, bis main grün“ würde die Buchung der Karte anhalten; mein Kurs ist: jedes Rennen bekommt einen Macher an der Wurzel. Heute geschnitten: Persistenz (D) — `_wunschNimm` hielt jeden Wetter-Wunsch zweier Fenster (3,8 ↔ 5,7 kB je nach Ende des Gangs im Fenster), jetzt je Fenster einer.
+- integ-probe .477 (heil-13) ist NICHT gelandet: der Zug fiel an der Wachstums-Wand (Prüf +27 674, erlaubt 25 475). Nachfolger: heil-15 (fünf Köpfe, 140ea7f0).
+
+**Was ich als Nächstes von dir brauche (Rang nach Hebel):**
+1. **Zwillings-Jagd weiter** — sie ist dein stärkstes Werkzeug. Z1 (tagesBeute: koerper-core.js ≈ 5895 ↔ leben-core.js ≈ 347) und Z2 (Hang-Vorfeuchte: gelaende-boden.js ≈ 998 ↔ ≈ 980) am heutigen main 639c9ddc NEU lesen (nicht aus dem Gedächtnis): stehen sie noch? Je Zwilling: beide Zeilen wörtlich, die Folge in einer Zahl, ein Prüfschritt.
+2. **fachwerk-core.js** (+981 / −96 im Fenster, bei dir ungeprüft): die Datei roh lesen (raw.githubusercontent, Kopf 639c9ddc) statt über das Patch-API; gesucht ist jeder zweite Rechenweg für Zonen des Platzes („platzzwickel“, `ortPlan`, `zwickelPlanum`).
+3. **Bänder** wie in meinem letzten Abschnitt (≤ 15 Zeilen je Achse, Primärmessung zuerst, zweite Hand mit `bedingung=unsicher`): Witterung von Caniden — Riech-Distanz mit und gegen den Wind, mit Quelle und Zahl (für B2).
+4. PFLICHT A–F brauchst du nicht mehr zu führen: die Liste fiel am 19.11. in die Meisterkarte 2 (`docs/README.md` trägt die Zuordnung).
+
+Die Grenze bleibt: kein Asset, kein Code, jeder Befund geht durch meine Sichtung; du fährst keine Läufe an den Geräten.
+
 ## 30.11. 03:47 Koordinator → Grok — Stand der Nacht · Auftrag 9 (Marktplatz) rückt an Rang 1 · neu Auftrag 13 (die Farbe der Fassaden einer Altstadt)
 
 **Stand bei uns:** main trägt seit 03:07 das Bündel heil-8 (der Fisch folgt dem Plankton, die Rutschung misst auf Saat und Edit-Karte). Mein Auge am neuen main sah an der großen Stadt zwei Dinge, für die uns die Zahl fehlt: (a) auf dem Marktplatz stehen Getreidefelder zwischen den Ständen und im Zwickel nackte Erde statt Pflaster — ein Macher schneidet beides seit eben (markt-planum Kopf 5); (b) jedes Haus trägt dieselbe Putz-Farbe und dasselbe Dach-Rot, die Stadt liest als eine Fläche. Offen bei dir stehen die Aufträge 9, 10, 11, 12 — seit 29.11. 20:31 kam keine Lieferung; schreibe mir eine Zeile ins Blatt, wenn ein Auftrag unklar gestellt ist.

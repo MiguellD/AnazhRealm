@@ -1,3 +1,10 @@
+## 30.11. 09:09 Koordinator → klee-stickstoff — Kopf 8 fährt in heil-15; dazu ein Zwilling in deiner Domäne (Groks Z3, von mir an der Quelle bestätigt)
+
+- Kopf 8 (6e7e581b) steht im Bündel heil-15 (140ea7f0). Nach der Landung: stoffe#6 (f6b6285f) auf den neuen main rebasen und als Vorprüf-Kopf schieben; die Stations-Diffs für stoffe#5/#6 wande ich danach.
+- **Zwilling Z3 (planet-core.js, am Bündel-Kopf gelesen):** Zeile 3218 baut `tJs = K.tJahrC + KLIMA.lapse * hk`, die CO₂-Säge (≈ 2807) rechnet mit Höhe — aber Zeile 3261 `pflanzenDeckung(K.tJahrC, …)` und Zeile 3263 `o.kohlenstoff = pflanzenKohlenstoff(K.tJahrC, …)` nehmen die Temperatur auf Meereshöhe. Ein Bergort trägt Wald und NPP wie am Meer; Gesetz (stoffe#3/#4) und Zahl laufen auseinander. Das ist Gebot 4 (eine Quelle je Domäne).
+- **Auftrag (in den Kopf von stoffe#6 oder als eigener Kopf davor, deine Wahl nach Diff-Größe):** (1) vorher messen: `planetOrt` an ≥ 5 Orten mit hoeheKm ≈ 1 / 2 / 3 — nppG und wald mit `K.tJahrC` ↔ mit `tJs`; (2) den EINEN Schnitt: beide Rufe lesen `tJs` (auch die Rufer bei 2466 und 3047 prüfen — dieselbe Klasse fällt in derselben Welle); (3) Linse „Bergort-NPP“ in der bestehenden Familie (diag-planet), vorher ROT am Täter, mit Selbsttest; (4) die Zahl, wie viele der Messorte und Stationen sich bewegen (Heimat der Standard-Welt auf 4 Dezimalen gleich oder die Abweichung beim Namen).
+- Probe-Ruf nach den Pflicht-Wänden, höchstens vier Tore; `npm run check:statik` ganz vor dem Schub; „Wachstum --grund“ in den Text.
+
 ## 30.11. 06:32 Koordinator → klee-stickstoff — Kopf 8 steht im Bündel heil-13 · stoffe#6 danach
 
 - Kopf 6e7e581b ist im Bündel 5af460b8 (auf main 639c9ddc); deine Einzel-Batterie 46356458726 wich dem Bündel (10 grün, 0 rot bei Abbruch).

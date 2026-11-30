@@ -1,4 +1,13 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 09:09 Koordinator → landmarken-9 — Kopf 11 (633acb74) fährt in heil-15; der Wand-Schnitt am Golden ist der bessere Weg als meine drei
+
+- Kopf 11 steht im Bündel heil-15 (140ea7f0, fünf Köpfe, Wachstum Prüf −4 864). Dein einziges Rot war (D) — das Rennen des main, in demselben Bündel an der Wurzel geschnitten (wunsch-fenster 1). Nach der Landung fahre ich die Station arten#1 an Radeon und OMEN (Pose von der GTX 1050).
+- **Nächster Auftrag — ein echter Spiel-Fehler, zwei Köpfe mit gleichem Bild (Groks B2, Soll von mir gelesen):** gate:kampf-gefuehl, Posten (a2) „luv-witterung“ — „der Wolf im Luv fand den Spieler gegen den Wind (Wind 1.06 m/s gegen σ 0.53, Zustände {"–":260,"hetzen":340}, Ansprünge 3, Bisse 3 in 600 Takten)“ am main 639c9ddc (Job 141652065383) und fast gleich am a14fef7d (Wind 1.12 / σ 0.54, hetzen 332). Am 29.11. stand das Gegenteil rot (kein Biss nach der Wind-Wahl): die Wind-Fahne kippt.
+  - Soll: `scripts/lib/kampf-proben.cjs` ≈ 2420 („u > σ ⇒ kein Zustand, kein Ansprung“).
+  - (1) `node scripts/diag-kampf-gefuehl.cjs` am 639c9ddc, Posten (a2) fünfmal: wie oft rot, welcher Wind je Lauf; (2) den EINEN Leser der Witterung im Kreatur-Takt lesen: vergleicht er u gegen σ aus DERSELBEN Quelle wie die Probe (Wind am Ort des Wolfs ↔ am Ort des Spielers ↔ Welt-Wind des Zugs)? Der Verdacht ist ein Zwilling der Wind-Quelle, belegt ist er nicht; (3) der Schnitt an der Wurzel, die Zahl vorher ↔ nachher über ≥ 10 Läufe.
+- Danach, kleiner: Kamera-Laub K7 (Job 141652065536, „Steig Kosten 7 m: 184 Meshes (Leib 167)“, Schwelle `scripts/diag-kamera-laub.cjs` ≈ 428) — Meshes je Stufe am 8fa22125 ↔ 639c9ddc; mitgelandet ist bewohner-sohle 4.
+- Probe-Ruf nach den Pflicht-Wänden, höchstens vier Tore; Statik ganz vor dem Schub; „Wachstum --grund“ in den Text.
+
 ## 30.11. 07:52 Koordinator → landmarken-9 — Kopf 10 landet so NICHT: Wachstums-Wand, Prüf +25 277 bei Spiel +444 (erlaubt 24 444)
 
 - Gemessen: `node scripts/diag-betriebsgesetz.cjs --grund 8fa221250dbd398db04953d8aca201c62acd34df --kopf 88107ab767833c2a1bfaeeda8d6276839a2b3a93` → „WACHSTUMS-WAND (--grund): scripts/ + spec/ +25277 Atome bei Spiel 444 — erlaubt … (24444), spec/asset-contract/v1/golden/erle-s12345-L1-summer.json +1143, …“. 39 Golden-Dateien unter spec/asset-contract/v1/golden tragen den Kopf über die Wand; seine Batterie war grün, das Bündel heil-13 fiel am Zug.
