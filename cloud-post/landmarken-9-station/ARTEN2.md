@@ -63,3 +63,14 @@
 - Den Schatten-Teil (tree[1].wurf) tragen beide über einen Helfer `__wurfSchaft`.
 - Das Jahr: `artImmergruen` (Nadel ODER Monokotyle) in phyto-core; die Linse (J) liest es.
 - Die Klasse „Auto-Hain“: Kiefer und Erle standen seit Kopf 11 doppelt im Wald (Nische UND Auto-Hain 0,18). Kiefer, Erle, Palme und Zypresse tragen jetzt `place none` (wie Buche und Karst).
+
+## Stand 11:25 UTC
+
+- Soll-Tafel (Auftrag 12:09): der EINE Drucker `sollTafelBericht` (scripts/lib/abnahme-urteil.cjs) schreibt die Klasse unter
+  ihrem Soll als „unter Soll“, nie ROT. Es druckt nur gate:kamera-laub (im `--selftest`-Zweig).
+  - probeUrteil am Selbsttest-Log: vorher 15 rote Zeilen (Kopf + 14 Klassen) → 0, GRÜN.
+  - Die Linse ist gate:apparat Klinge 9: der Bericht muss GRÜN lesen, sonst rot. Mit dem alten Wort feuert sie.
+- asset-contract am Kopf 14: Goldens 176 von 176 byte-gleich, Bild 45 von 45 Bäume.
+  - Rot 1: Selbsttest s6 „keine L1-Krone aus Klingen“ — palme und zypresse tragen in L1 Bänder.
+  - Rot 2: die Plattform-Ratsche 55 statt 49 Fälle.
+  - Schnitt läuft: die L1-Krone von Palme und Säule wird Karte der Wedel-Zelle (pushStraehne, tree[1].wedel).
