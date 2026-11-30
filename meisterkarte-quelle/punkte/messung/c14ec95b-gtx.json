@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T21:17:08.668Z",
+ "zeit": "2026-11-30T21:17:13.450Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -9003,6 +9003,76 @@
    "bahn": "sitzung",
    "zwilling": "karte2.planet.wasser.seegang#1",
    "modus": "session"
+  },
+  "karte2.same.physik.koerper#1": {
+   "gruen": false,
+   "zahl": "S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,277 (Soll ≤ 1) · ✅ spalt_cm 0,393 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.393 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,277 statt ≤ 1",
+   "exit": 0,
+   "minuten": 2.79,
+   "grund": "ROT: S1 · ROT ❌ ruhe_s — (Soll ≤ 2) · ❌ zittern_cm 6,277 (Soll ≤ 1) · ✅ spalt_cm 0,393 (Soll ≤ 5) · ✅ Umfang verlangt 1 Körper, die Welt erzeugte 1 — Täter: Fass (holz, 44.705 kg) bei 844.608/453.914: Aufprall 0.917 s, Schlaf null s, Spalt zum gezeichneten Boden -0.393 cm · ruhe_s — statt ≤ 2 · zittern_cm 6,277 statt ≤ 1",
+   "gpu": "nvidia/pascal",
+   "konsum": "kc67ec02ab31c",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 167.4,
+   "fremd": {
+    "s": 171.3,
+    "takte": 78,
+    "fremdS": 46.63,
+    "kerne": 0.272,
+    "fensterKerne": 0.757,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      6.48
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.53
+     ],
+     [
+      "Explorer.EXE",
+      5.13
+     ]
+    ],
+    "dienerS": 28.08,
+    "diener": [
+     [
+      "System",
+      10.06
+     ],
+     [
+      "WmiPrvSE.exe",
+      8.5
+     ]
+    ],
+    "geraetS": 52,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      33.78
+     ],
+     [
+      "svchost.exe",
+      15.67
+     ],
+     [
+      "SearchIndexer.exe",
+      1.16
+     ]
+    ],
+    "eigenS": 388,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:17:13.450Z",
+   "abdruck": "10e27827b664",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -9063,7 +9133,8 @@
   "ka977a3e1530c": "dVVNj5tADP0vObZlHTIQhpH2MFlW2kj9SI49esADbAhEMyRUqfrfKwhkA7S+IT2Pn5+fze/FCeMDpvT0bqtyIRafFl8WFi/kWDIXMk/vdiEWYeyuiAm5l23spJQvLSw2+am2UOQKUJWYHck5m5ry4inu0nSYeOFaQPMq5Q4A4B3eGnmPV/n8PH2mUJRUTo2ahkeWxHxOYgo82xQVOXjWXeEejBR6uBbQBY/ktwj6SLvvbQQbeIfJYwrLZMzcdUNcB0I22xcp91OWSY5UO0Ve2qGumwShXoqhGDTfZjkGG+eKlBVk+iTiruupgeymlSTdwZScLs7WjopxlvgrLgDCKTYlm8dZ7ZxMpajs4SpcBS6KTTNTOz2dHf3ICJVCrqZaZ0hlSmbEYclivXYF/OLyfwEXPuV3wCMZdErMBgl8DNbJh24A8DbnWXRNdeWHpjzGV9wdJbYDvomfjInsBgPcQt8tGN8h6dyKNs5ycxxLqT1aLZn4OqdoM0zIOIfK1nc0o8BbKtEV2EZw48I308yP5ob5IiJ/MBNwkG98VrHSdYOGnPR0HtT0yA98IeV2Bq7xeLzTYhzZdMi2bpfgkcYq1L7vCYDPvayzpm8r41wpL+ju6ThgoXiJvCn4YvDooEpNrnUPDpUf6/BfRm6oqB1VVXWPjBOXMS2AQfk48Et7WTbjab+5lf3RpFM3fvfkbCe7KpWpB/IKFfM8oZuIA3A9ReemdhqMswEeMEXEROu7CfRKpqCURnJq18VVIqDRN+5XLuUu6M+F/jwy8nU27WtOrdClPdtB6Rg95d9c0jt6O3ZxQ+agsDwM3TEWaFdIGaWKd0f84RS/pO1atCs7li2Cav8q5X4P8ibpDymjBn69/mwLnSiGk6l03l5QyPBsMyzqj1/Jn78=",
   "k017e9fd2c47d": "dVXRjqJAEPwXH2+PbXFAhkn2YVxN1uQ2q5/QAz2AIpgZlIuX+/cLIq6AN2+Eaqq6unr4MzlitMeEXne2LCZi8mPyc2LxTI4lcybzurMTMQkjd0ZMyPaAlPK9gUUmO1YW8kwBqgLTAzknU1GWv0bXMh3GXjgXUK+k3AAA7OCjfnsbluaK4tKpUFNXOCXmcxJD4MkmqMjBk76S3cBIoYdzAdfDl/JzCbeTXJ/XS1jADgYfU1jEfbWuG+I8ELJeSym3Q5VxhlQ5eVbYjteNg1BPRUcG9eeoxmDtXJDSnMytiLjreqoTu2jsTDYwFKfzk7U9Ms5if8YFQDjEJmSzKK2coykVFTe4CmeBi2Ixdjs5nhz9qAiVQq6GXqdIRUKmp2HKIj13Bfzm8n8Hznyob48HMugUmHYW+BjM42/fAJ6lIr82daXvmvIYn3G3V9gMGM6N+XFfyKYLQHt03b2I7pBEjkhtlGbm0LdSezSbMvFrLNGmGJNx9qWt7mhGgTdV7aasl9Bq4Yth5Xdz3XwRkT+ECTjIDz5iLHVVoyEnOZ46Nz3yA19IuR6BKzwc7rIYRzYcsq2aJXiUMQu173sC4KVdonHT7co4F8pyumc6Clg4/PjZ4MFBlZhM6xswVH6kw2chrimvHFWW1Q0ZxS5jWgCD4nHY5+YmWfQn/eGW9qtOhklcPWMoTdWJVqiY5wmdLDkA10N0Ziqnxijt4AFTREw0eRtAL2RySqhno3ZdnMUCat3qvnApN8HtmtAvvQBfRlO+ZNQYXNiT7RyO0FO+eDKSmsxeYbHvumIs0O41fotPuek78p40a9CsaN+qpS63Kym3W5CtjV9SLmuoV1eiI0VwNKXOmhsTUjzZFPPq+3fx9x8=",
   "k46f031d6c0b3": "dVVNb5tAEP0vPqbdjPGCWVbKYR1HiqtGcdRTj7MwC9gYrF1sIlf97xW2cQKkc0N6w/uYGfgz2WO8xZTuN64qJ3JyN/k+cXgk5sgeyd5v3EROotibEZfqUqCUemxhsc33tYMkx5TVOVmWYpnex+eWu0+AIteAusRsR+xga8qLK8hEiR/NJTRPSq0BADbw3KhbrdTDw/A1haakYjUa6l4yJR4IkkPgwaWoieHBnImvYKTIx7mEc4mlelnCtdLz82oJC9iAelGQNSN2jWXSd+B5Ec5DqZqVUuptiE9ypJoVeek6fi8JIzOVHSk0L6Meiw07IWUF2WsTCc/zdSd60UaTrgEGjaY4ONcjEzwJZkICRENsSi6Ps5rtbaWpvMJ1NAs9lIux73R/YOazItQahR5mniGVKdmehimPzdyT8C7U/wqOYqhvizuyyErMuggCDOfJR24A8DzWWZxNnek7Uz4XM+H1GttBw7ENP+kLWXeLcClzW8X4BknHK+niLLe7fpTGp9mUy59jiS7DhCzbVq6+oTmF/lRfzmu1hIsWsRh2fpjr5ouI4tMygQD1LEaMlakbtMTS/aFL06cgDKRSqxG4xt3uJosL5MMhu7o9gs8yZpEJAl8CfLsc09j05WTYifKCbjsdhzySj0t/CD5a3DHUqc2NuYIjHcQm+mqRGypqpquqviLjxOPctJGUvYm3X5hFf9rPXuVem3S4jU++Gt3kmaWydSdeo+a+L026FADCDNG5rVmDcdbBQ66JuGz3bgA9kS0opV6cxvNwlkhozEX6Rii1Dq82zLeerdNo2qec2qBLd3Bd0jH6OpBfjKYhu9VYbjtXnIfGkz+UUosXte6nstm35wBrGFX19qSWv36DukT5qtSygfenM9GeYtjbyuTtlxMyPLgMi/rjX/P3Hw==",
-  "kd1f5f928b806": "dVVtb6JAEP4vfrweHXFBlk36Ya0m9XLN2eT+wCzMAopgdlEaL/ffL4DYAr35hnmG52Vm8M/shNEBE3rc27KYidm32feZxQs5lsyFzOPezsQsjNwFMSG7AinlcwOLTHaqLOSZAlQFpkdyzqaiLH+M2jYdxl64FFBvpNwBAOzhpZb32sqnp/FrckVx6VSoqX/JnJjPSYyBZ5ugIgfPuiW+gZFCD5cC2uJr+bqGWyXt83YNK9hD83taT9gVFvHQgeuGuAyErLdSyrcxPs6QKifPCtvzu3EQ6rnoSaF+nfQYrJ0rUpqTuTURd11P9aJXTTTJDmDUqPOztQMyzmJ/wQVAOMYmZLMorZyTKRUVN7gKF4GLYjX1nZzOjv6sCJVCrsaZp0hFQmagYc4ivXQFvHP5v4ILH+s74JEMOgWmfQQ+Bsv4IzcAeJnqzFtTLX1vymN8wd1BYzNouDThx0Mhu34RutL3VYzukGS6kjZKM3McRqk9WsyZ+DmVaFOMyTiH0lZ3NKPAm6vuerZr6LTw1bjzw1w/X0Tkn5YJOMgXPmEsdVWjISc5nfs0PfIDX0i5nYArPB7vshhHNh6yrZoj+CxjEWrf9wTAQ3dMU9PdyThXynK673QUsFA8r70x+GLw6KBKTKb1DRwqP9LhV4tcU145qiyrGzKKXcZ0E0kxmHjzhVkNp/3ilvZXnYy3cePJyU22LKWpevEKFfM8oZM1B+B6jM5M5dQYpT08YIqIiWbvRtArmZwSGsSpXRcXsYBad9L3XMpdcLOhHwa2rpNpXzNqgi7s2fZJR+gpX3wxmprMQWFx6F0xFmhX/JBSrl7lbpjKc9KcQ3s2oyrfNnL92wPZRflLynUN75uW6EQRnEyps+bLCSmebYp59fFX8vcf"
+  "kd1f5f928b806": "dVVtb6JAEP4vfrweHXFBlk36Ya0m9XLN2eT+wCzMAopgdlEaL/ffL4DYAr35hnmG52Vm8M/shNEBE3rc27KYidm32feZxQs5lsyFzOPezsQsjNwFMSG7AinlcwOLTHaqLOSZAlQFpkdyzqaiLH+M2jYdxl64FFBvpNwBAOzhpZb32sqnp/FrckVx6VSoqX/JnJjPSYyBZ5ugIgfPuiW+gZFCD5cC2uJr+bqGWyXt83YNK9hD83taT9gVFvHQgeuGuAyErLdSyrcxPs6QKifPCtvzu3EQ6rnoSaF+nfQYrJ0rUpqTuTURd11P9aJXTTTJDmDUqPOztQMyzmJ/wQVAOMYmZLMorZyTKRUVN7gKF4GLYjX1nZzOjv6sCJVCrsaZp0hFQmagYc4ivXQFvHP5v4ILH+s74JEMOgWmfQQ+Bsv4IzcAeJnqzFtTLX1vymN8wd1BYzNouDThx0Mhu34RutL3VYzukGS6kjZKM3McRqk9WsyZ+DmVaFOMyTiH0lZ3NKPAm6vuerZr6LTw1bjzw1w/X0Tkn5YJOMgXPmEsdVWjISc5nfs0PfIDX0i5nYArPB7vshhHNh6yrZoj+CxjEWrf9wTAQ3dMU9PdyThXynK673QUsFA8r70x+GLw6KBKTKb1DRwqP9LhV4tcU145qiyrGzKKXcZ0E0kxmHjzhVkNp/3ilvZXnYy3cePJyU22LKWpevEKFfM8oZM1B+B6jM5M5dQYpT08YIqIiWbvRtArmZwSGsSpXRcXsYBad9L3XMpdcLOhHwa2rpNpXzNqgi7s2fZJR+gpX3wxmprMQWFx6F0xFmhX/JBSrl7lbpjKc9KcQ3s2oyrfNnL92wPZRflLynUN75uW6EQRnEyps+bLCSmebYp59fFX8vcf",
+  "kc67ec02ab31c": "dVXRjpswEPyXPPbKbYghGEv34Fwi3Uk9Nad+wRrWQEIgsiFUqfrvFSHkAqR+Q8wys7Oz5s/siNEeE3re2bKYidm32feZxRM5lsyJzPPOzsQsjNwFMSG7A1LK1xYWmexYWcgzBagKTA/k1KaiLH+OLmU6jL1wKaDZSLkFANjBW/PyMi7NFcWlU6GmvnBOzOckxsDaJqjIwVpfyK5gpNDDpYDL4Wv5sYbrSS7P72tYwQ5GH1NYxEO1rhviMhCyeZdSfo5VxhlS5eRZYXteNw5CPRc9GTQfkxqDjXNGSnMy1yLiruupXuyqtTPZwliczmtrB2Scxf6CC4BwjE3IZlFaOUdTKiqucBUuAhfFaup2cqwdfa8IlUKuxl6nSEVCZqBhziK9dAX85vJ/B058rG+PBzLoFJj2FvgYLOMv3wAepSK/NHWh75vyGF9wd1DYDhhOrfnxUMi2D0B3dNO/iG6QRE5IbZRm5jC0Unu0mDPxYyrRphiTcfalrW5oRoE3V92mvK+h08JX48qv5vr5IiK/CxNwkG98wljqqkFDTnKsezc98gNfSPk+AVd4ONxkMY5sPGRbtUtwL2MRat/3BMBTt0TTpruVcc6U5XTLdBSwcPzxk8GDgyoxmdZXYKj8SIePQtxQXjmqLKsrMopdxrQABsX9sE/tTbIaTvrNLe3PJhkncfOIoTRVL1qhYp4ndLLmAFyP0ZmpnAajtIcHTBEx0eZtBD2TySmhgY3adXERC2h0p3vHpdwG12tCPw0CfJ5M+ZxRa3Bha9s7HKGnfPFgJA2ZvcJi33fFWKDdS/xWH3I7dOQ1adcATkP+djvKz418/fUJsrPxp5TrBprNhehIERxNqbP2xoQUa5tiXn39Lv7+Aw=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -10278,59 +10349,319 @@
   }
  },
  "sitzung": {
-  "start": "2026-11-30T20:08:13.570Z",
-  "ordner": "sitzung-20261130-210813",
+  "start": "2026-11-30T20:51:32.084Z",
+  "ordner": "sitzung-20261130-215132",
   "port": 7804,
   "warten": 0.02,
-  "bootS": 8.1,
+  "bootS": 6.3,
   "grundstellungS": [
+   15.1,
+   0.1,
+   5.8,
+   0.2,
    0.2
   ],
-  "proben": 2,
+  "proben": 6,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
+  "offen": [
+   "karte2.same.gedaechtnis.alter#1"
+  ],
   "orte": [
    {
-    "ort": null,
-    "vor": "karte2.leben.oeko.dynamik#2",
-    "s": 25.4,
-    "takte": 548,
+    "ort": "wiese",
+    "vor": "karte2.erleben.spieler.praesenz#1",
+    "s": 29.7,
+    "takte": 648,
     "chunks": 81,
     "nach": null
    },
    {
+    "ort": "wiese",
+    "vor": "karte2.planet.kosmos.welten#1",
+    "s": 20.2,
+    "takte": 725,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   },
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.kultur.verstaendigung#1",
+    "s": 173.1,
+    "takte": 1384,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   },
+   {
     "ort": null,
-    "vor": "karte2.leben.kopplung.leben-formt-planet#2",
+    "vor": "karte2.leben.tiere.arten#1",
+    "s": 23.1,
+    "takte": 573,
+    "chunks": 81,
+    "nach": "der Tür"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.planet.wasser.seegang#1",
+    "s": 3.8,
+    "takte": 176,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.same.physik.koerper#1",
     "s": 4.1,
-    "takte": 179,
+    "takte": 180,
     "chunks": 81,
     "nach": "der Grundstellung"
    }
   ],
-  "wegeTueren": [],
+  "wegeTueren": [
+   {
+    "vor": "karte2.leben.tiere.arten#1",
+    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
+    "s": 5.8
+   }
+  ],
   "felder": [
    {
-    "probe": "karte2.leben.oeko.dynamik#2",
+    "probe": "karte2.erleben.spieler.praesenz#1",
+    "weg": [
+     "__latenz",
+     "__kamLeib",
+     "__nahSpeicher"
+    ]
+   },
+   {
+    "probe": "karte2.planet.kosmos.welten#1",
+    "weg": [
+     "__imSchuss"
+    ]
+   },
+   {
+    "probe": "karte2.leben.tiere.arten#1",
     "weg": [
      "__rafferEnde",
      "__rafferKurz",
-     "__weltaktSpionBuch",
      "__wetterSpionBuch",
+     "__weltaktSpionBuch",
      "__buehneUhr",
      "__imSchuss",
      "__nahSpeicher",
      "__letzteSpiegel",
      "__letzteTeilung"
     ]
+   },
+   {
+    "probe": "karte2.planet.wasser.seegang#1",
+    "weg": [
+     "__rafferEnde",
+     "__rafferKurz",
+     "__pwMeer",
+     "__ortZeit",
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__letzteTeilung"
+    ]
+   },
+   {
+    "probe": "karte2.same.physik.koerper#1",
+    "weg": [
+     "__ortZeit"
+    ]
    }
   ],
   "wirt": [
    {
-    "probe": "karte2.leben.oeko.dynamik#2",
+    "probe": "karte2.erleben.spieler.praesenz#1",
+    "anders": [
+     "r.spawnCreatureAt",
+     "r.spawnArchitecture",
+     "window.__kameraZeichnet",
+     "window.__istLeib",
+     "window.__nahDeckung",
+     "window.luma709",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__weltOrte",
+     "window.__weltOrt",
+     "window.__strecke",
+     "window.__ortSchritt",
+     "window.__eignerKarte",
+     "window.__gezeichnet",
+     "window.__wasserOrte",
+     "window.__wasserLeser",
+     "window.__wasserLeib",
+     "window.__wasserEis",
+     "window.__wasserMutation",
+     "window.__wasserKarte",
+     "window.__wasserLaeufe",
+     "window.__wasserTreibt",
+     "window.__wasserHoehle",
+     "window.__wasserWagen",
+     "window.__wasserSichtNetz",
+     "window.__wasserFlora",
+     "window.__wasserSee",
+     "window.__wasserQuelle",
+     "window.__wasserQuellTeil",
+     "window.__wasserBach",
+     "window.__wasserBank",
+     "window.__wasserFluss",
+     "window.__wasserKroneVon",
+     "window.__wasserUfer",
+     "window.__wasserStrom",
+     "window.__wasserFlussNah",
+     "window.__wasserGraben",
+     "window.__wasserDamm",
+     "window.__wasserHalter",
+     "window.__wasserUferFarbe",
+     "window.__wasserKoerper",
+     "window.__wasserBild",
+     "window.__wasserSpiegel",
+     "window.__wasserSeeAm",
+     "window.__wasserLicht",
+     "window.__wasserRegen"
+    ],
+    "wie": {
+     "r.spawnCreatureAt": "neu: spawnCreatureAt(x, y, z, emotion = \"happy\", soulName = null, opts = {}) { // Wel",
+     "r.spawnArchitecture": "neu: spawnArchitecture(type, position, opts = {}) { // JEDE ABSAGE DER WURZEL TRÄGT I",
+     "window.__kameraZeichnet": "getauscht: (o, cam) => o.isMesh && o.geometry?.attributes.position && o.material?.visible !",
+     "window.__istLeib": "getauscht: (o) => !!(o.isSkinnedMesh || o.userData?.gang || /^(spieler|bewohner|tier:)/.tes",
+     "window.__nahDeckung": "getauscht: function nahDeckungInSeite(o) { const T = window.THREE; const K = AnazhRealm; co",
+     "window.luma709": "getauscht: (u, i = 0) => 0.2126 * u[i] + 0.7152 * u[i + 1] + 0.0722 * u[i + 2]",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__weltOrte": "getauscht: function weltOrte(art, opts) { const o = opts || {}; const [mx, mz] = o.mitte ||",
+     "window.__weltOrt": "getauscht: function weltOrt(art, opts) { return window.__weltOrte(art, Object.assign({}, op",
+     "window.__strecke": "getauscht: function strecke(mitte, ringe, stufeMax = Infinity, querMax = Infinity, naechste",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
+     "window.__eignerKarte": "neu: function eignerKarte(r, x, z, aus) { const span = r._voxelChunkConfig(0).span; c",
+     "window.__gezeichnet": "neu: function gezeichnet(r, x, z) { const T = window.THREE; const G = window.__gezeic",
+     "window.__wasserOrte": "neu: async function wasserOrte(o = {}) { const G = window.__gelaendeCore; const mitte",
+     "window.__wasserLeser": "neu: async function wasserLeser(o = {}) { if (!st.hydrosphere || !st.hydrosphere.read",
+     "window.__wasserLeib": "neu: function wasserLeib() { const [r, A] = [window.anazhRealm, window.anazhRealm.con",
+     "window.__wasserEis": "neu: async function wasserEis(o = {}) { const A = AnazhRealm; const FUSS = A.PLAYER_F",
+     "window.__wasserMutation": "neu: async function wasserMutation(o = {}) { const A = AnazhRealm; const [RHO, TIEF] ",
+     "window.__wasserKarte": "neu: async function wasserKarte(o) { const [orte, zufall] = [[], window.__phytoCore.m",
+     "window.__wasserLaeufe": "neu: async function wasserLaeufe() { const [G, L] = [window.__gelaendeCore, r._gelaen",
+     "window.__wasserTreibt": "neu: async function wasserTreibt(o) { const [r, A] = [window.anazhRealm, window.anazh",
+     "window.__wasserHoehle": "neu: async function wasserHoehle(o = {}) { const A = AnazhRealm; const cfg = r._voxel",
+     "window.__wasserWagen": "neu: async function wasserWagen(o = {}) { const ziel = o.see || (await window.__wasse",
+     "window.__wasserSichtNetz": "neu: function wasserSichtNetz() { const cfg = r._voxelChunkConfig(0); const span = cf",
+     "window.__wasserFlora": "neu: function wasserFlora(o = {}) { const sicht = o.sicht || window.__wasserSichtNetz",
+     "window.__wasserSee": "neu: async function wasserSee(o = {}) { const f = o.fenster || (await window.__wasser",
+     "window.__wasserQuelle": "neu: async function wasserQuelle(o = {}) { if (!st.hydrosphere || !st.hydrosphere.rea",
+     "window.__wasserQuellTeil": "neu: function wasserQuellTeil(p, n) { const h = (Math.imul(Math.round(p.x * 4), 73856",
+     "window.__wasserBach": "neu: async function wasserBach(o = {}) { const R = wasserRund(2); const bachOrt = Num",
+     "window.__wasserBank": "neu: async function wasserBank(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserFluss": "neu: function wasserFluss() { const h = st.hydrosphere; if (!h || !h.ready || !Array.",
+     "window.__wasserKroneVon": "neu: function __wasserKroneVon(r, p) { const A = r.constructor; const HC = A.HYDROSPH",
+     "window.__wasserUfer": "neu: async function wasserUfer(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
+     "window.__wasserStrom": "neu: async function wasserStrom(ort, hoehe) { const zurueck = [leihe(st, { postProces",
+     "window.__wasserFlussNah": "neu: function __wasserFlussNah(r, x, z) { const st = r.state; const fluesse = []; for",
+     "window.__wasserGraben": "neu: async function wasserGraben(o = {}) { const K = AnazhRealm.NAH_WIESE.kachel; con",
+     "window.__wasserDamm": "neu: async function wasserDamm(o = {}) { const f2 = wasserRund(2); const S = (q) => r",
+     "window.__wasserHalter": "neu: async function wasserHalter(o = {}) { const R = 2048; const ort = [o.fluss.x + 1",
+     "window.__wasserUferFarbe": "neu: async function wasserUferFarbe(o = {}) { const h = st.hydrosphere; if (!h || !h.",
+     "window.__wasserKoerper": "neu: async function wasserKoerper(o = {}) { const A = AnazhRealm; const DT = A.FIXED_",
+     "window.__wasserBild": "neu: async function wasserBild(o = {}) { const T = window.THREE; const renderer = st.",
+     "window.__wasserSpiegel": "neu: async function wasserSpiegel() { const T = window.THREE; const st = r.state; con",
+     "window.__wasserSeeAm": "neu: function __wasserSeeAm(r, ziel) { const st = r.state; const h = r._hydroFor(ziel",
+     "window.__wasserLicht": "neu: async function wasserLicht(o = {}) { if (!st.renderer || st.renderer._isHeadless",
+     "window.__wasserRegen": "neu: async function wasserRegen(o = {}) { const T = window.THREE; const renderer = st"
+    },
+    "haelt": [],
+    "heap": [
+     238.5,
+     423.7
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.planet.kosmos.welten#1",
+    "anders": [
+     "r._editGen",
+     "r._wegAnFn",
+     "r._wegBordFn",
+     "r._lavaKrusteFn",
+     "r._feuchteLeser",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._editGen": "getauscht: () => (this._editGenZaehler = (this._editGenZaehler || 0) + 1)",
+     "r._wegAnFn": "getauscht: [object Function]",
+     "r._wegBordFn": "getauscht: [object Function]",
+     "r._lavaKrusteFn": "getauscht: [object Function]",
+     "r._feuchteLeser": "getauscht: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
+     "r._wolkenZeit": "fehlt",
+     "r._weltaktGehalten": "fehlt",
+     "r._setWeather": "fehlt",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     365.3,
+     479.3
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.kultur.verstaendigung#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     848,
+     917.6
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.leben.tiere.arten#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._setWeather",
+     "r._weltaktGehalten",
+     "r.state.weather",
+     "window.__raffer",
+     "window.__rafferRest"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()"
+    },
+    "haelt": [],
+    "heap": [
+     203.6,
+     231.8
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.planet.wasser.seegang#1",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
@@ -10338,7 +10669,8 @@
      "r._setWeather",
      "r.state.weather",
      "window.__raffer",
-     "window.__rafferRest"
+     "window.__rafferRest",
+     "window.__ortSchritt"
     ],
     "wie": {
      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
@@ -10347,77 +10679,160 @@
      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
      "r.state.weather": "getauscht: () => wert → der Wert sunny",
      "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
-     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()"
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
     },
     "haelt": [],
     "heap": [
-     202.4,
-     227.3
+     257.9,
+     314.5
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.same.physik.koerper#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     288.7,
+     640.7
     ],
     "ungemessen": null
    }
   ],
-  "messHalt": [
+  "wanderung": [
    {
-    "probe": "karte2.leben.oeko.dynamik#2",
-    "halt": -1000000000,
-    "zurueck": 0
+    "probe": "karte2.erleben.spieler.praesenz#1",
+    "ort": "wiese",
+    "m": 311.39,
+    "dreh": 5.894
    },
    {
-    "probe": "karte2.leben.oeko.dynamik#2",
+    "probe": "karte2.planet.kosmos.welten#1",
+    "ort": "wiese",
+    "m": 0,
+    "dreh": 1.972
+   }
+  ],
+  "messHalt": [
+   {
+    "probe": "karte2.erleben.spieler.praesenz#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.planet.kosmos.welten#1",
     "gehalten": [
      "skala",
      "spiegel",
      "tiere"
     ],
     "offen": []
-   }
-  ],
-  "felderBlind": [
+   },
    {
-    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\adb4873b-a600-4261-9122"
-   }
-  ],
-  "wirtBlind": [
+    "probe": "karte2.mensch.kultur.verstaendigung#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
    {
-    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\adb4873b-a600-4261-9122-17540e7e808b.dmp"
-   }
-  ],
-  "zeichnerBlind": [
+    "probe": "karte2.leben.tiere.arten#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
    {
-    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
-    "wann": "nach",
-    "fehler": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\adb4873b-a600-4261-9122-17540e7e808b.dmp"
+    "probe": "karte2.leben.tiere.arten#1",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.planet.wasser.seegang#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.planet.wasser.seegang#1",
+    "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.same.physik.koerper#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.same.physik.koerper#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
    }
   ],
-  "ciBlicke": 3,
+  "ciBlicke": 7,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 3052,
-   "frameP95": 25.2,
-   "taktP95": 17.51,
-   "vramMax": 143.8,
-   "seiten": 1,
+   "bilder": 19453,
+   "frameP95": 33.34,
+   "taktP95": 26.41,
+   "vramMax": 267.8,
+   "seiten": 2,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.leben.kopplung.leben-formt-planet#2",
-     "m": 340,
+     "probe": "karte2.planet.wasser.seegang#1",
+     "m": 11072,
+     "ringVor": 4,
+     "ringMin": -1
+    },
+    {
+     "probe": "karte2.planet.kosmos.welten#1",
+     "m": 1083,
      "ringVor": 4,
      "ringMin": 0
+    },
+    {
+     "probe": "karte2.same.physik.koerper#1",
+     "m": 956,
+     "ringVor": 4,
+     "ringMin": 0
+    },
+    {
+     "probe": "karte2.erleben.spieler.praesenz#1",
+     "m": 323,
+     "ringVor": 4,
+     "ringMin": -1
     }
    ],
-   "zapfen": 247,
-   "luecken": 78,
-   "letzteLuecke": "ABSTURZ der Seite: renderer · V8 javascript OOM (Scavenger: semi-space copy) · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\adb4873b-a600-4261-9122"
+   "zapfen": 1444,
+   "luecken": 18,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 637.9,
-  "minuten": 10.78
+  "fahrtS": 1793.3,
+  "grund": "die Fahrt riss 1800 s am Grund-Deckel von karte2.same.gedaechtnis.alter#1 — offen: karte2.same.gedaechtnis.alter#1",
+  "minuten": 30.04
  }
 }
