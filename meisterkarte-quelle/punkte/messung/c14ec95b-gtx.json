@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T22:56:34.619Z",
+ "zeit": "2026-11-30T23:02:14.838Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10966,6 +10966,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.stadt.vertikal#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.22,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Türme mit 30 Geschossen: der höchste Turm der Stadt trägt 23 Geschosse, das höchste Gebäude 73.66 m über Grund (gemessen 23, Soll 30 Geschosse des höchsten Turms) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k6e775a0e0fb0",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 13.1,
+   "fremd": {
+    "s": 15.2,
+    "takte": 7,
+    "fremdS": 4.7,
+    "kerne": 0.31,
+    "fensterKerne": 0.33,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.84
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.83
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.69
+     ]
+    ],
+    "dienerS": 3.16,
+    "diener": [
+     [
+      "System",
+      1.02
+     ],
+     [
+      "dwm.exe",
+      0.95
+     ]
+    ],
+    "geraetS": 3.92,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.34
+     ],
+     [
+      "svchost.exe",
+      1.25
+     ],
+     [
+      "SearchIndexer.exe",
+      0.2
+     ]
+    ],
+    "eigenS": 32.64,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T23:02:14.838Z",
+   "abdruck": "118c09602681",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -11042,7 +11112,8 @@
   "k9ac5aef420c8": "bVXRbqMwEPyXPF6PboghGEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvKLOe8cyu83d2xGiPCT3vbFnMxOzH7OfM4okcS+ZE5nlnZ2IWRu6CmJCXAinluoVFJjtWFvJMAaoC0wM5takoy5+jrk2HsRcuBTSvUm4BAHbw1ry8jFtzRXHpVKipb5wT8zmJMbC2CSpysNYd2RWMFHq4FNAV38iPDVwr6b7fN7CCHYwOU1jEQ7WuG+IyELJ5X0v5NVYZZ0iVk2eF7XndOAj1XPRk0HxMegw2zhkpzclcm4i7rqd6savWzmQLY3E6r60dkHEW+wsuAMIxNiGbRWnlHE2pqLjCVbgIXBSrqdvJsXb0vSJUCrkae50iFQmZgYY5i/TSFfCHjw/d44EMOgWm/TV9DJbxtzcAj5LPO+EdRS/cY3zB3UFjGyKcWoNjOahtH/KldNP/EN0giZyQ2ijNzGFol/ZoMWfi11SiTTEm4+xLW93QjAJvri7b8L6Bixa+Gnd+X67PEBH53cAAB/k28dKWumrQkJMc695Nj/zAF1K+T8AVHg43WYwjGwdpq3bQ72UsQu37ngB4uizK9NKXtXDOlOV0m9soYOH48JPBg4MqMZnWV2Co/EiHjwa1obxyVFlWV2QUu4xpAQyK+7BP7WuxGib95pb2s0nkqF4fMZSm6kUrVMzzhE42HIDrMTozldNglPbwgCkiJtp5G0HPZHJKaGCjdl1cxAIafdG941Jug+tToJ8GA3yepHzOqDW4sLXtHY7QU754EElDZq+w2Pe3YizQbjd+qw+5HTqyTto1gNOQv90O+SXl+vcXyIuNn1JuGmheO6IjRXA0pc7aVxFSrG2KefX9l/DvPw==",
   "k3ce13497e60a": "bVXRbqMwEPyXPF6PboghGEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvKLOe8cyu83d2xGiPCT3vbFnMxOzH7OfM4okcS+ZE5nlnZ2IWRu6CmJCXAinluoVFJjtWFvJMAaoC0wM5takoy5+jrk2HsRcuBTSvUm4BAHbw1ry8jFtzRXHpVKipb5wT8zmJMbC2CSpysNYd2RWMFHq4FNAV38iPDVwr6b7fN7CCHYwOU1jEQ7WuG+IyELJ5X0v5NVYZZ0iVk2eF7XndOAj1XPRk0HxMegw2zhkpzclcm4i7rqd6savWzmQLY3E6r60dkHEW+wsuAMIxNiGbRWnlHE2pqLjCVbgIXBSrqdvJsXb0vSJUCrkae50iFQmZgYY5i/TSFfCHjw/d44EMOgWm/TV9DJbxtzcAj5LPO+EdRS/cY3zB3UFjGyKcWoNjOahtH/KldNP/EN0giZyQ2ijNzGFol/ZoMWfi11SiTTEm4+xLW93QjAJvri7b8L6Bixa+Gnd+X67PEBH53cAAB/k28dKWumrQkJMc695Nj/zAF1K+T8AVHg43WYwjGwdpq3bQ72UsQu37ngB4uizK9NKXtXDOlOV0m9soYOH48JPBg4MqMZnWV2Co/EiHjwa1obxyVFlWV2QUu4xpAQyK+7BP7WuxGib95pb2s0nkqF4fMZSm6kUrVMzzhE42HIDrMTozldNglPbwgCkiJtp5G0HPZHJKaGCjdl1cxAIafdG94VJug+tToJ8GA3yepHzOqDW4sLXtHY7QU754EElDZq+w2Pe3YizQbjd+qw+5HTqyTto1gNOQv90O+SXl+vcXyIuNn1JuGmheO6IjRXA0pc7aVxFSrG2KefX9l/DvPw==",
   "kdfc441f8079d": "bVXRbqMwEPyXPF7P3RBDAEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvEbOe8cyu83d2xGiPCT3vbFnMxOzH7OfM4omYJXMi87yzMzELI2dBXMhLgZRy3cIikx0rC3mmAFWB6YFYbSrK8ueoa9Nh7IZLAc2rlFsAgB28NS8v49ZcUVyyCjX1jXPiXkBiDKxtgooY1roju4KRQheXAroKNvJjA9dKut/vG1jBDkaHKSzioVrHCXHpC9m8r6X8GquMM6SK5Vlhe14n9kM9Fz0ZNB+THoMNOyOlOZlrEwWO46pe7Kq1M9nCWJzOa2sHZAGPvUUgAMIxNiGbRWnFjqZUVFzhKlz4DorV1O3kWDN9rwiVwkCNvU6RioTMQMOcR3rpCPgTjA/d44EMsgLT/poe+sv42xuAR8nnnfCOohfu8mAROIPGNkQ4tQbHclDbPuRL6ab/EN0giZyQ2ijNzGFol3ZpMefi11SiTTEmw/alrW5oTr47V5dteN/ARUuwGnd+X67PEBGDu4GBAOTbxEtb6qpBQyw51r2bLnm+J6R8n4ArPBxusniAfBykrdpBv5exCLXnuQLg6bIo00tf1oKdKcvpNreRz8Px4SeDB4YqMZnWV2CovEiHjwa1obxiqiyrKzKKHc61AA7Ffdin9rVYDZN+c0r72SRyVK+PGEpT9aIVKu66QiebACDQY3RmKtZglPZwnysiLtp5G0HPZHJKaGCjdhxcxAIafdG9C6Tc+tenQD8NBvg8SfmcUWtwYWvbOxyhqzzxIJKGzF5hse9vxbmvnW78Vh9yO3RknbRrAKchf7sd8kvK9e8vkBcbP6XcNNC8dkRHikCjUQQVJsyQHvwbtF+PptRZ+2ZCirVNMa++If/+Aw==",
-  "ke98dcff7d8ca": "bVXRjqJAEPwXH/dutsUBgUn2YVwvp8mZuJ/QAz2AIpgZlI2X+/cLKApoPxGo7qqu7hn+TqLSkH0/YJFpstX7zpbFREzeJj8nR4z2mFD/lcUzMUvmTOZ9ZydiEkbOjLiQ1wAp5WcDi0x2rCzEGSZMlWXFbNVUitqctx4izxSgKjA9EDuZirL8BtJh7IZzAfVGyi0AwA5W9cfHODVXFJesQk1d4pS4F5AYA082QUUMT7olu4GRQhfnAtoIlnKzhFskAIGU6yUsYAejYgqLeKjWcUKc+zcbvsYq4wypYnlW2I7Xif1QT0VHBvXmKcdgzS5IaU7mlkSB47iqE7toqJItjMXp/GTtgCzgsTcLBEA4xiZksyit2NGUioobXIUz30GxeHY7OZ6Y7itCpTBQY69TpCIhM9Aw5ZGeOwK+g3HRPR7IICsw7dr00J/HD28AXk0+b4W3FJ1wlwezwBkkNkOFc2NwLAex7YZ8DV13H6I7JJFPpDZKM3MY2qVdmk25+PMs0aYYk2H70lZ3NCffnarroqyXcNUSLMaZj+a6GSJi0FsYCECunry0pa5qNMSS46lz0yXP94SU6ydwhYfDXRYPkI8Haatm0fsyZqH2PFcA/LgelOemr8eCXSjL6b63kc9D8bl0x+CzwQNDlZhM6xs4VF6kw1fLWlNetZfJDRnFDudawAWKwcTrX19yMZz26ru0v2UiR7F+xVCaqhOuUHHXFTpZBgCBHqMzU7Eao7SD+1wR8Vc7fiGTU0IDK7Xj4CwWUD82Ti7d7uHHoKXLc8WMGpMLe7KdyxG6yhMvxlKT2Sss9l1XnPvaaVdwsZHbnh+JlLvj4yj0Y6nll1xJ+aUHrxeyJTpSBEdT6qy5GSHFk00x7/1L/v0H"
+  "ke98dcff7d8ca": "bVXRjqJAEPwXH/dutsUBgUn2YVwvp8mZuJ/QAz2AIpgZlI2X+/cLKApoPxGo7qqu7hn+TqLSkH0/YJFpstX7zpbFREzeJj8nR4z2mFD/lcUzMUvmTOZ9ZydiEkbOjLiQ1wAp5WcDi0x2rCzEGSZMlWXFbNVUitqctx4izxSgKjA9EDuZirL8BtJh7IZzAfVGyi0AwA5W9cfHODVXFJesQk1d4pS4F5AYA082QUUMT7olu4GRQhfnAtoIlnKzhFskAIGU6yUsYAejYgqLeKjWcUKc+zcbvsYq4wypYnlW2I7Xif1QT0VHBvXmKcdgzS5IaU7mlkSB47iqE7toqJItjMXp/GTtgCzgsTcLBEA4xiZksyit2NGUioobXIUz30GxeHY7OZ6Y7itCpTBQY69TpCIhM9Aw5ZGeOwK+g3HRPR7IICsw7dr00J/HD28AXk0+b4W3FJ1wlwezwBkkNkOFc2NwLAex7YZ8DV13H6I7JJFPpDZKM3MY2qVdmk25+PMs0aYYk2H70lZ3NCffnarroqyXcNUSLMaZj+a6GSJi0FsYCECunry0pa5qNMSS46lz0yXP94SU6ydwhYfDXRYPkI8Haatm0fsyZqH2PFcA/LgelOemr8eCXSjL6b63kc9D8bl0x+CzwQNDlZhM6xs4VF6kw1fLWlNetZfJDRnFDudawAWKwcTrX19yMZz26ru0v2UiR7F+xVCaqhOuUHHXFTpZBgCBHqMzU7Eao7SD+1wR8Vc7fiGTU0IDK7Xj4CwWUD82Ti7d7uHHoKXLc8WMGpMLe7KdyxG6yhMvxlKT2Sss9l1XnPvaaVdwsZHbnh+JlLvj4yj0Y6nll1xJ+aUHrxeyJTpSBEdT6qy5GSHFk00x7/1L/v0H",
+  "k6e775a0e0fb0": "bVXRbqMwEPyXPF5LN8QQjKU+OE2lRrqq6SesYQ0kBCIbwimn+/cTJKQBsm8os57xzHrzd3bEaI8JvexsWczE7NfseWbxRI4lcyLzsrMzMQsjd0FMyG/Z1lZK+dbCIpMdKwt5pgBVgemBnNpUlOUvUdemw9gLlwKadym3AAA7+GheX8etuaK4dCrU1DfOifmcxBhY2wQVOVjrjuwKRgo9XAroiq/l5xqulXTfmzWsYAejwxQW8VCt64a4DIRsNm9Sfo9VxhlS5eRZYXteNw5CPRc9GTSfkx6DjXNGSnMy1ybiruupXuyqtTPZwliczmtrB2Scxf6CC4BwjE3IZlFaOUdTKiqucBUuAhfFaup2cqwdfa8IlUKuxl6nSEVCZqBhziK9dAX84eND93ggg06BaX9NH4Nl/OMNwKPk8054R9EL9xhfcHfQ2IYIp9bgWA5q24d8Kd30P0Q3SCInpDZKM3MY2qU9WsyZ+D2VaFOMyTj70lY3NKPAmyvREWzWcNHCV+POn8v1GSIivxsY4CA/Jl7aUlcNGnKSY9276ZEf+ELKzQRc4eFwk8U4snGQtmoH/V7GItS+7wmAp8tDmV768iycM2U53eY2Clg4Pvxk8OCgSkym9RUYKj/S4aNBbSivHFWW1RUZxS5jWgCD4j7sU7stVsOkP9zSfjWJHNX7I4bSVL1ohYp5ntDJmgNwPUZnpnIajNIeHjBFxEQ7byPomUxOCQ1s1K6Li1hAoy+6d1zKbXBdBfppMMDnScrnjFqDC1vb3uEIPeWLB5E0ZPYKi31/K8YC7Xbjt/rslvGdI29J+wzgxGFo1Vpflvc3yIuNX1KuG2jeO6IjRXA0pc7arQgp1jbFvPr5S/j3Hw=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
