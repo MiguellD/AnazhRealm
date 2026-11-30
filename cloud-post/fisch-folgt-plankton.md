@@ -225,4 +225,5 @@ Karte 2 gebucht 167 von 1 718. Status ZWISCHENSTAND.
 - Der Hänger am OMEN stand am Auge von lebensraeume S2 (−267,2 | 25,8 | −1127,4): 1 159 m vom Spawn, 82 m von der Wiese. Fassung 3 stellt die Sitzung an die Wiese, die Pose selbst bleibt.
 - Gemessen am main a14fef7d (24 Sprossen, 40,0 s): weitester Ort 83 m; bild#1 GEMESSEN, ROT beim Namen „kein Fluss am Messort“ (breitester Lauf 18,69 m, ein Fluss ab 27,828 m); sichtBachM 8,655 m ✓ · sichtSeeM 2,891 m ✓; netz#3 0,977 GRÜN; die Liste der Punkte-Maschine genau 2 ROT.
 - Offen mit Grund: bild#1 wird erst GRÜN mit einem Fluss im Ring der Wiese (der See-Überlauf wartet auf dein Wort).
+- Pose ungesehen (Regel 02:33): der Blick auf den Trupp, bild S2 und lebensraeume S2 sind Vorschläge ohne GPU. Der Kegel ist Geometrie, keine Vorhersage eines Bild-Maßes; gestellt wird am Gerät.
 - ZWISCHENSTAND · Karte 2 gebucht 167 von 1 718.

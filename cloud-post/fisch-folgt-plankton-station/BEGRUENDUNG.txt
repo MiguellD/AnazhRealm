@@ -165,3 +165,13 @@ VORHERSAGE AM GELANDETEN KOPF main a14fef7d — Pfad meisterkarte-quelle/punkte/
   dazu leben.wasser.netz#3 GRÜN rFischPlankton 0,977 und leben.wasser.rhythmen#3 GRÜN 0,82 wie Fassung 3.
 OFFEN mit Grund: bild#1 wird nicht GRÜN, solange am Ring der Wiese kein Fluss liegt (der See-Überlauf, Frage an dich seit Fassung 2);
 das Bild selbst urteilt OMEN.
+
+BELEG-POSEN (Regel alle.md 30.11. 02:33): Pose ungesehen. Diese Bahn hat keine GPU; jede Pose in k2-leben-fassung3.diff und
+k2-leben-wasser-bild1.diff ist ein Vorschlag, gestellt wird sie am Gerät:
+  der Blick auf den Trupp (`__truppBlick`: 6 m stromauf, 4 m über dem Spiegel, auf den Stand mit den meisten Gliedern) —
+    lebensraeume S3/S4, bild S6/S7 — Pose ungesehen;
+  bild S2 (1 m vor dem Stand des Trupps, auf Fisch-Höhe) — Pose ungesehen;
+  lebensraeume S2 (Mitte des Bachs, halbe Säule; unverändert aus der Station) — Pose ungesehen.
+Der Kegel (20 von 21 Fischen, 7 von 21) ist Geometrie gegen die Fische des Gesetzes, kein Bild; für keine Auge-Sprosse steht eine
+Vorhersage ihres Bild-Maßes (klassifikatorProzent, tauchbild, blindProzent, panelProzent bleiben am Null-Renderer ungemessen).
+Die vorhergesagten Zahlen dieses Blatts sind nur die der Zahl-Sprossen (netz#3, rhythmen#3, bild#1 Sicht) am main a14fef7d.
