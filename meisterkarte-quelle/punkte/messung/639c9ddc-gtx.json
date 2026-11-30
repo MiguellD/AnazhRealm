@@ -1,7 +1,7 @@
 {
  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
  "geraet": "gtx",
- "zeit": "2026-11-30T07:58:33.625Z",
+ "zeit": "2026-11-30T08:21:57.305Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -936,6 +936,143 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.preis.zugang#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Leser fehlt: ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit eigenem Boot) — die Welt trägt die Wahl (aus · deuteranopie · protanopie · tritanopie) und 31 Zeilen der Untertitel-Tafel",
+   "exit": 0,
+   "minuten": 0,
+   "grund": "ROT: S2 · ROT Leser fehlt: ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit eigenem Boot) — die Welt trägt die Wahl (aus · deuteranopie · protanopie · tritanopie) und 31 Zeilen der Untertitel-Tafel",
+   "mass": [],
+   "gpu": "nvidia/pascal",
+   "konsum": "k6ce5e3345104",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 0.1,
+   "fremd": {
+    "s": 4.3,
+    "takte": 2,
+    "fremdS": 1.03,
+    "kerne": 0.239,
+    "fensterKerne": 0.239,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.44
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.13
+     ],
+     [
+      "sh.exe dienst-omen/landung-dienst.sh",
+      0.13
+     ]
+    ],
+    "dienerS": 0.5,
+    "diener": [
+     [
+      "System",
+      0.27
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.11
+     ]
+    ],
+    "geraetS": 1.7,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      1.13
+     ],
+     [
+      "svchost.exe",
+      0.41
+     ],
+     [
+      "SearchIndexer.exe",
+      0.11
+     ]
+    ],
+    "eigenS": 11.53,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.293,
+     "nach": 0.293,
+     "station": 0.293
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 85.5,
+     "alle": 207.3,
+     "cpuEin": 93,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.8,
+      "s": 2,
+      "soll": 3,
+      "reihe": [
+       7.72,
+       4.91,
+       3.7,
+       3.02,
+       3.16,
+       2.22
+      ]
+     },
+     "spanne": [
+      1796026919309,
+      1796026919714
+     ]
+    },
+    "nach": {
+     "ein": 90.6,
+     "alle": 200.1,
+     "cpuEin": 93,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.8,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       7.72,
+       4.91,
+       3.7,
+       3.02,
+       3.16,
+       2.22
+      ]
+     },
+     "spanne": [
+      1796026919924,
+      1796026920322
+     ]
+    },
+    "ruhe": {
+     "ein": 88.5,
+     "alle": 216.1,
+     "n": 1190,
+     "von": "2026-11-18"
+    },
+    "f": 1.024,
+    "fEin": 1.024,
+    "fAlle": 1,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T08:21:57.305Z",
+   "abdruck": "603824216635",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -948,7 +1085,8 @@
   "ka2e9cce093b9": "tVbRjpswEPyXPLb1OQQIxlIfnFD1UjVSTv2CNayBhEBkw1Gl6r9XEJwLcJX60n2LNOudHc+Y/FpcID5Bik9HU5ULvviw+LQw8IrEoH5F/XQ0C74IY2eFLhe3okKIbQeLdX6pDU1ySMlJI9SNJgVKLJ/ivi32vTD0Of0f1e47Kqmw9VV8Ebut+ButGk71wEquAwc8vul7958fOopcUpAlZGckja4xL4YWFSZeuOa0/SLEoZt+pM/tfbTYic+zYwqJSUVqUGgPWaLrM+RTYGNSkEigUf3gAQwYerAepGOR2Ed28ZRSJsQuoht6pP34l9l0CWUy3sBxQlgHXLS7bdcwwSc5YE2KvDR2vpMEoVryB7lnPRpacgXMCtRDEzLH8aQlvekv6EDppFEVjTGjYcxN/BXjlIZTbIomj7OaXHT1ZisZrgIH+Kad7Z1eGqIeGYGUwORU8wywTFGPOCzdWK0dTn+y6aEnOKMGUkJm1/QhWCcjWz/PuVjnnbE0sW0NHInh+j8kgkV/GT9WbuXJgHHxr7Ud/dr8c9+9pJjQKvrr7IW3pDyXrZjDp/vQ1852yfi8g43ArdQ9hPEdks7DaOIs1+exFMrD1dLl3+cXZzJIUJNTZeo72sXAW8qbcLvoFrsD20w735azzgYA9hAjyqh4njnMVKpuQSNJL431mId+4HMhdjNwDefznZbLwH33PtP502bq7ll4pLcKle97nNKPt+dlLsbtESFXzAu8pzwO3JBvI28KftVwJiBTnSs1gEPpxyp8L9otFjWRVWWfZcaWHuujUY6c0L25E+c9/6zM14e3f6jQ25gppX5KpWtLXoJ0PY+rNmKUMjVF57omLcSZhQeuRHT5O/m6oi4wxZGcynFglXDaDm6MOpcEwxrq42it68wF1xw7oUvTGKt0DJ4cvp/jq2lRnySUJ7uV6wbK4d+6kO7FYSzL8dLFpI/TpEQrRPTjhQ5S9l/U/Ub0gy4Y04uuVN59S2gGjcmgqEf/Em6QBpVsMCux81edVyWWb6jffwA=",
   "k73c9e0f450e4": "bVXBjpswEP2XHNuyEwIEY6mHSVlpU3XVrHrqcQxjICEQ2WSpUvXfK0jILrBzQ3rjee/5jfm7OFFyoIwf9rauFnLxafFlYemVHcvmlc3D3i7kIkrcFXsSrwWI+K2DJaY4NRbKQgGpivIjO2fTcFE+JH2bjlI/WktoHxF3AAB7eGrxXlv8+nV6TKk4rZ2GNA+HLNkLBMsp8GwzUuzQWfeDb2DiyKe1hL5EjM8x3Crrv7cxbGAP+IyAL7Ppiqp0rMB1I1qHEtstIr5M8WlB3DhlUdlhvpuGkV7KYSi0z7MeQ61zIc5LNrcmFq7rq4H0prMm2wFMGnV5tnY0THhpsBISIJpiM7ZFkjfOydSKqxtcRavQJblpZ7qz09nR7xmRUiTU1POcuMrYjDgsvUSvXQl/xPTQAx3ZkFNRPsgMKFynb94AwNOcS9kT70cMxH1PrIQ7auwuE147g1Mc1W647Gvpe9ySOySbx84meWGOY7u0z6ulJ3/MKdqcUjbOobbNHe1x6C/VdUO2MVy5iM20803ccIdEJN4FBgTg08xLW+umJcNOdjoPbvochIFE3M7ADR2Pd1qeoPvijirDWTZt0y3Ae3qrSAeBLwE+XxdpbsZ1XZwLFyXf85yEXiS/xf4U/Gro6JDKTKH1DRypINHRRyFuuWwcVdfNYJVY+qLf7WqUhO512Yy1Pbm1/dlmU8mP/lxzP6U2zUBekfJ8X+osFgBCT9GFaZyWknyAh55i9mSXxwn0wqbkjEd2atelVSqh1VfqsUDchTcZ+vNI1mWWgkvBndGVPdvB6YR8FcgPrqZlc1BUHQZVnhdqV35HxM0z7sau7E/dmsAOZoUviPGv34BXK38ixi38eewHnTiBk6l10b2akNPZ5lQ2b7+Rf/8B",
   "k686ebe2a2506": "bVXbbqMwEP2XPG6XTggQjKU+mKZSK7Vq+gljGAMJgcgmoZvV/vsKEicFMm+IM5wzZy78ne0x2WJGjxtTVzM++zX7PTN4JMeQPpJ+3JgZn0WJuyCPiy/RBQghnjtYoot9Y6AsJKCsMN+Rc9ANFeVj0qepKPWjJYf2RYg1AMAGXtunp3FqKSmtnQYV2cQ5eQEjPgYeTIaSHDyonuwCRop8XHLog63ExwoukfXPbyuIYQOjj0ms0qFa141wGXLRvj0L8TVWmRZIjVMWlbG8bhpGas4tGbQfkxyNrXNCykvSlyRirutLKzbu7MzWMBanyoMxAzLmpcGCcYBojM3IFEneOHtdS6oucBktQhd5PHU72x8c9VMRSolMjr3OkaqM9EDD3EvU0u20q16++bNW30yIWIxJtrgjjU6FuS07wHCZ3rwCuDcJZV9IT2kL8T22YO4gsWsqHDvDUzGItW36OVRrXyRXSCYmpCbJC70b2qd8Wsw9/j6VaHJMSTvb2jRXtEehP5e8J3hbwVkLi8eZt+JsTxGR/RggYCBe2YSxVk2Lmpxsf7Bu+hSEARfibQJucLe7yvIYelxM4uVOVpUOpC0iFQQ+B3g4L9PUiPPqOCcqSrrOdhJ60XiSjhp3DspMF0pdgJEMEhXdG+aWysaRdd1Yi9jcZ/1uVz8H4NhdlHhY1atbm882mxR7j6HWjRUtUXq+z1W2YgBMjdGFbpwWk9zCQ08SeRy+J306kS4po4GNynVxkXJozwsDJybEOrycC/UwGOrT9IsFdQZX5mCswwn6MuB3WtKS3kqstrYqzwuVy9+FEPGHWN/siDPx8px1qwFHBkOrVup84L/sXn0KsWqhPc/LnhLY61oV3eWEHA8mx7K5/Tb+/Qc=",
-  "k58e596cb6f91": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+XqX8mrKMM6TKybPCDnXdOAj1UgzFoPmc5RhsnAtSmpO5JhF3XU8NZDdPOy6THUzJ6by2dlSMs9hfcQEQTrEJ2SxKK+dkSkXFFa7CVeCi2MzVTk61o+8ZoVLI1VTrFKlIyIw4LFmk166AP3x66AGPZNApMB3a9DFYx9/aADxyPu+IdyUG4h7jK+6OElsT4dwKHMtR7AaT+9DN8CG6QRI5K2qjNDPHsVzao9WSiV9zijbFmIxzKG11QzMKvKXqt+FjCz0Xvplmfjc3eIiI/G5ggIN8n2lpS101aMhJTvWgpkd+4AspP2bgCo/HGy3GkU2NtFU76Pc0VqH2fU8APPWLMm+6XwvnQllOt7mNAhZODz8bPDqoEpNpfQWGyo90+GhQG8orR5VlNcjBlx5fC2BQ3Jt9bm+Lzdjpd7e0v5tETuLtUYXSVANphYp5ntDJlgNwPUVnpnIajNIBHjBFxEQ7bxPohUxOCY1k1K6Lq1hAo3veFy7lLrheBfppNMCXmcuXjFqBC1vbQeEIPeWLB5Y0ZA4Ki8PQFWOBdrvx23zK3ViR17JdAzhzGEu11fKrfX6B7GX8LeW2geatK3SiCE6m1Fl7K0KKtU0xr75/Cf/+Aw=="
+  "k58e596cb6f91": "bVXRbqMwEPyXPF6PboghGEt9cJpKrXTVpZ+whjWQEIhsCKec7t9PQEgDZF8QYtY7O7Nr/i5OGB0woee9LYuFWPxY/FxYPJNjyZzJPO/tQizCyF0RE7IPkFK+trDIZKfKQp4pQFVgeiSnNhVl+XPUpekw9sK1gOZNyh0AwB7em5eXaWquKC6dCjUNiUtiPicxBdY2QUUO1rordgUjhR6uBXTBt/JzC9dIuvePLWxgD5PDFBbxmK3rhrgOhGw+XqX8mrKMM6TKybPCDnXdOAj1UgzFoPmc5RhsnAtSmpO5JhF3XU8NZDdPOy6THUzJ6by2dlSMs9hfcQEQTrEJ2SxKK+dkSkXFFa7CVeCi2MzVTk61o+8ZoVLI1VTrFKlIyIw4LFmk166AP3x66AGPZNApMB3a9DFYx9/aADxyPu+IdyUG4h7jK+6OElsT4dwKHMtR7AaT+9DN8CG6QRI5K2qjNDPHsVzao9WSiV9zijbFmIxzKG11QzMKvKXqt+FjCz0Xvplmfjc3eIiI/G5ggIN8n2lpS101aMhJTvWgpkd+4AspP2bgCo/HGy3GkU2NtFU76Pc0VqH2fU8APPWLMm+6XwvnQllOt7mNAhZODz8bPDqoEpNpfQWGyo90+GhQG8orR5VlNcjBlx5fC2BQ3Jt9bm+Lzdjpd7e0v5tETuLtUYXSVANphYp5ntDJlgNwPUVnpnIajNIBHjBFxEQ7bxPohUxOCY1k1K6Lq1hAo3veFy7lLrheBfppNMCXmcuXjFqBC1vbQeEIPeWLB5Y0ZA4Ki8PQFWOBdrvx23zK3ViR17JdAzhzGEu11fKrfX6B7GX8LeW2geatK3SiCE6m1Fl7K0KKtU0xr75/Cf/+Aw==",
+  "k6ce5e3345104": "bVTRbqMwEPyXPF7P3RAgGEt9cC6VWukq5T5hDWsgIRDZEKqc7t9PkLgJ0H1CYnZ3dnbWfxcnTA6Y0fPe1tVCLH4sfi4snolZMmcyz3u7EIs48Vbki/5XYopTY6EsFKCqMD8Sa01DRfmcDFAdp0G8FtC9SrkDANjDW/fyMk0tFaU1a1CTS1ySH3Ka9WhthooYtnpodgMjxQGuBQzBt/JjC7fIALiU71vYwB4mxRRW6Zit58W4joQc4s+UZVogNawsKuv6emkU66VwzaD7mOUY7NgFKS/J3JKIe16gHNlN3yrbwZScLltrR824n4YrLgDiKTYjWyR5w06mVlTd4CpeRR6KzVzt7NQy/cgIlUKuplrnSFVGZsRh6Sd67Qn45NOiBzySQVZh7sYMMVqnd20Avtt8ORAfWjjigc9X3Bsl9kuFcy9wKkexc0u+hu7cj+QLkslZU5vkhTmO5dIBrZa++D2naHNMybBDbZsvtE9RsFRXo7xv4cqFb6aZ9+HcDhGRPxgGOMi3mZa21k2Hhlh2ap2aAYVRKKR8n4EbPB6/aPkcZ4dpm97ojzRWsQ7DQAA8XQ9lPvT1LNiFipK+fJtEfjwtfjZ4ZKgyU2h9A8YqTHT8nVE7Khum6rpxcvBlwNcCLlA9Lvvcvxab8abfPmv7KrMpz6FibRpHUqHyg0DobMsBuJ6iC9OwDpPcwSNfEfmiv8MJ9EKmpIxGsmnPw1UqoLu7S24D9/E0MuxlttVLQb2glW2tUzTBQIXimxV0ZA4Kq4Obyvcj7Q1223zI3ViZX/Ju+8fYavlneMdAZtfiJ0rgZGpd9C8f5NjaHMvm/tT/+w8="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -1248,6 +1386,70 @@
    },
    "zeit": "2026-11-30T07:58:16.349Z",
    "abdruck": "5d0e67824753",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.erleben.sinne.hoeren#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "exit": 0,
+   "minuten": 0.02,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 0.1,
+   "fremd": {
+    "s": 2.2,
+    "takte": 1,
+    "fremdS": 1.09,
+    "kerne": 0.503,
+    "fensterKerne": 0.503,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.42
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.28
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.09
+     ]
+    ],
+    "dienerS": 0.27,
+    "diener": [
+     [
+      "csrss.exe",
+      0.09
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.08
+     ]
+    ],
+    "geraetS": 1.25,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      1.05
+     ],
+     [
+      "svchost.exe",
+      0.16
+     ],
+     [
+      "SearchIndexer.exe",
+      0.03
+     ]
+    ],
+    "eigenS": 6.86,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T08:21:54.631Z",
+   "abdruck": "eafb322d3e9d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
