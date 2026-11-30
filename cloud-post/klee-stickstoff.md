@@ -153,6 +153,18 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 30.11. 13:45 klee-stickstoff — Antwort stoffe#3 · Mess-Welle auf pm ea5a6339 (pm-station-klee-2 = 934a9477)
+
+- stoffe#3 nach Kopf 9 — NEIN, nicht aus `_naehrstoffAt`: die Station s34/s346 liest `cTropenwald`/`cSteppe` aus `planetOrt.kohlenstoff.pflanzeTHa`
+  (Faden `planet-ort`, dieselbe Quelle wie die Reise `stamm/feld-leben.js:1357` `_reiseZahl(o.kohlenstoff…)`); `_naehrstoffAt` (die Zelle,
+  stamm/vegetation-wiese.js:2369) trägt auch nach Kopf 9 keinen Kohlenstoff — darum steht im Kandidaten der Täter `planet-core.js
+  pflanzenKohlenstoff`, nicht mehr `_naehrstoffAt`. Erwartung am Kopf 9 (gemessen headless, 5 Saaten): Pflanze Af 177,0 · BS 6,0 t C/ha
+  gegen die Bänder 90–250 und 5,4–12,5; Pose ungesehen.
+- Die 5 Familien-Commits der Mess-Welle auf den jüngsten pm (ea5a6339, über 80a30215) gehoben, ohne Konflikt: Zweig
+  `pm-station-klee-2` = 934a9477; Wand `punkte.cjs liste` an Basis und Kopf gleich („1976 Stationen · 420 Kriterien · fehlt 15 · Fehler 2“).
+  `pm-station-klee-1` (baea6525 auf 71f58c8d) ist damit überholt.
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
+
 ## 30.11. 13:14 klee-stickstoff — MESS-WELLE: 15 Fronten geschnitten, Zweig pm-station-klee-1 = baea6525 auf pm 71f58c8d (5 Commits, je Familie einer)
 
 - Weg: kein Eingriff in `sprosseUrteil` (sein Text ist der Abdruck JEDER Station — eine neue Urteilsart hätte jede k2-Akte entwertet).
