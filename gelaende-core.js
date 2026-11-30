@@ -9212,8 +9212,10 @@
     const KEINE_EDITS = Object.freeze([]);
     const editKarteSchluessel = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
     function editKarte(k, edits, span, gen) {
-        if (!k || k.edits !== edits || k.n > (edits ? edits.length : 0))
-            k = { edits, n: 0, span, je: new Map(), kern: new Map(), gen: new Map(), amX: NaN, amZ: NaN, amN: -1 };
+        // eine Einreihung, die die Karte nicht mitnahm (`editEinreihen` ohne stehende Karte), baut sie neu: ihr Nachtrag liest nur das Ende
+        const ein = edits && edits.einLog ? edits.einLog.length : 0;
+        if (!k || k.edits !== edits || k.n > (edits ? edits.length : 0) || (k.ein | 0) !== ein)
+            k = { edits, n: 0, span, je: new Map(), kern: new Map(), gen: new Map(), amX: NaN, amZ: NaN, amN: -1, ein };
         while (edits && k.n < edits.length) {
             const ed = edits[k.n++];
             if (!ed || !Number.isFinite(ed.x) || !Number.isFinite(ed.z)) continue;
@@ -9239,6 +9241,73 @@
             }
         }
         return k;
+    }
+    // DIE FOLGE DER EDITS (mp-folge): die Liste der Welt steht in EINER Folge — nach dem Stempel `w` (die Welt-Uhr seines Akts:
+    // der Spieler zu seiner Tat, der Mitspieler zu ihrer beim Absender, die Rutschung zu ihrem Feld-Akt) und bei gleichem Stempel
+    // nach dem Schlüssel `k` (Urheber · Nummer im Akt · Form), nie nach der Ankunft. Ein Edit ohne Stempel (ein geladener Stand:
+    // er trägt die Folge, nicht die Stempel) steht vor jedem gestempelten, untereinander in der Folge der Liste. Bis mp-folge
+    // hängte jede Seite an, was ankam: A schrieb seinen Graben sofort, die Rutschung, wenn der Horizont sie erreichte, B beides
+    // bei Ankunft — dieselbe Menge in anderer Folge (gate:mp-sync (e), am Cloud-Läufer jeder Lauf), und wo zwei Edits sich
+    // decken, eine andere Welt (`mitEdits` und `editHoehe` wirken in Setz-Reihenfolge).
+    function editVor(a, b) {
+        const wa = Number.isFinite(a.w) ? a.w : -Infinity;
+        const wb = Number.isFinite(b.w) ? b.w : -Infinity;
+        if (wa !== wb) return wa < wb;
+        return (a.k || "") < (b.k || "");
+    }
+    // die Stelle des Edits in einer Liste dieser Folge: hinter jedem, der nicht nach ihm steht (Halbierung)
+    function editStelle(L, ed) {
+        let [lo, hi] = [0, L.length];
+        while (lo < hi) {
+            const m = (lo + hi) >> 1;
+            if (editVor(ed, L[m])) hi = m;
+            else lo = m + 1;
+        }
+        return lo;
+    }
+    // DAS EINREIHEN (der EINE Schreiber der Folge, Haupt-Faden und Worker): der Edit tritt an seine Stelle in `edits`; die Karte
+    // `k`, die bis dahin stand, nimmt ihn in jedem Chunk seiner Reichweite an derselben Stelle seiner Folge auf (`gen` zieht die
+    // Generation der berührten Chunks) — die Kosten sind die seiner Reichweite, nie die der Liste. Tritt er VOR einen späteren,
+    // merkt die Liste die Stelle (`einLog`, nicht aufzählbar): wer ab einem Zähler weiterliest (der Speicher, die Ferne,
+    // `editsNeuAb`), liest ab ihr. → die Stelle
+    function editEinreihen(edits, ed, k, gen) {
+        const stand = editKarteSteht(k, edits);
+        const i = edits.length && editVor(ed, edits[edits.length - 1]) ? editStelle(edits, ed) : edits.length;
+        edits.splice(i, 0, ed);
+        if (i < edits.length - 1) {
+            if (!edits.einLog) Object.defineProperty(edits, "einLog", { value: [], enumerable: false });
+            edits.einLog.push(i);
+        }
+        if (!stand) return i;
+        k.n++;
+        k.ein = edits.einLog ? edits.einLog.length : 0;
+        if (!Number.isFinite(ed.x) || !Number.isFinite(ed.z)) return i;
+        const r = editReich(ed);
+        const g = gen ? gen() : 0;
+        const kax = Math.floor((ed.x - r) / k.span);
+        const kbx = Math.floor((ed.x + r) / k.span);
+        const kaz = Math.floor((ed.z - r) / k.span);
+        const kbz = Math.floor((ed.z + r) / k.span);
+        const rein = (M, key) => {
+            const L = M.get(key);
+            if (!L) M.set(key, [ed]);
+            else L.splice(L.length && editVor(ed, L[L.length - 1]) ? editStelle(L, ed) : L.length, 0, ed);
+        };
+        for (let cx = kax - 1; cx <= kbx + 1; cx++)
+            for (let cz = kaz - 1; cz <= kbz + 1; cz++) {
+                const key = editKarteSchluessel(cx, cz);
+                rein(k.je, key);
+                if (gen) k.gen.set(key, g);
+                if (cx >= kax && cx <= kbx && cz >= kaz && cz <= kbz) rein(k.kern, key);
+            }
+        return i;
+    }
+    // ab welcher Stelle ein Leser, der bis `n` las und `ein` Einreihungen der Liste kannte, neu liest (`einLog`) → [ab, ein]
+    function editsNeuAb(edits, n, ein) {
+        const log = edits && edits.einLog;
+        let ab = n;
+        for (let j = ein | 0; log && j < log.length; j++) if (log[j] < ab) ab = log[j];
+        return [ab, log ? log.length : 0];
     }
     // DIE KARTE STEHT (ek-schleife, Lehre 25): dieselbe Liste und kein neuer Edit — `editKarte` trüge nichts nach.
     // Ein Leser, der die Karte je Probe frisch hält, fragt zuerst dies und zahlt zwei Vergleiche statt seiner Argumente
@@ -10356,6 +10425,10 @@
         dichteGitter: dichteGitter,
         gitterMitEdits: gitterMitEdits,
         editKarte: editKarte,
+        editVor: editVor,
+        editStelle: editStelle,
+        editEinreihen: editEinreihen,
+        editsNeuAb: editsNeuAb,
         editKarteSteht: editKarteSteht,
         editsNah: editsNah,
         editsAm: editsAm,

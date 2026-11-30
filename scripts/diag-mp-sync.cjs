@@ -84,7 +84,86 @@
 //
 //   node scripts/diag-mp-sync.cjs [--selftest]
 "use strict";
-const { starteBrowser, nullRenderer, halteBis, startProc, eigenePorte, sleep, waitFor, hauptLauf, SELBSTTEST } = require("./lib/welt-boot.cjs");
+const { starteBrowser, nullRenderer, halteBis, startProc, eigenePorte, sleep, waitForFrist, hauptLauf, SELBSTTEST } = require("./lib/welt-boot.cjs");
+// JEDES WARTEN DER LINSE TRÄGT EINE FRIST (mp-folge): nach ihr fällt es ROT beim Namen („<was> stand nach n s nicht“), wer
+// `.catch` daran hängt, geht weiter und misst — nie ein stiller Hänger (30.11.: unter MP_SYNC_DROSSEL=4 hing der Selbsttest
+// (e)(f) 33 min am Sturm-Sprung und hielt das GPU-Schloss). Die Frist wächst mit der Drossel; MP_SYNC_FRIST_S setzt sie
+const FRIST_S = Number(process.env.MP_SYNC_FRIST_S) || 180 * Math.max(1, Number(process.env.MP_SYNC_DROSSEL) || 1);
+const waitFor = waitForFrist(FRIST_S * 1000);
+// MP_SYNC_FOLGE=0: der Lauf ohne die Provokation der Folge (e) — die übrigen Prüfungen über den natürlichen Gang allein
+const FOLGE = process.env.MP_SYNC_FOLGE !== "0";
+const MOMENT = { n: 0, max: 0, leer: 0, leerMs: 0 };
+// DIE FELD-SPUR (mp-folge 2): je 2 s das zuletzt gerechnete Ereignis des Felds beider Seiten (`feldLetzt`, s Welt-Zeit) gegen die
+// Wanduhr — ein Riss am Moment nennt den Rückstand B − A am Anfang und am Ende seines Wartens und die Aufhol-Rate je Seite (s Welt
+// je s Wand); MP_SYNC_FELDSPUR=<datei> schreibt die Spur Zeile für Zeile mit
+const SPUR = [];
+function feldSpur(pA, pB) {
+    const lies = (p) => p.evaluate(() => (window.st && st.faunaLifecycle ? st.faunaLifecycle.feldLetzt : null)).catch(() => null);
+    const t = setInterval(async () => {
+        const [a, b] = await Promise.all([lies(pA), lies(pB)]);
+        const z = [Date.now(), Number.isFinite(a) ? a : null, Number.isFinite(b) ? b : null];
+        SPUR.push(z);
+        if (process.env.MP_SYNC_FELDSPUR) require("fs").appendFileSync(process.env.MP_SYNC_FELDSPUR, JSON.stringify(z) + "\n");
+    }, 2000);
+    t.unref();
+}
+function spurSatz(ab) {
+    const L = SPUR.filter((z) => z[0] >= ab - 2000 && z[1] !== null && z[2] !== null);
+    if (L.length < 2) return "Feld-Spur: zu kurz";
+    const [p, q] = [L[0], L[L.length - 1]];
+    const dt = (q[0] - p[0]) / 1000;
+    const f = (x) => x.toFixed(1);
+    return `Feld-Spur über ${f(dt)} s Wand: Rückstand B − A ${f(p[2] - p[1])} → ${f(q[2] - q[1])} s Welt-Zeit, Rate A ${((q[1] - p[1]) / dt).toFixed(2)}, B ${((q[2] - p[2]) / dt).toFixed(2)} s Welt je s Wand`;
+}
+// eine Marke in der Spur (Beginn/Ende der Provokation, der Reload): [Wanduhr, "marke", Name]
+function spurMarke(n) {
+    if (process.env.MP_SYNC_FELDSPUR) require("fs").appendFileSync(process.env.MP_SYNC_FELDSPUR, JSON.stringify([Date.now(), "marke", n]) + "\n");
+}
+// DER GRUND DES WARTENS (mp-folge 2): reißt das Warten auf den Moment des Felds, fragt die Linse die wartende Seite, woran ihre
+// Folge steht — die Bedingungen von `_feldTakt` (kreatur-leben) für den frühesten fälligen Takt: der Horizont (`_feldHorizont`,
+// die früheste Uhr der Mitspieler), die Hydro-Wahrheit der Region (`_bestandBereit`: Heimat und jede Kachel darüber, bestellt im
+// Voxel-Faden), das Revier und die Zeile des Gau-Fadens (`_gauRevier`, `_gauBeuteAm`) — der Riss nennt den Täter, nie nur die Zeit
+async function feldGrund(page) {
+    const frage = page.evaluate(() => {
+        const L = st.faunaLifecycle;
+        const B = r.constructor._bestandGesetz().B;
+        const bis = r._feldHorizont();
+        const kopf = `Uhr ${st.spielZeit.toFixed(1)} · Horizont ${bis.toFixed(1)} · feldUhr ${L.feldUhr} · feldLetzt ${L.feldLetzt}`;
+        let wahl = null;
+        for (const k of r._bestandNah().sort()) {
+            const R = r._bestandRegion(k, false);
+            if (R && bis - R.t >= B.taktS && (!wahl || R.t < wahl[1].t)) wahl = [k, R];
+        }
+        if (!wahl) return `${kopf} · kein Takt fällig (der Horizont steht)`;
+        const [key, R] = wahl;
+        const h = st.hydrosphere;
+        const offen = [...(r._hydroBestellt || new Map())].filter(([k]) => k !== "heim" && !st.hydroTiles.has(k)).map(([k, e]) => k + (e.gepostet ? "" : " ungepostet"));
+        const S = r._bestandSeite();
+        const [ix, iz] = key.split(",").map(Number);
+        const k = Math.max(0, R.t / B.taktS + 1);
+        // das Bild des Gaus der Region (`_gauBild`): bis wohin es antwortete und bestellt ist, und welche Zeilen die Spur des
+        // Reviers trägt (`spurUnten` … höchster Takt) gegen den verlangten Takt k
+        const o = r._gauOrt(ix, iz);
+        const gb = r._gauBildStand && r._gauBilder().get(o.gx + "," + o.gz);
+        const zs = gb && gb.spur.get(o.revier) ? [...gb.spur.get(o.revier).keys()] : [];
+        const halt = (r._gauHalt().get(o.gx + "," + o.gz) || []).length;
+        const gau = gb
+            ? `Gau ${o.gx},${o.gz} Revier ${o.revier}: Antwort Takt ${gb.takt} · bestellt ${gb.bestellt} · im Flug ${gb.flug} · Sperre ${gb.sperre} · Spur ${zs.length ? Math.min(...zs) + "…" + Math.max(...zs) : "leer"} (${zs.length} Zeilen, unten ${gb.spurUnten}, Fall ${gb.spurFall}) · Akte ${gb.aktN}/${halt}`
+            : `Gau ${o.gx},${o.gz}: kein Bild`;
+        return `${kopf} · frühester Takt Region ${key} bei ${R.t.toFixed(1)}: Heimat ${h && h.ready ? "steht" : "FEHLT"} · Kacheln ${st.hydroTiles.size} da, ${offen.length} offen [${offen.slice(0, 6).join(", ")}] · Region um (${((ix + 0.5) * S).toFixed(0)}, ${((iz + 0.5) * S).toFixed(0)}) · Gau-Revier ${r._gauRevier(key) ? "da" : "FEHLT"} · Gau-Zeile ${r._gauBeuteAm(key, k) !== undefined ? "da" : "FEHLT"} (Takt ${k.toFixed(0)}) · Voxel-Faden ${st.voxelWorker ? "da" : "FEHLT"}, offen ${st.voxelWorkerPending ? st.voxelWorkerPending.size : "?"} · ${gau}`;
+    });
+    const zeit = new Promise((ok) => setTimeout(() => ok("die Seite antwortet in 20 s nicht (Haupt-Faden steht)"), 20000).unref());
+    return Promise.race([frage.catch((e) => `Frage warf: ${e.message}`), zeit]);
+}
+// das Warten einer Seite auf ihren Moment des Felds: reißt die Frist, nennt der Riss Rückstand und Rate (`spurSatz`) und den Grund
+// der Seite (`feldGrund`) — jeder andere Wurf bricht ebenso laut, nie still
+function feldWarten(page, fn, label, arg) {
+    const t0 = Date.now();
+    return waitFor(page, fn, label, arg).catch(async (e) => {
+        if (!/stand nach/.test(e.message)) throw e;
+        throw new Error(`${e.message} — ${spurSatz(t0)} — Grund der Seite: ${await feldGrund(page)}`);
+    });
+} // das Warten auf denselben Moment des Felds: wie oft, das längste in ms
 
 // die eigenen Ports: MP_SYNC_PORT und MP_SYNC_SIGNAL_PORT, sonst freie des Systems (welt-boot `eigenePorte`) — nie 4312/4313, die Server des Schöpfers
 let PORT, SIGNAL_PORT, PAGE_URL, SIGNALING_URL;
@@ -224,7 +303,27 @@ function abdruck(bauten, nahe) {
     // DER HANG SCHREIBT MIT (leben-formt-planet#2): die Edits der Rutschungen dieser Seite (`_hangRutscht`, gewirkt als Feld-Akt
     // „hang“) — ein Teil derselben Edit-Karte, im Abdruck gezählt, nie aus ihm gefiltert; die Bilanz des Gesprächs liest ihn
     const hang = ((r._hangStand && r._hangStand.rutsche) || []).reduce((n, q) => n + q.edits.length, 0);
-    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
+    // DIE WELT, NICHT DIE AKTE (mp-folge): die Dichte auf dem Meter-Gitter jedes Kastens eines Edits (r + 1 m um seine Mitte),
+    // die Punkte nach ihrem Ort geordnet, als Prüfsumme ihrer Bits (FNV-1a) — eine Funktion der Welt, unabhängig von der Folge der
+    // Liste: „edits VERSCHIEDEN" bei gleicher Welt ist die Folge der Akte allein, bei anderer Welt eine andere Welt
+    const P = new Set();
+    for (const [, rr, x, y, z] of edits) {
+        const R = rr + 1;
+        for (let i = Math.floor(x - R); i <= Math.ceil(x + R); i++)
+            for (let j = Math.floor(y - R); j <= Math.ceil(y + R); j++)
+                for (let k = Math.floor(z - R); k <= Math.ceil(z + R); k++) P.add((i + 5e4) * 1e10 + (j + 5e3) * 1e5 + (k + 5e4)); // je Achse ±50 km, ±5 km
+    }
+    const bits = new Float64Array(1);
+    const u = new Uint32Array(bits.buffer);
+    let h = 2166136261;
+    for (const p of [...P].sort((a, b) => a - b)) {
+        const [a, b] = [Math.floor(p / 1e10), p % 1e10];
+        bits[0] = r._terrainDensityAt(a - 5e4, Math.floor(b / 1e5) - 5e3, (b % 1e5) - 5e4);
+        h = Math.imul(h ^ u[0], 16777619) >>> 0;
+        h = Math.imul(h ^ u[1], 16777619) >>> 0;
+    }
+    const welt = P.size + ":" + h.toString(16);
+    return { takt: st.faunaLifecycle.feldLetzt, edits, hang, welt, bauten: B.sort(), boden, zug: r._wetterZug, wetter, wer: st.weather + " von " + st.wetterSchreiber, leben, werke, pegel: r._pegelGilt(), brand: [...(st.brandFeld || [])], befund };
 }
 // (f) DER SPION DER FOLGE (Seite, vor ihrem ersten Skript, über jeden Reload — auch unter dem Ladeschirm, ehe die Probe sich
 // einhängt): jeder Akt, der wirkt (`_feldAktWirkt`), gegen die Folge des Felds gelesen — `ueberholt`: ein Takt einer nahen Region
@@ -401,20 +500,54 @@ function editBefund(A, B) {
     const [a, b] = [A.edits, B.edits].map((L) => L.map((e) => JSON.stringify(e)));
     let i = 0;
     while (i < a.length && a[i] === b[i]) i++;
-    if (i === a.length && i === b.length) return "";
+    if (i === a.length && i === b.length) return bodenBefund(A, B);
     const nurA = a.filter((x) => !b.includes(x));
     const nurB = b.filter((x) => !a.includes(x));
     const klasse = !nurA.length && !nurB.length ? "dieselbe Menge in anderer Folge" : `nur A ${nurA.length} · nur B ${nurB.length}`;
     const je = (S, L, k) => (k < L.length ? `${L[k]} Boden ${JSON.stringify(S.boden[k])}` : "—");
-    return ` — erste Stelle #${i} von ${a.length}/${b.length} (${klasse}): A ${je(A, a, i)} · B ${je(B, b, i)}`;
+    return ` — erste Stelle #${i} von ${a.length}/${b.length} (${klasse}): A ${je(A, a, i)} · B ${je(B, b, i)}${weltBefund(A, B)}`;
+}
+// (e) DER BODEN HINTER „boden VERSCHIEDEN“ (mp-folge 2): die erste Stelle, an der Dichte oder Oberfläche am Edit A ↔ B abweicht, als
+// JSON — der Edit, beide Werte, und welche Hydro-Kacheln nur eine Seite trägt (der Kern antwortet ohne Kachel aus der Heimat:
+// „kein Fluss“ — eine Seite, die vor ihrer Kachel liest, trägt einen anderen Boden)
+function bodenBefund(A, B) {
+    const [a, b] = [A.boden, B.boden].map((L) => (L || []).map((x) => JSON.stringify(x)));
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (i === a.length && i === b.length) return "";
+    const anders = a.filter((x, k) => x !== b[k]).length;
+    const kach = (X) => new Set(((X.befund && X.befund.hydro) || "").split(" ").filter(Boolean));
+    const [ka, kb] = [kach(A), kach(B)];
+    const nurA = [...ka].filter((k) => !kb.has(k)), nurB = [...kb].filter((k) => !ka.has(k));
+    const erst = { i, edit: A.edits[i], A: A.boden[i], B: B.boden[i], kachelnNurA: nurA, kachelnNurB: nurB, kacheln: [ka.size, kb.size] };
+    return ` — Boden: ${anders} von ${a.length} Edit-Stellen anders, erste ${JSON.stringify(erst)}`;
+}
+// (e) DIE KOLLISION DER KENNUNG (mp-folge 2, eine eigene Klasse): dieselbe Kennung trägt auf A und B verschiedene Werke — eine
+// Zahl vergibt der Zähler der Seite (`architectureNextId`, siedlung-satz.js `spawnArchitecture`), wenn das Werk weder `opts.id`
+// noch Werk-Same trägt; beim Namen: welche Kennung, welches Werk auf welcher Seite, und wer sie zählte
+function kennungBefund(A, B) {
+    const typ = (L) => new Map((L || []).map((e) => [e[0], e[1]]));
+    const [a, b] = [typ(A), typ(B)];
+    const k = [...a].filter(([id, t]) => b.has(id) && b.get(id) !== t);
+    if (!k.length) return "";
+    const zahl = k.some(([id]) => /^\d+$/.test(id));
+    const teile = k.map(([id, t]) => `„${id}“ A ${t} · B ${b.get(id)}`).join(", ");
+    return ` — KOLLISION der Kennung: ${teile}${zahl ? " — Täter: der Zähler der Seite `architectureNextId` (siedlung-satz.js `spawnArchitecture`), jede Seite zählt für sich" : ""}`;
+}
+// (e) DIE WELT HINTER DER AKTE (mp-folge): die Prüfsumme der Dichte um die Edits (`abdruck().welt`) auf beiden Seiten — gleich
+// heißt: dieselbe Welt, nur die Liste in anderer Folge
+function weltBefund(A, B) {
+    return A.welt === B.welt ? ` · Welt gleich (${A.welt}): nur die Folge der Liste` : ` · Welt ANDERS (A ${A.welt} · B ${B.welt})`;
 }
 // (f) DER SPRUNG: A springt in den Zug vor dem nächsten Sturm am Ort, `ab` Züge voraus (die Front einen Zug davor ohne Sturm)
 // → [die Uhr nach dem Sprung, die Uhr im Sturm] in s
 function sturmSprung(ab) {
     const [Z, p] = [r.constructor.WETTER_ZUG_SEK, r.state.playerMesh.position];
     const sturm = (k) => r._wetterAmOrt(p.x, p.z, k * Z) === "stormy";
-    let k = Math.floor(r.state.spielZeit / Z) + ab;
-    while (!sturm(k) || sturm(k - 1)) k++;
+    const k0 = Math.floor(r.state.spielZeit / Z) + ab;
+    let k = k0;
+    while (!sturm(k) || sturm(k - 1))
+        if (++k > k0 + 5000) throw new Error(`(f) Sturm-Sprung: kein Sturm am Ort in 5 000 Zügen ab Zug ${k0}`);
     r._weltUhrNimm(k * Z - Z + 1); // der Sprung über den EINEN Weg der Welt-Uhr von außen (wie der Stand und der Mitspieler)
     return [r.state.spielZeit, k * Z + 1];
 }
@@ -750,6 +883,7 @@ hauptLauf(async () => {
         // ── Seite B: der BOOT (die gemerkte Absicht aus p2pPersist) ──
         const pageB = await seite(browser, "B", false);
         await waitFor(pageB, () => st.p2p.connected === true, "B verbunden über den Boot");
+        feldSpur(pageA, pageB);
         const idA = kVerb.peerId;
         const idB = (await bericht(pageB)).peerId;
         // DIE MARKE mit Täter: scheitert sie, nennt die Zeile, was der Seite fehlt (`__marke`), nie nur „Waiting failed"
@@ -1127,6 +1261,8 @@ hauptLauf(async () => {
         // früheste Uhr des Raums) — verglichen wird, wenn beide dasselbe Ereignis zuletzt rechneten (`feldLetzt`; die Seite dahinter bis
         // zu ihrem Ereignis, nie nach der Uhr)
         const moment = async (bauten) => {
+            // das Warten auf den Moment trägt die Frist der Linse und fällt nach ihr ROT beim Namen — bis mp-folge 2 schluckte ein `.catch`
+            // jede Frist, und die Probe verglich zwei verschiedene Momente (CI 46343712368 auf 2 Kernen: „VERSCHIEDEN“ nach 180 s)
             for (let i = 0; ; i++) {
                 const nahe = await pageA.evaluate(() => r._bestandNah()); // die nahen Regionen von A auf beiden Seiten
                 const AB = await Promise.all([pageA, pageB].map((p) => p.evaluate(abdruck, bauten, nahe)));
@@ -1136,11 +1272,20 @@ hauptLauf(async () => {
                 // steigt der Lauf je Sekunde: „pegel VERSCHIEDEN“ ohne Täter, 13.11. ein Lauf allein, Leben 283/283)
                 const sek = AB[0].befund.pegelSek === AB[1].befund.pegelSek;
                 if ((a === b && sek) || i > 7) return AB;
+                // eine Seite ohne Ereignis des Felds (B gleich nach dem Reload: `feldLetzt` steht noch nicht) — sie rechnet ihr erstes,
+                // dann misst der Moment neu; bis mp-folge 2 wartete die Linse auf „feldLetzt >= NaN“, ohne Frist für immer
+                if (!Number.isFinite(a) || !Number.isFinite(b)) {
+                    const X = Number.isFinite(a) ? "B" : "A";
+                    const ms = await feldWarten(X === "A" ? pageA : pageB, () => Number.isFinite(st.faunaLifecycle && st.faunaLifecycle.feldLetzt), `die Seite ${X} rechnet ihr erstes Ereignis des Felds`);
+                    [MOMENT.leer, MOMENT.leerMs] = [MOMENT.leer + 1, MOMENT.leerMs + ms];
+                    continue;
+                }
                 if (a === b) {
                     await sleep(130);
                     continue;
                 }
-                await waitFor(a < b ? pageA : pageB, (z) => st.faunaLifecycle.feldLetzt >= z, "die Seite rechnet das Feld des Raums", Math.max(a, b)).catch(() => {});
+                const ms = await feldWarten(a < b ? pageA : pageB, (z) => st.faunaLifecycle.feldLetzt >= z, `die Seite ${a < b ? "A" : "B"} rechnet das Feld des Raums bis Ereignis ${Math.max(a, b)} (sie steht bei ${Math.min(a, b)})`, Math.max(a, b));
+                [MOMENT.n, MOMENT.max] = [MOMENT.n + 1, Math.max(MOMENT.max, ms)];
             }
         };
 
@@ -1168,7 +1313,9 @@ hauptLauf(async () => {
         const bautenVon = (p) => p.evaluate(() => (st.architectures || []).map((e) => String(e.id)));
         // die drei Akte, bis B den Abdruck von A trägt (höchstens 8 s), dann der Nachlauf (eine zweite Anwendung landet danach)
         const werke = () => (st.architectures || []).filter((e) => e.werk).length;
-        const akte = async () => {
+        // `ohneMoment`: der Selbsttest, in dem B keine Uhr mehr nimmt — der Horizont von A hängt an der Uhr von B, derselbe Moment
+        // des Felds kommt dort nie (A „kein Takt fällig“): gelesen wird sofort, im Satz beim Namen, nie ein Warten, das nicht enden kann
+        const akte = async (ohneMoment) => {
             const A0 = await pageA.evaluate(abdruck, []);
             const [vorA, nA, hA, wB] = [await bautenVon(pageA), A0.edits.length, A0.hang, await pageB.evaluate(werke)];
             for (const satz of ["voxel carve", "voxel fill", "bau mir ein haus", "pflege das land"]) await sage(satz);
@@ -1189,7 +1336,9 @@ hauptLauf(async () => {
                 wB + a.length
             ).catch(() => {});
             await sleep(GRABEN_NACHLAUF_MS);
-            const [A, B] = await moment(a);
+            const [A, B] = ohneMoment
+                ? await Promise.all([pageA, pageB].map((p) => p.evaluate(abdruck, a, [])))
+                : await moment(a);
             // die Bilanz der Edits von A im Fenster: was das Gespräch schrieb, neben dem, was der Hang im selben Fenster schrieb
             // (der Sturm von (f) steht am Ort: der Hang geht ab, auf beiden Seiten als derselbe Akt — (e) liest ihn im Abdruck mit)
             return {
@@ -1222,10 +1371,114 @@ hauptLauf(async () => {
                     : "") +
                 (g.gleich("bauten")
                     ? ""
-                    : ` — Bau bei A ${JSON.stringify(g.A.bauten)}, bei B ${JSON.stringify(g.B.bauten)}: die Kennung ist keine Funktion des Akts`) +
+                    : ` — Bau bei A ${JSON.stringify(g.A.bauten)}, bei B ${JSON.stringify(g.B.bauten)}: die Kennung ist keine Funktion des Akts${kennungBefund(g.A.bauten, g.B.bauten)}`) +
                 (g.gleich("zug") ? "" : " — Täter: die Welt-Uhr reist nicht (pos.w)")
         );
         teilSim("Peers", g.A, g.B);
+        // (e) DIE EINE FOLGE (mp-folge): beide Seiten schreiben am selben Ort im selben Augenblick — A schüttet, B gräbt in seine
+        // Füllung (ein Wort jedes Spielers, `dslRun` „human", es reist). Die Provokation: jede Seite hält die fremde Akt-Nachricht,
+        // bis sie selbst schrieb (`_p2pMsgDsl` gepuffert) — die Ankunft liegt so auf jeder Seite NACH der eigenen Tat, wie unter
+        // Last am Cloud-Läufer (CI: „dieselbe Menge in anderer Folge" an jedem Lauf). Eine Folge nach der Ankunft legt auf A
+        // Füllung vor Graben, auf B Graben vor Füllung — und weil sie sich decken, eine ANDERE WELT. `ankunft`: der Selbsttest,
+        // jeder Edit trägt den Stempel seiner Ankunft (die Folge bis mp-folge: jede Seite hängte an).
+        const folgeLauf = async (ankunft, dx) => {
+            const ort = await pageA.evaluate((dx) => {
+                const p = st.playerMesh.position;
+                const [x, z] = [p.x + dx, p.z + 4];
+                return [x, r._voxelSurfaceY(x, z), z];
+            }, dx);
+            const seiten = [pageA, pageB];
+            await Promise.all(
+                seiten.map((p) =>
+                    p.evaluate((ankunft) => {
+                        window.__dslHalt = [];
+                        const echt = Object.getPrototypeOf(r)._p2pMsgDsl;
+                        r._p2pMsgDsl = function (m, q) {
+                            if (window.__dslHalt) window.__dslHalt.push([m, q]);
+                            else echt.call(this, m, q);
+                        };
+                        if (ankunft) {
+                            const f = Object.getPrototypeOf(r)._addVoxelEdit;
+                            r._addVoxelEdit = function (x, y, z, rr, mode, F) {
+                                return f.call(this, x, y, z, rr, mode, Object.assign({ von: "", n: 0 }, F, { w: st.spielZeit }));
+                            };
+                        }
+                    }, ankunft)
+                )
+            );
+            const tat = await Promise.all([
+                pageA.evaluate((o) => r.dslRun(["voxel_fill", o[0], o[1] - 1, o[2], 3], { source: "human" }).ok, ort),
+                pageB.evaluate((o) => r.dslRun(["voxel_carve", o[0] + 1, o[1] - 0.5, o[2], 3], { source: "human" }).ok, ort),
+            ]);
+            await Promise.all(
+                seiten.map((p) =>
+                    p.evaluate(() => {
+                        const H = window.__dslHalt;
+                        window.__dslHalt = null;
+                        for (const [m, q] of H) r._p2pMsgDsl(m, q);
+                    })
+                )
+            );
+            // bis jede Seite beide trägt (das Ereignis, über das EINE Warten mit der Frist der Linse — ROT beim Namen, nie die Wanduhr)
+            await Promise.all(
+                seiten.map((p, i) =>
+                    waitFor(
+                        p,
+                        (o) => (st.worldMeta.voxelEdits || []).filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 2).length >= 2,
+                        `(e) Seite ${"AB"[i]} trägt beide Taten der Folge`,
+                        ort
+                    )
+                )
+            );
+            await sleep(GRABEN_NACHLAUF_MS);
+            // … und DERSELBE MOMENT DES FELDS: eine Seite, deren Feld hinter der anderen steht, trägt die Rutschungen noch nicht, die
+            // die andere schon schrieb — die Welt um den Ort wäre anders ohne Täter der Folge (mp-folge 2, 2 Kerne: B 130 s Feld hinter
+            // A, Welt 116 von 2197 anders bei derselben Folge). Die Seite dahinter rechnet bis zum Ereignis der anderen, mit Frist ROT
+            const angleich = []; // nie still: jedes Angleichen des Moments steht mit seinen Sekunden in der Zeile
+            for (let i = 0; i < 8; i++) {
+                const [fa, fb] = await Promise.all(seiten.map((p) => p.evaluate(() => st.faunaLifecycle.feldLetzt)));
+                if (fa === fb) break;
+                if (!Number.isFinite(fa) || !Number.isFinite(fb)) {
+                    const Y = Number.isFinite(fa) ? 1 : 0;
+                    await feldWarten(seiten[Y], () => Number.isFinite(st.faunaLifecycle.feldLetzt), `(e) Seite ${"AB"[Y]} rechnet ihr erstes Ereignis des Felds`);
+                    continue;
+                }
+                const X = fa < fb ? "A" : "B";
+                const ms = await feldWarten(seiten["AB".indexOf(X)], (z) => st.faunaLifecycle.feldLetzt >= z, `(e) Seite ${X} rechnet das Feld bis zum Moment der anderen (Ereignis ${Math.max(fa, fb)}, sie steht bei ${Math.min(fa, fb)})`, Math.max(fa, fb));
+                angleich.push(`${X} ${Math.abs(fa - fb).toFixed(1)} s Welt-Zeit hinter, aufgeholt in ${(ms / 1000).toFixed(1)} s`);
+            }
+            const lies = (o) => {
+                const G = globalThis.__gelaendeCore;
+                const E = st.worldMeta.voxelEdits || [];
+                let quer = 0; // Paare der Liste gegen die EINE Folge (`editVor`)
+                for (let i = 1; i < E.length; i++) if (G.editVor(E[i], E[i - 1])) quer++;
+                const folge = E.filter((e) => Math.hypot(e.x - o[0], e.z - o[2]) < 2).map((e) => e.mode);
+                const welt = [];
+                for (let i = Math.floor(o[0] - 6); i <= o[0] + 6; i++)
+                    for (let j = Math.floor(o[1] - 6); j <= o[1] + 6; j++)
+                        for (let k = Math.floor(o[2] - 6); k <= o[2] + 6; k++) welt.push(r._terrainDensityAt(i, j, k));
+                // die Einschübe der Liste über den ganzen Lauf (`einLog`, jeder ein Leser-Ab-Punkt für `editsNeuAb`) und ihre Länge
+                return { quer, folge, welt, ein: [(E.einLog || []).length, E.length, Math.round(st.spielZeit)] };
+            };
+            const [A, B] = await Promise.all(seiten.map((p) => p.evaluate(lies, ort)));
+            await Promise.all(seiten.map((p) => p.evaluate(() => (delete r._p2pMsgDsl, delete r._addVoxelEdit))));
+            const anders = A.welt.filter((v, i) => v !== B.welt[i]).length;
+            const gleich = A.folge.length >= 2 && A.folge.join() === B.folge.join() && anders === 0;
+            return {
+                tat,
+                gleich,
+                anders,
+                satz: `A ${A.folge.join(" → ") || "—"} · B ${B.folge.join(" → ") || "—"} · Welt ${anders} von ${A.welt.length} Punkten anders · gegen die Folge A ${A.quer}, B ${B.quer} · Einschübe A ${A.ein[0]}, B ${B.ein[0]} von ${A.ein[1]}/${B.ein[1]} Edits in ${A.ein[2]} s Welt-Zeit · Feld-Moment längstes Warten ${(MOMENT.max / 1000).toFixed(1)} s (${MOMENT.n}×) · vor dem Lesen ${angleich.length ? "angeglichen: " + angleich.join(", ") : "im selben Moment"}`,
+            };
+        };
+        spurMarke("folge an");
+        const fg = FOLGE && (await folgeLauf(false, 9));
+        spurMarke("folge aus");
+        if (fg) check(
+            "(e) Folge: A schüttet, B gräbt im selben Augenblick, jede Seite schreibt zuerst ihre Tat — dieselbe Folge, dieselbe Welt",
+            fg.tat.every(Boolean) && fg.gleich,
+            fg.satz + (fg.gleich ? "" : " — Täter _addVoxelEdit: reiht nach der Ankunft statt nach Stempel und Urheber (`editEinreihen`)")
+        );
         // der Selbsttest der Klassen-Linse: A trägt EINE falsch gemerkte Klasse (im selben Zug gesetzt, gelesen und zurückgelegt —
         // kein Takt rechnet mit ihr) → ROT beim Namen `_bestandFeld`
         const naheA = await pageA.evaluate(() => r._bestandNah());
@@ -1438,6 +1691,7 @@ hauptLauf(async () => {
         // steht und den Bau trägt
         const netzB = await pageB.evaluate(() => Object.assign({}, window.__netz));
         await pageB.evaluate(() => r.saveState());
+        spurMarke("reload B");
         await pageB.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
         const steht = (ids) => {
             const da = r && st.playerMesh && !r._ladeSperre && st.p2p.connected;
@@ -1460,7 +1714,8 @@ hauptLauf(async () => {
         check(
             "(e) Reload: B trägt nach dem Neuladen denselben Abdruck",
             !!R && teile.every(rg),
-            R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau"
+            (R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau") +
+                ` · eine Seite ohne Ereignis des Felds (feldLetzt) im Moment: ${MOMENT.leer}× (gewartet ${(MOMENT.leerMs / 1000).toFixed(1)} s; bis mp-folge 2 wartete die Linse dann auf >= NaN)`
         );
         if (R) teilSim("Reload mitten im Sturm", jetztA, R);
         // (i) Selbsttest — erst hier, nach dem letzten Vergleich des Lebens (sein Werk lebt nur bei A, siehe oben)
@@ -1481,6 +1736,16 @@ hauptLauf(async () => {
                 `${wSatz} · leben ${gleichIn(wA, wB)("leben") ? "gleich" : "VERSCHIEDEN — " + lebenBefund(wA, wB).slice(0, 400)}` + (wGleich ? " — GRÜN, die Linse ist blind" : "")
             );
         }
+        // der Selbsttest der Folge (mp-folge): jeder Edit trägt den Stempel seiner Ankunft (jede Seite hängt an, die Folge bis
+        // mp-folge) → dieselbe Provokation, eine andere Folge und eine andere Welt ROT
+        spurMarke("selbst an");
+        const fSelbst = FOLGE && (await folgeLauf(true, -9));
+        spurMarke("selbst aus");
+        if (fSelbst) check(
+            "(e) Selbsttest: der Stempel der Ankunft (jede Seite hängt an) macht die Folge ROT — eine andere Welt",
+            fSelbst.tat.every(Boolean) && !fSelbst.gleich && fSelbst.anders > 0,
+            fSelbst.satz + (fSelbst.gleich ? " — GRÜN, die Linse ist blind" : "")
+        );
         // der Selbsttest: B wendet jede Akt-Nachricht doppelt an und nimmt den Samen des Baus um eins verschoben — die Edits UND die
         // Bauten des Abdrucks fallen ROT (die Probe sieht beide); (f) B nimmt keine Uhr mehr, A springt in den Zug vor einem Sturm
         // drei Züge voraus — nie in den von B, der Zug ROT. Bis ci-wackler-zensus einen voraus: lag der Sturm im nächsten Zug, landete
@@ -1503,11 +1768,11 @@ hauptLauf(async () => {
             };
         });
         await pageA.evaluate(sturmSprung, 3);
-        const s = await akte();
+        const s = await akte(true);
         check(
             "(e)(f) Selbsttest: B wendet jede Akt-Nachricht doppelt an, verschiebt den Samen des Baus, trägt eigene Uhr → Edits, Bauten, Zug ROT",
             s.a.length > 0 && !["edits", "bauten", "zug"].some(s.gleich),
-            satz(s.gleich)
+            satz(s.gleich) + " · gelesen ohne Moment des Felds (B nimmt keine Uhr: der Horizont von A steht an ihr)"
         );
         // DAS NETZ-LOG beider Seiten (B vor und nach dem Reload): jede Art ist erlaubt, sonst eine Zustands-Nachricht
         const netz = async () => {
