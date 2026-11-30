@@ -2,7 +2,21 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 15:06 — BERICHTIGUNG der Mess-Welle: die Runde misst nur 32 Front-Stationen und TRÄGT 199 rote; GTX 1060 durch, Nacht-Kette über den Schwanz bestellt — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 15:13 — Budget 94 %: beide Mess-Geräte fahren die Nacht per SKRIPT (GTX 1060 Schwanz bei OMEN bestellt, Radeon-Kette läuft abgekoppelt) — DIESER Block ist der Einstieg
+
+**Karte 2: 173 von 1 718.** main 92425427, keine Landung heute. Nötig ≈ 91 Sprossen je Tag bis 17.12.; heute +1. **Ursache in Zahlen:** von 238 Fronten stehen an der GTX 1060 95 an „Umfang nicht erzeugbar“, 64 an gemessenem ROT, 51 an „Leser fehlt“ — das sind Macher-Aufträge, keine Mess-Aufträge; die Runde maß heute 32 Stationen und brachte 0 GRÜN. **Was daran geändert ist:** die drei Cloud-Bahnen bauen die Leser der 51 (Post 97/98), die Nacht-Ketten schreiben für den Schwanz frische Täter-Worte am heutigen Kopf, damit das Folge-Konto Macher-Briefe aus dem Mess-Blatt schreibt statt selbst zu messen.
+
+**BUDGET (get_usage 15:09): Woche 94 % (+2 in 75 min) · Fable 63 % · Kontext 36 % (nach Schnitt).** Bei ≈ 1,6 Punkten je Stunde steht die Notbremse (98 %) gegen 17:30 — danach misst nur noch, was per Skript fährt. Notbremse = TaskStop der Hintergrund-Züge dieser Sitzung + `notbremse.sh` + Übergabe; **die Radeon-Kette ist abgekoppelt (kein Hintergrund-Zug der Sitzung) und läuft weiter — NICHT beenden.**
+
+**RADEON-NACHT-KETTE (gestartet 15:12, PID in `S/nacht/pid.txt`):** `S/nacht/kette.sh 92425427… S/nacht/liste.txt <Ende 1.12. 09:00>`. Liste 53 Fronten aus dem Mess-Blatt: 19 ENAMETOOLONG (Akten vom 20.11.) · 7 Deckel gerissen · 2 Abbruch davor · 25 altes ROT an der Radeon. Wartet auf „radeon durch“ der Runde (stand 15:10 bei 31/32, wich einem Wächter am Schloss), dann Scheiben zu ZWEI Stationen über `A/hand-buch-n.sh` mit `ALLE_AKTEN=1` (neu: jede Akte dieses Kopfs geht nach punkte-maschine, auch ROT; ohne den Schalter wie bisher nur GRÜN/GRÜN), je Scheibe unter `gpu-lauf.sh` mit Deckel 2 400 s. Überspringt, was am 92425427 schon eine Akte von gtx oder radeon trägt. Halt: Datei `S/nacht/halt` anlegen · Uhr 1.12. 09:00 · Platte C: < 40 GB (steht bei 190) · die Runde steht nicht mehr am 92425427. **Lesen am Morgen:** `S/nacht/kette.log` (eine Zeile je Scheibe), Urteile in `A/wao/hand.log` (Zeilen `mw3011-NN`), am Ende das Blatt `bericht/3011-mess-blatt/nacht-radeon.txt` in koordination. UNGEMESSEN schreibt keine Akte — das Wort steht dann nur im Blatt.
+
+**GTX 1060:** Nacht-Kette über den Schwanz der gtx-Zeile bei OMEN bestellt (15:06, Zustellung nur „angenommen“, noch keine Antwort). Probe am Morgen: trägt punkte-maschine neue `…92425427-gtx.json` nach 15:06? Wenn nein: die Kette lief nicht.
+
+**GTX 1050:** die Wache meldet „Stillstand seit 141 min“ (kein Push, keine Mess-Datei) — die Sitzung fuhr laut ihrer Meldung 13:3x Mehrspieler-Wand-Läufe auf 4 Kernen; Wort 15:1x: Zwischenstand schieben (Würfel-Tafel, Tor-Zeiten, Diagnose), dann still per Skript.
+
+**AM 1.12. (Rezept in den Blöcken darunter):** Mess-Blatt neu (`node S/mess/front-tafel.cjs`), Bündel heil-18, Runden-Sprung, Stations-Zweige der Bahnen wanden und setzen; die fünf „Probe warf“ (werkbank eval) als erste Apparat-Klasse an einen Macher.
+
+### NACHTRAG 30.11. 15:06 — BERICHTIGUNG der Mess-Welle: die Runde misst nur 32 Front-Stationen und TRÄGT 199 rote; GTX 1060 durch, Nacht-Kette über den Schwanz bestellt
 
 **Karte 2: 173 von 1 718.** main 92425427. Runde 61: **GTX 1060 „durch 32/231“ (15:01)**, Radeon 26 von 32.
 
