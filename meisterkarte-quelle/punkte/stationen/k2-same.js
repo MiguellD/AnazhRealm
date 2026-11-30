@@ -3171,7 +3171,19 @@ LEITERN.push(
                     3: "Horizont-Absenkung aus 10 km: " + flug + ", nicht auf 10 km — und die Welt ist eben: das Fern-Gelände trägt keine Krümmung (FERN_RING, stamm/gelaende-fern.js:460)",
                     4: "Flug Boden → Orbit → Boden: kein Orbit — " + flug + ", das Gelände ist eben (FERN_RING, stamm/gelaende-fern.js:460), der Planet hat keine andere Seite",
                 };
-                for (const nr of [2, 3, 4]) await L.je(nr, async () => L.leser(nr, grund[nr] + (R.gemessen < v ? " — Saaten: " + (R.fehlt || "keine gemessen") : "") + " — " + in20, R.gemessen));
+                // S2 DER LESER (Mess-Welle 30.11.): die kleinste Bildbreite, die die Welt-Kamera zeigt — ihre nahe Ebene (state.camera.near,
+                // die Kamera des Bilds, stamm/dirigent-ankunft.js:468) mal 2·tan(hfov/2) des Schusses — gegen das Soll „Spanne 1 cm → 1 km“
+                await L.je(2, async () => {
+                    if (!(nahe > 0) || F.fehlt) return L.leser(2, grund[2] + (R.gemessen < v ? " — Saaten: " + (R.fehlt || "keine gemessen") : "") + " — " + in20, R.gemessen);
+                    const nahCm = Math.round(100000 * nahe * 2 * Math.tan(hfov / 2)) / 1000;
+                    L.gemessen(2, { nah_cm: nahCm }, {
+                        erzeugt: R.gemessen,
+                        welt: { auge_m: F.auge_m },
+                        taeter: "die kleinste Bildbreite der Welt-Kamera " + nahCm + " cm — Täter stamm/dirigent-ankunft.js:468 state.camera.near " + nahe + " m (1 cm verlangt " + cm.toExponential(2) + " m Abstand) · " + in20,
+                        beleg: R.akte.slice(0, 300),
+                    });
+                });
+                for (const nr of [3, 4]) await L.je(nr, async () => L.leser(nr, grund[nr] + (R.gemessen < v ? " — Saaten: " + (R.fehlt || "keine gemessen") : "") + " — " + in20, R.gemessen));
             },
         })
     );
@@ -3262,7 +3274,8 @@ LEITERN.push(
                 await L.je(2, async () => nahe(2, 0.5, "50 cm") || (await schuss(2, 0.5, { erzeugt: 1 })));
                 await L.je(3, async () => nahe(3, 0.1, "10 cm") || (await schuss(3, 0.1)));
                 await L.je(4, async () => nahe(4, 0.01, "1 cm") || (await schuss(4, 0.01)));
-                await L.je(5, async () => L.leser(5, "Korngröße am Ufer: die Körnung ist EINE Zahl je Stoff (die Krume 2 mm, Tafel SI stamm/bau-vorlagen.js:1619), kein Leser sortiert Korn nach dem Fluss"));
+                // S5 BEFUND (Mess-Welle 30.11.): das Spiel führt keine Korngröße je Ort — nicht gebaut, der Täter beim Namen
+                await L.je(5, async () => L.leser(5, "nicht gebaut: Täter stamm/bau-vorlagen.js Tafel SI — die Körnung ist EINE Zahl je Stoff (die Krume 2 mm, stamm/bau-vorlagen.js:1619), der Fluss sortiert kein Korn: jedes Ufer trägt dieselbe Klasse"));
                 await L.je(7, async () => nahe(7, 1e-5, "10 µm") || (await schuss(7, 1e-5)));
                 // S6 DIE SAATEN (H.seite.SAATEN, sitzung-seite.js): je Planeten-Saat der Satz „neue welt saat <s>“, die Welt wechselt am Ort;
                 // je Saat die nahe Ebene der Welt-Kamera — der Makro-Vergleich verlangt 0,1 mm Bildbreite. Zuletzt, der Heimweg samt dem
