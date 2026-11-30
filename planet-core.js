@@ -2443,6 +2443,46 @@
   // Rodung nimmt am gerodeten Knoten den Anteil `etVerlust` × Wald der Rückführung (×2 ⇒ die kahle Fläche gibt die Hälfte zurück);
   // windab heilt die Feuchte mit landKm — das Lee trocknet, das Luv bleibt. Band derselben Quelle: Amazonas-Rodung nach dem Trend
   // bis 2050 −12 % Regen der Regenzeit, −21 % der Trockenzeit. Der Rand der Rodung glatt über `randKm` (gesetzt).
+  // DER SAUERSTOFF ÜBER DIE ÄONEN (Karte 2 leben.oeko.stoffe#6): EINE Bilanz je Plan — die Quelle (das O₂ der Photosynthese, das
+  // Begräbnis organischen Kohlenstoffs, Einheit: die Quelle von heute) gegen die Senke (reduzierende Gase aus Mantel und Vulkanen, Methan,
+  // gelöstes Eisen des Meers). Der Sprung (GOE) ist der erste Zeitpunkt, an dem die Quelle die Senke übersteigt: K_OXY ≥ 1 (Catling &
+  // Claire 2005, EPSL 237; Holland 2002, GCA 66). Die Senke fällt mit der Wärme des Mantels, e-Zeit `tauMa`; geeicht an der Erde:
+  // heute K = `kHeute` ⇒ der Mittel-Plan kreuzt 1 bei τ·ln K = 2,39 Ga (GOE 2,43–2,33 Ga, Gumsley u. a. 2017, PNAS 114). Je Plan
+  // wirft der Mantel des Plans selbst: die aktiven Hotspots (Stärke, `hotspots`) gegen ihr Mittel über die Geschichte tragen den Anteil
+  // `hotspotAnteil` der Senke, die Trapps (`ereignisse`, Puls σ 50 Ma) `trappAnteil` je Einheit ihrer Stärke. Die Photosynthese beginnt
+  // je Plan im Band `photoMa` (Planavsky u. a. 2014, Nat. Geosci. 7: O₂-Hauche ≥ 3,0 Ga; Lyons u. a. 2014, Nature 506), Rampe 100 Ma.
+  // Zwischen Beginn und Sprung titriert das Eisen das O₂: dort lagern Bändereisen, eine Lage je 10 Ma mit Mantel-Puls (Hotspots über dem
+  // Mittel oder Trapp — Isley & Abbott 1999, JGR 104: BIF folgt den Plumes). Die Luft: vor dem Sprung 1e-5 PAL (Pavlov & Kasting 2002:
+  // MIF-S verlangt < 10⁻⁵), danach 10⁻² PAL, ab K ≥ `kNoe` (der zweite Schritt, Neoproterozoikum ~0,6 Ga) 1 PAL.
+  const SAUERSTOFF_GESETZ = Object.freeze({ kHeute: 3, tauMa: 2180, hotspotAnteil: 0.5, trappAnteil: 0.3, trappSigmaMa: 50,
+    photoMa: Object.freeze([-3200, -2700]), rampeMa: 100, schrittMa: 10, kNoe: 2.25, palVor: 1e-5, palMitte: 1e-2 });
+  const O2_MEMO = new WeakMap();
+  function sauerstoffGeschichte(plan) {
+    let g = O2_MEMO.get(plan); if (g) return g;
+    const B = SAUERSTOFF_GESETZ, H = plan.hotspots, nH = plan.nH, E = plan.ereignisse, nE = plan.nE, d = B.schrittMa;
+    const akt = (t) => { let a = 0; for (let h = 0; h < nH; h++) if (H[6 * h + 3] <= t && t < H[6 * h + 4]) a += H[6 * h + 5]; return a; };
+    const trapp = (t) => { let a = 0; for (let e = 0; e < nE; e++) { const x = (t - E[6 * e + 4]) / B.trappSigmaMa; if (x * x < 30) a += ((E[6 * e + 5] % 1000) / 0.5) * kexpS(-x * x); } return a; };
+    let mA = 0, n = 0; for (let t = T_START; t <= 0; t += d) { mA += akt(t); n++; } mA /= n;
+    const photo = B.photoMa[0] + (B.photoMa[1] - B.photoMa[0]) * planetZufall(plan.k, 0x6f32, 1, 0);
+    let sprung = null, noe = null, lagen = 0, bifVon = null, bifBis = null;
+    for (let t = T_START; t <= 0; t += d) {
+      const a = akt(t), tr = trapp(t);
+      const senke = (1 / B.kHeute) * kexpS(-t / B.tauMa) * (1 + B.hotspotAnteil * (a / mA - 1) + B.trappAnteil * tr);
+      const quelle = t < photo ? 0 : Math.min(1, (t - photo) / B.rampeMa);
+      if (sprung === null) {
+        if (quelle >= senke) sprung = t;
+        else if (quelle > 0) { if (bifVon === null) bifVon = t; bifBis = t; if (a > mA || tr > 0.2) lagen++; }
+      } else if (noe === null && quelle >= B.kNoe * senke) noe = t;
+    }
+    g = Object.freeze({ photoMa: photo, sprungMa: sprung, noeMa: noe, baendereisenLagen: lagen, baendereisenVonMa: bifVon, baendereisenBisMa: bifBis });
+    O2_MEMO.set(plan, g); return g;
+  }
+  // die Luft der Zeit in PAL (present atmospheric level) — derselbe Plan, dieselbe Bilanz
+  function sauerstoffPal(plan, zeitMa) {
+    const g = sauerstoffGeschichte(plan), B = SAUERSTOFF_GESETZ;
+    if (g.sprungMa === null || zeitMa < g.sprungMa) return B.palVor;
+    return g.noeMa !== null && zeitMa >= g.noeMa ? 1 : B.palMitte;
+  }
   const RODUNG_GESETZ = Object.freeze({ etVerlust: 0.5, randKm: 100 });
   // die Rodung am Punkt (Einheitsvektor): der Anteil der Rückführung, den die Rodungen der Scheibe nehmen (0 ohne Rodung, Bit für Bit)
   function rodungAm(ROD, x, y, z) {
@@ -3246,6 +3286,8 @@
     o.klima = { sommer: warmHoch ? tHoch : tTief, winter: warmHoch ? tTief : tHoch,
       sommerPhase: sued === warmHoch ? (kh.sommerPhase + 0.5) % 1 : kh.sommerPhase, tagAmp: 0.5 * K.tagAmpC, tagGipfel: kh.tagGipfel, jahrTage: kp.jahrTage, spendeMm: K.abflussMm };
     o.auftrieb = K.auftrieb;
+    // die Luft der Zeit (stoffe#6, `sauerstoffGeschichte`): O₂ in PAL, der Sprung und die Bändereisen des Plans
+    { const g = sauerstoffGeschichte(plan); o.atmo = { o2Pal: sauerstoffPal(plan, S.zeitMa), sprungMa: g.sprungMa, baendereisenLagen: g.baendereisenLagen }; }
     o.regenMm = K.niederschlagMm;   // der Niederschlag des Orts in Erd-mm im Jahr (stoffe#5: das Lee einer Rodung gegen den Gegenlauf)
     const aphi = breite < 0 ? -breite : breite, v = (aphi - 1.7 * G.zellBreite) / (0.4 * G.zellBreite);
     const wl = Math.sqrt(K.windOst * K.windOst + K.windNord * K.windNord);
@@ -3351,7 +3393,7 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, pflanzenKohlenstoff, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,

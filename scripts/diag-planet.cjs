@@ -1636,6 +1636,23 @@ function rodungZeile(Q, og) {
   return { ok: rel.length >= 12 && sd > 0 && ki < 0 && luv === 0, ki, mw,
     wert: 'Rodung ' + rk + ' km um ' + best.b + '°/' + best.l + '° (Wald ' + best.w.toFixed(2) + ', ' + Math.round(best.kont) + ' km landein): Lee ' + f(mw) + ', KI oben ' + f(ki) + ' an ' + rel.length + ' Orten · Luv Δ ' + luv.toFixed(3) + ' mm — planet-core.js planetRodung' };
 }
+// DER SAUERSTOFF ÜBER DIE ÄONEN (Karte 2 leben.oeko.stoffe#6): der Sprung (planet-core `sauerstoffGeschichte`) je Plan an 200
+// erdähnlichen Saaten (`saat-1` … `saat-200`, Körper der Erde) — im Fenster 2,5–2,0 Ga in ≥ 70 % (das Wort der Karte), die Sprünge
+// streuen (σ ≥ 50 Ma: der Mantel des Plans wirft sie, nie EIN Datum); an der Heimat-Saat der Sprung im Fenster, Bändereisen-Lagen > 0
+// davor, und planetOrt trägt die Luft der Zeit (−2 500 Ma 10⁻⁵ PAL vor dem Sprung, heute 1 PAL). Band: GOE 2,43–2,33 Ga (Gumsley u. a.
+// 2017), MIF-S < 10⁻⁵ PAL davor (Pavlov & Kasting 2002). Leser im Spiel: die Station stoffe#6 (voxel-worker `planet-ort` → `atmo`).
+function sauerstoffZeile(Q, og) {
+  if (typeof Q.sauerstoffGeschichte !== 'function') return { ok: false, wert: 'kein Sauerstoff über die Äonen: sauerstoffGeschichte fehlt (Kern ' + Q.VERSION + ') — Täter: planet-core.js planetOrt (keine Atmosphäre über die Zeit)' };
+  const L = [];
+  for (let i = 1; i <= 200; i++) L.push(Q.sauerstoffGeschichte(planQ(Q, 'saat-' + i)).sprungMa);
+  const im = L.filter((t) => t !== null && t >= -2500 && t <= -2000).length, T = L.filter((t) => t !== null);
+  const mw = T.reduce((a, t) => a + t, 0) / Math.max(1, T.length), sd = Math.sqrt(T.reduce((a, t) => a + (t - mw) * (t - mw), 0) / Math.max(1, T.length - 1));
+  const plan = planQ(Q, 'anazh-realm-seed'), g = Q.sauerstoffGeschichte(plan), RAD = Math.PI / 180;
+  const luft = (t) => { const o = Q.planetOrt(Q.planetScheibe(plan, t), 20 * RAD, 10 * RAD, og, undefined, plan); return o.atmo ? o.atmo.o2Pal : NaN; };
+  const vor = luft(-2500), heute = luft(0), p = (100 * im) / L.length;
+  return { ok: p >= 70 && sd >= 50 && g.sprungMa !== null && g.sprungMa >= -2500 && g.sprungMa <= -2000 && g.baendereisenLagen > 0 && vor <= 1e-5 && heute === 1,
+    wert: 'Sprung im Fenster 2,5–2,0 Ga: ' + p.toFixed(1) + ' % von 200 Saaten (σ ' + Math.round(sd) + ' Ma, Mittel ' + (mw / 1000).toFixed(2) + ' Ga) · Heimat ' + (g.sprungMa === null ? '—' : (g.sprungMa / 1000).toFixed(2) + ' Ga') + ', ' + g.baendereisenLagen + ' Bändereisen-Lagen · Luft −2,5 Ga ' + vor + ' PAL, heute ' + heute + ' — planet-core.js sauerstoffGeschichte' };
+}
 function milankovicZeile(Q) {
   const I = Q._intern || {};
   if (typeof I.bahnElemente !== 'function') return { ok: false, wert: 'der Kern ' + Q.VERSION + ' trägt keine Bahn (bahnElemente fehlt): kein Milanković' };
@@ -1697,6 +1714,7 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const C2 = co2Zeile(P, og); zeile('ort.co2', C2.ok, C2.wert, 'Nord − Süd > 0 · beide in [0,5; 16] ppm (NOAA GML Südpol ~1 … Barrow ~16; Keeling 1960)');
     const MK = milankovicZeile(P); zeile('klima.milankovic', MK.ok, MK.wert, 'r ≥ 0,95 (Laskar 2004) · Meer [−130, −110] m · Mittel [−8, −4] K (Lambeck 2014 · Tierney 2020) · Hochstand [3; 10,72] m · 41 ± 5 und 100 ± 15 ka (LR04) · heute 0');
     const RO = rodungZeile(P, og); zeile('ort.rodung', RO.ok, RO.wert, 'Lee-Mittel und KI oben < 0 an ≥ 12 Orten · Luv Δ 0 (Spracklen u. a. 2012: über Wald ≥ 2× Regen, Amazonas −12 … −21 %)');
+    const O2 = sauerstoffZeile(P, og); zeile('ort.sauerstoff', O2.ok, O2.wert, '≥ 70 % von 200 Saaten im Fenster 2,5–2,0 Ga · σ ≥ 50 Ma · Heimat im Fenster, Bändereisen > 0 · Luft 10⁻⁵ → 1 PAL (Gumsley 2017 · Pavlov & Kasting 2002)');
     return U; }
   // die Täter der Heimat ohne Eis: die Stufe gestrichen (der Anker liegt, wo die Wertung ihn findet, auch unter dem Eis) und das
   // Kriterium in jeder Probe (es verlegt die Heimat des Spiels, deren grobe Probe unter dem Eis lag)
@@ -1746,6 +1764,15 @@ function ankerWand(selbst) { // `--anker`: die Zeile am Kern des Baums · `--ank
     const QM = kernMutant(re, ersatz, marke);
     if (!QM) { zeile('klima.hadley feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
     const H = hadleyZeile(QM); zeile('klima.hadley feuert', !H.ok, 'gepflanzt: ' + was + (H.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + H.wert);
+  }
+  // die Täter des Sauerstoffs: die Senke ohne die Wärme des Mantels (kHeute 30: der Sprung folgt der Photosynthese), die Photosynthese zu spät
+  for (const [re, ersatz, marke, was] of [
+    [/kHeute: 3, tauMa: 2180,/, 'kHeute: 30, tauMa: 2180,', 'o2-senke', 'die Senke zu schwach (kHeute 30)'],
+    [/photoMa: Object\.freeze\(\[-3200, -2700\]\)/, 'photoMa: Object.freeze([-1900, -1800])', 'o2-photo', 'die Photosynthese beginnt erst bei 1,9 Ga'],
+  ]) {
+    const QM = kernMutant(re, ersatz, marke);
+    if (!QM) { zeile('ort.sauerstoff feuert', false, 'der Kern ' + P.VERSION + ' trägt die Zeile nicht — der Täter „' + was + '“ lässt sich nicht pflanzen'); continue; }
+    const O2 = sauerstoffZeile(QM, og); zeile('ort.sauerstoff feuert', !O2.ok, 'gepflanzt: ' + was + (O2.ok ? ' → GRÜN, die Linse schläft: ' : ' → ROT: ') + O2.wert);
   }
   // die Täter der Rodung: der Wald gibt nicht mehr zurück als die Kahlfläche (etVerlust 0), der gerodete ferne Knoten gibt MEHR zurück
   for (const [re, ersatz, marke, was] of [
