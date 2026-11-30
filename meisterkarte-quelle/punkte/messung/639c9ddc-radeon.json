@@ -1,7 +1,7 @@
 {
  "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
  "geraet": "radeon",
- "zeit": "2026-11-30T06:40:06.533Z",
+ "zeit": "2026-11-30T07:18:27.407Z",
  "host": "MiguellD",
  "je": {
   "karte2.mensch.sport.kunst#1": {
@@ -362,6 +362,289 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "profiband.K4#1": {
+   "gruen": true,
+   "zahl": "Gehen 57 Bilder · max 75.53 ms · 89.47 % > 33 ms · Fahrt 40 Bilder · max 117.31 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 89.47 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 117.31), 100.00 % > 33 ms",
+   "exit": 0,
+   "minuten": 0.82,
+   "mass": [
+    {
+     "wort": "Gehen Frame max ms",
+     "wert": 75.53,
+     "soll": 100
+    }
+   ],
+   "gpu": "amd/rdna-3",
+   "konsum": "k34a7225e35b7",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k6971f8cefc79",
+   "s": 48.6,
+   "fremd": {
+    "s": 58.7,
+    "takte": 13,
+    "fremdS": 48.98,
+    "kerne": 0.835,
+    "fensterKerne": 0.931,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588",
+      4.53
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea",
+      3.69
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log",
+      3.48
+     ]
+    ],
+    "dienerS": 119.61,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      54.83
+     ],
+     [
+      "System",
+      41.2
+     ]
+    ],
+    "geraetS": 69.34,
+    "geraet": [
+     [
+      "svchost.exe",
+      31.16
+     ],
+     [
+      "MsMpEng.exe",
+      30.92
+     ],
+     [
+      "SearchIndexer.exe",
+      5.42
+     ]
+    ],
+    "eigenS": 281.03,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 0.857,
+     "nach": 0.879,
+     "station": 1.246
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 120.5,
+     "alle": 351.9,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 4.09,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       0.2,
+       0.15,
+       0.06,
+       0.23,
+       1.08,
+       6.66
+      ]
+     },
+     "spanne": [
+      1796022639455,
+      1796022640160
+     ]
+    },
+    "nach": {
+     "ein": 102.5,
+     "alle": 296.6,
+     "cpuEin": 108,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.88,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       3.83,
+       0.91,
+       0.31,
+       2.93,
+       3.58,
+       4.2
+      ]
+     },
+     "spanne": [
+      1796022689381,
+      1796022689940
+     ]
+    },
+    "ruhe": {
+     "ein": 82,
+     "alle": 256.1,
+     "n": 1032,
+     "von": "2026-11-17"
+    },
+    "f": 1.47,
+    "fEin": 1.47,
+    "fAlle": 1.374,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "grund": "GRÜN trotz Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588 4,5 CPU-s · bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea 3,7 CPU-s · bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log 3,5 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 31,2 CPU-s · MsMpEng.exe 30,9 CPU-s · SearchIndexer.exe 5,4 CPU-s",
+   "zeit": "2026-11-30T07:10:39.453Z",
+   "abdruck": "67957095b356",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.nahrung.tier#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/192 Adressen (8 Saaten × 24 Zeiten) in 15657 ms · Leser stamm/siedlung-be (gemessen 0, Soll 1 jagende oder fischende Bewohner (je Saat, 8 Saaten)) · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 0.68,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/192 Adressen (8 Saaten × 24 Zeiten) in 15657 ms · Leser stamm/siedlung-be (gemessen 0, Soll 1 jagende oder fischende Bewohner (je Saat, 8 Saaten)) · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "k4dbe475aebfc",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k6971f8cefc79",
+   "s": 40.4,
+   "fremd": {
+    "s": 47.2,
+    "takte": 11,
+    "fremdS": 43.31,
+    "kerne": 0.919,
+    "fensterKerne": 0.914,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588",
+      4.83
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      3.22
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log",
+      2.55
+     ]
+    ],
+    "dienerS": 68.77,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      43.39
+     ],
+     [
+      "System",
+      15.77
+     ]
+    ],
+    "geraetS": 51.36,
+    "geraet": [
+     [
+      "svchost.exe",
+      27.84
+     ],
+     [
+      "MsMpEng.exe",
+      17.69
+     ],
+     [
+      "SearchIndexer.exe",
+      3.84
+     ]
+    ],
+    "eigenS": 94.48,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T07:13:00.751Z",
+   "abdruck": "dd0fb912caa9",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.nahrung.frucht#1": {
+   "gruen": false,
+   "zahl": "S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65 % · 695 Pflanzen im Acker (weizen in 695 Strecken · Wildwuchs 0) — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
+   "exit": 0,
+   "minuten": 1.25,
+   "grund": "ROT: S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65 % · 695 Pflanzen im Acker (weizen in 695 Strecken · Wildwuchs 0) — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3",
+   "gpu": "amd/rdna-3",
+   "konsum": "ke5a4ed68225b",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k6971f8cefc79",
+   "s": 75,
+   "fremd": {
+    "s": 83.1,
+    "takte": 19,
+    "fremdS": 98.97,
+    "kerne": 1.191,
+    "fensterKerne": 1.405,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      12.63
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      9.02
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588",
+      7.64
+     ]
+    ],
+    "dienerS": 128.19,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      86.95
+     ],
+     [
+      "System",
+      20.39
+     ]
+    ],
+    "geraetS": 94.7,
+    "geraet": [
+     [
+      "svchost.exe",
+      48.03
+     ],
+     [
+      "MsMpEng.exe",
+      35.2
+     ],
+     [
+      "SearchIndexer.exe",
+      8.98
+     ]
+    ],
+    "eigenS": 256.8,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T07:18:27.407Z",
+   "abdruck": "c23e51a638e2",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -370,154 +653,12 @@
   "k56336a316fef": "bVXRjqJAEPwXH2+PbRGQYZJ9GJfNrcmZeJ/QAz2AIpAZkI2X+/cLKK6A/cADVtM1VdXj30WF0RETej2YsljwxY/Fz4XBM1mG9Jn068Es+CKI7BU5XFwLhBDvHSzSWVUbyDMJKAtMT2Q1uqYsf436NhXEbrDm0H4IsQcAOMBn+/Y2bc0lxaVVo6KhcUmOx4hPgY1JUJKFjeqH3cBIgYtrDn2xUOxCuFUCwITYhrCBA0w+JrGIx2xtO8C1z0W7fRfiz5RlnCHVVp4VZphrx36glnwYBu1u1qOxtS5IaU761kTMtl05kN10ciZ7mJJTeWPMaBhzYm/FOEAwxSZksiitrUqXkoobXAYr30a+maudVI2lHhmhlMjkVOsUqUhIjzgsnUitbQ5fbPrRI55Io1VgOhzTQ38df2sD8Mz5vCfejxiIuw5bMXvU2JkK507gWIxqP5h8LdUOP0R3SCJmQ02UZvo0lku5tFo6/PecokkxJm0dS1Pf0Q757lJet2EbwpUL20w7vw83eIiI7CEwwEB8zrQ0papb1GQlVTOo6ZLne1yI7Qxc4+l0p+UwdKZGmroL+iONVaA8z+UAL9dFmR/6uhbWhbKc7rmNfCfg76GYgs8aTxbKRGdK3cCB9CIVPAtrS3ltybKsB0nY0mVrDg4Uj4afuxtjM3b786s0v0QiJvXxbEKp64G4ROm4LldJyACYmqIzXVstRukA9x1J5PAucxPohXROCY2kVLaNq5hDe0tc2CXBv10H6mUU4svM6UtGnciFacygcoSu9PgTW1rSR4nFcTiV4/jK7iO42Yn9WJJD1a0CnBmM34dK9CvyB24y7vrH5mppRRFUulRZdzNCio1JMa+//xb+/Qc=",
   "kab95e3ff6541": "jZXPcpswEMbfxcemZI0BIzSTgxwyjQ9pnUdYwQqwMTASmI47ffeO/8g2kEP3xOFb7afffsCfWYPJDjN63pq6mvHZt9n3mcEDOYb0gfTz1sz4LErcBXlcXAqEED9OskQXTWugLCSgrDDfk9PploryOTm3qSj1oyWH/k2IDQDAFt57cas38fIyPqaUlNZOi4rsIXPyAkZ8LOxMhpIc7NR58FWMFPm45HAuFouPGK6VATAh1jGsYAujwyRW6dC560a4DLno10KIz7HLtEBqnbKojJ3rpmGk5twOg/5j0qOxd45IeUn62kTMdX1pza5OSLINjM2psjNmMIx5abBgHCAaazMyRZK3TqNrSdVVLqNF6CJf9RPaWdM56tERSolMjlnnSFVGeuBh7iVq6XL4zcaH7nBPGp0Kc3vNAMNlemcDAO9TL+XZ+HmENe57bMHcQeNpqRfAqRjUxi75UuoWs+QmyaZxM0le6P0Ql/JpMffGDEyOKWlnV5v2pvQo9Ofy8lasY7j4YKtx5/1idn+IyB7CAgzE+4SjqVXboyYnazpL0qcgDLjIJukyLe73N1sew+kF2lPIH20sIhUEPgd4uiKd4Lm8Es6RipJumU1CL+KvsT8WHzTuHZSZLpS6iiMZJCr6Kqg9la0j67q1SNjcZ0sOHlSPyz70b59ilT0uutm4tfnV796H+1/9/GpCrVtrXKL0fJ+rPmYATI3VhW6dHpPcykNPEk0gHkmXlNEAo3JdXKQc+nvSROzbh6dBeI+TLR8LOgGuTGcs4QR9GVzScU3xepjcnvROYrWzN/O8ULlciDgTH2LzAOWXENtG9eL/61WsT4MaSqDRtSpOX0bIsTM5lu39F/H3Hw==",
   "k34a7225e35b7": "bVXLbqNAEPwXHzdL2rzMMFIOQxwplhKt8wk90APYGKwZMJFX++8rsLEDuG+Iaqq6+sHfxRHjPab0vDNVueCLX4vfC4MnsgzpE+nnnVnwRRjbDrlcfIkuQAjx2sFinR9rA0UuAWWJ2YGsRteUF89xn6bCxAtXHNo3IbYAADt4b19epqmFpKSyalQ0JC7J9RnxKbAxKUqysFE92RWMFHq44tAHW4vPNVwj7Z83a4hgB5OPSSyTsVrbDnEVcNFuXoX4mqpMcqTaKvLSDLx2EoRqyQcyaD9nORpb64yUFaSvScRs25OD2KizM93CVJwqGmNGZMxNfIdxgHCKTcnkcVZbR11JKq9wGTqBjTyau50eG0v9VIRSIpNTrzOkMiU90rB0Y7WyO+2ql2+crfpmQkRiSrLHA2m0SsyGsn0MVsndK4BHk1D0hfSUQyGeyxxmjxK7psKpMzwRo9gOTb+EaocX8Q2SihmpibNcH8b2KY+cpcs/5hJNhglpa1+Z+oZ2KfCWkvcEmzVctLBomnkvbugpIrIfAwQMxDubMVaqblGTlR6bwU2P/MDnQmxm4BoPh5ssl6HLxSzeHmSVyUiaEyrf9zjA02WZ5kZcVsc6U17QbbbjwA2nk3TSeLBQpjpX6goMpR+r8NEwt1TUlqyqerCILT3W73b5cwBO3UWJxlW925X506azYh8xVLoeREuUrudxla4ZAFNTdK5rq8U4G+CBK4lcDt+zPp1JF5TSyEZl2+gkHNrLwsCZCbENrudCPY2G+jz/Yk6dwaVpzOBwjJ70+YOWtKT3Esv9UJXrBsrmH0KI6FNs73ZEqXh7TbvVgBODsVVrdTnwX8Ne/RFi3UJ7mZcjxXDUlcq7ywkZNibDor7/Nv79Bw==",
-  "k686ebe2a2506": "bVXbbqMwEP2XPG6XTggQjKU+mKZSK7Vq+gljGAMJgcgmoZvV/vsKEicFMm+IM5wzZy78ne0x2WJGjxtTVzM++zX7PTN4JMeQPpJ+3JgZn0WJuyCPiy/RBQghnjtYoot9Y6AsJKCsMN+Rc9ANFeVj0qepKPWjJYf2RYg1AMAGXtunp3FqKSmtnQYV2cQ5eQEjPgYeTIaSHDyonuwCRop8XHLog63ExwoukfXPbyuIYQOjj0ms0qFa141wGXLRvj0L8TVWmRZIjVMWlbG8bhpGas4tGbQfkxyNrXNCykvSlyRirutLKzbu7MzWMBanyoMxAzLmpcGCcYBojM3IFEneOHtdS6oucBktQhd5PHU72x8c9VMRSolMjr3OkaqM9EDD3EvU0u20q16++bNW30yIWIxJtrgjjU6FuS07wHCZ3rwCuDcJZV9IT2kL8T22YO4gsWsqHDvDUzGItW36OVRrXyRXSCYmpCbJC70b2qd8Wsw9/j6VaHJMSTvb2jRXtEehP5e8J3hbwVkLi8eZt+JsTxGR/RggYCBe2YSxVk2Lmpxsf7Bu+hSEARfibQJucLe7yvIYelxM4uVOVpUOpC0iFQQ+B3g4L9PUiPPqOCcqSrrOdhJ60XiSjhp3DspMF0pdgJEMEhXdG+aWysaRdd1Yi9jcZ/1uVz8H4NhdlHhY1atbm882mxR7j6HWjRUtUXq+z1W2YgBMjdGFbpwWk9zCQ08SeRy+J306kS4po4GNynVxkXJozwsDJybEOrycC/UwGOrT9IsFdQZX5mCswwn6MuB3WtKS3kqstrYqzwuVy9+FEPGHWN/siDPx8px1qwFHBkOrVup84L/sXn0KsWqhPc/LnhLY61oV3eWEHA8mx7K5/Tb+/Qc=",
-  "k304391a5ccdc": "bVXRjqJAEPwXH++ObRGQYZJ9GJfNrcmZuJ/QAz2AIpAZkI2X+/cLCq6A/aBEq6drqmqGv4sKoyMm9HIwZbHgix+LXwuDZ7IM6TPpl4NZ8EUQ2StyuLgVCCHeOliks6o2kGcSUBaYnshqdE1Z/hJd21QQu8GaQ/suxB4A4AAf7evrtDWXFJdWjYqGxiU5HiM+BTYmQUkWNuo6rAcjBS6uOVyLhWIXQl8JABNiG8IGDjBZTGIRj9nadoBrn4t2K4T4nLKMM6TayrPCDHPt2A/Ukg/DoN3NejS21gUpzUn3TcRs25UD2U0nZ7KHKTmVN8aMhjEn9laMAwRTbEImi9LaqnQpqejhMlj5NvLNXO2kaiz1yAilRCanWqdIRUJ6xGHpRGptc/hi00WPeCKNVoHpsE0P/XX8rQ3AM+fzK/HriIG467AVs0eNnak3gWMxqv1g8q1UO/wR3SHJ/Sm84doZdxOlmT6N5VMurZYO/zOnbFKMSVvH0tR3tEO+u5S307EN4caNbaad35sdPEVE9hAgYCA+5vxKVbeoyUqqZlDXJc/3uBDbGbjG0+lOy2HoTI01dRf8RxqrQHmeywF+9jLPNn07JtaFspzuOY58J+BvoTsFnzWeLJSJzpTqwYH0IhU8C29LeW3JsqwHSdjSZWsODhSPATh3N8hm7P7HV2l+Pxjc1/uzCaWuB+ISpeO6XCUhA2Bqis50bbUYpQPcdySRw7sMTqAX0jklNJJS2TauYg5tn8CwS4LfXw/q5yjUl5nTl4w6kQvTmEHlCF3p8Se2tKSPEovjsCvH8ZV9jeBmJ/ZjSQ5VdzTgzGD8e6jEZ/f9Cb2Mu+vHRlwHVRRBpUuVdTclpNiYFPP6+zXx7z8="
+  "k304391a5ccdc": "bVXRjqJAEPwXH++ObRGQYZJ9GJfNrcmZuJ/QAz2AIpAZkI2X+/cLCq6A/aBEq6drqmqGv4sKoyMm9HIwZbHgix+LXwuDZ7IM6TPpl4NZ8EUQ2StyuLgVCCHeOliks6o2kGcSUBaYnshqdE1Z/hJd21QQu8GaQ/suxB4A4AAf7evrtDWXFJdWjYqGxiU5HiM+BTYmQUkWNuo6rAcjBS6uOVyLhWIXQl8JABNiG8IGDjBZTGIRj9nadoBrn4t2K4T4nLKMM6TayrPCDHPt2A/Ukg/DoN3NejS21gUpzUn3TcRs25UD2U0nZ7KHKTmVN8aMhjEn9laMAwRTbEImi9LaqnQpqejhMlj5NvLNXO2kaiz1yAilRCanWqdIRUJ6xGHpRGptc/hi00WPeCKNVoHpsE0P/XX8rQ3AM+fzK/HriIG467AVs0eNnak3gWMxqv1g8q1UO/wR3SHJ/Sm84doZdxOlmT6N5VMurZYO/zOnbFKMSVvH0tR3tEO+u5S307EN4caNbaad35sdPEVE9hAgYCA+5vxKVbeoyUqqZlDXJc/3uBDbGbjG0+lOy2HoTI01dRf8RxqrQHmeywF+9jLPNn07JtaFspzuOY58J+BvoTsFnzWeLJSJzpTqwYH0IhU8C29LeW3JsqwHSdjSZWsODhSPATh3N8hm7P7HV2l+Pxjc1/uzCaWuB+ISpeO6XCUhA2Bqis50bbUYpQPcdySRw7sMTqAX0jklNJJS2TauYg5tn8CwS4LfXw/q5yjUl5nTl4w6kQvTmEHlCF3p8Se2tKSPEovjsCvH8ZV9jeBmJ/ZjSQ5VdzTgzGD8e6jEZ/f9Cb2Mu+vHRlwHVRRBpUuVdTclpNiYFPP6+zXx7z8=",
+  "k55fa539f91f1": "bVTBbqMwEP2XHLfrTggQjKUenE2lVtpI2U8YwxhICEQ2hCqr/fcVJG4DdA4c8Bu/N29m/HdxxuSIGT0fbF0txOLH4ufC4oWYJXMh83ywC7GIE29FvuiPElOcGwtloQBVhfmJWGsaKsrnZIDqOA3itYDuVco9AMAB3rqXl2lqqSitWYOaXOKS/JDTjKO1GSpi2OqB7A5GigNcCxiCb+VuC/fIALiU71vYwAEmlyms0rFaz4txHQk5xJ+pyrRAalhZVNbxemkU66VwZNDtZjkGO3ZFyksy9yTinhcoJ3bTU2V7mIrTZWvtiIz7abjiAiCeYjOyRZI37GxqRdUdruJV5KHYzN3Ozi3Tj4pQKeRq6nWOVGVkRhqWfqLXnoAPPr30iCcyyCrMXZkhRuv0yxuA7zpfDsIHCic88PmKe6PEvqlw6Q1O5Sj2rsm30J07SD4hmZyR2iQvzGlslw5otfTF77lEm2NKhh1r23yifYqCpboNyvsWblr4Zpr5VZzrISLyh4EBDvJt5qWtddOhIZadW+dmQGEUCinfZ+AGT6dPWT7H2WLaph/0RxmrWIdhIACebosyL/q2FuxKRUmfc5tEfjy9/GLwxFBlptD6DoxVmOj4u0HtqGyYquvG2cGXAV8LuEL12OxL/1psxp1++6jtq8ymOocba9M4kQqVHwRCZ1sOwPUUXZiGdZjkDh75isgX/R5OoFcyJWU0sk17Hq5SAd19urZ916P76uun0cBeZ129FtQbWtnWOkcTDFQovmlBR+aosDq6qnw/0t4wbpud3I+d+SX7sYc9h/H/rZZ/hncMZDb82N0+N6IzJXA2tS76VxBybG2OZfP17P/7Dw==",
+  "k4dbe475aebfc": "bVXRjqIwFP0XH3eGuSIgpck81HWSMVkT5xNu4RZQBNOCTNzsv29Q6gh4HyCRc3tOzz2tf2cnjA+Y0tveVOWMz37NXmcGz+QY0mfSb3sz47Modhfk8e5TrPNTbaDIJaAsMTuS0+ia8uItvkJVlPjRkkP7IcQOAGAPn+37+7i1kJRUTo2KbOOcvIDRhKMxKUpysFFXsh6MFPm45HAtthbbNfSVAjAhNmtYwR5Gi0ksk6Fa141wGXLRboQQX2OVSY5UO0VeGsvrJmGk5tySQbud9GhsnQtSVpDum4i5ri+t2JUQQqQ7GItTRWPMgIx5SbBgHCAaY1MyeZzVzklXksoeLqNF6CJfTd1OT42jHhWhlMjk2OsMqUxJDzTMvVgtXQ7fbLzoAY+k0Skxs9sMMFwmP94APJt8cRV+pbDCfY8tmDto7IYK587gRAxqZ4d8K9XaD/EdkooJqYmzXB+HdimfFnOP/5lKNBkmpJ1DZeo72qPQn0t+Jdis4aaFrcadP5uzM0RE9hAYYCA+J16aStUtanLSU2Pd9CkIAy7EZgKu8Xi8y/IYTg6mqbugP8pYRCoIfA7wcjso003fjoVzobyge27j0IvGi581Hh2Uqc6V6oGRDGIVPQtqS0XtyKqqrR1s7rMlBw/Kx2Gfu9tiNZz053dlPkQqRvXxjKHStRUtUXq+z1W6ZgBMjdG5rp0W48zCQ08SebzL2wh6IV1QSgMbleviIuHQ9mlbdykI+6tAvQwCfJlM+ZJTZ3BpGmMdjtGXAX8ykpb0QWJ5sLvyvFC51/ittmI3tOR32h0DODMY/r5W4qt7f0Fv4/b2uBGdKIaTrlTe3YqQYWMyLOqfv4F//wE=",
+  "ke5a4ed68225b": "bVXRbptAEPwXPzYlawyY46Q+rEukuGpU5xP2YA+wMVh3OESu+u8V2DgBsm+WZm9mZ3bx38WJkgNl/Li3dbWQi2+L7wtLb+xYNm9sHvd2IRdR4q7Yk3gtQMSfHSwxxamxUBYKSFWUH9k5m4aL8jHp23SU+tFaQvuEuAMA2MNzi/fa4o8f02dKxWntNKR5eGTJXiBYToFnm5Fih866J76BiSOf1hL6EjG+xHCrrP+9jWEDe0CMMW9n7IqqdDyB60a0DiW2W0R8neLTgrhxyqKyA7+bhpFeyoEU2pdZj6HWuRDnJZtbEwvX9dUgetNZk+0AJo26PFs7IhNeGqyEBIim2IxtkeSNczK14uoGV9EqdElu5nNnp7OjPysipUioqec5cZWxGWlYeoleuxLexfTRAx3ZkFNRPowZULhOP7wBgOe5lrIX3lMMwn1PrIQ7auzChLfO4BRHtRvCvpa+r1tyh2TztbNJXpjj2C7t82rpyd9ziTanlI1zqG1zR3sc+kt1vZBtDFctYjPt/BhuyJCIxKeFAQH4PPPS1rppybCTnc6Dmz4HYSARtzNwQ8fjXZYnyJsGaZtu0T/LWEU6CHwJ8HA9mPnQ17NwLlyUfN/bJPQi+TPGKfjN0NEhlZlC6xs4UkGio6+WteWycVRdN4MlYumL/oarUeLdV2QzTvvZre2fNsNJPX3FUJtmEK5Ieb4vdRYLAKGn6MI0TktJPsBDTzF7stu5CfTCpuSMR1Zq16VVKqHVV9kXgbgLbyPoh9FIl1nSl4I7kyt7toPLCfkqkF/E0rI5KKoOw1SeF2pX/kLEzQvuxo7sT90p9CczLo2viHHcAl5t/IMYt/D+1BOdOIGTqXXRfRkhp7PNqWw+/ir+/Qc="
  },
  "ungemessen": {
-  "profiband.K4#1": {
-   "gruen": false,
-   "zahl": "Last: Referenz f 1,502 (Faden 1,502 · alle Kerne 1,289; vor 119,7/330,4 ms, nach 123,2/279,4 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: node scripts/diag-koerper-kern.cjs --selftest 53,3 CPU-s · node scripts/diag-profiband.cjs --selftest 17,7 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 7,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 32,3 CPU-s · svchost.exe 28,7 CPU-s · SearchIndexer.exe 1,5 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,41 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 58 Bilder · max 108.83 ms · 84.48 % > 33 ms · Fahrt 41 Bilder · max 125.58 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.83), 84.48 % > 33 ms | Fahrt:)",
-   "exit": 0,
-   "minuten": 0.86,
-   "grund": "Last: Referenz f 1,502 (Faden 1,502 · alle Kerne 1,289; vor 119,7/330,4 ms, nach 123,2/279,4 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: node scripts/diag-koerper-kern.cjs --selftest 53,3 CPU-s · node scripts/diag-profiband.cjs --selftest 17,7 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 7,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 32,3 CPU-s · svchost.exe 28,7 CPU-s · SearchIndexer.exe 1,5 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,41 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 58 Bilder · max 108.83 ms · 84.48 % > 33 ms · Fahrt 41 Bilder · max 125.58 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.83), 84.48 % > 33 ms | Fahrt:)",
-   "mass": [
-    {
-     "wort": "Gehen Frame max ms",
-     "wert": 108.83,
-     "soll": 100
-    }
-   ],
-   "gpu": "amd/rdna-3",
-   "konsum": "k686ebe2a2506",
-   "konsumN": 29,
-   "konsumSeite": false,
-   "konsumGanz": {
-    "gelesen": 2
-   },
-   "konsumBoot": "kab95e3ff6541",
-   "s": 50.7,
-   "fremd": {
-    "s": 59.4,
-    "takte": 13,
-    "fremdS": 130.45,
-    "kerne": 2.196,
-    "fensterKerne": 2.339,
-    "namen": [
-     [
-      "node scripts/diag-koerper-kern.cjs --selftest",
-      53.31
-     ],
-     [
-      "node scripts/diag-profiband.cjs --selftest",
-      17.69
-     ],
-     [
-      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
-      7.8
-     ]
-    ],
-    "dienerS": 91.91,
-    "diener": [
-     [
-      "WmiPrvSE.exe",
-      49.81
-     ],
-     [
-      "dwm.exe",
-      25.69
-     ]
-    ],
-    "geraetS": 63.84,
-    "geraet": [
-     [
-      "MsMpEng.exe",
-      32.27
-     ],
-     [
-      "svchost.exe",
-      28.7
-     ],
-     [
-      "SearchIndexer.exe",
-      1.52
-     ]
-    ],
-    "eigenS": 292.47,
-    "rechnerKerne": 24,
-    "spannen": {
-     "vor": 2.09,
-     "nach": 2.02,
-     "station": 3.555
-    }
-   },
-   "referenz": {
-    "vor": {
-     "ein": 119.7,
-     "alle": 330.4,
-     "cpuEin": 126,
-     "tor": {
-      "ruhig": true,
-      "kerne": 4.57,
-      "s": 0,
-      "soll": 6,
-      "reihe": [
-       0.24,
-       0.11,
-       0.16,
-       0.45,
-       3.54,
-       5.4
-      ]
-     },
-     "spanne": [
-      1796020621853,
-      1796020622489
-     ]
-    },
-    "nach": {
-     "ein": 123.2,
-     "alle": 279.4,
-     "cpuEin": 125,
-     "tor": {
-      "ruhig": true,
-      "kerne": 4.37,
-      "s": 0,
-      "soll": 6,
-      "reihe": [
-       3.41,
-       1.03,
-       0.2,
-       3.2,
-       4.44,
-       4.31
-      ]
-     },
-     "spanne": [
-      1796020673925,
-      1796020674501
-     ]
-    },
-    "ruhe": {
-     "ein": 82,
-     "alle": 256.3,
-     "n": 1034,
-     "von": "2026-11-17"
-    },
-    "f": 1.502,
-    "fEin": 1.502,
-    "fAlle": 1.289,
-    "verdraengt": 1,
-    "schwankt": false,
-    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
-    "umfeld": "sitzung"
-   },
-   "ungemessen": true,
-   "zeit": "2026-11-30T06:37:01.851Z",
-   "abdruck": "67957095b356",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session"
-  },
   "karte2.mensch.kultur.sprache#5": {
    "gruen": false,
    "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S5: keine Messung der Sprosse) · Täter: @@ PROBE-FEHLER Error: werkbank eval: FC.sprachKerne is not a function or its return value is not iterable [\"redeZeuge (werkbank/eval/redeZeuge.js:28:32)\",\"at #evaluate (C:\\\\Users\\\\micha\\\\AnazhRealm-profiband\\\\node_modules\\\\puppeteer-core\\\\lib\\\\cjs\\\\puppeteer\\\\cdp\\\\ExecutionContext.js:391:56)\",\"at a",
@@ -584,153 +725,500 @@
   },
   "profiband.K4#2": {
    "gruen": false,
-   "zahl": "Last: Referenz f 1,502 (Faden 1,502 · alle Kerne 1,289; vor 119,7/330,4 ms, nach 123,2/279,4 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: node scripts/diag-koerper-kern.cjs --selftest 53,3 CPU-s · node scripts/diag-profiband.cjs --selftest 17,7 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 7,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 32,3 CPU-s · svchost.exe 28,7 CPU-s · SearchIndexer.exe 1,5 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,41 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 125,6, entlastet ≥ 62,79 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 58 Bilder · max 108.83 ms · 84.48 % > 33 ms · Fahrt 41 Bilder · max 125.58 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.83), 84.48 % > 33 ms | Fahrt:)",
+   "zahl": "Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588 4,5 CPU-s · bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea 3,7 CPU-s · bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log 3,5 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 31,2 CPU-s · MsMpEng.exe 30,9 CPU-s · SearchIndexer.exe 5,4 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 117,3, entlastet ≥ 58,66 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 57 Bilder · max 75.53 ms · 89.47 % > 33 ms · Fahrt 40 Bilder · max 117.31 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 89.47 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 117.31), )",
    "exit": 0,
-   "minuten": 0.86,
-   "grund": "Last: Referenz f 1,502 (Faden 1,502 · alle Kerne 1,289; vor 119,7/330,4 ms, nach 123,2/279,4 ms, Ruhe 82/256,3 ms seit 2026-11-17) · fremd: node scripts/diag-koerper-kern.cjs --selftest 53,3 CPU-s · node scripts/diag-profiband.cjs --selftest 17,7 CPU-s · Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 7,8 CPU-s · Gerät (Grund-Last, nie fremd) MsMpEng.exe 32,3 CPU-s · svchost.exe 28,7 CPU-s · SearchIndexer.exe 1,5 CPU-s — unscharf unter Last: Gehen Frame max ms roh 108,8, entlastet ≥ 54,41 (÷ 2, Karte), Schwelle ≤ 100 · Fahrt Frame max ms roh 125,6, entlastet ≥ 62,79 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 58 Bilder · max 108.83 ms · 84.48 % > 33 ms · Fahrt 41 Bilder · max 125.58 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 1 Bild(er) > 100 ms (max 108.83), 84.48 % > 33 ms | Fahrt:)",
+   "minuten": 0.82,
+   "grund": "Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588 4,5 CPU-s · bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea 3,7 CPU-s · bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log 3,5 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 31,2 CPU-s · MsMpEng.exe 30,9 CPU-s · SearchIndexer.exe 5,4 CPU-s — unscharf unter Last: Fahrt Frame max ms roh 117,3, entlastet ≥ 58,66 (÷ 2, Karte), Schwelle ≤ 100 — kein Urteil, UNGEMESSEN (die Probe sah: Gehen 57 Bilder · max 75.53 ms · 89.47 % > 33 ms · Fahrt 40 Bilder · max 117.31 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 89.47 % > 33 ms | Fahrt: 6 Bild(er) > 100 ms (max 117.31), )",
    "mass": [
     {
      "wort": "Gehen Frame max ms",
-     "wert": 108.83,
+     "wert": 75.53,
      "soll": 100
     },
     {
      "wort": "Fahrt Frame max ms",
-     "wert": 125.58,
+     "wert": 117.31,
      "soll": 100
     }
    ],
    "gpu": "amd/rdna-3",
-   "konsum": "k686ebe2a2506",
+   "konsum": "k34a7225e35b7",
    "konsumN": 29,
    "konsumSeite": false,
    "konsumGanz": {
     "gelesen": 2
    },
-   "konsumBoot": "kab95e3ff6541",
-   "s": 50.7,
+   "konsumBoot": "k6971f8cefc79",
+   "s": 48.6,
    "fremd": {
-    "s": 59.4,
+    "s": 58.7,
     "takte": 13,
-    "fremdS": 130.45,
-    "kerne": 2.196,
-    "fensterKerne": 2.339,
+    "fremdS": 48.98,
+    "kerne": 0.835,
+    "fensterKerne": 0.931,
     "namen": [
      [
-      "node scripts/diag-koerper-kern.cjs --selftest",
-      53.31
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588",
+      4.53
      ],
      [
-      "node scripts/diag-profiband.cjs --selftest",
-      17.69
+      "bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea",
+      3.69
      ],
      [
-      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
-      7.8
+      "bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log",
+      3.48
      ]
     ],
-    "dienerS": 91.91,
+    "dienerS": 119.61,
     "diener": [
      [
       "WmiPrvSE.exe",
-      49.81
+      54.83
      ],
      [
-      "dwm.exe",
-      25.69
+      "System",
+      41.2
      ]
     ],
-    "geraetS": 63.84,
+    "geraetS": 69.34,
     "geraet": [
      [
-      "MsMpEng.exe",
-      32.27
+      "svchost.exe",
+      31.16
      ],
      [
-      "svchost.exe",
-      28.7
+      "MsMpEng.exe",
+      30.92
      ],
      [
       "SearchIndexer.exe",
-      1.52
+      5.42
      ]
     ],
-    "eigenS": 292.47,
+    "eigenS": 281.03,
     "rechnerKerne": 24,
     "spannen": {
-     "vor": 2.09,
-     "nach": 2.02,
-     "station": 3.555
+     "vor": 0.857,
+     "nach": 0.879,
+     "station": 1.246
     }
    },
    "referenz": {
     "vor": {
-     "ein": 119.7,
-     "alle": 330.4,
-     "cpuEin": 126,
+     "ein": 120.5,
+     "alle": 351.9,
+     "cpuEin": 109,
      "tor": {
       "ruhig": true,
-      "kerne": 4.57,
+      "kerne": 4.09,
       "s": 0,
       "soll": 6,
       "reihe": [
-       0.24,
-       0.11,
-       0.16,
-       0.45,
-       3.54,
-       5.4
+       0.2,
+       0.15,
+       0.06,
+       0.23,
+       1.08,
+       6.66
       ]
      },
      "spanne": [
-      1796020621853,
-      1796020622489
+      1796022639455,
+      1796022640160
      ]
     },
     "nach": {
-     "ein": 123.2,
-     "alle": 279.4,
-     "cpuEin": 125,
+     "ein": 102.5,
+     "alle": 296.6,
+     "cpuEin": 108,
      "tor": {
       "ruhig": true,
-      "kerne": 4.37,
+      "kerne": 3.88,
       "s": 0,
       "soll": 6,
       "reihe": [
-       3.41,
-       1.03,
-       0.2,
-       3.2,
-       4.44,
-       4.31
+       3.83,
+       0.91,
+       0.31,
+       2.93,
+       3.58,
+       4.2
       ]
      },
      "spanne": [
-      1796020673925,
-      1796020674501
+      1796022689381,
+      1796022689940
      ]
     },
     "ruhe": {
      "ein": 82,
-     "alle": 256.3,
-     "n": 1034,
+     "alle": 256.1,
+     "n": 1032,
      "von": "2026-11-17"
     },
-    "f": 1.502,
-    "fEin": 1.502,
-    "fAlle": 1.289,
+    "f": 1.47,
+    "fEin": 1.47,
+    "fAlle": 1.374,
     "verdraengt": 1,
     "schwankt": false,
     "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
     "umfeld": "sitzung"
    },
    "ungemessen": true,
-   "zeit": "2026-11-30T06:37:01.851Z",
+   "zeit": "2026-11-30T07:10:39.453Z",
    "abdruck": "464abdde1514",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "profiband.K4#1",
    "modus": "session"
+  },
+  "karte2.erleben.sinne.hoeren#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "exit": 0,
+   "minuten": 0,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1 · kein Ergebnis der Sprosse im Lauf der Leiter erleben.sinne.hoeren) · Täter: @@ 0 s · erleben.sinne.hoeren S1 warf: Leser erschienen (SINNES_GESETZ, sinnKurve) — S1 misst ihn noch nicht",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 0.1,
+   "fremd": {
+    "s": 8.9,
+    "takte": 2,
+    "fremdS": 3.45,
+    "kerne": 0.39,
+    "fensterKerne": 0.39,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588",
+      0.94
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      0.34
+     ],
+     [
+      "bash.exe -c source /c/Users/micha/.claude/shell-sna… ^nachher $F) -ge 4 ] && break; sleep ",
+      0.34
+     ]
+    ],
+    "dienerS": 6.7,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      4.09
+     ],
+     [
+      "dwm.exe",
+      1.42
+     ]
+    ],
+    "geraetS": 7.92,
+    "geraet": [
+     [
+      "svchost.exe",
+      4.27
+     ],
+     [
+      "MsMpEng.exe",
+      3.59
+     ],
+     [
+      "SearchIndexer.exe",
+      0.06
+     ]
+    ],
+    "eigenS": 18.47,
+    "rechnerKerne": 24
+   },
+   "zeit": "2026-11-30T07:11:57.404Z",
+   "abdruck": "eafb322d3e9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.preis.zugang#2": {
+   "gruen": false,
+   "zahl": "Last: Referenz f 1,349 (Faden 1,349 · alle Kerne 1,167; vor 101,9/271,5 ms, nach 110,6/298,9 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 2,0 CPU-s · bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log 0,8 CPU-s · bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea 0,7 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 3,1 CPU-s · MsMpEng.exe 3,0 CPU-s · SearchIndexer.exe 0,1 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S2 · ROT Leser fehlt: ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-)",
+   "exit": 0,
+   "minuten": 0.01,
+   "grund": "Last: Referenz f 1,349 (Faden 1,349 · alle Kerne 1,167; vor 101,9/271,5 ms, nach 110,6/298,9 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork- 2,0 CPU-s · bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log 0,8 CPU-s · bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea 0,7 CPU-s · Gerät (Grund-Last, nie fremd) svchost.exe 3,1 CPU-s · MsMpEng.exe 3,0 CPU-s · SearchIndexer.exe 0,1 CPU-s — kein Maß gemessen (die Probe trug keine Zahl) — kein Urteil, UNGEMESSEN (die Probe sah: S2 · ROT Leser fehlt: ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-)",
+   "mass": [],
+   "gpu": "amd/rdna-3",
+   "konsum": "k55fa539f91f1",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k6971f8cefc79",
+   "s": 0.3,
+   "fremd": {
+    "s": 7.6,
+    "takte": 2,
+    "fremdS": 8.27,
+    "kerne": 1.082,
+    "fensterKerne": 1.082,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log",
+      0.77
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea",
+      0.72
+     ]
+    ],
+    "dienerS": 9.47,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      8.27
+     ],
+     [
+      "System",
+      0.73
+     ]
+    ],
+    "geraetS": 6.16,
+    "geraet": [
+     [
+      "svchost.exe",
+      3.08
+     ],
+     [
+      "MsMpEng.exe",
+      2.98
+     ],
+     [
+      "SearchIndexer.exe",
+      0.09
+     ]
+    ],
+    "eigenS": 18.41,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.226,
+     "nach": 1.082,
+     "station": 1.226
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 101.9,
+     "alle": 271.5,
+     "cpuEin": 94,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.08,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       5.91,
+       6.55,
+       8.07,
+       3.93,
+       2.79,
+       1.37
+      ]
+     },
+     "spanne": [
+      1796022721963,
+      1796022722483
+     ]
+    },
+    "nach": {
+     "ein": 110.6,
+     "alle": 298.9,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.08,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       5.91,
+       6.55,
+       8.07,
+       3.93,
+       2.79,
+       1.37
+      ]
+     },
+     "spanne": [
+      1796022722878,
+      1796022723446
+     ]
+    },
+    "ruhe": {
+     "ein": 82,
+     "alle": 256.1,
+     "n": 1034,
+     "von": "2026-11-17"
+    },
+    "f": 1.349,
+    "fEin": 1.349,
+    "fAlle": 1.167,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "ungemessen": true,
+   "zeit": "2026-11-30T07:12:01.962Z",
+   "abdruck": "603824216635",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.planet.kosmos.himmelsmechanik#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Kurve der Tag-Achse (Exit 1): ) · Täter: PROBE-FEHLER Error: der Messort der Linse steht nicht:  |     at werkbankLinse ([eval]:195:35) |     at [eval]:257:3 |     at runScriptInThisContext (node:internal/vm:219:10)",
+   "exit": 1,
+   "minuten": 0.01,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Kurve der Tag-Achse (Exit 1): ) · Täter: PROBE-FEHLER Error: der Messort der Linse steht nicht:  |     at werkbankLinse ([eval]:195:35) |     at [eval]:257:3 |     at runScriptInThisContext (node:internal/vm:219:10)",
+   "gpu": "amd/rdna-3",
+   "ungemessen": true,
+   "s": 0.6,
+   "fremd": {
+    "s": 9.2,
+    "takte": 2,
+    "fremdS": 10.45,
+    "kerne": 1.13,
+    "fensterKerne": 1.13,
+    "namen": [
+     [
+      "bash.exe werkzeug/gpu-lauf.sh kp-kollektiv-diag node scratchpad/kp-diag.cjs micha/AnazhRea",
+      0.83
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh vkv-stunde bash scratchpad/vkv1.sh logs/nachher-4.log",
+      0.78
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 709588 claude/gpu-schloss.wache.709588",
+      0.77
+     ]
+    ],
+    "dienerS": 14.22,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      9.86
+     ],
+     [
+      "System",
+      2.77
+     ]
+    ],
+    "geraetS": 16.8,
+    "geraet": [
+     [
+      "svchost.exe",
+      6.89
+     ],
+     [
+      "MsMpEng.exe",
+      6.69
+     ],
+     [
+      "SearchIndexer.exe",
+      2.38
+     ]
+    ],
+    "eigenS": 27.66,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 0.907,
+     "nach": 0.907,
+     "station": 0.907
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 137.9,
+     "alle": 325,
+     "cpuEin": 140,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.26,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       3.93,
+       2.79,
+       1.37,
+       4.83,
+       0.11,
+       4.43
+      ]
+     },
+     "spanne": [
+      1796022737173,
+      1796022737831
+     ]
+    },
+    "nach": {
+     "ein": 101.2,
+     "alle": 281,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 3.54,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       2.79,
+       1.37,
+       4.83,
+       0.11,
+       4.43,
+       2.81
+      ]
+     },
+     "spanne": [
+      1796022738537,
+      1796022739071
+     ]
+    },
+    "ruhe": {
+     "ein": 82,
+     "alle": 256.1,
+     "n": 1036,
+     "von": "2026-11-17"
+    },
+    "f": 1.682,
+    "fEin": 1.682,
+    "fAlle": 1.269,
+    "verdraengt": 1,
+    "schwankt": true,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T07:12:17.171Z",
+   "abdruck": "c2532e791c76",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.same.preis.ausdauer#1": {
+   "gruen": false,
+   "zahl": "die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,47 (Faden 1,47 · alle Kerne 1,374; vor 120,5/351,9 ms, nach 102,5/296,6 ms, Ruhe 82/256,1 ms seit 2026-11-17) · fremd: bash.exe werkzeug/gpu-) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T07:12:22.505Z",
+   "abdruck": "f7f6385a7cbf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "157708@mx2xfmso"
   }
  }
 }
