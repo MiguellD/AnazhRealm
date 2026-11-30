@@ -28,7 +28,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { probeBefehl, SAATEN } = require("./sitzung-seite.js");
-const { netzMitschnitt } = require("./g6.js"); // der EINE Netz-Mitschnitt (same.preis.bytes S7 zählt die Sprünge der Saaten mit ihm)
+const { netzMitschnitt } = require("./g6.js");
+const ZUGANG = require("./g5.js").zugang; // die EINE Farbsicht-Messung (g5.js zugangFarbe · zugangGrenzen) — same.preis.zugang S2 an echter GPU // der EINE Netz-Mitschnitt (same.preis.bytes S7 zählt die Sprünge der Saaten mit ihm)
 const AUGE = require("./auge-klasse.cjs");
 const { FAECHER } = require("./faecher.js"); // der Fächer (M4: der Richter ist selbst eine Adresse) — same.massstab.spanne S1–S4
 
@@ -4455,7 +4456,8 @@ LEITERN.push(
                 const n = Object.values(arten).reduce((s, x) => s + x, 0);
                 L.zeile("Eingabe der Seite: Hörer " + (hoerer ? JSON.stringify(hoerer) : hoererFehlt) + " · " + JSON.stringify(w) + " · Arten " + JSON.stringify(arten));
                 await L.je(2, async () =>
-                    L.leser(2, "INP über das Gamepad: die Latenz-Linse hört nur keydown · keyup · mousedown (scripts/lib/haenger-linse.cjs:1225), die Knopf-Kante des Pads in `_eingabeTakt` (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe; die Belegung trägt " + w.padAktionen + " von " + w.aktionen + " Aktionen am Pad")
+                    // BEFUND (Mess-Welle 30.11.): das Spiel führt die Zeit einer Pad-Eingabe nicht — nicht gebaut, der Täter beim Namen
+                    L.leser(2, "nicht gebaut: Täter stamm/koerper-bewegung.js `_eingabeTakt` — die Knopf-Kante des Pads (stamm/koerper-bewegung.js:2386) trägt keine Uhr der Eingabe, also kein INP über das Gamepad (die Latenz-Linse hört keydown · keyup · mousedown, scripts/lib/haenger-linse.cjs:1225); die Belegung trägt " + w.padAktionen + " von " + w.aktionen + " Aktionen am Pad")
                 );
                 await L.je(3, async () =>
                     L.leser(
@@ -4532,10 +4534,11 @@ LEITERN.push(
     LEITERN.push(
         leiter({
             leiter: "same.preis.zugang",
-            sek: 15,
+            sek: 30,
             pfad: ["stamm/dirigent-kern.js", "stamm/bild-kosten.js", "stamm/werkstatt-hud.js", "stamm/werkstatt-bauen.js", "scripts/diag-klang-zensus.cjs", "scripts/diag-v1-pfad.cjs"],
             welt: [{ wort: "grenzen", ab: 2, was: "Klassen-Grenzen im Ausgabe-Bild" }],
             bestehend: [1],
+            seite: { ZUGANG_FARBE: ZUGANG.zugangFarbe, ZUGANG_GRENZEN: ZUGANG.zugangGrenzen, ZUGANG_TAFEL: JSON.stringify({ klassen: ZUGANG.ZUGANG_KLASSEN, sim: ZUGANG.MACHADO_DEUTAN, n: ZUGANG.ZUGANG_GRENZE_N }) },
             sprossen: {
                 2: {
                     soll: [
@@ -4582,9 +4585,23 @@ LEITERN.push(
                     blind: z.some((k) => /ansage|blind|vorlese|beschreib/i.test(k)) ? 1 : 0,
                 };
                 const n = Object.values(profile).reduce((s, x) => s + x, 0);
-                await L.je(2, async () =>
-                    L.leser(2, "ΔE unter Machado-Deuteranopie am Ausgabe-Bild und die Klang-Zeilen in der Sitzung an echter GPU: die Messung lebt nur in der headless-Station spielgang.K4#2 (zugangFarbe g5.js:3518; die Klang-Zeilen scripts/diag-klang-zensus.cjs:359 mit eigenem Boot) — die Welt trägt die Wahl (" + w.arten.join(" · ") + ") und " + w.zeilen + " Zeilen der Untertitel-Tafel")
-                );
+                // S2 DER LESER (Mess-Welle 30.11.): dieselbe Messung wie spielgang.K4#2 (g5.js zugangFarbe in der Seite, zugangGrenzen in node —
+                // EINE Quelle, hier an der echten GPU der Sitzung): das Ausgabe-Bild unter der Wahl „deuteranopie“, durch die Machado-Simulation
+                // gesehen, min ΔE der Klassen-Grenzen mit ≥ ZUGANG_GRENZE_N Pixeln je Seite; die Kosten der Wahl je Bild misst die Probe nicht
+                await L.je(2, async () => {
+                    if (!w.zugang) return L.leser(2, "kein state.zugang in der Sitzung (stamm/dirigent-kern.js:796) — die Wahl der Farbsicht fehlt dem Stand");
+                    const Z = H.seite.ZUGANG_TAFEL;
+                    const f = await L.ev("return await (" + H.seite.ZUGANG_FARBE + ")(r, T, " + JSON.stringify(Z.klassen) + ");", 25);
+                    const G = Object.fromEntries(f.gruppen.map((k) => [k, "^" + k + "$"]));
+                    const g = H.seite.ZUGANG_GRENZEN(new Uint8Array(Buffer.from(f.deutan, "base64")), Buffer.from(f.teil, "base64"), f.gruppen, f.W, f.H, G, Z.sim).filter((x) => x.n >= Z.n);
+                    L.zeile("zugang S2 Grenzen unter Deuteranopie: " + JSON.stringify(g) + " · Objekte " + JSON.stringify(f.objekte));
+                    if (!g.length) return L.leser(2, "keine Klassen-Grenze mit ≥ " + Z.n + " Pixeln im Ausgabe-Bild " + f.W + "×" + f.H + " (Gruppen " + f.gruppen.join("/") + ", Objekte " + f.objekte.join("/") + ")");
+                    const min = g.reduce((m, x) => (x.dE < m.dE ? x : m));
+                    L.gemessen(2, { delta_e_min: min.dE, kosten_ms: null }, {
+                        welt: { grenzen: g.length },
+                        taeter: "ΔE min " + min.dE + " an " + min.grenze + " (" + g.length + " Grenzen, " + f.W + "×" + f.H + ", Wahl deuteranopie unter Machado) — die Farbsicht stamm/bild-kosten.js; die Kosten der Wahl je Bild ungemessen · Wahl " + w.arten.join(" · ") + " · " + w.zeilen + " Zeilen der Untertitel-Tafel",
+                    });
+                });
                 await L.je(3, async () =>
                     L.leser(3, "Ein-Hand: die Belegung trägt " + w.tasten + " Tasten für " + w.aktionen + " Aktionen (stamm/werkstatt-bauen.js:3615), die Zugangs-Wahl (" + z.join(" · ") + ", stamm/dirigent-kern.js:796) kennt kein Ein-Hand-Profil und keine Hilfe des Ziels; kein Läufer des v1-Pfads mit halbierter Tastenmenge (scripts/diag-v1-pfad.cjs:1 headless)")
                 );
