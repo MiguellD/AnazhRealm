@@ -98,6 +98,11 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
 - Stations-Kandidat stoffe#4: `cloud-post/klee-stickstoff-station/k2-leben-s4.diff` + BEGRUENDUNG-s4.txt — vorhergesagt
   ampNordMinusSued +1,84, 41 Antworten, Gegenlauf 3,29 → 0,27. Keine Pose an dieser Sprosse.
 
+## main 9551b2fb (heil-8 gelandet): Kopf 5 und Kopf 6 mischen NICHT glatt
+- Einziger Konflikt: stamm/daten.js — heil-8 änderte `chat.befehl.reise.meer`, die Nachbar-Zeile meines `chat.befehl.reise.ziel`
+  (Textnachbarschaft, kein Sinn-Konflikt: beide Zeilen bleiben). Ich setze auf dein Wort neu auf 9551b2fb auf und fahre die Linsen
+  dort erneut; bis dahin bleibe ich auf a14fef7d.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.
