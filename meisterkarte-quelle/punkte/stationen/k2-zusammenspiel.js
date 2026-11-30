@@ -1111,7 +1111,7 @@ L.perspektive("planet", (() => {
                         soll: [K.soll(D, 4, "Anteil im Freien bei Sturm ≤ 30 % des klaren Werts", { key: "freiProzent", einheit: "%" })],
                         auge: { pose: "der Marktplatz des nächsten Orts, klar ↔ Sturm (heute: Wiese)", vorbild: "Bildpaar Marktplatz (Blindpaar R11)" },
                         zeuge: (roh) => ((roh.zeuge || {}).bewohner >= 10 && (roh.zeuge || {}).wortSturm === "stormy" && (roh.zeuge || {}).zurueck ? null : "keine 10 Bewohner, kein Sturm oder das Wetter kehrte nicht zurück"),
-                        taeter: "stamm/siedlung-bewohner.js (kein Leser des Wetters)",
+                        taeter: "stamm/siedlung-bewohner.js:2331 drinnenSoll (der Tag der Bewohner folgt der Stunde, nie dem Wetter `_weatherIsWet`)",
                         leser: "stamm/siedlung-bewohner.js:2331 drinnenSoll — folgt dem Tagesplan der Stunde, kein Leser von _weatherIsWet (stamm/bild-himmel.js:2861)",
                         gruen: { werte: { freiProzent: 20 }, zeuge: { bewohner: 27, wortSturm: "stormy", zurueck: true } },
                         attrappen: [{ name: "20 % ohne Bewohner", roh: { werte: { freiProzent: 20 }, zeuge: {} } }],
