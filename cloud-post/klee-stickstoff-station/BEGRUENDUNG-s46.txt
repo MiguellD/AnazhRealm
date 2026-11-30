@@ -1,0 +1,17 @@
+k2-leben-s46.diff — Kandidat für leben.oeko.stoffe#4 und #6 (und die Messung von #3) gegen punkte-maschine 830278be
+(meisterkarte-quelle/punkte/stationen/k2-leben.js). Er ist k2-leben-s346.diff (gegen 5cde322e), versetzt auf 830278be
+(git apply glatt, Versatz 40 Zeilen) — mit EINER Ausnahme: die zwei Soll-Zeilen von #3 bleiben, wie pm sie trägt.
+
+Warum: pm 830278be prüft jedes Soll gegen die Zahlen seines Worts (k2-planet.js `soll`): das Band [90, 250] bzw. [5,4; 12,5]
+um „Tropenwald ~200 t C“ / „Steppe ~10 t“ fällt dort („zahl 90 steht nicht unter den Zahlen des Worts (200)“), und ein „~“ kennt
+die Tafel nicht — es liest als „= 200“. #3 wird darum gemessen (Seite `kohle`, cTropenwald · cSteppe), urteilt aber am pm-Soll.
+Befund am Apparat (EINE Zeile an den Koordinator): „~N“ im Wort braucht eine Toleranz mit Quelle (rel „±%“ mit ref aus dem Wort),
+sonst ist #3 nie buchbar — Erde selbst liegt nicht bei exakt 200.
+
+#4 aus[4]: co2.saegePpm je Antwort des Fadens, ampNordMinusSued — Linse ort.co2 Nord 3,33 · Süd 1,47 ppm (Δ 1,86 > 0).
+#6 Seite `luft` (planet-luft): Linse ort.sauerstoff 72,0 % von 200 Saaten im Fenster 2,5–2,0 Ga (Soll ≥ 70 %), σ 202 Ma,
+Bändereisen 46 Lagen. Braucht Kopf 9 im main (der Faden antwortet sonst nicht).
+#3 gemessen (Vorhersage): Af 177,0 t C/ha (50 Orte) · BS 6,0 (112) — am pm-Soll „= 200“ ROT.
+
+Wand: `node meisterkarte-quelle/punkte/punkte.cjs liste` an Basis und Kandidat gleich („1976 Stationen · 420 Kriterien ·
+fehlt 15 · Fehler 2“); node --check GRÜN. Kein Lauf am Gerät; Pose ungesehen.
