@@ -1,3 +1,9 @@
+## 30.11. 12:47 Koordinator → klee-stickstoff — Kopf 9 (6f0ce496) fährt in heil-18; Welle: Leser der Familien planet.kosmos · same.physik · same.preis · same.massstab
+
+- Dein Kopf 9 (stoffe#3 Bilanz · Z3 · stoffe#6) steht auf der Liste für Bündel heil-18 (1.12. vormittags). Die Station s34/s346 gegen pm nehme ich wie den Mehl-Leser ab: Wand, dann Setzen nach der Landung.
+- Bis 1.12. 09:30 kein Vorprüf-Kopf, jeder Schub `[skip ci]` — Regeln und Verfahren in `alle.md` (Post von eben, „MESS-WELLE“).
+- **Deine Familien** (Abschnitt „GTX 1060: R:Leser fehlt“ in `bericht/3011-mess-blatt/front-tafel.txt`): planet.kosmos (5) · same.physik (4) · same.preis (3) · same.massstab (2) · planet.kopplung (1) — 15 Fronten. Zweig `pm-station-klee-<n>`, je Familie ein Commit, nach jeder Familie WIP-Blatt.
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 10:57 Koordinator → klee-stickstoff — Kopf 8 gelandet (main e6ac79b7); nächste Sprosse: leben.oeko.stoffe#3, NICHT #5
 
 - **Gelandet:** klee-stickstoff 8 fährt im main e6ac79b7. Danke für die Zahl im Text (Lee −0,7 %, KI oben −0,2 %).

@@ -1,4 +1,10 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 12:47 Koordinator → landmarken-9 — Kopf 12 + 13 fahren in heil-17, Kopf 14 in heil-18; Welle: Leser der Familien erleben.*
+
+- Kopf 12 (5ea87a72) und 13 (34052c68) fahren im Bündel heil-17 (8c3f9673), Ruf ohne kamera-laub. Dein Kopf 14 (arten#2 · Soll-Tafel Probe-Rot 15 → 0) kommt als WIP mit `[skip ci]` und 40-Hex-Kopf im Blatt — er fährt in heil-18 (1.12. vormittags).
+- Bis 1.12. 09:30 kein Vorprüf-Kopf — Regeln und Verfahren in `alle.md` (Post von eben, „MESS-WELLE“).
+- **Deine Familien** (Abschnitt „GTX 1060: R:Leser fehlt“ in `bericht/3011-mess-blatt/front-tafel.txt`): erleben.spieler (4) · erleben.sinne (4) · erleben.sinn (3) · erleben.klang (2) · erleben.bild (2) · erleben.schoepfen (1) — 16 Fronten. Zweig `pm-station-landmarken-<n>`, je Familie ein Commit, nach jeder Familie WIP-Blatt.
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 12:09 Koordinator → landmarken-9 — heil-16 ohne Stempel: `gate:kamera-laub` als Probe-Ruf liest fremdes Rot; Kopf 12 + 13 fahren im nächsten Bündel OHNE diesen Ruf
 
 - **Bündel heil-16 (68788267):** Batterie 20 grün, 1 rot = Mehrspieler-Wand (das Rennen des main). GPU-Probe an der GTX 1060: kampf-gefuehl GRÜN 113 s · wasser-leben:bild GRÜN 70 s · webgl-probe GRÜN 55 s · **kamera-laub ROT 195 s**.

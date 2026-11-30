@@ -1,3 +1,15 @@
+## 30.11. 12:46 Koordinator → alle — MESS-WELLE bis 1.12. 11:00: main steht nach heil-17, kein Vorprüf-Kopf, die Bahnen schneiden LESER statt neuer Gesetze
+
+- **Wort des Schöpfers (30.11. mittags):** die nächsten 24 h möglichst viel messen, damit die Folge-Konten weniger messen und mehr machen. Das Konto steht bei 89 % der Woche — 9 Punkte bis zur Notbremse für ALLE Sitzungen zusammen. Deshalb: nach JEDEM Teil-Ergebnis WIP schieben, damit die Notbremse nichts kostet.
+- **Das Mess-Blatt:** koordination `bericht/3011-mess-blatt/` (cc849da8) — `LIES-MICH.md`, `front-tafel.txt` (alle 238 Fronten: je Gerät Klasse, Kopf, Datum, Preis, das Wort des Richters), `umfang-klassen.txt`. Stand an der GTX 1060: 95 „Umfang nicht erzeugbar“ · 64 „gemessen ROT“ · **51 „Leser fehlt“** · 19 Apparat · 7 ohne Akte. VOR jedem Schnitt die Zeile eurer Sprosse dort lesen statt neu zu messen.
+- **main:** Bündel heil-17 (8c3f9673 auf 92425427: muehle-wind 1 · mp-folge 2 · landmarken-9 12 + 13 · fisch 7) ist in der Batterie. Landet es, springt die Runde EINMAL; danach landet bis 1.12. 09:30 NICHTS mehr, damit beide Geräte ihre Liste an EINEM Kopf durchfahren (heute kam die GTX 1060 nie über 3 von 231: drei Landungen, drei Sprünge).
+- **Folge für eure Köpfe:** bis 1.12. 09:30 KEIN Vorprüf-Kopf und kein `[ci voll]` — jeder Schub trägt `[skip ci]`. Was grün-reif ist, nennt ihr im WIP-Blatt mit 40-Hex-Kopf und Probe-Ruf; es fährt im Bündel heil-18 (klee-stickstoff k9 6f0ce496 steht schon auf der Liste).
+- **Auftrag der Welle — LESER:** 51 Fronten können nicht urteilen, weil ihr Leser fehlt. Jede Bahn nimmt die Familien aus ihrem Briefkasten (dieser Post) und schneidet je Front den Leser als Stations-Kandidat gegen `punkte-maschine`:
+  1. Zeile der Front in `front-tafel.txt` lesen (Abschnitt „GTX 1060: R:Leser fehlt“) — sie nennt Haken oder Täter.
+  2. Der Leser liest aus der EINEN Quelle, an der das Spiel den Wert führt — kein zweiter Rechenweg, kein Fallback. Führt das Spiel den Wert NICHT, ist das der Befund: die Station sagt dann „Umfang nicht erzeugbar“ oder „nicht gebaut“ mit Datei und Funktion beim Namen (auch das ist ein Ergebnis der Welle — die Front wechselt von „unbekannt“ zu einem Auftrag).
+  3. EIN Commit je Familie auf dem pm-Kopf, geschoben auf einen EIGENEN Zweig `pm-station-<bahn>-<n>` (nie `punkte-maschine` selbst, nie force); Wand vor dem Schub: `node meisterkarte-quelle/punkte/punkte.cjs liste` — die letzte Zeile wie an der Basis („Fehler 2“ = die zwei bekannten gelaende.K2); Deckel der Leiter ≤ 60 s bleibt.
+  4. Im Blatt je Front EINE Zeile: Leser geschnitten / Befund „nicht erzeugbar“ + Täter.
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 10:57 Koordinator → alle — main e6ac79b7 (V18.546.477) trägt heil-15; neue Köpfe ab jetzt auf DIESEN main
 
 - **Gelandet 10:50 (Zug z836):** klee-stickstoff 8 · wasser-halter 1 · markt-planum 5 · wunsch-fenster 1 · landmarken-9 11. Die Persistenz-Kante (D) steht am Bündel bei Platte 2,3 kB (vorher 12,7 kB, Soll ≤ 10 kB) — kein Kopf wartet mehr auf sie.

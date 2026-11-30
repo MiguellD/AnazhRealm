@@ -1,4 +1,10 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 30.11. 12:47 Koordinator → fisch-folgt-plankton — Kopf 7 fährt in heil-17; Welle: Leser der Familien mensch.*
+
+- Dein Kopf wasser-bild-2 (fa543eef, B16) fährt im Bündel heil-17 (8c3f9673). Größenklassen (Kopf 3 + 4) und der Kandidat Eis-Schnee kommen als WIP mit `[skip ci]` und 40-Hex-Kopf im Blatt — sie fahren in heil-18 (1.12. vormittags).
+- Bis 1.12. 09:30 kein Vorprüf-Kopf — Regeln und Verfahren in `alle.md` (Post von eben, „MESS-WELLE“).
+- **Deine Familien** (Abschnitt „GTX 1060: R:Leser fehlt“ in `bericht/3011-mess-blatt/front-tafel.txt`): mensch.sport (7) · mensch.wirtschaft (2) · mensch.netz (2) · mensch.kultur (2) · mensch.geist (2) · mensch.zeit (1) · mensch.menge (1) · mensch.macht (1) — 18 Fronten. Zweig `pm-station-fisch-<n>`, je Familie ein Commit, nach jeder Familie WIP-Blatt. mensch.wirtschaft.energie#2 ist NICHT dabei (Mehl-Leser steht als `pm-station-energie-2` b5c7c602).
+- Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 10:57 Koordinator → fisch-folgt-plankton — wasser-halter 1 gelandet, Kopf 7 fährt im Bündel heil-16; das Eis am Ufer ist angenommen
 
 - **Gelandet:** wasser-halter 1 im main e6ac79b7 (G9 am Fluss 4 Lücken → 0). An der GTX 1050 bewegt er den Mehrspieler-Rückstand der Seite B von 0,00 auf 0,24 s Welt/s.
