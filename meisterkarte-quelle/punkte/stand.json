@@ -6488,7 +6488,7 @@
   },
   "karte2.erleben.kopplung.ein-ereignis": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.ein-ereignis#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#1 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.ein-ereignis#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.ein-ereignis#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#1 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#2 gtx: ROT: S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner) an c14ec95b · karte2.erleben.kopplung.ein-ereignis#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.ein-ereignis#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.ein-ereignis#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.ein-ereignis#1",
@@ -6523,10 +6523,10 @@
      "id": "karte2.erleben.kopplung.ein-ereignis#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 donnerVerhaeltnis ungemessen gegen Soll 1 ± 2 % ✗ · regenJeZugzeit ungemessen gegen Soll ≤ 1 ✗ · unterDach 1 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageEins (das Wetter als ein Wort, kein Donner)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.ein-ereignis#3",
@@ -6604,7 +6604,7 @@
   },
   "karte2.erleben.kopplung.emergenz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.emergenz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.emergenz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.emergenz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#1 gtx: ROT: S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":10265,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %]) · Täter: stamm/kreatur-leben.js tickFaunaLifecycle (die Kaskade des Bestands) an c14ec95b · karte2.erleben.kopplung.emergenz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.emergenz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#4 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#5 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#6 gtx: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.emergenz#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.emergenz#1",
@@ -6620,10 +6620,10 @@
      "id": "karte2.erleben.kopplung.emergenz#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":10265,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %]) · Täter: stamm/kreatur-leben.js tickFaunaLifecycle (die Kaskade des Bestands)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 spielStunden ungemessen gegen Soll ≥ 6 h ✗ · saaten ungemessen gegen Soll ≥ 8 Saaten ✗ · jungwuchsMinusProzent ungemessen gegen Soll > 0 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":10265,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %]) · Täter: stamm/kreatur-leben.js tickFaunaLifecycle (die Kaskade des Bestands)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -6738,7 +6738,7 @@
   },
   "karte2.erleben.kopplung.epoche-ganz": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.epoche-ganz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.epoche-ganz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.epoche-ganz#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#1 gtx: ROT: S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/siedlung-bewohner.js _bewohnerSoll (die eine Uhr) an c14ec95b · karte2.erleben.kopplung.epoche-ganz#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.epoche-ganz#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.epoche-ganz#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.epoche-ganz#1",
@@ -6754,10 +6754,10 @@
      "id": "karte2.erleben.kopplung.epoche-ganz#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/siedlung-bewohner.js _bewohnerSoll (die eine Uhr)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 uhren 24 gegen Soll ≥ 24 ✓ · widersprueche 0 gegen Soll = 0 ✓ · der Zeuge der Welt fehlt: die Grillen schweigen an diesem Ort zu jeder Uhr (zu kalt) — der Kanal Grillen ist ungeprüft (grillen 0, Soll ≥ 1) · Täter: stamm/klang.js _umweltLageZwei · stamm/siedlung-bewohner.js _bewohnerSoll (die eine Uhr)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -6854,7 +6854,7 @@
   },
   "karte2.erleben.kopplung.geteilter-sinn": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.geteilter-sinn#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.geteilter-sinn#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#6 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.geteilter-sinn#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#1 gtx: ROT: S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3420,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/netz-p2p.js (keine Gegenstelle in der Sitzung) an c14ec95b · karte2.erleben.kopplung.geteilter-sinn#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#2 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#3 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#4 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#5 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#6 gtx: Station seit der Messung geändert · karte2.erleben.kopplung.geteilter-sinn#7 radeon: ungemessen (R10) · karte2.erleben.kopplung.geteilter-sinn#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.geteilter-sinn#1",
@@ -6870,10 +6870,10 @@
      "id": "karte2.erleben.kopplung.geteilter-sinn#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3420,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/netz-p2p.js (keine Gegenstelle in der Sitzung)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: kein Spieler B: stamm/netz-p2p.js:1713 _p2pMsgPeerJoin — die Sitzung hat 0 Gegenstellen (ein Gerät, kein Broker) — an 60 Taten; bei A reisen 65 % von 60 Taten ins Netz · spurGleich ungemessen gegen Soll = 1 ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3420,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/netz-p2p.js (keine Gegenstelle in der Sitzung)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -6988,7 +6988,7 @@
   },
   "karte2.erleben.kopplung.klang": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.klang#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.klang#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.kopplung.klang#1 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#1 gtx: ROT: S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:186); klang-core.js:917 regen · r 1 gegen Soll ≥ 0,9 ✓ · dachKlaenge ungemessen gegen Soll > 1 Klänge ✗ · Täter: klang-core.js umweltMischung (die Regenstimme ohne Dachstoff) an c14ec95b · karte2.erleben.kopplung.klang#2 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#2 gtx: ROT: S2 Umfang nicht erzeugbar: kein Ausbruch, kein Beben, kein Unfall mit Klang-Folge: kein Welt-Akt „beben“: stamm/feld-dsl.js:946 dslEffects kennt weather·set_time_of_day·set_season·gravity·terrain_steepness·terrain_base_height·voxel_carve·voxel_fill·klee·lava·skybox_color·spawn_creature· · verzugS 0,163 s gegen Soll ≤ 2 s ✓ · r 0,854 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageZwei (kein Ausbruch, kein Beben, keine Menge) an c14ec95b · karte2.erleben.kopplung.klang#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#3 gtx: ROT: S3 Umfang nicht erzeugbar: kein Raffer von 100 Jahren am Ort: stamm/netz-portal.js:660 _reiseBetreten — die Zeit eines Orts springt nur über die Reise in eine neue Welt; kein Akt altert den Ort; keine Asche, keine wachsende Küste — die Waisen gemessen heute an 10 Orten · orte 10 gegen Soll ≥ 10 ✓ · waisen 0 gegen Soll = 0 ✓ · Täter: stamm/netz-portal.js _reiseBetreten (kein Raffer am Ort) an c14ec95b · karte2.erleben.kopplung.klang#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#4 gtx: ROT: S4 Umfang nicht erzeugbar: die Lage am Ohr liest keine Epoche: stamm/klang.js:485 _umweltLageZwei trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort; UMWELT.stimmen wind·laub·ufer·fluss·fall·regen·glut·vogel·grille — keine Hufe, kein Dampf, k · anachronismen ungemessen gegen Soll = 0 ✗ · erkanntProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/klang.js _umweltLageZwei (liest keine Epoche) an c14ec95b · karte2.erleben.kopplung.klang#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#5 gtx: ROT: S5 Umfang nicht erzeugbar: der Planet-Faden trägt kein Arten-Inventar je Zeitalter (planet-core.js:2684 planetOrt: 60 Adressen, Saaten × Zeitalter 10 × 6, 0 Arten-Felder) — der Vogel singt im Kambrium wie heute · zeitalter 6 gegen Soll ≥ 6 ✓ · saaten 10 gegen Soll ≥ 10 ✓ · anachronismen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (kein Arten-Inventar je Zeitalter) an c14ec95b · karte2.erleben.kopplung.klang#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.klang#6 gtx: ROT: S6 Umfang nicht erzeugbar: der Planet-Faden trägt weder Arten noch Medium (Luft, Vakuum) je Planet und Zeitalter (planet-core.js:2684 planetOrt: 30 Adressen, Saaten × Zeitalter 10 × 3, 0 Arten-Felder) — der Klang kann ihnen nicht folgen · planeten 10 gegen Soll ≥ 10 ✓ · zeitalter 3 gegen Soll ≥ 3 ✓ · waisen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (weder Arten noch Medium) an c14ec95b",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.klang#1",
@@ -7004,10 +7004,10 @@
      "id": "karte2.erleben.kopplung.klang#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:186); klang-core.js:917 regen · r 1 gegen Soll ≥ 0,9 ✓ · dachKlaenge ungemessen gegen Soll > 1 Klänge ✗ · Täter: klang-core.js umweltMischung (die Regenstimme ohne Dachstoff)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 Umfang nicht erzeugbar: der Regen klingt auf jedem Dach gleich: kein Dachstoff am Ohr: stamm/klang.js:408 _umweltLage trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort — keinen Stil des Baus (fachwerk-core.js:186); klang-core.js:917 regen · r 1 gegen Soll ≥ 0,9 ✓ · dachKlaenge ungemessen gegen Soll > 1 Klänge ✗ · Täter: klang-core.js umweltMischung (die Regenstimme ohne Dachstoff)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -7023,10 +7023,10 @@
      "id": "karte2.erleben.kopplung.klang#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: kein Ausbruch, kein Beben, kein Unfall mit Klang-Folge: kein Welt-Akt „beben“: stamm/feld-dsl.js:946 dslEffects kennt weather·set_time_of_day·set_season·gravity·terrain_steepness·terrain_base_height·voxel_carve·voxel_fill·klee·lava·skybox_color·spawn_creature· · verzugS 0,163 s gegen Soll ≤ 2 s ✓ · r 0,854 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageZwei (kein Ausbruch, kein Beben, keine Menge)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: kein Ausbruch, kein Beben, kein Unfall mit Klang-Folge: kein Welt-Akt „beben“: stamm/feld-dsl.js:946 dslEffects kennt weather·set_time_of_day·set_season·gravity·terrain_steepness·terrain_base_height·voxel_carve·voxel_fill·klee·lava·skybox_color·spawn_creature· · verzugS 0,163 s gegen Soll ≤ 2 s ✓ · r 0,854 gegen Soll ≥ 0,8 ✓ · Täter: stamm/klang.js _umweltLageZwei (kein Ausbruch, kein Beben, keine Menge)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.klang#3",
@@ -7041,10 +7041,10 @@
      "id": "karte2.erleben.kopplung.klang#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S3 Umfang nicht erzeugbar: kein Raffer von 100 Jahren am Ort: stamm/netz-portal.js:660 _reiseBetreten — die Zeit eines Orts springt nur über die Reise in eine neue Welt; kein Akt altert den Ort; keine Asche, keine wachsende Küste — die Waisen gemessen heute an 10 Orten · orte 10 gegen Soll ≥ 10 ✓ · waisen 0 gegen Soll = 0 ✓ · Täter: stamm/netz-portal.js _reiseBetreten (kein Raffer am Ort)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 Umfang nicht erzeugbar: kein Raffer von 100 Jahren am Ort: stamm/netz-portal.js:660 _reiseBetreten — die Zeit eines Orts springt nur über die Reise in eine neue Welt; kein Akt altert den Ort; keine Asche, keine wachsende Küste — die Waisen gemessen heute an 10 Orten · orte 10 gegen Soll ≥ 10 ✓ · waisen 0 gegen Soll = 0 ✓ · Täter: stamm/netz-portal.js _reiseBetreten (kein Raffer am Ort)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.klang#4",
@@ -7059,10 +7059,10 @@
      "id": "karte2.erleben.kopplung.klang#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: die Lage am Ohr liest keine Epoche: stamm/klang.js:485 _umweltLageZwei trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort; UMWELT.stimmen wind·laub·ufer·fluss·fall·regen·glut·vogel·grille — keine Hufe, kein Dampf, k · anachronismen ungemessen gegen Soll = 0 ✗ · erkanntProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/klang.js _umweltLageZwei (liest keine Epoche)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: die Lage am Ohr liest keine Epoche: stamm/klang.js:485 _umweltLageZwei trägt windFeld·boe·deckung·raum·regen·sonne·temperatur·luft·voegel·ufer·fluss·fall·glut·antwort; UMWELT.stimmen wind·laub·ufer·fluss·fall·regen·glut·vogel·grille — keine Hufe, kein Dampf, k · anachronismen ungemessen gegen Soll = 0 ✗ · erkanntProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: stamm/klang.js _umweltLageZwei (liest keine Epoche)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.klang#5",
@@ -7077,10 +7077,10 @@
      "id": "karte2.erleben.kopplung.klang#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 Umfang nicht erzeugbar: der Planet-Faden trägt kein Arten-Inventar je Zeitalter (planet-core.js:2684 planetOrt: 60 Adressen, Saaten × Zeitalter 10 × 6, 0 Arten-Felder) — der Vogel singt im Kambrium wie heute · zeitalter 6 gegen Soll ≥ 6 ✓ · saaten 10 gegen Soll ≥ 10 ✓ · anachronismen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (kein Arten-Inventar je Zeitalter)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 Umfang nicht erzeugbar: der Planet-Faden trägt kein Arten-Inventar je Zeitalter (planet-core.js:2684 planetOrt: 60 Adressen, Saaten × Zeitalter 10 × 6, 0 Arten-Felder) — der Vogel singt im Kambrium wie heute · zeitalter 6 gegen Soll ≥ 6 ✓ · saaten 10 gegen Soll ≥ 10 ✓ · anachronismen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (kein Arten-Inventar je Zeitalter)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.klang#6",
@@ -7095,16 +7095,16 @@
      "id": "karte2.erleben.kopplung.klang#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S6 Umfang nicht erzeugbar: der Planet-Faden trägt weder Arten noch Medium (Luft, Vakuum) je Planet und Zeitalter (planet-core.js:2684 planetOrt: 30 Adressen, Saaten × Zeitalter 10 × 3, 0 Arten-Felder) — der Klang kann ihnen nicht folgen · planeten 10 gegen Soll ≥ 10 ✓ · zeitalter 3 gegen Soll ≥ 3 ✓ · waisen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (weder Arten noch Medium)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S6 Umfang nicht erzeugbar: der Planet-Faden trägt weder Arten noch Medium (Luft, Vakuum) je Planet und Zeitalter (planet-core.js:2684 planetOrt: 30 Adressen, Saaten × Zeitalter 10 × 3, 0 Arten-Felder) — der Klang kann ihnen nicht folgen · planeten 10 gegen Soll ≥ 10 ✓ · zeitalter 3 gegen Soll ≥ 3 ✓ · waisen ungemessen gegen Soll = 0 ✗ · Täter: planet-core.js planetOrt (weder Arten noch Medium)",
+     "r6": "konsum"
     }
    ]
   },
   "karte2.erleben.kopplung.wahrnehmung": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.6/12.1/12/12.1/12.1/12.2/14.6/12.3 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.3/12.4/12.3/12.4/12.2/12.2/14.3/13.7 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] nvidia/pascal an 18058dba gtx · S2 ueberlebenFaktor 1,56 × gegen Soll ≥ 1,5 × ✓ · Zeuge: die Welt geändert an c14ec95b gtx — offen: karte2.erleben.kopplung.wahrnehmung#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, voxel-worker.js) — zuletzt an da8e1e70: die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#6 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
+   "beleg": "Maschine: gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.6/12.1/12/12.1/12.1/12.2/14.6/12.3 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: mit Witterung 50 m: 8/8 Risse (8 Jagden mit Hetze, bei 12.3/12.4/12.3/12.4/12.2/12.2/14.3/13.7 s) · Witterung aus (0 m): 0/8 Risse (0 Jagden mit Hetze) · first · [linse-gpu] nvidia/pascal an 18058dba gtx · S2 ueberlebenFaktor 1,56 × gegen Soll ≥ 1,5 × ✓ · Zeuge: die Welt geändert an c14ec95b gtx — offen: karte2.erleben.kopplung.wahrnehmung#2 radeon: Konsum seit der Messung geändert (R6: scripts/lib/welt-boot.cjs, voxel-worker.js) — zuletzt an da8e1e70: die Fahrt riss 1800 s (vor karte2.planet.relief.grossform#1) — offen, UNGEMESSEN · karte2.erleben.kopplung.wahrnehmung#3 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#3 gtx: ROT: S3 Umfang nicht erzeugbar: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Saftmal aus ist kein Gegenlauf der Welt (0 Besuche an 0 Blüten) · bestaeubungMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · saftmalAnteil ungemessen gegen Soll ≥ 0,6 ✗ · Täter: tetrapoda-core.js bestaeuberBesuch (kein Saftmal) an c14ec95b · karte2.erleben.kopplung.wahrnehmung#4 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#4 gtx: ROT: S4 Umfang nicht erzeugbar: keine Fledermaus, keine Motte im Bestand (Gattungen: bear, fox, wolf; dazu Vögel und Bestäuber) · fangMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: tetrapoda-core.js (keine Fledermaus, keine Motte) an c14ec95b · karte2.erleben.kopplung.wahrnehmung#5 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#5 gtx: ROT: S5 Umfang nicht erzeugbar: Licht lockt keine Insekten (der Flug der Bestäuber liest kein Licht; 12 Laternen im Umkreis) und Lärm verschiebt keinen Gesang (Vogelstimme laut 9000 Hz = Park 9000 Hz) · insektenFaktor ungemessen gegen Soll ≥ 3 × ✗ · gesangHzDiff 0 Hz gegen Soll > 0 Hz ✗ · Täter: tetrapoda-core.js bestaeuberBahn (kein Licht) · klang-core.js umweltMischung (fester Vogel-Ton) an c14ec95b · karte2.erleben.kopplung.wahrnehmung#6 radeon: ungemessen (R10) · karte2.erleben.kopplung.wahrnehmung#6 gtx: ROT: S6 Umfang nicht erzeugbar: der Planet trägt keinen Stern-Typ (voxel-worker.js:1435 planet-anker an 40 Saaten: type, requestId, samen, version, breite, laenge, kuesteKm, neigungRad, drehsinn, radiusKm) — Augen und Blütenfarben lesen keinen · anteil ungemessen gegen Soll ≥ 0,8 ✗ · paare 20 gegen Soll ≥ 20 ✓ · Bild (Beleg) fehlt (/bild: {\"ms\":3428,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetPlan (kein Stern-Typ) an c14ec95b",
    "stationen": [
     {
      "id": "karte2.erleben.kopplung.wahrnehmung#1",
@@ -7158,10 +7158,10 @@
      "id": "karte2.erleben.kopplung.wahrnehmung#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S3 Umfang nicht erzeugbar: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Saftmal aus ist kein Gegenlauf der Welt (0 Besuche an 0 Blüten) · bestaeubungMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · saftmalAnteil ungemessen gegen Soll ≥ 0,6 ✗ · Täter: tetrapoda-core.js bestaeuberBesuch (kein Saftmal)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 Umfang nicht erzeugbar: die Blüte trägt kein Saftmal: der Besuch des Bestäubers liest Wurf, Zeit, Aktivität, Feuchte und Leben, keine Farbe — Saftmal aus ist kein Gegenlauf der Welt (0 Besuche an 0 Blüten) · bestaeubungMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · saftmalAnteil ungemessen gegen Soll ≥ 0,6 ✗ · Täter: tetrapoda-core.js bestaeuberBesuch (kein Saftmal)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.wahrnehmung#4",
@@ -7176,10 +7176,10 @@
      "id": "karte2.erleben.kopplung.wahrnehmung#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: keine Fledermaus, keine Motte im Bestand (Gattungen: bear, fox, wolf; dazu Vögel und Bestäuber) · fangMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: tetrapoda-core.js (keine Fledermaus, keine Motte)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: keine Fledermaus, keine Motte im Bestand (Gattungen: bear, fox, wolf; dazu Vögel und Bestäuber) · fangMinusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: tetrapoda-core.js (keine Fledermaus, keine Motte)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.wahrnehmung#5",
@@ -7194,10 +7194,10 @@
      "id": "karte2.erleben.kopplung.wahrnehmung#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 Umfang nicht erzeugbar: Licht lockt keine Insekten (der Flug der Bestäuber liest kein Licht; 12 Laternen im Umkreis) und Lärm verschiebt keinen Gesang (Vogelstimme laut 9000 Hz = Park 9000 Hz) · insektenFaktor ungemessen gegen Soll ≥ 3 × ✗ · gesangHzDiff 0 Hz gegen Soll > 0 Hz ✗ · Täter: tetrapoda-core.js bestaeuberBahn (kein Licht) · klang-core.js umweltMischung (fester Vogel-Ton)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 Umfang nicht erzeugbar: Licht lockt keine Insekten (der Flug der Bestäuber liest kein Licht; 12 Laternen im Umkreis) und Lärm verschiebt keinen Gesang (Vogelstimme laut 9000 Hz = Park 9000 Hz) · insektenFaktor ungemessen gegen Soll ≥ 3 × ✗ · gesangHzDiff 0 Hz gegen Soll > 0 Hz ✗ · Täter: tetrapoda-core.js bestaeuberBahn (kein Licht) · klang-core.js umweltMischung (fester Vogel-Ton)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.erleben.kopplung.wahrnehmung#6",
@@ -7212,10 +7212,10 @@
      "id": "karte2.erleben.kopplung.wahrnehmung#6",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S6 Umfang nicht erzeugbar: der Planet trägt keinen Stern-Typ (voxel-worker.js:1435 planet-anker an 40 Saaten: type, requestId, samen, version, breite, laenge, kuesteKm, neigungRad, drehsinn, radiusKm) — Augen und Blütenfarben lesen keinen · anteil ungemessen gegen Soll ≥ 0,8 ✗ · paare 20 gegen Soll ≥ 20 ✓ · Bild (Beleg) fehlt (/bild: {\"ms\":3428,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetPlan (kein Stern-Typ)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S6 Umfang nicht erzeugbar: der Planet trägt keinen Stern-Typ (voxel-worker.js:1435 planet-anker an 40 Saaten: type, requestId, samen, version, breite, laenge, kuesteKm, neigungRad, drehsinn, radiusKm) — Augen und Blütenfarben lesen keinen · anteil ungemessen gegen Soll ≥ 0,8 ✗ · paare 20 gegen Soll ≥ 20 ✓ · Bild (Beleg) fehlt (/bild: {\"ms\":3428,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: planet-core.js planetPlan (kein Stern-Typ)",
+     "r6": "konsum"
     }
    ]
   },
@@ -17287,7 +17287,7 @@
   },
   "karte2.mensch.kopplung.antwort": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: mit Haus (Kern ja, 1500 s): Ring 29 neu, Median 54 m vom Haus / 82 m vom Ort, binnen 30 m 6 · ohne Haus (B, dieselbe Saat, dieselbe Uhr): 24 neu, Median 84 m von der Stelle / 76 m vom Ort, binnen 30 m 1 · [linse-gpu] nvidia/pascal an 1e204f83 gtx — offen: karte2.mensch.kopplung.antwort#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, index.html +39) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.kopplung.antwort#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.antwort#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: mit Haus (Kern ja, 1500 s): Ring 29 neu, Median 54 m vom Haus / 82 m vom Ort, binnen 30 m 6 · ohne Haus (B, dieselbe Saat, dieselbe Uhr): 24 neu, Median 84 m von der Stelle / 76 m vom Ort, binnen 30 m 1 · [linse-gpu] nvidia/pascal an 1e204f83 gtx — offen: karte2.mensch.kopplung.antwort#1 radeon: Konsum seit der Messung geändert (R6: cores.manifest.json, fachwerk-core.js, index.html +39) — zuletzt an 31ea3847: die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: creatures weather · wie {\"creatures\":{\"vorher\":1,\"nachher\":0,\"fehlt\":[\"Quin\"],\"neu\":[],\"anders\":[]},\"weather\":\"undefined → \\ · karte2.mensch.kopplung.antwort#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#2 gtx: ROT: S2 die Messung der Leiter warf nach 8,364 s: /eval: {\"ms\":8357,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v= · Täter: stamm/siedlung-ort.js _autoSettlementCellInfo (keine Erreichbarkeit) an c14ec95b · karte2.mensch.kopplung.antwort#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.antwort#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.antwort#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.antwort#1",
@@ -17324,10 +17324,10 @@
      "id": "karte2.mensch.kopplung.antwort#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 die Messung der Leiter warf nach 8,364 s: /eval: {\"ms\":8357,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v= · Täter: stamm/siedlung-ort.js _autoSettlementCellInfo (keine Erreichbarkeit)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 die Messung der Leiter warf nach 8,364 s: /eval: {\"ms\":8357,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v= · Täter: stamm/siedlung-ort.js _autoSettlementCellInfo (keine Erreichbarkeit)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.antwort#3",
@@ -17405,7 +17405,7 @@
   },
   "karte2.mensch.kopplung.kreislauf": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kreislauf#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kreislauf#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kreislauf#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#1 gtx: ROT: S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware) an c14ec95b · karte2.mensch.kopplung.kreislauf#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kreislauf#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kreislauf#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.kreislauf#1",
@@ -17421,10 +17421,10 @@
      "id": "karte2.mensch.kopplung.kreislauf#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 personen 20 gegen Soll ≥ 20 ✓ · mahlFeldProzent 0 % gegen Soll ≥ 90 % ✗ · Täter: koerper-core.js tagesBindung (das Mahl ist ein Ort, keine Ware)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -17521,7 +17521,7 @@
   },
   "karte2.mensch.kopplung.kultur": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kultur#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#1 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#2 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.kultur#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#6 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.kultur#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#1 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#2 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#2 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.kultur#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#3 gtx: ROT: S3 Umfang nicht erzeugbar: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-core.js:5630 tagesPlan), kein Ereignis der Saat am Himmel oder in der Ernte · festeProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: koerper-core.js tagesPlan (kein Fest, kein Kalender) an c14ec95b · karte2.mensch.kopplung.kultur#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#4 gtx: ROT: S4 Umfang nicht erzeugbar: kein Gebirge verschiebbar und keine Sprachgrenze am Gelände: 32 von 32 Zellen tragen einen heiligen Bau aus der Tafel ihres Samens, nie aus dem Gelände · grenzeFolgt ungemessen gegen Soll > 0 ✗ · mutante ungemessen gegen Soll = 0 ✗ · angepasstProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js DORF (kein Gelände, keine Sprachgrenze) an c14ec95b · karte2.mensch.kopplung.kultur#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#5 gtx: ROT: S5 Umfang nicht erzeugbar: keine Kaskade Vulkan → Kultur: der Plan liest kein Gelände und keinen Ausbruch (fachwerk-core.js:5183 DORF), kein Mythos, keine Sprachgrenze · andersZahl ungemessen gegen Soll ≥ 4 ✗ · mutante ungemessen gegen Soll = 0 ✗ · Täter: fachwerk-core.js DORF (keine Kaskade Geologie → Kultur) an c14ec95b · karte2.mensch.kopplung.kultur#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#6 gtx: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 radeon: ungemessen (R10) · karte2.mensch.kopplung.kultur#7 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.kultur#1",
@@ -17574,10 +17574,10 @@
      "id": "karte2.mensch.kopplung.kultur#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S3 Umfang nicht erzeugbar: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-core.js:5630 tagesPlan), kein Ereignis der Saat am Himmel oder in der Ernte · festeProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: koerper-core.js tagesPlan (kein Fest, kein Kalender)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 Umfang nicht erzeugbar: kein Fest und kein Kalender: der Tag kennt schlaf+morgen+arbeit+einkauf+besuch+abend+spiel+hilft+jagd+mittag (koerper-core.js:5630 tagesPlan), kein Ereignis der Saat am Himmel oder in der Ernte · festeProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: koerper-core.js tagesPlan (kein Fest, kein Kalender)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.kultur#4",
@@ -17592,10 +17592,10 @@
      "id": "karte2.mensch.kopplung.kultur#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: kein Gebirge verschiebbar und keine Sprachgrenze am Gelände: 32 von 32 Zellen tragen einen heiligen Bau aus der Tafel ihres Samens, nie aus dem Gelände · grenzeFolgt ungemessen gegen Soll > 0 ✗ · mutante ungemessen gegen Soll = 0 ✗ · angepasstProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js DORF (kein Gelände, keine Sprachgrenze)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: kein Gebirge verschiebbar und keine Sprachgrenze am Gelände: 32 von 32 Zellen tragen einen heiligen Bau aus der Tafel ihres Samens, nie aus dem Gelände · grenzeFolgt ungemessen gegen Soll > 0 ✗ · mutante ungemessen gegen Soll = 0 ✗ · angepasstProzent ungemessen gegen Soll ≥ 80 % ✗ · Täter: fachwerk-core.js DORF (kein Gelände, keine Sprachgrenze)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.kultur#5",
@@ -17610,10 +17610,10 @@
      "id": "karte2.mensch.kopplung.kultur#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 Umfang nicht erzeugbar: keine Kaskade Vulkan → Kultur: der Plan liest kein Gelände und keinen Ausbruch (fachwerk-core.js:5183 DORF), kein Mythos, keine Sprachgrenze · andersZahl ungemessen gegen Soll ≥ 4 ✗ · mutante ungemessen gegen Soll = 0 ✗ · Täter: fachwerk-core.js DORF (keine Kaskade Geologie → Kultur)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 Umfang nicht erzeugbar: keine Kaskade Vulkan → Kultur: der Plan liest kein Gelände und keinen Ausbruch (fachwerk-core.js:5183 DORF), kein Mythos, keine Sprachgrenze · andersZahl ungemessen gegen Soll ≥ 4 ✗ · mutante ungemessen gegen Soll = 0 ✗ · Täter: fachwerk-core.js DORF (keine Kaskade Geologie → Kultur)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.kultur#6",
@@ -17655,7 +17655,7 @@
   },
   "karte2.mensch.kopplung.leben": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leben#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leben#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leben#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest weder Ernte noch Scheune (koe · umzugProzent ungemessen gegen Soll ≥ 10 % ✗ · tagGeaendertProzent ungemessen gegen Soll ≥ 10 % ✗ · umzugOhneProzent 0 % gegen Soll < 10 % ✓ · nennenAnteil ungemessen gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-bewohner.js (keine Not, kein Gedächtnis eines Ereignisses) an c14ec95b · karte2.mensch.kopplung.leben#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#3 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#4 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#5 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leben#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leben#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.leben#1",
@@ -17690,10 +17690,10 @@
      "id": "karte2.mensch.kopplung.leben#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest weder Ernte noch Scheune (koe · umzugProzent ungemessen gegen Soll ≥ 10 % ✗ · tagGeaendertProzent ungemessen gegen Soll ≥ 10 % ✗ · umzugOhneProzent 0 % gegen Soll < 10 % ✓ · nennenAnteil ungemessen gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-bewohner.js (keine Not, kein Gedächtnis eines Ereignisses)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Missernte in der Welt (31 von 31 Adressen „mit Missernte“ ohne Fähigkeit): kein Welt-Akt der Missernte: stamm/feld-dsl.js:946 dslEffects trägt keinen, und koerper-core.js:5630 tagesPlan(same, rolle, stunde, orte, nass) liest weder Ernte noch Scheune (koe · umzugProzent ungemessen gegen Soll ≥ 10 % ✗ · tagGeaendertProzent ungemessen gegen Soll ≥ 10 % ✗ · umzugOhneProzent 0 % gegen Soll < 10 % ✓ · nennenAnteil ungemessen gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-bewohner.js (keine Not, kein Gedächtnis eines Ereignisses)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.leben#3",
@@ -17771,7 +17771,7 @@
   },
   "karte2.mensch.kopplung.leib": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leib#1 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.leib#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leib#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#4 gtx: ungemessen (R10) · karte2.mensch.kopplung.leib#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#5 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.leib#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.leib#1 radeon: Station seit der Messung geändert · karte2.mensch.kopplung.leib#1 gtx: Station seit der Messung geändert · karte2.mensch.kopplung.leib#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#2 gtx: ROT: S2 Umfang nicht erzeugbar: keine Planeten-Saat antwortet (der Fächer maß an keiner Adresse: 197 von 200 warfen (ALTER: die Epoche ohne Jahr (fail-closed))) · Fächer 0/200 Adressen (200 Saaten) in 30112 ms · Leser stamm/siedlung-bewohner.js:422 _bewohnerGenome · Gesetz stamm/koerper-leib · saaten 0 gegen Soll ≥ 200 ✗ · r ungemessen gegen Soll ≥ 0,7 ✗ · Täter: stamm/koerper-leib.js:49 _rollHumanoidGenome (skinTone aus dem Samen, keine Breite) · gemessen vor dem Wurf der Leiter nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koe an c14ec95b · karte2.mensch.kopplung.leib#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#3 gtx: ROT: S3 stoffProzent 0 % gegen Soll ≥ 100 % ✗ · Täter: fachwerk-core.js DORF (kleidung = Schnitt der Epoche, kein Stoff aus Feld/Herde/Handel) · gemessen vor dem Wurf der Leiter nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koe an c14ec95b · karte2.mensch.kopplung.leib#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#4 gtx: ungemessen (R10) · karte2.mensch.kopplung.leib#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#5 gtx: ROT: S5 die Messung der Leiter warf nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v=18 · Täter: stamm/koerper-leib.js _rollHumanoidGenome (kh aus dem Samen, kein Jahr) an c14ec95b · karte2.mensch.kopplung.leib#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.leib#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.leib#1",
@@ -17806,10 +17806,10 @@
      "id": "karte2.mensch.kopplung.leib#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: keine Planeten-Saat antwortet (der Fächer maß an keiner Adresse: 197 von 200 warfen (ALTER: die Epoche ohne Jahr (fail-closed))) · Fächer 0/200 Adressen (200 Saaten) in 30112 ms · Leser stamm/siedlung-bewohner.js:422 _bewohnerGenome · Gesetz stamm/koerper-leib · saaten 0 gegen Soll ≥ 200 ✗ · r ungemessen gegen Soll ≥ 0,7 ✗ · Täter: stamm/koerper-leib.js:49 _rollHumanoidGenome (skinTone aus dem Samen, keine Breite) · gemessen vor dem Wurf der Leiter nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koe",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: keine Planeten-Saat antwortet (der Fächer maß an keiner Adresse: 197 von 200 warfen (ALTER: die Epoche ohne Jahr (fail-closed))) · Fächer 0/200 Adressen (200 Saaten) in 30112 ms · Leser stamm/siedlung-bewohner.js:422 _bewohnerGenome · Gesetz stamm/koerper-leib · saaten 0 gegen Soll ≥ 200 ✗ · r ungemessen gegen Soll ≥ 0,7 ✗ · Täter: stamm/koerper-leib.js:49 _rollHumanoidGenome (skinTone aus dem Samen, keine Breite) · gemessen vor dem Wurf der Leiter nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koe",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.leib#3",
@@ -17824,10 +17824,10 @@
      "id": "karte2.mensch.kopplung.leib#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S3 stoffProzent 0 % gegen Soll ≥ 100 % ✗ · Täter: fachwerk-core.js DORF (kleidung = Schnitt der Epoche, kein Stoff aus Feld/Herde/Handel) · gemessen vor dem Wurf der Leiter nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koe",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 stoffProzent 0 % gegen Soll ≥ 100 % ✗ · Täter: fachwerk-core.js DORF (kleidung = Schnitt der Epoche, kein Stoff aus Feld/Herde/Handel) · gemessen vor dem Wurf der Leiter nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koe",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.leib#4",
@@ -17860,10 +17860,10 @@
      "id": "karte2.mensch.kopplung.leib#5",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S5 die Messung der Leiter warf nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v=18 · Täter: stamm/koerper-leib.js _rollHumanoidGenome (kh aus dem Samen, kein Jahr)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S5 die Messung der Leiter warf nach 69,015 s: /eval: {\"ms\":43,\"fehler\":\"ALTER: die Epoche ohne Jahr (fail-closed)\",\"stapel\":[\"alterPyramide (http://localhost:7804/koerper-core.js?v=18.546.480:1757:64)\",\"Object.epochenAlter (http://localhost:7804/koerper-core.js?v=18 · Täter: stamm/koerper-leib.js _rollHumanoidGenome (kh aus dem Samen, kein Jahr)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.leib#6",
@@ -17887,7 +17887,7 @@
   },
   "karte2.mensch.kopplung.sport": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.sport#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#1 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#2 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#3 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#4 gtx: Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN · karte2.mensch.kopplung.sport#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#5 gtx: ungemessen (R10) · karte2.mensch.kopplung.sport#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#6 gtx: ungemessen (R10)",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.kopplung.sport#1 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#1 gtx: ROT: S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel) an c14ec95b · karte2.mensch.kopplung.sport#2 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#2 gtx: ROT: S2 Umfang nicht erzeugbar: kein Eis: unter 1178 Adressen kein Akt „Eis“ (koerper-core.js:5630 tagesPlan kennt schlaf · morgen · besuch · arbeit · spiel · mittag · abend; die Temperatur, stamm/bild-himmel.js:3063 _temperaturAt, hat im Tag keinen Leser) · Regen 107 → 0 Partien · Fächer 11 · regenRueckgangProzent 100 % gegen Soll ≥ 50 % ✓ · eisMaxC ungemessen gegen Soll < 0 °C ✗ · Täter: koerper-core.js:5630 tagesPlan (kein Eis, keine Temperatur) an c14ec95b · karte2.mensch.kopplung.sport#3 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#3 gtx: ROT: S3 saaten 200 gegen Soll ≥ 200 ✓ · cramersV 0 gegen Soll ≥ 0,3 ✗ · Täter: fachwerk-core.js DORF (keine Sportstätte, kein Boden) an c14ec95b · karte2.mensch.kopplung.sport#4 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#4 gtx: ROT: S4 Umfang nicht erzeugbar: kein Stadion und kein Spieltag: 0 Stadien unter 200 Plänen der Zellen (fachwerk-core.js DORF kennt keine Sportstätte; die Arena der Breite steht nur am Genesis-Ort, fachwerk-core.js:12865, als Fläche) und kein Spieltag im Verkehr (stamm/siedlung-verkehr.js:27  · verkehrPlusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: fachwerk-core.js DORF (kein Stadion), stamm/siedlung-verkehr.js (kein Spieltag) an c14ec95b · karte2.mensch.kopplung.sport#5 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#5 gtx: ungemessen (R10) · karte2.mensch.kopplung.sport#6 radeon: ungemessen (R10) · karte2.mensch.kopplung.sport#6 gtx: ungemessen (R10)",
    "stationen": [
     {
      "id": "karte2.mensch.kopplung.sport#1",
@@ -17903,10 +17903,10 @@
      "id": "karte2.mensch.kopplung.sport#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S1 spielProzent 0 % gegen Soll 5–15 % ✗ · Täter: koerper-core.js:5353 TAGES_GESETZ.rollen.kind (Spiel nur im Werk 9–16 Uhr; am Abend und für jeden Erwachsenen kein Spiel)",
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -17922,10 +17922,10 @@
      "id": "karte2.mensch.kopplung.sport#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S2 Umfang nicht erzeugbar: kein Eis: unter 1178 Adressen kein Akt „Eis“ (koerper-core.js:5630 tagesPlan kennt schlaf · morgen · besuch · arbeit · spiel · mittag · abend; die Temperatur, stamm/bild-himmel.js:3063 _temperaturAt, hat im Tag keinen Leser) · Regen 107 → 0 Partien · Fächer 11 · regenRueckgangProzent 100 % gegen Soll ≥ 50 % ✓ · eisMaxC ungemessen gegen Soll < 0 °C ✗ · Täter: koerper-core.js:5630 tagesPlan (kein Eis, keine Temperatur)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 Umfang nicht erzeugbar: kein Eis: unter 1178 Adressen kein Akt „Eis“ (koerper-core.js:5630 tagesPlan kennt schlaf · morgen · besuch · arbeit · spiel · mittag · abend; die Temperatur, stamm/bild-himmel.js:3063 _temperaturAt, hat im Tag keinen Leser) · Regen 107 → 0 Partien · Fächer 11 · regenRueckgangProzent 100 % gegen Soll ≥ 50 % ✓ · eisMaxC ungemessen gegen Soll < 0 °C ✗ · Täter: koerper-core.js:5630 tagesPlan (kein Eis, keine Temperatur)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.sport#3",
@@ -17940,10 +17940,10 @@
      "id": "karte2.mensch.kopplung.sport#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S3 saaten 200 gegen Soll ≥ 200 ✓ · cramersV 0 gegen Soll ≥ 0,3 ✗ · Täter: fachwerk-core.js DORF (keine Sportstätte, kein Boden)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 saaten 200 gegen Soll ≥ 200 ✓ · cramersV 0 gegen Soll ≥ 0,3 ✗ · Täter: fachwerk-core.js DORF (keine Sportstätte, kein Boden)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.sport#4",
@@ -17958,10 +17958,10 @@
      "id": "karte2.mensch.kopplung.sport#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-     "ungemessen": true
+     "zahl": "S4 Umfang nicht erzeugbar: kein Stadion und kein Spieltag: 0 Stadien unter 200 Plänen der Zellen (fachwerk-core.js DORF kennt keine Sportstätte; die Arena der Breite steht nur am Genesis-Ort, fachwerk-core.js:12865, als Fläche) und kein Spieltag im Verkehr (stamm/siedlung-verkehr.js:27  · verkehrPlusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: fachwerk-core.js DORF (kein Stadion), stamm/siedlung-verkehr.js (kein Spieltag)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 Umfang nicht erzeugbar: kein Stadion und kein Spieltag: 0 Stadien unter 200 Plänen der Zellen (fachwerk-core.js DORF kennt keine Sportstätte; die Arena der Breite steht nur am Genesis-Ort, fachwerk-core.js:12865, als Fläche) und kein Spieltag im Verkehr (stamm/siedlung-verkehr.js:27  · verkehrPlusProzent ungemessen gegen Soll ≥ 30 % ✗ · Täter: fachwerk-core.js DORF (kein Stadion), stamm/siedlung-verkehr.js (kein Spieltag)",
+     "r6": "konsum"
     },
     {
      "id": "karte2.mensch.kopplung.sport#5",
@@ -37493,7 +37493,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 362,
+  "konsum": 389,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37620,10 +37620,10 @@
    "karte2.same.kopplung.terraform#1 gtx",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3301
+  "ohne": 3274
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T20:03:54.547Z",
+ "zeit": "2026-11-30T20:11:13.035Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
