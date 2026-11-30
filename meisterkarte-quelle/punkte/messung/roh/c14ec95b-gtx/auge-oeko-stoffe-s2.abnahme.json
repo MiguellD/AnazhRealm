@@ -1,0 +1,154 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.480",
+  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 1,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "nvidia pascal",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 5.03,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 10.06,
+  "gestalt": [],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   48,
+   91.427,
+   -14
+  ],
+  "blick": [
+   0,
+   -0.1054,
+   -0.99443
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 95.4,
+  "sigma": 41.3,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 1,
+  "gewaehlt": 0,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     48,
+     91.427,
+     -14
+    ],
+    "rot": [],
+    "ms": 2545
+   }
+  ],
+  "ms": 2545
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 10.06 m · Luma 95.4 σ 41.3 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen · Inhalt nahWiese 30.2 % (≥ 15.0 %) h 107° Luma 101",
+ "rot": [],
+ "inhalt": {
+  "rot": [],
+  "zeile": "Inhalt nahWiese 30.2 % (≥ 15.0 %) h 107° Luma 101"
+ },
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^nahWiese([-_:].*)?$",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0,
+   "pixel": 0,
+   "max": 0
+  },
+  "misch": 27448,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 1207,
+   "wechsel": 904454
+  },
+  "rinde": null,
+  "toene": [
+   "nahWiese:L1=255/80/80",
+   "nahWiese:L2=80/255/80",
+   "nahWiese:Lf=80/120/255"
+  ],
+  "klassen": {
+   "nahWiese:L1": {
+    "objekte": 2,
+    "pixel": 363458,
+    "farbe": [
+     0.13121,
+     0.14131,
+     0.01232
+    ]
+   },
+   "nahWiese:L2": {
+    "objekte": 2,
+    "pixel": 127571,
+    "farbe": [
+     0.10841,
+     0.11495,
+     0.01293
+    ]
+   },
+   "nahWiese:Lf": {
+    "objekte": 2,
+    "pixel": 135611,
+    "farbe": [
+     0.17923,
+     0.19678,
+     0.03305
+    ]
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\c14ec95b-gtx\\auge-oeko-stoffe-s2.maske.png"
+ }
+}

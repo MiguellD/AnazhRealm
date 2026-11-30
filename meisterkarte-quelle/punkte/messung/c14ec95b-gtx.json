@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T16:06:48.743Z",
+ "zeit": "2026-11-30T16:12:24.856Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -927,6 +927,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.oeko.netz#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 1 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 15 von 32 Saaten × 100 Spieljahre · Fächer 15/32 Adressen (32 Saaten) in 26093 ms · Leser stamm _kreaturFra · saaten 15 gegen Soll ≥ 32 ✗ · jahre 100 Spieljahre gegen Soll ≥ 100 Spieljahre ✓ · wiederProzent 0 % gegen Soll ≥ 80 % ✗ · paareJeArt 0 gegen Soll 2–10 ✗ · Täter: tetrapoda-core.js LEBENSRAUM_GESETZ.gattung (4 Gattungen) · stamm/kreatur-leben.js _bestandSchritt",
+   "exit": 0,
+   "minuten": 2.07,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: 10¹ Arten in 4 Ebenen — der Bestand trägt 4 Gattungen (deer, fox, wolf, bear) in 1 Ebenen (LEBENSRAUM_GESETZ.gattung, tetrapoda-core.js:2072); im Fächer 15 von 32 Saaten × 100 Spieljahre · Fächer 15/32 Adressen (32 Saaten) in 26093 ms · Leser stamm _kreaturFra · saaten 15 gegen Soll ≥ 32 ✗ · jahre 100 Spieljahre gegen Soll ≥ 100 Spieljahre ✓ · wiederProzent 0 % gegen Soll ≥ 80 % ✗ · paareJeArt 0 gegen Soll 2–10 ✗ · Täter: tetrapoda-core.js LEBENSRAUM_GESETZ.gattung (4 Gattungen) · stamm/kreatur-leben.js _bestandSchritt",
+   "gpu": "nvidia/pascal",
+   "konsum": "kdf6e18d344bd",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 124.4,
+   "fremd": {
+    "s": 127.2,
+    "takte": 58,
+    "fremdS": 32.42,
+    "kerne": 0.255,
+    "fensterKerne": 0.488,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.14
+     ],
+     [
+      "Explorer.EXE",
+      4.38
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.14
+     ]
+    ],
+    "dienerS": 21.78,
+    "diener": [
+     [
+      "System",
+      9.89
+     ],
+     [
+      "WmiPrvSE.exe",
+      6.31
+     ]
+    ],
+    "geraetS": 40.09,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      23.92
+     ],
+     [
+      "svchost.exe",
+      12.92
+     ],
+     [
+      "SearchIndexer.exe",
+      2.05
+     ]
+    ],
+    "eigenS": 217.5,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T16:08:42.226Z",
+   "abdruck": "7fef1269bdff",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -942,7 +1012,8 @@
   "k26430a3e6e66": "tVbbjpswEP2XPLZlHe7GUh+cUHVTNVJW/YIxjIGEQGTDUqXqv1cQnA2wlfrSeUM64zlzfGbMr9UFkhNk+HTUdbViqw+rTysNr2hpVK+ono56xVZRYjvoMn4Lwjnf9rBEFZdGk7SAzDophKZVVokCq6dkSEt8L4p8Rv5HdPueSsZNfOVf+G7L/0argVMzskqDIJEh2wy5+88PGWUhCIgK8jNarWqwKMcUGaVeFDDSfeH80Fc/kufuXprv+OfFMaXAtLYakGgOWaPrU2RzYKszEGhBK4fCIxgw8iAYpaMx38em8YwQyvkuJhtyJEP5l0V1AVU67cC2IwhCxrvdtk+Y4dMCsLHKotKmvp2GkVyzB7kXOQo66wqYl6jGJKS27QlDejNc0IGQWaIsW60nxaib+g5lhERzbIa6SPLGuqj6zVYickIb2KZb9J1dWks+MgIhgIq55jlglaGacFi7iQxsRn7S+aEnOKMCq4LctOlDGKQTWz8vuRjnnbHSiUl15BqC4D9MxEI5U36qnOOJkDL+r7GdfG3+Oe8egs9olcN1DsIbUp5LHWrPNKExee1tl07PO5gRuIW8D2Fyh2TLYdRJXqjzVArpobN22fflxekcUlTWqdbNHe1i6K3FTbhdfBu7A93MM9+aM84GAPowRoQS/rxwmK5l04FCK7u0xmMe+qHPON8twA2cz3daLgX33fvMlqtNN/1aeKTnRNL3PUbIx9t6WYpxWyLWFYsS71OehG7EtrE3B78qOFsgMlVIOYIj4Scyem+0OywbS9S1WctJaruu7KWqJk7od+7Mec8/a/31YfePEXkbPac0VKlVY8gLEK7nMdnFlBAq5+hCNVYHSW7goSsQXdb7cQa9oioxw4mc0rbBSRnpRjfGvUvCsQ35cdLWdeGCa4G90JVutVE6AU+M7+f0ajpUJwHVyXTluqG02bd+SPf8MJXleOnHZBinWfAXzuMfL2SUcnhR9xs+FLpgQi6qlkX/lpAcWp1D2Uz+Em6QFqVoMa+w91dT1BVWb6jffwA=",
   "k05b84190878f": "bVXRbqMwEPyXPF6PboghgKU+OE2lRrqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcvMjmfN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RUxLvoCIcRrCwt1WlYGslQCyhyTE1m1rijNnsOuTQWRE6w5NG9C7AEADvDevLxMWzNJUWFVqGhoXBJzfeJTYG1ilGRhrTqyKxgpcHDNoSt/Kz62cK24e95tYQMHmHxMYh6N1dp2gGuPi2YnhPiaqoxSpMrK0twMvHbkBWrJBzJoPmY9GhvrgpRkpK9N5Nu2Iwexm9bOeA9TcSqrjRmR+SxyVz4HCKbYmEwaJpVV6kJSfoXLYOXZyDdzt+OyttS9IpQSfTn1OkHKY9IjDUsWqrXN4Y8//egRT6TRyjEZxnTRW0ff3gA8OvmsE95RDMId5q98e9TYHiKcW4MjMar9cMh9qWZ4Ed4gsZiRmjBJ9Wlsl3JotWT811yiSTAibR0LU93QjDxnKftt2G2h1+Jvpp3fww1niIj+XWDAB/E+89IUqmpQkxWX9eCmQ67nciF2M3CFp9NNFvPxtqSjisUsm6ZqF+Be3ipQrutwgKd+geZm9OtiXSjN6Jbn0GMBf92KKfis8WShjHWq1BUcSDdUwaMQN5RVliyK6ooMI5sxxYFBfh+Ec3uTbMazvduF+Wzi6chvjxgKXQ3CJUrmOFzFWx/AV1N0qiurwTAZ4B6TRIy3WZxAL6QzimlkpbJtXEUcGtXrPvhC7L3rNaGeRuG+zBJwSak1OTe1GVwO0ZEuf3AsDemjxPw4TMWYp+wuA5sPsR87cijbFYHzmL/dHPElxOvvLxC9jZ9CbBto3jqikkIodaHS9saEBGuTYFZ9/y7+/Qc=",
   "k8f870bbfedfb": "bVXRbqMwEPyXPF6PboghgKU+OE2lRrqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcvMjmfN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RUxLvoCIcRrCwt1WlYGslQCyhyTE1m1rijNnsOuTQWRE6w5NG9C7AEADvDevLxMWzNJUWFVqGhoXBJzfeJTYG1ilGRhrTqyKxgpcHDNoSt/Kz62cK24e95tYQMHmHxMYh6N1dp2gGuPi2YnhPiaqoxSpMrK0twMvHbkBWrJBzJoPmY9GhvrgpRkpK9N5Nu2Iwexm9bOeA9TcSqrjRmR+SxyVz4HCKbYmEwaJpVV6kJSfoXLYOXZyDdzt+OyttS9IpQSfTn1OkHKY9IjDUsWqrXN4Y8//egRT6TRyjEZxnTRW0ff3gA8OvmsE95RDMId5q98e9TYHiKcW4MjMar9cMh9qWZ4Ed4gsZiRmjBJ9Wlsl3JotWT811yiSTAibR0LU93QjDxnKftt2G2h1+Jvpp3fww1niIj+XWDAB/E+89IUqmpQkxWX9eCmQ67nciF2M3CFp9NNFvPxtqSjisUsm6ZqF+Be3ipQrutwgKd+geZm9OtiXSjN6Jbn0GMBf92KKfis8WShjHWq1BUcSDdUwaMQN5RVliyK6ooMI5sxxYFBfh+Ec3uTbMazvduF+Wzi6chvjxgKXQ3CJUrmOFzFWx/AV1N0qiurwTAZ4B6TRIy3WZxAL6QzimlkpbJtXEUcGtXrvvhC7L3rNaGeRuG+zBJwSak1OTe1GVwO0ZEuf3AsDemjxPw4TMWYp+wuA5sPsR87cijbFYHzmL/dHPElxOvvLxC9jZ9CbBto3jqikkIodaHS9saEBGuTYFZ9/y7+/Qc=",
-  "kb73896d8cc5a": "bVXbbqMwEP2XPLbrTggQwFIfnKZSK221qfYLxjA2JASQTcIqq/33FQTSAJ03lDM+Z85c8ndRYXxATU97WxYLvnhY/FhYPBOzZM5knvZ2wRdR7KzI5eIaIIR4aWGxyaraQpKhZoccC80uVNiTfYq7rIc7TJ5JQFlgeiR2MjVleQ9SUeJFaw7NqxA7AIA9vDXPz9PUXFJSshoVDYlLcv2Q+BR4sholMTypjqwHI0Uerjl0EW7Fxxb60N33+xY2sIfJYxKLZKzWcSJcB70Rn1OVSYZUszwr7MDrJEGklnwgg+ZjlmOwYRekNCfTJ1HoOJ4cxG5aKr2DqTiVn6wdkYVu4q9CDhBNsZpsFqc1q0wpqejhMloFDvLN3G1dnZi6V4RSYiinXqdIhSYz0rB0Y7V2OPwJp48e8EgGWYHpUKaPwTr58gbgu87nnfCOYhDuueEqdEaJbRPh3BqciFHshiZfQzXDD/ENosWM1MZpZo5ju5RHq6XLf84l2hQTMuxQ2vqGdinwlvI6KO9buGoJN9PMr+KGHiJieDcwEIJ4m3lpS1U3aIjp6jS46ZEf+FyI9xm4xuPxJssN8bbIo9BiNpu2bhfgXt4qUr7vcYDH6wLNzbiuC7tQltNtnuPAjfjLVkzBZ4NHhlKbTKkeHEk/VtF3Q9xQXjNZlnWPjBPHdRWHCxT3g3BuL8lmXNubU9pfjZ7Sdy+Wph6ESpSu53GltyFAqKbozNSswTgd4IEriVzezt4EeiGTk6aRdcpxcJVwaNRV5z4UYhf0Z0E9job5Muv4JaN8fF0pRk/6/Js2NGQOEovDUJXrBsrper75ELuRMa/7ql0J2I35200Rn0K8/P4EoTvkLyG2DTSvHVFFMVSmVFl7ISHFk00xr7/+Qv79Bw=="
+  "kb73896d8cc5a": "bVXbbqMwEP2XPLbrTggQwFIfnKZSK221qfYLxjA2JASQTcIqq/33FQTSAJ03lDM+Z85c8ndRYXxATU97WxYLvnhY/FhYPBOzZM5knvZ2wRdR7KzI5eIaIIR4aWGxyaraQpKhZoccC80uVNiTfYq7rIc7TJ5JQFlgeiR2MjVleQ9SUeJFaw7NqxA7AIA9vDXPz9PUXFJSshoVDYlLcv2Q+BR4sholMTypjqwHI0Uerjl0EW7Fxxb60N33+xY2sIfJYxKLZKzWcSJcB70Rn1OVSYZUszwr7MDrJEGklnwgg+ZjlmOwYRekNCfTJ1HoOJ4cxG5aKr2DqTiVn6wdkYVu4q9CDhBNsZpsFqc1q0wpqejhMloFDvLN3G1dnZi6V4RSYiinXqdIhSYz0rB0Y7V2OPwJp48e8EgGWYHpUKaPwTr58gbgu87nnfCOYhDuueEqdEaJbRPh3BqciFHshiZfQzXDD/ENosWM1MZpZo5ju5RHq6XLf84l2hQTMuxQ2vqGdinwlvI6KO9buGoJN9PMr+KGHiJieDcwEIJ4m3lpS1U3aIjp6jS46ZEf+FyI9xm4xuPxJssN8bbIo9BiNpu2bhfgXt4qUr7vcYDH6wLNzbiuC7tQltNtnuPAjfjLVkzBZ4NHhlKbTKkeHEk/VtF3Q9xQXjNZlnWPjBPHdRWHCxT3g3BuL8lmXNubU9pfjZ7Sdy+Wph6ESpSu53GltyFAqKbozNSswTgd4IEriVzezt4EeiGTk6aRdcpxcJVwaNRV5z4UYhf0Z0E9job5Muv4JaN8fF0pRk/6/Js2NGQOEovDUJXrBsrper75ELuRMa/7ql0J2I35200Rn0K8/P4EoTvkLyG2DTSvHVFFMVSmVFl7ISHFk00xr7/+Qv79Bw==",
+  "kdf6e18d344bd": "bVXBbptAEP0XH9uSMQbMslIO6xDJrhrFUU89zsIsYGNAu2AiV/33CmOcAJkb0pud996+Wf4uKoyOmNDDwZTFgi++LX4sDJ7JMqTPpB8OZsEXQWSvyOGiLxBCPHWwSGdVbSDPJKAsMD2R1eiasvwhurapIHaDNYf2WYg9AMABtq241048Pk6PySXFpVWjouGQJTkeIz4FNiZBSRY26jr4BkYKXFxzuBYLxUsIt0qu37sQNnAA8SIgbWfTJRbxWIFtB7j2uWh3Qoi3KT7OkGorzwozzLdjP1BLPgyF9mXWo7G1LkhpTvrWRMy2XTmQ3nTWJHuASaPKG2NGw5gTeyvGAYIpNiGTRWltVbqUVNzgMlj5NvLNXHdSNZb6zAilRCannqdIRUJ6xGHpRGptc3hn00OPeCKNVoHpINNDfx1/eAMA2zmX/Er8OmIg7jpsxexRY3eZcO4MjsWo9sNl96XucYvukGQeOxOlmT6N7VIurZYO/zWnaFKMSVvH0tR3tEO+u5T9huxC6LmwzbTzQ9xwh4jIPgUGGIjtzEtTqrpFTVZSNYObLnm+x4XYzcA1nk53Wg7D++KOKhGzbJq6W4DP9FaB8jyXA3zvF2luRr8u1oWynO55jnwn4E+hOwWfNZ4slInOlLqBA+lFKvgqxC3ltSXLsr4ho9h2HNVZVYyS0L0um7G2rV2a1zaZSn5255qvU0pdD+QlSsd1uUpCBsDUFJ3p2moxSge470gih3d7O4FeSOeU0MhOZdu4ijm0qqd+YULs/ZsM9X0k6zJLwSWjzujCNGZwOkJXevyLq2lJHyUWx0GV4/jK5j+FEJsXsR+7cqi6NYE9zEq8CRH+/gOit/JViLCF9+froIoiqHSpsu7VhBQbk2Jef/xG/v0H"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -1089,98 +1160,83 @@
    "offen": 2,
    "fahrt": "2380@mx3fze3g"
   },
-  "karte2.leben.oeko.netz#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T15:20:20.899Z",
-   "abdruck": "7fef1269bdff",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "12760@mx3eppu6"
-  },
   "karte2.leben.evolution.fremde-physik#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "zahl": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 555 s von karte2.leben.evolution.fremde-physik#1) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "grund": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 555 s von karte2.leben.evolution.fremde-physik#1) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T15:20:20.935Z",
+   "zeit": "2026-11-30T16:12:24.833Z",
    "abdruck": "402ca39405d6",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "12760@mx3eppu6"
+   "offen": 2,
+   "fahrt": "2380@mx3fze3g"
   },
   "karte2.same.kopplung.ereignis#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "zahl": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "grund": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T15:20:20.973Z",
+   "zeit": "2026-11-30T16:12:24.856Z",
    "abdruck": "91d325ab0f2c",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "12760@mx3eppu6"
+   "offen": 2,
+   "fahrt": "2380@mx3fze3g"
   },
   "karte2.same.kopplung.gewalt#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "zahl": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "grund": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T15:20:20.973Z",
+   "zeit": "2026-11-30T16:12:24.856Z",
    "abdruck": "03f31b2bbc4d",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "12760@mx3eppu6"
+   "offen": 2,
+   "fahrt": "2380@mx3fze3g"
   },
   "karte2.same.kopplung.kohaerenz#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "zahl": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "grund": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T15:20:20.973Z",
+   "zeit": "2026-11-30T16:12:24.856Z",
    "abdruck": "d7937693d96f",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "12760@mx3eppu6"
+   "offen": 2,
+   "fahrt": "2380@mx3fze3g"
   },
   "karte2.same.kopplung.terraform#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "zahl": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"}) — offen, UNGEMESSEN",
+   "grund": "die Fahrt riss 1800 s (der Rest 337 s unter dem Grund-Deckel 609 s von karte2.same.kopplung.ereignis#2) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T15:20:20.973Z",
+   "zeit": "2026-11-30T16:12:24.856Z",
    "abdruck": "73e0dee56188",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.ereignis#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "12760@mx3eppu6"
+   "offen": 2,
+   "fahrt": "2380@mx3fze3g"
   },
   "profiband.K4#1": {
    "gruen": false,
@@ -1478,13 +1534,20 @@
   }
  },
  "sitzung": {
-  "start": "2026-11-30T15:12:24.760Z",
-  "ordner": "sitzung-20261130-161224",
+  "start": "2026-11-30T15:47:56.385Z",
+  "ordner": "sitzung-20261130-164756",
   "port": 7804,
-  "warten": 0.02,
-  "bootS": 6.3,
-  "grundstellungS": [],
-  "proben": 2,
+  "warten": 0.03,
+  "bootS": 7.4,
+  "grundstellungS": [
+   0.4,
+   0.3,
+   6.9,
+   4.7,
+   5.1,
+   5.1
+  ],
+  "proben": 6,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
@@ -1492,17 +1555,6 @@
    "preis": true
   },
   "offen": [
-   "karte2.mensch.geist.gespraech#2",
-   "karte2.mensch.sport.kunst#1",
-   "karte2.mensch.macht.megastadt#1",
-   "karte2.erleben.spieler.wegfindung#1",
-   "karte2.planet.kosmos.himmelsmechanik#1",
-   "karte2.same.preis.ausdauer#1",
-   "karte2.leben.tiere.masse#1",
-   "karte2.mensch.nahrung.tier#2",
-   "karte2.mensch.macht.recht#1",
-   "karte2.erleben.klang.stimme#1",
-   "karte2.leben.oeko.netz#2",
    "karte2.leben.evolution.fremde-physik#1",
    "karte2.same.kopplung.ereignis#2",
    "karte2.same.kopplung.gewalt#1",
@@ -1511,19 +1563,63 @@
   ],
   "orte": [
    {
-    "ort": "stadt-voll",
-    "vor": "karte2.erleben.bild.nacht#2",
-    "s": 173.8,
-    "takte": 1261,
+    "ort": "wiese",
+    "vor": "karte2.leben.tiere.masse#1",
+    "s": 31.1,
+    "takte": 674,
     "chunks": 81,
-    "nach": null
+    "nach": "der Grundstellung"
+   },
+   {
+    "ort": "dorf",
+    "vor": "karte2.mensch.nahrung.tier#2",
+    "s": 70.2,
+    "takte": 1773,
+    "chunks": 95,
+    "nach": "der Tür"
+   },
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.macht.recht#1",
+    "s": 190,
+    "takte": 1810,
+    "chunks": 81,
+    "nach": "der Tür"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.erleben.klang.stimme#1",
+    "s": 29.4,
+    "takte": 531,
+    "chunks": 81,
+    "nach": "der Tür"
+   },
+   {
+    "ort": null,
+    "vor": "karte2.leben.oeko.netz#2",
+    "s": 27.2,
+    "takte": 579,
+    "chunks": 81,
+    "nach": "der Tür"
    }
   ],
-  "wegeTueren": [],
+  "wegeTueren": [
+   {
+    "vor": "karte2.mensch.macht.recht#1",
+    "wege": "wege +6 [-119.1,-274.9,279.2,201/278] [-761.7,-1188.2,-537.2,-1145.2/2] [-787,-1208.9,-508.4,-1122.6/112] …",
+    "s": 4.7
+   },
+   {
+    "vor": "karte2.erleben.klang.stimme#1",
+    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
+    "s": 5.1
+   }
+  ],
   "felder": [
    {
     "probe": "profiband.K4#1",
     "weg": [
+     "0",
      "__ortZeit",
      "__weltaktSpionBuch",
      "__wetterSpionBuch",
@@ -1532,6 +1628,36 @@
      "__flussBibliothekS",
      "__zensusCalls",
      "__k4"
+    ]
+   },
+   {
+    "probe": "karte2.leben.tiere.masse#1",
+    "weg": [
+     "__nahSpeicher",
+     "__imSchuss",
+     "__letzteSpiegel",
+     "__letzteTeilung"
+    ]
+   },
+   {
+    "probe": "karte2.mensch.nahrung.tier#2",
+    "weg": [
+     "__ring",
+     "__qd"
+    ]
+   },
+   {
+    "probe": "karte2.leben.oeko.netz#2",
+    "weg": [
+     "__rafferEnde",
+     "__rafferKurz",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
+     "__imSchuss",
+     "__nahSpeicher",
+     "__letzteSpiegel",
+     "__letzteTeilung"
     ]
    }
   ],
@@ -1561,34 +1687,169 @@
     "haelt": [],
     "heap": [
      null,
-     311.4
+     299.6
     ],
     "ungemessen": null
    },
    {
-    "probe": "karte2.erleben.bild.nacht#2",
+    "probe": "karte2.leben.tiere.masse#1",
+    "anders": [
+     "window.r",
+     "window.st",
+     "window.pm",
+     "window.halt",
+     "window.__handTakt",
+     "window.aufsteigend",
+     "window.addiere",
+     "window.rang",
+     "window.__uebergangFaellt",
+     "window.rahmen",
+     "window.__png",
+     "window.__bundlesNeu",
+     "window.sleep",
+     "window.leihe",
+     "window.__fremd",
+     "window.__loopBild",
+     "window.__zielLesen",
+     "window.__messZiel",
+     "window.__pufferLesen",
+     "window.jsonKlon",
+     "window.fehlerText",
+     "window.fehlerStapel",
+     "window.__seitenTakt",
+     "window.__bedienung2",
+     "window.__takte",
+     "window.__streuTakte",
+     "window.__bildAus",
+     "window.__eichMs",
+     "window.__weltStehtNach",
+     "window.__gebautNach",
+     "window.__deckel",
+     "window.__weltDa",
+     "window.__abdruck",
+     "window.__farben",
+     "window.__lin",
+     "window.__stand",
+     "window.__standJson",
+     "window.__werkPutz",
+     "window.__bautenLeer",
+     "window.__bautenSeit",
+     "window.__peersWeg",
+     "window.__rufe",
+     "window.__ortSchritt",
+     "window.__codeOf",
+     "window.__dokuOf",
+     "window.__fehlt"
+    ],
+    "wie": {
+     "window.r": "getauscht: () => window.anazhRealm",
+     "window.st": "getauscht: () => window.anazhRealm && window.anazhRealm.state",
+     "window.pm": "getauscht: () => st && st.playerMesh",
+     "window.halt": "getauscht: () => st && st.verbTafel.gehalten",
+     "window.__handTakt": "getauscht: function handTakt() { try { r._gameLoopTick(performance.now()); } catch (e) { r.",
+     "window.aufsteigend": "getauscht: (a, b) => a - b",
+     "window.addiere": "getauscht: (a, b) => a + b",
+     "window.rang": "getauscht: (s, q = 0.5) => s[Math.min(s.length - 1, Math.floor(q * s.length))]",
+     "window.__uebergangFaellt": "getauscht: function uebergangFaellt(r) { r.state.weatherTransition = null; r.requestWeather",
+     "window.rahmen": "getauscht: (b) => b.obb || { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, c: 1, s:",
+     "window.__png": "getauscht: function png(u8, W, H) { const cv = Object.assign(document.createElement(\"canvas",
+     "window.__bundlesNeu": "getauscht: () => st.scene.traverse((o) => o.isBundleGroup && (o.needsUpdate = true))",
+     "window.sleep": "getauscht: (ms) => { const e = globalThis.__abbruchEpoche; return new Promise((r, f) => set",
+     "window.leihe": "getauscht: function leihe(o, tausch) { const alt = Object.keys(tausch).map((k) => [k, Objec",
+     "window.__fremd": "getauscht: async function fremd() { const { privateKey: k } = await crypto.subtle.generateK",
+     "window.__loopBild": "getauscht: function loopBild() { st.renderer._nodes?.nodeFrame?.update(); r._loopRender(); ",
+     "window.__zielLesen": "getauscht: async function zielLesen(ziel, W, H, renderer = st.renderer) { const px = await ",
+     "window.__messZiel": "getauscht: function messZiel(W, H, o, T = window.THREE, art = \"RenderTarget\") { return art ",
+     "window.__pufferLesen": "getauscht: function pufferLesen(puffer, wer, renderer = st.renderer) { const q = puffer?.is",
+     "window.jsonKlon": "getauscht: (x) => JSON.parse(JSON.stringify(x))",
+     "window.fehlerText": "getauscht: (e) => e?.message || String(e)",
+     "window.fehlerStapel": "getauscht: (e) => e?.stack || String(e)",
+     "window.__seitenTakt": "getauscht: async function seitenTakt() { const e = globalThis.__abbruchEpoche; const vor = ",
+     "window.__bedienung2": "getauscht: async function bedienung2(vor) { const taste = (code, art) => window.dispatchEve",
+     "window.__takte": "getauscht: async function takte(n, ms) { for (let i = 0; i < n; i++) { __handTakt(); await ",
+     "window.__streuTakte": "getauscht: async function streuTakte(n, ms) { for (let i = 0; i < n; i++) { st._frameOverBu",
+     "window.__bildAus": "getauscht: function bildAus() { if (st.renderer) { st.renderer.render = function () {}; if ",
+     "window.__eichMs": "getauscht: function eichMs(n) { const a = eichMs.puffer || (eichMs.puffer = new Float64Arra",
+     "window.__weltStehtNach": "getauscht: async function weltStehtNach(takt, max) { const W = () => r._weltStand || {}; co",
+     "window.__gebautNach": "getauscht: async function gebautNach(e, { takt, fertig, bau, max, offen, warum } = {}) { co",
+     "window.__deckel": "getauscht: function deckel(name, max, offen, uhr) { const e0 = globalThis.__abbruchEpoche; ",
+     "window.__weltDa": "getauscht: async function weltDa(bed) { window.__weltDaWartet = bed ? String(bed).replace(/",
+     "window.__abdruck": "getauscht: function abdruck(x, alle) { let [h, n] = [0x811c9dc5, 0]; const ein = (a) => { c",
+     "window.__farben": "getauscht: function farben(g) { const set = new Set(); g?.traverse((o) => { const c = o.geo",
+     "window.__lin": "getauscht: (hx) => [(hx >> 16) & 255, (hx >> 8) & 255, hx & 255] .map((c) => Math.f16round(",
+     "window.__stand": "getauscht: async function stand() { await r._speicherStill(); return (await r._idbGetWorld(",
+     "window.__standJson": "getauscht: async function standJson() { const roh = await window.__stand(); try { return JS",
+     "window.__werkPutz": "getauscht: function werkPutz() { r.closeAllDrawers(); st.yaw = 0; if (st.playerMesh) st.pla",
+     "window.__bautenLeer": "getauscht: function bautenLeer() { r._bautenLeeren(); }",
+     "window.__bautenSeit": "getauscht: function bautenSeit() { const vor = new Set(st.architectures); return () => st.a",
+     "window.__peersWeg": "getauscht: function peersWeg() { for (const pid of Array.from(st.p2p.peers.keys())) r._p2pR",
+     "window.__rufe": "getauscht: function rufe(wer, methode, lieferer, name, args) { const echt = lieferer[name];",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
+     "window.__codeOf": "neu: (f) => oK(String(f))",
+     "window.__dokuOf": "neu: (f) => String(f)",
+     "window.__fehlt": "neu: (f, re) => [].concat(f).every((g, i) => { if (typeof g !== \"function\") throw new"
+    },
+    "haelt": [],
+    "heap": [
+     229.8,
+     319.3
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.nahrung.tier#2",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     383.2,
+     456
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.mensch.macht.recht#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     542.5,
+     534.2
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.leben.oeko.netz#2",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
      "r._weltaktGehalten",
      "r._setWeather",
-     "r._feuchteLeser",
      "r.state.weather",
-     "window.__ortSchritt"
+     "window.__raffer",
+     "window.__rafferRest"
     ],
     "wie": {
      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
      "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
+     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()"
     },
     "haelt": [],
     "heap": [
-     574.1,
-     568.7
+     236,
+     267.1
     ],
     "ungemessen": null
    }
@@ -1600,37 +1861,182 @@
     "zurueck": 0
    },
    {
-    "probe": "karte2.erleben.bild.nacht#2",
+    "probe": "karte2.leben.tiere.masse#1",
     "gehalten": [
+     "skala",
+     "spiegel",
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.nahrung.tier#2",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.mensch.macht.recht#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.erleben.klang.stimme#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.erleben.klang.stimme#1",
+    "gehalten": [
+     "tiere"
+    ],
+    "offen": []
+   },
+   {
+    "probe": "karte2.leben.oeko.netz#2",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.leben.oeko.netz#2",
+    "gehalten": [
+     "skala",
+     "spiegel",
      "tiere"
     ],
     "offen": []
    }
   ],
-  "haenger": [
+  "dauerOhneStueck": [
    {
-    "probe": "profiband.K4#1",
-    "zurueck": 9
+    "probe": "karte2.same.preis.ausdauer#1",
+    "weil": "die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,225 (Faden 1,225 · alle Kerne 1,201; vor 95,8/256,7 ms, nach 108,2/228,4 ms, Ruhe 88,3/213,8 ms seit 2026-11-18) · fremd: Claude.exe --type=g)"
    }
   ],
-  "grund": "die Welt trägt nicht mehr vor karte2.mensch.geist.gespraech#2: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[ → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010994954573269442,40],[\\\"-8,-8\\\",-0.05625118103135084,40],[\"} — offen: karte2.mensch.geist.gespraech#2, karte2.mensch.sport.kunst#1, karte2.mensch.macht.megastadt#1, karte2.erleben.spieler.wegfindung#1, karte2.planet.kosmos.himmelsmechanik#1, karte2.same.preis.ausdauer#1, karte2.leben.tiere.masse#1, karte2.mensch.nahrung.tier#2, karte2.mensch.macht.recht#1, karte2.erleben.klang.stimme#1, karte2.leben.oeko.netz#2, karte2.leben.evolution.fremde-physik#1, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1",
-  "ciBlicke": 4,
+  "wanderung": [
+   {
+    "probe": "karte2.leben.tiere.masse#1",
+    "ort": "wiese",
+    "m": 425.57,
+    "dreh": 0
+   },
+   {
+    "probe": "karte2.mensch.nahrung.tier#2",
+    "ort": "dorf",
+    "m": 43.78,
+    "dreh": 0
+   }
+  ],
+  "anOrt": [
+   {
+    "vor": "karte2.mensch.nahrung.tier#2",
+    "anders": [
+     "creatures"
+    ],
+    "wie": {
+     "creatures": {
+      "vorher": 7,
+      "nachher": 7,
+      "fehlt": [],
+      "neu": [],
+      "anders": [
+       "Skara:verband/bestand/bestandOrt",
+       "Orin:verband/bestand/bestandOrt",
+       "Quin:verband/bestand/bestandOrt",
+       "Thal:verband/bestand/bestandOrt"
+      ]
+     }
+    }
+   },
+   {
+    "vor": "karte2.mensch.macht.recht#1",
+    "anders": [
+     "creatures"
+    ],
+    "wie": {
+     "creatures": {
+      "vorher": 7,
+      "nachher": 7,
+      "fehlt": [],
+      "neu": [],
+      "anders": [
+       "Skara:verband/bestand/bestandOrt",
+       "Orin:verband/bestand/bestandOrt",
+       "Quin:verband/bestand/bestandOrt",
+       "Thal:verband/bestand/bestandOrt"
+      ]
+     }
+    }
+   },
+   {
+    "vor": "karte2.erleben.klang.stimme#1",
+    "anders": [
+     "creatures"
+    ],
+    "wie": {
+     "creatures": {
+      "vorher": 7,
+      "nachher": 7,
+      "fehlt": [],
+      "neu": [],
+      "anders": [
+       "Skara:verband/bestand/bestandOrt",
+       "Orin:verband/bestand/bestandOrt",
+       "Quin:verband/bestand/bestandOrt",
+       "Thal:verband/bestand/bestandOrt"
+      ]
+     }
+    }
+   },
+   {
+    "vor": "karte2.leben.oeko.netz#2",
+    "anders": [
+     "creatures"
+    ],
+    "wie": {
+     "creatures": {
+      "vorher": 7,
+      "nachher": 7,
+      "fehlt": [],
+      "neu": [],
+      "anders": [
+       "Skara:verband/bestand/bestandOrt",
+       "Orin:verband/bestand/bestandOrt",
+       "Quin:verband/bestand/bestandOrt",
+       "Thal:verband/bestand/bestandOrt"
+      ]
+     }
+    }
+   }
+  ],
+  "ciBlicke": 8,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 2192,
-   "frameP95": 66.65,
-   "taktP95": 62.93,
-   "vramMax": 269.2,
-   "seiten": 2,
-   "marken": 2,
+   "bilder": 25093,
+   "frameP95": 33.3,
+   "taktP95": 25.18,
+   "vramMax": 218.8,
+   "seiten": 6,
+   "marken": 1,
    "fehler": 0,
    "verloren": 0,
-   "ortImDeckel": [],
-   "zapfen": 354,
-   "luecken": 7,
+   "ortImDeckel": [
+    {
+     "probe": "karte2.leben.tiere.masse#1",
+     "m": 436,
+     "ringVor": 4,
+     "ringMin": -1
+    }
+   ],
+   "zapfen": 1249,
+   "luecken": 16,
    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 471.2,
-  "minuten": 7.98
+  "fahrtS": 1462.7,
+  "grund": "die Fahrt riss 1800 s am Grund-Deckel von karte2.leben.evolution.fremde-physik#1, karte2.same.kopplung.ereignis#2 — offen: karte2.leben.evolution.fremde-physik#1, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1",
+  "minuten": 24.54
  }
 }
