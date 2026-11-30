@@ -1,7 +1,7 @@
 {
  "sha": "6c9c59797ab457704278fde4bda41be316e454d4",
  "geraet": "gtx",
- "zeit": "2026-11-30T10:38:26.594Z",
+ "zeit": "2026-11-30T10:39:54.006Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -431,6 +431,76 @@
    },
    "zeit": "2026-11-30T10:38:26.594Z",
    "abdruck": "73cec9f86a69",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.sport.kunst#1": {
+   "gruen": false,
+   "zahl": "S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 13.711 ↔ 16.184 mrad · kampf fight/mei (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil) · gemessen 0 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.19,
+   "grund": "ROT: S1 ROT: fehlender Leser: der Anfänger ist nicht sichtbar ungeschickt: Meister {\"handwerk\":427,\"tanz\":8,\"kampf\":6,\"brett\":8} · Anfänger {\"handwerk\":576,\"tanz\":746,\"kampf\":1089,\"brett\":643} · handwerk pwalk/meister ↔ pwalk/lehrling: Züge 23 ↔ 11 · CV 0.0507 ↔ 0.1492 · Teile 1 ↔ 2 · Hüfte 13.711 ↔ 16.184 mrad · kampf fight/mei (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil) · gemessen 0 · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k6da4ec892f25",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kab95e3ff6541",
+   "s": 10.9,
+   "fremd": {
+    "s": 15.4,
+    "takte": 7,
+    "fremdS": 7.95,
+    "kerne": 0.516,
+    "fensterKerne": 0.615,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.67
+     ],
+     [
+      "Explorer.EXE",
+      1.63
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx 6c9",
+      1.09
+     ]
+    ],
+    "dienerS": 2.91,
+    "diener": [
+     [
+      "dwm.exe",
+      1.17
+     ],
+     [
+      "WmiPrvSE.exe",
+      0.86
+     ]
+    ],
+    "geraetS": 4.91,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.11
+     ],
+     [
+      "svchost.exe",
+      1.48
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.19
+     ]
+    ],
+    "eigenS": 28.67,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T10:39:54.006Z",
+   "abdruck": "d891cf7d15f5",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
