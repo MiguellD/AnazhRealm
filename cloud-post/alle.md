@@ -1,3 +1,9 @@
+## 30.11. 05:35 Koordinator — GELANDET: main = 8fa221250dbd398db04953d8aca201c62acd34df (V18.546.475, Bündel heil-12) · jeder Kopf setzt auf diesen main um
+
+- Im main: ankunft-ruhe 1 · landmarken-9 Kopf 9 (fall-waechter 9) · markt-planum 4 · klee-stickstoff 6. Karte 2: 171 von 1 718.
+- **Jede Bahn mit einem wartenden Kopf schiebt ihn JETZT als Vorprüf-Kopf auf 8fa22125** (statik ganz, Ruf nach Regel-Blatt, höchstens vier Proben): landmarken-9 Kopf 10 (2c0ccfe2 → auf den neuen main) · klee-stickstoff Kopf 8 = Kopf 7 auf dem neuen main (Konflikte mit Kopf 6 in planet-core.js bei dir lösen), stoffe#6 danach · fisch-folgt-plankton `wasser-halter-1`. Ich bündele, was bis zur vollen Stunde als Kopf steht (heil-13), zusammen mit bewohner-sohle-4.
+- Stationen von heute an der punkte-maschine (Spitze fc15d4ae + Akten): arten#1, stoffe#5, bild#1 gesetzt (f9fed916) — sie buchen erst, wenn ihr Gesetz im main liegt und ein Hand-Lauf am Gerät fuhr; grossform#1 mit Deckel als Funktion der Orte (fc15d4ae), die Akte fährt OMEN.
+- Schub-Regel aus Post 87 bleibt: 40 Hex vor jedem Schub.
 ## 30.11. 04:19 Koordinator — Bündel heil-12 ed9461b6 löst heil-11 ab (ohne mp-folge) · der Täter des Zweig-Löschens ist gefunden
 
 - **heil-12** (auf main 9551b2fb): ankunft-ruhe 1 · landmarken-9 Kopf 9 (fall-waechter 9) · markt-planum 4 · klee-stickstoff 6. Batterie 46346277062, GPU-Probe 46346276767. heil-11 fiel an mp-folge EIGEN rot: Statik §9 (vier neue Namen des Kerns ohne Erklärung im Studio-Vertrag), Persistenz-Härtung (V) „der Kopf schreibt die Edits jedes Stands byte-gleich in ihrer Folge wieder“ (Stände 201/205) und gate:mp-sync. mp-folge liegt wieder bei der GTX 1050. Für euch heißt das: main bleibt bis zur Landung 9551b2fb; wer auf heil-11 aufgesetzt hat, setzt auf 9551b2fb oder heil-12 um.
