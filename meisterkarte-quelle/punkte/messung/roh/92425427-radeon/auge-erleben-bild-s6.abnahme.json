@@ -1,0 +1,127 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.479",
+  "sha": "92425427561ae6e378c6d466677cbff1ba96e849"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "rainy",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 20,
+  "gestalt": [],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   0,
+   92.405,
+   0
+  ],
+  "blick": [
+   0,
+   0,
+   1
+  ]
+ },
+ "seitenfehler": 12658,
+ "bild": {
+  "w": 1920,
+  "h": 1080,
+  "mittel": 99,
+  "sigma": 46.1,
+  "schwarz": 0,
+  "weiss": 0
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 99 σ 46.1 schwarz 0.0 % weiß 0.0 % · Stand 18.546.479 · Bühne summer rainy 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Seitenfehler 12658 · Inhalt bodenSatz 44.3 % (≥ 5.0 %) Luma 58, fern-ring 6.8 % (≥ 2.0 %) Luma 90",
+ "rot": [],
+ "inhalt": {
+  "rot": [],
+  "zeile": "Inhalt bodenSatz 44.3 % (≥ 5.0 %) Luma 58, fern-ring 6.8 % (≥ 2.0 %) Luma 90"
+ },
+ "urteil": "GRÜN",
+ "klasse": {
+  "ausdruck": "^bodenSatz([-_:].*)?$|^fern-ring([-_:].*)?$",
+  "schwelle": 18,
+  "rauschen": {
+   "anteil": 0.925871,
+   "pixel": 1919887,
+   "max": 334
+  },
+  "misch": 959363,
+  "kenn": {
+   "n": 8,
+   "tw": 1440,
+   "th": 810,
+   "ms": 1166,
+   "wechsel": 691164
+  },
+  "rinde": null,
+  "toene": [
+   "bodenSatz=255/80/80",
+   "fern-ring=80/255/80"
+  ],
+  "klassen": {
+   "bodenSatz": {
+    "objekte": 1,
+    "pixel": 918353,
+    "farbe": [
+     0.06937,
+     0.03872,
+     0.0234
+    ]
+   },
+   "fern-ring": {
+    "objekte": 4,
+    "pixel": 140676,
+    "farbe": [
+     0.10142,
+     0.10459,
+     0.07814
+    ]
+   }
+  },
+  "abstand": null,
+  "gesicht": null,
+  "maske": "C:\\Users\\micha\\AppData\\Local\\Temp\\claude\\w3\\pm\\meisterkarte-quelle\\punkte\\messung\\roh\\92425427-radeon\\auge-erleben-bild-s6.maske.png"
+ }
+}

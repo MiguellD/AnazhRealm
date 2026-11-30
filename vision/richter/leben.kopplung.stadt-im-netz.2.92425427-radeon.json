@@ -1,0 +1,88 @@
+{
+ "leiter": "leben.kopplung.stadt-im-netz",
+ "sprosse": 2,
+ "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
+ "datum": "2026-11-30T13:31:13.105Z",
+ "soll": "Bildpaar übernutzter Ort gegen daneben; Fang je Stunde ↔ Fischdichte an 20 Orten r ≥ 0,6",
+ "station": "karte2.leben.kopplung.stadt-im-netz#2",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "S2 die Leiter leben.kopplung.stadt-im-netz ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 166 s gerissen",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-30T13:20:38.611Z",
+     "bis": "2026-11-30T13:31:13.105Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.388,
+     "fEin": 1.388,
+     "fAlle": 1.174,
+     "vor": {
+      "ein": 102.6,
+      "alle": 286.6,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.14,
+       "soll": 6,
+       "reihe": [
+        0.13,
+        1.98,
+        0.1,
+        0.11,
+        0.15,
+        0.13
+       ]
+      }
+     },
+     "nach": {
+      "ein": 113.8,
+      "alle": 299.8,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 2.13,
+       "soll": 6,
+       "reihe": [
+        2.27,
+        2.17,
+        2.27,
+        2.39,
+        2.11,
+        2.15
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 82,
+      "alle": 255.3,
+      "n": 1026,
+      "von": "2026-11-17"
+     },
+     "nachGruendung": {
+      "f": 1.218,
+      "ein": 99.9,
+      "alle": 286.9,
+      "fahrten": 9,
+      "s": 164.5,
+      "ruhig": false
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}

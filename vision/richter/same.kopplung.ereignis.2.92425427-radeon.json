@@ -1,0 +1,88 @@
+{
+ "leiter": "same.kopplung.ereignis",
+ "sprosse": 2,
+ "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
+ "datum": "2026-11-30T14:04:04.720Z",
+ "soll": "Frame p95 während 1 ha brennt; Bewohner meiden die Front = 100 %",
+ "station": "karte2.same.kopplung.ereignis#2",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "S2 brennendHa 1,024 ha gegen Soll ≥ 1 ha ✓ · meidenProzent 100 % gegen Soll = 100 % ✓ · der Zeuge der Welt fehlt: nur 33 ↔ 20 Bilder mit ↔ ohne Brand (Soll je 30) · Täter: stamm/siedlung-bewohner.js `_bewohnerSoll` (liest kein Brand-Feld) · stamm/feld-brand.js `_tickBrand` (die Kosten der Front) · gemessen vor dem Abbruch: Deckel 395 s gerissen: Stille seit 258.1 s nach 395 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval s steht seit 255.6 s",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-30T13:47:49.438Z",
+     "bis": "2026-11-30T14:04:04.720Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.317,
+     "fEin": 1.317,
+     "fAlle": 1.076,
+     "vor": {
+      "ein": 107.5,
+      "alle": 181.2,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.1,
+       "soll": 6,
+       "reihe": [
+        0.13,
+        1.86,
+        0.1,
+        0.08,
+        0.1,
+        0.11
+       ]
+      }
+     },
+     "nach": {
+      "ein": 108,
+      "alle": 274.7,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.06,
+       "soll": 6,
+       "reihe": [
+        1.01,
+        1.08,
+        1.09,
+        1.07,
+        1.03,
+        1.1
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 82,
+      "alle": 255.2,
+      "n": 1032,
+      "von": "2026-11-18"
+     },
+     "nachGruendung": {
+      "f": 1.294,
+      "ein": 106.1,
+      "alle": 230.6,
+      "fahrten": 9,
+      "s": 164.3,
+      "ruhig": false
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
