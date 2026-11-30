@@ -10,7 +10,7 @@
   "uhr": 0.5,
   "bildUhr": 12.5,
   "tiereGehalten": true,
-  "weltTakte": 1,
+  "weltTakte": 0,
   "zeilen": 1080
  },
  "geraet": {
@@ -26,7 +26,7 @@
   "deckung": 0,
   "taeter": {},
   "vordergrund": {
-   "radius": 5.03,
+   "radius": 5.04,
    "deckung": 0,
    "taeter": {},
    "leib": {
@@ -46,28 +46,28 @@
   "vor": null,
   "vorAbstand": null,
   "leiber": null,
-  "abstand": 10.06,
+  "abstand": 10.08,
   "gestalt": [],
   "gezeichnet": true
  },
  "pose": {
   "kamera": [
-   48,
-   91.427,
+   32,
+   92.408,
    -14
   ],
   "blick": [
    0,
-   -0.1054,
-   -0.99443
+   -0.1278,
+   -0.9918
   ]
  },
  "seitenfehler": 0,
  "bild": {
   "w": 1920,
   "h": 1080,
-  "mittel": 95.4,
-  "sigma": 41.3,
+  "mittel": 100.8,
+  "sigma": 39.6,
   "schwarz": 0,
   "weiss": 0
  },
@@ -78,22 +78,22 @@
    {
     "k": 0,
     "kamera": [
-     48,
-     91.427,
+     32,
+     92.408,
      -14
     ],
     "rot": [],
-    "ms": 2545
+    "ms": 338
    }
   ],
-  "ms": 2545
+  "ms": 338
  },
  "ok": true,
- "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 10.06 m · Luma 95.4 σ 41.3 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen · Inhalt nahWiese 30.2 % (≥ 15.0 %) h 107° Luma 101",
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 10.08 m · Luma 100.8 σ 39.6 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen · Inhalt nahWiese 31.6 % (≥ 15.0 %) h 106° Luma 106",
  "rot": [],
  "inhalt": {
   "rot": [],
-  "zeile": "Inhalt nahWiese 30.2 % (≥ 15.0 %) h 107° Luma 101"
+  "zeile": "Inhalt nahWiese 31.6 % (≥ 15.0 %) h 106° Luma 106"
  },
  "urteil": "GRÜN",
  "klasse": {
@@ -102,15 +102,15 @@
   "rauschen": {
    "anteil": 0,
    "pixel": 0,
-   "max": 0
+   "max": 16
   },
-  "misch": 27448,
+  "misch": 28204,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 1207,
-   "wechsel": 904454
+   "ms": 1180,
+   "wechsel": 860487
   },
   "rinde": null,
   "toene": [
@@ -121,29 +121,29 @@
   "klassen": {
    "nahWiese:L1": {
     "objekte": 2,
-    "pixel": 363458,
+    "pixel": 394772,
     "farbe": [
-     0.13121,
-     0.14131,
-     0.01232
+     0.14857,
+     0.15587,
+     0.01341
     ]
    },
    "nahWiese:L2": {
     "objekte": 2,
-    "pixel": 127571,
+    "pixel": 82752,
     "farbe": [
-     0.10841,
-     0.11495,
-     0.01293
+     0.10299,
+     0.11325,
+     0.01277
     ]
    },
    "nahWiese:Lf": {
     "objekte": 2,
-    "pixel": 135611,
+    "pixel": 177423,
     "farbe": [
-     0.17923,
-     0.19678,
-     0.03305
+     0.18653,
+     0.19971,
+     0.03154
     ]
    }
   },

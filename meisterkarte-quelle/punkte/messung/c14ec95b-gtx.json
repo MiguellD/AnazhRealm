@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T20:02:56.685Z",
+ "zeit": "2026-11-30T20:08:54.888Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -7390,6 +7390,147 @@
    "bahn": "sitzung",
    "zwilling": "karte2.erleben.kopplung.emergenz#1",
    "modus": "session"
+  },
+  "karte2.leben.oeko.dynamik#2": {
+   "gruen": false,
+   "zahl": "S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3012,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Herde am Jungwuchs)",
+   "exit": 0,
+   "minuten": 2.01,
+   "grund": "ROT: S2 jungwuchsMinusProzent ungemessen gegen Soll ≥ 20 % ✗ · Bild (Beleg) fehlt (/bild: {\"ms\":3012,\"fehler\":\"ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] ) · Täter: stamm/kreatur-leben.js _kreaturFrass (die Äsung der Herde am Jungwuchs)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kad3653a8daee",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 119.9,
+   "fremd": {
+    "s": 122.2,
+    "takte": 56,
+    "fremdS": 27,
+    "kerne": 0.221,
+    "fensterKerne": 0.488,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.77
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.13
+     ],
+     [
+      "Explorer.EXE",
+      3.03
+     ]
+    ],
+    "dienerS": 18.84,
+    "diener": [
+     [
+      "System",
+      8.16
+     ],
+     [
+      "WmiPrvSE.exe",
+      5.56
+     ]
+    ],
+    "geraetS": 32.72,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.09
+     ],
+     [
+      "svchost.exe",
+      9.67
+     ],
+     [
+      "SearchIndexer.exe",
+      0.69
+     ]
+    ],
+    "eigenS": 211.92,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:08:54.888Z",
+   "abdruck": "23a4756a2835",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.oeko.stoffe#3": {
+   "gruen": false,
+   "zahl": "S3 Umfang nicht erzeugbar: kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (104 Schlüssel der Antwort, davon Stoff: kohlenstoff, kohlenstoff.nppG, kohlenstoff.verweilJahre, kohlenstoff.pflanzeTHa, co2, co2.saegePpm, biom, biom.koeppenName, biom.koeppe · cTropenwald ungemessen gegen Soll = 200 t C/ha ✗ · cSteppe ungemessen gegen Soll = 10 t C/ha ✗ · Täter: stamm/vegetation-wiese.js _naehrstoffAt · planet-core.js planetOrt (kein Kohlenstoff)",
+   "exit": 0,
+   "minuten": 2.01,
+   "grund": "ROT: S3 Umfang nicht erzeugbar: kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (104 Schlüssel der Antwort, davon Stoff: kohlenstoff, kohlenstoff.nppG, kohlenstoff.verweilJahre, kohlenstoff.pflanzeTHa, co2, co2.saegePpm, biom, biom.koeppenName, biom.koeppe · cTropenwald ungemessen gegen Soll = 200 t C/ha ✗ · cSteppe ungemessen gegen Soll = 10 t C/ha ✗ · Täter: stamm/vegetation-wiese.js _naehrstoffAt · planet-core.js planetOrt (kein Kohlenstoff)",
+   "gpu": "nvidia/pascal",
+   "konsum": "kad3653a8daee",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 119.9,
+   "fremd": {
+    "s": 122.2,
+    "takte": 56,
+    "fremdS": 27,
+    "kerne": 0.221,
+    "fensterKerne": 0.488,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      4.77
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.13
+     ],
+     [
+      "Explorer.EXE",
+      3.03
+     ]
+    ],
+    "dienerS": 18.84,
+    "diener": [
+     [
+      "System",
+      8.16
+     ],
+     [
+      "WmiPrvSE.exe",
+      5.56
+     ]
+    ],
+    "geraetS": 32.72,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      21.09
+     ],
+     [
+      "svchost.exe",
+      9.67
+     ],
+     [
+      "SearchIndexer.exe",
+      0.69
+     ]
+    ],
+    "eigenS": 211.92,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T20:08:54.888Z",
+   "abdruck": "b9e7933df8e7",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.oeko.dynamik#2",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -7440,7 +7581,8 @@
   "k0e25d2d5e47d": "bVXRbqMwEPyXPF6PboghgKU+OE2lVLqqqe4L1rAGEgLIhnDK6f79BIQ0QPYNMcuMZ3bN30WJ4RFjej6YIl/wxY/Fz4XBM1mG9Jn088Es+CII7RUxLvoCIcRrCwt1WlYGslQCyhyTE1m1rijNnsOuTQWRE6w5NG9C7AEADrBrXl6mrZmkqLAqVDQ0Lom5PvEpsDYxSrKwVh3ZFYwUOLjm0JW/FR9buFbcPb9vYQMHmHxMYh6N1dp2gGuPi+ZdCPE1VRmlSJWVpbkZeO3IC9SSD2TQfMx6NDbWBSnJSF+byLdtRw5iN62d8R6m4lRWGzMi81nkrnwOEEyxMZk0TCqr1IWk/AqXwcqzkW/mbsdlbal7RSgl+nLqdYKUx6RHGpYsVGubwx9/+tEjnkijlWMyHNNFbx19ewPwKPmsE95RDMId5q98e9TYhgjn1uBIjGo/hNyXaoYX4Q0SixmpCZNUn8Z2KYdWS8Z/zSWaBCPS1rEw1Q3NyHOWst+G9y30WvzNtPP7cEOGiOjfDQz4IHYzL02hqgY1WXFZD2465HouF+J9Bq7wdLrJYj6yaZCmagf9XsYqUK7rcICnflHmh+7XwrpQmtFtbkOPBfx1K6bgs8aThTLWqVJXcCDdUAWPhrWhrLJkUVRXZBjZjCkODPL7wM/tjbEZp72zC/PZxGJSb48YCl0NwiVK5jhcxVsfwFdTdKorq8EwGeAek0SMtzM3gV5IZxTTyEpl27iKODSq133whdh71+tAPY2G+DJL+pJSa3JuajO4HKIjXf4glob0UWJ+HE7FmKfsbgQ3H2I/duRQtqsA5zF/uyHiS+xef3+B6G38FGLbQPPWEZUUQqkLlbY3IyRYmwSz6vu38O8/",
   "ke5582bcd3f9f": "hVXBjpswEP2XHNtSh9gEY2kPkyXSpupK2WOPYzMGNgQiQ0K1Vf+9IglJgJXqEyFvZt57M2P+zFIqkMqEPFM5+v5ez9RMmEiSUfALQrieNfznvAx/vq6hhfTtafZtdkCzw7RLXZUzNfvSvSqwpOahojRLHkjFboffnrZtLJi0J2AQMjBdxhpP5NXkTuQu4ZHxF8TVtTYDgOcOZlx+aGpW5JqhLjHbk3d0DeXFd3MOs1EioqVi7Rpg29V6Zy/tXcMGnp7GaQpNSeU1aKlPMiceSFJj4LFOUZOHR3sufAUjRQKXV50yhte4l5kyJgE2MVuxd9a9z9pJdY1lMlTg+xEuQwXtBgDexvgkR2q8Ii/rvr6fhJGd331uXycxDlvvAykryF2DSPq+0D3pVWdNumVsFGiLY10PikmeBIuuqdEYm1Kdm6zxDq7SVF7hOlqEPqrVVHd6OHr2kRFqjVKPPc+QypTcgMOcG7v0Ffstx0l3uCeHXolZLzPAcJk8zCBjL1MuxZn4uURPXHC5kP4gsGsuO3UGJ8O92PbNvhx7Gzdzg6TTsatNlrv90C4raDHn6ueUYp1hQs7bVXVzQ3MKxVxfNmQTswsXuRpH3sX1PURE+TAwTDJ4mXhZV7Zp0ZGXHo69m4KCMFAAmwm4wf3+RotL5ONG1k036I80FpENAqEY+3pZmKnoy1p4H5QXdJtbE/JIPcdiDD453HuoU5dbewVHOjA2+mxYWyoaT1dVc0WaxOfcdpaUg453t8hqdCn+ruo1pOO7ci1gsnfnKpVrevIaNRdC2TSWjEk7Rueu8Vo0WQ8PuSbin835B7mCUhrYaX0fF4li7X3qIBb9w9eBrI9pxpw6o8v6WPdOGxQ6UJ+0piW301juelWch9ZXPwBg9QrboS3PabcO57UZHXgDiGNhB/AVnAsdyDCNWckKXMzn4vEzc/7v4Cqbdzcny/BYZ1g0d8jffw==",
   "k5968ee244d5e": "bVXBbqNADP2XHLdLHTIQYKQeJqVSstqq6XGPHvAACQE0A6HKav99BQlpgfqG9Gy/92wPfxcVRkdM6PFgymLBFz8WPxcGz2QZ0mfSjwez4IsgslfEuHgXXYAQ4rmDRTqragN5JgFlgemJrEbXlOWPUZ+mgtgJ1hzaFyH2AAAH2LbiHjvx9DQtk0uKS6tGRUORJTHXJz4FNiZBSRY2qm98AyMFDq459OGH4jWEWyT99y6EDRxAvApI21l3iUU8VmDbAa49LtqdEOJ9io8zpNrKs8IM/e3YC9SSD02hfZ3laGytC1Kak74lkW/bjhxIbzprkj3AJFHljTGjZj6L3ZXPAYIpNiGTRWltVbqUVNzgMlh5NvLNXHdSNZb6ygilRF9OPU+RioT0iMOSRWptc/jwp0WPeCKNVoHpINNFbx1/egMA2zmXvCfetxiIO8xf+fYosRsmnDuDYzGK/TDsa6j7ukV3SDJfOxOlmT6N7VIOrZaM/55TNCnGpK1jaeo7mpHnLCW/7nUIVy7+Zpr5KW6YISL6XxYGfBDbmZemVHWLmqykagY3HXI9lwuxm4FrPJ3utJiPbDpIU3eL/pXGKlCu63CAh+vBzEVfz8K6UJbTfW8jjwX8OXSm4LPGk4Uy0ZlSN3Ag3UgF3y1rS3ltybKsb8gothlTnSXFaOLdK7IZT3trl+atTcQkXhwxu7u+S6nrgbxEyRyHqyT0AXw1RWe6tlqM0gHuMUnEeLd3E+iFdE4JjexUto2rmEOrrtQvvhB77yZDPYxkXWbTvmTUGV2YxgxOR+hIl38zmpb0UWJxHFQx5imb/xJCbF7FfuzKoerOoT+bSXQPe/j8B8TVyjchwhY+XvpGFUVQ6VJl3esIKTYmxbz+/F38+w8=",
-  "ke88da534634f": "bVXRbqMwEPyXPF6PboghgKU+OKVScrrq0k9YwxpICCAbSpXT/fsJCGmB7pvRrHdmdtf8XVUYnTGhx5MpixVf/Vj9XBl8J8uQfif9eDIrvgoie0OMiyFACPHcwSKdVbWBPJOAssD0Qlaja8ryx6hPU0HsBFsO7YsQRwCAE+xbcY+DeHqaX5NLikurRkXjJWtirk98DmxMgpIsbFRf+AZGChzccujDD8VrCLdI+vMhhB2coPuetovqEot4qsC2A9x6XLQHIcTbHB9nSLWVZ4UZ69uxF6g1H4tC+7rI0dhaV6Q0J31LIt+2HTmS3nXWJEeAWaLKG2MmxXwWuxufAwRzbEImi9LaqnQpqbjBZbDxbOS7pe6kaiz1lRFKib6ce54iFQnpCYc1i9TW5vDhzy8944U0WgWmo0wXvW386Q0A7Jdc8p54X2Ik7jB/49uTxK6Z8N4ZHItJHMdmD6Hu4xbdIcly7EyUZvoytUs5tFkz/ntJ0aQYk7bOpanvaEaes5bDhhxCGLj4u3nmp7ixh4jofxkY8EHsF16aUtUtarKSqhnddMj1XC7EYQGu8XK502I+snkjTd0N+lcam0C5rsMBHoaFWYoe1sK6UpbTfW4jjwX8OXTm4HeNFwtlojOlbuBAupEKvhvWlvLakmVZ35BRbDOmOkuKSce7V2Q37fbeLs2fNhGzeHHEYu/6KqWuR/ISJXMcrpLQB/DVHJ3p2moxSke4xyQR493czaBX0jklNLFT2TZuYg6tGqhffSGO3k2GepjIui66fc2oM7owjRmdjtCRLv+mNS3ps8TiPKpizFM2/yWE2L2K49SVU9WtQ782sxBvQoShA2Kw8o8QYQsfL32hiiKodKmy7nWEFBuTYl5//i7+/Qc="
+  "ke88da534634f": "bVXRbqMwEPyXPF6PboghgKU+OKVScrrq0k9YwxpICCAbSpXT/fsJCGmB7pvRrHdmdtf8XVUYnTGhx5MpixVf/Vj9XBl8J8uQfif9eDIrvgoie0OMiyFACPHcwSKdVbWBPJOAssD0Qlaja8ryx6hPU0HsBFsO7YsQRwCAE+xbcY+DeHqaX5NLikurRkXjJWtirk98DmxMgpIsbFRf+AZGChzccujDD8VrCLdI+vMhhB2coPuetovqEot4qsC2A9x6XLQHIcTbHB9nSLWVZ4UZ69uxF6g1H4tC+7rI0dhaV6Q0J31LIt+2HTmS3nXWJEeAWaLKG2MmxXwWuxufAwRzbEImi9LaqnQpqbjBZbDxbOS7pe6kaiz1lRFKib6ce54iFQnpCYc1i9TW5vDhzy8944U0WgWmo0wXvW386Q0A7Jdc8p54X2Ik7jB/49uTxK6Z8N4ZHItJHMdmD6Hu4xbdIcly7EyUZvoytUs5tFkz/ntJ0aQYk7bOpanvaEaes5bDhhxCGLj4u3nmp7ixh4jofxkY8EHsF16aUtUtarKSqhnddMj1XC7EYQGu8XK502I+snkjTd0N+lcam0C5rsMBHoaFWYoe1sK6UpbTfW4jjwX8OXTm4HeNFwtlojOlbuBAupEKvhvWlvLakmVZ35BRbDOmOkuKSce7V2Q37fbeLs2fNhGzeHHEYu/6KqWuR/ISJXMcrpLQB/DVHJ3p2moxSke4xyQR493czaBX0jklNLFT2TZuYg6tGqhffSGO3k2GepjIui66fc2oM7owjRmdjtCRLv+mNS3ps8TiPKpizFM2/yWE2L2K49SVU9WtQ782sxBvQoShA2Kw8o8QYQsfL32hiiKodKmy7nWEFBuTYl5//i7+/Qc=",
+  "kad3653a8daee": "bVXBbqNADP2XHLdLHTIQYKQenFKpWW2k9LhHD3iAhEA0Q0rV1f77iiQkBfpOHJ7t52d7+Ds7UrKnjB93tq5mcvZj9nNm6Z0dy+adzePOzuQsStwFC4kXACI+d7TEFMfGQlkoIFVRfmDnZBouysfkHKaj1IuWEtoXxC0AwA5eW7xhjU9P4zSl4rR2GtLcJ5mz8EOWY+LJZqTYoZM+F76SiSOPlhLOCGPcxHBFBhAirmNYwQ5wg5C3k+qKqnTYgetGtAwktmtEfBvz04K4ccqisn19Nw0iPZd9UWg3kxhDrfNJnJdsrkEcuq6netGrzppsCzAK1OXJ2kGxUKT+IpQA0ZibsS2SvHGOplZcXekqWgQuydW07+x4cvRXRaQUhWrseU5cZWwGGuYi0UtXwkc4TrqnAxtyKsr7Nn0KlundGwB4nWopz8LPJXrhnggXoTsI7IYL753BKQ6w7Yd9gb6tW3KjZNO1s0lemMPQLu3xYi7k76lEm1PKxtnXtrmxBQfeXF0uZB3DRUu4Gkfem+tnSEThl4WBEPB14qWtddOSYSc7nno3PfYDXyKuJ+SGDoebLBGSGA/SNt2if5WxiLTvexLg4XIw06YvZ+F8clHybW+TQETyOfbG5HdDB4dUZgqtr+RI+YmOvlvWlsvGUXXdXJlJ6gqhO0uqwcS7V2Q1nPbrR21fMMMRXjyc3N25Sm2aXrwiJTxP6iwOAUI9ZhemcVpK8p4eCMUsvtvzTzYlZzywU7suLVIJ7X3rMPb6j4dBW5/TjAV3Rlf2ZHunE/KUL78ZTctmr6ja910JEWhX/kLE1Qa3Q1ues8s5xAgj4Bti/PxHD+grPBc6cgJHU+uiex0hp5PNqWzuv4t//wE="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -8429,37 +8571,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.leben.oeko.dynamik#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.482Z",
-   "abdruck": "23a4756a2835",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
-  },
-  "karte2.leben.oeko.stoffe#3": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval ohne Antwort binnen 120 s) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T19:52:55.482Z",
-   "abdruck": "b9e7933df8e7",
-   "port": 7804,
-   "bahn": "sitzung",
-   "zwilling": "karte2.leben.oeko.dynamik#2",
-   "modus": "session",
-   "offen": 2,
-   "fahrt": "14692@mx3o2jxh"
   },
   "karte2.leben.kopplung.leben-formt-planet#2": {
    "gruen": false,
