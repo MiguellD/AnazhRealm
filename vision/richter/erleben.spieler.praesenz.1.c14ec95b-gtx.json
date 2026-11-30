@@ -1,0 +1,532 @@
+{
+ "leiter": "erleben.spieler.praesenz",
+ "sprosse": 1,
+ "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+ "datum": "2026-11-30T21:01:58.059Z",
+ "soll": "Gang 2 min je Gerät: Taste → erstes Bild mit Leib-Antwort p95 ≤ 50 ms, Fuß p95 ≤ 3 cm, 0 Bilder mit Kamera im Fels",
+ "station": "karte2.erleben.spieler.praesenz#1",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "❌ Taste→Bild p95 ego/gehen 70.6 ms (n 15) · third/gehen 71.1 ms (n 15) · Bild 25.59 ms · ✅ Fuß p95 wiese fuss 1.1 (n 200) · wiese falllinie 1 (n 200) · hang fuss 1 (n 200) · hang falllinie 0.8 (n 200) cm am Hang 24.4° · ❌ Kamera im Fels: Third 0 von 5861 Bildern · Ego 0 von 960 · Third ohne fels · ✅ Gang 126 s (Soll ≥ 120)",
+    "urteil": "ROT",
+    "mass": [
+     {
+      "wort": "ego/gehen p95 ms",
+      "wert": 70.6,
+      "soll": 50
+     },
+     {
+      "wort": "third/gehen p95 ms",
+      "wert": 71.1,
+      "soll": 50
+     }
+    ]
+   },
+   "preis": {
+    "bild_p95_ms": 16.71,
+    "bild_max_ms": 25.07,
+    "einlauf": {
+     "s": 552.4,
+     "bilder": 4579,
+     "bild_p95_ms": 33.31,
+     "bild_max_ms": 158.33,
+     "heap_mb": 450.9,
+     "vram_mb": 149.8
+    },
+    "heap_mb": 441.7,
+    "vram_mb": 116.2,
+    "bilder": 730,
+    "fenster": {
+     "von": "2026-11-30T20:52:15.160Z",
+     "bis": "2026-11-30T21:01:58.059Z"
+    },
+    "stueck": {
+     "ab": "2026-11-30T21:01:34.941Z",
+     "bis": "2026-11-30T21:01:54.941Z",
+     "lauf": {
+      "ruhe": {
+       "ruhig": true,
+       "sek": 3.2
+      },
+      "skala": [
+       0.75,
+       0.75
+      ],
+      "p95": 16.72,
+      "max": 33.34,
+      "bilder": 1783,
+      "leine": {
+       "ausgesetztPct": 0.2,
+       "imFlug": 0
+      }
+     }
+    },
+    "quelle": "Loop des Spiels an der Pose der Probe: das Stück des Preis-Laufs nach Einschwingen und Ruhe (20 s)",
+    "referenz": {
+     "f": 1.095,
+     "fEin": 1.054,
+     "fAlle": 1.095,
+     "vor": {
+      "ein": 92.5,
+      "alle": 209.9,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.08,
+       "soll": 3,
+       "reihe": [
+        0.04,
+        0.07,
+        0.12,
+        0.09,
+        0.12,
+        0.01
+       ]
+      }
+     },
+     "nach": {
+      "ein": 89.4,
+      "alle": 232.1,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 2.5,
+       "soll": 3,
+       "reihe": [
+        1.77,
+        1.39,
+        1.05,
+        2.12,
+        2.75,
+        2.62
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 87.8,
+      "alle": 212,
+      "n": 1148,
+      "von": "2026-11-29"
+     },
+     "nachGruendung": {
+      "f": 1.537,
+      "ein": 113.3,
+      "alle": 326,
+      "fahrten": 2,
+      "s": 21,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "vram_mb": 116.2,
+     "vram_puffer_mb": 61.7,
+     "vram_texturen_mb": 54.5,
+     "vram_gc_mb": 1,
+     "heap_mb": 401.5,
+     "vram": [
+      [
+       "buf:verwaist:instanzMatrix",
+       26.34,
+       22.7
+      ],
+      [
+       "buf:szene:geometrie-arena",
+       11.42,
+       9.8
+      ],
+      [
+       "tex:kaskade1:tiefe depth16unorm 1904x1904x1",
+       6.92,
+       6
+      ],
+      [
+       "buf:szene:bodenSatz",
+       6.57,
+       5.7
+      ],
+      [
+       "tex:kaskade2:tiefe depth16unorm 1840x1840x1",
+       6.46,
+       5.6
+      ],
+      [
+       "tex:karte-albedo:atlas bc1-rgba-unorm-srgb 128x3584x20",
+       5.83,
+       5
+      ],
+      [
+       "tex:wege-karte rg8unorm 1024x1024x2",
+       4,
+       3.4
+      ],
+      [
+       "tex:TRAANode.resolve rgba16float 640x360x1",
+       3.52,
+       3
+      ],
+      [
+       "buf:szene:bauSatz",
+       3.31,
+       2.8
+      ],
+      [
+       "tex:kronen-streu rgba8unorm 512x512x3",
+       3,
+       2.6
+      ],
+      [
+       "tex:karte-normal:atlas bc5-rg-unorm 64x1792x20",
+       2.9,
+       2.5
+      ],
+      [
+       "buf:szene:kamm-krone",
+       2.61,
+       2.2
+      ],
+      [
+       "buf:szene:tier:baer",
+       2.44,
+       2.1
+      ],
+      [
+       "buf:szene:tier:fuchs",
+       2.35,
+       2
+      ],
+      [
+       "tex:karte-licht:atlas rgba8unorm 32x896x20",
+       2.19,
+       1.9
+      ],
+      [
+       "tex:fluss-karte r8unorm 1024x1024x2",
+       2,
+       1.7
+      ],
+      [
+       "buf:szene:spieler",
+       1.97,
+       1.7
+      ],
+      [
+       "tex:kaskade0:tiefe depth16unorm 992x992x1",
+       1.88,
+       1.6
+      ],
+      [
+       "tex:karte-tiefe:atlas bc4-r-unorm 64x1792x20",
+       1.45,
+       1.3
+      ],
+      [
+       "tex:laub-cluster-atlas bc3-rgba-unorm-srgb 2048x512x1",
+       1.33,
+       1.1
+      ],
+      [
+       "buf:szene:fern-ring",
+       1.27,
+       1.1
+      ],
+      [
+       "tex:spiegel:feld rgba16float 384x384x1",
+       1.13,
+       1
+      ],
+      [
+       "tex:horizont-karte r16float 768x768x1",
+       1.13,
+       1
+      ],
+      [
+       "buf:szene:tier:wesen",
+       1.08,
+       0.9
+      ],
+      [
+       "tex:feld-pass-panorama rgba16float 768x160x1",
+       0.94,
+       0.8
+      ],
+      [
+       "tex:ton-tafel rgba32float 13x4096x1",
+       0.81,
+       0.7
+      ],
+      [
+       "tex:horizont-karte rgba16float 320x320x1",
+       0.78,
+       0.7
+      ],
+      [
+       "tex:PointShadowDepthTexture depth16unorm 256x256x6",
+       0.75,
+       0.6
+      ],
+      [
+       "tex:rausch-atlas rgba8unorm 768x256x1",
+       0.75,
+       0.6
+      ],
+      [
+       "buf:sicht:pyramide",
+       0.74,
+       0.6
+      ],
+      [
+       "tex:PMREM.cubeUv rgba16float 336x128x1",
+       0.66,
+       0.6
+      ],
+      [
+       "tex:tier-satz-gang rgba32float 384x99x1",
+       0.58,
+       0.5
+      ],
+      [
+       "tex:spiegel:stoff rgba8unorm 384x384x1",
+       0.56,
+       0.5
+      ],
+      [
+       "tex:welt-march-liste rgba32float 4096x8x1",
+       0.5,
+       0.4
+      ],
+      [
+       "tex:output rg11b10ufloat 480x270x1",
+       0.49,
+       0.4
+      ],
+      [
+       "tex:bewegung rg16float 480x270x1",
+       0.49,
+       0.4
+      ],
+      [
+       "tex:depth depth24plus 480x270x1",
+       0.49,
+       0.4
+      ],
+      [
+       "tex:licht-karte rgba16float 144x432x1",
+       0.47,
+       0.4
+      ],
+      [
+       "tex:TRAANode.flacker r8unorm 640x360x1",
+       0.44,
+       0.4
+      ],
+      [
+       "buf:bindingBufferundefined_UniformBuffer_#_(vertex)",
+       0.43,
+       0.4
+      ],
+      [
+       "tex:wolken-karte r8unorm 512x512x1",
+       0.33,
+       0.3
+      ],
+      [
+       "tex:PMREM.cubeUv:tiefe depth24plus 336x128x1",
+       0.33,
+       0.3
+      ],
+      [
+       "buf:verwaist:instanz",
+       0.28,
+       0.2
+      ],
+      [
+       "tex:welt-march-kapseln rgba32float 4096x4x1",
+       0.25,
+       0.2
+      ],
+      [
+       "rest:61 unter 0.25 MB",
+       2.03,
+       1.7
+      ]
+     ],
+     "heap_typed_mb": 188,
+     "heap_typed": [
+      [
+       "r.state.renderer",
+       67.32,
+       35.8
+      ],
+      [
+       "r.state.voxelChunks",
+       22.52,
+       12
+      ],
+      [
+       "r._sichtTiefeZ.saetze",
+       15.67,
+       8.3
+      ],
+      [
+       "r._foundryMats.unknown|0",
+       13.99,
+       7.4
+      ],
+      [
+       "r.state.wegeKarte",
+       11.5,
+       6.1
+      ],
+      [
+       "r.state.playerMesh",
+       6.96,
+       3.7
+      ],
+      [
+       "r.state.scene",
+       6.71,
+       3.6
+      ],
+      [
+       "r.state.archInstanceGroups",
+       6.15,
+       3.3
+      ],
+      [
+       "r.state.nahWiese",
+       4.18,
+       2.2
+      ],
+      [
+       "r.state.hydroTiles",
+       3.48,
+       1.9
+      ],
+      [
+       "r._foundry.cache",
+       3.34,
+       1.8
+      ],
+      [
+       "r.state.voxelMeshCache",
+       3.13,
+       1.7
+      ],
+      [
+       "r.state.fernRing",
+       2.68,
+       1.4
+      ],
+      [
+       "r.state.chunkSaetze",
+       2.63,
+       1.4
+      ],
+      [
+       "r._wuchsVorrat[]",
+       2.36,
+       1.3
+      ],
+      [
+       "r._tierSatzKand[]",
+       1.78,
+       0.9
+      ],
+      [
+       "r.state.spiegelFeld",
+       1.73,
+       0.9
+      ],
+      [
+       "r._lichtKarteZ.g",
+       1.66,
+       0.9
+      ],
+      [
+       "r._foliageAtlasTex.mipmaps",
+       1.33,
+       0.7
+      ],
+      [
+       "r.state.horizontKarte",
+       1.13,
+       0.6
+      ],
+      [
+       "r.state.feldPass",
+       1.08,
+       0.6
+      ],
+      [
+       "r.state.tonTafel",
+       0.81,
+       0.4
+      ],
+      [
+       "r.state.starField",
+       0.76,
+       0.4
+      ],
+      [
+       "r.state.weltMarch",
+       0.75,
+       0.4
+      ],
+      [
+       "r._rauschAtlasCache.tex",
+       0.75,
+       0.4
+      ],
+      [
+       "r.state.creatures",
+       0.75,
+       0.4
+      ],
+      [
+       "r._erdbauNorm.grenzen",
+       0.63,
+       0.3
+      ],
+      [
+       "r.state.kammKrone",
+       0.55,
+       0.3
+      ],
+      [
+       "r.state.atmoUniforms",
+       0.47,
+       0.2
+      ],
+      [
+       "r._bluetenFolge[]",
+       0.42,
+       0.2
+      ],
+      [
+       "r._forestDartMemoHydro.daten",
+       0.28,
+       0.1
+      ],
+      [
+       "r.state.nahStreu",
+       0.28,
+       0.1
+      ],
+      [
+       "r._kosmosStand.H",
+       0.25,
+       0.1
+      ]
+     ],
+     "lesart": "nach erzwungenem GC (werkbank /puffer, der Zensus der Band-Wand); Listen [Erzeuger, MB, % der Summe] absteigend je Posten ab 0.25 MB, der Rest als eine Zeile; heap_typed: nur Typed-Arrays ab r (__heapHalter), der übrige JS-Heap hat keinen Halter-Zensus"
+    },
+    "urteil": "GRÜN",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
