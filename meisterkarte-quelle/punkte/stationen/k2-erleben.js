@@ -2905,7 +2905,7 @@ const LANDMARKE_AN = async (r, T, a) => {
     // S1 misst im Fenster der Sitzung den Gegenlauf der Karte am ECHTEN Kreatur-Takt (die Folge von `_gameLoopTick`: Stoß-Schritt,
     // Leib-Kontakte, updateCreatures; Bühne wie kreatur-proben): ein Wolf 40 m windab eines Rehs (Größe 0,6), die Suchzeit bis 8 m
     // (der Ring der Hetze + 2 m) — dann dasselbe mit Witterung aus (`_scentAt` → 0) und mit gedrehtem Wind (`_windAt` −x, −z); die
-    // Gegenläufe enden am Deckel 3,2 × die Suchzeit (darüber gilt ≥ 3,2). S2–S4 urteilen „Leser fehlt“, S5/S6 zählen Bewohner und Saaten.
+    // Gegenläufe enden am Deckel 3,2 × die Suchzeit (darüber gilt ≥ 3,2). S2–S4 urteilen „nicht gebaut“, S5/S6 zählen Bewohner und Saaten.
     LEITERN.push(
         leiter({
             leiter: "erleben.sinne.geruch",
@@ -2930,8 +2930,8 @@ const LANDMARKE_AN = async (r, T, a) => {
                         { wort: "faktor_nase_aus", richtung: "≥", wert: 3, wortlaut: "Nase aus ≥ 3× die Zeit", feld: "richter" },
                     ],
                 },
-                3: { soll: [{ wort: "intermittenz_abweichung_pct", richtung: "≤", wert: 30, wortlaut: "Intermittenz-Faktor ±30 % gegen Rauch-/Tracer-Aufnahme", feld: "richter" }] },
-                4: { soll: [{ wort: "abweichung_m", richtung: "≤", wert: 5, wortlaut: "1 h alte Fährte 500 m durch eine Stadt, Abweichung ≤ 5 m", feld: "richter" }] },
+                3: { nichtGebaut: true, soll: [{ wort: "intermittenz_abweichung_pct", richtung: "≤", wert: 30, wortlaut: "Intermittenz-Faktor ±30 % gegen Rauch-/Tracer-Aufnahme", feld: "richter" }] },
+                4: { nichtGebaut: true, soll: [{ wort: "abweichung_m", richtung: "≤", wert: 5, wortlaut: "1 h alte Fährte 500 m durch eine Stadt, Abweichung ≤ 5 m", feld: "richter" }] },
                 5: {
                     soll: [{ wort: "treffer", richtung: "≥", wert: 0.8, wortlaut: "Treffer ≥ 0,8 über 20 Proben", feld: "richter" }],
                     umfang: { verlangt: 1e7, einheit: "Personen der Megastadt", wortlaut: "Megastadt ≥ 10⁷ Personen", feld: "umfang" },
@@ -3088,8 +3088,8 @@ const LANDMARKE_AN = async (r, T, a) => {
                 };
                 // die billigen Sprossen zuerst (reißt die Frist im Gegenlauf, stehen sie schon in der Ausgabe)
                 await L.je(2, async () => (neu(2), L.leser(2, "nicht gebaut: die Nase des Spielers — das Geruch-Feld `_scentAt` (stamm/koerper-seele.js:1628) lesen nur die Tiere: die Jagd (stamm/kreatur-verhalten.js:192 `_creatureScentHuntDir`), das Aas (:276 `_kreaturAasZug`) und die Beute (stamm/kreatur-furcht.js:44 `_creatureWarinessEigen`), kein Glied des Spielers")));
-                await L.je(3, async () => (neu(3), L.leser(3, "keine Fahne mit Turbulenz und Alter: `_scentAt` ist ein Augenblicks-Feld exp(−d/rangeM) × Wind ohne Filamente, Intermittenz und Spur-Gedächtnis (stamm/koerper-seele.js:1614)")));
-                await L.je(4, async () => (neu(4), L.leser(4, "keine Duftklassen und keine Fährte: Quellen des Felds sind nur Leiber und Fleisch (stamm/kreatur-verhalten.js:221, :282) — keine Blüte, kein Rauch, kein Mensch, kein Pheromon, keine Spur über eine Stunde")));
+                await L.je(3, async () => (neu(3), L.leser(3, "nicht gebaut: die Intermittenz — die Fahne ist ein MITTLERES Feld (stamm/koerper-seele.js:1628 `_scentAt`: Turbulenz-Kegel σ = √(σ0² + (i·u)²) × e^(−d/ℓ·σ/v), dazu die Laufzeit der Front `_scentSpur` :1683), keine Filamente und keine Böe: in der Fahne trägt jeder Augenblick, außerhalb keiner (Intermittenz-Faktor 1 bzw. 0)")));
+                await L.je(4, async () => (neu(4), L.leser(4, "nicht gebaut: Duftklassen und die Fährte über eine Stunde — Quellen des Felds sind Leib und Fleisch (stamm/kreatur-verhalten.js:227 die Beute, :301 das Aas); die Spur eines Leibs trägt 128 s (SCENT.spurN × spurTaktS, stamm/koerper-seele.js:1944) und nur der Jäger für die Beute (stamm/kreatur-furcht.js:115); keine Blüte, kein Rauch, kein Mensch, kein Pheromon")));
                 await L.je(5, async () => {
                     if (z.bew < 1e7) return L.umfang(5, z.bew, "die Sitzung trägt " + z.bew + " Bewohner in " + z.sied + " Siedlungen, keine Megastadt mit 10⁷ Personen, und keine Person emittiert Geruch");
                     L.leser(5, "keine Person emittiert Geruch (stamm/kreatur-verhalten.js:221)", z.bew);
