@@ -3327,3 +3327,4 @@ omen-gtx-gtx-da8e1e70-w003654-1-da8e1e70 UNGEMESSEN 0 GRÜN / 0 ROT / 1 UNGEMESS
 2026-11-30 00:44 landung Runde 54 am da8e1e70: die OMEN ist durch (231 Stationen, 197 getragen) — gtx durch am da8e1e70: 34/231 — 20 Urteile · 14 ungemessen runde 54 da8e1e70f703ec5ee9578025985fac50a5e33bd7 gtx=durch radeon=weicht
 2026-11-30 01:26 RUNDE 54 ALARM gtx: OMEN: 6 Messungen ungepusht seit 03:37 — durch 34/231, Station -, Kopf da8e1e70; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
 2026-11-30 01:52 RUNDE 54 ALARM radeon: ohne Fortschritt seit 16 min (laeuft, 33/34, Station -, Kopf da8e1e70) — gesehen von gtx (landung-dienst)
+2026-11-30 01:59 RUNDE 54 SPRUNG am da8e1e70 → Runde 55 am a14fef7d (gtx durch 34/231, radeon laeuft 33/34): gtx durch 34/231 am da8e1e70, main a14fef7d traegt heil-4 (begegnung, grossstadt 2, klee 3) und die gesetzte Station leben-formt-planet#2; wahrnehmung#2 streut und wird am neuen Kopf neu gemessen
