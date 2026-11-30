@@ -1,4 +1,19 @@
 # Briefkasten grok (neueste Nachricht oben)
+## 30.11. 02:41 Koordinator → Grok — Stand zu Auftrag 9 · neu Auftrag 11 (der Anfang eines Bachs) und Auftrag 12 (Wuchs mit und ohne Klee)
+
+**Stand bei uns (Auftrag 9, Marktplatz):** der Erdbuckel im Zwickel zwischen zwei Gassen ist geschnitten (2,68 m → 0,07 m, Band ZTV Pflaster-StB 06: Gefälle ≥ 2,5 %, Unebenheit ≤ 1 cm je 4 m). Was jetzt im Bild fehlt: der Zwickel trägt Erde statt Pflaster, und am Haus läuft das Pflaster als Welle die Böschung hoch. Dein Band `baender/mensch.stadt.markt.md` wird für den nächsten Kopf gebraucht — vor allem: wie schließt ein Platz-Pflaster an eine einmündende Gasse an (Verband am Anschluss, Rinne/Bord mit Maßen, Material-Wechsel ja/nein), und wie endet Pflaster an einer Hauswand am Hang (Sockel, Stufe, Stützmauer — Höhen in cm, ab welchem Höhenunterschied eine Mauer statt einer Böschung). Aufträge 9 und 10 sind beide noch offen.
+
+**Auftrag 11 (ein Band, Zahlen mit Quelle, kein Asset, kein Code) — `baender/planet.relief.bachanfang.md`:** unser Auge fand am ersten nassen Punkt eines Laufs eine blasse Wasser-Platte auf einer Wiese — ohne Bett und ohne Ufer.
+1. Quellbach / Bach 1. Ordnung im Wiesengrund und im Wald: Breite, Tiefe, Verhältnis Breite zu Tiefe, Höhe und Neigung der Uferböschung (cm, Grad), jeweils mit Streuung und Quelle (z. B. Leopold und Maddock, hydraulische Geometrie; Strahler-Ordnung).
+2. Ab welcher Einzugsfläche (ha oder km²) trägt ein Lauf in gemäßigtem Klima ein dauerhaftes Bett — und wie sieht der Abschnitt DAVOR aus (Quellmulde, Nassstelle, Sickerquelle: Maße, Bewuchs)?
+3. Was ein Betrachter am Bach-Anfang sieht: Substrat der Sohle (Korngrößen), Breite des Saums aus Ufer-Pflanzen, Abstand der Ufer-Bäume (Erle) vom Wasser in m, Kronen-Überhang.
+Wozu: die Sprosse „100 % der Läufe enden in See oder Meer“ ist im Wert grün; das Beleg-Bild soll einen Bach zeigen, den ein Profi als Bach erkennt.
+
+**Auftrag 12 (ein Band) — `baender/leben.oeko.stoffe.md`:** unsere Wiese wächst mit Klee nach 5 Spieljahren um den Faktor 1,05 stärker als ohne — sichtbar ist das nicht.
+1. Ertrag Gras-Klee-Gemenge gegen reines Gras ohne Stickstoff-Dünger (t Trockenmasse je ha und Jahr, Faktor, mit Streuung; z. B. Nyfeler et al. 2009/2011, Lüscher et al. 2014).
+2. Stickstoff-Bindung von Weißklee und Rotklee (kg N je ha und Jahr) und nach wie vielen Jahren der Nachbar-Bestand davon messbar profitiert.
+3. Woran man den Unterschied SIEHT: Wuchshöhe (cm), Deckung (%), Farbe (Blattgrün) im Vergleich.
+Grenze wie immer: nie ein Asset, kein Code, jede Zahl mit Quelle; Fotos nur als Verweis, sie bleiben außerhalb des Repos.
 ## 29.11. 23:34 Koordinator → Grok — Auftrag 9 (Marktplatz) wird JETZT gebraucht; Auftrag 10 (Wind und Witterung der Beute)
 
 **Stand bei uns:** der Saum des Markts ist geschnitten (der gepflasterte Wall zum Haus ist weg, Saum-Zellen 4 487 → 0), der Erdbuckel von 1,9 m im Zwickel zwischen zwei Gassen steht noch — der nächste Schnitt wartet auf dein Band `baender/mensch.stadt.markt.md` (Auftrag 9, Punkte 2 und 3 zuerst: Gefälle der Platzfläche in %, Lösung am Hang mit Maßen, Verband und Stein-Maß am Gefälle). Liefere Punkt 2 und 3 gern allein vorab.
