@@ -70,6 +70,12 @@ Die Proben (Selbsttest je Sprosse, alle Leitern der drei Familien): 1 204, davon
   `__artVon` (phyto-core `artAusSaat`). Jede Art mit Budget-Zeile ohne Rezept im Buch baut die Wand an der ersten Saat des Bands, die sie zieht.
   Das läuft über denselben `miss` und dieselben Gestalten- und Welt-Wände.
   Der Neulauf ergab: jede Zeile ist gemessen. Rot blieb „jede Zeile halbiert wird rot ❌ succulent[0..1].tris, moss[0].tris“, weil die Wand nur die ERSTE Art maß (saat:8: 1 364 gegen die Zeile 13 800).
-  Die Zeilen stehen aber auf dem Maximum über 100 Arten × Samen 7/12345 (13 662 bzw. 1 924). Darum misst die Wand jetzt die Art über das GANZE Band: 44 Saaten × beide Samen × 2 Stufen, etwa 21 s. Der Neulauf läuft.
+  Die Zeilen stehen auf dem Maximum über die Saaten 0–399 (≈ 100 Arten je Form) × Samen 7/12345. Ein Messen über das Band der Linse (100 Saaten) ergab nur 3 440 gegen die Zeile 13 800.
+  Der Schnitt: das Band der Zeilen ist eine Zahl, arten-linse `BAND.kostenSaaten` 400, und die Wand misst genau dieses Band (6 s Bau).
+  Nachher 115 / 119 / 111 Fälle je Zeile (climber 7 076/7 200 · succulent 13 662/13 800 · moss 1 924/2 000), Selbsttest ✅. `gate:asset-contract` EXIT 0 in 324 s.
+  Danach fachwerk-contract EXIT 0 in 137 s · daten-contract EXIT 0 in 1 s · lint 0 · format:check 0.
+  Wachstum --grund: Prüf +12621 / Spiel +15024 Atome · erlaubt 39024 (gate:betriebsgesetz GRÜN). check:statik EXIT 0 in 630 s am selben Stand.
+- **Kopf 14 = `landmarken-9-14` f4ccad812c1bc2cbd17677a62e89e7417098ffd6** (EIN Commit auf 92425427, 42 Dateien +1 486/−42, `[skip ci]`), für heil-18.
+  Ruf im Betreff: gate:kamera-laub · bild:wiese@0.5 · gate:pruefbuehne-licht. Offen beim Namen: die drei Bilder im Spiel (die Werkbank verliert hier beim Boot ihr WebGPU-Gerät).
 
 Karte 2 gebucht 173 von 1 718 — ZWISCHENSTAND.
