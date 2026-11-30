@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T22:19:21.976Z",
+ "zeit": "2026-11-30T22:21:48.025Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -10427,6 +10427,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.physik.fluid#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225)",
+   "exit": 0,
+   "minuten": 0.37,
+   "grund": "ROT: S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k9ac5aef420c8",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 22,
+   "fremd": {
+    "s": 26.8,
+    "takte": 12,
+    "fremdS": 15.05,
+    "kerne": 0.563,
+    "fensterKerne": 0.814,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.56
+     ],
+     [
+      "git.exe",
+      1.7
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      1.61
+     ]
+    ],
+    "dienerS": 10.17,
+    "diener": [
+     [
+      "System",
+      4.39
+     ],
+     [
+      "dwm.exe",
+      3.84
+     ]
+    ],
+    "geraetS": 11.5,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      6.95
+     ],
+     [
+      "svchost.exe",
+      3.72
+     ],
+     [
+      "svchost.exe -k UnistackSvcGroup -s WpnUserService",
+      0.31
+     ]
+    ],
+    "eigenS": 88.59,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T22:21:48.025Z",
+   "abdruck": "b49b0d54516b",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -11827,21 +11897,6 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
-  },
-  "karte2.same.physik.fluid#2": {
-   "gruen": false,
-   "zahl": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-11-30T22:07:31.339Z",
-   "abdruck": "b49b0d54516b",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "10260@mx3shrv4"
   },
   "karte2.same.physik.flug#4": {
    "gruen": false,
