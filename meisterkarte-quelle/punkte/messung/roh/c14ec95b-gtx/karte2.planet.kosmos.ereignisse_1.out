@@ -1,0 +1,14 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 0 s · Ereignisse der Sitzung: {"ereignisse":0,"namen":[],"welten":["erde","ferne"]}
+@@ 0.5 s · Ereignisse S1: Fächer 0/241 Adressen (20 Saaten × 12 Zeiten + 1) in 456 ms · Leser stamm/bild-himmel.js:335 _kosmosJetzt · Gesetz welt-licht.js:1616 kosmos · welt-licht.js:2020 kosmosZeit · 241 ohne Fähigkeit (welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant) · ungemessen: die Spu
+@@ 0.5 s · planet.kosmos.ereignisse S1 leser {"art":"leser","fehlt":"welt-licht.js:2020 kosmosZeit gibt t/wechselMag/planeten/hellste/mond, welt-licht.js:1616 kosmos trägt saat/s/heim/galaxie/stufen/klassen/zahl — kein Meteor, kein Strom, kein Radiant · Fächer 0/24
+@@ 0.5 s · planet.kosmos.ereignisse S2 umfang {"art":"umfang","erzeugt":0,"was":"die Szene trägt 0 Ereignis-Körper (keinen); der Himmel zeichnet Rayleigh, Mie und Wolken (welt-licht.js:989 himmelSicht) — kein Strom, kein Radiant","t":0.5}
+@@ 0.5 s · planet.kosmos.ereignisse S3 leser {"art":"leser","fehlt":"Umfang nicht erzeugbar (der Umfang „periodische Kometen“ trägt keine Zahl): die Szene trägt 0 Ereignis-Körper (keinen); der Himmel zeichnet Rayleigh, Mie und Wolken (welt-licht.js:989 himmelSicht)
+@@ 0.5 s · planet.kosmos.ereignisse S4 leser {"art":"leser","fehlt":"Umfang nicht erzeugbar (der Umfang „Polarlicht aus Sonne × Feld“ trägt keine Zahl): die Szene trägt 0 Ereignis-Körper (keinen); der Himmel zeichnet Rayleigh, Mie und Wolken (welt-licht.js:989 himm
+@@ 0.5 s · planet.kosmos.ereignisse S5 leser {"art":"leser","fehlt":"Umfang nicht erzeugbar (der Umfang „Feuerball und Meteoritenfall“ trägt keine Zahl): die Szene trägt 0 Ereignis-Körper (keinen); der Himmel zeichnet Rayleigh, Mie und Wolken (welt-licht.js:989 him
+@@ 0.5 s · planet.kosmos.ereignisse S6 umfang {"art":"umfang","erzeugt":2,"was":"das Ultiversum trägt 2 Welten (erde, ferne, stamm/daten.js:84), keine mit Kleinkörper-Dichte","t":0.5}
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal

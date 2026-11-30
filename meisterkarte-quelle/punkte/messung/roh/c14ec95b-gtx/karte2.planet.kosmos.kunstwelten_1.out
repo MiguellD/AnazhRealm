@@ -1,0 +1,14 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 0 s · Gebaute Welten der Sitzung: {"welten":["erde","ferne"],"bau":[],"felder":["schwere","himmel","wetter","gelaende","ort"]}
+@@ 0 s · Kunstwelten S1: Fächer 3/3 Adressen (2 Orte + 1) in 1 ms · Leser stamm/koerper-bewegung.js:922 leibFall (schwere) · stamm/gelaende-boden.js:855 (ort) · Gesetz stamm/speicher-welten.js:118 _weltGesetz (die Normalform) · schlechteste {"saat":null,"ort":"erde","zeit":null} bau 0 · Bild dort Ego an der Mess-Wiese der Welt erde, Wurf nach Osten · ungemessen: der Wurf-Versuch selbst (die Bahn eines Körpers unter Drehun
+@@ 0 s · planet.kosmos.kunstwelten S1 leser {"art":"leser","fehlt":"stamm/speicher-welten.js:118 _weltGesetz trägt in 3 Welten nur schwere/himmel/wetter/gelaende/ort — keine Bauart, keine Drehung: die Schwere ist ein Betrag längs −y (3 von 3), 0 km Drehzylinder, k
+@@ 0 s · planet.kosmos.kunstwelten S2 umfang {"art":"umfang","erzeugt":0,"was":"0 km Hohlwelt oder Zylinder: 0 von 2 Welten (erde, ferne, stamm/daten.js:84) tragen eine Bauart; das Gesetz kennt schwere, himmel, wetter, gelaende, ort (stamm/speicher-welten.js:88)","
+@@ 0 s · planet.kosmos.kunstwelten S3 umfang {"art":"umfang","erzeugt":0,"was":"0 km Ringwelt: 0 von 2 Welten (erde, ferne, stamm/daten.js:84) tragen eine Bauart; das Gesetz kennt schwere, himmel, wetter, gelaende, ort (stamm/speicher-welten.js:88)","t":0}
+@@ 0 s · planet.kosmos.kunstwelten S4 leser {"art":"leser","fehlt":"Umfang nicht erzeugbar (der Umfang „Schale um einen Stern, Scheibe, Schwarm“ trägt keine Zahl): 0 von 2 Welten (erde, ferne, stamm/daten.js:84) tragen eine Bauart; das Gesetz kennt schwere, himmel
+@@ 0 s · planet.kosmos.kunstwelten S5 leser {"art":"leser","fehlt":"Umfang nicht erzeugbar (der Umfang „gebaute Welten mit Geschichte“ trägt keine Zahl): 0 von 2 Welten (erde, ferne, stamm/daten.js:84) tragen eine Bauart; das Gesetz kennt schwere, himmel, wetter, 
+@@ 0 s · planet.kosmos.kunstwelten S6 umfang {"art":"umfang","erzeugt":0,"was":"0 von 2 Welten (erde, ferne, stamm/daten.js:84) tragen eine Bauart; das Gesetz kennt schwere, himmel, wetter, gelaende, ort (stamm/speicher-welten.js:88)","t":0}
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
