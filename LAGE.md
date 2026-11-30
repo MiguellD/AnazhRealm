@@ -2,7 +2,21 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 15:13 — Budget 94 %: beide Mess-Geräte fahren die Nacht per SKRIPT (GTX 1060 Schwanz bei OMEN bestellt, Radeon-Kette läuft abgekoppelt) — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 16:10 — ZWEI BERICHTIGUNGEN: main steht seit 13:56 auf c14ec95b (mp-folge-2 GELANDET), und der Zweig koordination fehlte 15:16–16:09 am Remote (neu angelegt) — DIESER Block ist der Einstieg
+
+**Karte 2: 173 von 1 718.** **main = c14ec95b995856778d3237dc3ad7c2e94dfad066** (V18.546.480), NICHT 92425427 — alles in den Blöcken darunter, was „main 92425427, keine Landung, der Stempel w28-mp-folge-2 ruht“ sagt, ist falsch.
+
+**1 — mp-folge-2 ist gelandet.** Fahrt-Log `/tmp/claude/w4/zug-nie-leer.log`: „13:40 z839 fährt: w28-mp-folge-2“ · „13:56 z839 ende: GELANDET“. Meine Zeile im Ruhe-Register kam NACH dem Anfahren (ich las um 13:38 „kein z839“ und prüfte danach nicht mehr). Folge: main trägt die EINE Folge der Edit-Liste (`editEinreihen`). **Nachwache am c14ec95b: ROT 14:24** (Lauf 46423439546, voll 16/18 „Kampf und Maus (Welle L)“) — EIN Schritt; der Zug stößt selbst neu an, sobald er koordination wieder liest (er stand 15:18–16:05 an „Abruf von koordination scheiterte“). Am Morgen ZUERST: die jüngste NACHWACHE-Zeile im Fahrt-Log; steht dort zweimal dasselbe Rot, die Zeile lesen ([[rennen-ab-zweitem-rot-lesen]]). Für heil-18 fällt mp-folge-2 aus der Kopf-Liste (er ist im main), die Register-Zeile ist ohne Wirkung.
+
+**2 — koordination war am Remote GELÖSCHT.** Letzter guter Abruf 15:14:56, erster Fehl-Abruf des Zugs 15:18 („couldn't find remote ref refs/heads/koordination“). Neu angelegt 16:09 OHNE Zwang an 0ff56699a9f972b2bba70c589bc9180841967456 (mein LAGE-Schub 15:14; der Kopf des Dienst-Baums af7d22a4 und die Runden-Zeile de3deb5e sind Vorfahren). Schübe anderer zwischen 15:14 und 15:16 sind nicht bekannt. **Täter NICHT belegt.** Im Zeit-Fenster liegt mein Auftrag 15:14 an die GTX 1050, nach koordination `bericht/3011-mess-blatt/` zu schieben — ich schrieb den Satz „vor jedem Schub prüfen, dass der Commit 40 Hex trägt“ NICHT in den Brief (Lehre [[pm-zweig-fehlt-am-remote]] gebrochen); das ist ein Verdacht, kein Befund. Dieselbe Klasse wie der Verlust von punkte-maschine am Morgen (leerer Commit → `git push origin ":refs/heads/…"` löscht mit Exit 0). Die Wurzel-Wand bleibt die Repo-Einstellung „Löschen verbieten“ beim Schöpfer. **Probe je Stunde und am Morgen:** `git ls-remote origin refs/heads/koordination refs/heads/punkte-maschine` — leer → sofort neu anlegen (Kopf aus `git -C .claude/worktrees/koordination log -1`, nur lesen).
+
+**RADEON-NACHT-KETTE neu gestartet 16:09 am c14ec95b** (die erste stand 57 min im Warten auf die Runde, weil sie koordination nicht lesen konnte; das Warten und der Halt „Runde an anderem Kopf“ sind aus `S/nacht/kette.sh` geschnitten — das GPU-Schloss ordnet Runde und Kette). Scheibe mw3011-01 fährt seit 16:09:51 (wetter.fremde-atmosphaeren#2, wetter.lagen#4). Alles Übrige wie im Block darunter: Log `S/nacht/kette.log`, Urteile `A/wao/hand.log` (Zeilen `mw3011-NN`), Halt per Datei `S/nacht/halt`, Ende 1.12. 09:00, Blatt `bericht/3011-mess-blatt/nacht-radeon.txt`.
+
+**GTX 1060 (OMEN, Meldung 15:13):** Nacht-Kette über den Schwanz läuft seit 15:13:31 am 92425427 — 199 Stationen (K4 77 · K6 94 · K5 28), ≈ 330 s je Station, Halt 1.12. 09:30 oder Platte < 10 GB (15 GB), ROT-Akten je 10 Stationen als EIN Commit auf punkte-maschine. **Die Runde:** gtx durch, radeon 31/32, main weiter → sobald die Radeon durch ist, öffnet der Dienst Runde 62 am c14ec95b (32 Front-Stationen); OMENs Kette weicht ihr am Schloss.
+
+**BUDGET:** siehe Block darunter (94 % um 15:09); ab 98 % Notbremse — die Radeon-Kette ist abgekoppelt und läuft weiter.
+
+### NACHTRAG 30.11. 15:13 — Budget 94 %: beide Mess-Geräte fahren die Nacht per SKRIPT (GTX 1060 Schwanz bei OMEN bestellt, Radeon-Kette läuft abgekoppelt)
 
 **Karte 2: 173 von 1 718.** main 92425427, keine Landung heute. Nötig ≈ 91 Sprossen je Tag bis 17.12.; heute +1. **Ursache in Zahlen:** von 238 Fronten stehen an der GTX 1060 95 an „Umfang nicht erzeugbar“, 64 an gemessenem ROT, 51 an „Leser fehlt“ — das sind Macher-Aufträge, keine Mess-Aufträge; die Runde maß heute 32 Stationen und brachte 0 GRÜN. **Was daran geändert ist:** die drei Cloud-Bahnen bauen die Leser der 51 (Post 97/98), die Nacht-Ketten schreiben für den Schwanz frische Täter-Worte am heutigen Kopf, damit das Folge-Konto Macher-Briefe aus dem Mess-Blatt schreibt statt selbst zu messen.
 
