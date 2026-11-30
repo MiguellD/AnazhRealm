@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T16:57:14.911Z",
+ "zeit": "2026-11-30T16:59:03.316Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -2010,6 +2010,70 @@
    },
    "zeit": "2026-11-30T16:57:14.911Z",
    "abdruck": "6962415f034e",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.leib.gesicht#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\micha",
+   "exit": 0,
+   "minuten": 0.84,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 50 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) [\"at  ( at page.<computed> [as evaluate] (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.cjs:1560:102), <anonymous>:1:72)\",\"at #evaluate (C:\\\\Users\\\\micha",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 50.1,
+   "fremd": {
+    "s": 52.7,
+    "takte": 24,
+    "fremdS": 13.13,
+    "kerne": 0.249,
+    "fensterKerne": 0.45,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      2.28
+     ],
+     [
+      "Explorer.EXE",
+      1.97
+     ],
+     [
+      "git.exe",
+      1.38
+     ]
+    ],
+    "dienerS": 13.03,
+    "diener": [
+     [
+      "dwm.exe",
+      5
+     ],
+     [
+      "System",
+      4.48
+     ]
+    ],
+    "geraetS": 18.91,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      12.27
+     ],
+     [
+      "svchost.exe",
+      5.45
+     ],
+     [
+      "SearchIndexer.exe",
+      0.73
+     ]
+    ],
+    "eigenS": 148.42,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T16:59:03.316Z",
+   "abdruck": "08f546754b85",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
