@@ -12,7 +12,8 @@
 //                   die nur ein Zweig rechnet (B7, das TSL-Leck); die offene See trägt Weißkappen nach dem Wind (B8: in der Flaute
 //                   keine, bei Wind 0,8 der Anteil des Gesetzes, Monahan) — die Kurve des Gesetzes trifft den Anteil an der Dünung
 //                   des Kerns (B8 KURVE, ohne Browser); der Glanz der Sonne fällt hinter dem Grat (B9, `_sonnenSicht`);
-//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit). Ohne Browser:
+//                   der Spiegel-Pass deckt die See auch ohne Feld (B10, `wasserImBild`: Sprung, Ferne, Gezeit); am Mess-Ort
+//                   `ufer` ist der Fluss um 12:30 dunkler als der Himmel über ihm (B16, `wasserHimmel`, Luma 709). Ohne Browser:
 //                   B13 der Fisch folgt der Primärproduktion (Ryther, r ≥ 0,6 über 72 Säulen), B14 Lachs und Wal kommen in
 //                   ihrem Monat ±1 (der Feldkalender) und der Lauf zeichnet das Fenster, B15 das Größenspektrum vom Plankton
 //                   bis zum Wal fällt mit −1 ±0,2 (Sheldon, 72 Säulen), der Faden und der Satz der Reise lesen es.
@@ -48,7 +49,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 "use strict";
 const { fehlerText, statikServer, starteBrowser, nullRenderer, taeterFaelle, selbsttestEnde, pngDatei, argOpt, jsonKlon, stammLib, SELBSTTEST } = require("./lib/welt-boot.cjs");
-const { quellTeileVereinen, QUELL_KACHELN, WASSER_INSTALL } = require("./lib/wasser-linse.cjs");
+const { quellTeileVereinen, QUELL_KACHELN, WASSER_INSTALL, wasserHimmelMass } = require("./lib/wasser-linse.cjs");
 const { tslLecks } = require("./lib/shader-kosten.cjs");
 
 const SCHWELLE = {
@@ -73,6 +74,8 @@ const SCHWELLE = {
     sonneGrat: 0.2,
     // B10 DER SPIEGEL OHNE FELD: der Anteil der See-Texel im mittleren Drittel, die der Spiegel-Pass ohne stehendes Feld deckt
     spiegelDeckt: 0.9,
+    // B16 DAS WASSER UNTER DEM HIMMEL: so viele Pixel trägt jede Maske mindestens (640 × 360), sonst prüfte die Probe nichts
+    himmelPx: 500,
     schlieren: 50, // senkrechte Läufe ≥ 4 lit Pixel des Sturm-Regens allein auf Schwarz (640 × 360)
     neigung: 0.2, // (rechts − links) / (rechts + links) der diagonalen Lauf-Nachbarn quer zum Wind
     bankFels: 0.1, // Anteil der Bank-Profile (6 m ab der Wasserlinie), die steiler als der Fels des Boden-Gesetzes sind
@@ -657,6 +660,11 @@ function urteil(b) {
             const sp = g.spiegel;
             if (!(sp && sp.texel > 0)) rot("B10 LEER", sp || null);
             else if (!(sp.deckt >= S.spiegelDeckt)) rot("B10 OHNE FELD", sp);
+            // B16 DAS WASSER UNTER DEM HIMMEL (leben.wasser.bild#1): am Ufer bei Tag ist das Wasser im Bild dunkler als der Himmel
+            // über ihm — Fresnel wirft nur einen Teil des Himmels zurück, der Rest ist die Körper-Farbe; heller ist der weiße Spiegel
+            const hi = g.himmel;
+            if (!(hi && hi.wasserPx >= S.himmelPx && hi.himmelPx >= S.himmelPx)) rot("B16 LEER", hi || null);
+            else if (!(hi.wasser.luma < hi.himmel.luma)) rot("B16 WASSER HELLER ALS HIMMEL", hi);
             // B7 DAS TSL-LECK (scripts/lib/shader-kosten.cjs `tslLecks`): das Wasser-Programm liest keine Variable, die nur
             // ein Zweig rechnet; BLIND: kein Programm des Bogens gelesen
             if (!(g.fragmente > 0)) rot("B7 BLIND", g.fragmente);
@@ -1190,6 +1198,7 @@ function selbsttest() {
             kamm: { ruhig: { hellAnteil: 0, pixel: 147456 }, sturm: { hellAnteil: 0.024, pixel: 147456 } },
             sonne: { frei: 40, grat: 1 },
             spiegel: { deckt: 1, texel: 30000 },
+            himmel: { wasserPx: 9000, himmelPx: 20000, wasser: { luma: 80, satt: 0.2 }, himmel: { luma: 160, satt: 0.3 } },
         },
     };
     gut.ueberall = [1, 2, 3, 4, 5].map((i) => ({ ort: [i * 900, i * 700], ...gut.mutation }));
@@ -1381,6 +1390,10 @@ function selbsttest() {
         // B10 an main 7e73426e: der Pass erkannte Wasser nur im Feld — ohne Feld deckte er die See zu 0, die Bucht las den Himmel
         ["B10 OHNE FELD", ["bild.spiegel.deckt=", 0]],
         ["B10 LEER", ["bild.spiegel=", null]],
+        // B16 der Täter des Briefs (ufer, WebGPU, 12:30): der Fluss ein weißer Spiegel über dem blauen Himmel
+        ["B16 WASSER HELLER ALS HIMMEL", ["bild.himmel.wasser.luma=", 222]],
+        ["B16 LEER", ["bild.himmel=", null]],
+        ["B16 LEER", ["bild.himmel.himmelPx=", 0]],
         // F3 an der Basis 25f53923: 720 Punkte über dem Spiegel bis 0,76 m, in Ruhe 397 daneben, Ruhe nach 620 Takten
         ["G2 ÜBER DEM SPIEGEL", ["graben.graeben.0", { ueber: 720, ueberM: 0.76 }]],
         ["G3 ZWEITE FLÄCHE", ["graben.graeben.1", { abseits: 397, abseitsM: 0.79 }]],
@@ -1448,6 +1461,32 @@ function selbsttest() {
         const ok = !k.length && m.length > 0;
         console.log(`  ${ok ? "✅" : "❌"} B8 KURVE an der Quelle: ${k.join(" · ") || "q(W) trägt W"} · Mutante fest 0,3 → ${m[0] || "blieb grün"}`);
         if (!ok) fehler.push("B8 KURVE: " + (k[0] || "die Mutante fiel nicht"));
+    }
+    // B16 DIE MASKE (ohne Browser): drei gestellte Schüsse 8 × 8 — oben Himmel, links davor ein Baum, unten Boden (B), darin der Fluss
+    // (A ≠ B); D ohne die Kuppel (der Himmel schwarz). Die Maske zählt den Fluss und nur den freien Himmel; der weiße Spiegel fällt
+    {
+        const [W, H] = [8, 8];
+        const bild = (f) => Uint8Array.from({ length: W * H * 4 }, (_, i) => (i % 4 === 3 ? 255 : f((i >> 2) % W, Math.floor((i >> 2) / W), i % 4))); // prettier-ignore
+        const himmelRgb = [110, 150, 220],
+            boden = [90, 80, 60],
+            baum = [30, 60, 30];
+        const grund = (x, y, k) => (y < 4 ? (x === 0 ? baum[k] : himmelRgb[k]) : boden[k]);
+        const B = bild(grund);
+        const D = bild((x, y, k) => (y < 4 && x !== 0 ? 0 : grund(x, y, k)));
+        const mit = (wf) => bild((x, y, k) => (y >= 5 ? wf[k] : grund(x, y, k)));
+        const dunkel = wasserHimmelMass(mit([40, 60, 70]), B, D, W, H);
+        const weiss = wasserHimmelMass(mit([235, 235, 235]), B, D, W, H);
+        const ok =
+            dunkel.wasserPx === 24 &&
+            dunkel.himmelPx === 28 &&
+            dunkel.himmel.rgb.join() === himmelRgb.join() &&
+            dunkel.wasser.luma < dunkel.himmel.luma &&
+            !(weiss.wasser.luma < weiss.himmel.luma) &&
+            weiss.wasser.satt === 0;
+        console.log(
+            `  ${ok ? "✅" : "❌"} B16 DIE MASKE: Fluss ${dunkel.wasserPx} Pixel · freier Himmel ${dunkel.himmelPx} (der Baum fällt heraus) · dunkler Fluss Luma ${dunkel.wasser.luma} < Himmel ${dunkel.himmel.luma} · der weiße Spiegel ${weiss.wasser.luma} fällt`
+        );
+        if (!ok) fehler.push("B16 DIE MASKE: " + JSON.stringify({ dunkel, weiss }));
     }
     // B11 STREICHLÄNGE an der Quelle (ohne Browser): der Kern misst die Streichlänge, der Stoff trägt ihr Band, beide Blätter lesen
     // sie — die Mutante „Fetch ohne Wirkung" (der Seegang mit der Wind-Zeile allein, `.mul(windF)`) fällt beim Namen
@@ -1695,6 +1734,14 @@ async function lauf() {
             befund.ferne = await page.evaluate(
                 async () => window.__wasserDamm({ fluss: (await window.__wasserOrte({})).fluss, ferne: true })
             );
+            // B16: der Fluss am Mess-Ort `ufer` gegen den Himmel über ihm, Sommer 12:30, Auge 1,7 m (`__wasserHimmel`) —
+            // zuletzt: die Bühne hält Uhr, Wetter und Saison bis zum Ende der Seite
+            await page.evaluate(require("./lib/ausgabe-aufnahme.cjs").AUSGABE_INSTALL);
+            const UFER = require("../spec/profiband/haushalt.json").messorte.find((m) => m.id === "ufer");
+            befund.bild.himmel = await page.evaluate(
+                (o) => window.__wasserHimmel(o),
+                { spieler: UFER.spieler, blick: UFER.blick, spiegel: UFER.beleg.spiegel, uhr: 0.52 }
+            );
             for (const k of ["png60", "png3600", "pngKammRuhig", "pngKammSturm"]) {
                 if (ordner && befund.bild[k]) {
                     fs.mkdirSync(ordner, { recursive: true });
@@ -1803,11 +1850,15 @@ async function lauf() {
         console.log(JSON.stringify(befund, null, 1));
         // die Zahlen von B8 und B9 vor dem Urteil (der Probe-Post trägt die letzten Zeilen, nie das JSON)
         const [k, so, sp] = [befund.bild && befund.bild.kamm, befund.bild && befund.bild.sonne, befund.bild && befund.bild.spiegel];
+        const hi = befund.bild && befund.bild.himmel;
         if (k || so || sp)
             console.log(
-                `\n  ${v.some((x) => /^B(8|9|10)/.test(x)) ? "❌" : "✅"} B8 Weißkappe: Flaute ${k ? (k.ruhig.hellAnteil * 100).toFixed(2) : "–"} % · Wind 0,8 ${k ? (k.sturm.hellAnteil * 100).toFixed(2) : "–"} % der See` +
+                `\n  ${v.some((x) => /^B(8|9|10|16)/.test(x)) ? "❌" : "✅"} B8 Weißkappe: Flaute ${k ? (k.ruhig.hellAnteil * 100).toFixed(2) : "–"} % · Wind 0,8 ${k ? (k.sturm.hellAnteil * 100).toFixed(2) : "–"} % der See` +
                     ` · B9 Glanz der Zenit-Sonne: frei ${so ? so.frei : "–"} · hinter dem Grat ${so ? so.grat : "–"} (Luma-Mittel der Mitte)` +
-                    ` · B10 Spiegel ohne Feld: deckt ${sp ? sp.deckt : "–"} der See`
+                    ` · B10 Spiegel ohne Feld: deckt ${sp ? sp.deckt : "–"} der See` +
+                    ` · B16 Ufer 12:30: Wasser Luma ${hi && hi.wasser ? hi.wasser.luma : "–"} · Sättigung ${hi && hi.wasser ? hi.wasser.satt : "–"}` +
+                    ` gegen Himmel ${hi && hi.himmel ? hi.himmel.luma : "–"} · ${hi && hi.himmel ? hi.himmel.satt : "–"}` +
+                    ` (${hi ? hi.wasserPx : "–"} · ${hi ? hi.himmelPx : "–"} Pixel${hi && hi.fehler ? ", " + hi.fehler : ""})`
             );
         // in der CI auch als Annotation (die Check-Run-API trägt sie ohne Log-Rechte): K16 — das Bild war dort rot
         // und lokal grün, der Täter stand nur im Log
