@@ -4167,7 +4167,7 @@
   },
   "tiere.K5": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: tiere.K5#1 radeon: Station seit der Messung geändert · tiere.K5#1 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +14)",
+   "beleg": "Maschine: 0 — offen: tiere.K5#1 radeon: Station seit der Messung geändert · tiere.K5#1 gtx: ROT: ego (first) 1 Sichtungen in 601 Spiel-s (baer 655 px 63 m 349 s), 611 Prüfungen, 21 Masken, Bestand bis 20, im Blick erschienen 0 | third (third) 2 Sichtungen in 601 Spiel-s (baer 234 px 37 m 139 s · baer 367 px 33 m 146 s), 615 Prüfungen, 29 Masken, Bestand bis 20, im Blick erschienen 0 an c14ec95b",
    "stationen": [
     {
      "id": "tiere.K5#1",
@@ -4182,10 +4182,9 @@
      "id": "tiere.K5#1",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +14)",
-     "ungemessen": true,
+     "zahl": "ego (first) 1 Sichtungen in 601 Spiel-s (baer 655 px 63 m 349 s), 611 Prüfungen, 21 Masken, Bestand bis 20, im Blick erschienen 0 | third (third) 2 Sichtungen in 601 Spiel-s (baer 234 px 37 m 139 s · baer 367 px 33 m 146 s), 615 Prüfungen, 29 Masken, Bestand bis 20, im Blick erschienen 0",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: ego (first) 1 Sichtungen in 601 Spiel-s (baer 655 px 63 m 349 s), 611 Prüfungen, 21 Masken, Bestand bis 20, im Blick erschienen 0 | third (third) 2 Sichtungen in 601 Spiel-s (baer 234 px 37 m 139 s · baer 367 px 33 m 146 s), 615 Prüfungen, 29 Masken, Bestand bis 20, im Blick erschienen 0",
      "r6": "konsum"
     }
    ]
@@ -20012,7 +20011,7 @@
   },
   "karte2.mensch.macht.grenze": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · Grenze im Bild deckt die Karte (Anteil) 1 (Soll ≥ 1) · Burg, wo Lage und Reichtum sie tragen (Anteil) 1 (Soll ≥ 1) · Umfang 1 (Soll ≥ 1 Herrschaftsgebiet) · Reich 424 m um den Ort mit Herrn (0.565 km²) · Grenzzeichen in der Szene 109, davon am Rand 109 · Rand im Bild 360 von 360 Punkten · Burg in Lage 1 · [linse-gpu] nvidia/pascal an cf1e6404 gtx — offen: karte2.mensch.macht.grenze#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +15) · karte2.mensch.macht.grenze#2 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +6) · karte2.mensch.macht.grenze#3 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#3 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#4 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#4 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#5 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#5 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#6 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#6 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#7 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#7 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#8 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 GRÜN · Grenze im Bild deckt die Karte (Anteil) 1 (Soll ≥ 1) · Burg, wo Lage und Reichtum sie tragen (Anteil) 1 (Soll ≥ 1) · Umfang 1 (Soll ≥ 1 Herrschaftsgebiet) · Reich 424 m um den Ort mit Herrn (0.565 km²) · Grenzzeichen in der Szene 109, davon am Rand 109 · Rand im Bild 360 von 360 Punkten · Burg in Lage 1 · [linse-gpu] nvidia/pascal an cf1e6404 gtx — offen: karte2.mensch.macht.grenze#1 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/albedo-tafel.cjs +15) · karte2.mensch.macht.grenze#2 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#2 gtx: ROT: S2 ROT: fehlender Leser: keine Grenze aus der Kostenfläche: 7512 Gemeinwesen in 15876 von 15876 Zellen (32 × 32 km) tragen kein Reich mit Grenze, kein Fluss und kein Kamm verlegt eine (stamm/siedlung-ort.js:1609) · gemessen 7512 · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.macht.grenze#3 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#3 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#4 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#4 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#5 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#5 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#6 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#6 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#7 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#7 gtx: Station seit der Messung geändert · karte2.mensch.macht.grenze#8 radeon: ungemessen (R10) · karte2.mensch.macht.grenze#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.macht.grenze#1",
@@ -20049,10 +20048,9 @@
      "id": "karte2.mensch.macht.grenze#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +6)",
-     "ungemessen": true,
+     "zahl": "S2 ROT: fehlender Leser: keine Grenze aus der Kostenfläche: 7512 Gemeinwesen in 15876 von 15876 Zellen (32 × 32 km) tragen kein Reich mit Grenze, kein Fluss und kein Kamm verlegt eine (stamm/siedlung-ort.js:1609) · gemessen 7512 · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 ROT: fehlender Leser: keine Grenze aus der Kostenfläche: 7512 Gemeinwesen in 15876 von 15876 Zellen (32 × 32 km) tragen kein Reich mit Grenze, kein Fluss und kein Kamm verlegt eine (stamm/siedlung-ort.js:1609) · gemessen 7512 · [linse-gpu] nvidia/pascal",
      "r6": "konsum"
     },
     {
@@ -23197,7 +23195,7 @@
   },
   "karte2.mensch.sport.geistspiel": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: S1 GRÜN · regelwidrige Züge 0 (Soll ≤ 0) · Umfang 100 (Soll ≥ 100 Partien zwischen 2 Bewohnern) · [linse-gpu] nvidia/pascal an 2d6a0447 gtx — offen: karte2.mensch.sport.geistspiel#1 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#2 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7) · karte2.mensch.sport.geistspiel#3 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.geistspiel#4 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.geistspiel#5 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.geistspiel#6 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: S1 GRÜN · regelwidrige Züge 0 (Soll ≤ 0) · Umfang 100 (Soll ≥ 100 Partien zwischen 2 Bewohnern) · [linse-gpu] nvidia/pascal an 2d6a0447 gtx — offen: karte2.mensch.sport.geistspiel#1 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#2 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#2 gtx: ROT: S2 ROT: fehlender Leser: keine Spielstärke, keine Übung, kein Elo: kein Brettspiel: Gasthaus und Platz bieten mahl und treff, keinen Tisch mit Brett (0 Bewohner im Akt treff) (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.sport.geistspiel#3 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#3 gtx: Station seit der Messung geändert · karte2.mensch.sport.geistspiel#4 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#4 gtx: Station seit der Messung geändert · karte2.mensch.sport.geistspiel#5 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#5 gtx: Station seit der Messung geändert · karte2.mensch.sport.geistspiel#6 radeon: ungemessen (R10) · karte2.mensch.sport.geistspiel#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.sport.geistspiel#1",
@@ -23233,10 +23231,9 @@
      "id": "karte2.mensch.sport.geistspiel#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +7)",
-     "ungemessen": true,
+     "zahl": "S2 ROT: fehlender Leser: keine Spielstärke, keine Übung, kein Elo: kein Brettspiel: Gasthaus und Platz bieten mahl und treff, keinen Tisch mit Brett (0 Bewohner im Akt treff) (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 ROT: fehlender Leser: keine Spielstärke, keine Übung, kein Elo: kein Brettspiel: Gasthaus und Platz bieten mahl und treff, keinen Tisch mit Brett (0 Bewohner im Akt treff) (koerper-core.js:5182) · gemessen 0 · [linse-gpu] nvidia/pascal",
      "r6": "konsum"
     },
     {
@@ -37650,7 +37647,7 @@
   "ohne": 3323
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T17:48:00.503Z",
+ "zeit": "2026-11-30T17:55:15.005Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
