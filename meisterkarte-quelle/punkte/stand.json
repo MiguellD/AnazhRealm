@@ -35587,7 +35587,7 @@
   },
   "karte2.same.physik.flug": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.physik.flug#1 radeon: ungemessen (R10) · karte2.same.physik.flug#1 gtx: Station seit der Messung geändert · karte2.same.physik.flug#2 radeon: ungemessen (R10) · karte2.same.physik.flug#2 gtx: Station seit der Messung geändert · karte2.same.physik.flug#3 radeon: ungemessen (R10) · karte2.same.physik.flug#3 gtx: Station seit der Messung geändert · karte2.same.physik.flug#4 radeon: ungemessen (R10) · karte2.same.physik.flug#4 gtx: Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN · karte2.same.physik.flug#5 radeon: ungemessen (R10) · karte2.same.physik.flug#5 gtx: ungemessen (R10) · karte2.same.physik.flug#6 radeon: ungemessen (R10) · karte2.same.physik.flug#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.physik.flug#1 radeon: ungemessen (R10) · karte2.same.physik.flug#1 gtx: Station seit der Messung geändert · karte2.same.physik.flug#2 radeon: ungemessen (R10) · karte2.same.physik.flug#2 gtx: Station seit der Messung geändert · karte2.same.physik.flug#3 radeon: ungemessen (R10) · karte2.same.physik.flug#3 gtx: Station seit der Messung geändert · karte2.same.physik.flug#4 radeon: ungemessen (R10) · karte2.same.physik.flug#4 gtx: ROT: S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`) an c14ec95b · karte2.same.physik.flug#5 radeon: ungemessen (R10) · karte2.same.physik.flug#5 gtx: ungemessen (R10) · karte2.same.physik.flug#6 radeon: ungemessen (R10) · karte2.same.physik.flug#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.flug#1",
@@ -35658,10 +35658,9 @@
      "id": "karte2.same.physik.flug#4",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs, scripts/lib/kamera-nah.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 62 s von karte2.same.physik.flug#4) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S4 · ROT Leser fehlt: Auftrieb am Flügel: kein Gesetz des Auftriebs — der Löser trägt nur Schwere, Kontakt und Reibung (stamm/koerper-frei.js:421 `_freiSchritt`)",
      "r6": "konsum"
     },
     {
@@ -35704,7 +35703,7 @@
   },
   "karte2.same.physik.fluid": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.physik.fluid#2 radeon: ungemessen (R10) · karte2.same.physik.fluid#2 gtx: Konsum seit der Messung geändert (R6: foundry-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN · karte2.same.physik.fluid#3 radeon: ungemessen (R10) · karte2.same.physik.fluid#3 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#4 radeon: ungemessen (R10) · karte2.same.physik.fluid#4 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#5 radeon: ungemessen (R10) · karte2.same.physik.fluid#5 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#6 radeon: ungemessen (R10) · karte2.same.physik.fluid#6 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#7 radeon: ungemessen (R10) · karte2.same.physik.fluid#7 gtx: ungemessen (R10) · karte2.same.physik.fluid#8 radeon: ungemessen (R10) · karte2.same.physik.fluid#8 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.physik.fluid#2 radeon: ungemessen (R10) · karte2.same.physik.fluid#2 gtx: ROT: S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225) an c14ec95b · karte2.same.physik.fluid#3 radeon: ungemessen (R10) · karte2.same.physik.fluid#3 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#4 radeon: ungemessen (R10) · karte2.same.physik.fluid#4 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#5 radeon: ungemessen (R10) · karte2.same.physik.fluid#5 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#6 radeon: ungemessen (R10) · karte2.same.physik.fluid#6 gtx: Station seit der Messung geändert · karte2.same.physik.fluid#7 radeon: ungemessen (R10) · karte2.same.physik.fluid#7 gtx: ungemessen (R10) · karte2.same.physik.fluid#8 radeon: ungemessen (R10) · karte2.same.physik.fluid#8 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.physik.fluid#2",
@@ -35719,10 +35718,9 @@
      "id": "karte2.same.physik.fluid#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: foundry-core.js, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +7) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 43 s unter dem Grund-Deckel 93 s von karte2.same.physik.fluid#2) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225)",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 · ROT Leser fehlt: Front eines Schwalls: das Zellen-Wasser trägt keinen Impuls, kein Leser nennt Front oder Tempo eines Schwalls (stamm/wasser-zellen.js:1641 `_tickWaterCA`) (verlangt 1 m³ gezeichnetes Wasser binnen 128 m, die Welt erzeugte 225)",
      "r6": "konsum"
     },
     {
@@ -37602,7 +37600,7 @@
   "ohne": 3258
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T22:25:12.026Z",
+ "zeit": "2026-11-30T22:31:31.154Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
