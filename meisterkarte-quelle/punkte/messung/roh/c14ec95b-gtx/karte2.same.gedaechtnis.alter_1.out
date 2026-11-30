@@ -1,0 +1,15 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 171.2 s · Werke und Welt der Sitzung: {"werke":272,"max":3,"typ":"marokkanisch (putz, eisen, stein)","alle":1805,"siedlungen":1,"saat":"anazh-realm-seed","planet":"anazh-realm-seed","zeitMa":0,"tag":0.005385431945513796,"wind":{"x":0.6071803777547629,"z":0.7945640243992824}}
+@@ 171.2 s · same.gedaechtnis.alter S3 umfang {"art":"umfang","erzeugt":1805,"was":"die Welt trägt 1805 Werke","t":171.2}
+@@ 171.2 s · same.gedaechtnis.alter S4 umfang {"art":"umfang","erzeugt":1805,"was":"die Welt trägt 1805 Werke","t":171.2}
+@@ 171.2 s · same.gedaechtnis.alter S5 umfang {"art":"umfang","erzeugt":1,"was":"die Sitzung hält eine Saat (anazh-realm-seed) und damit eine Stoff-Tafel; dahinter fehlt der Bruch am Alter (stamm/siedlung-satz.js:800 `_werkAlterOv` treibt nur den Regler `verwitterun
+@@ 171.2 s · same.gedaechtnis.alter S6 umfang {"art":"umfang","erzeugt":1805,"was":"die Welt trägt 1805 Werke","t":171.2}
+@@ 171.3 s · same.gedaechtnis.alter S7 leser {"art":"leser","fehlt":"verschwundene Siedlung: eine Siedlung wird einmal in ihre Zelle geschrieben und vergeht nie (stamm/siedlung-ort.js:2020 `settlementCells`) — die Welt trägt 1 Siedlungen","t":171.2}
+@@ 171.3 s · same.gedaechtnis.alter S8 umfang {"art":"umfang","erzeugt":1,"was":"die Sitzung hält einen Planeten (Samen anazh-realm-seed), keine fremde Umwelt","t":171.3}
+@@ 232.6 s · same.gedaechtnis.alter S1 warf: /lauf ohne Antwort binnen 61 s
+@@ 262.6 s · same.gedaechtnis.alter S2 warf: /eval ohne Antwort binnen 30 s
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
