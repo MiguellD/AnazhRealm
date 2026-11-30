@@ -1460,9 +1460,12 @@
                     hs[t] = h;
                 }
             }
+        // der Bestand der Säule: das Phytoplankton der Mischschicht im Jahresmittel (Chl × h, C:Chl = cJeN·12/chlJeN ≈ 50) als
+        // `phytoC` gC m⁻² — der Anker des Größenspektrums (tetrapoda `fischSpektrum`), unabhängig von der Kette der Verzehrer
         let mittel = 0;
-        for (let t = 0; t < T; t++) mittel += chl[t];
-        J = Object.freeze({ chl, h: hs, mittel: mittel / T, tiefeM: tQ, pp: (pp * P.cJeN * 12) / 1000 });
+        let bestand = 0;
+        for (let t = 0; t < T; t++) (mittel += chl[t]), (bestand += chl[t] * hs[t]);
+        J = Object.freeze({ chl, h: hs, mittel: mittel / T, tiefeM: tQ, pp: (pp * P.cJeN * 12) / 1000, phytoC: (((bestand / T) / P.chlJeN) * P.cJeN * 12) / 1000 });
         if (_planktonMemo.size > 256) _planktonMemo.clear();
         _planktonMemo.set(key, J);
         return J;

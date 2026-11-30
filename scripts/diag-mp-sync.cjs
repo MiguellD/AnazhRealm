@@ -79,7 +79,8 @@
 // Selbsttest (`--selftest`): die alte Tür wieder eingesetzt (initP2PSync lässt `enabled`, wie es war) → (b) ROT. Die
 // Selbsttests von (c), (d), (e) und (g) laufen im Hauptlauf. (b) wartet auf sein Ereignis (A verbunden, oder die Absicht
 // fehlt), nie in einer Wanduhr-Schleife.
-// Ports: MP_SYNC_PORT (save-server), MP_SYNC_SIGNAL_PORT (signaling), sonst freie des Systems.
+// Ports: MP_SYNC_PORT (save-server), MP_SYNC_SIGNAL_PORT (signaling), sonst freie des Systems. MP_SYNC_DROSSEL=n drosselt den
+// Haupt-Faden beider Seiten n-fach (CDP `Emulation.setCPUThrottlingRate`) — die Last des Läufers am Schreibtisch.
 //
 //   node scripts/diag-mp-sync.cjs [--selftest]
 "use strict";
@@ -392,6 +393,21 @@ function gesetzSicht(H, k0) {
 }
 // Byte-gleich je Teil des Abdrucks (JSON-Text)
 const gleichIn = (A, B) => (k) => JSON.stringify(A[k]) === JSON.stringify(B[k]);
+// (e) DER BEFUND hinter „edits VERSCHIEDEN“: die erste Stelle, an der die Edit-Karten zweier Seiten auseinandergehen, je Seite der
+// Edit [Art, r, x, y, z] mit seinem Boden — und die Klasse: dieselbe Menge in anderer Folge (ein Edit wirkte auf einer Seite
+// vor, auf der anderen nach einem Akt) oder ein Edit, den nur eine Seite trägt (sein Ort oder seine Höhe ist keine Funktion des
+// Akts: die Rutschung las die Lage der Seite)
+function editBefund(A, B) {
+    const [a, b] = [A.edits, B.edits].map((L) => L.map((e) => JSON.stringify(e)));
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (i === a.length && i === b.length) return "";
+    const nurA = a.filter((x) => !b.includes(x));
+    const nurB = b.filter((x) => !a.includes(x));
+    const klasse = !nurA.length && !nurB.length ? "dieselbe Menge in anderer Folge" : `nur A ${nurA.length} · nur B ${nurB.length}`;
+    const je = (S, L, k) => (k < L.length ? `${L[k]} Boden ${JSON.stringify(S.boden[k])}` : "—");
+    return ` — erste Stelle #${i} von ${a.length}/${b.length} (${klasse}): A ${je(A, a, i)} · B ${je(B, b, i)}`;
+}
 // (f) DER SPRUNG: A springt in den Zug vor dem nächsten Sturm am Ort, `ab` Züge voraus (die Front einen Zug davor ohne Sturm)
 // → [die Uhr nach dem Sprung, die Uhr im Sturm] in s
 function sturmSprung(ab) {
@@ -562,6 +578,7 @@ function installiere(alteTuer) {
 async function seite(browser, name, alteTuer) {
     const page = await browser.newPage();
     await page.setViewport({ width: 640, height: 400 });
+    if (process.env.MP_SYNC_DROSSEL) await (page.__drossel = await page.target().createCDPSession()).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.MP_SYNC_DROSSEL) });
     await nullRenderer(page);
     await page.evaluateOnNewDocument(netzLog);
     await page.evaluateOnNewDocument(seitenPumpe);
@@ -1196,6 +1213,7 @@ hauptLauf(async () => {
             "(e) Peers: der Abdruck der Schreib-Akte (Edits, Bauten mit Kennung, Boden) byte-gleich auf A und B",
             g.a.length > 0 && teile.every(g.gleich),
             satz(g.gleich) +
+                editBefund(g.A, g.B) +
                 (g.B.edits.length < g.A.edits.length
                     ? " — Täter _chatTryVoxelDebugCommand: schnitzt direkt statt über dslRun"
                     : "") +
@@ -1442,7 +1460,7 @@ hauptLauf(async () => {
         check(
             "(e) Reload: B trägt nach dem Neuladen denselben Abdruck",
             !!R && teile.every(rg),
-            R ? satz(rg) : "B stand nach dem Reload nicht mit dem Bau"
+            R ? satz(rg) + editBefund(jetztA, R) : "B stand nach dem Reload nicht mit dem Bau"
         );
         if (R) teilSim("Reload mitten im Sturm", jetztA, R);
         // (i) Selbsttest — erst hier, nach dem letzten Vergleich des Lebens (sein Werk lebt nur bei A, siehe oben)

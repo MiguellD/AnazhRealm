@@ -142,7 +142,7 @@
             "stamm": 1
         },
         "scripts/diag-wasser-leben.cjs": {
-            "zweck": "Messung: führt planktonAmOrt aus voxel-worker.js im Faden (vm) mit gelaende- und tetrapoda-core aus (B13: der Schwarm des Planet-Fadens ist das Netz seiner Produktion), mit der Mutante des Fadens ohne Netz",
+            "zweck": "Messung: führt planktonAmOrt aus voxel-worker.js im Faden (vm) mit gelaende- und tetrapoda-core aus (B13: der Schwarm des Planet-Fadens ist das Netz seiner Produktion; B15: sein Größenspektrum ist das des Gesetzes), mit den Mutanten des Fadens ohne Netz und ohne Spektrum — EIN Lader (planktonFaden)",
             "datei": 1
         },
         "scripts/diag-werk-im-wasser.cjs": {

@@ -1,0 +1,73 @@
+diff --git a/gelaende-core.js b/gelaende-core.js
+index 2400229..759b804 100644
+--- a/gelaende-core.js
++++ b/gelaende-core.js
+@@ -762,6 +762,55 @@
+         return best;
+     }
+     // Die Oberlieger-Zahl (Einzugsgebiet in Knoten-Zellen): 1 + die Summe der Nachbarn, die hierher fließen.
++    // PROBE: der See läuft über — die Senke der Ebene 0 über dem Meer gibt ihr Einzugsgebiet an den Ausfluss weiter
++    const UEBER_R = 12;
++    function natSenke(N, kn) {
++        if (kn.natS !== undefined) return kn.natS;
++        let c = kn;
++        const pfad = [];
++        while (c.natS === undefined) {
++            pfad.push(c);
++            const f = knotenFluss(N, c);
++            if (!f) break;
++            c = f;
++        }
++        const s = c.natS !== undefined ? c.natS : c;
++        for (const q of pfad) q.natS = s;
++        return s;
++    }
++    function vor(N, P, Q) {
++        const hp = knotenHp(N, P), hq = knotenHp(N, Q);
++        return hp < hq || (hp === hq && (P.i < Q.i || (P.i === Q.i && P.j < Q.j)));
++    }
++    function auslass(N, P) {
++        if (P.auslass !== undefined) return P.auslass;
++        P.auslass = null;
++        const drin = new Set([P]);
++        const rand = [];
++        const dazu = (m) => {
++            if (drin.has(m) || Math.max(Math.abs(m.i - P.i), Math.abs(m.j - P.j)) > UEBER_R) return;
++            drin.add(m);
++            rand.push(m);
++        };
++        const nb = (c) => {
++            for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (di || dj) dazu(knoten(N, 0, c.i + di, c.j + dj));
++        };
++        nb(P);
++        while (rand.length) {
++            let bi = 0;
++            for (let t = 1; t < rand.length; t++) if (knotenHp(N, rand[t]) < knotenHp(N, rand[bi])) bi = t;
++            const c = rand[bi];
++            rand[bi] = rand[rand.length - 1];
++            rand.pop();
++            const s = natSenke(N, c);
++            if (s !== P && (s.senke === 2 || vor(N, s, P))) {
++                P.auslass = c;
++                break;
++            }
++            nb(c);
++        }
++        return P.auslass;
++    }
+     function knotenA(N, kn) {
+         if (kn.A) return kn.A;
+         kn.A = 1; // Zyklus-Wache (Fluss ist streng fallend — greift nie)
+@@ -772,6 +821,12 @@
+                 const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
+                 if (knotenFluss(N, m) === kn) a += knotenA(N, m);
+             }
++        if (kn.k === 0)
++            for (let dj = -UEBER_R; dj <= UEBER_R; dj++)
++                for (let di = -UEBER_R; di <= UEBER_R; di++) {
++                    const m = knoten(N, 0, kn.i + di, kn.j + dj);
++                    if (m !== kn && knotenFluss(N, m) === null && m.senke === 1 && auslass(N, m) === kn) a += knotenA(N, m);
++                }
+         kn.A = a;
+         return a;
+     }
