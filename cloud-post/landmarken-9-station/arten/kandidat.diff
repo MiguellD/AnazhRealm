@@ -1,14 +1,12 @@
-diff --git a/meisterkarte-quelle/punkte/stationen/k2-leben.js b/meisterkarte-quelle/punkte/stationen/k2-leben.js
-index 57102ca..cc7e71d 100644
 --- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
 +++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
-@@ -168,6 +168,14 @@ L.perspektive("pflanzen", (() => {
+@@ -168,6 +168,14 @@
                                      if ((c.layer === "tree" || c.layer === "under") && pflanze.test(sp))
                                          nimm(sp, c.variantIndex == null ? c.gestalt : c.variantIndex, c.x, c.fuss && Number.isFinite(c.fuss.y) ? c.fuss.y : p.y, c.z);
                                  }
-+                            // DIE GATTUNG TRÄGT IHRE GESTALT (Sprosse 1, landmarken-9 Kopf 7; die Gattungs-Wand gate:altlasten): je Baum-Art des
++                            // DIE GATTUNG TRÄGT IHRE GESTALT (Sprosse 1, landmarken-9 Kopf 10; die Gattungs-Wand gate:altlasten): je Baum-Art des
 +                            // Bestands die Gestalt, die der EINE Leser des Platzier-Pfads zeichnet (`_foundryPresetFor`, stamm/studio-bruecke.js) —
-+                            // leiht eine Gattung die Gestalt einer fremden (bis Kopf 7 Kiefer → fichte, Erle → weide), zeigt das Bild sie nicht
++                            // leiht eine Gattung die Gestalt einer fremden (bis landmarken-9 Kopf 10 Kiefer → fichte, Erle → weide), zeigt das Bild sie nicht
 +                            const baumArten = Object.keys(je).filter((sp) => /^baum_/.test(sp));
 +                            const geliehen = baumArten
 +                                .map((sp) => [sp, r._foundryPresetFor(sp)])
@@ -17,7 +15,7 @@ index 57102ca..cc7e71d 100644
                              const wuchs = new Set(Object.keys(je).map((s) => s.split("_")[0]));
                              if (st.voxelChunkGrass && st.voxelChunkGrass.size) wuchs.add("gras");
                              const tafel = new Set(Object.keys(AnazhRealm.SPECIES_TREE_PARAMS || {}).concat(Object.values(AnazhRealm.SAAT_BUSCH || {})));
-@@ -209,7 +217,7 @@ L.perspektive("pflanzen", (() => {
+@@ -209,7 +217,7 @@
                                  saaten.push(...(await Promise.all(Array.from({ length: Math.min(10, A.saaten - i) }, (_, k) => gang(fnv("pflanzen-saat-" + (i + k)), A.saatZellen, A.gangM)))));
                              let haMax = 0;
                              for (const k of Object.keys(ha)) haMax = Math.max(haMax, Object.keys(ha[k]).length);
@@ -26,7 +24,7 @@ index 57102ca..cc7e71d 100644
                          }, { bildM: 600, gangZellen: 200, gangM: 20000, saaten: 100, saatZellen: 8 });
                      } catch (e) {
                          fehler = String((e && e.message) || e).slice(0, 200);
-@@ -242,7 +250,13 @@ L.perspektive("pflanzen", (() => {
+@@ -242,7 +250,13 @@
                      const dup = w.n ? 100 * (1 - w.gestalten / w.n) : null;
                      const tafel = "die Arten stehen in EINER Tafel (" + w.tafel + " Zeilen: stamm/vegetation-baum.js SPECIES_TREE_PARAMS, phyto-core FOREST_SPECIES), je Art " + w.vps + " Gestalten";
                      const roh = {

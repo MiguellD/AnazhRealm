@@ -1,34 +1,44 @@
-STATIONS-KANDIDAT landmarken-9 — leben.pflanzen.arten#1 (Klasse P: der Blind-Prüfer urteilt ≥ 80 %; die Station stellt die
-Vorbedingung: Gattungs-Wand 0 im Bestand der Pose)
+STATIONS-KANDIDAT landmarken-9 — leben.pflanzen.arten#1 (Stand 30.11., gegen punkte-maschine 52b173e2)
 
 BASIS
-- kandidat.diff gilt gegen punkte-maschine 42e6c623 (29.11.). Basis-Blob → Ergebnis-Blob:
-    meisterkarte-quelle/punkte/stationen/k2-leben.js  57102ca0 → cc7e71dd   (16 + / 2 −, node --check grün, git apply --check grün)
-- Der Kopf dazu: landmarken-9 7 eba4eebc (Elter main da8e1e70), fährt im Bündel heil-5.
+- kandidat.diff gilt gegen punkte-maschine 52b173e2 (Buchung 167 von 1 718). Basis-Blob → Ergebnis-Blob:
+    meisterkarte-quelle/punkte/stationen/k2-leben.js  d4f3655e → 64fe5be9   (16 + / 2 −; node --check grün, git apply --check grün)
+- Der Kopf dazu: landmarken-9 10 (Kopf 8 2a6c63ae neu gesetzt auf buendel-heil-11 8c9f6f9a, Zweig landmarken-9-10). Das Gesetz
+  der Gattung (foundry-core PRESETS je Gattung, STREU_NAMEN, die Gattungs-Wand in gate:altlasten) steht im main erst, wenn
+  das Bündel mit Kopf 10 landet; bis dahin liest die Station am main die alte Tafel (Kiefer → fichte, Erle → weide) und
+  nennt sie ROT beim Namen.
 
-DIE WURZEL (Koordinator 09:38, Blind-Prüfer 21 von 60)
-- Die Art-Tafel der Welt (stamm/studio-bruecke.js STREU_NAMEN, der EINE Leser `_foundryPresetFor`) zeichnete baum_kiefer als
-  fichte und baum_erle als weide: das Bild zeigte keine eigene Gattung, die der Blind-Prüfer trennen konnte. Kopf 7 gibt jeder
-  Gattung ihre Gestalt; die Gattungs-Wand (gate:altlasten, scripts/diag-altlasten.cjs) hält es im Kopf. Die Station sah es bis
-  hier nicht: sie zählte Arten und Gestalten, nie, WELCHE Gestalt eine Art zeichnet.
+RICHTER (wörtlich, vision/MEISTERKARTE-2.md Zeile 1099, Klasse P)
+  „Blindtest 10 Bilder je Gestalt: Gattung ≥ 80 % richtig; Herbar-Bildpaar je Gestalt ≥ 0,7“
+  Der Richter ist der Blind-Prüfer (R11-Panel) an den Bildern der Radeon — nicht die Station, nicht diese Bahn.
 
-DER SCHNITT (eine Stelle, k2-leben.js, Sprosse 1 der Leiter leben.pflanzen.arten)
-1. Im Lauf der Seite (dieselbe Funktion, die den Bestand am Spieler zählt): je Baum-Art des Bestands (`baum_*` aus Bauten und
-   Streu-Zellen, derselbe Schlüssel `je`) die Gestalt des EINEN Lesers des Platzier-Pfads, `r._foundryPresetFor(sp)` — keine
-   eigene Tafel, keine Kopie der OFFEN-Zeilen der Wand. Eine Art, deren Gestalt nicht ihr eigener Name ist, heißt geliehen
-   („baum_kiefer → fichte“).
-2. Sprosse 1: werte `gattungenGeliehen` und `baumArtenImBestand`; ist eine geliehen, steht `nicht` mit jeder Art beim Namen und dem
-   Täter (STREU_NAMEN, `_foundryPresetFor`) — neben der bestehenden Vorbedingung „Bestand ≥ 10 Gestalten“. Kein neues Soll: das
-   Urteil „Gattung ≥ 80 %“ fällt weiter am Blind-Prüfer.
+SOLL (unverändert, k2-leben.js Sprosse 1)
+- K.soll(A_ID, 1, "Gattung ≥ 80 % richtig", key gattungProzent, %)
+- K.soll(A_ID, 1, "Herbar-Bildpaar je Gestalt ≥ 0,7", key herbar)
+- Der Diff setzt KEIN neues Soll. Er stellt die Vorbedingung des Prüfers als `nicht` beim Namen: jede Baum-Art des Bestands
+  zeichnet ihre eigene Gestalt (Gattungs-Wand 0 im Bestand der Pose), neben der bestehenden „Bestand ≥ 10 Gestalten“.
 
-KONSUM (gemessen, der Leser am lebenden Spiel-Objekt, Null-Welt nach __weltDa, alle 12 Baum-Arten der Art-Tafel)
-- main 0cff336f (vor Kopf 7): 4 geliehen — baum_erle → weide · baum_kiefer → fichte · baum_palme → weide · baum_zypresse → tanne.
-- Kopf 7: 2 geliehen — baum_palme → weide · baum_zypresse → tanne (beide offen benannt in GATTUNG_OFFEN der Wand, mit Grund).
-- Den Bestand der Pose selbst trägt die Null-Welt nicht (die Streu wächst dort nicht: 0 Zellen in 90 s); welche Arten im Bestand
-  der Mess-Wiese stehen, zählt der erste Lauf an der Werkbank. Steht dort eine Palme oder Zypresse, nennt die Station sie ROT beim
-  Namen — das ist die ehrliche Grenze von Kopf 7, kein Fehler des Lesers.
+ZEUGE
+- Der Leser ist der EINE Leser des Platzier-Pfads, `r._foundryPresetFor(sp)` (stamm/studio-bruecke.js), am lebenden
+  Spiel-Objekt, je Baum-Art `baum_*` des Bestands (derselbe Schlüssel `je`, mit dem die Station den Bestand am Spieler zählt).
+  Keine eigene Tafel, keine Kopie der OFFEN-Zeilen der Wand.
+- Neue Werte der Sprosse: `gattungenGeliehen` (Zahl der Arten, deren Gestalt nicht ihr Name ist) und `baumArtenImBestand`.
+  Der Zeuge der Sprosse bleibt der der Leiter (antworten, zellen, arten, individuen, saaten).
+- Gemessen am Leser (Null-Welt nach __weltDa, alle 12 Baum-Arten der Art-Tafel):
+    main 0cff336f: 4 geliehen — baum_erle → weide · baum_kiefer → fichte · baum_palme → weide · baum_zypresse → tanne
+    Kopf 7/8/10:   2 geliehen — baum_palme → weide · baum_zypresse → tanne (beide offen benannt, GATTUNG_OFFEN der Wand, mit Grund)
+  Die Gattungs-Wand (gate:altlasten, in check:statik) liest dasselbe: am main ROT 3 beim Namen, am Kopf 0.
+
+POSE-VORSCHLAG — Pose ungesehen.
+  Die Pose stellt ein Macher am Gerät (Radeon); diese Bahn hat keine GPU und hat kein Bild dieser Pose gesehen.
+  Vorschlag: die Mess-Wiese (`u.auge.ort: "wiese"`), Ego 1,7 m am Waldrand, Blick in den Bestand, Mittag im Sommer; je Gestalt
+  der Bestand-Arten (Fichte, Kiefer, Tanne, Buche, Eiche, Erle, Weide, Birke, Hasel und die übrigen der Tafel) zehn Bilder, je
+  Bild EIN Baum dieser Gestalt freigestellt im Mittelgrund (8–25 m, ganze Krone im Bild), dazu je Gestalt ein Nah-Bild von
+  Rinde und Blatt für das Herbar-Bildpaar. Wo die Pose eine Palme oder Zypresse in den Bestand stellt, steht die Station
+  ROT beim Namen, bevor der Prüfer urteilt (die ehrliche Grenze dieses Kopfs, kein Fehler des Lesers).
+  Keine Prozent-Vorhersage: was der Blind-Prüfer an diesen Bildern trennt, ist ungesehen.
 
 EHRLICH OFFEN
 - Die Zypresse (L1-Deckung 0,61–0,64 gegen Band 0,8) und die Palme (kein Wuchsgesetz der Monokotyle) zeichnen fremde Gestalt.
 - Kiefer und Erle wachsen auf der Ertragskurve von Fichte und Weide (phyto-core FOREST_ERTRAG.art, OFFEN mit Quelle).
-- Gebucht wird nichts mit diesem Diff: die Sprosse bucht erst der Blind-Prüfer (≥ 80 %) an der Radeon.
+- Gebucht wird mit diesem Diff nichts: die Sprosse bucht erst der Blind-Prüfer (≥ 80 %) an der Radeon.
