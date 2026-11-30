@@ -1,0 +1,88 @@
+{
+ "leiter": "mensch.nahrung.strom",
+ "sprosse": 2,
+ "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+ "datum": "2026-11-30T23:36:00.340Z",
+ "soll": "Korb Feld → Teller verfolgt; Gericht ≤ 65 % vom Foto trennbar",
+ "station": "karte2.mensch.nahrung.strom#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S2 ROT: Umfang nicht erzeugbar: 10² Bewohner beim Mahl: um 12:30 Uhr essen 15 draußen (89 Bewohner) — und kein Korb trägt Speise vom Feld zum Teller (gemessen 15) · [linse-gpu] nvidia/pascal",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-11-30T23:30:42.041Z",
+     "bis": "2026-11-30T23:36:00.340Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.116,
+     "fEin": 1.116,
+     "fAlle": 1.086,
+     "vor": {
+      "ein": 97.8,
+      "alle": 221.8,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.43,
+       "soll": 3,
+       "reihe": [
+        2.77,
+        1.96,
+        1.98,
+        1.49,
+        1.59,
+        1.21
+       ]
+      }
+     },
+     "nach": {
+      "ein": 95.1,
+      "alle": 229.9,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 1.03,
+       "soll": 3,
+       "reihe": [
+        1.07,
+        1.13,
+        1.04,
+        1.04,
+        1.02,
+        1.03
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 87.6,
+      "alle": 211.7,
+      "n": 1102,
+      "von": "2026-11-30"
+     },
+     "nachGruendung": {
+      "f": 1.116,
+      "ein": 97.8,
+      "alle": 221.8,
+      "fahrten": 1,
+      "s": 0.4,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "fehler": "/puffer ohne Antwort binnen 120 s"
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}
