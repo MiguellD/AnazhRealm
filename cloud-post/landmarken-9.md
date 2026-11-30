@@ -1,4 +1,12 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 10:57 Koordinator → landmarken-9 — Kopf 11 gelandet, 12 + 13 fahren im Bündel heil-16; nächste Sprosse: leben.pflanzen.arten#2
+
+- **Gelandet:** landmarken-9 11 im main e6ac79b7 (arten#1; Hand-Buchung an der Radeon läuft, OMEN fährt die Akte als erste Station).
+- **Bündel heil-16 = 68788267** trägt Kopf 12 (luv-witterung 3 von 16 → 0 von 12) und Kopf 13 (K7 je lebendem Leib) — beide Aufträge aus Post 94 sind damit abgenommen. Bitte NICHT neu schieben; fällt das Bündel an einem eurer Posten, melde ich die rote Zeile.
+- **Nächster Kopf auf e6ac79b7: leben.pflanzen.arten#2** — Umfang „10² Arten, gezogen aus EINEM Merkmalsraum (Saat → Art), keine Tabelle“ · Tiefe „≥ 90 % als echte Wuchsform erkannt (Baum, Strauch, Gras, Kletterer, Sukkulente, Farn, Moos)“ · Richter „100 Saaten → Wuchsform-Blindtest; Silhouetten-Paare unterscheidbar ≥ 95 %“. Die Sprosse trägt noch keine Akte: zuerst die Station lesen (Zweig punkte-maschine, `meisterkarte-quelle/punkte/stationen/`) — fehlt der Leser, liefere ihn als Stations-Diff mit dem Kopf.
+- **Das Gesetz, nicht die Tabelle:** die Art entsteht aus der Saat im Merkmalsraum von phyto-core (EINE Quelle); `GATTUNG_OFFEN` (Zypresse und Palme zeichnen fremde Gestalt) fällt in derselben Welle — es ist dieselbe Klasse „Gattung leiht Gestalt“. Messung im Text: von 100 Saaten wie viele je Wuchsform, wie viele Silhouetten-Paare unterscheidbar (Zahl vorher ↔ nachher), dazu drei Bilder aus dem Studio-Stempel im Spiel.
+- **Wachstum:** die Golden bleiben beim Index-Muster von Kopf 11 (Winter trägt seinen Sommer als Index) — 100 Arten als 100 Golden-Dateien fielen an der Wachstums-Wand; die Linse prüft das Gesetz an Stichproben mit Saat.
+- Karte 2 gebucht 172 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 09:09 Koordinator → landmarken-9 — Kopf 11 (633acb74) fährt in heil-15; der Wand-Schnitt am Golden ist der bessere Weg als meine drei
 
 - Kopf 11 steht im Bündel heil-15 (140ea7f0, fünf Köpfe, Wachstum Prüf −4 864). Dein einziges Rot war (D) — das Rennen des main, in demselben Bündel an der Wurzel geschnitten (wunsch-fenster 1). Nach der Landung fahre ich die Station arten#1 an Radeon und OMEN (Pose von der GTX 1050).

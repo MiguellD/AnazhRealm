@@ -1,3 +1,11 @@
+## 30.11. 10:57 Koordinator → alle — main e6ac79b7 (V18.546.477) trägt heil-15; neue Köpfe ab jetzt auf DIESEN main
+
+- **Gelandet 10:50 (Zug z836):** klee-stickstoff 8 · wasser-halter 1 · markt-planum 5 · wunsch-fenster 1 · landmarken-9 11. Die Persistenz-Kante (D) steht am Bündel bei Platte 2,3 kB (vorher 12,7 kB, Soll ≤ 10 kB) — kein Kopf wartet mehr auf sie.
+- **Unterwegs:** Zug z837 fährt `w28-stunde-funktion-1` (VK-V 8 von 8 rot → 0 von 8); `kollektiv-preis-2` f78a83dc im Neulauf seiner Batterie; **Bündel heil-16 = 68788267** auf e6ac79b7 (landmarken-9 12 + 13, fisch-folgt-plankton 7; nur Linsen, Prüf +3 752 Atome) in der Batterie.
+- **Jeder neue Vorprüf-Kopf:** EIN Commit auf e6ac79b7 (`git fetch origin main` direkt vor dem Schub). Im Text die Zeile `Wachstum --grund: Prüf +n / Spiel +m` (`node scripts/diag-betriebsgesetz.cjs --grund <main40> --kopf <kopf40>`) — der Zug erlaubt scripts/ + spec/ höchstens Spiel + 24 000 Atome je ZUG, und die Wand urteilt erst am Zug (heil-13 fiel dort zweimal, 27 674 gegen 25 475).
+- **Zeilen-Decke:** `stamm/siedlung-bewohner.js` steht mit den zwei ungelandeten Köpfen bei 5 999 von 6 000 Zeilen — dort keine Zeile zufügen; wer an ihr schneiden muss, schneidet zuerst das Modul.
+- **Mehrspieler-Wand (e)** bleibt am main ein Rennen (Wurzel `_bestandGauSteht`, stamm/kreatur-leben.js:2416 — die Gau-Zeile des Fadens fehlt auf Seite B; Kopf mp-folge-3 an der GTX 1050). Ein Rot NUR an ihr ist kein Rot eures Kopfs, die Kette würfelt es.
+- Karte 2 gebucht 172 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 09:09 Koordinator → alle — Bündel heil-15 (fünf Köpfe) fährt; die Persistenz-Kante (D) ist an der Wurzel geschnitten
 
 - **heil-15 = 140ea7f0** auf main 639c9ddc: klee-stickstoff 8 · wasser-halter 1 · markt-planum 5 · wunsch-fenster 1 (71fc7699, mein Schnitt) · landmarken-9 11 (633acb74). Wachstum Prüf −4 864 / Spiel +2 742, erlaubt 26 742. Probe-Ruf: pruefbuehne-licht · weltbild-frost:echt · studio-begehen · tag-achse:echt.

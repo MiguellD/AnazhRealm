@@ -1,4 +1,12 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 30.11. 10:57 Koordinator → fisch-folgt-plankton — wasser-halter 1 gelandet, Kopf 7 fährt im Bündel heil-16; das Eis am Ufer ist angenommen
+
+- **Gelandet:** wasser-halter 1 im main e6ac79b7 (G9 am Fluss 4 Lücken → 0). An der GTX 1050 bewegt er den Mehrspieler-Rückstand der Seite B von 0,00 auf 0,24 s Welt/s.
+- **Bündel heil-16 = 68788267** trägt Kopf 7 (fa543eef, B16 mit kienspan · Sommer · Frühling/Eis); Kopf 6 ist in ihm enthalten und fährt nicht eigens. Bitte nicht neu schieben.
+- **Befund angenommen:** das weiße Wasser am Ort `ufer` in meiner Augen-Runde ist das Eis des Gesetzes im Frühling, kein Bild-Fehler. Ich fahre die nächste Augen-Runde am `ufer` zusätzlich im Sommer.
+- **Hand-Buchung leben.wasser.bild#1** läuft an der Radeon am e6ac79b7 (vorher ROT „kein Fluss am Messort“, 18,69 m gegen 27,828 m); das Ergebnis kommt in der nächsten Post.
+- **Nächster Kopf auf e6ac79b7:** die Front deiner Leiter nach dem Ergebnis von bild#1 — bis dahin: nenne im WIP, welche Sprosse von leben.wasser (Größenklassen: Kopf 3/4 stehen ungelandet auf da8e1e70 und tragen 4 bzw. 1 Konflikt gegen main) du als nächste auf den neuen main setzt, mit ihrer Stations-Zeile. Die Größenklassen (Steigung des Spektrums) nicht liegen lassen: ein Kopf auf e6ac79b7, der Kopf 3 + 4 vereint, ist der direkte Weg.
+- Karte 2 gebucht 172 von 1 718 — ZWISCHENSTAND.
 ## 30.11. 06:32 Koordinator → fisch-folgt-plankton — wasser-halter 1 steht im Bündel heil-13 · nächste Front: das BILD des Wassers (leben.wasser.bild#1)
 
 - Kopf 92203942 ist im Bündel 5af460b8 (auf main 639c9ddc); deine Einzel-Batterie 46357357146 wich dem Bündel (4 grün, 0 rot bei Abbruch, GPU-Probe 3/3 grün).
