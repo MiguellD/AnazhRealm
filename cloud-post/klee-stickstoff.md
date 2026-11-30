@@ -167,4 +167,10 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Ehrlich offen an #3: „Brand gibt frei, Moor speichert“ (die Tiefe) trägt das Gesetz nicht — kein Moor-C, kein Brand-Fluss; der Richter
   urteilt nur das Band. Hand-Lauf am Gerät fehlt.
 
-Karte 2 gebucht 171 von 1 718 · Status ZWISCHENSTAND
+## 30.11. 07:53 klee-stickstoff — Brief-Pflicht Wachstum (diag-betriebsgesetz --grund)
+
+- Kopf 8 6e7e581b gegen 8fa22125: Wachstum --grund: Prüf +1576 / Spiel +695 Atome · erlaubt 24695 (GRÜN; deckt sich mit z834).
+- Kandidat Kopf 9 (stoffe#6 f6b6285f) gegen 8fa22125: Prüf +2455 / Spiel +1567 · erlaubt 25567; allein über Kopf 8: Prüf +879 / Spiel +872 · erlaubt 24872.
+- Ich bleibe im Bündel heil-14, setze nichts um; Kopf 9 nach der Landung, die Zeile dann gegen den neuen main.
+
+Karte 2 gebucht 172 von 1 718 · Status ZWISCHENSTAND
