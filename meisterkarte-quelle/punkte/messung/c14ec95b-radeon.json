@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "radeon",
- "zeit": "2026-11-30T17:58:54.051Z",
+ "zeit": "2026-11-30T18:14:43.961Z",
  "host": "MiguellD",
  "je": {
   "profiband.K4#1": {
@@ -1160,6 +1160,237 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.entfaltung.schirm#1": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "Deckel 114 s gerissen: Stille seit 47.6 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.4 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT genesis-third 59.2 s)",
+   "exit": 1,
+   "minuten": 1.92,
+   "grund": "Deckel 114 s gerissen: Stille seit 47.6 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.4 s — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT genesis-third 59.2 s)",
+   "s": 115.1,
+   "fremd": {
+    "s": 127.4,
+    "takte": 26,
+    "fremdS": 184.8,
+    "kerne": 1.45,
+    "fensterKerne": 2.087,
+    "namen": [
+     [
+      "node.exe punkte/punkte.cjs buchen --kopf c14ec95b995856778d3237dc3ad7c2e94dfad066",
+      47.22
+     ],
+     [
+      "bash.exe werkzeug/gpu-lauf.sh --waechter 889131 claude/gpu-schloss.wache.889131",
+      14.63
+     ],
+     [
+      "WorkloadsSessionHost.exe",
+      9.8
+     ]
+    ],
+    "dienerS": 239.14,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      154.69
+     ],
+     [
+      "dwm.exe",
+      57.86
+     ]
+    ],
+    "geraetS": 90.97,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      43.06
+     ],
+     [
+      "svchost.exe",
+      37.64
+     ],
+     [
+      "SearchIndexer.exe",
+      4.88
+     ]
+    ],
+    "eigenS": 341.64,
+    "rechnerKerne": 24,
+    "spannen": {
+     "vor": 1.223,
+     "nach": 1.897,
+     "station": 2.974
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 106.5,
+     "alle": 301.5,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 4.34,
+      "s": 2,
+      "soll": 6,
+      "reihe": [
+       1.78,
+       11.56,
+       5.25,
+       8.54,
+       5.95,
+       2.74
+      ]
+     },
+     "spanne": [
+      1796062485973,
+      1796062486526
+     ]
+    },
+    "nach": {
+     "ein": 103.2,
+     "alle": 302.3,
+     "cpuEin": 93,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.79,
+      "s": 0,
+      "soll": 6,
+      "reihe": [
+       1.85,
+       1.29,
+       1.47,
+       1.4,
+       1.04,
+       0.51
+      ]
+     },
+     "spanne": [
+      1796062601624,
+      1796062602188
+     ]
+    },
+    "ruhe": {
+     "ein": 83,
+     "alle": 255.2,
+     "n": 992,
+     "von": "2026-11-17"
+    },
+    "f": 1.283,
+    "fEin": 1.283,
+    "fAlle": 1.185,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 24 Kerne · AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T18:14:43.961Z",
+   "abdruck": "0b389cec986f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
+ },
+ "sitzung": {
+  "start": "2026-11-30T18:13:57.652Z",
+  "ordner": "sitzung-20261130-191357",
+  "port": 7804,
+  "warten": 0.19,
+  "bootS": 6,
+  "grundstellungS": [],
+  "proben": 1,
+  "freigaben": [],
+  "geraet": {
+   "name": "Radeon 890M",
+   "adapter": "AMD Radeon(TM) 890M Graphics",
+   "preis": true
+  },
+  "orte": [
+   {
+    "ort": null,
+    "vor": "karte2.same.entfaltung.schirm#1",
+    "s": 21.5,
+    "takte": 815,
+    "chunks": 81,
+    "nach": null
+   }
+  ],
+  "wegeTueren": [],
+  "felder": [
+   {
+    "probe": "karte2.same.entfaltung.schirm#1",
+    "weg": [
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
+     "__bandDecke",
+     "__zensusCalls"
+    ]
+   }
+  ],
+  "wirt": [
+   {
+    "probe": "karte2.same.entfaltung.schirm#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     201.6,
+     310.4
+    ],
+    "ungemessen": null
+   }
+  ],
+  "messHalt": [
+   {
+    "probe": "karte2.same.entfaltung.schirm#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   }
+  ],
+  "ciBlicke": 2,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 308,
+   "frameP95": 50.15,
+   "taktP95": 14.39,
+   "vramMax": 142.5,
+   "seiten": 1,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [
+    {
+     "probe": "karte2.same.entfaltung.schirm#1",
+     "m": 1083,
+     "ringVor": 4,
+     "ringMin": -1
+    }
+   ],
+   "zapfen": 153,
+   "luecken": 0,
+   "letzteLuecke": null
+  },
+  "fahrtS": 155.5,
+  "minuten": 2.96
  }
 }
