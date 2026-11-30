@@ -2,7 +2,28 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 09:11 — Karte 2 = 172 · main = 639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d · Bündel heil-15 (fünf Köpfe) in der Stempel-Kette · Persistenz (D) an der Wurzel geschnitten · Budget Woche 82 % — DIESER Block ist der Einstieg
+### NACHTRAG 30.11. 10:09 — Stempel heil-15, Zug z835 mit altem Stempel, zwei Ketten — DIESER Block ist der Einstieg
+
+**Karte 2: 172 von 1 718** (Leser 09:12 an pm 9a3b665d). main = 639c9ddc (V18.546.476), Runde 58 (GTX 22/231, Radeon 22/36). Budget 10:06: Woche 84 % · Fable 58 % · Kontext 35 %; die Woche stieg in der letzten Stunde um 2 Punkte, bis zur Notbremse (98 %) bleiben 14 Punkte, Rücksetzung 5.12. 21:00. Zusatz-Nutzung aus (die Frage steht seit 09:14 beim Schöpfer, nicht wiederholen).
+
+**Bündel heil-15 = 140ea7f0** (fünf Köpfe auf 639c9ddc: klee-stickstoff 8 · wasser-halter 1 · markt-planum 5 · wunsch-fenster 1 · landmarken 9-11), Batterie Versuch 2 21/21 grün, GPU-Probe 3/3, **gestempelt `w28-buendel-heil-15` = bfed625a um 09:52:58**. Persistenz (D) am Bündel in echter Linse: Δ roh 1,1 kB, Platte 2,3 kB (vorher 12,7 kB) — der Wunsch-Schnitt `_wunschNimm` (stamm/bild-himmel.js) trägt.
+
+**Zug z835 (09:58):** nahm den alten Stempel `w28-buendel-heil-13` (ed3a3aca, am 30.11. 07:45 an der Wachstums-Wand gefallen, „Köpfe wieder frei“) MIT; der Paar-Konflikt (Klasse d, spec/asset-contract/v1/golden/erle-s12345-L0-winter.json) warf heil-15 aus dem Kandidaten, Kandidat e08c6b4a trägt nur heil-13 und fällt am Puls wieder an der Wand. **Heilung 10:03:** Zeile `w28-buendel-heil-13 ed3a3acab13a618099159e177af4756d249ae395` in `/tmp/claude/w4/zug-kopf-ruht.txt` (Ruhe-Register des Dienstes, zug-dienst.sh Z. 374; kein Zweig gelöscht). Erwartung nach dem Fall: `urteilen` gibt beide Köpfe frei (Z. 536), `zug-wand-fiel.txt` trägt den Schlüssel des Paars, z836 sammelt nur heil-15. ZU BESTÄTIGEN: `tail /tmp/claude/w4/zug-nie-leer.log` zeigt „z836 fährt: w28-buendel-heil-15“. Bleibt heil-15 liegen: `zug-gefahren.txt` und `zug-nicht-gelandet.txt` nach seiner Zeile lesen, Ursache an zug-dienst.sh Z. 540–565.
+
+**Zwei Köpfe mit eigener Stempel-Kette** (beide EIN Commit auf 639c9ddc, gegeneinander und gegen heil-15 glatt, stamm/siedlung-bewohner.js vereint 5 999 Zeilen unter der 6 000-Decke):
+- `kollektiv-preis-2` = f78a83dc (Preis-Macher: je Punkt ein `yield` im Ausweg-Gang; Radeon p95 41,4/41,9 → 33,5 ms, Hänger > 60 ms 8/8 → 1/1; Linse „ausweg-512“). Code-Check 46386292582 läuft; Kette `S/kp/kette.log`, Stempel-Name w28-kollektiv-preis-2. Sprosse karte2.mensch.menge.kollektiv#2 bucht erst mit OMEN-Akte am gelandeten Kopf.
+- `stunde-funktion-1` = 7b16a795 (Heiler VK-V: der Sprung der Uhr nimmt Ankommenden Ziel/Weg/Stand; VK-V 8/8 rot → 0/8). Code-Check 46383842412 Versuch 1: 20 grün, 1 rot = Mehrspieler-Wand (benanntes Rennen), die Kette würfelte 10:08 neu; Kette `S/vkv/kette.log`, Stempel-Name w28-stunde-funktion-1.
+- Neu in der Schlange: `fisch-folgt-plankton-wasser-bild-1` = 10eafeca (Kopf 6, nur Linse B16 „Wasser gegen Himmel am Ufer“: WebGL Luma 77,9 < 125,9; scripts/ +142 Zeilen; glatt gegen alle drei) — fährt im nächsten Bündel mit, kein eigener Stempel.
+
+**Geräte.** OMEN: Sohle ABAB p95 25,29|25,27 → 25,29|25,30 ms bei nur 2 aktiven Bewohnern (aktiv = Nahring, siedlung-bewohner.js:2686); mein Entscheid: EIN Lauf an der dichtesten Mitte, kein erzwungener dritter; nach der Landung von heil-15 lfp#2 als normale Station mit Wache, Halter-Fix am Runden-Sprung. GTX 1050: nach Reload rechnet Seite B 0,00 s Welt/s — `_feldTakt` (kreatur-leben.js:3060) bricht an `_bestandGauSteht`/`_bestandBereit` (:2410); dieselbe Wurzel wie OMENs rs3 (Bestand 0 Schritte) → EINE Wurzel für lfp#2 und die Mehrspieler-Wand, noch ohne Macher.
+
+**Front-Klassen, korrigiert:** „27 Fronten an der Stadt-Größe“ war zu grob — nur ≈ 6 hängen an 10⁴ Häusern (bau.innen#4, geist.absicht#3, geist.netz#3, menge.rhythmus#3, stadt.form#2, stadt.messlatte#3); der Rest braucht je ein eigenes Gesetz. Kandidat des nächsten lokalen Machers: karte2.mensch.wirtschaft.energie#2 (Mühle folgt Abfluss und Wind). Beide lokalen Plätze frei; Start nur bei ≥ 8 GB frei.
+
+**Nach der Landung von heil-15, in dieser Folge:** Runden-Sprung (`S/runde/runde-jetzt.cjs sprung`) · Post an alle (neuer main) · Hand-Läufe bild#1 und arten#1 an der Radeon + Auftrag an OMEN · stoffe#5/#6 Stations-Diffs der Klee-Bahn wanden und setzen · Augen-Runde am neuen main mit Bildern · Bündel aus kp-2 + vkv + Fisch 6, sobald zwei davon grün stehen.
+
+**Offen ohne Macher:** `_bestandGauSteht` nach Reload · Kampf luv-witterung (Auftrag bei landmarken-9: WIP 09:32 „Wurzel = Lage des Wolfs, 12/12 grün“) · Kamera-Laub K7 · lila Flecken Wiese · Erd-Flecken Markt · Kasten-Häuser · Modul-Schnitt stamm/siedlung-bewohner.js (Decke). Stille Cloud-Bahnen seit 29.11.: wetter-lagen, jungtier, raum-funktion (neue Karten nur mit Klick des Schöpfers).
+
+### NACHTRAG 30.11. 09:11 — Karte 2 = 172 · main = 639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d · Bündel heil-15 (fünf Köpfe) in der Stempel-Kette · Persistenz (D) an der Wurzel geschnitten · Budget Woche 82 %
 
 - **Karte 2: 172 von 1 718** (unverändert seit 06:31; heute 5 Buchungen). Nötig ≈ 91 je Tag; Ursache des Abstands in Zahlen: seit 06:27 keine Landung (heil-13 fiel am Zug, heil-14 stand zweimal an (D) rot) → 2 h 40 min ohne neuen main, die Runde 58 bucht an 639c9ddc nur Nachwache.
 - **heil-13** (5af460b8, Stempel w28-buendel-heil-13 ed3a3aca) fiel am Zug z834 an der WACHSTUMS-WAND (Prüf +27 674 bei Spiel 1 475, erlaubt 25 475; Täter landmarken-9 10 mit 39 Golden-Dateien). Die Wand urteilt nur am Zug → seither Vorab-Messung `node scripts/diag-betriebsgesetz.cjs --grund <main40> --kopf <kopf40>` vor JEDEM Schub (Memory `buendel-ruf-pflicht-waende`). Der Stempel-Zweig steht noch am Remote, der Dienst hält ihn über `zug-wand-fiel.txt` draußen.
