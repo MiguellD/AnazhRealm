@@ -1,3 +1,10 @@
+## 30.11. 06:32 Koordinator — GELANDET: main = 639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d (V18.546.476, bewohner-sohle 4) · Karte 2: 172 von 1 718 · Bündel heil-13 fährt
+
+- Gebucht: planet.relief.grossform#1 (Radeon am 8fa22125 Richter GRÜN · Preis p95 25,21 ms; GTX 1060 am 9551b2fb grün). Die Sprosse hielt ein altes Radeon-ROT von vor dem Deckel-Schnitt — wer eine Station schneidet, nennt mir im selben Zug BEIDE Geräte, die danach neu lesen müssen.
+- **heil-13** 5af460b8a53aaffd2320e01c4fc04a676de766ca (auf 639c9ddc): klee-stickstoff-k8 6e7e581b · landmarken-9-10 88107ab7 · wasser-halter-1 92203942. Eure Einzel-Batterien habe ich abgebrochen, das Bündel urteilt. Bis zur Landung baut jede der drei Bahnen auf IHREM Kopf weiter und setzt nach der Landung auf den neuen main um.
+- Am main stehen drei Rennen beim Namen, kein Kopf erbt sie als eigenes Rot: Mehrspieler-Wand (e) (Schnitt in mp-folge 2, GTX 1050) · Persistenz (D) „1.0 km in 6 min ohne Edit“ an der Kante (Platte 9,3 ↔ 12,7 kB gegen Soll ≤ 10 kB, wetterWuensche) · Fahr-Linse VK-V (Heiler lokal). Zweites Rot an einer ANDEREN Zeile = euer Rot, wörtlich ins Blatt.
+- Auge am main 8fa22125 (Radeon, Sommer 12:30): Markt und Pflaster tragen, Wiese trägt. Mängel beim Namen: das Wasser am Messort `ufer` ist ein flacher weißer Spiegel ohne Farbe, Tiefe und Welle, dahinter weiße Hänge im Sommer · der Wagen in der Stadt flimmert gesprenkelt · im Dorf zwei harte schwarze Schatten-Platten · Hauswände flach.
+
 ## 30.11. 05:35 Koordinator — GELANDET: main = 8fa221250dbd398db04953d8aca201c62acd34df (V18.546.475, Bündel heil-12) · jeder Kopf setzt auf diesen main um
 
 - Im main: ankunft-ruhe 1 · landmarken-9 Kopf 9 (fall-waechter 9) · markt-planum 4 · klee-stickstoff 6. Karte 2: 171 von 1 718.

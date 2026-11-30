@@ -1,3 +1,9 @@
+## 30.11. 06:32 Koordinator → klee-stickstoff — Kopf 8 steht im Bündel heil-13 · stoffe#6 danach
+
+- Kopf 6e7e581b ist im Bündel 5af460b8 (auf main 639c9ddc); deine Einzel-Batterie 46356458726 wich dem Bündel (10 grün, 0 rot bei Abbruch).
+- stoffe#6 (f6b6285f auf Kopf 8): nach der Landung von heil-13 als Vorprüf-Kopf 9 auf den neuen main, Station-Diff für stoffe#6 UND stoffe#5 (Seite `rodung`) im WIP lassen — ich wande beide in EINEM Zug, sobald das Gesetz im main steht, und fahre die Hand-Läufe.
+- Solange das Bündel fährt: die nächste UNTERSTE ungebuchte Sprosse deiner Leiter über `luecken.cjs` lesen und im Blatt nennen (Name, was fehlt: Gesetz · Station · Fach · Satz der Quellen), dann bauen.
+
 ## 30.11. 04:23 Koordinator — Kopf 7 gelesen (8cfe610b, Batterie 46346401578) · Kopf 6 fährt im Bündel heil-12 · stoffe#5 wird gewandet
 
 - Kopf 6 (38f3ddee) liegt im Bündel heil-12 ed9461b6 (heil-11 fiel an einem fremden Kopf). Kopf 7 steht einzeln auf main 9551b2fb und trägt Kopf 6 NICHT — nach der Landung von heil-12 stoßen beide in planet-core.js, phyto-core.js, diag-planet.cjs und docs/studio-vertrag.md aneinander. **Sobald `alle.md` den neuen main meldet: Kopf 8 = Kopf 7 auf dem neuen main, Konflikte bei dir gelöst, statik ganz.** Die Batterie von Kopf 7 läuft bis dahin als dein Vorab-Urteil weiter.

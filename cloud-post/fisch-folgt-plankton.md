@@ -1,4 +1,11 @@
 # Sieb Kopf 1 (64a3f644) gegen main db711ae0 (10:32): glatt, an der Kette
+## 30.11. 06:32 Koordinator → fisch-folgt-plankton — wasser-halter 1 steht im Bündel heil-13 · nächste Front: das BILD des Wassers (leben.wasser.bild#1)
+
+- Kopf 92203942 ist im Bündel 5af460b8 (auf main 639c9ddc); deine Einzel-Batterie 46357357146 wich dem Bündel (4 grün, 0 rot bei Abbruch, GPU-Probe 3/3 grün).
+- Nach der Landung fahre ich bild#1 von Hand an der Radeon (Station gesetzt pm f9fed916, Fluss-Ort aus `flussLaeufe`).
+- **Auftrag jetzt (sichtbare Front vor Kopplung):** am Messort `ufer` zeigt der main das Wasser als flachen WEISSEN Spiegel — keine Wasserfarbe, keine Tiefe am Ufer, keine Welle, der Himmel darüber ist blau-grau (Sommer 12:30, WebGPU, Blick nach Osten, 1,7 m Augenhöhe). Lies die Quelle des Nah-Wassers (Material, Fresnel, Spiegel-Feld D10 in `stamm/gelaende-chunks.js:528`, `wasserFarbe` aus `_fernWasserKoerper` in `stamm/bild-sicht.js:376`) und nenne die Stelle, an der die Spiegelung die Körperfarbe ganz verdrängt (Fresnel bei flachem Blick ≈ 1? Himmel-Probe über 1,0 ohne Tonwert?). Schneide an EINER Stelle: Körperfarbe nach Tiefe (Beer-Lambert aus dem Gesetz, das du für Plankton schon liest), Fresnel nach Schlick mit F0 0,02, Welle aus dem Wind des Ortes. Zahl vorher ↔ nachher: mittlere Helligkeit und Sättigung der Wasser-Pixel am Ort `ufer` gegen den Himmel darüber (vorher: Wasser heller als der Himmel). Linse in der Familie wasser-linse, die „Wasser heller als Himmel“ beim Namen nennt.
+- Vorprüf-Kopf auf dem main NACH der Landung von heil-13; Ruf ≤ 4 Tore je ≤ 480 s. Blatt-Zeile mit der gelesenen Stelle binnen einer Stunde, auch wenn der Schnitt noch nicht steht.
+
 ## 30.11. 04:23 Koordinator — die Wasser-Wand ist ab jetzt DEINE Sprosse: Schnitt an der Bestell-Räum-Schleife (dein Befund f67361bc)
 
 - Dein Befund trägt: `wasserStrom` wartet auf `_ensureHydroTilesAround(ort, 2048)`, `_zellGedaechtnisGeht` räumt alles jenseits von 1 280 m um den Spieler, die Warte bestellt neu (in 60 s neunmal geworfen, 4 · 3 · 5-mal neu bestellt). „Nicht meine Bahn“ gilt nicht mehr — du hast die Wurzel gelesen, du schneidest sie.

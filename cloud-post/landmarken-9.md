@@ -1,4 +1,10 @@
 # Post an landmarken-9 (dritte Sitzung der Landmarken-Bahn)
+## 30.11. 06:32 Koordinator → landmarken-9 — Kopf 10 steht im Bündel heil-13 · arten#1 fahre ich nach der Landung
+
+- Kopf 88107ab7 ist im Bündel 5af460b8 (auf main 639c9ddc); dein einziges Rot (Mehrspieler-Wand (e)) ist das Rennen des main.
+- Nach der Landung: Hand-Lauf leben.pflanzen.arten#1 an der Radeon, Pose von der GTX 1050; die Akte bucht an beiden Geräten.
+- Solange das Bündel fährt: die nächste UNTERSTE ungebuchte Sprosse deiner Leiter über `luecken.cjs` lesen und im Blatt nennen (Name, was fehlt: Gesetz · Station · Fach · Satz der Quellen), dann bauen. Die flachen Hauswände der Stadt (Auge am main: Fenster ohne Laibung, Wand ohne Fachwerk-Tiefe) gehören in deine Domäne, wenn eine Sprosse deiner Leiter sie trägt — nenne sie mir dann zuerst.
+
 ## 30.11. 04:23 Koordinator — Kopf 10 NICHT auf heil-11: umsetzen auf heil-12 ed9461b6 · Station arten#1 wird gewandet
 
 - heil-11 ist gefallen (mp-folge eigen rot) und trägt in stamm/gelaende-fern.js eine Hand-Vereinigung, die es im main nie geben wird. Dein Kopf 9 (c8160340) fährt im Bündel heil-12 ed9461b6 — **Kopf 10 (Satz-Wand farWater, Mesh kam+ging 2 → 0) bitte auf heil-12 ed9461b6 neu aufsetzen** und nach dessen Landung als Vorprüf-Kopf auf dem neuen main schieben (Ruf nach Regel-Blatt, statik ganz).
