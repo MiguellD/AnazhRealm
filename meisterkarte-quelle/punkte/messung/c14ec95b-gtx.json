@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T16:44:30.279Z",
+ "zeit": "2026-11-30T16:49:30.510Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1811,6 +1811,70 @@
    },
    "zeit": "2026-11-30T16:44:28.220Z",
    "abdruck": "eafb322d3e9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.lenker#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 59.8 von 2500000000000 s in 8335 Takten, 171.6 s Wand (20.6 ms je Takt)",
+   "exit": 0,
+   "minuten": 3.02,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 59.8 von 2500000000000 s in 8335 Takten, 171.6 s Wand (20.6 ms je Takt)",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 181.2,
+   "fremd": {
+    "s": 182.2,
+    "takte": 84,
+    "fremdS": 41.34,
+    "kerne": 0.227,
+    "fensterKerne": 0.411,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.98
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.52
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      4.56
+     ]
+    ],
+    "dienerS": 33.53,
+    "diener": [
+     [
+      "System",
+      14.16
+     ],
+     [
+      "dwm.exe",
+      9.86
+     ]
+    ],
+    "geraetS": 50.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      32.28
+     ],
+     [
+      "svchost.exe",
+      15.75
+     ],
+     [
+      "SearchIndexer.exe",
+      1.14
+     ]
+    ],
+    "eigenS": 278.42,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T16:49:30.510Z",
+   "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
