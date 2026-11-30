@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T16:44:30.279Z",
+ "zeit": "2026-11-30T16:53:49.554Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1398,6 +1398,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.nahrung.frucht#1": {
+   "gruen": false,
+   "zahl": "S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65 % · 537 Pflanzen im Acker (weizen in 537 Strecken · Wildwuchs 11) — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.14,
+   "grund": "ROT: S1 auge: Bild karte2.mensch.nahrung.frucht_1-S1-rot.png an Pose 3 m vor der Kante des nächsten Ackers, Ego 1,7 m, Blick auf seine Mitte gegen Vorbild Foto eines realen Getreideackers in Reihen (Weizen, BBCH 30–60): Reihen im Bildspektrum ≥ 3σ, Blindurteil ≤ 65 % · 537 Pflanzen im Acker (weizen in 537 Strecken · Wildwuchs 11) — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k7745bd43b163",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 68.1,
+   "fremd": {
+    "s": 69.3,
+    "takte": 31,
+    "fremdS": 19.08,
+    "kerne": 0.275,
+    "fensterKerne": 0.615,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.95
+     ],
+     [
+      "git.exe",
+      1.92
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.69
+     ]
+    ],
+    "dienerS": 15.81,
+    "diener": [
+     [
+      "System",
+      6.2
+     ],
+     [
+      "dwm.exe",
+      4.69
+     ]
+    ],
+    "geraetS": 27.67,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      17.8
+     ],
+     [
+      "svchost.exe",
+      8.5
+     ],
+     [
+      "SearchIndexer.exe",
+      0.69
+     ]
+    ],
+    "eigenS": 276.45,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T16:53:49.554Z",
+   "abdruck": "c23e51a638e2",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1417,7 +1487,8 @@
   "kbd7d93a6b566": "jZXBcpswEIbfxcemZI0FRmgmBzlkGh/SOo+wghVgY2AkbDru9N07tsE2kEP3xOFf7a9vf+DPrMZ4hyk9b21VzsTs2+z7zOKRHEvmSOZ5a2diFsbugpiQ1wIp5Y+zLDZ53VgocgWoSsz25BxMQ3nxHF/adJh44VJA+yblBgBgC++tvNWbfHkZH1MoSiqnQU39IXNiPicxFh5sioocPOjL4E6MFHq4FHApHsmPCLpKAbiU6whWsIXRYQrLZOjcdUNcBkK2aynl59hlkiM1TpGXtp/rJkGo56IfBu3HpMdg65yQsoJM10TcdT3Vm12dkaQbGJvTxcHawTDOEn/BBUA41qZk8zhrnNpUispOrsJF4KJYtRPaaX1w9KMjVAq5GrPOkMqUzMDDnMV66Qr4zceH7nBPBp0Ss/6aPgbL5M4GAN6nXoqL8cuI3rjH+IK7g8bzUq+AEzmoTb/ka+lbzOKbJJ3GzcZZbvZDXNqjxZyNGdgMEzLOrrLNTcko8Obq+lasI7j64Ktx5/1i/f4QkT+EBTjI9wlHW+mmRUNOWh96kh75gS9kOkmXbXC/v9liHKcXaM4hf7SxCLXvewLgqUM6wXN9JZwT5QXdMhsHLBSvkTcWHw3uHVSpybXuxKHyYx1+FdSWisZRVdV0yjhxGdMCGJSPyz62b59ylT4u+rhxK/ur3b0P97/6+dWEyjS9cYWKeZ7QbcQBuB6rc9M4LcZZLw+YIppAPJEpKKUBRu26uEgEtPekycjrH54G4T1NtnzK6Qy4tAfbE47RU/41HV2K18PktmR2CstdfzPGAu0KKaNUfsjNA5RfUm5r3cr/r1e5Pg+qKYbaVDo/fxkhw4PNsGjuv4i//wA=",
   "kb43dae1432ea": "bVVdb6pAEP0vPt5eOuKCLJv0YalNatLm2p8wC7OAIphdlMab+99vQNECzhvhDOfMmQ/+zg4Y7zCl562typmY/Zr9nlk8kWPJnMg8b+1MzMLYXRAT8ku2AVLK1xYWm/xQWyhyBahKzPbkHE1NefEcd2k6TLxwKaB5k3IDALCF9+blZZxaKEoqp0ZNfeKcmM9JjIFHm6IiB4+6I7uCkUIPlwK64Cv5uYJrpN3zegURbGH0MYVlMlTruiEuAyGb9auUX2OVSY5UO0Ve2p7XTYJQz0VPBs3nJMdg45yRsoLMNYm463qqFxu1dqYbGIvTxdHaARlnib/gAiAcY1OyeZzVzsFUisorXIWLwEURTd1OD0dH/1SESiFXY68zpDIlM9AwZ7Feuq123cm3y43+5lJGckyywz0ZdErM+rJ9DJbJ3SuAR5NQdIV0lH0hHuML7g4S26bCqTU8kYPY9E2/hG76F/ENksoJqY2z3OyH9mmPFnMmPqYSbYYJGWdX2fqGZhR4cyU6gvUKLlp4NM68F9f3FBH5jwECDvKdTxgrXTdoyEkPx95Nj/zAF1KuJ+Aa9/ubLMaRCTmJtwdZZTKQtgi173sC4OmyTFMjLqvjnCkv6DbbccDC8SSdDO4dVKnJtb4CQ+XHOnw0zA0VtaOqqr4i48RlTLcWlT8H4NRelGhY1btb2T9NOin2EUNl6l60QsU8T+h0xQG4HqNzUzsNxlkPD5giYgK+J306kykopYGN2nVxkQhoLgsDZy7lJrieC/00GOrz9Is5tQaX9mh7h2P0lC8etKQhs1NY7vqqGAu0Kz6klNGn3NztiFL59pq2qwEnDkOrVvpy4L/6vfoj5aqB5jIvB4rhYCqdt5cTMjzaDIv6/tv49x8=",
   "kec234a60d1fe": "bVXRbqMwEPyXPF6PboghGEt9cJpKjXRV009YwxpICEQ2hCqn+/cTJKQBsi8IMeudndk1f2dHjPaY0PPOlsVMzH7Nfs8snsixZE5knnd2JmZh5C6ICXkJkFK+trDIZMfKQp4pQFVgeiCnNhVl+XPUpekw9sKlgOZNyi0AwA7em5eXcWquKC6dCjX1iXNiPicxBtY2QUUO1rordgUjhR4uBXTB1/JjDddIuvfNGlawg9FhCot4yNZ1Q1wGQjabVym/xizjDKly8qywfV03DkI9F30xaD4mOQYb54yU5mSuScRd11M92VUrZ7KFMTmd19YOinEW+wsuAMIxNiGbRWnlHE2pqLjCVbgIXBSrqdrJsXb0PSNUCrkaa50iFQmZAYc5i/TSFfDNx4fu8UAGnQLTvk0fg2X8ow3AI+fzjnhXoifuMb7g7iCxNRFOrcCxHMS2N/kSuuk/RDdIIidFbZRm5jCUS3u0mDPxZ0rRphiTcfalrW5oRoE3V5dt2KzhwoWvxpk/zfUeIiK/GxjgIN8nWtpSVw0acpJj3avpkR/4QsrNBFzh4XCjxTiysZG2agf9nsYi1L7vCYCny6JMm76shXOmLKfb3EYBC8eHnwweHFSJybS+AkPlRzp8NKgN5ZWjyrK6IqPYZUwLYFDcm31qb4vV0Ol3t7SfTSJH8faoQmmqnrRCxTxP6GTNAbgeozNTOQ1GaQ8PmCJiop23EfRMJqeEBjJq18VFLKDRF95nLuU2uF4F+mkwwOeJy+eMWoELW9te4Qg95YsHljRk9gqLfd8VY4F2u/FbfcjtUJHXsl0DOHEYSrXW8qt9foG8yPgp5bqB77eu0JEiOJpSZ+2tCCnWNsW8+vkl/PsP",
-  "kcd8a915b947c": "bVRhj6IwEP0vfrw7dsSClCb7oZ6brMlt4v6EKUwLimBakI2X++8XVFYB5wsE3sx7fTPTv7MjJns09LJzVTkTsx+zXzOHJ/Ic2RPZl52biVmc+AtiovuV2PxYOyhyBahKzA7kNbamvHhJLlAdp0G8FNC+SbkFANjBe/v6Ok4tFKWVV6OmPnFOLOQ04WicQUUeNvpCdgMjxQEuBVyCr+XHGm5hALiUmzWsYAejYgrLdKjW92NcRkK2Gynl51hlmiPVXpGXruf10yjWc9GTQfsxybHYemekrCB7SyLu+4Hqxa6klNJsYSxOF41zAzLO0nDBBUA8xhpyeZLV3tFWisobXMWLyEexmrptjo2nHxWhUsjV2OsMqTRkBxrmLNFLX8AXHxfd44EseiVm/TFDjJbp3RuAZ50vLsIvFL3wgPEF9weJXVPh1BmcykFs+yZfQ7f9j+QbYuSE1CVZbg9Du3RAizkTf6YSXYYpWW9fufobzSgK5kpcCDZruGrhq3Hm/XB9DxGRPwwMcJDvEy9dpesWLXnm2PRuBhRGoZByMwHXeDh8y2IcJ4vp6m7QH2UsYh2GgQD4eV2U6aGva+GdKS/oe26TiMXj4ieLBw+VsbnWN2CswkTHzwa1paL2VFXVN2SS+oxpAQzKx2afuttiNez0+1fl3qSRo3h7xlDZuhetULEgENqsOQDXY3Rua6/FJOvhEVNETHR7OYKeyRZkaGCj9n1cpALa+7TJddC//BwM8HnS5XNOncGla1zvcIKBCsWTlrRk9wrLfX8qxiLtX8Zv9SG3Q0t+m24N4MRh+H2t5Wf3/ARprsWPlMDRVjrvbkLIsHEZFvX96v/3Hw=="
+  "kcd8a915b947c": "bVRhj6IwEP0vfrw7dsSClCb7oZ6brMlt4v6EKUwLimBakI2X++8XVFYB5wsE3sx7fTPTv7MjJns09LJzVTkTsx+zXzOHJ/Ic2RPZl52biVmc+AtiovuV2PxYOyhyBahKzA7kNbamvHhJLlAdp0G8FNC+SbkFANjBe/v6Ok4tFKWVV6OmPnFOLOQ04WicQUUeNvpCdgMjxQEuBVyCr+XHGm5hALiUmzWsYAejYgrLdKjW92NcRkK2Gynl51hlmiPVXpGXruf10yjWc9GTQfsxybHYemekrCB7SyLu+4Hqxa6klNJsYSxOF41zAzLO0nDBBUA8xhpyeZLV3tFWisobXMWLyEexmrptjo2nHxWhUsjV2OsMqTRkBxrmLNFLX8AXHxfd44EseiVm/TFDjJbp3RuAZ50vLsIvFL3wgPEF9weJXVPh1BmcykFs+yZfQ7f9j+QbYuSE1CVZbg9Du3RAizkTf6YSXYYpWW9fufobzSgK5kpcCDZruGrhq3Hm/XB9DxGRPwwMcJDvEy9dpesWLXnm2PRuBhRGoZByMwHXeDh8y2IcJ4vp6m7QH2UsYh2GgQD4eV2U6aGva+GdKS/oe26TiMXj4ieLBw+VsbnWN2CswkTHzwa1paL2VFXVN2SS+oxpAQzKx2afuttiNez0+1fl3qSRo3h7xlDZuhetULEgENqsOQDXY3Rua6/FJOvhEVNETHR7OYKeyRZkaGCj9n1cpALa+7TJddC//BwM8HnS5XNOncGla1zvcIKBCsWTlrRk9wrLfX8qxiLtX8Zv9SG3Q0t+m24N4MRh+H2t5Wf3/ARprsWPlMDRVjrvbkLIsHEZFvX96v/3Hw==",
+  "k7745bd43b163": "bVXRjqJAEPwXH2+PbXFAYJJ9GJfN6eVM3E/ogR5AEcgMyMbL/fsFBXeB7Qefqqerq6rx76LC6IQJPR9NWSz44sfi58LghSxD+kL6+WgWfBFE9ooYF/cCIcRrB4t0VtUG8kwCygLTM1mNrinLn6NbmwpiJ1hzaN+EOAAAHGHbikftxMvL9JlcUlxaNSoaHlkSc33iU2BjEpRkYaNug3swUuDgmsOt/FDsQ+grAfCF2IWwgSMIEYq0nU2XWMTjDWw7wLXHRbsTQrxP8XGGVFt5Vphhvh17gVryYSi0+1mPxta6IqU56b6JfNt25EB600mTHAAmjSpvjBkN81nsrnwOEEyxCZksSmur0qWkoofLYOXZyDfzvZOqsdRXRigl+nKqeYpUJKRHHJYsUmubw4c/ffSEZ9JoFZgOa7roreNPbQBgO+eS34jfRgzEHeavfHvU2JkLl07gWIzqMJh9L/WIW/SAJPPYmSjN9Hksl3JotWT8z5yiSTEmbZ1KUz/QjDxnKe8XsgvhzsXfTDs/lxs8RET/S2DAB7GdaWlKVbeoyUqqZlDTIddzuRC7GbjG8/lBi/nIpkaaugv6VxqrQLmuwwGe7gczX/p+FtaVspweuY08FvDXUEzBF41nC2WiM6V6cCDdSAXfhbWlvLZkWdY9MoptxlQnSTFyvPuKbMZubz9K80skYlJv300odT0QlyiZ43CVhD6Ar6boTNdWi1E6wD0miRjvMjeBXknnlNBISmXbuIo5tH3iwi4JXr+CehqtdJ05fc2oE7kwjRlUjtCRLv/Glpb0SWJxGrZizFM2/y2E2OzFYSzJsepO4XYy41LiXYgwbKGXcX/72dwtrSiCSpcq676MkGJjUszrz7+Kf/8B"
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
@@ -1811,6 +1882,70 @@
    },
    "zeit": "2026-11-30T16:44:28.220Z",
    "abdruck": "eafb322d3e9d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.fahrzeug.lenker#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 59.8 von 2500000000000 s in 8335 Takten, 171.6 s Wand (20.6 ms je Takt)",
+   "exit": 0,
+   "minuten": 3.02,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 181.1 s · S1 warf: eine Spielstunde Verkehr nicht erreicht: 59.8 von 2500000000000 s in 8335 Takten, 171.6 s Wand (20.6 ms je Takt)",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 181.2,
+   "fremd": {
+    "s": 182.2,
+    "takte": 84,
+    "fremdS": 41.34,
+    "kerne": 0.227,
+    "fensterKerne": 0.411,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      7.98
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.52
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      4.56
+     ]
+    ],
+    "dienerS": 33.53,
+    "diener": [
+     [
+      "System",
+      14.16
+     ],
+     [
+      "dwm.exe",
+      9.86
+     ]
+    ],
+    "geraetS": 50.89,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      32.28
+     ],
+     [
+      "svchost.exe",
+      15.75
+     ],
+     [
+      "SearchIndexer.exe",
+      1.14
+     ]
+    ],
+    "eigenS": 278.42,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T16:49:30.510Z",
+   "abdruck": "1fee50cfa72d",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
