@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-11-30T21:07:55.429Z",
+ "zeit": "2026-11-30T21:10:03.985Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -8366,6 +8366,360 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.tiere.arten#1": {
+   "gruen": false,
+   "zahl": "S1 arten 3 Arten gegen Soll ≥ 5 Arten ✗ · minPx 200 px gegen Soll ≥ 200 px ✓ · spielStunden 0,013 Spielstunden gegen Soll ≥ 1 Spielstunden ✗ · biome 3 Biome gegen Soll ≥ 3 Biome ✓ · Täter: stamm/kreatur-leben.js spawnCreatureAt / die Pools der Luft und des Wassers (stamm/kreatur-fauna.js)",
+   "exit": 0,
+   "minuten": 1.49,
+   "grund": "ROT: S1 arten 3 Arten gegen Soll ≥ 5 Arten ✗ · minPx 200 px gegen Soll ≥ 200 px ✓ · spielStunden 0,013 Spielstunden gegen Soll ≥ 1 Spielstunden ✗ · biome 3 Biome gegen Soll ≥ 3 Biome ✓ · Täter: stamm/kreatur-leben.js spawnCreatureAt / die Pools der Luft und des Wassers (stamm/kreatur-fauna.js)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k46f031d6c0b3",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 89.2,
+   "fremd": {
+    "s": 92.5,
+    "takte": 42,
+    "fremdS": 26.19,
+    "kerne": 0.283,
+    "fensterKerne": 0.532,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.05
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.95
+     ],
+     [
+      "Explorer.EXE",
+      2.73
+     ]
+    ],
+    "dienerS": 18.08,
+    "diener": [
+     [
+      "System",
+      6.98
+     ],
+     [
+      "dwm.exe",
+      5.64
+     ]
+    ],
+    "geraetS": 28.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.91
+     ],
+     [
+      "svchost.exe",
+      8.28
+     ],
+     [
+      "SearchIndexer.exe",
+      0.63
+     ]
+    ],
+    "eigenS": 248.55,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:10:03.985Z",
+   "abdruck": "18ccb74c4c7c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.tiere.bewegung#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: kein Laufvogel, der Fisch ein starrer Leib ohne Körperwelle (gezeichnet 0); Massen des Bestands über 1.354 Dekaden · fussfallAbw 0 Takt gegen Soll ≤ 0,05 Takt ✓ · strouhal ungemessen gegen Soll 0,2–0,4 ✗ · Täter: tetrapoda-core.js FISCH_GESETZ (starrer Leib) / kein Laufvogel",
+   "exit": 0,
+   "minuten": 1.49,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: kein Laufvogel, der Fisch ein starrer Leib ohne Körperwelle (gezeichnet 0); Massen des Bestands über 1.354 Dekaden · fussfallAbw 0 Takt gegen Soll ≤ 0,05 Takt ✓ · strouhal ungemessen gegen Soll 0,2–0,4 ✗ · Täter: tetrapoda-core.js FISCH_GESETZ (starrer Leib) / kein Laufvogel",
+   "gpu": "nvidia/pascal",
+   "konsum": "k46f031d6c0b3",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 89.2,
+   "fremd": {
+    "s": 92.5,
+    "takte": 42,
+    "fremdS": 26.19,
+    "kerne": 0.283,
+    "fensterKerne": 0.532,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.05
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.95
+     ],
+     [
+      "Explorer.EXE",
+      2.73
+     ]
+    ],
+    "dienerS": 18.08,
+    "diener": [
+     [
+      "System",
+      6.98
+     ],
+     [
+      "dwm.exe",
+      5.64
+     ]
+    ],
+    "geraetS": 28.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.91
+     ],
+     [
+      "svchost.exe",
+      8.28
+     ],
+     [
+      "SearchIndexer.exe",
+      0.63
+     ]
+    ],
+    "eigenS": 248.55,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:10:03.985Z",
+   "abdruck": "4819d7857cca",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session"
+  },
+  "karte2.leben.tiere.verhalten#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: der Hirsch trägt 3 Akte statt ≥ 30 (kein Alarmruf, kein Komfort, kein Markieren, kein Drohen) · rang 0,316 gegen Soll ≥ 0,7 ✗ · alarmS 0,05 s gegen Soll ≤ 1 s ✓ · akte 3 Akte gegen Soll ≥ 30 Akte ✗ · spielStunden 1 Spielstunden gegen Soll ≥ 1 Spielstunden ✓ · Täter: tetrapoda-core.js VERHALTEN.aktionen (das Buch der Aktionen) / ETHOGRAMM_GESETZ",
+   "exit": 0,
+   "minuten": 1.49,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: der Hirsch trägt 3 Akte statt ≥ 30 (kein Alarmruf, kein Komfort, kein Markieren, kein Drohen) · rang 0,316 gegen Soll ≥ 0,7 ✗ · alarmS 0,05 s gegen Soll ≤ 1 s ✓ · akte 3 Akte gegen Soll ≥ 30 Akte ✗ · spielStunden 1 Spielstunden gegen Soll ≥ 1 Spielstunden ✓ · Täter: tetrapoda-core.js VERHALTEN.aktionen (das Buch der Aktionen) / ETHOGRAMM_GESETZ",
+   "gpu": "nvidia/pascal",
+   "konsum": "k46f031d6c0b3",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 89.2,
+   "fremd": {
+    "s": 92.5,
+    "takte": 42,
+    "fremdS": 26.19,
+    "kerne": 0.283,
+    "fensterKerne": 0.532,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.05
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.95
+     ],
+     [
+      "Explorer.EXE",
+      2.73
+     ]
+    ],
+    "dienerS": 18.08,
+    "diener": [
+     [
+      "System",
+      6.98
+     ],
+     [
+      "dwm.exe",
+      5.64
+     ]
+    ],
+    "geraetS": 28.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.91
+     ],
+     [
+      "svchost.exe",
+      8.28
+     ],
+     [
+      "SearchIndexer.exe",
+      0.63
+     ]
+    ],
+    "eigenS": 248.55,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:10:03.985Z",
+   "abdruck": "66635f2c779d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session"
+  },
+  "karte2.leben.tiere.wanderung#3": {
+   "gruen": false,
+   "zahl": "S3 Umfang nicht erzeugbar: 7 Spieltage: das Tier lebt 0.63 Spieltage, an der Leine seines Ankers · faktor 57,259 gegen Soll ≤ 2 ✗ · spieltage 1 Spieltage gegen Soll ≥ 7 Spieltage ✗ · Täter: tetrapoda-core.js wandern.leashBaseM 18 m (die Leine um den Geburtsort)",
+   "exit": 0,
+   "minuten": 1.49,
+   "grund": "ROT: S3 Umfang nicht erzeugbar: 7 Spieltage: das Tier lebt 0.63 Spieltage, an der Leine seines Ankers · faktor 57,259 gegen Soll ≤ 2 ✗ · spieltage 1 Spieltage gegen Soll ≥ 7 Spieltage ✗ · Täter: tetrapoda-core.js wandern.leashBaseM 18 m (die Leine um den Geburtsort)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k46f031d6c0b3",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 89.2,
+   "fremd": {
+    "s": 92.5,
+    "takte": 42,
+    "fremdS": 26.19,
+    "kerne": 0.283,
+    "fensterKerne": 0.532,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.05
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.95
+     ],
+     [
+      "Explorer.EXE",
+      2.73
+     ]
+    ],
+    "dienerS": 18.08,
+    "diener": [
+     [
+      "System",
+      6.98
+     ],
+     [
+      "dwm.exe",
+      5.64
+     ]
+    ],
+    "geraetS": 28.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.91
+     ],
+     [
+      "svchost.exe",
+      8.28
+     ],
+     [
+      "SearchIndexer.exe",
+      0.63
+     ]
+    ],
+    "eigenS": 248.55,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:10:03.985Z",
+   "abdruck": "5485c880840a",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session"
+  },
+  "karte2.leben.tiere.mensch#2": {
+   "gruen": false,
+   "zahl": "S2 Umfang nicht erzeugbar: keine Fährte und keine Losung: wesen 0 sichtbare von 0 getretenen Zellen, wolf 0 sichtbare von 0 getretenen Zellen · findeQuote 0 gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-wege.js _trittStufe (ein Gang tritt keine Fährte)",
+   "exit": 0,
+   "minuten": 1.49,
+   "grund": "ROT: S2 Umfang nicht erzeugbar: keine Fährte und keine Losung: wesen 0 sichtbare von 0 getretenen Zellen, wolf 0 sichtbare von 0 getretenen Zellen · findeQuote 0 gegen Soll ≥ 0,8 ✗ · Täter: stamm/siedlung-wege.js _trittStufe (ein Gang tritt keine Fährte)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k46f031d6c0b3",
+   "konsumN": 30,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 3
+   },
+   "konsumBoot": "k71eaa560b20d",
+   "s": 89.2,
+   "fremd": {
+    "s": 92.5,
+    "takte": 42,
+    "fremdS": 26.19,
+    "kerne": 0.283,
+    "fensterKerne": 0.532,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      4.05
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      3.95
+     ],
+     [
+      "Explorer.EXE",
+      2.73
+     ]
+    ],
+    "dienerS": 18.08,
+    "diener": [
+     [
+      "System",
+      6.98
+     ],
+     [
+      "dwm.exe",
+      5.64
+     ]
+    ],
+    "geraetS": 28.8,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      18.91
+     ],
+     [
+      "svchost.exe",
+      8.28
+     ],
+     [
+      "SearchIndexer.exe",
+      0.63
+     ]
+    ],
+    "eigenS": 248.55,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T21:10:03.985Z",
+   "abdruck": "04ae6421f544",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.leben.tiere.arten#1",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -8424,7 +8778,8 @@
   "kd06904f0833d": "bVXRbqMwEPyXPF6PboghgKU+OEmlRrqqqe4L1rAGEgLIhnDK6f79BIQ0QPcNMcuMZ3bN30WJ4Qljej6aIl/wxY/Fz4XBC1mG9IX089Es+CII7RUxLvoCIcS2hYU6LSsDWSoBZY7JmaxaV5Rmz2HXpoLICdYcmlchDgAAR3hrXl6mrZmkqLAqVDQ0Lom5PvEpsDYxSrKwVh3ZDYwUOLjm0JW/E+87uFXcPe93sIEjTD4mMY/Gam07wLXHRbPfCvE5VRmlSJWVpbkZeO3IC9SSD2TQvM96NDbWFSnJSN+ayLdtRw5iN62d8QGm4lRWGzMi81nkrnwOEEyxMZk0TCqr1IWk/AaXwcqzkW/mbsdlbalHRSgl+nLqdYKUx6RHGpYsVGubwx9/+tETnkmjlWMyHNNFbx19eQPwXfJZJ7yjGIQ7zF/59qixDREurcGRGNVhCLkv1QwvwjskFjNSEyapPo/tUg6tloz/mks0CUakrVNhqjuakecsZb8N+x30WvzNtPPrcEOGiOg/DAz4IN5mXppCVQ1qsuKyHtx0yPVcLsR+Bq7wfL7LYj6yaZCmagf9UcYqUK7rcICnflHmh+7XwrpSmtF9bkOPBXy7E1PwRePZQhnrVKkbOJBuqILvhrWhrLJkUVQ3ZBjZjCkODPLHwC/tjbEZp/1mF+ajicWkXkU809+xFLoaxEuUzHG4inc+gK+m6FRXVoNhMsA9JokYb+duAr2SziimkZ3KtnEVcWhUr/3qC3HwbleCehoN8nWW9jWl1ujc1GZwOkRHuvybaBrSJ4n5aTgVY56yuzHcvIvD2JVj2a4DXMb87ZaITyG2vz9B9FZ+CLFroHntiEoKodSFStvbERKsTYJZ9fVr+Pcf",
   "kb9116f49ed3c": "dVXRbqMwEPyXPLZHN8QQjKU+OCVSK12l9BPWsAYaApENoerp/v0EgbRAb58QzHpnZ2fNn9UZ4yOm9PBuq3IlVnerXyuLF3IsmQuZh3e7EqswdjfEhLwGSCmfOlhs8nNtIckxdY54IoNOgY16iPukuwWkInMm49gay+QHUJErQFVidiKnMTXlxQDSYeKFWwHtXsoDAMA7PLePj/PUQlFSOTVqGhPXxHxOYg5sbIqKHGx0X2wAI4UebgX0wSP5GsEQKQCX8iWCHbzD7DCFZTJl67ohbgMh25cnKd/mLJMcqXaKvLRjXTcJQr0WYzFoXxc5BlvnEykryAxJxF3XUyPZXTeW9ABzcrporJ0U4yzxN1wAhHNsSjaPs9o5m0pROcBVuAlcFLul2um5cfR3RqgUcjXXOkMqUzITDmsW660r4IPL/wVcAA7tfl50MFmJ2SiDj8E2+dIO4CdnFH1jPYWxMY/xDXcnid3Qu7rQJlMyh9EE19Dt+CG+QVK5KGrjLDenqZzao82aid9LijbDhIxzrGx9QzMKvLW6bt1LBFcufDfP/GpunDEi8m+GAg7ymS8qVrpu0ZCTnptRTY/8wBdSvizANZ5ON1qMI5sPul/qCY1NqH3fEwD310VaNn1dG+eT8oJuvo4DFoqnyJuDLwZPDqrU5FoP4FD5sQ5/MnOL1s5cFySkmT+b+DJkG01fLGm3VNSOqqp6ODlOXMa0AAbl98RLd13tplZ6/qjsXqZzu+89uVj6vkpl6pG/QsU8T+g24gBcz9G5qZ0W4+zWLlNErFuy+cGfZApKaSKOdl3cJALaL0vLyBsf7ieCfC5PzKmbYmkbO44xRk8NYk8FbMkcFZbHsSvGAu32Ht+9ysNUlqe02zW4cJi+j8C+7aV8e+tVOFMMZ1PpvLuKIcPGZljUX/+zv/8A",
   "ka977a3e1530c": "dVVNj5tADP0vObZlHTIQhpH2MFlW2kj9SI49esADbAhEMyRUqfrfKwhkA7S+IT2Pn5+fze/FCeMDpvT0bqtyIRafFl8WFi/kWDIXMk/vdiEWYeyuiAm5l23spJQvLSw2+am2UOQKUJWYHck5m5ry4inu0nSYeOFaQPMq5Q4A4B3eGnmPV/n8PH2mUJRUTo2ahkeWxHxOYgo82xQVOXjWXeEejBR6uBbQBY/ktwj6SLvvbQQbeIfJYwrLZMzcdUNcB0I22xcp91OWSY5UO0Ve2qGumwShXoqhGDTfZjkGG+eKlBVk+iTiruupgeymlSTdwZScLs7WjopxlvgrLgDCKTYlm8dZ7ZxMpajs4SpcBS6KTTNTOz2dHf3ICJVCrqZaZ0hlSmbEYclivXYF/OLyfwEXPuV3wCMZdErMBgl8DNbJh24A8DbnWXRNdeWHpjzGV9wdJbYDvomfjInsBgPcQt8tGN8h6dyKNs5ycxxLqT1aLZn4OqdoM0zIOIfK1nc0o8BbKtEV2EZw48I308yP5ob5IiJ/MBNwkG98VrHSdYOGnPR0HtT0yA98IeV2Bq7xeLzTYhzZdMi2bpfgkcYq1L7vCYDPvayzpm8r41wpL+ju6ThgoXiJvCn4YvDooEpNrnUPDpUf6/BfRm6oqB1VVXWPjBOXMS2AQfk48Et7WTbjab+5lf3RpFM3fvfkbCe7KpWpB/IKFfM8oZuIA3A9ReemdhqMswEeMEXEROu7CfRKpqCURnJq18VVIqDRN+5XLuUu6M+F/jwy8nU27WtOrdClPdtB6Rg95d9c0jt6O3ZxQ+agsDwM3TEWaFdIGaWKd0f84RS/pO1atCs7li2Cav8q5X4P8ibpDymjBn69/mwLnSiGk6l03l5QyPBsMyzqj1/Jn78=",
-  "k017e9fd2c47d": "dVXRjqJAEPwXH2+PbXFAhkn2YVxN1uQ2q5/QAz2AIpgZlIuX+/cLIq6AN2+Eaqq6unr4MzlitMeEXne2LCZi8mPyc2LxTI4lcybzurMTMQkjd0ZMyPaAlPK9gUUmO1YW8kwBqgLTAzknU1GWv0bXMh3GXjgXUK+k3AAA7OCjfnsbluaK4tKpUFNXOCXmcxJD4MkmqMjBk76S3cBIoYdzAdfDl/JzCbeTXJ/XS1jADgYfU1jEfbWuG+I8ELJeSym3Q5VxhlQ5eVbYjteNg1BPRUcG9eeoxmDtXJDSnMytiLjreqoTu2jsTDYwFKfzk7U9Ms5if8YFQDjEJmSzKK2coykVFTe4CmeBi2Ixdjs5nhz9qAiVQq6GXqdIRUKmp2HKIj13Bfzm8n8Hznyob48HMugUmHYW+BjM42/fAJ6lIr82daXvmvIYn3G3V9gMGM6N+XFfyKYLQHt03b2I7pBEjkhtlGbm0LdSezSbMvFrLNGmGJNx9qWt7mhGgTdV7aasl9Bq4Yth5Xdz3XwRkT+ECTjIDz5iLHVVoyEnOZ46Nz3yA19IuR6BKzwc7rIYRzYcsq2aJXiUMQu173sC4KVdonHT7co4F8pyumc6Clg4/PjZ4MFBlZhM6xswVH6kw2chrimvHFWW1Q0ZxS5jWgCD4nHY5+YmWfQn/eGW9qtOhklcPWMoTdWJVqiY5wmdLDkA10N0Ziqnxijt4AFTREw0eRtAL2RySqhno3ZdnMUCat3qvnApN8HtmtAvvQBfRlO+ZNQYXNiT7RyO0FO+eDKSmsxeYbHvumIs0O41fotPuek78p40a9CsaN+qpS63Kym3W5CtjV9SLmuoV1eiI0VwNKXOmhsTUjzZFPPq+3fx9x8="
+  "k017e9fd2c47d": "dVXRjqJAEPwXH2+PbXFAhkn2YVxN1uQ2q5/QAz2AIpgZlIuX+/cLIq6AN2+Eaqq6unr4MzlitMeEXne2LCZi8mPyc2LxTI4lcybzurMTMQkjd0ZMyPaAlPK9gUUmO1YW8kwBqgLTAzknU1GWv0bXMh3GXjgXUK+k3AAA7OCjfnsbluaK4tKpUFNXOCXmcxJD4MkmqMjBk76S3cBIoYdzAdfDl/JzCbeTXJ/XS1jADgYfU1jEfbWuG+I8ELJeSym3Q5VxhlQ5eVbYjteNg1BPRUcG9eeoxmDtXJDSnMytiLjreqoTu2jsTDYwFKfzk7U9Ms5if8YFQDjEJmSzKK2coykVFTe4CmeBi2Ixdjs5nhz9qAiVQq6GXqdIRUKmp2HKIj13Bfzm8n8Hznyob48HMugUmHYW+BjM42/fAJ6lIr82daXvmvIYn3G3V9gMGM6N+XFfyKYLQHt03b2I7pBEjkhtlGbm0LdSezSbMvFrLNGmGJNx9qWt7mhGgTdV7aasl9Bq4Yth5Xdz3XwRkT+ECTjIDz5iLHVVoyEnOZ46Nz3yA19IuR6BKzwc7rIYRzYcsq2aJXiUMQu173sC4KVdonHT7co4F8pyumc6Clg4/PjZ4MFBlZhM6xswVH6kw2chrimvHFWW1Q0ZxS5jWgCD4nHY5+YmWfQn/eGW9qtOhklcPWMoTdWJVqiY5wmdLDkA10N0Ziqnxijt4AFTREw0eRtAL2RySqhno3ZdnMUCat3qvnApN8HtmtAvvQBfRlO+ZNQYXNiT7RyO0FO+eDKSmsxeYbHvumIs0O41fotPuek78p40a9CsaN+qpS63Kym3W5CtjV9SLmuoV1eiI0VwNKXOmhsTUjzZFPPq+3fx9x8=",
+  "k46f031d6c0b3": "dVVNb5tAEP0vPqbdjPGCWVbKYR1HiqtGcdRTj7MwC9gYrF1sIlf97xW2cQKkc0N6w/uYGfgz2WO8xZTuN64qJ3JyN/k+cXgk5sgeyd5v3EROotibEZfqUqCUemxhsc33tYMkx5TVOVmWYpnex+eWu0+AIteAusRsR+xga8qLK8hEiR/NJTRPSq0BADbw3KhbrdTDw/A1haakYjUa6l4yJR4IkkPgwaWoieHBnImvYKTIx7mEc4mlelnCtdLz82oJC9iAelGQNSN2jWXSd+B5Ec5DqZqVUuptiE9ypJoVeek6fi8JIzOVHSk0L6Meiw07IWUF2WsTCc/zdSd60UaTrgEGjaY4ONcjEzwJZkICRENsSi6Ps5rtbaWpvMJ1NAs9lIux73R/YOazItQahR5mniGVKdmehimPzdyT8C7U/wqOYqhvizuyyErMuggCDOfJR24A8DzWWZxNnek7Uz4XM+H1GttBw7ENP+kLWXeLcClzW8X4BknHK+niLLe7fpTGp9mUy59jiS7DhCzbVq6+oTmF/lRfzmu1hIsWsRh2fpjr5ouI4tMygQD1LEaMlakbtMTS/aFL06cgDKRSqxG4xt3uJosL5MMhu7o9gs8yZpEJAl8CfLsc09j05WTYifKCbjsdhzySj0t/CD5a3DHUqc2NuYIjHcQm+mqRGypqpquqviLjxOPctJGUvYm3X5hFf9rPXuVem3S4jU++Gt3kmaWydSdeo+a+L026FADCDNG5rVmDcdbBQ66JuGz3bgA9kS0opV6cxvNwlkhozEX6Rii1Dq82zLeerdNo2qec2qBLd3Bd0jH6OpBfjKYhu9VYbjtXnIfGkz+UUosXte6nstm35wBrGFX19qSWv36DukT5qtSygfenM9GeYtjbyuTtlxMyPLgMi/rjX/P3Hw=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
