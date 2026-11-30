@@ -1,7 +1,7 @@
 {
  "sha": "92425427561ae6e378c6d466677cbff1ba96e849",
  "geraet": "gtx",
- "zeit": "2026-11-30T12:08:04.917Z",
+ "zeit": "2026-11-30T12:22:08.024Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -647,6 +647,76 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.nahrung.tier#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/192 Adressen (8 Saaten × 24 Zeiten) in 30642 ms · Leser stamm/siedlung-be (gemessen 0, Soll 1 jagende oder fischende Bewohner (je Saat, 8 Saaten)) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 1.1,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Bewohner, die jagen und fischen (8 Saaten): 0 Jäger je Saat, 0 Jagden je Tag; die Taten des Tags schlaf/morgen/arbeit/mittag/abend/besuch — koerper-core.js:5300 TAGES_GESETZ trägt keine Rolle, die jagt oder fischt · Fächer 192/192 Adressen (8 Saaten × 24 Zeiten) in 30642 ms · Leser stamm/siedlung-be (gemessen 0, Soll 1 jagende oder fischende Bewohner (je Saat, 8 Saaten)) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k49387a3206fd",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kcd992d5d8299",
+   "s": 66,
+   "fremd": {
+    "s": 69.7,
+    "takte": 32,
+    "fremdS": 20.98,
+    "kerne": 0.301,
+    "fensterKerne": 0.445,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      3.08
+     ],
+     [
+      "Explorer.EXE",
+      2.73
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      2.73
+     ]
+    ],
+    "dienerS": 13.08,
+    "diener": [
+     [
+      "System",
+      4.73
+     ],
+     [
+      "dwm.exe",
+      4.25
+     ]
+    ],
+    "geraetS": 28.31,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      15.17
+     ],
+     [
+      "svchost.exe",
+      12.31
+     ],
+     [
+      "SearchProtocolHost.exe",
+      0.34
+     ]
+    ],
+    "eigenS": 127.42,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-30T12:22:08.024Z",
+   "abdruck": "dd0fb912caa9",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -658,7 +728,8 @@
   "k69b3847c6e5f": "bVVdb6pAEP0vPt5eOiIgyyZ9WGqTmrS59ifMwiygCGYXpfHm/vcb0NUCzhvhDOfMmQ/+zg6Y7DCj562pqxmf/Zr9nhk8kWNIn0g/b82Mz6LEXZDHxZfoAoQQrx0s0cWhMVAWElBWmO/JOeqGivI56dNUlPrRkkP7JsQGAGAL7+3Lyzi1lJTWToOKbOKcvIARHwOPJkNJDh5VT3YFI0U+Ljn0wVbicwXXyPrn9Qpi2MLoYxKrdKjWdSNchly061chvsYq0wKpccqiMpbXTcNIzbklg/ZzkqOxdc5IeUn6mkTMdX1pxcadndkGxuJUeTRmQMa8NFgwDhCNsRmZIskb56BrSdUVLqNF6CKPp25nh6OjfipCKZHJsdc5UpWRHmiYe4laup121cs3y436ZkLEYkyywz1pdCrMbdkBhsv07hXAo0ko+0J6SluI77EFcweJXVPh1BmeikFsbNMvoVr7IrlBMjEhNUle6P3QPuXTYu7xj6lEk2NK2tnVprmhPQr9ueQ9wXoFFy0sHmfei7M9RUT2Y4CAgXhnE8ZaNS1qcrLD0brpUxAGXIj1BNzgfn+T5TH0uJjE24OsKh1IW0QqCHwO8HRZpqkRl9VxzlSUdJvtJPSi8SSdNO4dlJkulLoCIxkkKno0zC2VjSPrurEWsbnP+t2ufg7Aqbso8bCqd7c2f9psUuwjhlo3VrRE6fk+V9mKATA1Rhe6cVpMcgsPPUnkcfie9OlMuqSMBjYq18VFyqG9LAycmRCb8Hou1NNgqM/TLxbUGVyZo7EOJ+jLgD9oSUt6J7Ha2ao8L1Qu/xBCxJ9ic7cjzsTba9atBpwYDK1aqcuB/7J79UeIVQvtZV4OlMBB16roLifkeDQ5ls39t/HvPw==",
   "kbd0cf7997989": "bVXRjqIwFP0XH3eWuSIgpck81HGSMVkT5xNu4RZQBNOCTNzsv29Q6gh4HyCRc3tOzz2tf2cnjA+Y0uveVOWMz37Nfs8MnskxpM+kX/dmxmdR7C7I492nWOen2kCRS0BZYnYkp9E15cVrfIWqKPGjJYf2Q4gdAMAePtu3t3FrISmpnBoV2cY5eQGjCUdjUpTkYKOuZD0YKfJxyeFabC22a+grBWBCbNawgj2MFpNYJkO1rhvhMuSi3bwL8TVWmeRItVPkpbG8bhJGas4tGbTbSY/G1rkgZQXpvomY6/rSil0JIUS6g7E4VTTGDMiYlwQLxgGiMTYlk8dZ7Zx0Jans4TJahC7y1dTt9NQ46lERSolMjr3OkMqU9EDD3IvV0uXwzcaLHvBIGp0SM7vNAMNl8uMNwLPJF1fhVwor3PfYgrmDxm6ocO4MTsSgdnbIt1Kt/RDfIamYkJo4y/VxaJfyaTH3+J+pRJNhQto5VKa+oz0K/bnkV4LNGm5a2Grc+bM5O0NEZA+BAQbic+KlqVTdoiYnPTXWTZ+CMOBCbCbgGo/HuyyP4eRgmroL+qOMRaSCwOcAL7eDMt307Vg4F8oLuuc2Dr1ovPhZ49FBmepcqR4YySBW0bOgtlTUjqyq2trB5j5bcvCgfBz2ubstVsNJf35X5kOkYlQfzxgqXVvREqXn+1ylawbA1Bid69ppMc4sPPQkkce7vI2gF9IFpTSwUbkuLhIObZ+2dZeCsL8K1MsgwJfJlC85dQaXpjHW4Rh9GfAnI2lJHySWB7srzwuVe43fait2Q0ve0+4YwJnB8Pe1El/d+wt6G7e3x43oRDGcdKXy7laEDBuTYVH//A38+w8=",
   "k8452f1f66d33": "bVXRbqMwEPwXHq+lG2IIxlIfnKZSI13V5BPWsAYaApEN4ZTT/fuJENJAsm/ArHd2Ztf8dQ4Y7zCll29blY5wfjnPzqHAkmo3rkz32hEOjxcs4KKcwRM0G4DWS+UyfXWeHYtHci2ZI5keGsXenJiQfYCU8q2DxSY/1BaKXAGqErM9uY2pKS9e4nOajhI/Wgho36XcAAB8w0f7+jpNLRQllVujpiFxRizgJKbAxqaoyMVGn4tdwEiRjwsB5+Ar+bmCS6Tn5/UKlvANk8MUlsmYredFuAiFbNdvUm6nLJMcqXaLvLRDXS8JIz0TQzFoP+9yDLbuCSkryFySiHuerwayy07OdANTcrporB0V4ywJ5lwARFNsSjaPs9o9mEpReYGraB56KJb3aqeHxtW3jFAp5GqqdYZUpmRGHGYs1gtPwB8+PXSHezLolpgNbQYYLpIfbQAeOV+ciZ9LDMR9xufcGyV2JsKxEziRo9gMJveh2+FDfIWk8q6ojbPc7MdyaZ/mMyZ+31O0GSZk3F1l6yuaUejPVL8N6xX0XPhymvnT3OAhIvKbgQEO8uNOS1vpukVDbnpoBjV9CsJASLm+A9e4319pMY5saqStu0G/pTGPdBD4AuCpX5T7pvu1cE+UF3Sd2zhk0fTwo8G9iyo1udYXYKSCWEePBrWlonZVVdWDHHzm84UABuWt2cfutliOnf7wKvvVpnIS748qVKYeSCtUzPeFTlccgOspOje122KcDfCQKSImunmbQE9kCkppJKP2PJwnAloNwMCHk5VyE16uAv00GuDTncunnDqBS9vYQeEYfRWIB5a0ZHYKy93QFWOh9s7jt/yUm7Eib2m3BnDkMJZqpeVWSrndguxl/JJy1UL7fi50oBgOptJ5dytCho3NsKh//h7//gM=",
-  "k1f62decf20a7": "bVVNb6NADP0vOW6XOnyFYaQehqZSI7Vqet2bBzxAQiCaIaHKav/7ihCSAPEFAc+852d7+DvbY7zFlJ43pipnfPZr9ntm8EiWIX0k/bwxMz4LY9shl4suQAjx2sJine9rA0UuAWWJ2Y6sg64pL57jc5oKEy9ccGjehFgDAGzgvXl5GacWkpLKqlFRnzgn12fEx8CDSVGShQd1JruAkUIPFxzOwZbicwmXSM/3qyVEsIHRxySWyVCtbYe4CLhoVq9CfI9VJjlSbRV5aXpeOwlCNec9GTSfkxyNjXVCygrSlyRitu3JXmzU2pmuYSxOFQdjBmTMTXyHcYBwjE3J5HFWW3tdSSovcBk6gY08mrqd7g+WuleEUiKTY68zpDIlPdAwd2O1sFvt6izfOGv1w4SIxJhkizvSaJWY9WX7GCySm1cAjyahOBdypuwL8VzmMHuQ2DYVjq3hiRjEum96F6rpX8RXSCompCbOcr0b2qc8cuYu/0in6AwT0ta2MvUV7VLgzWW3HasldFpYNM68Fdf3FBHZ3QABA/HOJoyVqhvUZKX7Q++mR37gcyFWE3CNu91VlsvwurR38fYgq0wG0pxQ+b7HAZ66ZZr2qlsd60R5QdfZjgM3HE/SUePOQpnqXKkLMJR+rMJHw9xQUVuyqureIjb32Hm3y/sBOLYnSjSs6t2uzFeTTop9xFDpuhctUbqex1W6ZABMjdG5rq0G46yHB64kcjn8mLEhJ9IFpTSwUdk2OgmHplsYODEh1sHluFBPg6E+TTp/yqk1uDQH0zscoyd9/qAlDemtxHLbV+W6gbL5hxAi+hTrmx1RKt5e03Y14MhgaNVSie/2+v3n8uBLiGUDTTcve4phryuVtycnZHgwGRb17bfx7z8="
+  "k1f62decf20a7": "bVVNb6NADP0vOW6XOnyFYaQehqZSI7Vqet2bBzxAQiCaIaHKav/7ihCSAPEFAc+852d7+DvbY7zFlJ43pipnfPZr9ntm8EiWIX0k/bwxMz4LY9shl4suQAjx2sJine9rA0UuAWWJ2Y6sg64pL57jc5oKEy9ccGjehFgDAGzgvXl5GacWkpLKqlFRnzgn12fEx8CDSVGShQd1JruAkUIPFxzOwZbicwmXSM/3qyVEsIHRxySWyVCtbYe4CLhoVq9CfI9VJjlSbRV5aXpeOwlCNec9GTSfkxyNjXVCygrSlyRitu3JXmzU2pmuYSxOFQdjBmTMTXyHcYBwjE3J5HFWW3tdSSovcBk6gY08mrqd7g+WuleEUiKTY68zpDIlPdAwd2O1sFvt6izfOGv1w4SIxJhkizvSaJWY9WX7GCySm1cAjyahOBdypuwL8VzmMHuQ2DYVjq3hiRjEum96F6rpX8RXSCompCbOcr0b2qc8cuYu/0in6AwT0ta2MvUV7VLgzWW3HasldFpYNM68Fdf3FBHZ3QABA/HOJoyVqhvUZKX7Q++mR37gcyFWE3CNu91VlsvwurR38fYgq0wG0pxQ+b7HAZ66ZZr2qlsd60R5QdfZjgM3HE/SUePOQpnqXKkLMJR+rMJHw9xQUVuyqureIjb32Hm3y/sBOLYnSjSs6t2uzFeTTop9xFDpuhctUbqex1W6ZABMjdG5rq0G46yHB64kcjn8mLEhJ9IFpTSwUdk2OgmHplsYODEh1sHluFBPg6E+TTp/yqk1uDQH0zscoyd9/qAlDemtxHLbV+W6gbL5hxAi+hTrmx1RKt5e03Y14MhgaNVSie/2+v3n8uBLiGUDTTcve4phryuVtycnZHgwGRb17bfx7z8=",
+  "k49387a3206fd": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbxP2EHugBFMHMoGy83L9fUEcF7BcIVHdXV9fA38keky1m9LqxdTURk1+T3xOLR/IsmSOZ142diEmc+DNiQl4CpJTvHSwxxb6xUBYKUFWY78g7mIaK8jU5p+k4DeK5gPZDyjUAwAY+27e3YWqpKK29BjW5xCmxkJMYAg82Q0UeHvS52RWMFAc4F3AOvpRfS7hGBsClXC1hARsYFFNYpX22vh/jPBKyXUkpv4cs0wKp8cqisq6vn0axngrXDNqvUY7B1jsh5SWZaxJx3w+UI7vo5MzWMCSny4O1vWacpeGMC4B4iM3IFkneeHtTK6qucBXPIh/FYqx2tj94+pERKoVcDbXOkaqMTI/DlCV67gv44cOiW9yRQa/C3I0ZYjRP79oAPNt8eSZ+buGIB4zPuN9L7JYKx07gVPZi7ZZ8Cd26F8kNkslRU5vkhdn15dIBzaZM/BlTtDmmZLxtbZsbmlEUTNXlNKyWcOHCF8PM+3Buh4jIHwwDHOTnSEtb66ZFQ162Pzg1AwqjUEi5GoEb3O1utBhHNlykbTqjP9KYxToMAwHwcjko46Evx8I7UVHSzbdJxOJh8aPBnYcqM4XWV2CswkTHz4zaUtl4qq4bJwefBnwugEH1uOxj97VY9Df9+VPbD5nJQXw861CbxpFWqFgQCJ0tOQDXQ3RhGq/FJHfwiCki9szfJzIlZdSTUfs+zlIB7d1tchm4m5eegU/jigV1Alf2YJ3CCQYqFE9W0pLZKqy2birGIu2f7bf4kuu+JO9ZdwzgyKH/fKnld3f9PquwpwT2ptZF9xWEHA82x7K5/wL+/Qc="
  },
  "ungemessen": {
   "profiband.K4#2": {
@@ -940,6 +1011,333 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.same.preis.ausdauer#1": {
+   "gruen": false,
+   "zahl": "kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "kein Anfang in dieser Sitzung (profiband.K4#1 fuhr in einer früheren Sitzung dieses Laufs) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:53.406Z",
+   "abdruck": "f7f6385a7cbf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.mensch.macht.recht#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.835Z",
+   "abdruck": "2c9130abcfb3",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.leben.tiere.masse#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.862Z",
+   "abdruck": "7d3971e116d4",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.erleben.klang.stimme#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.888Z",
+   "abdruck": "2a841240456c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.leben.oeko.netz#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.918Z",
+   "abdruck": "7fef1269bdff",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.leben.evolution.fremde-physik#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.948Z",
+   "abdruck": "402ca39405d6",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.same.kopplung.ereignis#2": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.978Z",
+   "abdruck": "91d325ab0f2c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.same.kopplung.gewalt#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.978Z",
+   "abdruck": "03f31b2bbc4d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.same.kopplung.kohaerenz#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.978Z",
+   "abdruck": "d7937693d96f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
+  },
+  "karte2.same.kopplung.terraform#1": {
+   "gruen": false,
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /fenster ohne Antwort binnen 30 s) — offen, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-11-30T12:20:39.978Z",
+   "abdruck": "73e0dee56188",
+   "port": 7804,
+   "bahn": "sitzung",
+   "zwilling": "karte2.same.kopplung.ereignis#2",
+   "modus": "session",
+   "offen": 1,
+   "fahrt": "3708@mx381len"
   }
+ },
+ "sitzung": {
+  "start": "2026-11-30T12:05:42.094Z",
+  "ordner": "sitzung-20261130-130542",
+  "port": 7804,
+  "warten": 0.02,
+  "bootS": 6.9,
+  "grundstellungS": [
+   0.3
+  ],
+  "proben": 2,
+  "freigaben": [],
+  "geraet": {
+   "name": "GTX 1060",
+   "adapter": "NVIDIA GeForce GTX 1060",
+   "preis": true
+  },
+  "offen": [
+   "karte2.same.preis.ausdauer#1",
+   "karte2.mensch.nahrung.tier#2",
+   "karte2.mensch.macht.recht#1",
+   "karte2.leben.tiere.masse#1",
+   "karte2.erleben.klang.stimme#1",
+   "karte2.leben.oeko.netz#2",
+   "karte2.leben.evolution.fremde-physik#1",
+   "karte2.same.kopplung.ereignis#2",
+   "karte2.same.kopplung.gewalt#1",
+   "karte2.same.kopplung.kohaerenz#1",
+   "karte2.same.kopplung.terraform#1"
+  ],
+  "orte": [
+   {
+    "ort": "genesis",
+    "vor": "karte2.planet.kosmos.himmelsmechanik#1",
+    "s": 22.2,
+    "takte": 406,
+    "chunks": 81,
+    "nach": "der Grundstellung"
+   }
+  ],
+  "wegeTueren": [],
+  "felder": [
+   {
+    "probe": "profiband.K4#1",
+    "weg": [
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr",
+     "__impostorRttBaked",
+     "__flussBibliothekS",
+     "__zensusCalls",
+     "__k4"
+    ]
+   },
+   {
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+    "weg": [
+     "__linse___aufnahmeRuhig",
+     "__imSchuss",
+     "__ruheBilder",
+     "__wegProbe",
+     "__abbruchEpoche"
+    ]
+   }
+  ],
+  "wirt": [
+   {
+    "probe": "profiband.K4#1",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r._feuchteLeser",
+     "r._knotenRate",
+     "r.state.weather",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
+     "r._knotenRate": "neu: function (N, ro) { const t0 = performance.now(); const s = kr.apply(this, argume",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     null,
+     303.3
+    ],
+    "ungemessen": null
+   },
+   {
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+    "anders": [
+     "window.__tagKurve",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt",
+     "window.__aufnahmeRuhig",
+     "window.__linse___tagKurve"
+    ],
+    "wie": {
+     "window.__tagKurve": "getauscht: function tagKurve(o) { return (async () => { const T = window.THREE; const rend ",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
+     "window.__aufnahmeRuhig": "neu: function ausgabeAufnahme(W, H, warm, opt) { return (async () => { const T = wind",
+     "window.__linse___tagKurve": "neu: function tagKurve(o) { return (async () => { const T = window.THREE; const rend "
+    },
+    "haelt": [
+     "window.__linse___aufnahmeRuhig = window.__aufnahmeRuhig; window.__aufnahmeRuhig = function ausgabeAufnahme(W, H, warm, o",
+     "return await __tagKurve({\"uhren\":[0.082,0.084,0.086,0.088,0.092,0.094,0.096,0.098,0.102,0.104,0.106,0.108,0.112,0.114,0."
+    ],
+    "heap": [
+     255.7,
+     1243.3
+    ],
+    "ungemessen": "die Arbeit der Probe läuft noch: /eval werkbank/eval/ruf-28.js (Rufer tot seit 32.1 s) · den Kontext der Probe hält noch: window.__linse___aufnahmeRuhig = window.__aufnahmeRuhig; window.__aufnahmeRuhig = function ausgabeAufnahme(W, H, warm, o | return await __tagKurve({\"uhren\":[0.082,0.084,0.086,0.088,0.092,0.094,0.096,0.098,0.102,0.104,0.106,0.108,0.112,0.114,0. — Heap nach der Rücknahme 255.7 → 1243.3 MB (+987.6 > 64)"
+   }
+  ],
+  "messHalt": [
+   {
+    "probe": "profiband.K4#1",
+    "halt": -1000000000,
+    "zurueck": 0
+   },
+   {
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+    "gehalten": [
+     "skala",
+     "spiegel"
+    ],
+    "offen": []
+   }
+  ],
+  "wanderung": [
+   {
+    "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+    "ort": "genesis",
+    "m": 1082.54,
+    "dreh": 0.401
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr vor karte2.same.preis.ausdauer#1: /fenster ohne Antwort binnen 30 s — offen: karte2.same.preis.ausdauer#1, karte2.mensch.nahrung.tier#2, karte2.mensch.macht.recht#1, karte2.leben.tiere.masse#1, karte2.erleben.klang.stimme#1, karte2.leben.oeko.netz#2, karte2.leben.evolution.fremde-physik#1, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1",
+  "ciBlicke": 4,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 501,
+   "frameP95": 66.65,
+   "taktP95": 58.29,
+   "vramMax": 149.5,
+   "seiten": 3,
+   "marken": 2,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [
+    {
+     "probe": "karte2.planet.kosmos.himmelsmechanik#1",
+     "m": 1083,
+     "ringVor": 4,
+     "ringMin": -1
+    }
+   ],
+   "zapfen": 838,
+   "luecken": 2,
+   "letzteLuecke": "kein Renderer"
+  },
+  "fahrtS": 892.2,
+  "minuten": 15.03
  }
 }
