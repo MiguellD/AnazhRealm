@@ -2,7 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 16:15 — Täter des Zweig-Verlusts BELEGT (GTX 1050, 15:15:52), ihre zwei Tafeln stehen in koordination — DIESER Block ist der Einstieg (darunter gilt der Block 16:10 ganz, bis auf „Täter NICHT belegt“)
+### NACHTRAG 30.11. 17:07 — die Radeon stand 16:09–17:07 an MEINER Kette (doppeltes GPU-Schloss), jetzt misst die Runde 62 wieder; Runde 62 läuft am c14ec95b — DIESER Block ist der Einstieg (die Blöcke 16:15 und 16:10 darunter gelten sonst ganz)
+
+**Karte 2: 173 von 1 718.** main c14ec95b. Runde 62 seit 16:12 am c14ec95b (GTX 1060 6 von 231 um 16:48, Radeon 5 von 30 — die fünf nur von der GTX übernommen).
+
+**MEIN FEHLER:** `S/nacht/kette.sh` wickelte jede Scheibe in ein ÄUSSERES `gpu-lauf.sh`; `punkte.cjs` nimmt das Schloss je Sitzung selbst und wartete 2 400 s auf mein äußeres. Scheibe 01: keine Akte, Deckel gerissen 16:52; Scheibe 02 von mir beendet 16:54. Das Schloss blieb auf dem toten Halter `mw3011-02 pid=192028` stehen (kein Wartender löste es in 13 min), **von mir 17:07:23 nach der Regel des Werkzeugs gelöst (Besitzer gleich gelesen, Halter tot) — 17:07:30 nahm es die Runde (`punkte-radeon-sitzung`).** Verlust: 58 min Radeon ohne Messung.
+
+**Kette jetzt (seit 16:54, PID in `S/nacht/pid.txt`):** ohne äußeres Schloss, `GPU_LAUF_MAX_S=2400` geht per Umgebung nach innen, je Scheibe `timeout 5400`. Sie wartet am Spiel-Baum hinter der Runde („der Spiel-Baum radeon ist belegt, warte“); die Runde weicht einer wartenden Hand an der Stations-Grenze. **NOCH KEIN URTEIL der Kette gelesen** — Probe: `A/wao/hand.log` trägt nach „mw3011-01 START“ Zeilen „ROT/GRÜN/OFFEN“ und „mw3011-01 ENDE“; `A/vr/mw3011-01.out` wächst über die Zeile „WELLEN“ hinaus. Steht nach 60 min wieder nur „WELLEN“ oder „warte“: Datei `S/nacht/halt` anlegen, die Radeon gehört dann der Runde allein.
+
+**GTX 1060:** OMEN fährt den Schwanz nach der Runde 62 am c14ec95b (mein Wort 16:16; Zustellung nur „angenommen“). Bisher eine Schwanz-Station: planet.relief.grossform#2 ROT am 92425427, Täter-Wort unverändert (gelaende-core.js `flussLaeufe`), 710 s. Platte OMEN 13,7 GB.
+
+### NACHTRAG 30.11. 16:15 — Täter des Zweig-Verlusts BELEGT (GTX 1050, 15:15:52), ihre zwei Tafeln stehen in koordination (darunter gilt der Block 16:10 ganz, bis auf „Täter NICHT belegt“)
 
 **Karte 2: 173 von 1 718.** main c14ec95b.
 
