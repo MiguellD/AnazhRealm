@@ -3356,3 +3356,4 @@ omen-gtx-gtx-9551b2fb-w040421-s-6-9551b2fb UNGEMESSEN 0 GRÜN / 0 ROT / 0 UNGEME
 2026-11-30 04:07 landung Runde 56 am 9551b2fb: die OMEN ist durch (231 Stationen) — gtx durch am 9551b2fb: 2/231 — 2 Urteile · 0 ungemessen runde 56 9551b2fb1f87ec055cd31f0ff27319f324b6ba68 gtx=durch radeon=offen
 2026-11-30 04:34 RUNDE 56 ALARM radeon: ohne Fortschritt seit 17 min (weicht, 2/33, Station -, Kopf 9551b2fb) — gesehen von gtx (landung-dienst)
 2026-11-30 05:14 RUNDE 56 ALARM gtx: PUSH ROT 9551b2fb gtx-9551b2fb-w040421-s-6 runde.cjs push-pfade Exit 1 ohne Zeile — durch 2/231, Station -, Kopf 9551b2fb; die Runde setzt an derselben Station fort — gesehen von gtx (landung-dienst)
+2026-11-30 05:36 RUNDE 56 SPRUNG am 9551b2fb → Runde 57 am 8fa22125 (gtx durch 2/231, radeon weicht 8/33): main 8fa22125 traegt heil-12 (ankunft-ruhe 1, fall-waechter 9, markt-planum 4, klee-stickstoff 6); gtx stand durch 2/231, radeon laeuft 5/33
