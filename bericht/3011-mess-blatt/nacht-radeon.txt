@@ -1,0 +1,224 @@
+NACHT-KETTE Radeon 890M am main c14ec95b · geschrieben 30.11. 20:26 · Liste: Fronten mit altem Apparat-Wort (ENAMETOOLONG, Deckel, Abbruch) und altem ROT an der Radeon (Mess-Blatt 30.11.)
+GRÜN 2 · ROT 27 · OFFEN/UNGEMESSEN 6
+
+== Urteile (Hand-Log, Zeilen der Scheiben mw3011-NN)
+mw3011-01 START 16:09:51 c14ec95b karte2.planet.wetter.fremde-atmosphaeren#2,karte2.planet.wetter.lagen#4 (pm 75ba5d47)
+BERICHT geholt: 141 Dateien, 1.8 MB aus 19 Nennungen
+mw3011-02 START 16:52:18 c14ec95b karte2.planet.wetter.vorhersage#3,karte2.planet.wetter.wolken#3 (pm 330a8679)
+BERICHT geholt: 141 Dateien, 1.8 MB aus 19 Nennungen
+mw3011-01 START 16:54:53 c14ec95b karte2.planet.wetter.fremde-atmosphaeren#2,karte2.planet.wetter.lagen#4 (pm 330a8679)
+mw3011-01 EXIT 0 17:13:46
+  ROT  karte2.planet.wetter.lagen#4 · S4 Umfang nicht erzeugbar: der Wind des Planeten erreicht die Welt nicht: der Faden trägt nur regenQuote und sturmQuote (voxel-worker.js:1202), die Richtung des Passats (planet-core.js:2336 windX/windZ) liest kein Leser — gemessen ist nur die Zone der Heimat (-50.514°) · bedeckungR -0,062 gegen Soll ≥ 0,7 ✗ · passatProzent ungemessen gegen Soll ≥ 70 % ✗ · passatProben 500 gegen Soll ≥ 500 ✓ · Täter: voxel-worker.js planetOrtAuftrag (der Wind des Planeten fällt am Faden) · Sitzung · Exit 0 · 1.25 min
+  ROT  karte2.planet.wetter.fremde-atmosphaeren#2 · S2 Umfang nicht erzeugbar: der Himmel folgt nicht aus Gas, Druck und Stern: die Atmosphäre trägt keinen dieser Parameter (foundry-core.js:290 ATMO_GESETZ), die Ferne setzt nur die Rayleigh-Tiefe [0.13,0.085,0.05] (stamm/daten.js:89) — keine Mars- und keine Titan-Parameter · hueMarsAbend 26,087 ° gegen Soll 210 ± 10 ° ✗ · Täter: foundry-core.js ATMO_GESETZ (kein Gas, kein Druck, kein Stern) · stamm/daten.js ULTIVERSUM.ferne · Sitzung · Exit 0 · 1.25 min (Zwilling von karte2.planet.wetter.lagen#4)
+  KARTE2 Akte planet.wetter.lagen.4.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.17 ms · max 34.15 ms · Heap 255.2 MB gehalten (Spitze 295.8) · VRAM 126.3 MB gehalten (Spitze 126.6) · 790 Bilder · Referenz f 1.063 · Einlauf 40.7 s (Lesewert): p95 33.45 ms, max 200.87 ms · der Lauf selbst p95 25.14 ms (1325 Bilder)
+  KARTE2 Akte planet.wetter.fremde-atmosphaeren.2.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.17 ms · max 34.15 ms · Heap 255.2 MB gehalten (Spitze 295.8) · VRAM 126.3 MB gehalten (Spitze 126.6) · 790 Bilder · Referenz f 1.063 · Einlauf 40.7 s (Lesewert): p95 33.45 ms, max 200.87 ms · der Lauf selbst p95 25.14 ms (1325 Bilder)
+mw3011-01 AKTE GESCHOBEN a5bee36233 auf e7dce42f · vision/richter/planet.wetter.fremde-atmosphaeren.2.c14ec95b-radeon.json vision/richter/planet.wetter.lagen.4.c14ec95b-radeon.json
+mw3011-01 ENDE 17:14:26
+mw3011-02 START 17:14:37 c14ec95b karte2.planet.wetter.vorhersage#3,karte2.planet.wetter.wolken#3 (pm a5bee362)
+mw3011-02 EXIT 0 17:19:40
+  ROT  karte2.planet.wetter.wolken#3 · S3 Umfang nicht erzeugbar: keine Gattung: die Wolke folgt keiner Feuchte, Hebung oder Stabilität — die Kuppel liest nur die Deckung des Worts (stamm/bild-himmel.js:1765 cloudCover), das Wort hängt nicht an der Uhr (phyto-core.js:4423 wetterAt) · gattungProzent ungemessen gegen Soll ≥ 80 % ✗ · cumulusGipfelProzent 10 % gegen Soll ≥ 80 % ✗ · momente 200 gegen Soll ≥ 200 ✓ · saaten 20 gegen Soll ≥ 20 ✓ · Täter: phyto-core.js wetterAt (keine Gattung, kein Tagesgang) · Sitzung · Exit 0 · 1.29 min
+  ROT  karte2.planet.wetter.vorhersage#3 · S3 skill3 0,197 gegen Soll ≥ 0,2 ✗ · Täter: phyto-core.js wetterAt · Sitzung · Exit 0 · 1.29 min (Zwilling von karte2.planet.wetter.wolken#3)
+  KARTE2 Akte planet.wetter.wolken.3.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.11 ms · max 42.01 ms · Heap 255.5 MB gehalten (Spitze 294.7) · VRAM 129 MB gehalten (Spitze 129) · 854 Bilder · Referenz f 1 · Einlauf 40.4 s (Lesewert): p95 33.48 ms, max 158.65 ms · der Lauf selbst p95 25.13 ms (1341 Bilder)
+  KARTE2 Akte planet.wetter.vorhersage.3.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.11 ms · max 42.01 ms · Heap 255.5 MB gehalten (Spitze 294.7) · VRAM 129 MB gehalten (Spitze 129) · 854 Bilder · Referenz f 1 · Einlauf 40.4 s (Lesewert): p95 33.48 ms, max 158.65 ms · der Lauf selbst p95 25.13 ms (1341 Bilder)
+mw3011-02 AKTE GESCHOBEN deb82ff370 auf 62db4a42 · vision/richter/planet.wetter.vorhersage.3.c14ec95b-radeon.json vision/richter/planet.wetter.wolken.3.c14ec95b-radeon.json
+mw3011-02 ENDE 17:19:58
+mw3011-03 START 17:20:18 c14ec95b karte2.planet.geologie.einschlag#1,karte2.planet.geologie.inneres#1 (pm deb82ff3)
+mw3011-03 EXIT 3 17:35:02
+mw3011-03 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/planet.geologie.einschlag.1.c14ec95b-radeon.json
+mw3011-03 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/planet.geologie.inneres.1.c14ec95b-radeon.json
+mw3011-03 ENDE 17:35:04
+mw3011-04 START 17:35:15 c14ec95b karte2.leben.evolution.fossil#1,karte2.leben.evolution.mikroben#4 (pm 3b3a70df)
+mw3011-04 EXIT 0 17:41:05
+  ROT  karte2.leben.evolution.mikroben#4 · S4 Umfang nicht erzeugbar: kein mikrobielles Leben: 0 Treffer unter 1684 Objekten der Szene; das Feld des Lebens zerfällt mit einer Konstante (0.008/s) — keine Mutante „Mikroben aus“ · abbauVerh ungemessen gegen Soll < 0,5 ✗ · mikrobenArten 0 gegen Soll ≥ 1,00e+6 ✗ · Täter: stamm/feld-leben.js LIFE_FIELD.decayPerSec (Abbau ohne Mikroben) · Sitzung · Exit 0 · 2.2 min
+  ROT  karte2.leben.evolution.fossil#1 · S1 Umfang nicht erzeugbar: keine Fossilien: 0 Funde unter 1684 Objekten der Szene, 0 Gesetze des Fossils · imBaumProzent ungemessen gegen Soll = 100 % ✗ · funde 0 gegen Soll ≥ 100 ✗ · Täter: gelaende-core.js (kein Fossil im Gestein) · Sitzung · Exit 0 · 2.2 min (Zwilling von karte2.leben.evolution.mikroben#4)
+  KARTE2 Akte leben.evolution.mikroben.4.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.2 ms · max 41.87 ms · Heap 313.3 MB gehalten (Spitze 390.2) · VRAM 141.3 MB gehalten (Spitze 141.3) · 837 Bilder · Referenz f 1.016 · Einlauf 40.2 s (Lesewert): p95 33.55 ms, max 166.92 ms · der Lauf selbst p95 25.17 ms (1306 Bilder)
+  KARTE2 Akte leben.evolution.fossil.1.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.2 ms · max 41.87 ms · Heap 313.3 MB gehalten (Spitze 390.2) · VRAM 141.3 MB gehalten (Spitze 141.3) · 837 Bilder · Referenz f 1.016 · Einlauf 40.2 s (Lesewert): p95 33.55 ms, max 166.92 ms · der Lauf selbst p95 25.17 ms (1306 Bilder)
+mw3011-04 AKTE-SCHUB dreimal abgelehnt: vision/richter/leben.evolution.fossil.1.c14ec95b-radeon.json vision/richter/leben.evolution.mikroben.4.c14ec95b-radeon.json
+mw3011-04 ENDE 17:41:55
+mw3011-05 START 17:42:13 c14ec95b karte2.leben.evolution.zivilisation#2,karte2.planet.geologie.gebirge#3 (pm 12bb6ce4)
+mw3011-05 EXIT 0 18:02:29
+  ROT  karte2.planet.geologie.gebirge#3 · S3 Umfang nicht erzeugbar: kein Beben in der Welt: 0 Leser eines Bebens, einer Verwerfung oder eines Versatzes — Stand 0 (keine Verwerfung im Gelände-Kern, kein Herd am Faden) · bWert ungemessen gegen Soll 0,8–1,2 ✗ · epiProzent ungemessen gegen Soll ≥ 90 % ✗ · Täter: gelaende-core.js (keine Verwerfung, kein Beben) · Sitzung · Exit 0 · 3.91 min
+  KARTE2 Akte planet.geologie.gebirge.3.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 33.29 ms · max 42.97 ms · Heap 398.8 MB gehalten (Spitze 438.6) · VRAM 152.5 MB gehalten (Spitze 152.5) · 773 Bilder · Referenz f 1.108 · Einlauf 40.5 s (Lesewert): p95 33.27 ms, max 108.66 ms · der Lauf selbst p95 25.31 ms (1328 Bilder)
+  ROT  karte2.leben.evolution.zivilisation#2 · S2 Umfang nicht erzeugbar: Sozialität evolviert nicht: die Herde ist ein Wurf aus VERHALTEN.herde.wurf (deer 3–7) — keine Selektion; 0 Regionen gelesen · saaten 1 gegen Soll ≥ 100 ✗ · rho ungemessen gegen Soll > 0 ✗ · Täter: tetrapoda-core.js VERHALTEN.herde.wurf (Herdengröße fest) · Sitzung · Exit 0 · 2.12 min
+  KARTE2 Akte leben.evolution.zivilisation.2.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.66 ms · max 58.33 ms · Heap 443.4 MB gehalten (Spitze 475.1) · VRAM 164.2 MB gehalten (Spitze 164.2) · 813 Bilder · Referenz f 1.076 · Einlauf 40.4 s (Lesewert): p95 25.17 ms, max 92.03 ms · der Lauf selbst p95 25.27 ms (1329 Bilder)
+mw3011-05 AKTE GESCHOBEN 0688227f7a auf 18845be5 · vision/richter/leben.evolution.zivilisation.2.c14ec95b-radeon.json vision/richter/planet.geologie.gebirge.3.c14ec95b-radeon.json
+mw3011-05 ENDE 18:02:43
+mw3011-06 START 18:02:55 c14ec95b karte2.planet.geologie.lagerstaette#3,karte2.planet.geologie.platten#4 (pm 0688227f)
+mw3011-06 EXIT 0 18:10:31
+  ROT  karte2.planet.geologie.platten#4 · S4 Umfang nicht erzeugbar: das Rücken-Netz: der Faden trägt keine Rand-Art je Lage (die Antwort trägt h, kueste, delta, nie rand/platte — voxel-worker.js:1175 planetOrtAuftrag) · saaten 100 gegen Soll ≥ 100 ✓ · ksP80 0,144 gegen Soll ≤ 0,1 ✗ · rueckenProzent ungemessen gegen Soll ≥ 80 % ✗ · gipfelKonvProzent 95,574 % gegen Soll ≥ 90 % ✓ · Täter: planet-core.js planetPunktR (Rand-Schablone, Orogen) über den Faden voxel-worker.js planetOrtAuftrag · gemessen vor dem Abbruch: Deckel 212 s gerissen: Stille seit 15 s nach 228 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval t0 steht seit 0.4 s · Sitzung · Exit 1 · 3.82 min
+  ROT  karte2.planet.geologie.lagerstaette#3 · S3 Umfang nicht erzeugbar: keine Lagerstätte: die Stoff-Tafel trägt 22 Stoffe, Gestein: stein, Roh-Stoffe: eisen, quarz (Bau-Stoffe ohne Fundort); 0 Leser einer Lagerstätte, einer Bohrung, eines Abbaus oder eines Funds · saaten ungemessen gegen Soll ≥ 30 ✗ · fundFaktor ungemessen gegen Soll ≥ 5 ✗ · Täter: die Stoff-Tafel (kein Rohstoff mit Herkunft) — kein Leser einer Lagerstätte · gemessen vor dem Abbruch: Deckel 212 s gerissen: Stille seit 15 s nach 228 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval t0 steht seit 0.4 s · Sitzung · Exit 1 · 3.82 min (Zwilling von karte2.planet.geologie.platten#4)
+  KARTE2 Akte planet.geologie.platten.4.c14ec95b-radeon.json: Richter ROT · Preis ROT: p95 25.44 ms · max 343.15 ms · Heap 416.3 MB gehalten (Spitze 467.8) · VRAM 154.1 MB gehalten (Spitze 144.1) · 667 Bilder · Referenz f 1.069 · Einlauf 39.9 s (Lesewert): p95 41.69 ms, max 753.63 ms · der Lauf selbst p95 25.35 ms (1014 Bilder)
+  KARTE2 Akte planet.geologie.lagerstaette.3.c14ec95b-radeon.json: Richter ROT · Preis ROT: p95 25.44 ms · max 343.15 ms · Heap 416.3 MB gehalten (Spitze 467.8) · VRAM 154.1 MB gehalten (Spitze 144.1) · 667 Bilder · Referenz f 1.069 · Einlauf 39.9 s (Lesewert): p95 41.69 ms, max 753.63 ms · der Lauf selbst p95 25.35 ms (1014 Bilder)
+mw3011-06 AKTE-SCHUB dreimal abgelehnt: vision/richter/planet.geologie.lagerstaette.3.c14ec95b-radeon.json vision/richter/planet.geologie.platten.4.c14ec95b-radeon.json
+mw3011-06 ENDE 18:11:44
+mw3011-07 START 18:12:20 c14ec95b karte2.planet.geologie.unterwelt#3,karte2.planet.geologie.vulkan#3 (pm 192ae0a5)
+mw3011-07 EXIT 0 18:22:44
+  ROT  karte2.planet.geologie.vulkan#3 · S3 Umfang nicht erzeugbar: der Planet-Faden trägt keinen Vulkan (Antwort: biom,breite,co2,delta,hoeheM,kohlenstoff,krusteAlterMa,kuesteKm,laenge,land,orogenAktiv,orogenAlterMa,orogenStaerke,plankton,regen,requestId,samen,stauchung,type,version,zeitMa · delta eis,klima,meer,wetter,wildni · saaten ungemessen gegen Soll ≥ 30 ✗ · schildGrad ungemessen gegen Soll 2–10 ° ✗ · stratoGrad ungemessen gegen Soll 25–35 ° ✗ · folgtProzent ungemessen gegen Soll ≥ 90 % ✗ · profilAbwProzent ungemessen gegen Soll ≤ 15 % ✗ · Täter: planet-core.js planetVulkane (Kegel ohne Zähigkeit) — der Faden trägt sie nicht · gemessen vor dem Abbruch: Deckel 212 s gerissen: Stille seit 15 s nach 221.5 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-geologie-inneres.png s
+  ROT  karte2.planet.geologie.unterwelt#3 · S3 Umfang nicht erzeugbar: kein Höhlensystem: die Höhle ist EIN Rausch-Feld (Wurm, Kaverne, Halle) im Band Basis − 28 m bis Boden − 16 m — kein Fluss, kein Siphon, keine Einsturzdoline · systemKm ungemessen gegen Soll ≥ 10 km ✗ · Täter: gelaende-core.js dichteBasis (Höhle als Rausch-Feld im Band Basis − 28 m) · gemessen vor dem Abbruch: Deckel 212 s gerissen: Stille seit 15 s nach 221.5 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-geologie-inneres.png steht seit 18.8 s (Pose px 0 · py 1800 · pz 2600 · lx 0 · ly 0 · lz -2600) · Sitzung · Exit 1 · 3.72 min (Zwilling von karte2.planet.geologie.vulkan#3)
+  KARTE2 Akte planet.geologie.vulkan.3.c14ec95b-radeon.json: Richter ROT · Preis ROT: p95 50.22 ms · max 67.03 ms · Heap 311.6 MB gehalten (Spitze 347.6) · VRAM 152 MB gehalten (Spitze 152) · 519 Bilder · Referenz f 1.029 · Einlauf 37.4 s (Lesewert): p95 50.23 ms, max 125.57 ms · der Lauf selbst p95 50.17 ms (670 Bilder)
+  KARTE2 Akte planet.geologie.unterwelt.3.c14ec95b-radeon.json: Richter ROT · Preis ROT: p95 50.22 ms · max 67.03 ms · Heap 311.6 MB gehalten (Spitze 347.6) · VRAM 152 MB gehalten (Spitze 152) · 519 Bilder · Referenz f 1.029 · Einlauf 37.4 s (Lesewert): p95 50.23 ms, max 125.57 ms · der Lauf selbst p95 50.17 ms (670 Bilder)
+mw3011-07 AKTE GESCHOBEN 6d38887f1f auf 80d14558 · vision/richter/planet.geologie.unterwelt.3.c14ec95b-radeon.json vision/richter/planet.geologie.vulkan.3.c14ec95b-radeon.json
+mw3011-07 ENDE 18:22:57
+mw3011-08 START 18:23:14 c14ec95b karte2.planet.relief.wandel#1,karte2.planet.wetter.extreme#4 (pm 6d38887f)
+mw3011-08 EXIT 0 18:39:24
+  ROT  karte2.planet.relief.wandel#1 · S1 die Leiter planet.relief.wandel ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 205 s gerissen: Stille seit 57.8 s nach 205 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-relief-boden-s1.png steht seit 100.7 s (Pose ort wiese · px 0 · py 92 · pz 0 · lx -63.6 · ly 85.6 · lz -63.6) · Sitzung · Exit 1 · 3.44 min
+  KARTE2 Akte planet.relief.wandel.1.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.15 ms · max 50.23 ms · Heap 299 MB gehalten (Spitze 326.7) · VRAM 147.1 MB gehalten (Spitze 147.2) · 884 Bilder · Referenz f 1.074 · Einlauf 39.6 s (Lesewert): p95 33.41 ms, max 125.27 ms · der Lauf selbst p95 25.13 ms (1340 Bilder)
+  ROT  karte2.planet.wetter.extreme#4 · S4 Umfang nicht erzeugbar: kein Ozean-Index (warmes Meer hier → Dürre dort): das Wetter kennt kein Meer und keine Temperatur der See (phyto-core.js:4423 wetterAt) · rBetrag 1 gegen Soll ≥ 0,3 ✓ · saaten 100 gegen Soll ≥ 100 ✓ · Täter: phyto-core.js wetterAt (kein Meer, kein Index) · Sitzung · Exit 0 · 1.21 min
+  KARTE2 Akte planet.wetter.extreme.4.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 33.51 ms · max 50.24 ms · Heap 252.5 MB gehalten (Spitze 285.9) · VRAM 126.8 MB gehalten (Spitze 126.8) · 654 Bilder · Referenz f 1.089 · Einlauf 40.2 s (Lesewert): p95 25.34 ms, max 100.48 ms · der Lauf selbst p95 33.41 ms (1059 Bilder)
+mw3011-08 AKTE GESCHOBEN 601f84b6cb auf 3f4e915e · vision/richter/planet.relief.wandel.1.c14ec95b-radeon.json vision/richter/planet.wetter.extreme.4.c14ec95b-radeon.json
+mw3011-08 ENDE 18:40:32
+mw3011-09 START 18:40:42 c14ec95b karte2.planet.relief.boden#3,karte2.planet.relief.formschatz#4 (pm 601f84b6)
+mw3011-09 EXIT 0 18:47:23
+  OFFEN karte2.planet.relief.formschatz#4 · der Deckel der Leiter riss nach 50,014 s, ehe fehlProzent, fundorte der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S4 der Deckel der Leiter riss nach 50,014 s, ehe fehlProzent, fundorte der Sprosse stand · der Deckel der Leiter 50 s) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {"ms":1,"fehler":"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\233aecf1-4081-411d-9469-191c8df6bc72.dmp","stapel":["at stirb (C:\\Users\\micha\\AnazhRealm-profiband\\.claude\\wor · Sitzung · ungemessen, `run --offen` misst neu
+  ROT  karte2.planet.relief.boden#3 · S3 die Messung der Leiter warf nach 0 s: der Stand der Sitzung: der Spieler stand 10272 m daneben und kam nicht zurück (/umstellen: {"ms":71274,"fehler":"ABSTURZ der Seite: renderer · Ausnahme 0xe0000008 (Speicher erschöpft) · Abbild C:\\Users\\micha\\AppData\\ · Täter: stamm/vegetation-wiese.js _terrainMaterialAt (zwei Stoffe nach Tiefe) · Sitzung · Exit 2 · 2.75 min (Zwilling von karte2.planet.relief.formschatz#4)
+  KARTE2 keine Akte planet.relief.formschatz S 4 (karte2.planet.relief.formschatz#4): die Station ist ungemessen: der Deckel der Leiter riss nach 50,014 s, ehe fehlProzent, fundorte der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S4 der Deckel der Leiter riss na
+  KARTE2 Akte planet.relief.boden.3.c14ec95b-radeon.json: Richter ROT · Preis FEHLT — der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)
+mw3011-09 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/planet.relief.formschatz.4.c14ec95b-radeon.json
+mw3011-09 AKTE-SCHUB dreimal abgelehnt: vision/richter/planet.relief.boden.3.c14ec95b-radeon.json
+mw3011-09 ENDE 18:48:11
+mw3011-10 START 18:48:26 c14ec95b karte2.planet.relief.grossform#2,karte2.mensch.fahrzeug.maschine#2 (pm 8b31364b)
+mw3011-10 EXIT 0 18:58:02
+  ROT  karte2.mensch.fahrzeug.maschine#2 · S2 ROT: Umfang nicht erzeugbar: 50 Maschinen-Saaten mit Quelle: keine Mühle und kein Wasserrad steht in der Welt (das Rad eines Werks dreht im Leerlauf ohne Quelle, stamm/koerper-leib.js:3106) (gemessen 0, Soll 50 Maschinen-Saaten mit Quelle (Mühle, Wasserrad)) · [linse-gpu] amd/rdna-3 · Sitzung · Exit 0 · 0.98 min
+  KARTE2 Akte mensch.fahrzeug.maschine.2.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 33.54 ms · max 50.04 ms · Heap 476.6 MB gehalten (Spitze 518.2) · VRAM 166.4 MB gehalten (Spitze 166.4) · 592 Bilder · Referenz f 1.083 · Einlauf 37.9 s (Lesewert): p95 50.3 ms, max 100.52 ms · der Lauf selbst p95 33.58 ms (772 Bilder)
+  ROT  karte2.planet.relief.grossform#2 · S2 anteilProzent 0 % gegen Soll ≥ 80 % ✗ · Täter: gelaende-core.js flussLaeufe (das Netz der Reise-Welt: Hack-Exponent und Bifurkation) · Sitzung · Exit 0 · 2.87 min
+  KARTE2 Akte planet.relief.grossform.2.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.13 ms · max 33.74 ms · Heap 297.4 MB gehalten (Spitze 326.7) · VRAM 147.5 MB gehalten (Spitze 137.1) · 899 Bilder · Referenz f 1.043 · Einlauf 41.5 s (Lesewert): p95 25.29 ms, max 83.74 ms · der Lauf selbst p95 25.13 ms (1559 Bilder)
+mw3011-10 AKTE-SCHUB dreimal abgelehnt: vision/richter/planet.relief.grossform.2.c14ec95b-radeon.json vision/richter/mensch.fahrzeug.maschine.2.c14ec95b-radeon.json
+mw3011-10 ENDE 18:58:51
+mw3011-11 START 18:59:26 c14ec95b karte2.mensch.macht.stand#4,karte2.same.preis.takt#1 (pm 8f69089b)
+mw3011-11 EXIT 0 19:13:53
+  ROT  karte2.mensch.macht.stand#4 · S4 ROT: Umfang nicht erzeugbar: die Welt trägt 1357 Bewohner, keinen Lebenslauf und keine Lebensdauer nach Stand (gemessen 1357, Soll 1000000 Bewohner mit Stand und Lebenslauf) · [linse-gpu] amd/rdna-3 · Sitzung · Exit 0 · 0.52 min
+  KARTE2 Akte mensch.macht.stand.4.c14ec95b-radeon.json: Richter ROT · Preis ROT: p95 50.13 ms · max 1096.33 ms · Heap 552.5 MB gehalten (Spitze 627.2) · VRAM 212.2 MB gehalten (Spitze 218.6) · 398 Bilder · Referenz f 1.055 · Einlauf 38 s (Lesewert): p95 41.94 ms, max 209.08 ms · der Lauf selbst p95 42.05 ms (593 Bilder)
+  ROT  karte2.same.preis.takt#1 · S1 · ROT ❌ frame_p95_ms 50,26 (Soll ≤ 33) · ❌ Umfang verlangt 4 Boots je Gerät, die Welt erzeugte 1 — Täter: Wiese Ego stehend p95 50.26 ms · frame_p95_ms 50,26 statt ≤ 33 · gemessen unter dem Umfang (verlangt 4 Boots je Gerät, die Welt erzeugte 1) · Sitzung · Exit 0 · 3.92 min
+  KARTE2 Akte same.preis.takt.1.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 33.38 ms · max 58.7 ms · Heap 616.7 MB gehalten (Spitze 702.1) · VRAM 244.8 MB gehalten (Spitze 244.9) · 597 Bilder · Referenz f 1.144 · Einlauf 283 s (Lesewert): p95 41.83 ms, max 100.56 ms · der Lauf selbst p95 33.47 ms (819 Bilder)
+mw3011-11 AKTE-SCHUB dreimal abgelehnt: vision/richter/mensch.macht.stand.4.c14ec95b-radeon.json vision/richter/same.preis.takt.1.c14ec95b-radeon.json
+mw3011-11 ENDE 19:14:41
+mw3011-12 START 19:15:00 c14ec95b karte2.leben.kopplung.stadt-im-netz#2,karte2.leben.oeko.partner#1 (pm 598f7f9a)
+mw3011-12 EXIT 2 19:15:11
+mw3011-12 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/leben.kopplung.stadt-im-netz.2.c14ec95b-radeon.json
+mw3011-12 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/leben.oeko.partner.1.c14ec95b-radeon.json
+mw3011-12 ENDE 19:15:13
+mw3011-13 START 19:15:30 c14ec95b karte2.erleben.kopplung.bild#1,karte2.erleben.spieler.praesenz#1 (pm 598f7f9a)
+mw3011-13 EXIT 0 19:30:32
+  ROT  karte2.erleben.kopplung.bild#1 · ❌ größter Sprung an markierten Stufenwechseln 7.9 % (1 Wechsel) · an den übrigen Schritten — (Soll an jedem ≤ 5 %) · der größte bei 50 m · 3/40 Schritte mit Fenster und freier Sicht · UNGEMESSEN 37 (Sicht auf den Fleck): 2000 m welt_portal in 22.03 m, 1950 m Natur baum_tanne in 31.98 m, 1900 m Natur baum_totholz in 47.89 m, 1850 m Natur baum_kiefer in 15.92 m, … · Gefälle 0.137 · Ziel 1000/53.4/1732.1 · UNGÜLTIG · [linse-gpu] amd/rdna-3 · Sitzung · Exit 0 · 1.93 min
+  KARTE2 Akte erleben.kopplung.bild.1.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 33.55 ms · max 92.14 ms · Heap 373.4 MB gehalten (Spitze 415.5) · VRAM 166.8 MB gehalten (Spitze 166.9) · 670 Bilder · Referenz f 1.069 · Einlauf 40.3 s (Lesewert): p95 33.53 ms, max 200.91 ms · der Lauf selbst p95 33.56 ms (1018 Bilder)
+  ROT  karte2.erleben.spieler.praesenz#1 · ❌ Taste→Bild p95 ego/gehen 73.6 ms (n 15) · third/gehen 65.3 ms (n 15) · Bild 31.42 ms · ✅ Fuß p95 wiese fuss 1.2 (n 200) · wiese falllinie 1 (n 200) · hang fuss 1 (n 200) · hang falllinie 0.8 (n 200) cm am Hang 24.4° · ❌ Kamera im Fels: Third 0 von 5868 Bildern · Ego 0 von 960 · Third ohne fels · ✅ Gang 126.1 s (Soll ≥ 120) · Sitzung · Exit 1 · 4.95 min
+  KARTE2 Akte erleben.spieler.praesenz.1.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.14 ms · max 41.89 ms · Heap 381.4 MB gehalten (Spitze 413.8) · VRAM 106.1 MB gehalten (Spitze 106.1) · 771 Bilder · Referenz f 1.062 · Einlauf 352.6 s (Lesewert): p95 33.61 ms, max 83.66 ms · der Lauf selbst p95 25.1 ms (1599 Bilder)
+mw3011-13 AKTE GESCHOBEN 41574923f0 auf 7fb43353 · vision/richter/erleben.kopplung.bild.1.c14ec95b-radeon.json vision/richter/erleben.spieler.praesenz.1.c14ec95b-radeon.json
+mw3011-13 ENDE 19:30:47
+mw3011-14 START 19:30:58 c14ec95b karte2.leben.kopplung.evolution-planet#1,karte2.mensch.kultur.verstaendigung#1 (pm 41574923)
+mw3011-14 EXIT 0 19:40:46
+  ROT  karte2.mensch.kultur.verstaendigung#1 · S1 ROT an Gruß-Form trennbar 0.30435 verfehlt ≥ 0.8 — Täter: die Begegnung (stamm/siedlung-bewohner.js _bewohnerKopf): EIN Gesetz des Kopfes für jede Kultur, keine Gruß-Form · Bewohner antworten 1 (Soll ≥ 0.9) · Gruß-Form trennbar 0.30435 (Soll ≥ 0.8) · Umfang 23 · geantwortet 23/23 · Zeit bis 10° prov 0.533, prov 0.367, prov 0.35, prov 0.483, prov 0.567, prov 0.367, ital 0.333, ital 0.6 · [linse-gpu] amd/rdna-3 · Sitzung · Exit 0 · 0.26 min
+  KARTE2 Akte mensch.kultur.verstaendigung.1.c14ec95b-radeon.json: Richter ROT · Preis ROT: p95 50.14 ms · max 75.42 ms · Heap 575.5 MB gehalten (Spitze 663.8) · VRAM 224 MB gehalten (Spitze 213.7) · 463 Bilder · Referenz f 1.027 · Einlauf 37.6 s (Lesewert): p95 50.18 ms, max 226.07 ms · der Lauf selbst p95 50.17 ms (591 Bilder)
+  OFFEN karte2.leben.kopplung.evolution-planet#1 · Deckel 166 s gerissen: Stille seit 88 s nach 166 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bild auge-leben-hang-s2.png steht seit 133.7 s (Pose px -40.7 · py 25 · pz -40.7 · lx -70.7 · ly 0.5 · lz -70.7) — beendet, UNGEMESSEN (zuletzt: @@PUNKTE@@ ZEIT leben.kopplung.evolution-planet 71.7 s) · Sitzung · ungemessen, `run --offen` misst neu
+  KARTE2 keine Akte leben.kopplung.evolution-planet S 1 (karte2.leben.kopplung.evolution-planet#1): die Station ist ungemessen: Deckel 166 s gerissen: Stille seit 88 s nach 166 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /bi
+mw3011-14 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/leben.kopplung.evolution-planet.1.c14ec95b-radeon.json
+mw3011-14 AKTE-SCHUB dreimal abgelehnt: vision/richter/mensch.kultur.verstaendigung.1.c14ec95b-radeon.json
+mw3011-14 ENDE 19:41:17
+mw3011-15 START 19:41:30 c14ec95b karte2.mensch.leib.gesicht#1,karte2.mensch.menge.bevoelkerung#2 (pm 0d320588)
+mw3011-15 EXIT 0 19:48:58
+  ROT  karte2.mensch.menge.bevoelkerung#2 · S2 ROT an Stichproben-Personen ± 2 m angetroffen 16 verfehlt ≥ 20 — Täter: nicht angetroffen: kind spiel 53.3 m, kind spiel 61.9 m, kind spiel 233.8 m · Stichproben-Personen ± 2 m angetroffen 16 (Soll ≥ 20) · Umfang 1357 (Soll ≥ 1000 Bewohner der Stadt) · 20 Personen über die Liste der Stadt (307 Häuser) um 10.01 Uhr, Wohnort ≠ Arbeitsort (> 20 m) 14 von 20 · [linse-gpu] amd/rdna-3 · Sitzung · Exit 0 · 0.85 min
+  KARTE2 Akte mensch.menge.bevoelkerung.2.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 33.48 ms · max 75.4 ms · Heap 698 MB gehalten (Spitze 1006.2) · VRAM 183.4 MB gehalten (Spitze 196.3) · 586 Bilder · Referenz f 1.139 · Einlauf 40.5 s (Lesewert): p95 501.88 ms, max 518.87 ms · der Lauf selbst p95 33.99 ms (863 Bilder)
+  OFFEN karte2.mensch.leib.gesicht#1 · die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 38.8 s · S1 warf: werkbank eval: ALTER: die Epoche ohne Jahr (fail-closed) ["at  ( at page.<computed> [as evaluate] (C:\\Users\\micha\\AnazhRealm-profiband\\.claude\\worktrees\\punkte-radeon\\scripts\\lib\\welt-boot.cjs:1560:102), <anonymous>:1:72)","at #evaluate (C:\\Users\\micha\\AnazhRealm-pro · Sitzung · ungemessen, `run --offen` misst neu
+  KARTE2 keine Akte mensch.leib.gesicht S 1 (karte2.mensch.leib.gesicht#1): die Station ist ungemessen: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 38.8 s · S1 warf: werkbank eval: ALTER: die Epoche 
+mw3011-15 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/mensch.leib.gesicht.1.c14ec95b-radeon.json
+mw3011-15 AKTE GESCHOBEN ecc4fdb596 auf 9711ac6b · vision/richter/mensch.menge.bevoelkerung.2.c14ec95b-radeon.json
+mw3011-15 ENDE 19:49:40
+mw3011-16 START 19:49:51 c14ec95b karte2.planet.kosmos.himmelsmechanik#1,karte2.planet.zeit.archiv#3 (pm ecc4fdb5)
+mw3011-16 EXIT 0 20:01:55
+  ROT  karte2.planet.zeit.archiv#3 · S3 die Messung der Leiter warf nach 0,617 s: /eval: {"ms":610,"fehler":"Cannot read properties of undefined (reading 'cs')","stapel":["at #evaluate (C:\\Users\\micha\\AnazhRealm-profiband\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\ExecutionContext.js: · Täter: gelaende-core.js felsLageO (Lagen ohne Alter) · Sitzung · Exit 0 · 0.81 min
+  KARTE2 Akte planet.zeit.archiv.3.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 25.28 ms · max 41.99 ms · Heap 238.9 MB gehalten (Spitze 275.2) · VRAM 124 MB gehalten (Spitze 124.1) · 715 Bilder · Referenz f 1.008 · Einlauf 40.4 s (Lesewert): p95 33.5 ms, max 125.64 ms · der Lauf selbst p95 25.22 ms (1189 Bilder)
+  OFFEN karte2.planet.kosmos.himmelsmechanik#1 · Deckel 440 s gerissen: Stille seit 37.8 s nach 440 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /eval steht seit 37.8 s — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({"uhren":[0,0.01,0.02,0. (100 Uhren) · 47.6 s · 402.1 s) · Sitzung · ungemessen, `run --offen` misst neu
+  KARTE2 keine Akte planet.kosmos.himmelsmechanik S 1 (karte2.planet.kosmos.himmelsmechanik#1): die Station ist ungemessen: Deckel 440 s gerissen: Stille seit 37.8 s nach 440 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /
+mw3011-16 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/planet.kosmos.himmelsmechanik.1.c14ec95b-radeon.json
+mw3011-16 AKTE GESCHOBEN cfef3a12c2 auf 8a46212f · vision/richter/planet.zeit.archiv.3.c14ec95b-radeon.json
+mw3011-16 ENDE 20:02:29
+mw3011-17 START 20:02:39 c14ec95b karte2.same.entfaltung.abwesenheit#1,karte2.same.preis.ausdauer#1 (pm cfef3a12)
+mw3011-17 EXIT 0 20:13:21
+  GRÜN profiband.K4#1 · Gehen 160 Bilder · max 58.78 ms · 44.38 % > 33 ms · Fahrt 117 Bilder · max 108.92 ms · 77.78 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 44.38 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.92), 77.78 % > 33 ms · Sitzung · Exit 0 · 0.49 min
+  ROT  profiband.K4#2 · Gehen 160 Bilder · max 58.78 ms · 44.38 % > 33 ms · Fahrt 117 Bilder · max 108.92 ms · 77.78 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — ROT: Gehen: 44.38 % > 33 ms | Fahrt: 2 Bild(er) > 100 ms (max 108.92), 77.78 % > 33 ms · Sitzung · Exit 0 · 0.49 min (Zwilling von profiband.K4#1)
+  GRÜN karte2.same.preis.ausdauer#1 · Spielgang 1.28 min in 1 Seite(n), davon die Station 18.9 s in 1 Fenster(n) auf der Bahn (die Sitzung trug 43.3 s, Ziel 70 s, Deckel 830 s) · nach dem Collector 297.2 → 329.9 MB: 25.5 MB/min (Soll ≤ 50) · Heap-Kurve 26 Punkte über 1.07 min, 307 → 359.6 MB (max 464.7), roh 28.36 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] amd/rdna-3 · Sitzung · Exit 0 · 0.7 min
+  KARTE2 Akte same.preis.ausdauer.1.c14ec95b-radeon.json: Richter GRÜN · Preis GRÜN: p95 25.25 ms · max 41.82 ms · Heap 361.2 MB gehalten (Spitze 400.5) · VRAM 151 MB gehalten (Spitze 151.1) · 822 Bilder · Referenz f 1.078 · Einlauf 93 s (Lesewert): p95 41.33 ms, max 560.9 ms · der Lauf selbst p95 25.22 ms (1246 Bilder)
+  ROT  karte2.same.entfaltung.abwesenheit#1 · S1 · ROT ❌ lage_max_m 240,03 (Soll ≤ 1) · ✅ Umfang verlangt 118 Bewohner der Test-Stadt, die Welt erzeugte 477 — Täter: wohnhaus/patrizierhaus #240093:2863860164 um 18.5 Uhr 240.03 m neben dem Zuschauer (4 Prüf-Stunden, je 6 h fort, 1908 Lagen) · lage_max_m 240,03 statt ≤ 1 · Sitzung · Exit 0 · 3.76 min
+  KARTE2 Akte same.entfaltung.abwesenheit.1.c14ec95b-radeon.json: Richter ROT · Preis GRÜN: p95 33.49 ms · max 50.28 ms · Heap 511.5 MB gehalten (Spitze 560.8) · VRAM 201.9 MB gehalten (Spitze 202) · 607 Bilder · Referenz f 1.049 · Einlauf 41.8 s (Lesewert): p95 33.54 ms, max 66.74 ms · der Lauf selbst p95 33.5 ms (890 Bilder)
+mw3011-17 AKTE-SCHUB dreimal abgelehnt: vision/richter/same.entfaltung.abwesenheit.1.c14ec95b-radeon.json vision/richter/same.preis.ausdauer.1.c14ec95b-radeon.json
+mw3011-17 ENDE 20:13:55
+mw3011-18 START 20:14:07 c14ec95b karte2.leben.pflanzen.arten#1,karte2.mensch.bau.bedarf#1 (pm f11df9f6)
+mw3011-18 EXIT 0 20:22:37
+  ROT  karte2.mensch.bau.bedarf#1 · S1 auge: Bild karte2.mensch.bau.bedarf_1-S1.png an Pose dorf: die Mitte des nächsten Orts aus 30 m (21,2/18/21,2 m versetzt), Blick 2 m über Grund gegen Vorbild Luftbild eines realen Haufendorfs gleicher Kultur mit Kirche, Gasthaus, Schmiede und Wohnhäusern (Schwarzwald, Freilichtmuseum Vogtsbauernhof): 50 Bauten blind nach Funktion · Funktionen 5 (kirche, gasthaus, wohnhaus, scheune, schmiede) an 17 Häusern — GRÜN erst mit dem Urteil am Gerät (Blindpaar) · [linse-gpu] amd/rdna-3 · Sitzung · Exit 0 · 0.87 min
+  OFFEN karte2.leben.pflanzen.arten#1 · der Deckel der Leiter riss nach 25,019 s, ehe gattungProzent, herbar der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss nach 25,019 s, ehe gattungProzent, herbar der Sprosse stand · der Deckel der Leiter 25 s) · Täter: @@PUNKTE@@ PROBE 117.4 s · Exit 0 · Sitzung · ungemessen, `run --offen` misst neu
+  KARTE2 keine Akte leben.pflanzen.arten S 1 (karte2.leben.pflanzen.arten#1): die Station ist ungemessen: der Deckel der Leiter riss nach 25,019 s, ehe gattungProzent, herbar der Sprosse stand — kein Urteil, UNGEMESSEN (die Probe sah: S1 der Deckel der Leiter riss n
+mw3011-18 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/leben.pflanzen.arten.1.c14ec95b-radeon.json
+mw3011-18 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/mensch.bau.bedarf.1.c14ec95b-radeon.json
+mw3011-18 ENDE 20:22:39
+mw3011-19 START 20:22:50 c14ec95b karte2.same.entfaltung.schirm#1 (pm 803bc274)
+mw3011-19 EXIT 0 20:26:34
+  OFFEN karte2.same.entfaltung.schirm#1 · die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Zeile PROFIBAND des Gangs (Exit 3221226505) · [linse-gpu] amd/rdna-3 · Preis-Ort ungenannt) · Täter: @@PUNKTE@@ ZEIT genesis-third 65.7 s · Sitzung · ungemessen, `run --offen` misst neu
+  KARTE2 keine Akte same.entfaltung.schirm S 1 (karte2.same.entfaltung.schirm#1): die Station ist ungemessen: die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: keine Zeile PROFIBAND des Gangs (Exit 3221226505) · [linse-gpu] amd/rdna-3 · Preis-Ort ungenan
+mw3011-19 AKTE NICHT geschoben (nicht GRÜN/GRÜN oder fehlt): vision/richter/same.entfaltung.schirm.1.c14ec95b-radeon.json
+mw3011-19 ENDE 20:26:35
+
+== Ketten-Log
+30.11. 15:12:50 KETTE START kopf 92425427 · 53 Stationen · Ende 01.12. 09:00 · Platte 190 GB
+30.11. 16:09:34 KETTE START kopf c14ec95b · 53 Stationen · Ende 01.12. 09:00 · Platte 188 GB
+30.11. 16:09:37 Runde jetzt: runde 61 kopf 92425427561ae6e378c6d466677cbff1ba96e849 radeon laeuft 31/32 station 
+30.11. 16:09:42 SCHEIBE mw3011-01: karte2.planet.wetter.fremde-atmosphaeren#2,karte2.planet.wetter.lagen#4
+30.11. 16:52:05 SCHEIBE mw3011-01 Exit 124 · Platte 190 GB
+30.11. 16:52:11 SCHEIBE mw3011-02: karte2.planet.wetter.vorhersage#3,karte2.planet.wetter.wolken#3
+30.11. 16:54:30 NEUSTART: Scheiben 01/02 hingen am doppelten GPU-Schloss (außen + innen), keine Akte — jetzt ohne äußeren Halter
+30.11. 16:54:35 KETTE START kopf c14ec95b · 53 Stationen · Ende 01.12. 09:00 · Platte 190 GB
+30.11. 16:54:39 Runde jetzt: runde 62 kopf c14ec95b995856778d3237dc3ad7c2e94dfad066 radeon laeuft 5/30 station 
+30.11. 16:54:49 SCHEIBE mw3011-01: karte2.planet.wetter.fremde-atmosphaeren#2,karte2.planet.wetter.lagen#4
+30.11. 17:14:27 SCHEIBE mw3011-01 Exit 0 · Platte 184 GB
+30.11. 17:14:32 SCHEIBE mw3011-02: karte2.planet.wetter.vorhersage#3,karte2.planet.wetter.wolken#3
+30.11. 17:19:59 SCHEIBE mw3011-02 Exit 0 · Platte 182 GB
+30.11. 17:20:09 SCHEIBE mw3011-03: karte2.planet.geologie.einschlag#1,karte2.planet.geologie.inneres#1
+30.11. 17:35:05 SCHEIBE mw3011-03 Exit 0 · Platte 181 GB
+30.11. 17:35:11 SCHEIBE mw3011-04: karte2.leben.evolution.fossil#1,karte2.leben.evolution.mikroben#4
+30.11. 17:41:56 SCHEIBE mw3011-04 Exit 0 · Platte 180 GB
+30.11. 17:42:02 SCHEIBE mw3011-05: karte2.leben.evolution.zivilisation#2,karte2.planet.geologie.gebirge#3
+30.11. 18:02:43 SCHEIBE mw3011-05 Exit 0 · Platte 186 GB
+30.11. 18:02:50 SCHEIBE mw3011-06: karte2.planet.geologie.lagerstaette#3,karte2.planet.geologie.platten#4
+30.11. 18:11:47 SCHEIBE mw3011-06 Exit 0 · Platte 173 GB
+30.11. 18:11:57 SCHEIBE mw3011-07: karte2.planet.geologie.unterwelt#3,karte2.planet.geologie.vulkan#3
+30.11. 18:22:59 SCHEIBE mw3011-07 Exit 0 · Platte 181 GB
+30.11. 18:23:07 SCHEIBE mw3011-08: karte2.planet.relief.wandel#1,karte2.planet.wetter.extreme#4
+30.11. 18:40:33 SCHEIBE mw3011-08 Exit 0 · Platte 174 GB
+30.11. 18:40:38 SCHEIBE mw3011-09: karte2.planet.relief.boden#3,karte2.planet.relief.formschatz#4
+30.11. 18:48:12 SCHEIBE mw3011-09 Exit 0 · Platte 168 GB
+30.11. 18:48:16 ÜBERSPRUNGEN same.kopplung.ereignis#2 (Akte am Kopf steht)
+30.11. 18:48:17 ÜBERSPRUNGEN same.kopplung.gewalt#1 (Akte am Kopf steht)
+30.11. 18:48:18 ÜBERSPRUNGEN same.kopplung.kohaerenz#1 (Akte am Kopf steht)
+30.11. 18:48:19 ÜBERSPRUNGEN leben.evolution.fremde-physik#1 (Akte am Kopf steht)
+30.11. 18:48:21 SCHEIBE mw3011-10: karte2.planet.relief.grossform#2,karte2.mensch.fahrzeug.maschine#2
+30.11. 18:58:52 SCHEIBE mw3011-10 Exit 0 · Platte 164 GB
+30.11. 18:59:00 SCHEIBE mw3011-11: karte2.mensch.macht.stand#4,karte2.same.preis.takt#1
+30.11. 19:14:42 SCHEIBE mw3011-11 Exit 0 · Platte 188 GB
+30.11. 19:14:45 ÜBERSPRUNGEN same.kopplung.terraform#1 (Akte am Kopf steht)
+30.11. 19:14:50 SCHEIBE mw3011-12: karte2.leben.kopplung.stadt-im-netz#2,karte2.leben.oeko.partner#1
+30.11. 19:15:14 SCHEIBE mw3011-12 Exit 0 · Platte 188 GB
+30.11. 19:15:18 ÜBERSPRUNGEN planet.zeit.klimageschichte#1 (Akte am Kopf steht)
+30.11. 19:15:18 ÜBERSPRUNGEN mensch.sport.kunst#1 (Akte am Kopf steht)
+30.11. 19:15:19 ÜBERSPRUNGEN erleben.bild.auge#1 (Akte am Kopf steht)
+30.11. 19:15:20 ÜBERSPRUNGEN erleben.bild.nacht#2 (Akte am Kopf steht)
+30.11. 19:15:21 ÜBERSPRUNGEN erleben.klang.stimme#1 (Akte am Kopf steht)
+30.11. 19:15:25 SCHEIBE mw3011-13: karte2.erleben.kopplung.bild#1,karte2.erleben.spieler.praesenz#1
+30.11. 19:30:48 SCHEIBE mw3011-13 Exit 0 · Platte 188 GB
+30.11. 19:30:52 ÜBERSPRUNGEN leben.tiere.masse#1 (Akte am Kopf steht)
+30.11. 19:30:53 ÜBERSPRUNGEN mensch.geist.gespraech#2 (Akte am Kopf steht)
+30.11. 19:30:54 SCHEIBE mw3011-14: karte2.leben.kopplung.evolution-planet#1,karte2.mensch.kultur.verstaendigung#1
+30.11. 19:41:17 SCHEIBE mw3011-14 Exit 0 · Platte 187 GB
+30.11. 19:41:21 ÜBERSPRUNGEN mensch.macht.megastadt#1 (Akte am Kopf steht)
+30.11. 19:41:22 ÜBERSPRUNGEN mensch.macht.recht#1 (Akte am Kopf steht)
+30.11. 19:41:24 SCHEIBE mw3011-15: karte2.mensch.leib.gesicht#1,karte2.mensch.menge.bevoelkerung#2
+30.11. 19:49:40 SCHEIBE mw3011-15 Exit 0 · Platte 187 GB
+30.11. 19:49:43 ÜBERSPRUNGEN mensch.nahrung.frucht#1 (Akte am Kopf steht)
+30.11. 19:49:44 ÜBERSPRUNGEN mensch.zeit.palimpsest#2 (Akte am Kopf steht)
+30.11. 19:49:47 SCHEIBE mw3011-16: karte2.planet.kosmos.himmelsmechanik#1,karte2.planet.zeit.archiv#3
+30.11. 20:02:29 SCHEIBE mw3011-16 Exit 0 · Platte 185 GB
+30.11. 20:02:35 SCHEIBE mw3011-17: karte2.same.entfaltung.abwesenheit#1,karte2.same.preis.ausdauer#1
+30.11. 20:13:56 SCHEIBE mw3011-17 Exit 0 · Platte 185 GB
+30.11. 20:14:01 SCHEIBE mw3011-18: karte2.leben.pflanzen.arten#1,karte2.mensch.bau.bedarf#1
+30.11. 20:22:39 SCHEIBE mw3011-18 Exit 0 · Platte 187 GB
+30.11. 20:22:43 SCHEIBE mw3011-19: karte2.same.entfaltung.schirm#1
+30.11. 20:26:36 SCHEIBE mw3011-19 Exit 0 · Platte 187 GB
+30.11. 20:26:36 KETTE ENDE · Liste gelesen 53 · in Scheiben gefahren 37 · übersprungen 16 · Scheiben 19
