@@ -181,6 +181,73 @@ function sprosseMass(S, j) {
     return S.soll.map((z) => ({ wort: z.wort, wert: typeof w[z.wort] === "number" ? w[z.wort] : null, soll: z.wert, richtung: z.richtung }));
 }
 
+// ─────────────────────────── DIE SPROSSE ZWEIER GERÄTE (30.11., same.entfaltung.gleichheit) ───────────────────────────
+// Ein Richter, der zwei Geräte an derselben Pose vergleicht („Bild G2 ↔ G3 gleiche Pose: Horizont-Linie ≤ 2 px“), urteilt an KEINEM
+// Gerät allein. Die Probe legt je Gerät den FINGERABDRUCK an fester Pose in die Akte (`L.gemessen(nr, {}, { beleg: { fingerabdruck } })`,
+// dieselbe Form wie jede Messung); das Urteil der Station ist nie GRÜN und nennt den Abdruck. Es spricht EIN Leser: buche-2.cjs
+// `geraeteVergleich` über die Akten beider Standardgeräte DESSELBEN Kopfs, je Messgröße eine Zeile in `GERAETE_MASS` (die Sprosse nennt
+// sie als `geraete: "<wort>"`, ihr Soll trägt dasselbe Wort). Die nächsten Sprossen der Leiter (#2 Klassen-Maske, #4 die Posen) hängen
+// nur ihre Messgröße ein — Probe hier, Zeile dort; kein zweiter Leser. Eigene Funktion statt `sprosseUrteil`: deren Text steht im
+// Abdruck JEDER Station dieses Registers (Prüfsumme der Probe) — die Sprosse zweier Geräte ändert nur die Stationen ihrer Leiter.
+function geraeteUrteil(S, j, lauf) {
+    const kopf = "S" + S.nr + " · ";
+    const s = j && j.sprossen && j.sprossen[S.nr];
+    if (!s || typeof s !== "object") return { gruen: false, zahl: kopf + "kein Ergebnis der Sprosse im Lauf der Leiter " + S.leiter };
+    const ad = (j && j.hw) || (/\[linse-gpu\][^\r\n]*/.exec(String((lauf && lauf.stdout) || "")) || [null])[0];
+    if (!ad || /swiftshader|llvmpipe|lavapipe|software|subzero|ungenannt/i.test(ad)) return { gruen: false, zahl: kopf + "ROT keine echte GPU (R2): " + (ad || "Adapter ungenannt") };
+    if (s.art === "leser") return { gruen: false, zahl: kopf + "ROT Leser fehlt: " + (s.fehlt || "?") };
+    if (s.art === "umfang") return { gruen: false, zahl: kopf + "ROT Umfang nicht erzeugbar: " + (s.was || "?") };
+    const f = s.art === "gemessen" && s.beleg && s.beleg.fingerabdruck;
+    if (!f || typeof f !== "object")
+        return { gruen: false, zahl: kopf + "ROT die Sprosse urteilt über zwei Geräte (" + S.geraete + "), die Probe legte keinen Fingerabdruck — das Urteil spricht nur buche-2 geraeteVergleich" };
+    if (f.wort !== S.geraete) return { gruen: false, zahl: kopf + "ROT der Fingerabdruck misst " + f.wort + ", die Sprosse vergleicht " + S.geraete };
+    const leer = S.welt.filter((z) => !(typeof (s.welt || {})[z.wort] === "number" && s.welt[z.wort] >= z.ab));
+    if (leer.length) return { gruen: false, zahl: kopf + "ROT Attrappe: " + leer.map((z) => z.wort + " " + (s.welt || {})[z.wort] + " < " + z.ab + " (" + z.was + ")").join(" · ") + " — die Welt änderte sich nicht" };
+    const soll = S.soll.find((z) => z.wort === S.geraete);
+    return {
+        gruen: false,
+        zahl: kopf + "GERÄTE-ABDRUCK " + S.geraete + " " + String(f.kurz || "").slice(0, 200) + " — das Urteil (Soll " + soll.richtung + " " + soll.wert +
+            ") spricht buche-2 geraeteVergleich über die Akten beider Standardgeräte desselben Kopfs, nie dieses Gerät allein",
+        fingerabdruck: Object.assign({}, f, { soll: { wort: soll.wort, richtung: soll.richtung, wert: soll.wert } }),
+    };
+}
+
+// DIE HORIZONT-LINIE AN FESTER POSE (gleichheit#1, läuft in der Seite der Werkbank: r = die Welt, T = THREE): die Kamera des Spiels an
+// der Pose des Messorts (`_loopCamera`), EIN Bild durch den Ausgabe-Pfad (`__ausgabeAufnahme` im Tiefen-Satz, wie die Blick-Wahl) und
+// dessen Szenen-Tiefe (`__spiegelDaten`, ≥ 0,99999 = Himmel — dieselbe Rückrechnung wie Arm, Böe und Ziel der Abnahme). Je Spalte (o.spalten
+// über die Breite) die oberste Zeile, die nicht Himmel ist, in px bei o.hoehe Zeilen; eine Spalte ganz aus Himmel ist null. Das Gerät
+// zeichnet, was es baut (Stufen, Kacheln, Kulisse): die Linie ist sein Fingerabdruck, die Pose steht daneben (Kamera, Blick, fov, Format).
+const HORIZONT_LINIE = async (r, T, o) => {
+    if (typeof window.__ausgabeAufnahme !== "function" || typeof window.__spiegelDaten !== "function")
+        return { fehlt: "die Seite trägt __ausgabeAufnahme/__spiegelDaten nicht (scripts/lib/ausgabe-aufnahme.cjs · abnahme-urteil.cjs)" };
+    const cam = r.state.camera;
+    r._loopCamera(performance.now());
+    cam.updateMatrixWorld(true);
+    if (window.__buehneUhr) await window.__weltStehtWarten();
+    await window.__ausgabeAufnahme(64, 36, 1, { satz: "messung", tiefe: true });
+    const s = await window.__spiegelDaten();
+    const { tiefe, tw, th } = s;
+    const linie = [];
+    for (let c = 0; c < o.spalten; c++) {
+        const x = Math.min(tw - 1, Math.floor(((c + 0.5) * tw) / o.spalten));
+        let y = 0;
+        while (y < th && !(tiefe[y * tw + x] < 0.99999)) y++;
+        linie.push(y < th ? +((y * o.hoehe) / th).toFixed(2) : null);
+    }
+    const I = s.ivp, mitte = new T.Vector3(0, 0, 0.5).applyMatrix4(new T.Matrix4().fromArray(I));
+    const blick = mitte.sub(new T.Vector3().fromArray(s.auge)).normalize();
+    const boden = linie.filter((y) => y != null);
+    return {
+        wort: "horizont_px",
+        pose: { ort: o.ort, sicht: o.sicht, kamera: s.auge.map((v) => +v.toFixed(3)), blick: blick.toArray().map((v) => +v.toFixed(4)), fov: +cam.fov.toFixed(3), format: +(tw / th).toFixed(4) },
+        bild: { tw, th, hoehe: o.hoehe, spalten: o.spalten },
+        linie,
+        version: r.constructor.VERSION,
+        kurz: "Pose " + o.ort + "/" + o.sicht + " · " + boden.length + " von " + o.spalten + " Spalten tragen Boden · Linie " +
+            (boden.length ? Math.min(...boden) + "–" + Math.max(...boden) : "—") + " px bei " + o.hoehe + " Zeilen (Tiefe " + tw + "×" + th + ")",
+    };
+};
+
 // ─────────────────────────── DER RAHMEN DER PROBE (läuft IN der Probe: node -e im Spiel-Baum, H = sitzung-seite.js) ───────────────────────────
 // PLAN: die Sprossen mit Umfang (das Argument) und Soll; lauf(H, P, L): das Messprogramm der Leiter. L gibt ihm die Werkbank der
 // Sitzung, die Welt (/eval) und die EINE Form der Ergebnisse — je Sprosse genau eines.
@@ -325,6 +392,8 @@ function leiter(def) {
             wortlautWand(L, nr, d.umfang, "Umfang");
         }
         if (d.auge && !(d.auge.pose && d.auge.vorbild)) throw new Error(def.leiter + " S" + nr + ": auge ohne Pose und Vorbild");
+        if (d.geraete && (d.auge || !soll.some((z) => z.wort === d.geraete)))
+            throw new Error(def.leiter + " S" + nr + ": geraete „" + d.geraete + "“ ohne Soll desselben Worts (oder neben einem Auge) — die Sprosse zweier Geräte urteilt an ihrem Soll in buche-2");
         // ZAHL (auge-klasse.cjs): eine Auge-Sprosse, deren Satz eine Zahl aus dem Spiel ist, urteilt an ihrem Soll — mit Welt-Zeugen wie
         // `gemessen`; ohne Soll bleibt sie „fehlt“ mit dem Grund „ZAHL ohne Soll“
         const zahl = !!d.auge && soll.length > 0 && AUGE.klasse(def.leiter, nr).klasse === "zahl";
@@ -339,16 +408,17 @@ function leiter(def) {
             umfang: d.umfang ? { verlangt: d.umfang.verlangt, einheit: d.umfang.einheit } : null,
             auge: d.auge ? { pose: d.auge.pose, vorbild: d.auge.vorbild } : null,
             zahl,
+            ...(d.geraete ? { geraete: d.geraete } : {}),
             welt: soll.length && (!d.auge || zahl) ? welt.map((z) => ({ wort: z.wort, ab: z.ab, was: z.was })) : [],
         };
     });
     const PLAN = { leiter: def.leiter, sprossen: Object.fromEntries(specs.map((s) => [s.nr, { umfang: s.umfang, soll: s.soll, auge: s.auge }])) };
-    const summe = crypto.createHash("sha1").update(String(sprosseUrteil) + String(sprosseMass) + JSON.stringify(specs)).digest("hex").slice(0, 10);
+    const summe = crypto.createHash("sha1").update(String(sprosseUrteil) + String(sprosseMass) + (specs.some((S) => S.geraete) ? String(geraeteUrteil) : "") + JSON.stringify(specs)).digest("hex").slice(0, 10);
     const fn = "async function leiterProbe(H) { /* richter " + summe + " */ const PLAN = " + JSON.stringify(PLAN) + ";\nreturn (" + leiterRahmen + ")(H, PLAN, " + def.lauf + "); }";
     const PROBE = Object.assign(probeBefehl(fn, def.sek, def.seite || {}), def.mutiert ? { mutiert: true } : {});
     return specs.map((S) => {
         const zeit = S.soll.length > 0 && def.sprossen[S.nr].soll.some((z) => /\bms\b/.test(z.wortlaut));
-        const urteil = new Function("j", "lauf", "const S = " + JSON.stringify(S) + ";\nreturn (" + sprosseUrteil + ")(S, j, lauf);");
+        const urteil = new Function("j", "lauf", "const S = " + JSON.stringify(S) + ";\nreturn (" + (S.geraete ? geraeteUrteil : sprosseUrteil) + ")(S, j, lauf);");
         const st = {
             kriterium: "karte2." + def.leiter,
             karte2: true,
@@ -383,6 +453,18 @@ function probenDer(S) {
     const um = S.umfang ? S.umfang.verlangt : undefined;
     const ein = (s, ad = AD) => ({ hw: ad, sprossen: { [S.nr]: s } });
     const p = [{ name: "leer: kein Ergebnis der Sprosse", j: { hw: AD, sprossen: {} }, gruen: false, zahl: /kein Ergebnis der Sprosse/ }];
+    // DIE SPROSSE ZWEIER GERÄTE: nie GRÜN an einem Gerät — der Abdruck liegt und reist in die Akte, jedes Soll erfüllt ohne Abdruck bleibt ROT
+    if (S.geraete) {
+        const fa = { wort: S.geraete, kurz: "Probe", linie: [1, 2] };
+        return p.concat([
+            { name: "Geräte: der Fingerabdruck liegt, das Urteil fällt in buche-2", j: ein({ art: "gemessen", werte: {}, welt: welt((z) => z.ab), beleg: { fingerabdruck: fa } }), gruen: false, zahl: /GERÄTE-ABDRUCK .* buche-2 geraeteVergleich/, fingerabdruck: true },
+            { name: "Geräte: jedes Soll erfüllt, kein Fingerabdruck", j: ein({ art: "gemessen", werte: werte((z) => z.wert), welt: welt((z) => z.ab) }), gruen: false, zahl: /urteilt über zwei Geräte/ },
+            { name: "Geräte: der Abdruck misst ein anderes Wort", j: ein({ art: "gemessen", werte: {}, welt: welt((z) => z.ab), beleg: { fingerabdruck: { ...fa, wort: "x_px" } } }), gruen: false, zahl: /misst x_px/ },
+            { name: "Geräte: DIE ATTRAPPE (der Abdruck liegt, die Welt unverändert)", j: ein({ art: "gemessen", werte: {}, welt: welt(() => 0), beleg: { fingerabdruck: fa } }), gruen: false, zahl: /Attrappe: / },
+            { name: "Geräte: die Software-GPU", j: ein({ art: "gemessen", werte: {}, welt: welt((z) => z.ab), beleg: { fingerabdruck: fa } }, "[linse-gpu] google/swiftshader (Probe)"), gruen: false, zahl: /keine echte GPU/ },
+            { name: "Geräte: der Leser fehlt", j: ein({ art: "leser", fehlt: "window.__x (stamm/x.js:1)" }), gruen: false, zahl: /Leser fehlt: / },
+        ]);
+    }
     if (S.auge && !S.zahl)
         return p.concat([
             { name: "auge: das Bild liegt, das Urteil fällt am Gerät", j: ein({ art: "auge", bild: "x/S" + S.nr + ".png", werte: werte((z) => z.wert), erzeugt: um }), gruen: false, zahl: /auge · Pose .* · Vorbild / },
@@ -2470,11 +2552,11 @@ LEITERN.push(
     LEITERN.push(
         leiter({
             leiter: "same.entfaltung.gleichheit",
-            sek: 20,
+            sek: 60, // S1 stellt an den Messort wiese und schießt die Tiefe (bis 30.11. 20: nur Leser-Zeilen)
             pfad: ["scripts/werkbank.cjs", "stamm/dirigent-kern.js", "stamm/netz-p2p.js", "stamm/gelaende-chunks.js", "stamm/gelaende-boden.js", "stamm/feld-leben.js"],
             welt: [{ wort: "posen", ab: 1, was: "Posen, an denen beide Geräte die Welt lasen" }],
             sprossen: {
-                1: { soll: [{ wort: "horizont_px", richtung: "≤", wert: 2, wortlaut: "Horizont-Linie ≤ 2 px Abweichung", feld: "richter" }] },
+                1: { soll: [{ wort: "horizont_px", richtung: "≤", wert: 2, wortlaut: "Horizont-Linie ≤ 2 px Abweichung", feld: "richter" }], geraete: "horizont_px" },
                 2: { soll: [{ wort: "klassen_diff_pct", richtung: "≤", wert: 1, wortlaut: "Klassen-Masken-Diff ≤ 1 %", feld: "richter" }] },
                 3: {
                     soll: [{ wort: "personen_m", richtung: "≤", wert: 0.5, wortlaut: "Personen ≤ 0,5 m nach 10 min", feld: "tiefe" }],
@@ -2511,10 +2593,16 @@ LEITERN.push(
                 );
                 L.zeile("die Sitzung: " + JSON.stringify(w));
                 const geraete = 1 + w.peers;
-                const akte = "vision/buche-2.cjs:261 (je Standardgerät der Sprosse: der Fingerabdruck des Geräts an fester Pose neben dem des anderen, desselben Kopfs)";
-                await L.je(1, async () =>
-                    L.leser(1, "Horizont-Linie G2 ↔ G3 an gleicher Pose: die Probe fährt an einem Gerät, kein Leser legt die Linie je Gerät in die Akte und vergleicht sie über Radeon ↔ GTX — Haken " + akte)
-                );
+                const akte = "vision/buche-2.cjs geraeteVergleich (je Standardgerät der Sprosse: der Fingerabdruck des Geräts an fester Pose neben dem des anderen, desselben Kopfs — die Messgröße hängt in GERAETE_MASS)";
+                // S1 DIE HORIZONT-LINIE (H.seite.HORIZONT_LINIE): an der Pose des Messorts wiese/ego je Spalte die oberste Zeile, die nicht
+                // Himmel ist — der Fingerabdruck dieses Geräts in die Akte; das Urteil ≤ 2 px spricht buche-2 über beide Standardgeräte
+                await L.je(1, async () => {
+                    await L.ort("wiese", "ego");
+                    const f = await L.ev("return await (" + H.seite.HORIZONT_LINIE + ")(r, T, " + JSON.stringify({ ort: "wiese", sicht: "ego", spalten: 128, hoehe: 720 }) + ");", Math.max(20, L.rest() - 2));
+                    if (!f || f.fehlt) return L.leser(1, "Horizont-Linie an fester Pose: " + ((f && f.fehlt) || "die Seite gab nichts zurück"));
+                    L.zeile("S1 Fingerabdruck: " + f.kurz + " · Kamera " + f.pose.kamera.join(",") + " · Blick " + f.pose.blick.join(","));
+                    L.gemessen(1, {}, { welt: { posen: f.linie.some((y) => y != null) ? 1 : 0 }, beleg: { fingerabdruck: f } });
+                });
                 await L.je(2, async () =>
                     L.leser(2, "Klassen-Masken-Diff A ↔ B und Radeon ↔ GTX: die Sitzung trägt " + geraete + " Spieler an einem Gerät (Peers " + w.peers + "), kein Leser vergleicht die Klassen-Maske zweier Spieler oder Geräte an derselben Pose — Haken " + akte)
                 );
@@ -2536,6 +2624,7 @@ LEITERN.push(
                 await L.je(8, async () => L.umfang(8, new Set([String(w.planet)]).size, "die Welt trägt einen Planeten (Samen " + w.planet + ") — kein System, keine Galaxie"));
                 L.preisPose("wiese", "ego");
             },
+            seite: { HORIZONT_LINIE },
         })
     );
 

@@ -195,7 +195,10 @@ function akten(o) {
         let sp = null;
         for (const g of karte.gruppen) for (const L of g.kriterien) if (L.id === z.leiter) sp = L.sprossen.find((s) => s.nr === z.sprosse);
         if (!sp) throw new Error("richter-tafel: " + wo + " steht nicht in der Karte");
-        const richter = { wert: String(e.zahl || ""), urteil: e.gruen ? "GRÜN" : "ROT", ...(Array.isArray(e.mass) ? { mass: e.mass } : {}) };
+        // DER FINGERABDRUCK (die Sprosse zweier Geräte, k2-same.js geraeteUrteil): steht neben dem ROT der Station im Richter — das Urteil
+        // spricht buche-2 geraeteVergleich über die Akten beider Standardgeräte desselben Kopfs
+        const fa = !e.gruen && e.fingerabdruck && typeof e.fingerabdruck === "object" ? { fingerabdruck: e.fingerabdruck } : {};
+        const richter = { wert: String(e.zahl || ""), urteil: e.gruen ? "GRÜN" : "ROT", ...(Array.isArray(e.mass) ? { mass: e.mass } : {}), ...fa };
         const kopf = { leiter: z.leiter, sprosse: z.sprosse, sha: o.sha, datum: new Date(o.bis).toISOString(), soll: sp.richter, station: o.station,
             ...(o.probe && o.probe !== o.station ? { lauf: o.probe } : {}) };
         const datei = `${z.leiter}.${z.sprosse}.${String(o.sha).slice(0, 8)}-${G.datei}.json`;
@@ -545,6 +548,13 @@ function selbsttest() {
         if (taeter.length) return "TÄTER der Preis des 1050 nahm: " + taeter.join(" · ");
         return roterPreis.urteil === "ROT" && g1050.b.stand === "PUNKT" && hand.b.stand === "PUNKT" && omen.z.heute === 0 && omen.b.stand === "KERN" &&
             /Richter GRÜN an GTX 1060, Preis GTX 1060 ROT \(p95 /.test(omen.b.warum) ? true : JSON.stringify([roterPreis.urteil, g1050.b, hand.b, omen.b]).slice(0, 500);
+    });
+    pruefe("FINGERABDRUCK: das ROT der Station zweier Geräte trägt ihn in den Richter der Akte; ein GRÜN trägt nie einen", () => {
+        const f = { wort: "horizont_px", linie: [1, 2] };
+        const a = akten({ ...basis, eintrag: { gruen: false, zahl: "S1 · GERÄTE-ABDRUCK horizont_px", fingerabdruck: f } });
+        const g = akten({ ...basis, eintrag: { gruen: true, zahl: "Kamm/Tal 5.93", fingerabdruck: f } });
+        const ra = a[0].akte && a[0].akte.geraete[0].richter, rg = g[0].akte && g[0].akte.geraete[0].richter;
+        return ra && ra.urteil === "ROT" && JSON.stringify(ra.fingerabdruck) === JSON.stringify(f) && rg && !("fingerabdruck" in rg) ? true : JSON.stringify([ra, rg]).slice(0, 300);
     });
     pruefe("GERÄT buche-2 liest vom GTX 1050 den Richter: sein ROT am selben Kopf nimmt die gebuchte Sprosse (0, beim Namen)", () => {
         const r = gebucht((dir) => schreibe({ ...basis, geraet: "gtx", adapter: ADAPTER.gtx1050, eintrag: { gruen: false, zahl: "Kamm/Tal 1.1" }, dir }));
