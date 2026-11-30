@@ -1,0 +1,232 @@
+{
+ "serie": [
+  {
+   "schuss": 1,
+   "abstand": 45.9,
+   "spieler": 43.1,
+   "glieder": 11,
+   "fliehen": 11,
+   "takte": 1639,
+   "kamera": [
+    -622.14,
+    41.41,
+    -774.34,
+    -588.41,
+    57.34,
+    -801.01
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 45.86 m · Luma 81.9 σ 48.6 schwarz 0.1 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 14 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 256,
+    "tier:bestaeuber": 18,
+    "tier:wesen": 126
+   },
+   "pulk": {
+    "glieder": 11,
+    "sichtbar": 11,
+    "je": [
+     86,
+     52,
+     58,
+     117,
+     89,
+     110,
+     68,
+     72,
+     154,
+     85,
+     80
+    ],
+    "flecken": 1,
+    "kruemel": 3,
+    "pixel": 400,
+    "leibPx": 35.6
+   },
+   "datei": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\c14ec95b-gtx\\karte2.leben.tiere.masse_1-herde-1.png",
+   "bisS": 67
+  },
+  {
+   "schuss": 2,
+   "abstand": 39.9,
+   "spieler": 43.9,
+   "glieder": 11,
+   "fliehen": 11,
+   "takte": 1669,
+   "kamera": [
+    -629.9,
+    45.54,
+    -802.79,
+    -591.68,
+    55.76,
+    -797.93
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 39.86 m · Luma 89.4 σ 39.3 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 9 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 888,
+    "tier:bestaeuber": 74,
+    "tier:wesen": 474
+   },
+   "pulk": {
+    "glieder": 11,
+    "sichtbar": 11,
+    "je": [
+     329,
+     354,
+     405,
+     415,
+     354,
+     371,
+     269,
+     330,
+     429,
+     212,
+     202
+    ],
+    "flecken": 2,
+    "kruemel": 5,
+    "pixel": 1436,
+    "leibPx": 40.1
+   },
+   "datei": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\c14ec95b-gtx\\karte2.leben.tiere.masse_1-herde-2.png",
+   "bisS": 87.2
+  },
+  {
+   "schuss": 3,
+   "abstand": 36.8,
+   "spieler": 45.2,
+   "glieder": 11,
+   "fliehen": 11,
+   "takte": 1699,
+   "kamera": [
+    -629.9,
+    45.54,
+    -802.79,
+    -594.94,
+    53.88,
+    -794.85
+   ],
+   "abnahme": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Herde im Bild frei 36.81 m · Luma 90.2 σ 39.1 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Blick-Wahl 1 Posen",
+   "fehler": null,
+   "klassen": {
+    "tier-satz": 1342,
+    "tier:bestaeuber": 66,
+    "tier:wesen": 594
+   },
+   "pulk": {
+    "glieder": 11,
+    "sichtbar": 11,
+    "je": [
+     538,
+     553,
+     562,
+     625,
+     546,
+     578,
+     444,
+     432,
+     612,
+     277,
+     362
+    ],
+    "flecken": 2,
+    "kruemel": 5,
+    "pixel": 2002,
+    "leibPx": 43.7
+   },
+   "datei": "C:\\Users\\micha\\Desktop\\AnazhRealm-OMEN\\n0611-pm\\meisterkarte-quelle\\punkte\\messung\\roh\\c14ec95b-gtx\\karte2.leben.tiere.masse_1-herde-3.png",
+   "bisS": 96.2
+  }
+ ],
+ "zeiten": {
+  "herdeS": 27.9,
+  "szeneS": 28.8
+ },
+ "szene": {
+  "kamera": [
+   -615.08,
+   60.47,
+   -834.74,
+   -588.41,
+   57.34,
+   -801.01
+  ],
+  "abstand": 43.1,
+  "punkte": [
+   [
+    -588.38,
+    57.65,
+    -800.87
+   ],
+   [
+    -587.32,
+    58.39,
+    -803.38
+   ],
+   [
+    -588.18,
+    57.1,
+    -798.43
+   ],
+   [
+    -591.74,
+    57.12,
+    -802.33
+   ],
+   [
+    -585.4,
+    58.59,
+    -802.12
+   ],
+   [
+    -590.44,
+    56.51,
+    -798.13
+   ],
+   [
+    -589.57,
+    58.38,
+    -804.74
+   ],
+   [
+    -584.94,
+    58.1,
+    -799
+   ],
+   [
+    -592.68,
+    56.44,
+    -800.22
+   ],
+   [
+    -585.76,
+    59.09,
+    -805.6
+   ],
+   [
+    -588.09,
+    56.64,
+    -796.29
+   ]
+  ],
+  "glieder": 11,
+  "fliehen": 11,
+  "takte": 1639,
+  "hang": {
+   "x": -591.7,
+   "z": -800.8,
+   "neigung": 20.1,
+   "lebensraum": false,
+   "bestand": 0.526,
+   "suchMs": 204
+  },
+  "wurf": 11,
+  "fluchtBei": 22.5
+ },
+ "ende": {
+  "ende": true,
+  "max": 20,
+  "takt": true
+ }
+}
