@@ -1,0 +1,14 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@PUNKTE@@ ZEIT dorf 3.5 s
+@@PUNKTE@@ ZEIT same.kopplung.aufwaerts 70.5 s
+@@PUNKTE@@ ZEIT same.kopplung.ereignis 104.5 s
+@@PUNKTE@@ ZEIT same.kopplung.erdsaat 123.7 s
+@@PUNKTE@@ ZEIT same.kopplung.gewalt 160.2 s
+@@PUNKTE@@ ZEIT same.kopplung.stoerung 171.9 s
+@@PUNKTE@@ ZEIT same.kopplung.kaskade 185.9 s
+@@PUNKTE@@ ZEIT same.kopplung.kohaerenz 202.9 s
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
