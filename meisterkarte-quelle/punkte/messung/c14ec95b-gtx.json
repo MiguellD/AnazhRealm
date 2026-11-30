@@ -10398,490 +10398,75 @@
   }
  },
  "sitzung": {
-  "start": "2026-11-30T20:51:32.084Z",
-  "ordner": "sitzung-20261130-215132",
+  "start": "2026-11-30T21:22:44.858Z",
+  "ordner": "sitzung-20261130-222244",
   "port": 7804,
-  "warten": 0.02,
-  "bootS": 6.3,
-  "grundstellungS": [
-   15.1,
-   0.1,
-   5.8,
-   0.2,
-   0.2
-  ],
-  "proben": 6,
+  "warten": 0.03,
+  "bootS": 7.8,
+  "grundstellungS": [],
+  "proben": 1,
   "freigaben": [],
   "geraet": {
    "name": "GTX 1060",
    "adapter": "NVIDIA GeForce GTX 1060",
    "preis": true
   },
-  "offen": [
-   "karte2.same.gedaechtnis.alter#1"
-  ],
   "orte": [
    {
-    "ort": "wiese",
-    "vor": "karte2.erleben.spieler.praesenz#1",
-    "s": 29.7,
-    "takte": 648,
+    "ort": null,
+    "vor": "karte2.same.gedaechtnis.alter#1",
+    "s": 25,
+    "takte": 585,
     "chunks": 81,
     "nach": null
-   },
-   {
-    "ort": "wiese",
-    "vor": "karte2.planet.kosmos.welten#1",
-    "s": 20.2,
-    "takte": 725,
-    "chunks": 81,
-    "nach": "der Grundstellung"
-   },
-   {
-    "ort": "stadt-voll",
-    "vor": "karte2.mensch.kultur.verstaendigung#1",
-    "s": 173.1,
-    "takte": 1384,
-    "chunks": 81,
-    "nach": "der Grundstellung"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.leben.tiere.arten#1",
-    "s": 23.1,
-    "takte": 573,
-    "chunks": 81,
-    "nach": "der Tür"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.planet.wasser.seegang#1",
-    "s": 3.8,
-    "takte": 176,
-    "chunks": 81,
-    "nach": "der Grundstellung"
-   },
-   {
-    "ort": null,
-    "vor": "karte2.same.physik.koerper#1",
-    "s": 4.1,
-    "takte": 180,
-    "chunks": 81,
-    "nach": "der Grundstellung"
    }
   ],
-  "wegeTueren": [
+  "wegeTueren": [],
+  "felderBlind": [
    {
-    "vor": "karte2.leben.tiere.arten#1",
-    "wege": "wege +5 [-119.1,-274.9,279.2,201/278] [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] …",
-    "s": 5.8
+    "probe": "karte2.same.gedaechtnis.alter#1",
+    "wann": "nach",
+    "fehler": "/eval ohne Antwort binnen 30 s"
    }
   ],
-  "felder": [
+  "wirtBlind": [
    {
-    "probe": "karte2.erleben.spieler.praesenz#1",
-    "weg": [
-     "__latenz",
-     "__kamLeib",
-     "__nahSpeicher"
-    ]
-   },
-   {
-    "probe": "karte2.planet.kosmos.welten#1",
-    "weg": [
-     "__imSchuss"
-    ]
-   },
-   {
-    "probe": "karte2.leben.tiere.arten#1",
-    "weg": [
-     "__rafferEnde",
-     "__rafferKurz",
-     "__wetterSpionBuch",
-     "__weltaktSpionBuch",
-     "__buehneUhr",
-     "__imSchuss",
-     "__nahSpeicher",
-     "__letzteSpiegel",
-     "__letzteTeilung"
-    ]
-   },
-   {
-    "probe": "karte2.planet.wasser.seegang#1",
-    "weg": [
-     "__rafferEnde",
-     "__rafferKurz",
-     "__pwMeer",
-     "__ortZeit",
-     "__imSchuss",
-     "__nahSpeicher",
-     "__letzteSpiegel",
-     "__letzteTeilung"
-    ]
-   },
-   {
-    "probe": "karte2.same.physik.koerper#1",
-    "weg": [
-     "__ortZeit"
-    ]
+    "probe": "karte2.same.gedaechtnis.alter#1",
+    "wann": "nach",
+    "fehler": "/wirt ohne Antwort binnen 120 s"
    }
   ],
-  "wirt": [
+  "zeichnerBlind": [
    {
-    "probe": "karte2.erleben.spieler.praesenz#1",
-    "anders": [
-     "r.spawnCreatureAt",
-     "r.spawnArchitecture",
-     "window.__kameraZeichnet",
-     "window.__istLeib",
-     "window.__nahDeckung",
-     "window.luma709",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__weltOrte",
-     "window.__weltOrt",
-     "window.__strecke",
-     "window.__ortSchritt",
-     "window.__eignerKarte",
-     "window.__gezeichnet",
-     "window.__wasserOrte",
-     "window.__wasserLeser",
-     "window.__wasserLeib",
-     "window.__wasserEis",
-     "window.__wasserMutation",
-     "window.__wasserKarte",
-     "window.__wasserLaeufe",
-     "window.__wasserTreibt",
-     "window.__wasserHoehle",
-     "window.__wasserWagen",
-     "window.__wasserSichtNetz",
-     "window.__wasserFlora",
-     "window.__wasserSee",
-     "window.__wasserQuelle",
-     "window.__wasserQuellTeil",
-     "window.__wasserBach",
-     "window.__wasserBank",
-     "window.__wasserFluss",
-     "window.__wasserKroneVon",
-     "window.__wasserUfer",
-     "window.__wasserStrom",
-     "window.__wasserFlussNah",
-     "window.__wasserGraben",
-     "window.__wasserDamm",
-     "window.__wasserHalter",
-     "window.__wasserUferFarbe",
-     "window.__wasserKoerper",
-     "window.__wasserBild",
-     "window.__wasserSpiegel",
-     "window.__wasserSeeAm",
-     "window.__wasserLicht",
-     "window.__wasserRegen"
-    ],
-    "wie": {
-     "r.spawnCreatureAt": "neu: spawnCreatureAt(x, y, z, emotion = \"happy\", soulName = null, opts = {}) { // Wel",
-     "r.spawnArchitecture": "neu: spawnArchitecture(type, position, opts = {}) { // JEDE ABSAGE DER WURZEL TRÄGT I",
-     "window.__kameraZeichnet": "getauscht: (o, cam) => o.isMesh && o.geometry?.attributes.position && o.material?.visible !",
-     "window.__istLeib": "getauscht: (o) => !!(o.isSkinnedMesh || o.userData?.gang || /^(spieler|bewohner|tier:)/.tes",
-     "window.__nahDeckung": "getauscht: function nahDeckungInSeite(o) { const T = window.THREE; const K = AnazhRealm; co",
-     "window.luma709": "getauscht: (u, i = 0) => 0.2126 * u[i] + 0.7152 * u[i + 1] + 0.0722 * u[i + 2]",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__weltOrte": "getauscht: function weltOrte(art, opts) { const o = opts || {}; const [mx, mz] = o.mitte ||",
-     "window.__weltOrt": "getauscht: function weltOrt(art, opts) { return window.__weltOrte(art, Object.assign({}, op",
-     "window.__strecke": "getauscht: function strecke(mitte, ringe, stufeMax = Infinity, querMax = Infinity, naechste",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit",
-     "window.__eignerKarte": "neu: function eignerKarte(r, x, z, aus) { const span = r._voxelChunkConfig(0).span; c",
-     "window.__gezeichnet": "neu: function gezeichnet(r, x, z) { const T = window.THREE; const G = window.__gezeic",
-     "window.__wasserOrte": "neu: async function wasserOrte(o = {}) { const G = window.__gelaendeCore; const mitte",
-     "window.__wasserLeser": "neu: async function wasserLeser(o = {}) { if (!st.hydrosphere || !st.hydrosphere.read",
-     "window.__wasserLeib": "neu: function wasserLeib() { const [r, A] = [window.anazhRealm, window.anazhRealm.con",
-     "window.__wasserEis": "neu: async function wasserEis(o = {}) { const A = AnazhRealm; const FUSS = A.PLAYER_F",
-     "window.__wasserMutation": "neu: async function wasserMutation(o = {}) { const A = AnazhRealm; const [RHO, TIEF] ",
-     "window.__wasserKarte": "neu: async function wasserKarte(o) { const [orte, zufall] = [[], window.__phytoCore.m",
-     "window.__wasserLaeufe": "neu: async function wasserLaeufe() { const [G, L] = [window.__gelaendeCore, r._gelaen",
-     "window.__wasserTreibt": "neu: async function wasserTreibt(o) { const [r, A] = [window.anazhRealm, window.anazh",
-     "window.__wasserHoehle": "neu: async function wasserHoehle(o = {}) { const A = AnazhRealm; const cfg = r._voxel",
-     "window.__wasserWagen": "neu: async function wasserWagen(o = {}) { const ziel = o.see || (await window.__wasse",
-     "window.__wasserSichtNetz": "neu: function wasserSichtNetz() { const cfg = r._voxelChunkConfig(0); const span = cf",
-     "window.__wasserFlora": "neu: function wasserFlora(o = {}) { const sicht = o.sicht || window.__wasserSichtNetz",
-     "window.__wasserSee": "neu: async function wasserSee(o = {}) { const f = o.fenster || (await window.__wasser",
-     "window.__wasserQuelle": "neu: async function wasserQuelle(o = {}) { if (!st.hydrosphere || !st.hydrosphere.rea",
-     "window.__wasserQuellTeil": "neu: function wasserQuellTeil(p, n) { const h = (Math.imul(Math.round(p.x * 4), 73856",
-     "window.__wasserBach": "neu: async function wasserBach(o = {}) { const R = wasserRund(2); const bachOrt = Num",
-     "window.__wasserBank": "neu: async function wasserBank(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
-     "window.__wasserFluss": "neu: function wasserFluss() { const h = st.hydrosphere; if (!h || !h.ready || !Array.",
-     "window.__wasserKroneVon": "neu: function __wasserKroneVon(r, p) { const A = r.constructor; const HC = A.HYDROSPH",
-     "window.__wasserUfer": "neu: async function wasserUfer(o = {}) { const h = st.hydrosphere; if (!h || !h.ready",
-     "window.__wasserStrom": "neu: async function wasserStrom(ort, hoehe) { const zurueck = [leihe(st, { postProces",
-     "window.__wasserFlussNah": "neu: function __wasserFlussNah(r, x, z) { const st = r.state; const fluesse = []; for",
-     "window.__wasserGraben": "neu: async function wasserGraben(o = {}) { const K = AnazhRealm.NAH_WIESE.kachel; con",
-     "window.__wasserDamm": "neu: async function wasserDamm(o = {}) { const f2 = wasserRund(2); const S = (q) => r",
-     "window.__wasserHalter": "neu: async function wasserHalter(o = {}) { const R = 2048; const ort = [o.fluss.x + 1",
-     "window.__wasserUferFarbe": "neu: async function wasserUferFarbe(o = {}) { const h = st.hydrosphere; if (!h || !h.",
-     "window.__wasserKoerper": "neu: async function wasserKoerper(o = {}) { const A = AnazhRealm; const DT = A.FIXED_",
-     "window.__wasserBild": "neu: async function wasserBild(o = {}) { const T = window.THREE; const renderer = st.",
-     "window.__wasserSpiegel": "neu: async function wasserSpiegel() { const T = window.THREE; const st = r.state; con",
-     "window.__wasserSeeAm": "neu: function __wasserSeeAm(r, ziel) { const st = r.state; const h = r._hydroFor(ziel",
-     "window.__wasserLicht": "neu: async function wasserLicht(o = {}) { if (!st.renderer || st.renderer._isHeadless",
-     "window.__wasserRegen": "neu: async function wasserRegen(o = {}) { const T = window.THREE; const renderer = st"
-    },
-    "haelt": [],
-    "heap": [
-     238.5,
-     423.7
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.planet.kosmos.welten#1",
-    "anders": [
-     "r._editGen",
-     "r._wegAnFn",
-     "r._wegBordFn",
-     "r._lavaKrusteFn",
-     "r._feuchteLeser",
-     "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "window.__wieseMessen",
-     "window.__wieseUrteil",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._editGen": "getauscht: () => (this._editGenZaehler = (this._editGenZaehler || 0) + 1)",
-     "r._wegAnFn": "getauscht: [object Function]",
-     "r._wegBordFn": "getauscht: [object Function]",
-     "r._lavaKrusteFn": "getauscht: [object Function]",
-     "r._feuchteLeser": "getauscht: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
-     "r._wolkenZeit": "fehlt",
-     "r._weltaktGehalten": "fehlt",
-     "r._setWeather": "fehlt",
-     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
-     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     365.3,
-     479.3
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.mensch.kultur.verstaendigung#1",
-    "anders": [
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     848,
-     917.6
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.leben.tiere.arten#1",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._setWeather",
-     "r._weltaktGehalten",
-     "r.state.weather",
-     "window.__raffer",
-     "window.__rafferRest"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
-     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()"
-    },
-    "haelt": [],
-    "heap": [
-     203.6,
-     231.8
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.planet.wasser.seegang#1",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r.state.weather",
-     "window.__raffer",
-     "window.__rafferRest",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__raffer": "neu: (soll, schritt, name) => { const t0 = performance.now(); let n = 0; for (; n < s",
-     "window.__rafferRest": "neu: () => window.__rafferEnde - performance.now()",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     257.9,
-     314.5
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.same.physik.koerper#1",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     288.7,
-     640.7
-    ],
-    "ungemessen": null
+    "probe": "karte2.same.gedaechtnis.alter#1",
+    "wann": "nach",
+    "fehler": "/eval ohne Antwort binnen 30 s"
    }
   ],
-  "wanderung": [
-   {
-    "probe": "karte2.erleben.spieler.praesenz#1",
-    "ort": "wiese",
-    "m": 311.39,
-    "dreh": 5.894
-   },
-   {
-    "probe": "karte2.planet.kosmos.welten#1",
-    "ort": "wiese",
-    "m": 0,
-    "dreh": 1.972
-   }
-  ],
-  "messHalt": [
-   {
-    "probe": "karte2.erleben.spieler.praesenz#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.planet.kosmos.welten#1",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.mensch.kultur.verstaendigung#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.leben.tiere.arten#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.leben.tiere.arten#1",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.planet.wasser.seegang#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.planet.wasser.seegang#1",
-    "gehalten": [
-     "skala",
-     "spiegel",
-     "tiere"
-    ],
-    "offen": []
-   },
-   {
-    "probe": "karte2.same.physik.koerper#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.same.physik.koerper#1",
-    "gehalten": [
-     "tiere"
-    ],
-    "offen": []
-   }
-  ],
-  "ciBlicke": 7,
+  "ciBlicke": 2,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 19453,
-   "frameP95": 33.34,
-   "taktP95": 26.41,
-   "vramMax": 267.8,
-   "seiten": 2,
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 1,
    "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.planet.wasser.seegang#1",
-     "m": 11072,
-     "ringVor": 4,
-     "ringMin": -1
-    },
-    {
-     "probe": "karte2.planet.kosmos.welten#1",
-     "m": 1083,
-     "ringVor": 4,
-     "ringMin": 0
-    },
-    {
-     "probe": "karte2.same.physik.koerper#1",
+     "probe": "karte2.same.gedaechtnis.alter#1",
      "m": 956,
      "ringVor": 4,
      "ringMin": 0
-    },
-    {
-     "probe": "karte2.erleben.spieler.praesenz#1",
-     "m": 323,
-     "ringVor": 4,
-     "ringMin": -1
     }
    ],
-   "zapfen": 1444,
-   "luecken": 18,
+   "zapfen": 130,
+   "luecken": 65,
    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
   },
-  "fahrtS": 1793.3,
-  "grund": "die Fahrt riss 1800 s am Grund-Deckel von karte2.same.gedaechtnis.alter#1 — offen: karte2.same.gedaechtnis.alter#1",
-  "minuten": 30.04
+  "fahrtS": 800.8,
+  "minuten": 14.17
  }
 }
