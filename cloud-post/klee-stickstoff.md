@@ -129,4 +129,12 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf: format:check 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN.
 - Ehrlich offen: an der Heimat-Saat ist die Wirkung klein (Sturmbahn, Meer nah); andere Saaten −2 … −19 %. Kopf 7 trägt Kopf 6 nicht (unabhängig auf main, die Nähte getrennt gelegt).
 
+## Nächste Sprosse (04:23 bestellt, genannt VOR dem Bau): leben.oeko.stoffe#6 — O₂ über die Äonen
+
+- Richter (Karte): Sauerstoff-Sprung im Fenster 2,5–2,0 Mrd. Jahre in ≥ 70 % erdähnlicher Saaten; Bändereisen im Gestein sichtbar.
+- Soll (Station, pm a633874f, unverändert): `saatenProzent` ≥ 70 · `sprungGa` im Band [2,0; 2,5] · `baendereisen` > 0.
+- Zeuge (unverändert `zeugeWelt(1, false)`): antworten = beantwortete Saaten, streuung über die Sprung-Zeiten der Saaten.
+- Täter am main 9551b2fb: planet-core planetOrt trägt keine Atmosphäre über die Zeit — 0 Treffer „O₂|Sauerstoff“ im Kern (der Faden antwortet bei −2 500 / −2 000 Ma nur mit Land und Höhe).
+- Plan des Schnitts: EIN Gesetz je Plan in planet-core — die Quelle (Begräbnis organischen Kohlenstoffs nach dem Beginn der Photosynthese) gegen die Senke (reduzierende Gase aus Mantel und Vulkanen, fallend mit der Mantel-Wärme, und das gelöste Eisen des Meers); der Sprung, wo die Quelle die Senke übersteigt (Holland 2002, Catling & Zahnle 2020), die Bändereisen-Zeit davor. planetOrt trägt O₂ der Zeit; Linse in diag-planet --anker. Das Bild der Bändereisen im Aufschluss steht offen, bis die Geologie eine Lage trägt.
+
 Karte 2 gebucht 171 von 1 718 · Status ZWISCHENSTAND
