@@ -1603,7 +1603,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     if (werte.regeln_wirkend >= 1 && welt.regel_feuer >= 1 && welt.wetter_wechsel >= 1)
                         return L.leser(
                             1,
-                            "die Wirkung bei Mitspieler B: die Sitzung trägt " + o.peers + " Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1895 remote-dsl); an A gemessen: „" + o.satz + "“ feuerte " + o.feuer + "×, Wetter " + o.vor + " → " + o.nach + " nach " + o.spielS + " Spiel-s"
+                            "die Wirkung bei Mitspieler B: die Sitzung trägt " + o.peers + " Mitspieler, kein Leser an A nennt die Wirkung der Regel bei B — der Haken säße am Empfang des Akts (stamm/netz-p2p.js:1888 `_p2pMsgDsl`, Sandbox `source = remote:<peer>`) — die Station fährt EINE Seite; den Mitspieler B stellt das Paar von gate:mp-sync (scripts/diag-mp-sync.cjs); an A gemessen: „" + o.satz + "“ feuerte " + o.feuer + "×, Wetter " + o.vor + " → " + o.nach + " nach " + o.spielS + " Spiel-s"
                         );
                     L.gemessen(1, werte, { welt, taeter: !o.regel ? "der Satz stellte keine Regel auf („" + o.zeile + "“)" : "die Regel feuerte " + (o.feuer || 0) + "×, Wetter " + o.vor + " → " + o.nach });
                 });
