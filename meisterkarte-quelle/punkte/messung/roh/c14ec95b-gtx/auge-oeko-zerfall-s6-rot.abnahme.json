@@ -52,9 +52,9 @@
  },
  "pose": {
   "kamera": [
-   63.425,
-   91.397,
-   -1.115
+   0,
+   92.405,
+   0
   ],
   "blick": [
    0,
@@ -66,22 +66,22 @@
  "bild": {
   "w": 1920,
   "h": 1080,
-  "mittel": 82,
-  "sigma": 29.5,
+  "mittel": 79.3,
+  "sigma": 27.3,
   "schwarz": 0,
   "weiss": 0
  },
  "ok": true,
- "zeile": "ABNAHME ROT [kein nahWiese im Bild: 12.3 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 82 σ 29.5 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 12.3 % (≥ 15.0 %) h 107° Luma 104",
+ "zeile": "ABNAHME ROT [kein nahWiese im Bild: 0.0 % < 15.0 %] · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 20 m · Luma 79.3 σ 27.3 schwarz 0.0 % weiß 0.0 % · Stand 18.546.480 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU nvidia pascal · Inhalt nahWiese 0.0 % (≥ 15.0 %) h 105° Luma 108",
  "rot": [],
  "inhalt": {
   "rot": [
    {
     "schluessel": "imBild.nahWiese",
-    "grund": "kein nahWiese im Bild: 12.3 % < 15.0 %"
+    "grund": "kein nahWiese im Bild: 0.0 % < 15.0 %"
    }
   ],
-  "zeile": "Inhalt nahWiese 12.3 % (≥ 15.0 %) h 107° Luma 104"
+  "zeile": "Inhalt nahWiese 0.0 % (≥ 15.0 %) h 105° Luma 108"
  },
  "urteil": "ROT",
  "klasse": {
@@ -92,46 +92,26 @@
    "pixel": 0,
    "max": 0
   },
-  "misch": 8453,
+  "misch": 0,
   "kenn": {
    "n": 8,
    "tw": 1440,
    "th": 810,
-   "ms": 1096,
-   "wechsel": 826037
+   "ms": 528,
+   "wechsel": 735757
   },
   "rinde": null,
   "toene": [
-   "nahWiese:L1=255/80/80",
-   "nahWiese:L2=80/255/80",
-   "nahWiese:Lf=80/120/255"
+   "nahWiese:Lf=255/80/80"
   ],
   "klassen": {
-   "nahWiese:L1": {
-    "objekte": 2,
-    "pixel": 123720,
-    "farbe": [
-     0.16842,
-     0.18992,
-     0.01937
-    ]
-   },
-   "nahWiese:L2": {
-    "objekte": 2,
-    "pixel": 91714,
-    "farbe": [
-     0.1086,
-     0.1129,
-     0.00988
-    ]
-   },
    "nahWiese:Lf": {
     "objekte": 2,
-    "pixel": 38710,
+    "pixel": 68,
     "farbe": [
-     0.15644,
-     0.16997,
-     0.0203
+     0.16332,
+     0.16327,
+     0.02925
     ]
    }
   },
