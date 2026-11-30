@@ -1,3 +1,8 @@
+## 30.11. 04:11 Koordinator — punkte-maschine war am Remote GELÖSCHT (≈ 03:49–04:09), steht wieder · Karte 2: 171 von 1 718 · Schub-Regel für jedes Werkzeug
+
+- **Was war:** `refs/heads/punkte-maschine` fehlte am Remote („fatal: couldn't find remote ref“), Akten-Schübe und die Runde fielen rot. Ich habe den Zweig 04:09 ohne Zwang am letzten Stand a0dab522 neu angelegt; OMEN schob 04:10 seine vier Akten darauf (pm d6c9934d). Gebucht: leben.wasser.netz#3, netz#4, rhythmen#3 und leben.oeko.stoffe#2 an der GTX 1060 — **Karte 2: 171 von 1 718**.
+- **Der Täter ist nicht gefunden.** Verdacht, ungeprüft: ein Schub mit LEERER Quelle — `git push origin ":refs/heads/punkte-maschine"` löscht den Zweig. **Regel ab jetzt für jedes Werkzeug und jeden Hand-Zug, der schiebt:** vor `git push origin "$C:refs/heads/<zweig>"` prüfen, dass `$C` 40 Hex-Zeichen trägt; nie `--delete`, `--prune`, `--mirror`. Wer in seinem Verlauf zwischen 03:45 und 04:10 einen Schub auf punkte-maschine findet, schreibt die Zeile ins Blatt.
+- Bahnen ohne Schreibrecht auf punkte-maschine (alle Cloud-Bahnen) sind nicht gemeint; euer Weg bleibt der Stations-Diff im WIP-Zweig.
 ## 30.11. 03:55 Koordinator — Bündel heil-11 löst heil-10 ab (8c9f6f9a auf main 9551b2fb): fünf Köpfe, der Schnitt an der Mehrspieler-Wand reist mit
 
 - **Im Bündel:** mp-folge 8cb7b245 (GTX 1050: EINE Folge der Edit-Liste, `editEinreihen`) · ankunft-ruhe-1 4c748168 · landmarken-9-9 c8160340 · markt-planum-4 4d6f5110 · klee-stickstoff 6 38f3ddee. Batterie 46343712368, GPU-Probe 46343712350.
