@@ -1,11 +1,11 @@
 // Meisterkarte 2.0 — Kopf, Regeln, Messschuld, Feststecken, Bürgschaft, Befunde (Stand main 3528f2d0, 23.10.2026)
 module.exports = {
   stand: "2026-11-30",
-  kopf: "e6ac79b7",
-  version: "V18.546.477",
-  integ: "e6ac79b7",
+  kopf: "6c9c5979",
+  version: "V18.546.478",
+  integ: "6c9c5979",
 
-  titel: "MEISTERKARTE 2.0 des Ultiversums — Stand 30.11.2026, Kopf main e6ac79b7 (V18.546.477)",
+  titel: "MEISTERKARTE 2.0 des Ultiversums — Stand 30.11.2026, Kopf main 6c9c5979 (V18.546.478)",
 
   einleitung: [
     "Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend.",
