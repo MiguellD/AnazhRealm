@@ -4792,7 +4792,8 @@ const LANDMARKE_AN = async (r, T, a) => {
 
     // ─────────── erleben.klang.ereignis — Ereignis-Klang: Stoß, Bruch, Kaskade ───────────
     // S1 und S2 trägt bestehend klang.K4#2 (Tafel „gleich“, gebuchte Akten; Richter-Falte 19.11.: der Zwilling dieser Probe —
-    // Schritt je Stoff und Körper-Teil der Klang-Linse — fiel). S3–S6 urteilen „Leser fehlt“ bzw. zählen Bauten, S7 die Saaten.
+    // Schritt je Stoff und Körper-Teil der Klang-Linse — fiel). S3–S6 urteilen „nicht gebaut“ bzw. zählen Bauten (S4), S7 die Saaten;
+    // S5: der Donner klingt seit klang-leib, die Brandung aus der Wellenhöhe nicht — die Sprosse verlangt beide.
     LEITERN.push(
         leiter({
             leiter: "erleben.klang.ereignis",
@@ -4811,6 +4812,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                     umfang: { verlangt: 100, einheit: "Zufallsbauten", wortlaut: "100 Zufallsbauten", feld: "umfang" },
                 },
                 5: {
+                    nichtGebaut: true,
                     soll: [
                         { wort: "donner_abweichung_pct", richtung: "≤", wert: 25, wortlaut: "Donner-Spektrum und -Dauer ±25 %", feld: "richter" },
                         { wort: "brandung_r", richtung: "≥", wert: 0.9, wortlaut: "Brandungspegel ∝ Wellenhöhe im Bild r ≥ 0,9", feld: "richter" },
@@ -4836,7 +4838,9 @@ const LANDMARKE_AN = async (r, T, a) => {
                         gesetze: ["SCHRITT", "TREFFER_PAAR", "FAHRT", "SUBSTANZ"].filter((n) => K[n]).concat(sti.filter((n) => n === "glut")),
                         kontakt: k.filter((n) => /kratz|gleit|bruch|truemmer|reib/i.test(n)),
                         modal: k.filter((n) => /eigenfreq|modal|platte|balken/i.test(n)),
-                        elementar: sti.concat(k).filter((n) => /donner|brandung|lawine|hagel/i.test(n)),
+                        // der Donner klingt (klang-core.js:1974 DONNER, :2046 donnerPuffer) — S5 nennt ihn; die Wache sieht, was fehlt
+                        elementar: sti.concat(k).filter((n) => /brandung|lawine|hagel/i.test(n)),
+                        donner: K.donnerPuffer ? (({ f0, sek, strahler }) => ({ f0: Math.round(f0), sek: Math.round(sek * 10) / 10, strahler }))(K.donnerPuffer({ blitz: true, d: 1000, saat: 7, temperatur: 20 })) : null,
                         geologie: sti.concat(k).filter((n) => /vulkan|eruption|beben|geysir|kalben|infraschall/i.test(n)),
                     };
                 }
@@ -4852,7 +4856,7 @@ const LANDMARKE_AN = async (r, T, a) => {
                         return L.umfang(4, z.bauten, "die Sitzung trägt " + z.bauten + " Bauten — 100 Zufallsbauten verlangt; und kein Ding klingt nach Größe oder Hohlraum (SUBSTANZ klang-core.js:1310 klingt nach Tags)");
                     L.leser(4, "nicht gebaut: die Eigenfrequenz aus Größe und Hohlraum und der Trümmer-Klang — ein Ding klingt nach den Tags seiner Substanz (klang-core.js:2114 SUBSTANZ), nie nach Platten-/Balkenformel", z.bauten);
                 });
-                await L.je(5, async () => (neu(5, "elementar"), L.leser(5, "kein Donner, keine Lawine, kein Hagel: UMWELT trägt die Stimmen " + z.stimmen.join(" · ") + " (klang-core.js:443); das Ufer schlägt aus dem Wind (ufer.wellenDb klang-core.js:451), nie aus der Wellenhöhe im Bild")));
+                await L.je(5, async () => (neu(5, "elementar"), L.leser(5, "nicht gebaut: die Brandung aus der Wellenhöhe — das Ufer schlägt aus dem Wind (klang-core.js:913 ufer: wellenDb × windFeld, :460), nie aus der Wellenhöhe im Bild; keine Lawine, kein Hagel. Der Donner klingt (klang-core.js:2046 donnerPuffer, Few 1969" + (z.donner ? ": in 1 km f0 " + z.donner.f0 + " Hz, " + z.donner.sek + " s, " + z.donner.strahler + " Strahler" : "") + "), sein Band gegen die Erde (Spektrum und Dauer ±25 %) steht nicht in spec")));
                 await L.je(6, async () => (neu(6, "geologie"), L.leser(6, "nicht gebaut: der Klang von Vulkan, Beben und Geysir und der Infraschall — keine Stimme der Geologie in UMWELT (klang-core.js:451 stimmen); das weiteste Ohr der Welt ist der Donner (klang-core.js:1976 DONNER.hoerweiteM 16 km), ein Ereignis des Wetters, nicht der Geologie")));
                 await L.je(7, async () => L.umfang(7, 1, "die Sitzung hält EINE Saat (" + z.saat + ") — 10⁶ Saaten verlangt; kein fremder Stoff, kein fremdes Medium"));
                 // die Pose des Preises (R3): die Wiese, Ego
