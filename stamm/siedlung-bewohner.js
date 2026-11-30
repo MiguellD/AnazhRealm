@@ -1332,7 +1332,7 @@ class AnazhRealm_siedlung_bewohner {
                     kette: null, pfadM: null,
                     weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
                     tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
-                    wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
+                    sohleG: u, sohleY: u, sichtK: u, wagen: u, amSteuer: u, bestand: null, bestandBild: null, werkzeug: null, beuteTag: u,
                 };
             liste.push(Object.defineProperties(satz, AnazhRealm.BEWOHNER_SATZ));
             besuche.push(P);
@@ -2556,6 +2556,8 @@ class AnazhRealm_siedlung_bewohner {
             const halter = this._bewohnerHalter || (this._bewohnerHalter = []);
             halter.length = 0;
             let armeFrei = true; // (die Ruhe der Arme seines Baus: EIN Leib je Takt, unten)
+            const bildTeil = Math.max(1, Math.ceil(koepfe.length / BW.bildJeTakt));
+            const bildRunde = (S.bildRunde = ((S.bildRunde | 0) + 1) % bildTeil);
             for (const b of koepfe) {
                 const g = b.leib;
                 if (!g) continue;
@@ -2606,6 +2608,14 @@ class AnazhRealm_siedlung_bewohner {
                 if (b.drehen != null && this._bewohnerDrehen(b, delta, echt, S)) {
                     bewegt.push(b);
                     b.lageNeu = true;
+                }
+                // DER STAND AUF DER KARTE DES BILDS (`_bewohnerBildNeu`): je Takt der Teil `bildJeTakt` der Köpfe — die Kosten
+                // folgen dem Deckel, nie der Menge; der Wechsel der Karte kostet den Feld-Scan nur den, unter dem sie wechselte
+                if ((b.nr + bildRunde) % bildTeil === 0 && this._bewohnerBildNeu(b)) {
+                    b.lageNeu = true;
+                    if (b.satzOrt) bewegt.push(b);
+                    else if (echt && g.userData._kzGrob !== true && this._kzBesitztFeld(g))
+                        this._bewohnerFeldLage(b, S);
                 }
                 // jenseits der Nah-Wahl klingt der Gang im Stand aus (das Gewicht des EINEN Gang-Tick)
                 if (!istNah && !b.weg && b._gaitW > 0) {
@@ -4118,9 +4128,72 @@ class AnazhRealm_siedlung_bewohner {
         return pts;
     }
 
+    // DIE GEZEICHNETE SOHLE DES BEWOHNERS (Lehre 22: der Körper steht auf dem Gesetz, was das Auge sieht, auf dem Mesh — leib.K2):
+    // trägt ihn die Stufe eines Baus (`tritt` über dem Gesetz `gesetz`, `_bewohnerTritt`), ihre Oberkante; sonst der Stand-Leser
+    // der Sicht (`_standSicht`) um das Gesetz — derselbe, auf dem der Fuß des Spielers (`_gaitBodenY`) und die Pfote des Tiers
+    // (`_kreaturFussBoden`) stehen: die Boden-Karte des gezeichneten Mesh im STAND_SICHT_BAND um das Gesetz, außerhalb das Gesetz;
+    // liegt die Oberkante einer Box unter seiner Kapsel über ihm (der Sockel der Laterne, wo das Mesh tiefer zeichnet), trägt
+    // sie (`_bewohnerTritt` an der Sohle des Gesetzes, `nahe` wie dort). Und die gezeichnete Sohle bleibt im FENSTER, das der
+    // Gang an der Sohle des Gesetzes frei fand: jede Box unter der Kapsel liegt unter der Stufe (Oberkante ≤ Sohle +
+    // PLAYER_STEP_UP) oder über dem Scheitel (Unterkante ≥ Sohle + BEWOHNER.kopfM) — die gezeichnete Sohle sinkt nie so tief,
+    // dass die Stufe zur Wand wird, und steigt nie so hoch, dass der Kopf in den Überhang des Fachwerks oder die Laterne stößt.
+    // Der Gang (Wand, Stufe, Halt, Wiederkehr) rechnet weiter an der Sohle des Gesetzes (`b.sohleG`), nie an der gezeichneten.
+    // Bis hier stand der Leib auf dem Voxel-Grund allein: Surface-Nets auf 1,8 m zeichnet den Boden bis ±0,5 m neben dem Gesetz,
+    // in stadt-voll standen die Sohlen −53 … +19 cm im gezeichneten Pflaster (Augen-Befund 29.11.: bis zum Knie). Band nach Winter
+    // (1992, Phys Ther 72:45, Fuß-Bahn im Gang): die Zehe schwingt 1,29 ± 0,4 cm über dem Boden, der Stand liegt auf ihm — eine
+    // Sohle mehr als 5 cm neben dem gezeichneten Boden liegt außerhalb jedes Gangs (gate:kreatur-takt, Probe sohle). Leser: der
+    // Schritt (`_bewohnerSchritt`), die Geburt und die Ankunft (`_bewohnerStellen`), die Linse (Stand nach dem Gang).
+    _bewohnerGrund(x, z, gesetz, tritt = gesetz, nahe = null) {
+        if (tritt > gesetz) return tritt;
+        const kand = nahe || this._bewohnerWandKand || (this._bewohnerWandKand = []);
+        if (!nahe) {
+            kand.length = 0;
+            this._blockerNahe(x, z, AnazhRealm.PLAYER_WALL_RADIUS, 0, kand);
+        }
+        const s = this._bewohnerTritt(x, z, gesetz, this._standSicht(x, z, gesetz, false), kand);
+        const [R2, stufe, kopf] = [
+            AnazhRealm.PLAYER_WALL_RADIUS ** 2,
+            AnazhRealm.PLAYER_STEP_UP,
+            AnazhRealm.BEWOHNER.kopfM,
+        ];
+        let [lo, hi] = [-Infinity, Infinity];
+        for (const e of kand)
+            for (const box of e.blockerAABBs || [])
+                if (this._boxAbstand2(box, x, z) <= R2)
+                    if (box.topY <= gesetz + stufe) lo = Math.max(lo, box.topY - stufe);
+                    else hi = Math.min(hi, Math.max(gesetz, box.botY - kopf));
+        return Math.min(hi, Math.max(lo, s));
+    }
+
+    // DER STAND FOLGT DEM GEZEICHNETEN BODEN (leib.K2): wer steht, geht keinen Schritt — sein Bild trug die Karte, die galt, als
+    // er stehen blieb oder gestellt wurde. Die Karte wechselt unter ihm (der Chunk baut neu, die Stufe des Netzes wechselt mit
+    // dem Auge, der Geomorph im Übergangs-Band): liest der Stand-Leser an seinem Punkt (`_bodenSichtAt`) etwas anderes als bei
+    // seinem letzten Stand (`sichtK`), stellt ihn die Sohle des Gesetzes (`_bewohnerTritt` am Boden des Körpers) und das Bild
+    // auf den Boden, den die Karte jetzt trägt (`_bewohnerGrund`). Bis hier stand er auf der alten Karte: an Kopf 3 im Spiel
+    // (Werkbank, Strahl nach unten auf die Szene) Dorf p50 23,5 cm, p90 130 cm, die Stadt bis 51 cm neben dem gezeichneten Boden
+    // — das Kind am Haus bis über die Knöchel im Pflaster. Stellte ein anderer den Leib (`sohleY`), gilt seine Lage. Leser: der
+    // Takt der Bewohner (`_tickBewohner`, je Takt ein Teil der Stehenden, `BEWOHNER.bildJeTakt`). → stellte er ihn neu?
+    _bewohnerBildNeu(b) {
+        const g = b.leib;
+        if (!g || b.weg || b.drinnen || b.amSteuer || b.sohleY !== g.position.y) return false;
+        const [x, z] = [g.position.x, g.position.z];
+        const k = this._bodenSichtAt(x, z);
+        if (k === b.sichtK) return false;
+        b.sichtK = k;
+        const h0 = this._koerperBodenUnter(x, b.sohleG, z);
+        const h = Number.isFinite(h0) ? h0 : b.sohleG;
+        const t = this._bewohnerTritt(x, z, b.sohleG, h);
+        const y = (t > h ? t : this._bewohnerGrund(x, z, h, h)) + AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
+        b.sohleG = t;
+        if (y === g.position.y) return false;
+        g.position.y = b.sohleY = y;
+        return true;
+    }
+
     // DER SCHRITT: der Leib geht `tempo · dt` Meter längs seines Wegs — oder mit dem Tempo des Ausweichens (`lenk`,
-    // `_bewohnerGehen`; nah am nächsten Punkt gilt der Punkt als erreicht) —, steht auf dem Boden jedes Körpers
-    // (`_koerperBodenUnter`, die Sohle PLAYER_FOOT_OFFSET unter dem Ursprung), wendet sich mit der Wendegrenze des
+    // `_bewohnerGehen`; nah am nächsten Punkt gilt der Punkt als erreicht) —, geht auf dem Boden jedes Körpers
+    // (`_koerperBodenUnter`) und steht im Bild auf dem gezeichneten (`_bewohnerGrund`, die Sohle PLAYER_FOOT_OFFSET unter dem
+    // Ursprung), wendet sich mit der Wendegrenze des
     // Steuer-Gesetzes zum Gang; am Ziel steht er (`da`), drinnen geht er ins Haus. Liefert, ob sich die Lage änderte.
     _bewohnerSchritt(b, dt, lenk = null) {
         const g = b.leib;
@@ -4161,14 +4234,16 @@ class AnazhRealm_siedlung_bewohner {
             }
         }
         // DER GRUND DES SCHRITTS (Lehre 22: Körper stehen auf dem Gesetz): der Boden unter dem Körper (`_koerperBodenUnter`, ab
-        // seiner Sohle — nie das Dach der Höhle; der Feld-Scan endet bis `BEWOHNER.sohleM` unter der Kante), je halben Meter
+        // seiner Sohle des Gesetzes `b.sohleG` — nie das Dach der Höhle; der Feld-Scan endet bis `BEWOHNER.sohleM` unter der
+        // Kante), daneben im selben Halt der gezeichnete um ihn (`_bewohnerGrund`, dieselbe Schräge), je halben Meter
         // neu und je Schritt, wo eine Box des Blocker-Netzes in seine Reichweite kommt — dort urteilt die Wand an seiner Sohle;
         // die Stufe darauf trägt `_bewohnerTritt`. Bis mensch.K3 Staffel 2 trug auch dort der Grund des letzten halben Meters:
         // am Hang neben dem Sockel der Laterne #15942 stand der Gehende tiefer, als seine Wand ihn fragte. Es zählt die Box, nie
         // die Hülle ihres Baus (`_blockerNahe` nennt jeden Bau, dessen Kasten nah ist): bis bewohner-takt las am Markt der
         // Metropole jeder Schritt entlang eines Kastens seinen Grund neu, 10 je Takt statt 5.
         const fuss = AnazhRealm.PLAYER_FOOT_OFFSET * b.groesse;
-        const sohle = g.position.y - fuss;
+        // die Sohle des Gesetzes, an der Wand und Stufe urteilen; stellte ein anderer den Leib, gilt seine Lage
+        const sohle = b.sohleY === g.position.y ? b.sohleG : g.position.y - fuss;
         const kand = this._bewohnerWandKand || (this._bewohnerWandKand = []);
         kand.length = 0;
         this._blockerNahe(x, z, AnazhRealm.PLAYER_WALL_RADIUS + 0.25, 0, kand);
@@ -4182,15 +4257,26 @@ class AnazhRealm_siedlung_bewohner {
         const halt = Math.min(0.5, AnazhRealm.BEWOHNER.grundHaltJeM * Math.sqrt(b.d2 || 0) || 0.5);
         const steht = b.wi >= pts.length || (x === g.position.x && z === g.position.z);
         const fern = !(b.grundH !== undefined && (x - b.grundX) ** 2 + (z - b.grundZ) ** 2 < halt * halt);
+        let bild = NaN;
         if (box || fern || (steht && (x !== b.grundX || z !== b.grundZ))) {
             const h0 = this._koerperBodenUnter(x, sohle, z);
             const h = Number.isFinite(h0) ? h0 : sohle;
+            const s = this._bewohnerGrund(x, z, h, h, kand);
             const [dx, dz] = b.grundH === undefined ? [0, 0] : [x - b.grundX, z - b.grundZ];
             const k = box || steht || !(dx || dz) || dx * dx + dz * dz > 0.3 ? 0 : (h - b.grundH) / (dx * dx + dz * dz);
             [b.grundX, b.grundZ, b.grundH, b.grundGx, b.grundGz] = [x, z, h, k * dx, k * dz];
+            [bild, b.sichtK] = [s, this._bodenSichtAt(x, z)];
         }
-        const grund = b.grundH + b.grundGx * (x - b.grundX) + b.grundGz * (z - b.grundZ);
-        g.position.set(x, this._bewohnerTritt(x, z, sohle, grund, kand) + fuss, z); // die Boxen seiner Reichweite trägt kand
+        const [ex, ez] = [x - b.grundX, z - b.grundZ];
+        const grund = b.grundH + b.grundGx * ex + b.grundGz * ez;
+        b.sohleG = this._bewohnerTritt(x, z, sohle, grund, kand); // die Boxen seiner Reichweite trägt kand
+        // der gezeichnete Boden reist nie durch den Halt: zwischen zwei Lesungen des Gesetzes liest der Schritt den Stand-Leser
+        // der Sicht am Punkt um die Schräge (`_standSicht` — ohne Box in der Reichweite ist er `_bewohnerGrund`; mit Box liest
+        // jeder Schritt neu). Kopf 3 trug die Karte des Halts mit ihrem Gefälle (Dorf bis 1,3 m neben dem Strahl nach unten),
+        // Kopf 4 als Abstand zum Gesetz (Stadt, Kreatur-Linse: ein Gehender 13,1 cm im Boden über einen Halt von 0,5 m)
+        const unten = Number.isFinite(bild) ? bild : this._standSicht(x, z, grund, false);
+        g.position.set(x, (b.sohleG > grund ? b.sohleG : unten) + fuss, z);
+        b.sohleY = g.position.y;
         this._tritt(g, x, z, true, false); // sein Gang tritt den Pfad (stoffe.K4)
         if (rx || rz) {
             const TC = globalThis.__tetrapodaCore;
@@ -5850,6 +5936,7 @@ AnazhRealm.BEWOHNER = Object.freeze({
     fernS: 0.25,
     sohleM: 0.008,
     grundHaltJeM: 0.01, // der Halt des gehaltenen Grunds je Meter Abstand zum Auge (5 m: 5 cm, ab 50 m der halbe Meter)
+    bildJeTakt: 64, // je Takt und Siedlung so viele Stehende, deren Stand die Karte unter ihnen liest (`_bewohnerBildNeu`)
     begegnungM: 3,
     kopfMaxRad: 1.2,
     rumpfMaxRad: 0.45,
