@@ -1,0 +1,224 @@
+{
+ "sha": "b56b51f0e3cc320c76b048a31abb379088ec562b",
+ "geraet": "gtx",
+ "zeit": "2026-11-28T02:29:54.858Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.erleben.spieler.rolle#2": {
+   "gruen": false,
+   "zahl": "S2 · ROT Leser fehlt: Übernahme: kein Haken, der einen Bewohner zum Leib des Spielers macht — der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:875), der Spieler wechselt nur die Seele (stamm/koerper-fahrt.js:2744 `applyPlayerSoul`) (verlangt 100 Bewohner der größten Siedlung der Sitzung, die Welt erzeugte 1356)",
+   "exit": 0,
+   "minuten": 2.74,
+   "grund": "ROT: S2 · ROT Leser fehlt: Übernahme: kein Haken, der einen Bewohner zum Leib des Spielers macht — der Bewohner trägt seinen Beruf (stamm/siedlung-bewohner.js:875), der Spieler wechselt nur die Seele (stamm/koerper-fahrt.js:2744 `applyPlayerSoul`) (verlangt 100 Bewohner der größten Siedlung der Sitzung, die Welt erzeugte 1356)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k6714039636a8",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kf166dff2abcc",
+   "s": 164,
+   "fremd": {
+    "s": 166.9,
+    "takte": 74,
+    "fremdS": 52.72,
+    "kerne": 0.316,
+    "fensterKerne": 0.597,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      8.45
+     ],
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      8.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      6.84
+     ]
+    ],
+    "dienerS": 37.77,
+    "diener": [
+     [
+      "dwm.exe",
+      14.55
+     ],
+     [
+      "System",
+      13.59
+     ]
+    ],
+    "geraetS": 61.19,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      44.47
+     ],
+     [
+      "svchost.exe",
+      14.28
+     ],
+     [
+      "SearchIndexer.exe",
+      0.95
+     ]
+    ],
+    "eigenS": 616.55,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T02:17:52.096Z",
+   "abdruck": "f73aac4cbd35",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.leben.evolution.mikroben#4": {
+   "gruen": false,
+   "zahl": "S4 Umfang nicht erzeugbar: kein mikrobielles Leben: 0 Treffer unter 1760 Objekten der Szene; das Feld des Lebens zerfällt mit einer Konstante (0.008/s) — keine Mutante „Mikroben aus“ · abbauVerh ungemessen gegen Soll < 0,5 ✗ · mikrobenArten 0 gegen Soll ≥ 1,00e+6 ✗ · Täter: stamm/feld-leben.js LIFE_FIELD.decayPerSec (Abbau ohne Mikroben)",
+   "exit": 0,
+   "minuten": 3.18,
+   "grund": "ROT: S4 Umfang nicht erzeugbar: kein mikrobielles Leben: 0 Treffer unter 1760 Objekten der Szene; das Feld des Lebens zerfällt mit einer Konstante (0.008/s) — keine Mutante „Mikroben aus“ · abbauVerh ungemessen gegen Soll < 0,5 ✗ · mikrobenArten 0 gegen Soll ≥ 1,00e+6 ✗ · Täter: stamm/feld-leben.js LIFE_FIELD.decayPerSec (Abbau ohne Mikroben)",
+   "gpu": "nvidia/pascal",
+   "konsum": "k4007899c1bb3",
+   "konsumN": 32,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kf166dff2abcc",
+   "s": 190.3,
+   "fremd": {
+    "s": 192.3,
+    "takte": 89,
+    "fremdS": 60.25,
+    "kerne": 0.313,
+    "fensterKerne": 0.583,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      9.55
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      9.36
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      7.7
+     ]
+    ],
+    "dienerS": 43.84,
+    "diener": [
+     [
+      "System",
+      17.86
+     ],
+     [
+      "dwm.exe",
+      14.73
+     ]
+    ],
+    "geraetS": 64.48,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      47.06
+     ],
+     [
+      "svchost.exe",
+      14.09
+     ],
+     [
+      "SearchIndexer.exe",
+      1.31
+     ]
+    ],
+    "eigenS": 390.14,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T02:22:31.354Z",
+   "abdruck": "54737e6af4cf",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.geist.innenleben#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: fehlender Leser: kein Tod eines Bewohners und keine Trauer: das Soll der Stunde liest Plan und Weichen, nie einen Verlust (1356 Bewohner der Stadt, keiner stirbt) (stamm/siedlung-bewohner.js:2219) · gemessen 1356 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 2.3,
+   "grund": "ROT: S2 ROT: fehlender Leser: kein Tod eines Bewohners und keine Trauer: das Soll der Stunde liest Plan und Weichen, nie einen Verlust (1356 Bewohner der Stadt, keiner stirbt) (stamm/siedlung-bewohner.js:2219) · gemessen 1356 · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kb0f47b156e24",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kf166dff2abcc",
+   "s": 137.7,
+   "fremd": {
+    "s": 140,
+    "takte": 65,
+    "fremdS": 42.13,
+    "kerne": 0.301,
+    "fensterKerne": 0.496,
+    "namen": [
+     [
+      "bash.exe -c echo \\ [linse-gpu] rdna-3/\"; echo \"S $2 >> \"$1/\"; while [ -n \"$4 ] && [ ! -e \"",
+      8.75
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      6.11
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      5.27
+     ]
+    ],
+    "dienerS": 25.94,
+    "diener": [
+     [
+      "System",
+      9.73
+     ],
+     [
+      "dwm.exe",
+      9.06
+     ]
+    ],
+    "geraetS": 48.09,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      32.14
+     ],
+     [
+      "svchost.exe",
+      14.69
+     ],
+     [
+      "OmenCommandCenterBackground.exe",
+      0.55
+     ]
+    ],
+    "eigenS": 198.41,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-11-28T02:29:54.858Z",
+   "abdruck": "d82d4c03c0a0",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "k6714039636a8": "bVXRjpswEPyXPLblDBgOY+kenMtVF6mpcp+whrXhQiCyIVSp+u8VJJAA5xeQPLs7zOwuf1cnSA6g8enTVuWKr76tfqwsnNGxaM5onj7tiq/ixPORcnE9RAjx2sESk59qS4pcEpAlZEd0GlNjXjwlfZh6BjeUnLRvQu8JUeRCNu3Lyzy0kJhWTg0Kh0AXaciQz4GN1SDRgUb1xW7gMIjx2eOkP2wjdhsynjYRYt+Sds/eZ8kklOmUrefF8Bxx0W6FEB9zlmkOWDtFXtqhrpdGsXL5vdZuEWOgdS6AWYHmFoTM8wI5kF13cnbSzAJV0Vg7KcZoGvqMExLPsRptnmS1czKVxPIGl7EfecDXS7X1qXHUIyOQEpica50BlhrNhINLE9UJ/YfNkx7giAacErIbNHZp5Mu7NoSQ9yWXoifelxiIB5T5zJsEdqaScydwKiZn31/qAaXa4SIZIVositoky81xKpcK0Hcp/7WkaDNI0TiHytYjmmIUuPI6DdsNuXJh63nk/eMGDwGAPTQMYUS8L7S0lapbMOjoUzM0TYBhFHIhtgtwDcfjSIsyoHMjbd01+iMNP1ZhGHBCvl8HZfnR17FwLpgXOPZtEtF4nvxs4OiA1CZXanBehomKv2rUFovakVVVDzyo6yYhJ5SUj2b/7m3cPvi80R/B7qfQb1P7t2LOu69QmXogLUHSIOBKbxghTM3RuamdFpJsgEdUItKv+vuCpkCNExmV54Gf8n7FjEyD4eX7pIEvy4w5dgKXtrGDwgkEMuRfWNKiOUgoD+O+YzLGvv3WO7GfivKquzEgZ0amWm3O/XP31u/BEybkZCqVd1uQZNDYDIr6/gv49x8=",
+  "kf166dff2abcc": "lZXdcpswEIXfxZdNifgNQjO5UEymSTtu3b7BClZAjIGRIOq403fvgA02kJvuFeM5qz18e5D/bBpIDpDh/Zuuqw3bfNp83mh4R0ujekd1/6Y3bBMljose4+cinPMvvSxRRdNqUhaCgKggP6LVqRaL8j4Z2uQD2IFgxDzzbE+IJCcSGz7Vlj8+Lo8pBaa11YLE8RAbvYAiWwo7nYFACzo5DL6IAz/CB4eRoWjMdzGZyiSc7w0xe/qyOExAlc6dO04EDyHj5pVz/nPpMi0AW6ssKj3OddIwkja7ztqtehQY6wSYl6guTUgdxxej2aceSY9p0SjLTuvZMOqlgUsZIdFSm6Eukry1GlULrC5yEbmhA+zJrGhnTWfJW0cgBFCxZJ0DVhmqmQfbS2QP+jddHnqAIyqwKsgv0sj2Qldc2RBCXtZeysH4MGI07nvUpc6ssV/qGXDKZ7Uffs1GlZxilkySbB03neSFOs5xSR9d21sy0DmkqKxDrdtJ6WHo2+L8VbzG5OyDPi07ry827g8A6E1YCCX8ZcVR17I1oNDKmm4MjI9BGDCerdKlWzgeJ1sehfULtH3Ib224kQwCnxFyd0G6wnP+JKwTFiVOmU1CL2Lb2F+K3xUcLRCZKqQcNy+CREYfBdVg2VqirtvRi2fbScCIR6rbZX83fMv57ubKiMtfflt+vXuer/8b//rRhFq1o3EBwvN9Jk1MCaFyqS5UaxlI8lEeegJxBfGEqsQMZxil44CbsuF6GSv2x4e7WXhPqy2fCuwBV7rTI+EEfBGc03FJ8es8uQbVQUB1mO48KiJknMcZ3/H9DZUfnL810vD/qGzbD2owIY2qZdHfjCSHTudQtte/iL//AA==",
+  "k4007899c1bb3": "tVXBjpswEP2XHLv1GgIsxlIPzhJpU3UleuxxbMbAhkBkw1Kl6r9XkJAEaKWqUucW5c34zZs3w4/VEdQeMnx8s3W14qsPq48rC+9ILJp3NI9vdsVXkXLX6HHxVfRBhRDPPUyZ4thYmhaQkb1BaFpDSpRYPaohLZVPUkec/o/oBipnQn3E4llsN+KOVllICrKC/ICkNQ0W5YWWfgInkJx2W5EllGp6onF3LSS24tOneZlSYlqTBjSORRz0AoZ8DmxtBhIJtHp4+AIO/Aif3IsQLBav8a2R70yIpKNdwl5E4tPN8nUJVTrtwHUjeAq56Ha9BnN8WgA2pCwqO77vpmGkndsgutdFjoGOnADzEs0lCZnr+nIkveml6eWaJeqytXbyGPPSYM04pdEcm6EtVN6Qo6lvJpHROnSBb7pF39mxJfqeEUgJTM41zwGrDM2Eg+Mp3Qv+nc2L7uGABkgF+QUaOV64lhOTviy5jPY+YGXVmOp6Gn31D/5myR/KT5RhOnR9xcXfxvPk1+av887xbUapHEY1iDoS8j22Zu6sXxbT995S6bRcMvyZjSh9XTB1hWRLq1uVF+YwlUH7uHY8/mU5FJtDiobsa9tc0R6GviPPou1ieubCNvPMW3Oj2ADA7laEMipeFu6xtW46MEiyYzuuiY9BGHAhdgtwA4fDlZbHwPvtLDOx2Ebb9Ct/T28d6SDwOaUP59OxFON8IMgJixKvG6xCL+LPsT8Hvxs4EJCZKbQe90AGajjWi7XtsGyIrOtm5OI5jgp6qap7IyTDiHd3ncXZV78pN9122vBOCL0c/fBKbZqRvATp+T7XWcwoZXqOLkxDOlD5CA89iejx3o8z6AlNiRlO5NSuC+uU006fub/1Rzi8HEf9MDH4aeGCU4G90JVt7ai0Al8G/Dej6dDsJVT765eAyQj5535BX0Uy0WX7duzXZFinWQw+sQ/JRb9YiJjp7nz5j6jo0dS66L8TNIfW5lA2t+/5z18=",
+  "kb0f47b156e24": "bVXbbqMwEP2XPG7XNddiLPXBKZWa1VbKfsIYxoaGQGRDqLLaf19BAg3QeeXMzPGZM8PfzQnSA2h8/LB1teGbH5ufGwtnJBbNGc3jh93wTZy6HvpcXIMKIV56WGqKU2NpWUgKsoL8iKQ1DRblYzqkqSdwQslp9yr0nlJFLzTpxBSv4vl5WaaUmNWkAYVjEQf9kCFfAlurQSKBVg2Nb+AwiPHJ5XQIloj3hE7xyYTYd7TbszchxG5RUEKVzdm7bgxPERfdTgjxZ8k0KwAbUhaVHXu7WRQrh0/9uvdVjoGOXADzEs0tCZnrBnIkvO1l6aVaJKqytXbWjPlZ6DFOabzEarRFmjfkZGqJ1Q0uYy9ygW+7leL61BJ1zwikBCaXeueAlUYz4+D4qerF/mTLogc4ogFSQX6Dxo4fefJLG0rp25pLORAfWozEA595zJ0l9oOl517gTMxiP3zUI0pNVksniF5bzqZ5YY5zuVSAnuPz32uKNocMDTnUtpnQPkaBI6/bsUvolQvbLjO/HjfOEADYnWEoo+JtpaWtVdOBQaJP7WiaAMMo5ELsVuAGjseJls9gWtpZaLHypm36Bbin58UqDANO6cN1idZiXNeFXLAocfJzGvnx0j1nA0cCUptCqdERMkxV/J2BOywbIuu6GXn4jpOGvUzVvQn2w3h3d69K9J+gKbfd6/yxO7HkPXSoTTOSliD9IOBKJ4xSppbowjSkgzQf4ZEvEX3e+3ABvaApUeNMRuW64GWcdurK+9Kfoeh2ItTDzNiX1fQvBfYCV7a1o8IpBDLk34ykQ3OQUB2mW8hkjPyXEGL7LvYzTV5fdL8ewxrN4zx8t8f9TbtEiISpW6MTpvRkalX015Lm0Nocyubr1/HvPw=="
+ }
+}
