@@ -2,7 +2,17 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
-### NACHTRAG 30.11. 17:07 — die Radeon stand 16:09–17:07 an MEINER Kette (doppeltes GPU-Schloss), jetzt misst die Runde 62 wieder; Runde 62 läuft am c14ec95b — DIESER Block ist der Einstieg (die Blöcke 16:15 und 16:10 darunter gelten sonst ganz)
+### NACHTRAG 30.11. 17:14 — die Radeon-Kette LIEFERT: Scheibe 01 in 20 min, zwei Akten am c14ec95b geschoben (pm a5bee362) — DIESER Block ist der Einstieg (die Blöcke 17:07, 16:15, 16:10 darunter gelten sonst ganz)
+
+**Karte 2: 173 von 1 718.** main c14ec95b. koordination und punkte-maschine stehen am Remote (17:14).
+
+**Scheibe mw3011-01 (16:54 → 17:14, neben der Runde 62):** aus zwei ENAMETOOLONG-Akten vom 20.11. wurden zwei Täter-Worte am heutigen Kopf, Preis an beiden GRÜN (p95 25,17 ms):
+- planet.wetter.lagen#4 ROT — „Umfang nicht erzeugbar: der Wind des Planeten erreicht die Welt nicht“: der Faden trägt nur regenQuote und sturmQuote (voxel-worker.js:1202), die Richtung des Passats (planet-core.js:2336 windX/windZ) liest kein Leser; bedeckungR −0,062 gegen Soll ≥ 0,7.
+- planet.wetter.fremde-atmosphaeren#2 ROT — „der Himmel folgt nicht aus Gas, Druck und Stern“: die Atmosphäre trägt keinen dieser Parameter (foundry-core.js:290 ATMO_GESETZ), die Ferne setzt nur die Rayleigh-Tiefe (stamm/daten.js:89); hueMarsAbend 26,1° gegen Soll 210 ± 10°.
+
+Beides sind Macher-Aufträge mit Datei und Zeile — genau das, wofür die Welle misst. Scheibe 02 (wetter.vorhersage#3, wetter.wolken#3) fährt seit 17:14. Bei ≈ 20 min je Scheibe und 27 Scheiben ist die Liste gegen 02:00 durch; danach schreibt die Kette `bericht/3011-mess-blatt/nacht-radeon.txt` selbst.
+
+### NACHTRAG 30.11. 17:07 — die Radeon stand 16:09–17:07 an MEINER Kette (doppeltes GPU-Schloss), jetzt misst die Runde 62 wieder; Runde 62 läuft am c14ec95b (die Blöcke 16:15 und 16:10 darunter gelten sonst ganz)
 
 **Karte 2: 173 von 1 718.** main c14ec95b. Runde 62 seit 16:12 am c14ec95b (GTX 1060 6 von 231 um 16:48, Radeon 5 von 30 — die fünf nur von der GTX übernommen).
 
