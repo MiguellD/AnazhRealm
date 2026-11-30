@@ -1,7 +1,7 @@
 {
  "sha": "a14fef7d8bc5efe936b748073dc0fc5c64afd404",
  "geraet": "gtx",
- "zeit": "2026-11-30T01:54:18.908Z",
+ "zeit": "2026-11-30T01:56:56.856Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -661,18 +661,132 @@
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30], → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.010986477912198709,30],[\\\"-8,-8\\\",-0.056207644872154267,30],\"}) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-11-30T01:19:25.130Z",
+   "zahl": "Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 48.4 s · 614.4 s)",
+   "exit": 1,
+   "minuten": 11.3,
+   "grund": "Deckel 678 s gerissen — beendet, UNGEMESSEN (zuletzt: RUF /eval return await __tagKurve({\"uhren\":[0,0.01,0.02,0. (100 Uhren) · 48.4 s · 614.4 s)",
+   "s": 678.1,
+   "fremd": {
+    "s": 680.5,
+    "takte": 315,
+    "fremdS": 121.66,
+    "kerne": 0.179,
+    "fensterKerne": 0.439,
+    "namen": [
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      26.78
+     ],
+     [
+      "Explorer.EXE",
+      12.88
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      5.45
+     ]
+    ],
+    "dienerS": 128.03,
+    "diener": [
+     [
+      "System",
+      83.67
+     ],
+     [
+      "WmiPrvSE.exe",
+      27.55
+     ]
+    ],
+    "geraetS": 228.53,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      142.56
+     ],
+     [
+      "svchost.exe",
+      74.56
+     ],
+     [
+      "SearchIndexer.exe",
+      5.17
+     ]
+    ],
+    "eigenS": 1037.06,
+    "rechnerKerne": 12,
+    "spannen": {
+     "vor": 0.289,
+     "nach": 0.146,
+     "station": 0.834
+    }
+   },
+   "referenz": {
+    "vor": {
+     "ein": 98.5,
+     "alle": 273,
+     "cpuEin": 109,
+     "tor": {
+      "ruhig": true,
+      "kerne": 2.79,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       3.76,
+       3.11,
+       2.77,
+       2.75,
+       3.14,
+       2.48
+      ]
+     },
+     "spanne": [
+      1796003816857,
+      1796003817352
+     ]
+    },
+    "nach": {
+     "ein": 107.7,
+     "alle": 283.8,
+     "cpuEin": 110,
+     "tor": {
+      "ruhig": true,
+      "kerne": 0.87,
+      "s": 0,
+      "soll": 3,
+      "reihe": [
+       0.91,
+       0.81,
+       1.03,
+       0.94,
+       0.89,
+       0.78
+      ]
+     },
+     "spanne": [
+      1796004495498,
+      1796004496049
+     ]
+    },
+    "ruhe": {
+     "ein": 88.9,
+     "alle": 217.8,
+     "n": 1196,
+     "von": "2026-11-28"
+    },
+    "f": 1.303,
+    "fEin": 1.211,
+    "fAlle": 1.303,
+    "verdraengt": 1,
+    "schwankt": false,
+    "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+    "umfeld": "sitzung"
+   },
+   "zeit": "2026-11-30T01:56:56.856Z",
    "abdruck": "c2532e791c76",
    "port": 7804,
    "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "20156@mx2kpkak"
+   "modus": "session"
   },
   "karte2.same.preis.ausdauer#1": {
    "gruen": false,
