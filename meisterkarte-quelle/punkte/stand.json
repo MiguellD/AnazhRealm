@@ -21030,7 +21030,7 @@
   },
   "karte2.mensch.menge.bild": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: 25 Menschen im Bild, 15 gehend (Soll ≥ 10 · ≥ 3) am Dorfplatz um 08:04 (Soll 08:00), third · Stände 77, davon mit Leib 1 · 34.3 fps · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: 25 Menschen im Bild, 15 gehend (Soll ≥ 10 · ≥ 3) am Dorfplatz um 08:04 (Soll 08:00), third · Stände 77, davon mit Leib 1 · 24.9 fps · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.mensch.menge.bild#2 radeon: ungemessen (R10) · karte2.mensch.menge.bild#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 114 s von karte2.mensch.menge.bild#2) — offen, UNGEMESSEN · karte2.mensch.menge.bild#3 radeon: ungemessen (R10) · karte2.mensch.menge.bild#3 gtx: ungemessen (R10) · karte2.mensch.menge.bild#4 radeon: ungemessen (R10) · karte2.mensch.menge.bild#4 gtx: Station seit der Messung geändert · karte2.mensch.menge.bild#5 radeon: ungemessen (R10) · karte2.mensch.menge.bild#5 gtx: Station seit der Messung geändert · karte2.mensch.menge.bild#6 radeon: ungemessen (R10) · karte2.mensch.menge.bild#6 gtx: Station seit der Messung geändert · karte2.mensch.menge.bild#7 radeon: ungemessen (R10) · karte2.mensch.menge.bild#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: 25 Menschen im Bild, 15 gehend (Soll ≥ 10 · ≥ 3) am Dorfplatz um 08:04 (Soll 08:00), third · Stände 77, davon mit Leib 1 · 34.3 fps · [linse-gpu] amd/rdna-3 an e489088a radeon · gehalten: 25 Menschen im Bild, 15 gehend (Soll ≥ 10 · ≥ 3) am Dorfplatz um 08:04 (Soll 08:00), third · Stände 77, davon mit Leib 1 · 24.9 fps · [linse-gpu] nvidia/pascal an 18058dba gtx — offen: karte2.mensch.menge.bild#2 radeon: ungemessen (R10) · karte2.mensch.menge.bild#2 gtx: ROT: S2 ROT an Umfang 76 < 100 Menschen im Bild — Täter: im Bild 76 (drinnen 546, außer Bild 543, verdeckt 176) · Gehende im Bild 49 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 76 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {\"drinnen\":546,\"ungezeichnet\":16,\"ausserBild\":543,\"verdeckt\":176}, Auge [836.7,58,453.4], third, tod 0.3356, Takte 0 · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.menge.bild#3 radeon: ungemessen (R10) · karte2.mensch.menge.bild#3 gtx: ungemessen (R10) · karte2.mensch.menge.bild#4 radeon: ungemessen (R10) · karte2.mensch.menge.bild#4 gtx: Station seit der Messung geändert · karte2.mensch.menge.bild#5 radeon: ungemessen (R10) · karte2.mensch.menge.bild#5 gtx: Station seit der Messung geändert · karte2.mensch.menge.bild#6 radeon: ungemessen (R10) · karte2.mensch.menge.bild#6 gtx: Station seit der Messung geändert · karte2.mensch.menge.bild#7 radeon: ungemessen (R10) · karte2.mensch.menge.bild#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.menge.bild#1",
@@ -21067,10 +21067,9 @@
      "id": "karte2.mensch.menge.bild#2",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 114 s von karte2.mensch.menge.bild#2) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S2 ROT an Umfang 76 < 100 Menschen im Bild — Täter: im Bild 76 (drinnen 546, außer Bild 543, verdeckt 176) · Gehende im Bild 49 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 76 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {\"drinnen\":546,\"ungezeichnet\":16,\"ausserBild\":543,\"verdeckt\":176}, Auge [836.7,58,453.4], third, tod 0.3356, Takte 0 · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S2 ROT an Umfang 76 < 100 Menschen im Bild — Täter: im Bild 76 (drinnen 546, außer Bild 543, verdeckt 176) · Gehende im Bild 49 (Soll ≥ 40) · Zwillinge im Bild 0 (Soll ≤ 0) · Umfang 76 (Soll ≥ 100 Menschen im Bild) · Stände 1357, aus der Zählung {\"drinnen\":546,\"ungezeichnet\":16,\"ausserBild\":543,\"verdeckt\":176}, Auge [836.7,58,453.4], third, tod 0.3356, Takte 0 · [linse-gpu] nvidia/pascal",
      "r6": "konsum"
     },
     {
@@ -21167,7 +21166,7 @@
   },
   "karte2.mensch.menge.dichte": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.menge.dichte#2 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#2 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#3 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 78 s von karte2.mensch.menge.dichte#3) — offen, UNGEMESSEN · karte2.mensch.menge.dichte#4 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#4 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#5 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#5 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#6 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#6 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#7 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.menge.dichte#2 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#2 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#3 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#3 gtx: ROT: S3 ROT an Umfang 104 < 1000 Gehende gemessen — Täter: größte Dichte 1.41 P je m²: die Stadt füllt nicht jede Klasse bis 4 P je m² · größte Abweichung v gegen Weidmann 0.122 (Soll ≤ 0.15) · Anteil gemessener Dichte-Klassen 0,5–4 P je m² 0.2 (Soll ≥ 1) · Umfang 104 (Soll ≥ 1000 Gehende gemessen) · 1651 Proben je Gehendem und s, größte Dichte 1.41 P je m², die Klassen [{\"von\":0.5,\"bis\":1,\"n\":304,\"rho\":0.64,\"v\":1.09,\"weidmann\":1.24,\"ab\":0.122}] · [linse-gpu] nvidia/pascal an c14ec95b · karte2.mensch.menge.dichte#4 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#4 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#5 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#5 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#6 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#6 gtx: Station seit der Messung geändert · karte2.mensch.menge.dichte#7 radeon: ungemessen (R10) · karte2.mensch.menge.dichte#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.menge.dichte#2",
@@ -21200,10 +21199,9 @@
      "id": "karte2.mensch.menge.dichte#3",
      "geraet": "gtx",
      "gruen": false,
-     "zahl": null,
-     "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, scripts/lib/abnahme-urteil.cjs +17) — zuletzt an c14ec95b: die Fahrt riss 1800 s (der Rest 71 s unter dem Grund-Deckel 78 s von karte2.mensch.menge.dichte#3) — offen, UNGEMESSEN",
-     "ungemessen": true,
+     "zahl": "S3 ROT an Umfang 104 < 1000 Gehende gemessen — Täter: größte Dichte 1.41 P je m²: die Stadt füllt nicht jede Klasse bis 4 P je m² · größte Abweichung v gegen Weidmann 0.122 (Soll ≤ 0.15) · Anteil gemessener Dichte-Klassen 0,5–4 P je m² 0.2 (Soll ≥ 1) · Umfang 104 (Soll ≥ 1000 Gehende gemessen) · 1651 Proben je Gehendem und s, größte Dichte 1.41 P je m², die Klassen [{\"von\":0.5,\"bis\":1,\"n\":304,\"rho\":0.64,\"v\":1.09,\"weidmann\":1.24,\"ab\":0.122}] · [linse-gpu] nvidia/pascal",
+     "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
+     "grund": "ROT: S3 ROT an Umfang 104 < 1000 Gehende gemessen — Täter: größte Dichte 1.41 P je m²: die Stadt füllt nicht jede Klasse bis 4 P je m² · größte Abweichung v gegen Weidmann 0.122 (Soll ≤ 0.15) · Anteil gemessener Dichte-Klassen 0,5–4 P je m² 0.2 (Soll ≥ 1) · Umfang 104 (Soll ≥ 1000 Gehende gemessen) · 1651 Proben je Gehendem und s, größte Dichte 1.41 P je m², die Klassen [{\"von\":0.5,\"bis\":1,\"n\":304,\"rho\":0.64,\"v\":1.09,\"weidmann\":1.24,\"ab\":0.122}] · [linse-gpu] nvidia/pascal",
      "r6": "konsum"
     },
     {
@@ -33062,7 +33060,7 @@
   },
   "karte2.same.entfaltung.schirm": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.schirm#1 radeon: Station seit der Messung geändert — zuletzt an 92425427: Deckel 114 s gerissen: Stille seit 47.4 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 9.4 s — beendet, UNGEMES · karte2.same.entfaltung.schirm#1 gtx: ungemessen (R10) — zuletzt an c14ec95b: Deckel 139 s gerissen: Stille seit 15 s nach 171 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.8 s — beendet, UNGEMESSE · karte2.same.entfaltung.schirm#2 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#2 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#3 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#3 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#4 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#4 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#5 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#5 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#6 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#6 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#7 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.same.entfaltung.schirm#1 radeon: Station seit der Messung geändert — zuletzt an c14ec95b: Deckel 114 s gerissen: Stille seit 47.6 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.4 s — beendet, UNGEMES · karte2.same.entfaltung.schirm#1 gtx: ungemessen (R10) — zuletzt an c14ec95b: Deckel 139 s gerissen: Stille seit 15 s nach 171 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.8 s — beendet, UNGEMESSE · karte2.same.entfaltung.schirm#2 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#2 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#3 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#3 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#4 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#4 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#5 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#5 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#6 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#6 gtx: ungemessen (R10) · karte2.same.entfaltung.schirm#7 radeon: ungemessen (R10) · karte2.same.entfaltung.schirm#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.entfaltung.schirm#1",
@@ -33070,7 +33068,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert — zuletzt an 92425427: Deckel 114 s gerissen: Stille seit 47.4 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 9.4 s — beendet, UNGEMES",
+     "grund": "Station seit der Messung geändert — zuletzt an c14ec95b: Deckel 114 s gerissen: Stille seit 47.6 s nach 114 s (kein Lebenszeichen: keine Zeile der Probe, kein Bild der Welt, kein Schritt der Welt) — es stand der Ruf /lauf steht seit 6.4 s — beendet, UNGEMES",
      "ungemessen": true,
      "beide": true
     },
@@ -37641,7 +37639,7 @@
   "ohne": 3322
  },
  "kopfVoll": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
- "zeit": "2026-11-30T18:17:01.078Z",
+ "zeit": "2026-11-30T18:23:55.075Z",
  "vorher": "c14ec95b",
  "bilanz": {
   "gewinn": [],
