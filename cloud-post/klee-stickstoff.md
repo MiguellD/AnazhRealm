@@ -87,6 +87,17 @@ EIN Rechner `_bodenStoffeAt(x,z)` → {N, P}; `_naehrstoffAt` = Liebig-Minimum d
 - Nächste rote Front meiner Leiter: leben.oeko.stoffe#4 (die CO₂-Säge: Amplitude nördlich > südlich, Mauna Loa), Täter planet-core.js
   planetOrt ohne Atmosphäre aus Stoffen. Basis a14fef7d.
 
+## Kopf 6 bereit = 0a0b621 auf main a14fef7d (nicht geschoben: Kopf 5 868001bd bleibt bündel-reif, Kopf 6 auf dein Wort)
+- Kopf 5 ganz, dazu leben.oeko.stoffe#4: planet-core `co2Saege` — das Land atmet im Jahr (Miami-NPP am Sommer und Winter je
+  Land-Ort, je Halbkugel über ein 5°-Gitter, Säule 2,124 Pg C je ppm, EINE Rechnung je Plan und Zeit, 0,13–0,19 s);
+  `planetOrt` trägt `co2.saegePpm`, der Faden reicht sie weiter, der Satz der Reise nennt sie („die Luft atmet im Jahr … ppm CO₂“).
+- Linse ort.co2 (diag-planet --anker, Familie ort.kohlenstoff): am Kern von main a14fef7d ROT „planetOrt trägt keine CO₂-Säge“ →
+  am Kopf GRÜN Nord 3,29 · Süd 1,45 ppm; Täter „das Land atmet nicht“ und „Halbkugeln vertauscht“ beim Namen gefasst; die Wand 29 s.
+- Lokal GRÜN am Kopf: gate:welt-boot (Rang-Wand „Träger keiner“), check:statik ganz, format:check, lint, daten-contract,
+  gate:betriebsgesetz. Probe-Ruf: gate:stand-takt, bild:wiese@0.5 (ort.co2 fährt in gate:worker-dichte, > 480 s — nicht im Ruf).
+- Stations-Kandidat stoffe#4: `cloud-post/klee-stickstoff-station/k2-leben-s4.diff` + BEGRUENDUNG-s4.txt — vorhergesagt
+  ampNordMinusSued +1,84, 41 Antworten, Gegenlauf 3,29 → 0,27. Keine Pose an dieser Sprosse.
+
 ## Bild (für den Koordinator an der Radeon)
 Messort wiese (−280/−1046), Ego mit Blick +x entlang der Zellgrenze z = −1040 (Klee-Zelle z ∈ [−1056, −1040] links, ohne rechts), Mittag.
 Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cloud NICHT gesehen.

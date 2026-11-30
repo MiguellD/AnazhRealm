@@ -1,0 +1,22 @@
+STATIONS-KANDIDAT leben.oeko.stoffe#4 — die CO₂-Säge (Bahn klee-stickstoff, 30.11.)
+
+Diff: k2-leben-s4.diff gegen meisterkarte-quelle/punkte/stationen/k2-leben.js (punkte-maschine, wie gelesen 29.11.); er ändert
+dieselbe Datei wie k2-leben.diff (#2) und k2-leben-s3.diff (#3), aber andere Zeilen (die Faden-Seite, aus[4], die Sprosse 4).
+
+1. Die Faden-Seite gibt je Antwort die Säge zurück (`co2.saegePpm`, planet-core `co2Saege`): heute an den 7 Breiten, die Äonen,
+   die fremden Samen.
+2. aus[4]: ampNordMinusSued = Mittel der Säge an den Breiten ≥ 0 − Mittel an den Breiten < 0 (0° zählt zum Norden wie in
+   planetOrt). Zeuge: jede Antwort mit Säge, ihre Streuung, der Gegenlauf vor = Säge des Nordens der Heimat, nach = die Säge einer
+   anderen Welt (der erste fremde Same, sonst die Äonen): die Säge folgt dem Land ihres Planeten. `nicht` fällt nur ohne Säge.
+3. Sprosse 4: taeter planet-core.js co2Saege · planetOrt co2.saegePpm; leser der Satz der Reise (stamm/feld-leben.js, Feld `saege`);
+   das feste `nicht` fällt. Kein Auge an dieser Sprosse (die Karte nennt keine Pose).
+
+VORHERSAGE AM GELANDETEN KOPF (Kopf 6, 0a0b621 auf a14fef7d; Werkbank, die Faden-Seite als Kopie, gleiche Argumente):
+ampNordMinusSued +1,84 (Nord 3,29 ppm · Süd 1,45 ppm; Soll > 0) · Zeuge antworten 41 (Soll ≥ 10) · Streuung 4,39 · vor 3,29 →
+nach 0,27 (oeko-fremd-1). Am main a14fef7d ROT: der Faden trägt kein co2 (die Linse ort.co2 am Kern von main: „planetOrt trägt
+keine CO₂-Säge“). Die Attrappe „Mauna Loa abgeschrieben“ (flach, 0 Antworten) fällt am Zeugen.
+
+Band (Erde, zum Vergleich, nicht der Richter): NOAA GML von Spitze zu Spitze Südpol ~1, Samoa ~1, Mauna Loa ~6,5, Barrow ~16 ppm.
+Die Heimat trägt ihr eigenes Land (Land-Anteil 0,33): Nord 3,29 liegt unter Mauna Loa, Süd 1,45 nahe Samoa.
+Ehrlich offen: die Atmung im Jahres-Gang (Q10), der Wasser-Takt der Savanne, der Austausch über den Äquator, der Gang mit der Breite
+in der Halbkugel (heute EIN Wert je Halbkugel).

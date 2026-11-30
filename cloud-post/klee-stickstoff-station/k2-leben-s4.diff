@@ -1,0 +1,49 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-leben.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-leben.js
+@@ -6597,7 +6597,9 @@
+                         };
+                         heute.concat(frueh, fremd).forEach((x) => walk(x, ""));
+                         const gas = [...schl].filter((k) => /co2|kohlen|carbon|sauer|o2\b|oxy|methan|stick|nitro|phosph|atmo|gas|bio/i.test(k));
+-                        return { gas, fehler, schluessel: schl.size, fremdN: fremd.length, fruehN: frueh.length, ms: Math.round(performance.now() - t0), hoehen: heute.concat(fremd).map((x) => x.hoeheM), regen: heute.map((x) => (x.delta && x.delta.wetter ? x.delta.wetter.regenQuote : null)), wald: heute.map((x) => (x.delta && x.delta.wuchs ? x.delta.wuchs.wald : null)), fruehLand: frueh.map((x) => x.land), n: heute.length + frueh.length + fremd.length };
++                        // die CO₂-Säge je Antwort (S4: planet-core `co2Saege`, `co2.saegePpm` der Halbkugel des Orts)
++                        const c2 = (x) => (x && x.co2 && Number.isFinite(x.co2.saegePpm) ? x.co2.saegePpm : null);
++                        return { gas, fehler, schluessel: schl.size, fremdN: fremd.length, fruehN: frueh.length, ms: Math.round(performance.now() - t0), hoehen: heute.concat(fremd).map((x) => x.hoeheM), regen: heute.map((x) => (x.delta && x.delta.wetter ? x.delta.wetter.regenQuote : null)), wald: heute.map((x) => (x.delta && x.delta.wuchs ? x.delta.wuchs.wald : null)), fruehLand: frueh.map((x) => x.land), n: heute.length + frueh.length + fremd.length, co2: { breiten: a.breiten, heute: heute.map(c2), frueh: frueh.map(c2), fremd: fremd.map(c2) } };
+                     };
+                     const E = await seite(ernte, { orte: 8, abstand: 45, ernten: 15 });
+                     const P = await seite(faden, { breiten: [-60, -45, -20, 0, 20, 45, 60], zeiten: [-2500, -2000], fremd: 32, budgetMs: 14000 });
+@@ -6611,7 +6613,22 @@
+                     aus[2] = { werte: { naehrKanaele: E.kanal === "number" ? 1 : 0, jahre: 0 }, zeuge: { antworten: O.length, streuung: 0 }, auge: await M.auge("oeko-stoffe-s2", { ort: "wiese" }), nicht: "N und P getrennt — der Boden trägt EINEN Nährstoff (vegetation-wiese.js:2097), keine Leguminose, keine Erle bindet N" };
+                     const zg = { antworten: P.n, streuung: Math.round((Math.max(...P.hoehen) - Math.min(...P.hoehen)) * 10) / 10, gas: P.gas, schluessel: P.schluessel };
+                     aus[3] = { werte: { cKanaele: P.gas.length }, zeuge: zg, nicht: "kein Kohlenstoff: weder die Zelle noch der Planet-Faden trägt Biomasse oder Boden-C (" + P.schluessel + " Schlüssel der Antwort, davon Stoff: " + (P.gas.join(", ") || "keiner") + ")" };
+-                    aus[4] = { werte: { gasKanaele: P.gas.length }, zeuge: zg, nicht: "keine CO₂-Säge: keine Atmosphäre aus Stoffen im Planet-Faden (" + P.gas.length + " Stoff-Schlüssel)" };
++                    // S4: die Säge im Norden gegen die im Süden an den Breiten der heutigen Welt (Mittel je Halbkugel, 0° zählt zum Norden wie
++                    // in planetOrt); der Zeuge: jede Antwort mit Säge (heute, die Äonen, die fremden Samen), ihre Streuung, und der Gegenlauf
++                    // — `vor` die Säge des Nordens der Heimat, `nach` die einer anderen Welt (ein fremder Same, sonst die Äonen): die Säge folgt
++                    // dem Land ihres Planeten
++                    const C4 = P.co2;
++                    const r2 = (v) => Math.round(v * 100) / 100;
++                    const mit = (L) => L.filter((v) => v !== null);
++                    const mittel = (L) => (L.length ? L.reduce((q, v) => q + v, 0) / L.length : NaN);
++                    const nord4 = mittel(mit(C4.heute.filter((v, i) => C4.breiten[i] >= 0)));
++                    const sued4 = mittel(mit(C4.heute.filter((v, i) => C4.breiten[i] < 0)));
++                    const alle4 = mit(C4.heute.concat(C4.frueh, C4.fremd));
++                    const anders4 = mit(C4.fremd.concat(C4.frueh));
++                    aus[4] =
++                        Number.isFinite(nord4) && Number.isFinite(sued4)
++                            ? { werte: { ampNordMinusSued: r2(nord4 - sued4) }, zeuge: { antworten: alle4.length, streuung: r2(Math.max(...alle4) - Math.min(...alle4)), vor: r2(nord4), nach: anders4.length ? r2(anders4[0]) : undefined, nordPpm: r2(nord4), suedPpm: r2(sued4), gas: P.gas } }
++                            : { werte: { gasKanaele: P.gas.length }, zeuge: zg, nicht: "keine CO₂-Säge: der Planet-Faden trägt kein `co2.saegePpm` (" + P.gas.length + " Stoff-Schlüssel)" };
+                     aus[5] = { werte: { rodungEingang: 0 }, zeuge: Object.assign({ regen: P.regen, wald: P.wald }, zg), nicht: "keine Rodung im Planet-Faden: der Wald ist dort Ausgabe (delta.wuchs.wald), der Regen liest ihn nicht — kein Gegenlauf möglich" };
+                     aus[6] = { werte: { o2Kanaele: P.gas.length, saatenProzent: 0 }, zeuge: Object.assign({ frueh: P.fruehLand, fehler: P.fehler }, zg), auge: await M.auge("oeko-stoffe-s6", { ort: "wiese" }), nicht: "kein Sauerstoff über die Äonen — der Planet-Faden antwortet bei −2 500 und −2 000 Ma (" + P.fruehN + " Antworten) mit Land und Höhe, ohne Atmosphäre und ohne Bändereisen" };
+                     aus[7] = { werte: { saaten: P.fremdN, biosignaturen: P.gas.length }, zeuge: Object.assign({ ms: P.ms, fehler: P.fehler }, zg), nicht: "keine fremde Biochemie: " + P.fremdN + " fremde Samen (im Budget von 14 s, ein Plan je Same) antworten mit Gelände, keine Atmosphäre im Ungleichgewicht, keine Bilanz" };
+@@ -6662,9 +6679,8 @@
+                         u: {},
+                         soll: [K.soll(ST, 4, "Amplitude nördlich > südlich", { key: "ampNordMinusSued", rel: ">", zahl: 0, refQuelle: "die Mauna-Loa-Kurve: Amplitude nördlich − südlich > 0" })],
+                         zeuge: zeugeWelt(10, true),
+-                        taeter: "planet-core.js planetOrt (keine Atmosphäre aus Stoffen)",
+-                        nicht: "keine CO₂-Säge",
+-                        leser: "planet-core.js:2290 planetOrt — kennt kein CO₂ und kein Laub-Jahr des Kontinents",
++                        taeter: "planet-core.js co2Saege (das Land atmet im Jahr: Miami-NPP am Sommer und Winter, je Halbkugel) · planetOrt co2.saegePpm",
++                        leser: "stamm/feld-leben.js chat.befehl.reise.ziel — der Satz der Reise nennt die Säge der Luft am Ziel (Feld `saege`)",
+                         gruen: gut({ ampNordMinusSued: 6 }, 12),
+                         attrappen: [{ name: "Mauna Loa abgeschrieben", roh: flach({ ampNordMinusSued: 6 }) }],
+                     },
