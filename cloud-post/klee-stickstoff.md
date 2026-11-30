@@ -153,4 +153,18 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 30.11. 06:5x klee-stickstoff — die unterste ungebuchte Sprosse: leben.oeko.stoffe#3 (über luecken.cjs-Regel: heute 2 → Front #3)
+
+- Leiter leben.oeko.stoffe trägt heute 2 (Karte pm 8bbb5365) — die Front ist #3 „Kohlenstoff eines Bioms“, Richter „C-Vorrat je ha im
+  Band (Tropenwald ~200 t C, Steppe ~10 t)“. #4 steht direkt darüber, #5 ist gesetzt (f9fed916), #6 kommt mit Kopf 9.
+- Was fehlt #3: **Gesetz** — steht im main seit 8fa22125 (`pflanzenKohlenstoff`, Linse ort.kohlenstoff GRÜN: Af 177,0 · BS 6,0 t C/ha).
+  **Station** — FEHLT: an pm 8bbb5365 sagt aus[3] noch „kein Kohlenstoff“; mein s3-Diff (gegen a633874f) wurde nie gewandet und hakt
+  heute. **Fach** — Klasse Ort, Preis P (geerbt:S2), kein eigenes Bild verlangt. **Satz der Quellen** — das Soll trägt „~“ ohne
+  Toleranz; der Kandidat setzt das Band IPCC 2000 / WBGU 1998 (− 25 % … Wort + 25 %) mit refQuelle.
+- Gleich bei #4: Gesetz im main (`co2Saege`, ort.co2 GRÜN Nord − Süd 1,84 ppm), Station fehlt (aus[4] „keine CO₂-Säge“).
+- Gebaut: `cloud-post/klee-stickstoff-station/k2-leben-s346.diff` + BEGRUENDUNG-s346.txt — #3, #4 und #6 in EINEM Kandidaten gegen
+  pm 8bbb5365 (ersetzt s3/s4/s6). #3/#4 sind sofort fahrbar; #6 erst mit Kopf 9 im main.
+- Ehrlich offen an #3: „Brand gibt frei, Moor speichert“ (die Tiefe) trägt das Gesetz nicht — kein Moor-C, kein Brand-Fluss; der Richter
+  urteilt nur das Band. Hand-Lauf am Gerät fehlt.
+
 Karte 2 gebucht 171 von 1 718 · Status ZWISCHENSTAND

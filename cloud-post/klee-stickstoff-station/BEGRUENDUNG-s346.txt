@@ -1,0 +1,14 @@
+k2-leben-s346.diff — EIN Kandidat für leben.oeko.stoffe#3, #4 und #6 gegen punkte-maschine 8bbb5365 (k2-leben.js wie f9fed916,
+mit stoffe#5 gewandet). Er ersetzt k2-leben-s3.diff, -s4.diff und -s6.diff: die drei liefen gegen a633874f und haken heute
+(s3 Hunk 1, s4 Hunk 2, s6 Hunk 1+2). Neu ist nichts — derselbe Code, versetzt hinter die gewandete Seite `rodung`.
+
+#3 Seite `kohle`: planet-ort über das Gitter 2,5° × 7,5°, Median t C/ha je Köppen Af und BS; Soll als Band [90, 250] und
+[5,4; 12,5] (IPCC 2000 LULUCF Tafel 1 / WBGU 1998 − 25 % bis Wort der Karte + 25 %). Gesetz im main seit 8fa22125
+(pflanzenKohlenstoff; voxel-worker `kohlenstoff`, `biom.koeppenName`). Linse ort.kohlenstoff: Af 177,0 (50 Orte), BS 6,0 (112).
+#4 aus[4]: `faden` trägt je Antwort co2.saegePpm; ampNordMinusSued. Gesetz im main seit 8fa22125. Linse ort.co2: Nord 3,29,
+Süd 1,45 ppm, Δ 1,84.
+#6 Seite `luft` (planet-luft): braucht Kopf 9 (stoffe#6, f6b6285f) im main — vorher antwortet der Faden nicht und die Seite bricht.
+Wer den Kandidaten vor Kopf 9 wandet, nimmt nur #3 und #4 (Hunks ohne `luft`/`LU`/aus[6]).
+
+Lokal: node --check GRÜN, Basis byte-gleich mit 8bbb5365. Kein Lauf am Gerät; Pose ungesehen.
+Neu lesen müssen nach dem Wanden: GTX 1060 und Radeon 890M (beide Geräte, die stoffe#3/#4 je lasen).
