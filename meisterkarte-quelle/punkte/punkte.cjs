@@ -803,7 +803,10 @@ function urteilVon(st, j, lauf) {
         if (!u || typeof u.gruen !== "boolean" || typeof u.zahl !== "string" || !u.zahl) return { fehler: "Urteil ungültig (verlangt { gruen: bool, zahl: Text })" };
         // (f) `ohneUrteil`: die Station sagt selbst, dass sie keinen Wert las (keinUrteil (f)) — der Grund wörtlich, nie an einem GRÜN
         const ohne = u.gruen === false && typeof u.ohneUrteil === "string" && u.ohneUrteil ? { ohneUrteil: u.ohneUrteil.slice(0, 300) } : {};
-        return { gruen: u.gruen, zahl: u.zahl, ...ohne, ...massDerStation(st, j, lauf, u) };
+        // DER FINGERABDRUCK EINES GERÄTS (k2-same.js geraeteUrteil, die Sprosse zweier Geräte): reist neben einem ROT der Station in die
+        // Akte (richter-akte.cjs → richter.fingerabdruck); das Urteil spricht buche-2 geraeteVergleich über beide Standardgeräte
+        const fa = u.gruen === false && u.fingerabdruck && typeof u.fingerabdruck === "object" ? { fingerabdruck: u.fingerabdruck } : {};
+        return { gruen: u.gruen, zahl: u.zahl, ...ohne, ...fa, ...massDerStation(st, j, lauf, u) };
     } catch (e) {
         return { fehler: "Urteil warf: " + String((e && e.message) || e).split("\n")[0] };
     }
@@ -910,6 +913,9 @@ function probenUrteil(stationen) {
             // Grund verschweigt („ohne Abnahme (Exit 0)" über einem geurteilten Schuss, siedlung.K4#2), ist eine falsche Probe
             else if (p.zahl && !p.zahl.test(String(u.zahl || "")))
                 falsch.push(schluessel(st) + " " + p.name + ": die Zahl nennt nicht " + p.zahl + " (" + String(u.zahl || "").slice(-160) + ")");
+            // DER FINGERABDRUCK (die Sprosse zweier Geräte): die Probe sagt, ob er in die Akte reist — ohne ihn urteilt buche-2 nie
+            else if (typeof p.fingerabdruck === "boolean" && !!(u.fingerabdruck && typeof u.fingerabdruck === "object") !== p.fingerabdruck)
+                falsch.push(schluessel(st) + " " + p.name + ": der Fingerabdruck " + (p.fingerabdruck ? "fehlt im Urteil" : "steht im Urteil, die Probe verlangt keinen"));
             // DAS MASS (das Gesetz der Fremd-Last, massDerStation): das Feld der Station über dieselbe Probe — wohlgeformt, im Einklang mit
             // ihrem Urteil (nie ein reißendes Maß unter einem GRÜN), nie ein Wurf
             else if (typeof st.mass === "function") {
@@ -2460,7 +2466,7 @@ function fahreGruppeEinmal(sts, ctx) {
                 if (u.fehler) return r(u.fehler);
                 if (absturz) return { ...r(absturz + " · " + u.zahl), ...trug };
                 if (wand) return { gruen: false, zahl: "Wand GPU: " + wand + " · " + u.zahl, exit: code, minuten: m, grund: "Wand GPU: " + wand, ...gz, ...trug };
-                return { gruen: u.gruen, zahl: u.zahl + (ab ? " · gemessen vor dem Abbruch: " + ab : ""), exit: code, minuten: m, ...(u.gruen ? {} : { grund: "ROT: " + u.zahl }), ...(u.mass ? { mass: u.mass } : {}), ...(u.massFehler ? { massFehler: u.massFehler } : {}), ...gz, ...trug };
+                return { gruen: u.gruen, zahl: u.zahl + (ab ? " · gemessen vor dem Abbruch: " + ab : ""), exit: code, minuten: m, ...(u.gruen ? {} : { grund: "ROT: " + u.zahl }), ...(u.mass ? { mass: u.mass } : {}), ...(u.massFehler ? { massFehler: u.massFehler } : {}), ...(u.fingerabdruck ? { fingerabdruck: u.fingerabdruck } : {}), ...gz, ...trug };
             }).map((e) => (e.ungemessen ? e : { ...e, ...kz })));
         };
         starte();

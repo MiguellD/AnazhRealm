@@ -377,6 +377,112 @@ function fahrtUrteil(f, sprosse, T, wo, pruefer = prueferDesLaufs()) {
     return { u: "KERN", warum: `Richter GRÜN ${an}, Preis ${je.map(mitGrund).join(" · ")} ${am} — Kern (Z5)`, last };
 }
 
+// ── DER GERÄTE-VERGLEICH (30.11., same.entfaltung.gleichheit) ── Ein Richter, der zwei Geräte an derselben Pose vergleicht, urteilt
+// an keinem Gerät allein: die Station legt je Gerät seinen FINGERABDRUCK in die Akte (`richter.fingerabdruck`, k2-same.js geraeteUrteil
+// → punkte.cjs urteilVon → richter-akte.cjs), ihr eigenes Urteil ist ROT und nie gemeint. Hier, VOR jeder Folge je Gerät, spricht EIN
+// Leser: je Kopf (SHA) die jüngste Messung jedes Standardgeräts mit Fingerabdruck; tragen BEIDE einen, vergleicht die Zeile der
+// Messgröße in GERAETE_MASS die zwei und urteilt am Soll, das die Station aus der Karte trägt (geprüft gegen den Richter-Satz) — das
+// Urteil gilt für die Messungen beider Geräte an diesem Kopf (Ratsche, Kopf-Folge und Preis laufen danach wie je). Fehlt am Kopf das
+// zweite Standardgerät, heben und nehmen die Messungen nichts (laut: „wartet auf …“); ein Richter-Gerät (GTX 1050) vergleicht nie.
+// Die nächsten Messgrößen derselben Leiter (#2 die Klassen-Maske, #4 die Posen) hängen nur ihre Zeile ein: `lies(f)` nennt, was am
+// Abdruck fehlt (null = lesbar), `vergleiche(a, b)` gibt { wert, text }.
+const GERAETE_MASS = {
+    // DIE HORIZONT-LINIE (gleichheit#1, k2-same.js HORIZONT_LINIE): je Spalte die oberste Zeile, die nicht Himmel ist, in px bei
+    // bild.hoehe Zeilen. Die Abweichung ist die GRÖSSTE |Δ| über alle Spalten (der Satz „≤ 2 px“ gilt für die Linie, nicht ihr Mittel);
+    // eine Spalte, die nur ein Gerät als Himmel liest, weicht um die ganze Höhe ab
+    horizont_px: {
+        lies: (f) =>
+            Array.isArray(f.linie) && f.linie.length >= 16 && f.bild && f.bild.hoehe > 0 && f.linie.every((y) => y === null || Number.isFinite(y)) ? null : "Linie oder Raster fehlt",
+        vergleiche: (a, b) => {
+            // das Raster: dieselben Spalten und Zeilen UND dieselbe Tiefe (tw × th) — eine Zeile der Tiefe ist hoehe/th px (270 Zeilen bei 720:
+            // 2,67 px); ein Gerät, das die Tiefe anders auflöst, misst nie an derselben Linie
+            if (a.linie.length !== b.linie.length || a.bild.hoehe !== b.bild.hoehe || a.bild.tw !== b.bild.tw || a.bild.th !== b.bild.th)
+                return { wert: Infinity, text: `Raster ungleich: ${a.linie.length} ↔ ${b.linie.length} Spalten, ${a.bild.hoehe} ↔ ${b.bild.hoehe} Zeilen, Tiefe ${a.bild.tw}×${a.bild.th} ↔ ${b.bild.tw}×${b.bild.th}` };
+            let max = 0,
+                wo = 0,
+                n = 0;
+            a.linie.forEach((x, i) => {
+                const y = b.linie[i];
+                const d = x === null && y === null ? 0 : x === null || y === null ? a.bild.hoehe : Math.abs(x - y);
+                if (d > 0) n++;
+                if (d > max) (max = d), (wo = i);
+            });
+            return { wert: +max.toFixed(2), text: `größte Abweichung ${komma(max, 2)} px an Spalte ${wo} (${a.linie[wo]} ↔ ${b.linie[wo]}), ${n} von ${a.linie.length} Spalten weichen ab` };
+        },
+    },
+};
+// die Pose beider Abdrücke: dieselbe Kamera (± 1 cm), derselbe Blick (± 1e-3), dasselbe fov und Format — sonst ist schon die Pose ungleich
+// (die Welt stellte die Kamera je Gerät anders: das ist selbst die Ungleichheit, beim Namen)
+function poseUngleich(a, b) {
+    const pa = a.pose || {},
+        pb = b.pose || {};
+    const vek = (u, v, tol) => Array.isArray(u) && Array.isArray(v) && u.length === v.length && u.every((x, i) => Math.abs(x - v[i]) <= tol);
+    const aus = [];
+    if (pa.ort !== pb.ort || pa.sicht !== pb.sicht) aus.push(`Ort ${pa.ort}/${pa.sicht} ↔ ${pb.ort}/${pb.sicht}`);
+    if (!vek(pa.kamera, pb.kamera, 0.01)) aus.push(`Kamera ${pa.kamera} ↔ ${pb.kamera}`);
+    if (!vek(pa.blick, pb.blick, 1e-3)) aus.push(`Blick ${pa.blick} ↔ ${pb.blick}`);
+    if (pa.fov !== pb.fov || !(Math.abs(pa.format - pb.format) <= 1e-3)) aus.push(`fov ${pa.fov} ↔ ${pb.fov} · Format ${pa.format} ↔ ${pb.format}`);
+    return aus.join(" · ");
+}
+// (liste, sp, wo) → { liste, notizen }: die Fahrten der Sprosse mit dem Urteil des Vergleichs an jeder Messung mit Fingerabdruck
+function geraeteVergleich(liste, sp, wo) {
+    const mit = (x) => !!(x && x.richter && x.richter.fingerabdruck && typeof x.richter.fingerabdruck === "object");
+    if (!liste.some((f) => (f.geraete || []).some(mit))) return { liste, notizen: [] };
+    const notizen = [];
+    const jeSha = new Map();
+    for (const f of liste)
+        for (const x of f.geraete || [])
+            if (mit(x)) {
+                const h8 = String(f.sha).slice(0, 8);
+                if (!jeSha.has(h8)) jeSha.set(h8, []);
+                jeSha.get(h8).push({ f, x });
+            }
+    const urteil = new Map(); // Messung → { wert, urteil } | null (hebt und nimmt nichts)
+    const std = (x) => STANDARD.findIndex((S) => S.muster.test(String(x.geraet || "")));
+    for (const [h8, l] of jeSha) {
+        const fremd = l.filter(({ x }) => std(x) < 0);
+        for (const { x } of fremd) urteil.set(x, null);
+        if (fremd.length) notizen.push(`Gerätevergleich ${h8}: ${[...new Set(fremd.map(({ x }) => x.geraet))].join(" + ")} ist kein Standardgerät — sein Fingerabdruck vergleicht nicht`);
+        const da = l.filter(({ x }) => std(x) >= 0);
+        if (!da.length) continue;
+        const je = STANDARD.map((S, i) => da.filter(({ x }) => std(x) === i).sort((p, q) => Date.parse(p.f.datum) - Date.parse(q.f.datum)).pop());
+        if (!je[0] || !je[1]) {
+            for (const { x } of da) urteil.set(x, null);
+            const hat = STANDARD.filter((S, i) => je[i]).map((S) => S.name),
+                fehlt = STANDARD.filter((S, i) => !je[i]).map((S) => S.name);
+            notizen.push(`Gerätevergleich ${h8}: ${hat.join(" + ")} wartet auf ${fehlt.join(" + ")} desselben Kopfs — hebt nichts, nimmt nichts`);
+            continue;
+        }
+        const [a, b] = [je[0].x.richter.fingerabdruck, je[1].x.richter.fingerabdruck];
+        const M = GERAETE_MASS[a.wort];
+        if (!M) bruch(`${wo} ${h8}: der Fingerabdruck misst „${a.wort}“, GERAETE_MASS kennt es nicht (${Object.keys(GERAETE_MASS).join(", ")})`);
+        if (b.wort !== a.wort) bruch(`${wo} ${h8}: die Fingerabdrücke messen ${a.wort} ↔ ${b.wort}`);
+        const z = a.soll || {};
+        if (JSON.stringify(z) !== JSON.stringify(b.soll || {})) bruch(`${wo} ${h8}: das Soll der Abdrücke weicht ab (${JSON.stringify(z)} ↔ ${JSON.stringify(b.soll)})`);
+        const satz = String(sp.richter || "").replace(/\s+/g, " ");
+        if (!(z.wort === a.wort && ["≤", "≥"].includes(z.richtung) && Number.isFinite(z.wert) && satz.includes(z.richtung + " " + String(z.wert).replace(".", ","))))
+            bruch(`${wo} ${h8}: das Soll ${JSON.stringify(z)} steht nicht im Richter der Sprosse („${satz}“)`);
+        const kaputt = [M.lies(a) && STANDARD[0].name + ": " + M.lies(a), M.lies(b) && STANDARD[1].name + ": " + M.lies(b)].filter(Boolean);
+        const pose = kaputt.length ? "" : poseUngleich(a, b);
+        let w;
+        if (kaputt.length) w = { wert: `Fingerabdruck unlesbar (${kaputt.join(" · ")}) am ${h8}`, urteil: "ROT" };
+        else if (pose) w = { wert: `Pose ungleich am ${h8}: ${pose}`, urteil: "ROT" };
+        else {
+            const v = M.vergleiche(a, b);
+            const ok = z.richtung === "≤" ? v.wert <= z.wert : v.wert >= z.wert;
+            w = { wert: `${a.wort} ${komma(v.wert, 2)} (Soll ${z.richtung} ${z.wert}) ${STANDARD[0].name} ↔ ${STANDARD[1].name} am ${h8}: ${v.text}`, urteil: ok ? "GRÜN" : "ROT" };
+        }
+        for (const { x } of da) urteil.set(x, w);
+        notizen.push("Gerätevergleich " + h8 + ": " + w.urteil + " — " + w.wert);
+    }
+    const neu = [];
+    for (const f of liste) {
+        const g = (f.geraete || []).flatMap((x) => (!mit(x) ? [x] : urteil.get(x) ? [{ ...x, richter: { ...x.richter, wert: urteil.get(x).wert, urteil: urteil.get(x).urteil } }] : []));
+        if (g.length) neu.push({ ...f, geraete: g });
+    }
+    return { liste: neu, notizen };
+}
+
 // die Fahrten einer Sprosse JE GERÄT: je Gerät und SHA EINE Fahrt (die Messungen verschiedener Akten-Dateien vereint, die jüngste), nach Datum
 const geraetKlasse = (name) => {
     const S = STANDARD.find((S) => S.muster.test(String(name || "")));
@@ -574,10 +680,13 @@ function rechne(karte, akten, kern0, kopf, pruefer = prueferDesLaufs()) {
     }
     const bericht = [];
     const std = STANDARD.map((S) => S.name);
-    for (const [k, { id, nr, sp, liste }] of [...jeSprosse.entries()].sort()) {
+    for (const [k, { id, nr, sp, liste: roh }] of [...jeSprosse.entries()].sort()) {
+        // DER GERÄTE-VERGLEICH (oben): vor jeder Folge je Gerät spricht er das Urteil der Sprosse zweier Geräte
+        const { liste, notizen: vergleichN } = geraeteVergleich(roh, sp, `Sprosse ${id} S ${nr}`);
         const start = stand.get(k) || "NULL";
         const notizen = new Map(); // was nicht setzte, laut: Zweig-Köpfe und überholte Köpfe — Text → Geräte (leer: der Text nennt sie selbst)
         const notiz = (t, g) => (notizen.has(t) || notizen.set(t, new Set()), g && notizen.get(t).add(g));
+        for (const t of vergleichN) notiz(t);
         // JE GERÄT seine Folge (18.11.): Ratsche, LAST-FAHRT und Kopf-Folge laufen über die Messungen EINES Geräts; überholt ist eine
         // Messung nur durch eine Messung DESSELBEN Geräts an einem Nachfahren — die Nachwache des anderen Geräts bleibt stehen, bis es
         // selbst den jüngeren Code misst.
@@ -2370,6 +2479,67 @@ function selbsttest() {
         });
         fs.rmSync(pd, { recursive: true, force: true });
     }
+    // ── DER GERÄTE-VERGLEICH (30.11., same.entfaltung.gleichheit#1) ── je Gerät eine Akte mit Fingerabdruck und dem ROT der Station; der
+    // EINE Leser urteilt das Paar desselben Kopfs am Soll der Karte
+    {
+        const GL = "same.entfaltung.gleichheit";
+        const linie = (d) => Array.from({ length: 128 }, (_, i) => 300 + (i % 7) + (i === 40 ? d : 0));
+        const fa = (o = {}) => ({ wort: "horizont_px", pose: { ort: "wiese", sicht: "ego", kamera: [1, 2, 3], blick: [0, 0, -1], fov: 60, format: 1.7778 },
+            bild: { tw: 1280, th: 720, hoehe: 720, spalten: 128 }, linie: linie(o.d || 0), soll: { wort: "horizont_px", richtung: "≤", wert: 2 }, ...(o.x || {}) });
+        const gAkte = (g, f, o = {}) => {
+            const a = fahrt(GL, 1, { geraete: [g], sha: o.sha, datum: o.datum });
+            a.geraete[0].richter = { wert: "S1 · GERÄTE-ABDRUCK horizont_px", urteil: "ROT", fingerabdruck: f };
+            return a;
+        };
+        const paar = (fr, fg, o = {}) => ({ [GL + ".1.7f778d44-radeon"]: gAkte("Radeon 890M", fr, o), [GL + ".1.7f778d44-gtx"]: gAkte("GTX 1060", fg, o) });
+        const b1 = (z) => z.bericht.find((b) => b.leiter === GL && b.sprosse === 1) || {};
+        const zeig = (L, z) => `heute ${L(GL).heute} · ${b1(z).stand} · ${b1(z).warum} · ${(b1(z).notiz || []).join(" | ")}`;
+        pruefe("GERÄTE-VERGLEICH: beide Linien gleich → das Paar urteilt GRÜN, die Sprosse hebt (das ROT der Station ist nie gemeint)", () => {
+            const { L, z } = lauf(paar(fa(), fa()));
+            return L(GL).heute === 1 && b1(z).stand === "PUNKT" && b1(z).beide && /GRÜN — horizont_px 0,00 \(Soll ≤ 2\) Radeon 890M ↔ GTX 1060 am 7f778d44/.test((b1(z).notiz || []).join(" | ")) ? true : zeig(L, z);
+        });
+        pruefe("MUTANTE GERÄTE-VERGLEICH „kein Leser“ (der Stand bis 30.11.): dasselbe gleiche Paar hebt nichts — das ROT der Station nimmt", () => {
+            const r = mutante("geraeteVergleich(roh, sp, `Sprosse ${id} S ${nr}`);", "({ liste: roh, notizen: [] });");
+            const { L, z } = lauf(paar(fa(), fa()), { rechne: r });
+            return L(GL).heute === 0 && /Richter ROT an Radeon 890M/.test(b1(z).warum) ? true : "die Mutante hob — die Probe oben bewiese den Leser nicht: " + zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: 2 px an einer Spalte (die Grenze) → GRÜN", () => {
+            const { L, z } = lauf(paar(fa(), fa({ d: 2 })));
+            return L(GL).heute === 1 ? true : zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: 3 px an EINER Spalte → ROT beim Namen (größte Abweichung, Spalte 40)", () => {
+            const { L, z } = lauf(paar(fa(), fa({ d: 3 })));
+            return L(GL).heute === 0 && /Gerätevergleich 7f778d44: ROT — horizont_px 3,00 \(Soll ≤ 2\) .*Spalte 40/.test((b1(z).notiz || []).join(" | ")) ? true : zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: eine Spalte nur an einem Gerät Himmel → ROT (die ganze Höhe)", () => {
+            const g = fa();
+            g.linie[5] = null;
+            const { L, z } = lauf(paar(fa(), g));
+            return L(GL).heute === 0 && /ROT — horizont_px 720,00 .*Spalte 5 \(305 ↔ null\)/.test((b1(z).notiz || []).join(" | ")) ? true : zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: die Kamera 5 cm daneben → ROT „Pose ungleich“", () => {
+            const { L, z } = lauf(paar(fa(), fa({ x: { pose: { ...fa().pose, kamera: [1.05, 2, 3] } } })));
+            return L(GL).heute === 0 && /ROT — Pose ungleich am 7f778d44: Kamera 1,2,3 ↔ 1.05,2,3/.test((b1(z).notiz || []).join(" | ")) ? true : zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: nur die Radeon misst → hebt nichts, nimmt nichts, „wartet auf GTX 1060“", () => {
+            const { L, z } = lauf({ [GL + ".1.7f778d44-radeon"]: gAkte("Radeon 890M", fa()) });
+            const n = (b1(z).notiz || []).join(" | ");
+            return L(GL).heute === 0 && b1(z).stand !== "ROT" && /wartet auf GTX 1060 desselben Kopfs/.test(n) ? true : zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: zwei Köpfe — das Paar urteilt nur am SELBEN Kopf (Radeon am ALT, GTX am NEU: wartet je)", () => {
+            const { L, z } = lauf({ [GL + ".1.e4eeee08-radeon"]: gAkte("Radeon 890M", fa(), { sha: ALT }), [GL + ".1.a635bfee-gtx"]: gAkte("GTX 1060", fa(), { sha: NEU }) });
+            const n = (b1(z).notiz || []).join(" | ");
+            return L(GL).heute === 0 && /e4eeee08: Radeon 890M wartet auf GTX 1060/.test(n) && /a635bfee: GTX 1060 wartet auf Radeon 890M/.test(n) ? true : zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: das Richter-Gerät (GTX 1050) vergleicht nie — beim Namen", () => {
+            const { L, z } = lauf({ [GL + ".1.7f778d44-gtx1050"]: gAkte("GTX 1050", fa()) });
+            return L(GL).heute === 0 && /GTX 1050 ist kein Standardgerät/.test((b1(z).notiz || []).join(" | ")) ? true : zeig(L, z);
+        });
+        pruefe("GERÄTE-VERGLEICH: ein Soll, das nicht im Richter-Satz steht (≤ 3), bricht beim Namen", () =>
+            bricht(paar(fa({ x: { soll: { wort: "horizont_px", richtung: "≤", wert: 3 } } }), fa({ x: { soll: { wort: "horizont_px", richtung: "≤", wert: 3 } } })), /steht nicht im Richter der Sprosse/));
+        pruefe("GERÄTE-VERGLEICH: eine Messgröße ohne Zeile in GERAETE_MASS bricht beim Namen", () =>
+            bricht(paar(fa({ x: { wort: "klassen_diff_pct" } }), fa({ x: { wort: "klassen_diff_pct" } })), /GERAETE_MASS kennt es nicht/));
+    }
     console.log(`SELBSTTEST buche-2: ${ok} GRÜN, ${fehl} ROT`);
     process.exit(fehl ? 1 : 0);
 }
@@ -2426,4 +2596,4 @@ if (require.main === module) {
         process.exit(2);
     }
 }
-module.exports = { STANDARD, rechne, fahrtUrteil, prueferWand, preisUrteil, treppeLesen, brueckeLesen, lastVon, kopfFolgeAusGit, kopfFolgeFest, tafelOhneKlasse, klassenGesetz, umfangLesen, klassenRechnen, klassenWache };
+module.exports = { STANDARD, GERAETE_MASS, geraeteVergleich, rechne, fahrtUrteil, prueferWand, preisUrteil, treppeLesen, brueckeLesen, lastVon, kopfFolgeAusGit, kopfFolgeFest, tafelOhneKlasse, klassenGesetz, umfangLesen, klassenRechnen, klassenWache };
