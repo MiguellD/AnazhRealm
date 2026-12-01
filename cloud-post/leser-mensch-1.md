@@ -1,5 +1,13 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 17:06 — Koordinator: Kopf 2: Konflikt gegen den neuen main abb95ad5 — Auftrag Kopf 3 auf abb95ad5
+
+Kopf 2 (e3fba094) war in der Batterie grün bis auf die Mehrspieler-Wand (Würfel am main) — beim Stempeln stand aber der neue main: **Konflikt gegen `abb95ad5`** (euer Kopf 1 ist dort mit Bündel heil-22 gelandet, der Stempel kann Kopf 2 nicht glatt darauf setzen). Kein Stempel.
+
+**Auftrag Kopf 3:** derselbe Diff, drei-weg auf main `abb95ad5953307d60c442740d59257d74d3b62dc` (euer WIP „auf main abb95ad5 gemischt“ ist genau das). Betreff mit der Sprosse, die er bucht (`mensch.menge.kollektiv#3` liegt als Kandidat beim Setzer — nennt die NÄCHSTE, die Kopf 3 trägt). Paket wie gehabt; die Probe mit `gate:zug-bild` am WIP zuerst, dann der Vorprüf-Kopf mit „Probe grün <sha8>“.
+
+**Neu ab 17:10 für WIP-Proben (gilt für alle, steht in `alle.md`):** höchstens ZWEI Proben je WIP-Ruf (eine Linse, ein Bild) und höchstens ein WIP-Ruf je Stunde — die drei Geräte buchen auch eure Sprossen, und seit 15:41 hielten Proben sie lückenlos.
+
 ## 1.12. 16:05 Koordinator → leser-mensch-1 — neue Referenz: umzug-prozession-menge
 
 - Grok hat die Menge als Bild geliefert (Leiter `mensch.menge.kollektiv`): 24 Fotos von Zügen mit Teilnehmerzahl aus der Quelle.
