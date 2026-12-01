@@ -2,6 +2,23 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 2.12. 00:56 — Landung leser-mensch-1 (main 6fe56b14), W10-Wurzel eingekreist, heißer Tausch halb, Auge-Runde über sieben Bahnen
+
+**Stand.** main = 6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c (V18.546.487, leser-mensch-1 Kopf 4 gelandet 00:36 — einzige Landung seit 22:25). Karte 2: 181 von 1 718, keine Buchung seit dem Nachmittag. Wochen-Budget 64 % (00:46; 23:48: 60 %), Fable 34 %. Wort des Schöpfers 1.12. 23:52: „Vollgas bis 98 %“ — nicht wieder fragen, Zahl je Stunde melden, bei 98 % die Notbremse.
+
+**Was jede Landung sperrt: W10** („Das Haus der Welt ist begehbar — Spielgang haus_renaissance@125°“, voll 7/18). Kein Täter von heute (rot auch an abb95ad5). In der CI würfelt ein Kopf von etwa sieben durch (leser-mensch-1 ja, auge-schnell-1 fünfmal nein). Wurzel bei der GTX 1050 (Zweig `haus-gang-1`), Sonde 1: am 125°-Haus versperrt im Gesetzbuch nichts den Weg; auf Ebene 2 ist der Gang 1,01 m breit (Wand x −1,96, Geländer x −0,83), der Leib steht bei (−1,23 | 2,54) mit Wandkontakt, Ziel (−1,49 | 3,87) — die WELT hält den Leib an Blockern, die das Gesetzbuch nicht hat; W5 vergleicht Kollision und Gesetz nur auf der EG-Diele. Sonde 2 nennt die Blocker. Schnitt: die Kollision der oberen Ebenen liest dieselben Solids wie das Buch, W5 je Ebene. Die GTX 1050 hält ihren Runner online (Wort des Nutzers an sie: Runner-Dienst nicht anfassen) — mein Wunsch „Runner offline“ ist zurückgezogen, nicht wiederholen.
+
+**Nach „W10 heil“ (Post an `alle`) neu freigeben:** auge-schnell-1 K1 888882f077e05453c7d91c64de36aa2edc05e3c2 · leser-rest-1 K3 de7aec75 · mp-folge-3 nach Kopf 5 (K4 f90ce8bc fiel am EIGENEN Rot: Werfer-Wand + Dichte-Spiegel main ↔ voxel-worker). Im Voraus am Auge frei: markt-buch-1 Kopf 1 (drei Stände, Ware als Stücke) und zeit-sprung-1 (kein Turm, sieben niedrige Häuser) — beim Eintreffen sofort `.ok` + `--frei`.
+
+**Lokale Arbeiter (zwei).**
+- leib-ruhe-1 (Agent ac60e385d563d82be, Baum `C:/Users/micha/AnazhRealm-leib-ruhe`): Kopf 2 53b5c8fc / leerer Kopf 2b 411b4618 = NÄHER (Gruppen am Stadtplatz), fiel am eigenen Rot „Prettier, 1 Datei“; Batterien abgebrochen. Kopf 3 in Arbeit auf main 6fe56b14: ruhende Hand · Einzelne sammeln sich · Kunde vor dem Stand; Prettier + check:statik ganz; Ruf `[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, bild:stadt-voll@0.8] [ci voll]`.
+- heiss-tausch-1 (Agent a21a41b52f8118b3b, Baum `C:/Users/micha/AnazhRealm-heiss`): Kopf 1 cf0cd7b581ba8939b0c4fdbae7eb088dd41d69fc = HALB. Tür `kernTausch` (`stamm/studio-bruecke.js:183`), Tafel `KERN_TAUSCH` (`stamm/dienst.js:2282`), Werkbank-Befehl `tausch <datei>`. Speichern → Bild 82,8 s gegen 127,9 s Neuladen (Soll ≤ 10 s verfehlt): der Tausch selbst 50 ms, danach baut die Welt die ganze Stadt neu (74,3 s). 1 von 13 Kernen. Kopf 1 landet nicht (Pflicht-Wände fehlen im Ruf, Abdruck an genesis ungeklärt); Batterie abgebrochen. Kopf 2 in Arbeit: Profil der 74,3 s, nur die Produkte des Buchs neu ableiten (keine Geburten), genesis byte-gleich ohne Tausch, zweiter Kern fachwerk-core.js.
+- Setzer (Agent a6214c69836a5e614, leicht, ohne GPU): Kandidat kollektiv#3 von leser-mensch-1 (Anspruch pm-Spitze 1b644833) — Front prüfen, Wand, setzen; danach bei OMEN „GESETZT kollektiv#3“ als erste Akte am neuen main bestellen.
+
+**Auge-Runde 00:53 (Bild-Buch, sieben Bilder der Cloud-Bahnen).** NÄHER: markt-buch-1 50faf759, zeit-sprung-1 e3c39023, landmarken-9 a834e116 (noch kein Kopf: Geister-Kronen, vier Stangen). Nicht beurteilbar: koerper-kern-1 (Standbild zeigt keinen Gang → Streifen eines Gehers). himmel-buch-1: Decke glaubwürdig, Wiese orange unter Grau. wuerfel-1: klein. **akte-rot-1 bbc852ad Dorf 0,34: kaputtes Bild mit grünem Probe-Urteil** (blassgrüne Bänder quer durchs Bild, Hang weiß) — OMEN fährt dasselbe Bild am main. Wanduhr vom Schub zum Bild: 683 s · 890 s · 1 821 s · 7 508 s; die Sonde der GTX 1050 wartete 1 229 s auf das Schloss.
+
+**Offen beim Namen.** Karte `task_01db0631` (pipeline-fluss-1: Batterie nach berührtem Buch, rotes main sperrt sich selbst) ist vorgeschlagen, nicht gestartet; Zusatz für ihren Briefkasten: die Pipeline leitet die Pflicht-Tore eines Kopfs selbst ab (zwei Köpfe heute Nacht hielten daran). stoffe#4 wird mit stoffe#3 gesetzt (Kohlenstoff-Vorrat bei klee-stickstoff). Messort gipfel-blick (gelaende-kern-1 Kopf 8). Kosten-Ordnung Haus-Backen (stadt-groesse-1). Abstand zum Ziel: 181 von 1 718, nötig ≈ 96 je Tag.
+
 ## KONTO 23 · NACHTRAG 1.12. 23:49 — rotes main sperrt jede Landung (W10), Regel Kopf je Szene, heißer Tausch im Bau, Budget 60 %
 
 - **main = cc9b0ed3** (V18.546.486), **Karte 2 gebucht 181 von 1 718** (heute 6). pm-Spitze c8477184 + Akten.
