@@ -3442,7 +3442,8 @@ class AnazhRealm_siedlung_bewohner {
         if (typeof KC.tagesKette !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesKette");
         const o = b.orte;
         const k = b.kette;
-        const v = b.gangTempo ?? b.tempo;
+        // (der Schlüssel: das Gehen seines Beins × `lauf`; je Abschnitt das Tempo des Akts, zu dem er geht, `_bewohnerTempoAm`)
+        const v = b.tempoBand > 0 ? b.tempoBand * b.koennen.lauf : 0;
         const S = b.sied;
         // prettier-ignore
         if (k && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
@@ -3461,7 +3462,7 @@ class AnazhRealm_siedlung_bewohner {
             const w = this._bewohnerPfadM(S, b, a, e);
             pfade.push(w);
             if (!Number.isFinite(w.m)) return (ohne.netz++, ohne.wo.push(von + ">" + nach), 0);
-            return v > 0 ? w.m / (v * sek) : 0;
+            return v > 0 ? w.m / (this._bewohnerTempoAm(b, P1.akt) * sek) : 0;
         };
         const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
         K.ohne = ohne;
@@ -3663,15 +3664,26 @@ class AnazhRealm_siedlung_bewohner {
     // und die Kante seines Satzes (`_bewohnerGemuet`: Akt, Rolle, Tag — Krankheit ist Gesetz des Tags); während eines Laufs trägt
     // ihn `gangTempo` (das Ende des Laufs gibt ihn zurück, `_bewohnerZiel`). Bis hier setzte allein die Geburt das Tempo: der
     // Kranke ging im Tempo des Gesunden.
+    // DAS TEMPO IST FUNKTION VON (SATZ, AKT) (rollen-menge-2 — VK-V „die Stunde ohne Vorgeschichte“, werkort): seit der Satz die Last
+    // trägt (der Korb des Einkaufs, Siedlung/leib `_leibLast`), wechselt das Tempo mit dem Akt der Stunde. EIN Schreiber an der
+    // Kante des Akts (`_bewohnerZiel`, für JEDEN Bewohner, gezeichnet oder nicht), und die Kette rechnet jeden Abschnitt mit dem
+    // Tempo des Akts, zu dem er geht (`_bewohnerTempoAm`). Bis hier schrieb das Tempo nur der gezeichnete Leib (`_bewohnerGemuet`):
+    // wer einmal beim Einkauf im Blick stand, trug ein anderes `v` in seiner Kette als sein Zwilling ohne Zuschauer.
     _bewohnerGang(b) {
         if (!(b.tempoBand > 0)) return; // (vor der Geburt geht er nicht)
-        const KC = window.__koerperCore;
-        if (typeof KC.leibSatzTempo !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibSatzTempo");
-        const v = KC.leibSatzTempo(b.tempoBand * b.koennen.lauf, b);
+        const v = this._bewohnerTempoAm(b, b.akt);
         if (b.gangTempo != null) b.gangTempo = v;
         else b.tempo = v;
-        b.gangBand = KC.leibSatzBand(b);
+        b.gangBand = window.__koerperCore.leibSatzBand(b);
         if (b.gemuet) b.gemuet.band = b.gangBand; // (der nahe Gang liest dasselbe Band, koerper `leibSatzGang`)
+    }
+    // das Tempo seines Gangs im Akt `akt`: das Gehen seines Beins × `lauf` mit dem Delta seines Satzes (koerper `leibSatzTempo`) —
+    // die Last aus dem Akt, Krankheit, Wunde und Ersatzglied aus seinem Lebenslauf
+    _bewohnerTempoAm(b, akt) {
+        const KC = window.__koerperCore;
+        if (typeof KC.leibSatzTempo !== "function") return AnazhRealm._kernPflichtBruch("koerper:leibSatzTempo");
+        const satz = { krank: b.krank, last: AnazhRealm._leibLast(akt), wunde: b.wunde, ersatzglied: b.ersatzglied };
+        return KC.leibSatzTempo(b.tempoBand * b.koennen.lauf, satz);
     }
 
     // DAS ZIEL DER STUNDE (mensch.K2): das Soll (`_bewohnerSoll`). Ein neues Ziel verwirft den alten Weg; wer drinnen war und
@@ -3683,6 +3695,7 @@ class AnazhRealm_siedlung_bewohner {
         if (tuer && b.weichen && ziel !== b.weichen.ort) b.weichen = null; // sein Tag holt ihn zurück: das Weichen endet
         if (b.akt === "jagd" && soll.akt !== "jagd") this._bewohnerBeute(b, stunde); // der Heimweg trägt die Beute
         b.akt = soll.akt;
+        this._bewohnerGang(b); // (das Tempo seines Akts — die Kante des Akts ist sein EINER Schreiber, nicht der Blick)
         // DER GEGNER IM ZWEIKAMPF (koerper `spielProgramm`, der Auftritt „zweikampf“ trägt den Index seines Gegners unter den Gästen
         // des Tags): der Leib des anderen aus der Liste des Programms (`S.spiel.wer`) — EIN Akt, zwei Leser (die Siegquote des Sports,
         // der Krieg: wer einen Gegner trägt); jedes andere Ziel nimmt ihn ab

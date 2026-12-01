@@ -15,11 +15,7 @@ class AnazhRealm_siedlung_leib {
             if (!W.rollen.includes(b.rolle)) return null;
             return W.waffe.find((w) => b.epoche.jahr < w.bis).art;
         }
-        if (feld === "last") {
-            // die Last seiner Stunde: wer einkauft, trägt den Korb (der Akt des Tags, koerper `tagesPlan` → `b.akt`)
-            const kg = L.last.akt[b.akt];
-            return kg > 0 ? kg : null;
-        }
+        if (feld === "last") return AnazhRealm._leibLast(b.akt); // die Last seiner Stunde (der Akt des Tags, koerper `tagesPlan`)
         // die Wunde und das Ersatzglied gehören dem Erwachsenen: je Feld EIN Wurf aus seinem Samen, gegen das Band seines Werks
         if (!(b.alter >= L.erwachsenJ)) return null;
         const u = AnazhRealm._leibWurf(b.same, feld);
@@ -31,6 +27,12 @@ class AnazhRealm_siedlung_leib {
         }
         if (feld === "ersatzglied") return u < L.ersatzglied.anteil ? L.ersatzglied.glied : null;
         return AnazhRealm._kernPflichtBruch(`LEIB_LAUF: das Feld ${feld}`);
+    }
+    // DIE LAST EINES AKTS (kg oder null): wer einkauft, trägt den Korb — EINE Funktion des Akts, gelesen vom Feld `last` (der Akt
+    // seiner Stunde) und vom Tempo jedes Abschnitts seiner Kette (`_bewohnerTempoAm`: der Akt, zu dem er geht)
+    static _leibLast(akt) {
+        const kg = AnazhRealm.LEIB_LAUF.last.akt[akt];
+        return kg > 0 ? kg : null;
     }
     // EIN Wurf je Samen und Feld (der Hash des Lebenslaufs, `_bewohnerLauf` „krank“): 0 ≤ u < 1
     static _leibWurf(same, feld) {
