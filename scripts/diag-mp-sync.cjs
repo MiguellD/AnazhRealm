@@ -1701,49 +1701,6 @@ hauptLauf(async () => {
             // die andere schon schrieb — die Welt um den Ort wäre anders ohne Täter der Folge (mp-folge 2, 2 Kerne: B 130 s Feld hinter
             // A, Welt 116 von 2197 anders bei derselben Folge). Die Seite dahinter rechnet bis zum Ereignis der anderen, mit Frist ROT
             const angleich = []; // nie still: jedes Angleichen des Moments steht mit seinen Sekunden in der Zeile
-            // ZUERST DERSELBE ERDBAU, vor dem Moment des Felds (sein Warten ließe die Uhr weiterlaufen) — mp-folge 3, k4-nach-2:
-            // „Grund ohne Edits anders an 65", B fehlten haus:0,1860 und ein Ort des Gesetzes. Der Erdbau eines gesetzten Hauses und eines Orts entsteht auf jeder Seite im Faden (`_hausGrundSetzen` →
-            // Slot-Plan → Ort-Faden) — die Seite, der ein Schlüssel der anderen fehlt, legt ihn zu Ende (mit Frist, die Sekunden in
-            // der Zeile). Fehlt er nach der Frist noch, urteilt die Folge über die einseitige Welt, und der Term nennt ihn (nur A/B).
-            const erdbauSchluessel = () => Object.keys(st.worldMeta.erdbau || {}).filter((k) => Array.isArray(st.worldMeta.erdbau[k]));
-            for (let i = 0; i < 2; i++) {
-                const [ka, kb] = await Promise.all(seiten.map((p) => p.evaluate(erdbauSchluessel)));
-                const fehlt = [kb.filter((k) => !ka.includes(k)), ka.filter((k) => !kb.includes(k))]; // fehlt A · fehlt B
-                const Y = fehlt[0].length ? 0 : fehlt[1].length ? 1 : -1;
-                if (Y < 0) break;
-                const t0 = Date.now();
-                const da = await waitFor(
-                    seiten[Y],
-                    (ks) => ks.every((k) => Array.isArray((st.worldMeta.erdbau || {})[k])),
-                    `(e) Seite ${"AB"[Y]} legt den Erdbau der anderen (${fehlt[Y].join(", ")})`,
-                    fehlt[Y]
-                ).then(
-                    () => true,
-                    () => false
-                );
-                // der Täter beim Namen (mp-folge 3): je fehlendem Haus-Schlüssel das Haus an seinem Ort, ob sein Auftrag offen ist
-                // (`_grundOffen`), und welcher Schlüssel dort schon einen Grund trägt (`_hausGrundSetzen` legt dann keinen)
-                const warum = da
-                    ? ""
-                    : await seiten[Y]
-                          .evaluate((ks) => {
-                              const E = st.worldMeta.erdbau || {};
-                              return ks
-                                  .filter((k) => /^haus:/.test(k))
-                                  .map((k) => {
-                                      const [x, z] = k.slice(5).split(",").map((v) => v / 100);
-                                      const an = (p) => p && Math.abs(p.x - x) < 0.05 && Math.abs(p.z - z) < 0.05;
-                                      const h = st.architectures.filter((e) => an(e.position));
-                                      const traeger = Object.keys(E).filter((q) => Array.isArray(E[q]) && E[q].some((p) => p.art === "grund" && Math.abs(p.cx - x) < 0.05 && Math.abs(p.cz - z) < 0.05));
-                                      const offen = h.filter((e) => r._grundOffen && r._grundOffen.has(e)).length;
-                                      return `${k}: Häuser ${h.map((e) => e.id + "/" + e.type).join(",") || "keins"} · offen ${offen} · Grund in [${traeger.join(",")}] · Foundry ${!!(r._foundry && r._foundry.ready)}`;
-                                  })
-                                  .join(" ; ");
-                          }, fehlt[Y])
-                          .catch((e) => "Befund fiel: " + e.message);
-                angleich.push(`Erdbau ${"AB"[Y]} +${fehlt[Y].length} ${da ? "gelegt" : "FEHLT"} nach ${((Date.now() - t0) / 1000).toFixed(1)} s${warum ? " (" + warum + ")" : ""}`);
-                if (!da) break;
-            }
             for (let i = 0; i < 8; i++) {
                 const [fa, fb] = await Promise.all(seiten.map((p) => p.evaluate(() => st.faunaLifecycle.feldLetzt)));
                 if (fa === fb) break;
