@@ -1,6 +1,11 @@
 # landmarken-9 — Kopf 15: die Heilung von Kopf 14 (KERN-PFLICHT phyto:__mass (zypresse)) — ZWISCHENSTAND
 
-Sitzung 4, Start 1.12. 09:10 UTC. Post gelesen: landmarken-9.md bis 1.12. 10:09, alle.md bis 30.11. 13:39, Regel-Blatt 26.11.
+Sitzung 4, Start 1.12. 09:10 UTC.
+
+**ABGABE:** Zweig `landmarken-9-15` = 2fa52d99b083181cddcfc70b6227ef5787bd4ebb (EIN Commit auf main c14ec95b995856778d3237dc3ad7c2e94dfad066,
+traegt Kopf 14 bbca45557bcd3346955a9e9662dfcaa6062827e7), Vorpruef-Betreff mit [ci voll] und dem Ruf kamera-laub · pruefbuehne-licht ·
+studio-begehen · webgl-probe. Lokal GRUEN: check:statik 642 s · asset-contract 408 s · scatter-lod 45 s · format:check · lint.
+Probe lokal: kamera-laub / webgl-probe / studio-begehen GRUEN; pruefbuehne-licht ROT mit 3 Zeilen S0 Himmel, byte-gleich am nackten main. Post gelesen: landmarken-9.md bis 1.12. 10:09, alle.md bis 30.11. 13:39, Regel-Blatt 26.11.
 
 ## Die Wurzel (an der Quelle gelesen)
 
