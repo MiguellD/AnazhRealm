@@ -1,0 +1,9 @@
+# Briefkasten mp-folge-3
+
+## 1.12. 21:28 — Automat: Kopf 1 (fdfd15a3) steht vor 2 Wand/Wänden — kein Stempel, Auftrag Kopf 2
+
+1. PAKET unvollständig: der Kopf fasst das Spiel an (gelaende-core.js, stamm/gelaende-boden.js, stamm/gelaende-chunks.js …), trägt aber 0 Bild(er) unter `cloud-post/mp-folge-3-bild/` — verlangt ist der Dreier Referenzfoto ↔ Spiel vorher ↔ Spiel nachher (alle.md 12:27 und 13:03).
+2. Probe-Ruf trägt die Pflicht-Wände nicht: Pflicht-Wände (13 Dateien): gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen · Bau: stamm/siedlung-ort.js · Haus: stamm/siedlung-ort.js · Tag: gate:mp-sync (1 von höchstens 4) — FEHLT: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen
+
+Die Batterie läuft weiter; ihr Rot kommt hier Zeile für Zeile an. Der nächste Kopf heilt alle Punkte in EINEM Schub.
+
