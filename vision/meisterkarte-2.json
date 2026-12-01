@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 64,
+    "heute": 65,
     "kern": 1,
     "kernDazu": 1,
-    "anteilHeute": 10.8,
+    "anteilHeute": 11,
     "anteilKern": 0.2
    },
    "perspektiven": [
@@ -11083,7 +11083,7 @@
        "richter": "gelesene Naturgesetze widerspruchsfrei ≥ 90 %"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Technikstand nur als Funktion der Jahreszahl (fachwerk-core.js:8105)",
@@ -20100,7 +20100,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 176,
+  "heute": 177,
   "davonKopplungen": 33,
   "kern": 2,
   "kernDazu": 2,
@@ -20115,7 +20115,7 @@
   },
   "gliederLeitern": 9,
   "beide": 79,
-  "nachwache": 97
+  "nachwache": 98
  },
  "zusammengelegt": [
   {
