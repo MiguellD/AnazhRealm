@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 9.8 s · am Messort stadt-voll (ego) nach 9.8 s, 246 Takte, Anlauf stand
+@@ 9.8 s · Energie: 4 Schmieden, 0 Mühlen im Ort, 1295 Laternen, Kraftwerke 0
+@@ 57.2 s · am Messort dorf (ego) nach 47.4 s, 869 Takte
+@@ 57.2 s · Rennofen: 2 Ketten, 74 Ofenreisen in 7 Tagen, Stapel 3038.6 → 1188.6 kg, je Schmelze -25 kg, Gegenlauf ohne Kohle 0 Barren
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal

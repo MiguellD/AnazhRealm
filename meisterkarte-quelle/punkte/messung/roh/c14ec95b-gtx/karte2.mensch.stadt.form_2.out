@@ -1,0 +1,10 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 9.3 s · am Messort stadt-voll (ego) nach 9.3 s, 240 Takte, Anlauf stand
+@@ 9.3 s · stadt-voll: 307 Häuser, 1 Saaten, 145 Straßen
+@@ 59.1 s · Großstadt „dorf 9 10000“ am eigenen Ort 4400.09/438.24 (3564 m vom Anker von stadt-voll, Reich 2896 + 411 m): 9072 von 10000 Häusern nach 40.4 s und 846 Takten (149 gebaut, 8923 Hülle, 120 von 161 Kacheln mit Plan)
+@@ 59.4 s · stadt-voll nach der Großstadt: „dorf 7 300“ am Anker ±1 mm, 300 Häuser, keine fremde Stadt im Reich
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
