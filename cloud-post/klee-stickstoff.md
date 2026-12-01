@@ -153,6 +153,12 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 18:05 klee-stickstoff — VORPRÜF-KOPF 9b = 80627b899f74bd220632d8a61401fa5d53a5e15b (Zweig klee-stickstoff-k9b, auf main abb95ad5) · Probe grün 5fe5ce86
+- Probe 5fe5ce86 GRÜN (radeon-890m): bild:wiese@0.5 ABNAHME GRÜN · nahWiese 43,4 % · gate:webgl-probe GRÜN.
+- buchbar 2: leben.oeko.stoffe#4 (Säge Nord 3,33 · Süd 1,47 ppm) · #6 (O₂ 72,0 % ≥ 70 %). Stations-Kandidat `klee-stickstoff-station/k2-leben-s46.diff` gegen pm 830278be (liste an Basis = Kandidat).
+- BEFUND AM APPARAT (eine Zeile): pm `k2-planet.js` `soll` liest „Tropenwald ~200 t C“ als „= 200“ und verbietet ein Band ohne Zahl im Wort — ein „~N“ braucht eine Toleranz mit Quelle (Ziel: stoffe#3 buchbar; gemessen Af 177 · BS 6 t C/ha, IPCC 2000 Tropenwald 120 · Grasland 7,2).
+- Kopf 9 (6f0ce496, auf 6c9c5979) ist damit überholt.
+
 ## 1.12. 17:20 klee-stickstoff — Kopf 9 auf main abb95ad5 (nach heil-22), WIP-Probe vor dem Vorprüf-Kopf
 - Kopf 9 fuhr in keinem Bündel (heil-19 · 20 · 21 · 22); Cherry-Pick auf abb95ad5 glatt. Format 0 · Lint 0 · check:statik GANZ 0 · Wachstum --grund Prüf +3636 / Spiel +1176 · erlaubt 25176.
 - Eigene Linse `diag-planet --anker` + Selbsttest: 0 ROT — ort.kohlenstoff Af 177,0 · BS 6,0 t C/ha · ort.kohlenstoff.bilanz Boden-C Tropenwald 118/123 · Moor 891/643 · ort.co2 Säge 3,33/1,47 ppm · ort.sauerstoff 72,0 %. Die Linse läuft nur in gate:worker-dichte (mir als Probe verboten) — die WIP-Probe trägt darum nur `bild:wiese@0.5` (Pose: Kopf 9 ändert Zahlen des Planeten, kein erwartetes Bild-Delta an der Wiese).
