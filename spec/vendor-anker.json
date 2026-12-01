@@ -1402,5 +1402,26 @@
                 "organ": "_tiefeVersatz (WebGL reicht den Versatz roh an gl.polygonOffset)"
             }
         ]
+    },
+    {
+        "warum": "Die Kosten der Farbsicht-Wahl (same.preis.zugang#2): die GPU-Zeit des Ausgabe-Quads je Art aus den Zeitstempeln des Renderers",
+        "anker": [
+            {
+                "sub": "this.inspector.beginRender(this.backend.getTimestampUID(",
+                "organ": "_ausgabeZeitHaken (der Renderer reicht dem Inspektor die uid jedes Render-Aufrufs mit seiner Szene)"
+            },
+            {
+                "sub": "t.timestampUID=s+\":\"+e.id+\":f\"+r",
+                "organ": "_ausgabeZeitLesen (die uid je Aufruf und Bild)"
+            },
+            {
+                "sub": "this.timestamps.set(t,l),a[s]+=l",
+                "organ": "_ausgabeZeitLesen (die Dauer je uid in der Karte des Pools, vor dem Leeren gelesen)"
+            },
+            {
+                "sub": "_quadMesh.render(e),e.xr.enabled=s",
+                "organ": "_ausgabeZeitHaken (die Ausgabe der Kette zeichnet ihr Quad als eigene Szene)"
+            }
+        ]
     }
 ]

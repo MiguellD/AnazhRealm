@@ -222,6 +222,8 @@ class AnazhRealm_dirigent_regler {
                 (v) => {
                     this._gpuTsPending = false;
                     const pool = r.backend.timestampQueryPool && r.backend.timestampQueryPool.render;
+                    // die Kosten der Farbsicht-Wahl lesen ihre Ausgabe-Pässe, bevor die Karte fällt (`_ausgabeZeitLesen`)
+                    if (pool && pool.timestamps) this._ausgabeZeitLesen(pool.timestamps);
                     if (pool && pool.timestamps) pool.timestamps.clear();
                     if (Number.isFinite(v) && v >= 0) {
                         this._gpuTsLast = v;
@@ -651,6 +653,13 @@ class AnazhRealm_dirigent_regler {
             }),
             this._t("kern.perf-phasen-leben", { wesen: ph("creatures"), physik: ph("physics"), bild: ph("render") }),
             this._t(s.gpuQuelle === "echt" ? "kern.perf-gpu-echt" : "kern.perf-gpu-proxy", { ms: gpuMs }),
+            // die Kosten der gewählten Farbsicht je Bild (`state.zugangKosten`, gemessen an der GPU: `_ausgabeZeitLesen`)
+            ...(() => {
+                const z = this.state;
+                const art = z.zugang && z.zugang.farbsicht;
+                const k = z.zugangKosten && art && art !== "aus" ? z.zugangKosten[art] : undefined;
+                return Number.isFinite(k) ? [this._t("kern.perf-farbsicht", { art, ms: k.toFixed(3) })] : [];
+            })(),
             this._t("kern.perf-rload", {
                 dc: `<span style="color:${rcCol}">${rc.toFixed(0)}</span>`,
                 tris: (s.renderTris / 1e6).toFixed(2),
