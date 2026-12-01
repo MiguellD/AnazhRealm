@@ -49,6 +49,14 @@ Befund (Messname geist.tag#2 `05` · `02`): die Erwerbsquote (BLS CPS 2023 60,3 
 aber gate:mensch-zuege liest den Zug am Tag 0 mit vollem Werk: 0,95/0,92 → 0,90/0,82, 17 Rollen-Züge unter 0,6. Die Pflichten am
 Werktag-Abend ebenso (→ 0,90/0,79). Beides steht OFFEN im Gesetz (Kommentar an `frei`), nicht still gestrichen.
 
+## Stations-Kandidaten (WIP 4, 1.12.) — `cloud-post/koerper-kern-1-station/`, Diff gegen Zweig `punkte-maschine` ef4303a4
+
+- geist.tag#2: der Leser liest die Kette des Wirts über sieben Tage der Welt-Uhr (`_weltUhrNimm`; der Regler bewegt `_weltTag`
+  nicht — an der Basis waren sieben Proben-Tage EIN Welt-Tag), Lexikon aus dem Kern (`TAGES_GESETZ.atus`), Referenz ATUS 2023 A-1.
+- tier#2: der Fächer vergibt die Rollen mit Tat wie der Wirt (`tagesJagdWahl`): Jäger je Saat 0 → 4, Jäger-Stunden je Tag 0 →
+  25,9 (node, echte Kerne); das Wild liest die warme Welt (`_bestandArt` vor ↔ nach 7 Tagen, `S.jagd`).
+- Wand `punkte.cjs liste`: Fehler 2 (nur gelaende.K2) wie an der Basis. Station nicht gefahren: keine GPU in der Cloud.
+
 ## Offen
 
 alles oben bis zum nächsten Schub.

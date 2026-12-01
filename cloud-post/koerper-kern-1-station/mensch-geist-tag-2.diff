@@ -1,0 +1,160 @@
+diff --git a/meisterkarte-quelle/punkte/stationen/k2-mensch-geist.js b/meisterkarte-quelle/punkte/stationen/k2-mensch-geist.js
+index 4618900..0db39f8 100644
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-geist.js
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-geist.js
+@@ -138,39 +138,61 @@ const ZUEGE = async (r, T, arg, HILF) => {
+     return { n, t20: +(t20 / Math.min(20, n)).toFixed(4), alle: +(tAlle / n).toFixed(4), tafel, weicht, regen: +Number((w && w.rain) || 0).toFixed(3) };
+ };
+ 
+-// DER TAG ÜBER SIEBEN TAGE (tag S2): je Tag die Stunden des Arguments, die Uhr springt (über Mitternacht vorwärts: der Tag der
+-// Welt zählt, `_uhrSetzen`), jeder Bewohner kommt an; gelesen je Bewohner sein Akt (`b.akt`, den der Takt setzt), ob er dort ist
+-// (drinnen an seiner Tür oder ≤ 1,5 m an seinem Ziel) oder unterwegs, und die Hauptkategorie der Zeitverwendungs-Erhebung (das
+-// ATUS-Lexikon: 17 Hauptkategorien 01–16 und 18) seines Akts. Je leere Hauptkategorie ist die Abweichung |0 − a| / a = 1, gleich
+-// welches a die Erhebung trägt; sind alle 17 belegt, braucht das Maß die eingefrorene Referenz, die die Probe nicht trägt — null
+-// (ROT beim Namen), nie geraten. Dazu der Vortag: derselbe Akt je Person und Stunde wie am ersten Tag (Lesewert)
++// DER TAG ÜBER SIEBEN TAGE (tag S2): sieben Tage der WELT (die Welt-Uhr über den EINEN Weg des Spiels, `_weltUhrNimm`: je Tag
++// um die Tag-Länge des Kalenders vor — der Tag der Prozesse `_weltTag`, den der Wirt seinen Bewohnern reicht; der Regler der
++// Stunde bewegt ihn nicht); je Tag und Bewohner liest der Leser die EINE Ziel-Kette des Wirts (`_bewohnerSoll` stellt sie,
++// `b.kette.K` = `tagesKette`, die `tagesZiel` liest): je Abschnitt der Weg [auf, an) als 18 und der Aufenthalt [an, nächster
++// Aufbruch) in der Hauptkategorie seines Akts nach dem Lexikon des Kerns (`TAGES_GESETZ.atus`, ATUS-Lexikon 01–16 und 18).
++// Das Budget zählt die Menschen ab 15 Jahren (die Grundgesamtheit der Erhebung; das Kind, Rolle `kind`, ist jünger) gegen die
++// Referenz `arg.ref` (Stunden je Kopf und Tag, ATUS 2023 Table A-1, der Weg je Kategorie als 18). Die Abweichung je
++// Kategorie ist |Welt − Referenz| ÷ Referenz; trägt die Referenz weniger als `arg.klein` Stunden, ÷ `arg.klein` (die Zeit
++// eines Behördengangs, 10: 0,00 h, misst sonst durch null). Dazu der Vortag: derselbe Akt je Person und Viertelstunde wie am
++// ersten Tag (Lesewert). Fehlt dem Kern das Lexikon oder dem Wirt die Kette, steht der Täter beim Namen — nie geraten.
+ const TAG_TAGE = async (r, T, arg, HILF) => {
+-    const { s, L, ab } = HILF;
++    const { s, L } = HILF;
+     if (!L.length) return { fehler: "keine Bewohner am Messort" };
++    const KC = window.__koerperCore;
++    const LEX = KC && KC.TAGES_GESETZ && KC.TAGES_GESETZ.atus;
++    if (!LEX || typeof KC.tagesZiel !== "function") return { fehler: "der Kern trägt kein Lexikon der Zeitverwendung (koerper TAGES_GESETZ.atus)" };
++    if (typeof r._bewohnerSoll !== "function" || typeof r._weltUhrNimm !== "function" || typeof r._weltTag !== "function")
++        return { fehler: "der Wirt trägt keine Ziel-Kette über die Welt-Uhr (_bewohnerSoll · _weltUhrNimm · _weltTag)" };
+     const bis = performance.now() + arg.ms;
+-    const KAT = { schlaf: "01", arbeit: "05", mittag: "11", morgen: "12", besuch: "12", abend: "12" };
+-    const ALLE = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "18"];
+-    const akte = new Set(), kat = new Map(), tage = new Set(), erst = new Map(), raus = new Set();
+-    let proben = 0, gleich = 0, vergleich = 0;
++    const ALLE = Object.keys(arg.ref);
++    const h = Object.fromEntries(ALLE.map((k) => [k, 0]));
++    const akte = new Set(), fremd = new Set(), tage = new Set(), gefolgt = new Set(), erst = new Map();
++    let personTage = 0, gleich = 0, vergleich = 0, ohneKette = 0;
+     for (let d = 0; d < arg.tage && performance.now() < bis; d++) {
+-        for (const h of arg.stunden) {
+-            if (performance.now() > bis) break;
+-            HILF.uhrAuf(h);
+-            proben++;
+-            tage.add(s.worldMeta ? s.worldMeta.tag || 0 : 0);
+-            for (const b of L) {
+-                if (!b.leib) {
+-                    raus.add(b);
++        if (d > 0) r._weltUhrNimm(s.spielZeit + r._kalender().tagS);
++        HILF.uhrAuf(arg.uhr);
++        const tag = Math.floor(r._weltTag());
++        tage.add(tag);
++        for (const b of L) {
++            if (!b.orte || b.same == null) continue;
++            r._bewohnerSoll(b, arg.uhr);
++            const C = b.kette;
++            if (!C || C.tag !== tag || !C.K || !Array.isArray(C.K.kette) || !C.K.kette.length) {
++                ohneKette++;
++                continue;
++            }
++            gefolgt.add(b);
++            if (b.rolle === "kind") continue;
++            personTage++;
++            const Lk = C.K.kette;
++            for (let i = 0; i < Lk.length; i++) {
++                const e = Lk[i], weiter = i + 1 < Lk.length ? Lk[i + 1].auf : 24;
++                const an = Math.min(Math.max(e.an, e.auf), weiter);
++                const a = String(e.p.akt);
++                akte.add(a);
++                const k = LEX[a];
++                if (!k || !(k in h)) {
++                    fremd.add(a);
+                     continue;
+                 }
+-                const unterwegs = !!b.weg;
+-                const dort = b.drinnenSoll ? !!b.drinnen : !unterwegs && !!b.ziel && ab(b.leib.position, b.ziel) < 1.5;
+-                if (!dort && !unterwegs) raus.add(b);
+-                const a = String(b.akt);
+-                akte.add(a);
+-                const k = unterwegs ? "18" : KAT[a] || "?" + a;
+-                kat.set(k, (kat.get(k) || 0) + 1);
+-                const key = b.seed + "@" + h;
++                h["18"] += an - e.auf;
++                h[k] += weiter - an;
++            }
++            for (let q = 0; q < 96; q++) {
++                const a = String(KC.tagesZiel(C.K, q / 4).akt), key = b.seed + "@" + q;
+                 if (d === 0) erst.set(key, a);
+                 else {
+                     vergleich++;
+@@ -179,18 +201,27 @@ const TAG_TAGE = async (r, T, arg, HILF) => {
+             }
+         }
+     }
+-    const leer = ALLE.filter((k) => !kat.has(k));
+-    const summe = [...kat.values()].reduce((x, y) => x + y, 0) || 1;
++    if (!personTage) return { fehler: "kein Mensch ab 15 J mit einer Kette des Wirts (" + ohneKette + " ohne Kette)" };
++    const welt = Object.fromEntries(ALLE.map((k) => [k, +(h[k] / personTage).toFixed(3)]));
++    let abweichung = 0, schlimmst = null;
++    for (const k of ALLE) {
++        const ref = arg.ref[k], a = Math.abs(welt[k] - ref) / Math.max(ref, arg.klein);
++        if (a > abweichung) (abweichung = a), (schlimmst = k);
++    }
++    const leer = ALLE.filter((k) => !(welt[k] > 0));
+     return {
+         bewohner: L.length,
+-        gefolgt: L.length - raus.size,
+-        proben,
++        gefolgt: gefolgt.size,
++        personTage,
++        ohneKette,
+         tage: tage.size,
+         akte: [...akte].sort(),
+-        abweichung: leer.length ? 1 : null,
++        fremd: [...fremd].sort(),
++        abweichung: fremd.size ? null : +abweichung.toFixed(3),
++        schlimmst,
+         leer: leer.length,
+         belegt: ALLE.length - leer.length,
+-        anteile: Object.fromEntries([...kat].sort().map(([k, v]) => [k, +(v / summe).toFixed(3)])),
++        welt,
+         gleichVortag: vergleich ? +(gleich / vergleich).toFixed(4) : null,
+     };
+ };
+@@ -439,6 +470,13 @@ const gt = (key, wort, soll, herkunft) => Object.assign({ key, wort, soll, richt
+ const her = (m, herkunft) => Object.assign({}, m, { herkunft });
+ const nicht = (umfang, masse, fehlt) => ({ umfang, masse, erwartet: "nicht", fehlt });
+ const leser = (umfang, masse, fehlt, wo) => ({ umfang, masse, erwartet: "leser", fehlt, wo });
++// DIE REFERENZ DES TAGS (tag S2): Stunden je Kopf und Tag der Menschen ab 15 J, Mittel aller Tage — U.S. Bureau of Labor
++// Statistics, American Time Use Survey 2023, Table A-1 (veröffentlicht 27.6.2024); der Weg je Kategorie (Travel related to …)
++// steht als 18 (Summe 0,99 h), die Kategorie ohne ihn. 01 Körperpflege 9,84 · 02 Haushalt 1,92 − 0,03 · 03 Pflege im Haushalt
++// 0,50 − 0,08 · 04 Hilfe außer Haus 0,17 − 0,05 · 05 Arbeit 3,56 − 0,24 · 06 Bildung 0,39 − 0,02 · 07 Einkauf 0,31 · 08 Dienste
++// 0,08 · 09 Hausdienste 0,01 · 10 Amt 0,00 · 11 Essen 1,20 − 0,09 · 12 Muße 4,63 · 13 Sport 0,34 · 14 Glaube 0,11 · 15 Ehrenamt
++// 0,10 · 16 Post und Ruf 0,16 (Rest: „other activities, n.e.c." 0,21)
++const ATUS_2023 = Object.freeze({ "01": 9.84, "02": 1.89, "03": 0.42, "04": 0.12, "05": 3.32, "06": 0.37, "07": 0.31, "08": 0.08, "09": 0.01, "10": 0, "11": 1.11, "12": 4.63, "13": 0.34, "14": 0.11, "15": 0.1, "16": 0.16, "18": 0.99 });
+ const FREMD = "eine Welt in der Sitzung — keine fremde Welt, keine 100 Saaten (die Fremdwelt-Probe R10)";
+ 
+ module.exports = (F) => [
+@@ -487,13 +525,14 @@ module.exports = (F) => [
+                 });
+             // S2 zuletzt: die Probe endet an seiner Pose (die Stadt am Markt), die Sitzung schneidet den Preis dort
+             await K.schritt(2, async () => {
+-                const t = pruef(await welt("TAG_TAGE", { stunden: [3, 7, 10, 12.5, 17.5, 21], tage: 7 }), "der Tag der Stadt");
+-                H.zeile("S2 " + t.proben + " Proben über " + t.tage + " Tage, Akte " + t.akte.join(" · ") + ", belegt " + t.belegt + " von 17");
++                const t = pruef(await welt("TAG_TAGE", { uhr: 12, tage: 7, ref: ATUS_2023, klein: 0.05 }), "der Tag der Stadt");
++                const tafel = Object.keys(ATUS_2023).map((k) => k + " " + t.welt[k] + "↔" + ATUS_2023[k]).join(" · ");
++                H.zeile("S2 " + t.personTage + " Personen-Tage ab 15 J über " + t.tage + " Tage, belegt " + t.belegt + " von 17, " + tafel);
+                 K.zahl(2, {
+                     n: t.gefolgt,
+                     werte: { abweichung: t.abweichung, tage: t.tage },
+-                    beleg: t.proben + " Proben (je Tag 3 · 7 · 10 · 12,5 · 17,5 · 21 Uhr) an " + t.bewohner + " Bewohnern, Akte " + t.akte.join(" · ") + ", Hauptkategorien belegt " + t.belegt + " von 17 " + JSON.stringify(t.anteile) + ", derselbe Akt wie am ersten Tag " + t.gleichVortag,
+-                    taeter: "koerper-core.js tagesPlan: " + t.akte.length + " Akte aus der Stunde allein (kein Wochentag: " + t.gleichVortag + " der Personen-Stunden wie am ersten Tag, kein Alter), " + t.leer + " von 17 Hauptkategorien leer",
++                    beleg: t.gefolgt + " von " + t.bewohner + " Bewohnern über " + t.tage + " Tage der Welt-Uhr gefolgt (" + t.personTage + " Personen-Tage ab 15 J, " + t.ohneKette + " ohne Kette), Stunden je Kopf und Tag Welt↔ATUS 2023: " + tafel + "; Akte " + t.akte.join(" · ") + (t.fremd.length ? ", ohne Kategorie im Lexikon " + t.fremd.join(" · ") : "") + ", derselbe Akt wie am ersten Tag " + t.gleichVortag,
++                    taeter: t.abweichung == null ? "koerper-core.js TAGES_GESETZ.atus: Akte ohne Hauptkategorie " + t.fremd.join(" · ") : "koerper-core.js TAGES_GESETZ (tagesPlan · tagesKette): die größte Abweichung an " + t.schlimmst + " — Welt " + t.welt[t.schlimmst] + " h ↔ ATUS " + ATUS_2023[t.schlimmst] + " h je Kopf und Tag; " + t.leer + " von 17 Hauptkategorien leer",
+                 });
+             });
+         },
