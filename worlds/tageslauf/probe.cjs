@@ -67,6 +67,16 @@ const V = B.arbeit(1800, "england");
 if (Math.abs(V.jahrH - 3328) > 0.5) rot.push(`Voth 1800: ${V.jahrH} ↔ 3 328`);
 zeile(`2 Reihen: ${HM.length} Jahre Deutschland (Table 1 · 3) und Voth 1800`);
 
+// 2b. der Ruhestand je Land (die Rente des Staats): im Jahr davor keiner, im Jahr des Gesetzes sein Alter
+const RENTE = [["mitteleuropa", 1891, 70], ["mitteleuropa", 1916, 65], ["", 1909, 70], ["", 1928, 65], ["mediterran", 1919, 65], ["mediterran", 1939, 60], ["alpin", 1948, 65]]; // prettier-ignore
+for (const [r, j, alt] of RENTE) {
+    const vor = B.tafel(j - 1, r).ruhestandJ,
+        ab = B.tafel(j, r).ruhestandJ;
+    if (ab !== alt || vor === alt) rot.push(`Ruhestand ${B.land(r)} ${j}: ${vor} → ${ab} ↔ Gesetz ${alt}`);
+}
+if (B.tafel(1238, "mediterran").ruhestandJ !== null) rot.push("Ruhestand 1238: ein Jahr ohne Rente des Staats trägt einen Ruhestand");
+zeile(`2b Ruhestand: ${RENTE.length} Gesetze in ihrem Jahr (Deutschland 1891 · 1916, England 1909 · 1928, Italien 1919 · 1939, Schweiz 1948), 1238 ohne`); // prettier-ignore
+
 // 3. das Budget
 const JAHRE = [1760, 1800, 1830, 1870, 1900, 1913, 1938, 1950, 1970, 2000];
 const REGIONEN = ["mitteleuropa", "alpin", "mediterran", "antik", "fernost"];

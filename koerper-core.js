@@ -5587,13 +5587,11 @@
         // Table 2) und je Hauptkategorie der Anteil der Ausübenden und die Stunden je Ausübendem an Werktag und Ruhetag (ATUS 2025
         // Table A-2A, die Arbeit ihres Jahrs). Hier steht nur, WO und WANN der Körper sie lebt: an den Tagen der Ruhe ruht das Werk —
         // außer wo die Rolle einen Posten hält (`regenfest`), eine Tat der Nahrung trägt (`tat`: das Wild ruht nicht), das Kind
-        // spielt (`spiel`) oder die Rolle den Ruhetag trägt (`durch`: die Kirche, das Gasthaus); wer `renteJ` Jahre zählt (der Wirt
-        // reicht `orte.rente` aus `tagesBindung`), ruht an jedem Tag. Der Ruhestand ab 70 J: die Altersrente des Reichsgesetzes über
-        // die Invaliditäts- und Altersversicherung vom 22. Juni 1889 (Anspruch mit dem vollendeten 70. Lebensjahr). Bis Kopf 2 trug
+        // spielt (`spiel`) oder die Rolle den Ruhetag trägt (`durch`: die Kirche, das Gasthaus); wer im Ruhestand ist (das Alter des
+        // Ruhestands trägt das Buch je Jahr und Land, tageslauf `ruhestandJ`; der Wirt reicht `orte.rente`), ruht an jedem Tag. Bis Kopf 2 trug
         // dieser Kern die Tafel selbst (Anteil und Stunden aus ATUS 2023 an JEDEM Ort und in JEDEM Jahr, die Woche fest 5 + 2) — der
         // Zwilling des Buchs fiel mit seinem Anschluss.
         woche: Object.freeze({ durch: Object.freeze(["kirche", "gasthaus"]) }),
-        renteJ: 70,
         // DIE TÄTIGKEITEN DER FREIEN ZEIT: je Tätigkeit ihre Hauptkategorie (`kat`, die Zeile der Tafel des Buchs), ihre Stunde (`ab`
         // [Werktag, Ruhetag]; am Werktag nie vor dem Feierabend; `ab` null reiht sie in die freie Zeit ab ihrem Beginn, die Fenster
         // liegen hintereinander), ihr Akt, ihr Ort (`wo`; ohne ihn übt keiner sie aus) und ob drinnen. Das Abendbrot trägt von 11,
@@ -6185,8 +6183,6 @@
             werk: spielt && kind === "daheim" ? -1 : werk,
             kost: kost,
             hilft: kind === "hilft",
-            // (der Ruhestand, TAGES_GESETZ.renteJ: der Wirt reicht ihn in `orte.rente` an den Tag, `_tagesFrei`)
-            rente: jahre >= G.renteJ,
             platz: platz,
             mahl: wahl("mahl", orte[werk], "mahl", G.daheim, null, G.amWerk),
             abend: wahl("treff", H, "abend", daheimAbend, null, null, treffMal),
@@ -6340,9 +6336,6 @@
                 Q = TB.kat[F.kat],
                 hF = F.mittag ? Q.h[k] - (G.mittag[1] - G.mittag[0]) : Q.h[k];
             if (!(Q.anteil[k] > 0) || !(hF > 0) || _tagZahl(s, "frei:" + name) >= Q.anteil[k]) continue;
-            // (der Häusliche geht abends nicht aus, zuege `treffMal` 0: seine freie Zeit liegt vor der eigenen Tür)
-            var daheim = T.Z.treffMal === 0 && F.wo !== "heim";
-            if (!daheim && F.wo !== "heim" && !(orte && orte[F.wo])) continue;
             // DIE GEREIHTEN (`ab` null): am freien Tag ab dem Morgen hintereinander; am Werktag vom Ende des Abends rückwärts — die
             // Pflichten des Hauses nehmen die Muße daheim, nicht den Treff (ATUS 2023 Table A-1: Geselligkeit 0,57 h von 4,63 h Muße
             // je Kopf; der Gesellige geht früher heim, der Ausgeglichene nach seinen abendTreffH, der Häusliche bleibt daheim)
@@ -6357,6 +6350,12 @@
             var bis = Math.min(von + hF, T.ruhe);
             if (rueck) von = Math.max(von, treffBis);
             if (!(bis - von >= 0.25)) continue;
+            // DER HÄUSLICHE GEHT ABENDS NICHT AUS (zuege `treffMal` 0): seine freie Zeit AM ABEND (ab dem Ende des Werks) liegt vor
+            // der eigenen Tür — am Tag geht er wie jeder zu ihrem Ort. Bis Kopf 2 holte der Zug jede Tätigkeit heim, auch am Mittag:
+            // an der Probe des Dorfs ging der häusliche Ruheständler wohnhaus/rathaus #614278 sein Ehrenamt um 12,4 Uhr vor der
+            // eigenen Tür, am Tag 81 m (Soll ≥ 100; Kopf 1: 62 m)
+            var daheim = T.Z.treffMal === 0 && F.wo !== "heim" && von >= T.w1;
+            if (!daheim && F.wo !== "heim" && !(orte && orte[F.wo])) continue;
             fenster.push({ von: von, bis: bis, akt: F.akt, wo: daheim ? "heim" : F.wo, drinnen: F.drinnen });
             if (rueck) ende = von;
             else if (F.ab[k] == null) lauf = bis;

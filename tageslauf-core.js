@@ -26,6 +26,10 @@
         voth2001: "H.-J. Voth, The Longest Years: New Estimates of Labor Input in England, 1760–1830, Journal of Economic History 61 (2001), Table 5 (Jahresstunden 1760 2 576 · 1800 3 328 · 1830 3 356)", // prettier-ignore
         ilo1919: "ILO Hours of Work (Industry) Convention 1919 (C001): 8 Stunden am Tag, 48 in der Woche — die Woche aus 6 Werktagen", // prettier-ignore
         ilo1935: "ILO Forty-Hour Week Convention 1935 (C047): die Woche von 40 Stunden — die Woche aus 5 Werktagen (Deutschland: die Fünf-Tage-Woche 1956–1967)", // prettier-ignore
+        iav1889: "Gesetz betreffend die Invaliditäts- und Altersversicherung vom 22. Juni 1889 (Deutsches Reich): die Altersrente mit dem vollendeten 70. Lebensjahr, gezahlt ab 1891; Gesetz vom 12. Juni 1916: mit dem 65.", // prettier-ignore
+        oap1908: "Old-Age Pensions Act 1908 (Vereinigtes Königreich): die Rente ab 70, gezahlt ab 1. Januar 1909; Widows', Orphans' and Old Age Contributory Pensions Act 1925: ab 65, gezahlt ab 1928", // prettier-ignore
+        it1919: "Decreto Legislativo Luogotenenziale 21 aprile 1919 n. 603 (Italien): die Pflicht-Altersversicherung, die Rente ab 65; R.D.L. 14 aprile 1939 n. 636: ab 60 (Männer)", // prettier-ignore
+        ahv1948: "Bundesgesetz über die Alters- und Hinterlassenenversicherung (AHV), in Kraft 1. Januar 1948 (Schweiz): die Rente ab 65", // prettier-ignore
     });
 
     // DIE GEGENWART (ATUS 2025, Table A-2A, die Hauptkategorien OHNE ihren Weg; der Weg aller Kategorien ist 18): je Kategorie
@@ -90,6 +94,24 @@
     });
     const REGION = Object.freeze({ mitteleuropa: "deutschland", alpin: "schweiz", mediterran: "italien" });
 
+    // DER RUHESTAND JE LAND (die Rente des Staats, QUELLEN iav1889 · oap1908 · it1919 · ahv1948): je Land [ab Jahr, ab Alter] — vor
+    // der ersten Rente gibt es keinen Ruhestand (der Alte arbeitet, solange der Leib trägt, OFFEN.alter). Bis Kopf 2 trug der Körper-
+    // Kern das Alter des Reichsgesetzes 1889 (70 J) an JEDEM Ort und in JEDEM Jahr: an der Probe des Dorfs ruhte ein Siebzigjähriger
+    // des Rathauses jeden Tag und ging 81 m (Soll ≥ 100, diag-kreatur-takt bewohner)
+    const RUHESTAND = Object.freeze({
+        deutschland: Object.freeze([Object.freeze([1891, 70]), Object.freeze([1916, 65])]),
+        england: Object.freeze([Object.freeze([1909, 70]), Object.freeze([1928, 65])]),
+        italien: Object.freeze([Object.freeze([1919, 65]), Object.freeze([1939, 60])]),
+        schweiz: Object.freeze([Object.freeze([1948, 65])]),
+    });
+    // das Alter des Ruhestands im Jahr und in der Region — null, wo der Staat keine Rente trägt
+    function ruhestandJ(jahr, region) {
+        const R = RUHESTAND[land(region)];
+        let a = null;
+        for (let i = 0; i < R.length; i++) if (Number(jahr) >= R[i][0]) a = R[i][1];
+        return a;
+    }
+
     // WAS DAS BUCH NOCH NICHT TRÄGT (beim Namen; die Messnamen der Meisterkarte 2, Zweig `punkte-maschine`)
     const OFFEN = Object.freeze({
         vor1870: "vor 1870 trägt nur England eine Reihe (Voth 1760–1830); Deutschland, Schweiz, Italien halten ihr 1870 — mensch.geist.tag#7", // prettier-ignore
@@ -98,6 +120,7 @@
         tageslaenge: "der Rhythmus über die Länge des Tags fremder Welten — mensch.geist.tag#8",
         erwerb: "der Werktag des Erwerbstätigen (ATUS 2025 Table 4: 80,5 % arbeiten am Werktag, 8,02 h; 30,3 % am Wochenende, 5,41 h): jeder Erwerbstätige der Welt arbeitet jeden Werktag — ein Leser des Anteils bricht die Öffnung des Markts (Linse EINKAUF M2: die Leute des Markts stehen ab der Öffnung, Soll ≥ 95 %, mit dem Leser 86 %); bis die Öffnung den Vertreter kennt, trägt der Ruhetag-Erwerb die Rolle (`regenfest`, `tat`, `durch`) — mensch.geist.tag#2 `05`", // prettier-ignore
         bildung: "die Schule und das Lernen der Erwachsenen (06): kein Akt des Tags trägt sie — mensch.geist.tag#2 `06`",
+        alter: "vor der Rente des Staats (Deutschland 1891, England 1909, Italien 1919, Schweiz 1948) arbeitet der Alte jeden Werktag: das Nachlassen seiner Stunden im Alter trägt kein Band — mensch.geist.tag#2 `05`", // prettier-ignore
     });
 
     // die Lage eines Jahrs zwischen Ankern: der lineare Schnitt, vor dem ersten der erste, nach dem letzten der letzte (`lage.wo`
@@ -200,7 +223,7 @@
                 h: Object.freeze(k === "05" ? [A.tagH, h[1] * (A.tagH / G["05"].h[0])] : h.slice()),
             });
         }
-        T = Object.freeze({ jahr: j, region: region, arbeit: Object.freeze(A), kat: Object.freeze(kat) });
+        T = Object.freeze({ jahr: j, region: region, arbeit: Object.freeze(A), kat: Object.freeze(kat), ruhestandJ: ruhestandJ(j, region) });
         _tafeln.set(schl, T);
         return T;
     }
@@ -246,6 +269,8 @@
         werktage: werktage,
         arbeit: arbeit,
         ruhetag: ruhetag,
+        RUHESTAND: RUHESTAND,
+        ruhestandJ: ruhestandJ,
         tafel: tafel,
         budget: budget,
         budgetWoche: budgetWoche,
