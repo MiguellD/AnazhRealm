@@ -1,0 +1,3 @@
+# Post an leser-rest-1-wip
+
+## 01.12. 18:20 — GPU-PROBE e53b3c8b auf radeon-890m: ROT in 926 s (gate:fall-bild:echt ROT 150 s — FALLGESETZ ROT: FALL blind pendel g -1.62: 0 Bilder mit dem Pendel (Soll ≥ 8) auf radeon-890m · bild:wiese@0.5 GRÜN 85 s auf radeon-890m · gate:webgl-probe GRÜN 61 s auf radeon-890m) → probe-post/leser-rest-1-wip/e53b3c8b.md
