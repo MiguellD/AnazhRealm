@@ -167,11 +167,12 @@ const SPIEL = async (r, T, arg, HILF) => {
     if (!sp || !KC || typeof KC.spielProgramm !== "function") return aus;
     const sek = r._bewohnerStundeSek();
     const laeufe = [], kaempfe = [], tische = [];
-    let tage = 0;
+    let tage = 0, tischeAbend = 0;
     for (let d = 0; d < arg.tage && (laeufe.length < 20 || kaempfe.length < 200 || tische.length < 100); d++) {
         const P = d === 0 ? sp.programm : KC.spielProgramm(S.plan.seed >>> 0, S.spielTag + d, sp.gaeste, sp.feld, sek);
         tage++;
         if (!P) continue;
+        tischeAbend = Math.max(tischeAbend, P.gaenge.filter((g) => g.art === "brett").length);
         for (const g of P.gaenge) {
             if (g.art === "lauf" && laeufe.length < 20) laeufe.push(g);
             if (g.art === "ringen" && kaempfe.length < 200) kaempfe.push(g);
@@ -209,8 +210,12 @@ const SPIEL = async (r, T, arg, HILF) => {
         return best;
     };
     let widrig = 0, zuege = 0;
+    // DIE PARTIEN MIT IHREN SPIELERN (geistspiel S2): je Tisch die zwei Gäste (`teil`), ihre Übung in der Kunst brett, wie der Kern
+    // sie dem Tisch gibt (`u`, gelesen vom Lebenslauf des Wirts), und der Sieger der Partie (`spielTischPartie`: 0 · 1 · −1 Remis)
+    const bretter = [];
     for (const t of tische) {
         const p = KC.spielTischPartie(t);
+        bretter.push({ teil: t.teil.slice(), u: t.u.slice(), sieger: p.sieger });
         const f = new Array(N * N).fill(0);
         let ende = -1;
         p.zuege.forEach((i, k) => {
@@ -247,6 +252,8 @@ const SPIEL = async (r, T, arg, HILF) => {
         kaempfe: kaempfe.length,
         sieg: kaempfe.length ? +(staerker / kaempfe.length).toFixed(4) : null,
         partien: tische.length,
+        tischeAbend,
+        bretter,
         zuege,
         regelwidrig: widrig,
         zuschauer,
@@ -816,6 +823,58 @@ const { STADT } = require("./k2-mensch-geist.js");
 // (k2-mensch.js:17); die Modul-Helfer warfen an der echten Station „ReferenceError: spielWelt is not defined“ (GTX, Kopf 26f27214)
 const KARTE = "[linse-gpu] amd/rdna-3 (Probe)";
 const mutante = (id, n, name, werte, zahl, umfang) => [{ name, j: { leiter: id, adapter: KARTE, sprossen: { [n]: { art: "zahl", n: umfang, werte } } }, gruen: false, zahl }];
+// DIE BEFUNDE DER MESS-WELLE (30.11., je Front gegen den Kern am main gelesen): das Spiel führt den Wert nicht — die Station
+// nennt, was nicht gebaut ist, mit Datei und Funktion (die Front wechselt von „Leser fehlt“ zu einem Auftrag an den Kern)
+const REGELN_S2 = "nicht gebaut: kein Ballspiel, kein Pfiff — koerper-core.js SPIEL_GESETZ.arten (gelesen von spielProgramm) trägt lauf · ringen · hieb · brett, kein Spiel mit Ball und Partei, keine Rolle Schiedsrichter (der Kampfrichter ist nur die Pause SPIEL_GESETZ.programm.pauseS)";
+const MANNSCHAFT_S2 = "nicht gebaut: kein 5 gegen 5 — koerper-core.js SPIEL_GESETZ.arten (gelesen von spielProgramm) trägt lauf · ringen · hieb · brett, jeder Teilnehmer für sich (lauf teil 3–6, ringen · hieb · brett teil 2), keine Mannschaft, kein Ball, kein Pass";
+const ARENA_S2 = "nicht gebaut: kein Tor, kein Jubel — der Zuschauer trägt die Haltung joy den Akt lang (koerper-core.js TAGES_GESETZ haltung.zuschauen) und spricht den Akt lang in der Stufe sprech (klang-core.js MENGE.akte.zuschauen), keine Stimme und keine Bewegung folgt einem Spielstand; das Geschehen (koerper-core.js spielGeschehen) kennt Lauf und Zweikampf, kein Tor";
+const KOENNEN_S3 = "Umfang nicht erzeugbar: 10⁴ im Wettkampf — die volle Stadt trägt weniger Bewohner, der Wettkampf ist der Lauf des Abends (koerper-core.js spielProgramm, SPIEL_GESETZ.programm.nachbarM: die Gäste des Platzes), kein Bestwert wird über die Teilnehmer geführt";
+const MEDIUM_S1 = "nicht gebaut: kein Ski, keine Kante, kein Schwung auf Schnee — die Verben des Leibs (koerper-core.js VERB_TAFEL, leibVerben) und des Geräts (VERB_GESETZ) tragen kein Gleiten auf Kanten";
+const KUNST_S1 = "nicht gebaut: der Anfänger ist nicht sichtbar ungeschickt (koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil)";
+// DIE SPIELSTÄRKE AUS DEN PARTIEN (geistspiel S2): die Elo-Zahl ist ein Maß der Ergebnisse, kein Wert des Spiels — gemessen wie
+// im Verein: aus den Partien des Abends (`SPIEL` bretter, Sieger des Kerns `spielTischPartie`) die Stärke je Spieler nach Bradley &
+// Terry (1952; die Elo-Kurve ist dieselbe Form, Stärke = 10^(Elo/400)), geschätzt mit dem MM-Verfahren (Hunter 2004, Ann. Stat.
+// 32:384); je Spieler EIN gedachtes Remis gegen das Mittel (die übliche Vorgabe, die ein Spieler mit nur Siegen nicht ins Unendliche
+// trägt). Elo ist relativ: das Mittel der Spieler steht am Mittel des Bands des Richters (1 400 = (800 + 2 000) / 2, ANGENOMMEN),
+// gemessen wird die SPREIZUNG. Gezählt werden Spieler mit wenigstens `minPartien` Partien; ρ (Spearman) Elo ↔ Übung brett (`u`)
+const ELO = (bretter, minPartien) => {
+    const id = new Map();
+    const sp = (g, u) => (id.has(g) || id.set(g, { g, u, w: 0.5, n: 0, geg: [] }), id.get(g));
+    for (const b of bretter) {
+        const [A, B] = [sp(b.teil[0], b.u[0]), sp(b.teil[1], b.u[1])];
+        A.n++, B.n++, A.geg.push(B), B.geg.push(A);
+        if (b.sieger === 0) A.w++;
+        else if (b.sieger === 1) B.w++;
+        else (A.w += 0.5), (B.w += 0.5);
+    }
+    const S = [...id.values()];
+    for (const s of S) s.gam = 1;
+    for (let k = 0; k < 2000; k++) {
+        let d = 0;
+        for (const s of S) {
+            let nenner = 1 / (s.gam + 1);
+            for (const o of s.geg) nenner += 1 / (s.gam + o.gam);
+            const neu = s.w / nenner;
+            d = Math.max(d, Math.abs(Math.log(neu / s.gam)));
+            s.gam = neu;
+        }
+        if (d < 1e-9) break;
+    }
+    const Z = S.filter((s) => s.n >= minPartien);
+    if (Z.length < 3) return { spieler: Z.length, alle: S.length };
+    const e = Z.map((s) => 400 * Math.log10(s.gam));
+    const m = e.reduce((a, x) => a + x, 0) / e.length;
+    const elo = e.map((x) => x - m + 1400);
+    const rang = (A) => {
+        const R = new Array(A.length);
+        A.map((x, i) => [x, i]).sort((a, c) => a[0] - c[0]).forEach((x, k) => (R[x[1]] = k));
+        return R;
+    };
+    const ra = rang(elo), rb = rang(Z.map((s) => s.u)), mm = (Z.length - 1) / 2;
+    let q = 0, qa = 0, qb = 0;
+    for (let i = 0; i < Z.length; i++) (q += (ra[i] - mm) * (rb[i] - mm)), (qa += (ra[i] - mm) ** 2), (qb += (rb[i] - mm) ** 2);
+    return { spieler: Z.length, alle: S.length, eloMin: Math.round(Math.min(...elo)), eloMax: Math.round(Math.max(...elo)), rho: qa && qb ? +(q / Math.sqrt(qa * qb)).toFixed(4) : 0 };
+};
 
 module.exports = (F) => [
     // ═══ REGEL-GRAMMATIK: was die Welt an Wettkampf, Spiel und Regel trägt — am Genesis-Ort mit Arena und Spielplatz, Akte um 15 Uhr ═══
@@ -833,7 +892,7 @@ module.exports = (F) => [
             await K.messort("genesis");
             const z = await K.welt("return await (" + H.seite.SPORT + ")(r, T, " + JSON.stringify({ stunde: 15 }) + ");", 30000);
             H.zeile("Sport am Genesis-Ort: " + z.n + " Bewohner · Akte jetzt " + JSON.stringify(z.akte) + " · um 15 Uhr " + JSON.stringify(z.akteN) + " · Sport-Akte " + z.sport + "/" + z.sportN + " · Arena " + JSON.stringify(z.arena) + " · Geräte " + z.geraete);
-            await K.schritt(2, async () => K.leser(2, { n: z.sportN, fehlt: "kein Ballspiel, kein Gegner, keine Rolle Schiedsrichter (TAGES_GESETZ rollen)", wo: "koerper-core.js:5135" }));
+            await K.schritt(2, async () => K.nicht(2, { n: 0, fehlt: REGELN_S2 }));
             await K.schritt(3, async () => K.nicht(3, { n: z.sport + z.sportN, fehlt: "10 Sportarten aus einer Grammatik: 0 Sportarten in der Welt (" + z.n + " Bewohner, kein Sport-Akt)" }));
             await K.schritt(4, async () => K.nicht(4, { n: 1, fehlt: "10² Saaten wählen ihre Art: eine Welt, 0 Arten" }));
             await K.schritt(5, async () => K.leser(5, { n: 0, fehlt: "keine Regel-Grammatik: die Arena bleibt Fläche, bis ein Gesetzbuch ihren Hof trägt (" + (z.arena ? "r " + z.arena.r.toFixed(1) + " m" : "keine Arena geladen") + ")", wo: "fachwerk-core.js:11423" }));
@@ -843,7 +902,7 @@ module.exports = (F) => [
         },
         sprossen: {
             1: { umfang: { soll: 20, wort: "Läufe mit Sieger" }, masse: [{ key: "rho", wort: "ρ Rangfolge ↔ Leib-Leistung", von: 0.6, bis: 0.9 }], erwartet: "leser", fehlt: "kein Wettkampf-Akt im Tages-Gesetz: kein Lauf, kein Wurf, kein Sieger", wo: "koerper-core.js:5126" },
-            2: { umfang: { soll: 20, wort: "Partien mit Gegner und Pfiff" }, masse: [{ key: "pfiffe", wort: "richtige Pfiffe", soll: 0.9, richtung: "≥" }], erwartet: "leser", fehlt: "kein Ballspiel, keine Rolle Schiedsrichter", wo: "koerper-core.js:5135" },
+            2: { umfang: { soll: 20, wort: "Partien mit Gegner und Pfiff" }, masse: [{ key: "pfiffe", wort: "richtige Pfiffe", soll: 0.9, richtung: "≥" }], erwartet: "nicht", fehlt: REGELN_S2 },
             3: { auge: { pose: "keine: keine Sportart in der Welt", vorbild: "30-s-Clips von 10 realen Sportarten (≥ 8 von 10 von Fremden benannt)" }, erwartet: "nicht", fehlt: "0 Sportarten in der Welt" },
             4: { auge: { pose: "keine: 10² Saaten mit eigener Art fehlen", vorbild: "reale Regelwerke im Blindpaar (2AFC ≤ 75 %)" }, erwartet: "nicht", fehlt: "10² Saaten, die ihre Art wählen" },
             5: {
@@ -986,7 +1045,7 @@ module.exports = (F) => [
                     taeter: "stamm/siedlung-bewohner.js _bestandAnlegen — die Rate des Werks liest das Können EINMAL beim Bau der Liste (`b.bestand.rate *= b.uebung.handwerk.koennen`): über die Stunden der Übung eines Menschen steht seine Güte still",
                 });
             });
-            await K.schritt(3, async () => K.leser(3, { n: z.sport, fehlt: "kein Wettkampf, kein Bestwert (" + z.n + " Bewohner, " + z.sport + " im Sport-Akt)", wo: "koerper-core.js:5126" }));
+            await K.schritt(3, async () => K.nicht(3, { n: z.n, fehlt: KOENNEN_S3 + " (" + z.n + " Bewohner an stadt-voll, " + z.sport + " im Sport-Akt)" }));
             await K.schritt(4, async () => K.leser(4, { n: 0, fehlt: "keine Altersklassen, Vereine, Meister: die Rollen des Tages-Gesetzes tragen keine", wo: "koerper-core.js:5135" }));
             await K.schritt(5, async () => K.leser(5, { n: 0, fehlt: "keine Weltmeisterschaft, kein Rekord: die Leib-Werte kennen weder Übung noch Talent", wo: "koerper-core.js:5455" }));
             await K.schritt(6, async () => K.leser(6, { n: 0, fehlt: "keine Rekorde über Jahrhunderte (Teilnehmer, Ernährung, Technik)", wo: "koerper-core.js:5455" }));
@@ -994,7 +1053,7 @@ module.exports = (F) => [
         sprossen: {
             1: { umfang: { soll: 100, wort: "Bewohner mit 100-m-Zeit" }, masse: [{ key: "cv", wort: "Variationskoeffizient der 100-m-Zeit (%)", von: 10, bis: 20 }] },
             2: { umfang: { soll: 100, wort: "Übungsstunden eines Bewohners" }, masse: [{ key: "r2", wort: "R² Güte ↔ Potenzgesetz der Übung", soll: 0.8, richtung: "≥" }] },
-            3: { umfang: { soll: 10000, wort: "Bevölkerung im Wettkampf" }, masse: [{ key: "gegenlauf", wort: "Abweichung des Bestwerts im Gegenlauf von der Extremwert-Erwartung (%)", soll: 5, richtung: "≤" }], erwartet: "leser", fehlt: "kein Wettkampf, kein Bestwert", wo: "koerper-core.js:5126" },
+            3: { umfang: { soll: 10000, wort: "Bevölkerung im Wettkampf" }, masse: [{ key: "gegenlauf", wort: "Abweichung des Bestwerts im Gegenlauf von der Extremwert-Erwartung (%)", soll: 5, richtung: "≤" }], erwartet: "nicht", fehlt: KOENNEN_S3 },
             4: { umfang: { soll: 1000000, wort: "Bevölkerung mit Altersklassen" }, masse: [{ key: "ksP", wort: "KS-p Siegerzeiten ↔ Masters- und Landes-Rekordtafeln", soll: 0.05, richtung: "≥" }], erwartet: "leser", fehlt: "keine Altersklassen, Vereine, Meister", wo: "koerper-core.js:5135" },
             5: {
                 umfang: { soll: 1000000000, wort: "Bevölkerung der Weltmeisterschaft" },
@@ -1039,7 +1098,7 @@ module.exports = (F) => [
             await K.messort("genesis");
             const z = await K.welt("return await (" + H.seite.SPORT + ")(r, T, " + JSON.stringify({ stunde: 15 }) + ");", 30000);
             H.zeile("Mannschaft: " + z.n + " Bewohner · Sport-Akte " + z.sport + "/" + z.sportN + " · Arena " + JSON.stringify(z.arena));
-            await K.schritt(2, async () => K.leser(2, { n: z.sportN, fehlt: "kein 5 gegen 5: keine Mannschaft, kein Ball, kein Pass", wo: "koerper-core.js:5135" }));
+            await K.schritt(2, async () => K.nicht(2, { n: 0, fehlt: MANNSCHAFT_S2 }));
             await K.schritt(3, async () => K.leser(3, { n: z.sportN, fehlt: "kein 11 gegen 11 mit Schiedsrichter: die Arena bleibt Fläche", wo: "fachwerk-core.js:11423" }));
             await K.schritt(4, async () => K.leser(4, { n: 0, fehlt: "keine Vereine, keine Trainer, keine Stile", wo: "koerper-core.js:5135" }));
             await K.schritt(5, async () => K.nicht(5, { n: z.sportN, fehlt: "10³–10⁴ Leiber im Volkslauf: " + z.n + " Bewohner am Ort, " + z.sportN + " im Lauf" }));
@@ -1048,7 +1107,7 @@ module.exports = (F) => [
         },
         sprossen: {
             1: { umfang: { soll: 1, wort: "Paar im Kampf 1 gegen 1" }, masse: [{ key: "sieg", wort: "Siegquote des Stärkeren", von: 0.6, bis: 0.8 }], erwartet: "leser", fehlt: "kein Kampf 1 gegen 1 zweier Leiber", wo: "stamm/kampf.js:92" },
-            2: { umfang: { soll: 10, wort: "Leiber in 5 gegen 5", herkunft: "„5 gegen 5“: zwei Seiten zu je 5 = 10 Leiber" }, masse: [{ key: "passAbw", wort: "Abweichung der Passquote gegen Amateur-Statistik (%)", soll: 20, richtung: "≤" }], erwartet: "leser", fehlt: "kein 5 gegen 5", wo: "koerper-core.js:5135" },
+            2: { umfang: { soll: 10, wort: "Leiber in 5 gegen 5", herkunft: "„5 gegen 5“: zwei Seiten zu je 5 = 10 Leiber" }, masse: [{ key: "passAbw", wort: "Abweichung der Passquote gegen Amateur-Statistik (%)", soll: 20, richtung: "≤" }], erwartet: "nicht", fehlt: MANNSCHAFT_S2 },
             3: {
                 umfang: { soll: 23, wort: "Leiber in 11 gegen 11 mit Schiedsrichter", herkunft: "„11 gegen 11 mit Schiedsrichter“: 2 × 11 Spieler + 1 Schiedsrichter = 23 Leiber" },
                 masse: [
@@ -1090,7 +1149,7 @@ module.exports = (F) => [
             await K.messort("genesis");
             const z = await K.welt("return await (" + H.seite.SPORT + ")(r, T, {});", 30000);
             H.zeile("Arena: " + JSON.stringify(z.arena) + " · Zuschauer " + z.zuschauer + " (Blick zur Mitte " + z.blickt + ") · Sport-Akte " + z.sport);
-            await K.schritt(2, async () => K.leser(2, { n: z.zuschauer, fehlt: "kein Jubel: das Gemüt der Bewohner liest Akt und Furcht, keinen Spielstand, keine Stimme", wo: "stamm/siedlung-bewohner.js:2283" }));
+            await K.schritt(2, async () => K.nicht(2, { n: 0, fehlt: ARENA_S2 + " (" + z.zuschauer + " Bewohner im Akt zuschauen)" }));
             await K.schritt(3, async () => K.nicht(3, { n: z.zuschauer, fehlt: "kein Stadion mit 10⁴ Zuschauern: an der Arena " + z.zuschauer + " Bewohner" }));
             await K.schritt(4, async () => K.leser(4, { n: 0, fehlt: "keine Liga, keine Vereine, keine Tabelle", wo: "koerper-core.js:5135" }));
             await K.schritt(5, async () => K.nicht(5, { n: z.zuschauer, fehlt: "10⁵ Zuschauer mit Welle und Fanmarsch: an der Arena " + z.zuschauer }));
@@ -1098,7 +1157,7 @@ module.exports = (F) => [
         },
         sprossen: {
             1: { umfang: { soll: 10, wort: "Zuschauer am Spielfeld des Ort-Gesetzes" }, masse: [{ key: "blick", wort: "Blicke, die dem Geschehen folgen", soll: 0.8, richtung: "≥" }], erwartet: "leser", fehlt: "kein Geschehen auf dem Feld: die Arena bleibt Fläche", wo: "fachwerk-core.js:11423" },
-            2: { umfang: { soll: 100, wort: "Zuschauer mit Jubel" }, masse: [{ key: "spitze", wort: "Lautstärke-Spitze nach dem Tor (s)", soll: 0.5, richtung: "≤" }], erwartet: "leser", fehlt: "kein Jubel, kein Spielstand", wo: "stamm/siedlung-bewohner.js:2283" },
+            2: { umfang: { soll: 100, wort: "Zuschauer mit Jubel" }, masse: [{ key: "spitze", wort: "Lautstärke-Spitze nach dem Tor (s)", soll: 0.5, richtung: "≤" }], erwartet: "nicht", fehlt: ARENA_S2 },
             3: { auge: { pose: "keine: kein Stadion", vorbild: "Fotos realer Stadien des Typs (≥ 1 000 Zuschauer nah sichtbar bewegt)" }, erwartet: "nicht", fehlt: "kein Stadion mit 10⁴ Zuschauern" },
             4: { umfang: { soll: 20, wort: "Vereine aus 20 Städten" }, masse: [{ key: "ksP", wort: "KS-p Punkteverteilung ↔ reale Ligen", soll: 0.05, richtung: "≥" }], erwartet: "leser", fehlt: "keine Liga", wo: "koerper-core.js:5135" },
             5: { umfang: { soll: 100000, wort: "Zuschauer" }, masse: [{ key: "welle", wort: "Tempo der Welle (m/s)", von: 10, bis: 15 }], erwartet: "nicht", fehlt: "keine 10⁵ Zuschauer" },
@@ -1135,7 +1194,7 @@ module.exports = (F) => [
                 const kuenste = Object.keys(k.paare), ja = kuenste.filter((a) => trennt(k.paare[a]));
                 const mass = "Meister " + JSON.stringify(u.meister) + " · Anfänger " + JSON.stringify(u.anfaenger) + " · " + kuenste.map((a) => a + " " + (k.paare[a] ? zeile(k.paare[a]) : "kein Paar")).join(" · ") + " · Künste, deren Leib trennt: " + ja.length + " von " + kuenste.length;
                 H.zeile("S1 " + mass);
-                if (ja.length < 3) return K.leser(1, { n: ja.length, fehlt: "der Anfänger ist nicht sichtbar ungeschickt: " + mass, wo: "koerper-core.js leibKunst · leibStandTun · leibTunWert · leibSatzProfil" });
+                if (ja.length < 3) return K.nicht(1, { n: ja.length, fehlt: KUNST_S1 + " — in " + ja.length + " von " + kuenste.length + " Künsten: " + mass });
                 if (!k.pose) return K.nicht(1, { n: 0, fehlt: "kein naher Leib im Akt einer Kunst am Messort (" + k.nah + " nahe Leiber)" });
                 const b = await K.bild(1, k.pose);
                 K.auge(1, { bild: b.datei, pose: "stadt-voll: " + k.pose.wer + ", 3 m vor ihm, Augenhöhe", mass });
@@ -1161,18 +1220,27 @@ module.exports = (F) => [
     F.leiter("mensch.sport.geistspiel", {
         sek: 30,
         pfad: PFAD,
-        seite: { SPORT, STADT, SPIEL },
+        // ELO reist als Seiten-Funktion mit (messe sieht nichts aus dem Modul, k2-mensch.js leiter): im Läufer der Probe gerechnet
+        seite: { SPORT, STADT, SPIEL, ELO },
         messe: async (H, K) => {
             await K.messort("stadt-voll");
             const z = await K.welt("return await (" + H.seite.SPORT + ")(r, T, {});", 30000);
-            H.zeile("Geist-Spiele: " + z.n + " Bewohner · im Akt treff " + z.treff + " · Sport-Akte " + z.sport);
+            H.zeile("Geist-Spiele:" + z.n + " Bewohner · im Akt treff " + z.treff + " · Sport-Akte " + z.sport);
             const tisch = "kein Brettspiel: Gasthaus und Platz bieten mahl und treff, keinen Tisch mit Brett (" + z.treff + " Bewohner im Akt treff)";
             // DAS BRETT AM RAND DES FELDS (koerper `spielBrett`, die Tische des Programms, der Wirt `_spielTag`)
             const sp = await K.welt("const HILF = (" + H.seite.STADT + ")(r, T);\ntry {\n    return await (" + H.seite.SPIEL + ")(r, T, " + JSON.stringify({ uhr: 18.55, takte: 15, tage: 40 }) + ", HILF);\n} finally {\n    HILF.zurueck();\n}", 30000); // prettier-ignore
             const spZ = ((sp) => "Spiel an stadt-voll um " + sp.uhr + " Uhr (Tag " + sp.tag + "): " + (sp.programm ? sp.gaeste + " Gäste des Treffs, Feld " + JSON.stringify(sp.feld) + " · " + sp.tage + " Tage: " + sp.laeufe + " Läufe (" + sp.laeufer + " Läufer, ρ " + sp.rho + ") · " + sp.kaempfe + " Gänge (der Stärkere " + sp.sieg + ") · " + sp.partien + " Partien (" + sp.zuege + " Züge, " + sp.regelwidrig + " regelwidrig) · jetzt " + sp.zuschauer + " Zuschauer, " + sp.folgt + " mit Blick am Geschehen" : "kein Programm (" + sp.bewohner + " Bewohner)"))(sp); // prettier-ignore
             H.zeile(spZ);
             await K.schritt(1, async () => (sp.partien ? K.zahl(1, { n: sp.partien, werte: { regelwidrig: sp.regelwidrig } }) : K.leser(1, { n: z.treff, fehlt: tisch + " (" + spZ + ")", wo: "stamm/siedlung-bewohner.js _spielTag" }))); // prettier-ignore
-            await K.schritt(2, async () => K.leser(2, { n: z.treff, fehlt: "keine Spielstärke, keine Übung, kein Elo: " + tisch, wo: "koerper-core.js:5182" }));
+            // S2: die Spielstärke der Spieler am Brett (ELO aus den Partien, je Spieler ≥ 3 Partien); der Umfang ist die Zahl der Tische
+            // EINES Abends — das Gesetz stellt `SPIEL_GESETZ.arten.brett.tische` Tische an den Rand des Felds (koerper `spielProgramm`)
+            await K.schritt(2, async () => {
+                if (!sp.partien) return K.nicht(2, { n: 0, fehlt: "keine Partie am Brett: " + spZ });
+                const E = H.seite.ELO(sp.bretter, 3);
+                H.zeile("S2 Spielstärke aus " + sp.partien + " Partien: " + E.spieler + " von " + E.alle + " Spielern mit ≥ 3 Partien · Elo " + E.eloMin + "–" + E.eloMax + " · ρ Elo ↔ Übung " + E.rho + " · Tische am Abend " + sp.tischeAbend);
+                if (E.spieler < 3) return K.nicht(2, { n: sp.tischeAbend, fehlt: "keine Spielstärke messbar: " + E.spieler + " von " + E.alle + " Spielern tragen ≥ 3 Partien in " + sp.partien + " Partien" });
+                return K.zahl(2, { n: sp.tischeAbend, werte: { eloMin: E.eloMin, eloMax: E.eloMax, rho: E.rho }, beleg: sp.partien + " Partien · " + E.spieler + " Spieler", taeter: "koerper-core.js SPIEL_GESETZ.arten.brett.tische (" + sp.tischeAbend + " Tische je Abend, spielProgramm)" });
+            });
             await K.schritt(3, async () => K.leser(3, { n: 0, fehlt: "keine Grammatik der Spiele: 0 historische Spiele", wo: "koerper-core.js:5126" }));
             await K.schritt(4, async () => K.leser(4, { n: 0, fehlt: "keine neuen Spiele aus der Saat", wo: "koerper-core.js:5126" }));
             await K.schritt(5, async () => K.leser(5, { n: z.siedlungen, fehlt: "keine Spiele, die über Handelswege wandern (" + z.siedlungen + " Siedlungen am Ort)", wo: "koerper-core.js:5126" }));
@@ -1187,9 +1255,7 @@ module.exports = (F) => [
                     { key: "eloMax", wort: "Elo des Stärksten", von: 800, bis: 2000 },
                     { key: "rho", wort: "ρ Rang ↔ Übung", soll: 0.6, richtung: "≥" },
                 ],
-                erwartet: "leser",
-                fehlt: "keine Spielstärke, kein Elo",
-                wo: "koerper-core.js:5182",
+                erwartet: "zahl",
             },
             3: { umfang: { soll: 100, wort: "historische Spiele eines Archivs" }, masse: [{ key: "repro", wort: "reproduziert", soll: 0.9, richtung: "≥" }], erwartet: "leser", fehlt: "keine Grammatik der Spiele", wo: "koerper-core.js:5126" },
             4: {
@@ -1227,7 +1293,7 @@ module.exports = (F) => [
             const z = await K.welt("return await (" + H.seite.SPORT + ")(r, T, {});", 30000);
             H.zeile("Medium: Wagen der Bewohner " + z.wagen + " · Fahrzeuge " + z.fahrzeuge + " · Strecken " + z.strecken + " · Verben " + z.verben + " · Schwere " + z.schwere);
             const leib = "der Leib kennt " + z.verben + " Verben (Gehen, Sprint, Sprung, Rutsch, Klettern + " + z.geraetVerben.join(", ") + ")";
-            await K.schritt(1, async () => K.leser(1, { n: 0, fehlt: "kein Ski, keine Kante, kein Schwung auf Schnee: " + leib, wo: "koerper-core.js:5789" }));
+            await K.schritt(1, async () => K.nicht(1, { n: 0, fehlt: MEDIUM_S1 + ": " + leib }));
             await K.schritt(2, async () => K.leser(2, { n: 0, fehlt: "keine Kufe auf Eis, kein Brett auf der Welle: " + leib, wo: "koerper-core.js:5789" }));
             await K.schritt(3, async () => K.leser(3, { n: 0, fehlt: "kein Gleitschirm, kein Fallschirm, kein Segelflug: kein Aufwind trägt den Leib", wo: "koerper-core.js:5789" }));
             await K.schritt(4, async () => K.nicht(4, { n: z.strecken, fehlt: "Rennen auf 20 Strecken: " + z.strecken + " Strecken, die " + z.fahrzeuge + " Fahrzeuge (" + z.wagen + " mit Bewohnern am Steuer) fahren den Verkehr der Stadt" }));
@@ -1236,7 +1302,7 @@ module.exports = (F) => [
             await K.schritt(7, async () => K.nicht(7, { n: 1, fehlt: "100 Saaten mit eigener Schwere und Dichte: eine Welt, Schwere " + z.schwere }));
         },
         sprossen: {
-            1: { umfang: { soll: 1, wort: "Abfahrt auf Schnee" }, masse: [{ key: "radius", wort: "Abweichung des Schwung-Radius gegen Tempo und Kantwinkel (%)", soll: 15, richtung: "≤" }], erwartet: "leser", fehlt: "kein Ski, keine Kante", wo: "koerper-core.js:5789" },
+            1: { umfang: { soll: 1, wort: "Abfahrt auf Schnee" }, masse: [{ key: "radius", wort: "Abweichung des Schwung-Radius gegen Tempo und Kantwinkel (%)", soll: 15, richtung: "≤" }], erwartet: "nicht", fehlt: MEDIUM_S1 },
             2: { umfang: { soll: 2, wort: "Medien (Eis, Brandung)", herkunft: "die Aufzählung „Eis und Brandung“: 2 Medien" }, masse: [{ key: "gleitweg", wort: "Abweichung des Gleitwegs auf Eis gegen den Reibwert (%)", soll: 15, richtung: "≤" }], erwartet: "leser", fehlt: "keine Kufe, kein Brett", wo: "koerper-core.js:5789" },
             3: { umfang: { soll: 3, wort: "Fluggeräte (Gleitschirm, Fallschirm, Segelflug)", herkunft: "die Aufzählung „Gleitschirm, Fallschirm, Segelflug“: 3 Fluggeräte" }, masse: [{ key: "gleitzahl", wort: "Abweichung der Gleitzahl (%)", soll: 10, richtung: "≤" }], erwartet: "leser", fehlt: "kein Flug des Leibs", wo: "koerper-core.js:5789" },
             4: { umfang: { soll: 20, wort: "Rennstrecken" }, masse: [{ key: "bestzeit", wort: "Abweichung der Bestzeit gegen die Rekordklasse (%)", soll: 5, richtung: "≤" }], erwartet: "nicht", fehlt: "keine Rennstrecke" },
