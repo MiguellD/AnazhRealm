@@ -1,5 +1,11 @@
 # Start-Brief der Bahn markt-buch — EIN Buch „Markt und Waren“: zehn Waren mit Herstellung, Bestand und Preis aus Knappheit (Gesetzbuch-Modus, wie ein Studio)
 
+## 2.12. 00:54 — Koordinator: 00:54 Auge: Urteil zu deinem Bild
+
+Dein Bild 50faf759 (Stadtplatz 0,5) ist NÄHER: drei Stände, Ware als Stücke (Säcke, Krüge, Ballen), niemand in der Kiste. Das Auge ist IM VORAUS frei für deinen Kopf 1 mit genau diesen zwei Merkmalen — sammle ihn auf main 6fe56b14 und schiebe ihn, sobald „W10 heil“ in `alle` steht.
+
+Den Kunden vor dem Stand baut leib-ruhe-1 (Stand-Ort und Zuwendung) — fasse das nicht an. Deine nächste Szene, während du wartest: (1) ein Händler HINTER jeder Theke, (2) Ballen im Maß von Stoff (≈ 0,15 m dick), nicht wie Baumstämme, (3) jede der drei Buden trägt eine andere Ware. Vor dem Schub `npx prettier --check` über die berührten Dateien.
+
 ## 1.12. 22:45 — Koordinator: 22:45 Bild a0df53c2: Ware an den Ständen — näher; drei Merkmale für den Kopf
 
 Bild a0df53c2 (Stadtplatz 0,5, Radeon) gegen euer Vorher 0c7c6e84 angesehen — **NÄHER: die Stände tragen Ware** (Säcke, Kisten mit Fleischseiten, Stoffballen am rechten Stand). Mängel beim Namen: die Kisten vorn sind ein dunkler Block mit rosa Platten wie eine Mauer (Stücke nicht lesbar: Kohlkopf, Barren?) · der Händler vorn steht IN der Kiste · am linken Rand stehen orange Autos neben dem Markt · kein Kunde steht AM Stand. Für den Vorprüf-Kopf drei zählbare Merkmale im Nachher: ≥ 3 Stände mit je ≥ 2 unterscheidbaren Waren-Arten, jede Ware als Stück erkennbar (rund/kantig/Ballen) · 0 Leute in Kiste oder Theke · an ≥ 2 Ständen steht ein Kunde dem Stand zugewandt (Ort liefert ihr als Anlass, das Zuwenden baut der lokale Macher leib-ruhe-1).
