@@ -106,7 +106,7 @@ Konsum im Spiel (headless, Null-Rezept, dieselbe Probe vorher ↔ nachher): A be
 Wie viel vom Buch fließt (ehrlich): 3 von 13 Funktionen haben einen Leser im Spiel (`akteAn`, `akte`, `gleicherWer` über die Akte);
 `erzaehlt`, `nenntRichtig` lesen heute nur die Probe; Verbreitung, Ruf, Begegnung, Gedächtnis und Legende haben noch keinen
 Leser im Stamm. Offen mit Messname: die Erzählung eines Bewohners bei B im Gespräch (`zeugenRichtigPct`, Station S2 über B) ·
-die Akte reist heute beim Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`) · der Ruf in der Begegnung
+die Akte reist heute beim Beitritt im Stand, nicht binnen 1 s nach der Tat (`kundeVerzugMs`: gemessen 1.12. — eine Tat von A, nachdem B in der Sitzung steht, liegt bei B nicht binnen 20 000 ms, A 11 / B 10 Akten; Täter: die Akte reitet nur auf dem Stand, `damage_creature` ist privat, stamm/feld-dsl.js NON_BROADCASTABLE_OPS) · der Ruf in der Begegnung
 (`rufBegegnungPp`, #4) · die Legende (#5–#7) · die Prüfbühne des Buchs als Studio mit Bild.
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
