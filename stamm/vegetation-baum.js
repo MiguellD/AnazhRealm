@@ -2068,9 +2068,10 @@ class AnazhRealm_vegetation_baum {
     _istNatur(e) {
         if (!e || typeof e.type !== "string") return false;
         if (this._naturArt(e)) return true;
-        const artVon = AnazhRealm.Gesetz("terrain:PHYTO_ART", null) || AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
+        const tab =
+            AnazhRealm.Gesetz("terrain:PHYTO_PRESETS", null) || AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
         const pr = this._foundryPresetForEntry(e);
-        return !!(pr && artVon(pr));
+        return !!(pr && Object.prototype.hasOwnProperty.call(tab, pr));
     }
 
     // DER EINE GRUNDRISS-LESER (siedlung.K3): die Fläche, auf der ein Bau steht — halbe Maße und Mitte, bau-lokal {ex, ez, ox,

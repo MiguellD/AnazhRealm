@@ -861,15 +861,16 @@ class AnazhRealm_gelaende_fern {
     // und ob sie eine Nadel-Krone ist. Eine Art ohne Welt-Maß trägt keine Kamm-Krone (sie fehlt der Tafel).
     _kammKroneArten() {
         const pc = globalThis.__phytoCore;
+        const B = pc.BESTAND;
         const out = {};
         const arten = new Set(Object.keys(AnazhRealm.FOREST.crown));
-        // die Auto-Arten unter ihrem Wirts-Namen (`species`; bis landmarken-9 las der Leser `name`, das die Liste nicht trägt —
-        // jede Auto-Art fehlte dem fernen Wald); die Arten aus der Saat zeichnet der Faden aus ihrem Gesetz (`forestKammArtVon`)
-        for (const x of this._forestExtraSpecies() || []) if (x && x.species) arten.add(x.species);
+        for (const x of this._forestExtraSpecies() || []) if (x && x.name) arten.add(x.name);
         for (const sp of arten) {
             const a = this._phytoArt(sp);
-            const k = a && pc.forestKammArt(a.rec);
-            if (k) out[sp] = k;
+            const d = a && pc.artPhaenotyp(a.rec.s, a.rec);
+            if (!d || !(d.hoeheM > 0) || d.kind !== "tree") continue;
+            const bestand = pc.bestandArt(d);
+            out[sp] = { h: d.hoeheM, ansatz: bestand ? 1 - B.krone : d.crownBase || 0, nadel: !!d.conifer };
         }
         return out;
     }

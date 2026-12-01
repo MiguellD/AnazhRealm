@@ -474,7 +474,7 @@ const KRONE_WEG_MAX = 0.05;
 // jede Ecke über ihren Anker (aCenter, ±1e-3) Blatt und Partie zu und peilt gegen die Kasten-Mitte IHRER Partie.
 function partienDerKrone(f, pre, sk) {
     const P = pre && pre.kind === "tree" ? Object.assign(PC.treeParams(pre.s, f.seed, f.lod, pre, sk), f.ov) : null;
-    if (!P || P.conifer || (P.trop || 0) >= 0.55) return null;
+    if (!PC.kronenPartienTraeger(P)) return null; // das EINE Prädikat des Bauers (phyto-core): wer verzweigt, trägt Partien
     const n = PC.growSkeleton({ ...P, leafBudget: 20000 }, PC.mulberry32(Math.floor(f.seed) >>> 0));
     const partie = PC.kronenPartien(n.runMeta), L = n.leaves.slice().sort((a, b) => a.pos[0] - b.pos[0]); // prettier-ignore
     const suche = (c, i) => {

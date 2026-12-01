@@ -693,9 +693,6 @@ const PORTAL_RENDER_CONFIG = {
                 stumpf: 1,
                 blume: 2,
                 geroell: 1,
-                // die Art aus der Saat (`saat:<n>`, landmarken-9 arten#3): EINE Gestalt — die Art IST die Variation (der Wald zieht
-                // aus dem Vorrat der Region bis 174 Arten in 600 m); mit '*' trüge jede 16 und der Atlas (256 Schichten) liefe über
-                "saat:*": 1,
                 "*": 16,
             },
         },
@@ -2660,7 +2657,7 @@ function emitTreeRezept(P, stufe) {
     };
     // DIE PARTIEN DER KRONE (T2): die Laubkrone (Baum, keine Konifere, kein Trauer-Vorhang) lichtet je Ast-Partie — jede
     // Laub-Geometrie traegt die Partie ihres Blatts (phyto-core kronenPartien) in die Normale der Krone (unten).
-    const _partieVon = P.kind === "tree" && !P.conifer && !_trauer ? _atl.kronenPartien(nodes.runMeta) : null;
+    const _partieVon = _atl.kronenPartienTraeger(P) ? _atl.kronenPartien(nodes.runMeta) : null;
     const _partie = new Map();
     // Die Trauer-L0 und -L1 tragen keine Klinge: ihre Blaetter reisen in den Straehnen (unten).
     for (const l of (_L0 || _trauerL1) && _trauer ? [] : nodes.leaves) {
@@ -3594,7 +3591,12 @@ function __rohr(S, pts, rad, rf, colf, swayf, typ) {
     }
 }
 function __bandAdd(S, mat, karten) {
-    if (!S.n) return;
+    if (!S.n) {
+        // die Krone ohne Band (die L1 der Säule und der Fieder-Palme: nur Karten) lichtet über ihre Karten — dieselbe Normale der Krone
+        if (karten && karten.length)
+            self.__phytoCore.kronenNormalen(karten.map((x) => ({ pos: x.attributes.position.array, nor: x.attributes.normal.array })));
+        return;
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(S.p, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(S.uv, 2));
@@ -4317,6 +4319,29 @@ function __wedelKrone(bahnen, stueck) {
 // Schaft steht schon in seiner Höhe `st.h` (das Ziel), kein Lauf setzt an ihm an — das Gesetz misst den Hub, den er trägt. Der Bau
 // (`emitPalme`, `emitSaeule` → `P._schaftHub` → Beipack `__mass`) und der gefühlte Baum lesen DIESELBE Zahl; ohne sie las der Wirt
 // die Zypresse als KERN-PFLICHT-Bruch (`_foundryGruppenHoehe`, heil-18: 995 Fehler der Welt).
+// DAS RING-GITTER DES SCHAFTS (Kopf 16, gate:pflanzen-nah G): die Röhre des Schafts trägt an der Nah-Stufe einen Ring je Periode
+// der Plattenrisse ihrer Rinde (phyto-core barkProfile hFreq — das Gitter, auf dem das Rinden-Gesetz malt, wie der gewachsene Stamm
+// es trägt: die Fichte 0,25 Vorlagen-m, 3,0 je m); der Stamm (`st.pts`, das Skelett) bleibt, die Ringe liegen auf ihm. Befund: die
+// Zypresse stand auf 8 Ringen in 0,76 m — Furchen-Warp und Flechte sprangen je Ring (Ringel 0,404 > 0,25). Ab der L1 der Stamm.
+// DIE TEILUNG DER STUFE (Kopf 16, gate:regler-wirkt): steht ein Baum über der Zeile seiner Stufe, baut buildInstance ihn neu mit
+// dem Detail `P._roehreDetail` (< 1). Der gewachsene Baum gibt es an die Seiten seiner Röhren (phyto-core buildTubeGesetz); der
+// Schaft mit Band-Krone (Palme, Säule) trägt seine Dreiecke in der Krone — die Teilung seiner Wedel und Fächer folgt demselben
+// Detail. Befund: die Palme bei leafD 1 stand mit 12 892 Dreiecken über der Zeile 12 000, die Röhre allein hält sie nie.
+function __stufenTeilung(P) {
+    return P._roehreDetail > 0 && P._roehreDetail < 1 ? P._roehreDetail : 1;
+}
+function __schaftRinge(st, P, swayK) {
+    const n = st.pts.length - 1,
+        K = __lod === 0 ? Math.max(n, Math.ceil(st.h * __rindenGesetz().barkProfile(P).hFreq)) : n,
+        rings = [];
+    for (let k = 0; k <= K; k++) {
+        const x = (k / K) * n,
+            i = Math.min(n - 1, Math.floor(x)),
+            f = x - i;
+        rings.push({ c: vlerp(st.pts[i], st.pts[i + 1], f), r: lerp(st.rs[i], st.rs[i + 1], f), sway: Math.pow(k / K, 2) * swayK * P.windGain, depth: 0 });
+    }
+    return rings;
+}
 function __schaftSkelett(st) {
     const segs = [],
         runMeta = [{ parentRun: -1 }];
@@ -4354,8 +4379,7 @@ function emitSaeule(P) {
         geos = [],
         vok = { perp, vcross, vlen, vnorm, vsub, clamp, lerp, THREE };
     P._schaftHub = __schaftSkelett(st).schaftHub; // das Maß des Schafts (K20): der Beipack `__mass` trägt es zum Wirt
-    const n = st.pts.length - 1;
-    const rings = st.pts.map((c, i) => ({ c, r: st.rs[i], sway: Math.pow(i / n, 2) * 0.04 * P.windGain, depth: 0 }));
+    const rings = __schaftRinge(st, P, 0.04);
     __rindenGesetz().buildTubeGesetz(vok, geos, rings, Object.assign({}, P, { height: st.h, maxDepth: 1 }), new THREE.Color(P.barkA), new THREE.Color(P.barkB), st.r, true, undefined, L0 ? 0 : 2);
     addMerged(geos, barkMat);
     // die Spindel: der Radius über der Höhe u ∈ [0, 1] des Kronen-Körpers (Fuß f0 … Spitze), am breitesten bei u ≈ 0,3
@@ -4390,7 +4414,7 @@ function emitSaeule(P) {
     if (L0) __band(S, reihen, achse(0.35), 2);
     // die Fächer der Schuppenzweige auf dem Kern: steil nach oben, quer zum Umfang, der Grund im Kern; die L1 trägt sie als Karten
     // der Wedel-Zelle (die Zweig-Zeichnung der Konifere, je Stück im Nadel-Maß tree[1].wedel.nadel wie der Nadel-Ast)
-    const nF = L0 ? Math.round(lerp(170, 260, P.leafD)) : Math.round(lerp(80, 120, P.leafD)),
+    const nF = Math.round((L0 ? lerp(170, 260, P.leafD) : lerp(80, 120, P.leafD)) * __stufenTeilung(P)),
         up = [0, 1, 0],
         bahnen = [];
     for (let k = 0; k < nF; k++) {
@@ -4450,7 +4474,7 @@ function emitPalme(P) {
         vok = { perp, vcross, vlen, vnorm, vsub, clamp, lerp, THREE };
     P._schaftHub = __schaftSkelett(st).schaftHub; // das Maß des Schafts (K20): der Beipack `__mass` trägt es zum Wirt
     const n = st.pts.length - 1;
-    const rings = st.pts.map((c, i) => ({ c, r: st.rs[i], sway: Math.pow(i / n, 2) * 0.1 * P.windGain, depth: 0 }));
+    const rings = __schaftRinge(st, P, 0.1);
     __rindenGesetz().buildTubeGesetz(vok, geos, rings, Object.assign({}, P, { height: st.h, maxDepth: 1 }), new THREE.Color(P.barkA), new THREE.Color(P.barkB), st.r, true, undefined, L0 ? 0 : 2);
     addMerged(geos, barkMat);
     const S = __bandSammler(),
@@ -4504,7 +4528,7 @@ function emitPalme(P) {
         if (!fan) {
             // DER FIEDER-WEDEL: die Rhachis trägt die Fiedern beidseits, am längsten in der Mitte, steil zur Spitze; sie stehen
             // gekielt (V) über der Rhachis — der Wedel liest von oben UND von der Seite
-            const nP = Math.round(lerp(16, 26, P.leafD));
+            const nP = Math.max(4, Math.round(lerp(16, 26, P.leafD) * __stufenTeilung(P)));
             const fieder = (t) => {
                 const prof = Math.sin(Math.PI * Math.pow((t - 0.14) / 0.86, 0.7)),
                     e = sideAt(t),
@@ -4534,7 +4558,7 @@ function emitPalme(P) {
             const t0 = 0.45,
                 e = sideAt(t0),
                 rS = w.Lw * 0.62,
-                nS = L0 ? 26 : 9,
+                nS = L0 ? Math.max(8, Math.round(26 * __stufenTeilung(P))) : 9,
                 aussen = [],
                 mitte = [];
             if (L0) __rohr(S, w.pts.slice(0, 5), 3, (f) => w.Lw * lerp(0.014, 0.008, f), () => stiel, sw, 2);
@@ -5857,8 +5881,7 @@ function __ausRaster(g) {
 // die Art aus der Saat „saat:<n>“, gezogen aus dem EINEN Merkmalsraum (phyto-core `artAusSaat`, leben.pflanzen.arten#2) — keine
 // Tafel je Saat. Fail-closed: ohne Gesetzbuch keine Art aus der Saat.
 function __saatVon(id) {
-    const m = /^saat:(\d+)$/.exec(String(id));
-    return m ? Number(m[1]) : -1;
+    return self.__phytoCore.saatVon(id); // der EINE Leser der Saat (phyto-core)
 }
 function __artVon(id) {
     if (Object.prototype.hasOwnProperty.call(PRESETS, id)) return PRESETS[id];
@@ -5882,7 +5905,7 @@ function __weltSkalaArt(id) {
 // liest daraus ihren Solitär (phyto-core `treeParams`, `solitaerGestalt`: der Same V+1 wächst frei).
 function __gestaltenArt(id) {
     const G = PORTAL_RENDER_CONFIG.lod.budget.gestalten;
-    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : __saatVon(id) >= 0 ? G["saat:*"] : G["*"];
+    return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : G["*"];
 }
 
 function deriveParamsPlant(pre, alter) {
@@ -12116,9 +12139,6 @@ var BAKERS_BY_KIND = { kreatur: bakeTierInstance, koerper: bakeMenschInstance };
 // wie der GESEHENE (buildInstance liest dieselben PRESETS im Worker).
 // Zuweisung hier (nach der PRESETS-Definition — const ist kein Global).
 __terrainCore.PHYTO_PRESETS = PRESETS;
-// DER EINE LESER DER ART im Stamm (landmarken-9, arten#3): dieselbe Funktion wie im Faden (`__artVon`) — die Zeile des Buchs
-// oder die Art aus der Saat `saat:<n>` aus ihrem Gesetz; jeder synchrone Stamm-Leser einer Pflanzen-Art fragt sie, nie die Tafel.
-__terrainCore.PHYTO_ART = __artVon;
 // DIE BODEN-PALETTE reist im Terrain-Namensraum zum SYNCHRONEN Stamm-Leser (`AnazhRealm.BODEN_FARBE`, rein
 // additiv): der Voxel-Worker faerbt jeden Chunk-Vertex mit ihr, darum muss sie VOR dem ersten Chunk feststehen —
 // der async Buch-Umschlag (get-book) kam zu spaet und trug nur vier ihrer Werte.
