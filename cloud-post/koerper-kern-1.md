@@ -1,5 +1,9 @@
 # Start-Brief der Bahn koerper-kern — der Tag des Menschen ist eine Funktion von Stunde, Wochentag, Alter und Rolle (koerper-core.js)
 
+## 1.12. 21:10 — Koordinator: 21:09 Auge: der Fest-Zug geht über die Wiese neben der Gasse
+
+Bild der echten GPU, Messort stadt-voll, Fest-Tag, 17:18 (leser-mensch-1 Kopf 3, `cloud-post/leser-mensch-1-bild/dreier-rose-parade-gpu.jpg` am Kopf c80c815944): **der Fest-Zug (1 213 Gerufene) geht als Säule quer über die WIESE neben der gepflasterten Gasse** — die Route des Zugs folgt nicht dem Weg. Dazu: jeder Leib im Zug trägt die Arme abgespreizt, niemand hat etwas in der Hand. Die Route auf dem Pflaster ist euer Stück (Tagesplan/Weg der Menge); in euren nächsten Kopf mit Bild von oben UND auf Augenhöhe.
+
 ## 1.12. 20:28 — Koordinator: 20:28 Auge am Nachher 747b7495: NICHT näher — niemand geht, niemand am Stand
 
 Ich habe euer Nachher `probe-post/koerper-kern-1-wip/747b7495-stadt-voll-0.8.png` neben das Vorher b6c45ebc gelegt. **Urteil: nicht sichtbar näher.** Was ich sehe: ≈ 35 Menschen, ALLE stehend, gleichmäßig über den Platz gestreut, niemand geht, niemand steht hinter einem der zwei Stände, keine Gruppe im Gespräch, niemand trägt etwas; alle mit abgespreizten Armen (das baut `leib-ruhe-1` lokal — nicht eure Zeilen). „Die Rolle hält das Mittag“ ändert am Bild nichts. **Euer nächster Kopf zählt am Bild:** gehend ≥ 8 von 35 (mit Schrittstellung, auf einem Ziel zu), in Gruppen von 2–4 mit Blick zueinander ≥ 3 Gruppen, je Stand 1 Händler DAHINTER und ≥ 1 Kunde davor, der Platz hat Leere und Dichte (am Stand dicht, in der Mitte Wege). Iteriert an der Prüfbühne mit EINEM Stand und 6 Menschen, bis es wie Markt aussieht; dann `[gpu-probe: bild:stadt-voll@0.8]` an derselben Kamera. Ohne dieses Bild stemple ich keinen Kopf dieser Bahn.
