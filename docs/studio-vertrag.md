@@ -1252,8 +1252,11 @@ Haufenwolke bis 0,4 — Berg & Kassianov 2008 —, die Stockwerke der WMO), die 
 2017: Ci Cc Cs Ac As Ns Sc St Cu Cb) und die Bänder `LEHREN`; der Taupunkt `taupunkt`, das Hebungs-Kondensations-Niveau `lcl`, die
 Tiefe der Grenzschicht aus der Wärme des Tags `mischTiefe`, der Schatten der Decke `schatten`, die Haufenwolke des Tags `konvektion`,
 die Gattung `gattung` (die Folge vor der Warmfront Ci → Cs → As → Ns, Bjerknes & Solberg 1922), die Wolke am Ort `wolkeAm`, der
-Prüfstand des Schönwetter-Tags `schoenwetterTag` und der Selbsttest an den Bändern `selbsttest` (die Gipfel-Stunde der Haufenwolke
-14–17 Uhr, Warren et al. 1986 — gemessen, nie geschrieben). Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben
+Prüfstand des Schönwetter-Tags `schoenwetterTag`, die Eingänge der Prüfbühne als Zeilen `WOLKEN_REGLER` (Feuchte, Temperatur,
+Erwärmung, Gradient γθ, Absinken, Hebung der Front, Schicht-Decke, Breite, Stunde — Einheit, Bereich, Schritt, Standard, Gesetz; die
+Namen trägt die Bühne `worlds/wolken/studio.js`, `?studio=wolken`), der Tag der Bühne aus ihren Werten `buehnenTag` und der
+Selbsttest an den Bändern `selbsttest` (die Gipfel-Stunde der Haufenwolke 14–17 Uhr, Warren et al. 1986 — gemessen, nie
+geschrieben; der Standard der Bühne ist der Schönwetter-Tag, γθ 8 K/km trägt weniger Haufen). Rein: keine Welt, kein Zufall. Geladen vom Stamm (Script-Zeile neben
 `menge-core.js`); der EINE Anschluss ist `_wolkenAmOrt` (stamm/bild-himmel.js), den die Kuppel (`cloudCover`) liest, über
 `Gesetz("wolken:wolkeAm")`. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `samen-core.js` (`__samenCore`) — DER SAMEN-BAUM (Welle SAMEN): der EINE Generator `mulberry32` (32-bit-Zustand, Schritt

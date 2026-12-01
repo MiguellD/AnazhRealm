@@ -157,19 +157,19 @@
     //   regen   der Regen des Felds am Ort (0 … 1+)
     //   stunde  die Stunde der Sonne (Ortszeit, Mittag 12), `breite` und `dekl` die Bahn der Sonne (rad, welt-licht `sonnenBahn`)
     //   schicht die Deckung der Schicht-Wolke des Worts (die Achse des Wetters, welt-licht `WOLKEN_SCHICHT.deckung`)
-    function wolkeAm(e) {
+    function wolkeAm(e, W = WOLKE) {
         for (const k of ["tC", "tMinC", "feuchte", "nebel", "front", "block", "regen", "stunde", "breite", "dekl", "schicht"]) endlich(k, e[k]);
         const S = e.stufen;
         if (!S || ![S.bewoelkt, S.regen, S.sturm].every(Number.isFinite)) throw new Error("wolken-core wolkeAm: die Stufen der Front fehlen");
-        const rf = WOLKE.rfMin + (1 - WOLKE.rfMin) * Math.max(0, Math.min(1, e.feuchte));
-        const tdC = Math.min(taupunkt(e.tMinC, rf), e.tMinC);
-        const lclM = lcl(e.tC, tdC);
+        const rf = W.rfMin + (1 - W.rfMin) * Math.max(0, Math.min(1, e.feuchte));
+        const tdC = Math.min(taupunkt(e.tMinC, rf, W), e.tMinC);
+        const lclM = lcl(e.tC, tdC, W);
         const sonne = sonneSin(e.stunde, e.breite, e.dekl);
-        const mischM = mischTiefe(waermeTag(e.stunde, e.breite, e.dekl) * schatten(e.schicht));
+        const mischM = mischTiefe(waermeTag(e.stunde, e.breite, e.dekl, W) * schatten(e.schicht, W), W);
         const labil = Math.max(0, Math.min(1, (e.front - S.bewoelkt) / (S.sturm - S.bewoelkt)));
         const q = (e.front - S.bewoelkt) / (S.regen - S.bewoelkt);
-        const cu = konvektion(mischM, lclM, sonne, e.schicht);
-        const cuGipfelM = cu > 0 ? lclM + WOLKE.dickeM * (1 + 8 * labil) : 0;
+        const cu = konvektion(mischM, lclM, sonne, e.schicht, W);
+        const cuGipfelM = cu > 0 ? lclM + W.dickeM * (1 + 8 * labil) : 0;
         const nebel = e.feuchte >= e.nebel && sonne < WOLKE.sonneVoll;
         const g = gattung({ q, labil, block: e.block, nebel, cu, schicht: e.schicht, cuGipfelM, regen: e.regen, feuchte: e.feuchte });
         const G = GATTUNGEN[g];
@@ -181,16 +181,51 @@
 
     // DER TAG DER SCHÖNWETTER-WOLKE (Prüfstand des Selbsttests und der Bühne): je Stunde die Wolke unter einer Kosinus-Welle der
     // Temperatur (Minimum `tMin`, Amplitude `amp`, Gipfel `gipfelH`) und der Sonne einer Tagundnachtgleiche auf der Breite `breite`
-    function schoenwetterTag(o = {}) {
+    function schoenwetterTag(o = {}, W = WOLKE) {
         const { tMin = 12, amp = 5, gipfelH = 15, breite = 50, feuchte = 0.5, schicht = 0.12, front = -1, block = 0 } = o;
         const stufen = o.stufen || { bewoelkt: 0, regen: 0.5, sturm: 1 };
         const aus = [];
         for (let h = 0; h < 24; h += o.schrittH || 0.25) {
             const tC = tMin + amp + amp * Math.cos((2 * Math.PI * (h - gipfelH)) / 24);
             const b = (breite * Math.PI) / 180;
-            aus.push(Object.assign({ stunde: h }, wolkeAm({ tC, tMinC: tMin, feuchte, nebel: 1.01, front, stufen, block, regen: 0, stunde: h, breite: b, dekl: o.dekl || 0, schicht })));
+            const x = wolkeAm({ tC, tMinC: tMin, feuchte, nebel: 1.01, front, stufen, block, regen: 0, stunde: h, breite: b, dekl: o.dekl || 0, schicht }, W);
+            aus.push(Object.assign({ stunde: h, tC, abstandK: tC - x.taupunktC }, x));
         }
         return aus;
+    }
+
+    // DIE REGLER DER PRÜFBÜHNE (worlds/wolken/studio.js, `?studio=wolken`): die Eingänge des Gesetzes als Zeilen (Einheit, Bereich,
+    // Schritt, Standard, Gesetz) — die Bühne baut jede Zeile aus ihnen und rechnet den Tag mit `buehnenTag`; ihre Namen und Gruppen
+    // sind Bedienung, kein Gesetz (studio-vertrag §9). `gradient` ist γθ über der Grenzschicht (die Stabilität der freien Luft).
+    const WOLKEN_REGLER = Object.freeze(
+        [
+            { id: "feuchte", einheit: "", min: 0, max: 1, step: 0.01, def: 0.5, gruppe: "luft", law: "rF = 0,5 + 0,5·Feuchte → Taupunkt (Magnus) → Basis 125 m je K (Espy)" },
+            { id: "tMin", einheit: "°C", min: -10, max: 30, step: 0.5, def: 12, gruppe: "luft", law: "das Minimum der Temperatur; der Taupunkt hält sich über Nacht an ihm" },
+            { id: "amp", einheit: "K", min: 0, max: 12, step: 0.25, def: 5, gruppe: "luft", law: "die halbe Erwärmung des Tags: T = tMin + amp·(1 + cos(2π(h − 15)/24))" },
+            { id: "gradient", einheit: "K/km", min: 1, max: 9, step: 0.25, def: 4, gruppe: "stabil", law: "γθ über der Grenzschicht (3–5 K/km, Stull 1988): stabiler → flachere Grenzschicht (Tennekes 1973)" },
+            { id: "block", einheit: "", min: 0, max: 1, step: 0.01, def: 0, gruppe: "stabil", law: "das stehende Hoch: die Absink-Inversion breitet die Haufen zu Stratocumulus" },
+            { id: "front", einheit: "", min: -1, max: 1.5, step: 0.01, def: -1, gruppe: "hebung", law: "die Hebung der Front: Ci → Cs → As → Ns (Bjerknes & Solberg 1922), über „Sturm“ labil → Cb" },
+            { id: "schicht", einheit: "", min: 0, max: 1, step: 0.01, def: 0.12, gruppe: "hebung", law: "die Schicht-Decke des Worts; sie schattet die Sonne (Kasten & Czeplak 1980)" },
+            { id: "breite", einheit: "°", min: 0, max: 70, step: 1, def: 50, gruppe: "ort", law: "die Breite: die Sonne des Tags heizt die Grenzschicht (sin h)" },
+            { id: "stunde", einheit: "h", min: 0, max: 24, step: 0.25, def: 15, gruppe: "ort", law: "die Stunde der Sonne — die Wolke am Ort jetzt" },
+        ].map(Object.freeze)
+    );
+    // DER TAG DER BÜHNE: die Werte der Regler (je `WOLKEN_REGLER`-id) → der Tag je Viertelstunde und die Wolke zur `stunde`
+    function buehnenTag(werte) {
+        const v = {};
+        for (const R of WOLKEN_REGLER) {
+            const x = werte && werte[R.id] !== undefined ? werte[R.id] : R.def;
+            v[R.id] = Math.max(R.min, Math.min(R.max, endlich("der Regler " + R.id, x)));
+        }
+        const W = Object.assign({}, WOLKE, { gammaThetaKJeM: v.gradient / 1000 });
+        const o = { tMin: v.tMin, amp: v.amp, breite: v.breite, feuchte: v.feuchte, schicht: v.schicht, front: v.front, block: v.block };
+        const tag = schoenwetterTag(o, W);
+        const h = v.stunde % 24;
+        const tC = v.tMin + v.amp + v.amp * Math.cos((2 * Math.PI * (h - 15)) / 24);
+        const st = { bewoelkt: 0, regen: 0.5, sturm: 1 };
+        const x = wolkeAm({ tC, tMinC: v.tMin, feuchte: v.feuchte, nebel: 1.01, front: v.front, stufen: st, block: v.block, regen: 0, stunde: h, breite: (v.breite * Math.PI) / 180, dekl: 0, schicht: v.schicht }, W);
+        const gipfel = tag.reduce((a, y) => (y.cu > a.cu ? y : a));
+        return { werte: v, tag, jetzt: Object.assign({ tC, abstandK: tC - x.taupunktC }, x), gipfel: gipfel.cu > 0 ? gipfel.stunde : null };
     }
 
     function selbsttest(W = WOLKE) {
@@ -225,6 +260,13 @@
             fall(-0.5, { feuchte: 1, nebel: 0.9 }), fall(0.3, { regen: 0.6 }), fall(0.9, { regen: 1 }),
             fall(-0.5, tags), fall(0.9, tags),
         ]);
+        // die Bühne rechnet DASSELBE Gesetz: der Standard ihrer Regler ist der Schönwetter-Tag, eine stabilere freie Luft (γθ 8 statt
+        // 4 K/km) hält die Grenzschicht flacher und trägt weniger Haufen
+        const B0 = buehnenTag({}),
+            B8 = buehnenTag({ gradient: 8 });
+        const summe = (t) => t.reduce((s, x) => s + x.cu, 0);
+        if (Math.abs(summe(B0.tag) - summe(T)) > 1e-9) bruch.push("buehne: der Standard der Regler ist nicht der Schönwetter-Tag");
+        if (!(summe(B8.tag) < summe(B0.tag))) bruch.push("buehne: die stabile Luft (γθ 8 K/km) trägt nicht weniger Haufen als 4 K/km");
         if (da.size !== 10) bruch.push("gattung: " + da.size + " von 10 Gattungen erreichbar (" + [...da].join(" ") + ")");
         return bruch;
     }
@@ -241,6 +283,8 @@
         gattung,
         wolkeAm,
         schoenwetterTag,
+        WOLKEN_REGLER,
+        buehnenTag,
         selbsttest,
         VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik

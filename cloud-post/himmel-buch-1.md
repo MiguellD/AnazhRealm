@@ -56,6 +56,14 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
 5. NEU (Briefkasten 20:11): Sonnen-Schleier am Dorf 0,34 — Täter gelesen: `stamm/bild-kosten.js` addiert den Godray-Schacht an JEDES Pixel
    gleich (`bloomed = base + bloom + godray`), auch an den Turm in ≈ 60 m: das Streulicht endet nicht am Verdecker. Schnitt: der Schacht
    trägt nur die In-Streuung VOR der Fläche, 1 − e^{−τ} der EINEN Luft (`luft.faktor`, Koschmieder β, klar 1,96·10⁻⁴/m) — Turm ≈ 1 %,
-   Himmel 1. Probe `bild:dorf@0.34`.
+   Himmel 1. Probe `bild:dorf@0.34` (WIP 35f73044). Linse `gate:post-kette` (d) GODRAY-WAND: eine dunkle Wand in 20 m links der Scheibe —
+   ihr Zuwachs mit ↔ ohne Godrays höchstens 0,1 × der des Himmels daneben; Selbsttest „Godray über der Wand (Schleier)“ ROT beim Namen.
+   Referenz (Bogen `tageszeit-licht` #10, 07:32, tiefe Sonne hinter einem Baum, Augenhöhe): Stamm/Himmel neben der Sonne Luma 56/186 = 0,30.
+   Vorher (421fd930): Turm neben der Sonne/Himmel 143/201 = 0,71, unterer Turm 185, der Hang 202.
+6. Die Prüfbühne `worlds/wolken/studio.js` (`index.html?studio=wolken`, wie das Gelände-Studio ein Panel über der Welt-Engine): neun Regler
+   aus dem Kern (`WOLKEN_REGLER`: Feuchte, Morgen-Temperatur, Erwärmung, Gradient γθ, Absinken, Hebung, Schicht-Decke, Breite, Stunde) über
+   der EINEN Hülle (`AnazhHuelle.regler`/`sitzung`), der Tag aus `buehnenTag` (Haufen, Deckung, Basis, Gipfel, Gattung je zwei Stunden), die
+   Stunde stellt die Uhr der Welt, die Zeile „Himmel der Welt“ liest `_wolkenAmOrt`. Headless: Standard Cu 1 787 m, Gipfel 16,25 h;
+   Feuchte 0,9 → Basis 1 347 m, Gipfel 14,75 h; γθ 8 K/km → kein Haufen (Ci); Front 0,3 um 6 h → As. gate:studio-huelle/-uebergabe/-vertrag GRÜN.
 
 Status: ZWISCHENSTAND · Karte 2 gebucht 177 von 1 718
