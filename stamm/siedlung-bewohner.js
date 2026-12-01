@@ -1919,13 +1919,12 @@ class AnazhRealm_siedlung_bewohner {
         if (!pm || !this._bewohnerSiedlungen || !st.player || !Array.isArray(st.player.inventory)) return false;
         if (st.player.mountedArch != null) return false; // wer reitet, steigt mit der Taste ab
         const R = AnazhRealm.BESTAND_BILD.tauschM;
-        let wer = null;
-        let dMin = R;
+        let [wer, dMin, wS] = [null, R, null];
         for (const S of this._bewohnerSiedlungen.values())
             for (const b of S.liste || []) {
                 if (!b.bestand || b.bestand.art !== "stand") continue;
                 const d = Math.hypot(b.orte.werk.x - pm.x, b.orte.werk.z - pm.z);
-                if (d < dMin) [wer, dMin] = [b, d];
+                if (d < dMin) [wer, dMin, wS] = [b, d, S];
             }
         if (!wer) return false;
         const H = wer.bestand;
@@ -1956,7 +1955,7 @@ class AnazhRealm_siedlung_bewohner {
             nachher: KC.bestandAm(H, h),
         });
         this.log(`Tausch: 1 ${gabe} gegen 1 ${ware} — der Stand trägt noch ${n} ${ware}`, "INFO");
-        this._bestandBild(wer, true);
+        this._bestandBild(wer, true, wS);
         return true;
     }
 
@@ -1965,7 +1964,7 @@ class AnazhRealm_siedlung_bewohner {
     // Gezeichnet nur, was nah steht (`BESTAND_BILD.nahM` vom Auge der Stufen): die Kosten trägt der Schirm, nie die Stadt; je
     // Halter EINE Gruppe, ihre Kisten werden sichtbar oder nicht, nie neu gebaut. `jetzt` zeichnet sofort (nach einem Ereignis),
     // sonst prüft der Takt (`_bestandBildTakt`) die Stände im Kreis je `taktS`.
-    _bestandBild(b, jetzt = false) {
+    _bestandBild(b, jetzt, S) {
         const H = b.bestand;
         if (!H || (H.art !== "stand" && H.art !== "scheune" && !this._stoffstromOfen(H))) return;
         const KC = window.__koerperCore;
@@ -1974,7 +1973,7 @@ class AnazhRealm_siedlung_bewohner {
         else if (H.art === "werk") this._stoffstromFassen(H); // der Ofen trägt die Barren der Kette bis jetzt (neben dem Schmied)
         const n = KC.bestandAm(H, this._weltStunde());
         const k = Math.ceil(n / KC.BESTAND_GESETZ.kiste - 1e-9);
-        const G = this._bestandKisten(b, Math.ceil(H.cap / KC.BESTAND_GESETZ.kiste));
+        const G = this._bestandKisten(b, Math.ceil(H.cap / KC.BESTAND_GESETZ.kiste), S);
         if (!G) return;
         if (!jetzt && G.userData.kisten === k) return;
         G.userData.kisten = k;
@@ -1984,7 +1983,7 @@ class AnazhRealm_siedlung_bewohner {
 
     // die Gruppe der Kisten eines Stands (einmal gebaut, an seinem Ort): seitlich des Händlers, quer zu seinem Blick, in zwei Lagen;
     // trägt ein Halter mehr als sechs Kisten (die Scheune), stehen die weiteren in Reihen dahinter (je Reihe wieder drei in zwei Lagen)
-    _bestandKisten(b, m) {
+    _bestandKisten(b, m, S) {
         if (b.bestandBild) return b.bestandBild;
         const bp = this.state.blueprints && this.state.blueprints.kiste;
         if (!bp || !this.state.scene) return null;
@@ -2014,13 +2013,34 @@ class AnazhRealm_siedlung_bewohner {
         for (let c = -8; c < 8; c++) for (let r = -6; r <= 4; r++) if (Math.abs(s0 + c) >= 1) feld.push([c, r]);
         feld.sort((A, B) => Math.hypot(A[0], A[1]) - Math.hypot(B[0], B[1]));
         for (const P of feld) if (!plaetze.some((Q) => Q[0] === P[0] && Q[1] === P[1])) plaetze.push(P);
+        // DIE KISTE STEHT NIE AUF EINEM STAND (stadtplatz, Koordinator 21:28 „die Kisten schneiden den Leib“): jeder Ort, an dem ein
+        // Mensch der Siedlung stundenlang steht — jeder Stand seines Tags (`BEWOHNER.staende`, sein Ursprung und der gerückte Ort)
+        // und der Punkt vor jeder Tür samt Eingang (über sie geht jeder) —, hält die halbe Kiste plus den Leib (`PLAYER_WALL_RADIUS`)
+        // frei; der Fuß fällt aus wie im Haus. Bis hier fragte die Kiste nur die Häuser: an stadt-voll um 12 Uhr standen vier
+        // Kisten in einem Leib (der Kaufmann auf seinem Werk 0,26 m neben der Kiste des Stands 1, das Kind am Mittag 0,10 m)
+        const freiM = kM / 2 + AnazhRealm.PLAYER_WALL_RADIUS;
+        const weitM = Math.hypot(AnazhRealm.BESTAND_BILD.seiteM + 8 * kM, 6 * kM) + freiM;
+        const steht = [];
+        const nimm = (o) => {
+            if (o && Math.hypot(o.x - w.x, o.z - w.z) <= weitM) steht.push(o.x, o.z);
+        };
+        for (const B of S.liste) {
+            for (const k of AnazhRealm.BEWOHNER.staende) if (B.orte[k]) (nimm(B.orte[k]), nimm(B.orte[k].ur));
+            nimm(B.orte.vor);
+            nimm(B.orte.ein);
+        }
+        const aufStand = ([x, z]) => {
+            for (let i = 0; i < steht.length; i += 2)
+                if ((steht[i] - x) ** 2 + (steht[i + 1] - z) ** 2 < freiM * freiM) return true;
+            return false;
+        };
         // (der Boden, auf dem sie stehen, ist das gezeichnete Mesh, Lehre 22 — solange er nicht steht, wartet das Bild auf den Takt)
         const fuesse = [];
         const y = [];
         for (let q = 0; fuesse.length < n && q < plaetze.length; q++) {
             const p = fussLage(plaetze[q]);
             const g = this._imGrundriss(...p, kM / 2);
-            if (g === "haus" || g === "bau") continue;
+            if (g === "haus" || g === "bau" || aufStand(p)) continue;
             const h = this._bodenSichtAt(...p);
             if (h == null) return null;
             fuesse.push(p);
@@ -2054,7 +2074,7 @@ class AnazhRealm_siedlung_bewohner {
             const H = b.bestand;
             if (!H || (H.art !== "stand" && H.art !== "scheune" && !this._stoffstromOfen(H))) continue;
             const nah = Math.hypot(b.orte.werk.x - p.x, b.orte.werk.z - p.z) < R;
-            if (nah) this._bestandBild(b);
+            if (nah) this._bestandBild(b, false, S);
             else if (b.bestandBild && b.bestandBild.visible)
                 [b.bestandBild.visible, b.bestandBild.userData.kisten] = [false, -1];
         }

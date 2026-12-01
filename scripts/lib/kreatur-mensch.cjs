@@ -2286,6 +2286,158 @@ async function menschBuehnen() {
         }
     });
 
+    // ── stadtplatz (die Szene des Bild-Buchs „Stadtplatz“, koerper-kern-1 mit rollen-menge-2; Koordinator 1.12. 21:28): das Bild der
+    // echten GPU (`bild:stadt-voll@0.5` — die Pose `_ortPose` „platz“, Third, 16:9, Mittag) in Zahlen: wer im Bild steht und wer geht
+    // (≥ 0,5 m in 8 Spiel-Sekunden, wie mengebild), die Gruppen (Kendon 1990, die F-Formation: 2–4 Stehende, je zwei binnen
+    // `STADTPLATZ.gruppeM`, jeder dem anderen zugewandt ± `blickGrad`), je Stand im Bild sein Händler HINTER dem Tisch (der Tisch
+    // des Gesetzbuch-Stands reicht ± `tischM` um die Mitte, fachwerk `ausMarktstand` bz) und ein Kunde VOR ihm (in der Gast-Fläche
+    // von `platzAnziehung`, dem Stand zugewandt), die Kisten jedes Stands frei von jedem Leib, die Laternen des Plans im Blick
+    await buehne("stadtplatz", async () => {
+        const G = await stadtAm("stadt-voll", "stadtplatz");
+        if (G.fehler) return G;
+        // die Maße der Szene: gruppeM die persönliche Distanz (Hall 1966: 0,45–1,2 m, der Rand der F-Formation 1,5 m), blickGrad der
+        // Kegel der Zuwendung, tischM der halbe Tisch des Gesetzbuch-Stands (`ausMarktstand` bz 0,45), leibM der Leib (die Kapsel des
+        // Spielers, PLAYER_WALL_RADIUS), kisteM die halbe Kiste (`BESTAND_BILD.kisteM` 0,62 ÷ 2)
+        const SP = { gruppeM: 1.5, blickGrad: 60, tischM: 0.45, leibM: A.PLAYER_WALL_RADIUS, kisteM: A.BESTAND_BILD.kisteM / 2 };
+        const [S, FC] = [G.S, window.__fachwerkCore];
+        const L = S.liste;
+        const tag0 = s.dayLengthMinutes;
+        s.dayLengthMinutes = A.DAY_LENGTH_DEFAULT_MINUTES;
+        try {
+            const stunde = () => (((s.timeOfDay % 1) + 1) % 1) * 24;
+            const offen = () => L.reduce((n, b) => n + (b.leib == null || b.ankunft ? 1 : 0), 0);
+            const lauf = async () => {
+                let uhr = performance.now();
+                const P = r._ortPose([S.ox, S.oz], "platz");
+                [s.yaw, s.pitch] = [P.gier, P.nick || 0];
+                pm.set(P.x, r._voxelSurfaceY(P.x, P.z) + 1.8, P.z);
+                if (s.cameraMode !== "third") r.setCameraMode("third");
+                const cam = s.camera;
+                const asp0 = cam.aspect;
+                if (Math.abs(stunde() - 12) < 0.3) (r.setTimeOfDay(0, "regler"), leute(0));
+                r.setTimeOfDay(12 / 24, "regler");
+                for (let m = Infinity, still = 0, n = 0, k; still < 5 && n < 3000 && (k = (leute(0), offen())); m = k, n++) still = k < m ? 0 : still + 1; // prettier-ignore
+                const leiber = () => s.scene.children.filter((o) => o && o.userData && o.userData._feldLageVon && o.userData.heim != null);
+                const gez = (g) => !g.userData._drinnen && (g.visible || g.userData._satz === true || !!(r._kzBesitztFeld && r._kzBesitztFeld(g))); // prettier-ignore
+                const p0 = new Map(leiber().map((g) => [g, { x: g.position.x, z: g.position.z }]));
+                for (let k = 0; k < Math.round(8 / A.TAKT_DECKEL_S); k++) {
+                    uhr += A.TAKT_DECKEL_S * 1000;
+                    r._gameLoopTick(uhr);
+                    await sleep();
+                }
+                cam.aspect = 16 / 9;
+                cam.updateProjectionMatrix();
+                cam.updateMatrixWorld(true);
+                const fr = r._frustumVon(cam);
+                const auge = cam.getWorldPosition(new T.Vector3());
+                const augeImHaus = r._imGrundriss(auge.x, auge.z, 0) === "haus";
+                // im Bild: im Kegel und die Sichtlinie frei von Hausgrundrissen (dieselbe Regel wie mengebild)
+                const sicht = (x, y, z) => {
+                    if (!fr.containsPoint(new T.Vector3(x, y, z))) return false;
+                    const d = Math.hypot(x - auge.x, z - auge.z);
+                    let raus = !augeImHaus;
+                    for (let t = 0.6; t < d - 0.6; t += 0.5) {
+                        const k = t / d, hh = r._imGrundriss(auge.x + (x - auge.x) * k, auge.z + (z - auge.z) * k, 0) === "haus"; // prettier-ignore
+                        if (!raus) raus = !hh;
+                        else if (hh) return false;
+                    }
+                    return true;
+                };
+                const wem = new Map();
+                for (const b of L) if (b.leib) wem.set(b.leib, b);
+                const h = stunde();
+                const alle = leiber().filter((g) => !g.userData._drinnen && gez(g));
+                const bild = [];
+                for (const g of alle) {
+                    if (!sicht(g.position.x, g.position.y + 0.4, g.position.z)) continue;
+                    const a = p0.get(g);
+                    const b = wem.get(g);
+                    const akt = b ? r._bewohnerSoll(b, h).akt : g.userData.markt ? "markt" : "?";
+                    bild.push({ g, b, akt, x: g.position.x, z: g.position.z, ry: g.rotation.y, geht: !!a && Math.hypot(g.position.x - a.x, g.position.z - a.z) >= 0.5 }); // prettier-ignore
+                }
+                // der Blick des Leibs (+z des Leibs ist vorn: `blick` = atan2(dx, dz) wie jeder Stand des Wirts) → ist p ihm zugewandt?
+                const zu = (q, x, z) => {
+                    const d = Math.hypot(x - q.x, z - q.z) || 1;
+                    return (Math.sin(q.ry) * (x - q.x) + Math.cos(q.ry) * (z - q.z)) / d >= Math.cos((SP.blickGrad * Math.PI) / 180);
+                };
+                // DIE GRUPPEN: die Stehenden, je zwei binnen gruppeM und einander zugewandt, als Zusammenhang (Union-Find)
+                const steh = bild.filter((q) => !q.geht);
+                const wurzel = steh.map((_, i) => i);
+                const w = (i) => (wurzel[i] === i ? i : (wurzel[i] = w(wurzel[i])));
+                for (let i = 0; i < steh.length; i++)
+                    for (let j = i + 1; j < steh.length; j++) {
+                        const [A1, B1] = [steh[i], steh[j]];
+                        if (Math.hypot(A1.x - B1.x, A1.z - B1.z) <= SP.gruppeM && zu(A1, B1.x, B1.z) && zu(B1, A1.x, A1.z)) wurzel[w(i)] = w(j);
+                    }
+                const comp = new Map();
+                steh.forEach((_, i) => comp.set(w(i), (comp.get(w(i)) || 0) + 1));
+                const groessen = [...comp.values()].filter((n) => n >= 2).sort((a, b) => b - a);
+                // DIE STÄNDE IM BILD: je Stand des Plans (seine Mitte auf Tisch-Höhe im Blick) Händler, Kunde, Kisten
+                const AZ = FC.platzAnziehung(S.plan);
+                const T0 = FC.AUSSTATTUNG.marktstand.tritt;
+                const M = FC.MARKT_GESETZ;
+                const staende = [];
+                for (const Pg of AZ.punkte.filter((p) => p.art === "gast")) {
+                    const [cx, cz] = [S.ox + Pg.zu.x, S.oz + Pg.zu.z];
+                    if (!sicht(cx, r.getTerrainHeightAt(cx, cz) + 0.9, cz)) continue;
+                    const [fx, fz] = [Pg.fx, Pg.fz];
+                    const lok = (x, z) => [(x - cx) * fx + (z - cz) * fz, (x - cx) * -fz + (z - cz) * fx]; // [vor, quer]
+                    const hb = L.find((b) => b.rolle === "haendler" && b.orte.werk && b.orte.werk.stand === Pg.stand);
+                    const hg = hb && hb.leib;
+                    const hl = hg ? lok(hg.position.x, hg.position.z) : null;
+                    const haendler = !hg ? "kein Leib" : hb.drinnen || hg.userData._drinnen ? "drinnen" : hl[0] <= -(SP.tischM + SP.leibM) && Math.abs(hl[1]) <= T0.ex ? "hinter" : "neben"; // prettier-ignore
+                    const kunden = bild.filter((q) => {
+                        const [v, qu] = lok(q.x, q.z);
+                        return q.b !== hb && v >= SP.tischM + SP.leibM && v <= T0.ez + M.vorM + M.tiefM && Math.abs(qu) <= T0.ex + M.seitM && zu(q, cx, cz);
+                    }).length;
+                    // die Kisten des Stands (`_bestandKisten` am Händler) gegen jeden Leib und den Tisch
+                    let kisteImLeib = 0, kisteImStand = 0; // prettier-ignore
+                    const kisteWer = [];
+                    const K = hb && hb.bestandBild;
+                    for (const k of K && K.visible ? K.children.filter((c) => c.visible) : []) {
+                        const [v, qu] = lok(k.position.x, k.position.z);
+                        if (Math.abs(v) <= SP.tischM + SP.kisteM && Math.abs(qu) <= T0.ex + SP.kisteM) kisteImStand++;
+                        const im = alle.find((g) => Math.hypot(g.position.x - k.position.x, g.position.z - k.position.z) < SP.kisteM + SP.leibM);
+                        if (im) {
+                            kisteImLeib++;
+                            const ib = wem.get(im);
+                            const iw = ib && ib.orte.werk;
+                            kisteWer.push(`${ib ? ib.rolle + "/" + r._bewohnerSoll(ib, h).akt : "?"} [${lok(im.position.x, im.position.z).map((v) => v.toFixed(2))}] kiste [${lok(k.position.x, k.position.z).map((v) => v.toFixed(2))}]${iw ? " werk " + Math.hypot(iw.x - im.position.x, iw.z - im.position.z).toFixed(2) + " m" : ""}${ib && ib.weg && !ib.da ? " weg" : ""}`); // prettier-ignore
+                        }
+                    }
+                    const q1 = (v) => +v.toFixed(2);
+                    const U = hb && hb.orte.werk.ur;
+                    const urWarum = U && (U.x !== hb.orte.werk.x || U.z !== hb.orte.werk.z) ? { wand: !!r._bewohnerWand(U, U, true, A.BEWOHNER.standRandM), spur: !!(S.verkehr && r._verkehrAufSpur(S, U.x, U.z)), grund: r._imGrundriss(U.x, U.z, 0), ohneOrt: !!(S.standOhneOrt && S.standOhneOrt.has(hb.orte.werk)) } : null; // prettier-ignore
+                    staende.push({ stand: Pg.stand, d: q1(Math.hypot(cx - auge.x, cz - auge.z)), haendler, hl: hl && hl.map(q1), akt: hb ? r._bewohnerSoll(hb, h).akt : null, kunden, kisten: K ? K.children.filter((c) => c.visible).length : 0, kisteImLeib, kisteImStand, kisteWer, hWeg: hb ? { weg: !!(hb.weg && !hb.da), werkM: hg ? +Math.hypot(hb.orte.werk.x - hg.position.x, hb.orte.werk.z - hg.position.z).toFixed(2) : null, satz: !!(hg && hg.userData._satz), ur: hb.orte.werk.ur ? +Math.hypot(hb.orte.werk.x - hb.orte.werk.ur.x, hb.orte.werk.z - hb.orte.werk.ur.z).toFixed(2) : 0, kisteWerkM: K ? +Math.max(0, ...K.children.map((c) => Math.hypot(c.position.x - hb.orte.werk.x, c.position.z - hb.orte.werk.z))).toFixed(2) : null, urWarum } : null }); // prettier-ignore
+                }
+                // DIE LATERNEN IM BLICK (das Gesetz der Straße, fachwerk `laternen`: gezählt, nicht gerichtet — der Abstand gehört zeit-sprung-1)
+                const lat = (S.plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x));
+                const latBild = lat.filter((l) => sicht(S.ox + l.x, r.getTerrainHeightAt(S.ox + l.x, S.oz + l.z) + 2.5, S.oz + l.z));
+                cam.aspect = asp0;
+                cam.updateProjectionMatrix();
+                const tafel = {};
+                for (const q of bild) tafel[q.akt + (q.geht ? "·geht" : "")] = (tafel[q.akt + (q.geht ? "·geht" : "")] || 0) + 1;
+                return { uhr: +h.toFixed(2), imBild: bild.length, gehend: bild.filter((q) => q.geht).length, gruppen: groessen, staende, laternen: { bild: latBild.length, plan: lat.length }, tafel }; // prettier-ignore
+            };
+            if (!taeter) return await lauf();
+            const sicht = {};
+            for (const [t, [name, fn]] of Object.entries({
+                // die Kiste fragt nur die Häuser (der Stand vor stadtplatz-kiste): ihr Fuß kennt keinen Stand der Siedlung
+                "kiste-ohne-stand": ["_bestandKisten", (f) => function (b, m) { return f.call(this, b, m, { liste: [] }); }], // prettier-ignore
+            })) {
+                const zurueck = [];
+                decke(name, fn, zurueck);
+                // (die Kisten stehen einmal gebaut: der Täter baut sie an seinem Gesetz neu, `_bestandFort`)
+                if ([].concat(taeter).includes(t)) (r._bestandFort(S), (sicht[t] = await lauf()));
+                for (const f of zurueck) f();
+                r._bestandFort(S);
+            }
+            return { sicht };
+        } finally {
+            s.dayLengthMinutes = tag0;
+        }
+    });
+
     // ── schreck (mensch.menge.kollektiv#2): DIE SCHRECK-FRONT am Markt der vollen Stadt — der Rumpf der Station (punkte-maschine
     // meisterkarte-quelle/punkte/stationen/k2-mensch-menge.js `SCHRECK`, ihre Uhr `STADT` aus k2-mensch-geist.js) wörtlich: um 10 Uhr,
     // der Gegenlauf 2 Spiel-s ohne Tat, dann die Tat 2 m neben dem Spieler am Platz (`damageCreature` vom Spieler), 6 Spiel-s im Takt
@@ -2637,6 +2789,21 @@ function menschUrteil(name, z, soll) {
         const g = z.regen || { anteil: "ungemessen", einkauf: 0, heim: 0 };
         soll(g.einkauf >= 20 && g.anteil >= MENGEBILD_ABSAGE[0] && g.anteil <= MENGEBILD_ABSAGE[1], `Einkäufer, die der Regen 0,6 heim schickt: ${g.heim} von ${g.einkauf} (Anteil ${g.anteil}, Soll ${MENGEBILD_ABSAGE.join("–")}: Cools 2010 sagt 16,2 % ab), im Niesel ${g.niesel}`); // prettier-ignore
     }
+    // DER STADTPLATZ (die Szene des Bild-Buchs, Koordinator 21:28): GERICHTET wird, was das Gesetz dieser Bahn trägt — keine Kiste
+    // eines Stands im Leib eines Menschen oder im Tisch (`_bestandKisten`, Täter `kiste-ohne-stand`). GEZÄHLT (nicht gerichtet, offen
+    // mit ihrem Soll und ihrem Halter) die übrigen Merkmale der Szene: Gehende ≥ 8 von 35 und Gruppen zu 2–4 (der Tag,
+    // koerper-kern-1 `tagesPlan` · die Menge, leser-mensch-1), je Stand sein Händler hinter dem Tisch und ein Kunde davor (der
+    // Punkt des Plans, fachwerk `platzAnziehung` · zeit-sprung-1), die Laternen (das Gesetz der Straße, fachwerk `laternen`)
+    if (name === "stadtplatz") {
+        if (z.fehler) return soll(false, `stadtplatz: ${z.fehler}`);
+        const st = z.staende || [];
+        soll(st.length >= 1 && st.every((q) => q.kisteImLeib === 0 && q.kisteImStand === 0), `Kisten im Leib ${st.reduce((n, q) => n + q.kisteImLeib, 0)}, im Stand ${st.reduce((n, q) => n + q.kisteImStand, 0)} (Soll 0; Stände im Bild ${st.length}, Kisten ${st.map((q) => q.kisten).join(",")})${st.some((q) => q.kisteWer.length) ? " — " + st.flatMap((q) => q.kisteWer.map((w) => "#" + q.stand + " " + w)).join(" · ") : ""}`); // prettier-ignore
+        const tafel = Object.entries(z.tafel || {}).map(([k, n]) => `${k} ${n}`).join(" · "); // prettier-ignore
+        const gr = (z.gruppen || []).filter((n) => n <= 4);
+        const nenne = (f) => st.filter(f).map((q) => `#${q.stand} ${q.d} m ${q.haendler}${q.hl ? " [" + q.hl.join(",") + "]" : ""}${q.hWeg && q.hWeg.urWarum ? " gerückt " + q.hWeg.ur + " m (" + Object.entries(q.hWeg.urWarum).filter(([, v]) => v).map(([k, v]) => (v === true ? k : k + " " + v)).join(", ") + ")" : ""}`).join(" · "); // prettier-ignore
+        soll(true, `gezählt, offen: Gehende im Bild ${z.gehend} von ${z.imBild} um ${z.uhr} Uhr (Soll ≥ 8 von 35) — ${tafel} · Gruppen zu 2–4 ${gr.length} (Soll ≥ 3) · Händler hinter dem Tisch ${st.filter((q) => q.haendler === "hinter").length} von ${st.length}${st.some((q) => q.haendler !== "hinter") ? " (" + nenne((q) => q.haendler !== "hinter") + ")" : ""} · Stände mit Kunde davor ${st.filter((q) => q.kunden >= 1).length} von ${st.length} · Laternen im Blick ${z.laternen.bild} von ${z.laternen.plan} (Soll ≥ 12)`); // prettier-ignore
+        return;
+    }
     // DIE SEUCHE (seuche#2): ≥ 100 im Ausbruch, die Kurve S-I-R, R0 im Band des Erregers, und jeder Kranke des Tags krank im Satz
     // und daheim
     if (name === "seuche") {
@@ -2846,7 +3013,7 @@ module.exports = {
     BUEHNEN: `await (${menschBuehnen.toString()})();`,
     // DIE DORF-PROBEN (`startDorf`): ihr Start-Dorf bleibt in der Welt der Seite — sie laufen nach allen anderen, auch nach den
     // Lebens-Proben und den Proben der Städte (die Reihe des Laufs ist die Reihe von PROBEN, je Teil gefiltert)
-    PROBEN: ["werkort", "mengebild", "schreck", "seuche", "zielplan", "bewohner", "begegnung", "sohle"],
+    PROBEN: ["werkort", "mengebild", "stadtplatz", "schreck", "seuche", "zielplan", "bewohner", "begegnung", "sohle"],
     // DIE STADT DES MESSORTS (`stadtAm`) bleibt in der Welt der Seite wie das Start-Dorf: stadt und stadt-voll tragen denselben
     // Samen 7, 174 m auseinander — die kleine stünde im Grundriss der vollen (ihr Wege-Netz zerfiel in 30 Teile, die Seite hing
     // 900 s nativ). Wechselt der Messort von einem Lauf zum nächsten, fährt der Lauf in einer frischen Welt; `--ort` setzt den
@@ -2854,6 +3021,7 @@ module.exports = {
     STADT_ORT: {
         werkort: "stadt-voll",
         mengebild: "stadt-voll",
+        stadtplatz: "stadt-voll",
         schreck: "stadt-voll",
         seuche: "stadt-voll",
         zielplan: "stadt",
@@ -2924,6 +3092,7 @@ module.exports = {
             ["sort-ueber-alle", /Fragen des Anschlusses über alle Knoten je Flucht-Takt [\d.]+ \(Soll 0\) — [1-9]\d* von \d+ Fragen/],
             ["ausweg-512", /Proben des Gesetzes je Schritt des Auswegs max ([2-9]|\d{2,}) \(Soll 1\)/],
         ],
+        stadtplatz: [["kiste-ohne-stand", /Kisten im Leib [1-9]\d*, im Stand \d+ \(Soll 0/]],
         mengebild: [
             ["einkauf-steht", /Gehende im Bild \d+ \(Soll ≥ 40\)/],
             ["regen-jeder", /Einkäufer, die der Regen 0,6 heim schickt: (\d+) von \1 \(Anteil 1,/],

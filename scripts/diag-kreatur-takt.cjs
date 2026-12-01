@@ -71,6 +71,7 @@ const DAUER_S = {
     zielplan: 386,
     werkort: 480,
     mengebild: 458,
+    stadtplatz: 350, // Grund + Täter kiste-ohne-stand, je 174 s (Cloud)
     schreck: 664, // kollektiv-preis-1: der vierte Lauf (Täter ausweg-512) zum Preis eines der drei — 498 × 4/3 (flucht-anschluss: OMEN 453 s)
     seuche: 344,
     gehege: 67,

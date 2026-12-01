@@ -556,7 +556,7 @@ class AnazhRealm_siedlung_verkehr {
         if (ki === L.standKi) {
             Z.amStand++;
             Z.abgeladen -= KC.bestandAnkunft(W.bestand, L.stand.bestand, h);
-            this._bestandBild(L.stand, true);
+            this._bestandBild(L.stand, true, S);
         }
         this._verkehrLadung(W);
     }

@@ -1,5 +1,17 @@
 # Stand-Blatt rollen-menge-2 — ZWISCHENSTAND
 
+## 2.12. 00:50 (UTC+1) — Stadtplatz: die Kiste steht nie auf einem Stand (Mangel 1, Teil „die Kisten schneiden den Leib“)
+
+- Kopf 1 ist lokal gebaut und hält still, bis „W10 heil“ steht (alle.md 23:48/00:23). vor-schub am Kopf (neu-wt, main cc9b0ed3): 14 Befehle grün; gate:chunk-satz (AWAIT 300 s am Genesis-Ort) und gate:gelaende-realismus („kosten: die Spalte kostet ~26 noise2D (Ebene 27) gegen das Budget 52,9“) sind am blanken main cc9b0ed3 mit denselben Zeilen rot, also geerbt.
+- Neue Linse `stadtplatz` (Familie der Kreatur-Probe, scripts/lib/kreatur-mensch.cjs, Kopf 2 der Szene): stadt-voll, Pose „platz“ des Messorts, Third, 16:9, 12 Uhr, jeder kommt an, 8 Spiel-s im Takt. GERICHTET: keine Kiste eines Stands im Leib oder im Tisch. GEZÄHLT (offen, mit Halter): Gehende, Gruppen, Händler-Ort, Kunde je Stand, Laternen.
+- Täter beim Namen: stamm/siedlung-bewohner.js `_bestandKisten` fragte für den Fuß einer Kiste nur die Häuser, nie die Stände der Menschen. Vorher (Cloud, gleiche Bedingung): **Kisten im Leib 4** (Stand 1: der Kaufmann auf seinem Werk 0,26 m neben der Kiste; Stand 4: das Kind am Mittag 0,10 m).
+- Schnitt: ein Fuß fällt auch aus, wenn er näher als eine halbe Kiste plus der Leib (`PLAYER_WALL_RADIUS`) an einem Stand der Siedlung liegt. Gemeint ist jeder Stand des Tags (`BEWOHNER.staende`, Ursprung und gerückter Ort) und der Punkt vor jeder Tür samt Eingang. Das gilt für Stand, Scheune und Ofen, denn alle Halter gehen durch `_bestandKisten`, und alle drei Rufer reichen die Siedlung (S). Nachher: **Kisten im Leib 0**, im Tisch 0. Selbsttest: Täter `kiste-ohne-stand` rot beim Namen (Kisten im Leib 6), Grund grün, 316 s.
+- Gezählt am Schnitt (12 Uhr, 57 im Bild): gehend 3 (Soll ≥ 8 von 35); Gruppen zu 2–4: 0 (Soll ≥ 3); Händler hinter dem Tisch 3 von 4; Kunde davor 2 von 4; Laternen im Blick 35 von 712.
+- Wurzeln beim Namen, nicht in meinen Zeilen:
+  - (a) Händler #4: sein Punkt hinter der Theke (fachwerk `platzAnziehung`, 1,85 m hinter der Mitte) liegt in einer Hülle (`_bewohnerWand` am Ursprung true, Grund „weg“). Der Stand rückt darum 3 m zur Seite, und die Kisten folgen 10 m fort (zeit-sprung-1, fachwerk-core.js ~13940).
+  - (b) Die Laternen zählt `S.plan.laternen` (fachwerk-core.js ~8472, ein Raster über die Platz-Fläche) — zeit-sprung-1.
+  - (c) Gehend 3 von 57 um 12 Uhr: die Tafel zeigt mittag 20 · arbeit 24 · spiel 8 im Stehen. Der Tag ist `tagesPlan` (koerper-kern-1).
+
 ## 1.12. 23:08 (UTC+1) — Kopf 1 wird auf main cc9b0ed3 gehoben
 
 - Der Vorprüf-Kopf 1 steht lokal auf main cc9b0ed349cb6876f7d92ceed83b88d68a0ea7d1: index.html hatte einen Konflikt (die Versions-Stufe), gelöst mit der main-Seite plus der einen Zeile `stamm/siedlung-leib.js`. Nachher ist das Bild 548a309f (Koordinator 21:28: NÄHER), Vorher 824ee7de.
