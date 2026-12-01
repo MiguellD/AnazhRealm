@@ -1,5 +1,7 @@
 # Post an zeit-sprung-1-wip
 
+## 01.12. 23:02 — GPU-PROBE e34897be auf omen-gtx1060: ROT in 2798 s (bild:dorf@0.5 ROT 102 s — "fehler": "ABNAHME ROT [Sicht verdeckt 10.4 % (Laub auf omen-gtx1060 · Rinde auf omen-gtx1060 · Fels auf omen-gtx1060 · Böschung näher als 2 m, Bau als 1 m): bauSatz 10.4 %] auf omen-gtx1060 · beweis auf omen-gtx1060 · Sicht 10.4 % (bauSatz 10.4 %) auf omen-gtx1060 · Bau nah 0.407 m (bauSatz) auf omen-gtx1060 · Ziel Blickziel im Bild fre auf omen-gtx1060 · gate:webgl-probe GRÜN 62 s auf omen-gtx1060) → probe-post/zeit-sprung-1-wip/e34897be.md
+
 ## 01.12. 22:20 — GPU-PROBE aa7a7ad7 auf gtx1050-desktop: GRÜN in 4694 s (bild:dorf@0.5 GRÜN 292 s auf gtx1050-desktop · gate:webgl-probe GRÜN 222 s auf gtx1050-desktop) → probe-post/zeit-sprung-1-wip/aa7a7ad7.md
 
 ## 01.12. 21:08 — GPU-PROBE 161fb3ba auf radeon-890m: GRÜN in 1800 s (bild:dorf@0.5 GRÜN 96 s auf radeon-890m · gate:webgl-probe GRÜN 63 s auf radeon-890m) → probe-post/zeit-sprung-1-wip/161fb3ba.md
