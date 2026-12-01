@@ -1,7 +1,7 @@
 {
  "sha": "c14ec95b995856778d3237dc3ad7c2e94dfad066",
  "geraet": "gtx",
- "zeit": "2026-12-01T00:15:44.988Z",
+ "zeit": "2026-12-01T00:25:00.257Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -12652,6 +12652,216 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.mensch.kultur.bildkunst#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: Kulturen mit Werken (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.2,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: Kulturen mit Werken (gemessen 4 < 10) (gemessen 4) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k7988c6b0b484",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 11.2,
+   "fremd": {
+    "s": 15.4,
+    "takte": 7,
+    "fremdS": 4.58,
+    "kerne": 0.298,
+    "fensterKerne": 0.335,
+    "namen": [
+     [
+      "Explorer.EXE",
+      0.8
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.75
+     ],
+     [
+      "git fetch -q origin runde/koord",
+      0.44
+     ]
+    ],
+    "dienerS": 3.06,
+    "diener": [
+     [
+      "dwm.exe",
+      1.11
+     ],
+     [
+      "System",
+      0.97
+     ]
+    ],
+    "geraetS": 6.17,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      3.86
+     ],
+     [
+      "svchost.exe",
+      1.89
+     ],
+     [
+      "SearchIndexer.exe",
+      0.31
+     ]
+    ],
+    "eigenS": 41.36,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:21:43.395Z",
+   "abdruck": "333b51c10a8d",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.macht.wehrbau#4": {
+   "gruen": false,
+   "zahl": "S4 ROT: Umfang nicht erzeugbar: keine Burgen in der Fläche: 1 Burg als Slot der vollen Stadt, keine Festung an Hügel oder Furt (gemessen 1, Soll 100 Burgen je 10⁴ km²) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.43,
+   "grund": "ROT: S4 ROT: Umfang nicht erzeugbar: keine Burgen in der Fläche: 1 Burg als Slot der vollen Stadt, keine Festung an Hügel oder Furt (gemessen 1, Soll 100 Burgen je 10⁴ km²) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "k5b0bf2f42d30",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 25.2,
+   "fremd": {
+    "s": 28.6,
+    "takte": 13,
+    "fremdS": 15.64,
+    "kerne": 0.546,
+    "fensterKerne": 0.681,
+    "namen": [
+     [
+      "Explorer.EXE",
+      4.56
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      1.58
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      1.2
+     ]
+    ],
+    "dienerS": 6.5,
+    "diener": [
+     [
+      "System",
+      2.44
+     ],
+     [
+      "dwm.exe",
+      2.11
+     ]
+    ],
+    "geraetS": 12.84,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      7.78
+     ],
+     [
+      "svchost.exe",
+      3.25
+     ],
+     [
+      "SearchIndexer.exe",
+      0.77
+     ]
+    ],
+    "eigenS": 54.22,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:23:14.710Z",
+   "abdruck": "992b43c84ec3",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  },
+  "karte2.mensch.stadt.siedlungsnetz#2": {
+   "gruen": false,
+   "zahl": "S2 ROT: Umfang nicht erzeugbar: ein Land von 10³ km, gesehen aus 100 km bei Nacht: die Sitzung trägt Orte bis 0.69 km vom Spieler (5 Siedlungen) (gemessen 0.69) · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.16,
+   "grund": "ROT: S2 ROT: Umfang nicht erzeugbar: ein Land von 10³ km, gesehen aus 100 km bei Nacht: die Sitzung trägt Orte bis 0.69 km vom Spieler (5 Siedlungen) (gemessen 0.69) · [linse-gpu] nvidia/pascal",
+   "gpu": "nvidia/pascal",
+   "konsum": "kf18ef33a70be",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 8.9,
+   "fremd": {
+    "s": 13.1,
+    "takte": 6,
+    "fremdS": 7.73,
+    "kerne": 0.592,
+    "fensterKerne": 0.621,
+    "namen": [
+     [
+      "Explorer.EXE",
+      1.47
+     ],
+     [
+      "node.exe dienst-omen/runde.cjs push-pfade AnazhRealm-OMEN/n0611-pm punkte-maschine gtx c14",
+      1.13
+     ],
+     [
+      "OneDrive.Sync.Service.exe silentConfig",
+      0.89
+     ]
+    ],
+    "dienerS": 2.88,
+    "diener": [
+     [
+      "System",
+      1.23
+     ],
+     [
+      "dwm.exe",
+      1
+     ]
+    ],
+    "geraetS": 4.56,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.64
+     ],
+     [
+      "svchost.exe",
+      1.52
+     ],
+     [
+      "SearchIndexer.exe",
+      0.27
+     ]
+    ],
+    "eigenS": 24.53,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T00:25:00.257Z",
+   "abdruck": "31f3bdb67480",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -12743,7 +12953,8 @@
   "kd811894ed374": "tVXdjps8EH2XXLb1OvwFY6kXzrLqpuqqqdQXGMMYSAhENixVqu/dP0Hi7GJ60ZvOHejMzJnjM/bv1RmyIxT4cDBts+KrD6tPKwOvSAzqV9QPB7PiqyTzfAy4uAYVQjyOsExX587QvIKCHDVC12tSo8TmIZvSsihMkojTfxHD00ilEDa+iCexexTvaNWVpCAbKE9Iet1hVd9oqSQPkw2fSuzHWgf6PNwLiZ34/NktU0vMW9KBQltkjUHEkLvA3hQgkUCvpsY3MGASwuYmBEvFS2rHKKbvXUq39EDH/+Ww6C6hyecTeF4Cm5iLYSeE+OHi8wqwI3XVGNvfy+NErd8OYnhZ5GgYyAWwrFHfkpB5Xigt6e0k955SJ1HVvTGzZizII59xShMXW6CpsrIjZ92+mUQmfuwB3y7nLs49Ue8ZgZTApKt5CdgUqGcc1kGmNh6nv5hb9Agn1EAaKO2YEcSbfGbS5yUXa+8TNiazqb5aw2bzD/zNXOVs+7lyfihjxsXfxuPsa/vXefdI3fWqp+OchLekwoD5zHM0YSl9HW2Xz+vt7QpcQ92XMLtDiuUymqys9GkuhQrRXwf82/LgTAk5anJsTXdHBxiHa3kVbpfSKxe2dTPfhrPOBgD2bo0oo+J54TDTqm4AjaQ499ZjIUZxxIXYLcAdnE53WgGD4I/nWYjFxppuvBbe0/MTFUUhp/Tj9XpZinG9RMgFqxrvW57FQcIf09AFv2o4EZCFrpS6gRMZZSr502oPWHdEtm1nr/7cCwI1StXMnDDeuY7znr3WfB8Kd+SncDnz1KXVnSUvQQZhyFWRMkqZctGV7sgAWWnhcSARAz760YFeUNdY4ExO5Xng55wO6ko9ZULs49sY6uNsrMvCBZcKR6Eb0xurdAahvL2G86MZUB8lNEc7VRDEyuNfxyV9Efu5KofzuCbTOjkhfgiR/gzp7VH8LkQ60F9PU6MzZvSsW1WNbwktoTcl1N3bm//f/w==",
   "kc01ac85bcdbc": "bVXRbqMwEPyXPF6PboghGEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvFrOe2dld83d2xGiPCT3vbFnMxOzH7OfM4okcS+ZE5nlnZ2IWRu6CmJCXACnluoVFJjtWFvJMAaoC0wM5takoy5+jLk2HsRcuBTSvUm4BAHbw1ry8jFNzRXHpVKipT5wT8zmJMbC2CSpysNYd2RWMFHq4FNAF38iPDVwj6c7vG1jBDkaXKSzioVrXDXEZCNm8r6X8GquMM6TKybPC9rxuHIR6LnoyaD4mOQYb54yU5mSuScRd11O92FVrZ7KFsTid19YOyDiL/QUXAOEYm5DNorRyjqZUVFzhKlwELorV1O3kWDv6XhEqhVyNvU6RioTMQMOcRXrpCvjDx5fu8UAGnQLTvkwfg2X87Q3Ao87nnfCOohfuMb7g7iCxbSKcWoNjOYht3+RL6Kb/EN0giZyQ2ijNzGFol/ZoMWfi11SiTTEm4+xLW93QjAJvri7b8L6Bixa+Gmd+F9f3EBH53cAAB/k28dKWumrQkJMc695Nj/zAF1K+T8AVHg43WYzjbUkHkcjJbNqqXYB7eYtQ+74nAJ4uCzQ147IuzpmynG7zHAUsHE/PyeDBQZWYTOsrMFR+pMNHA9xQXjmqLKsrMopdxrQABsX9EJzaV2Q1rOvNLe1nk4zLfX3EUJqqF61QMc8TOtlwAK7H6MxUToNR2sMDpoiYaOdwBD2TySmhgY3adXERC2j0RfeZS7kNrk+EfhoM9nnS/XNGrcGFrW3vcISe8sWDljRk9gqLfV8VY4F2u/6vPuR26Mg6adcDTkP+dmvkl5Tr318gLzZ+SrlpoHntiI4UwdGUOmtfS0ixtinm1fev4t9/",
   "kf49782149a77": "bVXRbqMwEPyXPF6PboghGEt9cJJKrXRVU90XrGENJAQiG8Ipp/v3EySkAbJvFrOe2dld83d2xGiPCT3vbFnMxOzH7OfM4okcS+ZE5nlnZ2IWRu6CmJCXACnluoVFJjtWFvJMAaoC0wM5takoy5+jLk2HsRcuBTSvUm4BAHbw1ry8jFNzRXHpVKipT5wT8zmJMbC2CSpysNYd2RWMFHq4FNAF38iPDVwj6c7vG1jBDkaXKSzioVrXDXEZCNm8r6X8GquMM6TKybPC9rxuHIR6LnoyaD4mOQYb54yU5mSuScRd11O92FVrZ7KFsTid19YOyDiL/QUXAOEYm5DNorRyjqZUVFzhKlwELorV1O3kWDv6XhEqhVyNvU6RioTMQMOcRXrpCvjDx5fu8UAGnQLTvkwfg2X87Q3Ao87nnfCOohfuMb7g7iCxbSKcWoNjOYht3+RL6Kb/EN0giZyQ2ijNzGFol/ZoMWfi11SiTTEm4+xLW93QjAJvri7b8L6Bixa+Gmd+F9f3EBH53cAAB/k28dKWumrQkJMc695Nj/zAF1K+T8AVHg43WYzjbUkHkcjJbNqqXYB7eYtQ+74nAJ4uCzQ147IuzpmynG7zHAUsHE/PyeDBQZWYTOsrMFR+pMNHA9xQXjmqLKsrMopdxrQABsX9EJzaV2Q1rOvNLe1nk4zLfX3EUJqqF61QMc8TOtlwAK7H6MxUToNR2sMDpoiYaOdwBD2TySmhgY3adXERC2j0RfeOS7kNrk+EfhoM9nnS/XNGrcGFrW3vcISe8sWDljRk9gqLfV8VY4F2u/6vPuR26Mg6adcDTkP+dmvkl5Tr318gLzZ+SrlpoHntiI4UwdGUOmtfS0ixtinm1fev4t9/",
-  "k8622565410a6": "dVXRjqJAEPwXH2+PbXFAhkn2YVxNNDmT3dwX9EAPoAhmBmXj5f79goIr4M0DL1RT1dXVw5/JEaM9JvS6s2UxEZMfk58Ti2dyLJkzmdednYhJGLkzYqJ5FZnsWFnIMwWoCkwP5JxMRVn+Gl2hOoy9cC6gXkn5AQCwg3X99jYszRXFpVOhpq5wSsznNOI42QQVOXjSV7IWjBR6OBdwPXwpt0toTwLApdwsYQE7GHxMYRH31bpuiPNAyHrzLuXnUGWcIVVOnhW243XjINRT0ZFBvR3VGKydC1Kak2mLiLuupzqxCymlTD5gKE7nJ2t7ZJzF/owLgHCITchmUVo5R1MqKlq4CmeBi2Ixdjs5nhz9qAiVQq6GXqdIRUKmp2HKIj13BXxx+b8D58aI1ZB0jwcy6BSYdjb4GMzjb+8AniUjvzZ2ldA15jE+426vsBn6jTfui/noQnA7uu5eRHdIIkekNkozc+jbqT2aTZn4NZZoU4zJOPvSVnc0o8CbKnEl2CzhpoUvhpXfzXUzRkT+ECjgINd8xFjqqkZDTnI8dW565Ae+kHIzAld4ONxlMY5MPBtbIkfZtVWzII/yZqH2fU8AvNwWbGzGbZ2cC2U53fMeBSwcputs8OCgSkymdQsMlR/p8FnAa8orR5Vl1SKj2GVMC2BQPIbg3Nwyi35f66/SrmQybHf1jKE0VSdaoWKeJ3Sy5ABcD9GZqZwao7SDB0wRMdHkcAC9kMkpoZ6N2nVxFguo2xQum3QE7RWiX3rBvoymf8moMbiwJ9s5HKGnfPFkJDWZvcJi33XFWKDd6/wXW/nRG798T5r1gHOfv9ka+7lav//+hNbG7e1xIzpSBEdT6qy5TSHFk00xr75/H3//AQ=="
+  "k8622565410a6": "dVXRjqJAEPwXH2+PbXFAhkn2YVxNNDmT3dwX9EAPoAhmBmXj5f79goIr4M0DL1RT1dXVw5/JEaM9JvS6s2UxEZMfk58Ti2dyLJkzmdednYhJGLkzYqJ5FZnsWFnIMwWoCkwP5JxMRVn+Gl2hOoy9cC6gXkn5AQCwg3X99jYszRXFpVOhpq5wSsznNOI42QQVOXjSV7IWjBR6OBdwPXwpt0toTwLApdwsYQE7GHxMYRH31bpuiPNAyHrzLuXnUGWcIVVOnhW243XjINRT0ZFBvR3VGKydC1Kak2mLiLuupzqxCymlTD5gKE7nJ2t7ZJzF/owLgHCITchmUVo5R1MqKlq4CmeBi2Ixdjs5nhz9qAiVQq6GXqdIRUKmp2HKIj13BXxx+b8D58aI1ZB0jwcy6BSYdjb4GMzjb+8AniUjvzZ2ldA15jE+426vsBn6jTfui/noQnA7uu5eRHdIIkekNkozc+jbqT2aTZn4NZZoU4zJOPvSVnc0o8CbKnEl2CzhpoUvhpXfzXUzRkT+ECjgINd8xFjqqkZDTnI8dW565Ae+kHIzAld4ONxlMY5MPBtbIkfZtVWzII/yZqH2fU8AvNwWbGzGbZ2cC2U53fMeBSwcputs8OCgSkymdQsMlR/p8FnAa8orR5Vl1SKj2GVMC2BQPIbg3Nwyi35f66/SrmQybHf1jKE0VSdaoWKeJ3Sy5ABcD9GZqZwao7SDB0wRMdHkcAC9kMkpoZ6N2nVxFguo2xQum3QE7RWiX3rBvoymf8moMbiwJ9s5HKGnfPFkJDWZvcJi33XFWKDd6/wXW/nRG798T5r1gHOfv9ka+7lav//+hNbG7e1xIzpSBEdT6qy5TSHFk00xr75/H3//AQ==",
+  "k5b0bf2f42d30": "bVXRbqMwEPyXPF6PboghGEt9cJpKyemqpp+whjWQEIhsCKec7t9PkJAG6L4hzXpmZ8fm7+yE0QETet7bspiJ2Y/Zz5nFMzmWzJnM897OxCyM3AUxIT9lWzsp5WsLi0x2qizkmQJUBaZHcmpTUZY/R12bDmMvXApo3qTcAQDsYdPIe23ly8v4mFxRXDoVauoPmRPzOYkxsLYJKnKw1h3xDYwUergU0BVfy/c13CrpvrdrWMEeOvrPCbvCIh5O4LohLgMhm23XMMLHGVLl5Flhe343DkI9Fz0pNO+THoONc0FKczK3JuKu66le9KrVluwARo06r60dkHEW+wsuAMIxNiGbRWnlnEypqLjBVbgIXBSrZjJ3cqod/agIlUKuxp6nSEVCZqBhziK9dAX84eNDD3gkg06BaT+mj8Ey/vIGADZTLXknvKPohXuML7g7aGyXCefW4FgOatcv+1r6HrfoDkmmsbNRmpnj0C7t0WLOxO+pRJtiTMY5lLa6oxkF3lyJa67X14Dt+Grc+TVcv0NE5A+BAQ5yM/HSlrpq0JCTnOreTY/8wBdSbifgCo/HuyzGkY0Xaas26I8yFqH2fU8APF0vzHTo67VwLpTldM9tFLBwfPjZ4NFBlZhM6xswVH6kw++C2lBeOaosqxsyil3GdGtHMdh2+4KshpveuKX9aBI5qrfvGEpT9aIVKuZ5QidrDsD1GJ2ZymkwSnt4wBQRE23eRtALmZwSGtioXRcXsYBGX2VfuJS74DaCfhqMdJls+ZJRa3Bha9s7HKGnfPHNShoyB4XFoZ+KsUC74peUcvXePdAPjrwm7TXorsuwdPugr18/QV5t/JBy3UDz1hGdKIKTKXXWvoqQYm1TzKuv38S//w=="
  },
  "ungemessen": {
   "karte2.planet.kosmos.himmelsmechanik#1": {
