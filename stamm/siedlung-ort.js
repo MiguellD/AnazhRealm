@@ -943,7 +943,8 @@ class AnazhRealm_siedlung_ort {
                 const l = plan.laternen[n];
                 const sl = l && l.wand ? (plan.slots || [])[l.slot] : null;
                 if (!sl || !this._dorfSteht(origin.x + sl.x, origin.z + sl.z, sl.seed >>> 0)) continue;
-                if (this._dorfSteht(origin.x + l.x, origin.z + l.z, this._ausstattungSame(plan, "laterne", n))) continue;
+                if (this._dorfSteht(origin.x + l.x, origin.z + l.z, this._ausstattungSame(plan, "laterne", n)))
+                    continue;
                 const ort = this._dorfLaterneOrt(l, origin);
                 if (ort) this._dorfLaterneSetzen(plan, l, ort, n, so);
                 if (++j % AnazhRealm.AUTO_SETTLEMENT.laternenJeTakt === 0) yield;
@@ -1149,11 +1150,19 @@ class AnazhRealm_siedlung_ort {
             return AnazhRealm._kernPflichtBruch("fachwerk:platzAnziehung");
         const dicht = FK.platzAnziehung(p).dichte;
         const a0 = dicht ? (dicht.x - pz.cx) * u[0] + (dicht.z - pz.cz) * u[1] : 0;
+        // DER STAND STEHT NEBEN DEN STÜCKEN DES PLANS (zeit-sprung, Szene Dorf und Hof um 1320): 1,5 m neben jedem Baum, Stand,
+        // Brunnen und jeder Laterne — dasselbe Maß wie der Stand der Regeln „trasse" und „zeichen" (`steht`). Bis hier fragte der
+        // Stand des Platzes nur die Spur: die Laterne des Dorfs um 1320 (Holzpfahl) stand auf der langen Achse, 0,41 m vor dem
+        // Auge (GPU-Probe e34897be „Sicht verdeckt 10.4 %: Bau nah 0.407 m")
+        const stueckNah = (q) =>
+            [...(p.trees || []), ...(p.staende || []), ...(p.brunnen || []), ...(p.laternen || [])].some(
+                (t) => Math.hypot(S.ox + t.x - q.x, S.oz + t.z - q.z) < 1.5
+            );
         let M = null;
         for (let i = 0; !M && i <= 8 * Math.max(pz.ex, pz.ez); i++) {
             const a = a0 + ((i + 1) >> 1) * (i & 1 ? 0.25 : -0.25);
             const q = { x: S.ox + pz.cx + u[0] * a, z: S.oz + pz.cz + u[1] * a };
-            if (!this._verkehrAufSpur(S, q.x, q.z)) M = q;
+            if (!this._verkehrAufSpur(S, q.x, q.z) && !stueckNah(q)) M = q;
         }
         if (!M)
             throw new Error(
@@ -1192,9 +1201,7 @@ class AnazhRealm_siedlung_ort {
             return Math.abs(dx * c - dz * s) < pz.ex + rand && Math.abs(dx * s + dz * c) < pz.ez + rand;
         };
         const steht = (q) =>
-            [...(p.trees || []), ...(p.staende || []), ...(p.brunnen || []), ...(p.laternen || [])].some(
-                (t) => Math.hypot(S.ox + t.x - q.x, S.oz + t.z - q.z) < 1.5
-            ) ||
+            stueckNah(q) ||
             imBau(q, V.trasseRandM) ||
             amMarkt(q) ||
             this._blockerUmPlatz(q.x, q.z, 5, []).some((b) => this._istNatur(b)); // prettier-ignore — der wilde Baum (Laub baum_eiche 19,8 % näher als 2 m)
@@ -1268,8 +1275,11 @@ class AnazhRealm_siedlung_ort {
         // im Grundriss (2,5 m) — was niedrig vor dem Fuß des Ziels steht, sieht erst die Abnahme
         const stuecke = [...(p.trees || []), ...(p.staende || []), ...(p.brunnen || [])];
         const wild = this._blockerUmPlatz(M.x, M.z, 80, []).filter((e) => this._istNatur(e));
+        // die Laterne des Plans ist ein Pfahl (r 0,5 m): sie steht 1,5 m neben dem Stand und quert die Sichtlinie nur, wo der
+        // Pfahl selbst in ihr steht
         const hinder = stuecke
             .map((t) => ({ x: S.ox + t.x, z: S.oz + t.z, r: 2.5 }))
+            .concat((p.laternen || []).map((t) => ({ x: S.ox + t.x, z: S.oz + t.z, r: 0.5 })))
             .concat(wild.map((e) => ({ x: e.position.x, z: e.position.z, r: 2.5 })));
         // DIE SICHTLINIE IST EIN STRAHL IM RAUM (w28-stadt-grammatik): das Auge steht `EGO_AUGE_M` über dem Boden des Stands
         // und blickt waagrecht (die Pose trägt keine Neigung) auf die Fassade. Ihn verstellt JEDER Grundriss, den er quert — als
@@ -3103,7 +3113,8 @@ class AnazhRealm_siedlung_ort {
         }
         const PHASE = { kern: "S1", wache: "S1", terrasse: "S2", wiese: "S2", zoo: "zoo" };
         plan.ausstattung.forEach((q, i) => {
-            if (q.art === "laterne") w("laterne", PHASE[q.rolle], "laterne_dorf", q, i, { ov: this._laterneGestaltOv(plan) });
+            if (q.art === "laterne")
+                w("laterne", PHASE[q.rolle], "laterne_dorf", q, i, { ov: this._laterneGestaltOv(plan) });
             else if (q.art === "bank") w("bank", "S1", "bank_sitzbank", q, i);
             else if (q.art === "brunnen") w("brunnen", "S2", "brunnen_dorf", q, i);
         });

@@ -33,8 +33,17 @@ schmaler Holzturm mit Fenstern in jedem Band über dem Fachwerkhaus, zwei gussei
 - **Der Boden vor der Tür** — `ortPlan`: ein Bau ohne Gasse und ohne Platte eines Nachbarn vor der Tür steht auf dem Grund, den sein Gang
   betritt (Median des ersten Meters hinter dem Vorplatz), nicht mehr auf dem Median seines Grundrisses — am Hang lag die Schwelle von
   Scheune, Stall und Speicher 0,42–0,70 m neben dem Boden vor der Tür (Auto-Dorf: Türen erreichbar 38/50).
+- **Der Hof steht auf EINEM Boden** — `dorfLayout`: Stall (Stelle 1) und Kornspeicher (Stelle 2) drehen mit dem Tor IN den Hof (bis hier
+  drehten beide +90°: der Stall schaute hinaus in den Hang); `exportSettlement` gibt jedem Bau des Hofs `hof` (der Slot seines Hauses);
+  `ortPlan` stellt ihn ohne Gasse auf die Höhe seines Hauses und legt den Hof-Platz als Platte (`hofPlatz`, hinter dem Haus bis an die
+  Front der Scheune, so breit wie das Haus). Gemessen in der Welt (Zug am Messort `dorf`, je Tür 4 m vor der Schwelle in 0,25 m):
+  Türen mit Absatz > 0,3 m **8/50 → 0/46** (vorher 0,43–0,58 m 2 m vor dem Tor, der Hang 0,25–0,5 m je 0,25 m).
 - **(d) die Mühle 200–350 m außerhalb** — MUEHLE_GESETZ.lage (windM 200–350, wasserM 30–130; Serooskerke 200 m · IJsbrechtum 300 m · Itens
-  350 m), Leser `stamm/siedlung-ort.js` `_muehlenSetzen`.
+  350 m), Leser `stamm/siedlung-ort.js` `_muehlenSetzen`. **Was steht, bleibt — in seinem Ring**: eine Mühle des Orts (ihr Ort, ihr Same)
+  zählt nur, wo das Gesetz sie heute sucht; jede andere stand nach dem alten Gesetz (27–34 m von der Mitte) oder um eine alte Mitte und
+  fällt — im Bild aa7a7ad7 stand die Bockmühle so vor dem Platz, ihr Same hielt sie. Am Zug des Messorts: Windmühle 224 m → 200 m.
+  Die Linse: gate:settlement **C3m** (die Mühle des alten Gesetzes 30 m vor der Mitte wird eingesetzt und muss fallen, jede Mühle im Ring),
+  Selbst-Test 11r ROT am Täter (`muehle_wind 30 m von der Mitte`).
 - **Der Glockenturm öffnet nur im obersten Band** (`turm()` `_lv` mit `mark`): der Holzturm trägt keine Fensterreihe je Geschoss mehr.
 - **haus-welt (das eigene Rot, haus_renaissance)** — `stamm/gelaende-kollision.js` `_blockerComputePartAABB`: das gekippte Teil (um x/z gedreht)
   trägt das Umrechteck seiner Ecken im Rahmen der Gier als `obb` (OBBTree, Gottschalk/Lin/Manocha 1996). Vorher stand das Flügelkreuz der

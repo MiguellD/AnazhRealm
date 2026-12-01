@@ -2865,6 +2865,12 @@ class AnazhRealm_siedlung_wege {
                     FC.belagAm(plan, b.cx - sn * b.ez - origin.x, b.cz - cs * b.ez - origin.z, 2 * RW) || "weg"
                 );
             }
+        // DER HOF-PLATZ (fachwerk `ortPlan`, die Platte `hofPlatz`: der Hof steht auf EINEM Boden): der Boden zwischen Haus, Scheune,
+        // Stall und Speicher ist getretene Fläche wie der Vorplatz — jedes Tor des Hofs tritt auf ihn (bis hier wuchs dort die Wiese:
+        // Auto-Dorf „Vorplatz bis zur Gasse“ 35/46, Wiese 2,8–6,3 m vor dem Tor)
+        for (const p of this._erdbauRoh())
+            if (p.hofPlatz && Math.hypot(p.cx - origin.x, p.cz - origin.z) <= reich)
+                kasten({ cx: p.cx, cz: p.cz, phi: p.phi || 0, ex: p.ex + RW, ez: p.ez + RW });
         for (const sl of plan.slots || []) {
             if (!sl.tuer || !FC.eingangVon(sl).hof) continue;
             const st = FC.vorplatzFlaeche(sl, undefined, true);
