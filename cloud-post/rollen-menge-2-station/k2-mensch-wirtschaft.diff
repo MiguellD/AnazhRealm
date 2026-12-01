@@ -1,0 +1,59 @@
+--- a/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js	2026-12-01 20:05:42.419757130 +0000
++++ b/meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js	2026-12-01 20:09:03.364235204 +0000
+@@ -159,6 +159,7 @@
+         return Math.hypot(g.position.x - b.orte.werk.x, g.position.z - b.orte.werk.z) < 1.5;
+     };
+     const per = {};
++    const geraete = {};
+     const takte = [await auf(10)];
+     for (const b of liste) {
+         const k = String(b.rolle);
+@@ -171,12 +172,22 @@
+         e.z += b.leib.position.z;
+         const h = b.gemuet && b.gemuet.haltung != null ? String(b.gemuet.haltung) : "keine";
+         if (e.haltungen.indexOf(h) < 0) e.haltungen.push(h);
++        // DAS GERÄT IN DER HAND (rollen-menge-2): was der Bewohner am Werk hält (koerper `leibGeraet` → `b.geraet`, Waffe, Werkzeug)
++        const g = b.werkzeug || b.waffe || b.geraet;
++        if (g) geraete[g] = (geraete[g] || 0) + 1;
+     }
+     takte.push(await auf(2));
+     for (const b of liste) if (am(b)) per[String(b.rolle)].am2++;
+     takte.push(await auf(10));
+     const R = Object.entries(per);
+     const haltungen = [...new Set(R.flatMap(([, e]) => e.haltungen))];
++    // DIE HANDLUNG, nicht der Name der Haltung (rollen-menge-2): ein Name trägt Akt, Handlung, Stufe und Kranken („arbeit/hammer/
++    // geselle“) — zwei Stufen desselben Tuns sind EINE Handlung. Gezählt die Wörter des Gesetzes der Handlung (koerper
++    // LEIB_SATZ.handlung, je Werk EIN Wort) in den Namen am Werk; trägt der Kern kein Gesetz der Handlung, zählt keine
++    const KC = window.__koerperCore;
++    const tun = new Set(KC && KC.LEIB_SATZ && KC.LEIB_SATZ.handlung ? Object.values(KC.LEIB_SATZ.handlung) : []);
++    const trenner = (KC && KC.LEIB_SATZ && KC.LEIB_SATZ.trenner) || "/";
++    const handlungen = [...new Set(haltungen.flatMap((h) => h.split(trenner).filter((w) => tun.has(w))))].sort();
+     const top = R.filter(([, e]) => e.am10 > 0).sort((a, b) => b[1].am10 - a[1].am10)[0];
+     const aus = {
+         mitWerk: liste.length,
+@@ -187,6 +198,8 @@
+         rollenAm: R.filter(([, e]) => e.am10 > 0).length,
+         rollenTag: R.filter(([, e]) => e.am10 > 0 && e.am2 === 0).length,
+         haltungen,
++        handlungen,
++        geraete,
+         je: Object.fromEntries(R.map(([k, e]) => [k, [e.soll, e.am10, e.am2]])),
+         takte,
+         pose: null,
+@@ -708,11 +721,13 @@
+             await K.schritt(7, async () => K.nicht(7, { n: b().am10, fehlt: "10⁸ Arbeitende je Stadt, ≥ 10⁶ sichtbar: " + b().am10 + " am Werk" }));
+             // S2 zuletzt (S1 urteilt mensch.K2#2): der Spieler steht 9 m vor der Rolle mit den meisten am Werk, 10 Uhr
+             await K.schritt(2, async () => {
+-                const n = b().haltungen.filter((h) => h !== "keine").length;
+-                if (n < 10) return K.nicht(2, { n, fehlt: "10 Berufe mit Handlung: am Werk tragen " + b().am10 + " Bewohner aus " + b().rollenAm + " Rollen " + n + " Handlung(en) (" + b().haltungen.join("/") + ") — die Haltung folgt dem Akt des Tags, nicht dem Beruf (koerper tagesHaltung)" });
++                const n = b().handlungen.length;
++                const ger = Object.entries(b().geraete).map(([k, v]) => k + " " + v).join(", ") || "keines";
++                H.zeile("Handlung am Werk: " + n + " (" + b().handlungen.join("/") + ") in " + b().haltungen.length + " Haltungen; Gerät in der Hand: " + ger);
++                if (n < 10) return K.nicht(2, { n, fehlt: "10 Berufe mit Handlung: am Werk tragen " + b().am10 + " Bewohner aus " + b().rollenAm + " Rollen " + n + " Handlung(en) (" + (b().handlungen.join("/") || "keine") + "; Haltungen " + b().haltungen.join(" · ") + "; Gerät " + ger + ") — die Haltung folgt dem Akt des Tags, nicht dem Beruf (koerper tagesHaltung, LEIB_SATZ.handlung)" });
+                 const p = b().pose;
+                 const bild = await K.bild(2, { px: p.px, py: p.py, pz: p.pz, lx: p.lx, ly: p.ly, lz: p.lz });
+-                K.auge(2, { bild: bild.datei, pose: "9 m südlich der Mitte der Rolle " + p.rolle + " am Werk um 10 Uhr, Ego 1,7 m", mass: n + " Handlungen am Werk" });
++                K.auge(2, { bild: bild.datei, pose: "9 m südlich der Mitte der Rolle " + p.rolle + " am Werk um 10 Uhr, Ego 1,7 m", mass: n + " Handlungen am Werk (" + b().handlungen.join("/") + "), Gerät in der Hand: " + ger });
+             });
+         },
+         seite: { BERUF },

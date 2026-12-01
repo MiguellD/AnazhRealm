@@ -1,17 +1,32 @@
-Stations-Kandidat rollen-menge-2 Kopf 1 — KEIN Diff gegen den Zweig `punkte-maschine`: die Stationen messen unverändert.
+Stations-Kandidat der Bahn rollen-menge-2 — karte2.mensch.wirtschaft.beruf#2 „10 Berufe mit Handlung“
 
-Anspruch (ANSPRUCH.txt): karte2.mensch.wirtschaft.beruf#2 · karte2.mensch.leib.ausdruck#2 — beide urteilen nach erfülltem Umfang
-am Auge (`K.auge`, Bild der Station), im Zweig `punkte-maschine` meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js
-(Leiter mensch.wirtschaft.beruf, S2) und meisterkarte-quelle/punkte/stationen/k2-mensch-leib.js (Leiter mensch.leib.ausdruck, S2).
+Station: meisterkarte-quelle/punkte/stationen/k2-mensch-wirtschaft.js im Zweig `punkte-maschine` (Leiter mensch.wirtschaft.beruf,
+Leser BERUF, Schritt 2). Diff: k2-mensch-wirtschaft.diff in diesem Ordner (gegen die rohe Datei des Zweigs `punkte-maschine`, 1.12.).
 
-Vorhersage (node, am Gesetz des Kopfs, nicht an einer gebooteten Welt):
-- beruf#2: der Leser zählt verschiedene `b.gemuet.haltung` am Werk um 10 Uhr ≠ „keine“, Soll ≥ 10. Akte c14ec95b (GTX 1060): 7.
-  Der Kopf trägt die Hand des Berufs (koerper `LEIB_SATZ.handlung`, 16 Wörter über 22 Berufe, Namen des Satzes 25 → 110) —
-  gezählt über `_bewohnerGemuet(…).haltung` (gate:koerper-kern L9): 16 Namen am Werk ≥ 10 → die Station erreicht `K.auge(2)`.
-- ausdruck#2: ZENSUS zählt unter den 100 nahen Bewohnern `last || traegt || wunde || verletzt || narbe`, Soll > 0 bei n ≥ 100.
-  Akte c14ec95b: 0. Der Kopf trägt den Leib im Lebenslauf (stamm/siedlung-leib.js `LEIB_LAUF`): verheilte Wunde bei 19,4 %
-  (Hof) bzw. 5,1 % (Werk) der Erwachsenen (Judd & Roberts 1999), der Korb beim Einkauf 8 kg — über 6 000 Sätze (gate:koerper-kern
-  L8) Wunde Hof 23,0 %, Werk 5,1 %; Erwartung unter 100 nahen ≥ 4 → die Station erreicht `K.auge(2)`.
+WAS DER DIFF ÄNDERT (das Soll bleibt: 10, der Richter bleibt „Beruf aus 1 Bild benannt ≥ 80 %“):
+- Gezählt wird die HANDLUNG, nicht der Name der Haltung. Ein Name trägt Akt, Handlung, Stufe und Kranken („arbeit/hammer/geselle“);
+  zwei Stufen desselben Tuns sind EINE Handlung. Der Leser zählt die Wörter des Gesetzes der Handlung (koerper
+  LEIB_SATZ.handlung, je Werk EIN Wort) in den Namen am Werk. Bis hier zählte er Namen — 35 Namen am Werk wären „35 Handlungen“,
+  auch wenn alle dasselbe täten: der Diff macht die Station STRENGER, nie weicher.
+- Neu im Beleg: das Gerät in der Hand je Gattung (b.werkzeug · b.waffe · b.geraet, koerper leibGeraet) — die Rolle auf 30 m
+  (Tracht + Werkzeug + Ort), die das Bild des Auges zeigt.
 
-Station nicht gefahren: keine GPU und kein stadt-voll binnen der Frist in der Cloud (die pm-Leser-Läufe verlangen den Zweig
-`punkte-maschine`, 15 GB) — der Vor-Richter fährt sie am Kopf.
+VORHERSAGE (node, headless, Null-Renderer; Linse werkort der Kreatur-Probe, derselbe Messort stadt-voll 10 Uhr, am Kopf
+5a5901c6 der WIP-Linie; der Leser der Linse liest koerper tagesHaltung(akt, rolle, satz) — das Gesetz, das das Gemüt des
+gezeichneten Leibs trägt):
+- am Werk (≤ 1,5 m): 1 043 Bewohner in 35 Haltungen
+- Handlungen: 12 — ausrufen/beten/gabeln/hacken/heben/kneten/saegen/schaben/schreiben/spannen/tragen/waegen
+  (es fehlen hammer — die volle Stadt trägt keine Schmiede —, angeln, lesen, schleifen)
+- Gerät in der Hand im Satz: 264 von 264 Haltern, 6 Gattungen (beil 145, spaten 72, messer 20, schaufel 13, langbogen 8,
+  langschwert 6), Griff 0,015–0,06 m an der Hand, 104–247 Ecken je Gerät.
+- Also: Schritt 2 liest n = 12 ≥ 10 und geht ins AUGE (Bild 9 m südlich der Rolle mit den meisten am Werk, 10 Uhr, Ego 1,7 m).
+  Vor dem Kopf von rollen-menge-1 las die GTX 1060 (c14ec95b) 7 Namen, „die Haltung folgt dem Akt des Tags, nicht dem Beruf“.
+
+EHRLICH OFFEN:
+- Die Station endet im Auge („Beruf aus 1 Bild benannt ≥ 80 %“, Blindpaar) — gebucht ist die Sprosse erst mit diesem Urteil.
+- Die Tiefe „Hammer trifft, Werkstück ändert Form“ misst die Station nicht; der Hammer fehlt am Messort stadt-voll.
+- Die Station liest das Gemüt des Blicks (b.gemuet.haltung, geschrieben im Bild-Takt) — die Vorhersage liest das Gesetz
+  direkt; weichen beide ab, ist das ein Befund am Schreiber des Gemüts (stamm/siedlung-bewohner.js `_bewohnerGemuet`).
+
+Wände: Syntax des Kandidaten in node geprüft (vm.Script); `node punkte.cjs liste` nicht gefahren (der Zweig `punkte-maschine`
+wird nie ausgecheckt) — der Setzer fährt sie nach der Landung.

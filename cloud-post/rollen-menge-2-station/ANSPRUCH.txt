@@ -1,2 +1,1 @@
 karte2.mensch.wirtschaft.beruf#2
-karte2.mensch.leib.ausdruck#2
