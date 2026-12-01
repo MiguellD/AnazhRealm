@@ -153,6 +153,9 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 - Vorprüf am Kopf: format 0 · lint 0 · check:statik GANZ 0 · daten-contract GRÜN · diag-planet --anker GRÜN (ort.kohlenstoff, ort.co2, ort.rodung) · Selbsttest GRÜN.
 - stoffe#6 sitzt als ein Commit AUF Kopf 8 bereit (Zweig klee-stickstoff-s6b), Anker GRÜN (72,0 %). f6b6285f: format 0 · lint 0 · statik GANZ 0 · daten-contract GRÜN. Er wird Kopf 9 auf dein Wort.
 
+## 1.12. 19:10 klee-stickstoff — VORPRÜF-KOPF 9d = f556aa3c563cfa1eedcdfe163af7f6cebff17f5b (Zweig klee-stickstoff-k9d, auf main abb95ad5) — Auftrag 18:35
+- Baum byte-gleich 9c (1f1efa89), Betreff endet `[gpu-probe: bild:wiese@0.5] [ci voll]`, Rumpf trägt „Bild: keins — Stoff-Bilanz ohne sichtbare Änderung (Boden-C Tropenwald 118/123, Moor 891/643 t C/ha)“, ANSPRUCH.txt karte2.leben.oeko.stoffe#4 · #6.
+
 ## 1.12. 18:40 klee-stickstoff — stoffe#3 an der Quelle des Solls gelesen: der Richter trägt kein Band
 - Karte 2 (vision/MEISTERKARTE-2.md, leben.oeko.stoffe #3): Richter „C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)“ — „im Band“ ohne Grenze. pm k2-planet.js `soll` (Z. 97–141) nimmt dann die Zahl des Worts mit rel „=“: Tropenwald = 200 · Steppe = 10, Toleranz 1e-9. Kein Median eines Gesetzes trifft das; jede andere Form (band, ±, ±%) verlangt ihre Grenze IM Wort oder in einem Feld der Sprosse (quelleFeld), und Umfang/Tiefe/Preis von #3 tragen keine Zahl. 14 andere Sollwörter mit „~“ (k2-planet 1486 · 4210 · 5017 · 7173 · 7206, k2-zusammenspiel 876 · 7579 …) tragen ihr „±n“ im Wort — #3 nicht.
 - Befund am Apparat (EINE Zeile, Regel 11:02): `leben.oeko.stoffe#3` ist so, wie das Wort steht, NIE buchbar — Ziel: die Grenze des Bands ins Wort der Karte (Schöpfer, z. B. „Tropenwald ~200 t C ±25 %“), danach ist #3 eine Zeile `rel: "±%"` mit ref 200/10 und IPCC 2000 als refQuelle; das Gesetz misst heute Af 177,0 (−11,5 %) · BS 6,0 (−40 %).
