@@ -385,6 +385,73 @@ async function kundeBlick(B, pose, aus, A) {
     return { bild: path.basename(aus), bytes: buf.length, ziel, abstandM };
 }
 
+// DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 6 m vor A.
+// Zwei Momente — B GEHT (quer, die Taste D gehalten) und B STEHT —, je das Bild BEIDER Seiten und, aus demselben Promise.all gelesen,
+// die Orts-Abweichung des fremden Leibs waagrecht: wo A den Leib von B zeichnet (das Mesh des Peers, netz-p2p `_p2pUpdatePeer`) ↔
+// wo B steht, und umgekehrt. ROT, wenn ein Leib im Stehen um mehr als eine Leibesbreite (2 × PLAYER_WALL_RADIUS) neben seinem Ort
+// gezeichnet wird oder unsichtbar bleibt.
+async function sichtPaar(A, B, aus) {
+    const lies = () => {
+        const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
+        const e = [...s.p2p.peers.values()][0];
+        const m = e && e.mesh;
+        return {
+            selbst: { x: p.x, z: p.z },
+            fremd: m ? { x: m.position.x, z: m.position.z, sichtbar: !!m.visible } : null,
+            uhr: +s.timeOfDay.toFixed(3),
+            leib: 2 * r.constructor.PLAYER_WALL_RADIUS,
+        };
+    };
+    const a0 = await A.evaluate(() => {
+        const r = window.anazhRealm, p = r.state.playerMesh.position;
+        r.setTimeOfDay(0.5, "spieler");
+        return { x: p.x, z: p.z };
+    });
+    await B.evaluate((a) => {
+        const r = window.anazhRealm, s = r.state, x = a.x + 6, z = a.z;
+        r.setTimeOfDay(0.5, "spieler");
+        s.playerMesh.position.set(x, r._voxelSurfaceY(x, z) + 1, z);
+        s.yaw = r._blickGierZu(a.x - x, a.z - z);
+        s.pitch = -0.05;
+    }, a0);
+    await A.evaluate((b) => {
+        const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
+        s.yaw = r._blickGierZu(b.x - p.x, b.z - p.z);
+        s.pitch = -0.05;
+    }, { x: a0.x + 6, z: a0.z });
+    await sleep(2500); // B kommt an seinem Ort an, beide Seiten tragen den fremden Leib
+    const schuss = async (P, datei) => {
+        await P.bringToFront();
+        await sleep(150);
+        const buf = await ((await P.$("canvas")) || P).screenshot({ type: "png" });
+        fs.mkdirSync(path.dirname(datei), { recursive: true });
+        fs.writeFileSync(datei, buf);
+        return { bild: path.basename(datei), bytes: buf.length, t: Date.now() };
+    };
+    const moment = async (name) => {
+        const [la, lb] = await Promise.all([A.evaluate(lies), B.evaluate(lies)]);
+        const ab = (x, y) => (x && y ? +Math.hypot(x.x - y.x, x.z - y.z).toFixed(3) : null);
+        const ba = await schuss(A, aus.replace("%s", name + "-A"));
+        const bb = await schuss(B, aus.replace("%s", name + "-B"));
+        return {
+            name,
+            aSiehtB: { abweichungM: ab(la.fremd, lb.selbst), sichtbar: !!(la.fremd && la.fremd.sichtbar) },
+            bSiehtA: { abweichungM: ab(lb.fremd, la.selbst), sichtbar: !!(lb.fremd && lb.fremd.sichtbar) },
+            uhr: [la.uhr, lb.uhr],
+            leibM: la.leib,
+            bilder: [ba.bild, bb.bild],
+            schussAbstandMs: bb.t - ba.t,
+        };
+    };
+    await B.keyboard.down("KeyD");
+    await sleep(1200);
+    const geht = await moment("geht");
+    await B.keyboard.up("KeyD");
+    await sleep(1500);
+    const steht = await moment("steht");
+    return { geht, steht };
+}
+
 const poseVon = (A) =>
     A.evaluate(() => {
         const s = window.anazhRealm.state, p = s.playerMesh.position;
@@ -424,7 +491,7 @@ async function bildPaar(A, B) {
     return { abweichungPct: pct(a1, b1), rauschenPct: pct(a1, a2), w: a1.W, h: a1.H, pose };
 }
 
-module.exports = { oeffne, leibLatenz, tatSpur, werkBeiB, kundeTaten, kundeBeiB, kundeBlick, bildPaar, netzZahl, sage, SCHWELLE, LATENZ_PROBEN };
+module.exports = { oeffne, leibLatenz, tatSpur, werkBeiB, kundeTaten, kundeBeiB, kundeBlick, sichtPaar, bildPaar, netzZahl, sage, SCHWELLE, LATENZ_PROBEN };
 
 // ── DER SELBSTLAUF: eigener save-server, Null-Rezept (die Mechanik des Wegs; Bild und Zeit misst nur das Gerät) ──
 if (require.main === module) {
@@ -443,8 +510,8 @@ if (require.main === module) {
         try {
             const url = "http://127.0.0.1:" + PORT + "/index.html";
             const A = await browser.newPage();
-            await A.setViewport({ width: 640, height: 400 });
-            await nullRenderer(A);
+            await A.setViewport(BILD ? { width: 960, height: 540 } : { width: 640, height: 400 });
+            if (!BILD) await nullRenderer(A); // im Bild-Lauf zeichnet auch A: die Szene sind zwei Seiten, die einander sehen
             await A.evaluateOnNewDocument(frageJa);
             await A.evaluateOnNewDocument(schleifenMarke);
             await A.evaluateOnNewDocument(pumpe);
@@ -461,6 +528,12 @@ if (require.main === module) {
             console.log("GEGENSTELLE A tut " + kunde.taten.length + " Taten am Ort " + kunde.ort + ", ehe B kommt");
             G = await oeffne(browser, A, { url, nullRenderer: BILD ? null : nullRenderer, viewport: BILD ? { width: 960, height: 540 } : { width: 640, height: 400 }, vorSeite: [pumpe], frist: BILD ? 240000 : 60000 }); // prettier-ignore — B auf der echten GPU (Pascal, Probe bd1c685c): Beitritt nicht binnen 60 s
             if (BILD) {
+                const SP = await sichtPaar(A, G.B, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-sicht-%s.png"));
+                for (const m of [SP.geht, SP.steht]) {
+                    const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && (m.name === "geht" || (m.aSiehtB.abweichungM <= m.leibM && m.bSiehtA.abweichungM <= m.leibM));
+                    console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht im Dorf (Uhr " + m.uhr.join("/") + "), B " + m.name + ": A sieht B " + (m.aSiehtB.sichtbar ? "" : "NICHT ") + "— Orts-Abweichung " + m.aSiehtB.abweichungM + " m · B sieht A " + (m.bSiehtA.sichtbar ? "" : "NICHT ") + "— " + m.bSiehtA.abweichungM + " m (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
+                    if (!gut) rot.push("Sicht " + m.name);
+                }
                 const KB = await kundeBeiB(G.B, kunde, { frist: 120000 });
                 const blick = await kundeBlick(G.B, kunde.pose, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-kunde-dorf.png"), A);
                 const gut = KB.richtigAnteil >= 1 && KB.zeugen >= 1 && blick.bytes > 0 && Number.isFinite(blick.abstandM);
