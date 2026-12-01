@@ -5694,14 +5694,17 @@
             saegen: Object.freeze({ pose: Object.freeze({ armRX: -0.6, elbowR: 1.0, armLX: -0.3, elbowL: 0.4, spineX: 0.22, hipLZ: -0.1, hipRZ: 0.1, bodyZ: 0.04 }), freq: 1.3 }), // prettier-ignore
             schreiben: Object.freeze({ pose: Object.freeze({ headX: 0.38, armLX: -0.35, armRX: -0.45, elbowL: 1.3, elbowR: 1.4, spineX: 0.2 }), freq: 0.6 }), // prettier-ignore
             waegen: Object.freeze({ pose: Object.freeze({ armLX: -0.55, armRX: -0.4, elbowL: 1.0, elbowR: 0.8, armL: 0.15, headX: 0.12 }), freq: 0.7 }), // prettier-ignore
-            ausrufen: Object.freeze({ pose: Object.freeze({ headX: -0.12, armR: 0.9, armRX: -0.4, elbowR: 0.3, spineX: -0.04 }), freq: 1.0 }), // prettier-ignore
+            // (rollen-menge) der Ausrufer legt die Hand an den Mund, der Spanner spannt die Sehne vor dem Rumpf — die Arbeit liegt VOR dem
+            // Leib (die Schulter beugt, die Abspreizung bleibt im Band der Ruhe, ARM_RUHE.spreizGrad: gate:mensch-anatomie haltung.band);
+            // bis hier hoben beide den Arm seitlich (52° · 63°), am Markt und im Revier stand die Menge in der A-Haltung
+            ausrufen: Object.freeze({ pose: Object.freeze({ headX: -0.12, armR: 0.15, armRX: -1.1, elbowR: 1.9, spineX: -0.04 }), freq: 1.0 }), // prettier-ignore
             tragen: Object.freeze({ pose: Object.freeze({ elbowL: 1.5, elbowR: 1.5, armLX: -0.25, armRX: -0.25, spineX: -0.05 }), freq: 1.2 }), // prettier-ignore
             heben: Object.freeze({ pose: Object.freeze({ kneeL: 0.35, kneeR: 0.35, spineX: 0.35, armLX: -0.6, armRX: -0.6, elbowL: 0.3, elbowR: 0.3 }), freq: 0.8 }), // prettier-ignore
             gabeln: Object.freeze({ pose: Object.freeze({ armLX: -0.9, armRX: -1.2, elbowL: 0.6, elbowR: 0.5, spineX: 0.18, hipLZ: -0.08, hipRZ: 0.08 }), freq: 1.0 }), // prettier-ignore
             beten: Object.freeze({ pose: Object.freeze({ headX: 0.3, armLX: -0.35, armRX: -0.35, elbowL: 1.6, elbowR: 1.6, armL: -0.12, armR: -0.12 }), freq: 0.4 }), // prettier-ignore
             lesen: Object.freeze({ pose: Object.freeze({ headX: 0.25, armLX: -0.5, armRX: -0.5, elbowL: 1.1, elbowR: 1.1 }), freq: 0.5 }), // prettier-ignore
             schleifen: Object.freeze({ pose: Object.freeze({ armLX: -0.6, armRX: -0.75, elbowL: 0.8, elbowR: 0.6, spineX: 0.28, headX: 0.18 }), freq: 1.4 }), // prettier-ignore
-            spannen: Object.freeze({ pose: Object.freeze({ armL: 1.1, armLX: -0.2, elbowL: 0.05, armR: 1.0, elbowR: 1.5, headY: 0.2, spineY: 0.15 }), freq: 0.5 }), // prettier-ignore
+            spannen: Object.freeze({ pose: Object.freeze({ armL: 0.15, armLX: -0.7, elbowL: 0.3, armR: 0.1, armRX: -0.5, elbowR: 1.4, headX: 0.15, spineX: 0.1 }), freq: 0.5 }), // prettier-ignore
             angeln: Object.freeze({ pose: Object.freeze({ armRX: -0.9, elbowR: 0.4, armLX: -0.6, elbowL: 0.6, spineX: 0.1, headX: 0.18 }), freq: 0.3 }), // prettier-ignore
             hacken: Object.freeze({ pose: Object.freeze({ armLX: -0.8, armRX: -1.0, elbowL: 0.45, elbowR: 0.3, spineX: 0.4, headX: 0.2, kneeL: 0.1, kneeR: 0.14 }), freq: 0.8 }), // prettier-ignore
         }),
