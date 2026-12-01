@@ -2985,10 +2985,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 223,
-    "heute": 30,
+    "heute": 31,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 16.6,
+    "anteilHeute": 17,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -3880,7 +3880,7 @@
        "richter": "Zoom Orbit → Taucherbrille: Dichte je Zelle ±10 % über alle Stufen, keine Ladepause"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Kohäsion fliehend 0,981 headless, Radeon ROT (alte Tiere K1 1/2); Star-Trupp 60–140 gebaut, am Gerät ungemessen; ~30 Fische einzeln, kein Fischschwarm; höchstens 20 gezeichnete Leiber (dirigent-kern.js maxCreatures).",
@@ -20100,7 +20100,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 174,
+  "heute": 175,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20115,7 +20115,7 @@
   },
   "gliederLeitern": 9,
   "beide": 79,
-  "nachwache": 95
+  "nachwache": 96
  },
  "zusammengelegt": [
   {
