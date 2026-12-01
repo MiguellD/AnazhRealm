@@ -1,0 +1,88 @@
+{
+ "leiter": "leben.kopplung.leben-formt-planet",
+ "sprosse": 2,
+ "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
+ "datum": "2026-12-01T15:10:36.315Z",
+ "soll": "Gegenlauf: Erosion gerodet ≥ 5× bewaldet, Rutschung sichtbar",
+ "station": "karte2.leben.kopplung.leben-formt-planet#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S2 erosionVerhaeltnis 599,066 × gegen Soll ≥ 5 × ✓ · rutschungM3 323,209 m³ gegen Soll > 0 m³ ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (der Deckel der Leiter: kein Schuss nach 24 s)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "bilder": 0,
+    "fenster": {
+     "von": "2026-12-01T15:03:46.721Z",
+     "bis": "2026-12-01T15:10:36.315Z"
+    },
+    "quelle": "kein Preis: der Preis-Lauf nannte sein Stück nicht (kein Ergebnis von `/lauf`)",
+    "referenz": {
+     "f": 1.041,
+     "fEin": 1,
+     "fAlle": 1.041,
+     "vor": {
+      "ein": 83.5,
+      "alle": 219.4,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.06,
+       "soll": 3,
+       "reihe": [
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.08,
+        0.08
+       ]
+      }
+     },
+     "nach": {
+      "ein": 86.7,
+      "alle": 199.6,
+      "tor": {
+       "ruhig": true,
+       "s": 0,
+       "kerne": 0.06,
+       "soll": 3,
+       "reihe": [
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.08,
+        0.08
+       ]
+      }
+     },
+     "ruhe": {
+      "ein": 87.3,
+      "alle": 210.7,
+      "n": 944,
+      "von": "2026-11-30"
+     },
+     "nachGruendung": {
+      "f": 1.234,
+      "ein": 107.7,
+      "alle": 246.9,
+      "fahrten": 4,
+      "s": 61.8,
+      "ruhig": true
+     },
+     "umfeld": "sitzung",
+     "rechner": "win32 · 12 Kerne · Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz"
+    },
+    "posten": {
+     "fehler": "Connection closed."
+    },
+    "urteil": "FEHLT",
+    "treppe": "2026-11-23b"
+   }
+  }
+ ]
+}

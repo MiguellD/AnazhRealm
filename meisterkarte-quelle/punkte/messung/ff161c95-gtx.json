@@ -1,7 +1,7 @@
 {
  "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
  "geraet": "gtx",
- "zeit": "2026-12-01T14:59:50.206Z",
+ "zeit": "2026-12-01T15:10:36.470Z",
  "host": "LAPTOP-4BN3RL0L",
  "je": {
   "profiband.K4#1": {
@@ -1207,6 +1207,75 @@
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session"
+  },
+  "karte2.leben.kopplung.leben-formt-planet#2": {
+   "gruen": true,
+   "zahl": "S2 erosionVerhaeltnis 599,066 × gegen Soll ≥ 5 × ✓ · rutschungM3 323,209 m³ gegen Soll > 0 m³ ✓ · Zeuge: die Welt geändert · Bild (Beleg) fehlt (der Deckel der Leiter: kein Schuss nach 24 s)",
+   "exit": 2,
+   "minuten": 5.77,
+   "gpu": "nvidia/pascal",
+   "konsum": "k18469ed5619d",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "kbd7d93a6b566",
+   "s": 345.8,
+   "fremd": {
+    "s": 349,
+    "takte": 158,
+    "fremdS": 106.42,
+    "kerne": 0.305,
+    "fensterKerne": 0.783,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      14.67
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      13.14
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      11.3
+     ]
+    ],
+    "dienerS": 67.63,
+    "diener": [
+     [
+      "System",
+      33.31
+     ],
+     [
+      "WmiPrvSE.exe",
+      18.05
+     ]
+    ],
+    "geraetS": 117.22,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      66.47
+     ],
+     [
+      "svchost.exe",
+      44.31
+     ],
+     [
+      "SearchIndexer.exe",
+      3.48
+     ]
+    ],
+    "eigenS": 639.88,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T15:03:46.721Z",
+   "abdruck": "aef142633a0c",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
   }
  },
  "konsumTafel": {
@@ -1227,7 +1296,8 @@
   "k27102132b0fb": "bVXRbqMwEPyXPLbnboghGEt9cMrpWukq5T5hDWsgIRDZEKqc7t9PJCEJpPuEYNY7nhmbv7M9JlvM6GXj6momZ0+zHzOHB2KO7IHsy8bN5CxKvAVxqc4FSqm3HpbYYt84SAvM2LbEKmNHqlzrXpJT19Mdpiw0oK4w3xFrbUNFeQGZKPWjpYTup1JrAIANvHevr9PWUlNaswYNDY1z4oEgOQW2LkNNDFtzGnYBI0U+LiWcSsTqM4ZLZQBCqY8YVrCByWIaq3TM1vMiXIYXIf5MWaYFUsPKonLDXC8NIzOXwzDoPh96LHbsiJSXZC9NJDzP1wPZVT8qW8OUnClb50bDBE+DhZAA0RSbkSuSvGF7W2uqLnAdLUIP5epR7WzfMnPPCLVGoada50hVRnbEYc4Ts/QkfInpolvckUVWYT5sM8Bwmd60AfjO+fJE/DRiIO5zsRDeqLE3FQ69wKka1Xow+VymGz4kV0imHoa6JC/sbiyX8Wkx5/L3I0WXY0qWbWvXXNGcQn+uz0H5iOHMRaymnbfNDR4iorgLDAhQ7w9auto0HVpi2b4d1PQpCAOp1McDuMHd7kqLC+RTI13TB/2exiIyQeBLgOfzQXnc9PlYsCMVJV1zm4Q8km+xmoIPFncMdWYLYy7gSAeJib4La0dlw3RdNxdkknqcGwlHqO4NP/Q3xmrs9vtX7X6pbDr+tGJtm4GoRs19X5osFgDCTNGFbViHST7AQ66JuOwzNoEeyZaU0Ug643m4SCV0t4Sp2B8enkehPT44eyyoHN+ilKCvA/mNDR3ZrcZqO+yK89B4p8itPtV6rMxm30cf1gLG72Oj/pzuMlDZefE9JbC3tSn62w9ybF2OZXP7Pfz7Dw==",
   "kad3653a8daee": "bVXBbqNADP2XHLdLHTIQYKQenFKpWW2k9LhHD3iAhEA0Q0rV1f77iiQkBfpOHJ7t52d7+Ds7UrKnjB93tq5mcvZj9nNm6Z0dy+adzePOzuQsStwFC4kXACI+d7TEFMfGQlkoIFVRfmDnZBouysfkHKaj1IuWEtoXxC0AwA5eW7xhjU9P4zSl4rR2GtLcJ5mz8EOWY+LJZqTYoZM+F76SiSOPlhLOCGPcxHBFBhAirmNYwQ5wg5C3k+qKqnTYgetGtAwktmtEfBvz04K4ccqisn19Nw0iPZd9UWg3kxhDrfNJnJdsrkEcuq6netGrzppsCzAK1OXJ2kGxUKT+IpQA0ZibsS2SvHGOplZcXekqWgQuydW07+x4cvRXRaQUhWrseU5cZWwGGuYi0UtXwkc4TrqnAxtyKsr7Nn0KlundGwB4nWopz8LPJXrhnggXoTsI7IYL753BKQ6w7Yd9gb6tW3KjZNO1s0lemMPQLu3xYi7k76lEm1PKxtnXtrmxBQfeXF0uZB3DRUu4Gkfem+tnSEThl4WBEPB14qWtddOSYSc7nno3PfYDXyKuJ+SGDoebLBGSGA/SNt2if5WxiLTvexLg4XIw06YvZ+F8clHybW+TQETyOfbG5HdDB4dUZgqtr+RI+YmOvlvWlsvGUXXdXJlJ6gqhO0uqwcS7V2Q1nPbrR21fMMMRXjyc3N25Sm2aXrwiJTxP6iwOAUI9ZhemcVpK8p4eCMUsvtvzTzYlZzywU7suLVIJ7X3rMPb6j4dBW5/TjAV3Rlf2ZHunE/KUL78ZTctmr6ja910JEWhX/kLE1Qa3Q1ues8s5xAgj4Bti/PxHD+grPBc6cgJHU+uiex0hp5PNqWzuv4t//wE=",
   "k22badfe6ff80": "tVVBj5s8EP0vObb1OmAIxlIPTlh1U3XV9NjjGMbAhkBkw1Kl+v77J0icXaCHXjo3S29m3jy/sX+vzpAeIceHF9vUK7H6sPq0svCKxKJ5RfPwYldiFaeej0zIH3IIKqXcDbDUlOfW0qyEnBwNQtsZUqHC+iEd09IwiONQ0H8R/eNAJZcuvshHud/Jd7SqUlFQNRQnJJ1psaxutHScBfFGjCUOQ60X+tTfC8m9/Px5XqZSmDWkBY2uyBpZyFHMgZ3NQSGBTo+Nb2DAOIDNTQieyOfEjZGP531Ct/SFymdJi37RXUGdTSfwvBg2kZD9Xkr5Y47PSsCWVGVtXX8vi2K9fruI/nmRY6AnF8CiQnNLQu55gXKkt6PcB0pnibrqrJ004ywLfS4ojefYHG2ZFi05m+bNJCr2Iw/Edjl3fu6Ifs8IlAKu5poXgHWOZsJhzVK98QT9xedFj3BCA6SGwo0ZQrTJJiZ9WnJx9j5hbVOX6us1bDb/wN98rpxrP1XOD1TEhfzb2E1O27/Ou0cyX69qvM5ReEcqYNzn3kwTntDXwXbZtN7BrcA19H0J0zskXy6jTYvSnKZS6AD9NRPflhdnC8jQkGNj2zuaYRSs1VW4fUKvXPh2nvk2nHM2APB3a0Q5lU8Lh9lGtz0YJPm5cx4LMIxCIeV+AW7hdLrTYhzYH+8zl4uNte3wLLyn58c6DANB6cfr87IU4/qIkAuWFd63PI1YLHZJMAe/GjgRULkptb6BYxWmOv7TavdYtUQ1Teue/sxjTA9S1RMnDG/uzHlPXmO/9/l85MdgOfPYpTGtI69AsSAQOk84pVzP0aVpSQ9p4eARU4hMDH6cQS9oKsxxIqf2PPAzQXt9pX7hUh6i2xj642Ssy8IFlxIHoWvbWad0CoG6/YbTq+nRHBXURzcVY5H2xNdhSZ/lYarKLr+uSSLnj8bwOye7n/T2KX6XMunpr8ex0RlTejaNLoe/hBbQ2QKq9u3P/+9/",
-  "k6386896623ba": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbnH5CD/QAimBmQC5e7t8voLgC9htQ3VVd3TP8nZ0wOmBCr3tbFjMx+zH7ObN4JseSOZN53duZmIWRuyAm5E62AVLK9xYWmexUWcgzBagKTI/k1KaiLH+NujQdxl64FNB8SLkFANjDZ/P2Nk7NFcWlU6GmPnFOzOckxsDaJqjIwVp3ZDcwUujhUkAXfC2/1nCLpHverGEFexgVU1jEQ7WuG+IyELLZvEu5G6uMM6TKybPC9rxuHIR6LnoyaL4mOQYb54KU5mRuScRd11O92FVrZ7KFsTid19YOyDiL/QUXAOEYm5DNorRyTqZUVNzgKlwELorV1O3kVDv6UREqhVyNvU6RioTMQMOcRXrpCvjDx0UPeCSDToFp36aPwTL+9gbg2eTzTnhH0Qv3GF9wd5DYDhHOrcGxHMS2H/I1dNN/iO6QRE5IbZRm5ji0S3u0mDPxayrRphiTcQ6lre5oRoE3V6Ij2KzhqoWvxpnfzfUzRET+sDDAQX5OvLSlrho05CSnunfTIz/whZSbCbjC4/Eui3Fk40Haql30RxmLUPu+JwBergdl2vT1WDgXynK6720UsHBc/Gzw6KBKTKb1DRgqP9Lhs0VtKK8cVZbVDRnFLmNaAIPicdjn9rZYDSf96Zb2d5PIUXw8YyhN1YtWqJjnCZ2sOQDXY3RmKqfBKO3hAVNE7Nl+X8jklNDARu26uIgFNPqq+8Kl3Aa3q0C/DBb4Mq2YUWtwYWvbOxyhp3zxZCQNmYPC4tB3xVig3W79Vl9yO3TkPWmPAZw5DK1a6+7y3u30w7sGmo+O6EQRnEyps/ZWhBRrm2Jeff8S/v0H"
+  "k6386896623ba": "bVXRjqJAEPwXH2+PbXFAhkn2YVw3WZPbnH5CD/QAimBmQC5e7t8voLgC9htQ3VVd3TP8nZ0wOmBCr3tbFjMx+zH7ObN4JseSOZN53duZmIWRuyAm5E62AVLK9xYWmexUWcgzBagKTI/k1KaiLH+NujQdxl64FNB8SLkFANjDZ/P2Nk7NFcWlU6GmPnFOzOckxsDaJqjIwVp3ZDcwUujhUkAXfC2/1nCLpHverGEFexgVU1jEQ7WuG+IyELLZvEu5G6uMM6TKybPC9rxuHIR6LnoyaL4mOQYb54KU5mRuScRd11O92FVrZ7KFsTid19YOyDiL/QUXAOEYm5DNorRyTqZUVNzgKlwELorV1O3kVDv6UREqhVyNvU6RioTMQMOcRXrpCvjDx0UPeCSDToFp36aPwTL+9gbg2eTzTnhH0Qv3GF9wd5DYDhHOrcGxHMS2H/I1dNN/iO6QRE5IbZRm5ji0S3u0mDPxayrRphiTcQ6lre5oRoE3V6Ij2KzhqoWvxpnfzfUzRET+sDDAQX5OvLSlrho05CSnunfTIz/whZSbCbjC4/Eui3Fk40Haql30RxmLUPu+JwBergdl2vT1WDgXynK6720UsHBc/Gzw6KBKTKb1DRgqP9Lhs0VtKK8cVZbVDRnFLmNaAIPicdjn9rZYDSf96Zb2d5PIUXw8YyhN1YtWqJjnCZ2sOQDXY3RmKqfBKO3hAVNE7Nl+X8jklNDARu26uIgFNPqq+8Kl3Aa3q0C/DBb4Mq2YUWtwYWvbOxyhp3zxZCQNmYPC4tB3xVig3W79Vl9yO3TkPWmPAZw5DK1a6+7y3u30w7sGmo+O6EQRnEyps/ZWhBRrm2Jeff8S/v0H",
+  "k18469ed5619d": "bVXRjqJAEPwXH++ObXFAYJJ9GJdN1suZeMn9QA/0AIpgZkA2Xu7fLyCowPar1VPV1dX4d3HG6IgJvRxMWSz44tvix8LghSxD+kL65WAWfBFE9ooYb3+KdHauDOSZBJQFpieyal1Rlr9EHVQFsROsOTTvQuwBAA7w0Yh7bcXr6/SZXFJcWhUqGh5ZEnN9mvHVJkFJFtaqI+7BSIGDaw5d+aHYhdBXAuALsQ1hAwcQIhRpM2OXWMTjCWw7wLXHb3p/T/FxhlRZeVaYgd+OvUAt+UAKzW7Wo7GxrkhpTrpvIt+2HTmI3rRUyR5g0qjy2pgRmc9id+VzgGCKTchkUVpZZ11KKnq4DFaejXwznzs515Z6VoRSoi+nnqdIRUJ6pGHJIrW2OXz600ePeCKNVoHpMKaL3jp+eAMAH3MteSe8oxiEO8xf+faosV0uXFqDYzGq/bDsW6l73KI7JJnHzkRppk9ju5RDqyXjv+YSTYoxaetYmuqOZuQ5S3kLyjaEmxZ/M+18DDfsEBH9p8CAD+Jj5qUpVdWgJis514ObDrmey4XYzsAVnk53WczH2bGaqg36s4xVoFzX4QDfbwczH/p2FtaVspzuuY08FvC30JmCLxpPFspEZ0r14EC6kQq+CmtDeWXJsqx6ZBTbjCkOHhSjjbdfkc3zrt8E+3TMe5aKaTlidncdS6mrQbxEyRyHqyT0AXw1RWe6shqM0gHuMUnEeJu7CfRKOqeERnYq28ZVzKHpUxe2afD6MdT30VjX2bavGbVGF6Y2g9MROtLlX6ymIX2UWByHqRjzlM1/CiE2O7Efu/KWt+fQnc2kRCNE+KcBkTzQu43oiM4UwVmXKmu/jpBibVLMq8dfxL//"
  },
  "ungemessen": {
   "karte2.mensch.kultur.sprache#5": {
@@ -2046,130 +2116,164 @@
    "bahn": "sitzung",
    "modus": "session"
   },
-  "karte2.leben.kopplung.leben-formt-planet#2": {
-   "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
-   "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.692Z",
-   "abdruck": "aef142633a0c",
-   "port": 7804,
-   "bahn": "sitzung",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
-  },
   "karte2.leben.kopplung.stadt-im-netz#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
-   "exit": null,
-   "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":216892,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anaz 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,022 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":216892,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anaz 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,022 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkt",
+   "exit": 2,
+   "minuten": 5.77,
+   "grund": "der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":216892,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anaz 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,022 s) — kein Urteil, UNGEMESSEN (die Probe sah: S2 der Raffer trug die Seite antwortete nicht: /eval: {\"ms\":216892,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anaz 0 von 1 Takten in 0 s — am Budget der Leiter (die Leiter lief 47,022 s)) · Täter: @@PUNKTE@@ FEHLER Error: /eval: {\"ms\":1,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkt",
+   "gpu": "nvidia/pascal",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.692Z",
+   "s": 345.8,
+   "fremd": {
+    "s": 349,
+    "takte": 158,
+    "fremdS": 106.42,
+    "kerne": 0.305,
+    "fensterKerne": 0.783,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      14.67
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      13.14
+     ],
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      11.3
+     ]
+    ],
+    "dienerS": 67.63,
+    "diener": [
+     [
+      "System",
+      33.31
+     ],
+     [
+      "WmiPrvSE.exe",
+      18.05
+     ]
+    ],
+    "geraetS": 117.22,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      66.47
+     ],
+     [
+      "svchost.exe",
+      44.31
+     ],
+     [
+      "SearchIndexer.exe",
+      3.48
+     ]
+    ],
+    "eigenS": 639.88,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-01T15:03:46.721Z",
    "abdruck": "072554000e10",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.leben.kopplung.leben-formt-planet#2",
-   "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "modus": "session"
   },
   "karte2.same.kopplung.aufwaerts#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.862Z",
+   "zeit": "2026-12-01T15:10:36.396Z",
    "abdruck": "e506d69f1eb8",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "offen": 2,
+   "fahrt": "21776@mx4toipi"
   },
   "karte2.same.kopplung.ereignis#2": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.862Z",
+   "zeit": "2026-12-01T15:10:36.396Z",
    "abdruck": "eabd02c3167e",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "offen": 2,
+   "fahrt": "21776@mx4toipi"
   },
   "karte2.same.kopplung.gewalt#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.862Z",
+   "zeit": "2026-12-01T15:10:36.396Z",
    "abdruck": "c3fe155d402c",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "offen": 2,
+   "fahrt": "21776@mx4toipi"
   },
   "karte2.same.kopplung.kohaerenz#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.862Z",
+   "zeit": "2026-12-01T15:10:36.396Z",
    "abdruck": "20e785de9c68",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "offen": 2,
+   "fahrt": "21776@mx4toipi"
   },
   "karte2.same.kopplung.terraform#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:28.862Z",
+   "zeit": "2026-12-01T15:10:36.396Z",
    "abdruck": "96eaad446236",
    "port": 7804,
    "bahn": "sitzung",
    "zwilling": "karte2.same.kopplung.aufwaerts#2",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "offen": 2,
+   "fahrt": "21776@mx4toipi"
   },
   "karte2.same.entfaltung.abwesenheit#1": {
    "gruen": false,
-   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "zahl": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "exit": null,
    "minuten": 0,
-   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"}) — offen, UNGEMESSEN",
+   "grund": "die Welt der Sitzung trägt nicht mehr (Grundstellung: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c) — offen, UNGEMESSEN",
    "ungemessen": true,
-   "zeit": "2026-12-01T13:27:29.017Z",
+   "zeit": "2026-12-01T15:10:36.470Z",
    "abdruck": "148f77bd11af",
    "port": 7804,
    "bahn": "sitzung",
    "modus": "session",
-   "offen": 1,
-   "fahrt": "15812@mx4q4v8n"
+   "offen": 2,
+   "fahrt": "21776@mx4toipi"
   },
   "karte2.same.entfaltung.schirm#1": {
    "gruen": false,
@@ -2339,12 +2443,14 @@
   }
  },
  "sitzung": {
-  "start": "2026-12-01T13:20:15.566Z",
-  "ordner": "sitzung-20261201-142015",
+  "start": "2026-12-01T14:59:09.335Z",
+  "ordner": "sitzung-20261201-155909",
   "port": 7804,
   "warten": 0.03,
-  "bootS": 6.8,
-  "grundstellungS": [],
+  "bootS": 6.9,
+  "grundstellungS": [
+   0.2
+  ],
   "proben": 2,
   "freigaben": [],
   "geraet": {
@@ -2353,53 +2459,35 @@
    "preis": true
   },
   "offen": [
-   "karte2.same.preis.ausdauer#1",
-   "karte2.mensch.macht.recht#1",
-   "karte2.mensch.fahrzeug.lenker#1",
-   "karte2.mensch.geist.tag#2",
-   "karte2.mensch.leib.stoff#1",
-   "karte2.mensch.leib.gesicht#1",
-   "karte2.erleben.klang.stimme#1",
-   "karte2.leben.oeko.netz#2",
-   "karte2.leben.evolution.fremde-physik#1",
-   "karte2.same.massstab.sprung#1",
-   "karte2.leben.kopplung.leben-formt-planet#2",
-   "karte2.leben.kopplung.stadt-im-netz#2",
    "karte2.same.kopplung.aufwaerts#2",
    "karte2.same.kopplung.ereignis#2",
    "karte2.same.kopplung.gewalt#1",
    "karte2.same.kopplung.kohaerenz#1",
    "karte2.same.kopplung.terraform#1",
-   "karte2.same.entfaltung.abwesenheit#1",
-   "karte2.same.entfaltung.schirm#1"
+   "karte2.same.entfaltung.abwesenheit#1"
   ],
   "orte": [
    {
     "ort": null,
-    "vor": "karte2.same.preis.takt#1",
-    "s": 13.3,
-    "takte": 241,
-    "chunks": 99,
+    "vor": "karte2.same.massstab.sprung#1",
+    "s": 26.1,
+    "takte": 564,
+    "chunks": 81,
     "nach": null
+   },
+   {
+    "ort": null,
+    "vor": "karte2.leben.kopplung.leben-formt-planet#2",
+    "s": 14.2,
+    "takte": 380,
+    "chunks": 81,
+    "nach": "der Grundstellung"
    }
   ],
   "wegeTueren": [],
   "felder": [
    {
-    "probe": "profiband.K4#1",
-    "weg": [
-     "__ortZeit",
-     "__weltaktSpionBuch",
-     "__wetterSpionBuch",
-     "__buehneUhr",
-     "__impostorRttBaked",
-     "__flussBibliothekS",
-     "__zensusCalls",
-     "__k4"
-    ]
-   },
-   {
-    "probe": "karte2.same.preis.takt#1",
+    "probe": "karte2.same.massstab.sprung#1",
     "weg": [
      "__ortZeit",
      "__weltaktSpionBuch",
@@ -2410,40 +2498,10 @@
   ],
   "wirt": [
    {
-    "probe": "profiband.K4#1",
+    "probe": "karte2.same.massstab.sprung#1",
     "anders": [
      "r._bildZeit",
      "r._wolkenZeit",
-     "r._weltaktGehalten",
-     "r._setWeather",
-     "r._feuchteLeser",
-     "r._knotenRate",
-     "r.state.weather",
-     "window.__ortSchritt"
-    ],
-    "wie": {
-     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
-     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
-     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
-     "r._knotenRate": "neu: function (N, ro) { const t0 = performance.now(); const s = kr.apply(this, argume",
-     "r.state.weather": "getauscht: () => wert → der Wert sunny",
-     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
-    },
-    "haelt": [],
-    "heap": [
-     null,
-     290.9
-    ],
-    "ungemessen": null
-   },
-   {
-    "probe": "karte2.same.preis.takt#1",
-    "anders": [
-     "r._bildZeit",
-     "r._wolkenZeit",
-     "r._feuchteLeser",
      "r._weltaktGehalten",
      "r._setWeather",
      "r.state.weather",
@@ -2454,7 +2512,6 @@
     "wie": {
      "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
      "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
-     "r._feuchteLeser": "neu: (px, pz, py) => px === this._bfFx && pz === this._bfFz && py === this._bfFy ? th",
      "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
      "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
      "r.state.weather": "getauscht: () => wert → der Wert sunny",
@@ -2464,68 +2521,78 @@
     },
     "haelt": [],
     "heap": [
-     327.7,
-     664.5
+     202.9,
+     287.9
     ],
     "ungemessen": null
    }
   ],
   "messHalt": [
    {
-    "probe": "profiband.K4#1",
+    "probe": "karte2.same.massstab.sprung#1",
     "halt": -1000000000,
     "zurueck": 0
    },
    {
-    "probe": "karte2.same.preis.takt#1",
-    "halt": -1000000000,
-    "zurueck": 0
-   },
-   {
-    "probe": "karte2.same.preis.takt#1",
+    "probe": "karte2.same.massstab.sprung#1",
     "gehalten": [
      "tiere"
     ],
     "offen": []
    }
   ],
-  "haenger": [
+  "felderBlind": [
    {
-    "probe": "profiband.K4#1",
-    "zurueck": 9
+    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
    }
   ],
-  "unerklaert": [
+  "wirtBlind": [
    {
-    "probe": "karte2.same.preis.takt#1",
-    "wie": "orte +d:7@836,438 · wege +4 [402.3,69.2,1072.3,817.4/2817] [660.2,284.5,992.9,577.1/4] [661.4,278.1,1001.2,585.2/1274] … (d:7@836,438, netz:d:7@836,438, verkehr:d:7@836,438)"
+    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
    }
   ],
-  "grund": "die Welt trägt nicht mehr vor karte2.same.preis.ausdauer#1: abweichend vom Grund: leben · wie {\"leben\":\"{\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\" → {\\\"feld\\\":[[\\\"-12,-9\\\",-0.0109780740203128,20],[\\\"-8,-8\\\",-0.056164177316273704,20],[\\\"\"} — offen: karte2.same.preis.ausdauer#1, karte2.mensch.macht.recht#1, karte2.mensch.fahrzeug.lenker#1, karte2.mensch.geist.tag#2, karte2.mensch.leib.stoff#1, karte2.mensch.leib.gesicht#1, karte2.erleben.klang.stimme#1, karte2.leben.oeko.netz#2, karte2.leben.evolution.fremde-physik#1, karte2.same.massstab.sprung#1, karte2.leben.kopplung.leben-formt-planet#2, karte2.leben.kopplung.stadt-im-netz#2, karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.same.entfaltung.abwesenheit#1, karte2.same.entfaltung.schirm#1",
-  "ciBlicke": 4,
+  "zeichnerBlind": [
+   {
+    "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+    "wann": "nach",
+    "fehler": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr vor karte2.same.kopplung.aufwaerts#2: /eval: {\"ms\":0,\"fehler\":\"ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\\\Users\\\\micha\\\\AppData\\\\Local\\\\Temp\\\\anazh-absturz\\\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp\",\"stapel\":[\"at stirb (C:\\\\Users\\\\micha\\\\Desktop\\\\AnazhRealm-OMEN\\\\AnazhRealm-mess\\\\.claude\\\\worktrees\\\\punkte-gtx\\\\scripts\\\\lib\\\\welt-boot.c — offen: karte2.same.kopplung.aufwaerts#2, karte2.same.kopplung.ereignis#2, karte2.same.kopplung.gewalt#1, karte2.same.kopplung.kohaerenz#1, karte2.same.kopplung.terraform#1, karte2.same.entfaltung.abwesenheit#1",
+  "ciBlicke": 3,
   "strom": {
    "datei": "strom.ndjson",
-   "bilder": 1175,
-   "frameP95": 49.99,
-   "taktP95": 39.38,
-   "vramMax": 163.1,
-   "seiten": 2,
-   "marken": 1,
+   "bilder": 2381,
+   "frameP95": 33.38,
+   "taktP95": 26.99,
+   "vramMax": 138.7,
+   "seiten": 1,
+   "marken": 0,
    "fehler": 0,
    "verloren": 0,
    "ortImDeckel": [
     {
-     "probe": "karte2.same.preis.takt#1",
-     "m": 1104,
+     "probe": "karte2.same.massstab.sprung#1",
+     "m": 28730,
      "ringVor": 4,
      "ringMin": -1
+    },
+    {
+     "probe": "karte2.leben.kopplung.leben-formt-planet#2",
+     "m": 340,
+     "ringVor": 4,
+     "ringMin": 0
     }
    ],
-   "zapfen": 337,
-   "luecken": 6,
-   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+   "zapfen": 336,
+   "luecken": 95,
+   "letzteLuecke": "ABSTURZ der Seite: Prozess unbekannt · Abbild C:\\Users\\micha\\AppData\\Local\\Temp\\anazh-absturz\\1364b44a-0f64-42b9-85e8-0dfa7ba77298.dmp"
   },
-  "fahrtS": 427.9,
-  "minuten": 7.29
+  "fahrtS": 680.8,
+  "minuten": 11.52
  }
 }
