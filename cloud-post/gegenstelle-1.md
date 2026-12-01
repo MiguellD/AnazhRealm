@@ -134,7 +134,7 @@ liest Gewalt im Gedächtnis gleich, wer sie tat — B erbt die Scheu, die A sät
 Stations-Kandidat S2 unter cloud-post/gegenstelle-1-station/ (Diff gegen bcc49f83, Zweig `punkte-maschine`); die Station selbst
 ist eine Sitzungs-Probe am GPU-Gerät, hier nicht gefahren. buchbar mit dem Kandidaten 2 (geteilter-sinn#2 und #4,
 sobald die Station am Gerät liest). Vor dem Vorprüf-Kopf (Paket 12:27) fehlen noch: das Bildpaar vorher ↔ nachher unter
-cloud-post/gegenstelle-1-bild/ (am Messort dorf, B an der Pose von A: die Bewohner halten Abstand), der Probe-Ruf mit den
+dem Bild-Ordner dieser Bahn (am Messort dorf, B an der Pose von A: die Bewohner halten Abstand), der Probe-Ruf mit den
 Pflicht-Wänden von stamm/siedlung-* (gate:pruefbuehne-licht · gate:weltbild-frost:echt · gate:studio-begehen) und der neue Grund
 ff161c95 (Kopf 2 als Kind von Kopf 1).
 
@@ -146,7 +146,7 @@ fiel im selben Kopf (Absenz-Grep 0). Gemessen (Null-Renderer, Lauf der Linse geg
 Taten richtig genannt 0 → 10 von 10, Akten mit Wer/Wo 0 → 10, Begegnungs-Scheu 0 % → 100 % (= 100 pp), Raum der Hörenden (gelesen, B geht) 1,21 → 3,09 m, B steht 0,71 m gleich.
 Offen mit Adresse: `kundeVerzugMs` (stamm/feld-dsl.js NON_BROADCASTABLE_OPS; Weg: ein Welt-Akt der Kunde über `p2pBroadcastDsl`) ·
 `rufBegegnungPp` nach Wer (`ruf`, `meidet` ohne Leser) · Legende #5–#7 · die Prüfbühne unter worlds (noch kein Ordner) · das Bildpaar `kundeFurchtM` unter
-cloud-post/gegenstelle-1-bild/ und der Probe-Ruf mit den Pflicht-Wänden (gate:pruefbuehne-licht · gate:weltbild-frost:echt ·
+dem Bild-Ordner dieser Bahn und der Probe-Ruf mit den Pflicht-Wänden (gate:pruefbuehne-licht · gate:weltbild-frost:echt ·
 gate:studio-begehen): alle vier brauchen den Browser mit GPU (`art: "linse"`); hier stürzt der GPU-Prozess unter swiftshader ab
 („Instance dropped in popErrorScope“ nach 227 s), und kein Rechner des Schöpfers ist an die Sitzung gebunden — die Bahn fährt sie
 am Gerät. Darum bleibt Kopf 2 WIP (Regel 10:59: buchbar < 2 vollständig belegt) und setzt noch nicht auf ff161c95.
@@ -163,7 +163,7 @@ rohe Adresse gelesen, nicht per Fetch des Zweigs koordination. Zweiter Versuch f
 Haupt-Thread rechnete 400 s in `_terrainColumnContextIn` (stamm/gelaende-boden.js:1807, Urteil JS-SCHLEIFE der Stall-Akte) unter
 swiftshader-GL. Damit sind beide Bild-Wege der Cloud gemessen und zu (WebGPU: GPU-Prozess stirbt nach 227 s; WebGL: B tritt nicht
 binnen 400 s bei). Der Dreier wird am Gerät geschossen: Messort dorf, B an der Pose von A, Mittag (`setTimeOfDay(0.5)`), 2 s Gang
-auf den nächsten Bewohner. Das Skript des Schusses: cloud-post/gegenstelle-1-bild/kunde-bild.cjs (Linse aus dem Baum, ROOT_DIR für vorher/nachher).
+auf den nächsten Bewohner. Das eigene Geräte-Skript des Schusses fiel am 1.12. in den Bild-Lauf der Linse (`gate:gegenstelle-bild:echt`).
 Was das Foto trägt und das Spiel nicht (das nächste Teilsystem, beim Namen): die BLICKRICHTUNG der Menschen im geteilten Raum —
 auf Shibuya #24 wenden sich Fremde einander zu oder ab, das Spiel misst nur den Abstand (Hall 1966: persönlich 0,45–1,2 m, sozial
 1,2–3,6 m; die Scheu bei gehendem B liegt mit 3,09 m im sozialen Ring, ohne Kunde mit 1,21 m an seiner Grenze). Messname `kundeBlickAbwendung`:
@@ -184,7 +184,7 @@ Wartezimmer 14:47 UTC: keine neue Post seit 14:07; main ff161c95, `gegenstelle-1
 
 ## Der Dreier über den GPU-Probe-Dienst (Post 15:52) — 1.12., 15:35 UTC
 
-Die Bild-Linse ist `gate:kunde-bild:echt` (scripts/lib/gegenstelle.cjs `--bild`, `kundeBlick`; Klasse AUSSEHEN in
+Die Bild-Linse ist `gate:gegenstelle-bild:echt` (scripts/lib/gegenstelle.cjs `--bild`, `kundeBlick`; Klasse AUSSEHEN in
 spec/ci/tor-klassen.json): derselbe Weg der Kunde wie der Selbstlauf (A tut 10 Taten am Messort dorf, B tritt bei), dann B an der Pose
 von A, Mittag, 2,5 m vor dem nächsten Bewohner draußen, das Gesicht zu ihm (die Blickrichtung an der Kamera geprüft); das Bild unter
 artifacts/, der Post nimmt es auf. Trocken (Null-Rezept, 85,5 s) GRÜN: Zeugen 6 von 6, Taten richtig 10 von 10, Abstand 2,5 m. Zwei
@@ -198,7 +198,7 @@ Spiel 0,71 m bei stehendem B und 1,21 → 3,09 m bei gehendem. Der Code-Check an
 
 ## Die Bild-Probe am Gerät (1.12., bis 16:40 UTC = 17:40 MEZ)
 
-Drei Rufe `[gpu-probe: gate:kunde-bild:echt]`, je vorher (das Spiel von Kopf 1) und nachher (mit der Kunde). bd1c685c und f9978195
+Drei Rufe `[gpu-probe: gate:gegenstelle-bild:echt]`, je vorher (das Spiel von Kopf 1) und nachher (mit der Kunde). bd1c685c und f9978195
 (GTX 1060, Pascal): ROT — B trat über den Code nicht bei, binnen 60 s, dann binnen 240 s; die Szene der Kunde lief nie, kein Bild. Die
 Wurzel ist noch nicht benannt: kein Leser hat bisher zwei Seiten am Gerät verbunden (gate:p2p-gestalt fährt eine Seite und spritzt den
 Peer ein). 37a4069b trägt drei Schnitte (B tippt den Code erst am ersten Weltbild, A hinter B ungedrosselt, ein Beitritt ohne Antwort
@@ -209,7 +209,7 @@ Der Anspruch steht maschinenlesbar in cloud-post/gegenstelle-1-station/ANSPRUCH.
 Kopf 2 liegt lokal auf main abb95ad5 (die zwei Konflikte an menge-core, beide Einträge behalten; stamm-umzug Abweichungen 0) und
 geht erst nach grüner eigener Probe; Kopf 1 ist kein Vorfahr des neuen main, darum braucht Kopf 2 einen Zweig, den kein Zwang schiebt.
 
-17:30 UTC (18:30 MEZ): der vierte Ruf, EINER — `gate:kunde-bild:echt` am Spiel MIT der Kunde (die Frage zuerst: tritt B am Gerät bei);
+17:30 UTC (18:30 MEZ): der vierte Ruf, EINER — `gate:gegenstelle-bild:echt` am Spiel MIT der Kunde (die Frage zuerst: tritt B am Gerät bei);
 das Vorher-Bild folgt frühestens eine Stunde danach.
 
 Der vierte Ruf a079021c endete ohne Urteil (probe-post: „das Bein endete ohne Urteil — Start-Hook, 25 min ohne Schloss, Job-Deckel
@@ -237,7 +237,7 @@ Lokal danach: `gegenstelle.cjs --selbsttest` GRÜN 113,7 s (10/10 Taten, 4 Zeuge
 **Unter der Regel 19:48:** die Linse geht erst im Probe-Ruf des Vorprüf-Kopfs an die GPU; `bild:<ort>` zeigt ein Gerät allein und
 trägt die Kunde nicht (sie braucht A und B). Der Dreier von Kopf 2 kommt darum aus diesem Ruf: Referenz (Shibuya) ↔ vorher (Kopf-1-Baum,
 Probe ac8b05c7 — dort trägt B noch die alten Fehler 2/3) ↔ nachher (Kopf 2 am Vorprüf-Kopf). Frage an den Koordinator: die vier
-Pflicht-Tore meines Briefs plus `gate:kunde-bild:echt` sind fünf — welches Tor weicht im Vorprüf-Ruf (≤ 4)?
+Pflicht-Tore meines Briefs plus `gate:gegenstelle-bild:echt` sind fünf — welches Tor weicht im Vorprüf-Ruf (≤ 4)?
 
 ## 1.12. 21:00 MEZ — Auftrag 20:13: die Mehrspieler-Wand am main 33b70d0e, die Sicht im Dorf
 
@@ -270,5 +270,11 @@ Linse liest, ohne auf sie zu warten. Der Schnitt liegt in der Folge des Felds un
 das sind die Funktionen von mp-folge, die mein Brief mir verbietet; ich schneide dort erst auf dein Wort. Mein Schnitt am netz-p2p hält die
 Wand: `gate:mp-sync` mit ihm GRÜN 156 s (46 OK, der Geist bit-gleich: 139 Schritte, maxΔ 0), `gate:p2p-gestalt` GRÜN 12 s,
 `gate:reload-treue` GRÜN 10 s.
+
+**Das Bild der Szene (Frage an den Koordinator, mit meiner Entscheidung):** die Szene von 20:13 sind zwei Seiten — `bild:<ort>@<uhr>`
+zeichnet eine Seite allein und kann sie nicht zeigen. Das Bildpaar beider Seiten schießt die Linse `gate:gegenstelle-bild:echt` (so
+heißt sie jetzt: Szene A↔B im Dorf zur Uhr 0,5, je Moment „geht“ und „steht“ das Bild beider Seiten samt Orts-Abweichung, dazu der Blick
+der Kunde). Ich rufe sie EINMAL im WIP, sobald du es erlaubst — sonst kommt das Bildpaar erst im Probe-Ruf des Vorprüf-Kopfs, und der
+Ruf trägt dann fünf Tore (die vier Pflicht-Wände meines Briefs + diese Linse): welches weicht?
 
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.

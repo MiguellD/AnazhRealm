@@ -532,7 +532,7 @@ if (require.main === module) {
         const t0 = Date.now();
         const [PORT] = await eigenePorte("GEGENSTELLE_PORT");
         const save = await startProc(path.join(__dirname, "..", "..", "save-server.js"), /läuft/, { PORT: String(PORT) });
-        // `--bild` (gate:kunde-bild:echt, nur im GPU-Probe-Dienst): derselbe Weg der Kunde, B zeichnet auf der echten GPU — das Bild
+        // `--bild` (gate:gegenstelle-bild:echt, nur im GPU-Probe-Dienst): derselbe Weg der Kunde, B zeichnet auf der echten GPU — das Bild
         // des Dreiers (Post 13:03/15:52) unter artifacts/, der Post des Dienstes nimmt es auf; ohne `--bild` das Null-Rezept
         const BILD = process.argv.includes("--bild");
         // zwei Seiten in einem sichtbaren Browser (das Gerät): A liegt hinter B — seine Uhren dürfen nicht gedrosselt werden, A antwortet B

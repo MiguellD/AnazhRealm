@@ -1,7 +1,7 @@
 {
     "probe": {
         "gate:kamera-leib:echt": "AUSSEHEN",
-        "gate:kunde-bild:echt": "AUSSEHEN",
+        "gate:gegenstelle-bild:echt": "AUSSEHEN",
         "gate:licht-weg:echt": "AUSSEHEN",
         "gate:naesse:echt": "AUSSEHEN",
         "gate:nah-fern": "AUSSEHEN"

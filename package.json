@@ -118,7 +118,7 @@
         "gate:kamera-laub": "node scripts/diag-kamera-laub.cjs --selftest && node scripts/diag-kamera-laub.cjs --teile laub,steig",
         "gate:kamera-leib": "node scripts/diag-kamera-laub.cjs --teile leib,gang --bild",
         "gate:kamera-leib:echt": "node scripts/diag-kamera-laub.cjs --teile strafe,feld --bild",
-        "gate:kunde-bild:echt": "node scripts/lib/gegenstelle.cjs --bild",
+        "gate:gegenstelle-bild:echt": "node scripts/lib/gegenstelle.cjs --bild",
         "gate:gpu-fehler": "node scripts/diag-gpu-fehler.cjs --selftest",
         "gate:asset-inventory": "node scripts/diag-asset-inventory.cjs --selftest",
         "gate:season-meadow": "node scripts/diag-season-meadow.cjs --selftest && node scripts/diag-season-meadow.cjs",
