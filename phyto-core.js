@@ -3765,7 +3765,10 @@
         const E = FOREST_ERTRAG;
         if (E.ohne.indexOf(sp) >= 0) K = null;
         else {
-            const name = E.kurven[sp] ? sp : E.art[sp] || E.sonst;
+            const nS = forestSaatVon(sp);
+            const A = nS >= 0 ? forestSaatArt(nS) : null;
+            if (nS >= 0 && !A) throw new Error(`phyto-core forestErtragKurve: ${sp} ist kein Baum des Walds (KERN-PFLICHT)`);
+            const name = A ? A.kurve : E.kurven[sp] ? sp : E.art[sp] || E.sonst;
             const C = E.kurven[name];
             const r = C.r;
             const ab = C.ab;
@@ -3803,11 +3806,17 @@
     // DIE PHASE DES FLECKS am Ort (x, z): das Mosaik ist ein Voronoi gezitterter Saat-Punkte im Raster `fleck` (je Raster-Zelle ein
     // Punkt und seine Phase aus dem Welt-Samen, mulberry32), die Phase des nächsten Punkts (3 × 3 Zellen) — rein, ohne rng des Darts.
     function forestFleckPhase(x, z, seedInt) {
+        return forestFleck(x, z, seedInt).u;
+    }
+    // DER FLECK AM ORT: seine Phase `u` und seine Art `w` (der vierte Wurf seines Saat-Punkts, nach der Phase — jede Phase bleibt
+    // byte-gleich): der gleichaltrige Fleck ist EIN Bestand, eine Art (der Reinbestand im Mosaik-Zyklus)
+    function forestFleck(x, z, seedInt) {
         const L = FOREST_ERTRAG.fleck;
         const gx = Math.floor(x / L);
         const gz = Math.floor(z / L);
         let best = Infinity;
         let u = 0;
+        let w = 0;
         for (let a = -1; a <= 1; a++)
             for (let b = -1; b <= 1; b++) {
                 const cx = gx + a;
@@ -3822,9 +3831,106 @@
                 if (d2 < best) {
                     best = d2;
                     u = v;
+                    w = h();
                 }
             }
-        return u;
+        return { u, w };
+    }
+    // DIE ART DES ORTS AUS DEM MERKMALSRAUM (landmarken-9, leben.pflanzen.arten#3: „10³ Arten, ≥ 50 zugleich im Bild“; Täter der
+    // Station: die Tafel FOREST_SPECIES statt des Merkmalsraums). Die Nische des Orts (`forestNische`) wählt den Typ des Walds —
+    // Nadel (Kiefer, Tanne) oder Laub (Eiche, Birke, Erle) —, nie mehr die Art: die Art trägt der Fleck (`forestFleck` w), aus dem
+    // Arten-Vorrat seiner Region. Der Vorrat einer Region (`region` m Kante) je Typ hat `k` Glieder: das erste ist die benannte
+    // Art des Buchs (der benannte Punkt des Raums, ART_RAUM), jedes weitere eine Art aus der Saat (`artAusSaat`), die der Typ trägt
+    // (der Baum, verzweigt; die Nadel ab ART_RAUM.nadelLMA) — gezogen aus der Saat der Welt, der Region, des Typs und des Glieds.
+    // Ohne rng des Darts: die Würfe jedes Darts bleiben, wie sie waren. Die Kosten folgen den Arten im Bild (die Region am Ort),
+    // nie der Zahl der Arten der Welt. Der Mammut (seine Promotion) bleibt benannt.
+    // `region`, `k` GEWÄHLT, UNGEPRÜFT gegen ein Band: der Vorrat je Region und Typ (die α-Vielfalt gemäßigter Wälder, 5–30 Baumarten
+    // je Hektar; Gentry 1988, PNAS 85: 156 — die Tropen bis 300, Sprosse #4), die Region die Kante des Arten-Wechsels.
+    const FOREST_ARTEN = Object.freeze({
+        region: 400,
+        k: 8,
+        nadel: Object.freeze(["baum_kiefer", "baum_tanne"]),
+        laub: Object.freeze(["baum_eiche", "baum_birke", "baum_erle"]),
+        // die Ertragstafel und die Kronen-Zeile der Art aus der Saat: die benannte Art ihres Blatts, deren Höhe der Größe 1 ihrer
+        // am nächsten liegt (log) — Nadel auf den Nadel-Tafeln, Laub auf den Laub-Tafeln des Bestands (Solitäre ausgenommen)
+        tafelNadel: Object.freeze(["kiefer", "tanne", "fichte"]),
+        tafelLaub: Object.freeze(["eiche", "birke", "erle", "buche"]),
+        versuche: 4096,
+    });
+    const _forestSaatMemo = new Map();
+    const _forestVorratMemo = new Map();
+    // DIE ART AUS DER SAAT n als Baum des Walds → { sp (Wirts-Name `baum_saat:<n>`), nadel, hoeheM, kurve, krone (m, Größe 1) } oder
+    // null (kein Baum des Walds: ein anderer Bauplan, die Palme). Die Krone: die Konifere ihr Anteil (kroneAnteil · H), das Laub
+    // die Zeile seiner Tafel-Art im Verhältnis zur Höhe (FOREST_PACK.crown ÷ hoeheM × H, UNGEPRÜFT: die Laub-Krone trägt kein
+    // Gesetz je Art, s. FOREST_PACK.crown birke)
+    function forestSaatArt(n) {
+        let A = _forestSaatMemo.get(n);
+        if (A !== undefined) return A;
+        const a = artAusSaat(n);
+        const ph = a.pre.ph;
+        A = null;
+        if (a.form === "baum" && !ph.monokotyl) {
+            const nadel = ph.kroneAnteil > 0;
+            const H = ph.hoeheM;
+            const K = FOREST_ERTRAG.kurven;
+            let kurve = null;
+            for (const t of nadel ? FOREST_ARTEN.tafelNadel : FOREST_ARTEN.tafelLaub)
+                if (!kurve || Math.abs(Math.log(K[t].hoeheM / H)) < Math.abs(Math.log(K[kurve].hoeheM / H))) kurve = t;
+            const krone = nadel
+                ? (ph.saeule > 0 ? ph.saeule : ph.kroneAnteil) * H
+                : (FOREST_PACK.crown[kurve] / K[kurve].hoeheM) * H;
+            A = Object.freeze({ sp: "baum_saat:" + n, nadel, hoeheM: H, kurve, krone });
+        }
+        if (_forestSaatMemo.size > 8192) _forestSaatMemo.clear();
+        _forestSaatMemo.set(n, A);
+        return A;
+    }
+    // die Saat einer Wirts-Art `baum_saat:<n>` (oder `saat:<n>`) oder −1
+    function forestSaatVon(sp) {
+        const m = /^(?:baum_)?saat:(\d+)$/.exec(String(sp));
+        return m ? Number(m[1]) : -1;
+    }
+    function forestArtDesOrts(sp, x, z, seedInt) {
+        const FA = FOREST_ARTEN;
+        const nadel = FA.nadel.indexOf(sp) >= 0;
+        if (!nadel && FA.laub.indexOf(sp) < 0) return sp;
+        const j = Math.min(FA.k - 1, Math.floor(forestFleck(x, z, seedInt).w * FA.k));
+        if (j === 0) return sp;
+        const rx = Math.floor(x / FA.region);
+        const rz = Math.floor(z / FA.region);
+        const key = (seedInt | 0) + "," + rx + "," + rz + "," + (nadel ? 1 : 2) + "," + j;
+        let name = _forestVorratMemo.get(key);
+        if (name !== undefined) return name;
+        const h = mulberry32(
+            (Math.imul(rx, 73856093) ^
+                Math.imul(rz, 19349663) ^
+                Math.imul(seedInt | 0, 83492791) ^
+                Math.imul(nadel ? 1 : 2, 2654435761) ^
+                Math.imul(j, 40503)) >>>
+                0
+        );
+        for (let t = 0; t < FA.versuche && name === undefined; t++) {
+            const A = forestSaatArt(Math.floor(h() * 2147483647));
+            if (A && A.nadel === nadel) name = A.sp;
+        }
+        if (name === undefined)
+            throw new Error(`phyto-core forestArtDesOrts: kein Baum des Typs ${nadel ? "Nadel" : "Laub"} in ${FA.versuche} Saaten`);
+        if (_forestVorratMemo.size > 8192) _forestVorratMemo.clear();
+        _forestVorratMemo.set(key, name);
+        return name;
+    }
+    // DIE KRONE EINER ART (m, Größe 1) für das Pflanz-Gesetz: die Zeile der Kronen-Tafel des Wirts (`F.crown`, FOREST_PACK.crown
+    // unter den Wirts-Namen), die Art aus der Saat ihr Gesetz (`forestSaatArt`); eine Auto-Art des Buchs ohne Zeile 4 m
+    function forestKrone(F, sp) {
+        const r = F.crown[sp];
+        if (r > 0) return r;
+        const n = forestSaatVon(sp);
+        if (n >= 0) {
+            const A = forestSaatArt(n);
+            if (!A) throw new Error(`phyto-core forestKrone: ${sp} ist kein Baum des Walds (KERN-PFLICHT)`);
+            return A.krone;
+        }
+        return 4.0;
     }
     // DIE GRÖSSE EINES DARTS: die Tafel seiner Art in der Phase seines Flecks (`forestErtragGroesse`). RNG-REIHENFOLGE heilig
     // (Host-Determinismus): die Würfe der reverse-J-Größe (ue, der Überhälter-Wurf, seine Größe bei 5 %) bleiben im Strom, ihre
@@ -4673,13 +4779,16 @@
             }
             // Nur die Weide-Nische (baum_erle) steht im nassen Saum; der Rest würde versaufen.
             if (sp !== "baum_erle" && above <= 1.2) continue;
+            // der Typ der Nische (die Erle der Saum, das Gate des Mammuts) — die Art trägt der Fleck aus dem Vorrat der Region
+            const typ = sp;
+            sp = forestArtDesOrts(typ, x, z, seedInt);
             // GRÖSSE + optional Mammut via phyto-core Helper: die Ertragstafel der Art in der Phase ihres Flecks (der Lebenslauf
             // des Bestands, FOREST_ERTRAG). RNG-Ordnung unverändert: size (ue/Überhälter) zuerst; Mammut-Roll nur wenn
             // sp !== baum_erle (Species-Gate Caller-lokal — sonst Drift an prio/keep/…).
             let s = forestTreeSize(rng, sp, forestFleckPhase(x, z, seedInt));
-            let T = (F.crown[sp] || 4.0) * s; // Auto-Arten ohne Kronen-Eintrag → generischer 4-m-Radius
+            let T = forestKrone(F, sp) * s; // die Krone der Art (`forestKrone`: Tafel, Saat, Auto-Art 4 m)
             // MAMMUT-Nische (baum_mammut, selten + riesig) an dichten, trockenen Kernen.
-            if (sp !== "baum_erle") {
+            if (typ !== "baum_erle") {
                 const m = forestMammutRoll(rng, sd, clim);
                 if (m.promote) {
                     sp = "baum_mammut";
@@ -8963,6 +9072,12 @@
         forestOktavMittel: forestOktavMittel, // K16: die Blende einer Oktave unter einem Fußabdruck (Wert → Mittel) // K16: Bestandsdichte + Deckung unter einem Fußabdruck (die Fern-Farbe)
         forestNicheWeights: forestNicheWeights,
         forestNische: forestNische,
+        forestFleck: forestFleck,
+        FOREST_ARTEN: FOREST_ARTEN,
+        forestSaatArt: forestSaatArt,
+        forestSaatVon: forestSaatVon,
+        forestArtDesOrts: forestArtDesOrts,
+        forestKrone: forestKrone,
         FOREST_STUFE: FOREST_STUFE, // biome-hoehenstufen — das Band der Höhenstufen (DAV, Randalpen)
         forestStufe: forestStufe, // die Faktoren Laub · Tanne · Kiefer an der Höhenstufe u
         forestTreeSize: forestTreeSize,

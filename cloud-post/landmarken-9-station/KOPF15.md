@@ -68,3 +68,13 @@ ist der KONSUM: die Welt pflanzt 6 Tafel-Arten, 0 aus dem Gesetz. Formen über 1
 sukkulente 145 · kletterer 130 · farn 164 · moos 133.
 
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
+
+## Stufe 2 — arten#3, Schnitt im Bau (WIP, nicht abgegeben)
+
+10:40 — phyto-core `forestArtDesOrts` · `forestSaatArt` · `forestKrone` · `forestFleck`: die Nische wählt den TYP (Nadel/Laub), die
+Art trägt der Fleck (40 m, der gleichaltrige Bestand) aus dem Vorrat der Region (400 m, k 8: die benannte Art + 7 aus der Saat).
+Ertragstafel und Krone der Saat-Art: die benannte Tafel ihres Blatts, deren Höhe ihr am nächsten liegt. rng-Folge des Darts unberührt.
+Gemessen (Kopf, Gang wie die Station, 200 Zellen ±20 km): 5 → 499 Arten (493 aus der Saat), 6 591 Darts, 88 ms; Scheibe 600 m:
+5 → 174 Arten, 419 ms. Offen: der Wirt — die Tür `baum_saat:<n>` → Buch + Bauplan (heute verschwindet die Art still in ~15 Lesern,
+Karte des Explore-Laufs), die Kronen-Leser `FOREST.crown[...]` (8 Stellen) auf `forestKrone`, Gestalten V der Saat-Art (heute
+G["*"] = 16 → Atlas 256 Schichten), dann Batterie + Bild. Stand ≈ 20 % der Sprosse #3.
