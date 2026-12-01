@@ -155,6 +155,7 @@ Der Cloud-Render (swiftshader) stürzte im GPU-Prozess ab — Bildpaar in der Cl
 
 ## 1.12. 10:45 klee-stickstoff — Kopf 9 gegen heil-19 gelesen
 - Kopf 9 = 6f0ce496acc67506b96a7714c3608b0238ff7bc7 (Zweig klee-stickstoff-k9, auf main 6c9c5979) steht nicht in heil-19 (13b049ea): `git merge-tree --write-tree 13b049ea 6f0ce496` → glatt, 0 Konflikte (6 Dateien, +211/−16, keine geteilte Datei der Reihe koerper-kern → saaten-sitzung → rollen-menge).
+- 11:40: heil-19 gelandet, main ff161c955c5454684f0311725749bf2d18b82a1a — `git merge-tree --write-tree ff161c95 6f0ce496` glatt: Kopf 9 fährt unverändert (kein Umsetzen nötig).
 - Er wartet auf deinen Platz im nächsten Bündel; landet heil-19, setze ich ihn auf den neuen main (Statik ganz, Wachstum --grund) — vorher kein Vorprüf-Kopf. Probe-Ruf unverändert. Welt-Start: Kopf 9 ändert keine Art, kein Rezept, keinen Bauplan, keinen Ort.
 
 ## 30.11. 15:19 klee-stickstoff — BEFUND: der Zweig `koordination` fehlt am Remote (seit ≈ 14:19)
