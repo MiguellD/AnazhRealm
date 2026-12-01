@@ -1,0 +1,81 @@
+OMEN · GTX 1060 · Nacht-Kette über den Schwanz der Runde 61 · 30.11. 15:13 – 1.12. 09:03
+=====================================================================================
+
+Lauf
+- Liste: der Schwanz der gtx-Zeile in zug/runde.txt (Runde 61), 199 Stationen.
+  - Reihe K4 77 → K6 94 → K5 28.
+  - Ausgeschlossen: keine. Die fünf „Probe warf“ und himmelsmechanik#1 standen in der Front, nicht im Schwanz.
+- Kopf:
+  - Station 1 lief am 92425427.
+  - Ab Station 2 lief alles am c14ec95b995856778d3237dc3ad7c2e94dfad066 (Wort des Koordinators 30.11. 16:2x).
+- Gewichen: 16:12–03:12 vor Runde 62. nk-2 wurde aus dem Warten an ihrer Grenze genommen, bevor es eine Halt-Flagge legte.
+- Halt: 1.12. 08:56 auf das Wort des Koordinators. nk-28 lief zu Ende (09:02:47).
+- Je Station ein grenze-Hand-Lauf (ruhe-akte → vr2 --akte), Deckel 1200 s.
+- Log: OMEN scratchpad nk/nacht.log, eine Zeile je Station.
+
+Ergebnis
+- n = 28 Stationen, alle K4: GRÜN 0 · ROT 28 · UNGEMESSEN 0.
+  - Station 1 grossform#2 lief am 92425427, die Stationen 2–28 am c14ec95b.
+  - luftwasser.K4#1 und tiere.K5#1 sind bestehende Stationen (Akten leben.oeko.partner#1 und leben.oeko.vielfalt#1). Ihr ROT stand nicht in der Zeile des Lesers. Ihre Akten sind am Ende nachgeschoben.
+- Täter-Wort gegen die alte Akte (zug-messung, juengst je Station):
+  - 26 gleich.
+  - 1 geändert: luftwasser.K4#1. Alt waren r -0,155 und 5 Orte < Soll 6 ROT. Neu sind es 7 Orte, nur noch r 0,14 < 0,5.
+  - 1 gleich im Grund, aber mit anderen Zahlen: tiere.K5#1. Zu wenige Sichtungen, ego 0 → 3, third 5 → 2, jetzt baer statt wesen.
+  - Der Rest des Schwanzes (171 Stationen) blieb ungefahren. Er ist K4 ab Station 29, dann K6 und K5.
+- Akten auf punkte-maschine, alle ohne Zwang, jeder Commit 40 Hex geprüft:
+  - aadab7fb (10) · 49b0b8a5 (18, die 10 aus aadab7fb doppelt, gleicher Blob) · a8d5b06c (26, Schluss-Schub) · 3eaddede (2 nachgeschoben).
+  - Spitze jetzt 3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8.
+
+Die 28 Ungemessenen der Runde 62 (c14ec95b-gtx.json, ungemessen) nach Ursache
+- 9 · Last-Referenz (fremde Last, Faden-f 1,24–1,74):
+  - same.preis.ausdauer#1, same.massstab.sprung#1, same.preis.takt#1, same.preis.ankunft#2, same.preis.zugang#2,
+  - erleben.spieler.hand#1, same.preis.eingabe#2, erleben.spieler.gemeinsam#1, erleben.schoepfen.satz#1.
+  - Fremd waren Claude.exe gpu-process/renderer und OMEN LightStudio.
+- 8 · Deckel gerissen:
+  - 6 × Stille (kein Lebenszeichen): same.entfaltung.abwesenheit#1 (182 s), same.entfaltung.schirm#1 (139 s), leben.wasser.bild#1 (116 s), mensch.nahrung.hand#3 (93 s), mensch.wirtschaft.handel#2 (145 s), mensch.menge.rhythmus#3 (142 s).
+  - 2 × Deckel voll: planet.kosmos.himmelsmechanik#1 (678 s, in __tagKurve 100 Uhren) und same.kopplung.aufwaerts#2 (609 s, zuletzt kohaerenz).
+- 8 · Probe warf / keine Urteils-Zeile:
+  - mensch.kultur.sprache#5 (FC.sprachKerne is not a function), mensch.wirtschaft.technik#2 (Deckel des Laufs),
+  - mensch.leib.stoff#1 und mensch.leib.gesicht#1 (werkbank eval warf), mensch.fahrzeug.lenker#1 (eine Spielstelle warf),
+  - mensch.geist.tag#2 (/eval ohne Antwort), erleben.sinne.hoeren#1 und same.gedaechtnis.alter#1 (kein Ergebnis der Sprosse im Lauf der Leiter).
+- 2 · Frist der Probe gerissen: erleben.spieler.rolle#2 (164 s), mensch.fahrzeug.gestalt#1 (12 s).
+- 1 · Renderer-Absturz: leben.kopplung.stadt-im-netz#2 (V8 OOM, Scavenger semi-space, im Raffer).
+
+Warum die vier Wetter-Fronten an der GTX die Akte vom 19.11. tragen
+- Gemeint sind planet.wetter.fremde-atmosphaeren#2, lagen#4, vorhersage#3 und wolken#3.
+- Keine GTX-Liste hat sie seit dem 19.11. geführt. `runde reihe --karte` lässt nur die Front der Karte 2 durch. Nach vision/meisterkarte-2.json (koordination) steht heute je Leiter:
+  - fremde-atmosphaeren heute 0 → Front #1
+  - lagen heute 2 → Front #3
+  - vorhersage heute 1 → Front #2
+  - wolken heute 0 → Front #1
+- Alle vier Sprossen liegen also HINTER der Front. Probe: `reihe … --karte` über genau diese vier gibt „von der Liste 4 → 0“.
+- Ohne die Karte stünden sie in K2: das jüngste gtx-Urteil ist UNGEMESSEN („Werkzeug-Bruch … _handleObjectFunction getauscht“).
+- Die gtx-Akte f68dbf09 vom 19.11. trägt Richter „Start: spawn ENAMETOOLONG“ ROT. Gefahren wurde sie im Lauf der Leiter (lagen#4 im Lauf lagen#2).
+- Die Radeon hat sie am c14ec95b außerhalb der Runden-Front gemessen; ihre Akten liegen auf punkte-maschine. An der GTX hat das niemand bestellt.
+- Abhilfe, wenn gewollt: die vier als Anspruch (zug/anspruch.txt → K1) oder als Hand-Läufe am c14ec95b.
+
+Drei Fronten, an der Radeon GRÜN/GRÜN, an der GTX nicht — mein Wort je Front
+1. same.preis.ausdauer#1 → APPARAT.
+   - GTX Runde 62: UNGEMESSEN nach 0,73 min, „Last: Referenz f 1,387“. Fremd waren Claude.exe gpu-process 3,0 CPU-s, LightStudio 1,9 CPU-s, Claude renderer 1,8 CPU-s.
+   - Gemessen wurde nichts. Die Radeon-Akte c14ec95b ist GRÜN/GRÜN (25,5 MB/min nach dem Collector, Soll ≤ 50).
+   - Buchungs-Kandidat: ja, wenn ein Lauf ohne die Desktop-App gelingt.
+2. leben.oeko.vielfalt#1 → ECHTES ROT am heutigen Kopf (mit Zufalls-Geschichte), KEIN Kandidat.
+   - GTX c14ec95b ROT: in der Runde ego 1 / third 2 Sichtungen, im Hand-Lauf ego 3 / third 2, nur noch baer und wesen.
+   - Die Radeon-GRÜN stammen von alten Köpfen (16.–20.11., wesen/wolf).
+   - Am selben Kopf f68dbf09 war die GTX GRÜN und die Radeon ROT, am 7de938ab beide GRÜN. Das Urteil flackert an beiden Geräten.
+   - Die jüngste Radeon-Akte 105c9bd3 ist ebenfalls ROT (baer, third 2). Am heutigen Kopf wohl kein Geräte-, sondern ein Welt-Befund (Fauna/Sichtungen).
+3. leben.tiere.masse#1 → RENNEN (Bild-Zeitpunkt), kein Geräte-ROT der Welt.
+   - Gleiche Welt an beiden Geräten (Hang 20,1°, -591,7/-800,8, Wurf 11, 11/11 fliehen, 11 sichtbar, (a)–(d) GRÜN).
+   - Die GTX schießt die Serie bei 45,9 / 39,9 / 36,8 m und sieht 1 / 2 / 2 Flecken. Die Radeon (92425427) schießt bei 45,8 / 41,1 / 35,2 m und sieht 1 / 1 / 1 Fleck.
+   - Die Herde zerfällt im Bild der GTX in zwei Flecken, je nach dem Moment des Schusses (Suche 204 ms gegen 106 ms).
+   - Die GTX ist seit Wochen ROT „Herde am Hang“ (≈ 30 Akten, 2 × GR). Die Radeon ist GRÜN am da8e1e70 / 0cff336f / 92425427, aber ROT am f0a89f7e / f63a69ef.
+   - Kandidat erst, wenn der Schuss am Weg statt an der Uhr hängt (gleiche Abstände an beiden Geräten).
+
+Platte
+- Rohdaten der Nacht verschoben nach D:\anazh-archiv\sk-vr\nacht-3011, Zahl + Bytes je Ordner gleich, erst dann fiel die Quelle:
+  - 28 vr-Ordner der Stationen,
+  - die in pm unverfolgten roh-Ordner („??“) der Runde, sobald C: < 12 GB.
+- Verfolgte roh-Dateien blieben im Baum.
+- Jetzt: C: 11 GB frei · D: 873 GB frei (belegt 44 GB, vor der Nacht 37 GB).
+
+Status ZWISCHENSTAND · Übergabe
