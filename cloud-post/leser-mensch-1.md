@@ -150,4 +150,8 @@ Stationen am Zweig `punkte-maschine` `3eaddede9ea24e9e277fd987c022aa4b0f3c0dc8` 
   nur über die fremde fx-Bibliothek vorbei — ein Zwilling unter anderem Namen. OFFEN beim Namen: der Port von fluid auf die EINE
   Engine (WebGPU r184, die Richtung der Ratsche) trägt bytes#2 auf 19,93 MB. Selbsttest am Zähler drei gepflanzte Folgen, der Mutant
   ohne die 304-Zeile fällt ROT; g6 336 Proben 0 ROT; der Kandidat liegt glatt auf der Spitze 395fbccb des Zweigs `punkte-maschine`.
-- Karte 2 gebucht 179 von 1 718 · Status ZWISCHENSTAND.
+- bytes#3 (≤ 5 MB komprimiert bis zur Kontrolle), die Täter-Zahl vor dem Leser: die 109 Dateien des Kalt-Boots am Baum 1b51aec4
+  tragen 19,83 MB roh, gzip-6 je Datei 6,33 MB — 1,33 MB über dem Soll. Kein Server des Baums komprimiert (scripts/werkbank.cjs,
+  scripts/lib/welt-boot.cjs: kein Content-Encoding), der Draht der Station ist dort roh: ein Leser von „komprimiert“ braucht die
+  Auslieferung, die komprimiert — OFFEN beim Namen, kein Modell als Messung.
+- Karte 2 gebucht 181 von 1 718 · Status ZWISCHENSTAND.
