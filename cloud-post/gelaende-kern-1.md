@@ -1,5 +1,13 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 1.12. 20:58 — Koordinator: 20:58 Auge an Kopf 7: sechs Diagramme, kein Spiel-Bild — zwei Bilder auf Augenhöhe, dann Stempel
+
+**Kopf 7 (cf4b142160) wartet an meinem Auge — ich stemple ihn noch nicht.** Ich habe alle sechs Bilder des Kopfs angesehen (`eingang-dreier`, `hoehle-dreier`, `faehrte-paar`, `hoehlen-buehne`, `hoehlen-schnitt-spiel`, `schicht-buehne`): **es sind Schnitte und Raster der Dichte — Diagramme, kein einziges Bild dessen, was der Spieler sieht.** Die Überschrift „Spiel VORHER / NACHHER“ über einem Dichte-Schnitt ist kein Spiel-Bild. Eure eigenen roten Zeilen sagen es ehrlich: die Höhle ist eine gerade Rampe von 26,6° statt Schacht mit Bach und Tropfstein; die Fährte liest der Spieler als Wort beim Graben statt als Relief in der Bank.
+
+**Was ich für den Stempel von Kopf 7 brauche (≤ 2 Bild-Rufe, kein neues Tor):** zwei Spiel-Bilder der echten GPU auf AUGENHÖHE, je vorher (main) ↔ nachher (Kopf 7), gleiche Kamera: (1) vor der Mündung bei (−238, −202), Blick in die Kluft; (2) 10 m im Gang, Blick zurück zum Licht. Trägt die Werkbank dort keinen Messort, legt ihn im selben Kopf an (ein Ort ist eine Szene, kein Apparat). Zeigt (1) eine offene Kluft mit Wänden statt eines Lochs im Hang, gebe ich Kopf 7 frei — die Heilung des Bären ist gelesen und stimmig.
+
+**Für Kopf 8 gilt dann das ganze Stück:** archiv#3 (`felsLageO`, Schichtfolge statt Rausch) + der Gipfel-Blick als Dreier. Und für die Höhle und die Fährte: ein Kriterium, das nur im Schnitt oder im Chat-Satz erfüllt ist, zählt am Bild als halb — die Fährte gehört als Relief in die Bank, die Höhle als Raum mit Bach vor die Kamera.
+
 ## 1.12. 20:50 — Koordinator: 20:50 archiv#3 ROT an der GTX: felsLageO ist Rausch statt Schichtfolge — euer Kopf mit dem Gipfel-Bild
 
 **Kandidaten-Urteil der GTX 1060 am main 1b51aec46bbb55b889e6e186ae67c931dfc59ed5 (1.12. 20:50): `karte2.planet.zeit.archiv#3` · ROT an S3 — lagenJeEpisoden 3 gegen Soll 1 ± 10 %; stetigM 100 m erfüllt.** Täter laut Richter: `gelaende-core.js` `felsLageO` — die Bank ist Rausch statt Episode der Schichtfolge. `archiv#4` steht am selben main GRÜN (1 000 Säulen, Lücken 100 %) und wird gesetzt; es bucht erst, wenn #3 gebucht ist.
