@@ -4082,41 +4082,9 @@
         }
         return h;
     }
-    // DIE HÖHE UNTER DEM ERDBAU (K66): die Terme des Erbguts und die Einschläge darauf — `hoehe` legt den Erdbau als letzten Term
-    // darauf. Leser: `hoehe`, die Wand des Erdbaus (`erdbauWand`: was der Erdbau bewegt), die Ausgänge des Höhlen-Netzes.
-    // DER EINSCHLAG (das Buch der Krater, krater-core.js `__kraterCore`; karte2.planet.geologie.einschlag#1): je Größenklasse EINE
-    // Zelle der Saat — der Napf räumt die Fläche aus, der Auswurf legt sich bis 3 R darüber (Pike 1977, Melosh 1989). Der Hang
-    // des Kraters geht nach seinem Gewicht in `aus.hang`, der Schutt der Treppe weicht ihm. Ohne das Buch bricht die Höhe beim Namen.
-    const KRATER_AUS = { tan: 0, w: 0 };
+    // DIE HÖHE UNTER DEM ERDBAU (K66): die Terme des Erbguts allein — `hoehe` legt den Erdbau als letzten Term darauf. Leser:
+    // `hoehe`, die Wand des Erdbaus (`erdbauWand`: was der Erdbau bewegt).
     function hoeheGrund(L, x, z, mitDetail, aus, fuss) {
-        let h = hoeheTerme(L, x, z, mitDetail, aus, fuss);
-        const M = kraterLage(L);
-        h = globalThis.__kraterCore.kraterAn(M.F, x, z, h, M.grund, M.memo, KRATER_AUS, globalThis.__kraterCore.kraterStufe(fuss));
-        if (aus && KRATER_AUS.w > 0) {
-            const w = KRATER_AUS.w;
-            aus.hang = (1 - w) * aus.hang + w * KRATER_AUS.tan;
-            aus.schutt *= 1 - w;
-        }
-        return h;
-    }
-    // DAS FELD DER EINSCHLÄGE DER LAGE L: die Saat-Zahl, die Bezugsfläche (die Terme ohne Einschlag, mit Detail — ein Bezug je
-    // Krater, gleich für jeden Frager) und das Gedächtnis der Bezüge (je Lage, gleich in Main und Faden)
-    const _kraterLage = new WeakMap();
-    function kraterLage(L) {
-        const KC = globalThis.__kraterCore;
-        if (!KC) throw new Error("gelaende-core: das Buch der Krater (krater-core.js, __kraterCore) ist nicht geladen — die Höhe trägt keinen Einschlag");
-        let M = _kraterLage.get(L);
-        // der Bezug hängt an allem, was die Terme lesen (wie `netzFuer`): Saat, Rauschen, Erbgut, Basis, Wasser
-        if (!M || M.seed !== L.seed || M.noise !== L.noise || M.erbgut !== L.erbgut || M.bh !== L.baseHeight || M.wh !== L.waterLevel) {
-            M = { seed: L.seed, noise: L.noise, erbgut: L.erbgut, bh: L.baseHeight, wh: L.waterLevel, F: KC.kraterFeld(L.seed) };
-            M.memo = new Map();
-            M.grund = (gx, gz) => hoeheTerme(L, gx, gz, true);
-            _kraterLage.set(L, M);
-        }
-        return M;
-    }
-    // DIE TERME DES ERBGUTS allein (der Grund vor dem Einschlag): der erste Term setzt den Startwert, jeder weitere legt sich darauf
-    function hoeheTerme(L, x, z, mitDetail, aus, fuss) {
         const T = L.erbgut.terme;
         const t0 = T[0];
         if (aus) aus.hang = aus.schutt = 0;
@@ -4140,8 +4108,7 @@
     // Generation (vor K16: keine) zieht beim Laden um — jeder Bau und der Spieler stehen auf dem Boden dieses Gesetzes in ihrer
     // Höhe über Grund (Stamm `_bodenUmzug`). Jeder Schnitt, der den Boden bewegt, zählt sie hoch.
     // 2: der Mäander (die Aue fällt zur Bahn, die Zuflüsse münden auf ihr).
-    // 3: der Einschlag (das Buch der Krater: Napf, Rand und Auswurf liegen im Grund, `hoeheGrund`).
-    const BODEN_GENERATION = 3;
+    const BODEN_GENERATION = 2;
     const MUND_TAN_VON = Math.tan((HOEHLEN_MUND.von * Math.PI) / 180);
     const MUND_TAN_BIS = Math.tan((HOEHLEN_MUND.bis * Math.PI) / 180);
     function hoehlenMund(hang) {

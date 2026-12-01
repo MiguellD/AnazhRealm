@@ -2272,8 +2272,6 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     schicht: "__schichtCore",
     // das Buch der Höhlen (hoehlen-core.js): das Netz der Gänge und Hallen — Leser die Dichte des Bodens (gelaende-core `dichteSpalte`).
     hoehlen: "__hoehlenCore",
-    // das Buch der Krater (krater-core.js): Napf, Rand und Auswurf der Einschläge — Leser die Höhe der Welt (gelaende-core `hoeheGrund`).
-    krater: "__kraterCore",
     // kollektiv#3 — das Gesetz der Menge (menge-core.js): der Zug der Stadt — Fest, Tempo (Weidmann 1993), Aufstellung, Kordon.
     menge: "__mengeCore",
 });

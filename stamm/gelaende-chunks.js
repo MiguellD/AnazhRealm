@@ -3539,7 +3539,6 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         "samen-core.js",
         "phyto-core.js",
         "hoehlen-core.js",
-        "krater-core.js",
         "gelaende-core.js",
     ]),
     // (leben · tetrapoda: der Gau-Faden, `_gauFrage` — das Gesetz der Zeit und der Jagd am Feld des Gaus)
