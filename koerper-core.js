@@ -6319,12 +6319,9 @@
         if (!TL || typeof TL.ruhetag !== "function") throw new Error("koerper _tagesFrei: tageslauf-core.js nicht geladen (__tageslaufCore.ruhetag)"); // prettier-ignore
         var halt = R.regenfest || R.tat || W.durch.indexOf(rolle) >= 0;
         // (wer ruht — am Ruhetag, im Ruhestand —, lebt nach der Tafel des freien Tags; wer durchläuft, nach der des Werktags)
-        var s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0;
-        // DER WERKTAG DES ERWERBSTÄTIGEN (das Buch `erwerb`, ATUS 2025 Table 4): an einem Werktag arbeitet er mit dem Anteil der
-        // Erwerbstätigen, die an einem Werktag arbeiten (der Same des Tags) — sonst lebt er den Tag wie einen Ruhetag (Urlaub,
-        // Teilzeit, krank). Bis Kopf 2 arbeitete jeder Erwerbstätige jeden Werktag: 05 Arbeit im Dorf der Probe 8,72 h je Kopf
-        var ruht = !halt && (TL.ruhetag(d, TB.jahr, TB.region).ruht || !!orte.rente || _tagZahl(s, "erwerb") >= TB.erwerb.anteil[0]);
-        var k = ruht ? 1 : 0;
+        var ruht = !halt && (TL.ruhetag(d, TB.jahr, TB.region).ruht || !!orte.rente);
+        var k = ruht ? 1 : 0,
+            s = (same ^ Math.imul(d | 0, 0x9e3779b1)) >>> 0;
         var lauf = ruht ? T.w0 : T.w1,
             // (nach dem Feierabend erst der Besuch des Abends, wie `tagesPlan` ihn legt — dann die freie Zeit)
             nachW = T.w1 + ((orte && orte.besuch) || T.Z.empfaengt ? G.besuchH : 0),
@@ -6358,10 +6355,44 @@
         }
         return { tag: d, ruht: ruht, fenster: fenster };
     }
-    function _freiWenden(F) {
-        var t = [];
+    // DER TAG IST EIN EINGANG (koerper-kern Kopf 2, die vier Roten von heil-20): die Kette ist eine Funktion von Same, Rolle, Tag,
+    // Stunde, Regen und krank — ihr Leser reicht den Tag der Welt, oder er bricht beim Namen. Bis hier las ein Leser ohne Tag still
+    // den Tag 0 (das Netz der Seuche, `_bewohnerSeucheKontakte`; die Probe seuche), der Wirt den Tag der Welt: zwei Tage für einen
+    // Menschen — am Kopf 1 stand ein krankes Kind für das Netz am Werk
+    function _tagPflicht(wer, tag) {
+        if (!Number.isFinite(tag)) throw new Error("koerper " + wer + ": kein Tag der Welt (" + tag + ") — die Kette ist eine Funktion des Tags, ihr Leser reicht ihn"); // prettier-ignore
+    }
+    // DER TAG EINES MENSCHEN (koerper-kern Kopf 2): seine Wenden T am Tag der Welt `tag` mit seiner freien Zeit F — ruht sein Werk,
+    // endet es mit seinem Beginn (w1 = w0), für JEDEN Leser: den Plan der Stunde, die Wenden der Kette und der Gänge, die Bank vor
+    // der Tür. Bis hier setzte nur `tagesPlan` w1 = w0, die Wenden lasen den Werktag: am freien Tag ging der Besuch nach dem Morgen
+    // (6,35–7,10 Uhr) an der Kette vorbei — gate:koerper-kern E7 Plan 6 ↔ Kern 4 Wege
+    function _tagesTag(same, rolle, orte, tag) {
+        var T = _tagesWendenOrt(same, rolle, orte),
+            F = _tagesFrei(T, same, rolle, tag, orte);
+        return { T: F.ruht ? Object.assign({}, T, { w1: T.w0 }) : T, F: F };
+    }
+    // die Wenden eines Tags (der EINE Satz, den `tagesGaenge` und `tagesKette` zu Abschnitten legen), in Stunden 0–24 der Uhr ohne
+    // den Versatz der Rolle, aufsteigend
+    function _tagesWendenListe(T, F, same, orte) {
+        var G = TAGES_GESETZ;
+        var mO = _morgenGang(T, false),
+            mB = _morgenGang(T, true);
+        var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
+        t.push(_bankWende(T, same, orte));
+        if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
+        if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
+        (orte.spiel || []).forEach(function (e) {
+            t.push(e.von, e.bis);
+        });
         for (var i = 0; i < F.fenster.length; i++) t.push(F.fenster[i].von, F.fenster[i].bis);
-        return t;
+        return t
+            .concat(_streifeWenden(T, orte))
+            .map(function (x) {
+                return ((x % 24) + 24) % 24;
+            })
+            .sort(function (a, b) {
+                return a - b;
+            });
     }
     function _tagesWendenOrt(same, rolle, orte) {
         var T = _tagesWenden(same, rolle);
@@ -6467,28 +6498,13 @@
         return t;
     }
     function tagesGaenge(same, rolle, orte, tag) {
-        var G = TAGES_GESETZ,
-            T = _tagesWendenOrt(same, rolle, orte),
-            v = T.R.versatzH || 0,
-            F = _tagesFrei(T, same, rolle, tag, orte);
+        _tagPflicht("tagesGaenge", tag);
+        var D = _tagesTag(same, rolle, orte, tag),
+            T = D.T,
+            F = D.F,
+            v = T.R.versatzH || 0;
         // (die Grenzen des Gangs über den Markt mit und ohne den Besuch des Morgens — eine Grenze ohne Wechsel zählt keinen Weg)
-        var mO = _morgenGang(T, false),
-            mB = _morgenGang(T, true);
-        var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
-        t.push(_bankWende(T, same, orte));
-        if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
-        if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
-        (orte.spiel || []).forEach(function (e) {
-            t.push(e.von, e.bis);
-        });
-        t = t.concat(_streifeWenden(T, orte), _freiWenden(F));
-        var u = t
-            .map(function (x) {
-                return ((x % 24) + 24) % 24;
-            })
-            .sort(function (a, b) {
-                return a - b;
-            });
+        var u = _tagesWendenListe(T, F, same, orte);
         var wo = [],
             n = 0;
         for (var i = 0; i < u.length; i++) {
@@ -6517,27 +6533,13 @@
     // hier brach jeder zur Wende auf: der Tag dauert 60 min, die Stunde 150 s, der Weg zum Platz an stadt-voll bis 300 m (≈ 214 s)
     // — um 8 Uhr sah der Plan 287 Menschen am Markt, 93 standen dort, 193 gingen noch (131 davon ≥ 50 m fort).
     function tagesKette(same, rolle, orte, nass, krank, geh, tag) {
+        _tagPflicht("tagesKette", tag);
         var G = TAGES_GESETZ,
-            T = _tagesWendenOrt(same, rolle, orte),
-            v = T.R.versatzH || 0,
-            F = _tagesFrei(T, same, rolle, tag, orte);
-        var mO = _morgenGang(T, false),
-            mB = _morgenGang(T, true);
-        var t = [T.wach, mO[0], mO[1], mB[0], mB[1], mB[1] + G.besuchH, T.w0, T.m0, T.m1, T.w1, T.w1 + G.besuchH, T.ruhe];
-        t.push(_bankWende(T, same, orte));
-        if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
-        if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
-        (orte.spiel || []).forEach(function (e) {
-            t.push(e.von, e.bis);
-        });
-        t = t.concat(_streifeWenden(T, orte), _freiWenden(F));
-        var u = t
-            .map(function (x) {
-                return ((x % 24) + 24) % 24;
-            })
-            .sort(function (a, b) {
-                return a - b;
-            });
+            D = _tagesTag(same, rolle, orte, tag),
+            T = D.T,
+            F = D.F,
+            v = T.R.versatzH || 0;
+        var u = _tagesWendenListe(T, F, same, orte);
         // die Abschnitte: je Wende der Plan seiner Mitte; ein Abschnitt am selben Ort mit demselben Akt setzt den vorigen fort
         var ab = [];
         for (var i = 0; i < u.length; i++) {
@@ -6558,6 +6560,7 @@
             ank = 0,
             eng = 0,
             aus = 0,
+            fern = 0,
             nachAus = null,
             gehSumme = 0;
         // DER GANG ÜBER DEN MARKT (menge-gang, mensch.menge.bild#2): wer einkauft, steht nicht seine ganze Zeit an EINEM Stand —
@@ -6578,7 +6581,11 @@
             var e = ab[(s0 + j) % n],
                 rel = j === n ? 24 : (((e.ab - A) % 24) + 24) % 24;
             var vor = kette.length ? kette[kette.length - 1].p : e.p;
-            var g = j && vor.ort !== e.p.ort ? Math.max(0, geh(vor.wo, e.p.wo, vor, e.p) || 0) : 0;
+            // DER STAND IST ORT UND DRINNEN (koerper-kern Kopf 2): wer am selben Ort aus dem Haus tritt oder hineingeht, geht den
+            // Weg zwischen der Tür und dem Stand davor (der Wirt: `stand` — drinnen die Tür, sonst der Ort) — `geh` misst ihn wie
+            // jeden. Bis hier maß die Kette einen Weg nur bei anderem Ort: an der Stadt um 10 Uhr standen die Gehenden der Andacht
+            // und des Abends mit auf = an 5–8 m vor ihrem Punkt (werkort 103 von 115), je Tag 553–938 Wechsel ohne Gehzeit
+            var g = j && (vor.ort !== e.p.ort || vor.drinnen !== e.p.drinnen) ? Math.max(0, geh(vor.wo, e.p.wo, vor, e.p) || 0) : 0;
             // DIE RUNDE BEGINNT AM POSTEN (rollen-des-tages): eine Runde der Streife geht nur, wer zu ihrem Aufbruch am Posten
             // steht — kehrt er aus der vorigen später zurück, als er zur nächsten aufbrechen müsste, lässt er sie aus (`aus`) und
             // geht die nächste zu ihrer Stunde: die Verspätung einer Runde trägt höchstens bis zur nächsten, nie in den Abend.
@@ -6607,6 +6614,15 @@
             // Weg den Kauf (der Tag dauert 60 min, die Stunde 150 s, der Weg zum Platz bis 1,4 Spielstunden): an stadt-voll standen
             // um 8 Uhr 49 Einkäufer am Platz, 88 im Akt einkauf von 294 (Kern-Spike: am Platz 87 → 110)
             if (j && vor.akt === "einkauf") auf = Math.max(auf, einkaufAn + T.morgenH);
+            // DER TAG SCHLIESST SICH (koerper-kern Kopf 2): ein Abschnitt, den er erst nach dem Schluss seines Tags erreichte (Ankunft
+            // nach dem Anker + 24 h), fällt — er geht heim zum Schlaf (`fern` zählt sie); der Weg zum Anker geht immer. Bis hier
+            // schob jeder Weg alle folgenden über den Tag hinaus: am Kopf 1 trug die Kette eines Jägers Stunden bis 39,6 (der
+            // Einkauf ab 33,4), der Wirt las sie mod 24, die Probe +24 — zwei Stunden für einen Leib (werkort: 286,8 m neben dem
+            // Punkt); an der Stadt der Sonde (Same 7, nH 300) 2–17 Ketten je Tag über 24 h
+            if (j && j < n && auf + g > 24 - 1e-9) {
+                fern++;
+                continue;
+            }
             ank = auf + g;
             gehSumme += g;
             kette.push({ auf: auf, an: ank, p: e.p });
@@ -6632,7 +6648,7 @@
                 kette.push({ auf: vonA, an: ank, p: B[r].p });
             }
         }
-        return { A: A, v: v, tag: F.tag, kette: kette, eng: eng, aus: aus, gehH: gehSumme };
+        return { A: A, v: v, tag: F.tag, kette: kette, eng: eng, aus: aus, fern: fern, gehH: gehSumme };
     }
     function tagesZiel(K, stunde) {
         var h = (((Number(stunde) - K.v - K.A) % 24) + 24) % 24,
@@ -6643,12 +6659,14 @@
     }
     function tagesPlan(same, rolle, stunde, orte, nass, krank) {
         var G = TAGES_GESETZ;
-        var T = _tagesWendenOrt(same, rolle, orte),
-            R = T.R;
-        var h = (((Number(stunde) - (R.versatzH || 0)) % 24) + 24) % 24;
+        var vH = (G.rollen[rolle] || {}).versatzH || 0;
+        var h = (((Number(stunde) - vH) % 24) + 24) % 24;
         // DER TAG DER WELT IN DER STUNDE (koerper-kern): `stunde` zählt ab Mitternacht des Tags 0 der Welt (der Wirt reicht
         // 24 × Tag + Uhr, `tagesKette`); eine Stunde unter 24 ist der Tag 0, ein Werktag. Er nennt die Woche und die freie Zeit
-        var F = _tagesFrei(T, same, rolle, Math.floor((Number(stunde) - (R.versatzH || 0)) / 24), orte);
+        var D = _tagesTag(same, rolle, orte, Math.floor((Number(stunde) - vH) / 24)),
+            T = D.T,
+            F = D.F,
+            R = T.R;
         var wach = T.wach,
             w0 = T.w0,
             w1 = T.w1,
@@ -6657,8 +6675,6 @@
             m0 = T.m0,
             m1 = T.m1,
             ruhe = T.ruhe;
-        // (ruht sein Werk, ist der Tag nach dem Morgen frei — die Fenster der freien Zeit, sonst der Abend)
-        if (F.ruht) w1 = w0;
         var heim = orte.heim,
             besuch = orte.besuch;
         var W = G.regen,
@@ -6669,7 +6685,9 @@
             var weg = W.absage[akt];
             if (regen && !drinnen && !posten && (weg == null || _tagZahl(same, "regen" + akt) < weg))
                 return { ort: heim, wo: "heim", akt: akt, drinnen: true };
-            if (krank && !posten && (o || heim) !== heim) return { ort: heim, wo: "heim", akt: "abend", drinnen: false };
+            // (krank schlägt jede Tätigkeit außer der eigenen Tür — auch das Werk, das am Heim liegt: bis hier hielt der Kern das Kind,
+            // das am Werk seines Hauses hilft, „werk“ — die Probe seuche am Kopf 1: daheim 220 von 221, fort: kind werk/werk/werk)
+            if (krank && !posten && wo !== "heim") return { ort: heim, wo: "heim", akt: "abend", drinnen: false };
             return { ort: o || heim, wo: o ? wo : "heim", akt: akt, drinnen: !!drinnen };
         };
         // (der Häusliche ohne Besuch außer Haus empfängt am Abend, drinnen — zuege `empfaengt`, `tagesBindung`)
@@ -7207,7 +7225,7 @@
             var A = auftritte[gi].concat(neu).sort(function (x, y) {
                 return x.von - y.von;
             });
-            return tagesGaenge(gaeste[gi].same, gaeste[gi].rolle, Object.assign({}, gaeste[gi].orte, { spiel: A })) <= TAGES_GESETZ.wegeMax;
+            return tagesGaenge(gaeste[gi].same, gaeste[gi].rolle, Object.assign({}, gaeste[gi].orte, { spiel: A }), tag) <= TAGES_GESETZ.wegeMax;
         };
         var gaenge = [],
             t = P.ab,

@@ -551,7 +551,7 @@ const ankunftUrteil = (C, gehH, mutante = null) => {
     const geh = (von, nach) => (von === nach ? 0 : gehH);
     let [n, frueh, monoton, eng, ohneAbschnitt] = [0, 0, 0, 0, 0];
     for (let s = 0; s < 2000; s++) {
-        const K = C.tagesKette(s, "wohnhaus", ANKUNFT_ORTE, 0, false, mutante === "zurWende" ? () => 0 : geh);
+        const K = C.tagesKette(s, "wohnhaus", ANKUNFT_ORTE, 0, false, mutante === "zurWende" ? () => 0 : geh, 0);
         eng += K.eng;
         const L = K.kette;
         let ank = 0;
@@ -561,7 +561,7 @@ const ankunftUrteil = (C, gehH, mutante = null) => {
             ank = L[i].auf + g;
         }
         // je Wende mit Weg, deren Aufenthalt davor die ganze Gehzeit trägt: zur halben Gehzeit vor der Wende ist der neue Ort das Ziel
-        const T = C.tagesKette(s, "wohnhaus", ANKUNFT_ORTE, 0, false, () => 0).kette;
+        const T = C.tagesKette(s, "wohnhaus", ANKUNFT_ORTE, 0, false, () => 0, 0).kette;
         for (let i = 2; i < T.length - 1; i++) {
             if (T[i - 1].p.ort === T[i].p.ort || T[i].auf - T[i - 1].auf < 2 * gehH) continue;
             n++;
@@ -1184,8 +1184,8 @@ function spielOrte(i, z) {
     const ort = (k) => ({ x: 10 * i, z: 10 * k });
     return { heim: ort(1), platz: ort(2), werk: ort(3), mahl: z("mahl" + i) < 0.5 ? ort(4) : null, abend: ort(5), besuch: z("besuch" + i) < 0.5 ? ort(6) : null, tag: TAG }; // prettier-ignore
 }
-// E7: die Wege eines Tags am Plan der Stunde — je 0,05 h und an jeder Grenze eines Auftritts, ein Weg = ein neuer Ort (drinnen oder davor)
-function planWege(C0, g, orte) {
+// E7: die Wege eines Tags `tag` (der Tag des Programms: Kern und Plan lesen denselben) am Plan der Stunde — je 0,05 h und an jeder Grenze eines Auftritts, ein Weg = ein neuer Ort (drinnen oder davor)
+function planWege(C0, g, orte, tag) {
     const t = new Set();
     for (let k = 0; k < 480; k++) t.add(k * 0.05);
     for (const e of orte.spiel || []) t.add(((e.von % 24) + 24) % 24).add(((e.bis % 24) + 24) % 24);
@@ -1193,7 +1193,7 @@ function planWege(C0, g, orte) {
     const v = (C0.TAGES_GESETZ.rollen[g.rolle] || {}).versatzH || 0;
     for (let i = 0; i < u.length; i++) {
         const [a, b] = [u[i], i + 1 < u.length ? u[i + 1] : u[0] + 24];
-        if (b - a > 1e-9) wo.push(C0.tagesPlan(g.same, g.rolle, (a + b) / 2 + v, orte, 0, false));
+        if (b - a > 1e-9) wo.push(C0.tagesPlan(g.same, g.rolle, (a + b) / 2 + v + 24 * tag, orte, 0, false));
     }
     return wo.filter((p, k) => { const q = wo[(k + wo.length - 1) % wo.length]; return p.ort !== q.ort || p.drinnen !== q.drinnen; }).length; // prettier-ignore
 }
@@ -1416,7 +1416,7 @@ function wegePruefen(C0, P, gaeste, tag, W) {
     P.auftritte.forEach((A, gi) => {
         if (!A.length) return;
         const g = gaeste[gi], orte = Object.assign({}, g.orte, { spiel: A }); // prettier-ignore
-        const w = planWege(C0, g, orte), k = C0.tagesGaenge ? C0.tagesGaenge(g.same, g.rolle, orte) : NaN; // prettier-ignore
+        const w = planWege(C0, g, orte, tag), k = C0.tagesGaenge ? C0.tagesGaenge(g.same, g.rolle, orte, tag) : NaN; // prettier-ignore
         W.n++;
         // (das Raster ist die untere Schranke: ein Stück kürzer als 0,05 h sieht nur der Kern an den Wenden des Tags — der Kern
         // zählt nie weniger als der Plan zeigt, sonst vergäbe das Programm Stände über das Band)
@@ -1535,7 +1535,7 @@ function rollenUrteil(C, m = null) {
         if (!r.streife) rot.push(`R1 die Wache geht keine Streife: ${r.posten} Proben am Posten, 0 in der Runde`);
         else if (Math.abs(anteil - (1 - R.dauerH / R.jeH)) > 0.1) rot.push(`R2 die Runde kehrt nicht an den Posten: ${(100 * anteil).toFixed(1)} % des Werks am Posten (Soll ${(100 * (1 - R.dauerH / R.jeH)).toFixed(0)} ± 10 %)`); // prettier-ignore
         if (r.streife && (!r.runden || r.rundenOhne)) rot.push(`R3 die Runde trägt nicht jeden Punkt: ${r.rundenOhne} von ${r.runden} Runden`);
-        const K = typeof C.tagesKette === "function" ? C.tagesKette(7, "waechter", { heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde, tag: TAG }, 0, false, () => 0.02) : null; // prettier-ignore
+        const K = typeof C.tagesKette === "function" ? C.tagesKette(7, "waechter", { heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde, tag: TAG }, 0, false, () => 0.02, 0) : null; // prettier-ignore
         const an = new Set(((K && K.kette) || []).map((e) => runde.indexOf(e.p.ort)).filter((k) => k >= 0));
         r.kette = an.size;
         if (r.streife && an.size < runde.length) rot.push(`R4 die Kette des Tags legt ${an.size} von ${runde.length} Punkten der Runde (koerper tagesKette)`); // prettier-ignore
@@ -1549,7 +1549,7 @@ function rollenUrteil(C, m = null) {
             for (let s = 0; s < 200 && KK && typeof KK.tagesKette === "function"; s++) {
                 const O = { heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde, tag: TAG };
                 const frei = (K) => K.kette.filter((e) => e.p.akt !== "arbeit" && e.p.akt !== "streife");
-                const K1 = KK.tagesKette(s, rolle, O, 0, false, gehR), [e0, e1] = [frei(KK.tagesKette(s, rolle, O, 0, false, () => 0.02)), frei(K1)]; // prettier-ignore
+                const K1 = KK.tagesKette(s, rolle, O, 0, false, gehR, 0), [e0, e1] = [frei(KK.tagesKette(s, rolle, O, 0, false, () => 0.02, 0)), frei(K1)]; // prettier-ignore
                 r.aus += K1.aus || 0;
                 if (e1.length !== e0.length) r.gefallen++;
                 for (let i = 0; i < Math.min(e0.length, e1.length); i++) r.spaetMax = Math.max(r.spaetMax, e1[i].auf - e0[i].auf);

@@ -366,20 +366,25 @@ class AnazhRealm_siedlung_bewohner {
         const KC = window.__koerperCore;
         const L = S.liste || [];
         let c = S.seuche;
-        if (!c || c.n !== L.length) c = S.seuche = { n: L.length, K: this._bewohnerSeucheKontakte(S), wer: new Map(L.map((b, i) => [b, i])), aus: new Map() }; // prettier-ignore
-        if (!c.aus.has(k)) c.aus.set(k, KC.seucheAusbruch(c.K, S.plan.seed >>> 0, k));
+        if (!c || c.n !== L.length) c = S.seuche = { n: L.length, wer: new Map(L.map((b, i) => [b, i])), netz: new Map(), aus: new Map() }; // prettier-ignore
+        // (das Netz des Ausbruchs k ist der Tag seines Beginns, koerper `seucheBeginn` — eine Funktion von Same und k, nie des Tags,
+        // an dem ein Leser zuerst fragt; bis hier las es still den Tag 0)
+        if (!c.aus.has(k)) {
+            c.netz.set(k, this._bewohnerSeucheKontakte(S, KC.seucheBeginn(S.plan.seed >>> 0, k)));
+            c.aus.set(k, KC.seucheAusbruch(c.netz.get(k), S.plan.seed >>> 0, k));
+        }
         return c.aus.get(k);
     }
     // DIE KONTAKTE AUS DER KETTE (seuche#2): je Bewohner, gezeichnet oder nicht, sein gesunder und sein kranker Tag (koerper
     // `tagesKette` ohne Regen, die Wege ohne Zeit) je Viertelstunde als Ort — drinnen das Haus, draußen die Zelle `zellM` seines
     // Stands (bis hier je Stunde ein Augenblick: an stadt-voll 3,79 Kontakte je Bewohner, β an der Decke)
-    _bewohnerSeucheKontakte(S) {
+    _bewohnerSeucheKontakte(S, d) {
         const KC = window.__koerperCore;
         const zM = KC.SEUCHE_GESETZ.zellM;
         const zelle = (z) =>
             z && z.ort ? (z.drinnen ? "d" : "o") + Math.round(z.ort.x / zM) + "/" + Math.round(z.ort.z / zM) : null;
         const tag = (b, krank) => {
-            const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, krank, () => 0);
+            const K = KC.tagesKette(b.same, b.rolle, b.orte, 0, krank, () => 0, d);
             const je = [];
             for (let q = 0; q < 96; q++) je.push(zelle(KC.tagesZiel(K, (q + 0.5) / 4)));
             return je;

@@ -56,9 +56,6 @@
         }),
         // der Weg (18) je Kopf: Σ der Wege aller Kategorien der Tafel (Werktag 1,01 h, Ruhetag 0,98 h)
         wegH: Object.freeze([1.01, 0.98]),
-        // DER TAG DES ERWERBSTÄTIGEN (ATUS 2025 Table 4, Erwerbstätige ab 15 J, Tage mit Arbeit): an einem Werktag arbeiten 80,5 %
-        // von ihnen (8,02 h), an einem Ruhetag 30,3 % (5,41 h) — wer nicht arbeitet, hat Urlaub, ist krank, arbeitet Teilzeit
-        erwerb: Object.freeze({ anteil: Object.freeze([0.805, 0.303]), h: Object.freeze([8.02, 5.41]) }),
     });
 
     // DIE WOCHE DER ARBEIT JE REGION (Huberman–Minns 2007, Table 1 · 2 · 3 — die Vollzeit der Arbeiter der Produktion): je Land die
@@ -99,7 +96,7 @@
         antikFernost: "antik und fernost tragen keine Reihe: sie lesen die Vorindustrie Englands 1760 (Voth) — ANGENOMMEN, mensch.geist.tag#7", // prettier-ignore
         epochenTafel: "die Anteile und Stunden außer der Arbeit sind die Gegenwart (ATUS 2025) in jedem Jahr — mensch.geist.tag#5",
         tageslaenge: "der Rhythmus über die Länge des Tags fremder Welten — mensch.geist.tag#8",
-        erwerb: "die Erwerbsquote (wer überhaupt einen Erwerb hat): die Welt kennt keinen Erwachsenen ohne Werk außer im Ruhestand; der Ruhetag-Erwerb (30,3 %) trägt bis dahin die Rolle (`regenfest`, `tat`, `durch`) — mensch.geist.tag#2 `05`", // prettier-ignore
+        erwerb: "der Werktag des Erwerbstätigen (ATUS 2025 Table 4: 80,5 % arbeiten am Werktag, 8,02 h; 30,3 % am Wochenende, 5,41 h): jeder Erwerbstätige der Welt arbeitet jeden Werktag — ein Leser des Anteils bricht die Öffnung des Markts (Linse EINKAUF M2: die Leute des Markts stehen ab der Öffnung, Soll ≥ 95 %, mit dem Leser 86 %); bis die Öffnung den Vertreter kennt, trägt der Ruhetag-Erwerb die Rolle (`regenfest`, `tat`, `durch`) — mensch.geist.tag#2 `05`", // prettier-ignore
         bildung: "die Schule und das Lernen der Erwachsenen (06): kein Akt des Tags trägt sie — mensch.geist.tag#2 `06`",
     });
 
@@ -203,7 +200,7 @@
                 h: Object.freeze(k === "05" ? [A.tagH, h[1] * (A.tagH / G["05"].h[0])] : h.slice()),
             });
         }
-        T = Object.freeze({ jahr: j, region: region, arbeit: Object.freeze(A), kat: Object.freeze(kat), erwerb: GEGENWART.erwerb });
+        T = Object.freeze({ jahr: j, region: region, arbeit: Object.freeze(A), kat: Object.freeze(kat) });
         _tafeln.set(schl, T);
         return T;
     }
