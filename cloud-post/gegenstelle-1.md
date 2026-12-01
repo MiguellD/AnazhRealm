@@ -254,4 +254,12 @@ der Drift-Wächter reißt ihn zurück, der nächste Anker (1 Hz) sät ihn wieder
 pos-Autorität den Leib. Die Linse `sichtPaar` (Bild beider Seiten, Orts-Abweichung, 20 Proben im Stehen, Selbsttest: die alte Saat
 an der stadt) ist geschrieben; ihr Lauf vorher ↔ nachher steht im nächsten Eintrag.
 
+**Die Sicht, vorher ↔ nachher** (`node scripts/lib/gegenstelle.cjs --selbsttest`, Null-Rezept, 2 Kerne, Abweichung im Raum: der Ort,
+an dem das Spiel den fremden Leib zeichnet ↔ der Ort des Spielers):
+- vorher (Saat auf jedem Boden): B steht im Dorf, A zeichnet ihn 1,329 m daneben, in 20 Proben bis 1,717 m (Boden unter B: 50,717 bei
+  B ↔ 45,302 bei A); B zeichnet A im Moment des Bilds 2,657 m daneben — ❌ ROT 159 s.
+- nachher (`_lockstepBodenGleich`): im Stehen bis 0,61 m (A sieht B) und 0,308 m (B sieht A), Leibesbreite 0,7 m; auf fremdem Boden
+  (B trägt unter dem stehenden A ein Aufschütten, A nicht) 0 m — GRÜN 212 s, beide alten Selbsttests ✅.
+- Selbsttest: die alte Saat auf demselben fremden Boden → der Leib springt 4 m (Boden unter A 90,311 ↔ bei B 94,295), ROT beim Namen ✅.
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.

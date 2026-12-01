@@ -385,24 +385,45 @@ async function kundeBlick(B, pose, aus, A) {
     return { bild: path.basename(aus), bytes: buf.length, ziel, abstandM };
 }
 
+// was eine Seite von sich und vom fremden Leib trägt (sichtPaar, stehProben): der eigene Ort samt Boden des Felds, das Mesh des Peers
+const sichtLies = () => {
+    const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
+    const e = [...s.p2p.peers.values()][0];
+    const m = e && e.mesh;
+    return {
+        selbst: { x: p.x, y: p.y, z: p.z, boden: r._voxelSurfaceY(p.x, p.z) },
+        // der Ort, an dem das Spiel den fremden Leib zeichnet: das Mesh steht bei (entry.x, entry.y + Gestalt-Versatz, entry.z)
+        fremd: m ? { x: e.x, y: e.y, z: e.z, sichtbar: !!m.visible } : null,
+        uhr: +s.timeOfDay.toFixed(3),
+        leib: 2 * r.constructor.PLAYER_WALL_RADIUS,
+    };
+};
+
+// IM STEHEN: n Proben je 100 ms, wo X den Leib von Y zeichnet ↔ wo Y steht (im Raum: ein Geist, den der Boden hebt, springt auch
+// senkrecht); das Größte samt Boden unter dem Leib auf beiden
+// Seiten — der Leser der Sicht (sichtPaar) und ihres Selbsttests
+async function stehProben(X, Y, n = 20) {
+    let max = { m: 0 };
+    for (let i = 0; i < n; i++) {
+        const [lx, ly] = await Promise.all([X.evaluate(sichtLies), Y.evaluate(sichtLies)]);
+        const m = lx.fremd ? Math.hypot(lx.fremd.x - ly.selbst.x, lx.fremd.y - ly.selbst.y, lx.fremd.z - ly.selbst.z) : Infinity;
+        if (!(m <= max.m)) {
+            const beimSeher = await X.evaluate((o) => +window.anazhRealm._voxelSurfaceY(o.x, o.z).toFixed(3), ly.selbst);
+            max = { m, boden: { beimLeib: +ly.selbst.boden.toFixed(3), beimSeher } };
+        }
+        await sleep(100);
+    }
+    return { maxM: +max.m.toFixed(3), boden: max.boden || null };
+}
+
 // DIE SZENE DES AUGES (Koordinator 1.12. 20:13): A und B im Dorf, Uhr 0,5, je auf der echten GPU, einander zugewandt, B 6 m vor A.
 // Zwei Momente — B GEHT (quer, die Taste D gehalten) und B STEHT —, je das Bild BEIDER Seiten und, aus demselben Promise.all gelesen,
-// die Orts-Abweichung des fremden Leibs waagrecht: wo A den Leib von B zeichnet (das Mesh des Peers, netz-p2p `_p2pUpdatePeer`) ↔
+// die Orts-Abweichung des fremden Leibs im Raum: wo A den Leib von B zeichnet (das Mesh des Peers, netz-p2p `_p2pUpdatePeer`) ↔
 // wo B steht, und umgekehrt. ROT, wenn ein Leib im Stehen um mehr als eine Leibesbreite (2 × PLAYER_WALL_RADIUS) neben seinem Ort
 // gezeichnet wird oder unsichtbar bleibt — im Stehen 20 Proben je 100 ms, geurteilt am Größten, beim Namen der Boden des Felds
 // unter dem Leib auf beiden Seiten (das Springen des Geists auf fremdem Boden, netz-p2p `_lockstepBodenGleich`).
 async function sichtPaar(A, B, aus) {
-    const lies = () => {
-        const r = window.anazhRealm, s = r.state, p = s.playerMesh.position;
-        const e = [...s.p2p.peers.values()][0];
-        const m = e && e.mesh;
-        return {
-            selbst: { x: p.x, z: p.z, boden: r._voxelSurfaceY(p.x, p.z) },
-            fremd: m ? { x: m.position.x, z: m.position.z, sichtbar: !!m.visible } : null,
-            uhr: +s.timeOfDay.toFixed(3),
-            leib: 2 * r.constructor.PLAYER_WALL_RADIUS,
-        };
-    };
+    const lies = sichtLies;
     const a0 = await A.evaluate(() => {
         const r = window.anazhRealm, p = r.state.playerMesh.position;
         r.setTimeOfDay(0.5, "spieler");
@@ -431,7 +452,7 @@ async function sichtPaar(A, B, aus) {
     };
     const moment = async (name) => {
         const [la, lb] = await Promise.all([A.evaluate(lies), B.evaluate(lies)]);
-        const ab = (x, y) => (x && y ? +Math.hypot(x.x - y.x, x.z - y.z).toFixed(3) : null);
+        const ab = (x, y) => (x && y ? +Math.hypot(x.x - y.x, x.y - y.y, x.z - y.z).toFixed(3) : null);
         const ba = await schuss(A, aus.replace("%s", name + "-A"));
         const bb = await schuss(B, aus.replace("%s", name + "-B"));
         return {
@@ -450,19 +471,7 @@ async function sichtPaar(A, B, aus) {
     await B.keyboard.up("KeyD");
     await sleep(1500);
     const steht = await moment("steht");
-    const ab = (x, y) => (x && y ? Math.hypot(x.x - y.x, x.z - y.z) : Infinity);
-    const boden = (P, o) => P.evaluate((o) => +window.anazhRealm._voxelSurfaceY(o.x, o.z).toFixed(3), o);
-    for (const [wer, X, Y] of [["aSiehtB", A, B], ["bSiehtA", B, A]]) {
-        let max = { m: 0 };
-        for (let i = 0; i < 20; i++) {
-            const [lx, ly] = await Promise.all([X.evaluate(lies), Y.evaluate(lies)]);
-            const m = ab(lx.fremd, ly.selbst);
-            if (m > max.m) max = { m, ort: ly.selbst, beimLeib: +ly.selbst.boden.toFixed(3), beimSeher: await boden(X, ly.selbst) };
-            await sleep(100);
-        }
-        steht[wer].maxM = +max.m.toFixed(3);
-        steht[wer].boden = max.ort ? { beimLeib: max.beimLeib, beimSeher: max.beimSeher } : null;
-    }
+    for (const [wer, X, Y] of [["aSiehtB", A, B], ["bSiehtA", B, A]]) Object.assign(steht[wer], await stehProben(X, Y));
     return { geht, steht };
 }
 
@@ -507,7 +516,7 @@ async function bildPaar(A, B) {
 
 // DAS URTEIL DER SICHT (eine Zeile je Moment): im Gehen sichtbar, im Stehen dazu am Größten der Proben ≤ eine Leibesbreite
 function sichtUrteil(m, wo) {
-    const stehtGut = (x) => (Number.isFinite(x.maxM) ? x.maxM : x.abweichungM) <= m.leibM;
+    const stehtGut = (x) => Math.max(x.abweichungM, Number.isFinite(x.maxM) ? x.maxM : 0) <= m.leibM; // der Moment des Bilds UND die Proben
     const gut = m.aSiehtB.sichtbar && m.bSiehtA.sichtbar && (m.name === "geht" || (stehtGut(m.aSiehtB) && stehtGut(m.bSiehtA)));
     const seite = (x) => (x.sichtbar ? "" : "NICHT ") + "— " + x.abweichungM + " m" + (Number.isFinite(x.maxM) ? " (in 20 Proben bis " + x.maxM + " m" + (x.boden ? ", Boden unter dem Leib " + x.boden.beimLeib + " ↔ beim Seher " + x.boden.beimSeher : "") + ")" : ""); // prettier-ignore
     console.log((gut ? "✅" : "❌") + " GEGENSTELLE Sicht " + wo + " (Uhr " + m.uhr.join("/") + "), B " + m.name + ": A sieht B " + seite(m.aSiehtB) + " · B sieht A " + seite(m.bSiehtA) + " (Leibesbreite " + m.leibM + " m) · Bilder " + m.bilder.join(" ↔ ") + " im Abstand " + m.schussAbstandMs + " ms"); // prettier-ignore
@@ -593,15 +602,26 @@ if (require.main === module) {
                 const sk = falsch.richtig === 0 ? "GEGENSTELLE Selbsttest Kunde: ein anderer Täter → 0 von " + falsch.taten + " genannt ✅" : "GEGENSTELLE Selbsttest Kunde: der falsche Täter wurde " + falsch.richtig + "× genannt ✗";
                 console.log(sk);
                 if (sk.includes("✗")) rot.push("Selbsttest Kunde");
-                // die Mutante der Sicht: B sät den Geist auf jedem Boden (die alte Saat) — an einem frischen Ort (stadt) muss der stehende
-                // Leib von A bei B springen und die Sicht beim Namen fallen
-                const stadt = require("./welt-orte.cjs").messort("stadt");
-                await A.evaluate((o) => window.anazhRealm.state.playerMesh.position.set(o.x, window.anazhRealm._voxelSurfaceY(o.x, o.z) + 2, o.z), stadt);
-                await sleep(4000);
+                // DIE SICHT AUF FREMDEM BODEN, deterministisch: B trägt unter dem stehenden A ein Aufschütten, das A nicht hat (wie der Erdbau
+                // eines Orts, der B noch fehlt). Mit dem Schnitt zeichnet B den Leib an seinem Ort (der Geist wartet auf gleichen Boden); die
+                // Mutante (die alte Saat auf jedem Boden) muss ihn springen lassen und beim Namen fallen
+                await stellePose(A, null);
+                await G.B.evaluate(() => {
+                    const r = window.anazhRealm, e = [...r.state.p2p.peers.values()][0];
+                    r._addVoxelEdit(e.x, r._voxelSurfaceY(e.x, e.z) + 1, e.z, 3, "fill");
+                });
+                await sleep(2500);
+                const neu = await stehProben(G.B, A, 30);
                 await G.B.evaluate(() => (window.anazhRealm._lockstepBodenGleich = () => true));
-                const SM = await sichtPaar(A, G.B, path.join(__dirname, "..", "..", "artifacts", "gegenstelle-sicht-mutante-%s.png"));
-                const fiel = !sichtUrteil(SM.steht, "an der Mutante (stadt, alte Saat)");
-                console.log("GEGENSTELLE Selbsttest Sicht: die alte Saat " + (fiel ? "→ ROT beim Namen ✅" : "blieb grün ✗ — die Linse sieht den springenden Geist nicht"));
+                await sleep(1500);
+                const alt = await stehProben(G.B, A, 30);
+                const leib = await A.evaluate(() => 2 * window.anazhRealm.constructor.PLAYER_WALL_RADIUS);
+                const satz = (x) => "bis " + x.maxM + " m" + (x.boden ? " (Boden unter A " + x.boden.beimLeib + " ↔ bei B " + x.boden.beimSeher + ")" : "");
+                const sw = neu.maxM <= leib ? "✅" : "❌";
+                console.log(sw + " GEGENSTELLE Sicht auf fremdem Boden (B trägt unter A ein Aufschütten, A nicht): B zeichnet den stehenden A " + satz(neu) + " neben seinem Ort (Leibesbreite " + leib + " m)" + (sw === "❌" ? " — Täter: der Geist rechnet auf fremdem Boden (netz-p2p `_lockstepBodenGleich`)" : "")); // prettier-ignore
+                if (sw === "❌") rot.push("Sicht auf fremdem Boden");
+                const fiel = alt.maxM > leib;
+                console.log("GEGENSTELLE Selbsttest Sicht: die alte Saat (der Geist auf jedem Boden) " + (fiel ? "→ der Leib springt " + satz(alt) + ", ROT beim Namen ✅" : "blieb bei " + satz(alt) + " ✗ — die Linse sieht den springenden Geist nicht")); // prettier-ignore
                 if (!fiel) rot.push("Selbsttest Sicht");
             }
             }
