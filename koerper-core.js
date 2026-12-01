@@ -9856,15 +9856,26 @@
             if (mp && mref && mp !== mref) {
                 if (!r._kpmulAcc) r._kpmulAcc = Object.create(null);
                 var a = kpMul >= 0.999 || dtK <= 0 ? 1 : 1 - Math.exp(-Math.max(18, 55 * kpMul) * dtK);
+                // DER ARM DER GESTE IST DIE GANZE KETTE (leib-ruhe 1): trägt eine Seite eine Geste (`leibGeste`), heben sich auch die
+                // Beugung ihrer Schulter und ihr Ellbogen nur im Bogen der Geste (`leibGesteWert`, derselbe Anteil wie ihre Abspreizung
+                // am Ende der Pose) — dazwischen hängt der Arm in `STAND.ruhe`. Bis hier hielt das Profil beides über den ganzen Stand:
+                // an stadt-voll um 0,8 standen 35 von 35 Zuschauenden (joy) mit 39° gebeugtem Ellbogen, beide Unterarme 47° vor dem Leib.
+                // (Yoshida et al. 2022, J Orthop Surg Res 17:239, aufrechtes CT, 158 Arme: im Stand hängt der Ellbogen 15,5° gebeugt, IQR 13,2–18,1°)
+                var gW = [leibGeste(mp, mref, 0) ? leibGesteWert(t, 0) : 1, leibGeste(mp, mref, 1) ? leibGesteWert(t, 1) : 1];
                 for (var ri = 0; ri < MOTION_RIG_MAP.length; ri++) {
                     var row = MOTION_RIG_MAP[ri];
+                    var seg = row.bone.split(".");
                     var dv = ((Number(mp[row.key]) || 0) - (Number(mref[row.key]) || 0)) * wi;
+                    // (die Abspreizung selbst, Schulter z, zählt das Ende der Pose vom Lot — dort trägt sie denselben Anteil)
+                    if (seg[1] !== "shoulder" || row.axis !== "z") {
+                        if (seg[0] === "armL") dv *= gW[0];
+                        else if (seg[0] === "armR") dv *= gW[1];
+                    }
                     var accKey = row.key + "." + row.axis;
                     var prev = r._kpmulAcc[accKey] || 0;
                     var out = prev + (dv - prev) * a;
                     r._kpmulAcc[accKey] = out;
                     if (!out) continue;
-                    var seg = row.bone.split(".");
                     var bone = seg.length === 2 ? r[seg[0]] && r[seg[0]][seg[1]] : r[seg[0]];
                     if (bone && bone.rotation) bone.rotation[row.axis] += out * row.mul;
                 }

@@ -1,0 +1,10 @@
+Referenz der Bahn leib-ruhe-1 (das Foto liegt NIE im Repo — nur die Adresse):
+
+Foto:    https://commons.wikimedia.org/wiki/File:2011-08-19_Viktualienmarkt_Muenchen_Pfifferlinge_6112061789_f133be4646_o.jpg
+Lizenz:  CC BY 2.0 — Urheber: Steenbergs from Ripon, United Kingdom
+Beweist: wer am Marktstand steht und schaut, trägt die Oberarme am Rumpf; der Unterarm hebt sich nur zum Greifen oder Tragen
+         (Tasche, Ware) und fällt danach zurück — niemand hält beide Unterarme leer vor dem Leib.
+
+Band (Zahl, keine Kopie): Yoshida et al. 2022, J Orthop Surg Res 17:239 (aufrechtes CT, 158 Arme von 79 Gesunden, CC BY 4.0,
+         https://doi.org/10.1186/s13018-022-03113-5) — im Stand mit hängenden Armen: Ellbogen-Beugung Median 15,5°
+         (IQR 13,2–18,1°), Pronation 90,2° (IQR 79,6–99,4°), Valgus 9,8° (IQR 6,9–12,4°).
