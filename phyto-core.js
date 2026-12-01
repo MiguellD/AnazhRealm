@@ -7071,7 +7071,7 @@
     // DAS BODEN-GESETZ (Waldboden 04.10.): das Gewicht einer Boden-Art an einem Ort aus den Bändern ihrer Zeile
     // (foundry-core PORTAL_RENDER_CONFIG.placement.boden) — EIN Auswerter für das Labor (buildForest) und die Welt
     // (die Nah-Streu). Ein Band ist ein Trapez [a, b, c, d]: 0 bis a, weich steigend bis b, voll bis c, weich
-    // fallend bis d. Umwelt u = { licht, feucht, ufer, fels, hang, leben }: licht (Kronen-Licht 0..1) und feucht (0..1)
+    // fallend bis d. Umwelt u = { licht, feucht, ufer, fels, hang, leben, stickstoff, saat }: licht (Kronen-Licht 0..1) und feucht (0..1)
     // wirken neutral, wo der Leser sie nicht misst (null); ufer (m über dem Wasser, negativ = Flachwasser) und fels
     // (Steinigkeit 0..1) sind Pflicht-Bänder — wer eines trägt, wächst nur, wo es gemessen ist. Eine Art ohne
     // Ufer-Band steht nie im Wasser (ufer < 0,1 m), hang ist die höchste Neigung |∇h|. feuchtLicht hebt die
@@ -7108,6 +7108,13 @@
         // Felds über dem Substrat: die Pflege hebt, der Fraß senkt) — w · max(0, 1 + leben · u.leben); ohne Overlay (0) und
         // ohne Leser (das Labor) wirkt es neutral.
         if (zeile.leben && da(u.leben) && u.leben !== 0) w *= Math.max(0, 1 + zeile.leben * u.leben);
+        // DER STICKSTOFF AM ORT (klee 01.12.): `stickstoff` ist ein Band über `u.stickstoff`, dem MINERALISCHEN N der Zelle ohne die
+        // Fixierer im Maß des eigenen Grunds (1 = 80 kg N/ha·a, `bodenStoffe`) — der Weißklee steht voll bis zum eigenen Grund und
+        // weicht dem Mineral-N (Frame & Newbould 1986, Adv. Agron. 40: Mineral-N verdrängt den Klee; > 80–100 kg N/ha verdrängen die
+        // Gräser die Leguminosen, Weißklee zuerst, LfL/AGGF 2017). `saat` ist der Gewinn der Ansaat: w · (1 + saat · u.saat), u.saat
+        // die Stufe der Bindung des gesäten Klees (`kleeStufe`). Beide wirken neutral, wo der Leser sie nicht misst (null) — wie leben.
+        if (zeile.stickstoff && da(u.stickstoff)) w *= bodenBand(u.stickstoff, zeile.stickstoff);
+        if (zeile.saat && da(u.saat) && u.saat !== 0) w *= Math.max(0, 1 + zeile.saat * u.saat);
         return w;
     }
 
@@ -8501,10 +8508,11 @@
     }
     // DIE STOFFE AM ORT (rein): q = { n0 (das N der Taten und Leichname, 1 der eigene Grund), klee (Jahre seit der Saat, < 0 ohne),
     // erle (Anteil der Erle am Ort ∈ [0, 1]), sand (Anteil sandiger Bänke des Orts), sandHeimat (der der Heimat) } →
-    // { N, P, kleeN, erleN, Nstand, Pstand } an der Decke (die stehende Narbe liest das Minimum von Nstand und Pstand).
+    // { N, P, kleeN, erleN, Nstand, Pstand, kleeStufe } an der Decke (kleeStufe: die Stufe der Bindung des gesäten Klees, klee 01.12.) (die stehende Narbe liest das Minimum von Nstand und Pstand).
     function bodenStoffe(q) {
         var B = BODEN_STOFF_GESETZ;
-        var kleeN = (kleeStufe(q.klee) * (B.klee.a * B.klee.dmKg + B.klee.b)) / B.wieseKgN;
+        var ks = kleeStufe(q.klee);
+        var kleeN = (ks * (B.klee.a * B.klee.dmKg + B.klee.b)) / B.wieseKgN;
         var erleN = (Math.max(0, Math.min(1, q.erle || 0)) * B.erleKgN) / B.wieseKgN;
         var pg = function (s) {
             return (1 - s) * B.gestein.ton + s * B.gestein.sand;
@@ -8517,7 +8525,15 @@
         };
         var Nd = d(Nstand);
         var Pd = d(Pstand);
-        return { N: d(Nstand + puls), P: d(Pstand + puls), kleeN: kleeN, erleN: erleN, Nstand: Nd, Pstand: Pd };
+        return {
+            N: d(Nstand + puls),
+            P: d(Pstand + puls),
+            kleeN: kleeN,
+            erleN: erleN,
+            Nstand: Nd,
+            Pstand: Pd,
+            kleeStufe: ks,
+        };
     }
     const STREU_WURF = 9;
     function streuFelder(B, L) {
