@@ -118,4 +118,23 @@ Ich fasse in `gelaende-core.js` NUR die `GEZEIT`-Zeilen an (≈ 10001–10070: `
    Wasser — wasserSatz 1,5 % (< 5 %), bodenSatz 1,4 %, die Wasserlinie hinter dem Schilf. Das Paar zeigt an diesem Messort die Lage der
    Wasserlinie nicht (Pegel zum Bild-Moment ohnehin 0,000 ↔ 0,000 m); der Beweis des Schnitts bleibt die Reihe über die Welt-Tage (Schritt 10).
 
+13. Probe 58400f44 (Radeon, 22:55): gate:tag-achse:echt GRÜN (genesis Zenit 1 000, wiese 1 100 cd/m²) · gate:pruefbuehne-licht GRÜN ·
+   bild:dorf@0.34 GRÜN · gate:webgl-probe GRÜN · gate:post-kette ROT, die erste Zeile MEINE: „GODRAY-WAND: die Wand in 20 m gewinnt 1,84
+   gegen 3,29 am Himmel (Soll ≤ 0,1 ×)“. Gelesen: der Fehler liegt in MEINER Linse, nicht im Schnitt — der Wand-Streifen (x 0,40–0,45 an
+   64 × 48) reichte bis 0,3 Pixel an die Wandkante (0,45); die zeitliche Auflösung zittert jedes Pixel um ½ und ihr Resolve liest die
+   Nachbarn, die Kanten-Spalte trägt den Himmel daneben (gerechnet ≈ 1 von 1,84). Das Spiel zeigt den Schnitt am Bild: Turm/Himmel 0,71 → 0,10
+   (35f73044 = 58400f44). Linse jetzt: 128 × 96, Kante 0,47, Wand x 0,40–0,44, Himmel x 0,56–0,60 (gleich weit von der Scheibe), ≥ 3,7 Pixel
+   Abstand; Selbsttest GRÜN. Lokal nicht messbar (swiftshader: Device Lost in der Bühne).
+   KORREKTUR meines Hang-Maßes (Schritt 5): der Ausschnitt 0–720 × 140–700 trug oben links den HIMMEL (86 % weiß) — die „24,6 → 23,0 %“
+   waren zum größten Teil Himmel. Mit einer Maske nur des Hangs (unter dem Grat, 14,5 % des Bilds): weiß (größter Kanal ≥ 250)
+   **8,5 % → 7,2 %**, Mittel 168 → 126, Zeichnung σ 56 → 67 (421fd930 → 35f73044). Das sind **1,04 % des ganzen Bilds** — unter
+   `LICHTER.anteil` 1,7 % (Unreal HighPercent 98,3): die Lichter-Blende schließt nach ihrem eigenen Gesetz nicht, das Bild von 58400f44 ist
+   mit dem von 35f73044 gleich (99,5 % der Pixel). Die hellen Flecken sind der helle Stoff auf den der Sonne zugewandten Buckeln
+   (Albedo hoch × ≈ 1,8-fache Waagrechte = Zone VIII); das Foto (Bogen tageszeit-licht #10) belichtet auf den Himmel (Boden Luma 30, Spiel 98) —
+   eine Kamera, die den Himmel mitzählt, schlösse hier über 1 EV, das ist das Gesetz der Kamera (welt-licht `belichtung`, Halter
+   saaten-sitzung-1), nicht meine Zeile. Die Lichter-Blende fällt darum aus Kopf 2 (sie bleibt im WIP, sie ändert dieses Bild nicht).
+   Kopf 2 = der Schleier allein: stamm/bild-kosten.js, stamm/dirigent-takt.js, scripts/diag-post-kette.cjs (GODRAY-WAND), auf main 1b51aec4.
+   BITTE (Koordinator): EIN Probe-Ruf über dem Budget für den Kopf-2-Baum im WIP, `[gpu-probe: gate:post-kette, bild:dorf@0.34]` — die
+   GODRAY-WAND-Zeile mit Abstand zur Kante ist ungemessen; ohne den Ruf steht Kopf 2.
+
 Status: ZWISCHENSTAND · Karte 2 gebucht 179 von 1 718

@@ -1688,7 +1688,7 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
             };
             // DIE LAGE DER SONNE IM BILD (w28-lichtschacht): der Schwerpunkt der hellsten Pixel (die Scheibe) gegen die Lage, auf
             // die der Marsch zielt (`sunScreenPos`, `_schirmUV`) — beide in `screenUV` (oben links)
-            const hellste = (a) => {
+            const hellste = (a, W = 64, H = 48) => {
                 const l = (i) => 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2];
                 let m = 0;
                 for (let i = 0; i < a.length; i += 4) m = Math.max(m, l(i));
@@ -1698,11 +1698,11 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                 for (let i = 0; i < a.length; i += 4)
                     if (l(i) >= m - 2) {
                         const p = i / 4;
-                        sx += (p % 64) + 0.5;
-                        sy += Math.floor(p / 64) + 0.5;
+                        sx += (p % W) + 0.5;
+                        sy += Math.floor(p / W) + 0.5;
                         n++;
                     }
-                return [+(sx / n / 64).toFixed(3), +(sy / n / 48).toFixed(3)];
+                return [+(sx / n / W).toFixed(3), +(sy / n / H).toFixed(3)];
             };
             // der Anteil der Pixel, die sich in einem Kanal um mindestens 4/255 ändern
             const diff = (a, b) => {
@@ -1741,21 +1741,25 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                 },
             };
             // DIE WAND VOR DER SONNE (himmel-buch-1, Dorf 0,34): eine dunkle Wand in 20 m deckt das Bild links bis knapp vor die
-            // Scheibe (screenUV x 0,45). Der Schacht ist die In-Streuung VOR der Fläche: an der Wand trägt er den Anteil der Luft
+            // Scheibe (screenUV x 0,47). Der Schacht ist die In-Streuung VOR der Fläche: an der Wand trägt er den Anteil der Luft
             // in 20 m (`luft.faktor`, klar 0,4 %), am Himmel rechts der Scheibe den ganzen. Gemessen: der Zuwachs der Leuchtdichte
-            // mit ↔ ohne Godrays je Streifen (Wand x 0,40–0,45, Himmel x 0,55–0,60, Zeilen um die Scheibe).
+            // mit ↔ ohne Godrays je Streifen (Wand x 0,40–0,44, Himmel x 0,56–0,60 — gleich weit von der Scheibe —, Zeilen um sie) an
+            // 128 × 96. DER STREIFEN HÄLT ABSTAND ZUR KANTE: die zeitliche Auflösung zittert jedes Pixel um ½ und ihr Resolve liest
+            // die Nachbarn (`_zeitAufloesung`) — die Spalte an der Kante trägt den Himmel daneben. Bis hier lag der Streifen an 64 × 48
+            // bis 0,3 Pixel an der Kante (Radeon 58400f44: Wand 1,84 gegen Himmel 3,29, ROT); jetzt ≥ 3,7 Pixel.
             {
                 const fov = (cam.fov * Math.PI) / 180;
                 const halbH = 20 * Math.tan(fov / 2),
                     halbB = halbH * cam.aspect;
+                const [BW, BH] = [128, 96];
                 const wand = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicNodeMaterial({ color: 0x303030 }));
                 wand.name = "diag:wand-vor-der-sonne";
                 wand.frustumCulled = false;
                 const stelle = () => {
                     blickSonne();
-                    // die rechte Kante bei NDC x −0,1 (screenUV 0,45), 20 m vor dem Auge, parallel zum Schirm
+                    // die rechte Kante bei NDC x −0,06 (screenUV 0,47), 20 m vor dem Auge, parallel zum Schirm
                     wand.quaternion.copy(cam.quaternion);
-                    wand.position.set(-0.1 * halbB - 200, 0, -20).applyQuaternion(cam.quaternion).add(cam.position);
+                    wand.position.set(-0.06 * halbB - 200, 0, -20).applyQuaternion(cam.quaternion).add(cam.position);
                     wand.updateMatrixWorld(true);
                 };
                 st.scene.add(wand);
@@ -1765,32 +1769,32 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe) {
                     else delete r._godrayFrameGate;
                     stelle();
                     stelle();
-                    const { u8 } = await window.__ausgabeAufnahme(64, 48, 1, { satz: "messung" });
+                    const { u8 } = await window.__ausgabeAufnahme(BW, BH, 1, { satz: "messung" });
                     return u8;
                 };
                 try {
                     const mitW = await bildWand(true);
                     const ohneW = await bildWand(false);
-                    const sonne = hellste(ohneW);
+                    const sonne = hellste(ohneW, BW, BH);
                     const streifen = (x0s, x1s) => {
                         let s = 0,
                             n = 0;
                         const y0s = Math.max(0, sonne[1] - 0.15),
                             y1s = Math.min(1, sonne[1] + 0.15);
-                        for (let py = 0; py < 48; py++)
-                            for (let px = 0; px < 64; px++) {
-                                const ux = (px + 0.5) / 64,
-                                    uy = (py + 0.5) / 48;
+                        for (let py = 0; py < BH; py++)
+                            for (let px = 0; px < BW; px++) {
+                                const ux = (px + 0.5) / BW,
+                                    uy = (py + 0.5) / BH;
                                 if (ux < x0s || ux >= x1s || uy < y0s || uy >= y1s) continue;
-                                const i = 4 * (py * 64 + px);
+                                const i = 4 * (py * BW + px);
                                 const l = (a) => 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2];
                                 s += l(mitW) - l(ohneW);
                                 n++;
                             }
                         return n ? s / n : NaN;
                     };
-                    const w = streifen(0.4, 0.45),
-                        h = streifen(0.55, 0.6);
+                    const w = streifen(0.4, 0.44),
+                        h = streifen(0.56, 0.6);
                     aus.godray.wand = { wand: +w.toFixed(2), himmel: +h.toFixed(2), sonne };
                 } finally {
                     st.scene.remove(wand);
