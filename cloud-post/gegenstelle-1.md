@@ -177,4 +177,7 @@ Koordinators 0760f1c0f4e0691a4f1b7be7085eaa62681fe1e6 liegt im WIP-Kopf (cherry-
 gate:welt-boot` hier GRÜN in 84 s, „eigene Ränge neben rang: Träger keiner“ — die neuen Leser `kundeTaten`/`kundeBeiB` tragen keinen
 eigenen Rang. Kopf 2 setzt nach der Landung von heil-22 auf main auf und fährt `gate:welt-boot` vor jedem Schub.
 
+Wartezimmer 14:02 UTC: keine neue Post seit 14:07; main steht auf ff161c955c5454684f0311725749bf2d18b82a1a, `gegenstelle-1` auf 704ce9debe087121949237a20fe31c1cb1ce0bd5; Kopf 2 wartet auf heil-22 in
+main und auf das Gerät (Dreier, Station).
+
 Karte 2 gebucht 174 von 1 718 — ZWISCHENSTAND.
