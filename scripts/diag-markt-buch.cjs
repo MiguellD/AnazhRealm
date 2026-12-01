@@ -19,8 +19,12 @@
 //   B7 DIE AUSLAGE IST DAS BUCH  der Stand k, wie ihn die Welt stellt (`_ortStuecke` → `gestalt` → fachwerk `buildInstance`, nah und
 //                          mittel), zeigt genau die Waren des Buchs `M.staende[k]`: gemessen an der Farbe jeder Ware (ihr Farbton,
 //                          markt-core `AUSLAGE`) in den Feldern der Auslage (Tisch, Ablage, Boden seitlich) — keine fehlt, keine fremd
+//   B8 DIE KISTE STEHT OFFEN  die Kisten des Bestands jedes Stands, wie der Wirt sie stellt (`_bestandKisten`), tragen obenauf die
+//                          Ware ihres Halters in ihren Stücken (markt-core `kisteFuellung`, Stoff = die Ware) — der Ort und das
+//                          Material der Bühne sind gestellt (Boden 0, kein Grundriss, ein schlichtes Material), die Kette nicht
 // --selftest: je ein Täter beim Namen — der Ort ohne Markt, der Preis ohne Knappheit, die stumme Tafel, der Zwilling der Herstellung
-// im koerper-Kern, das Dorf ohne Buch, die Auslage aus dem Würfel (die Gestalt 1–3 des alten Stands) — jeder MUSS seine Zeile rot
+// im koerper-Kern, das Dorf ohne Buch, die Auslage aus dem Würfel (die Gestalt 1–3 des alten Stands), die geschlossene Kiste (die
+// Kiste ohne Ware, wie bis markt-buch-1) — jeder MUSS seine Zeile rot
 // machen (kein vakuöses Grün).
 //   node scripts/diag-markt-buch.cjs [--selftest]
 // ============================================================================
@@ -72,6 +76,11 @@ function urteil(mutante) {
             // der alte Stand: seine Gestalt ist eine der drei des Würfels, nicht das Sortiment des Buchs
             const O = A.ORT_AUSSTATTUNG;
             A.ORT_AUSSTATTUNG = Object.freeze({ ...O, stand: Object.freeze({ ...O.stand, gestalt: (k) => 1 + (k % 3) }) });
+        }
+        if (mutante === "kisteZu") {
+            // die alte Kiste: der braune Quader, die Ware unsichtbar
+            const MC = ctx.__marktCore;
+            ctx.__marktCore = Object.freeze(Object.assign({}, MC, { kisteFuellung: () => [] }));
         }
         if (mutante === "zwilling") {
             const KC = ctx.__koerperCore;
@@ -210,6 +219,31 @@ function urteil(mutante) {
         }
         if (!Z || falsch.length) rot.push(`B7 die Auslage ist nicht das Buch: ${Z ? falsch.join(" · ") : "der Plan trägt keinen Stand (_ortStuecke)"} — Täter: stamm ORT_AUSSTATTUNG.stand.gestalt · fachwerk ausMarktstand (markt-core auslageWaren)`); // prettier-ignore
     }
+    // B8
+    {
+        const T = ctx.THREE;
+        st.scene = new T.Scene();
+        [r._imGrundriss, r._bodenSichtAt] = [() => null, () => 0]; // der Ort ist gestellt: Boden 0, kein Haus im Weg
+        r._buildToonNodeMaterial = (o) => Object.assign(new T.MeshBasicMaterial({ vertexColors: true }), { userData: { stoff: o.stoff } }); // prettier-ignore
+        const zu = [];
+        aus.kisten = [];
+        for (const b of staende) {
+            const G = r._bestandKisten(b, 2);
+            const ecken = {};
+            if (G)
+                G.children[0].traverse((o) => {
+                    if (!o.isMesh) return;
+                    let n = 0;
+                    const p = o.geometry.attributes.position;
+                    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.6) n++; // obenauf (der Deckel bei 0,6 m)
+                    ecken[o.userData.stoff] = (ecken[o.userData.stoff] || 0) + n;
+                });
+            const w = b.bestand.ware;
+            if (!G || !(ecken[w] >= 100)) zu.push(`Stand ${b.bestand.standI} (${w}): obenauf ${JSON.stringify(ecken)}`);
+            else aus.kisten.push(`${w} ${ecken[w]}`);
+        }
+        if (zu.length) rot.push(`B8 die Kiste des Stands zeigt ihre Ware nicht: ${zu.join(" · ")} — Täter: stamm _bestandKisten (markt-core kisteFuellung)`); // prettier-ignore
+    }
     return { rot, aus };
 }
 
@@ -221,19 +255,20 @@ if (SELBSTTEST) {
         ["zwilling", "B5"],
         ["dorfOhneBuch", "B6"],
         ["auslageZufall", "B7"],
+        ["kisteZu", "B8"],
     ];
     const blind = [];
     for (const [m, zeile] of faelle) {
         const u = urteil(m);
         if (!u.rot.some((t) => t.startsWith(zeile))) blind.push(`${m} (erwartet ${zeile}, rot: ${u.rot.join(" · ") || "nichts"})`);
     }
-    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: sechs Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7).`); // prettier-ignore
+    urteilEnde(blind.length, `❌ ROT — die Markt-Linse ist blind: ${blind.join(" · ")}`, `✅ Selbsttest: sieben Täter beim Namen erkannt (ohne Markt → B1, Preis ohne Knappheit → B4, stumme Tafel → B3, Zwilling der Herstellung → B5, Dorf ohne Buch → B6, Auslage aus dem Würfel → B7, geschlossene Kiste → B8).`); // prettier-ignore
 } else {
     const t0 = Date.now();
     const { rot, aus } = urteil(null);
     urteilEnde(
         rot.length,
         `❌ ROT — ${rot.join(" · ")}`,
-        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} · die Auslage der Stände (nah und mittel) ist das Buch: ${aus.auslage.join(" · ")} (${Date.now() - t0} ms)` // prettier-ignore
+        `✅ DER STAND LIEST DAS BUCH — ${aus.staende} Stände, ${aus.mitPreis} von ${aus.waren} Waren mit Preis, Tafel „${aus.tafel}“ · Missernte 7/10: Brot ${aus.brot.join(" → ")} (+${(100 * aus.brotPlus).toFixed(1)} % in 3 Tagen, nach der Ernte ${(100 * aus.nachErnte).toFixed(1)} %) · ${aus.werke} Werke auf der Rate des Buchs, koerper ohne herstellung · das Dorf ohne Stand (${aus.dorf.koepfe} Köpfe): ${aus.dorf.imStrom.length} Waren im Strom über 7 Tage, Bilanz ${aus.dorf.bilanz.toFixed(4)} · die Auslage der Stände (nah und mittel) ist das Buch: ${aus.auslage.join(" · ")} · die Kisten offen, obenauf ${aus.kisten.join(" · ")} Ecken Ware (${Date.now() - t0} ms)` // prettier-ignore
     );
 }

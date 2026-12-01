@@ -404,6 +404,33 @@
         const m = (gestalt >>> 0) % AUSLAGE_MASKE || AUSLAGE_MASKE;
         return BUCH_WAREN.filter((w, j) => m & (1 << j));
     }
+    // DIE OFFENE KISTE (markt#2, Referenz stoffwechsel-stadt-2 Nr. 6: die Kisten der Händler stehen offen, die Ware gehäuft
+    // obenauf): die Waren des Handwerks (`HERSTELLUNG`: Kraut vom Acker, Fleisch vom Hof, Eisen vom Ofen) liegen in der Kiste des
+    // Bestands (0,6 m, der Stamm `_bestandKisten`), die Ware zeigt sich in ihren Stücken — je Ware das Stück, wie es gehandelt
+    // wird: der Kohlkopf ⌀ 0,2–0,25 m (Weißkohl 1–2 kg), die Fleischseite (das Stück vom Hof, ANGENOMMEN 0,5 × 0,16 m), der
+    // Barren (die Luppe geschmiedet, ANGENOMMEN 0,45 × 0,08 m). `kisteFuellung(ware)` gibt die Teile des Bauplans (Kiste-lokal,
+    // Deckel bei 0,6 m), der Stoff der Teile ist die Ware selbst (ihr Stoff der Welt); der Kopf mit 7 Segmenten (≈ 100 Ecken —
+    // die Kiste steht zu Dutzenden vor Scheune und Stand, 12 Segmente trugen 432 Ecken je Kopf).
+    const KISTE_OBEN = 0.6;
+    const KISTE = Object.freeze({
+        kraut: Object.freeze({ stueck: "kopf", d: 0.24 }),
+        fleisch: Object.freeze({ stueck: "seite", l: 0.5, b: 0.16, h: 0.08 }),
+        eisen: Object.freeze({ stueck: "barren", l: 0.45, b: 0.1, h: 0.07 }),
+    });
+    function kisteFuellung(ware) {
+        const K = KISTE[ware];
+        if (!K) throw new Error("MARKT: die Ware " + ware + " hat kein Stück für die Kiste");
+        const teil = (shape, sx, sy, sz, x, y, z) => ({ shape, material: ware, size: { x: sx, y: sy, z: sz }, position: { x, y: KISTE_OBEN + y, z } }); // prettier-ignore
+        const P = [];
+        if (K.stueck === "kopf") {
+            for (const [x, z] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) P.push(Object.assign(teil("sphere", K.d, K.d, K.d, x, K.d * 0.3, z), { segments: 7 })); // prettier-ignore
+            P.push(Object.assign(teil("sphere", K.d, K.d, K.d, 0, K.d * 0.75, 0), { segments: 7 }));
+        } else
+            for (let lg = 0; lg < 2; lg++)
+                for (let j = 0; j < 3 - lg; j++)
+                    P.push(teil("box", K.l, K.h, K.b, 0, K.h / 2 + lg * K.h, (j - (2 - lg) / 2) * (K.b + 0.02))); // prettier-ignore
+        return P;
+    }
 
     // DER TAUSCH AM STAND: nimm (ganze kg, nur, was der Stand trägt) und gib (die Gabe des Spielers geht in das Buch des Tauschs, sie
     // bleibt im Markt — eine Ware des Buchs geht in seinen Bestand, jede andere zählt nur das Buch). Liefert die bewegte Zahl
@@ -493,6 +520,7 @@
         if (R.waren < 10) bruch.push("umfang: der Markt trägt " + R.waren + " Waren (Soll 10)");
         // DIE AUSLAGE: jede Ware des Buchs trägt ihr Gebinde; die Gestalt jedes Stands (1 … 14 Stände) trägt genau sein Sortiment
         for (const w of BUCH_WAREN) if (!AUSLAGE[w] || !GEBINDE[AUSLAGE[w].gebinde]) bruch.push("auslage: die Ware " + w + " trägt kein Gebinde"); // prettier-ignore
+        for (const b in HERSTELLUNG) if (!KISTE[HERSTELLUNG[b].ware] || kisteFuellung(HERSTELLUNG[b].ware).length < 5) bruch.push("kiste: die Ware " + HERSTELLUNG[b].ware + " des Berufs " + b + " zeigt sich nicht in der Kiste"); // prettier-ignore
         for (let n = 1; n <= 14; n++)
             for (let i = 0; i < n; i++)
                 if (auslageWaren(auslageGestalt(i, n)).join() !== standSortiment(i, n).join()) bruch.push("auslage: Stand " + i + " von " + n + " zeigt nicht sein Sortiment"); // prettier-ignore
@@ -557,6 +585,8 @@
         standSortiment,
         auslageGestalt,
         auslageWaren,
+        KISTE,
+        kisteFuellung,
         marktNimm,
         marktGib,
         marktBilanz,

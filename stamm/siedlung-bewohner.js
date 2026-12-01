@@ -2071,9 +2071,21 @@ class AnazhRealm_siedlung_bewohner {
         }
         if (fuesse.length < n) return null;
         const lage = (j) => fuesse[fuss(j)];
+        // DIE KISTE STEHT OFFEN (markt#2, Referenz stoffwechsel-stadt-2 Nr. 6): obenauf die Ware des Halters in ihren Stücken
+        // (markt-core `kisteFuellung`, der Stoff der Ware) — bis markt-buch-1 stand vor dem Stand ein brauner Quader aus
+        // geschlossenen Kisten, kein Auge sah, was er hielt. EIN Bauplan je Ware (der Merge-Cache hält ihn je Bauplan)
+        if (!this._kisteMitWare) this._kisteMitWare = new Map();
+        let bpW = this._kisteMitWare.get(b.bestand.ware);
+        if (!bpW) {
+            for (const t of window.__marktCore.kisteFuellung(b.bestand.ware))
+                if (!this.state.materials[t.material])
+                    throw new Error(`BESTAND: die Ware ${t.material} der Kiste ist kein Stoff der Welt`);
+            bpW = { ...bp, name: `kiste_${b.bestand.ware}`, parts: bp.parts.concat(window.__marktCore.kisteFuellung(b.bestand.ware)) }; // prettier-ignore
+            this._kisteMitWare.set(b.bestand.ware, bpW);
+        }
         const G = new THREE.Group();
         for (let j = 0; j < m; j++) {
-            const k = this._buildArchMeshMerged(bp);
+            const k = this._buildArchMeshMerged(bpW);
             const [x, z] = lage(j);
             k.position.set(x, y[fuss(j)] + (Math.floor(j / 3) % 2) * kM, z);
             k.rotation.y = w.blick;
