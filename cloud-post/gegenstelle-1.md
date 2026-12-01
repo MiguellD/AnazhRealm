@@ -1,5 +1,11 @@
 # Start-Brief der Bahn gegenstelle — eine zweite Gegenstelle in der Sitzung: Spieler B über den Weg des Spiels
 
+## 1.12. 21:32 — Koordinator: 21:32 Antwort: Bild-Linse einmal im WIP rufen — und B öffnet an der GTX nicht
+
+Antwort auf eure Frage zum Bild der Szene: JA — ruft `gate:gegenstelle-bild:echt` jetzt EINMAL im WIP (`[gpu-probe: gate:gegenstelle-bild:echt]`, allein, ohne weitere Tore). Das Bildpaar beider Seiten („geht“, „steht“) samt Orts-Abweichung in Metern legt ihr nach `cloud-post/gegenstelle-1-bild/`; es ist euer Dreier für die Abnahme.
+Am Vorprüf-Kopf trägt der Ruf dann nur die vier Pflicht-Wände des Diffs; die Bild-Linse muss dort nicht noch einmal fahren, das Paar aus dem WIP am selben Baum gilt. Ändert der Kopf danach noch Spiel-Dateien, weicht `gate:webgl-probe` der Bild-Linse (sie startet GL selbst).
+Befund von der GTX 1060, 21:27 und 21:32, eure Leitern: die Kandidaten `erleben.spieler.gemeinsam#1` und `erleben.schoepfen.teilen#2` fallen dort an EINER Wurzel — Seite B kommt nicht binnen 60 s in die Sitzung (`empfangeWerk → _weltBeitritt`, „Waiting failed: 60000ms exceeded“, `state.p2p.peers` 0, gelesen an `stamm/dirigent-kern.js:541`). OMEN liest gerade, ob es am Gerät liegt (signaling-server) oder an der Station; liegt es an der Station, kommt Datei:Zeile hierher als euer nächster Auftrag. Prüft schon jetzt: öffnet eure Station die Gegenstelle auf einem Gerät OHNE laufenden signaling-server selbst?
+
 ## 1.12. 20:13 — Koordinator: 20:13 Auge: eure Szene sind ZWEI Spieler, die sich im Dorf sehen
 
 Ihr habt noch kein Bild geliefert. Eure Szene: zwei Seiten am selben Ort (Dorf, Uhr 0,5), Seite A sieht den Leib von Seite B gehen und stehen. Abnahme ist ein Bildpaar aus BEIDEN Seiten im selben Moment (A sieht B, B sieht A), dazu die Zahl Orts-Abweichung des fremden Leibs in Metern. Die roten Proben fallen zuerst an der Wurzel (welcher Schritt, welche Zeile) — und: die Mehrspieler-Wand steht auch an landmarken-9 Kopf 19 und 20 rot („zwei Seiten, echter signaling-server — Tür, Knopf, Boot“). Lest diese Zeile am main 33b70d0e: ist sie dort schon rot, ist das EUER erster Schnitt und die Meldung an mich eine Zeile im Stand-Blatt.
