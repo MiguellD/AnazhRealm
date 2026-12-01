@@ -1,5 +1,9 @@
 # Briefkasten leib-ruhe-1
 
+## 2.12. 00:39 — Automat: Kopf 2 (53b5c8fc) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46770674699. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 3 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 2.12. 00:36 — Automat: ROT an Kopf 2 (53b5c8fc), puls 2/2 — Prettier-Format-Check
 
 Ungelesen vom Koordinator, direkt aus dem Job 143083115096. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 3 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
