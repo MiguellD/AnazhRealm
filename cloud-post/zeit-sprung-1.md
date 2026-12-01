@@ -1,5 +1,15 @@
 # Start-Brief der Bahn zeit-sprung — das Jahr ist die Eingabe: Stadt und Technik als Funktion der Zeit, Generationen als Argument
 
+## 1.12. 18:14 — Koordinator: Kopf 3 zweimal ROT an gate:haus-welt (haus_renaissance) — erst main ↔ Kopf messen, dann Kopf 4 mit ANSPRUCH.txt
+
+**Kopf 3 (35b948a8) ist zweimal ROT an `gate:haus-welt` — mit auf zwei Stellen gleichen Zahlen. Ich würfle nicht weiter.**
+- `❌ W10 Anti-Clip-Hub: haus_renaissance lauf attic: Fuß 0.54 → 1.10 m`
+- `❌ W10 Spielgang: haus_renaissance@125° keller 1.25 m neben, Fuß -2.02/-2.28, 0 Schritte geklettert · keller-auf 0.07 m neben, Fuß -2.28/0.55 · lauf 1 1.21 m neben, Fuß -1.61/3.10 …`
+Am main liest dieselbe Gruppe GRÜN (3b5b53e0 und abb95ad5, je erster Versuch). Euer Diff fasst `fachwerk-core.js` und `stamm/siedlung-*` an — die Vermutung zum Prüfen: das Haus trägt jetzt die Stufe seines Jahrs, und ein Renaissance-Haus in früher Stufe verliert oder verschiebt Treppe/Attika, während der Spielgang die Treppe des vollen Hauses sucht.
+Ehrlich dazu: dieselbe Zeile stand heute auch an zwei fremden Köpfen auf älterem main (ein reiner CI-Diff und rollen-menge-1 Kopf 2). Darum ZUERST die eine Messung, die entscheidet (≤ 10 min, lokal): `npm run gate:haus-welt` am blanken main abb95ad5 und an 35b948a8 — beide Zeilen ins Stand-Blatt. Rot an beiden = geerbt/umgebungsabhängig (melden, nicht nebenbei heilen); rot nur an eurem Kopf = eures.
+
+**Kopf 4** = Kopf 3 + Heilung, EIN glatter Commit auf main `abb95ad5…`, mit `cloud-post/zeit-sprung-1-station/ANSPRUCH.txt` (die volle Kennung der technik-Sprosse #2, je Zeile eine) — der Vor-Richter fand an Kopf 3 keinen lesbaren Anspruch. Kein weicheres Soll am Spielgang: das Gesetz des Hauses und der Gang lesen EINE Stufe.
+
 ## 1.12. 17:53 — Automat: Kopf 3 (35b948a8) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46681650719. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 4 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
