@@ -4,7 +4,7 @@ Bild-Dreier koerper-kern-1 Kopf 2 — Referenz ↔ Spiel vorher ↔ Spiel nachhe
   Foto: Michal Jasný, „Povodňová doprava v Praze, M, 252", Wikimedia Commons
   (https://commons.wikimedia.org/wiki/File:Povod%C5%88ov%C3%A1_doprava_v_Praze,_M,_252.jpg), Lizenz CC BY-SA 3.0
   (https://creativecommons.org/licenses/by-sa/3.0/). Unverändert bis auf Ausschnitt und Maßstab des Bogens.
-- Spiel vorher: `vorher-stadt-voll-0.8-<sha8>.png` — der Bild-Ruf `bild:stadt-voll@0.8` der echten GPU am WIP-Kopf mit dem Baum
+- Spiel vorher: `vorher-stadt-voll-0.8-b6c45ebc.png` — der Bild-Ruf `bild:stadt-voll@0.8` der echten GPU am WIP-Kopf b6c45ebc mit dem Baum
   von main abb95ad5 (ohne Kopf 2), aus `probe-post/koerper-kern-1-wip/` im Zweig `koordination`.
 - Spiel nachher: `nachher-stadt-voll-0.8-5927f2b5.png` — derselbe Ruf am WIP-Kopf 5927f2b5 (main abb95ad5 + Kopf 2), Läufer
   radeon-890m, ABNAHME GRÜN (bewohner 5,7 % des Bilds, Leiber näher als 6 m: 3 von 3 ganz), gleicher Ort, gleiche Uhr (0,8).
