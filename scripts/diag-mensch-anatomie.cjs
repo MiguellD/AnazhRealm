@@ -1331,10 +1331,6 @@ function pruefeHaltung(W, so) {
 // Bewohner und fern · fern der kürzere Weg des Fußes · band 1 gegen 0. Bis leib-liest-satz-2 ging der Kranke im Tempo, Schritt und Kopf des Gesunden
 // (Δ 0 an jedem Maß, nah und fern; die Täter GT1–GT3 stellen diesen Stand).
 const GANG_KRANK_SOLL = Object.freeze({ tempo: [-0.243, -0.126], schritt: [-0.117, -0.07], zeit: [13.1, 42.7], kopf: [0.922, 4.077] }); // prettier-ignore
-// (rollen-menge — mensch.zukunft.leib 1) die Standzeit des Ersatzes gegen das gesunde Bein: Adamczyk & Kuo 2015 (IEEE TNSRE 23:776,
-// 11 einseitig Unterschenkel-Amputierte, 1,12 m/s) 64,0 ↔ 67,0 % des Doppelschritts = 0,955 — ± 0,01 (ANGENOMMEN: die Auflösung
-// der Probe, 1/360 je Bein, und die Rolle; die Streuung des Verhältnisses druckt die Studie nicht)
-const GANG_ERSATZ_SOLL = Object.freeze({ verhaeltnis: [0.945, 0.965] });
 function messeGang(W, nur = W.siedlungen.length) {
     const { A, ctx, r } = W, K = ctx.__koerperCore, T = ctx.THREE, grad = 180 / Math.PI; // prettier-ignore
     r._foundry = { recipes: { [A.KOERPER_HOST_RECIPE]: { fx: { motion: { presets: K.MOTION } } } } };
@@ -1360,19 +1356,6 @@ function messeGang(W, nur = W.siedlungen.length) {
         return g;
     };
     const aus = { je: [], fern: null };
-    // (rollen-menge — mensch.zukunft.leib 1) DIE STANDZEIT JE BEIN des Ersatzglieds: derselbe Leib mit dem Ersatz seines Lebenslaufs
-    // (`ersatzglied`, das Band `prothese`), nah gegangen wie die Welt ihn geht (das Band im Gemüt, am Werk: der Name trägt die
-    // Handlung seines Berufs, nie das Band) — je Bein der Anteil des Doppelschritts, in dem sein Fuß steht (`_gangStand`, 360 Phasen)
-    const stand = (b, rig) => {
-        const x = { ...b, krank: false, last: null, wunde: null, ersatzglied: K.LEIB_SATZ.prothese.glied, beruf: "schmiede", tempo: undefined, gangTempo: undefined, gangBand: undefined }; // prettier-ignore
-        r._bewohnerGang(x);
-        const [L, v, h, n, st] = [b.beinMass.L, x.tempo, {}, 360, [0, 0]];
-        let gang = null;
-        for (let i = 0; i < 40; i++) gang = r._gaitTakt(L, h, v, 0.1);
-        const gem = { haltung: "pwalk" + K.LEIB_SATZ.trenner + K.LEIB_SATZ.handlung.schmiede, band: x.gangBand };
-        for (let p = 0; p < n; p++) (r._animateHumanoidRig(rig, 0, (2 * Math.PI * p) / n, true, false, gem, gang), (st[0] += rig._gangStand[0] / n), (st[1] += rig._gangStand[1] / n)); // prettier-ignore
-        return { band: x.gangBand, ersatz: st[0], gesund: st[1], v };
-    };
     for (const { S } of W.siedlungen.slice(0, nur))
         for (const b of S.liste) {
             const G = S.gestalten[b.gestalt], rig = leib(G).userData.rig; // prettier-ignore
@@ -1382,10 +1365,9 @@ function messeGang(W, nur = W.siedlungen.length) {
             b.tempoBand = K.leibGehen(b.beinL);
             rig._beinMass = b.beinMass;
             const lauf = (krank) => {
-                // (rollen-menge) der Satz trägt nur die Krankheit: Last, Wunde und Ersatzglied seines Lebenslaufs stehen im `vorrang` davor
-                const x = { ...b, krank, last: null, wunde: null, ersatzglied: null, tempo: undefined, gangTempo: undefined, gangBand: undefined }; // prettier-ignore
+                const x = { ...b, krank, tempo: undefined, gangTempo: undefined, gangBand: undefined };
                 r._bewohnerGang(x);
-                const [L, v, gem] = [b.beinMass.L, x.tempo, { haltung: K.tagesHaltung(null, null, x), band: x.gangBand }];
+                const [L, v, gem] = [b.beinMass.L, x.tempo, { haltung: K.tagesHaltung(null, null, x) }];
                 const gs = r._gaitGesetz(null, v, L), h = {}; // prettier-ignore
                 let gang = null, kopf = 0; // prettier-ignore
                 for (let i = 0; i < 40; i++) gang = r._gaitTakt(L, h, v, 0.1);
@@ -1393,7 +1375,7 @@ function messeGang(W, nur = W.siedlungen.length) {
                 return { v, band: x.gangBand, schritt: gs.schritt, zeit: (1000 * gs.schritt) / v, kopf };
             };
             const [g, k] = [lauf(false), lauf(true)];
-            aus.je.push({ seed: b.seed, kind: G.gen.jahre < K.ALTER_GESETZ.kindJ, tempo: k.v - g.v, schritt: k.schritt - g.schritt, zeit: k.zeit - g.zeit, kopf: (k.kopf - g.kopf) * grad, band: [g.band, k.band], v: g.v, stand: G.gen.jahre < K.ALTER_GESETZ.kindJ ? null : stand(b, rig) }); // prettier-ignore; // prettier-ignore
+            aus.je.push({ seed: b.seed, kind: G.gen.jahre < K.ALTER_GESETZ.kindJ, tempo: k.v - g.v, schritt: k.schritt - g.schritt, zeit: k.zeit - g.zeit, kopf: (k.kopf - g.kopf) * grad, band: [g.band, k.band], v: g.v }); // prettier-ignore
         }
     // FERN: die Zeilen der Bänder, wie die Gestalt sie backt (`_bewohnerGangPose` ohne Satz der Menge: die Lagen des Felds)
     const { S } = W.siedlungen[0], b = S.liste[0], g = leib(S.gestalten[b.gestalt]), rig = g.userData.rig; // prettier-ignore
@@ -1409,7 +1391,6 @@ function messeGang(W, nur = W.siedlungen.length) {
     let kopf = 0;
     for (let i = 0; i < Z.n; i++) kopf += ((kopfIn(Z.n + i) - kopfIn(i)) * grad) / Z.n;
     aus.fern = { kopf, fuss: fussWeg(1) - fussWeg(0), zeilen: Z.baender * Z.n, msZeile, tempo: Z.gaenge.map((x) => x && x.gang && x.gang.S) }; // prettier-ignore
-    aus.prothese = K.LEIB_SATZ.baender.indexOf("prothese");
     return aus;
 }
 const gangMittel = (m, k, je = m.je) => je.reduce((s, z) => s + z[k], 0) / je.length;
@@ -1425,8 +1406,6 @@ function urteileGang(m) {
     if (bd.length) f.push(`gang.krank band ${bd[0].band.join("→")} an ${bd.length} von ${m.je.length} (${bd[0].seed}): sein Satz wählt nicht das Band des Kranken`); // prettier-ignore
     if (aus(m.fern.kopf, S.kopf)) f.push(`gang.fern kopf Δ ${m.fern.kopf.toFixed(2)}° außerhalb [${S.kopf}]: die ferne Zeile des Kranken geht wie der Gesunde`); // prettier-ignore
     if (!(m.fern.fuss < 0)) f.push(`gang.fern fuss Δ ${fmt(m.fern.fuss)} m ≥ 0: der ferne Fuß des Kranken geht den Weg des Gesunden`); // prettier-ignore
-    const st = m.je.filter((z) => z.stand), sa = st.filter((z) => z.stand.band !== m.prothese || aus(z.stand.ersatz / z.stand.gesund, GANG_ERSATZ_SOLL.verhaeltnis)); // prettier-ignore
-    if (!st.length || sa.length) f.push(`gang.ersatz stand ${sa.length ? (sa[0].stand.ersatz / sa[0].stand.gesund).toFixed(3) + " (Band " + sa[0].stand.band + ")" : "—"} außerhalb [${GANG_ERSATZ_SOLL.verhaeltnis}] an ${sa.length} von ${st.length} Erwachsenen${sa.length ? " (" + sa[0].seed + ")" : ""}: das Ersatzglied steht so lange wie das gesunde Bein — Täter: koerper leibSatzGang (stand) · leibRigPose (Tastgrad je Fuß) · stamm _animateHumanoidRig (gemuet.band)`); // prettier-ignore
     return f;
 }
 const zeigeGang = (m, vor) => {
@@ -1434,21 +1413,17 @@ const zeigeGang = (m, vor) => {
     const je = (x) => `tempo ${gangMittel(x, "tempo").toFixed(3)} m/s · Erwachsene (${er(x).length}) schritt ${gangMittel(x, "schritt", er(x)).toFixed(3)} m · zeit ${gangMittel(x, "zeit", er(x)).toFixed(1)} ms (Δ/3 ${(gangMittel(x, "zeit", er(x)) / 3).toFixed(1)}) · alle schritt ${gangMittel(x, "schritt").toFixed(3)} m · kopf ${gangMittel(x, "kopf").toFixed(2)}° · fern kopf ${x.fern.kopf.toFixed(2)}° fuss ${x.fern.fuss.toFixed(3)} m`; // prettier-ignore
     const mn = (k) => Math.min(...m.je.map((z) => z[k])), mx = (k) => Math.max(...m.je.map((z) => z[k])); // prettier-ignore
     console.log(`  gang.krank ↔ gesund (${m.je.length} Leiber, Mittel; Lasselin 2020: tempo −0,185 · schritt −0,093 · zeit +27,9 ms · kopf +2,50°)\n    nachher ${je(m)} · tempo ${mn("tempo").toFixed(3)}…${mx("tempo").toFixed(3)} · schritt ${mn("schritt").toFixed(3)}…${mx("schritt").toFixed(3)} (am Deckel des Schritts ${m.je.filter((z) => z.schritt === 0).length})\n    vorher  ${je(vor)} (der Stand vor leib-liest-satz-2: GT1–GT3)\n    fern ${m.fern.zeilen} Zeilen der Bänder, ${m.fern.msZeile.toFixed(2)} ms je Zeile`); // prettier-ignore
-    const st = (x) => x.je.filter((z) => z.stand), mi = (x, k) => st(x).reduce((a, z) => a + z.stand[k], 0) / Math.max(1, st(x).length); // prettier-ignore
-    console.log(`  gang.ersatz Standzeit je Bein (${st(m).length} Erwachsene am Werk, Band ${m.prothese}; Adamczyk & Kuo 2015: Ersatz 64,0 ↔ gesund 67,0 %, Verhältnis 0,955)\n    nachher Ersatz ${(100 * mi(m, "ersatz")).toFixed(1)} % ↔ gesund ${(100 * mi(m, "gesund")).toFixed(1)} % (${(mi(m, "ersatz") / mi(m, "gesund")).toFixed(3)}) · Tempo ${mi(m, "v").toFixed(2)} m/s\n    vorher  Ersatz ${(100 * mi(vor, "ersatz")).toFixed(1)} % ↔ gesund ${(100 * mi(vor, "gesund")).toFixed(1)} % (${(mi(vor, "ersatz") / mi(vor, "gesund")).toFixed(3)})`); // prettier-ignore
 };
 // DER SELBSTTEST DES GANGS (an der Welt des Hauptlaufs): je Täter der Stand vor leib-liest-satz-2, er muss sein Urteil beim Namen rot
 // machen — (GT1) die Geburt setzt das Tempo ohne den Satz (Band × Lauf, kein Band des Kranken) · (GT2) der Gang ohne die Pose des
-// Satzes (nur der Stand trägt sie) · (GT3) die Gestalt backt EIN Band (fern geht der Kranke in den Zeilen des Gesunden) · (GT4,
-// rollen-menge) das Ersatzglied steht so lange wie das gesunde Bein (EIN Tastgrad für beide Füße)
+// Satzes (nur der Stand trägt sie) · (GT3) die Gestalt backt EIN Band (fern geht der Kranke in den Zeilen des Gesunden)
 function gangTaeter(W) {
-    const K = W.ctx.__koerperCore, r = W.r, roh = { gang: K.leibSatzGang, gp: r._bewohnerGangPose }; // prettier-ignore
-    const lass = () => ((K.leibSatzGang = roh.gang), delete r._bewohnerGang, delete r._bewohnerGangPose);
+    const K = W.ctx.__koerperCore, r = W.r, roh = { pose: K.leibSatzPose, gp: r._bewohnerGangPose }; // prettier-ignore
+    const lass = () => ((K.leibSatzPose = roh.pose), delete r._bewohnerGang, delete r._bewohnerGangPose);
     return {
         lass,
         GT1: () => (r._bewohnerGang = function (b) { b.tempo = b.tempoBand * b.koennen.lauf; b.gangBand = 0; }), // prettier-ignore
-        GT2: () => (K.leibSatzGang = () => null),
-        GT4: () => (K.leibSatzGang = (i) => { const p = roh.gang(i); return p && Object.assign({}, p, { standL: 0, standR: 0 }); }), // prettier-ignore
+        GT2: () => (K.leibSatzPose = () => null),
         GT3: () => (r._bewohnerGangPose = function (g, Z, k, S) { if (Z.gaenge && Z.gaenge[0]) Z.gaenge[1] = Z.gaenge[0]; return roh.gp.call(this, g, Z, k, S); }), // prettier-ignore
     };
 }
@@ -1458,7 +1433,6 @@ function pruefeGang(W) {
         ["GT1 die Geburt, die das Tempo ohne den Satz setzt (der Kranke geht im Tempo des Gesunden), wird erkannt", "GT1", /^gang\.krank tempo /], // prettier-ignore
         ["GT2 der Gang ohne die Pose des Satzes (nur der Stand trägt den Kopf des Kranken) wird erkannt", "GT2", /^gang\.krank kopf /], // prettier-ignore
         ["GT3 die Gestalt, die EIN Band backt (fern geht der Kranke in den Zeilen des Gesunden), wird erkannt", "GT3", /^gang\.fern kopf /], // prettier-ignore
-        ["GT4 das Ersatzglied, das so lange steht wie das gesunde Bein (EIN Tastgrad für beide Füße, vor rollen-menge), wird erkannt", "GT4", /^gang\.ersatz stand /], // prettier-ignore
     ];
     let rot = 0;
     for (const [name, wer, muster] of faelle) {
@@ -1478,7 +1452,7 @@ function pruefeGang(W) {
 // der Stand vor leib-liest-satz-2 (alle drei Täter zugleich): die Zahl „vorher“
 function messeGangVorher(W) {
     const T = gangTaeter(W);
-    (T.GT1(), T.GT2(), T.GT3(), T.GT4());
+    (T.GT1(), T.GT2(), T.GT3());
     try {
         return messeGang(W, 1);
     } finally {
