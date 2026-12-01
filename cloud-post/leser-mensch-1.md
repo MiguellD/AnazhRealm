@@ -1,5 +1,12 @@
 # Start-Brief der Bahn leser-mensch — der Leser liest das vorhandene Maß — Kapitel mensch (Rest nach den Kandidaten) und Kapitel same
 
+## 1.12. 22:16 — Automat: ROT an Kopf 4 (d65dcaf1), voll 10/18 — Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schi
+
+Ungelesen vom Koordinator, direkt aus dem Job 142969774501. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 5 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
+
+- `##[error]Process completed with exit code 1.`
+- `URTEIL voll 10/18: ROT — „Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schicht-Gesetz)“`
+
 ## 1.12. 22:12 — Automat: ROT an Kopf 4 (d65dcaf1), voll 16/18 — Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspiele
 
 **Würfel-Schritt laut 7-Tage-Geschichte (im Neulauf meist grün)** — die Kette fährt ihn selbst neu, kein Auftrag. Ausnahme: fasst euer Diff diese Linse oder ihr Gesetz an, lest die Zeilen; fällt er im Neulauf wieder, ist es euer Rot.
