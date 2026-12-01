@@ -2414,13 +2414,19 @@
     // Vorderachse nach vorn, am Kopf das Ortscheit (das Querholz der Stränge), dazu der Bock des Lenkers über der Nase.
     // Sie entsteht NACH der Verjüngung (taperBody/bowEnds formen nur den Kasten). Der Leib des Tiers ist ein Wesen des
     // Kreatur-Gesetzes, nicht dieses Buchs.
+    // DER RAUM DES GESPANNS (zeit-sprung-1 Kopf 4): so weit reicht die Deichsel vor den Bug [m] — dort geht das Zugtier. EINE Zahl
+    // für Bau und Gesetz: der Baum endet hier (`buildDeichsel`), und `exportDrive.huelle.noseX` nennt den Bug des GESPANNS, nicht des
+    // Kastens — die gezeichnete Gestalt (`gestaltMass`, die Hülle der Fahrt) trug die Deichsel, das Gesetz nicht, und der Verkehr
+    // der Städte plante Folge, Stauraum und Bogen mit dem Kasten: an stadt-voll 10 Uhr (Lusi 1290, 21 Kutschen) stieß jede Deichsel
+    // in den Wagen vor ihr — 33 308 Stöße Wagen an Wagen, 1 Ankunft (vorher 0 und 51).
+    const DEICHSEL_VOR = 2.4;
     function buildDeichsel(H, P, ctx) {
         const M = (ctx && ctx.M) || materials();
         const g = new THREE.Group();
         const S = scal(H, P);
         const y0 = Math.max(0.3, P.radR * 0.85),
             x0 = S.fAx - 0.1,
-            lang = S.noseX - x0 + 2.4,
+            lang = S.noseX - x0 + DEICHSEL_VOR,
             yK = y0 + 0.28;
         const baum = Bsub(x0 + lang / 2, y0, 0, lang / 2, 0.045, 0.045, M.rimM, teil(12, 4), 1);
         bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
@@ -4363,7 +4369,9 @@
             // spur/2−0.06, ySill = fahrhoehe+0.18); der Wirt komponiert daraus
             // Unterkörper + Greenhouse + Räder als Pseudo-Parts.
             huelle: {
-                noseX: D.noseX,
+                // der Bug des Fahrzeugs samt seinem Gespann: am Zugtier die Spitze der Deichsel (DEICHSEL_VOR, derselbe Baum wie der Bau)
+                noseX: P.antrieb === "zugtier" ? D.noseX + DEICHSEL_VOR : D.noseX,
+                kastenX: D.noseX, // der Bug des Kastens (was Wasser verdrängt: die Wasserlinie des Wirts, `_wasserGestalt`)
                 tailX: D.tailX,
                 cowlX: D.cowlX,
                 backX: D.backX,

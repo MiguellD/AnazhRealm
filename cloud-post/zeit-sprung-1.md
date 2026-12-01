@@ -47,6 +47,16 @@ Saat 1996 an) und fährt 21 Wagen von heute.
 Der Schnitt dieses Kopfs: die Klasse Fahrzeug an derselben Quelle (TECHNIK.graph) — der feste Satz von heute fällt. `spanne#1` ist NICHT
 gebucht (Stand `punkte-maschine` 850b37d5: radeon und gtx „ungemessen (R10)“) — nach diesem Kopf kommt darum `spanne#1` vor `spanne#2`.
 
+Zwischenstand 18:30 UTC (WIP 1d020f18, echte GPU): `bild:stadt-voll@0.5` GRÜN vorher (radeon) und nachher (gtx) — auf dem Platz von Lusi
+1290 steht statt Limousine und Transporter die Kutsche ihres Jahrs (Dreier `cloud-post/zeit-sprung-1-bild/dreier-kopf4-stadt-voll-1290.png`;
+im Foto Pferd und Geschirr, im Spiel fehlt das Zugtier: offen „zugtier leib“). `zeit:gate:verkehr-takt` ROT nachher (radeon), lokal
+bitgleich, vorher GRÜN bis auf die Band-Geräte-Zeilen: 33 308 Stöße Wagen an Wagen, 1 statt 51 Ankünfte. Täter: die Deichsel — die
+gezeichnete Gestalt (`gestaltMass`) trägt sie 2,4 m vor dem Bug, `exportDrive.huelle.noseX` nicht, der Verkehr plant mit dem Kasten.
+Erster Schnitt (Gesetz = Gestalt: `DEICHSEL_VOR`, `huelle.noseX` des Gespanns, `kastenX` für die Wasserlinie): Stöße 33 308 → 0, aber
+der Verkehr rechnet jeden Wagen symmetrisch um den Ursprung (hl = max(Bug, −Heck), 36 Leser in `stamm/siedlung-verkehr.js`) — die
+Kutsche wird so vorn UND hinten 3,9 m lang, Warte-Kreis an der Kreuzung 836/438, 1 Ankunft. Offen in diesem Kopf: der Wagen als
+Rechteck Bug–Heck (nicht ±hl). Dazu der Auftrag 18:14: `gate:haus-welt` an main abb95ad5 ↔ Kopf 3 läuft.
+
 ## Kopf 3 (auf main ff161c95) — die zwei Wände des Automaten 1.12. 14:57
 - Basis: der ganze Diff von Kopf 2 (c14ec95b..a46efcdd) drei-weg auf main ff161c95 (die Mühle aus heil-19 ohne Konflikt); Plan ohne
   `technik` an 7 Saaten byte-gleich zu main ff161c95, GOLDEN 2 von 2, TECHNIK.graph 157 / 7.
