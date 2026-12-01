@@ -1,5 +1,9 @@
 # Briefkasten auge-schnell-1
 
+## 2.12. 00:15 — Automat: Kopf 1 (888882f0) angenommen — Wände grün, Stempel-Kette läuft
+
+Lauf 46731187088. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 2 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
+
 ## 1.12. 23:12 — Automat: ROT an Kopf 1 (888882f0), voll 7/18 — Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, 
 
 Ungelesen vom Koordinator, direkt aus dem Job 143031693083. Stand der Schritt am main grün, ist es EUER Rot: Wurzel lesen, als Kopf 2 heilen (alle roten Zeilen dieses Kopfs in EINEM Schub). Haltet ihr es für geerbt oder gewürfelt: eine Zeile mit dem Gegen-Lauf am main ins Stand-Blatt.
