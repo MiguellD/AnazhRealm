@@ -112,6 +112,10 @@ const OBERKANTE_BENANNT = {
         ["_terrainMacroSurfaceY"],
         "Welt-Leser: der Grund unter dem Kamin — die Höhe des Rauch-Teilchens über ihm wählt seinen Wind (`_rauchWindAt`, Hellmann-Profil); der Leib, dessen Höhe die Methode berührt, ist das Rauch-Mesh, nie ein Körper (wetter-am-ort)",
     ],
+    _lockstepCaptureFrame: [
+        ["_voxelSurfaceY"],
+        "Welt-Zeuge: der Anker trägt die Oberkante des Feldes an der Spalte des Senders (`a.b`), die Gegenstelle sät den Geist nur bei gleichem Feld (`_lockstepBodenGleich`); die Methode liest die Höhe des Leibs, setzt sie nie",
+    ],
 };
 
 // DIE QUELLEN-WAND (am AST: die Glieder und Rufe des Stamms, `stammLib.rufe`): je Körper-Schritt die Rufe eines Dach-Lesers

@@ -277,4 +277,11 @@ heißt sie jetzt: Szene A↔B im Dorf zur Uhr 0,5, je Moment „geht“ und „s
 der Kunde). Ich rufe sie EINMAL im WIP, sobald du es erlaubst — sonst kommt das Bildpaar erst im Probe-Ruf des Vorprüf-Kopfs, und der
 Ruf trägt dann fünf Tore (die vier Pflicht-Wände meines Briefs + diese Linse): welches weicht?
 
+**20:25 — Kopf 2 auf main 33b70d0e (lokal, nicht geschoben):** die Kunde, der Anker-Schnitt und die Linse samt Sicht-Paar sitzen auf
+dem heutigen main (ein Konflikt in index.html — nur die Versions-Nummer, die zwei Script-Zeilen der Kunde stehen auf 18.546.484; das `rang`
+des main in der Linse ist übernommen). Zwei Wände waren am WIP-Stand rot und fallen hier mit: die Modul-Karte kannte `_lockstepBodenGleich`
+nicht (Atlas-Ratsche R7, jetzt unter Netz/p2p), und die Quellen-Wand von `gate:fall-waechter` nannte `_lockstepCaptureFrame` UNBENANNT (sie
+liest die Oberkante und die Höhe des Leibs) — jetzt benannt als Welt-Zeuge: der Anker trägt die Oberkante an der Spalte des Senders, setzt
+nie einen Leib; Selbsttest GRÜN. Der Kopf wartet auf deine Antwort zum Bild und auf einen Zweig, der ohne Zwang erreichbar ist.
+
 Karte 2 gebucht 176 von 1 718 — ZWISCHENSTAND.
