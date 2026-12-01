@@ -27,3 +27,20 @@
 
 ## Ohne Bild-Urteil (noch kein Bild gerufen): gelaende-kern-1 · markt-buch-1 · leser-mensch-1 · leser-rest-1 · klee-stickstoff · gegenstelle-1 · himmel-buch-1 · rollen-menge-2
 Erster Zug jeder dieser Bahnen: ein `bild:`-Ruf ihrer Szene am aktuellen Stand; der Koordinator schreibt Szene, Referenz und Merkmale hier hinein.
+
+## Runde 20:10 — drei neue Bilder der echten GPU (Dorf 0,5 · Dorf 0,34 · Wiese 0,5)
+
+**Dorf, Uhr 0,5** (`probe-post/markt-buch-1-wip/a4b46692-dorf-0.5.png`) — Urteil: ein Dorf ohne Markt und ohne Epoche.
+- Aus dem Fachwerkhaus vorn wächst ein quadratischer Holz-TURM, ≈ 6 Geschosse, mit Fenstern — dieselbe Klasse wie die zwei Türme bei zeit-sprung-1 (Bauten schmal und hoch statt niedrig und breit). Halter: zeit-sprung-1.
+- 0 Marktstände, 0 Waren im Bild; ein Haufen in der fernen Gasse. Halter: markt-buch-1.
+- Zwei gusseiserne Straßenlaternen und ein blaues Schild am Haus in einem Dorf um 1320–1410. Halter: zeit-sprung-1 (Epoche der Ausstattung).
+- 8 Menschen, alle stehend, barfuß, in kurzer Hose und Hemd, kein Beruf erkennbar. Arme hier AM LEIB (anders als am Stadtplatz). Halter Tracht/Rolle: rollen-menge-2.
+- Hang links: Fels-Textur in die Länge gezogen; Boden eine braune Fläche ohne Weg. Halter: wuerfel-1 (Boden, Kopf 2), gelaende-kern-1 (Hang).
+
+**Dorf, Uhr 0,34** (`probe-post/rollen-menge-2-wip/421fd930-dorf-0.34.png`) — Urteil: das Licht bricht das Bild.
+- Ein weißer Schleier der tiefen Sonne liegt ÜBER dem Turm und dem Haus — das Streulicht wird vom Bau nicht verdeckt, am Turm steht ein Raster-Muster. Der Hang brennt zu Weiß aus. Halter: himmel-buch-1.
+- Dieselben 8 Menschen an DENSELBEN Stellen wie um 0,5 — zwischen Morgen und Mittag bewegt sich niemand. Halter: koerper-kern-1 (Tagesplan sichtbar).
+
+**Wiese, Uhr 0,5** (`probe-post/klee-stickstoff-k9e/cc6f1659-wiese-0.5.png`) — Urteil: das beste der drei, aber:
+- Kahle gestreifte Stangen ragen oben aus mehreren Kronen (Stamm länger als die Krone). Kronen verschmiert. Halter: landmarken-9.
+- Die Wiese ist EIN Gras in einer Farbe, kein Klee, kein Kraut, keine Blüte sichtbar — das Stickstoff-Gesetz von klee-stickstoff ändert am Bild nichts. Halter: klee-stickstoff (nächstes Stück: der Klee, den man SIEHT, als Anteil im Bestand).
