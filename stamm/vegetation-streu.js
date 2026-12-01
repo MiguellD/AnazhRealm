@@ -230,9 +230,19 @@ class AnazhRealm_vegetation_streu {
         const W = this._gelaende().ort.wuchs;
         const u = ((hash >>> 15) & 0xff) / 256;
         const nadel = AnazhRealm.STREU_NADEL.includes(art);
-        if (nadel && u >= W.nadel) return W.laub > 0 && warm() ? "baum_palme" : art;
-        if (!nadel && u >= W.laub) return (hash >>> 23) & 1 ? "baum_tanne" : "baum_kiefer";
-        return art;
+        const typ =
+            nadel && u >= W.nadel
+                ? W.laub > 0 && warm()
+                    ? "baum_palme"
+                    : art
+                : !nadel && u >= W.laub
+                  ? (hash >>> 23) & 1
+                      ? "baum_tanne"
+                      : "baum_kiefer"
+                  : art;
+        // DIE ART DES ORTS (landmarken-9, arten#3): der Picker wählt den Typ der Nische, die Art trägt der Fleck aus dem Vorrat der
+        // Region — dasselbe Gesetz wie der Wald-Plan (phyto-core `forestArtDesOrts`), nie eine zweite Tafel
+        return globalThis.__phytoCore.forestArtDesOrts(typ, x, z, this._forestSeedInt());
     }
 
     // V18.225 — die Spezies-Wahl pro SCHICHT. Canopy nutzt den Baum-Picker; Understory verteilt
@@ -686,7 +696,7 @@ class AnazhRealm_vegetation_streu {
     // Wald-Generators für die Art (× Skala), sonst aus der Sichthöhe; der Scheitel der Fuß der Zelle + die Sichthöhe ihrer
     // Gestalt — der Schwarm landet auf ihm (`_kronenOben`). Leser: ihr Bau und der Wechsel ihrer Gestalt (`_tickScatterLod`).
     _streuKroneTragen(zelle, visH) {
-        const kc = AnazhRealm.FOREST.crown[zelle.species];
+        const kc = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, zelle.species);
         const kr = kc ? kc * zelle.scale : Number.isFinite(visH) ? visH * AnazhRealm.LAUB_STREU.kroneJeHoehe : 0;
         this._kronenStreuNeu(
             `s:${zelle.layer}:${zelle.cellX},${zelle.cellZ}`,
@@ -755,7 +765,7 @@ class AnazhRealm_vegetation_streu {
         const roh = this._scatterRohSame(cellX, cellZ, variantIndex);
         const preset = this._foundryEnabled() ? this._foundryPresetFor(species) : null;
         if (!preset) return roh;
-        const krone = AnazhRealm.FOREST.crown[species];
+        const krone = globalThis.__phytoCore.forestKrone(AnazhRealm.FOREST, species);
         return this._ortGestaltSame(tf.x, tf.z, krone > 0 ? krone * tf.scale : 0, roh, preset);
     }
 
@@ -979,7 +989,7 @@ class AnazhRealm_vegetation_streu {
             }
             if (ff && ff.instanceable && Array.isArray(ff.leaves) && ff.leaves.length) {
                 foundryFlat = ff;
-                bpName = "fscatter:" + preset + ":" + gestalt + ":" + ff.lod;
+                bpName = AnazhRealm._fscatterName(preset, gestalt, ff.lod); // der EINE Schreiber des Namens (`_fscatterTeile` liest ihn)
             } else {
                 // Studio-Asset noch nicht da → DEFERRIEREN (KEIN Grammatik-Nachbau). Die Region merkt
                 // sich das → `_tickScatterFoundryRefill` streamt sie neu, sobald das Studio liefert.
@@ -1071,7 +1081,7 @@ class AnazhRealm_vegetation_streu {
         // der Partner hängt hinter den Primär-Slots (sein Flat trägt Blätter: das Setzen liefert sie)
         if (partner)
             for (const ps of this._scatterInstanceAdd(
-                "fscatter:" + foundryPreset + ":" + gestalt + ":" + partner.lod,
+                AnazhRealm._fscatterName(foundryPreset, gestalt, partner.lod),
                 tf.x,
                 fuss.y,
                 tf.z,
@@ -2307,10 +2317,9 @@ class AnazhRealm_vegetation_streu {
     // Pflanze mit Regler-Zeile (Fels, Bauwerk, unbekannter Name).
     _phytoArt(speciesKey) {
         const tc = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
-        const tab = tc && tc.PHYTO_PRESETS;
-        if (!tab) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_PRESETS");
+        if (!tc || !tc.PHYTO_ART) return AnazhRealm._kernPflichtBruch("terrain:PHYTO_ART");
         const id = this._foundryPresetFor(speciesKey);
-        const rec = id ? tab[id] : null;
+        const rec = id ? tc.PHYTO_ART(id) : null; // der EINE Leser der Art (Buch oder Saat, foundry-core `__artVon`)
         if (!rec || !rec.s || !Number.isFinite(rec.s.api)) return null;
         const k = rec.kind;
         if (k !== "tree" && k !== "shrub" && k !== "flower" && k !== "fern") return null;

@@ -1321,6 +1321,13 @@ async function gtDorfweg(v2, anker, sek) {
 // Abstand seines Plans v2 vom Ort, `hang` die Steilheit dort (die EINE `_slopeAt`, die auch die Wand fragt; der Grund des
 // Vorrats liegt vor dem Erwachen, w13-dorf-strom — er fällt vor der Messung, `_dorfVorratGrundFaellt`)
 // seines Höhen-Rasters, die Lese-Punkte außerhalb des Rasters und die Gassen (das Gefälle misst `gassenGefaelle`). Browser.
+// DIE WELT STEHT, WENN SIE NICHTS NEUES BESTELLT (landmarken-9 Kopf 21): in den 150 Gängen Ruhe zählt die Probe die neuen Aufträge
+// des Studios (`neu`, die Liefer-Marke `_foundryLiefer` „auftrag“ — jeder Körper-Auftrag geht durch sie) und die Schlange zu Beginn
+// und Ende der Ruhe (`offenZug` → `offen`): sie steht, wenn kein Auftrag neu kommt und die Schlange nur schrumpft. Bis hier hieß
+// „steht" die LEERE Schlange nach 150 Gängen — ein Urteil über die Uhr des Läufers, nicht über den Zug: seit arten#3 (bis 174 Arten in
+// 600 m, je Art ein Körper L1 für den Rahmen ihrer Karte) trug die Schlange zu Beginn der Probe 196 Aufträge statt 54 (main
+// abb95ad5), sie schrumpfte ohne einen neuen auf 6–52 (lokal) und 28 (CI voll 12/18 an Kopf 20). Der Selbsttest `alt` "bestellt"
+// stellt in der Ruhe je 50 Gänge einen Körper-Auftrag: die Welt, die weiter bestellt, fällt ROT.
 async function vorratAmDorf(messort, alt) {
     const SG = AnazhRealm._siedlungGesetz();
     const [cx, cz] = [Math.floor(messort[0] / SG.cellM), Math.floor(messort[1] / SG.cellM)];
@@ -1355,6 +1362,7 @@ async function vorratAmDorf(messort, alt) {
     r._dorfVorraete = new Map();
     const pm = st.playerMesh.position;
     pm.set(messort[0], r.getTerrainHeightAt(messort[0], messort[1]) + 1, messort[1]);
+    const bestellt = () => (r._foundry && r._foundry.lieferung ? r._foundry.lieferung.auftrag : 0);
     const leer = () =>
         !r._autoSettlementQueue &&
         !r._autoSettlementPendingKey &&
@@ -1370,10 +1378,13 @@ async function vorratAmDorf(messort, alt) {
             await sleep(20);
         }
         e.nachZug = -e.alle;
+        [e.neu, e.offenZug] = [-bestellt(), r._weltOffen().foundry];
         for (let g = 0; g < 150; g++) {
             r._tickAutoSettlement(pm);
+            if (alt === "bestellt" && g % 50 === 0) r._foundryWorkerRequest("eiche", 101 + g, 1);
             await sleep(20);
         }
+        e.neu += bestellt();
         for (const w of r._dorfVorraete.values()) r._dorfVorratGrundFaellt(w);
         for (const [k, v] of r._dorfVorraete) {
             const b = await v.fertig;
@@ -5306,8 +5317,8 @@ hauptLauf(async () => {
     }, `${lokal}\n${kasten}\nreturn [${poseSicht}]`);
     console.log("  POSE-SICHT " + JSON.stringify(poseO));
     const K5 = [];
-    for (const alt of [null, "vorrat"]) K5.push(await page.evaluate(vorratAmDorf, MESSORT_DORF, alt));
-    const [K5b, K5bS] = K5;
+    for (const alt of [null, "vorrat", "bestellt"]) K5.push(await page.evaluate(vorratAmDorf, MESSORT_DORF, alt));
+    const [K5b, K5bS, K5bB] = K5;
     // DER HANG-ORT (siedlung.K3 Staffel 2): in seinem Vorlauf-Ring liegen vier Zellen, deren Anker zwischen der alten Wand 0,35 und
     // der Böschung des Erdbaus liegt (−3,−14 0,38 · −1,−14 0,49 · −3,−12 0,51 · −1,−12 0,57; am Mess-Ort dorf −3,−3 0,51)
     const [H, HS] = [
@@ -5774,15 +5785,20 @@ hauptLauf(async () => {
         Object.entries(e.exporte)
             .filter(([, x]) => x > 1)
             .map(([k, x]) => `Zelle ${k}: ${x} Exporte`);
-    const ruht = (e) => !e.nachZug && !e.offen;
+    const ruht = (e) => !e.nachZug && !e.neu && e.offen <= e.offenZug;
     check(
         // am Mess-Ort dorf bereiten sich zwei Zellen vor
         "C-K5b: EIN VORRAT JE ZELLE — höchstens EIN Export",
         Object.keys(K5b.exporte).length >= 2 && !mehrfach(K5b).length,
         K5b
     );
-    // 150 Gänge ohne Export, kein Foundry-Auftrag offen
+    // 150 Gänge ohne Export, kein neuer Auftrag des Studios, die Schlange schrumpft
     check("C-K5b: NACH DEM ZUG STEHT DIE WELT", ruht(K5b), K5b);
+    check(
+        "C-K5b Selbsttest: die Welt, die nach dem Zug weiter bestellt, ist ROT",
+        K5bB.neu > 0 && !ruht(K5bB),
+        `neu ${K5bB.neu} · Schlange ${K5bB.offenZug} → ${K5bB.offen}`
+    );
     check(
         // das alte Überspringen
         "C-K5b Selbsttest: EIN Vorrat zur Zeit ist ROT",

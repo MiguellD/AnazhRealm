@@ -1497,6 +1497,18 @@ class AnazhRealm_dirigent_regler {
     // `f:<preset>:L<lod>` (Foundry, gesetzt) · `fimp:<preset>:L2` · `fscatter:<preset>:L<lod>` (Streu `fscatter:<preset>:
     // <gestalt>:<lod>`, die Gestalt gefaltet) · `g:<bauplan>:L<n>` (Host-Bauplan, `_lodN`/`_vN` gefaltet). Eine
     // unlesbare Stufe heißt `L?` — kein Stufen-Urteil, die Band-Linse ordnet sie keiner Stufen-Klasse zu.
+    // DER NAME DER STREU (landmarken-9 Kopf 20): `fscatter:<art>:<gestalt>:<stufe>` — EIN Schreiber (die Streu,
+    // stamm/vegetation-streu.js), EIN Leser. Die Art trägt selbst Doppelpunkte (die Art der Saat „saat:<n>“), darum liest der Leser
+    // von RECHTS: Gestalt und Stufe sind Zahlen; der Schlüssel der Gruppe hängt `#<leaf>@<region>` an, der Leser schneidet am `#`.
+    // Bis hier zerlegte jeder Leser von Hand (`split(":")`, `[^:]+`) und las „saat“ als Art — die Erschöpfungs-Linse
+    // (gate:streu-fern) zählte 30 Bau-Züge der Saat-Bäume als Gesetz-Streu (voll 11/18 an Kopf 18).
+    static _fscatterName(art, gestalt, stufe) {
+        return "fscatter:" + art + ":" + gestalt + ":" + stufe;
+    }
+    static _fscatterTeile(name) {
+        const m = /^fscatter:(.+):(\d+):(\d+)$/.exec(String(name).split("#")[0]);
+        return m ? { art: m[1], gestalt: Number(m[2]), lod: Number(m[3]) } : null;
+    }
     static _instanzKlasse(key) {
         const s = String(key);
         const at = s.indexOf("@");
@@ -1506,8 +1518,8 @@ class AnazhRealm_dirigent_regler {
         const name = studio ? "" : h >= 0 ? body.slice(0, h) : body;
         const leaf = studio ? body : h >= 0 ? body.slice(h + 1) : "";
         if (name.startsWith("fscatter:")) {
-            const t = name.split(":");
-            return "fscatter:" + t[1] + ":L" + (/^\d$/.test(t[3] || "") ? t[3] : "?");
+            const t = AnazhRealm._fscatterTeile(name);
+            return t ? "fscatter:" + t.art + ":L" + t.lod : "fscatter:" + name.slice(9) + ":L?";
         }
         if (leaf.startsWith("fimp:")) return "fimp:" + leaf.replace(/^(fimp:)+/, "").split("|")[0] + ":L2";
         if (leaf.startsWith("f:")) {

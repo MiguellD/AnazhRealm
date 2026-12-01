@@ -1728,8 +1728,7 @@ hauptLauf(async () => {
         // Stand w26, Kopf 9,6–10,6 % durchsichtig —, mit dem Wurf der Strähne, die Norm ohne Wurzel) fallen beim Namen
         const g1 = fadenScope(["koerper-core.js"]).__koerperCore.lichtSelbsttest();
         check("K5 mensch.K4: Gesicht und Haar im Licht, jede Mutante beim Namen", g1.length === 0, g1.join(" · "));
-        console.log(`   SOLL-TAFEL: ${sollU.rot} von ${sollU.zeilen.length} Klassen ROT (nach Wirkung):`);
-        for (const z of sollU.zeilen) console.log(`     ${AU.sollTafelZeile(z)}`);
+        for (const z of AU.sollTafelBericht(sollU)) console.log(`   ${z}`);
         selbsttestEnde(errs, "die Kamera-Laub-Linse nennt ihre Täter beim Namen.");
         process.exit(0);
     }

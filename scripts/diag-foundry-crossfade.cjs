@@ -549,6 +549,14 @@ async function runPartB() {
         res.vorPlatziert = entry.instanced === true;
         r._rebuildArchitectureMesh(entry); // Platzierung der Probe (Assets warm → sofort instanced)
         res.placed = entry.instanced === true;
+        // DER NEUBAU ERSETZT (landmarken-9 Kopf 20, die Klasse der SLOT-BILANZ): ein zweiter Neubau des stehenden Baums hält
+        // keinen Slot doppelt — die Gruppen tragen ihn genau so oft, wie seine Marken (Primär + Band) zählen
+        r._rebuildArchitectureMesh(entry);
+        {
+            const nb = balance();
+            const eigen = (entry.instSlots || []).length + (entry.instSlotsBand || []).length;
+            res.neubau = { refs: nb.entryRefs, eigen, live: nb.live - before.live, gruppen: nb.entryKeys.slice(0, 4) };
+        }
         const savedArchs = st.architectures;
         try {
             st.architectures = [entry]; // SICHERN+WIEDERHERSTELLEN (Gate-Hook-Lehre)
@@ -1510,6 +1518,12 @@ async function main() {
         check("IM L1/L2-Band: Slots in BEIDEN Stufen-Gruppen ({1,2})", b12Fail === 0);
         check("AUSSERHALB der Bänder: exakt EINE Stufe", outsideFail === 0);
         const B = out.balance || {};
+        const NB = out.neubau || {};
+        check(
+            "DER NEUBAU ERSETZT: ein zweiter Neubau des stehenden Baums hält keinen Slot doppelt (Gruppen-Marken = eigene Marken)",
+            NB.eigen > 0 && NB.refs === NB.eigen && NB.live === NB.eigen,
+            `Gruppen ${NB.refs} · eigen ${NB.eigen} · Σ live +${NB.live} · ${JSON.stringify(NB.gruppen)} (stand vor der Basis: ${out.standVorBasis})`
+        );
         check(
             "SLOT-BILANZ: Σ liveCount zurück auf die Baseline (kein Leck)",
             B.liveBefore === B.liveAfter,

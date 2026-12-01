@@ -521,7 +521,8 @@ function dorfVerdict(m) {
 // dem Bild, bis dahin offen in der Welt; der Ring außer Bild baut unter dem Ladeschirm nur im Leerlauf und kommt sicher.
 // m.g = [Takte, bis die Gestalt des Baums stand, sie steht] — die Hülle folgt der Gestalt (`_baumGestaltTeile` → null, solange sie
 // wartet), die Probe misst die Hülle erst an diesem Ereignis ·
-// m.h = [Skelette vor dem Bild, Hüllen-Boxen nach dem Bild ohne Leib, mit dem Leib fern, mit dem Leib nah, offen danach] ·
+// m.h = [Skelette vor dem Bild, Hüllen-Boxen nach dem Bild ohne Leib, mit dem Leib fern, mit dem Leib nah, offen danach, mit einer
+// Kreatur fern (der Spieler steht), mit einer Kreatur nah (der Spieler fern)] ·
 // m.r = [hinten ohne Leerlauf, vorn,
 // Leerlauf-Ruf, hinten mit Leerlauf] · m.k = je Bauer der Kacheln um das Auge [vor dem Bild außer Blick, im Blick, danach außer Blick]
 // DIE KRONE VOR DER KACHEL (w28-krone-vor-kachel, Teil von LH): c.je / c.mutant = je Bauer [gebaut, stehend, unter der Krone
@@ -559,7 +560,7 @@ function ortVerdict(m) {
 }
 function huelleVerdict(m) {
     if (!m || !m.h || !m.r) return ["start"];
-    const [[wuchs, ohneLeib, fern, boxen, rest], [ohne, vorn, ruf, mit]] = [m.h, m.r];
+    const [[wuchs, ohneLeib, fern, boxen, rest, kFern, kNah], [ohne, vorn, ruf, mit]] = [m.h, m.r];
     const gestalt = !!(m.g && m.g[1]);
     return [
         !m.g && "die Gestalt des Baums: keine Probe",
@@ -571,6 +572,8 @@ function huelleVerdict(m) {
         ohneLeib && "die Hülle wuchs ohne Leib (`_huellenBedarf`)",
         fern && "die Hülle wuchs fern vom Leib (`HUELLE_BEDARF_M`)",
         gestalt && (!boxen || rest) && "die Hülle fehlt am Leib (`_tickHuellenNach`)",
+        kFern && "die Hülle wuchs fern von jeder Kreatur (`_huellenBedarf`: der Bedarf bleibt am Leib, nie „alle“)",
+        gestalt && !kNah && "die Hülle fehlt an der Kreatur (`_huellenBedarf`: jede lebende Kreatur fragt den Kreis um ihren Ort)",
         ohne && "der Ring baut außer Bild ohne Leerlauf (`_tickVoxelChunkStreaming`)",
         !vorn && "der Ring baut das Bild nicht",
         !(ruf && mit) && "der Ring außer Bild kommt nie (`_ringLeerlauf`)",
@@ -1499,24 +1502,43 @@ async function probe(arg) {
         // DER BEDARF IST DER LEIB (w14-ankunft-weg): nach dem Bild wartet die Hülle, bis ein Leib sie berühren kann
         // (`_huellenBedarf`: der Spieler geht, und der Baum steht in HUELLE_BEDARF_M um ihn; eine Kreatur lebt) — die Kreaturen
         // ruhen, der Spieler steht, dann geht er weit vom Baum, dann neben ihn
-        const [kreaturen, pos] = [st.creatures, st.playerMesh.position.clone()];
+        const [kreaturen, pos, takt0, skelett0] = [st.creatures, st.playerMesh.position.clone(), st.weltTakt, r._skelettTakt];
         [r._baumGestaltMerk, st._weltbildDa, st.creatures, baum.blockerAABBs] = [new Map(), 0, [], null];
         const boxen = (dx) => {
             if (dx) st.playerMesh.position.set(baum.position.x + dx, pos.y, baum.position.z);
-            for (let i = 0; i < 400 && (r._tickHuellenNach(), r._weltOffen().huellen); i++);
+            // je Gang EIN Welt-Takt (die Uhr der Skelette: je Takt EIN neues — seit der Bedarf am Leib bleibt, warten fern vom
+            // Baum andere Bäume, deren Skelett den Takt nimmt)
+            for (let i = 0; i < 400 && (st.weltTakt++, r._tickHuellenNach(), r._weltOffen().huellen); i++);
             return (baum.blockerAABBs || []).length;
         };
         try {
             r._populateBlockerAABBs(baum);
             m.h = [r._baumGestaltMerk.size];
             st._weltbildDa = da;
+            // DER BEDARF BLEIBT AM LEIB (landmarken-9 Kopf 21): eine Kreatur fern vom Baum fragt seine Hülle nicht (bis hier hieß
+            // „eine Kreatur lebt“ „alle“ — jeder Baum der Welt fragte), eine Kreatur neben ihm fragt sie
+            const leib = (dx) => ({ position: { x: baum.position.x + dx, y: pos.y, z: baum.position.z } });
+            st.creatures = [leib(99)];
+            const kFern = boxen(0);
+            st.creatures = [];
             m.h.push(boxen(0), boxen(99), boxen(1), r._weltOffen().huellen); // 99 m: fern über HUELLE_BEDARF_M
+            // … und die Kreatur neben dem Baum, der Spieler fern: die Hülle wächst neu
+            [st._weltbildDa, r._baumGestaltMerk, baum.blockerAABBs] = [0, new Map(), null];
+            r._populateBlockerAABBs(baum);
+            st._weltbildDa = da;
+            st.playerMesh.position.set(baum.position.x + 99, pos.y, baum.position.z);
+            st.creatures = [leib(1)];
+            m.h.push(kFern, boxen(0));
         } finally {
             st.creatures = kreaturen;
+            [st.weltTakt, r._skelettTakt] = [takt0, skelett0]; // die Probe zählte eigene Takte: die Welt geht in ihrem weiter
             if (!baum.blockerAABBs) r._populateBlockerAABBs(baum);
             st.playerMesh.position.copy(pos);
         }
-        r._baumGestaltMerk = merk;
+        // was die Probe wachsen ließ, steht mit seiner Hülle in der Welt: sein Skelett geht ins Gedächtnis der Welt (sonst fragt der
+        // nächste Leser `_baumGestaltTeile` vergebens und reiht den Baum in die Schlange)
+        if (merk) for (const [k, v] of r._baumGestaltMerk) if (!merk.has(k)) merk.set(k, v);
+        r._baumGestaltMerk = merk || r._baumGestaltMerk;
         const stuecke = [[], []];
         st._weltbildDa = 0;
         for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (dx || dz) stuecke[+r._rangImBild({ x: (pc.cx + dx + 0.5) * sp, z: (pc.cz + dz + 0.5) * sp }, sp * Math.SQRT1_2)].push(`${pc.cx + dx},${pc.cz + dz}`);
@@ -1803,6 +1825,19 @@ async function probe(arg) {
             // Pflanze ist, wessen Boxen alle `pflanze` tragen (der Wurf geht `durchPflanzen`); der Fels ist Natur, aber keine
             // Pflanze — er hält die Kamera wie der Bau (K06: die Kugel der Kamera hielt im Ritt 2 von 496 Proben an Natur ohne
             // Pflanzen-Box, die der Mittelstrahl um weniger als ihren Radius verfehlte; die Linse nannte sie „Stamm")
+            // DIE HÜLLEN DER WEGE (landmarken-9 Kopf 21): die Hülle eines Baums wächst, wo ein Leib geht (`_huellenBedarf`, der Kreis
+            // `HUELLE_BEDARF_M`), je Takt EIN neues Skelett — die Wege stellen den Spieler ohne Takt, also wachsen ihre Hüllen hier,
+            // wie sie unter dem gehenden Leib wüchsen (bis hier wuchs jede mit der ersten Kreatur, „alle“)
+            {
+                const [takt0, skelett0, p0] = [st.weltTakt, r._skelettTakt, st.playerMesh.position.clone()];
+                for (const L of linien)
+                    for (let s = 0; s <= 30; s += 10) {
+                        aufHang(L.x0 + Math.sin(L.gier) * s, L.z0 + Math.cos(L.gier) * s);
+                        for (let i = 0; i < 400 && (st.weltTakt++, r._tickHuellenNach(), r._weltOffen().huellen); i++);
+                    }
+                [st.weltTakt, r._skelettTakt] = [takt0, skelett0];
+                st.playerMesh.position.copy(p0);
+            }
             const pflanzen = st.architectures.filter(
                 (a) => a && natur(a) && a.blockerAABBs && a.blockerAABBs.length && a.blockerAABBs.every((b) => b && b.pflanze === true)
             );
@@ -2770,7 +2805,7 @@ hauptLauf(async () => {
                     ["ohne Probe", { k: undefined }, "der Ort der Geburt: keine Probe"],
                 ],
             ],
-            ["LH", huelleVerdict, { h: [0, 0, 0, 3, 0], g: [0, true], r: [false, true, true, true], k: { x: [0, 9] }, krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, [["Gestalt wartet", { h: [0, 0, 0, 0, 0], g: [120, false] }, "die Gestalt des Baums kam nie"], ["ohne Gestalt-Probe", { g: null }, "die Gestalt des Baums: keine Probe"], ["vor dem Bild", { h: [1, 0, 0, 3, 0] }, "die Hülle wuchs vor"], ["ohne Leib", { h: [0, 3, 3, 3, 0] }, "die Hülle wuchs ohne"], ["fern", { h: [0, 0, 3, 3, 0] }, "die Hülle wuchs fern"], ["Ring", { r: [true, true, false, true] }, "der Ring baut außer"], ["wartet nie", { k: { x: [3, 9] } }, "x baut 3"], ["blind", { k: { x: [0, 0] } }, "x baut nichts"], ["ohne", { k: null }, "die Kacheln um"], ["Krone doppelt", { krone: { je: { x: [12, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x baut 12 Kacheln für 9"], ["unter der Krone", { krone: { je: { x: [9, 9, 3, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x baut 3 Kacheln unter einer Krone"], ["wartet weiter", { krone: { je: { x: [9, 9, 0, 2] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x: unter der gelandeten Krone stehen 2"], ["Krone blind", { krone: { je: { x: [9, 9, 0, 0] }, mutant: { x: [12, 9, 0, 0] }, chunk: [0, 5], ausser: 6 } }, "die Krone vor der Kachel: unter der Krone wuchs nichts"], ["Täter unsichtbar", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [9, 9, 0, 3] }, chunk: [0, 5], ausser: 6 } }, "die Krone vor der Kachel: ohne die Frage baut nichts doppelt"], ["Chunk offen", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [4, 5], ausser: 6 } }, "im Chunk mit offener Pflanzung wachsen 4"], ["Chunk nie", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 0], ausser: 6 } }, "im gepflanzten Chunk wächst keine"], ["wartet außerhalb des Takts", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 0 } }, "außerhalb des Takts wartet die Kachel"], ["ohne Krone-Probe", { krone: null }, "die Krone vor der Kachel: keine Probe"]]], // prettier-ignore
+            ["LH", huelleVerdict, { h: [0, 0, 0, 3, 0, 0, 3], g: [0, true], r: [false, true, true, true], k: { x: [0, 9] }, krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, [["Gestalt wartet", { h: [0, 0, 0, 0, 0, 0, 3], g: [120, false] }, "die Gestalt des Baums kam nie"], ["ohne Gestalt-Probe", { g: null }, "die Gestalt des Baums: keine Probe"], ["vor dem Bild", { h: [1, 0, 0, 3, 0, 0, 3] }, "die Hülle wuchs vor"], ["ohne Leib", { h: [0, 3, 3, 3, 0, 0, 3] }, "die Hülle wuchs ohne"], ["fern", { h: [0, 0, 3, 3, 0, 0, 3] }, "die Hülle wuchs fern vom Leib"], ["Kreatur fern", { h: [0, 0, 0, 3, 0, 3, 3] }, "die Hülle wuchs fern von jeder Kreatur"], ["Kreatur blind", { h: [0, 0, 0, 3, 0, 0, 0] }, "die Hülle fehlt an der Kreatur"], ["Ring", { r: [true, true, false, true] }, "der Ring baut außer"], ["wartet nie", { k: { x: [3, 9] } }, "x baut 3"], ["blind", { k: { x: [0, 0] } }, "x baut nichts"], ["ohne", { k: null }, "die Kacheln um"], ["Krone doppelt", { krone: { je: { x: [12, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x baut 12 Kacheln für 9"], ["unter der Krone", { krone: { je: { x: [9, 9, 3, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x baut 3 Kacheln unter einer Krone"], ["wartet weiter", { krone: { je: { x: [9, 9, 0, 2] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 6 } }, "x: unter der gelandeten Krone stehen 2"], ["Krone blind", { krone: { je: { x: [9, 9, 0, 0] }, mutant: { x: [12, 9, 0, 0] }, chunk: [0, 5], ausser: 6 } }, "die Krone vor der Kachel: unter der Krone wuchs nichts"], ["Täter unsichtbar", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [9, 9, 0, 3] }, chunk: [0, 5], ausser: 6 } }, "die Krone vor der Kachel: ohne die Frage baut nichts doppelt"], ["Chunk offen", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [4, 5], ausser: 6 } }, "im Chunk mit offener Pflanzung wachsen 4"], ["Chunk nie", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 0], ausser: 6 } }, "im gepflanzten Chunk wächst keine"], ["wartet außerhalb des Takts", { krone: { je: { x: [9, 9, 0, 3] }, mutant: { x: [12, 9, 3, 3] }, chunk: [0, 5], ausser: 0 } }, "außerhalb des Takts wartet die Kachel"], ["ohne Krone-Probe", { krone: null }, "die Krone vor der Kachel: keine Probe"]]], // prettier-ignore
             ["D8", kanalVerdict, { gestartet: true, siedlungImLog: true, zeilen: ["> dorf 7", "(Welt verändert: 1× Birke)"] }, [["Siedlungs-Zahlen im Chat", { zeilen: ["Seed 7"] }, "Telemetrie im Chat"], ["rohes Programm", { zeilen: ['["spawn_studio",'] }, "Telemetrie im Chat"], ["interne id", { zeilen: ["baum_birke"] }, "interne id im Chat"], ["Ereignis-Name", { zeilen: ["op_exception"] }, "Telemetrie im Chat"]]],
             [
                 "D6",
