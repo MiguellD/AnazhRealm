@@ -94,10 +94,14 @@ function fingerprint(plan) {
 // die Orte ab der ersten Rang-Stufe, der Rang einer Größe ist N(≥ s) (gleich große teilen ihn: die Wand des DORF ist EIN
 // Punkt, keine erfundene Reihe) —, sein Mittel und das Intervall [kleinste, größte] über die Saaten: über 8 deckt es den
 // Median mit 1 − 2 · 0,5⁸ = 99,2 % (die Ordnungs-Statistik der Kaskade); GRÜN nur ganz in 0,8–1,2, und jede Stadt aus Z1
-// exportiert Mauer und Graph.
+// exportiert Mauer und Graph. Z5 ÜBER DER WAND (stadt-groesse-1, Karte 2 Klasse „Stadt-Größe“): der offene Schwanz der obersten
+// Stufe trägt Städte über der Wand EINES Plans (`STADT_FUNKTION.voll`) — die Zeile `UEBER {…}`: ihre Zahl, die ≥ 10³ und die
+// größte; ROT beim Namen „keine Welt trägt eine Stadt über der Wand“ (bis hier stand jede Stadt der Welt an 500). Z1 fragt nur
+// Orte aus EINEM Plan (≤ voll): eine Stadt darüber ist ein Netz von Kacheln (Z4), ihre Mitte trägt keine Ring-Mauer.
 const mittel = (a) => a.reduce(addiere, 0) / a.length;
 function rangZensus(FC, o = {}) {
-    const [S, N, Z] = [o.S || FC.SIEDLUNG, o.saaten || 8, { saaten: [], mitStadt: 0, graph: 0, je: [], n: [] }];
+    const [S, N, Z] = [o.S || FC.SIEDLUNG, o.saaten || 8, { saaten: [], mitStadt: 0, graph: 0, je: [], n: [], ueber: [] }];
+    const voll = FC.STADT_FUNKTION.voll;
     const W = Math.round(32000 / S.cellM);
     let lcg = 7;
     const zuf = () => ((lcg = (Math.imul(lcg, 1664525) + 1013904223) >>> 0) / 2 ** 32 - 0.5) * 16000;
@@ -110,7 +114,7 @@ function rangZensus(FC, o = {}) {
             if (q?.stufe) st.push([Math.hypot(q.x - sx, q.z - sz), q]);
         }
         let w = null;
-        for (const [d, q] of st.filter((u) => u[0] <= 2000).sort((u, v) => u[0] - v[0])) {
+        for (const [d, q] of st.filter((u) => u[0] <= 2000 && u[1].nH <= voll).sort((u, v) => u[0] - v[0])) {
             const x = (o.ex || FC.exportSettlement)({ seed: q.seed, nH: q.nH, epoche: FC.siedlungsEpoche(q.seed) });
             if (/stadt|metropole/.test(x.groesse) && x.mauer?.segs.length && (w = [d, x])) break;
         }
@@ -122,11 +126,14 @@ function rangZensus(FC, o = {}) {
         const zeta = -mittel(g.map((v, i) => dx[i] * Math.log(g.lastIndexOf(v) + 0.5))) / mittel(dx.map((v) => v * v));
         Z.je.push(g[0] > g.at(-1) ? +zeta.toFixed(3) : NaN); // gleich groß: kein Rang-Gesetz, kein ζ
         Z.n.push(g.length);
+        Z.ueber.push(...g.filter((v) => v > voll));
     }
     const ki = [Math.min(...Z.je), Math.max(...Z.je)];
     const [zeta, ex] = [+mittel(Z.je).toFixed(3), `Mauer und Graph ${Z.graph}/${Z.mitStadt}`];
     const gruen = ki[0] >= 0.8 && ki[1] <= 1.2 && Z.mitStadt > 0 && Z.graph === Z.mitStadt;
-    return Object.assign(Z, { ok: Z.mitStadt >= (N * 6) / 8, zipf: { zeta, ki, je: Z.je, n: Z.n, export: ex, gruen } });
+    const [n3, max] = [Z.ueber.filter((v) => v >= 1000).length, Z.ueber.length ? Math.max(...Z.ueber) : 0];
+    const uebers = { n: Z.ueber.length, n3, max, voll, gruen: Z.ueber.length > 0 && n3 > 0 };
+    return Object.assign(Z, { ok: Z.mitStadt >= (N * 6) / 8, zipf: { zeta, ki, je: Z.je, n: Z.n, export: ex, gruen }, uebers });
 }
 
 // ===== TEIL J (siedlung.K4): DIE JAHRESRINGE — je Saat dieselbe Zelle unter 1320 · 1560 · 1860 · 1935 (die Epochen ohne Zahl:
@@ -1314,6 +1321,13 @@ async function gtDorfweg(v2, anker, sek) {
 // Abstand seines Plans v2 vom Ort, `hang` die Steilheit dort (die EINE `_slopeAt`, die auch die Wand fragt; der Grund des
 // Vorrats liegt vor dem Erwachen, w13-dorf-strom — er fällt vor der Messung, `_dorfVorratGrundFaellt`)
 // seines Höhen-Rasters, die Lese-Punkte außerhalb des Rasters und die Gassen (das Gefälle misst `gassenGefaelle`). Browser.
+// DIE WELT STEHT, WENN SIE NICHTS NEUES BESTELLT (landmarken-9 Kopf 21): in den 150 Gängen Ruhe zählt die Probe die neuen Aufträge
+// des Studios (`neu`, die Liefer-Marke `_foundryLiefer` „auftrag“ — jeder Körper-Auftrag geht durch sie) und die Schlange zu Beginn
+// und Ende der Ruhe (`offenZug` → `offen`): sie steht, wenn kein Auftrag neu kommt und die Schlange nur schrumpft. Bis hier hieß
+// „steht" die LEERE Schlange nach 150 Gängen — ein Urteil über die Uhr des Läufers, nicht über den Zug: seit arten#3 (bis 174 Arten in
+// 600 m, je Art ein Körper L1 für den Rahmen ihrer Karte) trug die Schlange zu Beginn der Probe 196 Aufträge statt 54 (main
+// abb95ad5), sie schrumpfte ohne einen neuen auf 6–52 (lokal) und 28 (CI voll 12/18 an Kopf 20). Der Selbsttest `alt` "bestellt"
+// stellt in der Ruhe je 50 Gänge einen Körper-Auftrag: die Welt, die weiter bestellt, fällt ROT.
 async function vorratAmDorf(messort, alt) {
     const SG = AnazhRealm._siedlungGesetz();
     const [cx, cz] = [Math.floor(messort[0] / SG.cellM), Math.floor(messort[1] / SG.cellM)];
@@ -1348,6 +1362,7 @@ async function vorratAmDorf(messort, alt) {
     r._dorfVorraete = new Map();
     const pm = st.playerMesh.position;
     pm.set(messort[0], r.getTerrainHeightAt(messort[0], messort[1]) + 1, messort[1]);
+    const bestellt = () => (r._foundry && r._foundry.lieferung ? r._foundry.lieferung.auftrag : 0);
     const leer = () =>
         !r._autoSettlementQueue &&
         !r._autoSettlementPendingKey &&
@@ -1363,10 +1378,13 @@ async function vorratAmDorf(messort, alt) {
             await sleep(20);
         }
         e.nachZug = -e.alle;
+        [e.neu, e.offenZug] = [-bestellt(), r._weltOffen().foundry];
         for (let g = 0; g < 150; g++) {
             r._tickAutoSettlement(pm);
+            if (alt === "bestellt" && g % 50 === 0) r._foundryWorkerRequest("eiche", 101 + g, 1);
             await sleep(20);
         }
+        e.neu += bestellt();
         for (const w of r._dorfVorraete.values()) r._dorfVorratGrundFaellt(w);
         for (const [k, v] of r._dorfVorraete) {
             const b = await v.fertig;
@@ -2411,6 +2429,18 @@ hauptLauf(async () => {
             zs[0].gruen && !zs.slice(1).some((z) => z.gruen),
             zs.map((z) => `ZIPF ζ ${z.zeta} [${z.ki}] ${z.export}`).join(" · ")
         );
+        // V-Z5 (stadt-groesse-1): das Gesetz trägt Städte über der Wand GRÜN; die Mutante „die Wand zurück auf `voll`" (jede Größe
+        // geklemmt, wie bis hier `GROESSE_WAND` im Rang-Gesetz) ROT beim Namen
+        const exU = () => ({ groesse: "stadt", mauer: { segs: [0] }, graph: { nE: 1 }, slots: [] });
+        const uz = [null, FC.STADT_FUNKTION.voll].map((wand) => {
+            const zelle = (...a) => ((q) => (q && wand ? { ...q, nH: Math.min(q.nH, wand) } : q))(FC.siedlungsZelle(...a));
+            return rangZensus({ ...FC, siedlungsZelle: zelle }, { ex: exU, saaten: 2 }).uebers;
+        });
+        check(
+            "Selbst-Test Z5 ÜBER DER WAND: das Gesetz GRÜN · die Wand zurück auf " + FC.STADT_FUNKTION.voll + " ROT („keine Welt trägt eine Stadt über der Wand“)",
+            uz[0].gruen && !uz[1].gruen,
+            uz.map((u) => `${u.n} über ${u.voll}, ${u.n3} ≥ 10³, größte ${u.max}`).join(" · ")
+        );
         // V-S (w28-stadt-funktion · w28-stadt-netz): das Gesetz der Kacheln GRÜN; ROT beim Namen: ein Ring, der Kacheln verliert (die
         // Summe), eine Kachel ohne Erbe (sie stünde in der Zeit ihres eigenen Samens), ein Gesetz, das beim zweiten Fragen anders
         // antwortet, eines, das zwei Kacheln denselben Samen gibt, und ein Netz, dessen Tore aus dem Samen der KACHEL kommen statt
@@ -2713,6 +2743,13 @@ hauptLauf(async () => {
         check(
             `Z3 ZIPF: ζ ${Z.zipf.zeta} [${Z.zipf.ki.join("; ")}] über ${Z.je.length} Saaten × 32 × 32 km (Soll 0,8–1,2), ${Z.zipf.export}`,
             Z.zipf.gruen
+        );
+        const U = Z.uebers;
+        console.log("UEBER " + JSON.stringify(U));
+        check(
+            `Z5 ÜBER DER WAND: ${U.n} Städte über ${U.voll} Häusern, ${U.n3} ≥ 10³, die größte ${U.max} über ${Z.je.length} Saaten × 32 × 32 km (Soll ≥ 1 und ≥ 1 ab 10³)`,
+            U.gruen,
+            U.gruen ? "" : "keine Welt trägt eine Stadt über der Wand (fachwerk-core siedlungsGroesse/rangWand)"
         );
         // Z4 (w28-stadt-funktion): die Stadt über der Wand eines Viertels ist eine Funktion über Vierteln (lib/ort-proben.cjs)
         const SV = stadtFunktion(FC);
@@ -5280,8 +5317,8 @@ hauptLauf(async () => {
     }, `${lokal}\n${kasten}\nreturn [${poseSicht}]`);
     console.log("  POSE-SICHT " + JSON.stringify(poseO));
     const K5 = [];
-    for (const alt of [null, "vorrat"]) K5.push(await page.evaluate(vorratAmDorf, MESSORT_DORF, alt));
-    const [K5b, K5bS] = K5;
+    for (const alt of [null, "vorrat", "bestellt"]) K5.push(await page.evaluate(vorratAmDorf, MESSORT_DORF, alt));
+    const [K5b, K5bS, K5bB] = K5;
     // DER HANG-ORT (siedlung.K3 Staffel 2): in seinem Vorlauf-Ring liegen vier Zellen, deren Anker zwischen der alten Wand 0,35 und
     // der Böschung des Erdbaus liegt (−3,−14 0,38 · −1,−14 0,49 · −3,−12 0,51 · −1,−12 0,57; am Mess-Ort dorf −3,−3 0,51)
     const [H, HS] = [
@@ -5748,15 +5785,20 @@ hauptLauf(async () => {
         Object.entries(e.exporte)
             .filter(([, x]) => x > 1)
             .map(([k, x]) => `Zelle ${k}: ${x} Exporte`);
-    const ruht = (e) => !e.nachZug && !e.offen;
+    const ruht = (e) => !e.nachZug && !e.neu && e.offen <= e.offenZug;
     check(
         // am Mess-Ort dorf bereiten sich zwei Zellen vor
         "C-K5b: EIN VORRAT JE ZELLE — höchstens EIN Export",
         Object.keys(K5b.exporte).length >= 2 && !mehrfach(K5b).length,
         K5b
     );
-    // 150 Gänge ohne Export, kein Foundry-Auftrag offen
+    // 150 Gänge ohne Export, kein neuer Auftrag des Studios, die Schlange schrumpft
     check("C-K5b: NACH DEM ZUG STEHT DIE WELT", ruht(K5b), K5b);
+    check(
+        "C-K5b Selbsttest: die Welt, die nach dem Zug weiter bestellt, ist ROT",
+        K5bB.neu > 0 && !ruht(K5bB),
+        `neu ${K5bB.neu} · Schlange ${K5bB.offenZug} → ${K5bB.offen}`
+    );
     check(
         // das alte Überspringen
         "C-K5b Selbsttest: EIN Vorrat zur Zeit ist ROT",

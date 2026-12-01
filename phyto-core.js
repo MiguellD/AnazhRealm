@@ -417,7 +417,7 @@
         const schaft = !weltMass
             ? 0
             : frei
-              ? schaftHub(segs, leaves, runMeta, null, 0, P.alter > 0, FREISTAND.fuss[P.conifer ? "nadel" : "laub"])
+              ? schaftHub(segs, leaves, runMeta, null, 0, P.alter > 0, freistandFuss(P))
               : schaftHub(
                     segs,
                     leaves,
@@ -2806,6 +2806,12 @@
         saeuleKrone: [0.04, 0.09],
         kroneAnteil: [0.09, 0.24],
         kronenForm: [0.35, 1],
+        // DIE LICHTBAUMART (Kopf 22, der Waldrand Kiefer): der Kronen-Anteil im Bestand der gezogenen Konifere läuft mit der Form
+        // ihres Mantels von der Kiefer (0,4 [GORT], die Schirmkrone der Lichtbaumart: sie wirft die beschatteten Äste ab, zwei Drittel
+        // der Höhe stehen kahl) bis zum Gesetz des Bestands (BESTAND.krone 0,6, der Kegel der Schattbaumart Fichte, Tanne). Das Band
+        // ist das der Hand-Zeilen; die Kopplung Form ↔ Licht ist GEWÄHLT, UNGEPRÜFT (Schattentoleranz Pinus sylvestris 1,67 gegen
+        // Picea abies 4,45 und Abies alba 4,6, Niinemets & Valladares 2006 — der Schirm ist die Krone des Lichts, der Kegel die des Schattens)
+        kroneBestandLicht: 0.4,
         hd: [40, 100],
     });
     // Φ und Φ⁻¹ der Standard-Normalverteilung: Abramowitz & Stegun 7.1.26 (erf, |ε| < 1,5·10⁻⁷) und Acklams rationale Näherung
@@ -2977,6 +2983,7 @@
                     if (g[0] < ART_RAUM.saeule)
                         ph.saeule = lerp(ART_RAUM.saeuleKrone[0], ART_RAUM.saeuleKrone[1], g[3]);
                     ph.kronenForm = lerp(ART_RAUM.kronenForm[0], ART_RAUM.kronenForm[1], 1 - g[5]);
+                    ph.kroneBestand = lerp(ART_RAUM.kroneBestandLicht, BESTAND.krone, 1 - g[5]); // die Lichtbaumart (ART_RAUM)
                     ph.hdKonifere = lerp(ART_RAUM.hd[0], ART_RAUM.hd[1], s.slim);
                 }
             }
@@ -3258,6 +3265,19 @@
         seite: (2 * Math.PI) / 3,
         ab: 2,
     });
+    // DER FUSS DES FREIEN BAUMS (Kopf 22, der Waldrand Kiefer): das Seitenlicht hält die unteren Äste nur der Art, die Schatten
+    // erträgt — die Lichtbaumart wirft sie im Wuchs ab, bevor der Rand sich öffnet (die Kiefer am Trauf steht auf ihrem kahlen
+    // Schaft wie im Bestand: Referenz Waldrand Merfeld, zwei Drittel der Höhe astfrei). Der Laubbaum hält FREISTAND.fuss; die
+    // Konifere läuft mit ihrem Kronen-Anteil `kroneBestand` von FREISTAND.fuss.nadel (die Schattbaumart, BESTAND.krone) bis zum
+    // Ansatz ihres Bestands 1 − kroneBestand (die Lichtbaumart, ART_RAUM.kroneBestandLicht). Leser: growSkeleton.
+    function freistandFuss(P) {
+        if (!P.conifer) return FREISTAND.fuss.laub;
+        const licht = Math.max(
+            0,
+            Math.min(1, (BESTAND.krone - P.kroneBestand) / (BESTAND.krone - ART_RAUM.kroneBestandLicht))
+        );
+        return FREISTAND.fuss.nadel + (1 - P.kroneBestand - FREISTAND.fuss.nadel) * licht;
+    }
     // DAS SEITENLICHT (der Waldmantel): die größte Lücke (rad) zwischen den Richtungen `winkel` (rad, je stehendem Nachbarn)
     // rund um den Baum — ohne Nachbarn 2π. Rein; der EINE Leser des Freistands (`_forestStehtFrei`, gate:fernwald H).
     function forestSeitenlicht(winkel) {
@@ -3943,7 +3963,14 @@
     function forestKammArt(rec) {
         const d = rec && artPhaenotyp(rec.s, rec);
         if (!d || !(d.hoeheM > 0) || d.kind !== "tree") return null;
-        return { h: d.hoeheM, ansatz: bestandArt(d) ? 1 - BESTAND.krone : d.crownBase || 0, nadel: !!d.conifer };
+        // der Ansatz ist der des Wuchses (growSkeleton `schaftHub`): der Laubbaum im Bestand UND die Konifere über ihrem
+        // Kronen-Anteil `kroneBestand` — bis Kopf 22 las die Konifere `crownBase` (die Kiefer 0,1 statt 0,6, die Saat 0,17–0,39
+        // statt 0,4–0,6): der ferne Kiefernwald trug Nadeln bis zum Boden, die nahe Kiefer stand auf zwei Dritteln kahlem Schaft
+        return {
+            h: d.hoeheM,
+            ansatz: bestandArt(d) || d.conifer ? 1 - d.kroneBestand : d.crownBase || 0,
+            nadel: !!d.conifer,
+        };
     }
     function forestKammArtVon(arten, sp) {
         if (arten[sp]) return arten[sp];

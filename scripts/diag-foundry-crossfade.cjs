@@ -539,13 +539,15 @@ async function runPartB() {
             return raw;
         };
         place(dnTargets[0]);
-        // DIE BASIS ZÄHLT DEN PROBEN-BAUM KALT: während er auf seinen Wald wartete, darf die Welt ihn schon gestellt haben (der
-        // Rewarm, sobald sein Asset dockt — seit arten#3 docken im Warten die Arten der Saat) — dann fällt er über den Weg des
-        // Stufen-Wechsels, und die Bilanz misst nur, was die Probe selbst stellt und räumt
-        res.standVorBasis = entry.instanced === true;
-        if (entry.instanced) r._archInstanceRemove(entry);
+        // DIE BASELINE IST DIE WELT OHNE DEN PROBEN-BAUM: Σ liveCount ohne seine eigenen Slots — steht er schon (die Wärme-Pumpe
+        // platzierte ihn), zählte die Baseline bis hier seine Slots mit, der Abbau am Ende nahm sie, und die Bilanz las den
+        // Takt der Wärme als Leck (lokal unter Last 1 von 8: „356 → 353“)
         const before = balance();
-        r._rebuildArchitectureMesh(entry); // Erst-Platzierung (Assets warm → sofort instanced)
+        before.live -= before.entryRefs;
+        // Steht der Baum schon (die Welt platzierte ihn in der Wärme-Pumpe, sobald seine Stufe dockte — eine Frage der Takte),
+        // ist die Platzierung der Probe seine ZWEITE: sie räumt die erste (`_archInstanceAdd`), die Bilanz unten hält es
+        res.vorPlatziert = entry.instanced === true;
+        r._rebuildArchitectureMesh(entry); // Platzierung der Probe (Assets warm → sofort instanced)
         res.placed = entry.instanced === true;
         // DER NEUBAU ERSETZT (landmarken-9 Kopf 20, die Klasse der SLOT-BILANZ): ein zweiter Neubau des stehenden Baums hält
         // keinen Slot doppelt — die Gruppen tragen ihn genau so oft, wie seine Marken (Primär + Band) zählen
@@ -1148,7 +1150,38 @@ async function runPartB() {
             bandAfter: !!entry.instSlotsBand,
             // removeArchitecture antwortet false, wenn der Eintrag nicht in der Liste der Bauten steht — dann lief kein Abbau
             removeLief: entfernt === true,
+            vorPlatziert: res.vorPlatziert,
         };
+        // DIE DOPPEL-PLATZIERUNG (die Klasse der SLOT-BILANZ, unabhängig vom Takt der Wärme): derselbe Eintrag zweimal platziert
+        // trägt danach genau die Slots seiner Marken — keiner zeichnet als Waise. Der gepflanzte Täter ist der alte Stand: die
+        // Platzierung ohne Räumen (`_archInstanceRemove` stumm) — dann MUSS die Probe Waisen nennen. Die Probe räumt jede Waise.
+        const doppel = (taeter) => {
+            const fl = r._foundryFlattenFor(entry, preset, 2);
+            if (!fl || !fl.instanceable) return { err: "die Karte ist nicht platzierbar" };
+            if (taeter) r._archInstanceRemove = function () {};
+            try {
+                r._archInstanceAdd(entry, fl);
+                r._archInstanceAdd(entry, fl);
+            } finally {
+                if (taeter) delete r._archInstanceRemove;
+            }
+            const marken = entry.instSlots || [];
+            const waisen = [];
+            let refs = 0;
+            for (const g of st.archInstanceGroups.values())
+                for (let i = 0; i < (g.liveCount || 0); i++) {
+                    if (g.slotEntry[i] !== entry) continue;
+                    refs++;
+                    if (!marken.includes(g.slotRef[i])) waisen.push([g, g.slotRef[i]]);
+                }
+            const o = { marken: marken.length, refs, waisen: waisen.length };
+            r._archInstanceRemove(entry);
+            for (const [g, ref] of waisen) if (r._archGroupFree(g, ref) && !(g.liveCount > 0)) r._archGroupLeerDispose(g.key);
+            o.rest = balance().entryRefs;
+            return o;
+        };
+        res.doppel = doppel(false);
+        res.doppelTaeter = doppel(true);
         return res;
     });
 
@@ -1506,7 +1539,20 @@ async function main() {
                 instSlots: B.slotsAfter,
                 instSlotsBand: B.bandAfter,
                 removeLief: B.removeLief,
+                vorPlatziert: B.vorPlatziert,
             }
+        );
+        const D2 = out.doppel || {};
+        const DT = out.doppelTaeter || {};
+        check(
+            "DOPPEL-PLATZIERUNG: zweimal platziert trägt der Eintrag genau die Slots seiner Marken, keine Waise (`_archInstanceAdd` räumt)",
+            !D2.err && D2.marken > 0 && D2.refs === D2.marken && D2.waisen === 0 && D2.rest === 0,
+            D2
+        );
+        check(
+            "SELBST-TEST DOPPEL: die Platzierung ohne Räumen (der alte Stand) → die Probe nennt ihre Waisen und räumt sie",
+            !DT.err && DT.waisen > 0 && DT.rest === 0,
+            DT
         );
         if (out.samples?.length) {
             console.log(
