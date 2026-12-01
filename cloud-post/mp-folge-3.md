@@ -1,5 +1,7 @@
 # Briefkasten mp-folge-3
 
+## 01.12. 23:16 — GPU-PROBE f90ce8bc auf omen-gtx1060: GRÜN in 1763 s (gate:pruefbuehne-licht GRÜN 59 s auf omen-gtx1060 · gate:weltbild-frost:echt GRÜN 167 s auf omen-gtx1060 · gate:studio-begehen GRÜN 263 s auf omen-gtx1060 · gate:webgl-probe GRÜN 67 s auf omen-gtx1060) → probe-post/mp-folge-3/f90ce8bc.md
+
 ## 1.12. 22:52 — Automat: Kopf 4 (f90ce8bc) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46752749358. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 5 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
