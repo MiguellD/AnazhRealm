@@ -1,5 +1,7 @@
 # Bahn wuerfel-1 — die Würfel-Linsen fallen an der Wurzel (Brief des Koordinators, 1.12. 14:47)
 
+## 01.12. 18:25 — GPU-PROBE 41756980 auf gtx1050-desktop: GRÜN in 1779 s (gate:pruefbuehne-licht GRÜN 94 s auf gtx1050-desktop · gate:weltbild-frost:echt GRÜN 398 s auf gtx1050-desktop · gate:studio-begehen GRÜN 474 s auf gtx1050-desktop · gate:foundry-crossfade GRÜN 96 s auf gtx1050-desktop · gate:webgl-probe GRÜN 100 s auf gtx1050-desktop) → probe-post/wuerfel-1/41756980.md
+
 ## 1.12. 18:01 — Automat: Kopf 1 (41756980) angenommen — Wände grün, Stempel-Kette läuft
 
 Lauf 46697094008. Die Kette stempelt, sobald die Batterie grün ist; benannte Würfel fährt sie selbst neu. Rot kommt hier Zeile für Zeile an, sobald ein Job fällt — NICHT auf mich warten, sofort Kopf 2 bauen. Schiebt den Vorprüf-Zweig erst wieder mit dem heilenden Kopf (ein Schub bricht den laufenden Lauf ab).
