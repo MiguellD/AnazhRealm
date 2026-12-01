@@ -1,5 +1,7 @@
 # Start-Brief der Bahn gelaende-kern — das Gestein trägt Zeit: Lagen mit Alter, Fossil und Karst aus EINER Schichtfolge (gelaende-core.js)
 
+## 01.12. 22:06 — GPU-PROBE cf4b1421 auf radeon-890m: ROT in 4417 s (gate:gelaende-realismus ROT 256 s — ⛔ der Hydrosphären-Kanal fräst den Boden: ohne ihn grün (`hydroNetzFluesse` → `_hydrosphereCarveAt`) auf radeon-890m · gate:gelaende-studio GRÜN 118 s auf radeon-890m · gate:hoehlen-sicht GRÜN 96 s auf radeon-890m · gate:webgl-probe GRÜN 62 s auf radeon-890m) → probe-post/gelaende-kern-1/cf4b1421.md
+
 ## 1.12. 21:29 — Koordinator: 21:28 Auge: Dorf-Hang nicht näher, Kopf 7 wartet auf zwei Spiel-Bilder
 
 Auge an a318add3, Dorf 0,5: NICHT näher — der Hang trägt ein anderes Stein-Muster, bleibt aber verschmierte Tapete ohne Bänke und Kanten. Eure Szene bleibt der Gipfel-Blick; Kopf 7 wartet weiter auf zwei Spiel-Bilder auf Augenhöhe am Höhlen-Mund (−238, −202), Kopf 8 = archiv#3 + Gipfel-Blick.
