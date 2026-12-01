@@ -5567,11 +5567,11 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 65,
-    "kern": 1,
-    "kernDazu": 1,
-    "anteilHeute": 11,
-    "anteilKern": 0.2
+    "heute": 67,
+    "kern": 0,
+    "kernDazu": 0,
+    "anteilHeute": 11.3,
+    "anteilKern": 0
    },
    "perspektiven": [
     {
@@ -9787,7 +9787,7 @@
        "richter": "≥ 10³ Waren im Blick, je Kette abrufbar; H ≥ 10⁵"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Misch-Regel Bronze (schmiede-core.js:2911) nur im Studio; in der Welt hat keine Ware eine Herkunft",
@@ -10156,8 +10156,8 @@
        "richter": "20 Saaten: besiedelte Zone ↔ Energie ≥ 0,7"
       }
      ],
-     "heute": 1,
-     "kern": 1,
+     "heute": 2,
+     "kern": 0,
      "fuss": "ungemessen",
      "beleg": "keine Energie-Größe in der Wirtschaft",
      "alt": []
@@ -20100,12 +20100,12 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 177,
+  "heute": 179,
   "davonKopplungen": 33,
-  "kern": 2,
-  "kernDazu": 2,
+  "kern": 1,
+  "kernDazu": 1,
   "anteilHeute": 9.4,
-  "anteilKern": 0.2,
+  "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
   "fuss": {
@@ -20115,7 +20115,7 @@
   },
   "gliederLeitern": 9,
   "beide": 79,
-  "nachwache": 98
+  "nachwache": 100
  },
  "zusammengelegt": [
   {
