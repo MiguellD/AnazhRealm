@@ -417,7 +417,7 @@
         const schaft = !weltMass
             ? 0
             : frei
-              ? schaftHub(segs, leaves, runMeta, null, 0, P.alter > 0, FREISTAND.fuss[P.conifer ? "nadel" : "laub"])
+              ? schaftHub(segs, leaves, runMeta, null, 0, P.alter > 0, freistandFuss(P))
               : schaftHub(
                     segs,
                     leaves,
@@ -2677,7 +2677,7 @@
             // `koniferenKegel` stellt jeden Ast in diesen Kegel. Eine Konifere ohne ihre Zeile bricht laut (KERN-PFLICHT).
             kroneAnteil: ph.conifer ? konifereKroneAnteil(ph) : undefined,
             // die Form ihres Mantels (FOREST_PACK.kronenForm: 1 der Kegel, ½ das Paraboloid) und der Kronen-Anteil im Bestand
-            kronenForm: ph.conifer ? (ph.kronenForm > 0 ? ph.kronenForm : FOREST_PACK.kronenForm[ph.krone]) : undefined,
+            kronenForm: ph.conifer ? konifereKronenForm(ph) : undefined,
             kroneBestand: ph.kroneBestand,
             flare: ph.flare,
             // Das Totholz trägt seine L1 mit den Wurzeln seiner L0 (w28-nadel-stufe, lod.K5): ohne Krone ist der Fuß die halbe
@@ -2806,6 +2806,12 @@
         saeuleKrone: [0.04, 0.09],
         kroneAnteil: [0.09, 0.24],
         kronenForm: [0.35, 1],
+        // DIE LICHTBAUMART (Kopf 22, der Waldrand Kiefer): der Kronen-Anteil im Bestand der gezogenen Konifere läuft mit der Form
+        // ihres Mantels von der Kiefer (0,4 [GORT], die Schirmkrone der Lichtbaumart: sie wirft die beschatteten Äste ab, zwei Drittel
+        // der Höhe stehen kahl) bis zum Gesetz des Bestands (BESTAND.krone 0,6, der Kegel der Schattbaumart Fichte, Tanne). Das Band
+        // ist das der Hand-Zeilen; die Kopplung Form ↔ Licht ist GEWÄHLT, UNGEPRÜFT (Schattentoleranz Pinus sylvestris 1,67 gegen
+        // Picea abies 4,45 und Abies alba 4,6, Niinemets & Valladares 2006 — der Schirm ist die Krone des Lichts, der Kegel die des Schattens)
+        kroneBestandLicht: 0.4,
         hd: [40, 100],
     });
     // Φ und Φ⁻¹ der Standard-Normalverteilung: Abramowitz & Stegun 7.1.26 (erf, |ε| < 1,5·10⁻⁷) und Acklams rationale Näherung
@@ -2977,6 +2983,7 @@
                     if (g[0] < ART_RAUM.saeule)
                         ph.saeule = lerp(ART_RAUM.saeuleKrone[0], ART_RAUM.saeuleKrone[1], g[3]);
                     ph.kronenForm = lerp(ART_RAUM.kronenForm[0], ART_RAUM.kronenForm[1], 1 - g[5]);
+                    ph.kroneBestand = lerp(ART_RAUM.kroneBestandLicht, BESTAND.krone, 1 - g[5]); // die Lichtbaumart (ART_RAUM)
                     ph.hdKonifere = lerp(ART_RAUM.hd[0], ART_RAUM.hd[1], s.slim);
                 }
             }
@@ -3258,6 +3265,19 @@
         seite: (2 * Math.PI) / 3,
         ab: 2,
     });
+    // DER FUSS DES FREIEN BAUMS (Kopf 22, der Waldrand Kiefer): das Seitenlicht hält die unteren Äste nur der Art, die Schatten
+    // erträgt — die Lichtbaumart wirft sie im Wuchs ab, bevor der Rand sich öffnet (die Kiefer am Trauf steht auf ihrem kahlen
+    // Schaft wie im Bestand: Referenz Waldrand Merfeld, zwei Drittel der Höhe astfrei). Der Laubbaum hält FREISTAND.fuss; die
+    // Konifere läuft mit ihrem Kronen-Anteil `kroneBestand` von FREISTAND.fuss.nadel (die Schattbaumart, BESTAND.krone) bis zum
+    // Ansatz ihres Bestands 1 − kroneBestand (die Lichtbaumart, ART_RAUM.kroneBestandLicht). Leser: growSkeleton.
+    function freistandFuss(P) {
+        if (!P.conifer) return FREISTAND.fuss.laub;
+        const licht = Math.max(
+            0,
+            Math.min(1, (BESTAND.krone - P.kroneBestand) / (BESTAND.krone - ART_RAUM.kroneBestandLicht))
+        );
+        return FREISTAND.fuss.nadel + (1 - P.kroneBestand - FREISTAND.fuss.nadel) * licht;
+    }
     // DAS SEITENLICHT (der Waldmantel): die größte Lücke (rad) zwischen den Richtungen `winkel` (rad, je stehendem Nachbarn)
     // rund um den Baum — ohne Nachbarn 2π. Rein; der EINE Leser des Freistands (`_forestStehtFrei`, gate:fernwald H).
     function forestSeitenlicht(winkel) {
@@ -3943,7 +3963,22 @@
     function forestKammArt(rec) {
         const d = rec && artPhaenotyp(rec.s, rec);
         if (!d || !(d.hoeheM > 0) || d.kind !== "tree") return null;
-        return { h: d.hoeheM, ansatz: bestandArt(d) ? 1 - BESTAND.krone : d.crownBase || 0, nadel: !!d.conifer };
+        // der Ansatz ist der des Wuchses (growSkeleton `schaftHub`): der Laubbaum im Bestand UND die Konifere über ihrem
+        // Kronen-Anteil `kroneBestand` — bis Kopf 22 las die Konifere `crownBase` (die Kiefer 0,1 statt 0,6, die Saat 0,17–0,39
+        // statt 0,4–0,6): der ferne Kiefernwald trug Nadeln bis zum Boden, die nahe Kiefer stand auf zwei Dritteln kahlem Schaft
+        return {
+            h: d.hoeheM,
+            ansatz: bestandArt(d) || d.conifer ? 1 - d.kroneBestand : d.crownBase || 0,
+            nadel: !!d.conifer,
+            // die Form des Mantels der Konifere (der Umriss r = T · u^form, u vom Wipfel: 1 der Kegel, 0,35 der Schirm der Kiefer —
+            // bis Kopf 22 zeichnete der ferne Wald jede Konifere als Kegel), 0 der Laubbaum
+            form: d.conifer ? konifereKronenForm(d) : 0,
+        };
+    }
+    // die Form des Kronen-Mantels einer Konifere (`ph` Phänotyp): ihre eigene (die Saat), sonst die Zeile ihrer Kronen-Art in
+    // FOREST_PACK.kronenForm — der EINE Leser für den Wuchs (treeParams) und die Kamm-Krone
+    function konifereKronenForm(ph) {
+        return ph.kronenForm > 0 ? ph.kronenForm : FOREST_PACK.kronenForm[ph.krone];
     }
     function forestKammArtVon(arten, sp) {
         if (arten[sp]) return arten[sp];
@@ -3987,10 +4022,22 @@
         );
         const K = FOREST_ERTRAG.kurven;
         const dach = K[sp.slice(5)].hoeheM; // die Oberhöhe der benannten Art des Typs („baum_tanne“ → tanne)
+        // DAS SYNDROM DES TYPS (Kopf 22, der Waldrand Kiefer): die Nadel-Saat des Typs trägt den Mantel ihrer benannten Art — die
+        // Form (ART_RAUM.kronenForm, aus g[5]) liegt in der Hälfte des Bands, in der die Zeile der Art liegt (die Kiefer 0,35: der
+        // Schirm der Lichtbaumart, ART_RAUM.kroneBestandLicht; die Tanne 1: der Kegel des Schattens). Bis hier zog der Kiefern-Typ
+        // jede Nadel der Saat: Kegel-Fichten und Säulen standen am Kiefern-Rand (Referenz Waldrand Merfeld: Stamm an Stamm, Schirm über
+        // Schaft). Die Säule (ART_RAUM.saeule, die Spindel der Zypresse) trägt keinen der zwei Mäntel: sie steht in keinem Nadel-Typ
+        const RF = ART_RAUM.kronenForm;
+        const formTyp = nadel ? (FOREST_PACK.kronenForm[sp.slice(5)] - RF[0]) / (RF[1] - RF[0]) : null;
         for (let t = 0; t < FA.versuche && name === undefined; t++) {
-            // die Merkmale prüfen Typ und Dach (der Phänotyp nur am Treffer)
+            // die Merkmale prüfen Typ, Dach und Syndrom (der Phänotyp nur am Treffer)
             const M = artMerkmale(Math.floor(h() * 2147483647));
-            if (M.waldBaum && M.nadel === nadel && Math.abs(Math.log(M.m.H / dach)) <= Math.log(FA.dach))
+            if (
+                M.waldBaum &&
+                M.nadel === nadel &&
+                Math.abs(Math.log(M.m.H / dach)) <= Math.log(FA.dach) &&
+                (formTyp === null || (M.g[0] >= ART_RAUM.saeule && Math.abs(1 - M.g[5] - formTyp) <= 0.5))
+            )
                 name = forestSaatArt(M.n).sp;
         }
         if (name === undefined)
@@ -4116,9 +4163,15 @@
         // Strauch-Teppich und Boden lesen; der Faden zieht es aus derselben Saat). LICHTUNG: unter `lichtung[0]` wird kein Baum
         // geboren, bis `lichtung[1]` wächst die Geburt an (Wiesen und Blößen als Klasse des Gesetzes, nie ein Loch des Zufalls).
         // SCHLUSS: der Mindestabstand zweier Kronen (Dach und Schichten) ist pack × (Ti + Tj) × min(ci, cj), c = 1 bis
-        // `schluss[0]`, `min` ab `schluss[1]` — im geschlossenen Bestand greifen die Kronen ineinander, die Stammzahl folgt dem
-        // Standort wie in der Ertragstafel (BWI 4). Bis hierher sättigte Matérn II bei fester Packung: 36–48 Stämme/ha bei
-        // jeder Dichte, das Dach deckte 0,16, die Mess-Wiese war ein Loch des Zufalls. Gemessen (flach, 3 600 Zellen, Stand-Bänder
+        // `schluss[0]`, `min` ab `schluss[1]` — im geschlossenen Bestand greifen die Kronen ineinander. DER MANTEL (Kopf 22, der
+        // Waldrand Kiefer): der Saum der Lichtung bleibt offen (die Geburt unter 0,9: Einzelbäume, frei gewachsen), wo der Wald
+        // voll geboren wird, schließt er binnen `schluss` — der Rand eines Bestands ist sein geschlossener Mantel, Stamm an Stamm
+        // (Merfeld, dichte.1 anker 022; die Breite GEWÄHLT: an der Mess-Wiese rund 10 m). Bis Kopf 22 schloss der Bestand im Band
+        // 0,15–0,6 (an der Mess-Wiese 23 m hinter der vollen Geburt): der Rand war doppelt gedünnt, Himmel zwischen den Kronen.
+        // Gemessen am Wirt des Gesetzes (Mess-Wiese, 200 m um die Kamera): Rand-Zone Stand −0,1–0,35 Nachbar-Abstand Median
+        // 5,4 → 3,5 m, p90 9,0 → 5,9 m; 661 → 829 Stämme, das Innere (Stand ≥ 0,6) gleich; der Ring der Wiese 0,044 → 0,096
+        // (≤ 0,12). Das Band der Lichtung selbst (−0,1–0,15) schloss auch den Saum: Ring 0,151, die Wiese fiel (gate:profiband H1).
+        // Bis hierher sättigte Matérn II bei fester Packung: 36–48 Stämme/ha bei jeder Dichte, das Dach deckte 0,16, die Mess-Wiese war ein Loch des Zufalls. Gemessen (flach, 3 600 Zellen, Stand-Bänder
         // < −0,1 · −0,1–0,15 · 0,15–0,4 · ≥ 0,4): 1 · 61 · 131 · 349 Stämme/ha; Mess-Wiese Kronen-Deckung 0,108 → 0,116 (≤ 0,12).
         // Das Urteil blieb Matérn II (der Tote nahm dem Nachbarn den Stand): flach, Stand 0,5, Dach 107 + Schicht 58 Stämme/ha,
         // Deckung 0,43. Mit der Selbst-Ausdünnung (`forestSteht`, w28-laub-kante; flach, Stand 0,5 / 0,8): Dach 261 / 296 + Schicht
@@ -4139,7 +4192,7 @@
         // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
         bestand: {
             lichtung: [-0.1, 0.15],
-            schluss: [0.15, 0.6],
+            schluss: [0.1, 0.3],
             min: 0.6,
             waldgrenze: 0.1,
             saum: 40,
@@ -4687,8 +4740,8 @@
         const nF = nAz * fein;
         const kand = [];
         const umriss = new Float64Array(nF * nA).fill(-Infinity);
-        // je Fach, das die Krone deckt, die Höhe ihres Umrisses dort (Laub: die Ellipse über [Ansatz, Wipfel], Nadel: der Kegel),
-        // als Winkel über dem Auge e
+        // je Fach, das die Krone deckt, die Höhe ihres Umrisses dort (Laub: die Ellipse über [Ansatz, Wipfel], Nadel: ihr Mantel
+        // r = T · u^form — der Kegel bei 1, der Schirm darunter), als Winkel über dem Auge e
         const fach = (k, e, f) => {
             const { t, d } = k;
             let a = Math.atan2(t.x - o.ax, t.z - o.az) - azVon;
@@ -4701,7 +4754,9 @@
             for (let j = Math.floor(mitte - halb); j <= Math.floor(mitte + halb); j++) {
                 if (j < 0 || j >= nF) continue;
                 const v = Math.min(1, Math.abs((j + 0.5 - mitte) * b * d) / t.T);
-                const top = k.p.nadel ? y0 + kh * (1 - v) : y0 + kh / 2 + (kh / 2) * Math.sqrt(1 - v * v);
+                const top = k.p.nadel
+                    ? y0 + kh * (1 - Math.pow(v, 1 / k.p.form))
+                    : y0 + kh / 2 + (kh / 2) * Math.sqrt(1 - v * v);
                 f(j * nA + e, (top - o.grundY - augen[e]) / d);
             }
         };
@@ -4756,11 +4811,12 @@
                 arten.push(t.sp);
                 artIdx.set(t.sp, ai);
             }
-            aus.push(t.x, t.z, t.surfaceY, k.hoch, t.T, p.ansatz, p.nadel ? 1 : 0, ai);
+            aus.push(t.x, t.z, t.surfaceY, k.hoch, t.T, p.ansatz, p.nadel ? p.form : 0, ai);
         }
         return { baeume: new Float64Array(aus), arten, zellen: zellen.size, rufe, kandidaten: kand.length };
     }
-    // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`)
+    // die Felder eines Baums der Kamm-Krone (forestKammKronen `baeume`): x, z, Boden, Höhe, Kronen-Radius, Ansatz, die Form des
+    // Nadel-Mantels (0 = Laub), die Art
     const KAMM_FELDER = 8;
 
     // SCATTER_STRATUM — ecology axes only (floor / scaleBase / scaleVar / slopeMax).

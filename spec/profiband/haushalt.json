@@ -62,6 +62,7 @@
                     90
                 ],
                 "randMin": 0.12,
+                "randAbstandMax": 3.7,
                 "blickFrei": 15,
                 "blickWinkel": 55,
                 "fern": [
@@ -70,7 +71,7 @@
                 ],
                 "horizontMax": 3,
                 "grasMin": 0.5,
-                "quelle": "K55 (14.10.): das Wiesen-Gesetz der Mess-Wiese — gemessen von `wieseMessen` (scripts/lib/welt-orte.cjs), in der Welt beim Umstellen (werkbank, mit Gras) und am Gesetz in gate:profiband H1. Ring 25 m: Ausgleichs-Ebene ≤ 5°, kein Wasser, Kronen-Deckung der stehenden Bäume ≤ 0,12 (der Wald des Gesetzes deckt gesättigt 0,16–0,19), Waldrand im Kranz 30–90 m ≥ 0,12, keine Krone binnen 15 m im Sektor ±55° des Blicks, Horizont längs des Blicks 40–1200 m ≤ 3° über dem Auge, Wiesen-Gewicht der Boden-Karte ≥ 0,5."
+                "quelle": "K55 (14.10.): das Wiesen-Gesetz der Mess-Wiese — gemessen von `wieseMessen` (scripts/lib/welt-orte.cjs), in der Welt beim Umstellen (werkbank, mit Gras) und am Gesetz in gate:profiband H1. Ring 25 m: Ausgleichs-Ebene ≤ 5°, kein Wasser, Kronen-Deckung der stehenden Bäume ≤ 0,12 (der Wald des Gesetzes deckt gesättigt 0,16–0,19), Waldrand im Kranz 30–90 m ≥ 0,12, der Mantel des Rands (Kopf 22): die drei vordersten Stämme je 5°-Sektor im Kranz stehen im Median ≤ 3,7 m vom nächsten Stamm (der Bestand mit Schluss erst 0,15–0,6 hinter der Lichtung 4,0; der Mantel 3,44; das Auge der Referenz Merfeld ≤ 3 m), keine Krone binnen 15 m im Sektor ±55° des Blicks, Horizont längs des Blicks 40–1200 m ≤ 3° über dem Auge, Wiesen-Gewicht der Boden-Karte ≥ 0,5."
             },
             "dorfZug": false,
             "ortTakt": []

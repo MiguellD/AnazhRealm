@@ -207,7 +207,7 @@ function messortePruefen(h) {
         if (o.id === "wiese" && o.wiese === undefined) f.push(`${o.id}: das Wiesen-Gesetz (wiese) fehlt`);
         if (o.wiese !== undefined) {
             const w = o.wiese || {};
-            const zahl = ["ring", "hangMax", "trockenMarge", "kroneMax", "randMin", "blickFrei", "blickWinkel", "horizontMax", "grasMin"];
+            const zahl = ["ring", "hangMax", "trockenMarge", "kroneMax", "randMin", "randAbstandMax", "blickFrei", "blickWinkel", "horizontMax", "grasMin"];
             const fehlt = zahl.filter((k) => typeof w[k] !== "number" || !Number.isFinite(w[k]));
             const spanne = (v) => xz(v) && v[0] >= 0 && v[1] > v[0];
             if (fehlt.length) f.push(`${o.id}: wiese ohne Zahl ${fehlt.join(", ")}`);

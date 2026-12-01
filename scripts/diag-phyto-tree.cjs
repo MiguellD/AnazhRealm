@@ -465,7 +465,8 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
 
 // DER LEBENSLAUF DES BESTANDS (Bahn mischwald, karte2.leben.pflanzen.lebenslauf#1; phyto-core FOREST_ERTRAG): der Plan
 // (`planForestCell`) und das EINE Urteil (`forestStehende`) — dieselben Rufe wie Haupt-Faden (`_forestCellDarts`), Wald-Faden
-// (`waldDarts`), Kamm und Labor — auf je einem geschlossenen Bestand (52 ha, Stand 0,15: ohne Lichtung, voller Schluss):
+// (`waldDarts`), Kamm und Labor — auf je einem geschlossenen Bestand (52 ha, Stand `bestand.schluss[1]`: ohne Lichtung, der Schluss geschlossen — Reineke gilt
+//   dem voll bestockten Bestand; bis Kopf 22 die Zahl 0,15, die unter dem Mantel des Rands halb offen stand):
 //   die Tafel: je Art die Höhe der Größe 1 = foundry PRESETS hoeheM, r streng steigend, Größe groesse[0] bei u = 0, nie über groesse[1];
 //   die Höhe: jeder Baum des Dachs trägt die Größe seiner Tafel in der Phase seines Flecks (byte-genau);
 //   die Selbst-Ausdünnung: log N gegen log Dq über die Phasen der Flecken (10 Klassen, N je ha Fleck-Fläche, das Dach — der
@@ -501,7 +502,7 @@ function landmarkeBefunde(taeter, chunkZiel, saetze) {
     }
     ok("Ertragstafel: je Art die Höhe der Größe 1 aus foundry PRESETS, r steigt, die Größe in groesse", tafel.length === 0, tafel[0] || `${Object.keys(FE.kurven).length} Tafeln`);
     const bestand = (fc, stehende) => {
-        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => fc, stand: () => 0.15, schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+        const ctx = { F: FOREST, baseH: 0, extras: [], fbm: () => fc, stand: () => PK.FOREST_PACK.bestand.schluss[1], schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
             surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: () => 0.3, ortFrei: () => true }; // prettier-ignore
         const K = new Map();
         const geboren = (cx, cz) => K.get(cx + "," + cz) || K.set(cx + "," + cz, PK.planForestCell(cx, cz, SAMEN, ctx)).get(cx + "," + cz);
@@ -765,6 +766,35 @@ self.postMessage = (m) => (self.__post = m);
     ok("Die Arten des Orts Selbsttest: der Fleck ohne Vorrat (die Tafel) fällt an forestArtDesOrts", /^forestArtDesOrts: \d Arten der Welt/.test(M), M || "die Mutante blieb grün");
     const tafel = [/PHYTO_PRESETS\[/, /FOREST\.crown\[/].filter((re) => !stammLib.fehlt(null, re));
     ok("Die Arten des Orts: kein Leser des Stamms fragt PHYTO_PRESETS[…] oder FOREST.crown[…] (der EINE Leser: PHYTO_ART, forestKrone)", tafel.length === 0, tafel.length ? stammLib.fehlt.wo : "0 Leser");
+    // DIE KAMM-KRONE TRÄGT DEN ANSATZ DES WUCHSES (Kopf 22, der Waldrand Kiefer): der ferne Wald zeichnet die Krone jeder Konifere
+    // ab dem Ansatz, an dem ihr Skelett im Bestand das tiefste Blatt trägt (growSkeleton, L1, Same 1) — im Mittel der 16 Arten binnen
+    // 0,1 der Höhe, jede binnen 0,2 (der Fuß des Wuchses streut je Same um 1 − kroneBestand: gemessen 0,00–0,15, Mittel 0,055). Bis
+    // Kopf 22 las die Kamm-Art der Konifere `crownBase` (0,17–0,39 der Höhe), der Wuchs trug sie über `kroneBestand` (0,4–0,6):
+    // der ferne Kiefernwald stand mit Nadeln bis zum Boden. Die Täter beim Namen: die Art, ihr Kamm-Ansatz, das tiefste Blatt.
+    const kammAnsatz = (PK) => {
+        const out = [];
+        let [n, sum] = [0, 0];
+        for (let s = 0; n < 16 && s < 20000; s++) {
+            const pre = PK.artAusSaat(s).pre;
+            const d = pre.kind === "tree" && PK.artPhaenotyp(pre.s, pre);
+            const kamm = d && d.conifer && !d.saeule && d.hoeheM > 0 ? PK.forestKammArtVon({}, "baum_saat:" + s) : null;
+            if (!kamm) continue;
+            n++;
+            const nd = PK.growSkeleton(PK.treeParams(pre.s, 1, 1, pre, 0.2), PK.mulberry32(1));
+            let [H, lo] = [0, Infinity];
+            for (const q of nd.segs) H = Math.max(H, q.p0[1], q.p1[1]);
+            for (const l of nd.leaves) lo = Math.min(lo, l.pos[1]);
+            const k = kamm.ansatz;
+            sum += Math.abs(k - lo / H);
+            if (!(Math.abs(k - lo / H) <= 0.2)) out.push(`saat:${s} Kamm-Ansatz ${k.toFixed(2)} · tiefstes Blatt ${(lo / H).toFixed(2)}`);
+        }
+        if (!(sum / n <= 0.1)) out.unshift(`im Mittel ${(sum / n).toFixed(3)} der Höhe zwischen Kamm-Ansatz und tiefstem Blatt (Soll ≤ 0,1)`);
+        return { out, n, mittel: sum / n };
+    };
+    const KA = kammAnsatz(mainCore);
+    ok("Die Kamm-Krone trägt den Ansatz des Wuchses (Konifere: 1 − kroneBestand; Mittel ≤ 0,1, jede ≤ 0,2 der Höhe)", KA.out.length === 0 && KA.n === 16, KA.out.slice(0, 3).join(" | ") || `${KA.n} Nadel-Arten der Saat, im Mittel ${KA.mittel.toFixed(3)} der Höhe`);
+    const KM = kammAnsatz(phytoMutante("Kamm-Ansatz", "ansatz: bestandArt(d) || d.conifer ? 1 - d.kroneBestand : d.crownBase || 0,", "ansatz: bestandArt(d) ? 1 - BESTAND.krone : d.crownBase || 0,")).out;
+    ok("Die Kamm-Krone Selbsttest: der alte Leser (crownBase der Konifere) fällt ROT beim Namen", KM.length > 0, KM.slice(0, 2).join(" | ") || "die Mutante blieb grün");
 }
 
 wandEnde(errs, "PHYTO-KERN: der Wuchs trägt die Gesetze, Main + Worker aus EINER Quelle (Gesetz #0).");
