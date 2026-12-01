@@ -44,6 +44,9 @@ Basis main c14ec95b995856778d3237dc3ad7c2e94dfad066 (kein Commit dazwischen an k
 - Stations-Kandidat fremde-physik#1 (cloud-post/saaten-sitzung-1-station/k2-leben.diff): die Adresse ist eine Welt, `_weltGesetz({seed, gesetz:{schwere}})` → saatenJeG 1 → 51.
 - FP#2 (≈ 11:10 UTC): das Buch trägt die Grenze des Flatterflugs (`flugMasseMax`, m_max 12 kg · Gunst², Pennycuick 2008); der Wirt fragt `_fliegerDerWelt` (die EINE Masse von Vogel 159 g und Bestäuber 0,82 g gegen m_max) im Revier des Sängers und des Schwarms und im Takt des Bestäubers. Emulation der Station (S7): 30 Saaten unter 1,5 g, 0 Abstiege, 0,0–52,0 bar, Anteile 0/7 · 2/7. Stations-Kandidat k2-leben.diff Sprosse 2.
 - buchbar 2 (fremde-physik#1, #2) → Vorprüf-Kopf 2. Offen: #3 (Laub gegen Spektrum, Terminator), #4 (Lebensdauer-Tempo liest Arrhenius), #5–#7 (Planet je Saat: planet-core `planetAnker` wirft K10 für jeden fremden Körper — das Ort-Gesetz kennt nur heutige Konstanten), der Himmel (`rayleighTiefe` liest die Luft des Buchs nicht), leib#6 (hinter roten #3/#4), systeme#3–#7.
+- Vorprüf-Kopf 2: 355504eb484c7ccece21ac4104601ad0e75a8f09 (auf main c14ec95b, Vorgänger 6a0c8220), Wachstum --grund 6a0c8220: Prüf +5 353 / Spiel +3 614; gpu-probe lokal koerper-kern 107 s · kreatur-leben 47 s · welt-boot 83 s · webgl-probe 94 s.
+- Prüfbühne `worlds/welt-physik/` (Vorprüf-Kopf 3 auf main ff161c95 — heil-19 eingemischt, kein Spiel-Code): 2 000 Saaten 0,1–3 g⊕ — Druck über Schwere je Lösungsmittel (Eis-Ozean 995 · Wasser 473 · Ammoniak 374 · keins 156 · Methan 2), m_max über Luftdichte gegen Vogel 159 g / Bestäuber 0,82 g / Erde 12 kg, Sternklassen gegen RECONS, die benannten Welten (Erde 288 K 1,01 bar · Mars 208 K 5,2 mbar · Venus 767 K 82,8 bar · Mond 255 K luftlos); Bild cloud-post/saaten-sitzung-1-pruefbuehne.png.
+- Blockierender Apparat an den Koordinator: planet-core `planetAnker` (K10) — fremde-physik#5–#7 brauchen einen Planeten je Saat.
 
 ## Status
-ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen: noch keine.
+ZWISCHENSTAND · Karte 2 gebucht 174 von 1 718 · beanspruchte Sprossen (Kandidaten, nicht gebucht): karte2.leben.evolution.fremde-physik#1, #2.

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <!-- DIE PRÜFBÜHNE DES BUCHS DER WELT-PHYSIK (welt-physik-core.js): das Buch über tausende Saaten gesehen — derselbe Kern,
+             den das Spiel liest (`_weltGesetz` → `physik`), hier ohne Wirt: Druck über der Schwere je Lösungsmittel, die Sterne
+             gegen RECONS, die Grenze des Flatterflugs über der Luftdichte gegen die Leiber des Spiels (Vogel, Bestäuber), die
+             benannten Welten gegen ihre Messung. Kein Regler, kein Rezept — das Buch ist eine Funktion; die Linse
+             gate:welt-physik urteilt in node über dieselben Zahlen. -->
+        <title>Welt-Physik — Prüfbühne</title>
+        <link
+            rel="icon"
+            type="image/png"
+            href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+        />
+        <style>
+            :root {
+                --flaeche: #191919;
+                --flaeche-2: #222222;
+                --text: #efefef;
+                --text-2: #9c9c9c;
+                --gitter: #2e2e2e;
+                --wasser: #338ced;
+                --ammoniak: #e76624;
+                --methan: #00a888;
+                --eis: #d28e05;
+                --keins: #6b6b6b;
+            }
+            html,
+            body {
+                margin: 0;
+                background: var(--flaeche);
+                color: var(--text);
+                font: 13px/1.45 system-ui, sans-serif;
+            }
+            main {
+                max-width: 1180px;
+                margin: 0 auto;
+                padding: 16px;
+            }
+            h1 {
+                font-size: 18px;
+                margin: 4px 0 2px;
+            }
+            .unter {
+                color: var(--text-2);
+                margin: 0 0 14px;
+            }
+            .raster {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+                gap: 14px;
+            }
+            figure {
+                margin: 0;
+                background: var(--flaeche-2);
+                border-radius: 6px;
+                padding: 12px;
+                position: relative;
+            }
+            figcaption {
+                font-weight: 600;
+                margin-bottom: 2px;
+            }
+            figcaption small {
+                display: block;
+                font-weight: 400;
+                color: var(--text-2);
+            }
+            .breit {
+                grid-column: span 2;
+            }
+            @media (max-width: 760px) {
+                .breit {
+                    grid-column: auto;
+                }
+            }
+            canvas {
+                width: 100%;
+                height: 280px;
+                display: block;
+            }
+            .legende {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                color: var(--text-2);
+                margin-top: 6px;
+            }
+            .legende i {
+                display: inline-block;
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                margin-right: 4px;
+                vertical-align: -1px;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-variant-numeric: tabular-nums;
+            }
+            th,
+            td {
+                text-align: right;
+                padding: 4px 6px;
+                border-bottom: 1px solid var(--gitter);
+            }
+            th:first-child,
+            td:first-child {
+                text-align: left;
+            }
+            th {
+                color: var(--text-2);
+                font-weight: 500;
+            }
+            #tipp {
+                position: fixed;
+                pointer-events: none;
+                background: #000c;
+                color: var(--text);
+                padding: 4px 7px;
+                border-radius: 4px;
+                font-size: 12px;
+                display: none;
+                white-space: nowrap;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>Das Buch der Welt-Physik</h1>
+            <p class="unter" id="kopf">welt-physik-core.js — jede Welt eine Funktion ihrer Schwere und ihrer Saat</p>
+            <div class="raster">
+                <figure>
+                    <figcaption>Luftdruck über der Schwere<small>je Welt ein Punkt, Farbe = Lösungsmittel des Lebens; luftlose Welten am Boden</small></figcaption>
+                    <canvas id="druck"></canvas>
+                    <div class="legende" id="legende-loesung"></div>
+                </figure>
+                <figure>
+                    <figcaption>Grenze des Flatterflugs über der Luftdichte<small>m_max = 12 kg · Gunst² (Pennycuick 2008); Linien: die Leiber des Spiels</small></figcaption>
+                    <canvas id="flug"></canvas>
+                </figure>
+                <figure>
+                    <figcaption>Sterne der Saaten gegen RECONS<small>Anteil je Klasse; Strich und (Klammer) = RECONS, Henry et al. 2018 (10 pc, F–M renormiert)</small></figcaption>
+                    <canvas id="stern"></canvas>
+                </figure>
+                <figure class="breit">
+                    <figcaption>Benannte Welten durch dieselben Formeln<small>Eingaben: g, Stern, Einstrahlung, Luft-Normale — gegen die Messung</small></figcaption>
+                    <table id="welten"></table>
+                </figure>
+            </div>
+        </main>
+        <div id="tipp"></div>
+        <script src="../../samen-core.js?v=18.546.481"></script>
+        <script src="../../welt-physik-core.js?v=18.546.481"></script>
+        <script>
+            "use strict";
+            const B = globalThis.__weltPhysikCore;
+            // die Bühne rechnet in Einheiten der Erde (gErde 1): das Buch liest nur γ = g/g⊕ — die Schwere der Heimat in m/s² trägt
+            // allein das Gesetz des Spiels (WELT_GESETZ_ERDE.schwere), nie diese Seite
+            const GE = 1;
+            const N = 2000;
+            const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+            const FARBE = { wasser: css("--wasser"), ammoniak: css("--ammoniak"), methan: css("--methan"), "eis-ozean": css("--eis"), keins: css("--keins") };
+            const NAME = { wasser: "Wasser", ammoniak: "Ammoniak", methan: "Methan", "eis-ozean": "Eis-Ozean", keins: "keins" };
+
+            // DIE WELTEN: N Saaten, die Schwere gleichverteilt 0,1–3 g⊕ (die Saat wählt Stern, Einstrahlung und Luft)
+            const welten = [];
+            for (let i = 1; i <= N; i++) {
+                const gr = 0.1 + (2.9 * (i - 0.5)) / N;
+                const p = B.weltPhysik({ g: GE * gr, gErde: GE, saat: "pruefbuehne-" + i });
+                welten.push({ saat: "pruefbuehne-" + i, gr, p, mMax: B.flugMasseMax(p) });
+            }
+            document.getElementById("kopf").textContent += ` · VERSION ${B.VERSION} · ${N} Saaten`;
+
+            function leinwand(id) {
+                const c = document.getElementById(id);
+                const r = c.getBoundingClientRect();
+                const k = window.devicePixelRatio || 1;
+                c.width = Math.round(r.width * k);
+                c.height = Math.round(r.height * k);
+                const x = c.getContext("2d");
+                x.scale(k, k);
+                return { c, x, w: r.width, h: r.height, rand: { l: 46, r: 10, o: 22, u: 42 } };
+            }
+            function achsen(L, xs, ys, xName, yName) {
+                const { x, w, h, rand: m } = L;
+                x.strokeStyle = css("--gitter");
+                x.fillStyle = css("--text-2");
+                x.lineWidth = 1;
+                x.font = "11px system-ui";
+                x.textAlign = "right";
+                x.textBaseline = "middle";
+                for (const t of ys.ticks) {
+                    const y = ys.zu(t);
+                    x.beginPath();
+                    x.moveTo(m.l, y);
+                    x.lineTo(w - m.r, y);
+                    x.stroke();
+                    x.fillText(ys.text(t), m.l - 6, y);
+                }
+                x.textAlign = "center";
+                x.textBaseline = "top";
+                for (const t of xs.ticks) x.fillText(xs.text(t), xs.zu(t), h - m.u + 6);
+                x.textAlign = "right";
+                x.fillText(xName, w - m.r, h - 16);
+                x.save();
+                x.translate(10, 2);
+                x.textAlign = "left";
+                x.textBaseline = "top";
+                x.fillText(yName, 0, 0);
+                x.restore();
+            }
+            const skala = (L, a, b, achse, log) => {
+                const { w, h, rand: m } = L;
+                const f = log ? Math.log10 : (v) => v;
+                const [p0, p1] = achse === "x" ? [m.l, w - m.r] : [h - m.u, m.o];
+                return (v) => p0 + ((f(v) - f(a)) / (f(b) - f(a))) * (p1 - p0);
+            };
+            const punkte = []; // für den Tooltip: { leinwand, px, py, text }
+
+            // 1) DRUCK ÜBER DER SCHWERE
+            {
+                const L = leinwand("druck");
+                const zx = skala(L, 0.1, 3, "x"),
+                    zy = skala(L, 1e-4, 100, "y", true);
+                const boden = L.h - L.rand.u - 4;
+                achsen(L, { ticks: [0.5, 1, 1.5, 2, 2.5, 3], zu: zx, text: (t) => t + " g" }, { ticks: [1e-4, 1e-2, 1, 100], zu: zy, text: (t) => (t >= 1 ? t : t.toExponential(0)) + "" }, "Schwere (g⊕)", "Druck (bar, log)");
+                for (const W of welten) {
+                    const b = W.p.luft.druckBar;
+                    const px = zx(W.gr),
+                        py = b > 1e-4 ? zy(b) : boden;
+                    L.x.fillStyle = FARBE[W.p.loesung];
+                    L.x.beginPath();
+                    L.x.arc(px, py, 2.2, 0, 2 * Math.PI);
+                    L.x.fill();
+                    punkte.push({ c: L.c, px, py, text: `${W.saat} · ${W.gr.toFixed(2)} g · ${b.toPrecision(3)} bar · ${W.p.temperatur.oberflaecheK.toFixed(0)} K · ${NAME[W.p.loesung]} · Stern ${W.p.stern.klasse}` });
+                }
+                const zahl = {};
+                for (const W of welten) zahl[W.p.loesung] = (zahl[W.p.loesung] || 0) + 1;
+                document.getElementById("legende-loesung").innerHTML = Object.keys(NAME)
+                    .map((k) => `<span><i style="background:${FARBE[k]}"></i>${NAME[k]} ${zahl[k] || 0}</span>`)
+                    .join("");
+            }
+
+            // 2) DIE GRENZE DES FLATTERFLUGS über der Dichte (nur Welten mit Luft)
+            {
+                const L = leinwand("flug");
+                const zx = skala(L, 1e-4, 100, "x", true),
+                    zy = skala(L, 1e-4, 1e4, "y", true);
+                achsen(L, { ticks: [1e-4, 1e-2, 1, 100], zu: zx, text: (t) => (t >= 1 ? t : t.toExponential(0)) + "" }, { ticks: [1e-4, 1e-2, 1, 100, 1e4], zu: zy, text: (t) => (t >= 1 ? t : t.toExponential(0)) + "" }, "Luftdichte (kg/m³, log)", "m_max (kg, log)");
+                L.x.fillStyle = css("--wasser");
+                for (const W of welten) {
+                    const d = W.p.luft.dichte;
+                    if (!(d > 1e-4) || !(W.mMax > 1e-4)) continue;
+                    const px = zx(d),
+                        py = zy(Math.min(1e4, W.mMax));
+                    L.x.beginPath();
+                    L.x.arc(px, py, 2, 0, 2 * Math.PI);
+                    L.x.fill();
+                    punkte.push({ c: L.c, px, py, text: `${W.saat} · ρ ${d.toPrecision(3)} kg/m³ · ${W.gr.toFixed(2)} g · m_max ${W.mMax.toPrecision(3)} kg` });
+                }
+                // die Leiber des Spiels: die EINE Masse (stamm `_leibMasse`, gate:welt-physik S6)
+                for (const [kg, name] of [
+                    [0.159, "Vogel 159 g"],
+                    [0.00082, "Bestäuber 0,82 g"],
+                    [12, "Erde: 12 kg"],
+                ]) {
+                    const y = zy(kg);
+                    L.x.strokeStyle = css("--text-2");
+                    L.x.setLineDash([4, 4]);
+                    L.x.beginPath();
+                    L.x.moveTo(L.rand.l, y);
+                    L.x.lineTo(L.w - L.rand.r, y);
+                    L.x.stroke();
+                    L.x.setLineDash([]);
+                    L.x.fillStyle = css("--text");
+                    L.x.textAlign = "left";
+                    L.x.textBaseline = "bottom";
+                    L.x.fillText(name, L.rand.l + 4, y - 2);
+                    L.x.fillStyle = css("--wasser");
+                }
+            }
+
+            // 3) STERNE gegen RECONS
+            {
+                const L = leinwand("stern");
+                const klassen = B.STERN.klassen;
+                const zahl = {};
+                for (const W of welten) zahl[W.p.stern.klasse] = (zahl[W.p.stern.klasse] || 0) + 1;
+                const zy = skala(L, 0, 0.8, "y");
+                const breite = (L.w - L.rand.l - L.rand.r) / klassen.length;
+                achsen(L, { ticks: [], zu: () => 0, text: () => "" }, { ticks: [0, 0.2, 0.4, 0.6, 0.8], zu: zy, text: (t) => Math.round(t * 100) + " %" }, "", "Anteil");
+                klassen.forEach((k, i) => {
+                    const a = (zahl[k.klasse] || 0) / N;
+                    const x0 = L.rand.l + i * breite + breite * 0.25,
+                        bw = breite * 0.5;
+                    L.x.fillStyle = css("--wasser");
+                    const y = zy(a),
+                        y0 = zy(0);
+                    L.x.beginPath();
+                    L.x.roundRect(x0, y, bw, y0 - y, [4, 4, 0, 0]);
+                    L.x.fill();
+                    L.x.strokeStyle = css("--text");
+                    L.x.lineWidth = 2;
+                    L.x.beginPath();
+                    L.x.moveTo(x0 - 6, zy(k.anteil));
+                    L.x.lineTo(x0 + bw + 6, zy(k.anteil));
+                    L.x.stroke();
+                    L.x.fillStyle = css("--text");
+                    L.x.textAlign = "center";
+                    L.x.textBaseline = "top";
+                    L.x.fillText(`${k.klasse} ${(a * 100).toFixed(1)} %`, x0 + bw / 2, L.h - L.rand.u + 6);
+                    L.x.fillStyle = css("--text-2");
+                    L.x.fillText(`(${(k.anteil * 100).toFixed(1)} %)`, x0 + bw / 2, L.h - L.rand.u + 22);
+                    punkte.push({ c: L.c, px: x0 + bw / 2, py: y, text: `Klasse ${k.klasse}: ${zahl[k.klasse] || 0} von ${N} Saaten` });
+                });
+            }
+
+            // 4) BENANNTE WELTEN (dieselben Eingaben wie die Lehren L1–L4 der Linse)
+            {
+                const reihen = [
+                    ["Erde", B.erde(GE), "288 K · 1,01 bar"],
+                    ["Mars", B.physikVon({ g: 0.378, gErde: GE, klasse: "G", teffK: 5772, sternFluss: 0.431, luftZ: 0 }), "210 K · 6,1 mbar"],
+                    ["Venus", B.physikVon({ g: 0.904, gErde: GE, klasse: "G", teffK: 5772, sternFluss: 1.91, luftZ: 4 }), "737 K · 92 bar"],
+                    ["Mond", B.physikVon({ g: 0.165, gErde: GE, klasse: "G", teffK: 5772, sternFluss: 1, luftZ: 0 }), "keine Luft"],
+                ];
+                const t = document.getElementById("welten");
+                const bar = (b) => (b >= 0.1 ? b.toFixed(2) + " bar" : b > 0 ? (b * 1000).toPrecision(2) + " mbar" : "0");
+                t.innerHTML =
+                    "<tr><th>Welt</th><th>T</th><th>Druck</th><th>Lösungsmittel</th><th>m_max</th><th>Messung</th></tr>" +
+                    reihen
+                        .map(([n, p, m]) => `<tr><td>${n}</td><td>${p.temperatur.oberflaecheK.toFixed(0)} K</td><td>${bar(p.luft.druckBar)}</td><td>${NAME[p.loesung]}</td><td>${B.flugMasseMax(p).toPrecision(3)} kg</td><td>${m}</td></tr>`)
+                        .join("");
+            }
+
+            // DER TOOLTIP: der nächste Punkt unter dem Zeiger (Trefferkreis 8 px)
+            const tipp = document.getElementById("tipp");
+            for (const c of new Set(punkte.map((q) => q.c)))
+                c.addEventListener("mousemove", (e) => {
+                    const r = c.getBoundingClientRect();
+                    const mx = e.clientX - r.left,
+                        my = e.clientY - r.top;
+                    let best = null,
+                        d0 = 64;
+                    for (const q of punkte) {
+                        if (q.c !== c) continue;
+                        const d = (q.px - mx) ** 2 + (q.py - my) ** 2;
+                        if (d < d0) [best, d0] = [q, d];
+                    }
+                    tipp.style.display = best ? "block" : "none";
+                    if (best) {
+                        tipp.textContent = best.text;
+                        tipp.style.left = e.clientX + 12 + "px";
+                        tipp.style.top = e.clientY + 12 + "px";
+                    }
+                });
+            document.addEventListener("mouseleave", () => (tipp.style.display = "none"));
+            window.__pruefbuehne = { welten: welten.length, loesung: Object.fromEntries(Object.keys(NAME).map((k) => [k, welten.filter((W) => W.p.loesung === k).length])) };
+        </script>
+    </body>
+</html>
