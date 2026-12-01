@@ -2,6 +2,21 @@
 
 ## KONTO 22 · STAND 28.11. 23:07 (Koordinator an der Radeon; ZWISCHENSTAND)
 
+## KONTO 23 · NACHTRAG 1.12. 20:08 — die Abnahme ist das BILD, kein Apparat-Bau mehr
+
+**Worte des Schöpfers 19:45–20:00 (bindend):** die Cloud-Arbeiter warten ewig ohne Auge; ich messe und renne Heilungen hinterher; zum Dreier zeit-sprung-1: „du arbeitest aber dinge werden schlechter“; „wir haben ein riesiges messsystem gebaut … statt endlich das system selbst zu bauen, ein mangelhaftes falsch belohnendes system“. Gedächtnis: `bild-ist-abnahme-0112`, `auge-takt-der-macher-0112`.
+
+**Was seit 18:47 gilt:**
+- **Bild-Buch** `cloud-post/bild-buch.md` — je Bahn Szene · Referenz · sichtbare Merkmale · mein Urteil. NACH JEDEM AUFWACHEN ZUERST LESEN. Urteile bisher: zeit-sprung-1 Kopf 3 NICHT näher (leerer, zwei Türme auf kahler Ebene) · koerper-kern-1 Stadtplatz ≈ 35 Körper in T-Pose · landmarken-9 Kronen verschmiert · wuerfel-1 brauchbar · stadt-groesse-1 ohne Bild.
+- **Stempel-Tor im Automaten** (`P/dirigent/ankunft.cjs`, Aufgabe bcdem5m6j seit 19:59): ein Kopf, der das Spiel anfasst, wartet als „AUGE WARTET“, bis ich seinen Dreier angesehen habe; Freigabe = Datei `P/dirigent/auge/<sha10>.ok`. Freigegeben: klee-stickstoff 9e cc6f165951 (Stoff-Bilanz ohne sichtbare Änderung).
+- **Regel der Bahnen** (alle.md 19:48 + 19:59): im WIP nur `bild:`-Rufe (≤ 2 Orte, alle 15 min), Linsen lokal in node, Tore einmal am Vorprüf-Kopf (≤ 4); iterieren an der Prüfbühne mit EINEM Objekt, nicht ganze Welt in swiftshader.
+- **Kein Apparat-Bau** von mir, OMEN, GTX 1050 (Ausnahme: der laufende Kopf `auge-schnell-1`, der das Bild der Probe schneller macht). OMEN: nur Akten gesetzter Stationen + ein Bild auf Zuruf; Platten-Dienst und Landung dort gestoppt (platte-dienst.sh:34 rief start.sh); Liste markt#2 → zurück auf 611df4da → zugang#2 → spanne#2 → geistspiel#2 → Kandidaten aus `pm-kand-0112` (2c788978; archiv#3 zuerst, bei Rot #4/#5 aus). Je grüner Kandidat: Setzer setzt einzeln, OMEN fährt die Akte.
+- **Die Radeon ist Werkbank:** lokaler Macher `leib-ruhe-1` (Arbeitsbaum `C:/Users/micha/AnazhRealm-leib-ruhe`, ab 20:08) — Menschen am Stadtplatz; Schritt 1: ist die T-Pose echt oder ein Artefakt der Bild-Probe (ruhender Loop)? Grenzen: koerper-kern-1 hält Tagesplan + sichtbares Leben, rollen-menge-2 Rolle/Beruf.
+
+**Stand:** main 33b70d0e (wuerfel-1 Kopf 1 gelandet 20:01, laut Kopf „buchbar 0 Sprossen“); stadt-groesse-1 Kopf 2 gestempelt 19:56, fährt als nächster; Karte 2 gebucht 179 von 1 718, keine Buchung seit 18:05. punkte-maschine trägt den Schloss-Schnitt Teil 2 (c54f301a: wer das Schloss nimmt, misst ≥ 1 Probe; Selbsttest 11/11), an der echten Radeon noch nicht bewiesen. Grok-Lieferung anker-fotos-5 gebrückt (7bd5a57d). Cloud-Karten gestartet: markt-buch-1, rollen-menge-2, himmel-buch-1.
+
+**Ehrlich offen:** mit 4 Buchungen je Tag stehen am 17.12. ≈ 250–300 statt 1 718 — Ursache: Landungen ohne Kandidat/Station (wuerfel-1), OMEN 0 Akten in 1,5 h (Platte voll, Dienst-Zwischenfall), Radeon 90 % Proben. Was ich ändere: jede Bahn baut EIN ganzes Teilsystem an EINER Szene mit Kandidat + Anspruch im Kopf; das Bild richtet; OMEN fährt nur Akten. Ob das die Rate um die nötige Größenordnung hebt, zeigt erst die erste solche Landung mit Buchung. Offen beim Namen: landmarken-9 Kopf 20 (Kette lief ohne Auge-Tor wieder an; sein Dreier ist negativ geurteilt), gelaende-kern-1 Kopf 7, leser-mensch-1 Probe rot, gegenstelle-1 Proben rot, Bahnen ohne Bild (gelaende-kern-1 · markt-buch-1 · leser-mensch-1 · leser-rest-1 · gegenstelle-1 · himmel-buch-1 · rollen-menge-2 · stadt-groesse-1).
+
 ## KONTO 23 · NACHTRAG 1.12. 18:46 — 179 gebucht, Buch-Dienst liest Akten, Vor-Richter im Automaten, Schloss-Weiche offen
 
 - **Karte 2 gebucht 179 von 1 718** (heute: wissen#1, stoffstrom#1, energie#2; seuche#2 Nachwache GRÜN). main = abb95ad5 (Nachwache-Batterie 20/22 grün, rot nur Mehrspieler-Wand). Wochen-Budget 33 %, Fable 17 %.
